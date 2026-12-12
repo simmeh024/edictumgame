@@ -1,0 +1,9202 @@
+{
+ "tool": "test/perf/baseline.mjs",
+ "date": "2026-12-12T04:07:21.326Z",
+ "note": "Lab results on one PC, the game in local mode (no backend), chrome-headless-shell; not field data.",
+ "options": {
+  "runs": 10,
+  "profiles": [
+   "phone",
+   "desktop"
+  ],
+  "scenarios": [
+   "cold",
+   "warm",
+   "deploy"
+  ],
+  "windowMs": 15000,
+  "settleMs": 5000,
+  "timeoutMs": 120000,
+  "maxBusy": 60,
+  "busyWaitMs": 180000
+ },
+ "minutes": 23.2,
+ "machine": {
+  "cpus": 12,
+  "cpuModel": "12th Gen Intel(R) Core(TM) i5-1235U",
+  "totalMemMB": 16069,
+  "freeMemMBStart": 4811,
+  "platform": "Windows_NT 10.0.26300 x64",
+  "node": "v24.19.0",
+  "chrome": "HeadlessChrome/156.0.8078.4",
+  "shell": "chromium_headless_shell-1248",
+  "freeMemMBEnd": 3938
+ },
+ "profiles": {
+  "phone": {
+   "label": "phone: CPU 4x slower, 390x844 at 3x, slow 4G (150 ms a request, 1.6 Mbit/s)",
+   "vp": {
+    "width": 390,
+    "height": 844,
+    "dpr": 3,
+    "mobile": true
+   },
+   "cpu": 4,
+   "net": {
+    "latency": 150,
+    "bps": 1600000
+   }
+  },
+  "desktop": {
+   "label": "desktop: no throttling, 1440x900",
+   "vp": {
+    "width": 1440,
+    "height": 900,
+    "dpr": 1,
+    "mobile": false
+   },
+   "cpu": 1,
+   "net": {
+    "latency": 0,
+    "bps": 0
+   }
+  }
+ },
+ "scenarios": {
+  "cold": "first visit: a new browser profile, nothing cached, no nation (the front page)",
+  "warm": "returning player: a saved nation, HTTP and V8 code caches warm from three earlier visits",
+  "deploy": "returning player right after a deploy: as warm, but game.js has a new name, so it is downloaded and compiled again"
+ },
+ "builds": {
+  "A": {
+   "dir": "C:\\dev\\ca-pub-base",
+   "build": "087836647e0f",
+   "assets": {
+    "app": {
+     "file": "/assets/app.7dd68bf557.css",
+     "hash": "7dd68bf557",
+     "bytes": 1300894,
+     "br": 192518
+    },
+    "maps": {
+     "file": "/assets/maps.315ca64a83.js",
+     "hash": "315ca64a83",
+     "bytes": 234654,
+     "br": 160692
+    },
+    "content": {
+     "file": "/assets/content.392f7cbe4b.js",
+     "hash": "392f7cbe4b",
+     "bytes": 4731267,
+     "br": 1219509
+    },
+    "fr": {
+     "file": "/assets/fr.1fb74ad624.js",
+     "hash": "1fb74ad624",
+     "bytes": 249057,
+     "br": 70258
+    },
+    "game": {
+     "file": "/assets/game.d408d1a0ad.js",
+     "hash": "d408d1a0ad",
+     "bytes": 10578317,
+     "br": 2797052
+    },
+    "shim": {
+     "file": "/assets/shim.40b8fd0c04.js",
+     "hash": "40b8fd0c04",
+     "bytes": 148008,
+     "br": 42836
+    }
+   },
+   "deployGame": "/assets/game.e77f59307e.js"
+  }
+ },
+ "summary": {
+  "A": {
+   "phone": {
+    "cold": {
+     "ok": 10,
+     "failed": 0,
+     "noisy": 0,
+     "metrics": {
+      "ttfb": {
+       "n": 10,
+       "median": 232,
+       "p75": 232.75,
+       "min": 228,
+       "max": 263
+      },
+      "fcp": {
+       "n": 10,
+       "median": 2358,
+       "p75": 2521,
+       "min": 2196,
+       "max": 3356
+      },
+      "lcp": {
+       "n": 10,
+       "median": 2358,
+       "p75": 2521,
+       "min": 2196,
+       "max": 3356
+      },
+      "dcl": {
+       "n": 10,
+       "median": 2365.5,
+       "p75": 2530.75,
+       "min": 2204,
+       "max": 3407
+      },
+      "load": {
+       "n": 10,
+       "median": 28881,
+       "p75": 30470,
+       "min": 3889,
+       "max": 33346
+      },
+      "scripts": {
+       "n": 10,
+       "median": 3871,
+       "p75": 4041.75,
+       "min": 3724,
+       "max": 4886
+      },
+      "gameDl": {
+       "n": 10,
+       "median": 25011,
+       "p75": 25186,
+       "min": 24800,
+       "max": 25948
+      },
+      "render": {
+       "n": 10,
+       "median": 27350,
+       "p75": 29170.25,
+       "min": 26992,
+       "max": 32257
+      },
+      "shown": {
+       "n": 10,
+       "median": 27422,
+       "p75": 29274.5,
+       "min": 27064,
+       "max": 32500
+      },
+      "gameDone": {
+       "n": 10,
+       "median": 27360.5,
+       "p75": 29180,
+       "min": 26998,
+       "max": 32284
+      },
+      "adapter": {
+       "n": 10,
+       "median": 27406.5,
+       "p75": 29236,
+       "min": 27040,
+       "max": 32425
+      },
+      "settled": {
+       "n": 10,
+       "median": 28500,
+       "p75": 30324.75,
+       "min": 28131,
+       "max": 33596
+      },
+      "gameExec": {
+       "n": 10,
+       "median": 2366,
+       "p75": 3991.5,
+       "min": 2143,
+       "max": 6970
+      },
+      "lt15": {
+       "n": 10,
+       "median": 110,
+       "p75": 207.25,
+       "min": 60,
+       "max": 469
+      },
+      "lt15n": {
+       "n": 10,
+       "median": 1.5,
+       "p75": 2,
+       "min": 1,
+       "max": 3
+      },
+      "ltBoot": {
+       "n": 10,
+       "median": 2771,
+       "p75": 4502.25,
+       "min": 2455,
+       "max": 7767
+      },
+      "ltBootN": {
+       "n": 10,
+       "median": 4,
+       "p75": 4,
+       "min": 3,
+       "max": 8
+      },
+      "ltMax": {
+       "n": 10,
+       "median": 2205,
+       "p75": 3747,
+       "min": 2007,
+       "max": 6733
+      },
+      "cls": {
+       "n": 10,
+       "median": 0.13019999999999998,
+       "p75": 0.1306,
+       "min": 0.1298,
+       "max": 0.1355
+      },
+      "heapMB": {
+       "n": 10,
+       "median": 54,
+       "p75": 54.6,
+       "min": 46.5,
+       "max": 55.2
+      },
+      "dom": {
+       "n": 10,
+       "median": 386,
+       "p75": 386,
+       "min": 386,
+       "max": 386
+      },
+      "kb": {
+       "n": 10,
+       "median": 4954.3,
+       "p75": 4954.3,
+       "min": 4954.3,
+       "max": 4954.3
+      }
+     },
+     "groups": {
+      "html": {
+       "kb": {
+        "n": 10,
+        "median": 4.1,
+        "p75": 4.1,
+        "min": 4.1,
+        "max": 4.1
+       },
+       "n": 1,
+       "cachedShare": 0
+      },
+      "game": {
+       "kb": {
+        "n": 10,
+        "median": 2731.8,
+        "p75": 2731.8,
+        "min": 2731.8,
+        "max": 2731.8
+       },
+       "n": 1,
+       "cachedShare": 0
+      },
+      "content": {
+       "kb": {
+        "n": 10,
+        "median": 1191.2,
+        "p75": 1191.2,
+        "min": 1191.2,
+        "max": 1191.2
+       },
+       "n": 1,
+       "cachedShare": 0
+      },
+      "maps": {
+       "kb": {
+        "n": 10,
+        "median": 157.2,
+        "p75": 157.2,
+        "min": 157.2,
+        "max": 157.2
+       },
+       "n": 1,
+       "cachedShare": 0
+      },
+      "shim": {
+       "kb": {
+        "n": 10,
+        "median": 42.1,
+        "p75": 42.1,
+        "min": 42.1,
+        "max": 42.1
+       },
+       "n": 1,
+       "cachedShare": 0
+      },
+      "firebase": {
+       "kb": {
+        "n": 10,
+        "median": 179.2,
+        "p75": 179.2,
+        "min": 179.2,
+        "max": 179.2
+       },
+       "n": 3,
+       "cachedShare": 0
+      },
+      "css": {
+       "kb": {
+        "n": 10,
+        "median": 188.3,
+        "p75": 188.3,
+        "min": 188.3,
+        "max": 188.3
+       },
+       "n": 1,
+       "cachedShare": 0
+      },
+      "fonts": {
+       "kb": {
+        "n": 10,
+        "median": 180.7,
+        "p75": 180.7,
+        "min": 180.7,
+        "max": 180.7
+       },
+       "n": 6,
+       "cachedShare": 0
+      },
+      "images": {
+       "kb": {
+        "n": 10,
+        "median": 277.3,
+        "p75": 277.3,
+        "min": 277.3,
+        "max": 277.3
+       },
+       "n": 9,
+       "cachedShare": 0
+      },
+      "other": {
+       "kb": {
+        "n": 10,
+        "median": 2.4,
+        "p75": 2.4,
+        "min": 2.4,
+        "max": 2.4
+       },
+       "n": 1,
+       "cachedShare": 0
+      }
+     }
+    },
+    "warm": {
+     "ok": 10,
+     "failed": 0,
+     "noisy": 0,
+     "metrics": {
+      "ttfb": {
+       "n": 10,
+       "median": 238.5,
+       "p75": 248.75,
+       "min": 231,
+       "max": 263
+      },
+      "fcp": {
+       "n": 10,
+       "median": 768,
+       "p75": 1331,
+       "min": 664,
+       "max": 1452
+      },
+      "lcp": {
+       "n": 10,
+       "median": 768,
+       "p75": 1331,
+       "min": 664,
+       "max": 1452
+      },
+      "dcl": {
+       "n": 10,
+       "median": 712.5,
+       "p75": 1344,
+       "min": 566,
+       "max": 1440
+      },
+      "load": {
+       "n": 10,
+       "median": 712.5,
+       "p75": 1344.25,
+       "min": 566,
+       "max": 1440
+      },
+      "scripts": {
+       "n": 10,
+       "median": 713.5,
+       "p75": 1344.25,
+       "min": 567,
+       "max": 1440
+      },
+      "gameDl": {
+       "n": 10,
+       "median": 890,
+       "p75": 1548.75,
+       "min": 707,
+       "max": 1750
+      },
+      "render": {
+       "n": 10,
+       "median": 6549,
+       "p75": 11661.5,
+       "min": 4403,
+       "max": 13381
+      },
+      "shown": {
+       "n": 10,
+       "median": 6897,
+       "p75": 12218.25,
+       "min": 4639,
+       "max": 13945
+      },
+      "gameDone": {
+       "n": 10,
+       "median": 6555,
+       "p75": 11673,
+       "min": 4406,
+       "max": 13394
+      },
+      "adapter": {
+       "n": 10,
+       "median": 6881.5,
+       "p75": 12193,
+       "min": 4627,
+       "max": 13919
+      },
+      "settled": {
+       "n": 10,
+       "median": 7117,
+       "p75": 12574.75,
+       "min": 4917,
+       "max": 14258
+      },
+      "gameExec": {
+       "n": 10,
+       "median": 5749.5,
+       "p75": 10215.75,
+       "min": 3679,
+       "max": 11644
+      },
+      "lt15": {
+       "n": 10,
+       "median": 9871,
+       "p75": 12573.75,
+       "min": 7219,
+       "max": 13037
+      },
+      "lt15n": {
+       "n": 10,
+       "median": 12,
+       "p75": 13,
+       "min": 10,
+       "max": 15
+      },
+      "ltBoot": {
+       "n": 10,
+       "median": 9871,
+       "p75": 14762.75,
+       "min": 7131,
+       "max": 17792
+      },
+      "ltBootN": {
+       "n": 10,
+       "median": 13,
+       "p75": 14.75,
+       "min": 12,
+       "max": 17
+      },
+      "ltMax": {
+       "n": 10,
+       "median": 5731.5,
+       "p75": 10181.75,
+       "min": 3660,
+       "max": 11614
+      },
+      "cls": {
+       "n": 10,
+       "median": 0,
+       "p75": 0,
+       "min": 0,
+       "max": 0
+      },
+      "heapMB": {
+       "n": 10,
+       "median": 51.8,
+       "p75": 52.55,
+       "min": 45.4,
+       "max": 82.5
+      },
+      "dom": {
+       "n": 10,
+       "median": 1117,
+       "p75": 1117,
+       "min": 1117,
+       "max": 1117
+      },
+      "kb": {
+       "n": 10,
+       "median": 2.7,
+       "p75": 2.7,
+       "min": 2.7,
+       "max": 2.7
+      }
+     },
+     "groups": {
+      "html": {
+       "kb": {
+        "n": 10,
+        "median": 0.3,
+        "p75": 0.3,
+        "min": 0.3,
+        "max": 0.3
+       },
+       "n": 1,
+       "cachedShare": 0
+      },
+      "game": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 1,
+       "cachedShare": 1
+      },
+      "content": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 1,
+       "cachedShare": 1
+      },
+      "maps": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 1,
+       "cachedShare": 1
+      },
+      "shim": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 1,
+       "cachedShare": 1
+      },
+      "firebase": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 3,
+       "cachedShare": 1
+      },
+      "css": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 1,
+       "cachedShare": 1
+      },
+      "fonts": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 6,
+       "cachedShare": 1
+      },
+      "images": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 4,
+       "cachedShare": 1
+      },
+      "other": {
+       "kb": {
+        "n": 10,
+        "median": 2.4,
+        "p75": 2.4,
+        "min": 2.4,
+        "max": 2.4
+       },
+       "n": 1,
+       "cachedShare": 0
+      }
+     }
+    },
+    "deploy": {
+     "ok": 10,
+     "failed": 0,
+     "noisy": 0,
+     "metrics": {
+      "ttfb": {
+       "n": 10,
+       "median": 265,
+       "p75": 274.75,
+       "min": 246,
+       "max": 294
+      },
+      "fcp": {
+       "n": 10,
+       "median": 770,
+       "p75": 900,
+       "min": 684,
+       "max": 1464
+      },
+      "lcp": {
+       "n": 10,
+       "median": 770,
+       "p75": 900,
+       "min": 684,
+       "max": 1464
+      },
+      "dcl": {
+       "n": 10,
+       "median": 690,
+       "p75": 819.25,
+       "min": 477,
+       "max": 1476
+      },
+      "load": {
+       "n": 10,
+       "median": 690.5,
+       "p75": 824.5,
+       "min": 557,
+       "max": 1477
+      },
+      "scripts": {
+       "n": 10,
+       "median": 697.5,
+       "p75": 831,
+       "min": 561,
+       "max": 1477
+      },
+      "gameDl": {
+       "n": 10,
+       "median": 14852,
+       "p75": 14982.5,
+       "min": 14726,
+       "max": 15645
+      },
+      "render": {
+       "n": 10,
+       "median": 20728.5,
+       "p75": 21874.25,
+       "min": 18499,
+       "max": 27136
+      },
+      "shown": {
+       "n": 10,
+       "median": 21471.5,
+       "p75": 22204,
+       "min": 18829,
+       "max": 27694
+      },
+      "gameDone": {
+       "n": 10,
+       "median": 20765,
+       "p75": 21884,
+       "min": 18507,
+       "max": 27154
+      },
+      "adapter": {
+       "n": 10,
+       "median": 21315.5,
+       "p75": 22173,
+       "min": 18724,
+       "max": 27664
+      },
+      "settled": {
+       "n": 10,
+       "median": 21809,
+       "p75": 22549.75,
+       "min": 18973,
+       "max": 28171
+      },
+      "gameExec": {
+       "n": 10,
+       "median": 5859,
+       "p75": 6543.5,
+       "min": 3781,
+       "max": 12209
+      },
+      "lt15": {
+       "n": 10,
+       "median": 253.5,
+       "p75": 397.25,
+       "min": 76,
+       "max": 563
+      },
+      "lt15n": {
+       "n": 10,
+       "median": 3,
+       "p75": 3,
+       "min": 1,
+       "max": 5
+      },
+      "ltBoot": {
+       "n": 10,
+       "median": 11054,
+       "p75": 12143.75,
+       "min": 6747,
+       "max": 16540
+      },
+      "ltBootN": {
+       "n": 10,
+       "median": 12.5,
+       "p75": 14,
+       "min": 11,
+       "max": 18
+      },
+      "ltMax": {
+       "n": 10,
+       "median": 5734.5,
+       "p75": 6398.5,
+       "min": 3650,
+       "max": 11961
+      },
+      "cls": {
+       "n": 10,
+       "median": 0,
+       "p75": 0,
+       "min": 0,
+       "max": 0
+      },
+      "heapMB": {
+       "n": 10,
+       "median": 67.2,
+       "p75": 69.02499999999999,
+       "min": 52.1,
+       "max": 80.4
+      },
+      "dom": {
+       "n": 10,
+       "median": 1117,
+       "p75": 1117,
+       "min": 1117,
+       "max": 1117
+      },
+      "kb": {
+       "n": 10,
+       "median": 2738.3,
+       "p75": 2738.3,
+       "min": 2738.3,
+       "max": 2738.3
+      }
+     },
+     "groups": {
+      "html": {
+       "kb": {
+        "n": 10,
+        "median": 4.1,
+        "p75": 4.1,
+        "min": 4.1,
+        "max": 4.1
+       },
+       "n": 1,
+       "cachedShare": 0
+      },
+      "game": {
+       "kb": {
+        "n": 10,
+        "median": 2731.8,
+        "p75": 2731.8,
+        "min": 2731.8,
+        "max": 2731.8
+       },
+       "n": 1,
+       "cachedShare": 0
+      },
+      "content": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 1,
+       "cachedShare": 1
+      },
+      "maps": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 1,
+       "cachedShare": 1
+      },
+      "shim": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 1,
+       "cachedShare": 1
+      },
+      "firebase": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 3,
+       "cachedShare": 1
+      },
+      "css": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 1,
+       "cachedShare": 1
+      },
+      "fonts": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 6,
+       "cachedShare": 1
+      },
+      "images": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 4,
+       "cachedShare": 1
+      },
+      "other": {
+       "kb": {
+        "n": 10,
+        "median": 2.4,
+        "p75": 2.4,
+        "min": 2.4,
+        "max": 2.4
+       },
+       "n": 1,
+       "cachedShare": 0
+      }
+     }
+    }
+   },
+   "desktop": {
+    "cold": {
+     "ok": 10,
+     "failed": 0,
+     "noisy": 0,
+     "metrics": {
+      "ttfb": {
+       "n": 10,
+       "median": 52,
+       "p75": 60.25,
+       "min": 36,
+       "max": 67
+      },
+      "fcp": {
+       "n": 10,
+       "median": 188,
+       "p75": 222,
+       "min": 156,
+       "max": 244
+      },
+      "lcp": {
+       "n": 10,
+       "median": 188,
+       "p75": 222,
+       "min": 156,
+       "max": 244
+      },
+      "dcl": {
+       "n": 10,
+       "median": 109,
+       "p75": 122.5,
+       "min": 79,
+       "max": 134
+      },
+      "load": {
+       "n": 10,
+       "median": 173,
+       "p75": 208.75,
+       "min": 105,
+       "max": 250
+      },
+      "scripts": {
+       "n": 10,
+       "median": 173,
+       "p75": 210.5,
+       "min": 106,
+       "max": 250
+      },
+      "gameDl": {
+       "n": 10,
+       "median": 370.5,
+       "p75": 503.25,
+       "min": 308,
+       "max": 653
+      },
+      "render": {
+       "n": 10,
+       "median": 894.5,
+       "p75": 1169,
+       "min": 747,
+       "max": 1524
+      },
+      "shown": {
+       "n": 10,
+       "median": 909.5,
+       "p75": 1190,
+       "min": 762,
+       "max": 1546
+      },
+      "gameDone": {
+       "n": 10,
+       "median": 895.5,
+       "p75": 1170,
+       "min": 749,
+       "max": 1526
+      },
+      "adapter": {
+       "n": 10,
+       "median": 903.5,
+       "p75": 1181.25,
+       "min": 757,
+       "max": 1540
+      },
+      "settled": {
+       "n": 10,
+       "median": 994.5,
+       "p75": 1318.5,
+       "min": 845,
+       "max": 1698
+      },
+      "gameExec": {
+       "n": 10,
+       "median": 488,
+       "p75": 689.75,
+       "min": 429,
+       "max": 873
+      },
+      "lt15": {
+       "n": 10,
+       "median": 438.5,
+       "p75": 665,
+       "min": 382,
+       "max": 838
+      },
+      "lt15n": {
+       "n": 10,
+       "median": 2,
+       "p75": 2.75,
+       "min": 2,
+       "max": 3
+      },
+      "ltBoot": {
+       "n": 10,
+       "median": 438.5,
+       "p75": 665,
+       "min": 382,
+       "max": 838
+      },
+      "ltBootN": {
+       "n": 10,
+       "median": 2,
+       "p75": 2.75,
+       "min": 2,
+       "max": 3
+      },
+      "ltMax": {
+       "n": 10,
+       "median": 350.5,
+       "p75": 505.75,
+       "min": 308,
+       "max": 617
+      },
+      "cls": {
+       "n": 10,
+       "median": 0.001,
+       "p75": 0.001,
+       "min": 0.001,
+       "max": 0.001
+      },
+      "heapMB": {
+       "n": 10,
+       "median": 52.05,
+       "p75": 52.575,
+       "min": 42.7,
+       "max": 52.7
+      },
+      "dom": {
+       "n": 10,
+       "median": 386,
+       "p75": 386,
+       "min": 386,
+       "max": 386
+      },
+      "kb": {
+       "n": 10,
+       "median": 5053,
+       "p75": 5053,
+       "min": 5053,
+       "max": 5053
+      }
+     },
+     "groups": {
+      "html": {
+       "kb": {
+        "n": 10,
+        "median": 4.1,
+        "p75": 4.1,
+        "min": 4.1,
+        "max": 4.1
+       },
+       "n": 1,
+       "cachedShare": 0
+      },
+      "game": {
+       "kb": {
+        "n": 10,
+        "median": 2731.8,
+        "p75": 2731.8,
+        "min": 2731.8,
+        "max": 2731.8
+       },
+       "n": 1,
+       "cachedShare": 0
+      },
+      "content": {
+       "kb": {
+        "n": 10,
+        "median": 1191.2,
+        "p75": 1191.2,
+        "min": 1191.2,
+        "max": 1191.2
+       },
+       "n": 1,
+       "cachedShare": 0
+      },
+      "maps": {
+       "kb": {
+        "n": 10,
+        "median": 157.2,
+        "p75": 157.2,
+        "min": 157.2,
+        "max": 157.2
+       },
+       "n": 1,
+       "cachedShare": 0
+      },
+      "shim": {
+       "kb": {
+        "n": 10,
+        "median": 42.1,
+        "p75": 42.1,
+        "min": 42.1,
+        "max": 42.1
+       },
+       "n": 1,
+       "cachedShare": 0
+      },
+      "firebase": {
+       "kb": {
+        "n": 10,
+        "median": 179.2,
+        "p75": 179.2,
+        "min": 179.2,
+        "max": 179.2
+       },
+       "n": 3,
+       "cachedShare": 0
+      },
+      "css": {
+       "kb": {
+        "n": 10,
+        "median": 188.3,
+        "p75": 188.3,
+        "min": 188.3,
+        "max": 188.3
+       },
+       "n": 1,
+       "cachedShare": 0
+      },
+      "fonts": {
+       "kb": {
+        "n": 10,
+        "median": 180.7,
+        "p75": 180.7,
+        "min": 180.7,
+        "max": 180.7
+       },
+       "n": 6,
+       "cachedShare": 0
+      },
+      "images": {
+       "kb": {
+        "n": 10,
+        "median": 376,
+        "p75": 376,
+        "min": 376,
+        "max": 376
+       },
+       "n": 13,
+       "cachedShare": 0
+      },
+      "other": {
+       "kb": {
+        "n": 10,
+        "median": 2.4,
+        "p75": 2.4,
+        "min": 2.4,
+        "max": 2.4
+       },
+       "n": 1,
+       "cachedShare": 0
+      }
+     }
+    },
+    "warm": {
+     "ok": 10,
+     "failed": 0,
+     "noisy": 0,
+     "metrics": {
+      "ttfb": {
+       "n": 10,
+       "median": 91,
+       "p75": 99.75,
+       "min": 43,
+       "max": 109
+      },
+      "fcp": {
+       "n": 10,
+       "median": 894,
+       "p75": 1014,
+       "min": 836,
+       "max": 1148
+      },
+      "lcp": {
+       "n": 10,
+       "median": 894,
+       "p75": 1014,
+       "min": 836,
+       "max": 1148
+      },
+      "dcl": {
+       "n": 10,
+       "median": 207,
+       "p75": 216.25,
+       "min": 157,
+       "max": 230
+      },
+      "load": {
+       "n": 10,
+       "median": 325.5,
+       "p75": 341.75,
+       "min": 274,
+       "max": 358
+      },
+      "scripts": {
+       "n": 10,
+       "median": 326,
+       "p75": 341.75,
+       "min": 274,
+       "max": 358
+      },
+      "gameDl": {
+       "n": 10,
+       "median": 393.5,
+       "p75": 419.5,
+       "min": 339,
+       "max": 439
+      },
+      "render": {
+       "n": 10,
+       "median": 862,
+       "p75": 977.25,
+       "min": 805,
+       "max": 1102
+      },
+      "shown": {
+       "n": 10,
+       "median": 887.5,
+       "p75": 1004.5,
+       "min": 829,
+       "max": 1139
+      },
+      "gameDone": {
+       "n": 10,
+       "median": 862,
+       "p75": 978,
+       "min": 806,
+       "max": 1103
+      },
+      "adapter": {
+       "n": 10,
+       "median": 884,
+       "p75": 1001.5,
+       "min": 826,
+       "max": 1135
+      },
+      "settled": {
+       "n": 10,
+       "median": 908.5,
+       "p75": 1028.75,
+       "min": 850,
+       "max": 1173
+      },
+      "gameExec": {
+       "n": 10,
+       "median": 467,
+       "p75": 552,
+       "min": 440,
+       "max": 729
+      },
+      "lt15": {
+       "n": 10,
+       "median": 902.5,
+       "p75": 1283.25,
+       "min": 852,
+       "max": 1776
+      },
+      "lt15n": {
+       "n": 10,
+       "median": 3,
+       "p75": 3,
+       "min": 3,
+       "max": 5
+      },
+      "ltBoot": {
+       "n": 10,
+       "median": 902.5,
+       "p75": 1283.25,
+       "min": 852,
+       "max": 1776
+      },
+      "ltBootN": {
+       "n": 10,
+       "median": 3,
+       "p75": 3,
+       "min": 3,
+       "max": 5
+      },
+      "ltMax": {
+       "n": 10,
+       "median": 457,
+       "p75": 551.5,
+       "min": 433,
+       "max": 709
+      },
+      "cls": {
+       "n": 10,
+       "median": 0,
+       "p75": 0,
+       "min": 0,
+       "max": 0
+      },
+      "heapMB": {
+       "n": 10,
+       "median": 69.44999999999999,
+       "p75": 76.075,
+       "min": 52.4,
+       "max": 78.4
+      },
+      "dom": {
+       "n": 10,
+       "median": 1078,
+       "p75": 1078,
+       "min": 1078,
+       "max": 1078
+      },
+      "kb": {
+       "n": 10,
+       "median": 2.7,
+       "p75": 2.7,
+       "min": 2.7,
+       "max": 2.7
+      }
+     },
+     "groups": {
+      "html": {
+       "kb": {
+        "n": 10,
+        "median": 0.3,
+        "p75": 0.3,
+        "min": 0.3,
+        "max": 0.3
+       },
+       "n": 1,
+       "cachedShare": 0
+      },
+      "game": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 1,
+       "cachedShare": 1
+      },
+      "content": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 1,
+       "cachedShare": 1
+      },
+      "maps": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 1,
+       "cachedShare": 1
+      },
+      "shim": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 1,
+       "cachedShare": 1
+      },
+      "firebase": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 3,
+       "cachedShare": 1
+      },
+      "css": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 1,
+       "cachedShare": 1
+      },
+      "fonts": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 6,
+       "cachedShare": 1
+      },
+      "images": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 5,
+       "cachedShare": 1
+      },
+      "other": {
+       "kb": {
+        "n": 10,
+        "median": 2.4,
+        "p75": 2.4,
+        "min": 2.4,
+        "max": 2.4
+       },
+       "n": 1,
+       "cachedShare": 0
+      }
+     }
+    },
+    "deploy": {
+     "ok": 10,
+     "failed": 0,
+     "noisy": 0,
+     "metrics": {
+      "ttfb": {
+       "n": 10,
+       "median": 90.5,
+       "p75": 96,
+       "min": 37,
+       "max": 103
+      },
+      "fcp": {
+       "n": 10,
+       "median": 470,
+       "p75": 476,
+       "min": 412,
+       "max": 488
+      },
+      "lcp": {
+       "n": 10,
+       "median": 470,
+       "p75": 476,
+       "min": 412,
+       "max": 488
+      },
+      "dcl": {
+       "n": 10,
+       "median": 205,
+       "p75": 218.75,
+       "min": 126,
+       "max": 280
+      },
+      "load": {
+       "n": 10,
+       "median": 309,
+       "p75": 328.25,
+       "min": 214,
+       "max": 351
+      },
+      "scripts": {
+       "n": 10,
+       "median": 309,
+       "p75": 329.25,
+       "min": 214,
+       "max": 351
+      },
+      "gameDl": {
+       "n": 10,
+       "median": 487,
+       "p75": 552.75,
+       "min": 427,
+       "max": 813
+      },
+      "render": {
+       "n": 10,
+       "median": 1153.5,
+       "p75": 1377.5,
+       "min": 1101,
+       "max": 2361
+      },
+      "shown": {
+       "n": 10,
+       "median": 1181,
+       "p75": 1414.5,
+       "min": 1126,
+       "max": 2395
+      },
+      "gameDone": {
+       "n": 10,
+       "median": 1155.5,
+       "p75": 1380,
+       "min": 1102,
+       "max": 2363
+      },
+      "adapter": {
+       "n": 10,
+       "median": 1177.5,
+       "p75": 1406.75,
+       "min": 1122,
+       "max": 2390
+      },
+      "settled": {
+       "n": 10,
+       "median": 1203.5,
+       "p75": 1441.5,
+       "min": 1148,
+       "max": 2416
+      },
+      "gameExec": {
+       "n": 10,
+       "median": 696.5,
+       "p75": 830.75,
+       "min": 623,
+       "max": 1550
+      },
+      "lt15": {
+       "n": 10,
+       "median": 1105,
+       "p75": 1339.75,
+       "min": 938,
+       "max": 1868
+      },
+      "lt15n": {
+       "n": 10,
+       "median": 3,
+       "p75": 3,
+       "min": 3,
+       "max": 3
+      },
+      "ltBoot": {
+       "n": 10,
+       "median": 1105,
+       "p75": 1339.75,
+       "min": 938,
+       "max": 1868
+      },
+      "ltBootN": {
+       "n": 10,
+       "median": 3,
+       "p75": 3,
+       "min": 3,
+       "max": 3
+      },
+      "ltMax": {
+       "n": 10,
+       "median": 559.5,
+       "p75": 654.5,
+       "min": 503,
+       "max": 1246
+      },
+      "cls": {
+       "n": 10,
+       "median": 0,
+       "p75": 0,
+       "min": 0,
+       "max": 0
+      },
+      "heapMB": {
+       "n": 10,
+       "median": 57.95,
+       "p75": 72.55,
+       "min": 52,
+       "max": 77.3
+      },
+      "dom": {
+       "n": 10,
+       "median": 1078,
+       "p75": 1078,
+       "min": 1078,
+       "max": 1078
+      },
+      "kb": {
+       "n": 10,
+       "median": 2738.3,
+       "p75": 2738.3,
+       "min": 2738.3,
+       "max": 2738.3
+      }
+     },
+     "groups": {
+      "html": {
+       "kb": {
+        "n": 10,
+        "median": 4.1,
+        "p75": 4.1,
+        "min": 4.1,
+        "max": 4.1
+       },
+       "n": 1,
+       "cachedShare": 0
+      },
+      "game": {
+       "kb": {
+        "n": 10,
+        "median": 2731.8,
+        "p75": 2731.8,
+        "min": 2731.8,
+        "max": 2731.8
+       },
+       "n": 1,
+       "cachedShare": 0
+      },
+      "content": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 1,
+       "cachedShare": 1
+      },
+      "maps": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 1,
+       "cachedShare": 1
+      },
+      "shim": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 1,
+       "cachedShare": 1
+      },
+      "firebase": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 3,
+       "cachedShare": 1
+      },
+      "css": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 1,
+       "cachedShare": 1
+      },
+      "fonts": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 6,
+       "cachedShare": 1
+      },
+      "images": {
+       "kb": {
+        "n": 10,
+        "median": 0,
+        "p75": 0,
+        "min": 0,
+        "max": 0
+       },
+       "n": 5,
+       "cachedShare": 1
+      },
+      "other": {
+       "kb": {
+        "n": 10,
+        "median": 2.4,
+        "p75": 2.4,
+        "min": 2.4,
+        "max": 2.4
+       },
+       "n": 1,
+       "cachedShare": 0
+      }
+     }
+    }
+   }
+  }
+ },
+ "runs": [
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "cold",
+   "run": 1,
+   "ok": true,
+   "bgBusy": 11,
+   "waitedMs": 0,
+   "freeMB": 4388,
+   "busy": 37,
+   "m": {
+    "ttfb": 232,
+    "fcp": 2196,
+    "lcp": 2196,
+    "dcl": 2204,
+    "load": 32755,
+    "scripts": 3729,
+    "gameDl": 24800,
+    "render": 31748,
+    "shown": 31968,
+    "gameDone": 31771,
+    "adapter": 31883,
+    "settled": 32933,
+    "gameExec": 6970,
+    "lt15": 61,
+    "lt15n": 1,
+    "ltBoot": 7767,
+    "ltBootN": 5,
+    "ltMax": 6733,
+    "cls": 0.1298,
+    "heapMB": 54.1,
+    "dom": 386,
+    "kb": 4954.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 9,
+     "cached": 0,
+     "kb": 277.3,
+     "bodyKb": 274.7
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 0,
+     "kb": 180.7,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 0,
+     "kb": 188.3,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 0,
+     "kb": 179.2,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 0,
+     "kb": 157.2,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 0,
+     "kb": 1191.2,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 0,
+     "kb": 42.1,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 25,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 5065848
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.lede",
+   "page": {
+    "layout": false,
+    "front": true,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "warm",
+   "run": 1,
+   "ok": true,
+   "bgBusy": 29,
+   "waitedMs": 0,
+   "freeMB": 3621,
+   "busy": 41,
+   "m": {
+    "ttfb": 263,
+    "fcp": 1196,
+    "lcp": 1196,
+    "dcl": 1209,
+    "load": 1210,
+    "scripts": 1210,
+    "gameDl": 1410,
+    "render": 11798,
+    "shown": 12395,
+    "gameDone": 11810,
+    "adapter": 12370,
+    "settled": 12746,
+    "gameExec": 10399,
+    "lt15": 12851,
+    "lt15n": 10,
+    "ltBoot": 15089,
+    "ltBootN": 13,
+    "ltMax": 10367,
+    "cls": 0,
+    "heapMB": 63.4,
+    "dom": 1117,
+    "kb": 2.7
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 0.3,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 4,
+     "cached": 4,
+     "kb": 0,
+     "bodyKb": 60.1
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 2,
+    "n304": 1,
+    "n404": 1,
+    "bytes": 2176
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "deploy",
+   "run": 1,
+   "ok": true,
+   "bgBusy": 4,
+   "waitedMs": 0,
+   "freeMB": 3308,
+   "busy": 46,
+   "m": {
+    "ttfb": 246,
+    "fcp": 724,
+    "lcp": 724,
+    "dcl": 605,
+    "load": 605,
+    "scripts": 605,
+    "gameDl": 14765,
+    "render": 25852,
+    "shown": 26553,
+    "gameDone": 25879,
+    "adapter": 26499,
+    "settled": 27373,
+    "gameExec": 11115,
+    "lt15": 76,
+    "lt15n": 1,
+    "ltBoot": 15390,
+    "ltBootN": 12,
+    "ltMax": 10865,
+    "cls": 0,
+    "heapMB": 69.1,
+    "dom": 1117,
+    "kb": 2738.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.8
+    },
+    "images": {
+     "n": 4,
+     "cached": 4,
+     "kb": 0,
+     "bodyKb": 60.1
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 3,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 2803161
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "cold",
+   "run": 1,
+   "ok": true,
+   "bgBusy": 14,
+   "waitedMs": 0,
+   "freeMB": 3055,
+   "busy": 26,
+   "m": {
+    "ttfb": 43,
+    "fcp": 204,
+    "lcp": 204,
+    "dcl": 106,
+    "load": 205,
+    "scripts": 206,
+    "gameDl": 518,
+    "render": 1211,
+    "shown": 1232,
+    "gameDone": 1212,
+    "adapter": 1223,
+    "settled": 1356,
+    "gameExec": 694,
+    "lt15": 672,
+    "lt15n": 3,
+    "ltBoot": 672,
+    "ltBootN": 3,
+    "ltMax": 499,
+    "cls": 0.001,
+    "heapMB": 52.1,
+    "dom": 386,
+    "kb": 5053
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 13,
+     "cached": 0,
+     "kb": 376,
+     "bodyKb": 372.2
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 0,
+     "kb": 180.7,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 0,
+     "kb": 188.3,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 0,
+     "kb": 179.2,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 0,
+     "kb": 157.2,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 0,
+     "kb": 1191.2,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 0,
+     "kb": 42.1,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 29,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 5165696
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "h1.display",
+   "page": {
+    "layout": false,
+    "front": true,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "warm",
+   "run": 1,
+   "ok": true,
+   "bgBusy": 16,
+   "waitedMs": 0,
+   "freeMB": 3108,
+   "busy": 18,
+   "m": {
+    "ttfb": 80,
+    "fcp": 852,
+    "lcp": 852,
+    "dcl": 179,
+    "load": 298,
+    "scripts": 299,
+    "gameDl": 355,
+    "render": 820,
+    "shown": 846,
+    "gameDone": 821,
+    "adapter": 843,
+    "settled": 865,
+    "gameExec": 466,
+    "lt15": 854,
+    "lt15n": 3,
+    "ltBoot": 854,
+    "ltBootN": 3,
+    "ltMax": 452,
+    "cls": 0,
+    "heapMB": 66.1,
+    "dom": 1078,
+    "kb": 2.7
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 0.3,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 5,
+     "cached": 5,
+     "kb": 0,
+     "bodyKb": 247.6
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 2,
+    "n304": 1,
+    "n404": 1,
+    "bytes": 2176
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "span.hint",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "deploy",
+   "run": 1,
+   "ok": true,
+   "bgBusy": 28,
+   "waitedMs": 0,
+   "freeMB": 3436,
+   "busy": 24,
+   "m": {
+    "ttfb": 99,
+    "fcp": 472,
+    "lcp": 472,
+    "dcl": 205,
+    "load": 317,
+    "scripts": 318,
+    "gameDl": 479,
+    "render": 1101,
+    "shown": 1126,
+    "gameDone": 1102,
+    "adapter": 1122,
+    "settled": 1148,
+    "gameExec": 623,
+    "lt15": 938,
+    "lt15n": 3,
+    "ltBoot": 938,
+    "ltBootN": 3,
+    "ltMax": 503,
+    "cls": 0,
+    "heapMB": 53.2,
+    "dom": 1078,
+    "kb": 2738.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.8
+    },
+    "images": {
+     "n": 5,
+     "cached": 5,
+     "kb": 0,
+     "bodyKb": 247.6
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 3,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 2803161
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "cold",
+   "run": 2,
+   "ok": true,
+   "bgBusy": 20,
+   "waitedMs": 0,
+   "freeMB": 3453,
+   "busy": 29,
+   "m": {
+    "ttfb": 228,
+    "fcp": 2512,
+    "lcp": 2512,
+    "dcl": 2518,
+    "load": 28884,
+    "scripts": 4029,
+    "gameDl": 25100,
+    "render": 27304,
+    "shown": 27390,
+    "gameDone": 27318,
+    "adapter": 27372,
+    "settled": 28454,
+    "gameExec": 2218,
+    "lt15": 79,
+    "lt15n": 1,
+    "ltBoot": 2513,
+    "ltBootN": 3,
+    "ltMax": 2058,
+    "cls": 0.1298,
+    "heapMB": 55.2,
+    "dom": 386,
+    "kb": 4954.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 9,
+     "cached": 0,
+     "kb": 277.3,
+     "bodyKb": 274.7
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 0,
+     "kb": 180.7,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 0,
+     "kb": 188.3,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 0,
+     "kb": 179.2,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 0,
+     "kb": 157.2,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 0,
+     "kb": 1191.2,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 0,
+     "kb": 42.1,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 25,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 5065848
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.lede",
+   "page": {
+    "layout": false,
+    "front": true,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "warm",
+   "run": 2,
+   "ok": true,
+   "bgBusy": 7,
+   "waitedMs": 0,
+   "freeMB": 3499,
+   "busy": 27,
+   "m": {
+    "ttfb": 231,
+    "fcp": 672,
+    "lcp": 672,
+    "dcl": 571,
+    "load": 572,
+    "scripts": 576,
+    "gameDl": 707,
+    "render": 6510,
+    "shown": 6761,
+    "gameDone": 6514,
+    "adapter": 6749,
+    "settled": 6937,
+    "gameExec": 5807,
+    "lt15": 9994,
+    "lt15n": 13,
+    "ltBoot": 9994,
+    "ltBootN": 13,
+    "ltMax": 5788,
+    "cls": 0,
+    "heapMB": 45.8,
+    "dom": 1117,
+    "kb": 2.7
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 0.3,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 4,
+     "cached": 4,
+     "kb": 0,
+     "bodyKb": 60.1
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 2,
+    "n304": 1,
+    "n404": 1,
+    "bytes": 2176
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "deploy",
+   "run": 2,
+   "ok": true,
+   "bgBusy": 29,
+   "waitedMs": 0,
+   "freeMB": 3395,
+   "busy": 37,
+   "m": {
+    "ttfb": 294,
+    "fcp": 748,
+    "lcp": 748,
+    "dcl": 537,
+    "load": 629,
+    "scripts": 644,
+    "gameDl": 14817,
+    "render": 20682,
+    "shown": 21181,
+    "gameDone": 20705,
+    "adapter": 21153,
+    "settled": 21635,
+    "gameExec": 5888,
+    "lt15": 338,
+    "lt15n": 5,
+    "ltBoot": 12205,
+    "ltBootN": 18,
+    "ltMax": 5754,
+    "cls": 0,
+    "heapMB": 62.2,
+    "dom": 1117,
+    "kb": 2738.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.8
+    },
+    "images": {
+     "n": 4,
+     "cached": 4,
+     "kb": 0,
+     "bodyKb": 60.1
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 3,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 2803161
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "cold",
+   "run": 2,
+   "ok": true,
+   "bgBusy": 23,
+   "waitedMs": 0,
+   "freeMB": 3387,
+   "busy": 31,
+   "m": {
+    "ttfb": 36,
+    "fcp": 176,
+    "lcp": 176,
+    "dcl": 79,
+    "load": 105,
+    "scripts": 106,
+    "gameDl": 367,
+    "render": 1043,
+    "shown": 1064,
+    "gameDone": 1044,
+    "adapter": 1056,
+    "settled": 1206,
+    "gameExec": 677,
+    "lt15": 644,
+    "lt15n": 2,
+    "ltBoot": 644,
+    "ltBootN": 2,
+    "ltMax": 508,
+    "cls": 0.001,
+    "heapMB": 51.8,
+    "dom": 386,
+    "kb": 5053
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 13,
+     "cached": 0,
+     "kb": 376,
+     "bodyKb": 372.2
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 0,
+     "kb": 180.7,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 0,
+     "kb": 188.3,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 0,
+     "kb": 179.2,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 0,
+     "kb": 157.2,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 0,
+     "kb": 1191.2,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 0,
+     "kb": 42.1,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 29,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 5165696
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "h1.display",
+   "page": {
+    "layout": false,
+    "front": true,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "warm",
+   "run": 2,
+   "ok": true,
+   "bgBusy": 4,
+   "waitedMs": 0,
+   "freeMB": 3334,
+   "busy": 17,
+   "m": {
+    "ttfb": 93,
+    "fcp": 864,
+    "lcp": 864,
+    "dcl": 197,
+    "load": 319,
+    "scripts": 319,
+    "gameDl": 383,
+    "render": 832,
+    "shown": 856,
+    "gameDone": 833,
+    "adapter": 854,
+    "settled": 878,
+    "gameExec": 450,
+    "lt15": 920,
+    "lt15n": 3,
+    "ltBoot": 920,
+    "ltBootN": 3,
+    "ltMax": 442,
+    "cls": 0,
+    "heapMB": 76.5,
+    "dom": 1078,
+    "kb": 2.7
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 0.3,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 5,
+     "cached": 5,
+     "kb": 0,
+     "bodyKb": 247.6
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 2731.5
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 2,
+    "n304": 1,
+    "n404": 1,
+    "bytes": 2176
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "span.hint",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "deploy",
+   "run": 2,
+   "ok": true,
+   "bgBusy": 17,
+   "waitedMs": 0,
+   "freeMB": 3400,
+   "busy": 28,
+   "m": {
+    "ttfb": 91,
+    "fcp": 476,
+    "lcp": 476,
+    "dcl": 195,
+    "load": 310,
+    "scripts": 310,
+    "gameDl": 476,
+    "render": 1165,
+    "shown": 1194,
+    "gameDone": 1167,
+    "adapter": 1190,
+    "settled": 1215,
+    "gameExec": 691,
+    "lt15": 1086,
+    "lt15n": 3,
+    "ltBoot": 1086,
+    "ltBootN": 3,
+    "ltMax": 566,
+    "cls": 0,
+    "heapMB": 58.6,
+    "dom": 1078,
+    "kb": 2738.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.8
+    },
+    "images": {
+     "n": 5,
+     "cached": 5,
+     "kb": 0,
+     "bodyKb": 247.6
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 3,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 2803161
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "cold",
+   "run": 3,
+   "ok": true,
+   "bgBusy": 31,
+   "waitedMs": 0,
+   "freeMB": 3070,
+   "busy": 36,
+   "m": {
+    "ttfb": 233,
+    "fcp": 2616,
+    "lcp": 2616,
+    "dcl": 2620,
+    "load": 28964,
+    "scripts": 4149,
+    "gameDl": 25206,
+    "render": 27396,
+    "shown": 27454,
+    "gameDone": 27403,
+    "adapter": 27441,
+    "settled": 28544,
+    "gameExec": 2196,
+    "lt15": 96,
+    "lt15n": 1,
+    "ltBoot": 2455,
+    "ltBootN": 3,
+    "ltMax": 2007,
+    "cls": 0.1306,
+    "heapMB": 54.6,
+    "dom": 386,
+    "kb": 4954.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 9,
+     "cached": 0,
+     "kb": 277.3,
+     "bodyKb": 274.7
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 0,
+     "kb": 180.7,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 0,
+     "kb": 188.3,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 0,
+     "kb": 179.2,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 0,
+     "kb": 157.2,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 0,
+     "kb": 1191.2,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 0,
+     "kb": 42.1,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 25,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 5065848
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.lede",
+   "page": {
+    "layout": false,
+    "front": true,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "warm",
+   "run": 3,
+   "ok": true,
+   "bgBusy": 18,
+   "waitedMs": 0,
+   "freeMB": 3537,
+   "busy": 34,
+   "m": {
+    "ttfb": 233,
+    "fcp": 760,
+    "lcp": 760,
+    "dcl": 716,
+    "load": 716,
+    "scripts": 717,
+    "gameDl": 903,
+    "render": 6588,
+    "shown": 7033,
+    "gameDone": 6596,
+    "adapter": 7014,
+    "settled": 7297,
+    "gameExec": 5692,
+    "lt15": 9748,
+    "lt15n": 14,
+    "ltBoot": 9748,
+    "ltBootN": 14,
+    "ltMax": 5675,
+    "cls": 0,
+    "heapMB": 45.4,
+    "dom": 1117,
+    "kb": 2.7
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 0.3,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 4,
+     "cached": 4,
+     "kb": 0,
+     "bodyKb": 60.1
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 2,
+    "n304": 1,
+    "n404": 1,
+    "bytes": 2176
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "deploy",
+   "run": 3,
+   "ok": true,
+   "bgBusy": 14,
+   "waitedMs": 0,
+   "freeMB": 3710,
+   "busy": 32,
+   "m": {
+    "ttfb": 263,
+    "fcp": 912,
+    "lcp": 912,
+    "dcl": 824,
+    "load": 831,
+    "scripts": 839,
+    "gameDl": 14995,
+    "render": 20775,
+    "shown": 21762,
+    "gameDone": 20825,
+    "adapter": 21478,
+    "settled": 21983,
+    "gameExec": 5830,
+    "lt15": 447,
+    "lt15n": 3,
+    "ltBoot": 10866,
+    "ltBootN": 13,
+    "ltMax": 5715,
+    "cls": 0,
+    "heapMB": 62.5,
+    "dom": 1117,
+    "kb": 2738.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.8
+    },
+    "images": {
+     "n": 4,
+     "cached": 4,
+     "kb": 0,
+     "bodyKb": 60.1
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 3,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 2803161
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "cold",
+   "run": 3,
+   "ok": true,
+   "bgBusy": 18,
+   "waitedMs": 0,
+   "freeMB": 3391,
+   "busy": 17,
+   "m": {
+    "ttfb": 47,
+    "fcp": 176,
+    "lcp": 176,
+    "dcl": 99,
+    "load": 164,
+    "scripts": 164,
+    "gameDl": 355,
+    "render": 819,
+    "shown": 837,
+    "gameDone": 820,
+    "adapter": 831,
+    "settled": 927,
+    "gameExec": 465,
+    "lt15": 421,
+    "lt15n": 2,
+    "ltBoot": 421,
+    "ltBootN": 2,
+    "ltMax": 334,
+    "cls": 0.001,
+    "heapMB": 52.6,
+    "dom": 386,
+    "kb": 5053
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 13,
+     "cached": 0,
+     "kb": 376,
+     "bodyKb": 372.2
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 0,
+     "kb": 180.7,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 0,
+     "kb": 188.3,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 0,
+     "kb": 179.2,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 0,
+     "kb": 157.2,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 0,
+     "kb": 1191.2,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 0,
+     "kb": 42.1,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 29,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 5165696
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "h1.display",
+   "page": {
+    "layout": false,
+    "front": true,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "warm",
+   "run": 3,
+   "ok": true,
+   "bgBusy": 28,
+   "waitedMs": 0,
+   "freeMB": 3344,
+   "busy": 22,
+   "m": {
+    "ttfb": 109,
+    "fcp": 924,
+    "lcp": 924,
+    "dcl": 230,
+    "load": 358,
+    "scripts": 358,
+    "gameDl": 421,
+    "render": 888,
+    "shown": 916,
+    "gameDone": 888,
+    "adapter": 913,
+    "settled": 941,
+    "gameExec": 467,
+    "lt15": 957,
+    "lt15n": 3,
+    "ltBoot": 957,
+    "ltBootN": 3,
+    "ltMax": 458,
+    "cls": 0,
+    "heapMB": 57.5,
+    "dom": 1078,
+    "kb": 2.7
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 0.3,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 5,
+     "cached": 5,
+     "kb": 0,
+     "bodyKb": 247.6
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "game": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 2731.5
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 2,
+    "n304": 1,
+    "n404": 1,
+    "bytes": 2176
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "span.hint",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "deploy",
+   "run": 3,
+   "ok": true,
+   "bgBusy": 17,
+   "waitedMs": 0,
+   "freeMB": 3685,
+   "busy": 18,
+   "m": {
+    "ttfb": 96,
+    "fcp": 476,
+    "lcp": 476,
+    "dcl": 215,
+    "load": 332,
+    "scripts": 333,
+    "gameDl": 495,
+    "render": 1138,
+    "shown": 1163,
+    "gameDone": 1139,
+    "adapter": 1160,
+    "settled": 1185,
+    "gameExec": 644,
+    "lt15": 1039,
+    "lt15n": 3,
+    "ltBoot": 1039,
+    "ltBootN": 3,
+    "ltMax": 519,
+    "cls": 0,
+    "heapMB": 74.8,
+    "dom": 1078,
+    "kb": 2738.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.8
+    },
+    "images": {
+     "n": 5,
+     "cached": 5,
+     "kb": 0,
+     "bodyKb": 247.6
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 3,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 2803161
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "cold",
+   "run": 4,
+   "ok": true,
+   "bgBusy": 14,
+   "waitedMs": 0,
+   "freeMB": 3746,
+   "busy": 27,
+   "m": {
+    "ttfb": 232,
+    "fcp": 2208,
+    "lcp": 2208,
+    "dcl": 2219,
+    "load": 28878,
+    "scripts": 3724,
+    "gameDl": 24812,
+    "render": 27298,
+    "shown": 27390,
+    "gameDone": 27310,
+    "adapter": 27362,
+    "settled": 28456,
+    "gameExec": 2498,
+    "lt15": 123,
+    "lt15n": 2,
+    "ltBoot": 2907,
+    "ltBootN": 4,
+    "ltMax": 2352,
+    "cls": 0.1306,
+    "heapMB": 46.6,
+    "dom": 386,
+    "kb": 4954.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 9,
+     "cached": 0,
+     "kb": 277.3,
+     "bodyKb": 274.7
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 0,
+     "kb": 180.7,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 0,
+     "kb": 188.3,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 0,
+     "kb": 179.2,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 0,
+     "kb": 157.2,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 0,
+     "kb": 1191.2,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 0,
+     "kb": 42.1,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 25,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 5065848
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.lede",
+   "page": {
+    "layout": false,
+    "front": true,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "warm",
+   "run": 4,
+   "ok": true,
+   "bgBusy": 12,
+   "waitedMs": 0,
+   "freeMB": 3675,
+   "busy": 34,
+   "m": {
+    "ttfb": 231,
+    "fcp": 664,
+    "lcp": 664,
+    "dcl": 566,
+    "load": 566,
+    "scripts": 567,
+    "gameDl": 714,
+    "render": 4556,
+    "shown": 4844,
+    "gameDone": 4559,
+    "adapter": 4818,
+    "settled": 5010,
+    "gameExec": 3845,
+    "lt15": 7954,
+    "lt15n": 15,
+    "ltBoot": 7954,
+    "ltBootN": 15,
+    "ltMax": 3829,
+    "cls": 0,
+    "heapMB": 47.5,
+    "dom": 1117,
+    "kb": 2.7
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 0.3,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 4,
+     "cached": 4,
+     "kb": 0,
+     "bodyKb": 60.1
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 2,
+    "n304": 1,
+    "n404": 1,
+    "bytes": 2176
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "deploy",
+   "run": 4,
+   "ok": true,
+   "bgBusy": 20,
+   "waitedMs": 0,
+   "freeMB": 3531,
+   "busy": 25,
+   "m": {
+    "ttfb": 275,
+    "fcp": 924,
+    "lcp": 924,
+    "dcl": 923,
+    "load": 923,
+    "scripts": 926,
+    "gameDl": 15026,
+    "render": 20147,
+    "shown": 20571,
+    "gameDone": 20154,
+    "adapter": 20449,
+    "settled": 20820,
+    "gameExec": 5128,
+    "lt15": 417,
+    "lt15n": 3,
+    "ltBoot": 9553,
+    "ltBootN": 14,
+    "ltMax": 5026,
+    "cls": 0,
+    "heapMB": 80.4,
+    "dom": 1117,
+    "kb": 2738.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.8
+    },
+    "images": {
+     "n": 4,
+     "cached": 4,
+     "kb": 0,
+     "bodyKb": 60.1
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 3,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 2803161
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "cold",
+   "run": 4,
+   "ok": true,
+   "bgBusy": 8,
+   "waitedMs": 0,
+   "freeMB": 3578,
+   "busy": 18,
+   "m": {
+    "ttfb": 50,
+    "fcp": 156,
+    "lcp": 156,
+    "dcl": 94,
+    "load": 143,
+    "scripts": 144,
+    "gameDl": 326,
+    "render": 753,
+    "shown": 768,
+    "gameDone": 755,
+    "adapter": 762,
+    "settled": 845,
+    "gameExec": 429,
+    "lt15": 382,
+    "lt15n": 2,
+    "ltBoot": 382,
+    "ltBootN": 2,
+    "ltMax": 308,
+    "cls": 0.001,
+    "heapMB": 52,
+    "dom": 386,
+    "kb": 5053
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 13,
+     "cached": 0,
+     "kb": 376,
+     "bodyKb": 372.2
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 0,
+     "kb": 180.7,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 0,
+     "kb": 188.3,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 0,
+     "kb": 179.2,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 0,
+     "kb": 157.2,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 0,
+     "kb": 1191.2,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 0,
+     "kb": 42.1,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 29,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 5165696
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "h1.display",
+   "page": {
+    "layout": false,
+    "front": true,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "warm",
+   "run": 4,
+   "ok": true,
+   "bgBusy": 18,
+   "waitedMs": 0,
+   "freeMB": 3396,
+   "busy": 24,
+   "m": {
+    "ttfb": 69,
+    "fcp": 836,
+    "lcp": 836,
+    "dcl": 158,
+    "load": 274,
+    "scripts": 274,
+    "gameDl": 339,
+    "render": 805,
+    "shown": 829,
+    "gameDone": 806,
+    "adapter": 826,
+    "settled": 850,
+    "gameExec": 467,
+    "lt15": 877,
+    "lt15n": 3,
+    "ltBoot": 877,
+    "ltBootN": 3,
+    "ltMax": 454,
+    "cls": 0,
+    "heapMB": 52.4,
+    "dom": 1078,
+    "kb": 2.7
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 0.3,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 5,
+     "cached": 5,
+     "kb": 0,
+     "bodyKb": 247.6
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 2731.5
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 2,
+    "n304": 1,
+    "n404": 1,
+    "bytes": 2176
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "span.hint",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "deploy",
+   "run": 4,
+   "ok": true,
+   "bgBusy": 18,
+   "waitedMs": 0,
+   "freeMB": 3169,
+   "busy": 38,
+   "m": {
+    "ttfb": 37,
+    "fcp": 412,
+    "lcp": 412,
+    "dcl": 126,
+    "load": 214,
+    "scripts": 214,
+    "gameDl": 427,
+    "render": 1128,
+    "shown": 1154,
+    "gameDone": 1130,
+    "adapter": 1150,
+    "settled": 1176,
+    "gameExec": 702,
+    "lt15": 996,
+    "lt15n": 3,
+    "ltBoot": 996,
+    "ltBootN": 3,
+    "ltMax": 537,
+    "cls": 0,
+    "heapMB": 65.8,
+    "dom": 1078,
+    "kb": 2738.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.8
+    },
+    "images": {
+     "n": 5,
+     "cached": 5,
+     "kb": 0,
+     "bodyKb": 247.6
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 3,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 2803161
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "cold",
+   "run": 5,
+   "ok": true,
+   "bgBusy": 11,
+   "waitedMs": 0,
+   "freeMB": 3011,
+   "busy": 36,
+   "m": {
+    "ttfb": 231,
+    "fcp": 2340,
+    "lcp": 2340,
+    "dcl": 2346,
+    "load": 28715,
+    "scripts": 3853,
+    "gameDl": 24922,
+    "render": 27148,
+    "shown": 27210,
+    "gameDone": 27157,
+    "adapter": 27195,
+    "settled": 28292,
+    "gameExec": 2234,
+    "lt15": 169,
+    "lt15n": 2,
+    "ltBoot": 2635,
+    "ltBootN": 4,
+    "ltMax": 2056,
+    "cls": 0.1298,
+    "heapMB": 52.3,
+    "dom": 386,
+    "kb": 4954.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 9,
+     "cached": 0,
+     "kb": 277.3,
+     "bodyKb": 274.7
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 0,
+     "kb": 180.7,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 0,
+     "kb": 188.3,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 0,
+     "kb": 179.2,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 0,
+     "kb": 157.2,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 0,
+     "kb": 1191.2,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 0,
+     "kb": 42.1,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 25,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 5065848
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.lede",
+   "page": {
+    "layout": false,
+    "front": true,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "warm",
+   "run": 5,
+   "ok": true,
+   "bgBusy": 55,
+   "waitedMs": 0,
+   "freeMB": 2837,
+   "busy": 22,
+   "m": {
+    "ttfb": 231,
+    "fcp": 776,
+    "lcp": 776,
+    "dcl": 709,
+    "load": 709,
+    "scripts": 710,
+    "gameDl": 877,
+    "render": 5964,
+    "shown": 6272,
+    "gameDone": 5968,
+    "adapter": 6256,
+    "settled": 6461,
+    "gameExec": 5091,
+    "lt15": 8864,
+    "lt15n": 12,
+    "ltBoot": 8864,
+    "ltBootN": 12,
+    "ltMax": 5072,
+    "cls": 0,
+    "heapMB": 51.5,
+    "dom": 1117,
+    "kb": 2.7
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 0.3,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 4,
+     "cached": 4,
+     "kb": 0,
+     "bodyKb": 60.1
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 2,
+    "n304": 1,
+    "n404": 1,
+    "bytes": 2176
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "deploy",
+   "run": 5,
+   "ok": true,
+   "bgBusy": 11,
+   "waitedMs": 0,
+   "freeMB": 2867,
+   "busy": 26,
+   "m": {
+    "ttfb": 265,
+    "fcp": 696,
+    "lcp": 696,
+    "dcl": 586,
+    "load": 586,
+    "scripts": 587,
+    "gameDl": 14727,
+    "render": 20263,
+    "shown": 20523,
+    "gameDone": 20271,
+    "adapter": 20508,
+    "settled": 20732,
+    "gameExec": 5544,
+    "lt15": 222,
+    "lt15n": 2,
+    "ltBoot": 10145,
+    "ltBootN": 12,
+    "ltMax": 5435,
+    "cls": 0,
+    "heapMB": 77.2,
+    "dom": 1117,
+    "kb": 2738.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.8
+    },
+    "images": {
+     "n": 4,
+     "cached": 4,
+     "kb": 0,
+     "bodyKb": 60.1
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 3,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 2803161
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "cold",
+   "run": 5,
+   "ok": true,
+   "bgBusy": 19,
+   "waitedMs": 0,
+   "freeMB": 2919,
+   "busy": 41,
+   "m": {
+    "ttfb": 55,
+    "fcp": 228,
+    "lcp": 228,
+    "dcl": 134,
+    "load": 210,
+    "scripts": 212,
+    "gameDl": 459,
+    "render": 947,
+    "shown": 961,
+    "gameDone": 948,
+    "adapter": 955,
+    "settled": 1049,
+    "gameExec": 489,
+    "lt15": 430,
+    "lt15n": 2,
+    "ltBoot": 430,
+    "ltBootN": 2,
+    "ltMax": 345,
+    "cls": 0.001,
+    "heapMB": 52.5,
+    "dom": 386,
+    "kb": 5053
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 13,
+     "cached": 0,
+     "kb": 376,
+     "bodyKb": 372.2
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 0,
+     "kb": 180.7,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 0,
+     "kb": 188.3,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 0,
+     "kb": 179.2,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 0,
+     "kb": 157.2,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 0,
+     "kb": 1191.2,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 0,
+     "kb": 42.1,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 29,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 5165696
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "h1.display",
+   "page": {
+    "layout": false,
+    "front": true,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "warm",
+   "run": 5,
+   "ok": true,
+   "bgBusy": 43,
+   "waitedMs": 0,
+   "freeMB": 2309,
+   "busy": 42,
+   "m": {
+    "ttfb": 80,
+    "fcp": 1044,
+    "lcp": 1044,
+    "dcl": 218,
+    "load": 344,
+    "scripts": 344,
+    "gameDl": 428,
+    "render": 1007,
+    "shown": 1034,
+    "gameDone": 1008,
+    "adapter": 1031,
+    "settled": 1058,
+    "gameExec": 580,
+    "lt15": 1726,
+    "lt15n": 5,
+    "ltBoot": 1726,
+    "ltBootN": 5,
+    "ltMax": 618,
+    "cls": 0,
+    "heapMB": 75.4,
+    "dom": 1078,
+    "kb": 2.7
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 0.3,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 5,
+     "cached": 5,
+     "kb": 0,
+     "bodyKb": 247.6
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 2,
+    "n304": 1,
+    "n404": 1,
+    "bytes": 2176
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "span.hint",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "deploy",
+   "run": 5,
+   "ok": true,
+   "bgBusy": 38,
+   "waitedMs": 0,
+   "freeMB": 2839,
+   "busy": 29,
+   "m": {
+    "ttfb": 90,
+    "fcp": 476,
+    "lcp": 476,
+    "dcl": 280,
+    "load": 281,
+    "scripts": 281,
+    "gameDl": 813,
+    "render": 2361,
+    "shown": 2395,
+    "gameDone": 2363,
+    "adapter": 2390,
+    "settled": 2416,
+    "gameExec": 1550,
+    "lt15": 1868,
+    "lt15n": 3,
+    "ltBoot": 1868,
+    "ltBootN": 3,
+    "ltMax": 1246,
+    "cls": 0,
+    "heapMB": 76.9,
+    "dom": 1078,
+    "kb": 2738.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.8
+    },
+    "images": {
+     "n": 5,
+     "cached": 5,
+     "kb": 0,
+     "bodyKb": 247.6
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 3,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 2803161
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "cold",
+   "run": 6,
+   "ok": true,
+   "bgBusy": 20,
+   "waitedMs": 0,
+   "freeMB": 3173,
+   "busy": 69,
+   "m": {
+    "ttfb": 232,
+    "fcp": 2376,
+    "lcp": 2376,
+    "dcl": 2385,
+    "load": 3889,
+    "scripts": 3889,
+    "gameDl": 25377,
+    "render": 28580,
+    "shown": 28661,
+    "gameDone": 28589,
+    "adapter": 28642,
+    "settled": 29721,
+    "gameExec": 3213,
+    "lt15": 264,
+    "lt15n": 2,
+    "ltBoot": 3711,
+    "ltBootN": 4,
+    "ltMax": 3048,
+    "cls": 0.1298,
+    "heapMB": 55.1,
+    "dom": 386,
+    "kb": 4954.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 9,
+     "cached": 0,
+     "kb": 277.3,
+     "bodyKb": 274.7
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 0,
+     "kb": 180.7,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 0,
+     "kb": 188.3,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 0,
+     "kb": 179.2,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 0,
+     "kb": 157.2,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 0,
+     "kb": 1191.2,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 0,
+     "kb": 42.1,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 25,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 5065848
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.lede",
+   "page": {
+    "layout": false,
+    "front": true,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "warm",
+   "run": 6,
+   "ok": true,
+   "bgBusy": 26,
+   "waitedMs": 0,
+   "freeMB": 3010,
+   "busy": 43,
+   "m": {
+    "ttfb": 263,
+    "fcp": 1400,
+    "lcp": 1400,
+    "dcl": 1412,
+    "load": 1413,
+    "scripts": 1413,
+    "gameDl": 1633,
+    "render": 12256,
+    "shown": 12902,
+    "gameDone": 12273,
+    "adapter": 12897,
+    "settled": 13652,
+    "gameExec": 10640,
+    "lt15": 13037,
+    "lt15n": 11,
+    "ltBoot": 17792,
+    "ltBootN": 17,
+    "ltMax": 10606,
+    "cls": 0,
+    "heapMB": 82.5,
+    "dom": 1117,
+    "kb": 2.7
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 0.3,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 4,
+     "cached": 4,
+     "kb": 0,
+     "bodyKb": 60.1
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 2,
+    "n304": 1,
+    "n404": 1,
+    "bytes": 2176
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "deploy",
+   "run": 6,
+   "ok": true,
+   "bgBusy": 17,
+   "waitedMs": 0,
+   "freeMB": 2403,
+   "busy": 43,
+   "m": {
+    "ttfb": 246,
+    "fcp": 864,
+    "lcp": 864,
+    "dcl": 805,
+    "load": 805,
+    "scripts": 807,
+    "gameDl": 14945,
+    "render": 27136,
+    "shown": 27694,
+    "gameDone": 27154,
+    "adapter": 27664,
+    "settled": 28171,
+    "gameExec": 12209,
+    "lt15": 212,
+    "lt15n": 2,
+    "ltBoot": 16540,
+    "ltBootN": 11,
+    "ltMax": 11961,
+    "cls": 0,
+    "heapMB": 68,
+    "dom": 1117,
+    "kb": 2738.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.8
+    },
+    "images": {
+     "n": 4,
+     "cached": 4,
+     "kb": 0,
+     "bodyKb": 60.1
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 3,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 2803161
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "cold",
+   "run": 6,
+   "ok": true,
+   "bgBusy": 40,
+   "waitedMs": 0,
+   "freeMB": 3020,
+   "busy": 31,
+   "m": {
+    "ttfb": 47,
+    "fcp": 244,
+    "lcp": 244,
+    "dcl": 118,
+    "load": 250,
+    "scripts": 250,
+    "gameDl": 653,
+    "render": 1524,
+    "shown": 1546,
+    "gameDone": 1526,
+    "adapter": 1540,
+    "settled": 1698,
+    "gameExec": 873,
+    "lt15": 838,
+    "lt15n": 3,
+    "ltBoot": 838,
+    "ltBootN": 3,
+    "ltMax": 617,
+    "cls": 0.001,
+    "heapMB": 44.4,
+    "dom": 386,
+    "kb": 5053
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 13,
+     "cached": 0,
+     "kb": 376,
+     "bodyKb": 372.2
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 0,
+     "kb": 180.7,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 0,
+     "kb": 188.3,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 0,
+     "kb": 179.2,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 0,
+     "kb": 157.2,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 0,
+     "kb": 1191.2,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 0,
+     "kb": 42.1,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 29,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 5165696
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "h1.display",
+   "page": {
+    "layout": false,
+    "front": true,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "warm",
+   "run": 6,
+   "ok": true,
+   "bgBusy": 24,
+   "waitedMs": 0,
+   "freeMB": 3004,
+   "busy": 37,
+   "m": {
+    "ttfb": 43,
+    "fcp": 1148,
+    "lcp": 1148,
+    "dcl": 157,
+    "load": 285,
+    "scripts": 285,
+    "gameDl": 374,
+    "render": 1102,
+    "shown": 1139,
+    "gameDone": 1103,
+    "adapter": 1135,
+    "settled": 1173,
+    "gameExec": 729,
+    "lt15": 1776,
+    "lt15n": 4,
+    "ltBoot": 1776,
+    "ltBootN": 4,
+    "ltMax": 709,
+    "cls": 0,
+    "heapMB": 76.3,
+    "dom": 1078,
+    "kb": 2.7
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 0.3,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 5,
+     "cached": 5,
+     "kb": 0,
+     "bodyKb": 247.6
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 2,
+    "n304": 1,
+    "n404": 1,
+    "bytes": 2176
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "span.hint",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "deploy",
+   "run": 6,
+   "ok": true,
+   "bgBusy": 45,
+   "waitedMs": 0,
+   "freeMB": 2880,
+   "busy": 34,
+   "m": {
+    "ttfb": 66,
+    "fcp": 456,
+    "lcp": 456,
+    "dcl": 229,
+    "load": 231,
+    "scripts": 232,
+    "gameDl": 631,
+    "render": 1581,
+    "shown": 1615,
+    "gameDone": 1583,
+    "adapter": 1610,
+    "settled": 1643,
+    "gameExec": 952,
+    "lt15": 1524,
+    "lt15n": 3,
+    "ltBoot": 1524,
+    "ltBootN": 3,
+    "ltMax": 762,
+    "cls": 0,
+    "heapMB": 77.3,
+    "dom": 1078,
+    "kb": 2738.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.8
+    },
+    "images": {
+     "n": 5,
+     "cached": 5,
+     "kb": 0,
+     "bodyKb": 247.6
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 3,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 2803161
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "cold",
+   "run": 7,
+   "ok": true,
+   "bgBusy": 50,
+   "waitedMs": 0,
+   "freeMB": 2896,
+   "busy": 44,
+   "m": {
+    "ttfb": 263,
+    "fcp": 3356,
+    "lcp": 3356,
+    "dcl": 3407,
+    "load": 33346,
+    "scripts": 4886,
+    "gameDl": 25948,
+    "render": 32257,
+    "shown": 32500,
+    "gameDone": 32284,
+    "adapter": 32425,
+    "settled": 33596,
+    "gameExec": 6336,
+    "lt15": 469,
+    "lt15n": 3,
+    "ltBoot": 7739,
+    "ltBootN": 8,
+    "ltMax": 6117,
+    "cls": 0.1355,
+    "heapMB": 53.9,
+    "dom": 386,
+    "kb": 4954.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 9,
+     "cached": 0,
+     "kb": 277.3,
+     "bodyKb": 274.7
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 0,
+     "kb": 180.7,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 0,
+     "kb": 188.3,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 0,
+     "kb": 179.2,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 0,
+     "kb": 157.2,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 0,
+     "kb": 1191.2,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 0,
+     "kb": 42.1,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 25,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 5065848
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.lede",
+   "page": {
+    "layout": false,
+    "front": true,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "warm",
+   "run": 7,
+   "ok": true,
+   "bgBusy": 25,
+   "waitedMs": 0,
+   "freeMB": 2800,
+   "busy": 38,
+   "m": {
+    "ttfb": 248,
+    "fcp": 1452,
+    "lcp": 1452,
+    "dcl": 1440,
+    "load": 1440,
+    "scripts": 1440,
+    "gameDl": 1750,
+    "render": 13381,
+    "shown": 13945,
+    "gameDone": 13394,
+    "adapter": 13919,
+    "settled": 14258,
+    "gameExec": 11644,
+    "lt15": 12711,
+    "lt15n": 10,
+    "ltBoot": 16456,
+    "ltBootN": 16,
+    "ltMax": 11614,
+    "cls": 0,
+    "heapMB": 52.4,
+    "dom": 1117,
+    "kb": 2.7
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 0.3,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 4,
+     "cached": 4,
+     "kb": 0,
+     "bodyKb": 60.1
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 2,
+    "n304": 1,
+    "n404": 1,
+    "bytes": 2176
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "deploy",
+   "run": 7,
+   "ok": true,
+   "bgBusy": 24,
+   "waitedMs": 0,
+   "freeMB": 2728,
+   "busy": 36,
+   "m": {
+    "ttfb": 274,
+    "fcp": 792,
+    "lcp": 792,
+    "dcl": 748,
+    "load": 749,
+    "scripts": 751,
+    "gameDl": 14887,
+    "render": 21476,
+    "shown": 21886,
+    "gameDone": 21488,
+    "adapter": 21861,
+    "settled": 22270,
+    "gameExec": 6601,
+    "lt15": 178,
+    "lt15n": 2,
+    "ltBoot": 11960,
+    "ltBootN": 14,
+    "ltMax": 6486,
+    "cls": 0,
+    "heapMB": 68.8,
+    "dom": 1117,
+    "kb": 2738.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.8
+    },
+    "images": {
+     "n": 4,
+     "cached": 4,
+     "kb": 0,
+     "bodyKb": 60.1
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 3,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 2803161
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "cold",
+   "run": 7,
+   "ok": true,
+   "bgBusy": 19,
+   "waitedMs": 0,
+   "freeMB": 3190,
+   "busy": 26,
+   "m": {
+    "ttfb": 62,
+    "fcp": 240,
+    "lcp": 240,
+    "dcl": 129,
+    "load": 238,
+    "scripts": 238,
+    "gameDl": 585,
+    "render": 1394,
+    "shown": 1419,
+    "gameDone": 1396,
+    "adapter": 1409,
+    "settled": 1557,
+    "gameExec": 810,
+    "lt15": 768,
+    "lt15n": 3,
+    "ltBoot": 768,
+    "ltBootN": 3,
+    "ltMax": 577,
+    "cls": 0.001,
+    "heapMB": 46.3,
+    "dom": 386,
+    "kb": 5053
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 13,
+     "cached": 0,
+     "kb": 376,
+     "bodyKb": 372.2
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 0,
+     "kb": 180.7,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 0,
+     "kb": 188.3,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 0,
+     "kb": 179.2,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 0,
+     "kb": 157.2,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 0,
+     "kb": 1191.2,
+     "bodyKb": 1190.9
+    },
+    "shim": {
+     "n": 1,
+     "cached": 0,
+     "kb": 42.1,
+     "bodyKb": 41.8
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 29,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 5165696
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "h1.display",
+   "page": {
+    "layout": false,
+    "front": true,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "warm",
+   "run": 7,
+   "ok": true,
+   "bgBusy": 26,
+   "waitedMs": 0,
+   "freeMB": 3541,
+   "busy": 23,
+   "m": {
+    "ttfb": 100,
+    "fcp": 1080,
+    "lcp": 1080,
+    "dcl": 214,
+    "load": 335,
+    "scripts": 335,
+    "gameDl": 439,
+    "render": 1039,
+    "shown": 1069,
+    "gameDone": 1041,
+    "adapter": 1066,
+    "settled": 1096,
+    "gameExec": 601,
+    "lt15": 1392,
+    "lt15n": 3,
+    "ltBoot": 1392,
+    "ltBootN": 3,
+    "ltMax": 582,
+    "cls": 0,
+    "heapMB": 78.4,
+    "dom": 1078,
+    "kb": 2.7
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 0.3,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 5,
+     "cached": 5,
+     "kb": 0,
+     "bodyKb": 247.6
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 2,
+    "n304": 1,
+    "n404": 1,
+    "bytes": 2176
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "span.hint",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "deploy",
+   "run": 7,
+   "ok": true,
+   "bgBusy": 14,
+   "waitedMs": 0,
+   "freeMB": 3504,
+   "busy": 35,
+   "m": {
+    "ttfb": 81,
+    "fcp": 460,
+    "lcp": 460,
+    "dcl": 204,
+    "load": 351,
+    "scripts": 351,
+    "gameDl": 566,
+    "render": 1436,
+    "shown": 1474,
+    "gameDone": 1439,
+    "adapter": 1466,
+    "settled": 1502,
+    "gameExec": 872,
+    "lt15": 1398,
+    "lt15n": 3,
+    "ltBoot": 1398,
+    "ltBootN": 3,
+    "ltMax": 684,
+    "cls": 0,
+    "heapMB": 57.3,
+    "dom": 1078,
+    "kb": 2738.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.8
+    },
+    "images": {
+     "n": 5,
+     "cached": 5,
+     "kb": 0,
+     "bodyKb": 247.6
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 3,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 2803161
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "cold",
+   "run": 8,
+   "ok": true,
+   "bgBusy": 34,
+   "waitedMs": 0,
+   "freeMB": 3429,
+   "busy": 47,
+   "m": {
+    "ttfb": 233,
+    "fcp": 2524,
+    "lcp": 2524,
+    "dcl": 2535,
+    "load": 30972,
+    "scripts": 4046,
+    "gameDl": 25126,
+    "render": 29367,
+    "shown": 29479,
+    "gameDone": 29377,
+    "adapter": 29434,
+    "settled": 30526,
+    "gameExec": 4251,
+    "lt15": 220,
+    "lt15n": 2,
+    "ltBoot": 4766,
+    "ltBootN": 4,
+    "ltMax": 3980,
+    "cls": 0.1298,
+    "heapMB": 46.5,
+    "dom": 386,
+    "kb": 4954.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 9,
+     "cached": 0,
+     "kb": 277.3,
+     "bodyKb": 274.7
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 0,
+     "kb": 180.7,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 0,
+     "kb": 188.3,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 0,
+     "kb": 179.2,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 0,
+     "kb": 157.2,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 0,
+     "kb": 1191.2,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 0,
+     "kb": 42.1,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 25,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 5065848
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.lede",
+   "page": {
+    "layout": false,
+    "front": true,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "warm",
+   "run": 8,
+   "ok": true,
+   "bgBusy": 35,
+   "waitedMs": 0,
+   "freeMB": 3268,
+   "busy": 37,
+   "m": {
+    "ttfb": 244,
+    "fcp": 1376,
+    "lcp": 1376,
+    "dcl": 1389,
+    "load": 1389,
+    "scripts": 1389,
+    "gameDl": 1595,
+    "render": 11252,
+    "shown": 11688,
+    "gameDone": 11262,
+    "adapter": 11662,
+    "settled": 12061,
+    "gameExec": 9666,
+    "lt15": 12162,
+    "lt15n": 12,
+    "ltBoot": 13784,
+    "ltBootN": 12,
+    "ltMax": 9626,
+    "cls": 0,
+    "heapMB": 45.4,
+    "dom": 1117,
+    "kb": 2.7
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 0.3,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 4,
+     "cached": 4,
+     "kb": 0,
+     "bodyKb": 60.1
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 2,
+    "n304": 1,
+    "n404": 1,
+    "bytes": 2176
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "deploy",
+   "run": 8,
+   "ok": true,
+   "bgBusy": 37,
+   "waitedMs": 0,
+   "freeMB": 3216,
+   "busy": 34,
+   "m": {
+    "ttfb": 280,
+    "fcp": 1464,
+    "lcp": 1464,
+    "dcl": 1476,
+    "load": 1477,
+    "scripts": 1477,
+    "gameDl": 15645,
+    "render": 22007,
+    "shown": 22310,
+    "gameDone": 22016,
+    "adapter": 22277,
+    "settled": 22643,
+    "gameExec": 6371,
+    "lt15": 563,
+    "lt15n": 4,
+    "ltBoot": 11242,
+    "ltBootN": 17,
+    "ltMax": 6136,
+    "cls": 0,
+    "heapMB": 52.1,
+    "dom": 1117,
+    "kb": 2738.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.8
+    },
+    "images": {
+     "n": 4,
+     "cached": 4,
+     "kb": 0,
+     "bodyKb": 60.1
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 3,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 2803161
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "cold",
+   "run": 8,
+   "ok": true,
+   "bgBusy": 8,
+   "waitedMs": 0,
+   "freeMB": 3420,
+   "busy": 28,
+   "m": {
+    "ttfb": 62,
+    "fcp": 196,
+    "lcp": 196,
+    "dcl": 112,
+    "load": 137,
+    "scripts": 137,
+    "gameDl": 333,
+    "render": 818,
+    "shown": 832,
+    "gameDone": 819,
+    "adapter": 828,
+    "settled": 928,
+    "gameExec": 487,
+    "lt15": 447,
+    "lt15n": 2,
+    "ltBoot": 447,
+    "ltBootN": 2,
+    "ltMax": 356,
+    "cls": 0.001,
+    "heapMB": 42.7,
+    "dom": 386,
+    "kb": 5053
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 13,
+     "cached": 0,
+     "kb": 376,
+     "bodyKb": 372.2
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 0,
+     "kb": 180.7,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 0,
+     "kb": 188.3,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 0,
+     "kb": 179.2,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 0,
+     "kb": 157.2,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 0,
+     "kb": 1191.2,
+     "bodyKb": 1190.9
+    },
+    "shim": {
+     "n": 1,
+     "cached": 0,
+     "kb": 42.1,
+     "bodyKb": 41.8
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 29,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 5165696
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "h1.display",
+   "page": {
+    "layout": false,
+    "front": true,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "warm",
+   "run": 8,
+   "ok": true,
+   "bgBusy": 15,
+   "waitedMs": 0,
+   "freeMB": 3451,
+   "busy": 17,
+   "m": {
+    "ttfb": 99,
+    "fcp": 900,
+    "lcp": 900,
+    "dcl": 213,
+    "load": 332,
+    "scripts": 333,
+    "gameDl": 402,
+    "render": 869,
+    "shown": 895,
+    "gameDone": 869,
+    "adapter": 892,
+    "settled": 915,
+    "gameExec": 468,
+    "lt15": 885,
+    "lt15n": 3,
+    "ltBoot": 885,
+    "ltBootN": 3,
+    "ltMax": 460,
+    "cls": 0,
+    "heapMB": 72.8,
+    "dom": 1078,
+    "kb": 2.7
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 0.3,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 5,
+     "cached": 5,
+     "kb": 0,
+     "bodyKb": 247.6
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 2,
+    "n304": 1,
+    "n404": 1,
+    "bytes": 2176
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "span.hint",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "deploy",
+   "run": 8,
+   "ok": true,
+   "bgBusy": 25,
+   "waitedMs": 0,
+   "freeMB": 3463,
+   "busy": 29,
+   "m": {
+    "ttfb": 103,
+    "fcp": 488,
+    "lcp": 488,
+    "dcl": 220,
+    "load": 346,
+    "scripts": 346,
+    "gameDl": 513,
+    "render": 1202,
+    "shown": 1236,
+    "gameDone": 1203,
+    "adapter": 1229,
+    "settled": 1260,
+    "gameExec": 691,
+    "lt15": 1165,
+    "lt15n": 3,
+    "ltBoot": 1165,
+    "ltBootN": 3,
+    "ltMax": 555,
+    "cls": 0,
+    "heapMB": 57,
+    "dom": 1078,
+    "kb": 2738.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.8
+    },
+    "images": {
+     "n": 5,
+     "cached": 5,
+     "kb": 0,
+     "bodyKb": 247.6
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 3,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 2803161
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "cold",
+   "run": 9,
+   "ok": true,
+   "bgBusy": 28,
+   "waitedMs": 0,
+   "freeMB": 3259,
+   "busy": 25,
+   "m": {
+    "ttfb": 232,
+    "fcp": 2312,
+    "lcp": 2312,
+    "dcl": 2321,
+    "load": 28707,
+    "scripts": 3839,
+    "gameDl": 24908,
+    "render": 27130,
+    "shown": 27198,
+    "gameDone": 27137,
+    "adapter": 27178,
+    "settled": 28271,
+    "gameExec": 2229,
+    "lt15": 97,
+    "lt15n": 1,
+    "ltBoot": 2516,
+    "ltBootN": 3,
+    "ltMax": 2044,
+    "cls": 0.1306,
+    "heapMB": 54.6,
+    "dom": 386,
+    "kb": 4954.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 9,
+     "cached": 0,
+     "kb": 277.3,
+     "bodyKb": 274.7
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 0,
+     "kb": 180.7,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 0,
+     "kb": 188.3,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 0,
+     "kb": 179.2,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 0,
+     "kb": 157.2,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 0,
+     "kb": 1191.2,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 0,
+     "kb": 42.1,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 25,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 5065848
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.lede",
+   "page": {
+    "layout": false,
+    "front": true,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "warm",
+   "run": 9,
+   "ok": true,
+   "bgBusy": 7,
+   "waitedMs": 0,
+   "freeMB": 3584,
+   "busy": 29,
+   "m": {
+    "ttfb": 249,
+    "fcp": 680,
+    "lcp": 680,
+    "dcl": 578,
+    "load": 581,
+    "scripts": 584,
+    "gameDl": 727,
+    "render": 4403,
+    "shown": 4639,
+    "gameDone": 4406,
+    "adapter": 4627,
+    "settled": 4917,
+    "gameExec": 3679,
+    "lt15": 7219,
+    "lt15n": 13,
+    "ltBoot": 7131,
+    "ltBootN": 12,
+    "ltMax": 3660,
+    "cls": 0,
+    "heapMB": 52.1,
+    "dom": 1117,
+    "kb": 2.7
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 0.3,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 4,
+     "cached": 4,
+     "kb": 0,
+     "bodyKb": 60.1
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 2,
+    "n304": 1,
+    "n404": 1,
+    "bytes": 2176
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "deploy",
+   "run": 9,
+   "ok": true,
+   "bgBusy": 17,
+   "waitedMs": 0,
+   "freeMB": 3443,
+   "busy": 22,
+   "m": {
+    "ttfb": 264,
+    "fcp": 692,
+    "lcp": 692,
+    "dcl": 477,
+    "load": 557,
+    "scripts": 561,
+    "gameDl": 14726,
+    "render": 18499,
+    "shown": 18829,
+    "gameDone": 18507,
+    "adapter": 18724,
+    "settled": 18973,
+    "gameExec": 3781,
+    "lt15": 285,
+    "lt15n": 3,
+    "ltBoot": 6747,
+    "ltBootN": 12,
+    "ltMax": 3650,
+    "cls": 0,
+    "heapMB": 66.4,
+    "dom": 1117,
+    "kb": 2738.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.8
+    },
+    "images": {
+     "n": 4,
+     "cached": 4,
+     "kb": 0,
+     "bodyKb": 60.1
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 3,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 2803161
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "cold",
+   "run": 9,
+   "ok": true,
+   "bgBusy": 13,
+   "waitedMs": 0,
+   "freeMB": 3503,
+   "busy": 15,
+   "m": {
+    "ttfb": 54,
+    "fcp": 172,
+    "lcp": 172,
+    "dcl": 101,
+    "load": 124,
+    "scripts": 125,
+    "gameDl": 308,
+    "render": 747,
+    "shown": 762,
+    "gameDone": 749,
+    "adapter": 757,
+    "settled": 846,
+    "gameExec": 441,
+    "lt15": 402,
+    "lt15n": 2,
+    "ltBoot": 402,
+    "ltBootN": 2,
+    "ltMax": 321,
+    "cls": 0.001,
+    "heapMB": 52.6,
+    "dom": 386,
+    "kb": 5053
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 13,
+     "cached": 0,
+     "kb": 376,
+     "bodyKb": 372.2
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 0,
+     "kb": 180.7,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 0,
+     "kb": 188.3,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 0,
+     "kb": 179.2,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 0,
+     "kb": 157.2,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 0,
+     "kb": 1191.2,
+     "bodyKb": 1190.9
+    },
+    "shim": {
+     "n": 1,
+     "cached": 0,
+     "kb": 42.1,
+     "bodyKb": 41.8
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 29,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 5165696
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "h1.display",
+   "page": {
+    "layout": false,
+    "front": true,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "warm",
+   "run": 9,
+   "ok": true,
+   "bgBusy": 12,
+   "waitedMs": 0,
+   "freeMB": 3476,
+   "busy": 26,
+   "m": {
+    "ttfb": 101,
+    "fcp": 888,
+    "lcp": 888,
+    "dcl": 217,
+    "load": 350,
+    "scripts": 351,
+    "gameDl": 415,
+    "render": 855,
+    "shown": 880,
+    "gameDone": 855,
+    "adapter": 876,
+    "settled": 902,
+    "gameExec": 440,
+    "lt15": 872,
+    "lt15n": 3,
+    "ltBoot": 872,
+    "ltBootN": 3,
+    "ltMax": 433,
+    "cls": 0,
+    "heapMB": 59.7,
+    "dom": 1078,
+    "kb": 2.7
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 0.3,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 5,
+     "cached": 5,
+     "kb": 0,
+     "bodyKb": 247.6
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 2731.5
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 2,
+    "n304": 1,
+    "n404": 1,
+    "bytes": 2176
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "span.hint",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "deploy",
+   "run": 9,
+   "ok": true,
+   "bgBusy": 19,
+   "waitedMs": 0,
+   "freeMB": 3073,
+   "busy": 23,
+   "m": {
+    "ttfb": 71,
+    "fcp": 444,
+    "lcp": 444,
+    "dcl": 178,
+    "load": 261,
+    "scripts": 261,
+    "gameDl": 437,
+    "render": 1142,
+    "shown": 1168,
+    "gameDone": 1144,
+    "adapter": 1165,
+    "settled": 1192,
+    "gameExec": 707,
+    "lt15": 1124,
+    "lt15n": 3,
+    "ltBoot": 1124,
+    "ltBootN": 3,
+    "ltMax": 564,
+    "cls": 0,
+    "heapMB": 52,
+    "dom": 1078,
+    "kb": 2738.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.8
+    },
+    "images": {
+     "n": 5,
+     "cached": 5,
+     "kb": 0,
+     "bodyKb": 247.6
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 3,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 2803161
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "cold",
+   "run": 10,
+   "ok": true,
+   "bgBusy": 37,
+   "waitedMs": 0,
+   "freeMB": 3362,
+   "busy": 25,
+   "m": {
+    "ttfb": 230,
+    "fcp": 2260,
+    "lcp": 2260,
+    "dcl": 2267,
+    "load": 28562,
+    "scripts": 3787,
+    "gameDl": 24855,
+    "render": 26992,
+    "shown": 27064,
+    "gameDone": 26998,
+    "adapter": 27040,
+    "settled": 28131,
+    "gameExec": 2143,
+    "lt15": 60,
+    "lt15n": 1,
+    "ltBoot": 2471,
+    "ltBootN": 3,
+    "ltMax": 2029,
+    "cls": 0.1306,
+    "heapMB": 53.5,
+    "dom": 386,
+    "kb": 4954.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 9,
+     "cached": 0,
+     "kb": 277.3,
+     "bodyKb": 274.7
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 0,
+     "kb": 180.7,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 0,
+     "kb": 188.3,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 0,
+     "kb": 179.2,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 0,
+     "kb": 157.2,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 0,
+     "kb": 1191.2,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 0,
+     "kb": 42.1,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 25,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 5065848
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.lede",
+   "page": {
+    "layout": false,
+    "front": true,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "warm",
+   "run": 10,
+   "ok": true,
+   "bgBusy": 9,
+   "waitedMs": 0,
+   "freeMB": 3953,
+   "busy": 29,
+   "m": {
+    "ttfb": 232,
+    "fcp": 700,
+    "lcp": 700,
+    "dcl": 584,
+    "load": 584,
+    "scripts": 585,
+    "gameDl": 731,
+    "render": 5475,
+    "shown": 5813,
+    "gameDone": 5478,
+    "adapter": 5797,
+    "settled": 6090,
+    "gameExec": 4747,
+    "lt15": 8502,
+    "lt15n": 12,
+    "ltBoot": 8502,
+    "ltBootN": 12,
+    "ltMax": 4725,
+    "cls": 0,
+    "heapMB": 52.6,
+    "dom": 1117,
+    "kb": 2.7
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 0.3,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 4,
+     "cached": 4,
+     "kb": 0,
+     "bodyKb": 60.1
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 2,
+    "n304": 1,
+    "n404": 1,
+    "bytes": 2176
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "phone",
+   "scenario": "deploy",
+   "run": 10,
+   "ok": true,
+   "bgBusy": 18,
+   "waitedMs": 0,
+   "freeMB": 3975,
+   "busy": 24,
+   "m": {
+    "ttfb": 265,
+    "fcp": 684,
+    "lcp": 684,
+    "dcl": 632,
+    "load": 632,
+    "scripts": 634,
+    "gameDl": 14775,
+    "render": 20181,
+    "shown": 20479,
+    "gameDone": 20193,
+    "adapter": 20463,
+    "settled": 20755,
+    "gameExec": 5418,
+    "lt15": 214,
+    "lt15n": 3,
+    "ltBoot": 8637,
+    "ltBootN": 12,
+    "ltMax": 5278,
+    "cls": 0,
+    "heapMB": 65.8,
+    "dom": 1117,
+    "kb": 2738.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.8
+    },
+    "images": {
+     "n": 4,
+     "cached": 4,
+     "kb": 0,
+     "bodyKb": 60.1
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 3,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 2803161
+   },
+   "env": {
+    "vis": "visible",
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "coarse": true,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "cold",
+   "run": 10,
+   "ok": true,
+   "bgBusy": 20,
+   "waitedMs": 0,
+   "freeMB": 4044,
+   "busy": 16,
+   "m": {
+    "ttfb": 67,
+    "fcp": 180,
+    "lcp": 180,
+    "dcl": 124,
+    "load": 182,
+    "scripts": 182,
+    "gameDl": 374,
+    "render": 842,
+    "shown": 858,
+    "gameDone": 843,
+    "adapter": 852,
+    "settled": 940,
+    "gameExec": 470,
+    "lt15": 414,
+    "lt15n": 2,
+    "ltBoot": 414,
+    "ltBootN": 2,
+    "ltMax": 335,
+    "cls": 0.001,
+    "heapMB": 52.7,
+    "dom": 386,
+    "kb": 5053
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 13,
+     "cached": 0,
+     "kb": 376,
+     "bodyKb": 372.2
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 0,
+     "kb": 180.7,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 0,
+     "kb": 188.3,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 0,
+     "kb": 179.2,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 0,
+     "kb": 157.2,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 0,
+     "kb": 1191.2,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "shim": {
+     "n": 1,
+     "cached": 0,
+     "kb": 42.1,
+     "bodyKb": 41.8
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 29,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 5165696
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "h1.display",
+   "page": {
+    "layout": false,
+    "front": true,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "warm",
+   "run": 10,
+   "ok": true,
+   "bgBusy": 15,
+   "waitedMs": 0,
+   "freeMB": 3997,
+   "busy": 18,
+   "m": {
+    "ttfb": 89,
+    "fcp": 884,
+    "lcp": 884,
+    "dcl": 201,
+    "load": 306,
+    "scripts": 306,
+    "gameDl": 385,
+    "render": 848,
+    "shown": 875,
+    "gameDone": 849,
+    "adapter": 870,
+    "settled": 900,
+    "gameExec": 464,
+    "lt15": 852,
+    "lt15n": 3,
+    "ltBoot": 852,
+    "ltBootN": 3,
+    "ltMax": 456,
+    "cls": 0,
+    "heapMB": 58.3,
+    "dom": 1078,
+    "kb": 2.7
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 0.3,
+     "bodyKb": 3.9
+    },
+    "images": {
+     "n": 5,
+     "cached": 5,
+     "kb": 0,
+     "bodyKb": 247.6
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 2731.5
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 2,
+    "n304": 1,
+    "n404": 1,
+    "bytes": 2176
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "span.hint",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  },
+  {
+   "build": "A",
+   "profile": "desktop",
+   "scenario": "deploy",
+   "run": 10,
+   "ok": true,
+   "bgBusy": 23,
+   "waitedMs": 0,
+   "freeMB": 3970,
+   "busy": 23,
+   "m": {
+    "ttfb": 96,
+    "fcp": 468,
+    "lcp": 468,
+    "dcl": 205,
+    "load": 308,
+    "scripts": 308,
+    "gameDl": 476,
+    "render": 1126,
+    "shown": 1153,
+    "gameDone": 1127,
+    "adapter": 1147,
+    "settled": 1173,
+    "gameExec": 651,
+    "lt15": 1037,
+    "lt15n": 3,
+    "ltBoot": 1037,
+    "ltBootN": 3,
+    "ltMax": 522,
+    "cls": 0,
+    "heapMB": 53,
+    "dom": 1078,
+    "kb": 2738.3
+   },
+   "groups": {
+    "html": {
+     "n": 1,
+     "cached": 0,
+     "kb": 4.1,
+     "bodyKb": 3.8
+    },
+    "images": {
+     "n": 5,
+     "cached": 5,
+     "kb": 0,
+     "bodyKb": 247.6
+    },
+    "fonts": {
+     "n": 6,
+     "cached": 6,
+     "kb": 0,
+     "bodyKb": 179
+    },
+    "css": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 188
+    },
+    "firebase": {
+     "n": 3,
+     "cached": 3,
+     "kb": 0,
+     "bodyKb": 178.3
+    },
+    "maps": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 156.9
+    },
+    "shim": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 41.8
+    },
+    "content": {
+     "n": 1,
+     "cached": 1,
+     "kb": 0,
+     "bodyKb": 1190.9
+    },
+    "game": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2731.8,
+     "bodyKb": 2731.5
+    },
+    "other": {
+     "n": 1,
+     "cached": 0,
+     "kb": 2.4,
+     "bodyKb": 2.1
+    }
+   },
+   "server": {
+    "req": 3,
+    "n304": 0,
+    "n404": 1,
+    "bytes": 2803161
+   },
+   "env": {
+    "vis": "visible",
+    "w": 1440,
+    "h": 900,
+    "dpr": 1,
+    "coarse": false,
+    "et": "4g",
+    "webdriver": true
+   },
+   "lcpWhat": "p.boot-sub",
+   "page": {
+    "layout": true,
+    "front": false,
+    "hash": ""
+   },
+   "ed": {
+    "state": "done",
+    "off": true,
+    "why": "there is no Firebase configuration"
+   },
+   "errs": []
+  }
+ ]
+}

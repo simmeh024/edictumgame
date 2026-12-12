@@ -1,0 +1,12 @@
+/* the Foreign Exchange Bureau at work: the gold vault, and tourists and migrants (12 December 2026) */
+.fxv{--fxv-gold:#b8860b}
+:root[data-theme="dark"] .fxv{--fxv-gold:#f0c43a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .fxv{--fxv-gold:#f0c43a}}
+.fxv-fig{margin:14px 0 6px}
+.fxv-bar{position:relative;height:12px;border-radius:6px;background:var(--track);overflow:hidden;max-width:520px}
+.fxv-bar i{display:block;height:100%;background:var(--fxv-gold);border-radius:6px 0 0 6px}
+.fxv-bar span{position:absolute;top:0;bottom:0;width:1px;background:color-mix(in srgb,var(--ink) 18%,transparent)}
+.fxv-n{margin:8px 0 0;font-variant-numeric:tabular-nums}
+.fxv-ctl{flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:12px}
+.fxv-ctl .lbl{margin:0}
+.fxv-amt{width:7em}

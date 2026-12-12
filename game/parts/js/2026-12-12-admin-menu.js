@@ -1,5 +1,5 @@
 /* ───────── the admin portal's menu, sorted by job (12 December 2026) ─────────
-   Every page of the portal in one table, ADM_NAV: nine groups that each hold one kind of work, read by every role, so a
+   Every page of the portal in one table, ADM_NAV: ten groups that each hold one kind of work, read by every role, so a
    moderator sees the admins' groups in the admins' order, only fewer of them. admShell (0500-portal-clock.js) draws the
    frame; this draws what is inside it:
    - Folding: a group's heading folds it, remembered on this device (edictum.admfold). A folded group still shows the
@@ -54,7 +54,8 @@ const ADM_NAV=[
     ['admin-shop','Shop'],
     ['admin-letters','Letters'],
     ['admin-survey','Player survey'],
-    ['admin-balance','Balance']]},
+    ['admin-balance','Balance'],
+    ['admin-cacfg','Citadel Ares numbers']]},
   {g:'events',l:'Events',items:[
     ['admin-certamen','Certamen',()=>window.ctaRep||0],
     ['admin-colloquium','Colloquium (AMA)',()=>ccaWaiting()],
@@ -66,8 +67,10 @@ const ADM_NAV=[
   {g:'publish',l:'Publishing',items:[
     ['admin-news','Development news'],
     ['admin-edicts','All edicts']]},
+  {g:'health',l:'Health',items:[
+    ['admin-deploy','Deployment Operations'],
+    ['admin-health','Save health']]},
   {g:'system',l:'System',items:[
-    ['admin-health','Save health'],
     ['admin-audit','Audit log']]}];
 /* what else a page answers to in the search box, besides its name and its group's */
 const ADM_NAV_WORDS={
@@ -98,6 +101,7 @@ const ADM_NAV_WORDS={
   'admin-letters':'letters post mail',
   'admin-survey':'survey answers feedback opinions',
   'admin-balance':'balance economy tuning edicts buildings laws',
+  'admin-cacfg':'citadel ares armed forces config numbers prices tuning pax doctrina',
   'admin-certamen':'certamen contest competition vote entries',
   'admin-colloquium':'colloquium ama questions developer',
   'admin-council':'council world assembly wac seats',
@@ -106,6 +110,7 @@ const ADM_NAV_WORDS={
   'admin-efo':'frontier orchestrator new land map expansion',
   'admin-news':'news development devnews posts announcements write',
   'admin-edicts':'edicts issues all edicts',
+  'admin-deploy':'deployment deploy deploys release train trains pipeline github actions hotfix rollback version build ci edr',
   'admin-health':'save health saves errors sync',
   'admin-audit':'audit log history actions staff who did'};
 const ADM_PIN_MAX=8;

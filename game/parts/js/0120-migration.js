@@ -58,6 +58,7 @@ function migrationTab(A,id){
   const bars=(m,label)=>{const rows=[...m].sort((a,b)=>b[1]-a[1]).slice(0,6).map(([q,f])=>{const x=findNation(q);return [x?x.n.name:'Elsewhere',f,fmtPeople(f)+' a day'];});return rows.length?stCard(label,hbars(rows)):stCard(label,'<p class="muted">Nobody, for now.</p>');};
   const mc=n.mgc||{i:0,o:0},border=po.sealedBorders?'Sealed: nobody leaves or arrives':po.freeMovement?'Free movement':po.openBorders?'Open borders':po.borderWall?'A walled border':'Ordinary controls';
   const rows=[['Born abroad, arrived since founding',n.npc?'—':fmtPeople(mc.i||0)],['Emigrated since founding',n.npc?'—':fmtPeople(mc.o||0)],['Skilled share of departures',p.o?pctS(p.so/p.o*100):'—'],['Border policy',border+(po.skilledVisas?', skilled worker visas':'')+(po.exitTax?', exit tax':'')]];
+  if(typeof fxMigRow==='function')try{const fr=fxMigRow(id,n);if(fr)rows.push(fr);}catch(e){}
   const reg=[...M.per].filter(q=>M.T.count[M.T.byId[q.id]]).sort((a,b)=>(b.i-b.o)-(a.i-a.o));
   const regRows=reg.map(q=>{const x=findNation(q.id),nt=q.i-q.o;return `<tr${q.id===id?' class="on"':''}><th scope="row">${esc(x?x.n.name:q.id)}</th><td>${fmtPeople(q.i)}</td><td>${fmtPeople(q.o)}</td><td>${nt>=0?'+':'−'}${fmtPeople(Math.abs(nt))}</td></tr>`;}).join('');
   return `<div class="st-tiles">${tiles.map(([l,v])=>`<div class="fig"><span class="lbl">${l}</span><span class="fig-v st-v">${v}</span></div>`).join('')}</div>

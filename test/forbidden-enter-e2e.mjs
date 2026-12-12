@@ -298,6 +298,15 @@ await until(async () => !!(await O.$('[data-act="fbr-leave"]')), 15000);
 check('the way home takes the admin home', await press(O, '[data-act="fbr-leave"]', 'the admin’s way home'));
 await ready(O);
 check('and the way home gives the admin their own account and its portal back', await until(async () => { const w = await who(O); return w.uid === uidO && w.owner; }, 25000), JSON.stringify(await who(O)));
+/* the portal's tester tools: their form is a lazy page (game/lazy/frtools.js; #784), fetched when a tester's row is opened */
+await O.reload(); await ready(O);
+await until(async () => (await who(O)).owner, 15000);
+await goTo(O, 'admin-forbidden');
+check('the portal lists the tester with a way to their tools', await until(async () => !!(await O.$(`.fbra-t [data-act="frt-open"][data-id="${frUid}"]`)), 20000), await text(O, 'main'));
+check('whose form the game has not fetched yet', await O.evaluate(() => !(window.EdictumLazy && window.EdictumLazy.frtools) && ![...document.scripts].some(s => /\/lazy-frtools\./.test(s.src))));
+await O.click(`.fbra-t [data-act="frt-open"][data-id="${frUid}"]`);
+check('opening the row fetches it, and the form follows', await until(async () => /Tester tools: Testerland/.test(await text(O, '.frt-sec')) && !!(await O.$('.frt-sec #frt-gold')), 20000), await text(O, '.frt-sec'));
+check('from a long-cached file of its own', await O.evaluate(() => [...document.scripts].some(s => /\/assets\/lazy-frtools\.[0-9a-f]{10}\.js$/.test(s.src))));
 
 /* ── 6. the switcher in anger: in from the tester’s own page, and home to the page they left (PR 7) ── */
 await goTo(P, 'trade');
@@ -309,6 +318,28 @@ await until(async () => (await view(P)) === 'trade', 15000);
 check('the switch takes the tester into the Reach', await press(P, '.side-foot .fr-sw [data-v="fr"]', 'the switch in'));
 await ready(P);
 check('to the test nation that is already there, not a new one', await until(async () => (await reg(P)) === FR && (await who(P)).nation === 'Testerland', 30000) && (await who(P)).uid === frUid, JSON.stringify(await who(P)));
+/* the Citadel Ares numbers (#785; docs/ca-config.md): the Reach's page follows its part's numbers, and an admin changes
+   them in the portal (Numbers › Citadel Ares numbers, a lazy page), which reaches the open page at once */
+const cfgOf = p => p.evaluate(() => { const C = window.EDICTUM_PROBE.caCfg; return { drill: C.caCfg('drill.minutes'), bases: C.caCfg('bases.popFor'), spread: C.caCfg('battle.spread'), v: C.caCfgV('ca1'), on: Object.keys(C.CACFG.off), reads: C.CACFG.reads, err: C.CACFG.err }; });
+check('in the Reach the page follows Citadel Ares 1’s numbers, with the defaults it was built with', await until(async () => { const c = await cfgOf(P); return c.on.join() === 'ca1' && c.reads >= 1 && c.drill === 10 && c.bases === undefined && !c.err; }, 20000), JSON.stringify(await cfgOf(P)));
+await goTo(O, 'admin-cacfg');
+check('Numbers › Citadel Ares numbers lists every number, the one players must not see marked so', await until(async () => !!(await O.$('tr[data-cfga-row="drill.minutes"]')) && !!(await O.$('tr[data-cfga-row="battle.spread"] .cfga-sec')), 20000), await text(O, 'main'));
+check('from a long-cached file of its own', await O.evaluate(() => [...document.scripts].some(s => /\/assets\/lazy-cacfg\.[0-9a-f]{10}\.js$/.test(s.src))));
+await O.fill('#cfga-drill-minutes', '20');
+await O.fill('#cfga-bases-popFor', '10000000, 25000000');
+await O.fill('#cfga-battle-spread', '0.3');
+await O.fill('#cfga-note', 'Tried in the Reach');
+const cfgTyped = () => O.evaluate(() => JSON.stringify({ edit: window.EDICTUM_PROBE.caCfg.CFGA.edit, fields: [...document.querySelectorAll('.cfga-in')].map(i => [i.dataset.cfga, i.value]), focus: document.activeElement && document.activeElement.id }));
+check('the save bar counts the three changes', await until(async () => /3 changes not saved yet/.test(await text(O, '#cfga-save')), 5000), (await text(O, '#cfga-save')) + ' ' + (await cfgTyped()));
+await O.click('[data-act="cfga-save"]');
+check('saving makes the next version, logged with the note', await until(async () => /Saved as version \d+: 3 numbers changed/.test(await text(O, '#cfga-save')) && /Tried in the Reach/.test(await text(O, '.cfga-log tbody tr:first-child')), 20000), await text(O, 'main'));
+check('the tester’s open page has the new numbers at once, and never the one players must not see', await until(async () => { const c = await cfgOf(P); return c.drill === 20 && JSON.stringify(c.bases) === '[10000000,25000000]' && c.spread === undefined; }, 20000), JSON.stringify(await cfgOf(P)));
+check('nor is it in the Reach’s copy the page reads', await P.evaluate(async () => { const s = await G.S.db.doc('caCfg/ca1').get(); const o = s.exists ? s.data().over : null; return !!o && o['drill.minutes'] === 20 && !('battle.spread' in o); }));
+await O.screenshot({ path: OUT + '/ca-config-portal.png', fullPage: true });
+/* back to the defaults, through the portal's own op, so the suite goes on as it was built */
+const vNow = await O.evaluate(() => { const m = /Version (\d+)/.exec(document.querySelector('#cfga-ver')?.textContent || ''); return m ? +m[1] : 0; });
+await O.evaluate(base => window.claude.use('admin').then(a => a.request({ op: 'caCfgSet', base, set: { 'drill.minutes': null, 'bases.popFor': null, 'battle.spread': null }, note: 'Back after the test' })), vNow);
+check('and back to the defaults, which the page hears too', await until(async () => { const c = await cfgOf(P); return c.drill === 10 && c.bases === undefined; }, 20000), JSON.stringify(await cfgOf(P)));
 check('where the admin’s grant waiting for it is taken at once, with a line in its record', await until(() => P.evaluate(() => (G.S.nation.log || []).some(l => l.k === 'frgift' && /5 gold bars/.test(l.a))), 25000));
 check('and a tester’s banner has no tester tools', !(await P.$('.fr-bar [data-act="frt-go"]')));
 await goTo(P, 'region');

@@ -64,6 +64,9 @@ def live_commit():
 
 
 PARTS = os.path.join(ROOT, 'game', 'parts')
+# lazy pages: game/lazy/<name>.js, each fetched by the game only when its page is first shown (docs/game-source.md)
+LAZY = os.path.join(ROOT, 'game', 'lazy')
+LAZY_NAME = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
 SRC = os.path.join(ROOT, 'src')
 SDK = ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js']
 # Firebase Performance Monitoring, as /assets/perf.<hash>.js: src/shim.js loads it only for a player who allowed visit
@@ -389,6 +392,20 @@ ESBUILD = ("const s=[];process.stdin.on('data',d=>s.push(d)).on('end',()=>{"
            "{loader:process.argv[1],minify:true,charset:'utf8',logLevel:'error'});process.stdout.write(r.code);});")
 
 
+def ca_config_public():
+    """The Citadel Ares entries players may see, as JSON for the game (game/parts/js/2026-12-12-ca-config.js)."""
+    r = subprocess.run(['node', os.path.join(ROOT, 'functions', 'ca-config-core.js'), '--public'], capture_output=True, cwd=ROOT)
+    if r.returncode != 0:
+        fail('functions/ca-config-core.js --public failed: ' + r.stderr.decode('utf-8', 'replace')[-600:])
+    pub = json.loads(r.stdout.decode('utf-8'))
+    with open(os.path.join(ROOT, 'functions', 'ca-config.json'), encoding='utf-8') as f:
+        secret = [k for k, e in json.load(f).get('entries', {}).items() if e.get('secret') is True]
+    leak = [k for k in secret if k in pub]
+    if leak or any('secret' in e for e in pub.values()):
+        fail('a Citadel Ares number players must not see would reach the game: ' + ', '.join(leak or ['a secret field']))
+    return json.dumps(pub, separators=(',', ':'), ensure_ascii=False)
+
+
 def esbuild(text, loader, minify):
     """Minify JavaScript or CSS with the pinned esbuild (through Node, the same on every system)."""
     if not minify:
@@ -475,6 +492,25 @@ def fonts_css(out):
     if len(preload) != len(PRELOAD):
         fail('the fonts to preload were not found: %s' % ', '.join(PRELOAD))
     return '\n'.join(rules), preload
+
+
+def lazy_pages(out, minify):
+    """Every lazy page (game/lazy/<name>.js) as /assets/lazy-<name>.<hash>.js. Returns {name: address}. Each file must
+    register itself under its own name, as (window.EdictumLazy||(window.EdictumLazy={})).<name>=function(G){...} (or
+    ['<name>'] for a name with a dash), and parse on its own."""
+    urls = {}
+    for f in sorted(os.listdir(LAZY)) if os.path.isdir(LAZY) else []:
+        if not f.endswith('.js'):
+            continue
+        name = f[:-3]
+        if not LAZY_NAME.match(name):
+            fail('game/lazy/%s: a lazy page\'s name uses lowercase letters, digits and single dashes' % f)
+        src = read(os.path.join(LAZY, f))
+        key = r'\.%s' % re.escape(name) if re.match(r'^[a-z]\w*$', name) else r"\[\s*'%s'\s*\]" % re.escape(name)
+        if not re.search(r'\(\s*window\.EdictumLazy\s*\|\|\s*\(\s*window\.EdictumLazy\s*=\s*\{\s*\}\s*\)\s*\)\s*' + key + r'\s*=', src):
+            fail('game/lazy/%s does not register itself as (window.EdictumLazy||(window.EdictumLazy={})).%s=function(G){...}' % (f, name))
+        urls[name] = hashed(out, 'lazy-' + name, 'js', esbuild(src, 'js', True) if minify else src)
+    return urls
 
 
 def main():
@@ -571,6 +607,18 @@ def main():
         if f.endswith('.mp3'):
             rec_urls[f] = hashed(out, 'anthems/' + f[:-4], 'mp3', read(os.path.join(SRC, 'anthems', f), 'rb'))
     script = script.replace('/*AN_REC_URLS*/{}', json.dumps(rec_urls, separators=(',', ':')))
+    # the lazy pages (game/lazy/<name>.js, 1250-lazy-pages.js in the game): each a long-cached file of its own,
+    # /assets/lazy-<name>.<hash>.js, which the game fetches the first time its page is shown (lzMod), so a player who never
+    # opens the page never downloads it. Their addresses go where the game marks them.
+    if script.count('/*LAZY_URLS*/{}') != 1:
+        fail("the game no longer marks once where the lazy pages' addresses go (/*LAZY_URLS*/{})")
+    script = script.replace('/*LAZY_URLS*/{}', json.dumps(lazy_pages(out, minify), separators=(',', ':')), 1)
+    # The Citadel Ares numbers players may see (functions/ca-config.json, docs/ca-config.md; #785): their entries and
+    # defaults, as functions/ca-config-core.js gives them, so the game and the server read one list. Never an entry
+    # marked secret: the core leaves those out, and this checks it did.
+    if script.count('/*CA_CFG_PUBLIC*/{}') != 1:
+        fail('the game no longer marks once where the Citadel Ares numbers go (/*CA_CFG_PUBLIC*/{})')
+    script = script.replace('/*CA_CFG_PUBLIC*/{}', ca_config_public(), 1)
     if script.count(RV_MARK) != 1:
         fail('the game no longer marks the rivers\' fingerprint once (%s)' % RV_MARK)
     script = script.replace(RV_MARK, "'%s'" % rv_sig(script))

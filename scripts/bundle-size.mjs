@@ -8,11 +8,14 @@
 // are compressed already (fonts, mp3, pictures) are served as they are, so they count at their own size.
 //
 //   node scripts/bundle-size.mjs --dir <dir> [--json <file>]     one build's table (and its measurement, kept to compare)
-//   node scripts/bundle-size.mjs --base <dir|json> --head <dir|json> [--budget-kb 20] [--allow]
+//   node scripts/bundle-size.mjs --base <dir|json> --head <dir|json> [--budget-kb 20] [--allow] [--ceilings <json>]
 //
 // The comparison prints a markdown table (and adds it to $GITHUB_STEP_SUMMARY on GitHub) and exits 1 when a watched
 // file (WATCHED) or the start-up total grows by more than the budget in brotli KB (1 KB = 1,000 bytes), unless --allow
 // (the workflow passes it when the pull request has the label size-ok). Shrinking is always fine.
+// With --ceilings (scripts/load-budget.json, its ceilingsKb; #784) it also exits 1 when a file named there weighs more
+// than its ceiling after the pull request, however little it grew; --allow does not lift a ceiling, a pull request
+// that changes the file does. A file already over its ceiling before the pull request passes while it does not grow.
 import { readFileSync, readdirSync, statSync, appendFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -79,8 +82,9 @@ export function startup(m) {
   return there.length ? there.reduce((s, n) => add(s, m.files[n]), ZERO) : null;
 }
 
-/* base and head measurements → {rows, over, pass}; a row's dBr/dGz/dRaw are head − base (a missing side counts as 0) */
-export function compare(base, head, { budgetKb = 20, allow = false } = {}) {
+/* base and head measurements → {rows, over, past, pass}; a row's dBr/dGz/dRaw are head − base (a missing side counts as
+   0); ceilings ({name: KB}) are the most a file may weigh in brotli after the pull request (row.ceiling, row.past) */
+export function compare(base, head, { budgetKb = 20, allow = false, ceilings = {} } = {}) {
   const budget = budgetKb * KB;
   const b = { ...base.files, [TOTAL]: startup(base) }, h = { ...head.files, [TOTAL]: startup(head) };
   const names = [...new Set([...Object.keys(b), ...Object.keys(h)])].filter(n => b[n] || h[n])
@@ -90,10 +94,12 @@ export function compare(base, head, { budgetKb = 20, allow = false } = {}) {
     const row = { name, base: was, head: now, dRaw: z(now).raw - z(was).raw, dGz: z(now).gz - z(was).gz, dBr: z(now).br - z(was).br,
       status: !was ? 'new' : !now ? 'removed' : was.raw === now.raw && was.br === now.br ? 'same' : 'changed', watched: WATCHED.includes(name) };
     row.over = row.watched && row.dBr > budget;
+    const cap = Number(ceilings[name]);
+    if (Number.isFinite(cap) && cap > 0) { row.ceiling = cap * KB; row.past = !!now && now.br > row.ceiling && row.dBr > 0; }
     return row;
   });
-  const over = rows.filter(r => r.over).map(r => r.name);
-  return { rows, over, pass: allow || !over.length, allow, budgetKb };
+  const over = rows.filter(r => r.over).map(r => r.name), past = rows.filter(r => r.past).map(r => r.name);
+  return { rows, over, past, pass: (allow || !over.length) && !past.length, allow, budgetKb };
 }
 
 const size = n => n == null ? '–' : n >= 1e6 ? (n / 1e6).toFixed(2) + ' MB' : (n / KB).toFixed(1) + ' KB';
@@ -108,12 +114,18 @@ export function report(c) {
     const name = r.name === TOTAL ? '**start-up total**' : r.status === 'new' ? `${r.name} (new)` : r.status === 'removed' ? `${r.name} (removed)` : r.name;
     let ch = delta(r.dBr) + pct(r.dBr, r.base?.br);
     if (r.over) ch = `**${ch}, over budget**`;
+    if (r.past) ch = `**${ch.replace(/^\*\*|\*\*$/g, '')}, past its ceiling of ${size(r.ceiling)}**`;
     return `| ${name} | ${size(r.base?.br)} | ${size(r.head?.br)} | ${ch} | ${delta(r.dRaw)} |`;
   };
   const verdict = !c.over.length ? `Within budget: no watched file grew by more than ${c.budgetKb} KB brotli.`
     : `Over budget (${c.budgetKb} KB brotli): ${c.over.map(n => `${n} ${delta(c.rows.find(r => r.name === n).dBr)}`).join(', ')}. ` +
       (c.allow ? 'Allowed: the pull request has the label `size-ok`.' : 'If the growth is wanted, add the label `size-ok` to the pull request and this check passes.');
-  return ['### Bundle size', '', verdict, '',
+  const capped = c.rows.filter(r => r.ceiling);
+  const ceil = !capped.length ? '' : c.past.length
+    ? `Past its ceiling: ${c.past.map(n => { const r = c.rows.find(x => x.name === n); return `${n} ${size(r.head.br)} (ceiling ${size(r.ceiling)})`; }).join(', ')}. ` +
+      'The label `size-ok` does not lift a ceiling: make the file smaller (code that only some players open can be a lazy page, docs/game-source.md), or raise the ceiling in scripts/load-budget.json, saying why.'
+    : `Under the ceilings: ${capped.map(r => `${r.name} ${size(r.head?.br)} of ${size(r.ceiling)}`).join(', ')}.`;
+  return ['### Bundle size', '', verdict, ...(ceil ? ['', ceil] : []), '',
     '| asset | base br | head br | change | raw change |', '|:--|--:|--:|--:|--:|', ...shown.map(line), '',
     `Brotli at quality 11, as Firebase Hosting serves it. Watched (fail over the budget): ${WATCHED.join(', ')}. ${startupNote}` +
       (quiet ? ` ${quiet} other file${quiet === 1 ? '' : 's'} unchanged.` : ''), ''].join('\n');
@@ -141,7 +153,7 @@ async function main(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--allow') opt.allow = true;
-    else if (['--dir', '--json', '--base', '--head', '--budget-kb'].includes(a) && argv[i + 1] != null) opt[a.slice(2)] = argv[++i];
+    else if (['--dir', '--json', '--base', '--head', '--budget-kb', '--ceilings'].includes(a) && argv[i + 1] != null) opt[a.slice(2)] = argv[++i];
     else throw new Error(`unknown or incomplete argument ${a}`);
   }
   const budgetKb = opt['budget-kb'] == null || opt['budget-kb'] === '' ? 20 : Number(opt['budget-kb']);
@@ -156,13 +168,15 @@ async function main(argv) {
   }
   if (!opt.base || !opt.head) throw new Error('give --dir <build>, or --base <build|json> and --head <build|json>');
   const [base, head] = await Promise.all([load(opt.base), load(opt.head)]);
-  const c = compare(base, head, { budgetKb, allow: !!opt.allow }), text = report(c);
+  const ceilings = opt.ceilings ? JSON.parse(readFileSync(opt.ceilings, 'utf8')).ceilingsKb || {} : {};
+  const c = compare(base, head, { budgetKb, allow: !!opt.allow, ceilings }), text = report(c);
   console.log(text); summary(text);
   if (c.over.length) {
     const what = c.over.map(n => `${n} grows ${delta(c.rows.find(r => r.name === n).dBr)}`).join(', ');
     console.log(c.allow ? `::warning title=Bundle size over budget (allowed by size-ok)::${what} brotli, over the ${budgetKb} KB budget.`
       : `::error title=Bundle size over budget::${what} brotli, over the ${budgetKb} KB budget. If that is wanted, add the label size-ok to the pull request.`);
   }
+  if (c.past.length) console.log(`::error title=Past a size ceiling::${c.past.map(n => `${n} is ${size(c.rows.find(r => r.name === n).head.br)}, over its ceiling of ${size(c.rows.find(r => r.name === n).ceiling)}`).join(', ')} (brotli). Make it smaller or raise the ceiling in scripts/load-budget.json.`);
   return c.pass ? 0 : 1;
 }
 

@@ -223,7 +223,7 @@ function statRows(A){
       ['Conscription',p.conscription?'Yes':'No'],['At war with',esc(list(allNations().filter(y=>y.id!==A.x.id&&pairWarOf(A.x.id,y.id)).map(y=>y.n.name))||'Nobody')]
     ],
     culture:[
-      ['Tourist arrivals',fmtCount(A.people*(s.tour/100)*1.2+s.tour*2000)+' a year','tourists'],['Museums and galleries',fmt0(5+s.culture*0.8*(1+A.cities*0.3)),'museums'],
+      ['Tourist arrivals',fmtCount((A.people*(s.tour/100)*1.2+s.tour*2000)*(typeof fxArrivals==='function'?fxArrivals(A.x):1))+' a year','tourists'],['Museums and galleries',fmt0(5+s.culture*0.8*(1+A.cities*0.3)),'museums'],
       ['Books published',fmt0(A.pop*s.culture*12)+' a year'],['Films made',fmt0(A.pop*s.culture*0.15+5)+' a year'],
       ['National sport',esc(cap1(n.sport||'football'))],['Plays the national sport',pctS(clamp(10+s.health*0.3+s.happy*0.1,5,70))],
       ['National dish',esc(cap1(n.dish||'fish stew'))],[`Servings of ${esc(n.dish||'fish stew')} a day`,fmtCount(A.people*0.05*(s.culture/50+0.3))],
