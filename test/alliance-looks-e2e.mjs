@@ -203,6 +203,20 @@ await dpTab(A, 'alliance'); await tabTo(A, 'def'); await subTo(A, 'war');
 check('the war table: a token for each member’s army', await until(async () => await count(A, '.al-wtable .al-wt-tk') === 2, 8000));
 await shot(A, 'wartable');
 
+// an ally that classifies its armed forces (bug VIT-I286S, 12 Dec 2026): the pact's pages showed its brigades while its
+// nation page and statistics blacked them out. Its ally, with no file on it, now sees no figure: not in the war room's
+// list, not on the war table's token, not in the alliance's total; its own army still shows
+await B.evaluate(() => { const n = G.clone(G.S.nation); n.vl = { ...(n.vl || {}), c: ['mil'] }; G.commit(n); });
+check('the ally learns its army is classified', await until(async () => await A.evaluate(id => !!(((G.S.world[id] || {}).vl || {}).c || []).includes('mil'), ub), 20000));
+await nav(A, 'diplomacy'); await dpTab(A, 'alliance'); await tabTo(A, 'def'); await subTo(A, 'war');
+const wr = () => A.evaluate(() => ({ tk: [...document.querySelectorAll('.al-wtable .al-wt-tk')].map(g => [g.querySelector('text').textContent, g.querySelector('title').textContent]),
+  rows: [...document.querySelectorAll('.al-mems .mem')].map(li => li.textContent.replace(/\s+/g, ' ')), facts: (document.querySelector('.al-facts') || {}).textContent || '' }));
+check('a classified army shows no figure to its ally: the war table, the war room and the total', await until(async () => { const r = await wr();
+  return r.tk.length === 2 && r.tk.some(([t, ti]) => t === '?' && /Thessily: army classified/.test(ti)) && r.tk.some(([t, ti]) => /^\d/.test(t) && /Quorvale: [\d,]+ brigade/.test(ti))
+    && r.rows.some(t => /Thessily.*Army Classified/.test(t) && !/Thessily.*\d brigade/.test(t)) && r.rows.some(t => /Quorvale.*[\d,]+ brigade/.test(t)) && /[\d,]+ brigades? \+ 1 classified army/.test(r.facts);
+}, 15000), JSON.stringify(await wr()));
+await shot(A, 'wartable-classified');
+
 // the public page
 await B.evaluate(id => G.ALX().alOpenPage(id), D);
 check('the public page: the seat, the court and the chronicle', await until(async () => await shown(B, '.alp .al-seat') && await shown(B, '.alp .al-court') && await shown(B, '.alp .al-chr'), 10000));

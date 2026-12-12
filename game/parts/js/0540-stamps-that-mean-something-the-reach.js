@@ -956,8 +956,16 @@ function uxFold(host,closed,persist=true){
 }
 /* whether an element is shown (has boxes), as el.getClientRects().length tells it, without laying out a section the
    browser is skipping (content-visibility): checkVisibility() reads only the styles, and is true only where there are
-   boxes; where it is false (display none, or in a closed fold, which still has boxes) the boxes are counted as before */
-function uxShown(el){return !!(el.checkVisibility&&el.checkVisibility())||el.getClientRects().length>0;}
+   boxes; where it is false (display none, or in a closed fold, which still has boxes) the boxes are counted as before.
+   A heading inside one of the page's own sections (.wrap>section.section, .wrap>.nation-grid: layout.css skips them
+   while they are off screen) is shown when its section is and nothing between them hides it: a [hidden] element, or
+   the body of a folded section. Asked of the heading itself, checkVisibility() had the browser work out the styles of
+   the whole skipped section and lay it out, 40 to 200 ms a section on a slow phone's first page, for sections nothing
+   else touches before the first paint (load speed, idea 3, 12 Dec 2026; test/load-speed.mjs checks the same sections
+   are found as with every section laid out) */
+const UX_HIDES='[hidden],.ux-folded>:not(.ux-section-heading):not(.ux-fold-summary)';
+function uxBoxed(el){return !!(el.checkVisibility&&el.checkVisibility())||el.getClientRects().length>0;}
+function uxShown(el){const host=el.parentElement&&el.parentElement.closest(CV_HOST);return host?uxBoxed(host)&&!el.closest(UX_HIDES):uxBoxed(el);}
 function uxSections(){
   document.documentElement.classList.remove('ux-has-sections');
   const root=document.querySelector('#main>.wrap');if(!root||!['nation','stats','cities','trade','passport','museum'].includes(S.view))return;

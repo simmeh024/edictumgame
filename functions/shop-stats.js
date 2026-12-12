@@ -6,7 +6,7 @@
    are kept apart per currency. "At list price" adds each sale's catalogue euro price instead, for one comparable sum.
    A basket counts as one sale per product in it, each with its own line's total and its own refunds (shop-core.js,
    txUnits); the latest sales list it once, with its products. */
-import { CATALOGUE, FOUNDER_GIFT, GRANTABLE, refundState, voided, txUnits } from './shop-core.js';
+import { CATALOGUE, FOUNDER_GIFT, GRANTABLE, refundState, voided, txUnits, addMonths } from './shop-core.js';
 
 export const DAY = 86400000;
 const dayKey = t => new Date(t).toISOString().slice(0, 10);
@@ -70,6 +70,14 @@ export function shopSummary({ txs = [], subs = [], adjs = [], cks = [] }, now = 
     }
   }
 
+  /* the same subscriptions as one split with no overlap, for the Club's health bar: a booked cancellation comes before
+     the status it has now; a trial is a member like any other (no trial is offered) */
+  const clubHealth = { active: 0, canceling: 0, past_due: 0, paused: 0, ended: 0, other: 0 };
+  for (const s of subs) {
+    const st = s.status || 'unknown', live = ['active', 'trialing', 'past_due'].includes(st);
+    clubHealth[live && s.cancelAt > now ? 'canceling' : st === 'trialing' ? 'active' : st === 'canceled' ? 'ended' : Object.hasOwn(clubHealth, st) ? st : 'other']++;
+  }
+
   /* checkouts opened in the last 30 days, and how many were paid */
   const paidIds = new Set(txs.map(t => t.id));
   let opened30 = 0, paid30 = 0;
@@ -84,11 +92,67 @@ export function shopSummary({ txs = [], subs = [], adjs = [], cks = [] }, now = 
     sold, kept, refunded, pendingRefunds, chargebacks, gifts, buyers: buyers.size, buyers30: buyers30.size,
     sold1, sold7, sold30, listKept, list30, money, refundedMoney,
     club: { members: clubNow.size, canceling, monthlyList, status },
+    clubHealth, mix: mixSummary(txs, adjs), cohorts: clubCohorts(txs, adjs, now),
     checkouts: { opened30, paid30 },
     products: Object.entries(products).map(([k, v]) => ({ k, name: P[k].name, kind: P[k].kind, amount: list(k), ...v })),
     days: Object.entries(days).map(([d, v]) => ({ d, ...v })),
     recent: recent.slice(0, 30)
   };
+}
+
+/* Where the money comes from (Shop statistics, 12 Dec 2026): the purchases kept, at list price, in four parts that do
+   not overlap. A gift is any purchase for another nation (a pack, the Founder's Package or a gifted month); the rest are
+   the buyer's own: the Founder's Package, the Chancery Club (monthly or yearly, renewals included) and the packs. */
+export const MIX = ['founder', 'club', 'packs', 'gifts'];
+export function mixPart(t, p) {
+  if (t.gift) return 'gifts';
+  if (p === 'founder') return 'founder';
+  const k = CATALOGUE.products[p]?.kind;
+  return k === 'monthly' || k === 'yearly' ? 'club' : k ? 'packs' : '';
+}
+export function mixSummary(txs = [], adjs = []) {
+  const P = CATALOGUE.products, out = Object.fromEntries(MIX.map(k => [k, { n: 0, list: 0 }]));
+  for (const t of txs) {
+    if (t.status && t.status !== 'completed') continue;
+    for (const u of txUnits(t)) {
+      const part = mixPart(t, u.p);
+      if (!part || voided(t.id, adjs, u)) continue;
+      out[part].n++; out[part].list += P[u.p]?.amount || 0;
+    }
+  }
+  return MIX.map(k => ({ k, ...out[k] }));
+}
+
+/* The Chancery Club by the month members joined (Shop statistics, 12 Dec 2026): of the subscriptions started in a month,
+   how many were still paid in their 2nd, 3rd… month. A subscription is its payments (shopTx with the same sub), refunded
+   ones left out; it starts at its first, and each paid month counts one (a paid year, twelve). Month k is counted for a
+   subscription only once it has begun (the first at once, a later one with a day's grace for a renewal Paddle is still
+   taking); up to twelve months.
+   A gifted month and the Founder's Package's days are no subscription, so they are not here. */
+export const COHORT_MONTHS = 12;
+export function clubCohorts(txs = [], adjs = [], now = Date.now()) {
+  const P = CATALOGUE.products, subs = new Map();
+  for (const t of txs) {
+    if (!t.sub || (t.status && t.status !== 'completed') || t.gift) continue;
+    for (const u of txUnits(t)) {
+      const kind = P[u.p]?.kind;
+      if ((kind !== 'monthly' && kind !== 'yearly') || voided(t.id, adjs, u)) continue;
+      const s = subs.get(t.sub) || { start: Infinity, months: 0 };
+      s.start = Math.min(s.start, Number(t.paid) || Infinity); s.months += kind === 'yearly' ? 12 : 1;
+      subs.set(t.sub, s);
+    }
+  }
+  const by = {};
+  for (const s of subs.values()) {
+    if (!Number.isFinite(s.start)) continue;
+    const m = new Date(s.start).toISOString().slice(0, 7), c = by[m] || (by[m] = { m, n: 0, of: [], kept: [] });
+    c.n++;
+    for (let k = 1; k <= COHORT_MONTHS && (k === 1 || addMonths(s.start, k - 1) + DAY <= now); k++) {
+      c.of[k - 1] = (c.of[k - 1] || 0) + 1;
+      c.kept[k - 1] = (c.kept[k - 1] || 0) + (s.months >= k ? 1 : 0);
+    }
+  }
+  return Object.values(by).sort((a, b) => a.m < b.m ? -1 : 1);
 }
 
 /* The shop's funnel (shop idea 22), over the last `span` days: players who opened the Shop, a product's drawer, a pack
