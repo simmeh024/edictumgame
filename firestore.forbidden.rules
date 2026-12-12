@@ -129,12 +129,6 @@ service cloud.firestore {
     function label(s) {
       return s is string && s.size() <= 80;
     }
-    // A region marked soon in the game (Terra) is closed until an admin opens it: with no status document it
-    // reads as closed (functions/eligibility.js keeps the same list, from the game).
-    function regionEnabled(r) {
-      return isAdmin() || (!exists(/databases/$(database)/documents/regionStatus/$(r)) ? !(r in ['terra'])
-        : get(/databases/$(database)/documents/regionStatus/$(r)).data.enabled != false);
-    }
     // The ship-dark gate (functions/ca-gate.js, docs/forbidden-reach.md): a part of Operation Citadel Ares, Pax Aeterna or
     // Doctrina Imperii is on in the Forbidden Reach, and in a real region only once its switch is on: regionStatus/_ca
     // {parts: {<part>: true}, t}, written by the server alone. For the collections the update adds that a client writes,
@@ -158,81 +152,11 @@ service cloud.firestore {
       return getAfter(/databases/$(database)/documents/nations/$(uid)).data;
     }
 
-    // The nation's JSON text is capped well below Firestore's 1 MiB document limit;
-    // src/shim.js refuses anything over 700,000 characters before it gets here.
-    // v 1 holds it in j (text); v 2 deflated in z (bytes, functions/nationtext.js), a fifth of the size or less.
-    function validNation(d) {
-      return d.keys().hasAll(['v', 'reg', 'name', 'updatedAt', 'ts'])
-        && d.keys().hasOnly(['v', 'j', 'z', 'reg', 'name', 'updatedAt', 'ts', 'pop', 'army', 'cl', 'rev', 'storageV', 'permit', 'iq', 'mv'])
-        && (!('storageV' in d) || (d.storageV is int && d.storageV == 1))
-        // mv: the map version the saving page numbers hexes on (the game's MAP_VER; src/shim.js, encode)
-        && (!('mv' in d) || (d.mv is int && d.mv >= 1 && d.mv <= 999))
-        && (!('iq' in d) || (d.iq is int && d.iq == 1))
-        && (!('rev' in d) || (d.rev is int && d.rev > 0))
-        && ((d.v == 1 && !('z' in d) && d.j is string && d.j.size() > 2 && d.j.size() <= 750000)
-          || (d.v == 2 && !('j' in d) && d.z is bytes && d.z.size() > 2 && d.z.size() <= 750000))
-        && region(d.reg) && label(d.name)
-        // the device's time of the save: at most a day ahead of the server's (a clock set wrong), never far in the
-        // future, where the record would never fall dormant and hold a place in its region for good
-        && d.updatedAt is number && d.updatedAt <= request.time.toMillis() + 86400000
-        && d.ts == request.time;
-    }
-    // The headline numbers beside the record, which every player's game holds the record to (the rules
-    // cannot read the JSON): population in millions, army strength, and land claimed. Army and land are
-    // bounded by the population, far above what the game produces. Land (cl, the claims on record) also counts what is
-    // earned apart from the population: rank credits (10 a rank), tier achievements, provinces, bonus credits and
-    // milestones, about 1,500 in all, and claims lost in war stay on record; the game keeps at most 7,000 (CLAIM_MAX in
-    // game/parts, as many as the hexes a nation may hold since 11 December 2026), so a full record always saves.
-    function headline(d) {
-      return d.pop is number && d.pop >= 0 && d.pop <= 1000000000
-        && d.army is number && d.army >= 0 && d.army <= 60 * math.sqrt(d.pop + 0.1) + 1
-        && d.cl is int && d.cl >= 0 && d.cl <= 7000 + 6 * math.sqrt(d.pop) + d.pop / 100.0;
-    }
-    // ...and the population grows no faster than the game can make it since the last save: x1.35 a day
-    // (its fastest growth is about x1.1), plus 3 million a day of migrants. A record that had none yet (from
-    // before these numbers) may add them; once there they stay.
-    function grows(d) {
-      let days = (request.time.toMillis() - resource.data.ts.toMillis()) / 86400000.0;  // .0: an int division would round down to whole days
-      return !('pop' in resource.data) || d.pop <= resource.data.pop * math.pow(1.35, days) + 3 * days + 0.0001;
-    }
-    function headlineUpdate(d) {
-      return ('pop' in d) ? headline(d) && grows(d) : !('pop' in resource.data);
-    }
-    // Old nations migrate on their first new-client save. Once revisioned, an old or stale browser
-    // cannot remove the revision, replay one, or skip one, even outside the adapter's transaction.
-    function nextRevision(d) {
-      return ('rev' in resource.data) ? ('rev' in d && d.rev == resource.data.rev + 1)
-        : (!('rev' in d) || d.rev == 1);
-    }
-    // the summary written in the same batch says the same
-    function summarised(uid, d) {
-      let s = getAfter(/databases/$(database)/documents/summaries/$(uid)).data;
-      return s.reg == d.reg && s.name == d.name && s.t == d.updatedAt && (!('pop' in d) || s.pop == d.pop);
-    }
-    // e, when present: the time the nation counts as active until, with a holiday after its last save
-    // (holiday mode); at most a month (32 days) past t, so nobody can stay awake on it for longer
-    function validSummary(d) {
-      return d.keys().hasAll(['reg', 'name', 'pop', 't'])
-        && d.keys().hasOnly(['reg', 'name', 'pop', 't', 'e', 'f'])
-        && region(d.reg) && label(d.name)
-        && d.pop is number && d.pop >= 0
-        && d.t is number
-        && (!('e' in d) || (d.e is number && d.e > d.t && d.e <= d.t + 2764800000))
-        && (!('f' in d) || (d.f is number && d.f > 0 && d.f <= d.t + 60000));
-    }
     function validPrivate(d) {
       return d.keys().hasAll(['j', 't', 'ts'])
         && d.keys().hasOnly(['j', 't', 'ts'])
         && d.j is string && d.j.size() >= 2 && d.j.size() <= 750000
         && d.t is number
-        && d.ts == request.time;
-    }
-    function validSpace(d) {
-      return d.keys().hasAll(['reg', 'name', 't', 'j', 'ts'])
-        && d.keys().hasOnly(['reg', 'name', 't', 'j', 'ts'])
-        && region(d.reg) && label(d.name)
-        && d.t is number
-        && d.j is string && d.j.size() <= 60000
         && d.ts == request.time;
     }
     function validPost(d) {
@@ -262,22 +186,79 @@ service cloud.firestore {
         && nextRevision(request.resource.data)
         && summarised(uid, request.resource.data) && paced(1) && !banned(uid));
       allow delete: if frIn() && (isSelf(uid) || isAdmin());
+      // A region marked soon in the game (Terra) is closed until an admin opens it: with no status document it
+      // reads as closed (functions/eligibility.js keeps the same list, from the game).
+      function regionEnabled(r) {
+        return isAdmin() || (!exists(/databases/$(database)/documents/regionStatus/$(r)) ? !(r in ['terra'])
+          : get(/databases/$(database)/documents/regionStatus/$(r)).data.enabled != false);
+      }
+      // The nation's JSON text is capped well below Firestore's 1 MiB document limit;
+      // src/shim.js refuses anything over 700,000 characters before it gets here.
+      // v 1 holds it in j (text); v 2 deflated in z (bytes, functions/nationtext.js), a fifth of the size or less.
+      function validNation(d) {
+        return d.keys().hasAll(['v', 'reg', 'name', 'updatedAt', 'ts'])
+          && d.keys().hasOnly(['v', 'j', 'z', 'reg', 'name', 'updatedAt', 'ts', 'pop', 'army', 'cl', 'rev', 'storageV', 'permit', 'iq', 'mv'])
+          && (!('storageV' in d) || (d.storageV is int && d.storageV == 1))
+          // mv: the map version the saving page numbers hexes on (the game's MAP_VER; src/shim.js, encode)
+          && (!('mv' in d) || (d.mv is int && d.mv >= 1 && d.mv <= 999))
+          && (!('iq' in d) || (d.iq is int && d.iq == 1))
+          && (!('rev' in d) || (d.rev is int && d.rev > 0))
+          && ((d.v == 1 && !('z' in d) && d.j is string && d.j.size() > 2 && d.j.size() <= 750000)
+            || (d.v == 2 && !('j' in d) && d.z is bytes && d.z.size() > 2 && d.z.size() <= 750000))
+          && region(d.reg) && label(d.name)
+          // the device's time of the save: at most a day ahead of the server's (a clock set wrong), never far in the
+          // future, where the record would never fall dormant and hold a place in its region for good
+          && d.updatedAt is number && d.updatedAt <= request.time.toMillis() + 86400000
+          && d.ts == request.time;
+      }
+      // The headline numbers beside the record, which every player's game holds the record to (the rules
+      // cannot read the JSON): population in millions, army strength, and land claimed. Army and land are
+      // bounded by the population, far above what the game produces. Land (cl, the claims on record) also counts what is
+      // earned apart from the population: rank credits (10 a rank), tier achievements, provinces, bonus credits and
+      // milestones, about 1,500 in all, and claims lost in war stay on record; the game keeps at most 7,000 (CLAIM_MAX in
+      // game/parts, as many as the hexes a nation may hold since 11 December 2026), so a full record always saves.
+      function headline(d) {
+        return d.pop is number && d.pop >= 0 && d.pop <= 1000000000
+          && d.army is number && d.army >= 0 && d.army <= 60 * math.sqrt(d.pop + 0.1) + 1
+          && d.cl is int && d.cl >= 0 && d.cl <= 7000 + 6 * math.sqrt(d.pop) + d.pop / 100.0;
+      }
+      // ...and the population grows no faster than the game can make it since the last save: x1.35 a day
+      // (its fastest growth is about x1.1), plus 3 million a day of migrants. A record that had none yet (from
+      // before these numbers) may add them; once there they stay.
+      function grows(d) {
+        let days = (request.time.toMillis() - resource.data.ts.toMillis()) / 86400000.0;  // .0: an int division would round down to whole days
+        return !('pop' in resource.data) || d.pop <= resource.data.pop * math.pow(1.35, days) + 3 * days + 0.0001;
+      }
+      function headlineUpdate(d) {
+        return ('pop' in d) ? headline(d) && grows(d) : !('pop' in resource.data);
+      }
+      // Old nations migrate on their first new-client save. Once revisioned, an old or stale browser
+      // cannot remove the revision, replay one, or skip one, even outside the adapter's transaction.
+      function nextRevision(d) {
+        return ('rev' in resource.data) ? ('rev' in d && d.rev == resource.data.rev + 1)
+          : (!('rev' in d) || d.rev == 1);
+      }
+      // the summary written in the same batch says the same
+      function summarised(uid, d) {
+        let s = getAfter(/databases/$(database)/documents/summaries/$(uid)).data;
+        return s.reg == d.reg && s.name == d.name && s.t == d.updatedAt && (!('pop' in d) || s.pop == d.pop);
+      }
+      // Opaque JSON needs server approval: rules compare the exact approved payload and revision.
+      function permitted(uid, d) {
+        let p = get(/databases/$(database)/documents/nationPermits/$(uid)/requests/$(d.permit)).data;
+        return d.permit is string && p.exp > request.time
+          && (d.v == 2 ? p.get('z', null) == d.z : p.j == d.j) && p.reg == d.reg
+          && p.name == d.name && p.pop == d.pop && p.army == d.army && p.cl == d.cl
+          && p.updatedAt == d.updatedAt && p.rev == d.rev
+          && (!p.get('sensitive', false) || unmoderated(uid, p.nationGeneration));
+      }
+      function unmoderated(uid, generation) {
+        return !exists(/databases/$(database)/documents/mod/$(uid))
+          || (get(/databases/$(database)/documents/mod/$(uid)).data.get('hidden', false) == false
+            && get(/databases/$(database)/documents/mod/$(uid)).data.get('removed', 0) < generation);
+      }
     }
 
-    // Opaque JSON needs server approval: rules compare the exact approved payload and revision.
-    function permitted(uid, d) {
-      let p = get(/databases/$(database)/documents/nationPermits/$(uid)/requests/$(d.permit)).data;
-      return d.permit is string && p.exp > request.time
-        && (d.v == 2 ? p.get('z', null) == d.z : p.j == d.j) && p.reg == d.reg
-        && p.name == d.name && p.pop == d.pop && p.army == d.army && p.cl == d.cl
-        && p.updatedAt == d.updatedAt && p.rev == d.rev
-        && (!p.get('sensitive', false) || unmoderated(uid, p.nationGeneration));
-    }
-    function unmoderated(uid, generation) {
-      return !exists(/databases/$(database)/documents/mod/$(uid))
-        || (get(/databases/$(database)/documents/mod/$(uid)).data.get('hidden', false) == false
-          && get(/databases/$(database)/documents/mod/$(uid)).data.get('removed', 0) < generation);
-    }
     match /nationPermits/{uid}/requests/{id} { allow read, write: if frIn() && (false); }
     match /accountIdentity/{uid} { allow read, write: if frIn() && (false); }
     match /guestRecovery/{id} { allow read, write: if frIn() && (false); }
@@ -340,27 +321,27 @@ service cloud.firestore {
     // email to support@ and privacy@ (functions/mail-in.js): pacing per sender, blocked senders, each day's counts
     match /mailIn/{id} { allow read, write: if frIn() && (false); }
     match /mailInDay/{id} { allow read, write: if frIn() && (false); }
-    // a ping: something a player did to another nation of its region (src/shim.js, mail.ping), which jobs/mail may
-    // turn into a letter for that nation's player if they asked for it. Write-only, and it carries no text of the
-    // player's own: nm is the sender's nation name as saved. One document per sender, nation and kind
-    // (<by>~<to>~<k>), which the hourly job deletes once handled, refreshed at most every 10 minutes: so nobody can
-    // flood another player's letters, or put words of their own in the Herald's.
-    function validPing(id) {
-      let d = request.resource.data;
-      let me = get(/databases/$(database)/documents/nations/$(request.auth.uid)).data;
-      return signedIn() && d.keys().hasOnly(['to', 'by', 'k', 'nm', 't']) && d.keys().hasAll(['to', 'by', 'k', 'nm', 't'])
-        && d.by == request.auth.uid && d.t == request.time
-        && d.to is string && d.to.size() > 0 && d.to.size() <= 128 && d.to != request.auth.uid
-        && d.k in ['msg', 'war', 'conq', 'peace', 'trade', 'shared', 'alremove', 'aladmit', 'cede']
-        && id == d.by + '~' + d.to + '~' + d.k
-        && d.nm == me.name
-        && get(/databases/$(database)/documents/nations/$(d.to)).data.reg == me.reg
-        && !banned(request.auth.uid)
-        && !exists(/databases/$(database)/documents/lblock/$(d.to + '~' + request.auth.uid));
-    }
     match /mailQ/{id} {
       allow create: if frIn() && (validPing(id));
       allow update: if frIn() && (validPing(id) && request.time > resource.data.t + duration.value(600, 's'));
+      // a ping: something a player did to another nation of its region (src/shim.js, mail.ping), which jobs/mail may
+      // turn into a letter for that nation's player if they asked for it. Write-only, and it carries no text of the
+      // player's own: nm is the sender's nation name as saved. One document per sender, nation and kind
+      // (<by>~<to>~<k>), which the hourly job deletes once handled, refreshed at most every 10 minutes: so nobody can
+      // flood another player's letters, or put words of their own in the Herald's.
+      function validPing(id) {
+        let d = request.resource.data;
+        let me = get(/databases/$(database)/documents/nations/$(request.auth.uid)).data;
+        return signedIn() && d.keys().hasOnly(['to', 'by', 'k', 'nm', 't']) && d.keys().hasAll(['to', 'by', 'k', 'nm', 't'])
+          && d.by == request.auth.uid && d.t == request.time
+          && d.to is string && d.to.size() > 0 && d.to.size() <= 128 && d.to != request.auth.uid
+          && d.k in ['msg', 'war', 'conq', 'peace', 'trade', 'shared', 'alremove', 'aladmit', 'cede']
+          && id == d.by + '~' + d.to + '~' + d.k
+          && d.nm == me.name
+          && get(/databases/$(database)/documents/nations/$(d.to)).data.reg == me.reg
+          && !banned(request.auth.uid)
+          && !exists(/databases/$(database)/documents/lblock/$(d.to + '~' + request.auth.uid));
+      }
     }
     match /assemblyRegions/{region}/{document=**} { allow read, write: if frIn() && (false); }
 
@@ -373,6 +354,17 @@ service cloud.firestore {
         && nationAfter(uid).name == request.resource.data.name
         && nationAfter(uid).updatedAt == request.resource.data.t);
       allow delete: if frIn() && (isSelf(uid) || isAdmin());
+      // e, when present: the time the nation counts as active until, with a holiday after its last save
+      // (holiday mode); at most a month (32 days) past t, so nobody can stay awake on it for longer
+      function validSummary(d) {
+        return d.keys().hasAll(['reg', 'name', 'pop', 't'])
+          && d.keys().hasOnly(['reg', 'name', 'pop', 't', 'e', 'f'])
+          && region(d.reg) && label(d.name)
+          && d.pop is number && d.pop >= 0
+          && d.t is number
+          && (!('e' in d) || (d.e is number && d.e > d.t && d.e <= d.t + 2764800000))
+          && (!('f' in d) || (d.f is number && d.f > 0 && d.f <= d.t + 60000));
+      }
     }
 
     // the private half, written only with the nation it belongs to (so paced and refused to a banned
@@ -392,44 +384,6 @@ service cloud.firestore {
         && nationAfter(uid).updatedAt == request.resource.data.t);
       allow delete: if frIn() && (isSelf(uid) || isAdmin());
     }
-    // A letter from one player's nation to another's (src/shim.js, letters), with llimits/<uid> in the same batch.
-    // Only its writer and its reader read it (and the admins), and either may delete it. t is the time in the
-    // writer's own copy (nationp), which the id repeats, so a letter sent again is the same document.
-    // exp is when Firestore's time-to-live policy deletes it, a year on (the client's clock, within a few days).
-    // Optional: k, a formal note's kind; r, the letter it answers ({t, x}: its time and a few words of it); a, an
-    // attachment ({k, id?, c?, nm?}: a trade offer, peace, an alliance, a city or an achievement, read by the game
-    // from what is public); g, a group letter ({id, m: every member's uid, nm?}), one document for each member.
-    // Never to a nation that blocked the writer (lblock), at most 150 a day (llimits), and, outside group letters,
-    // at most ten in a row to a nation that has not answered (lpair, which the same batch counts up).
-    function letterExtras(d) {
-      return (!('sub' in d) || (d.sub is string && d.sub.size() <= 100))
-        && (!('img' in d) || (d.img is string && d.img.size() <= 16000 && d.img.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')))
-        && (!('k' in d) || d.k in ['congrats', 'protest', 'condol', 'friend', 'ultim', 'treaty'])
-        && (!('r' in d) || (d.r is map && d.r.keys().hasAll(['t', 'x']) && d.r.keys().hasOnly(['t', 'x'])
-          && d.r.t is int && d.r.x is string && d.r.x.size() <= 160))
-        && (!('a' in d) || (d.a is map && d.a.keys().hasAll(['k']) && d.a.keys().hasOnly(['k', 'id', 'c', 'nm'])
-          && d.a.k in ['deal', 'peace', 'ally', 'city', 'ach']
-          && (!('id' in d.a) || (d.a.id is string && d.a.id.size() <= 128))
-          && (!('c' in d.a) || d.a.c is int)
-          && (!('nm' in d.a) || (d.a.nm is string && d.a.nm.size() <= 80))))
-        && (!('g' in d) || (d.g is map && d.g.keys().hasAll(['id', 'm']) && d.g.keys().hasOnly(['id', 'm', 'nm'])
-          && d.g.id is string && d.g.id.size() > 0 && d.g.id.size() <= 80
-          && d.g.m is list && d.g.m.size() <= 13 && d.by in d.g.m && d.to in d.g.m
-          && (!('nm' in d.g) || (d.g.nm is string && d.g.nm.size() <= 60))));
-    }
-    function validLetter(id, d) {
-      return d.keys().hasAll(['by', 'to', 'x', 't', 'ts', 'exp']) && d.keys().hasOnly(['by', 'to', 'x', 't', 'ts', 'exp', 'k', 'r', 'a', 'g', 'sub', 'img'])
-        && d.by == request.auth.uid && d.ts == request.time
-        && d.to is string && d.to.size() > 0 && d.to.size() <= 128 && d.to != d.by
-        && d.x is string && (d.x.size() > 0 || 'img' in d) && d.x.size() <= 2500
-        && d.t is int && d.t <= request.time.toMillis() + 86400000 && d.t > request.time.toMillis() - 30 * 86400000
-        && d.exp is timestamp && d.exp > request.time + duration.value(360, 'd') && d.exp < request.time + duration.value(370, 'd')
-        && id == d.by + '~' + d.to + '~' + string(d.t)
-        && letterExtras(d)
-        && exists(/databases/$(database)/documents/nations/$(request.auth.uid))
-        && exists(/databases/$(database)/documents/nations/$(d.to)) && !banned(request.auth.uid)
-        && !exists(/databases/$(database)/documents/lblock/$(d.to + '~' + d.by));
-    }
     match /letters/{id} {
       allow read: if frIn() && (isAdmin() || (signedIn() && (resource.data.to == request.auth.uid || resource.data.by == request.auth.uid)));
       allow create: if frIn() && (signedIn() && validLetter(id, request.resource.data)
@@ -437,24 +391,62 @@ service cloud.firestore {
         && ('g' in request.resource.data
           || getAfter(/databases/$(database)/documents/lpair/$(request.auth.uid + '~' + request.resource.data.to)).data.l == request.time));
       allow delete: if frIn() && (signedIn() && (resource.data.to == request.auth.uid || resource.data.by == request.auth.uid));
-    }
-    // paces letters: one batch every 3 seconds (a group letter's batch holds up to four), and counts them: d is the
-    // day (whole days since 1970, UTC), n the letters written on it, at most 150 (admins: any number). A record
-    // from before the count ({l} alone) starts a new day. The player reads their own, to count on from it; never
-    // deleted by the player (functions/accounts.js removes it with the account).
-    function letterCount(d, before) {
-      return d.keys().hasAll(['l', 'd', 'n']) && d.keys().hasOnly(['l', 'd', 'n']) && d.l == request.time
-        && d.d is int && d.d * 86400000 <= request.time.toMillis() && request.time.toMillis() < (d.d + 1) * 86400000
-        && d.n is int && d.n >= 1 && (d.n <= 150 || isAdmin())
-        && (before != null && before.get('d', -1) == d.d
-          ? d.n > before.get('n', 0) && d.n <= before.get('n', 0) + 4
-          : d.n <= 4);
+      // A letter from one player's nation to another's (src/shim.js, letters), with llimits/<uid> in the same batch.
+      // Only its writer and its reader read it (and the admins), and either may delete it. t is the time in the
+      // writer's own copy (nationp), which the id repeats, so a letter sent again is the same document.
+      // exp is when Firestore's time-to-live policy deletes it, a year on (the client's clock, within a few days).
+      // Optional: k, a formal note's kind; r, the letter it answers ({t, x}: its time and a few words of it); a, an
+      // attachment ({k, id?, c?, nm?}: a trade offer, peace, an alliance, a city or an achievement, read by the game
+      // from what is public); g, a group letter ({id, m: every member's uid, nm?}), one document for each member.
+      // Never to a nation that blocked the writer (lblock), at most 150 a day (llimits), and, outside group letters,
+      // at most ten in a row to a nation that has not answered (lpair, which the same batch counts up).
+      function letterExtras(d) {
+        return (!('sub' in d) || (d.sub is string && d.sub.size() <= 100))
+          && (!('img' in d) || (d.img is string && d.img.size() <= 16000 && d.img.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')))
+          && (!('k' in d) || d.k in ['congrats', 'protest', 'condol', 'friend', 'ultim', 'treaty'])
+          && (!('r' in d) || (d.r is map && d.r.keys().hasAll(['t', 'x']) && d.r.keys().hasOnly(['t', 'x'])
+            && d.r.t is int && d.r.x is string && d.r.x.size() <= 160))
+          && (!('a' in d) || (d.a is map && d.a.keys().hasAll(['k']) && d.a.keys().hasOnly(['k', 'id', 'c', 'nm'])
+            && d.a.k in ['deal', 'peace', 'ally', 'city', 'ach']
+            && (!('id' in d.a) || (d.a.id is string && d.a.id.size() <= 128))
+            && (!('c' in d.a) || d.a.c is int)
+            && (!('nm' in d.a) || (d.a.nm is string && d.a.nm.size() <= 80))))
+          && (!('g' in d) || (d.g is map && d.g.keys().hasAll(['id', 'm']) && d.g.keys().hasOnly(['id', 'm', 'nm'])
+            && d.g.id is string && d.g.id.size() > 0 && d.g.id.size() <= 80
+            && d.g.m is list && d.g.m.size() <= 13 && d.by in d.g.m && d.to in d.g.m
+            && (!('nm' in d.g) || (d.g.nm is string && d.g.nm.size() <= 60))));
+      }
+      function validLetter(id, d) {
+        return d.keys().hasAll(['by', 'to', 'x', 't', 'ts', 'exp']) && d.keys().hasOnly(['by', 'to', 'x', 't', 'ts', 'exp', 'k', 'r', 'a', 'g', 'sub', 'img'])
+          && d.by == request.auth.uid && d.ts == request.time
+          && d.to is string && d.to.size() > 0 && d.to.size() <= 128 && d.to != d.by
+          && d.x is string && (d.x.size() > 0 || 'img' in d) && d.x.size() <= 2500
+          && d.t is int && d.t <= request.time.toMillis() + 86400000 && d.t > request.time.toMillis() - 30 * 86400000
+          && d.exp is timestamp && d.exp > request.time + duration.value(360, 'd') && d.exp < request.time + duration.value(370, 'd')
+          && id == d.by + '~' + d.to + '~' + string(d.t)
+          && letterExtras(d)
+          && exists(/databases/$(database)/documents/nations/$(request.auth.uid))
+          && exists(/databases/$(database)/documents/nations/$(d.to)) && !banned(request.auth.uid)
+          && !exists(/databases/$(database)/documents/lblock/$(d.to + '~' + d.by));
+      }
     }
     match /llimits/{uid} {
       allow read: if frIn() && (isSelf(uid));
       allow create: if frIn() && (isSelf(uid) && letterCount(request.resource.data, null));
       allow update: if frIn() && (isSelf(uid) && letterCount(request.resource.data, resource.data)
         && request.time > resource.data.l + duration.value(3, 's'));
+      // paces letters: one batch every 3 seconds (a group letter's batch holds up to four), and counts them: d is the
+      // day (whole days since 1970, UTC), n the letters written on it, at most 150 (admins: any number). A record
+      // from before the count ({l} alone) starts a new day. The player reads their own, to count on from it; never
+      // deleted by the player (functions/accounts.js removes it with the account).
+      function letterCount(d, before) {
+        return d.keys().hasAll(['l', 'd', 'n']) && d.keys().hasOnly(['l', 'd', 'n']) && d.l == request.time
+          && d.d is int && d.d * 86400000 <= request.time.toMillis() && request.time.toMillis() < (d.d + 1) * 86400000
+          && d.n is int && d.n >= 1 && (d.n <= 150 || isAdmin())
+          && (before != null && before.get('d', -1) == d.d
+            ? d.n > before.get('n', 0) && d.n <= before.get('n', 0) + 4
+            : d.n <= 4);
+      }
     }
     // lpair/<by>~<to> {by, to, u, l}: how many letters `by` has written to `to` since `to` last answered. The writer
     // counts it up by one with every letter (l == the letter's time), to at most ten; `to` sets it back to nought when
@@ -509,6 +501,14 @@ service cloud.firestore {
         && nationAfter(uid).name == request.resource.data.name
         && paced(10));
       allow delete: if frIn() && (isSelf(uid) || isAdmin());
+      function validSpace(d) {
+        return d.keys().hasAll(['reg', 'name', 't', 'j', 'ts'])
+          && d.keys().hasOnly(['reg', 'name', 't', 'j', 'ts'])
+          && region(d.reg) && label(d.name)
+          && d.t is number
+          && d.j is string && d.j.size() <= 60000
+          && d.ts == request.time;
+      }
     }
 
     // a post goes to the board of the region the author's nation lives in, with limits/<uid> in the same batch
@@ -624,17 +624,6 @@ service cloud.firestore {
       }
     }
     match /allyOf/{id} { allow read: if frIn() && (true); }
-    // Diplomatic Relations (functions/diplomacy.js, docs/diplomatic-relations.md): written only by the server. The
-    // switch (faCfg), a relationship's public record (faRel), its published joint communiques (faCq) and the public
-    // diplomatic history (faHist) are read by everyone; what the two alliances share (the channel, the forum, the pins,
-    // the communiques being drafted) only by the members of either, and by admins. Requests (faReq), the pair index
-    // (faPair), the private audit (faAudit), hidden communiques (faCqHid) and pacing (faPace) are the server's alone,
-    // read through civic ops; a player's own record for the diplomatic achievements (faCred) by that player.
-    function faMember(rid) {
-      let al = get(/databases/$(database)/documents/faRel/$(rid)).data.al;
-      return signedIn() && (request.auth.uid in get(/databases/$(database)/documents/alliances/$(al[0])).data.mem
-        || request.auth.uid in get(/databases/$(database)/documents/alliances/$(al[1])).data.mem);
-    }
     match /faCfg/{doc} { allow read: if frIn() && (true); }
     match /faRel/{rid} {
       allow read: if frIn() && (true);
@@ -644,6 +633,17 @@ service cloud.firestore {
       match /topics/{tid} {
         allow read: if frIn() && (isAdmin() || faMember(rid));
         match /replies/{id} { allow read: if frIn() && (isAdmin() || faMember(rid)); }
+      }
+      // Diplomatic Relations (functions/diplomacy.js, docs/diplomatic-relations.md): written only by the server. The
+      // switch (faCfg), a relationship's public record (faRel), its published joint communiques (faCq) and the public
+      // diplomatic history (faHist) are read by everyone; what the two alliances share (the channel, the forum, the pins,
+      // the communiques being drafted) only by the members of either, and by admins. Requests (faReq), the pair index
+      // (faPair), the private audit (faAudit), hidden communiques (faCqHid) and pacing (faPace) are the server's alone,
+      // read through civic ops; a player's own record for the diplomatic achievements (faCred) by that player.
+      function faMember(rid) {
+        let al = get(/databases/$(database)/documents/faRel/$(rid)).data.al;
+        return signedIn() && (request.auth.uid in get(/databases/$(database)/documents/alliances/$(al[0])).data.mem
+          || request.auth.uid in get(/databases/$(database)/documents/alliances/$(al[1])).data.mem);
       }
     }
     match /faCq/{cid} { allow read: if frIn() && (true); }
@@ -793,23 +793,23 @@ service cloud.firestore {
       allow read: if frIn() && (true);
       allow write: if frIn() && (false);
     }
-    // papers/{region}_{edition}: an edition as it went to press, so it reads the same however the records change
-    // later. The game works an edition out from the records; the first player of that region to read it at least an
-    // hour after it closed files it, once, within a week. Nobody changes one; a moderator deletes one to have it
-    // filed again. The text is the paper's (j, a JSON string the game checks as it reads it).
-    function validPaper(d, pid) {
-      return d.keys().hasAll(['r', 'no', 'by', 'v', 'j', 't']) && d.keys().hasOnly(['r', 'no', 'by', 'v', 'j', 't'])
-        && region(d.r) && d.no is int && d.no > 0 && pid == d.r + '_' + string(d.no)
-        && d.by == request.auth.uid && d.t == request.time && d.v == 1
-        && d.j is string && d.j.size() > 0 && d.j.size() <= 300000
-        && request.time.toMillis() >= 1767225600000 + d.no * 86400000 + 3600000
-        && request.time.toMillis() < 1767225600000 + (d.no + 7) * 86400000;
-    }
     match /papers/{pid} {
       allow read: if frIn() && (signedIn());
       allow create: if frIn() && (signedIn() && validPaper(request.resource.data, pid) && !banned(request.auth.uid)
         && get(/databases/$(database)/documents/nations/$(request.auth.uid)).data.reg == request.resource.data.r);
       allow delete: if frIn() && (isAdmin());
+      // papers/{region}_{edition}: an edition as it went to press, so it reads the same however the records change
+      // later. The game works an edition out from the records; the first player of that region to read it at least an
+      // hour after it closed files it, once, within a week. Nobody changes one; a moderator deletes one to have it
+      // filed again. The text is the paper's (j, a JSON string the game checks as it reads it).
+      function validPaper(d, pid) {
+        return d.keys().hasAll(['r', 'no', 'by', 'v', 'j', 't']) && d.keys().hasOnly(['r', 'no', 'by', 'v', 'j', 't'])
+          && region(d.r) && d.no is int && d.no > 0 && pid == d.r + '_' + string(d.no)
+          && d.by == request.auth.uid && d.t == request.time && d.v == 1
+          && d.j is string && d.j.size() > 0 && d.j.size() <= 300000
+          && request.time.toMillis() >= 1767225600000 + d.no * 86400000 + 3600000
+          && request.time.toMillis() < 1767225600000 + (d.no + 7) * 86400000;
+      }
     }
 
     // every post, wherever it is, for a player deleting their account (posts where a == their uid)
@@ -820,32 +820,6 @@ service cloud.firestore {
         || signedIn() && resource.data.a == request.auth.uid);
     }
 
-    // Development news: only admins write posts, their images and the index. The HTML is cleaned in the
-    // admin's browser and again in every reader's before it is shown.
-    function validNews(d) {
-      return d.keys().hasAll(['ti', 'h', 'ex', 'as', 'by', 'nm', 'pub', 't'])
-        && d.keys().hasOnly(['ti', 'h', 'ex', 'as', 'by', 'nm', 'rl', 'fl', 'rg', 'pub', 't', 'ed', 'lk', 'im', 'tg', 'pn', 'pl', 'ip'])
-        && d.ti is string && d.ti.size() > 0 && d.ti.size() <= 140
-        && d.h is string && d.h.size() <= 100000
-        && d.ex is string && d.ex.size() <= 300
-        && d.as in ['staff', 'nation'] && d.by == request.auth.uid
-        && label(d.nm) && d.nm.size() > 0
-        && (!('rl' in d) || (d.rl is string && d.rl.size() <= 60))
-        && (!('fl' in d) || (d.fl is string && d.fl.size() <= 4000))
-        && (!('rg' in d) || region(d.rg))
-        && d.pub is bool && d.t is number
-        && (!('ed' in d) || d.ed is number)
-        && (!('lk' in d) || d.lk is bool)
-        && (!('im' in d) || (d.im is list && d.im.size() <= 40))
-        && (!('tg' in d) || d.tg in ['update', 'feature', 'balance', 'fix', 'event'])
-        && (!('pn' in d) || d.pn is bool)
-        // an important post: a notification on every device that asked for them, and a pinned notice in the bell
-        && (!('ip' in d) || d.ip is bool)
-        // a poll; m is how many answers a voter may pick (one when it is missing)
-        && (!('pl' in d) || (d.pl is map && d.pl.keys().hasOnly(['q', 'o', 'end', 'm']) && d.pl.q is string && d.pl.q.size() > 0 && d.pl.q.size() <= 200
-          && d.pl.o is list && d.pl.o.size() >= 2 && d.pl.o.size() <= 6 && (!('end' in d.pl) || d.pl.end is number)
-          && (!('m' in d.pl) || (d.pl.m is int && d.pl.m >= 1 && d.pl.m <= d.pl.o.size()))));
-    }
     // the Hall of Anthems: how many nations of a region stand for each adopted anthem {s: {uid: [adopted at, count]}},
     // and the anthems a player stood for {k: ['uid@at']}: written only by civic() (anStand); the counts are public
     match /anHall/{reg} {
@@ -876,12 +850,32 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/devnewsStat/$(pid)).data.get('n', 0)
             == (exists(/databases/$(database)/documents/devnewsStat/$(pid)) ? get(/databases/$(database)/documents/devnewsStat/$(pid)).data.get('n', 0) : 0) + 1);
       }
-    }
-    // a first read of a post by this player: their mark is new in this very batch
-    function newsFirstRead(pid) {
-      return signedIn()
-        && !exists(/databases/$(database)/documents/devnews/$(pid)/rd/$(request.auth.uid))
-        && existsAfter(/databases/$(database)/documents/devnews/$(pid)/rd/$(request.auth.uid));
+      // Development news: only admins write posts, their images and the index. The HTML is cleaned in the
+      // admin's browser and again in every reader's before it is shown.
+      function validNews(d) {
+        return d.keys().hasAll(['ti', 'h', 'ex', 'as', 'by', 'nm', 'pub', 't'])
+          && d.keys().hasOnly(['ti', 'h', 'ex', 'as', 'by', 'nm', 'rl', 'fl', 'rg', 'pub', 't', 'ed', 'lk', 'im', 'tg', 'pn', 'pl', 'ip'])
+          && d.ti is string && d.ti.size() > 0 && d.ti.size() <= 140
+          && d.h is string && d.h.size() <= 100000
+          && d.ex is string && d.ex.size() <= 300
+          && d.as in ['staff', 'nation'] && d.by == request.auth.uid
+          && label(d.nm) && d.nm.size() > 0
+          && (!('rl' in d) || (d.rl is string && d.rl.size() <= 60))
+          && (!('fl' in d) || (d.fl is string && d.fl.size() <= 4000))
+          && (!('rg' in d) || region(d.rg))
+          && d.pub is bool && d.t is number
+          && (!('ed' in d) || d.ed is number)
+          && (!('lk' in d) || d.lk is bool)
+          && (!('im' in d) || (d.im is list && d.im.size() <= 40))
+          && (!('tg' in d) || d.tg in ['update', 'feature', 'balance', 'fix', 'event'])
+          && (!('pn' in d) || d.pn is bool)
+          // an important post: a notification on every device that asked for them, and a pinned notice in the bell
+          && (!('ip' in d) || d.ip is bool)
+          // a poll; m is how many answers a voter may pick (one when it is missing)
+          && (!('pl' in d) || (d.pl is map && d.pl.keys().hasOnly(['q', 'o', 'end', 'm']) && d.pl.q is string && d.pl.q.size() > 0 && d.pl.q.size() <= 200
+            && d.pl.o is list && d.pl.o.size() >= 2 && d.pl.o.size() <= 6 && (!('end' in d.pl) || d.pl.end is number)
+            && (!('m' in d.pl) || (d.pl.m is int && d.pl.m >= 1 && d.pl.m <= d.pl.o.size()))));
+      }
     }
     // the totals on a post: reactions and votes {r, v, vn: voters, vr: votes by region}, link clicks {g}, written only
     // by civic(); letters by post {m} (jobs/mail) and notifications {ps, pn, pt} (functions/letters.js), written by the
@@ -892,6 +886,12 @@ service cloud.firestore {
       allow create: if frIn() && (newsFirstRead(pid) && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1);
       allow update: if frIn() && (newsFirstRead(pid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n'])
         && request.resource.data.n == resource.data.get('n', 0) + 1);
+      // a first read of a post by this player: their mark is new in this very batch
+      function newsFirstRead(pid) {
+        return signedIn()
+          && !exists(/databases/$(database)/documents/devnews/$(pid)/rd/$(request.auth.uid))
+          && existsAfter(/databases/$(database)/documents/devnews/$(pid)/rd/$(request.auth.uid));
+      }
     }
     match /devnewsImg/{id} {
       allow read: if frIn() && (true);
@@ -915,23 +915,6 @@ service cloud.firestore {
         && request.resource.data.p is list && request.resource.data.p.size() <= 400)));
     }
 
-    // A player reports a bug on the Report a bug page, with the game's technical details (env) and perhaps a
-    // screenshot, sent in the same batch as bugImg/<the same id>. The player reads and may delete their own
-    // reports; admins read all of them, set each one's state with a note the player reads, and delete them.
-    function validBug(d) {
-      return d.keys().hasAll(['by', 'ti', 'x', 'where', 'often', 'env', 't', 'st'])
-        && d.keys().hasOnly(['by', 'ti', 'x', 'where', 'often', 'env', 't', 'st', 'name', 'reg', 'img', 'prev'])
-        && d.by == request.auth.uid && d.t == request.time && d.st == 'new'
-        && d.ti is string && d.ti.size() > 0 && d.ti.size() <= 120
-        && d.x is string && d.x.size() > 0 && d.x.size() <= 3000
-        && d.where is string && d.where.size() <= 40
-        && d.often in ['always', 'sometimes', 'once']
-        && d.env is string && d.env.size() <= 3000
-        && (!('name' in d) || label(d.name))
-        && (!('reg' in d) || region(d.reg))
-        && (!('img' in d) || d.img == true)
-        && (!('prev' in d) || (d.prev is string && d.prev.matches('(FR-)?VIT-[A-Z0-9]{4,5}')));
-    }
     match /bugs/{bid} {
       allow create: if frIn() && (signedIn() && validBug(request.resource.data) && !banned(request.auth.uid)
         && getAfter(/databases/$(database)/documents/blimits/$(request.auth.uid)).data.b == request.time
@@ -958,6 +941,23 @@ service cloud.firestore {
         && resource.data.st == 'fixed'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st'])
         && request.resource.data.st == 'closed');
+      // A player reports a bug on the Report a bug page, with the game's technical details (env) and perhaps a
+      // screenshot, sent in the same batch as bugImg/<the same id>. The player reads and may delete their own
+      // reports; admins read all of them, set each one's state with a note the player reads, and delete them.
+      function validBug(d) {
+        return d.keys().hasAll(['by', 'ti', 'x', 'where', 'often', 'env', 't', 'st'])
+          && d.keys().hasOnly(['by', 'ti', 'x', 'where', 'often', 'env', 't', 'st', 'name', 'reg', 'img', 'prev'])
+          && d.by == request.auth.uid && d.t == request.time && d.st == 'new'
+          && d.ti is string && d.ti.size() > 0 && d.ti.size() <= 120
+          && d.x is string && d.x.size() > 0 && d.x.size() <= 3000
+          && d.where is string && d.where.size() <= 40
+          && d.often in ['always', 'sometimes', 'once']
+          && d.env is string && d.env.size() <= 3000
+          && (!('name' in d) || label(d.name))
+          && (!('reg' in d) || region(d.reg))
+          && (!('img' in d) || d.img == true)
+          && (!('prev' in d) || (d.prev is string && d.prev.matches('(FR-)?VIT-[A-Z0-9]{4,5}')));
+      }
     }
     // A number stays reserved even when its report is deleted, so it cannot be reused. A report from the Forbidden
     // Reach carries FR-VIT-XXXX instead, in the Reach's own database (docs/forbidden-reach.md, part 0 PR 14).
@@ -1059,27 +1059,27 @@ service cloud.firestore {
       // never deleted by the player, which would undo the pacing: functions/accounts.js removes it with the account
     }
 
-    // A player reports another player's post or nation; only admins read and clear the reports. The
-    // report keeps a copy of what was reported (name, x), in case it is changed or removed meanwhile.
-    function validReport(d) {
-      return d.keys().hasAll(['by', 'kind', 'target', 'reg', 'reason', 't'])
-        && d.keys().hasOnly(['by', 'kind', 'target', 'post', 'reg', 'reason', 'note', 't', 'name', 'x'])
-        && d.by == request.auth.uid && d.t == request.time
-        && d.kind in ['post', 'nation', 'letter']
-        && d.target is string && d.target.size() > 0 && d.target.size() <= 128 && d.target != request.auth.uid
-        && region(d.reg)
-        && d.reason in ['name', 'content', 'harassment', 'spam', 'cheating', 'other']
-        && (!('post' in d) || (d.post is string && d.post.size() <= 200))
-        && (!('note' in d) || (d.note is string && d.note.size() <= 300))
-        && (!('name' in d) || (d.name is string && d.name.size() <= 160))
-        && (!('x' in d) || (d.x is string && d.x.size() <= (d.kind == 'letter' ? 2500 : 600)));
-    }
     match /reports/{rid} {
       allow create: if frIn() && (signedIn() && validReport(request.resource.data)
         && exists(/databases/$(database)/documents/nations/$(request.auth.uid)) && !banned(request.auth.uid)
         && getAfter(/databases/$(database)/documents/rlimits/$(request.auth.uid)).data.r == request.time);
       allow read: if frIn() && (isStaff());
       allow delete: if frIn() && (isAdmin());
+      // A player reports another player's post or nation; only admins read and clear the reports. The
+      // report keeps a copy of what was reported (name, x), in case it is changed or removed meanwhile.
+      function validReport(d) {
+        return d.keys().hasAll(['by', 'kind', 'target', 'reg', 'reason', 't'])
+          && d.keys().hasOnly(['by', 'kind', 'target', 'post', 'reg', 'reason', 'note', 't', 'name', 'x'])
+          && d.by == request.auth.uid && d.t == request.time
+          && d.kind in ['post', 'nation', 'letter']
+          && d.target is string && d.target.size() > 0 && d.target.size() <= 128 && d.target != request.auth.uid
+          && region(d.reg)
+          && d.reason in ['name', 'content', 'harassment', 'spam', 'cheating', 'other']
+          && (!('post' in d) || (d.post is string && d.post.size() <= 200))
+          && (!('note' in d) || (d.note is string && d.note.size() <= 300))
+          && (!('name' in d) || (d.name is string && d.name.size() <= 160))
+          && (!('x' in d) || (d.x is string && d.x.size() <= (d.kind == 'letter' ? 2500 : 600)));
+      }
     }
     // paces reporting: one report every 30 seconds (players with a nation report)
     match /rlimits/{uid} {
@@ -1089,21 +1089,6 @@ service cloud.firestore {
       // never deleted by the player, which would undo the pacing: functions/accounts.js removes it with the account
     }
 
-    // A player asks the game's team for help: one ticket, which an admin answers and closes. The player
-    // reads and may delete their own tickets; admins read, answer and delete any. A closed ticket carries
-    // exp, and Firestore's time-to-live policy (firestore.indexes.json) deletes it once that has passed.
-    // Banned players may write too: a ticket is how they appeal.
-    function validTicket(d) {
-      return d.keys().hasAll(['by', 'topic', 'x', 't', 'st'])
-        && d.keys().hasOnly(['by', 'topic', 'x', 't', 'st', 'name', 'reg', 'email', 'hs'])
-        && d.by == request.auth.uid && d.t == request.time && d.st == 'open'
-        && d.topic in ['bug', 'account', 'play', 'other']
-        && d.x is string && d.x.size() > 0 && d.x.size() <= 2000
-        && (!('name' in d) || (d.name is string && d.name.size() <= 160))
-        && (!('reg' in d) || region(d.reg))
-        && (!('email' in d) || (d.email is string && d.email.size() <= 200))
-        && (!('hs' in d) || (d.hs is string && d.hs.matches('^[a-z0-9-]{1,40}$')));   // the How to play section it came from
-    }
     match /support/{sid} {
       allow create: if frIn() && (signedIn() && validTicket(request.resource.data)
         && getAfter(/databases/$(database)/documents/slimits/$(request.auth.uid)).data.s == request.time);
@@ -1114,6 +1099,21 @@ service cloud.firestore {
         && request.resource.data.rby == request.auth.uid
         && request.resource.data.exp is timestamp && request.resource.data.exp > request.time
         && (!('reply' in request.resource.data) || (request.resource.data.reply is string && request.resource.data.reply.size() <= 2000)));
+      // A player asks the game's team for help: one ticket, which an admin answers and closes. The player
+      // reads and may delete their own tickets; admins read, answer and delete any. A closed ticket carries
+      // exp, and Firestore's time-to-live policy (firestore.indexes.json) deletes it once that has passed.
+      // Banned players may write too: a ticket is how they appeal.
+      function validTicket(d) {
+        return d.keys().hasAll(['by', 'topic', 'x', 't', 'st'])
+          && d.keys().hasOnly(['by', 'topic', 'x', 't', 'st', 'name', 'reg', 'email', 'hs'])
+          && d.by == request.auth.uid && d.t == request.time && d.st == 'open'
+          && d.topic in ['bug', 'account', 'play', 'other']
+          && d.x is string && d.x.size() > 0 && d.x.size() <= 2000
+          && (!('name' in d) || (d.name is string && d.name.size() <= 160))
+          && (!('reg' in d) || region(d.reg))
+          && (!('email' in d) || (d.email is string && d.email.size() <= 200))
+          && (!('hs' in d) || (d.hs is string && d.hs.matches('^[a-z0-9-]{1,40}$')));   // the How to play section it came from
+      }
     }
     // paces support tickets: one a minute
     match /slimits/{uid} {
@@ -1123,20 +1123,20 @@ service cloud.firestore {
       // never deleted by the player, which would undo the pacing: functions/accounts.js removes it with the account
     }
 
-    // moderation: an admin hides a nation from the other players (until it is renamed, with rename), or records
-    // that it was removed so its owner's browser drops its copy (every client reads this)
-    function validMod(d) {
-      return d.keys().hasAll(['hidden', 't', 'by']) && d.keys().hasOnly(['hidden', 'rename', 'removed', 'note', 'name', 't', 'by'])
-        && d.hidden is bool && d.t is number && d.by == request.auth.uid
-        && (!('rename' in d) || d.rename is bool)
-        && (!('removed' in d) || d.removed is number)
-        && (!('note' in d) || (d.note is string && d.note.size() <= 300))
-        && (!('name' in d) || (d.name is string && d.name.size() <= 80));
-    }
     match /mod/{uid} {
       allow read: if frIn() && (true);
       allow create, update: if frIn() && (isAdmin() && validMod(request.resource.data));
       allow delete: if frIn() && (isAdmin());
+      // moderation: an admin hides a nation from the other players (until it is renamed, with rename), or records
+      // that it was removed so its owner's browser drops its copy (every client reads this)
+      function validMod(d) {
+        return d.keys().hasAll(['hidden', 't', 'by']) && d.keys().hasOnly(['hidden', 'rename', 'removed', 'note', 'name', 't', 'by'])
+          && d.hidden is bool && d.t is number && d.by == request.auth.uid
+          && (!('rename' in d) || d.rename is bool)
+          && (!('removed' in d) || d.removed is number)
+          && (!('note' in d) || (d.note is string && d.note.size() <= 300))
+          && (!('name' in d) || (d.name is string && d.name.size() <= 80));
+      }
     }
 
     // currencies: everyone reads values, prestige and history; nobody writes them but the daily job
@@ -1166,21 +1166,21 @@ service cloud.firestore {
       allow delete: if frIn() && (isAdmin());
     }
 
-    // stamps: when a save first carries a claim on a free hex (c<cell>) or a site found (s<site>), the same
-    // batch stamps it with the server's time, which settles races between nations (src/shim.js). Only in that
-    // save's batch, and only for an entry its permit lists as new (functions/civic.js, sk): no stamp can be
-    // written ahead of its claim, nor backdated; moving one later only harms its owner
-    function stampable(reg, key, uid) {
-      let saved = getAfter(/databases/$(database)/documents/nations/$(uid)).data;
-      return saved.ts == request.time && saved.reg == reg
-        && key in get(/databases/$(database)/documents/nationPermits/$(uid)/requests/$(saved.permit)).data.get('sk', []);
-    }
     match /stamps/{reg}/{key}/{uid} {
       allow read: if frIn() && (true);
       allow create, update: if frIn() && (isSelf(uid) && region(reg) && key.matches('[cs][0-9]{1,6}')
         && request.resource.data.keys().hasOnly(['t']) && request.resource.data.t == request.time
         && stampable(reg, key, uid));
       allow delete: if frIn() && (isSelf(uid) || isAdmin());
+      // stamps: when a save first carries a claim on a free hex (c<cell>) or a site found (s<site>), the same
+      // batch stamps it with the server's time, which settles races between nations (src/shim.js). Only in that
+      // save's batch, and only for an entry its permit lists as new (functions/civic.js, sk): no stamp can be
+      // written ahead of its claim, nor backdated; moving one later only harms its owner
+      function stampable(reg, key, uid) {
+        let saved = getAfter(/databases/$(database)/documents/nations/$(uid)).data;
+        return saved.ts == request.time && saved.reg == reg
+          && key in get(/databases/$(database)/documents/nationPermits/$(uid)/requests/$(saved.permit)).data.get('sk', []);
+      }
     }
 
     // staff: an admin's page marks its own player as staff, so every player can tell staff from players;
@@ -1216,13 +1216,6 @@ service cloud.firestore {
     match /commended/{uid} {
       allow read: if frIn() && (true);
     }
-    // Mentors (functions/mentors.js, docs/mentors.md): players ask for help, mentors answer. Mentorish is an admin, an
-    // ambassador (the claim) or a player with a mentors/{uid} record, which the server writes when an admin accepts an
-    // application or appoints one, and takes away when they step down.
-    function mentorish() {
-      return isAdmin() || signedIn() && (request.auth.token.get('amb', false) == true
-        || exists(/databases/$(database)/documents/mentors/$(request.auth.uid)));
-    }
     // the mentors: every player reads the list, for the light blue pill and who is on duty; only the server writes it
     match /mentors/{uid} {
       allow read: if frIn() && (true);
@@ -1239,6 +1232,13 @@ service cloud.firestore {
     // a help request: the player who asked it, the mentor holding it and anyone mentorish read it; only the server writes
     match /helpReq/{id} {
       allow read: if frIn() && (signedIn() && (resource.data.by == request.auth.uid || resource.data.get('m', '') == request.auth.uid || mentorish()));
+      // Mentors (functions/mentors.js, docs/mentors.md): players ask for help, mentors answer. Mentorish is an admin, an
+      // ambassador (the claim) or a player with a mentors/{uid} record, which the server writes when an admin accepts an
+      // application or appoints one, and takes away when they step down.
+      function mentorish() {
+        return isAdmin() || signedIn() && (request.auth.token.get('amb', false) == true
+          || exists(/databases/$(database)/documents/mentors/$(request.auth.uid)));
+      }
     }
     // an application to be a mentor: the applicant reads their own; the server writes it, and admins decide through it
     match /mentorApps/{uid} {
@@ -1316,9 +1316,9 @@ service cloud.firestore {
         && slaPair(request.resource.data.Normal) && slaPair(request.resource.data.Low)
         && request.resource.data.w is int && request.resource.data.w >= 1 && request.resource.data.w <= 60
         && request.resource.data.by == request.auth.uid && request.resource.data.t is number);
-    }
-    function slaPair(p) {
-      return p is list && p.size() == 2 && p[0] is number && p[1] is number && p[0] > 0 && p[1] > 0 && p[0] <= 2000 && p[1] <= 9000;
+      function slaPair(p) {
+        return p is list && p.size() == 2 && p[0] is number && p[1] is number && p[0] > 0 && p[1] > 0 && p[0] <= 2000 && p[1] <= 9000;
+      }
     }
     // the newest deploy that went live (part 4: scripts/bug-train.mjs, from the deploy): {ok, headT, sha, run, t}
     match /deskTrain/{id} {
@@ -1438,17 +1438,6 @@ service cloud.firestore {
       let s = get(/databases/$(database)/documents/shop/$(uid));
       return s != null && s.data.get('vip', {}).get('until', 0) > request.time.toMillis();
     }
-    function validPreset(x) {
-      return x is map && x.keys().hasAll(['n', 'cz', 't']) && x.keys().hasOnly(['n', 'cz', 'fj', 't'])
-        && x.n is string && x.n.size() <= 40 && x.cz is map && x.cz.size() <= 20 && x.t is number
-        && (!('fj' in x) || (x.fj is string && x.fj.size() <= 20000));
-    }
-    function validPresets(d) {
-      return d.keys().hasOnly(['p']) && d.p is map && d.p.keys().hasOnly(['1', '2', '3', '4', '5'])
-        && (!('1' in d.p) || validPreset(d.p['1'])) && (!('2' in d.p) || validPreset(d.p['2']))
-        && (!('3' in d.p) || validPreset(d.p['3'])) && (!('4' in d.p) || validPreset(d.p['4']))
-        && (!('5' in d.p) || validPreset(d.p['5']));
-    }
     // design presets: made and overwritten only by a member; kept, loadable and removable after
     match /presets/{uid} {
       allow read: if frIn() && (isSelf(uid));
@@ -1457,6 +1446,17 @@ service cloud.firestore {
         && (member(uid) || (request.resource.data.p.diff(resource.data.p).addedKeys().size() == 0
           && request.resource.data.p.diff(resource.data.p).changedKeys().size() == 0)));
       allow delete: if frIn() && (isSelf(uid));
+      function validPreset(x) {
+        return x is map && x.keys().hasAll(['n', 'cz', 't']) && x.keys().hasOnly(['n', 'cz', 'fj', 't'])
+          && x.n is string && x.n.size() <= 40 && x.cz is map && x.cz.size() <= 20 && x.t is number
+          && (!('fj' in x) || (x.fj is string && x.fj.size() <= 20000));
+      }
+      function validPresets(d) {
+        return d.keys().hasOnly(['p']) && d.p is map && d.p.keys().hasOnly(['1', '2', '3', '4', '5'])
+          && (!('1' in d.p) || validPreset(d.p['1'])) && (!('2' in d.p) || validPreset(d.p['2']))
+          && (!('3' in d.p) || validPreset(d.p['3'])) && (!('4' in d.p) || validPreset(d.p['4']))
+          && (!('5' in d.p) || validPreset(d.p['5']));
+      }
     }
     // the Expanded National Chronicle: private, kept by the player's game while a member, read-only after
     match /chron/{uid}/m/{month} {
