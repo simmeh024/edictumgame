@@ -48,6 +48,9 @@ import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PARTS = os.path.join(ROOT, 'game', 'parts')
+# lazy pages: game/lazy/<name>.js, each fetched by the game only when its page is first shown (docs/game-source.md)
+LAZY = os.path.join(ROOT, 'game', 'lazy')
+LAZY_NAME = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
 SRC = os.path.join(ROOT, 'src')
 SDK = ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js']
 # Firebase Performance Monitoring, as /assets/perf.<hash>.js: src/shim.js loads it only for a player who allowed visit
@@ -456,6 +459,25 @@ def fonts_css(out):
     return '\n'.join(rules), preload
 
 
+def lazy_pages(out, minify):
+    """Every lazy page (game/lazy/<name>.js) as /assets/lazy-<name>.<hash>.js. Returns {name: address}. Each file must
+    register itself under its own name, as (window.EdictumLazy||(window.EdictumLazy={})).<name>=function(G){...} (or
+    ['<name>'] for a name with a dash), and parse on its own."""
+    urls = {}
+    for f in sorted(os.listdir(LAZY)) if os.path.isdir(LAZY) else []:
+        if not f.endswith('.js'):
+            continue
+        name = f[:-3]
+        if not LAZY_NAME.match(name):
+            fail('game/lazy/%s: a lazy page\'s name uses lowercase letters, digits and single dashes' % f)
+        src = read(os.path.join(LAZY, f))
+        key = r'\.%s' % re.escape(name) if re.match(r'^[a-z]\w*$', name) else r"\[\s*'%s'\s*\]" % re.escape(name)
+        if not re.search(r'\(\s*window\.EdictumLazy\s*\|\|\s*\(\s*window\.EdictumLazy\s*=\s*\{\s*\}\s*\)\s*\)\s*' + key + r'\s*=', src):
+            fail('game/lazy/%s does not register itself as (window.EdictumLazy||(window.EdictumLazy={})).%s=function(G){...}' % (f, name))
+        urls[name] = hashed(out, 'lazy-' + name, 'js', esbuild(src, 'js', True) if minify else src)
+    return urls
+
+
 def main():
     ap = argparse.ArgumentParser(description='Build public/ for Firebase Hosting.')
     ap.add_argument('--site-url', default=os.environ.get('SITE_URL', ''),
@@ -550,6 +572,12 @@ def main():
         if f.endswith('.mp3'):
             rec_urls[f] = hashed(out, 'anthems/' + f[:-4], 'mp3', read(os.path.join(SRC, 'anthems', f), 'rb'))
     script = script.replace('/*AN_REC_URLS*/{}', json.dumps(rec_urls, separators=(',', ':')))
+    # the lazy pages (game/lazy/<name>.js, 1250-lazy-pages.js in the game): each a long-cached file of its own,
+    # /assets/lazy-<name>.<hash>.js, which the game fetches the first time its page is shown (lzMod), so a player who never
+    # opens the page never downloads it. Their addresses go where the game marks them.
+    if script.count('/*LAZY_URLS*/{}') != 1:
+        fail("the game no longer marks once where the lazy pages' addresses go (/*LAZY_URLS*/{})")
+    script = script.replace('/*LAZY_URLS*/{}', json.dumps(lazy_pages(out, minify), separators=(',', ':')), 1)
     if script.count(RV_MARK) != 1:
         fail('the game no longer marks the rivers\' fingerprint once (%s)' % RV_MARK)
     script = script.replace(RV_MARK, "'%s'" % rv_sig(script))

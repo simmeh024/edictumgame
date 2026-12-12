@@ -1,0 +1,20 @@
+{
+  "about": [
+    "The load-speed budget (#784, docs/load-speed.md), set on 12 December 2026 before any Citadel Ares code landed, when game.js was 2,797 KB and the start-up total 4,599 KB in brotli.",
+    "ceilingsKb: the most a file may weigh, in brotli KB (1 KB = 1,000 bytes) as Firebase Hosting serves it. The Bundle size check (scripts/bundle-size.mjs, .github/workflows/size.yml) fails a pull request that takes one past it; the label size-ok does not lift a ceiling. Code that only some players open goes into a lazy page instead (docs/game-source.md).",
+    "firstPaint: how the Load speed check (scripts/load-speed.mjs, .github/workflows/load-speed.yml) judges a pull request's first paint against its base: on this profile and these scenarios, `runs` runs of each build (and as many again when the first round is over the margin), at least `minRuns` of each reaching the game, and slower by no more than slowerPct % of the base's median or slowerMs ms, whichever is more.",
+    "Change a number here in a pull request of its own, saying why."
+  ],
+  "ceilingsKb": {
+    "game.js": 3000,
+    "start-up total": 4800
+  },
+  "firstPaint": {
+    "profile": "phone",
+    "scenarios": ["cold", "warm"],
+    "runs": 5,
+    "minRuns": 3,
+    "slowerPct": 15,
+    "slowerMs": 200
+  }
+}
