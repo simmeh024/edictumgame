@@ -128,7 +128,7 @@ function dkRowsHtml(rows,c){
   const cols=dkCols();
   if(!rows.length)return `<tr><td colspan="${cols.length+1}" class="hint dk-none">${(BGA.list||[]).length?'No tickets here.':'No bug reports yet. When a player sends one from the Report a bug page, it appears here.'}</td></tr>`;
   return rows.map(b=>{const id=esc(b.id),on=b.id===DESK.open;
-    return `<tr class="dk-r${b.id===(DESK.open||DESK.last)?' on':''}${b.id===DESK.flash?' flash':''}${dkUnread(b)?' unread':''}${b.fr?' fr':''}${DKT.pick.has(b.id)?' picked':''}" data-act="dk-open" data-id="${id}"><td class="dk-c-pick"><input type="checkbox" class="dk-pick" data-id="${id}" aria-label="Select ${esc(bgTicketId(b.id))}"${DKT.pick.has(b.id)?' checked':''}></td>${cols.map(x=>`<td class="dk-c-${x.k}">${x.k==='ti'
+    return `<tr class="dk-r${b.id===(DESK.open||DESK.last)?' on':''}${b.id===DESK.flash?' flash':''}${dkUnread(b)?' unread':''}${b.fr?' dk-fr':''}${DKT.pick.has(b.id)?' picked':''}" data-act="dk-open" data-id="${id}"><td class="dk-c-pick"><input type="checkbox" class="dk-pick" data-id="${id}" aria-label="Select ${esc(bgTicketId(b.id))}"${DKT.pick.has(b.id)?' checked':''}></td>${cols.map(x=>`<td class="dk-c-${x.k}">${x.k==='ti'
       ?`<button type="button" class="linkish dk-ti" data-act="dk-open" data-id="${id}"${on?' aria-current="true"':''}>${esc(b.ti||'(no title)')}</button>${b.responseAt?' <span class="dk-tag">Player replied</span>':''}${b.fr?' <span class="chip fr-bug-tag">Reach</span>':''}<span class="dk-eye" data-eye="${id}">${dkEye(b.id)}</span>`
       :x.v(b,c)}</td>`).join('')}</tr>`;}).join('');
 }
