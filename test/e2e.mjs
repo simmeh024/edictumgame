@@ -54,6 +54,10 @@ await clickPast(A, '#rmb-form button[type="submit"]');
 check('B sees A’s post on the board', await until(async () => /Greetings from Aldoria/.test(await text(B, '.posts'))));
 const postsM = await restList('boards/meridian/posts');
 check('the post is its own document in boards/meridian/posts', postsM.some(p => p.fields.a.stringValue === uidA && p.fields.x.stringValue === 'Greetings from Aldoria' && p.fields.t.timestampValue));
+/* B and the database can see the post before A's page has its answer: until then the board is busy sending, and a
+   second Post is let go without a word (CI group 1, 12 December 2026: the second click came moments after the server
+   finished, and no toast came in 40 s). The 20 seconds start with that answer, and "Say hi" is ticked just after it. */
+await until(() => A.evaluate(() => (G.S.nation.tut?.lc || []).includes('rmb')), 15000);
 await A.fill('#rmb-text', 'Too soon');
 await clickPast(A, '#rmb-form button[type="submit"]');
 /* what the player is being told: the toast on screen and those queued behind it (G.PT().toasts(): the one showing and the
