@@ -875,8 +875,20 @@
      call about such a report goes to the Reach's handle (PR 4's frDb, signed in as the admin, whom the Reach's wall lets
      in), so its status, its note, the letter that tells the tester, its conversation and its picture all stay in the
      Reach, and none of it is ever written in the real world's records. In a tab already in the Reach, A.fs is it. */
-  function frBugId(id) { return /^FR-VIT-/.test(String(id || '')); }
+  /* A report of the Reach sent before the Reach numbered its own (FR-VIT-, part 0 PR 14a, 10 December 2026) has a plain
+     VIT- number, and lives in the Reach's database all the same. The desk knows it by the list it came in, the Reach's
+     (list(more, 'fr')), and every call about it goes there too. Until 12 December 2026 each went to (default), where it
+     is not: Resolve said "Report not found" (VIT-FBFXN), while Fixed by, the owner and the priority were kept in
+     (default)'s bugStaff, which staffGet reads and the first staffSave carries over (frOldStaff) */
+  var FR_LISTED = Object.create(null);
+  function frOldId(id) { id = String(id || ''); return FR_LISTED[id] === 1 && !/^FR-VIT-/.test(id); }
+  function frBugId(id) { return /^FR-VIT-/.test(String(id || '')) || frOldId(id); }
   function bugFs(id) { return (frBugId(id) && A.dbPath === '(default)' && E.frDb(A.app)) || A.fs; }
+  /* (default)'s staff notes of such an older Reach report → their fields, or null (none, or not such a report) */
+  function frOldStaff(id, db) {
+    if (db === A.fs || !frOldId(id)) return Promise.resolve(null);
+    return A.fs.doc('bugStaff/' + str(id, 40)).get().then(function (s) { return s.exists ? s.data() : null; }, function () { return null; });
+  }
   /* the ids of the reports linked to one known bug (kid), as the server has them. The SDK's query reads this browser's
      copy of the database too: when Chrome has dropped a long-open tab's IndexedDB ("Connection to Indexed Database
      server lost") it fails with unavailable, and offline it answers from the copy alone, which may miss some. Then the
@@ -1558,7 +1570,7 @@
       if (more && at) q = q.startAfter(at);
       return q.limit(100).get().then(function (qs) {
         var last = qs.docs.length ? qs.docs[qs.docs.length - 1] : null;
-        if (fr) bugsCursorFr = last; else bugsCursor = last;
+        if (fr) { bugsCursorFr = last; qs.docs.forEach(function (d) { FR_LISTED[d.id] = 1; }); } else bugsCursor = last;
         return { items: qs.docs.map(bugOf), more: qs.docs.length === 100 };
       }, function (e) { throw mapError(e); });
     },
@@ -1679,7 +1691,10 @@
       }); }).then(function () {}, function (e) { throw mapError(e); });
     },
     staffGet: function (id) {
-      return bugFs(id).doc('bugStaff/' + str(id, 40)).get().then(function (s) { return s.exists ? s.data() : {}; }, function (e) { throw mapError(e); });
+      var db = bugFs(id);
+      return db.doc('bugStaff/' + str(id, 40)).get().then(function (s) {
+        return s.exists ? s.data() : frOldStaff(id, db).then(function (was) { return was || {}; });
+      }, function (e) { throw mapError(e); });
     },
     /* the staff's own fields, merged: only those given change (the bug desk saves the owner, the priority, the
        resolution or the private notes one at a time). own is the staff member's uid. entry, when given, goes on the
@@ -1701,14 +1716,17 @@
       if ('area' in d) doc.area = str(d.area, 40);
       if ('fa' in d) doc.fa = Math.max(0, Math.round(num(d.fa)));
       if ('rs' in d) doc.rs = Math.max(0, Math.round(num(d.rs)));
-      if (!isObj(entry)) return ref.set(doc, { merge: true }).then(function () {}, function (e) { throw mapError(e); });
       var u = A.auth && A.auth.currentUser;
-      var item = { k: entry.k === 'n' ? 'n' : 'e', by: u ? u.uid : '', x: str(entry.x, 4000), t: Date.now() };
-      return db.runTransaction(function (tx) { return tx.get(ref).then(function (snap) {
-        var old = snap.exists && Array.isArray(snap.data().log) ? snap.data().log : [];
-        doc.log = old.concat([item]).slice(-300);
-        tx.set(ref, doc, { merge: true });
-      }); }).then(function () { return item; }, function (e) { throw mapError(e); });
+      var item = isObj(entry) ? { k: entry.k === 'n' ? 'n' : 'e', by: u ? u.uid : '', x: str(entry.x, 4000), t: Date.now() } : null;
+      /* an older Reach report whose notes are still in (default): the first write here starts from them, log and all */
+      return frOldStaff(id, db).then(function (was) {
+        if (!item && !was) return ref.set(doc, { merge: true });
+        return db.runTransaction(function (tx) { return tx.get(ref).then(function (snap) {
+          var from = snap.exists ? snap.data() : (was || {}), out = snap.exists ? doc : Object.assign({}, from, doc);
+          if (item) out.log = (Array.isArray(from.log) ? from.log : []).concat([item]).slice(-300);
+          tx.set(ref, out, { merge: true });
+        }); });
+      }).then(function () { return item || undefined; }, function (e) { throw mapError(e); });
     },
     /* the public Known bugs list: anyone reads it, admins add, change and remove entries */
     known: function () {

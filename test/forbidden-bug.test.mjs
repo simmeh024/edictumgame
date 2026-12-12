@@ -407,7 +407,7 @@ test('the portal loads both pages of reports, counts both, and a Reach that cann
 });
 
 test('every answer to a report of the Reach is written in the Reach’s own database, and the tab’s own letters stay its own (14b)', () => {
-  assert.match(shim,/function frBugId\(id\) \{ return \/\^FR-VIT-\/\.test\(String\(id \|\| ''\)\); \}/);
+  assert.match(shim,/function frBugId\(id\) \{ return \/\^FR-VIT-\/\.test\(String\(id \|\| ''\)\) \|\| frOldId\(id\); \}/);
   assert.match(shim,/function bugFs\(id\) \{ return \(frBugId\(id\) && A\.dbPath === '\(default\)' && E\.frDb\(A\.app\)\) \|\| A\.fs; \}/);
   /* each call about one report, on its own: none of them names the tab's own database */
   const a=shim.indexOf('  var bugsApi = Object.freeze({'),b=shim.indexOf('  function apiFor(online) {',a),api=shim.slice(a,b);
@@ -596,4 +596,22 @@ test('the desk times replies through a copy of the reports API, which is frozen 
   assert.ok(BGA.list[0].staff.fa>0&&BGA.list[0].staff.rs>0);
   await w.reply('VIT-W1');
   assert.deepEqual(calls.slice(2),['reply:VIT-W1'],'a reply after the first answer times nothing more');
+});
+
+/* 12 December 2026, VIT-FBFXN: a report the Reach got before 14a numbered its own (FR-VIT-) has a plain VIT- number. The
+   desk asked (default) for it and Resolve said "Report not found", while Fixed by, the owner and the priority went to
+   (default)'s bugStaff. forbidden-enter-e2e resolves one in a browser */
+test('a Reach report with a plain VIT- number is known by the list it came in, and its staff record at home comes along', () => {
+  assert.match(shim,/function frOldId\(id\) \{ id = String\(id \|\| ''\); return FR_LISTED\[id\] === 1 && !\/\^FR-VIT-\/\.test\(id\); \}/);
+  assert.match(shim,/function frBugId\(id\) \{ return \/\^FR-VIT-\/\.test\(String\(id \|\| ''\)\) \|\| frOldId\(id\); \}/,'every call about it goes to the Reach (bugFs), and the desk tags it (bugOf)');
+  assert.match(shim,/if \(fr\) \{ bugsCursorFr = last; qs\.docs\.forEach\(function \(d\) \{ FR_LISTED\[d\.id\] = 1; \}\); \}/,'the ids come from the Reach’s own list');
+  const fos = shim.slice(shim.indexOf('function frOldStaff(id, db) {'), shim.indexOf('function frOldStaff(id, db) {') + 400);
+  assert.match(fos,/if \(db === A\.fs \|\| !frOldId\(id\)\) return Promise\.resolve\(null\);/,'only for such a report, read from the Reach');
+  assert.match(fos,/A\.fs\.doc\('bugStaff\/' \+ str\(id, 40\)\)\.get\(\)/,'its record at home');
+  const get = shim.slice(shim.indexOf('    staffGet: function (id) {'), shim.indexOf('    staffSave: function (id, d, entry) {'));
+  assert.match(get,/return s\.exists \? s\.data\(\) : frOldStaff\(id, db\)\.then\(function \(was\) \{ return was \|\| \{\}; \}\);/,'shown while the Reach has none of its own');
+  const save = shim.slice(shim.indexOf('    staffSave: function (id, d, entry) {'), shim.indexOf('    known: function () {'));
+  assert.match(save,/var from = snap\.exists \? snap\.data\(\) : \(was \|\| \{\}\), out = snap\.exists \? doc : Object\.assign\(\{\}, from, doc\);/,'the first write in the Reach starts from it');
+  assert.match(save,/if \(item\) out\.log = \(Array\.isArray\(from\.log\) \? from\.log : \[\]\)\.concat\(\[item\]\)\.slice\(-300\);/,'log and all');
+  assert.match(save,/if \(!item && !was\) return ref\.set\(doc, \{ merge: true \}\);/,'any other plain save as before');
 });

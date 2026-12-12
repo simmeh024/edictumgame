@@ -631,4 +631,41 @@ await ready(P);
 await until(async () => (await who(P)).uid === uidP, 25000);
 check('and at home the button is gone again', (await bugBtn(P)) === false);
 
+/* ───────── a report the Reach got before it numbered its own (FR-VIT-, 14a, 10 December 2026) ─────────
+   It has a plain VIT- number and lives in the Reach's database. The desk knew a Reach report by its number alone, asked
+   (default) for it, and Resolve said "Report not found" (VIT-FBFXN, 12 December 2026), while Fixed by, the owner and
+   the priority were kept in (default)'s staff record. Now it is known by the list it came in: every call goes to the
+   Reach, and the staff record kept at home comes along. (Last, so its letter is no part of the tester's notices above) */
+const OLD = 'VIT-OLD9D', S_ = v => ({ stringValue: v }), T_ = ms => ({ timestampValue: new Date(ms).toISOString() });
+const putDoc = (db, path, fields) => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/${db}/documents/${path}`, { method: 'PATCH', headers: OWNER, body: JSON.stringify({ fields }) });
+await putDoc('forbidden', 'bugs/' + OLD, { by: S_(frUid), ti: S_('Unable to build more than one Gold Town'), x: S_('No option on the second deposit.'), where: S_('map'), often: S_('always'),
+  env: S_('Game version: test'), t: T_(Date.now() - 3 * 864e5), st: S_('new'), name: S_('Testerland'), reg: S_(FR) });
+await putDoc('(default)', 'bugStaff/' + OLD, { pr: { integerValue: '1081' }, own: S_(uidO), priority: S_('High'),
+  log: { arrayValue: { values: [{ mapValue: { fields: { k: S_('e'), by: S_(uidO), x: S_('linked pull request #1081'), t: { integerValue: String(Date.now() - 864e5) } } } }] } } });
+await goTo(O, 'admin-bugs');
+await until(async () => (await view(O)) === 'admin-bugs', 15000);
+if (await O.$('.dk-win')) await O.click('.dk-back');
+await O.click('[data-act="dk-view"][data-v="reach"]');
+check('the portal lists the older Reach report too, wearing the Reach’s tag', await until(async () => {
+  if ((await listed()).some(x => x.t === OLD && x.fr)) return true;
+  const r = await O.$('[data-act="bga-refresh"]'); if (r && !(await r.isDisabled())) await r.click();
+  return false;
+}, 30000), JSON.stringify(await listed()));
+await O.click(`#dk-rows .dk-r[data-id="${OLD}"] .dk-ti`);
+await O.waitForSelector('.dk-tk');
+check('its staff record kept at home is shown: Fixed by #1081 and the priority', await until(async () => (await O.$eval(`#dk-pr-${OLD}`, i => i.value).catch(() => '')) === '1081', 15000)
+  && /High/.test(await text(O, '.dk-tk')), await text(O, '.dk-tk').catch(() => ''));
+await O.route('https://api.github.com/repos/simmeh024/edictumgame/pulls/1081', r => r.fulfill({ status: 200, contentType: 'application/json',
+  body: JSON.stringify({ number: 1081, state: 'closed', merged_at: new Date(Date.now() - 60e3).toISOString(), title: 'Gold towns', labels: [] }) }));
+await O.click(`.dk-acts [data-act="dk-write"][data-st="fixed"][data-id="${OLD}"]`);
+await O.click(`[data-act="dk-send"][data-id="${OLD}"]`);
+check('Resolve puts it On train, in the Reach’s own database', await until(async () => (await frGet('bugs/' + OLD))?.fields?.st?.stringValue === 'train', 20000), await text(O, '.dk-act').catch(() => ''));
+check('and the desk says so', await until(async () => /is now On train: the fix reaches the game/.test(await text(O, '.adm-main')), 10000), await text(O, '.dk-act').catch(() => ''));
+check('the tester’s letter is written there too', (await frList(`bugLetters/${frUid}/items`)).some(d => d.fields.report?.stringValue === OLD && d.fields.st?.stringValue === 'train'));
+const st9 = await until(async () => { const f = (await frGet('bugStaff/' + OLD))?.fields; return f?.res?.stringValue === 'fixed' ? f : null; }, 15000) || {};
+const log9 = (st9.log?.arrayValue?.values || []).map(v => v.mapValue.fields.x.stringValue);
+check('the staff record moved to the Reach with it: pull request, owner, priority, and the log with the train on it', Number(st9.pr?.integerValue) === 1081 && st9.own?.stringValue === uidO
+  && st9.priority?.stringValue === 'High' && log9.includes('linked pull request #1081') && log9.some(x => /put it on the train/.test(x)), JSON.stringify({ keys: Object.keys(st9), log9 }));
+check('and the real world’s records still hold no such report', !(await defGet('bugs/' + OLD)));
+
 await finish();
