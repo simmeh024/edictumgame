@@ -1421,7 +1421,7 @@ function mapPanel0(){
       <div class="row" style="margin-top:16px"><button class="btn ghost" data-act="map-desel">Back to ${esc(n.name)}</button></div>`;
     return wm+`<p class="eyebrow">${x.npc?'Computer-run nation':'Player nation'}</p><div class="mp-nat"><span class="mflag">${flagSVG(x.n.flag,'Flag of '+x.n.name)}</span><h2 class="mp-h">${esc(x.n.name)}</h2></div>
       <p class="muted">${esc(fullName(x.n))} · ${esc(classify(x.n.s))}</p>
-      <dl class="mp-dl"><div><dt>Population</dt><dd>${fmtPop(popNow(x.n))}</dd></div><div><dt>Land area</dt><dd>${fmtArea(T.count[i])}</dd></div><div><dt>Army</dt><dd>${brig(x.n)}</dd></div><div><dt>Alliance</dt><dd>${esc(allianceName(x.id))}</dd></div><div><dt>Location</dt><dd>${esc(cap1(landName(x.cap)))}</dd></div><div><dt>Borders</dt><dd>${nbLinks(i)}</dd></div></dl>
+      <dl class="mp-dl"><div><dt>Population</dt><dd>${fmtPop(popNow(x.n))}</dd></div><div><dt>Land area</dt><dd>${fmtArea(T.count[i])}</dd></div><div><dt>Army</dt><dd>${armyHid(x)?CLS_BAR:brig(x.n)}</dd></div><div><dt>Alliance</dt><dd>${esc(allianceName(x.id))}</dd></div><div><dt>Location</dt><dd>${esc(cap1(landName(x.cap)))}</dd></div><div><dt>Borders</dt><dd>${nbLinks(i)}</dd></div></dl>
       ${warControls(x)}
       <div class="row" style="margin-top:16px"><button class="btn ghost" data-act="visit" data-id="${esc(x.id)}">View nation</button><button class="btn ghost" data-act="spy-go" data-id="${esc(x.id)}">Send a spy</button><button class="btn ghost" data-act="trade-go" data-id="${esc(x.id)}">Trade</button><button class="btn ghost" data-act="dm-open" data-id="${esc(x.id)}">Message</button><button class="btn ghost" data-act="map-desel">Back to ${esc(n.name)}</button></div>`;
   }
