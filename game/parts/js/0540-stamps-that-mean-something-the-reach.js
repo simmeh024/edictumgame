@@ -337,8 +337,16 @@ function mpClaimSequence(T,input){
 function mpRouteShape(r){
   if(!r||!Object.hasOwn(MP_TYPES,r.k)||typeof r.id!=='string'||r.id.length>60||!mpCell(r.a)||!mpCell(r.b)||r.a===r.b||!Array.isArray(r.path)||r.path.length<2||r.path.length>(r.k==='sea'?MP_SEA_REACH+1:r.k==='bridge'?MP_BRIDGE+1:r.k==='tunnel'?MP_TUNNEL+2:r.k==='canal'?MP_CNL.len:65)||(r.k==='tunnel'&&r.path.length<3))return null;
   if(r.path[0]!==r.a||r.path.at(-1)!==r.b||!r.path.every(mpCell)||new Set(r.path).size!==r.path.length||r.path.some((c,i)=>i&&!mpAdjacent(r.path[i-1],c)))return null;
-  if(!Number.isFinite(r.t)||r.t<=0||!Number.isFinite(r.d)||r.d<r.t+(r.path.length-1)*MP_TYPES[r.k].mins*60000||r.d-r.t>7*DAY||!REG_BY_ID[r.reg])return null;
+  if(!Number.isFinite(r.t)||r.t<=0||!Number.isFinite(r.d)||r.d<r.t+mpBuildMs(r)||r.d-r.t>7*DAY||!REG_BY_ID[r.reg])return null;
   return {id:r.id,k:r.k,a:r.a,b:r.b,path:r.path.slice(),t:r.t,d:r.d,reg:r.reg};
+}
+/* the shortest a route of this length takes to build, in real time: its span of the route's own region's time
+   (regionMs), as every builder stamps it (d: now + regMs(ms)). The Forbidden Reach builds four times as fast; read
+   on the real clock, every route built there since its clock (part 0, PR 9b) was too quick, so each load of the
+   record dropped them all (FR-VIT-HWCM, 13 Dec 2026). */
+function mpBuildMs(r){
+  const ms=(r.path.length-1)*MP_TYPES[r.k].mins*60000;
+  return typeof regionMs==='function'?regionMs(r.reg,ms):ms;
 }
 function mpRouteStatus(r,T,hi,byCell,now=Date.now()){
   if(!r||hi===undefined)return 'Unavailable';const own=T.list[hi],a=byCell.get(r.a);
