@@ -329,11 +329,20 @@ async function dkStaff(id,patch,msg,ev){
   try{const api=await bgApi();if(!api)throw new Error('offline');const it=await api.staffSave(id,patch,ev?{k:'e',x:ev}:null);
     b.staff=Object.assign({},b.staff,patch);BUG_THREAD.staff[id]=b.staff;dkLogAdd(b,it);BGA.act=msg||'Saved.';
     if(patch.own&&patch.own!==S.uid)dkInboxSend(patch.own,{k:'own',tk:id,ti:b.ti||'',x:''});}
-  catch(e){BGA.act='That did not work: '+((e&&(e.code||e.message))||'unknown error')+'.';}
+  catch(e){BGA.act='That did not work: '+dkErrSay(e)+'.';}
   render();
 }
 const dkPriEv=p=>p==='Unspecified'?'took the priority off':'set the priority to '+p;
 const dkOwnEv=u=>!u?'took the owner off':u===S.uid?'took the ticket':'gave the ticket to '+dkWho(u);
+/* what went wrong, for the desk: the code, and the words beside it when they say more. The reports API gives an error
+   without a code of its own the code unavailable, so its words were the only clue, and the desk showed the code alone
+   (12 December 2026, VIT-FBFXN: "That did not work: unavailable."). Unavailable is also the tab's own copy of the
+   database gone: a reload brings it back */
+function dkErrSay(e){
+  const c=String((e&&e.code)||''),m=String((e&&e.message)||'').trim().replace(/[.\s]+$/,'').slice(0,200);
+  const say=c?(m&&m!==c&&m!==(e&&e.firebaseCode)?`${c} (${m})`:c):(m||'unknown error');
+  return c==='unavailable'?say+'. Reload the page, then try again':say;
+}
 /* the composer's send: a reply (a letter to the player), a private note, and a status with either. A reply with a
    status is the status's note, so the player gets one letter, not two. */
 async function dkSend(id){
@@ -373,7 +382,7 @@ async function dkSend(id){
     delete DESK.rd[id];delete DESK.cst[id];delete DESK.cres[id];if(box)box.value='';
     try{BUG_THREAD.threads[id]=await api.thread(id);}catch(e){}
     if(st)bgaLoad();
-  }catch(e){BGA.act='That did not work: '+((e&&(e.code||e.message))||'unknown error')+'.';}
+  }catch(e){BGA.act='That did not work: '+dkErrSay(e)+'.';}
   DESK.busy[id]=false;if(BGA.list&&!BGA.more)BGA.n=BGA.list.filter(x=>x.st==='new').length;render();
 }
 /* Reply, Private note, Resolve and Close: the composer, set for it */

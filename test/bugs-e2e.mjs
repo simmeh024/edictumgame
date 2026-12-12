@@ -16,6 +16,24 @@ const watchToasts = p => p.evaluate(() => { if (window.__toastsSeen) return; win
   new MutationObserver(() => { for (const t of document.querySelectorAll('.toast')) { const x = t.textContent; if (x && x !== last) { last = x; window.__toastsSeen.push(x); } } }).observe(document.body, { childList: true, subtree: true, characterData: true }); });
 const bugs = async () => (await restListAdmin('bugs')).filter(d => d.fields.by.stringValue === uidB);
 const owner = (path, fields) => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields }) });
+/* the tab's own copy of the database unreadable, as Chrome leaves a long-open tab whose IndexedDB it dropped ("Connection
+   to Indexed Database server lost"): the Firestore SDK fails a plain read of a report, and the query for the reports
+   linked to a known bug, with unavailable, while transactions, which ask the server, still go through. Fixed by was saved
+   that way and Resolve said "That did not work: unavailable." (12 December 2026, VIT-FBFXN). mendLocal says how many
+   reads were refused */
+const breakLocal = P => P.evaluate(() => {
+  const f = window.firebase.firestore, D = f.DocumentReference.prototype, Q = f.Query.prototype;
+  const lost = () => Object.assign(new Error("IndexedDB transaction 'Get document' failed: UnknownError: Connection to Indexed Database server lost. Refresh the page to try again"), { name: 'FirebaseError', code: 'unavailable' });
+  window.__local = { get: D.get, qget: Q.get, where: Q.where }; window.__broke = { doc: 0, kid: 0 };
+  D.get = function () { if (/^bugs\//.test(this.path)) { window.__broke.doc++; return Promise.reject(lost()); } return window.__local.get.apply(this, arguments); };
+  Q.where = function (field) { const q = window.__local.where.apply(this, arguments); if (String(field) === 'kid') q.__kid = true; return q; };
+  Q.get = function () { if (this.__kid) { window.__broke.kid++; return Promise.reject(lost()); } return window.__local.qget.apply(this, arguments); };
+});
+const mendLocal = P => P.evaluate(() => {
+  const f = window.firebase.firestore, L = window.__local;
+  f.DocumentReference.prototype.get = L.get; f.Query.prototype.get = L.qget; f.Query.prototype.where = L.where;
+  return window.__broke;
+});
 
 // the menu: in Other, after Development news and the Community Board; the form starts at the page the player came from
 check('Report a bug sits in Other, after Development news', /Development news\s*Report a bug/.test(await text(B, '.side .nav-grp[data-g="other"] .nav-g')));
@@ -277,8 +295,11 @@ await A.click(`[data-act="dk-send"][data-id="${bugId}"]`);
 check('without a word to the player, it asks for one', await until(async () => /Tell the player what was done/.test(await text(A, '.adm-main'))) && (await bugs()).find(d => d.id === bugId).fields.st.stringValue === 'seen');
 await A.fill(`#dk-cx-${bugId}`, 'Fixed in today’s update. Thank you!');
 await A.selectOption(`#dk-res-${bugId}`, 'fixed');
+await breakLocal(A);
 await A.click(`[data-act="dk-send"][data-id="${bugId}"]`);
-check('marking it fixed says so', await until(async () => /“The map stays blank” is now marked Resolved, with your reply/.test(await text(A, '.adm-main'))));
+check('marking it fixed says so, though the tab cannot read its own copy of the database', await until(async () => /“The map stays blank” is now marked Resolved, with your reply/.test(await text(A, '.adm-main'))), await text(A, '.dk-act').catch(() => ''));
+const brokeFixed = await mendLocal(A);
+check('the reports linked to it were asked of the server instead', brokeFixed.doc === 0 && brokeFixed.kid >= 1, JSON.stringify(brokeFixed));
 check('with its resolution kept for the staff', await until(async () => (await staffDoc()).res?.stringValue === 'fixed' && (await logOf()).some(e => e.x === 'set the resolution: Fixed')));
 check('the report leaves the open list', await until(async () => !(await A.$(rowSel))) && /Bug reports(?! 1)/.test(await text(A, '.adm-nav-group[aria-label="Today"]')));
 await back(A);
@@ -351,10 +372,13 @@ await A.click(`[data-act="dk-send"][data-id="${TR}"]`);
 check('a pull request not merged yet is refused, and nothing changes', await until(async () => /Pull request #4242 is not merged yet/.test(await text(A, '.adm-main'))) && (await tGet(TR)).st?.stringValue === 'progress');
 const merged = Date.now() - 60e3, slotThen = nextSlot(Date.now());
 pull = { ...pull, state: 'closed', merged_at: new Date(merged).toISOString() };
+await breakLocal(A);
 await A.click(`[data-act="dk-send"][data-id="${TR}"]`);
 check('merged: the ticket goes On train, with the next train’s time', await until(async () => { const f = await tGet(TR); return f.st?.stringValue === 'train' && [slotThen, nextSlot(Date.now())].includes(Number(f.eta?.integerValue)) && Math.abs(Number(f.pm?.integerValue) - merged) < 1000; }), JSON.stringify(await tGet(TR)));
 const eta = Number((await tGet(TR)).eta?.integerValue);
 check('the desk says so', await until(async () => /is now On train: the fix reaches the game/.test(await text(A, '.adm-main'))), await text(A, '.dk-act'));
+const brokeTrain = await mendLocal(A);
+check('even with the tab’s own copy of the database unreadable: the report is read from the server', brokeTrain.doc === 0, JSON.stringify(brokeTrain));
 check('the player gets a letter with the same time', !!(await until(async () => (await lettersOf(TR)).find(l => l.st?.stringValue === 'train' && Number(l.eta?.integerValue) === eta), 15000)));
 check('the resolution and the train go on the staff log', await until(async () => { const s = await tStaff(TR); return s.res?.stringValue === 'fixed' && (s.log?.arrayValue?.values || []).some(v => /put it on the train: pull request #4242 is merged/.test(v.mapValue.fields.x.stringValue)); }));
 check('the ticket has no Resolve while it is on the train, and On train is set by itself', await until(async () => !(await A.$(`.dk-acts [data-act="dk-write"][data-st="fixed"]`)) && await A.$eval(`#dk-st-${TR}`, s => s.value) === 'train'));

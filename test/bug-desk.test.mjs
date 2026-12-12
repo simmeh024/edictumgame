@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { gameSource } from '../game/source.mjs';
+import { readFileSync } from 'node:fs';
 
 const game = gameSource();
 const START = '/* ── the desk\'s sums', END = '/* ── end of the desk\'s sums ── */';
@@ -71,4 +72,36 @@ test('the sort: Urgent first, then by the oldest waiting; any column both ways',
   assert.deepEqual(ids('own', 1).slice(0, 2), ['VIT-AAAA1', 'FR-VIT-CC3'], 'named owners A to Z, then nobody');
   assert.deepEqual(ids('ut', -1)[0], 'VIT-BBBB2', 'last change: the player’s reply counts');
   assert.deepEqual(ids('src', -1)[0], 'FR-VIT-CC3');
+});
+
+/* 12 December 2026, VIT-FBFXN: Resolve said "That did not work: unavailable." The reports API's set read the report with a
+   plain get(), which fails with unavailable when the tab's own copy of the database cannot be read, and the desk showed
+   the code alone. bugs-e2e runs it in a browser with that copy broken */
+test('a failure says its code, the words beside it when they say more, and a reload for unavailable', () => {
+  const a = game.indexOf('function dkErrSay(e){'), b = game.indexOf('\n}\n', a) + 2;
+  assert.ok(a > 0 && b > a, 'dkErrSay');
+  const x = vm.createContext({}); vm.runInContext(game.slice(a, b) + '\nthis.f=dkErrSay;', x);
+  const f = x.f;
+  assert.equal(f({ code: 'unavailable', message: 'unavailable', firebaseCode: 'unavailable' }), 'unavailable. Reload the page, then try again');
+  assert.equal(f({ code: 'unavailable', message: 'Failed to get document because the client is offline.', firebaseCode: 'unavailable' }),
+    'unavailable (Failed to get document because the client is offline). Reload the page, then try again');
+  assert.equal(f({ code: 'not_granted', message: 'Missing or insufficient permissions.', firebaseCode: 'permission-denied' }), 'not_granted (Missing or insufficient permissions)');
+  assert.equal(f({ code: 'invalid_argument', message: 'invalid-argument', firebaseCode: 'invalid-argument' }), 'invalid_argument');
+  assert.equal(f(new Error('offline')), 'offline');
+  assert.equal(f(null), 'unknown error');
+});
+
+test('Resolve asks the server for the report and its linked reports, not the tab’s own copy', () => {
+  const shim = readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8');
+  const a = shim.indexOf('    set: async function (id, st, note, train) {'), b = shim.indexOf('    link: function (id, knownId) {', a);
+  assert.ok(a > 0 && b > a, 'the reports API’s set');
+  const set = shim.slice(a, b);
+  assert.match(set, /var first = await db\.runTransaction\(function \(tx\) \{ return tx\.get\(ref\); \}\);/);
+  assert.doesNotMatch(set, /await ref\.get\(\)|\.where\('kid'/, 'no plain read of the report or its group');
+  assert.match(set, /refs = \(await bugKin\(db, group\)\)\.map/);
+  assert.doesNotMatch(set, /throw new Error\(/, 'each refusal carries a code, so the desk shows its words');
+  const k = shim.slice(shim.indexOf('  async function bugKin(db, group) {'), shim.indexOf('    set: async function'));
+  assert.match(k, /if \(!\(qs\.metadata && qs\.metadata\.fromCache\)\) return/, 'a query answered from the copy alone goes to the server');
+  assert.match(k, /\/documents:runQuery'/);
+  assert.match(k, /\(db === A\.fs \? A\.dbPath : FR_REGION\)/, 'in the database the report is in');
 });

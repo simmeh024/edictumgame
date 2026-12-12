@@ -877,6 +877,24 @@
      Reach, and none of it is ever written in the real world's records. In a tab already in the Reach, A.fs is it. */
   function frBugId(id) { return /^FR-VIT-/.test(String(id || '')); }
   function bugFs(id) { return (frBugId(id) && A.dbPath === '(default)' && E.frDb(A.app)) || A.fs; }
+  /* the ids of the reports linked to one known bug (kid), as the server has them. The SDK's query reads this browser's
+     copy of the database too: when Chrome has dropped a long-open tab's IndexedDB ("Connection to Indexed Database
+     server lost") it fails with unavailable, and offline it answers from the copy alone, which may miss some. Then the
+     same query goes over REST, which asks the server (12 December 2026, VIT-FBFXN's Resolve) */
+  async function bugKin(db, group) {
+    try {
+      var qs = await within(db.collection('bugs').where('kid', '==', group).get(), 10000);
+      if (!(qs.metadata && qs.metadata.fromCache)) return qs.docs.map(function (d) { return d.id; });
+    } catch (e) { /* the server, below */ }
+    var headers = { 'content-type': 'application/json' }, u = A.auth && A.auth.currentUser;
+    if (u) headers.authorization = 'Bearer ' + await u.getIdToken();
+    var r = await within(fetch(A.rest + '/projects/' + A.projectId + '/databases/' + (db === A.fs ? A.dbPath : FR_REGION) + '/documents:runQuery', {
+      method: 'POST', headers: headers,
+      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'bugs' }], where: { fieldFilter: { field: { fieldPath: 'kid' }, op: 'EQUAL', value: { stringValue: group } } } } })
+    }), 10000);
+    if (!r.ok) throw mapError({ code: r.status === 403 ? 'permission-denied' : r.status === 429 ? 'resource-exhausted' : 'unavailable', message: 'linked reports: HTTP ' + r.status });
+    return ((await r.json()) || []).map(function (x) { return x && x.document ? String(x.document.name || '').split('/').pop() : ''; }).filter(Boolean);
+  }
   /* the player has seen these: remember the latest change the team made, and stop looking once none is open */
   function bugsSeen(list) {
     var last = num(Number(L.get(LS_BUG_SEEN))), open = false;
@@ -1559,13 +1577,17 @@
          list of known bugs with it (bugFs) */
       var db = bugFs(id), state = BUG_ST[st] ? st : 'new', solution = str(note, 1000).trim(), ref = db.doc('bugs/' + str(id, 40));
       try {
-        var first = await ref.get(); if (!first.exists) throw new Error('Report not found');
+        /* read in a transaction, which asks the server, as reply and link do. A plain get() reads this browser's copy of
+           the database first, and when Chrome has dropped a long-open tab's IndexedDB it fails with unavailable while
+           transactions still go through: Fixed by was saved, and Resolve said "That did not work: unavailable."
+           (12 December 2026, VIT-FBFXN). The refusals below carry a code of their own, so the desk shows their words */
+        var first = await db.runTransaction(function (tx) { return tx.get(ref); });
+        if (!first.exists) throw Object.assign(new Error('Report not found'), { code: 'not-found' });
         var group = str(first.data().kid, 40), refs = [ref];
         var tr = state === 'train' && isObj(train) && num(train.eta) > 0 ? { eta: Math.round(num(train.eta)), pm: Math.round(num(train.pm)) } : null;
-        if (state === 'train' && !tr) throw new Error('A report goes on the train with the time its fix reaches the game');
+        if (state === 'train' && !tr) throw Object.assign(new Error('A report goes on the train with the time its fix reaches the game'), { code: 'invalid-argument' });
         if (group && ['seen', 'progress', 'train', 'fixed', 'closed'].indexOf(state) >= 0) {
-          var linked = await db.collection('bugs').where('kid', '==', group).get();
-          refs = linked.docs.map(function (d) { return d.ref; });
+          refs = (await bugKin(db, group)).map(function (k) { return db.doc('bugs/' + k); });
           if (!refs.some(function (r) { return r.id === ref.id; })) refs.push(ref);
         }
         for (var i = 0; i < refs.length; i++) await db.runTransaction(function (tx) {
@@ -1574,7 +1596,7 @@
             if (!snaps[0].exists) return;
             var old = snaps[0].data(), publicSnap = snaps[1];
             if (group && old.kid !== group) return;
-            if (state === 'fixed' && old.st !== 'fixed' && !solution) throw new Error('A solution is required');
+            if (state === 'fixed' && old.st !== 'fixed' && !solution) throw Object.assign(new Error('A solution is required'), { code: 'invalid-argument' });
             if (state !== old.st) {
               var letter = db.collection('bugLetters/' + old.by + '/items').doc();
               var lt = { report: r.id, ti: str(old.ti, 120), x: solution, st: state, t: serverTime() };
