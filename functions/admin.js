@@ -41,6 +41,7 @@ import { surveyAdmin } from './survey.js';
 import { FADE, DAY, fadeClock, fadeStage } from './fade-rules.js';
 import { frAdmin, FR_ADMIN_OPS, fadeHoldOf } from './forbidden.js';
 import { caGateOp } from './ca-gate.js';
+import { caGoAdmin, CA_GO_OPS } from './ca-golive.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
 /* every region, from the same list the save permit checks (civic-data.json): a list of its own here missed Terra */
@@ -981,6 +982,8 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
   if (d.op === 'regionDefault') return setDefaultRegion(db, actor, d);
   // the Forbidden Reach role (functions/forbidden.js): give it to a player, take it away, list the holders
   if (FR_ADMIN_OPS.includes(d.op)) return frAdmin(actor, d);
+  // the go-live switch (functions/ca-golive.js): the dry run, a press now or at a time, the presses, a cancellation
+  if (CA_GO_OPS.includes(d.op)) return caGoAdmin(actor, d);
   if (d.op === 'moderate') return mutate(db, actor, d);
   if (d.op === 'note') return note(db, actor, d);
   if (d.op === 'letters') return lettersOp(db, actor, d);

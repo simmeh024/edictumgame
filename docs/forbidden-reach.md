@@ -310,6 +310,39 @@ For anyone building a part of the update:
 
 Turning a part off again keeps what players built while it was on: the gate hides and refuses, it never deletes.
 
+### How a part registers its go-live
+
+A part reaches the real regions only through the go-live switch (PR 15, `functions/ca-golive.js`): Admin portal ›
+Forbidden Reach › Put a part live. The switch runs the part's own go-live steps and then turns its switch on. A part
+with nothing to do at go-live has no steps: its switch alone opens it.
+
+For the builder of a part's go-live issue (1f-18 for `ca1`, pa-20, pa-29, di-16 and so on):
+
+1. **Mark the part ready.** In `CA_GOLIVE` in `functions/ca-golive.js`, set `ready: true` in the part's entry, in the
+   pull request that finishes wiring it in. Until a part is ready, its dry run says so and a press is refused, so a part
+   still being built can never be put live by mistake.
+2. **Add its steps**, in the order they must run:
+
+   ```js
+   ca1: { ready: true, steps: [
+     { id: 'muster', label: 'Muster Day: every nation’s army becomes units',
+       dry: async ctx => ({ ok: true, lines: ['331 nations would be mustered'] }),
+       run: async ctx => ({ lines: ['331 nations mustered'] }) },
+   ] },
+   ```
+
+   - `ctx` is `{ db, part, now, nations, press }`. In the dry run, `nations` is
+     `{ total, regions: { <region>: n }, npcs }` and `press` is null. In `run()`, `nations` is null and `press` is the
+     press being run.
+   - `dry()` only reads: the dry run writes nothing, which `test/ca-golive-admin.test.mjs` checks in both databases.
+     Return `ok: false`, with lines that say why, to keep the part from going live.
+   - `run()` may write. It must be safe to run again, because a press that failed half-way is pressed again after a new
+     dry run. It should finish within a couple of minutes. Longer work goes in batches, or in a job of its own that the
+     step starts.
+   - A step never writes `regionStatus/_ca`. The switch turns the part on after its last step.
+3. **Test it** like any other step: call `caGoDry`, `caGoPress` and `caGoRun` in your test with the part's plan, as
+   `test/ca-golive-admin.test.mjs` does with `plansWith`.
+
 ### The region itself: its geography and its computer nations (decided: PR 5)
 
 **Kept out of `REGIONS`.** The region is `REGION_FR` in `game/edictum.html`, written next to `REGIONS` and left out of
@@ -1277,19 +1310,65 @@ tag, their filter and their statuses. Both are done.
   - Outside the Forbidden Reach, the bug report is unchanged (the gate's checks).
 - **Depends on** 6, 7. Behind the gate.
 
-### 15. The go-live switch (#777, #778)
+### 15. The go-live switch (#777 built; #778 next)
 
-- **Scope.**
-  - Admin › Forbidden Reach › "Put Armed Forces live": first a dry run (how many nations, what each gets on Muster Day,
-    whether the referee is ready), then one confirmation, now or at a time.
-  - It turns on the chosen parts' switches in `regionStatus/_ca` (audited), one part or several at once.
-  - Wars running at that moment pause for 12 hours.
-  - For 48 hours a switch can be turned back, because the old army fields are kept.
+**#777, the go-live button with a dry run (built).** The machinery, which turns nothing on by itself:
+
+- **Where.** Admin portal › Forbidden Reach › Put a part live, below the switches. Admins only, through
+  `adminConsole` (ops `caGoDry`, `caGoPress`, `caGoList`, `caGoCancel`). These ops are not in `CA_OPS`, because they act
+  on the real world whatever the switches say. They always use the real world's database.
+- **The dry run.** Tick the parts still dark and run it. It shows:
+  - the nations in each real region, counted on the server, and the computer nations;
+  - the server build;
+  - for each part: whether it is still dark, whether it is ready, any press already waiting for it, and each go-live step
+    with its own dry-run report;
+  - what stands in the way, if anything.
+
+  It writes nothing, not even the audit log.
+- **One press, now or at a time.** A time is typed in the portal's own clock (Times shown in) and shown in UTC beside
+  it. It can be a minute to thirty days ahead. The server runs the dry run again, and refuses the press if it fails or
+  if its digest no longer matches the one the admin read. The digest covers the parts, their switches, whether each is
+  ready, its steps, their verdicts and any press waiting. It leaves out the nation counts, which change every few
+  minutes.
+- **Going live** (`caGoRun`). For each part, in the gate's order: its steps, then its switch (`parts.<key>: true`,
+  `since.<key>`, `t`), written beside the switches already on. A press runs once:
+  - a transaction takes it from `scheduled` to `running`, so a double click, a request sent again, and the clock
+    arriving beside the admin's own call all find it taken;
+  - a part already on is left as it is;
+  - a press made again within ten seconds is the same document.
+
+  A step that fails stops the press: that part's switch stays off, the parts after it are not touched, and the parts are
+  free for a new dry run and press. The ready check runs again at go-live, so a press set for a time that meets a build
+  in which its part is no longer ready puts nothing live.
+- **At a time.** The press waits in `caGoLive/_next` (the queue). The every-minute `haaleshExileClock` reads the queue
+  once a minute and runs each press in the minute it falls due. A failure there is logged and stops neither of the
+  clock's other jobs. An admin can cancel a waiting press until it goes live.
+- **A press that stopped half-way** (its instance died) is marked failed after 15 minutes, by the clock or by an admin
+  (Stopped? Mark it…), so its parts can be pressed again.
+- **Records.** `caGoLive/{press}`: parts, time, who pressed, state, results and any error. No rule lets a client read or
+  write them. The audit log gets `ca_golive_pressed`, `ca_golive_scheduled`, `ca_golive_cancelled`, `ca_part_on` (one
+  per part), and `ca_golive_done` or `ca_golive_failed`.
+- **Nothing is ready yet.** Every part's entry in `CA_GOLIVE` has `ready: false` and no steps, so today every dry run
+  says "not ready" and every press is refused. Each part's own go-live issue marks it ready (see "How a part registers
+  its go-live" above).
+- **Tests.**
+  - `test/ca-golive.test.mjs` (in `test:fx`): the rules, the wiring and the portal's section.
+  - `test/ca-golive-admin.test.mjs` (in `test:admin`) on the emulators: admins only; the dry run writes nothing; a press
+    runs once; a time fires once; a cancellation; failures; a digest that no longer matches.
+  - The browser suite `forbidden-region` checks the section and a dry run on the admin's page.
+
+**#778, turning a switch back within 48 hours (next).**
+
+- For 48 hours after a part goes live, an admin can turn its switch off again. Nothing is deleted, because the gate
+  hides and refuses but never deletes, and the old army fields are kept.
+- It builds on the presses recorded here and on `since.<key>` in the switches.
 - **Acceptance.**
-  - The dry run writes nothing.
   - Turning a switch on and back off in the emulators leaves every real record as it was, apart from the new fields.
   - The `ca-dark` suite passes again once it is off.
-- **Depends on** 2, and on the parts chosen for release.
+
+**Left to other issues.**
+- Wars running at go-live pause for 12 hours: 1e-08, the one pause rule, which registers it as a go-live step of `ca1`.
+- What each part does to the nations at go-live (Muster Day and so on): each part's own go-live issue.
 
 ### 16. The rollback export and the cleanup (#779)
 

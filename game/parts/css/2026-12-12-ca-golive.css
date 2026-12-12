@@ -1,0 +1,20 @@
+/* The go-live switch (game/parts/js/2026-12-12-ca-golive.js; part 0, PR 15) */
+.cag-parts,.cag-when{border:1px solid var(--rule);border-radius:10px;padding:10px 14px 12px;margin:12px 0}
+.cag-parts legend,.cag-when legend{font-weight:600;padding:0 6px}
+.cag-pick{display:block;padding:4px 0}
+.cag-pick code,.cag-ph code{font-family:var(--f-mono)}
+.cag-r{display:inline-flex;gap:6px;align-items:center;margin-right:18px}
+.cag-at{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:10px}
+.cag-dry{border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:10px;padding:12px 16px;margin:14px 0;background:var(--sheet)}
+.cag-facts{margin:6px 0 10px;padding-left:18px}
+.cag-regs summary{cursor:pointer;color:var(--accent)}
+.cag-regs ul{columns:3 180px;margin:6px 0;padding-left:18px}
+.cag-part{margin:10px 0}
+.cag-ph{margin:0 0 4px;font-size:1em}
+.cag-lines{margin:0;padding-left:0;list-style:none}
+.cag-lines li{padding:2px 0 2px 22px;position:relative}
+.cag-lines li::before{content:'·';position:absolute;left:6px}
+.cag-lines li.cag-ok::before{content:'✓';color:var(--up);left:3px}
+.cag-lines li.cag-no::before{content:'✗';color:var(--down);left:3px}
+.cag-lines li.cag-no{color:var(--down)}
+.cag-t td{vertical-align:top}
