@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { shopSummary, founderGiftSummary, grantSummary, parseEcb, DAY } from '../functions/shop-stats.js';
+import { shopSummary, founderGiftSummary, grantSummary, parseEcb, DAY, mixSummary, clubCohorts, MIX } from '../functions/shop-stats.js';
 import { gameSource } from '../game/source.mjs';
 
 const NOW = Date.parse('2026-11-03T12:00:00Z');
@@ -139,4 +139,52 @@ test('packs admins gave: counted per pack and per player, newest first, never an
   assert.deepEqual(g.recent.map(r => [r.uid, r.p, r.at]), [['u1', 'mayapack', 300], ['u2', 'mayapack', 200], ['u1', 'cbpack', 100]]);
   assert.equal(g.recent[0].by, 'adm1'); assert.equal(g.recent[0].why, 'Contest prize'); assert.equal(g.recent[1].why.length, 200);
   assert.deepEqual(grantSummary([]), { total: 0, players: 0, packs: [], recent: [] });
+});
+
+test('where the money comes from: the purchases kept, at list price, in four parts that do not overlap', () => {
+  const s = shopSummary(records(), NOW, 'live');
+  assert.deepEqual(MIX, ['founder', 'club', 'packs', 'gifts']);
+  /* founder: txn_a; Club: txn_d and its renewal txn_e; packs: txn_b (its refund only asked); a gift: txn_f.
+     txn_c was refunded and the sandbox one is not this shop's */
+  assert.deepEqual(s.mix.map(x => [x.k, x.n, x.list]), [['founder', 1, 999], ['club', 2, 998], ['packs', 1, 299], ['gifts', 1, 999]]);
+  assert.equal(s.mix.reduce((a, x) => a + x.list, 0), s.listKept, 'the parts add up to what was taken at list price');
+  /* a basket's kept lines are packs; its refunded line is not counted; a gifted Club month is a gift */
+  const r = records();
+  r.txs.push(tx('txn_bk', 'basket', { products: ['orpack', 'sailpack'], items: [{ i: 'i1', p: 'orpack', tot: 199 }, { i: 'i2', p: 'sailpack', tot: 299 }] }),
+    tx('txn_gm', 'giftvip', { gift: true, payer: 'u-a', uid: 'u-b' }), tx('txn_open', 'founder', { status: 'billed' }));
+  r.adjs.push({ txn: 'txn_bk', action: 'refund', type: 'full', status: 'approved', all: false, full: ['i2'] });
+  const m = Object.fromEntries(mixSummary(r.txs.filter(t => t.env === 'live'), r.adjs).map(x => [x.k, x]));
+  assert.deepEqual([m.packs.n, m.packs.list], [2, 299 + 199]);
+  assert.deepEqual([m.gifts.n, m.gifts.list], [2, 999 + 499]);
+  assert.deepEqual([m.founder.n], [1], 'a payment not completed is not counted');
+});
+
+test('the Club’s health: every subscription once, a booked cancellation before its status', () => {
+  const s = shopSummary(records(), NOW, 'live');
+  assert.deepEqual(s.clubHealth, { active: 0, canceling: 1, past_due: 0, paused: 0, ended: 1, other: 0 });
+  const h = shopSummary({ subs: [{ status: 'active' }, { status: 'trialing' }, { status: 'past_due' }, { status: 'past_due', cancelAt: NOW + DAY },
+    { status: 'paused' }, { status: 'canceled' }, { status: 'canceled', cancelAt: NOW + DAY }, { status: 'weird' }, {}] }, NOW).clubHealth;
+  assert.deepEqual(h, { active: 2, canceling: 1, past_due: 1, paused: 1, ended: 2, other: 2 });
+  assert.equal(Object.values(h).reduce((a, b) => a + b, 0), 9, 'each subscription counted once');
+});
+
+test('the Club by the month members joined: still paid in month 2, 3…, once each month has begun', () => {
+  const at = iso => Date.parse(iso), sub = (id, s, paid, o = {}) => tx('txn_' + id + paid, o.p || 'vip', { sub: s, paid: at(paid), uid: 'u-' + s, ...o });
+  const txs = [
+    sub('a1', 'A', '2026-08-10T09:00:00Z'), sub('a2', 'A', '2026-09-10T09:00:00Z', { ck: false }), sub('a3', 'A', '2026-10-10T09:00:00Z', { ck: false }), // 3 months, the 4th not due
+    sub('b1', 'B', '2026-08-20T09:00:00Z'),                                                    // one month, then gone
+    sub('c1', 'C', '2026-08-05T09:00:00Z', { p: 'vipyear' }),                                   // a year paid
+    sub('d1', 'D', '2026-10-25T09:00:00Z'),                                                    // refunded: no member
+    sub('e1', 'E', '2026-11-03T06:00:00Z'),                                                    // joined today
+    sub('f1', 'F', '2026-10-02T12:00:00Z'), sub('f2', 'F', '2026-11-02T13:00:00Z', { ck: false }), // renewed yesterday
+    sub('g1', 'G', '2026-10-03T00:00:00Z'),                                                    // due today: a day's grace
+    tx('txn_gift', 'giftvip', { gift: true }), tx('txn_x', 'vip', { sub: 'X', paid: at('2026-09-01T00:00:00Z'), status: 'billed' })
+  ];
+  const adjs = [{ txn: 'txn_d12026-10-25T09:00:00Z', action: 'refund', type: 'full', status: 'approved' }];
+  assert.deepEqual(clubCohorts(txs, adjs, NOW).map(c => ({ ...c })), [
+    { m: '2026-08', n: 3, of: [3, 3, 3], kept: [3, 2, 2] },
+    { m: '2026-10', n: 2, of: [2, 1], kept: [2, 1] },
+    { m: '2026-11', n: 1, of: [1], kept: [1] }
+  ]);
+  assert.equal(shopSummary({ txs }, NOW).cohorts.find(c => c.m === '2026-10').n, 3, 'the summary carries them; without its refund, D is an October member too');
 });
