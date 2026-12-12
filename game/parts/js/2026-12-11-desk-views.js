@@ -188,7 +188,7 @@ function dkBoard(){
   const c=dkCtx();
   return `<p class="hint dk-board-h">Drag a card to another column to change its status${DESK.q?` (the search “${esc(DESK.q)}” applies)`:''}. On train and Reopened change by themselves; Resolved shows the last seven days.</p>
     <div class="dk-board" role="region" aria-label="The board, one column a status (scrolls sideways)" tabindex="0">${dkBoardCols(L,c).map(col=>`<section class="dk-col" data-st="${col.k}" aria-label="${esc(col.l)}"><h3 class="dk-col-h">${esc(col.l)} <span class="hint">${col.rows.length}</span></h3>
-      <ul class="dk-col-b">${col.rows.map(b=>`<li class="dk-card${b.id===DESK.open?' on':''}" draggable="true" data-id="${esc(b.id)}"><button type="button" class="linkish dk-card-ti" data-act="dk-open" data-id="${esc(b.id)}">${esc(b.ti||'(no title)')}</button><span class="dk-card-m"><span class="dk-id">${esc(bgTicketId(b.id))}</span> ${dkPriPill(b)}${dkOwn(b)?` <span>${esc(c.who(dkOwn(b)))}</span>`:''}</span></li>`).join('')}</ul></section>`).join('')}</div>`;
+      <ul class="dk-col-b">${col.rows.map(b=>`<li class="dk-card${b.id===(DESK.open||DESK.last)?' on':''}${b.id===DESK.flash?' flash':''}" draggable="true" data-id="${esc(b.id)}"><button type="button" class="linkish dk-card-ti" data-act="dk-open" data-id="${esc(b.id)}">${esc(b.ti||'(no title)')}</button><span class="dk-card-m"><span class="dk-id">${esc(bgTicketId(b.id))}</span> ${dkPriPill(b)}${dkOwn(b)?` <span>${esc(c.who(dkOwn(b)))}</span>`:''}</span></li>`).join('')}</ul></section>`).join('')}</div>`;
 }
 function dkMove(id,st){
   const b=(BGA.list||[]).find(x=>x.id===id);if(!b||!st||st===b.st)return;
