@@ -94,6 +94,11 @@ RV_SOURCE = [
     ('function rng(seed){', '\n'),
     ('const clamp = ', '\n'),
 ]
+# The computer nations' laws' fingerprint. A page keeps the laws its first replay worked out in the browser
+# (game/parts/js/2026-12-12-npc-laws-kept.js, npcKeep) and the next takes them up only under a key that begins with this:
+# a hash of the whole game script, the code and the edicts the nations choose from, so a page of any other build
+# replays every day again, once.
+NPC_MARK = "/*NPC_SIG*/''"
 BUILD_MARK = '__EDICTUM_BUILD__'  # the page's own build, filled in once the page is complete
 # (package, its CSS files, the family name the game's styles use)
 FONTS = [
@@ -569,6 +574,9 @@ def main():
     if script.count(RV_MARK) != 1:
         fail('the game no longer marks the rivers\' fingerprint once (%s)' % RV_MARK)
     script = script.replace(RV_MARK, "'%s'" % rv_sig(script))
+    if script.count(NPC_MARK) != 1:
+        fail('the game no longer marks the computer nations\' fingerprint once (%s)' % NPC_MARK)
+    script = script.replace(NPC_MARK, "'%s'" % hashlib.sha256(script.encode('utf-8')).hexdigest()[:16])
     # the French for the everyday screens (FR_MORE): a file of its own, which only a page in French downloads
     # (game_loader), so the rest of the world does not fetch it with the game
     fr_url = None

@@ -373,10 +373,20 @@ const NPC_BASE=Object.fromEntries(NPC_NATIONS.map(n=>[n.id,{s:{...n.s},pol:Objec
 const NPC_SKIP_RX=/geo\(|hasNb|mig\(|explored|discovered|makes\(|trades\(|cab[A-Z]|leaderAge|traitHolder|cities|landCredits|territory|areaOf|S\.|Date\.now|warWith|atWar|alliance|enemies|\.gw\b|\.rec\b|\.disc\b|\.exp\b/;
 const NPC_FX_RX=/\{(NB|NBD|NBL|NBCAP|SITE|LAND|FIN|DEF|FOR|INT|WRK|HEA|CUL|GP|OPP|RB[PNL]|TN?:)/;
 let npcPool=null,npcRev=0,npcNext=0,npcBusy=false;
+/* NPCK: what the page knows of the laws kept between visits (2026-12-12-npc-laws-kept.js): first, whether npcLive has
+   yet to run (its first call takes up what was kept); seen, each nation's record as the page made it (npcSeedOf);
+   pool, the ids of a kept pool; took, how many nations took up kept days */
+const NPCK={first:true,seen:new WeakMap(),pool:null,took:0,json:null};
+/* the edicts computer nations choose from: those that name one of the region's computer nations are left out, by the
+   nations the region starts with (NPCS), so a nation that joins later (the Free Haalesh exile, heInstall) never changes
+   the pool, whenever it is made. Kept between visits with the laws (npcPoolKept) */
 function npcPoolGet(){
-  if(!npcPool){const who=new RegExp('\\b('+NPC_NATIONS.flatMap(x=>[x.name,x.demonym,x.capital]).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','i');
-  npcPool=ISSUES_RANDOM.filter(i=>regionIssueOk(i)&&!i.nb&&!i.mx&&!i.site&&!i.nr&&!who.test(i.q||'')&&i.o.every(o=>!NPC_FX_RX.test(o.fx||'')&&!who.test(o.fx||''))&&!(i.req&&NPC_SKIP_RX.test(reqText(i)))&&i.o.some(o=>o.e&&Object.keys(o.e).length));}
+  if(!npcPool)npcPool=npcPoolKept()||npcPoolMake();
   return npcPool;
+}
+function npcPoolMake(){
+  const who=new RegExp('\\b('+NPCS.flatMap(x=>[x.name,x.demonym,x.capital]).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','i');
+  return ISSUES_RANDOM.filter(i=>regionIssueOk(i)&&!i.nb&&!i.mx&&!i.site&&!i.nr&&!who.test(i.q||'')&&i.o.every(o=>!NPC_FX_RX.test(o.fx||'')&&!who.test(o.fx||''))&&!(i.req&&NPC_SKIP_RX.test(reqText(i)))&&i.o.some(o=>o.e&&Object.keys(o.e).length));
 }
 function npcLawAt(id,d){return NPC_EPOCH+d*DAY+(2+hash(id+':lawh:'+d)%20)*3600e3+hash(id+':lawm:'+d)%3600e3;}
 function npcScore(id,e,r){
@@ -416,15 +426,25 @@ function npcStep(x,d){
   x.answered=B.fx.map(fx=>({id:'npc',o:0,t:0,fx})).concat((x.laws||[]).map(l=>({id:l.id,o:l.o,t:l.t,fx:l.fx})));
   (x._hist=x._hist||[]).push({t:npcLawAt(x.id,d),s:{...x.s}});
 }
+/* x stepped on a day at a time until its next law lies after now: [that law's time (Infinity if 4000 steps did not
+   reach it), the days stepped] */
+function npcRun(x,now){
+  if(x._ld==null)x._ld=-1;let n=0;
+  for(let g=0;g<4000;g++){const d=x._ld+1,at=npcLawAt(x.id,d);if(at>now)return [at,n];npcStep(x,d);x._ld=d;n++;}
+  return [Infinity,n];
+}
 function npcLive(now){
   now=now||Date.now();if(now<npcNext||npcBusy)return;npcBusy=true;
   try{
-  let next=Infinity,moved=false;
-  for(const x of NPC_NATIONS){
-    if(x._ld==null)x._ld=-1;
-    for(let g=0;g<4000;g++){const d=x._ld+1,at=npcLawAt(x.id,d);if(at>now){next=Math.min(next,at);break;}npcStep(x,d);x._ld=d;moved=true;}
-  }
+  /* the page's first call takes up the days an earlier visit worked out, where they are this page's (npcKeptTake), and
+     keeps what it worked out itself for the next (npcKeepSoon). A nation that took up kept days counts as moved: a
+     replay from day 0 would have stepped it */
+  const first=NPCK.first;NPCK.first=false;
+  let next=Infinity,moved=first&&npcKeptTake(now),steps=0;
+  for(const x of NPC_NATIONS){npcSeedOf(x);const [at,n]=npcRun(x,now);next=Math.min(next,at);steps+=n;}
+  if(steps)moved=true;
   npcNext=next;if(moved)npcRev++;
+  if(first&&steps)npcKeepSoon();
   }finally{npcBusy=false;}
 }
 /* a computer nation as it stood at time t (for results that must not change afterwards) */

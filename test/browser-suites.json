@@ -752,6 +752,14 @@
   "group": 13
  },
  {
+  "suite": "npc-replay",
+  "name": "Computer nations' laws kept between visits: the same nations as a replay from day 0, for many dates, page after page",
+  "script": "test:npc-replay",
+  "functions": false,
+  "fx": false,
+  "group": 12
+ },
+ {
   "suite": "load-speed",
   "name": "Faster loads: rivers kept, late fonts early, far maps later, far sections unlaid, the bell and the register after",
   "script": "test:load-speed",
