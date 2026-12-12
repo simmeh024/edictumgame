@@ -1488,6 +1488,14 @@
   "group": 9
  },
  {
+  "suite": "admin-online",
+  "name": "The admin portal's Online players: zebra rows, a row opens Inspect, the header in view, compact, the seen dot, sorting, search, the pills, the hour's chart",
+  "script": "test:admin-online",
+  "functions": true,
+  "fx": false,
+  "group": 10
+ },
+ {
   "suite": "sw-cache",
   "name": "The service worker's cache: next load, offline start, a deploy while open, the kill switch",
   "script": "test:sw-cache-e2e",

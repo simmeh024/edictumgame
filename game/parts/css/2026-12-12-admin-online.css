@@ -1,0 +1,88 @@
+/* Online players, round two (12 Dec 2026): game/parts/js/2026-12-12-admin-online.js */
+.aon-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 6px}
+.aon-q{flex:1 1 220px;max-width:360px}
+.aon-q .input{width:100%}
+.aon-tools .btn.ghost[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 18%,var(--sheet));border-color:var(--accent);color:var(--ink);box-shadow:inset 0 0 0 1px var(--accent)}
+.aon-tools .btn.ghost[aria-pressed="true"]::before{content:'✓';margin-right:6px;font-weight:700;color:var(--accent)}
+.aon-sum{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.aon-key{display:inline-flex;align-items:center;gap:5px;margin:0 4px;white-space:nowrap}
+.aon-key .aon-dot.fading{margin-left:8px}
+
+/* the rows: zebra stripes, a stronger shade under the pointer, and a click opens Inspect */
+.adm-otbl tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--ink) 7%,var(--sheet))}
+.adm-otbl tbody tr.aon-r{cursor:pointer}
+.adm-otbl tbody tr.aon-r:hover td{background:color-mix(in srgb,var(--accent) 11%,var(--sheet))}
+.adm-otbl tbody tr.aon-r:focus-within td{background:color-mix(in srgb,var(--accent) 8%,var(--sheet))}
+.adm-otbl td{transition:background-color .12s}
+
+/* the header stays in view: the table scrolls inside its own box, the header row sticks to its top */
+.aon-wrap{max-height:max(340px,calc(100vh - 230px));overflow:auto;overscroll-behavior:contain}
+.adm-otbl thead th{position:sticky;top:0;z-index:2;background:var(--sheet);box-shadow:inset 0 -1px 0 var(--rule)}
+.adm-otbl th.aon-th-flag{width:1%}
+.aon-sort{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;cursor:pointer;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;border-radius:3px;padding:2px 4px;margin:-2px -4px}
+.aon-sort:hover,.aon-sort.on{color:var(--ink)}
+.aon-sort:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.aon-arw{font-size:9px;opacity:.45}
+.aon-sort.on .aon-arw{opacity:1;color:var(--accent)}
+
+/* name, pills and how recently seen */
+.aon-nm{margin-right:6px}
+.aon-mk{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;vertical-align:middle}
+.aon-mk .staff-pill,.aon-mk .founder-pill{padding:2px 8px 2px 6px;font-size:10px}
+.aon-mk .founder-pill svg{width:10px;height:10px}
+.aon-seen{white-space:nowrap;font-variant-numeric:tabular-nums}
+.aon-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:middle;flex:none}
+.aon-dot.now{background:#3fbf6f;box-shadow:0 0 0 3px rgba(63,191,111,.22)}
+.aon-dot.fading{background:#d9a12b;box-shadow:0 0 0 3px rgba(217,161,43,.22)}
+.aon-tabs{display:block}
+
+/* compact: one line a player, small flags, for busy hours */
+.adm-otbl.aon-compact td{padding:4px 12px;font-size:13px}
+.adm-otbl.aon-compact .adm-oflag,.adm-otbl.aon-compact .adm-oflag svg{width:24px}
+.adm-otbl.aon-compact .aon-tabs{display:inline;margin-left:6px}
+.adm-otbl.aon-compact .btn.small{padding:2px 9px;min-height:0;font-size:12px}
+.adm-otbl.aon-compact .aon-mk .staff-pill,.adm-otbl.aon-compact .aon-mk .founder-pill,.adm-otbl.aon-compact .aon-mk .cb-club{font-size:9px;padding:1px 6px 1px 5px}
+
+/* the hour's chart */
+.aon-chart{margin:14px 0 4px;padding:12px 14px 8px;background:var(--sheet);border:1px solid var(--rule);border-radius:4px}
+.aon-chart.empty{padding:10px 14px}
+.aon-ch-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 14px;margin-bottom:6px}
+.aon-ch-h>b{font:500 11px/1.2 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.aon-ch-f{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.aon-ch-f b{color:var(--ink)}
+.aon-plot{position:relative}
+.aon-svg{display:block;width:100%;height:64px;overflow:visible}
+.aon-now{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:#3fbf6f;box-shadow:0 0 0 3px rgba(63,191,111,.25),0 0 0 1px var(--sheet)}
+.aon-l{fill:none;stroke:#3fbf6f;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.aon-a{fill:rgba(63,191,111,.14)}
+.aon-pk{stroke:var(--ink-3);stroke-width:1;stroke-dasharray:3 4;opacity:.5}
+.aon-ch-x{display:flex;justify-content:space-between;font:500 10px/1.2 var(--f-mono);color:var(--ink-3);margin-top:4px}
+.aon-ch-n{margin:4px 0 0;font-size:12px}
+
+/* where they are: the page's icon and name, the tab or the nation visited under it */
+.aon-pg{display:inline-flex;align-items:flex-start;gap:8px;min-width:0}
+.aon-pg-i{display:inline-grid;place-items:center;flex:none;width:26px;height:26px;border-radius:6px;background:color-mix(in srgb,var(--accent) 12%,var(--sheet));color:var(--accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 25%,transparent)}
+.aon-pg-i svg{width:16px;height:16px}
+.aon-pg-t{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.aon-pg-t b{font-weight:600}
+.aon-pg-s{font-size:12.5px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+/* what they are doing */
+.aon-dos{display:inline-flex;flex-wrap:wrap;gap:4px;max-width:240px}
+.aon-do{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:12px;line-height:1.4;white-space:nowrap;background:var(--sheet-2);color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--rule)}
+.aon-do.on{color:#1f7a45;background:rgba(63,191,111,.12);box-shadow:inset 0 0 0 1px rgba(63,191,111,.35)}
+.aon-do.ty{color:var(--ink);background:color-mix(in srgb,var(--accent) 16%,var(--sheet));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent);font-weight:600}
+.aon-do.idle{color:#8a5d06;background:rgba(217,161,43,.13);box-shadow:inset 0 0 0 1px rgba(217,161,43,.4)}
+.aon-do.bg{color:var(--ink-3)}
+.aon-do.dl{max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.aon-do-i{font-size:11px}
+:root[data-theme="dark"] .aon-do.on{color:#7fdca3}
+:root[data-theme="dark"] .aon-do.idle{color:#f0c35e}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .aon-do.on{color:#7fdca3}:root:not([data-theme="light"]) .aon-do.idle{color:#f0c35e}}
+.adm-otbl.aon-compact .aon-pg-i{width:20px;height:20px}.adm-otbl.aon-compact .aon-pg-i svg{width:13px;height:13px}
+.adm-otbl.aon-compact .aon-pg-t{flex-direction:row;gap:6px;align-items:baseline}
+.adm-otbl.aon-compact .aon-do{font-size:11px;padding:1px 7px}
+
+/* eight columns: a little less room around each, and the region and the buttons on one line */
+.adm-otbl th,.adm-otbl td{padding-left:10px;padding-right:10px}
+.adm-otbl .aon-reg,.adm-otbl .aon-act{white-space:nowrap}
+.adm-otbl .aon-act .row{flex-wrap:nowrap;gap:6px}
