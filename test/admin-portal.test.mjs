@@ -137,9 +137,9 @@ const navTable = () => {
   return JSON.parse(JSON.stringify(vm.runInNewContext(html.slice(at + 'const ADM_NAV='.length, html.indexOf('];\n', at) + 1))));
 };
 const quoted = s => [...s.matchAll(/'(admin(?:-[a-z]+)*)'/g)].map(m => m[1]);
-test('the admin menu: nine groups by job, every page of the portal in one of them, eight at most a group', () => {
+test('the admin menu: ten groups by job, every page of the portal in one of them, eight at most a group', () => {
   const nav = navTable();
-  assert.deepEqual(nav.map(G => G.l), ['Today', 'Players', 'Moderation', 'Support', 'Numbers', 'Events', 'World', 'Publishing', 'System']);
+  assert.deepEqual(nav.map(G => G.l), ['Today', 'Players', 'Moderation', 'Support', 'Numbers', 'Events', 'World', 'Publishing', 'Health', 'System']);
   const home = nav.flatMap(G => G.items.filter(it => it[3] !== 'also').map(it => it[0]));
   assert.equal(new Set(home).size, home.length, 'each page has one home');
   for (const G of nav) {
