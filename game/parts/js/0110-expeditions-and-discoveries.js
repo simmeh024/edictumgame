@@ -397,6 +397,7 @@ function hearReport(team){
 }
 function cleanName(v){return String(v||'').replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,SITE_NAME_MAX);}
 function nameSite(si,v){
+  if(SITES[si]&&SITE_KINDS[SITES[si].k].tribe)return; /* a lost tribe keeps its own name (the referee knows it by it) */
   const nm=cleanName(v);if(nm.length<2){toast('Give it a name of at least two letters.');return;}
   const n=clone(S.nation),e=(n.disc||[]).find(x=>x.s===si&&x.f);if(!e)return;
   e.nm=nm;commit(n);S.siteEdit=null;S.siteName='';discMemo.k='';render();redrawMaps();toast(`${nm} is on every map in ${REGION}.`);
@@ -558,6 +559,7 @@ function xpReportHTML(rep,rolling){
   if(rep.o==='lost')body=rep.r===1?'The expedition’s compass turned out to be a decorative brooch. The explorers came home thin, cross and three weeks late, and the nation is a little gloomier for it.':'The explorers searched for days and found mud, midges and each other. The nation is a little gloomier for it.';
   else if(rep.o==='traces')body=`They found signs of ${esc(K.d)}: a path, a sketch, a local who almost remembered. Your next expedition here rolls +2.`;
   else if(again)body=`Your explorers reached ${nm}, only to find it was discovered by ${esc(rep.by)} first. They signed the visitors’ book and bought a postcard. Tourism and culture rose slightly.`;
+  else if(K.tribe)body=`Your explorers found ${esc(K.d)}${rep.o==='great'?', and were welcomed like long-lost cousins':''}, and they were the first to meet them. They call themselves ${nm}. A people keeps its own name, so that is the name on every map in ${esc(REGION)}, and the register lists your nation as the one that found them.`;
   else body=`Your explorers found ${esc(K.d)}${rep.o==='great'?', in astonishing condition':''}, and they were the first: the name is yours to give.`;
   const fx=rep.first&&won?xpFinds(SITES[si].k,rep.fk||(rep.o==='great'?1.5:1),rep.o==='great'?1.5:1).filter(f=>!f.r&&!f.land):[];
   const acts=`<div class="xp-acts">${rep.first&&won?`<button class="btn ghost" type="button" data-act="xp-card" data-s="${si}">Save the postcard</button>`:''}<button class="btn ghost" type="button" data-act="site-map" data-s="${si}">See it on the map</button><button class="btn ghost" type="button" data-act="xp-close">Close the report</button><span class="hint">Your explorers can set out again.</span></div>`;
@@ -565,7 +567,7 @@ function xpReportHTML(rep,rolling){
     <div class="xp-st">${die}<div class="xp-st-t"><p class="eyebrow xp-eb-s">${rep.team===3?'The third team’s report':rep.team===2?'The second team’s report':'The report'}</p><h2 class="xp-h" id="xp-exp-h">${head}</h2><p class="xp-rl">Rolled ${rep.r}${rep.m?` ${rep.m>0?'+':'−'} ${Math.abs(rep.m)} = ${eff}`:''} against difficulty ${rep.dc}</p></div></div>
     <div id="exp-result" aria-live="polite">${xpTrack(expRuns(rep.m,rep.dc,rep.g,rep.al),k=>XP_OUT[k][1],rep.r,eff,k=>XP_OUT[k][0])}<p class="xp-rb">${body}</p>
     ${fx.length?`<div class="xp-pills">${fx.map(f=>xpPill(esc(f.t),f.neg?'warn':'rew')).join('')}</div>`:''}${rep.notes.length?`<ul class="exp-notes">${rep.notes.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
-    ${rep.first&&won&&!SITE_KINDS[SITES[si].k].tribe?siteNameForm(si):''}${acts}</div></div>`;
+    ${rep.first&&won&&!K.tribe?siteNameForm(si):''}${acts}</div></div>`;
 }
 function siteNameForm(si){
   const n=S.nation,K=SITE_KINDS[SITES[si].k],who=(n.ruler||'').split(/\s+/).pop()||n.name,sug=[siteDefault(si),K.dn.replace('{X}',who),K.dn.replace('{X}',n.name)].filter((v,i,a)=>v===cleanName(v)&&a.indexOf(v)===i);
@@ -585,7 +587,7 @@ function xpRumour(n,si,P,now){
   return `<li class="xp-item${lost?' xp-lost':''}${S.xpSel===id?' is-sel':''}" id="${xpItemId(id)}" tabindex="-1">${xpGlyph(st.k,lost?'gold':'')}<div class="xp-ib">
     <div class="xp-it"><div class="xp-tt">${lost?'<p class="eyebrow xp-eb-g">Lost place · shown by your old maps</p>':''}<h3>${esc(siteLabel(si))}</h3><p class="xp-meta">${esc(cap1(terrName(st.c).toLowerCase()))} on ${esc(landName(st.c))} · ${P.d} ${P.d===1?'hex':'hexes'} · back in ${xpDur(P.mins*60000)}${lost?` · difficulty ${P.dc}`:''}${P.owner?` · in ${esc(P.owner.n.name)}, which costs goodwill`:''}</p></div><div class="xp-go">${go}</div></div>
     ${xpOddsHTML(P.mod,P.dc,P.g,P.al)}
-    <div class="xp-rw">${xpFinds(st.k).map(f=>xpPill(esc(f.t),f.neg?'warn':'rew')).join('')}${lost?xpPill('Its curio for the Museum','gold'):''}${xpPill('You name it','seal')}${wx?xpPill(esc(cap1(wx)),'warn'):''}${rv?xpPill(esc(rv.t),rv.warn?'warn':'rew'):''}<span class="xp-cost">${cost}</span></div></div></li>`;
+    <div class="xp-rw">${xpFinds(st.k).map(f=>xpPill(esc(f.t),f.neg?'warn':'rew')).join('')}${lost?xpPill('Its curio for the Museum','gold'):''}${xpPill(SITE_KINDS[st.k].tribe?'First contact':'You name it','seal')}${wx?xpPill(esc(cap1(wx)),'warn'):''}${rv?xpPill(esc(rv.t),rv.warn?'warn':'rew'):''}<span class="xp-cost">${cost}</span></div></div></li>`;
 }
 /* how the roll works: the modifiers that apply everywhere, the ones that depend on the site, and the full tables */
 function xpRollCard(n,plans){
@@ -607,7 +609,7 @@ function xpRegister(n){
   const kinds=Object.keys(SITE_KINDS).filter(k=>!SITE_KINDS[k].lost&&!SITE_KINDS[k].tribe).map(k=>({k,tot:SITES.filter(s=>s.k===k).length,fd:all.filter(([si])=>SITES[si].k===k).length,you:tallyOf(n,'site:'+k)>0})),you=kinds.filter(x=>x.you).length,KN=kinds.length;
   const seg=(v,l)=>`<button type="button" class="xp-seg" data-act="xp-reg" data-v="${v}" aria-pressed="${(v==='mine')===mineOnly}">${l}</button>`;
   const card=([si,r])=>{const st=SITES[si],o=own(si);return `<li class="xp-disc${o?' mine':''}${st.lost?' xp-lost':''}" id="${xpItemId('d'+si)}" tabindex="-1">${xpGlyph(st.k,st.lost?'gold':'found')}<div class="xp-db"><h3 class="xp-dn">${esc(siteName(si))}</h3><p class="xp-meta">${esc(SITE_KINDS[st.k].n)} · ${esc(terrName(st.c).toLowerCase())} on ${esc(landName(st.c))}</p><p class="xp-by">Discovered by ${nationLink(r.id,r.name,r.id===me)} · ${fmtDate(r.t)}</p>
-      ${o&&S.siteEdit===si&&!SITE_KINDS[SITES[si].k].tribe?siteNameForm(si):`<div class="xp-dacts">${o?xpPill('Named by you','seal')+`<button class="linkish small" type="button" data-act="site-rename" data-s="${si}">Rename</button><button class="linkish small" type="button" data-act="xp-card" data-s="${si}">Postcard</button>`:''}<button class="linkish small" type="button" data-act="site-map" data-s="${si}">Map</button></div>`}</div></li>`;};
+      ${o&&S.siteEdit===si&&!SITE_KINDS[SITES[si].k].tribe?siteNameForm(si):`<div class="xp-dacts">${o?(SITE_KINDS[st.k].tribe?xpPill('First contact by you','seal'):xpPill('Named by you','seal')+`<button class="linkish small" type="button" data-act="site-rename" data-s="${si}">Rename</button>`)+`<button class="linkish small" type="button" data-act="xp-card" data-s="${si}">Postcard</button>`:''}<button class="linkish small" type="button" data-act="site-map" data-s="${si}">Map</button></div>`}</div></li>`;};
   return `<section class="xp-s xp-s-reg" aria-labelledby="xp-reg-h"><div class="xp-sh"><div><h2 class="h2" id="xp-reg-h">Register of discoveries</h2><p class="xp-sub">Every find in ${esc(REGION)}, under the name its finder gave it.</p></div><div class="xp-segs" role="group" aria-label="Show">${seg('all','Everyone’s')}${seg('mine','Yours')}</div></div>
     <div class="xp-prog"><div class="xp-prog-h"><p><b class="xp-big">${R.size}</b> of ${SITES.length} sites in ${esc(REGION)} found so far</p><p class="xp-ot">${(L=>L.length?`Lost places: ${L.filter(si=>R.has(si)).length} of ${L.length} found · `:'')(SITES.map((s,si)=>si).filter(si=>SITES[si].lost))}Your field guide: ${you} of ${KN} kinds${you<5?' · 5 kinds earn Field Guide':you<KN?` · all ${KN} earn Every Kind of Wonder`:' · every kind found'}</p></div>
       <span class="xp-pbar"><i style="width:${(SITES.length?R.size/SITES.length*100:0).toFixed(1)}%"></i></span>
