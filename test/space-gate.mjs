@@ -37,6 +37,13 @@ const STEPS = ['Your space programme', 'At a glance', 'Three tabs', 'Found the a
 /* a founded nation with its capital settled and the charter behind it, the Space page not yet open */
 async function start(theme, viewport) {
   const ctx = await browser.newContext({ viewport, colorScheme: theme }), page = await ctx.newPage(), errors = [];
+  /* a slow moment on demand: frames asked for before window.__slowUntil come 150 ms late, as on a busy machine or a slow
+     phone. The jump to the Space page sets it, so the guide opens before the page is put back at its place (uxAfter's
+     frame), which undid the guide's scroll and left step 1 under the docked sheet (CI, 12 Dec 2026) */
+  await page.addInitScript(() => { const R = window.requestAnimationFrame.bind(window), C = window.cancelAnimationFrame.bind(window), live = new Map(); let k = 1e6;
+    window.requestAnimationFrame = cb => { if (!(performance.now() < (window.__slowUntil || 0))) return R(cb); const id = ++k, v = { t: 0, f: 0 }; live.set(id, v);
+      v.t = setTimeout(() => { if (!live.has(id)) return; v.f = R(ts => { live.delete(id); cb(ts); }); }, 150); return id; };
+    window.cancelAnimationFrame = id => { const v = live.get(id); if (!v) return C(id); clearTimeout(v.t); if (v.f) C(v.f); live.delete(id); }; });
   page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(() => { window.EDICTUM_PROBE = g => { window.__game = g; }; });
   await page.goto(BASE);
@@ -198,7 +205,7 @@ try {
     await page.evaluate(() => document.querySelector('[data-act="answer"][data-id="mc-pre"][data-o="2"]').click());
     await until(() => page.$('.spx-out'));
     check(P + 'the result names Flight Operations', /Flight Operations/.test(await page.$eval('.spx-out', e => e.textContent)));
-    await page.evaluate(() => document.querySelector('.spx-out [data-act="go"][data-v="space"]').click());
+    await page.evaluate(() => { window.__slowUntil = performance.now() + 250; document.querySelector('.spx-out [data-act="go"][data-v="space"]').click(); });
     check(P + 'the tour starts', await until(async () => { const g = await tour(page); return g && g.h === STEPS[0]; }));
     let g = await settled(page);
     check(P + 'the sheet fits the screen and docks beside the page', g.sheet.l >= 0 && g.sheet.r <= 375 + 0.5 && g.sheet.b <= 812 + 0.5 && g.dock && !!g.spot, g);
