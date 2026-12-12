@@ -41,6 +41,10 @@ biome their kind suits: reed folk, horse clans, cliff dwellers, forest people, s
   alone. The page appends its result to the sites; `tools/build-civic.mjs` runs the same code on the same map and
   writes `regions[].tribes` (`[hex, kind, name, people]`) into `functions/civic-data.json`, which CI checks with
   `--check`.
+- **Their own name**: a tribe keeps the name drawn for it ("the Habaar"), which the referee and first contact use, so
+  its finder names nothing. The report of first contact says so, its rumour promises "First contact" (not "You name
+  it"), the register shows "First contact by you" with no Rename, and `nameSite` refuses a tribe (bug VIT-RMI4B,
+  12 Dec 2026: the report said "the name is yours to give" and no name box came).
 - **First contact**: an expedition that finds a tribe's village makes it known to the referee (`functions/free-cities.js`
   op `meet`), which keeps it as a free city of kind `tribe`, but only for a hex that is one of the region's tribes. A
   first-contact edict follows, one per kind (`TB_ISSUES`, pushed after every other edict so no edict number moves).
