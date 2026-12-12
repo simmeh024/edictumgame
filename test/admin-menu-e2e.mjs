@@ -139,8 +139,14 @@ await A.setViewportSize({ width: 1280, height: 900 });
 /* ── coming back ── */
 check('the page is open', await until(async () => await hash(A) === '#admin-health'));
 await A.click('[data-act="admin-close"]');
+/* while the admin is away, another report comes in */
+check('a new report is written', await adminPatch('reports/new1', { target: { stringValue: uidA }, reason: { stringValue: 'name' }, reg: { stringValue: regB },
+  name: { stringValue: 'Menuland' }, by: { stringValue: 'someone' }, t: { timestampValue: new Date().toISOString() } }) === 200);
 await A.waitForSelector('.side-who .adm-pill'); await A.click('.side-who .adm-pill');
 check('the portal opens again on the last page used', await until(async () => await hash(A) === '#admin-health' && !!(await A.$('.adm-nav [data-v="admin-health"][aria-current="page"]'))));
+check('and counts afresh on the way in, whichever page that is', await until(() => A.evaluate(() => {
+  const c = document.querySelector('.adm-nav-group[data-g="mod"] a[data-v="admin-reports"] .chip'); return !!c && c.textContent === '2';
+}), 15000));
 
 /* ── a moderator: the same groups in the same order, only fewer ── */
 const M = await player('M');
