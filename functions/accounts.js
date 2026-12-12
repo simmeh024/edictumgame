@@ -25,7 +25,7 @@ import { rdForget } from './riddles.js';
 import { rmbForget, cbForget } from './board.js';
 import { rcForget } from './regionchat.js';
 import { mtForget } from './mentors.js';
-import { fcForget } from './flagcomp.js';
+import { fcForget } from './flagcomp-forget.js';
 import { ctForget } from './certamen.js';
 import { fuForget } from './flagup.js';
 import DATA from './civic-data.json' with { type: 'json' };
@@ -212,7 +212,7 @@ export const accounts = onCall({ region: 'europe-west1', minInstances: WARM, max
     // its lines in a diplomatic channel went with the chat lines above
     await faForget(db, uid);
     await rcForget(db, uid, DATA.regions.map(r => r.id));
-    // its flag in an open competition, its ratings, and its name in the halls (functions/flagcomp.js)
+    // the retired flag competition's records: its scores, reports and draft, and its name in the halls (functions/flagcomp-forget.js)
     await fcForget(db, uid);
     await ctForget(db, uid).catch(() => {});
     // the pictures it uploaded for its flag, and their pacing (functions/flagup.js)

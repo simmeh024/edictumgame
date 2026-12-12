@@ -224,7 +224,7 @@ function tick(){
 const ADM={at:0,busy:false,err:'',d:null,act:'',ask:null};
 const ADM_PAGES=['admin','admin-regions','admin-reports','admin-hidden','admin-bans'];
 const ADM_EXTRA=['admin-players','admin-online','admin-alliances','admin-health','admin-audit'];
-const ADM_VIEWS=ADM_PAGES.concat('admin-notes','admin-help','admin-inbox','admin-sus','admin-edicts','admin-stats','admin-shop','admin-triage','admin-balance','admin-ambnotes',ADM_EXTRA);
+const ADM_VIEWS=ADM_PAGES.concat('admin-help','admin-inbox','admin-sus','admin-edicts','admin-stats','admin-shop','admin-triage','admin-balance','admin-ambnotes',ADM_EXTRA);
 const REPORT_WHY={name:'Offensive name, motto or flag',content:'Offensive content',harassment:'Harassment or bullying',spam:'Spam or advertising',cheating:'Cheating',other:'Something else'};
 /* what a moderator decided about this player: a hidden nation's owner is told once per visit (the nation
    stays theirs to play); a removed nation leaves this browser too */

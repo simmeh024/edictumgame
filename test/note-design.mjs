@@ -185,24 +185,31 @@ await page.keyboard.press('Escape');
 check('Escape closes it', await until(() => page.evaluate(() => document.getElementById('cu-st').hidden)));
 check('no page errors in the Studio', errors.length === 0, errors.join(' | '));
 await ctx.close();
-/* the design guide, in a fresh browser with no nation */
+/* the note kit, in a fresh browser with no nation (the admin portal's banknote design guide, which drew it all, was
+   taken out on 12 December 2026: the kit is drawn here directly, every era in every layout, and every era's back) */
 const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 900 } }), page2 = await ctx2.newPage();errors.length = 0;
 page2.on('pageerror', e => errors.push(e.message));
 await page2.addInitScript(() => { window.EDICTUM_PROBE = g => { window.__game = g; }; });
 
-/* the banknote design system: every layout, era, preset and back draws, without errors, in its layers */
+/* the banknote design system: every layout, era and back draws, without errors, in its layers */
 await page2.goto(BASE);
-check('the game exposes the note kit', await until(() => page2.evaluate(() => !!(window.__game && window.__game.CU && window.__game.CU.guide)), 20000));
-const r = await page2.evaluate(() => {
-  const html = window.__game.CU.guide();
-  document.body.innerHTML = `<main style="padding:20px;max-width:1240px;background:#fff">${html}</main>`;
-  const svgs = [...document.querySelectorAll('.cug-f svg')];
+check('the game exposes the note kit', await until(() => page2.evaluate(() => !!(window.__game && window.__game.CU && window.__game.CU.noteSVG && window.__game.CU.cuOf)), 20000));
+const ERAS = ['antique', 'classic', 'deco', 'future', 'polymer'], LAYS = ['classic', 'minimal', 'modern', 'ornate'];
+const r = await page2.evaluate(([ERAS, LAYS]) => {
+  const CU = window.__game.CU, DAY = 864e5;
+  const n = { name: 'Specimen', leader: 'Leader', capital: 'Capital', seed: 1, cities: Array(8).fill({ c: -1 }), sp: { moon: {} }, founded: Date.now() - 30 * DAY };
+  const base = CU.cuOf(n), with_ = note => Object.assign({}, base, { note: Object.assign({}, base.note, note) }), fig = svg => `<figure class="nd-f">${svg}</figure>`;
+  let html = '';
+  for (const era of ERAS) for (const lay of LAYS) html += fig(CU.noteSVG(n, with_({ era, lay }), { lite: 1, cls: 'cu-note-g' }));
+  for (const era of ERAS) html += fig(CU.backSVG(n, with_({ era }), { lite: 1, cls: 'cu-note-g' }));
+  document.body.innerHTML = `<main style="padding:20px;max-width:1240px;background:#fff;display:grid;grid-template-columns:repeat(4,1fr);gap:12px">${html}</main>`;
+  const svgs = [...document.querySelectorAll('.nd-f > svg')];
   return { n: svgs.length, eras: [...new Set(svgs.map(s => s.dataset.era).filter(Boolean))].sort().join(','), lays: [...new Set(svgs.map(s => s.dataset.lay).filter(Boolean))].sort().join(','),
-    layers: document.querySelectorAll('.cug-f svg [data-layer]').length, empty: svgs.filter(s => s.getBBox().width < 10).length };
-});
-check('the guide draws its notes', r.n >= 50, JSON.stringify(r));
-check('every era is drawn', r.eras === 'antique,classic,deco,future,polymer', r.eras);
-check('every layout is drawn', r.lays === 'classic,minimal,modern,ornate', r.lays);
+    layers: document.querySelectorAll('.nd-f svg [data-layer]').length, empty: svgs.filter(s => s.getBBox().width < 10).length };
+}, [ERAS, LAYS]);
+check('the kit draws every era in every layout, and every back', r.n === ERAS.length * LAYS.length + ERAS.length, JSON.stringify(r));
+check('every era is drawn', r.eras === ERAS.join(','), r.eras);
+check('every layout is drawn', r.lays === LAYS.join(','), r.lays);
 check('notes are drawn in named layers', r.layers > 100, r.layers);
 check('no note is blank', r.empty === 0, r.empty);
 await page2.screenshot({ path: path.join(OUT, 'note-design.png'), fullPage: true });

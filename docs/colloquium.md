@@ -2,8 +2,8 @@
 
 The official developer AMA: a recurring session in which every ruler of Edictum puts questions to its creator. Built
 30 November 2026. Its page is **News and people › Colloquium (AMA)**, right after the Community Board. The Community
-Board has it as its own section at the top, and the admin portal manages it under **Game content › Colloquium
-Conditorum**.
+Board has it as its own section at the top, and the admin portal manages it under **Events › Colloquium
+(AMA)**.
 
 Transparency is never a premium feature here. Every player takes part alike: membership, the Chancery Club, Founder
 status, a nation's age, population, influence or purchases make no difference to who may ask, reply or vote, or to how
@@ -184,7 +184,7 @@ Every admin step is in the admin audit log.
 
 ## Admin page
 
-Game content › Colloquium Conditorum:
+Events › Colloquium (AMA):
 
 - Sessions: choose one, or create the next.
 - The editor: title, theme, introduction, opening time in the admin's time zone (UTC shown), duration, concluding

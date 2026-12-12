@@ -41,7 +41,7 @@ check('a game link becomes a button to that page, and nothing else on it survive
 // the admin writes a post in the portal
 await A.waitForSelector('.side-who .adm-pill'); await A.click('.side-who .adm-pill');
 await A.click('.adm-nav [data-v="admin-news"]');
-check('the portal lists Development news under Game content', /Development news/.test(await text(A, '.adm-nav-group[aria-label="Game content"]')));
+check('the portal lists Development news first under Publishing', /^Development news/.test(await text(A, '.adm-nav-group[aria-label="Publishing"] .adm-nav-links')));
 await A.waitForSelector('[data-act="nwe-new"]'); await A.click('[data-act="nwe-new"]');
 await A.waitForSelector('#nwe-body');
 check('a post is signed Pascal, Founder & Developer, by default', await A.$eval('.nwe-opt input[value="staff"]', i => i.checked) && /Pascal \(Founder & Developer\)/.test(await text(A, '.nwe-opt')));

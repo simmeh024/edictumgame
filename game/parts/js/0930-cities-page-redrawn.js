@@ -398,8 +398,7 @@ function ngCard(n){
     ['Sealing an edict',NA,NA,NA,NA,sd('stamp','Sealing an edict')],
     ['Gambles',NA,NA,NA,NA,sd('dice','Gambles')],
     ...NTF_GROUPS.filter(g=>g[0]!=='ach'&&g[0]!=='museum').map(([k,l])=>[l,NA,bell(k,l),NA,NA,NA]),
-    ['A reminder when you are away',NA,NA,NA,mail('away','Away reminder'),NA],
-    ['The flag competition',NA,NA,NA,mail('fc','Flag competition'),NA]];
+    ['A reminder when you are away',NA,NA,NA,mail('away','Away reminder'),NA]];
   const C=['Pop-up','Bell','Phone','Email','Sound'];
   return `<section class="sg-card" id="set-ntf-grid"><h3 class="sg-ch">What tells you what</h3>
     <p class="hint fs-hint">One row for each kind of news, one column for each way of hearing of it. Email follows your account, notices of letters and mentions follow your nation, and the rest is set on this device.${ml?'':' Email needs an address, under Letters by post below.'}${push?'':' Phone notifications can be switched on below.'}${snd?'':' Sounds are off in Sound.'}</p>

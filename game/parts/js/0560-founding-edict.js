@@ -435,7 +435,7 @@ const NB_ISSUES=[
 for(const is of NB_ISSUES){ISSUES.push(is);is.no=ISSUES.length;is.nbx=false;ISSUE_BY_ID[is.id]=is;ISSUES_RANDOM.push(is);}
 
 /* ───────── Development news ─────────
-   The team's posts about the game: written in the admin portal (Game content › Development news) and read on
+   The team's posts about the game: written in the admin portal (Publishing › Development news) and read on
    their own page, the first under Other in the menu. A post is devnews/<id> {ti, h, ex, as, by, nm, rl?, fl?,
    rg?, pub, t, ed?, lk?, im?}, signed by a team member with a role ("Pascal, Founder & Developer") or by their
    nation. Its HTML is cleaned (nwClean) when it is saved and again before anyone sees it; its images are
@@ -852,7 +852,7 @@ function nwView(){
   if(NW.tag||NW.q.trim()||NW.arcOpen)return head+nwBar()+nwArcView();
   if(NW.err)return head+`<p class="err">${esc(NW.err)}</p><p><button type="button" class="btn ghost" data-act="nw-retry">Try again</button></p>`;
   if(!NW.posts)return head+'<p class="hint">Fetching the news…</p>';
-  if(!NW.posts.length)return head+`<div class="info">No news yet. The first post appears here${S.isOwner?': write it in the admin portal, under Game content.':'.'}</div>`;
+  if(!NW.posts.length)return head+`<div class="info">No news yet. The first post appears here${S.isOwner?': write it in the admin portal, under Publishing.':'.'}</div>`;
   const list=NW.pinned?[NW.pinned].concat(NW.posts.filter(p=>p.id!==NW.pinned.id)):NW.posts;
   /* the newest post, the pinned one and any published since the last visit show in full; older ones fold to a card that
      opens on a click (NW.open), as does one whose comments are open or hold an unsent comment */

@@ -1259,7 +1259,7 @@ how they sign in, where from, the other accounts seen from that address, what th
 reaches a moderator, and deleting a note, the directory of players and every moderation action beyond removing a
 reported line stay with the admins.
 
-**Development news.** Admins write posts in the portal under **Game content › Development news**: a title,
+**Development news.** Admins write posts in the portal under **Publishing › Development news**: a title,
 formatted text with images (pasted, dropped or chosen; made at most 1600 pixels wide in the browser and kept
 in Firestore, `devnewsImg/`), signed with a name and role or as their nation. Players read them on the
 **Development news** page under **Other** in the menu, which shows a count of new posts until they open it.
@@ -1352,7 +1352,7 @@ checked 12 November 2026).
 
 ### 9c2. The Statistics page and its nightly record
 
-The admin portal's **Statistics** tab (`#admin-stats`, under World) shows how players use the game, for all
+The admin portal's **Statistics** tab (`#admin-stats`, under Numbers) shows how players use the game, for all
 regions or any one region: who is active (now, today, this week, this month), nations founded and new visitors
 day by day, how many keep playing after a day, a week or a month (also per founding week), when edicts are
 decided (weekday by hour, in the admin's own time zone), edict pace and full desks, the most decided edicts and
@@ -1502,7 +1502,7 @@ another Monday within the seven days. Tests: `test/world-rank.test.mjs` (in `npm
 
 ### 9c2c. The Balance page
 
-Statistics answers how the game is doing; **Game content › Balance** (`#admin-balance`, `op: 'balance'`) answers how
+Statistics answers how the game is doing; **Numbers › Balance** (`#admin-balance`, `op: 'balance'`) answers how
 it is being *played*, for whoever tunes it. It counts the same ten-minute gather the Statistics page uses, so opening
 it beside Statistics costs nothing extra, and it can be narrowed to one region.
 
