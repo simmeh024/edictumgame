@@ -82,7 +82,7 @@ try {
   const card = await page.$('.gt-panel .gt-card'); if (card) await card.screenshot({ path: path.join(OUT, 'gold-town-panel.png') });
   check('its card on the panel says it is being set up', /Being set up/.test(await page.evaluate(() => (document.querySelector('.gt-panel') || {}).textContent || '')));
 
-  /* a second deposit on its land, with one town and 20 million people: the hex still offers a town, greyed, and says why
+  /* a second deposit on its land, with one town and 20 million people (a second comes at 25 million): the hex still offers a town, greyed, and says why
      (bug report VIT-FBFXN: it showed nothing at all). Its hex is given back afterwards, so the town's move below keeps to
      the first deposit */
   const second = await page.evaluate(([c, home]) => { const P = window.EDICTUM_PROBE.GOLDTOWN, G = window.__game, T = P.territory(), now = Date.now();
@@ -94,7 +94,7 @@ try {
     await sleep(700);
     const off = await page.evaluate(c => { const b = document.querySelector(`.gt-panel [data-act="gt-found"][data-c="${c}"]`), p = document.querySelector('.gt-panel');
       return { held: window.EDICTUM_PROBE.GOLDTOWN.territory().owner[c] === window.EDICTUM_PROBE.GOLDTOWN.territory().byId[window.EDICTUM_PROBE.GOLDTOWN.myId()], b: !!b, dis: b && b.getAttribute('aria-disabled'), txt: p ? p.textContent : '' }; }, second.c);
-    check('a second deposit: the hex offers a town, greyed, with why', off.held && off.b && off.dis === 'true' && /A second comes at 50 million people\. Aurum has \d[\d.,]* million now\./.test(off.txt), JSON.stringify(off));
+    check('a second deposit: the hex offers a town, greyed, with why', off.held && off.b && off.dis === 'true' && /A second comes at 25 million people\. Aurum has \d[\d.,]* million now\./.test(off.txt), JSON.stringify(off));
     const p2 = await page.$('.gt-panel'); if (p2) await p2.screenshot({ path: path.join(OUT, 'gold-town-second.png') });
     await page.evaluate(c => { const b = document.querySelector(`.gt-panel [data-act="gt-found"][data-c="${c}"]`); if (b) b.click(); }, second.c); await sleep(400);
     check('a click founds nothing', await page.evaluate(() => (window.__game.S.nation.gt || []).length === 1));

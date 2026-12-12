@@ -552,7 +552,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GOLD={RARE,
    said", the ideas in gold-town-ideas.md). A Gold Mine needs a city within GD_REACH hexes of a deposit, so gold cost a
    city: a gold town needs none. It stands on the deposit's own hex, on land the nation holds, and counts toward no city
    limit (it is no city: no blocks, no district, no land).
-   A nation has one, two from GT_POP2 million people (gtMax). Each is a record in n.gt: {id, nm (its name), f (founded),
+   A nation has one, and one more at each step of GT_POP (gtMax): five from 100 million people. Each is a record in n.gt: {id, nm (its name), f (founded),
    u (its upgrades: [{s, d}], the level from each d on), fo (1: "Follow the gold", it chooses on its own), w (deposits it
    worked out before its oldest leg kept), ls (when its hex was first seen held by another), L (its legs)}. A leg is one
    stay: {c (the hex), dp (the deposit's id, '' while it waits for a strike), s (when it set off, or was founded), a (when
@@ -568,10 +568,13 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GOLD={RARE,
    nothing, and sets off the moment one appears. Taken by another nation, it stops; after GT_FLEE hours it flees. ── */
 const GT_COST={goods:150,timber:240,food:360,oil:80},GT_SETUP=6*3600e3,GT_RATE=[0.5,1,1.5],GT_HAND=0.25,GT_MAXR=2,GT_UPKEEP={food:3,oil:1};
 const GT_UP=[{cost:{goods:300,timber:120,oil:160},h:6},{cost:{goods:600,timber:240,oil:320},h:12}],GT_LV=['Camp','Town','Boomtown'];
-const GT_HEX_H=3600e3,GT_OIL_HEX=2,GT_PICK=12*3600e3,GT_FLEE=24*3600e3,GT_GHOST=7*DAY,GT_HUNCH=2*DAY,GT_HUNCH_R=2,GT_POP2=50,GT_SHARE=0.5,GT_KEEP=8,GT_NAME_MAX=30;
+const GT_HEX_H=3600e3,GT_OIL_HEX=2,GT_PICK=12*3600e3,GT_FLEE=24*3600e3,GT_GHOST=7*DAY,GT_HUNCH=2*DAY,GT_HUNCH_R=2,GT_SHARE=0.5,GT_KEEP=8,GT_NAME_MAX=30;
 /* a span of time: days and hours past two days (a deposit's life, a long road), else as everywhere else */
 const gtDur=ms=>ms>=2*DAY&&typeof fmtWait==='function'?fmtWait(ms):fmtDur(ms);
 const GT_NAMES=['Lucky Strike','Glitter Gulch','Last Chance','Shovel Hill','Nugget Flats','Fool’s Hope','Pan Hollow','Bright Creek','Sluice Bend','Dustpan','Goldfinch Rise','Pickaxe Ridge','Assayer’s Rest','Golden Fleece','Grubstake','Panhandle','Sunny Seam','Payday','Motherlode','Little Klondike','Prosper Gap','Yellowjacket','Shiny Penny','Tin Cup','Eureka Flats','Two Bits','Hopeful','Glint','Bonanza','Gilded Elbow'];
+/* the people (millions) a nation needs for its second, third, fourth and fifth town (the owner, 12 Dec 2026; a second
+   came at 50 million before) */
+const GT_POP=[25,50,75,100],GT_MAX=GT_POP.length+1,GT_ORD=['first','second','third','fourth','fifth'],GT_NUMW=['no','one','two','three','four','five'];
 const GT_RUSH={open:{m:1.5,t:'Open claims'},charter:{m:1,t:'Chartered company'},licence:{m:0.75,t:'Licence fees'}};
 /* a nation's towns, each well formed */
 function gtList(n){const a=n&&!n.npc&&Array.isArray(n.gt)?n.gt:[];return a.filter(t=>t&&typeof t==='object'&&Array.isArray(t.L)&&t.L.length&&t.L.every(l=>l&&l.c>=0));}
@@ -739,10 +742,12 @@ setInterval(()=>{try{if(!S.nation||document.hidden||OBS)return;const now=Date.no
 const gtCabK=n=>{try{return cabFx(n).cost||1;}catch(e){return 1;}};
 function gtCost(n){const k=gtCabK(n),o={};for(const r in GT_COST)o[r]=Math.max(1,Math.round(GT_COST[r]*k));return o;}
 function gtUpCost(n,i){const U=GT_UP[i];if(!U)return null;const k=gtCabK(n),o={};for(const r in U.cost)o[r]=Math.max(1,Math.round(U.cost[r]*k));return o;}
-/* how many towns a nation may have: one, and a second from GT_POP2 million people */
-function gtMax(n){try{return popNow(n,Date.now())>=GT_POP2?2:1;}catch(e){return 1;}}
-/* how far a nation with one town is from the second: " Aurum has 23.4 million now." ('' from GT_POP2 on, or unknown) */
-function gtPopSays(n){try{const p=popNow(n,Date.now());return Number.isFinite(p)&&p<GT_POP2?` ${n.name||'Your nation'} has ${fmtPop(p)} now.`:'';}catch(e){return '';}}
+/* how many towns a nation may have: one, and one more at each step of GT_POP */
+function gtMax(n){try{const p=popNow(n,Date.now());return 1+GT_POP.filter(v=>p>=v).length;}catch(e){return 1;}}
+/* the people a nation with k towns needs for one more (null at GT_MAX) */
+const gtPopFor=k=>k>=1&&k<GT_MAX?GT_POP[k-1]:null;
+/* how far a nation is from `need` million people: " Aurum has 23.4 million now." ('' once there, or unknown) */
+function gtPopSays(n,need){try{const p=popNow(n,Date.now());return Number.isFinite(p)&&need>0&&p<need?` ${n.name||'Your nation'} has ${fmtPop(p)} now.`:'';}catch(e){return '';}}
 function gtById(n,id){return gtList(n).find(t=>t.id===id)||null;}
 /* a name for a new town: from GT_NAMES by the hex, never one the nation already uses */
 function gtNameFor(n,cell){const used=new Set(gtList(n).map(t=>t.nm.toLowerCase()));const i=hash('gtn:'+(n.seed||n.name)+':'+cell)%GT_NAMES.length;
@@ -753,7 +758,8 @@ function gtSpotAt(n,t,cell,now){const T=territory(),oid=myId(),mi=T.byId[oid];if
 /* why a gold town cannot be founded on hex cell now ('' if it can) */
 function gtFoundWhy(n,cell,now){
   if(!n||!n.name||n.npc)return 'Found your nation first.';if(cellOf(n.loc)<0)return 'Settle on the map first.';
-  const have=gtList(n).length,mx=gtMax(n);if(have>=mx)return mx<2?`You have a gold town already. A second comes at ${GT_POP2} million people.${gtPopSays(n)}`:'You have two gold towns, the most a nation may have.';
+  const have=gtList(n).length,mx=gtMax(n);if(have>=mx){const need=gtPopFor(have);
+    return need?`You have ${have===1?'a gold town already':GT_NUMW[have]+' gold towns'}. A ${GT_ORD[have]} comes at ${need} million people.${gtPopSays(n,need)}`:`You have ${GT_NUMW[have]||have} gold towns, the most a nation may have.`;}
   const d=gdAt(cell,now);if(!d)return 'There is no gold deposit here.';
   const {T,sp}=gtSpotAt(n,null,cell,now),tk=gtTaken(d,T,now,null);
   if(tk)return tk.k==='mine'?`The Gold Mine in ${tk.nm} already works this deposit.`:`The gold town ${tk.nm} already works this deposit.`;
@@ -821,12 +827,12 @@ function gtRights(aid,on){
   if(g.length)n.gmr=g.slice(0,20);else delete n.gmr;const x=findNation(aid);commit(n);
   gtSaved(on?`${x?x.n.name:'Your ally'} may now work the gold deposits on your land, and you keep half of what its towns dig there.`:`${x?x.n.name:'That nation'} may no longer work the gold deposits on your land.`);
 }
-/* every save keeps n.gt (at most two towns), n.gtr (the gold rush edict's choice) and n.gmr (mining rights) well formed */
+/* every save keeps n.gt (at most GT_MAX towns), n.gtr (the gold rush edict's choice) and n.gmr (mining rights) well formed */
 NORM_HOOKS.push((n,d)=>{
   delete n.gt;delete n.gtr;delete n.gmr;if(!d)return;
   const fin=v=>Number.isFinite(+v)&&+v>0,num=v=>+v;
   if(Array.isArray(d.gt)){const out=[];
-    for(const t of d.gt.slice(0,2)){if(!t||typeof t!=='object'||!Array.isArray(t.L)||!fin(t.f))continue;
+    for(const t of d.gt.slice(0,GT_MAX)){if(!t||typeof t!=='object'||!Array.isArray(t.L)||!fin(t.f))continue;
       const L=[];for(const l of t.L.slice(-(GT_KEEP+1))){if(!l||typeof l!=='object'||!Number.isInteger(l.c)||l.c<0||!fin(l.s)||!fin(l.a))continue;
         const v={c:l.c,dp:typeof l.dp==='string'&&/^\d{1,2}\.\d{1,5}$/.test(l.dp)?l.dp:'',s:num(l.s),a:Math.max(num(l.s),num(l.a))};
         if(fin(l.z))v.z=Math.max(v.s,num(l.z));if(l.x===1)v.x=1;if(Number.isFinite(+l.b)&&+l.b>=0)v.b=Math.min(1e5,Math.round(+l.b*10)/10);if(typeof l.on==='string'&&l.on&&l.on.length<=64)v.on=l.on;L.push(v);}
@@ -977,7 +983,7 @@ function gtPanelHTML(c,now){
     if(tk)parts.push(`<p class="gt-sub">This deposit is worked by ${tk.k==='mine'?`the Gold Mine in ${esc(tk.nm)}`:`the gold town ${esc(tk.nm)}`}${tk.x.id!==oid?` of ${esc(tk.x.n.name)}`:''}.</p>`);
     else{const L=[],sp=gtSpots(n,now,T,mi,oid,null,-1).find(x=>x.d.c===c);let later='';
       /* offered on every deposit a town could take, also when the nation has all the towns it may have: then greyed, with
-         the reason (a second at GT_POP2 million people) under it. Hiding it left a player with one town and a second
+         the reason (the next town's people, GT_POP) under it. Hiding it left a player with one town and a second
          deposit on their land with nothing to read on the hex (bug report VIT-FBFXN, 12 Dec 2026) */
       if(sp){const w=gtFoundWhy(n,c,now),b=`<button type="button" class="btn sm" data-act="gt-found" data-c="${c}"${w?' aria-disabled="true"':''}>Found a gold town here: ${esc(costText(gtCost(n)))}${sp.how==='claim'?' and a land credit':''}</button>${w?`<span class="gt-sub">${esc(w)}</span>`:''}`;
         if(gtList(n).length<gtMax(n))L.push(b);else later=b;}
@@ -999,9 +1005,9 @@ function gtBdHTML(n,now){
   if(L.length)h+=L.map(t=>gtCardHTML(x,t,now,T,'bd')).join('');
   else h+=`<p class="rbd-note">A gold town needs no city: it stands on a gold deposit on your land, digs half a bar a day to begin with and, when the gold runs out, moves on to the next. ${esc(costText(gtCost(n)))}.</p>`;
   if(room){const sp=gtSpots(n,now,T,mi,oid,null,-1).filter(q=>now+regMs(GT_SETUP)<q.d.e);
-    h+=sp.length?`<p class="rbd-note">${L.length?'A second town':'Free deposits'} you could found ${L.length?'one':'a town'} on:</p><ul class="gt-go">${sp.slice(0,5).map(q=>`<li><button type="button" class="btn ghost sm" data-act="gt-found" data-c="${q.d.c}">Found one: ${esc(gtSpotName(q,now))}</button> <button type="button" class="linkish small" data-act="gt-show" data-c="${q.d.c}">Map</button></li>`).join('')}</ul>`
+    h+=sp.length?`<p class="rbd-note">${L.length?`A ${GT_ORD[L.length]} town`:'Free deposits'} you could found ${L.length?'one':'a town'} on:</p><ul class="gt-go">${sp.slice(0,5).map(q=>`<li><button type="button" class="btn ghost sm" data-act="gt-found" data-c="${q.d.c}">Found one: ${esc(gtSpotName(q,now))}</button> <button type="button" class="linkish small" data-act="gt-show" data-c="${q.d.c}">Map</button></li>`).join('')}</ul>`
       :`<p class="rbd-note">No free gold deposit lies on your land right now. The Bureau of Mines rings the bell when gold is struck there.</p>`;}
-  else if(gtMax(n)<2)h+=`<p class="rbd-note">A second gold town comes at ${GT_POP2} million people.${esc(gtPopSays(n))}</p>`;
+  else{const need=gtPopFor(L.length);if(need)h+=`<p class="rbd-note">A ${GT_ORD[L.length]} gold town comes at ${need} million people.${esc(gtPopSays(n,need))}</p>`;}
   const al=[];try{for(const y of T.list)if(!y.npc&&y.id!==oid&&gtAllied(oid,y.id))al.push(y);}catch(e){}
   const g=Array.isArray(n.gmr)?n.gmr:[];
   h+=`<h3 class="rbd-sec">Mining rights</h3>`+(al.length?`<p class="rbd-note">Let an ally’s gold towns work the deposits on your land. You keep half of every bar they dig there.</p><ul class="gt-mr">${al.slice(0,12).map(y=>`<li><label><input type="checkbox" data-act="gt-mr" data-id="${esc(y.id)}"${g.includes(y.id)?' checked':''}> ${esc(y.n.name)}</label></li>`).join('')}</ul>`
@@ -1070,7 +1076,7 @@ achDef('eco','eco-prospector','g','Old Prospector','Have one gold town work out 
 HELP_EXT.push({k:'goldtown',t:'Gold towns',body:()=>`<p>A <b>gold town</b> is gold without a city. It stands on a gold deposit on land you hold, counts toward no city limit and has no building blocks. Found one from the deposit’s hex on the map, from the bell when gold is struck on your land, or from the gold card: ${esc(costText(gtCost(S.nation)))}. It takes ${gtDur(GT_SETUP)} to set up.</p>
   <p>A <b>Camp</b> digs half a bar a day. Two upgrades make it a <b>Town</b> (1 a day) and a <b>Boomtown</b> (1.5): ${esc(costText(gtUpCost(S.nation,0)))}, then ${esc(costText(gtUpCost(S.nation,1)))}. Each deposit it works out adds a quarter of a bar a day (old hands), up to ${GT_MAXR} in all. While it digs it eats ${GT_UPKEEP.food} food and ${GT_UPKEEP.oil} oil a day.</p>
   <p>When its deposit runs out, the town <b>follows the gold</b>: it packs up and travels to the nearest free deposit on your land, keeping its level, at ${GT_OIL_HEX} oil a hex and an hour a hex (half that along your roads). With two or more to choose from it asks you first and goes to the nearest after ${gtDur(GT_PICK)}, unless you tick “Follow the gold”. With none, it waits, eating nothing, and sets off the moment gold is struck. You may also send it to a deposit just beyond your border, taking the hex with a land credit. An abandoned site stays on the map for a week.</p>
-  <p>The <b>prospectors’ hunch</b> marks, with a dashed gold ring, where a new deposit will appear on or near your land within two days. If another nation takes a town’s hex it stops digging, and after a day it flees. You may have one gold town, and a second at ${GT_POP2} million people. Your first one brings the <b>gold rush</b> edict.</p>
+  <p>The <b>prospectors’ hunch</b> marks, with a dashed gold ring, where a new deposit will appear on or near your land within two days. If another nation takes a town’s hex it stops digging, and after a day it flees. You may have one gold town, a second at ${GT_POP[0]} million people, a third at ${GT_POP[1]}, a fourth at ${GT_POP[2]} and a fifth at ${GT_POP[3]} million. Your first one brings the <b>gold rush</b> edict.</p>
   <p><b>Mining rights:</b> in the gold card, let an ally’s gold towns work deposits on your land; each side keeps half of what they dig. Work out five deposits with one town for the achievement Old Prospector.</p>
   <table class="rbd-t gt-cmp"><tr><th></th><th>Gold Mine</th><th>Gold town</th></tr><tr><td>Needs</td><td>a city within ${GD_REACH} hexes</td><td>the deposit’s hex on your land</td></tr><tr><td>Uses a city</td><td>yes</td><td>no</td></tr><tr><td>Price</td><td>${esc(costText(bCost(S.nation,'goldmine')))}</td><td>${esc(costText(gtCost(S.nation)))}</td></tr><tr><td>Bars a day</td><td>1, up to 6 at gold</td><td>0.5, up to ${GT_MAXR}</td></tr><tr><td>Upkeep</td><td>none</td><td>${GT_UPKEEP.food} food and ${GT_UPKEEP.oil} oil a day while it digs</td></tr><tr><td>When the gold runs out</td><td>re-sink the shaft to a deposit in reach, or dismantle it</td><td>moves to the next deposit, keeping its level</td></tr></table>`});
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GOLDTOWN={GT_COST,GT_UP,GT_RATE,gtList,gtState,gtSpots,gtTaken,gtDug,gtDugTown,gtShareIn,gtRate,gtTick,gtWants,gtFound,gtFoundWhy,gtSend,gtSendWhy,gtUpgrade,gtRename,gtFollow,gtRights,gtCost,gtUpCost,gtMax,gtBell,gtHunch,gtPanelHTML,gtBdHTML,gtAllied,gtGrants,gdById,gdResink,gdResinkSpot,gdResinkCost,goldNow,goldRate,stockNow,territory,myId,goldDeposits,gdLaneAt,economy,cityState,rbdParts,stockRates,commit,clone,hexDist,gtSpotAt,syncInbox};}catch(e){}

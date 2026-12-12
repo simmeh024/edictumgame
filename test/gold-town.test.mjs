@@ -56,7 +56,7 @@ function load(){
     'MAP.nbr=new Int32Array(MAP.N*6).fill(-1);for(let i=0;i<MAP.N;i++){const r=Math.floor(i/MAP.COLS),c=i%MAP.COLS;let k=0;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if((dr||dc)&&rr>=0&&cc>=0&&rr<MAP.ROWS&&cc<MAP.COLS){const j=rr*MAP.COLS+cc;if(hexDist(i,j)===1&&k<6)MAP.nbr[i*6+k++]=j;}}}',
     cut('/* ── gold (2026-12-06',"if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GOLD="),
     cut('/* ── gold towns (2026-12-07',"if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GOLDTOWN=")].join('\n')+
-    '\nthis.K={GT_COST,GT_UP,GT_RATE,GT_LV,GT_SETUP,GT_PICK,GT_FLEE,GT_GHOST,GT_HUNCH,GT_POP2,GT_UPKEEP,GT_NAMES,GT_CHARTER,GT_LICENCE,GD_RESINK};',ctx);
+    '\nthis.K={GT_COST,GT_UP,GT_RATE,GT_LV,GT_SETUP,GT_PICK,GT_FLEE,GT_GHOST,GT_HUNCH,GT_POP,GT_MAX,GT_UPKEEP,GT_NAMES,GT_CHARTER,GT_LICENCE,GD_RESINK};',ctx);
   return ctx;
 }
 const G=load();vm.runInContext('Date.now=()=>'+NOW,G);
@@ -73,12 +73,13 @@ const town=(d,f,o={})=>Object.assign({id:'1',nm:'Lucky Strike',f,u:[],fo:0,w:0,L
 /* a deposit at NOW with at least 10 days to run, and one whose end is the test's next moment */
 const D0=G.goldDeposits(NOW).sort((a,b)=>b.e-a.e)[0];
 
-test('the price, the second town at 50 million, and a Camp’s half bar a day',()=>{
+test('the price, a town more at 25, 50, 75 and 100 million people, and a Camp’s half bar a day',()=>{
   deq(G.K.GT_COST,{goods:150,timber:240,food:360,oil:80},'the ideas list’s price, as shown');
   deq(G.gtCost(nation()),{goods:150,timber:240,food:360,oil:80});deq(G.gtCost(nation({cabK:0.9})),{goods:135,timber:216,food:324,oil:72},'a cabinet’s discount, as for buildings');
   deq(G.K.GT_UP.map(u=>u.cost),[{goods:300,timber:120,oil:160},{goods:600,timber:240,oil:320}],'two upgrades, each twice the one before, mostly goods and oil');
   deq(G.K.GT_RATE,[0.5,1,1.5]);deq(G.K.GT_LV,['Camp','Town','Boomtown']);deq(G.K.GT_UPKEEP,{food:3,oil:1});
-  assert.equal(G.gtMax(nation({pop:49.9})),1);assert.equal(G.gtMax(nation({pop:50})),2);
+  deq(G.K.GT_POP,[25,50,75,100],'the owner’s ladder (12 Dec 2026)');assert.equal(G.K.GT_MAX,5);
+  for(const [pop,mx] of [[1,1],[24.9,1],[25,2],[49.9,2],[50,3],[74.9,3],[75,4],[99.9,4],[100,5],[8000,5]])assert.equal(G.gtMax(nation({pop})),mx,pop+' million people');
   assert.ok(G.K.GT_NAMES.includes('Lucky Strike')&&G.K.GT_NAMES.includes('Glitter Gulch')&&new Set(G.K.GT_NAMES).size===G.K.GT_NAMES.length);
 });
 
@@ -193,29 +194,41 @@ test('founding one: the checks, the price, a land credit for a hex beside the bo
   const s=G.S.nation,t=s.gt[0];assert.equal(t.L[0].c,d.c);assert.equal(t.L[0].dp,d.id);assert.equal(t.L[0].a-t.L[0].s,6*H,'6 hours to set up');
   assert.equal(n.stock.goods-s.stock.goods,150);assert.equal(n.stock.oil-s.stock.oil,80);assert.equal(n.stock.food-s.stock.food,360);
   assert.equal(s.log[0].k,'gtfound');assert.equal(s.log[0].a,t.nm);
-  assert.match(G.gtFoundWhy(s,G.goldDeposits(NOW).find(q=>q.id!==d.id).c,NOW),/You have a gold town already\. A second comes at 50 million people\./);
+  assert.match(G.gtFoundWhy(s,G.goldDeposits(NOW).find(q=>q.id!==d.id).c,NOW),/You have a gold town already\. A second comes at 25 million people\./);
   assert.match(G.DSP_LOG.gtfound.b,/\{A1\}/);
   G.S.nation=null;
 });
 
 /* bug report VIT-FBFXN (12 Dec 2026): with one town, choosing a second deposit's hex showed nothing at all, as the offer
    was left out once the nation had all the towns it may have. Now it is there, greyed, with the reason */
-test('a second deposit with one town: the offer greyed, with how far the nation is from 50 million',()=>{
+test('a second deposit with one town: the offer greyed, with how far the nation is from 25 million',()=>{
   const D=G.goldDeposits(NOW).sort((a,b)=>b.e-a.e),d=D[0],e=D.find(q=>q.id!==d.id&&q.e-NOW>DAY);assert.ok(e,'a second deposit');
   const n=nation({pop:23.4,gt:[town(d,Math.max(d.a,NOW-DAY))]}),T=terr([{id:'me',n,hexes:[n.loc,d.c,e.c]}]);
   G.TERR=T;G.S.nation=n;G.CS={all:[],agg:[{}]};G.TOASTS.length=0;
   const btn=(h,c=e.c)=>{const m=new RegExp(`<button[^>]*data-act="gt-found" data-c="${c}"[^>]*>`).exec(h);return m?m[0]:'';};
   const p=G.gtPanelHTML(e.c,NOW);
   assert.ok(btn(p),'the hex offers a gold town: '+p);assert.match(btn(p),/aria-disabled="true"/,'greyed');
-  assert.match(p,/You have a gold town already\. A second comes at 50 million people\. Aurum has 23\.4 million now\./);
-  assert.ok(!G.gtFound(e.c),'not founded');assert.match(G.TOASTS.at(-1),/A second comes at 50 million people/,'a click says why');
+  assert.match(p,/You have a gold town already\. A second comes at 25 million people\. Aurum has 23\.4 million now\./);
+  assert.ok(!G.gtFound(e.c),'not founded');assert.match(G.TOASTS.at(-1),/A second comes at 25 million people/,'a click says why');
   assert.equal(G.S.nation,n,'nothing saved');
-  assert.match(G.gtBdHTML(n,NOW),/A second gold town comes at 50 million people\. Aurum has 23\.4 million now\./,'the gold card says how far');
-  n.pop=50;const q=G.gtPanelHTML(e.c,NOW);
-  assert.ok(btn(q)&&!/aria-disabled/.test(btn(q)),'from 50 million people: open');assert.ok(!/Aurum has/.test(q));
-  n.pop=60;n.gt.push(town(e,NOW-H,{id:'2',nm:'Glitter Gulch'}));
-  const D3=G.goldDeposits(NOW).find(q=>q.id!==d.id&&q.id!==e.id&&q.e-NOW>DAY);T.owner[D3.c]=0;
-  const r=G.gtPanelHTML(D3.c,NOW);assert.match(btn(r,D3.c),/aria-disabled="true"/);assert.match(r,/You have two gold towns, the most a nation may have\./,'two towns: greyed, the most a nation may have');
+  assert.match(G.gtBdHTML(n,NOW),/A second gold town comes at 25 million people\. Aurum has 23\.4 million now\./,'the gold card says how far');
+  n.pop=25;const q=G.gtPanelHTML(e.c,NOW);
+  assert.ok(btn(q)&&!/aria-disabled/.test(btn(q)),'from 25 million people: open');assert.ok(!/Aurum has/.test(q));
+  /* each step of the ladder: two towns wait for 50 million, four for 100, and five are the most */
+  const more=D.filter(q=>q.id!==d.id&&q.id!==e.id&&q.e-NOW>DAY).slice(0,4);assert.equal(more.length,4,'four more deposits');for(const q of more)T.owner[q.c]=0;
+  n.pop=40;n.gt.push(town(e,NOW-H,{id:'2',nm:'Glitter Gulch'}));const D3=more[0];
+  let r=G.gtPanelHTML(D3.c,NOW);assert.match(btn(r,D3.c),/aria-disabled="true"/);assert.match(r,/You have two gold towns\. A third comes at 50 million people\. Aurum has 40 million now\./);
+  assert.match(G.gtBdHTML(n,NOW),/A third gold town comes at 50 million people\./);
+  n.pop=50;r=G.gtPanelHTML(D3.c,NOW);assert.ok(!/aria-disabled/.test(btn(r,D3.c)),'50 million: a third');
+  n.gt.push(town(more[1],NOW-H,{id:'3',nm:'Last Chance'}),town(more[2],NOW-H,{id:'4',nm:'Shovel Hill'}));n.pop=99;
+  assert.match(G.gtPanelHTML(more[3].c,NOW),/You have four gold towns\. A fifth comes at 100 million people\. Aurum has 99 million now\./);
+  n.pop=100;assert.ok(!/aria-disabled/.test(btn(G.gtPanelHTML(more[3].c,NOW),more[3].c)),'100 million: a fifth');
+  n.gt.push(town(more[3],NOW-H,{id:'5',nm:'Nugget Flats'}));n.pop=500;
+  r=G.gtPanelHTML(D3.c,NOW);const sixth=D.find(q=>!n.gt.some(t=>t.L[0].dp===q.id)&&q.e-NOW>DAY);T.owner[sixth.c]=0;r=G.gtPanelHTML(sixth.c,NOW);
+  assert.match(btn(r,sixth.c),/aria-disabled="true"/);assert.match(r,/You have five gold towns, the most a nation may have\./,'five towns: the most');
+  /* a save keeps five towns, and no more */
+  const norm=G.NORM_HOOKS.find(h=>/d\.gt\.slice/.test(h.toString())),m={};norm(m,{gt:[...n.gt,town(sixth,NOW-H,{id:'6',nm:'Pan Hollow'})]});
+  deq(m.gt.map(t=>t.id),['1','2','3','4','5'],'five kept through a save');
   G.S.nation=null;G.CS=null;
 });
 
@@ -308,12 +321,12 @@ test('Old Prospector, its gold pan and gold dust, How to play, and a record read
   assert.equal(A.f({n:nation({gt:[town(D0,NOW,{w:4,L:[{c:1,dp:'',s:NOW,a:NOW,x:1}]})]})}),5);
   assert.equal(G.UNLOCKS['c-goldpan'].k,'charge');assert.equal(G.UNLOCKS['p-golddust'].k,'pattern');assert.equal(G.CZ_CHB.goldpan,'a prospector’s pan');assert.ok(!('c-pickaxe' in G.UNLOCKS)&&!('pickaxe' in G.CZ_CHB),'Flag Studio’s Pickaxe (the Lode’s) is left alone');assert.equal(G.czCharge('pickaxe','#000','#fff'),'base','nor redrawn');
   assert.match(G.czPatSVG('p-golddust',3,false),/^<svg class="czp" viewBox="0 0 1000 320"/);assert.equal(G.czPatSVG('p-other'),'base');assert.match(G.czCharge('goldpan','#000','#fff'),/<path/);
-  G.S.nation=nation();const h=G.HELP_EXT.find(x=>x.k==='goldtown').body();assert.match(h,/follows the gold/);assert.match(h,/150 goods, 240 timber, 360 food, 80 oil/);assert.match(h,/re-sink the shaft/);G.S.nation=null;
+  G.S.nation=nation();const h=G.HELP_EXT.find(x=>x.k==='goldtown').body();assert.match(h,/follows the gold/);assert.match(h,/150 goods, 240 timber, 360 food, 80 oil/);assert.match(h,/re-sink the shaft/);assert.match(h,/a second at 25 million people, a third at 50, a fourth at 75 and a fifth at 100 million/);G.S.nation=null;
   const norm=G.NORM_HOOKS.find(f=>/delete n\.gt;/.test(f.toString())),r=d=>{const n={};norm(n,d);return plain(n);};
   const good={gt:[{id:'1',nm:'Glint',f:NOW,u:[{s:NOW,d:NOW+H}],fo:1,w:2,L:[{c:5,dp:'3.4',s:NOW,a:NOW+H,z:NOW+DAY,x:1,b:2.5},{c:9,dp:'',s:NOW+DAY,a:NOW+DAY,on:'host'}]}],gtr:{k:'open',t:NOW},gmr:['a','b']};
   deq(r(good),good,'a good record comes back as it was');
   deq(r({gt:[{id:'1',nm:'<b>x</b>',f:NOW,L:[{c:-1,s:1,a:1}]}],gtr:{k:'gold',t:NOW},gmr:[1,'ok']}),{gmr:['ok']},'and a bad one is cleaned');
-  assert.equal(r({gt:[1,2,3].map(i=>({...good.gt[0],id:String(i)}))}).gt.length,2,'two towns at most');
+  assert.equal(r({gt:[1,2,3,4,5,6].map(i=>({...good.gt[0],id:String(i)}))}).gt.length,5,'five towns at most');
 });
 
 /* the gold rush edict, in its own section before the desk's memo */
