@@ -19,9 +19,9 @@ const plain=v=>JSON.parse(JSON.stringify(v)),eq=(a,b)=>assert.deepEqual(plain(a)
 const RES=['food','timber','iron','oil','goods'],DAY=864e5;
 function prices(k=1){
   const c=vm.createContext({RES,cabFx:()=>({cost:k,build:1}),cxBuildK:()=>1});
-  const constants=['START_STOCK','CITY_BASE_INCOME','BUILDINGS','BTIER','CX_UG','CX_UG_MAX','CX_WALL','WH_HOURS','WH_UP_K',
+  const constants=['START_STOCK','CITY_BASE_INCOME','BUILDINGS','BTIER','CX_UG','CX_UG_MAX','CX_WALL','WH_HOURS','WH_UP_K','WH_SIZE_BANDS','WH_PER_WH','WH_PER_WH_MAX',
     'EL_COST','EL_GROW_C','EL_H','EL_GROW_H','EL_H_MAX'];
-  const functions=['bMaterialCost','bCost','bHours','bTier','bTierList','cxUpList','ugIron','cxUpQuote','cxWallList','cxWallQuote','elList','elQuote','tierQuote','whQuote','paidClean','bPaid'];
+  const functions=['bMaterialCost','bCost','bHours','bTier','bTierList','cxUpList','ugIron','cxUpQuote','cxWallList','cxWallQuote','elList','elQuote','tierQuote','whSur','whQuote','paidClean','bPaid'];
   vm.runInContext([...constants.map(n=>vars.get(n)),...functions.map(n=>fns.get(n)),
     source.match(/^BUILDINGS\.warehouse=.*$/m)[0],
     'this.start=START_STOCK;this.base=CITY_BASE_INCOME;'].join('\n'),c);
