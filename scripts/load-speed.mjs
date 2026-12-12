@@ -126,8 +126,11 @@ async function main(argv) {
   for (let n = 1; n <= 2; n++) {
     const file = join(opt.out, `result-${n}.json`);
     console.log(`\nLoad speed, round ${n}: ${runs} runs of each build, ${f.profile}, ${f.scenarios.join(' and ')}`);
-    const code = await harness(resolve(opt.base), resolve(opt.head), file, f, runs, opt.tmp);
-    if (!existsSync(file)) throw new Error(`the harness wrote no result (exit ${code})`);
+    let code = await harness(resolve(opt.base), resolve(opt.head), file, f, runs, opt.tmp);
+    /* a harness that stopped before measuring (it founds its test nation first, and a stalled page there ends it) is
+       given one more go; a second failure fails the check */
+    if (!existsSync(file)) { console.log(`\nThe harness stopped without a result (exit ${code}): once more.`); code = await harness(resolve(opt.base), resolve(opt.head), file, f, runs, opt.tmp); }
+    if (!existsSync(file)) throw new Error(`the harness wrote no result (exit ${code}), twice`);
     const j = judge(rounds(opt.out), budget);
     if (j.pass || j.short.length) break;
     if (n === 1) console.log(`\nFirst paint looked slower (${j.over.join(', ')}): measuring once more before judging.`);
