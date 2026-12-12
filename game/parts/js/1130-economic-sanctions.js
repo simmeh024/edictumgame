@@ -667,7 +667,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.OFC=()=>({O
    room's own, or one from the catalogue cut to the room), the paper along the inside of the wall, what is fixed to the
    floor, the furniture, the walls, the paint over them (a mask that keeps their shading), what hangs above, and over it
    all the nation's flags, arms and leader, which move with the pieces that carry them. */
-const OFC_DV='4',OFC_PMAX=48,OFC_SNAP=10;
+const OFC_DV='5',OFC_PMAX=48,OFC_SNAP=10;
 /* the six achievement sets and the achievements that open them */
 const OFC_SETS={tea:'dip-pax',launch:'sp-two',sea:'ds-seas',forum:'asm-senate',curio:'mus-wonder',bank:'eco-hard'};
 /* twenty-five pieces that come with one answer to an edict (Dec 2026): the edict, the answer (its place in o), the
@@ -728,7 +728,11 @@ function ofcDecPrep(j){
 }
 const ofcPd=(J,r,k)=>(J&&(J.cat[k]||(J.rooms[r]&&J.rooms[r].by[k])))||null;
 /* locked: a piece of an achievement set the nation has not earned, or one that comes with an edict it does not hold */
-const ofcHasSet=(n,s)=>!!(n&&n.ach&&OFC_SETS[s]&&n.ach[OFC_SETS[s]]);
+/* the complete offices that come with a gift, not an achievement: the Winter Lodge, the third box of the 500-nation gift
+   (n.m500 bit 4, public, so visitors see it): whether a nation has it, and how one gets it */
+const OFC_GIFT_SETS={winter:{has:n=>!!n&&Number.isInteger(n.m500)&&(n.m500&4)===4,how:'A gift to the first 500 nations',
+  text:'A gift to the nations that were here when Edictum reached 500 nations: the third box of the 500-nation gift.'}};
+const ofcHasSet=(n,s)=>OFC_GIFT_SETS[s]?OFC_GIFT_SETS[s].has(n):!!(n&&n.ach&&OFC_SETS[s]&&n.ach[OFC_SETS[s]]);
 const ofcLk=(n,o)=>!!(o&&((o.lock&&!ofcHasSet(n,o.lock))||(o.ed&&!ofcEdHas(n,o.ed))||(o.m4&&!ofcM4Has(n))));
 /* what NORM keeps of a nation's arrangement */
 function ofcDecClean(o,r){
@@ -1016,17 +1020,23 @@ function ofeSwatch(o,on,lk,act,v,inner,title){
 }
 /* the title of the edict a piece comes with ('' for any other piece) */
 function ofcEdT(k){const e=OFC_ED[k],is=e&&typeof ISSUE_BY_ID==='object'&&ISSUE_BY_ID[e[0]];return is&&is.t?String(is.t):'';}
-function ofeEarn(o){const J=ofeJ(),s=o&&o.lock&&J.set[o.lock];if(o&&o.m4)return 'A gift to the first 400 nations';if(o&&o.ed){const t=ofcEdT(o.ed);return t?`An answer to “${t}”`:'An answer to an edict';}return s?`Earn ${s.ach.name}`:'';}
+function ofeEarn(o){const J=ofeJ(),s=o&&o.lock&&J.set[o.lock];if(o&&o.m4)return 'A gift to the first 400 nations';if(s&&OFC_GIFT_SETS[s.id])return OFC_GIFT_SETS[s.id].how;if(o&&o.ed){const t=ofcEdT(o.ed);return t?`An answer to “${t}”`:'An answer to an edict';}return s?`Earn ${s.ach.name}`:'';}
 function ofeCap(o,lk){const t=o.ed&&ofcEdT(o.ed);return `<span class="ofe-cap">${esc(o.label)}</span>${lk?`<span class="ofe-earn">${esc(ofeEarn(o))}</span>`:t?`<span class="ofe-set">From “${esc(t)}”</span>`:o.set?`<span class="ofe-set">${esc(o.set)}</span>`:''}`;}
 function ofeTabBody(n){
   const J=ofeJ(),d=OFE.d,R=J.rooms[d.r],lk=o=>ofcLk(n,o),th=(f,a)=>`<img src="${OFC_DIR}${f}?v=${OFC_DV}" alt="" loading="lazy" decoding="async"${a||''}>`;
   const own=(act,on,lbl)=>`<button type="button" class="ofe-it ofe-own${on?' on':''}" data-ofe="${act}" data-v="" aria-pressed="${on}"><span class="ofe-ownp" aria-hidden="true">${esc(OFC_ROOMS[d.r][0])}</span><span class="ofe-cap">${esc(lbl)}</span>${on?'<span class="ofe-use">In use</span>':''}</button>`;
   const t=OFE.tab;
-  if(t==='sets')return `<p class="hint ofe-hint">Six complete offices, each the reward of an achievement. Try one on before you earn it: only you see it, and saving leaves it out.</p>`+J.sets.map(s=>{
-    const has=ofcHasSet(n,s.id),tier=s.tier==='x'?'Prismatic':'Platinum';
-    return `<div class="ofe-setc" style="--sd:${safeColor(s.dot,'#555')};--sc0:${safeColor(s.chip[0],'#eee')};--sc1:${safeColor(s.chip[1],'#333')}"><div class="ofe-seth"><b>${esc(s.name)}</b><span class="ofe-tier ofe-t${s.tier==='x'?'x':'p'}">${tier}</span></div>
-    <p class="ofe-setw">${esc(s.cat)} · ${esc(s.ach.name)}</p><p class="hint">${esc(s.ach.text)}</p>
-    <div class="row ofe-seta"><span class="ofe-got${has?' on':''}">${has?'Earned':'Not yet earned'}</span><button type="button" class="btn small${has?'':' ghost'}" data-ofe="set" data-v="${esc(s.id)}">${has?'Furnish with it':'Try it on'}</button></div></div>`;}).join('');
+  if(t==='sets'){
+    const gs=J.sets.filter(s=>OFC_GIFT_SETS[s.id]).length,num=k=>['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten'][k]||String(k);
+    const lead=gs?num(J.sets.length-gs).toLowerCase()+' the reward of an achievement, '+num(gs).toLowerCase()+' a gift':'each the reward of an achievement';
+    /* a set that is a gift comes first once it is the nation’s, else after those of the achievements */
+    const order=J.sets.filter(s=>OFC_GIFT_SETS[s.id]&&ofcHasSet(n,s.id)).concat(J.sets.filter(s=>!OFC_GIFT_SETS[s.id]),J.sets.filter(s=>OFC_GIFT_SETS[s.id]&&!ofcHasSet(n,s.id)));
+    return `<p class="hint ofe-hint">${num(J.sets.length)} complete offices: ${lead}. Try one on before it is yours: only you see it, and saving leaves it out.</p>`+order.map(s=>{
+    const has=ofcHasSet(n,s.id),G=OFC_GIFT_SETS[s.id],tier=G?'Gift':s.tier==='x'?'Prismatic':'Platinum',tc=G?'g':s.tier==='x'?'x':'p',got=has?(G?'Yours':'Earned'):(G?'Not yours':'Not yet earned');
+    return `<div class="ofe-setc" style="--sd:${safeColor(s.dot,'#555')};--sc0:${safeColor(s.chip[0],'#eee')};--sc1:${safeColor(s.chip[1],'#333')}"><div class="ofe-seth"><b>${esc(s.name)}</b><span class="ofe-tier ofe-t${tc}">${tier}</span></div>
+    <p class="ofe-setw">${esc(s.cat)} · ${esc(G?G.how:s.ach.name)}</p><p class="hint">${esc(G?G.text:s.ach.text)}</p>
+    <div class="row ofe-seta"><span class="ofe-got${has?' on':''}">${got}</span><button type="button" class="btn small${has?'':' ghost'}" data-ofe="set" data-v="${esc(s.id)}">${has?'Furnish with it':'Try it on'}</button></div></div>`;}).join('');
+  }
   if(t==='floor')return `<div class="ofe-grid">${own('floor',!d.f,'The room’s own')}${J.floors.map(f=>ofeSwatch(f,d.f===f.id,lk(f),'floor',f.id,th('th_floor_'+f.id+'.webp')+ofeCap(f,lk(f)),f.label)).join('')}</div>`;
   if(t==='walls'){
     const pp=p=>`<svg viewBox="0 0 60 40" aria-hidden="true"><defs>${ofcPaperPat('ofeP'+p.id,p)}</defs><rect width="60" height="40" fill="url(#ofeP${p.id})"/></svg>`;

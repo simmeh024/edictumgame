@@ -840,6 +840,14 @@
   "group": 4
  },
  {
+  "suite": "milestone-500",
+  "name": "The 500-nation gift, its three boxes: supplies, the Quingenary regalia and the Winter Lodge office",
+  "script": "test:milestone-500",
+  "functions": false,
+  "fx": false,
+  "group": 4
+ },
+ {
   "suite": "milestone-cz83",
   "name": "The 8.3 billion citizens gift: its chat line and button, the box, 8.3 Billion, I Was Here and the Multitudo pattern",
   "script": "test:milestone-cz83",

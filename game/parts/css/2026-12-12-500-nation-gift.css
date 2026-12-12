@@ -1,0 +1,18 @@
+/* the 500-nation gift: three boxes, the Winter Lodge's across the bottom */
+.m500{max-width:580px}
+.m500-b1 .m50-body{background:#3f2a1c}.m500-b1 .m50-lid{background:#5c3d26}
+.m500-b2 .m50-body{background:#0a4a30}.m500-b2 .m50-lid{background:linear-gradient(135deg,#1c8a59,#0f6442 45%,#24a06a)}.m500-b2 .m50-rib{background:#e2c15c}.m500-b2 .m50-bow{border-color:#e2c15c}
+.m500-b4 .m50-body{background:linear-gradient(#cfe6f2,#9fc6dc)}.m500-b4 .m50-lid{background:#eef6fb;box-shadow:inset 0 -3px 0 rgba(95,151,184,.35)}.m500-b4 .m50-rib{background:#b3262e}.m500-b4 .m50-bow{border-color:#b3262e}
+.m500 .m100-gift.m500-wide{grid-column:1/-1}
+.m500 .m500-ep{background:#0f6442;color:#f4e7b8;border-color:#e2c15c}
+.m500-ofc{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 6px;text-align:center}
+.m500-ofc li{flex-direction:column;justify-content:flex-start;gap:2px;line-height:1.2}
+.m500-ofc b{font-size:12px}.m500-ofc small{font-size:10.5px;opacity:.75}
+.m500-op{display:flex;align-items:center;justify-content:center;width:100%;height:56px}
+.m500-op img{max-width:100%;max-height:56px;object-fit:contain}
+.m500-op svg{width:64px;height:48px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.m500-paint{display:block;width:64px;height:48px;border-radius:3px;background:#b7d0e2;box-shadow:0 0 0 1px rgba(0,0,0,.15),inset 0 -12px 18px rgba(255,255,255,.35)}
+.m500 .m500-noofc{margin:6px 0 0;font-size:12px}
+@media (max-width:420px){.m500-ofc{grid-template-columns:repeat(2,minmax(0,1fr))}.m500-op{height:48px}.m500-op img{max-height:48px}}
+/* Redecorate: a set that is a gift, not an achievement's */
+.ofe-tier.ofe-tg{background:linear-gradient(135deg,#eef6fb,#b7d0e2);color:#1f4566;border-color:#7fa6c2}
