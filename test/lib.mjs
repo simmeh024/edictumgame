@@ -59,8 +59,9 @@ export async function player(tag, opts = {}) {
     ...(opts.ua ? { userAgent: opts.ua, isMobile: /Mobile/.test(opts.ua), hasTouch: /Mobile/.test(opts.ua) } : {}) });
   /* nothing from the internet: Google's fonts, and the Auth emulator's Google sign-in page's stylesheet and script from
      unpkg.com, which that page does without (window.mdc &&). Waiting on unpkg made the sign-in tests time out on CI
-     (phone-google and once, 19 Nov 2026: the page's load event never came) */
-  await ctx.route(/^https:\/\/(fonts\.(googleapis|gstatic)\.com|unpkg\.com)\//, r => r.abort());
+     (phone-google and once, 19 Nov 2026: the page's load event never came). Nor GitHub's API, which the admin Overview's
+     release-train card asks (a test that wants it answers it with page.route, which comes first) */
+  await ctx.route(/^https:\/\/(fonts\.(googleapis|gstatic)\.com|unpkg\.com|api\.github\.com)\//, r => r.abort());
   if (opts.block) await ctx.route(opts.block, r => r.abort());
   await ctx.addInitScript(([cap, gap, desk, crisis, guide, snail]) => {
     /* the first steps' guide (game/edictum.html, ntrNew) has tests of its own; elsewhere its card and panels stay away */

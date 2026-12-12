@@ -2,7 +2,7 @@
    Settings › Letters by post (src/shim.js mail; functions/mail.js). The address lives only on the server; this card
    asks for it each time Settings opens. Things this nation does to another player's nation (a letter, a war, a deal)
    leave a ping (mail.ping) that the hourly mail job may turn into a letter for that player, if they asked for one. */
-const ML_KINDS=[['msg','Letters from other nations','Who wrote, never what'],['now','Each letter right away','Instead of in the hourly digest; with the kind above'],['war','War','Wars declared on you, land seized, peace made'],['dip','Diplomacy','Trade deals, alliances, matters raised'],['news','Development news','When the Edictum team posts news'],['away','A reminder when I am away','Once, after 3 days without a visit'],['fc','The flag competition','When your entry still needs you to score flags']];
+const ML_KINDS=[['msg','Letters from other nations','Who wrote, never what'],['now','Each letter right away','Instead of in the hourly digest; with the kind above'],['war','War','Wars declared on you, land seized, peace made'],['dip','Diplomacy','Trade deals, alliances, matters raised'],['news','Development news','When the Edictum team posts news'],['away','A reminder when I am away','Once, after 3 days without a visit']];
 const ML_PING={war:'war',conq:'conq',peace:'peace',trade:'trade',shared:'shared',alremove:'alremove',aladmit:'aladmit',cede:'cede',hand:'cede'};
 const ML={st:null,busy:false,err:'',msg:'',email:'',code:'',edit:false,loading:false,tries:0,retryAt:0};
 /* the "Confirm in one click" button in the confirmation letter opens /?mailcode=<code>#settings: the code is taken

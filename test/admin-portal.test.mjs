@@ -127,13 +127,47 @@ test('the ticket\'s own words are what the player is told, unless the admin writ
   assert.equal(admReportWhy(null), '');
 });
 
-/* Every link in the portal's menu has an icon of its own: two pages sharing the fallback look alike, which the
-   end-to-end suite checks in the browser and this catches here, where it costs a second rather than a CI run. */
+/* The portal's menu (12 Dec 2026) is one table, ADM_NAV (2026-12-12-admin-menu.js), sorted by job. A new page has to
+   find a place in it, so the menu cannot quietly lose a page or pile them up in one group again; and every link has an
+   icon of its own: two pages sharing the fallback look alike, which the end-to-end suite checks in the browser and this
+   catches here, where it costs a second rather than a CI run. */
+const navTable = () => {
+  const at = html.indexOf('const ADM_NAV=['); assert.ok(at >= 0, 'the menu table is in the game');
+  /* its names and marks, as plain data of this realm (the counts are functions, read as null) */
+  return JSON.parse(JSON.stringify(vm.runInNewContext(html.slice(at + 'const ADM_NAV='.length, html.indexOf('];\n', at) + 1))));
+};
+const quoted = s => [...s.matchAll(/'(admin(?:-[a-z]+)*)'/g)].map(m => m[1]);
+test('the admin menu: nine groups by job, every page of the portal in one of them, eight at most a group', () => {
+  const nav = navTable();
+  assert.deepEqual(nav.map(G => G.l), ['Today', 'Players', 'Moderation', 'Support', 'Numbers', 'Events', 'World', 'Publishing', 'System']);
+  const home = nav.flatMap(G => G.items.filter(it => it[3] !== 'also').map(it => it[0]));
+  assert.equal(new Set(home).size, home.length, 'each page has one home');
+  for (const G of nav) {
+    assert.ok(G.items.length <= 8, G.l + ' holds eight pages at most');
+    for (const it of G.items.filter(it => it[3] === 'also')) assert.ok(home.includes(it[0]), it[0] + ', a second way in, has a home too');
+  }
+  /* the portal's pages: ADM_PAGES, the list made from it and every page pushed on later */
+  const views = new Set([...quoted(grab(/const ADM_PAGES=\[[^\]]*\]/, 'ADM_PAGES')), ...quoted(grab(/const ADM_EXTRA=\[[^\]]*\]/, 'ADM_EXTRA')),
+    ...quoted(grab(/const ADM_VIEWS=ADM_PAGES\.concat\([^)]*\)/, 'ADM_VIEWS')), ...[...html.matchAll(/ADM_VIEWS\.push\(([^)]*)\)/g)].flatMap(m => quoted(m[1]))]);
+  assert.deepEqual([...views].filter(v => !home.includes(v)), [], 'every page of the portal is in the menu');
+  assert.deepEqual(home.filter(v => !views.has(v)), [], 'and the menu names no page the portal lacks');
+  /* Bug reports is the one page with a second way in, under Support */
+  assert.deepEqual(nav.flatMap(G => G.items.filter(it => it[3] === 'also').map(it => G.l + ' › ' + it[0])), ['Support › admin-bugs']);
+  /* a moderator's menu: the pages moderators may open, and the bug desk's for its moderators */
+  const mods = new Set([...quoted(grab(/const MOD_VIEWS=\[[^\]]*\]/, 'MOD_VIEWS')), ...[...html.matchAll(/MOD_VIEWS\.push\(([^)]*)\)/g)].flatMap(m => quoted(m[1]))]);
+  const forMods = nav.flatMap(G => G.items.filter(it => it[4] === 'm').map(it => it[0]));
+  assert.deepEqual(forMods.filter(v => !mods.has(v)), [], 'moderators are shown only pages they may open');
+  assert.deepEqual(forMods, ['admin-triage', 'admin-reports', 'admin-chat', 'admin-flagup', 'admin-ambnotes', 'admin-council']);
+  assert.deepEqual([...new Set(nav.flatMap(G => G.items.filter(it => it[4] === 'd').map(it => it[0])))], ['admin-bugs']);
+  /* every page answers to some words in the search box */
+  const words = grab(/const ADM_NAV_WORDS=\{[\s\S]*?\};/, 'ADM_NAV_WORDS');
+  assert.deepEqual(home.filter(v => !words.includes(v === 'admin' ? '\n  admin:' : `'${v}':`)), [], 'every page has its words');
+  /* the banknote design guide is gone from the portal */
+  assert.ok(!views.has('admin-notes') && !html.includes('cuGuideHTML'));
+});
 test('every page in the admin menu has an icon of its own', () => {
-  const at = html.indexOf('function admShell(');
-  const body = html.slice(at, html.indexOf('\nfunction ', at + 10));
-  const tabs = [...new Set([...body.matchAll(/tab\('([a-z-]+)'/g)].map(m => m[1]))];
-  assert.ok(tabs.length > 20, 'the menu was found');
+  const tabs = [...new Set(navTable().flatMap(G => G.items.map(it => it[0])))];
+  assert.ok(tabs.length > 30, 'the menu was found');
   const literal = html.slice(html.indexOf('const ADM_ICONS={'));
   const keys = new Set([...literal.slice(0, literal.indexOf('\nfunction admShell')).matchAll(/^\s*'?([a-z-]+)'?:/gm)].map(m => m[1]));
   /* the pages that are added further down the file bring their own icon with them */

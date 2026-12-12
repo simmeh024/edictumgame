@@ -96,7 +96,7 @@ async function dkIuSet(id,k,v){
   const L=a=>(DK_IMP.concat(DK_URG).find(x=>x[0]===a)||['',''])[1];
   try{const api=await bgApi();const it=await api.staffSave(id,d,p?{k:'e',x:`set impact × urgency: ${L(st.imp)} × ${L(st.urg)}, so the priority is ${p}`}:null);b.staff=Object.assign({},b.staff,d);if(it)dkLogAdd(b,it);
     BGA.act=p?`Priority ${p}, from ${L(st.imp)} × ${L(st.urg)}.`:'';}
-  catch(e){b.staff=Object.assign({},b.staff,{[k]:was});BGA.act='That did not work: '+((e&&(e.code||e.message))||'unknown error')+'.';}
+  catch(e){b.staff=Object.assign({},b.staff,{[k]:was});BGA.act='That did not work: '+dkErrSay(e)+'.';}
   render();
 }
 async function dkPrSave(id){
@@ -106,7 +106,7 @@ async function dkPrSave(id){
   DKX.prBusy[id]=true;delete DESK.sel['dk-pr-'+id];
   try{const api=await bgApi();const it=await api.staffSave(id,{pr:n},{k:'e',x:n?'linked pull request #'+n:'took the pull request off'});b.staff=Object.assign({},b.staff,{pr:n});dkLogAdd(b,it);
     BGA.act=n?`Linked to pull request #${n}.`:'The pull request was taken off.';}
-  catch(e){BGA.act='That did not work: '+((e&&(e.code||e.message))||'unknown error')+'.';}
+  catch(e){BGA.act='That did not work: '+dkErrSay(e)+'.';}
   DKX.prBusy[id]=false;render();
 }
 /* the Playbook's clocks: everyone on the desk reads them, the admins change them */

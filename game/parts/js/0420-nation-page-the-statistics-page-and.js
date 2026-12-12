@@ -761,7 +761,6 @@ function fsBar(n,f){
   <div class="cst-g">${fsAl?'':`${b('tab','Versions'+(V.length?` (${V.length})`:''),null,'Saved versions, and the flags flown before','hist')}
   <label class="cst-sel"><span class="u-sr">Remix</span><select data-fst-sel="remix"${rem.length?'':' disabled'}><option value="">${rem.length?'Remix a neighbour’s flag…':'No flags to remix yet'}</option>${rem.map(x=>`<option value="${esc(x.id)}">${esc(x.n.name)}</option>`).join('')}</select></label>`}${b('surprise','🎲 Surprise me',null,fsAl?'A new banner; locked parts stay':'A new flag from your nation’s seed; locked parts stay')}${fsAl?'':b('guide','✦ Guide me',FS.guide>=0,'Design a flag in five steps')}</div>
   <div class="cst-g">${b('svg','Export SVG')}${b('png','PNG')}${b('keys','⌨ Keys',FS.keys,'Keyboard shortcuts (?)')}</div>
-  ${fsAl||(typeof flcGone==='function'&&flcGone())?'':`<div class="cst-g">${b('comp','Use in the competition',null,'Make this the design you enter in the monthly flag competition')}</div>`}
   </div>
   <div class="cst-g fs-save"><button type="button" class="cst-b" data-fst="discard"${czFlagDirty()?'':' disabled'}>Discard</button><button type="button" class="cst-b cst-pri" id="c-flag-save" data-fst="save">${fsAl?'Save banner':'Save flag'}</button></div><button type="button" class="cst-b" id="fs-close" data-fst="close" aria-label="Close the Flag Studio">✕</button></div>`;
 }
@@ -901,7 +900,7 @@ function fsRight(n,f){
   else if(tab==='mean')b=fsMeanHTML(f,n);
   else if(tab==='up')b=fuTabHTML(f,n);
   else if(tab==='var')b=`<p class="hint">Each variant comes from your flag and follows it when you change it.</p>${fsVariants(f,n).map(([k,l,d,s])=>`<figure class="fs-vfig">${s.replace('<svg','<svg class="fs-vbig"')}<figcaption><b>${esc(l)}</b><br><span class="hint">${esc(d)}</span></figcaption></figure>`).join('')}`;
-  else b=`${typeof flcGone==='function'&&flcGone()?`<div class="cst-row"><span class="cst-lab">Certamen</span><button type="button" class="cst-b cst-out" data-fst="ct">Open Certamen</button><span class="hint">Flags now compete in Vexillum, one week of every Certamen season, which enters the flag your nation flies. Save this design to fly it.</span></div>`:`<div class="cst-row"><span class="cst-lab">The flag competition</span><button type="button" class="cst-b cst-pri" data-fst="comp">Use this design in the competition</button><span class="hint">It becomes your entry’s draft on the Flag Competition page, where you enter it. Judging is blind, so it must differ from the flag your nation flies.</span></div>`}
+  else b=`<div class="cst-row"><span class="cst-lab">Certamen</span><button type="button" class="cst-b cst-out" data-fst="ct">Open Certamen</button><span class="hint">Flags compete in Vexillum, one week of every Certamen season, which enters the flag your nation flies. Save this design to fly it.</span></div>
     <div class="cst-row"><span class="cst-lab">One look</span><button type="button" class="cst-b cst-out" data-fst="look">Give the banknotes and coins this flag’s colours</button><span class="hint">The notes take the first two colours, and the coins carry the flag.</span></div>
     <div class="cst-row"><span class="cst-lab">Export</span><div class="cst-seg"><button type="button" class="cst-b cst-out" data-fst="svg">SVG</button><button type="button" class="cst-b cst-out" data-fst="png">PNG</button></div></div>
     ${fsShareRow()}`;
@@ -965,8 +964,6 @@ function fsLook(){
   const n=fsN(),f=S.czFlag,m=clone(n),cur=Object.assign({},m.cur||{});cur.note=Object.assign({},cur.note,{c1:safeColor(f.c[0],'#1D6A5C'),c2:safeColor(f.c[1],'#6A3DB3')});cur.coin=Object.assign({},cur.coin,{emb:'flag'});
   const cl=cuClean(cur);if(cl)m.cur=cl;commit(m);toast('Your banknotes now print in the flag’s first two colours, and the coins carry the flag.');
 }
-function fsComp(){const n=fsN();if(typeof flcDraft!=='function'){toast('The flag competition is not open here.');return;}flcDraft();FLC.draft=flagNorm(clone(S.czFlag),n);delete FLC.draft.mn;flcKeep();
-  if(flcCanon(FLC.draft)===flcCanon(n.flag))toast('The competition draft is your flying flag. Change something before you enter: judging is blind.');else toast('This design is your competition draft. Enter it on the Flag Competition page.');}
 /* where a dragged part snaps: its centre, or a layer's edges, to the flag's centre, thirds, quarters, canton and
    edges, and to the other layers' centres and edges (flag units) */
 function fsSnapTo(f,k,x,y){
@@ -1041,7 +1038,7 @@ document.addEventListener('click',e=>{
   if(a==='open'){e.preventDefault();fsOpen();return;}if(!FS.on)return;
   const L=()=>S.czFlag.layers||(S.czFlag.layers=[]);
   /* a banner keeps none of a nation's flag's own things: versions, the competition, palettes, the guide */
-  if(fsAl&&['comp','look','vsave','vload','vcmp','vdel','hload','pal','palsave','guide','gpal'].includes(a))return;
+  if(fsAl&&['look','vsave','vload','vcmp','vdel','hload','pal','palsave','guide','gpal'].includes(a))return;
   switch(a){
     case 'close':fsClose();break;case 'undo':fsUndo();break;case 'redo':fsRedo();break;case 'jump':while(FS.hist.length>+el.dataset.i)fsUndo();break;
     case 'guides':case 'check':FS[a]=!FS[a];fsPaint();break;
@@ -1050,7 +1047,7 @@ document.addEventListener('click',e=>{
     case 'save':if(fsAl){alFsSave();break;}if(czFlagSave()){S.czFlag=clone(S.nation.flag);S.czFlagBase=JSON.stringify(S.nation.flag);FS.hist=[];FS.fut=[];if(FS.guide>=0)fsGuideDone();fsPaint();}break;
     case 'svg':fsExport('svg');break;case 'png':fsExport('png');break;case 'xs':fsShareSize(v);break;
     case 'surprise':fsSurprise();break;case 'slock':FS.locks[v]=!FS.locks[v];fsPaint();break;
-    case 'comp':fsComp();break;case 'ct':fsClose();go('certamen');break;case 'look':fsLook();break;
+    case 'ct':fsClose();go('certamen');break;case 'look':fsLook();break;
     case 'pick':if(/^l\d+$/.test(k))fsPickLayer(fsLI(k),e.shiftKey||e.ctrlKey||e.metaKey);else{FS.sel=k;FS.multi.clear();}fsPaint();break;case 'lock':FS.lock[k]=!FS.lock[k];fsPaint();break;
     /* round four */
     case 'more':FS.more=!FS.more;fsPaint();document.querySelector('#fg-st [data-fst="more"]')?.focus({preventScroll:true});break;

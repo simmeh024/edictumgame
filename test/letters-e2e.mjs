@@ -279,7 +279,7 @@ await A.selectOption('#dm-af', '');
 // the admin's Letter statistics: counts only
 await setClaims(uidB, { admin: true }); await B.reload(); await ready(B);
 await B.waitForSelector('.side-who .adm-pill', { timeout: 45000 }); await B.click('.side-who .adm-pill');
-check('the admin portal lists Letter statistics under World', await until(async () => /Letter statistics/.test(await text(B, '.adm-nav-group[aria-label="World"]'))));
+check('the admin portal lists Letters under Numbers', await until(async () => /Letters/.test(await text(B, '.adm-nav-group[aria-label="Numbers"]'))));
 await B.click('.adm-nav [data-v="admin-letters"]');
 const all = await letters(), sent = new Set(all.map(l => l.by + '~' + l.id.split('~')[2])).size;
 const kpi = async l => B.evaluate(l => { const k = [...document.querySelectorAll('.adm-kpi')].find(x => x.querySelector('span').textContent === l); return k ? k.querySelector('b').textContent.replace(/\D/g, '') : null; }, l);

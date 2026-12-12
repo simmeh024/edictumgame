@@ -1092,8 +1092,15 @@ document.addEventListener('keydown',e=>{if(/^(PageUp|PageDown|Home|End|ArrowUp|A
 document.addEventListener('pointerdown',e=>{const R=document.documentElement;if(e.target===R&&e.clientX>=R.clientWidth)scqHand();},{capture:true,passive:true});
 document.addEventListener('scroll',()=>{const t=performance.now();if(t-SCQ.hand<1200)SCQ.at=t;},{capture:true,passive:true});
 let mapIO=null;const MAP_WARM={on:false};
+/* the page's own sections, which layout.css has the browser skip while they are off screen (content-visibility) */
+const CV_HOST='.main .wrap>section.section,.main .wrap>.nation-grid';
 function mapFar(cv){
   if(!window.IntersectionObserver)return false;
+  /* a map whose whole section lies more than a screen above or two below the window is far, by the rule below, without
+     asking the canvas: asking it (checkVisibility, its box) had the browser style and lay out the skipped section, 0.15 s
+     in the first frame on a slow phone (load speed, idea 3, 12 Dec 2026). The section's own box is laid out already */
+  const host=cv.closest(CV_HOST);
+  if(host){const h=host.getBoundingClientRect(),vh=window.innerHeight||0;if(vh&&h.height&&(h.bottom<-vh||h.top>2*vh))return true;}
   if(cv.checkVisibility&&cv.checkVisibility()&&!cv.checkVisibility({contentVisibilityAuto:true}))return true;
   const r=cv.getBoundingClientRect(),vh=window.innerHeight||0,vw=window.innerWidth||0;if(!r.width||!r.height||!vh)return false;
   return r.bottom<-vh||r.top>2*vh||r.right<-vw||r.left>2*vw;
@@ -1421,7 +1428,7 @@ function mapPanel0(){
       <div class="row" style="margin-top:16px"><button class="btn ghost" data-act="map-desel">Back to ${esc(n.name)}</button></div>`;
     return wm+`<p class="eyebrow">${x.npc?'Computer-run nation':'Player nation'}</p><div class="mp-nat"><span class="mflag">${flagSVG(x.n.flag,'Flag of '+x.n.name)}</span><h2 class="mp-h">${esc(x.n.name)}</h2></div>
       <p class="muted">${esc(fullName(x.n))} · ${esc(classify(x.n.s))}</p>
-      <dl class="mp-dl"><div><dt>Population</dt><dd>${fmtPop(popNow(x.n))}</dd></div><div><dt>Land area</dt><dd>${fmtArea(T.count[i])}</dd></div><div><dt>Army</dt><dd>${brig(x.n)}</dd></div><div><dt>Alliance</dt><dd>${esc(allianceName(x.id))}</dd></div><div><dt>Location</dt><dd>${esc(cap1(landName(x.cap)))}</dd></div><div><dt>Borders</dt><dd>${nbLinks(i)}</dd></div></dl>
+      <dl class="mp-dl"><div><dt>Population</dt><dd>${fmtPop(popNow(x.n))}</dd></div><div><dt>Land area</dt><dd>${fmtArea(T.count[i])}</dd></div><div><dt>Army</dt><dd>${armyHid(x)?CLS_BAR:brig(x.n)}</dd></div><div><dt>Alliance</dt><dd>${esc(allianceName(x.id))}</dd></div><div><dt>Location</dt><dd>${esc(cap1(landName(x.cap)))}</dd></div><div><dt>Borders</dt><dd>${nbLinks(i)}</dd></div></dl>
       ${warControls(x)}
       <div class="row" style="margin-top:16px"><button class="btn ghost" data-act="visit" data-id="${esc(x.id)}">View nation</button><button class="btn ghost" data-act="spy-go" data-id="${esc(x.id)}">Send a spy</button><button class="btn ghost" data-act="trade-go" data-id="${esc(x.id)}">Trade</button><button class="btn ghost" data-act="dm-open" data-id="${esc(x.id)}">Message</button><button class="btn ghost" data-act="map-desel">Back to ${esc(n.name)}</button></div>`;
   }

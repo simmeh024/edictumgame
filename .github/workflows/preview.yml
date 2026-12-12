@@ -71,8 +71,6 @@ jobs:
         run: node tools/forbidden-rules.mjs --check
       - name: Guest recovery and authoritative politics
         run: npm run test:civic
-      - name: The flag competition on the emulators
-        run: npm run test:flagcomp
       - name: Certamen on the emulators
         run: npm run test:certamen
       - name: Flag Studio uploads on the emulators

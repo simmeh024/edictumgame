@@ -244,7 +244,8 @@ export function months(p) {
      picks {periodStart: cosmetic}: the Chancery Club's monthly picks
      now   the server's time: which paid months to keep for picking (without it, the last three)
      comp  {at, until}: a membership an admin granted for free (shopComp/{uid}), counted like a paid one
-     prizes [when]: months of the Club won in the game (shopPrize/{uid}: the flag competition), each when it was won
+     prizes [when]: months of the Club won in the game (shopPrize/{uid} m: the flag competition of November 2026), each
+           when it was won
      weekPrizes [when]: weeks of the Club won in Certamen (shopPrize/{uid} d7), each when it was won
      fgift {p, at}: the pack a founder chose as the thank-you gift (shopFGift/{uid}), owned from then while the Founder's
            Package is; a payment for the same pack made after the choice is a second payment, and refunded (in a basket,

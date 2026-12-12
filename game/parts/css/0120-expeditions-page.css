@@ -218,7 +218,7 @@ button.ds-pr:hover{border-color:var(--accent)}
 .xp-lo.xp-o-found,.xp-lo.xp-o-t3,.xp-lo.xp-o-t2{color:var(--accent)}
 .xp-lo.xp-o-lost,.xp-lo.xp-o-t0{color:var(--down)}
 .xp-lo.xp-o-wait{color:var(--ink)}
-/* the outfitters, lost places and the second team */
+/* the outfitters, lost places and the second team (.xp-team: not .xp-t2, the fleeting odds colour above) */
 .xp-side{flex:2 1 340px;display:flex;flex-direction:column;gap:16px;min-width:0;align-self:stretch}
 .xp-side .xp-mapc{flex:none}
 .xu{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:16px 16px 4px}
@@ -277,10 +277,10 @@ button.ds-pr:hover{border-color:var(--accent)}
 .xp-item.xp-tease{border-style:dashed;background:transparent}
 .xp-item.xp-tease h3{margin:0;font-size:16px;font-weight:650}
 .xp-lg-l{fill:var(--sheet);stroke:#c99a1e;stroke-width:1.6}
-.xp-t2{margin-top:2px;padding-top:14px;border-top:1px solid var(--rule);display:flex;flex-direction:column;gap:10px}
+.xp-team{margin-top:2px;padding-top:14px;border-top:1px solid var(--rule);display:flex;flex-direction:column;gap:10px}
 .xp-t2-x{font-size:14.5px;color:var(--ink-2);line-height:1.5}
 .xp-t2-x b{color:var(--ink)}
-.xp-t2 .bar{height:6px;margin:0}
+.xp-team .bar{height:6px;margin:0}
 .xp-bnote{color:var(--accent)}
 .bld-e .xp-bnote{display:block;margin-top:3px}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .xp-glyph.gold,:root:not([data-theme="light"]) .xp-eb-g{color:#f0c445}}

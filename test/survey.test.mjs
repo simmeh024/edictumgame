@@ -204,7 +204,7 @@ test('wired in: the accounts op, the console op, the shim, the game, the rules, 
   assert.ok(admin.indexOf("d.op === 'survey'") > admin.indexOf("if (d.op === 'setMod')"), 'admins only, never moderators');
   assert.match(shim, /n === 'survey' \? surveyApi : /);
   assert.ok(!/match \/(svy|svCfg)\//.test(rules), 'no player reads or writes the survey’s records');
-  assert.match(html, /tab\('admin-survey','Player survey'\)/);
+  assert.match(html, /\['admin-survey','Player survey'\]/);
   assert.match(html, /UNLOCKS\['c-ballot'\]=\{k:'charge',n:'Ballot box',src:'ach',tw:'e-ballot'\}/);
   assert.match(html, /achDef\('dip','dip-survey','b','Speak Your Mind'/);
   assert.match(read('../src/privacy.html'), /<li id="survey">/);assert.match(read('../src/privacidad.html'), /<li id="survey">/);

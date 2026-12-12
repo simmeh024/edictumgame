@@ -56,6 +56,11 @@ the same page, byte for byte. See `docs/game-source.md`.
 - **A branch from before the split:** during `git merge origin/main`, run `node scripts/game-port.mjs`. It carries the
   branch's changes to `game/edictum.html` into the parts.
 - **The whole page in one file**, to read or search: `npm run game:join` writes it (git ignores it).
+- **A new admin portal page** goes into the menu table `ADM_NAV` (`game/parts/js/2026-12-12-admin-menu.js`), in the
+  group for its job: Today (what to look at first), Players, Moderation, Support, Numbers, Events, World (regions and
+  the map), Publishing or System. Give it words for the search box (`ADM_NAV_WORDS`) and an icon (`ADM_ICONS`). Mark it
+  `'m'` only if moderators may open it (`MOD_VIEWS`). No group holds more than eight pages:
+  `test/admin-portal.test.mjs` fails a page left out of the menu, a group over eight, or a page without an icon.
 
 ## Merging
 

@@ -55,32 +55,51 @@ test('a poll’s closing day reads back as the day it was saved, west and east o
 test('the editor reads the closing day with nweDay', () => {
   assert.match(fn('nweOpen'), /pend:p&&p\.pl&&p\.pl\.end\?nweDay\(p\.pl\.end\):''/);
 });
+/* the render wrapper as written, in a fake browser: a box taken out of the page forgets its scroll, as Chrome's does, and
+   the page drawn without the box is shorter, so render's own scroll back stops at the bottom (clamped) */
+const NWE_WRAP = (() => { const at = html.indexOf('const NWE_TYPE='), end = html.indexOf('})(render);', at) + '})(render);'.length; return at > 0 && end > at ? html.slice(at, end) : ''; })();
+function runWrapper(sel, typed, o = {}) {
+  const ctx = vm.createContext({ log: [] });
+  vm.runInContext(`
+    const st={bold:false,italic:false,underline:false,strikeThrough:false},dom={bold:true,italic:false,underline:false,strikeThrough:false};
+    Object.assign(st,${JSON.stringify(typed)});
+    const host={appendChild:e=>{e.parentNode=host;e.scrollTop=0;log.push('moved');}};
+    const ed={isConnected:true,contains:()=>${o.focused !== false},focus:()=>{},parentNode:host,scrollTop:${o.top || 0}};
+    const window={scrollY:${o.y || 0},scrollTo:a=>{window.scrollY=Math.min(a.top,window.max());}};window.max=()=>ed.parentNode?${o.max || 0}:${o.maxOut || 0};
+    const NWE={node:ed};
+    /* kept: patched in place, the box left in its host (rpOwn); otherwise the box is out and render scrolls back */
+    let render=()=>{log.push('drawn');if(!${!!o.kept}){ed.parentNode=null;ed.scrollTop=0;const y=window.scrollY;window.scrollY=Math.min(y,window.max());}};
+    const nweCaret=()=>${JSON.stringify(sel)},nweAt=()=>{Object.assign(st,dom);log.push('caret back');},nweState=()=>log.push('toolbar');
+    const document={activeElement:{},getElementById:id=>id==='nwe-host'?host:null,queryCommandState:c=>st[c],
+      execCommand:(c,u,v)=>{if(c in st)st[c]=!st[c];}};
+    ${NWE_WRAP}
+    render();this.out={st,log,top:ed.scrollTop,y:window.scrollY};`, ctx);
+  return ctx.out;
+}
+test('a long post keeps where its box and the page were scrolled to when the page is drawn again (12 December 2026)', () => {
+  assert.ok(NWE_WRAP, 'the wrapper is there');
+  /* patched in place: the box stays in its host, nothing is moved, the caret is left alone */
+  let r = runWrapper(['t', 9, 't', 9], { bold: false }, { kept: true, top: 640, y: 900, max: 1200 });
+  assert.deepEqual(r.log, ['drawn']); assert.equal(r.top, 640); assert.equal(r.y, 900);
+  /* drawn afresh: the box goes back in, scrolled where it was, and the page where it was before render stopped short */
+  r = runWrapper(['t', 9, 't', 9], { bold: false }, { top: 640, y: 900, max: 1200, maxOut: 500 });
+  assert.equal(r.log[0], 'drawn'); assert.equal(r.log[1], 'moved'); assert.equal(r.top, 640); assert.equal(r.y, 900);
+  /* not being typed in (scrolled to read it), the same */
+  r = runWrapper(null, {}, { focused: false, top: 300, y: 700, max: 1200, maxOut: 400 });
+  assert.deepEqual(r.log, ['drawn', 'moved']); assert.equal(r.top, 300); assert.equal(r.y, 700);
+});
+test('the editor stays in its host when the page is patched, and rpOwn says so', () => {
+  assert.match(html, /const rpOwn=x=>[^\n]*classList\.contains\('nwe-body'\)/);
+});
 test('a redraw keeps what the next letters will be: Bold turned off stays off (CI, 8 December 2026)', () => {
-  /* the render wrapper as written, against a browser that forgets the typing state when the caret moves (Chrome does:
-     the post came out bold from the next heading on) */
-  const at = html.indexOf('const NWE_TYPE='), end = html.indexOf('})(render);', at) + '})(render);'.length;
-  assert.ok(at > 0 && end > at, 'the wrapper is there');
-  const run = (sel, typed) => {
-    const ctx = vm.createContext({ log: [] });
-    vm.runInContext(`
-      const st={bold:false,italic:false,underline:false,strikeThrough:false},dom={bold:true,italic:false,underline:false,strikeThrough:false};
-      Object.assign(st,${JSON.stringify(typed)});
-      const ed={isConnected:true,contains:()=>true,focus:()=>{}},host={appendChild:()=>{}};
-      const NWE={node:ed};let render=()=>log.push('drawn');
-      const nweCaret=()=>${JSON.stringify(sel)},nweAt=()=>{Object.assign(st,dom);log.push('caret back');},nweState=()=>log.push('toolbar');
-      const document={activeElement:{},getElementById:id=>id==='nwe-host'?host:null,queryCommandState:c=>st[c],
-        execCommand:(c,u,v)=>{if(c in st)st[c]=!st[c];}};
-      ${html.slice(at, end)}
-      render();this.out={st,log};`, ctx);
-    return ctx.out;
-  };
+  const run = (sel, typed) => runWrapper(sel, typed);
   /* the caret alone after "Bold news", Bold turned off: off again once the page is drawn, and the toolbar says so */
   let r = run(['t', 9, 't', 9], { bold: false });
-  assert.equal(r.st.bold, false); assert.deepEqual(r.log, ['drawn', 'caret back', 'toolbar']);
+  assert.equal(r.st.bold, false); assert.deepEqual(r.log, ['drawn', 'moved', 'caret back', 'toolbar']);
   /* Bold turned on before a plain word: on again */
   r = run(['t', 3, 't', 3], { bold: true });
   assert.equal(r.st.bold, true);
   /* text selected: the selection's own formatting, nothing set */
   r = run(['t', 1, 't', 6], { bold: false });
-  assert.equal(r.st.bold, true); assert.deepEqual(r.log, ['drawn', 'caret back']);
+  assert.equal(r.st.bold, true); assert.deepEqual(r.log, ['drawn', 'moved', 'caret back']);
 });

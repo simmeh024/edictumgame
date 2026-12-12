@@ -321,8 +321,7 @@ svg.cu-note.cu-note-v{width:28%!important;min-width:56px;height:auto!important;m
 .scs-edit-side{display:grid;gap:4px;justify-items:center;text-align:center;flex:1 1 140px;min-width:0;max-width:260px}.scs-hold{visibility:hidden}.scs-big svg.scr{height:120px;width:auto}
 @media (prefers-reduced-motion:reduce){.cst-notes{transition:none}}
 .adst-sec{margin-top:34px}
-.cug-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px 18px;margin-top:10px}.cug-f{margin:0;min-width:0}.cug-f svg{width:100%;height:auto;display:block}.cug-f figcaption{margin-top:4px}
-.cug-toks{grid-column:1/-1;display:grid;gap:6px}.cug-tok{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.cug-tok b{min-width:90px}.cug-sw{display:inline-block;width:18px;height:18px;border-radius:4px;border:1px solid var(--rule);vertical-align:middle}
+.cug-f{margin:0;min-width:0}
 .adst-sec>.h2{margin:0 0 4px}
 .adst-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px 28px;margin-top:14px}
 .adst-fig{margin:0;min-width:0}

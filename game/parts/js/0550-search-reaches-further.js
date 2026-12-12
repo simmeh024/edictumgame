@@ -25,7 +25,7 @@ navQjItems=function(query){
   if(q.length>=2){
     take(Object.entries(BUILDINGS).filter(([,B])=>B&&B.n).map(([k,B])=>of('bld:'+k,B.n,'Buildings',q.length>=4?B.d:'')).filter(Boolean),6);
     take(qjHelpSecs().map(([k,t])=>of('help:'+k,t,'How to play','help guide rules')).filter(Boolean),5);
-    const got=n.ach||{};take(ACH.filter(a=>achOn(a)&&(!a.sec||got[a.id])).map(a=>of('ach:'+a.id,a.n,'Achievements',q.length>=4?a.d:'')).filter(Boolean),6);
+    const got=n.ach||{};take(ACH.filter(a=>achOn(a)&&(!a.sec&&!a.old||got[a.id])).map(a=>of('ach:'+a.id,a.n,'Achievements',q.length>=4?a.d:'')).filter(Boolean),6);
   }
   const seen=new Set();return out.sort((a,b)=>a.s-b.s||a.i-b.i).filter(x=>!seen.has(x.v)&&seen.add(x.v)).slice(0,60);
 };

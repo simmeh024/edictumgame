@@ -54,6 +54,10 @@ await clickPast(A, '#rmb-form button[type="submit"]');
 check('B sees A’s post on the board', await until(async () => /Greetings from Aldoria/.test(await text(B, '.posts'))));
 const postsM = await restList('boards/meridian/posts');
 check('the post is its own document in boards/meridian/posts', postsM.some(p => p.fields.a.stringValue === uidA && p.fields.x.stringValue === 'Greetings from Aldoria' && p.fields.t.timestampValue));
+/* B and the database can see the post before A's page has its answer: until then the board is busy sending, and a
+   second Post is let go without a word (CI group 1, 12 December 2026: the second click came moments after the server
+   finished, and no toast came in 40 s). The 20 seconds start with that answer, and "Say hi" is ticked just after it. */
+await until(() => A.evaluate(() => (G.S.nation.tut?.lc || []).includes('rmb')), 15000);
 await A.fill('#rmb-text', 'Too soon');
 await clickPast(A, '#rmb-form button[type="submit"]');
 /* what the player is being told: the toast on screen and those queued behind it (G.PT().toasts(): the one showing and the
@@ -132,17 +136,19 @@ check('the admin has a purple Admin pill beside the nation’s name', await unti
 check('other players still do not', !(await B.$('.adm-pill')));
 await A.click('.side-who .adm-pill');
 check('the pill opens the admin portal at #admin', await until(async () => !!(await A.$('.adm')) && (await A.evaluate(() => location.hash)) === '#admin'));
-const admText = await until(async () => { const t = await text(A, '.adm'); return /players \(active/.test(t) ? t : ''; }, 15000);
-check('it shows the player count, the regions and the largest nations', !!admText && /Meridian Reach/.test(admText) && /Aldoria/.test(admText) && /Borvia/.test(admText), (admText.match(/(\d+) players \(active/) || [])[0]);
+const admText = await until(async () => { const t = await text(A, '.adm'); return /active in the last \d+ days/.test(t) ? t : ''; }, 15000);
+check('it shows the player count, the regions and the largest nations', !!admText && /Meridian Reach/.test(admText) && /Aldoria/.test(admText) && /Borvia/.test(admText), (admText.match(/Players\s*(\d[\d,]*) active in the last \d+ days/) || [])[0]);
 check('it counts the players in Meridian and the Frostmarch', await A.evaluate(() => { const row = n => [...document.querySelectorAll('.adm tbody tr')].find(r => r.cells[0].textContent === n); const a = row('Meridian Reach'), f = row('Frostmarch'); return !!a && Number(a.cells[1].textContent) >= 2 && !!f && Number(f.cells[1].textContent) >= 1; }));
-check('admin navigation is grouped into Today, World, Moderation, Support, Game content and Operations', (await A.locator('.adm-nav-label').allTextContents()).join('|') === 'Today|World|Moderation|Support|Game content|Operations');
+check('admin navigation is grouped by job: Today, Players, Moderation, Support, Numbers, Events, World, Publishing and System', (await A.$$eval('.adm-nav-group', s => s.map(x => x.getAttribute('aria-label')))).join('|') === 'Today|Players|Moderation|Support|Numbers|Events|World|Publishing|System');
 check('the desktop admin menu sits to the left of its content', await A.evaluate(() => {
   const s = document.querySelector('.adm-sidebar').getBoundingClientRect(), m = document.querySelector('.adm-main').getBoundingClientRect();
   return s.width >= 200 && s.right < m.left && Math.abs(s.top - m.top) < 10;
 }));
 check('the admin menu hugs the left edge and every link has an icon of its own', await A.evaluate(() => {
-  const links = [...document.querySelectorAll('.adm-nav a')], ics = links.map(a => a.querySelector('.adm-nav-ic svg') && a.querySelector('.adm-nav-ic').innerHTML);
-  return document.querySelector('.adm-sidebar').getBoundingClientRect().left < 40 && links.length >= 18 && ics.every(Boolean) && new Set(ics).size === ics.length;
+  /* one icon a page: Bug reports, there twice (Today and Support), wears the same one both times */
+  const by = new Map();for (const a of document.querySelectorAll('.adm-nav a')) by.set(a.dataset.v, a.querySelector('.adm-nav-ic svg') && a.querySelector('.adm-nav-ic').innerHTML);
+  const ics = [...by.values()];
+  return document.querySelector('.adm-sidebar').getBoundingClientRect().left < 40 && by.size >= 30 && ics.every(Boolean) && new Set(ics).size === ics.length;
 }));
 for (const [view, title] of [['admin-regions','Regions'],['admin-reports','Reports'],['admin-hidden','Hidden nations'],['admin-bans','Banned players'],['admin-sus','Suspicious nations'],['admin-help','Help queries']]) {
   await A.click(`.adm-nav [data-v="${view}"]`);
@@ -244,6 +250,7 @@ await N.click('[data-ed="report-yes"]');
 await until(async () => (await restListAdmin('reports')).length === 2);
 // the admin deals with the tickets from the portal, opened with the pill
 await A.click('.side-who .adm-pill');
+await A.click('.adm-nav [data-v="admin"]');   /* the portal opens on the last page used; the queue is on the Overview */
 const repList = await until(async () => { const t = await text(A, '.adm-reps'); return /Spamland/.test(t) && /Buy cheap gold/.test(t) ? t : ''; }, 15000);
 check('the portal’s ticket queue lists both reports, with what was reported', !!repList, repList ? '' : (await text(A, '.adm')).replace(/\s+/g, ' ').slice(0, 600));
 await A.click('.adm-rep:has(.adm-quote) [data-act="adm-delpost"]');

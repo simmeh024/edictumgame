@@ -267,7 +267,7 @@ test('the game reads the role from the token it already fetches, and the shim an
   assert.ok(shim.includes('frRole: function () {')&&shim.includes('A.claims.fr === true'));
   assert.ok(shim.includes('frRefresh: function () {'));
   assert.ok(shim.includes("if (col === 'frRole') return { ok: serverTime() };"),'"I understand" is always the server’s time');
-  assert.ok(game.includes("tab('admin-regions','Region control')+tab('admin-forbidden','Forbidden Reach')+"),'in the portal’s World group, after Region control');
+  assert.ok(game.includes("['admin-regions','Region control'],\n    ['admin-forbidden','Forbidden Reach'],"),'in the portal’s World group, after Region control');
   assert.ok(!/frInvit|\bfri\b|S\.frInv/.test(game+shim),'nothing of the guest list is left');
 });
 

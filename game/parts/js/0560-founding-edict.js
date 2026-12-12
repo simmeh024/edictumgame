@@ -435,7 +435,7 @@ const NB_ISSUES=[
 for(const is of NB_ISSUES){ISSUES.push(is);is.no=ISSUES.length;is.nbx=false;ISSUE_BY_ID[is.id]=is;ISSUES_RANDOM.push(is);}
 
 /* ───────── Development news ─────────
-   The team's posts about the game: written in the admin portal (Game content › Development news) and read on
+   The team's posts about the game: written in the admin portal (Publishing › Development news) and read on
    their own page, the first under Other in the menu. A post is devnews/<id> {ti, h, ex, as, by, nm, rl?, fl?,
    rg?, pub, t, ed?, lk?, im?}, signed by a team member with a role ("Pascal, Founder & Developer") or by their
    nation. Its HTML is cleaned (nwClean) when it is saved and again before anyone sees it; its images are
@@ -852,7 +852,7 @@ function nwView(){
   if(NW.tag||NW.q.trim()||NW.arcOpen)return head+nwBar()+nwArcView();
   if(NW.err)return head+`<p class="err">${esc(NW.err)}</p><p><button type="button" class="btn ghost" data-act="nw-retry">Try again</button></p>`;
   if(!NW.posts)return head+'<p class="hint">Fetching the news…</p>';
-  if(!NW.posts.length)return head+`<div class="info">No news yet. The first post appears here${S.isOwner?': write it in the admin portal, under Game content.':'.'}</div>`;
+  if(!NW.posts.length)return head+`<div class="info">No news yet. The first post appears here${S.isOwner?': write it in the admin portal, under Publishing.':'.'}</div>`;
   const list=NW.pinned?[NW.pinned].concat(NW.posts.filter(p=>p.id!==NW.pinned.id)):NW.posts;
   /* the newest post, the pinned one and any published since the last visit show in full; older ones fold to a card that
      opens on a click (NW.open), as does one whose comments are open or hold an unsent comment */
@@ -1329,10 +1329,18 @@ render=(f=>function(){
   /* keep the editor's element, and its caret, across the redraw; and with the caret alone, the bold, italic, underline and
      strike set for the next letters. A redraw moves the caret, which forgets them: a word typed after Bold was turned off
      came out bold when anything drew the page in between (CI, 8 December 2026: the rest of the post in bold) */
-  const ed=NWE.node,foc=!!(ed&&ed.isConnected&&ed.contains(document.activeElement)),sel=foc?nweCaret():null;
+  const ed=NWE.node,was=!!(ed&&ed.isConnected),foc=was&&ed.contains(document.activeElement),sel=foc?nweCaret():null;
+  /* and where the writer had scrolled to: in the box (an element taken out of the page forgets its scroll) and on the page
+     (render puts the page back where it was while the box is still out, so a page scrolled down far came back shorter) */
+  const top=was?ed.scrollTop:0,y0=window.scrollY;
   let ty=null;if(sel&&sel[0]===sel[2]&&sel[1]===sel[3])ty=NWE_TYPE.map(c=>{try{return document.queryCommandState(c);}catch(e){return null;}});
   const out=f.apply(this,arguments),host=ed&&document.getElementById('nwe-host');
-  if(host){host.appendChild(ed);if(foc)try{ed.focus({preventScroll:true});nweAt(sel);
+  /* a page patched in place leaves the editor in its host (rpOwn): nothing to put back, and moving it would forget its
+     scroll */
+  if(host&&ed.parentNode!==host){host.appendChild(ed);
+    if(top&&Math.abs(ed.scrollTop-top)>1)ed.scrollTop=top;
+    if(was&&window.scrollY<y0-1)window.scrollTo({top:y0,left:0,behavior:'instant'});
+    if(foc)try{ed.focus({preventScroll:true});nweAt(sel);
     if(ty){let back=false;NWE_TYPE.forEach((c,i)=>{if(ty[i]==null)return;let now=null;try{now=document.queryCommandState(c);}catch(e){}
       if(now!=null&&now!==ty[i]){try{document.execCommand('styleWithCSS',false,false);document.execCommand(c);back=true;}catch(e){}}});if(back)nweState();}
   }catch(e){}}

@@ -71,7 +71,7 @@ function mtrListen(){
   const uid=S.uid;
   mtrSub('pub:mentors',S.db.collection('mentors'),qs=>{
     const m=new Map();for(const d of qs.docs){const v=d.data()||{};m.set(d.id,{nm:String(v.nm||'').slice(0,80),reg:String(v.reg||''),lang:mtrLangs(v.lang),t:Number(v.t)||0});}
-    MTR.mentors=m;S.mentors=new Set(m.keys());mtrRepaint(['nation','visit','region','messages','community','gethelp','mentors','admin-players','admin-mentors','staff']);try{rgcPaint();}catch(e){}});
+    MTR.mentors=m;S.mentors=new Set(m.keys());mtrRepaint(['nation','visit','region','messages','community','gethelp','mentors','admin-players','admin-online','admin-mentors','staff']);try{rgcPaint();}catch(e){}});
   /* who is on duty, and one's own application: read on the Get help page and at the Mentor Desk only, so they start
      there (or at once for a mentor), not for every player at load (Initium Maxima idea 10, lazy listeners) */
   const page=S.view==='gethelp'||S.view==='mentors'||mtrMay();

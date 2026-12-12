@@ -487,13 +487,13 @@ GitHub issue.
     online set, engagement scores and statistics count (`admin.js`); the Assembly's region views, closings and the
     Council's flags (`civic.js`); the Ambassador's desk (`ambassador.js`); Certamen's plan and its due run
     (`certamen.js`); the Council's noted seats (`council.js`); the founding checks' configuration and salt (`efo.js`, so
-    the Reach groups its foundings with a salt of its own); the activity feed and its names (`feed.js`); the flag
-    competition's closing (`flagcomp.js`); the GIPHY settings (`gifs.js`); the push keys (`letters.js`); the Mentor
+    the Reach groups its foundings with a salt of its own); the activity feed and its names (`feed.js`); the GIPHY
+    settings (`gifs.js`); the push keys (`letters.js`); the Mentor
     Desk (`mentors.js`); who is online (`presence.js`); the recruiting counts (`recruit.js`); and the referee's state
     kept between requests (`index.js`).
   - **Not kept by database, and why:** the gate's switches (pinned to `(default)`, above); the computer nations'
     tables (`alliances.js`, `civic.js`), filled from `civic-data.json` and the pinned exiles' event; the exiles' world
-    script (`exile-world.js`, from a file); the flag competition's test clock (`flagcomp.js`, emulator only); the mail
+    script (`exile-world.js`, from a file); the mail
     webhook's secret (`mail-in.js`, from Resend, not Firestore); and the rate limits (`pace.js`), kept by account and by
     address, so a tester's real and test accounts share the address's.
   - **Configuration is read from the caller's database.** `authConfig/…` and `adminCfg/…` are not in `forbidden`, so

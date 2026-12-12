@@ -93,27 +93,43 @@ const raise = (page, name, city) => page.evaluate(([name, city]) => {
   for (const c of [cap, ...nbrs(cap)]) if (mine(c) && coastal(c) && !capD.has(c)) { capD.set(c, 0); q3.push(c); }
   for (let i = 0; i < q3.length; i++) { const c = q3[i], d = capD.get(c); if (d >= 8) continue; for (const v of nbrs(c)) { if (capD.has(v) || !sea(v)) continue; capD.set(v, d + 1); q3.push(v); } }
   const far = c => (capD.get(c) ?? 99) >= depth.get(c) + 2;
-  let cells = null;
-  for (const away of [true, false]) for (const want of [3, 4, 2]) {
-    if (cells) break;
-    for (const [c, d] of depth) {
-      if (d !== want || !open(c) || (away && !far(c))) continue;
-      const g = [c]; for (let k = 0; k < g.length && g.length < 4; k++) for (const v of nbrs(g[k])) { if (g.length >= 4) break; if (!g.includes(v) && open(v) && (depth.get(v) ?? 9) > want) g.push(v); }
-      if (g.length >= 4) { cells = g; break; }
-    }
-    if (cells) break;
+  const cands = [], seen = new Set();
+  for (const away of [true, false]) for (const want of [3, 4, 2]) for (const [c, d] of depth) {
+    if (d !== want || seen.has(c) || !open(c) || (away && !far(c))) continue;
+    const g = [c]; for (let k = 0; k < g.length && g.length < 4; k++) for (const v of nbrs(g[k])) { if (g.length >= 4) break; if (!g.includes(v) && open(v) && (depth.get(v) ?? 9) > want) g.push(v); }
+    if (g.length >= 4) { seen.add(c); cands.push(g); }
   }
-  if (!cells) return null;
-  const n = G.clone(G.S.nation), now = Date.now();
-  n.isl = cells.map((c, j) => ({ c, t: now + j, i: 1 }));
-  n.isn = { 1: name };
-  G.commit(n); G.render();
-  const c0 = cells[0], m = G.clone(G.S.nation), t = Date.now();
-  m.cities = (m.cities || []).concat({ id: 'c' + t.toString(36), c: c0, nm: city, t: t - 60000, b: [] });
-  m.stock = { food: 390, timber: 390, iron: 390, oil: 390, goods: 390 }; m.stockAt = t; m._stockSet = true;
-  delete m.onb; /* every page open, as test/build-queue-page.mjs does */
-  G.commit(m); G.render();
-  return { cells, city: c0, coast, water: depth.get(c0) - 1 };
+  if (!cands.length) return null;
+  /* the island raised and its city founded on its hex nearest the coast */
+  const put = cells => {
+    const n = G.clone(G.S.nation), now = Date.now();
+    n.isl = cells.map((c, j) => ({ c, t: now + j, i: 1 }));
+    n.isn = { 1: name };
+    G.commit(n); G.render();
+    const c0 = cells[0], m = G.clone(G.S.nation), t = Date.now();
+    m.cities = (m.cities || []).concat({ id: 'c' + t.toString(36), c: c0, nm: city, t: t - 60000, b: [] });
+    m.stock = { food: 390, timber: 390, iron: 390, oil: 390, goods: 390 }; m.stockAt = t; m._stockSet = true;
+    delete m.onb; /* every page open, as test/build-queue-page.mjs does */
+    G.commit(m); G.render();
+  };
+  /* …and the crossing the game itself plans for it (mpBestCrossing, as the hex panel does) lands on plain land, not on
+     the capital or its network. One that does links the city by itself, and rightly no approach road is offered. Water
+     kept away from the capital was not enough (CI, 12 Dec 2026: the far end on the capital again): at the same length
+     of water the game prefers a landing on the capital's network, and where no water is far enough the island went
+     where it went before. So each island is raised, its crossing asked for, and taken away again until one lands
+     elsewhere; if none does, the first stays, as before */
+  const N = window.EDICTUM_PROBE.NET(), base = G.clone(G.S.nation);
+  let cells = null, tried = 0;
+  for (const g of cands.slice(0, 30)) {
+    put(g); tried++;
+    try {
+      const T2 = C.territory(), hi = T2.byId[C.myId()], CS = C.cityState(T2), p = C.mpCutAt(g[0], T2), X = p && N.mpBestCrossing(T2, hi, CS, p);
+      if (X && !X.why && X.b !== T2.list[hi].cap && !N.mpNets(T2, hi, Date.now()).linked(X.b)) { cells = g; break; }
+    } catch (e) { /* the next island */ }
+    G.commit(G.clone(base)); G.render();
+  }
+  if (!cells) { cells = cands[0]; put(cells); }
+  return { cells, city: cells[0], coast, water: depth.get(cells[0]) - 1, tried };
 }, [name, city]);
 const NET = (page, f, arg) => page.evaluate(([src, arg]) => { const N = window.EDICTUM_PROBE.NET(); return (0, eval)(src)(N, window.__game, arg); }, [f.toString(), arg]);
 
@@ -122,6 +138,7 @@ const NET = (page, f, arg) => page.evaluate(([src, arg]) => { const N = window.E
   check('the probe has the networks', await page.evaluate(() => typeof window.EDICTUM_PROBE.NET === 'function' && window.EDICTUM_PROBE.NET().MP_NET.mood === 3));
   const isle = await raise(page, 'Wrenholm', 'Wrenhaven');
   check('an island rose within a tunnel\'s reach, with a city on it', !!isle && isle.cells.includes(isle.city), isle);
+  console.log('islands tried before one whose crossing lands off the capital:', isle && isle.tried);
   await sleep(400);
   const city = await NET(page, (N, G) => { const T = N.territory(), CS = N.cityState(T), ct = CS.all.find(c => c.nm === 'Wrenhaven'); return ct ? { id: ct.id, c: ct.c, active: ct.active } : null; });
   check('Wrenhaven is an active city of the nation', city && city.active, city);

@@ -82,6 +82,26 @@ try {
   const card = await page.$('.gt-panel .gt-card'); if (card) await card.screenshot({ path: path.join(OUT, 'gold-town-panel.png') });
   check('its card on the panel says it is being set up', /Being set up/.test(await page.evaluate(() => (document.querySelector('.gt-panel') || {}).textContent || '')));
 
+  /* a second deposit on its land, with one town and 20 million people (a second comes at 25 million): the hex still offers a town, greyed, and says why
+     (bug report VIT-FBFXN: it showed nothing at all). Its hex is given back afterwards, so the town's move below keeps to
+     the first deposit */
+  const second = await page.evaluate(([c, home]) => { const P = window.EDICTUM_PROBE.GOLDTOWN, G = window.__game, T = P.territory(), now = Date.now();
+    const d = P.goldDeposits(now).filter(q => q.c !== c && T.owner[q.c] < 0 && q.e - now > 864e5).sort((x, y) => P.hexDist(x.c, home) - P.hexDist(y.c, home))[0]; if (!d) return null;
+    const n = G.clone(G.S.nation); n.claims = (n.claims || []).concat({ c: d.c, t: now }); G.commit(n);
+    G.S.mapSel = null; G.S.mapCell = d.c; G.S.mapInspect = null; window.EDICTUM_PROBE.GOLD.centerMain(d.c, 7); G.render(); return { ...d, k: P.hexDist(d.c, home) }; }, [pick.c, home]);
+  check('a second deposit on land nobody holds, near the capital', !!second, JSON.stringify(second));
+  if (second) {
+    await sleep(700);
+    const off = await page.evaluate(c => { const b = document.querySelector(`.gt-panel [data-act="gt-found"][data-c="${c}"]`), p = document.querySelector('.gt-panel');
+      return { held: window.EDICTUM_PROBE.GOLDTOWN.territory().owner[c] === window.EDICTUM_PROBE.GOLDTOWN.territory().byId[window.EDICTUM_PROBE.GOLDTOWN.myId()], b: !!b, dis: b && b.getAttribute('aria-disabled'), txt: p ? p.textContent : '' }; }, second.c);
+    check('a second deposit: the hex offers a town, greyed, with why', off.held && off.b && off.dis === 'true' && /A second comes at 25 million people\. Aurum has \d[\d.,]* million now\./.test(off.txt), JSON.stringify(off));
+    const p2 = await page.$('.gt-panel'); if (p2) await p2.screenshot({ path: path.join(OUT, 'gold-town-second.png') });
+    await page.evaluate(c => { const b = document.querySelector(`.gt-panel [data-act="gt-found"][data-c="${c}"]`); if (b) b.click(); }, second.c); await sleep(400);
+    check('a click founds nothing', await page.evaluate(() => (window.__game.S.nation.gt || []).length === 1));
+    await page.evaluate(c => { const G = window.__game, n = G.clone(G.S.nation); n.claims = (n.claims || []).filter(x => x.c !== c); G.commit(n); G.render(); }, second.c);
+    await sleep(300);
+  }
+
   /* set up a day ago: digging half a bar a day, with its upkeep in the stockpile's breakdown */
   await page.evaluate(() => { const G = window.__game, n = G.S.nation, now = Date.now(), t = n.gt[0], l = t.L[0]; l.s = now - 30 * 36e5; l.a = now - 864e5; t.f = l.s; n.au = { v: 0, t: now - 864e5 }; G.commit(G.clone(n)); G.render(); });
   await sleep(300);

@@ -1,6 +1,6 @@
 # Certamen
 
-The weekly competition of every region together. It replaced the monthly flag competition in December 2026: November 2026 was the last monthly one, and the flag now competes in Vexillum, one week a season.
+The weekly competition of every region together. It replaced the monthly flag competition in December 2026: November 2026 was the only monthly one, and the flag now competes in Vexillum, one week a season.
 
 ## The calendar
 
@@ -90,7 +90,7 @@ The winners wear a laurel beside their flag until the next results. Every podium
 
 ## Moderation
 
-The staff page (Admin portal › Game content › Certamen) shows each edition's entries with their nations, live votes, reports and marks:
+The staff page (Admin portal › Events › Certamen) shows each edition's entries with their nations, live votes, reports and marks:
 
 - **Young voters:** half an entry's votes or more come from nations founded less than three days before voting.
 - **Lone ballots:** half its votes or more come from ballots that voted for nothing else.
@@ -98,11 +98,19 @@ The staff page (Admin portal › Game content › Certamen) shows each edition's
 
 Staff can take an entry out before the results (`ctRemove`, audited as `certamen_remove`) or dismiss its reports (`ctDismiss`). Admins can cancel the current edition or one of the next eight (`ctCancel`). A cancelled edition gives no prizes, and the calendar goes on. Admins can put a cancelled edition back on while its time lasts.
 
-A closed account or a removed nation leaves an open edition, and its ballots and reports go (`ctForget`). The halls forget its name through `fcForget`.
+A closed account or a removed nation leaves an open edition, and its ballots and reports go (`ctForget`). The halls forget its name through `fcForget` (`functions/flagcomp-forget.js`).
 
 ## The monthly flag competition
 
-`FC.LAST = '2026-11'` (`functions/flagcomp-core.js`) and `FLC_RULES.LAST` in the game end it. Later months are `ended`: they never open, and nothing is paid. The achievements stay, and November's champion keeps the rosette until January. Once November's competition closed (24 November 2026, `flcGone` in the game) the Flag Competition left the menu, and every way to its page (a link, a notice, an old `#flagcomp` address) lands on Certamen instead (`VIEW_MOVED` in the game); the Hall of Flags went with it, and Certamen's Hall of Champions no longer links to it. The tests keep the monthly code alive through `flagcTest/clock {live: 1}` (server), `window.EDICTUM_FC_LIVE` (page) and `EDICTUM_FC_LAST=''` (mail job).
+The flag competition ran once a month for every region together, and only once: November 2026. Certamen took its place, and the flag now competes in Vexillum. On 12 December 2026 the monthly competition was removed: its page, the civic ops `fc*`, its rules, its letters, the daily-desk task, the bell, the menu mark, the Hall of Flags, the champion's rosette and the staff page (Admin portal › Game content › Flag competition) are gone. Every way to its page (a link, a notice, an old `#flagcomp` address) lands on Certamen (`VIEW_MOVED`).
+
+What nations earned stays, in the game's section "the flag competition, retired":
+
+- the land credits for judging (`n.fcl`, ten at most), still counted by `landEarned` and `earnedAt`;
+- its 19 achievements (category `flag`), with the records they read (`n.fcp`, `n.fce`, `n.fca`, `n.fcd` and the tallies). They are marked `old`: the Achievements page lists them only for a nation that holds one, and the search and the help count leave them out for the rest;
+- the Club month the November winner was given (`shopPrize/{uid}.m`, counted by the shop's `entitlement` as `prizes`).
+
+Its records stay in Firestore, server only (no rule matches `flagc/…` or `fcDraft/…` any more). A closed account or a removed nation still leaves them: `fcForget` (`functions/flagcomp-forget.js`) deletes its scores, reports and draft and blanks its uid and name in November's entries, the podium and every hall, Certamen's included.
 
 ## Tests
 

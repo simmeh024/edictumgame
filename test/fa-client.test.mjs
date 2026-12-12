@@ -68,7 +68,7 @@ test('fourteen achievements, with names of their own', () => {
 });
 
 test('the admin portal has a Diplomatic relations page for admins, on the server’s faAdmin', () => {
-  assert.match(html, /tab\('admin-diplomacy','Diplomatic relations',faaCount\(\)\)/);
+  assert.match(html, /\['admin-diplomacy','Diplomacy',\(\)=>faaCount\(\)\]/);
   assert.match(html, /ADM_VIEWS\.push\('admin-diplomacy'\);/);
   assert.ok(!/MOD_VIEWS\.push\('admin-diplomacy'\)/.test(html), 'admins only: faAdmin refuses moderators');
   const adm = fs.readFileSync(new URL('../functions/admin.js', import.meta.url), 'utf8');

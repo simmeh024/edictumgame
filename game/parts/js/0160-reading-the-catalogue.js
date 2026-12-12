@@ -123,7 +123,7 @@ UNLOCK_SOURCES.push({
   earned:n=>{const out=[];if(!n||!n.ach)return out;for(const id of achEarnedIds(n)){const a=ACH_BY_ID[id];if(a.u){out.push(a.u);const tw=achTwin(a.u);if(tw)out.push(tw);}if(a.us)for(const u of a.us)out.push(u);}const p=achPoints(n);for(const [u,t] of Object.entries(ACH_PRESTIGE))if(p>=t)out.push(u);
     /* and the border of every rank held, also one kept from before the ladder was stretched */
     for(let i=1,rk=Math.min(ID_BD.length-1,achRankOf(n,p).i);i<=rk;i++)if(!out.includes(ID_BD[i][0]))out.push(ID_BD[i][0]);return out;},
-  how:u=>{const a=ACH_BY_U[u];if(a)return `Earn the ${achTierWord(a.t)} achievement ${achQ(a.n)}.`;const t=ACH_PRESTIGE[u];if(t!=null){const r=ACH_RANKS.find(q=>q[0]===t);return `Reach ${fmt0(t)} prestige${r?`, the rank of ${r[1]}`:''}.`;}return null;}
+  how:u=>{const a=ACH_BY_U[u];if(a)return a.old?`It came with the ${achTierWord(a.t)} achievement ${achQ(a.n)}, which can no longer be earned.`:`Earn the ${achTierWord(a.t)} achievement ${achQ(a.n)}.`;const t=ACH_PRESTIGE[u];if(t!=null){const r=ACH_RANKS.find(q=>q[0]===t);return `Reach ${fmt0(t)} prestige${r?`, the rank of ${r[1]}`:''}.`;}return null;}
 });
 
 /* the Meridian Games' medal cabinet (see gamesCabinetHTML) */
@@ -155,7 +155,9 @@ function achPct(a,r){const f=a.fm==='cen'||a.fm==='low'?(r.v-50)/(r.g-50):a.fm==
 function achState(x){
   const n=x.n,c=achCtx(n,x.id,Date.now(),!!x.me),e=(n&&n.ach)||{},rows=[];
   const dry=x.me&&!n.ach?new Set(achEvalNew(n,x.id,c.now).map(a=>a.id)):null;
-  for(const a of ACH){if(!achOn(a))continue;const r=achVal(a,c),on=!!e[a.id]||!!(dry&&dry.has(a.id));rows.push({a,r,on,t:e[a.id]||0,due:!on&&!!x.me&&achMet(r)});}
+  /* an old achievement (a.old: one whose deeds can no longer be done, such as the retired flag competition's) is listed
+     only for a nation that holds it */
+  for(const a of ACH){if(!achOn(a))continue;const r=achVal(a,c),on=!!e[a.id]||!!(dry&&dry.has(a.id));if(a.old&&!on)continue;rows.push({a,r,on,t:e[a.id]||0,due:!on&&!!x.me&&achMet(r)});}
   const pts=achPoints(n);
   return {rows,pts,rank:achRankOf(n,pts),earned:rows.filter(q=>q.on).length,pending:!!dry};
 }

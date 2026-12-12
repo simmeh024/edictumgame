@@ -97,7 +97,7 @@ try {
     await calm(page); let c = await card(page);
     check('the map panel has "Your map look" under Your territory', c && c.h === 'Your map look' && await page.evaluate(() => { const p = document.getElementById('map-panel'), m = p.querySelector('.mlk'), b = p.querySelector('[data-act="map-me"]'); return !!b && !!(b.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING); }), c);
     check('the colour comes from the flag (Match my flag pressed), with the eighteen free colours to pick from', c.colour === 'From your flag' && c.flag === 'true' && c.free === FREE_MC && !c.on, c);
-    check('the tutorial’s Orchid is shown locked, saying which task earns it', c.lockSw.length === 1 && c.lockSw[0] === 'mlk-mc-lock:rmb' && c.locks.length === 1 && /^Orchid: Earned by the tutorial task “.+”/.test(c.locks[0]), c);
+    check('the tutorial’s Orchid and Forget-me-not are shown locked, saying which task earns each', c.lockSw.length === 2 && c.lockSw[0] === 'mlk-mc-lock:rmb' && c.lockSw[1] === 'mlk-mc-lock:rec' && c.locks.length === 2 && /^Orchid: Earned by the tutorial task “.+”/.test(c.locks[0]) && /^Forget-me-not: Earned by the tutorial task “Invite a friend to found a nation”/.test(c.locks[1]), c);
     check('with nothing for sale and nothing held, no hex backgrounds are offered', c.tiles.length === 0 && c.te === 'Plain' && !c.foot, c.tiles);
 
     await sells(page); await sleep(200);

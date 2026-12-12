@@ -21,7 +21,6 @@ import { alliance, isAllianceOp, syncNPCTable } from './alliances.js';
 import { foreign, isFaOp } from './diplomacy.js';
 import { treaty, isTreatyOp } from './treaties.js';
 import { border, isBorderOp } from './borders.js';
-import { flagOp, isFlagOp } from './flagcomp.js';
 import { certamenOp, isCertamenOp } from './certamen.js';
 import { flagUpOp, isFlagUpOp } from './flagup.js';
 import { pace, ipRule, ipOf } from './pace.js';
@@ -1275,7 +1274,7 @@ const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', '
 export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxInstances: 10, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 60 }, inCaller(async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isFlagOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isFlagUpOp(op) && !isFaOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isFlagUpOp(op) && !isFaOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(getFirestore(), req.auth, op);
@@ -1284,10 +1283,6 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   pace([['c:' + uid, 30, 1], ...ipRule(req, 'ci', 300, 15), ...(ASSEMBLY_ACTS.has(op) ? [['ca:' + uid, 20, 1 / 3]] : []), ...(op === 'topicReact' || op === 'cbReact' || op === 'newsUpvote' ? [['cr:' + uid, 20, 1 / 4]] : []),
     // a game link followed in a news post: counted once per page, so a few at a time is plenty
     ...(op === 'newsClick' ? [['nk:' + uid, 10, 1 / 3]] : []),
-    // scoring a flag: a judge clicks through a batch of ten, then one every two seconds
-    ...(op === 'fcRate' || op === 'fcSkip' ? [['fr:' + uid, 30, 1 / 2]] : []),
-    // the design in progress is kept as it is drawn (the page waits a few seconds between saves); reports are rarer still
-    ...(op === 'fcDraft' ? [['fd:' + uid, 10, 1 / 3]] : []), ...(op === 'fcReport' ? [['fp:' + uid, 5, 1 / 10]] : []),
     // a picture uploaded in the Flag Studio (flagup.js): the transaction paces it exactly; this stops a flood before it reads
     ...(isFlagUpOp(op) ? [['fu:' + uid, 4, 1 / 15]] : []),
     // Certamen (certamen.js): the page asks for its state when opened, a ballot is saved a vote at a time as entries are
@@ -1381,7 +1376,6 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isFaOp(d.op)) return foreign(db, who, d);
   if (isTreatyOp(d.op)) return treaty(db, who, d);
   if (isBorderOp(d.op)) return border(db, who, d);
-  if (isFlagOp(d.op)) return flagOp(db, who, d);
   if (isCertamenOp(d.op)) return certamenOp(db, who, d);
   if (isFlagUpOp(d.op)) return flagUpOp(db, who, d);
   if (isRegionChatOp(d.op)) return regionChat(db, who, d, dbName(db) === FR_DB ? reachRegions : regions);
