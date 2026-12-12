@@ -73,6 +73,24 @@ test('the Overview draws the cards, the train card beside the bug reports', () =
   assert.doesNotMatch(part, /[<>]=?\s*Date\.now\(\)|Date\.now\(\)\s*(?:[<>]=?|-)|-\s*Date\.now\(\)/);
 });
 
+test('the space dialog lists what the page already read, and reads the space collection no more', () => {
+  const c = vm.createContext({});
+  vm.runInContext(`${line('const aoWhere=')}\n${fn('aoSpaceRows')}\nthis.R=aoSpaceRows;`, c);
+  const rows = c.R({
+    a: { reg: 'm', name: 'Aldoria', t: 5, sp: { moon: {} }, col: '#112233' },
+    b: { reg: 'm', name: 'Borvia', t: 9, sp: { op: {} }, bt: { v: 1 }, col: 'red;x:1' },
+    c: { reg: 'm', name: 'Corvo', t: 7, sp: { mars: {} } },
+    d: { reg: 'm', name: 'Homebody', t: 99, pop: 4 },
+    e: null,
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(rows.map(r => [r.id, r.w.join('+')]))), [['b', 'Moon outpost+The belt'], ['c', 'Mars colony'], ['a', 'Moon colony']], 'newest save first, only nations in space');
+  assert.equal(rows[0].c, '', 'a colour that is not a hex colour is left out');
+  assert.equal(rows[2].c, '#112233');
+  assert.equal(c.R(undefined).length, 0, 'nothing read yet: no rows');
+  assert.match(fn('aoSpaceOpen'), /aoSpaceRows\(S\.worldAll\)/);
+  assert.doesNotMatch(part, /collection\('space'\)/, 'the space feed keeps its one listener and one read (test/space-feed.test.mjs)');
+});
+
 test('/version.json names the commit it was built from', () => {
   const py = readFileSync(new URL('../build.py', import.meta.url), 'utf8');
   assert.match(py, /def live_commit\(\):/);

@@ -156,22 +156,23 @@ function aoDlg(id,head,body,foot){
   d.showModal();try{d.querySelector('#'+id+'-h').focus({preventScroll:true});}catch(e){}
   return d;
 }
-/* the nations in space, newest record first, each a click from its Player page */
-const aoWhere=j=>{const sp=j&&j.sp,w=[];if(sp&&sp.moon)w.push('Moon colony');else if(sp&&sp.op)w.push('Moon outpost');if(sp&&sp.mars)w.push('Mars colony');if(j&&j.belt)w.push('The belt');return w;};
-async function aoSpaceOpen(){
-  const d=aoDlg('ao-space',`<p class="eyebrow">The world</p><h2 id="ao-space-h" tabindex="-1">Nations in space</h2>`,'<p class="hint">Reading the space records…</p>','');
-  if(!d)return;
-  let html='';
-  try{
-    if(!S.db)throw new Error('offline');
-    const qs=await S.db.collection('space').orderBy('t','desc').limit(60).get();
-    const rows=qs.docs.map(x=>{const v=x.data()||{};let j=null;try{j=typeof v.j==='string'?JSON.parse(v.j):v;}catch(e){}
-      const c=j&&typeof j.mapc==='string'&&/^#[0-9a-f]{3,8}$/i.test(j.mapc)?j.mapc:'';return {id:x.id,name:String(v.name||'A nation').slice(0,60),reg:v.reg,t:Number(v.t)||0,w:aoWhere(j),c};});
-    html=!rows.length?'<p class="hint">No nation has reached space yet.</p>':`<p class="hint">${rows.length===60?'The 60 most recently saved':rows.length+(rows.length===1?' nation':' nations')}, the most recently saved first.</p>
-      <ul class="aos-list">${rows.map(r=>`<li><span class="aos-sw"${r.c?` style="background:${r.c}"`:''} aria-hidden="true"></span><span class="aos-n"><b>${esc(r.name)}</b><span class="hint">${esc(regName(r.reg))}${r.t?` · saved ${esc(rel(r.t))}`:''}</span></span>
+/* the nations in space, newest save first, each a click from its Player page. They come from the space records this
+   page already has (S.worldAll, filled by connect() in 0440-quiet-tabs.js): a read of its own here would be a third
+   read of the whole space collection, which the space feed keeps to its one listener and one read (space-feed.test) */
+const aoWhere=a=>{const sp=a&&a.sp,w=[];if(sp&&sp.moon)w.push('Moon colony');else if(sp&&sp.op)w.push('Moon outpost');if(sp&&sp.mars)w.push('Mars colony');if(a&&a.bt)w.push('The belt');return w;};
+function aoSpaceRows(all){
+  const rows=[];
+  for(const [id,a] of Object.entries(all||{})){if(!a||!(a.sp||a.bt))continue;const w=aoWhere(a);if(!w.length)continue;
+    rows.push({id,name:String(a.name||'A nation').slice(0,60),reg:a.reg,t:Number(a.t)||0,w,c:typeof a.col==='string'&&/^#[0-9a-f]{3,8}$/i.test(a.col)?a.col:''});}
+  return rows.sort((x,y)=>y.t-x.t||(x.id<y.id?-1:1));
+}
+function aoSpaceOpen(){
+  const rows=aoSpaceRows(S.worldAll),shown=rows.slice(0,200),counted=ADM.d&&ADM.d.space;
+  const more=counted>rows.length?` The card counts ${Number(counted).toLocaleString('en-GB')}: the rest are hidden, or not yet in what this page has read.`:'';
+  const html=!rows.length?`<p class="hint">No nation has reached space yet${counted?', as far as this page has read. Reload it for the latest records.':'.'}</p>`:`<p class="hint">${rows.length>shown.length?'The 200 most recently saved':rows.length+(rows.length===1?' nation':' nations')}, the most recently saved first, as this page last read the space records.${more}</p>
+      <ul class="aos-list">${shown.map(r=>`<li><span class="aos-sw"${r.c?` style="background:${r.c}"`:''} aria-hidden="true"></span><span class="aos-n"><b>${esc(r.name)}</b><span class="hint">${esc(regName(r.reg))}${r.t?` · saved ${esc(rel(r.t))}`:''}</span></span>
         <span class="aos-w">${r.w.map(x=>`<span class="chip">${x}</span>`).join('')}</span><button type="button" class="btn ghost small" data-act="admin-inspect" data-id="${esc(r.id)}">Inspect</button></li>`).join('')}</ul>`;
-  }catch(e){html=`<p class="err">The space records could not be read${e&&e.code?' ('+esc(e.code)+')':''}. Try again in a moment.</p>`;}
-  const b=d.querySelector('.aod-body');if(b&&d.isConnected)b.innerHTML=html;
+  aoDlg('ao-space',`<p class="eyebrow">The world</p><h2 id="ao-space-h" tabindex="-1">Nations in space</h2>`,html,'');
 }
 /* the release train: what is on it, when it leaves, what is live */
 function aoTrainOpen(){
