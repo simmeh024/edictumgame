@@ -44,6 +44,53 @@ Joined in that order, with nothing added between them. `game/source.mjs` (`gameS
   - a script part holds whole statements, so it parses on its own;
   - a stylesheet part holds whole rules.
 
+## Lazy pages: code fetched when its page is first opened
+
+Every player downloads and runs the game's script before they can play (`game.js`, 2.8 MB brotli in December 2026),
+and the [load-speed budget](load-speed.md) holds it under a ceiling. Code that only some players open (a page few
+visit, an admin's tool, Citadel Ares's military pages) is a **lazy page** instead: a file of its own under `game/lazy`,
+which the game fetches the first time it is needed (since 12 December 2026, #784). The first one is the tester tools'
+form, `game/lazy/frtools.js`.
+
+```
+game/lazy/<name>.js                       the page's own code (a lowercase name, digits and single dashes)
+  → build.py → /assets/lazy-<name>.<hash>.js   long-cached; the service worker keeps it once a browser has used it
+game/parts/js/1250-lazy-pages.js          the loader: LZ_URL (the addresses, written by the build), LZ_API, lzMod, lzWait
+```
+
+**The file** registers one function under its own name. The game is one function, so the file cannot see the game's
+names: it gets, as one object `G`, the game's own state and functions it may use, and names them in one line.
+
+```js
+(window.EdictumLazy || (window.EdictumLazy = {})).atlas = function (G) {
+  'use strict';
+  const { S, esc, render } = G;
+  document.addEventListener('click', e => { /* the page's own buttons */ });
+  return { view() { return `<h1 class="display">Atlas</h1>…`; } };
+};
+```
+
+**The game** lends it those, beside the code that draws the page, and asks for the module where the page is drawn:
+
+```js
+LZ_API.atlas=()=>({S,esc,render});                 // an object's keys survive minification; the game's names do not
+VIEWS_EXT.atlas=()=>{const m=lzMod('atlas');if(m)return m.view();return lzWait('atlas','the atlas');};
+```
+
+- `lzMod(name)` is the module once it has arrived, or `null`. The first call fetches the file, once per page load, and
+  the page is drawn again when it arrives.
+- `lzWait(name, label)` is what the page shows meanwhile ("Loading the atlas…"), and, if the download failed, the
+  message with a **Try again** button. Nothing is fetched again until it is pressed.
+- **Keep in the game what must work before the page is opened**: a save hook, a menu entry, the button that opens the
+  page, the check of who may see it. Only the page's own drawing and actions move to the file. The tester tools keep
+  their grants, the portal row's button, the banner's button and the menu entry in
+  `game/parts/js/2026-12-11-reach-tester-tools.js`.
+- A lazy file is checked by the build (it must register under its own name) and by `test/lazy-pages.test.mjs`: every
+  file parses on its own, every name the game lends to has a file and the other way round, and every name a file
+  takes from `G` is one the game lends. A page's own behaviour is tested from the file alone, with a stand-in `G`.
+- A drawing (a picture, a big table of data) that only the page needs goes in the same file, or in `src/` as its own
+  asset, as the Office's pictures do.
+
 ## Reading the game from a script or a test
 
 ```js

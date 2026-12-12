@@ -298,6 +298,15 @@ await until(async () => !!(await O.$('[data-act="fbr-leave"]')), 15000);
 check('the way home takes the admin home', await press(O, '[data-act="fbr-leave"]', 'the admin’s way home'));
 await ready(O);
 check('and the way home gives the admin their own account and its portal back', await until(async () => { const w = await who(O); return w.uid === uidO && w.owner; }, 25000), JSON.stringify(await who(O)));
+/* the portal's tester tools: their form is a lazy page (game/lazy/frtools.js; #784), fetched when a tester's row is opened */
+await O.reload(); await ready(O);
+await until(async () => (await who(O)).owner, 15000);
+await goTo(O, 'admin-forbidden');
+check('the portal lists the tester with a way to their tools', await until(async () => !!(await O.$(`.fbra-t [data-act="frt-open"][data-id="${frUid}"]`)), 20000), await text(O, 'main'));
+check('whose form the game has not fetched yet', await O.evaluate(() => !(window.EdictumLazy && window.EdictumLazy.frtools) && ![...document.scripts].some(s => /\/lazy-frtools\./.test(s.src))));
+await O.click(`.fbra-t [data-act="frt-open"][data-id="${frUid}"]`);
+check('opening the row fetches it, and the form follows', await until(async () => /Tester tools: Testerland/.test(await text(O, '.frt-sec')) && !!(await O.$('.frt-sec #frt-gold')), 20000), await text(O, '.frt-sec'));
+check('from a long-cached file of its own', await O.evaluate(() => [...document.scripts].some(s => /\/assets\/lazy-frtools\.[0-9a-f]{10}\.js$/.test(s.src))));
 
 /* ── 6. the switcher in anger: in from the tester’s own page, and home to the page they left (PR 7) ── */
 await goTo(P, 'trade');

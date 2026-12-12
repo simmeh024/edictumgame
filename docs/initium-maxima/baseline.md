@@ -120,6 +120,12 @@ Other differences from the live site: HTTP/1.1 with six connections (Hosting spe
 (online start-up waits for Firebase as well), and `navigator.webdriver` is true, which keeps the game's once-only
 celebration pop-ups away.
 
+## Later results
+
+- **12 December 2026**, main at fcdd3d4, the baseline of the load-speed budget before any Citadel Ares code (#784):
+  [docs/load-speed.md](../load-speed.md), raw samples in [baseline-2026-12-12.json](baseline-2026-12-12.json). Pull
+  requests are now measured against their base on every change by the Load speed check (`scripts/load-speed.mjs`).
+
 ## First result: 11 December 2026
 
 Lab results on this PC, local mode without a backend, not field data. Build: a local build of main at a41ea1d
