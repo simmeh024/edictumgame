@@ -115,5 +115,5 @@ test('an empty tier and a game with no connection say so',()=>{
 test('the lists the game listens to draw the page again when they change',()=>{
   assert.ok(game.includes("S.staffMod=new Set(qs.docs.filter(d=>(d.data()||{}).m===true).map(d=>d.id));"));
   assert.equal(game.split("'community','staff'].includes(S.view))quietRender();").length-1,3,'staff, ambassadors and wiki administrators');
-  assert.ok(game.includes("'admin-players','admin-mentors','staff']);"),'and the mentors');
+  assert.ok(game.includes("'admin-players','admin-online','admin-mentors','staff']);"),'and the mentors (Online players shows their pill too)');
 });
