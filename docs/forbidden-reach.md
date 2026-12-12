@@ -1096,6 +1096,10 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
     nation, and opens the form under the table;
   - **inside the Reach**, from an admin's own test account (the claim `fra`, PR 6): **Tester tools** in the banner opens
     a page of its own, with any test nation of the region to choose, its own first.
+- **The form is a lazy page** (since 12 December 2026, #784; docs/game-source.md › Lazy pages). Only admins open it, so
+  it is `game/lazy/frtools.js`, a file the game fetches the first time the form is shown, not part of the script every
+  player downloads. The game keeps what must work before then: the grants a tester's game applies, the portal row's
+  button, the banner's button, the menu entry and who may see them.
 - **The tools** (`FR_TOOLS` in `functions/forbidden-tools.js`):
   - **Materials:** up to 100,000 of any of the five, added to the stockpile as far as its storage allows.
   - **Gold:** 1 to 1,000 bars (gold has no storage limit).
@@ -1137,7 +1141,8 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
   - `test/forbidden-enter-e2e.mjs`: the admin's test account opens the tools from the banner, grants its own nation gold
     and materials (taken at once, with a line in its record), sees a research era wait for the laboratory, grants the
     other tester gold (taken when they next come in), and resets its own nation, whose new founding takes none of the
-    old grants.
+    old grants. Back in the portal, the admin opens the tester's row: the form's file is fetched only then.
+  - `test/lazy-pages.test.mjs` (`test:fx`): the form, its portal section and its buttons, from the lazy file alone.
 - **Depends on** 6. Behind the gate: the tools act in the Reach alone, and no player sees them.
 
 ### 13. Scenario buttons (#776)

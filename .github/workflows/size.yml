@@ -8,6 +8,8 @@
 # play) grows by more than the budget: 20 KB brotli, or the repository variable SIZE_BUDGET_KB under Settings > Secrets
 # and variables > Actions. Shrinking is always fine. A pull request that means to grow: add the label size-ok; the check
 # runs again by itself and passes, still showing the table.
+# It also fails when game.js or the start-up total weighs more than its ceiling in scripts/load-budget.json (#784),
+# whatever the labels: a ceiling moves only by a change to that file.
 #
 # What is compared: the merge commit GitHub tests a pull request as (the other workflows test the same), against its
 # first parent, the base branch as GitHub merged into (normally github.event.pull_request.base.sha). That is exactly
@@ -115,8 +117,8 @@ jobs:
           path: ${{ runner.temp }}/size/base.json
           key: bundle-size-${{ hashFiles('scripts/bundle-size.mjs') }}-${{ steps.base.outputs.sha }}
 
-      - name: Compare (the label size-ok allows growth over the budget)
+      - name: Compare (the label size-ok allows growth over the budget, never past a ceiling)
         run: |
           allow=""
           if [ "$ALLOW" = "true" ]; then allow="--allow"; fi
-          node scripts/bundle-size.mjs --base "$RUNNER_TEMP/size/base.json" --head "$RUNNER_TEMP/size/head.json" --budget-kb "$BUDGET_KB" $allow
+          node scripts/bundle-size.mjs --base "$RUNNER_TEMP/size/base.json" --head "$RUNNER_TEMP/size/head.json" --budget-kb "$BUDGET_KB" --ceilings scripts/load-budget.json $allow
