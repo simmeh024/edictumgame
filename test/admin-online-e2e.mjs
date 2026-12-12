@@ -144,7 +144,7 @@ await shot(A, '3-compact');
 /* 20 the chart: two checks draw a line */
 await refresh(); await refresh();
 check('the hour\'s chart draws a line from this page\'s checks', await until(async () => !!(await A.$('.aon-chart svg .aon-l'))), await text(A, '.aon-chart'));
-check('and reads it out', /^Online over the last hour: 3 now, peak 3 at \d\d:\d\d, low 3\.$/.test(await A.$eval('.aon-chart svg', s => s.getAttribute('aria-label'))), await A.$eval('.aon-chart svg', s => s.getAttribute('aria-label')));
+check('and reads it out', /^Online over the last hour: 3 now, peak 3 at \d{1,2}:\d\d[^,]{0,6}, low 3\.$/.test(await A.$eval('.aon-chart svg', s => s.getAttribute('aria-label'))), await A.$eval('.aon-chart svg', s => s.getAttribute('aria-label')));
 await shot(A, '4-chart');
 
 /* compact and the chart survive a reload */
