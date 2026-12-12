@@ -56,6 +56,10 @@ for (const v of pages) {
 }
 check('the nation walked every page of its menu', pages.length >= 10 && new Set(seen).size >= 10, `${pages.length} pages: ${pages.join(', ')}`);
 check('and no page shows an element of the update', leaked.length === 0, leaked.join('; '));
+/* the Citadel Ares numbers (#785; game/parts/js/2026-12-12-ca-config.js): a real region follows and reads none of them */
+const cfgRead = p => p.evaluate(() => { const C = window.EDICTUM_PROBE.caCfg.CACFG; return { reads: C.reads, on: Object.keys(C.off), err: C.err }; });
+const cfg0 = await cfgRead(P);
+check('and no page read or followed a Citadel Ares number', cfg0.reads === 0 && cfg0.on.length === 0, JSON.stringify(cfg0));
 await P.evaluate(() => { const b = document.querySelector('.nav [data-act="go"][data-v="nation"]'); if (b) b.click(); });
 await sleep(2500); /* the last save goes (the test's save gap is 1.5 s) */
 const local = await localNation(P), saved = await savedRec(uid);
@@ -84,6 +88,10 @@ await O.screenshot({ path: OUT + '/ca-dark-switches.png' });
 check('a value other than true is off', (await turn({ ca2: false, ca3: true })) === 200 && (await until(async () => (await here(P)).join() === 'ca3', 15000)) && true, (await here(P)).join());
 await fetch(url, { method: 'DELETE', headers: { authorization: 'Bearer owner' } });
 check('with the document gone, everything is dark again', await until(async () => (await here(P)).length === 0 && /All of them are off/.test(await text(O, '#ca-adm-sum')), 15000), (await here(P)).join());
+check('Citadel Ares 1 turned on: the page follows its numbers, which the rules now let it read', (await turn({ ca1: true })) === 200
+  && await until(async () => { const r = await cfgRead(P); return r.on.join() === 'ca1' && r.reads >= 1 && !r.err; }, 15000), JSON.stringify(await cfgRead(P)));
+await fetch(url, { method: 'DELETE', headers: { authorization: 'Bearer owner' } });
+check('and off again, it stops following them', await until(async () => (await cfgRead(P)).on.length === 0 && (await here(P)).length === 0, 15000), JSON.stringify(await cfgRead(P)));
 
 /* ── 5. the self-test: each check catches a deliberately ungated piece ── */
 await P.evaluate(() => { const d = document.createElement('div'); d.setAttribute('data-ca', 'ca1'); d.id = 'ca-selftest'; d.textContent = 'An ungated piece of Citadel Ares'; document.querySelector('.layout').appendChild(d); });

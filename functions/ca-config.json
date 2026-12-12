@@ -1,0 +1,44 @@
+{
+  "about": [
+    "Every balance number of Operation Citadel Ares, Pax Aeterna and Doctrina Imperii, in one config held by the server (#785,",
+    "docs/ca-config.md). This file is the code's half: each entry's part, type, range and label, and for an entry players",
+    "may see its default. The values an admin sets in the portal (Numbers > Citadel Ares numbers) live in Firestore,",
+    "caCfgSrv/all, and need no deploy; the game and the referee read the same values from there.",
+    "This repository is public: an entry players must not see (secret: true) never has a value here, only in the portal.",
+    "Keys are words joined by dots (bases.popFor). A builder adds the entries their pull request needs, under its part;",
+    "changing this file starts a new version of the numbers at the next deploy, logged as such."
+  ],
+  "entries": {
+    "bases.popFor": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 1000000,
+      "max": 10000000000,
+      "len": [1, 6],
+      "rising": true,
+      "unit": "people",
+      "label": "People a nation needs for its first, second, third… military base",
+      "issue": 798
+    },
+    "drill.minutes": {
+      "part": "ca1",
+      "type": "int",
+      "min": 1,
+      "max": 120,
+      "unit": "minutes",
+      "def": 10,
+      "label": "How long a drill takes",
+      "issue": 805
+    },
+    "battle.spread": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "ratio",
+      "secret": true,
+      "label": "How far a battle may stray from the expected result",
+      "issue": 788
+    }
+  }
+}
