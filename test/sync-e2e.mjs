@@ -15,7 +15,13 @@ check('the initial nation reaches Firestore', !!await until(() => nationDoc(uid)
 await until(async () => { const n = await localNation(A); return n && n._rev > 0 && !n._dirty; }, 15000);
 // Copy only the starting authenticated session, then let the two storage profiles evolve independently.
 // Existing e2e.mjs covers linking and signing in with Google; these tests exercise saving after sign-in.
-const B = await player('phone', { vp: { width: 390, height: 844 }, storageState: await A.ctx.storageState({ indexedDB: true }) });
+// The desktop's own copy of the nation and the copies a save conflict kept stay behind, as on a phone signing in. Copied
+// while the desktop had a change on its way (its next save, a moment after the wait above), the phone took that change
+// for an earlier visit's, unsaved, and kept it aside at its first read: one more copy in its account menu than the
+// conflict below leaves, so a copy put back was still "offered" (CI 11 Dec 2026, PR #1078).
+const session = await A.ctx.storageState({ indexedDB: true });
+for (const o of session.origins) o.localStorage = (o.localStorage || []).filter(e => e.name !== 'statehood.nation.v1' && !e.name.startsWith('edictum.unsaved.'));
+const B = await player('phone', { vp: { width: 390, height: 844 }, storageState: session });
 await open(B);
 check('both devices play the same account', await ready(B) === uid);
 await B.waitForSelector('.layout');
@@ -119,7 +125,8 @@ await B.click('[data-ed="unsaved-use"]');
 await B.click('[data-ed="unsaved-use-yes"]');
 check('the kept copy becomes the next revision', await until(async () => await motto() === 'Unsaved phone edit', 15000) && await rev() === winningRevision + 1);
 check('the other device takes up the kept copy', await until(async () => (await localNation(A)).motto === 'Unsaved phone edit', 15000));
-check('a copy put back is no longer offered', await B.evaluate(uid => localStorage.getItem('edictum.unsaved.' + uid), uid) === null);
+const left = await B.evaluate(uid => localStorage.getItem('edictum.unsaved.' + uid), uid);
+check('a copy put back is no longer offered', left === null, left && (() => { try { const o = JSON.parse(left); return JSON.stringify([o, ...(o.prev || [])].map(c => ({ at: c.at, motto: c.nation && c.nation.motto, rev: c.nation && c.nation._rev }))); } catch (e) { return left.slice(0, 200); } })());
 await B.keyboard.press('Escape');
 await saved(B);
 

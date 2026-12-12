@@ -250,7 +250,7 @@ document.addEventListener('click',e=>{
   if(a==='cb-deal'){if(!S.nation)return;const R=k=>RES.includes(k)?k:RES[0];S.trade={...(S.trade||{}),w:el.dataset.w,gr:R(el.dataset.gr),ga:String(+el.dataset.ga||10),rr:R(el.dataset.rr),ra:String(+el.dataset.ra||10),touched:true};S.tradeMsg='';go('trade');return;}
 });
 /* ───────── Community boards in the admin portal ─────────
-   Game content › Community boards: an admin opens a topic on any region's board, or the same topic on every board at
+   Moderation › Community boards: an admin opens a topic on any region's board, or the same topic on every board at
    once (civic op cbPost, functions/board.js). It is signed as the Edictum team (a name and a role kept in this
    browser, the staff badge, no nation needed, editable by any admin) or as the admin's own nation, and pinned or
    locked as they choose. Each board gets a topic of its own, so players answer on their own board. Below the form:

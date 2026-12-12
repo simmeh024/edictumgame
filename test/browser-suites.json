@@ -72,6 +72,14 @@
   "group": 11
  },
  {
+  "suite": "admin-menu",
+  "name": "The admin portal's menu: groups by job, folding, search, pins, counts, the last page",
+  "script": "test:admin-menu",
+  "functions": true,
+  "fx": false,
+  "group": 2
+ },
+ {
   "suite": "observe",
   "name": "Admin observing another region",
   "script": "test:observe",
@@ -880,14 +888,6 @@
   "group": 1
  },
  {
-  "suite": "flagcomp",
-  "name": "The flag competition, from entry to podium",
-  "script": "test:flagcomp-e2e",
-  "functions": true,
-  "fx": false,
-  "group": 10
- },
- {
   "suite": "government",
   "name": "Government page tabs",
   "script": "test:government",
@@ -1478,6 +1478,14 @@
   "functions": true,
   "fx": false,
   "group": 14
+ },
+ {
+  "suite": "overview-cards",
+  "name": "The admin Overview's cards: each opens what it counts, the release-train dialog with the held pull requests and the next departure, the nations in space, a phone",
+  "script": "test:overview-cards",
+  "functions": true,
+  "fx": false,
+  "group": 9
  },
  {
   "suite": "sw-cache",

@@ -162,6 +162,29 @@ try {
   await shot(page, 'desktop-after');
   await d.ctx.close();
 
+  /* ── a lost tribe (bug VIT-RMI4B, 12 Dec 2026): a people keeps its own name, which the referee knows it by, so the
+     report of first contact promises no name box, and the register offers no Rename that would do nothing ── */
+  const tb = await start('light', { width: 1280, height: 720 }), tp = tb.page;
+  await tb.go('explore');
+  const tsi = await S(tp, () => { const X = window.__game.XP(); window.__tsi = X.SITES.findIndex(s => s.tribe && s.k === 'horse'); return window.__tsi; });
+  check('tribe: the region has horse clans', tsi >= 0, tsi);
+  if (tsi >= 0) {
+    await tp.click('.xp-exp [data-act="exp-send"]'); await sleep(400);
+    await tb.edit(n => { n.exp.s = window.__tsi; n.exp.t0 = Date.now() - 3600e3; n.exp.t1 = Date.now() - 1000; n.exp.r = 20; });
+    await tp.click('.xp-exp [data-act="exp-report"]');
+    await until(() => S(tp, () => !window.__game.S.expRolling && !!document.querySelector('.xp-stamp')), 6000);
+    const tr = await S(tp, () => { const r = document.querySelector('.xp-rep'); return { text: r.querySelector('.xp-rb').textContent, form: !!document.getElementById('site-form'), card: !!r.querySelector('[data-act="xp-card"]') }; });
+    check('tribe: the report of first contact promises no name', !/yours to give/.test(tr.text) && /They call themselves the [A-Z]\w+\. A people keeps its own name/.test(tr.text), tr.text);
+    check('tribe: and has no name box, but keeps the postcard', !tr.form && tr.card, tr);
+    await S(tp, () => document.querySelector('.xp-rep').scrollIntoView({ block: 'start' }));
+    await shot(tp, 'tribe-report', false);
+    await tp.click('.xp-rep [data-act="xp-close"]'); await sleep(300);
+    const reg = await S(tp, si => { const li = document.getElementById('xp-i-d' + si); return li ? { text: li.textContent, rename: !!li.querySelector('[data-act="site-rename"]'), card: !!li.querySelector('[data-act="xp-card"]') } : null; }, tsi);
+    check('tribe: the register says first contact by you, with no Rename', !!reg && /First contact by you/.test(reg.text) && !/Named by you/.test(reg.text) && !reg.rename && reg.card, reg);
+  }
+  check('tribe: no script errors', tb.errors.length === 0, tb.errors);
+  await tb.ctx.close();
+
   /* ── the outfitters: a block in the workshop, buildings that open the next ones, lost places, a second team ── */
   const o = await start('dark', { width: 1280, height: 900 }), op = o.page;
   await o.edit(n => { n.stock = Object.assign({}, n.stock, { food: 900, timber: 900, iron: 900, oil: 400, goods: 900 }); n.stockAt = Date.now(); n._stockSet = true; });

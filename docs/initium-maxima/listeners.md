@@ -78,9 +78,6 @@ Operation Initium Maxima, idea 10 (11 December 2026). Each listener the game kee
 | riddle.current | riddle | This week's riddle | engage | weekly |
 | riddle.previous | riddle | Last week's riddle | engage | weekly |
 | riddle.guess | riddle | The player's own guesses | engage | weekly |
-| flagcomp.month | flagcomp | The current flag-competition months | engage | when the month changes |
-| flagcomp.past | flagcomp | Up to six past months, on the competition page | page | never |
-| flagcomp.hall | flagcomp | One month's hall | page | leave |
 | certamen.edition | certamen | The current Certamen editions | engage | when the edition changes |
 | certamen.plan | certamen | The Certamen plan | engage | when the edition changes |
 | chat.region | chat | The region's chat | engage, unless battery saver keeps it for the open dock | when the region or setting changes |

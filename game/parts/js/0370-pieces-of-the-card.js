@@ -164,8 +164,14 @@ const tutResChips=g=>{const e=Object.entries(g||{}).filter(([r,v])=>v>0),same=e.
   return same?`<span class="tut-res">${e[0][1]} of each resource</span>`:e.map(([r,v])=>{const nm=tutCall(()=>resName(r),r);return `<span class="tut-res" title="${v} ${esc(nm)}">${resIco(r,'s')}${v}<span class="tut-rn"> ${esc(nm)}</span></span>`;}).join('');};
 function tutRw(s){
   if(s.own)return `<span class="tut-rw">${GL_TAG}</span>`;
-  return `<span class="tut-rw" title="Earns ${esc(tutRwText(s.lc||1,s.gift).slice(1))}${s.mapc?`, and the ${esc(s.mapcN)} map colour`:''}">${tutTokChip(s.lc||1)}${tutResChips(s.gift)}${s.mapc?`<span class="tut-res"><i class="tut-mc" style="--hx:${s.mapc}" aria-hidden="true"></i>${esc(s.mapcN)}</span>`:''}</span>`;
+  const w=tutWins(s);
+  return `<span class="tut-rw" title="Earns ${esc(tutRwText(s.lc||1,s.gift).slice(1))}${s.mapc?`, ${w.length?'':'and '}the ${esc(s.mapcN)} map colour`:''}${w.length?`, ${esc(list(w))}`:''}">${tutTokChip(s.lc||1)}${tutResChips(s.gift)}${s.mapc?`<span class="tut-res"><i class="tut-mc" style="--hx:${s.mapc}" aria-hidden="true"></i>${esc(s.mapcN)}</span>`:''}${tutWinChips(s)}</span>`;
 }
+/* what a task gives besides land and materials (tutWins), as chips beside the materials: TUT_PT_ART draws a piece for
+   the portrait, and a person stands in for any piece without a drawing */
+const TUT_PT_ART={};
+const tutWinChips=s=>(s.u||[]).map(id=>{const U=UNLOCKS[id];return U?`<span class="tut-res tut-rw-u" title="${esc(tutUName(id))}">${tutArt(id)}${esc(U.n)}</span>`:'';}).join('')
+  +(s.pt?tutCall(()=>`<span class="tut-res tut-rw-u" title="${esc(tutPtName(s))}">${TUT_PT_ART[s.pt]||TUT_SVG(TUT_PATH.person,16)}${esc(ptPieceName(s.pt))}</span>`,''):'');
 /* why a task cannot be done yet, beside it, with the way to a sign-in where that is what it waits for */
 const tutReq=t=>t?`<span class="tut-req">${TUT_SVG(TUT_PATH.lock,14)}<span>${esc(t)}</span></span>${/sign-in/.test(t)?' <button type="button" class="linkish small tut-req-go" data-act="acct-open">Link a sign-in</button>':''}`:'';
 function tutBtn(n,s,cls,pri){
@@ -529,6 +535,11 @@ COMMIT_HOOKS.push((n,old,now)=>{
      it had earned stay its own; from there t.u is kept up to date as each is filled, and the new tasks count like any
      other. Nothing is paid back: the new tasks pay when they are done. */
   if((t.v||0)<TUT_V4){t.v=TUT_V4;const u=tutUsNow(n,had0,true,t.u);if(u)t.u=u;}
+  /* sixth, once (t.v up to TUT_V5): Invite a friend to found a nation paid 20 goods, and now pays REC_GIFT of every
+     material, even above the storage limit. A nation that had done it is given the rest; its designs need no paying
+     (they are read from the record). */
+  let bp5=null;if((t.v||0)<TUT_V5){t.v=TUT_V5;if(had0.includes('rec')){const g={};for(const [r,x] of Object.entries(TUT_BY.rec.gift))if(x-(r==='goods'?20:0)>0)g[r]=x-(r==='goods'?20:0);
+    const st=stockNow(n,now);for(const [r,x] of Object.entries(g))st[r]=num0(st[r])+x;if(typeof xsMark==='function')xsMark(n,st,now);n.stock=roundStock(st);n.stockAt=now;bp5=g;}}
   const {add,lc,chAdd}=tutPend(n);if(add.length)t.lc=lc;if(chAdd.length)t.ch=tutChOf(n)+chAdd.map(L=>L.c).join('');
   {const u=tutUsNow(n,lc,false,t.u);if(u)t.u=u;}
   const v=tutNorm(t);if(v)n.tut=v;else delete n.tut;
@@ -539,12 +550,18 @@ COMMIT_HOOKS.push((n,old,now)=>{
   if(bp2)bpMsg.push(`Building and founding pay more in the tutorial now: Start a building gives ${TUT_B2_TIMBER} timber, and Found a second city ${TUT_B2_GOODS} goods and 5 land credits. You have been given ${tutGiftText(bp2)} for the steps you had already done.`);
   if(bp4)bpMsg.push(`The tutorial now gives designs for Customise too, and ${bp4.length===1?'one is':bp4.length+' are'} already yours for what you have done: ${list(bp4.map(id=>tutDesignName(id)))}.`);
   if(bp3)bpMsg.push(`Tutorial rewards have doubled: the land credits your tasks earned now count twice, and you have been given ${tutGiftText(bp3)} for the tasks you had already done.`);
+  if(bp5){const s=TUT_BY.rec;bpMsg.push(`${tutTxt(s.t,n)} pays more now: ${REC_GIFT} of every material, ${list([`the ${s.mapcN} map colour`,...tutWins(s)])}. You had done it already, so you have been given ${tutGiftText(bp5)}, and the rest is yours in Settings and Customise.`);}
   if(!add.length&&!chAdd.length)return bpMsg;
   const gift={},more=g=>{for(const [r,x] of Object.entries(g||{}))gift[r]=(gift[r]||0)+x;},one=add.length===1?TUT_BY[add[0]]:null;
   for(const k of add)more(TUT_BY[k].gift);const stepGift=Object.assign({},gift);for(const L of chAdd)more(L.bonus.gift);
-  if(Object.keys(gift).length){const st=stockNow(n,now);for(const [r,x] of Object.entries(gift))st[r]=stockLimit(n,r,num0(st[r])+x,st[r]);n.stock=roundStock(st);n.stockAt=now;}
+  /* a task's gift marked xs stands even above the storage limit (xsMax allows it, as for the milestone gifts); the rest
+     stops at the limit */
+  if(Object.keys(gift).length){const st=stockNow(n,now),over={};for(const k of add){const s=TUT_BY[k];if(s.xs)for(const [r,x] of Object.entries(s.gift||{}))over[r]=(over[r]||0)+x;}
+    for(const [r,x] of Object.entries(gift)){const o=Math.min(x,over[r]||0);st[r]=stockLimit(n,r,num0(st[r])+x-o,st[r])+o;}
+    if(Object.keys(over).length&&typeof xsMark==='function')xsMark(n,st,now);n.stock=roundStock(st);n.stockAt=now;}
   const out=[],lcs=add.reduce((a,k)=>a+tutTaskLc(k),0),spend=c=>c?` Spend ${c===1?'it':'them'} on the map.`:'';
-  const col=add.map(k=>TUT_BY[k]).filter(s=>s&&s.mapc).map(s=>` The ${s.mapcN} map colour is yours too: choose it under Map colour in Settings.`).join('');
+  const col=add.map(k=>TUT_BY[k]).filter(s=>s&&s.mapc).map(s=>` The ${s.mapcN} map colour is yours too: choose it under Map colour in Settings.`).join('')
+    +add.map(k=>TUT_BY[k]).filter(s=>s&&s.u&&s.u.length).map(s=>{const d=s.u.map(tutUName).filter(Boolean);return d.length?` ${d.length===1?'So is':'So are'} ${list(d)}, in Customise.`:'';}).join('');
   if(one)out.push(`Step done: ${tutTxt(one.t,n)}. ${tutRwText(lcs,stepGift)}.${spend(lcs)}${col}`);
   else if(add.length)out.push(`Your tutorial steps earned ${lcs} land credits${tutGiftText(stepGift)?', and '+tutGiftText(stepGift):''}.${spend(lcs)}${col}`);
   for(const L of chAdd){const u=UNLOCKS[L.bonus.u];out.push(`${L.k==='establish'?'Main path complete':'Done'}: ${L.t()}. ${tutRwText(L.bonus.lc||0,L.bonus.gift)}${u?`, and the epithet “${u.n}”, under Epithet in Customise`:''}.`);}
@@ -561,6 +578,11 @@ Object.assign(UNLOCKS,{'t-founder':{k:'title',n:'the Founder',src:'tut'},'t-stew
 const TUT_KW={charge:'charge for the arms',emblem:'flag emblem',title:'epithet',accent:'accent colour',frame:'frame for the flag',ppshape:'passport stamp shape',pattern:'pattern',
   paper:'letter paper',pptint:'passport page tint',seal:'wax seal for letters',ppink:'passport stamp ink'};
 const tutDesignName=id=>{const U=UNLOCKS[id]||{};return U.k==='title'?`the epithet “${U.n}”`:`the ${U.n} ${TUT_KW[U.k]||'design'}`;};
+/* what a task gives besides land and materials, in words: designs for Customise (s.u) and a piece for the leader's
+   portrait (s.pt, named by the portraits' section, later in the script) */
+const tutUName=id=>{const U=UNLOCKS[id];return U?`the ${U.n} ${U.k==='pattern'?'card pattern':TUT_KW[U.k]||'design'}`:'';};
+const tutPtName=s=>{if(!s.pt)return '';try{return `the ${ptPieceName(s.pt)} for your leader’s portrait`;}catch(e){return '';}};
+const tutWins=s=>(s.u||[]).map(tutUName).concat(tutPtName(s)).filter(Boolean);
 const tutGrpU=L=>L.bonus?[L.bonus.u].concat(L.bonus.x||[]):[];
 UNLOCK_SOURCES.push({earned:n=>tutBon().filter(L=>tutChOf(n).includes(L.c)).flatMap(tutGrpU),
   how:id=>{const L=tutBon().find(L=>tutGrpU(L).includes(id));return !L?null:L.k==='establish'?'Sign the founding charter in the tutorial on your Nation page.':`Finish “${L.t()}” in the tutorial on your Nation page.`;}});
@@ -603,6 +625,10 @@ UNLOCK_SOURCES.push({earned:n=>n&&!n.npc?tutSecU().filter(([k])=>tutSecAll(n,k))
   how:id=>{const x=tutSecU().find(x=>x[2]===id);return x?`Fill the ${x[1]} section of the Ledger of ambitions, in the tutorial on your Nation page.`:null;}});
 UNLOCK_SOURCES.push({earned:n=>{if(!n||n.npc)return [];const c=tutPaidN(n);return TUT_MILES.filter(([m])=>c>=m).map(x=>x[1]);},
   how:id=>{const m=TUT_MILES.find(x=>x[1]===id);return m?`Complete ${m[0]} tasks of the tutorial on your Nation page.`:null;}});
+/* the designs a task unlocks itself once it is paid (s.u): read from the record (n.tut.lc), so on any device */
+UNLOCK_SOURCES.push({earned:n=>{if(!n||n.npc)return [];const lc=tutLcOf(n);return TUT_ALL.filter(s=>s.u&&lc.includes(s.k)).flatMap(s=>s.u);},
+  how:id=>{const s=TUT_ALL.find(s=>s.u&&s.u.includes(id));if(!s)return null;const L=TUT_LISTS.find(L=>L.tasks.includes(s));
+    return `Earned by the tutorial task “${tutTxt(s.t,S.nation)}”${L?` in “${L.t()}”`:''}, on your Nation page.`;}});
 /* the Version 27 designs a nation has from the tutorial (for the note to a nation that had them before) */
 const tutV3Designs=n=>{if(!n||n.npc)return [];return [...tutBon().filter(L=>tutChOf(n).includes(L.c)).flatMap(L=>L.bonus.x||[]),...TUT_LISTS.filter(L=>L.unl&&L.k!=='bonus'&&tutUnlAll(n,L)).flatMap(L=>L.unl),
   ...tutSecU().filter(([k])=>tutSecAll(n,k)).map(x=>x[2]),...TUT_MILES.filter(([m])=>tutPaidN(n)>=m).map(x=>x[1])];};
@@ -827,6 +853,10 @@ function tutGuideOpen(id,auto,opener){
   window.addEventListener('scroll',tutOnScroll,{passive:true});window.addEventListener('resize',tutOnResize);
   try{spTutGo(G.p[0]);}catch(e){}
   TUT.g.has=!!tutTarget(G.p[0]);tutBody(0);tutPlace(true);
+  /* a page a navigation has just drawn is put back at its place on the next frame (uxAfter). A guide that opened before
+     that frame (its check runs 80 ms after the drawing; on a busy machine or a slow phone the frame comes later) had its
+     scroll undone, and the docked sheet covered what it points at (CI, 12 Dec 2026). Placed again after that frame */
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{const g=TUT.g;if(g&&g.el===el)tutPlace(true);}));
   const h=el.querySelector('#tut-g-h');if(h)try{h.focus({preventScroll:true});}catch(e){}
   return true;
 }

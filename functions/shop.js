@@ -65,7 +65,8 @@
      shopFunnel/{day}       {d, view, drawer, spot, drawerP: {product: n}, spotP: {product: n}}: how many players that day
                             opened the Shop, a product's drawer, or a pack from another nation's page (admin Shop statistics)
      shopComp/{uid}         {at, until, by, why}: a Club membership an admin granted for free (functions/admin.js, setComp)
-     shopPrize/{uid}        {m: {key: when}}: months of the Club won in the game (grantPrizeMonth; key 'fc-2026-12')
+     shopPrize/{uid}        {m: {key: when}}: months of the Club won in the game (the flag competition of November 2026,
+                            key 'fc-2026-11'; the competition and its grant are gone, the months won still count)
      shopFGift/{uid}        {p, at, reg, fno}: the pack a founder chose as the thank-you gift (step fgift), counted in the
                             admin portal's Shop statistics
      shopGrant/{uid}        {p: {pack: {at, by, why}}, n: [{p, on, t}]}: packs an admin gave the player for free
@@ -745,21 +746,6 @@ export async function grantPrizeWeek(uid, key, at) {
     const s = await tx.get(ref);
     if (s.exists && (s.get('d7') || {})[key]) return false;
     tx.set(ref, { d7: { [key]: at } }, { merge: true });
-    return true;
-  });
-  const cfg = await settings(false), e = await settle(cfg, uid);
-  return { ok: true, fresh, vip: e.vip };
-}
-
-/* a month of the Club won in the game (the flag competition's winner). key names the win, so asking twice grants once;
-   the month begins where the player's membership so far ends (entitlement, prizes). Works while the shop is closed. */
-export async function grantPrizeMonth(uid, key, at) {
-  const db = getFirestore(), ref = db.doc('shopPrize/' + uid);
-  if (typeof uid !== 'string' || !uid || !/^[a-z0-9-]{3,40}$/.test(String(key))) return { ok: false };
-  const fresh = await db.runTransaction(async tx => {
-    const s = await tx.get(ref);
-    if (s.exists && (s.get('m') || {})[key]) return false;
-    tx.set(ref, { m: { [key]: at } }, { merge: true });
     return true;
   });
   const cfg = await settings(false), e = await settle(cfg, uid);

@@ -128,8 +128,8 @@ test('the game: its own page under News and people after the Community Board, it
   assert.equal(re.exec('colloquium/archive')[4], 'archive');
   assert.equal(re.exec('colloquium/2/short'), null);
   assert.ok(src.includes("const c=/^community\\/colloquium\\/([A-Za-z0-9]{20})$/.exec(hash)"), 'a board link to a question opens it here');
-  /* the admin portal's page, under Game content */
-  assert.ok(src.includes("tab('admin-colloquium','Colloquium Conditorum',"));
+  /* the admin portal's page, under Events */
+  assert.ok(src.includes("['admin-colloquium','Colloquium (AMA)',()=>ccaWaiting()]"));
   assert.ok(src.includes("ADM_VIEWS.push('admin-colloquium');"));
   /* the player's read state of the proclamations is private (src/shim.js NX_KEYS) */
   assert.ok(fs.readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8').includes("'nws', 'ccs', 'cuS'"), 'beside the development news’ own');
