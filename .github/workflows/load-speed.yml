@@ -1,0 +1,125 @@
+# Pull requests: does the game's first paint get slower on a phone? (scripts/load-speed.mjs; #784, docs/load-speed.md)
+# Builds the pull request and the commit it merges into, and runs the start-up harness (test/perf/baseline.mjs) on both,
+# taking turns run by run on this runner: the phone profile (CPU 4x slower, slow 4G), a first visit and a returning
+# player, the game in local mode. It fails when the pull request's first paint is slower than the base's by more than
+# the margin in scripts/load-budget.json (firstPaint), seen in two rounds; time to play and game.js are reported beside
+# it. A pull request that means to be slower: add the label speed-ok; the check runs again from the measurement it kept
+# and passes, still showing the table.
+#
+# What is compared: the merge commit GitHub tests a pull request as, against its first parent, as in size.yml. The
+# measurement is kept in the Actions cache by both commits and the harness, so a re-run or a label measures nothing
+# again. Needs no secrets. A workflow of its own, so it never slows the required checks in preview.yml; it takes about
+# a quarter of an hour, so a pull request that changes only documents skips it.
+name: Load speed
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-speed-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  speed:
+    name: Load speed
+    # only the label that changes the verdict starts it again; other labels leave the last run standing
+    if: (github.event.action != 'labeled' && github.event.action != 'unlabeled') || github.event.label.name == 'speed-ok'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ALLOW: ${{ contains(github.event.pull_request.labels.*.name, 'speed-ok') }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Find the base commit
+        id: base
+        run: |
+          sha=$(git rev-parse HEAD^1)
+          echo "The pull request is measured against $sha (the base branch it merges into)."
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          mkdir -p "$RUNNER_TEMP/ls/result"
+
+      # keyed by both commits and by everything that measures or judges, so a change to the harness measures again
+      - name: Restore the measurement
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/ls/result
+          key: load-speed-${{ hashFiles('scripts/load-speed.mjs', 'scripts/load-budget.json', 'test/perf/*.mjs') }}-${{ steps.base.outputs.sha }}-${{ github.sha }}
+
+      - name: Set up Node.js
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+
+      - name: Install the packages
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: npm ci
+
+      # chrome-headless-shell comes with Playwright's Chromium; its Ubuntu packages from the Actions cache
+      - name: Install Chromium for Playwright
+        if: steps.cache.outputs.cache-hit != 'true'
+        timeout-minutes: 12
+        uses: ./.github/actions/playwright-chromium
+
+      - name: Build the pull request
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: python3 build.py --out "$RUNNER_TEMP/ls/head"
+
+      # the base is built with its own build.py; its packages are linked when the lock file is the same
+      - name: Build the base
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/ls/base-src" "$BASE_SHA"
+          cd "$RUNNER_TEMP/ls/base-src"
+          if cmp -s package-lock.json "$GITHUB_WORKSPACE/package-lock.json"; then
+            ln -s "$GITHUB_WORKSPACE/node_modules" node_modules
+          else
+            npm ci
+          fi
+          python3 build.py --out "$RUNNER_TEMP/ls/base"
+
+      - name: Measure both, taking turns
+        if: steps.cache.outputs.cache-hit != 'true'
+        timeout-minutes: 30
+        run: node scripts/load-speed.mjs --base "$RUNNER_TEMP/ls/base" --head "$RUNNER_TEMP/ls/head" --out "$RUNNER_TEMP/ls/result" --tmp "$RUNNER_TEMP/perf"
+
+      # kept even when the verdict below fails, so a label or a re-run judges without measuring
+      - name: Keep the measurement
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/ls/result
+          key: load-speed-${{ hashFiles('scripts/load-speed.mjs', 'scripts/load-budget.json', 'test/perf/*.mjs') }}-${{ steps.base.outputs.sha }}-${{ github.sha }}
+
+      - name: Keep the runs for a look
+        if: always() && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: load-speed-${{ github.event.pull_request.number }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ls/result
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Judge (the label speed-ok allows a slower first paint)
+        run: |
+          allow=""
+          if [ "$ALLOW" = "true" ]; then allow="--allow"; fi
+          node scripts/load-speed.mjs --judge "$RUNNER_TEMP/ls/result" $allow
