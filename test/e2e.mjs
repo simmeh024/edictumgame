@@ -132,8 +132,8 @@ check('the admin has a purple Admin pill beside the nation’s name', await unti
 check('other players still do not', !(await B.$('.adm-pill')));
 await A.click('.side-who .adm-pill');
 check('the pill opens the admin portal at #admin', await until(async () => !!(await A.$('.adm')) && (await A.evaluate(() => location.hash)) === '#admin'));
-const admText = await until(async () => { const t = await text(A, '.adm'); return /players \(active/.test(t) ? t : ''; }, 15000);
-check('it shows the player count, the regions and the largest nations', !!admText && /Meridian Reach/.test(admText) && /Aldoria/.test(admText) && /Borvia/.test(admText), (admText.match(/(\d+) players \(active/) || [])[0]);
+const admText = await until(async () => { const t = await text(A, '.adm'); return /active in the last \d+ days/.test(t) ? t : ''; }, 15000);
+check('it shows the player count, the regions and the largest nations', !!admText && /Meridian Reach/.test(admText) && /Aldoria/.test(admText) && /Borvia/.test(admText), (admText.match(/Players\s*(\d[\d,]*) active in the last \d+ days/) || [])[0]);
 check('it counts the players in Meridian and the Frostmarch', await A.evaluate(() => { const row = n => [...document.querySelectorAll('.adm tbody tr')].find(r => r.cells[0].textContent === n); const a = row('Meridian Reach'), f = row('Frostmarch'); return !!a && Number(a.cells[1].textContent) >= 2 && !!f && Number(f.cells[1].textContent) >= 1; }));
 check('admin navigation is grouped by job: Today, Players, Moderation, Support, Numbers, Events, World, Publishing and System', (await A.$$eval('.adm-nav-group', s => s.map(x => x.getAttribute('aria-label')))).join('|') === 'Today|Players|Moderation|Support|Numbers|Events|World|Publishing|System');
 check('the desktop admin menu sits to the left of its content', await A.evaluate(() => {
