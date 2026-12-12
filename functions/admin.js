@@ -41,6 +41,7 @@ import { surveyAdmin } from './survey.js';
 import { FADE, DAY, fadeClock, fadeStage } from './fade-rules.js';
 import { frAdmin, FR_ADMIN_OPS, fadeHoldOf } from './forbidden.js';
 import { caGateOp } from './ca-gate.js';
+import { caCfgAdmin, CACFG_ADMIN_OPS } from './ca-config.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
 /* every region, from the same list the save permit checks (civic-data.json): a list of its own here missed Terra */
@@ -981,6 +982,8 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
   if (d.op === 'regionDefault') return setDefaultRegion(db, actor, d);
   // the Forbidden Reach role (functions/forbidden.js): give it to a player, take it away, list the holders
   if (FR_ADMIN_OPS.includes(d.op)) return frAdmin(actor, d);
+  // the Citadel Ares numbers (functions/ca-config.js, #785): read them, change them, copy them into the Reach again
+  if (CACFG_ADMIN_OPS.includes(d.op)) return caCfgAdmin(actor, d);
   if (d.op === 'moderate') return mutate(db, actor, d);
   if (d.op === 'note') return note(db, actor, d);
   if (d.op === 'letters') return lettersOp(db, actor, d);

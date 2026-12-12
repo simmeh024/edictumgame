@@ -54,7 +54,8 @@ const ADM_NAV=[
     ['admin-shop','Shop'],
     ['admin-letters','Letters'],
     ['admin-survey','Player survey'],
-    ['admin-balance','Balance']]},
+    ['admin-balance','Balance'],
+    ['admin-cacfg','Citadel Ares numbers']]},
   {g:'events',l:'Events',items:[
     ['admin-certamen','Certamen',()=>window.ctaRep||0],
     ['admin-colloquium','Colloquium (AMA)',()=>ccaWaiting()],
@@ -98,6 +99,7 @@ const ADM_NAV_WORDS={
   'admin-letters':'letters post mail',
   'admin-survey':'survey answers feedback opinions',
   'admin-balance':'balance economy tuning edicts buildings laws',
+  'admin-cacfg':'citadel ares armed forces config numbers prices tuning pax doctrina',
   'admin-certamen':'certamen contest competition vote entries',
   'admin-colloquium':'colloquium ama questions developer',
   'admin-council':'council world assembly wac seats',

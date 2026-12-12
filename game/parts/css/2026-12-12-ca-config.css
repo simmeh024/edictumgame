@@ -1,0 +1,17 @@
+/* the admin portal's Citadel Ares numbers (game/lazy/cacfg.js; #785) */
+.cfga-t td{vertical-align:top}
+.cfga-t code,.cfga-part{font-size:12px;color:var(--ink-2)}
+.cfga-own td{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.cfga-in{width:100%;min-width:9em;max-width:22em;box-sizing:border-box}
+.cfga-t td:last-child{min-width:15em}
+.cfga-iss{font-size:12px;color:var(--accent)}
+.cfga-in.bad{border-color:var(--down)}
+.cfga-e{display:block;font-size:12px;color:var(--down);margin-top:3px}
+.cfga-sec,.cfga-tag{display:inline-block;font-size:11px;line-height:1.5;padding:0 6px;border-radius:999px;border:1px solid var(--rule);color:var(--ink-2);white-space:nowrap}
+.cfga-sec{border-color:var(--down);color:var(--down)}
+.cfga-save{margin:14px 0}
+.cfga-save:empty{display:none}
+.cfga-note{display:block;margin:8px 0;max-width:36em}
+.cfga-note input{display:block;width:100%;margin-top:4px}
+.cfga-ch{margin:0;padding-left:1.1em}
+.cfga-ch li{margin:2px 0}

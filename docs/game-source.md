@@ -50,7 +50,7 @@ Every player downloads and runs the game's script before they can play (`game.js
 and the [load-speed budget](load-speed.md) holds it under a ceiling. Code that only some players open (a page few
 visit, an admin's tool, Citadel Ares's military pages) is a **lazy page** instead: a file of its own under `game/lazy`,
 which the game fetches the first time it is needed (since 12 December 2026, #784). The first one is the tester tools'
-form, `game/lazy/frtools.js`.
+form, `game/lazy/frtools.js`; the admin portal's Citadel Ares numbers (`game/lazy/cacfg.js`, #785) is the second.
 
 ```
 game/lazy/<name>.js                       the page's own code (a lowercase name, digits and single dashes)

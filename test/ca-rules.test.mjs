@@ -69,3 +69,37 @@ test('the rules answer as the server does, for every part and switch document', 
   await sw({ parts: { di2: true }, t: 3 });
   for (const r of REAL) { await assertSucceeds(probe(r, 'di2')); await assertFails(probe(r, 'di1')); }
 });
+
+/* the Citadel Ares numbers (#785; functions/ca-config.js): a part's document is read where the part is on, and by
+   admins; no client writes it; the server-only part has no rule, so nobody reads it, admins included */
+test('a part’s numbers are read where the part is on and by admins, written by no client; the server-only part by nobody', async () => {
+  await seed(async db => {
+    await db.doc('caCfg/ca1').set({ v: 2, t: 1, over: { 'drill.minutes': 15 } });
+    await db.doc('caCfg/pa1').set({ v: 2, t: 1, over: {} });
+    await db.doc('caCfgSrv/all').set({ v: 2, h: 'x', over: { 'battle.spread': 0.2 } });
+    await db.doc('caCfgVer/2').set({ v: 2, vals: {} });
+    await db.doc('caCfgLog/a').set({ v: 2 });
+  });
+  const admin = () => as('owner', { admin: true });
+  await sw(undefined);
+  for (const db of [anon(), as('player'), as('mod', { mod: true }), as('tester', { fr: true }), as('test', { frt: 'player' })]) {
+    await assertFails(db.doc('caCfg/ca1').get(), 'the switch off: dark in the real world');
+  }
+  await assertSucceeds(admin().doc('caCfg/ca1').get());
+  await assertSucceeds(admin().doc('caCfg/pa1').get());
+  await sw({ parts: { ca1: true }, t: 1 });
+  await assertSucceeds(as('player').doc('caCfg/ca1').get(), 'ca1 is on: every player reads its numbers');
+  await assertSucceeds(anon().doc('caCfg/ca1').get());
+  await assertFails(as('player').doc('caCfg/pa1').get(), 'another part, still off');
+  await assertFails(as('player').doc('caCfg/zz').get(), 'no such part');
+  await assertFails(as('player').collection('caCfg').get(), 'not the whole collection: the parts that are off are in it');
+  for (const db of [anon(), as('player'), admin(), as('mod', { mod: true })]) {
+    await assertFails(db.doc('caCfg/ca1').set({ v: 9, over: { 'drill.minutes': 1 } }));
+    await assertFails(db.doc('caCfg/ca1').update({ v: 9 }));
+    await assertFails(db.doc('caCfg/ca1').delete());
+    for (const p of ['caCfgSrv/all', 'caCfgVer/2', 'caCfgLog/a']) {
+      await assertFails(db.doc(p).get(), p + ' is the server’s alone');
+      await assertFails(db.doc(p).set({ v: 9 }));
+    }
+  }
+});
