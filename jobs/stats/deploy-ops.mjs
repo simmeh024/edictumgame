@@ -35,7 +35,7 @@ else {
   const emulated = !!env.FIRESTORE_EMULATOR_HOST;
   if (emulated) env.METADATA_SERVER_DETECTION = 'none';
   const app = initializeApp(emulated ? { projectId } : { projectId, credential: applicationDefault() });
-  const db = getFirestore(app); db.settings({ ignoreUndefinedProperties: true });
+  const db = getFirestore(); db.settings({ ignoreUndefinedProperties: true }); /* the default app, so the (default) database: a job never names one (test/forbidden-tick.test.mjs) */
   store = {
     get: async p => { const s = await db.doc(p).get(); return s.exists ? s.data() : null; },
     create: async (p, d) => { try { await db.doc(p).create(d); return true; } catch (e) { if (e.code === 6 || /already exists/i.test(e.message)) return false; throw e; } },
