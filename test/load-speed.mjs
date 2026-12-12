@@ -3,6 +3,8 @@
 // time; a map far down a page is drawn when it comes near (or, the first time, once the page has settled, which warms
 // the World map); a long page's far sections are not laid out, yet its "Jump to section" list and the reader's place on
 // returning are as they were; the bell's number and the Achievements register's later groups come just after the page.
+// A returning player's first page (12 Dec 2026): no founding draft is made, the "In the news" card fills in just after,
+// and finding the page's sections does not lay out the sections the browser is skipping.
 //   python3 build.py
 //   node test/load-speed.mjs
 // It serves public/ itself, so the game runs in its local mode (no emulators).
@@ -43,8 +45,17 @@ await page.addInitScript(() => {
     if (window.__first || !document.querySelector('.layout')) return;
     const b = document.querySelector('.bell');let noted = [];
     try { noted = JSON.parse(localStorage.getItem('edictum.fonts') || '[]'); } catch (e) {}
-    window.__first = { bell: b ? b.outerHTML : null, fonts: noted.map(d => [d, document.fonts.check(d)]) };
+    window.__first = { bell: b ? b.outerHTML : null, fonts: noted.map(d => [d, document.fonts.check(d)]), tzSlot: !!document.querySelector('[data-dsp-tz-slot]'), tz: !!document.querySelector('.dsp-tz') };
+    requestAnimationFrame(() => requestAnimationFrame(() => { window.__innerDone = true; }));
   }).observe(document, { subtree: true, childList: true });
+  /* asked of an element inside one of the page's skipped sections (not the section itself) by the first page and its
+     first two frames: the browser styles and lays out that whole section to answer */
+  window.__inner = [];window.__innerDone = false;
+  const HOST = '.main .wrap>section.section,.main .wrap>.nation-grid';
+  for (const k of ['checkVisibility', 'getClientRects', 'getBoundingClientRect']) {
+    const f = Element.prototype[k];
+    Element.prototype[k] = function (...a) { if (!window.__innerDone && this.parentElement && this.parentElement.closest(HOST)) window.__inner.push(k + ' ' + this.localName + ' ' + (this.textContent || '').trim().slice(0, 30)); return f.apply(this, a); };
+  }
 });
 const G = f => page.evaluate(f);
 const go = async v => { await page.evaluate(v => document.querySelector(`.nav [data-v="${v}"]`).click(), v); await until(() => page.evaluate(v => window.__game.S.view === v, v)); await sleep(250); };
@@ -87,6 +98,17 @@ check('and they are the same network, to the last corner, name, lake and valley'
 
 // 2. the faces: loaded before the game first drew its page
 const first = await G(() => window.__first);
+
+// 2a. a returning player's first page (load speed, 12 Dec 2026)
+check('a returning start makes no founding draft', await G(() => window.__game.DRAFT().due === true), await G(() => window.__game.DRAFT()));
+check('and one asked for is made then, with its suggested name', await G(() => { const d = window.__game.S.draft; return !!(d && d.name && d.answers && !window.__game.DRAFT().due); }));
+const inner = await G(() => window.__innerDone && window.__inner);
+check('the first page and its first frames lay out none of the sections the browser skips', Array.isArray(inner) && inner.length === 0, inner);
+check('the first page leaves the "In the news" card for just after', first && first.tzSlot && !first.tz, first);
+const tzDone = await until(() => G(() => !document.querySelector('[data-dsp-tz-slot]')), 8000);
+const tzNow = await G(() => { const c = document.querySelector('.dsp-tz'); return c ? [...c.parentElement.children].indexOf(c) + ':' + c.outerHTML : ''; });
+const tzFull = await G(() => { window.__game.render(); const c = document.querySelector('.dsp-tz'); return c ? [...c.parentElement.children].indexOf(c) + ':' + c.outerHTML : ''; });
+check('and it comes in, in its place, as a later page draws it', tzDone && tzNow === tzFull && /dsp-tz/.test(tzNow), { tzDone, tzNow, tzFull });
 check('the noted faces are in before the game draws its first page', first && first.fonts.length > 0 && first.fonts.every(([, ok]) => ok), first && first.fonts);
 
 // 3. the bell: drawn first without its number, which follows in place, as every later page draws it
@@ -127,6 +149,29 @@ const withoutCv = await jumps();
 await G(() => document.getElementById('cv-test-off').remove());
 await go('issues'); await go('nation');
 check('the sections the page finds (its folds) are the same as when every section is laid out', withCv && withCv === withoutCv, { withCv, withoutCv });
+/* uxShown answers for a heading inside a skipped section from the section itself: the same answer, heading by heading,
+   as asking the heading (which lays the section out), on every page and Nation tab that lists its sections */
+const shownSame = async () => G(() => {
+  const root = document.querySelector('#main>.wrap'), bad = [];let n = 0, inner = 0;
+  if (!root) return { n, inner, bad: ['no page'] };
+  for (const h of root.querySelectorAll('h2,fieldset>legend')) { n++; if (h.parentElement.closest('.main .wrap>section.section,.main .wrap>.nation-grid')) inner++; const fast = window.__game.uxShown(h), exact = !!h.checkVisibility() || h.getClientRects().length > 0; if (fast !== exact) bad.push(h.textContent.trim().slice(0, 40) + ' fast ' + fast + ' exact ' + exact); }
+  return { n, inner, bad };
+});
+const shownBad = [], shownAt = {};let shownN = 0, shownIn = 0;
+for (const t of ['overview', 'people', 'land', 'laws', 'honours', 'war']) {
+  if (!await page.evaluate(t => { const b = document.querySelector(`[data-act="nv-tab"][data-v="${t}"]`); if (b) b.click(); return !!b; }, t)) continue;
+  await sleep(300);
+  const r = await shownSame(); shownN += r.n; shownIn += r.inner; shownAt['nation/' + t] = r.n; shownBad.push(...r.bad.map(x => 'nation/' + t + ': ' + x));
+}
+await G(() => { const b = document.querySelector('[data-act="nv-tab"][data-v="overview"]'); if (b) b.click(); });
+for (const v of ['stats', 'cities', 'trade', 'passport', 'museum']) {
+  if (!await page.evaluate(v => !!document.querySelector(`.nav [data-v="${v}"]`), v)) { shownBad.push(v + ': not in the menu'); continue; }
+  await go(v);
+  const r = await shownSame(); shownN += r.n; shownIn += r.inner; shownAt[v] = r.n; shownBad.push(...r.bad.map(x => v + ': ' + x));
+}
+await go('nation'); await sleep(300);
+check('a heading inside a skipped section is shown or not just as when the heading itself is asked', shownN >= 20 && shownIn >= 10 && shownBad.length === 0, { shownN, shownIn, shownAt, shownBad });
+console.log('     headings compared:', shownN, '(inside skipped sections:', shownIn + ')', JSON.stringify(shownAt));
 /* scrolled down without passing the sections above (so the browser never laid them out), then away and back */
 const H = await G(() => document.documentElement.scrollHeight);
 const at = async () => G(() => { const e = document.elementFromPoint(195, 420); const s = e && e.closest('.main .wrap>*'); return s ? [...s.parentElement.children].indexOf(s) + ':' + Math.round(s.getBoundingClientRect().top) : null; });

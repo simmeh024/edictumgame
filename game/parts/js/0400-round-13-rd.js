@@ -1092,8 +1092,15 @@ document.addEventListener('keydown',e=>{if(/^(PageUp|PageDown|Home|End|ArrowUp|A
 document.addEventListener('pointerdown',e=>{const R=document.documentElement;if(e.target===R&&e.clientX>=R.clientWidth)scqHand();},{capture:true,passive:true});
 document.addEventListener('scroll',()=>{const t=performance.now();if(t-SCQ.hand<1200)SCQ.at=t;},{capture:true,passive:true});
 let mapIO=null;const MAP_WARM={on:false};
+/* the page's own sections, which layout.css has the browser skip while they are off screen (content-visibility) */
+const CV_HOST='.main .wrap>section.section,.main .wrap>.nation-grid';
 function mapFar(cv){
   if(!window.IntersectionObserver)return false;
+  /* a map whose whole section lies more than a screen above or two below the window is far, by the rule below, without
+     asking the canvas: asking it (checkVisibility, its box) had the browser style and lay out the skipped section, 0.15 s
+     in the first frame on a slow phone (load speed, idea 3, 12 Dec 2026). The section's own box is laid out already */
+  const host=cv.closest(CV_HOST);
+  if(host){const h=host.getBoundingClientRect(),vh=window.innerHeight||0;if(vh&&h.height&&(h.bottom<-vh||h.top>2*vh))return true;}
   if(cv.checkVisibility&&cv.checkVisibility()&&!cv.checkVisibility({contentVisibilityAuto:true}))return true;
   const r=cv.getBoundingClientRect(),vh=window.innerHeight||0,vw=window.innerWidth||0;if(!r.width||!r.height||!vh)return false;
   return r.bottom<-vh||r.top>2*vh||r.right<-vw||r.left>2*vw;
