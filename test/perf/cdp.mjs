@@ -52,7 +52,9 @@ export async function launch(exe, userDataDir, { timeout = 30000, args = [] } = 
     '--disable-field-trial-config', '--disable-features=Translate,MediaRouter,OptimizationHints,InterestFeedContentSuggestions',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
     '--metrics-recording-only', '--mute-audio', '--hide-scrollbars', '--password-store=basic', '--use-mock-keychain', ...args];
-  if (process.platform === 'linux' && process.getuid && process.getuid() === 0) argv.push('--no-sandbox');
+  /* as root, or on a CI runner (GitHub's Ubuntu keeps the user namespaces Chrome's sandbox needs from ordinary users, as
+     Playwright knows: it starts Chromium without the sandbox too); both builds measured alike */
+  if (process.platform === 'linux' && ((process.getuid && process.getuid() === 0) || process.env.CI)) argv.push('--no-sandbox');
   argv.push('about:blank');
   const proc = spawn(exe, argv, { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
   live.add(proc);
