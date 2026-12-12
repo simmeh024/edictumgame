@@ -411,7 +411,6 @@ function shFxNote(fx){
   let day=fx.date;try{day=new Date(fx.date+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});}catch(e){}
   return `<p class="hint" id="adsh-fx">Amounts show in euro and Mexican peso, converted at the European Central Bank’s reference rate of ${esc(day)}: <b>€1 = ${shMoney(Math.round(fx.rates.MXN*100),'MXN')}</b>${fx.stale?' (the bank could not be reached just now, so these are the last rates fetched)':''}. Takings paid in other currencies are converted the same way. Today’s rate is used for every sale, old ones too.</p>`;
 }
-const SH_STATUS={active:'Active',trialing:'On trial',past_due:'Payment overdue',paused:'Paused',canceled:'Ended'};
 /* the shop's funnel (functions/shop-stats.js, funnelSummary; shop idea 22): Shop, product, checkout, paid */
 function shFunnel(f){
   const top=Math.max(f.view,f.drawer,f.opened,1);
@@ -437,7 +436,7 @@ function shFgift(g,nm){
     ${g.chosen?`<div class="adst-rows">${g.packs.map(p=>stBar(esc(p.name),p.n,g.chosen)).join('')}</div>
     <h3 class="help-h3">Who chose what</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>When</th><th>Nation</th><th class="num">Founder no.</th><th>Pack</th><th>Player</th></tr></thead><tbody>
       ${g.recent.map(r=>`<tr><td>${r.at?esc(rel(r.at)):'–'}</td><td>${nm(r.uid)}${r.founder?'':' <span class="hint">no longer a founder (refunded)</span>'}</td><td class="num">${r.fno?stN(r.fno):'–'}</td><td>${esc(pk(r.p))}</td><td><button type="button" class="btn ghost small" data-act="admin-inspect" data-id="${esc(r.uid)}">Inspect player</button></td></tr>`).join('')}</tbody></table></div>
-    ${g.chosen>g.recent.length?`<p class="hint">The latest ${stN(g.recent.length)} choices.</p>`:''}`:'<p class="hint">No founder has chosen yet.</p>'}</section>`;
+    ${g.chosen>g.recent.length?`<p class="hint">The latest ${stN(g.recent.length)} choices.</p>`:''}`:shlEmpty('No founder has chosen yet.','Each founder’s choice is listed here, newest first, with the pack and the founder’s number.','wait')}</section>`;
 }
 /* the packs admins gave for free (functions/shop-stats.js, grantSummary): never counted as sales */
 function shGiven(g,nm){
@@ -446,47 +445,49 @@ function shGiven(g,nm){
     ${g.total?`<div class="adm-kpis">${g.packs.map(p=>`<div class="adm-kpi"><b>${stN(p.n)}</b><span>${esc(p.name)}</span></div>`).join('')}</div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>When</th><th>Nation</th><th>Pack</th><th>Given by</th><th>Reason</th><th>Player</th></tr></thead><tbody>
       ${g.recent.map(r=>`<tr><td>${r.at?esc(rel(r.at)):'–'}</td><td>${nm(r.uid)}</td><td>${esc(pk(r.p))}</td><td>${r.by===S.uid?'you':`<code>${esc(r.by.slice(0,8))}</code>`}</td><td>${esc(r.why)}</td><td><button type="button" class="btn ghost small" data-act="admin-inspect" data-id="${esc(r.uid)}">Inspect player</button></td></tr>`).join('')}</tbody></table></div>
-    ${g.total>g.recent.length?`<p class="hint">The latest ${stN(g.recent.length)}.</p>`:''}`:'<p class="hint">No admin has given a pack yet.</p>'}</section>`;
+    ${g.total>g.recent.length?`<p class="hint">The latest ${stN(g.recent.length)}.</p>`:''}`:shlEmpty('No admin has given a pack yet.','A pack given from a player’s page in Players (Shop packs) is listed here, with who gave it and why.')}</section>`;
 }
 function adminShopView(){
   const d=ADSH.d;
   if(!d&&!ADSH.busy&&!ADSH.err)setTimeout(shLoad,0);
-  const kpi=(v,l)=>`<div class="adm-kpi"><b>${typeof v==='string'?v:stN(v)}</b><span>${l}</span></div>`;
-  const sec=(t,hint,b)=>`<section class="adst-sec"><h2 class="h2">${t}</h2>${hint?`<p class="hint">${hint}</p>`:''}${b}</section>`;
+  /* a section of the page: its id (adsh-…) is where its card and the bar of sections take you (2026-12-12-shop-stats-look.js) */
+  const sec=(id,t,hint,b)=>`<section class="adst-sec" id="adsh-${id}"><h2 class="h2" tabindex="-1">${t}</h2>${hint?`<p class="hint">${hint}</p>`:''}${b}</section>`;
   const nm=u=>u?(d.names[u]?esc(d.names[u]):`<code>${esc(u.slice(0,8))}…</code>`):'–';
   let body='';
   if(d){
     const C=d.club,days=d.days,cur=d.currency,fx=d.fx,subsAll=Object.values(C.status).reduce((a,b)=>a+b,0);
     const two=(v,c)=>shTwo(v,c||cur,fx,true),mx=v=>{const x=shTo(Math.round(v*100),'EUR','MXN',fx);return x==null?'':shMoney(x,'MXN');};
+    const have=['takings','mix','days','products','club'].concat(d.timing&&d.timing.buyers?['timing']:[],d.funnel?['funnel']:[],d.fgift?['fgift']:[],typeof fdAdminHTML==='function'?['fdays']:[],d.given?['given']:[],['latest']);
     body=`${d.on||d.sold?'':'<p class="err" role="status">The shop is not set up in this project (no authConfig/paddle), so there is nothing to count.</p>'}
-    <div class="adm-kpis">
-      ${kpi(two(d.listKept),'taken at list price, refunds left out')}${kpi(two(d.list30),'of it in the last 30 days')}
-      ${kpi(d.kept,`purchases kept, of ${stN(d.sold)} paid`)}${kpi(d.buyers,'players who have paid')}
-      ${kpi(C.members,'Chancery Club members now')}${kpi(two(C.monthlyList),'a month from live subscriptions, at list price')}
-      ${kpi(d.refunded,`refunded or charged back${d.pendingRefunds?` (${stN(d.pendingRefunds)} waiting for Paddle)`:''}`)}${kpi(d.checkouts.opened30?stPc(d.checkouts.paid30,d.checkouts.opened30):'–',`of ${stN(d.checkouts.opened30)} checkouts opened in 30 days were paid`)}
-    </div>
+    ${shlNav(have)}
+    ${shlCards(d,two)}
     ${shFxNote(fx)}
-    ${sec('Takings','What buyers paid, before Paddle’s fee and the sales tax it pays. Paddle charges each buyer in their own currency (it localises the price by country); the totals add those up in euro and in peso, and “as paid” lists them by currency.',`<div class="adst-rows">
+    ${sec('takings','Takings','What buyers paid, before Paddle’s fee and the sales tax it pays. Paddle charges each buyer in their own currency (it localises the price by country); the totals add those up in euro and in peso, and “as paid” lists them by currency.',d.sold?`<div class="adst-rows">
       <div class="adst-row adsh-row"><span class="adst-l">Kept</span><span class="adst-v">${shSumTwo(d.money,fx)} ${shAsPaid(d.money)}</span></div>
       <div class="adst-row adsh-row"><span class="adst-l">Given back</span><span class="adst-v">${shSumTwo(d.refundedMoney,fx,'none')} ${shAsPaid(d.refundedMoney)}</span></div></div>
-      <p class="hint">${stN(d.sold1)} sold in the last 24 hours, ${stN(d.sold7)} this week, ${stN(d.sold30)} in 30 days to ${stN(d.buyers30)} ${d.buyers30===1?'player':'players'}. ${stN(d.gifts)} ${d.gifts===1?'was a gift':'were gifts'}; ${stN(d.chargebacks)} ${d.chargebacks===1?'chargeback':'chargebacks'}.</p>`)}
-    ${sec('Day by day','',`<div class="adst-grid">
+      <p class="hint">${stN(d.sold1)} sold in the last 24 hours, ${stN(d.sold7)} this week, ${stN(d.sold30)} in 30 days to ${stN(d.buyers30)} ${d.buyers30===1?'player':'players'}. ${stN(d.gifts)} ${d.gifts===1?'was a gift':'were gifts'}; ${stN(d.chargebacks)} ${d.chargebacks===1?'chargeback':'chargebacks'}.</p>`
+      :shlEmpty('No sales yet','The first payment Paddle reports shows here, in euro and in peso, with anything given back.'))}
+    ${shlMix(d,two)}
+    ${sec('days','Day by day','',days.some(x=>x.n)?`<div class="adst-grid">
       ${stCols('Purchases each day','Every payment of the last 60 days, renewals and refunded ones included, by the day it was paid (UTC).',days.map(x=>[stDay(x.d),x.n]),'purchases')}
-      ${stCols('Taken each day at list price',`Euros at catalogue price, refunded payments left out${mx(1)?'; hover over a day for it in pesos':''}.`,days.map(x=>[stDay(x.d),x.list/100]),'euros',mx(1)?{h:'Pesos',f:mx}:null)}</div>`)}
-    ${sec('By product','',`<div class="tbl-wrap"><table class="tbl adsh-tbl"><thead><tr><th>Product</th><th class="num">List price</th><th class="num">Paid</th><th class="num">Kept</th><th class="num">Refunded</th><th class="num">Gifts</th><th class="num">At list price</th><th>Takings</th><th class="num">Checkouts, 30 days</th><th class="num">Sold, 30 days</th></tr></thead><tbody>
+      ${stCols('Taken each day at list price',`Euros at catalogue price, refunded payments left out${mx(1)?'; hover over a day for it in pesos':''}.`,days.map(x=>[stDay(x.d),x.list/100]),'euros',mx(1)?{h:'Pesos',f:mx}:null)}</div>`
+      :shlEmpty('No purchases in the last 60 days','Each day’s purchases and takings are drawn here once there are some.','month'))}
+    ${sec('products','By product','',`<div class="tbl-wrap"><table class="tbl adsh-tbl"><thead><tr><th>Product</th><th class="num">List price</th><th class="num">Paid</th><th class="num">Kept</th><th class="num">Refunded</th><th class="num">Gifts</th><th class="num">At list price</th><th>Takings</th><th class="num">Checkouts, 30 days</th><th class="num">Sold, 30 days</th></tr></thead><tbody>
       ${d.products.map(p=>`<tr><td>${esc(p.name)}</td><td class="num">${two(p.amount)}</td><td class="num">${stN(p.sold)}</td><td class="num">${stN(p.kept)}</td><td class="num">${stN(p.refunded)}</td><td class="num">${stN(p.gifts)}</td><td class="num">${p.list?two(p.list):'–'}</td><td>${shSumTwo(p.money,fx,'–',true)}${shAsPaid(p.money)}</td><td class="num">${stN(p.opened30)}</td><td class="num">${stN(p.paid30)}</td></tr>`).join('')}</tbody></table></div>
       <p class="hint">A Club subscription counts once per paid month or year: renewals are purchases too.</p>`)}
-    ${sec('The Chancery Club',`${stN(C.members)} ${C.members===1?'member':'members'} with a live subscription; ${stN(C.canceling)} of them cancelled, ending with the paid period.`,subsAll?`<div class="adst-rows">${Object.entries(C.status).sort((a,b)=>b[1]-a[1]).map(([k,v])=>stBar(esc(SH_STATUS[k]||k),v,subsAll)).join('')}</div>`:'<p class="hint">No subscriptions yet.</p>')}
-    ${d.timing&&d.timing.buyers?sec('Who buys, and when',`${stN(d.timing.buyers)} buyers. They first paid after ${stN(Math.round(d.timing.medianDays))} days of play, the median, having decided ${stN(d.timing.medianDecided)} edicts by now (the median). ${subsAll?`Club churn: ${stPc(C.status.canceled||0,subsAll)} of subscriptions ever started have ended.`:''}`,`<div class="adst-grid"><div class="adst-fig"><h3>Time to first purchase</h3><div class="adst-rows">${Object.entries(d.timing.bands).map(([k,v])=>stBar(esc(cap1(k)),v,d.timing.buyers)).join('')}</div></div>
+    ${sec('club','The Chancery Club',`${stN(C.members)} ${C.members===1?'member':'members'} with a live subscription; ${stN(C.canceling)} of them cancelled, ending with the paid period.`,`${shlHealth(d)}${shlCohorts(d)}`)}
+    ${d.timing&&d.timing.buyers?sec('timing','Who buys, and when',`${stN(d.timing.buyers)} buyers. They first paid after ${stN(Math.round(d.timing.medianDays))} days of play, the median, having decided ${stN(d.timing.medianDecided)} edicts by now (the median). ${subsAll?`Club churn: ${stPc(C.status.canceled||0,subsAll)} of subscriptions ever started have ended.`:''}`,`<div class="adst-grid"><div class="adst-fig"><h3>Time to first purchase</h3><div class="adst-rows">${Object.entries(d.timing.bands).map(([k,v])=>stBar(esc(cap1(k)),v,d.timing.buyers)).join('')}</div></div>
       <div class="adst-fig"><h3>First thing bought</h3><div class="adst-rows">${Object.entries(d.timing.firstProduct).sort((a,b)=>b[1]-a[1]).map(([k,v])=>stBar(esc((d.products.find(p=>p.k===k)||{}).name||k||'–'),v,d.timing.buyers)).join('')}</div></div></div>
       <h3 class="help-h3">Checkout to payment, by product (30 days)</h3><div class="adst-rows">${d.products.filter(p=>p.opened30).map(p=>stBar(esc(p.name),p.paid30,p.opened30,` paid of ${stN(p.opened30)} checkouts`)).join('')||'<p class="hint">No checkouts opened in the last 30 days.</p>'}</div>`):''}
     ${d.funnel?shFunnel(d.funnel):''}
     ${d.fgift?shFgift(d.fgift,nm):''}
     ${typeof fdAdminHTML==='function'?fdAdminHTML(nm):''}
     ${d.given?shGiven(d.given,nm):''}
-    ${sec('Latest purchases','The 30 most recent payments.',d.recent.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>When</th><th>Product</th><th>Nation</th><th>Paid</th><th>State</th><th>Player</th></tr></thead><tbody>
-      ${d.recent.map(r=>`<tr><td>${r.paid?esc(rel(r.paid)):'–'}</td><td>${esc(Array.isArray(r.products)?'Basket: '+r.products.map(k=>(d.products.find(p=>p.k===k)||{}).name||k).join(' + '):(d.products.find(p=>p.k===r.product)||{}).name||r.product||'Unknown price')}${r.renewal?' <span class="hint">renewal</span>':''}</td><td>${nm(r.uid)}${r.gift?` <span class="hint">gift from ${nm(r.payer)}</span>`:''}</td><td>${r.cur?shMoney(r.total,r.cur)+shOther(r.total,r.cur,fx):'–'}</td><td>${r.refund==='refunded'?'Refunded':r.refund==='pending'?'Refund waiting':r.refund==='rejected'?'Refund refused':'Kept'}</td><td>${r.uid?`<button class="btn ghost small" data-act="admin-inspect" data-id="${esc(r.uid)}">Inspect player</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">No purchases yet.</p>')}`;
+    ${sec('latest','Latest purchases','The 30 most recent payments.',d.recent.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>When</th><th>Product</th><th>Nation</th><th>Paid</th><th>State</th><th>Player</th></tr></thead><tbody>
+      ${d.recent.map(r=>`<tr><td>${r.paid?esc(rel(r.paid)):'–'}</td><td>${esc(Array.isArray(r.products)?'Basket: '+r.products.map(k=>(d.products.find(p=>p.k===k)||{}).name||k).join(' + '):(d.products.find(p=>p.k===r.product)||{}).name||r.product||'Unknown price')}${r.renewal?' <span class="hint">renewal</span>':''}</td><td>${nm(r.uid)}${r.gift?` <span class="hint">gift from ${nm(r.payer)}</span>`:''}</td><td>${r.cur?shMoney(r.total,r.cur)+shOther(r.total,r.cur,fx):'–'}</td><td>${r.refund==='refunded'?'Refunded':r.refund==='pending'?'Refund waiting':r.refund==='rejected'?'Refund refused':'Kept'}</td><td>${r.uid?`<button class="btn ghost small" data-act="admin-inspect" data-id="${esc(r.uid)}">Inspect player</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:shlEmpty('No purchases yet','Each payment Paddle reports is listed here as it comes in, with its nation and what became of it.'))}`;
   }
+  /* the first count: grey shapes where the figures will be (idea 34) */
+  else if(!ADSH.err)body=shlSkeleton();
   return admShell('admin-shop',`<p class="eyebrow">Admin portal</p><h1 class="display">Shop statistics</h1>
     <p class="lede">What the Bureau of National Finery has sold${d&&d.env?` (Paddle ${esc(d.env)})`:''}: counted from the payments, refunds and subscriptions Paddle reported.${d?` Counted ${esc(rel(d.at))}.`:''} <button type="button" class="linkish" data-act="sh-refresh"${ADSH.busy?' disabled':''}>${ADSH.busy?'Counting…':'Count again'}</button></p>
     ${ADSH.busy?'<p class="hint" role="status">Counting the shop’s records…</p>':''}${ADSH.err?`<p class="err" role="alert">${esc(ADSH.err)} <button type="button" class="linkish" data-act="sh-refresh">Try again</button></p>`:''}${body}`);

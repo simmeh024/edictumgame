@@ -1494,5 +1494,13 @@
   "functions": true,
   "fx": false,
   "group": 9
+ },
+ {
+  "suite": "shop-stats-look",
+  "name": "The Shop statistics page: grey shapes while counting, empty states, cards that lead to their sections, the bar of sections, the money in four parts, the Club by state and by month joined, dark and a phone",
+  "script": "test:shop-stats-look",
+  "functions": true,
+  "fx": false,
+  "group": 12
  }
 ]

@@ -115,6 +115,7 @@
     "test:recruit": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/recruit-e2e.mjs\"",
     "test:phone-google": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/phone-google-e2e.mjs\"",
     "test:overview-cards": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/overview-cards-e2e.mjs\"",
+    "test:shop-stats-look": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/shop-stats-look-e2e.mjs\"",
     "test:bugs": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/bugs-e2e.mjs\"",
     "test:mail": "firebase emulators:exec --project demo-edictum --only auth,firestore,functions \"node --test test/mail.test.mjs\"",
     "test:letters": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/letters-e2e.mjs\"",
