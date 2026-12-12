@@ -8,6 +8,13 @@ function newDraft(){
   const nm=FR_IN&&frDraftName()||nameIdea('');
   return {name:nm,pretitle:'Republic',motto:'Strength Through Paperwork',capital:'Port Alder',leader:'President',currency:'crown',animal:'otter',demonym:demonymOf(nm),demonymTouched:false,nmAuto:true,flag:clone(DEF_FLAG),answers:QUESTIONS.map(()=>1),loc:null,fa:'',fs:0,fx:{},fxd:{}};
 }
+/* S.draft, the founding form's draft. A returning player's start (draftLater) makes it the first time anything reads it,
+   not at once: its suggested name (nameIdea) reads every nation in the region, about 0.3 s of a phone's first page,
+   and a player with a nation rarely needs a draft (load speed, idea 1, 12 Dec 2026). Reading it then gives a new
+   draft, as start() made before; setting it works as it always did. */
+let draftV=null,draftDue=false;
+Object.defineProperty(S,'draft',{configurable:true,enumerable:true,get(){if(draftDue){draftDue=false;draftV=newDraft();}return draftV;},set(v){draftDue=false;draftV=v;}});
+function draftLater(){draftV=null;draftDue=true;}
 function normGames(d){
   const g=d.games&&typeof d.games==='object'?d.games:{},nm=(v,def)=>typeof v==='number'&&isFinite(v)?v:def,ints=a=>Array.isArray(a)?a.filter(Number.isInteger).slice(-20):[];
   const en=Array.isArray(g.en)?g.en.filter(x=>x&&Number.isInteger(x.e)&&x.sc&&typeof x.sc==='object').slice(-12).map(x=>{const sc={};for(const k of Object.keys(GAME_EVENTS))sc[k]=clamp(nm(x.sc[k],0),0,250);const o={e:x.e,t:nm(x.t,0),f:GAME_EVENTS[x.f]?x.f:'',sc,es:x.es?1:0};
