@@ -146,7 +146,7 @@
   "the windows that only show a thing for a while": "a notice, a bell, a fresh mark: nothing waits on them"
  },
  "files": {
-  "functions/admin.js": 13,
+  "functions/admin.js": 12,
   "functions/affinity.js": 2,
   "functions/alliances.js": 1,
   "functions/board.js": 1,
@@ -165,6 +165,6 @@
   "functions/xmas-rules.js": 1,
   "jobs/stats/home-maps.mjs": 1,
   "jobs/stats/world-rank.mjs": 3,
-  "game/edictum.html": 256
+  "game/edictum.html": 257
  }
 }

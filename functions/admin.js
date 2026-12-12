@@ -53,7 +53,7 @@ const ms = v => v?.toMillis?.() || 0;
 const key = s => String(s || '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 /* the directory, who is online, the engagement scores and the Statistics page's count, kept for each database
    (functions/db.js), so the Forbidden Reach's never answer for the real world */
-const kept = perDb(() => ({ directory: null, directoryAt: 0, onlineSet: null, onlineAt: 0, engaged: null, engagedAt: 0, counted: null, counting: null }));
+const kept = perDb(() => ({ directory: null, directoryAt: 0, onlineSet: null, onlineAt: 0, engaged: null, engagedAt: 0, counted: null, counting: null, marks: new Map(), names: new Map() }));
 /* Online now: a game tab in front reports its save health at least once a minute (src/shim.js, healthSoon), so a
    player with a report in the last ONLINE_MS has the game open. Cached briefly, like the directory. */
 const ONLINE_MS = 3 * 60000;
@@ -329,19 +329,39 @@ async function health(db) {
   }) };
 }
 /* Online players: every session that reported in the last ONLINE_MS, one row per player (their latest tab), with the
-   page that tab is on (saveHealth.pg, newer game versions) and the nation's name, region and flag from its save. */
+   page that tab is on (saveHealth.pg, newer game versions) and the nation's name, region and flag from its save.
+   Beside them (12 Dec 2026) the Founder and Chancery Club marks from shop/<uid> (owns.founder, vip.until), as the
+   boards show them: kept MARKS_MS per instance, so the page's 30-second refresh reads only the players new to the list.
+   And what each is doing, as their tab reported it (src/shim.js, game/parts/js/2026-12-12-admin-online.js aonDoing): the
+   page's tab (ps), the nation visited (pv, with its name, vn, kept as long), typing (ty), the dialog in front (dl),
+   seconds since their last input (ix) and a tab in the background (bg). */
+const MARKS_MS = 10 * 60000;
 async function onlinePlayers(db) {
-  const qs = await db.collection('saveHealth').where('t', '>', Timestamp.fromMillis(Date.now() - ONLINE_MS)).orderBy('t', 'desc').limit(1000).get();
+  const now = Date.now(), K = kept(db);
+  const qs = await db.collection('saveHealth').where('t', '>', Timestamp.fromMillis(now - ONLINE_MS)).orderBy('t', 'desc').limit(1000).get();
   const latest = new Map(), tabs = new Map();
   for (const d of qs.docs) { const u = d.get('uid'); if (!u) continue; tabs.set(u, (tabs.get(u) || 0) + 1); if (!latest.has(u)) latest.set(u, d.data()); }
   const uids = [...latest.keys()];
-  const ns = uids.length ? await db.getAll(...uids.map(u => db.doc('nations/' + u)), { fieldMask: ['name', 'reg', 'j', 'z'] }) : [];
+  const need = uids.filter(u => { const m = K.marks.get(u); return !m || now - m.at > MARKS_MS; });
+  const pvOf = u => { const v = latest.get(u).pv; return typeof v === 'string' && /^[\w-]{1,128}$/.test(v) ? v : ''; };
+  const seen = [...new Set(uids.map(pvOf).filter(v => v && !latest.has(v) && !(K.names.has(v) && now - K.names.get(v).at <= MARKS_MS)))];
+  const [ns, shops, vs] = await Promise.all([
+    uids.length ? db.getAll(...uids.map(u => db.doc('nations/' + u)), { fieldMask: ['name', 'reg', 'j', 'z'] }) : [],
+    need.length ? db.getAll(...need.map(u => db.doc('shop/' + u)), { fieldMask: ['owns.founder', 'vip.until'] }) : [],
+    seen.length ? db.getAll(...seen.map(u => db.doc('nations/' + u)), { fieldMask: ['name'] }) : []]);
+  for (const s of shops) K.marks.set(s.id, { fd: !!(s.exists && s.get('owns.founder')), until: s.exists ? Number(s.get('vip.until')) || 0 : 0, at: now });
+  for (const v of vs) K.names.set(v.id, { n: v.exists ? text(v.get('name'), 80) : '', at: now });
+  for (const M of [K.marks, K.names]) if (M.size > 5000) for (const [u, m] of M) if (now - m.at > MARKS_MS) M.delete(u);
   /* the flag lives inside the nation's JSON text (j), not as a field of its own */
   const flagOf = j => { try { const f = JSON.parse(j || '{}').flag; return f && typeof f === 'object' ? f : null; } catch { return null; } };
   const nations = new Map(ns.map(n => { const d = n.data() || {}; return [n.id, { name: d.name, reg: d.reg, flag: flagOf(nationText(d)) }]; }));
-  return { at: Date.now(), limited: qs.size === 1000, players: uids.map(u => {
-    const s = latest.get(u), n = nations.get(u) || {};
-    return { uid: u, name: text(n.name, 80) || u, reg: n.reg || s.reg, flag: n.flag, pg: text(s.pg, 40), device: s.device, status: s.status, tabs: tabs.get(u), t: ms(s.t) };
+  return { at: now, limited: qs.size === 1000, players: uids.map(u => {
+    const s = latest.get(u), n = nations.get(u) || {}, m = K.marks.get(u) || {}, pv = pvOf(u);
+    const vn = pv ? text(latest.has(pv) ? (nations.get(pv) || {}).name : (K.names.get(pv) || {}).n, 80) : '';
+    return { uid: u, name: text(n.name, 80) || u, reg: n.reg || s.reg, flag: n.flag, pg: text(s.pg, 40), device: s.device, status: s.status, tabs: tabs.get(u), t: ms(s.t),
+      ...(m.fd ? { fd: true } : {}), ...(m.until > now ? { cl: true } : {}),
+      ...(text(s.ps, 40) ? { ps: text(s.ps, 40) } : {}), ...(pv ? { pv } : {}), ...(vn ? { vn } : {}), ...(s.ty === true ? { ty: true } : {}),
+      ...(text(s.dl, 40) ? { dl: text(s.dl, 40) } : {}), ...(Number.isInteger(s.ix) && s.ix >= 0 ? { ix: Math.min(s.ix, 86400) } : {}), ...(s.bg === true ? { bg: true } : {}) };
   }) };
 }
 async function audit(db, data) {

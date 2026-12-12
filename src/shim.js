@@ -2628,6 +2628,20 @@
       /* the player chose not to show the region when they are online (Settings › Account, the game's dmx.on):
          the server then leaves them out of who is online (functions/presence.js) */
       if (isObj(n.dmx) && n.dmx.on === 0) report.ho = true;
+      /* what the player is doing, for the admin Online players page (game/parts/js/2026-12-12-admin-online.js, aonDoing):
+         the page's tab, the nation visited, typing (never what), the open dialog's title, seconds since the last input
+         and a tab in the background. It rides on this report: no extra write. */
+      var dg = null;
+      try { dg = typeof E.doing === 'function' ? E.doing() : null; } catch (e) { dg = null; }
+      if (isObj(dg)) {
+        var ps = str(dg.ps, 40).toLowerCase().replace(/[^a-z0-9_-]/g, ''), pv = str(dg.pv, 128), dl = str(dg.dl, 40);
+        if (ps) report.ps = ps;
+        if (/^[A-Za-z0-9_-]{1,128}$/.test(pv)) report.pv = pv;
+        if (dg.ty === true) report.ty = true;
+        if (dl) report.dl = dl;
+        if (typeof dg.ix === 'number' && isFinite(dg.ix)) report.ix = Math.max(0, Math.min(86400, Math.floor(dg.ix)));
+        if (dg.bg === true) report.bg = true;
+      }
       A.fs.doc('saveHealth/' + A.uid + '_' + healthSession).set(report).catch(function () { /* diagnostics must never interfere with saving the nation */ });
     }, Math.max(250, healthLast + 15000 - performance.now()));
   }

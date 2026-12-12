@@ -1356,10 +1356,19 @@ service cloud.firestore {
       allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid
         && (!exists(/databases/$(database)/documents/saveHealth/$(sid))
           || (resource.data.uid == request.auth.uid && request.time > resource.data.t + duration.value(10, 's')))
-        && request.resource.data.keys().hasOnly(['uid', 'reg', 'device', 'status', 'revision', 'pending', 'error', 'conflicts', 't', 'expiresAt', 'pg', 'ho'])
+        && request.resource.data.keys().hasOnly(['uid', 'reg', 'device', 'status', 'revision', 'pending', 'error', 'conflicts', 't', 'expiresAt', 'pg', 'ho', 'ps', 'pv', 'ty', 'dl', 'ix', 'bg'])
         && (!('pg' in request.resource.data) || (request.resource.data.pg is string && request.resource.data.pg.size() <= 40))
         // ho: the player chose not to show other players when they are online (functions/presence.js)
         && (!('ho' in request.resource.data) || request.resource.data.ho is bool)
+        // what the player is doing, for the admin Online players page (game/parts/js/2026-12-12-admin-online.js): the
+        // page's tab (ps), the nation visited (pv), typing (ty), the open dialog's title (dl), seconds since the last
+        // input (ix), a tab in the background (bg)
+        && (!('ps' in request.resource.data) || (request.resource.data.ps is string && request.resource.data.ps.size() <= 40))
+        && (!('pv' in request.resource.data) || (request.resource.data.pv is string && request.resource.data.pv.size() <= 128))
+        && (!('ty' in request.resource.data) || request.resource.data.ty is bool)
+        && (!('dl' in request.resource.data) || (request.resource.data.dl is string && request.resource.data.dl.size() <= 40))
+        && (!('ix' in request.resource.data) || (request.resource.data.ix is int && request.resource.data.ix >= 0 && request.resource.data.ix <= 86400))
+        && (!('bg' in request.resource.data) || request.resource.data.bg is bool)
         && region(request.resource.data.reg)
         && request.resource.data.device in ['Desktop', 'Mobile']
         && request.resource.data.status in ['synced', 'saving', 'offline']

@@ -207,6 +207,15 @@ test('session diagnostics are private, paced and limited to the reporting player
   await assertSucceeds(db.doc('saveHealth/hidden').set({ ...report, ho: true }));
   await assertSucceeds(db.doc('saveHealth/shown').set({ ...report, ho: false }));
   await assertFails(db.doc('saveHealth/hidden-text').set({ ...report, ho: 'yes' }));
+  /* what the player is doing, for the admin Online players page (game/parts/js/2026-12-12-admin-online.js) */
+  const doing = { ps: 'deals', pv: 'bob', ty: true, dl: 'Flag Studio', ix: 42, bg: false };
+  await assertSucceeds(db.doc('saveHealth/doing').set({ ...report, pg: 'trade', ...doing }));
+  await assertSucceeds(db.doc('saveHealth/doing-idle').set({ ...report, ix: 0 }));
+  await assertSucceeds(db.doc('saveHealth/doing-day').set({ ...report, ix: 86400, bg: true }));
+  for (const [k, v] of [['ps', 'x'.repeat(41)], ['ps', 3], ['pv', 'x'.repeat(129)], ['pv', true], ['ty', 'yes'], ['dl', 'x'.repeat(41)], ['dl', 1],
+    ['ix', -1], ['ix', 86401], ['ix', 1.5], ['ix', '9'], ['bg', 1]])
+    await assertFails(db.doc('saveHealth/doing-bad-' + k + String(v).length).set({ ...report, [k]: v }), `${k} = ${JSON.stringify(v)} is refused`);
+  await assertFails(db.doc('saveHealth/doing-more').set({ ...report, typed: 'hello' }), 'nothing else, never what was typed');
   await assertFails(as('bob').collection('saveHealth').where('reg', '==', 'meridian').get());
   await assertFails(db.doc('saveHealth/alice-session').set(report));
   await assertSucceeds(as('mod', { admin: true }).collection('saveHealth').get());
