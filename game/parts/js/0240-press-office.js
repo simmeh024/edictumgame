@@ -333,11 +333,37 @@ NOTIF_SOURCES.push((n,now)=>{
   const t=mine.length?Math.min(...mine.map(s=>s.t)):dspStartOf(today);
   return [{t:Math.max(t,dspStartOf(today)),k:'dispatch',kl:dspTitleShort(),txt:mine.length?`Today’s ${dspTitleShort()} is out. ${mine.length===1?'One story mentions':mine.length+' stories mention'} ${n.name}.`:`Today’s ${dspTitleShort()} is out, with ${E.real} ${E.real===1?'story':'stories'} from ${REG.the}.`,go:'dispatch',read:seen>=today}];
 });
-NATION_SECTIONS.push(nvTag('overview',(x,now)=>{
+/* "In the news": the latest story today or yesterday that names this nation */
+function dspTzHTML(x,now){
   const today=dspNoOf(now);let hit=null;
   for(const no of [today,today-1]){const s=dspAbout(dspEdition(no,now),x.id).sort((a,b)=>b.t-a.t||b.r-a.r)[0];if(s){hit={s,no};break;}}
   if(!hit)return '';
   return `<section class="section dsp-tz" aria-labelledby="dsp-tz-h"><div class="dsp-tz-in"><p class="eyebrow">In the news · ${esc(dspTitle())}, ${hit.no===today?'today':'yesterday'}</p><h2 class="dsp-tz-h" id="dsp-tz-h">${esc(hit.s.h)}</h2><button class="btn ghost" data-act="dsp-open" data-no="${hit.no}">Read the ${esc(dspTitleShort())}</button></div></section>`;
+}
+/* whether dspTzHTML would find the editions it reads made already (dspEdition's memo): today's, and yesterday's when
+   today's names nobody here */
+function dspTzReady(x,now){
+  const today=dspNoOf(now),made=no=>{const m=dspMemo.get(no);return !!m&&m.k===dspKey(no,now);};
+  return made(today)&&(dspAbout(dspEdition(today,now),x.id).length>0||made(today-1));
+}
+/* The card is worked out after the page is shown, on the page's first render only (load speed, idea 2, 12 Dec 2026):
+   making the two editions it reads took about 0.8 s of a phone's first Nation page. That render leaves an empty slot,
+   which an idle moment fills (or removes). Every later render makes the card at once as before, so it never blinks
+   out when the page is drawn again. */
+let dspTzLate=true,dspTzQ=false;
+function dspTzFill(){
+  dspTzQ=false;dspTzLate=false;
+  const el=document.querySelector('[data-dsp-tz-slot]');if(!el)return;
+  let h='';try{if(S.nation)h=dspTzHTML({id:S.uid||'me',n:S.nation,me:true},Date.now());}catch(e){h='';}
+  if(h)el.outerHTML=h;else el.remove();
+}
+NATION_SECTIONS.push(nvTag('overview',(x,now)=>{
+  if(dspTzLate&&x&&x.me&&!dspTzReady(x,now)){
+    if(!dspTzQ){dspTzQ=true;if(window.requestIdleCallback)requestIdleCallback(dspTzFill,{timeout:3000});else setTimeout(dspTzFill,600);}
+    return '<div data-dsp-tz-slot hidden></div>';
+  }
+  dspTzLate=false;
+  return dspTzHTML(x,now);
 }));
 HELP_EXT.push({k:'dispatch',t:'The Daily Dispatch',body:n=>`<p>${esc(cap1(REG.the))} has a newspaper. A new edition comes out every day at midnight UTC and covers that day: the edicts players decide, wars, peace, alliances, trade, cities, discoveries, the Games, museum finds and honours, the laws the computer nations pass, and news from the Assembly and the intelligence services. Each player’s first ${DSP_PER} decisions of the day make the paper.</p>
   <p>Every reader in the region gets the same paper. Today’s edition fills in as the day goes on. An hour after an edition closes, the first reader to open the paper files it in the archive, and from then on everyone reads that copy; back issues stay on file for ${DSP_KEEP} days. The arrows at the top of the page go round the newspapers of the other regions, read from their archives: the newest edition on file, or the date you pick. The bar under the masthead jumps to each part of the paper, and “You” to each story about your nation; the address of a past edition (#dispatch/ and its number) opens that edition. Stories about your nation carry a “You” marker, and the bell tells you once a day when the paper mentions you, or when you have not read it for two days.</p>
