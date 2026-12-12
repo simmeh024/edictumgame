@@ -41,6 +41,8 @@ import { surveyAdmin } from './survey.js';
 import { FADE, DAY, fadeClock, fadeStage } from './fade-rules.js';
 import { frAdmin, FR_ADMIN_OPS, fadeHoldOf } from './forbidden.js';
 import { caGateOp } from './ca-gate.js';
+import { deployOpsAdmin } from './deploy-ops-admin.js';
+import { TRAIN_TOKEN } from './train-bell.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
 /* every region, from the same list the save permit checks (civic-data.json): a list of its own here missed Terra */
@@ -904,7 +906,8 @@ async function allianceChat(db, actor, data) {
 }
 /* run in its caller's context (functions/db.js): a Forbidden Reach test account's call reads and writes the Reach's
    own database, anyone else's (default) */
-export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, memory: '512MiB', timeoutSeconds: 300 }, inCaller(async req => {
+/* secrets: the release train's GitHub token, for Deployment Operations' controls, only where the bell is on (train-bell.js) */
+export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, memory: '512MiB', timeoutSeconds: 300, secrets: TRAIN_TOKEN ? [TRAIN_TOKEN] : [] }, inCaller(async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data || {}, db = getFirestore(), actor = req.auth.uid;
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
@@ -997,6 +1000,8 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
   if (d.op === 'mailIn') return mailInAdmin(db, actor, d);
   if (d.op === 'mailAtt') return mailAttachments(db, d);
   if (d.op === 'alerts') return alertsOp(db, actor, d);
+  /* Deployment Operations (functions/deploy-ops-admin.js, docs/deploy-ops.md): depart, suspend, resume, sync, status */
+  if (d.op === 'deployOps') return deployOpsAdmin(db, actor, d, { token: TRAIN_TOKEN ? TRAIN_TOKEN.value() : '' });
   // the Frontier Orchestrator (functions/efo.js): the dashboard, its settings, a manual action and the simulator
   if (EFO_OPS.includes(d.op)) return efoAdmin(db, actor, d);
   // Recently dissolved, and putting one back (functions/gone.js)

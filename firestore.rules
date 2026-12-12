@@ -279,6 +279,9 @@ service cloud.firestore {
     match /statsEngage/{part} { allow read, write: if false; }
     match /watch/{uid} { allow read, write: if false; }
     match /adminAlerts/{id} { allow read, write: if false; }
+    // Deployment Operations (docs/deploy-ops.md): the release train as its watcher (jobs/stats/deploy-ops.mjs) and the
+    // admin console's controls (functions/deploy-ops-admin.js) record it. Admins read it; only the server writes it.
+    match /deployOps/{doc=**} { allow read: if isAdmin(); allow write: if false; }
     match /adminCfg/{id} { allow read, write: if false; }
     match /alertState/{id} { allow read, write: if false; }
     match /feedLog/{hour} { allow read, write: if false; }
