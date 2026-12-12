@@ -475,8 +475,9 @@ test('the controls are the admin console\'s, for admins, and the records are the
 
 /* ───────── the page ───────── */
 
-const pageSrc = read('game/parts/js/2026-12-12-deploy-ops.js');
-function page(store) {
+/* the game's part (the records, the menu entry) and the page's own lazy file (the drawing), as the browser has them */
+const pageSrc = read('game/parts/js/2026-12-12-deploy-ops.js'), lazySrc = read('game/lazy/deployops.js');
+function page(store, { arrived = true } = {}) {
   const S = { view: 'admin-deploy', isOwner: true, db: { doc: p => ({ get: async () => ({ exists: store.m.has(p), data: () => store.m.get(p) }), as: () => ({ onSnapshot: () => () => {} }) }) } };
   const ctx = vm.createContext({
     S, ADM_VIEWS: [], ADM_ICONS: {}, ADM_BACK: {}, NAV_SVG: () => '<svg></svg>', go: () => {}, shell: () => '', render: () => {}, toast: () => {},
@@ -484,10 +485,13 @@ function page(store) {
     rel: t => `${Math.round((Date.now() - t) / 60e3)} min ago`, fmtDur: v => Math.round(v / 60e3) + ' min', stN: v => String(v), stDay: d => d,
     stCols: (t, h, rows) => `<figure>${t}:${rows.map(r => r[1] == null ? '–' : r[1]).join(',')}</figure>`, admShell: (v, b) => `<main data-v="${v}">${b}</main>`,
     admSkel: () => '<div class="adm-skel"></div>', document: { addEventListener: () => {}, querySelectorAll: () => [], getElementById: () => null, hidden: false },
-    setInterval: () => 0, CSS: { escape: s => s }, console,
+    setInterval: () => 0, CSS: { escape: s => s }, console, window: {}, LZ_API: {},
+    lzMod: () => arrived ? ctx.window.EdictumLazy.deployops(ctx.LZ_API.deployops()) : null, lzWait: (n, l) => `Loading ${l}…`,
   });
-  vm.runInContext(pageSrc + '\nthis.T={dopView,DOP,DOP_STAGES,DOP_COMP,DOP_PARTS,DOP_KIND,ADM_VIEWS,ADM_ICONS};', ctx);
-  return ctx.T;
+  vm.runInContext(pageSrc + '\nthis.T={DOP,ADM_VIEWS,ADM_ICONS,shell};', ctx);
+  vm.runInContext(lazySrc, ctx);
+  const M = ctx.window.EdictumLazy.deployops(ctx.LZ_API.deployops());
+  return { ...ctx.T, M, dopView: M.view, DOP_STAGES: M.tables.stages, DOP_COMP: M.tables.comp, DOP_PARTS: M.tables.parts, DOP_KIND: M.tables.kind };
 }
 const clean = html => { for (const bad of ['undefined', 'NaN', '[object Object]', 'Infinity', 'null']) assert.ok(!html.includes(bad), `the page shows "${bad}": …${html.slice(Math.max(0, html.indexOf(bad) - 120), html.indexOf(bad) + 40)}…`); };
 
@@ -500,7 +504,11 @@ test('the page holds the same stages, components, parts and reasons as the watch
   assert.deepEqual([...T.ADM_VIEWS], ['admin-deploy']);
   assert.ok(T.ADM_ICONS['admin-deploy']);
   /* the page asks GitHub nothing: its links only */
-  assert.doesNotMatch(pageSrc, /fetch\(|api\.github\.com/);
+  for (const src of [pageSrc, lazySrc]) assert.doesNotMatch(src, /fetch\(|api\.github\.com/);
+  /* the page's drawing is a lazy page: until it arrives, the portal says it is loading */
+  const W = page(memoryStore(), { arrived: false });
+  assert.match(W.shell(), /Deployment Operations[\s\S]*Loading Deployment Operations…/);
+  assert.match(T.shell(), /What is live\?|No deployment records yet|adm-skel/);
   assert.match(pageSrc, /\.as\('deploy\.live'\)\.onSnapshot/);
 });
 

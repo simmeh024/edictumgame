@@ -200,5 +200,9 @@ admin SDK).
   a look against real GitHub into a file instead of Firestore
 - `.github/workflows/deploy-ops.yml`: when it runs
 - `functions/deploy-ops-admin.js`: the controls; `functions/admin.js` routes op `deployOps` to it
-- `game/parts/js/2026-12-12-deploy-ops.js`, `game/parts/css/2026-12-12-deploy-ops.css`: the page
+- `game/parts/js/2026-12-12-deploy-ops.js`: what the game keeps (the menu entry, the listener, the reads, the
+  manifests, `LZ_API.deployops`)
+- `game/lazy/deployops.js`: the page itself, a [lazy page](game-source.md#lazy-pages-code-fetched-when-its-page-is-first-opened)
+  that only an admin who opens it downloads (about 14 KB brotli kept out of every player's game.js)
+- `game/parts/css/2026-12-12-deploy-ops.css`: its styles
 - `test/deploy-ops.test.mjs`: the tests (`npm run test:fx` runs them)
