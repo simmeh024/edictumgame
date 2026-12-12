@@ -147,7 +147,8 @@ test('Redecorate lists them under More, the nation’s own first, each with the 
   Object.assign(O, { on: true, d: K('ofeFrom')(K('ofcDefault')(D, 'oval')), sel: -1, hist: [], fut: [], tab: 'more' });
   const h = K('ofeTabBody')(n), [mine, edAll] = h.split('<h4 class="ofe-h">From edicts '), ed = (edAll || '').split('<h4 class="ofe-h">From the 400-nation gift ')[0];
   assert.ok(ed, 'its own heading');
-  assert.equal((mine.match(/data-ofe="add"/g) || []).length, 26, 'the free pieces as before, without the edicts’');
+  /* the catalogue's own pieces and the sets' signature pieces (with the Winter Lodge's fir, test/milestone-500.test.mjs) */
+  assert.equal((mine.match(/data-ofe="add"/g) || []).length, 27, 'the free pieces as before, without the edicts’');
   assert.ok(ed.startsWith('<span class="ofe-edn">2 of 25</span></h4>'));
   const v = [...ed.matchAll(/data-ofe="([a-z-]+)" data-v="([a-z0-9_]+)"/g)].map(m => [m[1], m[2]]);
   assert.deepEqual(v.slice(0, 2), [['add', 'm_crown'], ['pick-lamp', 'l_gaslamp']], 'held first, in order');

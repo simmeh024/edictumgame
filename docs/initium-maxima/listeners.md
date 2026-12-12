@@ -109,3 +109,4 @@ Operation Initium Maxima, idea 10 (11 December 2026). Each listener the game kee
 | bugs.letters | bugs | Staff answers to the player's bug reports (src/shim.js) | load, for the messages list | account |
 | desk.peers | desk | Which ticket each of the bug desk's staff has open (deskView/, docs/bug-desk.md part 3) | page (Bug reports) | leaving the page |
 | desk.inbox | desk | Tickets given to the staff member and notes that name them (deskInbox/<uid>/items) | load, for an admin or desk moderator | account |
+| deploy.live | deploy | The release train's summary (deployOps/live, docs/deploy-ops.md) on Deployment Operations | page (Deployment Operations) | leaving the page |

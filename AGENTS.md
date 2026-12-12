@@ -40,6 +40,9 @@ reload; a tab where the player is typing waits until they are done.
   `trainBell`; it needs the Firebase secret `GITHUB_TRAIN_TOKEN`, readable by the deploy's service account, or the whole
   deploy stops with "Permission 'secretmanager.secrets.get' denied": then set `TRAIN_BELL` to `off`, run Deploy again
   and tell the owner, README.md "Switching the bell on" step 3), `WARM_INSTANCES` (`off` drops the kept instances).
+- **Deployment Operations** (admin portal › Health) shows every train, what is live and what waits, from GitHub's own
+  records (`.github/workflows/deploy-ops.yml` watches each Deploy run; `docs/deploy-ops.md`). A change to a step's name
+  in `deploy.yml` must be made in `STEP` in `functions/deploy-ops.js` too (`test/deploy-ops.test.mjs` checks).
 
 ## Editing the game: `game/parts`, not `game/edictum.html`
 
@@ -58,7 +61,7 @@ the same page, byte for byte. See `docs/game-source.md`.
 - **The whole page in one file**, to read or search: `npm run game:join` writes it (git ignores it).
 - **A new admin portal page** goes into the menu table `ADM_NAV` (`game/parts/js/2026-12-12-admin-menu.js`), in the
   group for its job: Today (what to look at first), Players, Moderation, Support, Numbers, Events, World (regions and
-  the map), Publishing or System. Give it words for the search box (`ADM_NAV_WORDS`) and an icon (`ADM_ICONS`). Mark it
+  the map), Publishing, Health (deploys and saves) or System. Give it words for the search box (`ADM_NAV_WORDS`) and an icon (`ADM_ICONS`). Mark it
   `'m'` only if moderators may open it (`MOD_VIEWS`). No group holds more than eight pages:
   `test/admin-portal.test.mjs` fails a page left out of the menu, a group over eight, or a page without an icon.
 
