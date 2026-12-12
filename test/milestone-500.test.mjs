@@ -160,7 +160,7 @@ test('a Certamen entry keeps the gifts’ boxes, so its office keeps the Winter 
 
 test('one pop-up at a time: after the gifts before it, never over the founders’ gift, which waits for it',()=>{
   has("if(!m500Due(n)||document.getElementById('m500')||document.getElementById('fgf')||document.getElementById('m400')||document.getElementById('m300')||document.getElementById('m200')||document.getElementById('m100')||m50Due(n)&&!m50Later||m100Due(n)&&!M100.later||m200Due(n)&&!M200.later||m300Due(n)&&!M300.later||m400Due(n)&&!M400.later||m100Busy())return;");
-  has("document.getElementById('m400')||document.getElementById('m500')||!fgfOpen()",'the founders’ gift waits for it');
+  has("document.getElementById('m400')||document.getElementById('m500')||document.getElementById('m750')||!fgfOpen()",'the founders’ gift waits for it');
   assert.ok(at('const M500_AT=')>at('const M400_EVERY='),'after the 400-nation gift, whose M400 it reads');
   has("const OFC_DV='5',",'the pictures beside decor.json are fetched afresh');
 });

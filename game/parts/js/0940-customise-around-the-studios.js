@@ -50,6 +50,7 @@ function czMapColRow(n){
   if(ctgMcOk(n,M100_MC))s+=sw(M100_MC,M100_MCN,'a gift for 100 nations');
   if(ctgMcOk(n,M200_MC))s+=sw(M200_MC,M200_MCN,'a gift for 200 nations');
   if(ctgMcOk(n,M300_MC))s+=sw(M300_MC,M300_MCN,'a gift for 300 nations');
+  for(const [c,nm] of [[M750_MC,M750_MCN],[M750_MC2,M750_MC2N]])if(ctgMcOk(n,c))s+=sw(c,nm,'a gift for 750 nations');
   const nm=mc?MAP_COLORS[mc]||(tutMapcOf(mc)||{}).mapcN||(CTG_MC[mc]||[])[1]||mcGiftName(mc)||'your chosen colour':'';
   return `<h3 class="sub-h">Colour of your land</h3><div class="mapc-prev"><span class="hexchip" style="--hx:${col}" aria-hidden="true"></span><span class="hint">${mc?`Your land is shaded in ${esc(String(nm).toLowerCase())} on the world map.`:'Your land takes its colour from your flag.'} Saved at once.</span></div><div class="mapc-row cz-mapc" role="group" aria-label="Colour of your land">${s}</div>`;
 }

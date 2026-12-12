@@ -1,0 +1,15 @@
+/* the 750-nation gift: supplies and gold side by side, the Diamond regalia across the bottom */
+.m750{max-width:600px}
+.m750-b1 .m50-body{background:#3f2a1c}.m750-b1 .m50-lid{background:#5c3d26}
+.m750-b2 .m50-body{background:#5a3f0c}.m750-b2 .m50-lid{background:linear-gradient(135deg,#f7d76a,#d9a92b 50%,#a87a17)}.m750-b2 .m50-rib{background:#7a1f2b}.m750-b2 .m50-bow{border-color:#7a1f2b}
+.m750-b4 .m50-body{background:linear-gradient(135deg,#bfd0df,#eaf2f9 40%,#a9c3da)}.m750-b4 .m50-lid{background:linear-gradient(120deg,#ffffff,#d4e1ec 45%,#ffffff 60%,#b3c6d8);box-shadow:inset 0 -3px 0 rgba(93,118,144,.3)}.m750-b4 .m50-rib{background:#7fdbe6}.m750-b4 .m50-bow{border-color:#7fdbe6}
+.m750 .m100-gift.m750-wide{grid-column:1/-1}
+.m750-reg{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
+.m750-reg small{display:block}
+.m750-gold{justify-items:center;text-align:center}
+.m750-gold .m750-au{width:128px;max-width:100%;height:auto}
+.m750-gold span{display:flex;align-items:center;gap:6px}
+.m750-fp{display:block;width:40px;line-height:0}.m750-fp svg{width:40px;height:auto;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.m750 .m750-ep{background:linear-gradient(135deg,#ffffff,#bfd0df);color:#34485c;border-color:#5d7690;letter-spacing:.08em}
+@media (max-width:480px){.m750-reg{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:420px){.m750-fp,.m750-fp svg{width:32px}.m750-gold .m750-au{width:104px}}

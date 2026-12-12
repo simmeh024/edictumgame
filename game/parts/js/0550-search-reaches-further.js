@@ -575,7 +575,7 @@ const ddlcOf=n=>n&&Number.isInteger(n.ddlc)&&n.ddlc>0?Math.min(n.ddlc,DD_LEG_MAX
    most any resource is over, kept while one is over and shrinking as it is used. Income adds nothing to a resource
    that is over (whAccrue) until some is used or a Warehouse raises the limit; the load check allows it (auditNation).
    Never more than those rewards can have given. */
-function xsMax(n){return DD_LEG_GIFT*ddlcOf(n)+(n&&n.m50===1&&typeof M50_N==='number'?M50_N:0)+(typeof m100Bits==='function'&&m100Bits(n)&1?M100_N:0)+(typeof m200Bits==='function'&&m200Bits(n)&1?M200_N:0)+(typeof m300Bits==='function'&&m300Bits(n)&1?M300_N:0)+(typeof m400Bits==='function'&&m400Bits(n)&1?M400_N:0)+(typeof m500Bits==='function'&&m500Bits(n)&1?M500_N:0);}
+function xsMax(n){return DD_LEG_GIFT*ddlcOf(n)+(n&&n.m50===1&&typeof M50_N==='number'?M50_N:0)+(typeof m100Bits==='function'&&m100Bits(n)&1?M100_N:0)+(typeof m200Bits==='function'&&m200Bits(n)&1?M200_N:0)+(typeof m300Bits==='function'&&m300Bits(n)&1?M300_N:0)+(typeof m400Bits==='function'&&m400Bits(n)&1?M400_N:0)+(typeof m500Bits==='function'&&m500Bits(n)&1?M500_N:0)+(typeof m750Bits==='function'&&m750Bits(n)&1?M750_N:0);}
 const xsOf=n=>n&&Number.isFinite(n.xs)&&n.xs>0?Math.min(n.xs,xsMax(n)):0;
 function xsOver(n,st,now){const cap=stockCap(n,now);let x=0;for(const r of RES)x=Math.max(x,num0(st[r])-cap);return Math.ceil(x);}
 function xsMark(n,st,now){const x=xsOver(n,st,now);if(x>0)n.xs=Math.max(Number.isFinite(n.xs)?n.xs:0,x);}

@@ -85,6 +85,6 @@ test('the office pack: five pieces in the catalogue with their pictures, locked 
 
 test('one pop-up at a time: after the gifts before it, and the founders’ gift waits for it',()=>{
   has("if(!m400Due(n)||document.getElementById('m400')||document.getElementById('m300')||document.getElementById('m200')||document.getElementById('m100')||m50Due(n)&&!m50Later||m100Due(n)&&!M100.later||m200Due(n)&&!M200.later||m300Due(n)&&!M300.later||m100Busy())return;");
-  has("document.getElementById('m300')||document.getElementById('m400')||document.getElementById('m500')||!fgfOpen()",'the founders’ gift waits for it');
+  has("document.getElementById('m300')||document.getElementById('m400')||document.getElementById('m500')||document.getElementById('m750')||!fgfOpen()",'the founders’ gift waits for it');
   assert.ok(at('const M400_EVERY=')>at('const M300_EVERY='),'after the 300-nation gift, whose M300 it reads');
 });

@@ -31,7 +31,7 @@ function mapColours(){
   const free=line(/const MAP_COLORS = \{[^}]*\}/);for(const m of free.matchAll(/'(#[0-9A-Fa-f]{6})':'([^']+)'/g))add(m[1],m[2]);
   const ctg=line(/const CTG_MC=\{[^\n]*?\};/);for(const m of ctg.matchAll(/'(#[0-9A-Fa-f]{6})':\['[^']+','([^']+)'\]/g))add(m[1],m[2]);
   for(const m of source.matchAll(/CTG_MC\['(#[0-9A-Fa-f]{6})'\]=\['[^']+','([^']+)'\]/g))add(m[1],m[2]);
-  for(const m of source.matchAll(/M\d00_MC='(#[0-9A-Fa-f]{6})',M\d00_MCN='([^']+)'/g))add(m[1],m[2]);
+  for(const m of source.matchAll(/M\d+_MC\d?='(#[0-9A-Fa-f]{6})',M\d+_MC\d?N='([^']+)'/g))add(m[1],m[2]);
   for(const m of source.matchAll(/mapc:'(#[0-9A-Fa-f]{6})',mapcN:'([^']+)'/g))add(m[1],m[2]);
   return out;
 }
