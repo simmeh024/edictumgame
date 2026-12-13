@@ -18,3 +18,10 @@
 .cag-lines li.cag-no::before{content:'✗';color:var(--down);left:3px}
 .cag-lines li.cag-no{color:var(--down)}
 .cag-t td{vertical-align:top}
+/* turning a part back (#778): the turn-back's dry run, its warnings, and turn-backs to finish */
+.cag-bk{border-left-color:var(--down)}
+.cag-bk h3 code{font-family:var(--f-mono)}
+.cag-warn{border:1px solid var(--stamp,var(--rule));background:var(--stamp-soft,transparent);border-radius:8px;padding:6px 12px;margin:10px 0}
+.cag-warn ul{margin:0;padding-left:18px}
+.cag-again{margin:8px 0;padding-left:18px}
+.cag-again li{padding:3px 0}

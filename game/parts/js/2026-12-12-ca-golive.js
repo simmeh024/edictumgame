@@ -8,9 +8,12 @@
      3. the presses, newest first (caGoList), with a press set for a time cancelled before it goes live (caGoCancel).
    The server does the rest (functions/ca-golive.js): it records the press, logs it, runs each part's steps and turns
    its switch on, once whatever happens. The switches above follow by themselves (regionStatus/_ca).
+   Live in the real regions (#778): for 48 hours after a part goes live it can be turned back. Turn back… runs the
+   turn-back's dry run (caBackDry), and one confirmation turns the switch off (caBack). Whether the 48 hours are over is
+   the server's answer (caGoList's live[].open, and the dry run), so this page reads no clock of its own for it.
    Times are typed and shown in the portal's clock (Times shown in, 0500-portal-clock.js), and in UTC beside them: the
    owner reads the portal in Mexico City's time on a computer set to Dutch time, and a go-live is announced in UTC. */
-const CAG={sel:[],dry:null,busy:'',err:'',when:'now',at:'',list:null,listErr:'',ask:''};
+const CAG={sel:[],dry:null,busy:'',err:'',when:'now',at:'',list:null,listErr:'',ask:'',bk:null};
 /* the zone the portal shows times in: the staff member's own choice, or the device's clock */
 const cagZone=()=>(typeof ADMTZ==='object'&&ADMTZ.z)||'';
 /* a zone's offset from UTC at a moment, in ms ('' is the device's clock) */
@@ -36,8 +39,18 @@ function cagPressLabel(){
   if(CAG.when!=='at')return `Put ${what} live now`;
   const t=cagAt();return Number.isFinite(t)?`Set ${what} to go live at ${cagWhenTxt(t)}`:`Choose a time for ${what}`;
 }
+/* hours and minutes left, from the server's count */
+function cagLeft(ms){const m=Math.max(0,Math.round((+ms||0)/60000));return m>=60?`${Math.floor(m/60)} h ${m%60} min`:`${m} min`;}
+/* the words for a turn-back's state (#778) */
+function cagBackState(p){
+  if(p.state==='running')return `<b>Turning back</b><br><span class="hint">since ${esc(adminTime(p.runAt))}</span>`;
+  if(p.state==='done')return `<b>Turned back</b> ${esc(adminTime(p.doneAt))}${p.tries>1?`<br><span class="hint">its steps run ${p.tries} times</span>`:''}`;
+  if(p.state==='failed')return `<b>Turned back, a step failed</b><br><span class="err">${esc(p.error||'Its steps did not finish.')}</span>`;
+  return esc(p.state||'—');
+}
 /* the words for a press's state */
 function cagState(p){
+  if(p.kind==='back')return cagBackState(p);
   if(p.state==='scheduled')return `<b>Waiting</b><br><span class="hint">goes live ${esc(cagWhenTxt(p.at))}</span>`;
   if(p.state==='running')return `<b>Going live</b><br><span class="hint">since ${esc(adminTime(p.runAt))}</span>`;
   if(p.state==='done'){const on=(p.results||[]).filter(r=>r&&r.on).map(r=>r.part),was=(p.results||[]).filter(r=>r&&r.already).map(r=>r.part);
@@ -48,12 +61,12 @@ function cagState(p){
 }
 function cagPressRow(p){
   /* stale: still running after 15 minutes, by the server's clock (functions/ca-golive.js caGoList) */
-  const busy=!!CAG.busy,stale=p.state==='running'&&p.stale===true;
-  const act=p.state==='scheduled'||stale?(CAG.ask===p.id
+  const busy=!!CAG.busy,stale=p.kind!=='back'&&p.state==='running'&&p.stale===true;
+  const act=p.kind!=='back'&&(p.state==='scheduled'||stale)?(CAG.ask===p.id
     ?`<span class="adm-ask"><button type="button" class="btn small" data-act="cag-cancel" data-id="${esc(p.id)}"${busy?' disabled':''}>${stale?'Mark it as stopped':'Cancel this press'}</button> <button type="button" class="btn ghost small" data-act="cag-no">Keep it</button></span>`
     :`<button type="button" class="btn ghost small" data-act="cag-ask" data-id="${esc(p.id)}"${busy?' disabled':''}>${stale?'Stopped? Mark it…':'Cancel…'}</button>`):'';
   return `<tr data-cag-press="${esc(p.id)}"><td>${esc(adminTime(p.t))}<br><span class="hint">${esc(p.byName||p.by||'An admin')}</span></td><td><code>${esc(cagParts(p.parts).join(', '))}</code></td>
-    <td>${p.now?'At once':esc(cagWhenTxt(p.at))}</td><td>${cagState(p)}</td><td>${act}</td></tr>`;
+    <td>${p.kind==='back'?'Turned back':p.now?'At once':esc(cagWhenTxt(p.at))}</td><td>${cagState(p)}</td><td>${act}</td></tr>`;
 }
 function cagDryView(D){
   const N=D.nations||{total:0,regions:{}},R=Object.entries(N.regions||{});
@@ -79,6 +92,45 @@ function cagDryView(D){
       <li>Server build <code>${esc(D.server&&D.server.build||'unknown')}</code></li></ul>
     ${(D.plan||[]).map(part).join('')}${when}</div>`;
 }
+/* the turn-back's dry run (#778): what turning the part back does, and the one confirmation */
+function cagBackView(B){
+  const D=B.dry,again=D.mode==='again',N=D.nations||{total:0},busy=!!CAG.busy;
+  const steps=D.steps.length?D.steps.map(s=>`<li class="${s.ok?'cag-ok':'cag-no'}"><b>${esc(s.label||s.id)}</b>${s.lines.length?': '+s.lines.map(esc).join(' · '):''}</li>`).join('')
+    :`<li>No turn-back steps of its own: turning it back turns its switch off, and nothing else.</li>`;
+  const facts=again
+    ?`<li>Turned back ${esc(cagWhenTxt(D.last&&D.last.t))}: its switch is off. Its turn-back steps ${D.last&&D.last.state==='failed'?'failed':'stopped without finishing'}, and run again.</li>`
+    :`${D.since?`<li class="cag-ok">Live in the real regions since ${esc(cagWhenTxt(D.since))}.</li>`:''}${D.until?`<li class="${D.left>0?'cag-ok':'cag-no'}">Can be turned back until ${esc(cagWhenTxt(D.until))}${D.left>0?` (${esc(cagLeft(D.left))} left)`:''}.</li>`:''}`;
+  const then=again?'':`<li>Its switch goes off first: its pages, buttons and server requests close in every real region, and the old system returns. Everyone’s progress is kept. What the part saved is set aside, not deleted, and is found again if it goes live once more.</li>`;
+  const what=again?`Run ${D.part}’s turn-back steps again`:`Turn ${D.part} back off now`;
+  const act=!D.ok?`<div class="err" role="alert"><p>${esc(D.part)} cannot be turned back:</p><ul>${(D.problems||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`
+    :B.ask?`<div class="row adm-ask" role="group" aria-label="Confirm"><span>${again?`Run ${esc(D.part)}’s turn-back steps again?`:`Turn ${esc(D.part)} back off in every real region now?`}</span>
+        <button type="button" class="btn" id="cag-bk-go" data-act="cag-bk-go"${busy?' disabled':''}>${esc(CAG.busy==='bk'?'Turning back…':again?'Yes, run them':'Yes, turn it back')}</button>
+        <button type="button" class="btn ghost" data-act="cag-bk-no"${busy?' disabled':''}>${again?'Not now':'Keep it live'}</button></div>`
+    :`<div class="row"><button type="button" class="btn" id="cag-bk-ask" data-act="cag-bk-ask"${busy?' disabled':''}>${esc(what)}</button><span class="hint">The server checks it against this dry run again first.</span></div>`;
+  return `<div class="cag-dry cag-bk" role="region" aria-labelledby="cag-bk-h"><h3 class="h3" id="cag-bk-h">Turn back <code>${esc(D.part)}</code> · dry run · ${esc(adminTime(D.at))}</h3>
+    <p class="hint">Nothing was changed.</p>
+    <ul class="cag-facts"><li><b>${fmt0(N.total||0)}</b> nations in the real regions</li><li>Server build <code>${esc(D.server&&D.server.build||'unknown')}</code></li></ul>
+    <ul class="cag-lines">${facts}${steps}${then}</ul>
+    ${D.warnings&&D.warnings.length?`<div class="cag-warn" role="note"><ul>${D.warnings.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+    ${act}<div class="row"><button type="button" class="btn ghost small" data-act="cag-bk-close"${busy?' disabled':''}>Close</button></div></div>`;
+}
+/* the parts live in the real regions, each with its 48 hours to turn back (#778) */
+function cagLiveView(list){
+  if(!list)return '';
+  const live=Array.isArray(list.live)?list.live:[],again=Array.isArray(list.again)?list.again:[],busy=!!CAG.busy;
+  const row=x=>`<tr data-cag-live="${esc(x.part)}"><td><code>${esc(x.part)}</code> ${esc(CA_PARTS[x.part]||'')}</td><td>${esc(cagWhenTxt(x.since))}</td>
+    <td>${x.until?esc(cagWhenTxt(x.until)):'—'}${x.open?`<br><span class="hint">${esc(cagLeft(x.left))} left</span>`:''}</td>
+    <td>${x.open?`<button type="button" class="btn ghost small" data-act="cag-bk-dry" data-id="${esc(x.part)}"${busy?' disabled':''}>Turn back…</button>`
+      :`<button type="button" class="btn ghost small" data-act="cag-bk-dry" data-id="${esc(x.part)}" disabled>Turn back…</button><br><span class="hint">${x.since?'Its 48 hours are over.':'No time of going live is recorded.'}</span>`}</td></tr>`;
+  const ag=again.map(x=>`<li data-cag-again="${esc(x.part)}"><code>${esc(x.part)}</code> was turned back, and its own turn-back steps ${x.state==='failed'?'failed':x.can?'stopped without finishing':'are running now'}.
+    <button type="button" class="btn ghost small" data-act="cag-bk-dry" data-id="${esc(x.part)}"${busy||!x.can?' disabled':''}>Run them again…</button></li>`).join('');
+  const B=CAG.bk,panel=!B?'':B.dry?cagBackView(B):B.err?`<p class="err" role="alert">${esc(B.err)}</p>`:'<p class="hint">Running the dry run…</p>';
+  return `<h3 class="h3" id="cag-live-h">Live in the real regions</h3>
+    <p class="hint">For 48 hours after a part goes live it can be turned back here: its switch goes off and the old system returns, with everyone’s progress kept. What the part saved is set aside, not deleted. Every turn-back is in the audit log.</p>
+    ${live.length?`<div class="tbl-wrap"><table class="tbl cag-t" aria-labelledby="cag-live-h"><thead><tr><th>Part</th><th>Live since</th><th>Can be turned back until</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${live.map(row).join('')}</tbody></table></div>`
+      :'<p class="hint" id="cag-none-live">No part is live in the real regions.</p>'}
+    ${ag?`<ul class="cag-again">${ag}</ul>`:''}${panel}`;
+}
 function cagSection(){
   if(!S.isOwner)return '';
   const L=caLive(),list=CAG.list,presses=list&&Array.isArray(list.presses)?list.presses:[],busy=!!CAG.busy;
@@ -94,7 +146,7 @@ function cagSection(){
     <div class="row"><button type="button" class="btn ghost small" data-act="cag-reload"${busy?' disabled':''}>Fetch again</button>${list?`<span class="hint">checked ${esc(adminTime(list.at))}</span>`:''}</div>`;
   return `<section class="section cag" id="cag" aria-labelledby="cag-h"><h2 class="h2" id="cag-h">Put a part live</h2>
     <p class="hint">A part goes live in the real regions here and nowhere else. First a dry run, which changes nothing; then one press, now or at a time, which an admin can cancel until it goes live. A part can go live only once its own go-live pull request has marked it ready. Every press is in the audit log.</p>
-    ${picks}${CAG.err?`<p class="err" role="alert">${esc(CAG.err)}</p>`:''}${CAG.dry?cagDryView(CAG.dry):''}${log}</section>`;
+    ${picks}${CAG.err?`<p class="err" role="alert">${esc(CAG.err)}</p>`:''}${CAG.dry?cagDryView(CAG.dry):''}${cagLiveView(list)}${log}</section>`;
 }
 async function cagLoad(){
   if(CAG.busy)return;CAG.busy='list';CAG.listErr='';if(S.view==='admin-forbidden')render();
@@ -122,7 +174,25 @@ document.addEventListener('click',async e=>{
   if(a==='cag-reload'){cagLoad();return;}
   if(a==='cag-ask'){CAG.ask=id;render();return;}
   if(a==='cag-no'){CAG.ask='';render();return;}
+  if(a==='cag-bk-ask'&&CAG.bk&&CAG.bk.dry&&!CAG.busy){CAG.bk.ask=true;render();const b=document.getElementById('cag-bk-go');if(b)b.focus();return;}
+  if(a==='cag-bk-no'&&CAG.bk){CAG.bk.ask=false;render();return;}
+  if(a==='cag-bk-close'&&!CAG.busy){CAG.bk=null;render();return;}
   if(CAG.busy)return;
+  /* the turn-back's dry run (#778) */
+  if(a==='cag-bk-dry'&&caHas(CA_PARTS,id)){
+    CAG.busy='bk-dry';CAG.bk={part:id,dry:null,err:'',ask:false};render();
+    try{CAG.bk.dry=await adminRequest({op:'caBackDry',part:id});}catch(err){CAG.bk.err=err.message||'The dry run did not work.';}
+    CAG.busy='';render();return;
+  }
+  if(a==='cag-bk-go'&&CAG.bk&&CAG.bk.dry&&CAG.bk.dry.ok){
+    const D=CAG.bk.dry;CAG.busy='bk';render();
+    try{const r=await adminRequest({op:'caBack',part:D.part,digest:D.digest});
+      toast(r&&r.already?'That turn-back was already made.':r&&r.state==='failed'?`${D.part} is off, but ${r.error||'a turn-back step failed.'}`
+        :D.mode==='again'?`${D.part}: its turn-back steps have run.`:`${D.part} is turned back: the old system is back in every real region.`);
+      CAG.bk=null;}
+    catch(err){CAG.bk.err=err.message||'That did not work.';CAG.bk.ask=false;if(err&&(err.code==='ca_changed'||/changed since the dry run/.test(err.message||'')))CAG.bk.dry=null;}
+    CAG.busy='';CAG.list=null;await cagLoad();return;
+  }
   if(a==='cag-dry'){
     const parts=CAG.sel.filter(k=>caHas(CA_PARTS,k));if(!parts.length)return;
     CAG.busy='dry';CAG.dry=null;CAG.err='';CAG.when='now';render();
@@ -148,5 +218,5 @@ document.addEventListener('click',async e=>{
 });
 /* below the switches, on Admin portal › Forbidden Reach (caAdmSection, the read-only list, is the gate's own) */
 caAdmSection=(f=>function(){return f.apply(this,arguments)+cagSection();})(caAdmSection);
-go=(f=>function(v){if(v==='admin-forbidden'&&S.view!=='admin-forbidden')Object.assign(CAG,{dry:null,err:'',list:null,listErr:'',ask:'',sel:[],when:'now',at:''});return f.apply(this,arguments);})(go);
+go=(f=>function(v){if(v==='admin-forbidden'&&S.view!=='admin-forbidden')Object.assign(CAG,{dry:null,err:'',list:null,listErr:'',ask:'',sel:[],when:'now',at:'',bk:null});return f.apply(this,arguments);})(go);
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.cag={CAG,cagSection,cagZoneMs,cagZoneInput,cagOffset};}catch(e){}
