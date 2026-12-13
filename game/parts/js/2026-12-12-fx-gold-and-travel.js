@@ -164,7 +164,7 @@ function fxTravelHTML(n,e){
   else body=`<p>At an economic strength of exactly 50, the ${esc(c.nm)} neither draws tourists nor migrants.</p>`;
   return head+body+`<p class="hint">${how} Both follow each day’s publication.</p>`+btn+'</section>';
 }
-cuConnections=(f=>function(n,e,now){const h=f.apply(this,arguments);let x='';try{x=fxVaultHTML(n,now||Date.now())+fxTravelHTML(n,e);}catch(er){x='';}return h+x;})(cuConnections);
+/* the vault and the travel sections open from their cards on the Bureau's first tab (fxbLevers, 13 December 2026) */
 /* the Bureau's account of how it sets rates */
 cuHow=(f=>function(){const h=f.apply(this,arguments),k='<div class="tbl-wrap"><table class="tbl cu-tiers">',i=h.indexOf(k);if(i<0)return h;
   return h.slice(0,i)+`<p><b>Gold, tourists and migrants.</b> Gold bars in a Central Bank’s vault add a point of monetary credibility for every ${FXV_PER}, up to ${FXV_TOP} with ${FXV_MAX} bars, while the bank stands. A currency below a strength of 50 is cheap for visitors: tourists spend goods into the stockpile, more the weaker it is and the higher the nation’s Tourism. One above 50 draws migrants for its wages, up to +${FXT_PULL} appeal to migrants at 100.</p>`+h.slice(i);})(cuHow);

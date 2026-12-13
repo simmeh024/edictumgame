@@ -1,0 +1,167 @@
+/* the Foreign Exchange Bureau redrawn (13 December 2026): every card lays itself out by its own width, not the window's */
+/* the coin in the title's corner: struck gold, a little tilted, with a glint when the title is pointed at */
+.cu-seal{width:96px;height:96px;opacity:1;transform:rotate(-8deg);filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
+.cus-glint{transform:translateX(0)}
+@media (prefers-reduced-motion:no-preference){.cu-head:hover .cus-glint{animation:cus-glint 1.1s ease-out}@keyframes cus-glint{to{transform:translateX(200px)}}}
+@media (max-width:640px){.cu-seal{width:62px;height:62px}}
+.fxb-card{padding:clamp(18px,3vw,28px);container-type:inline-size}
+.fxb-card>.h2{margin:0 0 14px}
+#fxb-how .cu-how{padding:clamp(18px,3vw,28px)}
+.fxb-c.up,.fxb-tk-d.up,.fxb-spark .up,.fxb-pre-h .up{color:var(--up)}
+.fxb-c.down,.fxb-tk-d.down,.fxb-spark .down,.fxb-pre-h .down{color:var(--down)}
+
+/* the strip under the title */
+.fxb-tick{position:sticky;top:0;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:0 0 18px;padding:10px 16px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet);box-shadow:0 8px 16px -14px rgba(0,0,0,.45);font-size:13.5px;font-variant-numeric:tabular-nums}
+.fxb-tk-c{display:inline-flex;align-items:center;gap:8px;font:600 13px/1 var(--f-mono);letter-spacing:.06em}
+.fxb-tk-c .mflag{width:28px}
+.fxb-tk-v b{font:600 17px/1 var(--f-display)}
+.fxb-tk-d{font:600 13px/1 var(--f-mono)}
+.fxb-tk-r{color:var(--ink-2)}
+.fxb-tk-m,.fxb-tk-n{color:var(--ink-3);font-size:12.5px}
+.fxb-tk-n{margin-left:auto}
+@media (max-width:899px){.fxb-tick{position:static;gap:6px 14px;padding:10px 12px}.fxb-tk-n{margin-left:0;flex-basis:100%}}
+
+/* jump links to the open tab's sections, on phones */
+.fxb-jump{display:none}
+@media (max-width:760px){.fxb-jump{display:flex;gap:8px;overflow-x:auto;margin:-16px -2px 18px;padding:2px;scrollbar-width:none}.fxb-jump::-webkit-scrollbar{display:none}}
+.fxb-chip{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--rule-2);border-radius:999px;background:var(--sheet);color:var(--ink);font:600 13px/1 var(--f-body);cursor:pointer}
+.fxb-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* the first card */
+.fxb-hero.cu-yours{display:block}
+.fxb-top{display:grid;grid-template-columns:minmax(0,1fr);gap:18px 28px;align-items:center}
+.fxb-art{display:grid;gap:10px;justify-items:start;max-width:320px}
+.fxb-head .h2{margin-bottom:10px}
+.fxb-head .cu-big{font-size:26px}
+.fxb-chg{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.fxb-c{display:inline-flex;align-items:baseline;gap:5px;padding:3px 9px;border-radius:999px;border:1px solid var(--rule);background:var(--sheet-2);font:600 13px/1.3 var(--f-mono);color:var(--ink)}
+.fxb-c small{font:500 11.5px/1 var(--f-body);color:var(--ink-3)}
+.fxb-spark{margin:12px 0 0;max-width:380px}
+.fxb-spark svg{display:block;width:100%;height:52px;overflow:visible}
+.fxb-sl{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.fxb-sa{fill:var(--accent-soft);stroke:none}
+.fxb-spark.down .fxb-sl{stroke:var(--down)}
+.fxb-spark figcaption{margin-top:4px;font-size:12px;color:var(--ink-3)}
+.fxb-spark.wait{height:52px;border-radius:4px;background:var(--sheet-2)}
+.fxb-twin{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:20px}
+.fxb-twin .cu-mrow{margin-top:0}
+.fxb-pre-h{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-top:8px;font-size:13px;color:var(--ink-2)}
+.fxb-pre-h p{flex:1 1 150px;min-width:0}
+.fxb-pre-h p b{color:var(--ink)}
+.fxb-ladder{margin-top:14px;container-type:inline-size}
+.fxb-lr{position:relative;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--down) 0 20%,#a85f0c 20% 40%,var(--ink-3) 40% 60%,var(--accent) 60% 80%,var(--stamp) 80%)}
+.fxb-lm{position:absolute;top:-5px;width:4px;height:18px;margin-left:-2px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px var(--sheet)}
+.fxb-lt{position:absolute;top:-12px;width:0;height:0;margin-left:-5px;border:5px solid transparent;border-top-color:var(--ink-2)}
+.fxb-ls{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;font-size:10.5px;line-height:1.2;color:var(--ink-3)}
+.fxb-ls li{display:flex;justify-content:center;min-width:0;margin:0;text-align:center}
+.fxb-ls li:first-child{justify-content:flex-start;text-align:left}
+.fxb-ls li:last-child{justify-content:flex-end;text-align:right}
+.fxb-ls li.on{color:var(--ink);font-weight:700}
+/* too narrow for five names: only the current one shows, on one line (the others stay for screen readers) */
+@container (max-width:460px){.fxb-ls li{white-space:nowrap}.fxb-ls li:not(.on){color:transparent}}
+.fxb-ln{margin-top:8px;font-size:13px;color:var(--ink-2)}
+.fxb-ln b{color:var(--ink)}
+.fxb-bars2{display:grid;grid-template-columns:minmax(0,1fr);gap:16px 28px;margin-top:22px;padding-top:18px;border-top:1px solid var(--rule)}
+.fxb-bars .lbl{margin-bottom:8px}
+.fxb-bars ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.fxb-bars li{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(60px,1fr) 28px;gap:10px;align-items:center;margin:0;font-size:13px;color:var(--ink)}
+.fxb-bl{min-width:0;overflow-wrap:anywhere}
+.fxb-bl i{font:500 11px/1 var(--f-mono);font-style:normal;color:var(--ink-3)}
+.fxb-bt{display:block;height:8px;border-radius:4px;background:var(--track);overflow:hidden}
+.fxb-bt i{display:block;height:100%;border-radius:4px;background:var(--ink-3)}
+.fxb-bars.val .fxb-bt i{background:var(--accent)}
+.fxb-bars.pre .fxb-bt i{background:var(--stamp)}
+.fxb-bars li.lo .fxb-bt i{background:var(--down)}
+.fxb-bars li.hi b{color:var(--up)}.fxb-bars li.lo b{color:var(--down)}
+.fxb-bars b{text-align:right;font:600 13px/1 var(--f-mono)}
+.fxb-bars-n{grid-column:1/-1;margin:0;font-size:12px}
+@container (min-width:600px){
+  .fxb-top{grid-template-columns:minmax(0,280px) minmax(0,1fr)}
+  .fxb-twin,.fxb-bars2{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* The X at work: four figures, the laws, the signals */
+.cu-connections.fxb-card{padding:clamp(18px,3vw,28px)}
+.cu-connections .lbl-h{margin-top:22px}
+.cu-work-acts{display:flex;flex-wrap:wrap;gap:4px}
+.cu-tiles{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr));gap:10px}
+.cu-connections .cu-tiles>li,.cu-connections .cu-laws>li,.cu-connections .cu-sgs>li{margin:0}
+.cu-tile{display:flex;flex-direction:column;gap:4px;padding:14px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet-2)}
+.cu-tile-l{font:500 11px/1.3 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.cu-tile-v{font:600 26px/1.15 var(--f-display);color:var(--ink);font-variant-numeric:tabular-nums}
+.cu-tile-v small{font:500 13px/1 var(--f-body);color:var(--ink-2)}
+.cu-tile-s{font-size:12.5px;line-height:1.4;color:var(--ink-2)}
+.cu-tile .linkish{margin-top:auto;padding-top:6px;align-self:flex-start;text-align:left}
+.cu-more{margin-top:12px}
+.cu-more summary{cursor:pointer;font-weight:600;font-size:13.5px;color:var(--accent)}
+.cu-more p{max-width:75ch}
+.cu-laws{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.cu-laws li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border:1px solid var(--rule);border-radius:4px;font-size:13.5px}
+.cu-laws li.on{border-color:var(--accent);background:var(--accent-soft)}
+.cu-law-m{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--rule-2);font:700 12px/1 var(--f-body)}
+.cu-laws li.on .cu-law-m{background:var(--accent);border-color:var(--accent);color:var(--sheet)}
+.cu-law-st{font:500 10.5px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.cu-laws li.on .cu-law-st{color:var(--accent)}
+.cu-tl{list-style:none;margin:0;padding:0;border-left:2px solid var(--rule)}
+.cu-connections .cu-tl>li{position:relative;display:grid;grid-template-columns:100px minmax(0,1fr);gap:12px;margin:0;padding:10px 0 12px 18px}
+.cu-tl>li::before{content:'';position:absolute;left:-7px;top:14px;width:12px;height:12px;border-radius:50%;background:var(--sheet);border:2px solid var(--accent)}
+.cu-sgs{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.cu-sg{padding:3px 10px;border-radius:12px;border:1px solid var(--rule-2);font-size:12.5px;line-height:1.4;color:var(--ink-2)}
+.cu-sg.up{border-color:var(--up);color:var(--up)}
+.cu-sg.down{border-color:var(--down);color:var(--down)}
+@container (max-width:520px){.cu-connections .cu-tl>li{grid-template-columns:minmax(0,1fr);gap:2px}}
+
+/* gold, travel and union: three cards that open */
+.fxb-lev-g{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.fxb-lever{display:flex;flex-direction:column;align-items:stretch;gap:7px;min-height:128px;padding:16px;border:1px solid var(--rule);border-radius:6px;background:var(--sheet-2);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.fxb-lever:hover{border-color:var(--rule-2)}
+.fxb-lever:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fxb-lever.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.fxb-lv-t{display:flex;align-items:center;gap:6px;font:500 11px/1.3 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.fxb-lv-f{font:600 20px/1.2 var(--f-display);overflow-wrap:anywhere}
+.fxb-lv-s{font-size:12.5px;line-height:1.4;color:var(--ink-2)}
+.fxb-lv-o{margin-top:auto;font:600 12.5px/1 var(--f-body);color:var(--accent)}
+.fxb-mini{display:block;height:8px;border-radius:4px;background:var(--track);overflow:hidden}
+.fxb-mini i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#a87a22,#e2b13c)}
+.fxb-scale{position:relative;display:block;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--track) 50%,var(--stamp))}
+.fxb-scale i{position:absolute;top:-4px;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px var(--sheet-2)}
+.fxb-scale-l{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3)}
+.fxb-drawer:empty{display:none}
+.fxb-drawer>.section{margin:14px 0 0;padding:clamp(16px,3vw,24px);border:1px solid var(--rule);border-radius:4px;background:var(--sheet-2)}
+.fxb-drawer>.section>.h2{margin-top:0;font-size:22px}
+@container (min-width:620px){.fxb-lev-g{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Markets: the converter beside the chart, and the table */
+.fxb-pair-g{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+.fxb-pair .lbl-h{margin:0 0 12px}
+.fxb-pair .cu-hist-h .lbl-h{margin:0}
+/* the amount, then From with the swap beside it and To under it; From, swap and To in one row only where the
+   converter has the card's whole width */
+.fxb-pair .cu-conv-g{grid-template-columns:minmax(0,1fr) auto;gap:12px}
+.fxb-pair .cu-conv-g>.field:first-child{grid-column:1/-1}
+.fxb-pair .cu-conv-g>.field:last-child{grid-column:1;grid-row:3}
+.fxb-pair .cu-swap{grid-column:2;grid-row:2;align-self:end}
+.fxb-pair .cu-res{font-size:21px}
+@container (min-width:600px) and (max-width:859px){.fxb-pair .cu-conv-g{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.fxb-pair .cu-conv-g>.field:last-child{grid-column:3;grid-row:2}}
+@container (min-width:860px){.fxb-pair-g{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}.fxb-pair-h{padding-left:24px;border-left:1px solid var(--rule)}}
+.fxb-table .cu-tbl{min-width:0}
+.fxb-table .cu-rk{width:44px;font:600 15px/1 var(--f-display);color:var(--ink-3)}
+.fxb-table .cu-rk.top{color:var(--stamp)}
+.fxb-table .cu-dn{min-width:150px}
+.fxb-table .cu-dn .linkish{text-align:left;overflow-wrap:normal}
+@container (max-width:720px){.fxb-table .cu-hide-s{display:none}.fxb-table .cu-dn{min-width:110px;max-width:150px}.fxb-table .cu-pb{font-size:11.5px}.fxb-table tbody td:nth-child(3){white-space:normal;min-width:96px}}
+
+/* a currency's side panel */
+.fxb-scrim{position:fixed;inset:0;z-index:80;background:rgba(8,18,18,.45)}
+.fxb-pn{position:fixed;z-index:81;top:0;right:0;bottom:0;width:min(440px,100vw);overflow-y:auto;overscroll-behavior:contain;padding:18px 24px 28px;background:var(--sheet);border-left:1px solid var(--rule);box-shadow:-18px 0 40px -24px rgba(0,0,0,.6)}
+.fxb-pn:focus{outline:none}
+.fxb-pn-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.fxb-x{flex:none;min-width:44px;min-height:44px;border:1px solid var(--rule-2);border-radius:50%;background:none;color:var(--ink);font:400 24px/1 var(--f-body);cursor:pointer}
+.fxb-x:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fxb-pn .h2{margin:6px 0 0}
+.fxb-pn-art{margin:14px 0 16px;max-width:320px}
+.fxb-pn-r{margin-top:4px;font:500 13px/1.5 var(--f-mono);color:var(--ink-2);overflow-wrap:anywhere}
+.fxb-pn-l{margin-top:18px}
+.fxb-pn-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+@media (max-width:640px){.fxb-pn{top:auto;left:0;width:auto;max-height:88vh;border-left:0;border-top:1px solid var(--rule);border-radius:14px 14px 0 0;padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}}
+@media (prefers-reduced-motion:no-preference){.fxb-pn{animation:fxb-in .18s ease-out}@keyframes fxb-in{from{transform:translateX(24px);opacity:.4}}}

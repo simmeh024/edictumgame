@@ -39,6 +39,8 @@ async function until(f, ms = 6000) { const t = Date.now(); for (;;) { let v; try
 const go = async v => { await page.evaluate(v => { location.hash = '#' + v; }, v); await until(() => page.evaluate(v => window.__game.S.view === v, v)); await sleep(300); };
 const vault = () => page.evaluate(() => { const n = window.__game.S.nation, F = window.EDICTUM_PROBE.FXV(); return { v: F.cuVaultBars(n), pts: F.cuVaultPts(n, Date.now()), au: Math.round(((n.au && n.au.v) || 0) * 100) / 100 }; });
 const text = sel => page.evaluate(s => (document.querySelector(s) || {}).textContent || '', sel);
+/* the vault and the travel sections open from their cards on the Bureau's first tab */
+const lever = async k => { const b = await page.$(`[data-act="fxb-lever"][data-v="${k}"][aria-expanded="false"]`); if (b) { await b.click(); await sleep(300); } };
 const move = async (q, act) => { await page.fill('#fxv-amt', String(q)); await page.click(`[data-act="${act}"]`); await sleep(400); };
 /* publish a rate for the player's own currency (local mode has no daily job): strength s */
 const publish = s => page.evaluate(s => { const F = window.EDICTUM_PROBE.FXV(), me = F.myId(), day = new Date().toISOString().slice(0, 10);
@@ -57,7 +59,7 @@ try {
 
   /* no Central Bank yet: the vault is closed */
   await page.evaluate(() => { const G = window.__game, n = G.clone(G.S.nation), now = Date.now(); n.pop = 40; n.popAt = now; n.au = { v: 37.4, t: now }; G.commit(n); G.render(); });
-  await go('exchange');
+  await go('exchange'); await lever('vault');
   check('without a Central Bank the vault is closed', /has no Central Bank yet, so the vault is closed/.test(await text('#fxv')), await text('#fxv'));
   check('and the Bureau says how the vault works', /Every 10 bars add a point of monetary credibility, up to 10 points with 100 bars/.test(await text('#fxv')));
 
@@ -89,7 +91,7 @@ try {
   await page.evaluate(() => { const x = document.querySelector('#rbd-root [data-act="rbd-close"]'); if (x) x.click(); }); await sleep(300);
 
   /* tourists: a weak currency */
-  await go('exchange');
+  await go('exchange'); await lever('travel');
   check('no rate yet: no tourists or migrants', /has no published rate yet/.test(await text('#fxt')), await text('#fxt'));
   const g0 = await page.evaluate(() => window.EDICTUM_PROBE.FXV().stockRates(window.__game.S.nation).goods);
   await publish(20); await sleep(400);
@@ -110,7 +112,7 @@ try {
   check('the migration statistics show the currency’s pull', st.view === 'stats' && st.tab === 'migration' && /Pull of the .+\+5\.6 appeal, for its wages/.test(st.txt), JSON.stringify({ view: st.view, tab: st.tab }));
 
   /* the How the Bureau works box */
-  await go('exchange');
+  await go('exchange'); await page.click('#fxb-tab-records'); await sleep(300);
   check('the Bureau explains gold, tourists and migrants', /Gold, tourists and migrants\./.test(await text('.cu-how')));
 } finally {
   check('no page errors', errors.length === 0, errors.join(' | '));
