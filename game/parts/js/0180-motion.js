@@ -552,7 +552,7 @@ function fpDrawMap(T,t){
   g.setTransform(1,0,0,1,0,0);g.drawImage(fpBase.c,0,0);tf();
   const by=new Map();for(const c of R.cells){const o=T.owner[c];if(o<0)continue;let a=by.get(o);if(!a)by.set(o,a=[]);a.push(c);}
   g.globalAlpha=col.a;for(const [o,cells] of by)fillHeld(g,cells,T.list[o].col,HEX_R+0.4);g.globalAlpha=1;g.lineJoin='round';
-  for(const [o,cells] of by){g.beginPath();edgeList(g,cells,(i,j)=>j<0||T.owner[j]!==o);g.strokeStyle=T.list[o].col;g.lineWidth=1.1/s;g.stroke();}
+  for(const [o,cells] of by){g.beginPath();edgeList(g,cells,(i,j)=>j<0||T.owner[j]!==o);g.strokeStyle=T.list[o].col;g.lineWidth=1.1*(typeof axMapB==='function'?axMapB():1)/s;g.stroke();}
   const sub=T.byId[R.id],me=T.byId[myId()];
   const outline=(o,style,lw)=>{const cells=by.get(o);if(!cells)return;g.beginPath();edgeList(g,cells,(i,j)=>j<0||T.owner[j]!==o);g.strokeStyle=style;g.lineWidth=lw/s;g.stroke();};
   if(me!==undefined&&me!==sub)outline(me,col.accent,1.8);

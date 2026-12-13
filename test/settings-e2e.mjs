@@ -1,4 +1,4 @@
-// Settings in thirteen tabs and five groups: Your nation is a draft with a live preview and Save; Edicts applies at once;
+// Settings in fourteen tabs and five groups: Your nation is a draft with a live preview and Save; Edicts applies at once;
 // the open tab is in the address; a jump from elsewhere opens the right tab; leaving with unsaved changes asks first; the
 // search, badges, Undo, Reset, Privacy and the page gears; a phone opens on the list of tabs (emulators).
 import { OUT, check, finish, sleep, until, player, open, found, nav, text, localNation, nationDoc, errors, clearEmulators } from './lib.mjs';
@@ -21,7 +21,7 @@ await A.waitForSelector('#ed-recovery-code', { timeout: 25000 }); await A.click(
 
 // the page: six tabs, one pane at a time, Your nation first
 await nav(A, 'settings'); await A.waitForSelector('#sg');
-check('Settings has thirteen tabs in five groups', JSON.stringify(await A.$$eval('.sg-tab .sg-tl', b => b.map(x => x.textContent))) === JSON.stringify(['Your nation', 'Edicts', 'Land', 'Map', 'Pages', 'Notifications', 'Letters', 'Chat', 'Privacy', 'Display', 'Sound', 'Navigation', 'Account'])
+check('Settings has fourteen tabs in five groups', JSON.stringify(await A.$$eval('.sg-tab .sg-tl', b => b.map(x => x.textContent))) === JSON.stringify(['Your nation', 'Edicts', 'Land', 'Map', 'Pages', 'Notifications', 'Letters', 'Chat', 'Privacy', 'Display', 'Accessibility', 'Sound', 'Navigation', 'Account'])
   && JSON.stringify(await A.$$eval('.sg-gh', g => g.map(x => x.textContent))) === JSON.stringify(['Your nation', 'Play', 'Contact and privacy', 'Look and feel', 'Account']));
 check('it opens on Your nation, with the other panes hidden', await tab(A) === 'nation' && await shown(A, '#s-motto') && !await shown(A, '#s-freq') && !await shown(A, '#set-notif') && !await shown(A, '#set-appearance'));
 check('on a wide screen the tabs are a list down the side', await A.$eval('.sg-rail', e => getComputedStyle(e).flexDirection) === 'column');
@@ -84,6 +84,23 @@ check('and it is gone when Settings opens again', await A.$eval('#s-animal', e =
 await A.evaluate(() => { location.hash = '#settings/display'; }); await sleep(400);
 check('#settings/display opens Display', await tab(A) === 'display' && await shown(A, '#set-appearance'));
 check('and sound is no longer part of Display', !await shown(A, '#set-sound'));
+check('and neither are text size, motion and the accessibility card (13 December 2026)', !await shown(A, '#cz-l-sz') && !await shown(A, '#cz-l-rm') && !await shown(A, '#set-access'));
+await A.click('#sg-tab-access');
+check('Accessibility is a tab of its own, after Display, with its cards', await tab(A) === 'access' && await A.evaluate(() => location.hash) === '#settings/access'
+  && await shown(A, '#set-ax-quick') && await shown(A, '#set-ax-preview') && await shown(A, '#set-ax-text') && await shown(A, '#set-access') && await shown(A, '#set-ax-motion') && await shown(A, '#set-ax-sr') && !await shown(A, '#set-appearance'));
+await A.click('#ax-ts-130'); await sleep(300);
+check('Text size 130% makes the whole page larger, and is kept on this device', await A.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize)) > 18.5 && await A.evaluate(() => JSON.parse(localStorage.getItem('statehood.access') || '{}').ts) === 130);
+await A.click('#ax-ct-max'); await sleep(200);
+check('Maximum contrast is black and white', await A.evaluate(() => document.documentElement.hasAttribute('data-cmax') && ['#000', '#fff'].includes(getComputedStyle(document.documentElement).getPropertyValue('--ink').trim())));
+await A.click('#ax-pre-calm'); await sleep(300);
+check('Calmer: no motion and no flashing, and Display’s motion follows', await A.evaluate(() => document.documentElement.getAttribute('data-motion') === 'reduce' && document.documentElement.hasAttribute('data-noflash') && document.documentElement.hasAttribute('data-still')) && await A.$eval('#ax-pre-calm', e => e.getAttribute('aria-pressed') === 'true'));
+await A.click('#sg-p-access [data-act="sg-reset"]'); await sleep(300);
+check('Reset this tab puts Accessibility back', await A.evaluate(() => { const d = JSON.parse(localStorage.getItem('statehood.access') || '{}'), r = document.documentElement; return d.ts === 100 && d.ct === 'auto' && d.mo === 'auto' && !r.hasAttribute('data-cmax') && !r.hasAttribute('data-noflash') && parseFloat(getComputedStyle(document.body).fontSize) < 16; }));
+await A.setViewportSize({ width: 1366, height: 600 }); await sleep(300);
+const rail = await A.evaluate(() => { const r = document.querySelector('.sg-side .sg-rail'), s = document.querySelector('.sg-side'), on = r.querySelector('.sg-tab.on'), a = r.getBoundingClientRect(), b = on.getBoundingClientRect();
+  return { ov: getComputedStyle(r).overflowY, sh: r.scrollHeight, ch: r.clientHeight, side: Math.round(s.getBoundingClientRect().height), ih: innerHeight, on: on.id, seen: b.top >= a.top - 1 && b.bottom <= a.bottom + 1 }; });
+check('on a short wide screen the list of tabs scrolls under the search, fits the window once pinned, and shows the open tab', rail.ov === 'auto' && rail.sh > rail.ch && rail.side <= rail.ih - 47 && rail.on === 'sg-tab-access' && rail.seen, JSON.stringify(rail));
+await A.setViewportSize({ width: 1366, height: 900 }); await sleep(200);
 await A.click('#sg-tab-sound');
 check('Sound is a tab of its own, in the address', await tab(A) === 'sound' && await shown(A, '#set-sound') && !await shown(A, '#set-appearance') && await A.evaluate(() => location.hash) === '#settings/sound');
 check('sounds are on at first, and the tab line says so', await A.$eval('[data-act="sg-sfx"]', e => e.checked) && /Sounds on/.test(await text(A, '[data-sg-sub="sound"]')));
@@ -184,7 +201,9 @@ check('arrow keys move between tabs', await tab(A) === 'nav' && await A.evaluate
 await A.keyboard.press('ArrowUp');
 check('and on to the one before', await tab(A) === 'sound' && await A.evaluate(() => document.activeElement?.id) === 'sg-tab-sound');
 await A.keyboard.press('ArrowUp');
-check('and the one before that', await tab(A) === 'display' && await A.evaluate(() => document.activeElement?.id) === 'sg-tab-display');
+check('and the one before that', await tab(A) === 'access' && await A.evaluate(() => document.activeElement?.id) === 'sg-tab-access');
+await A.keyboard.press('ArrowUp');
+check('and on to Display', await tab(A) === 'display' && await A.evaluate(() => document.activeElement?.id) === 'sg-tab-display');
 await A.screenshot({ path: OUT + '/settings-display-1366.png' });
 
 // Start over: the founding page with the same name, the culture, look and edict settings carried, the rest afresh

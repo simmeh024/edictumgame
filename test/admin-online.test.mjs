@@ -1,8 +1,10 @@
 // The admin portal's Online players page, round two (game/parts/js/2026-12-12-admin-online.js, 12 Dec 2026): zebra
 // rows, a click on a row opens Inspect, the header in view, a compact view, a dot for how recently each player was
-// seen, columns that sort, a search box, the role and badge pills, and the online count over the last hour. Here: the
-// sorting and the search, the dot, the hour's samples and the chart's line, the pills and the page as drawn. The page
-// in a real portal, with the server's Founder and Club marks, is test/admin-online-e2e.mjs.
+// seen, columns that sort, a search box, the role and badge pills, and the online count (since 13 Dec 2026 over the
+// last 24 hours, from the server's count every five minutes: functions/online-log.js, test/online-log.test.mjs). Here:
+// the sorting and the search, the dot, the day's points and the chart's line, the hour marks and the read-out under the
+// pointer, the pills and the page as drawn. The page in a real portal, with the server's Founder and Club marks and its
+// counts, is test/admin-online-e2e.mjs.
 //   node --test test/admin-online.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,7 +32,7 @@ function load(store = new Map(), dom = {}) {
     SHOP_BRASS: '<svg></svg>', flagSVG: (f, l) => `<svg aria-label="${l}"></svg>`, adminTime: t => 'at ' + t,
     S: { view: 'admin-online' }, ADMX: { online: null, busy: false }, render() {},
   });
-  vm.runInContext(part + '\nthis.T={AON,AON_COLS,AON_ACT,aonRows,aonAge,aonAgo,aonFresh,aonLogRead,aonLogAdd,aonNote,aonSpark,aonChart,aonMarks,admOnlineBody,aonPageName,aonWhere,aonDoingOf,aonDoing};', ctx);
+  vm.runInContext(part + '\nthis.T={AON,AON_COLS,AON_ACT,aonRows,aonAge,aonAgo,aonFresh,aonDay,aonSpark,aonChart,aonSixes,aonWhen,aonTipAt,aonMarks,admOnlineBody,aonPageName,aonWhere,aonDoingOf,aonDoing};', ctx);
   return { ...ctx.T, ctx, store, listeners };
 }
 const P = [
@@ -77,40 +79,69 @@ test('the dot: green under a minute, amber after; the age by the server clock', 
   assert.equal(aonAgo(4000), 'just now'); assert.equal(aonAgo(42000), '42 s ago'); assert.equal(aonAgo(125000), '2 min ago');
 });
 
-test('the hour\'s samples: one per check, an hour kept, junk dropped', () => {
-  const { aonLogAdd, aonLogRead, aonNote, store } = load();
-  let log = aonLogAdd([], T0, 5);
-  log = aonLogAdd(log, T0 + 30000, 7);
-  log = aonLogAdd(log, T0 + 30000, 8);
-  assert.deepEqual(JSON.parse(JSON.stringify(log)), [[T0, 5], [T0 + 30000, 8]], 'the same check twice is one sample, the newer count');
-  log = aonLogAdd(log, T0 + 61 * MIN, 9);
-  assert.deepEqual(JSON.parse(JSON.stringify(log)), [[T0 + 61 * MIN, 9]], 'older than an hour is dropped');
-  let many = [];
-  for (let i = 0; i < 500; i++) many = aonLogAdd(many, T0 + i * 1000, i);
-  assert.equal(many.length, 400, 'at most 400 kept');
-  store.set('ed.admOnline.log', '{"not":"a list"}'); assert.deepEqual([...aonLogRead()], []);
-  store.set('ed.admOnline.log', JSON.stringify([[T0, 3], ['x', 1], [T0 + 1, -2], [T0 + 2]])); assert.deepEqual(JSON.parse(JSON.stringify(aonLogRead())), [[T0, 3]]);
-  store.set('ed.admOnline.log', 'not json'); assert.deepEqual([...aonLogRead()], []);
-  aonNote(T0, 4); aonNote(T0 + 30000, 6);
-  assert.deepEqual(JSON.parse(store.get('ed.admOnline.log')), [[T0, 4], [T0 + 30000, 6]], 'kept in localStorage');
+const HR = 60 * MIN, DAY = 24 * HR;
+test('the day\'s points: the server\'s counts in the last 24 hours, junk dropped, then this check\'s own', () => {
+  const { aonDay } = load();
+  const plain = v => JSON.parse(JSON.stringify(v));
+  assert.deepEqual(plain(aonDay(null)), []);
+  assert.deepEqual(plain(aonDay({ at: T0, players: P })), [[T0, 4]], 'no counts yet: only the check');
+  const hist = { t: [T0 - 5 * MIN, T0 - 25 * HR, T0 - 10 * MIN, 'x', T0 - 15 * MIN, T0 - 20 * MIN, T0 + MIN, T0], n: [6, 99, 5, 1, -1, 2.5, 9, 7, 8] };
+  assert.deepEqual(plain(aonDay({ at: T0, players: P, hist })), [[T0 - 20 * MIN, 2.5], [T0 - 10 * MIN, 5], [T0 - 5 * MIN, 6], [T0, 4]],
+    'oldest first; over a day old, a bad time, a count below zero and a count at or after the check are left out');
+  assert.deepEqual(plain(aonDay({ at: T0, players: P, hist: { t: 'x', n: null } })), [[T0, 4]], 'a broken record is no record');
 });
 
-test('the chart\'s line breaks where the page was closed; peak, low and now', () => {
+test('the chart\'s line over the day breaks where no count was made; peak, low and now', () => {
   const { aonSpark, aonChart } = load();
-  const end = T0 + 60 * MIN;
-  const log = [[T0 - MIN, 99], [T0 + 10 * MIN, 4], [T0 + 10.5 * MIN, 6], [T0 + 11 * MIN, 5], [T0 + 40 * MIN, 3], [T0 + 50 * MIN, 8], [T0 + 50.5 * MIN, 7]];
-  const s = aonSpark(log, end, 600, 64);
-  assert.equal(s.n, 6, 'a sample from before the hour is left out');
+  const end = T0;
+  const log = [[T0 - DAY - MIN, 99], [T0 - 18 * HR, 4], [T0 - 18 * HR + 5 * MIN, 6], [T0 - 18 * HR + 10 * MIN, 5], [T0 - 6 * HR, 3], [T0 - 5 * MIN, 8], [T0, 7]];
+  const s = aonSpark(log, end, 600, 80);
+  assert.equal(s.n, 6, 'a count from before the day is left out');
   assert.equal(s.peak[1], 8); assert.equal(s.low[1], 3); assert.equal(s.now[1], 7);
-  assert.equal((s.d.match(/M/g) || []).length, 3, 'three runs: two checks apart by over 2½ minutes break the line');
-  assert.match(s.d, /h3/, 'a lone check is a short tick');
+  assert.equal((s.d.match(/M/g) || []).length, 3, 'three runs: counts over 12 minutes apart break the line');
+  assert.match(s.d, /h3/, 'a lone count is a short tick');
   assert.equal((s.area.match(/Z/g) || []).length, 2, 'the shaded area under the two longer runs');
-  assert.ok(s.d.startsWith('M100 '), 'ten minutes into the hour is a sixth of the way across: ' + s.d.slice(0, 12));
-  assert.equal(aonSpark([], end, 600, 64).n, 0);
-  assert.match(aonChart([[end, 3]], end), /fills in while this page is open/, 'one check is not a line yet');
-  const html = aonChart(log, end);
-  assert.match(html, /role="img" aria-label="Online over the last hour: 7 now, peak 8 at [^"]+, low 3\."/);
+  assert.ok(s.d.startsWith('M150 '), 'six hours into the day is a quarter of the way across: ' + s.d.slice(0, 12));
+  assert.equal(aonSpark([], end, 600, 80).n, 0);
+  assert.match(aonChart([[end, 3]], end), /Online over the last 24 hours[\s\S]*every five minutes, whether or not this page is open/, 'one point is not a line yet');
+  const html = aonChart(log, end, T0 - 30 * HR);
+  assert.match(html, /role="img" aria-label="Online over the last 24 hours: 7 now, peak 8 at [^"]+, low 3\."/);
   assert.match(html, /now <b>7<\/b>/); assert.match(html, /peak <b>8<\/b>/);
+  assert.match(html, /Counted by the server every five minutes/);
+  assert.doesNotMatch(html, /Counting began/, 'counted for over a day: nothing to say');
+  assert.match(aonChart(log, end, T0 - 3 * HR), /Counting began [^;]+; the day fills in from there\./, 'counting that began inside the day says when');
+  assert.equal((html.match(/<line class="aon-g"/g) || []).length, 4, 'a rule at each of the day\'s four six-hour marks');
+  assert.match(html, /class="aon-tip" hidden/); assert.match(html, /class="aon-cur" hidden/);
+});
+
+test('the hour marks: 00:00, 06:00, 12:00 and 18:00 by the clock, and a time from yesterday says so', () => {
+  const { aonSixes, aonWhen, aonChart } = load();
+  for (const end of [T0, T0 + 17 * MIN + 3000, T0 + 5 * HR + 59 * MIN]) {
+    const six = aonSixes(end);
+    assert.equal(six.length, 4, 'four marks in a day');
+    for (const t of six) {
+      assert.ok(t > end - DAY && t <= end, 'inside the day');
+      assert.match(new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }), /^(00|06|12|18):00$/);
+    }
+    for (let i = 1; i < 4; i++) assert.equal(six[i] - six[i - 1], 6 * HR, 'six hours apart');
+  }
+  const ago = T0 - 23 * HR, yest = new Date(ago).toLocaleDateString('en-GB') !== new Date(T0).toLocaleDateString('en-GB');
+  assert.equal(/ yesterday$/.test(aonWhen(ago, T0)), yest, 'yesterday by the date, not the hours');
+  assert.doesNotMatch(aonWhen(T0, T0), /yesterday/, 'the same moment is today');
+  const html = aonChart([[T0 - 2 * HR, 2], [T0, 3]], T0);
+  const ticks = html.match(/<div class="aon-ch-x"[^>]*>([\s\S]*?)<\/div>/)[1];
+  assert.ok((ticks.match(/<span/g) || []).length >= 4, 'the four marks under the line: ' + ticks);
+  assert.match(ticks, /left:\d+(\.\d+)?%/);
+});
+
+test('the read-out under the pointer: the nearest count, nothing in a gap', () => {
+  const { aonTipAt } = load();
+  const pts = [[T0 - 12 * HR, 4], [T0 - 12 * HR + 5 * MIN, 6], [T0 - HR, 2], [T0, 3]];
+  assert.deepEqual([...aonTipAt(pts, T0, 0.5)], [T0 - 12 * HR, 4], 'half way across is twelve hours ago');
+  assert.deepEqual([...aonTipAt(pts, T0, 0.5 + 4 * MIN / DAY)], [T0 - 12 * HR + 5 * MIN, 6], 'the nearer of two');
+  assert.equal(aonTipAt(pts, T0, 0.25), null, 'eighteen hours ago nothing was counted near');
+  assert.deepEqual([...aonTipAt(pts, T0, 1.4)], [T0, 3], 'past the end is the end');
+  assert.equal(aonTipAt([], T0, 0.5), null);
 });
 
 test('the pills: the team\'s roles first, then Founder and Club', () => {
@@ -120,7 +151,7 @@ test('the pills: the team\'s roles first, then Founder and Club', () => {
   assert.equal(aonMarks(P[3]), '', 'nothing to show: no empty box');
 });
 
-test('the page: sortable headers, zebra rows, the search\'s count, compact, the chart after two checks', () => {
+test('the page: sortable headers, zebra rows, the search\'s count, compact, the chart from the server\'s counts', () => {
   const T = load(), { ctx, AON } = T;
   ctx.ADMX.online = { at: T0, players: P };
   let html = T.admOnlineBody();
@@ -131,14 +162,12 @@ test('the page: sortable headers, zebra rows, the search\'s count, compact, the 
   assert.match(html, /data-uid="b"[\s\S]*?<span class="aon-dot fading"[^>]*><\/span>2 min ago/, 'Bramblemark drifting off');
   assert.match(html, /data-uid="a"[\s\S]*?<span class="aon-dot now"[^>]*><\/span>just now/);
   assert.match(html, /data-uid="b"[\s\S]*?<td class="aon-where"><span class="hint">Not reported<\/span><\/td><td class="aon-doing"><span class="hint">Not reported<\/span>[\s\S]*?2 tabs/, 'an older game reports neither');
-  assert.match(html, /fills in while this page is open/, 'one check so far');
-  assert.equal(T.aonLogRead().length, 1);
-  T.admOnlineBody();
-  assert.equal(T.aonLogRead().length, 1, 'drawing again is not another check');
-  ctx.ADMX.online = { at: T0 + 30000, players: P.slice(1) };
+  assert.match(html, /the line starts with its first count/, 'no count from the server yet');
+  ctx.ADMX.online = { at: T0 + 30000, players: P.slice(1), hist: { t: [T0 - 5 * MIN], n: [4], from: T0 - 5 * MIN } };
   html = T.admOnlineBody();
-  assert.match(html, /<svg class="aon-svg"/, 'two checks draw the line');
+  assert.match(html, /<svg class="aon-svg"/, 'a count and this check draw the line');
   assert.match(html, /3 now, peak 4/);
+  assert.match(html, /Counting began/);
   AON.q = 'cal'; AON.compact = true; AON.sort = 'seen'; AON.dir = -1;
   html = T.admOnlineBody();
   assert.match(html, /3 online · <b>1<\/b> match for “cal”/);
@@ -222,6 +251,8 @@ test('the portal draws the page from here; the stripes, the header and the chart
   assert.match(css, /\.adm-otbl thead th\{position:sticky;top:0/, 'the header stays in view');
   assert.match(css, /\.aon-wrap\{max-height:/, 'inside its own scrolling box');
   assert.match(css, /\.adm-otbl\.aon-compact td\{/);
+  assert.match(css, /\.aon-tip\{position:absolute/, 'the read-out under the pointer');
+  assert.match(css, /\.aon-ch-x>span\{position:absolute/, 'the hour marks where their rules are');
 });
 
 test('the server sends the Founder and Club marks, read once in ten minutes', () => {

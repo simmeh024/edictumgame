@@ -711,7 +711,7 @@ function dcLabelAt0(T,i,s,kind,scr){
   const x=T.list[i],lc=T.label[i],Rp=s*HEX_R;
   if(hexDist(lc,x.cap)<=1)return x.cap;if(Rp<5||kind==='atlas'||hexDist(lc,x.cap)>5)return lc;
   try{const sc=dcCapScene(T,i,kind),u=dcU(Rp,true),[cx,cy]=scr(x.cap),[lx,ly]=scr(lc),ay=cy+0.5*Rp;
-    const fs=Math.round(clamp(10.5+Math.sqrt(T.count[i])*0.55,11,19)*clamp(0.8+0.3*s,0.9,1.4)),tw=String(x.n.name||'').length*fs*0.6;
+    const fs=Math.round(clamp(10.5+Math.sqrt(T.count[i])*0.55,11,19)*clamp(0.8+0.3*s,0.9,1.4)*(typeof axMapL==='function'?axMapL():1)),tw=String(x.n.name||'').length*fs*0.6;
     const a={x:cx+sc.b[0]*u-2,y:ay+sc.b[1]*u-2,w:(sc.b[2]-sc.b[0])*u+4,h:(sc.b[3]-sc.b[1])*u+4},b={x:lx-tw/2-3,y:ly-7-fs,w:tw+6,h:fs+5};
     return dcHit(a,[b])?x.cap:lc;}catch(e){return lc;}
 }
@@ -785,14 +785,14 @@ function dcCities(g,T,scr,off,col,s,boxes){
     }
   }
   /* other cities: a silhouette that grows with their buildings, and their names */
-  const fs=11;
+  const fs=Math.round(11*(typeof axMapL==='function'?axMapL():1)),axMore=(typeof axMapMore==='function'&&axMapMore());
   for(const ct of CS.all){
     if(!ct.active||ct.cap)continue;
     const [px,py]=scr(ct.c);if(off(px,py))continue;
     const x=T.list[ct.hi];let pl=null;
     if(band>0&&!mini)pl=place(ct,x,px,py,cityTier(ct,T),false);
     if(!pl){mfxCity(g,px,py,col);if(ct.done.some(k=>BUILDINGS[k]&&BUILDINGS[k].w)){g.beginPath();g.arc(px,py,7,0,Math.PI*2);g.lineWidth=1.4;g.strokeStyle=col.ink;g.stroke();}}
-    if(s*HEX_W<9||mini)continue;
+    if(s*HEX_W<(axMore?6:9)||mini)continue;
     g.font='italic 600 '+fs+'px '+MAP_FONT;g.textAlign='center';g.textBaseline='alphabetic';
     const ly=pl?pl.b.y+pl.b.h-1:py+6,tw=mapTW(g,ct.nm),b={x:px-tw/2-2,y:ly,w:tw+4,h:fs+3};
     if(dcHit(b,boxes))continue;

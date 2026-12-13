@@ -872,6 +872,14 @@
   "group": 4
  },
  {
+  "suite": "milestone-750",
+  "name": "The 750-nation gift, its three boxes: supplies, seven gold bars and the Diamond regalia",
+  "script": "test:milestone-750",
+  "functions": false,
+  "fx": false,
+  "group": 4
+ },
+ {
   "suite": "new-year-gift",
   "name": "The New Year 2027 gift: the pop-up at 00:01 on 1 January over fireworks, its five boxes, the New Year's Eve Gala office and everything else worn",
   "script": "test:new-year-gift",

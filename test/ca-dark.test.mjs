@@ -210,7 +210,7 @@ test('Admin › Forbidden Reach lists the switches, read only', () => {
   assert.match(h, /All of them are off in the real regions/);
   assert.doesNotMatch(h, /<b>On<\/b>/);
   assert.doesNotMatch(h, /data-ca="/, 'the admin’s list is not itself a marker');
-  assert.doesNotMatch(h, /<button|data-act=/, 'nothing to press: the go-live switch comes later');
+  assert.doesNotMatch(h, /<button|data-act=/, 'the gate’s own list is read only: the go-live switch is below it (game/parts/js/2026-12-12-ca-golive.js)');
   c.RCTRL.states = { _ca: { parts: { pa1: true } } };
   h = c.X.caAdmSection();
   assert.match(h, /On in the real regions: 1 of 14/);
