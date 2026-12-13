@@ -51,7 +51,8 @@ and the [load-speed budget](load-speed.md) holds it under a ceiling. Code that o
 visit, an admin's tool, Citadel Ares's military pages) is a **lazy page** instead: a file of its own under `game/lazy`,
 which the game fetches the first time it is needed (since 12 December 2026, #784). The first one is the tester tools'
 form, `game/lazy/frtools.js`; the admin portal's Deployment Operations (`game/lazy/deployops.js`) and Citadel Ares
-numbers (`game/lazy/cacfg.js`, #785) followed.
+numbers (`game/lazy/cacfg.js`, #785) followed. `game/lazy/cabattle.js` is the battle formula (#788), written from the
+referee's own `functions/ca-battle.js` by `node tools/ca-battle-lazy.mjs`: never edit it by hand (docs/ca-battle.md).
 
 ```
 game/lazy/<name>.js                       the page's own code (a lowercase name, digits and single dashes)

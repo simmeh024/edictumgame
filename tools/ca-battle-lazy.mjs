@@ -1,0 +1,41 @@
+// The game's copy of the battle formula (#788; docs/ca-battle.md): game/lazy/cabattle.js is written from
+// functions/ca-battle.js, the module the referee imports, so the game and the server run one formula. The lazy page
+// registers one function, as every lazy page does (game/parts/js/1250-lazy-pages.js), whose body is the module with its
+// export keywords taken off and which returns the module's exports. test/ca-battle.test.mjs fails while the file is not
+// current. After changing functions/ca-battle.js, run:
+//   node tools/ca-battle-lazy.mjs
+import { readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
+export const SRC = 'functions/ca-battle.js', OUT = 'game/lazy/cabattle.js', NAME = 'cabattle';
+const root = new URL('../', import.meta.url);
+
+export const HEADER = `// GENERATED from ${SRC} by tools/ca-battle-lazy.mjs: do not edit. After changing ${SRC}, run
+//   node tools/ca-battle-lazy.mjs
+// The battle formula of Operation Citadel Ares as a lazy page (docs/ca-battle.md): the very module the referee imports.
+`;
+
+/* the lazy page made of the module: only plain exports of a const, let or function, and no import, may be in it, or the
+   two could differ */
+export function lazyOf(src) {
+  if (/^\s*import\s/m.test(src)) throw new Error(SRC + ' imports something: the lazy page would not have it');
+  if (/^\s*export\s+(default\b|\{|\*|async\s|class\s|var\s)/m.test(src)) throw new Error(SRC + ': only export const, let or function can be taken over');
+  const names = [...src.matchAll(/^export\s+(?:const|let|function)\s+([A-Za-z_$][\w$]*)/gm)].map(m => m[1]);
+  if (!names.length) throw new Error(SRC + ' exports nothing');
+  const body = src.replace(/^export\s+(?=(?:const|let|function)\s)/gm, '');
+  return HEADER + `(window.EdictumLazy||(window.EdictumLazy={})).${NAME}=function(G){
+'use strict';
+const {} = G;
+${body.trimEnd()}
+return Object.freeze({${names.join(', ')}});
+};
+`;
+}
+
+export const read = p => readFileSync(new URL(p, root), 'utf8');
+export const current = () => lazyOf(read(SRC));
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  writeFileSync(new URL(OUT, root), current());
+  console.log('wrote ' + OUT);
+}
