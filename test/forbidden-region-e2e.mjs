@@ -92,6 +92,38 @@ check('and nothing was pressed', /No part has been pressed yet/.test(await says(
 await O.locator('.cag-dry').scrollIntoViewIfNeeded();
 await O.screenshot({ path: OUT + '/forbidden-golive-dry.png' });
 
+/* ── 2c. turning a part back (#778). No part can go live yet (none is ready), so the switches are set here, past the
+   rules, as a press would leave them: ca1 live for an hour, then ca2 live for 49 hours ── */
+const caPatch = (fields, mask) => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/regionStatus/_ca?${mask.map(m => 'updateMask.fieldPaths=' + encodeURIComponent(m)).join('&')}`,
+  { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields }) });
+const caMap = o => ({ mapValue: { fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'boolean' ? { booleanValue: v } : { integerValue: String(v) }])) } });
+const caDoc = async () => (await (await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/regionStatus/_ca`, { headers: { authorization: 'Bearer owner' } })).json()).fields || {};
+check('with no part live, none can be turned back', /Live in the real regions/.test(await says(O, '#cag')) && /No part is live in the real regions/.test(await says(O, '#cag')) && !(await O.$('[data-act="cag-bk-dry"]')), await says(O, '#cag'));
+const went = Date.now() - 3600e3;
+check('ca1 marked live an hour ago', (await caPatch({ parts: caMap({ ca1: true }), since: caMap({ ca1: went }), t: { integerValue: String(went) } }, ['parts.ca1', 'since.ca1', 't'])).ok);
+await O.click('[data-act="cag-reload"]');
+check('it is listed live, with Turn back… for the hours left', await until(async () => !!(await O.$('[data-cag-live="ca1"] [data-act="cag-bk-dry"]:not([disabled])')), 20000) && /4[67] h \d+ min left/.test(await says(O, '[data-cag-live="ca1"]')), await says(O, '#cag'));
+await O.click('[data-cag-live="ca1"] [data-act="cag-bk-dry"]');
+check('the turn-back’s dry run changes nothing and offers one confirmation', await until(async () => /Nothing was changed/.test(await says(O, '.cag-bk')), 20000)
+  && /Live in the real regions since/.test(await says(O, '.cag-bk')) && /No turn-back steps of its own/.test(await says(O, '.cag-bk')) && !!(await O.$('#cag-bk-ask')) && !(await O.$('#cag-bk-go')), await says(O, '.cag-bk'));
+check('and the switch is still on after it', (await caDoc()).parts?.mapValue?.fields?.ca1?.booleanValue === true);
+await O.click('#cag-bk-ask');
+await O.waitForSelector('#cag-bk-go');
+check('it asks once', /Turn ca1 back off in every real region now\?/.test(await says(O, '.cag-bk')));
+await O.click('#cag-bk-go');
+check('turned back: listed in the presses, and no part live', await until(async () => /No part is live in the real regions/.test(await says(O, '#cag')) && /Turned back/.test(await says(O, '.cag-t') || ''), 20000), await says(O, '#cag'));
+const bk = await caDoc();
+check('its switch is off, with when and which turn-back', bk.parts?.mapValue?.fields?.ca1?.booleanValue === false && /^b[0-9a-f]{19}$/.test(bk.back?.mapValue?.fields?.ca1?.stringValue || '') && Number(bk.off?.mapValue?.fields?.ca1?.integerValue) > went, JSON.stringify(bk));
+check('and the switches above say so', await until(async () => /All of them are off in the real regions/.test(await says(O, '#ca-adm-sum')), 20000), await says(O, '#ca-adm-sum'));
+/* past its 48 hours: the button is there, disabled */
+const old = Date.now() - 49 * 3600e3;
+check('ca2 marked live 49 hours ago', (await caPatch({ parts: caMap({ ca2: true }), since: caMap({ ca2: old }) }, ['parts.ca2', 'since.ca2'])).ok);
+await O.click('[data-act="cag-reload"]');
+check('after 48 hours Turn back… is disabled', await until(async () => !!(await O.$('[data-cag-live="ca2"] [data-act="cag-bk-dry"][disabled]')), 20000) && /Its 48 hours are over/.test(await says(O, '[data-cag-live="ca2"]')), await says(O, '#cag'));
+await O.locator('#cag-live-h').scrollIntoViewIfNeeded();
+await O.screenshot({ path: OUT + '/forbidden-golive-back.png' });
+check('ca2 put back off for the rest of the suite', (await caPatch({ parts: caMap({ ca2: false }) }, ['parts.ca2'])).ok);
+
 /* ── 3. observing: the region’s own page, read from its own database ── */
 await Promise.all([O.waitForEvent('load'), O.click('[data-act="fbra-observe"]')]);
 await ready(O);

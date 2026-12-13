@@ -4,7 +4,9 @@
 //   - the rules: what the parts chosen and the time may be, the queue, and what a press's digest covers;
 //   - the clock runs the presses that fall due, and a failure there stops neither of its other clocks;
 //   - the portal's section: the parts still dark, the dry run's verdict, one press button only when it can go live, a
-//     time typed in the portal's own zone, and the presses with a cancel for one that waits.
+//     time typed in the portal's own zone, and the presses with a cancel for one that waits;
+//   - turning a part back (#778): its 48 hours from going live, what its confirmation must match, the code that never
+//     deletes, and the section's live parts, with Turn back… disabled once the server says the 48 hours are over.
 // What a press does to the databases (the dry run writes nothing, a press runs once, a time fires once, a cancellation
 // and a failure) is in test/ca-golive-admin.test.mjs, on the emulators.
 //   node --test test/ca-golive.test.mjs   (in npm run test:fx)
@@ -25,14 +27,18 @@ test('no part is ready and none has a step: this turns nothing on', () => {
   for (const k of KEYS) {
     assert.equal(C.CA_GOLIVE[k].ready, false, k + ' is not ready');
     assert.deepEqual([...C.CA_GOLIVE[k].steps], [], k + ' has no step yet');
-    assert.ok(Object.isFrozen(C.CA_GOLIVE[k]) && Object.isFrozen(C.CA_GOLIVE[k].steps));
+    assert.deepEqual([...C.CA_GOLIVE[k].back], [], k + ' has no turn-back step yet');
+    assert.ok(Object.isFrozen(C.CA_GOLIVE[k]) && Object.isFrozen(C.CA_GOLIVE[k].steps) && Object.isFrozen(C.CA_GOLIVE[k].back));
   }
   assert.ok(Object.isFrozen(C.CA_GOLIVE));
 });
 
 test('the go-live ops are the admin portal’s: after the admin check, and never gated', () => {
   for (const op of C.CA_GO_OPS) for (const k of KEYS) assert.ok(!SV.CA_OPS[k].includes(op), op + ' is not an op of the update');
-  assert.deepEqual([...C.CA_GO_OPS], ['caGoDry', 'caGoPress', 'caGoList', 'caGoCancel']);
+  assert.deepEqual([...C.CA_GO_OPS], ['caGoDry', 'caGoPress', 'caGoList', 'caGoCancel', 'caBackDry', 'caBack']);
+  const gl = read('functions/ca-golive.js');
+  assert.match(gl, /if \(data\.op === 'caBackDry'\) return caBackDry\(db, data\);/);
+  assert.match(gl, /return data\.op === 'caBack' \? caBack\(db, actor, name, data\) : caGoPress\(db, actor, name, data\);/);
   const admin = read('functions/admin.js');
   assert.match(admin, /import \{ caGoAdmin, CA_GO_OPS \} from '\.\/ca-golive\.js';/);
   const at = admin.indexOf('if (CA_GO_OPS.includes(d.op)) return caGoAdmin(actor, d);');
@@ -74,7 +80,7 @@ test('the digest covers what the admin read, not the nation counts', () => {
   const a = C.caGoDigest(D());
   assert.match(a, /^[0-9a-f]{16}$/);
   assert.equal(C.caGoDigest({ ...D(), nations: { total: 999 } }), a, 'nations come and go every few minutes');
-  for (const o of [{ on: true }, { ready: false }, { pending: 'g1' }, { steps: [{ id: 's', ok: false }] }, { steps: [] }, { part: 'ca2' }])
+  for (const o of [{ on: true }, { ready: false }, { pending: 'g1' }, { steps: [{ id: 's', ok: false }] }, { steps: [] }, { part: 'ca2' }, { backBusy: 'b' + '1'.repeat(19) }, { lastBack: 'b' + '2'.repeat(19) }])
     assert.notEqual(C.caGoDigest(D(o)), a, JSON.stringify(o));
   assert.ok(C.CA_GO_SAME >= 5e3 && C.CA_GO_SAME <= 60e3, 'a double click is one press, a press made again later a new one');
   assert.ok(C.CA_GO_STALE >= 10 * 60e3);
@@ -94,6 +100,47 @@ test('the builder’s guide is written', () => {
   assert.match(s, /How a part registers its go-live/);
   assert.match(d, /### How a part registers its go-live/);
   assert.match(d, /ready: true/);
+  /* and what turning it back does (#778) */
+  assert.match(s, /add what turning it back must do to `back`/);
+  assert.match(d, /turn-back steps/);
+  assert.match(d, /#778, turning a switch back within 48 hours \(built\)/);
+});
+
+/* ── turning a part back (#778) ── */
+test('turning back: 48 hours from going live, and the last turn-back read from the switches', () => {
+  assert.equal(C.CA_BACK_WINDOW, 48 * 3600e3);
+  assert.equal(C.caBackPart('pa1'), 'pa1');
+  for (const v of [undefined, '', 'ca9', ['ca1'], '__proto__', 'toString'])
+    assert.throws(() => C.caBackPart(v), e => /ca_part/.test(e.details?.code), JSON.stringify(v));
+  const t = Date.UTC(2027, 1, 28, 18), id = 'b' + '0'.repeat(19);
+  assert.deepEqual(C.caBackFacts({ parts: { ca1: true }, since: { ca1: t }, back: { ca1: id } }, 'ca1'), { since: t, until: t + 48 * 3600e3, last: id });
+  assert.deepEqual(C.caBackFacts({ since: { ca1: 'soon' }, back: { ca1: 'g' + '0'.repeat(19) } }, 'ca1'), { since: 0, until: 0, last: '' },
+    'a time that is no number is none, and a press is not a turn-back');
+  assert.deepEqual(C.caBackFacts(null, 'ca1'), { since: 0, until: 0, last: '' });
+  assert.deepEqual(C.caBackFacts({ since: { ca2: t }, back: { ca2: id } }, 'ca1'), { since: 0, until: 0, last: '' }, 'each part its own');
+});
+
+test('the turn-back’s digest covers what the admin read, not the nation counts or the minutes left', () => {
+  const D = (o = {}) => ({ part: 'ca1', on: true, since: 5, mode: 'back', last: null, pending: '', steps: [{ id: 's', ok: true }], nations: { total: 5 }, left: 100, at: 1, ...o });
+  const a = C.caBackDigest(D());
+  assert.match(a, /^[0-9a-f]{16}$/);
+  assert.equal(C.caBackDigest(D({ nations: { total: 999 }, left: 3, at: 9 })), a);
+  for (const o of [{ part: 'ca2' }, { on: false }, { since: 6 }, { mode: 'again' }, { last: { id: 'b1', state: 'failed' } }, { pending: 'g1' }, { steps: [{ id: 's', ok: false }] }, { steps: [] }])
+    assert.notEqual(C.caBackDigest(D(o)), a, JSON.stringify(o));
+});
+
+test('turning back deletes nothing, and turns the switch off before its steps run', () => {
+  const s = read('functions/ca-golive.js');
+  const i = s.indexOf('/* ───────── Turning a switch back (part 0, PR 15b'), j = s.indexOf('/* the presses, newest first', i);
+  assert.ok(i > 0 && j > i);
+  const back = s.slice(i, j);
+  assert.doesNotMatch(back, /(?<!FieldValue)\.delete\(\)|recursiveDelete|listDocuments|\.remove\(/, 'nothing is deleted: the gate sets it aside');
+  /* off, recorded and logged in one transaction; the steps after it */
+  const tx = back.indexOf("tx.set(swRef, { parts: { [part]: false }, off: { [part]: now }, back: { [part]: id }, t: now }, { merge: true });");
+  assert.ok(tx > 0 && back.indexOf('tx.create(ref, rec);') > tx && back.indexOf("action: 'ca_part_off'") > tx);
+  assert.ok(back.indexOf('return { id, ...(await caBackRun(db, actor, id, rec, { now, plans })) };') > tx, 'its steps after the switch is off');
+  /* and it is refused after the 48 hours inside that transaction too, not only in the dry run */
+  assert.match(back, /if \(now > f\.until\) throw refuse\(`\$\{part\}’s 48 hours ended at \$\{utc\(f\.until\)\}\. It can no longer be turned back here\.`, 'ca_back_late'\);/);
 });
 
 /* ── the portal's section ── */
@@ -106,11 +153,11 @@ function page(o = {}) {
     admTzName: z => z || 'device', admTzDevice: () => 'Europe/Amsterdam',
     esc: s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]),
     adminTime: t => 'T' + t, fmt0: n => String(n), regName: r => r.toUpperCase(), render() {}, toast() {},
-    adminRequest: async d => { calls.push(d); return {}; }, setTimeout: f => timers.push(f),
+    adminRequest: async d => { calls.push(d); return o.answer ? o.answer(d) : {}; }, setTimeout: f => timers.push(f),
     document: { addEventListener: (k, f) => { heard[k] = f; }, getElementById: () => null },
     window: {}, caAdmSection: () => '<section>switches</section>', go: () => {}, Date, Intl, Math, Number, Object, Array, Set, Map, String, JSON
   });
-  vm.runInContext(PART.replace(/^const /gm, 'var ') + '\nthis.X={CAG,cagSection,cagZoneMs,cagZoneInput,cagOffset,cagDryView,cagPressRow};', c);
+  vm.runInContext(PART.replace(/^const /gm, 'var ') + '\nthis.X={CAG,cagSection,cagZoneMs,cagZoneInput,cagOffset,cagDryView,cagPressRow,cagLiveView,cagBackView};', c);
   return { c, X: c.X, calls, timers, heard };
 }
 const dryOf = (o = {}) => ({ at: 1, parts: ['ca1'], ok: true, problems: [], digest: 'abc', server: { build: 'b1' },
@@ -204,13 +251,98 @@ test('the presses: a cancel for one that waits, and the words for each state', (
   assert.match(r, /<b>Live<\/b> T7/);
   assert.match(r, /turned on: ca1/);
   assert.match(r, /already on: pa1/);
-  assert.doesNotMatch(r, /data-act=/, 'nothing to undo here: turning back is PR 16');
+  assert.doesNotMatch(r, /data-act=/, 'nothing to undo in the presses: a part is turned back under Live in the real regions');
   assert.match(X.cagPressRow({ id, parts: ['ca1'], state: 'failed', error: 'ca1: a go-live step failed', t: 1 }), /<b>Failed<\/b><br><span class="err">ca1: a go-live step failed/);
   assert.match(X.cagPressRow({ id, parts: ['ca1'], state: 'cancelled', cancelledAt: 3, t: 1 }), /<b>Cancelled<\/b> T3/);
   /* stale by the server's clock (caGoList), never the page's */
   assert.match(X.cagPressRow({ id, parts: ['ca1'], state: 'running', runAt: 5, stale: true, t: 1 }), /Stopped\? Mark it…/);
   assert.doesNotMatch(X.cagPressRow({ id, parts: ['ca1'], state: 'running', runAt: 5, stale: false, t: 1 }), /data-act=/);
   assert.doesNotMatch(PART, /Date\.now\(\)\s*-|-\s*Date\.now\(\)|[<>]=?\s*Date\.now\(\)|Date\.now\(\)\s*[<>]/, 'no timer of its own on the page');
+});
+
+test('live in the real regions: Turn back… for 48 hours, and the server says when they are over', () => {
+  const { X } = page({ on: { ca1: true, pa1: true } });
+  X.CAG.list = { at: 5, presses: [], live: [], again: [] };
+  let h = X.cagSection();
+  assert.match(h, /<h3 class="h3" id="cag-live-h">Live in the real regions<\/h3>/);
+  assert.match(h, /id="cag-none-live">No part is live in the real regions/);
+  const since = Date.UTC(2027, 1, 28, 18), until = since + 48 * 3600e3;
+  X.CAG.list = { at: 5, presses: [], again: [], live: [
+    { part: 'ca1', since, until, open: true, left: (25 * 60 + 7) * 60e3 },
+    { part: 'pa1', since: since - 50 * 3600e3, until: since - 2 * 3600e3, open: false, left: 0 }] };
+  h = X.cagSection();
+  assert.match(h, /data-cag-live="ca1"><td><code>ca1<\/code> Citadel Ares R1/);
+  assert.match(h, new RegExp(`T${until} \\(2027-03-02 18:00 UTC\\)<br><span class="hint">25 h 7 min left`));
+  assert.match(h, /data-act="cag-bk-dry" data-id="ca1">Turn back…<\/button>/, 'within its 48 hours the button works');
+  assert.match(h, /data-act="cag-bk-dry" data-id="pa1" disabled>Turn back…<\/button><br><span class="hint">Its 48 hours are over\./, 'after them it is disabled');
+  /* a turn-back whose own steps did not finish: run again, or wait while they run */
+  X.CAG.list = { at: 5, presses: [], live: [], again: [{ part: 'ca2', id: 'b' + '2'.repeat(19), state: 'failed', can: true }, { part: 'ca3', id: 'b' + '3'.repeat(19), state: 'running', can: false }] };
+  h = X.cagSection();
+  assert.match(h, /<code>ca2<\/code> was turned back, and its own turn-back steps failed\.\s*<button type="button" class="btn ghost small" data-act="cag-bk-dry" data-id="ca2">Run them again…/);
+  assert.match(h, /<code>ca3<\/code> was turned back, and its own turn-back steps are running now\.\s*<button[^>]*data-id="ca3" disabled>/);
+  /* a turn-back in the presses: what it did, and nothing to cancel */
+  const id = 'b' + '6'.repeat(19);
+  let r = X.cagPressRow({ id, kind: 'back', parts: ['ca1'], state: 'done', doneAt: 8, t: 1, tries: 2, now: true });
+  assert.match(r, /<td>Turned back<\/td><td><b>Turned back<\/b> T8<br><span class="hint">its steps run 2 times/);
+  assert.doesNotMatch(r, /data-act=/);
+  assert.match(X.cagPressRow({ id, kind: 'back', parts: ['ca1'], state: 'failed', error: 'ca1: a turn-back step failed', t: 1 }), /<b>Turned back, a step failed<\/b><br><span class="err">ca1: a turn-back step failed/);
+  assert.doesNotMatch(X.cagPressRow({ id, kind: 'back', parts: ['ca1'], state: 'running', runAt: 5, stale: true, t: 1 }), /data-act=/, 'finished by running its steps again, not marked as stopped');
+});
+
+test('the turn-back’s dry run: one confirmation, offered only when it can go ahead', async () => {
+  const since = 1000, until = since + 48 * 3600e3;
+  const back = (o = {}) => ({ at: 7, part: 'ca1', label: SV.CA_PARTS.ca1, on: true, since, until, left: 3 * 3600e3, mode: 'back', last: null, pending: '', steps: [],
+    nations: { total: 12 }, server: { build: 'b1' }, problems: [], warnings: [], ok: true, digest: 'd1', ...o });
+  const answers = [];
+  const { X, heard, calls } = page({ on: { ca1: true }, answer: () => answers.shift() || {} });
+  X.CAG.list = { at: 5, presses: [], again: [], live: [{ part: 'ca1', since, until, open: true, left: 3 * 3600e3 }] };
+  const click = (act, id = '') => heard.click({ target: { closest: () => ({ dataset: { act, id } }) } });
+  answers.push(back());
+  await click('cag-bk-dry', 'ca1');
+  assert.equal(JSON.stringify(calls.at(-1)), JSON.stringify({ op: 'caBackDry', part: 'ca1' }));
+  let h = X.cagSection();
+  assert.match(h, /Turn back <code>ca1<\/code> · dry run · T7/);
+  assert.match(h, /Nothing was changed/);
+  assert.match(h, /<b>12<\/b> nations in the real regions/);
+  assert.match(h, /class="cag-ok">Live in the real regions since T1000/);
+  assert.match(h, /Can be turned back until T172801000 \(1970-01-03 00:00 UTC\) \(3 h 0 min left\)/);
+  assert.match(h, /No turn-back steps of its own/);
+  assert.match(h, /Its switch goes off first: its pages, buttons and server requests close in every real region, and the old system returns\. Everyone’s progress is kept\. What the part saved is set aside, not deleted/);
+  assert.match(h, /id="cag-bk-ask" data-act="cag-bk-ask">Turn ca1 back off now</);
+  assert.doesNotMatch(h, /cag-bk-go/, 'asked once before it goes');
+  await click('cag-bk-ask');
+  h = X.cagSection();
+  assert.match(h, /Turn ca1 back off in every real region now\?/);
+  assert.match(h, /id="cag-bk-go" data-act="cag-bk-go">Yes, turn it back</);
+  assert.match(h, /data-act="cag-bk-no">Keep it live</);
+  answers.push({ id: 'b' + '4'.repeat(19), kind: 'back', state: 'done' }, { at: 9, presses: [], live: [], again: [] });
+  await click('cag-bk-go');
+  assert.equal(JSON.stringify(calls.slice(-2)), JSON.stringify([{ op: 'caBack', part: 'ca1', digest: 'd1' }, { op: 'caGoList' }]), 'the digest of the dry run read, then the list again');
+  assert.equal(X.CAG.bk, null);
+  /* too late: the reason, and no button */
+  X.CAG.bk = { part: 'ca1', dry: back({ ok: false, left: 0, problems: ['ca1’s 48 hours ended at 1970-01-03 00:00 UTC. It can no longer be turned back here.'] }), ask: false, err: '' };
+  h = X.cagSection();
+  assert.match(h, /ca1 cannot be turned back:<\/p><ul><li>ca1’s 48 hours ended/);
+  assert.doesNotMatch(h, /cag-bk-ask|cag-bk-go/);
+  /* a step's report, and a warning that holds nothing up */
+  X.CAG.bk = { part: 'ca1', dry: back({ steps: [{ id: 'slots', label: 'Keep the freed city slots', ok: false, lines: ['3 slots'] }],
+    warnings: ['Keep the freed city slots: its dry run found a problem. The switch still goes off first, and the step can then be run again.'] }), ask: false, err: '' };
+  h = X.cagSection();
+  assert.match(h, /class="cag-no"><b>Keep the freed city slots<\/b>: 3 slots/);
+  assert.match(h, /class="cag-warn" role="note"><ul><li>Keep the freed city slots: its dry run found a problem/);
+  assert.match(h, /Turn ca1 back off now/);
+  /* its steps again, for a part already off */
+  X.CAG.bk = { part: 'ca1', dry: back({ on: false, mode: 'again', left: 0, last: { id: 'b' + '5'.repeat(19), state: 'failed', t: 3 } }), ask: false, err: '' };
+  h = X.cagSection();
+  assert.match(h, /Turned back T3 \(1970-01-01 00:00 UTC\): its switch is off\. Its turn-back steps failed, and run again\./);
+  assert.match(h, /data-act="cag-bk-ask">Run ca1’s turn-back steps again</);
+  assert.doesNotMatch(h, /Its switch goes off first/);
+  /* a refusal keeps the panel open with the reason */
+  X.CAG.bk = { part: 'ca1', dry: back(), ask: true, err: '' };
+  answers.push(Promise.reject(Object.assign(new Error('Something changed since the dry run. Run it again and read it before you confirm.'), { code: 'ca_changed' })), { at: 9, presses: [], live: [], again: [] });
+  await click('cag-bk-go');
+  assert.equal(X.CAG.bk.dry, null, 'a dry run that no longer matches is put away');
+  assert.match(X.CAG.bk.err, /changed since the dry run/);
 });
 
 test('the section sits below the switches, on the Forbidden Reach page alone', () => {

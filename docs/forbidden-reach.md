@@ -343,8 +343,27 @@ For the builder of a part's go-live issue (1f-18 for `ca1`, pa-20, pa-29, di-16 
      dry run. It should finish within a couple of minutes. Longer work goes in batches, or in a job of its own that the
      step starts.
    - A step never writes `regionStatus/_ca`. The switch turns the part on after its last step.
-3. **Test it** like any other step: call `caGoDry`, `caGoPress` and `caGoRun` in your test with the part's plan, as
-   `test/ca-golive-admin.test.mjs` does with `plansWith`.
+3. **Add its turn-back steps**, if turning it back must do anything (#778). They go in `back`, in the same shape:
+
+   ```js
+   ca1: { ready: true, steps: [/* … */], back: [
+     { id: 'slots', label: 'Keep the city slots its wars freed for 48 hours',
+       dry: async ctx => ({ ok: true, lines: ['14 freed city slots would be kept'] }),
+       run: async ctx => ({ lines: ['14 city slots kept until 2 March 18:00 UTC'] }) },
+   ] },
+   ```
+
+   - They run after the part's switch is off, so its server requests already refuse and what it saved stands still
+     while they run. `ctx.press` is the turn-back's own record (`kind: 'back'`).
+   - Nothing is deleted by turning back: the gate hides what the part saved and refuses its requests, and the part finds
+     it all again if it goes live once more. A turn-back step only does what the old system needs to carry on. For `ca1`
+     that is the city slots its wars freed, which stay reserved for 48 hours (idea 441); conquests and deaths since the
+     switch stand.
+   - A failing step does not turn the switch back on. The turn-back is recorded as failed, and an admin runs its steps
+     again from the same place, so they must be safe to run again. A step's dry-run problem is shown as a warning and
+     holds nothing up: turning back is the way out, so it always goes ahead.
+4. **Test it** like any other step: call `caGoDry`, `caGoPress` and `caGoRun` (and `caBackDry`, `caBack` for its
+   turn-back steps) in your test with the part's plan, as `test/ca-golive-admin.test.mjs` does with `plansWith`.
 
 ### The region itself: its geography and its computer nations (decided: PR 5)
 
@@ -1318,7 +1337,7 @@ tag, their filter and their statuses. Both are done.
   - Outside the Forbidden Reach, the bug report is unchanged (the gate's checks).
 - **Depends on** 6, 7. Behind the gate.
 
-### 15. The go-live switch (#777 built; #778 next)
+### 15. The go-live switch (#777 and #778 built; #779 next)
 
 **#777, the go-live button with a dry run (built).** The machinery, which turns nothing on by itself:
 
@@ -1336,7 +1355,7 @@ tag, their filter and their statuses. Both are done.
 - **One press, now or at a time.** A time is typed in the portal's own clock (Times shown in) and shown in UTC beside
   it. It can be a minute to thirty days ahead. The server runs the dry run again, and refuses the press if it fails or
   if its digest no longer matches the one the admin read. The digest covers the parts, their switches, whether each is
-  ready, its steps, their verdicts and any press waiting. It leaves out the nation counts, which change every few
+  ready, its steps, their verdicts, any press waiting and each part's last turn-back. It leaves out the nation counts, which change every few
   minutes.
 - **Going live** (`caGoRun`). For each part, in the gate's order: its steps, then its switch (`parts.<key>: true`,
   `since.<key>`, `t`), written beside the switches already on. A press runs once:
@@ -1365,17 +1384,52 @@ tag, their filter and their statuses. Both are done.
     runs once; a time fires once; a cancellation; failures; a digest that no longer matches.
   - The browser suite `forbidden-region` checks the section and a dry run on the admin's page.
 
-**#778, turning a switch back within 48 hours (next).**
+**#778, turning a switch back within 48 hours (built).** Ideas 342, 358 and 441: the first of the two ways back, the
+one that keeps everyone's progress.
 
-- For 48 hours after a part goes live, an admin can turn its switch off again. Nothing is deleted, because the gate
-  hides and refuses but never deletes, and the old army fields are kept.
-- It builds on the presses recorded here and on `since.<key>` in the switches.
-- **Acceptance.**
-  - Turning a switch on and back off in the emulators leaves every real record as it was, apart from the new fields.
-  - The `ca-dark` suite passes again once it is off.
+- **Where.** Admin portal › Forbidden Reach › Put a part live › Live in the real regions. Each part that is on is listed
+  with the time it went live and the time its 48 hours end. Ops `caBackDry` and `caBack`, admins only, through
+  `adminConsole` beside the go-live ops, always on the real world's database.
+- **The 48 hours** run from `since.<key>`, which going live writes. Whether they are over is the server's answer: the
+  list (`caGoList`'s `live[].open`), the dry run, and the confirmation's own transaction all decide it on the server's
+  clock. After them, Turn back… is disabled with "Its 48 hours are over", and a confirmation is refused (`ca_back_late`).
+  A part with no recorded time of going live cannot be turned back here.
+- **The dry run** (Turn back…): when the part went live, how long is left, the nations, each of its turn-back steps with
+  its own dry-run report, and what stands in the way (the 48 hours, a press for it still under way). It writes nothing.
+  A step's dry-run problem is a warning only: turning back always goes ahead.
+- **One confirmation, now only.** The server runs the dry run again and refuses it if it fails or if its digest no
+  longer matches the one the admin read. Then one transaction:
+  - turns the switch off: `parts.<key>: false`, with `off.<key>` (when) and `back.<key>` (the turn-back's id). The game,
+    the server and the rules count only `parts.<key> === true` as on, so the part's pages, buttons and server requests
+    close in every real region at once (an instance that read the switches less than 30 seconds before follows within
+    that). `since.<key>` is kept for the record;
+  - records the turn-back beside the presses (`caGoLive/{id}`, `kind: 'back'`);
+  - logs `ca_part_off`.
+
+  Then the part's turn-back steps run, and the turn-back ends `done` (`ca_back_done`) or `failed` (`ca_back_failed`).
+  Confirmed twice within ten seconds, it is one turn-back.
+- **Nothing is deleted.** Everyone's progress is kept, and the old war system is back because it never left: the parts
+  add new fields and records beside the old ones and leave the old ones alone. What a part saved is set aside by the
+  gate (hidden, its requests refused), and it is all found again if the part goes live once more. That takes a new dry
+  run and press, with 48 hours of its own. Conquests and deaths since the switch stand.
+- **A failed step** leaves the switch off. The section lists the part under Live in the real regions with "Run them
+  again…", which runs the same dry run and one confirmation for its steps (`ca_back_again`). Finishing a turn-back
+  already made needs no 48 hours. Until its steps have run, the part cannot be put live again: its go-live dry run says
+  so.
+- **Tests.**
+  - `test/ca-golive.test.mjs`: the 48 hours, the digest, that the turn-back code deletes nothing and turns the switch off
+    before its steps, and the section (Turn back… disabled once the server says the 48 hours are over, the dry run, the
+    one confirmation).
+  - `test/ca-golive-admin.test.mjs` on the emulators: on, off and on again, with every old field of the nations exactly
+    as it was and what the part added set aside, not deleted; the 48 hours to the millisecond, through the console too;
+    the dry run writes nothing; one turn-back for two confirmations; a failing step, run again; a digest that no longer
+    matches, a press under way, a part that is off.
+  - The browser suite `forbidden-region` checks the section's Live in the real regions on the admin's page.
 
 **Left to other issues.**
 - Wars running at go-live pause for 12 hours: 1e-08, the one pause rule, which registers it as a go-live step of `ca1`.
+- What turning `ca1` back must do for the old system (the freed city slots kept for 48 hours, idea 441): its turn-back
+  steps, in `ca1`'s go-live issue (1f-18), once the systems that free them exist.
 - What each part does to the nations at go-live (Muster Day and so on): each part's own go-live issue.
 
 ### 16. The rollback export and the cleanup (#779)
