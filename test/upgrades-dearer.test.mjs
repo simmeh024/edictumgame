@@ -20,7 +20,7 @@ function load(){
   vm.createContext(ctx);
   vm.runInContext([line('function bMaterialCost('),cut('const CX_UG=[','\n];'),line('const CX_UG_MAX='),line('function cxUpList('),line('function cxUpQuote('),
     line('const EL_FX='),line('function elList('),line('function elQuote(')+'\n  return {cost:bMaterialCost(c)};}',
-    line('const WH_BONUS='),line('function whQuote(')].join('\n').replace(/^(const|let) /gm,'var '),ctx);
+    line('const WH_BONUS='),line('function whSur('),line('function whQuote(')].join('\n').replace(/^(const|let) /gm,'var '),ctx);
   return ctx;
 }
 
