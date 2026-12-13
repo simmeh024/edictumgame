@@ -81,15 +81,26 @@
      read now, while the game's scripts download: the game takes it if it is this page's (rvCached) instead of making it
      before the first page shows, about half a second on a phone. The database and its store are the game's own (rlfDB:
      edictum-cache, version 1, kv); a copy that comes after the game has made its own is dropped (rvDone). */
+  /* The computer nations' laws as the last page worked them out (game: npcKeep, 2026-12-12-npc-laws-kept.js), from the
+     same store, under the region the game names (edictum.npc): the game takes them up if they are this page's
+     (npcKeptTake) instead of replaying every day since the start, at its first call; a copy that comes later is dropped
+     (npcDone). Read for anyone who has them: the founding page replays the laws too. */
   try {
-    var rvReg = localStorage.getItem('edictum.rv');
-    if (back && rvReg && window.indexedDB) {
+    var rvReg = back && localStorage.getItem('edictum.rv'), npcReg = localStorage.getItem('edictum.npc');
+    if ((rvReg || npcReg) && window.indexedDB) {
       var rq = indexedDB.open('edictum-cache', 1);
       rq.onupgradeneeded = function () { rq.result.createObjectStore('kv'); };
       rq.onsuccess = function () {
         try {
-          var g = rq.result.transaction('kv').objectStore('kv').get('rv:' + rvReg);
-          g.onsuccess = function () { var E = window.__edictum; if (g.result && E && !E.rvDone) E.rv = g.result; };
+          var kv = rq.result.transaction('kv').objectStore('kv');
+          if (rvReg) {
+            var g = kv.get('rv:' + rvReg);
+            g.onsuccess = function () { var E = window.__edictum; if (g.result && E && !E.rvDone) E.rv = g.result; };
+          }
+          if (npcReg) {
+            var h = kv.get('npc:' + npcReg);
+            h.onsuccess = function () { var E = window.__edictum; if (h.result && E && !E.npcDone) E.npc = h.result; };
+          }
         } catch (e) {}
       };
     }
