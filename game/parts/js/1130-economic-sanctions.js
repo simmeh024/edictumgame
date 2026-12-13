@@ -667,7 +667,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.OFC=()=>({O
    room's own, or one from the catalogue cut to the room), the paper along the inside of the wall, what is fixed to the
    floor, the furniture, the walls, the paint over them (a mask that keeps their shading), what hangs above, and over it
    all the nation's flags, arms and leader, which move with the pieces that carry them. */
-const OFC_DV='5',OFC_PMAX=48,OFC_SNAP=10;
+const OFC_DV='6',OFC_PMAX=48,OFC_SNAP=10;
 /* the six achievement sets and the achievements that open them */
 const OFC_SETS={tea:'dip-pax',launch:'sp-two',sea:'ds-seas',forum:'asm-senate',curio:'mus-wonder',bank:'eco-hard'};
 /* twenty-five pieces that come with one answer to an edict (Dec 2026): the edict, the answer (its place in o), the
@@ -731,7 +731,9 @@ const ofcPd=(J,r,k)=>(J&&(J.cat[k]||(J.rooms[r]&&J.rooms[r].by[k])))||null;
 /* the complete offices that come with a gift, not an achievement: the Winter Lodge, the third box of the 500-nation gift
    (n.m500 bit 4, public, so visitors see it): whether a nation has it, and how one gets it */
 const OFC_GIFT_SETS={winter:{has:n=>!!n&&Number.isInteger(n.m500)&&(n.m500&4)===4,how:'A gift to the first 500 nations',
-  text:'A gift to the nations that were here when Edictum reached 500 nations: the third box of the 500-nation gift.'}};
+  text:'A gift to the nations that were here when Edictum reached 500 nations: the third box of the 500-nation gift.'},
+  /* and the New Year's Eve Gala, the first box of the New Year gift (n.ny27 bit 1) */
+  newyear:{has:n=>!!n&&!n.npc&&Number.isInteger(n.ny27)&&(n.ny27&1)===1,how:'A New Year gift for 2027',text:'A gift from the Edictum team for the New Year: the first box of the New Year 2027 gift.'}};
 const ofcHasSet=(n,s)=>OFC_GIFT_SETS[s]?OFC_GIFT_SETS[s].has(n):!!(n&&n.ach&&OFC_SETS[s]&&n.ach[OFC_SETS[s]]);
 const ofcLk=(n,o)=>!!(o&&((o.lock&&!ofcHasSet(n,o.lock))||(o.ed&&!ofcEdHas(n,o.ed))||(o.m4&&!ofcM4Has(n))));
 /* what NORM keeps of a nation's arrangement */
@@ -1028,7 +1030,7 @@ function ofeTabBody(n){
   const t=OFE.tab;
   if(t==='sets'){
     const gs=J.sets.filter(s=>OFC_GIFT_SETS[s.id]).length,num=k=>['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten'][k]||String(k);
-    const lead=gs?num(J.sets.length-gs).toLowerCase()+' the reward of an achievement, '+num(gs).toLowerCase()+' a gift':'each the reward of an achievement';
+    const lead=gs?num(J.sets.length-gs).toLowerCase()+' the reward of an achievement, '+(gs===1?'one a gift':num(gs).toLowerCase()+' gifts'):'each the reward of an achievement';
     /* a set that is a gift comes first once it is the nation’s, else after those of the achievements */
     const order=J.sets.filter(s=>OFC_GIFT_SETS[s.id]&&ofcHasSet(n,s.id)).concat(J.sets.filter(s=>!OFC_GIFT_SETS[s.id]),J.sets.filter(s=>OFC_GIFT_SETS[s.id]&&!ofcHasSet(n,s.id)));
     return `<p class="hint ofe-hint">${num(J.sets.length)} complete offices: ${lead}. Try one on before it is yours: only you see it, and saving leaves it out.</p>`+order.map(s=>{

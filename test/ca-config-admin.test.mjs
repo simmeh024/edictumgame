@@ -25,7 +25,9 @@ const OWNER = { 'content-type': 'application/json', authorization: 'Bearer owner
 await import('../functions/index.js');
 const DB = await import('../functions/db.js');
 const K = await import('../functions/ca-config.js');
-const { HASH, ENTRIES } = await import('../functions/ca-config-core.js');
+const { HASH, ENTRIES, effective } = await import('../functions/ca-config-core.js');
+/* every number's value before an admin sets any: the defaults, null where an entry has none (whatever entries the file holds) */
+const DEF0 = effective(ENTRIES, {});
 const real = DB.defaultDb(), reach = DB.frDb();
 
 const post = (url, body, h = { 'content-type': 'application/json' }) => fetch(url, { method: 'POST', headers: h, body: JSON.stringify(body) });
@@ -71,10 +73,12 @@ test('the first read makes version 1, logged, with each part’s document in bot
   assert.equal(cfg.vals['drill.minutes'], 10, 'the default'); assert.equal(cfg.vals['bases.popFor'], null); assert.equal(cfg.vals['battle.spread'], null);
   const srv = await get(real, 'caCfgSrv/all');
   assert.deepEqual({ v: srv.v, h: srv.h, over: srv.over, by: srv.by }, { v: 1, h: HASH, over: {}, by: '' });
-  assert.deepEqual((await get(real, 'caCfgVer/1')).vals, { 'battle.spread': null, 'bases.popFor': null, 'drill.minutes': 10 });
+  assert.deepEqual((await get(real, 'caCfgVer/1')).vals, { ...DEF0 });
+  assert.equal(DEF0['drill.minutes'], 10); assert.equal(DEF0['bases.popFor'], null); assert.equal(DEF0['battle.spread'], null);
   const [L] = await logOf(1);
   assert.equal(L.kind, 'first'); assert.equal(L.from, 0);
-  assert.deepEqual(L.ch, [{ k: 'drill.minutes', a: null, b: 10 }], 'what got a value: a number still without one is no change');
+  assert.deepEqual(L.ch, Object.keys(DEF0).sort().filter(k => DEF0[k] !== null).map(k => ({ k, a: null, b: DEF0[k] })), 'what got a value: a number still without one is no change');
+  assert.ok(L.ch.some(c => c.k === 'drill.minutes' && c.b === 10) && !L.ch.some(c => c.k === 'bases.popFor'));
   for (const db of [real, reach]) assert.deepEqual(await get(db, 'caCfg/ca1'), { v: 1, t: srv.t, over: {} });
   const again = await fresh();
   assert.equal(again.v, 1, 'the next read makes no new version');
@@ -120,7 +124,7 @@ test('a change makes the next version, logged with who, when and from what to wh
   assert.deepEqual(r.ch.map(c => c.k), ['bases.popFor', 'battle.spread', 'drill.minutes']);
   const srv = await get(real, 'caCfgSrv/all');
   assert.deepEqual({ v: srv.v, by: srv.by, over: srv.over }, { v: 2, by: admin.uid, over: { 'drill.minutes': 15, 'bases.popFor': [1e7, 2.5e7, 5e7], 'battle.spread': 0.2 } }, 'keys with dots are kept as they are');
-  assert.deepEqual((await get(real, 'caCfgVer/2')).vals, { 'battle.spread': 0.2, 'bases.popFor': [1e7, 2.5e7, 5e7], 'drill.minutes': 15 });
+  assert.deepEqual((await get(real, 'caCfgVer/2')).vals, { ...DEF0, 'battle.spread': 0.2, 'bases.popFor': [1e7, 2.5e7, 5e7], 'drill.minutes': 15 });
   const [L] = await logOf(2);
   assert.deepEqual({ kind: L.kind, from: L.from, by: L.by, note: L.note }, { kind: 'admin', from: 1, by: admin.uid, note: 'First go' });
   assert.deepEqual(L.ch.find(c => c.k === 'drill.minutes'), { k: 'drill.minutes', a: 10, b: 15, o: 'set' });
@@ -199,3 +203,33 @@ test('the Forbidden Reach’s copy, lost, is shown as behind and written again b
   assert.ok(audit >= 1);
   await clear();
 });
+
+/* the battle formula's numbers hang together (#788; functions/ca-battle.js cfgProblems): a set that breaks the tier promise
+   is refused, naming the tiers, and nothing is written; a problem the stored numbers already had does not stop an
+   unrelated change */
+test('a set of battle numbers that breaks the tier promise is refused, and nothing is written', async () => {
+  const page = await K.caCfgAdmin(admin.uid, { op: 'caCfg' });
+  let base = page.v;
+  const good = [1, 2, 4, 6, 8, 10, 13, 16, 20, 25];
+  const before = await get(real, 'caCfgSrv/all'), logs = (await real.collection('caCfgLog').get()).size;
+  await refused(K.caCfgAdmin(admin.uid, { op: 'caCfgSet', base, set: { 'battle.sections.cap': 0.2, 'battle.tier.base': [1, 2, 4, 4.5, 8, 10, 13, 16, 20, 25] } }),
+    /invalid-argument.*The tier promise: a fully upgraded tier III model \(4\.8\) would match or beat a fresh tier IV model \(4\.5\)/);
+  assert.deepEqual(await get(real, 'caCfgSrv/all'), before);
+  assert.equal((await real.collection('caCfgLog').get()).size, logs);
+  /* a sound table is saved; doubling the sections afterwards would break every tier */
+  let r = await K.caCfgAdmin(admin.uid, { op: 'caCfgSet', base, set: { 'battle.sections.cap': 0.2, 'battle.tier.base': good }, note: 'tier table' });
+  assert.equal(r.v, base + 1); base = r.v;
+  await refused(call(admin, 'adminConsole', { op: 'caCfgSet', base, set: { 'battle.sections.cap': 1 } }), /tier promise.*And 8 more like it/);
+  await refused(K.caCfgAdmin(admin.uid, { op: 'caCfgSet', base, set: { 'battle.odds.min': 0.5, 'battle.odds.max': 0.5 } }), /lowest chance of an attack \(50%\) must be below the highest/);
+  assert.equal((await fresh()).v, base, 'nothing saved');
+  /* stored numbers that already break it (as a deploy that changed an entry could leave them) do not block another change */
+  const srv = await get(real, 'caCfgSrv/all');
+  await real.doc('caCfgSrv/all').set({ ...srv, over: { ...srv.over, 'battle.tier.base': [1, 1, 1, 1, 1, 1, 1, 1, 1, 1] } });
+  K.caCfgForget();
+  r = await K.caCfgAdmin(admin.uid, { op: 'caCfgSet', base, set: { 'drill.minutes': 12 } });
+  assert.equal(r.v, base + 1, 'an unrelated change goes through'); base = r.v;
+  await refused(K.caCfgAdmin(admin.uid, { op: 'caCfgSet', base, set: { 'battle.tier.base': [1, 1, 1, 1, 1, 1, 1, 1, 1, 1.1] } }), /tier IX model \(1\.2\) would match or beat a fresh tier X model \(1\.1\)/, 'a breach of its own is refused');
+  r = await K.caCfgAdmin(admin.uid, { op: 'caCfgSet', base, set: { 'battle.tier.base': null, 'battle.sections.cap': null, 'drill.minutes': null } });
+  assert.equal(r.v, base + 1, 'clearing the table is always allowed');
+});
+

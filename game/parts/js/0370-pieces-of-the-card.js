@@ -576,7 +576,7 @@ Object.assign(UNLOCKS,{'t-founder':{k:'title',n:'the Founder',src:'tut'},'t-stew
   't-renowned':{k:'title',n:'the Renowned',src:'tut'},'t-sovereign':{k:'title',n:'the Sovereign',src:'tut'}});
 /* what a design is, in words (the notes, the card's pills) */
 const TUT_KW={charge:'charge for the arms',emblem:'flag emblem',title:'epithet',accent:'accent colour',frame:'frame for the flag',ppshape:'passport stamp shape',pattern:'pattern',
-  paper:'letter paper',pptint:'passport page tint',seal:'wax seal for letters',ppink:'passport stamp ink'};
+  paper:'letter paper',pptint:'passport page tint',seal:'wax seal for letters',ppink:'passport stamp ink',ppuv:'passport UV mark'};
 const tutDesignName=id=>{const U=UNLOCKS[id]||{};return U.k==='title'?`the epithet “${U.n}”`:`the ${U.n} ${TUT_KW[U.k]||'design'}`;};
 /* what a task gives besides land and materials, in words: designs for Customise (s.u) and a piece for the leader's
    portrait (s.pt, named by the portraits' section, later in the script) */

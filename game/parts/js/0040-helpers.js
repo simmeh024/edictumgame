@@ -607,9 +607,15 @@ const m400Got=n=>!!n&&!n.npc&&(m400Bits(n)&4)===4;
    pattern); CZ83_P is the milestone in millions of people, as the summaries keep them */
 const CZ83_P=8300;
 const cz83Got=n=>!!n&&!n.npc&&n.cz83===1;
-const mcGiftName=c=>c===M100_MC?M100_MCN:c===M200_MC?M200_MCN:c===M300_MC?M300_MCN:'';
+/* and the New Year 2027 gift (game/parts/js/2026-12-13-new-year-gift.js): n.ny27 bits, 1 the New Year's Eve Gala office,
+   2 the card pattern and the letter paper, 4 the map colour (NY27_MC) and the border, 8 the toasting flutes and the
+   Fireworks flag pattern, 16 the passport's stamp, pages, print and UV mark */
+const NY27_MC='#FF3FA4',NY27_MCN='Firework Pink';
+const ny27Bits=n=>n&&Number.isInteger(n.ny27)?n.ny27&31:0;
+const ny27Has=(n,k)=>!!n&&!n.npc&&(ny27Bits(n)&k)===k;
+const mcGiftName=c=>c===M100_MC?M100_MCN:c===M200_MC?M200_MCN:c===M300_MC?M300_MCN:c===NY27_MC?NY27_MCN:'';
 /* may this nation wear this map colour: the pack's while held, the gifts' once their box is open, any other always */
-function ctgMcOk(n,c){if(c===M100_MC)return m100Got(n);if(c===M200_MC)return m200Got(n);if(c===M300_MC)return m300Got(n);const m=CTG_MC[c];if(!m)return true;try{return !!czHolds(n,m[0],n&&n.cz);}catch(e){return false;}}
+function ctgMcOk(n,c){if(c===M100_MC)return m100Got(n);if(c===M200_MC)return m200Got(n);if(c===M300_MC)return m300Got(n);if(c===NY27_MC)return ny27Has(n,4);const m=CTG_MC[c];if(!m)return true;try{return !!czHolds(n,m[0],n&&n.cz);}catch(e){return false;}}
 function nationColor(n){const c=safeColor(n&&n.mapc,'');return (c&&ctgMcOk(n,c)?c:'')||mapColor(n&&n.flag);}
 function mapColor(f){
   const cs=(f&&Array.isArray(f.c))?f.c:DEF_FLAG.c;

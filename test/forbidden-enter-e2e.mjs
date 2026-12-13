@@ -474,6 +474,25 @@ await goTo(P, 'issues');
 await until(async () => (await view(P)) === 'issues', 15000);
 const deskNow = await P.evaluate(() => ({ dn: (G.S.nation.inbox || []).length, gap: window.EDICTUM_PROBE.fbr.regMs((G.S.nation.freq || 30) * 60000) }));
 check('the desk of a test session fills at the region\'s pace, not the world\'s', deskNow.dn > 0 && deskNow.gap === Math.round((fast.freq || 30) * 60000 / 4), JSON.stringify(deskNow));
+/* a road built in there takes a quarter of its length too, and the record keeps it when it is read again (bug report
+   FR-VIT-HWCM, 13 Dec 2026: the tester's roads and bridge were all gone once the page read the record again, because
+   mpRouteShape asked for the full length on the real clock). It is stamped as the page's builders stamp one
+   (mpBuildRoute: d = now + regMs(steps × 15 minutes)), on two hexes of land side by side: the record's normaliser asks
+   for a route's shape, not for a city at its end. */
+const roadIn = await P.evaluate(() => {
+  const M = G.HMB().MAP, f = window.EDICTUM_PROBE.fbr; let a = -1, b = -1;
+  for (let c = 0; c < M.N && a < 0; c++) if (M.T[c] >= 2) for (let k = 0; k < 6; k++) { const x = M.nbr[c * 6 + k]; if (x >= 0 && M.T[x] >= 2) { a = c; b = x; break; } }
+  const now = Date.now(), r = { id: 'net-e2e-reach', k: 'road', a, b, path: [a, b], t: now, d: now + f.regMs(15 * 60000), reg: G.S.nation.reg };
+  const n = G.clone(G.S.nation); n.infra = [r]; G.commit(n); G.PG.saveSoon();
+  return { r, shaped: !!window.EDICTUM_PROBE.frNet.mpRouteShape(r) };
+});
+check('a road of the Reach is a quarter of an hour a hex, and has the shape of a route', roadIn.r.a >= 0 && roadIn.r.d - roadIn.r.t === 225000 && roadIn.shaped, JSON.stringify(roadIn));
+check('the road is saved', await until(() => P.evaluate(() => !G.S.nation._dirty && (G.S.nation.infra || []).some(r => r.id === 'net-e2e-reach')), 20000));
+await P.reload(); await ready(P);
+await until(async () => (await reg(P)) === FR && (await who(P)).in === true, 30000);
+await sleep(3000);
+const roadAfter = await P.evaluate(() => (G.S.nation.infra || []).map(r => r.id + ':' + r.reg));
+check('and is still in the test nation’s record after the page reads it again', roadAfter.includes('net-e2e-reach:' + FR), JSON.stringify(roadAfter));
 /* the way home is on the Reach's own page, where the tester came in */
 await goTo(P, 'forbidden');
 await until(async () => (await view(P)) === 'forbidden' && !!(await P.$('[data-act="fbr-leave"]')), 15000);
@@ -598,7 +617,7 @@ const realId = await Q.evaluate(() => window.claude.use('bugs').then(a => a.send
 check('a real player reports a bug at home, as ever', /^VIT-[A-Z0-9]{5}$/.test(String(realId)) && !!(await defGet('bugs/' + realId)), String(realId));
 await goTo(O, 'admin-bugs');
 await until(async () => (await view(O)) === 'admin-bugs', 15000);
-const listed = () => O.evaluate(() => [...document.querySelectorAll('#dk-rows .dk-r')].map(tr => ({ t: tr.dataset.id || '', fr: tr.classList.contains('fr') && !!tr.querySelector('.fr-bug-tag') })));
+const listed = () => O.evaluate(() => [...document.querySelectorAll('#dk-rows .dk-r')].map(tr => ({ t: tr.dataset.id || '', fr: tr.classList.contains('dk-fr') && !!tr.querySelector('.fr-bug-tag') })));
 const both = async () => { const l = await listed(); return l.some(x => x.t.startsWith(tid) && x.fr) && l.some(x => x.t.startsWith(realId) && !x.fr); };
 check('the portal lists the tester’s report beside the real one, wearing the Reach’s tag', await until(async () => {
   if (await both()) return true;

@@ -1,0 +1,41 @@
+/* the New Year 2027 gift: a night sky with fireworks going off behind the dialog, five boxes in a row, and what each
+   holds below them once it is open */
+.ny27-bg{background:radial-gradient(ellipse at 50% 120%,#3a2a6e 0,#141a3c 45%,#070a1c 100%)}
+.ny27-fw{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.ny27-bg .ny27{z-index:1;max-width:640px;border-color:#c9a04a;box-shadow:inset 0 0 0 3px var(--sheet),inset 0 0 0 4px rgba(201,160,74,.55),0 0 60px rgba(255,212,90,.18),0 14px 40px rgba(0,0,0,.45)}
+.ny27 .eyebrow{color:#a67c2e}
+.ny27 .h2{background:linear-gradient(90deg,#a67c2e,#d94a86 55%,#2f9ea3);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ny27-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:6px 0 4px}
+.ny27-gift{display:flex;flex-direction:column;align-items:center;min-width:0}
+/* the shared box, three quarters of its size: the wrapper keeps the room it takes */
+.ny27-bx{display:block;width:90px;height:92px;position:relative}
+.ny27-bx .m50-box{position:absolute;left:0;top:8px;margin:0;scale:.75;transform-origin:0 0}
+.ny27-gift.open .m50-box{animation:none;cursor:default}
+.ny27-gift.open .m50-lid,.ny27-gift.open .m50-bow{transform:translateY(-70px) rotate(-28deg);opacity:0}
+.ny27-gift.open .m50-box:disabled{opacity:1}
+.ny27-n{margin:0;font-size:12px;font-weight:600;text-align:center;line-height:1.2}
+.ny27-gift.open .ny27-n::after{content:' ✓';color:#2f9ea3}
+/* the boxes: midnight blue, champagne, firework pink, gold, teal */
+.ny27-b1 .m50-body{background:#1b2350}.ny27-b1 .m50-lid{background:linear-gradient(135deg,#2c3878,#1b2350 55%,#34418a)}.ny27-b1 .m50-rib{background:#e3c063}.ny27-b1 .m50-bow{border-color:#e3c063}
+.ny27-b2 .m50-body{background:linear-gradient(#e9d6a0,#cfb26b)}.ny27-b2 .m50-lid{background:#f4e7c0;box-shadow:inset 0 -3px 0 rgba(166,124,46,.35)}.ny27-b2 .m50-rib{background:#1b2350}.ny27-b2 .m50-bow{border-color:#1b2350}
+.ny27-b4 .m50-body{background:#b8216f}.ny27-b4 .m50-lid{background:linear-gradient(135deg,#ff6fbb,#e0408f 55%,#ff3fa4)}.ny27-b4 .m50-rib{background:#fff3c4}.ny27-b4 .m50-bow{border-color:#fff3c4}
+.ny27-b8 .m50-body{background:#8a6420}.ny27-b8 .m50-lid{background:linear-gradient(135deg,#f3d27a,#c9a04a 55%,#e9c565)}.ny27-b8 .m50-rib{background:#7a1f5c}.ny27-b8 .m50-bow{border-color:#7a1f5c}
+.ny27-b16 .m50-body{background:#16656a}.ny27-b16 .m50-lid{background:linear-gradient(135deg,#3cc4c8,#1f8e93 55%,#4fd3d6)}.ny27-b16 .m50-rib{background:#f3d27a}.ny27-b16 .m50-bow{border-color:#f3d27a}
+/* what the boxes held */
+.ny27-got{display:grid;gap:8px;margin-top:6px;text-align:left}
+.ny27-c{animation:m50-in .5s .35s both}
+.ny27-ch{margin:0 0 4px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#a67c2e}
+.ny27-reg .m200-pic{width:64px}
+.ny27-reg .m200-pic .cz-pt{width:64px}
+.ny27-reg .m200-pic .m200-ch{width:34px;height:34px}
+.ny27-lp{width:52px;height:38px;padding:8px 7px}
+.ny27-land .ctg-land.mini{width:60px}
+.ny27-fp svg{display:block;width:54px;height:36px;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.ny27-ps{display:block;width:64px;height:35px}
+.ny27-pg{display:block;width:30px;height:42px;border:1px solid rgba(0,0,0,.18);border-radius:2px;overflow:hidden}
+.ny27-pg svg{display:block;width:100%;height:100%}
+.ny27-paint{background:#e4cf94}
+.ny27 .m500-ofc{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:560px){.ny27-row{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:2px}}
+@media (max-width:420px){.ny27-bx{width:72px;height:74px}.ny27-bx .m50-box{scale:.6}.ny27-n{font-size:11px}.ny27 .m500-ofc{grid-template-columns:repeat(2,minmax(0,1fr))}.ny27-reg .m200-pic,.ny27-reg .m200-pic .cz-pt{width:48px}}
+@media (prefers-reduced-motion:reduce){.ny27-c{animation:none}}
