@@ -91,7 +91,7 @@ try {
 
   /* 11: stamps */
   const st = await page.evaluate(() => { const s = document.querySelector('.side nav.nav [data-v="issues"] .badge-set'), g = document.querySelector('.side nav.nav [data-v="government"] .badge'); return { set: getComputedStyle(s).rotate, one: g ? getComputedStyle(g).rotate : null, ring: g ? getComputedStyle(g).outlineStyle : null }; });
-  check('badges are stamped at a slant, with an inner ring', st.set === '-5deg' && st.one === '-5deg' && st.ring === 'solid', JSON.stringify(st));
+  check('badges are stamped straight, with an inner ring', st.set === 'none' && st.one === 'none' && st.ring === 'solid', JSON.stringify(st));
   check('nothing landed with a thunk while the page opened', (await page.evaluate(() => window.__thunks.length)) === 0, JSON.stringify(await page.evaluate(() => window.__thunks)));
   await sleep(5500); /* the first seconds are quiet while the counts arrive */
   await edit((n, now) => { n.dig = [{ s: 0, t0: now - 7200e3, t1: now - 5000, r: 12 }]; });
@@ -136,7 +136,7 @@ try {
   await page.evaluate(() => document.querySelector('#tab-more').click());
   await until(() => page.evaluate(() => !!document.querySelector('#more-sheet [data-v="issues"]')));
   const tile = await page.evaluate(() => {
-    /* laid out side by side (offsets, as the pill's slant tilts their boxes into each other a little) */
+    /* laid out side by side (offsets, which no transform touches) */
     const b = document.querySelector('#more-sheet [data-v="issues"]'), s = b.querySelector('.badge-set'), xs = s ? [...s.querySelectorAll('.badge')] : [], r = b.getBoundingClientRect();
     return { set: !!s, n: xs.length, apart: xs.length === 2 && xs[0].offsetLeft + xs[0].offsetWidth <= xs[1].offsetLeft && getComputedStyle(xs[1]).position === 'static', wide: xs.every(x => x.offsetWidth >= 10), inside: s ? s.getBoundingClientRect().right <= r.right && s.getBoundingClientRect().top >= r.top : false };
   });

@@ -1,0 +1,56 @@
+/* A colour for each menu group (13 December 2026): js/2026-12-13-nav-group-colours.js says what and why */
+:root{--npc-wine:#93354a;--npc-rose:#b0386a;--npc-rust:#a4461a;--npc-ochre:#8c5d0a;--npc-gold:#7d6a00;--npc-moss:#4d7a2a;--npc-green:#1d7a4c;--npc-teal:#0f716c;--npc-blue:#2b6299;--npc-indigo:#4048a8;--npc-plum:#7a4a8c;--npc-violet:#6a3fc0;--npc-slate:#55677a;--npc-grey:var(--ink-3)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--npc-wine:#dd8f9b;--npc-rose:#f08fb6;--npc-rust:#ee9a6c;--npc-ochre:#d8ab5f;--npc-gold:#e0c552;--npc-moss:#9cc27a;--npc-green:#6fd3a0;--npc-teal:#5ccdc2;--npc-blue:#88b2dc;--npc-indigo:#a3acf2;--npc-plum:#c59ad6;--npc-violet:#b99cf6;--npc-slate:#9aabbd}}
+:root[data-theme="dark"]{--npc-wine:#dd8f9b;--npc-rose:#f08fb6;--npc-rust:#ee9a6c;--npc-ochre:#d8ab5f;--npc-gold:#e0c552;--npc-moss:#9cc27a;--npc-green:#6fd3a0;--npc-teal:#5ccdc2;--npc-blue:#88b2dc;--npc-indigo:#a3acf2;--npc-plum:#c59ad6;--npc-violet:#b99cf6;--npc-slate:#9aabbd}
+.nvc-wine{--nvt:var(--npc-wine)}.nvc-rose{--nvt:var(--npc-rose)}.nvc-rust{--nvt:var(--npc-rust)}.nvc-ochre{--nvt:var(--npc-ochre)}.nvc-gold{--nvt:var(--npc-gold)}.nvc-moss{--nvt:var(--npc-moss)}.nvc-green{--nvt:var(--npc-green)}.nvc-teal{--nvt:var(--npc-teal)}.nvc-blue{--nvt:var(--npc-blue)}.nvc-indigo{--nvt:var(--npc-indigo)}.nvc-plum{--nvt:var(--npc-plum)}.nvc-violet{--nvt:var(--npc-violet)}.nvc-slate{--nvt:var(--npc-slate)}.nvc-grey{--nvt:var(--npc-grey)}
+/* a picked colour (.nvc-u-<group>, its --npc-u from #ngc-css): darker on the light theme, lighter on the dark one,
+   just as far as it takes to read, its hue and strength kept */
+[class*="nvc-u-"]{--nvt:var(--npc-u)}
+@supports (color:oklch(from red l c h)){
+  [class*="nvc-u-"]{--nvt:oklch(from var(--npc-u) min(l,.58) c h)}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) [class*="nvc-u-"]{--nvt:oklch(from var(--npc-u) max(l,.74) c h)}}
+  :root[data-theme="dark"] [class*="nvc-u-"]{--nvt:oklch(from var(--npc-u) max(l,.74) c h)}
+}
+/* the browser's colour picker, opened by Custom: there to be opened, never seen */
+.ngc-picker{position:fixed;left:0;top:0;width:1px;height:1px;margin:0;padding:0;border:0;opacity:0;pointer-events:none}
+
+/* Settings › Navigation › Group colours: a row of colours for each group, and a small menu that shows them */
+.ngc{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:22px;align-items:start;margin-top:6px}
+.ngc-r{padding:11px 0 12px;border-bottom:1px solid var(--rule)}
+.ngc-r:first-child{padding-top:4px}
+.ngc-r:last-child{border-bottom:0}
+.ngc-h{display:flex;align-items:center;gap:10px;min-width:0;margin-bottom:9px}
+.ngc-ics{display:inline-flex;flex:none;gap:3px;color:var(--nvt);transition:color .15s}
+.ngc-ic{display:inline-grid;flex:none;place-items:center;width:20px;height:20px}
+.ngc-ic svg{width:18px;height:18px}
+.ngc-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font:500 11.5px/1.3 var(--f-mono);letter-spacing:.12em;text-transform:uppercase}
+.ngc-now{flex:none;margin-left:auto;color:var(--ink-3);font-size:12px}
+/* Usual above Custom, then the colours in two even rows: the warm ones and greens above, the cool ones below */
+.ngc-sw{display:grid;grid-template-columns:auto repeat(7,30px);justify-content:start;align-items:center;gap:6px}
+.ngc-sw>.ngc-u{grid-column:1;grid-row:1;margin-right:8px}
+.ngc-sw>.ngc-own{grid-column:1;grid-row:2;margin-right:8px}
+.ngc-o{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:30px;height:30px;padding:0;border:0;border-radius:15px;background:transparent;color:var(--ink-2);font:600 12px/1 var(--f-body);cursor:pointer}
+.ngc-u,.ngc-own{justify-self:stretch;justify-content:flex-start;padding:0 11px 0 6px;box-shadow:inset 0 0 0 1px var(--rule-2)}
+.ngc-dot{display:block;flex:none;width:22px;height:22px;border-radius:50%;background:var(--nvt);box-shadow:inset 0 0 0 1px rgba(0,0,0,.14);transition:scale .12s}
+.ngc-u .ngc-dot,.ngc-own .ngc-dot{width:18px;height:18px}
+.ngc-rainbow{background:conic-gradient(from 90deg,#e5484d,#f5a524,#e9d930,#46a758,#12a594,#3e63dd,#8e4ec6,#d6409f,#e5484d)}
+.ngc-o:hover .ngc-dot{scale:1.12}
+.ngc-o[aria-checked="true"]:not(.ngc-u,.ngc-own) .ngc-dot{box-shadow:0 0 0 2px var(--sheet),0 0 0 4px var(--ink)}
+.ngc-u[aria-checked="true"],.ngc-own[aria-checked="true"]{box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink)}
+.ngc-o:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.ngc-prev{position:sticky;top:76px;margin:0}
+.ngc-cap{margin:0 0 8px;color:var(--ink-3);font:500 10.5px/1.2 var(--f-mono);letter-spacing:.14em;text-transform:uppercase}
+.ngc-menu{display:flex;flex-direction:column;gap:9px;padding:11px 8px;border:1px solid var(--rule-2);border-radius:10px;background:var(--sheet)}
+.ngc-ph{margin:0 0 3px 6px;color:var(--ink-3);font:500 9.5px/1.3 var(--f-mono);letter-spacing:.14em;text-transform:uppercase}
+.ngc-pi{display:flex;align-items:center;gap:8px;min-width:0;padding:3px 6px;color:var(--ink-2);font-size:12.5px;line-height:1.3}
+.ngc-pg .ngc-ic{color:var(--nvt);transition:color .15s}
+.ngc-pl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ngc-more{display:block;padding:1px 6px 0 34px;color:var(--ink-3);font-size:11px}
+.ngc-foot{margin:14px 0 0}
+/* narrower: the preview above the rows, each group its heading and icons in a line, so the colours stay near */
+@media (max-width:899px){.ngc{grid-template-columns:1fr;gap:14px}.ngc-prev{position:static;order:-1}
+  .ngc-menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px 12px;padding:10px 12px}
+  .ngc-pg{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px}.ngc-ph{flex-basis:100%;margin:0 0 3px}
+  .ngc-pi{padding:2px 0}.ngc-pl,.ngc-more{display:none}}
+@media (prefers-reduced-motion:reduce){.ngc-dot,.ngc-ics,.ngc-pg .ngc-ic{transition:none}}
+:root[data-motion="reduce"] :is(.ngc-dot,.ngc-ics,.ngc-pg .ngc-ic){transition:none}

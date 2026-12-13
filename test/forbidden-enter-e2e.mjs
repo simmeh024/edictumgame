@@ -643,9 +643,12 @@ await O.screenshot({ path: OUT + '/forbidden-bug-portal.png', fullPage: true });
 const frList = path => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/forbidden/documents/${path}`, { headers: OWNER }).then(r => r.json()).then(j => j.documents || []);
 const defList = path => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`, { headers: OWNER }).then(r => r.json()).then(j => j.documents || []);
 /* from before the team answers, the tester's page keeps every notice it shows, and where the shim's mark of what the
-   player was told is written (CI 12 Dec 2026, PRs #1083 and #1089: the mark was already set before the reload) */
+   player was told is written (CI 12 Dec 2026, PRs #1083 and #1089: the mark was already set before the reload). The
+   game's own #toast and the shim's (src/shim.js toast: a div.toast of its own, no id) both: the shim's notice of the fix
+   comes 7 s after a load, so when the tester's page was loaded just before the team answered, it is told then, before
+   the reload, by the shim's toast (CI 13 Dec 2026, PR #1104: the mark set by bugsCheck, no #toast, check failed) */
 const watchTester = () => { window.__toastsEarly = []; window.__bugSeenBy = [];
-  const t = () => { const e = document.getElementById('toast'); if (e && !e.hidden) window.__toastsEarly.push(e.textContent); };
+  const t = () => { for (const e of new Set([document.getElementById('toast'), ...document.querySelectorAll('.toast')])) if (e && !e.hidden && e.textContent && !window.__toastsEarly.includes(e.textContent)) window.__toastsEarly.push(e.textContent); };
   new MutationObserver(t).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
   const set = Storage.prototype.setItem;
   Storage.prototype.setItem = function (k, v) { if (/^edictum\.bugs/.test(String(k))) window.__bugSeenBy.push(k + '=' + v + ' @' + Date.now() + ' ' + String(new Error().stack || '').split('\n').slice(2, 6).map(x => x.trim()).join(' < ')); return set.apply(this, arguments); };
