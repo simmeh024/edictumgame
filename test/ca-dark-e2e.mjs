@@ -60,6 +60,10 @@ check('and no page shows an element of the update', leaked.length === 0, leaked.
 const cfgRead = p => p.evaluate(() => { const C = window.EDICTUM_PROBE.caCfg.CACFG; return { reads: C.reads, on: Object.keys(C.off), err: C.err }; });
 const cfg0 = await cfgRead(P);
 check('and no page read or followed a Citadel Ares number', cfg0.reads === 0 && cfg0.on.length === 0, JSON.stringify(cfg0));
+/* the battle formula (#788; game/parts/js/2026-12-13-ca-battle.js): a real region never fetches it */
+const battleRead = p => p.evaluate(() => ({ mod: !!window.EDICTUM_PROBE.caBattle.caBattle(), file: [...document.scripts].some(s => /\/lazy-cabattle\./.test(s.src)), fetched: !!(window.EdictumLazy && window.EdictumLazy.cabattle) }));
+const bat0 = await battleRead(P);
+check('nor fetched the battle formula, which it cannot ask for here', !bat0.mod && !bat0.file && !bat0.fetched, JSON.stringify(bat0));
 await P.evaluate(() => { const b = document.querySelector('.nav [data-act="go"][data-v="nation"]'); if (b) b.click(); });
 await sleep(2500); /* the last save goes (the test's save gap is 1.5 s) */
 const local = await localNation(P), saved = await savedRec(uid);
@@ -90,6 +94,9 @@ await fetch(url, { method: 'DELETE', headers: { authorization: 'Bearer owner' } 
 check('with the document gone, everything is dark again', await until(async () => (await here(P)).length === 0 && /All of them are off/.test(await text(O, '#ca-adm-sum')), 15000), (await here(P)).join());
 check('Citadel Ares 1 turned on: the page follows its numbers, which the rules now let it read', (await turn({ ca1: true })) === 200
   && await until(async () => { const r = await cfgRead(P); return r.on.join() === 'ca1' && r.reads >= 1 && !r.err; }, 15000), JSON.stringify(await cfgRead(P)));
+check('with ca1 on, the page can fetch the battle formula, the referee’s own file, with the numbers it follows', await until(async () => (await battleRead(P)).mod, 15000)
+  && await P.evaluate(() => { const c = window.EDICTUM_PROBE.caBattle.caBattleCfg(); return !!c && c.cfg.odds[0] === 0.05 && c.cfg.odds[1] === 0.95 && c.missing.includes('battle.tier.base'); })
+  && await P.evaluate(() => [...document.scripts].some(s => /\/assets\/lazy-cabattle\.[0-9a-f]{10}\.js$/.test(s.src))), JSON.stringify(await battleRead(P)));
 await fetch(url, { method: 'DELETE', headers: { authorization: 'Bearer owner' } });
 check('and off again, it stops following them', await until(async () => (await cfgRead(P)).on.length === 0 && (await here(P)).length === 0, 15000), JSON.stringify(await cfgRead(P)));
 

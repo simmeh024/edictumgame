@@ -28,6 +28,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { CA_PARTS } from './ca-gate.js';
 import { defaultDb, frDb } from './db.js';
 import { ENTRIES, HASH, checkSchema, valueError, effective, pubParts, pubDoc } from './ca-config-core.js';
+import { cfgFrom as battleCfg, cfgProblems as battleProblems } from './ca-battle.js';
 import SCHEMA from './ca-config.json' with { type: 'json' };
 
 export const CFG_SRV = 'caCfgSrv/all', CFG_VER = 'caCfgVer', CFG_LOG = 'caCfgLog', CFG_PUB = 'caCfg';
@@ -138,6 +139,12 @@ async function pageOf(now) {
 
 /* the admin's changes: {base, set: {key: value, or null to go back to the default}, note}. base is the version the page
    showed; if the numbers moved on since, nothing is written and the page fetches them again */
+/* checks across numbers, beyond each one's range: a module whose numbers must hang together says, in words, what a whole
+   set gets wrong (the battle formula's tier promise, functions/ca-battle.js). A save is refused for a problem it would
+   make; one the stored numbers already had (a deploy changed an entry) does not stop an unrelated change. */
+const SET_CHECKS = [vals => battleProblems(battleCfg(k => vals[k]).cfg)];
+const setProblems = vals => SET_CHECKS.flatMap(f => f(vals));
+
 async function setValues(actor, d, now) {
   const set = d && d.set && typeof d.set === 'object' && !Array.isArray(d.set) ? d.set : null, keys = set ? Object.keys(set) : [];
   if (!keys.length || keys.length > SET_MAX) throw new HttpsError('invalid-argument', `Change between 1 and ${SET_MAX} numbers at a time.`, { code: 'ca_cfg_bad' });
@@ -156,6 +163,8 @@ async function setValues(actor, d, now) {
     for (const k of keys) { if (set[k] === null) delete over[k]; else over[k] = Array.isArray(set[k]) ? set[k].slice() : set[k]; }
     const vals = effective(ENTRIES, over), ch = changes(old.vals, vals, old.over, over);
     if (!ch.length) return { v: old.v, ch, docs: null };
+    const had = new Set(setProblems(old.vals)), bad = setProblems(vals).filter(x => !had.has(x));
+    if (bad.length) throw new HttpsError('invalid-argument', bad[0] + (bad.length > 1 ? ` And ${bad.length - 1} more like it.` : ''), { code: 'ca_cfg_bad', problems: bad.slice(0, 10) });
     const v = old.v + 1, docs = pubDocs(over, v, now);
     tx.set(ref, { v, h: HASH, over, t: now, by: actor });
     tx.set(db.doc(CFG_VER + '/' + v), { v, h: HASH, vals, t: now, by: actor });
