@@ -91,6 +91,10 @@ try {
     await t.go('nation');
     await t.edit((n, now, G) => { const o = n.nrp.o || 0; n.nrp.c = G.rs.rsLabSites(n)[o]; n.nrp.o = o; n.nrp.rg = n.reg; n.nrp.nm = 'Selenia Laboratory'; n.nrp.dn = 'Dr. Ada Quillfeather'; n.nrp.st = 0; n.nrp.su = now - 1000; });
     check('the works finish by themselves', await until(() => page.evaluate(() => window.__game.S.nation.nrp.st === 1)));
+    /* the next stage waits for its materials (13 Dec 2026): counted too, until they are sent and the works begin */
+    const b15 = await until(async () => { const b = await t.badge(); return b && b.n === '2' && /a stage of works finished/.test(b.w) && /a stage of works waiting for materials/.test(b.w) && b; });
+    check('the next stage waiting for materials counts as well: Research Lab shows 2', !!b15, await t.badge());
+    await t.edit((n, now) => { n.nrp.su = now + 864e5; });
     const b1 = await until(async () => { const b = await t.badge(); return b && b.n === '1' && /a stage of works finished/.test(b.w) && b; });
     check('a finished stage: Research Lab shows 1, a stage of works finished (the site no longer counts)', !!b1, await t.badge());
     await page.screenshot({ path: OUT + '/research-badge-nav-1360.png' });
@@ -106,9 +110,14 @@ try {
     /* inaugurated; a technology bought outright is the player's own doing and counts nowhere */
     await t.edit((n, now) => { const p = n.nrp; p.st = 5; delete p.su; p.i = now - 1000; p.ra = now - 1000; p.re = 400; p.gr = 'f'; });
     await t.go('nation');
+    /* credits enough for a technology open to them (13 Dec 2026): counted on the Overview tab until they are spent */
+    const b16 = await until(async () => { const b = await t.badge(); return b && b.n === '1' && /a technology you can research now/.test(b.w) && b; });
+    check('credits for an open technology: Research Lab shows 1, a technology you can research now', !!b16, await t.badge());
     const tier1 = await page.evaluate(() => window.__game.rs.RS.findIndex(r => r.t === 1 && !r.h && r.cost === 2));
     await page.evaluate(i => window.__game.rs.rsResearch(i), tier1);
     check('a technology bought outright is a discovery', await until(() => page.evaluate(i => window.__game.rs.rsHas(window.__game.rs.rsBits(window.__game.S.nation.nrp.k), i), tier1)));
+    /* the rest of the credits spent elsewhere: nothing open to them is left */
+    await t.edit(n => { n.nrp.re = n.nrp.rs || 0; });
     await t.go('nation'); await sleep(1500);
     check('but it is not counted on the menu', ((await t.badge()) || {}).n === '', await t.badge());
 
@@ -164,6 +173,7 @@ try {
     await t.go('nation');
     await t.edit((n, now, G) => { const o = n.nrp.o || 0; n.nrp.c = G.rs.rsLabSites(n)[o]; n.nrp.o = o; n.nrp.rg = n.reg; n.nrp.nm = 'Night Laboratory'; n.nrp.dn = 'Dr. Night'; n.nrp.st = 0; n.nrp.su = now - 1000; });
     check('phone: the works finish', await until(() => page.evaluate(() => window.__game.S.nation.nrp.st === 1)));
+    await t.edit((n, now) => { n.nrp.su = now + 864e5; });
     check('phone: More carries a dot', await until(() => page.evaluate(() => !!document.querySelector('.tabbar .tab-more .tab-dot'))));
     check('phone: and says Research Lab is waiting', /Research Lab: a stage of works finished/.test(await page.evaluate(() => document.querySelector('#tab-more').textContent)));
     await page.click('#tab-more');
