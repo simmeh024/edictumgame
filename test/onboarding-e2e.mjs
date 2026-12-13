@@ -110,7 +110,7 @@ await nav(A,'intel');check('counterfeiting is not offered before a trade or week
 const quote=await A.evaluate(()=>{const rs=['food','timber','iron','oil','goods'];for(const x of G.allNations().filter(x=>x.npc))for(const g of rs)for(const r of rs)if(g!==r&&G.PG.npcVerdict(x.id,[g,2],[r,.5]).ok)return {w:x.id,g,r};return null;});if(!quote)throw Error('No legal initial NPC trade');
 await nav(A,'trade');await A.selectOption('#tr-w',quote.w);await A.selectOption('#tr-gr',quote.g);await A.selectOption('#tr-rr',quote.r);await A.fill('#tr-ga','2');await A.fill('#tr-ra','.5');await A.click('#deal-form button[type="submit"]');
 check('a signed trade reveals finance and persists the milestone',await until(()=>A.evaluate(()=>G.S.nation.onb.u.includes('finance'))));
-await nav(A,'exchange');check('the Bureau reveals prestige after the first signed trade',await A.locator('.cu-pre').isVisible()&&await A.locator('.cu-rank').count()===1);
+await nav(A,'exchange');check('the Bureau reveals prestige after the first signed trade',await A.locator('.cu-pre').isVisible()&&await A.locator('#fxb-tabs').count()===1);
 await nav(A,'intel');check('counterfeiting appears while normal intelligence rules remain',await A.locator('[data-act="cv-k"][data-k="c"]').count()===1&&await A.locator('[data-act="cv-launch"]').isDisabled());
 await saved();await A.reload();await A.waitForSelector('.layout');
 /* read once the nation has loaded: right after the layout shows, the page may still be taking up the saved record */

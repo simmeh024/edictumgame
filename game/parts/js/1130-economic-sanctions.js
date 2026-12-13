@@ -340,7 +340,7 @@ function cuUnionHTML(n,me0,now){
   return head+body+'</section>';
 }
 function cuUnionMini(n,now){const me=myId(),u=cuIssuerOf(me),mem=cuMembers(me);if(!u&&!mem.length)return '';
-  return `<section class="sx-sec"><h2 class="h2">Currency union</h2><p class="hint">${u?`${esc(n.name)} uses the currency of ${esc(nameOf(u))}, who can withdraw it at any moment.`:`${esc(list(mem.map(nameOf)))} ${mem.length===1?'uses':'use'} your currency: withdrawing it is leverage.`} <button type="button" class="linkish small" data-act="go" data-v="exchange">The Foreign Exchange Bureau</button></p></section>`;}
+  return `<section class="sx-sec"><h2 class="h2">Currency union</h2><p class="hint">${u?`${esc(n.name)} uses the currency of ${esc(nameOf(u))}, who can withdraw it at any moment.`:`${esc(list(mem.map(nameOf)))} ${mem.length===1?'uses':'use'} your currency: withdrawing it is leverage.`} <button type="button" class="linkish small" data-act="go" data-v="exchange" data-t="yours" data-lever="union">The Foreign Exchange Bureau</button></p></section>`;}
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act^="cu-un-"]');if(!el||!S.nation)return;const a=el.dataset.act,id=el.dataset.id||'';
   if(a==='cu-un-offer'){cuUnOffer(id);return;}if(a==='cu-un-adopt'){cuUnAdopt(id);return;}
   if(a==='cu-un-w'){S.cuAsk='w:'+id;render();return;}if(a==='cu-un-w-yes'){cuUnWithdraw(id);return;}
