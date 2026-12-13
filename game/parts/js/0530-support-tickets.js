@@ -389,7 +389,11 @@ Object.assign(UNLOCKS,{
   'pi-teal':{k:'ppink',n:'Teal',src:'ach'},'pi-orange':{k:'ppink',n:'Orange',src:'ach'},'pi-gold':{k:'ppink',n:'Gold',src:'ach'},'pi-brown':{k:'ppink',n:'Sepia',src:'set'},'pi-magenta':{k:'ppink',n:'Magenta',src:'set'}
 });
 const PP_CREDIT_EVERY=20,PP_CREDITS=PP_MAX/PP_CREDIT_EVERY;
-const PP_KIND={col:'ppcol',tex:'pptex',foil:'ppfoil',orn:'pporn',tint:'pptint',pat:'pppat',sh:'ppshape',bd:'ppbord',ink:'ppink',fn:'ppfont'};
+const PP_KIND={col:'ppcol',tex:'pptex',foil:'ppfoil',orn:'pporn',tint:'pptint',pat:'pppat',uv:'ppuv',sh:'ppshape',bd:'ppbord',ink:'ppink',fn:'ppfont'};
+/* what the pages show under the UV lamp (g.uv, kind ppuv): the Rosette (fibres, a rosette and the initial) for everyone; PP_UVART
+   draws the others (the New Year gift's Fireworks), each given the nation, the page (1 the photo page, then the visa pages) and its random numbers */
+UNLOCKS['pu-rosette']={k:'ppuv',n:'Rosette',src:'free'};
+const PP_UVART=Object.create(null);
 const PP_LAYS={classic:'Classic',low:'Emblem above',framed:'Cartouche'},PP_WM={emblem:'Emblem',initial:'Initial',none:'None'},PP_NUM={roman:'Roman',arabic:'Arabic'};
 const PP_WORDS=['PASSPORT','PASSEPORT','PASAPORTE','REISEPASS','PASSAPORTO','PASPOORT','LAISSEZ-PASSER','DIPLOMATIC PASSPORT'];
 const PP_T2=['ADMITTED','ENTRY','ARRIVAL','WELCOME','SALVE','BIENVENUE','VISITED','FRIEND OF THE STATE'];
@@ -641,6 +645,11 @@ function ppLaurel(cx,cy){
     for(let k=0;k<7;k++){const t=112+k*19,[x,y]=E(t),d=Math.atan2(30*Math.cos(t*D),-40*Math.sin(t*D))/D;o+=leaf(x,y,d-38)+leaf(x,y,d+38);}
     const [x,y]=E(236),d=Math.atan2(30*Math.cos(236*D),-40*Math.sin(236*D))/D;o+=leaf(x,y,d);}
   const [l]=E(100);return o+`<path d="M${PP_Q(l)},${PP_Q(cy+29.5)}Q${cx},${cy+35} ${M(l,1)},${PP_Q(cy+29.5)}" fill="none" stroke-width="1.2"/>`;}
+/* round the Midnight watch: the hours from one to eleven (the crown stands at twelve), its bow, and sparks either side */
+function ppMidnightRim(cx,cy){let d='';
+  for(let h=1;h<12;h++){const a=h*Math.PI/6-Math.PI/2;d+=`M${PP_Q(cx+28.9*Math.cos(a))},${PP_Q(cy+28.9*Math.sin(a))}L${PP_Q(cx+30.9*Math.cos(a))},${PP_Q(cy+30.9*Math.sin(a))}`;}
+  const sp=(x,y,s)=>`M${x},${PP_Q(y-s)}L${PP_Q(x+s*.3)},${PP_Q(y-s*.3)}L${PP_Q(x+s)},${y}L${PP_Q(x+s*.3)},${PP_Q(y+s*.3)}L${x},${PP_Q(y+s)}L${PP_Q(x-s*.3)},${PP_Q(y+s*.3)}L${PP_Q(x-s)},${y}L${PP_Q(x-s*.3)},${PP_Q(y-s*.3)}Z`;
+  return `<path d="${d}" fill="none" stroke-width="1.1" stroke-linecap="round"/><path d="M58.8,2.4A2.2,2.2 0 0 1 63.2,2.4" fill="none" stroke-width=".9"/><path d="${sp(22,12,4.2)+sp(100,12,4.2)+sp(15,22,2.2)+sp(107,22,2.2)}" stroke="none"/>`;}
 function ppWings(cx,cy){
   /* five feathers a side, each a root on the seal's rim and a tip swept up and out */
   const F=[[-11,-5,3,13],[-5,1,7,22],[1,7,12,31],[7,12,18,39],[12,16,25,46]];let o='';
@@ -678,6 +687,8 @@ function ppStampBody(s,t,id,dark){
     /* the Spartan Pack's: the hoplon, its bronze rim and the bosses round it */
     case 'ps-hoplon':outline=czCirc(cx,cy,30);inner=czCirc(cx,cy,23.6);arc=true;ar=19;extra='<g fill="none"><circle cx="61" cy="33" r="26.6" stroke-width=".9"/><circle cx="61" cy="33" r="21" stroke-width=".7"/></g><g stroke="none">'+[0,45,90,135,180,225,270,315].map(a=>{const r=a*Math.PI/180;return '<circle cx="'+(61+24.3*Math.cos(r)).toFixed(1)+'" cy="'+(33+24.3*Math.sin(r)).toFixed(1)+'" r="1.1"/>';}).join('')+'</g>';break;
     case 'ps-bauble':outline=czCirc(cx,cy+1,30);inner=czCirc(cx,cy+1,26);arc=true;ar=21;extra='<path d="M55,1.6H67V4.6H55Z" fill="none" stroke-width="1.3"/><path d="M58.6,1.6Q61,-1.2 63.4,1.6" fill="none" stroke-width=".9"/>';break;
+    /* the New Year gift's: a watch at midnight, its crown and bow on top, the twelve hours round its rim, sparks either side */
+    case 'ps-midnight':outline=czCirc(cx,cy+1,27.5)+'M57.6,5.6V2.4H64.4V5.6';inner=czCirc(cx,cy+1,24.2);arc=true;ar=19.6;extra=ppMidnightRim(cx,cy+1);break;
     /* Gerald's (the story of Gerald, the cloud): a puffy cloud round a box, the text inside it */
     case 'ps-cloud':outline=grBumpy(9,8,113,59,6);inner=grBumpy(15,13,107,55,3.4);break;
     default:outline=czCirc(cx,cy,31);inner=czCirc(cx,cy,25.5);arc=true;
@@ -807,7 +818,7 @@ ${seal}<path d="M30,360C48,344 58,366 76,350S104,356 120,346" fill="none" stroke
 }
 /* under the UV lamp: fibres, a rosette and the numeral that only show in ultraviolet */
 function ppUVSVG(n,i,bk){
-  const id='ppu'+(++ppSeq),r=rng(hash(String((n&&n.name)||'')+':uv:'+i)),cols=['#7df9ff','#ff7de9','#f9ff7d','#8dff7d'];let f='';
+  const id='ppu'+(++ppSeq),r=rng(hash(String((n&&n.name)||'')+':uv:'+i)),cols=['#7df9ff','#ff7de9','#f9ff7d','#8dff7d'],art=PP_UVART[n?ppDesign(n).g.uv:''];let f='';
   for(let k=0;k<54;k++){const x=r()*300,y=r()*420,a=r()*6.28,l=5+r()*9;f+=`<path d="M${PP_Q(x)},${PP_Q(y)}q${PP_Q(Math.cos(a)*l/2+3*(r()-.5))},${PP_Q(Math.sin(a)*l/2+3*(r()-.5))} ${PP_Q(Math.cos(a)*l)},${PP_Q(Math.sin(a)*l)}" stroke="${cols[k%4]}"/>`;}
   let ro='';for(let k=0;k<30;k++)ro+=`<ellipse cx="150" cy="${i===1?160:215}" rx="118" ry="40" transform="rotate(${k*6} 150 ${i===1?160:215})"/>`;
   const ini=esc(String((n&&n.name)||'E').trim().charAt(0).toUpperCase()||'E');
@@ -815,7 +826,7 @@ function ppUVSVG(n,i,bk){
     :`<text x="150" y="268" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="700" font-size="150" fill="none" stroke="#ff6ad5" stroke-width="1.2">${ini}</text><text x="150" y="411" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="700" font-size="11" fill="#c6ff5c">${i===PP_SEQ-2?'·':roman(i-1)}</text>`;
   let uvs='';if(bk&&i>=2&&i<PP_SEQ-2){const k=i-2,ids=bk.p[k]||[],sl=ppSlots(hash(String((n&&(n.id||n.name))||'')+':pp:'+k));
     ids.forEach((sid,j)=>{const e=sid&&bk.v[sid];if(!e||e[5]!=='pi-uv')return;const s2=sl[j];uvs+=`<g transform="translate(${PP_Q(s2.x)},${PP_Q(s2.y)}) rotate(${PP_Q(s2.a)} 61 33)">${ppStampBody(Object.assign(ppSnap(e),{ink:'pi-uvglow'}),e[2],'ppuv'+(++ppSeq),true)}</g>`;});}
-  return `<svg class="pp-uvl" viewBox="0 0 300 420" aria-hidden="true"><defs><filter id="${id}" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g filter="url(#${id})"><g fill="none" stroke-width=".8" stroke-linecap="round" opacity=".9">${f}</g><g fill="none" stroke="#59e0ff" stroke-width=".45" opacity=".42">${ro}</g>${mark}${uvs}</g></svg>`;
+  return `<svg class="pp-uvl" viewBox="0 0 300 420" aria-hidden="true"><defs><filter id="${id}" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g filter="url(#${id})"><g fill="none" stroke-width=".8" stroke-linecap="round" opacity=".9">${f}</g>${art?art(n,i,r):`<g fill="none" stroke="#59e0ff" stroke-width=".45" opacity=".42">${ro}</g>${mark}`}${uvs}</g></svg>`;
 }
 function ppBackSVG(n,d){
   const id='ppk'+(++ppSeq),col=(UNLOCKS[d.c.col]||{}).v||'#6b1d2a',[fd,paint]=ppFoil(d.c.foil,id+'f'),[td,tex]=ppTexture(d.c.tex,id,col);
@@ -870,7 +881,7 @@ function ppClean(d){
   if(!d||typeof d!=='object'||Array.isArray(d))return null;
   const K=(id,k)=>ppU(id,k)?id:'',o={};
   if(d.c&&typeof d.c==='object'){const c=d.c;o.c={col:K(c.col,'ppcol'),tex:K(c.tex,'pptex'),foil:K(c.foil,'ppfoil'),orn:K(c.orn,'pporn'),emb:ppEmb(c.emb)?c.emb:'',word:czText(c.word,20),lay:czHas(PP_LAYS,c.lay)?c.lay:'',chip:c.chip===0?0:1,fn:K(c.fn,'ppfont')};}
-  if(d.g&&typeof d.g==='object'){const g=d.g;o.g={tint:K(g.tint,'pptint'),pat:K(g.pat,'pppat'),wm:ppWm(g.wm)?g.wm:'',num:czHas(PP_NUM,g.num)?g.num:''};}
+  if(d.g&&typeof d.g==='object'){const g=d.g;o.g={tint:K(g.tint,'pptint'),pat:K(g.pat,'pppat'),wm:ppWm(g.wm)?g.wm:'',num:czHas(PP_NUM,g.num)?g.num:'',uv:K(g.uv,'ppuv')};}
   if(d.s&&typeof d.s==='object'){const s=d.s;o.s={sh:K(s.sh,'ppshape'),bd:K(s.bd,'ppbord'),ink:K(s.ink,'ppink'),ic:s.ic==='none'||ppIcon(s.ic)?s.ic:'',t1:czText(s.t1,24),t2:czText(s.t2,20),fn:K(s.fn,'ppfont')};}
   o.ds=Number.isInteger(d.ds)?d.ds&7:0;
   if(Number.isInteger(d.hs))o.hs=Math.abs(d.hs|0);
@@ -900,7 +911,7 @@ function ppDefault(n){
   const r=rng(n&&Number.isInteger(n._pph)?n._pph:hash(String((n&&n.name)||'x')+':passport')),pk=a=>a[Math.floor(r()*a.length)],free=k=>Object.keys(UNLOCKS).filter(id=>UNLOCKS[id].k===k&&UNLOCKS[id].src==='free');
   const a=n?cz(n).a:null;
   return {c:{col:pk(free('ppcol')),tex:'px-leather',foil:pk(['pf-gold','pf-gold','pf-silver']),orn:pk(['po-rule','po-corners','po-none']),emb:'pe-arms',word:'PASSPORT',lay:'classic',chip:1,fn:'pfn-cinzel'},
-    g:{tint:pk(['pt-cream','pt-mint','pt-sky','pt-rose']),pat:pk(free('pppat')),wm:'emblem',num:'roman'},
+    g:{tint:pk(['pt-cream','pt-mint','pt-sky','pt-rose']),pat:pk(free('pppat')),wm:'emblem',num:'roman',uv:'pu-rosette'},
     s:{sh:pk(['ps-circle','ps-oval','ps-rect','ps-ticket']),bd:pk(['pb-single','pb-double']),ink:pk(free('ppink')),ic:a&&a.c&&ppIcon(a.c)?a.c:'c-star',t1:'',t2:'ADMITTED',fn:'pfn-plex'}};
 }
 const PP_MEMO=new WeakMap();
@@ -912,7 +923,7 @@ function ppDesign(n){
   const rc=raw.c||{},rg=raw.g||{},rs=raw.s||{};
   const v={c:{col:pick(rc,'col','ppcol')||D.c.col,tex:pick(rc,'tex','pptex')||D.c.tex,foil:pick(rc,'foil','ppfoil')||D.c.foil,orn:pick(rc,'orn','pporn')||D.c.orn,
       emb:(rc.emb&&ppEmb(rc.emb)&&H(rc.emb))?rc.emb:D.c.emb,word:rc.word||D.c.word,lay:rc.lay||D.c.lay,chip:rc.chip===0?0:1,fn:pick(rc,'fn','ppfont')||D.c.fn},
-    g:{tint:pick(rg,'tint','pptint')||D.g.tint,pat:pick(rg,'pat','pppat')||D.g.pat,wm:rg.wm&&(czHas(PP_WM,rg.wm)||(ppU(rg.wm,'ppwm')&&H(rg.wm)))?rg.wm:D.g.wm,num:rg.num||D.g.num},
+    g:{tint:pick(rg,'tint','pptint')||D.g.tint,pat:pick(rg,'pat','pppat')||D.g.pat,wm:rg.wm&&(czHas(PP_WM,rg.wm)||(ppU(rg.wm,'ppwm')&&H(rg.wm)))?rg.wm:D.g.wm,num:rg.num||D.g.num,uv:pick(rg,'uv','ppuv')||D.g.uv},
     s:{sh:pick(rs,'sh','ppshape')||D.s.sh,bd:pick(rs,'bd','ppbord')||D.s.bd,ink:pick(rs,'ink','ppink')||D.s.ink,ic:rs.ic==='none'?'none':(rs.ic&&ppIcon(rs.ic)&&H(rs.ic))?rs.ic:D.s.ic,t1:rs.t1||'',t2:rs.t2||D.s.t2,fn:pick(rs,'fn','ppfont')||D.s.fn},
     l:Array.isArray(raw.l)?raw.l:[]};
   if(n&&typeof n==='object')PP_MEMO.set(n,{k:key,v});
@@ -1055,7 +1066,7 @@ function ppEndo(n){const v=(n&&n.pp&&n.pp.v)||{},o={any:0,trade:0,all:0};
   for(const k of Object.keys(v)){const e=v[k],b=Array.isArray(e)&&Number.isInteger(e[10])?e[10]&7:0;if(b)o.any++;if(b&1)o.trade++;if(b===7)o.all++;}return o;}
 UNLOCK_SOURCES.push({earned:n=>ppDiplomata(n)?Object.keys(UNLOCKS).filter(id=>UNLOCKS[id].src==='bld'):[],how:id=>UNLOCKS[id]&&UNLOCKS[id].src==='bld'?'Build a Diplomata in one of your cities.':''});
 achUnlockWords=(f=>u=>{const U=UNLOCKS[u];if(!U)return '';const w={ppfont:`the ${U.n} typeface for the passport`,ppicon:`the ${U.n} device for the passport`,ppwm:`the ${U.n} watermark`,ppcol:`the ${U.n} passport cover`,pptex:`the ${U.n} cover material`,ppfoil:`${U.n} foil for the passport`,pporn:`the ${U.n} cover ornament`,ppemb:`the ${U.n} cover emblem`,
-  pptint:`${U.n} passport pages`,pppat:`the ${U.n} page print`,ppshape:`the ${U.n} entry stamp shape`,ppbord:`the ${U.n} stamp border`,ppink:`${U.n} stamp ink`}[U.k];return w||f(u);})(achUnlockWords);
+  pptint:`${U.n} passport pages`,pppat:`the ${U.n} page print`,ppshape:`the ${U.n} entry stamp shape`,ppbord:`the ${U.n} stamp border`,ppink:`${U.n} stamp ink`,ppuv:`the ${U.n} UV mark for the passport`}[U.k];return w||f(u);})(achUnlockWords);
 {const rule=(k,v)=>({f:n=>ppStats(n)[k]>=v,p:n=>[Math.min(v,ppStats(n)[k]),v]});
   const s={id:'passport',n:'The Passport Office',d:'Ink pads, ledgers and luggage from the nation’s travels, kept by the passport office.',u:['pc-ivory','pc-teal','px-velvet','po-deco','pt-night','pg-rosette','pg-stars','ps-oct','ps-shield','pi-brown','pi-magenta'],fx:{tour:1},items:[
     ['pp-inkpad','The First Ink Pad','stamp','#5B2A86','c','The passport office’s first ink pad, still damp, and slightly purple to the elbow.','Collect your first entry stamp.',rule('n',1)],
@@ -1160,6 +1171,8 @@ function ppOpt(path,val,cur,name){return `<button type="button" class="pp-opt${c
 function ppKinds(k){const all=Object.keys(UNLOCKS).filter(id=>UNLOCKS[id].k===k),has=id=>!czLocked(id);return all.filter(has).concat(all.filter(id=>!has(id)));}
 /* typeface tiles: the nation's name set in each */
 function ppFontTiles(path,cur,name){return `<div class="pp-tiles pp-tiles-font">${ppKinds('ppfont').map(id=>{const u=UNLOCKS[id],t=String(name||'Edictum').slice(0,12);return ppTile(path,id,cur,`<span class="pp-font" style="font-family:${u.f.replace(/"/g,'')};${u.ls?'':'letter-spacing:0;'}font-size:${(17*(u.sz||1)).toFixed(1)}px">${esc(u.uc?t.toUpperCase():t)}</span>`);}).join('')}</div>`;}
+/* a UV mark as its tile shows it: a visa page in the dark, under the lamp */
+function ppUvTile(n,id){const a=PP_UVART[id];return `<svg viewBox="0 0 300 420"><rect width="300" height="420" fill="#17142b"/>${a?a(n,2,rng(hash(String((n&&n.name)||'')+':uvt'))):(()=>{let ro='';for(let k=0;k<30;k++)ro+=`<ellipse cx="150" cy="215" rx="118" ry="40" transform="rotate(${k*6} 150 215)"/>`;return `<g fill="none" stroke="#59e0ff" stroke-width="1" opacity=".55">${ro}</g><text x="150" y="268" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="700" font-size="150" fill="none" stroke="#ff6ad5" stroke-width="2">${esc(String((n&&n.name)||'E').trim().charAt(0).toUpperCase()||'E')}</text>`;})()}</svg>`;}
 function ppMini(svg,cls){return `<span class="pp-mini${cls?' '+cls:''}">${svg}</span>`;}
 function ppDesignHTML(n){
   const d=ppDesign(n),t=PP.dtab,grp=(h,body,hint)=>`<div class="pp-grp"><h3 class="pp-grp-h">${h}</h3>${hint?`<p class="hint">${hint}</p>`:''}${body}</div>`;
@@ -1183,6 +1196,7 @@ function ppDesignHTML(n){
     ctl=grp('Tint',`<div class="pp-tiles pp-tiles-sw">${ppKinds('pptint').map(id=>ppTile('g.tint',id,d.g.tint,`<span class="pp-sw sq" style="background:${PP_TINT[id][0]};border-color:${PP_TINT[id][1]}"></span>`)).join('')}</div>`)
       +grp('Security print',`<div class="pp-tiles">${ppKinds('pppat').map(id=>{const [bg,ink]=PP_TINT[d.g.tint];return ppTile('g.pat',id,d.g.pat,ppMini(`<svg viewBox="0 0 300 420"><rect width="300" height="420" fill="${bg}"/><g opacity=".8">${ppPagePattern(id,ink)}</g></svg>`,'tall'));}).join('')}</div>`)
       +grp('Watermark',`<div class="pp-opts">${Object.entries(PP_WM).map(([k,l])=>ppOpt('g.wm',k,d.g.wm,l)).join('')}</div><div class="pp-tiles">${ppKinds('ppwm').map(id=>{const [bg,ink]=PP_TINT[d.g.tint];return ppTile('g.wm',id,d.g.wm,ppMini(`<svg viewBox="0 0 300 420"><rect width="300" height="420" fill="${bg}"/><g transform="translate(0,0)">${ppWmBld(id,n,ink).replace(/opacity="\.1[03]?"/,'opacity=".45"')}</g></svg>`,'tall'));}).join('')}</div>`,'The Diplomata adds five more.')
+      +grp('Under the UV lamp',`<div class="pp-tiles">${ppKinds('ppuv').map(id=>ppTile('g.uv',id,d.g.uv,ppMini(ppUvTile(n,id),'tall'))).join('')}</div>`,'What a border guard’s lamp shows on every page. Try it with the UV lamp on the book.')
       +grp('Holder',(h=>`<p class="hint">Issued to <b>${esc(h.given+' '+h.sur)}</b>, born ${esc(fmtDate(h.dob))}${h.place?' in '+esc(h.place):''}, a citizen chosen at random.</p><div class="pp-opts"><button type="button" class="pp-opt" data-act="pp-holder">Issue it to another citizen</button></div>`)(ppHolder(n)))
       +grp('Page numbers',`<div class="pp-opts">${Object.entries(PP_NUM).map(([k,l])=>ppOpt('g.num',k,d.g.num,l+(k==='roman'?' (I, II, III)':' (1, 2, 3)'))).join('')}</div>`);
     prev=`<div class="pp-leaf">${ppPageSVG(n,d,0,sample.p[0],sample.v,{})}</div><div class="pp-leaf">${ppBioSVG(n,d,{})}</div>`;

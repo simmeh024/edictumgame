@@ -864,6 +864,14 @@
   "group": 4
  },
  {
+  "suite": "new-year-gift",
+  "name": "The New Year 2027 gift: the pop-up at 00:01 on 1 January over fireworks, its five boxes, the New Year's Eve Gala office and everything else worn",
+  "script": "test:new-year-gift",
+  "functions": false,
+  "fx": false,
+  "group": 13
+ },
+ {
   "suite": "milestone-cz83",
   "name": "The 8.3 billion citizens gift: its chat line and button, the box, 8.3 Billion, I Was Here and the Multitudo pattern",
   "script": "test:milestone-cz83",

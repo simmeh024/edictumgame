@@ -159,6 +159,8 @@ function mlkCard(n){
     if(!shopSells(mp))continue;(cl[mp]=cl[mp]||[]).push(nm);
     sws+=`<button type="button" class="sw sw-lock" style="--sw:${x}" data-act="mlk-shop" data-p="${esc(mp)}" data-mc="${x}" aria-label="Map colour: ${esc(nm)}, locked. Part of the ${esc(mlkLockSay(mp))}" title="${esc(nm)}: part of the ${esc(mlkPack(mp))} in the Shop">${CZ_LOCK}</button>`;}
   for(const mp of Object.keys(cl))locks.push(`<li>${CZ_LOCK}<span><b>${list(cl[mp].map(esc))}</b>: ${mlkLockTxt(mp)}</span></li>`);
+  /* the New Year gift's colour, once its box is open (never shown locked, like the gifts' below) */
+  if(ctgMcOk(n,NY27_MC))sws+=sw(NY27_MC,NY27_MCN,'a New Year gift');
   /* the 100-nation gift's colour, once its box is open (never shown locked: it cannot be had any other way) */
   if(ctgMcOk(n,M100_MC))sws+=sw(M100_MC,M100_MCN,'a gift for 100 nations');
   if(ctgMcOk(n,M200_MC))sws+=sw(M200_MC,M200_MCN,'a gift for 200 nations');
@@ -229,6 +231,11 @@ function ctgMcSw(n,st){
   return Object.keys(CTG_MC).map(c=>{const nm=CTG_MC[c][1],mp=mcPackOf(c),pk=mlkPack(mp);
     if(ctgMcOk(n,c))return `<button type="button" class="sw${st.mapc===c?' on':''}" style="--sw:${c}" data-act="mapc" data-val="${c}" aria-pressed="${st.mapc===c}" aria-label="Map colour: ${nm}, from the ${esc(pk)}" title="${nm}, from the ${esc(pk)}"></button>`;
     return shopSells(mp)||shopOwns(mp)?`<button type="button" class="sw sw-lock" style="--sw:${c}" data-act="ctg-shop" data-p="${esc(mp)}" aria-label="Map colour: ${nm}, locked. Part of the ${esc(pk)} in the Shop." title="${nm}: part of the ${esc(pk)} in the Shop">${CZ_LOCK}</button>`:'';}).join('');
+}
+/* the New Year gift's map colour in Settings, after the pack's: only once its box is open */
+function ny27McSw(n,st){
+  if(!ctgMcOk(n,NY27_MC))return '';
+  return `<button type="button" class="sw${st.mapc===NY27_MC?' on':''}" style="--sw:${NY27_MC}" data-act="mapc" data-val="${NY27_MC}" aria-pressed="${st.mapc===NY27_MC}" aria-label="Map colour: ${NY27_MCN}, a New Year gift" title="${NY27_MCN}, a New Year gift"></button>`;
 }
 /* the 100-nation gift's map colour in Settings, after the pack's: only once its box is open */
 function m100McSw(n,st){
@@ -301,6 +308,10 @@ function ctgLandSVG(n,o){
   else if(tb==='tb-sledge')b+=S2(edge,'var(--sheet)',5.4*u,rnd+' stroke-opacity=".8"')+S2(edge,line,Math.max(R*.4,4.2*u),rnd)+S2(edge,'#f4f8fb',Math.max(R*.26,2.6*u),rnd)+S2(edge,line,Math.max(R*.1,1.4*u),` stroke-linecap="round" stroke-dasharray="0.01 ${q(R*.34)}"`);
   else if(tb==='tb-spears')b+=S2(edge,'var(--sheet)',5.2*u,rnd+' stroke-opacity=".8"')+S2(edge,line,Math.max(R*.34,3.8*u),rnd)+S2(edge,'#b5873f',Math.max(R*.2,2*u),rnd)+S2(edge,'#f0e4c8',Math.max(R*.44,4.8*u),` stroke-linecap="butt" stroke-dasharray="${q(Math.max(R*.05,.8*u))} ${q(Math.max(R*.3,4.4*u))}"`);
   else if(tb==='tb-ribbon')b+=`<defs><clipPath id="${id}r"><path d="${ownD}"/></clipPath></defs><g clip-path="url(#${id}r)">${S2(edge,ctgMix(col,-0.45),R*.8)}${S2(edge,'var(--sheet)',R*.62)}${S2(edge,col,R*.48)}</g>`+S2(edge,line,1.6*u,rnd);
+  /* the New Year gift's Sparkler: a gold fuse, beads of light along it, pink and teal sparks between them */
+  else if(tb==='tb-sparkler')b+=S2(edge,'var(--sheet)',4.6*u,rnd+' stroke-opacity=".8"')+S2(edge,'#7a5718',Math.max(R*.16,2.2*u),rnd)+S2(edge,'#f3d27a',Math.max(R*.08,1.1*u),rnd)
+    +S2(edge,'#ffd45a',Math.max(R*.34,3.6*u),` stroke-linecap="round" stroke-opacity=".55" stroke-dasharray="0.01 ${q(R/3)}"`)+S2(edge,'#fffbe6',Math.max(R*.15,1.6*u),` stroke-linecap="round" stroke-dasharray="0.01 ${q(R/3)}"`)
+    +['#ff3fa4','#3cc4c8'].map((cl,j)=>S2(edge,cl,Math.max(R*.1,1.2*u),` stroke-linecap="round" stroke-dasharray="0.01 ${q(R*2/3)}" stroke-dashoffset="${q(-R/6-j*R/3)}"`)).join('');
   else b+=S2(edge,col,1.4*u,rnd);
   /* the capital, at the middle of the player's own land */
   if(real&&o.cap!==0)b+=`<circle r="${q(2.6*u+1.2)}" fill="var(--ink)" stroke="var(--sheet)" stroke-width="${q(1.4*u)}"/>`;
