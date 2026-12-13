@@ -1,5 +1,6 @@
 // Menu badges on every page: a number where something waits on the player (crates back from a dig, today's
-// cabinet briefing, a war report since the page was last open), a dot for other news since then, cleared by a visit,
+// cabinet briefing, the museum's takings, a training focus to choose, a war report since the page was last open, the
+// bell's pinned reminders), a dot for other news since then, cleared by a visit,
 // and Settings › Notifications can hide the dots. Phones show the same in the More sheet. On the page itself, the tab
 // or heading where the waiting thing is carries the same badge (Field digs, Cabinet, The Moon).
 //   python3 build.py
@@ -83,8 +84,22 @@ try {
   await edit(n => { n.dig = []; });
   check('opening the crates clears it', !(await badges()).museum);
 
+  /* the museum's takings (13 Dec 2026): with tickets sold, today's takings count until they are collected; a day
+     missed is lost. Free admission takes nothing, so it raises nothing */
+  check('with free admission there are no takings to count', !/takings/.test(await words('museum')));
+  await edit(n => { n.mw = { ...(n.mw || {}), tk: 1, tc: 0 }; });
+  check('with tickets sold, today’s takings show as 1 on the Museum', await until(async () => String((await badges()).museum) === '1' && /takings to collect/.test(await words('museum'))), JSON.stringify(await badges()));
+  await go('museum');
+  await page.click('.mu-tabs [data-h="entrance"]'); await sleep(300);
+  check('in the Museum the Entrance Hall says where', /^1\|.*takings to collect/.test(await mark('.mu-tabs [data-h="entrance"]') || ''), await mark('.mu-tabs [data-h="entrance"]'));
+  await page.click('#main [data-act="mw-collect"]'); await sleep(300);
+  await go('nation');
+  check('collecting them clears it until tomorrow', await until(async () => !(await badges()).museum), JSON.stringify(await badges()));
+
   /* a capital, then a finished Lunar Colony: a landing site to choose, marked on the Moon's tab */
   await page.click('text=Settle by the sea'); await until(() => page.evaluate(() => (window.__game.S.nation.cities || []).length > 0), 8000);
+  /* the bell's pinned reminders of the Ministry of Works count on Cities while they are pinned (13 Dec 2026) */
+  check('a new capital’s empty blocks and missing mayor count on Cities', await until(async () => String((await badges()).cities) === '2' && /empty blocks and idle builders/.test(await words('cities')) && /a city without a mayor/.test(await words('cities'))), JSON.stringify(await badges()) + ' ' + await words('cities'));
   await edit((n, now) => { n.cities[0].b = [...(n.cities[0].b || []), { k: 'lunar', s: now - 9e6, d: now - 5000, a: 1 }]; });
   check('a Lunar Colony ready to land shows as 1 on Space', String((await badges()).space) === '1' && /landing site/.test(await words('space')), JSON.stringify(await badges()));
   await go('space');
@@ -104,6 +119,18 @@ try {
   check('a declaration of war since the map was last open counts on the Map', (b.map || []).includes('1') && /1 new report/.test(await words('map')), JSON.stringify(b));
   await go('map'); await go('nation');
   check('opening the Map clears the report', !((await badges()).map || []).includes('1'), JSON.stringify(await badges()));
+
+  /* the Games (13 Dec 2026): no training focus this week (free, +10 points) and next week's novelty event not voted
+     for count on Games, each marked where it waits on the page; choosing them clears both */
+  b = await badges();
+  check('no training focus and the novelty vote show as 2 on Games', String(b.games) === '2' && /no training focus/.test(await words('games')) && /novelty event to vote for/.test(await words('games')), JSON.stringify(b) + ' ' + await words('games'));
+  await go('games');
+  check('on the Games page, this week’s heading says the focus waits', /^1\|.*no training focus/.test(await mark('.games-now .gn-t') || ''), await mark('.games-now .gn-t'));
+  check('and the novelty vote’s heading says the vote waits', /^1\|.*novelty event/.test(await mark('#g4-vote .h2') || ''), await mark('#g4-vote .h2'));
+  await page.click('#main [data-act="g-focus"]'); await sleep(300);
+  await page.click('#main [data-act="g4-vote"]'); await sleep(300);
+  await go('nation');
+  check('choosing a focus and voting clears Games', await until(async () => !(await badges()).games), JSON.stringify(await badges()));
 
   await edit((n, now) => { n.log = [{ t: now, k: 'games', a: 'the Spring Games', b: '', fx: 'gold in rowing' }, ...(n.log || [])]; });
   b = await badges();
