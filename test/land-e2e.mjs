@@ -55,7 +55,17 @@ const editorOn = async c => {
 };
 /* a click by the element (the panel can lay itself out again under the pointer); false when it is not there */
 const tap = (p, sel) => p.evaluate(sel => { const b = document.querySelector(sel); if (!b) return false; b.click(); return true; }, sel);
-const setField = async (p, sel, v) => { await p.fill(sel, String(v)); await p.dispatchEvent(sel, 'change'); await sleep(120); };
+/* After its change the editor's fields are drawn again from its record, so the field then holding the value says the value
+   reached the record. On CI (PR #1102, 13 December 2026) the 10 food typed for the sale never did: the panel was drawn
+   again between the focus Playwright's fill gives the field and the text it types, the duty line showed no price, and
+   every check of that deal failed after it. A value that did not take is typed again, up to three times */
+const setField = async (p, sel, v) => {
+  for (let i = 0; i < 3; i++) {
+    await p.fill(sel, String(v)); await p.dispatchEvent(sel, 'change'); await sleep(120);
+    if (await p.inputValue(sel).catch(() => '') === String(v)) return true;
+  }
+  return false;
+};
 const send = async () => { await until(async () => !!await A.$('.ld-ed [data-act="ld-send"]:not([disabled])'), 8000); await tap(A, '.ld-ed [data-act="ld-send"]'); };
 
 // 1. a sale, offered from the map
@@ -64,7 +74,7 @@ check('Trade this land opens the deal editor on the map', await editorOn(c1));
 await A.selectOption('#ld-with', ub); await sleep(150);
 check('the deal is with the neighbour', await until(async () => /With Eastmark/.test(await text(A, '.ld-ed')), 5000));
 await setField(A, '.ld-ed [data-ld-pay="pb"][data-res="food"]', 10);
-const ed = await text(A, '.ld-ed');
+const ed = await until(async () => { const t = await text(A, '.ld-ed'); return /receive 9 food of 10 food/.test(t) && t; }, 5000) || await text(A, '.ld-ed');
 check('the land valuer prices the hex', /Land valuer\. The hex you give is worth about \d+/.test(ed), ed.slice(0, 300));
 check('stamp duty: the seller receives 9 food of 10', /receive 9 food of 10 food/.test(ed), ed.slice(0, 600));
 await A.screenshot({ path: OUT + '/land-editor.png' });

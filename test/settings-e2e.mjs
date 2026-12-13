@@ -108,9 +108,15 @@ const lh0 = await lh();
 check('gains are on at first, with credits to spend', !lh0.paused && lh0.credits > 0 && !await A.$eval('#lh-pause', e => e.checked) && /Gains on/.test(await text(A, '[data-sg-sub="land"]')));
 await A.click('#lh-pause');
 check('pausing is saved at once', await until(async () => (await localNation(A)).lcp > 0) && /Saved/.test(await text(A, '[data-sg-saved="land"]')));
+// A young nation's people grow by the minute, and with them its land credits: on CI (PR #1102, 13 December 2026) one
+// more was earned in the 150 ms between reading lh0 and the click, and every check that wanted exactly lh0.credits
+// stored failed. So nothing earned before the pause is lost (at least lh0.credits stored), and each later check
+// compares what is shown with what is stored at that moment, waiting for the page's next drawing to catch up
 const lh1 = await lh();
-check('while paused nothing can be spent, and every credit is stored', lh1.paused && lh1.credits === 0 && lh1.stored === lh0.credits);
-check('the tab line and the pane say so', (await text(A, '[data-sg-sub="land"]')).includes(`Gains paused · ${lh0.credits} stored`) && /Paused since .* land credits? stored/.test(await text(A, '#lh-state')));
+check('while paused nothing can be spent, and every credit is stored', lh1.paused && lh1.credits === 0 && lh1.stored >= lh0.credits, JSON.stringify({ lh0, lh1 }));
+const landLine = async () => { const k = (await lh()).stored, sub = await text(A, '[data-sg-sub="land"]'), st = await text(A, '#lh-state'); return { k, sub, st, ok: sub.includes(`Gains paused · ${k} stored`) && /Paused since .* land credits? stored/.test(st) }; };
+const ll = await until(async () => { const r = await landLine(); return r.ok && r; }, 5000) || await landLine();
+check('the tab line and the pane say so', ll.ok, JSON.stringify(ll));
 check('the bell has no land to spend', await A.evaluate(() => !G.RGNX().notifItems(Date.now()).pin.some(p => p.k === 'land')));
 // the reload must come after the pause has reached the server: reloading within the save gap (80 ms after the click, as
 // this did) left it to chance which copy the page kept, and on CI the server's older one sometimes won
@@ -118,13 +124,17 @@ check('the pause reaches the server', await until(async () => { const d = await 
 await synced(); await A.reload(); await A.waitForSelector('#sg');
 check('the pause holds after a reload', await tab(A) === 'land' && await A.$eval('#lh-pause', e => e.checked) && (await lh()).credits === 0);
 await nav(A, 'map');
-check('the map’s land office shows what is stored', await until(() => shown(A, '.lc-box.lc-paused'), 5000) && (await text(A, '.lc-box.lc-paused .lc-v')) === String(lh0.credits) && !await A.$('[data-act="lc-auto"]'));
+const office = async () => { const k = (await lh()).stored, v = await A.$('.lc-box.lc-paused .lc-v') ? await text(A, '.lc-box.lc-paused .lc-v') : null; return { k, v, ok: k >= lh0.credits && v === String(k) }; };
+const lo = await until(async () => { const r = await office(); return r.ok && r; }, 5000) || await office();
+check('the map’s land office shows what is stored', lo.ok && !await A.$('[data-act="lc-auto"]'), JSON.stringify(lo));
 await A.screenshot({ path: OUT + '/settings-land-map-1366.png' }); /* the panel redraws with the clock, so not an element shot */
 await A.click('.lc-box.lc-paused [data-sg-tab="land"]'); await sleep(500);
 check('and its link opens Settings at Land', await A.evaluate(() => G.S.view) === 'settings' && await tab(A) === 'land');
 await A.screenshot({ path: OUT + '/settings-land-1366.png' });
+const kPaused = (await lh()).stored;
 await A.click('#lh-pause');
-check('turning gains back on makes every stored credit available', await until(async () => !('lcp' in await localNation(A))) && (await lh()).credits === lh0.credits && /Gains on/.test(await text(A, '[data-sg-sub="land"]')));
+const unp = await until(async () => !('lcp' in await localNation(A))), lh2 = await lh();
+check('turning gains back on makes every stored credit available', unp && !lh2.paused && lh2.credits >= kPaused && /Gains on/.test(await text(A, '[data-sg-sub="land"]')), JSON.stringify({ kPaused, lh2 }));
 await A.click('#lh-auto');
 check('the Land tab also turns on automatic spending', await until(async () => (await localNation(A)).autoLand === true) && /spent automatically/.test(await text(A, '[data-sg-sub="land"]')));
 await A.click('#lh-auto');

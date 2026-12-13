@@ -531,8 +531,8 @@ rbdShow=(f=>function(r){if(!isRare(r))return f.apply(this,arguments);if(!S.natio
   rbdOpen=r;el.innerHTML=rbdHTML(S.nation,r);const x=document.getElementById('rbd-x');if(x)x.focus();})(rbdShow);
 /* "Trade gold at the nation market": Trade › Market, with gold offered in the form */
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="rare-mk"]');if(!el||!S.nation||!isRare(el.dataset.r))return;
-  MK.gv=el.dataset.r;TRV.want='market';go('trade');requestAnimationFrame(()=>{const m=document.getElementById('nation-market');if(m)m.scrollIntoView({block:'start'});});});
-document.addEventListener('submit',e=>{if(e.target&&e.target.id==='mk-form')MK.gv='';});
+  MK.gv=el.dataset.r;if(MK.wv===MK.gv)MK.wv=MK_FORM.wv;TRV.want='market';go('trade');requestAnimationFrame(()=>{const m=document.getElementById('nation-market');if(m)m.scrollIntoView({block:'start'});});});
+/* a posted offer sets the whole form back, gold chosen included (mkFormReset in mkPrepare) */
 
 /* the Cities page's picture of it, and its icon: a headframe over the shaft, a shed and a pile of bars */
 Object.assign(DC_GLYPH,{
