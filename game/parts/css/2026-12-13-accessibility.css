@@ -1,0 +1,109 @@
+/* Settings: on a wide screen the list down the side scrolls on its own when it is taller than the window, under the search */
+@media (min-width:1180px){
+  .sg-side{max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px)}
+  .sg-side .sg-rail{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:6px;scrollbar-width:thin;scrollbar-color:var(--rule-2) transparent}
+  .sg-side .sg-rail::-webkit-scrollbar{width:8px}
+  .sg-side .sg-rail::-webkit-scrollbar-track{background:transparent}
+  .sg-side .sg-rail::-webkit-scrollbar-thumb{background:var(--rule-2);border-radius:4px}
+  .sg-side .sg-rail::-webkit-scrollbar-thumb:hover{background:var(--ink-3)}
+}
+
+/* Settings › Accessibility (13 December 2026) */
+.sg[data-tab="access"] #sg-p-access{display:block}
+#sg-p-access .seg{flex-wrap:wrap}
+#sg-p-access #ax-fn-atk{font-family:"Atkinson Hyperlegible Next",system-ui,sans-serif}
+#sg-p-access #ax-fn-lex{font-family:"Lexend",system-ui,sans-serif}
+#sg-p-access #ax-fn-dev{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.ax-pres{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:12px}
+.ax-pre{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 14px;border:1px solid var(--rule-2);border-radius:6px;background:var(--sheet);color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.ax-pre b{font-weight:600}
+.ax-pre span{font-size:13px;line-height:1.4;color:var(--ink-3)}
+.ax-pre:hover{border-color:var(--accent)}
+.ax-pre.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
+.ax-pre.on b::after{content:" ✓";color:var(--accent)}
+.ax-pv{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start;margin-top:10px;padding:16px;border:1px solid var(--rule);border-radius:6px;background:var(--paper)}
+.ax-pv-t{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.ax-pv-h{margin:0;font:600 22px/1.2 var(--f-display)}
+.ax-up{color:var(--up)}.ax-dn{color:var(--down)}
+.ax-pv-b{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ax-pv .btn{pointer-events:none}
+.ax-pv-dot{flex:none;width:12px;height:12px;margin-left:6px;border-radius:50%;background:var(--accent);animation:axPulse 1.6s ease-in-out infinite}
+@keyframes axPulse{50%{transform:scale(.55);opacity:.5}}
+.ax-pv-m{display:flex;flex-direction:column;align-items:center;gap:10px}
+.ax-pv-m svg{display:block;background:var(--sea);border-radius:4px}
+.ax-pv-c{display:flex;align-items:flex-end;gap:6px;width:128px;height:46px;padding:0 4px;border-bottom:1px solid var(--rule-2)}
+.ax-pv-c i{flex:1;border-radius:2px 2px 0 0}
+.ax-dev{display:flex;flex-direction:column;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.ax-dev li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+.ax-dev b{font-weight:600}
+.ax-fol{font-size:13.5px;color:var(--ink-3)}
+.ax-dev+.btn{margin-top:12px}
+.ax-hb{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:10px}
+.ax-maplist{margin:20px 0}
+.ax-maplist summary{cursor:pointer;font-weight:600}
+.ax-maplist .hint{margin:8px 0}
+.ax-ml-t{width:100%}
+
+/* contrast: Maximum is black and white, no tints, no shadows (More is data-contrast="high", in the layout) */
+:root[data-cmax]{--paper:#fff;--sheet:#fff;--sheet-2:#f0f0f0;--ink:#000;--ink-2:#000;--ink-3:#1c1c1c;--rule:#000;--rule-2:#000;--track:#cfcfcf;--shadow:none}
+:root[data-cmax][data-theme="dark"]{--paper:#000;--sheet:#000;--sheet-2:#141414;--ink:#fff;--ink-2:#fff;--ink-3:#ececec;--rule:#fff;--rule-2:#fff;--track:#3a3a3a;--shadow:none}
+@media (prefers-color-scheme:dark){:root[data-cmax]:not([data-theme="light"]){--paper:#000;--sheet:#000;--sheet-2:#141414;--ink:#fff;--ink-2:#fff;--ink-3:#ececec;--rule:#fff;--rule-2:#fff;--track:#3a3a3a;--shadow:none}}
+:root[data-cmax] ::placeholder{color:var(--ink-3);opacity:1}
+:root[data-cmax] .hint,:root[data-cmax] .eyebrow,:root[data-cmax] .lbl{color:var(--ink-2)}
+
+/* text: the reading fonts, plain headings, roomier lines (the size is scaled from the script) */
+:root[data-font="atk"]{--f-body:"Atkinson Hyperlegible Next",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root[data-font="lex"]{--f-body:"Lexend",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root[data-font="dev"]{--f-body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root[data-hplain]{--f-display:var(--f-body);--f-roman:var(--f-body)}
+:root[data-hplain] .wordmark{font-family:"Bodoni Moda","Bodoni 72","Didot",Georgia,serif}
+:root[data-roomy] body{line-height:1.8}
+:root[data-roomy] :is(p,li,dd,dt,td,th,label,blockquote,.hint){line-height:1.8!important;letter-spacing:.03em;word-spacing:.12em}
+
+/* a strong focus ring, whatever the theme and contrast */
+:root[data-focus="strong"] :focus-visible{outline:3px solid var(--ink)!important;outline-offset:2px!important;box-shadow:0 0 0 6px var(--sheet)!important}
+:root[data-focus="strong"] :is(input,select,textarea):focus{outline:3px solid var(--ink)!important;outline-offset:1px!important}
+
+/* buttons: Bigger (data-targets="big", in the layout) also takes in the map's own buttons; Biggest is larger still, with more room */
+:root[data-targets="big"] .mc-b{min-width:44px;min-height:44px}
+:root[data-targets="huge"] :is(.btn,.seg-b,.chip-btn,.sg-tab,select.input,input.input,.small-btn,.ax-pre){min-height:52px}
+:root[data-targets="huge"] :is(.btn,.seg-b,.chip-btn){padding-left:18px;padding-right:18px}
+:root[data-targets="huge"] .mc-b{min-width:52px;min-height:52px}
+:root[data-targets="huge"] .linkish{padding-top:12px;padding-bottom:12px}
+:root[data-targets="huge"] :is(.tog input,input[type=checkbox],input[type=radio]){width:26px;height:26px}
+:root[data-targets="huge"] .seg{gap:6px}
+:root[data-targets="huge"] .btn+.btn{margin-left:8px}
+
+/* colour blindness: the up and down colours and the charts' four, for each kind (the map's are in the script) */
+:root[data-cb="pro"],:root[data-cb="deu"]{--up:#0072b2;--down:#c75000;--online:#0072b2;--series-1:#0072b2;--series-2:#e69f00;--series-3:#cc79a7;--series-4:#009e73}
+:root[data-cb="tri"]{--up:#007a6e;--down:#cc3311;--online:#007a6e;--series-1:#cc3311;--series-2:#009988;--series-3:#332288;--series-4:#ddaa33}
+:root[data-cb="mono"]{--up:var(--ink);--down:var(--ink);--online:var(--ink);--series-1:#1a1a1a;--series-2:#5c5c5c;--series-3:#9a9a9a;--series-4:#cfcfcf}
+:root[data-cb="pro"][data-theme="dark"],:root[data-cb="deu"][data-theme="dark"]{--up:#56b4e9;--down:#e69f00;--online:#56b4e9;--series-1:#56b4e9;--series-2:#e69f00;--series-3:#cc79a7;--series-4:#2cb88f}
+:root[data-cb="tri"][data-theme="dark"]{--up:#33bbaa;--down:#ee6644;--online:#33bbaa;--series-1:#ee6644;--series-2:#33bbaa;--series-3:#8877dd;--series-4:#ddaa33}
+:root[data-cb="mono"][data-theme="dark"]{--series-1:#f0f0f0;--series-2:#b0b0b0;--series-3:#707070;--series-4:#404040}
+@media (prefers-color-scheme:dark){
+  :root[data-cb="pro"]:not([data-theme="light"]),:root[data-cb="deu"]:not([data-theme="light"]){--up:#56b4e9;--down:#e69f00;--online:#56b4e9;--series-1:#56b4e9;--series-2:#e69f00;--series-3:#cc79a7;--series-4:#2cb88f}
+  :root[data-cb="tri"]:not([data-theme="light"]){--up:#33bbaa;--down:#ee6644;--online:#33bbaa;--series-1:#ee6644;--series-2:#33bbaa;--series-3:#8877dd;--series-4:#ddaa33}
+  :root[data-cb="mono"]:not([data-theme="light"]){--series-1:#f0f0f0;--series-2:#b0b0b0;--series-3:#707070;--series-4:#404040}
+}
+
+/* motion: the game's own Reduced shows what only the device's setting used to un-hide, and keeps the seal's hold
+   progress (feedback, not decoration) */
+:root[data-motion="reduce"] :is(.gc-ev,.gc-f,.gc-sum,.gc-day,.g4-cnv){opacity:1;transform:none}
+:root[data-motion="reduce"] :is(.asjc-doors,.al-confetti,.al-mo-rib,.al-ltr.open.just .al-ltr-env){display:none}
+:root[data-motion="reduce"] .al-bf-g.al-bf-lg .al-bf-m::after{display:none}
+:root[data-motion="reduce"] .opts [data-act="answer"].seal-hold{animation:sealFill .7s linear forwards!important}
+
+/* no flashing: what flashes, twinkles, shimmers, blinks or strobes stands still, whatever the motion */
+:root[data-noflash] :is(.wd-fw,.pp-gl.run .pp-glint,.pp-st.fresh,.pp-holo,.hero[class*="id-rk-"],.id-bdsw-c,.id-bd-r,.hero.cd-holo .hero-name,.ach-card.on.at-x,.ach-mini.on.at-x,.g4-mach.wheeze .g4-bp .g4-bulb,.g4-mach.done,.g4-mach.sputter,.g4-cell.no,.g4-gauge.miss,.g4-key.bad,.g4-gauge.hit .g4-g-zone,.dig-crate.r-l .dig-in,.die.rolling svg,.al-mo-rays,.m50-box,.sc-box,.xm-ring,.dsp-live i,.hm-dot,.akc-dot,.ax-pv-dot){animation:none!important}
+:root[data-noflash] .id-bd-r::after,:root[data-noflash] .id-bd-r::before,:root[data-noflash] .hero.cd-starlit::after,:root[data-noflash] .hero.cd-starlit::before,:root[data-noflash] .shop-cm.cd-starlit::after,
+:root[data-noflash] .hero.cd-holo::before,:root[data-noflash] .shop-cm.cd-holo::after,:root[data-noflash] .cv-med.pt-holo::after,:root[data-noflash] .cz-tsw.gilt::after,:root[data-noflash] .sw.gilt::after,
+:root[data-noflash] .ach-medal.at-o::before,:root[data-noflash] .ach-medal.at-x::before,:root[data-noflash] .mpr-war.hot::after,:root[data-noflash] .al-bf-g.al-bf-lg .al-bf-m::after,:root[data-noflash] .hm-dot::after{animation:none!important}
+:root[data-noflash] :is(.m50-cf,.al-confetti,.toast-cf){display:none}
+
+/* the reading ruler: the screen dimmed above and below a clear band */
+.ax-ruler{position:fixed;inset:0;z-index:2147483000;pointer-events:none}
+.ax-ruler i{position:absolute;left:0;right:0;background:rgba(0,0,0,.45)}
+.ax-r-t{top:0;height:max(0px,var(--ry,0px));border-bottom:2px solid var(--accent)}
+.ax-r-b{top:calc(var(--ry,0px) + var(--rh,40px));bottom:0;border-top:2px solid var(--accent)}
+@media print{.ax-ruler{display:none}}

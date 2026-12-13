@@ -99,7 +99,7 @@ test('the land comes ready drawn zoomed out on the World map, at the hex-by-hex 
   assert.match(dm,/ML\('land'\);\n {2}if\(tp\)mtpDraw\(g,tp\.edge,dpr,ox,oy\);\n {2}else for\(const \[o,cells\] of byO\)\{g\.beginPath\(\);edgeList\(/,'the borders where the border lines went');
   assert.ok(dm.includes('get byT(){needCells();return byT;},get byP(){needCells();return byP;}'),'layers still get hexes by terrain and paint when they ask');
   const g=cut('function mtpGet(','function mtpDraw(');
-  assert.match(g,/const key=\[q,s,alpha,W,H,fill\.join\(','\),edge\.join\(','\)\]\.join\('\|'\);\n {2}if\(MTP\.T===T&&MTP\.key===key\)return MTP;/,'kept while the land, its colours, the shade and the scale stay');
+  assert.match(g,/const axB=\(typeof axMapB==='function'\?axMapB\(\):1\),key=\[q,s,alpha,W,H,axB,fill\.join\(','\),edge\.join\(','\)\]\.join\('\|'\);\n {2}if\(MTP\.T===T&&MTP\.key===key\)return MTP;/,'kept while the land, its colours, the shade, the scale and the border width (Settings › Accessibility) stay');
   assert.match(g,/order\.sort\(\(a,b\)=>C\[a\]\[0\]-C\[b\]\[0\]\)/,'nations by their first hex, as before');
   assert.match(g,/if\(W\*H>Math\.min\(MTP_MAX,Math\.max\(MTP_MIN,1\.25\*cvPx\)\)\)/,'only when the whole region is not much bigger than the canvas');
   assert.match(game,/const cvs=document\.querySelectorAll\('canvas\.map-cv'\);mtpTidy\(\);/,'let go when the World map leaves the page');

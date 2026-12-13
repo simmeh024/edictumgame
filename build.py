@@ -15,7 +15,8 @@ This script turns it into a small page plus long-cached files, without changing 
   - every region's map, made at build time by the game's own generators and checked against them
     (scripts/bake-maps.mjs), as /assets/maps.<hash>.js, so a page decodes its map instead of generating it;
     its biomes and large iron deposits go with it, worked out and checked the same way;
-  - the game's three typefaces (Bodoni Moda, Public Sans, IBM Plex Mono; SIL Open Font License),
+  - the game's three typefaces (Bodoni Moda, Public Sans, IBM Plex Mono; SIL Open Font License), and the
+    two reading fonts a player may pick in Settings › Accessibility (Atkinson Hyperlegible Next, Lexend; the same licence),
     Latin and Latin Extended only, from the pinned Fontsource packages into /assets/fonts/, so no
     visitor's browser contacts Google for them;
   - src/stub.js in <head>: defines window.claude.use() before the game's script runs;
@@ -115,6 +116,9 @@ FONTS = [
     ('@fontsource/great-vibes', ['400.css'], 'Great Vibes'),
     ('@fontsource/courier-prime', ['400.css', '700.css'], 'Courier Prime'),
     ('@fontsource/bebas-neue', ['400.css'], 'Bebas Neue'),
+    # Settings › Accessibility › Reading font: a browser downloads one only for a player who picks it
+    ('@fontsource-variable/atkinson-hyperlegible-next', ['wght.css', 'wght-italic.css'], 'Atkinson Hyperlegible Next'),
+    ('@fontsource-variable/lexend', ['wght.css'], 'Lexend'),
 ]
 PRELOAD = ['bodoni-moda-latin-opsz-normal', 'public-sans-latin-wght-normal']  # used on the first screen
 

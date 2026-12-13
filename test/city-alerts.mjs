@@ -1,6 +1,7 @@
 // Cities that need the player, in the bell: a matter waiting, idle builders and a city without a mayor each show as a
 // pinned notice that counts in the bell's number, and a click opens that city on the right tab with the spot in view
-// and lit up. The Cities entry in the menu counts the matters; Settings › Notifications can leave the reminders out.
+// and lit up. The Cities entry in the menu counts the matters and, while they are pinned, the reminders; Settings ›
+// Notifications can leave the reminders out.
 //   python3 build.py
 //   node test/city-alerts.mjs
 // It serves public/ itself, so the game runs in its local mode (no emulators), and drives the nation through the
@@ -82,7 +83,8 @@ try {
   await page.locator('.notif-pop').screenshot({ path: path.join(OUT, 'city-alerts-bell.png') });
   await closeBell();
   const b = await citiesBadge();
-  check('the Cities entry in the menu counts the matter', !!b && /^1$|^1,|,1$/.test(b[0]) && /a matter to answer/.test(b[1]), JSON.stringify(b));
+  /* since 13 Dec 2026 the menu counts the bell's pinned reminders too, while they are pinned */
+  check('the Cities entry in the menu counts the matter and both reminders', !!b && /^3$|^3,|,3$/.test(b[0]) && /a matter to answer/.test(b[1]) && /empty blocks and idle builders/.test(b[1]) && /a city without a mayor/.test(b[1]), JSON.stringify(b));
   check('opening the bell takes them out of its number, as every pinned notice', +(await bellNumber() || 0) <= num0 - 3, await bellNumber());
   await openBell();
   check('but they stay in the bell while the city still needs you', (await cityNotes()).length === 3 && (await cityNotes()).every(x => !x[5]));

@@ -1074,7 +1074,7 @@ function sendSpy(id){
   S.spyTarget=id;S.spyShow=null;S.spyRolling=true;render();
   const done=()=>{S.spyRolling=false;S.spyShow=rep;render();redrawMaps();};
   const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(reduce){done();return;}
+  if(reduce||(typeof axNoFlash==='function'&&axNoFlash())){done();return;}
   let k=0;const tick=setInterval(()=>{const el=document.getElementById('die-n');if(el)el.textContent=String(1+Math.floor(Math.random()*20));if(++k>=14){clearInterval(tick);done();}},70);
 }
 function intelEffects(tid,cell){
