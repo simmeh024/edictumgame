@@ -472,6 +472,14 @@
   "group": 1
  },
  {
+  "suite": "nav-dress",
+  "name": "The menu dressed: file tab, group tints, filled icon, one badge a row, stamps",
+  "script": "test:nav-dress",
+  "functions": false,
+  "fx": false,
+  "group": 1
+ },
+ {
   "suite": "page-patch",
   "name": "Pages drawn again in place",
   "script": "test:page-patch",
