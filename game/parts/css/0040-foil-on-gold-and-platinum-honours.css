@@ -873,9 +873,6 @@ button.fp-cell-in:hover{border-color:var(--ink-3);background:var(--sheet-2);--fp
 .dl-pw .btn{flex:none}
 .dl-gets{margin:6px 0 12px;padding-left:20px;font-size:14.5px}
 .dl-gets li{margin:4px 0}
-/* the Delegate's sash across the banner's flag */
-.hero.del-sash [data-vt="hero-flag"]{position:relative;overflow:hidden}
-.hero.del-sash [data-vt="hero-flag"]::after{content:"";position:absolute;left:-30%;top:44%;width:160%;height:13%;background:linear-gradient(180deg,var(--wac-gold,#c49a3a),#9a7426);box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 2px 6px rgba(0,0,0,.25);transform:rotate(-24deg);pointer-events:none}
 /* the Hall of Delegates and the Delegate Watch */
 .dl-hall-l{list-style:none;margin:12px 0;padding:0;display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .dl-hall-l li{display:flex;gap:8px;align-items:baseline;padding:8px 10px;background:var(--sheet);border:1px solid var(--rule);border-radius:4px}
