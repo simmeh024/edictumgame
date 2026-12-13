@@ -664,7 +664,11 @@ the `region`, `real` or `test`, and whether it was the visit's `first`; the firs
 12), `nation_load` (the first read of the player's own nation)
 and `nation_save` (each save, with its `result`: `saved`, `conflict` or `failed`), and `page_switch` (a page
 chosen in the menu, from the click to the first frame drawn after it, with its `page` and the nation's `size`:
-`small`, `medium` or `large` by claimed land; at most 30 a visit, none while the tab is hidden). The SDK reports the
+`small`, `medium` or `large` by claimed land; at most 30 a visit, none while the tab is hidden), `chat_ready` (a
+chat's first lines, from asking for them to their first answer, with the `chat`, `region`, `world`, `fr`, `amb`,
+`wac`, `mentors` or `ally`, the `lines` it brought, `since_start` and whether battery `saver` held it; once a chat a
+visit) and `chat_open` (opening the chat drawer to its lines drawn, with the `chat` and whether its `lines` were
+`ready` or `waited` for; at most 10 a visit). The SDK reports the
 address of the page and of every download, so `build.py` edits two of its lines (`PERF_EDITS`; a newer
 Firebase that changes them stops the build): the page's address loses its `#hash` (`#visit/<id>`), and
 download addresses go through `src/perf-url.js`, which keeps only the host of other sites and turns
@@ -1337,7 +1341,7 @@ Optional: without it the site never asks (see Visit statistics). `edictum-b30de`
 
 Nothing to switch on: the dashboard is in the Firebase console under **Performance**, and fills once
 players who allowed visit statistics have played on a deployed build (the first numbers can take up to
-a day). Custom traces are `game_start`, `region_apply`, `nation_load`, `nation_save` and `page_switch` (see Speed statistics).
+a day). Custom traces are `game_start`, `region_apply`, `nation_load`, `nation_save`, `page_switch`, `chat_ready` and `chat_open` (see Speed statistics).
 
 1. If the **Browser key** (Google Cloud console → **APIs & Services** → **Credentials**) has API
    restrictions, add **Firebase Installations API** and **Firebase Remote Config API** to them. Without

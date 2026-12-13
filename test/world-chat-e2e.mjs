@@ -19,7 +19,7 @@ const regB = await B.evaluate(() => G.S.nation.reg), regF = await F.evaluate(() 
 check('the two nations live in two regions', regF === 'frostmarch' && regB !== regF, regB + ' / ' + regF);
 
 const lines = async () => (await restListAdmin('rchat/world/chat')).map(d => ({ id: d.id, a: d.fields.a?.stringValue, nm: d.fields.nm?.stringValue, x: d.fields.x?.stringValue,
-  rg: d.fields.rg?.stringValue, fl: d.fields.fl?.stringValue, tm: d.fields.tm?.booleanValue, mn: d.fields.mn?.mapValue?.fields || null, r: d.fields.r?.mapValue?.fields || null }));
+  rg: d.fields.rg?.stringValue, fl: d.fields.fl?.stringValue, fk: d.fields.fk?.stringValue, tm: d.fields.tm?.booleanValue, mn: d.fields.mn?.mapValue?.fields || null, r: d.fields.r?.mapValue?.fields || null }));
 const openChat = async p => { if (!(await p.$('#rgc-dock:not([hidden])'))) await p.click('.rgc-btn'); await p.waitForSelector('#rgc-dock:not([hidden])'); };
 const closeChat = async p => { await p.evaluate(() => { const b = document.querySelector('#rgc-dock:not([hidden]) [data-rgc="close"]'); if (b) b.click(); }); await sleep(200); };
 /* the chat's own counts (EDICTUM_PROBE CHAT): the Region tab's, the World tab's and the world lines naming the player */
@@ -44,7 +44,7 @@ check('an empty world chat says so, and the box writes to every region', await u
 await B.fill('#rgc-x', 'Hello from the south! Anyone trading furs?'); await B.press('#rgc-x', 'Enter');
 check('it shows in the writer’s World tab', await until(async () => (await shown(B)).includes('Hello from the south! Anyone trading furs?')));
 const w1 = await until(async () => (await lines()).find(l => /trading furs/.test(l.x || '')), 15000);
-check('the server keeps it in the world chat with its author, region and flag', !!w1 && w1.a === uidB && w1.nm === 'Chatterly' && w1.rg === regB && !!w1.fl, JSON.stringify(w1));
+check('the server keeps it in the world chat with its author, region and flag (its key: the flag is kept once, in chatFlags)', !!w1 && w1.a === uidB && w1.nm === 'Chatterly' && w1.rg === regB && /^[\w-]{16}$/.test(w1.fk || '') && !w1.fl, JSON.stringify(w1));
 check('in the writer’s own region the line names no region', await until(async () => !!(await B.$(`#rgc-list .rgc-l[data-id="${w1?.id}"] .rgc-lh`))) && !(await B.$(`#rgc-list .rgc-l[data-id="${w1?.id}"] .rgc-from`)));
 await B.click('#rgc-tab-region');
 check('it is not in the region chat', await until(async () => await B.getAttribute('#rgc-tab-region', 'aria-selected') === 'true' && !(await shown(B)).some(x => /trading furs/.test(x))));
