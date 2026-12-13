@@ -124,7 +124,7 @@ export function ctPlanCheck(plan, season, list, now) {
    nation's own. A nation's name, ruler and other words that would give it away are not kept for the gallery: the page
    draws the entry under a neutral name while voting is open, and the hall says whose it was afterwards. */
 export const CT_KEYS = Object.freeze({
-  sedes: Object.freeze(['ofc', 'flag', 'cz', 'rpt', 'ruler', 'seed', 'name', 'founded', 'la', 'ach', 'ofu']),
+  sedes: Object.freeze(['ofc', 'flag', 'cz', 'rpt', 'ruler', 'seed', 'name', 'founded', 'la', 'ach', 'ofu', 'm400', 'm500', 'ny27']),
   scutum: Object.freeze(['cz', 'motto', 'scr', 'seed', 'name', 'animal']),
   vexillum: Object.freeze(['flag']),
   scriptura: Object.freeze(['scr', 'seed', 'name']),
@@ -158,7 +158,9 @@ export function ctHas(cat, n) {
   return !!n;
 }
 /* the achievements that unlock the office's six furniture sets (game/edictum.html OFC_SETS): only these are kept.
-   The pieces an edict's answer gave (ofu, game/edictum.html OFC_ED) are kept whole, or the gallery would leave them out */
+   The pieces an edict's answer gave (ofu, game/edictum.html OFC_ED) are kept whole, or the gallery would leave them out,
+   and so are the 400- and 500-nation gifts' boxes (m400, m500), which hold the office pack and the Winter Lodge, and the
+   New Year gift's (ny27), which holds the New Year's Eve Gala */
 export const CT_OFC_ACH = Object.freeze(['dip-pax', 'sp-two', 'ds-seas', 'asm-senate', 'mus-wonder', 'eco-hard']);
 const PP_SHARED = ['c', 'g', 's', 'ds', 'hs', 'cr'];
 /* one part, as the copy keeps it: the office sets' achievements only, the city count and the Moon (all the banknote's

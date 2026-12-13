@@ -216,6 +216,16 @@ export function centralBankUps(rec, now) {
   }
   return best;
 }
+/* the gold vault (12 December 2026): whole gold bars a nation has put into its Central Bank (rec.cbv {v, t}), at most
+   VAULT_MAX. Each VAULT_PER bars add a point of monetary credibility, VAULT_TOP at most, and only while a finished Central
+   Bank stands (hasCentralBank); bars left in a vault without one count for nothing. The game's cuVaultPts agrees
+   (test/fx-vault.test.mjs). */
+export const VAULT_PER = 10, VAULT_TOP = 10, VAULT_MAX = 100;
+export function vaultBars(rec) {
+  const c = isObj(rec && rec.cbv) ? rec.cbv : null, v = c ? Math.floor(num(c.v, 0)) : 0;
+  return clamp(v, 0, VAULT_MAX);
+}
+export const vaultPts = bars => Math.min(VAULT_TOP, Math.floor(clamp(num(bars, 0), 0, VAULT_MAX) / VAULT_PER));
 /* how much of a forgery's damage gets through: a Central Bank halves it and each of its upgrades lets 5 points
    less through (a quarter at gold), holographic banknotes take a further quarter; the game's nbForgeryMult agrees */
 export const forgeryMult = I => (I.bank ? Math.round((0.5 - 0.05 * Math.min(5, Math.max(0, I.ug | 0))) * 100) / 100 * (I.holo ? 0.75 : 1) : 1);
@@ -303,7 +313,7 @@ export function indicators(id, rec, now, ctx) {
     approval: govApproval(s), law: lawOf(s), safety: s.safety, corrupt: s.corrupt, sci: s.sci, edu: s.edu, econ: s.econ, div: clamp(div, 0, 1),
     infl: inflOf(s, p), debt, credit: ctx.downgrade > now ? CREDIT[Math.min(CREDIT.length - 1, CREDIT.indexOf(creditOf(debt, s)) + 1)] : creditOf(debt, s), unemp: unempOf(s, p),
     cbi: !!p.centralBankIndependence, pbank: !!p.peoplesBank, oilFund: !!p.oilFund, tariffs: !!p.importTariffs,
-    bank, holo, counterfeit: ctx.counterfeit > now ? (p.counterIntel ? 4 : 8) * forgeryMult({ bank, holo, ug: bankUg }) * (1 - rs.cf) : 0, rsDev: rs.fx,
+    bank, vault: bank ? vaultBars(rec) : 0, holo, counterfeit: ctx.counterfeit > now ? (p.counterIntel ? 4 : 8) * forgeryMult({ bank, holo, ug: bankUg }) * (1 - rs.cf) : 0, rsDev: rs.fx,
     wars: clamp(num(ctx.wars, 0), 0, 20), partners: tr.partners.size, volume: clamp(tr.volume, 0, 10000),
     days: npc ? Infinity : Math.max(0, (now - num(rec.founded, now)) / DAY),
     unb: clamp(num(ctx.unb, 0), 0, UN_TOP), uns: clamp(num(ctx.uns, 0), 0, UN_SHOCK)
@@ -366,9 +376,10 @@ export function prestigeFactors(I, volSd) {
     trade: clamp(60 * Math.min(1, I.partners / 5) + 40 * Math.min(1, I.volume / 25), 0, 100),
     /* productivity and development */
     prod: clamp(0.6 * clamp((Math.log(Math.max(1, I.gpc)) - GPC_LO) / (GPC_HI - GPC_LO) * 100, 0, 100) + 0.4 * (I.sci + I.edu) / 2, 0, 100),
-    /* monetary and fiscal credibility: inflation, public debt, credit rating and the laws that bear on them */
+    /* monetary and fiscal credibility: inflation, public debt, credit rating, the laws that bear on them and the gold in
+       the Central Bank's vault */
     mon: clamp(0.35 * priceStab(I.infl) + 0.30 * clamp(100 - (I.debt - 30) * 0.6, 0, 100) + 0.35 * CREDIT_SCORE[I.credit]
-      + (I.cbi ? 12 : 0) - (I.pbank ? 8 : 0) + (I.oilFund ? 5 : 0) - clamp(I.counterfeit || 0, 0, 8), 0, 100)
+      + (I.cbi ? 12 : 0) - (I.pbank ? 8 : 0) + (I.oilFund ? 5 : 0) + vaultPts(I.vault) - clamp(I.counterfeit || 0, 0, 8), 0, 100)
   };
 }
 export const prestigeRaw = g => P_KEYS.reduce((a, k) => a + P_W[k] * g[k], 0);

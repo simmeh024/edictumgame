@@ -1,0 +1,255 @@
+{
+  "about": [
+    "Every balance number of Operation Citadel Ares, Pax Aeterna and Doctrina Imperii, in one config held by the server (#785,",
+    "docs/ca-config.md). This file is the code's half: each entry's part, type, range and label, and for an entry players",
+    "may see its default. The values an admin sets in the portal (Numbers > Citadel Ares numbers) live in Firestore,",
+    "caCfgSrv/all, and need no deploy; the game and the referee read the same values from there.",
+    "This repository is public: an entry players must not see (secret: true) never has a value here, only in the portal.",
+    "Keys are words joined by dots (bases.popFor). A builder adds the entries their pull request needs, under its part;",
+    "changing this file starts a new version of the numbers at the next deploy, logged as such."
+  ],
+  "entries": {
+    "bases.popFor": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 1000000,
+      "max": 10000000000,
+      "len": [1, 6],
+      "rising": true,
+      "unit": "people",
+      "label": "People a nation needs for its first, second, third… military base",
+      "issue": 798
+    },
+    "drill.minutes": {
+      "part": "ca1",
+      "type": "int",
+      "min": 1,
+      "max": 120,
+      "unit": "minutes",
+      "def": 10,
+      "label": "How long a drill takes",
+      "issue": 805
+    },
+    "battle.spread": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "ratio",
+      "secret": true,
+      "label": "How far a battle may stray from the expected result",
+      "issue": 788
+    },
+    "battle.odds.min": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 0.5,
+      "unit": "ratio",
+      "def": 0.05,
+      "label": "The lowest chance an attack can have",
+      "issue": 788
+    },
+    "battle.odds.max": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0.5,
+      "max": 1,
+      "unit": "ratio",
+      "def": 0.95,
+      "label": "The highest chance an attack can have",
+      "issue": 788
+    },
+    "battle.cap.forces": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1,
+      "max": 5,
+      "unit": "times",
+      "label": "Forces bucket: experience × morale × role of a battalion, at most",
+      "issue": 788
+    },
+    "battle.cap.situation": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 3,
+      "unit": "ratio",
+      "label": "Situation bucket, at most: surprise, combined attack, Prepare, weather, shore bombardment, counter-attack",
+      "issue": 788
+    },
+    "battle.cap.ground": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 5,
+      "unit": "ratio",
+      "label": "Ground bucket, at most, before terrain: the defender's base, dig-in, interception, alert, posts, Orbital Defence",
+      "issue": 788
+    },
+    "battle.cap.support": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 3,
+      "unit": "ratio",
+      "label": "Support bucket: air, artillery and ships, added together, at most",
+      "issue": 788
+    },
+    "battle.slow.floor": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0.05,
+      "max": 1,
+      "unit": "times",
+      "label": "A battalion's slowdowns together never go below",
+      "issue": 788
+    },
+    "battle.supply": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 0.9,
+      "unit": "ratio",
+      "label": "What being out of supply costs, counted once whatever the cause",
+      "issue": 788
+    },
+    "battle.sections.cap": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 2,
+      "unit": "ratio",
+      "label": "What a model's sections add to its base rating at most, Gold-Plated Specifications included",
+      "issue": 788
+    },
+    "battle.tier.base": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0.01,
+      "max": 10000,
+      "len": [10, 10],
+      "rising": true,
+      "unit": "rating",
+      "label": "A fresh model's base rating, tier I to X (a fully upgraded model must stay below the next tier's)",
+      "issue": 788
+    },
+    "battle.air.at": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "ratio",
+      "label": "The share of the air that counts as air superiority",
+      "issue": 788
+    },
+    "battle.air.bonus": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "ratio",
+      "label": "What air superiority adds to a land attack (support bucket)",
+      "issue": 788
+    },
+    "battle.bomb.max": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 0.9,
+      "unit": "ratio",
+      "label": "How much bombing lowers a defence at full effect",
+      "issue": 788
+    },
+    "battle.counter.infantry": {
+      "part": "ca1",
+      "type": "nums",
+      "min": -0.9,
+      "max": 2,
+      "len": [5, 5],
+      "unit": "ratio",
+      "label": "Infantry's counter against infantry, tanks, artillery, ships and planes, in that order",
+      "issue": 788
+    },
+    "battle.counter.tanks": {
+      "part": "ca1",
+      "type": "nums",
+      "min": -0.9,
+      "max": 2,
+      "len": [5, 5],
+      "unit": "ratio",
+      "label": "Tanks' counter against infantry, tanks, artillery, ships and planes, in that order",
+      "issue": 788
+    },
+    "battle.counter.artillery": {
+      "part": "ca1",
+      "type": "nums",
+      "min": -0.9,
+      "max": 2,
+      "len": [5, 5],
+      "unit": "ratio",
+      "label": "Artillery's counter against infantry, tanks, artillery, ships and planes, in that order",
+      "issue": 788
+    },
+    "battle.counter.ships": {
+      "part": "ca1",
+      "type": "nums",
+      "min": -0.9,
+      "max": 2,
+      "len": [5, 5],
+      "unit": "ratio",
+      "label": "Ships' counter against infantry, tanks, artillery, ships and planes, in that order",
+      "issue": 788
+    },
+    "battle.counter.planes": {
+      "part": "ca1",
+      "type": "nums",
+      "min": -0.9,
+      "max": 2,
+      "len": [5, 5],
+      "unit": "ratio",
+      "label": "Planes' counter against infantry, tanks, artillery, ships and planes, in that order",
+      "issue": 788
+    },
+    "battle.terrain.infantry": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0.05,
+      "max": 5,
+      "len": [4, 4],
+      "unit": "times",
+      "label": "Infantry's strength on lowland, hills and mountains, and in forest, in that order",
+      "issue": 788
+    },
+    "battle.terrain.tanks": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0.05,
+      "max": 5,
+      "len": [4, 4],
+      "unit": "times",
+      "label": "Tanks' strength on lowland, hills and mountains, and in forest, in that order",
+      "issue": 788
+    },
+    "battle.terrain.artillery": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0.05,
+      "max": 5,
+      "len": [4, 4],
+      "unit": "times",
+      "label": "Artillery's strength on lowland, hills and mountains, and in forest, in that order",
+      "issue": 788
+    },
+    "battle.terrain.planes": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0.05,
+      "max": 5,
+      "len": [4, 4],
+      "unit": "times",
+      "label": "Planes' strength on lowland, hills and mountains, and in forest, in that order",
+      "issue": 788
+    }
+  }
+}

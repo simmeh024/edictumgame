@@ -19,6 +19,9 @@ export const BELL_SCHEDULE = '0 0,6,12,18 * * *';
 export const BELL_REPO = 'simmeh024/edictumgame';
 export const BELL_ON = process.env.EDICTUM_TRAIN_BELL === 'true' && process.env.EDICTUM_SCHEDULES !== 'off';
 const token = BELL_ON ? defineSecret('GITHUB_TRAIN_TOKEN') : null;
+/* the same token serves Deployment Operations' controls (functions/deploy-ops-admin.js, through the admin console):
+   only where the bell is on, so TRAIN_BELL=off takes it out of both */
+export const TRAIN_TOKEN = token;
 
 /* starts Deploy on main as the bell; resolves when GitHub has taken it (204), throws otherwise so the run is retried */
 export async function ringBell({ token: t, repo = BELL_REPO, fetchImpl = fetch } = {}) {

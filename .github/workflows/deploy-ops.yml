@@ -1,0 +1,94 @@
+# Deployment Operations (docs/deploy-ops.md): keeps the admin portal's Deployment Operations page up to date. When a
+# Deploy run is asked for or ends, or a Preview run (a pull request's checks) starts or ends, this reads GitHub's own
+# records of them and writes what the page shows into Firestore (deployOps/…): the trains, their release manifests, the
+# pull requests waiting, the health and the feed (jobs/stats/deploy-ops.mjs, scripts/deploy-ops.mjs). While a Deploy run
+# is going it stays and looks every few seconds, so the page follows the train stage by stage.
+#
+# It only watches. It runs apart from Deploy (a workflow_run of its own, never a step of the deploy), never starts,
+# stops or changes a deploy, and a failure here leaves every deploy as it was: the next event puts the records right.
+# workflow_run always runs this file as it is on main, with main checked out, so a pull request's own code never runs
+# here with the secret.
+#
+# Needs, under Settings > Secrets and variables > Actions (the same as Deploy and Alerts):
+#   secret   FIREBASE_SERVICE_ACCOUNT  the service account key JSON; it needs to read and write Firestore
+#   variable FIREBASE_PROJECT_ID       the Firebase project id
+# Optional: secret STAFF_ALERT_WEBHOOK (a failed train is posted to the staff Discord too), variable SITE_URL (the site
+# whose /version.json is checked after each train; https://edictumgame.com when unset), variable DEPLOY_SLOTS (as Deploy).
+# Run by hand (Actions > Deployment Operations > Run workflow) to look at once; the admin portal's Sync now does the same.
+name: Deployment Operations
+
+on:
+  workflow_run:
+    workflows: [Deploy, Preview]
+    types: [requested, completed]
+  # a back-up: GitHub starts this repository's schedules only a few times a day
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      budget:
+        description: 'GitHub requests one look may spend (more reads the history faster the first time)'
+        type: number
+        default: 200
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+  checks: read
+
+# one look at a time; a newer event waits for it (GitHub keeps only the newest waiting run, so a burst of events is one look)
+concurrency:
+  group: deploy-ops
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    name: Watch the release train
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+      HAS_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - name: Check the repository settings
+        id: settings
+        run: |
+          if [ "$HAS_SERVICE_ACCOUNT" != "true" ] || [ -z "$PROJECT_ID" ]; then
+            echo "::warning title=Deployment Operations skipped::The repository is missing the service account secret or the project id variable (README.md, Owner setup)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out main
+        if: steps.settings.outputs.ready == 'true'
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        if: steps.settings.outputs.ready == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: jobs/stats/package-lock.json
+
+      - name: Install the job's pinned packages
+        if: steps.settings.outputs.ready == 'true'
+        run: npm ci --prefix jobs/stats
+
+      - name: Read GitHub and write the records
+        if: steps.settings.outputs.ready == 'true'
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          STAFF_ALERT_WEBHOOK: ${{ secrets.STAFF_ALERT_WEBHOOK }}
+          GH_TOKEN: ${{ github.token }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          DEPLOY_SLOTS: ${{ vars.DEPLOY_SLOTS }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          BUDGET: ${{ inputs.budget || 200 }}
+        run: |
+          key="$RUNNER_TEMP/service-account.json"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$key"
+          GOOGLE_APPLICATION_CREDENTIALS="$key" node jobs/stats/deploy-ops.mjs --project "$PROJECT_ID" --watch --budget "$BUDGET"

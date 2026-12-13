@@ -47,6 +47,7 @@ function czMapColRow(n){
     s+=`<button type="button" class="sw sw-lock" style="--sw:${t.mapc}" data-act="mlk-mc-lock" data-k="${esc(t.k)}" aria-label="Map colour: ${esc(t.mapcN)}, locked. ${esc(how)}" title="${esc(t.mapcN)}: ${esc(how)}">${CZ_LOCK}</button>`;}
   for(const x of Object.keys(CTG_MC)){const nm=CTG_MC[x][1],mp=mcPackOf(x),pk=mlkPack(mp);if(ctgMcOk(n,x)){s+=sw(x,nm,'from the '+pk);continue;}
     if(typeof shopSells==='function'&&shopSells(mp))s+=`<button type="button" class="sw sw-lock" style="--sw:${x}" data-act="mlk-shop" data-p="${esc(mp)}" data-mc="${x}" aria-label="Map colour: ${esc(nm)}, locked: in the ${esc(pk)}" title="${esc(nm)}: in the ${esc(pk)}">${CZ_LOCK}</button>`;}
+  if(ctgMcOk(n,NY27_MC))s+=sw(NY27_MC,NY27_MCN,'a New Year gift');
   if(ctgMcOk(n,M100_MC))s+=sw(M100_MC,M100_MCN,'a gift for 100 nations');
   if(ctgMcOk(n,M200_MC))s+=sw(M200_MC,M200_MCN,'a gift for 200 nations');
   if(ctgMcOk(n,M300_MC))s+=sw(M300_MC,M300_MCN,'a gift for 300 nations');

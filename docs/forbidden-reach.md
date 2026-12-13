@@ -305,6 +305,9 @@ For anyone building a part of the update:
 5. **In the rules**, a new collection that a client writes checks `caOn(<the region written>, '<key>')`.
 6. **Changed numbers** (timers, prices, caps and edicts that the update changes) keep their old values while the part
    is off.
+   **A number of the update** (a price, a time, a ratio, a cap or a rate) is an entry of the server's config,
+   `functions/ca-config.json`, read with `caCfg(key)` in the game and `caCfgGet(await caCfgLoad(), key)` on the
+   server, never written into code (docs/ca-config.md, #785).
 7. **Run** `test:fx` and the browser suite `ca-dark`. A test fails if the registries differ, or if a marker names a key
    that is not registered.
 

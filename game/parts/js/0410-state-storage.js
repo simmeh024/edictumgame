@@ -1597,7 +1597,33 @@ ${o.mini?'':B.over}</svg>`;
 }
 
 /* ── the Bureau ── */
-function cuSeal(){return `<svg class="cu-seal" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="32" cy="32" r="24" fill="none" stroke="currentColor" stroke-width=".8" stroke-dasharray="1.2 2"/><path d="M32 16v32M24 22h12a6 6 0 0 1 0 12h-8a6 6 0 0 0 0 12h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;}
+/* the Bureau's coin, in the corner of the title (redrawn 13 December 2026): a struck gold piece with a reeded edge,
+   FOREIGN EXCHANGE BUREAU and the region's name round the rim, and two arrows of exchange round the currency sign,
+   engraved (a dark cut over a light edge) on a sunray field; a glint crosses it when the title is pointed at */
+function cuSeal(){
+  const rg=String(REGION||'').toUpperCase(),fs=clamp(104/Math.max(8,rg.length)/0.82,4.6,6.4).toFixed(2);
+  const emb='<circle cx="60" cy="60" r="7"/><path d="M64.95 55.05 67.78 52.22M55.05 55.05 52.22 52.22M55.05 64.95 52.22 67.78M64.95 64.95 67.78 67.78M41.2 53.2A20 20 0 0 1 77.3 50M71.8 47.4 77.3 50 77.8 43.9M78.8 66.8A20 20 0 0 1 42.7 70M48.2 72.6 42.7 70 42.2 76.1"/>';
+  const star=x=>`<path d="M${x} 56.4l1.05 2.45 2.6.22-1.98 1.7.6 2.55-2.27-1.38-2.27 1.38.6-2.55-1.98-1.7 2.6-.22z"/>`;
+  const cut=`<circle cx="60" cy="60" r="37.2" fill="none" stroke-width=".9"/><circle cx="60" cy="60" r="34.6" fill="none" stroke-width=".7" stroke-dasharray=".6 1.7"/>
+    <g fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${emb}</g>
+    <g stroke="none"><text font-size="6.2" letter-spacing="1.05"><textPath href="#cus-t" startOffset="50%" text-anchor="middle">FOREIGN EXCHANGE BUREAU</textPath></text><text font-size="${fs}" letter-spacing="1"><textPath href="#cus-b" startOffset="50%" text-anchor="middle">${esc(rg)}</textPath></text>${star(15.4)}${star(104.6)}</g>`;
+  return `<svg class="cu-seal" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><defs>
+    <radialGradient id="cus-rim" cx=".34" cy=".28" r=".85"><stop offset="0" stop-color="#fff7cf"/><stop offset=".28" stop-color="#f1cf62"/><stop offset=".66" stop-color="#c3902a"/><stop offset="1" stop-color="#6f4b0e"/></radialGradient>
+    <radialGradient id="cus-fld" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#f9e59a"/><stop offset=".5" stop-color="#e0b44b"/><stop offset="1" stop-color="#a87a22"/></radialGradient>
+    <radialGradient id="cus-sh"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="cus-gl" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <clipPath id="cus-clip"><circle cx="60" cy="60" r="58"/></clipPath>
+    <path id="cus-t" d="M18 60A42 42 0 0 1 102 60"/><path id="cus-b" d="M13.5 60A46.5 46.5 0 0 0 106.5 60"/></defs>
+    <circle cx="60" cy="60" r="58" fill="url(#cus-rim)"/>
+    <circle cx="60" cy="60" r="56.4" fill="none" stroke="#6a480c" stroke-opacity=".5" stroke-width="2.6" stroke-dasharray="1.05 1.45"/>
+    <circle cx="60" cy="60" r="52.6" fill="#7a5512"/><circle cx="60" cy="60" r="51.6" fill="url(#cus-fld)" stroke="#fff3c2" stroke-opacity=".6" stroke-width=".7"/>
+    <circle cx="60" cy="60" r="21.5" fill="none" stroke="#7a5512" stroke-opacity=".16" stroke-width="23" stroke-dasharray=".4 1.85"/>
+    <g class="cus-eng" style="font-family:var(--f-roman,Georgia,serif);font-weight:700">
+      <g fill="#fff4c9" stroke="#fff4c9" opacity=".8" transform="translate(.5 .6)">${cut}</g>
+      <g fill="#5a3b07" stroke="#5a3b07">${cut}</g></g>
+    <ellipse cx="42" cy="34" rx="34" ry="15" transform="rotate(-35 42 34)" fill="url(#cus-sh)"/>
+    <g clip-path="url(#cus-clip)"><g transform="rotate(25 60 60)"><rect class="cus-glint" x="-70" y="-30" width="36" height="180" fill="url(#cus-gl)"/></g></g></svg>`;
+}
 function cuMeter(v,lbl){const w=clamp(+v||0,0,100);return `<span class="cu-meter" role="img" aria-label="${esc(lbl+': '+Math.round(w)+' out of 100')}"><i style="width:${w.toFixed(1)}%"></i></span>`;}
 function cuSorted(rows){
   const k=CU.ui.sort,d=CU.ui.dir,val=r=>{const e=r.e;if(k==='name')return r.c.nm.toLowerCase();if(!e)return null;
@@ -1607,33 +1633,22 @@ function cuSorted(rows){
 }
 function cuView(now){
   const n=S.nation;if(!n)return '';cuLoad();tutMark('x');
-  const P=CU.pub,me=myId(),mc=cuOf(n),me0=cuE(me),rows=cuList(),rated=rows.filter(r=>r.e),reg=REG.name;
-  const head=`<header class="vh cu-head"><div class="cu-head-t"><p class="eyebrow">Ministry of Finance</p><h1>Foreign Exchange Bureau</h1><p>The official exchange rates of the currencies of ${esc(REGION)}, and the confidence each one commands. Every rate is quoted in the ${esc(cuUnit())}, the region’s common accounting unit, and published once a day from the nations’ own economies.</p>
-    ${P?`<p class="hint">Rates of ${esc(fmtDate(Date.parse(P.day+'T12:00:00Z')))} · ${rated.length} currencies · the next publication follows midnight UTC</p>`:''}</div>${cuSeal()}</header>`;
+  const P=CU.pub,me=myId(),mc=cuOf(n),me0=cuE(me),rows=cuList(),rated=rows.filter(r=>r.e),fin=pgAvailable(n,'finance',now);
+  /* with finance open, the date and the next publication are in the strip under the title (fxbTicker) */
+  const head=`<header class="vh cu-head"><div class="cu-head-t"><p class="eyebrow">Ministry of Finance</p><h1>Foreign Exchange Bureau</h1><p>The official exchange rates of the currencies of ${esc(REGION)}, and how far each one is trusted. Every rate is quoted in the ${esc(cuUnit())}, the region’s common accounting unit, and published once a day from the nations’ own economies.</p>
+    ${P&&!fin?`<p class="hint">Rates of ${esc(fmtDate(Date.parse(P.day+'T12:00:00Z')))} · ${rated.length} currencies · the next publication follows midnight UTC</p>`:''}</div>${cuSeal()}</header>`;
   if(!P){
     const off=S.mode==='local'||!S.db;
-    return head+cuConnections(n,null,now)+`<div class="paper cu-empty"><p class="cu-empty-h">${off?'The Bureau needs a connection to the region':CU.busy||Date.now()-CU.tried<4000?'Fetching today’s rates…':'No rates have been published yet'}</p><p>${off?'Exchange rates are published by the region, once a day. They appear here when the game is connected.':'The Bureau publishes the region’s rates once a day, shortly after midnight UTC. Your currency is already registered; its first rate arrives with the next publication.'}</p>
+    /* the vault, travel and union work without a rate: their cards stay (fxbLevers) */
+    return head+cuConnections(n,null,now)+(fin&&typeof fxbLevers==='function'?fxbLevers(n,null,now):'')+`<div class="paper cu-empty"><p class="cu-empty-h">${off?'The Bureau needs a connection to the region':CU.busy||Date.now()-CU.tried<4000?'Fetching today’s rates…':'No rates have been published yet'}</p><p>${off?'Exchange rates are published by the region, once a day. They appear here when the game is connected.':'The Bureau publishes the region’s rates once a day, shortly after midnight UTC. Your currency is already registered; its first rate arrives with the next publication.'}</p>
       <p><button class="btn ghost" data-act="go" data-v="customise">Design your currency</button></p></div>`;
   }
   const u=CU.ui,top=rated.slice().sort((a,b)=>a.e.r-b.e.r).map(r=>r.x.me?me:r.x.id);
   if(!u.from||!rows.some(r=>(r.x.me?me:r.x.id)===u.from))u.from=me0?me:top[0]||me;
   if(!u.to||u.to===u.from||!rows.some(r=>(r.x.me?me:r.x.id)===u.to)){const t=rated.filter(r=>(r.x.me?me:r.x.id)!==u.from).sort((a,b)=>a.e.r-b.e.r)[0];u.to=t?(t.x.me?me:t.x.id):'';}
-  if(!pgAvailable(n,'finance',now))return head+pgBasicCurrency(n,mc,me0)+cuConverter(rows);
-  return head+cuYours(n,mc,me0)+cuConnections(n,me0,now)+(typeof cuUnionHTML==='function'?cuUnionHTML(n,me0,now):'')+cuConverter(rows)+cuRanking(rated)+cuDirectory(rows,mc,me0)+cuHistory(rows)+cuMiles()+cuHow();
-}
-function cuYours(n,c,e){
-  const sd=e&&e.sd!=null?e.sd:null;
-  return `<section class="cu-yours paper"><div class="cu-yours-art">${cuNoteSVG(n,c,{cls:'cu-note-md'})}<button class="linkish small" data-act="go" data-v="customise" data-cu-jump="1">Redesign the ${esc(c.nm)}</button></div>
-  <div class="cu-yours-b"><p class="eyebrow">Your currency</p><h2 class="h2">The ${esc(c.nm)} <span class="cu-code">${esc(c.cd)}</span></h2>
-  ${e?`<div class="cu-twin">
-    <div class="cu-val"><p class="lbl">Exchange value</p><p class="cu-big">1 ${esc(c.cd)} = ${esc(cuFig(e.v,c.nf))} <span class="cu-unit">${esc(cuUnit())}s</span></p>
-      <p class="cu-chg"><span class="${cuCls(e.d1)}">${cuPct(e.d1)} today</span> · <span class="${cuCls(e.d7)}">${cuPct(e.d7)} in 7 days</span> · <span class="${cuCls(e.d30)}">${cuPct(e.d30)} in 30</span></p>
-      <p class="cu-mrow"><span class="lbl">Economic strength</span>${cuMeter(e.s,'Economic strength')}<b>${Math.round(e.s)}</b></p>
-      <p class="cu-why">${cuWhyValue(c,e)}</p></div>
-    <div class="cu-pre"><p class="lbl">Currency Prestige</p><div class="cu-pre-row">${cuBadge(e.p,{big:1})}<p>${esc(cuOrd(e.r))} most trusted of ${Object.keys(CU.pub.n).length} in ${esc(REGION)}<br><span class="${cuCls(e.p7)}">${cuPts(e.p7)} in 7 days</span>${sd!=null?` · day-to-day swing ${fmt1(sd)}%`:''}</p></div>
-      <p class="cu-why">${cuWhyPrestige(c,e,n)}</p></div>
-  </div>`:`<p class="cu-why">The ${esc(c.nm)} is registered with the Bureau. Its first official rate and prestige rating arrive with the next daily publication.</p>`}
-  </div></section>`;
+  if(!fin)return head+pgBasicCurrency(n,mc,me0)+cuConverter(rows);
+  /* the page in three tabs, with the strip, the cards and the side panel (game/parts/js/2026-12-13-fx-bureau-redesign.js) */
+  return head+fxbPage(n,mc,me0,rows,rated,now);
 }
 function cuOpt(r,sel){const id=r.x.me?myId():r.x.id;return `<option value="${esc(id)}"${id===sel?' selected':''}${r.e?'':' disabled'}>${esc(r.c.cd)} · ${esc(r.c.nm)}${r.x.me?' (yours)':''}${r.e?'':' (rated from tomorrow)'}</option>`;}
 function cuConvOut(){
@@ -1647,34 +1662,31 @@ function cuConvOut(){
   <div class="cu-vs"><span>${cuFlag(A.x.n,'')} ${esc(A.c.cd)} ${cuBadge(A.e.p)}</span><span>${cuFlag(B.x.n,'')} ${esc(B.c.cd)} ${cuBadge(B.e.p)}</span></div>
   <p class="cu-why">${cuVersus(A.c,B.c,A.e,B.e)}</p>`;
 }
-function cuConverter(rows){
+/* the converter on its own (the early page) and, in the Bureau's Markets tab, beside the chart (fxbPair) */
+function cuConverter(rows){return `<section class="section cu-conv paper"><h2 class="h2">Currency converter</h2>${cuConvForm(rows)}</section>`;}
+function cuConvForm(rows){
   const u=CU.ui,find=id=>rows.find(r=>(r.x.me?myId():r.x.id)===id),A=find(u.from),B=find(u.to),srt=rows.slice().sort((a,b)=>a.c.cd<b.c.cd?-1:1);
-  return `<section class="section cu-conv paper"><h2 class="h2">Currency converter</h2>
-  <div class="cu-conv-g">
+  return `<div class="cu-conv-g">
     <div class="field"><label for="cu-amt">Amount</label><input class="input" id="cu-amt" inputmode="decimal" autocomplete="off" value="${esc(u.amt)}" aria-describedby="cu-out"></div>
     <div class="field"><label for="cu-from">From</label><div class="cu-sel">${A?cuFlag(A.x.n,''):''}<select class="input" id="cu-from" data-cu-sel="from">${srt.map(r=>cuOpt(r,u.from)).join('')}</select></div></div>
     <button type="button" class="btn ghost cu-swap" data-act="cu-swap" aria-label="Swap the two currencies"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></button>
     <div class="field"><label for="cu-to">To</label><div class="cu-sel">${B?cuFlag(B.x.n,''):''}<select class="input" id="cu-to" data-cu-sel="to">${srt.map(r=>cuOpt(r,u.to)).join('')}</select></div></div>
-  </div><div id="cu-out" class="cu-out" aria-live="polite">${cuConvOut()}</div></section>`;
+  </div><div id="cu-out" class="cu-out" aria-live="polite">${cuConvOut()}</div>`;
 }
-function cuRanking(rated){
-  const top=rated.slice().sort((a,b)=>a.e.r-b.e.r),show=CU.ui.all?top:top.slice(0,10);
-  return `<section class="section"><div class="rel-h"><h2 class="h2">Most trusted currencies — ${esc(REG.name)}</h2></div>
-  <p class="hint cu-sub">Ranked by Currency Prestige, never by exchange value. A currency worth many units of another is not, for that, more trusted.</p>
-  <ol class="cu-rank">${show.map(r=>`<li class="${r.x.me?'me':''}"><span class="cu-rk">${r.e.r}</span>${cuFlag(r.x.n)}<span class="cu-rn">${r.x.me?`<b>${esc(r.c.nm)}</b>`:`<button class="linkish" data-act="visit" data-id="${esc(r.x.id)}">${esc(r.c.nm)}</button>`}<span class="hint">${esc(r.c.cd)} · ${esc(r.x.n.name)}${r.x.npc?' · computer-run':''}</span></span><span class="cu-rc ${cuCls(r.e.p7)}" title="Change in 7 days">${cuPts(r.e.p7)}</span>${cuBadge(r.e.p)}</li>`).join('')}</ol>
-  ${top.length>10?`<p><button class="linkish small" data-act="cu-all">${CU.ui.all?'Show the top ten':'Show all '+top.length}</button></p>`:''}</section>`;
-}
+/* every currency of the region in one table, most trusted first (it was a ranking and a directory of the same rows):
+   the top ten, or all; a currency's name opens its side panel (fxbPanel) */
 function cuDirectory(rows,mc,me0){
   const th=(k,l,cls)=>`<th class="${cls||''}" aria-sort="${CU.ui.sort===k?(CU.ui.dir>0?'ascending':'descending'):'none'}"><button type="button" class="cu-th" data-act="cu-sort" data-k="${k}">${l}${CU.ui.sort===k?(CU.ui.dir>0?' ▲':' ▼'):''}</button></th>`;
-  const me=myId(),body=cuSorted(rows).map(r=>{const e=r.e,mine=r.x.me,rt=e&&me0?cuRate(e.v,me0.v):null;
-    return `<tr class="${mine?'me':''}"><td><span class="nm">${cuFlag(r.x.n)}<span class="cu-dn">${mine?`<b>${esc(r.c.nm)}</b>`:`<button class="linkish" data-act="visit" data-id="${esc(r.x.id)}">${esc(r.c.nm)}</button>`}<span class="hint">${esc(r.c.cd)} · ${esc(r.c.sy)} · ${esc(r.x.n.name)}</span></span></span></td>
+  const me=myId(),all=cuSorted(rows),show=CU.ui.all?all:all.slice(0,10),body=show.map(r=>{const e=r.e,mine=r.x.me,id=mine?me:r.x.id,rt=e&&me0?cuRate(e.v,me0.v):null;
+    return `<tr class="${mine?'me':''}"><td class="c-num cu-rk${e&&e.r===1?' top':''}">${e?e.r:''}</td><td><span class="nm">${cuFlag(r.x.n)}<span class="cu-dn"><button type="button" class="linkish" data-act="fxb-panel" data-id="${esc(id)}" aria-haspopup="dialog">${mine?`<b>${esc(r.c.nm)}</b>`:esc(r.c.nm)}</button><span class="hint">${esc(r.c.cd)} · ${esc(r.c.sy)} · ${esc(r.x.n.name)}${mine?' · yours':r.x.npc?' · computer-run':''}</span></span></span></td>
       <td class="c-num">${e?(mine?'—':rt?`1 ${esc(r.c.cd)} = ${esc(cuFig(rt,mc.nf))} ${esc(mc.cd)}`:'—'):'<span class="hint">From tomorrow</span>'}</td>
       <td class="c-num ${e?cuCls(e.d1):''}">${e?cuPct(e.d1):''}</td><td class="c-num cu-hide-s ${e?cuCls(e.d7):''}">${e?cuPct(e.d7):''}</td>
       <td class="cu-hide-s">${e?cuMeter(e.s,'Economic strength of the '+r.c.nm):''}</td><td class="cu-hide-s c-num">${e&&e.sd!=null?fmt1(e.sd)+'%':'—'}</td>
-      <td>${e?cuBadge(e.p):''}</td><td class="c-num cu-hide-s">${e?e.r:''}</td></tr>`;}).join('');
-  return `<section class="section"><h2 class="h2">Regional currency directory</h2>
-  <p class="hint cu-sub">Every currency of ${esc(REGION)}, players’ and computer-run, against ${me0?'your '+esc(mc.nm):'the '+esc(cuUnit())}. Stability is the typical day-to-day swing of the rate: lower is steadier.</p>
-  <div class="tbl-wrap"><table class="tbl cu-tbl"><caption class="cz-sr">Currencies of ${esc(REGION)}</caption><thead><tr>${th('name','Currency')}<th class="c-num">${me0?'Against yours':'Rate'}</th><th class="c-num">24 h</th>${th('move','7 days','c-num cu-hide-s')}<th class="cu-hide-s">Strength</th>${th('stab','Stability','c-num cu-hide-s')}${th('prestige','Prestige')}${th('rank','Rank','c-num cu-hide-s')}</tr></thead><tbody>${body}</tbody></table></div></section>`;
+      <td>${e?cuBadge(e.p):''}</td></tr>`;}).join('');
+  return `<section class="section paper fxb-card fxb-table" id="fxb-table"><h2 class="h2">Currencies of ${esc(REGION)}</h2>
+  <p class="hint cu-sub">Ranked by Currency Prestige, never by exchange value: a currency worth many units of another is not, for that, more trusted. Rates are against ${me0?'your '+esc(mc.nm):'the '+esc(cuUnit())}; stability is the typical day-to-day swing of the rate, and lower is steadier. Choose a currency for its details.</p>
+  <div class="tbl-wrap"><table class="tbl cu-tbl"><caption class="cz-sr">Currencies of ${esc(REGION)}</caption><thead><tr>${th('rank','Rank','c-num')}${th('name','Currency')}<th class="c-num">${me0?'Against yours':'Rate'}</th><th class="c-num">24 h</th>${th('move','7 days','c-num cu-hide-s')}<th class="cu-hide-s">Strength</th>${th('stab','Stability','c-num cu-hide-s')}${th('prestige','Prestige')}</tr></thead><tbody>${body}</tbody></table></div>
+  ${all.length>10?`<p class="more-row"><button type="button" class="linkish small" data-act="cu-all">${CU.ui.all?'Show the top ten':'Show all '+all.length}</button></p>`:''}</section>`;
 }
 const CU_RANGES=[['7','7 days'],['30','30 days'],['90','90 days'],['365','One year'],['all','All']];
 function cuSeries(){
@@ -1686,7 +1698,8 @@ function cuSeries(){
   if(u.range!=='all'){const from=new Date(Date.now()-(+u.range)*DAY).toISOString().slice(0,10);pts=pts.filter(p=>p.d>=from);}
   return pts;
 }
-function cuHistory(rows){
+/* the converter's pair charted: the inside of the chart's half of the Markets tab's first card (fxbPair) */
+function cuHistBody(rows){
   const u=CU.ui,find=id=>rows.find(r=>(r.x.me?myId():r.x.id)===id),A=find(u.from),B=find(u.to);
   if(!A||!B)return '';
   const pts=cuSeries(),rate=u.mode==='rate',fmtY=y=>rate?cuFig(y,A.c.nf):fmt1(y);
@@ -1709,11 +1722,11 @@ function cuHistory(rows){
       <p class="cu-chart-sum">${esc(pts.length)} days. ${rate?`From ${esc(fmtY(first.y))} to ${esc(fmtY(last.y))} ${esc(B.c.cd)}, <span class="${cuCls(ch)}">${cuPct(ch)}</span>.`:`From ${esc(fmtY(first.y))} to ${esc(fmtY(last.y))}, <span class="${cuCls(ch)}">${cuPts(ch)} points</span>.`}</p>
       <table class="cz-sr"><caption>${esc(title)}</caption><tbody>${pts.slice(-60).map(p=>`<tr><th>${esc(p.d)}</th><td>${esc(fmtY(p.y))}</td></tr>`).join('')}</tbody></table>`;
   }
-  return `<section class="section cu-hist paper"><div class="cu-hist-h"><h2 class="h2">History</h2>
+  return `<div class="cu-hist-h"><h3 class="lbl-h">History</h3>
     <div class="seg" role="group" aria-label="What to chart">${[['rate','Exchange rate'],['pres','Currency prestige']].map(([k,l])=>`<button type="button" class="seg-b${u.mode===k?' on':''}" data-act="cu-mode" data-v="${k}" aria-pressed="${u.mode===k}">${l}</button>`).join('')}</div></div>
     <p class="cu-chart-t">${esc(title)}</p>
     <div class="seg cu-ranges" role="group" aria-label="Period">${CU_RANGES.map(([k,l])=>`<button type="button" class="seg-b${u.range===k?' on':''}" data-act="cu-range" data-v="${k}" aria-pressed="${u.range===k}">${l}</button>`).join('')}</div>
-    ${chart}<p class="hint">The pair is the converter’s: change it there, or swap it.</p></section>`;
+    ${chart}`;
 }
 /* milestones: what the Bureau recorded, newest first */
 /* plain text: escape it where it goes into a page */
@@ -1731,16 +1744,15 @@ function cuMileText(id,code,arg,nm,regName){
 }
 function cuMiles(){
   const ev=(CU.pub&&CU.pub.ev||[]).slice().reverse().slice(0,12),me=myId();
-  if(!ev.length)return '';
   const nm=id=>{const x=id===me?{n:S.nation}:findNation(id);return x?cuOf(x.n).nm:'';};
   const li=ev.map(([d,id,code,arg])=>{const t=cuMileText(id,code,arg,nm(id),REG.name);return t&&nm(id)?`<li><span class="tl-y">${esc(fmtDate(d*DAY))}</span><span>${esc(t)}</span></li>`:'';}).join('');
-  return li?`<section class="section"><h2 class="h2">Recorded milestones</h2><ul class="cu-miles">${li}</ul></section>`:'';
+  return `<section class="section paper fxb-card" id="fxb-miles"><h2 class="h2">Recorded milestones</h2>${li?`<ul class="cu-miles">${li}</ul>`:'<p class="hint">Nothing recorded yet. The Bureau records a currency entering or leaving a classification, joining the five most trusted or reaching the top, and its highest or lowest value in ninety days.</p>'}</section>`;
 }
 function cuHow(){
   const tr=CU_TIERS.map((t,i)=>`<tr><td>${i*20}–${i===4?100:i*20+19}</td><td>${cuBadge(i*20+10)}</td><td>${esc(CU_TIER_MEAN[i])}</td></tr>`).join('');
-  return `<section class="section"><details class="cu-how paper"><summary><span class="h2">How the Bureau sets rates and prestige</span></summary>
+  return `<section class="section" id="fxb-how"><details class="cu-how paper"><summary><span class="h2">How the Bureau sets rates and prestige</span></summary>
   <p><b>Exchange value.</b> Each day the Bureau works out a currency’s economic strength from its nation’s real figures: productivity, the output per person the Statistics page shows (${CU_VW.prod}%), economic growth (${CU_VW.gro}%), government stability and confidence, which includes stable prices and peace (${CU_VW.stab}%), trade in live deals (${CU_VW.trade}%) and development and diversification (${CU_VW.dev}%). Strength sets how far the currency stands above or below its nominal denomination, which the Bureau fixed when the currency was registered. One unit of A buys V(A) ÷ V(B) units of B, so every rate, inverse and cross rate agrees. Strength moves a little each day, and a value never moves more than 3% in a day; with a Central Bank, half as far.</p>
-  <p><b>Currency Prestige</b> is separate: how stable and credible the currency is, from economic stability and resilience (${CU_PW.econ}%), stable government and institutions (${CU_PW.gov}%), the currency’s own day-to-day steadiness (${CU_PW.vol}%), trade participation (${CU_PW.trade}%), productivity and development (${CU_PW.prod}%) and monetary and fiscal credibility: inflation, public debt, the credit rating and the central bank’s independence (${CU_PW.mon}%). It never looks at the exchange value. It moves at most 1.5 points up or 2 down a day (more in a real crisis, such as a new war), and a young currency is trusted only so far until its nation is 180 days old.</p>
+  <p><b>Currency Prestige</b> is separate: how stable and credible the currency is, from economic stability and resilience (${CU_PW.econ}%), stable government and institutions (${CU_PW.gov}%), the currency’s own day-to-day steadiness (${CU_PW.vol}%), trade participation (${CU_PW.trade}%), productivity and development (${CU_PW.prod}%) and monetary and fiscal credibility: inflation, public debt, the credit rating, the central bank’s independence and the gold in its vault (${CU_PW.mon}%). It never looks at the exchange value. It moves at most 1.5 points up or 2 down a day (more in a real crisis, such as a new war), and a young currency is trusted only so far until its nation is 180 days old.</p>
   <p>Names, symbols and designs change nothing; nor does any purchase. New resource quotes use relative economic strength, with an adjustment of up to 8%: a stronger currency buys imports with fewer exports, while a weaker currency makes its exports cheaper to foreign buyers. The Board of Trade suggests these terms to players and computer-run nations use them when deciding whether to accept. Signed quantities stay fixed. Counterfeit notes add a temporary 4% verification premium to new import quotes, halved by Counter-Intelligence and halved again by a Central Bank; incidents never stack. While active, they also reduce the monetary credibility factor by 8 points at the daily publication, cut by the same defences. Changing the design never improves security or the rate.</p>
   <div class="tbl-wrap"><table class="tbl cu-tiers"><thead><tr><th>Score</th><th>Classification</th><th>Meaning</th></tr></thead><tbody>${tr}</tbody></table></div></details></section>`;
 }
@@ -1776,7 +1788,7 @@ function cuTradeText(id){
    policy signal, not a prediction of the full prestige score (age, trade and history also matter). */
 function cuPolicySignal(n){
   const s=n.s,p=n.policies||{},infl=inflOf(s,p),debt=debtOf(n,s,p),credit=creditOf(debt,s),scores={AAA:100,AA:85,A:70,BBB:55,BB:38,B:20,CCC:0};
-  const mon=clamp(0.35*clamp(100-(infl-2)*8,0,100)+0.30*clamp(100-(debt-30)*0.6,0,100)+0.35*scores[credit]+(p.centralBankIndependence?12:0)-(p.peoplesBank?8:0)+(p.oilFund?5:0),0,100);
+  const mon=clamp(0.35*clamp(100-(infl-2)*8,0,100)+0.30*clamp(100-(debt-30)*0.6,0,100)+0.35*scores[credit]+(p.centralBankIndependence?12:0)-(p.peoplesBank?8:0)+(p.oilFund?5:0)+(typeof cuVaultPts==='function'?cuVaultPts(n,Date.now()):0),0,100);
   return {infl,debt,credit,mon,income:income(s),jobs:unempOf(s,p)};
 }
 function cuPolicyChange(old,n){
@@ -1802,20 +1814,43 @@ COMMIT_HOOKS.push((n,old,now)=>{
 NORM_HOOKS.push((n,d)=>{
   if(Array.isArray(d.cuJournal))n.cuJournal=d.cuJournal.filter(x=>x&&Number.isFinite(x.t)&&typeof x.title==='string'&&typeof x.text==='string').slice(-8).map(x=>({t:x.t,title:x.title.slice(0,180),text:x.text.slice(0,1200)}));
 });
+/* the six monetary laws and what each does to the currency (the Bureau lists them all, in force or not) */
+const CU_LAWS=[['centralBankIndependence','Adds 12 to monetary credibility.'],['peoplesBank','Subtracts 8 from monetary credibility.'],['oilFund','Cuts debt/GDP by 15 percentage points and adds 5 to monetary credibility.'],['priceCaps','Cuts modelled inflation by 0.6 percentage points.'],['cashless','Cuts modelled inflation by 0.3 percentage points.'],['importTariffs','Subtracts 8 from the trade strength factor and cuts usable imports by 20%.']];
+/* one change in a policy signal ("inflation +0.4 percentage points"), green when it helps the currency, red when it
+   hurts, plain when it is neither */
+function cuSigChip(s){
+  const m=/^(.*?) ([+−])\d/.exec(s),cr=/credit rating (\w+) → (\w+)/i.exec(s),o=['CCC','B','BB','BBB','A','AA','AAA'];let k='';
+  if(cr)k=o.indexOf(cr[2])>o.indexOf(cr[1])?'up':'down';
+  else if(m){const g=/monetary credibility|income per person/i.test(m[1])?m[2]==='+':/inflation|debt\/GDP|unemployment/i.test(m[1])?m[2]==='−':null;k=g==null?'':g?'up':'down';}
+  return `<li class="cu-sg ${k}">${esc(s)}</li>`;
+}
+/* The X at work: today's strength, the four figures behind monetary credibility with where to change each, the
+   monetary laws as a checklist and the policy signals as a timeline (the reasoning sits in a fold below the figures) */
 function cuConnections(n,e,now){
-  const a=cuPolicySignal(n),c=cuOf(n),cf=cuCounterfeit(myId(),n,now),mon=clamp(a.mon-(cf?cf.penalty:0),0,100);
-  const laws=[['centralBankIndependence','An independent central bank adds 12 to monetary credibility.'],['peoplesBank','The People’s Bank subtracts 8 from monetary credibility.'],['oilFund','The oil fund reduces debt/GDP by 15 percentage points and adds 5 to monetary credibility.'],['priceCaps','Price caps reduce modelled inflation by 0.6 percentage points.'],['cashless','Cashless payments reduce modelled inflation by 0.3 percentage points.'],['importTariffs','Import tariffs subtract 8 from the trade strength factor and reduce usable imports by 20%.']].filter(([k])=>n.policies[k]);
+  const a=cuPolicySignal(n),c=cuOf(n),cf=cuCounterfeit(myId(),n,now),mon=clamp(a.mon-(cf?cf.penalty:0),0,100),pol=n.policies||{};
+  const go=(t,l)=>`<button type="button" class="linkish small" data-act="go" data-v="government" data-gv-tab="${t}">${l}</button>`;
+  const tile=(l,v,s,lk)=>`<li class="cu-tile"><span class="cu-tile-l">${l}</span><span class="cu-tile-v">${v}</span><span class="cu-tile-s">${s}</span>${lk}</li>`;
+  const tiles=tile('Monetary credibility',`${mon.toFixed(1)}<small>/100</small>`,`${cf?'After counterfeit checks. ':''}10% of the prestige target`,go('laws','Change it in Laws'))
+    +tile('Inflation',`${a.infl.toFixed(1)}%`,'Price caps and cashless payments lower it',go('laws','Change it in Laws'))
+    +tile('Public debt',`${a.debt.toFixed(1)}%<small> of GDP</small>`,'Welfare spending, tax and prosperity move it',go('budget','Change it in the Budget'))
+    +tile('Credit rating',esc(a.credit),'Follows debt, prosperity and corruption',go('budget','Change it in the Budget'));
+  const laws=CU_LAWS.map(([k,t])=>{const on=!!pol[k];return `<li class="${on?'on':''}"><span class="cu-law-m" aria-hidden="true">${on?'✓':''}</span><span><b>${esc(POLICIES[k]?POLICIES[k][0]:k)}</b> <span class="cu-law-st">${on?'In force':'Not in force'}</span><br><span class="hint">${esc(t)}</span></span></li>`;}).join('');
   const reports=(n.cuJournal||[]).slice().reverse();
-  return `<section class="section cu-connections paper"><h2 class="h2">The ${esc(c.nm)} at work</h2>
-    <p>Today’s published economic strength: <b>${e?Math.round(e.s)+'/100':'awaiting its first rating'}</b>. New resource quotes use the difference between your strength and your partner’s, up to 8% either way. A stronger currency buys imports with fewer exports; a weaker one makes exports cheaper for foreign buyers. Signed daily quantities stay fixed.</p>
-    <p><button class="btn ghost" data-act="go" data-v="trade" data-t="floor">Negotiate resource trade</button> <button class="btn ghost" data-act="go" data-v="intel">Open Intelligence</button></p>
-    ${cf?`<p class="war-msg"><b>Counterfeit alert.</b> Verification adds ${Math.round(cf.risk*1000)/10}% to new import quotes until ${esc(awayWhen(cf.until))}. Monetary credibility is temporarily reduced by ${cf.penalty} points. ${n.policies.counterIntel?'Counter-Intelligence is halving both effects.':'Counter-Intelligence halves both effects and makes agents easier to expose.'}${nbCfNote(n)} Multiple incidents cannot increase the penalty.</p>`:''}
-    <h3 class="lbl-h" style="margin-top:20px">Policy and confidence</h3>
-    <p>Current policy signal: <b>${mon.toFixed(1)}/100 monetary credibility</b>${cf?' after counterfeit checks':''}. Inflation ${a.infl.toFixed(1)}%; public debt ${a.debt.toFixed(1)}% of GDP; credit rating ${esc(a.credit)}. This factor contributes 10% of the prestige target. The daily publication also weighs institutions, growth, trade and your track record, and changes gradually.</p>
-    <p class="hint">Welfare spending enters the debt calculation; tax, prosperity and corruption affect debt and credit. Edicts change these figures and the laws below. Note artwork and currency names give no economic or security bonus.</p>
-    ${laws.length?`<ul>${laws.map(([,t])=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<p class="hint">No special monetary laws are in force.</p>'}
-    <h3 class="lbl-h" style="margin-top:20px">Recent policy signals</h3>
-    ${reports.length?`<ul class="cu-miles">${reports.map(r=>`<li><span class="tl-y">${esc(fmtDate(r.t))}</span><span><b>${esc(r.title)}</b><br>${esc(r.text)}</span></li>`).join('')}</ul>`:'<p class="hint">Decisions that change monetary credibility, prices, debt, income or employment will appear here.</p>'}
+  return `<section class="section paper fxb-card cu-connections" id="fxb-work"><h2 class="h2">The ${esc(c.nm)} at work</h2>
+    <p>Today’s published economic strength: <b>${e?Math.round(e.s)+'/100':'awaiting its first rating'}</b>. It sets the terms of new resource quotes, up to 8% either way.</p>
+    <p class="cu-work-acts"><button class="btn ghost" data-act="go" data-v="trade" data-t="floor">Negotiate resource trade</button> <button class="btn ghost" data-act="go" data-v="intel">Open Intelligence</button></p>
+    ${cf?`<p class="war-msg"><b>Counterfeit alert.</b> Verification adds ${Math.round(cf.risk*1000)/10}% to new import quotes until ${esc(awayWhen(cf.until))}. Monetary credibility is temporarily reduced by ${cf.penalty} points. ${pol.counterIntel?'Counter-Intelligence is halving both effects.':'Counter-Intelligence halves both effects and makes agents easier to expose.'}${nbCfNote(n)} Multiple incidents cannot increase the penalty.</p>`:''}
+    <h3 class="lbl-h">Policy and confidence</h3>
+    <ul class="cu-tiles">${tiles}</ul>
+    <details class="cu-more"><summary>How the policy signal works</summary>
+      <p>Current policy signal: <b>${mon.toFixed(1)}/100 monetary credibility</b>${cf?' after counterfeit checks':''}. Inflation ${a.infl.toFixed(1)}%; public debt ${a.debt.toFixed(1)}% of GDP; credit rating ${esc(a.credit)}. This factor contributes 10% of the prestige target. The daily publication also weighs institutions, growth, trade and your track record, and changes gradually.</p>
+      <p>New resource quotes use the difference between your strength and your partner’s, up to 8% either way. A stronger currency buys imports with fewer exports; a weaker one makes exports cheaper for foreign buyers. Signed daily quantities stay fixed.</p>
+      <p class="hint">Welfare spending enters the debt calculation; tax, prosperity and corruption affect debt and credit. Edicts change these figures and the laws below. Note artwork and currency names give no economic or security bonus.</p></details>
+    <h3 class="lbl-h">Monetary laws</h3>
+    <ul class="cu-laws">${laws}</ul>
+    <p>${go('laws','Open the laws')}</p>
+    <h3 class="lbl-h">Recent policy signals</h3>
+    ${reports.length?`<ol class="cu-tl">${reports.map(r=>{const t=String(r.text).replace(/\.$/,''),parts=t.indexOf('; ')>0?t.split('; '):[t];return `<li><span class="tl-y">${esc(fmtDate(r.t))}</span><div><b>${esc(r.title)}</b><ul class="cu-sgs">${parts.map(cuSigChip).join('')}</ul></div></li>`;}).join('')}</ol>`:'<p class="hint">Decisions that change monetary credibility, prices, debt, income or employment will appear here.</p>'}
   </section>`;
 }
 /* Stable prose selected from the nation's identity, then grounded in its actual policy, industry,

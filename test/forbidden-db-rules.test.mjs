@@ -257,3 +257,22 @@ test('the team answers a tester’s report in the Reach’s own database, and th
   for (const p of ['bugs/' + id, 'known/' + id, 'bugStaff/' + id]) assert.equal((await fetch(rest('(default)', p), { headers: OWNER })).status, 404, p);
   assert.equal(((await (await fetch(rest('(default)', 'bugLetters/t1/items'), { headers: OWNER })).json()).documents || []).length, 0);
 });
+
+/* the Citadel Ares numbers (#785; functions/ca-config.js): in the Reach every part is on, so a test account whose holder
+   has the role reads each part's numbers there, and writes none; nobody else gets past the wall */
+test('the Citadel Ares numbers: in the Reach a test account reads every part’s, writes none; in (default) only an admin while off', async () => {
+  const d = { v: 2, t: 1 };
+  await seed(FR_DB, { 'caCfg/ca1': d, 'caCfg/di1': d, 'caCfgSrv/all': d });
+  await seed('(default)', { 'caCfg/ca1': d });
+  await assertSucceeds(getDoc(doc(C.test.fr, 'caCfg/ca1')));
+  await assertSucceeds(getDoc(doc(C.test.fr, 'caCfg/di1')));
+  await assertSucceeds(getDoc(doc(C.admin.fr, 'caCfg/ca1')));
+  await assertFails(getDoc(doc(C.test.fr, 'caCfg/zz')), 'no such part, even in the Reach');
+  await assertFails(setDoc(doc(C.test.fr, 'caCfg/ca1'), { v: 3 }));
+  await assertFails(setDoc(doc(C.admin.fr, 'caCfg/ca1'), { v: 3 }), 'the server writes them, admins included');
+  await assertFails(getDoc(doc(C.test.fr, 'caCfgSrv/all')), 'the server-only part is nobody’s');
+  for (const who of REFUSED) await assertFails(getDoc(doc(C[who].fr, 'caCfg/ca1')), who + ' is outside the wall');
+  await assertFails(getDoc(doc(C.test.def, 'caCfg/ca1')), 'a test account in the real database: the switch is off');
+  await assertFails(getDoc(doc(C.player.def, 'caCfg/ca1')));
+  await assertSucceeds(getDoc(doc(C.admin.def, 'caCfg/ca1')));
+});

@@ -1,0 +1,150 @@
+/* Deployment Operations (game/parts/js/2026-12-12-deploy-ops.js): the release train's control room, prefix dop- */
+.dop-sync b{color:var(--down)}
+.dop-sync .linkish{font-size:12.5px}
+.dop-nav{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 18px;padding:8px 0;border-bottom:1px solid var(--rule);background:var(--sheet);font-size:13px}
+.dop-nav a{color:var(--ink-2);text-decoration:none;padding:4px 0}
+.dop-nav a:hover,.dop-nav a:focus-visible{color:var(--accent);text-decoration:underline}
+.dop-msg{margin:0 0 14px;padding:10px 12px;border-left:3px solid var(--accent);background:var(--sheet-2);font-size:13.5px}
+.dop-sec{margin:34px 0 0;scroll-margin-top:52px}
+.dop-sec>.h2{font-size:22px}
+.dop-sec>.hint{margin-top:-6px;max-width:80ch}
+.dop-sec .lbl-h{margin:20px 0 10px}
+.dop-ok{color:var(--up)}
+.dop-bad{color:var(--down)}
+.dop-edr{font-family:var(--f-mono);font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.dop-plain{margin:0;padding:0 0 0 18px;font-size:13.5px;line-height:1.55}
+.dop-plain li+li{margin-top:3px}
+.dop-cols{columns:2 320px;column-gap:28px}
+.dop-sec code,.dop-four code{overflow-wrap:anywhere}
+
+/* states: one chip for trains, pull requests and the system */
+.dop-chip{--c:var(--accent);display:inline-flex;align-items:center;gap:6px;padding:2px 9px 2px 8px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);border-radius:999px;
+  background:color-mix(in srgb,var(--c) 12%,transparent);color:var(--ink);font:600 12px/1.5 var(--f-body);white-space:nowrap}
+.dop-chip::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c);flex:none}
+.dop-chip.dop-ok{--c:var(--up)}
+.dop-chip.dop-bad{--c:var(--down)}
+.dop-chip.dop-warn{--c:var(--stamp)}
+.dop-chip.dop-wait{--c:var(--ink-3)}
+.dop-chip.dop-run::before{animation:dop-pulse 1.4s ease-in-out infinite}
+@keyframes dop-pulse{50%{opacity:.25}}
+.dop-cmp{display:inline-block;margin:1px 0;padding:0 7px;border-radius:4px;background:var(--sheet-2);border:1px solid var(--rule);font-size:11.5px;line-height:1.7;white-space:nowrap;color:var(--ink-2)}
+.dop-cmp-functions,.dop-cmp-rules,.dop-cmp-indexes,.dop-cmp-reach{border-color:color-mix(in srgb,var(--stamp) 45%,var(--rule));color:var(--ink)}
+
+/* the four answers */
+.dop-four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 8px;scroll-margin-top:52px}
+.dop-q{display:flex;flex-direction:column;gap:8px;min-width:0;padding:15px 16px;border:1px solid var(--rule-2);border-radius:10px;background:var(--sheet)}
+.dop-qk{font:600 11.5px/1.2 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2)}
+.dop-qv{font:600 26px/1.1 var(--f-display);color:var(--ink);overflow-wrap:anywhere}
+.dop-qv .dop-chip{font-size:15px;padding:4px 12px}
+.dop-ql{font-size:13px;line-height:1.45;color:var(--ink-2)}
+
+/* the incident */
+.dop-inc{margin:16px 0 0;padding:16px 18px;border:1px solid var(--down);border-left-width:4px;border-radius:10px;background:color-mix(in srgb,var(--down) 7%,var(--sheet))}
+.dop-inc.warn{border-color:var(--stamp);background:color-mix(in srgb,var(--stamp) 7%,var(--sheet))}
+.dop-inc .eyebrow{margin:0 0 4px;color:var(--down)}
+.dop-inc.warn .eyebrow{color:var(--stamp)}
+.dop-inc .h3{margin:0 0 10px;font:600 19px/1.3 var(--f-display)}
+.dop-inc p{font-size:13.5px;line-height:1.55;margin:0 0 8px}
+.dop-inc-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:12px}
+.dop-inc-g .lbl-h{margin:0 0 6px}
+.dop-err{margin:8px 0;padding:10px 12px;max-height:180px;overflow:auto;border-radius:6px;background:var(--sheet-2);border:1px solid var(--rule);font:12px/1.5 var(--f-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* overview figures */
+.dop-per{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.dop-ks{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px}
+.dop-k{display:flex;flex-direction:column;gap:6px;min-width:0;padding:13px 14px;border:1px solid var(--rule-2);border-radius:10px;background:var(--sheet)}
+.dop-k.dop-bad{border-color:var(--down)}
+.dop-kk{font:600 11px/1.25 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2)}
+.dop-kv{font:600 24px/1.1 var(--f-display);font-variant-numeric:tabular-nums;color:var(--ink);overflow-wrap:anywhere}
+.dop-kv .dop-chip{font-size:13px}
+.dop-kl{font-size:12.5px;line-height:1.45;color:var(--ink-3)}
+.dop-wide{margin-top:10px}
+
+/* the train: a quiet railway line of stations */
+.dop-train{padding:16px 18px;border:1px solid var(--rule-2);border-radius:10px;background:var(--sheet)}
+.dop-train.run{border-color:color-mix(in srgb,var(--accent) 55%,var(--rule-2))}
+.dop-th{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font-size:14px}
+.dop-idle{margin:0 0 12px;font-size:14px}
+.dop-track{--line:var(--rule-2);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:18px 0 6px;padding:0;list-style:none;counter-reset:none}
+.dop-stn{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:22px;text-align:center;font-size:12px;line-height:1.3;min-width:0}
+.dop-stn::before{content:"";position:absolute;top:8px;left:-50%;right:50%;height:4px;background:repeating-linear-gradient(90deg,var(--line) 0 9px,transparent 9px 13px)}
+.dop-stn:first-child::before{display:none}
+.dop-stn.done::before,.dop-stn.now::before,.dop-stn.fail::before{background:var(--ink-3)}
+.dop-stn.done::before{background:var(--up)}
+.dop-dot{position:absolute;top:3px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;border:2px solid var(--line);background:var(--sheet);z-index:1}
+.dop-stn.done .dop-dot{border-color:var(--up);background:var(--up)}
+.dop-stn.now .dop-dot{border-color:var(--accent);background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent);animation:dop-pulse 1.6s ease-in-out infinite}
+.dop-stn.fail .dop-dot{border-color:var(--down);background:var(--down)}
+.dop-stn.skip{opacity:.55}
+.dop-stn b{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.dop-stn .hint{font-size:11.5px}
+.dop-prog{height:4px;margin:6px 0 12px;border-radius:2px;background:var(--track);overflow:hidden}
+.dop-prog i{display:block;height:100%;background:var(--accent);border-radius:inherit;transition:width .6s}
+.dop-dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin:12px 0;font-size:13.5px;line-height:1.5}
+.dop-dl dt{color:var(--ink-3);font-size:12.5px}
+.dop-dl dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.dop-parts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.dop-part{display:flex;flex-direction:column;gap:2px;padding:9px 11px;border:1px solid var(--rule);border-radius:8px;font-size:12.5px;background:var(--sheet-2)}
+.dop-part b{font-size:13.5px}
+.dop-part.ok b{color:var(--up)}
+.dop-part.failed{border-color:var(--down)}
+.dop-part.failed b{color:var(--down)}
+.dop-part.running{border-color:var(--accent)}
+
+/* queue and history tables */
+.dop-left{font-size:14px;margin:0 0 6px}
+.dop-none{font-size:14px}
+.dop-tbl td{vertical-align:top;font-size:13px}
+.dop-tbl td:first-child,.dop-tbl .dop-nw{white-space:nowrap}
+.dop-hist .dop-cmp{font-size:11px}
+.dop-hist tr.open td{border-bottom-color:transparent}
+.dop-detrow>td{padding:0 0 14px!important;background:var(--sheet-2)}
+.dop-filters{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 8px}
+.dop-filters .input{flex:1 1 260px;max-width:420px;min-height:38px}
+.dop-fchips{display:flex;flex-wrap:wrap;gap:6px}
+.dop-cmp-box{margin:16px 0 0}
+.dop-cmp-box summary,.dop-how summary{cursor:pointer;font-size:13.5px;color:var(--ink-2)}
+.dop-cmp-box .row{gap:12px;flex-wrap:wrap;margin:10px 0}
+.dop-cmp-box label{display:flex;align-items:center;gap:8px;font-size:13px}
+.dop-cmp-box select{max-width:320px}
+.dop-cmp-out p{font-size:13.5px}
+.dop-how{margin:14px 0 0}
+.dop-how .hint,.dop-how ul{margin-top:8px;max-width:85ch}
+.dop-det{padding:14px 16px}
+.dop-det .hint,.dop-inc .hint,.dop-train .hint{white-space:normal}
+.dop-det-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px}
+.dop-tl{margin:0;padding:0 0 0 16px;border-left:2px solid var(--rule-2);list-style:none;font-size:13px;line-height:1.45}
+.dop-tl li{position:relative;padding:0 0 9px}
+.dop-tl li::before{content:"";position:absolute;left:-22px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--ink-3)}
+.dop-tl time{display:block;font:500 11.5px/1.3 var(--f-mono);color:var(--ink-3)}
+
+/* activity */
+.dop-feed{margin:0;padding:0;list-style:none;max-height:420px;overflow:auto;border-top:1px solid var(--rule)}
+.dop-feed li{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;padding:8px 2px;border-bottom:1px solid var(--rule);font-size:13px;line-height:1.45}
+.dop-feed time{font:500 11.5px/1.6 var(--f-mono);color:var(--ink-3)}
+.dop-feed .dop-f-fail span{color:var(--down)}
+.dop-feed .dop-f-arrive span,.dop-feed .dop-f-verify span{color:var(--up)}
+.dop-feed .dop-f-control span{font-weight:600}
+
+/* controls */
+.dop-ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dop-c{padding:14px 16px;border:1px solid var(--rule-2);border-radius:10px;background:var(--sheet)}
+.dop-c .lbl-h{margin:0 0 6px}
+.dop-c .hint{margin:0 0 10px;line-height:1.5}
+.dop-ask{margin-top:12px}
+.dop-ask .input{width:100%;margin:4px 0 10px}
+
+@media (max-width:1000px){.dop-four{grid-template-columns:repeat(2,minmax(0,1fr))}.dop-inc-g,.dop-det-g{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){
+  .dop-four,.dop-ctl,.dop-parts{grid-template-columns:minmax(0,1fr)}
+  .dop-track{grid-template-columns:minmax(0,1fr);gap:0}
+  .dop-stn{flex-direction:row;align-items:baseline;gap:10px;padding:0 0 12px 28px;text-align:left}
+  .dop-stn::before{display:block;top:12px;bottom:-4px;left:8px;right:auto;width:4px;height:auto;background:repeating-linear-gradient(180deg,var(--line) 0 9px,transparent 9px 13px)}
+  .dop-stn:first-child::before{display:block}
+  .dop-stn:last-child::before{display:none}
+  .dop-dot{top:2px;left:3px;margin-left:0}
+  .dop-feed li{grid-template-columns:minmax(0,1fr);gap:2px}
+  .dop-dl{grid-template-columns:minmax(0,1fr)}
+  .dop-dl dt{margin-top:6px}
+}
+@media (prefers-reduced-motion:reduce){.dop-chip.dop-run::before,.dop-stn.now .dop-dot{animation:none}.dop-prog i{transition:none}}

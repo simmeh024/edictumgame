@@ -318,6 +318,28 @@ await until(async () => (await view(P)) === 'trade', 15000);
 check('the switch takes the tester into the Reach', await press(P, '.side-foot .fr-sw [data-v="fr"]', 'the switch in'));
 await ready(P);
 check('to the test nation that is already there, not a new one', await until(async () => (await reg(P)) === FR && (await who(P)).nation === 'Testerland', 30000) && (await who(P)).uid === frUid, JSON.stringify(await who(P)));
+/* the Citadel Ares numbers (#785; docs/ca-config.md): the Reach's page follows its part's numbers, and an admin changes
+   them in the portal (Numbers › Citadel Ares numbers, a lazy page), which reaches the open page at once */
+const cfgOf = p => p.evaluate(() => { const C = window.EDICTUM_PROBE.caCfg; return { drill: C.caCfg('drill.minutes'), bases: C.caCfg('bases.popFor'), spread: C.caCfg('battle.spread'), v: C.caCfgV('ca1'), on: Object.keys(C.CACFG.off), reads: C.CACFG.reads, err: C.CACFG.err }; });
+check('in the Reach the page follows Citadel Ares 1’s numbers, with the defaults it was built with', await until(async () => { const c = await cfgOf(P); return c.on.join() === 'ca1' && c.reads >= 1 && c.drill === 10 && c.bases === undefined && !c.err; }, 20000), JSON.stringify(await cfgOf(P)));
+await goTo(O, 'admin-cacfg');
+check('Numbers › Citadel Ares numbers lists every number, the one players must not see marked so', await until(async () => !!(await O.$('tr[data-cfga-row="drill.minutes"]')) && !!(await O.$('tr[data-cfga-row="battle.spread"] .cfga-sec')), 20000), await text(O, 'main'));
+check('from a long-cached file of its own', await O.evaluate(() => [...document.scripts].some(s => /\/assets\/lazy-cacfg\.[0-9a-f]{10}\.js$/.test(s.src))));
+await O.fill('#cfga-drill-minutes', '20');
+await O.fill('#cfga-bases-popFor', '10000000, 25000000');
+await O.fill('#cfga-battle-spread', '0.3');
+await O.fill('#cfga-note', 'Tried in the Reach');
+const cfgTyped = () => O.evaluate(() => JSON.stringify({ edit: window.EDICTUM_PROBE.caCfg.CFGA.edit, fields: [...document.querySelectorAll('.cfga-in')].map(i => [i.dataset.cfga, i.value]), focus: document.activeElement && document.activeElement.id }));
+check('the save bar counts the three changes', await until(async () => /3 changes not saved yet/.test(await text(O, '#cfga-save')), 5000), (await text(O, '#cfga-save')) + ' ' + (await cfgTyped()));
+await O.click('[data-act="cfga-save"]');
+check('saving makes the next version, logged with the note', await until(async () => /Saved as version \d+: 3 numbers changed/.test(await text(O, '#cfga-save')) && /Tried in the Reach/.test(await text(O, '.cfga-log tbody tr:first-child')), 20000), await text(O, 'main'));
+check('the tester’s open page has the new numbers at once, and never the one players must not see', await until(async () => { const c = await cfgOf(P); return c.drill === 20 && JSON.stringify(c.bases) === '[10000000,25000000]' && c.spread === undefined; }, 20000), JSON.stringify(await cfgOf(P)));
+check('nor is it in the Reach’s copy the page reads', await P.evaluate(async () => { const s = await G.S.db.doc('caCfg/ca1').get(); const o = s.exists ? s.data().over : null; return !!o && o['drill.minutes'] === 20 && !('battle.spread' in o); }));
+await O.screenshot({ path: OUT + '/ca-config-portal.png', fullPage: true });
+/* back to the defaults, through the portal's own op, so the suite goes on as it was built */
+const vNow = await O.evaluate(() => { const m = /Version (\d+)/.exec(document.querySelector('#cfga-ver')?.textContent || ''); return m ? +m[1] : 0; });
+await O.evaluate(base => window.claude.use('admin').then(a => a.request({ op: 'caCfgSet', base, set: { 'drill.minutes': null, 'bases.popFor': null, 'battle.spread': null }, note: 'Back after the test' })), vNow);
+check('and back to the defaults, which the page hears too', await until(async () => { const c = await cfgOf(P); return c.drill === 10 && c.bases === undefined; }, 20000), JSON.stringify(await cfgOf(P)));
 check('where the admin’s grant waiting for it is taken at once, with a line in its record', await until(() => P.evaluate(() => (G.S.nation.log || []).some(l => l.k === 'frgift' && /5 gold bars/.test(l.a))), 25000));
 check('and a tester’s banner has no tester tools', !(await P.$('.fr-bar [data-act="frt-go"]')));
 await goTo(P, 'region');
@@ -452,6 +474,25 @@ await goTo(P, 'issues');
 await until(async () => (await view(P)) === 'issues', 15000);
 const deskNow = await P.evaluate(() => ({ dn: (G.S.nation.inbox || []).length, gap: window.EDICTUM_PROBE.fbr.regMs((G.S.nation.freq || 30) * 60000) }));
 check('the desk of a test session fills at the region\'s pace, not the world\'s', deskNow.dn > 0 && deskNow.gap === Math.round((fast.freq || 30) * 60000 / 4), JSON.stringify(deskNow));
+/* a road built in there takes a quarter of its length too, and the record keeps it when it is read again (bug report
+   FR-VIT-HWCM, 13 Dec 2026: the tester's roads and bridge were all gone once the page read the record again, because
+   mpRouteShape asked for the full length on the real clock). It is stamped as the page's builders stamp one
+   (mpBuildRoute: d = now + regMs(steps × 15 minutes)), on two hexes of land side by side: the record's normaliser asks
+   for a route's shape, not for a city at its end. */
+const roadIn = await P.evaluate(() => {
+  const M = G.HMB().MAP, f = window.EDICTUM_PROBE.fbr; let a = -1, b = -1;
+  for (let c = 0; c < M.N && a < 0; c++) if (M.T[c] >= 2) for (let k = 0; k < 6; k++) { const x = M.nbr[c * 6 + k]; if (x >= 0 && M.T[x] >= 2) { a = c; b = x; break; } }
+  const now = Date.now(), r = { id: 'net-e2e-reach', k: 'road', a, b, path: [a, b], t: now, d: now + f.regMs(15 * 60000), reg: G.S.nation.reg };
+  const n = G.clone(G.S.nation); n.infra = [r]; G.commit(n); G.PG.saveSoon();
+  return { r, shaped: !!window.EDICTUM_PROBE.frNet.mpRouteShape(r) };
+});
+check('a road of the Reach is a quarter of an hour a hex, and has the shape of a route', roadIn.r.a >= 0 && roadIn.r.d - roadIn.r.t === 225000 && roadIn.shaped, JSON.stringify(roadIn));
+check('the road is saved', await until(() => P.evaluate(() => !G.S.nation._dirty && (G.S.nation.infra || []).some(r => r.id === 'net-e2e-reach')), 20000));
+await P.reload(); await ready(P);
+await until(async () => (await reg(P)) === FR && (await who(P)).in === true, 30000);
+await sleep(3000);
+const roadAfter = await P.evaluate(() => (G.S.nation.infra || []).map(r => r.id + ':' + r.reg));
+check('and is still in the test nation’s record after the page reads it again', roadAfter.includes('net-e2e-reach:' + FR), JSON.stringify(roadAfter));
 /* the way home is on the Reach's own page, where the tester came in */
 await goTo(P, 'forbidden');
 await until(async () => (await view(P)) === 'forbidden' && !!(await P.$('[data-act="fbr-leave"]')), 15000);
@@ -576,7 +617,7 @@ const realId = await Q.evaluate(() => window.claude.use('bugs').then(a => a.send
 check('a real player reports a bug at home, as ever', /^VIT-[A-Z0-9]{5}$/.test(String(realId)) && !!(await defGet('bugs/' + realId)), String(realId));
 await goTo(O, 'admin-bugs');
 await until(async () => (await view(O)) === 'admin-bugs', 15000);
-const listed = () => O.evaluate(() => [...document.querySelectorAll('#dk-rows .dk-r')].map(tr => ({ t: tr.dataset.id || '', fr: tr.classList.contains('fr') && !!tr.querySelector('.fr-bug-tag') })));
+const listed = () => O.evaluate(() => [...document.querySelectorAll('#dk-rows .dk-r')].map(tr => ({ t: tr.dataset.id || '', fr: tr.classList.contains('dk-fr') && !!tr.querySelector('.fr-bug-tag') })));
 const both = async () => { const l = await listed(); return l.some(x => x.t.startsWith(tid) && x.fr) && l.some(x => x.t.startsWith(realId) && !x.fr); };
 check('the portal lists the tester’s report beside the real one, wearing the Reach’s tag', await until(async () => {
   if (await both()) return true;
@@ -602,9 +643,12 @@ await O.screenshot({ path: OUT + '/forbidden-bug-portal.png', fullPage: true });
 const frList = path => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/forbidden/documents/${path}`, { headers: OWNER }).then(r => r.json()).then(j => j.documents || []);
 const defList = path => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`, { headers: OWNER }).then(r => r.json()).then(j => j.documents || []);
 /* from before the team answers, the tester's page keeps every notice it shows, and where the shim's mark of what the
-   player was told is written (CI 12 Dec 2026, PRs #1083 and #1089: the mark was already set before the reload) */
+   player was told is written (CI 12 Dec 2026, PRs #1083 and #1089: the mark was already set before the reload). The
+   game's own #toast and the shim's (src/shim.js toast: a div.toast of its own, no id) both: the shim's notice of the fix
+   comes 7 s after a load, so when the tester's page was loaded just before the team answered, it is told then, before
+   the reload, by the shim's toast (CI 13 Dec 2026, PR #1104: the mark set by bugsCheck, no #toast, check failed) */
 const watchTester = () => { window.__toastsEarly = []; window.__bugSeenBy = [];
-  const t = () => { const e = document.getElementById('toast'); if (e && !e.hidden) window.__toastsEarly.push(e.textContent); };
+  const t = () => { for (const e of new Set([document.getElementById('toast'), ...document.querySelectorAll('.toast')])) if (e && !e.hidden && e.textContent && !window.__toastsEarly.includes(e.textContent)) window.__toastsEarly.push(e.textContent); };
   new MutationObserver(t).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
   const set = Storage.prototype.setItem;
   Storage.prototype.setItem = function (k, v) { if (/^edictum\.bugs/.test(String(k))) window.__bugSeenBy.push(k + '=' + v + ' @' + Date.now() + ' ' + String(new Error().stack || '').split('\n').slice(2, 6).map(x => x.trim()).join(' < ')); return set.apply(this, arguments); };

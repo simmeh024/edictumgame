@@ -152,7 +152,7 @@ function aoDlg(id,head,body,foot){
   const k=id==='ao-train'?'train':'space';
   d.addEventListener('close',()=>{clearInterval(d._tick);d.remove();
     if(!document.activeElement||document.activeElement===document.body){const c=document.querySelector(`[data-act="adm-kpi"][data-k="${k}"]`);if(c)c.focus({preventScroll:true});}},{once:true});
-  d.addEventListener('click',e=>{const t=e.target;if(t===d||t.closest('[data-aod-close]')||t.closest('[data-act="admin-inspect"]'))d.close();});
+  d.addEventListener('click',e=>{const t=e.target;if(t===d||t.closest('[data-aod-close]')||t.closest('[data-act="admin-inspect"]')||t.closest('[data-act="adm-tab"]'))d.close();});
   d.showModal();try{d.querySelector('#'+id+'-h').focus({preventScroll:true});}catch(e){}
   return d;
 }
@@ -177,7 +177,7 @@ function aoSpaceOpen(){
 /* the release train: what is on it, when it leaves, what is live */
 function aoTrainOpen(){
   const d=aoDlg('ao-train',`<p class="eyebrow">Release train</p><h2 id="ao-train-h" tabindex="-1">${aoTrainHead()}</h2>`,aoTrainBody(),
-    `<a class="btn ghost small" data-aot-cmp href="${aoCmp()}" target="_blank" rel="noopener noreferrer">Compare on GitHub ↗</a><button type="button" class="btn ghost small" data-aot-again>Check again</button>`);
+    `<button type="button" class="btn ghost small" data-act="adm-tab" data-v="admin-deploy">Deployment Operations</button><a class="btn ghost small" data-aot-cmp href="${aoCmp()}" target="_blank" rel="noopener noreferrer">Compare on GitHub ↗</a><button type="button" class="btn ghost small" data-aot-again>Check again</button>`);
   if(!d)return;
   d.addEventListener('click',e=>{if(e.target.closest('[data-aot-again]'))aoTrainLoad(true);});
   /* the time left, and a fresh look once the train has left */

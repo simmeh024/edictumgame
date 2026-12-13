@@ -60,7 +60,7 @@ achDef('spy','obs-cov','o','The Shadow State','Carry out 1,500 covert operations
 /* a region's name from its id, or nothing */
 const ctRegName=rg=>{try{const R=REGIONS.find(R=>R.id===rg);return R?R.name:'';}catch(e){return '';}};
 const CT_RULES={START:Date.UTC(2026,11,5,12),WEEK:7*DAY,ENTER_MS:3.5*DAY,VOTE_MS:3*DAY,CATS:['sedes','scutum','vexillum','scriptura','moneta','persona','diploma'],VOTES:3,PRIZES:[300,150,75],CLUB_DAYS:7,PAGE:24,VOTE_AGE:DAY};
-const CT_KEYS={sedes:['ofc','flag','cz','rpt','ruler','seed','name','founded','la','ach','ofu'],scutum:['cz','motto','scr','seed','name','animal'],vexillum:['flag'],scriptura:['scr','seed','name'],
+const CT_KEYS={sedes:['ofc','flag','cz','rpt','ruler','seed','name','founded','la','ach','ofu','m400','m500','ny27'],scutum:['cz','motto','scr','seed','name','animal'],vexillum:['flag'],scriptura:['scr','seed','name'],
   moneta:['cur','cuF','cuI','scr','name','seed','leader','ruler','capital','animal','motto','flag','founded','sport','cz','rpt','cab','la','cities','sp'],persona:['rpt','cpt','cdc','cz','ruler','seed','name','founded','la','flag','cab'],diploma:['pp','name','pretitle','flag','cz','founded','demonym','capital','seed']};
 const CT_CAT={
   sedes:{l:'Sedes Potestatis',e:'Seat of Power',d:'A seat of power: your own office, or any of the thirteen rooms decorated just for Certamen. The room, its floor and walls, the furniture you placed, the flags, arms and leader on show.',k:'Judge the room as a whole: the mood, the arrangement and the care in the details.',go:'nation',gol:'Redecorate on your nation’s page'},
