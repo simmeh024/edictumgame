@@ -49,9 +49,10 @@ const CODE = sig => [
 
 /* the browser: one stand-in IndexedDB (rlfDB's kv store) and localStorage, shared by the pages opened in it */
 function browserKit() {
-  const kv = new Map(), store = {}, idle = [];
-  const db = { transaction: () => { const t = { objectStore: () => ({ put: (v, k) => { kv.set(k, structuredClone(v)); setTimeout(() => t.oncomplete && t.oncomplete(), 0); } }) }; return t; } };
-  return { kv, store, idle, db };
+  const kv = new Map(), store = {}, idle = [], busy = { n: 0 };
+  /* a put is kept at once and completes on a later turn, as IndexedDB's does; busy counts those still to complete */
+  const db = { transaction: () => { const t = { objectStore: () => ({ put: (v, k) => { kv.set(k, structuredClone(v)); busy.n++; setTimeout(() => { busy.n--; if (t.oncomplete) t.oncomplete(); }, 0); } }) }; return t; } };
+  return { kv, store, idle, db, busy };
 }
 /* a page in browser B at the world W ({phase, hemi, host: [weeks]}): the nations as the region makes them, and the
    stub's early read of what was kept (unless read is false: it came too late) */
@@ -66,8 +67,15 @@ function openPage(B, { sig = 'test-sig', region = 'meridian', world = {}, nation
     () => Promise.resolve(B.db), structuredClone, { id: region }, NPC, W);
   return { ...k, win, W };
 }
-/* run the page's quiet-time work (npcKeep), then let the stand-in's transaction complete */
-async function quiet(B) { while (B.idle.length) B.idle.shift()(); await new Promise(r => setTimeout(r, 5)); }
+/* run the page's quiet-time work (npcKeep), then let the stand-in's transactions complete: waited for, not timed, since
+   on a busy runner the put's completion can come after a fixed few milliseconds (it did, 13 December 2026) */
+async function quiet(B) {
+  while (B.idle.length) B.idle.shift()();
+  const tick = () => new Promise(r => setTimeout(r, 5));
+  await tick();
+  for (let i = 0; B.busy.n > 0 && i < 400; i++) await tick();
+  assert.equal(B.busy.n, 0, 'the stand-in completed every put');
+}
 const at = d => EPOCH + d * DAY;
 
 test('a page that takes up kept days holds the nations, npcRev and npcNext a replay from day 0 gives', async () => {

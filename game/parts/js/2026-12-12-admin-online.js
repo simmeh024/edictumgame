@@ -4,12 +4,14 @@
    zebra stripes (1), a click anywhere on a row opens Inspect (2), the header row stays in view while the list scrolls
    (3), a compact view (4), a dot that says how recently each player was seen (5), columns that sort (8), a search box
    for a nation's name (10), the role and badge pills (14: the team's roles from the lists the game already reads,
-   Founder and Club from the server) and a small chart of the online count over the last hour (20). The chart is
-   drawn from this browser's own checks while the page is open, kept in localStorage for an hour: the server keeps no
-   history of who was online. */
-const AON={q:'',sort:'name',dir:1,compact:false,at:0,got:0};
-const AON_LOG='ed.admOnline.log',AON_COMPACT='ed.admOnline.compact',AON_HOUR=3600000,AON_FRESH=60000,AON_GAP=150000;
-try{AON.compact=localStorage.getItem(AON_COMPACT)==='1';}catch(e){}
+   Founder and Club from the server) and a small chart of the online count (20). The chart first drew the last hour
+   from this browser's own checks while the page was open; since 13 Dec 2026 it draws the last 24 hours from the
+   server's own count every five minutes (functions/online-log.js, on the front page's tick), whether or not anyone
+   has the page open, with this page's latest check as its last point. A pointer over it reads out any point. */
+const AON={q:'',sort:'name',dir:1,compact:false,at:0,got:0,pts:[],end:0,top:4,tip:false};
+const AON_LOG='ed.admOnline.log',AON_COMPACT='ed.admOnline.compact',AON_DAY=86400000,AON_FRESH=60000,AON_GAP=12*60000,AON_H=80;
+/* the hour's log this browser kept before the server counted (AON_LOG) is no longer read: cleared once */
+try{AON.compact=localStorage.getItem(AON_COMPACT)==='1';localStorage.removeItem(AON_LOG);}catch(e){}
 /* the columns that sort, in their order on the page; 'seen' sorts by how long ago, the most recent first */
 const AON_COLS=[['name','Nation'],['seen','Seen'],['reg','Region'],['pg','Page'],['doing','Doing'],['device','Device']];
 const aonKey=s=>String(s==null?'':s).normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase();
@@ -61,38 +63,79 @@ function aonRows(players,o,at){
     return e*dir||a.n.localeCompare(b.n)||String(a.p.uid).localeCompare(String(b.p.uid));
   }).map(r=>r.p);
 }
-/* the hour's samples [time, count], oldest first; one per check */
-function aonLogRead(){try{const a=JSON.parse(localStorage.getItem(AON_LOG)||'[]');return Array.isArray(a)?a.filter(x=>Array.isArray(x)&&x.length===2&&Number.isFinite(x[0])&&Number.isFinite(x[1])&&x[1]>=0):[];}catch(e){return [];}}
-function aonLogAdd(log,at,n){
-  const a=(log||[]).filter(x=>at-x[0]<AON_HOUR&&x[0]!==at);
-  if(Number.isFinite(at)&&Number.isFinite(n)&&n>=0)a.push([at,n]);
-  return a.sort((x,y)=>x[0]-y[0]).slice(-400);
+/* the chart's points [time, count], oldest first: the server's counts over the last day (d.hist: times t and counts
+   n side by side, one every five minutes) and, last, this check's own count */
+function aonDay(d){
+  if(!d)return [];
+  const end=Number(d.at)||0,h=d.hist||{},t=Array.isArray(h.t)?h.t:[],n=Array.isArray(h.n)?h.n:[],pts=[];
+  for(let i=0;i<t.length&&i<n.length;i++){const a=Number(t[i]),c=Number(n[i]);if(Number.isFinite(a)&&Number.isFinite(c)&&c>=0&&a>end-AON_DAY&&a<end)pts.push([a,c]);}
+  pts.sort((x,y)=>x[0]-y[0]);
+  if(Array.isArray(d.players))pts.push([end,d.players.length]);
+  return pts;
 }
-function aonNote(at,n){const a=aonLogAdd(aonLogRead(),at,n);try{localStorage.setItem(AON_LOG,JSON.stringify(a));}catch(e){}return a;}
-/* the chart's line over the hour that ends at 'end', in a W×H box: broken where the page was closed (no check for
-   over AON_GAP), with the peak, the low and the latest count */
+/* the chart's line over the day that ends at 'end', in a W×H box: broken where no count was made for over AON_GAP
+   (the server's tick missed, or before it began), with the peak, the low and the latest count */
 function aonSpark(log,end,W,H){
-  const pts=(log||[]).filter(x=>x[0]>end-AON_HOUR&&x[0]<=end);
-  if(!pts.length)return {n:0,d:'',area:'',peak:null,low:null,now:null};
+  const pts=(log||[]).filter(x=>x[0]>end-AON_DAY&&x[0]<=end);
+  if(!pts.length)return {n:0,d:'',area:'',peak:null,low:null,now:null,pts};
   let peak=pts[0],low=pts[0];for(const x of pts){if(x[1]>=peak[1])peak=x;if(x[1]<low[1])low=x;}
-  const top=Math.max(4,Math.ceil(peak[1]*1.15)),X=t=>+((t-(end-AON_HOUR))/AON_HOUR*W).toFixed(1),Y=n=>+(H-2-n/top*(H-6)).toFixed(1);
+  const top=Math.max(4,Math.ceil(peak[1]*1.15)),X=t=>+((t-(end-AON_DAY))/AON_DAY*W).toFixed(1),Y=n=>+(H-2-n/top*(H-6)).toFixed(1);
   const runs=[];let run=[];
   for(const x of pts){if(run.length&&x[0]-run[run.length-1][0]>AON_GAP){runs.push(run);run=[];}run.push(x);}
   runs.push(run);
   const d=runs.map(r=>r.length===1?`M${X(r[0][0])-1.5} ${Y(r[0][1])}h3`:r.map((x,i)=>(i?'L':'M')+X(x[0])+' '+Y(x[1])).join('')).join('');
   const area=runs.filter(r=>r.length>1).map(r=>`M${X(r[0][0])} ${H}`+r.map(x=>'L'+X(x[0])+' '+Y(x[1])).join('')+`L${X(r[r.length-1][0])} ${H}Z`).join('');
-  return {n:pts.length,d,area,peak,low,now:pts[pts.length-1],top,x:X,y:Y,from:pts[0][0]};
+  return {n:pts.length,d,area,peak,low,now:pts[pts.length-1],top,x:X,y:Y,from:pts[0][0],pts};
 }
 const aonHm=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-function aonChart(log,end){
-  const W=600,H=64,s=aonSpark(log,end,W,H);
-  if(s.n<2)return `<div class="aon-chart empty"><div class="aon-ch-h"><b>Online over the last hour</b><span class="hint">The line fills in while this page is open: one point every 30 seconds.</span></div></div>`;
-  const label=`Online over the last hour: ${s.now[1]} now, peak ${s.peak[1]} at ${aonHm(s.peak[0])}, low ${s.low[1]}.`;
-  return `<div class="aon-chart"><div class="aon-ch-h"><b>Online over the last hour</b><span class="aon-ch-f"><span>now <b>${s.now[1]}</b></span><span>peak <b>${s.peak[1]}</b> at ${esc(aonHm(s.peak[0]))}</span><span>low <b>${s.low[1]}</b></span></span></div>
-    <div class="aon-plot"><svg class="aon-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(label)}"><path class="aon-a" d="${s.area}"/><line class="aon-pk" x1="${s.x(s.from)}" x2="${W}" y1="${s.y(s.peak[1])}" y2="${s.y(s.peak[1])}" vector-effect="non-scaling-stroke"/><path class="aon-l" d="${s.d}" vector-effect="non-scaling-stroke"/></svg><span class="aon-now" style="left:${(s.x(s.now[0])/W*100).toFixed(2)}%;top:${(s.y(s.now[1])/H*100).toFixed(2)}%" aria-hidden="true"></span></div>
-    <div class="aon-ch-x" aria-hidden="true"><span>${esc(aonHm(end-AON_HOUR))}</span><span>30 min ago</span><span>${esc(aonHm(end))}</span></div>
-    <p class="hint aon-ch-n">From this browser’s checks while the page was open; gaps are times it was closed.</p></div>`;
+/* a time on the chart, "yesterday" when it is not the day 'end' is (by the portal's clock, as aonHm) */
+const aonDate=t=>new Date(t).toLocaleDateString('en-GB');
+const aonWhen=(t,end)=>aonHm(t)+(aonDate(t)!==aonDate(end)?' yesterday':'');
+/* the day's 00:00, 06:00, 12:00 and 18:00 by the portal's clock (the staff's zone where one is chosen), oldest first */
+function aonSixes(end){
+  const m=new Date(end).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).match(/(\d+):(\d+)/);
+  if(!m)return [];
+  let h=+m[1]%24,t=end-(+m[2])*60000-end%60000;
+  while(h%6){t-=3600000;h=(h+23)%24;}
+  const out=[];for(;t>end-AON_DAY;t-=6*3600000)out.push(t);
+  return out.reverse();
 }
+function aonChart(log,end,from){
+  const W=600,H=AON_H,s=aonSpark(log,end,W,H),head='<b>Online over the last 24 hours</b>';
+  AON.pts=s.pts;AON.end=end;AON.top=s.top||4;
+  if(s.n<2)return `<div class="aon-chart empty"><div class="aon-ch-h">${head}<span class="hint">The server counts who is online every five minutes, whether or not this page is open; the line starts with its first count.</span></div></div>`;
+  const label=`Online over the last 24 hours: ${s.now[1]} now, peak ${s.peak[1]} at ${aonWhen(s.peak[0],end)}, low ${s.low[1]}.`;
+  const pc=t=>((t-(end-AON_DAY))/AON_DAY*100).toFixed(2),six=aonSixes(end);
+  const grid=six.map(t=>`<line class="aon-g" x1="${s.x(t)}" x2="${s.x(t)}" y1="0" y2="${H}" vector-effect="non-scaling-stroke"/>`).join('');
+  /* the hour marks, and the two ends where no mark is close */
+  const near=f=>six.some(t=>Math.abs(+pc(t)-f)<9);
+  const ticks=(near(0)?'':'<span class="aon-x0" style="left:0%">24 h ago</span>')+six.map(t=>`<span style="left:${pc(t)}%">${esc(aonHm(t))}</span>`).join('')+(near(100)?'':'<span class="aon-x1" style="left:100%">now</span>');
+  const began=Number(from)>end-AON_DAY?` Counting began ${esc(aonWhen(Number(from),end))}; the day fills in from there.`:'';
+  return `<div class="aon-chart"><div class="aon-ch-h">${head}<span class="aon-ch-f"><span>now <b>${s.now[1]}</b></span><span>peak <b>${s.peak[1]}</b> at ${esc(aonWhen(s.peak[0],end))}</span><span>low <b>${s.low[1]}</b></span></span></div>
+    <div class="aon-plot"><svg class="aon-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(label)}">${grid}<path class="aon-a" d="${s.area}"/><line class="aon-pk" x1="${s.x(s.from)}" x2="${W}" y1="${s.y(s.peak[1])}" y2="${s.y(s.peak[1])}" vector-effect="non-scaling-stroke"/><path class="aon-l" d="${s.d}" vector-effect="non-scaling-stroke"/></svg><span class="aon-now" style="left:${(s.x(s.now[0])/W*100).toFixed(2)}%;top:${(s.y(s.now[1])/H*100).toFixed(2)}%" aria-hidden="true"></span><span class="aon-cur" hidden aria-hidden="true"></span><span class="aon-tip" hidden aria-hidden="true"></span></div>
+    <div class="aon-ch-x" aria-hidden="true">${ticks}</div>
+    <p class="hint aon-ch-n">Counted by the server every five minutes, whether or not this page is open; a gap is a time no count was made.${began}</p></div>`;
+}
+/* the point nearest the pointer, read out above the line: its time and count; nothing in a gap */
+function aonTipAt(pts,end,f){
+  const t=end-AON_DAY+Math.min(1,Math.max(0,f))*AON_DAY;let b=null;
+  for(const p of pts||[])if(!b||Math.abs(p[0]-t)<Math.abs(b[0]-t))b=p;
+  return b&&Math.abs(b[0]-t)<=AON_GAP/2?b:null;
+}
+function aonTip(pl,x){
+  const tip=pl.querySelector('.aon-tip'),cur=pl.querySelector('.aon-cur');if(!tip||!cur)return;
+  const r=pl.getBoundingClientRect(),b=r.width?aonTipAt(AON.pts,AON.end,(x-r.left)/r.width):null;
+  AON.tip=!!b;tip.hidden=cur.hidden=!b;if(!b)return;
+  const l=(b[0]-(AON.end-AON_DAY))/AON_DAY*100,y=(AON_H-2-b[1]/AON.top*(AON_H-6))/AON_H*100;
+  cur.style.left=tip.style.left=l.toFixed(2)+'%';cur.style.setProperty('--y',y.toFixed(2)+'%');
+  tip.classList.toggle('l',l<12);tip.classList.toggle('r',l>88);
+  tip.textContent=`${aonWhen(b[0],AON.end)} · ${b[1]} online`;
+}
+function aonTipOff(){AON.tip=false;for(const e of document.querySelectorAll('.aon-plot .aon-tip,.aon-plot .aon-cur'))e.hidden=true;}
+for(const k of ['pointermove','pointerdown'])document.addEventListener(k,e=>{
+  const pl=S.view==='admin-online'&&e.target&&e.target.closest&&e.target.closest('.aon-plot');
+  if(pl)aonTip(pl,e.clientX);else if(AON.tip)aonTipOff();
+},{passive:true});
 /* the pills beside a name: the team's roles (rolePills: admin or moderator, wiki, ambassador, mentor), then Founder and Club */
 function aonMarks(p){
   const r=typeof rolePills==='function'?rolePills(p.uid):[];
@@ -102,7 +145,7 @@ function aonMarks(p){
 }
 function admOnlineBody(){
   const d=ADMX.online;
-  if(d&&d.at!==AON.at){AON.at=d.at;AON.got=Date.now();aonNote(d.at,d.players.length);}
+  if(d&&d.at!==AON.at){AON.at=d.at;AON.got=Date.now();}
   const since=d?Date.now()-AON.got:0,rows=d?aonRows(d.players,AON,d.at):[],all=d?d.players.length:0,q=AON.q.trim();
   const th=([k,l])=>{const on=AON.sort===k,sort=on?(AON.dir===1?'ascending':'descending'):'none';
     return `<th class="aon-th-${k}" aria-sort="${sort}"><button type="button" class="aon-sort${on?' on':''}" data-act="aon-sort" data-k="${k}">${l}<span class="aon-arw" aria-hidden="true">${on?(AON.dir===1?'▲':'▼'):'↕'}</span></button></th>`;};
@@ -115,7 +158,7 @@ function admOnlineBody(){
       <td class="aon-act"><div class="row"><button class="btn small" data-act="admin-online-msg" data-id="${esc(p.uid)}">Message</button><button class="btn ghost small" data-act="admin-inspect" data-id="${esc(p.uid)}">Inspect</button></div></td></tr>`;};
   const end=d?d.at:Date.now();
   return `<p class="lede">Everyone with the game open in the last three minutes: the page their latest tab is on and what they are doing there, their region and flag. Write to any of them directly; the letter arrives in their Messages from you. The list refreshes every 30 seconds while you are here; click a row to inspect the player.</p>
-    ${d?aonChart(aonLogRead(),end):''}
+    ${d?aonChart(aonDay(d),end,d.hist&&d.hist.from):''}
     <div class="aon-tools"><label class="aon-q"><span class="u-sr">Find a nation by name</span><input class="input" id="aon-q" type="search" placeholder="Find a nation…" autocomplete="off" spellcheck="false" value="${esc(AON.q)}"></label>
       <button type="button" class="btn ghost small" data-act="aon-compact" aria-pressed="${AON.compact}">Compact view</button>
       <button class="btn ghost small" data-act="admin-extra-refresh"${ADMX.busy?' disabled':''}>Refresh now</button></div>

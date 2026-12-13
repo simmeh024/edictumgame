@@ -603,6 +603,11 @@ const m300Got=n=>!!n&&!n.npc&&(m300Bits(n)&2)===2;
 const M400_N=400,M400_AU=2;
 const m400Bits=n=>n&&Number.isInteger(n.m400)?n.m400&15:0;
 const m400Got=n=>!!n&&!n.npc&&(m400Bits(n)&4)===4;
+/* and the 750-nation gift: n.m750 bits, 1 the supplies (M750_N of every material), 2 the gold (M750_AU bars), 4 the
+   Diamond regalia, whose two map colours are M750_MC (Canary) and M750_MC2 (Ice Blue) */
+const M750_N=300,M750_AU=7,M750_MC='#FFE23B',M750_MCN='Canary',M750_MC2='#7FDBE6',M750_MC2N='Ice Blue';
+const m750Bits=n=>n&&Number.isInteger(n.m750)?n.m750&7:0;
+const m750Got=n=>!!n&&!n.npc&&(m750Bits(n)&4)===4;
 /* and the 8.3 billion citizens gift: n.cz83 1 once its box is opened (the obsidian achievement and the Multitudo card
    pattern); CZ83_P is the milestone in millions of people, as the summaries keep them */
 const CZ83_P=8300;
@@ -613,9 +618,9 @@ const cz83Got=n=>!!n&&!n.npc&&n.cz83===1;
 const NY27_MC='#FF3FA4',NY27_MCN='Firework Pink';
 const ny27Bits=n=>n&&Number.isInteger(n.ny27)?n.ny27&31:0;
 const ny27Has=(n,k)=>!!n&&!n.npc&&(ny27Bits(n)&k)===k;
-const mcGiftName=c=>c===M100_MC?M100_MCN:c===M200_MC?M200_MCN:c===M300_MC?M300_MCN:c===NY27_MC?NY27_MCN:'';
+const mcGiftName=c=>c===M100_MC?M100_MCN:c===M200_MC?M200_MCN:c===M300_MC?M300_MCN:c===NY27_MC?NY27_MCN:c===M750_MC?M750_MCN:c===M750_MC2?M750_MC2N:'';
 /* may this nation wear this map colour: the pack's while held, the gifts' once their box is open, any other always */
-function ctgMcOk(n,c){if(c===M100_MC)return m100Got(n);if(c===M200_MC)return m200Got(n);if(c===M300_MC)return m300Got(n);if(c===NY27_MC)return ny27Has(n,4);const m=CTG_MC[c];if(!m)return true;try{return !!czHolds(n,m[0],n&&n.cz);}catch(e){return false;}}
+function ctgMcOk(n,c){if(c===M100_MC)return m100Got(n);if(c===M200_MC)return m200Got(n);if(c===M300_MC)return m300Got(n);if(c===NY27_MC)return ny27Has(n,4);if(c===M750_MC||c===M750_MC2)return m750Got(n);const m=CTG_MC[c];if(!m)return true;try{return !!czHolds(n,m[0],n&&n.cz);}catch(e){return false;}}
 function nationColor(n){const c=safeColor(n&&n.mapc,'');return (c&&ctgMcOk(n,c)?c:'')||mapColor(n&&n.flag);}
 function mapColor(f){
   const cs=(f&&Array.isArray(f.c))?f.c:DEF_FLAG.c;

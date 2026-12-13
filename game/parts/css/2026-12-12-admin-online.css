@@ -43,7 +43,7 @@
 .adm-otbl.aon-compact .btn.small{padding:2px 9px;min-height:0;font-size:12px}
 .adm-otbl.aon-compact .aon-mk .staff-pill,.adm-otbl.aon-compact .aon-mk .founder-pill,.adm-otbl.aon-compact .aon-mk .cb-club{font-size:9px;padding:1px 6px 1px 5px}
 
-/* the hour's chart */
+/* the chart of the last 24 hours */
 .aon-chart{margin:14px 0 4px;padding:12px 14px 8px;background:var(--sheet);border:1px solid var(--rule);border-radius:4px}
 .aon-chart.empty{padding:10px 14px}
 .aon-ch-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 14px;margin-bottom:6px}
@@ -51,12 +51,24 @@
 .aon-ch-f{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .aon-ch-f b{color:var(--ink)}
 .aon-plot{position:relative}
-.aon-svg{display:block;width:100%;height:64px;overflow:visible}
+.aon-svg{display:block;width:100%;height:80px;overflow:visible}
+.aon-g{stroke:var(--rule);stroke-width:1}
 .aon-now{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:#3fbf6f;box-shadow:0 0 0 3px rgba(63,191,111,.25),0 0 0 1px var(--sheet)}
 .aon-l{fill:none;stroke:#3fbf6f;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .aon-a{fill:rgba(63,191,111,.14)}
 .aon-pk{stroke:var(--ink-3);stroke-width:1;stroke-dasharray:3 4;opacity:.5}
-.aon-ch-x{display:flex;justify-content:space-between;font:500 10px/1.2 var(--f-mono);color:var(--ink-3);margin-top:4px}
+.aon-ch-x{position:relative;height:12px;font:500 10px/1.2 var(--f-mono);color:var(--ink-3);margin-top:4px}
+.aon-ch-x>span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.aon-ch-x>.aon-x0{transform:none}
+.aon-ch-x>.aon-x1{transform:translateX(-100%)}
+/* a pointer over the line: a thin rule and a dot at the nearest count, its time and count above */
+.aon-plot{touch-action:pan-y}
+.aon-cur{position:absolute;top:0;bottom:0;width:1px;margin-left:-.5px;background:var(--ink-3);pointer-events:none}
+.aon-cur::after{content:"";position:absolute;left:-3.5px;top:var(--y,50%);width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--sheet);border:2px solid #3fbf6f;box-sizing:border-box}
+.aon-tip{position:absolute;top:-4px;transform:translate(-50%,-100%);padding:3px 8px;border-radius:3px;background:var(--ink);color:var(--sheet);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;z-index:2}
+.aon-tip.l{transform:translate(0,-100%)}
+.aon-tip.r{transform:translate(-100%,-100%)}
+.aon-cur[hidden],.aon-tip[hidden]{display:none}
 .aon-ch-n{margin:4px 0 0;font-size:12px}
 
 /* where they are: the page's icon and name, the tab or the nation visited under it */
