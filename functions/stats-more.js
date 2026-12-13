@@ -29,12 +29,13 @@ export const REACH = {
 const DESK_RX = /^\d{4}-\d{2}-\d{2}$/;
 
 /* the deep sea (2026-11-26): the game counts every haul a salvage ship brings home in the tally, by the level of the
-   Harbour it sailed from (ds:h0 … ds:h5 for its upgrade blocks, ds:h6 a Grand Port, ds:h7 a Salvage Port) and the depth
-   (ds:b0 the shelf, ds:b1 deep water, ds:b2 the abyss); its voyages of the last week are in n.fl with a harbour (hb) */
-export const DS_LEVELS = 8;
+   Harbour it sailed from (ds:h0 … ds:h5 for its upgrade blocks, ds:h6 a Grand Port, ds:h7 a Salvage Port, and since
+   13 December 2026 ds:h8 an Admiralty, ds:h9 an Abyssal Yard) and the depth (ds:b0 the shelf, ds:b1 deep water, ds:b2
+   the abyss, ds:b3 the trench); its voyages of the last week are in n.fl with a harbour (hb) */
+export const DS_LEVELS = 10, DS_BANDS = 4;
 function rowDeep(r) {
   const T = obj(r.tly) || {}, n = num(T.ds), v = arr(r.fl).filter(e => e && Number.isInteger(e.hb)).length;
-  return { ds: n > 0 ? { n, h: Array.from({ length: DS_LEVELS }, (_, i) => num(T['ds:h' + i])), b: [0, 1, 2].map(i => num(T['ds:b' + i])), leg: num(T['ds:leg']), al: num(T['ds:abyss:leg']) } : null, dsv: v };
+  return { ds: n > 0 ? { n, h: Array.from({ length: DS_LEVELS }, (_, i) => num(T['ds:h' + i])), b: Array.from({ length: DS_BANDS }, (_, i) => num(T['ds:b' + i])), leg: num(T['ds:leg']), al: num(T['ds:abyss:leg']) } : null, dsv: v };
 }
 
 /* landing parties and colonies (2026-11-27): the colonies in n.cln (ty 't' trading post, 's' settlement, 'g' garrison;
@@ -118,9 +119,9 @@ export function moreSummary(g, m, reg = '', now = g.at) {
   }
   const deskDays = act30.filter(x => x.dd && x.dd.length), deskClear = deskDays.filter(x => x.dd.filter(t => !t[0].startsWith('rare:')).every(t => t[1])).length;
   /* deep-sea finds: every haul so far, by Harbour level and depth; and who sent a ship in the last week */
-  const ds = { nations: 0, hauls: 0, h: Array(DS_LEVELS).fill(0), b: [0, 0, 0], leg: 0, al: 0, sailing: 0 };
+  const ds = { nations: 0, hauls: 0, h: Array(DS_LEVELS).fill(0), b: Array(DS_BANDS).fill(0), leg: 0, al: 0, sailing: 0 };
   for (const x of R) {
-    if (x.ds) { ds.nations++; ds.hauls += x.ds.n; x.ds.h.forEach((v, i) => { if (i < DS_LEVELS) ds.h[i] += v; }); x.ds.b.forEach((v, i) => { if (i < 3) ds.b[i] += v; }); ds.leg += x.ds.leg; ds.al += x.ds.al; }
+    if (x.ds) { ds.nations++; ds.hauls += x.ds.n; x.ds.h.forEach((v, i) => { if (i < DS_LEVELS) ds.h[i] += v; }); x.ds.b.forEach((v, i) => { if (i < DS_BANDS) ds.b[i] += v; }); ds.leg += x.ds.leg; ds.al += x.ds.al; }
     if (x.dsv > 0 && x.t > since(30)) ds.sailing++;
   }
 

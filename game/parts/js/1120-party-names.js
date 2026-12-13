@@ -550,8 +550,8 @@ function cxUpRows(n,now){
     for(const k of ct.done){if(!cxUpgradable(k))continue;const b=ct.rec.b.find(x=>x.k===k);if(!b||!(b.d<=now))continue;const e=cxBldExtras(b,now),g=cxUps(b,now),tq=cxTier(b,now);
       if(e.tu&&e.tu.d>now)continue;
       const P=bqUpPlan(n,ct,ct.rec,k,now,1);
-      if(P.top<CX_UG_MAX&&P.blocks.length){const x=P.blocks[0];rows.push({id:ct.id+':'+k,kind:'up',ct,ci,k,b,e,g,tq,u:x.u,cost:x.p,h:x.h,wait:x.s>now,busy:busy||x.s>now,s:x.s,why:P.why||'',short:!!P.short,full:!!P.full,left:CX_UG_MAX-P.top,top:P.top,tot:Object.values(x.p||{}).reduce((s,v)=>s+v,0)});}
-      else if(g>=CX_UG_MAX&&bTierNext(k,tq.t)&&P.top>=CX_UG_MAX){const to=bTierNext(k,tq.t),q=tierQuote(n,ct,k,to),p=tierProblem(n,ct,k,st,now);rows.push({id:ct.id+':'+k+':t',kind:'tier',ct,ci,k,b,e,g,tq,to,cost:q.cost,h:q.hours,busy,why:p||'',short:!!(p&&/^You need/.test(p)),tot:Object.values(q.cost||{}).reduce((s,v)=>s+v,0)});}
+      if(P.top<CX_UG_MAX&&P.blocks.length){const x=P.blocks[0];rows.push({id:ct.id+':'+k,kind:'up',ct,ci,k,b,e,g,tq,u:x.u,cost:x.p,gold:x.g||0,h:x.h,wait:x.s>now,busy:busy||x.s>now,s:x.s,why:P.why||'',short:!!P.short,full:!!P.full,left:CX_UG_MAX-P.top,top:P.top,tot:Object.values(x.p||{}).reduce((s,v)=>s+v,0)});}
+      else if(g>=CX_UG_MAX&&bTierNext(k,tq.t)&&P.top>=CX_UG_MAX){const to=bTierNext(k,tq.t),q=tierQuote(n,ct,k,to),p=tierProblem(n,ct,k,st,now);rows.push({id:ct.id+':'+k+':t',kind:'tier',ct,ci,k,b,e,g,tq,to,cost:q.cost,gold:q.gold||0,h:q.hours,busy,why:p||'',short:!!(p&&/^You need/.test(p)),tot:Object.values(q.cost||{}).reduce((s,v)=>s+v,0)});}
     }});
   CXU.n=n;CXU.t=Math.floor(now/30000);CXU.rows=rows;return rows;
 }
@@ -566,7 +566,7 @@ function cxUpRowHTML(r,n,st,now,room){
   const crew=r.busy?(r.kind==='up'&&r.wait?`Upgrade crew busy: starts ${esc(c3When(r.s))}`:'Upgrade crew busy'):'Upgrade crew free';
   return `<li class="cx-ur${r.busy?' busy':''}${r.why?' off':''}">${r.kind==='up'?`<input type="checkbox" class="cx-ur-x" data-act="cx-upsel" data-id="${esc(r.id)}"${sel?' checked':''}${r.why?' disabled':''} aria-label="Choose the ${esc(BN.n)} in ${esc(ct.nm)}">`:'<span></span>'}${bldIco(r.k,'b-ic-s')}
     <span class="cx-ur-m"><span class="cx-ur-h"><b>${esc(BN.n)}</b>${r.tq.t>=2?tierBadge(r.k,r.tq):''}${cxUgBar(r.g,wip)}${what}</span>
-      <span class="cx-ur-s"><button type="button" class="linkish small" data-act="cx-bpgo" data-id="${esc(ct.id)}" data-k="${r.k}">${esc(ct.nm)}</button>${cxCostIco(r.cost,st)}<span>${r.h} h</span>${r.kind==='up'?`<span>${r.k==='granary'?esc(granaryLine(r.u).replace(/ instead of .*/,'')):nbUgLine(r.k,r.u)?esc(nbUgLine(r.k,r.u,n.policies)):`+${Math.round(CX_UG[r.u-1].fx*100)}% of its base effect`}</span>`:''}<span class="cx-ur-crew">${crew}</span>${r.kind==='up'&&r.why?`<span class="cx-ur-why">${esc(r.why)}</span>`:''}</span>${more?`<span class="cx-ur-t">${more}</span>`:''}</span>
+      <span class="cx-ur-s"><button type="button" class="linkish small" data-act="cx-bpgo" data-id="${esc(ct.id)}" data-k="${r.k}">${esc(ct.nm)}</button>${cxCostIco(r.cost,st)}${r.gold>0?(typeof xu3GoldTag==='function'?xu3GoldTag(r.gold):`<span>${r.gold} gold</span>`):''}<span>${r.h} h</span>${r.kind==='up'?`<span>${r.k==='granary'?esc(granaryLine(r.u).replace(/ instead of .*/,'')):nbUgLine(r.k,r.u)?esc(nbUgLine(r.k,r.u,n.policies)):`+${Math.round(CX_UG[r.u-1].fx*100)}% of its base effect`}</span>`:''}<span class="cx-ur-crew">${crew}</span>${r.kind==='up'&&r.why?`<span class="cx-ur-why">${esc(r.why)}</span>`:''}</span>${more?`<span class="cx-ur-t">${more}</span>`:''}</span>
     <span class="cx-ur-a">${act}</span></li>`;
 }
 function cxUpPage(T,all,n,st,now){
@@ -602,12 +602,12 @@ function cxUpBulk(L,why){
 }
 toast=(f=>function(){if(S.cxQuiet)return;return f.apply(this,arguments);})(toast);
 function cxUpFill(){
-  const n=S.nation,now=Date.now(),R=cxUpRows(n,now).filter(r=>r.kind==='up'&&!r.why).sort((a,b)=>a.tot-b.tot),seen=new Set(),L=[];
+  const n=S.nation,now=Date.now(),R=cxUpRows(n,now).filter(r=>r.kind==='up'&&!r.why&&!r.gold).sort((a,b)=>a.tot-b.tot),seen=new Set(),L=[];
   for(const r of R){if(seen.has(r.ct.id))continue;seen.add(r.ct.id);L.push({id:r.ct.id,k:r.k});}
   cxUpBulk(L,'ordered, the cheapest in each city');
 }
 function cxQNext(cid){
-  const n=S.nation,now=Date.now(),L=cxUpRows(n,now).filter(r=>r.kind==='up'&&r.ct.id===cid&&!r.why).sort((a,b)=>a.tot-b.tot).map(r=>({id:cid,k:r.k}));
+  const n=S.nation,now=Date.now(),L=cxUpRows(n,now).filter(r=>r.kind==='up'&&r.ct.id===cid&&!r.why&&!r.gold).sort((a,b)=>a.tot-b.tot).map(r=>({id:cid,k:r.k}));
   cxUpBulk(L,'ordered in this city');
 }
 

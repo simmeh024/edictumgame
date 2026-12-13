@@ -148,7 +148,7 @@ function cxfRowHTML(r,n,st,now){
     if(cxfUpOn(r)){
       const p=cxUpProblem(n,r.ct,r.k,st,now),U=CX_UG[r.col],q=cxUpQuote(n,r.ct,r.k,r.col+1,r.tier);
       note.push(p?esc(p):`Ready for its ${U.c} upgrade`);
-      const say=p||`Upgrade the ${cxfName(r)} in ${r.ct.nm} to ${U.c}, ${r.col+1} of ${CX_UG_MAX}: ${costText(q.cost)}, ${q.hours} h`;
+      const say=p||`Upgrade the ${cxfName(r)} in ${r.ct.nm} to ${U.c}, ${r.col+1} of ${CX_UG_MAX}: ${costText(q.cost)}${q.gold>0?` and ${q.gold} gold`:''}, ${q.hours} h`;
       up=`<button type="button" class="btn small-btn cxf-up" data-act="cxf-up" data-id="${esc(r.ct.id)}" data-k="${esc(r.k)}"${p?' disabled':''} title="${esc(say)}" aria-label="${esc(say)}"><i class="ugb-dot ugb-${U.c}" aria-hidden="true"></i>Upgrade</button>`;
     }
   }

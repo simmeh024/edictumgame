@@ -314,10 +314,13 @@ function cxBldExtras(b,at){
   const tr=Number.isInteger(b.tr)&&b.tr>=2&&b.tr<=5?b.tr:0,lnOk=v=>typeof v==='string'&&/^[a-z]{1,12}$/.test(v);if(tr){o.tr=tr;if(lnOk(b.ln))o.ln=b.ln;}
   const ol=!b.uu&&b.lu&&typeof b.lu==='object'&&old(b.lu.l)?{u:old(b.lu.l),s:b.lu.s,d:b.lu.d,p:b.lu.p}:null,u=ol||b.uu;
   if(u&&typeof u==='object'&&(ol?u.u>g:u.u===g+1)&&u.u<=5&&Number.isFinite(u.s)&&Number.isFinite(u.d)&&u.d>u.s&&u.d-u.s<=7*DAY){
-    o.uu={u:u.u,s:u.s,d:u.d};const p=paidClean(u.p,ol?cxUpList(b.k,0,b.lu.l===3?2.5:1.5):cxUpList(b.k,u.u,0,tr));if(p)o.uu.p=p;}
+    o.uu={u:u.u,s:u.s,d:u.d};const p=paidClean(u.p,ol?cxUpList(b.k,0,b.lu.l===3?2.5:1.5):cxUpList(b.k,u.u,0,tr));if(p)o.uu.p=p;
+    /* g: the gold bars a block with gold on its price took, no more than its list price */
+    if(!ol&&Number.isInteger(u.g)&&u.g>0)try{const m=cxUpGoldList(b.k,u.u,tr);if(m)o.uu.g=Math.min(u.g,m);}catch(e){}}
   /* tu {l,ln,s,d,p}: a retool to tier l under way, only from all five blocks of the tier below */
   const tu=b.tu;if(tu&&typeof tu==='object'&&tu.l===(tr||1)+1&&g===5&&!o.uu&&lnOk(tu.ln)&&Number.isFinite(tu.s)&&Number.isFinite(tu.d)&&tu.d>tu.s&&tu.d-tu.s<=7*DAY){
-    o.tu={l:tu.l,ln:tu.ln,s:tu.s,d:tu.d};try{const p=paidClean(tu.p,bTierList(b.k,tu.l));if(p)o.tu.p=p;}catch(e){}}
+    o.tu={l:tu.l,ln:tu.ln,s:tu.s,d:tu.d};try{const p=paidClean(tu.p,bTierList(b.k,tu.l));if(p)o.tu.p=p;}catch(e){}
+    if(Number.isInteger(tu.g)&&tu.g>0)try{const m=bTierGold(b.k,tu.l);if(m)o.tu.g=Math.min(tu.g,m);}catch(e){}}
   /* uq: upgrades waiting in the construction queue after uu (the construction queue, below). Asked for the record (at
      true), they are kept as they are; otherwise folded by the clock (at, or now): the one under way reads as uu, those
      finished count in ug */
@@ -461,7 +464,7 @@ function cxRefund(n,st,cost,now){for(const r of RES)st[r]=stockLimit(n,r,st[r]+M
 function cxUpList(k,to,m,tr){const U=CX_UG[to-1];m=m||(U&&U.cost);if(!BUILDINGS[k]||!m)return null;const T=tr>=2?bTier(k,tr):null,base=bCost(null,k,true),c={};for(const r in base)c[r]=Math.max(1,Math.ceil(base[r]*m*(T?T.ug:1)-1e-9));return bMaterialCost(ugIron(c));}function ugIron(c){const t=c.timber||0;if(t<2)return c;const x=Math.round(t*0.3);c.timber=t-x;c.iron=(c.iron||0)+x;return c;}
 function cxWallList(to){const W=CX_WALL[to];if(!W)return null;const c={};for(const r in W.cost)c[r]=Math.max(1,Math.round(W.cost[r]));return bMaterialCost(c);}
 function tsUpgradeK(ct){return tsLine(ct,'tslodge')==='managed'||tsLine(ct,'tsmason')==='workshops'?0.95:1;}
-function cxUpQuote(n,ct,k,to,tr){const U=CX_UG[to-1],T=tr>=2?bTier(k,tr):null,base=bCost(n,k,true),c={};for(const r in base)c[r]=Math.max(1,Math.ceil(base[r]*U.cost*(T?T.ug:1)-1e-9));return {cost:bMaterialCost(ugIron(c)),hours:Math.max(0.1,Math.round(bHours(n,k)*U.h*(T?T.uh:1)*cxBuildK(ct)*(typeof tsUpgradeK==='function'?tsUpgradeK(ct):1)*10)/10)};}
+function cxUpQuote(n,ct,k,to,tr){const U=CX_UG[to-1],T=tr>=2?bTier(k,tr):null,base=bCost(n,k,true),c={};for(const r in base)c[r]=Math.max(1,Math.ceil(base[r]*U.cost*(T?T.ug:1)-1e-9));return {cost:bMaterialCost(ugIron(c)),hours:Math.max(0.1,Math.round(bHours(n,k)*U.h*(T?T.uh:1)*cxBuildK(ct)*(typeof tsUpgradeK==='function'?tsUpgradeK(ct):1)*10)/10),...(typeof cxUpGoldList==='function'&&cxUpGoldList(k,to,tr)>0?{gold:cxUpGoldList(k,to,tr)}:{})};}
 function cxBusyLeft(b,now){const e=cxBldExtras(b,now),d=e.tu&&e.tu.d>now?e.tu.d:e.uu?e.uu.d:now;return fmtDur(Math.max(0,d-now));}
 function cxUpBusy(rec,now){return ((rec&&rec.b)||[]).find(b=>{if(!b||!cxUpgradable(b.k))return false;const e=cxBldExtras(b,now);return e.uu&&e.uu.d>now||e.tu&&e.tu.d>now;})||null;}
 function cxUpProblem(n,ct,k,st,now){
@@ -469,23 +472,24 @@ function cxUpProblem(n,ct,k,st,now){
   const b=ct.rec&&ct.rec.b.find(x=>x.k===k);if(!b||b.d>now)return 'Finish the building first.';
   if(cxUps(b,now)>=CX_UG_MAX)return 'All five upgrades are done.';
   const busy=cxUpBusy(ct.rec,now);if(busy)return `The builders are ${cxBldExtras(busy).tu?'retooling':'upgrading'} the ${BUILDINGS[busy.k].n} in this city first, ${cxBusyLeft(busy,now)} left. Each city works on one upgrade or retool at a time.`;
-  const miss=lacking(cxUpQuote(n,ct,k,cxUps(b,now)+1,cxTier(b,now).t).cost,st);return miss.length?'You need '+list(miss)+' more.':null;
+  const q=cxUpQuote(n,ct,k,cxUps(b,now)+1,cxTier(b,now).t),miss=lacking(q.cost,st),gs=q.gold>0?tierGoldShort(n,q.gold,now):0;if(gs)miss.push(gs+' gold');return miss.length?'You need '+list(miss)+' more.':null;
 }
 function cxUpgrade(cid,k){
   const ct=cxHeld(cid);if(!ct)return;const now=Date.now(),st=stockNow(S.nation,now),p=cxUpProblem(S.nation,ct,k,st,now);
   if(p){S.cityMsg=p;render();return;}
   const b0=ct.rec.b.find(x=>x.k===k),tq=cxTier(b0,now),to=cxUps(b0,now)+1,q=cxUpQuote(S.nation,ct,k,to,tq.t);
   const n=ensureCities(clone(S.nation)),c=n.cities.find(x=>x.id===cid),b=c&&c.b.find(x=>x.k===k);if(!b)return;tierSettle(b,now);
-  cxPay(n,st,q.cost,now);cxUgPut(b,{ug:to-1,uu:{u:to,s:now,d:now+regMs(q.hours*3600e3),p:q.cost}});if(typeof bqChain==='function')bqChain(c,now,'u');
-  commit(n);S.cityMsg='';render();toast(`Work has started on the ${CX_UG[to-1].c} upgrade of the ${bEff(k,tq.t,tq.ln).n} in ${ct.nm}, ${to} of ${CX_UG_MAX}. It will be ready in ${fmtDur(q.hours*3600e3)}.`);
+  cxPay(n,st,q.cost,now);if(q.gold>0)rareAdd(n,'gold',-q.gold);cxUgPut(b,{ug:to-1,uu:{u:to,s:now,d:now+regMs(q.hours*3600e3),p:q.cost,...(q.gold>0?{g:q.gold}:{})}});if(typeof bqChain==='function')bqChain(c,now,'u');
+  commit(n);S.cityMsg='';render();toast(`Work has started on the ${CX_UG[to-1].c}${tq.t>=3?' '+TIER_ROMAN[tq.t]:''} upgrade of the ${bEff(k,tq.t,tq.ln).n} in ${ct.nm}, ${to} of ${CX_UG_MAX}.${q.gold>0?` It took ${q.gold} gold ${q.gold===1?'bar':'bars'}.`:''} It will be ready in ${fmtDur(q.hours*3600e3)}.`);
 }
 function cxUpCancel(cid,k){
   const ct=cxHeld(cid);if(!ct)return;const now=Date.now(),n=ensureCities(clone(S.nation)),c=n.cities.find(x=>x.id===cid),b=c&&c.b.find(x=>x.k===k),e=b&&cxBldExtras(b);
   if(!e||!e.uu||e.uu.d<=now)return;const st=stockNow(S.nation,now);cxRefund(n,st,e.uu.p||cxUpQuote(S.nation,ct,k,e.uu.u,e.tr).cost,now);
+  const ug=e.uu.g|0;if(ug>0)rareAdd(n,'gold',ug);
   const deps=e.uq||[],dback={};for(const q of deps)for(const r in q.p||{})dback[r]=(dback[r]||0)+q.p[r];for(const r of RES)if(dback[r])n.stock[r]=stockLimit(n,r,num0(n.stock[r])+dback[r],num0(n.stock[r]));
   cxUgPut(b,{ug:e.ug,uq:[]});
   if(typeof bqChain==='function'){bqChain(c,now,'u');if(deps.length){bqStat(n,'c',deps.length);n._bqGone=deps.map(q=>cid+':'+k+':'+q.u);}}
-  commit(n);S.cityMsg='';render();toast(`Work on the ${BUILDINGS[k].n} has stopped. Half the materials were saved.${deps.length?` The ${deps.length===1?'upgrade':deps.length+' upgrades'} queued after it came out of the queue, with all ${deps.length===1?'its':'their'} materials back.`:''}`);
+  commit(n);S.cityMsg='';render();toast(`Work on the ${BUILDINGS[k].n} has stopped. Half the materials were saved${ug>0?`, and all ${ug} gold ${ug===1?'bar':'bars'}`:''}.${deps.length?` The ${deps.length===1?'upgrade':deps.length+' upgrades'} queued after it came out of the queue, with all ${deps.length===1?'its':'their'} materials back.`:''}`);
 }
 /* City defence investments are paid once and protect the city while it is held. */
 const CX_PROTECTION={cyberDef:{name:'Cyber Defence',cost:{iron:10,goods:25,oil:5}},econDef:{name:'Economic Defence',cost:{food:25,timber:15,goods:15}}};

@@ -84,7 +84,7 @@ function dlShortHTML(cost,st){
 }
 cxLvBits=(f=>function(ct,k,mine,now){const h=f.apply(this,arguments);if(typeof h!=='string'||!/data-act="cx-up"[^>]* disabled/.test(h))return h;
   try{const n=S.nation,b=ct.rec.b.find(x=>x.k===k),st=stockNow(n,now),p=cxUpProblem(n,ct,k,st,now);if(!p||!/^You need/.test(p))return h;
-    const sh=dlShortHTML(cxUpQuote(n,ct,k,cxUps(b,now)+1,cxTier(b,now).t).cost,st);return sh?h.replace(/<\/span>$/,sh+'</span>'):h;}catch(e){return h;}})(cxLvBits);
+    const q=cxUpQuote(n,ct,k,cxUps(b,now)+1,cxTier(b,now).t),sh=dlShortHTML(q.cost,st)+(q.gold>0?xu3GoldShortHTML(n,q.gold,now):'');return sh?h.replace(/<\/span>$/,sh+'</span>'):h;}catch(e){return h;}})(cxLvBits);
 elBits=(f=>function(ct,k,mine,now){const h=f.apply(this,arguments);if(typeof h!=='string'||!/data-act="el-up"[^>]* disabled/.test(h))return h;
   try{const n=S.nation,st=stockNow(n,now),p=elProblem(n,ct,k,st,now);if(!p||!/^You need/.test(p))return h;const b=ct.rec.b.find(x=>x.k===k);
     const sh=dlShortHTML(elQuote(n,ct,k,elLv(b,now)+1).cost,st);return sh?h.replace(/<\/span>$/,sh+'</span>'):h;}catch(e){return h;}})(elBits);

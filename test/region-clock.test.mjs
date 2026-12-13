@@ -166,7 +166,7 @@ test('the game\'s works, desk and roads ask their region for every length', () =
     /n\.xuw=\{k,u:L\+1,s:now,d:now\+regMs\(h\*3600e3\),p:cost\}/,                     // the outfitters
     /b\.wu=\{l:to,s:now,d:now\+regMs\(q\.hours\*3600000\),c:q\.cost\}/,              // a wall
     /b\.eu=\{l:to,s:now,d:now\+regMs\(q\.hours\*3600e3\),p:q\.cost\}/,               // economic defence
-    /cxUgPut\(b,\{ug:to-1,uu:\{u:to,s:now,d:now\+regMs\(q\.hours\*3600e3\),p:q\.cost\}\}\)/, // an upgrade
+    /cxUgPut\(b,\{ug:to-1,uu:\{u:to,s:now,d:now\+regMs\(q\.hours\*3600e3\),p:q\.cost,/, // an upgrade
     /c\[k\+'Work'\]=\{l:lv\+1,s:now,d:now\+regMs\(CX_PROTECT_HOURS\[lv\+1\]\*3600000\)\}/,  // protection
     /\.concat\(\{c,r:REG\.id,s:now,d:now\+regMs\(ms\)\}\)/,                          // a bridge
     /q=cxUpQuote\(n,ct,k,u,tier\),ms=regMs\(q\.hours\*3600e3\)/,                        // the queue's own blocks

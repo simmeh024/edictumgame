@@ -67,7 +67,7 @@ test('the Activity tab: today and this week, day by day, the event mix, the late
   assert.deepEqual(A.events.kinds.conq, [2, 2, 1], 'two in the last day, two this week, one nation');
   assert.deepEqual(A.events.kinds.lost, [1, 1, 1]);
   assert.deepEqual(A.events.latest.slice(0, 2).map(e => [e.k, e.name]).sort(), [['conq', 'Warhaven'], ['lost', 'Bricktown']]);
-  assert.deepEqual(A.builds.farm, { n: 1, nations: 1, ug: 5, gold: 1, t2: 0, wk: 1 }); assert.equal(A.builds.factory.wk, 1); assert.equal(A.builds.factory.n, 0);
+  assert.deepEqual(A.builds.farm, { n: 1, nations: 1, ug: 5, gold: 1, t2: 0, t3: 0, wk: 1 }); assert.equal(A.builds.factory.wk, 1); assert.equal(A.builds.factory.n, 0);
   assert.equal(A.builds.sawmill.t2, 1); assert.equal(A.withBuildings, 1); assert.equal(A.wip, 1); assert.equal(A.upgrades7, 1);
   assert.deepEqual(A.styles, { builder: 1, warlord: 1 }, 'of the nations active this week'); assert.deepEqual(A.lead.warlord, [{ id: 'w', name: 'Warhaven', reg: 'meridian', wk: 8 }]);
   assert.deepEqual(A.styleRegs, { meridian: { builder: 1, warlord: 1 } });

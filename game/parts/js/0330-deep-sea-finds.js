@@ -20,11 +20,21 @@
    Treasures of the Deep (n.fl's cu), and is counted in the tally (ds, ds:h<level>, ds:b<depth>, ds:gold, ds:leg,
    ds:abyss:leg) for the achievements and the admin portal's statistics. */
 const DS_PER=2200,DS_MINL=8,DS_MAXL=48,DS_MIN=6*FL_H,DS_MAX=48*FL_H,DS_GAP_P=0.35,DS_SEA_P=0.12,DS_DL=12,DS_BANDS=[3,7],
-  DS_REACH=60,DS_BLOCK_R=4,DS_NAVY_R=15,DS_CD=45*60000,DS_DMG_CD=3*FL_H,DS_PLACE=[1,1.5,1.25,1,0.75,0.5],DS_SOON=30*60000,DS_HM_MAX=300,DS_CU_P=0.2,
-  DS_BAND_N=['on the shelf','in deep water','in the abyss'],DS_BAND_S=['Shelf','Deep water','Abyss'],
-  DS_BAND_NEED=['any Harbour reaches it','needs a blue Harbour or better','needs a gold Harbour or a Grand Port'],
-  DS_HL_N=['Harbour','grey Harbour','green Harbour','blue Harbour','purple Harbour','gold Harbour','Grand Port','Salvage Port'];
-const DS_KEYS=FL_KEYS.filter(k=>FL_KINDS[k].ds),DS_PLAIN=DS_KEYS.filter(k=>FL_KINDS[k].sea==null&&FL_KINDS[k].w>0),DS_SEA_KINDS=[0,1,2,3].map(s=>DS_KEYS.filter(k=>FL_KINDS[k].sea===s));
+  DS_REACH=60,DS_BLOCK_R=4,DS_NAVY_R=15,DS_CD=45*60000,DS_DMG_CD=3*FL_H,DS_PLACE=[1,1.5,1.25,1,0.75,0.5],DS_SOON=30*60000,DS_HM_MAX=350,DS_CU_P=0.2,
+  DS_BAND_N=['on the shelf','in deep water','in the abyss','in the trench'],DS_BAND_S=['Shelf','Deep water','Abyss','Trench'],
+  DS_BAND_NEED=['any Harbour reaches it','needs a blue Harbour or better','needs a gold Harbour or a Grand Port','needs an Abyssal Yard'],
+  DS_HL_N=['Harbour','grey Harbour','green Harbour','blue Harbour','purple Harbour','gold Harbour','Grand Port','Salvage Port','Admiralty','Abyssal Yard'];
+/* the trench (13 December 2026): open sea DS_TR[0] to DS_TR[1] hexes from land, deeper than the abyss, which only an
+   Abyssal Yard (the Harbour's tier III salvage line) reaches. Its finds (the kinds with bd 3, dealt by tw) come from
+   lanes of their own from DS_TR_K0, after every deep lane there can be, about one for every DS_TR_PER hexes of trench
+   (DS_TR_MINL to DS_TR_MAXL lanes, none with fewer than DS_TR_MIN hexes): the deep sea's own finds stay where they
+   were. A trench haul may bring home a curio of the Treasures of the Trench, and gold bars: DS_TR_GOLD is the chance
+   in a hundred by the roll's tier (1 to 4), two bars from a legendary haul. An Abyssal Yard sends three ships, its
+   lookouts see deep finds DS_TR_SOON early, and its ships sail DS_BLOCK_R more a block past a gold Salvage Port's. */
+const DS_TR=[13,15],DS_TR_K0=FL_LANES+DS_MAXL,DS_TR_PER=2400,DS_TR_MIN=150,DS_TR_MINL=2,DS_TR_MAXL=8,DS_TR_GOLD=[0,25,30,40,60],DS_TR_SOON=60*60000,
+  DS_SHIP_W=['one','two','three'],DS_SHIP_ORD=['first','second','third'];
+const DS_KEYS=FL_KEYS.filter(k=>FL_KINDS[k].ds),DS_PLAIN=DS_KEYS.filter(k=>FL_KINDS[k].sea==null&&FL_KINDS[k].w>0),DS_SEA_KINDS=[0,1,2,3].map(s=>DS_KEYS.filter(k=>FL_KINDS[k].sea===s)),
+  DS_TR_KINDS=DS_KEYS.filter(k=>FL_KINDS[k].bd===3&&FL_KINDS[k].tw>0);
 const DS_LATE=['Your ship reached the spot to find a slick of oil, a floating crate of nothing, and the wake of someone else’s ship.',
   'Whatever lay here has gone back to the deep. The divers went down anyway and came up with a very surprised crab.',
   'They arrived in good time for a find that was no longer there. The captain blames the tide tables, loudly.'];
@@ -51,13 +61,28 @@ function dsGrid(e){
   if(L)for(let r=2,j=0;r<ROWS-1;r+=FL_SPACE,j++)for(let x=2+(j&1?2:0);x<C-1;x+=FL_SPACE){
     const c=r*C+x,cells=[c];for(let d=0;d<6;d++){const y=nb[c*6+d];if(y>=0)cells.push(y);}
     const ok=cells.filter(y=>band[y]>=0);if(!ok.length)continue;const k=hash('dspt:'+REG.id+':'+x+':'+r)%L;for(const y of ok)lanes[k][band[y]].push(y);}
-  return DSG.g[e]={reg:REG.id,N,L,lanes,band,dl,near,cnt,ms:performance.now()-t0};
+  /* the trench: its hexes (tb), how many (tc), its lanes (TL) and each lane's hexes (tl, trl here), on the same lattice */
+  const tb=new Uint8Array(N);let tc=0;
+  for(let c=0;c<N;c++){if(T[c]>=2||lk[c]||dl[c]<DS_TR[0]||dl[c]>DS_TR[1])continue;const r=(c/C)|0,x=c%C;if(r<1||x<1||r>=ROWS-1||x>=C-1||SITE_AT.has(c))continue;tb[c]=1;tc++;}
+  const TL=tc>=DS_TR_MIN?clamp(Math.round(tc/DS_TR_PER),DS_TR_MINL,DS_TR_MAXL):0,trl=Array.from({length:TL},()=>[]);
+  if(TL)for(let r=2,j=0;r<ROWS-1;r+=FL_SPACE,j++)for(let x=2+(j&1?2:0);x<C-1;x+=FL_SPACE){
+    const c=r*C+x,cells=[c];for(let d=0;d<6;d++){const y=nb[c*6+d];if(y>=0)cells.push(y);}
+    const ok=cells.filter(y=>tb[y]);if(!ok.length)continue;const k=hash('dstr:'+REG.id+':'+x+':'+r)%TL;for(const y of ok)trl[k].push(y);}
+  return DSG.g[e]={reg:REG.id,N,L,lanes,band,dl,near,cnt,tc,TL,tl:trl,ms:performance.now()-t0};
 }
 function dsLanes(e){return dsGrid(e).L;}
 /* the most deep lanes of either era: a lane past its own era's count has no frames */
 function dsLanesMax(){return SOUTH?Math.max(dsLanes(0),dsLanes(1)):dsLanes(0);}
-/* a deep lane's cells where a kind may lie: its depth's */
-function dsCands(k,kind,e){const l=dsGrid(e).lanes[k-FL_LANES],K=FL_KINDS[kind];return l&&K&&K.ds?l[K.bd]:[];}
+/* the trench's lanes (from DS_TR_K0), in an era and the most of either */
+function dsTrLanes(e){return dsGrid(e).TL;}
+function dsTrMax(){return SOUTH?Math.max(dsTrLanes(0),dsTrLanes(1)):dsTrLanes(0);}
+/* whether sea lane k (FL_LANES or more) has frames in era e: a deep lane within its era's count, or a trench lane */
+function dsLaneOk(k,e){return k>=DS_TR_K0?k-DS_TR_K0<dsTrLanes(e):k>=FL_LANES&&k<FL_LANES+dsLanes(e);}
+/* every sea lane there may be: the deep lanes, then the trench's */
+function dsLaneKs(){const out=[],L=dsLanesMax(),M=dsTrMax();for(let k=FL_LANES;k<FL_LANES+L;k++)out.push(k);for(let k=DS_TR_K0;k<DS_TR_K0+M;k++)out.push(k);return out;}
+/* a deep lane's cells where a kind may lie: its depth's (a trench lane's, for the trench's kinds only) */
+function dsCands(k,kind,e){const K=FL_KINDS[kind];if(k>=DS_TR_K0){const t=dsGrid(e).tl[k-DS_TR_K0];return t&&K&&K.ds&&K.bd===3?t:[];}
+  const l=dsGrid(e).lanes[k-FL_LANES];return l&&K&&K.ds&&K.bd<3?l[K.bd]:[];}
 /* the stretches of a deep lane k in frame f, as flFrame's: 6 to 48 hours, a third of them quiet */
 function dsFrame(k,f){
   const key='D'+REG.id+':'+k+':'+f;let out=flMemo.get(key);if(out)return out;if(flMemo.size>3000)flMemo.clear();
@@ -82,9 +107,13 @@ function dsSite(seg){
   const key=REG.id+':'+seg.k+':'+seg.f+':'+seg.j;let s=flMemo.get('S'+key);if(s)return s;
   const r=rng(hash('dss:'+key)),x={p:seaPhase(seg.b+seg.L/2)},pick=a=>a[Math.floor(r()*a.length)],era=flEra(seg.k,seg.f);let kind=null,cell=-1,wx=null;
   const place=kd=>{const K=FL_KINDS[kd],a=dsCands(seg.k,kd,era),c=K.fs?a.filter(q=>{try{return !!K.f(q,x);}catch(e){return false;}}):a;return c.length?pick(c):-1;};
-  if(seg.sea>=0)for(const kd of DS_SEA_KINDS[seg.sea]){const c=place(kd);if(c>=0){kind=kd;cell=c;break;}}
-  if(!kind){const w=dsWxAt(seg.k,seg.b,era),u=r();if(w&&u<0.8){kind='foundered';cell=pick(w.cells);wx=w.s.name||wxPhrase(w.s);}}
-  if(!kind){const pool=DS_PLAIN.slice();while(pool.length&&!kind){let tot=0;for(const kd of pool)tot+=FL_KINDS[kd].w;let u=r()*tot,kd=pool[pool.length-1];for(const q of pool){u-=FL_KINDS[q].w;if(u<0){kd=q;break;}}
+  /* a trench lane deals the trench's kinds by tw, and nothing else */
+  const tr=seg.k>=DS_TR_K0;
+  if(tr){const pool=DS_TR_KINDS.slice();while(pool.length&&!kind){let tot=0;for(const kd of pool)tot+=FL_KINDS[kd].tw;let u=r()*tot,kd=pool[pool.length-1];for(const q of pool){u-=FL_KINDS[q].tw;if(u<0){kd=q;break;}}
+    const c=place(kd);if(c>=0){kind=kd;cell=c;}else pool.splice(pool.indexOf(kd),1);}}
+  if(!tr&&seg.sea>=0)for(const kd of DS_SEA_KINDS[seg.sea]){const c=place(kd);if(c>=0){kind=kd;cell=c;break;}}
+  if(!kind&&!tr){const w=dsWxAt(seg.k,seg.b,era),u=r();if(w&&u<0.8){kind='foundered';cell=pick(w.cells);wx=w.s.name||wxPhrase(w.s);}}
+  if(!kind&&!tr){const pool=DS_PLAIN.slice();while(pool.length&&!kind){let tot=0;for(const kd of pool)tot+=FL_KINDS[kd].w;let u=r()*tot,kd=pool[pool.length-1];for(const q of pool){u-=FL_KINDS[q].w;if(u<0){kd=q;break;}}
     const c=place(kd);if(c>=0){kind=kd;cell=c;}else pool.splice(pool.indexOf(kd),1);}}
   const K=FL_KINDS[kind||'pearls'];
   s={key,k:seg.k,f:seg.f,j:seg.j,b:seg.b,L:seg.L,e:seg.b+seg.L,kind:kind||'pearls',c:cell,sea:K.sea!=null?K.sea:-1,wx,ds:1,bd:K.bd};
@@ -92,13 +121,13 @@ function dsSite(seg){
 }
 /* the deep-sea finds alive at t (not on a hex since filled in), and those that appeared in [t0, t1) */
 function dsAlive(t){
-  t=t==null?flNow():t;const out=[],L=dsLanesMax();
-  for(let k=FL_LANES;k<FL_LANES+L;k++){const f=flFrameOf(k,t);if(k-FL_LANES>=dsLanes(flEra(k,f)))continue;for(const g of dsFrame(k,f)){if(g.gap||t<g.b||t>=g.b+g.L)continue;const s=dsSite(g);if(s.c>=0&&MAP.T[s.c]<2)out.push(s);}}
+  t=t==null?flNow():t;const out=[];
+  for(const k of dsLaneKs()){const f=flFrameOf(k,t);if(!dsLaneOk(k,flEra(k,f)))continue;for(const g of dsFrame(k,f)){if(g.gap||t<g.b||t>=g.b+g.L)continue;const s=dsSite(g);if(s.c>=0&&MAP.T[s.c]<2)out.push(s);}}
   return out.sort((a,b)=>a.e-b.e||a.k-b.k);
 }
 function dsSpawns(t0,t1){
-  const out=[],L=dsLanesMax();
-  for(let k=FL_LANES;k<FL_LANES+L;k++)for(let f=flFrameOf(k,t0);f<=flFrameOf(k,t1);f++){if(k-FL_LANES>=dsLanes(flEra(k,f)))continue;for(const g of dsFrame(k,f)){if(g.gap||g.b<t0||g.b>=t1)continue;const s=dsSite(g);if(s.c>=0&&MAP.T[s.c]<2)out.push(s);}}
+  const out=[];
+  for(const k of dsLaneKs())for(let f=flFrameOf(k,t0);f<=flFrameOf(k,t1);f++){if(!dsLaneOk(k,flEra(k,f)))continue;for(const g of dsFrame(k,f)){if(g.gap||g.b<t0||g.b>=t1)continue;const s=dsSite(g);if(s.c>=0&&MAP.T[s.c]<2)out.push(s);}}
   return out.sort((a,b)=>a.b-b.b||a.k-b.k);
 }
 /* where a deep find lies, for a headline: off the nearest city of anybody's within 14 hexes, or off its landmass */
@@ -116,17 +145,23 @@ placePhrase=(f=>function(i){
    how far its ship sails (reach), what it adds to the roll and how deep it reaches (band); the best first */
 function dsHarbours(n){
   const T=territory(),mi=T.byId[myId()];if(mi===undefined||!n)return [];let CS;try{CS=cityState(T);}catch(e){return [];}
-  const navy=!!pol(n).navalFleet,out=[];
-  for(const ct of CS.all){if(ct.hi!==mi||!ct.active||!ct.done.includes('harbour')||!isCoastal(ct.c))continue;out.push(dsHbInfo(ct,navy));}
+  /* an Admiralty counts as a navy for every Harbour (13 December 2026) */
+  const mine=CS.all.filter(ct=>ct.hi===mi&&ct.active&&ct.done.includes('harbour')&&isCoastal(ct.c)),out=[];
+  const navy=!!pol(n).navalFleet||mine.some(ct=>dsHbLine(ct)==='admiralty');
+  for(const ct of mine)out.push(dsHbInfo(ct,navy));
   return out.sort((a,b)=>b.hm-a.hm||b.reach-a.reach||a.c-b.c);
 }
+/* a Harbour's line at tier II or III (cityState's city), or '' */
+function dsHbLine(ct){const tq=ct&&ct.tr&&ct.tr.harbour;return tq&&tq.t>=2?bTierLineKey('harbour',tq.t,tq.ln):'';}
+/* at tier III (t3, 13 December 2026) an Admiralty (adm) hauls as a Grand Port; an Abyssal Yard (ab) hauls ×3 rising to
+   ×3.5, sails as far as a gold Salvage Port and DS_BLOCK_R more a block, and reaches the trench (band 3) */
 function dsHbInfo(ct,navy){
-  const u=Math.min(CX_UG_MAX,Math.max(0,(ct.ug&&ct.ug.harbour)|0)),tq=ct.tr&&ct.tr.harbour,t2=!!(tq&&tq.t>=2),ln=t2?bTierLineKey('harbour',tq.t,tq.ln):'',sv=ln==='salvage';
-  return {c:ct.c,nm:ct.nm,u,t2,ln,sv,fast:typeof tsLine==='function'&&tsLine(ct,'tsbeacon')==='harbour',hl:sv?7:t2?6:u,hm:Math.round((sv?2.5+0.1*u:t2?2:CX_LV[u])*100),
-    reach:DS_REACH+(t2?DS_BLOCK_R*CX_UG_MAX+(sv?3*u:0):DS_BLOCK_R*u)+(navy?DS_NAVY_R:0),roll:t2||u>=5?2:u>=3?1:0,band:t2||u>=5?2:u>=3?1:0};
+  const u=Math.min(CX_UG_MAX,Math.max(0,(ct.ug&&ct.ug.harbour)|0)),tq=ct.tr&&ct.tr.harbour,t2=!!(tq&&tq.t>=2),t3=!!(tq&&tq.t>=3),ln=t2?bTierLineKey('harbour',tq.t,tq.ln):'',sv=ln==='salvage',ab=t3&&ln==='abyssal',adm=t3&&ln==='admiralty';
+  return {c:ct.c,nm:ct.nm,u,t2,t3,ln,sv,ab,adm,fast:typeof tsLine==='function'&&tsLine(ct,'tsbeacon')==='harbour',hl:ab?9:adm?8:sv?7:t2?6:u,hm:Math.round((ab?3+0.1*u:sv?2.5+0.1*u:t2?2:CX_LV[u])*100),
+    reach:DS_REACH+(ab?(DS_BLOCK_R+3)*CX_UG_MAX+DS_BLOCK_R*u:t2?DS_BLOCK_R*CX_UG_MAX+(sv?3*u:0):DS_BLOCK_R*u)+(navy?DS_NAVY_R:0),roll:t2||u>=5?2:u>=3?1:0,band:ab?3:t2||u>=5?2:u>=3?1:0};
 }
-/* “blue Harbour”, “Grand Port”, “Salvage Port”; and with the city, “Portwick’s blue Harbour” */
-function dsHbWord(H){return H.sv?'Salvage Port':H.t2?'Grand Port':H.u?CX_UG[H.u-1].c+' Harbour':'Harbour';}
+/* “blue Harbour”, “Grand Port”, “Salvage Port”, “Abyssal Yard”; and with the city, “Portwick’s blue Harbour” */
+function dsHbWord(H){return H.ab?'Abyssal Yard':H.adm?'Admiralty':H.sv?'Salvage Port':H.t2?'Grand Port':H.u?CX_UG[H.u-1].c+' Harbour':'Harbour';}
 function dsHbName(H){return `${H.nm}’s ${dsHbWord(H)}`;}
 function dsHbCity(c){try{const ct=cityState(territory()).all.find(x=>x.c===c);return ct?ct.nm:'';}catch(e){return '';}}
 function dsDock(n){try{const T=territory(),mi=T.byId[myId()];return cityState(T).all.some(ct=>ct.hi===mi&&ct.active&&ct.done.includes('dockyard'));}catch(e){return false;}}
@@ -151,7 +186,9 @@ function dsReachOf(s,H){const out=[];for(const h of H){const d=dsSeaDist(h.c,h.r
 function dsFit(s,H){return dsReachOf(s,H).filter(o=>o.band>=s.bd).sort((a,b)=>b.hm-a.hm||a.d-b.d);}
 /* the voyages: at sea, in dock (resting after it arrives), the reports waiting, and when a ship is free */
 function dsVoyages(n){return ((n&&n.fl)||[]).filter(e=>e&&e.hb!=null).sort((a,b)=>a.s-b.s);}
-function dsShips(n){return dsHarbours(n).some(h=>h.sv)?2:1;}
+/* ships: one, two with a Salvage Port, three with an Abyssal Yard */
+function dsShips(n){const H=dsHarbours(n);return H.some(h=>h.ab)?3:H.some(h=>h.sv)?2:1;}
+const dsShipsBusy=k=>k>2?'All three of your ships are':k>1?'Both your ships are':'Your salvage ship is';
 const dsRest=e=>e.r===1?DS_DMG_CD:DS_CD;
 function dsAtSea(n,t){return dsVoyages(n).filter(e=>e.a>t);}
 function dsInDock(n,t){return dsVoyages(n).filter(e=>e.a<=t&&e.a+dsRest(e)>t);}
@@ -159,16 +196,16 @@ function dsDue(n,t){return dsVoyages(n).filter(e=>!e.h&&e.a<=t);}
 /* which ships are free in port at t, by index: a voyage names its ship (sh: 0, or 1 for a Salvage Port's second); one
    sent before ships had names takes the first ship not named */
 function dsFreeShips(n,t){
-  const k=dsShips(n),B=dsVoyages(n).filter(e=>e.s<=t&&e.a+dsRest(e)>t),used=new Set();
-  for(const e of B)if(e.sh===0||e.sh===1)used.add(e.sh);
-  for(const e of B)if(e.sh!==0&&e.sh!==1)for(let i=0;i<2;i++)if(!used.has(i)){used.add(i);break;}
+  const k=dsShips(n),B=dsVoyages(n).filter(e=>e.s<=t&&e.a+dsRest(e)>t),used=new Set(),named=e=>e.sh===0||e.sh===1||e.sh===2,m=Math.max(2,k);
+  for(const e of B)if(named(e))used.add(e.sh);
+  for(const e of B)if(!named(e))for(let i=0;i<m;i++)if(!used.has(i)){used.add(i);break;}
   const out=[];for(let i=0;i<k;i++)if(!used.has(i))out.push(i);return out;
 }
 function dsFreeAt(n,t){if(dsFreeShips(n,t).length)return 0;const B=dsVoyages(n).filter(e=>e.s<=t&&e.a+dsRest(e)>t);return B.length?Math.min(...B.map(e=>e.a+dsRest(e))):0;}
 /* the ports a player chose (n.shp, in the private half; n.dsp is the Dispatch's classifieds): each ship's home port (p: a harbour city's cell, or null) and
    how the port is chosen when no home port can go (r: h the best haul, f the fastest voyage, c the cheapest) */
 const DS_RULES=[['h','the best haul'],['f','the fastest voyage'],['c','the cheapest voyage']];
-function dsPrefs(n){const d=n&&n.shp&&typeof n.shp==='object'?n.shp:{},p=Array.isArray(d.p)?d.p:[];return {p:[0,1].map(i=>Number.isInteger(p[i])&&p[i]>=0?p[i]:null),r:DS_RULES.some(x=>x[0]===d.r)?d.r:'h'};}
+function dsPrefs(n){const d=n&&n.shp&&typeof n.shp==='object'?n.shp:{},p=Array.isArray(d.p)?d.p:[];return {p:[0,1,2].map(i=>Number.isInteger(p[i])&&p[i]>=0?p[i]:null),r:DS_RULES.some(x=>x[0]===d.r)?d.r:'h'};}
 const dsMins=o=>Math.max(1,Math.round(Math.max(12,Math.min(90,15+75*Math.min(1,o.d/Math.max(1,o.reach))))*(o.fast?0.95:1)));
 const dsCostSum=o=>{const c=flCost(o.d);return RES.reduce((a,r)=>a+(c[r]||0),0);};
 /* the harbours that can go, the rule's choice first; any that would arrive after the find is gone come last */
@@ -216,7 +253,7 @@ function dsFarDist(H){
    the find is and how far it sails (g: that harbour, fd its distance), so a gold Harbour too far away never reads as
    a missing gold Harbour */
 function dsFarWhy(s,H,all){
-  const deep=H.filter(h=>h.band>=s.bd),rg=Math.max(...H.map(h=>h.reach)),need=s.bd===2?'the abyss needs a gold Harbour or a Grand Port':'deep water needs a blue Harbour or better';
+  const deep=H.filter(h=>h.band>=s.bd),rg=Math.max(...H.map(h=>h.reach)),need=s.bd===3?'the trench needs an Abyssal Yard':s.bd===2?'the abyss needs a gold Harbour or a Grand Port':'deep water needs a blue Harbour or better';
   let g=null;if(deep.length){const F=dsFarDist(deep),fd=F.d[s.c];if(fd>=1&&deep[F.src[s.c]])g=Object.assign({fd},deep[F.src[s.c]]);}
   if(!all.length)return {g,why:g?`Out of reach: ${g.fd} hexes by sea from ${dsHbName(g)}, and its ship sails ${g.reach}.`:`Out of reach: your ships sail ${rg} hexes by sea.`};
   const near=all.length>2?`${all.length} of your Harbours`:list(all.map(dsHbName));
@@ -245,7 +282,7 @@ function dsPlan(n,s,t,pref){
   else if(P.some(e=>e.k===s.key)){const e=st.list.find(q=>q.id===me);why=!e?'Your ship has been here already. Each nation may claim a find once.':e.a>t?`Your salvage ship is on its way here, arriving in ${fmtDur(e.a-t)}.`:e.place>0?`You hold the ${FL_ORD[e.place]} of its five places.`:'Your ship found it picked clean. Each nation may claim a find once.';}
   else if(st.full)why='Picked clean: all five places are taken.';
   else if(!H.length)why=rw;
-  else if(fa)why=`${dsShips(n)>1?'Both your ships are':'Your salvage ship is'} busy: the next can sail in ${fmtDur(fa-t)}.`;
+  else if(fa)why=`${dsShipsBusy(dsShips(n))} busy: the next can sail in ${fmtDur(fa-t)}.`;
   else if(rw)why=rw;
   else if(ta>=s.e)why=`It vanishes in ${fmtDur(s.e-t)}, and your ship needs ${fmtDur(mins*60000)} to get there.`;
   else{const lack=lacking(cost,stockNow(n,Date.now()));if(lack.length)why=`You need ${list(lack)} more.`;}
@@ -279,8 +316,8 @@ function dsPortRows(n,s,t,P){
 /* the picker's list: each port that can go as a button, each that cannot greyed with why (six at most), and a way back to
    the game's own choice once one is chosen for this find */
 function dsPortList(n,s,t,P){
-  const R=dsPortRows(n,s,t,P),k2=dsShips(n)>1,ok=R.filter(r=>!r.why),no=R.filter(r=>r.why),no6=no.slice(0,6),key=esc(s.key);
-  const chips=r=>r.home.map(i=>k2?(i?'Ship two’s home':'Ship one’s home'):'Home port').concat(r.tags).map(x=>`<span class="ds-chip">${esc(x)}</span>`).join('');
+  const R=dsPortRows(n,s,t,P),k2=dsShips(n)>1,ks=dsShips(n),ok=R.filter(r=>!r.why),no=R.filter(r=>r.why),no6=no.slice(0,6),key=esc(s.key);
+  const chips=r=>r.home.filter(i=>i<ks).map(i=>k2?`Ship ${DS_SHIP_W[i]}’s home`:'Home port').concat(r.tags).map(x=>`<span class="ds-chip">${esc(x)}</span>`).join('');
   const one=r=>`<button type="button" class="ds-pr${r.sel?' on':''}" data-act="ds-port" data-k="${key}" data-c="${r.c}" aria-pressed="${r.sel}"><span class="ds-pr-n">${esc(dsHbName(r.h))}${chips(r)}</span><span class="ds-pr-f">×${fmtAmt(r.h.hm/100)} haul · ${r.d} ${r.d===1?'hex':'hexes'} · ${fmtDur(r.mins*60000)} · ${esc(costText(r.cost))} · d20 ${r.mod>=0?'+':'−'} ${Math.abs(r.mod)}</span></button>`;
   const off=r=>`<div class="ds-pr off" aria-disabled="true"><span class="ds-pr-n">${esc(dsHbName(r.h))}${chips(r)}</span><span class="ds-pr-f">${esc(r.why)}</span></div>`;
   const back=dsPick(s.key)!=null?`<button type="button" class="linkish small ds-pr-auto" data-act="ds-port" data-k="${key}" data-c="">Forget my choice for this find</button>`:'';
@@ -298,7 +335,7 @@ function dsPortFold(n,s,t,P){
 function dsHomeHTML(n,H){
   const PR=dsPrefs(n),k=dsShips(n),opt=i=>`<option value=""${PR.p[i]==null||!H.some(h=>h.c===PR.p[i])?' selected':''}>None</option>`+H.map(h=>`<option value="${h.c}"${PR.p[i]===h.c?' selected':''}>${esc(dsHbName(h))} · ×${fmtAmt(h.hm/100)} · ${h.reach} hexes</option>`).join('');
   const sel=(i,l)=>`<label class="ds-hl"><span>${l}</span><select data-dshp data-i="${i}">${opt(i)}</select></label>`;
-  return `<div class="ds-home">${sel(0,k>1?'Ship one’s home port':'Home port')}${k>1?sel(1,'Ship two’s home port'):''}<label class="ds-hl"><span>${PR.p.some(c=>c!=null&&H.some(h=>h.c===c))?'Otherwise, sail for':'Sail for'}</span><select data-dsrule>${DS_RULES.map(([v,l])=>`<option value="${v}"${PR.r===v?' selected':''}>${cap1(l)}</option>`).join('')}</select></label></div>`;
+  return `<div class="ds-home">${sel(0,k>1?'Ship one’s home port':'Home port')}${k>1?sel(1,'Ship two’s home port'):''}${k>2?sel(2,'Ship three’s home port'):''}<label class="ds-hl"><span>${PR.p.some(c=>c!=null&&H.some(h=>h.c===c))?'Otherwise, sail for':'Sail for'}</span><select data-dsrule>${DS_RULES.map(([v,l])=>`<option value="${v}"${PR.r===v?' selected':''}>${cap1(l)}</option>`).join('')}</select></label></div>`;
 }
 /* the harbours whose reach the small map draws: the port the selected find would sail from, else the home ports, else all */
 function dsMapPorts(n,t){
@@ -315,18 +352,21 @@ function dsSend(key,pref){
   const now=Date.now(),n=clone(n0),st=stockNow(n0,now);for(const r of RES)st[r]-=P.cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
   n.fl=(n.fl||[]).concat({k:key,s:t,a:P.ta,r:1+hash(myId()+'|'+key+'|'+t+'|ds')%20,m:P.mod,hb:P.hb.c,hm:P.hb.hm,hl:P.hb.hl,sh:P.sh}).slice(-FL_N);
   commit(n);render();redrawMaps();
-  toast(`${dsShips(n0)>1?(P.sh?'Your second ship':'Your first ship'):'The salvage ship'} sails from ${P.hb.nm} for ${flKindOf(s).a} ${placePhrase(s.c)}. It arrives in ${fmtDur(P.mins*60000)}.`);
+  toast(`${dsShips(n0)>1?`Your ${DS_SHIP_ORD[P.sh]||'first'} ship`:'The salvage ship'} sails from ${P.hb.nm} for ${flKindOf(s).a} ${placePhrase(s.c)}. It arrives in ${fmtDur(P.mins*60000)}.`);
 }
 function dsBump(n,k){if(!n.tly||typeof n.tly!=='object')n.tly={};n.tlf=n.tlf||{};if(Object.keys(n.tly).length>=TALLY_MAX&&!(k in n.tly))return;n.tly[k]=(n.tly[k]||0)+1;if(!n.tlf[k])n.tlf[k]=Date.now();}
 /* on hearing a ship's report (flHear, before it saves): the tally, a curio for the Museum, and the harbour's part */
 function dsHeard(n,e,rep){
-  const s=flByKey(rep.key),K=FL_KINDS[rep.kind],bd=s?s.bd:K&&K.ds?K.bd:0,hl=clamp(e.hl|0,0,7);rep.bd=bd;
+  const s=flByKey(rep.key),K=FL_KINDS[rep.kind],bd=s?s.bd:K&&K.ds?K.bd:0,hl=clamp(e.hl|0,0,DS_HL_N.length-1);rep.bd=bd;
   if(rep.place>0){
-    dsBump(n,'ds');dsBump(n,'ds:h'+hl);dsBump(n,'ds:b'+bd);if(hl>=5)dsBump(n,'ds:gold');if(rep.tier===4){dsBump(n,'ds:leg');if(bd===2)dsBump(n,'ds:abyss:leg');}
+    dsBump(n,'ds');dsBump(n,'ds:h'+hl);dsBump(n,'ds:b'+bd);if(hl>=5)dsBump(n,'ds:gold');if(rep.tier===4){dsBump(n,'ds:leg');if(bd===2)dsBump(n,'ds:abyss:leg');if(bd===3)dsBump(n,'ds:trench:leg');}
     /* a curio: a chance at every haul, more from a richer Harbour and half as much again from a legendary haul; the
        tiara lies only in the abyss */
     const pch=Math.min(0.9,DS_CU_P*dsMult(e.hm,3)*(rep.tier===4?1.5:1)),u=(hash(myId()+'|'+e.k+'|'+e.a+'|cu')%1000)/1000;
-    if(u<pch){const own=colOwned(n),miss=DS_CURIOS.filter(id=>!own[id]&&!flHas(n,q=>q.cu===id)&&(id!=='td-tiara'||bd===2));if(miss.length)e.cu=miss[hash(myId()+'|'+e.k+'|pick')%miss.length];}
+    /* from the trench, a curio of the Treasures of the Trench instead (DS_TR_CURIOS), and perhaps gold bars */
+    if(u<pch){const own=colOwned(n),miss=(bd===3?DS_TR_CURIOS:DS_CURIOS).filter(id=>!own[id]&&!flHas(n,q=>q.cu===id)&&(id!=='td-tiara'||bd===2));if(miss.length)e.cu=miss[hash(myId()+'|'+e.k+'|pick')%miss.length];}
+    if(bd===3&&rep.tier>=1&&hash(myId()+'|'+e.k+'|'+e.a+'|au')%100<(DS_TR_GOLD[rep.tier]||0)){const g=rep.tier===4?2:1;rareAdd(n,'gold',g);dsBump(n,'ds:trench:au');
+      rep.notes.push(`The divers found ${g===1?'a gold bar':'two gold bars'} on the floor of the trench.`);}
     const city=dsHbCity(e.hb);
     rep.notes.push(`${city?city+'’s':'Your'} ${DS_HL_N[hl]} hauled it home: ×${fmtAmt(dsMult(e.hm,3))}${rep.place!==3?`, and ×${fmtAmt(DS_PLACE[rep.place])} for arriving ${FL_ORD[rep.place]}`:''}.`);}
   if(e.r===1)rep.notes.push('The ship scraped a reef on the way home and needs 3 hours in dock before it sails again.');
@@ -372,10 +412,10 @@ function dsShipCard(n,t){
   if(!H.length||lake){eb='No harbour';h=lake?'Your harbours are on lakes':'A ship needs a harbour';lede=lake?'A salvage ship needs the open sea, and every Harbour you have opens onto a lake. Build one in a city on the sea coast, and its ship can sail to the treasures out at sea.':'Build a Harbour in a coastal city, and a salvage ship can sail from it to the treasures out at sea. Every upgrade of the Harbour makes its hauls richer and its voyages longer.';acts=`<div class="xp-acts"><button class="btn ghost" type="button" data-act="go" data-v="cities">Your cities</button></div>`;}
   else if(due.length){const s=flByKey(due[0].k);eb='In port';h=`Back from ${esc(s?flKindOf(s).a:'its voyage')}`;lede='The captain is on the quay with the news.';acts=`<div class="xp-acts"><button class="btn" type="button" data-act="ds-report">Hear the report</button></div>`;idle=false;die=flSealed();}
   else if(sea.length){const o=sea[0],s=flByKey(o.k),city=dsHbCity(o.hb);eb='At sea';h=`Bound for ${esc(s?flKindOf(s).a:'a deep-sea find')}`;die=flSealed();
-    lede=`Arrives in <b data-live="exp" data-t="${o.a}">${fmtDur(o.a-t)}</b>${city?`, out of ${esc(city)}`:''}. The die is already cast; you learn the result when the ship is back.${sea.length>1?' Your second ship is at sea too.':k>1&&!fa?' Your second ship is ready in port.':''}`;
+    lede=`Arrives in <b data-live="exp" data-t="${o.a}">${fmtDur(o.a-t)}</b>${city?`, out of ${esc(city)}`:''}. The die is already cast; you learn the result when the ship is back.${sea.length>1?(sea.length>2?' Your other two ships are at sea too.':k>2?' Another of your ships is at sea too.':' Your second ship is at sea too.'):k>1&&!fa?(k>2?' Your other ships are ready in port.':' Your second ship is ready in port.'):''}`;
     bar=`<span class="bar exp-bar"><i data-live="expbar" data-s="${o.s}" data-d="${o.a}" style="width:${clamp((t-o.s)/(o.a-o.s)*100,0,100).toFixed(1)}%"></i></span>`;}
   else if(fa){eb='In dock';h='Taking on stores';lede=`The ship can sail again in <b data-live="exp" data-t="${fa}">${fmtDur(fa-t)}</b>.${dsInDock(n,t).some(e=>e.r===1)?' It scraped a reef last time, and the shipwrights are still at it.':''}`;}
-  else{eb='Ready';h=k>1?'Two ships are provisioned':'A ship is provisioned';const c=L.length,fw=c===1?'find is':'finds are';
+  else{eb='Ready';h=k>2?'Three ships are provisioned':k>1?'Two ships are provisioned':'A ship is provisioned';const c=L.length,fw=c===1?'find is':'finds are';
     lede=!c?'Nothing is about at sea just now. Something new turns up every few hours.':near?`${c} deep-sea ${fw} about, ${near} within your ships’ reach. They are in the list below.`:`${c} deep-sea ${fw} about, none within your ships’ reach. Every Harbour upgrade adds ${DS_BLOCK_R} hexes, and blue and gold Harbours reach deeper water.`;}
   const line=H.length?`<b>Salvage ship:</b> ${esc(eb.toLowerCase())}${near?`, ${near} ${near===1?'find':'finds'} in reach`:''}. <button type="button" class="linkish small" data-act="xp-f" data-v="ds">Deep sea</button>`:'';
   const PR=dsPrefs(n),hp=H.find(q=>q.c===PR.p[0]),pills=hp?xpPill(`Home port: ${esc(dsHbName(hp))}, haul ×${fmtAmt(hp.hm/100)}`)+xpPill('The first five ships share each find'):best?xpPill(`Best: ${esc(dsHbName(best))}, haul ×${fmtAmt(best.hm/100)}`)+xpPill('The first five ships share each find'):xpPill('Harbour upgrades make the hauls richer');
@@ -387,7 +427,7 @@ function dsShipCard(n,t){
 function dsItemHTML(s,P,n,t){
   const st=flState(s,t),K=flKindOf(s),left=s.e-t,busy=/busy: the next can sail/.test(P.why||''),why=busy&&dsFar(P.rw)?P.rw:P.why||'',far=dsFar(why),lack=/^You need/.test(why),id='g'+s.key,me=myId(),hm=P.hb?P.hb.hm/100:1;
   const tmr=`<span class="xp-tmr${left<FL_H?' warn':''}" aria-hidden="true"><svg viewBox="0 0 48 48"><circle class="xp-tm-t" cx="24" cy="24" r="20"/><circle class="xp-tm-a" cx="24" cy="24" r="20" pathLength="100" stroke-dasharray="${(clamp(left/s.L,0.03,1)*100).toFixed(1)} 100" transform="rotate(-90 24 24)"/></svg>${dsIconSVG('fl-svg xp-tm-i')}</span>`;
-  const wait=busy&&!far&&P.fa?xpPill(`${dsShips(n)>1?'Both ships busy':'Ship busy'}: sails in <b data-live="exp" data-t="${P.fa}">${fmtDur(P.fa-t)}</b>`):'';
+  const wait=busy&&!far&&P.fa?xpPill(`${dsShips(n)>2?'All three ships busy':dsShips(n)>1?'Both ships busy':'Ship busy'}: sails in <b data-live="exp" data-t="${P.fa}">${fmtDur(P.fa-t)}</b>`):'';
   const go=!why?`<button class="linkish small" type="button" data-act="ds-map" data-k="${esc(s.key)}">Map</button><button class="btn" type="button" data-act="ds-send" data-k="${esc(s.key)}">Send the ship</button>`
     :`${busy&&!far?wait:xpPill(esc(why),far||lack||/^Picked|vanishes|gone/.test(why)?'warn':'')}${lack?`<button class="linkish small" type="button" data-act="gb-market">Buy at the market</button>`:''}<button class="linkish small" type="button" data-act="ds-map" data-k="${esc(s.key)}">Map</button>`;
   const pips=`<span class="xp-pips" aria-hidden="true">${[0,1,2,3,4].map(i=>{const e=st.got[i];return `<i class="${e?(e.id===me?'me':'on'):''}"></i>`;}).join('')}</span><span class="xp-pl2">${st.taken} of ${FL_PLACES} places taken${st.way.length?`, ${st.way.length} on the way`:''}</span>`;
@@ -397,7 +437,7 @@ function dsItemHTML(s,P,n,t){
   const ahead=!why&&P.ahead?xpPill(`${P.ahead} ${P.ahead===1?'ship gets':'ships get'} there before yours`,P.ahead>=FL_PLACES?'warn':''):'';
   const from=dsPortFold(n,s,t,P);
   return `<li class="xp-item xp-fl xp-ds${far?' xp-far':''}${st.mine?' mine':''}${S.xpSel===id?' is-sel':''}" id="${xpItemId(id)}" tabindex="-1">${tmr}<div class="xp-ib">
-    <div class="xp-it"><div class="xp-tt"><h3>${esc(K.n)} ${xpPill(esc(DS_BAND_S[s.bd]),'sm'+(s.bd===2?' seal':''))}${s.sea>=0?' '+xpPill(esc(cap1(FL_SEAS[s.sea])),'sm'):''}${st.mine?' '+xpPill('Claimed','rew sm'):st.going?' '+xpPill('On the way','rew sm'):''}</h3><p class="xp-meta">${esc(cap1(placePhrase(s.c)))}${P.d!=null?` · ${P.d} ${P.d===1?'hex':'hexes'} by sea`:''} · <span class="xp-nw${left<FL_H?' xp-soon':''}">gone in <b data-live="exp" data-t="${s.e}">${fmtDur(left)}</b></span></p></div><div class="xp-go">${go}</div></div>
+    <div class="xp-it"><div class="xp-tt"><h3>${esc(K.n)} ${xpPill(esc(DS_BAND_S[s.bd]),'sm'+(s.bd>=2?' seal':''))}${s.sea>=0?' '+xpPill(esc(cap1(FL_SEAS[s.sea])),'sm'):''}${st.mine?' '+xpPill('Claimed','rew sm'):st.going?' '+xpPill('On the way','rew sm'):''}</h3><p class="xp-meta">${esc(cap1(placePhrase(s.c)))}${P.d!=null?` · ${P.d} ${P.d===1?'hex':'hexes'} by sea`:''} · <span class="xp-nw${left<FL_H?' xp-soon':''}">gone in <b data-live="exp" data-t="${s.e}">${fmtDur(left)}</b></span></p></div><div class="xp-go">${go}</div></div>
     ${odds}<div class="xp-rw"><span class="xp-places">${pips}</span>${fx}${from}${ahead}<span class="xp-cost">${cost}</span></div></div></li>`;
 }
 function dsDestList(n,t){const L=dsAlive(t),near=[],far=[];for(const s of L){const P=dsPlan(n,s,t);(dsFar(P.why)||dsFar(P.rw)?far:near).push(dsItemHTML(s,P,n,t));}return {near,far,count:L.length};}
@@ -409,8 +449,9 @@ function dsListHTML(n,t,ds){
   else if(!ds.near.length)out+='<li class="xp-note">No deep-sea find is within your ships’ reach just now.</li>';
   return out;
 }
-/* a Salvage Port's lookouts: the deep finds that turn up within its ships' reach in the next half hour */
-function dsSoon(n,t){if(!dsHarbours(n).some(h=>h.sv))return [];const U=dsReachSet(n);return dsSpawns(t+1,t+DS_SOON).filter(s=>s.b>t&&U[s.c]);}
+/* a Salvage Port's lookouts: the deep finds that turn up within its ships' reach in the next half hour (the next hour
+   with an Abyssal Yard) */
+function dsSoon(n,t){const H=dsHarbours(n),w=H.some(h=>h.ab)?DS_TR_SOON:H.some(h=>h.sv)?DS_SOON:0;if(!w)return [];const U=dsReachSet(n);return dsSpawns(t+1,t+w).filter(s=>s.b>t&&U[s.c]);}
 function dsSoonHTML(n,t){
   return dsSoon(n,t).slice(0,3).map(s=>{const K=flKindOf(s);
     return `<li class="xp-item xp-fl xp-ds xp-alm"><span class="xp-glyph" aria-hidden="true">${dsIconSVG('fl-svg')}</span><div class="xp-ib"><div class="xp-it"><div class="xp-tt"><h3>${esc(K.n)} ${xpPill('Lookouts','sm')}</h3><p class="xp-meta">${esc(cap1(placePhrase(s.c)))} · ${esc(DS_BAND_S[s.bd].toLowerCase())} · appears in <b data-live="exp" data-t="${s.b}">${fmtDur(s.b-t)}</b></p></div></div></div></li>`;}).join('');
@@ -454,6 +495,7 @@ DISPATCH_SOURCES.push(ctx=>{
 HELP_EXT.push({k:'deepsea',t:'Deep-sea finds',body:n=>`<p>Out at sea there are fleeting finds of their own: <b>deep-sea finds</b>. Pearl beds and floating ambergris on the shelf near the coast; treasure galleons, sunken league galleys and freighters sent down by storms in deep water; and in the abyss, bullion steamers’ strongrooms, sea-floor meteorites, whale falls and lost bathyspheres. Four turn up only in their season: whales passing in spring, a coral reef spawning in summer, a wreck the autumn swell uncovers, and a ghost ship frozen into a winter iceberg. Each lasts <b>6 to 48 hours</b>, and the wider the region’s sea, the more there are.</p>
 <p><b>Salvage ships.</b> A party on foot cannot reach them: a <b>salvage ship</b> sails from one of your <b>Harbours</b>, by sea. It reaches ${DS_REACH} hexes, <b>${DS_BLOCK_R} more for each upgrade block</b> of that Harbour, and ${DS_NAVY_R} more with a navy. The shelf is open to any Harbour; deep water needs a <b>blue</b> Harbour or better, and the abyss a <b>gold</b> one. Depth and distance both count: a gold Harbour’s ship must still reach the find, and when only a shallower Harbour does, the find says which deep one falls short and by how much. <b>Choosing the port.</b> Each find on the Expeditions page says which Harbour its ship would sail from; open it to compare every port side by side (the haul, the distance, the voyage, the cost and the roll, with the best haul, the fastest and the cheapest marked), and to see why the others cannot go: too far, too shallow, too slow, or on a lake. A port you choose for a find is kept on this device until the find is gone. On the salvage ship’s card you can set a <b>home port</b>, used for every find it can reach in time, and say how to choose the rest: for the best haul, the fastest voyage or the cheapest. With a Salvage Port’s two ships, each has a home port of its own. The small map draws the reach of the port in use: the one the selected find would sail from, or your home ports. A voyage costs ${esc(costText(flCost(0)))} plus a little more with distance and takes 15 to 90 minutes. One ship sails at a time, and it rests 45 minutes in dock after it arrives, or 3 hours if it rolled a 1 and scraped a reef.</p>
 <p><b>Harbour upgrades raise the haul.</b> The bonus a ship brings home is multiplied by its Harbour: ×1 with no upgrades, ×1.1 grey, ×1.25 green, ×1.45 blue, ×1.7 purple and <b>×2 gold</b>. A gold Harbour can be retooled to a <b>Grand Port</b> (×2, and as far and deep as gold) in one of three lines: a Fishing Fleet, a Merchant Port, or a <b>Salvage Port</b>, whose ships haul ×2.5, rising to ×3 at gold II, sail 3 hexes further for each block, see deep finds half an hour before they appear, and come two at a time. A blue Harbour adds 1 to the roll and a gold one or a Grand Port 2.</p>
+<p><b>Tier III and the trench.</b> A Grand Port at gold II can be retooled again, for gold bars, to tier III: an <b>Admiralty</b>, which hauls as a Grand Port and counts as a navy for every Harbour, or an <b>Abyssal Yard</b>, whose three ships haul ×3, rising to ×3.5 at gold III, sail as far as a gold Salvage Port’s and ${DS_BLOCK_R} hexes more for each block, and see deep finds an hour before they appear. Only its ships reach <b>the trench</b>, ${DS_TR[0]} to ${DS_TR[1]} hexes from land and deeper than the abyss, where treasure fleets, black smokers and the bones of leviathans lie. A trench haul may bring home a curio of the <b>Treasures of the Trench</b>, and gold bars: two from a legendary haul.</p>
 <p><b>The first five ships.</b> As on land, the first five to arrive claim a find, and the roll sets the tier. At sea the share also depends on the place: the first ship takes ×1.5, then ×1.25, ×1, ×0.75 and ×0.5 for the fifth. The roll counts science and education, the navy (+2), a Naval Dockyard (+1), the Harbour, a genius in the cabinet, and the weather over the find on arrival: calm seas add 1, fog or a storm take it away. The deep sea’s bonuses have <b>caps of their own</b>, alongside the land’s.</p>
 <p><b>Fishing grounds and whales.</b> Close in, the map shows a small fish on the <b>fishing grounds</b>, on water right beside the land, and a small whale where <b>whales</b> swim, two or three hexes off the coast. Every city with a Harbour within ${FS_FISH_R} hexes of a fishing ground takes <b>${FS_FISH_FOOD} more food a day</b> from it, for each one in reach, whoever holds the water; whales within ${FS_WHALE_R} hexes bring <b>Tourism +${FS_WHALE_TOUR}</b>, once, for each city whose Harbour can send out whale-watching boats. They never move. A Harbour’s purple upgrade also ships <b>${FS_HB_GOODS[0]} more goods a day</b>, and gold (or a Grand Port) ${FS_HB_GOODS[1]}.</p>
 <p><b>Treasures of the Deep.</b> Each haul may bring home a curio for the Museum, more often from a richer Harbour and after a legendary haul. Half the set brings 2 land credits, the whole set 7 more and the title “the Salvor”.</p>`});
@@ -495,7 +537,7 @@ document.addEventListener('click',e=>{
 });
 /* the home ports and the rule are the nation's (n.shp), so they follow the player to another device */
 document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset||(el.dataset.dshp==null&&el.dataset.dsrule==null)||!S.nation)return;
-  const n=clone(S.nation),PR=dsPrefs(n);if(el.dataset.dshp!=null)PR.p[el.dataset.i==='1'?1:0]=el.value===''?null:+el.value;else PR.r=el.value;
+  const n=clone(S.nation),PR=dsPrefs(n);if(el.dataset.dshp!=null)PR.p[el.dataset.i==='2'?2:el.dataset.i==='1'?1:0]=el.value===''?null:+el.value;else PR.r=el.value;
   n.shp={p:PR.p,r:PR.r};commit(n);render();redrawMaps();});
 /* a find's port picker opens one at a time; its list is drawn on opening (toggle does not bubble: caught on the way down) */
 document.addEventListener('toggle',e=>{const el=e.target;if(!el||!el.dataset||el.dataset.dspp==null)return;const k=el.dataset.k;

@@ -36,7 +36,12 @@
    and LND_RULES.max = 70 at most (60 before), which is also what a voyage to the Southern Reaches counts as at most. ── */
 const HOUR_MS=3600000;
 const LND_RULES={
-  reach:28,ug:4,t2:20,navy:12,max:70,
+  reach:28,ug:4,t2:20,navy:12,max:70,t3:2,
+  /* the Admiralty, a Harbour's tier III line (13 December 2026): its boats sail cap hexes past max for each tier III block,
+     its hostile landings h further than hReach for each block and take hHex hexes, its peaceful beachheads beach hexes,
+     every voyage from it takes fast of the time; it counts as a navy for the whole nation; hostile landings within near
+     hexes of its city meet defenders def the stronger, and a Shore Battery in its city covers bat hexes */
+  adm:{cap:2,h:2,hHex:3,beach:4,fast:0.8,def:1.25,near:6,bat:8},
   tech:{'t-overseas-trade':2,'t-trade-cartography':2,'t-shipbuilding':3,'w-amphibious-operations':4},
   minPer:6,minMin:30,beach:3,
   isle:2500,box:10,big:200,
@@ -67,10 +72,12 @@ function lndCostClean(p){if(!p||typeof p!=='object'||Array.isArray(p))return nul
    abandoned coast it lands on. A hostile one: the enemy w (its name wn) and the hexes it won */
 function lndCleanV(e){
   if(!e||typeof e!=='object'||typeof e.id!=='string'||!/^[\w-]{1,24}$/.test(e.id)||!lndCell(e.c)||!lndCell(e.h)||!(e.s>0)||!(e.a>=e.s)||e.a-e.s>3*DAY)return null;
-  const k=e.k==='h'?'h':'p',o={id:e.id,k,c:e.c,h:e.h,d:clamp(Math.round(+e.d)||1,1,LND_RULES.max+5),s:e.s,a:e.a,st:['sea','ok','fail','back'].includes(e.st)?e.st:'sea',cl:Array.isArray(e.cl)?[...new Set(e.cl.filter(lndCell))].slice(0,LND_RULES.beach):[]};
+  /* adm: sent from an Admiralty, whose landings take more hexes (and sail past the limit: d up to LND_RULES.adm.cap more a block) */
+  const k=e.k==='h'?'h':'p',adm=e.adm===1,A=LND_RULES.adm,o={id:e.id,k,c:e.c,h:e.h,d:clamp(Math.round(+e.d)||1,1,LND_RULES.max+A.cap*5+5),s:e.s,a:e.a,st:['sea','ok','fail','back'].includes(e.st)?e.st:'sea',cl:Array.isArray(e.cl)?[...new Set(e.cl.filter(lndCell))].slice(0,adm?A.beach:LND_RULES.beach):[]};
+  if(adm)o.adm=1;
   const p=lndCostClean(e.p);if(p)o.p=p;
   if(k==='p'){o.ty=LND_TY[e.ty]?e.ty:'t';o.nm=lndStr(e.nm,30);if(lndId(e.ab))o.ab=e.ab;}
-  else{if(!lndId(e.w))return null;o.w=e.w;o.wn=lndStr(e.wn,40);o.cl=o.cl.slice(0,LND_RULES.hHex);if(Number.isInteger(e.won))o.won=clamp(e.won,0,LND_RULES.hHex);}
+  else{const hx=adm?A.hHex:LND_RULES.hHex;if(!lndId(e.w))return null;o.w=e.w;o.wn=lndStr(e.wn,40);o.cl=o.cl.slice(0,hx);if(Number.isInteger(e.won))o.won=clamp(e.won,0,hx);}
   if(e.e>0)o.e=e.e;if(typeof e.r==='string')o.r=lndStr(e.r,24);
   return o;
 }
@@ -79,7 +86,7 @@ function lndCleanV(e){
    its type was last changed; gw: a Garrison made so at rt, whose troops arrive then */
 function lndCleanC(e){
   if(!e||typeof e!=='object'||typeof e.id!=='string'||!/^[\w-]{1,24}$/.test(e.id)||!lndCell(e.c)||!(e.t>0))return null;
-  const o={id:e.id,c:e.c,t:e.t,ty:LND_TY[e.ty]?e.ty:'t',h:lndCell(e.h)?e.h:e.c,d:clamp(Math.round(+e.d)||1,1,LND_RULES.max+5),nm:lndStr(e.nm,30)};
+  const o={id:e.id,c:e.c,t:e.t,ty:LND_TY[e.ty]?e.ty:'t',h:lndCell(e.h)?e.h:e.c,d:clamp(Math.round(+e.d)||1,1,LND_RULES.max+LND_RULES.adm.cap*5+5),nm:lndStr(e.nm,30)};
   if(e.sh>0)o.sh=e.sh;if(Number.isInteger(e.rl)&&e.rl>0)o.rl=Math.min(e.rl,999);if(e.pv===1)o.pv=1;if(e.hs===1)o.hs=1;
   if(Number.isFinite(e.rt)&&e.rt>=e.t){o.rt=e.rt;if(o.ty==='g'&&Number.isFinite(e.gw)&&e.gw>=e.rt&&e.gw-e.rt<=LND_RULES.re.wait+60000)o.gw=e.gw;}
   return o;
@@ -152,11 +159,16 @@ function lndWho(T,i){
 }
 /* the nation's Harbours and how far their landing parties sail */
 function lndTech(n){let k=0;for(const [id,v] of Object.entries(LND_RULES.tech))try{if(rsKnows(n,id))k+=v;}catch(e){}return k;}
-function lndNavy(n){return !!pol(n).navalFleet||dsDock(n);}
+/* a navy: the naval fleet policy, a Naval Dockyard, or since 13 December 2026 an Admiralty (H: the nation's harbours, if known) */
+function lndNavy(n,H){if(!!pol(n).navalFleet||dsDock(n))return true;try{return (H||dsHarbours(n)).some(h=>h.adm);}catch(e){return false;}}
+/* each Harbour: reach for a landing party; hr, for a hostile one. A tier III Harbour adds LND_RULES.t3 a block (b3) on top of
+   the Grand Port's, and an Admiralty sails past the limit and lands further, bigger and faster (LND_RULES.adm) */
 function lndHarbours(n){
   if(!n)return [];let H;try{H=dsHarbours(n);}catch(e){H=[];}
-  const navy=lndNavy(n),tech=lndTech(n);
-  return H.map(h=>({c:h.c,nm:h.nm,u:h.u,big:!!(h.t2||h.sv),reach:Math.min(LND_RULES.max,LND_RULES.reach+(h.t2||h.sv?LND_RULES.t2:LND_RULES.ug*h.u)+(navy?LND_RULES.navy:0)+tech)}));
+  const navy=lndNavy(n,H),tech=lndTech(n),A=LND_RULES.adm;
+  return H.map(h=>{const b3=h.t3?h.u:0,adm=!!(h.t3&&h.adm);
+    return {c:h.c,nm:h.nm,u:h.u,big:!!(h.t2||h.sv),t3:!!h.t3,adm,b3,hr:LND_RULES.hReach+(adm?A.h*b3:0),
+      reach:Math.min(LND_RULES.max+(adm?A.cap*b3:0),LND_RULES.reach+(h.t2||h.sv?LND_RULES.t2:LND_RULES.ug*h.u)+LND_RULES.t3*b3+(navy?LND_RULES.navy:0)+tech)};});
 }
 /* a coast hex and the sea hexes to it: the fewest from any harbour, within that harbour's reach */
 function lndSeaTo(H,cell){
@@ -200,21 +212,27 @@ function lndPath(h,c,reach){
 /* ── where a landing party may go ── */
 /* a nation not played for LND_RULES.away (its last save, less any holiday it declared): its coast takes a peaceful landing */
 function lndAway(n,now){if(!n||n.npc)return false;const t=dormLast(n);if(!(t>0))return false;now=now||Date.now();if(fadeHoldOf(n)>now)return false;let a=0;try{a=awayIn(n,t,now)||0;}catch(e){}if(n.away&&n.away.b>now)return false;return now-t-a>=LND_RULES.away;}
-/* a Shore Battery of nation j within LND_RULES.bat of a hex */
-function lndBattery(T,j,cell){try{return cityState(T).all.find(ct=>ct.hi===j&&ct.active&&ct.done.includes('shorebat')&&hexDist(ct.c,cell)<=LND_RULES.bat)||null;}catch(e){return null;}}
+/* a city (cityState's) with an Admiralty: a working Harbour retooled to that tier III line */
+function lndAdmCity(ct){const q=ct&&ct.tr&&ct.tr.harbour;return !!(q&&q.t>=3&&ct.done&&ct.done.includes('harbour')&&bTierLineKey('harbour',q.t,q.ln)==='admiralty');}
+/* a Shore Battery of nation j within LND_RULES.bat of a hex (LND_RULES.adm.bat in a city with an Admiralty) */
+function lndBattery(T,j,cell){try{return cityState(T).all.find(ct=>ct.hi===j&&ct.active&&ct.done.includes('shorebat')&&hexDist(ct.c,cell)<=(lndAdmCity(ct)?LND_RULES.adm.bat:LND_RULES.bat))||null;}catch(e){return null;}}
+/* an Admiralty of nation j within LND_RULES.adm.near of a hex: hostile landings there meet stronger defenders */
+function lndAdmNear(T,j,cell){try{return cityState(T).all.some(ct=>ct.hi===j&&ct.active&&lndAdmCity(ct)&&hexDist(ct.c,cell)<=LND_RULES.adm.near);}catch(e){return false;}}
 /* the war in which nation x may be landed on: one of conquest this nation is in, not offering peace */
 function lndWarOn(x,now){if(!x||x.hid)return false;const w=warWith(x.id);return !!(w.war&&w.g==='c'&&!w.iOffered&&!wrSafe(x.n,now||Date.now()));}
 /* every landing the player could make now, by coast hex: {kind 'p' | 'ab' | 'h', h, d, j (the other nation's index)} */
 let lndTgMemo={k:'',T:null,v:null};
 function lndTargets(T){
   const n=S.nation,mi=T.byId[myId()];if(!n||mi===undefined)return new Map();
-  const H=lndHarbours(n),now=Date.now(),k=H.map(h=>h.c+':'+h.reach).join(',')+'|'+Math.floor(now/60000)+'|'+(polMemo&&polMemo.k);
+  const H=lndHarbours(n),now=Date.now(),k=H.map(h=>h.c+':'+h.reach+':'+h.hr).join(',')+'|'+Math.floor(now/60000)+'|'+(polMemo&&polMemo.k);
   if(lndTgMemo.T===T&&lndTgMemo.k===k)return lndTgMemo.v;
-  const out=new Map(),ban=claimBan(T),cand=new Map();
+  /* cand: the nearest harbour to each coast; hos: the nearest whose hostile landings reach it (hr, further from an Admiralty) */
+  const out=new Map(),ban=claimBan(T),cand=new Map(),hos=new Map(),hr=h=>h.hr||LND_RULES.hReach;
   for(const h of H){const D=dsSeaDist(h.c,h.reach);for(const s of D.cells||[]){const d=D[s];if(!(d>=1&&d<=h.reach))continue;
-    for(let e=0;e<6;e++){const c=MAP.nbr[s*6+e];if(c<0||MAP.T[c]<2||lndSouth(c))continue;const b=cand.get(c);if(!b||d<b.d)cand.set(c,{h,d});}}}
+    for(let e=0;e<6;e++){const c=MAP.nbr[s*6+e];if(c<0||MAP.T[c]<2||lndSouth(c))continue;const b=cand.get(c);if(!b||d<b.d)cand.set(c,{h,d});
+      if(d<=hr(h)){const q=hos.get(c);if(!q||d<q.d)hos.set(c,{h,d});}}}}
   /* the Southern Reaches: every coast there any harbour reaches by sea, at any distance */
-  for(const [c,b] of lndSouthTo(H))cand.set(c,b);
+  for(const [c,b] of lndSouthTo(H)){cand.set(c,b);if(b.d<=hr(b.h))hos.set(c,b);}
   const touchesMe=c=>{for(let e=0;e<6;e++){const v=MAP.nbr[c*6+e];if(v>=0&&T.owner[v]===mi)return true;}return false;};
   const warNear=c=>{for(const [v] of ringCells(c,3)){const o=T.owner[v];if(o>=0&&o!==mi&&warWith(T.list[o].id).war)return true;}return false;};
   const awayOf=new Map(),warOf=new Map(),hasWar=enemies().length>0,home=claimFrontier(T),may=lndWho(T,mi).ok;
@@ -226,11 +244,12 @@ function lndTargets(T){
        landing is a hostile one) */
     if(o===-1){if(!open||ban[c]||touchesMe(c)||home.has(c)||hasWar&&warNear(c))continue;out.set(c,{kind:'p',h,d,...far});continue;}
     if(o===mi)continue;const x=T.list[o];if(!x||x.hid)continue;
-    if(x.npc){if(!warOf.has(o))warOf.set(o,lndWarOn(x,now));if(warOf.get(o)&&sea<=LND_RULES.hReach&&!lndBattery(T,o,c))out.set(c,{kind:'h',h,d,j:o});continue;}
+    const q=hos.get(c);
+    if(x.npc){if(!warOf.has(o))warOf.set(o,lndWarOn(x,now));if(warOf.get(o)&&q&&!lndBattery(T,o,c))out.set(c,{kind:'h',h:q.h,d:q.d,j:o});continue;}
     if(open){if(!awayOf.has(o))awayOf.set(o,lndAway(x.n,now));
       if(awayOf.get(o)){if(ban[c]||touchesMe(c)||cityState(T).byCell.has(c))continue;out.set(c,{kind:'ab',h,d,j:o,...far});continue;}}
     if(!warOf.has(o))warOf.set(o,lndWarOn(x,now));
-    if(warOf.get(o)&&sea<=LND_RULES.hReach&&!lndBattery(T,o,c))out.set(c,{kind:'h',h,d,j:o});
+    if(warOf.get(o)&&q&&!lndBattery(T,o,c))out.set(c,{kind:'h',h:q.h,d:q.d,j:o});
   }
   lndTgMemo={k,T,v:out};return out;
 }
@@ -243,7 +262,8 @@ function lndWhyNot(T,c){
   if(o>=0){const x=T.list[o];
     if(x&&!x.npc&&lndBattery(T,o,c))return `A Shore Battery in ${esc(lndBattery(T,o,c).nm)} keeps hostile landings off this coast.`;
     if(x&&!x.npc&&warWith(x.id).war&&warWith(x.id).g!=='c')return 'Hostile landings are made only in a war of conquest.';
-    if(x&&!x.npc&&lndWarOn(x)){const P=lndSeaTo(lndHarbours(S.nation),c);if(P&&P.d>LND_RULES.hReach)return `A hostile landing sails at most ${LND_RULES.hReach} hexes; this coast is ${P.d} away.`;}
+    if(x&&!x.npc&&lndWarOn(x)){const H=lndHarbours(S.nation),P=lndSeaTo(H,c),mx=Math.max(LND_RULES.hReach,...H.map(h=>h.hr||0));
+      if(P&&P.d>mx)return `A hostile landing sails at most ${LND_RULES.hReach} hexes${mx>LND_RULES.hReach?` (${mx} from an Admiralty)`:''}; this coast is ${P.d} away.`;}
     return `${esc(x?x.n.name:'Another nation')} holds this coast.${x&&!x.npc?` Its coast takes a peaceful landing once it has gone ${Math.round(LND_RULES.away/DAY)} days unplayed, or a hostile landing in a war of conquest.`:''}`;}
   if(!isCoastal(c))return 'Choose a hex on the coast.';
   const P=lndSeaTo(lndHarbours(S.nation),c);
@@ -265,12 +285,13 @@ function lndPlan(T,c,ty){
     if(tg.kind==='p')return o===-1&&!ban[v];
     if(tg.kind==='ab')return o===tg.j&&!ban[v]&&!cityState(T).byCell.has(v);
     return o===tg.j&&isCoastal(v)&&!lndBattery(T,o,v);};
-  const want=tg.kind==='h'?LND_RULES.hHex:LND_RULES.beach;
+  /* an Admiralty's landings take more hexes and sail faster */
+  const adm=!!(tg.h&&tg.h.adm),A=LND_RULES.adm,fast=adm?A.fast:1,want=tg.kind==='h'?(adm?A.hHex:LND_RULES.hHex):(adm?A.beach:LND_RULES.beach);
   const ring=ringCells(c,1).map(([v])=>v).filter(v=>v!==c&&fits(v)).sort((a,b)=>(CELL_RES.food[b]+CELL_RES.timber[b]+CELL_RES.iron[b])-(CELL_RES.food[a]+CELL_RES.timber[a]+CELL_RES.iron[a])||a-b);
   for(const v of ring){if(cells.length>=want)break;cells.push(v);}
-  const kind=tg.kind,cost=lndCost(tg.d,kind==='h'?'h':'p',ty),mins=Math.max(LND_RULES.minMin,tg.d*LND_RULES.minPer);
-  const ms=kind==='h'?clamp(LND_RULES.hMin+tg.d*LND_RULES.minPer*60000,LND_RULES.hMin,LND_RULES.hMax):mins*60000;
-  return {ok:true,kind,h:tg.h,d:tg.d,j:tg.j,cells,cost,ms,credits:kind==='p'?cells.length:0,...(tg.sea?{sea:tg.sea}:{})};
+  const kind=tg.kind,cost=lndCost(tg.d,kind==='h'?'h':'p',ty),mins=Math.max(LND_RULES.minMin,Math.round(tg.d*LND_RULES.minPer*fast));
+  const ms=kind==='h'?clamp(LND_RULES.hMin+Math.round(tg.d*LND_RULES.minPer*fast)*60000,LND_RULES.hMin,LND_RULES.hMax):mins*60000;
+  return {ok:true,kind,h:tg.h,d:tg.d,j:tg.j,cells,cost,ms,credits:kind==='p'?cells.length:0,...(adm?{adm:1}:{}),...(tg.sea?{sea:tg.sea}:{})};
 }
 /* the landing parties at sea, the colony slots they hold, and the land credits set aside for them */
 function lndAtSea(n){return lndList(n).filter(v=>v.st==='sea');}
@@ -313,7 +334,7 @@ async function lndSend(cell){
   }
   const n=clone(S.nation),st2=stockNow(n,now);for(const r of RES)st2[r]-=P.cost[r]||0;n.stock=roundStock(st2);n.stockAt=now;n._stockSet=true;
   const id='l'+now.toString(36),nm=lndStr(S.lndNm,30)||lndNameIdea(n,cell);
-  const v={id,k:P.kind==='h'?'h':'p',c:cell,h:P.h.c,d:P.d,s:now,a:now+P.ms,st:'sea',cl:P.cells,p:P.cost};
+  const v={id,k:P.kind==='h'?'h':'p',c:cell,h:P.h.c,d:P.d,s:now,a:now+P.ms,st:'sea',cl:P.cells,p:P.cost,...(P.adm?{adm:1}:{})};
   if(P.kind==='h'){v.w=x.id;v.wn=x.n.name;spendReady(n,now);}else{v.ty=ty;v.nm=nm;if(P.kind==='ab')v.ab=x.id;}
   n.lnd=lndList(n).filter(e=>e.st==='sea'||now-(e.e||e.a)<30*DAY).concat(v).slice(-LND_RULES.keep);
   n.log.unshift(P.kind==='h'?{t:now,k:'lndh',a:x.id,b:x.n.name,fx:landName(cell),c:cell}:{t:now,k:'lnds',a:nm,b:ty,fx:landName(cell),c:cell});n.log=n.log.slice(0,60);
@@ -346,7 +367,7 @@ async function lndTick(now){
     const x=findNation(v.w);if(!x)continue;const won=v.cl.filter(c=>T.owner[c]===mi).length,w=warWith(v.w);
     if(v.a>now){if(!w.war){lndEnd(v.id,'back','peace',0);return true;}continue;}
     if(won&&!lndCols(n0).some(C=>C.id===v.id)){lndBeachhead(v,T,mi,now);return true;}
-    if(won>=Math.min(LND_RULES.hHex,v.cl.length)||now>=v.a+LND_RULES.hWin||!w.war){lndEnd(v.id,won?'ok':'fail',won?'':'repelled',won);return true;}
+    if(won>=Math.min(v.adm?LND_RULES.adm.hHex:LND_RULES.hHex,v.cl.length)||now>=v.a+LND_RULES.hWin||!w.war){lndEnd(v.id,won?'ok':'fail',won?'':'repelled',won);return true;}
   }
   if(lndSupply(T,mi,now))return true;
   if(lndProvinceTry(T,mi))return true;
@@ -623,8 +644,8 @@ function lndBdfLv(n,id){const b=n&&n.bdf&&n.bdf[id];return b&&Date.now()-b.t<5*D
 BATTLE_MODS.push((T,cell,ai,bi)=>{
   const A=T.list[ai],B=T.list[bi];if(!A||!B||A.npc)return null;const now=Date.now();
   const v=lndLandingAt(A,B,cell,now);
-  if(v){const lv=B.npc?0:lndBdfLv(B.n,v.id),m=LND_RULES.hDef*(lv?LND_RULES.bdf[lv-1].m:1),f=lndFar(v.d);
-    return {att:f,def:m,note:`A landing from the sea: ${B.n.name} holds the beaches ${Math.round((m-1)*100)}% the stronger${lv?` behind ${LND_RULES.bdf[lv-1].n.toLowerCase()}`:''}${f<1?`, and your boats came ${v.d} hexes (${Math.round((1-f)*100)}% weaker)`:''}.`};}
+  if(v){const lv=B.npc?0:lndBdfLv(B.n,v.id),ad=!B.npc&&lndAdmNear(T,bi,cell),m=LND_RULES.hDef*(lv?LND_RULES.bdf[lv-1].m:1)*(ad?LND_RULES.adm.def:1),f=lndFar(v.d);
+    return {att:f,def:m,note:`A landing from the sea: ${B.n.name} holds the beaches ${Math.round((m-1)*100)}% the stronger${lv?` behind ${LND_RULES.bdf[lv-1].n.toLowerCase()}`:''}${ad?', with an Admiralty close by':''}${f<1?`, and your boats came ${v.d} hexes (${Math.round((1-f)*100)}% weaker)`:''}.`};}
   if(!lndCols(A.n).length)return null;
   const K=lndSourceCol(T,ai,cell,lndGeo(T,ai));if(!K)return null;const f=lndFar(K.col.d);if(f>=1)return null;
   return {att:f,note:`This attack comes from ${K.col.nm||'a colony'}, ${K.col.d} hexes across the sea from home: ${Math.round((1-f)*100)}% weaker.`};
@@ -641,7 +662,7 @@ conqCap=(f=>function(n,now){
 
 /* ── the Shore Battery: no hostile landing comes ashore within LND_RULES.bat hexes of its city ── */
 Object.assign(BUILDINGS,{
-  shorebat:{n:'Shore Battery',c:'def',need:'coast',icon:'shorebat',d:`Guns over the beach: no hostile landing can come ashore within ${LND_RULES.bat} hexes of the city. Uses 1 iron a day.`,
+  shorebat:{n:'Shore Battery',c:'def',need:'coast',icon:'shorebat',d:`Guns over the beach: no hostile landing can come ashore within ${LND_RULES.bat} hexes of the city (${LND_RULES.adm.bat} in a city with an Admiralty). Uses 1 iron a day.`,
     q:'Four guns, a flagpole, a logbook of every sail on the horizon, and a gunner who swears he can tell a fishing boat from a landing craft by the way it rows.',cost:{timber:25,iron:35,goods:10},h:6,up:{iron:1}}
 });
 {const m=MILESTONES.find(m=>m.p===10);if(m)m.b=(m.b||[]).concat('shorebat');}
@@ -673,11 +694,12 @@ function lndDigIn(id,lv){
   commit(n);render();toast(`${LND_RULES.bdf[lv-1].n} on the beaches ${placePhrase(th.v.c)}: the landing will meet defenders ${Math.round((LND_RULES.hDef*LND_RULES.bdf[lv-1].m-1)*100)}% the stronger.`);
 }
 function lndThreatCard(t,now){
-  const {x,v}=t,lv=lndBdfLv(S.nation,v.id),ashore=now>=v.a,m=LND_RULES.hDef*(lv?LND_RULES.bdf[lv-1].m:1);
+  const {x,v}=t,lv=lndBdfLv(S.nation,v.id),ashore=now>=v.a;let ad=false;try{const T=territory();ad=lndAdmNear(T,T.byId[myId()],v.c);}catch(e){ad=false;}
+  const m=LND_RULES.hDef*(lv?LND_RULES.bdf[lv-1].m:1)*(ad?LND_RULES.adm.def:1);
   const btns=LND_RULES.bdf.map((b,k)=>k+1<=lv?'':`<button type="button" class="btn${k===lv?'':' ghost'} small" data-act="lnd-dig" data-id="${esc(v.id)}" data-lv="${k+1}">${esc(b.n)} · ${esc(costText(lndBdfCost(lv,k+1)))}</button>`).join('');
   return `<div class="lnd-threat" role="alert"><p class="eyebrow">${ashore?'A landing is ashore':'A landing is coming'}</p>
-    <p><b>${esc(x.n.name)}</b> ${ashore?'has boats on your beaches':'is sending a landing party to your coast'} ${esc(placePhrase(v.c))}${v.cl.length>1?' (two hexes)':''}. ${ashore?`Its troops can attack those hexes until ${esc(fmtTime(v.a+LND_RULES.hWin))}.`:`It comes ashore in <b>${esc(fmtDur(v.a-now))}</b> and has a day to take ${v.cl.length>1?'them':'it'}.`}</p>
-    <p class="hint">Your defenders hold those beaches ${Math.round((m-1)*100)}% the stronger${lv?`, behind ${esc(LND_RULES.bdf[lv-1].n.toLowerCase())}`:''}. Fortify the hexes too (War office), or build a Shore Battery within ${LND_RULES.bat} hexes to keep future landings off this coast.</p>
+    <p><b>${esc(x.n.name)}</b> ${ashore?'has boats on your beaches':'is sending a landing party to your coast'} ${esc(placePhrase(v.c))}${v.cl.length>1?` (${v.cl.length===2?'two':'three'} hexes)`:''}. ${ashore?`Its troops can attack those hexes until ${esc(fmtTime(v.a+LND_RULES.hWin))}.`:`It comes ashore in <b>${esc(fmtDur(v.a-now))}</b> and has a day to take ${v.cl.length>1?'them':'it'}.`}</p>
+    <p class="hint">Your defenders hold those beaches ${Math.round((m-1)*100)}% the stronger${lv?`, behind ${esc(LND_RULES.bdf[lv-1].n.toLowerCase())}`:''}${ad?', with your Admiralty close by':''}. Fortify the hexes too (War office), or build a Shore Battery within ${LND_RULES.bat} hexes to keep future landings off this coast.</p>
     ${btns?`<div class="row lnd-digs">${btns}</div>`:'<p class="hint">The beaches are as ready as they can be.</p>'}
     <div class="row"><button type="button" class="linkish" data-act="lnd-see" data-c="${v.c}">Show it on the map</button></div></div>`;
 }
@@ -916,7 +938,8 @@ achDef('war','lnd-beach','s','Beachhead','Take land in a hostile landing.',1,x=>
 achDef('war','lnd-held','s','Repelled a Landing','See a hostile landing on your coast driven back into the sea.',1,x=>aT(x,'lnd:rep'));
 
 /* ── How to play ── */
-HELP_EXT.push({k:'landing',t:'Landing parties and colonies',body:n=>`<p>A nation that cannot grow over land (its capital on an island of up to ${LND_RULES.isle.toLocaleString('en-US')} hexes, or fewer than ${LND_RULES.box} free hexes left to claim) or a large one (${LND_RULES.big} hexes or more) can send a <b>landing party</b> across the sea from a finished Harbour, with the Map's <b>Landing parties</b> tool. A Harbour's boats sail ${LND_RULES.reach} hexes of open water, ${LND_RULES.ug} more for each upgrade (${LND_RULES.t2} for a Grand Port), ${LND_RULES.navy} more with a navy and a few more with sea-going research, up to ${LND_RULES.max}. They sail ${LND_RULES.minPer} minutes a hex and claim up to ${LND_RULES.beach} hexes of free coast when they land, a land credit each.</p>${SOUTH?`
+HELP_EXT.push({k:'landing',t:'Landing parties and colonies',body:n=>`<p>A nation that cannot grow over land (its capital on an island of up to ${LND_RULES.isle.toLocaleString('en-US')} hexes, or fewer than ${LND_RULES.box} free hexes left to claim) or a large one (${LND_RULES.big} hexes or more) can send a <b>landing party</b> across the sea from a finished Harbour, with the Map's <b>Landing parties</b> tool. A Harbour's boats sail ${LND_RULES.reach} hexes of open water, ${LND_RULES.ug} more for each upgrade (${LND_RULES.t2} for a Grand Port, and ${LND_RULES.t3} more for each tier III upgrade), ${LND_RULES.navy} more with a navy and a few more with sea-going research, up to ${LND_RULES.max}. They sail ${LND_RULES.minPer} minutes a hex and claim up to ${LND_RULES.beach} hexes of free coast when they land, a land credit each.</p>
+<p>An <b>Admiralty</b>, a Harbour’s tier III line, sails ${LND_RULES.adm.cap} hexes past that limit for each of its upgrades. Its landings take ${LND_RULES.adm.beach} hexes of free coast, its hostile landings reach ${LND_RULES.adm.h} hexes further for each upgrade and take ${LND_RULES.adm.hHex} hexes, and every voyage from it is ${Math.round((1-LND_RULES.adm.fast)*100)}% quicker. It counts as a navy for all your Harbours; hostile landings within ${LND_RULES.adm.near} hexes of its city meet defenders ${Math.round((LND_RULES.adm.def-1)*100)}% the stronger, and a Shore Battery in its city covers ${LND_RULES.adm.bat} hexes.</p>${SOUTH?`
 <p>The <b>Southern Reaches</b>, the new land in the far south, take a landing party from <b>every</b> nation with a Harbour, whatever its size and however far its Harbours lie: any coast there their boats reach by sea. A voyage there costs, sails and is kept as ${LND_RULES.max} hexes of sea at most.</p>`:''}
 <p>A <b>colony</b> claims onward within ${LND_RULES.colReach} hexes of where it landed, and from any city you found there. Each colony that grows a city opens the next, up to ${LND_RULES.slots}, and every colony, whatever its kind, opens one more city for your nation to found, there or at home. Choose its kind when it sails: a <b>Trading Post</b> (${LND_TY_D.t}), a <b>Settlement</b> (${LND_TY_D.s}) or a <b>Garrison</b> (${LND_TY_D.g}). A colony may change its kind once a week, for materials by its size (<b>Change its type</b>, in the Landing parties tool); a new Garrison’s troops take ${Math.round(LND_RULES.re.wait/HOUR_MS)} hours to arrive before your army attacks from it. Every colony costs food and goods a day, more the larger and the further away it is; a nation out of food or goods for three days starts to lose its colonies' outer hexes, one a day. An attack from a colony is ${Math.round((1-LND_RULES.far[1][1])*100)}% weaker beyond ${LND_RULES.far[1][0]} hexes of sea, ${Math.round((1-LND_RULES.far[0][1])*100)}% beyond ${LND_RULES.far[0][0]}.</p>
 <p>A coast whose nation has not been played for ${Math.round(LND_RULES.away/DAY)} days takes a peaceful landing too. In a war of conquest a <b>hostile landing</b> sails up to ${LND_RULES.hReach} hexes for an enemy coast. The enemy is warned at once and the boats land 12 to 24 hours later, with a day to take up to ${LND_RULES.hHex} hexes; the defenders hold the beaches ${Math.round((LND_RULES.hDef-1)*100)}% the stronger, more behind beach defences, and land taken counts twice towards the 28 hexes your army may take in any 21 hours. A <b>Shore Battery</b> keeps hostile landings ${LND_RULES.bat} hexes off its city's coast.</p>

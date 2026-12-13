@@ -140,15 +140,15 @@ export function actSummary(R, now, history = [], regOf = null) {
     }
   }
   latest.sort((p, q) => q.t - p.t);
-  /* buildings: by kind, standing (finished), the nations with one, upgrades, at gold, above tier I, under way and
-     started this week */
-  const builds = {}, b0 = { n: 0, nations: 0, ug: 0, gold: 0, t2: 0, wk: 0 };
+  /* buildings: by kind, standing (finished), the nations with one, upgrades, at gold, above tier I, at tier III or
+     above (since 13 December 2026, the Harbour's), under way and started this week */
+  const builds = {}, b0 = { n: 0, nations: 0, ug: 0, gold: 0, t2: 0, t3: 0, wk: 0 };
   let wip = 0, withB = 0, upWk = 0;
   for (const x of R) {
     const mine = new Set();
     for (const [k, ug, tr] of x.bld || []) {
       const e = builds[k] || (builds[k] = { ...b0 });
-      e.n++; e.ug += ug; if (ug >= 5) e.gold++; if (tr >= 2) e.t2++;
+      e.n++; e.ug += ug; if (ug >= 5) e.gold++; if (tr >= 2) e.t2++; if (tr >= 3) e.t3++;
       if (!mine.has(k)) { mine.add(k); e.nations++; }
     }
     if (mine.size) withB++;

@@ -69,7 +69,7 @@ test('a voyage and a colony as the game keeps them: bad ones dropped, fields bou
   assert.equal(h.k,'h');assert.deepEqual(J(h.cl),[10,11],'a hostile landing makes for two hexes');assert.equal(h.won,2);assert.equal(h.ty,undefined);
   assert.equal(X.lndCleanV({...v,k:'h'}),null,'a hostile landing names its enemy');
   const C=X.lndCleanC({id:'labc',c:10,t:NOW,ty:'x',h:3,d:99,nm:'Fort',sh:NOW,rl:2,pv:1,hs:1});
-  assert.deepEqual(J(C),{id:'labc',c:10,t:NOW,ty:'t',h:3,d:75,nm:'Fort',sh:NOW,rl:2,pv:1,hs:1});
+  assert.deepEqual(J(C),{id:'labc',c:10,t:NOW,ty:'t',h:3,d:85,nm:'Fort',sh:NOW,rl:2,pv:1,hs:1});
   const n={},d={lnd:[v,{id:'x'}],cln:[C],bdf:{labc:{lv:2,t:NOW},old:{lv:1,t:NOW-9*DAY},bad:{lv:7,t:NOW}},lnr:['l1','no way']};
   for(const f of ctx.NORM_HOOKS)f(n,d);
   assert.equal(n.lnd.length,1);assert.equal(n.cln.length,1);assert.deepEqual(J(n.bdf),{labc:{lv:2,t:NOW}});assert.deepEqual(J(n.lnr),['l1']);
@@ -191,6 +191,33 @@ test('the Southern Reaches take a landing party from any nation with a Harbour, 
   assert.equal(P.ms,39*6*60000,'six minutes a hex');assert.deepEqual(J(P.cost),J(X.lndCost(39,'p','t')));
   /* the sea lane on the map, all the way */
   const L=X.lndPath(at(5,3),far);assert.equal(L[0],at(5,3));assert.equal(L.at(-1),far);assert.equal(L.length,41);
+});
+
+test('tier III (13 December 2026): 2 a block on a Grand Port\'s; an Admiralty sails 2 a block past 70, its hostile landings 2 a block past 30, and counts as a navy',()=>{
+  const {X}=load(),R=X.LND_RULES;
+  assert.equal(R.t3,2);assert.deepEqual(J(R.adm),{cap:2,h:2,hHex:3,beach:4,fast:0.8,def:1.25,near:6,bat:8});
+  const yard={c:1,nm:'A',u:5,t2:true,t3:true,ln:'abyssal',ab:true},adm5={c:2,nm:'B',u:5,t2:true,t3:true,ln:'admiralty',adm:true},adm0={c:3,nm:'C',u:0,t2:true,t3:true,ln:'admiralty',adm:true};
+  let L=load({dsHarbours:()=>[yard]}).X.lndHarbours({});
+  assert.deepEqual(J(L.map(h=>[h.reach,h.hr,h.adm])),[[58,30,false]],'a gold III Abyssal Yard: 28 + 20 + 10, no navy, still stops at 70');
+  const tech={techs:['t-overseas-trade','t-trade-cartography','t-shipbuilding','w-amphibious-operations']};
+  L=load({dsHarbours:()=>[yard,adm5,adm0]}).X.lndHarbours(tech);
+  assert.deepEqual(J(L.map(h=>[h.reach,h.hr,h.adm,h.b3])),[[70,30,false,5],[80,40,true,5],[70,30,true,0]],'the Admiralty is a navy for all three (+12); only its own boats sail past 70, 2 a block');
+});
+
+test('an Admiralty\'s landing party: four hexes of coast, a fifth quicker, and the record says so',async()=>{
+  const {X,T,at,saved,ctx}=south(true,{dsHarbours:()=>[{c:at(5,3),nm:'Portwick',u:0,t2:true,t3:true,ln:'admiralty',adm:true}]}),isle=at(14,5),shore=at(20,9);
+  const tg=X.lndTargets(T).get(isle);assert.equal(tg.kind,'p');assert.equal(tg.d,10);assert.ok(tg.h.adm);
+  assert.equal(X.lndPlan(T,isle,'t').ms,48*60000,'10 hexes at 6 minutes, 20% quicker: 48 minutes');
+  const P=X.lndPlan(T,shore,'t');assert.ok(P.ok,P.why);assert.equal(P.adm,1);assert.equal(P.cells.length,4,'four hexes of a long coast, not three');
+  assert.equal(P.ms,Math.max(30,Math.round(P.d*6*0.8))*60000);
+  ctx.S.lndTy='t';ctx.S.lndNm='Shore Landing';
+  await X.lndSend(shore);
+  const v=saved().lnd.at(-1);assert.equal(v.adm,1);assert.equal(v.cl.length,4);
+  assert.equal(X.lndCleanV(v).cl.length,4,'kept by every viewer');
+  const plain={...v};delete plain.adm;assert.equal(X.lndCleanV(plain).cl.length,3,'a plain Harbour\'s record: three hexes at most');
+  const h=X.lndCleanV({...v,k:'h',w:'uid-2',wn:'Foeland',cl:[10,11,12,13],won:9});assert.deepEqual(J(h.cl),[10,11,12],'an Admiralty\'s hostile landing: three hexes');assert.equal(h.won,3);
+  assert.equal(X.lndCleanV({...v,d:99}).d,85,'past the limit by up to 10, and a little room');
+  const {X:X2,T:T2}=south(true);assert.equal(X2.lndPlan(T2,isle,'t').ms,60*60000,'a plain Harbour: an hour');assert.equal(X2.lndPlan(T2,shore,'t').cells.length,3);
 });
 
 test('a nation that may land anywhere: the island in the old map as before, and the south too',()=>{

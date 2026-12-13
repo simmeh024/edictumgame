@@ -60,29 +60,32 @@ cxLvBits=(f=>function(ct,k,mine,now){return f.apply(this,arguments)+elBits(ct,k,
    tierSettle before an upgrade starts) the record gets tr and ln and its blocks start again. */
 const tierA=s=>(/^[AEIOU]/i.test(s)&&!/^(uni|use|eu|one)/i.test(s)?'an ':'a ')+s;
 /* "each costing twice as much and taking half as long again", from a tier's ug and uh */
-const tierUgWords=T=>`each costing ${T.ug===2?'twice':T.ug+' times'} as much and taking ${T.uh===1.5?'half as long again':T.uh+' times as long'}`;
-function tierBadge(k,tq){const L=bTierLine(k,tq.t,tq.ln);return `<span class="tier-b" role="img" aria-label="Tier ${TIER_ROMAN[tq.t]}" title="Tier ${TIER_ROMAN[tq.t]}${L?': '+esc(L.n)+', '+esc(tierA(BUILDINGS[k].n))+' retooled':''}">${TIER_ROMAN[tq.t]}</span>`;}
-function tierQuote(n,ct,k,to){const T=bTier(k,to),f=cabFx(n),c={};for(const r in T.cost)c[r]=Math.max(1,Math.round(T.cost[r]*f.cost));return {cost:bMaterialCost(c),hours:Math.max(0.1,Math.round(T.h*f.build*cxBuildK(ct)*(typeof tsUpgradeK==='function'?tsUpgradeK(ct):1)*10)/10)};}
+const tierUgWords=T=>`each costing ${T.ug===2?'twice':T.ug===3?'three times':T.ug+' times'} as much and taking ${T.uh===1.5?'half as long again':T.uh===2?'twice as long':T.uh+' times as long'}${Array.isArray(T.ugg)?`, with gold bars on the price too (${T.ugg.join(', ')})`:''}`;
+function tierBadge(k,tq){const L=bTierLine(k,tq.t,tq.ln);return `<span class="tier-b${tq.t>=3?' tier-b3':''}" role="img" aria-label="Tier ${TIER_ROMAN[tq.t]}" title="Tier ${TIER_ROMAN[tq.t]}${L?': '+esc(L.n)+', '+esc(tierA(BUILDINGS[k].n))+' retooled':''}">${TIER_ROMAN[tq.t]}</span>`;}
+function tierQuote(n,ct,k,to){const T=bTier(k,to),f=cabFx(n),c={};for(const r in T.cost)c[r]=Math.max(1,Math.round(T.cost[r]*f.cost));return {cost:T.fix?c:bMaterialCost(c),hours:Math.max(0.1,Math.round(T.h*f.build*cxBuildK(ct)*(typeof tsUpgradeK==='function'?tsUpgradeK(ct):1)*10)/10),...(typeof bTierGold==='function'&&bTierGold(k,to)>0?{gold:bTierGold(k,to)}:{})};}
 function tierProblem(n,ct,k,st,now){
   const b=ct.rec&&ct.rec.b.find(x=>x.k===k);if(!b||b.d>now)return 'Finish the building first.';
   const to=bTierNext(k,cxTier(b,now).t);if(!to)return 'It is at its highest tier.';
   if(cxUps(b,now)<CX_UG_MAX)return 'Give it all five upgrades first.';
   const busy=cxUpBusy(ct.rec,now);if(busy)return busy===b?'It is being retooled.':`The builders are ${cxBldExtras(busy).tu?'retooling':'upgrading'} the ${BUILDINGS[busy.k].n} in this city first, ${cxBusyLeft(busy,now)} left. Each city works on one upgrade or retool at a time.`;
-  const miss=lacking(tierQuote(n,ct,k,to).cost,st);return miss.length?'You need '+list(miss)+' more.':null;
+  const q=tierQuote(n,ct,k,to),miss=lacking(q.cost,st),gs=q.gold>0?tierGoldShort(n,q.gold,now):0;if(gs)miss.push(gs+' gold');if(!miss.length)return null;
+  /* a price bigger than the stores hold (the Harbour's tier III: 2,500 food) says so */
+  let cap=0;try{cap=stockCap(n,now);}catch(e){cap=0;}const big=cap>0&&Object.keys(q.cost).some(r=>(q.cost[r]||0)>cap);
+  return 'You need '+list(miss)+' more.'+(big?` Your stores hold ${cap} of each, so build or upgrade Warehouses first.`:'');
 }
 function tierStart(cid,k,ln){
   const ct=cxHeld(cid);if(!ct)return;const now=Date.now(),st=stockNow(S.nation,now),p=tierProblem(S.nation,ct,k,st,now);
   if(p){S.cityMsg=p;render();return;}
   const b0=ct.rec.b.find(x=>x.k===k),to=bTierNext(k,cxTier(b0,now).t),T=bTier(k,to);if(!T||!Object.hasOwn(T.lines,ln))return;
   const q=tierQuote(S.nation,ct,k,to),n=ensureCities(clone(S.nation)),c=n.cities.find(x=>x.id===cid),b=c&&c.b.find(x=>x.k===k);if(!b)return;
-  cxPay(n,st,q.cost,now);b.tu={l:to,ln,s:now,d:now+regMs(q.hours*3600e3),p:q.cost};if(typeof bqChain==='function')bqChain(c,now,'u');
+  cxPay(n,st,q.cost,now);if(q.gold>0)rareAdd(n,'gold',-q.gold);b.tu={l:to,ln,s:now,d:now+regMs(q.hours*3600e3),p:q.cost,...(q.gold>0?{g:q.gold}:{})};if(typeof bqChain==='function')bqChain(c,now,'u');
   S.tierPick=null;commit(n);S.cityMsg='';render();
-  toast(`Retooling has started: the ${BUILDINGS[k].n} in ${ct.nm} becomes ${tierA(T.lines[ln].n)}, tier ${TIER_ROMAN[to]}, in ${fmtDur(q.hours*3600e3)}. It keeps working meanwhile, and then its five upgrades start again.`);
+  toast(`Retooling has started: the ${BUILDINGS[k].n} in ${ct.nm} becomes ${tierA(T.lines[ln].n)}, tier ${TIER_ROMAN[to]}, in ${fmtDur(q.hours*3600e3)}.${q.gold>0?` It took ${q.gold} gold ${q.gold===1?'bar':'bars'}.`:''} It keeps working meanwhile, and then its five upgrades start again.`);
 }
 function tierStop(cid,k){
   const ct=cxHeld(cid);if(!ct)return;const now=Date.now(),n=ensureCities(clone(S.nation)),c=n.cities.find(x=>x.id===cid),b=c&&c.b.find(x=>x.k===k),e=b&&cxBldExtras(b);
-  if(!e||!e.tu||e.tu.d<=now)return;const st=stockNow(S.nation,now);cxRefund(n,st,e.tu.p||tierQuote(S.nation,ct,k,e.tu.l).cost,now);delete b.tu;
-  commit(n);S.cityMsg='';render();toast(`Retooling of the ${BUILDINGS[k].n} in ${ct.nm} has stopped. Half the materials were saved.`);
+  if(!e||!e.tu||e.tu.d<=now)return;const st=stockNow(S.nation,now);cxRefund(n,st,e.tu.p||tierQuote(S.nation,ct,k,e.tu.l).cost,now);const tg=e.tu.g|0;if(tg>0)rareAdd(n,'gold',tg);delete b.tu;
+  commit(n);S.cityMsg='';render();toast(`Retooling of the ${BUILDINGS[k].n} in ${ct.nm} has stopped. Half the materials were saved${tg>0?`, and all ${tg} gold ${tg===1?'bar':'bars'}`:''}.`);
 }
 function tierFocus(cid,k){const f=()=>{const el=document.querySelector(`[data-act="tier-go"][data-id="${CSS.escape(cid)}"][data-k="${CSS.escape(k)}"]`);if(el)try{el.focus({preventScroll:false});}catch(e){}};setTimeout(f,0);}
 /* the row's retool, for a building at gold with a next tier (or one being retooled); '' for any other */
@@ -90,17 +93,22 @@ function tierBits(ct,k,b,e,now){
   if(e.tu&&e.tu.d>now){const L=bTierLine(k,e.tu.l,e.tu.ln);return `<span class="cx-lv">Retooling as ${esc(tierA(L?L.n:'tier '+TIER_ROMAN[e.tu.l]))}, tier ${TIER_ROMAN[e.tu.l]}: <span data-live="build" data-d="${e.tu.d}">${fmtDur(e.tu.d-now)}</span> left. It keeps working meanwhile. <button class="linkish small" data-act="tier-stop" data-id="${esc(ct.id)}" data-k="${k}">Stop</button></span>`;}
   const to=bTierNext(k,cxTier(b,now).t);if(!to||cxUps(b,now)<CX_UG_MAX)return '';
   const T=bTier(k,to),q=tierQuote(S.nation,ct,k,to),st=stockNow(S.nation,now),p=tierProblem(S.nation,ct,k,st,now),open=S.tierPick===ct.id+':'+k;
-  const missing=lacking(q.cost,st),reasons=[p];if(missing.length&&(!p||!/^You need /.test(p)))reasons.push('You need '+list(missing)+' more.');
+  const missing=lacking(q.cost,st),gs=q.gold>0?tierGoldShort(S.nation,q.gold,now):0,reasons=[p];if(gs)missing.push(gs+' gold');if(missing.length&&(!p||!/^You need /.test(p)))reasons.push('You need '+list(missing)+' more.');
   const why=reasons.filter(Boolean).join(' '),whyId='tier-why-'+ct.id+'-'+k;
-  const head=`<span class="cx-lv">All five upgrades done: ${esc((typeof nbUgLine==='function'&&nbUgLine(k,CX_UG_MAX,S.nation.policies))||'it works at double strength')}. <button class="btn small-btn tier-choose" data-act="tier-pick" data-id="${esc(ct.id)}" data-k="${k}" aria-expanded="${open}">${open?'Close choices':`Choose tier ${TIER_ROMAN[to]} retool · ${Object.keys(T.lines).length} choices`}</button> <span class="cx-lv-c">${esc(T.n)} · ${esc(costText(q.cost))} · ${q.hours} h · its five upgrades start again</span>${why?` <span class="tier-why" id="${esc(whyId)}">${esc(why)}</span>`:''}</span>`;
+  const head=`<span class="cx-lv">All five upgrades done: ${esc((typeof nbUgLine==='function'&&nbUgLine(k,CX_UG_MAX,S.nation.policies))||'it works at double strength')}. <button class="btn small-btn tier-choose" data-act="tier-pick" data-id="${esc(ct.id)}" data-k="${k}" aria-expanded="${open}">${open?'Close choices':`Choose tier ${TIER_ROMAN[to]} retool · ${Object.keys(T.lines).length} choices`}</button> <span class="cx-lv-c">${esc(T.n)} · ${esc(costText(q.cost))}${q.gold>0?` · ${typeof xu3GoldTag==='function'?xu3GoldTag(q.gold):q.gold+' gold'}`:''} · ${q.hours} h · its five upgrades start again</span>${why?` <span class="tier-why" id="${esc(whyId)}">${esc(why)}</span>`:''}${gs?' <button type="button" class="linkish small" data-act="rare-mk" data-r="gold">Trade for gold</button>':''}</span>`;
   if(!open)return head;
   return head+`<div class="tier-pick" id="tier-${esc(ct.id)}-${k}" role="group" aria-label="What the ${esc(BUILDINGS[k].n)} becomes"><p class="hint">Choose a retool below; the choice is for good. The cost and time appear above. Its five upgrades then start again, ${tierUgWords(T)}, and its upkeep stays the same however many it has.</p><ul class="tier-l">${Object.entries(T.lines).map(([ln,L])=>`<li><b>${esc(L.n)}</b><span class="hint">${esc(L.d)}</span><button type="button" class="btn small-btn" data-act="tier-go" data-id="${esc(ct.id)}" data-k="${k}" data-ln="${ln}"${why?` aria-disabled="true" aria-describedby="${esc(whyId)}" title="${esc(why)}"`:''}>Retool as ${esc(tierA(L.n))}</button></li>`).join('')}</ul></div>`;
 }
-/* What's next suggests the first retool: the first building at gold with a next tier, while none has been retooled */
+/* What's next suggests the first retool: the first building at gold with a next tier, while none has been retooled; and
+   since 13 December 2026 the first retool to tier III (a building at gold II with a tier III), while none is at tier III
+   or on its way there. {c, b, to: the tier it would become} */
 function tierReady(n){
-  if(!n||n.npc)return null;const now=Date.now();let hit=null;
-  for(const c of cityList(n))for(const b of c.b||[]){if(!b||!BUILDINGS[b.k]||!(b.d<=now))continue;const e=cxBldExtras(b);if(e.tr>=2||e.tu)return null;if(!hit&&bTierNext(b.k,1)&&cxUps(b,now)>=CX_UG_MAX)hit={c,b};}
-  return hit;
+  if(!n||n.npc)return null;const now=Date.now();let hit=null,any2=false,hit3=null;
+  for(const c of cityList(n))for(const b of c.b||[]){if(!b||!BUILDINGS[b.k]||!(b.d<=now))continue;const e=cxBldExtras(b);
+    if(e.tr>=3||e.tu&&e.tu.l>=3)return null;if(e.tr>=2||e.tu)any2=true;
+    if(!hit&&!e.tr&&bTierNext(b.k,1)&&cxUps(b,now)>=CX_UG_MAX)hit={c,b,to:2};
+    if(!hit3&&e.tr===2&&!e.tu&&bTierNext(b.k,2)===3&&cxUps(b,now)>=CX_UG_MAX)hit3={c,b,to:3};}
+  return any2?hit3:hit;
 }
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="tier-city"]');if(!el)return;const cid=el.dataset.id,k=el.dataset.k;
   uxOpen('cities',()=>{S.cxSel=cid;S.cityOpen=null;S.cxTab='b';S.cityMsg='';S.tierPick=cid+':'+k;},'#tier-'+(window.CSS&&CSS.escape?CSS.escape(cid+'-'+k):cid+'-'+k));});

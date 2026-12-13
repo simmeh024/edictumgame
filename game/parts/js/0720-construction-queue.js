@@ -180,9 +180,13 @@ function bqUpPlan(n,ct,rec,k,now,count,tell){
   if(top>=CX_UG_MAX){out.why='All five upgrades are done or ordered.';return out;}
   count=clamp(Math.floor(count||1),1,CX_UG_MAX-top);
   const tier=cxTier(b,now).t;let t=Math.max(now,bqUpEnd(rec,now),b.d||0);
-  for(let i=0;i<count;i++){const u=top+1+i,q=cxUpQuote(n,ct,k,u,tier),ms=regMs(q.hours*3600e3);out.blocks.push({u,s:t,d:t+ms,p:q.cost,h:q.hours});if(t>now)out.wait++;t+=ms;bqCostAdd(out.cost,q.cost);}
+  /* a block with gold on its price (tier III, 13 December 2026) is ordered alone, and only when the crew is free: gold
+     never waits in the queue, so no waiting work has bars to give back */
+  const gold=typeof cxUpGoldList==='function'&&cxUpGoldList(k,top+1,tier)>0;if(gold)count=1;out.gold=0;
+  for(let i=0;i<count;i++){const u=top+1+i,q=cxUpQuote(n,ct,k,u,tier),ms=regMs(q.hours*3600e3);out.blocks.push({u,s:t,d:t+ms,p:q.cost,h:q.hours,g:q.gold||0});if(t>now)out.wait++;t+=ms;bqCostAdd(out.cost,q.cost);out.gold+=q.gold||0;}
+  if(gold&&out.wait){out.why=`Tier ${TIER_ROMAN[tier]} upgrades take gold bars, so they do not wait in the construction queue: order this one when the upgrade crew is free, in ${fmtDur(out.blocks[0].s-now)}.`;out.later=1;return out;}
   const room=bqRoomWhy(n,now,out.wait,tell);if(room){out.why=room;out.full=1;return out;}
-  const miss=lacking(out.cost,stockNow(n,now));if(miss.length){out.why='You need '+list(miss)+' more.';out.short=1;}
+  const miss=lacking(out.cost,stockNow(n,now)),gs=out.gold>0?tierGoldShort(n,out.gold,now):0;if(gs)miss.push(gs+' gold');if(miss.length){out.why='You need '+list(miss)+' more.';out.short=1;}
   return out;
 }
 function bqUpQueue(cid,k,count){
@@ -190,14 +194,14 @@ function bqUpQueue(cid,k,count){
   const now=Date.now(),n0=S.nation,st=stockNow(n0,now),n=ensureCities(clone(n0)),c=n.cities.find(x=>x.id===cid),b=c&&c.b.find(x=>x.k===k);if(!b)return;
   tierSettle(b,now);
   const P=bqUpPlan(n0,ct,c,k,now,count,true);if(P.why){S.cityMsg=P.why;render();return;}
-  cxPay(n,st,P.cost,now);
+  cxPay(n,st,P.cost,now);if(P.gold>0)rareAdd(n,'gold',-P.gold);
   const e=cxBldExtras(b,true),uq=(e.uq||[]).slice();let uu=e.uu||null;
-  for(const x of P.blocks){const q={u:x.u,s:x.s,d:x.d,p:x.p};if(x.s>now)q.q=1;if(x.s<=now&&!uu)uu=q;else uq.push(q);}
+  for(const x of P.blocks){const q={u:x.u,s:x.s,d:x.d,p:x.p};if(x.g>0)q.g=x.g;if(x.s>now)q.q=1;if(x.s<=now&&!uu)uu=q;else uq.push(q);}
   cxUgPut(b,{ug:e.ug,uu,uq});
   bqStat(n,'a',P.wait);bqPeak(n,now);
   commit(n);S.cityMsg='';render();
   const f=P.blocks[0],l=P.blocks[P.blocks.length-1],B=BUILDINGS[k],cols=P.blocks.map(x=>CX_UG[x.u-1].c);
-  toast(`${P.blocks.length===1?`The ${cols[0]} upgrade`:`The ${list(cols)} upgrades`} of the ${B.n} in ${ct.nm} ${P.wait?(P.wait===P.blocks.length?(P.blocks.length===1?'joins':'join')+' the construction queue':'begin now, the rest wait in the construction queue'):'begin now'}: ${f.s>now?`work starts ${c3When(f.s)}, `:''}ready ${c3When(l.d)}. ${costText(P.cost)} reserved.`);
+  toast(`${P.blocks.length===1?`The ${cols[0]} upgrade`:`The ${list(cols)} upgrades`} of the ${B.n} in ${ct.nm} ${P.wait?(P.wait===P.blocks.length?(P.blocks.length===1?'joins':'join')+' the construction queue':'begin now, the rest wait in the construction queue'):'begin now'}: ${f.s>now?`work starts ${c3When(f.s)}, `:''}ready ${c3When(l.d)}. ${costText(P.cost)}${P.gold>0?` and ${P.gold} gold`:''} reserved.`);
 }
 function bqWallPlan(n,ct,rec,now,count,tell){
   const out={why:'',levels:[],cost:{},wait:0,top:0},e=cxCityExtras(rec,true),L=(e.wu?[e.wu]:[]).concat(e.wq||[]),top=L.length?L[L.length-1].l:(e.wl||0);out.top=top;
@@ -395,9 +399,10 @@ function bqUpBits(ct,k,b,now){
   const P=bqUpPlan(n,ct,ct.rec,k,now,1),busy=!!cxUpBusy(ct.rec,now)||wait.length>0||b.d>now;
   const rows=wait.map(w=>`<span class="cx-lv-q"><i class="ugb-dot ugb-${CX_UG[w.u-1].c}" aria-hidden="true"></i>${cap1(CX_UG[w.u-1].c)} queued: starts ${esc(c3When(w.s))} · <button type="button" class="linkish small" data-act="bq-drop" data-id="${esc(w.id)}">Remove</button></span>`).join('');
   if(P.top>=CX_UG_MAX||P.why==='This building cannot be upgraded.')return rows?`<span class="cx-lv cx-lv-qs">${rows}</span>`:'';
-  const nx=CX_UG[P.top],left=CX_UG_MAX-P.top,all=left>1?bqUpPlan(n,ct,ct.rec,k,now,left):null;
+  /* a tier III block takes gold bars and never waits in the queue, so there is no planning the rest up to gold */
+  const nx=CX_UG[P.top],left=CX_UG_MAX-P.top,all=left>1&&!(P.gold>0)?bqUpPlan(n,ct,ct.rec,k,now,left):null;
   const off=!!P.why,lab=busy?`Add the ${nx.c} upgrade to the queue`:`Upgrade to ${nx.c}`;
-  const offer=busy?`<span class="cx-lv cx-lv-add"><button type="button" class="linkish small" data-act="bq-up-add" data-id="${esc(ct.id)}" data-k="${k}" data-n="1"${off?' disabled':''}><i class="ugb-dot ugb-${nx.c}" aria-hidden="true"></i>${lab}</button> <span class="cx-lv-c">${P.top+1} of ${CX_UG_MAX} · ${esc(costText(P.blocks[0]?P.blocks[0].p:{}))} · ${P.blocks[0]?P.blocks[0].h:0} h${P.why&&!P.short?' · '+esc(P.why.split('. ')[0])+'.':''}</span>${all&&!all.why?` <button type="button" class="linkish small" data-act="bq-up-add" data-id="${esc(ct.id)}" data-k="${k}" data-n="${left}">Queue up to gold (${left})</button> <span class="cx-lv-c">${esc(costText(all.cost))}</span>`:''}</span>`
+  const offer=busy?`<span class="cx-lv cx-lv-add"><button type="button" class="linkish small" data-act="bq-up-add" data-id="${esc(ct.id)}" data-k="${k}" data-n="1"${off?' disabled':''}><i class="ugb-dot ugb-${nx.c}" aria-hidden="true"></i>${lab}</button> <span class="cx-lv-c">${P.top+1} of ${CX_UG_MAX} · ${esc(costText(P.blocks[0]?P.blocks[0].p:{}))}${P.gold>0?` · ${P.gold} gold`:''} · ${P.blocks[0]?P.blocks[0].h:0} h${P.why&&!P.short?' · '+esc(P.why.split('. ')[0])+'.':''}</span>${all&&!all.why?` <button type="button" class="linkish small" data-act="bq-up-add" data-id="${esc(ct.id)}" data-k="${k}" data-n="${left}">Queue up to gold (${left})</button> <span class="cx-lv-c">${esc(costText(all.cost))}</span>`:''}</span>`
     :all&&!all.why?`<span class="cx-lv cx-lv-add"><button type="button" class="linkish small" data-act="bq-up-add" data-id="${esc(ct.id)}" data-k="${k}" data-n="${left}">Plan all ${left} up to gold</button> <span class="cx-lv-c">the first starts now, the rest wait in the construction queue · ${esc(costText(all.cost))}</span></span>`:'';
   return (rows?`<span class="cx-lv cx-lv-qs">${rows}</span>`:'')+offer;
 }
@@ -465,7 +470,7 @@ function cxLvBits(ct,k,mine,now){
   if(qb&&(cxUpBusy(ct.rec,now)||e.uq&&e.uq.length)&&cxUps(b,now)<CX_UG_MAX)return qb;
   const g=cxUps(b,now);if(g>=CX_UG_MAX)return `<span class="cx-lv">All five upgrades done: ${k==='granary'?'no food spoils at all':nbUgLine(k,g,S.nation.policies)||'it works at double strength'}${k==='housing'?(typeof ct2HsWords==='function'?ct2HsWords(ct,b,now):', and its high-rise flats give the city one more block'):''}.</span>`;
   const U=CX_UG[g],st=stockNow(S.nation,now),q=cxUpQuote(S.nation,ct,k,g+1,cxTier(b,now).t),p=cxUpProblem(S.nation,ct,k,st,now);
-  return `<span class="cx-lv"><button class="linkish small" data-act="cx-up" data-id="${esc(ct.id)}" data-k="${k}"${p?' disabled':''}><i class="ugb-dot ugb-${U.c}" aria-hidden="true"></i>Upgrade to ${U.c}</button> <span class="cx-lv-c">${g+1} of ${CX_UG_MAX}, ${U.r} · ${esc(costText(q.cost))} · ${q.hours} h · ${k==='granary'?esc(granaryLine(g+1).replace(/ instead of .*/,'')):nbUgLine(k,g+1)?esc(nbUgLine(k,g+1,S.nation.policies)):`+${Math.round(U.fx*100)}% of its base effect`}${k==='housing'&&g+1===CX_UG_MAX&&(cxTier(b,now).t<2||(typeof ct2LineOf==='function'&&ct2LineOf(ct,'housing')==='tower'))?' and one more building block':''}${p&&!/^You need/.test(p)?' · '+esc(p):''}</span></span>${p?'':qb}`;
+  return `<span class="cx-lv"><button class="linkish small" data-act="cx-up" data-id="${esc(ct.id)}" data-k="${k}"${p?' disabled':''}><i class="ugb-dot ugb-${U.c}" aria-hidden="true"></i>Upgrade to ${U.c}</button> <span class="cx-lv-c">${g+1} of ${CX_UG_MAX}, ${U.r} · ${esc(costText(q.cost))}${q.gold>0?' · '+xu3GoldTag(q.gold):''} · ${q.hours} h · ${k==='granary'?esc(granaryLine(g+1).replace(/ instead of .*/,'')):nbUgLine(k,g+1)?esc(nbUgLine(k,g+1,S.nation.policies)):`+${Math.round(U.fx*100)}% of its base effect`}${k==='housing'&&g+1===CX_UG_MAX&&(cxTier(b,now).t<2||(typeof ct2LineOf==='function'&&ct2LineOf(ct,'housing')==='tower'))?' and one more building block':''}${p&&!/^You need/.test(p)?' · '+esc(p):''}</span></span>${p?'':qb}`;
 }
 function cxCatBar(n,ct){
   const cur=S.cxCat||'all';

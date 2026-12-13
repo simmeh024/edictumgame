@@ -257,7 +257,7 @@ const tutUnderwayHtml=(t,h,s,d,now)=>`<div class="tut-strip"><span class="tut-st
 /* what is coming: the next letter from Willow Street, another city, the next land credit (real thresholds only) */
 function tutComing(n,o){
   const it=[];o=o||{};
-  try{const r=tierReady(n);if(r)it.push({ic:'hammer',t:`Retool the ${BUILDINGS[r.b.k].n} in ${cityLabel(n,r.c)}`,d:'All five of its upgrades are done: at tier II they start again',btn:`<button type="button" class="linkish small" data-act="tier-city" data-id="${esc(r.c.id)}" data-k="${esc(r.b.k)}">Choose its line</button>`});}catch(e){}
+  try{const r=tierReady(n);if(r)it.push({ic:'hammer',t:`Retool the ${r.to>=3?bEff(r.b.k,r.to-1,cxBldExtras(r.b).ln).n:BUILDINGS[r.b.k].n} in ${cityLabel(n,r.c)}`,d:r.to>=3?`All five of its tier II upgrades are done: at tier ${TIER_ROMAN[r.to]} they start again, with gold bars on the price`:'All five of its upgrades are done: at tier II they start again',btn:`<button type="button" class="linkish small" data-act="tier-city" data-id="${esc(r.c.id)}" data-k="${esc(r.b.k)}">Choose its line</button>`});}catch(e){}
   try{const w=wsOf(n);if(w&&!w.d&&w.c.length<WS_AT.length&&!(n.inbox||[]).some(x=>wsK(x.id)>=0)){const need=WS_AT[w.c.length],have=Math.min(w.e,need);
     if(have<need)it.push({ic:'mail',t:`${w.c.length?'Next':'First'} letter from Willow Street`,d:`after ${need} edicts · ${have} of ${need}`,p:have/need});}}catch(e){}
   try{const m=mnComing(n);if(m)it.push(m);}catch(e){}
