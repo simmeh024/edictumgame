@@ -60,8 +60,9 @@ await closeChat(F);
 check('the Chat button does not count a world line that does not name the nation', await until(async () => { const c = await chat(F); return c.world === 1 && c.named === 0 && c.count === c.region; }), JSON.stringify(await chat(F)));
 await openChat(F); await F.click('#rgc-tab-world');
 const li1 = `#rgc-list .rgc-l[data-id="${w1?.id}"]`;
-check('it reads there with the writer’s flag, name and region', await until(async () => (await shown(F)).includes('Hello from the south! Anyone trading furs?'))
-  && !!(await F.$(li1 + ' .rgc-lh .mflag svg')) && (await text(F, li1 + ' .rgc-nm')) === 'Chatterly' && /^of \S/.test(await text(F, li1 + ' .rgc-from'))
+/* the flag comes by its key (chatFlags), read once the line was heard */
+check('it reads there with the writer’s flag, name and region', await until(async () => (await shown(F)).includes('Hello from the south! Anyone trading furs?')
+  && !!(await F.$(li1 + ' .rgc-lh .mflag svg'))) && (await text(F, li1 + ' .rgc-nm')) === 'Chatterly' && /^of \S/.test(await text(F, li1 + ' .rgc-from'))
   && !/Frostmarch/.test(await text(F, li1 + ' .rgc-from')), await text(F, li1));
 const regTxt = (await text(F, li1 + ' .rgc-from')).replace(/^of /, '');
 check('its name is a link to its page in its own region', await F.getAttribute(li1 + ' button.rgc-nm', 'data-act') === 'visit' && await F.getAttribute(li1 + ' button.rgc-nm', 'data-reg') === regB

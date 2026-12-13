@@ -116,7 +116,7 @@ test('3: the region, shared and alliance chats all come in two steps, and the fu
 test('3: the full answer of the region chat announces only lines the first answer left out', () => {
   const hear = fn(game, 'rgcHear'), told = [];
   const ctx = vm.createContext({ RGC: { reg: 'r', list: [], top: 0, seen: 0, ready: false, wide: false, pend: [], open: false }, RGC_FRESH: 300000,
-    myId: () => 'me', dmBlocked: () => false, rgcLineOf: d => ({ id: d.id, t: d.t, a: 'x' }), rgcNamed: f => told.push(f.map(m => m.id)), rgcCastNote: () => {}, rgcBadge: () => {}, rgcPaint: () => {},
+    myId: () => 'me', dmBlocked: () => false, rgcLineOf: d => ({ id: d.id, t: d.t, a: 'x' }), rgcNamed: f => told.push(f.map(m => m.id)), rgcCastNote: () => {}, rgcBadge: () => {}, rgcPaint: () => {}, rgcFkPre: () => {},
     rgcTab: () => 'region', document: { hidden: false } });
   vm.runInContext(hear, ctx);
   const now = 10_000_000, line = (i, ago) => ({ id: 'l' + i, t: now - ago });
@@ -197,6 +197,14 @@ test('4: the page reads a line’s flag by key once, keeps it in this browser, a
   assert.deepEqual([...k.idb.v.m].map(e => String(e[0])), ['kept00000000', 'aaaaaaaaaaaa'], 'the keys with a flag, newest last');
   assert.match(fn(game, 'rgcLineOf'), /\.\.\.\(typeof v\.fk==='string'&&RGC_FK_ID\.test\(v\.fk\)\?\{fk:v\.fk\}:\{\}\),/);
   assert.doesNotMatch(game.slice(game.indexOf('function rgcLineOf('), game.indexOf('function rgwUnread(')), /[^.\w]m\.fl\?rgwFlag/, 'every line reads its flag through rgcFl');
+});
+
+test('4: a chat\u2019s flags are asked for as soon as its lines are heard, the chat still closed', () => {
+  const k = kit();
+  k.run('rgcFkPre')([{ fk: 'aaaaaaaaaaaa' }, { fl: '{}', fk: 'bbbbbbbbbbbb' }, { fk: 'aaaaaaaaaaaa' }, {}, null]);
+  assert.deepEqual([...k.run('RGC_FK_WANT')].map(String), ['aaaaaaaaaaaa'], 'a key once; a line that carries its flag asks nothing');
+  assert.equal(k.ctx.__timers.length, 1, 'one fetch');
+  for (const name of ['rgcHear', 'rgwHear']) assert.match(fn(game, name), /\.sort\(\(a,b\)=>a\.t-b\.t\|\|\(a\.id<b\.id\?-1:1\)\);rgcFkPre\([A-Z]+\.list\);/, name);
 });
 
 test('8: a flag is drawn once and used again, each copy with ids of its own', () => {

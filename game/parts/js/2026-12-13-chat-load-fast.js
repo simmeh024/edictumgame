@@ -59,6 +59,9 @@ function rgcFkWant(k){
   const at=RGC_FK_ASKED.get(k);if(at!==undefined&&performance.now()-at<60000)return;
   RGC_FK_WANT.add(k);if(!rgcFkT)rgcFkT=setTimeout(rgcFkFetch,0);
 }
+/* the lines a chat has heard: their flags are asked for now, with the chat still closed, so they are there when it opens
+   (rgcHear, rgwHear) */
+function rgcFkPre(list){try{for(const m of list)if(m&&!m.fl&&m.fk&&!RGC_FK.has(m.fk))rgcFkWant(m.fk);}catch(e){}}
 /* this browser's copy, read once a visit (rgcConnect starts it, so the flags are mostly there by the first redraw) */
 function rgcFkLoad(){
   return rgcFkLoaded||(rgcFkLoaded=new Promise(ok=>{

@@ -190,7 +190,7 @@ function rgcHear(reg,qs,wide){
   /* the full listener's first answer (rgcFeed) brings the older lines the first one left out: among them, those of the
      last few minutes not yet read are new too, as on a first answer, unless the first answer had them already */
   const widened=!!wide&&!RGC.wide,had=widened?new Set(RGC.list.map(m=>m.id)):null;if(wide)RGC.wide=true;
-  RGC.list=qs.docs.map(d=>rgcLineOf(d,false)).sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));
+  RGC.list=qs.docs.map(d=>rgcLineOf(d,false)).sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));rgcFkPre(RGC.list);
   /* new lines: since the last snapshot; on the first, those of the last few minutes not yet read (the chat may have
      connected a little after the game, while a nation founded a moment ago was still being saved) */
   const last=RGC.list.length?RGC.list[RGC.list.length-1].t:0,since=first||widened?Math.max(RGC.seen,last-RGC_FRESH):top,fresh=RGC.list.filter(m=>m.t>since&&m.a!==me&&!dmBlocked(m.a)&&!(had&&had.has(m.id)));
@@ -237,7 +237,7 @@ function rgwHear(qs,C,wide){
   C=C||RGW;if(C.on!==C.reg)return;
   const me=myId(),first=!C.ready,top=C.top;
   const widened=!!wide&&!C.wide,had=widened?new Set(C.list.map(m=>m.id)):null;if(wide)C.wide=true;
-  C.list=qs.docs.map(d=>rgcLineOf(d,C.reg)).sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));
+  C.list=qs.docs.map(d=>rgcLineOf(d,C.reg)).sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));rgcFkPre(C.list);
   const last=C.list.length?C.list[C.list.length-1].t:0,since=first||widened?Math.max(C.seen,last-RGC_FRESH):top,fresh=C.list.filter(m=>m.t>since&&m.a!==me&&!dmBlocked(m.a)&&!(had&&had.has(m.id)));
   C.top=Math.max(top,last);C.err='';C.ready=true;C.retry=0;C.fails=0;
   if(C.pend.length){const ids=new Set(C.list.map(m=>m.id));C.pend=C.pend.filter(p=>p.id?!ids.has(p.id):!C.list.some(m=>m.a===me&&m.x===p.x&&!!m.im===!!p.im&&m.t>p.top));}
