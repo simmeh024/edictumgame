@@ -1788,7 +1788,7 @@ function cuTradeText(id){
    policy signal, not a prediction of the full prestige score (age, trade and history also matter). */
 function cuPolicySignal(n){
   const s=n.s,p=n.policies||{},infl=inflOf(s,p),debt=debtOf(n,s,p),credit=creditOf(debt,s),scores={AAA:100,AA:85,A:70,BBB:55,BB:38,B:20,CCC:0};
-  const mon=clamp(0.35*clamp(100-(infl-2)*8,0,100)+0.30*clamp(100-(debt-30)*0.6,0,100)+0.35*scores[credit]+(p.centralBankIndependence?12:0)-(p.peoplesBank?8:0)+(p.oilFund?5:0)+(typeof cuVaultPts==='function'?cuVaultPts(n,Date.now()):0),0,100);
+  const mon=clamp(0.35*clamp(100-(infl-2)*8,0,100)+0.30*clamp(100-(debt-30)*0.6,0,100)+0.35*scores[credit]+(p.centralBankIndependence?12:0)-(p.peoplesBank?3:0)+(p.oilFund?5:0)+(typeof cuVaultPts==='function'?cuVaultPts(n,Date.now()):0),0,100);
   return {infl,debt,credit,mon,income:income(s),jobs:unempOf(s,p)};
 }
 function cuPolicyChange(old,n){
@@ -1815,7 +1815,7 @@ NORM_HOOKS.push((n,d)=>{
   if(Array.isArray(d.cuJournal))n.cuJournal=d.cuJournal.filter(x=>x&&Number.isFinite(x.t)&&typeof x.title==='string'&&typeof x.text==='string').slice(-8).map(x=>({t:x.t,title:x.title.slice(0,180),text:x.text.slice(0,1200)}));
 });
 /* the six monetary laws and what each does to the currency (the Bureau lists them all, in force or not) */
-const CU_LAWS=[['centralBankIndependence','Adds 12 to monetary credibility.'],['peoplesBank','Subtracts 8 from monetary credibility.'],['oilFund','Cuts debt/GDP by 15 percentage points and adds 5 to monetary credibility.'],['priceCaps','Cuts modelled inflation by 0.6 percentage points.'],['cashless','Cuts modelled inflation by 0.3 percentage points.'],['importTariffs','Subtracts 8 from the trade strength factor and cuts usable imports by 20%.']];
+const CU_LAWS=[['centralBankIndependence','Adds 12 to monetary credibility.'],['peoplesBank','Subtracts 3 from monetary credibility.'],['oilFund','Cuts debt/GDP by 15 percentage points and adds 5 to monetary credibility.'],['priceCaps','Cuts modelled inflation by 0.6 percentage points.'],['cashless','Cuts modelled inflation by 0.3 percentage points.'],['importTariffs','Subtracts 8 from the trade strength factor and cuts usable imports by 20%.']];
 /* one change in a policy signal ("inflation +0.4 percentage points"), green when it helps the currency, red when it
    hurts, plain when it is neither */
 function cuSigChip(s){
