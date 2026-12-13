@@ -30,10 +30,12 @@
    4 December 2026: up to six colonies (LND_RULES.slots, three before), and the Southern Reaches (the land south of the
    old map, lndSouth) take a landing party from every nation with a Harbour, however far its harbours are by sea and
    whether or not it can still grow at home (lndSouthTo). A voyage there counts as at most LND_RULES.max hexes of sea:
-   its cost, its time, the colony's upkeep and the weaker attacks from far colonies; the true distance is only shown. ── */
+   its cost, its time, the colony's upkeep and the weaker attacks from far colonies; the true distance is only shown.
+
+   13 December 2026: a Harbour's boats sail LND_RULES.reach = 28 hexes before upgrades, navy and research (24 before). ── */
 const HOUR_MS=3600000;
 const LND_RULES={
-  reach:24,ug:4,t2:20,navy:12,max:60,
+  reach:28,ug:4,t2:20,navy:12,max:60,
   tech:{'t-overseas-trade':2,'t-trade-cartography':2,'t-shipbuilding':3,'w-amphibious-operations':4},
   minPer:6,minMin:30,beach:3,
   isle:2500,box:10,big:200,
