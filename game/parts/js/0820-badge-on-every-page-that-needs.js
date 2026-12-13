@@ -343,7 +343,8 @@ function alChatConnect(){
   try{C.seen=Number(localStorage.getItem('edictum.alchat.'+aid))||0;}catch(e){C.seen=0;}
   alChatBgSync();
   if(!aid||!S.db)return;
-  try{C.unsub=S.db.collection('alliances/'+aid+'/chat').orderBy('t','desc').limit(60).as('alliance.chat').onSnapshot(qs=>{
+  /* its newest RGC_FIRST lines, then all RGC_SHOW (rgcFeed, chat load speed option 3) */
+  try{C.unsub=rgcFeed((n,next,fail)=>S.db.collection('alliances/'+aid+'/chat').orderBy('t','desc').limit(n).as('alliance.chat').onSnapshot(next,fail),'ally',qs=>{
     C.list=qs.docs.map(d=>{const v=d.data()||{};return {id:d.id,a:String(v.a||''),nm:String(v.nm||'A nation').slice(0,80),x:String(v.x||'').slice(0,1000),mn:v.mn||null,rv:v.rv||null,gf:gifOf(v.gf),t:Number(v.t)||0};}).sort((a,b)=>a.t-b.t);C.err='';
     try{if(typeof rgcAllyHeard==='function')rgcAllyHeard();}catch(e){}
     if(OBS){if(S.view==='alliance'&&!alTyping())quietRender();return;}

@@ -702,6 +702,9 @@ service cloud.firestore {
         || region(reg) && (get(/databases/$(database)/documents/nations/$(request.auth.uid)).data.reg == reg
           || exists(/databases/$(database)/documents/mentors/$(request.auth.uid)) || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid))));
     }
+    // the flags chat lines name by key (chatFlags/{fk} {f}: a nation's flag as JSON, functions/regionchat.js rcFlagKey):
+    // public like the lines that name them, written only by the server
+    match /chatFlags/{fk} { allow read: if signedIn(); allow write: if false; }
     match /rcPace/{uid} { allow read, write: if false; }
     // GIFs in the chats (functions/gifs.js): the shared cache of GIPHY searches (gifs/cache/chat/{hash}) and each player's
     // searches and the GIFs shown to them (gifPace/{uid}) are the server's alone; home/gifs says whether GIFs are on

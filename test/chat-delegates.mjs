@@ -32,7 +32,7 @@ try {
       const HOME_REG=REG,natCan=r=>!!REG_BY_ID[r],regName=id=>REG_BY_ID[id]?REG_BY_ID[id].name:'a distant region';
       const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
       const isOffice=()=>false,dmIsGroup=()=>false,myId=()=>S.uid,isStaff=id=>id==='staff',isModId=()=>false,isAmbId=id=>id==='amb';
-      const fmtDate=()=> '24 Nov',fmtTime=()=> '14:32',rgcNames=()=>false,rgcBadges=()=>'',rgwBadges=()=>'',rgwFlag=()=>'',flagSVG=()=>'',uiLang=()=> 'en';
+      const fmtDate=()=> '24 Nov',fmtTime=()=> '14:32',rgcNames=()=>false,rgcBadges=()=>'',rgwBadges=()=>'',rgwFlag=()=>'',flagSVG=()=>'',rgcFlagSVG=()=>'',rgcFl=m=>m.fl||'',uiLang=()=> 'en';
       const rgcAllyOn=()=>null,rgcWrite=()=>false,dmBlocked=()=>false,rgcAmb=()=>false,rgcRolePill=()=>'',rgcRxs=()=>'',rgcBody=m=>'<p class="rgc-x">'+esc(m.x)+'</p>';
       window.reply={chair:'meridian',foreign:'frostmarch',amb:'meridian',staff:'meridian',regular:''};
       window.claude={use:async()=>({request:async({ids})=>({badges:Object.fromEntries(ids.map(id=>[id,window.reply[id]||'']))})})};
