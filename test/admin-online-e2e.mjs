@@ -1,8 +1,9 @@
 // The admin portal's Online players page, round two (game/parts/js/2026-12-12-admin-online.js, 12 Dec 2026), in a real
 // portal with three players online: zebra rows, a click on a row opens Inspect, the header row sticks, a compact view
 // that is remembered, a dot for how recently each was seen, columns that sort, a search box, the pills (the admin's
-// own, a mentor's, and the Founder and Club marks the server reads from shop/<uid>), and the chart of the last hour.
-// The sorting, the search and the chart's line are in test/admin-online.test.mjs.
+// own, a mentor's, and the Founder and Club marks the server reads from shop/<uid>), and the chart of the last 24 hours
+// from the server's counts (functions/online-log.js writes them on the front page's tick, which the emulator does not
+// run: here they are written for it). The sorting, the search and the chart's line are in test/admin-online.test.mjs.
 //   python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting "node test/admin-online-e2e.mjs"
 import path from 'node:path';
 import { FS_HOST, PROJECT, BASE, OUT, check, finish, until, player, open, ready, found, text, nationDoc, setClaims, clearEmulators, sleep } from './lib.mjs';
@@ -25,13 +26,18 @@ const now = Date.now();
 check('the Founder and Club marks are written', await adminPatch('shop/' + uidB, { owns: { mapValue: { fields: { founder: { integerValue: String(now - 864e5) } } } },
   vip: { mapValue: { fields: { until: { integerValue: String(now + 30 * 864e5) } } } } }) === 200);
 check('and the mentor', await adminPatch('mentors/' + uidC, { nm: { stringValue: 'Caldera Ríos' }, reg: { stringValue: (await nationDoc(uidC)).reg }, t: { integerValue: String(now) } }) === 200);
+/* the server's counts: every five minutes from 20 hours ago, 1 to 6 online by turns (the tick that writes them is
+   functions/home-live.js, which the emulator never runs) */
+const OL = Array.from({ length: 20 * 12 }, (_, i) => [now - 20 * 3600000 + i * 300000, 1 + i % 6]);
+const ints = a => ({ arrayValue: { values: a.map(v => ({ integerValue: String(v) })) } });
+check('a day\'s counts are written', await adminPatch('onlineLog/day', { t: ints(OL.map(x => x[0])), n: ints(OL.map(x => x[1])), at: { integerValue: String(now) } }) === 200);
 
 /* ── the admin ── */
 const A = await player('A');
 const uidA = await open(A); await found(A, 'Adminland');
 await setClaims(uidA, { admin: true }); await A.reload(); await ready(A);
 await A.setViewportSize({ width: 1440, height: 1000 });
-await A.evaluate(() => { try { localStorage.removeItem('ed.admOnline.log'); localStorage.removeItem('ed.admOnline.compact'); } catch (e) {} });
+await A.evaluate(() => { try { localStorage.removeItem('ed.admOnline.compact'); } catch (e) {} });
 await A.waitForSelector('.side-who .adm-pill'); await A.click('.side-who .adm-pill');
 await A.waitForSelector('.adm-nav [data-v="admin-online"]'); await A.click('.adm-nav [data-v="admin-online"]');
 const rows = () => A.$$eval('.adm-otbl tbody tr.aon-r', r => r.map(x => x.querySelector('.aon-nm').textContent)).catch(() => []);
@@ -141,20 +147,35 @@ check('the compact view is one short line a player', await until(async () => awa
 check('its button is pressed', await A.$eval('[data-act="aon-compact"]', b => b.getAttribute('aria-pressed')) === 'true');
 await shot(A, '3-compact');
 
-/* 20 the chart: two checks draw a line */
-await refresh(); await refresh();
-check('the hour\'s chart draws a line from this page\'s checks', await until(async () => !!(await A.$('.aon-chart svg .aon-l'))), await text(A, '.aon-chart'));
-check('and reads it out', /^Online over the last hour: 3 now, peak 3 at \d{1,2}:\d\d[^,]{0,6}, low 3\.$/.test(await A.$eval('.aon-chart svg', s => s.getAttribute('aria-label'))), await A.$eval('.aon-chart svg', s => s.getAttribute('aria-label')));
+/* 20 the chart: the last 24 hours from the server's counts, drawn at once, not from this page's checks */
+check('the day\'s chart draws a line from the server\'s counts', await until(async () => !!(await A.$('.aon-chart svg .aon-l'))), await text(A, '.aon-chart'));
+const label = () => A.$eval('.aon-chart svg', s => s.getAttribute('aria-label'));
+check('and reads it out', /^Online over the last 24 hours: 3 now, peak 6 at \d{1,2}:\d\d[^,]{0,16}, low 1\.$/.test(await label()), await label());
+check('it says when the counting began', /Counting began \d{1,2}:\d\d/.test(await text(A, '.aon-chart')), await text(A, '.aon-chart'));
+check('a rule at each six-hour mark, with its time under the line', await A.$$eval('.aon-chart .aon-g', l => l.length) === 4 && await A.$$eval('.aon-ch-x span', s => s.length) >= 4);
+/* a pointer over the line reads out the nearest count; off it, nothing */
+const plot = await A.$('.aon-plot'), pb = await plot.boundingBox();
+const tip = () => A.$eval('.aon-tip', t => t.hidden ? '' : t.textContent).catch(() => '');
+/* moved again on each try: the page draws itself afresh every 30 seconds */
+let wig = 0;
+check('a pointer over the line reads out its time and count', await until(async () => { await A.mouse.move(pb.x + pb.width * 0.5 + (wig++ % 2), pb.y + pb.height / 2); return /^\d{1,2}:\d\d.* · [1-6] online$/.test(await tip()); }), await tip());
+check('with a rule where it is', await A.$eval('.aon-cur', c => !c.hidden && getComputedStyle(c).display !== 'none'));
 await shot(A, '4-chart');
+await A.mouse.move(pb.x + pb.width * 0.1, pb.y + pb.height / 2);
+check('before the counting began there is nothing to read out', await until(async () => (await tip()) === ''), await tip());
+await A.mouse.move(5, 5);
+check('and the read-out goes when the pointer leaves', await until(async () => (await tip()) === ''));
 
-/* compact and the chart survive a reload */
+/* compact and the chart survive a reload; the hour's log an older page kept is cleared as the page loads */
+await A.evaluate(() => { try { localStorage.setItem('ed.admOnline.log', '[[1,2]]'); } catch (e) {} });
 await A.reload(); await ready(A);
+check('the hour\'s log an older page kept is cleared', await A.evaluate(() => localStorage.getItem('ed.admOnline.log')) === null);
 /* the address still says #admin-online, so the portal may open on it by itself; if not, open it */
 const openOnline = async () => { if (await A.$('.adm-otbl')) return true;
   await A.evaluate(() => { const v = document.querySelector('.adm-nav [data-v="admin-online"]'); if (v) v.click(); else { const b = document.querySelector('.side-who .adm-pill'); if (b) b.click(); } });
   return !!(await A.$('.adm-otbl')); };
 check('after a reload the view is still compact', await until(async () => await openOnline() && !!(await A.$('.adm-otbl.aon-compact')), 30000, 1000));
-check('and the chart still has the hour', await until(async () => !!(await A.$('.aon-chart svg .aon-l')), 10000));
+check('and the chart still has the day', await until(async () => !!(await A.$('.aon-chart svg .aon-l')), 10000));
 await A.click('[data-act="aon-compact"]');
 check('compact goes off again', await until(async () => !(await A.$('.adm-otbl.aon-compact'))));
 
