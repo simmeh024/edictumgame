@@ -173,10 +173,10 @@ try {
     await until(() => page.evaluate(() => window.__game.S.view === 'trade' && !!document.querySelector('#main header.vh > .hlp-q')));
     await page.click('.hlp-q');
     check('the ? opens How to play at that page’s section', await until(() => page.evaluate(() => window.__game.S.view === 'help' && !document.getElementById('hb-trade').hidden && document.activeElement && document.activeElement.id === 'hh-trade')));
-    // game words on another page, and Settings turning them off
-    await page.evaluate(() => { location.hash = '#settings/display'; });
+    // game words on another page, and Settings turning them off (the switch lives in Accessibility)
+    await page.evaluate(() => { location.hash = '#settings/access'; });
     await until(() => page.evaluate(() => window.__game.S.view === 'settings' && !!document.querySelector('[data-act="sg-gloss"]')));
-    check('Settings › Display has the game-words switch, on', await page.evaluate(() => document.querySelector('[data-act="sg-gloss"]').checked));
+    check('Settings › Accessibility has the game-words switch, on', await page.evaluate(() => document.querySelector('[data-act="sg-gloss"]').checked));
     await page.click('[data-act="sg-gloss"]');
     await page.evaluate(() => { location.hash = '#help'; });
     await until(() => page.evaluate(() => window.__game.S.view === 'help'));
