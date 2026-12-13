@@ -130,7 +130,7 @@ test('Firework Pink is a map colour of its own: at least 12.5 ΔE from every oth
   has("c===NY27_MC?NY27_MCN:",'its name');
   has("if(ctgMcOk(n,NY27_MC))sws+=sw(NY27_MC,NY27_MCN,'a New Year gift');",'the map’s colour picker');
   has("if(ctgMcOk(n,NY27_MC))s+=sw(NY27_MC,NY27_MCN,'a New Year gift');",'Customise');
-  has('${m100McSw(n,st)}${ny27McSw(n,st)}','Settings');
+  has('${m300McSw(n,st)}${ny27McSw(n,st)}','Settings');
 });
 
 test('the drawings: clean numbers, the same for the same seed',()=>{
