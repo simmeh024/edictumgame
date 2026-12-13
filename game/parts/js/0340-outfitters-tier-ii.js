@@ -792,15 +792,15 @@ function cpFrame(g,T){cpState(T);if(g.canvas)g.canvas._cp={lines:[],boxes:null};
 const cpRec=(g,b,t,boxes)=>{const r=g.canvas&&g.canvas._cp;if(r){r.lines.push(Object.assign({t},b));r.boxes=boxes;}};
 function cpLine(g,ct,T,px,y,Rp,boxes,col){
   if(Rp<7.5)return;const pop=cpPop(ct,T);if(!(pop>0))return;
-  const fs=Rp<12?9:10,t=cpFmt(pop);g.save();g.font='500 '+fs+'px '+MAP_FONT;g.textAlign='center';g.textBaseline='alphabetic';
+  const fs=Math.round((Rp<12?9:10)*(typeof axMapL==='function'?axMapL():1)),t=cpFmt(pop);g.save();g.font='500 '+fs+'px '+MAP_FONT;g.textAlign='center';g.textBaseline='alphabetic';
   const tw=mapTW(g,t),b={x:px-tw/2-2,y:y,w:tw+4,h:fs+2};
   if(!dcHit(b,boxes)){boxes.push(b);cpRec(g,b,t,boxes);g.globalAlpha*=0.8;mfxLabel(g,t,px,y+fs-1,col,2.4);}
   g.restore();
 }
 /* capitals: the name and population under the skyline, close up only, after every other label has its place */
 function cpCapLines(g,T,q,Rp,boxes,col,mini){
-  if(mini||Rp<14.5||!q.length)return;
-  const fs=10;g.save();g.textAlign='center';g.textBaseline='alphabetic';
+  if(mini||Rp<((typeof axMapMore==='function'&&axMapMore())?9:14.5)||!q.length)return;
+  const fs=Math.round(10*(typeof axMapL==='function'?axMapL():1));g.save();g.textAlign='center';g.textBaseline='alphabetic';
   for(const [ct,pl,px] of q){
     const pop=cpPop(ct,T);if(!(pop>0))continue;
     const t=(ct.nm?ct.nm+' · ':'')+cpFmt(pop);g.font='italic 500 '+fs+'px '+MAP_FONT;

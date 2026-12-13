@@ -839,7 +839,7 @@ function sfOver(g,col,u,x0,y0,x1,y1){
 /* the zoomed-out terrain picture: at most about 5.4 million pixels, whatever the region's size (phones cap canvases) */
 const TBMP_SCALE=Math.min(0.8,Math.sqrt(5.4e6/(MAP.W*MAP.H)));let tbmp=null,tbmpKey='';
 function terrainBitmap(col){
-  const key=[col.sea,col.sea2,col.land,col.hill,col.mount,col.coast,col.forest,col.marsh,col.arid,col.polder,RECL.sig,sfKey()].join('|');
+  const key=[col.sea,col.sea2,col.land,col.hill,col.mount,col.coast,col.forest,col.marsh,col.arid,col.polder,RECL.sig,sfKey(),(typeof axMapFlat==='function'&&axMapFlat())?'flat':''].join('|');
   if(tbmp&&tbmpKey===key)return tbmp;
   const c=document.createElement('canvas');c.width=Math.ceil(MAP.W*TBMP_SCALE);c.height=Math.ceil(MAP.H*TBMP_SCALE);
   const g=c.getContext('2d');g.setTransform(TBMP_SCALE,0,0,TBMP_SCALE,0,0);
@@ -847,7 +847,7 @@ function terrainBitmap(col){
   const byT=[[],[],[],[],[]],byP=PAINT_COL.map(()=>[]);for(let i=0;i<MAP.N;i++){byT[MAP.T[i]].push(i);byP[paintOf(i)].push(i);}
   byP.forEach((cells,p)=>{if(p===2)sfOver(g,col,1/TBMP_SCALE,0,0,MAP.W,MAP.H);if(!p||!cells.length)return;g.beginPath();for(const i of cells)hexFill(g,i,HEX_R+0.5);g.fillStyle=col[PAINT_COL[p]];g.fill();});
   g.beginPath();edgeList(g,byT[2].concat(byT[3],byT[4]),(i,j)=>j<0||MAP.T[j]<2);g.strokeStyle=col.coast;g.lineWidth=1.3/TBMP_SCALE;g.stroke();
-  rlfFacetsBaked(g,byP[4],col,TBMP_SCALE);tbmp=c;tbmpKey=key;return c;
+  if(!(typeof axMapFlat==='function'&&axMapFlat()))rlfFacetsBaked(g,byP[4],col,TBMP_SCALE);tbmp=c;tbmpKey=key;return c;
 }
 /* Between that picture and the zoom where hexes are drawn one by one, a sharper picture in square tiles
    (0.8 pixels per map unit), made as the view first needs them and kept up to a pixel budget, oldest
@@ -863,12 +863,12 @@ function terrainTile(col,tx,ty){
   for(let r=r0;r<=r1;r++)for(let q=c0,i=r*MAP.COLS+c0;q<=c1;q++,i++){byT[MAP.T[i]].push(i);byP[paintOf(i)].push(i);}
   byP.forEach((cells,p)=>{if(p===2)sfOver(g,col,1/TT_SCALE,X0,Y0,X0+TT_U,Y0+TT_U);if(!p||!cells.length)return;g.beginPath();for(const i of cells)hexFill(g,i,HEX_R+0.5);g.fillStyle=col[PAINT_COL[p]];g.fill();});
   g.beginPath();edgeList(g,byT[2].concat(byT[3],byT[4]),(i,j)=>j<0||MAP.T[j]<2);g.strokeStyle=col.coast;g.lineWidth=1.3/TT_SCALE;g.stroke();
-  rlfFacetsBaked(g,byP[4],col,TT_SCALE);return c;
+  if(!(typeof axMapFlat==='function'&&axMapFlat()))rlfFacetsBaked(g,byP[4],col,TT_SCALE);return c;
 }
 /* the tiles under the view, drawn in device pixels at whole-pixel edges so no seams show; false when the
    view needs more tiles than the budget holds (the caller draws hexes instead) */
 function terrainTiles(g,col,s,ox,oy,dpr,x0,x1,y0,y1,cv){
-  const key=[col.sea,col.sea2,col.land,col.hill,col.mount,col.coast,col.forest,col.marsh,col.arid,col.polder,RECL.sig,sfKey()].join('|');
+  const key=[col.sea,col.sea2,col.land,col.hill,col.mount,col.coast,col.forest,col.marsh,col.arid,col.polder,RECL.sig,sfKey(),(typeof axMapFlat==='function'&&axMapFlat())?'flat':''].join('|');
   if(key!==ttKey){ttCache.clear();ttPx=0;ttKey=key;}
   const tx0=Math.max(0,Math.floor(Math.max(0,x0)/TT_U)),tx1=Math.floor(Math.min(MAP.W,x1)/TT_U),ty0=Math.max(0,Math.floor(Math.max(0,y0)/TT_U)),ty1=Math.floor(Math.min(MAP.H,y1)/TT_U);
   const n=(tx1-tx0+1)*(ty1-ty0+1);if(n*TT_PX*TT_PX>TT_BUDGET)return false;
@@ -918,7 +918,7 @@ function mtpGet(T,kind,s,dpr,ox,oy,alpha,build,cvPx){
   const q=s*dpr,W=Math.ceil(MAP.W*q)+2*MTP_PAD,H=Math.ceil(MAP.H*q)+2*MTP_PAD;
   if(W*H>Math.min(MTP_MAX,Math.max(MTP_MIN,1.25*cvPx))){if(build)mtpDrop();return null;}
   const fill=[],edge=[];for(let o=0;o<T.list.length;o++){const on=T.count[o]>0;fill.push(on?mapTerrCol(T,o,kind):'');edge.push(on?lensEdge(T,o,kind):'');}
-  const key=[q,s,alpha,W,H,fill.join(','),edge.join(',')].join('|');
+  const axB=(typeof axMapB==='function'?axMapB():1),key=[q,s,alpha,W,H,axB,fill.join(','),edge.join(',')].join('|');
   if(MTP.T===T&&MTP.key===key)return MTP;
   if(!build)return null;
   mtpDrop();
@@ -927,7 +927,7 @@ function mtpGet(T,kind,s,dpr,ox,oy,alpha,build,cvPx){
   for(const q2 of [gf,ge]){q2.setTransform(q,0,0,q,MTP_PAD+fx,MTP_PAD+fy);q2.lineJoin='round';q2.lineCap='round';}
   const C=mtpCells(T),order=[];for(let o=0;o<C.length;o++)if(fill[o]&&C[o].length)order.push(o);order.sort((a,b)=>C[a][0]-C[b][0]);
   gf.globalAlpha=alpha;for(const o of order)fillHeld(gf,C[o],fill[o],HEX_R+0.5);
-  ge.lineWidth=1.4/s;for(const o of order){ge.beginPath();edgeList(ge,C[o],(i,j)=>j<0||T.owner[j]!==o);ge.strokeStyle=edge[o];ge.stroke();}
+  ge.lineWidth=1.4*axB/s;for(const o of order){ge.beginPath();edgeList(ge,C[o],(i,j)=>j<0||T.owner[j]!==o);ge.strokeStyle=edge[o];ge.stroke();}
   Object.assign(MTP,{T,key,fill:F,edge:E,fx,fy});return MTP;
 }
 /* one of them laid on the map at the view's offset (ox, oy in CSS pixels), at whole device pixels */
@@ -946,7 +946,7 @@ function drawMap(cv,P){
   if(tc.width!==PW||tc.height!==PH){tc.width=PW;tc.height=PH;}
   const g=tc.getContext('2d');if(!g)return;
   const kind=cv.dataset.map,v=viewOf(kind,cv);clampView(cv,v);
-  const s=mapScale(cv,v),OX=w/2-v.cx*s+(P&&P.sh?P.sh[0]:0),oy=h/2-v.cy*s+(P&&P.sh?P.sh[1]:0),draft=mapDraftOn;
+  const s=mapScale(cv,v),OX=w/2-v.cx*s+(P&&P.sh?P.sh[0]:0),oy=h/2-v.cy*s+(P&&P.sh?P.sh[1]:0),draft=mapDraftOn,axFlat=(typeof axMapFlat==='function'&&axMapFlat()),axB=(typeof axMapB==='function'?axMapB():1),axL=(typeof axMapL==='function'?axMapL():1);
   /* a plate may bring its own colours (P.pal, by CSS variable name): the poster's looks */
   const cs=getComputedStyle(document.documentElement),PAL=P&&P.pal,C=k=>PAL&&PAL[k]!=null?PAL[k]:cs.getPropertyValue(k).trim();
   const col={sea:C('--sea'),sea2:C('--sea-2'),land:C('--land'),hill:C('--hill'),mount:C('--mount'),forest:C('--forest'),marsh:C('--marsh'),arid:C('--arid'),polder:C('--polder'),coast:C('--coast'),ink:C('--ink'),sheet:C('--sheet'),stamp:C('--stamp'),down:C('--down'),accent:C('--accent')};
@@ -975,7 +975,7 @@ function drawMap(cv,P){
   const fillCells=(cells,style)=>{if(!cells.length)return;g.beginPath();for(const i of cells)hexFill(g,i,HEX_R+0.5);g.fillStyle=style;g.fill();};
   const useTiles=!useBmp&&s*dpr<=TT_MAX&&terrainTiles(g,col,s,ox,oy,dpr,x0,x1,y0,y1,P?null:cv),baked=useBmp||useTiles;
   if(useBmp){g.setTransform(dpr,0,0,dpr,0,0);g.imageSmoothingEnabled=true;g.drawImage(terrainBitmap(col),ox,oy,MAP.W*s,MAP.H*s);g.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy);}
-  else if(!useTiles){sfUnder(g,col);byP.forEach((cells,p)=>{if(p===2)sfOver(g,col,1/s,x0,y0,x1,y1);if(p)fillCells(cells,col[PAINT_COL[p]]);});if(!draft)rlfFacets(g,byP[4],col);}
+  else if(!useTiles){sfUnder(g,col);byP.forEach((cells,p)=>{if(p===2)sfOver(g,col,1/s,x0,y0,x1,y1);if(p)fillCells(cells,col[PAINT_COL[p]]);});if(!draft&&!axFlat)rlfFacets(g,byP[4],col);}
   if(baked&&kind==='atlas'&&RECL.time.size){needCells();const fr=byP[1].filter(i=>(RECL.time.get(i)||0)>atlasCut());if(fr.length)fillCells(fr,col.sea2);}
   /* layers marked fixed sit at one place on the screen (the season badge): never on a plate, which moves */
   const M={cv,g,kind,s,ox,oy,w,h,dpr,col,T,x0,x1,y0,y1,get byT(){needCells();return byT;},get byP(){needCells();return byP;},byO,useBmp:baked,draft,fixed:[],first},ML=st=>{for(const L of MAP_LAYERS){if(L.stage!==st||(L.kinds&&!L.kinds.includes(kind))||((P||!first)&&L.fixed))continue;g.save();try{L.draw(M);}catch(e){}g.restore();}};
@@ -983,17 +983,17 @@ function drawMap(cv,P){
   if(tp)mtpDraw(g,tp.fill,dpr,ox,oy);
   else{g.globalAlpha=TA;for(const [o,cells] of byO)fillHeld(g,cells,mapTerrCol(T,o,kind),HEX_R+0.5);}
   if(!draft&&s*HEX_W>=RLF_VEC)needCells();
-  g.globalAlpha=1;g.lineJoin='round';g.lineCap='round';rlfShade(g,col,s,draft?null:byP);
+  g.globalAlpha=1;g.lineJoin='round';g.lineCap='round';if(!axFlat)rlfShade(g,col,s,draft?null:byP);
   if(s*HEX_W>=13&&!draft){needCells();g.beginPath();for(const t of [2,3])for(const i of byT[t]){if(!CELL_RES.oil[i])continue;const x=MAP.cx[i]+3.2,y=MAP.cy[i]+2.6;g.moveTo(x,y-4.4);g.quadraticCurveTo(x+3.4,y+0.4,x,y+3.2);g.quadraticCurveTo(x-3.4,y+0.4,x,y-4.4);}g.globalAlpha=0.6;g.fillStyle=col.ink;g.fill();g.globalAlpha=1;
     /* iron deposits: a small faceted nugget */
     g.beginPath();for(const t of [2,3,4])for(const i of byT[t]){if(!IRON_DEP[i])continue;const x=MAP.cx[i]-3.4,y=MAP.cy[i]+2.4,k=1.35;g.moveTo(x-3*k,y+1.2*k);g.lineTo(x-1.4*k,y-2.6*k);g.lineTo(x+2.2*k,y-2.2*k);g.lineTo(x+3.2*k,y+k);g.lineTo(x,y+3*k);g.closePath();}g.fillStyle='#8a4a26';g.fill();g.strokeStyle='rgba(255,236,210,.85)';g.lineWidth=0.9/s;g.stroke();
     fsGlyphs(g,s,x0,x1,y0,y1);}
-  if(s*HEX_W>=13&&!draft){needCells();g.beginPath();for(const i of byT[4]){const x=MAP.cx[i],y=MAP.cy[i];g.moveTo(x-4.2,y+2.6);g.lineTo(x,y-3.2);g.lineTo(x+4.2,y+2.6);}g.strokeStyle=col.coast;g.lineWidth=1.1/s;g.stroke();biomeGlyphs(g,byP,col,s,T,kind);hillGlyphs(g,byP[3],col,s);}
+  if(s*HEX_W>=13&&!draft&&!axFlat){needCells();g.beginPath();for(const i of byT[4]){const x=MAP.cx[i],y=MAP.cy[i];g.moveTo(x-4.2,y+2.6);g.lineTo(x,y-3.2);g.lineTo(x+4.2,y+2.6);}g.strokeStyle=col.coast;g.lineWidth=1.1/s;g.stroke();biomeGlyphs(g,byP,col,s,T,kind);hillGlyphs(g,byP[3],col,s);}
   if(!baked){needCells();g.beginPath();edgeList(g,byT[2].concat(byT[3],byT[4]),(i,j)=>j<0||MAP.T[j]<2);g.strokeStyle=col.coast;g.lineWidth=1/s;g.stroke();}
   ML('land');
   if(tp)mtpDraw(g,tp.edge,dpr,ox,oy);
-  else for(const [o,cells] of byO){g.beginPath();edgeList(g,cells,(i,j)=>j<0||T.owner[j]!==o);g.strokeStyle=lensEdge(T,o,kind);g.lineWidth=1.4/s;g.stroke();}
-  const outline=(o,style,lw)=>{const cells=byO.get(o);if(!cells)return;g.beginPath();edgeList(g,cells,(i,j)=>j<0||T.owner[j]!==o);g.strokeStyle=style;g.lineWidth=lw/s;g.stroke();};
+  else for(const [o,cells] of byO){g.beginPath();edgeList(g,cells,(i,j)=>j<0||T.owner[j]!==o);g.strokeStyle=lensEdge(T,o,kind);g.lineWidth=1.4*axB/s;g.stroke();}
+  const outline=(o,style,lw)=>{const cells=byO.get(o);if(!cells)return;g.beginPath();edgeList(g,cells,(i,j)=>j<0||T.owner[j]!==o);g.strokeStyle=style;g.lineWidth=lw*(axB>1?1.5:1)/s;g.stroke();};
   const meIdx=T.list.findIndex(x=>x.me),selIdx=kind==='main'&&S.mapSel!=null?T.byId[S.mapSel]:undefined;
   if(S.nation&&kind!=='found'&&kind!=='atlas')for(const id of alliesOf(myId())){const j=T.byId[id];if(j!==undefined&&j!==meIdx)outline(j,col.accent,2.2);}
   if(selIdx!==undefined&&selIdx!==meIdx)outline(selIdx,col.stamp,2.6);
@@ -1033,7 +1033,7 @@ function drawMap(cv,P){
        over the capital itself, unless the map is close enough for the capital's own line (cpCapLines) to name it */
     const x=T.list[i],sheet=!!(P&&P.sheet&&x.me);if(sheet&&s*HEX_R>=14.5)continue;
     const name=String((sheet?x.n.capital:x.n.name)||''),lc=sheet?x.cap:dcLabelAt(T,i,s,kind,scr),[px,py0]=scr(lc),py=py0-(lc===x.cap?dcLift(T,i,s,kind):7);
-    const fs=sheet?Math.round(13.5*zf):Math.round(clamp(10.5+Math.sqrt(T.count[i])*0.55,11,19)*zf);
+    const fs=sheet?Math.round(13.5*zf*axL):Math.round(clamp(10.5+Math.sqrt(T.count[i])*0.55,11,19)*zf*axL);
     g.font=(x.me?700:600)+' '+fs+'px '+MAP_FONT;
     const tw=mapTW(g,name),b={x:px-tw/2-3,y:py-fs,w:tw+6,h:fs+5};
     if(b.x+b.w<0||b.x>w||b.y+b.h<0||b.y>h)continue;

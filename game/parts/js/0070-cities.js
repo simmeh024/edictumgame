@@ -687,14 +687,14 @@ function sitePinsBox(T){
 /* map markers: drawn after national labels, before capitals */
 function drawCities(g,T,scr,off,col,s,boxes){
   if(dcCities(g,T,scr,off,col,s,boxes))return;
-  const CS=cityState(T),fs=11;
+  const CS=cityState(T),fs=Math.round(11*(typeof axMapL==='function'?axMapL():1)),axMore=(typeof axMapMore==='function'&&axMapMore());
   g.font='italic 600 '+fs+'px '+MAP_FONT;g.textAlign='center';
   for(const ct of CS.all){
     if(!ct.active||ct.cap)continue;
     const [px,py]=scr(ct.c);if(off(px,py))continue;
     mfxCity(g,px,py,col);
     if(ct.done.some(k=>BUILDINGS[k].w)){g.beginPath();g.arc(px,py,7,0,Math.PI*2);g.lineWidth=1.4;g.strokeStyle=col.ink;g.stroke();}
-    if(s*HEX_W<9)continue;
+    if(s*HEX_W<(axMore?6:9))continue;
     const tw=mapTW(g,ct.nm),b={x:px-tw/2-2,y:py+6,w:tw+4,h:fs+3};
     if(boxes.some(q=>q.x<b.x+b.w&&b.x<q.x+q.w&&q.y<b.y+b.h&&b.y<q.y+q.h))continue;
     boxes.push(b);mfxLabel(g,ct.nm,px,py+fs+5,col,3);

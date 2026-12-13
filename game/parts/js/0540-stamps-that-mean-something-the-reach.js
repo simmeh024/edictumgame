@@ -498,7 +498,7 @@ function mpLandscape(n,c,industrial=false){
   if((p.industrialStrategy||industrial)&&!p.emissions&&MAP.T[c]>=2)out.push('industrial development');return out;
 }
 MAP_LAYERS.push({stage:'land',kinds:['main','visit'],draw:M=>{
-  if(!mapOpt('mp-landscape',true)||M.s*HEX_W<17||lensOn(M.kind))return;const g=M.g,industrial=new Set(cityState(M.T).all.filter(c=>c.active&&c.done.includes('factory')).flatMap(c=>c.dist));
+  if(!mapOpt('mp-landscape',true)||M.s*HEX_W<17||lensOn(M.kind)||(typeof axMapFlat==='function'&&axMapFlat()))return;const g=M.g,industrial=new Set(cityState(M.T).all.filter(c=>c.active&&c.done.includes('factory')).flatMap(c=>c.dist));
   for(const [o,cells] of M.byO){const n=M.T.list[o].n;for(const c of cells){if(hash('landscape:'+c)%4)continue;const a=mpLandscape(n,c,industrial.has(c));if(!a.length)continue;const x=MAP.cx[c],y=MAP.cy[c];g.lineWidth=0.9/M.s;g.globalAlpha=0.72;
     if(a.includes('protected groves')){g.fillStyle=M.col.accent;for(const dx of [-3,2]){g.beginPath();g.moveTo(x+dx,y-3);g.lineTo(x+dx-2,y+1);g.lineTo(x+dx+2,y+1);g.closePath();g.fill();}}
     else if(a.includes('cleared woodland')){g.strokeStyle=M.col.ink;g.beginPath();g.moveTo(x-3,y+1);g.lineTo(x+3,y+1);g.moveTo(x-1,y-1);g.lineTo(x-1,y+1);g.stroke();}

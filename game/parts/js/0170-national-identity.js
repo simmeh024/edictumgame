@@ -841,7 +841,7 @@ function mfxEvents(f,g,now,rm){
   g.setTransform(f.dpr*f.s,0,0,f.dpr*f.s,f.dpr*f.ox,f.dpr*f.oy);const s=f.s,col=f.col;g.lineJoin='round';g.lineCap='round';
   mfxEv=mfxEv.filter(ev=>{
     const u=(now-ev.t0)/1000;if(u<0)return true;
-    if(rm){if(u>1.2)return false;g.globalAlpha=0.5*(1-u/1.2);g.beginPath();for(const c of ev.cells)hexFill(g,c,HEX_R);g.fillStyle=ev.col;g.fill();g.globalAlpha=1;return true;}
+    if(rm||(typeof axNoFlash==='function'&&axNoFlash())){if(u>1.2||(typeof axStill==='function'&&axStill()))return false;g.globalAlpha=0.5*(1-u/1.2);g.beginPath();for(const c of ev.cells)hexFill(g,c,HEX_R);g.fillStyle=ev.col;g.fill();g.globalAlpha=1;return true;}
     if(ev.k==='claim'){
       if(u>(ev.rim?2.6:2.3))return false;
       if(ev.rim){const v=(u-1.3)/1.25;if(v>0&&v<1){const a=Math.sin(Math.PI*v);g.globalAlpha=0.8*a;g.strokeStyle=col.accent;g.lineWidth=(2+4.5*a)/s;g.stroke(ev.rim);g.globalAlpha=1;}}

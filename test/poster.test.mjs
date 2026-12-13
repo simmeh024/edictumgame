@@ -210,7 +210,7 @@ test('the name fits its room: smaller, then on two lines, and the map does not w
   assert.match(draw, /sheet=!!\(P&&P\.sheet&&x\.me\);if\(sheet&&s\*HEX_R>=14\.5\)continue;/);
   assert.match(draw, /String\(\(sheet\?x\.n\.capital:x\.n\.name\)\|\|''\),lc=sheet\?x\.cap:dcLabelAt\(/, 'the capital’s name stands at the capital');
   assert.match(draw, /drawSites\(g,scr,off,col,s,boxes,kind,!!\(P&&P\.sheet\)\)/);
-  assert.match(fn('cpCapLines'), /if\(mini\|\|Rp<14\.5\|\|!q\.length\)return;/, 'the capital’s own line still starts where the label stops');
+  assert.match(fn('cpCapLines'), /if\(mini\|\|Rp<\(\(typeof axMapMore==='function'&&axMapMore\(\)\)\?9:14\.5\)\|\|!q\.length\)return;/, 'the capital’s own line still starts where the label stops (sooner with More names)');
   assert.match(fn('drawSites'), /else if\(!known\)\{/);
   assert.match(fn('pstMap'), /sheet:true/);
 });

@@ -43,7 +43,13 @@ export const FEATURES = {
   space: r => !!(obj(r.sp)?.moon || obj(r.sp)?.mars || obj(r.belt)),
   moved: r => num(r.mvN) > 0,
   holiday: (r, now) => { const w = obj(r.away); return !!w && num(w.a) <= now && num(w.b) > now; },
+  access: r => axTags(r).length > 0,
 };
+
+/* Settings › Accessibility (13 December 2026): the settings a player changed there, as short tags such as ct:more or sr
+   (n.ax, in the private half). The game writes them only for a player who allowed visit statistics, and the
+   Statistics page shows only how many nations use each one. */
+export const axTags = r => typeof r?.ax === 'string' ? r.ax.split(' ').filter(t => /^[a-z]{1,4}(:[a-z0-9]{1,5})?$/.test(t)).slice(0, 24) : [];
 
 /* one nation, from its shared half (nations/) and private half (nationx/), joined as src/shim.js joins them */
 export function nationRow(id, shared, priv, now) {
@@ -73,7 +79,7 @@ export function nationRow(id, shared, priv, now) {
     tut: arr(tut.lc).filter(k => typeof k === 'string').slice(0, 80), lists: typeof tut.ch === 'string' ? tut.ch : '', glk: r.glk === 1, f,
     d14: days.size, r14: ans.filter(a => a[2] >= 0 && a[0] > from).length,
   };
-  row.rd = rdIn + Math.max(0, row.dec - allIn); row.back = back; row.lpv = typeof r.lpv === 'string' ? r.lpv.slice(0, 32) : '';
+  row.rd = rdIn + Math.max(0, row.dec - allIn); row.back = back; row.lpv = typeof r.lpv === 'string' ? r.lpv.slice(0, 32) : ''; row.ax = axTags(r);
   row.eng = engagement(row);
   Object.assign(row, rowMore(r, now), rowActs(r, now), rowResearch(r, now), rowSack(r, now), rowQueue(r, now), rowBirths(r));
   return row;
@@ -273,7 +279,7 @@ export function summarize(g, reg = '', now = g.at) {
     pace: tally(active30, x => [x.freq]),
     waiting: tally(active7, x => [x.inbox === 0 ? 'none' : x.inbox < 5 ? 'some' : 'full']), active7: active7.length,
     tut: tally(R, x => x.tut.concat(x.glk ? ['google'] : [])), lists: tally(R, x => [...x.lists]),
-    features: tally(active30, x => x.f), active30: active30.length,
+    features: tally(active30, x => x.f), access: tally(active30, x => x.ax || []), active30: active30.length,
     accounts: { total: A.length, withNation: withNation.length, registered: withNation.filter(a => a.registered).length,
       google: withNation.filter(a => a.google).length, microsoft: withNation.filter(a => a.microsoft).length, email: withNation.filter(a => a.email).length,
       discord: withNation.filter(a => a.discord).length,
