@@ -88,6 +88,11 @@ async function connect(){
   const can=await user.can('data.write');
   S.mode=OBS||PV||can===false?'readonly':'world';
   publishSync();
+  /* The chat asks for its lines now, with the account's own records still on their way, rather than once the game has
+     connected (chat load speed, option 2, 13 Dec 2026): its listeners go out before the region's feeds below, the
+     largest of which (every nation of the region) used to come first on the same connection. A page with no nation yet
+     waits, as before, for the read below (connect ends with rgcConnect). */
+  try{rgcConnect();}catch(e){}
   if(OBS){obsConnected();render();}
   /* a moderator's word comes first: a banned account saves nothing, and a removed nation's copy in this
      browser goes rather than being uploaded again */

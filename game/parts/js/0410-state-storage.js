@@ -470,7 +470,9 @@ async function writeRemote(){
   /* a save past SAVE_LIMIT is given up on here, yet may still land: its revision is then taken up as below, and a
      later save it races is refused and replayed onto it (rebaseActs, sentLog) */
   const landed=result=>{ownActs=ownActs.filter(a=>a.c>sentC);if(ownActsBroken&&ownActsBroken<=sentC)ownActsBroken=0;carried=false;
-    if(result&&Number.isSafeInteger(result.rev)&&S.nation&&saveRev(S.nation)===saveRev(sent)){S.nation._rev=result.rev;S.nation._dirty=remoteDirty;saveLocal(S.nation);}};
+    if(result&&Number.isSafeInteger(result.rev)&&S.nation&&saveRev(S.nation)===saveRev(sent)){S.nation._rev=result.rev;S.nation._dirty=remoteDirty;saveLocal(S.nation);}
+    /* a new nation's chat, refused until its first save was in, asks again at once (rgcLanded, chat load speed) */
+    try{rgcLanded();}catch(e){}};
   const send=async()=>{const p=ref.set(sent);p.then(landed,()=>{});
     const result=await saveWithin(p,SAVE_LIMIT);saveChecked=true;saveFailed=false;saveError='';saveStreak=0;saveBusy=false;
     /* Actions made while this write was in flight are based on it too. Advance their revision without

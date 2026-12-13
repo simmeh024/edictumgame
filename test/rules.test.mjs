@@ -1505,6 +1505,14 @@ test('a region chat is read by the nations of that region and by admins, and wri
   await assertFails(as('admin', { admin: true }).doc('rchat/meridian/chat/l1').delete());
   await assertFails(as('bob').doc('rcPace/bob').get());
   await assertFails(as('bob').doc('rcPace/bob').set({ p: [] }));
+  // the flags chat lines name by key (functions/regionchat.js rcFlagKey): any signed-in player reads one, only the
+  // server writes them
+  await env.withSecurityRulesDisabled(async ctx => { await ctx.firestore().doc('chatFlags/k0k0k0k0k0k0k0k0').set({ f: '{"p":"tri-v"}' }); });
+  await assertSucceeds(as('bob').doc('chatFlags/k0k0k0k0k0k0k0k0').get());
+  await assertFails(anon().doc('chatFlags/k0k0k0k0k0k0k0k0').get());
+  await assertFails(as('bob').doc('chatFlags/k0k0k0k0k0k0k0k0').set({ f: '{"p":"plain"}' }));
+  await assertFails(as('bob').doc('chatFlags/k1k1k1k1k1k1k1k1').set({ f: '{"p":"plain"}' }));
+  await assertFails(as('bob').doc('chatFlags/k0k0k0k0k0k0k0k0').delete());
   await assertFails(as('bob').doc('rcNote/bob').get());
   await assertFails(as('bob').doc('rcNote/bob').set({ t: 1 }));
   await assertFails(as('bob').doc('rchat/meridian/chat/l1').update({ rv: { bob: 'hear' } }));

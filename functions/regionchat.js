@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { FieldValue, FieldPath, Timestamp } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
@@ -51,7 +52,7 @@ import { gifIn, gifShown } from './gifs.js';
    The world chat is one more channel beside the regions' (RC_WORLD, rchat/world/chat/{id}): every nation, of any region,
    reads it and writes in it, with the same ops (rcPost, rcReact, rcDelete, rcMute's wipe) given reg 'world'. A line there
    also carries what readers in other regions cannot look up, as the Community Board's posts do: the author's region
-   (rg), flag (fl, as JSON), rank (rk, the index the author's game sends), alliance (al {n, c?}) and Founding Supporter
+   (rg), flag (fk: its key in chatFlags, rcFlagKey; lines before 13 Dec 2026 carry the flag itself, fl), rank (rk, the index the author's game sends), alliance (al {n, c?}) and Founding Supporter
    mark (fd). Mentions there name any nation, of any region. Its lines count in the player's hour with their region lines
    (rcPace p), and come at most one every RC_WORLD_GAP; the repeat check is its own (rcPace w, wh: the time and words of
    the player's last world line). No welcome lines and no messages to every region go there.
@@ -269,7 +270,9 @@ async function rcPost(db, who, d, regions) {
   /* a help question (see the header): a player's words, in a chat that is open to them all */
   const helpish = !team && !CLOSED_READERS[shared] && !who.admin && !who.mod && !who.amb && (isQ || (!!x && MT_HELP_RE.test(x)));
   let tell = [], hmTaken = false;
+  const flagsPut = [];
   const out = await db.runTransaction(async tx => {
+    flagsPut.length = 0;
     /* the team writes in any region, open or not, with no nation of its own there */
     const e = await eligibility(tx, who, team ? { linked: false, nation: false, hidden: true, allowClosedRegion: true } : { linked: false });
     const home = team ? '' : e.n.reg || e.saved.get('reg') || '';
@@ -376,18 +379,18 @@ async function rcPost(db, who, d, regions) {
     const wn = team && e.saved && e.saved.exists ? line(e.saved.get('name'), 80) : '';
     /* the author as a reader in another region sees them: region, flag, rank, alliance, Founding Supporter mark */
     let marks = {};
-    const fl = team ? '' : rcFlagOf(e.n), rk = Number.isInteger(d.rk) && d.rk >= 0 && d.rk <= RC_RANKS ? d.rk : null;
+    const fl = team ? '' : rcFlagOf(e.n), fk = rcFlagKey(fl), rk = Number.isInteger(d.rk) && d.rk >= 0 && d.rk <= RC_RANKS ? d.rk : null;
     if (extra.length) {
       const aid = ally.exists && typeof ally.get('a') === 'string' && /^[\w-]{1,128}$/.test(ally.get('a')) ? ally.get('a') : '';
       const al = aid ? await tx.get(db.doc('alliances/' + aid)) : null, mem = al && al.exists && al.get('mem') && typeof al.get('mem') === 'object' ? al.get('mem') : {};
       const an = al && al.exists && mem[who.uid] ? line(al.get('name'), 40) : '', col = an && /^#[0-9a-fA-F]{6}$/.test(al.get('col') || '') ? al.get('col').toUpperCase() : '';
       const tg = an && /^[A-Z0-9]{2,4}$/.test(al.get('tg') || '') ? al.get('tg') : '', ty = an && ['def', 'trade', 'culture', 'research'].includes(al.get('ty')) ? al.get('ty') : '';
-      marks = { rg: home, ...(fl ? { fl } : {}), ...(rk != null ? { rk, ...rkVer(d) } : {}), ...(an ? { al: { n: an, ...(col ? { c: col } : {}), ...(tg ? { t: tg } : {}), ...(ty ? { y: ty } : {}) } } : {}),
+      marks = { rg: home, ...(fk ? { fk } : {}), ...(rk != null ? { rk, ...rkVer(d) } : {}), ...(an ? { al: { n: an, ...(col ? { c: col } : {}), ...(tg ? { t: tg } : {}), ...(ty ? { y: ty } : {}) } } : {}),
         ...(shop.exists && shop.get('owns.founder') ? { fd: true } : {}) };
     }
     /* a line of the writer's own region keeps their flag and rank too (no more reads: the record is open already), so a
        mentor or member of staff visiting the region's chat, whose page does not hold its nations, still sees them */
-    else if (!world && !team) marks = { ...(fl ? { fl } : {}), ...(rk != null ? { rk, ...rkVer(d) } : {}) };
+    else if (!world && !team) marks = { ...(fk ? { fk } : {}), ...(rk != null ? { rk, ...rkVer(d) } : {}) };
     tx.set(pace, { p: recent.concat(now).slice(-RC_HOUR), ...(world ? { [pw]: now, [ph]: h } : { h }), ...(isQ ? { q: asked0.concat(now).slice(-RC_ASK_DAY) } : {}) }, { merge: true });
     const exp = Timestamp.fromMillis(now + RC_KEEP);
     const hm = hmSet ? { hm: { by: who.uid, nm: me, r: mtR, t: now } } : {};
@@ -404,6 +407,7 @@ async function rcPost(db, who, d, regions) {
     if (hmClose) mtWrite(tx, hmClose.ref, mtChatSolved(hmClose.data(), me, now));
     if (act) tx.set(act, rcActNext(actS && actS.exists ? actS.data() : null, now));
     hmTaken = hmSet || !!hmClose || !!hmReq || opened;
+    if (marks.fk) rcFlagPut(tx, db, fl, flagsPut);
     tx.create(ref, { a: who.uid, nm: me, x, t: now, exp, ...marks, ...(isQ ? { q: true } : {}), ...(hq ? { hq: true } : {}),
       ...(who.admin ? { st: 'admin' } : who.mod ? { st: 'mod' } : {}), ...(team ? { tm: true, ...(wn ? { wn } : {}) } : {}), ...(r ? { r } : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(pic ? { im: pic.im } : {}), ...(gf ? { gf } : {}), ...(cd ? { cd } : {}) });
     if (pic) tx.create(db.doc('rcimg/' + reg + '/chat/' + ref.id), { a: who.uid, d: pic.d, k: pic.kind, t: now, exp });
@@ -411,6 +415,7 @@ async function rcPost(db, who, d, regions) {
     tell = [...toTell].map(([u, rp]) => ({ u, rp, nm: me }));
     return { ok: true, id: ref.id, reg, t: now, ...(isQ ? { q: true } : {}), ...(hq ? { hq: true } : {}), ...(hmSet ? { hm: true } : {}), ...(hmReq ? { hr: hmReq.id } : {}), ...(qUp.length ? { qa: true } : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(guest ? { guest: true, left: Math.max(0, RC_GUEST_HOUR - recent.length - 1), gt: recent.concat(now).slice(-RC_GUEST_HOUR) } : {}) };
   });
+  rcFlagSeen(flagsPut);
   if (hmTaken) mtDeskStale();
   /* a push notification for those not in the game; never holds the line up */
   if (tell.length) await Promise.all(tell.map(t => pushChatMention(db, t.u, who.uid, t.nm, t.rp, shared).catch(() => 0)));
@@ -522,12 +527,34 @@ async function rcUnmute(db, who, d) {
    {w: [{t, k}]}, the welcomes of the last day), and never for an account silenced in the chat. Otherwise it answers
    {ok: true, skip} and writes no line, so the game asks no more. */
 export const RC_HELLO_AGE = 3600000, RC_HELLO_GAP = 86400000, RC_HELLO_HOUR = 20;
-/* a nation's flag as a line keeps it (fl): its JSON, up to 4,000 characters, or nothing */
+/* a nation's flag as JSON, up to 4,000 characters, or nothing (a relation's chat line keeps it so, fl; a chat line
+   names it by its key, rcFlagKey) */
 export const rcFlagOf = n => { const f = n && n.flag && typeof n.flag === 'object' && !Array.isArray(n.flag) ? JSON.stringify(n.flag) : ''; return f && f.length <= 4000 ? f : ''; };
+/* A chat line names its writer's flag by a short key (fk) instead of carrying it: the flag itself is kept once, in
+   chatFlags/{fk} {f}, which the game reads once per flag and keeps (chat load speed, option 4, 13 Dec 2026). A chat's 60
+   lines used to carry up to 60 copies of the same flag, each up to 4,000 characters. The key is the start of the flag's
+   SHA-256, so the same flag always has the same key and a changed flag a new one. The flag is written in the line's own
+   transaction (rcFlagPut, beside the line), and an instance remembers the keys it wrote once that transaction is through
+   (rcFlagSeen), so a writer's next lines write only the line. */
+export const rcFlagKey = fl => fl ? createHash('sha256').update(fl).digest('base64url').slice(0, 16) : '';
+const RC_FLAGS_PUT = new Set();
+export function rcFlagPut(tx, db, fl, put) {
+  if (!fl) return;
+  const fk = rcFlagKey(fl);
+  if (RC_FLAGS_PUT.has(fk) || put.includes(fk)) return;
+  tx.set(db.doc('chatFlags/' + fk), { f: fl });
+  put.push(fk);
+}
+export function rcFlagSeen(put) {
+  if (RC_FLAGS_PUT.size > 20000) RC_FLAGS_PUT.clear();
+  for (const k of put) RC_FLAGS_PUT.add(k);
+}
 const REG_NAME = new Map(DATA.regions.map(r => [r.id, String(r.name || r.id)]));
 export const rcHelloText = (nm, reg) => `${nm} has been founded, welcome to #${(REG_NAME.get(reg) || reg).replace(/^The /, '')}!`;
 async function rcHello(db, who, d, regions) {
-  return db.runTransaction(async tx => {
+  const flagsPut = [];
+  const out = await db.runTransaction(async tx => {
+    flagsPut.length = 0;
     const e = await eligibility(tx, who, { linked: false }), now = Date.now();
     const reg = e.n.reg || e.saved.get('reg') || '', nm = line(e.saved.get('name'), 80);
     if (!regions.has(reg) || !nm) return { ok: true, skip: 'region' };
@@ -542,10 +569,13 @@ async function rcHello(db, who, d, regions) {
     if (skip) return { ok: true, skip };
     const ref = db.collection('rchat/' + reg + '/chat').doc();
     tx.set(area, { w: w.concat({ t: now, k }).slice(-100) });
-    const fl = rcFlagOf(e.n);
-    tx.create(ref, { a: who.uid, nm, x: rcHelloText(nm, reg), t: now, exp: Timestamp.fromMillis(now + RC_KEEP), sys: 'found', ...(fl ? { fl } : {}) });
+    const fl = rcFlagOf(e.n), fk = rcFlagKey(fl);
+    rcFlagPut(tx, db, fl, flagsPut);
+    tx.create(ref, { a: who.uid, nm, x: rcHelloText(nm, reg), t: now, exp: Timestamp.fromMillis(now + RC_KEEP), sys: 'found', ...(fk ? { fk } : {}) });
     return { ok: true, id: ref.id, reg, t: now };
   });
+  rcFlagSeen(flagsPut);
+  return out;
 }
 
 /* a newcomer's question no one has answered in RC_ASK_WAIT goes up to the world chat: any nation of its region may ask
@@ -555,7 +585,9 @@ export const rcAskText = (reg, x) => `A newcomer’s question in #${(REG_NAME.ge
 async function rcAskUp(db, who, d, regions) {
   const id = id20(d.id);
   if (!id) throw new HttpsError('invalid-argument', 'Choose a question.');
-  return db.runTransaction(async tx => {
+  const flagsPut = [];
+  const out = await db.runTransaction(async tx => {
+    flagsPut.length = 0;
     const e = await eligibility(tx, who, { linked: false }), now = Date.now();
     const reg = e.n.reg || e.saved.get('reg') || '';
     if (!regions.has(reg)) refuse('rc_region', 'Your nation has no region to talk in.');
@@ -570,13 +602,16 @@ async function rcAskUp(db, who, d, regions) {
     if (!a) return { ok: true, skip: 'gone' };
     const [ns, ms] = await tx.getAll(db.doc('nations/' + a), db.doc('rcMute/' + a));
     if (rcSilence(ms.exists ? ms.data() : null, now)) return { ok: true, skip: 'silenced' };
-    const flag = ns.exists && ns.get('flag') && typeof ns.get('flag') === 'object' ? JSON.stringify(ns.get('flag')) : '';
+    const flag = ns.exists && ns.get('flag') && typeof ns.get('flag') === 'object' ? JSON.stringify(ns.get('flag')) : '', fl = flag.length <= 4000 ? flag : '', fk = rcFlagKey(fl);
     const exp = Timestamp.fromMillis(now + RC_KEEP), x = line(s.get('x'), RC_TEXT), nm = line(s.get('nm'), 80) || 'A nation', w = db.collection('rchat/' + RC_WORLD + '/chat').doc();
-    tx.create(w, { a, nm, x, t: now, exp, rg: reg, ...(flag && flag.length <= 4000 ? { fl: flag } : {}), q: true, qr: { reg, id } });
+    rcFlagPut(tx, db, fl, flagsPut);
+    tx.create(w, { a, nm, x, t: now, exp, rg: reg, ...(fk ? { fk } : {}), q: true, qr: { reg, id } });
     tx.update(ref, { up: now, uw: w.id });
     tx.create(db.collection('rchat/' + RC_AMB + '/chat').doc(), { a, nm: 'Edictum team', x: rcAskText(reg, x), t: now, exp, tm: true });
     return { ok: true, id: w.id, reg };
   });
+  rcFlagSeen(flagsPut);
+  return out;
 }
 
 /* a system message to every region: one line in each region's chat (open, coming soon or closed for maintenance), all

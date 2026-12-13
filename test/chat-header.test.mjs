@@ -25,7 +25,7 @@ vm.runInContext([grab(/const esc = v => [^\n]*/, 'esc'),
   grab(/const rgcRoleIc=[^\n]*/, 'rgcRoleIc'), grab(/const RGC_PIN='[^\n]*/, 'RGC_PIN'), fn('rgcNcMarks'), fn('rgcNcHTML'), fn('rgwFrom'),
   `const REG={id:'meridian'},REG_BY_ID={meridian:{id:'meridian',name:'Meridian',the:'the Meridian'},greywater:{id:'greywater',name:'Greywater',the:'the Greywater'},terra:{id:'terra',name:'Terra',the:'Terra'}};
    const natCan=r=>!!REG_BY_ID[r]&&r!=='terra';
-   const uiLang=()=>lang,flagSVG=(f,l)=>'<svg aria-label="'+l+'"></svg>',rgwFlag=()=>'<svg class="far"></svg>',fullName=n=>'The Republic of '+n.name;
+   const uiLang=()=>lang,flagSVG=(f,l)=>'<svg aria-label="'+l+'"></svg>',rgcFlagSVG=flagSVG,rgcFl=m=>m.fl||'',rgwFlag=()=>'<svg class="far"></svg>',fullName=n=>'The Republic of '+n.name;
    this.rgcRoleIc=rgcRoleIc;this.rgcNcHTML=rgcNcHTML;this.rgwFrom=rgwFrom;this.STAFF_PILL=STAFF_PILL;this.AMB_PILL=AMB_PILL;this.MOD_PILL=MOD_PILL;`].join('\n'), ctx);
 const { rgcRoleIc, rgcNcHTML, rgwFrom, STAFF_PILL, AMB_PILL, MOD_PILL } = ctx;
 const words = h => h.replace(/<[^>]+>/g, '');

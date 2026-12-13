@@ -58,10 +58,12 @@ test('the lines drawn from the reader’s own region (Games, premieres, gift) st
 });
 
 test('the page reads the flag every line carries, sends its rank, and keeps lines meant for home at home', () => {
-  /* the line keeps fl whoever wrote it; the flag is drawn from it where the page does not hold the nation */
+  /* the line names its writer's flag by key (fk; an older line carries it, fl), whoever wrote it; the flag is drawn
+     from it (rgcFl) where the page does not hold the nation */
   assert.match(html, /\.\.\.\(!w&&typeof v\.fl==='string'&&v\.fl\.length<=4000\?\{fl:v\.fl\}:\{\}\),/);
-  assert.match(html, /const wf=!x&&!m\.tm&&m\.fl\?rgwFlag\(m\.fl,nm\):''/);
-  assert.match(html, /sf=!x&&m\.fl\?rgwFlag\(m\.fl,nm\):''/, 'a new nation’s welcome line too');
+  assert.match(html, /\.\.\.\(typeof v\.fk==='string'&&RGC_FK_ID\.test\(v\.fk\)\?\{fk:v\.fk\}:\{\}\),/);
+  assert.match(html, /const wf=!x&&!m\.tm&&rgcFl\(m\)\?rgwFlag\(rgcFl\(m\),nm\):''/);
+  assert.match(html, /sf=!x&&rgcFl\(m\)\?rgwFlag\(rgcFl\(m\),nm\):''/, 'a new nation’s welcome line too');
   assert.match(html, /\.\.\.\(cd\?\{cd\}:\{\}\),rk:rgwRank\(\),rkn:RK_MARK_VER\}\);/, 'the rank goes with every line');
   /* the writing box is drawn again when another region is picked, and an answer to a line of the last one is dropped */
   assert.match(html, /key=\(w\?'r:'\+w\.why:'w'\)\+'\|'\+REGION\+'\|'\+RGC\.reg\+'\|'\+tab/);
@@ -76,7 +78,7 @@ test('the page reads the flag every line carries, sends its rank, and keeps line
   assert.match(html, /if\(!rgsOf\(r\)&&REG_BY_ID\[r\]&&r!==\(RGC\.reg\|\|REG\.id\)\)\{if\(r===REG\.id\)rgcHome\(\);else if\(rgcRoam\(\)\)rgcPickReg\(r\);\}/);
 });
 
-test('the server keeps a nation’s flag on its lines: its JSON, within 4,000 characters', () => {
+test('the server names a nation’s flag on its lines by key, and keeps the flag (its JSON, within 4,000 characters) once', () => {
   const f = { c: ['#112233', '#445566'], p: 'h2' };
   assert.equal(rcFlagOf({ flag: f }), JSON.stringify(f));
   assert.equal(rcFlagOf({ flag: null }), '');
@@ -85,6 +87,7 @@ test('the server keeps a nation’s flag on its lines: its JSON, within 4,000 ch
   assert.equal(rcFlagOf(null), '');
   assert.equal(rcFlagOf({ flag: { big: 'x'.repeat(4000) } }), '', 'too long to carry');
   const src = fs.readFileSync(new URL('../functions/regionchat.js', import.meta.url), 'utf8');
-  assert.match(src, /else if \(!world && !team\) marks = \{ \.\.\.\(fl \? \{ fl \} : \{\}\), \.\.\.\(rk != null \? \{ rk, \.\.\.rkVer\(d\) \} : \{\}\) \};/, 'a region line of one’s own region');
-  assert.match(src, /sys: 'found', \.\.\.\(fl \? \{ fl \} : \{\}\) \}\);/, 'a new nation’s welcome line');
+  assert.match(src, /else if \(!world && !team\) marks = \{ \.\.\.\(fk \? \{ fk \} : \{\}\), \.\.\.\(rk != null \? \{ rk, \.\.\.rkVer\(d\) \} : \{\}\) \};/, 'a region line of one’s own region');
+  assert.match(src, /sys: 'found', \.\.\.\(fk \? \{ fk \} : \{\}\) \}\);/, 'a new nation’s welcome line');
+  assert.match(src, /if \(marks\.fk\) rcFlagPut\(tx, db, fl, flagsPut\);\n    tx\.create\(ref,/, 'its flag kept beside the line');
 });

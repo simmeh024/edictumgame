@@ -1977,6 +1977,25 @@
     PF.scrolls = (PF.scrolls || 0) + 1;
     perfTrace('page_scroll', start, ms, { frames: +m.frames, slow: +m.slow, worst: +m.worst, long: +m.long }, { page: page, size: PAGE_SIZES[size] ? size : 'small' });
   };
+  /* the chat (game/edictum.html, chat load speed, 13 Dec 2026). chat_ready: from asking for a chat's lines to its first
+     answer, with the lines it brought and how long after the page began that answer came (since_start), and whether
+     battery saver held the chat until it was opened; once a chat a visit. chat_open: from opening the drawer to its
+     lines drawn, and whether they were there already ('ready') or had to be waited for ('waited'); at most 10 a visit.
+     Numbers and fixed words only: which chat, never what is in it. */
+  var CHATS = { region: 1, world: 1, fr: 1, amb: 1, wac: 1, mentors: 1, ally: 1 };
+  E.chatTrace = function (what, chat, start, ms, m) {
+    if (!CHATS[chat] || !(ms >= 0 && ms < 120000) || !(start >= 0) || !m || typeof m !== 'object') return;
+    if (what === 'ready') {
+      PF.chatReady = PF.chatReady || {};
+      if (PF.chatReady[chat]) return;
+      PF.chatReady[chat] = 1;
+      perfTrace('chat_ready', start, ms, { lines: +m.lines, since_start: +m.since }, { chat: chat, saver: m.saver ? 'on' : 'off' });
+    } else if (what === 'open' && chat !== 'ally') {
+      if ((PF.chatOpen || 0) >= 10) return;
+      PF.chatOpen = (PF.chatOpen || 0) + 1;
+      perfTrace('chat_open', start, ms, { lines: +m.lines }, { chat: chat, lines: m.ready ? 'ready' : 'waited' });
+    }
+  };
 
   /* ───────── start-up ───────── */
   function goOffline(why, err) {

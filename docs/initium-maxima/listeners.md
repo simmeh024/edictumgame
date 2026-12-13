@@ -63,7 +63,7 @@ Operation Initium Maxima, idea 10 (11 December 2026). Each listener the game kee
 | shop.own | shop | The player's purchases | engage | account |
 | shop.finery | shop | Finery on show in the region | engage | account |
 | alliance.list | alliance | The region's alliances | engage | region |
-| alliance.chat | alliance | The open alliance channel | engage, from alliance.list | when the player changes channel |
+| alliance.chat | alliance | The open alliance channel: its newest 20 lines, then 60 (rgcFeed) | engage, from alliance.list | when the player changes channel |
 | alliance.badge | alliance | The last 30 lines of each other alliance the player is in, for the unread badges | engage | when the player leaves that alliance |
 | alliance.plan | alliance | The alliance's private plan | page (Diplomacy) | when the alliance changes |
 | diplomacy.treaties | diplomacy | The region's treaties | engage | region |
@@ -80,8 +80,8 @@ Operation Initium Maxima, idea 10 (11 December 2026). Each listener the game kee
 | riddle.guess | riddle | The player's own guesses | engage | weekly |
 | certamen.edition | certamen | The current Certamen editions | engage | when the edition changes |
 | certamen.plan | certamen | The Certamen plan | engage | when the edition changes |
-| chat.region | chat | The region's chat | engage, unless battery saver keeps it for the open dock | when the region or setting changes |
-| chat.tab | chat | The other chat tabs (world, French, ambassadors, WAC, mentors), one per tab the player can open | engage, per tab | when the player can no longer open that tab |
+| chat.region | chat | The region's chat: its newest 20 lines, then 60 (rgcFeed) | as soon as connect knows the region (or engage), unless battery saver keeps it for the open dock | when the region or setting changes |
+| chat.tab | chat | The other chat tabs (world, French, ambassadors, WAC, mentors), one per tab the player can open: each its newest 20 lines, then 60 (rgcFeed) | with the region's chat, per tab | when the player can no longer open that tab |
 | colloquium.now | colloquium | The Colloquium's current session, for the menu badge | load | never |
 | colloquium.admin | colloquium | Every session, for the owner | role (owner) | never |
 | colloquium.posts | colloquium | A live session's questions | page, while the session is live | leave |
