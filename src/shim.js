@@ -229,6 +229,8 @@
   var OWN_KEYS = { dm: 1, seenDm: 1, dmx: 1 };
   /* the menu as its player arranged it (Settings › Navigation, n.nav) is for the private half too */
   NX_KEYS.nav = 1;
+  /* which accessibility settings the player changed (Settings › Accessibility), counted on the Statistics page only */
+  NX_KEYS.ax = 1;
   /* the portraits' pieces earned in play (ptu) and the current leader's term (ptz, for the nicknames): the looks
      themselves (rpt, cpt, cdc) stay shared, since visitors see the cabinet */
   NX_KEYS.ptu = NX_KEYS.ptz = 1;

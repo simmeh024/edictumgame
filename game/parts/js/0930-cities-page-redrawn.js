@@ -269,7 +269,7 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
    once can be undone from its toast (sgUndo replays the control as it was before), and most tabs have Reset this tab.
    Pages that have settings of their own carry a gear in their heading (SG_GEAR). */
 SG_TABS.push(['map','Map'],['pages','Pages'],['privacy','Privacy']);
-const SG_GROUPS=[['you','Your nation',['nation']],['play','Play',['edicts','land','map','pages']],['talk','Contact and privacy',['notif','letters','chat','privacy']],['look','Look and feel',['display','sound','nav']],['acct','Account',['account']]];
+const SG_GROUPS=[['you','Your nation',['nation']],['play','Play',['edicts','land','map','pages']],['talk','Contact and privacy',['notif','letters','chat','privacy']],['look','Look and feel',['display','access','sound','nav']],['acct','Account',['account']]];
 {const by=new Map(SG_TABS.map(t=>[t[0],t])),o=SG_GROUPS.flatMap(g=>g[2]).filter(k=>by.has(k)).map(k=>by.get(k));for(const t of SG_TABS)if(!o.includes(t))o.push(t);SG_TABS.splice(0,SG_TABS.length,...o);}
 Object.assign(SG,{home:false,jump:false,q:'',pushed:false});
 const sgNarrow=()=>{try{return matchMedia('(max-width:1179px)').matches;}catch(e){return false;}};
@@ -644,7 +644,7 @@ function sgDefaults(k){
     case 'letters':return [...all('[data-act="sl-off"]',true),x('#sg-p-letters [data-act="sl-npc"]',true)];
     case 'chat':return [c('#rgcs-p-h'),x('#sg-p-chat [data-rgc="set-on"]',true),x('#sg-p-chat [data-rgc="set-named"]',true),x('#sg-p-chat [data-rgc="set-world"]',true)];
     case 'privacy':return [...RCH_KINDS.map(([r])=>v('#rch-'+r,'')),x('#sg-p-privacy [data-act="sg-online"]',true),x('#sg-p-privacy [data-act="sl-rr"]',true)];
-    case 'display':return [c('#sg-p-display [data-act="theme"][data-v="auto"]'),c('#cz-acc-teal'),c('#cz-l-sz-n'),c('#cz-l-dn-n'),c('#cz-l-rm-0'),x('#acc-hc',false),x('#acc-big',false),x('#acc-cb',false),c('#fmt-n-w'),c('#fmt-c-24'),c('#sv-0')];
+    case 'display':return [c('#sg-p-display [data-act="theme"][data-v="auto"]'),c('#cz-acc-teal'),c('#cz-l-dn-n'),c('#fmt-n-w'),c('#fmt-c-24'),c('#sv-0')];
     case 'sound':return [x('#sg-p-sound [data-act="sg-sfx"]',true),v('#snd-vol','100'),x('#sg-p-sound [data-sgs="stamp"]',true),x('#sg-p-sound [data-sgs="dice"]',true),x('#sg-p-sound [data-sgs="letter"]',false),x('#sg-p-sound [data-sgs="mention"]',false),x('#sg-p-sound [data-snd="hap"]',true)];
   }return [];
 }

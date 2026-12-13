@@ -215,7 +215,7 @@ function ny27Fireworks(cv){
   const size=()=>{cv.width=Math.max(1,Math.round(cv.clientWidth*dpr));cv.height=Math.max(1,Math.round(cv.clientHeight*dpr));};size();
   const pk=a=>a[Math.floor(Math.random()*a.length)],P=[],U=[];
   const burst=(x,y,c,c2,k)=>{const nP=k||70;for(let i=0;i<nP;i++){const a=Math.random()*Math.PI*2,v=(.6+Math.random()*2.4)*dpr;P.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,d:.008+Math.random()*.01,c:i%3?c:c2,s:(1+Math.random()*1.2)*dpr});}};
-  let still=false;try{still=matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){}
+  let still=(typeof axNoFlash==='function'&&axNoFlash());try{still=still||matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){}
   if(still){/* six bursts, drawn once */
     g.globalCompositeOperation='lighter';
     for(let j=0;j<6;j++){const x=cv.width*(.1+.8*Math.random()),y=cv.height*(.1+.5*Math.random()),c=pk(cols),R=(40+Math.random()*50)*dpr;g.strokeStyle=c;g.lineWidth=1.4*dpr;g.globalAlpha=.8;g.beginPath();

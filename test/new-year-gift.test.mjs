@@ -225,7 +225,7 @@ test('the Gala is locked until the first box is open, as others see it too, and 
 test('the pop-up: the owner’s words, five boxes and what they hold, fireworks behind, one pop-up at a time',()=>{
   has('<h2 class="h2" id="ny27-h">Happy New Year from the Edictum team!</h2><p id="ny27-d">May 2027 bring your nation growth and prosperity. Here is a special gift.</p>');
   has('<canvas class="ny27-fw" aria-hidden="true"></canvas>','the fireworks');
-  has("let still=false;try{still=matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){}",'still for those who ask for less motion');
+  has("let still=(typeof axNoFlash==='function'&&axNoFlash());try{still=still||matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){}",'still for those who ask for less motion, or for no flashing');
   has("if(!cv.isConnected){window.removeEventListener('resize',onR);NY27_FW.boom=null;return;}",'and stopped when it closes');
   has("const NY27_BOX={1:['the New Year’s Eve Gala office','Office'],2:['a card pattern and letter paper','Card & letters'],4:['a map colour and a border','Map'],");
   has("8:['a charge, an emblem and a flag pattern','Flag & arms'],16:['passport stamps, pages and a UV mark','Passport']};");
