@@ -11,6 +11,9 @@ const { getAuth } = require('firebase-admin/auth');
 const PROJECT=process.env.GCLOUD_PROJECT||'demo-edictum', AUTH=process.env.FIREBASE_AUTH_EMULATOR_HOST||'127.0.0.1:9099', FN=process.env.FUNCTIONS_EMULATOR_HOST||'127.0.0.1:5001';
 initializeApp({projectId:PROJECT});
 const db=getFirestore(), auth=getAuth(), DAY=86400000;
+/* a chat line's flag: named by its key (fk) and kept once in chatFlags/{fk} (functions/regionchat.js rcFlagKey, 13 Dec
+   2026), never carried on the line itself */
+async function lineFlag(line){assert.equal(line.fl,undefined,'no flag on the line itself');assert.match(String(line.fk),/^[\w-]{16}$/);const f=await db.doc('chatFlags/'+line.fk).get();assert.ok(f.exists,'the flag is kept under its key');return JSON.parse(f.get('f'));}
 async function sign(method,data){const r=await fetch(`http://${AUTH}/identitytoolkit.googleapis.com/v1/accounts:${method}?key=fake-api-key`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...data,returnSecureToken:true})});const b=await r.json();assert.ok(r.ok,JSON.stringify(b));return {uid:b.localId||JSON.parse(Buffer.from(b.idToken.split('.')[1],'base64url')).user_id,token:b.idToken};}
 async function player(linked=false,old=false,reg='meridian'){
   let p;
@@ -1523,7 +1526,7 @@ test('Region chat: a Registered Nation writes in its own region, paced and never
   assert.equal(a.reg,'meridian');
   const line=(await db.doc('rchat/meridian/chat/'+a.id).get()).data();
   assert.equal(line.a,r.uid);assert.equal(line.nm,r.uid);assert.equal(line.x,'Hello <b>region</b> all');assert.equal(line.st,undefined);
-  assert.deepEqual(JSON.parse(line.fl),{c:['#aa0000','#ffffff'],p:'h2'});assert.equal(line.rk,4);assert.equal(line.rg,undefined);assert.equal(line.al,undefined);assert.equal(line.fd,undefined);
+  assert.deepEqual(await lineFlag(line),{c:['#aa0000','#ffffff'],p:'h2'});assert.equal(line.rk,4);assert.equal(line.rg,undefined);assert.equal(line.al,undefined);assert.equal(line.fd,undefined);
   assert.ok(line.t>Date.now()-60000&&line.exp.toMillis()>Date.now()+29*DAY);
   await rejects(civic(r,{op:'rcPost',x:'Too fast'}),'rc_paced');
   await new Promise(res=>setTimeout(res,1600));
@@ -1557,7 +1560,7 @@ test('Region chat welcome: a nation founded in the last hour is welcomed once in
   const h=await civic(g,{op:'rcHello',reg:'frostmarch',nm:'Forged',x:'Forged words'});
   assert.equal(h.ok,true);assert.equal(h.reg,'meridian');assert.ok(h.id);
   const line=(await db.doc('rchat/meridian/chat/'+h.id).get()).data();
-  assert.deepEqual(JSON.parse(line.fl),{c:['#123456','#fedcba'],p:'v2'},'the new nation’s flag, for a reader visiting the region');
+  assert.deepEqual(await lineFlag(line),{c:['#123456','#fedcba'],p:'v2'},'the new nation’s flag, for a reader visiting the region');
   assert.equal(line.a,g.uid);assert.equal(line.nm,g.uid);assert.equal(line.sys,'found');assert.equal(line.x,g.uid+' has been founded, welcome to #Meridian Reach!');
   assert.ok(line.t>=now-60000&&line.exp.toMillis()>Date.now()+29*DAY);assert.equal(line.st,undefined);assert.equal(line.tm,undefined);
   // once: asked again (another device, a reload), nothing more is written
@@ -1877,7 +1880,7 @@ test('World chat: every nation writes in it from its own region, the line carryi
   const L=(await db.doc('rchat/world/chat/'+a.id).get()).data();
   assert.equal(L.a,m.uid);assert.equal(L.nm,m.uid);assert.equal(L.x,'Hello, every region!');assert.equal(L.st,undefined);
   assert.equal(L.rg,'meridian');assert.equal(L.rk,7);assert.equal(L.fd,true);
-  assert.deepEqual(L.al,{n:'The Northern Accord',c:'#3366CC',t:'NA4'});assert.deepEqual(JSON.parse(L.fl),{c:['#112233','#445566'],p:'h2'});
+  assert.deepEqual(L.al,{n:'The Northern Accord',c:'#3366CC',t:'NA4'});assert.deepEqual(await lineFlag(L),{c:['#112233','#445566'],p:'h2'});
   assert.ok(L.exp.toMillis()>Date.now()+29*DAY);
   // from the Frostmarch, into the same chat: no marks it does not have, and a rank out of bounds is left out
   const b=await civic(f,{op:'rcPost',reg:'world',x:'Greetings from the north.',rk:500});

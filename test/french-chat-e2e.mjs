@@ -60,8 +60,8 @@ await openChat(F);
 check('the channel counts the line from another region, and the World tab shows it', await until(async () => (await chat(F)).news?.fr === 1 && !!(await F.$('#rgc-cat-world .rgc-tn')), 15000), await text(F, '#rgc-tabs'));
 await chatTab(F, 'fr');
 const li1 = `#rgc-list .rgc-l[data-id="${f1?.id}"]`;
-check('the line reads there with the writer’s name, flag and region; the box asks for French in English', await until(async () => (await shown(F)).includes('Bonjour à toutes les régions ! Qui parle français ?'))
-  && (await text(F, li1 + ' .rgc-nm')) === 'Bretonnie' && !!(await F.$(li1 + ' .rgc-lh .mflag svg')) && (await text(F, li1 + ' .rgc-from')).length > 2
+check('the line reads there with the writer’s name, flag and region; the box asks for French in English', await until(async () => (await shown(F)).includes('Bonjour à toutes les régions ! Qui parle français ?')
+  && !!(await F.$(li1 + ' .rgc-lh .mflag svg'))) && (await text(F, li1 + ' .rgc-nm')) === 'Bretonnie' && (await text(F, li1 + ' .rgc-from')).length > 2
   && (await text(F, '.rgc-ht .eyebrow')) === 'French chat' && await F.getAttribute('#rgc-x', 'placeholder') === 'Write in French…', await text(F, li1));
 check('looking at the channel clears its count', await until(async () => (await chat(F)).fr === 0));
 await sleep(4200);
