@@ -425,7 +425,7 @@ document.addEventListener('click',e=>{
    u (which a forger could fake, an accepted risk). Personal display settings stay in this browser. */
 const czHas=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
 const czU=id=>czHas(UNLOCKS,id)?UNLOCKS[id]:null;
-const CZ_SHIELDS={heater:'Heater',french:'French',iberian:'Iberian',swiss:'Swiss',oval:'Cartouche',lozenge:'Lozenge',banner:'Banner',kite:'Norman kite',round:'Roundel',polish:'Polish',tudor:'Tudor',mural:'Mural',royal:'Royal crown',midnight:'Midnight Tag',scutum:'Scutum',rope:'Rope-edge',gothic:'Gothic arch',bouche:'Bouche',gable:'Stepped Gable',triumph:'Triumphal arch',zimbabwe:'Great Zimbabwe',twin:'Twin arches',triarch:'Triple arches',horse:'Horse-head',octagon:'Octagon',forked:'Forked',pelta:'Pelta',engrailed:'Engrailed'};
+const CZ_SHIELDS={heater:'Heater',french:'French',iberian:'Iberian',swiss:'Swiss',oval:'Cartouche',lozenge:'Lozenge',banner:'Banner',kite:'Norman kite',round:'Roundel',polish:'Polish',tudor:'Tudor',mural:'Mural',royal:'Royal crown',midnight:'Midnight Tag',scutum:'Scutum',rope:'Rope-edge',gothic:'Gothic arch',bouche:'Bouche',gable:'Stepped Gable',triumph:'Triumphal arch',zimbabwe:'Great Zimbabwe',twin:'Twin arches',triarch:'Triple arches',horse:'Horse-head',octagon:'Octagon',forked:'Forked',pelta:'Pelta',engrailed:'Engrailed',brilliant:'Brilliant'};
 /* shields sold in the Shop, each with the piece that unlocks it; the same lock serves the shields earned with an
    achievement (27 November 2026: the Pelta with Shield Wall, the Engrailed shield with Town Hall Heraldry) */
 const CZ_SH_SHOP={midnight:'sh-midnight',scutum:'sh-scutum',rope:'sh-rope',gable:'sh-gable',zimbabwe:'sh-zimbabwe',pelta:'sh-pelta',engrailed:'sh-engrailed'};
@@ -433,9 +433,10 @@ const CZ_SH_SHOP={midnight:'sh-midnight',scutum:'sh-scutum',rope:'sh-rope',gable
 const CZ_SH_CITY={mural:5};
 /* shields that came in a milestone's gift, kept once chosen: the Royal crown in the 50-player gift (n.m50), the
    Triumphal arch in the 100-nation gift's regalia (n.m100, m100Got), the Twin arches in the 200-nation gift's
-   (n.m200, m200Got) and the Triple arches in the 300-nation gift's (n.m300, m300Got) */
-const CZ_SH_GIFT={royal:50,triumph:100,twin:200,triarch:300};
-const czShGot=(n,s)=>CZ_SH_GIFT[s]===300?m300Got(n):CZ_SH_GIFT[s]===200?m200Got(n):CZ_SH_GIFT[s]===100?m100Got(n):n.m50===1;
+   (n.m200, m200Got), the Triple arches in the 300-nation gift's (n.m300, m300Got) and the Brilliant, a cut diamond, in
+   the 750-nation gift's (n.m750, m750Got) */
+const CZ_SH_GIFT={royal:50,triumph:100,twin:200,triarch:300,brilliant:750};
+const czShGot=(n,s)=>CZ_SH_GIFT[s]===750?m750Got(n):CZ_SH_GIFT[s]===300?m300Got(n):CZ_SH_GIFT[s]===200?m200Got(n):CZ_SH_GIFT[s]===100?m100Got(n):n.m50===1;
 const czShOk=(n,s)=>CZ_SH_SHOP[s]?(!!n&&(czMine().has(CZ_SH_SHOP[s])||!!(cz(n).a&&cz(n).a.s===s))):CZ_SH_GIFT[s]?!!n&&(czShGot(n,s)||!!(cz(n).a&&cz(n).a.s===s)):!CZ_SH_CITY[s]||(!!n&&((n.cities||[]).length>=CZ_SH_CITY[s]||!!(cz(n).a&&cz(n).a.s===s)));
 const czShHow=s=>s==='snowcap'||(CZ_SH_SHOP[s]&&UNLOCKS[CZ_SH_SHOP[s]]&&UNLOCKS[CZ_SH_SHOP[s]].src==='ach')?unlockHow(CZ_SH_SHOP[s]):s==='midnight'?'Part of the Black Friday Pack in the Shop.':s==='scutum'?'Part of the Old Republic Pack in the Shop.':s==='rope'?'Part of the Age of Sail Pack in the Shop.':s==='gable'?'Part of the Tulip Mania Pack in the Shop.':s==='zimbabwe'?'Part of the African Kingdoms Pack in the Shop.':s==='hoplon'?'Part of the Spartan Pack in the Shop.':s==='icicle'?unlockHow('sh-icicle'):CZ_SH_GIFT[s]?`The ${CZ_SHIELDS[s]} shield was a gift to the nations that were here when Edictum reached ${CZ_SH_GIFT[s]===50?'50 players':CZ_SH_GIFT[s]+' nations'}.`:`Found ${CZ_SH_CITY[s]===5?'five':CZ_SH_CITY[s]} cities to use the ${CZ_SHIELDS[s]} shield.`;
 const CZ_TINCT={or:['Or','#E2B13C'],argent:['Argent','#F2F1EA'],gules:['Gules','#C0282D'],azure:['Azure','#2457A6'],vert:['Vert','#23804A'],purpure:['Purpure','#743A8E'],rose:['Rose','#E07AAA'],tenne:['Tenné','#D0671F'],celeste:['Celeste','#6FA8DC'],murrey:['Murrey','#8A2846'],cendree:['Cendrée','#9EA3A8'],brunatre:['Brunâtre','#7A4A28'],carnation:['Carnation','#EDB68F'],sable:['Sable','#1E1E1E'],
@@ -894,6 +895,9 @@ function czShieldPath(s){switch(s){
   case 'forked':return 'M6,6H94V76Q94,98 80,116Q66,103 50,97Q34,103 20,116Q6,98 6,76Z';
   case 'pelta':return 'M4,8Q26,40 50,13Q74,40 96,8Q97,62 82,90Q68,110 50,117Q32,110 18,90Q3,62 4,8Z';
   case 'engrailed':return 'M6,6Q17,14 28,6Q39,14 50,6Q61,14 72,6Q83,14 94,6Q86,14.5 94,23Q86,31.5 94,40Q86,48.5 94,57C94,88 74,104 50,116C26,104 6,88 6,57Q14,48.5 6,40Q14,31.5 6,23Q14,14.5 6,6Z';
+  /* the 750-nation gift: a brilliant-cut diamond seen from the side, its table flat, its crown sloping to the girdle and
+     its pavilion bowing in to the point */
+  case 'brilliant':return 'M30,5H70L94,30C93,64 72,94 50,117C28,94 7,64 6,30Z';
   default:return 'M6,6H94V48C94,80 74,102 50,116C26,102 6,80 6,48Z';}}
 function czDivBody(d,b,sp){
   const R=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${b}"/>`,P=p=>`<path d="${p}" fill="${b}"/>`,K=(p,w)=>`<path d="${p}" fill="none" stroke="${b}" stroke-width="${w}"/>`;

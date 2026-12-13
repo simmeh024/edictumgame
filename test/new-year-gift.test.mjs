@@ -111,7 +111,7 @@ function mapColours(){
   const free=line(/const MAP_COLORS = \{[^}]*\}/);for(const m of free.matchAll(/'(#[0-9A-Fa-f]{6})':'([^']+)'/g))add(m[1],m[2]);
   const ctg=line(/const CTG_MC=\{[^\n]*?\};/);for(const m of ctg.matchAll(/'(#[0-9A-Fa-f]{6})':\['[^']+','([^']+)'\]/g))add(m[1],m[2]);
   for(const m of game.matchAll(/CTG_MC\['(#[0-9A-Fa-f]{6})'\]=\['[^']+','([^']+)'\]/g))add(m[1],m[2]);
-  for(const m of game.matchAll(/(?:M\d00|NY27)_MC='(#[0-9A-Fa-f]{6})',(?:M\d00|NY27)_MCN='([^']+)'/g))add(m[1],m[2]);
+  for(const m of game.matchAll(/(?:M\d+|NY27)_MC\d?='(#[0-9A-Fa-f]{6})',(?:M\d+|NY27)_MC\d?N='([^']+)'/g))add(m[1],m[2]);
   for(const m of game.matchAll(/mapc:'(#[0-9A-Fa-f]{6})',mapcN:'([^']+)'/g))add(m[1],m[2]);
   return out;
 }
@@ -130,7 +130,7 @@ test('Firework Pink is a map colour of its own: at least 12.5 ΔE from every oth
   has("c===NY27_MC?NY27_MCN:",'its name');
   has("if(ctgMcOk(n,NY27_MC))sws+=sw(NY27_MC,NY27_MCN,'a New Year gift');",'the map’s colour picker');
   has("if(ctgMcOk(n,NY27_MC))s+=sw(NY27_MC,NY27_MCN,'a New Year gift');",'Customise');
-  has('${m300McSw(n,st)}${ny27McSw(n,st)}','Settings');
+  has('${m300McSw(n,st)}${m750McSw(n,st)}${ny27McSw(n,st)}','Settings');
 });
 
 test('the drawings: clean numbers, the same for the same seed',()=>{
@@ -231,7 +231,7 @@ test('the pop-up: the owner’s words, five boxes and what they hold, fireworks 
   has("8:['a charge, an emblem and a flag pattern','Flag & arms'],16:['passport stamps, pages and a UV mark','Passport']};");
   has("if(!ny27Due(n)||document.getElementById('ny27')||document.querySelector('.m50-bg')||document.getElementById('fgf')||m50Due(n)&&!m50Later||m100Due(n)&&!M100.later||m200Due(n)&&!M200.later||m300Due(n)&&!M300.later||m400Due(n)&&!M400.later||m500Due(n)&&!M500.later||m100Busy())return;",
     'never over another gift, after the milestone gifts that are due');
-  has("document.getElementById('m500')||document.getElementById('ny27')||!fgfOpen()",'the founders’ gift waits for it');
+  has("document.getElementById('m500')||document.getElementById('m750')||document.getElementById('ny27')||!fgfOpen()",'the founders’ gift waits for it');
   has("if(t.id==='ny27-later')NY27.later=true;",'Later: next visit');
   has("else if(t.id==='ny27-of'){OFE.tab='sets';ofeOpen('newyear');}",'straight to the Gala in Redecorate');
   assert.ok(PART.length>8000,'the part is in the game');
