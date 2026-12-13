@@ -51,7 +51,7 @@ test('three pieces of regalia: one unlock, the map colour through ctgMcOk and th
   has("if(p!=='p-trecenti')return f.apply(this,arguments);",'czPatSVG draws the pattern');
   has('function m300PatBody(seed){');
   /* the map colour: known, gated and offered in all three places a colour is chosen */
-  has("const mcGiftName=c=>c===M100_MC?M100_MCN:c===M200_MC?M200_MCN:c===M300_MC?M300_MCN:c===M750_MC?M750_MCN:c===M750_MC2?M750_MC2N:'';");
+  has("const mcGiftName=c=>c===M100_MC?M100_MCN:c===M200_MC?M200_MCN:c===M300_MC?M300_MCN:c===NY27_MC?NY27_MCN:c===M750_MC?M750_MCN:c===M750_MC2?M750_MC2N:'';");
   has('function ctgMcOk(n,c){if(c===M100_MC)return m100Got(n);if(c===M200_MC)return m200Got(n);if(c===M300_MC)return m300Got(n);');
   has('${m100McSw(n,st)}${m200McSw(n,st)}${m300McSw(n,st)}','Settings');
   assert.equal(game.split("if(ctgMcOk(n,M300_MC))s+=sw(M300_MC,M300_MCN,'a gift for 300 nations');").length,2,'the Customise colour row');
@@ -66,7 +66,7 @@ test('three pieces of regalia: one unlock, the map colour through ctgMcOk and th
 
 test('one pop-up at a time: after the three gifts before it, before the founders’ gift and the anniversary',()=>{
   has("if(!m300Due(n)||document.getElementById('m300')||document.getElementById('m200')||document.getElementById('m100')||m50Due(n)&&!m50Later||m100Due(n)&&!M100.later||m200Due(n)&&!M200.later||m100Busy())return;");
-  has("document.getElementById('m200')||document.getElementById('m300')||document.getElementById('m400')||document.getElementById('m500')||document.getElementById('m750')||!fgfOpen()",'the founders’ gift waits for it (and for the 400-nation gift)');
+  has("document.getElementById('m200')||document.getElementById('m300')||document.getElementById('m400')||document.getElementById('m500')||document.getElementById('m750')||document.getElementById('ny27')||!fgfOpen()",'the founders’ gift waits for it (and for the 400-nation gift)');
   assert.ok(readFileSync(new URL('../src/anniversary.js',import.meta.url),'utf8').includes("document.getElementById('m200')||document.getElementById('m300')||m100Busy()"),'the anniversary waits for it');
   assert.ok(at('const M300_EVERY=')>at('const M200_EVERY='),'after the 200-nation gift, whose M200 it reads');
 });

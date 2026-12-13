@@ -144,7 +144,7 @@ test('the Sets tab: the gift’s set marked as one, first once it is the nation�
   const {ctx,K}=editor();
   const tab=n=>{ctx.S.nation=n;const O=K('OFE');Object.assign(O,{on:true,tab:'sets',d:K('ofeFrom')(K('ofcDefault')(K('OFC_DEC').j,n.ofc.r)),sel:-1,hist:[],fut:[]});return K('ofeTabBody')(n);};
   const a=tab(nation('oval')),b=tab(nation('oval',4));
-  assert.match(a,/^<p class="hint ofe-hint">Seven complete offices: six the reward of an achievement, one a gift\./);
+  assert.match(a,/^<p class="hint ofe-hint">Eight complete offices: six the reward of an achievement, two gifts\./);
   assert.ok(a.indexOf('Winter Lodge')>a.indexOf('Banking Hall'),'after the achievements’ sets while not yet the nation’s');
   assert.match(a,/<b>Winter Lodge<\/b><span class="ofe-tier ofe-tg">Gift<\/span>/);
   assert.match(a,/Gift · A gift to the first 500 nations/);
@@ -155,12 +155,12 @@ test('the Sets tab: the gift’s set marked as one, first once it is the nation�
 
 test('a Certamen entry keeps the gifts’ boxes, so its office keeps the Winter Lodge and the 400 pack',()=>{
   for(const k of ['m400','m500'])assert.ok(CT_KEYS.sedes.includes(k),`the server keeps ${k}`);
-  has("const CT_KEYS={sedes:['ofc','flag','cz','rpt','ruler','seed','name','founded','la','ach','ofu','m400','m500'],",'and the page’s preview');
+  has("const CT_KEYS={sedes:['ofc','flag','cz','rpt','ruler','seed','name','founded','la','ach','ofu','m400','m500','ny27'],",'and the page’s preview');
 });
 
 test('one pop-up at a time: after the gifts before it, never over the founders’ gift, which waits for it',()=>{
   has("if(!m500Due(n)||document.getElementById('m500')||document.getElementById('fgf')||document.getElementById('m400')||document.getElementById('m300')||document.getElementById('m200')||document.getElementById('m100')||m50Due(n)&&!m50Later||m100Due(n)&&!M100.later||m200Due(n)&&!M200.later||m300Due(n)&&!M300.later||m400Due(n)&&!M400.later||m100Busy())return;");
-  has("document.getElementById('m400')||document.getElementById('m500')||document.getElementById('m750')||!fgfOpen()",'the founders’ gift waits for it');
+  has("document.getElementById('m400')||document.getElementById('m500')||document.getElementById('m750')||document.getElementById('ny27')||!fgfOpen()",'the founders’ gift waits for it');
   assert.ok(at('const M500_AT=')>at('const M400_EVERY='),'after the 400-nation gift, whose M400 it reads');
-  has("const OFC_DV='5',",'the pictures beside decor.json are fetched afresh');
+  assert.ok(+(game.match(/const OFC_DV='(\d+)',/)||[])[1]>=5,'the pictures beside decor.json are fetched afresh');
 });

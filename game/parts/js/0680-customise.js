@@ -184,7 +184,7 @@ function czShow(id){
    A Customise tile in its own section (data-czid), a flag emblem in the flag designer, a design in the currency
    designer, a tile in Customise › Passport (on its cover, pages or stamp tab), or an accent colour in Settings. The jump lands on the thing itself
    and makes it pulse. */
-const UNLOCK_PP_TAB={ppcol:'c',pptex:'c',ppfoil:'c',pporn:'c',ppemb:'c',ppicon:'c',ppfont:'c',pptint:'g',pppat:'g',ppwm:'g',ppshape:'s',ppbord:'s',ppink:'s'};
+const UNLOCK_PP_TAB={ppcol:'c',pptex:'c',ppfoil:'c',pporn:'c',ppemb:'c',ppicon:'c',ppfont:'c',pptint:'g',pppat:'g',ppwm:'g',ppuv:'g',ppshape:'s',ppbord:'s',ppink:'s'};
 const UNLOCK_CZ_SEC={fpat:'e',paper:'l',seal:'l',sign:'l',cunote:'c',cumetal:'c',cushape:'c',custrip:'c',cupor:'c'};
 const UNLOCK_CU_ROW={pat:'cu-l-pat',strip:'cu-l-st',met:'cu-l-met',shape:'cu-l-sh',por:'cu-l-por'};
 function unlockTarget(id){

@@ -99,3 +99,47 @@ test('a building can join its builders’ queue while a Warehouse upgrade runs',
   assert.equal(building.s,current.d);assert.equal(building.d,current.d+7200000);assert.equal(building.q,1);
   assert.equal(c.saved.stock.timber,70);
 });
+
+
+/* the size surcharge on Warehouse upgrades (2026-12-13): a band by hexes held, plus 5% for every working Warehouse after the first, at most 30% */
+test('size bands add 0, 5, 10 or 15% to upgrades by hexes held',()=>{
+  const {n,c,warehouse}=fixture();warehouse(0);
+  for(const [hx,pct,band] of [[0,0,'Small'],[499,0,'Small'],[500,5,'Medium'],[1999,5,'Medium'],[2000,10,'Large'],[4999,10,'Large'],[5000,15,'Huge'],[7000,15,'Huge']]){
+    c.hexesHeld=()=>hx;const s=c.whSur(n,NOW);assert.equal(s.pct,pct,`${hx} hexes`);assert.equal(s.band,band,`${hx} hexes`);}
+});
+test('every working Warehouse after the first adds 5% to upgrades, at most 30%',()=>{
+  const {n,c,warehouse}=fixture();
+  for(let k=1;k<=9;k++){warehouse(k);const s=c.whSur(n,NOW);assert.equal(s.wp,Math.min(30,5*(k-1)),`${k} warehouses`);assert.equal(s.pct,s.wp);}
+});
+test('unfinished and lost Warehouses do not raise the price; captured ones you hold do',()=>{
+  const {n,other,c,warehouse,world}=fixture();warehouse(0);warehouse(5,{d:NOW+1000});assert.equal(c.whSur(n,NOW).wp,0,'still being built');
+  warehouse(6);assert.equal(c.whSur(n,NOW).wp,5);world.owner[6]=1;assert.equal(c.whSur(n,NOW).wp,0,'lost');
+  world.owner[6]=0;other.cities.push({id:'x9',c:9,nm:'Taken',b:[{k:'warehouse',s:NOW-3*DAY,d:NOW-2*DAY}]});world.owner[9]=0;world.occ[9]=1;assert.equal(c.whSur(n,NOW).wp,10,'captured and held');
+});
+test('the surcharge is added on top of each tier price, rounded up per resource',()=>{
+  const {n,c,warehouse}=fixture();for(let k=0;k<4;k++)warehouse(k);c.hexesHeld=()=>2400;
+  const q=c.whQuote(n,4);assert.equal(q.sur.pct,25);
+  assert.deepEqual(json(q.base),{timber:692,iron:384,goods:288});assert.deepEqual(json(q.extra),{timber:173,iron:96,goods:72});assert.deepEqual(json(q.cost),{timber:865,iron:480,goods:360});
+  c.hexesHeld=()=>600;assert.deepEqual(json(c.whQuote(n,1).cost),{timber:105,iron:58,goods:44},'5% + 15% of 87/48/36');
+  for(let k=4;k<12;k++)warehouse(k+10);c.hexesHeld=()=>7000;const top=c.whQuote(n,4);assert.equal(top.sur.pct,45,'15% + 30% at most');assert.deepEqual(json(top.cost),{timber:1004,iron:557,goods:418});
+});
+test('a small nation with one Warehouse pays the plain price and sees no surcharge line',()=>{
+  const {n,c,warehouse}=fixture();warehouse(0);c.hexesHeld=()=>320;const q=c.whQuote(n,2);
+  assert.deepEqual(json(q.cost),json(q.base));assert.deepEqual(json(q.extra),{timber:0,iron:0,goods:0});assert.equal(c.whSurText(q),'');
+});
+test('the upgrade panel names the surcharge and what it costs',()=>{
+  const {n,c,warehouse}=fixture();warehouse(0);warehouse(5);warehouse(6);
+  Object.assign(c,{hexesHeld:()=>2400,fmt0:v=>Math.round(v).toLocaleString('en-US'),costText:x=>Object.entries(x).filter(([,v])=>v).map(([r,v])=>v+' '+r).join(', ')});
+  assert.equal(c.whSurText(c.whQuote(n,4)),'Includes +20%: Large nation (2,400 hexes) +10%, 2 Warehouses after your first +10%. That is 139 timber, 77 iron, 58 goods extra.');
+  c.hexesHeld=()=>100;assert.equal(c.whSurText(c.whQuote(n,4)),'Includes +10%: 2 Warehouses after your first +10%. That is 70 timber, 39 iron, 29 goods extra.');
+});
+test('an upgrade keeps the surcharged price it started with, and cancelling returns half of it',()=>{
+  const {n,c,warehouse}=fixture();warehouse(0);warehouse(5);warehouse(6);
+  const rec=n.cities[0],ct={id:rec.id,c:rec.c,fn:n,fid:'me',hi:0,active:true,nm:rec.nm};n.stock={food:0,timber:900,iron:900,oil:0,goods:900};n.stockAt=NOW;
+  Object.assign(c,{S:{nation:n},hexesHeld:()=>2400,myCityStates:()=>({mine:[ct]}),stockNow:x=>({...x.stock}),lacking:(cost,st)=>Object.keys(cost).filter(r=>cost[r]>(st[r]||0)),list:a=>a.join(', '),
+    ensureCities:x=>x,clone:json,roundStock:json,saveSoon(){},render(){},toast(){},fmtDur:()=>'8 hours',commit:x=>{c.saved=x;c.S.nation=x;ct.fn=x;}});
+  c.whUpgrade(rec.id);const b=c.saved.cities[0].b[0];
+  assert.deepEqual(json(b.wu.c),{timber:105,iron:58,goods:44});assert.equal(c.saved.stock.timber,795);assert.equal(c.saved.stock.iron,842);
+  c.hexesHeld=()=>7000;assert.deepEqual(json(c.whExtras(b).wu.c),{timber:105,iron:58,goods:44},'growing later does not change what was paid');
+  c.whCancel(rec.id);assert.equal(c.saved.stock.timber,795+52);assert.equal(c.saved.stock.iron,842+29);
+});

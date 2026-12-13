@@ -405,7 +405,7 @@ function flHear(ship){
   for(const id of got)rep.notes.push(`A souvenir for the Museum of Progress: ${colName(COL_BY_ID[id],S.nation)}.`);
   S.flShow=rep;S.flRolling=true;render();
   const done=()=>{S.flRolling=false;render();redrawMaps();};
-  if(mfxRM()){done();return;}
+  if(mfxRM()||(typeof axNoFlash==='function'&&axNoFlash())){done();return;}
   let k=0;const tm=setInterval(()=>{const el=document.getElementById('fl-die-n');if(el)el.textContent=String(1+Math.floor(Math.random()*20));if(++k>=14){clearInterval(tm);done();}},70);
 }
 /* a bonus in words: “+4 happiness”, “+5 goods a day”, “+8% army strength” */

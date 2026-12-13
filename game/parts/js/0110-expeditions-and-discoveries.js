@@ -392,7 +392,7 @@ function hearReport(team){
   S.expShow=rep;S.siteName=rep.first?siteDefault(rep.s):'';S.expRolling=true;render();
   const done=()=>{S.expRolling=false;render();redrawMaps();};
   const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(reduce){done();return;}
+  if(reduce||(typeof axNoFlash==='function'&&axNoFlash())){done();return;}
   let k=0;const t=setInterval(()=>{const el=document.getElementById('die-n');if(el)el.textContent=String(1+Math.floor(Math.random()*20));if(++k>=14){clearInterval(t);done();}},70);
 }
 function cleanName(v){return String(v||'').replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,SITE_NAME_MAX);}

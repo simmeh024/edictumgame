@@ -15,7 +15,8 @@ This script turns it into a small page plus long-cached files, without changing 
   - every region's map, made at build time by the game's own generators and checked against them
     (scripts/bake-maps.mjs), as /assets/maps.<hash>.js, so a page decodes its map instead of generating it;
     its biomes and large iron deposits go with it, worked out and checked the same way;
-  - the game's three typefaces (Bodoni Moda, Public Sans, IBM Plex Mono; SIL Open Font License),
+  - the game's three typefaces (Bodoni Moda, Public Sans, IBM Plex Mono; SIL Open Font License), and the
+    two reading fonts a player may pick in Settings › Accessibility (Atkinson Hyperlegible Next, Lexend; the same licence),
     Latin and Latin Extended only, from the pinned Fontsource packages into /assets/fonts/, so no
     visitor's browser contacts Google for them;
   - src/stub.js in <head>: defines window.claude.use() before the game's script runs;
@@ -97,6 +98,11 @@ RV_SOURCE = [
     ('function rng(seed){', '\n'),
     ('const clamp = ', '\n'),
 ]
+# The computer nations' laws' fingerprint. A page keeps the laws its first replay worked out in the browser
+# (game/parts/js/2026-12-12-npc-laws-kept.js, npcKeep) and the next takes them up only under a key that begins with this:
+# a hash of the whole game script, the code and the edicts the nations choose from, so a page of any other build
+# replays every day again, once.
+NPC_MARK = "/*NPC_SIG*/''"
 BUILD_MARK = '__EDICTUM_BUILD__'  # the page's own build, filled in once the page is complete
 # (package, its CSS files, the family name the game's styles use)
 FONTS = [
@@ -110,6 +116,9 @@ FONTS = [
     ('@fontsource/great-vibes', ['400.css'], 'Great Vibes'),
     ('@fontsource/courier-prime', ['400.css', '700.css'], 'Courier Prime'),
     ('@fontsource/bebas-neue', ['400.css'], 'Bebas Neue'),
+    # Settings › Accessibility › Reading font: a browser downloads one only for a player who picks it
+    ('@fontsource-variable/atkinson-hyperlegible-next', ['wght.css', 'wght-italic.css'], 'Atkinson Hyperlegible Next'),
+    ('@fontsource-variable/lexend', ['wght.css'], 'Lexend'),
 ]
 PRELOAD = ['bodoni-moda-latin-opsz-normal', 'public-sans-latin-wght-normal']  # used on the first screen
 
@@ -387,6 +396,20 @@ ESBUILD = ("const s=[];process.stdin.on('data',d=>s.push(d)).on('end',()=>{"
            "{loader:process.argv[1],minify:true,charset:'utf8',logLevel:'error'});process.stdout.write(r.code);});")
 
 
+def ca_config_public():
+    """The Citadel Ares entries players may see, as JSON for the game (game/parts/js/2026-12-12-ca-config.js)."""
+    r = subprocess.run(['node', os.path.join(ROOT, 'functions', 'ca-config-core.js'), '--public'], capture_output=True, cwd=ROOT)
+    if r.returncode != 0:
+        fail('functions/ca-config-core.js --public failed: ' + r.stderr.decode('utf-8', 'replace')[-600:])
+    pub = json.loads(r.stdout.decode('utf-8'))
+    with open(os.path.join(ROOT, 'functions', 'ca-config.json'), encoding='utf-8') as f:
+        secret = [k for k, e in json.load(f).get('entries', {}).items() if e.get('secret') is True]
+    leak = [k for k in secret if k in pub]
+    if leak or any('secret' in e for e in pub.values()):
+        fail('a Citadel Ares number players must not see would reach the game: ' + ', '.join(leak or ['a secret field']))
+    return json.dumps(pub, separators=(',', ':'), ensure_ascii=False)
+
+
 def esbuild(text, loader, minify):
     """Minify JavaScript or CSS with the pinned esbuild (through Node, the same on every system)."""
     if not minify:
@@ -594,9 +617,18 @@ def main():
     if script.count('/*LAZY_URLS*/{}') != 1:
         fail("the game no longer marks once where the lazy pages' addresses go (/*LAZY_URLS*/{})")
     script = script.replace('/*LAZY_URLS*/{}', json.dumps(lazy_pages(out, minify), separators=(',', ':')), 1)
+    # The Citadel Ares numbers players may see (functions/ca-config.json, docs/ca-config.md; #785): their entries and
+    # defaults, as functions/ca-config-core.js gives them, so the game and the server read one list. Never an entry
+    # marked secret: the core leaves those out, and this checks it did.
+    if script.count('/*CA_CFG_PUBLIC*/{}') != 1:
+        fail('the game no longer marks once where the Citadel Ares numbers go (/*CA_CFG_PUBLIC*/{})')
+    script = script.replace('/*CA_CFG_PUBLIC*/{}', ca_config_public(), 1)
     if script.count(RV_MARK) != 1:
         fail('the game no longer marks the rivers\' fingerprint once (%s)' % RV_MARK)
     script = script.replace(RV_MARK, "'%s'" % rv_sig(script))
+    if script.count(NPC_MARK) != 1:
+        fail('the game no longer marks the computer nations\' fingerprint once (%s)' % NPC_MARK)
+    script = script.replace(NPC_MARK, "'%s'" % hashlib.sha256(script.encode('utf-8')).hexdigest()[:16])
     # the French for the everyday screens (FR_MORE): a file of its own, which only a page in French downloads
     # (game_loader), so the rest of the world does not fetch it with the game
     fr_url = None

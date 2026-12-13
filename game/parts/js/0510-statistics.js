@@ -4,7 +4,7 @@
    figures every night for the daily history. Charts are plain HTML in the theme's colours: one series each, every value
    in the game's own tooltip on hover (data-tip), the latest under the chart, and all of them as a table too. */
 const ADMST={reg:'',d:{},busy:false,err:'',exp:'',expMsg:''};
-const ST_FEAT={settled:'Settled a capital',land:'Claimed land',build:'Has a building',cities:'Has two cities or more',trade:'In a trade deal',explore:'Explored a site',alliance:'In an alliance',war:'At war',letters:'Wrote to another nation',assembly:'Took part in the Assembly',games:'Entered an event at the Games',covert:'Ran a covert operation',desk:'Cleared a daily desk',space:'On the Moon, Mars or the belt',moved:'Moved to another region',holiday:'On holiday now'};
+const ST_FEAT={settled:'Settled a capital',land:'Claimed land',build:'Has a building',cities:'Has two cities or more',trade:'In a trade deal',explore:'Explored a site',alliance:'In an alliance',war:'At war',letters:'Wrote to another nation',assembly:'Took part in the Assembly',games:'Entered an event at the Games',covert:'Ran a covert operation',desk:'Cleared a daily desk',space:'On the Moon, Mars or the belt',moved:'Moved to another region',holiday:'On holiday now',access:'Uses an accessibility setting'};
 async function stLoad(refresh){
   if(ADMST.busy)return;const reg=ADMST.reg;ADMST.busy=true;ADMST.err='';render();
   try{const d=await adminRequest({op:'stats',reg,refresh:!!refresh});if(refresh){ADMST.d={};ADMST.natD={};}ADMST.d[reg]=d;}
@@ -332,6 +332,7 @@ function adminStatsView(){
       <div class="adst-fig"><h3>Edicts waiting</h3><p class="hint">On the desks of the ${stN(d.active7)} nations active this week. Five fill a desk (ten for the Chancery Club).</p><div class="adst-rows">${[['none','None waiting'],['some','One to four'],['full','Five or more']].map(([k,l])=>stBar(l,d.waiting[k]||0,d.active7)).join('')}</div></div></div>
       <h3 class="help-h3">Most decided in the last 30 days</h3>${stEdicts(d)}`)}
     ${sec('What nations use',`Of the ${stN(d.active30)} nations active this month.`,`<div class="adst-rows">${Object.entries(ST_FEAT).map(([k,l])=>[l,d.features[k]||0]).sort((a,b)=>b[1]-a[1]).map(([l,k])=>stBar(l,k,d.active30)).join('')}</div>`)}
+    ${typeof stAccess==='function'?stAccess(d,sec):''}
     ${sec('Feature use over time','Night by night, with the days of development news marked: did players take up what was released?',stFeatHist(d,R))}
     ${d.more?sec('Content use','What players use: edicts, achievements, the daily desk and each part of the game.',stContent(d)):''}
     ${d.sk&&d.sk.nations?sec('Sackings','What players do with the officials sacking edicts put in front of them.',stSack(d)):''}

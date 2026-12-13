@@ -60,23 +60,38 @@ const raise = (page, name, city) => page.evaluate(([name, city]) => {
   const sea = c => MAP.T[c] < 2 && !G.LK.isLake(c);
   let T = C.territory();
   const idx = T.byId[C.myId()], mine = c => T.owner[c] === idx && MAP.T[c] >= 2, coastal = c => nbrs(c).some(sea);
+  /* The game refuses some claims (a hex within two of another nation's capital, one out of the capital's reach, land
+     that cannot be claimed), and a way to the sea with one refused hex left the coast beyond it cut off from the
+     capital: the island then went up off that stranded coast, too far from any land the capital reaches for a crossing
+     ("every way across is longer than 6 hexes"), or it was joined and the stranded coast stayed cut off
+     (CI, PR #1102, 13 December 2026: "once open the island is no longer cut off" found one place still cut off).
+     So the way claimed is checked hex by hex; a way with a refused hex is taken back and looked for again around it */
   let coast = null;
-  {
+  const refused = new Set();
+  for (let tries = 0; tries < 8; tries++) {
+    coast = null;
     const prev = new Map(), q = [];
     for (let c = 0; c < MAP.N; c++) if (mine(c)) { prev.set(c, -1); q.push(c); if (coast === null && coastal(c)) coast = c; }
     for (let i = 0; i < q.length && coast === null; i++) for (const v of nbrs(q[i])) {
-      if (prev.has(v) || MAP.T[v] < 2 || T.owner[v] >= 0 || T.isCap?.[v]) continue; prev.set(v, q[i]);
+      if (prev.has(v) || refused.has(v) || MAP.T[v] < 2 || T.owner[v] >= 0 || T.isCap?.[v]) continue; prev.set(v, q[i]);
       if (coastal(v)) { coast = v; break; } q.push(v);
     }
     if (coast === null) return null;
     const path = []; for (let c = coast; c !== -1 && !mine(c); c = prev.get(c)) path.push(c);
-    if (path.length) {
-      const n = G.clone(G.S.nation), now = Date.now();
-      n.claims = (n.claims || []).concat(path.map(c => ({ c, t: now - 1000 }))); n.lcb = (n.lcb || 0) + path.length;
-      G.commit(n); G.render(); T = C.territory();
-    }
-    if (!mine(coast)) return null;
+    if (!path.length) break;
+    const n = G.clone(G.S.nation), now = Date.now();
+    n.claims = (n.claims || []).concat(path.map(c => ({ c, t: now - 1000 }))); n.lcb = (n.lcb || 0) + path.length;
+    G.commit(n); G.render(); T = C.territory();
+    const lost = path.filter(c => !mine(c));
+    if (!lost.length) break;
+    for (const c of lost) refused.add(c);
+    const m = G.clone(G.S.nation), on = new Set(path);
+    m.claims = (m.claims || []).filter(e => !on.has(e.c)); m.lcb = Math.max(0, (m.lcb || 0) - path.length);
+    G.commit(m); G.render(); T = C.territory(); coast = null;
   }
+  if (coast === null || !mine(coast)) return null;
+  /* nothing of the nation's own is cut off before the island rises: the checks after count every place cut off */
+  const cutBefore = C.mpCutMine(T).map(p => p.cells.length + '@' + p.cells[0]);
   /* the water's distance from ALL the nation's coast, and the city's hex the one nearest it, every other hex of the
      island farther out: so the best crossing starts at the city. (Counted from the one coast hex, with the rest of the
      island as near, another hex's crossing could come out shorter or as short, and the game rightly chose that one:
@@ -129,7 +144,7 @@ const raise = (page, name, city) => page.evaluate(([name, city]) => {
     G.commit(G.clone(base)); G.render();
   }
   if (!cells) { cells = cands[0]; put(cells); }
-  return { cells, city: cells[0], coast, water: depth.get(cells[0]) - 1, tried };
+  return { cells, city: cells[0], coast, water: depth.get(cells[0]) - 1, tried, refused: refused.size, cutBefore };
 }, [name, city]);
 const NET = (page, f, arg) => page.evaluate(([src, arg]) => { const N = window.EDICTUM_PROBE.NET(); return (0, eval)(src)(N, window.__game, arg); }, [f.toString(), arg]);
 
@@ -137,8 +152,8 @@ const NET = (page, f, arg) => page.evaluate(([src, arg]) => { const N = window.E
   const { ctx, page, errors, go } = await start('light', { width: 1280, height: 900 });
   check('the probe has the networks', await page.evaluate(() => typeof window.EDICTUM_PROBE.NET === 'function' && window.EDICTUM_PROBE.NET().MP_NET.mood === 3));
   const isle = await raise(page, 'Wrenholm', 'Wrenhaven');
-  check('an island rose within a tunnel\'s reach, with a city on it', !!isle && isle.cells.includes(isle.city), isle);
-  console.log('islands tried before one whose crossing lands off the capital:', isle && isle.tried);
+  check('an island rose within a tunnel\'s reach, with a city on it', !!isle && isle.cells.includes(isle.city) && !isle.cutBefore.length, isle);
+  console.log('islands tried before one whose crossing lands off the capital:', isle && isle.tried, '· claims refused on the way to the sea:', isle && isle.refused);
   await sleep(400);
   const city = await NET(page, (N, G) => { const T = N.territory(), CS = N.cityState(T), ct = CS.all.find(c => c.nm === 'Wrenhaven'); return ct ? { id: ct.id, c: ct.c, active: ct.active } : null; });
   check('Wrenhaven is an active city of the nation', city && city.active, city);
@@ -194,7 +209,9 @@ const NET = (page, f, arg) => page.evaluate(([src, arg]) => { const N = window.E
   const open = await NET(page, (N, G, cell) => {
     const T = N.territory(), CS = N.cityState(T), hi = T.byId[N.myId()], ct = CS.all.find(c => c.c === cell), m = N.cxMood(ct, Date.now());
     const C = window.EDICTUM_PROBE.CUT(), tun = G.S.nation.infra.find(r => r.k !== 'road');
-    return { cut: C.mpCutMine(T).length, linked: N.mpNets(T, hi).linked(cell), parts: m.parts.map(p => [p[0], String(p[1])]), note: N.mpOpenNote(T, CS, tun) };
+    const mine = C.mpCutMine(T), fresh = C.mpCutPlaces(T, hi, CS, C.mpCutLand(T)[hi], null);
+    return { cut: mine.length, linked: N.mpNets(T, hi).linked(cell), parts: m.parts.map(p => [p[0], String(p[1])]), note: N.mpOpenNote(T, CS, tun),
+      diag: { places: mine.map(p => p.cells.length + '@' + p.cells[0]), fresh: fresh.map(p => p.cells.length + '@' + p.cells[0]), tunnel: N.mpRouteStatus(tun, T, hi, CS.byCell), infra: G.S.nation.infra.map(r => r.k + (r.d <= Date.now() ? '+' : '-')) } };
   }, isle.city);
   check('once open the island is no longer cut off', open.cut === 0, open);
   check('Wrenhaven is linked to the capital (7)', open.linked, open);

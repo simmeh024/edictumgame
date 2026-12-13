@@ -51,9 +51,22 @@ await until(async () => !!(await A.$('.cu-yours .cu-big')));
 check('your currency: its value in the standard unit', /^1 ALC = [\d.,]+ Meridian Reach standard units$/.test(await text(A, '.cu-yours .cu-big')), await text(A, '.cu-yours .cu-big'));
 check('and, apart from it, its prestige with a classification and a rank', /most trusted of 9/.test(await text(A, '.cu-pre')) && /(Fragile|Vulnerable|Established|Trusted|Highly Trusted)/.test(await text(A, '.cu-pre .cu-pb')));
 check('with why, in words', /The Aldorian Crown/.test(await text(A, '.cu-val .cu-why')) && /The Aldorian Crown is/.test(await text(A, '.cu-pre .cu-why')));
-const rankP = await A.$$eval('.cu-rank li .cu-pb b', els => els.map(e => +e.textContent));
-check('the ranking lists all nine, by prestige', rankP.length === 9 && rankP.every((v, i) => !i || rankP[i - 1] >= v), rankP.join(','));
-check('the directory lists every currency, computer-run ones included', (await A.$$('.cu-tbl tbody tr')).length === 9 && /Vellmarker Mark/.test(await text(A, '.cu-tbl')));
+check('the strip under the title gives the rate, the classification, the rank and the next rates', /1 ALC = [\d.,]+/.test(await text(A, '#fxb-tick')) && !!(await A.$('#fxb-tick .cu-pb')) && /of 9/.test(await text(A, '#fxb-tick')) && /Next rates after midnight UTC, in \d|Today’s rates are on their way/.test(await text(A, '#fxb-tick')), await text(A, '#fxb-tick'));
+check('the prestige ladder names the five classifications and the way to the next', (await A.$$('.fxb-ls li')).length === 5 && (await A.$$('.fxb-ls li[aria-current]')).length === 1 && /points? to (Vulnerable|Established|Trusted|Highly Trusted)|The highest classification/.test(await text(A, '.fxb-ln')), await text(A, '.fxb-ladder'));
+check('and the published factors stand as bars with their weights', (await A.$$('.fxb-bars.val li')).length === 5 && (await A.$$('.fxb-bars.pre li')).length === 6 && /Productivity 30%/.test(await text(A, '.fxb-bars.val')), await text(A, '.fxb-bars2'));
+check('the six monetary laws, in force or not', (await A.$$('.cu-laws li')).length === 6, await text(A, '.cu-laws'));
+check('the vault, travel and union open from three cards', (await A.$$('[data-act="fxb-lever"]')).length === 3 && !(await A.$('#fxv')));
+await A.click('[data-act="fxb-lever"][data-v="vault"]'); await sleep(250);
+check('one at a time', !!(await A.$('#fxv')) && (await A.$eval('[data-act="fxb-lever"][data-v="vault"]', b => b.getAttribute('aria-expanded'))) === 'true');
+await A.click('#fxb-tab-markets'); await sleep(250);
+check('Markets is a tab of its own, kept in the address', (await A.evaluate(() => location.hash)) === '#exchange/markets' && !(await A.$('.cu-yours')) && !!(await A.$('#fxb-pair .cu-conv')) && !!(await A.$('#fxb-pair .cu-hist')));
+const rankP = await A.$$eval('.cu-tbl tbody tr .cu-pb b', els => els.map(e => +e.textContent));
+check('one table lists all nine, most trusted first', rankP.length === 9 && rankP.every((v, i) => !i || rankP[i - 1] >= v), rankP.join(','));
+check('every currency, computer-run ones included', (await A.$$('.cu-tbl tbody tr')).length === 9 && /Vellmarker Mark/.test(await text(A, '.cu-tbl')));
+await A.click('.cu-tbl [data-act="fxb-panel"][data-id="npc-vellmark"]'); await sleep(300);
+check('a currency’s name opens its panel: note, figures, factors and what to do', /The Vellmarker Mark/.test(await text(A, '#fxb-pn')) && /1 VLM = [\d.,]+ ALC/.test(await text(A, '#fxb-pn')) && !!(await A.$('#fxb-pn .fxb-ladder')) && !!(await A.$('#fxb-pn [data-act="trade-go"][data-id="npc-vellmark"]')) && (await A.evaluate(() => document.activeElement && document.activeElement.id)) === 'fxb-pn', await text(A, '#fxb-pn'));
+await A.keyboard.press('Escape'); await sleep(250);
+check('Escape closes it and gives the focus back to the row', !(await A.$('#fxb-pn')) && (await A.evaluate(() => document.activeElement && document.activeElement.dataset.id)) === 'npc-vellmark');
 
 /* converter */
 await A.selectOption('#cu-to', 'npc-vellmark'); await sleep(200);
@@ -218,12 +231,15 @@ job(now + DAY);
 await B.evaluate(() => localStorage.removeItem('edictum.fx.v1')); // the test publishes tomorrow's rates today
 await open(B);
 await nav(B, 'exchange');
-await until(async () => !!(await B.$('.cu-tbl')));
+await until(async () => !!(await B.$('#fxb-tabs')));
 check('the Bureau fits a phone without sideways scroll', (await noScroll(B)) <= 0);
+check('with links to the open tab’s sections', (await B.$$('.fxb-jump .fxb-chip')).length === 3 && await B.locator('.fxb-jump').isVisible());
+await B.click('#fxb-tab-markets'); await until(async () => !!(await B.$('.cu-tbl')));
+check('and so does its Markets tab', (await noScroll(B)) <= 0);
 // the region's nations arrive after the page has drawn (on a busy CI runner that once took over 8 seconds); the table
 // lists them as they come, without a reload
 check('it lists the region’s other player as soon as the region arrives', await until(async () => /Aldorian Thaler/.test(await text(B, '.cu-tbl')), 25000), (await text(B, '.cu-tbl')).slice(0, 300));
-check('and a newly founded nation is rated the next day', /Bvlander Crown/.test(await text(B, '.cu-yours')) && !!(await B.$('.cu-yours .cu-big')));
+check('and a newly founded nation is rated the next day', /Bvlander Crown/.test(await text(B, '.cu-tbl')) && /1 [A-Z]{2,4} = [\d.,]+/.test(await text(B, '#fxb-tick')), await text(B, '#fxb-tick'));
 const tgt = await B.$$eval('#main button, #main select, #main input', els => els.filter(e => e.offsetParent && !e.closest('.cz-sr')).map(e => { const r = e.getBoundingClientRect(); return [e.className, Math.round(r.width), Math.round(r.height)]; }).filter(([c, w, h]) => /seg-b|cu-swap|input|btn/.test(c) && Math.min(w, h) < 24));
 check('its controls are large enough to touch', !tgt.length, JSON.stringify(tgt.slice(0, 5)));
 check('the chart, controls and prestige badges carry text, not only colour', await until(async () => (await B.$$('.cu-pb .cu-pb-t')).length >= 9, 15000) && !!(await B.$('[aria-label="Swap the two currencies"]')), String((await B.$$('.cu-pb .cu-pb-t')).length));
