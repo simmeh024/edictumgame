@@ -32,10 +32,11 @@
    whether or not it can still grow at home (lndSouthTo). A voyage there counts as at most LND_RULES.max hexes of sea:
    its cost, its time, the colony's upkeep and the weaker attacks from far colonies; the true distance is only shown.
 
-   13 December 2026: a Harbour's boats sail LND_RULES.reach = 28 hexes before upgrades, navy and research (24 before). ── */
+   13 December 2026: a Harbour's boats sail LND_RULES.reach = 28 hexes before upgrades, navy and research (24 before),
+   and LND_RULES.max = 70 at most (60 before), which is also what a voyage to the Southern Reaches counts as at most. ── */
 const HOUR_MS=3600000;
 const LND_RULES={
-  reach:28,ug:4,t2:20,navy:12,max:60,
+  reach:28,ug:4,t2:20,navy:12,max:70,
   tech:{'t-overseas-trade':2,'t-trade-cartography':2,'t-shipbuilding':3,'w-amphibious-operations':4},
   minPer:6,minMin:30,beach:3,
   isle:2500,box:10,big:200,

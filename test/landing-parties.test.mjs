@@ -48,9 +48,9 @@ function load(over={}){
   return {ctx,X:ctx.X,W,N,cell:(q,r)=>r*W+q};
 }
 
-test('the rules: 28 hexes of sea from a Harbour (24 before 13 December 2026), up to 60; hostile landings 30, announced 12 to 24 hours ahead, two hexes, a day ashore',()=>{
+test('the rules: 28 hexes of sea from a Harbour (24 before 13 December 2026), up to 70 (60 before); hostile landings 30, announced 12 to 24 hours ahead, two hexes, a day ashore',()=>{
   const {X}=load(),R=X.LND_RULES;
-  assert.equal(R.reach,28);assert.equal(R.max,60);assert.equal(R.ug,4);assert.equal(R.navy,12);
+  assert.equal(R.reach,28);assert.equal(R.max,70);assert.equal(R.ug,4);assert.equal(R.navy,12);
   assert.equal(R.hReach,30);assert.equal(R.hMin,12*3600000);assert.equal(R.hMax,24*3600000);assert.equal(R.hHex,2);assert.equal(R.hWin,DAY);assert.equal(R.hDef,1.5);
   assert.equal(R.beach,3);assert.equal(R.slots,6,'six colonies (three before 4 December 2026)');assert.equal(R.colReach,8);assert.equal(R.bat,6);assert.equal(R.away,14*DAY);
   assert.deepEqual(J(R.bdf.map(b=>b.m)),[1.3,1.6,2],'three levels of beach defences');
@@ -69,7 +69,7 @@ test('a voyage and a colony as the game keeps them: bad ones dropped, fields bou
   assert.equal(h.k,'h');assert.deepEqual(J(h.cl),[10,11],'a hostile landing makes for two hexes');assert.equal(h.won,2);assert.equal(h.ty,undefined);
   assert.equal(X.lndCleanV({...v,k:'h'}),null,'a hostile landing names its enemy');
   const C=X.lndCleanC({id:'labc',c:10,t:NOW,ty:'x',h:3,d:99,nm:'Fort',sh:NOW,rl:2,pv:1,hs:1});
-  assert.deepEqual(J(C),{id:'labc',c:10,t:NOW,ty:'t',h:3,d:65,nm:'Fort',sh:NOW,rl:2,pv:1,hs:1});
+  assert.deepEqual(J(C),{id:'labc',c:10,t:NOW,ty:'t',h:3,d:75,nm:'Fort',sh:NOW,rl:2,pv:1,hs:1});
   const n={},d={lnd:[v,{id:'x'}],cln:[C],bdf:{labc:{lv:2,t:NOW},old:{lv:1,t:NOW-9*DAY},bad:{lv:7,t:NOW}},lnr:['l1','no way']};
   for(const f of ctx.NORM_HOOKS)f(n,d);
   assert.equal(n.lnd.length,1);assert.equal(n.cln.length,1);assert.deepEqual(J(n.bdf),{labc:{lv:2,t:NOW}});assert.deepEqual(J(n.lnr),['l1']);
@@ -182,7 +182,7 @@ test('the Southern Reaches take a landing party from any nation with a Harbour, 
   assert.ok(tg.size>=40,'the whole south coast: '+tg.size);
   assert.ok([...tg.keys()].every(c=>X.lndSouth(c)),'and nothing in the old map');
   assert.equal(tg.get(near).kind,'p');assert.equal(tg.get(near).d,5);assert.equal(tg.get(near).h.nm,'Portwick');
-  assert.equal(tg.get(far).d,39,'39 hexes by sea, past the Harbour\'s 28');assert.equal(tg.get(far).sea,undefined,'within 60: counted as it is');
+  assert.equal(tg.get(far).d,39,'39 hexes by sea, past the Harbour\'s 28');assert.equal(tg.get(far).sea,undefined,'within 70: counted as it is');
   assert.ok(!tg.has(isle),'the island in the old map: not for a nation with room at home');
   assert.equal(X.lndWhyNot(T,isle),who.why);
   assert.equal(X.lndWhyNot(T,north),'None of your Harbours reaches this coast by sea.','the old map\'s far coast: still out of reach');
@@ -222,12 +222,12 @@ test('claim reach: within eight hexes of a colony\'s landing hex, as well as the
   assert.ok(!ctx.inReach({n:{}},cell(31,5)),'no colony, no reach');
 });
 
-test('a Harbour\'s landing reach: 28, 4 a block (20 for a Grand Port), 12 with a navy, research, never past 60',()=>{
+test('a Harbour\'s landing reach: 28, 4 a block (20 for a Grand Port), 12 with a navy, research, never past 70',()=>{
   const H=[{c:1,nm:'A',u:0},{c:2,nm:'B',u:3},{c:3,nm:'C',u:5,t2:true}];
   let {X}=load({dsHarbours:()=>H});
   assert.deepEqual(J(X.lndHarbours({}).map(h=>h.reach)),[28,40,48]);
   ({X}=load({dsHarbours:()=>H}));assert.deepEqual(J(X.lndHarbours({policies:{navalFleet:1}}).map(h=>h.reach)),[40,52,60]);
-  ({X}=load({dsHarbours:()=>H,dsDock:()=>true}));assert.deepEqual(J(X.lndHarbours({techs:['t-overseas-trade','t-trade-cartography','t-shipbuilding','w-amphibious-operations']}).map(h=>h.reach)),[51,60,60],'a dockyard is a navy too; research adds 11; 60 at most');
+  ({X}=load({dsHarbours:()=>H,dsDock:()=>true}));assert.deepEqual(J(X.lndHarbours({techs:['t-overseas-trade','t-trade-cartography','t-shipbuilding','w-amphibious-operations']}).map(h=>h.reach)),[51,63,70],'a dockyard is a navy too; research adds 11; 70 at most');
 });
 
 test('what a colony costs a day: more the larger and further, a settlement a quarter less, a garrison iron and oil too',()=>{
