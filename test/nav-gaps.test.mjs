@@ -179,7 +179,8 @@ test('31, 40: the emergency session’s vote and the next-wonder vote', () => {
   const G2 = load({ asmState: () => ({ E: { et1: Date.now() + 3600e3 }, EV: { rows: [{ me: true, t: 5 }] } }), gwsPlan: () => ({ mode: 'build', votes: [{ st: 1 }] }) });
   o = G2.nvxCompute({ reg: 'r1' }, G2.now);
   assert.ok(!o.assembly && !o.wonder, 'voted; no vote open');
-  const G3 = load({ asmState: () => ({ E: { et1: Date.now() - 1 } }) });
+  /* closed long ago: Date.now() - 1, read after load() took its now, was still ahead of it whenever 2 ms passed between */
+  const G3 = load({ asmState: () => ({ E: { et1: G.now - 3600e3 } }) });
   assert.ok(!G3.nvxCompute({ reg: 'r1' }, G3.now).assembly, 'the session closed');
 });
 
