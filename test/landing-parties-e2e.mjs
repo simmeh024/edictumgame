@@ -65,7 +65,7 @@ await foundAt(A, 'Saltholm', () => {
 await A.evaluate(() => { const now = Date.now(), n = G.clone(G.S.nation); const cap = n.cities.find(c => c.id === 'cap') || n.cities[0]; cap.b = [{ k: 'harbour', s: now - 2e6, d: now - 1e6 }];
   n.stock = { food: 900, timber: 900, iron: 900, oil: 900, goods: 900 }; n.stockAt = now; n._stockSet = true; n.lcb = 6; G.commit(n); });
 const who = await A.evaluate(P0 => { const L = eval(P0), T = G.territory(), w = L.who(T, T.byId[G.myId()]); return { ok: w.ok, isle: w.isle, H: L.harbours(G.S.nation) }; }, P);
-check('A, on a small island with a Harbour, may send landing parties', who.ok && who.isle && who.H.length === 1 && who.H[0].reach === 24, who);
+check('A, on a small island with a Harbour, may send landing parties', who.ok && who.isle && who.H.length === 1 && who.H[0].reach === 28, who);
 
 /* two coasts A's boats reach, on other land, apart from each other: for B and for C */
 const spots = await A.evaluate(P0 => {

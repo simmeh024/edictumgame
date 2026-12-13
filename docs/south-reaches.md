@@ -67,8 +67,8 @@ Since 4 December 2026 (game/edictum.html, "landing parties and colonies"):
   peaceful landing from any nation with a finished Harbour. The nation does not need to be boxed in, on an island or
   large (`lndWho`), and the coast can be any distance away by sea. `lndSouthTo` finds every southern coast the
   nation's harbours reach, with one sea search from all of them at once, kept until the harbours change. Coasts in the
-  old map keep the old rules: eligibility, and each Harbour's reach of up to `LND_RULES.max` (60) hexes.
-- **Counted as 60 hexes at most** (`lndSailed`): a voyage to the new land is costed, timed, stored (`d`) and kept
+  old map keep the old rules: eligibility, and each Harbour's reach of up to `LND_RULES.max` (60; 70 since 13 December 2026) hexes.
+- **Counted as 60 hexes at most** (70 since 13 December 2026; `lndSailed`): a voyage to the new land is costed, timed, stored (`d`) and kept
   (upkeep, and the weaker attacks from far colonies) as at most `LND_RULES.max` hexes of sea. The true distance only
   shows in the plan and the map's tooltip (`sea`). Records stay within the old bounds (`lndCleanV`/`lndCleanC` clamp
   `d` to 65), so a page from before this change reads them unchanged.
