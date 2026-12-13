@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { gameSource } from '../game/source.mjs';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const game = gameSource();
 const START = '/* ── the desk\'s sums', END = '/* ── end of the desk\'s sums ── */';
@@ -104,4 +104,16 @@ test('Resolve asks the server for the report and its linked reports, not the tab
   assert.match(k, /if \(!\(qs\.metadata && qs\.metadata\.fromCache\)\) return/, 'a query answered from the copy alone goes to the server');
   assert.match(k, /\/documents:runQuery'/);
   assert.match(k, /\(db === A\.fs \? A\.dbPath : FR_REGION\)/, 'in the database the report is in');
+});
+
+test('a ticket row carries no class that a rule elsewhere in the stylesheet styles on its own', () => {
+  /* 13 Dec: a Reach ticket's row was tr.dk-r.fr, and .fr is the Freedoms card (0010-layout.css: display:flex, a
+     column, padding), so its cells stood one under another in the first column, in every view */
+  const fn = game.slice(game.indexOf('function dkRowsHtml('), game.indexOf('const dkCountText='));
+  const tr = /<tr class="dk-r([^"]*)"/.exec(fn);
+  assert.ok(tr, 'the row’s classes');
+  const cls = [...tr[1].matchAll(/\?' ([a-z][\w-]*)'/g)].map(m => m[1]);
+  assert.deepEqual(cls, ['on', 'flash', 'unread', 'dk-fr', 'picked'], 'the classes a row can gain');
+  const css = readdirSync(new URL('../game/parts/css/', import.meta.url)).filter(f => f.endsWith('.css')).map(f => readFileSync(new URL('../game/parts/css/' + f, import.meta.url), 'utf8')).join('\n');
+  for (const k of cls) assert.doesNotMatch(css, new RegExp(`(^|[{},;])\\s*\\.${k}\\s*[{,:[]`, 'm'), `.${k} on its own is styled elsewhere`);
 });
