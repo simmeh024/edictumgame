@@ -123,8 +123,10 @@ button.ds-pr:hover{border-color:var(--accent)}
 .ds-card-ports{margin-top:10px}
 .ds-card-ports .hint{margin:0}
 .ds-home{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:12px}
-.ds-hl{display:grid;gap:3px;font-size:12.5px;color:var(--ink-2);min-width:0;flex:1 1 180px}
-.ds-hl select{max-width:100%;font:inherit;font-size:13px;padding:5px 6px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet);color:var(--ink)}
+/* each picker is as wide as its select and wraps onto a line of its own when two do not fit side by side; a fixed
+   180px share let a long port name push ship one's select under ship two's and ship two's out of the card */
+.ds-hl{display:grid;grid-template-columns:minmax(0,auto);gap:3px;font-size:12.5px;color:var(--ink-2);min-width:0;flex:0 1 auto}
+.ds-hl select{justify-self:start;max-width:100%;min-width:0;text-overflow:ellipsis;font:inherit;font-size:13px;padding:5px 6px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet);color:var(--ink)}
 .ds-home-li{display:none}
 @media (max-width:720px){.xp-ship .ds-home{display:none}.ds-home-li{display:block}.ds-home-li .ds-home{margin-top:0}}
 .xp-list{flex:3 1 480px;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;min-width:0}
