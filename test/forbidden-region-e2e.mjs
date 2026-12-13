@@ -77,6 +77,21 @@ await O.locator('.fbra-obs').scrollIntoViewIfNeeded();
 await O.screenshot({ path: OUT + '/forbidden-region-admin.png' });
 check('and the admin’s own game, before observing, asked the database forbidden for nothing', count('O', FR) === 0, asked('O', FR));
 
+/* ── 2b. the go-live switch (part 0, PR 15): a dry run that changes nothing, and no press for a part that is not ready ── */
+check('the go-live switch sits below the switches', await until(async () => /Put a part live/.test(await says(O, '#cag h2')) && /No part has been pressed yet/.test(await says(O, '#cag')), 20000), await says(O, '#cag'));
+check('every part is still dark, so each can be ticked', (await O.$$('#cag [data-cag="pick"]')).length === 14);
+check('the dry run waits for a part', await O.$eval('[data-act="cag-dry"]', b => b.disabled));
+await O.check('#cag [data-cag="pick"][value="ca1"]');
+check('ticked, it can be run', await until(async () => O.$eval('[data-act="cag-dry"]', b => !b.disabled && /1 part/.test(b.textContent)), 5000));
+await O.click('[data-act="cag-dry"]');
+check('the dry run says what it found, and that it changed nothing', await until(async () => /Nothing was changed/.test(await says(O, '.cag-dry')), 20000), await says(O, '#cag'));
+const dry = await says(O, '.cag-dry');
+check('the nations of the 27 real regions are counted, and the computer nations', /nations in the 27 real regions, and \d+ computer nations/.test(dry), dry);
+check('ca1 is not ready yet, so it cannot go live: no press, no time', /Not ready/.test(dry) && /These parts cannot go live/.test(dry) && !(await O.$('[data-act="cag-press"]')) && !(await O.$('[data-cag="when"]')), dry);
+check('and nothing was pressed', /No part has been pressed yet/.test(await says(O, '#cag')) && /All of them are off in the real regions/.test(await says(O, '#ca-adm-sum')));
+await O.locator('.cag-dry').scrollIntoViewIfNeeded();
+await O.screenshot({ path: OUT + '/forbidden-golive-dry.png' });
+
 /* ── 3. observing: the region’s own page, read from its own database ── */
 await Promise.all([O.waitForEvent('load'), O.click('[data-act="fbra-observe"]')]);
 await ready(O);

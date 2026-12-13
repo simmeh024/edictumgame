@@ -379,7 +379,7 @@ export function prestigeFactors(I, volSd) {
     /* monetary and fiscal credibility: inflation, public debt, credit rating, the laws that bear on them and the gold in
        the Central Bank's vault */
     mon: clamp(0.35 * priceStab(I.infl) + 0.30 * clamp(100 - (I.debt - 30) * 0.6, 0, 100) + 0.35 * CREDIT_SCORE[I.credit]
-      + (I.cbi ? 12 : 0) - (I.pbank ? 8 : 0) + (I.oilFund ? 5 : 0) + vaultPts(I.vault) - clamp(I.counterfeit || 0, 0, 8), 0, 100)
+      + (I.cbi ? 12 : 0) - (I.pbank ? 3 : 0) + (I.oilFund ? 5 : 0) + vaultPts(I.vault) - clamp(I.counterfeit || 0, 0, 8), 0, 100)
   };
 }
 export const prestigeRaw = g => P_KEYS.reduce((a, k) => a + P_W[k] * g[k], 0);

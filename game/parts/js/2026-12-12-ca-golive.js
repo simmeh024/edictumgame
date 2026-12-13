@@ -1,0 +1,152 @@
+/* ───────── The go-live switch (docs/forbidden-reach.md › 15; part 0, PR 15; #777) ─────────
+   Admin portal › Forbidden Reach › Put a part live, below the switches. The only way a part of Operation Citadel Ares,
+   Pax Aeterna or Doctrina Imperii goes live in the real regions:
+     1. tick the parts still dark, and run the dry run (adminConsole caGoDry): how many nations, what each part's own
+        go-live steps would do, whether it is ready, and what stands in the way. It changes nothing;
+     2. one press, now or at a time (caGoPress). The server runs the dry run again and refuses the press if it no longer
+        matches what was read here (its digest), so the press is always the dry run the admin saw;
+     3. the presses, newest first (caGoList), with a press set for a time cancelled before it goes live (caGoCancel).
+   The server does the rest (functions/ca-golive.js): it records the press, logs it, runs each part's steps and turns
+   its switch on, once whatever happens. The switches above follow by themselves (regionStatus/_ca).
+   Times are typed and shown in the portal's clock (Times shown in, 0500-portal-clock.js), and in UTC beside them: the
+   owner reads the portal in Mexico City's time on a computer set to Dutch time, and a go-live is announced in UTC. */
+const CAG={sel:[],dry:null,busy:'',err:'',when:'now',at:'',list:null,listErr:'',ask:''};
+/* the zone the portal shows times in: the staff member's own choice, or the device's clock */
+const cagZone=()=>(typeof ADMTZ==='object'&&ADMTZ.z)||'';
+/* a zone's offset from UTC at a moment, in ms ('' is the device's clock) */
+function cagOffset(z,t){
+  if(!z)return -new Date(t).getTimezoneOffset()*60000;
+  try{const p={};for(const x of new Intl.DateTimeFormat('en-US',{timeZone:z,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(t))p[x.type]=x.value;
+    return Date.UTC(+p.year,+p.month-1,+p.day,+p.hour%24,+p.minute,+p.second)-Math.floor(t/1000)*1000;}catch(e){return -new Date(t).getTimezoneOffset()*60000;}
+}
+/* a datetime-local value ('2027-02-28T12:00') read as the wall clock in the portal's zone: the moment it names, or NaN */
+function cagZoneMs(v,z=cagZone()){
+  const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(String(v||''));if(!m)return NaN;
+  const wall=Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]);let t=wall-cagOffset(z,wall);t=wall-cagOffset(z,t);return t;
+}
+/* the other way round: a moment as a datetime-local value in the portal's zone */
+function cagZoneInput(t,z=cagZone()){const d=new Date(t+cagOffset(z,t));return d.toISOString().slice(0,16);}
+const cagUtc=t=>Number(t)>0?new Date(Number(t)).toISOString().slice(0,16).replace('T',' ')+' UTC':'—';
+const cagWhenTxt=t=>Number(t)>0?`${adminTime(t)} (${cagUtc(t)})`:'—';
+const cagParts=a=>(Array.isArray(a)?a:[]).filter(k=>caHas(CA_PARTS,k));
+/* the moment the chosen time names, or NaN when there is none yet */
+const cagAt=()=>CAG.when==='at'?cagZoneMs(CAG.at):0;
+function cagPressLabel(){
+  const P=CAG.dry?CAG.dry.parts:[],what=P.join(', ');
+  if(CAG.when!=='at')return `Put ${what} live now`;
+  const t=cagAt();return Number.isFinite(t)?`Set ${what} to go live at ${cagWhenTxt(t)}`:`Choose a time for ${what}`;
+}
+/* the words for a press's state */
+function cagState(p){
+  if(p.state==='scheduled')return `<b>Waiting</b><br><span class="hint">goes live ${esc(cagWhenTxt(p.at))}</span>`;
+  if(p.state==='running')return `<b>Going live</b><br><span class="hint">since ${esc(adminTime(p.runAt))}</span>`;
+  if(p.state==='done'){const on=(p.results||[]).filter(r=>r&&r.on).map(r=>r.part),was=(p.results||[]).filter(r=>r&&r.already).map(r=>r.part);
+    return `<b>Live</b> ${esc(adminTime(p.doneAt))}${on.length?`<br><span class="hint">turned on: ${esc(on.join(', '))}</span>`:''}${was.length?`<br><span class="hint">already on: ${esc(was.join(', '))}</span>`:''}`;}
+  if(p.state==='failed')return `<b>Failed</b><br><span class="err">${esc(p.error||'It did not finish.')}</span>`;
+  if(p.state==='cancelled')return `<b>Cancelled</b> ${esc(adminTime(p.cancelledAt))}`;
+  return esc(p.state||'—');
+}
+function cagPressRow(p){
+  /* stale: still running after 15 minutes, by the server's clock (functions/ca-golive.js caGoList) */
+  const busy=!!CAG.busy,stale=p.state==='running'&&p.stale===true;
+  const act=p.state==='scheduled'||stale?(CAG.ask===p.id
+    ?`<span class="adm-ask"><button type="button" class="btn small" data-act="cag-cancel" data-id="${esc(p.id)}"${busy?' disabled':''}>${stale?'Mark it as stopped':'Cancel this press'}</button> <button type="button" class="btn ghost small" data-act="cag-no">Keep it</button></span>`
+    :`<button type="button" class="btn ghost small" data-act="cag-ask" data-id="${esc(p.id)}"${busy?' disabled':''}>${stale?'Stopped? Mark it…':'Cancel…'}</button>`):'';
+  return `<tr data-cag-press="${esc(p.id)}"><td>${esc(adminTime(p.t))}<br><span class="hint">${esc(p.byName||p.by||'An admin')}</span></td><td><code>${esc(cagParts(p.parts).join(', '))}</code></td>
+    <td>${p.now?'At once':esc(cagWhenTxt(p.at))}</td><td>${cagState(p)}</td><td>${act}</td></tr>`;
+}
+function cagDryView(D){
+  const N=D.nations||{total:0,regions:{}},R=Object.entries(N.regions||{});
+  const part=P=>`<div class="cag-part" data-cag-part="${esc(P.part)}"><h4 class="cag-ph"><code>${esc(P.part)}</code> ${esc(P.label||CA_PARTS[P.part]||'')}</h4><ul class="cag-lines">
+    <li class="${P.on?'cag-no':'cag-ok'}">${P.on?'Already on in the real regions.':'Dark in the real regions today.'}</li>
+    <li class="${P.ready?'cag-ok':'cag-no'}">${P.ready?'Ready: its go-live pull request has marked it ready.':'Not ready: its go-live pull request has not marked it ready yet.'}</li>
+    ${P.pending?`<li class="cag-no">A press is already waiting for it (${esc(P.pending)}${P.pendingAt?', '+esc(cagWhenTxt(P.pendingAt)):''}).</li>`:''}
+    ${P.steps.length?P.steps.map(s=>`<li class="${s.ok?'cag-ok':'cag-no'}"><b>${esc(s.label||s.id)}</b>${s.lines.length?': '+s.lines.map(esc).join(' · '):''}</li>`).join('')
+      :'<li>No go-live steps of its own: going live turns its switch on, and nothing else.</li>'}
+    <li>Then its switch turns on: its pages, buttons and server requests open in every real region at once.</li></ul></div>`;
+  const zone=typeof admTzName==='function'?admTzName(cagZone()||(typeof admTzDevice==='function'?admTzDevice():'')):'',min=cagZoneInput(Date.now()+2*60000);
+  const t=cagAt(),when=D.ok?`<fieldset class="cag-when"><legend>When</legend>
+      <label class="cag-r"><input type="radio" name="cag-when" data-cag="when" value="now"${CAG.when!=='at'?' checked':''}> Now</label>
+      <label class="cag-r"><input type="radio" name="cag-when" data-cag="when" value="at"${CAG.when==='at'?' checked':''}> At a time</label>
+      ${CAG.when==='at'?`<div class="cag-at"><label class="lbl" for="cag-at">Time${zone?', '+esc(zone):''}</label><input class="input" type="datetime-local" id="cag-at" data-cag="at" value="${esc(CAG.at)}" min="${esc(min)}">
+      <span class="hint" id="cag-at-utc" aria-live="polite">${Number.isFinite(t)&&t?esc(cagUtc(t)):'Choose a day and a time.'}</span></div>`:''}</fieldset>
+    <div class="row"><button type="button" class="btn" id="cag-press" data-act="cag-press"${CAG.busy||(CAG.when==='at'&&!Number.isFinite(t))?' disabled':''}>${esc(CAG.busy==='press'?'Pressing…':cagPressLabel())}</button>
+      <span class="hint">One press. The server checks it against this dry run again first.</span></div>`
+    :`<div class="err" role="alert"><p>These parts cannot go live:</p><ul>${(D.problems||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
+  return `<div class="cag-dry" role="region" aria-labelledby="cag-dry-h"><h3 class="h3" id="cag-dry-h">Dry run · ${esc(adminTime(D.at))}</h3>
+    <p class="hint">Nothing was changed.</p>
+    <ul class="cag-facts"><li><b>${fmt0(N.total||0)}</b> nations in the ${R.length} real regions${N.npcs?`, and ${fmt0(N.npcs)} computer nations`:''}${R.length?`<details class="cag-regs"><summary>By region</summary><ul>${R.map(([r,n])=>`<li>${esc(typeof regName==='function'?regName(r):r)}: ${fmt0(n)}</li>`).join('')}</ul></details>`:''}</li>
+      <li>Server build <code>${esc(D.server&&D.server.build||'unknown')}</code></li></ul>
+    ${(D.plan||[]).map(part).join('')}${when}</div>`;
+}
+function cagSection(){
+  if(!S.isOwner)return '';
+  const L=caLive(),list=CAG.list,presses=list&&Array.isArray(list.presses)?list.presses:[],busy=!!CAG.busy;
+  if(!list&&!CAG.busy&&!CAG.listErr)setTimeout(cagLoad,0);
+  const waiting=new Map();for(const p of presses)if(p.state==='scheduled'||p.state==='running')for(const k of cagParts(p.parts))waiting.set(k,p);
+  const dark=Object.keys(CA_PARTS).filter(k=>!L[k]),sel=CAG.sel.filter(k=>dark.includes(k)&&!waiting.has(k));
+  const picks=dark.length?`<fieldset class="cag-parts"><legend>Parts still dark in the real regions</legend>${dark.map(k=>{const w=waiting.get(k);
+      return `<label class="cag-pick"><input type="checkbox" data-cag="pick" value="${k}"${sel.includes(k)?' checked':''}${w||busy?' disabled':''}> <code>${k}</code> ${esc(CA_PARTS[k])}${w?` <span class="hint">· ${w.state==='running'?'going live now':'waiting: goes live '+esc(cagWhenTxt(w.at))}</span>`:''}</label>`;}).join('')}</fieldset>
+    <div class="row"><button type="button" class="btn ghost" data-act="cag-dry"${!sel.length||busy?' disabled':''}>${CAG.busy==='dry'?'Running the dry run…':`Dry run${sel.length?` · ${sel.length} ${sel.length===1?'part':'parts'}`:''}`}</button></div>`
+    :'<p class="hint">Every part is on in the real regions.</p>';
+  const log=`<h3 class="h3" id="cag-log-h">Presses</h3>${CAG.listErr?`<p class="err" role="alert">${esc(CAG.listErr)}</p>`:!list?'<p class="hint">Fetching the presses…</p>':!presses.length?'<p class="hint">No part has been pressed yet.</p>'
+    :`<div class="tbl-wrap"><table class="tbl cag-t" aria-labelledby="cag-log-h"><thead><tr><th>Pressed</th><th>Parts</th><th>Goes live</th><th>State</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${presses.map(cagPressRow).join('')}</tbody></table></div>`}
+    <div class="row"><button type="button" class="btn ghost small" data-act="cag-reload"${busy?' disabled':''}>Fetch again</button>${list?`<span class="hint">checked ${esc(adminTime(list.at))}</span>`:''}</div>`;
+  return `<section class="section cag" id="cag" aria-labelledby="cag-h"><h2 class="h2" id="cag-h">Put a part live</h2>
+    <p class="hint">A part goes live in the real regions here and nowhere else. First a dry run, which changes nothing; then one press, now or at a time, which an admin can cancel until it goes live. A part can go live only once its own go-live pull request has marked it ready. Every press is in the audit log.</p>
+    ${picks}${CAG.err?`<p class="err" role="alert">${esc(CAG.err)}</p>`:''}${CAG.dry?cagDryView(CAG.dry):''}${log}</section>`;
+}
+async function cagLoad(){
+  if(CAG.busy)return;CAG.busy='list';CAG.listErr='';if(S.view==='admin-forbidden')render();
+  try{CAG.list=await adminRequest({op:'caGoList'});}catch(e){CAG.listErr=e.message||'The presses could not be fetched.';}
+  CAG.busy='';if(S.view==='admin-forbidden')render();
+}
+/* the time typed: kept, and the line under it and the button's words follow without a redraw (which would take the
+   focus out of the field) */
+function cagAtTyped(v){
+  CAG.at=String(v||'').slice(0,16);const t=cagAt(),u=document.getElementById('cag-at-utc'),b=document.getElementById('cag-press');
+  if(u)u.textContent=Number.isFinite(t)&&t?cagUtc(t):'Choose a day and a time.';
+  if(b&&!CAG.busy){b.textContent=cagPressLabel();b.disabled=!Number.isFinite(t);}
+}
+document.addEventListener('change',e=>{
+  const el=e.target;if(!el||!el.dataset||!el.dataset.cag||!S.isOwner||S.view!=='admin-forbidden')return;
+  const k=el.dataset.cag;
+  if(k==='pick'){const v=el.value;CAG.sel=el.checked?[...new Set([...CAG.sel,v])]:CAG.sel.filter(x=>x!==v);CAG.dry=null;CAG.err='';render();return;}
+  /* "at a time" starts at the next whole hour */
+  if(k==='when'){CAG.when=el.value==='at'?'at':'now';const h=36e5,t=Date.now();if(CAG.when==='at'&&!CAG.at)CAG.at=cagZoneInput(t+h-t%h);render();return;}
+  if(k==='at')cagAtTyped(el.value);
+});
+document.addEventListener('input',e=>{const el=e.target;if(el&&el.id==='cag-at'&&S.isOwner)cagAtTyped(el.value);});
+document.addEventListener('click',async e=>{
+  const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!S.isOwner)return;const a=el.dataset.act,id=el.dataset.id||'';if(!/^cag-/.test(a))return;
+  if(a==='cag-reload'){cagLoad();return;}
+  if(a==='cag-ask'){CAG.ask=id;render();return;}
+  if(a==='cag-no'){CAG.ask='';render();return;}
+  if(CAG.busy)return;
+  if(a==='cag-dry'){
+    const parts=CAG.sel.filter(k=>caHas(CA_PARTS,k));if(!parts.length)return;
+    CAG.busy='dry';CAG.dry=null;CAG.err='';CAG.when='now';render();
+    try{CAG.dry=await adminRequest({op:'caGoDry',parts});}catch(err){CAG.err=err.message||'The dry run did not work.';}
+    CAG.busy='';render();return;
+  }
+  if(a==='cag-press'&&CAG.dry&&CAG.dry.ok){
+    const at=cagAt();if(!Number.isFinite(at)){toast('Choose a day and a time first.');return;}
+    const D=CAG.dry;CAG.busy='press';CAG.err='';render();
+    try{const r=await adminRequest({op:'caGoPress',parts:D.parts,at,digest:D.digest});
+      const what=D.parts.join(', ');
+      toast(r&&r.state==='failed'?`${what}: ${r.error||'going live failed.'}`:r&&r.state==='scheduled'?`${what} will go live ${cagWhenTxt(r.at)}.`:r&&r.already?`That press was already made.`:`${what} ${D.parts.length===1?'is':'are'} live in the real regions.`);
+      CAG.dry=null;CAG.sel=[];CAG.when='now';CAG.at='';}
+    catch(err){CAG.err=err.message||'The press did not work.';if(err&&(err.code==='ca_changed'||/changed since the dry run/.test(err.message||'')))CAG.dry=null;}
+    CAG.busy='';CAG.list=null;await cagLoad();return;
+  }
+  if(a==='cag-cancel'&&id){
+    CAG.busy='cancel';render();
+    try{const r=await adminRequest({op:'caGoCancel',id});CAG.ask='';toast(r&&r.state==='cancelled'?'The press is cancelled: nothing went live.':'The press is marked as stopped.');}
+    catch(err){toast(err.message||'That did not work.');}
+    CAG.busy='';CAG.list=null;await cagLoad();
+  }
+});
+/* below the switches, on Admin portal › Forbidden Reach (caAdmSection, the read-only list, is the gate's own) */
+caAdmSection=(f=>function(){return f.apply(this,arguments)+cagSection();})(caAdmSection);
+go=(f=>function(v){if(v==='admin-forbidden'&&S.view!=='admin-forbidden')Object.assign(CAG,{dry:null,err:'',list:null,listErr:'',ask:'',sel:[],when:'now',at:''});return f.apply(this,arguments);})(go);
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.cag={CAG,cagSection,cagZoneMs,cagZoneInput,cagOffset};}catch(e){}
