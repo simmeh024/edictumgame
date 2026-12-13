@@ -77,8 +77,9 @@ const EDW_JOBS={
   'n03-dock-strike:1':0.4,'call-centre-ai:1':0.5,'robots:1':0.5,'rob-tax:1':0.2,'wrk-mill-buyout:1':0.3,
   'net-chip-fab:1':0.2,'soc-moderators:2':0.2,'txa-hiring-freeze:0':0.2
 };
-/* laws that put people to work, for as long as they stand (points of unemployment) */
-const EDW_LAW_JOBS={industrialStrategy:-0.4,youthGuarantee:-0.6,conscription:-0.3};
+/* laws that put people to work, for as long as they stand (points of unemployment). The People’s Bank (13 Dec 2026, a
+   player's question as an economist): people with an account can be paid, hired and set up on their own, so it helps a little */
+const EDW_LAW_JOBS={industrialStrategy:-0.4,youthGuarantee:-0.6,conscription:-0.3,peoplesBank:-0.2};
 
 function edwKind(w){const o=w&&EDW_OPTS[w.k];return o?EDW_KINDS[o[0]]:null;}
 function edwJobs(w){const o=w&&EDW_OPTS[w.k];return o?(o[3]!=null?o[3]:EDW_KINDS[o[0]].jobs):0;}
@@ -281,7 +282,7 @@ HELP_EXT.push({k:'works',t:'Works, jobs and unemployment',body:n=>{
   const now=Date.now(),L=n?edwList(n):[],p=n?pol(n):{},laws=Object.keys(EDW_LAW_JOBS).filter(k=>p[k]&&POLICIES[k]);
   const mine=n&&n.s?`<p>For ${esc(n.name)} now: unemployment <b>${pctS(unempNow(n,now))}</b>. From the census ${pctS(unempOf(n.s,p))}${laws.length?`, laws ${list(laws.map(k=>POLICIES[k][0]+' −'+Math.abs(EDW_LAW_JOBS[k]).toFixed(1)))}`:''}${Math.abs(jbNow(n,now))>=0.05?`, recent edicts ${jbNow(n,now)>0?'+':'−'}${Math.abs(jbNow(n,now)).toFixed(1)}`:''}${L.some(w=>w.d<=now)?`, works −${L.filter(w=>w.d<=now).reduce((a,w)=>a+edwJobs(w),0).toFixed(1)}`:''}.</p>${L.length?`<ul>${L.map(w=>`<li><b>${esc(w.nm)}</b>, near ${esc(edwCityName(n,w.c))}: ${w.d>now?'opens on '+esc(fmtDate(w.d)):esc(edwOutText(edwKind(w)))}.</li>`).join('')}</ul>`:''}`:'';
   return `<p>Some edicts build something: a shipyard, a factory, a port, a mine, a power station or a resort. The works goes to one of your cities (a coastal one for yards and ports) and opens a week after the edict. The Ministry of Public Works writes on the day, with a first delivery for your stockpile. From then on it adds to that city’s output, which the stockpile’s breakdown lists on a line of its own, and gives people work.</p>
-<p><b>Unemployment</b> starts from the census: more Prosperity and Economic Freedom mean fewer out of work, and a minimum wage a few more. Industrial Strategy, the Youth Guarantee and conscription put people to work for as long as they stand. Each open works employs some (about 0.2 to 0.5 points). Edicts that hire or lay off move it at once, and that nudge fades by 2% a day.</p>
+<p><b>Unemployment</b> starts from the census: more Prosperity and Economic Freedom mean fewer out of work, and a minimum wage a few more. Industrial Strategy, the Youth Guarantee and conscription put people to work for as long as they stand, and the People’s Bank helps a little: people with a bank account are easier to hire and pay. Each open works employs some (about 0.2 to 0.5 points). Edicts that hire or lay off move it at once, and that nudge fades by 2% a day.</p>
 <p>Below 6%, unemployment lifts Happiness a little each day; above it, it lowers it, by up to 1.8 a month, less with a larger welfare budget. Migrants weigh it too: high unemployment sends people abroad. After each edict, the adviser who proposed your answer says what to expect.</p>${mine}`;}});
 /* ───────── laws an answer would end, said before and after (14 November 2026) ─────────
    Some laws cannot stand beside each other (POLICY_CONFLICTS): enacting one ends the other. A player chose the People's
