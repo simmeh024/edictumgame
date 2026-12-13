@@ -598,7 +598,7 @@ const realId = await Q.evaluate(() => window.claude.use('bugs').then(a => a.send
 check('a real player reports a bug at home, as ever', /^VIT-[A-Z0-9]{5}$/.test(String(realId)) && !!(await defGet('bugs/' + realId)), String(realId));
 await goTo(O, 'admin-bugs');
 await until(async () => (await view(O)) === 'admin-bugs', 15000);
-const listed = () => O.evaluate(() => [...document.querySelectorAll('#dk-rows .dk-r')].map(tr => ({ t: tr.dataset.id || '', fr: tr.classList.contains('fr') && !!tr.querySelector('.fr-bug-tag') })));
+const listed = () => O.evaluate(() => [...document.querySelectorAll('#dk-rows .dk-r')].map(tr => ({ t: tr.dataset.id || '', fr: tr.classList.contains('dk-fr') && !!tr.querySelector('.fr-bug-tag') })));
 const both = async () => { const l = await listed(); return l.some(x => x.t.startsWith(tid) && x.fr) && l.some(x => x.t.startsWith(realId) && !x.fr); };
 check('the portal lists the tester’s report beside the real one, wearing the Reach’s tag', await until(async () => {
   if (await both()) return true;
