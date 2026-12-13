@@ -1,0 +1,61 @@
+/* The menu dressed (13 December 2026): js/2026-12-13-nav-dress.js says what and why */
+:root{--nvt-nation:#93354a;--nvt-land:#4d7a2a;--nvt-abroad:#2b6299;--nvt-news:#8c5d0a;--nvt-coll:#7a4a8c;--nvt-other:#55677a;--nvt-opts:var(--ink-3);
+  --np-edge:var(--rule);--np-sh:rgba(18,41,42,.14)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--nvt-nation:#dd8f9b;--nvt-land:#9cc27a;--nvt-abroad:#88b2dc;--nvt-news:#d8ab5f;--nvt-coll:#c59ad6;--nvt-other:#9aabbd;--np-sh:rgba(0,0,0,.55)}}
+:root[data-theme="dark"]{--nvt-nation:#dd8f9b;--nvt-land:#9cc27a;--nvt-abroad:#88b2dc;--nvt-news:#d8ab5f;--nvt-coll:#c59ad6;--nvt-other:#9aabbd;--np-sh:rgba(0,0,0,.55)}
+:root[data-fr]{--np-edge:var(--fr)}
+
+/* 3: a tint for each group's icons; the open page keeps the accent, a live AMA its gold */
+.nvt-nation,.nvt-c0{--nvt:var(--nvt-nation)}.nvt-land,.nvt-c1{--nvt:var(--nvt-land)}.nvt-abroad,.nvt-c2{--nvt:var(--nvt-abroad)}
+.nvt-news,.nvt-c3{--nvt:var(--nvt-news)}.nvt-coll,.nvt-c4{--nvt:var(--nvt-coll)}.nvt-other,.nvt-c5{--nvt:var(--nvt-other)}.nvt-opts{--nvt:var(--nvt-opts)}
+:is(.nav-btn,.more-b)[class*="nvt-"] .nav-ic{color:var(--nvt)}
+:is(.nav-btn,.more-b).on .nav-ic{color:var(--accent)}
+:is(.nav-btn,.more-b):has(.cc-live):not(.on) .nav-ic{color:var(--cc-gold)}
+
+/* 4: the open page's icon filled */
+:is(.nav-btn,.more-b).on .nav-ic .nic-f,.tab.on .tab-ic .nic-f{fill:currentColor;fill-opacity:.22}
+
+/* 1: on wide screens the open page is a file tab: its row runs past the side bar's edge into the page, the edge curving
+   into it above and below. The edge is drawn inside the bar (a border would sit outside the scrolling box, where the
+   row cannot reach), and the bar's scroll bar, which would stand between the row and the page, gives way to a shade at
+   the top or foot that says there is more */
+@media (min-width:960px){
+  .layout:not(.mpf)>.side{border-right:0;box-shadow:inset -1px 0 0 var(--np-edge);scrollbar-width:none;
+    background:linear-gradient(var(--sheet) 30%,transparent) top/100% 40px no-repeat local,linear-gradient(transparent,var(--sheet) 70%) bottom/100% 40px no-repeat local,
+      linear-gradient(var(--np-sh),transparent) top/100% 14px no-repeat scroll,linear-gradient(transparent,var(--np-sh)) bottom/100% 14px no-repeat scroll,var(--sheet)}
+  .layout:not(.mpf)>.side::-webkit-scrollbar{display:none}
+  .layout:not(.mpf)>.side .nav .nav-btn.on{position:relative;margin-right:-20px;padding-right:32px;border-radius:7px 0 0 7px;background:var(--paper);color:var(--ink);
+    box-shadow:inset 3px 0 0 var(--accent),inset 0 1px 0 var(--np-edge),inset 0 -1px 0 var(--np-edge),inset 1px 0 0 var(--np-edge)}
+  .layout:not(.mpf)>.side .nav .nav-btn.on::before,.layout:not(.mpf)>.side .nav .nav-btn.on::after{content:"";position:absolute;right:0;width:10px;height:11px;pointer-events:none}
+  .layout:not(.mpf)>.side .nav .nav-btn.on::before{top:-10px;background:radial-gradient(circle at 0 1px,transparent 9px,var(--np-edge) 9px,var(--np-edge) 10px,var(--paper) 10px)}
+  .layout:not(.mpf)>.side .nav .nav-btn.on::after{bottom:-10px;background:radial-gradient(circle at 0 calc(100% - 1px),transparent 9px,var(--np-edge) 9px,var(--np-edge) 10px,var(--paper) 10px)}
+  .layout:not(.mpf)>.side .nav .nav-btn.on:focus-visible{outline-offset:-3px}
+  .layout:not(.mpf)>.side .nav .nav-btn.on:active{scale:none}
+  /* the icon rail: the bar's padding is 10px there */
+  .layout.nav-rail:not(.mpf)>.side .nav .nav-btn.on{margin-right:-10px;padding-right:10px}
+  .layout.nav-rail:not(.mpf)>.side .nav .nav-btn.on .badge{right:15px}
+  .layout.nav-rail:not(.mpf)>.side .nav .nav-btn.on .badge-set{right:7px}
+  .layout.nav-rail:not(.mpf)>.side .nav .nav-btn.on .badge.dot{right:20px}
+}
+
+/* 9, 10: a page's badges as one pill, the first filled, the rest hollow */
+.badge-set{display:inline-flex;flex:none;align-items:stretch;height:22px;border-radius:11px;overflow:hidden;box-shadow:inset 0 0 0 1.5px var(--stamp)}
+.nav-btn .badge-set{margin-left:auto}
+.badge-set>.badge{height:auto;min-width:22px;margin:0;border-radius:0;box-shadow:none;rotate:none;outline:0;background-image:none}
+.badge-set>.badge+.badge{margin:0;min-width:19px;padding:0 6px 0 5px;font-size:11px;box-shadow:inset 1px 0 0 color-mix(in srgb,var(--sheet) 50%,transparent)}
+.side-index .nav-btn .badge-set{height:20px;border-radius:10px}
+.more-b .badge-set{position:absolute;top:5px;right:6px;height:18px;border-radius:9px}
+.more-b .badge-set>.badge{position:static;min-width:18px;height:auto;padding:0 5px}
+.more-b .badge-set>.badge+.badge{min-width:15px;padding:0 5px 0 4px;font-size:10px}
+.nav-rail .nav .nav-btn .badge-set{position:absolute;top:-3px;right:3px;height:16px;border-radius:8px;box-shadow:inset 0 0 0 1.5px var(--stamp),0 0 0 2px var(--sheet)}
+.nav-rail .nav .nav-btn .badge-set>.badge{position:static;min-width:15px;height:auto;padding:0 4px;box-shadow:none;font-size:9.5px}
+
+/* 11: rubber stamps: a small tilt, an inner ring in the ink of the figure; a figure that goes up lands with a thunk */
+:where(.nav,.more-g,.tabbar) .badge:where(:not(.dot,.cc-live,.cc-soon)),.badge-set{rotate:-5deg}
+:where(.nav,.more-g,.tabbar) .badge:where(:not(.dot,.cc-live,.cc-soon,.badge-dd)){background-image:radial-gradient(120% 100% at 28% 18%,rgba(255,255,255,.2),transparent 62%);outline:1px solid color-mix(in srgb,currentColor 55%,transparent);outline-offset:-3px}
+:where(.more-g,.tabbar,.nav-rail .nav) .badge{outline-offset:-2.5px}
+.badge-set>.badge.badge{rotate:none;outline:0;background-image:none}
+@keyframes npThunk{0%{scale:1.8;rotate:-18deg;opacity:0}50%{scale:.88;rotate:-3deg;opacity:1}72%{scale:1.07;rotate:-5deg}100%{scale:1;rotate:-5deg}}
+.bdg-thunk{animation:npThunk .45s cubic-bezier(.3,.7,.4,1) both}
+@media (prefers-reduced-motion:reduce){.bdg-thunk{animation:none}}
+:root[data-motion="reduce"] .bdg-thunk{animation:none}

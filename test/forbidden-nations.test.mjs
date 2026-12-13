@@ -43,7 +43,7 @@ const kitCode = [
   fn('grow'), line(/^const ringMemo=[^\n]+/m), fn('ringCells'), 'const CITY_MIN_DIST=4;',
   cut('let npcCityCache=null', 'function cityEpochKey('),
   line(/^const MP_TYPES=[^\n]+/m), line(/^const MP_BRIDGE=[^\n]+/m), line(/^const mpAdjacent=[^\n]+/m),
-  'const MP_CNL={len:15},MP_SEA_REACH=14,MP_TUNNEL=6,DAY=864e5,mpCell=c=>Number.isInteger(c)&&c>=0&&c<MAP.N;', fn('mpRouteShape'),
+  'const MP_CNL={len:15},MP_SEA_REACH=14,MP_TUNNEL=6,DAY=864e5,mpCell=c=>Number.isInteger(c)&&c>=0&&c<MAP.N;', fn('mpRouteShape'), fn('mpBuildMs'),
   cut("const FR_NET_T0=", "/* the Reach's computer nations with a network carry it"),
   'return {grow,npcCities,frNpcRoutes,mpRouteShape,npcLandOf,npcWeight,land:()=>npcCityLand};'
 ].join('\n');
