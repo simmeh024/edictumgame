@@ -10,8 +10,16 @@
    still on the charter is not shown the daily briefing. The figures are worked out at most every 4 s (the tick asks
    every second) and again after any change to the nation or page. */
 const NVX={cur:null,seen:null,ver:0,memo:null};
-/* bell kinds a page's own state already counts (or another badge does) */
-const NVX_STATE=new Set(['msg','dig','gift','exp','land','alli']);
+/* bell kinds a page's own state already counts (or another badge does). Digs, expeditions and land were here too until
+   13 Dec 2026, which dropped every notice of those kinds on every page (a land deal offered, a neighbour's land lapsing,
+   a joint dig, an Outfitter upgrade done): the one notice of theirs a page's state counts is matched by nvxDup instead */
+const NVX_STATE=new Set(['msg','gift','alli']);
+/* notices dated the moment they are asked for (a wonder's "phase complete", until the next save raises the phase), so
+   they would come back as new after every visit; their rewards are dated */
+const NVX_NOW=new Set(['wnd','lth','dam','hal','gws']);
+/* the bell's notices a page's own state already counts, as kind|time (the diggers back, a land deal offered…): told
+   once, by the state. Later parts add theirs */
+function nvxDup(n,now){const o=new Set();try{for(const d of n.dig||[])if(d.t1<=now)o.add('dig|'+d.t1);}catch(e){}return o;}
 const nvxKey=id=>'statehood.navSeen.'+id;
 function nvxSeen(){
   const id=String(myId()||'');
@@ -61,10 +69,8 @@ function nvxCompute(n,now){
   each(()=>{if(!pgGuided(n)&&!gvBriefState(n,now).done)add('government',1,'today’s cabinet briefing','#gv-tab-cabinet');});
   each(()=>{const T=territory(),mi=T.byId[me];if(mi===undefined)return;const k=Math.min(maxCities(T,mi),MAX_CITIES)-cityList(n).filter(c=>!c.cq).length;
     if(k>0&&nvxCitySite(T,mi))add('cities',k,k===1?'a city to found':k+' cities to found','.cx-add .cx-it-h');});
-  each(()=>{const s=nvxSeen(),{ev}=notifItems(now);
-    /* the statue's "phase complete" is dated each time it is asked (until the next save raises the phase), so it is left
-       out: its rewards ('wndr') are dated */
-    for(const x of ev){if(!x||x.read||!x.go||!(x.t<=now)||x.k==='wnd'||x.k==='lth'||x.k==='dam')continue;const v=NAV_PARENT[x.go]||x.go;if(v===cur||x.t<=Math.max(s.t0,s.p[v]||0))continue;
+  each(()=>{const s=nvxSeen(),{ev}=notifItems(now),dup=nvxDup(n,now);
+    for(const x of ev){if(!x||x.read||!x.go||!(x.t<=now)||NVX_NOW.has(x.k)||dup.has(x.k+'|'+x.t))continue;const v=NAV_PARENT[x.go]||x.go;if(v===cur||x.t<=Math.max(s.t0,s.p[v]||0))continue;
       if(BELL_ACT.has(x.k)){if(!NVX_STATE.has(x.k))o(v).e++;}else o(v).d++;}});
   for(const x of Object.values(out))if(x.e)x.w.push(x.e===1?'1 new report':x.e+' new reports');
   return out;
