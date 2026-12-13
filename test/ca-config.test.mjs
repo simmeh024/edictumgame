@@ -223,7 +223,8 @@ test('the portal’s editor lists every number with its range, default and value
   const { m } = editor(PAGE());
   const html = m.view();
   assert.match(html, /Citadel Ares numbers/);
-  for (const [k, e] of Object.entries(C.ENTRIES)) assert.ok(html.includes(`data-cfga-row="${k}"`) && html.includes(e.label.replace(/…/g, '…')), k);
+  const escd = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  for (const [k, e] of Object.entries(C.ENTRIES)) assert.ok(html.includes(`data-cfga-row="${k}"`) && html.includes(escd(e.label)), k);
   assert.match(html, /data-cfga-row="battle\.spread"[\s\S]*?Server only/, 'a number players must not see is marked so');
   assert.match(html, /Version 2 · since at 100 · by Ownerland/);
   assert.match(html, /A whole number, 1 to 120 minutes/);

@@ -77,6 +77,14 @@ const then = await caCfgAt(entry.cv);          // the numbers of that version, l
 **In the game:** `caCfg('drill.minutes')` is the value, or `undefined` while the number is not set. `caCfgV('ca1')`
 is the version the page has. A number players must not see is not in the game at all.
 
+## Checks across numbers
+
+Each entry's range is checked on its own. Some numbers must also hang together: a module whose numbers do lists, in
+words, what a whole set gets wrong, and the portal refuses to save a change that would add such a problem
+(`SET_CHECKS` in `functions/ca-config.js`). A problem the stored numbers already had, as a deploy that changed an entry
+could leave, does not stop an unrelated change. The first is the battle formula's (docs/ca-battle.md): the tier promise,
+and the odds' lowest below their highest.
+
 ## The portal: Numbers › Citadel Ares numbers
 
 Admins only (not moderators). The page is a lazy page (`game/lazy/cacfg.js`; docs/game-source.md › Lazy pages). For
