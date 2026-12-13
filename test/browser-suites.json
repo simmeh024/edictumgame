@@ -480,6 +480,14 @@
   "group": 1
  },
  {
+  "suite": "nav-group-colours",
+  "name": "Menu group colours: a colour per group, Custom picker, preview",
+  "script": "test:nav-group-colours",
+  "functions": false,
+  "fx": false,
+  "group": 3
+ },
+ {
   "suite": "page-patch",
   "name": "Pages drawn again in place",
   "script": "test:page-patch",

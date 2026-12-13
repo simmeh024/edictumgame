@@ -7,7 +7,7 @@
    9  one badge a row: a page with two or more figures (edicts waiting and desk tasks, land credits and an expedition
       back) shows them as one pill, the first filled, the rest hollow; a dot beside a figure says nothing more and goes;
    10 so the More sheet's tile, where every badge sat in the same corner, shows the pill, not a blank dot;
-   11 the badges are rubber stamps (an inner ring, a small tilt), and a figure that goes up lands with a thunk, once
+   11 the badges are rubber stamps (an inner ring; straight since the owner asked, the same day), and a figure that goes up lands with a thunk, once
       (npThunk, after each drawing of the menu; none in the first seconds, while the counts arrive; none with less motion).
    Every .badge stays in the DOM as it was, inside the pill, so the tests and everything that reads them are unchanged. */
 const NPT={tint:null,tagged:new Set(),seen:new Map(),t0:0};

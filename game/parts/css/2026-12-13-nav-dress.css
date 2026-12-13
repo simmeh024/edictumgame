@@ -8,7 +8,7 @@
 /* 3: a tint for each group's icons; the open page keeps the accent, a live AMA its gold */
 .nvt-nation,.nvt-c0{--nvt:var(--nvt-nation)}.nvt-land,.nvt-c1{--nvt:var(--nvt-land)}.nvt-abroad,.nvt-c2{--nvt:var(--nvt-abroad)}
 .nvt-news,.nvt-c3{--nvt:var(--nvt-news)}.nvt-coll,.nvt-c4{--nvt:var(--nvt-coll)}.nvt-other,.nvt-c5{--nvt:var(--nvt-other)}.nvt-opts{--nvt:var(--nvt-opts)}
-:is(.nav-btn,.more-b)[class*="nvt-"] .nav-ic{color:var(--nvt)}
+:is(.nav-btn,.more-b):is([class*="nvt-"],[class*="nvc-"]) .nav-ic{color:var(--nvt)}
 :is(.nav-btn,.more-b).on .nav-ic{color:var(--accent)}
 :is(.nav-btn,.more-b):has(.cc-live):not(.on) .nav-ic{color:var(--cc-gold)}
 
@@ -50,12 +50,11 @@
 .nav-rail .nav .nav-btn .badge-set{position:absolute;top:-3px;right:3px;height:16px;border-radius:8px;box-shadow:inset 0 0 0 1.5px var(--stamp),0 0 0 2px var(--sheet)}
 .nav-rail .nav .nav-btn .badge-set>.badge{position:static;min-width:15px;height:auto;padding:0 4px;box-shadow:none;font-size:9.5px}
 
-/* 11: rubber stamps: a small tilt, an inner ring in the ink of the figure; a figure that goes up lands with a thunk */
-:where(.nav,.more-g,.tabbar) .badge:where(:not(.dot,.cc-live,.cc-soon)),.badge-set{rotate:-5deg}
+/* 11: rubber stamps, standing straight (owner, 13 December): an inner ring in the ink of the figure; a figure that goes up lands with a thunk */
 :where(.nav,.more-g,.tabbar) .badge:where(:not(.dot,.cc-live,.cc-soon,.badge-dd)){background-image:radial-gradient(120% 100% at 28% 18%,rgba(255,255,255,.2),transparent 62%);outline:1px solid color-mix(in srgb,currentColor 55%,transparent);outline-offset:-3px}
 :where(.more-g,.tabbar,.nav-rail .nav) .badge{outline-offset:-2.5px}
 .badge-set>.badge.badge{rotate:none;outline:0;background-image:none}
-@keyframes npThunk{0%{scale:1.8;rotate:-18deg;opacity:0}50%{scale:.88;rotate:-3deg;opacity:1}72%{scale:1.07;rotate:-5deg}100%{scale:1;rotate:-5deg}}
+@keyframes npThunk{0%{scale:1.8;opacity:0}50%{scale:.88;opacity:1}72%{scale:1.07}100%{scale:1}}
 .bdg-thunk{animation:npThunk .45s cubic-bezier(.3,.7,.4,1) both}
 @media (prefers-reduced-motion:reduce){.bdg-thunk{animation:none}}
 :root[data-motion="reduce"] .bdg-thunk{animation:none}
