@@ -165,6 +165,7 @@ function mlkCard(n){
   if(ctgMcOk(n,M100_MC))sws+=sw(M100_MC,M100_MCN,'a gift for 100 nations');
   if(ctgMcOk(n,M200_MC))sws+=sw(M200_MC,M200_MCN,'a gift for 200 nations');
   if(ctgMcOk(n,M300_MC))sws+=sw(M300_MC,M300_MCN,'a gift for 300 nations');
+  for(const [c,nm] of [[M750_MC,M750_MCN],[M750_MC2,M750_MC2N]])if(ctgMcOk(n,c))sws+=sw(c,nm,'a gift for 750 nations');
   /* the hex backgrounds: Plain and those held first, then those locked, under a line for each pack and its price */
   const tes=mlkTes(n),anyLock=tes.some(x=>!x.own);
   const tile=(id,name,x)=>{const lock=!!x&&!x.own;return `<button type="button" class="mlk-t${lock?' lock':''}${cur===id?' on':''}" data-act="${lock?'mlk-shop':'mlk-cz'}"${id?` data-id="${id}"`:''}${lock?` data-p="${x.p}" aria-label="${esc(name)}, locked. ${esc(mlkLockSay(x.p))}: see how it looks on ${esc(n.name)}"`:''}><span class="mlk-tv" aria-hidden="true">${ctgLandSVG(n,{mini:1,te:id})}</span><span class="mlk-tn">${esc(name)}</span>${cur===id?'<span class="mlk-ts">Wearing</span>':''}</button>`;};
@@ -251,6 +252,10 @@ function m200McSw(n,st){
 function m300McSw(n,st){
   if(!ctgMcOk(n,M300_MC))return '';
   return `<button type="button" class="sw${st.mapc===M300_MC?' on':''}" style="--sw:${M300_MC}" data-act="mapc" data-val="${M300_MC}" aria-pressed="${st.mapc===M300_MC}" aria-label="Map colour: ${M300_MCN}, a gift for 300 nations" title="${M300_MCN}, a gift for 300 nations"></button>`;
+}
+/* and the 750-nation gift's two, after it */
+function m750McSw(n,st){
+  return [[M750_MC,M750_MCN],[M750_MC2,M750_MC2N]].filter(([c])=>ctgMcOk(n,c)).map(([c,nm])=>`<button type="button" class="sw${st.mapc===c?' on':''}" style="--sw:${c}" data-act="mapc" data-val="${c}" aria-pressed="${st.mapc===c}" aria-label="Map colour: ${nm}, a gift for 750 nations" title="${nm}, a gift for 750 nations"></button>`).join('');
 }
 /* land in a picture, for the Shop and Customise: the player's own hexes round their capital when the nation is on
    the map (opts.big: a wider ring), otherwise a small made-up patch (always for opts.mini); in a finish (te), with a
