@@ -97,7 +97,13 @@ function bTierLine(k,t,ln){const T=bTier(k,t);return T?T.lines[bTierLineKey(k,t,
 /* the tier a building can be retooled to next, or 0 */
 function bTierNext(k,t){const to=Math.max(2,(t|0)+1);return bTier(k,to)?to:0;}
 /* the list price of a retool (no cabinet bonus): the most a kept price can be */
-function bTierList(k,l){const T=bTier(k,l);if(!T)return null;const c={};for(const r in T.cost)c[r]=Math.max(1,Math.round(T.cost[r]));return bMaterialCost(c);}
+function bTierList(k,l){const T=bTier(k,l);if(!T)return null;const c={};for(const r in T.cost)c[r]=Math.max(1,Math.round(T.cost[r]));return T.fix?c:bMaterialCost(c);}
+/* gold on a tier's price (13 December 2026, the Harbour's tier III first): gold, the bars a retool to tier l takes, and
+   ugg, the bars each of that tier's five blocks takes (u 1-5, at tier tr). No cabinet bonus touches gold. */
+function bTierGold(k,l){const T=bTier(k,l);return T&&T.gold>0?T.gold|0:0;}
+function cxUpGoldList(k,u,tr){const T=tr>=2?bTier(k,tr):null;return T&&Array.isArray(T.ugg)&&T.ugg[u-1]>0?T.ugg[u-1]|0:0;}
+/* how many gold bars short of g the nation is (0 when it has them) */
+function tierGoldShort(n,g,now){if(!(g>0))return 0;let h=0;try{h=rareNow(n,'gold',now);}catch(e){h=0;}return h+1e-9<g?Math.ceil(g-h):0;}
 /* what a building does at its tier: the building itself at tier I, its line laid over it above that (kept: cityState
    asks for every building in every city) */
 const bEffMemo=new Map();

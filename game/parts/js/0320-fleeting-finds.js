@@ -80,7 +80,11 @@ const FL_KINDS={
   whales:{ds:1,bd:0,sea:0,n:'Whale migration',a:'a whale migration',d:'a pod of great whales on its way north, close enough to count',f:()=>true,fx:[['tour',4,'l',36],['happy',2,'l',24]],ok:'The whales sang, the crew sang back, and the whales, to everyone’s relief, carried on singing.',h:'Whales pass {P}',nw:5},
   coral:{ds:1,bd:0,sea:1,n:'Coral spawning',a:'a coral spawning',d:'a reef spawning on a warm summer night, the water thick with pink snow and pearl divers',f:()=>true,fx:[['tour',3,'l',36],['goods',3,'h',12]],ok:'The reef spawned under a full moon, the divers bought pearls from the divers already there, and everyone stayed up far too late.',h:'Reef spawns {P}',nw:5},
   swell:{ds:1,bd:1,sea:2,n:'Storm-swell wreck',a:'a storm-swell wreck',d:'an old wreck lifted out of the sand by the autumn swell, its hatches open for the first time in a century',f:()=>true,fx:[['goods',5,'h',12],['timber',4,'l',36]],ok:'The swell had done the digging. They did the lifting: brass fittings, oak beams and a ship’s cat’s collar.',h:'Autumn swell uncovers a wreck {P}',nw:5},
-  iceship:{ds:1,bd:1,sea:3,n:'Ghost ship in an iceberg',a:'a ghost ship in an iceberg',d:'a sailing ship frozen into a drifting iceberg, masts and all',fs:()=>true,f:(c,x)=>flCold(c,x,1),fx:[['culture',3,'l',48],['tour',3,'h',24]],ok:'They cut the ship out of the ice. Its log ended in the middle of a sentence about the weather, which was, they noted, very cold.',h:'Ghost ship drifts by in an iceberg {P}',nw:7}
+  iceship:{ds:1,bd:1,sea:3,n:'Ghost ship in an iceberg',a:'a ghost ship in an iceberg',d:'a sailing ship frozen into a drifting iceberg, masts and all',fs:()=>true,f:(c,x)=>flCold(c,x,1),fx:[['culture',3,'l',48],['tour',3,'h',24]],ok:'They cut the ship out of the ice. Its log ended in the middle of a sentence about the weather, which was, they noted, very cold.',h:'Ghost ship drifts by in an iceberg {P}',nw:7},
+  /* the trench (13 December 2026): only an Abyssal Yard's ships go so deep; dealt by tw from lanes of their own, never by w */
+  armada:{ds:1,bd:3,n:'Drowned treasure fleet',a:'a drowned treasure fleet',d:'a whole treasure fleet that went down together in one hurricane, lying in a line along the floor of the trench',w:0,tw:1,f:()=>true,fx:[['goods',10,'h',24],['prosper',0.06,'l',48]],ok:'The winches ran for two days. The fleet’s admiral had kept a ledger of every chest, and every chest was there, which has never happened before in the history of ledgers.',h:'Drowned treasure fleet found in the trench {P}',nw:9},
+  smokers:{ds:1,bd:3,n:'Black smoker field',a:'a black smoker field',d:'chimneys of scalding water on the floor of the trench, crusted with ore and busy with creatures no textbook mentions',w:0,tw:1,f:()=>true,fx:[['sci',6,'h',24],['iron',5,'l',48],['rp',4,'h',18]],ok:'They brought up ore, samples and a crab that glows. The crab has been given a laboratory of its own and is not sharing it.',h:'Black smokers found in the trench {P}',nw:8},
+  leviathan:{ds:1,bd:3,n:'Leviathan’s bones',a:'the bones of a leviathan',d:'the skeleton of a sea creature far larger than any whale, lying where it fell on the floor of the trench',w:0,tw:0.8,f:()=>true,fx:[['culture',5,'h',24],['tour',5,'l',48]],ok:'They raised one vertebra, which needed a ship of its own. The Museum has knocked through a wall for it.',h:'Leviathan’s bones found in the trench {P}',nw:9}
 };
 const FL_KEYS=Object.keys(FL_KINDS),FL_LAND=FL_KEYS.filter(k=>!FL_KINDS[k].ds),FL_SEA_KINDS=[0,1,2,3].map(s=>FL_LAND.filter(k=>FL_KINDS[k].sea===s)),FL_PLAIN=FL_LAND.filter(k=>FL_KINDS[k].sea==null&&FL_KINDS[k].w>0);
 /* the bonuses: what they are called, how they are shown, and the most that stacks */
@@ -171,7 +175,7 @@ function flSpawns(t0,t1){
 /* a site from its key, in this region only, and never for a frame far from now */
 function flByKey(key){
   if(typeof key!=='string'||!FL_KEY_RE.test(key))return null;const [rg,ks,fs,js]=key.split(':');if(rg!==REG.id)return null;
-  const k=+ks,f=+fs,j=+js,t=flNow();if(k>=FL_LANES&&k>=FL_LANES+dsLanes(flEra(k,f)))return null;if(Math.abs(f-flFrameOf(k,t))>4)return null;
+  const k=+ks,f=+fs,j=+js,t=flNow();if(k>=FL_LANES&&!dsLaneOk(k,flEra(k,f)))return null;if(Math.abs(f-flFrameOf(k,t))>4)return null;
   const g=flFrame(k,f)[j];if(!g||g.gap)return null;const s=flSite(g);return s.c>=0?s:null;
 }
 function flKindOf(s){return FL_KINDS[s.kind]||FL_KINDS.circus;}
@@ -300,7 +304,9 @@ function flNorm(a){
     if(Number.isInteger(e.p)&&e.p>=-1&&e.p<=FL_PLACES)o.p=e.p;if(Number.isInteger(e.q)&&e.q>=0&&e.q<=4)o.q=e.q;if(typeof e.kd==='string'&&FL_KINDS[e.kd])o.kd=e.kd;if(e.h===1)o.h=1;
     /* a salvage ship's voyage: the harbour it sailed from (hb, a hex), its haul multiplier ×100 (hm) and level (hl:
        0 to 5 blocks, 6 a Grand Port, 7 a Salvage Port), and a curio for the Museum it brought home (cu) */
-    if(Number.isInteger(e.hb)&&e.hb>=0&&e.hb<4e6){o.hb=e.hb;o.hm=Number.isInteger(e.hm)?clamp(e.hm,100,300):100;o.hl=Number.isInteger(e.hl)?clamp(e.hl,0,7):0;if(typeof e.cu==='string'&&/^td-[a-z]{2,16}$/.test(e.cu))o.cu=e.cu;}
+    /* since 13 December 2026: 8 an Admiralty, 9 an Abyssal Yard (hauling up to ×3.5), a curio of the Treasures of the
+       Trench (tt-), and the ship that sailed (sh: 0 to 2) */
+    if(Number.isInteger(e.hb)&&e.hb>=0&&e.hb<4e6){o.hb=e.hb;o.hm=Number.isInteger(e.hm)?clamp(e.hm,100,350):100;o.hl=Number.isInteger(e.hl)?clamp(e.hl,0,9):0;if(typeof e.cu==='string'&&/^t[dt]-[a-z]{2,16}$/.test(e.cu))o.cu=e.cu;if(e.sh===0||e.sh===1||e.sh===2)o.sh=e.sh;}
     out.push(o);}
   return out.slice(-FL_N);
 }

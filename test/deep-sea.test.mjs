@@ -21,7 +21,7 @@ const INFO=section('function dsHbInfo(ct,navy){','/* “blue Harbour”');
 const UG=section('const CX_UG=[','\nconst CX_WALL=');
 const TIER=section('const BTIER={','\nconst TIER_ROMAN=');
 const LINE=section('function bTier(k,t){','/* the tier a building can be retooled to next');
-const ctx=vm.createContext({Math,Object,Number,String,Array,Set,Map,JSON,FL_H:3600e3,clamp:(v,a,b)=>Math.min(b,Math.max(a,v)),flCo:()=>1,flFarm:()=>1,flFor:()=>1,flMar:()=>1,flAri:()=>1,flHigh:()=>1,flFlat:()=>1,flCold:()=>1,flRiver:()=>null,MAP:{coast:[],T:[]},BIOME:[]});
+const ctx=vm.createContext({Math,Object,Number,String,Array,Set,Map,JSON,FL_H:3600e3,FL_LANES:8,clamp:(v,a,b)=>Math.min(b,Math.max(a,v)),flCo:()=>1,flFarm:()=>1,flFor:()=>1,flMar:()=>1,flAri:()=>1,flHigh:()=>1,flFlat:()=>1,flCold:()=>1,flRiver:()=>null,MAP:{coast:[],T:[]},BIOME:[]});
 vm.runInContext([KINDS,FX,DSC,MULT,UG,TIER,LINE,INFO,
   'this.X={FL_KINDS,FL_KEYS,FL_FX,FL_CAP,DS_KEYS,DS_PLAIN,DS_SEA_KINDS,DS_PLACE,DS_HL_N,DS_BAND_S,DS_REACH,DS_BLOCK_R,DS_NAVY_R,DS_HM_MAX,dsMult,dsHbInfo,CX_LV,CX_UG_MAX,BTIER};'].join('\n'),ctx);
 const X=ctx.X,J=v=>JSON.parse(JSON.stringify(v));
@@ -30,7 +30,8 @@ test('the deep sea\'s kinds: each marked ds, at a depth, with bonuses the game k
   const D=X.DS_KEYS;
   assert.ok(D.length>=13,'eight plain kinds, four of the seasons and the storm\'s');
   for(const k of D){const K=X.FL_KINDS[k];
-    assert.ok([0,1,2].includes(K.bd),k+' lies at a depth');
+    assert.ok([0,1,2,3].includes(K.bd),k+' lies at a depth');
+    if(K.bd===3)assert.ok(K.w===0&&K.tw>0,k+' lies in the trench, dealt only there');
     assert.ok(K.fx.length>=1&&K.fx.every(([st,v,mode,h])=>X.FL_FX[st]&&v>0&&(mode==='h'||mode==='l')&&h>0),k+' has bonuses');
     assert.match(K.h,/\{P\}/,k+' has a headline with its place');
     assert.ok(K.n&&K.a&&K.d&&K.ok&&K.nw>0,k+' has its words');}
@@ -65,6 +66,20 @@ test('a Harbour\'s haul, reach, roll and depth by its blocks; a Grand Port; a Sa
   assert.deepEqual(row(X.dsHbInfo(ct(3,{t:2,ln:'salvage'}),false)),[280,89,2,2,7,true]);
   assert.deepEqual(row(X.dsHbInfo(ct(5,{t:2,ln:'salvage'}),false)),[300,95,2,2,7,true]);
   assert.ok(X.dsHbInfo(ct(5,{t:2,ln:'salvage'}),false).hm<=X.DS_HM_MAX,'the most a voyage may carry');
+});
+
+test('tier III (13 December 2026): an Admiralty hauls as a Grand Port; an Abyssal Yard ×3 rising to ×3.5, further, into the trench',()=>{
+  X.BTIER.harbour[3]=X.BTIER.harbour[3]||{n:'Sovereign Port',lines:{admiralty:{n:'Admiralty'},abyssal:{n:'Abyssal Yard'}}};
+  const ct=(ug,tr)=>({c:7,nm:'Portwick',ug:ug?{harbour:ug}:{},tr:{harbour:tr}});
+  const row=H=>[H.hm,H.reach,H.roll,H.band,H.hl,H.sv,H.ab,H.adm];
+  assert.deepEqual(row(X.dsHbInfo(ct(0,{t:3,ln:'admiralty'}),false)),[200,80,2,2,8,false,false,true]);
+  assert.deepEqual(row(X.dsHbInfo(ct(5,{t:3,ln:'admiralty'}),true)),[200,95,2,2,8,false,false,true],'its blocks pay in landings, not hauls');
+  assert.deepEqual(row(X.dsHbInfo(ct(0,{t:3,ln:'abyssal'}),false)),[300,95,2,3,9,false,true,false],'a gold Salvage Port\'s haul and reach to begin with, and the trench');
+  assert.deepEqual(row(X.dsHbInfo(ct(5,{t:3,ln:'abyssal'}),false)),[350,115,2,3,9,false,true,false]);
+  assert.equal(X.dsHbInfo(ct(5,{t:3,ln:'abyssal'}),true).reach,130,'and 15 with a navy');
+  assert.ok(X.dsHbInfo(ct(5,{t:3,ln:'abyssal'}),false).hm<=X.DS_HM_MAX);
+  assert.equal(X.dsHbInfo(ct(5,{t:2,ln:'salvage'}),false).band,2,'only an Abyssal Yard reaches the trench');
+  assert.deepEqual(J(X.DS_HL_N.slice(8)),['Admiralty','Abyssal Yard']);assert.equal(X.DS_BAND_S[3],'Trench');
 });
 
 test('every Harbour\'s ship sails 5 hexes further than at first (27 Nov 2026): 60, and 4 more a block',()=>{
@@ -113,21 +128,26 @@ test('ships by name: a voyage names its ship (sh), and one from before takes the
   assert.deepEqual(f(2,[{s:0,a:5,r:2}],5),[1],'an old voyage takes ship one');
   assert.deepEqual(f(2,[{s:0,a:5,r:2},{s:1,a:6,r:2,sh:0}],5),[],'a named ship one, and the old voyage takes ship two');
   assert.deepEqual(f(2,[{s:9,a:20,r:2}],5),[0,1],'a voyage not yet sailed holds no ship');
+  /* an Abyssal Yard's three ships (13 December 2026) */
+  assert.deepEqual(f(3,[],5),[0,1,2]);
+  assert.deepEqual(f(3,[{s:0,a:5,r:2,sh:2},{s:0,a:5,r:2,sh:0}],5),[1],'ships three and one away');
+  assert.deepEqual(f(3,[{s:0,a:5,r:2},{s:0,a:5,r:2}],5),[2],'two old voyages take ships one and two');
 });
-test('the ports a player chose: two home ports or none, and the rule (the best haul unless set)',()=>{
+test('the ports a player chose: a home port for each ship (three with an Abyssal Yard) or none, and the rule (the best haul unless set)',()=>{
   const P=x=>JSON.parse(JSON.stringify(sctx.F.dsPrefs(x)));
-  assert.deepEqual(P(null),{p:[null,null],r:'h'});
-  assert.deepEqual(P({shp:{p:[5,'x'],r:'f'}}),{p:[5,null],r:'f'});
-  assert.deepEqual(P({shp:{p:[-1,7],r:'zz'}}),{p:[null,7],r:'h'});
-  assert.deepEqual(P({shp:'nonsense'}),{p:[null,null],r:'h'});
-  assert.deepEqual(P({dsp:{ads:[{c:'want',x:'An ad'}]}}),{p:[null,null],r:'h'},'the Dispatch\'s classifieds (n.dsp) are not read as ports');
+  assert.deepEqual(P(null),{p:[null,null,null],r:'h'});
+  assert.deepEqual(P({shp:{p:[5,'x'],r:'f'}}),{p:[5,null,null],r:'f'});
+  assert.deepEqual(P({shp:{p:[-1,7],r:'zz'}}),{p:[null,7,null],r:'h'});
+  assert.deepEqual(P({shp:{p:[5,6,7,8],r:'c'}}),{p:[5,6,7],r:'c'},'three ships, three home ports, no more');
+  assert.deepEqual(P({shp:'nonsense'}),{p:[null,null,null],r:'h'});
+  assert.deepEqual(P({dsp:{ads:[{c:'want',x:'An ad'}]}}),{p:[null,null,null],r:'h'},'the Dispatch\'s classifieds (n.dsp) are not read as ports');
 });
 
 test('the share by place: 30, 25, 20, 15 and 10% of the five, times the harbour',()=>{
   assert.deepEqual(J(X.DS_PLACE.slice(1).map(v=>v/5)),[0.3,0.25,0.2,0.15,0.1]);
   assert.equal(X.dsMult(200,1),3);assert.equal(X.dsMult(145,3),1.45);assert.equal(X.dsMult(100,5),0.5);
   assert.equal(X.dsMult(undefined,3),1,'an old voyage without a multiplier hauls ×1');
-  assert.equal(X.dsMult(9999,3),3,'and none hauls more than ×3');
+  assert.equal(X.dsMult(9999,3),3.5,'and none hauls more than ×3.5 (an Abyssal Yard at gold III, since 13 December 2026)');
 });
 
 test('the Grand Port: three lines, each starting at a gold Harbour\'s food and goods',()=>{
@@ -140,8 +160,8 @@ test('the Grand Port: three lines, each starting at a gold Harbour\'s food and g
 
 test('the record: a voyage keeps its harbour, multiplier, level and curio; the levels match the statistics',()=>{
   const norm=section('function flNorm(a){','\nNORM_HOOKS.push');
-  assert.match(norm,/o\.hb=e\.hb;o\.hm=/);assert.match(norm,/\^td-\[a-z\]\{2,16\}\$/);
-  assert.equal(X.DS_HL_N.length,DS_LEVELS,'eight Harbour levels, here and in the admin portal');
+  assert.match(norm,/o\.hb=e\.hb;o\.hm=/);assert.match(norm,/\^t\[dt\]-\[a-z\]\{2,16\}\$/);
+  assert.equal(X.DS_HL_N.length,DS_LEVELS,'ten Harbour levels (eight before tier III), here and in the admin portal');
   assert.match(source,/DS_CURIOS=\['td-doubloon'/);
 });
 
@@ -149,12 +169,12 @@ test('the admin portal counts hauls by the Harbour and the depth, and who sailed
   const DAY=864e5,now=Date.parse('2026-11-26T12:00:00Z');
   const r1={tly:{ds:5,'ds:h0':2,'ds:h5':2,'ds:h7':1,'ds:b0':3,'ds:b2':2,'ds:leg':1,'ds:abyss:leg':1},fl:[{k:'a',hb:12},{k:'b'}]},r2={tly:{flk:3}};
   const m1=rowMore(r1,now),m2=rowMore(r2,now);
-  assert.deepEqual(m1.ds,{n:5,h:[2,0,0,0,0,2,0,1],b:[3,0,2],leg:1,al:1});assert.equal(m1.dsv,1);
+  assert.deepEqual(m1.ds,{n:5,h:[2,0,0,0,0,2,0,1,0,0],b:[3,0,2,0],leg:1,al:1});assert.equal(m1.dsv,1);
   assert.equal(m2.ds,null);assert.equal(m2.dsv,0);
   const row=(id,x)=>({id,reg:'meridian',t:now-DAY,founded:now-9*DAY,f:[],f2:[],pol:[],ach:[],dd:null,...x});
   const g={at:now,rows:[row('a',m1),row('b',m2),row('c',{...m1,t:now-40*DAY})]};
   const m={health:[],bugs:[],tickets:[],posts:[],alliances:[]};
   const S=moreSummary(g,m,'',now).content.ds;
-  assert.equal(S.nations,2);assert.equal(S.hauls,10);assert.deepEqual(S.h,[4,0,0,0,0,4,0,2]);assert.deepEqual(S.b,[6,0,4]);
+  assert.equal(S.nations,2);assert.equal(S.hauls,10);assert.deepEqual(S.h,[4,0,0,0,0,4,0,2,0,0]);assert.deepEqual(S.b,[6,0,4,0]);
   assert.equal(S.leg,2);assert.equal(S.al,2);assert.equal(S.sailing,1,'only the nation active this month');
 });

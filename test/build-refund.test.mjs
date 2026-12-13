@@ -96,7 +96,7 @@ test('the build, queue and quick-first-building paths keep the price, and the sa
   assert.match(fn('startBuild'), /c\.b\.push\(\{k:key,s:now,d:now\+regMs\(ms\),p:cost\}\)/);
   assert.match(fn('c3Queue'), /c\.b\.push\(\{k:key,s,d:s\+regMs\(ms\),p:cost\}\)/);
   assert.match(fn('ffbStart'), /c\.b\.push\(\{k:key,s:now,d:now\+regMs\(FFB_MS\),p:cost\}\)/);
-  assert.match(fn('cxUpgrade'), /p:q\.cost\}/);
+  assert.match(fn('cxUpgrade'), /p:q\.cost,\.\.\.\(q\.gold>0\?\{g:q\.gold\}:\{\}\)\}/);
   assert.match(fn('cxWall'), /p:q\.cost\}/);
   assert.match(html, /if\(o\.d>Date\.now\(\)\)\{const p=paidClean\(b\.p,bCost\(null,b\.k\)\);if\(p\)o\.p=p;\}/);
   assert.match(fn('c3AbandonPlan'), /bPaid\(n,b\)/);
