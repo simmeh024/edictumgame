@@ -571,7 +571,7 @@ function mprSideTop(){return `<div class="mpr-sidetop">${mprGoBox()}<button type
 function mprUnfold(){return `<div class="mpr-unfold"><button type="button" class="mpr-unf-b" data-act="mpr-fold" data-v="0" title="Show the details panel"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg>Details</button><button type="button" class="mpr-unf-s" data-act="mpr-find" aria-label="Go to a place" title="Go to a place (/)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></div>`;}
 
 /* ───────── what the Delegate's chair brings (29 Nov 2026): a letter of appointment, a daily stipend, the Delegate's
-   Residence, diplomatic weight, honours (a sash on the banner, Delegate Emeritus, the Hall of Delegates) and the
+   Residence, diplomatic weight, honours (the Delegate's stamp on the banner, Delegate Emeritus, the Hall of Delegates) and the
    Dispatch's Delegate Watch. The chair is the Assembly's (S.civic.D, the server's); the nation keeps its own terms in
    n.dlh [{t, r, e}] (start, region, end) for the Residence and the title, and the days it was paid in n.dlp ───────── */
 const DL_PAY_MAX=150,DL_EMERITUS=15*DAY,DL_RES_LV=[1,3,6],DL_EMB=0.8,DL_TREATY=5;
@@ -630,7 +630,7 @@ function asmLetterHTML(){
       ${row('A seat at the Council','You sit for the region at the World Assembly Council.','go','council','The Council')}
     </ul>
     <p class="lbl">What the chair brings</p>
-    <ul class="dl-gets"><li>A stipend of ${fmt0(pay)} goods a day from the Assembly’s purse, while you hold the chair.</li><li>The Delegate’s Residence, which you may build in any city: culture and tourism, and a level more after ${DL_RES_LV[1]} terms and after ${DL_RES_LV[2]}. It stays yours when the chair passes on.</li><li>Diplomatic weight: embassies cost ${Math.round((1-DL_EMB)*100)}% less to build, their goodwill grows faster, and computer nations need ${DL_TREATY} less affinity to sign a treaty with you.</li><li>A sash on your banner, and after ${Math.round(DL_EMERITUS/DAY)} days in the chair in one go, the title Delegate Emeritus for good.</li></ul>
+    <ul class="dl-gets"><li>A stipend of ${fmt0(pay)} goods a day from the Assembly’s purse, while you hold the chair.</li><li>The Delegate’s Residence, which you may build in any city: culture and tourism, and a level more after ${DL_RES_LV[1]} terms and after ${DL_RES_LV[2]}. It stays yours when the chair passes on.</li><li>Diplomatic weight: embassies cost ${Math.round((1-DL_EMB)*100)}% less to build, their goodwill grows faster, and computer nations need ${DL_TREATY} less affinity to sign a treaty with you.</li><li>The Delegate’s stamp on your banner, and after ${Math.round(DL_EMERITUS/DAY)} days in the chair in one go, the title Delegate Emeritus for good.</li></ul>
     <p class="hint">The chair is yours until another member has ${ASM_DGAP} endorsements more than you. The Delegate Watch in the paper reports on what you do with it.</p>
     <div class="row"><button class="btn" data-act="dl-close">To work</button></div></div>`;
 }
@@ -673,8 +673,9 @@ emStage=(f=>function(m){const B=f.apply(this,arguments);if(B&&B.m&&asmIamDel())B
 emDrift=(f=>function(m,cur,L,recip,now){return f.call(this,m,cur,L,recip||asmIamDel(),now);})(emDrift);
 repNeedOf=(f=>function(id){return f.apply(this,arguments)-(id===myId()&&asmIamDel()?DL_TREATY:0);})(repNeedOf);
 repNeedNote=(f=>function(id){const t=f.apply(this,arguments);return id===myId()&&asmIamDel()?t+` (${DL_TREATY} less while you hold the Delegate’s chair)`:t;})(repNeedNote);
-/* ── honours: the sash on the banner, Delegate Emeritus, and the chair's perks on the chair tab ── */
-hero=(f=>function(n,opt){const h=f.apply(this,arguments);try{const id=(opt&&opt.id)||(n===S.nation?myId():'');if(id&&!n.npc&&heroDelegate(Date.now())===id)return h.replace('class="hero id-sec','class="hero id-sec del-sash');}catch(e){}return h;})(hero);
+/* ── honours: Delegate Emeritus, and the chair's perks on the chair tab. The banner marks the Delegate with its stamp
+   (heroStamps). A gold sash used to lie across the banner's flag too; it hid the flag, and a player took it for a
+   plank that no change of flag would shift (bug report VIT-MVAKK), so it was taken away on 13 Dec 2026 ── */
 UNLOCKS['t-emeritus']={k:'title',n:'Delegate Emeritus',src:'asm'};
 UNLOCK_SOURCES.push({earned:n=>{try{return n&&!n.npc&&dlFull(n,Date.now())?['t-emeritus']:[];}catch(e){return [];}},
   how:id=>id==='t-emeritus'?`Hold the Delegate’s chair of your Regional Assembly for ${Math.round(DL_EMERITUS/DAY)} days in one go.`:null});
@@ -722,7 +723,7 @@ HELP_EXT.push({k:'delegate',t:'The Delegate of the Assembly',body:()=>`<p>The pl
   <li><b>Emergency sessions.</b> Once a week it may put a waiting proposal to a vote of one day; what passes enters the rulebook when the cycle closes.</li>
   <li><b>The cabinet.</b> A Vice-Delegate stands in while the Delegate is away for three days; an Envoy speaks for the region at the World Assembly Council; a Herald posts the message and names the paper.</li>
 </ul>
-  <p>The chair brings a stipend of up to ${DL_PAY_MAX} goods a day, the Delegate’s Residence (culture and tourism, more after ${DL_RES_LV[1]} and ${DL_RES_LV[2]} terms), cheaper embassies, readier computer nations, a sash on the banner and, after ${Math.round(DL_EMERITUS/DAY)} days in the chair in one go, the title Delegate Emeritus. The Dispatch’s Delegate Watch reports on what the chair does.</p>`});
+  <p>The chair brings a stipend of up to ${DL_PAY_MAX} goods a day, the Delegate’s Residence (culture and tourism, more after ${DL_RES_LV[1]} and ${DL_RES_LV[2]} terms), cheaper embassies, readier computer nations, the Delegate’s stamp on the banner and, after ${Math.round(DL_EMERITUS/DAY)} days in the chair in one go, the title Delegate Emeritus. The Dispatch’s Delegate Watch reports on what the chair does.</p>`});
 /* Keep the moderator preview in moderator pages even when a URL names an admin-only page. */
 shell=(f=>function(){if(modPreview()&&typeof S.view==='string'&&S.view.startsWith('admin')&&!MOD_VIEWS.includes(S.view))return admShell('admin-reports','<p class="hint">Choose a moderator page from the menu.</p>');return f.apply(this,arguments);})(shell);
 
