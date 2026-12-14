@@ -79,6 +79,10 @@ async function clean() {
   for (const r of await real.collection(X.CA_X_COL).listDocuments()) await real.recursiveDelete(r);
   for (const id of RX) { await real.doc('shop/' + id).delete(); await real.doc('finery/' + id).delete(); }
   for (const t of PAID) { await real.doc('shopTx/' + t).delete(); await real.doc('shopCheckouts/' + t).delete(); }
+  /* and the log of every press: a press's id is the same for the same parts and dry run within ten seconds, so a test
+     that presses what an earlier one pressed a moment before would read that one's entries too */
+  for (const d of (await real.collection('adminAudit').where('action', 'in', ['ca_golive_pressed', 'ca_golive_scheduled', 'ca_golive_done', 'ca_golive_failed', 'ca_golive_cancelled',
+    'ca_export_made', 'ca_export_failed', 'ca_export_deleted', 'ca_restore', 'ca_restore_again', 'ca_restore_done', 'ca_restore_failed', 'ca_back_again', 'ca_back_done', 'ca_back_failed']).get()).docs) await d.ref.delete();
   /* each test reads the log of its own parts: what earlier tests logged for them goes */
   for (const d of (await real.collection('adminAudit').where('target', 'in', Object.keys(G.CA_PARTS)).get()).docs) await d.ref.delete();
   G.caForget();
