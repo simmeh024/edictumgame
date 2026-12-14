@@ -1,0 +1,5 @@
+/* Forbidden Reach: the scenarios page (game/lazy/frscen.js; part 0, PR 13, #776) */
+.frs .frs-card{border-top:1px solid var(--line,#ddd);padding-top:16px;margin-top:18px}
+.frs .frs-row{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0}
+.frs .frs-row .field{flex:1 1 220px;min-width:0;margin:0}
+.frs .frs-row select{width:100%}

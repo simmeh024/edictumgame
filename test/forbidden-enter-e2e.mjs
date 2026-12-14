@@ -16,7 +16,7 @@
 // Deploy does with firebase.forbidden.json.
 //   npm run test:forbidden-enter
 import { readFileSync } from 'node:fs';
-import { player, open, ready, found, nav, until, check, finish, setClaims, text, clearEmulators, nationDoc, localNation, restGet, sleep, OUT, FS_HOST, PROJECT } from './lib.mjs';
+import { player, open, ready, found, nav, until, check, finish, setClaims, text, clearEmulators, nationDoc, localNation, restGet, sleep, dpTab, settle, OUT, FS_HOST, PROJECT } from './lib.mjs';
 import { OUT as WALL } from '../tools/forbidden-rules.mjs';
 import { fileURLToPath } from 'node:url';
 import { serverBuildOf } from '../functions/build-id.js';
@@ -745,5 +745,81 @@ const log9 = (st9.log?.arrayValue?.values || []).map(v => v.mapValue.fields.x.st
 check('the staff record moved to the Reach with it: pull request, owner, priority, and the log with the train on it', Number(st9.pr?.integerValue) === 1081 && st9.own?.stringValue === uidO
   && st9.priority?.stringValue === 'High' && log9.includes('linked pull request #1081') && log9.some(x => /put it on the train/.test(x)), JSON.stringify({ keys: Object.keys(st9), log9 }));
 check('and the real world’s records still hold no such report', !(await defGet('bugs/' + OLD)));
+
+/* ───────── 13: scenario buttons (part 0, PR 13; #776) ─────────
+   A tester sets a situation up at once with one of the Reach's computer nations, from the banner's Scenarios: a war, a
+   siege of their capital and a pact (functions/fr-scenario.js; the page is game/lazy/frscen.js). Last, so the war it
+   starts is no part of anything above */
+check('the tester goes back into the Reach for the scenarios', await press(P, '.side-foot .fr-sw [data-v="fr"]', 'the switch in'));
+await ready(P);
+await until(async () => (await reg(P)) === FR && (await who(P)).nation === 'Testerland', 30000);
+check('the banner offers every tester the scenarios', await until(async () => !!(await P.$('.fr-bar [data-act="frs-go"]')), 15000), await bar(P));
+check('whose page the game has not fetched yet', await P.evaluate(() => !(window.EdictumLazy && window.EdictumLazy.frscen)));
+await P.click('.fr-bar [data-act="frs-go"]');
+check('a page of their own, with the three scenarios', await until(async () => (await view(P)) === 'frscen' && (await P.$$('.frs-card')).length === 3, 20000), await text(P, 'main'));
+check('fetched from a long-cached file of its own', await P.evaluate(() => [...document.scripts].some(s => /\/assets\/lazy-frscen\.[0-9a-f]{10}\.js$/.test(s.src))));
+const npcOpts = await P.$$eval('#frs-npc-war option', os => os.map(o => o.value));
+check('every one of the Reach’s computer nations to choose from', npcOpts.length === 31 && npcOpts.every(v => /^npc-forbidden-/.test(v)), npcOpts.join(' '));
+const foe = npcOpts[0], friend = npcOpts[npcOpts.length - 1];
+await P.selectOption('#frs-npc-war', foe);
+await P.click('[data-act="frs-run"][data-k="war"]');
+check('Start a war with me: the page says the computer nation declares war', await until(async () => /declares war on Testerland/.test(await text(P, '[data-frs-msg="war"]')), 20000), await text(P, '.frs'));
+check('and the tester’s game takes it at once: at war, declared by the computer nation, with a line in the record', await until(() => P.evaluate(id => {
+  const n = G.S.nation, w = n.wars && n.wars[id]; return !!w && w.by === 1 && (n.log || []).some(l => l.k === 'npcwar' && l.a === id);
+}, foe), 20000), JSON.stringify(await P.evaluate(id => G.S.nation.wars && G.S.nation.wars[id], foe)));
+const scenG = ((await frGet('frGrant/' + frUid)) || {}).fields;
+check('a grant in the Reach’s database, and none in the real world’s', !!scenG && scenG.g.arrayValue.values.some(v => v.mapValue.fields.k.stringValue === 'war' && v.mapValue.fields.npc.stringValue === foe)
+  && (await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/frGrant/${frUid}`, { headers: OWNER })).status === 404);
+await P.click('[data-act="frs-run"][data-k="war"]');
+check('pressed again, it says the war is on already', await until(async () => /at war with you already/.test(await text(P, '[data-frs-msg="war"]')), 20000), await text(P, '[data-frs-msg="war"]'));
+/* a test nation founded in the Reach leaves its capital's place to the first edict, as any new nation does: no capital,
+   no siege, and the page says so; settled, there is one to besiege */
+await P.selectOption('#frs-npc-siege', foe);
+if (await P.evaluate(() => window.EDICTUM_PROBE.frScen().cap() < 0)) {
+  await P.click('[data-act="frs-run"][data-k="siege"]');
+  check('Besiege my capital, with no capital on the map yet: the page says so', await until(async () => /Your capital is not on the map yet/.test(await text(P, '[data-frs-msg="siege"]')), 10000), await text(P, '[data-frs-msg="siege"]'));
+  await settle(P);
+  await goTo(P, 'frscen');
+  await until(async () => (await view(P)) === 'frscen' && !!(await P.$('#frs-npc-siege')), 15000);
+  await P.selectOption('#frs-npc-siege', foe);
+}
+await P.click('[data-act="frs-run"][data-k="siege"]');
+check('Besiege my capital: laid by the computer nation at war with them', await until(async () => /has laid siege to/.test(await text(P, '[data-frs-msg="siege"]')), 20000), await text(P, '[data-frs-msg="siege"]'));
+const sieged = await until(async () => {
+  const r = await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/forbidden/documents:runQuery`, { method: 'POST', headers: OWNER,
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'sieges' }], where: { fieldFilter: { field: { fieldPath: 'd' }, op: 'EQUAL', value: { stringValue: frUid } } } } }) });
+  const rows = (await r.json()).filter(x => x.document).map(x => x.document.fields);
+  return rows.find(f => f.a.stringValue === foe && f.st.stringValue === 'on') || null;
+}, 15000);
+const capCell = await P.evaluate(() => window.EDICTUM_PROBE.frScen().cap());
+check('the siege is in the Reach’s database, of the test nation’s capital as it stands', !!sieged && sieged.c.integerValue === String(capCell), JSON.stringify({ sieged, capCell }));
+await goTo(P, 'nation');
+check('and the game shows it, with a notice on the Overview that says it makes no final assault', await until(async () => !!(await P.$('.wr-siege-n'))
+  && /has laid siege to .*makes no final assault: the siege lifts at/.test(await text(P, '.wr-siege-n')), 25000), (await text(P, 'main')).slice(0, 400));
+await goTo(P, 'frscen');
+await until(async () => (await view(P)) === 'frscen' && !!(await P.$('#frs-npc-pact')), 15000);
+await P.selectOption('#frs-npc-pact', friend);
+await P.click('[data-act="frs-run"][data-k="pact"]');
+check('Offer me a pact: the computer nation offers a non-aggression pact', await until(async () => /offers you a non-aggression pact/.test(await text(P, '[data-frs-msg="pact"]')), 20000), await text(P, '[data-frs-msg="pact"]'));
+await P.click('[data-act="frs-dp"]');
+await until(async () => (await view(P)) === 'diplomacy', 15000);
+await dpTab(P, 'treaties');
+const tidP = 'nap_' + (frUid < friend ? frUid + '_' + friend : friend + '_' + frUid);
+check('the offer waits on the Diplomacy page, under Treaties', await until(async () => !!(await P.$(`[data-act="dp-ty-yes"][data-id="${tidP}"]`)), 20000), (await text(P, 'main')).slice(0, 500));
+await P.screenshot({ path: OUT + '/forbidden-scenario-pact.png', fullPage: true });
+await P.click(`[data-act="dp-ty-yes"][data-id="${tidP}"]`);
+check('and the tester signs it: in force', await until(async () => (await frGet('treaties/' + tidP))?.fields?.st?.stringValue === 'active', 20000), JSON.stringify((await frGet('treaties/' + tidP))?.fields || null));
+await goTo(P, 'frscen');
+await until(async () => (await view(P)) === 'frscen' && !!(await P.$('#frs-npc-war')), 15000);
+await P.screenshot({ path: OUT + '/forbidden-scenarios.png', fullPage: true });
+check('the computer nations now say what stands between them and the tester', await until(() => P.$eval('#frs-npc-war', (s, [a, b]) => {
+  const t = v => [...s.options].find(o => o.value === v)?.textContent || ''; return /at war with you/.test(t(a)) && /a pact binds you/.test(t(b));
+}, [foe, friend]), 15000), await P.$eval('#frs-npc-war', s => [...s.options].map(o => o.textContent).join(' | ')));
+await goTo(P, 'forbidden');
+await until(async () => (await view(P)) === 'forbidden' && !!(await P.$('[data-act="fbr-leave"]')), 15000);
+check('the tester goes home after the scenarios', await press(P, '[data-act="fbr-leave"]', 'the way home'));
+await ready(P);
+await until(async () => (await who(P)).uid === uidP, 25000);
+check('and at home there is no Scenarios button, nor the page in the menu', !(await P.$('[data-act="frs-go"]')) && !(await P.$('.nav [data-v="frscen"]')));
 
 await finish();

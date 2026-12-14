@@ -12,7 +12,8 @@ import { RS_N, RS_LIC, rsLicFee, rsKnows, rsOpenLab } from './research-rules.js'
    notice, or break it at once: a broken treaty stays on the breaker's record for a month, and no computer nation signs
    with a recent breaker. The referee (functions/index.js) refuses a battle between the two sides of a live
    non-aggression pact or joint training, readies an army sooner for its joint training and holds the odds to a broken
-   one's edge; the game applies the rest, and the goodwill a breaker loses. */
+   one's edge; the game applies the rest, and the goodwill a breaker loses. A computer nation offers one only in a
+   Forbidden Reach scenario (functions/fr-scenario.js), and the player answers it as a player's offer. */
 const isId = v => typeof v === 'string' && /^[\w-]{1,128}$/.test(v);
 const isUid = v => isId(v) && !v.startsWith('npc-');
 const isTid = v => typeof v === 'string' && /^(nap|trade|research|drill)_[\w-]{1,128}_[\w-]{1,128}$/.test(v);
@@ -99,6 +100,16 @@ async function trAnswer(db, who, d) {
     const { tid, ref, T } = await loadTreaty(tx, db, d);
     if (!T || T.st !== 'offered' || T.b !== who.uid) refuse('tr_gone', 'That offer is no longer there.');
     if (!d.yes) { tx.delete(ref); return { ok: true }; }
+    /* a computer nation's offer: only a Forbidden Reach scenario makes one (functions/fr-scenario.js), and a computer
+       nation has no record to read; it signs nothing while at war, as when a player offers it one */
+    const npc = T.npc === true ? NPC.get(T.a) : null;
+    if (npc) {
+      if (npc.reg !== regOf(e) || warWithNpc(e.n, T.a)) { tx.delete(ref); return { ok: false, why: 'gone' }; }
+      const mine = await partyTo(tx, db, who.uid);
+      full(mine, who.uid, T.k, now, tid);
+      tx.update(ref, { st: 'active', at: now, f: founded(e.n) ? { [who.uid]: founded(e.n) } : {} });
+      return { ok: true, signed: true };
+    }
     const ps = await tx.get(db.doc('nations/' + T.a)), P = nationJSON(ps);
     if (!ps.exists || (ps.get('reg') || '') !== regOf(e) || trVoid(T, { [T.a]: P })) { tx.delete(ref); return { ok: false, why: 'gone' }; }
     const [mine, theirs] = await Promise.all([partyTo(tx, db, who.uid), partyTo(tx, db, T.a)]);
