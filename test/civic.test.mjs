@@ -2467,6 +2467,40 @@ test('Alliance roles: pinned orders, a defence pact’s war planner and War Ches
   assert.deepEqual((await allianceOf(cu.aid)).fh, { m: rv.m, id: g.uid });
 });
 
+test('Alliance events in the Almanac: the leader, the Second and the Herald post them, members answer, the channel takes the card', async () => {
+  const f = await player(true, true), b = await player(true, true), c = await player(true, true), out = await player(true, true);
+  const { aid } = await civic(f, { op: 'alFound', name: 'Almanac ' + al8(), ty: 'def', acc: 'open' });
+  for (const p of [b, c]) await civic(p, { op: 'alRequest', aid });
+  await civic(f, { op: 'alRole', aid, id: b.uid, r: 'x' });
+  const at = Date.now() + 2 * 3600000;
+  /* a member does not post one; an officer does, and the list comes back whole */
+  await assert.rejects(civic(c, { op: 'alEvent', aid, t: 'Picnic', at }), e => e.status === 'PERMISSION_DENIED');
+  await assert.rejects(civic(out, { op: 'alEvent', aid, t: 'Picnic', at }), e => e.status === 'PERMISSION_DENIED');
+  await rejects(civic(b, { op: 'alEvent', aid, t: 'Too soon', at: Date.now() + 60000 }), 'al_event');
+  const r = await civic(b, { op: 'alEvent', aid, t: 'Muster at the ford', l: 'Bring boats', at });
+  assert.match(r.i, /^[a-z0-9]{8}$/); assert.equal(r.e.length, 1);
+  let E = (await db.doc('alliances/' + aid + '/priv/events').get()).data().e;
+  assert.deepEqual([E[0].t, E[0].l, E[0].at, E[0].by], ['Muster at the ford', 'Bring boats', at, b.uid]);
+  /* members answer; one outside the alliance cannot */
+  assert.equal((await civic(c, { op: 'alEventGo', aid, i: r.i, on: true })).n, 1);
+  assert.equal((await civic(f, { op: 'alEventGo', aid, i: r.i, on: true })).n, 2);
+  await assert.rejects(civic(out, { op: 'alEventGo', aid, i: r.i, on: true }), e => e.status === 'PERMISSION_DENIED');
+  assert.equal((await civic(f, { op: 'alEventGo', aid, i: r.i, on: false })).n, 1);
+  await rejects(civic(c, { op: 'alEventGo', aid, i: 'nosuch12', on: true }), 'al_event');
+  /* the leader changes it: the answers stay; then removes it */
+  await civic(f, { op: 'alEvent', aid, i: r.i, t: 'Muster at the bridge', at: at + 3600000 });
+  E = (await db.doc('alliances/' + aid + '/priv/events').get()).data().e;
+  assert.equal(E[0].t, 'Muster at the bridge'); assert.ok(E[0].p[c.uid]); assert.equal(E[0].ed, f.uid);
+  /* the channel takes the Almanac's card */
+  const { id: pid } = await civic(b, { op: 'alPost', aid, x: 'Almanac: Muster at the bridge', cd: { k: 'alm', t: 'Muster at the bridge', at: at + 3600000, ky: 'alev:' + aid + ':' + r.i, go: 'diplomacy', sc: 'alliance', extra: 1 } });
+  assert.deepEqual((await db.doc('alliances/' + aid + '/chat/' + pid).get()).data().cd, { k: 'alm', t: 'Muster at the bridge', at: at + 3600000, ky: 'alev:' + aid + ':' + r.i, go: 'diplomacy', sc: 'alliance' });
+  await assert.rejects(civic(b, { op: 'alPost', aid, x: 'x', cd: { k: 'alm', t: '', at } }), e => e.status === 'INVALID_ARGUMENT');
+  assert.deepEqual((await civic(f, { op: 'alEvent', aid, i: r.i, del: true })).e, []);
+  /* a region's events: only its Delegate and cabinet post them */
+  await rejects(civic(c, { op: 'rgEvent', t: 'Region fair', at }), 'alm_not_officer');
+  await rejects(civic(c, { op: 'rgEventGo', i: 'nosuch12', on: true }), 'alm_event');
+});
+
 test('Alliance roles: two alliances of a type merge once both leaders agree and both memberships vote for it', async () => {
   const f1 = await player(true, true), m1 = await player(true, true), f2 = await player(true, true), t = await player(true, true);
   const A1 = (await civic(f1, { op: 'alFound', name: 'Accord ' + al8(), ty: 'research', acc: 'open' })).aid;
