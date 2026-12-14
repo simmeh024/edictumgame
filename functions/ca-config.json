@@ -20,6 +20,17 @@
       "label": "People a nation needs for its first, second, third… military base",
       "issue": 798
     },
+    "power.titles": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0,
+      "max": 1000000000000,
+      "len": [5, 5],
+      "rising": true,
+      "unit": "power",
+      "label": "Military Power Index where each title after Militia begins: Standing Army, Regional, Great, Super, Hyperpower",
+      "issue": 790
+    },
     "drill.minutes": {
       "part": "ca1",
       "type": "int",
