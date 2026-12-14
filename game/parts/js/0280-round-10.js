@@ -600,17 +600,17 @@ function spTName(B,c){const t=spT(B,c);return t<0?'':(B.id==='moon'?SP_MOON_T:SP
 function spNoLand(B,t){return B.id==='moon'?(t===3||t===4):(t===3||t===4||t===5||t===8);}
 
 /* ── the colony buildings ── cost from the home stockpile, plus shipping (oil) and transit time */
-const SP_SHIP={moon:{oil:40,h:6},mars:{oil:90,h:18}};
+const SP_SHIP={moon:{oil:200,h:6},mars:{oil:90,h:18}};
 const SP_BLDS={
   moon:{
-    hd:{n:'Habitat Dome',d:'Room for 1.2 million more people (1.6 million in a rille’s lava tube).',cost:{iron:90,goods:60},h:20,cap:1.2,capT:{5:1.6},ic:'dome'},
-    rs:{n:'Regolith Smelter',d:'Iron +4 a day at home once the colony has 20 million people (1.6 at first). Up to eight per colony.',cost:{goods:50,food:30},h:12,inc:{iron:4},no:[6],max:8,ic:'chimney'},
-    he:{n:'Helium-3 Extractor',d:'Oil +5 a day at home once the colony has 20 million people (2 at first): a clean fuel, mined from the maria. Up to eight per colony.',cost:{iron:70,goods:40},h:16,inc:{oil:5},on:[1,5],max:8,ic:'derrick'},
-    im:{n:'Ice Mine',d:'Water from a crater that never sees the Sun: growth +0.1 a day and room for 0.4 million.',cost:{iron:100,goods:60},h:24,gr:0.1,cap:0.4,on:[6],ic:'ice'},
-    sa:{n:'Solar Array',d:'Expansion points +0.5 a day (+1 on the polar uplands, where the Sun never sets).',cost:{iron:60,goods:40},h:10,ep:0.5,epT:{7:1},ic:'solar'},
-    md:{n:'Mass Driver',d:'Halves the shipping cost and time of everything you build here, and ships goods home: +3 a day once the colony has 20 million people.',cost:{iron:200,goods:120},h:36,inc:{goods:3},one:1,ic:'rail'},
-    ob:{n:'Observatory',d:'Science +3 and Culture +1 at home when completed. The far side is wonderfully quiet.',cost:{goods:120,iron:60},h:24,once:{sci:3,culture:1},one:1,ic:'dish'},
-    sp:{n:'Starport',d:'Opens Mars when completed. Needs 75 million people on the Moon.',cost:{iron:300,oil:150,goods:300},h:48,one:1,req:75,on:[0,1,2],ic:'rocket'}
+    hd:{n:'Habitat Dome',d:'Room for 1.2 million more people (1.6 million in a rille’s lava tube).',cost:{iron:450,goods:300},h:20,cap:1.2,capT:{5:1.6},ic:'dome'},
+    rs:{n:'Regolith Smelter',d:'Iron +4 a day at home once the colony has 20 million people (1.6 at first). Up to eight per colony.',cost:{goods:250,food:150},h:12,inc:{iron:4},no:[6],max:8,ic:'chimney'},
+    he:{n:'Helium-3 Extractor',d:'Oil +5 a day at home once the colony has 20 million people (2 at first): a clean fuel, mined from the maria. Up to eight per colony.',cost:{iron:350,goods:200},h:16,inc:{oil:5},on:[1,5],max:8,ic:'derrick'},
+    im:{n:'Ice Mine',d:'Water from a crater that never sees the Sun: growth +0.1 a day and room for 0.4 million.',cost:{iron:500,goods:300},h:24,gr:0.1,cap:0.4,on:[6],ic:'ice'},
+    sa:{n:'Solar Array',d:'Expansion points +0.5 a day (+1 on the polar uplands, where the Sun never sets).',cost:{iron:300,goods:200},h:10,ep:0.5,epT:{7:1},ic:'solar'},
+    md:{n:'Mass Driver',d:'Halves the shipping cost and time of everything you build here, and ships goods home: +3 a day once the colony has 20 million people.',cost:{iron:1000,goods:600},h:36,inc:{goods:3},one:1,ic:'rail'},
+    ob:{n:'Observatory',d:'Science +3 and Culture +1 at home when completed. The far side is wonderfully quiet.',cost:{goods:600,iron:300},h:24,once:{sci:3,culture:1},one:1,ic:'dish'},
+    sp:{n:'Starport',d:'Opens Mars when completed. Needs 75 million people on the Moon.',cost:{iron:1500,oil:750,goods:1500},h:48,one:1,req:75,on:[0,1,2],ic:'rocket'}
   },
   mars:{
     pt:{n:'Pressurised Township',d:'Room for 1.2 million more people (1.6 million on a canyon floor, out of the wind).',cost:{iron:100,goods:70},h:22,cap:1.2,capT:{2:1.6},ic:'dome'},
