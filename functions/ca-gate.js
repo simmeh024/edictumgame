@@ -58,7 +58,9 @@ const each = f => Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k =
 /* what each part adds, for the dark checks (test/ca-dark.test.mjs, the browser suite ca-dark): the callable ops it adds
    (refused outside the Forbidden Reach while the part is off), and the fields it adds to a nation's record. Its page
    markers are data-ca="<part>" on its UI, in the game */
-export const CA_OPS = each(() => []);
+/* the ops by part: ca1's resolver (functions/ca-resolver.js, #792) */
+const OPS_OF = { ca1: ['caResolve'] };
+export const CA_OPS = each(k => OPS_OF[k] || []);
 export const CA_FIELDS = each(() => []);
 
 /* the feature groups, one lever each (#794): its name, the parts its features ship in, and the callable ops it adds (each

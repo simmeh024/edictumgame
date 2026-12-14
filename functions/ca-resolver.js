@@ -1,0 +1,143 @@
+/* One resolver per region (#792; docs/ca-resolver.md; idea 435).
+
+   Everything that falls due in a region (a march arriving, a siege ending, a warning) is a due event, and one resolver
+   handles them all: in order of arrival, ties by departure time, then by id (dueCmp). Each run is one transaction: it
+   reads the region's run record and the earliest events due, runs each event's handler, deletes the events it handled
+   and moves the run record on. Two runs at once (the tick and a player's request, two players, two server instances)
+   meet on the run record and the events: Firestore lets one commit, and the other runs again and finds them gone, so
+   every event is handled exactly once. It does not matter which one set it off.
+
+   It runs inside the referee callable (op caResolve, functions/index.js), so no new callable has to be deployed; the
+   tick (#793) calls the same resolveRegion.
+
+   Where it lives, in the database of whoever calls (functions/db.js: the Forbidden Reach's events in its own):
+     caDue/{id}              a due event: {reg, k, at, dep, t, u?, x?, d?}: its region, kind, when it falls due and when
+                             it set off (ms, the server's clock), when it was added; whose it is, what it is about and a
+                             small payload for its handler. Indexed by region and time (DUE_INDEX, firestore.indexes.json)
+     caRes/{reg}             the region's run record: {n, t, c, by, last: {at, dep, id}}
+     caRes/{reg}/log/{n}     each run that handled anything: {n, t, by, ev: [{id, k, u?, at, dep, ok, why?}]}
+   No client reads or writes any of them (firestore.rules); admins read them.
+
+   A kind's handler (RES_KINDS, or kinds handed in): {n, load?(tx, ev, ctx), run(tx, ev, loaded, ctx)}. Every load of a
+   run comes before every run (Firestore wants a transaction's reads before its writes), in the events' order; ctx.state
+   is shared by the run's handlers, so a later event sees what an earlier one changed (a ledger head, an army). A handler
+   refuses by throwing before it writes: the event is then dropped and its reason logged, and the run goes on.
+
+   Every run is refused (ca_off) outside the Forbidden Reach while ca1 is off. */
+import { HttpsError } from 'firebase-functions/v2/https';
+import { caOn, caParts } from './ca-gate.js';
+
+export const CA_DUE = 'caDue';
+export const CA_RES = 'caRes';
+export const RES_PART = 'ca1';
+/* events a run takes at most, and runs one call makes at most: a backlog is handled over several runs, still in order */
+export const RES_BATCH = 50, RES_RUNS = 10;
+/* the composite index the run's query needs (firestore.indexes.json): due events by region, then time */
+export const DUE_INDEX = Object.freeze({ collectionGroup: CA_DUE, queryScope: 'COLLECTION', fields: Object.freeze([
+  Object.freeze({ fieldPath: 'reg', order: 'ASCENDING' }), Object.freeze({ fieldPath: 'at', order: 'ASCENDING' }), Object.freeze({ fieldPath: 'dep', order: 'ASCENDING' })]) });
+/* the kinds of due event. Their handlers come with their features: a kind with none yet cannot be added (dueAdd) */
+export const RES_KINDS = Object.freeze({
+  arrive: Object.freeze({ n: 'a march arrives' }),     /* 1d-01, 1d-04 */
+  siege: Object.freeze({ n: 'a siege ends' }),         /* 1d-08 */
+  warn: Object.freeze({ n: 'a warning' }),             /* 1d-02, 1d-03 */
+});
+
+const has = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
+const fin = x => typeof x === 'number' && Number.isFinite(x);
+const ID = /^[A-Za-z0-9_-]{1,40}$/;
+const idOk = v => typeof v === 'string' && ID.test(v) && v !== '__proto__';
+const uidOk = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v);
+const regOk = v => typeof v === 'string' && /^[a-z][a-z0-9-]{0,39}$/.test(v);
+const bad = (why, code = 'ca_due_bad') => new HttpsError('invalid-argument', why, { code });
+
+/* the order of a region's due events: when each falls due, then when it set off, then its id */
+export function dueCmp(a, b) {
+  if (a.at !== b.at) return a.at < b.at ? -1 : 1;
+  if (a.dep !== b.dep) return a.dep < b.dep ? -1 : 1;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+export const dueKey = e => ({ at: e.at, dep: e.dep, id: e.id });
+
+/* refused (ca_off) outside the Forbidden Reach while ca1 is off */
+export function resGate(reg, parts) {
+  if (!caOn(reg, RES_PART, parts)) throw new HttpsError('failed-precondition', 'That is not open yet.', { code: 'ca_off' });
+}
+export const dueRef = (db, id) => db.doc(CA_DUE + '/' + id);
+export const resRef = (db, reg) => db.doc(CA_RES + '/' + reg);
+const handler = (kinds, k) => has(kinds, k) && kinds[k] && typeof kinds[k].run === 'function' ? kinds[k] : null;
+
+/* a due event, added in the caller's transaction or batch (w), by the server only. It never falls due before it is added
+   (at is held to now), so a run never meets an event earlier than one it already handled. → its id */
+export function dueAdd(w, db, { reg, parts, k, at, dep, u, x, d, now = Date.now(), kinds = RES_KINDS, id }) {
+  resGate(reg, parts);
+  if (!regOk(reg)) throw bad('A due event needs a region.');
+  if (!handler(kinds, k)) throw bad('No such kind of due event, or its handler is not built yet.', 'ca_due_kind');
+  if (!fin(at)) throw bad('A due event needs a time.');
+  if (dep !== undefined && !fin(dep)) throw bad('A departure is a time.');
+  if (u !== undefined && !uidOk(u)) throw bad('A due event belongs to a nation.');
+  if (x !== undefined && !idOk(x)) throw bad('A subject is a short id.');
+  if (d !== undefined && (!d || typeof d !== 'object' || Array.isArray(d) || JSON.stringify(d).length > 2000)) throw bad('A payload is a small record.');
+  if (id !== undefined && !idOk(id)) throw bad('An id is a short id.');
+  const when = Math.max(at, now), ref = id ? dueRef(db, id) : db.collection(CA_DUE).doc();
+  w.create(ref, { reg, k, at: when, dep: Math.min(dep ?? now, when), t: now, ...(u ? { u } : {}), ...(x ? { x } : {}), ...(d ? { d } : {}) });
+  return ref.id;
+}
+/* a due event called off (a march recalled), in the caller's transaction or batch */
+export function dueDrop(w, db, id) {
+  if (!idOk(id)) throw bad('An id is a short id.');
+  w.delete(dueRef(db, id));
+}
+
+/* one run: one transaction. → {n, more, ev: [{id, k, at, dep, ok, why?}], run} */
+export async function resolveRun(db, reg, { now = Date.now(), by = 'tick', parts, kinds = RES_KINDS, batch = RES_BATCH } = {}) {
+  resGate(reg, parts);
+  return db.runTransaction(async tx => {
+    const rs = await tx.get(resRef(db, reg));
+    const q = await tx.get(db.collection(CA_DUE).where('reg', '==', reg).where('at', '<=', now).orderBy('at').orderBy('dep').limit(batch));
+    if (q.empty) return { n: 0, more: false, ev: [], run: rs.exists ? rs.get('n') || 0 : 0 };
+    const evs = q.docs.map(s => ({ ...s.data(), id: s.id, ref: s.ref })).sort(dueCmp);
+    const ctx = { db, reg, now, parts, by, state: new Map() }, loaded = new Map();
+    /* every load first, in order */
+    for (const e of evs) {
+      const h = handler(kinds, e.k);
+      if (h && typeof h.load === 'function') {
+        try { loaded.set(e.id, await h.load(tx, e, ctx)); } catch (err) { loaded.set(e.id, { _err: err }); }
+      }
+    }
+    /* then every run, in order; a handler that refuses drops its event */
+    const out = [];
+    for (const e of evs) {
+      const h = handler(kinds, e.k), L = loaded.get(e.id), row = { id: e.id, k: e.k, at: e.at, dep: e.dep, ...(e.u ? { u: e.u } : {}) };
+      if (!h) row.why = 'no handler for ' + String(e.k).slice(0, 40);
+      else if (L && L._err) row.why = whyOf(L._err);
+      else {
+        try { const r = await h.run(tx, e, L, ctx); row.ok = true; if (r !== undefined) row.r = r; } catch (err) { row.why = whyOf(err); }
+      }
+      if (!row.ok) row.ok = false;
+      tx.delete(e.ref);
+      out.push(row);
+    }
+    const prev = rs.exists ? rs.data() : {}, n = (Number(prev.n) || 0) + 1, last = evs[evs.length - 1];
+    tx.set(resRef(db, reg), { n, t: now, c: (Number(prev.c) || 0) + evs.length, by, last: dueKey(last) });
+    tx.set(resRef(db, reg).collection('log').doc(String(n)), { n, t: now, by, ev: out.map(({ r, ...x }) => x) });
+    return { n: evs.length, more: evs.length >= batch, ev: out, run: n };
+  });
+}
+const whyOf = err => String((err && err.details && err.details.code) || (err && err.message) || err).slice(0, 200);
+
+/* the resolver: runs until nothing is due or runs is reached. The tick and a player's request call the same thing. Reads
+   the switches itself when parts is left out (cached 30 seconds). → {n, runs, more, ev} */
+export async function resolveRegion(db, reg, { now = Date.now(), by = 'tick', parts, kinds = RES_KINDS, runs = RES_RUNS, batch = RES_BATCH } = {}) {
+  const P = parts || await caParts(db);
+  resGate(reg, P);
+  const ev = [];
+  let i = 0, more = true;
+  while (more && i < runs) {
+    const r = await resolveRun(db, reg, { now, by, parts: P, kinds, batch });
+    i++;
+    ev.push(...r.ev);
+    more = r.more;
+    if (!r.n) break;
+  }
+  return { n: ev.length, runs: i, more, ev };
+}

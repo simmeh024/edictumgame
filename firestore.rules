@@ -1407,6 +1407,20 @@ service cloud.firestore {
       allow read: if isAdmin() || caOn(database, part);
       allow write: if false;
     }
+    // One resolver per region (functions/ca-resolver.js, docs/ca-resolver.md; #792): what falls due in each region, and
+    // each region's run record and log. The server alone reads and writes them; admins read them.
+    match /caDue/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /caRes/{reg} {
+      allow read: if isAdmin();
+      allow write: if false;
+      match /log/{n} {
+        allow read: if isAdmin();
+        allow write: if false;
+      }
+    }
     // The army ledger (functions/ca-ledger.js, docs/ca-ledger.md; #789): every change to a nation's forces, sealed by the
     // server alone with its time. Its own nation and admins read it, no client writes it: unit counts come from it and
     // never from the browser. Its pages hold the entries themselves.

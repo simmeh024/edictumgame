@@ -36,7 +36,8 @@ async function savedRec(id) {
   return sh ? Object.assign({}, ex || {}, sh) : null;
 }
 const R = await reg(P);
-check('the page has the registry: 14 parts, nothing registered yet', R.parts.length === 14 && R.ops.length === 0 && R.fields.length === 0, JSON.stringify(R));
+/* registered so far: ca1's resolver op (functions/ca-resolver.js, #792), which this page never sends in a real region */
+check('the page has the registry: 14 parts, the resolver’s op and no fields', R.parts.length === 14 && R.ops.join() === 'caResolve' && R.fields.length === 0, JSON.stringify(R));
 
 /* ── 1. every part, every region, with no switch document ── */
 const grid = await P.evaluate(regs => { const C = window.EDICTUM_PROBE.ca, K = Object.keys(C.CA_PARTS);

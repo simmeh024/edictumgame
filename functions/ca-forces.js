@@ -16,8 +16,9 @@
 
    The summary holds only what the view lists (CA_VIEWS.public): whatever else the server hands the writer (divisions,
    strengths, designs, marches) never reaches it. The title comes from the Military Power Index (the server's sum of
-   division strengths plus the Home Guard, idea 452; worked out from the ledger in #791) and the config's thresholds
-   (power.titles, functions/ca-config.json): with no thresholds set yet, the summary carries no title.
+   division strengths plus the Home Guard, idea 452: the divisions' from functions/ca-strength.js, #791; the index itself
+   in 1e-01) and the config's thresholds (power.titles, functions/ca-config.json): with no thresholds set yet, the summary
+   carries no title.
 
    Every write is refused (ca_off) outside the Forbidden Reach while ca1 is off, so nothing is written in a real region
    before the part goes live. */
