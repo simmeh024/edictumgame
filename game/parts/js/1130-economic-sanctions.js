@@ -733,7 +733,10 @@ const ofcPd=(J,r,k)=>(J&&(J.cat[k]||(J.rooms[r]&&J.rooms[r].by[k])))||null;
 const OFC_GIFT_SETS={winter:{has:n=>!!n&&Number.isInteger(n.m500)&&(n.m500&4)===4,how:'A gift to the first 500 nations',
   text:'A gift to the nations that were here when Edictum reached 500 nations: the third box of the 500-nation gift.'},
   /* and the New Year's Eve Gala, the first box of the New Year gift (n.ny27 bit 1) */
-  newyear:{has:n=>!!n&&!n.npc&&Number.isInteger(n.ny27)&&(n.ny27&1)===1,how:'A New Year gift for 2027',text:'A gift from the Edictum team for the New Year: the first box of the New Year 2027 gift.'}};
+  newyear:{has:n=>!!n&&!n.npc&&Number.isInteger(n.ny27)&&(n.ny27&1)===1,how:'A New Year gift for 2027',text:'A gift from the Edictum team for the New Year: the first box of the New Year 2027 gift.'},
+  /* and Willow Street, the reward of the citizens' story Letters from Willow Street once all three acts are finished
+     (wsAct3Done); tier: the word on its card instead of Gift */
+  willow:{has:n=>!!n&&!n.npc&&typeof wsAct3Done==='function'&&wsAct3Done(n),how:'Finish Letters from Willow Street',text:'The office of the street that wrote to its government: earned by finishing all three acts of Letters from Willow Street.',tier:'Story'}};
 const ofcHasSet=(n,s)=>OFC_GIFT_SETS[s]?OFC_GIFT_SETS[s].has(n):!!(n&&n.ach&&OFC_SETS[s]&&n.ach[OFC_SETS[s]]);
 const ofcLk=(n,o)=>!!(o&&((o.lock&&!ofcHasSet(n,o.lock))||(o.ed&&!ofcEdHas(n,o.ed))||(o.m4&&!ofcM4Has(n))));
 /* what NORM keeps of a nation's arrangement */
@@ -1029,12 +1032,12 @@ function ofeTabBody(n){
   const own=(act,on,lbl)=>`<button type="button" class="ofe-it ofe-own${on?' on':''}" data-ofe="${act}" data-v="" aria-pressed="${on}"><span class="ofe-ownp" aria-hidden="true">${esc(OFC_ROOMS[d.r][0])}</span><span class="ofe-cap">${esc(lbl)}</span>${on?'<span class="ofe-use">In use</span>':''}</button>`;
   const t=OFE.tab;
   if(t==='sets'){
-    const gs=J.sets.filter(s=>OFC_GIFT_SETS[s.id]).length,num=k=>['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten'][k]||String(k);
-    const lead=gs?num(J.sets.length-gs).toLowerCase()+' the reward of an achievement, '+(gs===1?'one a gift':num(gs).toLowerCase()+' gifts'):'each the reward of an achievement';
+    const st=s=>OFC_GIFT_SETS[s.id]&&OFC_GIFT_SETS[s.id].tier==='Story',gs=J.sets.filter(s=>OFC_GIFT_SETS[s.id]&&!st(s)).length,ss=J.sets.filter(st).length,num=k=>['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten'][k]||String(k);
+    const lead=gs||ss?[num(J.sets.length-gs-ss).toLowerCase()+' the reward of an achievement',gs?(gs===1?'one a gift':num(gs).toLowerCase()+' gifts'):'',ss?(ss===1?'one the reward of a story':num(ss).toLowerCase()+' the rewards of stories'):''].filter(Boolean).join(', '):'each the reward of an achievement';
     /* a set that is a gift comes first once it is the nation’s, else after those of the achievements */
     const order=J.sets.filter(s=>OFC_GIFT_SETS[s.id]&&ofcHasSet(n,s.id)).concat(J.sets.filter(s=>!OFC_GIFT_SETS[s.id]),J.sets.filter(s=>OFC_GIFT_SETS[s.id]&&!ofcHasSet(n,s.id)));
     return `<p class="hint ofe-hint">${num(J.sets.length)} complete offices: ${lead}. Try one on before it is yours: only you see it, and saving leaves it out.</p>`+order.map(s=>{
-    const has=ofcHasSet(n,s.id),G=OFC_GIFT_SETS[s.id],tier=G?'Gift':s.tier==='x'?'Prismatic':'Platinum',tc=G?'g':s.tier==='x'?'x':'p',got=has?(G?'Yours':'Earned'):(G?'Not yours':'Not yet earned');
+    const has=ofcHasSet(n,s.id),G=OFC_GIFT_SETS[s.id],tier=G?G.tier||'Gift':s.tier==='x'?'Prismatic':'Platinum',tc=G?'g':s.tier==='x'?'x':'p',gw=G&&!G.tier,got=has?(gw?'Yours':'Earned'):(gw?'Not yours':'Not yet earned');
     return `<div class="ofe-setc" style="--sd:${safeColor(s.dot,'#555')};--sc0:${safeColor(s.chip[0],'#eee')};--sc1:${safeColor(s.chip[1],'#333')}"><div class="ofe-seth"><b>${esc(s.name)}</b><span class="ofe-tier ofe-t${tc}">${tier}</span></div>
     <p class="ofe-setw">${esc(s.cat)} · ${esc(G?G.how:s.ach.name)}</p><p class="hint">${esc(G?G.text:s.ach.text)}</p>
     <div class="row ofe-seta"><span class="ofe-got${has?' on':''}">${got}</span><button type="button" class="btn small${has?'':' ghost'}" data-ofe="set" data-v="${esc(s.id)}">${has?'Furnish with it':'Try it on'}</button></div></div>`;}).join('');

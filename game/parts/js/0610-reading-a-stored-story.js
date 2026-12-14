@@ -40,6 +40,8 @@ function wsNorm(raw,n){
   if(ok&&(raw.m==='l'||raw.m==='r'))w.m=raw.m;else if(!ok&&(life||c.length))w.m=c.length?'r':'l';
   /* n2: the player has been told that Act II follows (when letter 8 was resolved, or once for a story finished before it) */
   if(ok&&raw.n2===1)w.n2=1;
+  /* n3: the same for Act III (told when letter 16 was resolved, or once for a story that finished Act II before it) */
+  if(ok&&raw.n3===1)w.n3=1;
   if(c.length>=WS_N)w.d=1;
   return w;
 }
@@ -52,9 +54,11 @@ NORM_HOOKS.push((n,d)=>{
     const raw=src.find(y=>y&&y.id===x.id&&y.at===x.at),c=wsCtxNorm(raw&&raw.ws,k);
     if(held||k!==next||!c)return false;held=true;x.ws=c;return true;});
   /* the land the letters brought, in the shared half so that every player counts it (5 per answered letter in Act I,
-     10 in Act II), and which letters were answered (n.wsm, one bit each) */
-  const l=own?wsLand(n):Number.isInteger(d&&d.wsl)&&d.wsl>0&&d.wsl<=WS_LAND_MAX&&d.wsl%WS_LAND===0?d.wsl:0;if(l)n.wsl=l;else delete n.wsl;
+     10 in Act II, 12 in Act III: a total no set of answered letters could bring is not believed), which letters were
+     answered (n.wsm, one bit each), and when the story was finished (n.wsf: the Act III rewards and the region's line) */
+  const l=own?wsLand(n):Number.isInteger(d&&d.wsl)&&d.wsl>0&&WS_LAND_OK.has(d.wsl)?d.wsl:0;if(l)n.wsl=l;else delete n.wsl;
   const m=own?wsMask(n):Number.isInteger(d&&d.wsm)&&d.wsm>0&&d.wsm<2**WS_N?d.wsm:0;if(m)n.wsm=m;else delete n.wsm;
+  const f=own?wsDoneAt(n,d&&d.wsf):Number.isInteger(d&&d.wsf)&&d.wsf>=WS_ACT3_FROM?d.wsf:0;if(f)n.wsf=f;else delete n.wsf;
 });
 
 /* ── delivery: through the normal edict clock, one letter at a time ──
@@ -81,12 +85,20 @@ function wsResolve(w,k,a,c){
   w.c.push({o:a.o,f:c?c.f:'',b:c?c.b:'',t:a.t,x:wsStr(a.fx,240),n:v?wsStr(wsDsl(v.t,c),60):''});
   const yes=w.c.filter(r=>r.o!==-1).length;
   if(w.c.length===WS_ACT1){w.n2=1;return `Letters from Willow Street: Act I is complete, with ${yes} of eight letters answered. Mara Bell writes again after ${fmt0(WS_AT[WS_ACT1])} enacted edicts, with Act II.`;}
+  if(w.c.length===WS_ACT2){w.n3=1;return `Letters from Willow Street: Act II is complete, with ${yes} of sixteen letters answered. Act III, eight letters from Willow Street and its neighbours, begins after ${fmt0(WS_AT[WS_ACT2])} enacted edicts.`;}
   if(w.c.length<WS_N)return null;
   w.d=1;
-  return `Letters from Willow Street: the correspondence is complete, with ${yes} of sixteen letters answered. The Bell family’s file is on the Edicts page.`;
+  return `Letters from Willow Street: the correspondence is complete, with ${yes} of twenty-four letters answered. The whole file is on the Edicts page, and the Willow Street office and the Music hall style are yours.`;
 }
+/* when the story was finished (n.wsf, shared): the time the last letter was resolved, kept once set */
+const WS_ACT3_FROM=Date.UTC(2026,11,14);
+function wsDoneAt(n,was){const w=wsOf(n);if(!w||!w.d)return 0;if(Number.isInteger(was)&&was>=WS_ACT3_FROM)return was;const t=Math.round(+(w.c[WS_N-1]||{}).t||0);return t>=WS_ACT3_FROM?t:0;}
+/* the Act III rewards (the Willow Street office, the Music hall style): every nation that finished the story, read from the shared half */
+function wsAct3Done(n){return !!n&&!n.npc&&Number.isInteger(n.wsf)&&n.wsf>=WS_ACT3_FROM;}
 /* the note for a story that finished Act I before Act II existed, once */
 const WS_BRIDGE=()=>`Letters from Willow Street: Mara Bell has more to say. Act II, eight more letters, begins after ${fmt0(WS_AT[WS_ACT1])} enacted edicts, and each answer brings ${WS_LAND2} land credits and a keepsake.`;
+/* and for a story that finished Act II before Act III existed, once */
+const WS_BRIDGE3=()=>`Letters from Willow Street: the street has more to say. Act III, eight more letters, begins after ${fmt0(WS_AT[WS_ACT2])} enacted edicts, and each answer brings ${WS_LAND3} land credits and a keepsake.`;
 COMMIT_HOOKS.unshift((n,old,now)=>{
   if(!n||n.npc||!n.name)return [];
   if(!wsOf(n))n.ws=wsNorm(null,n);
@@ -101,23 +113,34 @@ COMMIT_HOOKS.unshift((n,old,now)=>{
       const t=wsResolve(W(),k,a,c);if(t)out.push(t);}
   }
   if(n.ws.c.length>=WS_ACT1&&!n.ws.n2){n.ws={...n.ws,n2:1};out.push(WS_BRIDGE());}
+  if(n.ws.c.length>=WS_ACT2&&!n.ws.n3){n.ws={...n.ws,n3:1};out.push(WS_BRIDGE3());}
   const l=wsLand(n);if(l)n.wsl=l;else delete n.wsl;
   const m=wsMask(n);if(m)n.wsm=m;else delete n.wsm;
+  const f=wsDoneAt(n,n.wsf);if(f)n.wsf=f;else delete n.wsf;
   return out;
 });
 
 /* ── the text: a letter, its three answers and what came of them, from the frozen context alone ── */
+/* the writer's own lines (WS_VOICE): after a change of government, after an unanswered letter, after a restrictive answer */
+function wsVoiceOf(k,f){
+  const S0=WS_STORY,V=S0.voice||{},v=WS_VOICE(k);
+  if(v==='mara')return {trans:S0.trans[f],after:S0.after,tail:S0.tail};
+  if(v==='ada')return {trans:S0.transAda,after:S0.afterAda,tail:S0.tailAda};
+  if(v==='mara3')return {trans:S0.trans[f],after:V.mara3.after,tail:S0.tail};
+  if(v==='ada3')return {trans:V.ada3.trans,after:V.ada3.after,tail:S0.tailAda};
+  return V[v];
+}
 function wsLetter(c){
-  const S0=WS_STORY,v=wsVariant(c),D=t=>wsDsl(t,c),out=[],ada=c.k===WS_N-1;
-  if(c.g&&c.g!==c.f)out.push((ada?S0.transAda:S0.trans[c.f]).replace('{WSOLD}',S0.house[c.g]));
-  if(c.h.length&&c.h[c.h.length-1]===-1)out.push((ada?S0.afterAda:S0.after)[c.h.filter(o=>o===-1).length>=3?1:0]);
+  const S0=WS_STORY,v=wsVariant(c),D=t=>wsDsl(t,c),out=[],VL=wsVoiceOf(c.k,c.f);
+  if(c.g&&c.g!==c.f)out.push(VL.trans.replace('{WSOLD}',S0.house[c.g]));
+  if(c.h.length&&c.h[c.h.length-1]===-1)out.push(VL.after[c.h.filter(o=>o===-1).length>=3?1:0]);
   const body=D(v.q).split(/\n\n+/).filter(Boolean),bd=S0.band[c.k];
   const band=[bd.c[+c.b[0]],bd.e[+c.b[1]],bd.p[+c.b[2]],...S0.pol.filter(([p,k])=>k===c.k&&c.p.includes(p)).map(x=>x[2])].map(D).filter(Boolean).join(' ');
   /* the band paragraph goes before her last paragraph, which is her request */
   if(band){if(body.length>1)body.splice(body.length-1,0,band);else body.push(band);}
-  return {to:D(wsFam(c.f).to),paras:out.concat(body),sign:(S0.sign.find(([q])=>!q||wsCond(q,c))||['','Yours sincerely,'])[1]};
+  return {to:D(v.to||wsFam(c.f).to),paras:out.concat(body),sign:(S0.sign.find(([q])=>!q||wsCond(q,c))||['','Yours sincerely,'])[1]};
 }
-function wsOutcome(c,o){const v=wsVariant(c),x=v.o[o];return x?wsDsl(x.r,c)+(x.k==='r'?' '+(c.k===WS_N-1?WS_STORY.tailAda:WS_STORY.tail)[+c.b[0]]:''):'';}
+function wsOutcome(c,o){const v=wsVariant(c),x=v.o[o];return x?wsDsl(x.r,c)+(x.k==='r'?' '+wsVoiceOf(c.k,c.f).tail[+c.b[0]]:''):'';}
 /* the answers the decision process applies: the frozen version's effects, plus the letter's index for its rewards */
 function wsOptions(c){return wsVariant(c).o.map((o,i)=>({t:'{WS'+(i+1)+'}',fx:'{WSX'+(i+1)+'}',e:Object.assign({},o.e,{wsk:c.k})}));}
 function wsPiece(c,k){
@@ -148,7 +171,7 @@ dismiss=(f=>function(id){
     n.answered.push({id,o:-1,t:now,fx:''});n.answered=n.answered.slice(-80);commit(n);}
   finally{WS_ACT=null;}
   S.openIssue=null;render();window.scrollTo(0,0);
-  const k=wsK(id);toast(k===WS_N-1?'Filed unanswered. Ada Bell will not hear back, and the record will show it.':`Filed unanswered. ${wsBy(k)} will not hear back, and her next letter will remember it.`);
+  const k=wsK(id);toast(k===WS_N-1?`Filed unanswered. ${wsBy(k)} will not hear back, and the record will show it.`:k<WS_ACT2?`Filed unanswered. ${wsBy(k)} will not hear back, and her next letter will remember it.`:`Filed unanswered. ${wsBy(k)} will not hear back, and the next letter from Willow Street will remember it.`);
 })(dismiss);
 /* each answered letter brings land credits (counted from the story, so never twice) and a keepsake for Customise */
 geoAfter=(f=>function(n,opt,ent,now){const notes=f.apply(this,arguments)||[],e=opt&&opt.e;
@@ -162,6 +185,7 @@ uxUnlockInfo=(f=>function(id){return UNLOCKS[id]&&UNLOCKS[id].src==='ws'?{label:
 achUnlockWords=(f=>u=>{const U=UNLOCKS[u];if(!U)return '';return U.k==='motto'?`the ${U.n.toLowerCase()} frame for your motto`:U.k==='pin'?`the ${U.n.toLowerCase()} over your capital on the map`:f(u);})(achUnlockWords);
 
 /* ── the Edicts desk: where the story stands, the letter itself, and what came of the answer ── */
+const wsActOf=k=>k>=WS_ACT2?' · Act III':k>=WS_ACT1?' · Act II':'';
 function wsFileHTML(n,upto){
   const w=wsOf(n);if(!w||!w.c.length)return '';
   return `<ol class="ws-file">${w.c.slice(0,upto).map((r,i)=>`<li><span class="ws-fn" aria-hidden="true">${roman(i+1)}</span><span class="ws-fb"><b>${esc(r.n||'Letter '+roman(i+1))}</b> <span class="ws-fo">${r.o===-1?'Filed unanswered':'Answered'}${r.f?' · '+esc(cap1(WS_STORY.house[r.f])):''}</span>${r.x?`<span class="ws-fx">${esc(cap1(r.x))}${/[.!?…]$/.test(r.x)?'':'.'}</span>`:''}</span></li>`).join('')}</ol>`;
@@ -170,16 +194,17 @@ function wsStrip(n,v,now){
   const w=wsOf(n);if(!w||n.npc||(!w.c.length&&typeof pgGuided==='function'&&pgGuided(n)))return '';
   const k=w.c.length,desk=v.inbox.find(x=>wsK(x.id)>=0),word=r=>r?(r.o===-1?'filed':'answered'):'';
   const dot=i=>{const r=w.c[i];return `<i class="${r?(r.o===-1?'no':'on'):i===k&&desk?'cur':''}"></i>`;},
-    dots=`<span class="ws-act">${WS_AT.slice(0,WS_ACT1).map((a,i)=>dot(i)).join('')}</span><span class="ws-act">${WS_AT.slice(WS_ACT1).map((a,i)=>dot(i+WS_ACT1)).join('')}</span>`,
+    dots=[[0,WS_ACT1],[WS_ACT1,WS_ACT2],[WS_ACT2,WS_N]].map(([a,b])=>`<span class="ws-act">${WS_AT.slice(a,b).map((x,i)=>dot(i+a)).join('')}</span>`).join(''),
     label=WS_AT.map((a,i)=>`letter ${i+1} ${word(w.c[i])||(i===k&&desk?'on your desk':'to come')}`).join(', ');
   let msg;
-  const of=`of ${roman(WS_N)}`,act1=k===WS_ACT1&&!desk?`Act I is complete, with ${w.c.filter(r=>r.o!==-1).length} of eight letters answered. Act II: `:'';
-  if(w.d){const a=w.c.filter(r=>r.o!==-1).length;msg=`All sixteen letters from Willow Street have arrived: ${a} answered, ${WS_N-a} filed unanswered. The correspondence is in the record.`;}
+  const of=`of ${roman(WS_N)}`,yes=w.c.filter(r=>r.o!==-1).length,
+    act1=desk?'':k===WS_ACT1?`Act I is complete, with ${yes} of eight letters answered. Act II: `:k===WS_ACT2?`Act II is complete, with ${yes} of sixteen letters answered. Act III: `:'';
+  if(w.d){msg=`All twenty-four letters from Willow Street have arrived: ${yes} answered, ${WS_N-yes} filed unanswered. The correspondence is in the record, and the Willow Street office and the Music hall style are yours.`;}
   else if(desk){const more=[];for(let j=k+1;j<WS_N&&w.e>=WS_AT[j];j++)more.push(roman(j+1));
     msg=`Letter ${roman(k+1)} ${of} is on your desk.`+(more.length?` ${more.length===1?'Letter '+more[0]+' is':'Letters '+list(more)+' are'} already earned and will follow one at a time, at your usual pace.`:k+1<WS_N?` Next letter at ${fmt0(WS_AT[k+1])} enacted edicts.`:' It is the last.');}
   else if(w.e>=WS_AT[k])msg=`${act1}Letter ${roman(k+1)} ${of} is earned. It arrives ${deskN(v.inbox)>=edictCapAt(now)?'once your desk has room':awayOn(n,now)?'after your holiday':'with your next edict'}.`;
   else msg=`${act1}${act1?'the next':'Next'} letter at ${fmt0(WS_AT[k])} enacted edicts. You have enacted ${fmt0(w.e)}.`;
-  return `<section class="ws-strip" aria-labelledby="ws-h"><p class="eyebrow" id="ws-h">Citizen story · Letters from Willow Street${k>=WS_ACT1&&!w.d?' · Act II':''}</p>
+  return `<section class="ws-strip" aria-labelledby="ws-h"><p class="eyebrow" id="ws-h">Citizen story · Letters from Willow Street${w.d?'':wsActOf(k)}</p>
     <p class="ws-strip-t"><span class="ws-dots" role="img" aria-label="${esc(cap1(label))}">${dots}</span><span>${msg}</span></p>
     ${w.m==='l'&&!w.c.length?'<p class="hint">Counted from the decisions on your record when the letters began.</p>':''}
     ${w.c.length?`<details class="ws-more"${w.d?' open':''}><summary>The correspondence so far</summary>${wsFileHTML(n,WS_N)}</details>`:''}</section>`;
@@ -188,14 +213,14 @@ issuesView=(f=>function(v,now){
   let h=f.apply(this,arguments);const n=S.nation;if(!wsOf(n))return h;
   const x=v.inbox.find(e=>wsK(e.id)>=0);
   if(x){const k=wsK(x.id),re=new RegExp(`(data-id="${x.id}" data-at="${x.at}"><span class="edict-tags">)([\\s\\S]*?<span class="form-code">)Edictum [^·<]*`);
-    h=h.replace(re,(m,a,b)=>`${a}<span class="edict-story">Citizen story · Letter ${roman(k+1)} of ${roman(WS_N)}</span>${b}From ${wsBy(k)}, 14 Willow Street `);}
+    h=h.replace(re,(m,a,b)=>`${a}<span class="edict-story">Citizen story · Letter ${roman(k+1)} of ${roman(WS_N)}</span>${b}From ${wsBy(k)}, ${wsAddr(k,'',x.ws).filter(Boolean).join(', ')} `);}
   const s=wsStrip(n,v,now||Date.now());
   return s?h.replace('<div class="issue-meta">',()=>s+'<div class="issue-meta">'):h;
 })(issuesView);
 function wsLetterHTML(n,x){
   const c=x.ws,L=wsLetter(c),F=t=>esc(fill(t,n,x));
   const by=wsBy(c.k);
-  return `<div class="ws-letter"><p class="ws-addr">${by}<br>14 Willow Street<br>${esc(n.capital)}</p><p class="ws-to">${F(L.to)}</p>${L.paras.map(p=>`<p>${F(p)}</p>`).join('')}<p class="ws-sign">${esc(L.sign)}<span class="ws-name">${by}</span></p></div>`;
+  return `<div class="ws-letter"><p class="ws-addr">${by}<br>${wsAddr(c.k,n.capital,c).map(esc).join('<br>')}</p><p class="ws-to">${F(L.to)}</p>${L.paras.map(p=>`<p>${F(p)}</p>`).join('')}<p class="ws-sign">${esc(L.sign)}<span class="ws-name">${by}</span></p></div>`;
 }
 function wsRecapHTML(n,k){
   const w=wsOf(n),r=w&&w.c[k-1];if(!r)return '';
@@ -206,10 +231,10 @@ issueView=(f=>function(v){
   const id=S.openIssue,k=wsK(id),x=k>=0&&v.inbox.find(e=>e.id===id),n=S.nation;
   if(!x||!x.ws||!n)return f.apply(this,arguments);
   const was=x.ws.f!==fdFam(n)?`<p class="hint ws-gov">This letter was addressed to ${esc(WS_STORY.house[x.ws.f])}, before your change of government. It is decided as it arrived.</p>`:'';
-  const file=k===WS_ACT1-1||k===WS_N-1?`<details class="ws-more"><summary>${k===WS_N-1?'The Bell family’s file: the fifteen letters before this one':'Mara Bell’s file: the seven letters before this one'}</summary>${wsFileHTML(n,k)}</details>`:'';
-  const who=k===WS_N-1?'The story ends here, and the record remembers.':'The story goes on, and Mara Bell remembers.';
+  const file=k===WS_ACT1-1||k===WS_ACT2-1||k===WS_N-1?`<details class="ws-more"><summary>${k===WS_N-1?'The Willow Street file: the twenty-three letters before this one':k===WS_ACT2-1?'The Bell family’s file: the fifteen letters before this one':'Mara Bell’s file: the seven letters before this one'}</summary>${wsFileHTML(n,k)}</details>`:'';
+  const who=k===WS_N-1?'The story ends here, and the record remembers.':k===WS_ACT2-1?'Act II ends here, and the street remembers.':`The story goes on, and ${wsBy(k)} remembers.`;
   return f.apply(this,arguments)
-    .replace(/<p class="form-code">[\s\S]*?<\/p>/,()=>`<p class="form-code">Letter ${roman(k+1)} of ${roman(WS_N)}${k>=WS_ACT1?' · Act II':''} · Letters from Willow Street · ${esc(chamberOf(n).house)} of ${esc(n.name)} · ${annoOf(n)}</p>`)
+    .replace(/<p class="form-code">[\s\S]*?<\/p>/,()=>`<p class="form-code">Letter ${roman(k+1)} of ${roman(WS_N)}${wsActOf(k)} · Letters from Willow Street · ${esc(chamberOf(n).house)} of ${esc(n.name)} · ${annoOf(n)}</p>`)
     .replace(/<p class="issue-q">[\s\S]*?<\/p>/,()=>was+wsRecapHTML(n,k)+wsLetterHTML(n,x)+file)
     .replace(/<div class="issue-foot">[\s\S]*?<\/div>/,()=>`<div class="issue-foot"><button class="btn ghost" data-act="dismiss" data-id="${id}" aria-label="Veto: file this letter unanswered">Veto</button><span class="hint">A veto files the letter unanswered. ${who} An answer brings ${wsLandAt(k)} land credits and ${esc(achUnlockWords(WS_KEEP[k]))} for Customise.</span></div>`);
 })(issueView);
@@ -219,7 +244,7 @@ resultView=(f=>function(){
   if(k>=0&&!(r.ctx&&r.ctx.ws)&&WS_ACT&&WS_ACT.id===r.id)r.ctx=Object.assign({},r.ctx,{ws:WS_ACT.ctx});
   const c=k>=0&&r.ctx&&r.ctx.ws;
   if(k<0||!c||!n)return f.apply(this,arguments);
-  const w=wsOf(n),next=w&&!w.d&&w.c.length<WS_N?`<p class="hint ws-next">${w.c.length===WS_ACT1?'That ends Act I. Act II, eight more letters, follows. ':''}${w.e>=WS_AT[w.c.length]?`Letter ${roman(w.c.length+1)} is already earned, and arrives at a coming edict slot.`:`Next letter at ${fmt0(WS_AT[w.c.length])} enacted edicts. You have enacted ${fmt0(w.e)}.`}</p>`:w&&w.d?'<p class="hint ws-next">That was the last letter. The whole correspondence is on the Edicts page.</p>':'';
+  const w=wsOf(n),next=w&&!w.d&&w.c.length<WS_N?`<p class="hint ws-next">${w.c.length===WS_ACT1?'That ends Act I. Act II, eight more letters, follows. ':w.c.length===WS_ACT2?'That ends Act II. Act III, eight more letters, follows. ':''}${w.e>=WS_AT[w.c.length]?`Letter ${roman(w.c.length+1)} is already earned, and arrives at a coming edict slot.`:`Next letter at ${fmt0(WS_AT[w.c.length])} enacted edicts. You have enacted ${fmt0(w.e)}.`}</p>`:w&&w.d?'<p class="hint ws-next">That was the last letter. The whole correspondence is on the Edicts page.</p>':'';
   return f.apply(this,arguments)
     .replace(/<p class="form-code">[\s\S]*?<\/p>/,()=>`<p class="form-code">Letter ${roman(k+1)} of ${roman(WS_N)} · ${esc(chamberOf(n).form)} · ${annoOf(n,r.t)}, ${fmtTime(r.t)}</p>`)
     .replace(/(<p class="result-fx">[\s\S]*?<\/p>)/,m=>`${m}<div class="ws-out"><h2 class="lbl-h">From Willow Street</h2><p>${esc(fill(wsOutcome(c,r.o),n,{ws:c}))}</p>${next}</div>`);
