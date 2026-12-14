@@ -1,0 +1,156 @@
+// The Mentor Desk's pages as a lazy page (14 December 2026; docs/game-source.md › Lazy pages): Get help, the desk's own
+// tabs and the admin portal's Support › Mentors are game/lazy/mentor.js, fetched the first time one is shown, so the
+// players who never open them do not download them with the game. The game (game/parts/js/1190-mentor-desk.js) keeps
+// the listeners, the pills, the frame and its buttons, the chat's and the board's marks. Here: the game no longer draws
+// the pages and asks for the file where they go; every button has exactly one handler, and the game's own buttons work
+// before the file has come; and the file, given what the game lends it (cut from the game itself), draws the pages and
+// acts on its buttons.
+// Run with: npm run test:fx
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
+
+const ROOT = new URL('../', import.meta.url);
+const read = p => readFileSync(new URL(p, ROOT), 'utf8');
+const src = gameSource();
+const part = read('game/parts/js/1190-mentor-desk.js');
+const lazy = read('game/lazy/mentor.js');
+const cut = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i + 1); assert.ok(i >= 0 && j > i, 'the game has ' + a.slice(0, 50)); return s.slice(i, j); };
+/* the actions a [data-mtr] click handler acts on */
+const handler = s => cut(s, "document.addEventListener('click',e=>{\n  const el=e.target.closest&&e.target.closest('[data-mtr]');", '\n});');
+const acts = h => [...h.matchAll(/if\(a==='([a-z-]+)'\)/g)].map(m => m[1]);
+/* the actions a drawing offers: data-mtr="…" (the frame's tab row: tab, or amb for the ambassador's round) */
+const drawn = s => new Set([...s.matchAll(/data-mtr="([a-z-]+)"/g)].map(m => m[1]).concat(/data-mtr="\$\{act\|\|'tab'\}"/.test(s) ? ['tab', 'amb'] : []));
+
+test('the game no longer draws the pages: it asks for the lazy file where they go, and keeps what works without it', () => {
+  for (const s of ['Need urgent help? These mentors are online now', 'Take the tour again', 'Applications to become an Edictum Mentor',
+    'function mtrReqCard(', 'function mtrMineCard(', 'function mtrApplyHTML(', 'function mtrQsHTML(', 'const MT_TOUR=', "data-mtr-form=\"ask\""]) {
+    assert.ok(!src.includes(s), 'not in the game: ' + s); assert.ok(lazy.includes(s), 'in game/lazy/mentor.js: ' + s);
+  }
+  assert.match(src, /function mtrHelpView\(\)\{\n  mtrListen\(\);const m=lzMod\('mentor'\);if\(m\)return m\.helpView\(\);/);
+  assert.match(src, /const m=lzMod\('mentor'\);return m\?m\.deskView\(\):mtrFrame\('mentors',lzWait\('mentor','the Mentor Desk'\)\);/);
+  assert.match(src, /function mtaView\(\)\{\n  const m=lzMod\('mentor'\);if\(m\)return m\.mtaView\(\);/);
+  assert.match(src, /VIEWS_EXT\.gethelp=\(\)=>mtrHelpView\(\);/); assert.match(src, /VIEWS_EXT\.mentors=\(\)=>mtrDeskView\(\);/);
+  /* a player who is not a mentor sees the desk's note without the file being fetched */
+  assert.ok(cut(src, 'function mtrDeskView(){', '\n}').indexOf('if(!mtrMay())return') < cut(src, 'function mtrDeskView(){', '\n}').indexOf("lzMod('mentor')"));
+  /* what works before the file has come stays: listeners, pills, the frame, the chat's and the board's marks, the bell, the letters */
+  for (const s of ['function mtrListen(', 'function mtrPillOf(', 'function mtrFrame(v,body,top){', 'function mtrChatQs(', 'function mtrChatPanel(',
+    'function mtrCbMark(', 'function mtrLetter(', 'function mtrDeskLoad(', 'async function mtrDo(', 'function mtaLoad(', 'function adminMentorRole(', 'function gifOpen('])
+    assert.ok(src.includes(s), 'in the game: ' + s);
+  /* LZ_API comes after the loader makes it, and the wrapped functions are lent as calls */
+  assert.ok(src.indexOf('const LZ_API=Object.create(null);') < src.indexOf('LZ_API.mentor=()=>({'));
+  for (const f of ['render', 'go', 'toast', 'findNation']) assert.match(src, new RegExp(`LZ_API\\.mentor=\\(\\)=>\\(\\{[^}]*\\b${f}:\\(\\.\\.\\.a\\)=>${f}\\(\\.\\.\\.a\\)`), f);
+});
+
+test('every button has one handler, and those the game draws work before the file has come', () => {
+  const g = acts(handler(part)), m = acts(handler(lazy));
+  assert.deepEqual(g.filter(a => m.includes(a)), [], 'no action is handled twice');
+  assert.equal(new Set(g).size, g.length); assert.equal(new Set(m).size, m.length);
+  const inGame = drawn(part), inFile = drawn(lazy);
+  for (const a of ['tab', 'amb', 'duty', 'take-chat', 'show-chat', 'board-solve', 'chat-alert']) assert.ok(inGame.has(a), 'the game draws ' + a);
+  /* the chat's head button: chat-q for a mentor, need for a player (its own handler) */
+  assert.match(part, /b\.dataset\.mtr=may\?'chat-q':'need';/); inGame.add('chat-q');
+  assert.match(part, /e\.target\.closest\('\[data-mtr="need"\]'\);if\(!el\)return;go\('gethelp'\);/); g.push('need');
+  for (const a of inGame) assert.ok(g.includes(a), `the game's own button ${a} is the game's to handle`);
+  for (const a of inFile) assert.ok(g.includes(a) || m.includes(a), `the page's button ${a} has a handler`);
+  for (const a of m) assert.ok(inFile.has(a), `the file handles only its own buttons (${a})`);
+  for (const s of ["const k=t.dataset.mtrF,a=t.dataset.mtrA;", "if(fm.dataset.mtrForm==='ask')", "if(k==='assign'&&t.value)"])
+    assert.ok(!part.includes(s) && lazy.includes(s), 'the forms\u2019 handlers went with the forms: ' + s);
+});
+
+/* the game's own pieces the file uses, cut from the game, with the rest of the page standing in */
+function desk() {
+  const head = cut(part, '/* ───────── the Mentor Desk (5 Dec 2026)', '\n/* ── listening ── */');
+  const speaks = cut(part, '\nfunction mtrSpeaks(', '\n');
+  const frame = cut(part, '\n/* ── the Mentor Desk (#mentors) ── */', '\n/* help questions in the chats');
+  const calls = [], on = {}, drawnN = { n: 0 }, went = [];
+  const window = {};
+  const document = {
+    addEventListener: (t, f) => { (on[t] || (on[t] = [])).push(f); },
+    getElementById: () => null, querySelector: () => null, querySelectorAll: () => []
+  };
+  const ctx = vm.createContext({});
+  vm.runInContext([
+    'const DAY=86400000;let PV=false,OBS=false;',
+    'const esc=v=>String(v==null?"":v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;"}[c]));',
+    'const S={uid:"me",mode:"world",view:"gethelp",isOwner:false,nation:{name:"Askerland"},mentors:new Set(),ambs:new Set(),staff:new Set()};',
+    'const myId=()=>S.uid;const isAmbId=id=>S.ambs.has(id);const isStaff=id=>S.staff.has(id);const isModId=()=>false;',
+    'const findNation=id=>null;const dmFind=id=>null;const xnLoad=()=>{};const uiLang=()=>"en";const rel=()=>"a moment ago";',
+    head, speaks, frame,
+    'const STAFF_PILL="<span class=\\"staff-pill\\">Staff</span>",AMB_PILL="<span class=\\"staff-pill amb\\">Ambassador</span>";',
+    'const REG={id:"mer"},REG_BY_ID={},RGC={reg:"mer",list:[]},SUP={msg:{}};',
+    'this.S=S;this.MTR=MTR;this.G={S,MTR,SUP,RGC,REG,REG_BY_ID,DAY,PV,OBS,AMB_PILL,STAFF_PILL,MT_TOPICS,MT_TEAM,MT_TOPIC,MT_OPEN_MAX,MT_OPEN_ST,MT_ST,MT_X,MT_LANGS,MT_ONLINE,MT_TABS,MT_AMB_TABS,',
+    '  esc,rel,fmtDate:()=>"5 Dec",fmtTime:()=>"12:00",uiLang,myId,findNation,regName:r=>r||"",rgsOf:()=>null,rgcRoleIc:p=>p,isAmbId,isMentorId,mentorPillOf,',
+    '  admShell:(v,b)=>"<main data-v=\\""+v+"\\">"+b+"</main>",admSkel:()=>"",civicRegistered:()=>true,scLinked:()=>true,supApi:async()=>null,supRefresh:async()=>{},supRedraw:()=>{},',
+    '  mtrNow,mtrName,mtrLangW,mtrMonthKey,mtrLastMonth,mtrMonthW,mtrAmb,mtrOnline,mtrQueue,mtrHeld,mtrSecond,mtrChatQs:()=>[],mtrFrame};',
+    'const mtrChatQs=()=>[];',
+  ].join('\n'), ctx);
+  Object.assign(ctx.G, {
+    render: () => { drawnN.n++; }, go: v => { went.push(v); }, toast: () => {},
+    mtrDo: (key, d, ok, after) => { calls.push([key, JSON.parse(JSON.stringify(d))]); if (after) after({}); },
+    mtrDeskLoad: f => { calls.push(['desk', !!f]); }, mtaLoad: f => { calls.push(['mta', !!f]); }
+  });
+  /* the file takes exactly what the game lends: every name it destructures is in G */
+  const taken = /const \{([^}]*)\} = G;/.exec(lazy)[1].split(',').map(s => s.trim());
+  for (const k of taken) assert.ok(k in ctx.G, 'the stand-in lends ' + k);
+  /* the file runs on its own, as in a browser: it sees the page's globals and G, nothing of the game's */
+  const later = [];
+  vm.runInContext(lazy, vm.createContext({ window, document, localStorage: { getItem: () => null, setItem: () => {} }, CSS: { escape: s => s }, setTimeout: f => { later.push(f); } }));
+  const M = window.EdictumLazy.mentor(ctx.G);
+  const fire = (t, e) => (on[t] || []).forEach(f => f(e));
+  const press = (mtr, data = {}) => fire('click', { target: { closest: q => (q === '[data-mtr]' ? { dataset: { mtr, ...data } } : null) } });
+  return { M, ctx, S: ctx.S, MTR: ctx.MTR, calls, on, fire, press, drawn: drawnN, went, later };
+}
+
+test('Get help, from the file: nobody online, a request, and the way to apply', () => {
+  const D = desk(); D.MTR.appRead = true;
+  const h = D.M.helpView();
+  assert.match(h, /<h1>Get help<\/h1>/); assert.match(h, /No mentor is online just now/);
+  assert.match(h, /<form class="mtr-form" id="mtr-ask" data-mtr-form="ask">/); assert.match(h, /<select class="input" id="mtr-topic" data-mtr-f="topic">/);
+  assert.match(h, /Become a mentor/); assert.match(h, /data-mtr="apply-open"/);
+  /* a mentor on duty: ask them directly */
+  D.S.mentors = new Set(['m1']); D.MTR.mentors = new Map([['m1', { nm: 'Mentorland', lang: ['en'] }]]); D.MTR.duty = new Map([['m1', { on: true, t: Date.now() }]]);
+  assert.match(D.M.helpView(), /These mentors are online now[\s\S]*data-mtr="ask-to" data-id="m1"/);
+  D.press('ask-to', { id: 'm1' }); assert.equal(D.MTR.f.to, 'm1'); assert.equal(D.drawn.n, 1);
+  assert.match(D.M.helpView(), /<h2 id="mtr-ask-h">Ask Mentorland<\/h2>/);
+  /* the question as it is typed, then sent */
+  D.fire('input', { target: { closest: () => ({}), dataset: { mtrF: 'x' }, value: 'How do I build a port?' } });
+  assert.equal(D.MTR.f.x, 'How do I build a port?');
+  D.fire('submit', { target: { dataset: { mtrForm: 'ask' } }, preventDefault() {} });
+  assert.deepEqual(D.calls.at(-1), ['ask', { op: 'mtAsk', topic: 'start', x: 'How do I build a port?', lang: 'en', to: 'm1' }]);
+  D.press('apply-open'); assert.equal(D.MTR.applyOpen, true); assert.match(D.M.helpView(), /<form class="mtr-form" id="mtr-apply" data-mtr-form="apply">/);
+});
+
+test('the Mentor Desk, from the file: the frame the game draws, the tab, and the tour above it', () => {
+  const D = desk();
+  D.S.mentors = new Set(['me']); D.S.view = 'mentors';
+  D.MTR.queue = [{ id: 'r1', by: 'p1', nm: 'Askerland', reg: 'mer', lang: 'en', topic: 'econ', x: 'Where is iron?', t: 1, la: 1, st: 'open', msgs: [], src: 'page' }];
+  let h = D.M.deskView();
+  assert.match(h, /<div class="mtr mtr-desk" data-v="mentors">/); assert.match(h, /<h1>Mentor Desk<\/h1>/);
+  assert.match(h, /data-mtr="tab" data-v="queue" aria-selected="true"/); assert.match(h, /data-mtr="duty"/);
+  assert.match(h, /Where is iron\?[\s\S]*data-mtr="take" data-id="r1"/);
+  assert.ok(!h.includes('mtr-tour'), 'no tour unless it is on');
+  assert.deepEqual(D.calls.at(-1), ['desk', false], 'the desk reads its figures');
+  D.MTR.tour = 1; h = D.M.deskView();
+  assert.match(h, /<aside class="mtr-tour"[\s\S]*A tour · 1 of 5[\s\S]*<\/aside>\s*<div class="mtr-body"/, 'the tour, between the tabs and the body');
+  D.press('tour', { v: '1' }); assert.equal(D.MTR.tour, 2);
+  D.press('tour', { v: '0' }); assert.equal(D.MTR.tour, 0);
+  D.press('take', { id: 'r1' }); assert.deepEqual(D.calls.at(-1), ['take', { op: 'mtTake', id: 'r1' }]); assert.equal(D.MTR.tab, 'mine');
+  /* the game's own buttons are not the file's: nothing happens here for them */
+  const n = D.calls.length; D.press('duty'); D.press('take-chat', { id: 'q1', rc: 'mer' }); D.press('tab', { v: 'qs' });
+  assert.equal(D.calls.length, n); assert.equal(D.MTR.tab, 'mine');
+});
+
+test('Support › Mentors, from the file: the applications, the mentors and the month', () => {
+  const D = desk();
+  D.S.isOwner = true; D.S.view = 'admin-mentors';
+  assert.match(D.M.mtaView(), /<main data-v="admin-mentors"><p class="eyebrow">Support<\/p><h1 class="display">Mentors<\/h1>/);
+  D.later.forEach(f => f()); assert.deepEqual(D.calls.at(-1), ['mta', false], 'it reads the applications');
+  D.MTR.adm.apps = [{ uid: 'p9', nm: 'Hopefulia', reg: 'mer', t: 1, lang: ['en'], why: 'I like helping', exp: 'Trade', when: 'Evenings', st: 'new', en: [] }];
+  D.MTR.adm.list = [{ uid: 'm1', nm: 'Mentorland', reg: 'mer', lang: ['fr'], stats: { ans: 3 } }]; D.MTR.adm.done = []; D.MTR.adm.at = Date.now();
+  const h = D.M.mtaView();
+  assert.match(h, /Applications <span class="chip">1<\/span>/); assert.match(h, /Hopefulia/); assert.match(h, /data-mta="ok" data-uid="p9" disabled/);
+  assert.match(h, /Mentors <span class="chip">1<\/span>/); assert.match(h, /Mentorland/); assert.match(h, /Français/);
+});
