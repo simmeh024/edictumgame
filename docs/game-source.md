@@ -39,6 +39,12 @@ Joined in that order, with nothing added between them. `game/source.mjs` (`gameS
   - Two branches adding two new files never conflict.
 - **New code that must run earlier:** give it a number between two parts, such as `0425-…` between `0420-…` and
   `0430-…`.
+- **A new function needs a name of its own.** Every part shares the game's one function, so a second
+  `function btPanel(…)` does not fail: it replaces the first for every caller, wherever the callers are. Before
+  naming one, `git grep -nw 'function btPanel' game/parts`. `test/function-names.test.mjs` fails on any name declared
+  twice in one function (two clashes were found that way on 14 December 2026: the Belt's side panel, now `beltPanel`,
+  and the passport's punched number, now `ppNoPerf`). To change what an existing function does from a new part, wrap
+  it the usual way (`tick=(f=>…)(tick)`) instead of declaring it again.
 - **Rules (checked by `test/game-source.test.mjs`):**
   - names use lowercase letters, digits, dots and dashes;
   - a script part holds whole statements, so it parses on its own;
@@ -51,8 +57,10 @@ and the [load-speed budget](load-speed.md) holds it under a ceiling. Code that o
 visit, an admin's tool, Citadel Ares's military pages) is a **lazy page** instead: a file of its own under `game/lazy`,
 which the game fetches the first time it is needed (since 12 December 2026, #784). The first one is the tester tools'
 form, `game/lazy/frtools.js`; the admin portal's Deployment Operations (`game/lazy/deployops.js`) and Citadel Ares
-numbers (`game/lazy/cacfg.js`, #785) followed. `game/lazy/cabattle.js` is the battle formula (#788), written from the
-referee's own `functions/ca-battle.js` by `node tools/ca-battle-lazy.mjs`: never edit it by hand (docs/ca-battle.md).
+numbers (`game/lazy/cacfg.js`, #785) followed, and the Mentor Desk's pages (`game/lazy/mentor.js`: Get help, the desk's
+tabs and Support › Mentors, about 7 KB brotli out of game.js). `game/lazy/cabattle.js` is the battle formula (#788),
+written from the referee's own `functions/ca-battle.js` by `node tools/ca-battle-lazy.mjs`: never edit it by hand
+(docs/ca-battle.md).
 
 ```
 game/lazy/<name>.js                       the page's own code (a lowercase name, digits and single dashes)

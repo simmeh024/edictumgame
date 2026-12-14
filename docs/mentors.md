@@ -5,8 +5,12 @@ has accepted. **Ambassadors are mentors and more**: every mentor tool, plus thei
 longer a portal of its own. It becomes tabs on the same in-game **Mentor Desk**.
 
 Server: `functions/mentors.js` (ops on the existing `civic` callable; admin ops on `adminConsole`), with small changes to
-`functions/regionchat.js`, `functions/board.js`, `functions/admin.js` and `functions/accounts.js`. Page: `game/edictum.html`
-(the section "the Mentor Desk", plus the "Get help" page). No new Cloud Function: CI cannot deploy one (README).
+`functions/regionchat.js`, `functions/board.js`, `functions/admin.js` and `functions/accounts.js`. Page:
+`game/parts/js/1190-mentor-desk.js` (the section "the Mentor Desk": the listeners, the pills, the frame, the chat's and
+the board's marks, the bell, the letters). The pages themselves, Get help, the desk's own tabs and Support › Mentors, are
+a lazy page since 14 December 2026, `game/lazy/mentor.js`, fetched the first time one is shown ([game-source.md ›
+Lazy pages](game-source.md#lazy-pages-code-fetched-when-its-page-is-first-opened); what it may use is `LZ_API.mentor` in
+`game/parts/js/2026-12-14-mentor-lazy.js`). No new Cloud Function: CI cannot deploy one (README).
 
 ## Who is who
 
