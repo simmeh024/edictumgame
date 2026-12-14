@@ -260,6 +260,9 @@
   /* the National Research Programme's scientific record, letters and mandate initiatives (nrx); its technologies,
      credits and laboratory (nrp) stay shared, since the save permit, the referee and the currency job read them */
   NX_KEYS.nrx = 1;
+  /* the Almanac's diary: the edicts and crises decided on each of the last 31 days, for its Past view (n.ald,
+     game/parts/js/2026-12-15-almanac-year.js); only the player reads it */
+  NX_KEYS.ald = 1;
   /* the mark that the seen edicts' numbers were put right after the Great Dam moved them (game/edictum.html, issRenumber) */
   NX_KEYS.isv = 1;
   /* the parties ever given a name of the player's own, for the achievement (game/edictum.html, "party names"); the

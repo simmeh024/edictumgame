@@ -2132,6 +2132,16 @@ test('the desk’s clocks are the admins’ to set; the newest deploy is the ser
   await assertFails(admin.doc('deskTrain/last').set({ ok: true, headT: 2, sha: 'x', run: '', t: 2 }));
 });
 
+test('Founding Day greetings: only the nation greeted reads them, and no one writes them but the server (Almanac part 3)', async () => {
+  await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc('almGreet/dave').set({ y: 2027, g: [{ u: 'alice', nm: 'Aliceland', t: 1 }], t: 1 }));
+  await assertSucceeds(as('dave').doc('almGreet/dave').get());
+  await assertFails(as('alice').doc('almGreet/dave').get());
+  await assertFails(anon().doc('almGreet/dave').get());
+  await assertFails(as('alice').doc('almGreet/dave').set({ y: 2027, g: [{ u: 'alice', nm: 'Aliceland', t: 2 }], t: 2 }));
+  await assertFails(as('dave').doc('almGreet/dave').update({ g: [] }));
+  await assertFails(as('alice').collection('almGreet').get());
+});
+
 test('bug reply indicators and letters are private to the ticket', async () => {
   await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc('bugs/VIT-REPLY').set({ by:'dave', ti:'Map', x:'Blank', where:'', often:'once', env:'', t:AGO(1000), st:'new' }));
   const dave=as('dave'), alice=as('alice'), admin=as('mod',{admin:true});

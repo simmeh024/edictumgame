@@ -72,7 +72,8 @@ test('thirty edicts in six stories of five, numbered after every older edict, an
   assert.ok(/'MNY_ISSUES'/.test(readFileSync(new URL('../scripts/split-content.mjs', import.meta.url), 'utf8')), 'the content split carries them');
   assert.ok(source.indexOf(START) > source.indexOf('const UL_NOTE='), 'after the note for an edict’s design');
   const pushes = [...source.matchAll(/ISSUES\.push\(/g)].map(m => m.index);
-  assert.equal(pushes.at(-1), source.indexOf('for(const is of MNY_ISSUES){ISSUES.push(is)') + 'for(const is of MNY_ISSUES){'.length, 'pushed after every other edict, so no edict number moves');
+  assert.equal(pushes.at(-2), source.indexOf('for(const is of MNY_ISSUES){ISSUES.push(is)') + 'for(const is of MNY_ISSUES){'.length, 'pushed after every other edict, so no edict number moves');
+  assert.equal(pushes.at(-1), source.indexOf('for(const is of ALY_ISSUES){ISSUES.push(is)') + 'for(const is of ALY_ISSUES){'.length, 'and only the Almanac’s holidays after them (almanac-year.test.mjs)');
 });
 
 test('only the first of each story is drawn at random; every answer of steps one to four leads on, the fifth ends it', () => {
