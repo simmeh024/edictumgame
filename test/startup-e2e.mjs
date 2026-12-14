@@ -20,7 +20,7 @@ check('the Forbidden Reach’s map loads only in a tab that is in the Reach',L.f
 check('the French for the everyday screens loads only for a page set to French',L.filter(x=>x[2]==='fr').map(x=>x[0].split('/').pop().split('.')[0]).join()==='fr'&&html.includes('localStorage.getItem("statehood.lang.v1")===x[2]'));
 /* until the first paint only the page and its stylesheet download: the fonts are preloaded unless the line is slow
    (the game's scripts are kept out, so these pages only look) */
-{const fonts=async connection=>{const P=await player('startup-fonts',{block:/\/assets\/(maps|content|game|shim)\.|\/vendor\/firebase\//});
+{const fonts=async connection=>{const P=await player('startup-fonts',{block:/\/assets\/(maps[.-]|content\.|game\.|shim\.|firebase\.)|\/vendor\/firebase\//});
    await P.addInitScript(c=>Object.defineProperty(navigator,'connection',{value:c||undefined,configurable:true}),connection);  // null: no estimate, as in Safari
    await P.goto(BASE,{waitUntil:'domcontentloaded'});
    const r=await P.evaluate(()=>[...document.querySelectorAll('link[rel="preload"][as="font"]')].filter(l=>l.crossOrigin==='anonymous'&&/\/assets\/fonts\/.+\.woff2$/.test(l.href)).length);

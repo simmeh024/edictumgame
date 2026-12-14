@@ -300,7 +300,7 @@ function dirMB(d) { let n = 0; const w = x => { for (const e of fs.readdirSync(x
 
 // ───────── one measured run ─────────
 const GROUPS = [['html', p => p === '/' || /\.html$/.test(p)], ['game', p => /^\/assets\/game\./.test(p)], ['content', p => /^\/assets\/content\./.test(p)],
-  ['maps', p => /^\/assets\/maps\./.test(p)], ['shim', p => /^\/assets\/shim\./.test(p)], ['firebase', p => /^\/vendor\//.test(p)], ['css', p => /\.css$/.test(p)],
+  ['maps', p => /^\/assets\/maps[.-]/.test(p)], ['shim', p => /^\/assets\/shim\./.test(p)], ['firebase', p => /^\/vendor\/|^\/assets\/firebase\./.test(p)], ['css', p => /\.css$/.test(p)],
   ['fonts', p => /\.woff2$/.test(p)], ['images', p => /\.(png|svg|webp|jpe?g|ico|gif)$/.test(p)], ['other', () => true]];
 function metricsOf(d, heap) {
   const res = d.res || [], game = res.find(r => /^\/assets\/game\./.test(r.u));
