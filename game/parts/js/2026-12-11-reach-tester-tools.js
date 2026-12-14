@@ -6,7 +6,10 @@
    reads that document, applies each grant once to the nation that held the account when it was given, remembers it
    (n.frgd) and writes a line in its record. A game open at the time takes it at once, one closed when next opened.
    A research era is let into the save by the permit (frGiven); it waits until the nation has founded its laboratory.
-   A later part adds its own grant to FRG_APPLY here, and to FR_TOOLS on the server: that is the hook. */
+   A later part adds its own grant to FRG_APPLY here, and to FR_TOOLS on the server: that is the hook.
+   The Reach reset (functions/fr-reset.js; part 0, PR 18; #780) is a reset grant followed by its start's grants, which
+   name the reset (af). Those reach only the nation the reset founds: the reset's id is kept in this browser as it
+   dissolves the old nation (frgAfter), written on the next one (n.frrs), and frgDue gives them to that nation alone. */
 const FRG={uid:'',un:null,g:[],ready:false,told:'',resetting:false};
 const FRG_KEEP=40;
 function frgNorm(g){return (Array.isArray(g)?g:[]).filter(x=>x&&typeof x.id==='string'&&x.id&&x.id.length<=40&&typeof x.k==='string'&&Number(x.t)>0).slice(-FRG_KEEP);}
@@ -25,8 +28,14 @@ for(const ev of ['edictum:sync','edictum:saved'])window.addEventListener(ev,()=>
    nation's record (n.frgd) at its first chance */
 const frgCarryKey=()=>'edictum.frg.carry.'+S.uid;
 function frgCarry(){try{const v=JSON.parse(localStorage.getItem(frgCarryKey())||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string'&&x&&x.length<=40).slice(-FRG_KEEP):[];}catch(e){return [];}}
-/* the grants this nation has not taken: given to it (after its founding), and not applied yet */
-function frgDue(n){const f=Number(n&&n.founded)||0,done=new Set((Array.isArray(n&&n.frgd)?n.frgd:[]).concat(frgCarry()));return FRG.g.filter(x=>!done.has(x.id)&&Number(x.t)>f);}
+/* the grants this nation has not taken: given to it (after its founding), and not applied yet. A start's grant (af) is
+   this nation's only when that reset founded it (rs, its n.frrs) */
+function frgDue(n,rs){const f=Number(n&&n.founded)||0,r=rs===undefined?n&&n.frrs:rs,done=new Set((Array.isArray(n&&n.frgd)?n.frgd:[]).concat(frgCarry()));
+  return FRG.g.filter(x=>!done.has(x.id)&&(x.af?typeof r==='string'&&!!r&&x.af===r:Number(x.t)>f));}
+/* the reset this browser carried out last, and when by its own clock (the clock a founding is dated by): the nation founded
+   after it is that reset's */
+const frgAfterKey=()=>'edictum.frg.after.'+S.uid;
+function frgAfter(){try{const v=JSON.parse(localStorage.getItem(frgAfterKey())||'null');return v&&typeof v.r==='string'&&v.r&&v.r.length<=40&&Number(v.at)>0?{r:v.r,at:Number(v.at)}:null;}catch(e){return null;}}
 /* each grant's own change to the record: the words for the record's line, '' for nothing to say, or null when it
    cannot be applied yet (it stays, and is tried again at the next save) */
 const FRG_APPLY={
@@ -43,13 +52,20 @@ function frgApply(){
   const n0=S.nation;if(!n0||!FR_IN||OBS||PV||S.mode!=='world'||!FRG.ready||FRG.uid!==S.uid||S.moving||S.dissolving)return;
   const carry=frgCarry(),have=new Set(Array.isArray(n0.frgd)?n0.frgd:[]),miss=carry.filter(id=>!have.has(id));
   if(carry.length&&!miss.length)try{localStorage.removeItem(frgCarryKey());}catch(e){}
-  const due=frgDue(n0);if(!due.length&&!miss.length)return;
+  /* the nation founded after this browser's last reset is that reset's, and takes its start */
+  const af=frgAfter(),stamp=!!af&&n0.frrs!==af.r&&Number(n0.founded)>=af.at;
+  if(af&&n0.frrs===af.r)try{localStorage.removeItem(frgAfterKey());}catch(e){}
+  const due=frgDue(n0,stamp?af.r:n0.frrs);if(!due.length&&!miss.length&&!stamp)return;
   /* a reset first, and alone: the nation is dissolved and the Ministry founds the next one (the Reach's dissolve), which
-     takes none of the grants there now */
-  if(due.some(x=>x.k==='reset')){if(FRG.resetting)return;FRG.resetting=true;
-    try{localStorage.setItem(frgCarryKey(),JSON.stringify(carry.concat(FRG.g.map(x=>x.id)).slice(-FRG_KEEP)));}catch(e){}
+     takes none of the grants there now but the start of the newest reset among them */
+  const resets=due.filter(x=>x.k==='reset');
+  if(resets.length){if(FRG.resetting)return;FRG.resetting=true;
+    const last=resets.reduce((a,b)=>Number(b.t)>Number(a.t)?b:a);
+    try{localStorage.setItem(frgCarryKey(),JSON.stringify(carry.concat(FRG.g.filter(x=>x.af!==last.id).map(x=>x.id)).slice(-FRG_KEEP)));
+      localStorage.setItem(frgAfterKey(),JSON.stringify({r:last.id,at:Date.now()}));}catch(e){}
     Promise.resolve().then(()=>dissolve()).catch(()=>{}).finally(()=>{FRG.resetting=false;});return;}
   const n=clone(n0),now=Date.now(),c={n0,now,st:null},lines=[];if(!Array.isArray(n.log))n.log=[];let took=0;
+  if(stamp){n.frrs=af.r;took++;}
   if(miss.length){n.frgd=(Array.isArray(n.frgd)?n.frgd:[]).concat(miss).slice(-FRG_KEEP);took++;}
   for(const x of due){const f=Object.prototype.hasOwnProperty.call(FRG_APPLY,x.k)?FRG_APPLY[x.k]:null;if(!f)continue;
     const r=f(n,x,c);
@@ -61,7 +77,8 @@ function frgApply(){
   n.log=n.log.slice(0,60);commit(n);
   if(lines.length)toast(`An admin granted ${n.name} ${lines.join('; ')}.`);
 }
-NORM_HOOKS.push((n,d)=>{if(Array.isArray(d.frgd)){const L=d.frgd.filter(x=>typeof x==='string'&&x&&x.length<=40).slice(-FRG_KEEP);if(L.length)n.frgd=L;}});
+NORM_HOOKS.push((n,d)=>{if(Array.isArray(d.frgd)){const L=d.frgd.filter(x=>typeof x==='string'&&x&&x.length<=40).slice(-FRG_KEEP);if(L.length)n.frgd=L;}
+  if(typeof d.frrs==='string'&&d.frrs&&d.frrs.length<=40)n.frrs=d.frrs;});
 Object.assign(ST_LOG,{frgift:['land','Was granted {a} by an admin']});
 Object.assign(NOTIF_K,{frgift:'Forbidden Reach'});
 
@@ -95,4 +112,4 @@ VIEWS_EXT.frtools=()=>{
 /* and the way to it: a button in the banner (frBar), for an admin's own test account */
 function frtBarBtn(){return FR_IN&&frtMay()&&S.nation?`<button type="button" class="btn ghost small fr-tools-b" data-act="frt-go">Tester tools</button>`:'';}
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="frt-go"]');if(!el||!FR_IN||!frtMay())return;FRT.msg='';FRT.ask='';go('frtools');});
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.frTools=()=>({FRG,FRT,FRG_APPLY,frgDue,frgApply,frgCarry,frtMay});}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.frTools=()=>({FRG,FRT,FRG_APPLY,frgDue,frgApply,frgCarry,frgAfter,frtMay});}catch(e){}

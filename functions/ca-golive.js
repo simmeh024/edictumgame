@@ -40,7 +40,11 @@
        stay reserved for 48 hours, idea 441).
    Turning a switch back within 48 hours (part 0, PR 15b, #778) is below the presses. The rollback export (PR 17, #779;
    functions/ca-export.js) is made by each press just before its first switch goes on, and nothing goes live without it:
-   the emergency way back, which an admin restores below the parts live, within 48 hours. */
+   the emergency way back, which an admin restores below the parts live, within 48 hours.
+   The Forbidden Reach stays open after a part goes live (PR 18, #780; functions/fr-reset.js). Once a press has turned at
+   least one switch on, the Reach is reset to the start the press chose (or left as it is), and every tester with a nation
+   of their own becomes a Forbidden Reach Veteran, once. Neither can undo the go-live: a failure is in the press's results
+   and the audit log, and the admin resets the Reach again from the portal. */
 import { createHash } from 'node:crypto';
 import { FieldValue } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
@@ -48,6 +52,7 @@ import { defaultDb } from './db.js';
 import { CA_PARTS, CA_DOC, caPartsOf, caForget } from './ca-gate.js';
 import { serverBuild } from './build-id.js';
 import { CA_X_LIVE, caExportMake, caExportsDue, caExportDelete, caExportList, caRestoreDry, caRestore } from './ca-export.js';
+import { frResetDry, frAfterGoLive, frStartOf } from './fr-reset.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
 /* the presses, one document each, and the queue of those still to come; server only (no rule lets a client in) */
@@ -148,7 +153,12 @@ export async function caGoDry(db, data, { now = Date.now(), plans = CA_GOLIVE } 
     if (P.backBusy) problems.push(`${P.part} was turned back, and that turn-back’s own steps have not finished (${P.backBusy}). Run them again first (Turn back…).`);
     for (const s of P.steps) if (!s.ok) problems.push(`${P.part}, ${s.label}: its dry run found a problem.`);
   }
-  const out = { at: now, parts, plan, nations, server: { build: serverBuild() }, switches: on, problems, ok: !problems.length };
+  /* the Forbidden Reach afterwards (#780): its test nations and the testers who would become Veterans. Not in the digest
+     (testers found and leave nations while the admin reads), and a Reach that cannot be read stops nothing */
+  let reach;
+  try { const r = await frResetDry(db, { start: 'fresh' }, { now }); reach = { nations: r.nations, linked: r.linked, vetNew: r.vetNew, vetHave: r.vetHave }; }
+  catch (e) { reach = { err: 'The Forbidden Reach could not be read: ' + text(String(e && e.message || e), 300) }; }
+  const out = { at: now, parts, plan, nations, server: { build: serverBuild() }, switches: on, problems, ok: !problems.length, reach };
   out.digest = caGoDigest(out);
   return out;
 }
@@ -161,7 +171,7 @@ const partsName = parts => parts.join(', ');
 
 /* the press: the dry run again, then one press recorded, and run at once when it is for now */
 export async function caGoPress(db, actor, byName, data, { now = Date.now(), plans = CA_GOLIVE, xport } = {}) {
-  const when = caGoWhen(data && data.at, now);
+  const when = caGoWhen(data && data.at, now), fr = frStartOf(data && data.fr, { none: true });
   const dry = await caGoDry(db, data, { now, plans });
   if (!dry.ok) throw refuse('These parts cannot go live: ' + dry.problems.join(' '), 'ca_not_ready', { problems: dry.problems });
   if (text(data && data.digest, 40) !== dry.digest) throw refuse('Something changed since the dry run. Run it again and read it before you press.', 'ca_changed');
@@ -173,10 +183,10 @@ export async function caGoPress(db, actor, byName, data, { now = Date.now(), pla
     if (p.exists) { was = p.data(); return; }
     const q = caGoQueue(nx.exists ? nx.data() : null), clash = dry.parts.filter(k => q.some(e => e.parts.includes(k)));
     if (clash.length) throw refuse(`${partsName(clash)} already ${clash.length === 1 ? 'has' : 'have'} a press waiting or under way. Let it run, or cancel it first.`, 'ca_pending');
-    tx.create(ref, { parts: dry.parts, at, now: !when, by: actor, byName: text(byName, 80), t: now, state: 'scheduled', digest: dry.digest, nations: dry.nations.total });
+    tx.create(ref, { parts: dry.parts, at, now: !when, by: actor, byName: text(byName, 80), t: now, state: 'scheduled', digest: dry.digest, nations: dry.nations.total, fr });
     tx.set(nextRef, { q: [...q, { id, at, parts: dry.parts }].sort((a, b) => a.at - b.at), t: now });
     await auditOf(tx, db, { actor, action: when ? 'ca_golive_scheduled' : 'ca_golive_pressed', target: id, name: partsName(dry.parts),
-      reason: when ? `Set to go live at ${new Date(at).toISOString()}` : 'Put live now' });
+      reason: (when ? `Set to go live at ${new Date(at).toISOString()}` : 'Put live now') + (fr ? `; then the Forbidden Reach reset (${fr})` : '; the Forbidden Reach left as it is') });
   });
   if (was) return { id, ...pressOut(was), already: true };
   if (!when) return { id, ...(await caGoRun(db, id, { now, plans, ...(xport ? { xport } : {}) })) };
@@ -186,7 +196,7 @@ export async function caGoPress(db, actor, byName, data, { now = Date.now(), pla
 function pressOut(p) {
   return { kind: p.kind === 'back' ? 'back' : 'press', since: +p.since || 0, tries: +p.tries || 0,
     parts: Array.isArray(p.parts) ? p.parts : [], at: +p.at || 0, now: !!p.now, by: p.by || '', byName: p.byName || '', t: +p.t || 0, state: p.state || '',
-    runAt: +p.runAt || 0, doneAt: +p.doneAt || 0, results: Array.isArray(p.results) ? p.results : [], error: p.error || '', cancelledBy: p.cancelledBy || '', cancelledAt: +p.cancelledAt || 0,
+    runAt: +p.runAt || 0, doneAt: +p.doneAt || 0, results: Array.isArray(p.results) ? p.results : [], error: p.error || '', cancelledBy: p.cancelledBy || '', cancelledAt: +p.cancelledAt || 0, fr: typeof p.fr === 'string' ? p.fr : '',
     x: p.x && typeof p.x === 'object' ? { n: +p.x.n || 0, at: +p.x.at || 0, until: +p.x.until || 0 } : null };
 }
 /* takes a press out of the queue */
@@ -256,6 +266,10 @@ export async function caGoRun(db, id, { now = Date.now(), plans = CA_GOLIVE, xpo
     results.push({ part, on: true, at: t, steps: done });
   }
   caForget();
+  /* the Forbidden Reach afterwards (#780): reset to the press's start when every part went live, and the Veteran badge
+     once any did */
+  const turned = results.filter(r => r && r.on).map(r => r.part);
+  if (turned.length) results.push(...await frAfterGoLive(db, p, { id, parts: turned, reset: !error, now: Date.now() }));
   const end = Date.now(), state = error ? 'failed' : 'done';
   await db.runTransaction(async tx => {
     const nx = await tx.get(nextRef);

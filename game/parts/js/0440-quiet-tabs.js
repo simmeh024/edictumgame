@@ -77,6 +77,8 @@ async function connect(){
   S.isAmb=!S.isOwner&&!S.isMod&&typeof user.isAmb==='function'&&await user.isAmb();
   /* the Forbidden Reach role (the claim fr on the same token: no read here; the Forbidden Reach section) */
   S.frRole=!PV&&typeof user.frRole==='function'&&await user.frRole();
+  /* a Forbidden Reach Veteran (the claim frv on the same token; part 0, PR 18): their real nation wears the badge */
+  S.frVet=!PV&&!FR_IN&&typeof user.frVet==='function'&&await user.frVet();
   /* and in the Reach itself: whether this tab is the holder's test account there (the claim frt), and whether that
      account is an admin's own, which has the Reach's own tools there and nowhere else (fra; part 0, PR 6) */
   S.frIn=FR_IN&&typeof user.frIn==='function'&&await user.frIn();
