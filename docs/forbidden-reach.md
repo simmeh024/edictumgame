@@ -256,7 +256,8 @@ An issue's milestone tells its part.
   - Only `true` turns a part on. No document, no key or any other value is off.
   - It sits beside the regions' status, which every page already reads and follows. So it costs players no read while
     it is absent, and one document while it exists, and a switch turned on reaches open pages at once.
-  - The rules let no client write it. Only the go-live op (PR 15) will, part by part, audited.
+  - The rules let no client write it. Only the go-live op (PR 15) writes the parts, part by part, and the levers' op
+    (#794) the levers beside them, both audited.
 - **The game.**
   - `caOn(reg, part)` is true in the Forbidden Reach for every known part, and in a real region only when that part's
     switch is on. An unknown key is off everywhere, so a misspelt key shows nothing.
@@ -312,6 +313,42 @@ For anyone building a part of the update:
    that is not registered.
 
 Turning a part off again keeps what players built while it was on: the gate hides and refuses, it never deletes.
+
+### The levers
+
+A switch per feature group (#794), beside the part switches. An admin can stop one group without turning its whole part
+back: for a bug, an exploit or a quarrel, in one region or all of them.
+
+| Key | Feature group | Parts |
+|---|---|---|
+| `cb` | Casus belli | `ca1` |
+| `camp` | Campaigns | `ca2` |
+| `mkt` | The market and aid | `ca4` |
+| `spy` | Spies, leaks and bombing | `ca3` (spies, leaks), `ca2` (bombing) |
+| `dmg` | Demolitions, floods and mines | `ca6` |
+| `fake` | Forgery and interception | `ca3` |
+
+- **The states.** In the same document, `regionStatus/_ca` `lv {<group>: 'reach' | 'off'}`:
+  - **On**: no key. The group runs wherever its part is on.
+  - **Forbidden Reach only** (`reach`): the real regions are spared it, and testers keep it.
+  - **Off everywhere** (`off`): the Forbidden Reach too.
+- **Off until their part ships.** A lever never opens what its part has not. Until the part's switch is on, its groups
+  run in the Forbidden Reach alone, whatever their lever says.
+- **The admin portal.** Admin portal › Forbidden Reach › Feature switches, just below the part switches
+  (`game/lazy/calevers.js`). A change takes one confirmation, with a note if wanted.
+- **The server.** `functions/ca-levers.js` writes the levers through the admin console's ops `caLv`, `caLvSet` and
+  `caLvSync`, admins only:
+  - each change goes into `caLvLog` (server only) and the audit log (`ca_lever`), in one transaction;
+  - each change is copied into the Forbidden Reach's own database, whose pages read the regions' status there.
+  `functions/ca-gate.js` reads the levers with the part switches: one read, every 30 seconds.
+- **Gating a feature with its lever.**
+  - **The callable ops.** Put each op in `CA_GROUPS` under its group, in `functions/ca-gate.js` and in the game, besides
+    `CA_OPS` under its part. The callables then refuse it with `ca_lever` where its lever is off, after the part's own
+    check (`ca_off`).
+  - **Other server code** asks `caLvOpen(reg, '<group>', await caLevers(db))`, or calls `caLever(db, reg, '<group>')`,
+    which refuses.
+  - **On the page**, draw the feature only when `caHere('<part>') && caLvHere('<group>')`.
+- **What is left out.** Pausing every war in a region, and the dashboards of design idea 434, are not part of #794.
 
 ### How a part registers its go-live
 
