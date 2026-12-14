@@ -29,7 +29,18 @@
     painted();
     document.querySelectorAll('.boot-load').forEach(function (p) { p.textContent = 'The game files could not be downloaded. Reload the page to try again.'; p.setAttribute('role', 'alert'); });
   }
-  window.__edictum = { settle: settle, ready: ready, started: false, hostTheme: hostTheme, painted: painted, bootError: bootError, state: 'wait', off: false, why: '' };
+  /* The early reads below (the kept rivers and computer nations' laws from IndexedDB, the last visit's typefaces): each
+     holds the game's own script back until it is done (hold() gives the function that lets go), and early(f) calls f
+     once none is left. build.py's loader adds game.js and the adapter through it, capped (game_loader's EARLY_MS), so a
+     returning page whose scripts all come from the browser's cache no longer starts the game before they are in: it
+     made its rivers again, about half a second on a phone, and laid its first page out again as the faces came. */
+  var held = 0, waits = [];
+  function hold() {
+    var done = false;held++;
+    return function () { if (done) return; done = true; if (--held === 0) { var w = waits;waits = [];w.forEach(function (f) { try { f(); } catch (e) {} }); } };
+  }
+  function early(f) { if (held) waits.push(f); else f(); }
+  window.__edictum = { settle: settle, ready: ready, started: false, hostTheme: hostTheme, painted: painted, bootError: bootError, early: early, state: 'wait', off: false, why: '' };
   /* The festive logos: on these days of every year, by the player's own clock, the wordmark is a picture
      (src/logo/<name>-<light|dark>.webp, which build.py serves as /logo/…; the styles beside .wordmark in
      game/edictum.html read data-fest on <html>): Christmas from 1 to 26 December, the New Year on 31 December and
@@ -88,11 +99,13 @@
   try {
     var rvReg = back && localStorage.getItem('edictum.rv'), npcReg = localStorage.getItem('edictum.npc');
     if ((rvReg || npcReg) && window.indexedDB) {
-      var rq = indexedDB.open('edictum-cache', 1);
+      var dbDone = hold(), rq = indexedDB.open('edictum-cache', 1);
       rq.onupgradeneeded = function () { rq.result.createObjectStore('kv'); };
+      rq.onerror = rq.onblocked = dbDone;
       rq.onsuccess = function () {
         try {
-          var kv = rq.result.transaction('kv').objectStore('kv');
+          var tx = rq.result.transaction('kv'), kv = tx.objectStore('kv');
+          tx.oncomplete = tx.onerror = tx.onabort = dbDone;
           if (rvReg) {
             var g = kv.get('rv:' + rvReg);
             g.onsuccess = function () { var E = window.__edictum; if (g.result && E && !E.rvDone) E.rv = g.result; };
@@ -101,10 +114,10 @@
             var h = kv.get('npc:' + npcReg);
             h.onsuccess = function () { var E = window.__edictum; if (h.result && E && !E.npcDone) E.npc = h.result; };
           }
-        } catch (e) {}
+        } catch (e) { dbDone(); }
       };
     }
-  } catch (e) {}
+  } catch (e) { if (dbDone) dbDone(); }
   /* The typefaces the last visit's first page used beyond the two build.py preloads (the figures' IBM Plex Mono, the
      edicts' Cinzel…), which the game notes once that page has settled (edictum.fonts): asked for from the browser's cache
      once the front page has painted, so the first page is laid out with them, rather than laid out again when they arrive
@@ -112,8 +125,10 @@
   try {
     var fl = back && JSON.parse(localStorage.getItem('edictum.fonts') || 'null'), cn = navigator.connection;
     if (Array.isArray(fl) && fl.length && document.fonts && document.fonts.load && !(cn && (cn.saveData || /^(slow-2g|2g|3g)$/.test(cn.effectiveType)))) {
-      var fonts = function () {
-        fl.slice(0, 12).forEach(function (d) { if (typeof d === 'string' && d.length < 80) { try { document.fonts.load(d).catch(function () {}); } catch (e) {} } });
+      var fontsIn = hold(), fonts = function () {
+        var all = [];
+        fl.slice(0, 12).forEach(function (d) { if (typeof d === 'string' && d.length < 80) { try { all.push(document.fonts.load(d).catch(function () {})); } catch (e) {} } });
+        Promise.all(all).then(fontsIn, fontsIn);
       };
       document.addEventListener('DOMContentLoaded', function () {
         if (window.requestAnimationFrame && !document.hidden) requestAnimationFrame(function () { setTimeout(fonts, 0); }); else fonts();
