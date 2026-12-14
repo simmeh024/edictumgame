@@ -30,7 +30,7 @@ function almLoad(){
   const k=almKey();if(ALM.load===k)return;ALM.load=k;let d={};
   try{d=JSON.parse(localStorage.getItem(k)||'{}')||{};}catch(e){d={};}
   const arr=(v,n)=>Array.isArray(v)?v.filter(x=>typeof x==='string').slice(-n):[];
-  ALM.v=d.v==='month'?'month':'agenda';ALM.off=arr(d.off,5).filter(x=>ALM_SCOPES.includes(x));ALM.only=d.only===1;ALM.r=arr(d.r,120);ALM.no=arr(d.no,120);
+  ALM.v=d.v==='month'||d.v==='past'?d.v:'agenda';ALM.off=arr(d.off,5).filter(x=>ALM_SCOPES.includes(x));ALM.only=d.only===1;ALM.r=arr(d.r,120);ALM.no=arr(d.no,120);
   ALM.ld=ALM_LEADS.some(x=>x[0]===d.ld)?d.ld:60;ALM.ch={b:d.ch&&d.ch.b===0?0:1,p:d.ch&&d.ch.p===0?0:1,m:d.ch&&d.ch.m===1?1:0};
   ALM.kinds=Object.fromEntries(ALM_KINDS.map(([k,,,on])=>[k,d.kinds&&typeof d.kinds[k]==='number'?(d.kinds[k]?1:0):on]));
   ALM.strip=d.strip===0?0:1;ALM.cal=typeof d.cal==='string'?d.cal:'';ALM.seen=Number(d.seen)||0;ALM.sk=arr(d.sk,80);
@@ -232,6 +232,9 @@ function almRow(x,now,dateCol){const past=x.at<=now;
 function almLinks(x,past){return `<button type="button" class="linkish" ${almGo(x)}>${esc(ALM_PAGE[x.go]||cap1(x.go))} ›</button>`;}
 /* what else the page shows: a button in the tool bar, something above the list, the side column */
 function almAddBtn(){return '';}
+/* round two, part 3 (2026-12-15-almanac-year.js): the Past view, and the nation's own name for a day's month */
+function almPast(n,now){return '';}
+function almMonOwn(t,month){return '';}
 function almTop(now){return '';}
 function almSide(n,now){return almRemCard()+almDaily(n,now);}
 function almNext4(ev,now){const up=ev.filter(x=>x.at>now&&almVis(x)&&!x.ev);const pick=up.filter(x=>x.u||almOn(x)).slice(0,4);for(const x of up){if(pick.length>=4)break;if(!pick.includes(x))pick.push(x);}
@@ -245,18 +248,18 @@ function almView(now){
   const head=`<header class="vh"><p class="eyebrow">${esc(REGION)} · News and people</p><h1>The Almanac</h1><p>Everything in Edictum that has a date on it, in one place: what your nation is waiting for, what ${esc(REGION)} is voting on, and what the whole world is counting down to. Ring the bell on anything and the game reminds you before it happens.</p></header>`;
   const nx=next.length?`<section class="alm-next" aria-label="Next up">${next.map(x=>`<button type="button" class="alm-nx ${almSc(x)}${x.u?' alm-u':''}" ${almGo(x)}><span class="alm-nk">${esc(almScName(x.sc))} · ${esc(ALM_PAGE[x.go]||cap1(x.go))}</span><span class="alm-nt">${esc(x.t)}</span><span class="alm-nc">${esc(almIn(x.at,now).replace(/^in /,''))}</span><span class="alm-nw">${almDayTag(x.at)}, ${fmtTime(x.at)}</span></button>`).join('')}</section>`:'';
   const bar=`<div class="alm-bar" role="toolbar" aria-label="What to show"><span class="alm-scs">${ALM_SCOPES.map(k=>`<button type="button" class="alm-sc alm-${k}" data-act="alm-sc" data-s="${k}" aria-pressed="${!ALM.off.includes(k)}"><i aria-hidden="true"></i>${esc(almScName(k))} <span class="alm-n">${cnt(k)}</span></button>`).join(' ')}</span>
-    ${almAddBtn()}<span class="alm-seg" role="group" aria-label="View"><button type="button" data-act="alm-view" data-v="agenda" aria-pressed="${ALM.v==='agenda'}">Agenda</button><button type="button" data-act="alm-view" data-v="month" aria-pressed="${ALM.v==='month'}">Month</button></span></div>
+    ${almAddBtn()}<span class="alm-seg" role="group" aria-label="View"><button type="button" data-act="alm-view" data-v="agenda" aria-pressed="${ALM.v==='agenda'}">Agenda</button><button type="button" data-act="alm-view" data-v="month" aria-pressed="${ALM.v==='month'}">Month</button><button type="button" data-act="alm-view" data-v="past" aria-pressed="${ALM.v==='past'}">Past</button></span></div>
     <p class="alm-tz hint">Times are in your own time (${esc(zone.txt)}); hover over one to see it in UTC. · <label class="alm-only"><input type="checkbox" data-act="alm-only"${ALM.only?' checked':''}> Only what I’m reminded of</label></p>`;
   const spv=sp.filter(x=>!ALM.off.includes(x.sc));
   const under=spv.length?`<section class="alm-card alm-uw" aria-labelledby="alm-uw-h"><h2 id="alm-uw-h" class="alm-h2">Under way</h2><ul>${spv.map(x=>{const p=Math.max(2,Math.min(100,Math.round(100*(now-x.a)/Math.max(1,x.b-x.a))));
     return `<li class="${almSc(x)}"><span class="alm-ic" aria-hidden="true">${almIcon(x,18)}</span><button type="button" class="alm-ut linkish" ${almGo(x)}>${esc(x.t)}${x.l?`<small>${esc(x.l)}</small>`:''}</button><span class="alm-ue">${almIn(x.b,now).replace(/^in /,'')} left</span><span class="alm-pb" role="img" aria-label="${p}% of the way"><b style="width:${p}%"></b></span></li>`;}).join('')}</ul></section>`:'';
-  const body=ALM.v==='month'?almMonth(vis,sp,now):almAgenda(vis,now);
+  const body=ALM.v==='month'?almMonth(vis,sp,now):ALM.v==='past'?almPast(n,now):almAgenda(vis,now);
   return `<div class="alm">${head}${nx}${bar}<div class="alm-cols"><div class="alm-main">${almTop(now)}${under}${body}</div><aside class="alm-side">${almSide(n,now)}</aside></div></div>`;
 }
 function almAgenda(vis,now){
   const up=vis.filter(x=>x.at>almDay(now)),later=almDay(now)+8*DAY;let html='',cur=null,inLater=false;
   for(const x of up){if(x.at>=later&&!inLater){inLater=true;html+=`${cur!=null?'</ul>':''}<div class="alm-dh"><span class="alm-dn">Later</span><span class="alm-dd">from ${almDayTag(later)}</span></div><ul class="alm-list">`;cur='later';}
-    else if(!inLater&&almDk(x.at)!==cur){html+=`${cur!=null?'</ul>':''}<div class="alm-dh"><span class="alm-dn">${almDayHead(x.at,now)}</span><span class="alm-dd">${almDayTag(x.at)}</span>${almDk(x.at)===almDk(now)?`<span class="chip alm-now">Now ${fmtTime(now)}</span>`:''}</div><ul class="alm-list">`;cur=almDk(x.at);}
+    else if(!inLater&&almDk(x.at)!==cur){html+=`${cur!=null?'</ul>':''}<div class="alm-dh"><span class="alm-dn">${almDayHead(x.at,now)}</span><span class="alm-dd">${almDayTag(x.at)}</span>${almMonOwn(x.at)}${almDk(x.at)===almDk(now)?`<span class="chip alm-now">Now ${fmtTime(now)}</span>`:''}</div><ul class="alm-list">`;cur=almDk(x.at);}
     html+=almRow(x,now,inLater);}
   if(cur!=null)html+='</ul>';
   return `<section class="alm-agenda" aria-label="Agenda">${html||'<p class="empty">Nothing to show. Turn on more of the coloured buttons above.</p>'}</section>`;
@@ -269,7 +272,7 @@ function almMonth(vis,sp,now){
     const evs=vis.filter(x=>x.at>=t0&&x.at<t1),bars=sp.filter(x=>!ALM.off.includes(x.sc)&&x.a<t1&&x.b>t0&&x.b-x.a<10*DAY);
     cells+=`<button type="button" class="alm-cell${out?' alm-out':''}${k===almDk(now)?' alm-today':''}${k===sel?' alm-sel':''}" data-act="alm-day" data-k="${k}" aria-label="${d.getDate()} ${ALM_MONL[d.getMonth()]}: ${evs.length} ${evs.length===1?'thing':'things'}"><span class="alm-cn">${d.getDate()}${bars.length?`<span class="alm-bars">${bars.map(x=>`<i class="${almSc(x)}" title="${esc(x.t)}"></i>`).join('')}</span>`:''}</span>${evs.slice(0,4).map(x=>`<span class="alm-tag ${almSc(x)}">${esc(x.t)}</span>`).join('')}${evs.length>4?`<span class="alm-pl">+${evs.length-4} more</span>`:''}<span class="alm-dots">${evs.slice(0,8).map(x=>`<i class="${almSc(x)}"></i>`).join('')}</span></button>`;}
   const sy=Math.floor(sel/10000),sm=Math.floor(sel/100)%100,sd=sel%100,s0=new Date(sy,sm,sd).getTime(),s1=new Date(sy,sm,sd+1).getTime(),list=vis.filter(x=>x.at>=s0&&x.at<s1);
-  return `<section class="alm-month" aria-label="Month"><div class="alm-mh"><button type="button" class="btn ghost small" data-act="alm-mon" data-d="-1" aria-label="The month before"${ALM.mon<=0?' disabled':''}>‹</button><span class="alm-mn">${ALM_MONL[mo]} ${y}</span><button type="button" class="btn ghost small" data-act="alm-mon" data-d="1" aria-label="The month after"${ALM.mon>=2?' disabled':''}>›</button><span class="hint">Pick a day to see it below</span></div>
+  return `<section class="alm-month" aria-label="Month"><div class="alm-mh"><button type="button" class="btn ghost small" data-act="alm-mon" data-d="-1" aria-label="The month before"${ALM.mon<=0?' disabled':''}>‹</button><span class="alm-mn">${ALM_MONL[mo]} ${y}</span>${almMonOwn(new Date(y,mo,15).getTime(),true)}<button type="button" class="btn ghost small" data-act="alm-mon" data-d="1" aria-label="The month after"${ALM.mon>=2?' disabled':''}>›</button><span class="hint">Pick a day to see it below</span></div>
     <div class="alm-grid">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(w=>`<span class="alm-wd">${w}</span>`).join('')}${cells}</div>
     <p class="alm-legend hint">${ALM_SCOPES.map(k=>`<span class="alm-${k}"><i></i>${esc(almScName(k))}</span>`).join('')}<span>Thin bars at the top of a day: things that run for days</span></p>
     <div class="alm-dh"><span class="alm-dn">${almDayHead(s0+3600e3,now)}</span><span class="alm-dd">${almDayTag(s0+3600e3)}</span></div><ul class="alm-list">${list.map(x=>almRow(x,now)).join('')||'<li class="hint alm-none">Nothing on this day.</li>'}</ul></section>`;
@@ -382,7 +385,7 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
   if(a==='alm-go'){almGoTo(el.dataset.v,el.dataset.tab);return;}
   if(a==='alm-bell'){almBell(el.dataset.k);return;}
   if(a==='alm-sc'){const s=el.dataset.s;ALM.off=ALM.off.includes(s)?ALM.off.filter(x=>x!==s):ALM.off.concat(s);almSave();render();return;}
-  if(a==='alm-view'){ALM.v=el.dataset.v==='month'?'month':'agenda';almSave();render();return;}
+  if(a==='alm-view'){const v=el.dataset.v;ALM.v=v==='month'||v==='past'?v:'agenda';almSave();render();return;}
   if(a==='alm-day'){ALM.sel=+el.dataset.k||0;render();return;}
   if(a==='alm-mon'){ALM.mon=Math.max(0,Math.min(2,ALM.mon+(+el.dataset.d||0)));ALM.sel=0;render();return;}
   if(a==='alm-calon'||a==='alm-calnew'){almCal(true);return;}

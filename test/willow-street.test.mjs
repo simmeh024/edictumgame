@@ -100,7 +100,9 @@ test('the twenty-four letters are edicts of their own: numbered after every othe
   const a2=src.indexOf("\nif(typeof wsPush==='function')wsPush(WS_ACT1,WS_ACT2);"),last=src.indexOf('for(const D of RS_DILEMMAS)');
   assert.ok(last>0&&a2>last,'letters IX to XVI are numbered after the research dilemmas, the last edicts before them');
   const a3=src.indexOf("\nif(typeof wsPush==='function')wsPush(WS_ACT2,WS_N);"),gs=src.indexOf("id:'gs-command'");
-  assert.ok(gs>0&&a3>gs&&a3>src.lastIndexOf('ISSUES.push('),'letters XVII to XXIV are numbered after every edict of 14 December 2026, the General Staff’s the last');
+  /* only the Almanac's holidays and calendar (15 December 2026, almanac-year.test.mjs) are pushed after them */
+  const aly=src.indexOf('for(const is of ALY_ISSUES){ISSUES.push(is)');
+  assert.ok(gs>0&&a3>gs&&aly>a3&&a3>src.lastIndexOf('ISSUES.push(',aly-1),'letters XVII to XXIV are numbered after every edict of 14 December 2026, the General Staff’s the last');
   assert.ok(/const ISSUES_RANDOM=ISSUES\.filter\(i=>!i\.fo\)/.test(src),'fo keeps an edict out of the random pool');
 });
 

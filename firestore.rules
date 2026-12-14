@@ -504,6 +504,8 @@ service cloud.firestore {
     match /almWorld/{doc} { allow read: if true; allow write: if false; }
     // a region's events in the Almanac, posted by its Delegate and cabinet, answered by its nations (functions/almanac-events.js)
     match /almRegion/{reg} { allow read: if true; allow write: if false; }
+    // greetings on a nation's Founding Day (functions/almanac-events.js fdGreet): only the nation greeted reads them
+    match /almGreet/{uid} { allow read: if isSelf(uid); allow write: if false; }
     match /lnote/{id} { allow read, write: if false; }
 
     match /space/{uid} {

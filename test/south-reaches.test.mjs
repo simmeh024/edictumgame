@@ -230,6 +230,8 @@ test('the game keeps nations off a tribe\'s village and adds the tribes\' edicts
   assert.equal(src.indexOf('ISSUES.push(', gru + 60), plt + 'for(const is of PLT_ISSUES){'.length, 'then the provincial titles’ (province-titles.test.mjs)');
   const mny = src.indexOf('for(const is of MNY_ISSUES){ISSUES.push(is)');
   assert.equal(src.indexOf('ISSUES.push(', plt + 40), mny + 'for(const is of MNY_ISSUES){'.length, 'then the money stories (money-stories.test.mjs)');
-  assert.equal(src.indexOf('ISSUES.push(', mny + 40) > boot || src.indexOf('ISSUES.push(', mny + 40) < 0, true, 'and none after them, so no edict number moves');
+  const aly = src.indexOf('for(const is of ALY_ISSUES){ISSUES.push(is)');
+  assert.equal(src.indexOf('ISSUES.push(', mny + 40), aly + 'for(const is of ALY_ISSUES){'.length, 'then the Almanac’s holidays and calendar (almanac-year.test.mjs)');
+  assert.equal(src.indexOf('ISSUES.push(', aly + 40) > boot || src.indexOf('ISSUES.push(', aly + 40) < 0, true, 'and none after them, so no edict number moves');
   assert.match(src, /const SOUTH=MAP\.N>FRONT_N,[^\n]*SOUTH_AT=Date\.UTC\(2026,11,8\);/, 'finds dealt by time come on the new land from 8 Dec 2026 00:00 UTC: not before the release');
 });
