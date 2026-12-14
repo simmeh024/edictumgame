@@ -282,6 +282,37 @@ test('the bells: one rung on a row, a kind always unless silenced there, ringing
   almBell('gone'); assert.deepEqual([...ALM.r], [], 'a row no longer there');
 });
 
+test('the menu’s badge: only urgent dates, and only until the player has seen them on the page', () => {
+  const ev = [
+    { k: 'bq:1:farm:1', at: T0 + HR, sc: 'nation', kd: 'works' },
+    { k: 'crs:7:1', at: T0 + 2 * HR, sc: 'nation', kd: 'crisis', u: 1 },
+    { k: 'asm:9', at: T0 + DAY, sc: 'region', kd: 'asm', u: 1 },
+    { k: 'asm:8', at: T0 + DAY, sc: 'region', kd: 'asm', u: 0 },
+    { k: 'lndin:x:1', at: T0 - MIN, sc: 'nation', kd: 'crisis', u: 1 },
+  ];
+  const ctx = vm.createContext({ S: { nation: {}, view: 'nation' }, EV: ev, almLoad: () => {}, almAll: () => ({ ev }), almSave: () => {} });
+  vm.runInContext(['const ALM={off:[],sk:[]};', fn('almUrgent'), fn('almUnseen'), 'this.T={ALM,almUnseen};'].join('\n'), ctx);
+  const { ALM, almUnseen } = ctx.T;
+  assert.equal(almUnseen(T0), 2, 'the crisis and the vote not voted in; not a build, a vote voted in or a date gone by');
+  ALM.off.push('region'); assert.equal(almUnseen(T0), 1, 'a scope turned off on the page'); ALM.off.length = 0;
+  ctx.S.view = 'almanac'; assert.equal(almUnseen(T0), 0, 'nothing while the page is open'); ctx.S.view = 'nation';
+  ctx.S.nation = null; assert.equal(almUnseen(T0), 0, 'no nation'); ctx.S.nation = {};
+  // opening the page marks what it shows as seen
+  const mark = fn('almView').match(/const nu=almUrgent\(ev,now\)[^\n]*/); assert.ok(mark, 'almView marks the urgent dates seen');
+  assert.match(mark[0], /\.slice\(-80\)/, 'the last 80 keys');
+  const open = () => vm.runInContext(`(function(ev,now){${mark[0]}})(this.EV,${T0})`, ctx);
+  open(); assert.deepEqual([...ALM.sk], ['crs:7:1', 'asm:9']); assert.equal(almUnseen(T0), 0, 'cleared');
+  ev.push({ k: 'sgin:e:1', at: T0 + 3 * HR, sc: 'nation', kd: 'crisis', u: 1 });
+  assert.equal(almUnseen(T0), 1, 'a new urgent date brings it back');
+  ev.push({ k: 'bq:2:mill:1', at: T0 + HR, sc: 'nation', kd: 'works' }); assert.equal(almUnseen(T0), 1, 'more builds add nothing');
+  open(); assert.equal(almUnseen(T0), 0); assert.deepEqual([...ALM.sk], ['crs:7:1', 'asm:9', 'sgin:e:1'], 'each key once');
+  // kept on the device, and the badge reads it
+  assert.match(fn('almLoad'), /ALM\.sk=arr\(d\.sk,80\);/); assert.match(fn('almSave'), /sk:ALM\.sk,/);
+  assert.match(PART, /navBadges=\(f=>function\(\)\{const b=f\.apply\(this,arguments\);try\{const now=Date\.now\(\),c=almUnseen\(now\);/);
+  assert.match(PART, /navSigOf=\(f=>function\(\)\{[^\n]*almUnseen\(Date\.now\(\)\)/);
+  assert.ok(!PART.includes('almTodayLeft'), 'the old count is gone');
+});
+
 test('the countdown words', () => {
   const ctx = vm.createContext({});
   vm.runInContext(fn('almIn') + ';this.almIn=almIn;', ctx);
