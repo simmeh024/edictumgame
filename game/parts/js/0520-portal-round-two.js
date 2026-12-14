@@ -150,7 +150,6 @@ function triRows(){
   out.sort((a,b)=>(a.t||0)-(b.t||0));
   return out;
 }
-const triCount=()=>{try{return triRows().length;}catch(e){return 0;}};
 function triOpen(r){const to=(TRI_SRC[r.k]||[])[1];if(to)go(to);}
 function adminTriageView(){
   const rows=triRows(),now=Date.now();
@@ -483,8 +482,6 @@ function ambFresh(){
   return `<p class="adm-fresh${old?' stale':''}"><span class="adm-dot"></span> ${AMB.busy?'Counting the round&hellip;':'Counted '+esc(rel(AMB.at))}${AMB.d?' · '+esc(ambRegName(AMB.d.reg)):''}
     <button type="button" class="linkish small" data-act="amb-refresh">Count again</button></p>`;
 }
-/* the blue mark, the same one every player sees beside the name */
-const AMB_MARK='<span class="staff-pill amb"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.9" fill="none" stroke="currentColor" stroke-width="1.4"/><ellipse cx="7" cy="7" rx="2.5" ry="5.9" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M1.2 7h11.6" stroke="currentColor" stroke-width="1.2"/></svg>Edictum Ambassador</span>';
 const ambLimits=`<div class="amb-note"><h3>What an ambassador may do</h3><ul>
   <li><b>Welcome, answer and praise.</b> The whole point of the role, and the desk makes each of them one press.</li>
   <li><b>Silence a nation in a chat</b>, from a line&rsquo;s own menu. That is the only power here that takes anything away.</li>

@@ -704,7 +704,6 @@ function spColony(B,o,tf){
   if(SP_CM.size>6000)SP_CM.clear();SP_CM.set(key,col);return col;
 }
 /* capacity, growth and expansion-point rate at time t, from the record alone (every viewer agrees) */
-function spBldDone(col,t){return col.blds.filter(b=>b.d<=t);}
 function spState(col,t){
   const B=col.B,D=SP_BLDS[B.id],cap=SP_CAP[B.id],tfm=B.id==='mars'?1+1.5*col.tf:1;let K=0.05,gr=0,ep=SP_EP0,eb=0;
   if(!col.cv)col.cv=col.cells.map(c=>cap[spT(B,c)]||0.1);
@@ -799,8 +798,6 @@ function spIncr(B,M,recs,heads){
   const idOf=e=>W.cols[e[1]].id;ev.sort((x,y)=>x[0]-y[0]||(idOf(x)<idOf(y)?-1:idOf(x)>idOf(y)?1:0)||x[2]-y[2]);
   if(!W.dirty)W.dirty=[];for(const e of ev)spApply(W,e);W.ver=++SP.ver2;return true;
 }
-const spMine=B=>{const W=spWorld(B);return W.byId[myId()]||null;};
-function spOwnerOf(B,c){const W=spWorld(B),i=W.own[c];return i>=0?W.cols[i]:null;}
 
 /* ── terraforming ── each finished engine adds warmth; the planet's level rises with the square root of the
    number of engines running, so every engine helps but a crowd does not finish it in a week: one nation's four

@@ -175,8 +175,6 @@ const mcDone=(n,k,t)=>{const d=mcDoneAt(n,k,t);return d<=t;};
 /* the launch preparation actually flown by t (never credited): the prepared crew's extra start on the Moon */
 function mcPrepFlown(n,t){const w=mcOf(n),m=w&&w.ms&&w.ms.prep;return !!m&&mcNum(m.d)&&m.d<=t;}
 spLandBonus=(n,B,now)=>B.id==='moon'&&mcPrepFlown(n,now)?{p:SP_POP_PREP,e:2}:null;
-/* credited (rather than flown) */
-function mcCredited(n,k,t){const w=mcOf(n);return !!w&&!(w.ms[k]&&w.ms[k].d<=t)&&mcDone(n,k,t);}
 const mcImg=(n,t)=>mcDone(n,'scope',t)||mcDone(n,'cam',t)||mcDone(n,'trk',t);
 /* missions under way: started, not yet due (a relay waiting for its station is in orbit, not under way) */
 function mcActive(n,t){const w=mcOf(n);if(!w)return [];return Object.keys(w.ms).filter(k=>w.ms[k].s<=t&&w.ms[k].d>t).map(k=>({k,...w.ms[k]}));}
@@ -908,7 +906,6 @@ spLand=(f=>function(B,c){
 /* ── drawing the chart: the real Moon underneath, a mask per sector on top; labels and details only where charted ── */
 let MC_CHART=null;/* the levels while a chart canvas draws */
 const mcChartCv=cv=>cv&&cv.dataset.mode==='chart';
-function mcLv(c){if(!MC_CHART||c<0)return 2;return MC_CHART[mcSecOf(c)];}
 function mcMask(g,B,s,ox,oy,L,sites,fd,busy){
   const k=8,cv=document.createElement('canvas');cv.width=MC_SX*k;cv.height=MC_SY*k;const q=cv.getContext('2d');
   for(let j=0;j<MC_SY;j++)for(let i=0;i<MC_SX;i++){const lv=L[j*MC_SX+i];if(lv===2)continue;q.fillStyle=lv===1?'rgba(3,6,7,.5)':'rgba(3,6,7,1)';q.fillRect(i*k,j*k,k,k);}

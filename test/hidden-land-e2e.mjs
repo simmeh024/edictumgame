@@ -44,7 +44,7 @@ check('shown again, it has exactly the land it had', same(back, seen) && back.na
 
 /* ── waking from dormancy: the welcome back (dormWelcome), and the free move to a quieter region ──
    browser-only, so the test can move the nation's clock back as test/e2e.mjs does */
-const W = await player('W', { block: /\/vendor\/firebase\/|\/__\/firebase\//, inject: false });
+const W = await player('W', { block: /\/assets\/firebase\.|\/vendor\/firebase\/|\/__\/firebase\//, inject: false });
 await open(W); await found(W, 'Sleepwell');
 await W.evaluate(() => { const n = JSON.parse(localStorage.getItem('statehood.nation.v1')); n.updatedAt = Date.now() - 260 * 864e5; delete n.away; n.lcb = 30; localStorage.setItem('statehood.nation.v1', JSON.stringify(n)); });
 await W.reload(); await W.waitForSelector('#dorm-name');

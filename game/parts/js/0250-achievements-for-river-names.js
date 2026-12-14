@@ -99,7 +99,6 @@ function rvDraw(M){
 }
 MAP_LAYERS.push({stage:'land',draw:M=>{rvDraw(M);if(M.kind!=='mini'&&M.kind!=='atlas')rvDrawBridges(M);}});
 MAP_LAYERS.push({stage:'top',kinds:['main','visit','found'],draw:rvNames});
-function rvState(){return rvData();}
 
 /* names along the rivers (CSS pixels, after national labels: they give way to them and to each other) */
 const rvGW=new Map();
@@ -171,7 +170,6 @@ function rvBridges(T){
       out.push({c:b.c,id,i,done,d:b.d,dir,river:RV.E6[b.c*6+dir]-1});}}
   rvBrMemo={k,n:S.nation,w:S.world,until,v:out};return out;
 }
-function rvBridgeAt(T,c){return rvBridges(T).find(b=>b.c===c&&b.done)||null;}
 function rvBridgeCap(n,T){const i=T.byId[myId()];return Math.max(1,Math.floor((i===undefined?0:T.count[i])/BRIDGE_PER));}
 function rvBridgeCost(n){const k=cabFx(n).cost,o={};for(const r of RES)if(BRIDGE_COST[r])o[r]=Math.max(1,Math.round(BRIDGE_COST[r]*k));return o;}
 function rvBridgeHours(n){return Math.round(BRIDGE_H*cabFx(n).build*10)/10;}

@@ -560,7 +560,6 @@ function trTreePath(src,dst){const t=trTree(src);if(t.par[dst]===-2)return null;
 const trDegMemo=new WeakMap();
 function trDeg(active){let m=trDegMemo.get(active);if(m)return m;m=new Map();for(const d of active||[]){if(d.sus)continue;m.set(d.a,(m.get(d.a)||0)+1);m.set(d.b,(m.get(d.b)||0)+1);}trDegMemo.set(active,m);return m;}
 const trPaths=new Map();let trPathMs=0,trPathMax=0,trPathMaxK='';
-function trStats(){return {paths:trPaths.size,trees:trTrees.size,ms:trPathMs,max:trPathMax,maxK:trPathMaxK};}
 function trPath(T,ai,bi,deg){
   {const da=(deg&&deg.get(T.list[ai].id))||0,db=(deg&&deg.get(T.list[bi].id))||0;if(db>da||(db===da&&T.list[bi].id<T.list[ai].id)){const q=ai;ai=bi;bi=q;}}
   const A=T.list[ai],B=T.list[bi],ps=trPorts(T),key=REG.id+'|'+RECL.sig+'|'+A.cap+'|'+B.cap+'|'+ps.sig[ai]+'|'+ps.sig[bi];

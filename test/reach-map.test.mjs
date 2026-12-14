@@ -68,8 +68,9 @@ test('only a tab in the Reach loads its map; everyone else loads what they did b
   assert.deepEqual(loaded({}, { 'statehood.lang.v1': 'fr' }), ['maps.js', 'fr.js', 'game.js'], 'French still loads for French players');
 });
 
-test('the build lists the Reach file right after the maps file, marked @reach', () => {
+/* since 14 Dec 2026 each region's map is a file of its own ('@map', test/region-maps.test.mjs); the Reach's still follows them */
+test('the build lists the Reach file right after the regions’ maps, marked @reach', () => {
   const py = readFileSync(new URL('../build.py', import.meta.url), 'utf8');
-  assert.match(py, /\[\(maps_url, False\), \(reach_url, False, '@reach'\)\]/);
+  assert.match(py, /\[\(u, False, '@map'\) for u in map_urls\.values\(\)\] \+ \[\(reach_url, False, '@reach'\)\]/);
   assert.match(py, /reach_url = hashed\(out, 'maps-reach', 'js', bake_maps\(script, reach=True\)\)/);
 });

@@ -410,7 +410,6 @@ function damOpen(){
   damOpenMemo={r:REG.id,v,t:now};return v;
 }
 const damDone=()=>{try{return damOpen()&&damState().done>=DAM_N;}catch(e){return false;}};
-const damPhase=()=>{try{return damOpen()?damState().done:0;}catch(e){return 0;}};
 function lthEndAt(){try{if(lthState().done<LTH_N)return 0;return lthState().end||0;}catch(e){return 0;}}
 const damOpenAt=()=>{const a=lthEndAt();if(a)return a;try{return damState().start;}catch(e){return 0;}};
 function damGive(r,amt){

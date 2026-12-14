@@ -182,7 +182,6 @@ function rcAmtText(o,l){
 }
 const rcGiftText=(a,l)=>rcAmtText(a||RC_GIFT,l||RC_LAND);
 const rcGiftWords=()=>rcL(`at least ${RC_GIFT} goods, oil, timber and iron and ${RC_LAND} land credits`,`au moins ${RC_GIFT} biens, pétrole, bois et fer et ${RC_LAND} crédits de terre`);
-const rcStepOf=b=>RC_STEPS.find(s=>s[0]===b);
 
 /* names: a nation of this region, else its public headline (summaries/, name and region, read once a while) */
 const RCS=new Map(),RCSQ=new Set();

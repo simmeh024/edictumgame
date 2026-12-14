@@ -350,7 +350,6 @@ function goldRate(n,now){now=now||Date.now();const {T,mi}=gdTerr(n);let r=0;for(
   if(typeof gtRate==='function'&&T&&mi!==undefined)try{const id=T.list[mi].id;r+=gtRate(n,now,T,mi,id)+gtShareRate(id,now,T);}catch(e){}return r;}
 /* what the nation's gold towns dug between t0 and t1, and its half of what allies' towns dug on its land (gold towns) */
 function gdTownDug(n,t0,t1,T,mi){if(typeof gtDug!=='function'||!T||mi===undefined||!(t1>t0))return 0;try{const id=T.list[mi].id;return gtDug(n,t0,t1,T,mi,id)+gtShareIn(id,t0,t1,T);}catch(e){return 0;}}
-const goldShown=n=>!!n&&!n.npc&&(!!gdHeld(n)||gdMines(n).length>0);
 /* every save: the bars dug since the last, from the record as it was before (a mine dismantled in this save still dug
    until now), then what rareAdd asked of this save (a market reservation, a delivery), never below nothing; a record
    with no gold, no mine and nothing asked gets none */

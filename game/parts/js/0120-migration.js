@@ -127,7 +127,6 @@ function atlasLoop(ts){
   if(atlasKey(S.atlasT)!==prevKey){const sd=document.getElementById('atlas-side');if(sd)sd.innerHTML=atlasSide();redrawMaps();}
   atlasRaf=requestAnimationFrame(atlasLoop);
 }
-function atlasFutureRec(i){const t=RECL.time&&RECL.time.get(i);return t!=null&&S.atlasT!=null&&t>atlasKey(S.atlasT)&&S.atlasT<atlasData().end-1000;}
 function drawAtlasCities(g,T,scr,off,col){
   const at=atlasKey(S.atlasT==null?Date.now():S.atlasT);
   T.list.forEach(x=>{if(x.npc||!Array.isArray(x.n.cities))return;for(const c of x.n.cities){if(c.c===x.cap||(c.t||0)>at)continue;const [px,py]=scr(c.c);if(off(px,py))continue;g.beginPath();g.rect(px-3.4,py-3.4,6.8,6.8);g.fillStyle=col.ink;g.fill();g.lineWidth=1.5;g.strokeStyle=col.sheet;g.stroke();}});
@@ -291,7 +290,6 @@ function pdAdd(n,dx){if(!n||n.npc||!(dx>0))return;const x=Math.max(0,+n.pd||0);n
 function pdBoost(n,v){if(!n||n.npc||!(v>0))return;n.pd=Math.round((Math.max(0,+n.pd||0)+Math.log(1+v/100))*1e6)/1e6;}
 /* income at a history snapshot: Prosperity and what lay beyond it (w), the prosperity multiplier (e) and Productivity (q) */
 function histIncome(h,e){const s=sOfH(h);return incomeW((+s.wealth||0)+(+h.w>0?+h.w:0))*(+h.e>0?+h.e:(e||1))*(+h.q>0?+h.q:1);}
-const pdPct=n=>(prodOf(n)-1)*100;
 /* Productivity as the Statistics page shows it: the multiplier and how fast it grows a day now */
 function gcProdText(n,now){const r=pdRateOf(n&&n.s)/(1+PD_DAMP*pdNow(n,now));return fmtProd(n)+(r>=0.00005?' (+'+(r*100).toFixed(2)+'% a day)':'');}
 const fmtProd=n=>'×'+prodOf(n).toFixed(prodOf(n)<10?2:1);

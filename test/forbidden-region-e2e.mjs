@@ -176,6 +176,22 @@ check('every part on in the Reach, which stays open until the last part ships', 
 check('and none in a real region yet', (await O.$$('.ca-adm-m tr[data-ca-reg="meridian"] td.ca-m.on')).length === 0 && (await O.$$('.ca-adm-m tbody td.ca-m.on')).length === 14);
 await O.locator('.ca-adm-by').scrollIntoViewIfNeeded();
 await O.screenshot({ path: OUT + '/forbidden-switches-by-region.png' });
+/* the feature switches (#794): just below the part switches, six groups with three states each; a change is asked first,
+   then logged with its note and written beside the part switches; and turned on again for the rest of the suite */
+check('the feature switches sit below the part switches: six groups, all on', await until(async () => (await O.$$('#clv tr[data-clv-g]')).length === 6, 20000)
+  && (await O.$$('#clv tr[data-clv-st="on"]')).length === 6 && (await O.$$('#clv [data-act="clv-pick"]')).length === 18, await says(O, '#clv'));
+await O.click('#clv tr[data-clv-g="camp"] [data-to="off"]');
+check('turning one off asks first', await until(async () => /Campaigns: On → Off everywhere/.test(await says(O, '#clv-ask')), 5000));
+await O.fill('#clv-note', 'checked by the suite');
+await O.click('#clv-go');
+check('then it is off, and logged with its note', await until(async () => !!(await O.$('#clv tr[data-clv-g="camp"][data-clv-st="off"]')) && /checked by the suite/.test(await says(O, '#clv .clv-log')), 20000), await says(O, '#clv'));
+const lvOf = async db => { const f = await fsGet(db, 'regionStatus/_ca'); return f && f.lv && f.lv.mapValue && f.lv.mapValue.fields || {}; };
+check('beside the part switches, and in the Reach’s copy', ((await lvOf('(default)')).camp || {}).stringValue === 'off' && ((await lvOf('forbidden')).camp || {}).stringValue === 'off');
+await O.locator('#clv').scrollIntoViewIfNeeded();
+await O.screenshot({ path: OUT + '/forbidden-feature-switches.png' });
+await O.click('#clv tr[data-clv-g="camp"] [data-to="on"]');
+await O.click('#clv-go');
+check('and turned on again', await until(async () => !!(await O.$('#clv tr[data-clv-g="camp"][data-clv-st="on"]')), 20000) && !(await lvOf('(default)')).camp, await says(O, '#clv'));
 check('Reset the Forbidden Reach sits below the presses, a new founding first', /Reset the Forbidden Reach/.test(await says(O, '#frr h2')) && await O.$eval('#frr-start', s => s.value === 'fresh'));
 await O.click('[data-act="frr-dry"]');
 check('with no tester, its dry run has nothing to reset, and no badge before a part is live', await until(async () => /Nothing was changed/.test(await says(O, '.frr-dry')), 20000)
@@ -238,17 +254,18 @@ check('read-only, with the way home in the banner', await until(async () => /Obs
 check('and the region is still in no list of regions', (await regions(O)).length === 27 && !(await regions(O)).includes(FR));
 
 /* the map: baked into a file of its own (scripts/bake-maps.mjs reachScript, build.py maps-reach), which only a tab in the
-   Reach loads; the real maps file, which every player loads, has no entry for it */
+   Reach loads. Each real region's map is a file of its own too (14 Dec 2026, '@map' in build.py's loader): a tab in the
+   Reach loads none of them, and none has an entry for the Reach */
 const map = await O.evaluate(async () => {
   const B = window.__edictum && window.__edictum.maps, names = performance.getEntriesByType('resource').map(e => e.name);
-  const real = names.find(n => /\/assets\/maps\.[0-9a-f]+\.js$/.test(n)), reach = names.find(n => /\/assets\/maps-reach\.[0-9a-f]+\.js$/.test(n));
-  const realText = real ? await (await fetch(real)).text() : '';
+  const real = names.filter(n => /\/assets\/maps-[a-z0-9-]+\.[0-9a-f]+\.js$/.test(n) && !/\/maps-reach\./.test(n)), reach = names.find(n => /\/assets\/maps-reach\.[0-9a-f]+\.js$/.test(n));
+  const U = window.__edictum.mapUrls || {}, texts = await Promise.all(Object.values(U).map(u => fetch(u).then(r => r.text())));
   let land = 0; for (const t of G.MAP.T) if (t) land++;
-  return { land, baked: !!(B && B.r && Object.prototype.hasOwnProperty.call(B.r, 'forbidden')), real: !!(B && B.r && B.r.meridian),
-    reachLoaded: !!reach, realHasReach: realText.includes('"forbidden"'), realLoaded: !!real };
+  return { land, baked: !!(B && B.r && Object.prototype.hasOwnProperty.call(B.r, 'forbidden')), keys: B && B.r ? Object.keys(B.r).join() : '',
+    reachLoaded: !!reach, realLoaded: real.length, files: texts.length, withReach: texts.filter(s => s.includes('"forbidden"')).length };
 });
-check('the maps file the page loads has the real regions', map.real && map.realLoaded);
-check('and not the Reach, whose map comes from its own file', map.realHasReach === false);
+check('the tab loads no real region’s map file', map.realLoaded === 0 && map.keys === 'forbidden', JSON.stringify(map));
+check('and no real region’s file holds the Reach, whose map comes from its own file', map.files >= 27 && map.withReach === 0, JSON.stringify(map));
 check('which the observing tab loaded, so its map is decoded, not generated', map.reachLoaded && map.baked);
 check('with land enough for a region', map.land > 40000, String(map.land));
 check('and the map is drawn', await until(() => O.evaluate(() => {

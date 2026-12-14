@@ -13,15 +13,17 @@ This script turns it into a small page plus long-cached files, without changing 
     content does, so Hosting lets browsers keep them for a year (firebase.json) and a returning
     player downloads only the small page until the next deploy;
   - every region's map, made at build time by the game's own generators and checked against them
-    (scripts/bake-maps.mjs), as /assets/maps.<hash>.js, so a page decodes its map instead of generating it;
-    its biomes and large iron deposits go with it, worked out and checked the same way;
+    (scripts/bake-maps.mjs), each as /assets/maps-<region>.<hash>.js, so a page decodes its map instead of generating
+    it, and downloads only its own region's (game_loader's '@map'); its biomes and large iron deposits go with it,
+    worked out and checked the same way;
   - the game's three typefaces (Bodoni Moda, Public Sans, IBM Plex Mono; SIL Open Font License), and the
     two reading fonts a player may pick in Settings › Accessibility (Atkinson Hyperlegible Next, Lexend; the same licence),
     Latin and Latin Extended only, from the pinned Fontsource packages into /assets/fonts/, so no
     visitor's browser contacts Google for them;
   - src/stub.js in <head>: defines window.claude.use() before the game's script runs;
-  - the Firebase compat SDK (app, auth, firestore), copied from node_modules into
-    public/vendor/firebase/<version>/ so the site needs no CDN, and loaded after the first paint (game_loader);
+  - the Firebase compat SDK (app, auth, firestore), bundled from the pinned node_modules as one file,
+    /assets/firebase.<hash>.js (firebase_js: without re2js, which only Firestore's Pipelines use), so the site
+    needs no CDN, and loaded after the first paint (game_loader);
   - src/shim.js after the game: the Firebase-backed window.claude and the account control;
   - Firebase Performance Monitoring as /assets/perf.<hash>.js, edited so it reports no player IDs (PERF_EDITS),
     which the shim loads only for a player who allowed visit statistics;
@@ -69,7 +71,13 @@ PARTS = os.path.join(ROOT, 'game', 'parts')
 LAZY = os.path.join(ROOT, 'game', 'lazy')
 LAZY_NAME = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
 SRC = os.path.join(ROOT, 'src')
-SDK = ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js']
+# The Firebase SDK every page loads before play: the compat app, auth and firestore, bundled by firebase_js into one
+# long-cached file. Firestore 12 carries re2js, a regular-expression engine for three functions of its Pipelines
+# queries, which the game never builds: the bundle takes src/re2js-stub.js in its place (about 38 KB of brotli less,
+# 14 Dec 2026, docs/load-speed.md). The compat SDK still sets window.firebase, as the three files from node_modules did.
+SDK_ENTRY = ("import firebase from 'firebase/compat/app';import 'firebase/compat/auth';import 'firebase/compat/firestore';"
+             "self.firebase=firebase;")
+SDK_ALIAS = {'re2js': './src/re2js-stub.js'}
 # Firebase Performance Monitoring, as /assets/perf.<hash>.js: src/shim.js loads it only for a player who allowed visit
 # statistics. It reports the address of the page and of everything the page downloads, so two edits keep player IDs
 # out of what it sends: the page's address loses its #hash (#visit/<id>), and every other address goes through
@@ -219,15 +227,35 @@ def game_loader(scripts):
     (window.__edictum.bootError). One with a third entry 'fr' loads only when the game is set to French (the
     game's LANG_KEY, statehood.lang.v1, in this browser). One with '@reach' loads only in a tab that is in the
     Forbidden Reach, decided as the game decides REG: an observing tab by the region it observes, an admin's player
-    view by that player's region, otherwise a tester's tab (edictum.fr, FR_IN in the game)."""
+    view by that player's region, otherwise a tester's tab (edictum.fr, FR_IN in the game).
+
+    One with '@map' is a region's map (maps-<region>.<hash>.js): only the region this tab will show is loaded, decided
+    as the game decides REG (0020-forbidden-reach.js: FR_IN, HOME_REG, OBS, PV): the Reach in a tester's tab (its map is
+    the '@reach' file), else the region observed or seen in an admin's player view, else this browser's nation's region,
+    the region chosen for founding, a recruiting link's, or FIRST_REG. Should the two ever disagree, the game generates
+    its map, as it does without the file, a second or two on a phone. Which one is decided at the first frame, after the
+    first paint, since it reads the saved nation. The addresses of them all are window.__edictum.mapUrls, by which the
+    front page's region browser fetches another region's map when it shows it (hmGeoOf)."""
     # the list stays a plain "var L=[[…]]," (test/startup-e2e.mjs reads it there); the filters come after it
-    return ('(function(){var L=%s,d=document;L=L.filter(function(x){if(!x[2])return 1;try{if(x[2]==="@reach"){var s=sessionStorage,'
+    return ('(function(){var L=%s,d=document,E=window.__edictum,U={},P,R;L.forEach(function(x){if(x[2]==="@map")'
+            'U[x[0].split("/maps-")[1].split(".")[0]]=x[0]});E.mapUrls=U;function ok(r){return !!U[r]||r==="forbidden"}'
+            'function ss(k){try{return sessionStorage.getItem(k)}catch(e){return null}}'
+            'function reg(){var o=ss("edictum.observe"),p=ss("edictum.pview"),h="meridian",l,n,r,m;'
+            'if(ss("edictum.fr")==="1"&&!o&&!p)return "forbidden";'
+            'try{l=localStorage;n=JSON.parse(l.getItem("statehood.nation.v1")||"null");if(n&&typeof n==="object"&&n.name){if(typeof n.reg==="string"&&ok(n.reg))h=n.reg}'
+            'else{r=l.getItem("statehood.region");if(!r)try{m=JSON.parse(l.getItem("edictum.recruitBy.v1")||"null");var u=new URL(location.href);'
+            'r=u.searchParams.has("recruit")&&u.searchParams.get("rg")||m&&typeof m.g==="string"&&m.g||""}catch(e){r=""}'
+            'h=r&&ok(r)?r:U.greywater&&!/^(127\\.0\\.0\\.1|localhost)$/.test(location.hostname)?"greywater":"meridian"}}catch(e){}'
+            'if(o&&ok(o)&&o!==h)return o;m=p&&/^([\\w-]{1,128})\\|([a-z0-9-]{1,40})$/.exec(p);return m&&ok(m[2])?m[2]:h}'
+            'function pick(){if(!P)P=L.filter(function(x){if(!x[2])return 1;try{if(x[2]==="@map"){if(R==null)R=reg();return U[R]===x[0]}'
+            'if(x[2]==="@reach"){var s=sessionStorage,'
             'o=s.getItem("edictum.observe"),p=s.getItem("edictum.pview");return o?o==="forbidden":p?/\\|forbidden$/.test(p):s.getItem("edictum.fr")==="1"}'
             'return localStorage.getItem("statehood.lang.v1")===x[2]}'
-            'catch(e){return 0}});function pre(){if(pre.d)return;pre.d=1;L.forEach(function(x){var l=d.createElement("link");'
+            'catch(e){return x[2]==="@map"&&x[0]===U.meridian}});return P}'
+            'function pre(){if(pre.d)return;pre.d=1;pick().forEach(function(x){var l=d.createElement("link");'
             'l.rel="preload";l.as="script";l.href=x[0];d.head.appendChild(l)})}'
-            'function go(){if(go.d)return;go.d=1;pre();window.__edictum.loading=1;L.forEach(function(x){var s=d.createElement("script");'
-            's.src=x[0];s.async=false;if(x[1])s.onerror=function(){window.__edictum.bootError()};d.body.appendChild(s)})}'
+            'function go(){if(go.d)return;go.d=1;pre();E.loading=1;pick().forEach(function(x){var s=d.createElement("script");'
+            's.src=x[0];s.async=false;if(x[1])s.onerror=function(){E.bootError()};d.body.appendChild(s)})}'
             'function frame(f){requestAnimationFrame(function(){setTimeout(f,0)})}'
             'if(d.hidden||!window.requestAnimationFrame)go();else{frame(pre);'
             'var f=d.fonts&&d.fonts.ready?Promise.race([d.fonts.ready,new Promise(function(r){setTimeout(r,1500)})]):Promise.resolve();'
@@ -377,6 +405,29 @@ INFLATE = ("const r=require('esbuild').buildSync({stdin:{contents:\"import{infla
            "write:false,charset:'utf8',logLevel:'error'});process.stdout.write(r.outputFiles[0].text);")
 
 
+FIREBASE = ("const [entry,alias]=JSON.parse(process.argv[1]);const r=require('esbuild').buildSync({stdin:{contents:entry,"
+            "resolveDir:process.cwd()},bundle:true,format:'iife',minify:true,write:false,charset:'utf8',alias,"
+            "logLevel:'error'});process.stdout.write(r.outputFiles[0].text);")
+
+
+def firebase_js():
+    """The Firebase compat SDK (SDK_ENTRY) as one script from the pinned node_modules/firebase, with SDK_ALIAS's stand-ins.
+    It keeps the SDK's licence notices (esbuild moves them to the end of the file)."""
+    for need in ('firebase', 'esbuild'):
+        if not os.path.isdir(os.path.join(ROOT, 'node_modules', need)):
+            fail('node_modules/%s is missing. Run "npm ci" first.' % need)
+    try:
+        r = subprocess.run(['node', '-e', FIREBASE, json.dumps([SDK_ENTRY, SDK_ALIAS])], capture_output=True, cwd=ROOT)
+    except FileNotFoundError:
+        fail('Node.js is needed to bundle the Firebase SDK')
+    if r.returncode:
+        fail('esbuild could not bundle the Firebase SDK:\n%s' % r.stderr.decode('utf-8', 'replace')[-2000:])
+    js = r.stdout.decode('utf-8')
+    if 'RE2JSSyntaxException' in js:
+        fail('the Firebase bundle still holds re2js: did Firestore stop importing it as "re2js"? (SDK_ALIAS)')
+    return js
+
+
 def inflate_js():
     """fflate's synchronous inflate (about 3 KB) as self.edictumInflate, for src/shim.js: nations/ records are
     stored deflated (field z) and the game reads them synchronously."""
@@ -462,16 +513,18 @@ def split_content(script):
 
 def bake_maps(script, reach=False):
     """Every region's map, made by the game's own generators and checked hex for hex against them
-    (scripts/bake-maps.mjs), as a script that sets window.__edictum.maps before the game runs. With reach, the Forbidden
-    Reach's map alone, as a script that adds it there (loaded only by a page in the Reach: game_loader's '@reach')."""
+    (scripts/bake-maps.mjs), as {region: a script that adds its map to window.__edictum.maps}, one file each (a page
+    loads its own region's before the game runs: game_loader's '@map'). With reach, the Forbidden Reach's map alone, as
+    such a script (loaded only by a page in the Reach: game_loader's '@reach')."""
     try:
-        r = subprocess.run(['node', os.path.join(ROOT, 'scripts', 'bake-maps.mjs')] + (['--reach'] if reach else []),
+        r = subprocess.run(['node', os.path.join(ROOT, 'scripts', 'bake-maps.mjs'), '--reach' if reach else '--split'],
                            input=script.encode('utf-8'), capture_output=True, cwd=ROOT)
     except FileNotFoundError:
         fail('Node.js is needed to bake the maps')
     if r.returncode:
         fail('could not bake the maps:\n' + r.stderr.decode('utf-8', 'replace')[-2000:])
-    return r.stdout.decode('utf-8')
+    out = r.stdout.decode('utf-8')
+    return out if reach else json.loads(out)
 
 
 def fonts_css(out):
@@ -546,14 +599,9 @@ def main():
         shutil.rmtree(out)
     os.makedirs(out)
 
-    vendor = '/vendor/firebase/%s/' % ver
-    for name in SDK:
-        for f in (name, name + '.map'):
-            p = os.path.join(ROOT, 'node_modules', 'firebase', f)
-            if os.path.exists(p):
-                write(os.path.join(out, 'vendor', 'firebase', ver, f), read(p, 'rb'))
-            elif f == name:
-                fail('node_modules/firebase/%s is missing' % f)
+    # the Firebase SDK as one long-cached file (SDK_ENTRY): hashed, since what is in it depends on the bundler as well
+    # as on the SDK's version
+    fb_url = hashed(out, 'firebase', 'js', firebase_js())
     for f in ('favicon.svg', 'apple-touch-icon.png', 'og.png', 'privacy.html', 'privacidad.html', 'terms.html', 'terminos.html', 'discord.html', 'mail.html',
               'pricing.html', 'precios.html', 'refunds.html', 'reembolsos.html'):
         # served as /privacy, /privacidad, /terms, /terminos, /discord, /mail, /pricing, /precios, /refunds, /reembolsos
@@ -647,8 +695,13 @@ def main():
     else:
         # A debug build keeps the original, unsplit source easy to inspect.
         js_url = hashed(out, 'game', 'js', script)
-    # every region's map, long-cached on its own: it changes only when the generators or the regions do
-    maps_url = hashed(out, 'maps', 'js', bake_maps(script))
+    # every region's map in a file of its own, long-cached: it changes only when the generators or that region do. A page
+    # loads its own region's before play (game_loader's '@map'), 6 to 8 KB of brotli where all 27 in one file were 161 KB.
+    map_urls = {}
+    for rid, js in sorted(bake_maps(script).items()):
+        if not re.match(r'^[a-z0-9-]+$', rid) or rid == 'reach':
+            fail('a region id the map files cannot carry: %r (maps-<id>.<hash>.js, and maps-reach is the Reach\'s)' % rid)
+        map_urls[rid] = hashed(out, 'maps-' + rid, 'js', js)
     # the Forbidden Reach's map, in a file only a page in the Reach loads (game_loader's '@reach')
     reach_url = hashed(out, 'maps-reach', 'js', bake_maps(script, reach=True))
     # the Firebase adapter runs after the game, so it is a deferred file of its own (an inline script cannot wait)
@@ -724,7 +777,7 @@ def main():
         # stylesheet, which on a 3G line held the first paint back by about 3 s. It goes first, so it compiles
         # while the game is still downloading rather than after it; only the shim uses it. Without it (a failed
         # download) the shim plays offline, as it always has.
-        '<script>\n%s\n</script>' % game_loader([(vendor + n, False) for n in SDK] + [(maps_url, False), (reach_url, False, '@reach')] +
+        '<script>\n%s\n</script>' % game_loader([(fb_url, False)] + [(u, False, '@map') for u in map_urls.values()] + [(reach_url, False, '@reach')] +
                                                 ([(content_url, True)] if content_url else []) +
                                                 ([(fr_url, False, 'fr')] if fr_url else []) +
                                                 [(js_url, True), (shim_url, False)]),
@@ -739,23 +792,25 @@ def main():
     write(os.path.join(out, 'index.html'), page)
     write(os.path.join(out, 'version.json'), json.dumps(dict({'b': build}, **live_commit())) + '\n')
     # The service worker, with this build's files written in (src/push-sw.js; Operation Initium Maxima idea 17): the
-    # ones every player loads (the Firebase SDK, maps, story text, game, adapter, stylesheet and preloaded fonts) and
-    # every file of the build it may cache. It changes with every build, so each deploy installs it anew.
+    # ones every player loads (the Firebase SDK, story text, game, adapter, stylesheet and preloaded fonts) and every file
+    # of the build it may cache. A region's map is not among the first: the worker fetches the one this browser used
+    # last time (the same name without its hash), as it does fr.js. It changes with every build, so each deploy
+    # installs it anew.
     write(os.path.join(out, 'push-sw.js'), service_worker(out, build, sw_cache,
-          [vendor + n for n in SDK] + [maps_url] + ([content_url] if content_url else []) + [js_url, shim_url, css_url] + preload))
+          [fb_url] + ([content_url] if content_url else []) + [js_url, shim_url, css_url] + preload))
     write(os.path.join(out, '404.html'), with_csp(NOT_FOUND))
     size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(out) for f in fs)
     kb = lambda url: '%d KB, %d KB gzipped' % (os.path.getsize(os.path.join(out, url.lstrip('/'))) // 1024,
                                               len(gzip.compress(read(os.path.join(out, url.lstrip('/')), 'rb'), 9)) // 1024)
-    print('build.py: wrote %s (page %d KB; game %s; styles %s; %d KB of Firebase %s; %.1f MB in all)%s' % (
-        os.path.relpath(out, ROOT), len(page.encode('utf-8')) // 1024, kb(js_url), kb(css_url),
-        sum(os.path.getsize(os.path.join(out, 'vendor', 'firebase', ver, n)) for n in SDK) // 1024, ver, size / 1e6,
+    print('build.py: wrote %s (page %d KB; game %s; styles %s; Firebase %s %s; %.1f MB in all)%s' % (
+        os.path.relpath(out, ROOT), len(page.encode('utf-8')) // 1024, kb(js_url), kb(css_url), ver, kb(fb_url), size / 1e6,
         '' if site else '; no --site-url, so Open Graph links are relative'))
     if content_url:
         print('build.py: independently cached story text: %s (%s); code-only updates reuse it' % (content_url, kb(content_url)))
     if fr_url:
         print('build.py: French for the everyday screens, loaded only in French: %s (%s)' % (fr_url, kb(fr_url)))
-    print('build.py: baked maps of every region: %s (%s)' % (maps_url, kb(maps_url)))
+    big = max(map_urls.values(), key=lambda u: os.path.getsize(os.path.join(out, u.lstrip('/'))))
+    print('build.py: baked maps of %d regions, one file each, the largest %s (%s)' % (len(map_urls), big, kb(big)))
 
 
 NOT_FOUND = '''<!doctype html>

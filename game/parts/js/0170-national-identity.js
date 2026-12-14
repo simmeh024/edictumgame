@@ -890,5 +890,4 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)mfxKick();});
 try{const mq=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)');if(mq&&mq.addEventListener)mq.addEventListener('change',()=>{redrawMaps();mfxKick();});}catch(e){}
-function mfxDebug(o){if(o){if('phase' in o)mfxPh=o.phase;if('freeze' in o){mfxFreeze=!!o.freeze;mfxKick();}if('at' in o&&mfxEv[0]){const t=mfxEv[0].t0+o.at;for(const f of MFX)if(f.kind==='main')mfxFrame(f,t);}if('now' in o)for(const f of MFX)mfxFrame(f,o.now);}return {raf:mfxRaf,n:MFX.size,frames:mfxFrames,cost:mfxCost,q:MFXQ.length,ev:[mfxEv.map(e=>e.k)],vis:[...MFX].map(f=>f.vis),relief:rlfF&&{ms:+rlfF.ms.toFixed(1),slices:rlfF.slices,W:rlfF.W,H:rlfF.H}};}
 
