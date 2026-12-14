@@ -10,26 +10,26 @@ const MC_POL=['space','moonBase','censorship','surveillance','noElections','dire
 /* the city buildings the story counts, and the missions in the order the programme flies them */
 const MC_BLD=['mctrl','dsts','robo','crewc','observ','spaceport'];
 const MC_TEAMS={
-  sci:{n:'Science & Survey',s:'Borrows university telescope time, then directs orbital scans and finds candidate landing sites.',cost:{timber:6,goods:10}},
-  flt:{n:'Flight Operations',s:'Launches a small camera test, then flies the relay, the cargo landing and the crew.',cost:{oil:4,goods:10}},
-  eng:{n:'Engineering & Logistics',s:'Restores an old tracking station for observing time, then builds rovers, power units and habitats.',cost:{iron:5,goods:10}}};
+  sci:{n:'Science & Survey',s:'Borrows university telescope time, then directs orbital scans and finds candidate landing sites.',cost:{timber:30,goods:50}},
+  flt:{n:'Flight Operations',s:'Launches a small camera test, then flies the relay, the cargo landing and the crew.',cost:{oil:20,goods:50}},
+  eng:{n:'Engineering & Logistics',s:'Restores an old tracking station for observing time, then builds rovers, power units and habitats.',cost:{iron:25,goods:50}}};
 const MC_TEAM_KEYS=['sci','flt','eng'];
 /* tm the team; h hours (hp: with a partner); need: 'b:building' or 'm:mission'; wait: the building that must stand before
    the result can be received; img: earns the first image; rv: what completing it lights on the chart */
 const MC_MS={
-  scope:{tm:'sci',n:'Borrowed telescope time',d:'Two nights on the university’s old refractor, between the astronomy society and a wedding photographer.',h:0.5,cost:{goods:3},img:1,rv:'a narrow crescent of the near side'},
-  cam:{tm:'flt',n:'A small camera test',d:'A camera, a sounding rocket and a parachute that has been folded very carefully three times.',h:0.75,cost:{oil:2,goods:3},img:1,rv:'a narrow crescent and a thin strip along the equator'},
-  trk:{tm:'eng',n:'Restore the old tracking station',d:'A dish nobody has pointed anywhere since the weather service moved out, repaired in exchange for observing time.',h:0.6,cost:{timber:4,iron:2},img:1,rv:'a narrow crescent of the near side'},
-  orb:{tm:'flt',n:'The first orbital pass',d:'A camera in orbit around the Moon, flown from Mission Control.',h:3,cost:{oil:6,goods:8},need:['b:mctrl','m:cam','l:2'],rv:'most of the near side'},
-  relay:{tm:'flt',n:'A relay behind the Moon',d:'A relay satellite parked where it can see the far side and home at once.',h:10,hp:6,cost:{iron:15,oil:8,goods:12},cp:{goods:16},need:['m:orb','l:3'],wait:'dsts',rv:'a belt round the far side'},
-  polar:{tm:'sci',n:'The polar survey',d:'Orbital scans of both poles, read at the tracking station, looking for ice in the dark.',h:6,cost:{oil:6,goods:12},need:['b:dsts','m:relay'],rv:'the polar regions and three candidate landing sites'},
-  rover:{tm:'eng',n:'A rover on the surface',d:'A rover built in the lab, landed beside the preferred site to look at the ground up close.',h:12,cost:{iron:25,oil:10,goods:20},need:['b:robo','m:polar'],rv:'the hazards and a usable approach at the preferred site'},
-  cargo:{tm:'flt',n:'An uncrewed cargo landing',d:'Supplies set down from the Space Port, with a powered beacon on top.',h:18,cost:{iron:40,oil:30,goods:40},need:['b:spaceport','m:rover'],rv:'the ground around the beacon'},
-  hab:{tm:'eng',n:'The first habitat test',d:'A full-size habitat, lived in for a week on the training ground of the Crew and Habitat Centre.',h:24,cost:{iron:50,oil:20,goods:50},need:['b:crewc','m:cargo'],rv:'the cargo approach and a backup landing zone'},
-  plan:{tm:'sci',n:'Crew and cargo planning',d:'Who goes, what goes with them, and where it is all put down.',h:24,cost:{food:40,goods:40},need:['b:crewc','m:hab'],rv:''},
-  prep:{tm:'flt',n:'Launch preparation',d:'Every plan checked by everybody who has to sign it, and then once more.',h:72,cost:{food:60,oil:40,goods:60},need:['m:plan'],rv:''}};
+  scope:{tm:'sci',n:'Borrowed telescope time',d:'Two nights on the university’s old refractor, between the astronomy society and a wedding photographer.',h:0.5,cost:{goods:15},img:1,rv:'a narrow crescent of the near side'},
+  cam:{tm:'flt',n:'A small camera test',d:'A camera, a sounding rocket and a parachute that has been folded very carefully three times.',h:0.75,cost:{oil:10,goods:15},img:1,rv:'a narrow crescent and a thin strip along the equator'},
+  trk:{tm:'eng',n:'Restore the old tracking station',d:'A dish nobody has pointed anywhere since the weather service moved out, repaired in exchange for observing time.',h:0.6,cost:{timber:20,iron:10},img:1,rv:'a narrow crescent of the near side'},
+  orb:{tm:'flt',n:'The first orbital pass',d:'A camera in orbit around the Moon, flown from Mission Control.',h:3,cost:{oil:30,goods:40},need:['b:mctrl','m:cam','l:2'],rv:'most of the near side'},
+  relay:{tm:'flt',n:'A relay behind the Moon',d:'A relay satellite parked where it can see the far side and home at once.',h:10,hp:6,cost:{iron:75,oil:40,goods:60},cp:{goods:80},need:['m:orb','l:3'],wait:'dsts',rv:'a belt round the far side'},
+  polar:{tm:'sci',n:'The polar survey',d:'Orbital scans of both poles, read at the tracking station, looking for ice in the dark.',h:6,cost:{oil:30,goods:60},need:['b:dsts','m:relay'],rv:'the polar regions and three candidate landing sites'},
+  rover:{tm:'eng',n:'A rover on the surface',d:'A rover built in the lab, landed beside the preferred site to look at the ground up close.',h:12,cost:{iron:125,oil:50,goods:100},need:['b:robo','m:polar'],rv:'the hazards and a usable approach at the preferred site'},
+  cargo:{tm:'flt',n:'An uncrewed cargo landing',d:'Supplies set down from the Space Port, with a powered beacon on top.',h:18,cost:{iron:200,oil:150,goods:200},need:['b:spaceport','m:rover'],rv:'the ground around the beacon'},
+  hab:{tm:'eng',n:'The first habitat test',d:'A full-size habitat, lived in for a week on the training ground of the Crew and Habitat Centre.',h:24,cost:{iron:250,oil:100,goods:250},need:['b:crewc','m:cargo'],rv:'the cargo approach and a backup landing zone'},
+  plan:{tm:'sci',n:'Crew and cargo planning',d:'Who goes, what goes with them, and where it is all put down.',h:24,cost:{food:200,goods:200},need:['b:crewc','m:hab'],rv:''},
+  prep:{tm:'flt',n:'Launch preparation',d:'Every plan checked by everybody who has to sign it, and then once more.',h:72,cost:{food:300,oil:200,goods:300},need:['m:plan'],rv:''}};
 const MC_CHAIN=Object.keys(MC_MS);
-const MC_SCAN={tm:'sci',n:'A sector survey',h:2,cost:{oil:2,goods:5},need:['b:dsts']};
+const MC_SCAN={tm:'sci',n:'A sector survey',h:2,cost:{oil:10,goods:25},need:['b:dsts']};
 /* the chart: MC_SX × MC_SY sectors of 40 × 40 tiles over the Moon (640 × 400); 0 uncharted, 1 seen from orbit, 2 charted */
 const MC_SX=16,MC_SY=10,MC_SEC=MC_SX*MC_SY,MC_ST=40;
 const MC_CRES=[[10,1],[11,2],[11,3],[11,4],[11,5],[11,6],[11,7],[10,8]].map(([i,j])=>j*MC_SX+i);
@@ -44,16 +44,16 @@ const mcSecName=s=>'Sector '+String.fromCharCode(65+Math.floor(s/MC_SX))+(s%MC_S
    (mcFindAt, from the seed); fc marks the finds brought home, as a bitmask like sv. */
 const MC_NEAR=[4,11],MC_QUEUE=5,MC_FOLD=DAY;
 const MC_SV={sc:MC_SCAN,
-  wf:{tm:'sci',n:'A wide-field survey',d:'The Observatory’s widest lens on four sectors of the near side at once. Telescopes at home cannot see the far side.',h:6,cost:{timber:4,oil:4,goods:14},need:['b:dsts','b:observ']},
-  os:{tm:'flt',n:'A mapping orbiter',d:'A small orbiter in a polar orbit, photographing half a meridian from the pole to the equator.',h:14,cost:{iron:10,oil:12,goods:16},need:['b:dsts','m:relay']},
-  tv:{tm:'eng',n:'A rover traverse',d:'The rover drives on from a sector you have charted, three sectors in one direction.',h:10,cost:{iron:12,oil:6,goods:10},need:['b:robo','m:rover']}};
+  wf:{tm:'sci',n:'A wide-field survey',d:'The Observatory’s widest lens on four sectors of the near side at once. Telescopes at home cannot see the far side.',h:6,cost:{timber:20,oil:20,goods:70},need:['b:dsts','b:observ']},
+  os:{tm:'flt',n:'A mapping orbiter',d:'A small orbiter in a polar orbit, photographing half a meridian from the pole to the equator.',h:14,cost:{iron:50,oil:60,goods:80},need:['b:dsts','m:relay']},
+  tv:{tm:'eng',n:'A rover traverse',d:'The rover drives on from a sector you have charted, three sectors in one direction.',h:10,cost:{iron:60,oil:30,goods:50},need:['b:robo','m:rover']}};
 const MC_XS={
-  fs1:{tm:'flt',n:'Far-side campaign I: beyond the eastern limb',sn:'the first far-side campaign',d:'A camera on the relay’s orbit, turned to the ground just past the eastern edge of the near side.',h:20,cost:{iron:20,oil:20,goods:30},need:['b:dsts','m:relay'],cols:[12,13]},
-  fs2:{tm:'flt',n:'Far-side campaign II: the eastern far side',sn:'the second far-side campaign',d:'A long pass over the eastern far side, read at the tracking station through the relay.',h:24,cost:{iron:24,oil:24,goods:36},need:['m:fs1'],cols:[14,15]},
-  fs3:{tm:'flt',n:'Far-side campaign III: the western far side',sn:'the third far-side campaign',d:'The part of the Moon furthest from anybody’s window, at last.',h:24,cost:{iron:24,oil:24,goods:36},need:['m:fs2'],cols:[0,1]},
-  fs4:{tm:'flt',n:'Far-side campaign IV: beyond the western limb',sn:'the fourth far-side campaign',d:'The last strip of the far side, just past the western edge, where the near side begins again.',h:28,cost:{iron:28,oil:28,goods:40},need:['m:fs3'],cols:[2,3]},
-  pn1:{tm:'sci',n:'The polar night survey: north',sn:'the northern polar night survey',d:'Radar over the northern polar row, where some crater floors have not seen the Sun in two billion years.',h:16,cost:{food:10,oil:14,goods:24},need:['b:dsts','m:polar'],row:0},
-  pn2:{tm:'sci',n:'The polar night survey: south',sn:'the southern polar night survey',d:'The same radar over the southern polar row, where most of the ice is.',h:16,cost:{food:10,oil:14,goods:24},need:['m:pn1'],row:MC_SY-1}};
+  fs1:{tm:'flt',n:'Far-side campaign I: beyond the eastern limb',sn:'the first far-side campaign',d:'A camera on the relay’s orbit, turned to the ground just past the eastern edge of the near side.',h:20,cost:{iron:100,oil:100,goods:150},need:['b:dsts','m:relay'],cols:[12,13]},
+  fs2:{tm:'flt',n:'Far-side campaign II: the eastern far side',sn:'the second far-side campaign',d:'A long pass over the eastern far side, read at the tracking station through the relay.',h:24,cost:{iron:120,oil:120,goods:180},need:['m:fs1'],cols:[14,15]},
+  fs3:{tm:'flt',n:'Far-side campaign III: the western far side',sn:'the third far-side campaign',d:'The part of the Moon furthest from anybody’s window, at last.',h:24,cost:{iron:120,oil:120,goods:180},need:['m:fs2'],cols:[0,1]},
+  fs4:{tm:'flt',n:'Far-side campaign IV: beyond the western limb',sn:'the fourth far-side campaign',d:'The last strip of the far side, just past the western edge, where the near side begins again.',h:28,cost:{iron:140,oil:140,goods:200},need:['m:fs3'],cols:[2,3]},
+  pn1:{tm:'sci',n:'The polar night survey: north',sn:'the northern polar night survey',d:'Radar over the northern polar row, where some crater floors have not seen the Sun in two billion years.',h:16,cost:{food:50,oil:70,goods:120},need:['b:dsts','m:polar'],row:0},
+  pn2:{tm:'sci',n:'The polar night survey: south',sn:'the southern polar night survey',d:'The same radar over the southern polar row, where most of the ice is.',h:16,cost:{food:50,oil:70,goods:120},need:['m:pn1'],row:MC_SY-1}};
 const MC_XS_KEYS=Object.keys(MC_XS);
 /* the sectors a repeatable survey charts, from its key ([] when the key is not one) */
 function mcRepSecs(k){
@@ -84,7 +84,7 @@ function mcFold(w,now){
   if(secs.length)w.sv=mcBitsSet(w.sv,secs);return w;
 }
 /* the second dish at the tracking station, and the lane it gives single-sector surveys */
-const MC_DISH={n:'A second dish',cost:{timber:20,iron:40,goods:30},h:8};
+const MC_DISH={n:'A second dish',cost:{timber:100,iron:200,goods:150},h:8};
 const mcDish=(n,t)=>{const w=mcOf(n);return !!(w&&w.dh&&w.dh.d<=t);};
 function mcLane(n,t){const w=mcOf(n);if(!w)return [];return Object.keys(w.ms).filter(k=>w.ms[k].v==='dish'&&w.ms[k].d>t).map(k=>({k,...w.ms[k]})).sort((a,b)=>a.s-b.s);}
 /* finds: about one charted sector in four holds one, from the nation's seed; the poles keep their own kinds */
@@ -547,10 +547,10 @@ dismiss=(f=>function(id){
    sector), the Robotics and Landing Lab (rovers and landers) and the Crew and Habitat Centre (crews, habitats, the
    loadout carried into the wonder). The Observatory, the Space Port and the Lunar Colony are the existing ones. */
 Object.assign(BUILDINGS,{
-  mctrl:{n:'Mission Control',c:'soc',one:1,d:'A second mission slot for your space agency, so one team can prepare while another flies. Science +1 when completed. One per nation.',q:'Forty desks, one big screen and a wall clock set to a time zone nobody lives in.',cost:{timber:15,iron:5,goods:15},h:4,once:{sci:1},icon:'tower'},
-  dsts:{n:'Deep Space Tracking Station',c:'soc',one:1,d:'Receives your agency’s orbital imagery, and lets Science & Survey choose the next sector of the Moon to chart. Science +2 when completed. One per nation.',q:'Three dishes in a field, pointed at the sky and occasionally at a passing heron.',cost:{timber:15,iron:30,goods:20},h:8,once:{sci:2},icon:'dish'},
-  robo:{n:'Robotics and Landing Lab',c:'soc',one:1,d:'Builds your agency’s rovers, tests its landers, and surveys alternative landing sites. Science +2 when completed. One per nation.',q:'A sandpit the size of a football pitch, and a rover that has been reversing into the same rock since Tuesday.',cost:{iron:45,oil:15,goods:40},h:12,once:{sci:2},icon:'crane'},
-  crewc:{n:'Crew and Habitat Centre',c:'soc',one:1,need:'sci',d:'Trains your agency’s crews, tests habitat layouts and prepares the loadout carried into the Lunar Colony. Science +3 and Happiness +1 when completed. One per nation.',q:'A habitat on a training ground, lived in by four volunteers who now argue about the kettle like a married couple.',cost:{food:60,iron:120,oil:60,goods:120},h:24,once:{sci:3,happy:1},late:1,icon:'dome'}
+  mctrl:{n:'Mission Control',c:'soc',one:1,d:'A second mission slot for your space agency, so one team can prepare while another flies. Science +1 when completed. One per nation.',q:'Forty desks, one big screen and a wall clock set to a time zone nobody lives in.',cost:{timber:75,iron:25,goods:75},h:4,once:{sci:1},icon:'tower'},
+  dsts:{n:'Deep Space Tracking Station',c:'soc',one:1,d:'Receives your agency’s orbital imagery, and lets Science & Survey choose the next sector of the Moon to chart. Science +2 when completed. One per nation.',q:'Three dishes in a field, pointed at the sky and occasionally at a passing heron.',cost:{timber:75,iron:150,goods:100},h:8,once:{sci:2},icon:'dish'},
+  robo:{n:'Robotics and Landing Lab',c:'soc',one:1,d:'Builds your agency’s rovers, tests its landers, and surveys alternative landing sites. Science +2 when completed. One per nation.',q:'A sandpit the size of a football pitch, and a rover that has been reversing into the same rock since Tuesday.',cost:{iron:225,oil:75,goods:200},h:12,once:{sci:2},icon:'crane'},
+  crewc:{n:'Crew and Habitat Centre',c:'soc',one:1,need:'sci',d:'Trains your agency’s crews, tests habitat layouts and prepares the loadout carried into the Lunar Colony. Science +3 and Happiness +1 when completed. One per nation.',q:'A habitat on a training ground, lived in by four volunteers who now argue about the kettle like a married couple.',cost:{food:300,iron:600,oil:300,goods:600},h:24,once:{sci:3,happy:1},late:1,icon:'dome'}
 });
 {const add=(p,...k)=>{const m=MILESTONES.find(m=>m.p===p);m.b=(m.b||[]).concat(k);};add(15,'dsts');add(75,'robo');add(100,'crewc');}
 NB_SPACE.add('crewc');

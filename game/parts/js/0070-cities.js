@@ -37,7 +37,7 @@ const BUILDINGS={
   library:{n:'Great Library',c:'won',w:1,d:'Education +6 and Science +6 when completed, then goods +3 a day.',cost:{timber:50,goods:70},h:24,res:{goods:[0,3]},once:{edu:6,sci:6}},
   colossus:{n:'Colossus',c:'won',w:1,d:'Tourism +8 and Culture +3 when completed. Your economy +5%.',cost:{iron:50,timber:30,goods:40},h:24,need:'coast',prosper:0.05,once:{tour:8,culture:3}},
   wall:{n:'Great Wall',c:'won',w:1,d:'Every hex you hold is 12% harder to take.',cost:{timber:40,iron:60,food:30},h:24,wall:0.12},
-  spaceport:{n:'Space Port',c:'won',w:1,d:'Science +8 and Weirdness +3 when completed, then goods +4 a day.',cost:{iron:60,oil:30,goods:60},h:24,res:{goods:[0,4]},need:'sci',once:{sci:8,weird:3}},
+  spaceport:{n:'Space Port',c:'won',w:1,d:'Science +8 and Weirdness +3 when completed, then goods +4 a day.',cost:{iron:300,oil:150,goods:300},h:24,res:{goods:[0,4]},need:'sci',once:{sci:8,weird:3}},
   tslodge:{n:'Forester’s Lodge',c:'prod',late:1,d:'Timber +3 a day. Only available in Forest cities. One terrain specialty per city.',cost:{timber:20,goods:12},h:4,res:{timber:[0,3]},icon:'sawmill'},
   tsoasis:{n:'Oasis Gardens',c:'prod',late:1,d:'Food +2 a day and city mood +1. Only available in Desert cities. One terrain specialty per city.',cost:{timber:20,goods:12},h:4,res:{food:[0,2]},icon:'farm'},
   tsbeacon:{n:'Lighthouse',c:'prod',late:1,d:'Goods +2 a day. Only available in Coastal cities. One terrain specialty per city.',cost:{timber:20,iron:12},h:4,res:{goods:[0,2]},icon:'tower'},
