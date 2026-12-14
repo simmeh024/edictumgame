@@ -444,7 +444,7 @@ function frBar(){
   let bug='';try{if(frBugMay())bug=frBugBtn();}catch(e){}
   return `<div class="obs-bar fr-bar" role="region" aria-label="${w('Forbidden Reach test session','Session d’essai des Confins interdits')}" data-no-tr>
     <p><b>${w('Forbidden Reach: test region','Confins interdits : région d’essai')}.</b> ${nm?`${w('You are playing','Vous jouez')} ${esc(nm)}. `:''}${w('Nothing here counts anywhere, and your own nation is untouched.','Rien ici ne compte où que ce soit, et votre propre nation n’est pas touchée.')}</p>
-    ${typeof frtBarBtn==='function'?frtBarBtn():''}${frSwap('pill')}${bug}</div>`;
+    ${typeof frtBarBtn==='function'?frtBarBtn():''}${typeof frsBarBtn==='function'?frsBarBtn():''}${frSwap('pill')}${bug}</div>`;
 }
 /* a tester tools grant, in the test nation's record (game/parts/js/2026-12-11-reach-tester-tools.js; part 0, PR 12):
    wrapped here, as nothing is wrapped after the pass's questions */

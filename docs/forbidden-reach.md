@@ -1200,17 +1200,53 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
   - `test/lazy-pages.test.mjs` (`test:fx`): the form, its portal section and its buttons, from the lazy file alone.
 - **Depends on** 6. Behind the gate: the tools act in the Reach alone, and no player sees them.
 
-### 13. Scenario buttons (#776)
+### 13. Scenario buttons (#776, done)
 
-- **Scope.** Scenario buttons for testers, as `civic` op `frScenario`, refused outside the Forbidden Reach:
-  - "Start a war with me";
-  - "Besiege my capital";
-  - "Send me a convoy";
-  - "Spy on me";
-  - "Offer me a pact".
-- **Acceptance.** Each button sets its situation up at once in the `forbidden` database, and every op is refused for a
-  real account and a real region.
-- **Depends on** 6, and on the systems each button uses (part 1 onwards). Behind the gate.
+- **Built (14 December 2026).** Every tester inside the Reach (not only an admin's test account) has **Scenarios** in
+  the banner, beside the tester tools, and in the menu. It opens a page of its own with three scenarios, each setting a
+  situation up at once between the tester's own test nation and one of the Reach's 31 computer nations, which the
+  tester picks (those sharing a land border first, each marked if a war or a pact already stands between them):
+  - **Start a war with me:** the computer nation declares war, as the computer nations' own declarations do
+    (`npcWarTick`): `n.wars[npc] = {t, by: 1}`, any old peace gone, the old war kept in the history, and a line
+    (`npcwar`) in the record.
+  - **Besiege my capital:** the computer nation lays siege to the test nation's capital, declaring war first if there
+    is none. It is the same `sieges/{a}_{d}_{t}` document a player's siege is (with `npc: true`), so the Overview's
+    notice, the notices list and the computer nation’s war box show it. A computer nation makes no final
+    assault: the siege lifts when `SIEGE_MAX` has passed (the notices say when), with a peace, or with a surrender.
+    At most three stand at once; asking for the same one again is answered with the one standing.
+  - **Offer me a pact:** the computer nation offers a treaty (non-aggression by default; trade, research or joint
+    training to choose), which waits on the Diplomacy page under Treaties as a player's offer does. Signing it
+    (`trAnswer`) puts it in force at once: the computer nation has no record to read, so its side is not checked.
+- **The page is a lazy page** (`game/lazy/frscen.js`); the game keeps the war's grant, the banner's button, the menu
+  entry and who may see them (`game/parts/js/2026-12-14-reach-scenarios.js`).
+- **How it reaches the game.** The server never writes the record. A war is a grant (`k: 'war'`, section 12's
+  `frGrant`, applied once by `FRG_APPLY.war`); a siege and a pact are the documents the game already reads.
+- **Checks** (`functions/fr-scenario.js`, `civic` op `frScenario`):
+  - refused for any account outside the Reach (`fr_scen_real`, before anything is read), for a test account with no
+    nation in the Reach (`fr_scen_nation`), and for any computer nation that is not one of the Reach's;
+  - a war is refused while one stands (in the record, or a war grant the game has still to take: `fr_scen_war`), and
+    a war or a siege while a non-aggression pact or joint training binds the two (`fr_scen_pact`);
+  - a pact is refused while at war (`fr_scen_peace`) and while one of that kind is in force (`fr_scen_exists`);
+  - a fourth standing siege is refused (`fr_scen_many`);
+  - a dozen presses in a row, then one every five seconds (`fs:{uid}`).
+  No admin audit entry: the grant, the siege and the treaty are the trail, in the Reach's database alone.
+- **The hook for later scenarios.** A later part adds its own (part 1's "Send me a convoy" and "Spy on me", still to
+  build) as an entry of `FR_SCENARIOS` on the server (what it writes, in the same transaction) and of `FRS` in the game,
+  with its words in `frsDone`; one that changes the record adds its grant to `FRG_APPLY`. The unit test checks the two
+  lists match.
+- **Tests.**
+  - `test/fr-scenario.test.mjs` (`test:fx`): the scenarios the same in the server and the game; every one refused
+    outside the Reach before anything is read; civic's route and pace, and `trAnswer`'s branch for a computer nation;
+    the war's grant (once, and only a computer nation); the computer nations to choose from and what each press sends;
+    the page from its lazy file alone; the war box and the notices of a computer nation's siege; and nothing of it in
+    a real region (menu, banner, page, press).
+  - `test/fr-scenario-admin.test.mjs` (`test:admin`, through the Functions emulator): every refusal above, with both
+    databases unchanged for a real account; each scenario writing what it should in the Reach's database and nothing
+    in the real world's; signing and declining a computer nation's offer.
+  - `test/forbidden-enter-e2e.mjs`: the tester opens Scenarios from the banner, starts a war (the game takes it at
+    once), is told the war is on when pressing again, sees the siege on the Overview, signs the offered pact on the
+    Diplomacy page, and finds neither the button nor the page once home.
+- **Depends on** 6 and 12 (the grants). Behind the gate: scenarios act in the Reach alone, and no player sees them.
 
 ### 14. Report a bug on every page (#929)
 

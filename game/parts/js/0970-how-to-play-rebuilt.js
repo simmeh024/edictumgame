@@ -538,6 +538,8 @@ function wrNorm(id,d){
   if(!d||typeof d.a!=='string'||typeof d.d!=='string'||!Number.isInteger(d.c))return null;
   const x={id,a:d.a,d:d.d,c:d.c,t:+d.t||0,st:d.st==='fell'?'fell':'on',ft:+d.ft||0,an:String(d.an||'').slice(0,40),dn:String(d.dn||'').slice(0,40),df:+d.df||0,
     cn:String(d.cn||'').slice(0,40),reg:String(d.reg||''),foes:Array.isArray(d.foes)?d.foes.filter(x=>typeof x==='string').slice(0,40):[],m:monNorm(d.m)};
+  /* laid by a computer nation: a Reach scenario's alone (fr-scenario.js; #776), which makes no final assault */
+  if(d.npc===true)x.npc=true;
   if(Number.isInteger(d.ed)&&d.ed>0)x.ed=Math.min(3,d.ed);
   /* the capital moves (24 November 2026): a capital that fell while its nation had another city; the government moved to
      the city ni (its id in the nation's record), named nn; ci the city the capital was, cb its finished buildings */
@@ -625,6 +627,9 @@ function wrSiege(a,d,now){
   const w=pairWar(a,d);if(!w.war)return null;
   return best;
 }
+/* a computer nation's siege (laid only by a Reach scenario, fr-scenario.js; #776): it makes no final assault, and lifts
+   when SIEGE_MAX has passed, as wrSiege stops counting it */
+function wrNpcLift(s,now){return `A computer nation makes no final assault: the siege lifts at ${peaceWhen((s.t||0)+regMs(SIEGE_MAX),now)}.`;}
 function wrSiegesOn(d,now){const out=[];if(S.mode!=='world')return out;const as=new Set();for(const x of WR.docs.values())if(x.d===d&&x.st==='on')as.add(x.a);for(const a of as){const s=wrSiege(a,d,now);if(s)out.push(s);}return out;}
 /* the enemy capitals open to this nation's final assault: its siege has stood its day */
 function wrOpenCaps(T,now){
@@ -1017,7 +1022,7 @@ document.addEventListener('click',e=>{
 /* ── notices: sieges either way, a grace, weariness ── */
 function wrNotice(){
   if(!S.nation||S.mode!=='world')return '';const me=myId(),now=Date.now(),bits=[];
-  for(const s of wrSiegesOn(me,now)){const at=wrSiegeReady(s);bits.push(`<button class="notice war wr-siege-n" data-act="wr-open" data-id="${esc(s.a)}"><span class="notice-k">Siege</span><span>${esc(s.an||nameOf(s.a))} has laid siege to ${esc(S.nation.capital)}. ${now<at?`The final assault can come from ${esc(peaceWhen(at,now))}.`:'The final assault can come at any moment.'} Surrender, or hold out: fortify the capital and win back land.</span><span class="notice-go">Open the war map →</span></button>`);}
+  for(const s of wrSiegesOn(me,now)){const at=wrSiegeReady(s);bits.push(`<button class="notice war wr-siege-n" data-act="wr-open" data-id="${esc(s.a)}"><span class="notice-k">Siege</span><span>${esc(s.an||nameOf(s.a))} has laid siege to ${esc(S.nation.capital)}. ${s.npc?esc(wrNpcLift(s,now)):now<at?`The final assault can come from ${esc(peaceWhen(at,now))}.`:'The final assault can come at any moment.'} Surrender, or hold out: fortify the capital and win back land.</span><span class="notice-go">Open the war map →</span></button>`);}
   for(const x of WR.docs.values()){if(x.a!==me||x.st!=='on')continue;const s=wrSiege(me,x.d,now);if(!s||s!==x)continue;const at=wrSiegeReady(s);bits.push(`<button class="notice war" data-act="wr-open" data-id="${esc(s.d)}"><span class="notice-k">Siege</span><span>Your army besieges ${esc(s.dn||nameOf(s.d))}’s capital. ${now<at?`The final assault can go in from ${esc(peaceWhen(at,now))}`:'The final assault can go in now'}, until ${esc(peaceWhen(s.t+SIEGE_MAX,now))}.</span><span class="notice-go">Open the war map →</span></button>`);}
   const g=S.nation.grc;if(g&&g.u>now&&g.t<=now)bits.push(`<button class="notice" data-act="go" data-v="war"><span class="notice-k">War office</span><span>Your people rally after the losses while you were away: nobody may attack ${esc(S.nation.name)} until ${esc(peaceWhen(g.u,now))}.</span><span class="notice-go">Open the war office →</span></button>`);
   if(S.nation.shd>now)bits.push(`<span class="notice"><span class="notice-k">War office</span><span>${esc(S.nation.name)} has risen again: nobody may attack it until ${esc(peaceWhen(S.nation.shd,now))}.</span></span>`);
@@ -1026,7 +1031,7 @@ function wrNotice(){
 warNotice=(f=>function(){let h='';try{h=wrNotice();}catch(e){}return h+f.apply(this,arguments);})(warNotice);
 NOTIF_SOURCES.push((n,now)=>{
   const out=[];if(!n||S.mode!=='world')return out;const me=myId();
-  for(const s of wrSiegesOn(me,now))out.push({t:s.t,k:'war',kl:'War office',txt:`${s.an||nameOf(s.a)} has laid siege to ${n.capital}. The final assault can come from ${peaceWhen(wrSiegeReady(s),now)}.`,go:'map'});
+  for(const s of wrSiegesOn(me,now))out.push({t:s.t,k:'war',kl:'War office',txt:`${s.an||nameOf(s.a)} has laid siege to ${n.capital}. ${s.npc?wrNpcLift(s,now):`The final assault can come from ${peaceWhen(wrSiegeReady(s),now)}.`}`,go:'map'});
   for(const F of wrFallsAt(null))if(F.a===me&&now-F.ft<7*DAY)out.push(F.ni?{t:F.ft,k:'war',kl:'War office',txt:`${F.cn||'The capital'} has fallen to your army. The government of ${F.dn} has fled to ${F.nn||'another city'}, and the war goes on.`,go:'map'}
     :{t:F.ft,k:'war',kl:'War office',txt:`${F.cn||'The capital'} has fallen to your army, and ${F.dn} is no more.`,go:'region'});
   return out;
@@ -1037,15 +1042,17 @@ function wrGoalPicker(x){
   const g=WAR_GOALS[S.warGoal]?S.warGoal:'b';
   return `<fieldset class="wr-goals"><legend>What is this war for?</legend>${Object.entries(WAR_GOALS).map(([k,G])=>`<label class="wr-goal${g===k?' on':''}"><input type="radio" name="wr-goal" data-act="wr-goal" data-g="${k}"${g===k?' checked':''}> <b>${esc(G.n)}</b><span class="hint">${esc(k==='c'&&x.npc?'Take as much as your army can. Computer nations’ capitals cannot fall.':G.d)}</span></label>`).join('')}</fieldset>`;
 }
-/* the siege part of the war box on an enemy's page or the map panel */
+/* the siege part of the war box on an enemy's page or the map panel. A computer nation lays no siege but in a Forbidden
+   Reach scenario (functions/fr-scenario.js, part 0 PR 13): its page shows that one, and nothing else of sieges */
 function wrSiegeBox(x){
-  if(x.npc||S.mode!=='world')return '';const me=myId(),now=Date.now(),ws=warWith(x.id);if(!ws.war||!ws.direct)return '';
-  const mine=wrSiege(me,x.id,now),theirs=wrSiege(x.id,me,now),parts=[];
+  if(S.mode!=='world')return '';const me=myId(),now=Date.now(),ws=warWith(x.id);if(!ws.war||!ws.direct)return '';
+  const mine=x.npc?null:wrSiege(me,x.id,now),theirs=wrSiege(x.id,me,now),parts=[];
   if(mine){const at=wrSiegeReady(mine);parts.push(`<p class="wr-sg"><b>Your army besieges ${esc(x.n.capital)}.</b> ${now<at?`The final assault can go in from ${esc(peaceWhen(at,now))}`:'The final assault can go in now: select the capital on the map'}, until ${esc(peaceWhen(mine.t+SIEGE_MAX,now))}.</p>`);}
-  else if(ws.g==='c'&&!ws.iOffered){const T=territory(),why=wrSiegeWhy(T,x.id,now);
+  else if(!x.npc&&ws.g==='c'&&!ws.iOffered){const T=territory(),why=wrSiegeWhy(T,x.id,now);
     parts.push(why?`<p class="hint wr-sg">${esc(why)}</p>`:`<p class="wr-sg">${esc(x.n.capital)} stands alone. Lay siege to it: after a day your army may make the final assault, and if it falls, ${esc(wrFallWords(T,x))}.</p><div class="row"><button class="btn danger" data-act="wr-siege" data-id="${esc(x.id)}"${WR.busy?' disabled':''}>${WR.busy==='siege'?'Laying siege…':'Lay siege to '+esc(x.n.capital)}</button></div>`);}
   if(theirs){const at=wrSiegeReady(theirs);
     parts.push(`<p class="wr-sg"><b>${esc(x.n.name)} besieges ${esc(S.nation.capital)}.</b> ${now<at?`Its final assault can come from ${esc(peaceWhen(at,now))}.`:'Its final assault can come at any moment.'} Fortify the capital, win back land, call your allies, or surrender.</p>`);
+    if(x.npc)parts.push(`<p class="hint wr-sg">A computer nation makes no final assault: the siege lifts when its time is up, with a peace, or with a surrender.</p>`);
     parts.push(S.wrSurr===x.id?`<div class="wr-surr" role="group" aria-label="Surrender"><p class="dz-sure">Surrender to ${esc(x.n.name)}? The war ends on current lines, ${esc(S.nation.name)} pays ${Math.round(TRIB_SHARE*100)}% of its spare materials in tribute for 14 days, and a truce holds for 14 days.</p><div class="row"><button class="btn danger solid" data-act="wr-surr" data-id="${esc(x.id)}">Yes, surrender</button><button class="btn ghost" data-act="wr-surr-no">Fight on</button></div></div>`
       :`<div class="row"><button class="btn ghost" data-act="wr-surr-ask" data-id="${esc(x.id)}">Surrender…</button></div>`);}
   return parts.length?`<div class="wr-siege">${parts.join('')}</div>`:'';

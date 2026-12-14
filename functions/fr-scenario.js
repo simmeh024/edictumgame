@@ -1,0 +1,123 @@
+/* Forbidden Reach: scenario buttons (docs/forbidden-reach.md › 13; part 0, PR 13; #776).
+
+   A tester sets a situation up at once, to test it, with one of the Reach's computer nations: civic op frScenario
+   {s, npc, ...}. Each scenario acts on the caller's own test nation, and on nothing outside the Reach:
+     - war    "Start a war with me": the computer nation declares war. The test nation's record is its own game's to
+              save, so the server never writes it: the war is a grant (frGrant/{uid}, as the tester tools' are,
+              functions/forbidden-tools.js), which the tester's game applies once, as a computer nation's declaration
+              is (npcWarTick: wars[npc] {t, by: 1} and a line in its record). The computer nation strikes from then on,
+              as any at war does;
+     - siege  "Besiege my capital": the war as above when there is none, and a siege of the test nation's capital laid
+              by the computer nation: sieges/{npc}_{uid}_{t}, the document a player's siege is (functions/index.js
+              siege), which the tester's game reads with every other siege of the region. The defender's side is
+              tested: the notice, the siege box, fortifying, surrender. No computer nation makes a final assault, so
+              the siege lifts when its time is up, with a peace or with a surrender;
+     - pact   "Offer me a pact": the computer nation offers a treaty (a non-aggression pact unless another kind is
+              chosen): treaties/{id} as a player's offer is (functions/treaties.js), which the tester accepts or
+              declines on the Diplomacy page. A computer nation never offers one in the real world, so trAnswer reads
+              no record for one.
+   A later part adds its own scenario as an entry of FR_SCENARIOS here (what it takes, and what it does) and of FRS in
+   the game (game/parts/js/2026-12-14-reach-scenarios.js): that is the hook.
+
+   Refused outside the Reach: only a Forbidden Reach test account's call runs in the Reach's database (functions/db.js
+   inFr), and every other call is refused before anything is read, so a real account and a real region are never
+   touched. */
+import { HttpsError } from 'firebase-functions/v2/https';
+import { randomBytes } from 'node:crypto';
+import { inFr } from './db.js';
+import { NPC, warWithNpc } from './alliances.js';
+import { nationJSON } from './eligibility.js';
+import { FR_GRANT_KEEP } from './forbidden-tools.js';
+import { TR_KINDS, TR_PEACE, trId, trLive } from './treaty-rules.js';
+import { SIEGE_MAX, num } from './war-rules.js';
+import { callerMs } from './forbidden.js';
+
+export const FR_SCEN_REGION = 'forbidden';
+/* sieges standing against one test nation at once: enough to test several fronts, few enough that the region's sieges
+   (every game of the region reads them all) stay a short list */
+export const FR_SIEGE_MAX_ON = 3;
+
+const text = (v, max = 128) => typeof v === 'string' ? v.trim().slice(0, max) : '';
+const bad = m => { throw new HttpsError('invalid-argument', m); };
+const no = (code, m) => { throw new HttpsError('failed-precondition', m, { code }); };
+const newId = () => randomBytes(9).toString('base64url');
+const TR_WORD = { nap: 'a non-aggression pact', trade: 'a trade agreement', research: 'a research pact', drill: 'a joint military training pact' };
+
+/* the computer nation a scenario uses: one of the Reach's own */
+function npcOf(d) {
+  const id = text(d && d.npc), x = id ? NPC.get(id) : null;
+  if (!x || x.reg !== FR_SCEN_REGION) bad('Choose one of the Forbidden Reach’s computer nations.');
+  return { id, name: text(x.name, 80) || 'A computer nation' };
+}
+/* a treaty of a peace kind in force between the two: a computer nation under one never attacks (npcWarTick) */
+async function peaceWith(tx, db, uid, npc, now) {
+  for (const k of TR_PEACE) { const s = await tx.get(db.doc('treaties/' + trId(k, uid, npc))); if (s.exists && trLive(s.data(), now)) return k; }
+  return '';
+}
+/* the war, as a grant the tester's game applies (FRG_APPLY.war) */
+function warGrant(tx, db, uid, g, x, now) {
+  const entry = { id: newId(), k: 'war', npc: x.id, nm: x.name, t: now, by: 'A scenario' };
+  tx.set(db.doc('frGrant/' + uid), { g: g.concat([entry]).slice(-FR_GRANT_KEEP), at: now });
+  return entry.id;
+}
+async function grantsOf(tx, db, uid) { const s = await tx.get(db.doc('frGrant/' + uid)); return s.exists && Array.isArray(s.get('g')) ? s.get('g') : []; }
+/* a war grant the game has not applied yet (or applies at its next look): the war counts as declared */
+const warWaiting = (g, npc, founded) => g.some(e => e && e.k === 'war' && e.npc === npc && Number(e.t) > founded);
+
+export const FR_SCENARIOS = Object.freeze({
+  war: {
+    async run(tx, db, uid, n, d, now) {
+      const x = npcOf(d), g = await grantsOf(tx, db, uid), f = num(n.founded);
+      if (warWithNpc(n, x.id) || warWaiting(g, x.id, f)) no('fr_scen_war', `${x.name} is at war with you already.`);
+      const pk = await peaceWith(tx, db, uid, x.id, now);
+      if (pk) no('fr_scen_pact', `${TR_WORD[pk][0].toUpperCase() + TR_WORD[pk].slice(1)} binds ${x.name} and you, so it cannot attack. End it on the Diplomacy page first, or choose another computer nation.`);
+      return { npc: x.id, name: x.name, id: warGrant(tx, db, uid, g, x, now) };
+    },
+  },
+  siege: {
+    async run(tx, db, uid, n, d, now) {
+      const x = npcOf(d), c = d && d.c, f = num(n.founded);
+      if (!Number.isInteger(c) || c < 0 || c > 1e6) bad('Your capital is not on the map yet.');
+      const g = await grantsOf(tx, db, uid), pk = await peaceWith(tx, db, uid, x.id, now);
+      if (pk) no('fr_scen_pact', `${TR_WORD[pk][0].toUpperCase() + TR_WORD[pk].slice(1)} binds ${x.name} and you, so it cannot attack. End it on the Diplomacy page first, or choose another computer nation.`);
+      const qs = await tx.get(db.collection('sieges').where('d', '==', uid)), span = callerMs(SIEGE_MAX);
+      const on = qs.docs.filter(s => { const v = s.data(); return v.st === 'on' && num(v.df) === f && now - num(v.t) <= span; });
+      const same = on.find(s => s.get('a') === x.id && s.get('c') === c);
+      if (same) return { npc: x.id, name: x.name, id: same.id, again: true };
+      if (on.length >= FR_SIEGE_MAX_ON) no('fr_scen_many', `${FR_SIEGE_MAX_ON} sieges of your capital stand already. Let one run out, or surrender to one, first.`);
+      const war = !warWithNpc(n, x.id) && !warWaiting(g, x.id, f) ? warGrant(tx, db, uid, g, x, now) : '';
+      const id = `${x.id}_${uid}_${now}`;
+      tx.set(db.doc('sieges/' + id), { reg: FR_SCEN_REGION, a: x.id, d: uid, c, t: now, st: 'on', an: x.name, dn: text(n.name, 80), df: f, cn: text(n.capital, 80), npc: true });
+      return { npc: x.id, name: x.name, id, ...(war ? { war } : {}) };
+    },
+  },
+  pact: {
+    async run(tx, db, uid, n, d, now) {
+      const x = npcOf(d), k0 = d && d.k ? d.k : 'nap', k = TR_KINDS.includes(k0) ? k0 : '';
+      if (!k) bad('Choose a kind of treaty.');
+      const g = await grantsOf(tx, db, uid);
+      if (warWithNpc(n, x.id) || warWaiting(g, x.id, num(n.founded))) no('fr_scen_peace', `You are at war with ${x.name}, which signs nothing until there is peace.`);
+      const tid = trId(k, uid, x.id), ref = db.doc('treaties/' + tid), s = await tx.get(ref), T = s.exists ? s.data() : null;
+      if (T && trLive(T, now)) no('fr_scen_exists', `${TR_WORD[k][0].toUpperCase() + TR_WORD[k].slice(1)} with ${x.name} is in force already.`);
+      if (T && T.st === 'offered' && T.a === x.id) return { npc: x.id, name: x.name, k, tid, again: true };
+      const f = num(n.founded);
+      tx.set(ref, { k, reg: FR_SCEN_REGION, p: [uid, x.id].sort(), f: f ? { [uid]: f } : {}, a: x.id, b: uid, st: 'offered', t: now, npc: true });
+      return { npc: x.id, name: x.name, k, tid };
+    },
+  },
+});
+export const FR_SCEN_KEYS = Object.freeze(Object.keys(FR_SCENARIOS));
+
+/* civic op frScenario: a test account's own test nation, in the Reach. → {ok, s, npc, name, ...what the scenario did} */
+export async function frScenario(db, uid, d) {
+  if (!inFr()) no('fr_scen_real', 'Scenarios are for the Forbidden Reach alone.');
+  const s = text(d && d.s, 16), sc = Object.prototype.hasOwnProperty.call(FR_SCENARIOS, s) ? FR_SCENARIOS[s] : null;
+  if (!sc) bad('Choose a scenario.');
+  return db.runTransaction(async tx => {
+    const ns = await tx.get(db.doc('nations/' + uid));
+    if (!ns.exists || ns.get('reg') !== FR_SCEN_REGION) no('fr_scen_nation', 'Your test nation is not in the Forbidden Reach yet.');
+    const out = await sc.run(tx, db, uid, nationJSON(ns), d, Date.now());
+    return { ok: true, s, ...out };
+  });
+}
+export const isFrScenarioOp = op => op === 'frScenario';
