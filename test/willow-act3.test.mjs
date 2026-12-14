@@ -6,6 +6,7 @@ import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {gameSource} from '../game/source.mjs';
+import {rcOrd,rcWillowText,RC_OPS} from '../functions/regionchat.js';
 
 const html=gameSource(),src=html.match(/<script>([\s\S]*)<\/script>\s*$/)[1];
 const PART=readFileSync(new URL('../game/parts/js/2026-12-14-willow-act-three.js',import.meta.url),'utf8');
@@ -26,7 +27,7 @@ function world(over={}){
     const MAP={nbr:${'['+[...nbr].join(',')+']'}};const S={nation:NATIONS[0].n,mode:'world',view:'issues',visit:null,uid:'',db:null};
     const NORM_HOOKS=H.norm,MAP_CLICK=H.click,MAP_PANEL_TOP=H.top,MAP_TIP=H.tip,MAP_LAYERS=H.layers,UNLOCK_SOURCES=H.sources,CZ_FR={},RGC={goto:''};let czSeq=0;
     const toasts=[],commits=[];function toast(m){toasts.push(m);}function commit(n){commits.push(n);S.nation=n;NATIONS[0].n=n;T.list[0].n=n;}
-    const clone=o=>JSON.parse(JSON.stringify(o)),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),esc=s=>String(s),fmt0=v=>String(v);
+    const clone=o=>JSON.parse(JSON.stringify(o)),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),esc=s=>String(s),fmt0=v=>Math.round(v).toLocaleString('en-US'),ordinal=k=>k+((k%100>=11&&k%100<=13)?'th':(['th','st','nd','rd'][k%10]||'th'));
     function setInterval(f){H.ivl.push(f);}function setTimeout(f){f();}const localStorage={m:{},getItem(k){return this.m[k]||null;},setItem(k,v){this.m[k]=String(v);}};
     const document={addEventListener(t,f){H.clicks.push(f);},getElementById(){return null;}},window={addEventListener(t,f){(H.win[t]=H.win[t]||[]).push(f);}};
     function myId(){return 'me';}function territory(){return T;}function allNations(){return NATIONS;}function findNation(id){return NATIONS.find(x=>x.id===id)||null;}
@@ -153,20 +154,24 @@ test('the region is told in its chat, in a line the server writes once the finis
   const G=world(),now=Date.now();
   /* read: sys 'ws3' and the letters answered, from a region's chat only */
   const doc=v=>({id:'ws3-nb1',data:()=>v});
-  assert.deepEqual(J(G.rgcLineOf(doc({sys:'ws3',ans:22}),false)),{id:'ws3-nb1',sys:'ws3',ans:22});
+  assert.deepEqual(J(G.rgcLineOf(doc({sys:'ws3',ans:22,k:3}),false)),{id:'ws3-nb1',sys:'ws3',ans:22,k:3});assert.equal(G.rgcLineOf(doc({sys:'ws3',k:-2}),false).k,0);
   assert.equal(G.rgcLineOf(doc({sys:'ws3',ans:99}),false).ans,-1);assert.equal(G.rgcLineOf(doc({sys:'ws3',ans:22}),'world').sys,'');
   /* drawn: a card from the system in the story's colours, the name opening its page, the words */
-  const by=new Map([['nb1',G.nb]]),m={id:'ws3-nb1',a:'nb1',nm:'Vasconia',t:now,sys:'ws3',ans:22};
+  const by=new Map([['nb1',G.nb]]),m={id:'ws3-nb1',a:'nb1',nm:'Vasconia',t:now,sys:'ws3',ans:22,k:1};
   const line=G.wsChatLine(m,by,'me',false);
   assert.match(line,/^<li class="rgc-l rgc-sys rgc-cast ws3-chat" data-id="ws3-nb1"><p class="rgc-sh"><span>System · Letters from Willow Street<\/span>/);
   assert.match(line,/<span class="mflag sm rgc-gearfl ws3-fl" aria-hidden="true"><svg/);
-  assert.match(line,/data-act="visit" data-id="nb1">Vasconia<\/button> has read the last letter from Willow Street, with 22 of 24 letters answered\. The street’s file is closed\.<\/p>/);
+  assert.match(line,/data-act="visit" data-id="nb1">Vasconia<\/button> is the <b class="ws3-k">1st<\/b> nation to finish Letters from Willow Street, with 22 of 24 letters answered\. The street’s file is closed\.<\/p>/);
+  /* numbered: 1st, 2nd, 3rd, 4th, 11th to 13th, 21st, 101st, 111th, 939,383rd */
+  const ord=k=>G.wsChatLine({...m,k},by,'me',false).match(/<b class="ws3-k">([^<]+)<\/b>/)[1];
+  assert.deepEqual([1,2,3,4,11,12,13,21,22,23,101,111,112,1000,939383].map(ord),['1st','2nd','3rd','4th','11th','12th','13th','21st','22nd','23rd','101st','111th','112th','1,000th','939,383rd']);
+  assert.match(G.wsChatLine({...m,k:0},by,'me',false),/Vasconia<\/button> has read the last letter from Willow Street, with 22/,'a line without a number still reads');
   assert.match(G.wsChatLine({...m,ans:24},by,'me',false),/with all 24 letters answered/);
   assert.match(line,/data-rgc="menu" data-id="ws3-nb1" aria-expanded="false"/);
   G.RGC.menu='ws3-nb1';const opened=G.wsChatLine(m,by,'me',false);
   assert.match(opened,/data-rgc="react"/);assert.doesNotMatch(opened,/data-rgc="report"/,'the system’s, not reported');assert.doesNotMatch(opened,/del-ask/,'only the nation itself and staff remove it');
   assert.match(G.wsChatLine(m,by,'me',true),/Remove the line/);
-  const own=G.wsChatLine({...m,a:'me'},new Map(),'me',false);assert.match(own,/<b class="rgc-nm">Vasconia<\/b> has read/);assert.match(own,/>Delete</);assert.doesNotMatch(own,/data-rgc="report"/);
+  const own=G.wsChatLine({...m,a:'me'},new Map(),'me',false);assert.match(own,/<b class="rgc-nm">Vasconia<\/b> is the <b class="ws3-k">1st<\/b>/);assert.match(own,/>Delete</);assert.doesNotMatch(own,/data-rgc="report"/);
   G.RGC.menu='';
   assert.doesNotMatch(G.wsChatLine({...m,ans:-1},by,'me',false),/letters answered/);
   assert.equal(G.rgcLine(m,false,by,'me',false),line);assert.equal(G.rgcLine({sys:'x'}),'line');
@@ -183,4 +188,11 @@ test('the game asks the server for the line once: after a save that holds the fi
   assert.equal(G.localStorage.getItem('edictum.rgc.ws3.me'),String(G.S.nation.wsf),'answered: asked no more');
   G.RGC.ws3At=0;saved();assert.equal(G.H.civic.length,1);
   G.S.mode='local';G.localStorage.m={};G.RGC.ws3At=0;saved();assert.equal(G.H.civic.length,1,'only in the world');
+});
+
+test('the server words the card as the game draws it, and numbers the nations in the order they finish',()=>{
+  assert.ok(RC_OPS.includes('rcWillow'));
+  assert.deepEqual([1,2,3,4,11,12,13,21,22,23,101,111,112,1000,939383].map(rcOrd),['1st','2nd','3rd','4th','11th','12th','13th','21st','22nd','23rd','101st','111th','112th','1,000th','939,383rd']);
+  assert.equal(rcWillowText('Selenia',1,23),'Selenia is the 1st nation to finish Letters from Willow Street, with 23 of 24 letters answered. The street’s file is closed.');
+  assert.equal(rcWillowText('Selenia',939383,24),'Selenia is the 939,383rd nation to finish Letters from Willow Street, with all 24 letters answered. The street’s file is closed.');
 });
