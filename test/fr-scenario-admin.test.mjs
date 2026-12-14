@@ -9,7 +9,7 @@
 //   - "Offer me a pact": the computer nation's offer; the tester signs it (trAnswer reads no record for a computer
 //     nation) or declines it; refused while at war, and once one is in force.
 // Run with the Auth, Firestore and Functions emulators (npm run test:admin).
-import { test, before } from 'node:test';
+import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 
 const PROJECT = process.env.GCLOUD_PROJECT || 'demo-edictum';
@@ -43,9 +43,13 @@ async function call(u, data) {
   return b.result;
 }
 async function refused(p, re) { await assert.rejects(p, e => { assert.match(String(e.code || '') + ' ' + String(e.status || '') + ' ' + String(e.message || ''), re); return true; }); }
-/* a holder's test account as frEnter leaves it, with its test nation in the Reach (or none) */
+/* a holder's test account as frEnter leaves it, with its test nation in the Reach (or none); each one made is taken
+   away again at the end (after), so a suite run after this one in the same emulators (the go-live reset counts every
+   test nation of the Reach) finds the Reach as it was */
+const made = [];
 async function tester({ nation = true, rec = {} } = {}) {
   const holder = await user(), t = await user({ frt: holder.uid, frr: 1 });
+  made.push({ uid: t.uid, holder: holder.uid });
   await real.doc('frOf/' + t.uid).set({ uid: holder.uid, t: Date.now() });
   await real.doc('frAcct/' + holder.uid).set({ uid: t.uid, t: Date.now(), at: Date.now() });
   const founded = Date.now() - HOUR;
@@ -60,9 +64,17 @@ const tid = (k, a, b) => k + '_' + (a < b ? a + '_' + b : b + '_' + a);
 before(async () => {
   await reach.doc('regionStatus/forbidden').set({ enabled: true, mode: 'open' }, { merge: true });
 });
+after(async () => {
+  for (const { uid, holder } of made) {
+    const docs = [reach.doc('nations/' + uid), reach.doc('frGrant/' + uid), real.doc('frOf/' + uid), real.doc('frAcct/' + holder), real.doc('nations/' + uid)];
+    for (const q of [reach.collection('sieges').where('d', '==', uid), reach.collection('treaties').where('p', 'array-contains', uid)]) for (const d of (await q.get()).docs) docs.push(d.ref);
+    await Promise.all(docs.map(r => r.delete()));
+  }
+});
 
 test('refused for a real account, with both databases unchanged; for a test account with no nation; for a real region’s computer nation', async () => {
   const realUser = await user();
+  made.push({ uid: realUser.uid, holder: realUser.uid });
   await real.doc('nations/' + realUser.uid).set({ v: 1, reg: 'meridian', name: 'Realland', j: JSON.stringify({ reg: 'meridian', name: 'Realland', capital: 'Realton', founded: 1 }) });
   for (const s of S.FR_SCEN_KEYS) await refused(call(realUser, { op: 'frScenario', s, npc: N1.id, c: 5 }), /fr_scen_real/);
   for (const db of [real, reach]) {
