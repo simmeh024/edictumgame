@@ -1403,6 +1403,17 @@ service cloud.firestore {
       allow read: if frIn() && (isAdmin() || caOn(database, part));
       allow write: if frIn() && (false);
     }
+    // The army ledger (functions/ca-ledger.js, docs/ca-ledger.md; #789): every change to a nation's forces, sealed by the
+    // server alone with its time. Its own nation and admins read it, no client writes it: unit counts come from it and
+    // never from the browser. Its pages hold the entries themselves.
+    match /caLedger/{uid} {
+      allow read: if frIn() && (isSelf(uid) || isAdmin());
+      allow write: if frIn() && (false);
+      match /p/{page} {
+        allow read: if frIn() && (isSelf(uid) || isAdmin());
+        allow write: if frIn() && (false);
+      }
+    }
     // Client-reported session diagnostics, separate from the actual server-confirmed nation save. The server alone
     // tells the region who of it is online from them (functions/presence.js): never the reports themselves.
     match /saveHealth/{sid} {
