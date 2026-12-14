@@ -1401,6 +1401,23 @@ service cloud.firestore {
         allow write: if false;
       }
     }
+    // Forces are private (functions/ca-forces.js, docs/ca-forces.md; #790): a nation's army, designs and marches, and
+    // every collection of its forces to come, are read by that nation alone, not by another nation, a moderator or an
+    // admin's page, and written by the server alone. What others may see is the server's public summary below.
+    match /caForces/{uid} {
+      allow read: if isSelf(uid);
+      allow write: if false;
+      match /{kind}/{id} {
+        allow read: if isSelf(uid);
+        allow write: if false;
+      }
+    }
+    // The public summary (functions/ca-forces.js viewOf): a nation's bases and its Military Power title, never its
+    // divisions. Read by anyone, as a nation is; written by the server alone.
+    match /caPublic/{uid} {
+      allow read: if true;
+      allow write: if false;
+    }
     // Client-reported session diagnostics, separate from the actual server-confirmed nation save. The server alone
     // tells the region who of it is online from them (functions/presence.js): never the reports themselves.
     match /saveHealth/{sid} {

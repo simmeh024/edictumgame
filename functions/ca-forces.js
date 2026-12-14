@@ -1,0 +1,132 @@
+/* Forces are private (#790; docs/ca-forces.md; ideas 433 and 95).
+
+   A nation's army, its designs and its marches live in documents only that nation can read. Nobody else reads them:
+   not another nation, not a moderator, and not an admin's page (the admins' tools read them on the server). The server
+   alone writes them and decides what others may see, through one writer (viewOf): today the public summary, with the
+   nation's bases and its Military Power title and nothing about its divisions. The copies for defence-pact members and
+   the spies' files (part 3) are further views of the same writer.
+
+   Where it lives, in the database of whoever calls (functions/db.js: a Forbidden Reach test nation's in the Reach's):
+     caForces/{uid}               the army: its divisions and their slots (1b-05 fills it), {v, t, reg, …}
+     caForces/{uid}/{kind}/{id}   the rest of a nation's forces, one collection a kind (FORCE_KINDS): designs (des) and
+                                  marches (mar) today; the Defence Plan, charges, decoys and side rooms as their parts come
+     caPublic/{uid}               the public summary: {v, t, reg, bases: [{id, hex, lv, air?, sea?}], title?}
+   The rules (firestore.rules): caForces and every collection under it are read by their own nation alone; caPublic by
+   anyone; no client writes either.
+
+   The summary holds only what the view lists (CA_VIEWS.public): whatever else the server hands the writer (divisions,
+   strengths, designs, marches) never reaches it. The title comes from the Military Power Index (the server's sum of
+   division strengths plus the Home Guard, idea 452; worked out from the ledger in #791) and the config's thresholds
+   (power.titles, functions/ca-config.json): with no thresholds set yet, the summary carries no title.
+
+   Every write is refused (ca_off) outside the Forbidden Reach while ca1 is off, so nothing is written in a real region
+   before the part goes live. */
+import { HttpsError } from 'firebase-functions/v2/https';
+import { caOn, caParts } from './ca-gate.js';
+import { caCfgLoad } from './ca-config.js';
+
+export const CA_FORCES = 'caForces';
+export const CA_PUBLIC = 'caPublic';
+export const FORCES_PART = 'ca1';
+/* the private collections under caForces/{uid}: a kind is added, never renamed (its key is in every path) */
+export const FORCE_KINDS = Object.freeze({ des: 'designs', mar: 'marches' });
+/* the Military Power titles, lowest first. They are the same for everyone, so rankings compare like with like
+   (decision 20): never per region, never from the config. Their thresholds are the config's power.titles */
+export const CA_TITLES = Object.freeze([
+  Object.freeze({ k: 'militia', n: 'Militia' }),
+  Object.freeze({ k: 'standing', n: 'Standing Army' }),
+  Object.freeze({ k: 'regional', n: 'Regional Power' }),
+  Object.freeze({ k: 'great', n: 'Great Power' }),
+  Object.freeze({ k: 'super', n: 'Superpower' }),
+  Object.freeze({ k: 'hyper', n: 'Hyperpower' }),
+]);
+export const TITLE_CFG = 'power.titles';
+export const MAX_BASES = 12;
+/* what each view may hold. One writer for every copy of a nation's forces that someone else reads: the public summary
+   now; a defence-pact member's copy and a spy's file in part 3 */
+export const CA_VIEWS = Object.freeze({
+  public: Object.freeze({ fields: Object.freeze(['bases', 'title']), n: 'everyone' }),
+});
+
+const ID = /^[A-Za-z0-9_-]{1,40}$/;
+const idOk = v => typeof v === 'string' && ID.test(v) && v !== '__proto__';
+const uidOk = uid => typeof uid === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(uid);
+const fin = x => typeof x === 'number' && Number.isFinite(x);
+
+/* the title for a Military Power Index: Militia below the first threshold, Hyperpower from the fifth. '' when either is
+   missing: no thresholds set, or no index worked out */
+export function titleOf(power, at) {
+  if (!fin(power) || power < 0 || !Array.isArray(at) || at.length !== CA_TITLES.length - 1 || !at.every(fin)) return '';
+  let i = 0;
+  while (i < at.length && power >= at[i]) i++;
+  return CA_TITLES[i].k;
+}
+export const titleName = k => (CA_TITLES.find(t => t.k === k) || { n: '' }).n;
+
+/* one base as everyone sees it: where it is, its level, any airstrip or naval base. Nothing of what is in it */
+function baseOf(b) {
+  if (!b || typeof b !== 'object' || !idOk(b.id) || !Number.isInteger(b.hex) || b.hex < 0 || !Number.isInteger(b.lv) || b.lv < 1 || b.lv > 99) return null;
+  return { id: b.id, hex: b.hex, lv: b.lv, ...(b.air === true ? { air: true } : {}), ...(b.sea === true ? { sea: true } : {}) };
+}
+/* the writer: what a view may hold of a nation's forces, from what the server knows (src: {bases, power, …}). Only the
+   view's fields are made, each from its own rule: nothing else of src is ever copied */
+export function viewOf(level, src, { titles } = {}) {
+  const V = Object.prototype.hasOwnProperty.call(CA_VIEWS, level) ? CA_VIEWS[level] : null;
+  if (!V) throw new HttpsError('internal', 'No such view of a nation’s forces.', { code: 'ca_view' });
+  const s = src && typeof src === 'object' ? src : {}, out = {};
+  if (V.fields.includes('bases')) {
+    const seen = new Set();
+    out.bases = (Array.isArray(s.bases) ? s.bases : []).map(baseOf).filter(b => b && !seen.has(b.id) && seen.add(b.id)).slice(0, MAX_BASES);
+  }
+  if (V.fields.includes('title')) { const t = titleOf(s.power, titles); if (t) out.title = t; }
+  return out;
+}
+
+/* refused (ca_off) outside the Forbidden Reach while ca1 is off */
+export function forcesGate(reg, parts) {
+  if (!caOn(reg, FORCES_PART, parts)) throw new HttpsError('failed-precondition', 'That is not open yet.', { code: 'ca_off' });
+}
+export const forcesRef = (db, uid) => db.doc(CA_FORCES + '/' + uid);
+export const publicRef = (db, uid) => db.doc(CA_PUBLIC + '/' + uid);
+export function forceRef(db, uid, kind, id) {
+  if (!Object.prototype.hasOwnProperty.call(FORCE_KINDS, kind) || !idOk(id)) throw new HttpsError('invalid-argument', 'No such kind of forces document.', { code: 'ca_forces_bad' });
+  return db.doc(`${CA_FORCES}/${uid}/${kind}/${id}`);
+}
+const need = uid => { if (!uidOk(uid)) throw new HttpsError('invalid-argument', 'The forces need a nation.', { code: 'ca_forces_bad' }); };
+
+/* a private document, in a transaction or a batch (w: either): the army (kind and id left out) or one of a kind's.
+   The server's own data, never a player's; t is the server's time */
+export function forcesSet(w, db, uid, { reg, parts, kind, id, data, now = Date.now() }) {
+  need(uid);
+  forcesGate(reg, parts);
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new HttpsError('invalid-argument', 'A forces document is a record.', { code: 'ca_forces_bad' });
+  const ref = kind === undefined ? forcesRef(db, uid) : forceRef(db, uid, kind, id);
+  w.set(ref, { ...data, v: 1, t: now, reg });
+  return ref;
+}
+
+/* the public summary, in a transaction or a batch: written whole each time from the server's data (src) and the title
+   thresholds (titles: the config's power.titles) */
+export function publicSet(w, db, uid, { reg, parts, src, titles, now = Date.now() }) {
+  need(uid);
+  forcesGate(reg, parts);
+  const doc = { v: 1, t: now, reg, ...viewOf('public', src, { titles }) };
+  w.set(publicRef(db, uid), doc);
+  return doc;
+}
+/* on its own: reads the switches and the config itself (each cached 30 seconds) → the summary written */
+export async function publicWrite(db, { uid, reg, src, parts, titles, now }) {
+  const P = parts || await caParts(db);
+  forcesGate(reg, P);
+  const T = titles !== undefined ? titles : (await caCfgLoad()).vals[TITLE_CFG];
+  const b = db.batch(), doc = publicSet(b, db, uid, { reg, parts: P, src, titles: T, now: now ?? Date.now() });
+  await b.commit();
+  return doc;
+}
+
+/* a nation that is gone, or a test nation founded again: its forces and its summary go with it */
+export async function forcesForget(db, uid) {
+  if (!uidOk(uid)) return;
+  await db.recursiveDelete(forcesRef(db, uid));
+  await publicRef(db, uid).delete();
+}
