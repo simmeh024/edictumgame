@@ -552,9 +552,10 @@ function ppMix(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(String(h).slice(i,i+2),
 function ppFlagCols(n){const c=[0,1,2].map(i=>safeColor(n&&n.flag&&n.flag.c&&n.flag.c[i],DEF_FLAG.c[i])),sat=h=>{const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));return Math.max(...v)-Math.min(...v);};return c.slice().sort((a,b)=>sat(b)-sat(a)).slice(0,2);}
 /* a line of microtext: from arm's length a rule, close up the nation's name over and over */
 function ppMicro(n,x,y,w,col){const t=(String((n&&n.name)||'').toUpperCase()+' · ').repeat(40).slice(0,Math.round(w/1.5));return `<text x="${x}" y="${y}" font-family="'IBM Plex Mono',monospace" font-size="2.4" fill="${col}" opacity=".75" textLength="${w}" lengthAdjust="spacingAndGlyphs">${esc(t)}</text>`;}
-/* the passport number punched through every page (the last four figures, in a 3 × 5 dot face) */
+/* the passport number punched through every page (the last four figures, in a 3 × 5 dot face). Named ppNoPerf: ppPerf is
+   the postage stamp's perforated outline below, and the later of two declarations of a name wins for every caller */
 const PP_DIG=['111101101101111','010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111','111001010010010','111101111101111','111101111001111'];
-function ppPerf(no,x,y,dark){let o='';String(no).slice(-4).split('').forEach((d,k)=>{const b=PP_DIG[+d]||PP_DIG[0];for(let i=0;i<15;i++)if(b[i]==='1')o+=`<circle cx="${PP_Q(x-2.3+(i%3)*2.3)}" cy="${PP_Q(y+k*15+Math.floor(i/3)*2.3)}" r=".85"/>`;});
+function ppNoPerf(no,x,y,dark){let o='';String(no).slice(-4).split('').forEach((d,k)=>{const b=PP_DIG[+d]||PP_DIG[0];for(let i=0;i<15;i++)if(b[i]==='1')o+=`<circle cx="${PP_Q(x-2.3+(i%3)*2.3)}" cy="${PP_Q(y+k*15+Math.floor(i/3)*2.3)}" r=".85"/>`;});
   return `<g fill="${dark?'rgba(0,0,0,.6)':'rgba(70,60,40,.42)'}" stroke="${dark?'rgba(255,255,255,.18)':'rgba(255,255,255,.7)'}" stroke-width=".3">${o}</g>`;}
 /* engraved scenes, one to a page like the visa pages of real passports (120 × 60, line art) */
 const PP_VIG=[
@@ -619,7 +620,7 @@ function ppPageSVG(n,d,k,ids,v,o){
     st+=`<g class="pp-st${on?' on':''}${fr?' fresh':''}" data-act="${act}"${ctx} data-id="${esc(sid)}" data-k="${k}" data-i="${i}" transform="translate(${PP_Q(s.x)},${PP_Q(s.y)}) rotate(${PP_Q(s.a)} 61 33)"${o.tab?' tabindex="0" role="button"':''} aria-label="${esc(v[sid][0])}${o.edit?`, place ${i+1}`:''}">${ppStampBody(ppSnap(v[sid]),v[sid][2],'pps'+(++ppSeq),dark)}</g>`;});
   const slots=o.edit?sl.map((s,i)=>(ids&&ids[i]&&v[ids[i]])?'':`<rect class="pp-slot${o.sel&&o.sel.k===k&&o.sel.i===i?' on':''}" data-act="pp-slot" data-k="${k}" data-i="${i}" tabindex="0" role="button" aria-label="Empty place ${i+1} on page ${k+1}" x="${PP_Q(s.x-2)}" y="${PP_Q(s.y-2)}" width="126" height="70" rx="6" transform="rotate(${PP_Q(s.a)} ${PP_Q(s.x+61)} ${PP_Q(s.y+33)})"/>`).join(''):'';
   return `<svg class="pp-page${dark?' dark':''}${o.cls?' '+o.cls:''}" viewBox="0 0 300 420" ${o.label?`role="img" aria-label="${esc(o.label)}"`:'aria-hidden="true"'}><defs><linearGradient id="${id}r" x1="0" y1="0" x2=".3" y2="1">${rb.map((c,i)=>`<stop offset="${i/4}" stop-color="${c}"/>`).join('')}</linearGradient></defs>
-<rect width="300" height="420" fill="url(#${id}r)"/><g opacity=".55">${ppPagePattern(g.pat,ink)}</g><g transform="translate(90,322)" fill="none" stroke="${ink}" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="${dark?.5:.38}"><path d="${PP_VIG[k%PP_VIG.length]}"/></g>${wm}${ppPerf(ppNo(n),k%2?12:288,150,dark)}
+<rect width="300" height="420" fill="url(#${id}r)"/><g opacity=".55">${ppPagePattern(g.pat,ink)}</g><g transform="translate(90,322)" fill="none" stroke="${ink}" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="${dark?.5:.38}"><path d="${PP_VIG[k%PP_VIG.length]}"/></g>${wm}${ppNoPerf(ppNo(n),k%2?12:288,150,dark)}
 <text x="150" y="30" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="600" font-size="9.5" letter-spacing="3" fill="${txt}">${label?esc(label.toUpperCase()):'VISAS · ENTRIES'}</text>${ppMicro(n,30,39,240,txt)}${ppMicro(n,30,396,240,txt)}
 ${slots}${st}<text x="150" y="411" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="600" font-size="11" fill="${txt}">${num}</text></svg>`;
 }
@@ -802,7 +803,7 @@ ${F(18,186,'DATE OF ISSUE',fmtDate(iss))}${F(18,212,'DATE OF EXPIRY',fmtDate(iss
 ${ppPortraitSVG(h,{x:236,y:176,w:44,h:56,ghost:1,op:dark?.35:.3})}
 <g mask="url(#${id}m)" opacity="${dark?.5:.42}" style="mix-blend-mode:${dark?'screen':'multiply'}"><rect class="pp-holo" x="0" y="50" width="900" height="200" fill="url(#${id}h)"/></g>
 <g transform="translate(166,250) rotate(-6 61 33)">${ppStampBody({sh:d.s.sh,bd:d.s.bd,ink:d.s.ink,ic:d.s.ic,t1:d.s.t1||(n&&n.name),t2:d.s.t2,nm:n&&n.name,fn:d.s.fn},n&&n.founded,'ppb'+(++ppSeq),dark).replace('opacity=".92"','opacity=".72"')}</g>
-<text x="18" y="282" font-family="'IBM Plex Mono',monospace" font-size="5.6" letter-spacing=".5" fill="${lab}">HOLDER’S SIGNATURE</text><text x="20" y="312" font-family="'Great Vibes',cursive" font-size="21" fill="${dark?'#c9d4ff':'#23305e'}" transform="rotate(-4 20 312)">${esc((h.given.split(' ')[0]+' '+h.sur).slice(0,26))}</text>${ppPerf(ppNo(n),12,150,dark)}
+<text x="18" y="282" font-family="'IBM Plex Mono',monospace" font-size="5.6" letter-spacing=".5" fill="${lab}">HOLDER’S SIGNATURE</text><text x="20" y="312" font-family="'Great Vibes',cursive" font-size="21" fill="${dark?'#c9d4ff':'#23305e'}" transform="rotate(-4 20 312)">${esc((h.given.split(' ')[0]+' '+h.sur).slice(0,26))}</text>${ppNoPerf(ppNo(n),12,150,dark)}
 <rect x="0" y="352" width="300" height="68" fill="${dark?'#141a26':'#fff'}" fill-opacity=".55"/><text x="12" y="376" font-family="'IBM Plex Mono',monospace" font-size="9.4" letter-spacing=".25" fill="${txt}">${esc(l1)}</text><text x="12" y="398" font-family="'IBM Plex Mono',monospace" font-size="9.4" letter-spacing=".25" fill="${txt}">${esc(l2)}</text></svg>`;
 }
 /* the last page: observations, and the issuing government's endorsement under the Seal of state */

@@ -39,6 +39,12 @@ Joined in that order, with nothing added between them. `game/source.mjs` (`gameS
   - Two branches adding two new files never conflict.
 - **New code that must run earlier:** give it a number between two parts, such as `0425-…` between `0420-…` and
   `0430-…`.
+- **A new function needs a name of its own.** Every part shares the game's one function, so a second
+  `function btPanel(…)` does not fail: it replaces the first for every caller, wherever the callers are. Before
+  naming one, `git grep -nw 'function btPanel' game/parts`. `test/function-names.test.mjs` fails on any name declared
+  twice in one function (two clashes were found that way on 14 December 2026: the Belt's side panel, now `beltPanel`,
+  and the passport's punched number, now `ppNoPerf`). To change what an existing function does from a new part, wrap
+  it the usual way (`tick=(f=>…)(tick)`) instead of declaring it again.
 - **Rules (checked by `test/game-source.test.mjs`):**
   - names use lowercase letters, digits, dots and dashes;
   - a script part holds whole statements, so it parses on its own;
