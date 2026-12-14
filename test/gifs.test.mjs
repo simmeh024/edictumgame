@@ -192,9 +192,9 @@ test('a chat line and an alliance message take a GIF the server showed, and keep
   assert.match(rc, /if \(gf\) await gifShown\(tx, db, who\.uid, gf\);/);
   assert.match(rc, /\.\.\.\(gf \? \{ gf \} : \{\}\)/);
   assert.match(rc, /'#gif:' \+ gf\.id/, 'the same GIF twice in a row is a repeat');
-  assert.match(al, /const x = body\(d\.x, AL_POST\), gf = d\.gf != null \? gifIn\(d\.gf\) : null;\n  if \(!x && !gf\)/);
+  assert.match(al, /const x = body\(d\.x, AL_POST\), gf = d\.gf != null \? gifIn\(d\.gf\) : null, cd = [^\n]+\n[^\n]+\n  if \(!x && !gf && !cd\)/);
   assert.match(al, /need\(A, who\.uid, 'm'\);\n    channel = aid;\n    if \(gf\) await gifShown\(tx, db, who\.uid, gf\);/);
-  assert.match(al, /\.\.\.\(gf \? \{ gf \} : \{\}\) \}\);/);
+  assert.match(al, /\.\.\.\(gf \? \{ gf \} : \{\}\)(, \.\.\.\(cd \? \{ cd \} : \{\}\))? \}\);/);
 });
 test("the key is an admin's, kept on the server, and goes with nobody's account; the cache and pacing are the server's", () => {
   const a = read('../functions/admin.js'), acc = read('../functions/accounts.js'), rules = read('../firestore.rules');
@@ -224,7 +224,7 @@ test('the game sends a chosen GIF with the words in the box, and draws one where
   assert.match(src, /\.\.\.\(P\?\{pic:rgcPicOut\(P\)\}:\{\}\),\.\.\.\(G\?\{gf:G\}:\{\}\)/);
   assert.match(src, /async function rgcAllySend\(\)\{\n  const G=RGC\.gfOut\|\|null;RGC\.gfOut=null;/);
   assert.match(src, /\{op:'alPost',aid:A\.id,x,mn:rgcMnIds\(x,A\),\.\.\.\(G\?\{gf:G\}:\{\}\)\}/);
-  assert.match(src, /gf:gifOf\(v\.gf\),t:Number\(v\.t\)\|\|0\};\}\)\.sort/, 'the alliance channel keeps a line\'s GIF');
+  assert.match(src, /gf:gifOf\(v\.gf\),(cd:[^,]+,)?t:Number\(v\.t\)\|\|0\};\}\)\.sort/, 'the alliance channel keeps a line\'s GIF');
   assert.match(src, /p\.gf\?`<div class="rgc-xc">/, 'a GIF on its way');
   assert.match(src, /r\.gf\?`<span class="gif-qm">GIF<\/span>/, 'the quote of an answer');
   assert.match(src, /\$\{m\.gf\?gifHTML\(m\.gf,\{small:true,nm:m\.nm\}\):''\}<\/span><span class="acx-b">/, 'the admin portal\'s chat log');

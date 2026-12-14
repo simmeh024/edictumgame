@@ -24,7 +24,8 @@
    queries; almCal/<key> {u}: whose feed a link opens. */
 import { randomBytes } from 'node:crypto';
 import { pushTo } from './letters.js';
-import { ALM_MAX, ALM_EV_MAX, ALM_SCAN, ALM_ONLINE, ALM_LATE, DAY, almList, almLead, almNext, almNote, almIcs, almTxt, tzOk } from './almanac-core.js';
+import { FieldValue } from 'firebase-admin/firestore';
+import { ALM_MAX, ALM_EV_MAX, ALM_SCAN, ALM_ONLINE, ALM_LATE, DAY, almList, almLead, almNext, almNote, almIcs, almTxt, tzOk, almOwn, almWorldIn } from './almanac-core.js';
 export { almCalPath } from './almanac-core.js';
 
 const ms = v => typeof v === 'number' ? v : v && typeof v.toMillis === 'function' ? v.toMillis() : 0;
@@ -33,7 +34,8 @@ const ms = v => typeof v === 'number' ? v : v && typeof v.toMillis === 'function
 export async function almStep(db, uid, d, now = Date.now()) {
   const ref = db.doc('almRem/' + uid), s = await ref.get(), had = s.exists ? s.data() : {};
   if (d.get === true) {
-    return { r: (had.r || []).filter(x => x.a > now - DAY).map(x => ({ k: x.k, a: x.a, s: !!x.s })), ld: almLead(had.ld), ch: { p: had.ch?.p !== 0 ? 1 : 0, m: had.ch?.m === 1 ? 1 : 0 }, cal: typeof had.cal === 'string' ? had.cal : '' };
+    return { r: (had.r || []).filter(x => x.a > now - DAY).map(x => ({ k: x.k, a: x.a, s: !!x.s })), ld: almLead(had.ld), ch: { p: had.ch?.p !== 0 ? 1 : 0, m: had.ch?.m === 1 ? 1 : 0 }, cal: typeof had.cal === 'string' ? had.cal : '',
+      own: Array.isArray(had.own) ? had.own : [], ot: Number(had.ot) || 0 };
   }
   /* sent once for each event: a reminder already sent stays sent when the player changes how early */
   const ld = almLead(d.ld), sent = new Set((had.r || []).filter(x => x.s).map(x => x.k + '@' + x.a));
@@ -41,8 +43,19 @@ export async function almStep(db, uid, d, now = Date.now()) {
   const ch = { p: d.ch && d.ch.p === 0 ? 0 : 1, m: d.ch && d.ch.m === 1 ? 1 : 0 };
   const up = { r, ld, ch, tz: tzOk(d.tz), nm: almTxt(d.nm, 60), nx: ch.p ? almNext(r, now) : 0, t: now };
   if (had.cal && Array.isArray(d.ev)) { up.ev = almList(d.ev, now, ALM_EV_MAX); up.evt = now; }
+  /* the player's own dates (round two): sent by a device that has made or fetched them, with the time they last changed */
+  if (Array.isArray(d.own)) { up.own = almOwn(d.own, now); up.ot = Math.min(now, Math.round(Number(d.ot)) || now); }
   await ref.set(up, { merge: true });
   return { ok: true, n: r.length };
+}
+/* the Edictum team's dates (round two): an admin's list from the portal (functions/admin.js, op almWorld), checked whole,
+   kept in almWorld/now {e, t, by}, which every game reads, and noted in the audit log */
+export async function almWorldSave(db, actor, d, now = Date.now()) {
+  const r = almWorldIn(d.e, now);
+  if (r.err) return { ok: false, err: r.err };
+  await db.doc('almWorld/now').set({ e: r.e, t: now, by: actor });
+  await db.collection('adminAudit').doc().create({ actor, action: 'almanac_world', target: 'almWorld', reason: `${r.e.length} ${r.e.length === 1 ? 'date' : 'dates'} for every Almanac`, outcome: 'completed', at: FieldValue.serverTimestamp() });
+  return { ok: true, e: r.e };
 }
 /* the calendar link: a fresh secret, or none */
 export async function almCalStep(db, uid, d) {

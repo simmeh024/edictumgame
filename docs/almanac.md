@@ -144,6 +144,7 @@ alone.
   - `ld`, `ch {p, m}`, `tz`, `nm`
   - `nx`: the next fire time, the field the tick queries
   - `cal`, plus `ev` and `evt` for the feed
+  - `own`, `ot`: the player's own dates and when that list last changed (round two)
   - `t`
 - `almCal/<key> {u, t}`: whose feed a link opens.
 
@@ -154,7 +155,74 @@ alone.
 `accounts({op:'letters', step:'alm' | 'cal', …})` runs in `functions/letters.js`. The game calls it through
 `ltApi().push`, and `src/shim.js` allows both steps.
 
-- `step:'alm', get:true` returns `{r, ld, ch, cal}`.
-- `step:'alm', r, ld, ch, tz, nm, ev?` returns `{ok, n}`. The game sends it 4 seconds after a change, only when
+- `step:'alm', get:true` returns `{r, ld, ch, cal, own, ot}`.
+- `step:'alm', r, ld, ch, tz, nm, ev?, own?, ot?` returns `{ok, n}`. The game sends it 4 seconds after a change, only when
   something changed.
 - `step:'cal', on` returns `{key}`.
+
+## Round two (15 December 2026)
+
+The owner picked ideas 1, 2, 3, 4, 5, 6, 8, 10 and 17 from a list of 25. They come in three PRs. The first adds own
+dates, the team's dates and sharing (`game/parts/js/2026-12-15-almanac-plus.js`, its CSS, `game/lazy/almadmin.js`).
+
+### Your own dates
+
+- **+ Add a date** in the tool bar opens a form above the list. It asks for the words (up to 80 characters), a day, a
+  time, a repeat (once, every day, week, month or year) and an optional note (up to 120 characters).
+- Each date is a row in "Your nation" with the kind `own` ("Your own dates" under Always remind me, on by default), so
+  it has a bell like any other row.
+- **Edit** under the row opens the same form, which can also remove the date.
+- Times are in the player's own clock. A monthly date on the 31st falls on the last day of shorter months.
+- The page shows up to 7 days of a daily date, 9 weeks of a weekly one, 3 months of a monthly one and 2 years of a
+  yearly one, within about two months ahead.
+- A player can keep at most 40 dates.
+- Storage:
+  - On the device, in `statehood.almo.<uid>` as `{own, t}`.
+  - On the server, the step `alm` carries `own` and `ot` once this device has made or fetched a list.
+  - On start-up, the server's copy replaces the device's when its `ot` is newer.
+- Server check (`almOwn` in `functions/almanac-core.js`):
+  - ids are 4–12 characters of a–z and 0–9;
+  - a date is at most two years ahead;
+  - a single date may be at most 30 days past, a repeating one at most 5 years.
+
+### The Edictum team's dates
+
+- **Where to write them:** admins use the portal page **Events › Almanac dates** (`admin-almanac`), a lazy page.
+- **Kinds:** a live stream, maintenance, an event on Discord, a game update, or "Edictum team" for anything else.
+- **Each date has:**
+  - a title (up to 80 characters);
+  - a line (up to 160 characters);
+  - a start, in the portal's zone;
+  - an optional end, at most 14 days later;
+  - an optional link: https only, to edictumgame.com, Discord, YouTube or Twitch.
+- **Saving:** the whole list goes at once.
+  - The call is `adminConsole({op:'almWorld', e:[…]})`, behind the admin check.
+  - `almWorldSave` checks every date (at most 20). It writes `almWorld/now {e, t, by}`, which is readable by all and
+    written only by the server, and adds `almanac_world` to the audit log.
+  - If any date fails the check, nothing is saved and the reason names the date.
+- **Reading:** the game reads `almWorld/now` once, 20 seconds after it connects. It reads again when the Almanac is open
+  and its copy is ten minutes old. There is no listener.
+- **On the page:** each date is a row in "The world" with the kind `team`, on by default.
+  - A date with an end also shows under "Under way" while it runs.
+  - A link opens in a new tab.
+
+### Sharing a date
+
+- **Who can share:** "Share" appears under a coming row of the region, an alliance, the world or the seasons, and under
+  the player's own dates. It opens a row of buttons below.
+- **Chat targets:** the region's chat, the World chat, or each alliance's channel.
+  - The line carries the words "Almanac: <title>" and a card `cd {k:'alm', t, at, ky?, go?, sc?}`.
+  - The server checks the card with `almCardIn`; `rcCardIn` and `alPost` both accept it.
+  - The key `ky` is the row's key. A player's own date has no key.
+  - Older games show the words alone.
+- **Board target:** "A new Board topic" opens the new-topic form with a line like
+  `[date: 2026-12-20 18:00 UTC · title]`.
+  - A post line that holds only that is drawn as the same card (`cbEmbedOf`).
+- **The card shows:**
+  - the words;
+  - the reader's own day and time, with the time in UTC on hover;
+  - a countdown;
+  - a link to the page the date belongs to;
+  - **Remind me**. If the reader's Almanac has the same row (by key), it rings that row's bell; otherwise it adds the
+    date to the reader's own dates. A card already in the reader's Almanac says so instead.
+

@@ -59,6 +59,7 @@ const ADM_NAV=[
   {g:'events',l:'Events',items:[
     ['admin-certamen','Certamen',()=>window.ctaRep||0],
     ['admin-colloquium','Colloquium (AMA)',()=>ccaWaiting()],
+    ['admin-almanac','Almanac dates'],
     ['admin-council','World Assembly Council',()=>admNavAll()?wcaWaiting():0,'','m']]},
   {g:'world',l:'World',items:[
     ['admin-regions','Region control'],
@@ -104,6 +105,7 @@ const ADM_NAV_WORDS={
   'admin-cacfg':'citadel ares armed forces config numbers prices tuning pax doctrina',
   'admin-certamen':'certamen contest competition vote entries',
   'admin-colloquium':'colloquium ama questions developer',
+  'admin-almanac':'almanac dates calendar stream maintenance discord update event schedule',
   'admin-council':'council world assembly wac seats',
   'admin-regions':'regions region control maintenance open close front page default newcomers',
   'admin-forbidden':'forbidden reach test region testers',
