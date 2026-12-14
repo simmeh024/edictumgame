@@ -39,6 +39,7 @@
       "len": [5, 5],
       "rising": true,
       "unit": "times",
+      "def": [1, 1.05, 1.1, 1.2, 1.3],
       "label": "The experience factor of each band: Green, Trained, Veteran, Elite, Legendary",
       "issue": 791
     },

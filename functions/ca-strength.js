@@ -15,7 +15,7 @@
 
    Morale is worked out here, from each base's morale (0 to 100, kept by the server), and always stays within the
    config's bounds (strength.morale: ×0.85 to ×1.10). Experience is the slot's band, Green to Legendary (0 to 4), and its
-   factor the config's strength.exp.
+   factor the config's strength.exp (×1 Green to ×1.3 Legendary by default).
 
    Battles do not use it yet: the resolver will hand a division's units (armyOf) to the battle formula
    (functions/ca-battle.js) when a march arrives (1d-04). Until then the referee's battles keep today's army formula, in

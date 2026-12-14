@@ -135,9 +135,11 @@ test('morale is worked out on the server, always within the config’s bounds; e
   assert.deepEqual(S.EXP_BANDS, ['Green', 'Trained', 'Veteran', 'Elite', 'Legendary']);
   assert.deepEqual([0, 1, 2, 3, 4, -1, 9, undefined].map(x => S.expOf(x, CFG)), [1, 1.05, 1.1, 1.2, 1.3, 1, 1.3, 1]);
   close(S.expOf(2.5, CFG), 1.15); close(S.expOf(3.25, CFG), 1.225);
-  /* the config's two numbers: morale's bounds the design's, experience left for an admin to set */
+  /* the config's two numbers: morale's bounds the design's; experience's set by the owner's go-ahead (14 Dec 2026) */
   const e = CFGJ.entries['strength.exp'], m = CFGJ.entries['strength.morale'];
-  assert.deepEqual([e.part, e.type, e.len, e.rising, e.def, e.issue], ['ca1', 'nums', [5, 5], true, undefined, 791]);
+  assert.deepEqual([e.part, e.type, e.len, e.rising, e.def, e.issue], ['ca1', 'nums', [5, 5], true, [1, 1.05, 1.1, 1.2, 1.3], 791]);
+  /* Legendary at full morale only just reaches a forces cap of 1.5 (ca-battle-values.md) */
+  assert.ok(e.def[4] * m.def[1] > 1.4 && e.def[4] * m.def[1] < 1.5);
   assert.deepEqual([m.part, m.type, m.len, m.rising, m.def, m.issue], ['ca1', 'nums', [2, 2], true, [0.85, 1.1], 791]);
   /* with a number missing, strength is not guessed */
   assert.deepEqual(S.strCfg(k => k === 'strength.exp' ? null : TEST[k]).missing, ['strength.exp']);

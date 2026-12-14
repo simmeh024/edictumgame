@@ -57,10 +57,12 @@ A division's units (`armyOf(…).divs[id].units`) are already in the battle form
 
 **Numbers.** These are entries of `functions/ca-config.json`, set in Numbers › Citadel Ares numbers:
 
-- `strength.exp`: five rising factors. It has no value until an admin sets one.
+- `strength.exp`: five rising factors, 1, 1.05, 1.1, 1.2 and 1.3 by default. Legendary at the highest morale is
+  1.43, just under a forces cap of 1.5.
 - `strength.morale`: two factors, 0.85 and 1.10 by default.
 
-With a number missing, strength is refused (`ca_cfg_unset`) rather than guessed.
+The battle formula's three (`battle.tier.base`, `battle.sections.cap`, `battle.cap.forces`) have no default. While one
+of the five has no value, strength is refused (`ca_cfg_unset`) rather than guessed.
 
 ## Losses
 
