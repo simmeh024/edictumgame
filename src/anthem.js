@@ -32,6 +32,11 @@
  * Both versions are composed by compose1, which writes every recipe of version 1 exactly as before: each new thing is
  * reached only by a recipe that holds it (test/anthem.test.mjs pins the fingerprints, and 9,600 older recipes composed
  * identically before and after).
+ *
+ * Music hall (14 December 2026), opened in the game by finishing the citizens' story Letters from Willow Street, is a
+ * style of version 2 added after all of them, so no index moves. It brings four secondary dominants (I7, VI7, III7, VV7
+ * in CH), a woodblock for the drum kit (DRUM_K.W), an oom-pah whose bass falls on both strong beats (ST[..].ob) and a
+ * refrain the band sings along to (ST[..].sing): each is reached only by a recipe in Music hall, so no other anthem moves.
  */
 (function(root){
 'use strict';
@@ -39,7 +44,7 @@ const VERSION=2,TPB=12;
 
 /* ── what a player can choose ── */
 const STYLES=['orchestral','march','royal','medieval','folk','revolutionary','classical','modern','chorale','fanfare','waltz','rock','kpop','cyberpunk',
-  'baroque','shanty','lullaby','opera','bigband','tango','mariachi','samba','reggae','reel','gospel','chiptune','epic','space'];
+  'baroque','shanty','lullaby','opera','bigband','tango','mariachi','samba','reggae','reel','gospel','chiptune','epic','space','musichall'];
 const CLUB_STYLES=['chorale','fanfare','waltz'];
 const MOODS=['triumphant','peaceful','solemn','patriotic','imperial','melancholic','heroic','mysterious','energetic','dark','playful','hopeful','nostalgic','defiant','romantic'];
 const INSTS=['brass','strings','drums','piano','organ','flute','harp','choir','timpani','horns','bells','glock','guitar','bassgtr','kit','synth','synpad','epiano','pipes','accord',
@@ -59,7 +64,7 @@ const NAMES={orchestral:'Orchestral',march:'Military march',royal:'Royal ceremon
   revolutionary:'Revolutionary',classical:'Classical',modern:'Modern ceremonial',chorale:'Cathedral chorale',fanfare:'Grand fanfare',waltz:'Court waltz',
   rock:'Rock anthem',kpop:'K-pop',cyberpunk:'Cyberpunk',
   baroque:'Baroque',shanty:'Sea shanty',lullaby:'Lullaby',opera:'Opera',bigband:'Big band',tango:'Tango',
-  mariachi:'Mariachi',samba:'Samba',reggae:'Reggae',reel:'Celtic reel',gospel:'Gospel',chiptune:'Chiptune',epic:'Film epic',space:'Space ambient',
+  mariachi:'Mariachi',samba:'Samba',reggae:'Reggae',reel:'Celtic reel',gospel:'Gospel',chiptune:'Chiptune',epic:'Film epic',space:'Space ambient',musichall:'Music hall',
   triumphant:'Triumphant',peaceful:'Peaceful',solemn:'Solemn',patriotic:'Patriotic',imperial:'Imperial',melancholic:'Melancholic',heroic:'Heroic',mysterious:'Mysterious',
   energetic:'Energetic',dark:'Dark',playful:'Playful',hopeful:'Hopeful',nostalgic:'Nostalgic',defiant:'Defiant',romantic:'Romantic',
   brass:'Brass',strings:'Strings',drums:'Military drums',piano:'Piano',organ:'Organ',flute:'Flute',harp:'Harp',choir:'Wordless choir',timpani:'Timpani',horns:'French horns',bells:'Carillon bells',glock:'Glockenspiel',
@@ -126,7 +131,10 @@ const CH={
   I:{r:0},ii:{r:1},iii:{r:2},IV:{r:3},V:{r:4,m:{6:1}},vi:{r:5},vii:{r:6,m:{6:1}},
   V7:{r:4,t:[0,2,4,6],m:{6:1}},ii7:{r:1,t:[0,2,4,6]},I6:{r:0,b:2},I64:{r:0,b:4},IV6:{r:3,b:2},V6:{r:4,b:2,m:{6:1}},
   VV:{r:1,M:{3:1},m:{3:1,5:1}},bVII:{r:6,M:{6:-1}},bVI:{r:5,M:{5:-1,2:-1}},iv:{r:3,M:{5:-1}},IVd:{r:3,m:{5:1}},v:{r:4,M:{6:-1}},
-  Isus:{r:0,t:[0,3,4]},Vsus:{r:4,t:[0,3,4],m:{6:1}},I5:{r:0,t:[0,4]},V5:{r:4,t:[0,4]}
+  Isus:{r:0,t:[0,3,4]},Vsus:{r:4,t:[0,3,4],m:{6:1}},I5:{r:0,t:[0,4]},V5:{r:4,t:[0,4]},
+  /* Music hall's secondary dominants, with their sevenths, in a major and a minor key alike: I7 leads to IV, VV7 to V,
+     VI7 to ii, III7 to vi (bVI in a minor key) */
+  I7:{r:0,t:[0,2,4,6],M:{6:-1},m:{2:1}},VV7:{r:1,t:[0,2,4,6],M:{3:1},m:{3:1,5:1}},VI7:{r:5,t:[0,2,4,6],M:{0:1},m:{5:1,0:1,2:1}},III7:{r:2,t:[0,2,4,6],M:{4:1},m:{1:-1}}
 };
 const pcOf=(d,sc,alt)=>12*Math.floor(d/7)+SCALE[sc][mod(d,7)]+((alt&&alt[mod(d,7)])||0);
 function chord(sym,sc){
@@ -264,7 +272,16 @@ const YPROG={
     B:[['vi IV vi V',2,'space'],['IV IV iii V',1.5,'space'],['bVI bVII bVI V',1.5,'space']],
     R:[['IV I Vsus.V I',2.5,'space'],['I VV IV.V I',2,'space']],
     E2:[['IV I',2.5,'space'],['Vsus I',1.5,'space']],
-    E3:[['IV Isus I',2,'space'],['bVI bVII I',2,'space']]}
+    E3:[['IV Isus I',2,'space'],['bVI bVII I',2,'space']]},
+  /* Music hall (14 December 2026): I, IV and V and the turnarounds of a singalong, a secondary dominant now and then,
+     the bridge's chain of them (III7 VI7 VV7 V7) and the sentimental minor iv */
+  musichall:{
+    A:[['I IV I V',2,'musichall'],['I VI7 ii7 V7',2.5,'musichall'],['I I7 IV VV7.V7',2,'musichall'],['I III7 vi VV7.V7',1.5,'musichall']],
+    C:[['I IV I.V7 I',2.5,'musichall'],['IV I VV7.V7 I',2,'musichall'],['I VI7 ii7.V7 I',2,'musichall']],
+    B:[['IV I VV7 V7',2,'musichall'],['III7 VI7 VV7 V7',1.5,'musichall'],['IV iv I V7',1.5,'musichall']],
+    R:[['I VI7 ii7.V7 I',2.5,'musichall'],['I I7 IV.V7 I',2,'musichall'],['IV.iv I VV7.V7 I',1.5,'musichall']],
+    E2:[['V7 I',2.5,'musichall'],['VV7.V7 I',2,'musichall']],
+    E3:[['VI7 VV7.V7 I',2,'musichall'],['IV V7 I',2,'musichall'],['ii7 V7 I',1.5,'musichall']]}
 };
 
 /* ── the styles ── */
@@ -300,6 +317,8 @@ const RH={
   chip:{u:3,m:['2 2 2 2 4 4','4 2 2 4 4','2 2 2 2 2 2 4','3 3 2 4 4','4 4 2 2 4'],f:['2 2 2 2 2 2 2 2','4 4 4 4','3 3 2 2 2 4','2 2 4 2 2 4'],h:['4 4 8','8 8','3 3 2 8'],e:['16','8 8'],p:['2 2','4']},
   epic:{u:3,m:['8 4 4','6 2 8','4 4 8','12 4','8 8'],f:['4 4 4 4','6 2 4 4','8 4 4','4 4 8'],h:['8 8','12 4','16'],e:['16'],p:['4','2 2']},
   space:{u:3,m:['8 8','12 4','16','8 4 4','4 12'],f:['8 8','4 4 8','12 4'],h:['16','8 8'],e:['16'],p:['4']},
+  /* Music hall's: dotted skips (3 1), plain steps to sing on, a held note at the end of a line and an upbeat to come in on */
+  musichall:{u:3,m:['3 1 3 1 4 4','4 4 3 1 4','6 2 4 4','3 1 4 8','4 3 1 4 4','2 2 4 4 4'],f:['4 4 4 4','3 1 3 1 3 1 4','3 1 4 4 4','4 4 8','6 2 3 1 4'],h:['4 4 8','3 1 4 8','8 8','12 4'],e:['16','12 4'],p:['3 1','4','2 2']},
   /* the time signatures a player sets over any style (MT): six to the bar in two, five in three and two, seven in 2+2+3 */
   m68:{u:4,m:['2 1 2 1','3 3','2 1 3','3 2 1','1 1 1 3'],f:['2 1 2 1','3 2 1','1 1 1 2 1','2 1 1 1 1'],h:['3 3','6','2 1 3'],e:['6','3 3'],p:['1','2 1']},
   m54:{u:3,m:['6 2 4 4 4','4 4 4 8','8 4 4 4','4 2 2 4 4 4','6 2 8 4'],f:['4 4 4 4 4','2 2 4 4 4 4','6 2 4 8','4 4 2 2 8'],h:['8 4 8','12 8','4 4 12'],e:['20','12 8'],p:['4','2 2']},
@@ -429,6 +448,17 @@ Object.assign(ST,{
     bass:firsts(['bassgtr','synpad','synth','organ','strings','piano','epiano'],ALL_BASS),acc:{synpad:'pad',synth:'arp',epiano:'arp',bells:'peal',glock:'peal',choir:'pad',strings:'pad',organ:'pad',harp:'arp',piano:'arp',koto:'arp',marimba:'arp',steeldr:'arp',flute:'counter',panflute:'counter'},
     bp:'sust',dr:'none',kt:'space',intro:'swell',pick:.15,peak:0,lift:.2,arpT:6}
 });
+/* Music hall (14 December 2026), added after them all so nothing moves: a cornet's tune over the upright piano's oom-pah
+   and a bass on one and three, brass on the off-beats, a flute's obbligato where a clarinet would play, a light kit with
+   a woodblock, and the street singing along in the refrains. ob: an oom-pah's bass on both strong beats of the bar, the
+   root and then the fifth below (without it, on the bar's first beat alone); sing: who joins the tune in every refrain
+   (C and R), not only in the last */
+Object.assign(ST,{
+  musichall:{bpb:4,sub:2,rh:'musichall',yp:1,tags:{musichall:3},lead:firsts(['trumpet','brass','flute','choir','sax','strings','accord','piano','banjo','horns','epiano','organ'],ALL_LEAD),
+    bass:firsts(['bassgtr','piano','brass','strings','accord','organ'],ALL_BASS),acc:{piano:'oompah',accord:'oompah',banjo:'oompah',mandolin:'oompah',harpsi:'oompah',epiano:'oompah',
+      brass:'stab',horns:'stab',trumpet:'stab',flute:'counter',sax:'counter',panflute:'counter',strings:'pad',organ:'pad',choir:'pad',harp:'arp',marimba:'arp',glock:'dbl',bells:'peal'},
+    bp:'march',ob:1,sing:['choir','brass','trumpet','accord','horns'],dr:'musichall',kt:'musichall',intro:'vamp',pick:.7,peak:0,lift:.5}
+});
 /* a time signature set over a style (ts): its beats and how they divide, the rhythms of its bars, where a bar's second
    chord comes (half), its strong beats (str), the claps' beats (cl) and the drums' and the kit's patterns. The style keeps
    everything else: its chords, instruments, intro and how much the drums play */
@@ -487,7 +517,7 @@ const ART={lead:0,pad:1,drone:1,counter:1,dbl:0,stab:2,block:2,pulse:2,arp:3,alb
 
 /* the drums, in sixteenths (in 12/8 eighths): x accented, o plain, - a ghost, r a roll (two strokes); lanes B bass drum,
    S snare, T tabor, F frame drum. g1 the quiet groove, g2 the full one, f the fill that ends a phrase */
-const DRUM_K={B:35,S:38,T:45,F:41,C:49,R:37,H:42,O:46,K:39,U:50};
+const DRUM_K={B:35,S:38,T:45,F:41,C:49,R:37,H:42,O:46,K:39,U:50,W:76};
 const DR={
   march:{g1:{S:'x.-- o.-. o.-- o.-.',B:'x... .... o... ....'},g2:{S:'x.oo x.o. x.oo xooo',B:'x... o... x... o...'},f:{S:'x.oo x.o. rrrr x...',B:'x... .... x... ....'},cr:1,min:0},
   rev:{g1:{S:'.... x... .... x...',B:'x... .... x... ....'},g2:{S:'o.o. x.o. o.o. x.oo',B:'x... x... x... x...'},f:{S:'x.x. x.x. rrrr rrrr',B:'x... x... x... x...'},cr:1,min:0},
@@ -512,9 +542,12 @@ const DR={
   bodhran:{g1:{F:'x... ..o. x... ..o.'},g2:{F:'x.o. x.oo x.o. x.oo'},f:{F:'x.o. x.o. xoxo xxxx'},cr:0,min:.2},
   gospel:{g1:{B:'x.. ... x.. ...',S:'... x.. ... x..'},g2:{B:'x.. ..x x.. ...',S:'... x.. ... x..'},f:{B:'x.. ... x.. ...',S:'... x.x x.x xxx'},cr:1,min:.35},
   chip:{g1:{B:'x... .... x... ....',S:'.... x... .... x...'},g2:{B:'x... ..x. x... ..x.',S:'.... x... .... x.x.'},f:{B:'x... .... x... ....',S:'x.x. x.x. xxxx xxxx'},cr:0,min:.2},
-  epic:{g1:{B:'x... .... .... ....'},g2:{B:'x... ..x. x... ....',S:'.... x... .... x...'},f:{B:'x.x. x.x. x.x. x.x.',S:'.... .... rrrr rrrr'},cr:1,min:.35}
+  epic:{g1:{B:'x... .... .... ....'},g2:{B:'x... ..x. x... ....',S:'.... x... .... x...'},f:{B:'x.x. x.x. x.x. x.x.',S:'.... .... rrrr rrrr'},cr:1,min:.35},
+  /* Music hall's: the bass drum on one and three, a light snare on two and four, a roll into the next line */
+  musichall:{g1:{B:'x... .... o... ....',S:'.... -... .... -...'},g2:{B:'x... .... x... ....',S:'.... o... .... o.-.'},f:{B:'x... .... x... ....',S:'.... o.o. rrrr x...'},cr:1,min:.3}
 };
-/* the drum kit, a style's own groove (ST[..].kt): B kick, S snare, K clap, H closed hi-hat, O open hi-hat, T and U toms */
+/* the drum kit, a style's own groove (ST[..].kt): B kick, S snare, K clap, H closed hi-hat, O open hi-hat, T and U toms,
+   R a light snare (a brush's tap) and W a woodblock (Music hall's) */
 const KIT={
   rock:{g1:{B:'x... ..x. x... ....',S:'.... x... .... x...',H:'x.o. x.o. x.o. x.o.'},g2:{B:'x... ..x. x.x. ..x.',S:'.... x... .... x...',O:'x.o. x.o. x.o. x.o.'},f:{B:'x... .... x... ....',S:'.... x... xoxo ....',U:'.... .... .... xx..',T:'.... .... .... ..xx'},cr:1,min:0},
   pop:{g1:{B:'x... .... x.x. ....',K:'.... x... .... x...',H:'..x. ..x. ..x. ..x.'},g2:{B:'x... ..x. x.x. ....',S:'.... x... .... x...',K:'.... x... .... x...',H:'xoxo xoxo xoxo xoxo'},f:{B:'x... .... x... ....',S:'.... x... x.x. xxxx',K:'.... x... .... ....'},cr:1,min:0},
@@ -531,7 +564,11 @@ const KIT={
   gospel:{g1:{B:'x.. ... x.. ...',S:'... x.. ... x..',H:'x.x x.x x.x x.x'},g2:{B:'x.. ..x x.. ..x',S:'... x.. ... x..',K:'... x.. ... x..',H:'x.x x.x x.x x.x'},f:{B:'x.. ... x.. ...',S:'... x.. x.x xxx'},cr:1,min:.2},
   chip:{g1:{B:'x... .... x... ....',S:'.... x... .... x...',H:'x.x. x.x. x.x. x.x.'},g2:{B:'x... ..x. x.x. ....',S:'.... x... .... x...',H:'xxxx xxxx xxxx xxxx'},f:{B:'x... .... x... ....',S:'.... x... xxxx xxxx'},cr:1,min:0},
   epic:{g1:{B:'x... .... x... ....',T:'.... .... .... ..x.'},g2:{B:'x... ..x. x... ....',S:'.... x... .... x...',T:'.... .... ..x. x...'},f:{B:'x... .... x... ....',T:'xx.. xx.. .... ....',U:'.... .... xxxx xx..'},cr:1,min:.3},
-  space:{g1:{H:'..x. ..x. ..x. ..x.'},g2:{B:'x... .... .... ....',H:'..x. ..x. ..x. ..x.'},f:{B:'x... .... x... ....',S:'.... .... .... x...'},cr:1,min:.5}
+  space:{g1:{H:'..x. ..x. ..x. ..x.'},g2:{B:'x... .... .... ....',H:'..x. ..x. ..x. ..x.'},f:{B:'x... .... x... ....',S:'.... .... .... x...'},cr:1,min:.5},
+  /* Music hall's: the kick's oom on one and three, a brush's tap and then the snare on two and four, the woodblock's
+     clip-clop on the off-beats, and a knock-knock to end each line */
+  musichall:{g1:{B:'x... .... x... ....',R:'.... x... .... x...',H:'x.x. x.x. x.x. x.x.'},g2:{B:'x... .... x... ....',S:'.... x... .... x...',H:'x... x... x... x...',W:'..x. ..x. ..x. ..x.'},
+    f:{B:'x... .... x... ....',S:'.... x... x.x. x...',W:'.... .... .... ..xx'},cr:1,min:.2}
 };
 
 /* ── the composer, version 1 ── */
@@ -794,7 +831,11 @@ function compose1(c){
       if(role==='stab'||role==='oompah'){const vv=voice(ch,R.pad[0],R.pad[1],3,prevV);prevV=vv;
         const offs=[];for(let t=beat;t<d;t+=beat)if(S.str?!S.str.includes(mod(t0+t,barT)):(bpb===3||mod(t0+t,2*beat)!==0))offs.push(t);
         if(fin){for(const m of vv)add(i,t0,d,m,v,1);continue;}
-        if(role==='oompah'&&i!==bassI){const b=bassNote(ch,R.bass[0],R.bass[1],prevB);if(b!=null){prevB=b;for(let t=0;t<d;t+=barT)add(i,t0+t,beat*.8,b,v*1.05,2);}}
+        if(role==='oompah'&&i!==bassI){const b=bassNote(ch,R.bass[0],R.bass[1],prevB);if(b!=null){prevB=b;
+          /* ob (Music hall): the bass on every strong beat of the chord, the root and then the fifth below (above, where
+             the range ends) */
+          if(S.ob){const f=fifthOf(ch,b),f5=f-12>=R.bass[0]?f-12:f<=R.bass[1]?f:b;let j=0;for(let t=0;t<d;t+=beat){if(offs.includes(t))continue;add(i,t0+t,beat*.8,j?f5:b,v*(j?.95:1.05),2);j++;}}
+          else for(let t=0;t<d;t+=barT)add(i,t0+t,beat*.8,b,v*1.05,2);}}
         for(const t of offs)for(const m of vv)add(i,t0+t,beat*.45,m,v*.85,2);continue;}
       if(role==='block'||role==='pulse'){const vv=voice(ch,R.pad[0],R.pad[1],role==='block'?4:3,prevV);prevV=vv;
         if(fin){for(const m of vv)add(i,t0,d,m,v,1);continue;}
@@ -832,6 +873,12 @@ function compose1(c){
     const last=segs.filter(s=>s.k==='R'&&s.v===lastV&&s.int>=.95);if(!last.length)continue;const o=fitOct(i,leadNotes,'lead');
     if(i==='choir'||(i==='strings'&&lead!=='strings'&&Ra()<.6)||(i==='flute'&&Ra()<.4)){
       for(const n of tune)if(last.includes(n.s))add(i,n.t,n.d,midiAt(n.g,n.t)+o,dyn(n.s)*ROLE_VEL.dbl,0);}}
+  /* a singalong (S.sing, Music hall): the instruments it names join the tune in every refrain (C and R), the choir
+     everywhere but where the last chorus above already has it */
+  if(S.sing){const lastR=segs.filter(s=>s.k==='R'&&s.v===lastV&&s.int>=.95);
+    for(const i of S.sing){if(i===lead||!mel.includes(i)||roleOf[i]==='dbl')continue;const o=fitOct(i,leadNotes,'lead');
+      const along=segs.filter(s=>(s.k==='C'||s.k==='R')&&!(i==='choir'&&lastR.includes(s)));
+      for(const n of tune)if(along.includes(n.s))add(i,n.t,n.d,midiAt(n.g,n.t)+o,dyn(n.s)*ROLE_VEL.dbl,0);}}
 
   /* the drums */
   if(enabled.includes('drums')){const D0=DR[S.dr]||DR.orch,D=S.mt?{g1:D0.g1?S.mt.dr.g1:null,g2:D0.g2?S.mt.dr.g2:null,f:D0.f?S.mt.dr.f:null,cr:D0.cr,min:D0.min}:D0,per=S.sub===3?bpb*3:bpb*4,u=barT/per;
@@ -1071,6 +1118,9 @@ const V={
       [0,.011,.022].forEach((o,j)=>{ng.gain.setValueAtTime(.55*v,t+o);ng.gain.setTargetAtTime(0,t+o,j===2?.08:.006);});return;}
     if(k===42||k===46){const open=k===46,hp=filt(S,'highpass',7500,.6),bp=filt(S,'bandpass',10000,.9);noise(S,t,t+(open?.6:.08)).connect(hp);hp.connect(bp);bp.connect(g);g.gain.setValueAtTime((open?.22:.18)*v,t);g.gain.setTargetAtTime(0,t,open?.16:.022);return;}
     if(k===49){const hp=filt(S,'highpass',5000,.5);noise(S,t,t+2.5).connect(hp);hp.connect(g);g.gain.setValueAtTime(.24*v,t);g.gain.setTargetAtTime(0,t+.01,.55);return;}
+    /* a woodblock (76, Music hall's): a hollow knock, pitched, and gone at once */
+    if(k===76){const o=osc(S,'triangle',1250,t,t+.12),o2=osc(S,'sine',1870,t,t+.08),g2=c.createGain();g2.gain.value=.35;o.connect(g);o2.connect(g2);g2.connect(g);
+      g.gain.setValueAtTime(.3*v,t);g.gain.setTargetAtTime(0,t+.002,.022);return;}
     if(k===45||k===50){const f0=k===50?190:120,o=osc(S,'sine',f0,t,t+.5);o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*.6,t+.15);o.connect(g);g.gain.setValueAtTime(.7*v,t);g.gain.setTargetAtTime(0,t,.13);}},
   /* ── the third edition ── */
   /* a saw and a square, bright through a brassy peak, the lip settling onto the note; short notes (a 2) are tongued */

@@ -78,10 +78,11 @@ test('the page builds them all, numbered after every older edict', () => {
      summons (assembly-summons.test.mjs), Bartholomew the snail's (6 December, snail.test.mjs), the Bigger Hammer's
      (bigger-hammer.test.mjs), the canal edict (7 December, canals.test.mjs), the siege edicts (7 December,
      city-sieges.test.mjs), the gold rush's (7 December, gold-town.test.mjs), the provincial titles' (11 December,
-     province-titles.test.mjs) and the money stories (14 December, money-stories.test.mjs) */
+     province-titles.test.mjs), the money stories (14 December, money-stories.test.mjs) and Willow Street's Act III letters
+     (14 December, willow-street.test.mjs) */
   const after = ids.slice(k + SK.length + GEN.length);
   assert.deepEqual(ids.slice(k, k + SK.length + GEN.length), SK.concat(GEN).map(i => i.id), 'the sacking edicts, then the generic follow-ups');
-  assert.ok(after.every(id => /^(lnd|wac|gs|pp|crs-tax|pty|sx|arena|mint|exch|ofc|tb|gr|an|asj|sn|bh|cnl|ec|csg|gru|prv-title|mny)-/.test(id)), 'then only the colonial, Council, General Staff, place, tax revolt, party, sanctions, next-wonder, Office, lost-tribe, Gerald, Academy of Music, summons, snail, hammer, canal, echo of war, siege, gold rush, title and money story edicts: ' + after.filter(id => !/^(lnd|wac|gs|pp|crs-tax|pty|sx|arena|mint|exch|ofc|tb|gr|an|asj|sn|bh|cnl|ec|csg|gru|prv-title|mny)-/.test(id)).join(', '));
+  assert.ok(after.every(id => /^(lnd|wac|gs|pp|crs-tax|pty|sx|arena|mint|exch|ofc|tb|gr|an|asj|sn|bh|cnl|ec|csg|gru|prv-title|mny|ws)-/.test(id)), 'then only the colonial, Council, General Staff, place, tax revolt, party, sanctions, next-wonder, Office, lost-tribe, Gerald, Academy of Music, summons, snail, hammer, canal, echo of war, siege, gold rush, title and money story edicts: ' + after.filter(id => !/^(lnd|wac|gs|pp|crs-tax|pty|sx|arena|mint|exch|ofc|tb|gr|an|asj|sn|bh|cnl|ec|csg|gru|prv-title|mny)-/.test(id)).join(', '));
   assert.equal(run('ISSUES_RANDOM.filter(i=>i.skx).length'), base.length, 'only the base edicts are drawn at random');
 });
 
