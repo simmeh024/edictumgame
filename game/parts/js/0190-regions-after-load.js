@@ -193,7 +193,7 @@ const CA_PARTS=Object.freeze({
 const caEach=f=>Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k=>[k,Object.freeze(f(k))])));
 /* what each part adds: the callable ops (the server refuses them outside the Forbidden Reach while the part is off) and the
    fields of a nation's record */
-const CA_OPS=caEach(()=>[]),CA_FIELDS=caEach(()=>[]);
+const CA_OPS=caEach(k=>k==='ca1'?['caResolve']:[]),CA_FIELDS=caEach(()=>[]);
 /* the feature groups, one lever each (#794): its name, the parts its features ship in, its callable ops. The keys are
    stored in the switches' document (lv), so they never change */
 const CA_GROUPS=Object.freeze({
