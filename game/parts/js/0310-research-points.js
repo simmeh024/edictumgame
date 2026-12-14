@@ -57,6 +57,9 @@ function btPlan(n,x,now){
   return out;
 }
 const fmtWhen=t=>{const d=new Date(t);return fmtDate(t)+', '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
+/* the chances as the player can know them: tk the type is known, pk the platinum veins are */
+function btOddsShown(x,m,fl,tk,pk){const A=btAst(),o={r:0,c:0,v:0,p:0},rm=fl.includes('s')?4:6,vm=fl.includes('k')?16:17;
+  for(let d=1;d<=20;d++){const E=d+m;if(d===1||E<=rm)o.r+=5;else if(tk&&pk&&A.ty[x]===2&&A.pt[x]&&(d===20||E>=21))o.p+=5;else if(E>=vm)o.v+=5;else o.c+=5;}return o;}
 function btSend(x,drone){
   const n0=S.nation,now=Date.now(),P=btPlan(n0,x,now);if(P.why){S.btMsg=P.why;btRefresh();return false;}
   const n=clone(n0),st=stockNow(n0,now);for(const r of RES)st[r]-=P.cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
@@ -431,6 +434,35 @@ function beltPanel(now){
   return top+rock+outs+rec+cls+mv;
 }
 function btRockShort(x,kn){const A=btAst(),sz=btSz(x);return `${kn.all||kn.set.has(x)?BT_TY[A.ty[x]].n:'Unknown type'}, ${sz[1]} (${Math.round(A.km[x])} km)`;}
+function btRockInfo(x,W,now){
+  const A=btAst(),kn=btKnown(W),o=btOwner(W,x,now),so=btStOn(W,x,now),R=btInRush(W,x,now),fam=A.fam[x]>=0?btFams()[A.fam[x]]:null,nm=W.names.get(x);
+  const known=kn.all||kn.set.has(x),notes=[];
+  if(known)notes.push(BT_TY[A.ty[x]].d);if(kn.rich||kn.set.has(x))notes.push(`richness ${Math.round(A.rich[x]*100)}% (hauls ×${(0.5+A.rich[x]).toFixed(2)})`);
+  if(A.ty[x]===2&&(kn.pt||W.strikes.some(s=>s.x===x)))notes.push(A.pt[x]?'platinum-group veins':'no platinum veins');
+  if(fam)notes.push(`the ${fam.nm} family`);
+  return `<p class="sp-tn"><b>${esc(btName(x,W))}</b> <span class="hint">${esc(btRockShort(x,kn))}</span></p>
+    <p class="hint">${A.a[x].toFixed(3)} AU from the Sun, once round in ${Math.round(btPer(A.a[x]))} days${notes.length?' · '+esc(notes.join(', ')):''}</p>
+    ${nm?`<p class="hint">Named by ${esc(W.nats[nm.by].name)} after a platinum strike; once ${esc(btAst().nm[x])}.</p>`:''}
+    <p class="hint">${so?`${so.me?'Your':esc(so.name)+'’s'} station`:o?`Claimed by ${o.me?'you':esc(o.name)+(o.reg!==REG.id?' ('+esc((REG_BY_ID[o.reg]||{}).name||'')+')':'')} until ${fmtWhen(W.lapse[x])}${W.drone[x]?', a robot miner at work':''}`:'Unclaimed'}${R?` · <b class="bt-rushw">in a rush</b> started by ${esc(W.nats[R.a].name)}, ${Math.ceil((R.end-now)/3600e3)} h left`:''}</p>`;
+}
+function btRockActions(x,W,now){
+  const n=S.nation,P=btPlan(n,x,now);if(P.why&&/home, not a mine|station sits/.test(P.why))return `<p class="hint">${esc(P.why)}</p>`;
+  const st=stockNow(n,now),ct=RES.filter(r=>P.cost&&P.cost[r]).map(r=>`<span class="cost${st[r]+1e-6<P.cost[r]?' short':''}">${P.cost[r]} ${resName(r)}</span>`).join('');
+  /* only what the player knows: the type and richness of a rock stay hidden until researched or worked */
+  const kn=btKnown(W),seen=kn.set.has(x),vis=P.mods?P.mods.filter(p=>p[2]||seen):[],hidden=P.mods&&vis.length<P.mods.length,mk=vis.reduce((a,p)=>a+p[1],0)+(P.rb||0);
+  const parts=vis.map(p=>`${p[1]>0?'+':'−'}${Math.abs(p[1])} ${p[0]}`).concat(P.rb?[`+${P.rb} rush`]:[]);
+  const tk=kn.all||seen,ty=btAst().ty[x],ptKnown=kn.pt||W.strikes.some(s=>s.x===x),od=P.mods?btOddsShown(x,mk,P.fl,tk,ptKnown):null;
+  const oddsRow=od?`<div class="bt-odds" aria-label="Chances">${[['r','Rubble'],['c',tk?(ty===0||ty===3?'Ice':'Ore'):'Ore or ice'],['v','Rich vein'],['p','Platinum']].map(([k,l])=>od[k]?`<span class="bt-ob o-${k==='c'?(tk&&(ty===0||ty===3)?'i':'o'):k}" style="flex:${Math.max(od[k],4)}"><b>${od[k]}%</b> ${l}</span>`:'').join('')}</div>`:'';
+  const mv=btFx(n.belt.rd).move&&!n.belt.mv&&!btMoveProblem(x)?`<button class="btn ghost small-btn" data-act="bt-move">Move the station here</button>`:'';
+  const nameIt=btCanName(x)?`<form class="sp-ren bt-ren" data-x="${x}"><input maxlength="24" placeholder="Name this rock" aria-label="New name" value="${esc((W.names.get(x)||{}).nm||'')}"><button class="btn" type="submit">Name it</button></form><p class="hint">You struck platinum here: the rock is yours to name.</p>`:'';
+  if(!P.d&&P.d!==0)return `<p class="hint">${esc(P.why||'')}</p>`;
+  return `<h4 class="lbl-h">Send a ship</h4><p class="hint">${P.d.toFixed(3)} AU away now: ${fmtWait(P.T*BT_MIN)} each way, an hour at the rock, home ${fmtWhen(P.th)}.</p>
+    <p class="bt-roll">d20 ${mk>=0?'+':'−'} ${Math.abs(mk)}${hidden?' ± ?':''}${parts.length||hidden?` <span class="hint">(${esc(parts.concat(hidden?['the rock’s type and richness, unknown until prospected']:[]).join(', '))})</span>`:''}</p>${oddsRow}
+    ${tk&&ty===2&&!ptKnown?'<p class="hint">If this metallic rock has platinum-group veins, 21 or more (or a natural 20) strikes platinum. Platinum Assay shows which rocks have them.</p>':''}
+    <p class="hint">A worked rock is yours for ${P.cd} days${P.fx.miners?`, or ${P.cd*3} with a robot miner left on it`:''}.</p>
+    <div class="sp-bf"><span class="opt-c">${ct}</span>${P.why?'':`<span class="bt-send">${P.fx.miners?`<label class="bt-dr"><input type="checkbox" id="bt-drone"${P.free>0?(S.btDrone===false?'':' checked'):' disabled'}> Leave a robot miner${P.free>0?'':' (all at work)'}</label>`:''}<button class="btn" data-act="bt-send">Send a ship</button></span>`}</div>
+    ${P.why?`<p class="opt-why">${esc(P.why)}</p>`:''}${mv}${nameIt}`;
+}
 function btLegend(now){
   const C=btPal();return `<div class="map-legend sp-legend bt-legend">${BT_TY.map(t=>`<span class="lg"><i class="sp-sw" style="background:${t.col[1]}"></i>${esc(t.n)}</span>`).join('')}<span class="lg"><i class="sp-sw" style="background:${C.grey}"></i>Type unknown (Spectroscopy shows it)</span>
     <span class="lg"><i class="bt-lg-cl"></i>Claimed, in the nation’s colour</span><span class="lg"><i class="bt-lg-st"></i>A station</span><span class="lg"><i class="bt-lg-reach"></i>Your ships’ reach</span><span class="lg"><i class="bt-lg-ms"></i>Your ships out</span><span class="lg"><i class="bt-lg-rush"></i>A platinum rush, for ${BT_RUSH_H} hours</span><span class="lg"><i class="bt-lg-gap"></i>Kirkwood gaps, cleared by Jupiter</span></div>`;
