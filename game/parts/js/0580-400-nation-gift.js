@@ -381,7 +381,7 @@ function cbOwnBar(reg,p,tid){
   const rid=tid?p.id:'',t=tid||p.id,d=cbData(reg,t,rid);
   if(p.hd)return '';
   /* anyone who may reply quotes a post into their reply; the topic's link is for pasting into another post */
-  const T=CB.topic,qd=!!(CB.rq&&T&&CB.rq.t===T.id&&CB.rq.q.some(o=>o.i===(rid||t))),q=S.mode==='world'&&T&&T.p&&(!T.p.lk||cbStaff())?`<button type="button" class="linkish small" data-act="cb-quote" ${d} aria-pressed="${qd}">${qd?'✓ Quoted':'Quote'}</button>`:'',
+  const T=CB.topic,qd=!!(CB.rq&&T&&CB.rq.t===T.id&&CB.rq.q.some(o=>o.i===(rid||t))),q=S.mode==='world'&&T&&T.p&&(!T.p.lk||cbStaff())?`<button type="button" class="linkish small" data-act="cb-quote" ${d} aria-pressed="${qd}"${qd?' title="In your reply below: quote more posts, or write your reply"':''}>${qd?'✓ Quoted':'Quote'}</button>`:'',
     lnk=rid?'':`<button type="button" class="linkish small" data-act="cb-link" ${d}>Copy link</button>`,
     /* Reply: the box, with the author named (a mention) unless it is the team or the Assembly's clerk */
     re=q&&p.a!==S.uid&&!p.as?`<button type="button" class="linkish small" data-act="cb-reply-to"${p.of?'':` data-nm="${esc(p.nm)}" data-u="${esc(p.a)}"`}>Reply</button>`:'';
@@ -876,8 +876,7 @@ document.addEventListener('click',e=>{
   /* Quote: the post joins the reply's quotes (up to five), with the words chosen in it if any; again takes it out */
   if(a==='cb-quote'){if(!CB.topic)return;const id=r||t,Q=CB.rq&&CB.rq.t===CB.topic.id?CB.rq.q:[],k=Q.findIndex(o=>o.i===id);
     if(k<0&&Q.length>=5){toast('Five quotes at most in one reply.');return;}
-    CB.rq={t:CB.topic.id,q:k<0?Q.concat({i:id,x:CB.selQ&&CB.selQ.i===id?CB.selQ.x:''}):Q.filter(o=>o.i!==id)};CB.selQ=null;CB.pv['cb-r-x']=false;render();
-    if(k<0)toast('Quoted. Quote more posts, or write your reply.');return;}
+    CB.rq={t:CB.topic.id,q:k<0?Q.concat({i:id,x:CB.selQ&&CB.selQ.i===id?CB.selQ.x:''}):Q.filter(o=>o.i!==id)};CB.selQ=null;CB.pv['cb-r-x']=false;render();return;}
   if(a==='cb-rq-no'){const id=el.dataset.id;CB.rq=id&&CB.rq?{t:CB.rq.t,q:CB.rq.q.filter(o=>o.i!==id)}:null;render();return;}
   if(a==='cb-jump'){const p=document.getElementById('cb-'+el.dataset.id);if(p){try{p.scrollIntoView({block:'center'});}catch(err){}p.classList.add('cb-flash');setTimeout(()=>p.classList.remove('cb-flash'),1600);}return;}
   if(a==='cb-link'){cbCopyLink(reg,t);return;}
