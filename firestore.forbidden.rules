@@ -493,6 +493,9 @@ service cloud.firestore {
     }
     // written only by functions/letters.js: a device's push subscriptions, and when a player was last told of letters
     match /pushSubs/{uid} { allow read, write: if frIn() && (false); }
+    // the Almanac's reminders and calendar links (functions/almanac.js): the server's alone
+    match /almRem/{uid} { allow read, write: if frIn() && (false); }
+    match /almCal/{key} { allow read, write: if frIn() && (false); }
     match /lnote/{id} { allow read, write: if frIn() && (false); }
 
     match /space/{uid} {

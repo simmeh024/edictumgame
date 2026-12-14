@@ -14,6 +14,7 @@ import { mailStep, mailUnsub, forgetMail, recoveryMail, signinMail } from './mai
 import { noteGone, forgetGone } from './gone.js';
 import { onceUse, forgetOnce } from './once.js';
 import { lettersStep, forgetLetters } from './letters.js';
+import { forgetAlmanac } from './almanac.js';
 import { alDrop, alForgetReactions } from './alliances.js';
 import { faForget } from './diplomacy.js';
 import { trDrop } from './treaties.js';
@@ -181,6 +182,8 @@ export const accounts = onCall({ region: 'europe-west1', minInstances: WARM, max
     await forgetGone(db, uid);
     // the counts, blocks and read receipts of its letters, and its devices' push subscriptions (functions/letters.js)
     await forgetLetters(uid);
+    // its Almanac reminders and calendar link (functions/almanac.js)
+    await forgetAlmanac(db, uid);
     // its place in an alliance (functions/alliances.js), and the pacing of its alliance channel posts
     await alDrop(db, uid);
     // the treaties it was party to (functions/treaties.js)
