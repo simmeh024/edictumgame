@@ -1,0 +1,4 @@
+/* the Map Room's tiers II and III (14 December 2026): the Expedition Office's standing orders on the expedition's card */
+.mr-o-list{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px;font-size:14.5px;color:var(--ink-2)}
+.mr-o-list li{line-height:1.45}
+.mr-o-list .linkish{margin-left:6px}

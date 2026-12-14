@@ -241,6 +241,9 @@
   /* the salvage ships' home ports and how their port is chosen (shp): the player's own settings. Not dsp, which is
      the Dispatch's classified advertisements and must stay shared for other readers to see them */
   NX_KEYS.shp = 1;
+  /* the Map Room's tiers (2026-12-14): the Survey Bureau's surveys (xsv), the Expedition Office's standing orders (xso) and the Terra Incognita gold chances had (xtg),
+     the player's own plans, as the expeditions themselves are */
+  NX_KEYS.xsv = NX_KEYS.xso = NX_KEYS.xtg = 1;
   /* development news read and polls voted in, for the achievements (nwr, nwvn, nwd), and the polls whose results
      the bell tells of when they close (nwp) */
   NX_KEYS.nwr = NX_KEYS.nwvn = NX_KEYS.nwd = NX_KEYS.nwp = 1;
