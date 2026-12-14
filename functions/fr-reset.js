@@ -30,6 +30,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { createHash, randomBytes } from 'node:crypto';
 import { defaultDb, frDb } from './db.js';
 import { CA_DOC, caPartsOf } from './ca-gate.js';
+import { ledgerForget } from './ca-ledger.js';
 import { FR_MAT, FR_GRANT_KEEP } from './forbidden-tools.js';
 
 const FR_REGION = 'forbidden';
@@ -128,6 +129,8 @@ export async function frResetRun(db, { start, actor = '', byName = '', why = '',
   await lanes(rows, LANES, async r => {
     try {
       const ref = frDb().doc('frGrant/' + r.test), add = frStartGrants(k, base);
+      /* its army ledger first (functions/ca-ledger.js, #789): the nation founded again starts with no forces */
+      await ledgerForget(frDb(), r.test);
       await frDb().runTransaction(async tx => {
         const s = await tx.get(ref), g = s.exists && Array.isArray(s.get('g')) ? s.get('g') : [];
         tx.set(ref, { g: g.concat(add).slice(-FR_GRANT_KEEP), at: now });
