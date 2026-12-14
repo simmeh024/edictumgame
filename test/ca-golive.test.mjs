@@ -113,6 +113,9 @@ test('the builder’s guide is written', () => {
   assert.match(d, /#778, turning a switch back within 48 hours \(built\)/);
   /* and the rollback export (#779) */
   assert.match(d, /#779, the rollback export \(built\)/);
+  /* and the Reach afterwards (#780) */
+  assert.match(s, /The Forbidden Reach stays open after a part goes live \(PR 18, #780; functions\/fr-reset\.js\)/);
+  assert.match(d, /#780, the Reach stays open \(built\)/);
 });
 
 /* ── turning a part back (#778) ── */

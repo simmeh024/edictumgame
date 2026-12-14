@@ -1373,7 +1373,7 @@ tag, their filter and their statuses. Both are done.
   - Outside the Forbidden Reach, the bug report is unchanged (the gate's checks).
 - **Depends on** 6, 7. Behind the gate.
 
-### 15. The go-live switch (#777 and #778 built; the rollback export, #779, in 16)
+### 15. The go-live switch (#777 and #778 built; the rollback export, #779, in 16; the Reach afterwards, #780, in 17)
 
 **#777, the go-live button with a dry run (built).** The machinery, which turns nothing on by itself:
 
@@ -1544,7 +1544,7 @@ turning a switch back (#778), keeps everyone's progress; this one does not.
   - `test/ca-rules.test.mjs`: closed to every client, admins included.
   - The browser suite `forbidden-region` restores an export on the admin's page, after typing RESTORE.
 
-### 17. After go-live: reset, not wiped (#780)
+### 17. After go-live: reset, not wiped (#780 built; the final closing after the last part)
 
 - **Scope.**
   - The Forbidden Reach stays open until the last part of the update ships.
@@ -1553,6 +1553,74 @@ turning a switch back (#778), keeps everyone's progress; this one does not.
     cleared, with the role taken from every holder.
   - Testers get a "Forbidden Reach Veteran" badge on their real nation.
 - **Depends on** 6, 15.
+
+**#780, the Reach stays open (built).** Ideas 442 and 341: at go-live the Reach is reset, not wiped, and each later
+part goes live there first.
+
+- **It stays open.** A part going live closes nothing in the Reach. Every part is always on there (the gate, PR 2), so
+  the testers carry on with the parts still dark. Going live touches no role, no test account, no pair and no test
+  nation's record: the tests check the roles and pairs are exactly as they were.
+- **At go-live** (`functions/ca-golive.js` `caGoRun`, then `frAfterGoLive` in `functions/fr-reset.js`), once a press
+  has turned at least one switch on:
+  - **the reset**, when the press asked for one and every one of its parts went live. The press chooses the start, or
+    leaves the Reach as it is (`fr` on `caGoPress`: one of `FR_STARTS`, or `''`). The portal's dry run says how many
+    test nations there are, and the start is picked under it, a new founding by default;
+  - **the Veteran badge**, once any part went live: see below.
+
+  Neither can undo the go-live. A failure is in the press's results and the audit log, the part stays live, and the
+  admin resets the Reach again from the portal.
+- **The reset.** Each test nation is founded again from its tester's particulars, as the tester tools' reset does (PR
+  12), and the chosen start follows it. Nothing is deleted: the testers, their test accounts, their roles, the test
+  nations' records and the rest of the Reach (chat, alliances, bug reports) stay. A tester who is not playing is reset
+  the next time they come in. A test nation whose tester's account has gone is left as it is.
+  - **The starts** (`FR_STARTS`, and `CAG_FR` in the page, kept equal by `test/fr-reset.test.mjs`): a new founding;
+    a head start (research to era 2, 20,000 of each material, 50 gold bars); the middle game (era 4, 60,000, 200 bars);
+    the late game (era 6, 100,000, 500 bars). The amounts are the builder's choice and can be changed.
+  - **How the start reaches the new nation.** The reset is a grant (`{k: 'reset', s: <start>}`) and the start's grants
+    name it (`af: <reset id>`). The game that carries out the reset keeps its id in the browser (`frgAfter`) and writes
+    it on the nation founded after it (`n.frrs`); a grant with `af` reaches that nation and no other, never the one
+    before it (`frgDue`). The save permit lets its research era in the same way (`frGiven(list, founded, frrs)`). Two
+    resets waiting at once found one nation, with the newer reset's start. A game from before this build takes the
+    reset and leaves the start, as it leaves every grant given before a reset.
+  - **At any other time:** Admin portal › Forbidden Reach › Reset the Forbidden Reach, below Put a part live (the
+    owner's, as going live is). A start, a dry run that writes nothing (op `frResetDry`: the test nations by name, each
+    tester's own nation, how many would become Veterans), then one confirmation (`frReset`). The server runs the dry
+    run again and refuses if the test nations changed since (`fr_changed`). Logged as `fr_reset`.
+- **The Forbidden Reach Veteran badge**, once and for good, to every tester who holds the role, has a test nation in
+  the Reach, has a nation of their own in the real world and is not banned:
+  - the server writes `frVet/{uid}` in `(default)` (when, which parts, the press, their nation's name and the test
+    nation's), with a create, so it is written once; and the claim `frv` on their own account, beside every other
+    claim. Logged as `fr_vet`, once per tester. A tester with two test nations is counted once;
+  - no rule lets a client read or write `frVet`, the Veteran included (`test/ca-rules.test.mjs`). The game reads the
+    claim from the sign-in token it already fetches (`S.frVet`, no read), so it shows within the hour, or at once when the
+    page is opened again after the claim was set;
+  - the Veteran's game puts `n.frv` on their real nation, once, and says so. The save keeps it only for an account with
+    the claim, and never in the Reach (`functions/civic.js`): a badge nobody gave is taken off at the next save, and so
+    is one whose claim was taken away;
+  - it is worn beside the nation's name wherever the Shop's marks are (`shopBadge`), in the Club seal's shape;
+  - the reset at any other time can give it too, but only once a part is live in the real regions (`fr_vet_dark`
+    before): for a press whose own grant did not finish;
+  - closing the account takes the record with it (`frForget`).
+- **Each part's switch, region by region.** Admin portal › Forbidden Reach › The switches has a table that folds out:
+  the Forbidden Reach (every part on, always) and each of the 27 real regions, one column a part. A switch is one for
+  every real region, so a part turned on is on in all of them at once.
+- **Not in this PR:** the final closing after the last part (read-only for 24 hours with a thank-you, then the
+  database cleared and the role taken from every holder), and resetting the Reach's computer nations, which keep their
+  own state.
+- **Tests.**
+  - `test/fr-reset.test.mjs` (`test:fx`): the starts, the same in the server and the page; a reset's grants; the save
+    permit and a start's era; the game taking a reset and its start (in this browser, never on the nation before, nor on
+    one another browser founded, two resets at once); the Veteran's badge and its claim; the switches region by region;
+    the Reach's box in the go-live dry run, the start sent with the press and what the press did; the reset section.
+  - `test/ca-golive-admin.test.mjs` on the emulators: a part going live keeps the Reach, its test nations, the roles and
+    the pairs, resets the test nations to the press's start and makes two testers Veterans (not the one without a
+    nation of their own, nor the banned one); a second press gives nobody the badge again; the reset at any other time
+    (a dry run that writes nothing, refused when the Reach changed, the badge only once a part is live, admins only);
+    real saves keeping the badge for a Veteran's account and taking it off anyone else's.
+  - `test/ca-rules.test.mjs`: a Veteran's record closed to every client.
+  - The browser suite `forbidden-region`: the switches region by region, the Reach's box in the go-live dry run, the
+    reset to a head start, and the Veteran badge given from the portal, put on by the tester's own game, kept by the
+    server and worn beside the nation's name.
 
 ## Open points for the owner
 

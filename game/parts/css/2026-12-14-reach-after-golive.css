@@ -1,0 +1,21 @@
+/* The Forbidden Reach after go-live (game/parts/js/2026-12-14-reach-after-golive.js; part 0, PR 18; #780) */
+/* the switches region by region (caAdmSection) */
+.ca-adm-by{margin:12px 0 0}
+.ca-adm-by summary{cursor:pointer;color:var(--accent)}
+.ca-adm-m th,.ca-adm-m td{padding:4px 6px;white-space:nowrap}
+.ca-adm-m thead th{font-family:var(--f-mono);font-size:11px;text-align:center}
+.ca-adm-m thead th:first-child{text-align:left}
+.ca-adm-m tbody th{font-weight:500;text-align:left}
+.ca-adm-m td.ca-m{text-align:center;color:var(--ink-3,var(--ink-2));font-family:var(--f-mono);font-size:11px}
+.ca-adm-m td.ca-m.on{color:var(--up);font-weight:600}
+.ca-adm-m tr[data-ca-reg="forbidden"]{background:var(--sheet)}
+.ca-adm-m abbr{text-decoration:none;cursor:help}
+/* the Reach afterwards, in the go-live dry run, and its own reset */
+.cag-reach{border-top:1px dashed var(--rule);padding-top:8px}
+.cag-fr,.frr-pick{display:inline-flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.cag-fr .lbl,.frr-pick .lbl{margin:0}
+.cag-fr select,.frr-pick select{width:auto}
+.frr-dry .cag-r{display:flex;margin:8px 0}
+/* the Veteran's badge beside the nation's name (the Club seal's shape) */
+.club-seal.fr-vet{border-color:#c9a54a;color:var(--ink-2)}
+.club-seal.fr-vet.sm{border:0}
