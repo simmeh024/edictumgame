@@ -1,6 +1,15 @@
 {
   "indexes": [
     {
+      "collectionGroup": "caDue",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "reg", "order": "ASCENDING" },
+        { "fieldPath": "at", "order": "ASCENDING" },
+        { "fieldPath": "dep", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "faReq",
       "queryScope": "COLLECTION",
       "fields": [

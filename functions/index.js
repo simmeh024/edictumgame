@@ -81,8 +81,10 @@ import { ppHeld, ppText } from './people-rules.js';
 import { freeCity } from './free-cities.js';
 import { FADE, fadeClock, fadeStage } from './fade-rules.js';
 import { caGateOp } from './ca-gate.js';
+import { caRegionOf } from './ca-gate.js';
 import { ledgerForget } from './ca-ledger.js';
 import { forcesForget } from './ca-forces.js';
+import { resolveRegion } from './ca-resolver.js';
 
 initializeApp();
 /* each request reads and writes its caller's database (functions/db.js): a Forbidden Reach test account's is the Reach's
@@ -546,6 +548,15 @@ export const referee = onCall({ region: REGION, minInstances: WARM, maxInstances
   if (data.op === 'forget') { pace([['rf:' + uid, 3, 1 / 60]]); return forget(uid); }
   if (data.op === 'landing') { pace([['rl:' + uid, 6, 1 / 600]]); return landing(uid, data); }
   if (data.op === 'abandon') { pace([['ra:' + uid, 10, 1 / 60]]); return abandon(uid, data); }
+  /* Citadel Ares (functions/ca-resolver.js, #792): a player's page asks for what has fallen due in its region, as the tick
+     does; the gate above refuses it outside the Forbidden Reach while ca1 is off */
+  if (data.op === 'caResolve') {
+    pace([['rr:' + uid, 20, 1 / 5]]);
+    const reg = await caRegionOf(db, req.auth);
+    if (!reg) return { ok: false, why: 'nation' };
+    const r = await resolveRegion(db, reg, { by: 'u:' + uid });
+    return { ok: true, n: r.n, runs: r.runs, more: r.more };
+  }
   /* free cities and settlements (functions/free-cities.js) */
   if (data.op === 'fc') {
     pace([['rc:' + uid, 20, 1 / 30]]);
