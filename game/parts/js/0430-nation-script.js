@@ -55,7 +55,6 @@ function scrClean(r){
 /* the script a nation writes in: its own choice over what its seed gives it */
 function scrDef(n){const k=String(n&&(n.seed||n.name)||'x'),fk=SCR_FAM0;return {s:hash('scr:'+k),f:fk[hash('scrf:'+k)%fk.length],w:2,sl:0,tm:'round',ink:'',on:[],dr:'ltr',mx:'',mp:30,lf:{},cg:{}};}
 function scrOf(n){return Object.assign(scrDef(n),scrClean(n&&n.scr)||{});}
-const scrIs=(n,k)=>{try{return scrOf(n).on.includes(k);}catch(e){return false;}};
 
 /* ── the letters: each is strokes (points, smooth or not, closed or not), filled shapes and dots, on a 10 × 14 box ── */
 const scrP=(x,y)=>[Math.round(x*100)/100,Math.round(y*100)/100];

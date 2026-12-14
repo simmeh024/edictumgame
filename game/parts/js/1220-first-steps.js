@@ -492,7 +492,6 @@ function ecNotches(x,now){
   out.sort((p,q)=>q.hi-p.hi);ahead.sort((p,q)=>p.due-q.due);
   return {v,list:out,ahead};
 }
-const EC_KIND={war:'Born during',boom:'The peace babies',echo:'The echo',echo2:'The echo of the echo',eboom:'The echo boom'};
 function ecAges(v,o){const a0=v.sN-o.hi,a1=v.sN-o.lo;return a0===a1?`Age ${a0}`:`Ages ${a0}–${a1}`;}
 function ecSay(v,o){
   const pc=Math.max(1,Math.round(Math.abs(o.d)*100)),who=ecWho(o.e),when=`${fmtDate(o.e.t0)}${o.e.on?' to now':' to '+fmtDate(o.e.t1)}`;

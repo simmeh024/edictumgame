@@ -248,8 +248,6 @@ function cxStep(d){
   const wasBuild=!!S.cityOpen;S.cxSel=nx.id;S.cityMsg='';S.confirmDemo=null;S.cxMenu=null;S.c3Ren=null;S.c3Ab=null;S.cityOpen=wasBuild?nx.id:null;render();
   const m=document.getElementById('cx-main');if(m&&m.getBoundingClientRect().top<0)cxShow();
 }
-function cxPager(ct){const all=cxOrder();if(all.length<2)return '';const i=all.findIndex(c=>c.id===ct.id&&c.fid===ct.fid);
-  return `<div class="cx-pager"><button type="button" class="cx-pg" data-act="cx-step" data-d="-1" aria-label="Previous city">‹</button><span class="cx-pg-n">${i+1} of ${all.length}</span><button type="button" class="cx-pg" data-act="cx-step" data-d="1" aria-label="Next city">›</button></div>`;}
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="cx-step"]');if(el)cxStep(+el.dataset.d);});
 {let sw=null;
   document.addEventListener('touchstart',e=>{sw=null;if(S.view!=='cities'||e.touches.length!==1||window.innerWidth>860)return;const t=e.target;

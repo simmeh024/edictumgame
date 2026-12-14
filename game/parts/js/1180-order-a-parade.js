@@ -667,7 +667,6 @@ function gwsPlanOf(L,hallAt,now,seed){
 }
 /* gws-core end */
 const GWS_LAND=2,GWS_SHARE=0.05,GWS_HAP_N=10,GWS_TOP=[20,15,10,5,3],GWS_MEDAL=['gold','silver','bronze','fourth','fifth'];
-const GWS_PLACE_WORD=['fifth','sixth','seventh'];
 const gwsMine=n=>!!(n&&n.gws&&n.gws.r===REG.id);
 let gwsMemo={k:'',v:null,u:0};
 function gwsHallAt(){try{return halDone()?halState().at||0:0;}catch(e){return 0;}}

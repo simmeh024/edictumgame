@@ -535,7 +535,6 @@ HAP_SOURCES.push((x,now)=>{const n=x&&x.n;if(!n||n.npc||!Array.isArray(n.rdh))re
   return n.rdh.filter(e=>e.t<=now).map(e=>({t:e.t,txt:`${nm} solved the <button type="button" class="linkish" data-act="go" data-v="dispatch">riddle of the week</button>${e.r>0&&e.r<=RD_RULES.top?`, the ${rdOrd(e.r)} in ${esc(REGION)} to find it`:''}.`}));});
 
 /* the Dispatch's box: the riddle, how this nation stands, the first to find it, and last week's answer */
-function rdCapName(R){const x=R&&R.cap?findNation(R.cap):null;return x?x.n.name:'';}
 function rdBox(now){
   const R=RD.cur&&RD.cur.reg===REG.id?RD.cur:null,P=RD.prev&&RD.prev.reg===REG.id&&RD.prev.a>=0?RD.prev:null;if(!R&&!P)return '';
   const M=RD.mine,left=rdLeft(),open=rdOpen(now);

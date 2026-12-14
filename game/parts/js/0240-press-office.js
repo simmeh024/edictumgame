@@ -487,7 +487,6 @@ function rvHeights(G,T,seed,hb,i0,i1){
 }
 /* corners with 3 land hexes are inland (2), with 2 land and 1 sea a coast where a river may end (1);
    VN their neighbours, le a bit for each edge that runs between two land hexes */
-function rvCorners(G,T,hb){const C=rvCorners0(G);rvCorners1(G,T,hb,C,0,C.V);rvCorners2(G,T,C,0,C.V);return C;}
 function rvCorners0(G){const V=2*G.N;return {V,kind:new Int8Array(V),hv:new Float32Array(V),hq:new Int32Array(V),VN:new Int32Array(V*3).fill(-1),le:new Uint8Array(V)};}
 function rvCorners1(G,T,hb,C,v0,v1){
   const nb=G.nbr,{kind,hv,hq,VN}=C;
@@ -800,8 +799,6 @@ function rvEdge(a,b){if(!rvData()||a<0||b<0)return -1;for(let d=0;d<6;d++)if(MAP
 /* RIVERS(): the network, or null for the moment after load while it is being made (the maps redraw when
    it is ready); RIVERS(true) makes it at once */
 function RIVERS(now){if(now)rvData();else rvReady();return RVAPI;}
-function riverName(id){const r=rvData()&&RV.list[id];return r?r.name:'';}
-function lakeName(id){const l=rvData()&&RV.lakes[id];return l?l.name:'';}
 function riverOf(cell){if(!rvData())return null;const id=RV.at.get(cell);return id===undefined?null:RV.list[id];}
 /* a river's name, or how to speak of an unnamed one: “a tributary of the Ostra”, “a stream” */
 function rvLabel(r){

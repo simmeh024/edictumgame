@@ -321,7 +321,6 @@ const BT_SZ=[[6,'tiny',-1,0.5],[12,'small',0,0.8],[30,'medium',0,1],[100,'large'
 const btSz=x=>{const k=btAst().km[x];return BT_SZ.find(s=>k<s[0]);};
 /* "(4127) Pollux", or the name a nation gave it after a platinum strike */
 function btName(x,W){const A=btAst();if(!(x>=0&&x<BT_N))return '';const r=W&&W.names&&W.names.get(x);return `(${x+1}) ${r?r.nm:A.nm[x]}`;}
-const btBare=(x,W)=>{const r=W&&W.names&&W.names.get(x);return r?r.nm:btAst().nm[x];};
 
 /* ── where things are ── the angle grows with the mean motion; a small eccentricity breathes the radius.
    Screen y is minus the orbital y, so the belt turns anticlockwise seen from the north. */

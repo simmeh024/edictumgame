@@ -440,7 +440,6 @@ function mwLockedHTML(h,need,vis){
   else act=`<p class="hint">${esc(MW_FLOOR_NM[m.fl+1])} comes first.</p><div class="row"><button class="btn ghost" data-act="mu-hall" data-h="entrance">The Entrance Hall</button></div>`;
   return `<section class="mw-site"><div class="mw-site-art">${mwSiteSVG(h,need,busy)}</div><div class="mw-site-b"><p class="eyebrow">${busy?'The builders are at work':'Behind the hoarding'}</p><h2 class="h2">${esc(MW_FLOOR_NM[need])} is not built yet</h2><p>${esc(MU_HALL_NM[h])} opens on the ${esc(MW_FLOOR_NM[need].toLowerCase())}, with:</p><ul class="mw-site-l">${rooms}</ul>${act}</div></section>`;
 }
-function MU_FLOOR_IN(f){return MW_FLOOR_NM[f];}
 const artTile=(n,id,extra)=>{const a=COL_BY_ID[id];return `<li class="mw-art r-${a.r}"><span class="mw-art-g">${colGlyph(a,false,34)}</span><span class="mw-art-t"><b>${esc(colName(a,n))}</b><span class="hint">${esc(COL_RAR[a.r][0])}${mwWorn(n,id)?' · worn':''}</span></span>${extra||''}</li>`;};
 function mwGallery(x,now,vis){
   const n=x.n,m=mwOf(n),own=colOwned(n),show=mwOnShow(n),slots=mwSlots(n),lent=mwLentIds(n);

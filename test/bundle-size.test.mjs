@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { compare, startup, measure, logical, report, STARTUP, TOTAL } from '../scripts/bundle-size.mjs';
+import { compare, startup, measure, logical, regionMap, report, STARTUP, TOTAL } from '../scripts/bundle-size.mjs';
 
 /* a measurement from {name: brotli bytes}; raw is three times brotli and gzip half as much again */
 const m = sizes => ({ files: Object.fromEntries(Object.entries(sizes).map(([n, br]) => [n, { raw: br * 3, gz: Math.round(br * 1.5), br }])) });
@@ -107,6 +107,33 @@ test('a build folder is measured by its names without fingerprints, the SDK as o
     put('assets/game.fedcba9876.js', code);
     await assert.rejects(measure(dir), /both game\.js/, 'an older build left in the folder is not quietly added up');
     await assert.rejects(measure(join(dir, 'assets')), /is not a build/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the bundled SDK is the firebase row, and the largest region map is maps.js (14 Dec 2026)', async () => {
+  assert.ok(regionMap('maps-greywater.js') && regionMap('maps-south-reaches.js'));
+  assert.ok(!regionMap('maps-reach.js') && !regionMap('maps.js') && !regionMap('game.js'), 'the Reach, which only a tab in it loads, is a row of its own');
+  const dir = mkdtempSync(join(tmpdir(), 'bundle-size-'));
+  try {
+    const put = (p, s) => { mkdirSync(join(dir, p, '..'), { recursive: true }); writeFileSync(join(dir, p), s); };
+    const text = n => Array.from({ length: n }, (_, i) => `x${(i * 7919) % 10007}`).join(',');
+    put('index.html', '<!doctype html><title>Edictum</title>');
+    put('assets/firebase.0123456789.js', text(3000));
+    put('assets/maps-greywater.1111111111.js', text(400));
+    put('assets/maps-cloudspine.2222222222.js', text(900));
+    put('assets/maps-meridian.3333333333.js', text(200));
+    put('assets/maps-reach.4444444444.js', text(5000));
+    const got = await measure(dir);
+    assert.deepEqual(Object.keys(got.files), ['firebase', 'maps.js', 'index.html', 'maps-reach.js']);
+    assert.equal(got.files.firebase.path, 'assets/firebase.0123456789.js');
+    assert.equal(got.files['maps.js'].path, 'assets/maps-cloudspine.2222222222.js', 'the largest region, the most one page loads');
+    const total = startup(got).br;
+    assert.equal(total, got.files.firebase.br + got.files['maps.js'].br + got.files['index.html'].br, 'one region and not the Reach');
+    put('vendor/firebase/12.19.0/firebase-app-compat.js', 'x');
+    await assert.rejects(measure(dir), /Firebase SDK twice/);
+    rmSync(join(dir, 'vendor'), { recursive: true, force: true });
+    put('assets/maps.5555555555.js', 'x');
+    await assert.rejects(measure(dir), /one per region as well/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
