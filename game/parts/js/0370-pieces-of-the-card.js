@@ -98,7 +98,6 @@ function tutGroup(n,L,cheap){
 const tutEst=(n,cheap)=>tutGroup(n,tutL('establish'),cheap);
 const tutEstDone=n=>{try{return !!n&&tutEstCoreOk(n);}catch(e){return false;}};
 const tutDone=(n,L)=>tutState(n,L).every(x=>x.ok);
-const tutAllDone=n=>TUT_LISTS.every(L=>tutDone(n,L));
 /* why a task the nation could do is not one to do right now ('' when it is) */
 function tutWait(n,s){if(!s.ready)return '';try{return s.ready(n)||'';}catch(e){return '';}}
 function tutCityReady(n){
@@ -605,7 +604,6 @@ const tutUsOf=n=>n&&n.tut&&typeof n.tut.u==='string'?n.tut.u:'';
 const tutUnlCode=L=>L&&L.k==='own'?'o':L&&L.k==='bonus'?'n':'';
 const tutUnlT=(n,t)=>(((n&&n.tut&&n.tut.v)|0)>=TUT_V4)?t:t.filter(s=>!s.nu);
 const tutUnlAll=(n,L,lc)=>!!L&&(tutKeysPaid(n,tutUnlT(n,tutTasks(L)),lc)||(!!tutUnlCode(L)&&tutUsOf(n).includes(tutUnlCode(L))));
-const tutBonusAll=n=>tutUnlAll(n,tutL('bonus'));
 const tutSecAll=(n,k,lc)=>{const L=tutL('ambitions');return tutKeysPaid(n,tutUnlT(n,tutTasks(L).filter(s=>s.sec===k)),lc)||tutUsOf(n).includes(k);};
 /* the codes of every group and section whose designs the tasks paid (lc) have earned, with what the record holds
    already (have): old leaves out the tasks later versions added, for the one writing that crosses TUT_V4 */

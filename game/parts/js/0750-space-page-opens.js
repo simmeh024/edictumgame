@@ -65,9 +65,6 @@ NOTIF_SOURCES.push((n,now)=>{const p=spPre(n),w=mcOf(n);if(!p||p.o<0||n.npc||p.t
 function spTourDue(n,t){
   return !spxObs()&&S.view==='space'&&S.spBody!=='mars'&&S.spBody!=='belt'&&cellOf(n.loc)>=0&&spOpen(n,t)&&!!document.getElementById('mc-agency');
 }
-const spxAgency=()=>document.getElementById('mc-agency');
-/* the agency's title: its eyebrow and its name */
-const spxHead=()=>{const a=spxAgency();return a?[...a.children].slice(0,2):null;};
 /* the missions under way: the heading and its list */
 const spxJobs=()=>{const h=document.getElementById('mc-under');return h&&h.closest('#mc-agency')?[h,h.nextElementSibling].filter(Boolean):null;};
 const spxNext=n=>{try{const w=mcOf(n);if(!w||!w.a)return null;return mcNextStep(n,Date.now());}catch(e){return null;}};

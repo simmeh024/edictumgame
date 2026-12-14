@@ -898,7 +898,6 @@ NORM_HOOKS.push((n,d)=>{
 
 /* ── actions ── */
 function asmNote(t){S.asmMsg=t;}
-function asmMine(){const n=clone(S.nation);return {n,a:asmOwn(n),now:Date.now()};}
 function asmRefocus(sel){try{const el=document.querySelector(sel);if(el)el.focus({preventScroll:true});}catch(e){}}
 function asmEndorse(id,on){return civicAction({op:'endorse',target:id,on});}
 function asmSupport(k,on){return civicAction({op:'support',key:k,on});}

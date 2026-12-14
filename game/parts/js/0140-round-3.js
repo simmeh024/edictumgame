@@ -244,10 +244,6 @@ function resignTick(n,now){
   if(out.length)n.log=n.log.slice(0,60);
   return out;
 }
-function loyaltyNote(n){
-  const cab=cabOf(n),low=PF_KEYS.filter(pf=>cab[pf]&&cab[pf].lo<20);
-  return `<p class="hint loy-note">Loyalty: Devoted from 70, Steady from 45, Restless from 20, Plotting below. A plotting minister’s skill counts half, and every ${RESIGN_SLOT/3600e3} hours there is a one-in-five chance they resign. Edicts and sackings move loyalty; Loyal and Honest ministers never sink that low.</p>${low.length?`<p class="war-msg">${list(low.map(pf=>`<b>${esc(cab[pf].nm)}</b> (${PF[pf][2]})`))} ${low.length===1?'is':'are'} plotting and may resign.</p>`:''}`;
-}
 
 /* Names for a new nation, and what its people are called. Quick Found (29 November 2026): seven times in ten a name from
    NAME_IDEAS, otherwise one built in a style of its own (NAME_STYLES: a start, sometimes a middle, an ending), so a press of

@@ -541,7 +541,6 @@ const HOME_LEDE='Name your country, design its flag and set out its founding pri
 const HOME_FEATS=[['law','Rule on over 2,900 edicts, each one written for your nation'],['land','Claim land and build cities on a shared hex map'],['dip','Trade, form alliances, spy or go to war with other players'],['gov','Vote in your region’s assembly and argue on its message board'],['exp','Send out expeditions, then head for the Moon and Mars']];
 const HOME_FREE='Free, in your browser, with nothing to install. You play as a guest straight away, and can keep your nation on every device with Google, Discord, Microsoft or an email address.';
 const HOME_TRY=['counterfeit','animal','trains','smoking','welfare'];
-function homeFeats(){return `<ul class="hm-feats">${HOME_FEATS.map(([k,t])=>`<li><span class="hm-ic ai-${k}" aria-hidden="true"></span>${esc(t)}</li>`).join('')}</ul><p class="hm-free">${esc(HOME_FREE)}</p>`;}
 /* the draft as a nation, with the defaults found() would use, for wording the sample edict */
 function homeNation(d){
   const nm=d.name.trim()||'your nation';

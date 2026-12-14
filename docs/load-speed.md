@@ -116,6 +116,27 @@ node scripts/load-speed.mjs --base C:\dev\ls-base --head C:\dev\ls-head --out C:
 node scripts/load-speed.mjs --judge C:\dev\ls-result
 ```
 
+## Start-up made smaller (14 December 2026)
+
+On 14 December the start-up total was 4,793 KB, 7 KB under its ceiling. Measured options went to the owner, who picked
+four. This pull request carries three of them; the Mentor Desk as a lazy page is a pull request of its own.
+
+| Change | Start-up saving (brotli) |
+|---|--:|
+| **One map file per region.** Every region's baked map is a file of its own, `assets/maps-<region>.<hash>.js` (`scripts/bake-maps.mjs --split`), and the page loader fetches only the one the page will show (build.py, `game_loader`'s `'@map'`), decided by the game's own rule: a tester's tab in the Reach, a region observed or seen in an admin's player view, the saved nation's region, the region chosen for founding, a recruiting link's, or the first region. All 27 together were 161 KB; the largest region is 8 KB. | 152 KB |
+| **The Firebase SDK bundled without re2js.** The compat app, auth and firestore are one esbuild bundle, `assets/firebase.<hash>.js` (build.py, `firebase_js`), with `src/re2js-stub.js` in place of re2js, a regular-expression engine Firestore 12 carries for three functions of its Pipelines queries, which the game never builds. | 38 KB |
+| **Unreachable code removed.** 70 functions and constants nothing in the game, its tests or its tools reaches. | about 3 KB |
+
+- The front page's region browser shows any region's map: it fetches that region's file the first time it shows the
+  region (`hmGeoFetch`, from `window.__edictum.mapUrls`, which the loader fills), and draws it once it is in.
+- Should the loader ever pick another region than the game, the game generates its map, as it did without the file:
+  a second or two on a phone. `test/region-maps.test.mjs` holds the loader's choice to the game's own, run from its
+  source (`gameRegion` in `scripts/bake-maps.mjs`), in every case the game tells apart.
+- The service worker no longer precaches a map for everyone: it fetches the region file this browser used last time,
+  as it does `fr.js`.
+- In the Bundle size table the `firebase` row is the bundle and `maps.js` the largest region's file, the most a page
+  loads before play, so the rows compare with older builds.
+
 ## Lazy pages
 
 The pattern, with its rules, is in [docs/game-source.md › Lazy pages](game-source.md#lazy-pages-code-fetched-when-its-page-is-first-opened).
@@ -130,7 +151,13 @@ players who open Get help or the desk.
 ## Tests
 
 - `test/bundle-size.test.mjs`: the ceilings (past one fails however little it grew, `size-ok` does not lift it, a file
-  already over passes while it does not grow, the report), and that the workflow passes the budget file.
+  already over passes while it does not grow, the report), that the workflow passes the budget file, and the `firebase`
+  and `maps.js` rows of the bundled SDK and the region files.
+- `test/region-maps.test.mjs`: the page loader fetches the map of the region the game will show and no other, in 23
+  cases from a newcomer to a tester in the Reach and storage that cannot be read; every region's address for the front
+  page; each region's file adding its map beside the others.
+- `test/startup-e2e.mjs`: the files in loading order, one map file per region, the SDK without re2js, and a page
+  loading its own region's map alone.
 - `test/first-paint.test.mjs`: the margin, the verdict on one and two rounds, `speed-ok`, too few runs, and the
   workflow (labels, cache key, both builds).
 - `test/lazy-pages.test.mjs`: the loader (fetched once, drawn again on arrival, Try again after a failure, refusals),
