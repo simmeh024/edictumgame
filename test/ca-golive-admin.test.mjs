@@ -11,10 +11,17 @@
 //   - turning a part back (#778): on, off and on again leaves every old field of the nations exactly as it was, and what
 //     the part added is set aside, not deleted; the 48 hours, to the millisecond and through the console; the dry run
 //     writes nothing and two confirmations are one turn-back; a failing turn-back step leaves the switch off and is run
-//     again, and the part cannot go live until it has; a digest that no longer matches, a press under way, a part off.
+//     again, and the part cannot go live until it has; a digest that no longer matches, a press under way, a part off;
+//   - the rollback export (#779): a press exports every nation's five documents exactly, before its steps and its switch;
+//     the rehearsal: export, players play, a purchase, the part turned back, the restore (the nations exactly as exported,
+//     a nation deleted since left deleted, one founded since kept, the purchase still owned and worked out again); two
+//     confirmations are one restore; the 48 hours to the millisecond; the clock deletes the export in its minute; a
+//     failing export puts nothing live; only admins.
 // Run with the Auth, Firestore and Functions emulators (npm run test:admin).
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const { Timestamp } = createRequire(new URL('../functions/package.json', import.meta.url))('firebase-admin/firestore');
 
 const PROJECT = process.env.GCLOUD_PROJECT || 'demo-edictum';
 const AUTH = 'http://' + (process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099');
@@ -26,6 +33,7 @@ const MIN = 60000;
 await import('../functions/index.js');
 const DB = await import('../functions/db.js');
 const C = await import('../functions/ca-golive.js');
+const X = await import('../functions/ca-export.js');
 const G = await import('../functions/ca-gate.js');
 const real = DB.defaultDb(), reach = DB.frDb();
 
@@ -67,7 +75,10 @@ async function clean() {
   await wipe(C.CA_GO_COL);
   await wipe('caTest/runs/r');
   await wipe('caTest/forces/f');
-  for (const id of RT) await real.doc('nations/' + id).delete();
+  for (const id of [...RT, ...RX]) for (const c of X.CA_X_DOCS) await real.doc(c + '/' + id).delete();
+  for (const r of await real.collection(X.CA_X_COL).listDocuments()) await real.recursiveDelete(r);
+  for (const id of RX) { await real.doc('shop/' + id).delete(); await real.doc('finery/' + id).delete(); }
+  for (const t of PAID) { await real.doc('shopTx/' + t).delete(); await real.doc('shopCheckouts/' + t).delete(); }
   /* each test reads the log of its own parts: what earlier tests logged for them goes */
   for (const d of (await real.collection('adminAudit').where('target', 'in', Object.keys(G.CA_PARTS)).get()).docs) await d.ref.delete();
   G.caForget();
@@ -106,6 +117,39 @@ const keepSlots = {
   run: async ctx => { await real.collection('caTest/runs/r').add({ p: 'back:' + ctx.part, kind: ctx.press.kind }); return { lines: ['kept'] }; },
 };
 const nation = async id => (await real.doc('nations/' + id).get()).data();
+/* the rollback export (#779): nations with all five documents, one deleted after the export, one founded after it, and a
+   purchase in between */
+const RX = ['ca-rx-1', 'ca-rx-2', 'ca-rx-gone', 'ca-rx-new'], PAID = ['txn_carx00000001'];
+async function fiveOf(id, i, { space = true, rev = 3 } = {}) {
+  const t = 1700000000000 + i, n = { v: 1, reg: 'meridian', name: 'Rollback ' + i, pop: 3.5 + i, army: 10 + i, cl: 4, updatedAt: t, ts: Timestamp.fromMillis(t), rev,
+    permit: 'sv-old' + i, xt: t, pt: t, j: JSON.stringify({ reg: 'meridian', name: 'Rollback ' + i, gold: 100 + i }) };
+  await real.doc('nations/' + id).set(n);
+  await real.doc('nationx/' + id).set({ j: JSON.stringify({ inbox: ['hello ' + i] }), t, ts: Timestamp.fromMillis(t) });
+  await real.doc('nationp/' + id).set({ j: JSON.stringify({ notes: i }), t, ts: Timestamp.fromMillis(t) });
+  await real.doc('summaries/' + id).set({ reg: 'meridian', name: n.name, pop: n.pop, t });
+  if (space) await real.doc('space/' + id).set({ reg: 'meridian', name: n.name, t, j: JSON.stringify({ sp: { moon: { i } } }), ts: Timestamp.fromMillis(t) });
+}
+/* the go-live step of these tests: Muster Day for the rollback nations alone */
+const musterRX = { ...muster, run: async ctx => { for (const id of RX.slice(0, 2)) await real.doc('nations/' + id).set({ caM: { units: 3, part: ctx.part } }, { merge: true }); return { lines: ['mustered'] }; } };
+const docsOf = async id => Object.fromEntries(await Promise.all(X.CA_X_DOCS.map(async c => { const s = await real.doc(c + '/' + id).get(); return [c, s.exists ? s.data() : null]; })));
+const rowsOf = async id => (await real.collection(X.CA_X_COL + '/' + id + '/' + X.CA_X_ROWS).get()).docs;
+/* a player plays on after the switch: a newer save of all its documents */
+async function playOn(id, i) {
+  const cur = await nation(id), t = Date.now();
+  await real.doc('nations/' + id).set({ ...cur, name: 'Rollback ' + i + ' (later)', pop: cur.pop + 1, updatedAt: t, ts: Timestamp.fromMillis(t), rev: cur.rev + 1, xt: t, permit: 'sv-new' + i,
+    j: JSON.stringify({ reg: 'meridian', name: 'Rollback ' + i + ' (later)', gold: 999 }) });
+  await real.doc('nationx/' + id).set({ j: JSON.stringify({ inbox: ['later'] }), t, ts: Timestamp.fromMillis(t) });
+  await real.doc('summaries/' + id).set({ reg: 'meridian', name: 'Rollback ' + i + ' (later)', pop: cur.pop + 1, t });
+}
+/* a purchase as Paddle's notification stores it (functions/shop.js ingestTx), and the account worked out as it would be */
+async function buy(uid, txn) {
+  const at = Date.now();
+  await real.doc('shopCheckouts/' + txn).set({ uid, product: 'idpack', at, env: 'sandbox', price: 'pri_idpack00000001' });
+  await real.doc('shopTx/' + txn).set({ uid, payer: uid, gift: false, product: 'idpack', products: ['idpack'], ok: true, ck: true, created: at, paid: at, period: null,
+    sub: null, ctm: 'ctm_carx00000001', origin: 'web', cur: 'EUR', total: 499, price: 'pri_idpack00000001', status: 'completed', env: 'sandbox' });
+  const { shopResettle } = await import('../functions/shop.js');
+  await shopResettle(uid);
+}
 const oldOf = d => { const { caM, ...rest } = d; void caM; return rest; };
 
 let admin, player, mod, tester;
@@ -167,7 +211,7 @@ test('a press for now: its steps, then its switch beside the others, logged, onc
   assert.deepEqual(G.caPartsOf(sw), { ...Object.fromEntries(Object.keys(G.CA_PARTS).map(k => [k, false])), ca7: true, pa1: true }, 'its own switch, and the one already on');
   assert.ok(sw.since.ca7 >= now && sw.t >= now);
   assert.deepEqual(await runs(), { ca7: 1 });
-  assert.deepEqual(await audits(r.id), ['ca_golive_done', 'ca_golive_pressed']);
+  assert.deepEqual(await audits(r.id), ['ca_export_made', 'ca_golive_done', 'ca_golive_pressed'], 'the rollback export first (#779)');
   assert.deepEqual(await audits('ca7'), ['ca_part_on']);
   const p = (await real.doc(C.CA_GO_COL + '/' + r.id).get()).data();
   assert.equal(p.by, admin.uid); assert.equal(p.byName, 'Golive Admin'); assert.equal(p.now, true);
@@ -222,7 +266,7 @@ test('a press set for a time waits, and the clock fires it once, in its minute',
   assert.equal((await switches()).parts.ca7, true);
   assert.deepEqual(await C.caGoClock({ db: real, now: at + MIN, plans }), { status: 'idle' }, 'once');
   assert.deepEqual(await runs(), { ca7: 1 });
-  assert.deepEqual(await audits(r.id), ['ca_golive_done', 'ca_golive_scheduled']);
+  assert.deepEqual(await audits(r.id), ['ca_export_made', 'ca_golive_done', 'ca_golive_scheduled']);
   /* an empty queue costs the clock one read and nothing else */
   const a = await snapshot(real);
   assert.deepEqual(await C.caGoClock({ db: real, now: at + 2 * MIN, plans }), { status: 'idle' });
@@ -255,7 +299,7 @@ test('a step that fails keeps the switch off, and the part can be pressed again'
   assert.match(r.error, /the depot is on fire/);
   assert.match(r.error, /its switch stayed off/);
   assert.equal(await switches(), null, 'the switch stayed off');
-  assert.deepEqual(await audits(r.id), ['ca_golive_failed', 'ca_golive_pressed']);
+  assert.deepEqual(await audits(r.id), ['ca_export_made', 'ca_golive_failed', 'ca_golive_pressed'], 'the export is made before the steps');
   assert.deepEqual(C.caGoQueue((await real.doc(C.CA_GO_NEXT).get()).data()), []);
   /* mended, and pressed again: the steps run again (they must be safe to), then the switch */
   plans = plansWith({ ca6: [counting()] });
@@ -505,4 +549,173 @@ test('refused: a turn-back that no longer matches its dry run, a press under way
   await refused(C.caBack(real, admin.uid, '', { part: 'ca7', digest: B3.digest }, { plans }), /ca_back_no/);
   assert.deepEqual([G.caPartsOf(await switches()).ca6, G.caPartsOf(await switches()).ca7], [true, true], 'nothing was turned off');
   assert.deepEqual(await audits('ca6'), []);
+});
+
+/* ── the rollback export (#779) ── */
+test('a press exports every nation’s five documents exactly, before its steps and its switch', async () => {
+  await fiveOf(RX[0], 0);
+  await fiveOf(RX[1], 1, { space: false });
+  const before = { [RX[0]]: await docsOf(RX[0]), [RX[1]]: await docsOf(RX[1]) };
+  const total = (await real.collection('nations').count().get()).data().count, ra = await snapshot(reach);
+  const plans = plansWith({ ca1: [musterRX] });
+  const D = await C.caGoDry(real, { parts: ['ca1'] }, { plans });
+  const t0 = Date.now(), r = await C.caGoPress(real, admin.uid, 'Golive Admin', { parts: ['ca1'], at: 0, digest: D.digest }, { plans, now: t0 });
+  assert.equal(r.state, 'done', r.error);
+  const x = (await real.doc(X.CA_X_COL + '/' + r.id).get()).data();
+  assert.deepEqual([x.press, x.parts, x.state, x.by, x.n, x.at, x.until], [r.id, ['ca1'], 'ready', admin.uid, total, t0, t0 + 48 * 3600e3], 'one export for the press, every nation in it');
+  assert.equal(x.exp.toMillis(), x.until, 'Firestore’s TTL as the backstop');
+  assert.ok(x.done >= t0 && x.docs >= total);
+  assert.deepEqual([r.x.n, r.x.until], [total, x.until], 'the press says what was exported');
+  assert.equal(((await real.doc(X.CA_X_LIVE).get()).data().x || {})[r.id], x.until, 'the clock knows when to delete it');
+  /* each document as it was, the record first; none from the go-live step */
+  const rows = await rowsOf(r.id);
+  for (const id of RX.slice(0, 2)) {
+    const mine = rows.filter(s => s.get('u') === id);
+    assert.deepEqual(mine.map(s => s.id).sort(), X.CA_X_DOCS.filter(c => before[id][c]).map(c => X.caRowId(id, c)).sort(), id + ': its documents, and no space record it did not have');
+    for (const s of mine) {
+      assert.deepEqual(s.get('d'), before[id][s.get('c')], id + ' ' + s.get('c') + ' exactly');
+      assert.equal(s.get('exp').toMillis(), x.until);
+    }
+    assert.equal(mine.find(s => s.get('c') === 'nations').get('d').caM, undefined, 'taken before the go-live steps');
+    assert.equal((await nation(id)).caM.units, 3, 'which then ran');
+  }
+  assert.deepEqual(await audits(r.id), ['ca_export_made', 'ca_golive_done', 'ca_golive_pressed']);
+  assert.deepEqual(changed(ra, await snapshot(reach)), [], 'nothing of the Reach is exported or written');
+  /* the portal lists it, not restorable while the part is live */
+  const L = await C.caGoList(real);
+  assert.deepEqual(L.exports.map(e => [e.id, e.n, e.state, e.mode, e.open, e.live, e.can]), [[r.id, total, 'ready', 'restore', true, ['ca1'], false]]);
+});
+
+test('the rehearsal: export, players play on, a purchase, the part turned back, and the restore', async () => {
+  await fiveOf(RX[0], 0);
+  await fiveOf(RX[1], 1, { space: false });
+  await fiveOf(RX[2], 2);
+  const plans = plansWith({ ca1: [musterRX] });
+  let D = await C.caGoDry(real, { parts: ['ca1'] }, { plans });
+  const r = await C.caGoPress(real, admin.uid, 'Golive Admin', { parts: ['ca1'], at: 0, digest: D.digest }, { plans });
+  assert.equal(r.state, 'done', r.error);
+  const kept = Object.fromEntries((await rowsOf(r.id)).filter(s => RX.includes(s.get('u'))).map(s => [s.id, s.get('d')]));
+  /* since the switch: two players play on, one starts a space programme, one deletes their nation, one is founded, and one buys */
+  await playOn(RX[0], 0);
+  await real.doc('space/' + RX[1]).set({ reg: 'meridian', name: 'Rollback 1', t: Date.now(), j: '{"sp":{}}', ts: Timestamp.now() });
+  for (const c of X.CA_X_DOCS) await real.doc(c + '/' + RX[2]).delete();
+  await fiveOf(RX[3], 3, { rev: 1 });
+  await buy(RX[0], PAID[0]);
+  assert.ok((await real.doc('shop/' + RX[0]).get()).get('owns').idpack, 'the purchase is delivered');
+  /* not while the part is live */
+  let R = await X.caRestoreDry(real, { id: r.id });
+  assert.equal(R.ok, false);
+  assert.match(R.problems.join(' '), /ca1 is still on in the real regions\. Turn it back first/);
+  await refused(X.caRestore(real, admin.uid, '', { id: r.id, digest: R.digest, word: 'RESTORE' }), /ca_restore_live/);
+  /* turned back (#778): everyone's progress kept, then the restore, the emergency way back */
+  const B = await C.caBackDry(real, { part: 'ca1' }, { plans });
+  assert.equal((await C.caBack(real, admin.uid, '', { part: 'ca1', digest: B.digest }, { plans })).state, 'done');
+  const a = await snapshot(real);
+  R = await X.caRestoreDry(real, { id: r.id });
+  assert.equal(R.ok, true, R.problems.join(' '));
+  const n = (await real.doc(X.CA_X_COL + '/' + r.id).get()).get('n');
+  assert.deepEqual([R.mode, R.state, R.n, R.back, R.gone, R.done, R.fresh, R.paid], ['restore', 'ready', n, n - 1, 1, 0, 1, 1], 'all but the one deleted since; one founded since; one account paid since');
+  assert.deepEqual(changed(a, await snapshot(real)), [], 'the dry run writes nothing');
+  await refused(X.caRestore(real, admin.uid, '', { id: r.id, digest: R.digest, word: 'restore' }), /ca_word/);
+  await refused(X.caRestore(real, admin.uid, '', { id: r.id, digest: 'f'.repeat(16), word: 'RESTORE' }), /ca_changed/);
+  assert.deepEqual(changed(a, await snapshot(real)), [], 'refused, it writes nothing');
+  const t1 = Date.now(), revBefore = (await nation(RX[0])).rev;
+  const out = await X.caRestore(real, admin.uid, 'Golive Admin', { id: r.id, digest: R.digest, word: 'RESTORE' });
+  assert.deepEqual([out.restore.state, out.restore.put, out.restore.gone, out.restore.settled], ['done', n - 1, 1, 1], out.restore.error);
+  /* the nations exactly as exported, their revision one past the one they held */
+  const now0 = await docsOf(RX[0]);
+  const { rev, ts, ...rec } = now0.nations, { rev: r0, ts: ts0, ...was } = kept[X.caRowId(RX[0], 'nations')];
+  assert.deepEqual(rec, was, 'the record as it was just before the switch: the later save and the go-live’s own fields are undone');
+  assert.equal(rev, revBefore + 1, 'one revision on, so every open page takes it as the newest save');
+  assert.ok(ts.toMillis() >= t1 && r0 === 3 && ts0.toMillis() > 0);
+  for (const c of ['nationx', 'nationp', 'space', 'summaries']) assert.deepEqual(now0[c], kept[X.caRowId(RX[0], c)], RX[0] + ' ' + c);
+  const now1 = await docsOf(RX[1]);
+  assert.equal(now1.space, null, 'a space record started since is gone with the rest of what was done since');
+  assert.deepEqual(now1.nationx, kept[X.caRowId(RX[1], 'nationx')]);
+  assert.deepEqual(Object.values(await docsOf(RX[2])), [null, null, null, null, null], 'a nation deleted since stays deleted');
+  assert.equal((await nation(RX[3])).name, 'Rollback 3', 'a nation founded since is kept');
+  /* the purchase: kept, and worked out again from the billing records */
+  const shop = (await real.doc('shop/' + RX[0]).get()).data();
+  assert.ok(shop.owns.idpack, 'still owned');
+  assert.ok(shop.at >= t1, 'worked out again by the restore');
+  assert.equal((await real.doc('shopTx/' + PAID[0]).get()).get('status'), 'completed', 'the billing record untouched');
+  /* recorded and logged; not restored twice */
+  const xs = (await real.doc(X.CA_X_COL + '/' + r.id).get()).data();
+  assert.deepEqual([xs.restore.state, xs.restore.by, xs.restore.byName, xs.restore.tries], ['done', admin.uid, 'Golive Admin', 1]);
+  const acts = await audits(r.id);
+  for (const k of ['ca_export_made', 'ca_restore', 'ca_restore_done']) assert.ok(acts.includes(k), k + ' in ' + acts);
+  const R2 = await X.caRestoreDry(real, { id: r.id });
+  assert.equal(R2.ok, false);
+  assert.match(R2.problems.join(' '), /It was restored \d{4}-\d\d-\d\d \d\d:\d\d UTC\./);
+  await refused(X.caRestore(real, admin.uid, '', { id: r.id, digest: R2.digest, word: 'RESTORE' }), /ca_restore_no/);
+  const L = await C.caGoList(real);
+  assert.deepEqual(L.exports.map(e => [e.id, e.mode, e.can, e.restore.state, e.restore.put]), [[r.id, '', false, 'done', n - 1]]);
+});
+
+test('two confirmations are one restore; the 48 hours to the millisecond; the clock deletes the export in its minute; admins only', async () => {
+  await fiveOf(RX[0], 0);
+  const plans = plansWith({ ca2: [], ca3: [] });
+  const live = async part => {
+    const D = await C.caGoDry(real, { parts: [part] }, { plans });
+    const r = await C.caGoPress(real, admin.uid, '', { parts: [part], at: 0, digest: D.digest }, { plans });
+    const B = await C.caBackDry(real, { part }, { plans });
+    await C.caBack(real, admin.uid, '', { part, digest: B.digest }, { plans });
+    return r.id;
+  };
+  const x2 = await live('ca2');
+  const R = await X.caRestoreDry(real, { id: x2 });
+  assert.equal(R.ok, true, R.problems.join(' '));
+  const both = await Promise.allSettled([1, 2].map(() => X.caRestore(real, admin.uid, '', { id: x2, digest: R.digest, word: 'RESTORE' })));
+  assert.equal(both.filter(b => b.status === 'fulfilled' && b.value.restore && b.value.restore.state === 'done' && !b.value.already).length, 1, JSON.stringify(both.map(b => b.status === 'fulfilled' ? b.value : b.reason.message)));
+  for (const b of both) if (b.status === 'rejected') assert.match(String(b.reason.details?.code), /ca_restore_no|ca_changed/);
+  assert.equal((await audits(x2)).filter(k => k === 'ca_restore').length, 1, 'one restore logged');
+  /* the 48 hours: to the millisecond, refused after them inside the confirmation too */
+  const x3 = await live('ca3'), until = (await real.doc(X.CA_X_COL + '/' + x3).get()).get('until');
+  const late = await X.caRestoreDry(real, { id: x3 }, { now: until + 1 });
+  assert.equal(late.ok, false);
+  assert.match(late.problems.join(' '), /Its 48 hours ended \d{4}-\d\d-\d\d \d\d:\d\d UTC: it can no longer be restored\./);
+  await refused(X.caRestore(real, admin.uid, '', { id: x3, digest: late.digest, word: 'RESTORE' }, { now: until + 1 }), /ca_restore_late/);
+  assert.equal((await X.caRestoreDry(real, { id: x3 }, { now: until })).ok, true, 'at the 48th hour itself it still can');
+  /* only admins, through the console */
+  await refused(call(player, 'adminConsole', { op: 'caRestoreDry', id: x3 }), /permission|admin/i);
+  await refused(call(mod, 'adminConsole', { op: 'caRestore', id: x3, digest: late.digest, word: 'RESTORE' }), /permission|admin/i);
+  const viaConsole = await call(admin, 'adminConsole', { op: 'caRestoreDry', id: x3 });
+  assert.equal(viaConsole.ok, true, viaConsole.problems.join(' '));
+  assert.ok((await call(admin, 'adminConsole', { op: 'caGoList' })).exports.some(e => e.id === x3 && e.can), 'listed, restorable');
+  /* the clock: kept until its 48th hour, deleted in that minute, rows and all */
+  assert.ok((await rowsOf(x3)).length > 0);
+  const c1 = await C.caGoClock({ db: real, now: until - 1 });
+  assert.deepEqual([c1.status, c1.deleted], ['deleted', [x2]], 'the earlier export, whose 48 hours are over by then');
+  assert.equal((await real.doc(X.CA_X_COL + '/' + x2).get()).exists, false);
+  assert.ok((await real.doc(X.CA_X_COL + '/' + x3).get()).exists, 'and not a millisecond early');
+  const c = await C.caGoClock({ db: real, now: until });
+  assert.deepEqual(c.deleted, [x3], JSON.stringify(c));
+  assert.equal((await C.caGoClock({ db: real, now: until + 60e3 })).status, 'idle', 'nothing left to delete');
+  assert.equal((await real.doc(X.CA_X_COL + '/' + x3).get()).exists, false);
+  assert.equal((await rowsOf(x3)).length, 0, 'every nation’s copy with it');
+  assert.equal(((await real.doc(X.CA_X_LIVE).get()).data().x || {})[x3], undefined);
+  assert.ok((await audits(x3)).includes('ca_export_deleted'));
+  await refused(X.caRestoreDry(real, { id: x3 }), /ca_export_gone/);
+});
+
+test('a failing export puts nothing live, and is deleted in the clock’s next minute', async () => {
+  const plans = plansWith({ ca4: [counting()] });
+  const broken = new Proxy(real, { get: (t, k) => k === 'batch' ? () => { throw new Error('the archive is full'); } : typeof t[k] === 'function' ? t[k].bind(t) : t[k] });
+  const D = await C.caGoDry(real, { parts: ['ca4'] }, { plans });
+  const r = await C.caGoPress(real, admin.uid, '', { parts: ['ca4'], at: 0, digest: D.digest }, { plans, xport: (db, id, p, o) => X.caExportMake(broken, id, p, o) });
+  assert.equal(r.state, 'failed');
+  assert.match(r.error, /^The rollback export failed \(the archive is full\), so nothing went live\.$/);
+  assert.equal(G.caPartsOf(await switches()).ca4, false, 'the switch stayed off');
+  assert.deepEqual(await runs(), {}, 'and its steps never ran');
+  assert.deepEqual(await audits(r.id), ['ca_export_failed', 'ca_golive_failed', 'ca_golive_pressed']);
+  const x = (await real.doc(X.CA_X_COL + '/' + r.id).get()).data();
+  assert.equal(x.state, 'failed');
+  assert.match(x.error, /the archive is full/);
+  assert.equal((await C.caGoList(real)).exports.find(e => e.id === r.id).can, false, 'never restorable');
+  await refused(X.caRestore(real, admin.uid, '', { id: r.id, digest: (await X.caRestoreDry(real, { id: r.id })).digest, word: 'RESTORE' }), /ca_restore_no/);
+  assert.ok((await C.caGoClock({ db: real, now: Date.now() })).deleted.includes(r.id));
+  assert.equal((await real.doc(X.CA_X_COL + '/' + r.id).get()).exists, false);
+  /* the part is free for a new press, with an export of its own */
+  const D2 = await C.caGoDry(real, { parts: ['ca4'] }, { plans });
+  assert.equal(D2.ok, true, D2.problems.join(' '));
 });

@@ -124,6 +124,40 @@ await O.locator('#cag-live-h').scrollIntoViewIfNeeded();
 await O.screenshot({ path: OUT + '/forbidden-golive-back.png' });
 check('ca2 put back off for the rest of the suite', (await caPatch({ parts: caMap({ ca2: false }) }, ['parts.ca2'])).ok);
 
+/* ── 2d. the rollback export (#779). No press can run yet, so two exports are set here as a press would leave them (with
+   no nation in them, so nothing of the suite's nations changes): one for ca1, turned back above, which can be restored,
+   and one for pa1, live, which cannot until it is turned back ── */
+const xDoc = (id, fields) => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/caExport/${id}`,
+  { method: fields ? 'PATCH' : 'DELETE', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, ...(fields ? { body: JSON.stringify({ fields }) } : {}) });
+const xOf = (parts, at) => ({ press: { stringValue: '' }, parts: { arrayValue: { values: parts.map(k => ({ stringValue: k })) } }, state: { stringValue: 'ready' },
+  at: { integerValue: String(at) }, done: { integerValue: String(at + 5000) }, until: { integerValue: String(at + 48 * 3600e3) }, n: { integerValue: '0' }, docs: { integerValue: '0' } });
+check('no rollback export is kept yet', /Rollback exports/.test(await says(O, '#cag')) && !!(await O.$('#cag-none-x')), await says(O, '#cag'));
+const xA = 'g' + 'a1'.repeat(9) + 'a', xB = 'g' + 'b2'.repeat(9) + 'b', xAt = Date.now() - 2 * 3600e3;
+check('two exports set, and pa1 marked live', (await xDoc(xA, xOf(['ca1'], xAt))).ok && (await xDoc(xB, xOf(['pa1'], xAt - 60e3))).ok
+  && (await caPatch({ parts: caMap({ pa1: true }), since: caMap({ pa1: xAt }) }, ['parts.pa1', 'since.pa1'])).ok);
+await O.click('[data-act="cag-reload"]');
+check('ca1’s export can be restored, its hours left said', await until(async () => !!(await O.$(`[data-cag-x="${xA}"] [data-act="cag-rs-dry"]:not([disabled])`)), 20000) && /4[56] h \d+ min left/.test(await says(O, `[data-cag-x="${xA}"]`)), await says(O, '#cag'));
+check('pa1’s cannot until pa1 is turned back', !!(await O.$(`[data-cag-x="${xB}"] [data-act="cag-rs-dry"][disabled]`)) && /Turn pa1 back first/.test(await says(O, `[data-cag-x="${xB}"]`)), await says(O, `[data-cag-x="${xB}"]`));
+await O.click(`[data-cag-x="${xA}"] [data-act="cag-rs-dry"]`);
+check('the restore’s dry run changes nothing and warns that it is the emergency way back', await until(async () => /Nothing was changed/.test(await says(O, '.cag-rs')), 20000)
+  && /0 nations would be put back as they were then/.test(await says(O, '.cag-rs')) && /The emergency way back/.test(await says(O, '.cag-rs')) && !!(await O.$('#cag-rs-ask')) && !(await O.$('#cag-rs-go')), await says(O, '.cag-rs'));
+await O.click('#cag-rs-ask');
+await O.waitForSelector('#cag-rs-word');
+check('it waits for RESTORE to be typed', await O.$eval('#cag-rs-go', b => b.disabled));
+await O.fill('#cag-rs-word', 'restore');
+check('in small letters it is not the word', await O.$eval('#cag-rs-go', b => b.disabled));
+await O.fill('#cag-rs-word', 'RESTORE');
+check('typed, it can go', await until(async () => O.$eval('#cag-rs-go', b => !b.disabled), 5000));
+await O.locator('#cag-x-h').scrollIntoViewIfNeeded();
+await O.screenshot({ path: OUT + '/forbidden-golive-restore-ask.png' });
+await O.click('#cag-rs-go');
+check('restored: the export says so, and offers no second restore', await until(async () => /Restored/.test(await says(O, `[data-cag-x="${xA}"]`)) && !(await O.$(`[data-cag-x="${xA}"] [data-act="cag-rs-dry"]`)), 20000), await says(O, '#cag'));
+const xR = (await (await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/caExport/${xA}`, { headers: { authorization: 'Bearer owner' } })).json()).fields || {};
+check('the restore is recorded on the export, with who did it', xR.restore?.mapValue?.fields?.state?.stringValue === 'done' && xR.restore?.mapValue?.fields?.by?.stringValue?.length > 0, JSON.stringify(xR.restore));
+await O.locator('#cag-x-h').scrollIntoViewIfNeeded();
+await O.screenshot({ path: OUT + '/forbidden-golive-restore.png' });
+check('the exports taken away and pa1 put back off for the rest of the suite', (await xDoc(xA)).ok && (await xDoc(xB)).ok && (await caPatch({ parts: caMap({ pa1: false }) }, ['parts.pa1'])).ok);
+
 /* ── 3. observing: the region’s own page, read from its own database ── */
 await Promise.all([O.waitForEvent('load'), O.click('[data-act="fbra-observe"]')]);
 await ready(O);

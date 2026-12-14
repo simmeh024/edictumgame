@@ -11,9 +11,12 @@
    Live in the real regions (#778): for 48 hours after a part goes live it can be turned back. Turn back… runs the
    turn-back's dry run (caBackDry), and one confirmation turns the switch off (caBack). Whether the 48 hours are over is
    the server's answer (caGoList's live[].open, and the dry run), so this page reads no clock of its own for it.
+   Rollback exports (#779): every nation as it was just before a part went live, kept 48 hours. Restore… runs the
+   restore's dry run (caRestoreDry), and one confirmation with RESTORE typed puts every nation back (caRestore). Only
+   once the part is turned back; whether it can be restored is the server's answer (caGoList's exports[].can).
    Times are typed and shown in the portal's clock (Times shown in, 0500-portal-clock.js), and in UTC beside them: the
    owner reads the portal in Mexico City's time on a computer set to Dutch time, and a go-live is announced in UTC. */
-const CAG={sel:[],dry:null,busy:'',err:'',when:'now',at:'',list:null,listErr:'',ask:'',bk:null};
+const CAG={sel:[],dry:null,busy:'',err:'',when:'now',at:'',list:null,listErr:'',ask:'',bk:null,rs:null};
 /* the zone the portal shows times in: the staff member's own choice, or the device's clock */
 const cagZone=()=>(typeof ADMTZ==='object'&&ADMTZ.z)||'';
 /* a zone's offset from UTC at a moment, in ms ('' is the device's clock) */
@@ -131,6 +134,53 @@ function cagLiveView(list){
       :'<p class="hint" id="cag-none-live">No part is live in the real regions.</p>'}
     ${ag?`<ul class="cag-again">${ag}</ul>`:''}${panel}`;
 }
+/* the rollback exports (#779): each with its 48 hours, and what stands in the way of restoring it */
+const CAG_WORD='RESTORE';
+function cagExportState(x){
+  const R=x.restore;
+  if(x.state==='making')return x.stale?'Stopped before it was finished: it cannot be restored.':'Being made now.';
+  if(x.state==='failed')return 'Failed before it was finished: it cannot be restored.'+(x.error?' ('+x.error+')':'');
+  if(R&&R.state==='done')return `Restored ${adminTime(R.doneAt)}${R.byName?' by '+R.byName:''}: ${fmt0(R.put)} ${R.put===1?'nation':'nations'} put back.`;
+  if(R&&R.state==='running'&&!x.mode)return 'Being restored now.';
+  if(R&&x.mode==='again')return R.state==='failed'?'Its restore failed before it was finished.':'Its restore stopped without finishing.';
+  return '';
+}
+function cagExportRow(x){
+  const busy=!!CAG.busy,st=cagExportState(x),again=x.mode==='again';
+  const why=!x.mode?'':!x.open?'Its 48 hours are over.':x.live.length?`Turn ${x.live.join(', ')} back first.`:'';
+  const btn=x.mode?`<button type="button" class="btn ghost small" data-act="cag-rs-dry" data-id="${esc(x.id)}"${busy||!x.can?' disabled':''}>${again?'Run the restore again…':'Restore…'}</button>${why?`<br><span class="hint">${esc(why)}</span>`:''}`:'';
+  return `<tr data-cag-x="${esc(x.id)}"><td>${esc(cagWhenTxt(x.at))}</td><td>${x.parts.map(k=>`<code>${esc(k)}</code>`).join(' ')}</td><td class="num">${fmt0(x.n)}</td>
+    <td>${esc(cagWhenTxt(x.until))}${x.open?`<br><span class="hint">${esc(cagLeft(x.left))} left</span>`:''}</td><td>${st?`<span class="hint">${esc(st)}</span>`:''}${st&&btn?'<br>':''}${btn}</td></tr>`;
+}
+function cagRestoreView(P){
+  const D=P.dry,busy=!!CAG.busy,again=D.mode==='again',parts=D.parts.join(', ');
+  const facts=[`<li class="cag-ok">Made ${esc(cagWhenTxt(D.made))}, just before <code>${esc(parts)}</code> went live.</li>`,
+    D.until?`<li class="${D.left>0?'cag-ok':'cag-no'}">Can be restored until ${esc(cagWhenTxt(D.until))}${D.left>0?` (${esc(cagLeft(D.left))} left)`:''}.</li>`:'',
+    `<li><b>${fmt0(D.back)}</b> ${D.back===1?'nation':'nations'} would be put back as ${D.back===1?'it was':'they were'} then. Everything their players did since is undone, and every open page takes the restored nation as its newest save.</li>`,
+    D.done?`<li>${fmt0(D.done)} put back already by the restore that ${D.restore&&D.restore.state==='failed'?'failed':'stopped'}; they are not put back twice.</li>`:'',
+    D.gone?`<li>${fmt0(D.gone)} ${D.gone===1?'nation was':'nations were'} deleted since, and ${D.gone===1?'stays':'stay'} deleted.</li>`:'',
+    `<li>${fmt0(D.fresh)} ${D.fresh===1?'nation was':'nations were'} founded since, and ${D.fresh===1?'is':'are'} kept as ${D.fresh===1?'it is':'they are'}.</li>`,
+    `<li>${fmt0(D.paid)} ${D.paid===1?'account':'accounts'} paid since: what ${D.paid===1?'it':'they'} bought is kept, and worked out again from the billing records.</li>`].join('');
+  const warn=`<div class="cag-warn" role="note"><p>The emergency way back. Turning a part back keeps everyone’s progress; a restore does not. Restore only if turning back was not enough.</p></div>`;
+  const act=!D.ok?`<div class="err" role="alert"><p>This export cannot be restored:</p><ul>${(D.problems||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`
+    :P.ask?`<div class="adm-ask cag-rs-ask" role="group" aria-label="Confirm"><label for="cag-rs-word">Type <b>${CAG_WORD}</b> to put every nation back as it was ${esc(cagWhenTxt(D.made))}</label>
+        <div class="row"><input id="cag-rs-word" class="input" type="text" autocomplete="off" spellcheck="false" maxlength="20" value="${esc(P.word||'')}"${busy?' disabled':''}>
+        <button type="button" class="btn" id="cag-rs-go" data-act="cag-rs-go"${busy||P.word!==CAG_WORD?' disabled':''}>${esc(CAG.busy==='rs'?'Restoring…':again?'Run the restore again':'Restore every nation')}</button>
+        <button type="button" class="btn ghost" data-act="cag-rs-no"${busy?' disabled':''}>Not now</button></div></div>`
+    :`<div class="row"><button type="button" class="btn" id="cag-rs-ask" data-act="cag-rs-ask"${busy?' disabled':''}>${again?'Run the restore again…':'Restore…'}</button><span class="hint">The server checks it against this dry run again first.</span></div>`;
+  return `<div class="cag-dry cag-rs" role="region" aria-labelledby="cag-rs-h"><h3 class="h3" id="cag-rs-h">Restore the export of ${esc(adminTime(D.made))} · dry run · ${esc(adminTime(D.at))}</h3>
+    <p class="hint">Nothing was changed.</p><ul class="cag-lines">${facts}</ul>${warn}
+    ${act}<div class="row"><button type="button" class="btn ghost small" data-act="cag-rs-close"${busy?' disabled':''}>Close</button></div></div>`;
+}
+function cagExportsView(list){
+  if(!list)return '';
+  const xs=Array.isArray(list.exports)?list.exports:[],P=CAG.rs;
+  const panel=!P?'':P.dry?cagRestoreView(P):P.err?`<p class="err" role="alert">${esc(P.err)}</p>`:'<p class="hint">Running the dry run…</p>';
+  return `<h3 class="h3" id="cag-x-h">Rollback exports</h3>
+    <p class="hint">Just before a part goes live, every nation is exported. Restoring an export puts every nation back as it was then, undoing everything players did since; purchases are kept. It is the emergency way back, once the part is turned back. Each export is deleted 48 hours after it was made. Every restore is in the audit log.</p>
+    ${xs.length?`<div class="tbl-wrap"><table class="tbl cag-t" aria-labelledby="cag-x-h"><thead><tr><th>Made</th><th>Parts</th><th class="num">Nations</th><th>Deleted</th><th><span class="sr">State and actions</span></th></tr></thead><tbody>${xs.map(cagExportRow).join('')}</tbody></table></div>`
+      :'<p class="hint" id="cag-none-x">No rollback export is kept.</p>'}${P&&P.err&&P.dry?`<p class="err" role="alert">${esc(P.err)}</p>`:''}${panel}`;
+}
 function cagSection(){
   if(!S.isOwner)return '';
   const L=caLive(),list=CAG.list,presses=list&&Array.isArray(list.presses)?list.presses:[],busy=!!CAG.busy;
@@ -146,7 +196,7 @@ function cagSection(){
     <div class="row"><button type="button" class="btn ghost small" data-act="cag-reload"${busy?' disabled':''}>Fetch again</button>${list?`<span class="hint">checked ${esc(adminTime(list.at))}</span>`:''}</div>`;
   return `<section class="section cag" id="cag" aria-labelledby="cag-h"><h2 class="h2" id="cag-h">Put a part live</h2>
     <p class="hint">A part goes live in the real regions here and nowhere else. First a dry run, which changes nothing; then one press, now or at a time, which an admin can cancel until it goes live. A part can go live only once its own go-live pull request has marked it ready. Every press is in the audit log.</p>
-    ${picks}${CAG.err?`<p class="err" role="alert">${esc(CAG.err)}</p>`:''}${CAG.dry?cagDryView(CAG.dry):''}${cagLiveView(list)}${log}</section>`;
+    ${picks}${CAG.err?`<p class="err" role="alert">${esc(CAG.err)}</p>`:''}${CAG.dry?cagDryView(CAG.dry):''}${cagLiveView(list)}${cagExportsView(list)}${log}</section>`;
 }
 async function cagLoad(){
   if(CAG.busy)return;CAG.busy='list';CAG.listErr='';if(S.view==='admin-forbidden')render();
@@ -168,7 +218,8 @@ document.addEventListener('change',e=>{
   if(k==='when'){CAG.when=el.value==='at'?'at':'now';const h=36e5,t=Date.now();if(CAG.when==='at'&&!CAG.at)CAG.at=cagZoneInput(t+h-t%h);render();return;}
   if(k==='at')cagAtTyped(el.value);
 });
-document.addEventListener('input',e=>{const el=e.target;if(el&&el.id==='cag-at'&&S.isOwner)cagAtTyped(el.value);});
+document.addEventListener('input',e=>{const el=e.target;if(!el||!S.isOwner)return;if(el.id==='cag-at')cagAtTyped(el.value);
+  if(el.id==='cag-rs-word'&&CAG.rs){CAG.rs.word=String(el.value||'').trim().slice(0,20);const b=document.getElementById('cag-rs-go');if(b&&!CAG.busy)b.disabled=CAG.rs.word!==CAG_WORD;}});
 document.addEventListener('click',async e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!S.isOwner)return;const a=el.dataset.act,id=el.dataset.id||'';if(!/^cag-/.test(a))return;
   if(a==='cag-reload'){cagLoad();return;}
@@ -177,7 +228,25 @@ document.addEventListener('click',async e=>{
   if(a==='cag-bk-ask'&&CAG.bk&&CAG.bk.dry&&!CAG.busy){CAG.bk.ask=true;render();const b=document.getElementById('cag-bk-go');if(b)b.focus();return;}
   if(a==='cag-bk-no'&&CAG.bk){CAG.bk.ask=false;render();return;}
   if(a==='cag-bk-close'&&!CAG.busy){CAG.bk=null;render();return;}
+  if(a==='cag-rs-ask'&&CAG.rs&&CAG.rs.dry&&!CAG.busy){CAG.rs.ask=true;CAG.rs.word='';render();const w=document.getElementById('cag-rs-word');if(w)w.focus();return;}
+  if(a==='cag-rs-no'&&CAG.rs){CAG.rs.ask=false;CAG.rs.word='';render();return;}
+  if(a==='cag-rs-close'&&!CAG.busy){CAG.rs=null;render();return;}
   if(CAG.busy)return;
+  /* the restore's dry run (#779) */
+  if(a==='cag-rs-dry'&&/^g[0-9a-f]{19}$/.test(id)){
+    CAG.busy='rs-dry';CAG.rs={id,dry:null,err:'',ask:false,word:''};render();
+    try{CAG.rs.dry=await adminRequest({op:'caRestoreDry',id});}catch(err){CAG.rs.err=err.message||'The dry run did not work.';}
+    CAG.busy='';render();return;
+  }
+  if(a==='cag-rs-go'&&CAG.rs&&CAG.rs.dry&&CAG.rs.dry.ok&&CAG.rs.word===CAG_WORD){
+    const D=CAG.rs.dry;CAG.busy='rs';render();
+    try{const r=await adminRequest({op:'caRestore',id:D.id,digest:D.digest,word:CAG.rs.word}),R=r&&r.restore;
+      toast(r&&r.already?'That restore was already made.':R&&R.state==='failed'?`The restore did not finish: ${R.error||'run it again.'}`
+        :`Every nation is back as it was ${cagWhenTxt(D.made)}: ${fmt0(R?R.put:0)} put back.`);
+      CAG.rs=null;}
+    catch(err){CAG.rs.err=err.message||'That did not work.';CAG.rs.ask=false;CAG.rs.word='';if(err&&(err.code==='ca_changed'||/changed since the dry run/.test(err.message||'')))CAG.rs.dry=null;}
+    CAG.busy='';CAG.list=null;await cagLoad();return;
+  }
   /* the turn-back's dry run (#778) */
   if(a==='cag-bk-dry'&&caHas(CA_PARTS,id)){
     CAG.busy='bk-dry';CAG.bk={part:id,dry:null,err:'',ask:false};render();
@@ -201,7 +270,7 @@ document.addEventListener('click',async e=>{
   }
   if(a==='cag-press'&&CAG.dry&&CAG.dry.ok){
     const at=cagAt();if(!Number.isFinite(at)){toast('Choose a day and a time first.');return;}
-    const D=CAG.dry;CAG.busy='press';CAG.err='';render();
+    const D=CAG.dry;CAG.busy='press';CAG.err='';CAG.rs=null;render();
     try{const r=await adminRequest({op:'caGoPress',parts:D.parts,at,digest:D.digest});
       const what=D.parts.join(', ');
       toast(r&&r.state==='failed'?`${what}: ${r.error||'going live failed.'}`:r&&r.state==='scheduled'?`${what} will go live ${cagWhenTxt(r.at)}.`:r&&r.already?`That press was already made.`:`${what} ${D.parts.length===1?'is':'are'} live in the real regions.`);
@@ -218,5 +287,5 @@ document.addEventListener('click',async e=>{
 });
 /* below the switches, on Admin portal › Forbidden Reach (caAdmSection, the read-only list, is the gate's own) */
 caAdmSection=(f=>function(){return f.apply(this,arguments)+cagSection();})(caAdmSection);
-go=(f=>function(v){if(v==='admin-forbidden'&&S.view!=='admin-forbidden')Object.assign(CAG,{dry:null,err:'',list:null,listErr:'',ask:'',sel:[],when:'now',at:'',bk:null});return f.apply(this,arguments);})(go);
+go=(f=>function(v){if(v==='admin-forbidden'&&S.view!=='admin-forbidden')Object.assign(CAG,{dry:null,err:'',list:null,listErr:'',ask:'',sel:[],when:'now',at:'',bk:null,rs:null});return f.apply(this,arguments);})(go);
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.cag={CAG,cagSection,cagZoneMs,cagZoneInput,cagOffset};}catch(e){}

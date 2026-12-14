@@ -618,6 +618,23 @@
       "indexes": []
     },
     {
+      "collectionGroup": "caExport",
+      "fieldPath": "exp",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "caxRows",
+      "fieldPath": "exp",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "caxRows",
+      "fieldPath": "d",
+      "indexes": []
+    },
+    {
       "collectionGroup": "supply",
       "fieldPath": "exp",
       "ttl": true,

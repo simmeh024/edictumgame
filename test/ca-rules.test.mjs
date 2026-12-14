@@ -103,3 +103,24 @@ test('a part’s numbers are read where the part is on and by admins, written by
     }
   }
 });
+
+/* the go-live records and the rollback export (#777, #779; functions/ca-golive.js, functions/ca-export.js): every
+   nation's records as they were just before a switch, read by admins only through the console, never by a client */
+test('the presses and the rollback export are closed to every client, admins included', async () => {
+  await seed(async db => {
+    await db.doc('caGoLive/g0000000000000000001').set({ parts: ['ca1'], state: 'done' });
+    await db.doc('caExport/g0000000000000000001').set({ parts: ['ca1'], state: 'ready', n: 1 });
+    await db.doc('caExport/_live').set({ x: { g0000000000000000001: 1 } });
+    await db.doc('caExport/g0000000000000000001/caxRows/alice~nations').set({ c: 'nations', u: 'alice', d: { name: 'Aliceland' } });
+  });
+  for (const db of [anon(), as('alice'), as('mod', { admin: true }), as('mod2', { moderator: true })]) {
+    for (const p of ['caGoLive/g0000000000000000001', 'caExport/g0000000000000000001', 'caExport/_live', 'caExport/g0000000000000000001/caxRows/alice~nations']) {
+      await assertFails(db.doc(p).get(), p + ' is the server’s alone');
+      await assertFails(db.doc(p).set({ v: 9 }));
+      await assertFails(db.doc(p).delete());
+    }
+    await assertFails(db.collection('caExport').get());
+    await assertFails(db.collection('caExport/g0000000000000000001/caxRows').where('u', '==', 'alice').get());
+    await assertFails(db.collectionGroup('caxRows').where('u', '==', 'alice').get());
+  }
+});
