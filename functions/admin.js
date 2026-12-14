@@ -46,6 +46,7 @@ import { caCfgAdmin, CACFG_ADMIN_OPS } from './ca-config.js';
 import { deployOpsAdmin } from './deploy-ops-admin.js';
 import { TRAIN_TOKEN } from './train-bell.js';
 import { caGoAdmin, CA_GO_OPS } from './ca-golive.js';
+import { caLvAdmin, CA_LV_OPS } from './ca-levers.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
 /* every region, from the same list the save permit checks (civic-data.json): a list of its own here missed Terra */
@@ -1000,6 +1001,8 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
   if (CACFG_ADMIN_OPS.includes(d.op)) return caCfgAdmin(actor, d);
   // the go-live switch (functions/ca-golive.js): the dry run, a press now or at a time, the presses, a cancellation
   if (CA_GO_OPS.includes(d.op)) return caGoAdmin(actor, d);
+  // the levers (functions/ca-levers.js, #794): a switch per feature group, beside the part switches; each change logged
+  if (CA_LV_OPS.includes(d.op)) return caLvAdmin(actor, d);
   if (d.op === 'moderate') return mutate(db, actor, d);
   if (d.op === 'note') return note(db, actor, d);
   if (d.op === 'letters') return lettersOp(db, actor, d);
