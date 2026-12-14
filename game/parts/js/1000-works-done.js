@@ -569,6 +569,8 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.snk={CITY_E
    - The front page: filters (a kind; unanswered, started by me, following: cbFlt*, kept on this device), the latest
      topics of every board in one list (cbLatest: each board with topics read once every CB_LT_TTL, the boards open on
      the page live), the own region, then only the boards with topics; the empty ones behind a picker (cbOtherPick).
+     (2026-12-14: the redesign replaced the front page with an index of boards and a page for each; the filters became
+     its sub-boards and quick links, and the latest topics are read only for a quick link: 2026-12-14-board-redesign.js.)
    - Rows: the first line of the post, and who replied last (lr, written by functions/board.js on each reply).
    - A topic: long threads open on the latest CB_SHOW replies, or from the first unread, with Show earlier; a Reply
      button on every post (mentions its author) and a Reply bar that stays in view; at the bottom, back to the boards
@@ -576,28 +578,8 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.snk={CITY_E
    - Drafts: a topic or reply being written is kept on this device for 14 days, per topic (cbDraft*).
    - Pacing: the form says when the next post may go (cbPace*: this device's own posts against functions/board.js's
      CB_GAP, CB_HOUR and CB_TOPICS, and the wait the server last gave); Post stays pressable, the server decides. */
-const CB_LT_N=15,CB_LT_SHOW=10,CB_LT_TTL=90e3,CB_SHOW=20,LS_CBF='edictum.cbFlt',LS_CBLT='edictum.cbLtOpen',CB_PACE={gap:30000,hour:20,topics:5};
-/* ── filters ── */
-function cbFltGet(){
-  if(!CB.flt){let o=null;try{o=JSON.parse(localStorage.getItem(LS_CBF)||'null');}catch(e){}CB.flt={tg:o&&CB_TAG[o.tg]?o.tg:'',w:o&&['un','mine','fw'].includes(o.w)?o.w:''};}
-  return CB.flt;
-}
-function cbFltSet(k,v){const F=cbFltGet();if(k==='tg')F.tg=CB_TAG[v]?v:'';else if(k==='w')F.w=['un','mine','fw'].includes(v)?v:'';try{localStorage.setItem(LS_CBF,JSON.stringify(F));}catch(e){}}
-function cbFltOn(){const F=cbFltGet();return !!(F.tg||F.w);}
-function cbFltOk(p){
-  const F=cbFltGet();if(F.tg&&p.tg!==F.tg)return false;
-  if(F.w==='un')return !(p.rc>0)&&!p.lk;
-  if(F.w==='mine')return p.a===S.uid;
-  if(F.w==='fw'){const w=CB.watch&&CB.watch.get(p.id);return !!(w&&w.f===1);}
-  return true;
-}
-function cbFltWords(){const F=cbFltGet();return [F.tg?CB_TAG[F.tg]:'',{un:'unanswered',mine:'started by you',fw:'followed by you'}[F.w]||''].filter(Boolean).join(', ');}
-function cbFilterBar(){
-  const F=cbFltGet(),chip=(k,v,l,on)=>`<button type="button" class="chip-btn${on?' on':''}" data-act="cb-flt" data-k="${k}" data-v="${v}" aria-pressed="${on}">${esc(l)}</button>`;
-  return `<div class="cb-flt"><div class="cb-flt-r" role="group" aria-label="Kind of topic">${chip('tg','','All kinds',!F.tg)}${CB_TAGS.map(([k,l])=>chip('tg',k,l,F.tg===k)).join('')}</div>
-    <div class="cb-flt-r" role="group" aria-label="Which topics">${chip('w','','Every topic',!F.w)}${chip('w','un','Unanswered',F.w==='un')}${S.uid?chip('w','mine','Started by me',F.w==='mine')+chip('w','fw','Following',F.w==='fw'):''}</div></div>`;
-}
-function cbNoMatch(){return `<p class="hint cb-nomatch">Nothing here is ${esc(cbFltWords())}. <button type="button" class="linkish small" data-act="cb-flt-clear">Show every topic</button></p>`;}
+const CB_LT_N=15,CB_LT_SHOW=10,CB_LT_TTL=90e3,CB_SHOW=20,CB_PACE={gap:30000,hour:20,topics:5};
+/* (the filters, cbFlt*, went with the 2026-12-14 redesign: a board's sub-boards and the quick links do their work) */
 /* ── the first line of a post, for the lists: no embeds, quotes or marks ── */
 function cbExcerpt(x){
   const t=String(x||'').split('\n').map(l=>l.trim()).filter(l=>l&&!/^\[(?:my flag|my arms|offer|want)\b/i.test(l)&&!/^>/.test(l)).join(' ').replace(/\*\*|__|[*_`~]/g,'').replace(/\s+/g,' ').trim();
@@ -620,22 +602,7 @@ function cbLtItems(){
   const live=new Set(),out=[],seen=new Set();
   for(const [reg,B] of Object.entries(CB.lists))if(B&&B.list){live.add(reg);for(const p of (B.pins||[]).concat(B.list))out.push({reg,p});}
   for(const x of (CB.lt&&CB.lt.list)||[])if(!live.has(x.reg))out.push(x);
-  return out.filter(x=>{const k=x.reg+'/'+x.p.id;if(seen.has(k))return false;seen.add(k);return (!x.p.hd||cbStaff())&&cbFltOk(x.p);}).sort((a,b)=>b.p.la-a.p.la);
-}
-function cbLtOpen(){if(CB.ltOpen===undefined){let v=null;try{v=localStorage.getItem(LS_CBLT);}catch(e){}CB.ltOpen=v!=='0';}return CB.ltOpen;}
-function cbLatest(){
-  cbLtLoad();const L=CB.lt,open=cbLtOpen(),k=cbLtBoards().length;
-  let inner='';
-  if(open){const items=L&&L.list?cbLtItems():null;
-    inner=`<div class="cb-reg-b" id="cb-b-latest">${L&&L.err&&!L.list?`<p class="err">${esc(L.err)}</p>`:items==null?'<p class="hint">Fetching the latest topics…</p>':!items.length?(cbFltOn()?cbNoMatch():'<p class="hint">No topics on any board yet.</p>')
-      :`<ul class="cb-rows" data-l="latest">${items.slice(0,L.n).map(x=>cbRow(x.reg,x.p,{lt:1})).join('')}</ul>${items.length>L.n?'<p><button type="button" class="btn ghost small" data-act="cb-lt-more">More topics</button></p>':''}`}</div>`;}
-  return `<section class="cb-reg cb-lt${open?' open':''}" data-reg="latest"><h2 class="cb-reg-h"><button type="button" class="cb-reg-tg" data-act="cb-lt-tg" aria-expanded="${open}"${open?' aria-controls="cb-b-latest"':''}>
-    <span class="cb-car" aria-hidden="true">${open?'▾':'▸'}</span><span class="cb-reg-n">Latest on every board</span><span class="cb-reg-c">${k} ${k===1?'board':'boards'} with topics</span></button></h2>${inner}</section>`;
-}
-/* the boards with no topic yet, behind a picker */
-function cbOtherPick(shown){
-  if(CB.sq)return '';const rest=regionsByAvail().filter(R=>!shown.has(R.id)&&!regDisabled(R.id));if(!rest.length)return '';
-  return `<div class="cb-other"><label class="lbl" for="cb-goreg">${rest.length} more ${rest.length===1?'board has':'boards have'} no topics yet</label><span class="row"><select class="input" id="cb-goreg">${rest.map(R=>`<option value="${R.id}">${esc(R.name)}</option>`).join('')}</select><button type="button" class="btn ghost small" data-act="cb-goreg">Open the board</button></span></div>`;
+  return out.filter(x=>{const k=x.reg+'/'+x.p.id;if(seen.has(k))return false;seen.add(k);return !x.p.hd||cbStaff();}).sort((a,b)=>b.p.la-a.p.la);
 }
 /* ── drafts ── */
 const LS_CBD=()=>'edictum.cbDraft.'+(S.uid||'');
@@ -700,18 +667,12 @@ function cbBotNav(T){
 function cbRegionBlock(){
   const reg=REG&&REG.id;if(!reg||!S.db||S.mode==='local')return '';cbListen();cbLoad(reg);
   const L=CB.lists[reg],pins=L&&L.pins||[],ids=new Set(pins.map(p=>p.id)),items=L&&L.list?pins.concat(L.list.filter(p=>!ids.has(p.id))).filter(p=>!p.hd||cbStaff()):null,n=(CB.meta[reg]||{}).n||0;
-  const rows=L&&L.err?`<p class="err">${esc(L.err)}</p>`:items==null?'<p class="hint">Fetching the topics…</p>':items.length?`<ul class="cb-rows" data-l="${reg}">${items.slice(0,8).map(p=>cbRow(reg,p)).join('')}</ul>${n>8?`<p class="hint">${n} topics in all: <button type="button" class="linkish small" data-act="cb-goboard" data-reg="${reg}">see them all</button>.</p>`:''}`
+  const rows=L&&L.err?`<p class="err">${esc(L.err)}</p>`:items==null?'<p class="hint">Fetching the topics…</p>':items.length?`${cbTable(items.slice(0,8).map(p=>cbRow(reg,p)).join(''))}${n>8?`<p class="hint">${n} topics in all: <button type="button" class="linkish small" data-act="cb-goboard" data-reg="${reg}">see them all</button>.</p>`:''}`
     :`<p class="hint">No topics yet. Start the first: every nation, here and in other regions, can read it and answer.</p>`;
   return `<section class="rgn-cb" aria-labelledby="rgn-cb-h"><div class="rgn-cb-hd"><div><p class="eyebrow">Community Board</p><h2 class="h3" id="rgn-cb-h">Topics in ${esc(REGION)}</h2></div><span class="row">${S.mode==='world'&&S.nation&&!OBS?`<button type="button" class="btn small" data-act="cb-new" data-reg="${reg}">New topic</button>`:''}<button type="button" class="btn ghost small" data-act="cb-goboard" data-reg="${reg}">Open the board</button></span></div>${rows}</section>`;
 }
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;if(a.slice(0,3)!=='cb-')return;
-  if(a==='cb-flt'){cbFltSet(el.dataset.k,el.dataset.v);render();const b=document.querySelector(`[data-act="cb-flt"][data-k="${el.dataset.k}"][data-v="${el.dataset.v}"]`);if(b)try{b.focus({preventScroll:true});}catch(err){}return;}
-  if(a==='cb-flt-clear'){cbFltSet('tg','');cbFltSet('w','');render();return;}
-  if(a==='cb-lt-tg'){CB.ltOpen=!cbLtOpen();try{localStorage.setItem(LS_CBLT,CB.ltOpen?'1':'0');}catch(err){}render();const b=document.querySelector('[data-act="cb-lt-tg"]');if(b)try{b.focus({preventScroll:true});}catch(err){}return;}
-  if(a==='cb-lt-more'){if(CB.lt)CB.lt.n+=CB_LT_SHOW;render();return;}
-  if(a==='cb-goreg'){const s=document.getElementById('cb-goreg'),v=s&&s.value;if(!v||!REG_BY_ID[v])return;cbOpenSet().add(v);cbKeepOpen();render();
-    const sec=document.querySelector(`.cb-reg[data-reg="${v}"]`);if(sec){try{sec.scrollIntoView({block:'start'});}catch(err){}const b=sec.querySelector('.cb-reg-tg');if(b)try{b.focus({preventScroll:true});}catch(err){}}return;}
   if(a==='cb-earlier'){const t=el.dataset.t;CB.all=CB.all||{};CB.all[t]=true;const first=document.querySelector('.cb-reps .cb-post'),id=first&&first.id,y0=first?first.getBoundingClientRect().top:0;render();
     const f=id&&document.getElementById(id);if(f){window.scrollBy(0,f.getBoundingClientRect().top-y0);const top=document.querySelector('.cb-reps .cb-post');if(top){top.setAttribute('tabindex','-1');try{top.focus({preventScroll:true});}catch(err){}}}return;}
   if(a==='cb-reply-go'){cbReplyFocus();return;}
@@ -722,7 +683,7 @@ document.addEventListener('click',e=>{
   if(a==='cb-step'){e.preventDefault();cbOpenTopic(el.dataset.reg,el.dataset.t);render();window.scrollTo(0,0);return;}
   if(a==='cb-draft-go'){const d=cbDraftGet().f;if(!d)return;CB.f={reg:cbBoardOk(d.reg)?d.reg:REG?REG.id:'',ti:d.ti,x:d.x,tg:d.tg};CB.form=true;render();const i=document.getElementById(d.ti?'cb-f-x':'cb-f-ti');if(i)try{i.focus();}catch(err){}return;}
   if(a==='cb-draft-no'){cbDraftDone('f');CB.f={reg:'',ti:'',x:'',tg:'general'};render();toast('The unfinished topic is gone.');return;}
-  if(a==='cb-goboard'){e.preventDefault();const reg=el.dataset.reg;if(!cbBoardOk(reg))return;uxOpen('community',()=>{cbOpenSet().add(reg);cbKeepOpen();cbCloseTopic();},`.cb-reg[data-reg="${reg}"]`);return;}
+  if(a==='cb-goboard'){e.preventDefault();const reg=el.dataset.reg;if(!cbBoardOk(reg))return;uxOpen('community',()=>{cbBdOpen(reg,{reset:true});},'#cb-bd-top');return;}
   if(a==='cb-qm'){uxOpen('region',()=>{RGN.tab='board';},'#rgn-mb-h');return;}
 });
 

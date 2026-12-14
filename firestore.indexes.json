@@ -297,6 +297,48 @@
       "queryScope": "COLLECTION",
       "fields": [
         {
+          "fieldPath": "tg",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "la",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "posts",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "tg",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "t",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "posts",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "tg",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "rc",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "posts",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
           "fieldPath": "rc",
           "order": "ASCENDING"
         },

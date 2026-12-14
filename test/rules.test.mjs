@@ -1196,6 +1196,37 @@ test('the Chancery board is read only by Club members, Founding Supporters, admi
   await assertFails(as('vip').doc('cb/chancery/posts/c2').set({ a: 'vip', ti: 'x', x: 'y', t: 1, la: 1, rc: 0 }));
 });
 
+/* the 2026-12-14 redesign's closed boards: the World Assembly Council's (Delegates and Envoys in councilSeats, the Chair
+   in council/state), Admins & Moderators (staff) and Ambassadors & Mentors; Suggestions and Off-topic are open */
+test('the closed boards are read only by their members and staff; Suggestions and Off-topic by everyone', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    for (const b of ['council', 'staff', 'ambmentors', 'suggestions', 'offtopic']) {
+      await db.doc(`cb/${b}`).set({ n: 1, r: 1 });
+      await db.doc(`cb/${b}/posts/p1`).set({ a: 'auth', nm: 'Authoria', ti: 'Hi', x: 'Inside', t: 1, la: 1, rc: 1 });
+      await db.doc(`cb/${b}/posts/p1/posts/r1`).set({ a: 'auth', x: 'Reply', t: 2 });
+    }
+    await db.doc('councilSeats/dele').set({ reg: 'meridian', t: 1 });
+    await db.doc('councilSeats/envo').set({ reg: 'frostmarch', t: 1, env: 1 });
+    await db.doc('council/state').set({ seats: {}, ch: { reg: 'meridian', id: 'chair', nm: 'Chairland' } });
+    await db.doc('ambassadors/ambd').set({ reg: 'meridian', t: 1 });
+    await db.doc('mentors/ment').set({ t: 1 });
+  });
+  const reads = async (who, b) => { await assertSucceeds(who.collection(`cb/${b}/posts`).orderBy('la', 'desc').limit(30).get()); await assertSucceeds(who.doc(`cb/${b}/posts/p1/posts/r1`).get()); };
+  const shut = async (who, b) => { await assertFails(who.collection(`cb/${b}/posts`).orderBy('la', 'desc').limit(30).get()); await assertFails(who.doc(`cb/${b}/posts/p1/posts/r1`).get()); };
+  for (const b of ['suggestions', 'offtopic']) { await reads(anon(), b); await reads(as('nobody'), b); }
+  for (const who of [as('dele'), as('envo'), as('chair'), as('boss', { admin: true }), as('moddy', { mod: true })]) await reads(who, 'council');
+  for (const who of [anon(), as('nobody'), as('ambd'), as('ment')]) await shut(who, 'council');
+  for (const who of [as('boss', { admin: true }), as('moddy', { mod: true })]) await reads(who, 'staff');
+  for (const who of [anon(), as('nobody'), as('dele'), as('ambd', { amb: true }), as('ment')]) await shut(who, 'staff');
+  for (const who of [as('ambd'), as('amby', { amb: true }), as('ment'), as('boss', { admin: true })]) await reads(who, 'ambmentors');
+  for (const who of [anon(), as('nobody'), as('dele')]) await shut(who, 'ambmentors');
+  // every board's summary (its counts) is public; an author still reads their own post wherever it is
+  for (const b of ['council', 'staff', 'ambmentors']) await assertSucceeds(anon().doc(`cb/${b}`).get());
+  await assertSucceeds(as('auth').collectionGroup('posts').where('a', '==', 'auth').get());
+  for (const b of ['council', 'staff', 'ambmentors', 'suggestions']) await assertFails(as('boss', { admin: true }).doc(`cb/${b}/posts/p2`).set({ a: 'boss', ti: 'x', x: 'y', t: 1, la: 1, rc: 0 }));
+});
+
 test('a player reads and clears only their own @mentions; nobody writes them', async () => {
   await env.withSecurityRulesDisabled(async ctx => { await ctx.firestore().doc('mentions/bob/m/m1').set({ by: 'alice', nm: 'Alicia', reg: 'meridian', tid: 't', x: 'hi', t: 1 }); });
   await assertSucceeds(as('bob').collection('mentions/bob/m').orderBy('t', 'desc').limit(20).get());

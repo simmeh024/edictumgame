@@ -454,6 +454,60 @@ test('Community Board: General discussion, no region\'s board, takes every natio
   await assert.rejects(civic(a,{op:'cbTopic',reg:'generals',ti:'Nowhere',x:'x'}),e=>e.status==='INVALID_ARGUMENT');
 });
 
+/* the 2026-12-14 redesign: Suggestions and Off-topic, open to every nation; the World Assembly Council's board (its
+   Delegates, Envoys and Chair), Admins & Moderators (staff) and Ambassadors & Mentors, closed to the rest; every open
+   board's summary carries its last post (lp), which follows hides, deletes and moves */
+test('Community Board redesign: the new boards, who may post on each, and the last post on each board\'s summary',async()=>{
+  const a=await player(true),seat=await player(true),env=await player(true,false,'frostmarch'),amb=await player(true),mentor=await player(true),staff=await player(true);
+  await auth.setCustomUserClaims(staff.uid,{admin:true});await auth.setCustomUserClaims(amb.uid,{amb:true});
+  await db.doc('councilSeats/'+seat.uid).set({reg:'meridian',t:Date.now()});await db.doc('councilSeats/'+env.uid).set({reg:'frostmarch',t:Date.now(),env:1});
+  await db.doc('ambassadors/'+amb.uid).set({reg:'meridian',t:Date.now()});await db.doc('mentors/'+mentor.uid).set({t:Date.now()});
+  // Suggestions and Off-topic: any Registered Nation; the summary carries the last post
+  const s1=await civic(a,{op:'cbTopic',reg:'suggestions',ti:'Let Delegates pin topics',x:'A Delegate could pin the best ones.'});
+  let m=(await db.doc('cb/suggestions').get()).data();assert.equal(m.lp.tid,s1.id);assert.equal(m.lp.ti,'Let Delegates pin topics');assert.equal(m.lp.nm,a.uid);
+  assert.equal((await db.doc('cb/suggestions/posts/'+s1.id).get()).get('ta'),undefined,'no Help label off the region and general boards');
+  await db.doc('cbPace/'+a.uid).delete();
+  const o1=await civic(a,{op:'cbTopic',reg:'offtopic',ti:'Favourite flags',x:'Show me yours.'});
+  await db.doc('cbPace/'+seat.uid).delete();
+  await civic(seat,{op:'cbReply',reg:'offtopic',topic:o1.id,x:'Mine has a whale.'});
+  m=(await db.doc('cb/offtopic').get()).data();assert.equal(m.lp.tid,o1.id);assert.equal(m.lp.nm,seat.uid,'a reply is the last post');
+  // the closed boards: refused with cb_closed, and no last post on their summaries, which anyone may read
+  await db.doc('cbPace/'+a.uid).delete();
+  for(const reg of ['council','staff','ambmentors'])
+    await assert.rejects(civic(a,{op:'cbTopic',reg,ti:'May I come in?',x:'Hello there.'}),e=>e.code==='cb_closed',reg);
+  await db.doc('cbPace/'+seat.uid).delete();await db.doc('cbPace/'+env.uid).delete();
+  const c1=await civic(seat,{op:'cbTopic',reg:'council',ti:'Matter 31: fishing grounds',x:'A word from a Delegate.'});
+  await civic(env,{op:'cbReply',reg:'council',topic:c1.id,x:'And one from an Envoy.'});
+  assert.equal((await db.doc('cb/council').get()).get('lp'),undefined);
+  await assert.rejects(civic(amb,{op:'cbTopic',reg:'council',ti:'An ambassador',x:'May I?'}),e=>e.code==='cb_closed');
+  await db.doc('cbPace/'+amb.uid).delete();await db.doc('cbPace/'+mentor.uid).delete();
+  await civic(amb,{op:'cbTopic',reg:'ambmentors',ti:'Welcome week',x:'Who takes the north?'});
+  await civic(mentor,{op:'cbTopic',reg:'ambmentors',ti:'Mentor notes',x:'Three new nations today.'});
+  await assert.rejects(civic(amb,{op:'cbTopic',reg:'staff',ti:'Staff only?',x:'Hello'}),e=>e.code==='cb_closed');
+  await db.doc('cbPace/'+staff.uid).delete();
+  const st=await civic(staff,{op:'cbTopic',reg:'staff',ti:'Shift notes',x:'Three reports.'});
+  await db.doc('cbPace/'+staff.uid).delete();
+  await civic(staff,{op:'cbReply',reg:'ambmentors',topic:(await db.collection('cb/ambmentors/posts').limit(1).get()).docs[0].id,x:'Staff read here too.'});
+  // a post's picture on a closed board names the board, so the rules keep it to its readers
+  assert.equal((await db.doc('cb/staff/posts/'+st.id).get()).get('a'),staff.uid);
+  // the last post follows a hide, an unhide and a move
+  await db.doc('cbPace/'+a.uid).delete();
+  const s2=await civic(a,{op:'cbTopic',reg:'suggestions',ti:'A second idea',x:'Bigger maps.'});
+  assert.equal((await db.doc('cb/suggestions').get()).get('lp').tid,s2.id);
+  await civic(staff,{op:'cbMod',act:'hide',reg:'suggestions',topic:s2.id});
+  assert.equal((await db.doc('cb/suggestions').get()).get('lp').tid,s1.id,'hidden, the board shows the topic before it');
+  await civic(staff,{op:'cbMod',act:'unhide',reg:'suggestions',topic:s2.id});
+  assert.equal((await db.doc('cb/suggestions').get()).get('lp').tid,s2.id);
+  assert.equal((await civic(staff,{op:'cbMod',act:'move',reg:'suggestions',topic:s2.id,to:'offtopic'})).reg,'offtopic');
+  assert.equal((await db.doc('cb/suggestions').get()).get('lp').tid,s1.id);assert.equal((await db.doc('cb/offtopic').get()).get('lp').tid,s2.id);
+  await assert.rejects(civic(staff,{op:'cbMod',act:'move',reg:'offtopic',topic:s2.id,to:'staff'}),e=>e.status==='INVALID_ARGUMENT','never onto a closed board');
+  await civic(staff,{op:'cbDelete',reg:'offtopic',topic:s2.id});
+  assert.equal((await db.doc('cb/offtopic').get()).get('lp').tid,o1.id,'deleted, the board shows the topic before it');
+  // the portal's topic on several boards may include Suggestions and Off-topic, never the closed boards
+  const res=await civic(staff,{op:'cbPost',regs:['suggestions','offtopic','council'],ti:'For everyone',x:'Hello',as:'team'});
+  assert.deepEqual(Object.keys(res.ids).sort(),['offtopic','suggestions']);
+});
+
 test('Community Board: an admin posts one topic on several boards as the Edictum team, which any admin may edit',async()=>{
   const r=await player(true),staff=await player(true),other=await player(true),bare=await sign('signUp',{});
   await Promise.all([staff,other,bare].map(p=>auth.setCustomUserClaims(p.uid,{admin:true})));

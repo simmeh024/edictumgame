@@ -128,8 +128,16 @@
   "group": 13
  },
  {
+  "suite": "board-redesign",
+  "name": "Community Board redesign: the index in categories, board pages of 30, quick links, the closed boards",
+  "script": "test:board-redesign",
+  "functions": true,
+  "fx": false,
+  "group": 5
+ },
+ {
   "suite": "board-round3",
-  "name": "Community Board round three: one board per region, Latest, filters, long threads, drafts",
+  "name": "Community Board round three: one board per region, board pages, long threads, drafts",
   "script": "test:board-round3",
   "functions": true,
   "fx": false,
