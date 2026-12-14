@@ -19,6 +19,7 @@ import { AL_TYPES, AL_ACCESS, AL_RES, AL_PROJECTS, AL_LEVELS, AL_XP, AL_ALLY_MIN
   AL_RESERVE, AL_PINS, AL_PLAN, AL_MOTW_XP, AL_MERGE_SHARE } from './alliance-rules.js';
 import { Timestamp } from 'firebase-admin/firestore';
 import { SC_KEEP, SC_AL_MAX, SC_MSG, scDay, scContents, scTotal } from './supply-rules.js';
+import { almCardIn } from './almanac-core.js';
 
 /* Alliances, written only here (civic ops al*), so that an alliance outlives the nation that founded it.
      alliances/{aid}        {v, reg, name, tg?, mo, em, col, ac?, ar?, ty, acc, t, fd, ld, tyAt, mem, npc, iv, rq, xp, tt, tr, dn, pj, log}
@@ -867,9 +868,10 @@ async function alBuild(db, who, d) {
 
 /* ── the members' channel ── */
 async function alPost(db, who, d) {
-  /* words, a GIF from the GIF search (functions/gifs.js), or both */
-  const x = body(d.x, AL_POST), gf = d.gf != null ? gifIn(d.gf) : null;
-  if (!x && !gf) throw new HttpsError('invalid-argument', 'Write something first.');
+  /* words, a GIF from the GIF search (functions/gifs.js), or both; or a date shared from the Almanac (almCardIn) */
+  const x = body(d.x, AL_POST), gf = d.gf != null ? gifIn(d.gf) : null, cd = d.cd != null ? almCardIn(d.cd, Date.now()) : null;
+  if (d.cd != null && !cd) throw new HttpsError('invalid-argument', 'That card cannot be shown.');
+  if (!x && !gf && !cd) throw new HttpsError('invalid-argument', 'Write something first.');
   let tell = [], channel = '';
   const result = await db.runTransaction(async tx => {
     const e = await eligibility(tx, who);
@@ -887,7 +889,7 @@ async function alPost(db, who, d) {
     const ref = db.collection('alliances/' + aid + '/chat').doc();
     tx.set(pace, { p: p.concat(now).slice(-AL_HOUR) });
     const me = nameOf(e.saved);
-    tx.create(ref, { a: who.uid, nm: me, x, t: now, ...(Object.keys(mn).length ? { mn } : {}), ...(gf ? { gf } : {}) });
+    tx.create(ref, { a: who.uid, nm: me, x, t: now, ...(Object.keys(mn).length ? { mn } : {}), ...(gf ? { gf } : {}), ...(cd ? { cd } : {}) });
     for (const u of Object.keys(mn)) tx.create(db.collection('mentions/' + u + '/m').doc(), { k: 'allianceChat', by: who.uid, nm: me, aid, rc: ref.id, x: line(x, 160) || 'A GIF', t: now });
     tell = Object.keys(mn).map(u => ({ u, me }));
     return { ok: true, id: ref.id };

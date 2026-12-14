@@ -133,8 +133,8 @@ test('the accounts step: keeps the reminders, the lead and the channels, and the
   await almStep(db, 'u1', { r: [ev('a', T0 + 3 * HR)], ld: 60, ch: { p: 0 } }, T0);
   assert.equal(db.docs.get('almRem/u1').nx, 0, 'push off: nothing to send');
   assert.deepEqual(db.docs.get('almRem/u1').ch, { p: 0, m: 0 });
-  assert.deepEqual(await almStep(db, 'u1', { get: true }, T0), { r: [{ k: 'a', a: T0 + 3 * HR, s: false }], ld: 60, ch: { p: 0, m: 0 }, cal: '' });
-  assert.deepEqual(await almStep(db, 'nobody', { get: true }, T0), { r: [], ld: 60, ch: { p: 1, m: 0 }, cal: '' });
+  assert.deepEqual(await almStep(db, 'u1', { get: true }, T0), { r: [{ k: 'a', a: T0 + 3 * HR, s: false }], ld: 60, ch: { p: 0, m: 0 }, cal: '', own: [], ot: 0 });
+  assert.deepEqual(await almStep(db, 'nobody', { get: true }, T0), { r: [], ld: 60, ch: { p: 1, m: 0 }, cal: '', own: [], ot: 0 });
 });
 
 test('a reminder already sent stays sent when the player changes how early', async () => {
