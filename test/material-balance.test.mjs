@@ -35,7 +35,7 @@ test('actual building quotes increase food, timber and oil, leaving iron and goo
   eq(c.bCost({},'farm'),{timber:12,goods:8});
   eq(c.bCost({},'sawmill'),{food:15,goods:8});
   eq(c.bCost({},'factory'),{timber:18,iron:6});
-  eq(c.bCost({},'spaceport'),{iron:60,oil:36,goods:60});
+  eq(c.bCost({},'spaceport'),{iron:300,oil:180,goods:300});
   eq(prices(.7).bCost({},'factory'),{timber:14,iron:4});
 });
 test('upgrades raise the final timber price once, after its existing iron split',()=>{

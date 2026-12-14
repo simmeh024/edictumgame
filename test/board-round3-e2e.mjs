@@ -1,8 +1,7 @@
 // The Community Board, round three: one board per region (the Region page's Board tab shows its topics, then Quick
 // messages), under News and people; since the 2026-12-14 redesign a board's own page lists its topics (Latest, the
 // filters and the first line of each row made way for it: test/board-redesign-e2e.mjs); rows that say who replied
-// last; long threads open on their latest replies with Show
-// earlier, Reply on every post and a Reply bar that stays in view, the way back and on at the bottom; drafts kept
+// last; long threads in pages of twenty (2026-12-14, test/board-topics-e2e.mjs), Reply on every post and a Reply bar that stays in view, the way back and on at the bottom; drafts kept
 // across a reload; the form says when the next post may go.
 import { player, open, found, register, until, check, finish, clearEmulators, sleep, clickPast, text, FS_HOST, PROJECT, OUT } from './lib.mjs';
 await clearEmulators();
@@ -73,7 +72,7 @@ check('the Help sub-board shows only its topics', helpRows, JSON.stringify((awai
 await B.click('.cbx-subs [data-tg=""]');
 check('Every topic shows everything again', await until(async () => (await rows(B, '.cbx-rows')).length >= 12));
 
-/* 9, 8. a long thread: the latest twenty, Show earlier; Reply on a post; the bar */
+/* 9, 8. a long thread: pages of twenty (2026-12-14, test/board-topics-e2e.mjs has the rest); Reply on a post; the bar */
 /* where the list was left: with the row in view, read as the click on it lands. A late redraw above the row (a topic
    arriving, the Assembly's debate) can move it after scrollIntoView, and the click then scrolls it into view again:
    CI saw the list left at 1231 while a reading taken before the click said 312 */
@@ -85,9 +84,11 @@ await B.click(`.cbx-rows [data-act="cb-topic"][data-t="${long}"]`);
 const listY = await B.evaluate(() => window.__cbLeftY);
 check('the list is left where the click found it', typeof listY === 'number', String(listY));
 await B.waitForSelector('.cb-reps .cb-post');
-check('a long thread opens on its latest twenty replies', await until(async () => (await B.$$('.cb-reps .cb-post')).length === 20) && /Show 14 earlier replies/.test(await text(B, '.cb-earlier')) && /the latest 20/.test(await text(B, '.cb-rh')));
-await B.click('[data-act="cb-earlier"]');
-check('Show earlier shows them all', await until(async () => (await B.$$('.cb-reps .cb-post')).length === 34) && !(await B.$('.cb-earlier')));
+check('a long thread never opened comes on its first page of twenty, numbered from #2', await until(async () => (await B.$$('.cb-reps .cb-post')).length === 20) && /Page 1 of 2/.test(await text(B, '.cbt-pg')) && /page 1 of 2/.test(await text(B, '.cb-rh')) && /^#2 /.test(await text(B, '.cb-reps .cb-when')));
+await B.click('.cbt-pg [data-act="cbt-pg"][data-v="2"]');
+check('its second page has the other fourteen, from #22', await until(async () => (await B.$$('.cb-reps .cb-post')).length === 14 && /^#22 /.test(await text(B, '.cb-reps .cb-when'))));
+await B.click('.cbt-tl summary'); await B.click('.cbt-tl [data-act="cbt-one"]');
+check('Read as one page shows them all', await until(async () => (await B.$$('.cb-reps .cb-post')).length === 34) && !(await B.$('.cbt-pg')));
 check('a Reply bar stays in view while reading', await B.evaluate(() => { const b = document.querySelector('.cb-rbar'), r = b && b.getBoundingClientRect(); return !!r && r.bottom <= innerHeight && r.top > innerHeight - 120 && getComputedStyle(b).position === 'sticky'; }));
 const target = await B.$$eval('.cb-reps .cb-post', l => { const p = l.find(x => /Readerland/.test(x.querySelector('.cb-au').textContent)); return p && p.id; });
 /* the guest's recovery-code dialog can open at any moment and its button takes the focus; the page's locator handler
