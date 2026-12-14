@@ -48,8 +48,8 @@ database.
   - They are the same for everyone, so rankings compare like with like (decision 20).
   - The thresholds are the config's `power.titles`: the Military Power Index at which each title after Militia begins
     (Numbers › Citadel Ares numbers).
-  - The index is the server's sum of division strengths plus the Home Guard (idea 452), worked out from the ledger in
-    #791.
+  - The index is the server's sum of division strengths plus the Home Guard (idea 452). The divisions' strengths come
+    from the ledger (`functions/ca-strength.js`, #791); the index itself is built in 1e-01.
   - Until the thresholds are set and the index exists, the summary carries no title.
 
 The six bands of the Military Power profile (idea 399) will be a field of the public view when the profile is built.

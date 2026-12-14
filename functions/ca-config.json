@@ -31,6 +31,29 @@
       "label": "Military Power Index where each title after Militia begins: Standing Army, Regional, Great, Super, Hyperpower",
       "issue": 790
     },
+    "strength.exp": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0.1,
+      "max": 10,
+      "len": [5, 5],
+      "rising": true,
+      "unit": "times",
+      "label": "The experience factor of each band: Green, Trained, Veteran, Elite, Legendary",
+      "issue": 791
+    },
+    "strength.morale": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0.5,
+      "max": 2,
+      "len": [2, 2],
+      "rising": true,
+      "unit": "times",
+      "def": [0.85, 1.1],
+      "label": "Morale's factor at a base with morale 0 and at one with morale 100",
+      "issue": 791
+    },
     "drill.minutes": {
       "part": "ca1",
       "type": "int",
