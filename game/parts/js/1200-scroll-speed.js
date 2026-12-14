@@ -565,7 +565,6 @@ async function faDo(op,d,ok,busy){
   catch(e){FA.msg=faErr(e);toast(FA.msg);return null;}
   finally{FA.busy='';faRepaint();}
 }
-const faQ=()=>FA.f;
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act^="fa-"]');if(!el||el.closest('#rgc-dock'))return;
   const a=el.dataset.act,id=el.dataset.id||'',A=faCur();

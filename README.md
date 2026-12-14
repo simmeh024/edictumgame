@@ -19,7 +19,7 @@ or an email address if they like), and **Firestore** holds the shared world.
 | `src/stub.js` | A few lines put at the top of the page: `window.claude.use()`, which the game calls, waits until Firebase is ready. |
 | `src/shim.js`, `src/shim.css` | The Firebase layer behind `window.claude.use('db' / 'user')`: documents, queries, counts, batched nation saves and board posts (see Data). Also the account control. |
 | `src/favicon.svg`, `src/og.png`, `src/apple-touch-icon.png` | The seal icon and the picture shown when a link is shared (`src/og.html` is its source; `tools/make-images.mjs` redraws the PNGs). |
-| `build.py` | Builds `public/`: a small page, `/assets/game.<hash>.js`, independently cached story text in `/assets/content.<hash>.js`, every region's map baked by the game's own generators in `/assets/maps.<hash>.js` with its biomes and iron deposits (`scripts/bake-maps.mjs`, checked hex for hex against them), styles in `/assets/app.<hash>.css`, and fonts in `/assets/fonts/`. Their names change with their content, so code-only updates reuse the story download. `--no-minify` keeps an unsplit game for debugging. |
+| `build.py` | Builds `public/`: a small page, `/assets/game.<hash>.js`, independently cached story text in `/assets/content.<hash>.js`, every region's map baked by the game's own generators in a file of its own, `/assets/maps-<region>.<hash>.js`, with its biomes and iron deposits (`scripts/bake-maps.mjs`, checked hex for hex against them; a page loads only its own region's), the Firebase SDK bundled in `/assets/firebase.<hash>.js`, styles in `/assets/app.<hash>.css`, and fonts in `/assets/fonts/`. Their names change with their content, so code-only updates reuse the story download. `--no-minify` keeps an unsplit game for debugging. |
 | `scripts/split-content.mjs` | Uses the pinned Acorn parser to extract literal text from story and region catalogs. Predicate functions keep their original lexical scope; no `eval()` or source-regex rewriting is used. |
 | `AGENTS.md`, `CLAUDE.md` | Notes for coding agents: deploying (the release train and how to deploy at once when asked), editing the game's parts, merging. `CLAUDE.md` imports `AGENTS.md`. |
 | `firestore.rules`, `firestore.indexes.json` | Who may read and write what. |
@@ -890,7 +890,7 @@ all twenty-two succeed. It also fails if a suite is cancelled or skipped, keepin
 **The size check.** Players download the start-up files before they can play, so every pull request also runs
 **Bundle size** (`.github/workflows/size.yml`, a workflow of its own beside the required checks). It builds the pull
 request and the commit it merges into, measures every built file in brotli (quality 11, as Firebase Hosting serves it)
-and writes a table to the run's summary. It fails when `game.js`, `content.js`, `app.css`, `maps.js`, `shim.js` or the
+and writes a table to the run's summary. It fails when `game.js`, `content.js`, `app.css`, `maps.js` (the largest region's map), `shim.js` or the
 start-up total (the Firebase SDK, those five and the page) grows by more than 20 KB brotli; the repository variable
 `SIZE_BUDGET_KB` changes the budget. Shrinking always passes. When the growth is wanted, add the label `size-ok` to the
 pull request: the check runs again and passes, still showing the table. To measure locally:

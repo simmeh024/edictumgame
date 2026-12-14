@@ -133,7 +133,6 @@ function ppcWhereSection(x){
 NATION_SECTIONS.push(nvTag('people',(x)=>{try{return ppcWhereSection(x)+ppcLostSection(x);}catch(e){return '';}}));
 
 /* ── 19. the People lens: a key in numbers, and the people under the pointer ── */
-const PPC_LENS_STEPS=[0.05,0.2,0.8,3];
 function ppcLensKey(){
   const P=(typeof lensPal!=='undefined'&&lensPal&&lensPal.ppl)||null;if(!P)return 'People on a hex';
   const lab=['under 50,000','50,000 to 200,000','200,000 to 800,000','800,000 to 3 million','over 3 million'];

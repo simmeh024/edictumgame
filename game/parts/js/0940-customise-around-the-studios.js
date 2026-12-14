@@ -647,7 +647,6 @@ NORM_HOOKS.push((n,d)=>{const x=xmNorm(d&&d.xm);if(x)n.xm=x;else delete n.xm;});
 function xmRec(n){if(xmPreview()&&n&&n===S.nation)return XMP.c;const x=n&&n.xm&&n.xm.id===XM_EV.id?n.xm.c:null;return Array.isArray(x)?x:[];}
 const xmAns=(n,d)=>xmRec(n).find(x=>x.id===d)||null;
 const xmCount=n=>xmRec(n).filter(x=>x.id>0).length;
-const xmPreDone=n=>!!xmAns(n,0);
 /* what the answers before letter d (all of them when d is past 25) are remembered as: {org:'cttee', …} */
 function xmFlags(n,d){const f={};for(const x of xmRec(n))if(x.id>0&&x.id<(d||99)){const c=XM_STORY.ch[x.id-1],o=c&&c.o[x.o];if(o)f[c.k]=o.id;}return f;}
 /* what the player knows of Mara from her own letters (n.ws): only what those letters have already told */

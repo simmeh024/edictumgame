@@ -607,7 +607,7 @@ check('the owner can issue the passport to another citizen', await until(async (
 check('the tutorial counts a first stamp and a passport design, a land credit each', await until(async () => { const t = ((await nationDoc(uidA)) || { rec: {} }).rec.tut || {}; return Array.isArray(t.lc) && t.lc.includes('stamp') && t.lc.includes('ppdes'); }, 15000));
 
 /* ── 6. Firebase blocked: browser-only mode ─────────────────────────────── */
-const C = await player('C', { block: /\/vendor\/firebase\/|\/__\/firebase\//, inject: false });
+const C = await player('C', { block: /\/assets\/firebase\.|\/vendor\/firebase\/|\/__\/firebase\//, inject: false });
 const uidC = await open(C);
 check('with Firebase blocked, use() resolves null', uidC === null);
 await found(C, 'Cornmarsh');
@@ -1077,7 +1077,7 @@ await HQ.ctx.close();
 
 /* ── 10d. national symbols open as the population grows ─────────────────── */
 // browser-only, so the test can set the population in the browser's copy of the nation
-const SY = await player('SY', { block: /\/vendor\/firebase\/|\/__\/firebase\//, inject: false });
+const SY = await player('SY', { block: /\/assets\/firebase\.|\/vendor\/firebase\/|\/__\/firebase\//, inject: false });
 await open(SY);
 await found(SY, 'Symbolia');
 const toCz = async () => { await czSection(SY, 'y'); await SY.waitForSelector('#cz-sym-form'); };
@@ -1116,7 +1116,7 @@ await SY.ctx.close();
 
 /* ── 10e. the pace of edicts, and holiday mode ──────────────────────────── */
 // browser-only, so the test can move the clocks in the browser's copy of the nation
-const HM = await player('HM', { block: /\/vendor\/firebase\/|\/__\/firebase\//, inject: false });
+const HM = await player('HM', { block: /\/assets\/firebase\.|\/vendor\/firebase\/|\/__\/firebase\//, inject: false });
 await open(HM);
 await found(HM, 'Restford');
 const toSettings = async () => { await HM.evaluate(() => { location.hash = '#settings/edicts'; }); await HM.waitForSelector('#s-freq'); };
