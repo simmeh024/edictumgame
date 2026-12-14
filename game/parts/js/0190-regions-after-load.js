@@ -194,6 +194,17 @@ const caEach=f=>Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k=>[k
 /* what each part adds: the callable ops (the server refuses them outside the Forbidden Reach while the part is off) and the
    fields of a nation's record */
 const CA_OPS=caEach(()=>[]),CA_FIELDS=caEach(()=>[]);
+/* the feature groups, one lever each (#794): its name, the parts its features ship in, its callable ops. The keys are
+   stored in the switches' document (lv), so they never change */
+const CA_GROUPS=Object.freeze({
+  cb:Object.freeze({n:'Casus belli',parts:Object.freeze(['ca1']),ops:Object.freeze([])}),
+  camp:Object.freeze({n:'Campaigns',parts:Object.freeze(['ca2']),ops:Object.freeze([])}),
+  mkt:Object.freeze({n:'The market and aid',parts:Object.freeze(['ca4']),ops:Object.freeze([])}),
+  spy:Object.freeze({n:'Spies, leaks and bombing',parts:Object.freeze(['ca3','ca2']),ops:Object.freeze([])}),
+  dmg:Object.freeze({n:'Demolitions, floods and mines',parts:Object.freeze(['ca6']),ops:Object.freeze([])}),
+  fake:Object.freeze({n:'Forgery and interception',parts:Object.freeze(['ca3']),ops:Object.freeze([])})
+});
+const CA_LV_STATES=Object.freeze(['on','reach','off']);
 const caHas=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
 /* the switches from the document's data: only parts.<key> === true is on, anything else is off */
 function caPartsOf(data){const p=data&&typeof data==='object'&&data.parts&&typeof data.parts==='object'&&!Array.isArray(data.parts)?data.parts:null;
@@ -201,10 +212,21 @@ function caPartsOf(data){const p=data&&typeof data==='object'&&data.parts&&typeo
 /* whether a part is on in a region: always in the Forbidden Reach, elsewhere only with its switch on. An unknown part is off
    everywhere, so a misspelt key shows nothing rather than everything */
 function caOn(reg,part,parts=caLive()){if(!caHas(CA_PARTS,part))return false;return reg===CA_REG||(!!parts&&typeof parts==='object'&&caHas(parts,part)&&parts[part]===true);}
+/* the levers from the document's data: 'reach' (on in the Forbidden Reach alone) and 'off' (off everywhere) as written,
+   anything else (no key) on */
+function caLvOf(data){const l=data&&typeof data==='object'&&data.lv&&typeof data.lv==='object'&&!Array.isArray(data.lv)?data.lv:null;
+  return Object.freeze(Object.fromEntries(Object.keys(CA_GROUPS).map(g=>[g,l&&caHas(l,g)&&(l[g]==='reach'||l[g]==='off')?l[g]:'on'])));}
+/* whether a group's lever lets it run in a region (an unknown group: nowhere). Its features need their part on too:
+   draw one only when caHere(part) && caLvHere(group) */
+function caLvOpen(reg,group,lv=caLvLive()){if(!caHas(CA_GROUPS,group))return false;const s=lv&&typeof lv==='object'&&caHas(lv,group)?lv[group]:'on';return s==='off'?false:s==='reach'?reg===CA_REG:true;}
 /* ca-core end */
 /* the switches as this page last heard them, worked out again only when the document changes */
-const CA_SEEN={d:undefined,p:caPartsOf(null)};
-function caLive(){const d=typeof RCTRL==='object'&&RCTRL.states?RCTRL.states[CA_DOC]:undefined;if(d!==CA_SEEN.d){CA_SEEN.d=d;CA_SEEN.p=caPartsOf(d);}return CA_SEEN.p;}
+const CA_SEEN={d:undefined,p:caPartsOf(null),l:caLvOf(null)};
+function caLive(){const d=typeof RCTRL==='object'&&RCTRL.states?RCTRL.states[CA_DOC]:undefined;if(d!==CA_SEEN.d){CA_SEEN.d=d;CA_SEEN.p=caPartsOf(d);CA_SEEN.l=caLvOf(d);}return CA_SEEN.p;}
+/* the levers as this page last heard them, from the same document (in the Forbidden Reach, the Reach's own copy) */
+function caLvLive(){caLive();return CA_SEEN.l||caLvOf(null);}
+/* whether a group's lever lets it run for the nation on this page */
+function caLvHere(group){return caLvOpen(REG&&REG.id,group);}
 /* whether a part is on for the nation on this page (an observed region's, in observing and the player view) */
 function caHere(part){return caOn(REG&&REG.id,part);}
 /* Admin portal › Forbidden Reach: the switches, read only (the go-live switch that turns them on is part 0, PR 15), and
@@ -221,9 +243,9 @@ function caAdmSection(){
     <details class="ca-adm-by"><summary>Region by region: each part’s switch in the Forbidden Reach and the ${regs.length} real regions</summary>
     <p class="hint">The Forbidden Reach stays open until the last part ships, and every part goes live there first. A part turned on is on in every real region at once.</p>
     <div class="tbl-wrap"><table class="tbl ca-adm-m"><thead><tr><th scope="col">Region</th>${keys.map(k=>`<th scope="col"><abbr title="${esc(CA_PARTS[k])}">${k}</abbr></th>`).join('')}</tr></thead><tbody>
-    ${row(CA_REG,'The Forbidden Reach','always on: testing')}${regs.map(R=>row(R.id,R.name||R.id,'')).join('')}</tbody></table></div></details></section>`;
+    ${row(CA_REG,'The Forbidden Reach','always on: testing')}${regs.map(R=>row(R.id,R.name||R.id,'')).join('')}</tbody></table></div></details></section>`+(typeof caLvSection==='function'?caLvSection():'');
 }
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ca={CA_REG,CA_DOC,CA_PARTS,CA_OPS,CA_FIELDS,caPartsOf,caOn,caLive,caHere};}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ca={CA_REG,CA_DOC,CA_PARTS,CA_OPS,CA_FIELDS,CA_GROUPS,CA_LV_STATES,caPartsOf,caOn,caLive,caHere,caLvOf,caLvOpen,caLvLive,caLvHere};}catch(e){}
 function maintenanceView(){return `<div class="found maintenance"><header class="found-head"><span class="wordmark">Edictum</span></header><p class="eyebrow">${esc(REG.name)}</p><h1 class="display">${regMode(REG.id)==='coming_soon'?'Coming soon':'Region maintenance'}</h1><p class="lede" role="status">${regionMessage(REG.id)}</p><p>Your nation and its saved progress are kept. This page will reopen when the region is enabled.</p><div class="row"><button class="btn" data-act="region-recheck">Check again</button><button class="btn ghost" data-act="sup-new">Contact support</button></div><div class="side-foot maintenance-account"></div>${RCTRL.err?`<p class="err">${esc(RCTRL.err)}</p>`:''}</div>`;}
 /* a region's active players from summaries: saved since `since`, and saved before it but kept awake by a
    holiday after that save (holiday mode: e is the time the nation counts as active until). null if the

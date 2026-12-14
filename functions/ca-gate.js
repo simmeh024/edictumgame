@@ -16,7 +16,18 @@
        referee) call caGateOp before they dispatch, which refuses it (ca_off) outside the Forbidden Reach while the part
        is off. An op that is not registered costs nothing here: no read at all.
      - a field the update adds to a nation's record goes into CA_FIELDS under its part.
-     - a scheduled job, or any code that has the region at hand, asks caOn(reg, part, await caParts(db)). */
+     - a scheduled job, or any code that has the region at hand, asks caOn(reg, part, await caParts(db)).
+
+   The levers (#794): beside the part switches, one switch per feature group (casus belli, campaigns, the market and aid,
+   spies and leaks and bombing, demolitions and floods and mines, forgery and interception), so an admin can stop one
+   group without turning a whole part back. They are in the same document, lv {<group>: 'reach' | 'off'}: no key is on,
+   'reach' is on in the Forbidden Reach alone, 'off' is off everywhere, the Reach included. A group's features run only
+   where their part is on and their lever lets them (caLvOpen), so a lever is off until its part ships whatever it says.
+   Only the audited admin op writes them (functions/ca-levers.js), and copies them into the Reach's own database, whose
+   pages read the regions' status there.
+     - a callable op of a group goes into CA_GROUPS under it too (and into CA_OPS under its part): caGateOp then refuses
+       it (ca_lever) where its lever is off, after the part's own check;
+     - any other code asks caLvOpen(reg, group, await caLevers(db)), or caLever(db, reg, group), which refuses. */
 import { HttpsError } from 'firebase-functions/v2/https';
 import { defaultDb, dbName, DEFAULT_DB, isTestCaller } from './db.js';
 
@@ -50,10 +61,27 @@ const each = f => Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k =
 export const CA_OPS = each(() => []);
 export const CA_FIELDS = each(() => []);
 
+/* the feature groups, one lever each (#794): its name, the parts its features ship in, and the callable ops it adds (each
+   also under its part in CA_OPS). The keys are stored in the switches' document, so they never change: a group is added,
+   never renamed */
+export const CA_GROUPS = Object.freeze({
+  cb: Object.freeze({ n: 'Casus belli', parts: Object.freeze(['ca1']), ops: Object.freeze([]) }),
+  camp: Object.freeze({ n: 'Campaigns', parts: Object.freeze(['ca2']), ops: Object.freeze([]) }),
+  mkt: Object.freeze({ n: 'The market and aid', parts: Object.freeze(['ca4']), ops: Object.freeze([]) }),
+  spy: Object.freeze({ n: 'Spies, leaks and bombing', parts: Object.freeze(['ca3', 'ca2']), ops: Object.freeze([]) }),
+  dmg: Object.freeze({ n: 'Demolitions, floods and mines', parts: Object.freeze(['ca6']), ops: Object.freeze([]) }),
+  fake: Object.freeze({ n: 'Forgery and interception', parts: Object.freeze(['ca3']), ops: Object.freeze([]) }),
+});
+/* a lever's three states: on (no key in the document), on in the Forbidden Reach alone, off everywhere */
+export const CA_LV_STATES = Object.freeze(['on', 'reach', 'off']);
+
 const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 /* the part an op belongs to, or '' for every op that is not part of the update */
 const OP_PART = new Map(Object.entries(CA_OPS).flatMap(([part, ops]) => ops.map(op => [op, part])));
 export const caPartOf = op => OP_PART.get(op) || '';
+/* the group an op belongs to, or '' */
+const OP_GROUP = new Map(Object.entries(CA_GROUPS).flatMap(([g, x]) => x.ops.map(op => [op, g])));
+export const caGroupOf = op => OP_GROUP.get(op) || '';
 
 /* the switches from the document's data: only parts.<key> === true is on, anything else is off */
 export function caPartsOf(data) {
@@ -66,18 +94,35 @@ export function caOn(reg, part, parts) {
   if (!has(CA_PARTS, part)) return false;
   return reg === CA_REG || (!!parts && typeof parts === 'object' && has(parts, part) && parts[part] === true);
 }
+/* the levers from the document's data: 'reach' and 'off' as written, anything else (no key) on */
+export function caLvOf(data) {
+  const l = data && typeof data === 'object' && data.lv && typeof data.lv === 'object' && !Array.isArray(data.lv) ? data.lv : null;
+  return Object.freeze(Object.fromEntries(Object.keys(CA_GROUPS).map(g => [g, l && has(l, g) && (l[g] === 'reach' || l[g] === 'off') ? l[g] : 'on'])));
+}
+/* whether a group's lever lets it run in a region: on, or on in the Forbidden Reach alone and this is the Reach. An unknown
+   group is off everywhere. Its features also need their part on (caOn): the lever only ever stops what the part allows.
+   The game's caLvOpen answers the same */
+export function caLvOpen(reg, group, lv) {
+  if (!has(CA_GROUPS, group)) return false;
+  const s = lv && typeof lv === 'object' && has(lv, group) ? lv[group] : 'on';
+  return s === 'off' ? false : s === 'reach' ? reg === CA_REG : true;
+}
 
 /* the switches, read at most every 30 seconds by an instance: a switch turned on reaches the server within that. They
    are the real world's, so they are read from (default) whoever calls (functions/db.js): given the Forbidden Reach's
    database, caParts reads (default)'s, and what it keeps is always theirs */
 const TTL = 30e3;
 let kept = null;
-export async function caParts(db, now = Date.now()) {
-  if (kept && now - kept.at < TTL) return kept.parts;
-  const s = await (dbName(db) === DEFAULT_DB ? db : defaultDb()).doc(CA_DOC).get();
-  kept = { at: now, parts: caPartsOf(s.exists ? s.data() : null) };
-  return kept.parts;
+async function switches(db, now) {
+  if (kept && now - kept.at < TTL) return kept;
+  const s = await (dbName(db) === DEFAULT_DB ? db : defaultDb()).doc(CA_DOC).get(), d = s.exists ? s.data() : null;
+  kept = { at: now, parts: caPartsOf(d), lv: caLvOf(d) };
+  return kept;
 }
+export async function caParts(db, now = Date.now()) { return (await switches(db, now)).parts; }
+/* the levers, from the same read of the same document as the switches (default's, whoever calls: the Reach's copy is
+   for its pages) */
+export async function caLevers(db, now = Date.now()) { return (await switches(db, now)).lv; }
 /* for the tests: forget the switches read */
 export function caForget() { kept = null; }
 
@@ -86,6 +131,11 @@ export async function caGate(db, reg, part) {
   if (!has(CA_PARTS, part)) throw new HttpsError('internal', 'Unknown part of the update.', { code: 'ca_part' });
   if (reg === CA_REG) return;
   if (!caOn(reg, part, await caParts(db))) throw new HttpsError('failed-precondition', 'That is not open yet.', { code: 'ca_off' });
+}
+/* refuses unless the group's lever lets it run in the region (#794) */
+export async function caLever(db, reg, group) {
+  if (!has(CA_GROUPS, group)) throw new HttpsError('internal', 'Unknown feature group.', { code: 'ca_group' });
+  if (!caLvOpen(reg, group, await caLevers(db))) throw new HttpsError('failed-precondition', 'That is switched off for now.', { code: 'ca_lever', group });
 }
 
 /* the caller's region: a Forbidden Reach test account's is the Forbidden Reach (its claim frt, part 0, PR 6), anyone
@@ -99,9 +149,15 @@ export async function caRegionOf(db, auth) {
 }
 
 /* every callable, before it dispatches: an op of the update is refused (ca_off) outside the Forbidden Reach while its
-   part is off. Any other op returns at once, having read nothing */
-export async function caGateOp(db, auth, op) {
-  const part = caPartOf(op);
+   part is off, and an op of a feature group (ca_lever) where its lever is off. Any other op returns at once, having read
+   nothing */
+export const caGateOpFor = (partOf, groupOf) => async function caGateOp(db, auth, op) {
+  const part = partOf(op);
   if (!part) return;
-  await caGate(db, await caRegionOf(db, auth), part);
-}
+  const reg = await caRegionOf(db, auth), group = groupOf(op);
+  await caGate(db, reg, part);
+  if (group) await caLever(db, reg, group);
+};
+/* built from the registries above; caGateOpFor lets a test run the same steps with an op of its own, before a group
+   registers one (test/ca-dark.test.mjs) */
+export const caGateOp = caGateOpFor(caPartOf, caGroupOf);
