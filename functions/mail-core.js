@@ -311,6 +311,20 @@ export function awayLetter(cfg, { to, nation, days, tok }) {
     html: page(cfg, { tone: 'away', icon: '&#x1F56F;&#xFE0F;', kicker: 'A gentle reminder', title, lead: `${days} days without a visit`, body, cta: { href: cfg.site, label: 'Take your seat again' }, foot: footFor(cfg, tok) }),
     text: `${title}\n\nIt has been ${days} days since your last visit. ${cfg.site}\nStop these letters: ${cfg.site}/mail?t=${tok}` };
 }
+/* the Almanac's reminders of the next day (functions/almanac.js, almMailDue; jobs/mail/run.mjs), for a player who
+   asked for them by post: what, when in their own time zone, and how soon */
+export function almanacLetter(cfg, { to, nation, items, tz, now, tok }) {
+  const title = items.length === 1 ? items[0].t : `${items.length} things coming up in your Almanac`;
+  const zone = (() => { try { return new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC' }) && (tz || 'UTC'); } catch { return 'UTC'; } })();
+  const when = a => new Intl.DateTimeFormat('en-GB', { timeZone: zone, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(a) + (zone === 'UTC' ? ' UTC' : '');
+  const soon = a => { const h = Math.round((a - now) / 3600000); return h < 1 ? 'within the hour' : `in ${h} hour${h === 1 ? '' : 's'}`; };
+  const body = p(`What is coming up for ${esc(nation || 'your nation')} in the next day, from the reminders you set in the Almanac.`)
+    + rows('calm', items.map(x => ['&#x1F514;', `<b>${esc(x.t)}</b><br><span style="color:#5d6f6b">${esc(when(x.a))}, ${esc(soon(x.a))}${x.l ? ' · ' + esc(x.l) : ''}</span>`]))
+    + p('<span style="font-size:15px;color:#5d6f6b">Ring or silence the bells in the Almanac (News and people). Its Reminders card chooses whether they come by post.</span>');
+  return { to, subject: title, unsub: `${cfg.site}/mail?t=${tok}`,
+    html: page(cfg, { tone: 'calm', icon: '&#x1F4C5;', kicker: 'From your Almanac', title, lead: items.length === 1 ? soon(items[0].a)[0].toUpperCase() + soon(items[0].a).slice(1) : 'In the next day', body, cta: { href: cfg.site + '/#almanac', label: 'Open the Almanac' }, foot: footFor(cfg, tok) }),
+    text: `${title}\n\n${items.map(x => `${when(x.a)} ${x.t}`).join('\n')}\n\n${cfg.site}/#almanac\nStop these letters: ${cfg.site}/mail?t=${tok}` };
+}
 /* dormant decay: the founder of a nation fading away, at FADE.warn days (jobs/mail/run.mjs); stage is the day of the
    warning, and the letters go in FADE.warn's order: before the land lapses, before the cities break away, the last call */
 export function fadeLetter(cfg, { to, nation, days, stage, at, tok }) {
