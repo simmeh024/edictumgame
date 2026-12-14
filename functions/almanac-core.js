@@ -87,3 +87,74 @@ export function almIcs(ev, { name, site, now }) {
   L.push('END:VCALENDAR');
   return L.map(fold).join('\r\n') + '\r\n';
 }
+
+/* ── round two (15 December 2026; docs/almanac.md, "Round two") ── */
+const SCOPES = ['nation', 'region', 'alliance', 'world', 'season'];
+/* the player's own dates: kept here with the reminders, so every device of the account has them. A date that repeats
+   keeps its first time; one that does not is dropped a month after it went by */
+export const ALM_OWN_MAX = 40, ALM_OWN_RP = ['', 'd', 'w', 'm', 'y'];
+export function almOwn(list, now) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set(), out = [];
+  for (const x of list.slice(0, ALM_OWN_MAX * 2)) {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) continue;
+    const i = typeof x.i === 'string' && /^[a-z0-9]{4,12}$/.test(x.i) ? x.i : '', t = almTxt(x.t, 80), at = Math.round(Number(x.at)), rp = ALM_OWN_RP.includes(x.rp) ? x.rp : '';
+    if (!i || !t || seen.has(i) || !Number.isSafeInteger(at) || at > now + 2 * 365 * DAY || at < now - (rp ? 5 * 365 : 30) * DAY) continue;
+    seen.add(i);
+    const l = almTxt(x.l, 120);
+    out.push({ i, t, at, ...(rp ? { rp } : {}), ...(l ? { l } : {}) });
+    if (out.length >= ALM_OWN_MAX) break;
+  }
+  return out;
+}
+/* the Edictum team's dates (the admin portal, Events › Almanac dates): a live stream, maintenance, an event on Discord, a
+   game update or anything else; at most ALM_WORLD_MAX, each with words, a time, perhaps an end and a link to Edictum's
+   own site, its Discord, YouTube or Twitch */
+export const ALM_WORLD_MAX = 20, ALM_WORLD_KINDS = ['stream', 'maint', 'discord', 'update', 'event'];
+const URL_HOST = /^(?:[a-z0-9-]+\.)*(?:edictumgame\.com|discord\.gg|discord\.com|youtube\.com|youtu\.be|twitch\.tv)$/i;
+export function almUrl(v) {
+  if (typeof v !== 'string' || !v || v.length > 300) return '';
+  try { const u = new URL(v.trim()); return u.protocol === 'https:' && URL_HOST.test(u.hostname) && !u.username && !u.password && !u.port ? u.href : ''; } catch { return ''; }
+}
+/* one of them made safe, or the reason it cannot be kept */
+export function almWorldOne(x, now) {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return { err: 'is not a date' };
+  const i = typeof x.i === 'string' && /^[a-z0-9]{4,12}$/.test(x.i) ? x.i : '', k = ALM_WORLD_KINDS.includes(x.k) ? x.k : '';
+  const t = almTxt(x.t, 80), l = almTxt(x.l, 160), at = Math.round(Number(x.at)), e = x.e == null || x.e === 0 ? 0 : Math.round(Number(x.e));
+  if (!i) return { err: 'has no id' };
+  if (!k) return { err: 'has no kind' };
+  if (!t) return { err: 'needs a title' };
+  if (!Number.isSafeInteger(at) || at < now - 7 * DAY || at > now + 400 * DAY) return { err: 'needs a time within the next year' };
+  if (e && (!Number.isSafeInteger(e) || e <= at || e > at + 14 * DAY)) return { err: 'ends before it starts, or more than 14 days after' };
+  const u = x.u ? almUrl(x.u) : '';
+  if (x.u && !u) return { err: 'has a link Edictum does not allow (https only: edictumgame.com, Discord, YouTube, Twitch)' };
+  return { o: { i, k, t, at, ...(l ? { l } : {}), ...(e ? { e } : {}), ...(u ? { u } : {}) } };
+}
+/* the whole list as the portal sends it: every date valid, one of each id, soonest first; those over a day gone are left out */
+export function almWorldIn(list, now) {
+  if (!Array.isArray(list) || list.length > ALM_WORLD_MAX * 2) return { err: `At most ${ALM_WORLD_MAX} dates.` };
+  const out = [], seen = new Set();
+  for (let j = 0; j < list.length; j++) {
+    const r = almWorldOne(list[j], now);
+    if (r.err) return { err: `Date ${j + 1} ${r.err}.` };
+    if (seen.has(r.o.i)) return { err: `Date ${j + 1} is there twice.` };
+    seen.add(r.o.i);
+    if ((r.o.e || r.o.at) > now - DAY) out.push(r.o);
+  }
+  if (out.length > ALM_WORLD_MAX) return { err: `At most ${ALM_WORLD_MAX} dates.` };
+  return { e: out.sort((p, q) => p.at - q.at) };
+}
+/* a date shared from the Almanac in a chat (functions/regionchat.js, rcCardIn; functions/alliances.js, alPost): its words,
+   its time and end, and, for the readers' own Almanacs, its key, scope and page. Each reader's game draws it */
+export function almCardIn(c, now) {
+  if (!c || typeof c !== 'object' || Array.isArray(c) || c.k !== 'alm') return null;
+  const t = almTxt(c.t, 100), at = Math.round(Number(c.at));
+  if (!t || !Number.isSafeInteger(at) || at < now - 3600000 || at > now + 400 * DAY) return null;
+  const o = { k: 'alm', t, at };
+  const e = Math.round(Number(c.e));
+  if (c.e != null && Number.isSafeInteger(e) && e > at && e < at + 60 * DAY) o.e = e;
+  if (typeof c.ky === 'string' && KEY.test(c.ky)) o.ky = c.ky;
+  if (typeof c.go === 'string' && PAGE.test(c.go)) o.go = c.go;
+  if (SCOPES.includes(c.sc)) o.sc = c.sc;
+  return o;
+}
