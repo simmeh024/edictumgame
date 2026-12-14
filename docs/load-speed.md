@@ -170,7 +170,9 @@ The working example is the Forbidden Reach's tester tools: the form is `game/laz
 it is shown in the admin portal or in the Reach; the game keeps the grants, the buttons that open it and the menu entry.
 The form is 6.5 KB of minified code (2.3 KB brotli) that no player downloads any more; game.js came out 0.8 KB
 brotli smaller, since it now holds the loader (about 1 KB brotli), which every later lazy page shares. The pattern
-pays off with Citadel Ares's pages, each far larger than this form.
+pays off with Citadel Ares's pages, each far larger than this form. The Mentor Desk's pages (`game/lazy/mentor.js`, 14
+December 2026) took 7.0 KB brotli out of game.js; the file is 38 KB minified (10.4 KB brotli), fetched only by the
+players who open Get help or the desk.
 
 ## Tests
 
