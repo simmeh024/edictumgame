@@ -70,6 +70,9 @@ check('Stop ignoring brings them all back', await until(async () => !(await B.$(
 // ── topic tools: bookmark, kept across a reload ──
 await B.click('.cbt-tl summary'); await B.click('.cbt-tl [data-act="cbt-bm"]');
 check('Bookmark is pressed', await until(async () => /✓ Bookmarked/.test(await text(B, '.cbt-tl'))));
+/* the button turns at once; the list is written a moment later, so the reload waits until the server has it
+   (a reload within those milliseconds failed this on CI once, 14 Dec) */
+check('the bookmark is kept for the account (cbMe)', await until(async () => { const d = await read('cbMe/' + uidB); return !!(d && d.fields && d.fields.bm && JSON.stringify(d.fields.bm).includes(tid)); }));
 /* the reload opens the topic again (its address); from there, the trail's Community Board link to the index */
 await B.reload(); await ready(B);
 await B.waitForSelector('.cb-post .cb-x', { timeout: 30000 });

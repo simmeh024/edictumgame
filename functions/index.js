@@ -83,6 +83,7 @@ import { FADE, fadeClock, fadeStage } from './fade-rules.js';
 import { caGateOp } from './ca-gate.js';
 import { caRegionOf } from './ca-gate.js';
 import { ledgerForget } from './ca-ledger.js';
+import { forcesForget } from './ca-forces.js';
 import { resolveRegion } from './ca-resolver.js';
 
 initializeApp();
@@ -503,8 +504,10 @@ async function forget(uid) {
   await Promise.all(['fadeHold/', 'fadeNote/'].map(c => db.doc(c + uid).delete().catch(() => {})));
   const ref = db.doc('armies/' + uid);
   await db.recursiveDelete(ref);
-  /* its army ledger (functions/ca-ledger.js, #789): a nation founded again starts with none */
+  /* its army ledger (functions/ca-ledger.js, #789) and its forces and public summary (functions/ca-forces.js, #790): a
+     nation founded again starts with none */
   await ledgerForget(db, uid);
+  await forcesForget(db, uid);
   const account = await db.doc('accountIdentity/' + uid).get();
   if (account.get('recoveryHash')) await db.doc('guestRecovery/' + account.get('recoveryHash')).delete();
   /* hw stays: the population a new record on this account may start from (functions/civic.js, createCap) */
