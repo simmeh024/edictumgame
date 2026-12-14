@@ -162,8 +162,12 @@ alone.
 
 ## Round two (15 December 2026)
 
-The owner picked ideas 1, 2, 3, 4, 5, 6, 8, 10 and 17 from a list of 25. They come in three PRs. The first adds own
-dates, the team's dates and sharing (`game/parts/js/2026-12-15-almanac-plus.js`, its CSS, `game/lazy/almadmin.js`).
+The owner picked ideas 1, 2, 3, 4, 5, 6, 8, 10 and 17 from a list of 25. They come in three PRs:
+
+- **Part 1** adds own dates, the team's dates and sharing (`game/parts/js/2026-12-15-almanac-plus.js`, its CSS,
+  `game/lazy/almadmin.js`).
+- **Part 2** adds alliance and region events with "I'll be there" (`game/parts/js/2026-12-15-almanac-rsvp.js`, its CSS,
+  `functions/almanac-events.js`).
 
 ### Your own dates
 
@@ -225,4 +229,36 @@ dates, the team's dates and sharing (`game/parts/js/2026-12-15-almanac-plus.js`,
   - a link to the page the date belongs to;
   - **Remind me**. If the reader's Almanac has the same row (by key), it rings that row's bell; otherwise it adds the
     date to the reader's own dates. A card already in the reader's Almanac says so instead.
+
+### Alliance and region events (part 2)
+
+- **Who posts:**
+  - In an alliance, those who pin its orders: the leader, the Second and the Herald.
+  - In a region, the Delegate and the cabinet (Vice-Delegate, Envoy, Herald) as the Assembly has them now.
+- **Where:** they use the Almanac's own form. **+ Add a date** shows **Who sees it** to anyone who may post: "Only me"
+  (a date of one's own), each alliance whose orders they may pin, or the region.
+- **The event:** words, a day, a time (five minutes to 90 days ahead) and an optional note of up to 160 characters. It
+  does not repeat. **Also post it in the alliance's channel / the region's chat** is ticked by default; it sends the
+  Almanac's card, whose key is the event's row.
+- **Edit** under the row changes or removes it. Removing asks twice, because everyone loses it. A changed event keeps
+  its answers.
+- **Rows:**
+  - Every member, or every nation of the region, sees the event under the alliance or the region.
+  - **I'll be there** answers; "✓ You'll be there" undoes it. The row counts who is going, with up to 12 names on
+    hover. Answering rings the row's bell.
+  - Kinds: `alev` (alliance events, on by default) and `rgev` (region events, off until answered).
+- **Storage:**
+  - `alliances/{aid}/priv/events {e, t}`, which only members read (the existing `priv` rule).
+  - `almRegion/{reg} {e, t}`, which anyone reads.
+  - Only the server writes either.
+  - Each event is `{i, t, l?, at, by, nm, ed?, p: {uid: t}}`, with at most 10 events per list and 1,000 answers per
+    event. Events over a day past are dropped at the next write.
+- **Ops (civic):**
+  - `alEvent {aid, i?, t, l?, at, del?}` (duty `pin`) and `alEventGo {aid, i, on}` (any member) (`functions/alliances.js`).
+  - `rgEvent {i?, t, l?, at, del?}` and `rgEventGo {i, on}` (`functions/almanac-events.js`), with the officers from
+    `regionOfficers` in `functions/civic.js`.
+  - The lists' rules are `almEvPut`, `almEvGo` and `almEvKeep` in `functions/almanac-core.js`.
+  - Each op returns the whole list, which the game keeps at once.
+- **Reading:** the game reads both 25 seconds after it connects, and again when the Almanac is open and its copy is
+  five minutes old. There is no listener.
 

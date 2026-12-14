@@ -1,0 +1,7 @@
+/* ───────── the Almanac, round two, part 2: alliance and region events (game/parts/js/2026-12-15-almanac-rsvp.js) ───────── */
+.alm-rsvp{font-weight:600}
+.alm-rsvp[aria-pressed="true"]{color:var(--up)}
+.alm-rsc{color:var(--ink-2);white-space:nowrap}
+.alm-ofg .alm-ofc{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:400;font-size:13px;color:var(--ink)}
+.alm-ofc input{margin:0}
+.alm-ofwho{margin:0;font-size:13px;color:var(--ink-2)}

@@ -19,7 +19,7 @@ import { AL_TYPES, AL_ACCESS, AL_RES, AL_PROJECTS, AL_LEVELS, AL_XP, AL_ALLY_MIN
   AL_RESERVE, AL_PINS, AL_PLAN, AL_MOTW_XP, AL_MERGE_SHARE } from './alliance-rules.js';
 import { Timestamp } from 'firebase-admin/firestore';
 import { SC_KEEP, SC_AL_MAX, SC_MSG, scDay, scContents, scTotal } from './supply-rules.js';
-import { almCardIn } from './almanac-core.js';
+import { almCardIn, almEvPut, almEvGo } from './almanac-core.js';
 
 /* Alliances, written only here (civic ops al*), so that an alliance outlives the nation that founded it.
      alliances/{aid}        {v, reg, name, tg?, mo, em, col, ac?, ar?, ty, acc, t, fd, ld, tyAt, mem, npc, iv, rq, xp, tt, tr, dn, pj, log}
@@ -1396,6 +1396,32 @@ async function alPlanJoin(db, who, d) {
     return { ok: true };
   });
 }
+/* the alliance's events in the Almanac (round two; alliances/{aid}/priv/events {e, t}, which only members read): those
+   who pin the channel's orders (the leader, the Second, the Herald) post, change and remove them; any member answers "I'll be there" (almanac-core.js almEvPut,
+   almEvGo) */
+async function alEvent(db, who, d) {
+  return db.runTransaction(async tx => {
+    const e = await eligibility(tx, who);
+    const { aid, A } = await load(tx, db, d); mayDo(A, who.uid, 'pin');
+    const ref = db.doc('alliances/' + aid + '/priv/events'), s = await tx.get(ref), now = Date.now();
+    const r = almEvPut(s.exists ? s.get('e') : [], d, who.uid, nameOf(e.saved), now);
+    if (r.err) refuse('al_event', r.err);
+    tx.set(ref, { e: r.e, t: now });
+    return { ok: true, i: r.i || '', e: r.e };
+  });
+}
+async function alEventGo(db, who, d) {
+  return db.runTransaction(async tx => {
+    await eligibility(tx, who, { linked: false });
+    const { aid, A } = await load(tx, db, d); need(A, who.uid, 'm');
+    const ref = db.doc('alliances/' + aid + '/priv/events'), s = await tx.get(ref), now = Date.now();
+    if (!s.exists) refuse('al_event', 'That event is over or gone.');
+    const r = almEvGo(s.get('e'), d.i, who.uid, d.on === true, now);
+    if (r.err) refuse('al_event', r.err);
+    tx.set(ref, { e: r.e, t: now });
+    return { ok: true, n: r.n, e: r.e };
+  });
+}
 /* the member of the week: named by the leader (or the Second for one away), once a week (Monday to Sunday, UTC); the
    first naming of a week earns the alliance AL_MOTW_XP renown, a change within it moves the week to the new member */
 const weekOf = t => Math.floor((t - 4 * DAY) / (7 * DAY));
@@ -1580,6 +1606,6 @@ async function mergeInto(tx, db, K, G, now) {
 }
 
 const OPS = { alFound, alEdit, alInvite, alUninvite, alRequest, alCancel, alAnswer, alLeave, alRemove, alRole, alDonate, alBuild, alPost, alReact, alPostDel, alTally, alMigrate, alPact, alPactAnswer, alPactEnd, alRival, alVote, alWear, alStudy, alRsStart, alRsGive,
-  alGrant, alAsk, alAskNo, alPin, alPlan, alPlanJoin, alMotw, alRevels, alBack, alMerge, alMergeAnswer, alMergeVote };
+  alGrant, alAsk, alAskNo, alPin, alPlan, alPlanJoin, alEvent, alEventGo, alMotw, alRevels, alBack, alMerge, alMergeAnswer, alMergeVote };
 export const isAllianceOp = op => Object.prototype.hasOwnProperty.call(OPS, op);
 export function alliance(db, who, d) { return OPS[d.op](db, who, d); }

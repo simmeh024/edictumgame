@@ -79,17 +79,22 @@ connect=(f=>async function(){const r=await f.apply(this,arguments);setTimeout(()
 const almPad=v=>String(v).padStart(2,'0');
 const almIsoDay=d=>`${d.getFullYear()}-${almPad(d.getMonth()+1)}-${almPad(d.getDate())}`,almHm=d=>`${almPad(d.getHours())}:${almPad(d.getMinutes())}`;
 almAddBtn=()=>`<button type="button" class="btn small alm-add" data-act="alm-own-new" aria-expanded="${!!(ALM.ed&&!ALM.ed.i)}">+ Add a date</button>`;
+/* the form's heading, a choice of who sees it and its last line (part 2, 2026-12-15-almanac-rsvp.js, adds events for an
+   alliance or the region: E.w) */
+function almFormHead(E){return E.i?'Change your date':'A date of your own';}
+function almFormWho(E){return '';}
+function almFormHint(E){return `Only you see your own dates. They are in your own time (${esc(almZone().txt)}), come with a bell, and reach your other devices too.`;}
 function almOwnForm(){
   const E=ALM.ed;if(!E)return '';
-  return `<section class="alm-card alm-of" aria-labelledby="alm-of-h"><h2 id="alm-of-h" class="alm-h2">${E.i?'Change your date':'A date of your own'}</h2>
-    <form class="alm-ofg" data-alm-form="own"><label class="alm-ofw">What<input class="input" id="alm-of-t" maxlength="80" required value="${esc(E.t)}" placeholder="Raise taxes again, a summit with a neighbour…"></label>
+  return `<section class="alm-card alm-of" aria-labelledby="alm-of-h"><h2 id="alm-of-h" class="alm-h2">${almFormHead(E)}</h2>
+    <form class="alm-ofg" data-alm-form="own"><label class="alm-ofw">What<input class="input" id="alm-of-t" maxlength="80" required value="${esc(E.t)}" placeholder="Raise taxes again, a summit with a neighbour…"></label>${almFormWho(E)}
     <label>Day<input class="input" type="date" id="alm-of-d" required value="${esc(E.d)}"></label>
     <label>Time<input class="input" type="time" id="alm-of-h" required value="${esc(E.h)}"></label>
-    <label>Repeat<select class="input" id="alm-of-rp">${ALM_RP.map(([k,l])=>`<option value="${k}"${E.rp===k?' selected':''}>${l}</option>`).join('')}</select></label>
-    <label class="alm-ofw">A note, if you like<input class="input" id="alm-of-l" maxlength="120" value="${esc(E.l)}"></label>
+    ${E.w?'':`<label>Repeat<select class="input" id="alm-of-rp">${ALM_RP.map(([k,l])=>`<option value="${k}"${E.rp===k?' selected':''}>${l}</option>`).join('')}</select></label>`}
+    <label class="alm-ofw">A note, if you like<input class="input" id="alm-of-l" maxlength="${E.w?160:120}" value="${esc(E.l)}"></label>
     ${E.err?`<p class="err alm-ofw" role="alert">${esc(E.err)}</p>`:''}
-    <p class="alm-ofb alm-ofw"><button type="submit" class="btn small">${E.i?'Save':'Add it'}</button><button type="button" class="btn ghost small" data-act="alm-own-x">Cancel</button>${E.i?`<button type="button" class="btn ghost small alm-del" data-act="alm-own-del" data-i="${esc(E.i)}">Remove it</button>`:''}</p>
-    <p class="hint alm-ofw">Only you see your own dates. They are in your own time (${esc(almZone().txt)}), come with a bell, and reach your other devices too.</p></form></section>`;
+    <p class="alm-ofb alm-ofw"><button type="submit" class="btn small"${E.busy?' disabled':''}>${E.i?'Save':'Add it'}</button><button type="button" class="btn ghost small" data-act="alm-own-x">Cancel</button>${E.i?`<button type="button" class="btn ghost small alm-del" data-act="${E.w?'alm-ev-del':'alm-own-del'}" data-i="${esc(E.i)}"${E.busy?' disabled':''}>Remove it</button>`:''}</p>
+    <p class="hint alm-ofw">${almFormHint(E)}</p></form></section>`;
 }
 almTop=(f=>function(now){return almOwnForm()+f.apply(this,arguments);})(almTop);
 /* the four cards at the top take the next time of a date that repeats, not four of it */
@@ -115,14 +120,18 @@ function almSharePanel(x){
 almRow=(f=>function(x,now){const h=f.apply(this,arguments);return ALM.share===x.k&&x.at>now?h+almSharePanel(x):h;})(almRow);
 /* the card a row becomes: its words and time; the key for the readers' own Almanacs (not for one of the player's own) */
 function almCardFrom(x){return {k:'alm',t:String(x.t).slice(0,100),at:x.at,...(x.ed?{}:{ky:x.k}),...(x.go&&x.go!=='almanac'?{go:x.go}:{}),sc:x.sc};}
+/* a card posted in a chat: the region's or the World chat (rc and its id) or an alliance's channel (al) */
+async function almPostCard(w,id,cd){const words='Almanac: '+cd.t;
+  if(w==='rc'){await rgcCivic({op:'rcPost',reg:id,x:words,cd,rk:rgwRank(),rkn:RK_MARK_VER});achPend('rch');}
+  else{await alReq({op:'alPost',aid:id,x:words,cd});achPend('rch');}
+}
 async function almShareSend(w,id,k){
   const x=(ALM.cache&&ALM.cache.r.ev||[]).find(e=>e.k===k);if(!x||ALM.shBusy)return;
-  const cd=almCardFrom(x),words='Almanac: '+cd.t;
+  const cd=almCardFrom(x);
   if(w==='cb'){almShareBoard(x);return;}
   ALM.shBusy=true;render();
   try{
-    if(w==='rc'){await rgcCivic({op:'rcPost',reg:id,x:words,cd,rk:rgwRank(),rkn:RK_MARK_VER});achPend('rch');}
-    else{await alReq({op:'alPost',aid:id,x:words,cd});achPend('rch');}
+    await almPostCard(w,id,cd);
     ALM.share='';toast(w==='al'?'Shared in your alliance’s channel.':id==='world'?'Shared in the World chat.':'Shared in the region’s chat.');
   }catch(e){toast(alErrText(e));}
   finally{ALM.shBusy=false;render();}
@@ -183,7 +192,7 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
 });
 document.addEventListener('input',e=>{const el=e.target;if(!ALM.ed||!el||!el.id||el.id.slice(0,7)!=='alm-of-')return;const f=el.id.slice(7);if(['t','d','h','rp','l'].includes(f))ALM.ed[f]=el.value;});
 document.addEventListener('change',e=>{const el=e.target;if(ALM.ed&&el&&el.id==='alm-of-rp')ALM.ed.rp=el.value;});
-document.addEventListener('submit',e=>{const fm=e.target;if(!fm||!fm.dataset||fm.dataset.almForm!=='own')return;e.preventDefault();const E=ALM.ed;if(!E||!S.nation)return;almOwnLoad();
+document.addEventListener('submit',e=>{const fm=e.target;if(!fm||!fm.dataset||fm.dataset.almForm!=='own')return;e.preventDefault();const E=ALM.ed;if(!E||!S.nation||E.w)return;almOwnLoad();
   const t=String(E.t||'').replace(/\s+/g,' ').trim().slice(0,80),m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(E.d||''),h=/^(\d{2}):(\d{2})$/.exec(E.h||'');
   const at=m&&h?new Date(+m[1],+m[2]-1,+m[3],+h[1],+h[2]).getTime():NaN,now=Date.now(),rp=['d','w','m','y'].includes(E.rp)?E.rp:'';
   E.err=!t?'Give it a few words.':!(at>0)?'Choose a day and a time.':!rp&&at<=now?'Choose a time still to come.':at>now+2*365*DAY?'Choose a day within the next two years.':!E.i&&ALM.own.length>=ALM_OWN_MAX?`You have ${ALM_OWN_MAX} dates of your own. Remove one first.`:'';

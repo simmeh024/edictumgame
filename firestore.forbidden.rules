@@ -515,6 +515,8 @@ service cloud.firestore {
     match /almCal/{key} { allow read, write: if frIn() && (false); }
     // the Edictum team's dates for every Almanac (functions/almanac.js, almWorldSave, an admin's op): every game reads it
     match /almWorld/{doc} { allow read: if frIn() && (true); allow write: if frIn() && (false); }
+    // a region's events in the Almanac, posted by its Delegate and cabinet, answered by its nations (functions/almanac-events.js)
+    match /almRegion/{reg} { allow read: if frIn() && (true); allow write: if frIn() && (false); }
     match /lnote/{id} { allow read, write: if frIn() && (false); }
 
     match /space/{uid} {
@@ -643,7 +645,8 @@ service cloud.firestore {
       match /chat/{pid} {
         allow read: if frIn() && (isAdmin() || signedIn() && request.auth.uid in get(/databases/$(database)/documents/alliances/$(aid)).data.mem);
       }
-      // a defence pact's war planner (functions/alliances.js alPlan): written only by the server, read by its members
+      // a defence pact's war planner (functions/alliances.js alPlan) and the alliance's Almanac events (alEvent): written
+      // only by the server, read by its members
       match /priv/{doc} {
         allow read: if frIn() && (isAdmin() || signedIn() && request.auth.uid in get(/databases/$(database)/documents/alliances/$(aid)).data.mem);
       }
