@@ -38,21 +38,23 @@
        again as well: a turn-back whose step failed is finished by running its steps again. Nothing is deleted by
        turning back, so a step only does what the old system needs to carry on (for ca1: the city slots its wars freed
        stay reserved for 48 hours, idea 441).
-   Turning a switch back within 48 hours (part 0, PR 15b, #778) is below the presses; the rollback export (PR 17, #779)
-   builds on what is recorded here. */
+   Turning a switch back within 48 hours (part 0, PR 15b, #778) is below the presses. The rollback export (PR 17, #779;
+   functions/ca-export.js) is made by each press just before its first switch goes on, and nothing goes live without it:
+   the emergency way back, which an admin restores below the parts live, within 48 hours. */
 import { createHash } from 'node:crypto';
 import { FieldValue } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { defaultDb } from './db.js';
 import { CA_PARTS, CA_DOC, caPartsOf, caForget } from './ca-gate.js';
 import { serverBuild } from './build-id.js';
+import { CA_X_LIVE, caExportMake, caExportsDue, caExportDelete, caExportList, caRestoreDry, caRestore } from './ca-export.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
 /* the presses, one document each, and the queue of those still to come; server only (no rule lets a client in) */
 export const CA_GO_COL = 'caGoLive';
 export const CA_GO_NEXT = CA_GO_COL + '/_next';
 /* the admin portal's ops (functions/admin.js, admins only). Not CA_OPS: they act on the real world, switch or no switch */
-export const CA_GO_OPS = Object.freeze(['caGoDry', 'caGoPress', 'caGoList', 'caGoCancel', 'caBackDry', 'caBack']);
+export const CA_GO_OPS = Object.freeze(['caGoDry', 'caGoPress', 'caGoList', 'caGoCancel', 'caBackDry', 'caBack', 'caRestoreDry', 'caRestore']);
 /* a press set for a time: at least a minute ahead (the clock's step), at most thirty days */
 export const CA_GO_MIN_AHEAD = 60e3;
 export const CA_GO_MAX_AHEAD = 30 * 864e5;
@@ -158,7 +160,7 @@ const auditNow = (db, e) => db.collection('adminAudit').doc().set({ ...e, outcom
 const partsName = parts => parts.join(', ');
 
 /* the press: the dry run again, then one press recorded, and run at once when it is for now */
-export async function caGoPress(db, actor, byName, data, { now = Date.now(), plans = CA_GOLIVE } = {}) {
+export async function caGoPress(db, actor, byName, data, { now = Date.now(), plans = CA_GOLIVE, xport } = {}) {
   const when = caGoWhen(data && data.at, now);
   const dry = await caGoDry(db, data, { now, plans });
   if (!dry.ok) throw refuse('These parts cannot go live: ' + dry.problems.join(' '), 'ca_not_ready', { problems: dry.problems });
@@ -177,14 +179,15 @@ export async function caGoPress(db, actor, byName, data, { now = Date.now(), pla
       reason: when ? `Set to go live at ${new Date(at).toISOString()}` : 'Put live now' });
   });
   if (was) return { id, ...pressOut(was), already: true };
-  if (!when) return { id, ...(await caGoRun(db, id, { now, plans })) };
+  if (!when) return { id, ...(await caGoRun(db, id, { now, plans, ...(xport ? { xport } : {}) })) };
   return { id, parts: dry.parts, at, state: 'scheduled' };
 }
 
 function pressOut(p) {
   return { kind: p.kind === 'back' ? 'back' : 'press', since: +p.since || 0, tries: +p.tries || 0,
     parts: Array.isArray(p.parts) ? p.parts : [], at: +p.at || 0, now: !!p.now, by: p.by || '', byName: p.byName || '', t: +p.t || 0, state: p.state || '',
-    runAt: +p.runAt || 0, doneAt: +p.doneAt || 0, results: Array.isArray(p.results) ? p.results : [], error: p.error || '', cancelledBy: p.cancelledBy || '', cancelledAt: +p.cancelledAt || 0 };
+    runAt: +p.runAt || 0, doneAt: +p.doneAt || 0, results: Array.isArray(p.results) ? p.results : [], error: p.error || '', cancelledBy: p.cancelledBy || '', cancelledAt: +p.cancelledAt || 0,
+    x: p.x && typeof p.x === 'object' ? { n: +p.x.n || 0, at: +p.x.at || 0, until: +p.x.until || 0 } : null };
 }
 /* takes a press out of the queue */
 function dequeue(tx, nx, nextRef, id, now) {
@@ -194,7 +197,7 @@ function dequeue(tx, nx, nextRef, id, now) {
 
 /* going live: runs a press once. Whoever comes second (a double press, the clock beside the admin's own call) finds it
    taken and does nothing */
-export async function caGoRun(db, id, { now = Date.now(), plans = CA_GOLIVE } = {}) {
+export async function caGoRun(db, id, { now = Date.now(), plans = CA_GOLIVE, xport = caExportMake } = {}) {
   const ref = db.doc(CA_GO_COL + '/' + id), nextRef = db.doc(CA_GO_NEXT);
   let p = null, go = false;
   await db.runTransaction(async tx => {
@@ -222,8 +225,16 @@ export async function caGoRun(db, id, { now = Date.now(), plans = CA_GOLIVE } = 
 
   const sw = await db.doc(CA_DOC).get(), on = caPartsOf(sw.exists ? sw.data() : null);
   const results = [];
-  let error = '';
-  for (const part of caGoParts(p.parts)) {
+  let error = '', x = null;
+  /* the rollback export (#779, functions/ca-export.js): every nation as it is, just before the first switch goes on, the
+     emergency way back. Not made when every part is on already, or one is not ready (nothing goes live then). If it fails,
+     nothing goes live */
+  const todo = caGoParts(p.parts).filter(k => !on[k]);
+  if (todo.length && todo.every(k => plans[k] && plans[k].ready === true)) {
+    try { x = await xport(db, id, p, { now }); }
+    catch (e) { error = `The rollback export failed (${text(String(e && e.message || e), 300)}), so nothing went live.`; results.push({ export: false, error }); }
+  }
+  for (const part of error ? [] : caGoParts(p.parts)) {
     if (on[part]) { results.push({ part, already: true }); continue; }
     const P = plans[part];
     /* checked again here: a press set for a time may meet a build in which its part is no longer ready */
@@ -248,25 +259,31 @@ export async function caGoRun(db, id, { now = Date.now(), plans = CA_GOLIVE } = 
   const end = Date.now(), state = error ? 'failed' : 'done';
   await db.runTransaction(async tx => {
     const nx = await tx.get(nextRef);
-    tx.update(ref, { state, doneAt: end, results, ...(error ? { error } : {}) });
+    tx.update(ref, { state, doneAt: end, results, ...(error ? { error } : {}), ...(x ? { x: { n: x.n, at: x.at, until: x.until } } : {}) });
     dequeue(tx, nx, nextRef, id, end);
     await auditOf(tx, db, { actor: p.by || '', action: error ? 'ca_golive_failed' : 'ca_golive_done', target: id, name: partsName(p.parts || []),
       reason: error || 'Live in the real regions', ...(error ? { outcome: 'failed' } : {}) });
   });
-  return { ...pressOut({ ...p, state, doneAt: end, results, error }) };
+  return { ...pressOut({ ...p, state, doneAt: end, results, error, ...(x ? { x } : {}) }) };
 }
 
-/* the clock (functions/haalesh-exile-clock.js), every minute: one read of the queue, and each press that has fallen due */
+/* the clock (functions/haalesh-exile-clock.js), every minute: the queue and the exports still kept, read in one trip;
+   each press that has fallen due, and each rollback export whose 48 hours are over, deleted (#779) */
 export async function caGoClock({ db = defaultDb(), now = Date.now(), plans = CA_GOLIVE } = {}) {
-  const nx = await db.doc(CA_GO_NEXT).get();
+  const [nx, xl] = await db.getAll(db.doc(CA_GO_NEXT), db.doc(CA_X_LIVE));
   const due = caGoQueue(nx.exists ? nx.data() : null).filter(e => e.at <= now);
-  if (!due.length) return { status: 'idle' };
+  const gone = [];
+  for (const id of caExportsDue(xl.exists ? xl.data() : null, now)) {
+    try { gone.push((await caExportDelete(db, id, { now })).id); }
+    catch (err) { console.error('ca-golive: the rollback export ' + id + ' was not deleted: ' + text(String(err && err.message || err), 300)); }
+  }
+  if (!due.length) return gone.length ? { status: 'deleted', deleted: gone } : { status: 'idle' };
   const ran = [];
   for (const e of due) {
     try { const r = await caGoRun(db, e.id, { now, plans }); ran.push({ id: e.id, state: r.state, already: !!r.already }); }
     catch (err) { ran.push({ id: e.id, state: 'error', error: text(String(err && err.message || err), 300) }); }
   }
-  return { status: 'ran', ran };
+  return { status: 'ran', ran, ...(gone.length ? { deleted: gone } : {}) };
 }
 
 /* a press set for a time, cancelled before it goes live; or one that stopped half-way, marked failed */
@@ -328,6 +345,7 @@ export function caBackFacts(d, part) {
 }
 /* a turn-back whose steps are not finished: under way, or failed */
 const backBusy = b => !!b && (b.state === 'running' || b.state === 'failed');
+export const caBackBusy = backBusy;
 /* one whose steps may be run again: failed, or stopped half-way (its instance died) */
 const backAgain = (b, now) => !!b && (b.state === 'failed' || (b.state === 'running' && now - (+b.runAt || 0) > CA_GO_STALE));
 /* what a turn-back's confirmation must match: the part, its switch, when it went live, what the confirmation would do,
@@ -454,8 +472,10 @@ export async function caGoList(db) {
   const bs = offs.length ? await db.getAll(...offs.map(([, id]) => db.doc(CA_GO_COL + '/' + id))) : [];
   const again = offs.map(([part, id], i) => ({ part, id, b: bs[i].exists ? bs[i].data() : null })).filter(x => backBusy(x.b))
     .map(x => ({ part: x.part, id: x.id, state: x.b.state, can: backAgain(x.b, now) }));
+  /* the rollback exports still kept, newest first, and whether each can be restored (#779) */
+  const exports = await caExportList(db, { now, on });
   return { at: now, presses, switches: on, since: Object.fromEntries(KEYS.filter(k => Number(since[k]) > 0).map(k => [k, Number(since[k])])),
-    live, again, server: { build: serverBuild() } };
+    live, again, exports, server: { build: serverBuild() } };
 }
 
 /* the admin portal's ops (functions/admin.js, admins only), always on the real world's database */
@@ -465,9 +485,11 @@ export async function caGoAdmin(actor, data) {
   if (data.op === 'caGoList') return caGoList(db);
   if (data.op === 'caGoCancel') return caGoCancel(db, actor, data);
   if (data.op === 'caBackDry') return caBackDry(db, data);
-  if (data.op === 'caGoPress' || data.op === 'caBack') {
+  if (data.op === 'caRestoreDry') return caRestoreDry(db, data);
+  if (data.op === 'caGoPress' || data.op === 'caBack' || data.op === 'caRestore') {
     const [n] = await db.getAll(db.doc('nations/' + actor), { fieldMask: ['name'] });
     const name = n && n.exists ? text(n.get('name'), 80) : '';
+    if (data.op === 'caRestore') return caRestore(db, actor, name, data);
     return data.op === 'caBack' ? caBack(db, actor, name, data) : caGoPress(db, actor, name, data);
   }
   throw new HttpsError('invalid-argument', 'Unknown console request.');

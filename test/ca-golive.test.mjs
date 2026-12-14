@@ -6,7 +6,11 @@
 //   - the portal's section: the parts still dark, the dry run's verdict, one press button only when it can go live, a
 //     time typed in the portal's own zone, and the presses with a cancel for one that waits;
 //   - turning a part back (#778): its 48 hours from going live, what its confirmation must match, the code that never
-//     deletes, and the section's live parts, with Turn back… disabled once the server says the 48 hours are over.
+//     deletes, and the section's live parts, with Turn back… disabled once the server says the 48 hours are over;
+//   - the rollback export (#779): made before any switch goes on and nothing goes live without it, deleted by the clock
+//     after 48 hours, closed to every client; what a restore's confirmation must match; a restore never founds or brings
+//     back a deleted nation; and the section's exports, with Restore… only once the part is turned back, a dry run, and
+//     RESTORE typed before it goes.
 // What a press does to the databases (the dry run writes nothing, a press runs once, a time fires once, a cancellation
 // and a failure) is in test/ca-golive-admin.test.mjs, on the emulators.
 //   node --test test/ca-golive.test.mjs   (in npm run test:fx)
@@ -16,6 +20,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import * as SV from '../functions/ca-gate.js';
 import * as C from '../functions/ca-golive.js';
+import * as X from '../functions/ca-export.js';
 import { gameSource } from '../game/source.mjs';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -35,10 +40,12 @@ test('no part is ready and none has a step: this turns nothing on', () => {
 
 test('the go-live ops are the admin portal’s: after the admin check, and never gated', () => {
   for (const op of C.CA_GO_OPS) for (const k of KEYS) assert.ok(!SV.CA_OPS[k].includes(op), op + ' is not an op of the update');
-  assert.deepEqual([...C.CA_GO_OPS], ['caGoDry', 'caGoPress', 'caGoList', 'caGoCancel', 'caBackDry', 'caBack']);
+  assert.deepEqual([...C.CA_GO_OPS], ['caGoDry', 'caGoPress', 'caGoList', 'caGoCancel', 'caBackDry', 'caBack', 'caRestoreDry', 'caRestore']);
   const gl = read('functions/ca-golive.js');
   assert.match(gl, /if \(data\.op === 'caBackDry'\) return caBackDry\(db, data\);/);
   assert.match(gl, /return data\.op === 'caBack' \? caBack\(db, actor, name, data\) : caGoPress\(db, actor, name, data\);/);
+  assert.match(gl, /if \(data\.op === 'caRestoreDry'\) return caRestoreDry\(db, data\);/);
+  assert.match(gl, /if \(data\.op === 'caRestore'\) return caRestore\(db, actor, name, data\);/);
   const admin = read('functions/admin.js');
   assert.match(admin, /import \{ caGoAdmin, CA_GO_OPS \} from '\.\/ca-golive\.js';/);
   const at = admin.indexOf('if (CA_GO_OPS.includes(d.op)) return caGoAdmin(actor, d);');
@@ -48,7 +55,7 @@ test('the go-live ops are the admin portal’s: after the admin check, and never
   /* always the real world's database, whoever calls */
   assert.match(read('functions/ca-golive.js'), /export async function caGoAdmin\(actor, data\) \{\n {2}const db = defaultDb\(\);/);
   /* no client reads or writes the presses: no rule names them, in either database */
-  for (const f of ['firestore.rules', 'firestore.forbidden.rules']) assert.doesNotMatch(read(f), /caGoLive/, f);
+  for (const f of ['firestore.rules', 'firestore.forbidden.rules']) assert.doesNotMatch(read(f), /caGoLive|caExport|caxRows/, f);
 });
 
 test('the parts chosen: known, each once, in the gate’s order', () => {
@@ -91,8 +98,8 @@ test('the clock runs what falls due, and its failure stops no other clock', () =
   assert.match(clock, /import \{caGoClock\} from '\.\/ca-golive\.js';/);
   assert.match(clock, /const live=caGoClock\(\{now:at\}\)\.catch\(err=>/, 'at the minute the scheduler meant, never throwing');
   assert.match(clock, /Promise\.all\(\[runExileTimer\(db,\{settle:settleAssemblyRegion\}\),runGreywaterTide\(db\),reach,live\]\)/);
-  /* the queue alone is read each minute, and it is the real world's */
-  assert.match(read('functions/ca-golive.js'), /export async function caGoClock\(\{ db = defaultDb\(\), now = Date\.now\(\), plans = CA_GOLIVE \} = \{\}\) \{\n {2}const nx = await db\.doc\(CA_GO_NEXT\)\.get\(\);/);
+  /* the queue and the rollback exports still kept (#779) are read each minute, in one trip, and they are the real world's */
+  assert.match(read('functions/ca-golive.js'), /export async function caGoClock\(\{ db = defaultDb\(\), now = Date\.now\(\), plans = CA_GOLIVE \} = \{\}\) \{\n {2}const \[nx, xl\] = await db\.getAll\(db\.doc\(CA_GO_NEXT\), db\.doc\(CA_X_LIVE\)\);/);
 });
 
 test('the builder’s guide is written', () => {
@@ -104,6 +111,8 @@ test('the builder’s guide is written', () => {
   assert.match(s, /add what turning it back must do to `back`/);
   assert.match(d, /turn-back steps/);
   assert.match(d, /#778, turning a switch back within 48 hours \(built\)/);
+  /* and the rollback export (#779) */
+  assert.match(d, /#779, the rollback export \(built\)/);
 });
 
 /* ── turning a part back (#778) ── */
@@ -143,6 +152,81 @@ test('turning back deletes nothing, and turns the switch off before its steps ru
   assert.match(back, /if \(now > f\.until\) throw refuse\(`\$\{part\}’s 48 hours ended at \$\{utc\(f\.until\)\}\. It can no longer be turned back here\.`, 'ca_back_late'\);/);
 });
 
+/* ── the rollback export (#779) ── */
+test('the rollback export: a nation’s five documents, kept 48 hours, restored only with RESTORE typed', () => {
+  assert.equal(X.CA_X_KEEP, 48 * 3600e3);
+  assert.deepEqual([...X.CA_X_DOCS], ['nations', 'nationx', 'nationp', 'space', 'summaries'], 'the record first, then what a save writes beside it (functions/civic.js serverSave)');
+  assert.ok(Object.isFrozen(X.CA_X_DOCS));
+  assert.equal(X.CA_X_WORD, 'RESTORE');
+  assert.equal(X.caRowId('u1', 'nationx'), 'u1~nationx');
+  const id = 'g' + 'a'.repeat(19);
+  assert.equal(X.caExportId(id), id);
+  for (const v of [undefined, '', 'b' + 'a'.repeat(19), 'g' + 'a'.repeat(18), '_live', 'g' + 'A'.repeat(19)]) assert.throws(() => X.caExportId(v), e => e.details.code === 'ca_export', String(v));
+  /* the clock deletes each in the minute its 48 hours are over, to the millisecond */
+  const live = { x: { [id]: 5000, ['g' + 'b'.repeat(19)]: 9000, junk: 1, ['g' + 'c'.repeat(19)]: 'soon' } };
+  assert.deepEqual(X.caExportsDue(live, 4999), []);
+  assert.deepEqual(X.caExportsDue(live, 5000), [id]);
+  assert.deepEqual(X.caExportsDue(live, 9000), [id, 'g' + 'b'.repeat(19)]);
+  assert.deepEqual(X.caExportsDue(null, 9000), []);
+});
+
+test('what a restore’s confirmation would do, and what it must match', () => {
+  const now = 10 * 3600e3, ready = { state: 'ready' };
+  assert.equal(X.caRestoreMode(ready, now), 'restore');
+  assert.equal(X.caRestoreMode({ state: 'making' }, now), '');
+  assert.equal(X.caRestoreMode({ state: 'failed' }, now), '');
+  assert.equal(X.caRestoreMode({ ...ready, restore: { state: 'done' } }, now), '');
+  assert.equal(X.caRestoreMode({ ...ready, restore: { state: 'failed' } }, now), 'again');
+  assert.equal(X.caRestoreMode({ ...ready, restore: { state: 'running', runAt: now - C.CA_GO_STALE } }, now), '', 'running: wait');
+  assert.equal(X.caRestoreMode({ ...ready, restore: { state: 'running', runAt: now - C.CA_GO_STALE - 1 } }, now), 'again', 'stopped half-way');
+  const d = { id: 'g' + 'a'.repeat(19), mode: 'restore', state: 'ready', restore: null, parts: ['ca1'], on: { ca1: false }, pending: [''], backBusy: [''], done: 0,
+    at: 1, left: 9, back: 300, gone: 2, fresh: 5, paid: 3, n: 302 };
+  const base = X.caRestoreDigest(d);
+  /* the counts move as players play and pay: not in it */
+  assert.equal(X.caRestoreDigest({ ...d, at: 2, left: 1, back: 299, gone: 3, fresh: 9, paid: 4 }), base);
+  for (const o of [{ mode: 'again' }, { on: { ca1: true } }, { pending: ['g' + 'b'.repeat(19)] }, { backBusy: ['b' + 'c'.repeat(19)] }, { done: 4 }, { restore: { state: 'failed', tries: 1 } }, { id: 'g' + 'd'.repeat(19) }])
+    assert.notEqual(X.caRestoreDigest({ ...d, ...o }), base, JSON.stringify(o));
+});
+
+test('the export is made before any switch goes on, and nothing goes live without it', () => {
+  const s = read('functions/ca-golive.js');
+  const run = s.slice(s.indexOf('export async function caGoRun('), s.indexOf('/* the clock (functions/haalesh-exile-clock.js)'));
+  const xi = run.indexOf('try { x = await xport(db, id, p, { now }); }'), on = run.indexOf('await db.doc(CA_DOC).set({ parts: { [part]: true }');
+  assert.ok(xi > 0 && on > xi, 'the export first, then the switches');
+  assert.ok(run.indexOf('for (const s of P.steps)') > xi, 'and before the go-live steps, which may change the nations');
+  assert.match(run, /catch \(e\) \{ error = `The rollback export failed \(\$\{text\(String\(e && e\.message \|\| e\), 300\)\}\), so nothing went live\.`;/);
+  assert.match(run, /for \(const part of error \? \[\] : caGoParts\(p\.parts\)\) \{/, 'a failed export: no part goes live');
+  assert.match(run, /if \(todo\.length && todo\.every\(k => plans\[k\] && plans\[k\]\.ready === true\)\)/, 'none when there is nothing to put live');
+  /* the clock: the queue and the exports still kept, in one trip, and each export due deleted */
+  const clock = s.slice(s.indexOf('export async function caGoClock('), s.indexOf('/* a press set for a time, cancelled'));
+  assert.match(clock, /const \[nx, xl\] = await db\.getAll\(db\.doc\(CA_GO_NEXT\), db\.doc\(CA_X_LIVE\)\);/);
+  assert.match(clock, /for \(const id of caExportsDue\(xl\.exists \? xl\.data\(\) : null, now\)\)/);
+  /* the export's code never writes the switches */
+  const x = read('functions/ca-export.js');
+  assert.doesNotMatch(x, /\.(set|update|create)\(db\.doc\(CA_DOC\)|doc\(CA_DOC\)\)?\.(set|update)/, 'the restore leaves the switches alone: a part is turned back first');
+  /* a TTL as the backstop, and the copies' contents not indexed */
+  const ix = JSON.parse(read('firestore.indexes.json')).fieldOverrides;
+  for (const [g, f] of [['caExport', 'exp'], ['caxRows', 'exp']]) assert.ok(ix.some(o => o.collectionGroup === g && o.fieldPath === f && o.ttl === true), g + '.' + f + ' TTL');
+  assert.ok(ix.some(o => o.collectionGroup === 'caxRows' && o.fieldPath === 'd' && Array.isArray(o.indexes) && !o.indexes.length));
+});
+
+test('a restore puts back each nation in a transaction of its own, never founds one, and leaves a deleted one deleted', () => {
+  const x = read('functions/ca-export.js');
+  const one = x.slice(x.indexOf('async function restoreOne('), x.indexOf('/* the confirmation:'));
+  const gone = one.indexOf("if (!cur5[0].exists) { tx.update(kept[0].ref, { r: t, gone: true }); return 'gone'; }");
+  assert.ok(gone > 0 && one.indexOf('tx.set(') > gone, 'a nation deleted since is not written back');
+  assert.match(one, /rev: \(Number\(cur\.rev\) \|\| 0\) \+ 1, ts: FieldValue\.serverTimestamp\(\)/, 'one revision past the one it holds now');
+  assert.match(one, /if \(kept\[0\]\.get\('r'\)\) return 'done';/, 'run again, a nation already put back is left alone');
+  /* the purchases since, from the billing records, which it never writes */
+  assert.match(x, /const \{ shopResettle \} = await import\('\.\/shop\.js'\);/);
+  assert.deepEqual(x.match(/doc\('(shop|finery)[A-Za-z]*\//g), ["doc('shopTx/"], 'one billing record named, and only read');
+  assert.match(x, /db\.getAll\(\.\.\.txns\.slice\(i, i \+ 100\)\.map\(t => db\.doc\('shopTx\/' \+ t\)\), \{ fieldMask: \['uid', 'payer'\] \}\)/);
+  assert.match(read('functions/shop.js'), /export async function shopResettle\(uid\) \{\n {2}return settle\(await settings\(false\), uid\);\n\}/);
+  /* the 48 hours checked again inside the confirmation's own transaction */
+  assert.match(x, /if \(now > \(\+X\.until \|\| 0\)\) throw refuse\(`Its 48 hours ended \$\{utc\(\+X\.until \|\| 0\)\}: it can no longer be restored\.`, 'ca_restore_late'\);/);
+  assert.match(x, /if \(text\(data && data\.word, 20\) !== CA_X_WORD\) throw bad/);
+});
+
 /* ── the portal's section ── */
 const PART = cut('/* ───────── The go-live switch (docs/forbidden-reach.md › 15', "if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.cag=");
 function page(o = {}) {
@@ -157,7 +241,7 @@ function page(o = {}) {
     document: { addEventListener: (k, f) => { heard[k] = f; }, getElementById: () => null },
     window: {}, caAdmSection: () => '<section>switches</section>', go: () => {}, Date, Intl, Math, Number, Object, Array, Set, Map, String, JSON
   });
-  vm.runInContext(PART.replace(/^const /gm, 'var ') + '\nthis.X={CAG,cagSection,cagZoneMs,cagZoneInput,cagOffset,cagDryView,cagPressRow,cagLiveView,cagBackView};', c);
+  vm.runInContext(PART.replace(/^const /gm, 'var ') + '\nthis.X={CAG,cagSection,cagZoneMs,cagZoneInput,cagOffset,cagDryView,cagPressRow,cagLiveView,cagBackView,cagExportsView,cagRestoreView};', c);
   return { c, X: c.X, calls, timers, heard };
 }
 const dryOf = (o = {}) => ({ at: 1, parts: ['ca1'], ok: true, problems: [], digest: 'abc', server: { build: 'b1' },
@@ -343,6 +427,97 @@ test('the turn-back’s dry run: one confirmation, offered only when it can go a
   await click('cag-bk-go');
   assert.equal(X.CAG.bk.dry, null, 'a dry run that no longer matches is put away');
   assert.match(X.CAG.bk.err, /changed since the dry run/);
+});
+
+const XID = 'g' + '7'.repeat(19);
+const xOf = (o = {}) => ({ id: XID, parts: ['ca1'], at: Date.UTC(2027, 1, 28, 18), done: 0, until: Date.UTC(2027, 2, 2, 18), left: 20 * 3600e3, open: true, n: 331, docs: 1500,
+  state: 'ready', stale: false, error: '', restore: null, mode: 'restore', live: [], can: true, ...o });
+test('rollback exports: Restore… once the part is turned back, within its 48 hours', () => {
+  const { X } = page();
+  X.CAG.list = { at: 5, presses: [], live: [], again: [], exports: [] };
+  let h = X.cagSection();
+  assert.match(h, /<h3 class="h3" id="cag-x-h">Rollback exports<\/h3>/);
+  assert.match(h, /Just before a part goes live, every nation is exported\. Restoring an export puts every nation back as it was then, undoing everything players did since; purchases are kept\. It is the emergency way back, once the part is turned back\. Each export is deleted 48 hours after it was made\./);
+  assert.match(h, /id="cag-none-x">No rollback export is kept\./);
+  assert.ok(h.indexOf('id="cag-live-h"') < h.indexOf('id="cag-x-h"') && h.indexOf('id="cag-x-h"') < h.indexOf('id="cag-log-h"'), 'below the parts live, above the presses');
+  X.CAG.list.exports = [xOf()];
+  h = X.cagSection();
+  assert.match(h, new RegExp(`data-cag-x="${XID}"><td>T${Date.UTC(2027, 1, 28, 18)} \\(2027-02-28 18:00 UTC\\)</td><td><code>ca1</code></td><td class="num">331</td>`));
+  assert.match(h, /2027-03-02 18:00 UTC\)<br><span class="hint">20 h 0 min left/);
+  assert.match(h, new RegExp(`data-act="cag-rs-dry" data-id="${XID}">Restore…</button></td>`));
+  /* still live: turned back first */
+  h = X.cagExportsView({ exports: [xOf({ live: ['ca1'], can: false })] });
+  assert.match(h, new RegExp(`data-id="${XID}" disabled>Restore…</button><br><span class="hint">Turn ca1 back first\\.`));
+  h = X.cagExportsView({ exports: [xOf({ open: false, left: 0, can: false })] });
+  assert.match(h, /disabled>Restore…<\/button><br><span class="hint">Its 48 hours are over\./);
+  assert.doesNotMatch(h, /left<\/span>/);
+  /* restored, being made, failed, stopped: the words and no button */
+  h = X.cagExportsView({ exports: [xOf({ mode: '', can: false, restore: { state: 'done', doneAt: 9, byName: 'Lévice', put: 300 } })] });
+  assert.match(h, /Restored T9 by Lévice: 300 nations put back\./);
+  assert.doesNotMatch(h, /data-act=/);
+  assert.match(X.cagExportsView({ exports: [xOf({ state: 'making', mode: '', can: false })] }), /Being made now\./);
+  assert.match(X.cagExportsView({ exports: [xOf({ state: 'making', stale: true, mode: '', can: false })] }), /Stopped before it was finished: it cannot be restored\./);
+  assert.match(X.cagExportsView({ exports: [xOf({ state: 'failed', error: 'quota', mode: '', can: false })] }), /Failed before it was finished: it cannot be restored\. \(quota\)/);
+  assert.match(X.cagExportsView({ exports: [xOf({ mode: '', can: false, restore: { state: 'running' } })] }), /Being restored now\./);
+  h = X.cagExportsView({ exports: [xOf({ mode: 'again', restore: { state: 'failed', put: 120 } })] });
+  assert.match(h, /Its restore failed before it was finished\.<\/span><br><button[^>]*data-act="cag-rs-dry"[^>]*>Run the restore again…/);
+});
+
+test('the restore’s dry run, then RESTORE typed before it goes', async () => {
+  const made = Date.UTC(2027, 1, 28, 18), until = made + 48 * 3600e3;
+  const dry = (o = {}) => ({ at: 7, id: XID, parts: ['ca1'], on: { ca1: false }, made, until, left: 3 * 3600e3, state: 'ready', mode: 'restore', restore: null, n: 331, docs: 1500,
+    back: 329, gone: 2, done: 0, fresh: 4, paid: 3, pending: [''], backBusy: [''], problems: [], ok: true, digest: 'r1', ...o });
+  const answers = [];
+  const { X, heard, calls } = page({ answer: () => answers.shift() || {} });
+  X.CAG.list = { at: 5, presses: [], live: [], again: [], exports: [xOf()] };
+  const click = (act, id = '') => heard.click({ target: { closest: () => ({ dataset: { act, id } }) } });
+  answers.push(dry());
+  await click('cag-rs-dry', XID);
+  assert.equal(JSON.stringify(calls.at(-1)), JSON.stringify({ op: 'caRestoreDry', id: XID }));
+  let h = X.cagSection();
+  assert.match(h, new RegExp(`Restore the export of T${made} · dry run · T7`));
+  assert.match(h, /Nothing was changed/);
+  assert.match(h, /Made T\d+ \(2027-02-28 18:00 UTC\), just before <code>ca1<\/code> went live\./);
+  assert.match(h, /Can be restored until T\d+ \(2027-03-02 18:00 UTC\) \(3 h 0 min left\)/);
+  assert.match(h, /<b>329<\/b> nations would be put back as they were then\. Everything their players did since is undone, and every open page takes the restored nation as its newest save\./);
+  assert.match(h, /2 nations were deleted since, and stay deleted\./);
+  assert.match(h, /4 nations were founded since, and are kept as they are\./);
+  assert.match(h, /3 accounts paid since: what they bought is kept, and worked out again from the billing records\./);
+  assert.match(h, /class="cag-warn" role="note"><p>The emergency way back\. Turning a part back keeps everyone’s progress; a restore does not\./);
+  assert.doesNotMatch(h, /put back already/);
+  assert.match(h, /id="cag-rs-ask" data-act="cag-rs-ask">Restore…</);
+  assert.doesNotMatch(h, /cag-rs-go/, 'asked before it goes');
+  await click('cag-rs-ask');
+  h = X.cagSection();
+  assert.match(h, /<label for="cag-rs-word">Type <b>RESTORE<\/b> to put every nation back as it was T\d+ \(2027-02-28 18:00 UTC\)<\/label>/);
+  assert.match(h, /id="cag-rs-go" data-act="cag-rs-go" disabled>Restore every nation</, 'not until the word is typed');
+  /* a click on the disabled button (or a word not quite right) sends nothing */
+  heard.input({ target: { id: 'cag-rs-word', value: 'restore' } });
+  const before = calls.length;
+  await click('cag-rs-go');
+  assert.equal(calls.length, before, 'restore in small letters is not the word');
+  heard.input({ target: { id: 'cag-rs-word', value: ' RESTORE ' } });
+  assert.match(X.cagSection(), /id="cag-rs-go" data-act="cag-rs-go">Restore every nation</);
+  answers.push({ id: XID, restore: { state: 'done', put: 329 } }, { at: 9, presses: [], live: [], again: [], exports: [] });
+  await click('cag-rs-go');
+  assert.equal(JSON.stringify(calls.slice(-2)), JSON.stringify([{ op: 'caRestore', id: XID, digest: 'r1', word: 'RESTORE' }, { op: 'caGoList' }]), 'the digest read, the word, then the list again');
+  assert.equal(X.CAG.rs, null);
+  /* what stands in the way: the reasons, no button */
+  X.CAG.rs = { id: XID, dry: dry({ ok: false, on: { ca1: true }, problems: ['ca1 is still on in the real regions. Turn it back first (Live in the real regions › Turn back…).'] }), ask: false, err: '', word: '' };
+  h = X.cagSection();
+  assert.match(h, /This export cannot be restored:<\/p><ul><li>ca1 is still on in the real regions\. Turn it back first/);
+  assert.doesNotMatch(h, /cag-rs-ask|cag-rs-go/);
+  /* a restore that stopped: run again, what was put back already said */
+  X.CAG.rs = { id: XID, dry: dry({ mode: 'again', done: 120, back: 209, restore: { state: 'failed' } }), ask: true, err: '', word: 'RESTORE' };
+  h = X.cagSection();
+  assert.match(h, /120 put back already by the restore that failed; they are not put back twice\./);
+  assert.match(h, /data-act="cag-rs-go">Run the restore again</);
+  /* a refusal keeps the panel open with the reason; a dry run that no longer matches is put away */
+  answers.push(Promise.reject(Object.assign(new Error('Something changed since the dry run. Run it again and read it before you restore.'), { code: 'ca_changed' })), { at: 9, presses: [], live: [], again: [], exports: [] });
+  await click('cag-rs-go');
+  assert.equal(X.CAG.rs.dry, null);
+  assert.match(X.CAG.rs.err, /changed since the dry run/);
+  assert.equal(X.CAG.rs.word, '', 'typed again for the next confirmation');
 });
 
 test('the section sits below the switches, on the Forbidden Reach page alone', () => {

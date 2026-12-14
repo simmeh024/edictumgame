@@ -1337,7 +1337,7 @@ tag, their filter and their statuses. Both are done.
   - Outside the Forbidden Reach, the bug report is unchanged (the gate's checks).
 - **Depends on** 6, 7. Behind the gate.
 
-### 15. The go-live switch (#777 and #778 built; #779 next)
+### 15. The go-live switch (#777 and #778 built; the rollback export, #779, in 16)
 
 **#777, the go-live button with a dry run (built).** The machinery, which turns nothing on by itself:
 
@@ -1357,8 +1357,9 @@ tag, their filter and their statuses. Both are done.
   if its digest no longer matches the one the admin read. The digest covers the parts, their switches, whether each is
   ready, its steps, their verdicts, any press waiting and each part's last turn-back. It leaves out the nation counts, which change every few
   minutes.
-- **Going live** (`caGoRun`). For each part, in the gate's order: its steps, then its switch (`parts.<key>: true`,
-  `since.<key>`, `t`), written beside the switches already on. A press runs once:
+- **Going live** (`caGoRun`). First the rollback export of every nation (#779, section 16): if it fails, nothing goes
+  live. Then for each part, in the gate's order: its steps, then its switch (`parts.<key>: true`, `since.<key>`, `t`),
+  written beside the switches already on. A press runs once:
   - a transaction takes it from `scheduled` to `running`, so a double click, a request sent again, and the clock
     arriving beside the admin's own call all find it taken;
   - a part already on is left as it is;
@@ -1427,12 +1428,13 @@ one that keeps everyone's progress.
   - The browser suite `forbidden-region` checks the section's Live in the real regions on the admin's page.
 
 **Left to other issues.**
+- The old army fields are removed a week after go-live, in a PR of their own (section 16).
 - Wars running at go-live pause for 12 hours: 1e-08, the one pause rule, which registers it as a go-live step of `ca1`.
 - What turning `ca1` back must do for the old system (the freed city slots kept for 48 hours, idea 441): its turn-back
   steps, in `ca1`'s go-live issue (1f-18), once the systems that free them exist.
 - What each part does to the nations at go-live (Muster Day and so on): each part's own go-live issue.
 
-### 16. The rollback export and the cleanup (#779)
+### 16. The rollback export and the cleanup (#779 built; the cleanup next)
 
 - **Scope.**
   - An export of every nation just before the switch, with an admin restore (dry run first, audited).
@@ -1440,6 +1442,71 @@ one that keeps everyone's progress.
   - The old army fields are removed a week later, in a PR of their own.
 - **Acceptance.** A restore in the emulators brings back the exact records, and the export is gone after 48 hours.
 - **Depends on** 15.
+
+**#779, the rollback export (built).** Ideas 358, 359 and 441: the second way back, for an emergency only. The first,
+turning a switch back (#778), keeps everyone's progress; this one does not.
+
+- **The export** (`functions/ca-export.js`, `caExportMake`). Each press makes one, just before its first switch goes
+  on and before any go-live step runs. If it fails, nothing goes live: the press fails (`ca_export_failed`,
+  `ca_golive_failed`), and the half-made export is deleted in the clock's next minute. A press whose parts are all on
+  already, or not ready, makes none.
+  - Every nation in the real regions: its five documents (`nations/`, `nationx/`, `nationp/`, `space/`,
+    `summaries/`), each exactly as it is, in `caExport/{press}/caxRows/{uid}~{collection}`.
+  - A nation's five are read together, in pages of 100 nations, each page at one moment (a read-only transaction). A
+    record and its private halves therefore always agree (`xt`, `pt`).
+  - `caExport/{press}` holds the parts, who pressed, when (`at`), the end of its 48 hours (`until`), how many nations
+    and documents, and its state (`making`, `ready` or `failed`).
+  - It is logged (`ca_export_made`), and the press records what it exported (`x`).
+- **Admins only.** No rule lets a client read or write `caExport` or its rows, admins included
+  (`test/ca-rules.test.mjs`). Admins see the exports only through the console.
+- **Deleted after 48 hours**, whatever its state:
+  - the every-minute clock reads `caExport/_live` beside the press queue, in one trip. In the minute an export's 48 hours
+    end, it deletes the export and every row (`ca_export_deleted`);
+  - Firestore's TTL on `exp` is the backstop;
+  - point-in-time recovery (7 days) stays behind both ways back. The privacy page's promise holds: what a player deletes
+    is gone from every backup within 14 days.
+- **Where.** Admin portal › Forbidden Reach › Put a part live › Rollback exports, below Live in the real regions.
+  - Each export shows when it was made, its parts, how many nations, and when it is deleted.
+  - **Restore…** is offered only once each of its parts is off. A part still live shows "Turn ca1 back first." After 48
+    hours the button is disabled.
+  - Ops `caRestoreDry` and `caRestore`, admins only, through `adminConsole`, always on the real world's database.
+- **The dry run** writes nothing. It shows:
+  - when the export was made and how long is left;
+  - the nations it would put back;
+  - those deleted since (they stay deleted: a player's deletion stands);
+  - those founded since (kept as they are);
+  - the accounts that paid since.
+
+  It refuses while a part is still live, while a turn-back's own steps have not finished, or while a press for the
+  part waits or runs.
+- **One confirmation, with RESTORE typed.** The server runs the dry run again and refuses it if it fails or if its
+  digest no longer matches (`ca_changed`). The 48 hours and the switches are checked again inside the confirmation's
+  own transaction (`ca_restore_late`, `ca_restore_live`). The restore is recorded on the export and logged
+  (`ca_restore`); two confirmations at once are one restore. Then:
+  - **each nation is put back in a transaction of its own**: its five documents as they were exported. One absent then
+    is removed (a space record started since). Its revision moves one past the one it holds now, so every open page
+    takes the restored record as the newest save (`syncOwnNation`), and a page's next save meets the newer revision
+    rather than writing over it. `storageV` and `iq` stay where they are set, as a save keeps them;
+  - **the purchases are applied again.** A restore never touches the billing records, `shop/` or `finery/`, so nothing
+    bought is lost. Every account with a payment, a subscription change, a refund or a chargeback since the export
+    (`shopTx.paid`, `shopSubs.occ`, `shopAdj.occ`) is worked out again from its billing records (`shopResettle`, the
+    same `settle` a Paddle notification runs).
+
+  It ends `done` (`ca_restore_done`) or `failed` (`ca_restore_failed`). A failed or stopped restore is run again from
+  where it stopped (`ca_restore_again`): each nation put back is marked on its row, and none is put back twice. A
+  restored export cannot be restored again.
+- **What it does not undo.** Nations founded since are kept. Alliances, wars, chat, the Assembly and the market are not
+  in the export. A nation's game catches up the hours since the export on its next visit, as after any time away.
+- **Tests.**
+  - `test/ca-golive.test.mjs`: the export before the switches and the steps, nothing live without it, the clock's
+    deletion, a restore that never founds or revives a nation, what a confirmation must match, and the section's exports
+    (Restore… once the part is turned back, the dry run, RESTORE typed before it goes).
+  - `test/ca-golive-admin.test.mjs` on the emulators: the export of every nation's five documents, exactly, before the
+    go-live step; the rehearsal (export, players play on, a space record, a deletion, a founding and a purchase, the
+    part turned back, the restore: the records exactly as exported, the purchase still owned and worked out again); two
+    confirmations; the 48 hours to the millisecond; the clock's deletion in its minute; a failing export; admins only.
+  - `test/ca-rules.test.mjs`: closed to every client, admins included.
+  - The browser suite `forbidden-region` restores an export on the admin's page, after typing RESTORE.
 
 ### 17. After go-live: reset, not wiped (#780)
 
