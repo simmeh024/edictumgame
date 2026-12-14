@@ -8,6 +8,7 @@
    accounts({op: 'letters', step: 'status', endpoint})  → {on}: whether that subscription is kept
    accounts({op: 'letters', step: 'edicts', on})        → {ok: true}: notifications of new edicts too, for ED_DAYS
        (pushSubs/<uid>.ed, the time they lapse; functions/edict-push.js sends them from homeLive)
+   accounts({op: 'letters', step: 'alm' | 'cal', …})     → the Almanac's reminders and calendar link (functions/almanac.js)
    accounts({op: 'letters', step: 'news', post})        → {ok: true, n, players}: an admin's important development news
        post (devnews/<post> published with ip), told once by a notification on every device of every player who
        asked for notifications, unless they are in the game just now or turned news off in Settings › Letters (their
@@ -28,6 +29,7 @@ import { getFirestore, perDb } from './db.js';
 import webpush from 'web-push';
 import { mailConfig, send, nowLetter, warLetter } from './mail-core.js';
 import { identity } from './eligibility.js';
+import { almStep, almCalStep } from './almanac.js';
 
 const NOTE_GAP = 10 * 60000, FRESH = 15 * 60000, ONLINE = 3 * 60000, SUBS_MAX = 5, NOW_DAY = 40, DAY = 86400000;
 const emulated = () => process.env.FUNCTIONS_EMULATOR === 'true' || !!process.env.FIRESTORE_EMULATOR_HOST;
@@ -197,6 +199,9 @@ export async function lettersStep(uid, d) {
   if (d.step === 'news') return newsPush(db, uid, d, now);
   /* new edicts too, for the first days (the first steps' offer): kept with the subscriptions, read by edictPushTick */
   if (d.step === 'edicts') { await db.doc('pushSubs/' + uid).set({ ed: d.on === true ? now + 3 * DAY : 0 }, { merge: true }); return { ok: true }; }
+  /* the Almanac's reminders and its calendar link (functions/almanac.js) */
+  if (d.step === 'alm') return almStep(db, uid, d, now);
+  if (d.step === 'cal') return almCalStep(db, uid, d);
   if (d.step !== 'notify') throw new HttpsError('invalid-argument', 'Unknown step.');
   const ids = Array.isArray(d.ids) ? [...new Set(d.ids.filter(x => typeof x === 'string'))].slice(0, 13) : [];
   const fresh = [];

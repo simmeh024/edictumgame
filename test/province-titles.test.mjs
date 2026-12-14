@@ -198,7 +198,8 @@ const blk = id => { const i = html.indexOf(`{id:'${id}'`), a = html.indexOf("\n{
 test('the three new edicts are pushed after every other, so no edict’s number moves', () => {
   const push = html.indexOf('for(const is of PLT_ISSUES){ISSUES.push(is);'), list = html.indexOf('const PLT_ISSUES=[');
   assert.ok(list > 0 && push > list, 'its own list, pushed');
-  for (const m of html.matchAll(/for\(const (?:is|L|D) of ([A-Z0-9_]+)\)\{[^\n]*ISSUES\.push\(/g)) assert.ok(m.index <= push, m[1] + ' is pushed after the titles’ edicts');
+  /* only the money stories (14 December, money-stories.test.mjs) came after them */
+  for (const m of html.matchAll(/for\(const (?:is|L|D) of ([A-Z0-9_]+)\)\{[^\n]*ISSUES\.push\(/g)) assert.ok(m.index <= push || m[1] === 'MNY_ISSUES', m[1] + ' is pushed after the titles’ edicts');
   assert.ok(!/\{id:'prv-title-/.test(html.slice(0, list)), 'none of them inside ISSUES');
   assert.match(fs.readFileSync(new URL('../scripts/split-content.mjs', import.meta.url), 'utf8'), /'PLT_ISSUES'/, 'its texts go to the content file');
 });

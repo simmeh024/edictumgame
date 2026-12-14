@@ -468,7 +468,7 @@ function sitesOn(region, grown) {
     line('function cellKey(i){'), ...TABLES.map(([a, b]) => cut(a, b)), line('function hexDist(a,b){'), line('function hexDistIn(a,b,C){'), line('const BIOME_KEY='),
     'const MAP_T0=MAP.T.slice();', cut('const LAKE_MAX=', 'const claimLand='), cut('const SITE_KINDS={', '/* a site the player may see'),
     'let wndCellMemo={m:null,c:-1};', fn('wndCell'), 'let lthCellMemo={m:null,c:-1};', fn('lthCell'),
-    'return {MAP,SITES,SITE_FZ,wndCell,lthCell,LOST2_KINDS,TRIBE_KINDS,FRONT_N,BIOME,BIOME_KEY,tribeDraw,tribePpOf,hash};'].join('\n');
+    'return {MAP,SITES,SITE_FZ,wndCell,lthCell,LOST2_KINDS,TRIBE_KINDS,TI_KINDS,FRONT_N,BIOME,BIOME_KEY,tribeDraw,tribePpOf,hash};'].join('\n');
   const store = { 'statehood.nation.v1': JSON.stringify({ name: 'Baker', reg: region }) };
   return new Function('localStorage', 'window', 'performance', code)({ getItem: k => Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null }, {}, { now: () => Date.now() });
 }
@@ -479,7 +479,10 @@ function sitesOn(region, grown) {
    build's own sites after it, so that its indices still name theirs. Checked here against the charted map's own list,
    which the game made (before the frontier) with this same draw. */
 for (const id of ['greywater', 'meridian']) test(`${id}: the sites are where they were, and the frontier's after them`, () => {
-  const chart = sitesOn(id, false), now = sitesOn(id, true), M = now.MAP;
+  /* Terra Incognita (the Map Room's tier III, 2026-12-14) comes after every other site, on either map: checked, then set apart */
+  const noTi = r => { const t = r.SITES.filter(s => r.TI_KINDS[s.k]).length; assert.ok(t >= 6 && r.SITES.slice(r.SITES.length - t).every(s => r.TI_KINDS[s.k] && s.lost), 'Terra Incognita comes last: ' + t);
+    assert.equal(new Set(r.SITES.map(s => s.c)).size, r.SITES.length, 'no hex is two sites'); r.SITES = r.SITES.slice(0, r.SITES.length - t); return r; };
+  const chart = noTi(sitesOn(id, false)), now = noTi(sitesOn(id, true)), M = now.MAP;
   assert.equal(chart.SITE_FZ, null, 'a map that did not grow has one list');
   /* the Lost Atlas's places (2026-11-23) come after every other site, on either map */
   const atlas = L => L.filter(s => now.LOST2_KINDS[s.k]).length, nA = atlas(chart.SITES), nB = atlas(now.SITES);

@@ -311,7 +311,9 @@ function cxBldExtras(b,at){
   const o={};if(!b||typeof b!=='object')return o;
   const old=l=>l===3?5:l===2?4:0,g=Number.isInteger(b.ug)&&b.ug>=1&&b.ug<=5?b.ug:old(b.lv);if(g)o.ug=g;
   /* tr, ln: the building's tier (2 or more; none is tier I) and its line (building tiers, BTIER) */
-  const tr=Number.isInteger(b.tr)&&b.tr>=2&&b.tr<=5?b.tr:0,lnOk=v=>typeof v==='string'&&/^[a-z]{1,12}$/.test(v);if(tr){o.tr=tr;if(lnOk(b.ln))o.ln=b.ln;}
+  const tr=Number.isInteger(b.tr)&&b.tr>=2&&b.tr<=5?b.tr:0,lnOk=v=>typeof v==='string'&&/^[a-z]{1,12}$/.test(v);if(tr){o.tr=tr;if(lnOk(b.ln))o.ln=b.ln;
+    /* l2: the tier II line a tier III building came from, which some keep in full (the Map Room's, 2026-12-14) */
+    if(tr>=3&&lnOk(b.l2))o.l2=b.l2;}
   const ol=!b.uu&&b.lu&&typeof b.lu==='object'&&old(b.lu.l)?{u:old(b.lu.l),s:b.lu.s,d:b.lu.d,p:b.lu.p}:null,u=ol||b.uu;
   if(u&&typeof u==='object'&&(ol?u.u>g:u.u===g+1)&&u.u<=5&&Number.isFinite(u.s)&&Number.isFinite(u.d)&&u.d>u.s&&u.d-u.s<=7*DAY){
     o.uu={u:u.u,s:u.s,d:u.d};const p=paidClean(u.p,ol?cxUpList(b.k,0,b.lu.l===3?2.5:1.5):cxUpList(b.k,u.u,0,tr));if(p)o.uu.p=p;
@@ -371,7 +373,7 @@ function cxTrMap(c,now){const o={};for(const b of (c&&c.b)||[])if(b.d<=now&&BUIL
 /* counted as gold (city bonuses, achievements, gates): five blocks, or any tier past the first */
 function cxGoldNow(b,now){return cxTier(b,now).t>=2||cxUps(b,now)>=5;}
 /* a finished retool written into the record: the new tier and line, and the blocks start again */
-function tierSettle(b,now){const e=cxBldExtras(b);if(!(e.tu&&e.tu.d<=now))return false;b.tr=e.tu.l;b.ln=e.tu.ln;delete b.tu;delete b.ug;delete b.uu;delete b.lv;delete b.lu;return true;}
+function tierSettle(b,now){const e=cxBldExtras(b);if(!(e.tu&&e.tu.d<=now))return false;if(e.tu.l>=3&&e.tr===2&&e.ln)b.l2=e.ln;b.tr=e.tu.l;b.ln=e.tu.ln;delete b.tu;delete b.ug;delete b.uu;delete b.lv;delete b.lu;return true;}
 function cxUpMap(c,now){const o={};for(const b of (c&&c.b)||[])if(b.d<=now&&BUILDINGS[b.k]){const u=cxUps(b,now);if(u)o[b.k]=u;}return o;}
 const cxUgWord=u=>`${CX_UG[u-1].c} (${CX_UG[u-1].r})`;
 function cxWallLv(rec,now){if(!rec)return 0;const e=cxCityExtras(rec,now);return e.wu&&e.wu.d<=now?e.wu.l:e.wl||0;}
