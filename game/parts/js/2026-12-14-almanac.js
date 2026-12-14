@@ -34,7 +34,7 @@ function almLoad(){
   ALM.ld=ALM_LEADS.some(x=>x[0]===d.ld)?d.ld:60;ALM.ch={b:d.ch&&d.ch.b===0?0:1,p:d.ch&&d.ch.p===0?0:1,m:d.ch&&d.ch.m===1?1:0};
   ALM.kinds=Object.fromEntries(ALM_KINDS.map(([k,,,on])=>[k,d.kinds&&typeof d.kinds[k]==='number'?(d.kinds[k]?1:0):on]));
   ALM.strip=d.strip===0?0:1;ALM.cal=typeof d.cal==='string'?d.cal:'';ALM.seen=Number(d.seen)||0;
-  ALM.fired=Array.isArray(d.fired)?d.fired.filter(x=>x&&typeof x.k==='string'&&Number(x.t)>Date.now()-3*DAY).slice(-40):[];
+  const at=Date.now();ALM.fired=Array.isArray(d.fired)?d.fired.filter(x=>x&&typeof x.k==='string'&&Number(x.t)>at-3*DAY).slice(-40):[];
 }
 function almSave(){try{localStorage.setItem(almKey(),JSON.stringify({v:ALM.v,off:ALM.off,only:ALM.only?1:0,r:ALM.r,no:ALM.no,ld:ALM.ld,ch:ALM.ch,kinds:ALM.kinds,strip:ALM.strip,cal:ALM.cal,seen:ALM.seen,fired:ALM.fired}));}catch(e){}}
 
