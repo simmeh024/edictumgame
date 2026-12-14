@@ -14,7 +14,8 @@
 // (tools/forbidden-rules.mjs) on forbidden, as Deploy does with firebase.forbidden.json.
 //   npm run test:forbidden-region
 import { readFileSync } from 'node:fs';
-import { player, open, ready, found, nav, until, check, finish, setClaims, text, clearEmulators, OUT, FS_HOST, PROJECT } from './lib.mjs';
+import { inflateRawSync } from 'node:zlib';
+import { player, open, ready, found, nav, until, check, finish, setClaims, text, clearEmulators, OUT, FS_HOST, PROJECT, AUTH_HOST } from './lib.mjs';
 import { OUT as WALL } from '../tools/forbidden-rules.mjs';
 
 const OWNER = { 'content-type': 'application/json', authorization: 'Bearer owner' };
@@ -87,6 +88,8 @@ await O.click('[data-act="cag-dry"]');
 check('the dry run says what it found, and that it changed nothing', await until(async () => /Nothing was changed/.test(await says(O, '.cag-dry')), 20000), await says(O, '#cag'));
 const dry = await says(O, '.cag-dry');
 check('the nations of the 27 real regions are counted, and the computer nations', /nations in the 27 real regions, and \d+ computer nations/.test(dry), dry);
+check('and the Forbidden Reach afterwards: it stays open, its test nations and would-be Veterans counted (#780)', /The Forbidden Reach afterwards/.test(dry) && /It stays open/.test(dry)
+  && /0 test nations in it now/.test(dry) && /0 testers with a nation of their own would become Forbidden Reach Veterans/.test(dry) && !(await O.$('#cag-fr')), dry);
 check('ca1 is not ready yet, so it cannot go live: no press, no time', /Not ready/.test(dry) && /These parts cannot go live/.test(dry) && !(await O.$('[data-act="cag-press"]')) && !(await O.$('[data-cag="when"]')), dry);
 check('and nothing was pressed', /No part has been pressed yet/.test(await says(O, '#cag')) && /All of them are off in the real regions/.test(await says(O, '#ca-adm-sum')));
 await O.locator('.cag-dry').scrollIntoViewIfNeeded();
@@ -157,6 +160,73 @@ check('the restore is recorded on the export, with who did it', xR.restore?.mapV
 await O.locator('#cag-x-h').scrollIntoViewIfNeeded();
 await O.screenshot({ path: OUT + '/forbidden-golive-restore.png' });
 check('the exports taken away and pa1 put back off for the rest of the suite', (await xDoc(xA)).ok && (await xDoc(xB)).ok && (await caPatch({ parts: caMap({ pa1: false }) }, ['parts.pa1'])).ok);
+
+/* ── 2e. the Reach after go-live (#780): each part's switch region by region; and the reset at any other time, with a
+   tester set here past the rules (a third player, Veteranland, with a test nation in the Reach): a dry run, the reset to
+   a head start, then, once a part is live, the Veteran badge, which that player's game puts on their real nation and the
+   server keeps. A player of its own, so the player above still meets nothing of the Reach ── */
+const fsUrl = (db, path) => `http://${FS_HOST}/v1/projects/${PROJECT}/databases/${db}/documents/${path}`;
+const fsGet = async (db, path) => (await (await fetch(fsUrl(db, path), { headers: { authorization: 'Bearer owner' } })).json()).fields || null;
+const fsSet = (db, path, fields) => fetch(fsUrl(db, path), { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields }) }).then(r => r.ok);
+const fsDel = (db, path) => fetch(fsUrl(db, path), { method: 'DELETE', headers: { authorization: 'Bearer owner' } }).then(r => r.ok);
+const sv = v => ({ stringValue: v }), iv = v => ({ integerValue: String(v) });
+await O.click('.ca-adm-by summary');
+check('the switches region by region: the Reach and the 27 real regions', await until(async () => (await O.$$('.ca-adm-m tr[data-ca-reg]')).length === 28, 10000), String((await O.$$('.ca-adm-m tr[data-ca-reg]')).length));
+check('every part on in the Reach, which stays open until the last part ships', (await O.$$('.ca-adm-m tr[data-ca-reg="forbidden"] td.ca-m.on')).length === 14 && /stays open until the last part ships/.test(await says(O, '.ca-adm-by')));
+check('and none in a real region yet', (await O.$$('.ca-adm-m tr[data-ca-reg="meridian"] td.ca-m.on')).length === 0 && (await O.$$('.ca-adm-m tbody td.ca-m.on')).length === 14);
+await O.locator('.ca-adm-by').scrollIntoViewIfNeeded();
+await O.screenshot({ path: OUT + '/forbidden-switches-by-region.png' });
+check('Reset the Forbidden Reach sits below the presses, a new founding first', /Reset the Forbidden Reach/.test(await says(O, '#frr h2')) && await O.$eval('#frr-start', s => s.value === 'fresh'));
+await O.click('[data-act="frr-dry"]');
+check('with no tester, its dry run has nothing to reset, and no badge before a part is live', await until(async () => /Nothing was changed/.test(await says(O, '.frr-dry')), 20000)
+  && /0 test nations would be reset/.test(await says(O, '.frr-dry')) && /There is no test nation to reset/.test(await says(O, '.frr-dry'))
+  && /given once a part has gone live/.test(await says(O, '.frr-dry')) && !(await O.$('[data-act="frr-ask"]')), await says(O, '#frr'));
+const V = await player('veteran'), uidV = await open(V);
+await found(V, 'Veteranland');
+const testV = 'fr-e2e-test-v';
+check('a tester set: the role, the pair and a test nation in the Reach', await fsSet('(default)', 'frRole/' + uidV, { t: iv(1), name: sv('Veteranland'), ok: { timestampValue: new Date().toISOString() } })
+  && await fsSet('(default)', 'frAcct/' + uidV, { uid: sv(testV), t: iv(1), at: iv(1) }) && await fsSet('(default)', 'frOf/' + testV, { uid: sv(uidV), t: iv(1) })
+  && await fsSet(FR, 'nations/' + testV, { reg: sv(FR), name: sv('Test Veteranland'), pop: { doubleValue: 1 }, j: sv('{}') }));
+await O.selectOption('#frr-start', 'head');
+await O.click('[data-act="frr-dry"]');
+check('its dry run names the tester and says what a head start gives', await until(async () => /1 test nation would be reset/.test(await says(O, '.frr-dry')), 20000)
+  && /research up to era 2, 20,000 of each material and 50 gold bars/.test(await says(O, '.frr-dry')), await says(O, '#frr'));
+await O.click('.frr-dry details summary');
+check('in its list, with the tester’s own nation', /Test Veteranland · Veteranland/.test(await says(O, '.frr-dry details')), await says(O, '.frr-dry details'));
+await O.click('[data-act="frr-ask"]');
+await O.waitForSelector('#frr-go');
+check('it asks once', /Reset 1 test nation/.test(await says(O, '#frr-go')));
+await O.click('#frr-go');
+const grantsV = async () => ((await fsGet(FR, 'frGrant/' + testV))?.g?.arrayValue?.values || []).map(v => ({ id: v.mapValue.fields.id.stringValue, k: v.mapValue.fields.k.stringValue, s: v.mapValue.fields.s?.stringValue || '', af: v.mapValue.fields.af?.stringValue || '' }));
+check('reset: the reset, then a head start that names it, in the test nation’s grants', await until(async () => (await grantsV()).length === 4, 20000)
+  && JSON.stringify((await grantsV()).map(x => x.k)) === '["reset","era","mat","gold"]', JSON.stringify(await grantsV()));
+const gV = await grantsV();
+check('the start’s grants name the reset', gV[0].s === 'head' && gV.slice(1).every(x => x.af === gV[0].id), JSON.stringify(gV));
+check('the test nation is still there: reset, not wiped', (await fsGet(FR, 'nations/' + testV))?.name?.stringValue === 'Test Veteranland');
+check('pa1 marked live', (await caPatch({ parts: caMap({ pa1: true }), since: caMap({ pa1: Date.now() }) }, ['parts.pa1', 'since.pa1'])).ok);
+await O.click('[data-act="frr-dry"]');
+check('with a part live, the badge can be given from here', await until(async () => !!(await O.$('#frr-vet')), 20000) && /Veterans: 1 would be/.test(await says(O, '.frr-dry')), await says(O, '#frr'));
+await O.check('#frr-vet');
+await O.click('[data-act="frr-ask"]');
+await O.waitForSelector('#frr-go');
+await O.click('#frr-go');
+check('the Veteran’s record, written once by the server', await until(async () => !!(await fsGet('(default)', 'frVet/' + uidV)), 20000)
+  && (await fsGet('(default)', 'frVet/' + uidV)).name?.stringValue === 'Veteranland');
+const claimsV = JSON.parse((await (await fetch(`http://${AUTH_HOST}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:lookup`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ localId: [uidV] }) })).json()).users[0].customAttributes || '{}');
+check('and the claim on the tester’s own account', claimsV.frv === 1, JSON.stringify(claimsV));
+await V.reload(); await ready(V);
+check('the Veteran’s game knows it from the sign-in token', await until(() => V.evaluate(() => G.S.frVet === true), 20000));
+check('and puts the badge on their real nation', await until(() => V.evaluate(() => G.S.nation && G.S.nation.frv === 1), 20000));
+const savedV = async () => { const f = await fsGet('(default)', 'nations/' + uidV); if (!f) return null;
+  const j = f.j ? f.j.stringValue : f.z ? inflateRawSync(Buffer.from(f.z.bytesValue, 'base64')).toString('utf8') : '{}'; return JSON.parse(j); };
+check('which the server keeps on the saved record', await until(async () => (await savedV())?.frv === 1, 20000), JSON.stringify(await savedV())?.slice(0, 200));
+await nav(V, 'nation');
+check('worn beside the nation’s name', await until(async () => !!(await V.$('.club-seal.fr-vet')), 15000) && /Forbidden Reach Veteran/.test(await text(V, '.club-seal.fr-vet')));
+await V.locator('.club-seal.fr-vet').first().scrollIntoViewIfNeeded();
+await V.screenshot({ path: OUT + '/forbidden-veteran-badge.png' });
+check('the tester, the Veteran and pa1 taken away for the rest of the suite', await fsDel('(default)', 'frRole/' + uidV) && await fsDel('(default)', 'frAcct/' + uidV) && await fsDel('(default)', 'frOf/' + testV)
+  && await fsDel('(default)', 'frVet/' + uidV) && await fsDel(FR, 'nations/' + testV) && await fsDel(FR, 'frGrant/' + testV) && (await caPatch({ parts: caMap({ pa1: false }) }, ['parts.pa1'])).ok);
+await V.close();
 
 /* ── 3. observing: the region’s own page, read from its own database ── */
 await Promise.all([O.waitForEvent('load'), O.click('[data-act="fbra-observe"]')]);

@@ -14,9 +14,20 @@
    Rollback exports (#779): every nation as it was just before a part went live, kept 48 hours. Restore… runs the
    restore's dry run (caRestoreDry), and one confirmation with RESTORE typed puts every nation back (caRestore). Only
    once the part is turned back; whether it can be restored is the server's answer (caGoList's exports[].can).
+   The Forbidden Reach afterwards (#780): the dry run says how many test nations there are and how many testers would
+   become Forbidden Reach Veterans, and the press chooses the start the Reach is reset to once the parts are live, or
+   leaves it as it is (CAG.fr, sent with caGoPress). The reset at any other time is the next section's
+   (2026-12-14-reach-after-golive.js), with the same starts (CAG_FR).
    Times are typed and shown in the portal's clock (Times shown in, 0500-portal-clock.js), and in UTC beside them: the
    owner reads the portal in Mexico City's time on a computer set to Dutch time, and a go-live is announced in UTC. */
-const CAG={sel:[],dry:null,busy:'',err:'',when:'now',at:'',list:null,listErr:'',ask:'',bk:null,rs:null};
+const CAG={sel:[],dry:null,busy:'',err:'',when:'now',at:'',list:null,listErr:'',ask:'',bk:null,rs:null,fr:'fresh'};
+/* the starts the Forbidden Reach's test nations are put back to (#780), as functions/fr-reset.js FR_STARTS has them
+   (test/ca-golive.test.mjs keeps the two equal) */
+const CAG_FR=Object.freeze({fresh:{n:'A new founding',e:0,each:0,gold:0},head:{n:'A head start',e:2,each:20000,gold:50},
+  mid:{n:'The middle game',e:4,each:60000,gold:200},late:{n:'The late game',e:6,each:100000,gold:500}});
+function cagFrLine(k){const S=caHas(CAG_FR,k)?CAG_FR[k]:null;if(!S)return 'The test nations are left as they are.';
+  return !S.e&&!S.each&&!S.gold?'Each is founded again, with nothing more.':`Each is founded again, with research up to era ${S.e}, ${fmt0(S.each)} of each material and ${fmt0(S.gold)} gold bars.`;}
+function cagFrSelect(id,v,none,attr='cag'){return `<select class="input" id="${id}" data-${attr}="${id}">${Object.keys(CAG_FR).map(k=>`<option value="${k}"${v===k?' selected':''}>${esc(CAG_FR[k].n)}</option>`).join('')}${none?`<option value=""${v===''?' selected':''}>Leave them as they are</option>`:''}</select>`;}
 /* the zone the portal shows times in: the staff member's own choice, or the device's clock */
 const cagZone=()=>(typeof ADMTZ==='object'&&ADMTZ.z)||'';
 /* a zone's offset from UTC at a moment, in ms ('' is the device's clock) */
@@ -54,13 +65,22 @@ function cagBackState(p){
 /* the words for a press's state */
 function cagState(p){
   if(p.kind==='back')return cagBackState(p);
-  if(p.state==='scheduled')return `<b>Waiting</b><br><span class="hint">goes live ${esc(cagWhenTxt(p.at))}</span>`;
+  if(p.state==='scheduled')return `<b>Waiting</b><br><span class="hint">goes live ${esc(cagWhenTxt(p.at))}</span><br><span class="hint">then the Forbidden Reach: ${esc(caHas(CAG_FR,p.fr)?CAG_FR[p.fr].n.toLowerCase():'left as it is')}</span>`;
   if(p.state==='running')return `<b>Going live</b><br><span class="hint">since ${esc(adminTime(p.runAt))}</span>`;
   if(p.state==='done'){const on=(p.results||[]).filter(r=>r&&r.on).map(r=>r.part),was=(p.results||[]).filter(r=>r&&r.already).map(r=>r.part);
-    return `<b>Live</b> ${esc(adminTime(p.doneAt))}${on.length?`<br><span class="hint">turned on: ${esc(on.join(', '))}</span>`:''}${was.length?`<br><span class="hint">already on: ${esc(was.join(', '))}</span>`:''}`;}
-  if(p.state==='failed')return `<b>Failed</b><br><span class="err">${esc(p.error||'It did not finish.')}</span>`;
+    return `<b>Live</b> ${esc(adminTime(p.doneAt))}${on.length?`<br><span class="hint">turned on: ${esc(on.join(', '))}</span>`:''}${was.length?`<br><span class="hint">already on: ${esc(was.join(', '))}</span>`:''}${cagReachDone(p)}`;}
+  if(p.state==='failed')return `<b>Failed</b><br><span class="err">${esc(p.error||'It did not finish.')}</span>${cagReachDone(p)}`;
   if(p.state==='cancelled')return `<b>Cancelled</b> ${esc(adminTime(p.cancelledAt))}`;
   return esc(p.state||'—');
+}
+/* what a press did in the Forbidden Reach once its parts were live (#780): the reset, and the Veterans */
+function cagReachDone(p){
+  let h='';
+  for(const r of Array.isArray(p.results)?p.results:[]){if(!r||typeof r!=='object')continue;
+    if(r.reach===false||r.vet===false)h+=`<br><span class="err">${esc(r.error||'The Forbidden Reach step did not finish.')}</span>`;
+    else if(r.reach)h+=`<br><span class="hint">Forbidden Reach: ${fmt0(r.reach.n||0)} test ${r.reach.n===1?'nation':'nations'} reset (${esc(caHas(CAG_FR,r.reach.start)?CAG_FR[r.reach.start].n:r.reach.start||'')})${(r.reach.failed||[]).length?`, ${fmt0(r.reach.failed.length)} not`:''}</span>`;
+    else if(r.vet)h+=`<br><span class="hint">Veterans: ${fmt0(r.vet.granted||0)} new${r.vet.had?`, ${fmt0(r.vet.had)} already`:''}${(r.vet.failed||[]).length?`, ${fmt0(r.vet.failed.length)} not given`:''}</span>`;}
+  return h;
 }
 function cagPressRow(p){
   /* stale: still running after 15 minutes, by the server's clock (functions/ca-golive.js caGoList) */
@@ -80,6 +100,12 @@ function cagDryView(D){
     ${P.steps.length?P.steps.map(s=>`<li class="${s.ok?'cag-ok':'cag-no'}"><b>${esc(s.label||s.id)}</b>${s.lines.length?': '+s.lines.map(esc).join(' · '):''}</li>`).join('')
       :'<li>No go-live steps of its own: going live turns its switch on, and nothing else.</li>'}
     <li>Then its switch turns on: its pages, buttons and server requests open in every real region at once.</li></ul></div>`;
+  /* the Forbidden Reach afterwards (#780): it stays open, and the press chooses its start */
+  const RA=D.reach&&typeof D.reach==='object'?D.reach:null;
+  const reach=RA?`<div class="cag-part cag-reach" data-cag-reach><h4 class="cag-ph">The Forbidden Reach afterwards</h4><ul class="cag-lines">
+    <li>It stays open: testers carry on with the parts still dark, and every part goes live there first.</li>
+    ${RA.err?`<li class="cag-no">${esc(RA.err)}</li>`:`<li><b>${fmt0(RA.nations||0)}</b> test ${RA.nations===1?'nation':'nations'} in it now.${D.ok?` <span class="cag-fr"><label class="lbl" for="cag-fr">Once live, put them back to</label> ${cagFrSelect('cag-fr',CAG.fr,true)} <span class="hint" id="cag-fr-line" aria-live="polite">${esc(cagFrLine(CAG.fr))}</span></span>`:''}</li>
+    <li><b>${fmt0(RA.vetNew||0)}</b> ${RA.vetNew===1?'tester':'testers'} with a nation of their own would become Forbidden Reach Veterans${RA.vetHave?` (${fmt0(RA.vetHave)} already ${RA.vetHave===1?'is':'are'})`:''}: a badge on their real nation, given once.</li>`}</ul></div>`:'';
   const zone=typeof admTzName==='function'?admTzName(cagZone()||(typeof admTzDevice==='function'?admTzDevice():'')):'',min=cagZoneInput(Date.now()+2*60000);
   const t=cagAt(),when=D.ok?`<fieldset class="cag-when"><legend>When</legend>
       <label class="cag-r"><input type="radio" name="cag-when" data-cag="when" value="now"${CAG.when!=='at'?' checked':''}> Now</label>
@@ -93,7 +119,7 @@ function cagDryView(D){
     <p class="hint">Nothing was changed.</p>
     <ul class="cag-facts"><li><b>${fmt0(N.total||0)}</b> nations in the ${R.length} real regions${N.npcs?`, and ${fmt0(N.npcs)} computer nations`:''}${R.length?`<details class="cag-regs"><summary>By region</summary><ul>${R.map(([r,n])=>`<li>${esc(typeof regName==='function'?regName(r):r)}: ${fmt0(n)}</li>`).join('')}</ul></details>`:''}</li>
       <li>Server build <code>${esc(D.server&&D.server.build||'unknown')}</code></li></ul>
-    ${(D.plan||[]).map(part).join('')}${when}</div>`;
+    ${(D.plan||[]).map(part).join('')}${reach}${when}</div>`;
 }
 /* the turn-back's dry run (#778): what turning the part back does, and the one confirmation */
 function cagBackView(B){
@@ -217,6 +243,8 @@ document.addEventListener('change',e=>{
   /* "at a time" starts at the next whole hour */
   if(k==='when'){CAG.when=el.value==='at'?'at':'now';const h=36e5,t=Date.now();if(CAG.when==='at'&&!CAG.at)CAG.at=cagZoneInput(t+h-t%h);render();return;}
   if(k==='at')cagAtTyped(el.value);
+  /* the Reach's start (#780): kept, and the line under it follows without a redraw */
+  if(k==='cag-fr'){CAG.fr=caHas(CAG_FR,el.value)?el.value:'';const l=document.getElementById('cag-fr-line');if(l)l.textContent=cagFrLine(CAG.fr);}
 });
 document.addEventListener('input',e=>{const el=e.target;if(!el||!S.isOwner)return;if(el.id==='cag-at')cagAtTyped(el.value);
   if(el.id==='cag-rs-word'&&CAG.rs){CAG.rs.word=String(el.value||'').trim().slice(0,20);const b=document.getElementById('cag-rs-go');if(b&&!CAG.busy)b.disabled=CAG.rs.word!==CAG_WORD;}});
@@ -271,10 +299,10 @@ document.addEventListener('click',async e=>{
   if(a==='cag-press'&&CAG.dry&&CAG.dry.ok){
     const at=cagAt();if(!Number.isFinite(at)){toast('Choose a day and a time first.');return;}
     const D=CAG.dry;CAG.busy='press';CAG.err='';CAG.rs=null;render();
-    try{const r=await adminRequest({op:'caGoPress',parts:D.parts,at,digest:D.digest});
+    try{const r=await adminRequest({op:'caGoPress',parts:D.parts,at,digest:D.digest,fr:CAG.fr});
       const what=D.parts.join(', ');
       toast(r&&r.state==='failed'?`${what}: ${r.error||'going live failed.'}`:r&&r.state==='scheduled'?`${what} will go live ${cagWhenTxt(r.at)}.`:r&&r.already?`That press was already made.`:`${what} ${D.parts.length===1?'is':'are'} live in the real regions.`);
-      CAG.dry=null;CAG.sel=[];CAG.when='now';CAG.at='';}
+      CAG.dry=null;CAG.sel=[];CAG.when='now';CAG.at='';CAG.fr='fresh';}
     catch(err){CAG.err=err.message||'The press did not work.';if(err&&(err.code==='ca_changed'||/changed since the dry run/.test(err.message||'')))CAG.dry=null;}
     CAG.busy='';CAG.list=null;await cagLoad();return;
   }
@@ -287,5 +315,5 @@ document.addEventListener('click',async e=>{
 });
 /* below the switches, on Admin portal › Forbidden Reach (caAdmSection, the read-only list, is the gate's own) */
 caAdmSection=(f=>function(){return f.apply(this,arguments)+cagSection();})(caAdmSection);
-go=(f=>function(v){if(v==='admin-forbidden'&&S.view!=='admin-forbidden')Object.assign(CAG,{dry:null,err:'',list:null,listErr:'',ask:'',sel:[],when:'now',at:'',bk:null,rs:null});return f.apply(this,arguments);})(go);
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.cag={CAG,cagSection,cagZoneMs,cagZoneInput,cagOffset};}catch(e){}
+go=(f=>function(v){if(v==='admin-forbidden'&&S.view!=='admin-forbidden')Object.assign(CAG,{dry:null,err:'',list:null,listErr:'',ask:'',sel:[],when:'now',at:'',bk:null,rs:null,fr:'fresh'});return f.apply(this,arguments);})(go);
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.cag={CAG,CAG_FR,cagSection,cagZoneMs,cagZoneInput,cagOffset};}catch(e){}

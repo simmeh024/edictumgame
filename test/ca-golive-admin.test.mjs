@@ -16,7 +16,13 @@
 //     the rehearsal: export, players play, a purchase, the part turned back, the restore (the nations exactly as exported,
 //     a nation deleted since left deleted, one founded since kept, the purchase still owned and worked out again); two
 //     confirmations are one restore; the 48 hours to the millisecond; the clock deletes the export in its minute; a
-//     failing export puts nothing live; only admins.
+//     failing export puts nothing live; only admins;
+//   - the Forbidden Reach after go-live (#780): a part going live keeps the Reach open and its test nations (none deleted,
+//     the roles and pairs untouched), resets them to the press's start (the reset, then the start's grants naming it) and
+//     makes every tester with a nation of their own a Veteran, once: a second press gives nobody the badge again; the
+//     reset at any other time, from its dry run (which writes nothing), refused when the Reach changed since, and the badge
+//     from there only once a part is live; closing the account takes the Veteran's record; a save keeps the badge for a
+//     Veteran's account and takes it off anyone else's.
 // Run with the Auth, Firestore and Functions emulators (npm run test:admin).
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -34,6 +40,8 @@ await import('../functions/index.js');
 const DB = await import('../functions/db.js');
 const C = await import('../functions/ca-golive.js');
 const X = await import('../functions/ca-export.js');
+const FR = await import('../functions/fr-reset.js');
+const { frForget } = await import('../functions/forbidden.js');
 const G = await import('../functions/ca-gate.js');
 const real = DB.defaultDb(), reach = DB.frDb();
 
@@ -79,6 +87,16 @@ async function clean() {
   for (const r of await real.collection(X.CA_X_COL).listDocuments()) await real.recursiveDelete(r);
   for (const id of RX) { await real.doc('shop/' + id).delete(); await real.doc('finery/' + id).delete(); }
   for (const t of PAID) { await real.doc('shopTx/' + t).delete(); await real.doc('shopCheckouts/' + t).delete(); }
+  /* the Reach's testers of the #780 tests */
+  for (const id of FRX.splice(0)) {
+    for (const c of ['nations/', 'frRole/', 'frAcct/', 'frOf/', 'bans/', FR.FR_VET_COL + '/']) await real.doc(c + id).delete();
+    for (const c of ['nations/', 'frGrant/', 'frRole/']) await reach.doc(c + id).delete();
+  }
+  for (const d of (await real.collection('adminAudit').where('action', 'in', ['fr_reset', 'fr_vet']).get()).docs) await d.ref.delete();
+  /* and the log of every press: a press's id is the same for the same parts and dry run within ten seconds, so a test
+     that presses what an earlier one pressed a moment before would read that one's entries too */
+  for (const d of (await real.collection('adminAudit').where('action', 'in', ['ca_golive_pressed', 'ca_golive_scheduled', 'ca_golive_done', 'ca_golive_failed', 'ca_golive_cancelled',
+    'ca_export_made', 'ca_export_failed', 'ca_export_deleted', 'ca_restore', 'ca_restore_again', 'ca_restore_done', 'ca_restore_failed', 'ca_back_again', 'ca_back_done', 'ca_back_failed']).get()).docs) await d.ref.delete();
   /* each test reads the log of its own parts: what earlier tests logged for them goes */
   for (const d of (await real.collection('adminAudit').where('target', 'in', Object.keys(G.CA_PARTS)).get()).docs) await d.ref.delete();
   G.caForget();
@@ -151,6 +169,33 @@ async function buy(uid, txn) {
   await shopResettle(uid);
 }
 const oldOf = d => { const { caM, ...rest } = d; void caM; return rest; };
+/* the Forbidden Reach after go-live (#780): two testers who become Veterans (one with another claim of their own), one with
+   no nation of their own, a banned one, and a test nation whose tester's account is gone. Every id is wiped by clean() */
+const FRX = [];
+async function reachTesters() {
+  const tag = Math.random().toString(36).slice(2, 8), T = {};
+  const h1 = await user({ fr: true, amb: true }), h2 = await user({ fr: true });
+  const set = [['h1', h1.uid, 'Vet One', true], ['h2', h2.uid, 'Vet Two', true], ['h3', 'fr-h3-' + tag, '', true], ['h4', 'fr-h4-' + tag, 'Vet Four', true, true]];
+  for (const [k, holder, real_, role, banned] of set) {
+    const test = 'fr-t-' + k + '-' + tag;
+    FRX.push(holder, test);
+    if (role) await real.doc('frRole/' + holder).set({ t: 1, name: real_ || 'Nobody', ok: Timestamp.fromMillis(2) });
+    if (real_) await real.doc('nations/' + holder).set({ v: 1, reg: 'meridian', name: real_, pop: 2, updatedAt: 3, j: JSON.stringify({ reg: 'meridian', name: real_ }) });
+    if (banned) await real.doc('bans/' + holder).set({ t: 4 });
+    await real.doc('frAcct/' + holder).set({ uid: test, t: 5, at: 5 });
+    await real.doc('frOf/' + test).set({ uid: holder, t: 5 });
+    await reach.doc('nations/' + test).set({ v: 1, reg: 'forbidden', name: 'Test ' + k, pop: 1, updatedAt: 6, j: JSON.stringify({ reg: 'forbidden', name: 'Test ' + k }) });
+    T[k] = { holder, test };
+  }
+  const lost = 'fr-lost-' + tag;
+  FRX.push(lost);
+  await reach.doc('nations/' + lost).set({ v: 1, reg: 'forbidden', name: 'Test lost', pop: 1, updatedAt: 6, j: '{}' });
+  T.lost = { test: lost };
+  return T;
+}
+const grantsOf = async test => { const s = await reach.doc('frGrant/' + test).get(); return s.exists ? s.get('g') : null; };
+const claimsOf = async uid => JSON.parse((await (await post(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:lookup`, { localId: [uid] }, OWNER)).json()).users[0].customAttributes || '{}');
+const pairsOf = async T => Promise.all(['h1', 'h2', 'h3', 'h4'].flatMap(k => ['frRole/' + T[k].holder, 'frAcct/' + T[k].holder, 'frOf/' + T[k].test].map(async p => { const s = await real.doc(p).get(); return [p, s.exists ? JSON.stringify(s.data()) : null]; })));
 
 let admin, player, mod, tester;
 before(async () => {
@@ -206,7 +251,7 @@ test('a press for now: its steps, then its switch beside the others, logged, onc
   assert.match(D.plan[0].steps[0].lines.join(' '), /nations/);
   const r = await C.caGoPress(real, admin.uid, 'Golive Admin', { parts: ['ca7'], at: 0, digest: D.digest }, { plans, now });
   assert.equal(r.state, 'done', r.error);
-  assert.deepEqual(r.results.map(x => [x.part, x.on]), [['ca7', true]]);
+  assert.deepEqual(r.results.filter(x => x.part).map(x => [x.part, x.on]), [['ca7', true]]);
   const sw = await switches();
   assert.deepEqual(G.caPartsOf(sw), { ...Object.fromEntries(Object.keys(G.CA_PARTS).map(k => [k, false])), ca7: true, pa1: true }, 'its own switch, and the one already on');
   assert.ok(sw.since.ca7 >= now && sw.t >= now);
@@ -317,7 +362,7 @@ test('several parts: in order, and a failure stops the rest', async () => {
   assert.deepEqual(D.parts, ['ca6', 'ca7', 'pa1']);
   const r = await C.caGoPress(real, admin.uid, '', { parts: D.parts, at: 0, digest: D.digest }, { plans, now });
   assert.equal(r.state, 'failed');
-  assert.deepEqual(r.results.map(x => [x.part, !!x.on, !!x.error]), [['ca6', true, false], ['ca7', false, true]]);
+  assert.deepEqual(r.results.filter(x => x.part).map(x => [x.part, !!x.on, !!x.error]), [['ca6', true, false], ['ca7', false, true]]);
   assert.deepEqual(G.caPartsOf(await switches()).ca6, true);
   assert.deepEqual([G.caPartsOf(await switches()).ca7, G.caPartsOf(await switches()).pa1], [false, false]);
   assert.deepEqual(await runs(), { ca6: 1 });
@@ -718,4 +763,120 @@ test('a failing export puts nothing live, and is deleted in the clock’s next m
   /* the part is free for a new press, with an export of its own */
   const D2 = await C.caGoDry(real, { parts: ['ca4'] }, { plans });
   assert.equal(D2.ok, true, D2.problems.join(' '));
+});
+
+/* ── the Forbidden Reach after go-live (#780) ── */
+test('a part going live keeps the Reach and its test nations, resets them to the press’s start, and makes Veterans once', async () => {
+  const T = await reachTesters(), plans = plansWith({ ca5: [counting()], ca6: [counting()] });
+  const pairs = await pairsOf(T);
+  const D = await C.caGoDry(real, { parts: ['ca5'] }, { plans });
+  assert.equal(D.ok, true, D.problems.join(' '));
+  assert.deepEqual(D.reach, { nations: 5, linked: 4, vetNew: 2, vetHave: 0 }, 'five test nations, four with a tester, two testers due the badge');
+  const r = await C.caGoPress(real, admin.uid, 'Ownerland', { parts: ['ca5'], digest: D.digest, fr: 'mid' }, { plans });
+  assert.equal(r.state, 'done', r.error);
+  const reset = r.results.find(x => x.reach), vets = r.results.find(x => x.vet);
+  assert.deepEqual(reset.reach, { n: 4, failed: [], start: 'mid' });
+  assert.deepEqual(vets.vet, { granted: 2, had: 0, failed: [] });
+  /* the Reach stays open: every test nation, the roles and the pairs as they were */
+  for (const k of ['h1', 'h2', 'h3', 'h4', 'lost']) assert.equal((await reach.doc('nations/' + T[k].test).get()).get('name'), 'Test ' + (k === 'lost' ? 'lost' : k), k + ' is still there');
+  assert.deepEqual(await pairsOf(T), pairs, 'the roles and the pairs are untouched');
+  /* the reset, then the start's grants, which name it */
+  const g = await grantsOf(T.h1.test);
+  assert.deepEqual(g.map(x => x.k), ['reset', 'era', 'mat', 'gold']);
+  assert.equal(g[0].s, 'mid');
+  assert.ok(g.slice(1).every(x => x.af === g[0].id), 'the start reaches only the nation the reset founds');
+  assert.equal(g[1].e, 4); assert.deepEqual(g[2].g, { food: 60000, timber: 60000, iron: 60000, oil: 60000, goods: 60000 }); assert.equal(g[3].n, 200);
+  assert.ok(g.every(x => x.by === 'Ownerland' && x.why === 'ca5 went live' && x.t > 0));
+  for (const k of ['h2', 'h3', 'h4']) assert.equal((await grantsOf(T[k].test)).length, 4, k + ' is reset as well: the reset is every tester’s');
+  assert.equal(await grantsOf(T.lost.test), null, 'a test nation whose tester’s account is gone is left as it is');
+  /* the Veterans: a record each, and the claim beside every other claim */
+  for (const k of ['h1', 'h2']) {
+    const v = (await real.doc(FR.FR_VET_COL + '/' + T[k].holder).get()).data();
+    assert.deepEqual([v.parts, v.press, v.test], [['ca5'], r.id, 'Test ' + k]);
+  }
+  assert.equal((await real.doc(FR.FR_VET_COL + '/' + T.h1.holder).get()).get('name'), 'Vet One');
+  assert.deepEqual(await claimsOf(T.h1.holder), { fr: true, amb: true, frv: 1 });
+  assert.deepEqual(await claimsOf(T.h2.holder), { fr: true, frv: 1 });
+  for (const k of ['h3', 'h4']) assert.equal((await real.doc(FR.FR_VET_COL + '/' + T[k].holder).get()).exists, false, k + ' has no nation of their own, or is banned');
+  assert.deepEqual(await audits(r.id), ['ca_export_made', 'ca_golive_done', 'ca_golive_pressed', 'fr_reset']);
+  assert.deepEqual(await audits(T.h1.holder), ['fr_vet']);
+  const D2 = await C.caGoDry(real, { parts: ['ca6'] }, { plans });
+  assert.deepEqual(D2.reach, { nations: 5, linked: 4, vetNew: 0, vetHave: 2 });
+  /* a second part: the Reach left as it is, and nobody is given the badge again */
+  const vetAt = (await real.doc(FR.FR_VET_COL + '/' + T.h1.holder).get()).get('t');
+  const r2 = await C.caGoPress(real, admin.uid, 'Ownerland', { parts: ['ca6'], digest: D2.digest, fr: '' }, { plans });
+  assert.equal(r2.state, 'done', r2.error);
+  assert.equal(r2.results.find(x => x.reach), undefined, 'no reset asked for, none made');
+  assert.deepEqual(r2.results.find(x => x.vet).vet, { granted: 0, had: 2, failed: [] });
+  assert.equal((await grantsOf(T.h1.test)).length, 4);
+  assert.equal((await real.doc(FR.FR_VET_COL + '/' + T.h1.holder).get()).get('t'), vetAt, 'given once');
+  assert.deepEqual(await audits(T.h1.holder), ['fr_vet']);
+  assert.deepEqual(await audits(r2.id), ['ca_export_made', 'ca_golive_done', 'ca_golive_pressed']);
+  /* closing the account takes the Veteran's record */
+  await frForget(T.h2.holder);
+  assert.equal((await real.doc(FR.FR_VET_COL + '/' + T.h2.holder).get()).exists, false);
+  /* a start that is not one is refused before anything is written */
+  await refused(C.caGoDry(real, { parts: ['ca7'] }, { plans: plansWith({ ca7: [] }) }).then(d => C.caGoPress(real, admin.uid, 'Ownerland', { parts: ['ca7'], digest: d.digest, fr: 'everything' }, { plans: plansWith({ ca7: [] }) })), /fr_start/);
+  assert.equal((await switches()).parts.ca7, undefined);
+});
+
+test('the reset at any other time: a dry run that writes nothing, one confirmation, the badge only once a part is live', async () => {
+  const T = await reachTesters();
+  const a = await snapshot(real), ra = await snapshot(reach);
+  const D = await FR.frResetDry(real, { start: 'fresh' });
+  assert.deepEqual(changed(a, await snapshot(real)), [], 'the dry run writes nothing in the real world’s database');
+  assert.deepEqual(changed(ra, await snapshot(reach)), [], 'nor in the Reach’s');
+  assert.deepEqual([D.start, D.nations, D.linked, D.orphan, D.vetNew, D.vetHave, D.on], ['fresh', 5, 4, 1, 2, 0, []]);
+  assert.deepEqual(D.rows.map(x => [x.name, x.due, x.orphan]), [['Test h1', true, false], ['Test h2', true, false], ['Test h3', false, false], ['Test h4', false, false], ['Test lost', false, true]]);
+  assert.match(D.line, /founded again, with nothing more/);
+  await refused(FR.frReset(real, admin.uid, 'Ownerland', { start: 'fresh', digest: 'nope' }), /fr_changed/);
+  await refused(FR.frReset(real, admin.uid, 'Ownerland', { start: 'fresh', digest: D.digest, vet: true }), /fr_vet_dark/);
+  await refused(FR.frReset(real, admin.uid, 'Ownerland', { start: 'all', digest: D.digest }), /fr_start/);
+  assert.deepEqual(changed(ra, await snapshot(reach)), [], 'nothing refused wrote anything');
+  /* a tester who founds a test nation after the dry run: the confirmation no longer matches it */
+  const late = 'fr-late-' + Math.random().toString(36).slice(2, 8);
+  FRX.push(late);
+  await real.doc('frOf/' + late).set({ uid: T.h1.holder, t: 9 });
+  await reach.doc('nations/' + late).set({ v: 1, reg: 'forbidden', name: 'Test late', pop: 1, updatedAt: 9, j: '{}' });
+  await refused(FR.frReset(real, admin.uid, 'Ownerland', { start: 'fresh', digest: D.digest }), /fr_changed/);
+  const D2 = await FR.frResetDry(real, { start: 'fresh' });
+  const out = await FR.frReset(real, admin.uid, 'Ownerland', { start: 'fresh', digest: D2.digest, why: 'a clean slate' });
+  assert.deepEqual(out, { reset: { n: 5, failed: [], start: 'fresh' } });
+  const g = await grantsOf(T.h1.test);
+  assert.deepEqual(g.map(x => [x.k, x.s, x.why]), [['reset', 'fresh', 'a clean slate']], 'a new founding: the reset and nothing after it');
+  assert.equal((await real.doc(FR.FR_VET_COL + '/' + T.h1.holder).get()).exists, false, 'no badge without asking');
+  assert.deepEqual(await audits('forbidden'), ['fr_reset']);
+  /* once a part is live, the badge too */
+  await real.doc(G.CA_DOC).set({ parts: { ca4: true }, since: { ca4: Date.now() }, t: Date.now() });
+  const D3 = await FR.frResetDry(real, { start: 'head' });
+  assert.deepEqual(D3.on, ['ca4']);
+  const out3 = await FR.frReset(real, admin.uid, 'Ownerland', { start: 'head', digest: D3.digest, vet: true });
+  assert.deepEqual(out3.vets, { granted: 2, had: 0, failed: [] });
+  assert.deepEqual((await real.doc(FR.FR_VET_COL + '/' + T.h2.holder).get()).get('parts'), ['ca4']);
+  assert.equal((await real.doc(FR.FR_VET_COL + '/' + T.h2.holder).get()).get('press'), 'portal');
+  assert.deepEqual((await grantsOf(T.h2.test)).map(x => x.k), ['reset', 'reset', 'era', 'mat', 'gold'], 'a head start: research era 2, materials and gold after the reset');
+  /* through the console: admins only */
+  await refused(call(player, 'adminConsole', { op: 'frResetDry', start: 'fresh' }), /permission|Only Edictum admins/i);
+  await refused(call(tester, 'adminConsole', { op: 'frReset', start: 'fresh', digest: D3.digest }), /permission|Only Edictum admins/i);
+  const C1 = await call(admin, 'adminConsole', { op: 'frResetDry', start: 'late' });
+  assert.equal(C1.nations, 6);
+  assert.match(C1.line, /era 6, 100,000 of each material and 500 gold bars/);
+});
+
+test('the badge on a save: kept for a Veteran’s account, taken off anyone else’s', async () => {
+  const vet = await user({ frv: 1 }), plain = await user();
+  FRX.push(vet.uid, plain.uid);
+  const founded = Date.now() - 36e5, sid = () => 'sv' + Math.random().toString(36).slice(2, 12);
+  const save = (u, name, rev) => call(u, 'civic', { op: 'save', sid: sid(), rev, cap: 1, x: JSON.stringify({ inbox: [] }), o: JSON.stringify({}), s: '', sum: { f: founded }, rk: [],
+    record: { j: JSON.stringify({ reg: 'meridian', name, founded, pop: 5, claims: [], frv: 1 }), reg: 'meridian', name, pop: 5, army: 1, cl: 0, updatedAt: Date.now() } });
+  const worn = async u => { const j = (await real.doc('nations/' + u.uid).get()).get('j'); return JSON.parse(j).frv; };
+  await save(vet, 'Veteranland ' + vet.uid.slice(0, 4), 0);
+  await save(plain, 'Forgerland ' + plain.uid.slice(0, 4), 0);
+  assert.equal(await worn(vet), 1, 'a Veteran wears it');
+  assert.equal(await worn(plain), undefined, 'a badge nobody gave is taken off');
+  /* the claim taken away: the next save takes it off too */
+  assert.equal((await post(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:update`, { localId: vet.uid, customAttributes: '{}' }, OWNER)).status, 200);
+  await new Promise(r => setTimeout(r, 1200));                 /* a nation is saved at most once a second */
+  await save(vet, 'Veteranland ' + vet.uid.slice(0, 4), 1);
+  assert.equal(await worn(vet), undefined);
 });

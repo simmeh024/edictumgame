@@ -236,8 +236,11 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   let given = null;
   if (inFr() && n.nrp && typeof n.nrp === 'object' && (!before || !before.nrp || n.nrp.k !== before.nrp.k || n.nrp.l !== before.nrp.l)) {
     const g = await read('frGrant/' + who.uid);
-    given = frGiven(g.exists ? g.get('g') : [], n.founded);
+    given = frGiven(g.exists ? g.get('g') : [], n.founded, n.frrs);
   }
+  /* the Forbidden Reach Veteran badge (functions/fr-reset.js; part 0, PR 18; #780): worn only by an account the server
+     made one (the claim frv), and never in the Reach */
+  if (own(n, 'frv') && !(n.frv === 1 && who.frv === true && !inFr())) delete n.frv;
   /* the National Research Programme (functions/research-rules.js): research held to the rules and this clock */
   const rsKept = rsSettle(n, before, now, e.saved.exists && e.saved.get('ts')?.toMillis ? e.saved.get('ts').toMillis() : 0, callerMs, callerNow, given);
   /* the construction queue (functions/build-rules.js): its room and its works' times, by this clock. The Club's runs are

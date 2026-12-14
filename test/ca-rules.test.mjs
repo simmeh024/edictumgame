@@ -124,3 +124,16 @@ test('the presses and the rollback export are closed to every client, admins inc
     await assertFails(db.collectionGroup('caxRows').where('u', '==', 'alice').get());
   }
 });
+
+/* a Forbidden Reach Veteran's record (#780; functions/fr-reset.js): the server's alone. The game knows a Veteran from the
+   claim frv on the sign-in token, so not even the Veteran reads it */
+test('a Veteran’s record is closed to every client, the Veteran and admins included', async () => {
+  await seed(async db => { await db.doc('frVet/alice').set({ t: 1, parts: ['ca1'], press: 'g1', name: 'Aliceland', test: 'Test Aliceland' }); });
+  for (const db of [anon(), as('alice'), as('alice', { frv: 1 }), as('mod', { admin: true }), as('mod2', { moderator: true })]) {
+    await assertFails(db.doc('frVet/alice').get(), 'the server’s alone');
+    await assertFails(db.doc('frVet/alice').set({ t: 2 }));
+    await assertFails(db.doc('frVet/bob').set({ t: 2 }), 'nobody makes themselves one');
+    await assertFails(db.doc('frVet/alice').delete());
+    await assertFails(db.collection('frVet').get());
+  }
+});
