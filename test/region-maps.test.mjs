@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { gameSource } from '../game/source.mjs';
@@ -20,20 +21,26 @@ const url = id => `/assets/maps-${id}.${(id + '0000000000').slice(0, 10).replace
 const entries = [['/assets/firebase.0123456789.js', false], ...ids.map(id => [url(id), false, '@map']),
   ['/assets/maps-reach.0123456789.js', false, '@reach'], ['/assets/content.0123456789.js', true], ['/assets/fr.0123456789.js', false, 'fr'],
   ['/assets/game.0123456789.js', true], ['/assets/shim.0123456789.js', false]];
-const py = spawnSync('python', ['-c', 'import build,json,sys;sys.stdout.write(build.game_loader(json.loads(sys.stdin.read())))'],
-  { cwd: ROOT, input: JSON.stringify(entries), encoding: 'utf8' });
-if (py.error || py.status) throw new Error('build.py game_loader: ' + (py.error || py.stderr));
-const LOADER = py.stdout;
+function loader(waitFrom) {
+  const py = spawnSync('python', ['-c', 'import build,json,sys;a=json.loads(sys.stdin.read());sys.stdout.write(build.game_loader(a[0],wait_from=a[1]))'],
+    { cwd: ROOT, input: JSON.stringify([entries, waitFrom]), encoding: 'utf8' });
+  if (py.error || py.status) throw new Error('build.py game_loader: ' + (py.error || py.stderr));
+  return py.stdout;
+}
+const GAME = '/assets/game.0123456789.js', LOADER = loader(null), LOADER_W = loader(GAME);
+const EARLY_MS = +spawnSync('python', ['-c', 'import build;print(build.EARLY_MS)'], { cwd: ROOT, encoding: 'utf8' }).stdout.trim();
 
 /* the loader in a page: storages as given (null: one that throws), a tab in the background, so it adds its scripts at once */
-function load({ local = {}, session = {}, href = 'https://edictumgame.com/' } = {}) {
+function load({ local = {}, session = {}, href = 'https://edictumgame.com/', js = LOADER, early, timers } = {}) {
   const own = Object.prototype.hasOwnProperty, added = [];
   const st = o => o === null ? { getItem() { throw new Error('denied'); } } : { getItem: k => own.call(o, k) ? o[k] : null };
   const E = { bootError() {} }, u = new URL(href);
+  if (early) E.early = early;
   const ctx = { document: { hidden: true, createElement: () => ({}), head: { appendChild() {} }, body: { appendChild: s => added.push(s.src) } },
-    sessionStorage: st(session), localStorage: st(local), location: { href, hostname: u.hostname }, URL, Promise, setTimeout };
+    sessionStorage: st(session), localStorage: st(local), location: { href, hostname: u.hostname }, URL, Promise,
+    setTimeout: timers ? (f, ms) => timers.push([f, ms]) : setTimeout };
   ctx.window = { __edictum: E, addEventListener() {} };
-  vm.runInNewContext(LOADER, ctx);
+  vm.runInNewContext(js, ctx);
   return { added, E };
 }
 /* what the loader fetched of the maps: a region's id, '@reach' for the Reach's file, '' for none */
@@ -88,6 +95,33 @@ test('the loader lists every region’s map for the front page, and keeps the ot
   assert.equal(r.E.mapUrls.cloudspine, url('cloudspine'));
   assert.deepEqual(r.added.map(u => u.split('/').pop().split('.')[0]), ['firebase', 'maps-frostmarch', 'content', 'fr', 'game', 'shim']);
   assert.equal(r.E.loading, 1);
+});
+
+test('the game’s own script waits for the stub’s early reads, at most EARLY_MS, and is added once', () => {
+  const names = r => r.added.map(u => u.split('/').pop().split('.')[0]), local = { 'statehood.region': 'frostmarch' };
+  /* held: Firebase, the map and the story text go in at once, the game and the adapter once the reads are done */
+  let go = null, timers = [];
+  let r = load({ local, js: LOADER_W, timers, early: f => { go = f; } });
+  assert.deepEqual(names(r), ['firebase', 'maps-frostmarch', 'content']);
+  assert.ok(go, 'the loader asks the stub to call it back');
+  go();
+  assert.deepEqual(names(r), ['firebase', 'maps-frostmarch', 'content', 'game', 'shim']);
+  /* the cap firing as well adds nothing twice */
+  const cap = timers.find(([, ms]) => ms === EARLY_MS);
+  assert.ok(cap && EARLY_MS > 0 && EARLY_MS <= 1000, 'a cap of under a second: ' + EARLY_MS);
+  cap[0]();
+  assert.deepEqual(names(r), ['firebase', 'maps-frostmarch', 'content', 'game', 'shim']);
+  /* reads that never finish: the cap adds them */
+  timers = [];
+  r = load({ local, js: LOADER_W, timers, early: () => {} });
+  assert.deepEqual(names(r), ['firebase', 'maps-frostmarch', 'content']);
+  timers.find(([, ms]) => ms === EARLY_MS)[0]();
+  assert.deepEqual(names(r), ['firebase', 'maps-frostmarch', 'content', 'game', 'shim']);
+  /* nothing to wait for (a first visit), or a stub without early: all at once */
+  assert.deepEqual(names(load({ local, js: LOADER_W, timers: [], early: f => f() })), ['firebase', 'maps-frostmarch', 'content', 'game', 'shim']);
+  assert.deepEqual(names(load({ local, js: LOADER_W, timers: [] })), ['firebase', 'maps-frostmarch', 'content', 'game', 'shim']);
+  /* the build waits from the game's script */
+  assert.match(fs.readFileSync(path.join(ROOT, 'build.py'), 'utf8'), /\[\(js_url, True\), \(shim_url, False\)\], wait_from=js_url\)/);
 });
 
 test('each region’s file adds its map to whatever is there, in any order', () => {
