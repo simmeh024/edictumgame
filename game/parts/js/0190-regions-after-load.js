@@ -103,7 +103,7 @@ async function moveTo(rid,wake){
   n.wars={};n.peace={};delete n.pterm;
   if(n.alli){n.log.unshift({t:now,k:'aldisband',a:myId(),b:n.alli.name});delete n.alli;}
   if(n.allyOf){n.allyOf='';n.alLeft=now;}
-  n.deals=[];n.dealNo=[];n.intel=[];n.exp=null;delete n.exp2;delete n.exp3;delete n.xb;n.sent=[];n.gw={};
+  n.deals=[];n.dealNo=[];n.intel=[];n.exp=null;delete n.exp2;delete n.exp3;delete n.xb;delete n.xso;delete n.xsv;delete n.xtg;n.sent=[];n.gw={};
   n.chain=(n.chain||[]).filter(c=>!c.nb);n.inbox=(n.inbox||[]).filter(e=>!e.nb&&!e.sh);
   delete n.alNpc;delete n.wck;delete n.mig;delete n.geo;
   n.discArc=(n.discArc||[]).concat((n.disc||[]).map(e=>({t:e.t,o:e.o,f:e.f?1:0,k:SITES[e.s]?SITES[e.s].k:'',nm:e.f?(e.nm||(SITES[e.s]?siteDefault(e.s):'')):'',reg:REG.id}))).slice(-200);n.disc=[];
@@ -580,7 +580,7 @@ function dormWake(){
   n.wars={};n.peace={};delete n.pterm;
   if(n.alli){n.log.unshift({t:now,k:'aldisband',a:myId(),b:n.alli.name});delete n.alli;}
   if(n.allyOf){n.allyOf='';n.alLeft=now;}
-  n.deals=[];n.dealNo=[];n.intel=[];n.exp=null;delete n.exp2;delete n.exp3;delete n.xb;n.sent=[];n.gw={};
+  n.deals=[];n.dealNo=[];n.intel=[];n.exp=null;delete n.exp2;delete n.exp3;delete n.xb;delete n.xso;delete n.xsv;delete n.xtg;n.sent=[];n.gw={};
   n.chain=(n.chain||[]).filter(c=>!c.nb);n.inbox=(n.inbox||[]).filter(e=>!e.nb&&!e.sh);
   delete n.alNpc;delete n.wck;delete n.mig;delete n.geo;
   n.discArc=(n.discArc||[]).concat((n.disc||[]).map(e=>({t:e.t,o:e.o,f:e.f?1:0,k:SITES[e.s]?SITES[e.s].k:'',nm:e.f?(e.nm||(SITES[e.s]?siteDefault(e.s):'')):'',reg:REG.id}))).slice(-200);n.disc=[];

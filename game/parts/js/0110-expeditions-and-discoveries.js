@@ -124,6 +124,18 @@ function tribeDraw(M,B,BK,reg,h,n0){
 }
 /* tribes-core end */
 const SOUTH_SITES=40,SOUTH_LOST=2;
+/* Terra Incognita (the Map Room's tier III, 2026-12-14): six kinds of far place, two of each, harder than any lost place,
+   that only an Atlas Office with the line shows (mrTiSeen) until somebody finds one. tl: the block that shows the kind
+   (0, the retool itself). The line's own rules are in 2026-12-14-map-room-tiers.js */
+const TI_KINDS={
+  sky:{n:'Sky citadel',d:'a citadel built on a peak above the clouds, its gate still locked from the inside',dn:'the Citadel of {X}',b:['mountain'],e:{culture:4,tour:3,sci:1},lost:1,ti:1,tl:0,dc:19},
+  causeway:{n:'Sunken causeway',d:'a stone road that runs straight into the sea and, by the look of the maps, out again somewhere else',dn:'the {X} Causeway',b:['islet','marsh','polder'],e:{culture:3,sci:2,tour:2},stock:{goods:40},lost:1,ti:1,tl:1,dc:19},
+  camp:{n:'Lost expedition’s camp',d:'the camp of an expedition that never came home, its journals still dry in their tent',dn:'Camp {X}',b:['arid','forest'],e:{sci:4,edu:2},stock:{food:40},lost:1,ti:1,tl:2,dc:20},
+  gold:{n:'City of gold',d:'a city with gilded roofs, abandoned in a hurry and in no particular order',dn:'the Golden City of {X}',b:['forest','marsh'],e:{wealth:4,tour:2},stock:{goods:60},lost:1,ti:1,tl:3,dc:20},
+  edge:{n:'Edge of the map',d:'a cliff where the old cartographers wrote “here be dragons”, and somebody carved “no, there aren’t” underneath',dn:'{X}’s End',b:['hills','mountain','arid'],e:{weird:4,culture:2,tour:2},lost:1,ti:1,tl:4,dc:21},
+  maze:{n:'Stone labyrinth',d:'a labyrinth of standing walls, every path ending at the same small door',dn:'the {X} Labyrinth',b:['farmland','hills','forest'],e:{culture:3,weird:2,sci:2},lost:1,ti:1,tl:5,dc:21}
+};
+const TI_ORDER=Object.keys(TI_KINDS),TI_PER=2;
 function tribePp(si){const st=SITES[si];return st&&st.tribe?tribePpOf(REG.id,st.c,st.k,hash):0;}
 {
   /* in the order of a second hash mixed from the ordinary sites' own (no string is hashed twice), packed with the cell
@@ -188,11 +200,27 @@ function tribePp(si){const st=SITES[si];return st&&st.tribe?tribePpOf(REG.id,st.
     draw(LOST2_ORDER,LOST2_KINDS,SOUTH_LOST,0x6a09e667,0xbb67ae85);
     for(const t of tribes)if(!SITE_AT.has(t.c))add(t);
   }
+  /* Terra Incognita (the Map Room's tier III, 2026-12-14), after every site above so no index moves: TI_PER of each
+     kind from this grid's own draw (the last of SITE_CAND), in the order of a fourth mix of its hashes */
+  {const D=SITE_CAND&&SITE_CAND.length?SITE_CAND[SITE_CAND.length-1]:null;
+  if(D){const K=TI_ORDER,cnt={},P=2097152,blk=new Uint8Array(MAP.N),vis=new Int32Array(MAP.N);let gen=0,put=0;
+    const mark=(c,r)=>{gen++;blk[c]=1;vis[c]=gen;let fr=[c];for(let d=0;d<r;d++){const nx=[];for(const x of fr)for(let k=0;k<6;k++){const j=MAP.nbr[x*6+k];if(j>=0&&vis[j]!==gen){vis[j]=gen;blk[j]=1;nx.push(j);}}fr=nx;}};
+    for(const st of SITES)mark(st.c,6);for(const c of Object.values(MAP.npcLoc))if(c>=0&&c<MAP.N)mark(c,5);
+    const ks=[];for(const e of D.cand){const m=Math.imul(e[1]^0x510e527f,0x9b05688c)>>>0;if(m<0x40000000)ks.push(m*P+e[2]);}
+    const keys=Float64Array.from(ks).sort();
+    for(let q=0;q<keys.length&&put<K.length*TI_PER;q++){
+      const m=Math.floor(keys[q]/P),i=keys[q]-m*P;if(blk[i]||SITE_AT.has(i))continue;
+      const isl=isIslet(i),bk=BIOME_KEY[BIOME[i]];
+      const fits=K.filter(x=>(cnt[x]||0)<TI_PER&&(isl?TI_KINDS[x].b.includes('islet'):TI_KINDS[x].b.includes(bk)));if(!fits.length)continue;
+      const k=fits[m%fits.length];cnt[k]=(cnt[k]||0)+1;put++;SITE_AT.set(i,SITES.length);SITES.push({c:i,k,x:siteWord(m>>>3),lost:1});mark(i,6);
+    }}}
   SITE_CAND=null;SITE_SOUTH=null;
-  Object.assign(SITE_KINDS,LOST_KINDS,LOST2_KINDS,TRIBE_KINDS);
+  Object.assign(SITE_KINDS,LOST_KINDS,LOST2_KINDS,TRIBE_KINDS,TI_KINDS);
 }
 /* a site the player may see: every ordinary one; a lost place once found by anyone, or when your old maps show its kind */
-function xpSeen(si,n){const st=SITES[si];if(!st)return false;if(!st.lost)return true;if(discoveries().has(si))return true;n=n||S.nation;return !!n&&xuMapsLv(n)>=SITE_KINDS[st.k].lv;}
+function xpSeen(si,n){const st=SITES[si];if(!st)return false;if(!st.lost)return true;if(discoveries().has(si))return true;n=n||S.nation;if(!n)return false;
+  /* Terra Incognita (the Map Room's tier III): shown by the Atlas Office's own line, not by the old maps */
+  const K=SITE_KINDS[st.k];if(K&&K.ti)return typeof mrTiSeen==='function'&&mrTiSeen(n,K);return xuMapsLv(n)>=K.lv;}
 
 /* ── the outfitters: upgrades to the explorers' kit, bought on the Expeditions page, one in the workshop at a time.
    Five blocks each, in the colours of a city building's upgrades and dearer each time. The first block is open to
@@ -336,12 +364,18 @@ function expPlan(n,si){
 function sendExpedition(si){
   const n0=S.nation;if(!n0||!SITES[si])return;
   const P=expPlan(n0,si);if(P.why){toast(P.why);return;}
-  const team=expFree(n0),now=Date.now(),n=clone(n0),st=stockNow(n0,now);
-  for(const r of RES)st[r]-=P.cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
-  n[XP_TEAM_F[team]]={s:si,t0:now,t1:now+P.mins*60000,r:1+Math.floor(Math.random()*20),m:P.mod,dc:P.dc,f:P.owner?P.owner.id:'',...(P.g===5?{g:5}:{}),...(P.al?{al:P.al}:{}),c:{food:P.cost.food|0,oil:P.cost.oil|0}};
-  const hold=expHold(n0,si,P);xphAdd(n,hold,now);
+  const team=expFree(n0),now=Date.now(),n=clone(n0),hold=expDepart(n0,n,team,si,P,now,now);
   commit(n);S.expShow=null;S.mapSite=null;render();
   toast(`${team===3?'Your third team':team===2?'Your second team':'The expedition'} has set out for ${siteLabel(si).replace(/^Rumoured /,'the rumoured ')}. It returns in ${fmtDur(P.mins*60000)}.${xphSaid(hold.length)}`);
+}
+/* a team sets out for site si as plan P says: its food and oil paid now, its record written with the die cast now. t0 is
+   when it set out: now, or, by the Expedition Office's standing orders (the Map Room's tier III), the moment the team got
+   home. A survey of the site (the Survey Bureau) is used up. What it holds of the land (expHold) is returned */
+function expDepart(n0,n,team,si,P,t0,now){
+  const st=stockNow(n,now);for(const r of RES)st[r]-=P.cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
+  n[XP_TEAM_F[team]]={s:si,t0,t1:t0+P.mins*60000,r:1+Math.floor(Math.random()*20),m:P.mod,dc:P.dc,f:P.owner?P.owner.id:'',...(P.g===5?{g:5}:{}),...(P.al?{al:P.al}:{}),c:{food:P.cost.food|0,oil:P.cost.oil|0}};
+  const hold=expHold(n0,si,P);xphAdd(n,hold,now);if(typeof mrSurveyUse==='function')mrSurveyUse(n,si,now);
+  return hold;
 }
 /* the recent claims an expedition needs to reach site si (xpHoldFor), measured as expPlan measures it */
 function expHold(n,si,P){const T=P&&P.T,mi=T&&T.byId[myId()],c=SITES[si]&&SITES[si].c;if(mi===undefined||c==null)return [];return xpHoldFor(T,c,expRange(n),T2=>xuDist(n,T2,mi,c));}
@@ -374,7 +408,7 @@ function resolveExp(n,e,now){
       const fo=ISSUES.find(i=>i.fo&&i.site===st.k);if(fo){n.chain=(n.chain||[]).filter(c=>c.id!==fo.id).concat({id:fo.id,at:now+2*3600e3,si});rep.notes.push('Word of the find is spreading. Expect the consequences on your desk within a couple of hours.');}
       n.log.unshift({t:now,k:'disc',a:String(si),fx:siteDefault(si)});
     }else if(!(n.disc||[]).some(x=>x.s===si&&(x.o==='found'||x.o==='great')))applyEffects(n,{tour:1,culture:1});else rep.notes.push('Your explorers had been here before, so nobody was much impressed.');
-    xuPacks(n,now,rep);xuProspect(n,e,o,rep);
+    xuPacks(n,now,rep);xuProspect(n,e,o,rep);if(typeof mrTiGold==='function')mrTiGold(n,e,o,rep);
   }
   xuHome(n,now,rep);
   /* Emergency Stores (tier II rations): a lost expedition gives back some of its food and oil, and from blue II nobody minds */
@@ -388,7 +422,10 @@ function resolveExp(n,e,now){
 function hearReport(team){
   const n0=S.nation,now=Date.now();if(S.expRolling)return;team=team===3||team===2||team===1?team:expBackTeam(n0,now);const f=XP_TEAM_F[team]||'exp';
   if(!n0||!n0[f]||n0[f].t1>now)return;
-  const n=clone(n0),rep=resolveExp(n,n[f],now);rep.team=team;n[f]=null;commit(n);
+  const n=clone(n0),back=n[f],rep=resolveExp(n,back,now);rep.team=team;n[f]=null;
+  /* the Expedition Office (the Map Room's tier III): the next trip planned sets out, dated from when this team got home */
+  if(typeof mrOrdersGo==='function')try{mrOrdersGo(n,back,now,rep);}catch(e){}
+  commit(n);
   S.expShow=rep;S.siteName=rep.first?siteDefault(rep.s):'';S.expRolling=true;render();
   const done=()=>{S.expRolling=false;render();redrawMaps();};
   const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -581,11 +618,13 @@ const xpItemId=id=>'xp-i-'+String(id).replace(/[^A-Za-z0-9_-]/g,'-');
 /* one rumour in the list: what it is, where, the odds, what it brings, the cost, and Send or why not */
 function xpRumour(n,si,P,now){
   const st=SITES[si],lost=!!st.lost,busy=!expFree(n),lack=/^You need/.test(P.why||''),wx=wxSiteNote(si).replace(/^ · /,''),rv=P.why?null:xpRivalText(xpRivals(si,now),now+P.mins*60000,now,true),id='s'+si;
-  const go=!P.why?`<button class="linkish small" type="button" data-act="site-map" data-s="${si}">Map</button><button class="btn" type="button" data-act="exp-send" data-s="${si}">Send</button>`
-    :`${busy?'':xpPill(esc(/^Out of reach/.test(P.why)?`Out of reach: your explorers go ${expRange(n)} hexes`:P.why),'warn')}${lack?`<button class="linkish small" type="button" data-act="gb-market">Buy at the market</button>`:''}<button class="linkish small" type="button" data-act="site-map" data-s="${si}">Map</button>`;
+  /* the Map Room's tiers: a survey to send or standing, and, with every team out, a trip to plan (standing orders) */
+  const mr=typeof mrRumourBits==='function'?mrRumourBits(n,si,P,now):'';
+  const go=!P.why?`${mr}<button class="linkish small" type="button" data-act="site-map" data-s="${si}">Map</button><button class="btn" type="button" data-act="exp-send" data-s="${si}">Send</button>`
+    :`${busy?'':xpPill(esc(/^Out of reach/.test(P.why)?`Out of reach: your explorers go ${expRange(n)} hexes`:P.why),'warn')}${mr}${lack?`<button class="linkish small" type="button" data-act="gb-market">Buy at the market</button>`:''}<button class="linkish small" type="button" data-act="site-map" data-s="${si}">Map</button>`;
   const cost=RES.filter(r=>P.cost[r]).map(r=>`<span>${resIco(r,'s')}${P.cost[r]} ${esc(resName(r))}</span>`).join('');
   return `<li class="xp-item${lost?' xp-lost':''}${S.xpSel===id?' is-sel':''}" id="${xpItemId(id)}" tabindex="-1">${xpGlyph(st.k,lost?'gold':'')}<div class="xp-ib">
-    <div class="xp-it"><div class="xp-tt">${lost?'<p class="eyebrow xp-eb-g">Lost place · shown by your old maps</p>':''}<h3>${esc(siteLabel(si))}</h3><p class="xp-meta">${esc(cap1(terrName(st.c).toLowerCase()))} on ${esc(landName(st.c))} · ${P.d} ${P.d===1?'hex':'hexes'} · back in ${xpDur(P.mins*60000)}${lost?` · difficulty ${P.dc}`:''}${P.owner?` · in ${esc(P.owner.n.name)}, which costs goodwill`:''}</p></div><div class="xp-go">${go}</div></div>
+    <div class="xp-it"><div class="xp-tt">${lost?`<p class="eyebrow xp-eb-g">${SITE_KINDS[st.k].ti?'Terra Incognita · charted by your Atlas Office':'Lost place · shown by your old maps'}</p>`:''}<h3>${esc(siteLabel(si))}</h3><p class="xp-meta">${esc(cap1(terrName(st.c).toLowerCase()))} on ${esc(landName(st.c))} · ${P.d} ${P.d===1?'hex':'hexes'} · back in ${xpDur(P.mins*60000)}${lost?` · difficulty ${P.dc}`:''}${P.owner?` · in ${esc(P.owner.n.name)}, which costs goodwill`:''}</p></div><div class="xp-go">${go}</div></div>
     ${xpOddsHTML(P.mod,P.dc,P.g,P.al)}
     <div class="xp-rw">${xpFinds(st.k).map(f=>xpPill(esc(f.t),f.neg?'warn':'rew')).join('')}${lost?xpPill('Its curio for the Museum','gold'):''}${xpPill(SITE_KINDS[st.k].tribe?'First contact':'You name it','seal')}${wx?xpPill(esc(cap1(wx)),'warn'):''}${rv?xpPill(esc(rv.t),rv.warn?'warn':'rew'):''}<span class="xp-cost">${cost}</span></div></div></li>`;
 }
