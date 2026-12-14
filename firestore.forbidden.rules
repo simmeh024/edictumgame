@@ -513,6 +513,8 @@ service cloud.firestore {
     // the Almanac's reminders and calendar links (functions/almanac.js): the server's alone
     match /almRem/{uid} { allow read, write: if frIn() && (false); }
     match /almCal/{key} { allow read, write: if frIn() && (false); }
+    // the Edictum team's dates for every Almanac (functions/almanac.js, almWorldSave, an admin's op): every game reads it
+    match /almWorld/{doc} { allow read: if frIn() && (true); allow write: if frIn() && (false); }
     match /lnote/{id} { allow read, write: if frIn() && (false); }
 
     match /space/{uid} {

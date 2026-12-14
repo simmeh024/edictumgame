@@ -48,6 +48,7 @@ import { TRAIN_TOKEN } from './train-bell.js';
 import { caGoAdmin, CA_GO_OPS } from './ca-golive.js';
 import { caLvAdmin, CA_LV_OPS } from './ca-levers.js';
 import DATA from './civic-data.json' with { type: 'json' };
+import { almWorldSave } from './almanac.js';
 
 /* every region, from the same list the save permit checks (civic-data.json): a list of its own here missed Terra */
 const REGIONS = new Set(DATA.regions.map(r => r.id));
@@ -957,6 +958,8 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
   if (d.op === 'setDesk') return setDesk(db, actor, d);
   if (d.op === 'setAmb') return setAmb(db, actor, d);
   if (d.op === 'setWiki') return setWiki(db, actor, d);
+  /* the Edictum team's dates in every player's Almanac (functions/almanac.js; the portal's Events › Almanac dates) */
+  if (d.op === 'almWorld') return almWorldSave(db, actor, d);
   if (d.op === 'gifCfg') return gifCfgRead(db);
   if (d.op === 'gifKey') return gifKeySet(db, actor, d);
   /* Mentors (functions/mentors.js): the applications and the decision on each, appointing or removing a mentor

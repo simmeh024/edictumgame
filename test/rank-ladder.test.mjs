@@ -129,7 +129,7 @@ test('a rank published for others to read says which numbering it is written in,
   for (const bad of [-1, 1.5, '3', null, undefined, NaN]) assert.equal(rkMarkIdx(bad, MV), 0, String(bad));
   // every reader of a published mark goes through it, and every publisher sends the version beside the index
   for (const read of ['rkMarkIdx(U.rk,U.rkn)', 'rkMarkIdx(m.rk,m.rkn)', 'ACH_RANKS[rkMarkIdx(c.i,c.rkn)]']) assert.ok(html.includes(read), read);
-  assert.equal([...html.matchAll(/rkn:RK_MARK_VER/g)].length, 4, 'the board profile, a chat line, a rank card and a nation card');
+  assert.equal([...html.matchAll(/rkn:RK_MARK_VER/g)].length, 5, 'the board profile, a chat line, a rank card, a nation card and a date shared from the Almanac');
   assert.ok(html.includes('rkn:Number.isInteger(v.rkn)&&v.rkn>=0?v.rkn:0'), 'a line keeps the version it was sent with');
 });
 

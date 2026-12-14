@@ -7,6 +7,7 @@ import { pushChatMention } from './letters.js';
 import { MT_HELP_RE, MT_OPEN_STATES, mtRole, mtStat, mtAnswered, mtChatSolved, mtWrite, mtDeskStale } from './mentors.js';
 import DATA from './civic-data.json' with { type: 'json' };
 import { gifIn, gifShown } from './gifs.js';
+import { almCardIn } from './almanac-core.js';
 
 /* Region chat: one live channel per region, where the region's nations talk in short lines. Written only here (civic
    ops rcPost, rcDelete), so every line carries the author the server knows; read only by the region's own nations and
@@ -210,8 +211,10 @@ export function rcWait(p, now, hour = RC_HOUR) {
      {k: 'rank', i: rank, p: points, n: achievements}
      {k: 'nation', id, nm, pop, ci: cities, hx: hexes, i: rank, al?: alliance name}
      {k: 'border', id: a border agreement of this region (functions/borders.js), drawn by each reader's game}
-     {k: 'help', s: the key of a section of How to play (/help <topic>), drawn by each reader's game}  */
-export const RC_CARDS = ['stock', 'rank', 'nation', 'border', 'help'];
+     {k: 'help', s: the key of a section of How to play (/help <topic>), drawn by each reader's game}
+     {k: 'alm', t, at, e?, ky?, go?, sc?: a date shared from the Almanac (functions/almanac-core.js, almCardIn), drawn by
+       each reader's game with its countdown and a bell for the reader's own Almanac}  */
+export const RC_CARDS = ['stock', 'rank', 'nation', 'border', 'help', 'alm'];
 const num = (v, lo, hi) => { const x = Number(v); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, Math.round(x * 10) / 10)) : null; };
 const int = (v, lo, hi) => { const x = Number(v); return Number.isInteger(x) && x >= lo && x <= hi ? x : null; };
 /* rkn: which numbering a published rank index is written in (the game: RK_MARK_VER), kept beside it so a reader can
@@ -237,6 +240,7 @@ export function rcCardIn(c) {
     if (!id) bad();
     return { k: 'border', id };
   }
+  if (c.k === 'alm') { const o = almCardIn(c, Date.now()); if (!o) bad(); return o; }
   if (c.k === 'help') {
     const s = typeof c.s === 'string' && /^[a-z0-9-]{1,40}$/.test(c.s) ? c.s : '';
     if (!s) bad();
