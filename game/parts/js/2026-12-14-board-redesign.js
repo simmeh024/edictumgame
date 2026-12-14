@@ -351,7 +351,7 @@ function cbAlRow(){return '';}
 /* ── the board's address: #community/<board> opens its page ── */
 uxHashView=(f=>function(hash){
   const m=/^community\/([a-z]{2,40})$/.exec(hash||'');
-  if(m&&m[1]!=='colloquium'&&(CB_NOREG.has(m[1])||REG_BY_ID[m[1]]||cbAlBoard(m[1]))){if(!CB.bd||CB.bd.reg!==m[1]){CB.pendBd=m[1];}return 'community';}
+  if(m&&m[1]!=='colloquium'&&(CB_NOREG.has(m[1])||REG_BY_ID[m[1]]||cbAlBoard(m[1]))){if(!CB.bd||CB.bd.reg!==m[1]||CB.topic){CB.pendBd=m[1];}return 'community';}
   if(hash==='community'){CB.pendIdx=true;}
   return f.apply(this,arguments);})(uxHashView);
 

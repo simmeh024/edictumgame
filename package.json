@@ -107,6 +107,7 @@
     "test:board": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/board-e2e.mjs\"",
     "test:colloquium": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/colloquium-e2e.mjs\"",
     "test:board-redesign": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/board-redesign-e2e.mjs\"",
+    "test:board-topics": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/board-topics-e2e.mjs\"",
     "test:board-round3": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/board-round3-e2e.mjs\"",
     "test:chat-delegates": "python3 build.py && node test/chat-delegates.mjs",
     "test:region-chat": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/region-chat-e2e.mjs\"",
