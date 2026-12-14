@@ -146,7 +146,7 @@ test('eight edicts for a captured city, each offering to keep it, raze it and gi
   assert.ok(CCL.some(is => is.o.some(o => o.e.ccc === 'new')), 'renamed after our capital in some');
   /* numbered after every other edict, never drawn at random */
   const reg = src.indexOf("if(typeof CC_ISSUES!=='undefined'&&typeof ISSUES!=='undefined')for(const is of CC_ISSUES){if(ISSUE_BY_ID[is.id])continue;is.fo=1;ISSUES[ISSUES.length]=is;");
-  assert.ok(reg > src.indexOf("\nif(typeof wsPush==='function')wsPush(WS_ACT1,WS_N);") && reg > src.indexOf('} /* end Dhaluun event */'), 'the last edicts added');
+  assert.ok(reg > src.indexOf("\nif(typeof wsPush==='function')wsPush(WS_ACT1,WS_ACT2);") && reg > src.indexOf('} /* end Dhaluun event */'), 'the last edicts added');
   assert.match(readFileSync(new URL('../scripts/split-content.mjs', import.meta.url), 'utf8'), /'CQ_ISSUES','CC_ISSUES'/);
 });
 function desk(cities, n, extra = {}) {

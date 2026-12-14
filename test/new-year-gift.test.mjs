@@ -217,7 +217,7 @@ test('the Gala is locked until the first box is open, as others see it too, and 
   }
   const tab=n=>{const {ctx,K:K3}=editor();ctx.S.nation=n;const O=K3('OFE');Object.assign(O,{on:true,tab:'sets',d:K3('ofeFrom')(K3('ofcDefault')(K3('OFC_DEC').j,n.ofc.r)),sel:-1,hist:[],fut:[]});return K3('ofeTabBody')(n);};
   const a=tab(nation('oval')),b=tab(nation('oval',1));
-  assert.match(a,/^<p class="hint ofe-hint">Eight complete offices: six the reward of an achievement, two gifts\./);
+  assert.match(a,/^<p class="hint ofe-hint">Nine complete offices: six the reward of an achievement, two gifts, one the reward of a story\./);
   assert.match(a,/Gift · A New Year gift for 2027/);
   assert.ok(b.indexOf('New Year’s Eve Gala')<b.indexOf('Tea Pavilion'),'first once it is the nation’s');
 });

@@ -18,13 +18,16 @@
  * the mix (mx: each instrument's level and place) and lengths of 75 and 90 seconds. All of it is free but the lengths
  * of 60 seconds and more, which are the Club's (45 seconds moved out of the Club). A recipe holding any of it must say
  * version 2 (anNeed): an older page keeps such an anthem as it is, to be played once it is reloaded.
+ * Music hall (14 December 2026), the last style, is of version 2 as well (V2 is STYLES.slice(20)). The game opens it once a
+ * nation has finished the citizens' story Letters from Willow Street; the server takes it as a free style, as it takes the
+ * Conservatory's (a story's rewards are the game's to show).
  * The lyrics (anthL) and the drafts (anthD) live in the private and own halves, which only their player writes and
  * whose size the save already bounds; the page cleans them on every read (NORM_HOOKS).
  */
 export const AN = {
   VERSION: 2,
   STYLES: ['orchestral', 'march', 'royal', 'medieval', 'folk', 'revolutionary', 'classical', 'modern', 'chorale', 'fanfare', 'waltz', 'rock', 'kpop', 'cyberpunk',
-    'baroque', 'shanty', 'lullaby', 'opera', 'bigband', 'tango', 'mariachi', 'samba', 'reggae', 'reel', 'gospel', 'chiptune', 'epic', 'space'],
+    'baroque', 'shanty', 'lullaby', 'opera', 'bigband', 'tango', 'mariachi', 'samba', 'reggae', 'reel', 'gospel', 'chiptune', 'epic', 'space', 'musichall'],
   CLUB_STYLES: ['chorale', 'fanfare', 'waltz'],
   MOODS: ['triumphant', 'peaceful', 'solemn', 'patriotic', 'imperial', 'melancholic', 'heroic', 'mysterious', 'energetic', 'dark',
     'playful', 'hopeful', 'nostalgic', 'defiant', 'romantic'],

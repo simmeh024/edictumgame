@@ -1119,6 +1119,12 @@
       var u = A.auth && A.auth.currentUser;
       return Promise.resolve(!!(u && A.claimsUid === u.uid && A.claims && A.claims.fr === true));
     },
+    /* a Forbidden Reach Veteran (custom claim frv, given once when a part went live: functions/fr-reset.js, #780); read
+       from the same token, so knowing costs no read */
+    frVet: function () {
+      var u = A.auth && A.auth.currentUser;
+      return Promise.resolve(!!(u && A.claimsUid === u.uid && A.claims && A.claims.frv === 1));
+    },
     /* the role again from a fresh token: the game asks when the role's record (frRole/<uid>) comes or goes */
     frRefresh: function () {
       var u = A.auth && A.auth.currentUser;

@@ -127,8 +127,11 @@ async function run(theme, viewport, tag) {
     fams: [...document.querySelectorAll('.an-fam-h')].map(h => h.firstChild.textContent.trim()), groups: [...document.querySelectorAll('.an-seg-g')].map(g => g.textContent) }; });
   check(`${tag}: the Melody lane, then a lane for each instrument chosen`, JSON.stringify(st.rows) === JSON.stringify(['mel', ...st.d.ins]), st);
   check(`${tag}: the sequencer draws every note of the arrangement`, st.marks === st.notes && st.notes > 40, st);
-  check(`${tag}: all the settings are there: 28 styles (the Conservatory's six and the third edition's eight among them), 15 atmospheres, 12 keys, 33 instruments, a waveform`, st.styles === 28 && st.moods === 15 && st.keys === 12 && st.ins === 33 && st.wave > 0, st);
-  check(`${tag}: the styles in five groups, the instruments in six families`, st.groups.join() === 'Ceremonial,Popular,World,Screen,Conservatory' && st.fams.join() === 'Orchestra,Percussion,Band,Folk,World,Electronic', st);
+  check(`${tag}: all the settings are there: 29 styles (the Conservatory's six, the third edition's eight and Music hall among them), 15 atmospheres, 12 keys, 33 instruments, a waveform`, st.styles === 29 && st.moods === 15 && st.keys === 12 && st.ins === 33 && st.wave > 0, st);
+  check(`${tag}: the styles in six groups, the instruments in six families`, st.groups.join() === 'Ceremonial,Popular,World,Screen,Conservatory,Willow Street' && st.fams.join() === 'Orchestra,Percussion,Band,Folk,World,Electronic', st);
+  /* Music hall (test/anthem-musichall.test.mjs): locked until the nation has finished Letters from Willow Street */
+  const mh = await G(() => { const b = document.querySelector('[data-an="set"][data-f="st"][data-v="musichall"]'); return b && { lk: b.classList.contains('lk'), cv: !!b.querySelector('.an-cv'), title: b.title }; });
+  check(`${tag}: Music hall is locked until Letters from Willow Street is finished`, !!mh && mh.lk && mh.cv && /Music hall opens when you finish Letters from Willow Street/.test(mh.title), mh);
   const tsr = await G(() => [...document.querySelectorAll('[data-an="set"][data-f="ts"]')].map(b => b.textContent));
   check(`${tag}: the time signatures: the style's own, 6/8, 5/4 and 7/8`, tsr.length === 4 && /The style’s own/.test(tsr[0]) && tsr.slice(1).join() === '6/8,5/4,7/8', tsr);
   const dus = await G(() => [...document.querySelectorAll('[data-an="set"][data-f="du"]')].map(b => b.textContent.replace(/New|Club/g, '').trim() + (b.querySelector('.an-cl') ? '*' : '')));
@@ -195,7 +198,7 @@ async function run(theme, viewport, tag) {
     await page.click('#an-play');
     await until(() => G(() => !window.EDICTUM_PROBE.AN().ANP.sess));
   }
-  if (Date.now() < Date.UTC(2027, 0, 6)) check(`${tag}: the newer styles (Rock, K-pop, Cyberpunk, the Conservatory's six and the third edition's eight) and instruments are marked New`, await G(() => document.querySelectorAll('[data-f="st"] .an-new').length === 17 && document.querySelectorAll('.an-it .an-new').length === 21));
+  if (Date.now() < Date.UTC(2027, 0, 6)) check(`${tag}: the newer styles (Rock, K-pop, Cyberpunk, the Conservatory's six, the third edition's eight and Music hall) and instruments are marked New`, await G(() => document.querySelectorAll('[data-f="st"] .an-new').length === 18 && document.querySelectorAll('.an-it .an-new').length === 21));
   check(`${tag}: no sideways scrolling with the editor and the families`, !await wide() && await G(() => { const m = document.querySelector('#an-st .an-main'); return m.scrollWidth <= m.clientWidth + 1; }));
   await page.screenshot({ path: path.join(OUT, `anthem-cyberpunk-${tag}.png`) });
   await page.click('[data-an="discard"]');

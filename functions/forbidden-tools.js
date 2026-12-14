@@ -82,12 +82,14 @@ export function frEraBits(e) {
   return { bits: b, l: rsLevelMax(b) };
 }
 /* what a test nation's grants give its research, for the save permit: every era grant given to this nation (founded
-   before the grant), as one set of technologies and the highest level among them. null when there is none */
-export function frGiven(list, founded) {
+   before the grant), as one set of technologies and the highest level among them. null when there is none. A start's
+   grant (af: the reset's id; functions/fr-reset.js, #780) is this nation's only when that reset founded it (frrs) */
+export function frGiven(list, founded, frrs = '') {
   const f = Number(founded) || 0;
   let out = null;
   for (const x of Array.isArray(list) ? list : []) {
-    if (!x || x.k !== 'era' || !(Number(x.t) > f) || !Number.isInteger(x.e) || x.e < 2 || x.e > FR_ERAS) continue;
+    if (!x || x.k !== 'era' || !Number.isInteger(x.e) || x.e < 2 || x.e > FR_ERAS) continue;
+    if (x.af ? !(typeof frrs === 'string' && frrs && x.af === frrs) : !(Number(x.t) > f)) continue;
     const { bits, l } = frEraBits(x.e);
     if (!out) out = { bits: new Uint8Array(45), l: 0 };
     for (let i = 0; i < 45; i++) out.bits[i] |= bits[i];

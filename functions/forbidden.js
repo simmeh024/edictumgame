@@ -46,6 +46,7 @@ import { registered } from './eligibility.js';
 import { defaultDb, frDb, FR_DB, isTestCaller, inFr } from './db.js';
 import DATA from './civic-data.json' with { type: 'json' };
 import { frToolAdmin } from './forbidden-tools.js';
+import { frResetAdmin, FR_VET_COL } from './fr-reset.js';
 
 /* the region's id, kept out of every list of real regions (firestore.rules region(), civic-data.json) */
 export const FR_REGION = 'forbidden';
@@ -56,7 +57,7 @@ export const FR_DATA = DATA.hidden && DATA.hidden.id === FR_REGION ? DATA.hidden
    accounts, whose every call reads and writes that region's database (functions/db.js). So nothing of the real world
    ever walks the Reach, and a test account never walks the real regions. */
 export const worldRegions = () => inFr() && FR_DATA ? [FR_DATA] : DATA.regions;
-export const FR_ADMIN_OPS = ['frRoles', 'setFr', 'frTool'];
+export const FR_ADMIN_OPS = ['frRoles', 'setFr', 'frTool', 'frResetDry', 'frReset'];
 /* the account ops of the Reach (functions/accounts.js) */
 export const FR_OPS = ['frEnter', 'frLeave'];
 /* The account ops a test account may not call: each acts outside the Reach, on the real world's accounts, addresses,
@@ -72,6 +73,8 @@ const dbDown = () => new HttpsError('unavailable', 'The Forbidden Reach’s data
    holder's test account goes too, PR 6), and the next listing of the holders takes it away */
 export async function frForget(uid) {
   try { await copyRef(uid).delete(); } catch (e) { console.error('forbidden: the copy of ' + uid + ' was not deleted: ' + (e && e.message)); }
+  /* and the Veteran's record (functions/fr-reset.js, #780), which names the nation */
+  try { await defaultDb().doc(FR_VET_COL + '/' + uid).delete(); } catch (e) { console.error('forbidden: the Veteran record of ' + uid + ' was not deleted: ' + (e && e.message)); }
 }
 
 /* ───────── the holder's test account (part 0, PR 6) ───────── */
@@ -355,5 +358,7 @@ export function frAdmin(actor, data) {
   if (data.op === 'setFr') return setFr(db, actor, data);
   /* tester tools (functions/forbidden-tools.js; part 0, PR 12): a grant to a test nation, or its reset */
   if (data.op === 'frTool') return frToolAdmin(actor, data);
+  /* the Reach reset, with or without the Veteran badge (functions/fr-reset.js; part 0, PR 18; #780) */
+  if (data.op === 'frResetDry' || data.op === 'frReset') return frResetAdmin(actor, data);
   throw new HttpsError('invalid-argument', 'Unknown console request.');
 }

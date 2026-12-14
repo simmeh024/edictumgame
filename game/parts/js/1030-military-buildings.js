@@ -128,7 +128,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.mil={milOwn
 /* ───────── Letters from Willow Street, Act II: numbered after every edict before them ─────────
    ws-9 to ws-16 (see "Letters from Willow Street: one citizen"). Edicts written later go after this line. Tests that
    run the sections above on their own, without the letters, skip it. */
-if(typeof wsPush==='function')wsPush(WS_ACT1,WS_N);
+if(typeof wsPush==='function')wsPush(WS_ACT1,WS_ACT2);
 
 /* Dhaluun: a manually activated Cloudspine event */
 if(typeof grow==='function'&&typeof cvIndex==='function'&&typeof collectConquests==='function'&&typeof connect==='function'){

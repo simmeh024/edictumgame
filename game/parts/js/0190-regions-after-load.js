@@ -207,12 +207,21 @@ const CA_SEEN={d:undefined,p:caPartsOf(null)};
 function caLive(){const d=typeof RCTRL==='object'&&RCTRL.states?RCTRL.states[CA_DOC]:undefined;if(d!==CA_SEEN.d){CA_SEEN.d=d;CA_SEEN.p=caPartsOf(d);}return CA_SEEN.p;}
 /* whether a part is on for the nation on this page (an observed region's, in observing and the player view) */
 function caHere(part){return caOn(REG&&REG.id,part);}
-/* Admin portal › Forbidden Reach: the switches, read only (the go-live switch that turns them on is part 0, PR 15) */
+/* Admin portal › Forbidden Reach: the switches, read only (the go-live switch that turns them on is part 0, PR 15), and
+   each part's switch region by region (part 0, PR 18; #780): the Forbidden Reach, where every part is always on and which
+   stays open until the last part ships, then every real region as the switches have it */
 function caAdmSection(){
   const L=caLive(),keys=Object.keys(CA_PARTS),on=keys.filter(k=>L[k]);
+  const regs=(typeof REGIONS!=='undefined'&&Array.isArray(REGIONS)?REGIONS:[]).filter(R=>R&&R.id&&R.id!==CA_REG);
+  const cell=(reg,k)=>caOn(reg,k,L)?'<td class="ca-m on">On</td>':'<td class="ca-m"><span aria-hidden="true">·</span><span class="sr">Off</span></td>';
+  const row=(reg,name,note)=>`<tr data-ca-reg="${esc(reg)}"><th scope="row">${esc(name)}${note?`<br><span class="hint">${esc(note)}</span>`:''}</th>${keys.map(k=>cell(reg,k)).join('')}</tr>`;
   return `<section class="section ca-adm" aria-labelledby="ca-adm-h"><h2 class="h2" id="ca-adm-h">The switches</h2>
     <p class="hint" id="ca-adm-sum">Every part of the update is on in the Forbidden Reach. In the real regions a part stays dark until its switch is turned on. ${on.length?`On in the real regions: ${on.length} of ${keys.length}.`:'All of them are off in the real regions.'}</p>
-    <div class="tbl-wrap"><table class="tbl ca-adm-t"><thead><tr><th>Part</th><th>Key</th><th>Real regions</th></tr></thead><tbody>${keys.map(k=>`<tr data-ca-part="${k}"><td>${esc(CA_PARTS[k])}</td><td><code>${k}</code></td><td>${L[k]?'<b>On</b>':'Off'}</td></tr>`).join('')}</tbody></table></div></section>`;
+    <div class="tbl-wrap"><table class="tbl ca-adm-t"><thead><tr><th>Part</th><th>Key</th><th>Real regions</th></tr></thead><tbody>${keys.map(k=>`<tr data-ca-part="${k}"><td>${esc(CA_PARTS[k])}</td><td><code>${k}</code></td><td>${L[k]?'<b>On</b>':'Off'}</td></tr>`).join('')}</tbody></table></div>
+    <details class="ca-adm-by"><summary>Region by region: each part’s switch in the Forbidden Reach and the ${regs.length} real regions</summary>
+    <p class="hint">The Forbidden Reach stays open until the last part ships, and every part goes live there first. A part turned on is on in every real region at once.</p>
+    <div class="tbl-wrap"><table class="tbl ca-adm-m"><thead><tr><th scope="col">Region</th>${keys.map(k=>`<th scope="col"><abbr title="${esc(CA_PARTS[k])}">${k}</abbr></th>`).join('')}</tr></thead><tbody>
+    ${row(CA_REG,'The Forbidden Reach','always on: testing')}${regs.map(R=>row(R.id,R.name||R.id,'')).join('')}</tbody></table></div></details></section>`;
 }
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ca={CA_REG,CA_DOC,CA_PARTS,CA_OPS,CA_FIELDS,caPartsOf,caOn,caLive,caHere};}catch(e){}
 function maintenanceView(){return `<div class="found maintenance"><header class="found-head"><span class="wordmark">Edictum</span></header><p class="eyebrow">${esc(REG.name)}</p><h1 class="display">${regMode(REG.id)==='coming_soon'?'Coming soon':'Region maintenance'}</h1><p class="lede" role="status">${regionMessage(REG.id)}</p><p>Your nation and its saved progress are kept. This page will reopen when the region is enabled.</p><div class="row"><button class="btn" data-act="region-recheck">Check again</button><button class="btn ghost" data-act="sup-new">Contact support</button></div><div class="side-foot maintenance-account"></div>${RCTRL.err?`<p class="err">${esc(RCTRL.err)}</p>`:''}</div>`;}
