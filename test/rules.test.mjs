@@ -1227,6 +1227,30 @@ test('the closed boards are read only by their members and staff; Suggestions an
   for (const b of ['council', 'staff', 'ambmentors', 'suggestions']) await assertFails(as('boss', { admin: true }).doc(`cb/${b}/posts/p2`).set({ a: 'boss', ti: 'x', x: 'y', t: 1, la: 1, rc: 0 }));
 });
 
+test('a player keeps their own board bookmarks and ignore list (cbMe), and only ambassadors, mentors and staff read New here', async () => {
+  const me = as('keeper'), bm = { T1: ['meridian', 'A topic', 1] }, ig = { rude: 'Rudeland' };
+  await assertSucceeds(me.doc('cbMe/keeper').set({ bm, ig }));
+  await assertSucceeds(me.doc('cbMe/keeper').get());
+  await assertSucceeds(me.doc('cbMe/keeper').set({ bm: {}, ig }));
+  await assertFails(as('other').doc('cbMe/keeper').get());
+  await assertFails(as('other').doc('cbMe/keeper').set({ bm, ig }));
+  await assertFails(anon().doc('cbMe/keeper').get());
+  await assertFails(me.doc('cbMe/keeper').set({ bm, ig, x: 1 }), 'only the two lists');
+  await assertFails(me.doc('cbMe/keeper').set({ bm: 'all', ig }), 'maps only');
+  await assertFails(me.doc('cbMe/keeper').set({ bm: Object.fromEntries([...Array(101).keys()].map(i => ['T' + i, ['meridian', 'x', 1]])), ig }), 'at most 100 bookmarks');
+  await assertFails(me.doc('cbMe/keeper').set({ bm, ig: Object.fromEntries([...Array(201).keys()].map(i => ['u' + i, 'x'])) }), 'at most 200 ignored');
+  await assertSucceeds(me.doc('cbMe/keeper').delete());
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await db.doc('cbNew/N1').set({ reg: 'meridian', ti: 'Hello', nm: 'Newland', t: 1 });
+    await db.doc('ambassadors/ambd2').set({ reg: 'meridian', t: 1 }); await db.doc('mentors/ment2').set({ t: 1 });
+  });
+  for (const who of [as('ambd2'), as('amby2', { amb: true }), as('ment2'), as('boss', { admin: true }), as('moddy', { mod: true })])
+    await assertSucceeds(who.collection('cbNew').where('t', '<', 5).orderBy('t', 'desc').limit(20).get());
+  for (const who of [anon(), as('nobody')]) await assertFails(who.doc('cbNew/N1').get());
+  await assertFails(as('boss', { admin: true }).doc('cbNew/N2').set({ reg: 'meridian', ti: 'x', nm: 'x', t: 1 }), 'only the server writes it');
+});
+
 test('a player reads and clears only their own @mentions; nobody writes them', async () => {
   await env.withSecurityRulesDisabled(async ctx => { await ctx.firestore().doc('mentions/bob/m/m1').set({ by: 'alice', nm: 'Alicia', reg: 'meridian', tid: 't', x: 'hi', t: 1 }); });
   await assertSucceeds(as('bob').collection('mentions/bob/m').orderBy('t', 'desc').limit(20).get());

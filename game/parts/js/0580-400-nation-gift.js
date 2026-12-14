@@ -299,7 +299,9 @@ function cbPost(id,d){
     pn:d.pn===true,lk:d.lk===true,hd:d.hd===true,ed:cbMs(d.ed),mn:d.mn&&typeof d.mn==='object'?Object.fromEntries(Object.entries(d.mn).filter(([u,v])=>typeof v==='string').slice(0,5).map(([u,v])=>[u,v.slice(0,80)])):{},
     /* the post it quotes (a reply's), and the reactions {uid: kind} of the known kinds */
     am:typeof d.am==='string'&&d.am.length<=4000?d.am:'',pc:d.pc&&typeof d.pc==='object'&&Number.isInteger(d.pc.w)&&Number.isInteger(d.pc.h)&&d.pc.w>0&&d.pc.h>0?{w:Math.min(d.pc.w,1000),h:Math.min(d.pc.h,1000),k:String(d.pc.k||'')}:null,
-    q:typeof d.q==='string'&&CB_ID.test(d.q)?d.q:'',lr:typeof d.lr==='string'?d.lr.slice(0,80):'',rv:d.rv&&typeof d.rv==='object'?Object.fromEntries(Object.entries(d.rv).filter(([u,v])=>/^[\w-]{1,128}$/.test(u)&&RMB_RX.some(x=>x[0]===v)).slice(0,500)):{}};
+    q:typeof d.q==='string'&&CB_ID.test(d.q)?d.q:'',qs:Array.isArray(d.qs)?d.qs.slice(0,5).filter(o=>o&&CB_ID.test(o.i)).map(o=>({i:o.i,x:typeof o.x==='string'?o.x.slice(0,300):''})):[],
+    /* topic pages (2026-12-14-board-topics.js): edits counted, by whom and why; a moderator's note; the summary; New here */
+    en:Number(d.en)||0,eb:typeof d.eb==='string'?d.eb.slice(0,80):'',er:typeof d.er==='string'?d.er.slice(0,80):'',mo:d.mo&&typeof d.mo.x==='string'?d.mo.x.slice(0,200):'',sm:d.sm===true,nh:cbMs(d.nh),lr:typeof d.lr==='string'?d.lr.slice(0,80):'',rv:d.rv&&typeof d.rv==='object'?Object.fromEntries(Object.entries(d.rv).filter(([u,v])=>/^[\w-]{1,128}$/.test(u)&&RMB_RX.some(x=>x[0]===v)).slice(0,500)):{}};
 }
 const cbDay=()=>new Date().toISOString().slice(0,10);
 /* the counts for every board */
@@ -355,7 +357,7 @@ function cbAuthor(p){
   const on=cbOnline(p.a),R=REG_BY_ID[p.rg],U=cbUser(p.a),marks=cbAuthorMarks(p,U);
   /* every role the writer holds, highest first, and the name in the highest one's colour (as in the chats) */
   const rl=roleOf(p.a,p.st);
-  return `<div class="cb-au">${nwFlag(p.fl,p.nm)}<b class="cb-au-n${rl?' rl-'+rl:''}">${esc(p.nm)}</b>${marks?`<span class="cb-au-mk">${marks}</span>`:''}<span class="cb-on${on?' on':''}"><i aria-hidden="true"></i>${on?'Online':'Offline'}</span>${rolePills(p.a,p.st).join('')}${p.fd?`<span class="founder-pill cb-fd" title="Founding Supporter: among the first to help write the world of Edictum">${SHOP_BRASS}Founder</span>`:''}${R?`<span class="cb-au-r">${esc(R.name)}</span>`:''}${U&&U.n>0?`<span class="cb-au-pc">${fmt0(U.n)} ${U.n===1?'post':'posts'}</span>`:''}</div>`;
+  return `<div class="cb-au">${nwFlag(p.fl,p.nm)}<button type="button" class="cb-au-n cbt-nmb${rl?' rl-'+rl:''}" data-act="cbt-card" data-id="${esc(p.id||'')}" aria-expanded="${!!p.id&&CB.card===p.id}">${esc(p.nm)}</button>${p.ts?'<span class="cbt-ts" title="The topic starter">TS</span>':''}${cbtTitle(U)}${marks?`<span class="cb-au-mk">${marks}</span>`:''}<span class="cb-on${on?' on':''}"><i aria-hidden="true"></i>${on?'Online':'Offline'}</span>${rolePills(p.a,p.st).join('')}${p.fd?`<span class="founder-pill cb-fd" title="Founding Supporter: among the first to help write the world of Edictum">${SHOP_BRASS}Founder</span>`:''}${R?`<span class="cb-au-r">${esc(R.name)}</span>`:''}${U&&U.n>0?`<span class="cb-au-pc">${fmt0(U.n)} ${U.n===1?'post':'posts'}</span>`:''}${U&&U.f?`<span class="cb-au-pc">Since ${new Date(U.f).toLocaleDateString('en-GB',{month:'short',year:'numeric'})}</span>`:''}${p.id&&CB.card===p.id?cbtCard(p,U):''}</div>`;
 }
 function cbData(reg,t,rid){return `data-reg="${reg}" data-t="${t}"${rid?` data-r="${rid}"`:''}`;}
 function cbAsking(t,rid,a){return !!(CB.ask&&CB.ask.t===t&&(CB.ask.r||'')===rid&&(!a||CB.ask.a===a));}
@@ -365,9 +367,10 @@ function cbModBar(reg,p,tid){
   const bits=[!rid&&S.isOwner?b(p.pn?'unpin':'pin',p.pn?'Unpin':'Pin'):'',!rid?b(p.lk?'unlock':'lock',p.lk?'Unlock':'Lock'):'',b(p.hd?'unhide':'hide',p.hd?'Unhide':'Hide'),
     `<button type="button" class="linkish small nw-mod adm-danger" data-act="cb-del" ${d}>Delete</button>`,!rid&&S.isOwner?`<button type="button" class="linkish small nw-mod" data-act="cb-move" ${d}>Move…</button>`:'',
     S.isOwner&&p.a!==S.uid&&!p.of&&!p.as?`<button type="button" class="linkish small nw-mod" data-act="admin-inspect" data-id="${esc(p.a)}">Inspect player</button>`:'',
-    !p.of&&!p.as&&(cbUser(p.a)||{}).sg?b('nosig','Remove signature'):''].join('');
+    !p.of&&!p.as&&(cbUser(p.a)||{}).sg?b('nosig','Remove signature'):'',`<button type="button" class="linkish small nw-mod" data-act="cbt-note" ${d}>${p.mo?'Change the note':'Add a note'}</button>`].join('');
   let q='';
   if(cbAsking(t,rid,'del'))q=`<div class="adm-ask"><p>Delete this ${rid?'reply':'topic'+(p.rc?` and its ${p.rc} ${p.rc===1?'reply':'replies'}`:'')} by ${esc(p.nm)}? The admin audit log keeps what it said.</p><div class="row"><button type="button" class="btn danger small" data-act="cb-del-yes" ${d}>Yes, delete</button><button type="button" class="btn ghost small" data-act="cb-ask-no">Cancel</button></div></div>`;
+  if(cbAsking(t,rid,'note'))q=`<div class="adm-ask"><label class="lbl" for="cbt-mo-x">A moderator’s note, shown under the post (empty takes it away)</label><input class="input" id="cbt-mo-x" maxlength="200" value="${esc(CB.moX!=null?CB.moX:p.mo)}"><div class="row"><button type="button" class="btn small" data-act="cbt-note-yes" ${d}>Save the note</button><button type="button" class="btn ghost small" data-act="cb-ask-no">Cancel</button></div></div>`;
   if(cbAsking(t,rid,'move'))q=`<div class="adm-ask"><label class="lbl" for="cb-move-to">Move this topic to</label><select class="input" id="cb-move-to">${[CB_GEN,CB_SUG,CB_OFF].concat(regionsByAvail()).filter(R=>R.id!==reg).map(R=>`<option value="${R.id}"${CB.moveTo===R.id?' selected':''}>${esc(R.name)}</option>`).join('')}</select><div class="row"><button type="button" class="btn small" data-act="cb-move-yes" ${d}>Move</button><button type="button" class="btn ghost small" data-act="cb-ask-no">Cancel</button></div></div>`;
   const k=rid||t,hid=p.hd&&S.isOwner?(CB.hidden[k]!==undefined?`<blockquote class="adm-quote cb-was">${CB.hidden[k]?esc(CB.hidden[k]):'Nothing was kept.'}</blockquote>`:`<button type="button" class="linkish small nw-mod" data-act="cb-was" ${d}>Show what it said</button>`):'';
   return `<div class="cb-modbar" role="group" aria-label="Moderation"><span class="cb-modl">Staff</span>${bits}</div>${hid}${q}`;
@@ -378,7 +381,7 @@ function cbOwnBar(reg,p,tid){
   const rid=tid?p.id:'',t=tid||p.id,d=cbData(reg,t,rid);
   if(p.hd)return '';
   /* anyone who may reply quotes a post into their reply; the topic's link is for pasting into another post */
-  const T=CB.topic,q=S.mode==='world'&&T&&T.p&&(!T.p.lk||cbStaff())?`<button type="button" class="linkish small" data-act="cb-quote" ${d}>Quote</button>`:'',
+  const T=CB.topic,qd=!!(CB.rq&&T&&CB.rq.t===T.id&&CB.rq.q.some(o=>o.i===(rid||t))),q=S.mode==='world'&&T&&T.p&&(!T.p.lk||cbStaff())?`<button type="button" class="linkish small" data-act="cb-quote" ${d} aria-pressed="${qd}">${qd?'✓ Quoted':'Quote'}</button>`:'',
     lnk=rid?'':`<button type="button" class="linkish small" data-act="cb-link" ${d}>Copy link</button>`,
     /* Reply: the box, with the author named (a mention) unless it is the team or the Assembly's clerk */
     re=q&&p.a!==S.uid&&!p.as?`<button type="button" class="linkish small" data-act="cb-reply-to"${p.of?'':` data-nm="${esc(p.nm)}" data-u="${esc(p.a)}"`}>Reply</button>`:'';
@@ -393,15 +396,18 @@ function cbOwnBar(reg,p,tid){
 function cbEditForm(rid){
   return `<form class="rmb-form cb-ef" id="cb-ef">${rid?'':`<label class="lbl" for="cb-e-ti">Title</label><input class="input" id="cb-e-ti" maxlength="${CB_TITLE}" value="${esc(CB.edit.ti)}">`}
     <label class="lbl" for="cb-e-x">${rid?'Your reply':'Your post'}</label>${cbTools('cb-e-x')}<textarea class="input" id="cb-e-x" rows="5" maxlength="${CB_TEXT}"${CB.pv['cb-e-x']?' hidden':''}>${esc(CB.edit.x)}</textarea>${cbPreview('cb-e-x',CB.edit.x)}
+    <label class="lbl" for="cb-e-why">Why you changed it (optional, shown under the post)</label><input class="input" id="cb-e-why" maxlength="80" value="${esc(CB.edit.why||'')}">
+    ${!rid&&CB.edit.own?`<label class="cbt-chk" for="cb-e-sm"><input type="checkbox" id="cb-e-sm"${CB.edit.sm?' checked':''}> Keep this first post as the topic’s summary, for readers on every page</label>`:''}
     <div class="rmb-bar"><span></span><span class="row"><button type="button" class="btn ghost" data-act="cb-edit-no">Cancel</button><button class="btn" type="submit"${CB.busy?' disabled':''}>${CB.busy==='edit'?'Saving…':'Save'}</button></span></div></form>`;
 }
 /* one post: the author on the left, the words on the right */
 function cbArticle(reg,p,tid){
   const rid=tid?p.id:'',editing=!!(CB.edit&&CB.edit.t===(tid||p.id)&&(CB.edit.r||'')===rid);
-  const head=tid?'':`<div class="cb-th"><span class="cb-tag t-${p.tg}">${esc(CB_TAG[p.tg])}</span>${p.pn?'<span class="chip cb-pin">Pinned</span>':''}${p.lk?'<span class="chip">Locked</span>':''}</div><h2 class="cb-ti">${p.hd?'<i>Hidden by staff</i>':esc(p.ti)}</h2>`;
+  if(!editing&&cbtIgnored(p))return `<article class="cb-post cbt-ign" id="cb-${p.id}"><p class="hint">${p.no?'#'+p.no+' · ':''}A post by ${esc(p.nm)} is hidden because you ignore them. <button type="button" class="linkish small" data-act="cbt-show" data-id="${p.id}">Show it</button></p></article>`;
+  const head=tid?'':`<div class="cb-th"><span class="cb-tag t-${p.tg}">${esc(CB_TAG[p.tg])}</span>${p.pn?'<span class="chip cb-pin">Pinned</span>':''}${p.lk?'<span class="chip">Locked</span>':''}${p.nh?'<span class="chip cbt-nh">New here</span>':''}${p.sm?`<span class="chip cbt-smc">Summary${p.ed?', updated '+esc(rel(p.ed)):''}</span>`:''}</div><h2 class="cb-ti">${p.hd?'<i>Hidden by staff</i>':esc(p.ti)}</h2>`;
   const body=p.hd?`<p class="hint">${S.isOwner?'Hidden by staff: other players do not see this.':'This post was hidden by Edictum staff.'}</p>`:editing?cbEditForm(rid):`${tid?cbQuoteBox(p,tid):''}<div class="post-x cb-x">${cbText(p.x,p.mn,p)}</div>${cbPicHTML(p)}`;
   const U=!p.of&&!p.as?cbUser(p.a):null,sig=U&&U.sg&&!p.hd&&!editing?`<p class="cb-sig">${esc(U.sg)}</p>`:'';
-  return `<article class="cb-post${p.st?' staff':''}${p.hd?' hd':''}" id="cb-${p.id}">${cbAuthor(p)}<div class="cb-body">${head}<p class="cb-when"><time datetime="${new Date(p.t||Date.now()).toISOString()}">${esc(rel(p.t))}</time>${p.ed?` · edited ${esc(rel(p.ed))}`:''}</p>${body}${sig}${editing||p.hd?'':cbReacts(reg,p,tid)}${editing?'':cbOwnBar(reg,p,tid)}${cbModBar(reg,p,tid)}</div></article>`;
+  return `<article class="cb-post${p.st?' staff':''}${p.hd?' hd':''}" id="cb-${p.id}">${cbAuthor(p)}<div class="cb-body">${head}<p class="cb-when">${p.no?`<a class="cbt-no" href="#community/${reg}/${tid||p.id}/${p.no}" data-act="cbt-no" title="Copy the link to this post">#${p.no}</a> · `:''}<time datetime="${new Date(p.t||Date.now()).toISOString()}">${esc(rel(p.t))}</time></p>${body}${p.mo&&!p.hd?`<p class="cbt-mo"><b>Moderator note</b> ${esc(p.mo)}</p>`:''}${p.ed&&!p.hd&&!editing?`<p class="cbt-ed">Last edited by ${esc(p.eb||p.nm)}${p.en>1?`, ${p.en} times in total`:''}, ${esc(rel(p.ed))}${p.er?`: ${esc(p.er)}`:''}</p>`:''}${sig}${editing||p.hd?'':cbReacts(reg,p,tid)}${editing?'':cbOwnBar(reg,p,tid)}${cbModBar(reg,p,tid)}</div></article>`;
 }
 /* a line in a board's list of topics (2026-12-14, Tweakers): the state icon, the kind as a prefix, the title (bold when
    something in it is new), who started it, the time of the last reply (who wrote it, on hover) and the replies */
@@ -410,7 +416,7 @@ function cbRow(reg,p,o){
   const nw=cbNews(p),un=!!(nw.n||nw.fresh),S1=cbRowState(p,nw),mark=nw.n?`<span class="cb-new-n" title="New replies since you last read it">${nw.n} new</span> `:nw.fresh?'<span class="cb-new-n fresh" title="A topic you have not opened yet">New</span> ':'';
   const pre=p.tg!=='general'?`<span class="cb-tag t-${p.tg}">${esc(CB_TAG[p.tg])}</span> `:'',who=p.rc>0&&p.lr?p.lr:p.nm;
   return `<li class="cb-row cbx-row st-${S1.c}${p.pn?' pin':''}${p.hd?' hd':''}${un?' unread':''}"><span class="cbx-i ${S1.c}" role="img" aria-label="${S1.l}" title="${S1.l}">${CBX_I[S1.k]}</span>
-    <span class="cbx-tt"><a class="cb-row-m" href="#community/${reg}/${p.id}" data-act="cb-topic" data-reg="${reg}" data-t="${p.id}" data-ti="${p.hd?'':esc(p.ti)}">${mark}${pre}<span class="cb-row-t">${p.hd?'<i>Hidden by staff</i>':esc(p.ti)}</span></a>${typeof cbPgLinks==='function'?cbPgLinks(reg,p):''}${o.lt?`<span class="cbx-in">in ${esc(cbBoardName(reg))}</span>`:''}</span>
+    <span class="cbx-tt"><a class="cb-row-m" href="#community/${reg}/${p.id}" data-act="cb-topic" data-reg="${reg}" data-t="${p.id}" data-ti="${p.hd?'':esc(p.ti)}">${mark}${p.nh?'<span class="cbt-nh">New here</span> ':''}${pre}<span class="cb-row-t">${p.hd?'<i>Hidden by staff</i>':esc(p.ti)}</span></a>${typeof cbPgLinks==='function'?cbPgLinks(reg,p):''}${o.lt?`<span class="cbx-in">in ${esc(cbBoardName(reg))}</span>`:''}</span>
     <span class="cbx-c-st"><span class="u-sr">Started by </span>${esc(p.nm)}${p.st==='admin'?' <span class="cbx-stf">staff</span>':''}</span>
     <span class="cbx-c-lr" title="${esc((p.rc>0?'Last reply by ':'Started by ')+who)}"><span class="u-sr">${p.rc>0?'Last reply by '+esc(who)+', ':'Started '}</span><time datetime="${new Date(p.la||p.t||Date.now()).toISOString()}">${esc(cbClock(p.la||p.t))}</time></span>
     <span class="cbx-c-rc"><span class="cbx-rb${p.rc>=CB_HOT?' hot':''}">${CBX_I.rep}<b>${cbCount(p.rc)}</b></span><span class="u-sr"> ${p.rc===1?'reply':'replies'}</span></span></li>`;
@@ -445,11 +451,15 @@ function cbTopicView(head){
     `<form class="rmb-form cb-rf" id="cb-rf"><label class="lbl" for="cb-r-x">${S.isOwner?'Your reply':'Reply as '+esc(fullName(S.nation))}</label>${cbQuoting(T)}${cbTools('cb-r-x')}<textarea class="input" id="cb-r-x" rows="4" maxlength="${CB_TEXT}" placeholder="Your reply…"${CB.pv['cb-r-x']?' hidden':''}>${esc(CB.rx)}</textarea>${cbPreview('cb-r-x',CB.rx)}<div class="rmb-bar"><span class="cb-bar-l"><span class="hint" id="cb-r-c">${CB.rx.length} / ${CB_TEXT}</span>${cbPaceHint('reply')}</span><button class="btn" type="submit"${CB.busy?' disabled':''}>${CB.busy==='reply'?'Posting…':'Post reply'}</button></div></form>`}`;
   /* the New line: before the first reply by someone else since the player last read the topic */
   const nu=list&&T.since?list.findIndex(x=>x.t>T.since&&x.a!==S.uid):-1;
-  /* a long thread opens on its latest replies, or from the first one not read yet */
-  let from=0;if(list&&!(CB.all&&CB.all[T.id])&&list.length>CB_SHOW){from=list.length-CB_SHOW;if(nu>=0)from=Math.min(from,Math.max(0,nu-1));}
-  const earlier=from>0?`<p class="cb-earlier"><button type="button" class="btn ghost small" data-act="cb-earlier" data-t="${T.id}">Show ${from} earlier ${from===1?'reply':'replies'}</button></p>`:'',canRe=!(p.lk&&!cbStaff())&&S.mode==='world'&&!hint;
-  return head+back+cbJumpBar(T,list,nu)+cbArticle(T.reg,p)+cbFollowBar(T)+`<h2 class="h3 cb-rh">${p.rc} ${p.rc===1?'reply':'replies'}${from>0?` <span class="hint cb-rh-n">· the latest ${list.length-from}</span>`:''}</h2>`+
-    (reps&&reps.err?`<p class="err">${esc(reps.err)}</p>`:list==null?'<p class="hint">Loading the replies…</p>':`${earlier}<div class="cb-reps">${list.map((x,i)=>i<from?'':(i===nu?`<div class="cb-newl" id="cb-newl"><span>New since you last read</span></div>`:'')+cbArticle(T.reg,x,p.id)).join('')}</div>`)+cbReplyBar(canRe)+form+cbBotNav(T);
+  /* pages of CB_SHOW replies (2026-12-14-board-topics.js): the post numbers, the topic starter's mark, and the page to
+     open on: the first unread reply's, the last for a topic read before, the first for one never opened */
+  T.nu=nu;p.no=1;if(list)list.forEach((x,i)=>{x.no=i+2;x.ts=x.a===p.a&&!x.of&&!x.as;});cbtMe();
+  const all=!!(CB.all&&CB.all[T.id]),n=list?Math.max(1,Math.ceil(list.length/CB_SHOW)):1;if(list&&T.pg==null)T.pg=cbtStart(T,nu,n);
+  const pg=all?1:Math.min(Math.max(1,T.pg||1),n),from=all?0:(pg-1)*CB_SHOW,to=all?1e9:from+CB_SHOW,nav=list&&n>1&&!all?cbtPgNav(pg,n):'',canRe=!(p.lk&&!cbStaff())&&S.mode==='world'&&!hint;
+  if(CB.pp&&list)CB.pp=CB.pp.filter(o=>!(o.id&&list.some(x=>x.id===o.id)));
+  const pend=(CB.pp||[]).filter(o=>o.tid===T.id&&(all||pg===n)).map(o=>`<article class="cb-post cbt-pend">${cbAuthor({a:S.uid,nm:S.nation?S.nation.name:'',fl:JSON.stringify(S.nation&&S.nation.flag||{})})}<div class="cb-body"><p class="cb-when">Posting…</p><div class="post-x cb-x">${cbText(o.x,{})}</div></div></article>`).join('');
+  return head+back+cbJumpBar(T,list,nu)+cbtTools(T)+nav+(pg===1?cbArticle(T.reg,p)+cbFollowBar(T):cbtSumBar(p))+`<h2 class="h3 cb-rh">${p.rc} ${p.rc===1?'reply':'replies'}${nav?` <span class="hint cb-rh-n">· page ${pg} of ${n}</span>`:''}</h2>`+
+    (reps&&reps.err?`<p class="err">${esc(reps.err)}</p>`:list==null?'<p class="hint">Loading the replies…</p>':`<div class="cb-reps">${list.map((x,i)=>i<from||i>=to?'':(i===nu?`<div class="cb-newl" id="cb-newl"><span>New since you last read</span></div>`:'')+cbArticle(T.reg,x,p.id)).join('')}</div>${pend?`<div class="cbt-pends" role="status">${pend}</div>`:''}`)+nav.replace('aria-label="Pages','aria-label="More pages')+cbReplyBar(canRe)+form+cbBotNav(T);
 }
 /* the Chancery board (functions/board.js CB_CHANCERY): for Chancery Club members and Founding Supporters, read and
    written only by them (firestore.rules chanceryMember) and staff */
@@ -547,7 +557,7 @@ NOTIF_SOURCES.push((n,now)=>{cbMnListen();
   return (CB.mns||[]).filter(m=>now-m.t<30*DAY).map(m=>({t:m.t,k:'mention',kl:'Mention',go:'community',cb:m.reg+'/'+m.tid,
     txt:`${String(m.nm||'A nation').slice(0,80)} mentioned you ${m.rid?'in a reply to':'in'} “${String(m.ti||'a topic').slice(0,80)}”: ${String(m.x||'').slice(0,120)}`}));});
 async function cbCall(data){const api=await window.claude.use('civic');if(!api)throw Object.assign(new Error('Reconnect first.'),{code:'unavailable'});return api.request(data);}
-const CB_SAY=['cb_closed','registration_required','moderated','banned','region_disabled','nation_required','cb_missing','cb_locked','cb_chancery','cb_paced','cb_pic_day','rc_pic','cb_quote_missing','cb_rx_full','cb_subs_full','resource-exhausted','permission-denied','invalid-argument'];
+const CB_SAY=['cb_club','cb_closed','registration_required','moderated','banned','region_disabled','nation_required','cb_missing','cb_locked','cb_chancery','cb_paced','cb_pic_day','rc_pic','cb_quote_missing','cb_rx_full','cb_subs_full','resource-exhausted','permission-denied','invalid-argument'];
 /* a refusal the server words for the player (functions: refuse, or an HttpsError with details.code) says why; only a
    failure with no reason of its own falls back to "Try again" (2026-11-26: the daily picture limit, cb_pic_day, was
    missing from CB_SAY, so a picture over it only said "could not be saved") */
@@ -566,19 +576,19 @@ async function cbSendTopic(){
 }
 async function cbSendReply(){
   const T=CB.topic,x=CB.rx.trim();if(!T||!x||CB.busy)return;
-  CB.busy='reply';render();
-  const q=CB.rq&&CB.rq.t===T.id?CB.rq.id:'';
-  if(CB.pic&&CB.pic['cb-r-x']&&CB.pic['cb-r-x'].busy){toast('The picture is still being prepared.');CB.busy='';render();return;}
-  const pic=cbPicArg('cb-r-x'),team=cbReplyAs()==='team';
-  try{await cbCall({op:'cbReply',reg:T.reg,topic:T.id,x,mn:cbMnIds(x),...(q?{q}:{}),...(team?{as:'team',...cbaSign()}:{...cbRankArg(),...cbArmsArg(x)}),...pic});achPend('cbp');if(cbMnIds(x).length)achPend('mnt');if(!team)cbPostAch(x,T.reg,!!pic.pic);cbPicDone('cb-r-x');if(!team&&!cbStaff())cbPaceNote(false);if(!team&&REG&&T.reg===REG.id)tutMark('b');cbDraftDone(T.id);CB.rx='';CB.rq=null;CB.pv['cb-r-x']=false;CB.users.delete(S.uid);cbUserWant([S.uid]);}
-  catch(e){cbPaceFrom(e);cbErr(e,'reply');}
+  if(CB.pic&&CB.pic['cb-r-x']&&CB.pic['cb-r-x'].busy){toast('The picture is still being prepared.');return;}
+  const rq=CB.rq&&CB.rq.t===T.id?CB.rq:null,Q=rq?rq.q:[],pic=cbPicArg('cb-r-x'),team=cbReplyAs()==='team',keep=CB.rx;
+  /* the reply shows at once, greyed, and the box empties; the server's copy takes its place (or the words come back) */
+  const pp={x,tid:T.id,id:''};CB.pp=(CB.pp||[]).concat(pp);T.pg=1e9;CB.busy='reply';CB.rx='';CB.rq=null;CB.pv['cb-r-x']=false;render();
+  try{const r=await cbCall({op:'cbReply',reg:T.reg,topic:T.id,x,mn:cbMnIds(x),...(Q.length?{q:Q[0].i,qs:Q}:{}),...(team?{as:'team',...cbaSign()}:{...cbRankArg(),...cbArmsArg(x)}),...pic});achPend('cbp');if(cbMnIds(x).length)achPend('mnt');pp.id=r&&r.id||'';if(!pp.id)CB.pp=CB.pp.filter(o=>o!==pp);if(!team)cbPostAch(x,T.reg,!!pic.pic);cbPicDone('cb-r-x');if(!team&&!cbStaff())cbPaceNote(false);if(!team&&REG&&T.reg===REG.id)tutMark('b');cbDraftDone(T.id);CB.users.delete(S.uid);cbUserWant([S.uid]);}
+  catch(e){CB.pp=CB.pp.filter(o=>o!==pp);if(!CB.rx){CB.rx=keep;CB.rq=rq;}cbPaceFrom(e);cbErr(e,'reply');}
   CB.busy='';render();
   const t=document.getElementById('cb-r-x');if(t&&!CB.rx)try{t.focus({preventScroll:true});}catch(e){}
 }
 async function cbSendEdit(){
   const E=CB.edit;if(!E||CB.busy)return;
   CB.busy='edit';render();
-  try{await cbCall({op:'cbEdit',reg:E.reg,topic:E.t,...(E.r?{reply:E.r}:{ti:E.ti.trim()}),x:E.x.trim(),...cbArmsArg(E.x)});CB.edit=null;CB.pv['cb-e-x']=false;toast('Your post is updated.');}
+  try{await cbCall({op:'cbEdit',reg:E.reg,topic:E.t,...(E.r?{reply:E.r}:{ti:E.ti.trim()}),x:E.x.trim(),...(E.why&&E.why.trim()?{why:E.why.trim()}:{}),...(!E.r&&E.own?{sm:!!E.sm}:{}),...cbArmsArg(E.x)});CB.edit=null;CB.pv['cb-e-x']=false;toast('Your post is updated.');}
   catch(e){cbErr(e,'change');}
   CB.busy='';render();
 }
@@ -719,14 +729,14 @@ async function cbReactSend(reg,t,r,k){
 function cbSnip(x,n){const s=String(x||'').replace(/\*\*/g,'').replace(/(^|\s)[*_]|[*_](?=\s|$)/g,'$1').replace(/^\s*(?:[-•*]|\d{1,3}[.)])\s+/gm,'').replace(/\s+/g,' ').trim();return s.length>n?s.slice(0,n-1).trimEnd()+'…':s;}
 function cbQuoted(T,id){return !T||!id?null:id===T.id?T.p:(CB.reps&&CB.reps.list||[]).find(x=>x.id===id)||null;}
 function cbQuoteBox(p,tid){
-  if(!p.q)return '';const src=cbQuoted(CB.topic,p.q);
-  if(!src||src.hd)return '<blockquote class="cb-qt gone"><span class="cb-qt-x">A post that is no longer shown.</span></blockquote>';
-  return `<blockquote class="cb-qt"><button type="button" class="cb-qt-h linkish" data-act="cb-jump" data-id="${esc(src.id)}">${esc(src.nm)} wrote</button><span class="cb-qt-x">${esc(cbSnip(src.x,240))}</span></blockquote>`;
+  return (p.qs&&p.qs.length?p.qs:p.q?[{i:p.q,x:''}]:[]).map(o=>{const src=cbQuoted(CB.topic,o.i);
+    if(!src||src.hd)return '<blockquote class="cb-qt gone"><span class="cb-qt-x">A post that is no longer shown.</span></blockquote>';
+    return `<blockquote class="cb-qt"><button type="button" class="cb-qt-h linkish" data-act="cb-jump" data-id="${esc(src.id)}">${esc(src.nm)} wrote${src.no?' in #'+src.no:''}</button><span class="cb-qt-x">${esc(o.x||cbSnip(src.x,240))}</span></blockquote>`;}).join('');
 }
 /* above the reply box: the post being quoted */
 function cbQuoting(T){
-  const q=CB.rq&&CB.rq.t===T.id?cbQuoted(T,CB.rq.id):null;if(!q||q.hd)return '';
-  return `<div class="cb-rq"><span class="cb-rq-x">Quoting <b>${esc(q.nm)}</b>: “${esc(cbSnip(q.x,90))}”</span><button type="button" class="linkish small" data-act="cb-rq-no">Remove</button></div>`;
+  return (CB.rq&&CB.rq.t===T.id?CB.rq.q:[]).map(o=>{const q=cbQuoted(T,o.i);if(!q||q.hd)return '';
+    return `<div class="cb-rq"><span class="cb-rq-x">Quoting <b>${esc(q.nm)}</b>${q.no?' #'+q.no:''}: “${esc(cbSnip(o.x||q.x,90))}”</span><button type="button" class="linkish small" data-act="cb-rq-no" data-id="${o.i}">Remove</button></div>`;}).join('');
 }
 function cbCopyLink(reg,t){
   const u=location.origin+location.pathname+'#community/'+reg+'/'+t;
@@ -739,14 +749,15 @@ function cbCopyLink(reg,t){
 let CB_LINK_RE=null;
 function cbLinkRe(){
   if(!CB_LINK_RE){const h=['edictumgame\\.com'];try{const o=location.host;if(o&&!/edictumgame\.com$/i.test(o))h.push(o.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));}catch(e){}
-    CB_LINK_RE=new RegExp('https?:\\/\\/(?:www\\.)?(?:'+h.join('|')+')(?:\\/[^\\s<>"\'`]*)?|#visit\\/[\\w-]{1,128}|#community\\/[a-z]{2,40}\\/[A-Za-z0-9]{20}','gi');}
+    CB_LINK_RE=new RegExp('https?:\\/\\/(?:www\\.)?(?:'+h.join('|')+')(?:\\/[^\\s<>"\'`]*)?|#visit\\/[\\w-]{1,128}|#community\\/[a-z]{2,40}\\/[A-Za-z0-9]{20}(?:\\/\\d{1,4})?','gi');}
   return CB_LINK_RE;
 }
 function cbText(x,mn,p){
   const out=[];let list=null,para=[];
   const fp=()=>{if(para.length){out.push(para.map(l=>cbInline(l,mn)).join('<br>'));para=[];}};
   const fl=()=>{if(list){out.push(`<${list.t} class="cb-ls">${list.i.map(l=>`<li>${cbInline(l,mn)}</li>`).join('')}</${list.t}>`);list=null;}};
-  for(const l of String(x||'').split('\n')){const E=p?cbEmbedOf(l):null;if(E){fp();fl();out.push(cbEmbedHTML(E,p));continue;}const m=/^\s*(?:([-*•])|(\d{1,3})[.)])\s+(\S.*)$/.exec(l);
+  for(const l of String(x||'').split('\n')){const E=p?cbEmbedOf(l):null;if(E){fp();fl();out.push(cbEmbedHTML(E,p));continue;}
+    const hd=/^(#{1,2})\s+(\S.*)$/.exec(l);if(hd){fp();fl();out.push(`<p class="cbt-h${hd[1].length}">${cbInline(hd[2],mn)}</p>`);continue;}const m=/^\s*(?:([-*•])|(\d{1,3})[.)])\s+(\S.*)$/.exec(l);
     if(m){fp();const t=m[1]?'ul':'ol';if(!list||list.t!==t){fl();list={t,i:[]};}list.i.push(m[3]);}
     else{fl();para.push(l);}}
   fp();fl();
@@ -755,7 +766,10 @@ function cbText(x,mn,p){
 function cbInline(raw,mn){
   const re=cbLinkRe();let out='',i=0,m;re.lastIndex=0;
   while((m=re.exec(raw))){let u=m[0];if(/^http/i.test(u))u=u.replace(/[.,;:!?)\]]+$/,'');
-    out+=cbFmt(raw.slice(i,m.index),mn)+cbLinkHTML(u);i=m.index+u.length;re.lastIndex=i;}
+    /* [words](link): the link shows as the words (a nation's or a topic's card stays a card) */
+    const pre=raw.slice(i,m.index),lt=/\[([^\[\]]{1,80})\]\($/.exec(pre),lk=cbLinkHTML(u);
+    if(lt&&raw[m.index+u.length]===')'){out+=cbFmt(pre.slice(0,lt.index),mn)+lk.replace(/^(<a class="cb-link"[^>]*>)[^<]*(<\/a>)$/,(x,a,b)=>a+esc(lt[1])+b);i=m.index+u.length+1;}
+    else{out+=cbFmt(pre,mn)+lk;i=m.index+u.length;}re.lastIndex=i;}
   return out+cbFmt(raw.slice(i),mn);
 }
 function cbFmt(s,mn){
@@ -764,11 +778,12 @@ function cbFmt(s,mn){
     h=h.replace(new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),m=>`<b class="cb-at${me?' me':''}">${m}</b>`);}
   return h.replace(/\*\*(?=\S)(.+?)\*\*/g,(m,t)=>/\S$/.test(t)?`<b>${t}</b>`:m)
     .replace(/(^|[^\w*])\*([^\s*](?:[^*]*?[^\s*])?)\*(?![\w*])/g,'$1<i>$2</i>')
-    .replace(/(^|[^\w])_([^\s_](?:[^_]*?[^\s_])?)_(?!\w)/g,'$1<i>$2</i>');
+    .replace(/(^|[^\w])_([^\s_](?:[^_]*?[^\s_])?)_(?!\w)/g,'$1<i>$2</i>')
+    .replace(/~~(?=\S)(.+?)~~/g,'<s>$1</s>').replace(/\|\|(?=\S)(.+?)\|\|/g,'<span class="cbt-sp" tabindex="0" title="A spoiler: point at it or tap it to read">$1</span>');
 }
 function cbLinkHTML(u){
   const full=/^(https?:\/\/[^\/#\s]+)(\/[^#\s]*)?(?:#(\S*))?$/i.exec(u),hash=full?full[3]||'':u.slice(1);
-  const v=/^visit\/([\w-]{1,128})$/.exec(hash),c=/^community\/([a-z]{2,40})\/([A-Za-z0-9]{20})$/.exec(hash);
+  const v=/^visit\/([\w-]{1,128})$/.exec(hash),c=/^community\/([a-z]{2,40})\/([A-Za-z0-9]{20})(?:\/\d{1,4})?$/.exec(hash);
   if(v)return cbNationCard(v[1]);
   if(c)return cbTopicCard(c[1],c[2]);
   const shown=u.length>64?u.slice(0,61)+'…':u;
@@ -799,7 +814,7 @@ function cbTcFetch(reg,tid){
 /* above each writing box: bold, italic, the two lists and a preview of the post as it will read */
 function cbTools(id){
   const pv=!!CB.pv[id],b=(v,l,h)=>`<button type="button" class="cb-tl" data-act="cb-fmt" data-v="${v}" data-for="${id}" title="${esc(l)}" aria-label="${esc(l)}"${pv?' disabled':''}>${h}</button>`;
-  return `<div class="cb-tools" role="toolbar" aria-label="Formatting">${b('b','Bold (Ctrl+B)','<b>B</b>')}${b('i','Italic (Ctrl+I)','<i>I</i>')}${b('ul','Bulleted list','• List')}${b('ol','Numbered list','1. List')}<button type="button" class="cb-tl cb-tl-pv" data-act="cb-pv" data-for="${id}" aria-pressed="${pv}">${pv?'Back to writing':'Preview'}</button><span class="cb-tl-h">A link to a nation or a topic shows as a card</span></div>${cbToolsPlus(id)}`;
+  return `<div class="cb-tools" role="toolbar" aria-label="Formatting">${b('b','Bold (Ctrl+B)','<b>B</b>')}${b('i','Italic (Ctrl+I)','<i>I</i>')}${b('s','Strike through','<s>S</s>')}${b('h','Heading','H')}${b('ul','Bulleted list','• List')}${b('ol','Numbered list','1. List')}${b('sp','Spoiler: hidden until read','Spoiler')}${b('lk','A link with words of your own','Link')}<details class="cbt-em"><summary class="cb-tl" title="Emoji" aria-label="Emoji">☺</summary>${[...'👍👎😀😂😉😮😢😡🎉❤️🤝⚔️🛡️👑🌾⚓🔥❄️'.matchAll(/\p{Extended_Pictographic}\uFE0F?/gu)].map(([e])=>b('e'+e,e,e)).join('')}</details><button type="button" class="cb-tl cb-tl-pv" data-act="cb-pv" data-for="${id}" aria-pressed="${pv}">${pv?'Back to writing':'Preview'}</button><span class="cb-tl-h">A link to a nation or a topic shows as a card</span></div>${cbToolsPlus(id)}`;
 }
 function cbPreview(id,x){
   if(!CB.pv[id])return '';
@@ -809,9 +824,11 @@ function cbPreview(id,x){
 function cbFmtApply(id,v){
   const t=document.getElementById(id);if(!t||t.hidden)return;
   const a=t.selectionStart,b=t.selectionEnd,val=t.value;let nv,s0,s1;
-  if(v==='b'||v==='i'){const m=v==='b'?'**':'*',sel=val.slice(a,b)||(v==='b'?'bold words':'italic words');nv=val.slice(0,a)+m+sel+m+val.slice(b);s0=a+m.length;s1=s0+sel.length;}
+  if(v[0]==='e'){const e=v.slice(1);nv=val.slice(0,a)+e+val.slice(b);s0=s1=a+e.length;}
+  else if(v==='lk'){const sel=val.slice(a,b)||'the words',u='https://edictumgame.com/';nv=val.slice(0,a)+'['+sel+']('+u+')'+val.slice(b);s0=a+sel.length+3;s1=s0+u.length;}
+  else if(v==='b'||v==='i'||v==='s'||v==='sp'){const m={b:'**',i:'*',s:'~~',sp:'||'}[v],sel=val.slice(a,b)||{b:'bold words',i:'italic words',s:'struck words',sp:'the spoiler'}[v];nv=val.slice(0,a)+m+sel+m+val.slice(b);s0=a+m.length;s1=s0+sel.length;}
   else{const st=val.lastIndexOf('\n',a-1)+1,en=b>a&&val[b-1]==='\n'?b-1:b,lines=val.slice(st,en).split('\n'),
-      out=lines.map((l,i)=>(v==='ul'?'- ':(i+1)+'. ')+l.replace(/^\s*(?:[-*•]|\d{1,3}[.)])\s+/,'')).join('\n');
+      out=lines.map((l,i)=>(v==='h'?'## ':v==='ul'?'- ':(i+1)+'. ')+l.replace(/^\s*(?:#{1,2}|[-*•]|\d{1,3}[.)])\s+/,'')).join('\n');
     nv=val.slice(0,st)+out+val.slice(en);s0=s1=st+out.length;}
   if(nv.length>CB_TEXT){toast('That would make the post too long.');return;}
   t.value=nv;try{t.focus();t.setSelectionRange(s0,s1);}catch(e){}
@@ -856,9 +873,12 @@ document.addEventListener('click',e=>{
   if(a==='cb-read-all'){cbReadAll();return;}
   if(a==='cb-rx-pick'){CB.rxPick=r||t;render();const b=document.querySelector(`[data-act="cb-rx"][data-t="${t}"]${r?`[data-r="${r}"]`:':not([data-r])'}`);if(b)try{b.focus({preventScroll:true});}catch(err){}return;}
   if(a==='cb-rx'){cbReactSend(reg,t,r,el.dataset.v);return;}
-  if(a==='cb-quote'){if(!CB.topic)return;CB.rq={t:CB.topic.id,id:r||t};CB.pv['cb-r-x']=false;render();
-    const f=document.getElementById('cb-rf'),x=document.getElementById('cb-r-x');if(f)try{f.scrollIntoView({block:'center'});}catch(err){}if(x)try{x.focus({preventScroll:true});}catch(err){}return;}
-  if(a==='cb-rq-no'){CB.rq=null;render();return;}
+  /* Quote: the post joins the reply's quotes (up to five), with the words chosen in it if any; again takes it out */
+  if(a==='cb-quote'){if(!CB.topic)return;const id=r||t,Q=CB.rq&&CB.rq.t===CB.topic.id?CB.rq.q:[],k=Q.findIndex(o=>o.i===id);
+    if(k<0&&Q.length>=5){toast('Five quotes at most in one reply.');return;}
+    CB.rq={t:CB.topic.id,q:k<0?Q.concat({i:id,x:CB.selQ&&CB.selQ.i===id?CB.selQ.x:''}):Q.filter(o=>o.i!==id)};CB.selQ=null;CB.pv['cb-r-x']=false;render();
+    if(k<0)toast('Quoted. Quote more posts, or write your reply.');return;}
+  if(a==='cb-rq-no'){const id=el.dataset.id;CB.rq=id&&CB.rq?{t:CB.rq.t,q:CB.rq.q.filter(o=>o.i!==id)}:null;render();return;}
   if(a==='cb-jump'){const p=document.getElementById('cb-'+el.dataset.id);if(p){try{p.scrollIntoView({block:'center'});}catch(err){}p.classList.add('cb-flash');setTimeout(()=>p.classList.remove('cb-flash'),1600);}return;}
   if(a==='cb-link'){cbCopyLink(reg,t);return;}
   if(a==='cb-fmt'){cbFmtApply(el.dataset.for,el.dataset.v);return;}
@@ -884,6 +904,8 @@ document.addEventListener('input',e=>{
   if(id==='cb-r-x'){CB.rx=t.value.slice(0,CB_TEXT);const c=document.getElementById('cb-r-c');if(c)c.textContent=CB.rx.length+' / '+CB_TEXT;cbDraftSave();return;}
   if(id==='cb-e-ti'&&CB.edit){CB.edit.ti=t.value.slice(0,CB_TITLE);return;}
   if(id==='cb-e-x'&&CB.edit){CB.edit.x=t.value.slice(0,CB_TEXT);return;}
+  if(id==='cb-e-why'&&CB.edit){CB.edit.why=t.value.slice(0,80);return;}
+  if(id==='cb-e-sm'&&CB.edit){CB.edit.sm=t.checked;return;}
 });
 document.addEventListener('change',e=>{
   const t=e.target,id=t&&t.id||'';
@@ -897,7 +919,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;if(a.slice(0,3)!=='cb-')return;
   const reg=el.dataset.reg,t=el.dataset.t,r=el.dataset.r||'';
   if(a==='cb-more'){const L=CB.lists[reg];if(L){L.n+=CB_PAGE;L.reload();}return;}
-  if(a==='cb-topic'){e.preventDefault();const ul=el.closest('.cb-rows');CB.seq=ul?[...ul.querySelectorAll('a[data-act="cb-topic"]')].map(x=>({reg:x.dataset.reg,id:x.dataset.t,ti:x.dataset.ti||''})):null;
+  if(a==='cb-topic'){e.preventDefault();const ul=el.closest('.cb-rows');CB.seq=ul?[...ul.querySelectorAll('a[data-act="cb-topic"]:not([data-pg])')].map(x=>({reg:x.dataset.reg,id:x.dataset.t,ti:x.dataset.ti||''})):null;
     if(S.view!=='community'){cbOpenSet().add(reg);cbKeepOpen();uxOpen('community',()=>{CB.pend=[reg,t];CB.backY=0;},'.vh');return;}
     CB.backY=window.scrollY;cbOpenTopic(reg,t);render();window.scrollTo(0,0);return;}
   if(a==='cb-back'){e.preventDefault();const T=CB.topic,to=T?T.reg:CB.bd&&CB.bd.reg;cbCloseTopic();
@@ -909,7 +931,7 @@ document.addEventListener('click',e=>{
     render();window.scrollTo(0,0);fo();return;}
   if(a==='cb-new-no'){CB.form=false;render();return;}
   if(a==='cb-ask-no'){CB.ask=null;render();return;}
-  if(a==='cb-edit'){const p=cbFind(reg,t,r);if(p){CB.edit={reg,t,r,ti:p.ti,x:p.x};render();const i=document.getElementById('cb-e-x');if(i)try{i.focus();}catch(err){}}return;}
+  if(a==='cb-edit'){const p=cbFind(reg,t,r);if(p){CB.edit={reg,t,r,ti:p.ti,x:p.x,sm:p.sm,own:p.a===S.uid};render();const i=document.getElementById('cb-e-x');if(i)try{i.focus();}catch(err){}}return;}
   if(a==='cb-edit-no'){CB.edit=null;render();return;}
   if(a==='cb-own-del'){CB.ask={a:'own',t,r};render();return;}
   if(a==='cb-del'){CB.ask={a:'del',t,r};render();return;}

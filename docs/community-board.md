@@ -61,7 +61,44 @@ replies, written by the same ops, with sessions, votes and official responses on
 The Region page's **Board** tab shows the same board: the region's topics first, then its **Quick messages** (the
 short-message board, `boards/{reg}`, up to 400 characters, unchanged), so each region has one place to talk.
 
-## What players can do
+## Topic pages (2026-12-14, part 2 of the redesign)
+
+A topic reads like a classic forum thread (`game/parts/js/2026-12-14-board-topics.js`, with the hooks in
+`0580-400-nation-gift.js`). The replies still come from one listener (`board.replies`); the pages are cut from them in
+the browser, so a page turn reads nothing.
+
+- **Pages of 20 replies** (`CB_SHOW`), numbered: the topic is #1, its replies #2 on. Each number links to its post,
+  `#community/<board>/<topic>/<n>`, which opens the topic on that post's page. A topic opens on its first unread reply's
+  page, on the last page if the player read it before, on the first if they never opened it. A board's row links to a
+  long topic's pages. *Read as one page* (Topic tools) shows them all; *Print* prints them.
+- **The author column**: a title earned by board posts (`cbUser n`): Plebeian, Citizen (10), Orator (50), Tribune
+  (150), Senator (400), Consul (1,000), Pater Patriae (2,500), with a mark for each step; a Chancery Club member may
+  write their own (Customise › Community Board, `cbSig ct`, 24 characters, `cb_club` for anyone else); *Since* the
+  month they first posted (`cbUser f`, from profiles made since 14 Dec); **TS** on the topic starter's replies. The
+  name opens a card: visit the nation, send a letter, ignore their posts.
+- **Topic tools**: follow, bookmark, copy the link, read as one page, print, report.
+- **Bookmarks and the ignore list**: `cbMe/{uid}` `{bm: {tid: [board, title, time]}, ig: {uid: name}}`, written by the
+  player's browser and read by no one else (firestore.rules: at most 100 bookmarks and 200 nations), read once when the
+  board first needs it. Bookmarks is a quick link on the index; an ignored nation's posts fold to one line with *Show
+  it*. Closing the account deletes it (`cbForget`).
+- **Edits** say who, how often and why: `en` (count), `er` (the latest reason, 80 characters, or none), `eb` (when an
+  admin edits the team's post).
+- **A moderator's note** under a post: staff, `cbMod act note` (`mo {x, t}`, 200 characters; empty removes it).
+- **Quotes**: Quote adds a post to the reply's quotes, up to five (`qs [{i, x?}]`, `q` the first for older pages), with
+  the words selected in it when there are any; Quote again takes it out.
+- **A reply shows at once**, greyed, while it is sent; the server's copy replaces it, or the words go back in the box.
+  The greyed copy waits in `.cbt-pends` just below the replies, so `.cb-reps` only ever holds what the server has
+  (tests that wait for a reply there still wait for the server).
+- **The summary**: the topic starter may keep the first post as the topic's summary (`sm`, set in the edit form); it
+  says when it was last updated, and later pages point to it.
+- **New here**: a nation's first post on the board marks its topic (`nh`) and lists it in `cbNew/{tid}` until someone
+  else answers; after 12 hours without an answer the Ambassadors & Mentors board shows it (one query, at most every two
+  minutes, for ambassadors, mentors and staff only).
+- **Templates**: Trade, Diplomacy and Help topics start from an outline (a trade one with a game offer) when the post is
+  empty or still another kind's outline.
+- **The editor**: strike (`~~`), headings (`# ` and `## `), spoilers (`||`), links with words of their own
+  (`[words](link)`, links to the game only, as before) and emoji, beside bold, italic and the lists.
+
 
 - **Topics and replies** with a kind (General, Trade, …), @mentions (the bell), edits and deletes of their own posts,
   reports of others'. Staff pin, lock, hide, move and delete inside the board; admins post on several boards at once
@@ -138,6 +175,7 @@ short-message board, `boards/{reg}`, up to 400 characters, unchanged), so each r
   in its colour, Suggestions from the form, the last post on the index, the device cache, a board of 35 topics in pages
   of 30, sub-boards, sort and period, quick links, the prefetch, the closed boards (rules and server), and a phone.
   Screenshots: `test/out/board-redesign-index.png`, `board-redesign-board.png`, `board-redesign-phone.png`.
+- `test/board-topics-e2e.mjs` (`npm run test:board-topics`): the topic pages above, in the browser.
 - `test/civic.test.mjs`, *Community Board redesign*: the new boards, who may post on each, and `lp` through hide,
   unhide, move and delete. `test/rules.test.mjs`: the closed boards read only by their members and staff.
 - `test/board-round3-e2e.mjs` (`npm run test:board-round3`): the index and Show them, a board's rows, a 34-reply thread

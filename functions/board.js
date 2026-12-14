@@ -18,6 +18,10 @@ import { MT_HELP_RE, mtRole, mtStat, mtDeskStale } from './mentors.js';
                                       activity t; they mark it read (n 0, s their time)
      cbUser/{uid}                     what readers show beside a nation's posts {n, t, nm, rg, rk?, al?, cl?, fd?, sg?}
      cbRx/{uid}                       where the player reacted {p: ['reg/tid[/rid]']}, so the reactions go with the account
+     cbMe/{uid}                       the player's own bookmarks and ignore list {bm: {tid: [reg, ti, t]}, ig: {uid: nm}},
+                                      written by their browser (firestore.rules), read by nobody else
+     cbNew/{tid}                      a New here topic no one else has answered yet {reg, ti, nm, t}, for the Ambassadors &
+                                      Mentors board; gone at the first answer by someone else
    A topic or reply may carry reactions rv {uid: kind} (cbReact), and a reply the id of the post it quotes, q.
    Topics and replies are 'posts' collections so deleting an account, or an admin removing a nation, takes them too.
    Any Registered Nation may open a topic or reply in any region; the author is shown as their nation was when they
@@ -31,7 +35,16 @@ import { MT_HELP_RE, mtRole, mtStat, mtDeskStale } from './mentors.js';
    help (MT_HELP_RE) is tagged help by the game (ta: 1). A help topic waits for a mentor with mq, its time (ms), until a
    mentor, an ambassador or an admin replies to it (mh {by, nm, r, t}, the first of them, which counts as an answer in
    their stats) or it is marked solved (sv {by, nm, t}, mentors.js mtBoardSolve); the Mentor Desk reads mq with one
-   range on one field, so no composite index. */
+   range on one field, so no composite index.
+   Topic pages (2026-12-14, PR 2 of the board redesign, docs/community-board.md):
+     ed, en, eb?, er?  edited: when, how many times, by whom when not the author (an admin, for the team), the reason
+     mo {x, t}         a moderator's note under a post (cbMod act note; empty takes it away)
+     qs [{i, x?}]      the posts a reply quotes, up to CB_QUOTES, each with the words chosen from it (q: the first, for
+                       older pages)
+     sm                the topic's first post is kept as its summary by its author (cbEdit sm)
+     nh                a New here topic: its author's first post on the board (cbNew, above)
+     cbUser f, ct      when the nation first posted, and a Chancery Club member's own board title */
+export const CB_QUOTES = 5, CB_CT = 24;
 export const CB_TAGS = ['general', 'trade', 'diplomacy', 'war', 'help', 'offtopic', 'assembly'];
 const id20 = v => typeof v === 'string' && /^[A-Za-z0-9]{20}$/.test(v) ? v : '';
 const line = (x, max) => typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '';
@@ -262,7 +275,7 @@ function profiled(tx, db, who, d, me, u, back, now) {
   /* rkn: which numbering rk is written in (the game: RK_MARK_VER). A profile written before the middle of the ladder
      grew carries none, and a reader then reads rk on the older numbering. */
   const rkn = rk != null && Number.isInteger(d.rkn) && d.rkn >= 0 && d.rkn <= 9 ? d.rkn : null;
-  tx.set(userRef(db, who.uid), { n: (counts(u) ? u.get('n') : back) + 1, t: now, nm: me.nm, rg: me.rg,
+  tx.set(userRef(db, who.uid), { n: (counts(u) ? u.get('n') : back) + 1, t: now, nm: me.nm, rg: me.rg, ...(counts(u) ? {} : { f: now }),
     rk: rk == null ? FieldValue.delete() : rk, rkn: rkn == null ? FieldValue.delete() : rkn, al: pf.al || FieldValue.delete(), cl: pf.cl ? true : FieldValue.delete(), fd: me.fd ? true : FieldValue.delete() }, { merge: true });
 }
 /* posts gone: each author's count drops by the posts of theirs that went (only profiles that exist) */
@@ -300,8 +313,11 @@ export async function cbTopic(db, who, d, regions) {
     const now = Date.now(), ref = db.collection('cb/' + reg + '/posts').doc(), mark = await paced(tx, db, who, true, now);
     const mn = await mentioned(tx, db, who, d, reg, ti + ' ' + x), P = await picIn(tx, db, who, d, now);
     const C = cc ? await ccGate(tx, db, who, 'ask', d, null) : null;
+    /* New here: the nation's first post on the board (no profile with posts, none found before profiles began) */
+    const nh = !me.of && !cc && !back && !(counts(u) && u.get('n') > 0);
     mark();
-    tx.create(ref, { ...me, ti, x, tg: cc ? 'general' : tg, ...(ta && !cc ? { ta: 1 } : {}), ...(tg === 'help' && !cc && !me.of && !CB_SHUT.includes(reg) ? { mq: now } : {}), t: now, la: now, rc: 0, ...(C ? C.fields : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(me.of ? {} : armsIn(d, x)), ...(P ? picOut(tx, db, who, P, ref.id, reg, ref.id, now) : {}) });
+    if (nh && !CB_SHUT.includes(reg)) tx.set(db.doc('cbNew/' + ref.id), { reg, ti, nm: me.nm, t: now });
+    tx.create(ref, { ...me, ti, x, ...(nh ? { nh: now } : {}), tg: cc ? 'general' : tg, ...(ta && !cc ? { ta: 1 } : {}), ...(tg === 'help' && !cc && !me.of && !CB_SHUT.includes(reg) ? { mq: now } : {}), t: now, la: now, rc: 0, ...(C ? C.fields : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(me.of ? {} : armsIn(d, x)), ...(P ? picOut(tx, db, who, P, ref.id, reg, ref.id, now) : {}) });
     if (C) C.done(me, now);
     notifyMentions(tx, db, mn, me, reg, ref.id, '', ti, x, now);
     tx.set(metaRef, counted(meta, now, { n: 1, lp: lastPost(reg, ref.id, ti, me.nm, now) }));
@@ -318,27 +334,31 @@ export async function cbReply(db, who, d, regions) {
   await gate(db, who, reg);
   if (!tid) throw new HttpsError('invalid-argument', 'Choose a topic.');
   if (!x) throw new HttpsError('invalid-argument', 'Write a reply first.');
-  // a quote: the topic itself, or another reply under it (the page shows that post's words as they are now)
-  const q = d.q ? id20(d.q) : '';
-  if (d.q && !q) throw new HttpsError('invalid-argument', 'Choose the post to quote.');
+  /* the quotes: the topic itself, or other replies under it, up to CB_QUOTES, each with the words chosen from it (x);
+     without them the page shows each post's words as they are now. q alone: one, as older pages send it */
+  const Q = (Array.isArray(d.qs) ? d.qs.slice(0, CB_QUOTES) : d.q ? [{ i: d.q }] : []).map(o => ({ i: id20(o && o.i), x: body(o && o.x, 300) }));
+  if (Q.some(o => !o.i)) throw new HttpsError('invalid-argument', 'Choose the post to quote.');
+  const q = Q.length ? Q[0].i : '', qr = [...new Set(Q.map(o => o.i).filter(i => i !== tid))];
   const back = asTeam(who, d) ? 0 : await backCount(db, who.uid), cc = reg === CB_COLLOQ;
   let mentored = false;
   const out = await db.runTransaction(async tx => {
     const me = await signer(tx, db, who, d, cc ? ELIG_CC : {}), metaRef = db.doc('cb/' + reg), topicRef = db.doc('cb/' + reg + '/posts/' + tid);
-    const [meta, topic, subs, u, qp] = await tx.getAll(metaRef, topicRef, subsRef(db, tid), userRef(db, who.uid), ...(q && q !== tid ? [topicRef.collection('posts').doc(q)] : []));
+    const [meta, topic, subs, u, ...qp] = await tx.getAll(metaRef, topicRef, subsRef(db, tid), userRef(db, who.uid), ...qr.map(i => topicRef.collection('posts').doc(i)));
     if (!topic.exists || topic.get('hd')) refuse('cb_missing', 'This topic is no longer there.');
     if (topic.get('lk') && !who.admin && !who.mod) refuse('cb_locked', 'This topic is locked: it takes no more replies.');
     /* a help topic's first answer from a mentor, an ambassador or an admin (functions/mentors.js): mh, and their stats */
     const helpTo = topic.get('tg') === 'help' && !topic.get('mh') && topic.get('a') !== who.uid && !me.of;
     const mtDoc = helpTo && !who.admin && !who.amb ? await tx.get(db.doc('mentors/' + who.uid)) : null;
     const mtR = helpTo ? mtRole(who, !!(mtDoc && mtDoc.exists)) : '';
-    if (qp && (!qp.exists || qp.get('hd'))) refuse('cb_quote_missing', 'The post you quoted is no longer there.');
+    if (qp.some(p => !p.exists || p.get('hd'))) refuse('cb_quote_missing', 'The post you quoted is no longer there.');
     const now = Date.now(), ref = topicRef.collection('posts').doc(), mark = await paced(tx, db, who, false, now);
     const mn = await mentioned(tx, db, who, d, reg, x), P = await picIn(tx, db, who, d, now);
     const C = cc ? await ccGate(tx, db, who, 'reply', d, topic) : null;
     mark();
     if (C) C.done(me, now);
-    tx.create(ref, { ...me, x, t: now, ...(q ? { q } : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(me.of ? {} : armsIn(d, x)), ...(P ? picOut(tx, db, who, P, ref.id, reg, tid, now) : {}) });
+    const qs = Q.length > 1 || Q.some(o => o.x) ? Q.map(o => o.x ? o : { i: o.i }) : null;
+    if (topic.get('nh') && topic.get('a') !== who.uid) tx.delete(db.doc('cbNew/' + tid));
+    tx.create(ref, { ...me, x, t: now, ...(q ? { q } : {}), ...(qs ? { qs } : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(me.of ? {} : armsIn(d, x)), ...(P ? picOut(tx, db, who, P, ref.id, reg, tid, now) : {}) });
     notifyMentions(tx, db, mn, me, reg, tid, ref.id, topic.get('ti'), x, now);
     /* lr: who replied last, shown in the lists (game/edictum.html cbRow) */
     tx.update(topicRef, { rc: (topic.get('rc') || 0) + 1, la: now, lr: String(me.nm || '').slice(0, 80), ...(mtR ? { mh: { by: who.uid, nm: me.nm, r: mtR, t: now }, mq: FieldValue.delete() } : {}) });
@@ -405,7 +425,11 @@ export async function cbEdit(db, who, d, regions) {
     /* retagged help, a topic waits for a mentor (mq) unless one answered it or it is solved; retagged otherwise, it does not */
     const mq = rid || !CB_TAGS.includes(d.tg) || d.tg === p.get('tg') || reg === CB_COLLOQ ? {}
       : { mq: d.tg === 'help' && !p.get('mh') && !p.get('sv') && !p.get('of') ? Number(p.get('t')) || Date.now() : FieldValue.delete() };
-    tx.update(ref, { x, ...(rid ? {} : { ti, ...(CB_TAGS.includes(d.tg) ? { tg: d.tg } : {}) }), ...mq, ...am, ed: Date.now() });
+    /* the edit line: how many times, why (the latest reason, or none), and by whom when not the author; the author
+       keeps their topic's first post as its summary (sm) or stops */
+    const er = line(d.why, 80), sm = !rid && p.get('a') === who.uid && typeof d.sm === 'boolean' ? { sm: d.sm || FieldValue.delete() } : {};
+    tx.update(ref, { x, ...(rid ? {} : { ti, ...(CB_TAGS.includes(d.tg) ? { tg: d.tg } : {}) }), ...mq, ...am, ...sm, ed: Date.now(), en: FieldValue.increment(1),
+      er: er || FieldValue.delete(), eb: p.get('a') === who.uid ? FieldValue.delete() : 'Edictum team' });
     return { ok: true };
   });
 }
@@ -448,7 +472,7 @@ export async function cbDelete(db, who, d, regions) {
     tx.delete(ref); tx.delete(db.doc('cbHidden/' + (rid || tid))); tx.delete(picRef(db, rid || tid)); tx.delete(picDRef(db, rid || tid));
   });
   await uncount(db, tally);
-  if (!rid) await dropSubs(db, tid);
+  if (!rid) await Promise.all([dropSubs(db, tid), db.doc('cbNew/' + tid).delete()]);
   if (!rid) await lpFix(db, reg);
   /* a question gone takes its counts and votes from its session; a reply gone, one reply */
   if (reg === CB_COLLOQ && !rid) await ccDropped(db, tid, p.data());
@@ -469,7 +493,7 @@ export async function cbMod(db, who, d, regions) {
   staffOnly(who);
   const reg = where(regions, d), tid = id20(d.topic), rid = d.reply ? id20(d.reply) : '', act = d.act, reason = line(d.reason, 300);
   if (!tid || (d.reply && !rid)) throw new HttpsError('invalid-argument', 'Choose a post.');
-  const acts = rid ? ['hide', 'unhide', 'nosig'] : ['pin', 'unpin', 'lock', 'unlock', 'hide', 'unhide', 'move', 'nosig'];
+  const acts = rid ? ['hide', 'unhide', 'nosig', 'note'] : ['pin', 'unpin', 'lock', 'unlock', 'hide', 'unhide', 'move', 'nosig', 'note'];
   if (!acts.includes(act)) throw new HttpsError('invalid-argument', 'Unknown moderation action.');
   if (['pin', 'unpin', 'move'].includes(act) && !who.admin) throw new HttpsError('permission-denied', 'Only admins can pin or move topics.');
   if (act === 'move' && reg === CB_COLLOQ) throw new HttpsError('invalid-argument', 'Questions of the Colloquium stay in the Colloquium.');
@@ -482,6 +506,8 @@ export async function cbMod(db, who, d, regions) {
     const titled = ti => { if (!rid) for (const u of Object.keys(subsOf(subs))) tx.set(watchRef(db, u, tid), { ti }, { merge: true }); };
     let was = '';
     if (act === 'pin' || act === 'unpin') tx.update(ref, { pn: act === 'pin' ? true : FieldValue.delete() });
+    // a moderator's note under the post, for everyone to read; an empty one takes it away
+    else if (act === 'note') { const x = line(d.note, 200); was = x; tx.update(ref, { mo: x ? { x, t: Date.now() } : FieldValue.delete() }); }
     else if (act === 'lock' || act === 'unlock') tx.update(ref, { lk: act === 'lock' ? true : FieldValue.delete() });
     else if (act === 'hide') {
       if (p.get('hd')) return { ok: true };
@@ -536,6 +562,7 @@ async function cbMove(db, who, reg, tid, d, regions, reason) {
   const s = await subsRef(db, tid).get(), uids = Object.keys(subsOf(s));
   for (let i = 0; i < uids.length; i += 400) { const b = db.batch(); uids.slice(i, i + 400).forEach(u => b.set(watchRef(db, u, tid), { reg: to }, { merge: true })); await b.commit(); }
   if (s.exists) await s.ref.update({ reg: to });
+  if (p.get('nh')) await db.doc('cbNew/' + tid).update({ reg: to }).catch(() => {});
   await Promise.all([lpFix(db, reg), lpFix(db, to)]);
   return { ok: true, reg: to };
 }
@@ -584,11 +611,13 @@ export async function cbReact(db, who, d, regions) {
 /* the signature under the player's posts (Customise › Community Board): a line of their own, or none. A Registered
    Nation, as for posting; it shows at once under every post of theirs */
 export async function cbSig(db, who, d) {
-  const sg = line(d.sg, CB_SIG);
+  const sg = line(d.sg, CB_SIG), ct = typeof d.ct === 'string' ? line(d.ct, CB_CT) : null;
   return db.runTransaction(async tx => {
     await eligibility(tx, who);
-    tx.set(userRef(db, who.uid), { sg: sg || FieldValue.delete() }, { merge: true });
-    return { ok: true, sg };
+    /* a board title of their own, in place of the one their posts earn: Chancery Club members only */
+    if (ct) { const shop = await tx.get(db.doc('shop/' + who.uid)), now = Date.now(); if (!((shop.exists && shop.get('vip.until')) > now)) refuse('cb_club', 'A board title of your own comes with the Chancery Club.'); }
+    tx.set(userRef(db, who.uid), { sg: sg || FieldValue.delete(), ...(ct == null ? {} : { ct: ct || FieldValue.delete() }) }, { merge: true });
+    return { ok: true, sg, ...(ct == null ? {} : { ct }) };
   });
 }
 
@@ -612,7 +641,7 @@ export async function cbForget(db, uid) {
     for (let i = 0; i < pics.docs.length; i += 400) { const b = db.batch(); pics.docs.slice(i, i + 400).forEach(r => b.delete(r.ref)); await b.commit(); }
   }
   await db.doc('cbPicPace/' + uid).delete();
-  await Promise.all([db.doc('cbRx/' + uid).delete(), userRef(db, uid).delete()]);
+  await Promise.all([db.doc('cbRx/' + uid).delete(), userRef(db, uid).delete(), db.doc('cbMe/' + uid).delete()]);
 }
 
 /* ── the Region page's message board ──
