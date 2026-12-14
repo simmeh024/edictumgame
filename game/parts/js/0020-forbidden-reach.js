@@ -691,7 +691,6 @@ function genChartMap(R){
   const npcLoc=placeNpcs(G,T,C,R.npcs);
   return {...G,T,...C,npcLoc,leg:null,chart:null};
 }
-function genRegionMap(R){return embedSouth(R,embedFrontier(R,genChartMap(R)));}
 /* the map as it was before the Southern Reaches (the frontier's grid), for this page's region */
 function genFrontMap(){return REG_MER?embedFrontier(REG,embedLegacy(legacyMap())):embedFrontier(REG,genChartMap(REG));}
 /* this page's region's map, generated (when no baked entry serves) */
@@ -774,8 +773,9 @@ function embedSouth(R,F){
 /* ── the baked maps ──
    Generating a region's map takes a tenth of a second on a fast computer and most of a second on a phone, on
    every page load. So build.py runs the generators above for every region (scripts/bake-maps.mjs) and serves
-   what they made as a long-cached file that sets window.__edictum.maps before this script runs; the page
-   rebuilds its map from that in a few milliseconds. A region's entry: its c × r grid, t its land levels
+   what they made as long-cached files, one per region since 14 Dec 2026, that add to window.__edictum.maps; the page
+   loads its own region's before this script runs (build.py, game_loader's '@map') and rebuilds its map from that in a
+   few milliseconds. A region's entry: its c × r grid, t its land levels
    (mapLevels, in base64), x the hexes that differ from the shallows worked out from the land ([hex, terrain]
    pairs), h the terrain's checksum, n its landmass names in order of size and p its computer nations'
    capitals. The build decodes every entry with bakedMap and checks it against the generated map hex for hex;

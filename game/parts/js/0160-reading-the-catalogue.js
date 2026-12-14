@@ -44,7 +44,6 @@ NORM_HOOKS.push((n,d)=>{
 });
 /* the first save under the new ladder writes down the rank held on the old one */
 COMMIT_HOOKS.push(n=>{if(n&&n.name&&!n.npc&&!(n.rkv>=ACH_RANKS_VER)){const f=achIdxV1(achPoints(n));if(f>0)n.rkh=f;else delete n.rkh;n.rkv=ACH_RANKS_VER;}return [];});
-const achAvail=()=>ACH.filter(achOn);
 /* what a record has met but not yet recorded */
 function achEvalNew(n,id,now){
   const x=achCtx(n,id,now,id===myId()),had=(n&&n.ach)||{},out=[];
@@ -1187,7 +1186,6 @@ function czStamp(n){const s=cz(n).st;return s==='s-enacted'?'<div aria-hidden="t
 
 /* ── where it shows ── */
 function czHeroCls(n){return czArmsOn(n)?' cz-wa':'';}
-function czPattern(n){const p=cz(n).p,seed=hash(n.name||'x')%9973;if(p==='p-guilloche')return `<canvas class="guill" data-seed="${seed}" data-alpha="0.26" aria-hidden="true"></canvas>`;return p==='p-plain'?'':czPatSVG(p,seed);}
 function czBanner(n){const c=cz(n),fl=czFramed(c.f,flagSVG(n.flag,'Flag of '+n.name));if(!(c.a&&c.a.on))return fl;
   return `<div class="cz-ban">${fl}<div class="cz-harms">${czArmsSVG(c.a,{motto:c.a.m?n.motto:'',label:'Coat of arms of '+n.name,scr:scrFor(n,'arms')})}</div></div>`;}
 function czEpithet(n){const t=czTitle(n);return t?` <span class="cz-ep">${esc(t)}</span>`:'';}
@@ -1201,10 +1199,6 @@ function czFactRows(n){
   if(y.nick)out.push(['Capital nickname','“'+esc(y.nick)+'”']);
   return out;
 }
-/* the flag designer: unlocked emblems as tiles, locked ones greyed after them */
-function czEmbKeys(f){const m=S.nation?czMine():new Set();return Object.keys(EMBLEMS).filter(e=>!czU(e)||m.has(e)||(f&&f.e===e));}
-function czEmbLocked(f,scope){if(scope==='d'||!S.nation)return '';const m=czMine(),L=CZ_EMBS.filter(e=>!m.has(e)&&f.e!==e);
-  return L.map(e=>`<span class="tile cz-tl" role="img" aria-label="${esc(EMBLEMS[e])}, locked. ${esc(unlockHow(e))}" title="${esc(EMBLEMS[e])}: ${esc(unlockHow(e))}">${flagSVG({p:'plain',c:[f.c[0]],e,ec:f.ec},'',{emb:1.75})}${CZ_LOCK}</span>`).join('');}
 
 /* ── personal display, on this device only ── */
 function czLoadDisp(){let d={};try{d=JSON.parse(localStorage.getItem('statehood.display')||'{}')||{};}catch(e){d={};}

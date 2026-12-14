@@ -25,9 +25,7 @@ function fkNow(){return fkClock!=null?fkClock:Date.now();}
 /* hash with a final mix, so keys that differ only at the end still land far apart */
 const fkH=(...a)=>{let h=hash(a.join('|'));h^=h>>>16;h=Math.imul(h,0x85ebca6b);h^=h>>>13;h=Math.imul(h,0xc2b2ae35);h^=h>>>16;return h>>>0;};
 const fkU=(...a)=>fkH(...a)/4294967296;
-const fkPick=(a,...k)=>a[fkH(...k)%a.length];
 const fkCap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
-const fkLow=s=>s?s.charAt(0).toLowerCase()+s.slice(1):s;
 const fkStrip=s=>String(s==null?'':s).replace(/[.!?…:;,]+$/,'');
 const fkAscii=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'');
 /* a hashtag from a title or a name: #SixQuietHours */
@@ -395,8 +393,6 @@ const FKW={
   gReady:['*|At war with {X} and our troops are exhausted: readiness {R} of {MAX}. They need a rest before the next push.'],
   gSab:['g|Saboteurs have stalled our convoys from {X} until {TIME}. Somebody look into it.']
 };
-/* a line from a bank, for an author of temperament letter tl ('' takes any) */
-function fkLine(bank,tl,...k){const L=FKW[bank]||[],m=L.filter(s=>{const p=s.indexOf('|');const w=s.slice(0,p);return !tl||w==='*'||w.includes(tl);});if(!m.length)return '';const s=m[fkH(...k)%m.length];return s.slice(s.indexOf('|')+1);}
 const fkBankMemo=new Map();
 function fkBankHas(bank,tl){const k=bank+'|'+tl;let v=fkBankMemo.get(k);if(v===undefined){v=(FKW[bank]||[]).some(s=>{const w=s.slice(0,s.indexOf('|'));return w==='*'||w.includes(tl);});fkBankMemo.set(k,v);}return v;}
 /* building lines, one per kind, said only of a building the author's city really has */
@@ -1233,6 +1229,4 @@ HELP_EXT.push({k:'flock',t:'Flock',body:n=>`<p><b>Flock</b> is the platform most
 <p><b>Nation, Region and All.</b> The switch at the top chooses whose peeps you see: your nation’s, the rest of ${esc(REG.the)} (other players’ citizens and leaders, the computer nations’ governments, the Assembly and the Dispatch), or both, with a badge on each peep showing where it comes from. Trending follows the same choice, and selecting a trend filters the timeline.</p>
 <p><b>Your voice.</b> You may peep as your head of government, up to ${FK_DAYMAX} times a day and ${FK_LEN} characters each. Citizens answer, warmly or not, depending on your government’s approval and what you said, and other players see your peeps in their region feed. Under another leader’s peep, <b>Reply</b> answers it (your reply shows under their peep) and <b>Quote</b> peeps it again with your comment; type @ to mention a leader of ${esc(REG.the)}. They hear of it in their bell and under <b>Mentions</b>, and so do you when they answer. <b>Report</b>, under another leader’s peep, sends it to the moderators, who can remove it for everyone. Likes, repeeps and follows are kept on this device only, for fun.</p>
 <p><b>Everyone sees the same feed.</b> Peeps are worked out from the region’s records and the clock, so they stay put when you reload and other players see the same ones. The last two days show first; older peeps, back to a week, come with “Show older peeps”.</p>`});
-/* test hook */
-function fkDebug(o){o=o||{};if('t' in o)fkClock=o.t;if(o.clear){fkNat.clear();fkFeeds.clear();fkCastMemo.clear();}return {clock:fkClock,ms:fkLastMs,builds:fkBuilds,first:fkFirst};}
 

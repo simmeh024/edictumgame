@@ -57,11 +57,9 @@ function btPlan(n,x,now){
   return out;
 }
 const fmtWhen=t=>{const d=new Date(t);return fmtDate(t)+', '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
-/* the chance of each outcome for a roll modifier (platinum only on a rock with veins) */
 /* the chances as the player can know them: tk the type is known, pk the platinum veins are */
 function btOddsShown(x,m,fl,tk,pk){const A=btAst(),o={r:0,c:0,v:0,p:0},rm=fl.includes('s')?4:6,vm=fl.includes('k')?16:17;
   for(let d=1;d<=20;d++){const E=d+m;if(d===1||E<=rm)o.r+=5;else if(tk&&pk&&A.ty[x]===2&&A.pt[x]&&(d===20||E>=21))o.p+=5;else if(E>=vm)o.v+=5;else o.c+=5;}return o;}
-function btOdds(x,m,fl){const o={r:0,o:0,i:0,v:0,p:0};for(let d=1;d<=20;d++)o[btOutcome(x,d,d+m,fl)]+=5;return o;}
 function btSend(x,drone){
   const n0=S.nation,now=Date.now(),P=btPlan(n0,x,now);if(P.why){S.btMsg=P.why;btRefresh();return false;}
   const n=clone(n0),st=stockNow(n0,now);for(const r of RES)st[r]-=P.cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;

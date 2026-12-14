@@ -6,17 +6,18 @@ cache as well as showing push notifications for letters. The owner asked for it 
 ## What it does
 
 - **Each build is a new worker.** `build.py` (`service_worker`) writes the build into the worker's `CFG`: the build id,
-  the files every player loads (`core`: the Firebase SDK, maps, story text, game, adapter, stylesheet and the two
-  preloaded fonts) and every file of the build it may cache (`all`). The file changes with every deploy, so every
+  the files every player loads (`core`: the Firebase SDK, story text, game, adapter, stylesheet and the two
+  preloaded fonts) and every file of the build it may cache (`all`). A region's map is not a core file: since 14
+  December 2026 each region's is a file of its own (docs/load-speed.md). The file changes with every deploy, so every
   browser installs the worker anew for each build. The install downloads the core files, and the build's version of
-  every other file this browser used before (French, the Forbidden Reach's map, the anthem composer, other fonts).
+  every other file this browser used before (its region's map, French, the Forbidden Reach's map, the anthem composer, other fonts).
   A file with the same name as one already cached is the same file and is not downloaded again.
 - **An open tab downloads a new build before it reloads.** When the page learns of a new build (`src/shim.js`,
   `versionCheck`, every 3 minutes), it asks the browser for the new worker and waits until it is installed (at most
   2 minutes, `SW_PREP`) before it reloads. The player plays on meanwhile and is told nothing. The reload then takes the
   new build from the cache instead of downloading it while the screen waits.
 - **Served from the cache:** only files whose names settle their content: `/assets/*.<hash>.(js|css|woff2)` and
-  `/vendor/firebase/<version>/*.js` (`FIXED` in the worker, `SW_FIXED` in build.py; a test keeps them equal). Pictures,
+  `/vendor/firebase/<version>/*.js`, where builds before 14 December 2026 kept the Firebase SDK (`FIXED` in the worker, `SW_FIXED` in build.py; a test keeps them equal). Pictures,
   the anthems' sound, pages, `version.json`, `/__/` paths and anything on another origin go to the network exactly as
   without a worker (the fetch handler does not answer them).
 - **Navigation preload:** with a fetch handler, every page of the site would wait for the worker to start before the

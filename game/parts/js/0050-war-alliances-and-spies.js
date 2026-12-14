@@ -1009,8 +1009,6 @@ function agents(n,now,id){
   for(const a of R){if(a.h)continue;const f=agFreeAt(n,a,now,who);if(f<=now)r++;else{busy++;if(f-now<next)next=f-now;}}
   return {r,max:R.length,next:busy?next:0};
 }
-/* sends the agent for kind k (the one chosen on the planner, or the best free one); it rests afterwards. The agent, or null */
-function spendAgent(n,now,delay,k){const a=agPick(n,k||'w',now);if(!a)return null;a.r=now+agRestMs(n)+(delay||0);agPut(n,a,now);return a;}
 function spyParts(me,tg,ag){
   const parts=[],sk=Math.floor((me.s.sci+me.s.edu)/70);
   if(sk)parts.push(['your science and education',sk]);

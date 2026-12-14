@@ -543,7 +543,6 @@ function alWarHelp(w,e,since){
 
 /* ── the Diplomacy page ── */
 const DP_TABS=[['overview','Overview'],['alliance','Alliance'],['relations','Relations'],['treaties','Treaties'],['ventures','Ventures'],['land','Land'],['wars','Wars'],['sanctions','Sanctions'],['gifts','Gifts']];
-const DP_SUBS=[['members','Members'],['channel','Channel'],['treasury','Treasury'],['invite','Invite'],['charter','Charter'],['relations','Relations'],['history','History']];
 /* the tabs in five groups (11 December 2026): eleven tabs no longer fitted in a row. The groups make the row, and under
    it the pages of the group open, as pills (each group's row is drawn, the others hidden, so turning a page only
    switches what shows); a group opens on the page last open in it (AL.gp). A tab a later part adds

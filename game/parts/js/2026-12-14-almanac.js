@@ -15,14 +15,14 @@
      Choices are kept on this device (localStorage statehood.alm.<uid>); the server keeps what it needs to send.
    - The calendar link: accounts op letters, step cal; the feed is /cal/<key>.ics, the next weeks' events as the game
      last wrote them (almSync).
-   - Elsewhere: the menu's badge (reminders still to come today), a "Coming up" card on the Nation page, and a strip at
+   - Elsewhere: the menu's badge (urgent dates not seen on the page yet), a "Coming up" card on the Nation page, and a strip at
      the top of any page with something dated coming up on it (almStrip), with the same bells. */
 const ALM_V=1,ALM_LS='statehood.alm.',ALM_LEADS=[[15,'15 minutes before'],[60,'1 hour before'],[180,'3 hours before'],[1440,'The day before']];
 const ALM_SCOPES=['nation','region','alliance','world','season'];
 const ALM_KINDS=[['crisis','Crises and their deadlines','nation',1],['works','Builds, studies and embassies finishing','nation',1],['asm','Assembly votes closing','region',1],
   ['games','Games results','region',0],['ally','Alliance votes, loans and festivals','alliance',1],['cert','Certamen entries closing','world',0],['shop','Shop items leaving','season',0]];
 const ALM_SOURCES=[];
-const ALM={v:'agenda',off:[],only:false,sel:0,mon:0,r:[],no:[],ld:60,ch:{b:1,p:1,m:0},kinds:null,strip:1,cal:'',fired:[],seen:0,
+const ALM={v:'agenda',off:[],only:false,sel:0,mon:0,r:[],no:[],ld:60,ch:{b:1,p:1,m:0},kinds:null,strip:1,cal:'',fired:[],seen:0,sk:[],
   load:'',sent:'',evSent:'',evAt:0,busy:false,calBusy:false,got:false,cache:null};
 const almScName=k=>k==='nation'?'Your nation':k==='region'?(typeof REGION==='string'&&REGION?REGION:'Your region'):k==='alliance'?((()=>{try{const L=alMineAll();return L.length===1?L[0].name:'Your alliances';}catch(e){return 'Your alliances';}})()):k==='world'?'The world':'Seasons and shop';
 const almKey=()=>{try{return ALM_LS+(myId()||'local');}catch(e){return ALM_LS+'local';}};
@@ -33,10 +33,10 @@ function almLoad(){
   ALM.v=d.v==='month'?'month':'agenda';ALM.off=arr(d.off,5).filter(x=>ALM_SCOPES.includes(x));ALM.only=d.only===1;ALM.r=arr(d.r,120);ALM.no=arr(d.no,120);
   ALM.ld=ALM_LEADS.some(x=>x[0]===d.ld)?d.ld:60;ALM.ch={b:d.ch&&d.ch.b===0?0:1,p:d.ch&&d.ch.p===0?0:1,m:d.ch&&d.ch.m===1?1:0};
   ALM.kinds=Object.fromEntries(ALM_KINDS.map(([k,,,on])=>[k,d.kinds&&typeof d.kinds[k]==='number'?(d.kinds[k]?1:0):on]));
-  ALM.strip=d.strip===0?0:1;ALM.cal=typeof d.cal==='string'?d.cal:'';ALM.seen=Number(d.seen)||0;
+  ALM.strip=d.strip===0?0:1;ALM.cal=typeof d.cal==='string'?d.cal:'';ALM.seen=Number(d.seen)||0;ALM.sk=arr(d.sk,80);
   const at=Date.now();ALM.fired=Array.isArray(d.fired)?d.fired.filter(x=>x&&typeof x.k==='string'&&Number(x.t)>at-3*DAY).slice(-40):[];
 }
-function almSave(){try{localStorage.setItem(almKey(),JSON.stringify({v:ALM.v,off:ALM.off,only:ALM.only?1:0,r:ALM.r,no:ALM.no,ld:ALM.ld,ch:ALM.ch,kinds:ALM.kinds,strip:ALM.strip,cal:ALM.cal,seen:ALM.seen,fired:ALM.fired}));}catch(e){}}
+function almSave(){try{localStorage.setItem(almKey(),JSON.stringify({v:ALM.v,off:ALM.off,only:ALM.only?1:0,r:ALM.r,no:ALM.no,ld:ALM.ld,ch:ALM.ch,kinds:ALM.kinds,strip:ALM.strip,cal:ALM.cal,seen:ALM.seen,sk:ALM.sk,fired:ALM.fired}));}catch(e){}}
 
 /* ── the sources ── */
 const almE=(k,at,sc,go,t,l,o)=>Object.assign({k,at,sc,go,t,l:l||''},o||{});
@@ -233,6 +233,7 @@ function almNext4(ev,now){const up=ev.filter(x=>x.at>now&&almVis(x)&&!x.ev);cons
 function almView(now){
   const n=S.nation;almLoad();almHello();const {ev,sp}=almAll(n,now),zone=almZone();
   if(ALM.seen<now-3600e3){ALM.seen=now;almSave();}
+  const nu=almUrgent(ev,now).filter(x=>!ALM.sk.includes(x.k));if(nu.length){ALM.sk=ALM.sk.concat(nu.map(x=>x.k)).slice(-80);almSave();}
   const vis=ev.filter(almVis),cnt=k=>ev.filter(x=>x.sc===k&&x.at>now).length;
   const next=almNext4(ev,now);
   const head=`<header class="vh"><p class="eyebrow">${esc(REGION)} · News and people</p><h1>The Almanac</h1><p>Everything in Edictum that has a date on it, in one place: what your nation is waiting for, what ${esc(REGION)} is voting on, and what the whole world is counting down to. Ring the bell on anything and the game reminds you before it happens.</p></header>`;
@@ -308,7 +309,10 @@ function almComing(now){
   if(!ev.length)return '';
   return `<section class="card alm-coming" aria-labelledby="alm-co-h"><p class="eyebrow" id="alm-co-h">Coming up</p><ul>${ev.map(x=>`<li class="${almSc(x)}"><i aria-hidden="true"></i><button type="button" class="linkish" ${almGo(x)}>${esc(x.t)}</button><span>${almDk(x.at)===almDk(now)?fmtTime(x.at):almDayTag(x.at)}</span></li>`).join('')}</ul><button type="button" class="linkish alm-all" data-act="go" data-v="almanac">The whole Almanac ›</button></section>`;
 }
-function almTodayLeft(now){if(!S.nation)return 0;try{almLoad();const end=almDay(now)+DAY;return almAll(S.nation,now).ev.filter(x=>x.at>now&&x.at<end&&almOn(x)).length;}catch(e){return 0;}}
+/* the badge counts only what needs the player (a crisis's deadline, an Assembly vote not voted in, an enemy landing, a final
+   assault on the capital) in the scopes shown, and only until the player has seen it on the page (ALM.sk, its keys) */
+function almUrgent(ev,now){return ev.filter(x=>x.u&&x.at>now&&!ALM.off.includes(x.sc));}
+function almUnseen(now){if(!S.nation||S.view==='almanac')return 0;try{almLoad();return almUrgent(almAll(S.nation,now).ev,now).filter(x=>!ALM.sk.includes(x.k)).length;}catch(e){return 0;}}
 
 /* ── reminders while the game is open, and the list the server keeps ── */
 function almCheck(){
@@ -392,12 +396,12 @@ NAV_WORDS.almanac='almanac calendar agenda schedule dates deadlines reminders up
 NAV_ICONS.almanac=NAV_SVG('<rect x="3.5" y="5" width="17" height="15.5" rx="1.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="m12 11.6 1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3Z"/>');
 (()=>{const g=NAV_GROUPS.find(x=>x.k==='news');if(g&&!g.v.includes('almanac'))g.v.splice((g.v.indexOf('dispatch')+1)||g.v.length,0,'almanac');})();
 VIEWS_EXT.almanac=now=>almView(now||Date.now());
-/* the badge: the reminders still to come today; "New" until the player has opened it (to 4 January 2027) */
+/* the badge: urgent dates the player hasn't seen on the page yet; "New" until the player has opened it (to 4 January 2027) */
 const ALM_NEW_UNTIL=Date.UTC(2027,0,4);
-navBadges=(f=>function(){const b=f.apply(this,arguments);try{const now=Date.now(),c=almTodayLeft(now);
-  if(c)(b.almanac=b.almanac||[]).push({h:`<span class="badge" aria-hidden="true">${c}</span>`,t:`${c} ${c===1?'reminder':'reminders'} still to come today`});
+navBadges=(f=>function(){const b=f.apply(this,arguments);try{const now=Date.now(),c=almUnseen(now);
+  if(c)(b.almanac=b.almanac||[]).push({h:`<span class="badge" aria-hidden="true">${c}</span>`,t:`${c} urgent ${c===1?'date':'dates'} you haven’t seen yet`});
   else if(now<ALM_NEW_UNTIL&&!ALM.seen&&S.view!=='almanac')(b.almanac=b.almanac||[]).push({h:'<span class="badge alm-newb" aria-hidden="true">New</span>',t:'a new page'});}catch(e){}return b;})(navBadges);
-navSigOf=(f=>function(){const s=f.apply(this,arguments);let x='';try{x=almTodayLeft(Date.now())+':'+(ALM.seen?1:0);}catch(e){}return s+'|alm'+x;})(navSigOf);
+navSigOf=(f=>function(){const s=f.apply(this,arguments);let x='';try{x=almUnseen(Date.now())+':'+(ALM.seen?1:0);}catch(e){}return s+'|alm'+x;})(navSigOf);
 /* the strip at the top of other pages, and the Nation page's card */
 mainView=(f=>function(v,now){const h=f.apply(this,arguments);let s='';try{s=almStrip(S.view,now||Date.now());}catch(e){s='';}return s+h;})(mainView);
 NATION_SECTIONS.push(nvTag('overview',(x,now)=>almComing(now||Date.now())));
