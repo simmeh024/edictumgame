@@ -684,6 +684,11 @@ async function invoice(cfg, uid, d) {
   return { url };
 }
 
+/* an account worked out again from its billing records, as a notification would: the rollback export's restore
+   (functions/ca-export.js, #779) applies the purchases made since the export again this way */
+export async function shopResettle(uid) {
+  return settle(await settings(false), uid);
+}
 export async function forgetShop(uid) {
   const db = getFirestore();
   if ((await db.collection('shopSubs').where('uid', '==', uid).get()).docs.some(s => s.get('status') !== 'canceled' && !s.get('closed')))

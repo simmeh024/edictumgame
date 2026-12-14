@@ -25,3 +25,7 @@
 .cag-warn ul{margin:0;padding-left:18px}
 .cag-again{margin:8px 0;padding-left:18px}
 .cag-again li{padding:3px 0}
+/* the restore's typed confirmation (#779) */
+.cag .cag-rs-ask{display:block}
+.cag .cag-rs-ask label{display:block;margin:0 0 6px}
+.cag .cag-rs-ask .input{width:12em;font-family:var(--mono,monospace);letter-spacing:.06em}
