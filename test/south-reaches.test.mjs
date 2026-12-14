@@ -124,16 +124,20 @@ function sitesOn(region, south) {
     'const MAP=' + (south ? 'genMap()' : 'genFrontMap()') + ';const SOUTH=MAP.N>FRONT_N;',
     line('function cellKey(i){'), ...TABLES.map(([a, b]) => cut(a, b)), line('function hexDist(a,b){'), line('function hexDistIn(a,b,C){'), line('const BIOME_KEY='),
     'const MAP_T0=MAP.T.slice();', cut('const LAKE_MAX=', 'const claimLand='), cut('const SITE_KINDS={', '/* a site the player may see'),
-    'return {MAP,SITES,TRIBE_KINDS,LOST_KINDS,LOST2_KINDS,FRONT_N};'].join('\n');
+    'return {MAP,SITES,TRIBE_KINDS,LOST_KINDS,LOST2_KINDS,TI_KINDS,FRONT_N};'].join('\n');
   const store = { 'statehood.nation.v1': JSON.stringify({ name: 'Baker', reg: region }) };
   return new Function('localStorage', 'window', 'performance', code)({ getItem: k => Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null }, {}, { now: () => Date.now() });
 }
 for (const id of ['greywater', 'meridian']) test(`${id}: the sites of the old map keep their indices; the new land's come after, the tribes last`, () => {
-  const old = sitesOn(id, false), now = sitesOn(id, true), n = now.FRONT_N, S = now.SITES;
+  const old = sitesOn(id, false), now = sitesOn(id, true), n = now.FRONT_N, ti = s => !!now.TI_KINDS[s.k];
+  /* Terra Incognita (the Map Room's tier III, 14 Dec 2026) is seeded after every other site, each map its own: set apart */
+  const S = now.SITES.filter(s => !ti(s)), O = { SITES: old.SITES.filter(s => !ti(s)) };
+  assert.ok(now.SITES.length > S.length && now.SITES.slice(S.length).every(ti), 'Terra Incognita comes after every other site');
+  assert.ok(old.SITES.slice(O.SITES.length).every(ti), 'on the old map too');
   assert.equal(old.MAP.N, n);
-  assert.ok(S.length > old.SITES.length);
-  old.SITES.forEach((s, i) => assert.deepEqual([S[i].c, S[i].k, S[i].x, !!S[i].lost], [s.c, s.k, s.x, !!s.lost], `site ${i} is the one it was`));
-  const added = S.slice(old.SITES.length);
+  assert.ok(S.length > O.SITES.length);
+  O.SITES.forEach((s, i) => assert.deepEqual([S[i].c, S[i].k, S[i].x, !!S[i].lost], [s.c, s.k, s.x, !!s.lost], `site ${i} is the one it was`));
+  const added = S.slice(O.SITES.length);
   assert.ok(added.every(s => s.c >= n), 'every new site is on the new land');
   const tribes = added.filter(s => s.tribe);
   assert.deepEqual(tribes.map(s => [s.c, s.k, s.x]), DATA.regions.find(r => r.id === id).tribes.map(t => [t[0], t[1], t[2]]), 'the tribes are the referee\'s');
@@ -141,7 +145,7 @@ for (const id of ['greywater', 'meridian']) test(`${id}: the sites of the old ma
   const plain = added.filter(s => !s.tribe && !s.lost), lost = added.filter(s => s.lost);
   assert.ok(plain.length >= 30, 'the new land has sites to explore: ' + plain.length);
   assert.ok(lost.length >= 6, 'and lost places: ' + lost.length);
-  assert.equal(new Set(S.map(s => s.c)).size, S.length, 'no hex is two sites');
+  assert.equal(new Set(now.SITES.map(s => s.c)).size, now.SITES.length, 'no hex is two sites');
   for (const t of tribes) assert.ok(added.every(s => s === t || hexDistIn(s.c, t.c, now.MAP.COLS) > 1), 'no site at a tribe\'s door');
 });
 
