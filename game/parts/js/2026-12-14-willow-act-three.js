@@ -199,12 +199,13 @@ function wsChatAsk(){
 window.addEventListener('edictum:saved',()=>setTimeout(wsChatAsk,0));
 /* the line as the chat reads it (sys 'ws3', ans: the letters answered) and draws it: a card from the system, as the
    milestone's and the Council's are ("System · Letters from Willow Street", an envelope on the badge, the blue-black
-   ink of the story's accent), naming the nation, whose page its name opens, and its place among every nation that has
-   finished the story (k: 1st, 2nd … 939,383rd, numbered by the server in every region alike). Its menu reacts to it; the
-   nation itself and staff remove it */
+   ink of the story's accent), naming the nation, whose page its name opens, and its place among the nations of the
+   chat's region that have finished the story (k: 1st, 2nd … 939,383rd, each region numbered by the server). Its menu
+   reacts to it; the nation itself and staff remove it */
 rgcLineOf=(f=>function(d,w){const o=f.apply(this,arguments);try{const v=d.data()||{};
   if(!w&&v.sys==='ws3'&&!o.sys){o.sys='ws3';o.ans=Number.isInteger(v.ans)&&v.ans>=0&&v.ans<=WS_N?v.ans:-1;o.k=Number.isInteger(v.k)&&v.k>0?v.k:0;}}catch(e){}return o;})(rgcLineOf);
 const wsOrd=k=>fmt0(k)+ordinal(k).slice(String(k).length);
+const wsChatReg=()=>{let R=null;try{R=rgcChatR();}catch(e){}return String((R?R.name:REGION)||'').replace(/^The /,'the ');};
 const WS_CHAT_IC='<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="6" width="18" height="12.5" rx="1.6"/><path d="M3.6 6.8L12 13l8.4-6.2"/></g></svg>';
 function wsChatLine(m,by,me,mod){
   const i=esc(m.id),x=by&&by.get(m.a),mine=m.a===me,nm=x?x.n.name:m.nm,when=`${fmtDate(m.t)}, ${fmtTime(m.t)}`;
@@ -215,7 +216,7 @@ function wsChatLine(m,by,me,mod){
     +(mine||mod?`<button type="button" role="menuitem" class="rgc-danger" data-rgc="del-ask" data-id="${i}">${mine?'Delete':'Remove the line'}</button>`:'');
   const menu=items?`<div class="rgc-mw"><button type="button" class="rgc-more" data-rgc="menu" data-id="${i}" aria-expanded="${open}" aria-haspopup="menu" aria-label="Options for the system message"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor"/></svg></button>${open?`<div class="rgc-menu" role="menu">${items}</div>`:''}</div>`:'';
   return `<li class="rgc-l rgc-sys rgc-cast ws3-chat${mine?' me':''}${RGC.goto===m.id?' flash':''}" data-id="${i}"><p class="rgc-sh"><span>System · Letters from Willow Street</span><time datetime="${new Date(m.t).toISOString()}" title="${esc(when)}">${esc(fmtTime(m.t))}</time></p>`
-    +`<div class="rgc-sw"><span class="mflag sm rgc-gearfl ws3-fl" aria-hidden="true">${WS_CHAT_IC}</span><p class="rgc-x rgc-sx">${who} ${m.k>0?`is the <b class="ws3-k">${wsOrd(m.k)}</b> nation to finish Letters from Willow Street`:'has read the last letter from Willow Street'}${ans}. The street’s file is closed.</p>${menu}</div>`
+    +`<div class="rgc-sw"><span class="mflag sm rgc-gearfl ws3-fl" aria-hidden="true">${WS_CHAT_IC}</span><p class="rgc-x rgc-sx">${who} ${m.k>0?`is the <b class="ws3-k">${wsOrd(m.k)}</b> nation in ${esc(wsChatReg())} to finish Letters from Willow Street`:'has read the last letter from Willow Street'}${ans}. The street’s file is closed.</p>${menu}</div>`
     +`${rgcRxs(m,me)}${RGC.ask&&RGC.ask.id===m.id?rgcAsk(m,'System',false):''}</li>`;
 }
 rgcLine=(f=>function(m,run,by,me,mod){if(m&&m.sys==='ws3')return wsChatLine(m,by,me,mod);return f.apply(this,arguments);})(rgcLine);

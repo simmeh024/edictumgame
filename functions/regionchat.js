@@ -578,18 +578,19 @@ async function rcHello(db, who, d, regions) {
   return out;
 }
 
-/* "X is the 1st nation to finish Letters from Willow Street, with N of 24 letters answered.": a card from the system that
-   the game draws in the story's colours (sys 'ws3'), written as the welcome is: once for a nation that has finished the
-   citizens' story (its shared record's wsf, the time the story ended, after RC_WS3_FROM and within the last RC_WS3_AGE;
-   wsm, the letters answered, one bit each). The nations are numbered in the order they finish, in every region alike:
-   rcHello/~ws3 {n} counts them, and each keeps its number on its own welcome record, rcHello/{uid} {w3: {k, g: the
-   record's birth, t}}, so a nation that moves to another region within the week is named there with the same number,
-   and an account's deletion takes it (functions/accounts.js). The line's id is ws3-{uid}, so it is written once in a
-   region whatever the game asks; never for an account silenced in the chat (which is given no number). It lasts as
-   every line does (RC_KEEP). Otherwise {ok: true, skip} and no line, so the game asks no more. */
+/* "X is the 1st nation in Meridian Reach to finish Letters from Willow Street, with N of 24 letters answered.": a card
+   from the system that the game draws in the story's colours (sys 'ws3'), written as the welcome is: once for a nation
+   that has finished the citizens' story (its shared record's wsf, the time the story ended, after RC_WS3_FROM and within
+   the last RC_WS3_AGE; wsm, the letters answered, one bit each). Each region numbers its nations in the order they
+   finish: rcHello/~ws3~{reg} {n} counts them. A nation is named once, in the region it is in then, and keeps that on its
+   own welcome record, rcHello/{uid} {w3: {k, reg, g: the record's birth, t}}, so moving region or a line removed brings
+   no second line and no second number (an account's deletion takes it, functions/accounts.js). Never for an account
+   silenced in the chat (which is given no number). It lasts as every line does (RC_KEEP). Otherwise {ok: true, skip}
+   and no line, so the game asks no more. */
 export const RC_WS3_FROM = Date.UTC(2026, 11, 14), RC_WS3_AGE = 7 * 86400000, RC_WS3_N = 24;
 export const rcOrd = k => k.toLocaleString('en-US') + (k % 100 >= 11 && k % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][k % 10] || 'th');
-export const rcWillowText = (nm, k, ans) => `${nm} is the ${rcOrd(k)} nation to finish Letters from Willow Street, with ${ans === RC_WS3_N ? 'all' : ans + ' of'} ${RC_WS3_N} letters answered. The street’s file is closed.`;
+export const rcRegIn = reg => (REG_NAME.get(reg) || reg).replace(/^The /, 'the ');
+export const rcWillowText = (nm, k, ans, reg) => `${nm} is the ${rcOrd(k)} nation in ${rcRegIn(reg)} to finish Letters from Willow Street, with ${ans === RC_WS3_N ? 'all' : ans + ' of'} ${RC_WS3_N} letters answered. The street’s file is closed.`;
 async function rcWillow(db, who, d, regions) {
   const flagsPut = [];
   const out = await db.runTransaction(async tx => {
@@ -599,22 +600,19 @@ async function rcWillow(db, who, d, regions) {
     if (!regions.has(reg) || !nm) return { ok: true, skip: 'region' };
     if (!Number.isInteger(t) || t < RC_WS3_FROM || t > now + 60000) return { ok: true, skip: 'story' };
     if (now - t > RC_WS3_AGE) return { ok: true, skip: 'old' };
-    const ref = db.doc('rchat/' + reg + '/chat/ws3-' + who.uid), mine = db.doc('rcHello/' + who.uid), count = db.doc('rcHello/~ws3');
+    const ref = db.doc('rchat/' + reg + '/chat/ws3-' + who.uid), mine = db.doc('rcHello/' + who.uid), count = db.doc('rcHello/~ws3~' + reg);
     const [ls, ms, hs, cs] = await tx.getAll(ref, db.doc('rcMute/' + who.uid), mine, count);
-    if (ls.exists) return { ok: true, skip: 'done' };
-    if (rcSilence(ms.exists ? ms.data() : null, now)) return { ok: true, skip: 'silenced' };
     const had = hs.exists ? hs.get('w3') : null;
-    let k = had && had.g === e.generation && Number.isInteger(had.k) && had.k > 0 ? had.k : 0;
-    if (!k) {
-      k = Math.max(0, Math.floor(Number(cs.exists ? cs.get('n') : 0)) || 0) + 1;
-      tx.set(count, { n: k }, { merge: true });
-      tx.set(mine, { w3: { k, g: e.generation, t: now } }, { merge: true });
-    }
+    if (ls.exists || (had && had.g === e.generation)) return { ok: true, skip: 'done' };
+    if (rcSilence(ms.exists ? ms.data() : null, now)) return { ok: true, skip: 'silenced' };
+    const k = Math.max(0, Math.floor(Number(cs.exists ? cs.get('n') : 0)) || 0) + 1;
+    tx.set(count, { n: k }, { merge: true });
+    tx.set(mine, { w3: { k, reg, g: e.generation, t: now } }, { merge: true });
     let ans = 0;
     for (let m = Number.isInteger(e.n.wsm) && e.n.wsm > 0 ? e.n.wsm % 2 ** RC_WS3_N : 0; m; m = Math.floor(m / 2)) ans += m % 2;
     const fl = rcFlagOf(e.n), fk = rcFlagKey(fl);
     rcFlagPut(tx, db, fl, flagsPut);
-    tx.create(ref, { a: who.uid, nm, x: rcWillowText(nm, k, ans), t: now, exp: Timestamp.fromMillis(now + RC_KEEP), sys: 'ws3', k, ans, ...(fk ? { fk } : {}) });
+    tx.create(ref, { a: who.uid, nm, x: rcWillowText(nm, k, ans, reg), t: now, exp: Timestamp.fromMillis(now + RC_KEEP), sys: 'ws3', k, ans, ...(fk ? { fk } : {}) });
     return { ok: true, id: ref.id, reg, t: now, k };
   });
   rcFlagSeen(flagsPut);

@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {gameSource} from '../game/source.mjs';
-import {rcOrd,rcWillowText,RC_OPS} from '../functions/regionchat.js';
+import {rcOrd,rcWillowText,rcRegIn,RC_OPS} from '../functions/regionchat.js';
 
 const html=gameSource(),src=html.match(/<script>([\s\S]*)<\/script>\s*$/)[1];
 const PART=readFileSync(new URL('../game/parts/js/2026-12-14-willow-act-three.js',import.meta.url),'utf8');
@@ -25,7 +25,7 @@ function world(over={}){
   vm.runInContext(`
     const DAY=${DAY},WS_ACT2=16,WS_N=24,WS_LAND3=12,WS_LAND_OK=new Set([0,12]),WS_ACT3_FROM=${FROM},NEAR_Z=3,RGC_SHOW=60,OBS=false,PV=false;
     const MAP={nbr:${'['+[...nbr].join(',')+']'}};const S={nation:NATIONS[0].n,mode:'world',view:'issues',visit:null,uid:'',db:null};
-    const NORM_HOOKS=H.norm,MAP_CLICK=H.click,MAP_PANEL_TOP=H.top,MAP_TIP=H.tip,MAP_LAYERS=H.layers,UNLOCK_SOURCES=H.sources,CZ_FR={},RGC={goto:''};let czSeq=0;
+    const REGION='The Northern Pale';function rgcChatR(){return null;}const NORM_HOOKS=H.norm,MAP_CLICK=H.click,MAP_PANEL_TOP=H.top,MAP_TIP=H.tip,MAP_LAYERS=H.layers,UNLOCK_SOURCES=H.sources,CZ_FR={},RGC={goto:''};let czSeq=0;
     const toasts=[],commits=[];function toast(m){toasts.push(m);}function commit(n){commits.push(n);S.nation=n;NATIONS[0].n=n;T.list[0].n=n;}
     const clone=o=>JSON.parse(JSON.stringify(o)),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),esc=s=>String(s),fmt0=v=>Math.round(v).toLocaleString('en-US'),ordinal=k=>k+((k%100>=11&&k%100<=13)?'th':(['th','st','nd','rd'][k%10]||'th'));
     function setInterval(f){H.ivl.push(f);}function setTimeout(f){f();}const localStorage={m:{},getItem(k){return this.m[k]||null;},setItem(k,v){this.m[k]=String(v);}};
@@ -161,7 +161,7 @@ test('the region is told in its chat, in a line the server writes once the finis
   const line=G.wsChatLine(m,by,'me',false);
   assert.match(line,/^<li class="rgc-l rgc-sys rgc-cast ws3-chat" data-id="ws3-nb1"><p class="rgc-sh"><span>System · Letters from Willow Street<\/span>/);
   assert.match(line,/<span class="mflag sm rgc-gearfl ws3-fl" aria-hidden="true"><svg/);
-  assert.match(line,/data-act="visit" data-id="nb1">Vasconia<\/button> is the <b class="ws3-k">1st<\/b> nation to finish Letters from Willow Street, with 22 of 24 letters answered\. The street’s file is closed\.<\/p>/);
+  assert.match(line,/data-act="visit" data-id="nb1">Vasconia<\/button> is the <b class="ws3-k">1st<\/b> nation in the Northern Pale to finish Letters from Willow Street, with 22 of 24 letters answered\. The street’s file is closed\.<\/p>/);
   /* numbered: 1st, 2nd, 3rd, 4th, 11th to 13th, 21st, 101st, 111th, 939,383rd */
   const ord=k=>G.wsChatLine({...m,k},by,'me',false).match(/<b class="ws3-k">([^<]+)<\/b>/)[1];
   assert.deepEqual([1,2,3,4,11,12,13,21,22,23,101,111,112,1000,939383].map(ord),['1st','2nd','3rd','4th','11th','12th','13th','21st','22nd','23rd','101st','111th','112th','1,000th','939,383rd']);
@@ -190,9 +190,10 @@ test('the game asks the server for the line once: after a save that holds the fi
   G.S.mode='local';G.localStorage.m={};G.RGC.ws3At=0;saved();assert.equal(G.H.civic.length,1,'only in the world');
 });
 
-test('the server words the card as the game draws it, and numbers the nations in the order they finish',()=>{
+test('the server words the card as the game draws it, and each region numbers its nations in the order they finish',()=>{
   assert.ok(RC_OPS.includes('rcWillow'));
   assert.deepEqual([1,2,3,4,11,12,13,21,22,23,101,111,112,1000,939383].map(rcOrd),['1st','2nd','3rd','4th','11th','12th','13th','21st','22nd','23rd','101st','111th','112th','1,000th','939,383rd']);
-  assert.equal(rcWillowText('Selenia',1,23),'Selenia is the 1st nation to finish Letters from Willow Street, with 23 of 24 letters answered. The street’s file is closed.');
-  assert.equal(rcWillowText('Selenia',939383,24),'Selenia is the 939,383rd nation to finish Letters from Willow Street, with all 24 letters answered. The street’s file is closed.');
+  assert.equal(rcWillowText('Selenia',1,23,'meridian'),'Selenia is the 1st nation in Meridian Reach to finish Letters from Willow Street, with 23 of 24 letters answered. The street’s file is closed.');
+  assert.equal(rcWillowText('Selenia',939383,24,'northernpale'),'Selenia is the 939,383rd nation in the Northern Pale to finish Letters from Willow Street, with all 24 letters answered. The street’s file is closed.');
+  assert.equal(rcRegIn('driftlands'),'the Driftlands');assert.equal(rcRegIn('frostmarch'),'Frostmarch');
 });
