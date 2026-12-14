@@ -197,22 +197,24 @@ function wsChatAsk(){
   }catch(e){RGC.ws3Busy=false;}
 }
 window.addEventListener('edictum:saved',()=>setTimeout(wsChatAsk,0));
-/* the line as the chat reads it (sys 'ws3', ans: the letters answered) and draws it: as the welcome of a new nation,
-   its flag, its name and the words, with the same menu (react, report; the nation itself and staff remove it) */
+/* the line as the chat reads it (sys 'ws3', ans: the letters answered) and draws it: a card from the system, as the
+   milestone's and the Council's are ("System · Letters from Willow Street", an envelope on the badge, the blue-black
+   ink of the story's accent), naming the nation, whose page its name opens. Its menu reacts to it; the nation itself and
+   staff remove it */
 rgcLineOf=(f=>function(d,w){const o=f.apply(this,arguments);try{const v=d.data()||{};
   if(!w&&v.sys==='ws3'&&!o.sys){o.sys='ws3';o.ans=Number.isInteger(v.ans)&&v.ans>=0&&v.ans<=WS_N?v.ans:-1;}}catch(e){}return o;})(rgcLineOf);
+const WS_CHAT_IC='<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="6" width="18" height="12.5" rx="1.6"/><path d="M3.6 6.8L12 13l8.4-6.2"/></g></svg>';
 function wsChatLine(m,by,me,mod){
-  const i=esc(m.id),x=by&&by.get(m.a),mine=m.a===me,nm=x?x.n.name:m.nm,when=`${fmtDate(m.t)}, ${fmtTime(m.t)}`,sf=!x&&rgcFl(m)?rgwFlag(rgcFl(m),nm):'';
+  const i=esc(m.id),x=by&&by.get(m.a),mine=m.a===me,nm=x?x.n.name:m.nm,when=`${fmtDate(m.t)}, ${fmtTime(m.t)}`;
   const who=x&&!x.npc&&!mine?`<button type="button" class="linkish rgc-nm" data-act="visit" data-id="${esc(m.a)}">${esc(nm)}</button>`:`<b class="rgc-nm">${esc(nm)}</b>`;
-  const ans=m.ans>=0?`, with ${fmt0(m.ans)} of ${WS_N} letters answered`:'';
+  const ans=m.ans>=0?`, with ${m.ans===WS_N?'all':fmt0(m.ans)+' of'} ${WS_N} letters answered`:'';
   const open=RGC.menu===m.id,myRx=m.rv&&m.rv[me]||'';
   const items=(!OBS?`<div class="rgc-rxp" role="group" aria-label="React">${RGC_RX.map(([k,e,l])=>`<button type="button" role="menuitem" data-rgc="react" data-id="${i}" data-k="${k}" aria-pressed="${myRx===k}" aria-label="${esc(l)}" title="${esc(l)}">${e}</button>`).join('')}</div>`:'')
-    +(!mine&&!OBS?`<button type="button" role="menuitem" data-rgc="report" data-id="${i}">Report to the moderators</button>`:'')
     +(mine||mod?`<button type="button" role="menuitem" class="rgc-danger" data-rgc="del-ask" data-id="${i}">${mine?'Delete':'Remove the line'}</button>`:'');
-  const menu=items?`<div class="rgc-mw"><button type="button" class="rgc-more" data-rgc="menu" data-id="${i}" aria-expanded="${open}" aria-haspopup="menu" aria-label="Options for the line about ${esc(nm)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor"/></svg></button>${open?`<div class="rgc-menu" role="menu">${items}</div>`:''}</div>`:'';
-  return `<li class="rgc-l rgc-sys${mine?' me':''}${RGC.goto===m.id?' flash':''}" data-id="${i}"><p class="rgc-sh"><span>Letters from Willow Street</span><time datetime="${new Date(m.t).toISOString()}" title="${esc(when)}">${esc(fmtTime(m.t))}</time></p>`
-    +`<div class="rgc-sw"><span class="mflag sm${x||sf?'':' rgc-nofl'}">${x?rgcFlagSVG(x.n.flag,'Flag of '+nm):sf}</span><p class="rgc-x rgc-sx">${who} has read the last letter from Willow Street${ans}.</p>${menu}</div>`
-    +`${rgcRxs(m,me)}${RGC.ask&&RGC.ask.id===m.id?rgcAsk(m,nm,mine):''}</li>`;
+  const menu=items?`<div class="rgc-mw"><button type="button" class="rgc-more" data-rgc="menu" data-id="${i}" aria-expanded="${open}" aria-haspopup="menu" aria-label="Options for the system message"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor"/></svg></button>${open?`<div class="rgc-menu" role="menu">${items}</div>`:''}</div>`:'';
+  return `<li class="rgc-l rgc-sys rgc-cast ws3-chat${mine?' me':''}${RGC.goto===m.id?' flash':''}" data-id="${i}"><p class="rgc-sh"><span>System · Letters from Willow Street</span><time datetime="${new Date(m.t).toISOString()}" title="${esc(when)}">${esc(fmtTime(m.t))}</time></p>`
+    +`<div class="rgc-sw"><span class="mflag sm rgc-gearfl ws3-fl" aria-hidden="true">${WS_CHAT_IC}</span><p class="rgc-x rgc-sx">${who} has read the last letter from Willow Street${ans}. The street’s file is closed.</p>${menu}</div>`
+    +`${rgcRxs(m,me)}${RGC.ask&&RGC.ask.id===m.id?rgcAsk(m,'System',false):''}</li>`;
 }
 rgcLine=(f=>function(m,run,by,me,mod){if(m&&m.sys==='ws3')return wsChatLine(m,by,me,mod);return f.apply(this,arguments);})(rgcLine);
 

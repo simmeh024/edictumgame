@@ -149,26 +149,28 @@ test('an offer reaches a nation that has not read letter XXII: accept, or not no
   G.wsTwinSettle();assert.equal(G.S.nation.s.happy,52);assert.deepEqual(J(G.wsTwinOffers(G.S.nation)),[],'answered');
 });
 
-test('the region is told in a system line of its chat, written by the server once the finished story is saved, drawn as the welcome of a new nation',()=>{
+test('the region is told in its chat, in a line the server writes once the finished story is saved, drawn as a card from the system',()=>{
   const G=world(),now=Date.now();
   /* read: sys 'ws3' and the letters answered, from a region's chat only */
   const doc=v=>({id:'ws3-nb1',data:()=>v});
   assert.deepEqual(J(G.rgcLineOf(doc({sys:'ws3',ans:22}),false)),{id:'ws3-nb1',sys:'ws3',ans:22});
   assert.equal(G.rgcLineOf(doc({sys:'ws3',ans:99}),false).ans,-1);assert.equal(G.rgcLineOf(doc({sys:'ws3',ans:22}),'world').sys,'');
-  /* drawn: the flag, the name opening its page, the words; no card of its own */
+  /* drawn: a card from the system in the story's colours, the name opening its page, the words */
   const by=new Map([['nb1',G.nb]]),m={id:'ws3-nb1',a:'nb1',nm:'Vasconia',t:now,sys:'ws3',ans:22};
   const line=G.wsChatLine(m,by,'me',false);
-  assert.match(line,/^<li class="rgc-l rgc-sys" data-id="ws3-nb1"><p class="rgc-sh"><span>Letters from Willow Street<\/span>/);
-  assert.match(line,/data-act="visit" data-id="nb1">Vasconia<\/button> has read the last letter from Willow Street, with 22 of 24 letters answered\.<\/p>/);
+  assert.match(line,/^<li class="rgc-l rgc-sys rgc-cast ws3-chat" data-id="ws3-nb1"><p class="rgc-sh"><span>System · Letters from Willow Street<\/span>/);
+  assert.match(line,/<span class="mflag sm rgc-gearfl ws3-fl" aria-hidden="true"><svg/);
+  assert.match(line,/data-act="visit" data-id="nb1">Vasconia<\/button> has read the last letter from Willow Street, with 22 of 24 letters answered\. The street’s file is closed\.<\/p>/);
+  assert.match(G.wsChatLine({...m,ans:24},by,'me',false),/with all 24 letters answered/);
   assert.match(line,/data-rgc="menu" data-id="ws3-nb1" aria-expanded="false"/);
   G.RGC.menu='ws3-nb1';const opened=G.wsChatLine(m,by,'me',false);
-  assert.match(opened,/data-rgc="report"/);assert.match(opened,/data-rgc="react"/);assert.doesNotMatch(opened,/del-ask/,'only the nation itself and staff remove it');
+  assert.match(opened,/data-rgc="react"/);assert.doesNotMatch(opened,/data-rgc="report"/,'the system’s, not reported');assert.doesNotMatch(opened,/del-ask/,'only the nation itself and staff remove it');
   assert.match(G.wsChatLine(m,by,'me',true),/Remove the line/);
   const own=G.wsChatLine({...m,a:'me'},new Map(),'me',false);assert.match(own,/<b class="rgc-nm">Vasconia<\/b> has read/);assert.match(own,/>Delete</);assert.doesNotMatch(own,/data-rgc="report"/);
   G.RGC.menu='';
   assert.doesNotMatch(G.wsChatLine({...m,ans:-1},by,'me',false),/letters answered/);
   assert.equal(G.rgcLine(m,false,by,'me',false),line);assert.equal(G.rgcLine({sys:'x'}),'line');
-  assert.ok(!/ws3-done/.test(CSS),'no styles of its own');
+  assert.match(CSS,/\.rgc-cast\.ws3-chat\{--cast:/);assert.match(CSS,/:root\[data-theme="dark"\] \.rgc-cast\.ws3-chat\{/,'its colours, light and dark');
 });
 
 test('the game asks the server for the line once: after a save that holds the finished story, within a week of it',async()=>{

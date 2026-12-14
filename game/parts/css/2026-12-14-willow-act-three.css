@@ -26,3 +26,9 @@
 .ws-xp .err{margin:6px 0}
 /* three acts of dots: on a phone the third group goes to the next line instead of past the edge */
 .ws-dots{flex:0 1 auto;flex-wrap:wrap;row-gap:6px;max-width:100%}
+/* the region's chat: the system's card when a nation finishes the story, in the blue-black ink of the story's accent */
+.rgc-cast.ws3-chat{--cast:#1f3a68;--cast-bd:#2f5597;--cast-soft:#eef2fa;--cast-rule:#c9d5ec}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rgc-cast.ws3-chat{--cast:#9db6e6;--cast-bd:#4f74b8;--cast-soft:#141b28;--cast-rule:#2f3d57}}
+:root[data-theme="dark"] .rgc-cast.ws3-chat{--cast:#9db6e6;--cast-bd:#4f74b8;--cast-soft:#141b28;--cast-rule:#2f3d57}
+.rgc-sw .rgc-gearfl.ws3-fl{background:linear-gradient(135deg,#3d63a8,#1f3a68 60%,#142748);border-color:#142748}
+.rgc-gearfl.ws3-fl svg{width:13px;height:13px;color:#f4ead2}

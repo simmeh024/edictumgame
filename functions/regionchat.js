@@ -578,13 +578,14 @@ async function rcHello(db, who, d, regions) {
   return out;
 }
 
-/* "X has read the last letter from Willow Street, with N of 24 letters answered.": a system line like the welcome, written
+/* "X has read the last letter from Willow Street, with N of 24 letters answered.": a card from the system that the game
+   draws in the story's colours (sys 'ws3'), written as the welcome is:
    once for a nation that has finished the citizens' story Letters from Willow Street (its shared record's wsf, the time
    the story ended, after RC_WS3_FROM and within the last RC_WS3_AGE; wsm, the letters answered, one bit each). The line's
    id is ws3-{uid}, so it is written once in a region whatever the game asks; never for an account silenced in the chat.
    It lasts as every line does (RC_KEEP). Otherwise {ok: true, skip} and no line, so the game asks no more. */
 export const RC_WS3_FROM = Date.UTC(2026, 11, 14), RC_WS3_AGE = 7 * 86400000, RC_WS3_N = 24;
-export const rcWillowText = (nm, ans) => `${nm} has read the last letter from Willow Street, with ${ans} of ${RC_WS3_N} letters answered.`;
+export const rcWillowText = (nm, ans) => `${nm} has read the last letter from Willow Street, with ${ans === RC_WS3_N ? 'all' : ans + ' of'} ${RC_WS3_N} letters answered. The street’s file is closed.`;
 async function rcWillow(db, who, d, regions) {
   const flagsPut = [];
   const out = await db.runTransaction(async tx => {
