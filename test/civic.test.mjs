@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import {runCondemnation} from '../tools/admin/dhaluun-assembly.mjs';
 import {DH_ASM_EVENT, DH_ASM_REPLY, dhaluunMotion} from '../functions/dhaluun-assembly.js';
-import {rcWillowText} from '../functions/regionchat.js';
+import {rcWillowText,RC_WS3_FROM} from '../functions/regionchat.js';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
@@ -1618,7 +1618,8 @@ test('Region chat, Letters from Willow Street: a nation that finished the story 
   await db.doc('rchat/meridian/chat/ws3-'+g2.uid).delete();assert.deepEqual(await civic(g2,{op:'rcWillow'}),{ok:true,skip:'done'});
   assert.equal(await cnt('meridian'),was+2);assert.equal(await cnt('frostmarch'),wasF+1);
   // finished more than a week ago, or silenced: nothing
-  const o=await player();await record(o,{wsf:now-8*DAY,wsm:1});assert.deepEqual(await civic(o,{op:'rcWillow'}),{ok:true,skip:'old'});
+  // (until 22 Dec 2026 a finish eight days ago is before Act III began, RC_WS3_FROM, and so not the story's: 'story')
+  const o=await player();await record(o,{wsf:now-8*DAY,wsm:1});assert.deepEqual(await civic(o,{op:'rcWillow'}),{ok:true,skip:now-8*DAY<RC_WS3_FROM?'story':'old'});
   const s=await player();await record(s,{wsf:now-60000,wsm:1});await db.doc('rcMute/'+s.uid).set({until:Date.now()+3600000,why:'spam',by:'x',t:Date.now()});
   assert.deepEqual(await civic(s,{op:'rcWillow'}),{ok:true,skip:'silenced'});assert.equal(await cnt('meridian'),was+2,'no number for it');
   // a nation is needed, and a banned one gets nothing
