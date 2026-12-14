@@ -218,7 +218,12 @@ def with_csp(page):
     return page[:m.end()] + '\n<meta http-equiv="Content-Security-Policy" content="%s">' % html.escape(policy, quote=False) + page[m.end():]
 
 
-def game_loader(scripts):
+# the longest the loader holds the game's own script back for the stub's early reads (src/stub.js, early): reading the
+# kept rivers is tens of milliseconds where making them again is about half a second on a phone
+EARLY_MS = 600
+
+
+def game_loader(scripts, wait_from=None):
     """An inline script that loads the game's scripts after the front page has painted: at the first frame it
     starts their downloads (preload), and once the fonts are in (at most 1.5 s) and one more frame is painted it
     adds them, in order (async=false). Compiling the game blocks the page for seconds on a phone, so the front
@@ -235,9 +240,15 @@ def game_loader(scripts):
     the region chosen for founding, a recruiting link's, or FIRST_REG. Should the two ever disagree, the game generates
     its map, as it does without the file, a second or two on a phone. Which one is decided at the first frame, after the
     first paint, since it reads the saved nation. The addresses of them all are window.__edictum.mapUrls, by which the
-    front page's region browser fetches another region's map when it shows it (hmGeoOf)."""
+    front page's region browser fetches another region's map when it shows it (hmGeoOf).
+
+    wait_from, the game's own script: it and those after it are added once the stub's early reads are done
+    (window.__edictum.early: the kept rivers and computer nations' laws from IndexedDB, the last visit's typefaces), or
+    after EARLY_MS, while the ones before it (Firebase, the map, the story text) are added at once. A returning player's
+    scripts all come from the browser's cache, so without the wait the game ran before those reads were in, made its
+    rivers again and laid its first page out again as the faces came."""
     # the list stays a plain "var L=[[…]]," (test/startup-e2e.mjs reads it there); the filters come after it
-    return ('(function(){var L=%s,d=document,E=window.__edictum,U={},P,R;L.forEach(function(x){if(x[2]==="@map")'
+    return ('(function(){var L=%s,W=%s,d=document,E=window.__edictum,U={},P,R;L.forEach(function(x){if(x[2]==="@map")'
             'U[x[0].split("/maps-")[1].split(".")[0]]=x[0]});E.mapUrls=U;function ok(r){return !!U[r]||r==="forbidden"}'
             'function ss(k){try{return sessionStorage.getItem(k)}catch(e){return null}}'
             'function reg(){var o=ss("edictum.observe"),p=ss("edictum.pview"),h="meridian",l,n,r,m;'
@@ -254,13 +265,16 @@ def game_loader(scripts):
             'catch(e){return x[2]==="@map"&&x[0]===U.meridian}});return P}'
             'function pre(){if(pre.d)return;pre.d=1;pick().forEach(function(x){var l=d.createElement("link");'
             'l.rel="preload";l.as="script";l.href=x[0];d.head.appendChild(l)})}'
-            'function go(){if(go.d)return;go.d=1;pre();E.loading=1;pick().forEach(function(x){var s=d.createElement("script");'
-            's.src=x[0];s.async=false;if(x[1])s.onerror=function(){E.bootError()};d.body.appendChild(s)})}'
+            'function add(x){var s=d.createElement("script");s.src=x[0];s.async=false;if(x[1])s.onerror=function(){E.bootError()};'
+            'd.body.appendChild(s)}'
+            'function go(){if(go.d)return;go.d=1;pre();E.loading=1;var A=pick(),i=0,w=0;for(;i<A.length&&A[i][0]!==W;i++)add(A[i]);'
+            'function rest(){if(w)return;w=1;for(;i<A.length;i++)add(A[i])}'
+            'if(i<A.length){if(E.early)try{E.early(rest)}catch(e){rest()}else rest();setTimeout(rest,%d)}}'
             'function frame(f){requestAnimationFrame(function(){setTimeout(f,0)})}'
             'if(d.hidden||!window.requestAnimationFrame)go();else{frame(pre);'
             'var f=d.fonts&&d.fonts.ready?Promise.race([d.fonts.ready,new Promise(function(r){setTimeout(r,1500)})]):Promise.resolve();'
             'f.then(function(){frame(go)});setTimeout(go,3000);window.addEventListener("load",go)}})();'
-            % json.dumps([[x[0], bool(x[1])] + list(x[2:]) for x in scripts]))
+            % (json.dumps([[x[0], bool(x[1])] + list(x[2:]) for x in scripts]), json.dumps(wait_from), EARLY_MS))
 
 
 def font_preloader(urls):
@@ -780,7 +794,7 @@ def main():
         '<script>\n%s\n</script>' % game_loader([(fb_url, False)] + [(u, False, '@map') for u in map_urls.values()] + [(reach_url, False, '@reach')] +
                                                 ([(content_url, True)] if content_url else []) +
                                                 ([(fr_url, False, 'fr')] if fr_url else []) +
-                                                [(js_url, True), (shim_url, False)]),
+                                                [(js_url, True), (shim_url, False)], wait_from=js_url),
         '</body>',
         '</html>',
         '',
