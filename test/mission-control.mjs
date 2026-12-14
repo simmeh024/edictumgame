@@ -90,7 +90,7 @@ try {
   await until(() => page.evaluate(() => !!window.__game.S.nation.mc.ms.scope));
   const job = await page.evaluate(() => (document.querySelector('.mc-jobs li') || {}).innerText || '');
   check('the job under way: its name, time remaining and what it will reveal', /Borrowed telescope time/.test(job) && /Ready in/.test(job) && /crescent/.test(job), job);
-  check('its cost came from the stockpile', await page.evaluate(g0 => window.__game.S.nation.stock.goods <= g0 - 2.5, goods0));
+  check('its cost came from the stockpile', await page.evaluate(g0 => window.__game.S.nation.stock.goods <= g0 - 14.5, goods0));
   check('the road moves on, and the tiles count the slots and the sectors', await page.evaluate(() => /First picture/.test(document.querySelector('.sp-road li.cur').textContent) && /mission slots in use/.test(document.querySelector('.sp-stat').textContent) && /sectors charted/.test(document.querySelector('.sp-stat').textContent)));
   await t.edit((n, now) => { n.mc.ms.scope.s = now - 3600e3; n.mc.ms.scope.d = now - 1000; });
   await sleep(500);
@@ -135,7 +135,7 @@ try {
   check('no page errors on the Space page', !t.errors.length, t.errors);
 
   /* ── a veteran: the Lunar Colony complete, the landing at the preferred site, the first night ── */
-  await t.edit((n, now) => { const c = n.cities[0]; c.b = (c.b || []).filter(b => b.k !== 'lunar').concat({ k: 'lunar', s: now - 5 * 864e5, d: now - 864e5 }); n.stock = { food: 400, timber: 400, iron: 400, oil: 400, goods: 400 }; n.stockAt = now; n._stockSet = true; n.mc.xn = 'Lamplight One'; n.mc.ms.prep = { s: now - 4 * 864e5, d: now - 3 * 864e5 }; });
+  await t.edit((n, now) => { const c = n.cities[0]; c.b = (c.b || []).filter(b => b.k !== 'lunar').concat({ k: 'lunar', s: now - 5 * 864e5, d: now - 864e5 }); n.stock = { food: 1000, timber: 1000, iron: 1000, oil: 1000, goods: 1000 }; n.stockAt = now; n._stockSet = true; n.mc.xn = 'Lamplight One'; n.mc.ms.prep = { s: now - 4 * 864e5, d: now - 3 * 864e5 }; });
   await t.go('space');
   await tab(page, 'map');
   check('with the wonder complete, the map opens on the colonies, one map at a time', await page.evaluate(() => !!document.querySelector('canvas.sp-cv:not([data-mode])') && !document.querySelector('canvas.sp-cv[data-mode="chart"]') && !!document.querySelector('#sp-ly-cols.on')));
@@ -232,7 +232,7 @@ try {
     let ach = await p.evaluate(() => Object.keys(window.__game.S.nation.ach || {}));
     check('outpost: Beacon Keeper and Moonlighting', ['sp-op', 'sp-op-run'].every(id => ach.includes(id)), ach.filter(a => /^sp-/.test(a)));
     /* the Lunar Colony complete: the colony opens at the outpost */
-    await o.edit((n, now) => { const c = n.cities[0];c.b = c.b.concat({ k: 'lunar', s: now - 5 * 864e5, d: now - 864e5 });n.stock = { food: 400, timber: 400, iron: 400, oil: 400, goods: 400 };n.stockAt = now;n._stockSet = true; });
+    await o.edit((n, now) => { const c = n.cities[0];c.b = c.b.concat({ k: 'lunar', s: now - 5 * 864e5, d: now - 864e5 });n.stock = { food: 1000, timber: 1000, iron: 1000, oil: 1000, goods: 1000 };n.stockAt = now;n._stockSet = true; });
     await o.go('space');
     await tab(p, 'map');
     check('outpost: with the wonder complete, the Space page offers to open the colony there', await p.evaluate(() => !!document.querySelector('#sp-panel [data-act="sp-land-op"]') && /outpost/i.test(document.querySelector('#sp-panel').textContent)));
@@ -284,7 +284,7 @@ try {
     const g0 = await p.evaluate(() => window.__game.S.nation.stock.goods);
     await p.click('[data-act="mc-dish"]');
     await until(() => p.evaluate(() => !!window.__game.S.nation.mc.dh));
-    check('charting: the second dish is ordered and paid for', await p.evaluate(g0 => { const n = window.__game.S.nation; return !!n.mc.dh && n.mc.dh.d - n.mc.dh.s === 8 * 3600e3 && n.stock.goods <= g0 - 29.5; }, g0));
+    check('charting: the second dish is ordered and paid for', await p.evaluate(g0 => { const n = window.__game.S.nation; return !!n.mc.dh && n.mc.dh.d - n.mc.dh.s === 8 * 3600e3 && n.stock.goods <= g0 - 149.5; }, g0));
     await o.edit((n, now) => { n.mc.dh = { s: now - 9 * 3600e3, d: now - 3600e3 }; });
     /* a wide-field block keeps Science & Survey busy */
     const wf = await free('wf');
@@ -308,7 +308,7 @@ try {
     await p.click(`.mc-jobs [data-act="mc-unq"][data-k="${lane[1].k}"]`);
     await until(() => p.evaluate(k => !window.__game.S.nation.mc.ms[k], lane[1].k));
     const lane2 = await p.evaluate(() => { const G = window.__game; return G.MC.lane(G.S.nation, Date.now()).map(x => ({ k: x.k, s: x.s, d: x.d })); });
-    check('charting: a queued survey comes out, its cost back, and the next moves up', lane2.length === 2 && lane2[1].s === lane2[0].d && await p.evaluate(g => Math.abs(window.__game.S.nation.stock.goods - (g + 5)) < 0.6, gq), lane2);
+    check('charting: a queued survey comes out, its cost back, and the next moves up', lane2.length === 2 && lane2[1].s === lane2[0].d && await p.evaluate(g => Math.abs(window.__game.S.nation.stock.goods - (g + 25)) < 0.6, gq), lane2);
     await finish();
     /* a far-side campaign, a mapping orbiter, a rover traverse */
     await o.go('nation'); await o.go('space'); await mc();

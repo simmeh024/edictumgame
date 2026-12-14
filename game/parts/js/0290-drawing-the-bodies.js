@@ -337,7 +337,7 @@ function spFxDraw(fx,cv){
 }
 
 /* ───────── access, landing, claims and buildings ───────── */
-const SP_E0=3,SP_POP_PREP=0.02,SP_LANDC={moon:{iron:150,oil:120,goods:150},mars:{iron:250,oil:250,goods:250}};
+const SP_E0=3,SP_POP_PREP=0.02,SP_LANDC={moon:{iron:750,oil:600,goods:750},mars:{iron:250,oil:250,goods:250}};
 /* a landing's extra start (Mission Control's prepared crew on the Moon): {p, e} or null */
 let spLandBonus=(n,B,now)=>null;
 function spLunarDone(n,now){now=now||Date.now();for(const c of (n&&n.cities)||[])for(const b of c.b||[])if(b.k==='lunar'&&b.d<=now)return b.d;return 0;}
