@@ -363,7 +363,7 @@ function btView(now){
   const voy=b&&now<btArr(b)?btVoySec(now):'';
   return head+tabs+sub+voy+`<div class="map-layout sp-layout bt-layout">
     <div class="ml-map">${btBox('')}</div>
-    <aside class="map-panel sp-panel bt-panel" id="bt-panel" aria-live="polite">${btPanel(now)}</aside>
+    <aside class="map-panel sp-panel bt-panel" id="bt-panel" aria-live="polite">${beltPanel(now)}</aside>
     <div class="ml-legend">${btLegend(now)}</div></div>${btTable(now)}${btNews(now)}`;
 }
 function btBox(mode){
@@ -405,8 +405,9 @@ function btEvHtml(e,now){
   if(e.c==null&&now<e.end)return `<li class="bt-ev open"><p class="bt-evh"><span class="hint num">Day ${day}</span> <b>${esc(D.t)}</b></p><p>${esc(D.d)}</p><div class="bt-evc">${D.ch.map((c,k)=>{const lack=c[2].st?btEvLack(S.nation,c[2].st,now):'';return `<button class="btn${k?'':' ghost'} small-btn" data-act="bt-ev" data-j="${e.i}" data-c="${k}"${lack?` aria-disabled="true" title="Needs ${esc(costText(c[2].st))}; you have ${esc(lack)}"`:''}>${esc(c[0])}${lack?` <span class="hint">(needs ${esc(costText(c[2].st))})</span>`:''}</button>`;}).join('')}</div><p class="hint">If no one answers before the next news, the crew chooses “${esc(D.ch[0][0])}”.</p></li>`;
   const c=D.ch[e.eff]||D.ch[0];return `<li class="bt-ev"><p class="bt-evh"><span class="hint num">Day ${day}</span> <b>${esc(D.t)}</b></p><p class="hint">${esc(D.d)} ${e.c==null?'The crew decided:':'You chose:'} ${esc(c[0])}. ${esc(c[1])}</p></li>`;
 }
-/* the side panel */
-function btPanel(now){
+/* the side panel. Named beltPanel, not btPanel: the bug desk's ticket thread (0590) is btPanel, and in one script the
+   later declaration of a name replaces the earlier one for every caller, so the belt drew a ticket button (14 Dec) */
+function beltPanel(now){
   now=now||Date.now();const n=S.nation,b=n.belt,W=btWorld(now),me=btMe(W),msg=S.btMsg?`<p class="err">${esc(S.btMsg)}</p>`:'',sel=S.btSel&&S.btSel.x>=0?S.btSel.x:-1;
   if(!b){const d=S.btDest==null?1:S.btDest;
     return `<p class="eyebrow">The Belt Expedition</p><h3 class="sp-ph">Launch from Mars</h3><p class="hint">Your Olympus Spaceport can send one great ship to the asteroid belt. The voyage takes ${BT_VOY_D} days, and every nation, from every region, will be able to watch it.</p>
@@ -560,7 +561,7 @@ function btTip(cv,x,e,tip){
 }
 function btSelect(x){S.btSel=x>=0?{x}:null;S.btMsg='';btRefresh();btRedraw();
   if(window.innerWidth<=1100&&x>=0){const pn=document.getElementById('bt-panel');if(pn){const r=pn.getBoundingClientRect();if(r.top>window.innerHeight*0.72)window.scrollBy({top:r.top-window.innerHeight*0.45,behavior:'smooth'});}}}
-function btRefresh(){const p=document.getElementById('bt-panel');if(p)p.innerHTML=btPanel(Date.now());else if(S.view==='space'&&S.spBody==='belt')render();}
+function btRefresh(){const p=document.getElementById('bt-panel');if(p)p.innerHTML=beltPanel(Date.now());else if(S.view==='space'&&S.spBody==='belt')render();}
 function btGoto(x,z){const now=Date.now(),[a,b]=btPos(x,now);S.btV=S.btV||{};S.btV.belt={z:z||40,cx:a,cy:b};}
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;if(!/^bt-/.test(a))return;const cv=document.querySelector('canvas.bt-cv:not([data-mode])');
