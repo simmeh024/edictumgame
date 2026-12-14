@@ -1419,7 +1419,7 @@
       return call('accounts', { op: 'letters', step: 'news', post: post });
     },
     push: function (step, data) {
-      if (A.frozen || observing() || ['key', 'add', 'remove', 'status', 'edicts'].indexOf(step) < 0) return Promise.reject(new Error('no'));
+      if (A.frozen || observing() || ['key', 'add', 'remove', 'status', 'edicts', 'alm', 'cal'].indexOf(step) < 0) return Promise.reject(new Error('no'));
       return call('accounts', Object.assign({}, isObj(data) ? data : {}, { op: 'letters', step: step }));
     }
   });

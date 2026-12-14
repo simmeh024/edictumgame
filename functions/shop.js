@@ -83,6 +83,7 @@ import { refuse, eligibility, identity, DAY } from './eligibility.js';
 import { nationText } from './nationtext.js';
 import { joinPath, joinPage } from './join.js';
 import { fuPath, fuServe } from './flagup.js';
+import { almCalPath, almCalServe } from './almanac.js';
 import { MAIL_IN_PATH, mailInHook } from './mail-in.js';
 import { CATALOGUE, PRODUCTS, CLUB, GIFTABLE, GRANTABLE, REQUIRED, FOUNDER_CUTOFF, FOUNDER_DAYS, RENEWING, FOUNDER_GIFT, CLUB_IDS, SEALS, BASKET, BASKET_MAX, BASKETABLE, clubReleased, sealHeld, sealBest, SEAL_V, saleKey, saleDiscount, checkoutDiscount, verifySignature, txFacts, txUnits, subFacts, adjFacts, refundState, entitlement, pickPeriod } from './shop-core.js';
 /* the version of what each product grants (the catalogue's grantsV): an account settled under an older one is settled again */
@@ -892,10 +893,12 @@ export async function shopStep(uid, d) {
    The same function also answers GET /join/<slug>, the recruiting links Firebase Hosting rewrites here
    (functions/join.js): it is the project's one public HTTP function, and a new one could not be deployed. And POST
    /hooks/mail-in, Resend's word that an email came to support@ or privacy@ (functions/mail-in.js), signed its own way.
-   And GET /fu/<id>, a picture a player uploaded for their flag in the Flag Studio (functions/flagup.js). */
+   And GET /fu/<id>, a picture a player uploaded for their flag in the Flag Studio (functions/flagup.js).
+   And GET /cal/<key>.ics, a player's Almanac as a calendar feed (functions/almanac.js). */
 export const paddle = onRequest({ region: 'europe-west1', maxInstances: 5, memory: '256MiB', timeoutSeconds: 30, concurrency: 20 }, async (req, res) => {
   if ((req.method === 'GET' || req.method === 'HEAD') && joinPath(req.path)) { await joinPage(req, res); return; }
   if ((req.method === 'GET' || req.method === 'HEAD') && fuPath(req.path)) { await fuServe(req, res); return; }
+  if ((req.method === 'GET' || req.method === 'HEAD') && almCalPath(req.path)) { await almCalServe(req, res, getFirestore()); return; }
   if (req.method === 'POST' && req.path === MAIL_IN_PATH) { await mailInHook(req, res); return; }
   if (req.method !== 'POST') { res.status(405).send(''); return; }
   const cfg = await settings(false).catch(() => null);
