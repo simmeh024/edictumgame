@@ -458,6 +458,62 @@ test('Community Board: General discussion, no region\'s board, takes every natio
 /* the 2026-12-14 redesign: Suggestions and Off-topic, open to every nation; the World Assembly Council's board (its
    Delegates, Envoys and Chair), Admins & Moderators (staff) and Ambassadors & Mentors, closed to the rest; every open
    board's summary carries its last post (lp), which follows hides, deletes and moves */
+test('Community Board topic pages: New here, several quotes, edits that say why and how often, the summary, a moderator\'s note, a Club title',async()=>{
+  const a=await player(true),b=await player(true),c=await player(true),club=await player(true),staff=await player(true);
+  await auth.setCustomUserClaims(staff.uid,{admin:true});
+  const unpace=(...l)=>Promise.all(l.map(p=>db.doc('cbPace/'+p.uid).delete()));
+  // New here: a nation's first post on the board marks its topic, and lists it until someone else answers
+  const t1=await civic(a,{op:'cbTopic',reg:'meridian',ti:'Hello, how do I trade?',x:'Just founded. Where do I start?'});
+  let T=(await db.doc('cb/meridian/posts/'+t1.id).get()).data();assert.ok(T.nh>0,'New here');
+  let N=(await db.doc('cbNew/'+t1.id).get()).data();assert.equal(N.reg,'meridian');assert.equal(N.ti,'Hello, how do I trade?');
+  assert.ok((await db.doc('cbUser/'+a.uid).get()).get('f')>0,'a new profile says when they first posted');
+  await unpace(a);
+  const r1=await civic(a,{op:'cbReply',reg:'meridian',topic:t1.id,x:'Anyone? I have iron.'});
+  assert.ok((await db.doc('cbNew/'+t1.id).get()).exists,'the author\'s own reply is no answer');
+  // several quotes, each with the words chosen; q keeps the first for older pages
+  await assert.rejects(civic(b,{op:'cbReply',reg:'meridian',topic:t1.id,x:'Hm.',qs:[{i:'NOPE'}]}),e=>e.status==='INVALID_ARGUMENT');
+  await assert.rejects(civic(b,{op:'cbReply',reg:'meridian',topic:t1.id,x:'Hm.',qs:[{i:'A'.repeat(20)}]}),e=>e.code==='cb_quote_missing');
+  const r2=await civic(b,{op:'cbReply',reg:'meridian',topic:t1.id,x:'Welcome! Try the Trade desk.',qs:[{i:t1.id,x:'how do I trade'},{i:r1.id}]});
+  const R2=(await db.doc('cb/meridian/posts/'+t1.id+'/posts/'+r2.id).get()).data();
+  assert.equal(R2.q,t1.id);assert.deepEqual(R2.qs,[{i:t1.id,x:'how do I trade'},{i:r1.id}]);
+  assert.equal((await db.doc('cbNew/'+t1.id).get()).exists,false,'answered by someone else: off the list');
+  await unpace(a,b);
+  const t2=await civic(a,{op:'cbTopic',reg:'meridian',ti:'A second topic',x:'Now I know.'});
+  assert.equal((await db.doc('cb/meridian/posts/'+t2.id).get()).get('nh'),undefined,'only the first');
+  assert.equal((await db.doc('cbNew/'+t2.id).get()).exists,false);
+  // edits: how many times, the latest reason (or none), the summary kept by the author only
+  await civic(a,{op:'cbEdit',reg:'meridian',topic:t1.id,reply:r1.id,x:'Anyone? I have iron and oil.',why:'added oil'});
+  let E=(await db.doc('cb/meridian/posts/'+t1.id+'/posts/'+r1.id).get()).data();assert.equal(E.en,1);assert.equal(E.er,'added oil');assert.equal(E.eb,undefined);
+  await civic(a,{op:'cbEdit',reg:'meridian',topic:t1.id,reply:r1.id,x:'Anyone? I have iron, oil and grain.'});
+  E=(await db.doc('cb/meridian/posts/'+t1.id+'/posts/'+r1.id).get()).data();assert.equal(E.en,2);assert.equal(E.er,undefined,'no reason this time');
+  await civic(a,{op:'cbEdit',reg:'meridian',topic:t1.id,ti:'Hello, how do I trade?',x:'Summary: use the Trade desk.',sm:true});
+  assert.equal((await db.doc('cb/meridian/posts/'+t1.id).get()).get('sm'),true);
+  await civic(a,{op:'cbEdit',reg:'meridian',topic:t1.id,ti:'Hello, how do I trade?',x:'Summary: use the Trade desk.',sm:false});
+  assert.equal((await db.doc('cb/meridian/posts/'+t1.id).get()).get('sm'),undefined);
+  // a moderator's note: staff only; empty takes it away
+  await assert.rejects(civic(b,{op:'cbMod',act:'note',reg:'meridian',topic:t1.id,reply:r1.id,note:'Hi'}),e=>e.status==='PERMISSION_DENIED');
+  await civic(staff,{op:'cbMod',act:'note',reg:'meridian',topic:t1.id,reply:r1.id,note:'Prices belong in the Trade desk too.'});
+  assert.equal((await db.doc('cb/meridian/posts/'+t1.id+'/posts/'+r1.id).get()).get('mo').x,'Prices belong in the Trade desk too.');
+  await civic(staff,{op:'cbMod',act:'note',reg:'meridian',topic:t1.id,note:'Pinned for newcomers.'});
+  assert.ok((await db.doc('cb/meridian/posts/'+t1.id).get()).get('mo').t>0);
+  await civic(staff,{op:'cbMod',act:'note',reg:'meridian',topic:t1.id,reply:r1.id,note:''});
+  assert.equal((await db.doc('cb/meridian/posts/'+t1.id+'/posts/'+r1.id).get()).get('mo'),undefined);
+  // a New here topic deleted leaves the list too
+  const t3=await civic(c,{op:'cbTopic',reg:'meridian',ti:'First words',x:'Hello all.'});
+  assert.ok((await db.doc('cbNew/'+t3.id).get()).exists);
+  await civic(staff,{op:'cbDelete',reg:'meridian',topic:t3.id});
+  assert.equal((await db.doc('cbNew/'+t3.id).get()).exists,false);
+  // a board title of one's own: Chancery Club members only; empty takes it away; the signature stays
+  await db.doc('shop/'+club.uid).set({vip:{until:Date.now()+864e5}},{merge:true});
+  assert.equal((await civic(club,{op:'cbSig',sg:'Long live the Club',ct:'Merchant Prince'})).ct,'Merchant Prince');
+  assert.equal((await db.doc('cbUser/'+club.uid).get()).get('ct'),'Merchant Prince');
+  await assert.rejects(civic(b,{op:'cbSig',sg:'',ct:'Grand Vizier'}),e=>e.code==='cb_club');
+  await civic(club,{op:'cbSig',sg:'Long live the Club',ct:''});
+  const U=(await db.doc('cbUser/'+club.uid).get()).data();assert.equal(U.ct,undefined);assert.equal(U.sg,'Long live the Club');
+  await civic(club,{op:'cbSig',sg:'Still here'});
+  assert.equal((await db.doc('cbUser/'+club.uid).get()).get('sg'),'Still here','a signature alone leaves the title as it is');
+});
+
 test('Community Board redesign: the new boards, who may post on each, and the last post on each board\'s summary',async()=>{
   const a=await player(true),seat=await player(true),env=await player(true,false,'frostmarch'),amb=await player(true),mentor=await player(true),staff=await player(true);
   await auth.setCustomUserClaims(staff.uid,{admin:true});await auth.setCustomUserClaims(amb.uid,{amb:true});

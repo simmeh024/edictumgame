@@ -100,7 +100,7 @@ check('B, who did not write it, may report it but not edit it', await until(asyn
 
 // the author edits their own reply
 await C.click('.cb-reps [data-act="cb-edit"]'); await C.fill('#cb-e-x', 'Steel for sale, twelve tons.'); await clickPast(C, '#cb-ef button[type="submit"]');
-check('an edit shows, marked as edited', await until(async () => /twelve tons/.test(await text(B, '.cb-reps')) && /edited/.test(await text(B, '.cb-reps .cb-when'))));
+check('an edit shows, marked as edited', await until(async () => /twelve tons/.test(await text(B, '.cb-reps')) && /Last edited by /.test(await text(B, '.cb-reps .cbt-ed'))));
 
 // players see no staff controls; the admin sees them inside the board
 check('players see no moderation controls', !(await B.$('.cb-modbar')) && !(await C.$('.cb-modbar')));
@@ -232,7 +232,7 @@ await B.click('.cb-reps .cb-qt [data-act="cb-jump"]');
 check('the quote jumps to the quoted post', await until(() => B.evaluate(() => document.querySelector('.cb-post.cb-flash') !== null)));
 
 // B mutes it: C's next reply brings nothing
-await B.click('[data-act="cb-follow"]');
+await B.click('.cb-fw [data-act="cb-follow"]');
 check('stopping mutes the topic', await until(async () => /Muted/.test(await text(B, '.cb-fw')) && !/Following/.test(await text(B, '.cb-fw-b'))));
 await B.click('[data-act="cb-back"]');
 await unpace(uidC); await C.fill('#cb-r-x', 'See you there.'); await clickPast(C, '#cb-rf button[type="submit"]');
