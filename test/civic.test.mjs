@@ -2496,8 +2496,11 @@ test('Alliance events in the Almanac: the leader, the Second and the Herald post
   assert.deepEqual((await db.doc('alliances/' + aid + '/chat/' + pid).get()).data().cd, { k: 'alm', t: 'Muster at the bridge', at: at + 3600000, ky: 'alev:' + aid + ':' + r.i, go: 'diplomacy', sc: 'alliance' });
   await assert.rejects(civic(b, { op: 'alPost', aid, x: 'x', cd: { k: 'alm', t: '', at } }), e => e.status === 'INVALID_ARGUMENT');
   assert.deepEqual((await civic(f, { op: 'alEvent', aid, i: r.i, del: true })).e, []);
-  /* a region's events: only its Delegate and cabinet post them */
-  await rejects(civic(c, { op: 'rgEvent', t: 'Region fair', at }), 'alm_not_officer');
+  /* a region's events: only its Delegate and cabinet post them. Who holds office in the shared test region depends on
+     the players the other tests left there, so the refusal is asked of a nation founded just now: a member only after a
+     day (civicAt), it can hold no office (assembly-engine.js asmMemberAt for the Delegate and the cabinet) */
+  const fresh = await player(true);
+  await rejects(civic(fresh, { op: 'rgEvent', t: 'Region fair', at }), 'alm_not_officer');
   await rejects(civic(c, { op: 'rgEventGo', i: 'nosuch12', on: true }), 'alm_event');
 });
 
