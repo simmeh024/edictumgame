@@ -1,0 +1,22 @@
+/* ───────── the Almanac, round two, part 3: Founding Day, holidays, the nation's own months, the Past view (game/parts/js/2026-12-15-almanac-year.js) ───────── */
+.alm-omo{font:italic 400 13px/1 var(--f-body);color:var(--ink-2)}
+.alm-mh .alm-omo{font-size:14px}
+.alm-greet{font-weight:600}
+.alm-holl{list-style:none;margin:0 0 6px;padding:0}
+.alm-holl li{display:grid;grid-template-columns:1fr auto;gap:0 10px;font-size:13.5px;line-height:19px;padding:6px 0;border-bottom:1px solid var(--rule)}
+.alm-holl li:last-child{border:0}
+.alm-holl span{font:500 12px/19px var(--f-mono);color:var(--ink-2);white-space:nowrap}
+.alm-holl small{grid-column:1/-1;color:var(--ink-3);font-size:12px}
+.alm-cal{list-style:none;margin:0 0 8px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px}
+.alm-cal li{display:flex;justify-content:space-between;gap:6px;font-size:13px;line-height:20px;padding:1px 4px;border-radius:4px}
+.alm-cal li.on{background:var(--tint,rgba(0,0,0,.05));font-weight:600}
+.alm-cal small{font:500 11px/20px var(--f-mono);color:var(--ink-3);text-transform:uppercase}
+.alm-calf .hint{display:block;margin:4px 0 8px}
+.alm-calg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin-bottom:10px}
+.alm-calg label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--ink-2)}
+.alm-calg .input{padding:5px 7px;font-size:13px;min-width:0}
+.alm-pfig{margin:4px 0 6px}
+.alm-plist li{display:flex;align-items:flex-start;gap:10px;font-size:14px;line-height:20px;padding:7px 0;border-bottom:1px solid var(--rule)}
+.alm-plist li:last-child{border:0}
+.alm-plist .alm-ic{flex:none;margin-top:2px;color:var(--ink-2)}
+.alm-phint{margin-top:14px}

@@ -168,6 +168,8 @@ The owner picked ideas 1, 2, 3, 4, 5, 6, 8, 10 and 17 from a list of 25. They co
   `game/lazy/almadmin.js`).
 - **Part 2** adds alliance and region events with "I'll be there" (`game/parts/js/2026-12-15-almanac-rsvp.js`, its CSS,
   `functions/almanac-events.js`).
+- **Part 3** adds the Founding Day, holidays by edict, the nation's own month names and the Past view
+  (`game/parts/js/2026-12-15-almanac-year.js`, its CSS, `fdGreet` in `functions/almanac-events.js`).
 
 ### Your own dates
 
@@ -262,3 +264,47 @@ The owner picked ideas 1, 2, 3, 4, 5, 6, 8, 10 and 17 from a list of 25. They co
 - **Reading:** the game reads both 25 seconds after it connects, and again when the Almanac is open and its copy is
   five minutes old. There is no listener.
 
+### Founding Day, holidays, months and the Past (part 3)
+
+- **Founding Day** (idea 5):
+  - It comes every year on the day the nation was founded (UTC), from its first birthday on. A nation founded on
+    29 February keeps it on the 28th in an ordinary year. It is yearly only (the owner's choice), so the first ones come
+    in October 2027.
+  - On the day, every city the nation founded and still holds has its mood up 5 for the whole UTC day. The game works
+    this out from `n.founded` and the date, so every page reckons it alike and nothing is stored.
+  - The Almanac shows it under the nation (kind `hol`). The nations on its borders, and its nearest three over sea, see
+    "Velavel turns 1" under the region within 30 days of it.
+  - **Greetings:** on the day (half a day of grace either side, for the time zones) a nation of the same region may send
+    greetings once a year: civic op `fdGreet {to}`. They are kept in `almGreet/{uid} {y, g: [{u, nm, t}], t}`, at most
+    200 a year, which only the nation greeted reads and only the server writes (`fdNear`, `fdGreetPut` in
+    `functions/almanac-core.js`).
+  - The nation greeted reads that document once, 30 seconds after it connects, from half a day before its Founding Day
+    to three days after, and again while the Almanac is open. Each greeting comes to the bell ("X sends greetings on your
+    Founding Day.") for four days, and its own row counts them, with the names on hover.
+- **Holidays by edict** (idea 6):
+  - Six edicts each offer a holiday on a fixed day: Paperwork Day (2 March), Kite Day (15 April), Midsummer Day
+    (21 June), Bridge Day (12 August), Harvest Day (23 September) and Lantern Night (21 December). Each has two ways to
+    say yes and one to say no, and comes no more once its holiday is law.
+  - A holiday is a law (`holPaper` … `holLantern` in `n.policies`), listed under Laws and repealed like any other.
+  - On its day every city's mood is up 3. With the Founding Day the boost is at most 8 in a day.
+  - The Almanac lists the nation's holidays, its national holiday from Customise (a date only, no effect), and under the
+    region the holidays its other nations keep.
+- **The nation's own months** (idea 8):
+  - The calendar-reform edict (`aly-cal`) brings the Roman names (Ianuarius …), the farmers' months (Frostmonth …) or
+    names of the nation's own, or keeps the usual ones. A second edict (`aly-cal-back`) takes a reformed nation back.
+  - Each calendar is a law (`calFasti`, `calFarm`, `calOwn`), one at a time (`POLICY_CONFLICTS`).
+  - The Almanac's Holidays card lists the months; with `calOwn` it holds twelve boxes of up to 16 characters, kept in
+    `cz.sy.mn` with the national symbols. An empty box keeps the Roman name.
+  - The Almanac writes the month's name beside each day of the agenda and beside the month's header.
+- **The Past view** (idea 10):
+  - A third view beside Agenda and Month: the last 30 days, day by day, with three figures on top (edicts decided,
+    built, Assembly votes won).
+  - It lists edicts and crises decided, buildings and works finished, the Assembly's outcomes with the player's own vote
+    won or lost, the log's events and the holidays that fell in those days.
+  - Most of it is read from the record as it is (`n.answered`, buildings' finish times, `n.wd`, `n.asm.h`, `n.log`).
+    The number of edicts and crises decided each day is kept from now on in `n.ald` `[[day, edicts, crises]]` (the last
+    31 days, in the private half, `src/shim.js` `NX_KEYS`); days before it began show what `n.answered` still holds.
+- **Edicts:** eight, in `ALY_ISSUES`, pushed after every older edict so no number moves (`test/edict-order.txt`), and
+  drawn at random when they fit. Their texts go to the content file (`scripts/split-content.mjs`).
+- **Tests:** `test/almanac-year.test.mjs` (in `test:fx`); the greeting on the emulator in `test/civic.test.mjs`
+  ("Founding Day greetings in the Almanac"); the rule in `test/rules.test.mjs`.

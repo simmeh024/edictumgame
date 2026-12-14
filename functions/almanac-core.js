@@ -197,3 +197,34 @@ export function almEvGo(list, i, uid, on, now) {
   if (on) { if (!p[uid] && Object.keys(p).length >= ALM_GO_MAX) return { err: 'This event is full.' }; p[uid] = now; } else delete p[uid];
   return { e: L.map(e => e === x ? { ...x, p } : e), n: Object.keys(p).length };
 }
+
+/* ── part 3: Founding Day (15 December 2026; docs/almanac.md › Founding Day) ──
+   A nation's Founding Day is the day of the year it was founded on, in UTC, every year from its first birthday; a
+   nation founded on 29 February keeps it on 28 February in other years. On the day its neighbours may send greetings
+   (civic op fdGreet, functions/almanac-events.js), kept in almGreet/{uid} {y, g: [{u, nm, t}], t}, which only the
+   nation itself reads. The game reckons the same day (game/parts/js/2026-12-15-almanac-year.js fdAt). */
+export const FD_GREET_MAX = 200;
+const leapYear = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+export function fdAt(founded, y) {
+  const d = new Date(founded), m = d.getUTCMonth(), day = d.getUTCDate();
+  return Date.UTC(y, m, m === 1 && day === 29 && !leapYear(y) ? 28 : day);
+}
+/* the Founding Day around now, with half a day's grace either side for the world's time zones: {at, y: the years it
+   marks, yr: the calendar year}, or null */
+export function fdNear(founded, now) {
+  const f = Number(founded);
+  if (!Number.isFinite(f) || f <= 0 || !Number.isFinite(now)) return null;
+  const y0 = new Date(f).getUTCFullYear(), y1 = new Date(now).getUTCFullYear();
+  for (const yr of [y1 - 1, y1, y1 + 1]) {
+    const at = fdAt(f, yr);
+    if (yr - y0 >= 1 && now >= at - DAY / 2 && now < at + DAY + DAY / 2) return { at, y: yr - y0, yr };
+  }
+  return null;
+}
+/* one more greeting in a nation's list for this Founding Day (a list from another year starts afresh), or why not */
+export function fdGreetPut(doc, yr, uid, nm, now) {
+  const g = doc && doc.y === yr && Array.isArray(doc.g) ? doc.g.filter(x => x && typeof x.u === 'string') : [];
+  if (g.some(x => x.u === uid)) return { err: 'You have sent your greetings already.' };
+  if (g.length >= FD_GREET_MAX) return { err: 'Their post bag is full: no more greetings fit this year.' };
+  return { y: yr, g: g.concat({ u: uid, nm: almTxt(nm, 80) || 'A neighbour', t: now }) };
+}

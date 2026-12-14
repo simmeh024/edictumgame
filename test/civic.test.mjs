@@ -2501,6 +2501,30 @@ test('Alliance events in the Almanac: the leader, the Second and the Herald post
   await rejects(civic(c, { op: 'rgEventGo', i: 'nosuch12', on: true }), 'alm_event');
 });
 
+/* a nation's Founding Day (functions/almanac-events.js fdGreet): its neighbours greet it once a year; the day is the
+   anniversary of its founding, so the nation greeted is made a year old here (four on a 29 February) */
+function aYearAgo(now = Date.now()) {
+  const d = new Date(now), y = d.getUTCFullYear(), m = d.getUTCMonth(), day = d.getUTCDate();
+  return m === 1 && day === 29 ? Date.UTC(y - 4, 1, 29, 12) : Date.UTC(y - 1, m, day, 12);
+}
+async function founded(p, at) {
+  const ref = db.doc('nations/' + p.uid), j = JSON.parse((await ref.get()).get('j'));
+  await ref.update({ j: JSON.stringify({ ...j, founded: at }) });
+}
+test('Founding Day greetings in the Almanac: a neighbour greets once, on the day; another region and another day are refused', async () => {
+  const host = await player(), a = await player(true, true), c = await player(true, true), far = await player(true, true, 'cloudspine'), young = await player();
+  await founded(host, aYearAgo()); await founded(young, Date.now() - 100 * DAY);
+  assert.deepEqual(await civic(a, { op: 'fdGreet', to: host.uid }), { ok: true, n: 1 });
+  await rejects(civic(a, { op: 'fdGreet', to: host.uid }), 'alm_greet');
+  assert.equal((await civic(c, { op: 'fdGreet', to: host.uid })).n, 2);
+  await rejects(civic(far, { op: 'fdGreet', to: host.uid }), 'alm_greet');
+  await rejects(civic(a, { op: 'fdGreet', to: young.uid }), 'alm_greet');
+  await rejects(civic(a, { op: 'fdGreet', to: a.uid }), 'alm_greet');
+  const G = (await db.doc('almGreet/' + host.uid).get()).data();
+  assert.equal(G.y, new Date().getUTCFullYear()); assert.deepEqual(G.g.map(x => [x.u, x.nm]), [[a.uid, a.uid], [c.uid, c.uid]]);
+  assert.equal((await db.doc('almGreet/' + young.uid).get()).exists, false);
+});
+
 test('Alliance roles: two alliances of a type merge once both leaders agree and both memberships vote for it', async () => {
   const f1 = await player(true, true), m1 = await player(true, true), f2 = await player(true, true), t = await player(true, true);
   const A1 = (await civic(f1, { op: 'alFound', name: 'Accord ' + al8(), ty: 'research', acc: 'open' })).aid;
