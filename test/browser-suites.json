@@ -528,6 +528,14 @@
   "group": 13
  },
  {
+  "suite": "name-clash-page",
+  "name": "Pages a name clash broke: the Belt's side panel and the passport's punched number",
+  "script": "test:name-clash-page",
+  "functions": false,
+  "fx": false,
+  "group": 6
+ },
+ {
   "suite": "intel",
   "name": "Intelligence page and the Bureau",
   "script": "test:intel",
