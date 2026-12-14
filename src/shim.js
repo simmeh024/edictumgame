@@ -271,6 +271,9 @@
      which nobody else reads */
   NX_KEYS.anthL = NX_KEYS.anthU = 1;
   OWN_KEYS.anthD = OWN_KEYS.anthP = 1;
+  /* the recordings made for this nation that its player took off (anthRX, game/edictum.html "recorded anthems"): the
+     player's own business. The recording itself (anthR) stays shared, so the region can play it */
+  NX_KEYS.anthRX = 1;
   /* fields this build's game kept without knowing them (a newer build's: game/edictum.html, normalize, d._fk) go to the
      private half, so a newer build's private field never turns public by way of an older tab; _fk itself is not saved */
   function splitNation(d) {

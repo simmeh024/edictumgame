@@ -53,8 +53,35 @@ test('only an admin adopts a recording; anyone may take theirs off', () => {
   assert.deepEqual(n, { name: 'X' });
 });
 
-test('every save settles the recording with the admin claim, and puts it back if the rules fail', () => {
-  assert.match(civic, /anRecSettle\(n, before, now, who\.admin === true\)/);
+const ROME = '6ZJ6htyGsKaHuNqQtGCaOcdZgNe2', J = x => JSON.parse(JSON.stringify(x));
+test('a recording made for one nation: only that nation’s player adopts it, not another, not an admin', () => {
+  assert.equal(AN.RECFOR.legions, ROME, 'Legions at Dawn: the Roman Empire in the Sunken Kingdoms (14 Dec 2026)');
+  let n = { anthR: { id: 'legions', at: 5 } };
+  assert.equal(anRecSettle(n, {}, T0, false, ROME), 'stamped');
+  assert.deepEqual(n.anthR, { id: 'legions', at: T0 });
+  n = { anthR: { id: 'legions', at: 99 } };
+  assert.equal(anRecSettle(n, { anthR: { id: 'legions', at: T0 } }, T1, false, ROME), 'kept');
+  assert.deepEqual(n.anthR, { id: 'legions', at: T0 });
+  for (const [admin, uid] of [[false, 'someoneElse'], [false, ''], [false, undefined], [true, 'adminUid'], [true, '']]) {
+    n = { anthR: { id: 'legions', at: T0 } };
+    assert.equal(anRecSettle(n, {}, T1, admin, uid), 'refused', JSON.stringify([admin, uid]));
+    assert.ok(!('anthR' in n));
+  }
+  /* the Roman Empire's player cannot adopt the admin's recording */
+  n = { anthR: { id: 'boomboom', at: T0 } };
+  assert.equal(anRecSettle(n, {}, T1, false, ROME), 'refused');
+  assert.ok(!('anthR' in n));
+  /* and takes theirs off like anyone */
+  n = {};
+  assert.equal(anRecSettle(n, { anthR: { id: 'legions', at: T0 } }, T1, false, ROME), 'off');
+  assert.ok(!('anthR' in n));
+  /* a property of every object is no nation's */
+  n = { anthR: { id: 'boomboom', at: T0 } };
+  assert.equal(anRecSettle(n, {}, T1, false, 'toString'), 'refused');
+});
+
+test('every save settles the recording with the admin claim and the uid, and puts it back if the rules fail', () => {
+  assert.match(civic, /anRecSettle\(n, before, now, who\.admin === true, who\.uid\)/);
   assert.match(civic, /if \(before && before\.anthR\) n\.anthR = before\.anthR; else delete n\.anthR;/);
 });
 
@@ -70,24 +97,27 @@ test('the game, the server and the build know the same recordings, and each file
     assert.ok(b.subarray(0, 3).toString('latin1') === 'ID3' || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0), `${r.f} is an MP3`);
     assert.ok(statSync(f).size < 12e6, `${r.f} stays under 12 MB`);
     assert.ok(r.nm && r.by && r.sec > 0 && r.sec < 600);
+    assert.equal(r.for || '', AN.RECFOR[id] || '', `${id}: made for the same nation on both sides`);
   }
+  assert.equal(ctx.AN_REC.legions.nm, 'Legions at Dawn');
+  assert.equal(ctx.AN_REC.legions.f, 'legions-at-dawn.mp3');
   assert.equal(src.split('/*AN_REC_URLS*/{}').length, 2, 'the build fills the addresses in once');
   assert.match(build, /hashed\(out, 'anthems\/' \+ f\[:-4\], 'mp3'/);
   assert.match(build, /script\.replace\('\/\*AN_REC_URLS\*\/\{\}'/);
 });
 
 /* the page's block, over stubs of what it wraps */
-function page({ admin = false, me = null, others = {} } = {}) {
+function page({ admin = false, me = null, others = {}, uid = 'me1' } = {}) {
   const calls = [];
   const ctx = vm.createContext({
-    console, window: {}, NORM_HOOKS: [], PV: null, OBS: null, SND: { v: 80 }, ANP: { id: '', busy: '', sess: null, paused: null, arr: null, bar: -1, snd: '' },
+    console, window: {}, NORM_HOOKS: [], COMMIT_HOOKS: [], PV: null, OBS: null, SND: { v: 80 }, ANP: { id: '', busy: '', sess: null, paused: null, arr: null, bar: -1, snd: '' },
     S: { isOwner: admin, nation: me, view: 'nation' }, AN_I: { play: '▶', pause: '❚❚', note: '♪' },
     esc: s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
     anClock: s => { s = Math.max(0, Math.round(+s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); },
     fmtDate: t => new Date(t).toISOString().slice(0, 10), flagSVG: () => '<svg></svg>', clone: o => JSON.parse(JSON.stringify(o)),
-    myId: () => 'me1', findNation: id => others[id] ? { id, n: others[id] } : null,
+    myId: () => uid, findNation: id => others[id] ? { id, n: others[id] } : null,
     anOf: n => n && n.anth || null, anOpen: n => !!(n && n.anthU),
-    commit: m => { calls.push('commit'); ctx.S.nation = m; }, saveSoon: () => calls.push('save'), toast: t => calls.push('toast:' + t),
+    commit: m => { calls.push('commit'); for (const h of ctx.COMMIT_HOOKS) for (const t of h(m, ctx.S.nation, T1)) calls.push('toast:' + t); ctx.S.nation = m; }, saveSoon: () => calls.push('save'), toast: t => calls.push('toast:' + t),
     sfx: () => {}, render: () => calls.push('render'), anPaint: () => {},
     document: { addEventListener: () => {}, querySelectorAll: () => [] },
     anHalt: () => calls.push('halt'), anStop: () => calls.push('stop'), anPause: () => {}, anLoop: () => {},
@@ -174,4 +204,79 @@ test('a player who is not an admin cannot adopt one, and is not offered it', () 
   assert.ok(!('anthR' in ctx.S.nation));
   assert.ok(calls.some(c => c.startsWith('toast:Only an admin')));
   assert.ok(!calls.includes('commit'));
+});
+
+test('the Roman Empire: Legions at Dawn becomes its anthem by itself, and stays off once its player takes it off', () => {
+  const me = { name: 'Roman Empire', anth: { nm: 'Old Hymn', at: T0 }, anthU: T0, anthem: 'Old Hymn' };
+  const { ctx, calls, norm } = page({ me, uid: ROME });
+  assert.equal(ctx.COMMIT_HOOKS.length, 1);
+  /* the next save puts it in place, and says so once */
+  ctx.commit(JSON.parse(JSON.stringify(me)));
+  assert.deepEqual(J(ctx.S.nation.anthR), { id: 'legions', at: T1 });
+  assert.equal(ctx.S.nation.anthem, 'Legions at Dawn');
+  assert.equal(calls.filter(c => /^toast:“Legions at Dawn” is now the national anthem of Roman Empire/.test(c)).length, 1);
+  ctx.commit(JSON.parse(JSON.stringify(ctx.S.nation)));
+  assert.equal(calls.filter(c => /is now the national anthem/.test(c)).length, 1, 'told once');
+  let card = ctx.anCard({ id: ROME, n: ctx.S.nation, me: true });
+  assert.match(card, /Our anthem/);
+  assert.match(card, /Legions at Dawn/);
+  assert.match(card, /Recording · funksymphonies133 · 3:05/);
+  assert.match(card, /All of Rome in one cry/);
+  assert.match(card, /data-an-rec="off"[^>]*>Back to our composed anthem/);
+  /* taken off: the composed anthem again, remembered (anthRX), and never put back by itself */
+  ctx.anRecSet('');
+  assert.ok(!('anthR' in ctx.S.nation));
+  assert.equal(ctx.S.nation.anthem, 'Old Hymn');
+  assert.deepEqual(J(ctx.S.nation.anthRX), ['legions']);
+  ctx.commit(JSON.parse(JSON.stringify(ctx.S.nation)));
+  assert.ok(!('anthR' in ctx.S.nation), 'not back at the next save');
+  assert.deepEqual(norm({ anthRX: ['legions', 'legions', 7, '__bad key__'] }).anthRX, ['legions'], 'kept through a reload');
+  /* offered on its own card, made for it, and adopted again */
+  card = ctx.anCard({ id: ROME, n: ctx.S.nation, me: true });
+  assert.match(card, /Recorded for your nation/);
+  assert.match(card, /data-an-rec="legions"[^>]*>Make it our anthem/);
+  assert.doesNotMatch(card, /data-an-rec="boomboom"/, 'not the admin’s recording');
+  assert.doesNotMatch(card, /Admin · recorded anthems/);
+  ctx.anRecSet('legions');
+  assert.equal(ctx.S.nation.anthR.id, 'legions');
+  assert.ok(!('anthRX' in ctx.S.nation), 'adopted again: no longer marked as taken off');
+  /* adopting in the Studio takes it off for good too */
+  ctx.anAdopt();
+  assert.ok(!('anthR' in ctx.S.nation));
+  assert.deepEqual(J(ctx.S.nation.anthRX), ['legions']);
+  /* the admin's recording stays the admin's */
+  ctx.anRecSet('boomboom');
+  assert.ok(!('anthR' in ctx.S.nation));
+  assert.ok(calls.some(c => c.startsWith('toast:Only an admin')));
+});
+
+test('a recording made for the Roman Empire: given to no other nation, offered to no other player, nor to an admin', () => {
+  const other = { name: 'Plainland', anth: { nm: 'Plain Song', at: T0 } };
+  let { ctx, calls } = page({ me: other, uid: 'someoneElse' });
+  ctx.commit(JSON.parse(JSON.stringify(other)));
+  assert.ok(!('anthR' in ctx.S.nation), 'no other nation is given it');
+  assert.doesNotMatch(ctx.anCard({ id: 'someoneElse', n: other, me: true }), /data-an-rec/);
+  ctx.anRecSet('legions');
+  assert.ok(!('anthR' in ctx.S.nation));
+  assert.ok(calls.some(c => c === 'toast:This recording was made for another nation.'));
+  ({ ctx, calls } = page({ admin: true, me: { name: 'Edictum Prime' } }));
+  const card = ctx.anCard({ id: 'me1', n: ctx.S.nation, me: true });
+  assert.match(card, /data-an-rec="boomboom"/);
+  assert.doesNotMatch(card, /data-an-rec="legions"/, 'an admin is not offered another nation’s recording');
+  ctx.anRecSet('legions');
+  assert.ok(!('anthR' in ctx.S.nation));
+  /* … but hears it on that nation's page */
+  const rome = { name: 'Roman Empire', anthR: { id: 'legions', at: T0 } };
+  ({ ctx } = page({ me: { name: 'Visitor' }, others: { [ROME]: rome } }));
+  assert.match(ctx.anCard({ id: ROME, n: rome, me: false }), /The anthem of Roman Empire[\s\S]*Legions at Dawn[\s\S]*data-anp="n:6ZJ6htyGsKaHuNqQtGCaOcdZgNe2"/);
+  assert.equal(ctx.anRecFor('n:' + ROME), ctx.AN_REC.legions);
+  /* a preview or an observer is never given it */
+  ({ ctx } = page({ me: { name: 'Roman Empire' }, uid: ROME }));
+  ctx.PV = { id: ROME };
+  assert.deepEqual(J(ctx.anRecGive(ctx.S.nation, T1)), []);
+  assert.ok(!('anthR' in ctx.S.nation));
+});
+
+test('anthRX is kept in the private half', () => {
+  assert.match(readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8'), /NX_KEYS\.anthRX = 1;/);
 });

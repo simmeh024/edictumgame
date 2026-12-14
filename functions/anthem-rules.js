@@ -46,7 +46,10 @@ export const AN = {
   SX_KEYS: ['intro', 'A', 'C', 'B', 'R', 'coda'],
   MX_LV: 150,
   /* the recorded anthems (src/anthems/, AN_REC in the game): only an admin adopts one (anRecSettle) */
-  REC: ['boomboom'],
+  REC: ['boomboom', 'legions'],
+  /* … except one made for a nation, which only that nation's player adopts (its uid; AN_REC's "for" in the game):
+     "Legions at Dawn" for the Roman Empire in the Sunken Kingdoms (the owner's ask of 14 December 2026) */
+  RECFOR: { legions: '6ZJ6htyGsKaHuNqQtGCaOcdZgNe2' },
 };
 const V2 = { st: AN.STYLES.slice(20), mo: AN.MOODS.slice(10), ins: AN.INSTS.slice(20), du: [75, 90] };
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -157,15 +160,18 @@ export function anSettle(n, before, now, club = false) {
 }
 
 /* a recorded anthem (n.anthR = {id, at}, the owner's ask of 7 December 2026): adopted only by an admin, for their own
-   nation; at is this server's clock when the recording is new, else the time saved before. Anyone may take theirs off.
-   Anyone else's save keeps what was saved before. Returns what was done, for the logs: 'kept', 'stamped', 'off', 'refused', '' */
-export function anRecSettle(n, before, now, admin = false) {
+   nation, or, when it was made for a nation (AN.RECFOR), by that nation's player (uid) alone; at is this server's clock
+   when the recording is new, else the time saved before. Anyone may take theirs off. Anyone else's save keeps what was
+   saved before. Returns what was done, for the logs: 'kept', 'stamped', 'off', 'refused', '' */
+export function anRecSettle(n, before, now, admin = false, uid = '') {
   if (!isObj(n)) return '';
   const ok = r => isObj(r) && typeof r.id === 'string' && AN.REC.includes(r.id);
   const was = before && ok(before.anthR) ? { id: before.anthR.id, at: Number.isFinite(before.anthR.at) && before.anthR.at > 0 ? before.anthR.at : now } : null;
   if (!('anthR' in n) || n.anthR == null) { delete n.anthR; return was ? 'off' : ''; }
   const r = n.anthR;
-  if (!ok(r) || (!admin && (!was || r.id !== was.id))) { if (was) n.anthR = was; else delete n.anthR; return 'refused'; }
+  const forOne = ok(r) && Object.prototype.hasOwnProperty.call(AN.RECFOR, r.id) ? AN.RECFOR[r.id] : '';
+  const may = forOne ? typeof uid === 'string' && uid !== '' && uid === forOne : admin;
+  if (!ok(r) || (!may && (!was || r.id !== was.id))) { if (was) n.anthR = was; else delete n.anthR; return 'refused'; }
   const same = !!was && was.id === r.id;
   n.anthR = { id: r.id, at: same ? was.at : now };
   return same ? 'kept' : 'stamped';
