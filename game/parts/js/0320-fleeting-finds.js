@@ -630,7 +630,6 @@ function xpMapClick(cv,e){
 /* n.xb (the shared word of where an expedition is and when it gets back) goes with the expedition */
 COMMIT_HOOKS.push((n)=>{if(!n)return [];const L=[n.exp,n.exp2,n.exp3].filter(Boolean).map(e=>({s:e.s,t:e.t1}));if(L.length)n.xb=L;else delete n.xb;return [];});
 
-function flAgo(t0){const d=flNow()-t0;return d<45e3?'just now':d<FL_H?Math.max(1,Math.round(d/60000))+' min ago':d<DAY?Math.round(d/FL_H)+' h ago':fmtDate(t0);}
 /* ── the Nation page: each fading bonus as a bar that drains ── */
 function flFadeHTML(id,n,t,mine){
   const L=flBonusList(id,n,t).sort((a,b)=>a.end-b.end),out=mine?flOut(n,t):null;if(!L.length&&!out)return '';

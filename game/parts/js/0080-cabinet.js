@@ -137,33 +137,7 @@ function appointFromPicker(pf,j){
   commit(n);S.cabPick=null;S.cabMsg='';render();
   toast(`${cand.nm} is the new ${PF[pf][2]}.${old?` ${old.nm} has cleared their desk.`:''}`);
 }
-function skillDots(k){return '●'.repeat(k)+'○'.repeat(5-k);}
 function loyaltyWord(v){return v>=70?'Devoted':v>=45?'Steady':v>=20?'Restless':'Plotting';}
-function minCard(pf,m,n,now){
-  const fx=fxWords(minFx(pf,m),false),pick=S.cabPick===pf;
-  return `<article class="min${pick?' picking':''}"><p class="eyebrow">${PF[pf][2]}</p><h3 class="min-n">${esc(m.nm)}</h3>
-    <div class="min-meta">${cvSkillMeter(m.sk)}<span>Age ${m.ag+Math.floor(Math.max(0,now-(m.t||now))/AGE_MS)}</span></div>
-    <div class="traits">${m.tr.map(t=>`<span class="chip trait" title="${esc(TRAITS[t][1])}">${TRAITS[t][0]}</span>`).join('')}</div>
-    <div class="loy"><span class="lbl">Loyalty</span><span class="bar"><i style="width:${m.lo}%"></i></span><span class="loy-t${m.lo<20?' low':''}">${loyaltyWord(m.lo)}</span></div>
-    <p class="min-fx">${fx.length?esc(fx.join(', ')).replace(/^./,c=>c.toUpperCase())+'.':'An average pair of hands.'}${m.lo<20?' Disloyal ministers drag their feet: their skill counts half, and they may resign.':''}</p>
-    <button class="linkish small" data-act="cab-pick" data-pf="${pf}" aria-expanded="${pick}">${pick?'Keep '+esc(m.nm.split(' ')[0]):'Replace…'}</button>
-    ${pick?cabPicker(pf,n):''}
-  </article>`;
-}
-function cabPicker(pf,n){
-  const c=cabCandidates(n);
-  return `<div class="cands"><p class="hint">Candidates for ${PF[pf][2]}. Sacking upsets the rest of the cabinet.</p>${c.map((m,j)=>`<div class="cand"><div><b>${esc(m.nm)}</b> <span class="skill" aria-label="Skill ${m.sk} of 5">${skillDots(m.sk)}</span></div><div class="traits">${m.tr.map(t=>`<span class="chip trait" title="${esc(TRAITS[t][1])}">${TRAITS[t][0]}</span>`).join('')}</div><button class="btn small-btn" data-act="cab-appoint" data-pf="${pf}" data-j="${j}">Appoint</button></div>`).join('')}</div>`;
-}
-function cabinetSection(n){
-  const now=Date.now(),cab=cabOf(n),age=leaderAge(n),fx=fxWords(cabFxOnly(n),true);
-  return `<section class="section"><h2 class="h2">Cabinet</h2>
-    <div class="leader"><div><p class="eyebrow">Head of government</p><h3 class="leader-n">${esc(n.leader)}${n.ruler?' '+esc(n.ruler):''}</h3><p class="muted">Age ${age}${typeof n.lt==='number'&&n.lt>0?` · in office since ${fmtDate(n.lt)}`:''}${age>=SUCCESSION_AGE?' · the succession question is in the air':''}</p></div>
-    <p class="hint">Leaders grow a year older every two days. From ${SUCCESSION_AGE}, edicts about the succession start to arrive.${n.ruler?'':' Name your leader in Settings.'}</p></div>
-    ${loyaltyNote(n)}<p class="cab-fx"><b>Your cabinet:</b> ${fx.length?esc(fx.join(', '))+'.':'no strong effects either way.'}</p>
-    ${S.cabMsg?`<p class="war-msg">${esc(S.cabMsg)}</p>`:''}
-    <div class="mins">${PF_KEYS.map(pf=>minCard(pf,cab[pf],n,now)).join('')}</div>
-  </section>`;
-}
 
 /* ───────── the Meridian Games ───────── */
 /* A Games every week. Teams enter automatically whenever their nation acts during the week (a

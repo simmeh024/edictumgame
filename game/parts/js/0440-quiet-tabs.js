@@ -540,7 +540,6 @@ function isStaff(id){return !!id&&((id===S.uid&&!!(S.isOwner||S.isMod)&&!PV)||!!
 /* a moderator (appointed by an admin in the portal, Moderators page): green, "Edictum Moderator", and a portal of its own
    with the report queue and the region chats */
 function isModId(id){return !!id&&((id===S.uid&&!!S.isMod&&!PV)||!!(S.staffMod&&S.staffMod.has(id)));}
-function staffPillOf(id){return isModId(id)?MOD_PILL:STAFF_PILL;}
 /* an Edictum Ambassador (appointed by an admin on the player's portal page, functions/admin.js setAmb): blue, "Edictum
    Ambassador", on the nation card and in the chats. They may silence players from a chat line's menu, and that is all:
    no portal, no deleting, no lifting a silence */

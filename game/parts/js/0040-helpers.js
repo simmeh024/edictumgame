@@ -345,7 +345,6 @@ function fmtVal(k,n,now){
   if(k==='tax')return n.s.tax.toFixed(1)+'%';
   return n.s[k].toFixed(1);
 }
-function valOf(k,n,now){return k==='pop'?popNow(n,now):n.s[k];}
 
 /* ───────── flags ───────── */
 let fid=0;

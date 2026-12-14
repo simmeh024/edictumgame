@@ -3,7 +3,10 @@
 // Players download the start-up files before they can play, and the game's script grew from 1.94 MB to 2.73 MB brotli
 // in 18 days (about 44 KB a day) without anyone seeing it happen. This measures a build (python3 build.py --out <dir>):
 // every file under assets/ by its name without the fingerprint (game.js, app.css, fonts/cinzel-….woff2), index.html, and
-// the Firebase SDK (vendor/firebase/<version>/*.js) as one row, "firebase", so a new SDK version stays the same row.
+// the Firebase SDK as one row, "firebase": the bundle build.py makes (assets/firebase.<hash>.js, since 14 December 2026),
+// or in older builds the SDK's own files (vendor/firebase/<version>/*.js), so a new SDK version stays the same row. The
+// regions' maps (assets/maps-<region>.<hash>.js, one per region since 14 December 2026) are one row too, "maps.js": the
+// largest of them, as a page loads one region's map before play. Older builds had every map in one maps.js.
 // Each in raw bytes, gzip (level 9) and brotli (quality 11, text mode), close to what Firebase Hosting serves. Files that
 // are compressed already (fonts, mp3, pictures) are served as they are, so they count at their own size.
 //
@@ -22,7 +25,8 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import zlib from 'node:zlib';
 
-/* everything the page loads before play (build.py, game_loader: the SDK, maps, content, game, shim; the page and its styles) */
+/* everything the page loads before play (build.py, game_loader: the SDK, its region's map, content, game, shim; the page
+   and its styles) */
 export const STARTUP = ['firebase', 'maps.js', 'content.js', 'game.js', 'shim.js', 'app.css', 'index.html'];
 export const TOTAL = 'start-up total';
 /* the files that fail the check when they grow over the budget; fr.js, anthem.js and perf.js load only for some players */
@@ -33,6 +37,8 @@ const KB = 1000;
 
 /* game.9cddfe9146.js → game.js (build.py's hashed(): the first 10 hex of a sha256 before the extension) */
 export const logical = rel => rel.replace(/\.[0-9a-f]{10}(\.[^./]+)$/, '$1');
+/* a region's map (maps-greywater.js), not the Forbidden Reach's (maps-reach.js), which only a tab in the Reach loads */
+export const regionMap = name => /^maps-[a-z0-9-]+\.js$/.test(name) && name !== 'maps-reach.js';
 
 /* compressions run on libuv's thread pool, so the files of a build (and two builds) compress side by side */
 const brotli = promisify(zlib.brotliCompress), gzip = promisify(zlib.gzip);
@@ -56,20 +62,29 @@ export async function measure(dir) {
   const has = p => { try { return statSync(join(dir, p)); } catch { return null; } };
   if (!has('index.html')?.isFile() || !has('assets')?.isDirectory())
     throw new Error(`${dir} is not a build: it has no index.html and assets/ (build one with python3 build.py --out <dir>)`);
-  const jobs = [['index.html', ['index.html']]], seen = new Map();
+  const jobs = [['index.html', ['index.html']]], seen = new Map(), regions = [];
   for (const rel of walk(join(dir, 'assets')).filter(f => !f.endsWith('.map'))) {
     const name = logical(rel);
     if (seen.has(name)) throw new Error(`two files in ${dir} are both ${name}: assets/${seen.get(name)} and assets/${rel} (an older build left in the folder?)`);
-    seen.set(name, rel); jobs.push([name, ['assets/' + rel]]);
+    seen.set(name, rel);
+    if (regionMap(name)) regions.push('assets/' + rel);
+    else jobs.push([name === 'firebase.js' ? 'firebase' : name, ['assets/' + rel]]);
   }
   /* the SDK is one row: its folder is named after the version, which an update changes */
   const fb = has('vendor/firebase')?.isDirectory() ? walk(join(dir, 'vendor/firebase')).filter(f => f.endsWith('.js')).map(f => 'vendor/firebase/' + f) : [];
+  if (fb.length && seen.has('firebase.js')) throw new Error(`${dir} has the Firebase SDK twice: assets/${seen.get('firebase.js')} and vendor/firebase/`);
   if (fb.length) jobs.push(['firebase', fb]);
+  if (regions.length && seen.has('maps.js')) throw new Error(`${dir} has every map in assets/${seen.get('maps.js')} and one per region as well`);
   const files = {};
   await Promise.all(jobs.map(async ([name, paths]) => {
     const s = (await Promise.all(paths.map(p => sizes(join(dir, p))))).reduce(add, ZERO);
     files[name] = { ...s, path: paths.length > 1 ? paths.join(' ') : paths[0] };
   }));
+  /* the regions' maps: the largest, the most a page loads before play */
+  if (regions.length) {
+    const each = await Promise.all(regions.map(async p => ({ ...(await sizes(join(dir, p))), path: p })));
+    files['maps.js'] = each.reduce((a, b) => b.br > a.br ? b : a);
+  }
   return { files: Object.fromEntries(Object.entries(files).sort(([a], [b]) => order(a) - order(b) || a.localeCompare(b))) };
 }
 
@@ -105,7 +120,7 @@ export function compare(base, head, { budgetKb = 20, allow = false, ceilings = {
 const size = n => n == null ? '–' : n >= 1e6 ? (n / 1e6).toFixed(2) + ' MB' : (n / KB).toFixed(1) + ' KB';
 const delta = n => n === 0 ? '±0' : (n > 0 ? '+' : '−') + (Math.abs(n) / KB).toFixed(1) + ' KB';
 const pct = (d, was) => was && d ? ` (${d > 0 ? '+' : '−'}${(Math.abs(d) / was * 100).toFixed(1)}%)` : '';
-const startupNote = 'The start-up total is what the page loads before play: the Firebase SDK (app, auth, firestore), maps.js, content.js, game.js, shim.js, app.css and index.html.';
+const startupNote = 'The start-up total is what the page loads before play: the Firebase SDK (app, auth, firestore), maps.js (its region\'s map: the largest region\'s), content.js, game.js, shim.js, app.css and index.html.';
 
 /* the comparison as markdown: the watched and start-up rows always, any other file only when it changed, came or went */
 export function report(c) {

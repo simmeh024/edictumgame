@@ -238,7 +238,23 @@ function hmGeoOf(id){
     if(b){const G=genGeom(b.c,b.r),T=mapUnpack(b,G);if(mapSum(T)===b.h)v={G,T,npc:Object.assign({},b.p)};}}catch(e){v=null;}
   if(!v&&id===REG.id)v={G:MAP,T:MAP.T,npc:Object.assign({},MAP.npcLoc)};
   if(v){HM.geo.set(id,v);if(HM.geo.size>3)HM.geo.delete(HM.geo.keys().next().value);}
+  else hmGeoFetch(id);
   return v;
+}
+/* another region's map: since 14 Dec 2026 each region's is a file of its own and a page loads only its own before play
+   (build.py, game_loader's '@map', which lists them all in window.__edictum.mapUrls). The region browser fetches one
+   the first time it shows that region, and draws it once it is in; until then the panel says it is drawing the map. The
+   nations on it (hmMapLoad) wait for it, as they are checked against it. A failed download is tried again a minute later. */
+const HM_GEO_GET={};
+function hmGeoFetch(id){
+  const U=window.__edictum&&window.__edictum.mapUrls,url=U&&Object.prototype.hasOwnProperty.call(U,id)?U[id]:'';
+  if(!url||HM_GEO_GET[id])return;
+  let ok;const g=HM_GEO_GET[id]={wait:new Promise(r=>{ok=r;})};
+  const s=document.createElement('script');s.src=url;s.async=true;
+  const end=()=>{g.wait=null;ok();if(!HM.mapBusy[id]&&!S.nation&&hmSel()===id)render();};
+  s.onload=end;
+  s.onerror=()=>{s.remove();setTimeout(()=>{if(HM_GEO_GET[id]===g)delete HM_GEO_GET[id];},60000);end();};
+  document.head.appendChild(s);
 }
 /* who holds each hex: runs of "owner*length" in base 36 (0 none, k the k-th of ns) */
 function hmRle(s,N){const o=new Uint16Array(N);let p=0;for(const run of String(s||'').split(',')){if(!run)continue;const [a,b]=run.split('*'),v=parseInt(a,36),n=b==null?1:parseInt(b,36);if(!(n>0)||!(v>=0))return null;if(p+n>N)return null;if(v)o.fill(v,p,p+n);p+=n;}return o;}
@@ -251,6 +267,8 @@ function hmMapNorm(d,id){
 }
 function hmMapLoad(id){
   if(!id||HM.maps[id]||HM.mapBusy[id])return;
+  const gw=!hmGeoOf(id)&&HM_GEO_GET[id]&&HM_GEO_GET[id].wait;
+  if(gw){HM.mapBusy[id]=true;gw.then(()=>{HM.mapBusy[id]=false;hmMapLoad(id);if(!S.nation&&hmSel()===id)render();});return;}
   const fx=hmFixture();
   if(fx){const m=fx.maps&&fx.maps[id];HM.maps[id]=m?hmMapNorm(m,id):null;return;}
   const c=hmCacheGet(HM_MAP_LS+id,HM_MAP_TTL);if(c){const m=hmMapNorm(c,id);if(m){HM.maps[id]=m;return;}}

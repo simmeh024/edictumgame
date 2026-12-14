@@ -645,5 +645,4 @@ function fpStats(tab,body,x,A){
   }catch(e){}
   return body;
 }
-function fpState(){return {rp:fpRP,play:fpPlay,perf:fpPerf,frames:fpFrames};}
 
