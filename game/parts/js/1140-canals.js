@@ -1558,7 +1558,10 @@ gamesCeremony=(f=>function(e){
    it out of anyone else's save). Every player can hear it. The nation page's card, the Games' gold button and the premiere
    line play the recording in place of the composed anthem, through the same player (ANP: one anthem at a time, stopped
    when its page goes). Nobody downloads the file until they press play. The composed anthem (n.anth) is left as it was:
-   adopting an anthem in the Studio, or "Back to our composed anthem", takes the recording off. */
+   adopting an anthem in the Studio, or "Back to our composed anthem", takes the recording off.
+   A recording may also be made for one nation (14 December 2026, "Legions at Dawn" for the Roman Empire): its "for" is
+   that nation's player's uid. Only that player may adopt it (the server's AN.RECFOR), and it is put in place for them
+   by itself (anRecGive), unless they took it off. */
 const AN_REC={
   boomboom:{nm:'Diplomatic Boom Boom',by:'funksymphonies133',f:'diplomatic-boom-boom.mp3',sec:270,ly:` [Male – Very deep voice]
 I am government.
@@ -1726,6 +1729,53 @@ I am a peaceful nation.
 Pascal, another update?!
 [Male]
 Small bug fix. `},
+  /* the owner's ask of 14 December 2026: "add this song as anthem to the player: Roman Empire in the sunken kingdoms".
+     for: the one nation (its player's uid, as AN.RECFOR in functions/anthem-rules.js) that may adopt it. It is put in
+     place for that nation once (anRecGive, below) */
+  legions:{nm:'Legions at Dawn',by:'funksymphonies133',f:'legions-at-dawn.mp3',sec:185,for:'6ZJ6htyGsKaHuNqQtGCaOcdZgNe2',ly:`[Verse 1]
+Dust on the road, iron in hand
+Boots in a line across the land
+Wolf on the banner, red in the wind
+Every old wall starts shaking again
+[Pre-Chorus]
+Hear that sound
+From the gate
+Stone and fire
+Answer fate
+[Chorus]
+Legions at dawn, march on
+Legions at dawn, march on
+Raise it high, hold the line
+All of Rome in one cry
+[Verse 2]
+Shield to shield, we do not bend
+River to river, end to end
+Names on the stone, blood in the song
+What we have built will stand for long
+[Pre-Chorus]
+Hear that sound
+From the gate
+Stone and fire
+Answer fate
+[Chorus]
+Legions at dawn, march on
+Legions at dawn, march on
+Raise it high, hold the line
+All of Rome in one cry
+[Bridge]
+When the dark comes down
+We do not bow
+When the towers break
+We remake the crown
+[Final Chorus]
+Legions at dawn, march on
+Legions at dawn, march on
+Raise it high, hold the line
+All of Rome in one cry
+Legions at dawn, march on
+Legions at dawn, march on
+Raise it high, hold the line
+All of Rome in one cry`},
 };
 const AN_REC_URL=/*AN_REC_URLS*/{};
 const anRecUrl=r=>AN_REC_URL[r.f]||'/src/anthems/'+r.f;
@@ -1734,10 +1784,41 @@ const anRecHas=id=>typeof id==='string'&&Object.prototype.hasOwnProperty.call(AN
 function anRecOf(n){const r=n&&!n.npc&&n.anthR;return r&&typeof r==='object'&&anRecHas(r.id)?AN_REC[r.id]:null;}
 /* whether this page may adopt one: an admin, on their own nation, not observing or previewing a player */
 const anRecMine=()=>!!(S.isOwner&&!PV&&!OBS);
+/* whether this page may adopt recording id: one made for a nation (r.for) by that nation's player alone, any other by an
+   admin (anRecMine) */
+function anRecMay(id){
+  if(!anRecHas(id)||PV||OBS)return false;const r=AN_REC[id];
+  return r.for?r.for===myId():anRecMine();
+}
+/* the recordings this page may adopt, as [id, recording] */
+const anRecList=()=>Object.entries(AN_REC).filter(([id])=>anRecMay(id));
 NORM_HOOKS.push((n,d)=>{
   delete n.anthR;const r=d&&d.anthR;
   if(r&&typeof r==='object'&&!Array.isArray(r)&&anRecHas(r.id))n.anthR={id:r.id,at:Number.isFinite(+r.at)&&+r.at>0?+r.at:0};
+  /* anthRX: the recordings made for this nation that its player took off (anRecGive puts them back no more) */
+  delete n.anthRX;const x=d&&Array.isArray(d.anthRX)?[...new Set(d.anthRX.filter(k=>typeof k==='string'&&/^\w{1,40}$/.test(k)))].slice(-20):[];
+  if(x.length)n.anthRX=x;
 });
+/* anthRX kept as the player left it: id taken off (off true) or adopted again (off false) */
+function anRecX(m,id,off){
+  const x=(m.anthRX||[]).filter(k=>k!==id);if(off)x.push(id);
+  if(x.length)m.anthRX=x.slice(-20);else delete m.anthRX;
+}
+/* a recording made for a nation is its anthem from its player's first save with this build: put in place at every save
+   while the nation has no recording and its player never took this one off (anthRX). So a tab of an older build, which
+   does not know the recording and drops it, cannot take it away for good. The player is told once a page. */
+const AN_REC_TOLD=new Set();
+function anRecGive(n,now){
+  if(!n||n.npc||!n.name||PV||OBS||anRecOf(n))return [];
+  for(const [id,r] of Object.entries(AN_REC)){
+    if(!r.for||r.for!==myId()||(n.anthRX||[]).includes(id))continue;
+    n.anthR={id,at:now};n.anthem=r.nm;
+    if(AN_REC_TOLD.has(id))return [];AN_REC_TOLD.add(id);
+    return [`“${r.nm}” is now the national anthem of ${n.name}: a recording made for your nation, which every player can play on your nation page. The Overview has the way back to your composed anthem.`];
+  }
+  return [];
+}
+COMMIT_HOOKS.push((n,old,now)=>anRecGive(n,now));
 
 /* the player: [data-anp] ids as for a composed anthem (n:<nation>, g:<nation>), and r:<recording> for the admin's
    preview; one <audio> for the whole page, made at the first tap */
@@ -1795,9 +1876,9 @@ document.addEventListener('keydown',e=>{
 /* the nation page: the recording's card, for every player; the admin's own card offers the recordings */
 const anRecMeta=r=>`Recording · ${esc(r.by)} · ${anClock(r.sec)}`;
 function anRecAdmH(){
-  if(!anRecMine())return '';const L=Object.entries(AN_REC);if(!L.length)return '';
-  return `<div class="an-rec-adm"><p class="an-ey">Admin · recorded anthems</p>${L.map(([id,r])=>`<div class="an-rec-row"><button type="button" class="an-pb an-pb-s" data-anp="r:${id}" data-anp-l="${esc(r.nm)}" aria-pressed="false">${AN_I.play}${AN_I.pause}</button><span class="an-rec-t"><b>${esc(r.nm)}</b><span class="an-meta">${anRecMeta(r)}</span></span><button type="button" class="btn small" data-an-rec="${id}">Make it our anthem</button></div>`).join('')}
-    <p class="hint">Only an admin can adopt a recording, for their own nation. Every player can play it on your nation page.</p></div>`;
+  const L=anRecList();if(!L.length)return '';const mine=L.some(([,r])=>r.for),adm=L.some(([,r])=>!r.for);
+  return `<div class="an-rec-adm"><p class="an-ey">${adm?'Admin · recorded anthems':'Recorded for your nation'}</p>${L.map(([id,r])=>`<div class="an-rec-row"><button type="button" class="an-pb an-pb-s" data-anp="r:${id}" data-anp-l="${esc(r.nm)}" aria-pressed="false">${AN_I.play}${AN_I.pause}</button><span class="an-rec-t"><b>${esc(r.nm)}</b><span class="an-meta">${anRecMeta(r)}</span></span><button type="button" class="btn small" data-an-rec="${id}">Make it our anthem</button></div>`).join('')}
+    ${adm?'<p class="hint">Only an admin can adopt a recording, for their own nation. Every player can play it on your nation page.</p>':''}${mine?'<p class="hint">Made for your nation: no other nation can adopt it. Every player can play it on your nation page.</p>':''}</div>`;
 }
 anCard=(f=>function(x){
   const n=x&&x.n,r=n&&!x.npc&&!n.npc?anRecOf(n):null,own=!!(x&&x.me&&!x.prev&&!OBS);
@@ -1834,17 +1915,17 @@ anOffH=(f=>function(n){
 })(anOffH);
 anAdopt=(f=>function(){
   const n0=S.nation,out=f.apply(this,arguments);
-  try{const n=S.nation;if(n0&&n0.anthR&&n&&n!==n0&&n.anthR&&anOf(n)){const m=clone(n);delete m.anthR;commit(m);try{saveSoon();}catch(e){}anPaint();}}catch(e){console.warn('anthem',e);}
+  try{const n=S.nation;if(n0&&n0.anthR&&n&&n!==n0&&n.anthR&&anOf(n)){const m=clone(n);if(anRecHas(m.anthR.id)&&AN_REC[m.anthR.id].for)anRecX(m,m.anthR.id,true);delete m.anthR;commit(m);try{saveSoon();}catch(e){}anPaint();}}catch(e){console.warn('anthem',e);}
   return out;
 })(anAdopt);
-/* adopt a recording (an admin) or take it off (the nation's player) */
+/* adopt a recording (an admin, or the nation it was made for) or take it off (the nation's player) */
 function anRecSet(id){
   const n=S.nation;if(!n||OBS||PV)return;const r=id&&anRecHas(id)?AN_REC[id]:null,was=anRecOf(n);
-  if(id&&(!r||!anRecMine())){toast('Only an admin can adopt a recorded anthem.');return;}
+  if(id&&!anRecMay(id)){toast(r&&r.for?'This recording was made for another nation.':'Only an admin can adopt a recorded anthem.');return;}
   if(!r&&!was)return;
   const m=clone(n);
-  if(r){m.anthR={id,at:Date.now()};m.anthem=r.nm;}
-  else{delete m.anthR;const a=anOf(n);if(m.anthem===was.nm){if(a&&a.nm)m.anthem=a.nm;else delete m.anthem;}}
+  if(r){m.anthR={id,at:Date.now()};m.anthem=r.nm;if(r.for)anRecX(m,id,false);}
+  else{if(was.for)anRecX(m,n.anthR.id,true);delete m.anthR;const a=anOf(n);if(m.anthem===was.nm){if(a&&a.nm)m.anthem=a.nm;else delete m.anthem;}}
   if(/^[ngr]:/.test(ANP.id))anStop();
   commit(m);
   const now=S.nation&&anRecOf(S.nation);if(r?now!==r:!!now){toast('The anthem could not be changed here.');return;}
@@ -1858,5 +1939,5 @@ document.addEventListener('click',e=>{
   e.preventDefault();e.stopPropagation();anRecSet(b.dataset.anRec==='off'?'':b.dataset.anRec);
 });
 /* the browser tests' window (EDICTUM_PROBE, ANR: test/anthem-recorded-page.mjs) */
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ANR=()=>({AN_REC,ANP,audio:()=>AN_RA,anRecOf,anRecFor,anRecSet,anCard,myId});}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ANR=()=>({AN_REC,ANP,audio:()=>AN_RA,anRecOf,anRecFor,anRecSet,anRecMay,anRecGive,anCard,myId});}catch(e){}
 

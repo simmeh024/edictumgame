@@ -230,6 +230,17 @@ anthem, an audio file that ships with the site.
   recording**, when there is none) takes the recording off, and so does adopting an anthem in the Studio. The Studio says
   when a recording is the anthem.
 - A recording does not count for the anthem achievements, which are about composing.
+- **A recording made for one nation (14 December 2026).** The owner asked: "add this song as anthem to the player: Roman
+  Empire in the sunken kingdoms". *Legions at Dawn* (`legions`, 3:05, by funksymphonies133) is made for that nation: its
+  `AN_REC` entry has `for`, the uid of the nation's player (`6ZJ6htyGsKaHuNqQtGCaOcdZgNe2`, the one Roman Empire in the
+  Sunken Kingdoms), and the server has the same in `AN.RECFOR`. Only that player may adopt it: not another player, and
+  not an admin either (`anRecSettle` takes the saving account's uid). It becomes the nation's anthem by itself at the
+  player's next save with this build (`anRecGive`, a commit hook), and a toast tells them so. It is put back at every save
+  while the nation has no recording, so a tab of an older build, which does not know the recording and drops it, cannot
+  take it away for good. Once the player takes it off (**Back to our composed anthem**, or adopting an anthem in the
+  Studio) the id goes into `n.anthRX` (private half) and it is never put back by itself. Their own card then offers it
+  under **Recorded for your nation**, with **Make it our anthem**, which takes it out of `anthRX` again. An admin's card
+  does not offer another nation's recording.
 
 ## Achievements (category The National Anthem)
 
@@ -269,4 +280,6 @@ added to the category `anth`.
 - `test/anthem-recorded-page.mjs` (`npm run test:anthem-recorded-page`, browser group 10) runs the recording in a real
   browser. It previews and adopts a recording, plays, pauses and seeks it, stops it when the page is left, checks "As
   others see it" and a reload, and takes it off again. It also checks that a player who is not an admin is offered
-  nothing and that the file is downloaded only once play is pressed.
+  nothing and that the file is downloaded only once play is pressed. With the test nation standing in for the Roman
+  Empire, it checks that *Legions at Dawn* becomes the anthem at the next save, plays from its own file, stays off once
+  taken off (also after a reload), and is adopted again from **Recorded for your nation**.

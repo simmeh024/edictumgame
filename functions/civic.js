@@ -262,8 +262,8 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     if (anNeedsClub(n, before)) { const shop = await shopRead(); club = bqClubAt(shop.exists ? shop.get('vip') : null, now); }
     const k = anSettle(n, before, now, club);
     if (k === 'club' || k === 'refused') console.warn('anthem-rules', who.uid, k);
-    /* a recorded anthem: an admin's alone */
-    if (anRecSettle(n, before, now, who.admin === true) === 'refused') console.warn('anthem-rules', who.uid, 'recording refused');
+    /* a recorded anthem: an admin's alone, or the one nation's it was made for */
+    if (anRecSettle(n, before, now, who.admin === true, who.uid) === 'refused') console.warn('anthem-rules', who.uid, 'recording refused');
   } catch (x) {
     console.error('anthem-rules', who.uid, x && x.message); if (before && before.anth) n.anth = before.anth; else delete n.anth;
     if (before && before.anthR) n.anthR = before.anthR; else delete n.anthR;

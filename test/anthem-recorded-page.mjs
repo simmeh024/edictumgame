@@ -2,7 +2,8 @@
 // the recordings; one is previewed, adopted, shown on the Overview and at the top of the page, played, paused and sought,
 // stopped when its page is left; "As others see it" shows it with a player and nothing to change; it is still there after
 // a reload; "Back to our composed anthem" takes it off. A player who is not an admin is offered nothing and cannot adopt
-// one. The file is downloaded only when play is pressed. On a desktop (light) and a phone (dark). Screenshots go to
+// one. A recording made for one nation (Legions at Dawn) becomes its anthem by itself at its next save, plays from its own
+// file, is taken off for good and adopted again. The file is downloaded only when play is pressed. On a desktop (light) and a phone (dark). Screenshots go to
 // test/out/.
 //   python3 build.py
 //   node test/anthem-recorded-page.mjs
@@ -127,6 +128,37 @@ async function run(theme, viewport, tag) {
   await page.click('#an-card [data-an-rec="off"]');
   check(`${tag}: “Stop using the recording” takes it off`, !!await until(() => G(() => !window.__game.S.nation.anthR)) && await G(() => !window.__game.S.nation.anthem));
   check(`${tag}: and the recordings are offered again`, !!await until(() => page.$('#an-card .an-rec-adm [data-an-rec="boomboom"]')));
+
+  /* a recording made for one nation (Legions at Dawn, for the Roman Empire): this page's nation stands in for it */
+  await owner(false);
+  fetched.length = 0;
+  await G(() => { const R = window.EDICTUM_PROBE.ANR(); R.AN_REC.legions.for = R.myId(); });
+  check(`${tag}: made for this nation, it is not in place before a save`, await G(() => !window.__game.S.nation.anthR));
+  await G(() => { window.__game.commit(window.__game.clone(window.__game.S.nation)); window.__game.render(); });
+  check(`${tag}: the next save makes Legions at Dawn the anthem by itself`, await G(() => (window.__game.S.nation.anthR || {}).id === 'legions' && window.__game.S.nation.anthem === 'Legions at Dawn'));
+  check(`${tag}: and the player is told`, !!await until(() => G(() => /“Legions at Dawn” is now the national anthem of Boomland/.test(document.body.textContent))));
+  check(`${tag}: the Overview shows it with a player`, !!await go('nation', '#an-card.an-card-rec .an-pb'));
+  const rc = await G(() => { const c = document.querySelector('#an-card'); return { t: c.querySelector('.an-cp-nm').textContent, meta: c.querySelector('.an-meta').textContent, ly: /All of Rome in one cry/.test(c.textContent), off: (c.querySelector('[data-an-rec="off"]') || {}).textContent }; });
+  check(`${tag}: its name, artist, length, lyrics and the way back`, rc.t === 'Legions at Dawn' && /funksymphonies133 · 3:05/.test(rc.meta) && rc.ly && rc.off === 'Stop using the recording', rc);
+  check(`${tag}: the top of the Nation page names it`, await G(() => /Legions at Dawn/.test((document.querySelector('.hero-an') || {}).textContent || '')));
+  await page.evaluate(() => document.querySelector('#an-card').scrollIntoView({ block: 'center' }));
+  await page.click('#an-card .an-pb');
+  check(`${tag}: it plays`, !!await until(async () => { const a = await audio(); return a && !a.paused && a.t > 0.3 && /legions-at-dawn/.test(a.src); }), await audio());
+  check(`${tag}: from its own file`, fetched.length > 0 && fetched.every(u => /^\/assets\/anthems\/legions-at-dawn\.[0-9a-f]{10}\.mp3$/.test(u)), fetched);
+  await (await page.$('#an-card')).screenshot({ path: path.join(OUT, `anthem-recorded-legions-${tag}.png`) });
+  await page.click('#an-card [data-an-rec="off"]');
+  check(`${tag}: taken off, it is remembered`, !!await until(() => G(() => !window.__game.S.nation.anthR && JSON.stringify(window.__game.S.nation.anthRX) === '["legions"]')));
+  await G(() => { window.__game.commit(window.__game.clone(window.__game.S.nation)); window.__game.render(); });
+  check(`${tag}: and not put back at the next save`, await G(() => !window.__game.S.nation.anthR));
+  check(`${tag}: the card offers it again, made for this nation, and not the admin's recording`, !!await until(() => page.$('#an-card .an-rec-adm [data-an-rec="legions"]')) && !await page.$('[data-an-rec="boomboom"]') && await G(() => /Recorded for your nation/.test(document.querySelector('.an-rec-adm').textContent)));
+  await page.click('#an-card [data-an-rec="legions"]');
+  check(`${tag}: “Make it our anthem” adopts it again`, !!await until(() => G(() => (window.__game.S.nation.anthR || {}).id === 'legions' && !window.__game.S.nation.anthRX)));
+  await page.click('#an-card [data-an-rec="off"]');
+  await until(() => G(() => !window.__game.S.nation.anthR));
+  await sleep(1500);
+  await page.reload();
+  await page.waitForFunction(() => window.__game && window.__game.S.nation && window.EDICTUM_PROBE.ANR);
+  check(`${tag}: what was taken off is kept through a reload`, await G(() => !window.__game.S.nation.anthR && JSON.stringify(window.__game.S.nation.anthRX) === '["legions"]'));
 
   check(`${tag}: no errors on the page`, errors.length === 0, errors);
   await ctx.close();
