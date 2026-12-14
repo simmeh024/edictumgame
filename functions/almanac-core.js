@@ -158,3 +158,42 @@ export function almCardIn(c, now) {
   if (SCOPES.includes(c.sc)) o.sc = c.sc;
   return o;
 }
+/* ── round two, part 2: events an alliance's officers or a region's Delegate and cabinet post for their members, who
+   answer "I'll be there" (functions/almanac-events.js, functions/alliances.js alEvent, alEventGo). Each list holds at
+   most ALM_EVN_MAX events still to come (or under a day past); each event at most ALM_GO_MAX answers ── */
+export const ALM_EVN_MAX = 10, ALM_GO_MAX = 1000, ALM_EVN_AHEAD = 90 * DAY, ALM_EVN_NOTE = 160;
+const EVN_ID = /^[a-z0-9]{6,12}$/;
+export const almEvId = v => typeof v === 'string' && EVN_ID.test(v) ? v : '';
+/* the words and time of one, made safe, or why it cannot be kept */
+export function almEvIn(d, now) {
+  const t = almTxt(d && d.t, 80), l = almTxt(d && d.l, ALM_EVN_NOTE), at = Math.round(Number(d && d.at));
+  if (!t) return { err: 'Give the event a few words.' };
+  if (!Number.isSafeInteger(at) || at < now + 5 * 60000 || at > now + ALM_EVN_AHEAD) return { err: 'Choose a time from five minutes to 90 days ahead.' };
+  return { t, at, ...(l ? { l } : {}) };
+}
+/* the kept list: well-formed events, those over a day past dropped, soonest first */
+export function almEvKeep(list, now) {
+  return (Array.isArray(list) ? list : []).filter(x => x && almEvId(x.i) && typeof x.t === 'string' && Number.isFinite(Number(x.at)) && Number(x.at) > now - DAY)
+    .sort((p, q) => p.at - q.at);
+}
+/* one event added, changed or removed (by its id; the answers stay with a changed one), or why not */
+export function almEvPut(list, d, by, nm, now) {
+  const L = almEvKeep(list, now), i = almEvId(d.i);
+  if (d.del === true) { if (!L.some(x => x.i === i)) return { err: 'That event is gone already.' }; return { e: L.filter(x => x.i !== i) }; }
+  const v = almEvIn(d, now); if (v.err) return v;
+  if (i) {
+    const old = L.find(x => x.i === i); if (!old) return { err: 'That event is gone already.' };
+    return { e: L.map(x => x.i === i ? { ...v, i, by: old.by, nm: old.nm, ed: by, p: old.p && typeof old.p === 'object' ? old.p : {} } : x).sort((p, q) => p.at - q.at), i };
+  }
+  if (L.length >= ALM_EVN_MAX) return { err: `At most ${ALM_EVN_MAX} events at once. Remove one first.` };
+  let id = ''; do { id = Math.random().toString(36).slice(2, 10).padEnd(8, '0'); } while (L.some(x => x.i === id));
+  return { e: L.concat({ ...v, i: id, by, nm: almTxt(nm, 80), p: {} }).sort((p, q) => p.at - q.at), i: id };
+}
+/* a member's answer: going (the time they said so) or not */
+export function almEvGo(list, i, uid, on, now) {
+  const L = almEvKeep(list, now), x = L.find(e => e.i === almEvId(i));
+  if (!x || x.at <= now - 3600000) return { err: 'That event is over or gone.' };
+  const p = { ...(x.p && typeof x.p === 'object' ? x.p : {}) };
+  if (on) { if (!p[uid] && Object.keys(p).length >= ALM_GO_MAX) return { err: 'This event is full.' }; p[uid] = now; } else delete p[uid];
+  return { e: L.map(e => e === x ? { ...x, p } : e), n: Object.keys(p).length };
+}
