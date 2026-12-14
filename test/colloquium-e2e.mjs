@@ -188,6 +188,9 @@ const wide = await P.evaluate(() => document.documentElement.scrollWidth <= wind
 check('nothing on the phone is wider than the screen', wide);
 await shot(P, 'phone-thread', { fullPage: true });
 await navTo(B, 'community');
-check('the Community Board has the Colloquium as its own section', await until(async () => /Colloquium Conditorum · I/i.test(await text(B, '.cc-cbcard'))));
+/* since the 2026-12-14 redesign a row in the General category of the board's index, with its last question */
+check('the Community Board lists the Colloquium in its General category', await until(async () => /Colloquium Conditorum/.test(await text(B, '.cbx-cat[aria-label="General"] .cbx-r:has([data-v="colloquium"])'))));
+await B.click('.cbx-cat[aria-label="General"] a.cbx-bn[data-v="colloquium"]');
+check('which opens the Colloquium’s own page', await until(async () => B.evaluate(() => G.S.view === 'colloquium')));
 
 await finish();

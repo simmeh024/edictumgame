@@ -757,6 +757,8 @@
       where: function (f, op, v) { return Object.freeze(queryApi(q.where(f, op, v), t + ' ' + f + op + val(v), nm)); },
       orderBy: function (f, dir) { return Object.freeze(queryApi(q.orderBy(f, dir === 'desc' ? 'desc' : 'asc'), t + ' by ' + f + (dir === 'desc' ? ' desc' : ''), nm)); },
       limit: function (n) { return Object.freeze(queryApi(q.limit(n), t + ' limit ' + n, nm)); },
+      /* the page after a value of the field the query is ordered by (the Community Board's pages, 14 Dec 2026) */
+      startAfter: function (v) { return Object.freeze(queryApi(q.startAfter(v), t + ' after ' + val(v), nm)); },
       as: function (n) { return Object.freeze(queryApi(q, t, String(n))); },
       get: function () { return q.get().then(qsOf, function (e) { throw mapError(e); }); },
       onSnapshot: function (next, error) {

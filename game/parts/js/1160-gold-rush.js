@@ -714,13 +714,7 @@ go=(f=>function(v){
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="go"][data-v="colloquium"]');if(!el)return;
   CC.sel=0;CC.q='';CC.resp=false;if(CB.topic&&CB.topic.reg==='colloquium')cbCloseTopic();
   if(el.closest('.nav,.tabbar,.more-sheet'))ccTrack(CC.now&&CC.now.n,'nav');},true);
-/* the Community Board: the Colloquium as its own section, at the top */
-cbView=(f=>function(){const h=f.apply(this,arguments);if(typeof h!=='string'||CB.topic)return h;let card='';
-  try{ccListen();const c=CC.now,ph=c?ccPhase(c):'',st=ph?CC_ST[ph]:null;
-    card=`<section class="cc-cbcard${ph==='open'?' live':''}" aria-labelledby="cc-cb-h">${ccSeal(c?c.n:0,'cc-cb-seal')}<div class="cc-cb-t"><p class="cc-proc-n" id="cc-cb-h">Colloquium Conditorum${c?' · '+roman(c.n):''}</p><p><i>An open dialogue between the rulers of Edictum and its creator.</i></p>
-      <p class="hint">${!c?'The official developer AMA: every ruler may put questions to the creator of Edictum. The first session is coming.':ph==='open'?`<b>AMA open</b> until ${esc(ccShort(c.cl))}. Every ruler may ask.`:ph==='ann'?`Announced: the Forum opens ${esc(ccShort(c.op))}.`:`${esc(st[1])}. The proceedings and the archive stay open to read.`}</p></div>
-      <a class="btn${ph==='open'?'':' ghost'} small" href="#colloquium" data-act="go" data-v="colloquium">${ph==='open'?'Enter the Forum':'Open the Colloquium'}</a></section>`;}catch(e){card='';}
-  return card?h.replace('</header>',()=>'</header>'+card):h;})(cbView);
+/* the Community Board: the Colloquium is a row of the index's General category (2026-12-14-board-redesign.js) */
 /* a question is never moved off the Colloquium: no Move… under it */
 cbModBar=(f=>function(reg){const h=f.apply(this,arguments);return reg==='colloquium'&&typeof h==='string'?h.replace(/<button[^>]*data-act="cb-move"[^>]*>[^<]*<\/button>/,''):h;})(cbModBar);
 /* the writing boxes of the Colloquium: bold, italic, lists and the preview (no pictures or trade offers) */

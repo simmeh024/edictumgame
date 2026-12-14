@@ -1,4 +1,5 @@
-// The Community Board: every region's board under Other, the player's own first and open, the rest collapsed;
+// The Community Board: an index of boards (the 2026-12-14 redesign: test/board-redesign-e2e.mjs has the rest), the
+// player's own region first among the regions;
 // Registered Nations open topics and reply anywhere; posts show the author's flag, name, online state and badges;
 // staff pin, lock, hide and delete from inside the board, and guests read only.
 import { player, open, ready, found, register, until, check, finish, setClaims, text, clearEmulators, sleep, clickPast, FS_HOST, PROJECT, OUT } from './lib.mjs';
@@ -15,26 +16,31 @@ await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/docume
   body: JSON.stringify({ fields: { owns: { mapValue: { fields: { founder: { integerValue: String(Date.now()) } } } } } }) });
 const go = (p, v) => p.evaluate(v => document.querySelector(`.nav [data-v="${v}"]`).click(), v);
 
-// the page: under News and people; the latest of every board, then the player's own region, highlighted and open; the
-// other boards with topics collapsed, and the empty ones behind a picker
+const toIndex = async p => { await go(p, 'community'); if (await p.$('.cb-post')) await p.click('[data-act="cb-back"]');
+  if (await p.$('.cbx-qls')) await p.click('.cbx-qls [data-act="cbx-ql"][data-v=""]');
+  if (await p.$('.cbx-trail [data-act="cbx-idx"]')) await p.click('.cbx-trail [data-act="cbx-idx"]'); await p.waitForSelector('.cbx-idx'); };
+const toBoard = async (p, reg) => { await toIndex(p); if (!(await p.$(`a.cbx-bn[data-reg="${reg}"]`))) await p.click('[data-act="cbx-allregs"]');
+  await p.click(`a.cbx-bn[data-reg="${reg}"]`); await p.waitForSelector('#cb-bd-top'); };
+const rowOf = (p, reg) => text(p, `.cbx-r:has(a.cbx-bn[data-reg="${reg}"])`);
+
+// the page: under News and people; an index of boards in categories, the player's own region first of the regions,
+// those with no topics behind Show them
 check('the Community Board sits under News and people', /Community Board/.test(await text(B, '.side .nav-grp[data-g="news"] .nav-g')));
 await go(B, 'community');
-await B.waitForSelector('.cb-reg');
-const regs = await B.$$eval('.cb-reg:not([data-reg="chancery"]):not([data-reg="latest"]):not([data-reg="general"])', l => l.map(s => ({ reg: s.dataset.reg, mine: s.classList.contains('mine'), open: s.querySelector('.cb-reg-tg').getAttribute('aria-expanded') === 'true' })));
+await B.waitForSelector('.cbx-idx');
 const home = await B.evaluate(() => G.S.nation.reg);
-check('Latest on every board comes first', await B.$eval('.cb-reg', s => s.dataset.reg) === 'latest');
-check('then the own region, highlighted and open', regs[0].reg === home && regs[0].mine && regs[0].open, JSON.stringify(regs[0]));
-check('any other board with topics is collapsed', regs.slice(1).every(r => !r.mine && !r.open), JSON.stringify(regs));
-// General discussion (2026-11-29): one board that is no region's, right under the own region and open to begin with
-const order = await B.$$eval('.cb-regs > .cb-reg', l => l.map(s => s.dataset.reg));
-check('General discussion comes right after the own region', order[0] === home && order[1] === 'general', JSON.stringify(order));
-check('it is open to begin with, says what it is for and that it is every region’s', await until(async () => await B.$eval('[data-act="cb-tg"][data-reg="general"]', b => b.getAttribute('aria-expanded')) === 'true'
-  && /every region/i.test(await text(B, '.cb-reg[data-reg="general"] .cb-reg-h')) && /belongs to all of Edictum/.test(await text(B, '.cb-reg[data-reg="general"]'))));
-const empties = await B.$$eval('#cb-goreg option', l => l.map(o => o.value));
-check('the boards with no topics wait behind a picker', empties.length > 3 && !empties.includes(home), empties.length);
-check('General discussion is not in the picker of empty regions', !empties.includes('general'));
+const regs = await B.$$eval('.cbx-cat[aria-label="Regions"] .cbx-r', l => l.map(s => ({ reg: s.querySelector('a.cbx-bn').dataset.reg, mine: s.classList.contains('mine') })));
+check('the own region comes first of the regions, highlighted', regs[0].reg === home && regs[0].mine, JSON.stringify(regs[0]));
+// General discussion (2026-11-29): one board that is no region's; first of the General category since the redesign
+check('General discussion comes first, and says what it is for', await B.$eval('.cbx-cat .cbx-r a.cbx-bn', a => a.dataset.reg) === 'general' && /whatever its region/.test(await rowOf(B, 'general')));
+check('the regions with no topics wait behind Show them', /more regions have no topics yet/.test(await text(B, '.cbx-more')));
+await B.click('[data-act="cbx-allregs"]');
+const empties = (await B.$$eval('.cbx-cat[aria-label="Regions"] a.cbx-bn', l => l.map(a => a.dataset.reg))).filter(r => r !== home);
+check('Show them lists the rest', empties.length > 3, empties.length);
+await B.click('[data-act="cbx-allregs"]');
 // a board with no player's topics: empty, or holding only the debate the Assembly opened for its resolution at the vote
-check('an empty board says so, or holds only the Assembly’s debate', await until(async () => { const t = await text(B, '.cb-reg.mine'); return /No topics yet/.test(t) || ((await B.$$('.cb-reg.mine .cb-row-m')).length === 1 && /Resolution No\. \d+/.test(t)); }));
+await B.click(`a.cbx-bn[data-reg="${home}"]`);
+check('an empty board says so, or holds only the Assembly’s debate', await until(async () => { const t = await text(B, '.main'); return /No topics yet/.test(t) || ((await B.$$('.cbx-rows .cb-row-m')).length === 1 && /Resolution No\. \d+/.test(t)); }));
 
 // B opens a topic on another region's board
 const far = empties[0];
@@ -68,11 +74,12 @@ check('posting again at once is paced, and says when it can', paced, { toasts: a
 await B.evaluate(() => clearInterval(window.__cbToastT));
 
 // C, from their own region, finds it on the other board and replies
-await go(C, 'community'); await C.waitForSelector('.cb-reg');
-await C.click(`[data-act="cb-tg"][data-reg="${far}"]`);
-check('opening a collapsed board lists its topics', await until(async () => /Grain for steel/.test(await text(C, `.cb-reg[data-reg="${far}"]`))));
-check('the collapsed header counts its topics', /1 topic/.test(await text(C, `.cb-reg[data-reg="${far}"] .cb-reg-c`)));
-await C.click(`.cb-reg[data-reg="${far}"] [data-act="cb-topic"]`);
+await toIndex(C);
+check('the index lists the board with its topic and last post', await until(async () => /Grain for steel/.test(await rowOf(C, far))), await rowOf(C, far));
+check('and counts its topics', await C.$eval(`.cbx-r:has(a.cbx-bn[data-reg="${far}"]) .cbx-num`, e => e.textContent.replace(/\D/g, '')) === '1');
+await toBoard(C, far);
+check('its page lists its topics', await until(async () => /Grain for steel/.test(await text(C, '.cbx-rows'))));
+await C.click('.cbx-rows [data-act="cb-topic"]');
 await C.waitForSelector('#cb-r-x');
 // C mentions B: typing @ offers the nations on the board, Enter picks one
 await C.fill('#cb-r-x', 'Steel for sale, ten tons. '); await C.focus('#cb-r-x'); await C.keyboard.type('@Play');
@@ -106,11 +113,10 @@ check('a hidden reply disappears for players', await until(async () => !/twelve 
 check('the admin still sees it, marked hidden, and can read what it said', await until(async () => /Hidden by staff/.test(await text(A, '.cb-reps'))) && (await A.click('.cb-reps [data-act="cb-was"]'), await until(async () => /twelve tons/.test(await text(A, '.cb-was')))));
 await A.click('.cb-post:not(.cb-reps .cb-post) [data-act="cb-mod"][data-v="pin"]');
 await A.click('[data-act="cb-back"]');
-if (await A.$eval(`.cb-reg[data-reg="${far}"] .cb-reg-tg`, b => b.getAttribute('aria-expanded')) !== 'true') await A.click(`[data-act="cb-tg"][data-reg="${far}"]`);
-check('a pinned topic is marked on the board', await until(async () => /Pinned/.test(await text(A, `.cb-reg[data-reg="${far}"]`))));
+check('a pinned topic is marked on the board', await until(async () => A.$eval('.cbx-rows .cbx-row.pin .cbx-i', i => i.getAttribute('aria-label') === 'Sticky').catch(() => false)));
 
 // a guest reads but cannot post
-await go(G, 'community'); await G.waitForSelector('.cb-reg');
+await go(G, 'community'); await G.waitForSelector('.cbx-idx');
 await G.click('.cb-start [data-act="cb-new"]');
 check('a guest is told to link a sign-in to post', await until(async () => /Creating community topics|Registered|Link/i.test(await text(G, '.cb-start, .info'))));
 
@@ -119,7 +125,7 @@ await B.waitForSelector('[data-act="cb-own-del"]'); await B.click('.cb-post [dat
 check('the author deletes their topic', await until(async () => /deleted/i.test(await text(B, '.toast, .main')) || !(await B.$('.cb-post'))));
 await sleep(500);
 await C.click('[data-act="cb-back"]');
-check('the board counts are back to nothing', await until(async () => /0 topics/.test(await text(C, `.cb-reg[data-reg="${far}"] .cb-reg-c`))));
+check('the board is empty again', await until(async () => /No topics yet/.test(await text(C, '.main'))));
 
 // the admin portal's Community boards page: one topic on every open board, signed as the Edictum team
 await A.click('.side-who .adm-pill'); await A.click('.adm-nav [data-v="admin-board"]');
@@ -139,9 +145,9 @@ await A.click('#cba-yes');
 check('it reports a link for each board', await until(async () => (await A.$$('.cba-done [data-act="cba-open"]')).length === 2));
 check('the team’s topics are listed below the form', await until(async () => (await A.$$('.tbl-wrap tbody tr')).length === 2 && /Welcome to the boards/.test(await text(A, '.tbl-wrap'))),
   await A.evaluate(() => { const h = document.querySelector('.cba-lh'); return h ? h.parentElement.innerText.split('Topics signed by the team').pop().slice(0, 300) : 'no list'; }));
-await go(C, 'community'); await C.waitForSelector('.cb-reg');
-check('players find it pinned on their own board', await until(async () => /Pinned\s*Welcome to the boards/.test(await text(C, `.cb-reg[data-reg="${home}"]`))));
-await C.click(`.cb-reg[data-reg="${home}"] [data-act="cb-topic"]`);
+await toBoard(C, home);
+check('players find it on their own board as an announcement', await until(async () => /Welcome to the boards/.test(await text(C, '.cbx-rows .cbx-row.pin')) && await C.$eval('.cbx-rows .cbx-row.pin .cbx-i', i => i.getAttribute('aria-label')) === 'Announcement'));
+await C.click('.cbx-rows .cbx-row.pin [data-act="cb-topic"]');
 check('the author column shows the team, the role and the staff badge, with no flag or online dot', await until(async () => {
   const t = await text(C, '.cb-post .cb-au'); return /Pascal/.test(t) && /Lead developer/.test(t) && !!(await C.$('.cb-post .cb-au.cb-team .staff-pill')) && !(await C.$('.cb-post .cb-au .nw-fl')) && !/Online|Offline/.test(t); }));
 check('nobody reports the team, and players cannot edit it', !(await C.$('.cb-post [data-act="cb-rep"]')) && !(await C.$('.cb-post [data-act="cb-edit"]')));
@@ -152,8 +158,7 @@ check('under a team topic the admin replies as the team by default', await A.$ev
 await A.fill('#cb-r-x', 'Questions welcome.'); await clickPast(A, '#cb-rf button[type="submit"]');
 check('the reply is signed by the team', await until(async () => /Questions welcome/.test(await text(C, '.cb-reps')) && /Pascal/.test(await text(C, '.cb-reps .cb-au'))));
 // the Chancery: B (a Founding Supporter) posts there from its own New topic button, and the topic stays there
-await go(B, 'community'); await B.waitForSelector('.cb-reg[data-reg="chancery"]');
-await B.click('[data-act="cb-tg"][data-reg="chancery"]');
+await toBoard(B, 'chancery');
 await B.waitForSelector('[data-act="cb-new"][data-reg="chancery"]'); await B.click('[data-act="cb-new"][data-reg="chancery"]');
 check('the Chancery\'s New topic button chooses the Chancery', await B.$eval('#cb-f-reg', s => s.value) === 'chancery');
 await sleep(31000);
@@ -192,12 +197,12 @@ check('the topic shows its formatting, with the nation card', await until(() => 
 check('the author follows their own topic', await until(async () => /Following/.test(await text(B, '.cb-fw'))));
 check('the author column counts the author’s posts', await until(async () => /\d+ posts?/.test(await text(B, '.cb-post .cb-au'))), await text(B, '.cb-post .cb-au'));
 const fair = await B.evaluate(() => location.href);
-await B.click('[data-act="cb-back"]');
-check('the topics the player follows are listed above the boards', await until(async () => /Topics you follow.*Trade fair/.test(await text(B, '.cb-fwl'))));
+await toIndex(B); await B.click('.cbx-ql [data-v="fw"]');
+check('the quick link Following lists the topics the player follows', await until(async () => /Trade fair/.test(await text(B, '.cbx-qls'))));
 
 // a topic the player has never opened is New on its board
-await go(A, 'community'); if (await A.$('[data-act="cb-back"]')) await A.click('[data-act="cb-back"]');
-check('a topic the player never opened is marked New on its board', await until(async () => /New\s*Trade fair/.test(await text(A, `.cb-reg[data-reg="${home}"]`))), await text(A, `.cb-reg[data-reg="${home}"]`));
+await toBoard(A, home);
+check('a topic the player never opened is marked New on its board', await until(async () => /New\s*Trade fair/.test(await text(A, '.cbx-rows'))), await text(A, '.cbx-rows'));
 
 // C opens it, reacts, quotes it and replies
 await C.goto(fair); await ready(C); await C.waitForSelector('.cb-post .cb-x');
@@ -211,8 +216,11 @@ check('the reply carries the quote', await until(async () => /Playerland wrote.*
 
 // B, on the boards, hears of it: the bell, the menu, the list of followed topics and the topic's row
 check('the menu counts the followed topic with a new reply', await until(async () => (await badge(B)) === '1', 15000), await badge(B));
-check('the list of followed topics says 1 new', /1 new/.test(await text(B, '.cb-fwl')));
-check('the topic’s row on its board says 1 new', await until(async () => /1 new\s*Trade fair/.test(await text(B, `.cb-reg[data-reg="${home}"]`))));
+check('the list of followed topics says 1 new', await until(async () => /1 new/.test(await text(B, '.cbx-qls'))));
+await toBoard(B, home);
+/* in bold: unread (the team's pinned topic above it, never opened, is bold too) */
+check('the topic’s row on its board says 1 new, in bold', await until(async () => /1 new\s*Trade fair/.test(await text(B, '.cbx-rows')) && await B.$$eval('.cbx-row.unread', l => l.some(r => /Trade fair/.test(r.textContent)))),
+  await B.$$eval('.cbx-row', l => l.map(r => (r.classList.contains('unread') ? '[bold] ' : '') + r.textContent.replace(/\s+/g, ' ').trim().slice(0, 60)).join(' | ')));
 await B.evaluate(() => document.querySelector('.bell').click());
 check('the bell says who replied, and where', await until(async () => /Community Board.*Readerland replied on “Trade fair”/.test(await bellText(B))), await bellText(B));
 await B.evaluate(() => [...document.querySelectorAll('.nt-item .nt')].find(e => /Trade fair/.test(e.textContent)).click());
@@ -252,13 +260,13 @@ check('removed, it is gone', await until(async () => !(await A.$('.cb-reps .cb-s
 
 // round two: search, the flag and arms in a post, a trade offer and a picture
 await unpace(uidB); await unpace(uidC);
-await go(B, 'community'); if (await B.$('[data-act="cb-back"]')) await B.click('[data-act="cb-back"]');
+await toIndex(B);
 await B.waitForSelector('#cb-sq'); await B.fill('#cb-sq', 'trade fair'); await B.press('#cb-sq', 'Enter');
 check('search finds a topic on any board by its words', await until(async () => /1 topic found/.test(await text(B, '.cb-sr')) && /Trade fair/.test(await text(B, '.cb-sr .cb-rows'))), await text(B, '.main'));
 await B.fill('#cb-sq', 'Readerland nothing-like-this'); await B.press('#cb-sq', 'Enter');
 check('every word must match', await until(async () => /Nothing found/.test(await text(B, '.cb-sr'))));
 await B.click('[data-act="cb-sq-no"]');
-check('clearing the search shows the boards again', await until(async () => !(await B.$('.cb-sr')) && await B.isVisible('.cb-regs')));
+check('clearing the search shows the boards again', await until(async () => !(await B.$('.cb-sr')) && await B.isVisible('.cbx-idx')));
 await B.click('.cb-start [data-act="cb-new"]'); await B.selectOption('#cb-f-reg', home);
 await B.fill('#cb-f-ti', 'Iron for sale'); await B.fill('#cb-f-x', 'Our colours and our goods.');
 for (const v of ['flag', 'arms', 'offer']) await B.click(`#cb-nf [data-act="cb-ins"][data-v="${v}"]`);
@@ -317,34 +325,30 @@ check('without the picture the words post', await until(async () => /One picture
 // ── General discussion: any Registered Nation opens a topic there, every nation reads and answers it, staff move topics
 // to it and from it ──
 await unpace(uidB); await unpace(uidC);
-await go(C, 'community'); if (await C.$('[data-act="cb-back"]')) await C.click('[data-act="cb-back"]');
+await toBoard(C, 'general');
 await C.waitForSelector('[data-act="cb-new"][data-reg="general"]'); await C.click('[data-act="cb-new"][data-reg="general"]');
 check('General discussion’s New topic button chooses it', await C.$eval('#cb-f-reg', s => s.value) === 'general');
 check('the form offers it first', await C.$eval('#cb-f-reg', s => s.options[0].value === 'general' && /General discussion/.test(s.options[0].textContent)));
 await C.fill('#cb-f-ti', 'Hello from every corner'); await C.fill('#cb-f-x', 'Where is everyone from?'); await clickPast(C, '#cb-nf button[type="submit"]');
 check('the topic is posted on General discussion and opens', await until(async () => /Hello from every corner/.test(await text(C, '.cb-post .cb-ti')) && /General discussion/.test(await text(C, '.cb-back')) && /^#community\/general\/[A-Za-z0-9]{20}$/.test(await C.evaluate(() => location.hash))), await C.evaluate(() => location.hash));
 const genT = await C.evaluate(() => location.hash.split('/').pop());
-await go(B, 'community'); if (await B.$('[data-act="cb-back"]')) await B.click('[data-act="cb-back"]');
-await B.waitForSelector('.cb-reg[data-reg="general"]');
-if (await B.$eval('[data-act="cb-tg"][data-reg="general"]', b => b.getAttribute('aria-expanded')) !== 'true') await B.click('[data-act="cb-tg"][data-reg="general"]');
-check('another nation finds it on General discussion', await until(async () => /Hello from every corner/.test(await text(B, '.cb-reg[data-reg="general"]'))));
-check('the board counts it', /1 topic/.test(await text(B, '.cb-reg[data-reg="general"] .cb-reg-c')));
-check('Latest on every board lists it under General discussion', await until(async () => /General discussion[\s\S]*Readerland|Hello from every corner[\s\S]*General discussion/.test(await text(B, '.cb-lt'))), (await text(B, '.cb-lt')).slice(0, 300));
-await B.click(`.cb-reg[data-reg="general"] [data-act="cb-topic"][data-t="${genT}"]`);
+await toIndex(B);
+check('another nation finds it as General discussion’s last post', await until(async () => /Hello from every corner/.test(await rowOf(B, 'general'))), await rowOf(B, 'general'));
+check('the board counts it', await B.$eval('.cbx-r:has(a.cbx-bn[data-reg="general"]) .cbx-num', e => e.textContent.replace(/\D/g, '')) === '1');
+await B.click('.cbx-ql [data-v="today"]');
+check('Active today lists it, in General discussion', await until(async () => /Hello from every corner[\s\S]*in General discussion/.test(await text(B, '.cbx-qls'))), (await text(B, '.cbx-qls')).slice(0, 300));
+await B.click(`.cbx-qls [data-act="cb-topic"][data-t="${genT}"]`);
 await B.waitForSelector('#cb-r-x'); await B.fill('#cb-r-x', 'From the far north.'); await clickPast(B, '#cb-rf button[type="submit"]');
 check('a reply there reaches the author', await until(async () => /From the far north\./.test(await text(C, '.cb-reps'))));
 // the guest reads it too
-await go(G, 'community'); await G.waitForSelector('.cb-reg[data-reg="general"]');
-if (await G.$eval('[data-act="cb-tg"][data-reg="general"]', b => b.getAttribute('aria-expanded')) !== 'true') await G.click('[data-act="cb-tg"][data-reg="general"]');
-check('a guest reads General discussion', await until(async () => /Hello from every corner/.test(await text(G, '.cb-reg[data-reg="general"]'))));
+await toBoard(G, 'general');
+check('a guest reads General discussion', await until(async () => /Hello from every corner/.test(await text(G, '.cbx-rows'))));
 // the admin moves it to a region's board, and back
-await go(A, 'community'); if (await A.$('[data-act="cb-back"]')) await A.click('[data-act="cb-back"]');
-await A.waitForSelector('.cb-reg[data-reg="general"]');
-if (await A.$eval('[data-act="cb-tg"][data-reg="general"]', b => b.getAttribute('aria-expanded')) !== 'true') await A.click('[data-act="cb-tg"][data-reg="general"]');
-await until(async () => !!(await A.$(`.cb-reg[data-reg="general"] [data-act="cb-topic"][data-t="${genT}"]`)));
-await A.click(`.cb-reg[data-reg="general"] [data-act="cb-topic"][data-t="${genT}"]`);
+await toBoard(A, 'general');
+await until(async () => !!(await A.$(`.cbx-rows [data-act="cb-topic"][data-t="${genT}"]`)));
+await A.click(`.cbx-rows [data-act="cb-topic"][data-t="${genT}"]`);
 await A.waitForSelector('.cb-post [data-act="cb-move"]'); await A.click('.cb-post [data-act="cb-move"]');
-check('Move… offers the regions, not the board it is on', await A.$$eval('#cb-move-to option', l => !l.some(o => o.value === 'general') && l.length > 3));
+check('Move… offers the regions and the other open boards, not the board it is on', await A.$$eval('#cb-move-to option', l => !l.some(o => o.value === 'general') && l.some(o => o.value === 'suggestions') && l.length > 3));
 await A.selectOption('#cb-move-to', far); await A.click('[data-act="cb-move-yes"]');
 check('the topic moves to the region with its reply', await until(async () => A.evaluate(f => location.hash.startsWith('#community/' + f + '/'), far)) && await until(async () => /From the far north\./.test(await text(A, '.cb-reps'))));
 await A.waitForSelector('.cb-post [data-act="cb-move"]'); await A.click('.cb-post [data-act="cb-move"]');

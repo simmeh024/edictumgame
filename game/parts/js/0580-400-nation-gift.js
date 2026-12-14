@@ -304,8 +304,8 @@ function cbPost(id,d){
 const cbDay=()=>new Date().toISOString().slice(0,10);
 /* the counts for every board */
 function cbListen(){
-  if(CB.metaOn||!S.db)return;CB.metaOn=true;
-  try{S.db.collection('cb').as('board.counts').onSnapshot(qs=>{const m={};for(const d of qs.docs)m[d.id]=d.data()||{};CB.meta=m;if(S.view==='community'||S.view==='admin-board')quietRender();},()=>{CB.metaOn=false;});}catch(e){CB.metaOn=false;}
+  if(CB.metaOn||!S.db)return;CB.metaOn=true;cbMetaCached();
+  try{S.db.collection('cb').as('board.counts').onSnapshot(qs=>{const m={};for(const d of qs.docs)m[d.id]=d.data()||{};CB.meta=m;if(!qs.fromCache)cbMetaKeep();if(S.view==='community'||S.view==='admin-board')quietRender();},()=>{CB.metaOn=false;});}catch(e){CB.metaOn=false;}
 }
 /* one region's topics, newest activity first, with its pinned ones whatever their age */
 function cbLoad(reg){
@@ -313,8 +313,8 @@ function cbLoad(reg){
   const L=CB.lists[reg]={list:null,pins:[],err:'',off:[],n:CB_PAGE,more:false};
   const up=()=>{if(S.view==='community'||S.view==='region')quietRender();};
   L.reload=()=>{L.off.forEach(f=>{try{f();}catch(e){}});L.off=[
-    S.db.collection('cb/'+reg+'/posts').orderBy('la','desc').limit(L.n).as('board.topics').onSnapshot(qs=>{L.list=qs.docs.map(d=>cbPost(d.id,d.data())).filter(Boolean);L.more=qs.size>=L.n;cbPresence(L.list);up();},()=>{L.err='The board could not be loaded.';up();}),
-    S.db.collection('cb/'+reg+'/posts').where('pn','==',true).as('board.pins').onSnapshot(qs=>{L.pins=qs.docs.map(d=>cbPost(d.id,d.data())).filter(Boolean);cbPresence(L.pins);up();},()=>{})];};
+    S.db.collection('cb/'+reg+'/posts').orderBy('la','desc').limit(L.n).as('board.topics').onSnapshot(qs=>{L.list=qs.docs.map(d=>cbPost(d.id,d.data())).filter(Boolean);L.more=qs.size>=L.n;up();},()=>{L.err='The board could not be loaded.';up();}),
+    S.db.collection('cb/'+reg+'/posts').where('pn','==',true).as('board.pins').onSnapshot(qs=>{L.pins=qs.docs.map(d=>cbPost(d.id,d.data())).filter(Boolean);up();},()=>{})];};
   L.reload();
 }
 function cbDrop(reg){const L=CB.lists[reg];if(!L)return;L.off.forEach(f=>{try{f();}catch(e){}});delete CB.lists[reg];}
@@ -326,7 +326,7 @@ function cbOpenTopic(reg,id){
   CB.rq=null;CB.rxPick='';CB.rx=cbDraftReply(id);
   const up=()=>{if(S.view==='community'||S.view==='colloquium')quietRender();};
   T.off=[S.db.doc('cb/'+reg+'/posts/'+id).as('board.topic').onSnapshot(s=>{T.p=s.exists?cbPost(id,s.data()):null;T.err=s.exists?'':'This topic is no longer here. It may have been deleted or moved.';if(T.p){cbPresence([T.p]);cbUserWant([T.p.a]);cbMarkRead(T);}up();},()=>{T.err='The topic could not be loaded.';up();}),
-    S.db.collection('cb/'+reg+'/posts/'+id+'/posts').orderBy('t','asc').limit(500).as('board.replies').onSnapshot(qs=>{const first=R.list==null;R.list=qs.docs.map(d=>cbPost(d.id,d.data())).filter(Boolean);cbPresence(R.list);cbUserWant(R.list.map(x=>x.a));up();if(first)cbJumpNew(T);},()=>{R.err='The replies could not be loaded.';up();})];
+    S.db.collection('cb/'+reg+'/posts/'+id+'/posts').orderBy('t','asc').limit(500).as('board.replies').onSnapshot(qs=>{const first=R.list==null;R.list=qs.docs.map(d=>cbPost(d.id,d.data())).filter(Boolean);cbPresence(R.list.slice(-CB_SHOW));cbUserWant(R.list.map(x=>x.a));up();if(first)cbJumpNew(T);},()=>{R.err='The replies could not be loaded.';up();})];
   try{history.replaceState(null,'','#community/'+reg+'/'+id);}catch(e){}
 }
 function cbCloseTopic(){const T=CB.topic;if(T){clearTimeout(cbDraftT);cbDraftSaveNow();}if(T)T.off.forEach(f=>{try{f&&f();}catch(e){}});CB.topic=null;CB.reps=null;CB.edit=null;CB.ask=null;}
@@ -368,7 +368,7 @@ function cbModBar(reg,p,tid){
     !p.of&&!p.as&&(cbUser(p.a)||{}).sg?b('nosig','Remove signature'):''].join('');
   let q='';
   if(cbAsking(t,rid,'del'))q=`<div class="adm-ask"><p>Delete this ${rid?'reply':'topic'+(p.rc?` and its ${p.rc} ${p.rc===1?'reply':'replies'}`:'')} by ${esc(p.nm)}? The admin audit log keeps what it said.</p><div class="row"><button type="button" class="btn danger small" data-act="cb-del-yes" ${d}>Yes, delete</button><button type="button" class="btn ghost small" data-act="cb-ask-no">Cancel</button></div></div>`;
-  if(cbAsking(t,rid,'move'))q=`<div class="adm-ask"><label class="lbl" for="cb-move-to">Move this topic to</label><select class="input" id="cb-move-to">${[CB_GEN].concat(regionsByAvail()).filter(R=>R.id!==reg).map(R=>`<option value="${R.id}"${CB.moveTo===R.id?' selected':''}>${esc(R.name)}</option>`).join('')}</select><div class="row"><button type="button" class="btn small" data-act="cb-move-yes" ${d}>Move</button><button type="button" class="btn ghost small" data-act="cb-ask-no">Cancel</button></div></div>`;
+  if(cbAsking(t,rid,'move'))q=`<div class="adm-ask"><label class="lbl" for="cb-move-to">Move this topic to</label><select class="input" id="cb-move-to">${[CB_GEN,CB_SUG,CB_OFF].concat(regionsByAvail()).filter(R=>R.id!==reg).map(R=>`<option value="${R.id}"${CB.moveTo===R.id?' selected':''}>${esc(R.name)}</option>`).join('')}</select><div class="row"><button type="button" class="btn small" data-act="cb-move-yes" ${d}>Move</button><button type="button" class="btn ghost small" data-act="cb-ask-no">Cancel</button></div></div>`;
   const k=rid||t,hid=p.hd&&S.isOwner?(CB.hidden[k]!==undefined?`<blockquote class="adm-quote cb-was">${CB.hidden[k]?esc(CB.hidden[k]):'Nothing was kept.'}</blockquote>`:`<button type="button" class="linkish small nw-mod" data-act="cb-was" ${d}>Show what it said</button>`):'';
   return `<div class="cb-modbar" role="group" aria-label="Moderation"><span class="cb-modl">Staff</span>${bits}</div>${hid}${q}`;
 }
@@ -403,43 +403,35 @@ function cbArticle(reg,p,tid){
   const U=!p.of&&!p.as?cbUser(p.a):null,sig=U&&U.sg&&!p.hd&&!editing?`<p class="cb-sig">${esc(U.sg)}</p>`:'';
   return `<article class="cb-post${p.st?' staff':''}${p.hd?' hd':''}" id="cb-${p.id}">${cbAuthor(p)}<div class="cb-body">${head}<p class="cb-when"><time datetime="${new Date(p.t||Date.now()).toISOString()}">${esc(rel(p.t))}</time>${p.ed?` · edited ${esc(rel(p.ed))}`:''}</p>${body}${sig}${editing||p.hd?'':cbReacts(reg,p,tid)}${editing?'':cbOwnBar(reg,p,tid)}${cbModBar(reg,p,tid)}</div></article>`;
 }
-/* a line in a board's list of topics */
+/* a line in a board's list of topics (2026-12-14, Tweakers): the state icon, the kind as a prefix, the title (bold when
+   something in it is new), who started it, the time of the last reply (who wrote it, on hover) and the replies */
 function cbRow(reg,p,o){
   if(p.hd&&!cbStaff())return '';o=o||{};
-  const on=!p.of&&cbOnline(p.a),nw=cbNews(p),mark=nw.n?`<span class="cb-new-n" title="New replies since you last read it">${nw.n} new</span> `:nw.fresh?'<span class="cb-new-n fresh" title="A topic you have not opened yet">New</span> ':'';
-  const ex=p.hd?'':cbExcerpt(p.x),last=p.rc>0&&p.lr?`last reply by ${p.lr} ${rel(p.la)}`:rel(p.la);
-  return `<li class="cb-row${p.pn?' pin':''}${p.hd?' hd':''}${nw.n||nw.fresh?' unread':''}"><span class="cb-row-au">${p.of?cbTeamAv(p,'cb-row-av'):`${nwFlag(p.fl,p.nm)}<span class="cb-dot${on?' on':''}" title="${on?'Online':'Offline'}"></span>`}</span>
-    <a class="cb-row-m" href="#community/${reg}/${p.id}" data-act="cb-topic" data-reg="${reg}" data-t="${p.id}" data-ti="${p.hd?'':esc(p.ti)}"><span class="cb-row-t">${mark}${p.pn?'<span class="chip cb-pin">Pinned</span> ':''}${p.lk?'<span class="chip">Locked</span> ':''}${p.hd?'<i>Hidden by staff</i>':esc(p.ti)}</span>${ex?`<span class="cb-row-x">${esc(ex)}</span>`:''}
-    <span class="cb-row-s">${o.lt?`<span class="cb-row-rg">${esc(cbRegName(reg))}</span>`:''}<span class="cb-tag t-${p.tg}">${esc(CB_TAG[p.tg])}</span><span>${esc(p.nm)}${p.of?'':`<span class="u-sr"> (${on?'online':'offline'})</span>`}${p.st==='admin'?' · Edictum staff':''}${p.fd?' · Founder':''}</span><span>${p.rc} ${p.rc===1?'reply':'replies'}</span><span>${esc(last)}</span></span></a></li>`;
-}
-function cbBoard(R){
-  const reg=R.id,mine=!!(REG&&reg===REG.id),open=cbOpenSet().has(reg),m=CB.meta[reg]||{},today=m.dd===cbDay()?m.dn||0:0,n=m.n||0;
-  let inner='';
-  if(open){cbLoad(reg);const L=CB.lists[reg],pins=L&&L.pins||[],ids=new Set(pins.map(p=>p.id)),rest=L&&L.list?L.list.filter(p=>!ids.has(p.id)):null,shown=rest?pins.concat(rest).filter(p=>(!p.hd||cbStaff())&&cbFltOk(p)):null;
-    inner=`<div class="cb-reg-b" id="cb-b-${reg}">${reg===CB_GEN.id?'<p class="hint cb-gen-p">For everything that belongs to all of Edictum rather than one region: introductions, ideas for the game, questions, stories and chat. Every nation reads and writes here.</p>':''}${L&&L.err?`<p class="err">${esc(L.err)}</p>`:rest==null?'<p class="hint">Fetching the topics…</p>':!rest.length&&!pins.length?`<p class="hint">No topics yet.${S.mode==='world'?' Be the first to start one.':''}</p>`:!shown.length?cbNoMatch():
-      `<ul class="cb-rows" data-l="${reg}">${shown.map(p=>cbRow(reg,p)).join('')}</ul>${L.more?`<p><button type="button" class="btn ghost small" data-act="cb-more" data-reg="${reg}">Older topics</button></p>`:''}`}
-      ${S.mode==='world'?`<p class="cb-new-in"><button type="button" class="btn ghost small" data-act="cb-new" data-reg="${reg}">New topic in ${esc(R.name)}</button></p>`:''}${mine&&reg!==CB_CH.id?'<p class="hint cb-qm">Short hellos and notes to the whole region go in <button type="button" class="linkish small" data-act="cb-qm">Quick messages</button>, under the topics on the Region page.</p>':''}</div>`;}
-  return `<section class="cb-reg${mine?' mine':''}${open?' open':''}" data-reg="${reg}"><h2 class="cb-reg-h"><button type="button" class="cb-reg-tg" data-act="cb-tg" data-reg="${reg}" aria-expanded="${open}"${open?` aria-controls="cb-b-${reg}"`:''}>
-    <span class="cb-car" aria-hidden="true">${open?'▾':'▸'}</span><span class="cb-reg-n">${mine?'<span class="cb-star" aria-hidden="true">★</span> ':''}${esc(R.name)}${mine?' <span class="cb-yours">Your region</span>':''}${reg===CB_GEN.id?' <span class="cb-yours cb-every">Every region</span>':''}</span>
-    <span class="cb-reg-c">${n} ${n===1?'topic':'topics'}${today?` · <b>${today} new today</b>`:''}</span></button></h2>${inner}</section>`;
+  const nw=cbNews(p),un=!!(nw.n||nw.fresh),S1=cbRowState(p,nw),mark=nw.n?`<span class="cb-new-n" title="New replies since you last read it">${nw.n} new</span> `:nw.fresh?'<span class="cb-new-n fresh" title="A topic you have not opened yet">New</span> ':'';
+  const pre=p.tg!=='general'?`<span class="cb-tag t-${p.tg}">${esc(CB_TAG[p.tg])}</span> `:'',who=p.rc>0&&p.lr?p.lr:p.nm;
+  return `<li class="cb-row cbx-row st-${S1.c}${p.pn?' pin':''}${p.hd?' hd':''}${un?' unread':''}"><span class="cbx-i ${S1.c}" role="img" aria-label="${S1.l}" title="${S1.l}">${CBX_I[S1.k]}</span>
+    <span class="cbx-tt"><a class="cb-row-m" href="#community/${reg}/${p.id}" data-act="cb-topic" data-reg="${reg}" data-t="${p.id}" data-ti="${p.hd?'':esc(p.ti)}">${mark}${pre}<span class="cb-row-t">${p.hd?'<i>Hidden by staff</i>':esc(p.ti)}</span></a>${typeof cbPgLinks==='function'?cbPgLinks(reg,p):''}${o.lt?`<span class="cbx-in">in ${esc(cbBoardName(reg))}</span>`:''}</span>
+    <span class="cbx-c-st"><span class="u-sr">Started by </span>${esc(p.nm)}${p.st==='admin'?' <span class="cbx-stf">staff</span>':''}</span>
+    <span class="cbx-c-lr" title="${esc((p.rc>0?'Last reply by ':'Started by ')+who)}"><span class="u-sr">${p.rc>0?'Last reply by '+esc(who)+', ':'Started '}</span><time datetime="${new Date(p.la||p.t||Date.now()).toISOString()}">${esc(cbClock(p.la||p.t))}</time></span>
+    <span class="cbx-c-rc"><span class="cbx-rb${p.rc>=CB_HOT?' hot':''}">${CBX_I.rep}<b>${cbCount(p.rc)}</b></span><span class="u-sr"> ${p.rc===1?'reply':'replies'}</span></span></li>`;
 }
 function cbForm(){
   if(!CB.form){if(S.mode!=='world')return '';const d=cbDraftGet().f;
-    return `<p class="cb-start"><button type="button" class="btn" data-act="cb-new" data-reg="${REG?REG.id:''}">New topic</button>${d?`<span class="cb-draft-l">Unfinished topic${d.ti.trim()?` “${esc(d.ti.trim().slice(0,60))}”`:''}: <button type="button" class="linkish small" data-act="cb-draft-go">Continue writing</button> <button type="button" class="linkish small" data-act="cb-draft-no">Discard</button></span>`:''}</p>`;}
+    return `<p class="cb-start"><button type="button" class="btn" data-act="cb-new" data-reg="${CB.bd?CB.bd.reg:REG?REG.id:''}">New topic</button>${d?`<span class="cb-draft-l">Unfinished topic${d.ti.trim()?` “${esc(d.ti.trim().slice(0,60))}”`:''}: <button type="button" class="linkish small" data-act="cb-draft-go">Continue writing</button> <button type="button" class="linkish small" data-act="cb-draft-no">Discard</button></span>`:''}</p>`;}
   const hint=accountActionHint('topic');
   if(hint)return `<div class="info">${hint} <button type="button" class="linkish" data-act="cb-new-no">Close</button></div>`;
   const f=CB.f;
   return `<form class="rmb-form cb-nf" id="cb-nf"><h2 class="h3">New topic</h2>
     ${S.isOwner?`<p class="hint">As an admin you can also sign a topic as the Edictum team, or post it on several boards at once, from <button type="button" class="linkish" data-act="go" data-v="admin-board">Community boards in the admin portal</button>.</p>`:''}
-    <div class="cb-nf-row"><span><label class="lbl" for="cb-f-reg">Board</label><select class="input" id="cb-f-reg"><option value="${CB_GEN.id}"${f.reg===CB_GEN.id?' selected':''}>General discussion (every region)</option>${cbChancery()?`<option value="chancery"${f.reg==='chancery'?' selected':''}>The Chancery (members)</option>`:''}${regionsByAvail().filter(R=>!regDisabled(R.id)||R.id===f.reg).map(R=>`<option value="${R.id}"${R.id===f.reg?' selected':''}>${esc(R.name)}${REG&&R.id===REG.id?' (your region)':''}</option>`).join('')}</select></span>
+    <div class="cb-nf-row"><span><label class="lbl" for="cb-f-reg">Board</label><select class="input" id="cb-f-reg">${cbFormBoards(f.reg)}${regionsByAvail().filter(R=>!regDisabled(R.id)||R.id===f.reg).map(R=>`<option value="${R.id}"${R.id===f.reg?' selected':''}>${esc(R.name)}${REG&&R.id===REG.id?' (your region)':''}</option>`).join('')}</select></span>
     <span><label class="lbl" for="cb-f-tg">Kind</label><select class="input" id="cb-f-tg">${CB_TAGS.map(([k,l])=>`<option value="${k}"${k===f.tg?' selected':''}>${l}</option>`).join('')}</select></span></div>
     <label class="lbl" for="cb-f-ti">Title</label><input class="input" id="cb-f-ti" maxlength="${CB_TITLE}" value="${esc(f.ti)}" placeholder="What is it about?">
     <label class="lbl" for="cb-f-x">Post as ${esc(fullName(S.nation))}</label>${cbTools('cb-f-x')}<textarea class="input" id="cb-f-x" rows="6" maxlength="${CB_TEXT}" placeholder="Say your piece…"${CB.pv['cb-f-x']?' hidden':''}>${esc(f.x)}</textarea>${cbPreview('cb-f-x',f.x)}
     <div class="rmb-bar"><span class="cb-bar-l"><span class="hint" id="cb-f-c">${f.x.length} / ${CB_TEXT}</span>${cbPaceHint('new')}</span><span class="row"><button type="button" class="btn ghost" data-act="cb-new-no">Cancel</button><button class="btn" type="submit"${CB.busy?' disabled':''}>${CB.busy==='new'?'Posting…':'Post topic'}</button></span></div></form>`;
 }
 function cbTopicView(head){
-  const T=CB.topic,R=T.reg===CB_CH.id?CB_CH:T.reg===CB_GEN.id?CB_GEN:REG_BY_ID[T.reg],p=T.p,reps=CB.reps;
-  const back=`<p class="cb-back"><a href="#community" data-act="cb-back">← All boards</a> · ${esc(R?R.name:'')}</p>`;
+  const T=CB.topic,p=T.p,reps=CB.reps;
+  const back=`<nav class="cbx-trail cb-back" aria-label="Where you are"><a href="#community" data-act="cbx-idx">Community Board</a> › <a href="#community/${T.reg}" data-act="cb-back">${esc(cbBoardName(T.reg))}</a></nav>`;
   if(T.err)return head+back+`<p class="err">${esc(T.err)}</p>`;
   if(!p)return head+back+'<p class="hint">Fetching the topic…</p>';
   if(p.hd&&!cbStaff())return head+back+'<div class="info">This topic was hidden by Edictum staff.</div>';
@@ -465,18 +457,16 @@ const CB_CH={id:'chancery',name:'The Chancery'};
 function cbChancery(){const d=SHOP.doc||{};return cbStaff()||!!(d.owns&&d.owns.founder)||!!(d.vip&&d.vip.until>Date.now());}
 /* a board a player may open or post on: a region's, General discussion, or the Chancery for its members */
 function cbBoardOk(reg){return !!REG_BY_ID[reg]||reg===CB_GEN.id||reg===CB_CH.id&&cbChancery();}
-function cbChanceryLocked(){return `<section class="cb-reg cb-ch-lock" data-reg="chancery"><h2 class="cb-reg-h"><span class="cb-reg-tg"><span class="cb-car" aria-hidden="true">🔒</span><span class="cb-reg-n">The Chancery</span><span class="cb-reg-c">Members only</span></span></h2>
-  <p class="hint cb-ch-p">A private board for Chancery Club members and Founding Supporters. <button type="button" class="linkish" data-act="go" data-v="shop">See the Chancery Club</button></p></section>`;}
 function cbView(){
-  const head=`<header class="vh"><p class="eyebrow">Every region’s notice board</p><h1>Community Board</h1><p>Talk trade, treaties and trouble with the nations of every region. Your own region’s board comes first, then General discussion for anything that belongs to no one region; open any other to read it and join in.</p></header>`;
+  const head=`<header class="vh"><p class="eyebrow">News and people</p><h1>Community Board</h1><p>Talk trade, treaties and trouble with every nation. General talk first, then the Chancery, then every region, with your own on top.</p></header>`;
   if(!S.db)return head+'<div class="info">The board needs a connection. It appears here when the game is connected.</div>';
   cbListen();
+  if(CB.pendIdx){CB.pendIdx=false;if(!CB.pend&&!CB.pendBd){cbCloseTopic();cbBdClose();}}
+  if(CB.pendBd){const r=CB.pendBd;CB.pendBd=null;if(!CB.pend)cbBdOpen(r,{reset:true});}
   if(CB.pend){const [g,t]=CB.pend;CB.pend=null;cbOpenTopic(g,t);}
   if(CB.topic)return cbTopicView(head);
-  const regs=regionsByAvail().filter(R=>!regDisabled(R.id)||(REG&&R.id===REG.id)||(CB.meta[R.id]&&CB.meta[R.id].n)),own=regs.filter(R=>REG&&R.id===REG.id),open=cbOpenSet();
-  /* the other boards: those with topics, and any the player opened; the empty rest wait behind a picker */
-  const rest=regs.filter(R=>(!REG||R.id!==REG.id)&&((CB.meta[R.id]&&CB.meta[R.id].n>0)||open.has(R.id))),shown=new Set(own.concat(rest).map(R=>R.id));
-  return head+cbSearchBox()+(CB.sq?'':cbForm()+cbFollowing()+cbFilterBar()+cbLatest())+`<div class="cb-regs"${CB.sq?' hidden':''}>${own.map(cbBoard).join('')}${cbBoard(CB_GEN)}${cbChancery()?cbBoard(CB_CH):cbChanceryLocked()}${rest.map(cbBoard).join('')}${cbOtherPick(shown)}</div>`;
+  if(CB.bd&&cbBoardOk(CB.bd.reg))return cbBoardPage(head);
+  return cbIndex(head);
 }
 /* ── @mentions: typing @ in a topic or reply offers the nations of the player's region and the authors on the boards
    they have open; the server (functions/board.js mentioned) checks each name and leaves a notice in their bell ── */
@@ -557,7 +547,7 @@ NOTIF_SOURCES.push((n,now)=>{cbMnListen();
   return (CB.mns||[]).filter(m=>now-m.t<30*DAY).map(m=>({t:m.t,k:'mention',kl:'Mention',go:'community',cb:m.reg+'/'+m.tid,
     txt:`${String(m.nm||'A nation').slice(0,80)} mentioned you ${m.rid?'in a reply to':'in'} “${String(m.ti||'a topic').slice(0,80)}”: ${String(m.x||'').slice(0,120)}`}));});
 async function cbCall(data){const api=await window.claude.use('civic');if(!api)throw Object.assign(new Error('Reconnect first.'),{code:'unavailable'});return api.request(data);}
-const CB_SAY=['registration_required','moderated','banned','region_disabled','nation_required','cb_missing','cb_locked','cb_chancery','cb_paced','cb_pic_day','rc_pic','cb_quote_missing','cb_rx_full','cb_subs_full','resource-exhausted','permission-denied','invalid-argument'];
+const CB_SAY=['cb_closed','registration_required','moderated','banned','region_disabled','nation_required','cb_missing','cb_locked','cb_chancery','cb_paced','cb_pic_day','rc_pic','cb_quote_missing','cb_rx_full','cb_subs_full','resource-exhausted','permission-denied','invalid-argument'];
 /* a refusal the server words for the player (functions: refuse, or an HttpsError with details.code) says why; only a
    failure with no reason of its own falls back to "Try again" (2026-11-26: the daily picture limit, cb_pic_day, was
    missing from CB_SAY, so a picture over it only said "could not be saved") */
@@ -669,7 +659,7 @@ NOTIF_SOURCES.push((n,now)=>{cbWatchListen();
   return out;});
 NOTIF_K.cbre='Community Board';
 navBadges=(f=>function(){const b=f.apply(this,arguments),k=cbWatchNews();if(k)(b.community=b.community||[]).push({h:`<span class="badge" aria-hidden="true">${k}</span>`,t:k===1?'new replies on a topic you follow':`new replies on ${k} topics you follow`});return b;})(navBadges);
-function cbRegName(reg){return reg===CB_CH.id?CB_CH.name:reg===CB_GEN.id?CB_GEN.name:regName(reg);}
+function cbRegName(reg){return cbBoardName(reg);}
 /* under the topic: follow it, or stop (which mutes it) */
 function cbFollowBar(T){
   if(!T.p||T.p.hd||!S.uid||S.mode!=='world'||OBS)return '';
@@ -683,16 +673,6 @@ async function cbFollowSet(reg,t,on){
     toast(on?'You follow this topic. New replies come to your bell.':'Muted. Replies to this topic no longer come to your bell.');}
   catch(e){cbErr(e,'change');}
   CB.fwBusy=false;render();
-}
-/* the top of the boards: the topics the player follows, those with news first */
-function cbFollowing(){
-  if(!CB.watch||!S.uid)return '';
-  const L=[...CB.watch.values()].filter(w=>w.f===1&&w.ti&&cbBoardOk(w.reg)).sort((a,b)=>(b.n>0)-(a.n>0)||b.t-a.t);
-  if(!L.length)return '';
-  const k=L.filter(w=>w.n>0).length,shown=CB.fwAll?L:L.slice(0,5);
-  return `<section class="cb-fwl" aria-labelledby="cb-fwl-h"><div class="cb-fwl-hd"><h2 class="h3" id="cb-fwl-h">Topics you follow</h2>${k?`<span class="cb-fwl-k">${k} with new replies</span>${OBS?'':'<button type="button" class="linkish small" data-act="cb-read-all">Mark all as read</button>'}`:''}</div>
-    <ul class="cb-fwl-l">${shown.map(w=>`<li class="${w.n>0?'unread':''}"><a href="#community/${w.reg}/${w.id}" data-act="cb-topic" data-reg="${w.reg}" data-t="${w.id}"><span class="cb-fwl-t">${w.n>0?`<span class="cb-new-n">${w.n} new</span> `:''}${esc(w.ti)}</span><span class="cb-fwl-s">${esc(cbRegName(w.reg))} · ${esc(rel(w.t))}</span></a></li>`).join('')}</ul>
-    ${L.length>5?`<button type="button" class="linkish small" data-act="cb-fw-all" aria-expanded="${CB.fwAll}">${CB.fwAll?'Show fewer':`All ${L.length} topics you follow`}</button>`:''}</section>`;
 }
 function cbReadAll(){
   if(!CB.watch||!S.db||OBS)return;const now=Date.now();
@@ -874,7 +854,6 @@ document.addEventListener('click',e=>{
   const reg=el.dataset.reg,t=el.dataset.t,r=el.dataset.r||'';
   if(a==='cb-follow'){cbFollowSet(reg,t,el.getAttribute('aria-pressed')!=='true');return;}
   if(a==='cb-read-all'){cbReadAll();return;}
-  if(a==='cb-fw-all'){CB.fwAll=!CB.fwAll;render();return;}
   if(a==='cb-rx-pick'){CB.rxPick=r||t;render();const b=document.querySelector(`[data-act="cb-rx"][data-t="${t}"]${r?`[data-r="${r}"]`:':not([data-r])'}`);if(b)try{b.focus({preventScroll:true});}catch(err){}return;}
   if(a==='cb-rx'){cbReactSend(reg,t,r,el.dataset.v);return;}
   if(a==='cb-quote'){if(!CB.topic)return;CB.rq={t:CB.topic.id,id:r||t};CB.pv['cb-r-x']=false;render();
@@ -910,20 +889,21 @@ document.addEventListener('change',e=>{
   const t=e.target,id=t&&t.id||'';
   if(id==='cb-f-reg'&&cbBoardOk(t.value)){CB.f.reg=t.value;cbDraftSave();return;}
   if(id==='cb-f-tg'&&CB_TAG[t.value]){CB.f.tg=t.value;cbDraftSave();return;}
-  if(id==='cb-move-to'&&(REG_BY_ID[t.value]||t.value===CB_GEN.id)){CB.moveTo=t.value;return;}
+  if(id==='cb-move-to'&&(REG_BY_ID[t.value]||[CB_GEN.id,CB_SUG.id,CB_OFF.id].includes(t.value))){CB.moveTo=t.value;return;}
 });
 document.addEventListener('submit',e=>{const id=e.target&&e.target.id;
   if(id==='cb-nf'){e.preventDefault();cbSendTopic();}else if(id==='cb-rf'){e.preventDefault();cbSendReply();}else if(id==='cb-ef'){e.preventDefault();cbSendEdit();}});
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;if(a.slice(0,3)!=='cb-')return;
   const reg=el.dataset.reg,t=el.dataset.t,r=el.dataset.r||'';
-  if(a==='cb-tg'){const o=cbOpenSet();if(o.has(reg)){o.delete(reg);cbDrop(reg);}else o.add(reg);cbKeepOpen();render();const b=document.querySelector(`[data-act="cb-tg"][data-reg="${reg}"]`);if(b)try{b.focus({preventScroll:true});}catch(err){}return;}
   if(a==='cb-more'){const L=CB.lists[reg];if(L){L.n+=CB_PAGE;L.reload();}return;}
   if(a==='cb-topic'){e.preventDefault();const ul=el.closest('.cb-rows');CB.seq=ul?[...ul.querySelectorAll('a[data-act="cb-topic"]')].map(x=>({reg:x.dataset.reg,id:x.dataset.t,ti:x.dataset.ti||''})):null;
     if(S.view!=='community'){cbOpenSet().add(reg);cbKeepOpen();uxOpen('community',()=>{CB.pend=[reg,t];CB.backY=0;},'.vh');return;}
     CB.backY=window.scrollY;cbOpenTopic(reg,t);render();window.scrollTo(0,0);return;}
-  if(a==='cb-back'){e.preventDefault();cbCloseTopic();try{history.replaceState(null,'','#community');}catch(err){}render();const y=CB.backY||0;window.scrollTo(0,y);requestAnimationFrame(()=>window.scrollTo(0,y));return;}
-  if(a==='cb-new'){const d=cbDraftGet().f;if(d&&!CB.f.ti&&!CB.f.x)CB.f={reg:d.reg,ti:d.ti,x:d.x,tg:d.tg};CB.form=true;CB.f.reg=cbBoardOk(reg)?reg:REG?REG.id:'';cbCloseTopic();try{history.replaceState(null,'','#community');}catch(err){}
+  if(a==='cb-back'){e.preventDefault();const T=CB.topic,to=T?T.reg:CB.bd&&CB.bd.reg;cbCloseTopic();
+    if(to&&(!CB.bd||CB.bd.reg!==to)&&!CB.ql){cbBdOpen(to,{reset:true});CB.backY=0;}
+    try{history.replaceState(null,'',CB.bd?'#community/'+CB.bd.reg:'#community');}catch(err){}render();const y=CB.backY||0;window.scrollTo(0,y);requestAnimationFrame(()=>window.scrollTo(0,y));return;}
+  if(a==='cb-new'){const d=cbDraftGet().f;if(d&&!CB.f.ti&&!CB.f.x)CB.f={reg:d.reg,ti:d.ti,x:d.x,tg:d.tg};CB.form=true;CB.f.reg=cbBoardOk(reg)?reg:REG?REG.id:'';cbCloseTopic();try{history.replaceState(null,'',CB.bd?'#community/'+CB.bd.reg:'#community');}catch(err){}
     const fo=()=>{const i=document.getElementById(CB.f.ti?'cb-f-x':'cb-f-ti');if(i)try{i.focus();}catch(err){}};
     if(S.view!=='community'){uxOpen('community',null,'#cb-nf');setTimeout(fo,60);return;}
     render();window.scrollTo(0,0);fo();return;}

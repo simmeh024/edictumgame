@@ -84,7 +84,7 @@ await closeChat(B);
 
 /* ── 6. the Community Board: every pill, highest first, and the name in the highest one's colour ── */
 await closeChat(W);
-await go(W, 'community'); await W.waitForSelector('.cb-reg');
+await go(W, 'community'); await W.waitForSelector('.cbx-idx');
 await W.click('.cb-start [data-act="cb-new"]');
 await W.selectOption('#cb-f-reg', reg); await W.selectOption('#cb-f-tg', 'trade');
 await W.fill('#cb-f-ti', 'The wiki needs editors'); await W.fill('#cb-f-x', 'Who can help with the trade pages?');

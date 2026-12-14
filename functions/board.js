@@ -71,7 +71,7 @@ async function picIn(tx, db, who, d, now) {
 }
 function picOut(tx, db, who, P, id, reg, tid, now) {
   const im = P.pic.im;
-  const ch = reg === CB_CHANCERY ? { ch: true } : {};
+  const ch = reg === CB_CHANCERY ? { ch: true } : CB_SHUT.includes(reg) ? { bd: reg } : {};
   tx.set(picRef(db, id), { a: who.uid, reg, tid, ...ch, th: im.s, w: im.w, h: im.h, fw: im.fw, fh: im.fh, k: im.k, t: now });
   tx.set(picDRef(db, id), { a: who.uid, ...ch, d: P.pic.d });
   P.mark();
@@ -95,10 +95,42 @@ export const CB_GENERAL = 'general';
 export { CB_COLLOQ };
 const ELIG_CC = { linked: false };
 /* a board's id: a region's, or one of the boards that are no region's */
-export const cbBoardId = (regions, r) => typeof r === 'string' && (regions.has(r) || r === CB_CHANCERY || r === CB_GENERAL || r === CB_COLLOQ);
+/* The boards of the redesign (2026-12-14, docs/community-board.md › The 2026-12-14 redesign), none of them a region's:
+     suggestions  ideas for the game; open to everyone, as General discussion is
+     offtopic     anything that is not Edictum; open to everyone
+     council      the World Assembly Council's: its Delegates and Envoys (councilSeats/{uid}, which wacRefresh writes for
+                  both) and its Chair (council/state ch.id), and staff
+     staff        Admins & Moderators: staff only
+     ambmentors   Ambassadors & Mentors: Edictum Ambassadors (claim amb, ambassadors/{uid}), Mentors (mentors/{uid}) and staff
+   The last three, like the Chancery, are closed: firestore.rules lets only those read their topics, their summaries
+   carry no last post (lp, below), and their topics never reach the Mentor Desk or the Ambassador's Desk. */
+export const CB_SUGGEST = 'suggestions', CB_OFFTOPIC = 'offtopic', CB_COUNCIL = 'council', CB_STAFF = 'staff', CB_AMM = 'ambmentors';
+export const CB_OPEN_X = [CB_GENERAL, CB_SUGGEST, CB_OFFTOPIC];
+export const CB_SHUT = [CB_COUNCIL, CB_STAFF, CB_AMM];
+export const cbBoardId = (regions, r) => typeof r === 'string' && (regions.has(r) || r === CB_CHANCERY || r === CB_GENERAL || r === CB_COLLOQ || CB_OPEN_X.includes(r) || CB_SHUT.includes(r));
+/* a closed board, the Chancery's included: no last post on its summary */
+export const cbClosed = r => r === CB_CHANCERY || CB_SHUT.includes(r);
+/* may this player read and write the board? (who.admin, who.mod: staff always) */
+export async function cbMay(db, who, reg, get = r => r.get()) {
+  if (who.admin || who.mod) return true;
+  if (reg === CB_CHANCERY) return chanceryOk(await get(db.doc('shop/' + who.uid)));
+  if (reg === CB_STAFF) return false;
+  if (reg === CB_AMM) return !!who.amb || (await get(db.doc('mentors/' + who.uid))).exists || (await get(db.doc('ambassadors/' + who.uid))).exists;
+  if (reg === CB_COUNCIL) {
+    if ((await get(db.doc('councilSeats/' + who.uid))).exists) return true;
+    const st = await get(db.doc('council/state'));
+    return !!(st.exists && st.get('ch') && st.get('ch').id === who.uid);
+  }
+  return true;
+}
+const SHUT_WHY = {
+  [CB_CHANCERY]: ['cb_chancery', 'The Chancery board is for Chancery Club members and Founding Supporters.'],
+  [CB_COUNCIL]: ['cb_closed', 'The World Assembly Council’s board is for its Delegates, Envoys and Chair.'],
+  [CB_STAFF]: ['cb_closed', 'This board is for Edictum’s admins and moderators.'],
+  [CB_AMM]: ['cb_closed', 'This board is for Edictum Ambassadors, Mentors and staff.'] };
 async function gate(db, who, reg) {
-  if (reg !== CB_CHANCERY || who.admin || who.mod) return;
-  if (!chanceryOk(await db.doc('shop/' + who.uid).get())) refuse('cb_chancery', 'The Chancery board is for Chancery Club members and Founding Supporters.');
+  if (!cbClosed(reg) || await cbMay(db, who, reg)) return;
+  refuse(...SHUT_WHY[reg]);
 }
 /* @mentions: the browser sends the ids of the nations it picked (mn, at most CB_MN), the server keeps only those whose
    saved name follows an @ in the text, who are not the author, have not blocked them (lblock/{to~by}) and, on the
@@ -109,13 +141,19 @@ async function mentioned(tx, db, who, d, reg, text) {
   const ids = [...new Set(Array.isArray(d.mn) ? d.mn.filter(u => typeof u === 'string' && /^[A-Za-z0-9_-]{6,128}$/.test(u) && u !== who.uid) : [])].slice(0, CB_MN);
   if (!ids.length) return {};
   const low = text.toLowerCase(), out = {};
-  const docs = await Promise.all(ids.map(u => Promise.all([tx.get(db.doc('nations/' + u)), tx.get(db.doc('lblock/' + u + '~' + who.uid)), reg === CB_CHANCERY ? tx.get(db.doc('shop/' + u)) : null])));
+  const docs = await Promise.all(ids.map(u => Promise.all([tx.get(db.doc('nations/' + u)), tx.get(db.doc('lblock/' + u + '~' + who.uid)), cbClosed(reg) ? mayRead(tx, db, u, reg) : true])));
   ids.forEach((u, i) => {
-    const [n, block, shop] = docs[i], nm = n.exists ? line(n.get('name'), 80) : '';
-    if (!nm || block.exists || (shop && !chanceryOk(shop)) || !low.includes('@' + nm.toLowerCase())) return;
+    const [n, block, may] = docs[i], nm = n.exists ? line(n.get('name'), 80) : '';
+    if (!nm || block.exists || !may || !low.includes('@' + nm.toLowerCase())) return;
     out[u] = nm;
   });
   return out;
+}
+/* another nation may read a closed board: staff (staff/{uid}, which setMod and the admins' list keep) or as cbMay says */
+async function mayRead(tx, db, uid, reg) {
+  const get = r => tx.get(r);
+  if ((await get(db.doc('staff/' + uid))).exists) return true;
+  return cbMay(db, { uid }, reg, get);
 }
 function notifyMentions(tx, db, mn, me, reg, tid, rid, ti, x, now) {
   for (const u of Object.keys(mn)) tx.create(db.collection('mentions/' + u + '/m').doc(),
@@ -159,9 +197,22 @@ async function signer(tx, db, who, d, opts = {}) {
 /* the board's counts with a post added (also the Assembly's debates, functions/civic.js) */
 export function cbCounted(meta, now, add) { return counted(meta, now, add); }
 function counted(meta, now, add) {
-  const m = meta.exists ? meta.data() : {}, same = m.dd === day(now);
+  const m = meta.exists ? meta.data() : {}, same = m.dd === day(now), lp = add.lp || m.lp;
   return { n: (m.n || 0) + (add.n || 0), r: (m.r || 0) + (add.r || 0), la: add.n > 0 || add.r > 0 ? now : m.la || 0,
-    dd: day(now), dn: (same ? m.dn || 0 : 0) + Math.max(0, (add.n || 0) + (add.r || 0)) };
+    dd: day(now), dn: (same ? m.dn || 0 : 0) + Math.max(0, (add.n || 0) + (add.r || 0)), ...(lp ? { lp } : {}) };
+}
+/* The board's last post (2026-12-14), so the index of boards needs nothing but the summaries: lp {tid, ti, nm, t} on
+   cb/{board}, the topic and who wrote in it last. A closed board's summary is read by everyone, so it has none. */
+function lastPost(reg, tid, ti, nm, now) {
+  return cbClosed(reg) ? null : { tid, ti: line(ti, CB_TITLE), nm: line(nm, 80) || 'A nation', t: now };
+}
+/* after a topic is hidden, deleted or moved: the newest topic still shown, or none */
+async function lpFix(db, reg) {
+  if (cbClosed(reg)) return;
+  try {
+    const qs = await db.collection('cb/' + reg + '/posts').orderBy('la', 'desc').limit(6).get(), p = qs.docs.find(d => !d.get('hd') && d.get('ti'));
+    await db.doc('cb/' + reg).set({ lp: p ? { tid: p.id, ti: line(p.get('ti'), CB_TITLE), nm: line(p.get('lr') || p.get('nm'), 80) || 'A nation', t: Number(p.get('la')) || Number(p.get('t')) || 0 } : FieldValue.delete() }, { merge: true });
+  } catch { /* the next post writes it */ }
 }
 /* Pacing (cbPace/{uid} {p: times of the player's posts in the last hour, q: of their topics}): one post every
    CB_GAP, at most CB_HOUR an hour, CB_TOPICS of them new topics. Staff are not paced. Read in the post's
@@ -239,7 +290,7 @@ const following = f => Object.keys(f).filter(u => f[u] === 1);
 export async function cbTopic(db, who, d, regions) {
   const reg = where(regions, d), ti = line(d.ti, CB_TITLE), x = body(d.x, CB_TEXT), tg0 = CB_TAGS.includes(d.tg) ? d.tg : 'general';
   /* a general topic that asks for help is a help topic (ta: tagged by the game), never the team's or the Colloquium's */
-  const ta = tg0 === 'general' && reg !== CB_COLLOQ && !asTeam(who, d) && MT_HELP_RE.test(ti + '\n' + x), tg = ta ? 'help' : tg0;
+  const ta = tg0 === 'general' && (regions.has(reg) || reg === CB_GENERAL || reg === CB_CHANCERY) && !asTeam(who, d) && MT_HELP_RE.test(ti + '\n' + x), tg = ta ? 'help' : tg0;
   await gate(db, who, reg);
   if (ti.length < 3) throw new HttpsError('invalid-argument', 'Give the topic a title of at least three characters.');
   if (!x) throw new HttpsError('invalid-argument', 'Write something first.');
@@ -250,10 +301,10 @@ export async function cbTopic(db, who, d, regions) {
     const mn = await mentioned(tx, db, who, d, reg, ti + ' ' + x), P = await picIn(tx, db, who, d, now);
     const C = cc ? await ccGate(tx, db, who, 'ask', d, null) : null;
     mark();
-    tx.create(ref, { ...me, ti, x, tg: cc ? 'general' : tg, ...(ta && !cc ? { ta: 1 } : {}), ...(tg === 'help' && !cc && !me.of ? { mq: now } : {}), t: now, la: now, rc: 0, ...(C ? C.fields : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(me.of ? {} : armsIn(d, x)), ...(P ? picOut(tx, db, who, P, ref.id, reg, ref.id, now) : {}) });
+    tx.create(ref, { ...me, ti, x, tg: cc ? 'general' : tg, ...(ta && !cc ? { ta: 1 } : {}), ...(tg === 'help' && !cc && !me.of && !CB_SHUT.includes(reg) ? { mq: now } : {}), t: now, la: now, rc: 0, ...(C ? C.fields : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(me.of ? {} : armsIn(d, x)), ...(P ? picOut(tx, db, who, P, ref.id, reg, ref.id, now) : {}) });
     if (C) C.done(me, now);
     notifyMentions(tx, db, mn, me, reg, ref.id, '', ti, x, now);
-    tx.set(metaRef, counted(meta, now, { n: 1 }));
+    tx.set(metaRef, counted(meta, now, { n: 1, lp: lastPost(reg, ref.id, ti, me.nm, now) }));
     // the author follows their topic
     tx.set(subsRef(db, ref.id), { reg, f: { [who.uid]: 1 } });
     tx.set(watchRef(db, who.uid, ref.id), { reg, ti, f: 1, n: 0, t: now, s: now });
@@ -292,7 +343,7 @@ export async function cbReply(db, who, d, regions) {
     /* lr: who replied last, shown in the lists (game/edictum.html cbRow) */
     tx.update(topicRef, { rc: (topic.get('rc') || 0) + 1, la: now, lr: String(me.nm || '').slice(0, 80), ...(mtR ? { mh: { by: who.uid, nm: me.nm, r: mtR, t: now }, mq: FieldValue.delete() } : {}) });
     if (mtR) mtStat(tx, db, who.uid, { ans: 1, rsum: Math.max(0, now - (Number(topic.get('t')) || now)), rn: 1 }, now);
-    tx.set(metaRef, counted(meta, now, { r: 1 }));
+    tx.set(metaRef, counted(meta, now, { r: 1, lp: topic.get('hd') ? null : lastPost(reg, tid, topic.get('ti'), me.nm, now) }));
     profiled(tx, db, who, d, me, u, back, now);
     if (mtR) mentored = true;
     /* the followers: a topic from before following began starts with its author; the one replying joins unless they
@@ -317,7 +368,7 @@ export async function cbReply(db, who, d, regions) {
    two writes a board and the audit entry, far below Firestore's 500. */
 export async function cbPost(db, who, d, regions) {
   if (!who.admin) throw new HttpsError('permission-denied', 'Only admins can post to several boards at once.');
-  const regs = [...new Set(Array.isArray(d.regs) ? d.regs.filter(r => typeof r === 'string' && (regions.has(r) || r === CB_GENERAL)) : [])];
+  const regs = [...new Set(Array.isArray(d.regs) ? d.regs.filter(r => typeof r === 'string' && (regions.has(r) || CB_OPEN_X.includes(r))) : [])];
   const ti = line(d.ti, CB_TITLE), x = body(d.x, CB_TEXT), tg = CB_TAGS.includes(d.tg) ? d.tg : 'general';
   if (!regs.length) throw new HttpsError('invalid-argument', 'Choose at least one board.');
   if (ti.length < 3) throw new HttpsError('invalid-argument', 'Give the topic a title of at least three characters.');
@@ -328,7 +379,7 @@ export async function cbPost(db, who, d, regions) {
     regs.forEach((reg, i) => {
       const ref = db.collection('cb/' + reg + '/posts').doc(); ids[reg] = ref.id;
       tx.create(ref, { ...me, ti, x, tg, t: now, la: now, rc: 0, ...(d.pn === true ? { pn: true } : {}), ...(d.lk === true ? { lk: true } : {}) });
-      tx.set(metaRefs[i], counted(metas[i], now, { n: 1 }));
+      tx.set(metaRefs[i], counted(metas[i], now, { n: 1, lp: lastPost(reg, ref.id, ti, me.nm, now) }));
     });
     audit(tx, db, who, 'board_post', { target: who.uid, name: me.nm, reg: regs.join(', '), topics: ids, x: line(ti + ': ' + x, 1000),
       reason: line(`“${ti}” on ${regs.length === 1 ? 'the board of ' + regs[0] : regs.length + ' boards: ' + regs.join(', ')}`, 300),
@@ -398,6 +449,7 @@ export async function cbDelete(db, who, d, regions) {
   });
   await uncount(db, tally);
   if (!rid) await dropSubs(db, tid);
+  if (!rid) await lpFix(db, reg);
   /* a question gone takes its counts and votes from its session; a reply gone, one reply */
   if (reg === CB_COLLOQ && !rid) await ccDropped(db, tid, p.data());
   if (reg === CB_COLLOQ && rid) { const t = await db.doc('cb/' + reg + '/posts/' + tid).get(); if (t.exists && t.get('cs')) await db.doc('colloquium/' + t.get('cs')).update({ r: FieldValue.increment(-1) }).catch(() => {}); }
@@ -423,7 +475,7 @@ export async function cbMod(db, who, d, regions) {
   if (act === 'move' && reg === CB_COLLOQ) throw new HttpsError('invalid-argument', 'Questions of the Colloquium stay in the Colloquium.');
   const topicRef = db.doc('cb/' + reg + '/posts/' + tid), ref = rid ? topicRef.collection('posts').doc(rid) : topicRef;
   if (act === 'move') return cbMove(db, who, reg, tid, d, regions, reason);
-  return db.runTransaction(async tx => {
+  const out = await db.runTransaction(async tx => {
     const hidRef = db.doc('cbHidden/' + (rid || tid)), [p, h, subs] = await tx.getAll(ref, hidRef, subsRef(db, tid));
     if (!p.exists) refuse('cb_missing', 'This post is no longer there.');
     // a hidden topic's title leaves the followers' copies too (their bells show them), and comes back with it
@@ -452,11 +504,13 @@ export async function cbMod(db, who, d, regions) {
     audit(tx, db, who, 'board_' + act, { target: line(p.get('a'), 128), name: line(p.get('nm'), 80), reg, topic: tid, ...(rid ? { reply: rid } : {}), ...(was ? { x: was } : {}), ...(reason ? { reason } : {}) });
     return { ok: true };
   });
+  if (!rid && (act === 'hide' || act === 'unhide')) await lpFix(db, reg);
+  return out;
 }
 
 /* a topic, with its replies, to another region's board, or to General discussion, under the same ids */
 async function cbMove(db, who, reg, tid, d, regions, reason) {
-  const to = typeof d.to === 'string' && (regions.has(d.to) || d.to === CB_GENERAL) && d.to !== reg ? d.to : '';
+  const to = typeof d.to === 'string' && (regions.has(d.to) || CB_OPEN_X.includes(d.to)) && d.to !== reg ? d.to : '';
   if (!to) throw new HttpsError('invalid-argument', 'Choose another board.');
   const from = db.doc('cb/' + reg + '/posts/' + tid), dest = db.doc('cb/' + to + '/posts/' + tid), p = await from.get();
   if (!p.exists) refuse('cb_missing', 'This topic is no longer there.');
@@ -482,6 +536,7 @@ async function cbMove(db, who, reg, tid, d, regions, reason) {
   const s = await subsRef(db, tid).get(), uids = Object.keys(subsOf(s));
   for (let i = 0; i < uids.length; i += 400) { const b = db.batch(); uids.slice(i, i + 400).forEach(u => b.set(watchRef(db, u, tid), { reg: to }, { merge: true })); await b.commit(); }
   if (s.exists) await s.ref.update({ reg: to });
+  await Promise.all([lpFix(db, reg), lpFix(db, to)]);
   return { ok: true, reg: to };
 }
 

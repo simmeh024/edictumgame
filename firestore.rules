@@ -115,6 +115,21 @@ service cloud.firestore {
         && (get(/databases/$(database)/documents/shop/$(request.auth.uid)).data.get('owns', {}).get('founder', null) != null
           || get(/databases/$(database)/documents/shop/$(request.auth.uid)).data.get('vip', {}).get('until', 0) > request.time.toMillis());
     }
+    // The Community Board's closed boards besides the Chancery (functions/board.js cbMay, 2026-12-14): the World
+    // Assembly Council's (its Delegates and Envoys, councilSeats/{uid}, and its Chair, council/state ch.id), Admins &
+    // Moderators (staff) and Ambassadors & Mentors (the amb claim or ambassadors/{uid}, mentors/{uid}, and staff)
+    function councilMember() {
+      return isStaff() || signedIn() && (exists(/databases/$(database)/documents/councilSeats/$(request.auth.uid))
+        || get(/databases/$(database)/documents/council/state).data.get('ch', {}).get('id', '') == request.auth.uid);
+    }
+    function ambMentor() {
+      return isStaff() || signedIn() && (request.auth.token.get('amb', false) == true
+        || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid))
+        || exists(/databases/$(database)/documents/mentors/$(request.auth.uid)));
+    }
+    function cbShutOk(b) {
+      return b == 'council' ? councilMember() : b == 'staff' ? isStaff() : b == 'ambmentors' ? ambMentor() : true;
+    }
     function label(s) {
       return s is string && s.size() <= 80;
     }
@@ -571,8 +586,8 @@ service cloud.firestore {
     // server writes it (functions/board.js), everyone reads it
     match /cbUser/{uid} { allow read: if true; }
     // a board post's picture (functions/board.js, cbPic): readable as its board is; written only by the server
-    match /cbPic/{id} { allow read: if resource.data.get('ch', false) != true || chanceryMember(); }
-    match /cbPicD/{id} { allow read: if resource.data.get('ch', false) != true || chanceryMember(); }
+    match /cbPic/{id} { allow read: if (resource.data.get('ch', false) != true || chanceryMember()) && cbShutOk(resource.data.get('bd', '')); }
+    match /cbPicD/{id} { allow read: if (resource.data.get('ch', false) != true || chanceryMember()) && cbShutOk(resource.data.get('bd', '')); }
 
     // The monthly flag competition's records (flagc/{month}/…, fcDraft/{uid}) have been the server's alone since the
     // competition was retired on 12 December 2026: no rule matches them, so no browser reads or writes them.
@@ -804,7 +819,11 @@ service cloud.firestore {
     match /{path=**}/posts/{pid} {
       // the Chancery board (cb/chancery) only for Club members, Founding Supporters and admins; an author always
       // reads their own posts (account deletion queries posts where a == uid)
-      allow read: if !string(path).matches('^/?(databases/[^/]+/documents/)?cb/chancery(/.*)?$') || chanceryMember()
+      // and the closed boards of the redesign (cbShutOk) only for those they are for
+      allow read: if (!string(path).matches('^/?(databases/[^/]+/documents/)?cb/chancery(/.*)?$') || chanceryMember())
+          && (!string(path).matches('^/?(databases/[^/]+/documents/)?cb/council(/.*)?$') || councilMember())
+          && (!string(path).matches('^/?(databases/[^/]+/documents/)?cb/staff(/.*)?$') || isStaff())
+          && (!string(path).matches('^/?(databases/[^/]+/documents/)?cb/ambmentors(/.*)?$') || ambMentor())
         || signedIn() && resource.data.a == request.auth.uid;
     }
 

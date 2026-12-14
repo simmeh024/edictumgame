@@ -347,12 +347,6 @@
 .cc-nt-k .cc-seal{width:20px;height:20px}
 .cc-nt-cta{display:block;margin-top:4px;font-weight:600;font-size:13px;color:var(--cc-gold)}
 /* the Community Board's own section for it */
-.cc-cbcard{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:0 0 20px;padding:12px 16px;border:1px solid var(--cc-gold-line);border-radius:4px;background:var(--sheet);box-shadow:inset 3px 0 0 var(--cc-gold-line)}
-.cc-cbcard.live{background:linear-gradient(90deg,var(--cc-gold-soft),var(--sheet) 70%);box-shadow:inset 3px 0 0 var(--cc-gold)}
-.cc-cb-seal{width:46px;height:46px}
-.cc-cb-t{flex:1 1 260px;min-width:0}
-.cc-cb-t .cc-proc-n{color:var(--ink);font-size:15px}
-.cc-cb-t i{font-family:var(--f-display);color:var(--ink-2)}
 /* the admin page */
 .cca-pick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 14px}
 .cca-acts{flex-wrap:wrap;align-items:flex-end;gap:8px}

@@ -1,13 +1,60 @@
 # Community Board
 
-Every region's board, under News and people › Community Board. First *Latest on every board* (the newest topics of
-all the boards with any), then the player's own region, open, then the Chancery (Club members and Founding
-Supporters), then the other boards that have topics, collapsed; the empty boards wait behind a picker. Registered
-Nations open topics and reply on any board; guests read, follow and react. Everything is written by the server (civic
-ops `cb*` in `functions/board.js`); the page only reads.
+Every region's board and a few more, under News and people › Community Board, laid out like a classic forum (phpBB,
+Tweakers) since the 2026-12-14 redesign: an index of boards in categories, a page per board with one-line topic rows,
+and the topic pages. Registered Nations open topics and reply on any board they may read; guests read, follow and
+react. Everything is written by the server (civic ops `cb*` in `functions/board.js`); the page only reads.
+
+## The 2026-12-14 redesign
+
+**The index** (`cbIndex`, `game/parts/js/2026-12-14-board-redesign.js`), category by category, each board one row:
+icon, name, description, sub-boards, Topics, Posts and Last post.
+
+| Category | Boards | Who sees them |
+| --- | --- | --- |
+| General | General discussion (`general`), Suggestions (`suggestions`), Off-topic (`offtopic`), World Assembly Council (`council`), Colloquium Conditorum (a link to its own page) | everyone; the Council's row shows locked to the rest |
+| The Chancery | The Chancery (`chancery`) | everyone sees the row; Club members and Founding Supporters open it |
+| Regions | the player's own region first ("Your region"), then the regions with topics; the rest behind *Show them* | everyone |
+| Staff | Admins & Moderators (`staff`), Ambassadors & Mentors (`ambmentors`) | only those roles |
+
+Each region's icon wears the region's colour from the Assembly's palette (`CHAT_DEL_COLORS`), so a region looks the
+same on the board, in chat and in the Assembly. Above the index: New topic, search, and quick links (New since your
+last visit, Unanswered, Active today, Your topics, Following); below it, *Who is about* and the board in numbers.
+
+**Who may post where** (`cbMay` in `functions/board.js`; the same in `firestore.rules`, `cbShutOk`):
+
+| Board | Reads and posts |
+| --- | --- |
+| `council` | a seat in `councilSeats/{uid}` (Delegates and Envoys) or the Chair (`council/state.ch.id`), and staff |
+| `staff` | admins and moderators |
+| `ambmentors` | Ambassadors (the `amb` claim or `ambassadors/{uid}`), Mentors (`mentors/{uid}`), and staff |
+| `suggestions`, `offtopic` | every Registered Nation, like General discussion |
+
+Refused, the server says `cb_closed`. Mentions on a closed board reach only its readers. Staff move topics between the
+regions and the open boards, never onto a closed one.
+
+**A board's page** (`cbBoardPage`, `#community/<board>`): the trail, the board's header, sub-boards for a region
+(Trade, Diplomacy, War, Help: the topic's kind), Sort by (last post, newest topic, most replies), Show topics from (a
+day, a week, a month, a year), pages of 30, the legend and Jump to board. A row is one line: a state icon (new, read,
+hot at 25 replies, sticky or announcement, locked), the title, who started it, the time of the last reply (who wrote it
+in its title and for screen readers) and the replies. On a phone a row keeps the icon, the title and the replies.
+
+**Keeping it quick**:
+- the index paints from the boards' summaries alone (`cb/{board}` with `lp`, its last post); nothing else is read;
+- this device keeps the summaries (`edictum.cbMeta`) and the first pages of the last 8 boards opened
+  (`edictum.cbPages`), so a board paints at once and the listener only corrects it;
+- one query per page of 30 (`board.page`, plus `board.page-pins` on the first); no per-row presence reads;
+- the next page is fetched when the browser is idle, and a topic when the pointer rests on its row or it takes focus;
+- no new fonts or pictures: one inline SVG icon set, the game's own fonts.
+The board's code stays in the main script rather than a lazy file: it is woven through the bell, the Region page, the
+desks, search and the admin portal, which all need it at once.
+
+`lp {tid, ti, nm, t}` is written with every topic and reply on an open board. Hiding, showing, moving or deleting a
+topic rewrites it from the six newest topics (`lpFix`). The closed boards' summaries never carry it (anyone may read a
+summary), so their rows show the last post only to their members, from one small query kept for two minutes.
 
 **Colloquium Conditorum**, the developer's AMA, is one more board (`cb/colloquium`), with its own page under News and
-people and its own section at the top of the Community Board: each question is a topic and the discussion under it
+people and a row in the General category of the Community Board: each question is a topic and the discussion under it
 replies, written by the same ops, with sessions, votes and official responses on top. See
 [colloquium.md](colloquium.md).
 
@@ -56,8 +103,8 @@ short-message board, `boards/{reg}`, up to 400 characters, unchanged), so each r
 
 | Data | What it holds | Who reads it |
 | --- | --- | --- |
-| `cb/{reg}` | topic and reply counts, last activity, posts today | everyone |
-| `cb/{reg}/posts/{tid}` | a topic; `rv {uid: kind}` reactions; `lr` who replied last | everyone (the Chancery: members) |
+| `cb/{reg}` | topic and reply counts, last activity, posts today, `lp` the last post (open boards only) | everyone |
+| `cb/{reg}/posts/{tid}` | a topic; `rv {uid: kind}` reactions; `lr` who replied last | everyone (the Chancery and the closed boards: their members) |
 | `cb/{reg}/posts/{tid}/posts/{rid}` | a reply; `q` the post it quotes, `rv` | as above |
 | `cbSubs/{tid}` | `{reg, f: {uid: 1 following, 0 muted}}` | server only |
 | `cbWatch/{uid}/t/{tid}` | the player's copy: `{reg, ti, f, n, t, nt, nm, s}` | the player, who may only set `n` to 0 and `s` |
@@ -87,6 +134,12 @@ short-message board, `boards/{reg}`, up to 400 characters, unchanged), so each r
 - `test/board-e2e.mjs` (`npm run test:board`): the whole flow in the browser, from preview and formatting through
   notices, the New line, reactions, quotes and muting, to the signature and staff removing it. Screenshot:
   `test/out/board-following.png`.
-- `test/board-round3-e2e.mjs` (`npm run test:board-round3`): Latest, the picker, filters, rows, a 34-reply thread
+- `test/board-redesign-e2e.mjs` (`npm run test:board-redesign`): the index and its categories, the own region first
+  in its colour, Suggestions from the form, the last post on the index, the device cache, a board of 35 topics in pages
+  of 30, sub-boards, sort and period, quick links, the prefetch, the closed boards (rules and server), and a phone.
+  Screenshots: `test/out/board-redesign-index.png`, `board-redesign-board.png`, `board-redesign-phone.png`.
+- `test/civic.test.mjs`, *Community Board redesign*: the new boards, who may post on each, and `lp` through hide,
+  unhide, move and delete. `test/rules.test.mjs`: the closed boards read only by their members and staff.
+- `test/board-round3-e2e.mjs` (`npm run test:board-round3`): the index and Show them, a board's rows, a 34-reply thread
   (Show earlier, Reply, the bar, the way on), drafts across a reload, the pacing line, the Region page's Board tab, and
   a phone. Screenshots: `test/out/board3-topic.png`, `board3-region.png`, `board3-phone.png`.

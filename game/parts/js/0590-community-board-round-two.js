@@ -207,7 +207,7 @@ function cbSearchBox(){
   const q=CB.sq||'';
   return `<form class="cb-sf" id="cb-sf" role="search"><label class="u-sr" for="cb-sq">Search the boards</label><input class="input" id="cb-sq" type="search" value="${esc(q)}" placeholder="Search every board: words, a nation, a kind…" autocomplete="off"><button class="btn ghost" type="submit">Search</button>${q?'<button type="button" class="linkish small" data-act="cb-sq-no">Clear</button>':''}</form>${q?cbSearchOut():''}`;
 }
-function cbSearchBoards(){return regionsByAvail().filter(R=>!regDisabled(R.id)||(REG&&R.id===REG.id)).map(R=>R.id).concat(CB_GEN.id,cbChancery()?[CB_CH.id]:[]);}
+function cbSearchBoards(){return regionsByAvail().filter(R=>!regDisabled(R.id)||(REG&&R.id===REG.id)).map(R=>R.id).concat(CB_GEN.id,CB_SUG.id,CB_OFF.id,[CB_CH.id,CB_WAC.id,CB_STF.id,CB_AMM.id].filter(cbBoardOk));}
 function cbSearchLoad(){
   const now=Date.now();if(CB.sr&&(CB.sr.busy||now-CB.sr.at<CB_SR_TTL)||!S.db)return;
   const SR=CB.sr={busy:true,at:now,list:[],err:''};
@@ -225,7 +225,7 @@ function cbSearchOut(){
   if(SR.err)return `<p class="err">${esc(SR.err)}</p>`;
   const hits=cbSearchHits(CB.sq),n=hits.length;
   return `<section class="cb-sr" aria-labelledby="cb-sr-h"><h2 class="h3" id="cb-sr-h">${n?`${n} ${n===1?'topic':'topics'} found`:'Nothing found'}</h2><p class="hint">The latest ${CB_SR_N} topics of every board, by their title, opening post, author and kind.</p>
-    ${n?`<ul class="cb-rows">${hits.slice(0,CB_SR_SHOW).map(x=>cbRow(x.reg,x.p).replace('<span class="cb-row-s">',`<span class="cb-row-s"><span class="cb-sr-reg">${esc(cbRegName(x.reg))}</span>`)).join('')}</ul>`:''}</section>`;
+    ${n?cbTable(hits.slice(0,CB_SR_SHOW).map(x=>cbRow(x.reg,x.p,{lt:1,seq:1})).join(''),{lt:1}):''}</section>`;
 }
 
 /* ── the first unread reply ── */
@@ -274,9 +274,10 @@ function cbReplyAs(){
 cbCloseTopic=(f=>function(){CB.ras='';return f.apply(this,arguments);})(cbCloseTopic);
 /* the boards chosen: every open region until the admin picks */
 function cbaRegs(){if(!CBA.regs)CBA.regs=new Set([CB_GEN.id].concat(REGIONS.filter(R=>!regDisabled(R.id)).map(R=>R.id)));return CBA.regs;}
-/* the boards an admin may post on: General discussion, then every region */
-function cbaBoards(){return [CB_GEN].concat(regionsByAvail());}
-function cbaGoLabel(n){return !n?'Choose a board':n===1?'Post on 1 board':n===REGIONS.length+1?`Post on all ${n} boards`:`Post on ${n} boards`;}
+/* the boards an admin may post on: General discussion, Suggestions and Off-topic, then every region */
+function cbaBoards(){return [CB_GEN,CB_SUG,CB_OFF].concat(regionsByAvail());}
+function cbaXtra(r){return r===CB_GEN.id||r===CB_SUG.id||r===CB_OFF.id;}
+function cbaGoLabel(n){return !n?'Choose a board':n===1?'Post on 1 board':n===cbaBoards().length?`Post on all ${n} boards`:`Post on ${n} boards`;}
 function cbaCheck(){
   if(!cbaRegs().size)return 'Choose at least one board.';
   if(CBA.ti.trim().length<3)return 'Give the topic a title of at least three characters.';
@@ -297,7 +298,7 @@ async function cbaLoad(){
   CBA.list=list;CBA.lerr=err;CBA.lbusy=false;if(S.view==='admin-board')render();
 }
 async function cbaSend(){
-  if(CBA.busy)return;const regs=[...cbaRegs()].filter(r=>REG_BY_ID[r]||r===CB_GEN.id),team=cbaTeam();
+  if(CBA.busy)return;const regs=[...cbaRegs()].filter(r=>REG_BY_ID[r]||cbaXtra(r)),team=cbaTeam();
   CBA.busy=true;CBA.err='';render();
   try{const r=await cbCall({op:'cbPost',regs,ti:CBA.ti.trim(),x:CBA.x.trim(),tg:CBA.tg,pn:CBA.pn,lk:CBA.lk,...(team?{as:'team',...cbaSign()}:{})}),ids=r&&r.ids||{};
     CBA.done=cbaBoards().filter(R=>ids[R.id]).map(R=>[R.id,ids[R.id]]);CBA.ti='';CBA.x='';CBA.ask=false;CBA.list=null;cbaLoad();
@@ -308,7 +309,7 @@ async function cbaSend(){
 }
 function cbaView(){
   const head=`<p class="eyebrow">Admin portal</p><h1 class="display">Community boards</h1>
-    <p class="lede">Open a topic on any region’s Community Board or on General discussion, or the same topic on all of them at once. Each board gets a topic of its own, so players answer on their own board. Signed as the Edictum team it needs no nation, carries the staff badge, and any admin can edit it on the board.</p>
+    <p class="lede">Open a topic on any region’s Community Board, on General discussion, Suggestions or Off-topic, or the same topic on all of them at once. Each board gets a topic of its own, so players answer on their own board. Signed as the Edictum team it needs no nation, carries the staff badge, and any admin can edit it on the board.</p>
     <div class="row"><button type="button" class="btn ghost" data-act="go" data-v="community">Open the Community Board</button></div>`;
   if(!S.db)return admShell('admin-board',head+'<div class="info">The boards need a connection. This page works once the game is connected.</div>');
   cbListen();if(!CBA.list&&!CBA.lbusy&&!CBA.lerr)cbaLoad();
@@ -316,7 +317,7 @@ function cbaView(){
   const names=all.filter(R=>regs.has(R.id)).map(R=>R.name),who=team?sg.nm:fullName(S.nation);
   const boards=`<fieldset class="nwe-as cba-regs"><legend class="lbl">Boards</legend>
     <p class="cba-quick"><button type="button" class="linkish small" data-act="cba-pick" data-v="open">General and every open region</button><button type="button" class="linkish small" data-act="cba-pick" data-v="all">Every board</button><button type="button" class="linkish small" data-act="cba-pick" data-v="none">None</button></p>
-    <div class="cba-grid">${all.map(R=>{const k=(CB.meta[R.id]||{}).n||0,md=R.id===CB_GEN.id?'enabled':regMode(R.id);
+    <div class="cba-grid">${all.map(R=>{const k=(CB.meta[R.id]||{}).n||0,md=REG_BY_ID[R.id]?regMode(R.id):'enabled';
       return `<label class="cba-reg" for="cba-r-${R.id}"><input type="checkbox" id="cba-r-${R.id}" name="cba-reg" value="${R.id}"${regs.has(R.id)?' checked':''}><span class="cba-reg-n">${esc(R.name)}${md!=='enabled'?` <span class="chip">${md==='coming_soon'?'Coming soon':'Maintenance'}</span>`:''}</span><span class="hint cba-reg-c">${k} ${k===1?'topic':'topics'}</span></label>`;}).join('')}</div>
     ${all.some(R=>regDisabled(R.id))?'<p class="hint">Players do not see the board of a closed region while it is empty: a topic there shows it to them.</p>':''}</fieldset>`;
   const sign=`<fieldset class="nwe-as cba-as"><legend class="lbl">Post as</legend>
@@ -353,7 +354,7 @@ document.addEventListener('change',e=>{
   if(t.name==='cb-r-as'){CB.ras=t.value==='team'?'team':'nation';render();return;}
   if(t.name==='rmb-as'){S.rmbAs=t.value==='team'?'team':'nation';render();return;}
   if(id.slice(0,4)!=='cba-')return;
-  if(t.name==='cba-reg'&&(REG_BY_ID[t.value]||t.value===CB_GEN.id)){const s=cbaRegs();if(t.checked)s.add(t.value);else s.delete(t.value);CBA.ask=false;render();return;}
+  if(t.name==='cba-reg'&&(REG_BY_ID[t.value]||cbaXtra(t.value))){const s=cbaRegs();if(t.checked)s.add(t.value);else s.delete(t.value);CBA.ask=false;render();return;}
   if(t.name==='cba-as'){CBA.as=t.value==='nation'?'nation':'team';CBA.ask=false;render();return;}
   if(id==='cba-tg'&&CB_TAG[t.value]){CBA.tg=t.value;return;}
   if(id==='cba-pn'||id==='cba-lk'){CBA[id.slice(4)]=t.checked;CBA.ask=false;render();return;}
@@ -363,7 +364,7 @@ document.addEventListener('submit',e=>{if(!e.target||e.target.id!=='cba-f')retur
   const f=document.getElementById(CBA.err?'cba-go':'cba-yes');if(f)try{f.focus({preventScroll:!CBA.ask});}catch(err){}});
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;if(a.slice(0,4)!=='cba-'||!S.isOwner)return;
-  if(a==='cba-pick'){const v=el.dataset.v;CBA.regs=new Set(v==='none'?[]:[CB_GEN.id].concat(REGIONS.filter(R=>v==='all'||!regDisabled(R.id)).map(R=>R.id)));CBA.ask=false;render();return;}
+  if(a==='cba-pick'){const v=el.dataset.v;CBA.regs=new Set(v==='none'?[]:[CB_GEN.id].concat(v==='all'?[CB_SUG.id,CB_OFF.id]:[],REGIONS.filter(R=>v==='all'||!regDisabled(R.id)).map(R=>R.id)));CBA.ask=false;render();return;}
   if(a==='cba-yes'){cbaSend();return;}
   if(a==='cba-no'){CBA.ask=false;render();const g=document.getElementById('cba-go');if(g)try{g.focus({preventScroll:true});}catch(err){}return;}
   if(a==='cba-open'){e.preventDefault();const reg=el.dataset.reg,t=el.dataset.t;if(!cbBoardOk(reg)||!CB_ID.test(t))return;cbOpenSet().add(reg);CB.pend=[reg,t];go('community');window.scrollTo(0,0);return;}
