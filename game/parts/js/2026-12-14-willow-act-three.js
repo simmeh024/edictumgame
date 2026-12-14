@@ -8,10 +8,11 @@
      nation's in the region (n.wst {to, t}, shared). The other nation accepts by offering back. Once both point at each
      other, each game, once, adds Happiness +2, the Twinned streets stamp for Customise and a line on the nation page
      (n.wst.ok, n.wst.k: the stamp stays, whatever follows);
-   · the story finished (n.wsf, shared, set by the engine): a line in the region's chat for WS_LINE_DAYS, drawn by
-     every player's game from the records it already reads, like the Conservatory's premieres. Nothing is written for it.
+   · the story finished (n.wsf, shared, set by the engine): once the record is saved, the game asks the server for a
+     system line in the region's chat (functions/regionchat.js, rcWillow, sys 'ws3'), a line like the welcome of a new
+     nation that lasts as every line does.
    The Willow Street office (OFC_GIFT_SETS.willow) and the Music hall anthem style (anCvWhy) open with wsAct3Done(n). */
-const WS_LINE_DAYS=3,WS_TWIN_FX={happy:2},WS_XK=17,WS_TK=21;
+const WS_TWIN_FX={happy:2},WS_XK=17,WS_TK=21;
 
 /* the shared records of other nations are believed only in their proper shape */
 NORM_HOOKS.push((n,d)=>{
@@ -181,31 +182,39 @@ document.addEventListener('click',e=>{
   if(a==='ws-tw-no'){try{const no=JSON.parse(localStorage.getItem('ed-wstw-no')||'{}')||{};no[b.dataset.id]=+b.dataset.t;localStorage.setItem('ed-wstw-no',JSON.stringify(no));}catch(x){}quietRender();return;}
 });
 
-/* ── the region is told: a line in its chat when a nation of it finishes the story ── */
-let WS_RL={k:'',v:[]};
-function wsDoneLines(now){
-  const k=Math.floor(now/60000)+'#'+(typeof dspSig==='function'?dspSig():'');if(WS_RL.k===k)return WS_RL.v;const out=[];
-  try{for(const x of allNations()){if(!x||x.npc||!x.n||x.n.npc)continue;const t=x.n.wsf;if(!Number.isInteger(t)||t>now||now-t>WS_LINE_DAYS*DAY)continue;
-    let a=0;for(let m=x.n.wsm||0;m;m&=m-1)a++;
-    out.push({id:'ws3-'+x.id+'-'+t,t,sys:'ws3',a:x.me?myId():x.id,nm:x.n.name,ans:a});}}catch(e){}
-  out.sort((p,q)=>p.t-q.t);WS_RL={k,v:out};return out;
+/* ── the region is told: a system line in its chat when a nation of it finishes the story ──
+   The game asks once, after a save that holds n.wsf (localStorage edictum.rgc.ws3.<uid>, the time the story ended);
+   the server checks the record and writes the line, or answers why not (functions/regionchat.js, rcWillow). A refusal
+   is final; a lost connection tries again at a save a minute or more later. */
+const WS_ASK_AGE=7*DAY;
+function wsChatAsk(){
+  try{
+    const n=S.nation,me=S.uid,now=Date.now();
+    if(!n||!me||S.mode!=='world'||OBS||PV||!S.db||RGC.ws3Busy||now-(RGC.ws3At||0)<60000||!wsAct3Done(n)||now-n.wsf>WS_ASK_AGE)return;
+    const k='edictum.rgc.ws3.'+me;if(rgcLS(k)===String(n.wsf))return;
+    RGC.ws3Busy=true;RGC.ws3At=now;const f=n.wsf;
+    rgcCivic({op:'rcWillow'}).then(()=>rgcLS(k,f),e=>{if(e&&e.details&&e.details.code)rgcLS(k,f);}).finally(()=>{RGC.ws3Busy=false;});
+  }catch(e){RGC.ws3Busy=false;}
 }
-gmChatMix=(f=>function(list){
-  const L=f.apply(this,arguments);
-  try{if(!Array.isArray(L)||!S.nation||(typeof rgcAway==='function'&&rgcAway()))return L;const P=wsDoneLines(Date.now());if(!P.length)return L;
-    const floor=L.length>=RGC_SHOW&&L[0]?L[0].t:0,out=L.filter(m=>!(m&&m.sys==='ws3'));
-    for(const m of P){if(m.t<floor)continue;const i=out.findIndex(y=>y&&y.t>m.t);out.splice(i<0?out.length:i,0,m);}
-    return out;}catch(e){return L;}
-})(gmChatMix);
-function wsDoneLine(m){
-  const me=myId(),X=m.a===me?{n:S.nation}:findNation(m.a),nm=X&&X.n?X.n.name:m.nm||'A nation',when=`${fmtDate(m.t)}, ${fmtTime(m.t)}`;
-  const who=m.a===me?`<b>${esc(nm)}</b>`:`<button type="button" class="linkish rgc-nm" data-act="visit" data-id="${esc(m.a)}">${esc(nm)}</button>`;
-  let fl='';try{fl=X&&X.n?flagSVG(X.n.flag,'Flag of '+nm):'';}catch(e){}
-  const ans=Number.isInteger(m.ans)&&m.ans>0?`, with ${m.ans===WS_N?'every one of the twenty-four letters':fmt0(m.ans)+' of twenty-four letters'} answered`:'';
-  return `<li class="rgc-l rgc-sys ws3-done${RGC.goto===m.id?' flash':''}" data-id="${esc(m.id)}"><p class="rgc-sh"><span>Letters from Willow Street · Act III</span><time datetime="${new Date(m.t).toISOString()}" title="${esc(when)}">${esc(fmtTime(m.t))}</time></p>`
-    +`<div class="rgc-sw"><span class="mflag sm">${fl}</span><p class="rgc-x rgc-sx">${who} has read the last letter from Willow Street${ans}. The street’s file is closed.</p></div></li>`;
+window.addEventListener('edictum:saved',()=>setTimeout(wsChatAsk,0));
+/* the line as the chat reads it (sys 'ws3', ans: the letters answered) and draws it: as the welcome of a new nation,
+   its flag, its name and the words, with the same menu (react, report; the nation itself and staff remove it) */
+rgcLineOf=(f=>function(d,w){const o=f.apply(this,arguments);try{const v=d.data()||{};
+  if(!w&&v.sys==='ws3'&&!o.sys){o.sys='ws3';o.ans=Number.isInteger(v.ans)&&v.ans>=0&&v.ans<=WS_N?v.ans:-1;}}catch(e){}return o;})(rgcLineOf);
+function wsChatLine(m,by,me,mod){
+  const i=esc(m.id),x=by&&by.get(m.a),mine=m.a===me,nm=x?x.n.name:m.nm,when=`${fmtDate(m.t)}, ${fmtTime(m.t)}`,sf=!x&&rgcFl(m)?rgwFlag(rgcFl(m),nm):'';
+  const who=x&&!x.npc&&!mine?`<button type="button" class="linkish rgc-nm" data-act="visit" data-id="${esc(m.a)}">${esc(nm)}</button>`:`<b class="rgc-nm">${esc(nm)}</b>`;
+  const ans=m.ans>=0?`, with ${fmt0(m.ans)} of ${WS_N} letters answered`:'';
+  const open=RGC.menu===m.id,myRx=m.rv&&m.rv[me]||'';
+  const items=(!OBS?`<div class="rgc-rxp" role="group" aria-label="React">${RGC_RX.map(([k,e,l])=>`<button type="button" role="menuitem" data-rgc="react" data-id="${i}" data-k="${k}" aria-pressed="${myRx===k}" aria-label="${esc(l)}" title="${esc(l)}">${e}</button>`).join('')}</div>`:'')
+    +(!mine&&!OBS?`<button type="button" role="menuitem" data-rgc="report" data-id="${i}">Report to the moderators</button>`:'')
+    +(mine||mod?`<button type="button" role="menuitem" class="rgc-danger" data-rgc="del-ask" data-id="${i}">${mine?'Delete':'Remove the line'}</button>`:'');
+  const menu=items?`<div class="rgc-mw"><button type="button" class="rgc-more" data-rgc="menu" data-id="${i}" aria-expanded="${open}" aria-haspopup="menu" aria-label="Options for the line about ${esc(nm)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor"/></svg></button>${open?`<div class="rgc-menu" role="menu">${items}</div>`:''}</div>`:'';
+  return `<li class="rgc-l rgc-sys${mine?' me':''}${RGC.goto===m.id?' flash':''}" data-id="${i}"><p class="rgc-sh"><span>Letters from Willow Street</span><time datetime="${new Date(m.t).toISOString()}" title="${esc(when)}">${esc(fmtTime(m.t))}</time></p>`
+    +`<div class="rgc-sw"><span class="mflag sm${x||sf?'':' rgc-nofl'}">${x?rgcFlagSVG(x.n.flag,'Flag of '+nm):sf}</span><p class="rgc-x rgc-sx">${who} has read the last letter from Willow Street${ans}.</p>${menu}</div>`
+    +`${rgcRxs(m,me)}${RGC.ask&&RGC.ask.id===m.id?rgcAsk(m,nm,mine):''}</li>`;
 }
-rgcLine=(f=>function(m){if(m&&m.sys==='ws3')return wsDoneLine(m);return f.apply(this,arguments);})(rgcLine);
+rgcLine=(f=>function(m,run,by,me,mod){if(m&&m.sys==='ws3')return wsChatLine(m,by,me,mod);return f.apply(this,arguments);})(rgcLine);
 
 /* ── the Act III keepsakes: a "Delivered, late" stamp, an envelope for the flag, a blue-black ink accent, franking
    marks, a postmark round the motto, an airmail frame, the title "the Unforgotten" and a pillar box by the capital;
@@ -246,7 +255,7 @@ UNLOCK_SOURCES.push({earned:n=>n&&n.wst&&n.wst.k===1?['s-twinned']:[],
   how:id=>id==='s-twinned'?`Twin your Willow Street with another nation’s: an answer to letter ${roman(WS_TK+1)} from Willow Street offers it, and any nation may accept an offer.`:null});
 
 /* the browser tests' window into it */
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.WS3=()=>({WS_ACT2,WS_LAND3,WS_LAND_OK,WS_TWIN_FX,WSX,wsAct3Done,wsDoneAt,wsCrossDue,wsEdge,wsCrossings,wsCrossSet,wsTwinDue,wsTwinOf,wsTwinOffers,wsTwinSend,wsTwinSettle,wsDoneLines,wsActsHTML,wsVoiceOf,wsAddr,
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.WS3=()=>({WS_ACT2,WS_LAND3,WS_LAND_OK,WS_TWIN_FX,WSX,wsAct3Done,wsDoneAt,wsCrossDue,wsEdge,wsCrossings,wsCrossSet,wsTwinDue,wsTwinOf,wsTwinOffers,wsTwinSend,wsTwinSettle,wsChatAsk,wsChatLine,chatLine:(...a)=>rgcLine(...a),wsActsHTML,wsVoiceOf,wsAddr,
   art:()=>({stamp:czStampArt,emblem:czEmblemSVG,pat:czPatSVG,framed:czFramed,pin:pnSVG,flag:flagSVG}),unlocksOf,office:n=>typeof OFC_GIFT_SETS!=='undefined'&&!!OFC_GIFT_SETS.willow&&!!OFC_GIFT_SETS.willow.has(n),anWhy:(n,st)=>typeof anCvWhy==='function'?anCvWhy(st,n):null});}catch(e){}
 
 /* ───────── Letters from Willow Street, Act III: numbered after every edict before them ─────────

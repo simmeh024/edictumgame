@@ -144,7 +144,7 @@ const line = (x, max) => typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f
 /* the same words, however they are spaced or capitalised, for the repeat check */
 const sameKey = x => line(x, RC_TEXT).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
-export const RC_OPS = ['rcPost', 'rcDelete', 'rcMute', 'rcUnmute', 'rcReact', 'rcHello', 'rcCast', 'rcUncast', 'rcAskUp'];
+export const RC_OPS = ['rcPost', 'rcDelete', 'rcMute', 'rcUnmute', 'rcReact', 'rcHello', 'rcCast', 'rcUncast', 'rcAskUp', 'rcWillow'];
 /* questions from nations in their first week (see the header) */
 export const RC_ASK_AGE = 7 * 86400000, RC_ASK_DAY = 3, RC_ASK_WAIT = 15 * 60000, RC_ASK_UP_MAX = 86400000;
 export const RC_MN = 5, RC_REACT = ['hear', 'ha', 'bravo', 'shame', 'fire', 'love', 'wow', 'hmm', 'sad', 'angry', 'hundred', 'thanks', 'eyes', 'salute'], RC_RV_MAX = 300;
@@ -578,6 +578,37 @@ async function rcHello(db, who, d, regions) {
   return out;
 }
 
+/* "X has read the last letter from Willow Street, with N of 24 letters answered.": a system line like the welcome, written
+   once for a nation that has finished the citizens' story Letters from Willow Street (its shared record's wsf, the time
+   the story ended, after RC_WS3_FROM and within the last RC_WS3_AGE; wsm, the letters answered, one bit each). The line's
+   id is ws3-{uid}, so it is written once in a region whatever the game asks; never for an account silenced in the chat.
+   It lasts as every line does (RC_KEEP). Otherwise {ok: true, skip} and no line, so the game asks no more. */
+export const RC_WS3_FROM = Date.UTC(2026, 11, 14), RC_WS3_AGE = 7 * 86400000, RC_WS3_N = 24;
+export const rcWillowText = (nm, ans) => `${nm} has read the last letter from Willow Street, with ${ans} of ${RC_WS3_N} letters answered.`;
+async function rcWillow(db, who, d, regions) {
+  const flagsPut = [];
+  const out = await db.runTransaction(async tx => {
+    flagsPut.length = 0;
+    const e = await eligibility(tx, who, { linked: false }), now = Date.now();
+    const reg = e.n.reg || e.saved.get('reg') || '', nm = line(e.saved.get('name'), 80), t = e.n.wsf;
+    if (!regions.has(reg) || !nm) return { ok: true, skip: 'region' };
+    if (!Number.isInteger(t) || t < RC_WS3_FROM || t > now + 60000) return { ok: true, skip: 'story' };
+    if (now - t > RC_WS3_AGE) return { ok: true, skip: 'old' };
+    const ref = db.doc('rchat/' + reg + '/chat/ws3-' + who.uid);
+    const [ls, ms] = await tx.getAll(ref, db.doc('rcMute/' + who.uid));
+    if (ls.exists) return { ok: true, skip: 'done' };
+    if (rcSilence(ms.exists ? ms.data() : null, now)) return { ok: true, skip: 'silenced' };
+    let ans = 0;
+    for (let m = Number.isInteger(e.n.wsm) && e.n.wsm > 0 ? e.n.wsm % 2 ** RC_WS3_N : 0; m; m = Math.floor(m / 2)) ans += m % 2;
+    const fl = rcFlagOf(e.n), fk = rcFlagKey(fl);
+    rcFlagPut(tx, db, fl, flagsPut);
+    tx.create(ref, { a: who.uid, nm, x: rcWillowText(nm, ans), t: now, exp: Timestamp.fromMillis(now + RC_KEEP), sys: 'ws3', ans, ...(fk ? { fk } : {}) });
+    return { ok: true, id: ref.id, reg, t: now };
+  });
+  rcFlagSeen(flagsPut);
+  return out;
+}
+
 /* a newcomer's question no one has answered in RC_ASK_WAIT goes up to the world chat: any nation of its region may ask
    for it (the asker's game does, and the others' a little later, in case the asker has gone); the first does it, the
    rest are told it is done. Not for a question answered, gone, older than RC_ASK_UP_MAX, or whose asker is silenced */
@@ -654,7 +685,7 @@ async function rcUncast(db, who, d, regions) {
   return { ok: true, removed: lines.length };
 }
 
-const OPS = { rcPost, rcDelete, rcMute, rcUnmute, rcReact, rcHello, rcCast, rcUncast, rcAskUp };
+const OPS = { rcPost, rcDelete, rcMute, rcUnmute, rcReact, rcHello, rcCast, rcUncast, rcAskUp, rcWillow };
 export async function regionChat(db, who, d, regions) {
   return OPS[d.op](db, await withSeat(db, who, d), d, regions);
 }

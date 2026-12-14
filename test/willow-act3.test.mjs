@@ -14,7 +14,7 @@ const DAY=864e5,FROM=Date.UTC(2026,11,14),J=x=>JSON.parse(JSON.stringify(x));
 
 /* the part in a small world: a strip of seven hexes, 0 and 6 at sea, 1 to 3 ours, 4 and 5 our neighbour's */
 function world(over={}){
-  const hooks={norm:[],click:[],top:[],tip:[],layers:[],sources:[],ivl:[],clicks:[]};
+  const hooks={norm:[],click:[],top:[],tip:[],layers:[],sources:[],ivl:[],clicks:[],win:{},civic:[]};
   const me={id:'me',me:true,n:{name:'Testoria',capital:'Port Test',log:[],s:{happy:50}}},nb={id:'nb1',n:{name:'Vasconia',capital:'Vasco'}},npc={id:'npc1',npc:true,n:{name:'Bot',npc:true}};
   const nations=[me,nb,npc,...(over.more||[])];
   const nbr=new Int32Array(7*6);for(let c=0;c<7;c++){nbr.fill(c,c*6,c*6+6);if(c>0)nbr[c*6]=c-1;if(c<6)nbr[c*6+1]=c+1;}
@@ -23,12 +23,12 @@ function world(over={}){
   ctx.H=hooks;ctx.T=T;ctx.NATIONS=nations;
   vm.runInContext(`
     const DAY=${DAY},WS_ACT2=16,WS_N=24,WS_LAND3=12,WS_LAND_OK=new Set([0,12]),WS_ACT3_FROM=${FROM},NEAR_Z=3,RGC_SHOW=60,OBS=false,PV=false;
-    const MAP={nbr:${'['+[...nbr].join(',')+']'}};const S={nation:NATIONS[0].n,mode:'world',view:'issues',visit:null};
+    const MAP={nbr:${'['+[...nbr].join(',')+']'}};const S={nation:NATIONS[0].n,mode:'world',view:'issues',visit:null,uid:'',db:null};
     const NORM_HOOKS=H.norm,MAP_CLICK=H.click,MAP_PANEL_TOP=H.top,MAP_TIP=H.tip,MAP_LAYERS=H.layers,UNLOCK_SOURCES=H.sources,CZ_FR={},RGC={goto:''};let czSeq=0;
     const toasts=[],commits=[];function toast(m){toasts.push(m);}function commit(n){commits.push(n);S.nation=n;NATIONS[0].n=n;T.list[0].n=n;}
     const clone=o=>JSON.parse(JSON.stringify(o)),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),esc=s=>String(s),fmt0=v=>String(v);
     function setInterval(f){H.ivl.push(f);}function setTimeout(f){f();}const localStorage={m:{},getItem(k){return this.m[k]||null;},setItem(k,v){this.m[k]=String(v);}};
-    const document={addEventListener(t,f){H.clicks.push(f);},getElementById(){return null;}},window={};
+    const document={addEventListener(t,f){H.clicks.push(f);},getElementById(){return null;}},window={addEventListener(t,f){(H.win[t]=H.win[t]||[]).push(f);}};
     function myId(){return 'me';}function territory(){return T;}function allNations(){return NATIONS;}function findNation(id){return NATIONS.find(x=>x.id===id)||null;}
     function landName(c){return 'Hex '+c;}function cellOf(){return 2;}function centerMain(){}function go(v){S.view=v;}function redrawMaps(){}function updateMapPanel(){}function quietRender(){}
     function roman(n){return ['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI','XXII','XXIII','XXIV'][n];}
@@ -39,11 +39,13 @@ function world(over={}){
     function wsDoneAt(){return 0;}function wsVoiceOf(){return null;}function wsAddr(){return [];}function wsPush(a,b){H.pushed=[a,b];}
     function logLine(l,n){return 'old';}function wsStrip(n){return '<section class="ws-strip"><p>strip</p></section>';}function issuesView(){return '<div class="issue-meta"></div>';}
     function resultView(){return '<div class="ws-out"><p>out</p></div>';}function visitView(){return '<div class="nation-grid vs-top"></div>';}
-    function gmChatMix(L){return L;}function rgcLine(m){return 'line';}
+    function gmChatMix(L){return L;}function rgcLine(m){return 'line';}function rgcLineOf(d,w){return {id:d.id,sys:''};}const RGC_RX=[['up','👍','Agree']];
+    function rgcFl(){return '';}function rgwFlag(){return '';}function rgcFlagSVG(){return '<svg class="fl"></svg>';}function rgcRxs(){return '<rx/>';}function rgcAsk(){return '<ask/>';}
+    function rgcLS(k,v){if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);return null;}function rgcCivic(d){H.civic.push(d);return Promise.resolve({ok:true});}
     function czStampArt(){return '';}function czEmblemSVG(){return '';}function czPatSVG(){return '';}function czFrameArt(){return ['',''];}function pnSVG(){return '<svg></svg>';}function czSil(){return '<path/>';}function cz(n){return {pn:n.pin||''};}
     ${PART}
-    this.G={S,T,MAP,toasts,commits,localStorage,setWs:w=>{wsState=w;},logLine,wsStrip,issuesView,resultView,visitView,gmChatMix,rgcLine,czStampArt,czEmblemSVG,czPatSVG,czFrameArt,pnSVG,CZ_FR,
-      WSX,wsEdge,wsCrossings,wsCrossSet,wsCrossDue,wsTwinDue,wsTwinOf,wsTwinOffers,wsTwinSend,wsTwinSettle,wsDoneLines,wsDoneLine,wsActsHTML,WS_LINE_DAYS,WS_TWIN_FX};`,ctx);
+    this.G={S,T,MAP,toasts,commits,localStorage,setWs:w=>{wsState=w;},logLine,wsStrip,issuesView,resultView,visitView,gmChatMix,rgcLine,rgcLineOf,RGC,czStampArt,czEmblemSVG,czPatSVG,czFrameArt,pnSVG,CZ_FR,
+      WSX,wsEdge,wsCrossings,wsCrossSet,wsCrossDue,wsTwinDue,wsTwinOf,wsTwinOffers,wsTwinSend,wsTwinSettle,wsChatAsk,wsChatLine,wsActsHTML,WS_TWIN_FX};`,ctx);
   return Object.assign(ctx.G,{H:hooks,me,nb,npc,nations});
 }
 const story=(n,x)=>({v:1,e:1400,c:Array.from({length:n},()=>({o:0})),x});
@@ -147,15 +149,36 @@ test('an offer reaches a nation that has not read letter XXII: accept, or not no
   G.wsTwinSettle();assert.equal(G.S.nation.s.happy,52);assert.deepEqual(J(G.wsTwinOffers(G.S.nation)),[],'answered');
 });
 
-test('the region is told for three days when one of its nations finishes the story, in a line of its own',()=>{
+test('the region is told in a system line of its chat, written by the server once the finished story is saved, drawn as the welcome of a new nation',()=>{
   const G=world(),now=Date.now();
-  G.nb.n={...G.nb.n,wsf:now-DAY,wsm:2**24-1-2-4};G.npc.n.wsf=now-DAY;
-  let L=G.wsDoneLines(now);assert.deepEqual(J(L.map(m=>[m.a,m.ans])),[['nb1',22]]);
-  const line=G.wsDoneLine(L[0]);assert.match(line,/Letters from Willow Street · Act III/);assert.match(line,/data-act="visit" data-id="nb1">Vasconia<\/button> has read the last letter from Willow Street, with 22 of twenty-four letters answered/);
-  G.nb.n.wsm=2**24-1;assert.match(G.wsDoneLine({...L[0],ans:24}),/every one of the twenty-four letters answered/);
-  assert.equal(G.rgcLine({sys:'ws3',...L[0]}),G.wsDoneLine({sys:'ws3',...L[0]}));assert.equal(G.rgcLine({sys:'x'}),'line');
-  /* mixed in by time, after the region's own lines */
-  const mixed=G.gmChatMix([{t:now-2*DAY,id:'a'},{t:now,id:'b'}]);assert.deepEqual(J(mixed.map(m=>m.id)),['a',L[0].id,'b']);
-  /* three days, then gone */
-  assert.equal(G.wsDoneLines(now+3*DAY+60000).length,0);
+  /* read: sys 'ws3' and the letters answered, from a region's chat only */
+  const doc=v=>({id:'ws3-nb1',data:()=>v});
+  assert.deepEqual(J(G.rgcLineOf(doc({sys:'ws3',ans:22}),false)),{id:'ws3-nb1',sys:'ws3',ans:22});
+  assert.equal(G.rgcLineOf(doc({sys:'ws3',ans:99}),false).ans,-1);assert.equal(G.rgcLineOf(doc({sys:'ws3',ans:22}),'world').sys,'');
+  /* drawn: the flag, the name opening its page, the words; no card of its own */
+  const by=new Map([['nb1',G.nb]]),m={id:'ws3-nb1',a:'nb1',nm:'Vasconia',t:now,sys:'ws3',ans:22};
+  const line=G.wsChatLine(m,by,'me',false);
+  assert.match(line,/^<li class="rgc-l rgc-sys" data-id="ws3-nb1"><p class="rgc-sh"><span>Letters from Willow Street<\/span>/);
+  assert.match(line,/data-act="visit" data-id="nb1">Vasconia<\/button> has read the last letter from Willow Street, with 22 of 24 letters answered\.<\/p>/);
+  assert.match(line,/data-rgc="menu" data-id="ws3-nb1" aria-expanded="false"/);
+  G.RGC.menu='ws3-nb1';const opened=G.wsChatLine(m,by,'me',false);
+  assert.match(opened,/data-rgc="report"/);assert.match(opened,/data-rgc="react"/);assert.doesNotMatch(opened,/del-ask/,'only the nation itself and staff remove it');
+  assert.match(G.wsChatLine(m,by,'me',true),/Remove the line/);
+  const own=G.wsChatLine({...m,a:'me'},new Map(),'me',false);assert.match(own,/<b class="rgc-nm">Vasconia<\/b> has read/);assert.match(own,/>Delete</);assert.doesNotMatch(own,/data-rgc="report"/);
+  G.RGC.menu='';
+  assert.doesNotMatch(G.wsChatLine({...m,ans:-1},by,'me',false),/letters answered/);
+  assert.equal(G.rgcLine(m,false,by,'me',false),line);assert.equal(G.rgcLine({sys:'x'}),'line');
+  assert.ok(!/ws3-done/.test(CSS),'no styles of its own');
+});
+
+test('the game asks the server for the line once: after a save that holds the finished story, within a week of it',async()=>{
+  const G=world(),now=Date.now(),saved=()=>{for(const f of G.H.win['edictum:saved']||[])f();};
+  G.S.uid='me';G.S.db={};
+  saved();assert.deepEqual(J(G.H.civic),[],'the story is not finished');
+  G.S.nation.wsf=now-8*DAY;saved();assert.deepEqual(J(G.H.civic),[],'finished more than a week ago');
+  G.S.nation.wsf=now-60000;saved();assert.deepEqual(J(G.H.civic),[{op:'rcWillow'}]);
+  await new Promise(r=>setImmediate(r));
+  assert.equal(G.localStorage.getItem('edictum.rgc.ws3.me'),String(G.S.nation.wsf),'answered: asked no more');
+  G.RGC.ws3At=0;saved();assert.equal(G.H.civic.length,1);
+  G.S.mode='local';G.localStorage.m={};G.RGC.ws3At=0;saved();assert.equal(G.H.civic.length,1,'only in the world');
 });

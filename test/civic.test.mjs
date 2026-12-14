@@ -1585,6 +1585,34 @@ test('Region chat welcome: a nation founded in the last hour is welcomed once in
   const b=await player();await db.doc('bans/'+b.uid).set({t:Date.now()});await rejects(civic(b,{op:'rcHello'}),'banned');
 });
 
+test('Region chat, Letters from Willow Street: a nation that finished the story in the last week is named once in its region’s chat, a system line like the welcome',async()=>{
+  const g=await player(),now=Date.now();
+  // the story not finished, or finished before Act III existed: nothing
+  assert.deepEqual(await civic(g,{op:'rcWillow'}),{ok:true,skip:'story'});
+  await record(g,{wsf:Date.UTC(2026,11,13),wsm:7});assert.deepEqual(await civic(g,{op:'rcWillow'}),{ok:true,skip:'story'});
+  await record(g,{wsf:now+3600000});assert.deepEqual(await civic(g,{op:'rcWillow'}),{ok:true,skip:'story'},'a time to come');
+  // finished: 22 of 24 answered (wsm, a bit a letter)
+  await record(g,{wsf:now-60000,wsm:2**24-1-2-4,flag:{c:['#123456','#fedcba'],p:'v2'}});
+  const h=await civic(g,{op:'rcWillow',reg:'frostmarch',nm:'Forged',x:'Forged words',ans:24});
+  assert.equal(h.ok,true);assert.equal(h.reg,'meridian');assert.equal(h.id,'ws3-'+g.uid);
+  const line=(await db.doc('rchat/meridian/chat/'+h.id).get()).data();
+  assert.equal(line.a,g.uid);assert.equal(line.nm,g.uid);assert.equal(line.sys,'ws3');assert.equal(line.ans,22);
+  assert.equal(line.x,g.uid+' has read the last letter from Willow Street, with 22 of 24 letters answered.');
+  assert.deepEqual(await lineFlag(line),{c:['#123456','#fedcba'],p:'v2'});
+  assert.ok(line.t>=now-60000&&line.exp.toMillis()>Date.now()+29*DAY,'it lasts as every line does');assert.equal(line.st,undefined);assert.equal(line.tm,undefined);
+  // once
+  assert.deepEqual(await civic(g,{op:'rcWillow'}),{ok:true,skip:'done'});
+  assert.equal((await db.collection('rchat/meridian/chat').where('a','==',g.uid).get()).size,1);
+  assert.equal((await db.doc('rcPace/'+g.uid).get()).exists,false,'no line of the player’s own: their pacing is untouched');
+  // finished more than a week ago, or silenced: nothing
+  const o=await player();await record(o,{wsf:now-8*DAY,wsm:1});assert.deepEqual(await civic(o,{op:'rcWillow'}),{ok:true,skip:'old'});
+  const s=await player();await record(s,{wsf:now-60000,wsm:1});await db.doc('rcMute/'+s.uid).set({until:Date.now()+3600000,why:'spam',by:'x',t:Date.now()});
+  assert.deepEqual(await civic(s,{op:'rcWillow'}),{ok:true,skip:'silenced'});
+  // a nation is needed, and a banned one gets nothing
+  const none=await sign('signUp',{});await rejects(civic(none,{op:'rcWillow'}),'nation_required');
+  const b=await player();await record(b,{wsf:now-60000,wsm:1});await db.doc('bans/'+b.uid).set({t:Date.now()});await rejects(civic(b,{op:'rcWillow'}),'banned');
+});
+
 test('Region chat questions: a nation in its first week asks the region, three a day; an answer counts on it; one unanswered for 15 minutes goes up to the world chat once, with a pointer for the ambassadors',async()=>{
   const n=await player(),v=await player(true,true),w=await player(true,true),far=await player(true,true,'frostmarch');
   const nap=()=>new Promise(r=>setTimeout(r,1700)),L=async(reg,id)=>(await db.doc(`rchat/${reg}/chat/${id}`).get()).data();

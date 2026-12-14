@@ -24,8 +24,5 @@
 .ws-tw select{min-width:0;max-width:100%;flex:1 1 180px}
 .ws-twin-line{margin:6px 0 12px;font-style:italic}
 .ws-xp .err{margin:6px 0}
-.rgc-l.ws3-done .rgc-sh span{color:#8b6d1e}
-:root[data-theme="dark"] .rgc-l.ws3-done .rgc-sh span{color:#e2c46a}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rgc-l.ws3-done .rgc-sh span{color:#e2c46a}}
 /* three acts of dots: on a phone the third group goes to the next line instead of past the edge */
 .ws-dots{flex:0 1 auto;flex-wrap:wrap;row-gap:6px;max-width:100%}

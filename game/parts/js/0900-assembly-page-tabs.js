@@ -199,7 +199,7 @@ function rgcHear(reg,qs,wide){
      line of ours with the same words */
   if(RGC.pend.length){const ids=new Set(RGC.list.map(m=>m.id));RGC.pend=RGC.pend.filter(p=>p.id?!ids.has(p.id):!RGC.list.some(m=>m.a===me&&!m.sys&&m.x===p.x&&!!m.im===!!p.im&&m.t>p.top));}
   rgcNamed(fresh);rgcCastNote(fresh);
-  if(RGC.open&&!document.hidden&&rgcTab()==='region'){rgcSeen();if(fresh.length){const m=fresh[fresh.length-1],l=document.getElementById('rgc-live');if(l)l.textContent=m.sys==='found'||m.sys==='ct'?m.x:`${rgcName(m)}: ${m.im?'(a picture) ':''}${m.x}`;}}
+  if(RGC.open&&!document.hidden&&rgcTab()==='region'){rgcSeen();if(fresh.length){const m=fresh[fresh.length-1],l=document.getElementById('rgc-live');if(l)l.textContent=m.sys==='found'||m.sys==='ct'||m.sys==='ws3'?m.x:`${rgcName(m)}: ${m.im?'(a picture) ':''}${m.x}`;}}
   rgcBadge();rgcPaint();
 }
 /* the world chat's listener, beside the region's: on while the chat is and the player has not turned the World tab off
@@ -1615,7 +1615,7 @@ function acxLogHTML(){
   const sil=new Set((ACX.mutes||[]).map(x=>x.uid));let day='';
   return ACX.list.map(m=>{
     const k=rgcDay(m.t),d=k!==day?(day=k,`<li class="acx-day" role="separator">${esc(rgcDayWords(m.t))}</li>`):'',staff=m.tm||!!m.st,ask=ACX.ask&&ACX.ask.id===m.id,all=m.sys==='all';
-    const pill=m.sys==='found'?' <span class="chip acx-sys">Welcome line</span>':m.sys==='wac'?' <span class="chip acx-sys acx-cast-chip">System · Council</span>':m.sys==='ct'?' <span class="chip acx-sys acx-cast-chip">System · Certamen</span>':m.sys==='mile'?' <span class="chip acx-sys acx-cast-chip">System · Milestone</span>':all?' <span class="chip acx-sys acx-cast-chip">System · To every region</span>':m.tm?` <span class="staff-pill rgc-pill${m.st==='mod'?' mod':''}" title="${esc(m.wn?'Posted by '+m.wn:'Edictum team')}">${m.st==='mod'?'MOD':m.st==='admin'?'DEV':'TEAM'}</span>${m.wn?` <span class="hint">by ${esc(m.wn)}</span>`:''}`:m.st==='mod'?' '+MOD_PILL:m.st==='admin'?' <span class="staff-pill rgc-pill">Staff</span>':'';
+    const pill=m.sys==='found'?' <span class="chip acx-sys">Welcome line</span>':m.sys==='ws3'?' <span class="chip acx-sys">Willow Street line</span>':m.sys==='wac'?' <span class="chip acx-sys acx-cast-chip">System · Council</span>':m.sys==='ct'?' <span class="chip acx-sys acx-cast-chip">System · Certamen</span>':m.sys==='mile'?' <span class="chip acx-sys acx-cast-chip">System · Milestone</span>':all?' <span class="chip acx-sys acx-cast-chip">System · To every region</span>':m.tm?` <span class="staff-pill rgc-pill${m.st==='mod'?' mod':''}" title="${esc(m.wn?'Posted by '+m.wn:'Edictum team')}">${m.st==='mod'?'MOD':m.st==='admin'?'DEV':'TEAM'}</span>${m.wn?` <span class="hint">by ${esc(m.wn)}</span>`:''}`:m.st==='mod'?' '+MOD_PILL:m.st==='admin'?' <span class="staff-pill rgc-pill">Staff</span>':'';
     /* a system message is removed from this region alone or, with its own question, from every region */
     const acts=ask&&ACX.ask.all?`<button type="button" class="btn danger small" data-act="acx-uncast-yes" data-id="${esc(m.id)}">Remove everywhere</button><button type="button" class="btn ghost small" data-act="acx-ask-no">Keep</button>`
       :ask?`<button type="button" class="btn danger small" data-act="acx-del-yes" data-id="${esc(m.id)}">Remove it</button><button type="button" class="btn ghost small" data-act="acx-ask-no">Keep</button>`
