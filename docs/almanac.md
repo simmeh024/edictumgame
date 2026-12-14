@@ -21,8 +21,13 @@ Tests: `test/almanac.test.mjs` (in `test:fx`).
 ## The page
 
 - **Where:** News and people, right after the Dispatch. On a phone it is in More.
-- **The menu's badge:** the reminders still to come today. Until 4 January 2027, a "New" chip shows until the player
-  first opens the page.
+- **The menu's badge:** the urgent dates the player hasn't seen on the page yet: a crisis's deadline, an Assembly vote
+  you haven't voted in, an enemy landing, a final assault on your capital. Opening the Almanac clears it; a new urgent
+  date brings it back. Builds, studies and other reminders don't count. A scope turned off on the page doesn't count
+  either. The keys of the urgent dates seen are kept on the device (`sk` in `statehood.alm.<uid>`, the last 80).
+  Until 4 January 2027, a "New" chip shows until the player first opens the page.
+  - Changed on 14 December 2026: the badge first counted every reminder still to come that day. With reminders for
+    builds on by default, every build in the queue added one, and opening the page never cleared it.
 - **Next up:** four cards. The first are the urgent ones and the ones with a bell, then the soonest. Urgent cards are
   red: a crisis's deadline, an Assembly vote you haven't voted in, an enemy landing, a final assault on your capital.
 - **Scopes:** five buttons with counts, each turning its colour on or off:
