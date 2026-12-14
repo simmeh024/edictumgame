@@ -137,6 +137,32 @@ four. This pull request carries three of them; the Mentor Desk as a lazy page is
 - In the Bundle size table the `firebase` row is the bundle and `maps.js` the largest region's file, the most a page
   loads before play, so the rows compare with older builds.
 
+## The game waits for the stub's early reads (14 December 2026)
+
+On a returning visit, `src/stub.js` starts three reads while the game's scripts download:
+
+- the kept river network, from IndexedDB;
+- the computer nations' laws, from IndexedDB;
+- the typefaces the last visit's first page used.
+
+The game takes each one only if it is already in when it asks. When all the scripts come from the browser's cache, as
+they do for a returning player, `game.js` used to run before these reads were in. The page then made its rivers again
+(about half a second on a phone) and laid its first page out again as the fonts arrived.
+
+`test/load-speed.mjs` did not catch this before because its own server sent `/vendor/firebase/` files as `no-cache`.
+So each reload downloaded the SDK again, which gave the reads time. Hosting caches `/vendor/**` for a year. Once
+Firebase moved to `/assets/` (PR #1131), the test saw what players get.
+
+How it works now:
+
+- **The stub** counts its early reads (`hold()`). `window.__edictum.early(f)` calls `f` once none is left.
+- **The loader** (`build.py`, `game_loader(..., wait_from=js_url)`) adds Firebase, the map and the story text at once.
+  It adds `game.js` and the adapter through `early`, after `EARLY_MS` (600 ms) at most.
+- **A first visit** has nothing to read, so nothing waits.
+
+Locally the game's script went in about 40 ms later, and the first page was in at about 450 ms rather than 900–1000.
+The kept rivers were taken in 5 ms.
+
 ## Lazy pages
 
 The pattern, with its rules, is in [docs/game-source.md › Lazy pages](game-source.md#lazy-pages-code-fetched-when-its-page-is-first-opened).
@@ -153,7 +179,9 @@ pays off with Citadel Ares's pages, each far larger than this form.
   and `maps.js` rows of the bundled SDK and the region files.
 - `test/region-maps.test.mjs`: the page loader fetches the map of the region the game will show and no other, in 23
   cases from a newcomer to a tester in the Reach and storage that cannot be read; every region's address for the front
-  page; each region's file adding its map beside the others.
+  page; each region's file adding its map beside the others; the game's own script waiting for the stub's early
+  reads (added once they are done, by the cap if they never are, and never twice).
+- `test/load-speed.mjs`: a returning page takes the kept rivers, and the noted fonts are in before the game draws.
 - `test/startup-e2e.mjs`: the files in loading order, one map file per region, the SDK without re2js, and a page
   loading its own region's map alone.
 - `test/first-paint.test.mjs`: the margin, the verdict on one and two rounds, `speed-ok`, too few runs, and the
