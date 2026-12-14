@@ -14,6 +14,8 @@
 //  5. dormant decay: a warning when a nation has gone unvisited for 21, 30 and 45 days (functions/fade-rules.js, warnDue),
 //     to those who keep the away letters on; mailAccounts/<uid>.fw remembers '<last save>:<days>'.
 //  (4. the flag competition's judging reminders went with the competition on 12 December 2026.)
+//  6. the Almanac (functions/almanac.js): the reminders of the next day, for a player who chose them by post in its
+//     Reminders card; mailAccounts/<uid>.amk remembers which have been in a letter, so none comes twice.
 //
 //   cd jobs/mail && npm ci
 //   GOOGLE_APPLICATION_CREDENTIALS=/path/outside/the/repo/key.json node run.mjs --project <project id>
@@ -26,7 +28,8 @@
 // the run stops there and fails: what was sent stays recorded, so nothing is sent twice, and what was not is sent next time.
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
-import { mailConfig, send, digestLetter, newsLetter, awayLetter, fadeLetter, PING_KIND, AWAY_DAYS } from '../../functions/mail-core.js';
+import { mailConfig, send, digestLetter, newsLetter, awayLetter, fadeLetter, almanacLetter, PING_KIND, AWAY_DAYS } from '../../functions/mail-core.js';
+import { almMailDue } from '../../functions/almanac-core.js';
 import { FADE, fadeClock, warnDue } from '../../functions/fade-rules.js';
 
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
@@ -106,6 +109,19 @@ for (const [uid, a] of acc) {
   const i = FADE.warn.indexOf(w), at = i === 0 ? c.at(FADE.neglect) : i === 1 ? c.at(FADE.unrest) : c.dz;
   const letter = fadeLetter(cfg, { to: a.e, nation: s.name, days: Math.floor(c.real), stage: w, at, tok: a.tok });
   if (letter) { add(letter, uid, { fw: t + ':' + w }); report.fade++; }
+}
+
+// 6. the Almanac's reminders by post: those of the next day not yet sent, at most one letter a run
+report.almanac = 0;
+for (const [uid, a] of acc) {
+  const r = await db.doc('almRem/' + uid).get();
+  if (!r.exists) continue;
+  const due = almMailDue(r.data(), now, a.amk);
+  if (!due.length) continue;
+  const s = await summary(uid);
+  /* the account remembers them once the letter is sent (amk), like every other letter's mark */
+  add(almanacLetter(cfg, { to: a.e, nation: s && s.name, items: due, tz: r.get('tz'), now, tok: a.tok }), uid, { amk: (Array.isArray(a.amk) ? a.amk : []).concat(due.map(x => x.k + '@' + x.a)).slice(-120) });
+  report.almanac++;
 }
 
 // every ping read this run, but letters, for the Live feed (kept before any is deleted below): one document per hour, and none older than FEED_KEEP
