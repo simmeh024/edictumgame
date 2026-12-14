@@ -585,6 +585,16 @@ service cloud.firestore {
     // a nation's board profile beside its posts: its count of posts, rank, alliance, marks and signature; only the
     // server writes it (functions/board.js), everyone reads it
     match /cbUser/{uid} { allow read: if true; }
+    // the player's own bookmarks and ignore list on the Community Board (2026-12-14): theirs alone to read and write,
+    // two maps of at most 100 bookmarks and 200 nations
+    match /cbMe/{uid} {
+      allow read, delete: if isSelf(uid);
+      allow create, update: if isSelf(uid) && request.resource.data.keys().hasOnly(['bm', 'ig'])
+        && request.resource.data.get('bm', {}) is map && request.resource.data.get('bm', {}).size() <= 100
+        && request.resource.data.get('ig', {}) is map && request.resource.data.get('ig', {}).size() <= 200;
+    }
+    // New here topics no one else has answered yet (functions/board.js), for the Ambassadors & Mentors board
+    match /cbNew/{tid} { allow read: if ambMentor(); }
     // a board post's picture (functions/board.js, cbPic): readable as its board is; written only by the server
     match /cbPic/{id} { allow read: if (resource.data.get('ch', false) != true || chanceryMember()) && cbShutOk(resource.data.get('bd', '')); }
     match /cbPicD/{id} { allow read: if (resource.data.get('ch', false) != true || chanceryMember()) && cbShutOk(resource.data.get('bd', '')); }

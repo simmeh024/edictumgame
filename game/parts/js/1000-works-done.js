@@ -572,7 +572,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.snk={CITY_E
      (2026-12-14: the redesign replaced the front page with an index of boards and a page for each; the filters became
      its sub-boards and quick links, and the latest topics are read only for a quick link: 2026-12-14-board-redesign.js.)
    - Rows: the first line of the post, and who replied last (lr, written by functions/board.js on each reply).
-   - A topic: long threads open on the latest CB_SHOW replies, or from the first unread, with Show earlier; a Reply
+   - A topic: pages of CB_SHOW replies, opened on the first unread one's (2026-12-14-board-topics.js); a Reply
      button on every post (mentions its author) and a Reply bar that stays in view; at the bottom, back to the boards
      (where the list was left) and the previous and next topic of the list it was opened from (CB.seq).
    - Drafts: a topic or reply being written is kept on this device for 14 days, per topic (cbDraft*).
@@ -673,8 +673,6 @@ function cbRegionBlock(){
 }
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;if(a.slice(0,3)!=='cb-')return;
-  if(a==='cb-earlier'){const t=el.dataset.t;CB.all=CB.all||{};CB.all[t]=true;const first=document.querySelector('.cb-reps .cb-post'),id=first&&first.id,y0=first?first.getBoundingClientRect().top:0;render();
-    const f=id&&document.getElementById(id);if(f){window.scrollBy(0,f.getBoundingClientRect().top-y0);const top=document.querySelector('.cb-reps .cb-post');if(top){top.setAttribute('tabindex','-1');try{top.focus({preventScroll:true});}catch(err){}}}return;}
   if(a==='cb-reply-go'){cbReplyFocus();return;}
   if(a==='cb-reply-to'){const nm=el.dataset.nm||'',u=el.dataset.u||'';
     if(nm&&u){CB.mnPick=CB.mnPick||new Map();CB.mnPick.set(nm,u);if(!CB.rx.includes('@'+nm))CB.rx=(CB.rx.trim()?CB.rx.replace(/\s*$/,'\n'):'')+'@'+nm+' ';}

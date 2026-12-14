@@ -50,7 +50,7 @@ test('the chats and the Community Board use the same order and show every pill',
   assert.ok(game.includes("const rl=m.tm?'':roleOf(m.a,m.st);"),'a chat line: the highest role colours the name');
   assert.ok(game.includes("rps=m.tm?[]:rolePills(m.a,m.st),rp=rps.map(rgcRoleIc).join('')"),'and every role’s badge leads its marks');
   assert.ok(game.includes("rps.join('')+chatDelegateMark(m.a)+marks"),'and the chat’s nation card spells out every role');
-  assert.ok(game.includes('<b class="cb-au-n${rl?\' rl-\'+rl:\'\'}">'),'a Board post: the name in the highest role’s colour');
+  assert.ok(game.includes('class="cb-au-n cbt-nmb${rl?\' rl-\'+rl:\'\'}" data-act="cbt-card"'),'a Board post: the name in the highest role’s colour (a button that opens the name card)');
   assert.ok(game.includes("${rolePills(p.a,p.st).join('')}"),'and every role’s pill, the ambassador’s and the wiki administrator’s included');
   assert.match(game,/\.rgc-nm\.rl-wiki,\.cb-au-n\.rl-wiki\{color:color-mix\(in srgb,#8b939b 65%,var\(--ink\)\)\}/,'silver names');
   assert.match(game,/\.staff-pill\.wiki\{background:linear-gradient\(180deg,#e4e8ec,#b6bdc5\);color:#20262c;/,'a silver pill with dark letters');
