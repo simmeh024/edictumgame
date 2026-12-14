@@ -26,7 +26,6 @@ function spTfState(K,o,L){if(!K.tk)return 0;const k=K.tk[o];if(!k)return 0;const
   if(K.th2[o]<255&&L>=b)return 4;if(L<a)return 0;if(k===1)return L>=a+0.15?2:1;if(k===2)return 3;if(k===3)return 4;if(k===4)return 2;return 0;}
 function spRGBOf(B,P,K,o,L){const lv=spShLv(K.S[o]),st=B.id==='mars'?spTfState(K,o,L):0;
   return st?P.tf[['','frost','lake','green','sea'][st]][st===4||st===2?2:lv]:P[B.id][K.T[o]][lv];}
-function spCss(P,rgb){const k=rgb[0]<<16|rgb[1]<<8|rgb[2];return P.css[k]||(P.css[k]='rgb('+rgb[0]+','+rgb[1]+','+rgb[2]+')');}
 
 /* the overview bitmap */
 function spOv(B){
@@ -393,9 +392,6 @@ function spClaim(B,cells){
   if(!take.length){S.spMsg=pts<=0?'You have no expansion points to spend yet.':'Claim free tiles next to your colony.';spRefreshPanel();return 0;}
   const n=clone(n0),now=Date.now(),o=n.sp[B.id];Object.assign(o,spAppendK(B,o,take,now));S.spMsg='';commit(n);return take.length;
 }
-/* a tile's worth to a colony: room for people, and what can be built there */
-function spValue(B,c,C){const t=spT(B,c);let v=SP_CAP[B.id][t]||0.1;if(B.id==='moon'){if(t===6)v+=0.25;if(t===1)v+=0.05;if(t===7)v+=0.08;}else{if(t===7||t===2)v+=0.12;if(t===4)v+=0.05;}
-  let k=0;for(let d=0;d<6;d++){const nb=spNb(B,c,d);if(nb>=0&&spWorld(B).own[nb]===C.i)k++;}return v+0.04*k;}
 function spAutoClaim(B){
   const col=spMyCol(B),W=spWorld(B),C=W.byId[myId()];if(!col||!C||!C.ok)return 0;let pts=spPoints(col,0,spNbBonus(B,C));if(pts<=0){S.spMsg='You have no expansion points to spend yet.';spRefreshPanel();return 0;}
   const held=new Set(C.held),take=[];
@@ -481,15 +477,12 @@ function spStandIn(){
   if(!MILESTONES.some(m=>(m.b||[]).includes('lunar'))){const m=MILESTONES[MILESTONES.length-1];m.b=(m.b||[]).concat('lunar');}
 }
 start=(f=>function(){try{spStandIn();}catch(e){}return f.apply(this,arguments);})(start);
-/* a test hook: grant the finished wonder to the capital */
-function spGrant(){const n=ensureCities(clone(S.nation)),now=Date.now();if(!n.cities.length)return false;n.cities[0].b=n.cities[0].b.filter(b=>b.k!=='lunar').concat({k:'lunar',s:now-97*3600e3,d:now-3600e3,a:1});n.stock={food:400,timber:400,iron:400,oil:400,goods:400};n.stockAt=now;n._stockSet=true;commit(n);return true;}
 
 /* ───────── the Space page ───────── */
 EXT_PAGES.push('space');
 VIEWS_EXT.space=now=>spView(now);
 const spBodyNow=()=>SPB[S.spBody==='mars'?'mars':'moon'];
 const spPeople=v=>v<1?fmt0(v*1e6)+' people':fmtPop(v)+' people';
-const spAmt=v=>v<1?fmt0(v*1e6):fmtPop(v).replace(' million',' million');
 function spLunarAt(){const m=MILESTONES.find(m=>(m.b||[]).includes('lunar'));return m||null;}
 function spView(now){
   const n=S.nation,acc=spAccess(n,'moon',now),B=spBodyNow();

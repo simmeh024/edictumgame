@@ -301,7 +301,6 @@ const halName=()=>regText('The Hall of Edicts of the Meridian Reach');
 const halThe=()=>halName().replace(/^The /,'the ');
 const halMine=n=>!!(n&&n.hal&&n.hal.r===REG.id);
 const halSum=w=>w&&w.p?Object.keys(w.p).reduce((s,k)=>s+halGave(w,k),0):0;
-const halRes=w=>{const c={};if(w&&w.p)for(const o of Object.values(w.p))for(const r of RES){const v=num0(o&&o[r]);if(v>0)c[r]=(c[r]||0)+v;}return c;};
 let halMemo={k:'',v:null};
 function halState(){
   const L=allNations().filter(x=>!x.npc&&x.n&&halMine(x.n));

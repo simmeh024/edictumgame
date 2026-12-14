@@ -7,7 +7,9 @@
 // build bakes from the source it builds, so the maps can never be older than the generators.
 // Beside each map go two tables that follow from it alone ("the baked tables" in the game): the biomes and the
 // large iron deposits, worked out by the game's own code (TABLES) and checked the same way after decoding.
-//   node scripts/bake-maps.mjs < game-script.js > maps.js
+//   node scripts/bake-maps.mjs < game-script.js > maps.js           every region in one script (tests, tools)
+//   node scripts/bake-maps.mjs --split < game-script.js > maps.json  {region: its own script}, as build.py writes them
+//   node scripts/bake-maps.mjs --reach < game-script.js > reach.js   the Forbidden Reach's alone
 import {fileURLToPath} from 'node:url';
 
 // The parts of the game the generators need, from these markers up to the next ones.
@@ -44,6 +46,20 @@ export function mapKit(source,region,win={},tables=false){
     ',bakedMap,mapLevels,mapUnpack,mapSum,genGeom,mapBiomes,bakedTab'+(tables?',BIOME,IRON_DEP':'')+'};';
   const store={'statehood.nation.v1':JSON.stringify({name:'Baker',reg:region})};
   return new Function('localStorage','window',code)({getItem:k=>Object.prototype.hasOwnProperty.call(store,k)?store[k]:null},win);
+}
+// The region a page of the game shows (REG.id) for the given storage and address, decided by the game's own code (FR_IN,
+// HOME_REG, OBS, PV). The page loader must load that region's map before the game runs (build.py, game_loader's '@map'):
+// test/region-maps.test.mjs holds the two to each other. A storage given as null throws, as a browser's may.
+export function gameRegion(source,{local={},session={},href='https://edictumgame.com/'}={}){
+  const hash=source.match(/^function hash\(str\)\{[^\n]+/m);
+  if(!hash)throw new Error('bake-maps: the game no longer has function hash(str) on one line');
+  const code=PARTS.map(([a,b])=>cut(source,a,b)).join('\n')+'\n'+hash[0]+'\nreturn REG.id;';
+  const own=Object.prototype.hasOwnProperty;
+  const st=o=>o===null?{getItem(){throw new Error('denied');},setItem(){throw new Error('denied');},removeItem(){throw new Error('denied');}}
+    :{getItem:k=>own.call(o,k)?o[k]:null,setItem(k,v){o[k]=String(v);},removeItem(k){delete o[k];}};
+  const u=new URL(href);
+  return new Function('localStorage','sessionStorage','location','history','window',code)(
+    st(local),st(session),{href,hostname:u.hostname,hash:u.hash},{replaceState(){}},{});
 }
 // The first difference between two maps, as a path ('T[123]', 'comps[4].name'), or '' when they are the same.
 export function mapDiff(a,b,path='map'){
@@ -124,17 +140,27 @@ export function bakeMaps(source,only=null){
   return {v:1,r};
 }
 export function mapsScript(data){return 'window.__edictum&&(window.__edictum.maps='+JSON.stringify(data)+');\n';}
+// One region's map as a script that adds it to window.__edictum.maps, whatever is there already. Since 14 December
+// 2026 the build writes every region's map to a file of its own (maps-<region>.<hash>.js) and a page loads only its own
+// region's before play (build.py, game_loader's '@map:'): 6 to 8 KB of brotli instead of 161 KB for all 27. The front
+// page's region browser fetches another region's file when it shows that region (MAP_URL in the game).
+export function regionScript(id,entry){
+  return 'window.__edictum&&(function(E){var M=E.maps;if(!M||M.v!==1||!M.r)M=E.maps={v:1,r:{}};M.r['+JSON.stringify(id)+']='+JSON.stringify(entry)+';})(window.__edictum);\n';
+}
+// every region's script, {id: script}, for build.py to write one file each
+export function regionScripts(data){return Object.fromEntries(Object.entries(data.r).map(([id,entry])=>[id,regionScript(id,entry)]));}
 // The Forbidden Reach's map (Operation Initium Maxima, 11 December 2026). Its page used to generate the whole map on every
 // load (about half a second on a laptop, two on a phone at 4x). It is baked like the others but into its own file, which
-// the page loader fetches only in a tab that is in the Reach (build.py, game_loader's '@reach'): it runs after maps.js and
-// adds its entry there. The real maps file stays exactly as it was, and the Reach's shape is still not sent to every player.
+// the page loader fetches only in a tab that is in the Reach (build.py, game_loader's '@reach'). The Reach is in no
+// region list, so no other file carries it, and the Reach's shape is still not sent to every player.
 export function reachScript(source){
   const id=mapKit(source,'meridian').fr,data=bakeMaps(source,[id]);
   if(!data.r[id])throw new Error('bake-maps: the Forbidden Reach was not baked');
-  return 'window.__edictum&&(function(E){var M=E.maps;if(!M||M.v!==1||!M.r)M=E.maps={v:1,r:{}};M.r['+JSON.stringify(id)+']='+JSON.stringify(data.r[id])+';})(window.__edictum);\n';
+  return regionScript(id,data.r[id]);
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
   process.stdin.setEncoding('utf8');
   let source='';for await(const chunk of process.stdin)source+=chunk;
-  process.stdout.write(process.argv.includes('--reach')?reachScript(source):mapsScript(bakeMaps(source)));
+  process.stdout.write(process.argv.includes('--reach')?reachScript(source):
+    process.argv.includes('--split')?JSON.stringify(regionScripts(bakeMaps(source))):mapsScript(bakeMaps(source)));
 }

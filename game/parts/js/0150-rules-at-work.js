@@ -123,7 +123,6 @@ function muVisitors(n,now){
 }
 function muFig(k,v,sub){return `<div class="mu-fig"><p class="lbl">${k}</p><p class="mu-fig-v">${v}</p>${sub?`<p class="hint">${sub}</p>`:''}</div>`;}
 function muFigs(rows){return `<div class="mu-figs">${rows.map(r=>muFig(...r)).join('')}</div>`;}
-function muPlaque(title,body,cls){return `<div class="mu-plaque${cls?' '+cls:''}"><p class="mu-plaque-h">${title}</p>${body}</div>`;}
 const muDate=t=>t?esc(fmtDate(t)):'before records began';
 /* the Hall of Founding: the charter, the flag and the leaders on record */
 const MU_PF_TITLES=new Set(PORTFOLIOS.map(p=>p[2]));

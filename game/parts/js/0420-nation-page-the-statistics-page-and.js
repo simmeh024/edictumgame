@@ -151,9 +151,6 @@ function cuSave(opt){
   const iss=!!(opt&&opt.issue);if(iss){const was=cuClean(n.cur);m.cuS=(Array.isArray(n.cuS)?n.cuS:[]).concat(Object.assign({r:n.ruler||'',l:n.leader||'',a:Math.max(typeof n.lt==='number'?n.lt:n.founded||0,+n.cuI||0),b:now},was?{c:was}:{})).slice(-12);m.cuI=now;}
   commit(m);CU.d=null;if(S.settings&&!settingsDirty())S.settings=null;render();toast(iss?`Series ${roman(m.cuS.length+1)} of the ${after.nm} is issued. The notes it replaces are in the museum.`:`The ${after.nm} is the currency of ${n.name}.`+(tried.length?` Left out until you have ${SHOP_FROM[UNLOCKS[tried[0]].src]||'it'}: ${list(tried.map(achUnlockWords))}.`:''));return true;
 }
-/* the style presets: several choices at once, one suggested for the region */
-function cuPresetRow(){const ks=Object.keys(CU_FLAV),sug=ks[hash(String((typeof REG!=='undefined'&&REG&&REG.id)||''))%ks.length];
-  return `<div class="cz-drow"><span class="cz-dl" id="cu-l-fla">Style presets</span><div class="seg cz-seg" role="group" aria-labelledby="cu-l-fla">${ks.map(k=>`<button type="button" class="seg-b" data-act="cu-preset" data-v="${k}" title="${esc(CU_FLAV[k].nm+(k===sug?': suggested for your region':''))}">${esc(CU_FLAV[k].nm)}${k===sug?' ★':''}</button>`).join('')}</div></div>`;}
 function cuPreset(k){const P=CU_FLAV[k],d=CU.d;if(!P||!d)return;d.note=d.note||{};for(const f of ['c1','c2','pat','lay'])d.note[f]=P[f];d.note.era=S.nation&&cuEraOpen(S.nation,P.era)?P.era:'classic';}
 function cuSetDraft(path,v){
   const d=CU.d;if(!d)return;const [g,k]=path.split('.');
@@ -939,7 +936,6 @@ function fsSet(k,v,label){
   });
   fsPaint();
 }
-function fsEmbOrigin(f){const P=FG_POS[f.ep];return P?[P[0],P[1]]:(()=>{const v=flagSVG(Object.assign({},f,{ex:undefined,ey:undefined}),'');return [150,100];})();}
 function fsSurprise(){
   const n=fsN(),r=rng(hash(String(n.seed||n.name)+':fs:'+Date.now())),pick=a=>a[Math.floor(r()*a.length)];
   const pats=Object.keys(PATTERNS).filter(k=>fsAl?alPatOk(k,fsAl.lv):!FG_PU[k]||czHolds(n,FG_PU[k],n.cz)),embs=Object.keys(EMBLEMS).filter(k=>k!=='none'&&fsEmbOk(k));

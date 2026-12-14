@@ -376,9 +376,6 @@ function tutCredits(n){
 }
 const tutGiftText=g=>list(Object.entries(g||{}).filter(([r,v])=>v>0).map(([r,v])=>v+' '+r));
 function tutRwText(lc,g){const p=[];if(lc)p.push(`+${lc} land credit${lc===1?'':'s'}`);const t=tutGiftText(g);if(t)p.push(t);return p.join(' and ');}
-/* the gift on a task's tag (the older, text-only tag): each resource, or "5 of each resource" when it gives the same of all five */
-function tutGiftTag(g){const e=Object.entries(g||{});if(e.length>=5&&e.every(([r,v])=>v===e[0][1]))return ` · ${e[0][1]} of each resource`;return e.map(([r,v])=>` · ${v} ${r}`).join('');}
-const tutTag=s=>s.own?GL_TAG:`<span class="tut-lc" title="Earns ${esc(tutRwText(s.lc||1,s.gift).slice(1))}${s.mapc?`, and the ${esc(s.mapcN)} map colour`:''}">+${s.lc||1} land${tutGiftTag(s.gift)}${s.mapc?` · <i class="tut-mc" style="--hx:${s.mapc}" aria-hidden="true"></i>${esc(s.mapcN)}`:''}</span>`;
 /* ── tutorial: end of the lists ── */
 
 /* ── the card on the Nation page: one card, at most three next steps ──

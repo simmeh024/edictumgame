@@ -10,7 +10,12 @@ const html=readFileSync(path.join(root,'index.html'),'utf8');
 const core=html.match(/"(\/assets\/game\.[0-9a-f]+\.js)"/)[1],content=html.match(/\/assets\/content\.[a-f0-9]+\.js/)[0];
 /* the front page paints before the game's scripts run: they are preloaded, then added in order after the first frame */
 const L=JSON.parse(html.match(/var L=(\[\[.*?\]\])[,;]/)[1]),list=L.map(x=>x[0].split('/').pop().split('.')[0]);
-check('the game scripts load after the first paint, in order',list.join()==='firebase-app-compat,firebase-auth-compat,firebase-firestore-compat,maps,maps-reach,content,fr,game,shim'&&!/<script[^>]+src="\/(assets|vendor)\//.test(html),list.join());
+/* the Firebase SDK is one bundle without re2js, and each region's map a file of its own (14 Dec 2026, docs/load-speed.md) */
+const maps=L.filter(x=>x[2]==='@map').map(x=>x[0].split('/').pop().split('.')[0]);
+check('the game scripts load after the first paint, in order',list.filter(n=>!/^maps-(?!reach$)/.test(n)).join()==='firebase,maps-reach,content,fr,game,shim'&&
+  list.slice(1,1+maps.length).join()===maps.join()&&!/<script[^>]+src="\/(assets|vendor)\//.test(html),list.join());
+check('every region has a map file of its own, and only a region’s map is one',maps.length>=27&&maps.every(n=>/^maps-[a-z0-9-]+$/.test(n)&&n!=='maps-reach')&&new Set(maps).size===maps.length,maps.join());
+check('the Firebase SDK is bundled without re2js',(()=>{const fb=readFileSync(path.join(root,L[0][0]),'utf8');return /firestore/i.test(fb)&&!/RE2JSSyntaxException|RE2JSCompile/.test(fb);})());
 check('the Forbidden Reach’s map loads only in a tab that is in the Reach',L.filter(x=>x[2]==='@reach').map(x=>x[0].split('/').pop().split('.')[0]).join()==='maps-reach'&&html.includes('x[2]==="@reach"'));
 check('the French for the everyday screens loads only for a page set to French',L.filter(x=>x[2]==='fr').map(x=>x[0].split('/').pop().split('.')[0]).join()==='fr'&&html.includes('localStorage.getItem("statehood.lang.v1")===x[2]'));
 /* until the first paint only the page and its stylesheet download: the fonts are preloaded unless the line is slow
@@ -25,6 +30,10 @@ check('the French for the everyday screens loads only for a page set to French',
  check('but not on 3G or with Data Saver, where they would slow the stylesheet',slow===0&&saver===0,`${slow} ${saver}`);}
 const A=await player('startup-desktop');await A.ctx.unrouteAll();
 await open(A);await found(A,'Quickland');
+/* a page fetches its own region's map and no other: Meridian, a newcomer's region on the emulators (FIRST_REG) */
+check('the page loaded its own region’s map alone',await A.evaluate(()=>{const got=performance.getEntriesByType('resource').map(e=>e.name).filter(u=>/\/assets\/maps-/.test(u)).map(u=>u.split('/').pop().split('.')[0]);
+  return got.join()==='maps-meridian'&&Object.keys(window.__edictum.maps.r).join()==='meridian'&&!!window.__edictum.mapUrls.greywater;}),
+  await A.evaluate(()=>performance.getEntriesByType('resource').map(e=>e.name).filter(u=>/maps/.test(u)).join(' ')));
 await until(async()=>{const n=await localNation(A);return n?._rev>0&&!n._dirty;},15000);
 await A.evaluate(()=>localStorage.setItem('statehood.theme','dark'));
 
