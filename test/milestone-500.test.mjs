@@ -144,7 +144,7 @@ test('the Sets tab: the gift’s set marked as one, first once it is the nation�
   const {ctx,K}=editor();
   const tab=n=>{ctx.S.nation=n;const O=K('OFE');Object.assign(O,{on:true,tab:'sets',d:K('ofeFrom')(K('ofcDefault')(K('OFC_DEC').j,n.ofc.r)),sel:-1,hist:[],fut:[]});return K('ofeTabBody')(n);};
   const a=tab(nation('oval')),b=tab(nation('oval',4));
-  assert.match(a,/^<p class="hint ofe-hint">Eight complete offices: six the reward of an achievement, two gifts\./);
+  assert.match(a,/^<p class="hint ofe-hint">Nine complete offices: six the reward of an achievement, two gifts, one the reward of a story\./);
   assert.ok(a.indexOf('Winter Lodge')>a.indexOf('Banking Hall'),'after the achievements’ sets while not yet the nation’s');
   assert.match(a,/<b>Winter Lodge<\/b><span class="ofe-tier ofe-tg">Gift<\/span>/);
   assert.match(a,/Gift · A gift to the first 500 nations/);

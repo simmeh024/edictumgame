@@ -1,0 +1,31 @@
+/* Letters from Willow Street, Act III: the keepsakes (a "Delivered, late" stamp, the Twinned streets stamp, the
+   blue-black ink accent and the postmark round the motto), the map and twin steps on the Edicts page, Rosa's Crossing
+   on the map and the region's line */
+.cz-enx.cz-enx-dlv{color:#7a2a1f;border:2px solid #7a2a1f;border-radius:3px;text-align:center;transform:rotate(4deg)}
+.cz-enx.cz-enx-dlv span,.cz-enx.cz-enx-twin span{display:block;margin-top:4px;font-size:8px;letter-spacing:.12em}
+.cz-enx.cz-enx-twin{color:#2b4f9e;border:2px double #2b4f9e;border-radius:999px;padding-inline:14px;text-align:center;transform:rotate(-3deg)}
+:root[data-theme="dark"] .cz-enx.cz-enx-dlv{color:#e79a8c;border-color:#e79a8c}
+:root[data-theme="dark"] .cz-enx.cz-enx-twin{color:#9db6e6;border-color:#9db6e6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cz-enx.cz-enx-dlv{color:#e79a8c;border-color:#e79a8c}:root:not([data-theme="light"]) .cz-enx.cz-enx-twin{color:#9db6e6;border-color:#9db6e6}}
+:root[data-accent="blueink"]{--accent:#1f3a68;--accent-hi:#172d52;--accent-ink:#f4f7fc;--accent-soft:#dfe6f2;--guill:#1f3a68}
+@media (prefers-color-scheme: dark){:root[data-accent="blueink"]:not([data-theme="light"]){--accent:#9db6e6;--accent-hi:#b6c9ee;--accent-ink:#0d1a30;--accent-soft:#1e283a;--guill:#9db6e6}}
+:root[data-accent="blueink"][data-theme="dark"]{--accent:#9db6e6;--accent-hi:#b6c9ee;--accent-ink:#0d1a30;--accent-soft:#1e283a;--guill:#9db6e6}
+.cz-asw[data-a="blueink"]{background:#1f3a68}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cz-asw[data-a="blueink"]{background:#9db6e6}}
+:root[data-theme="dark"] .cz-asw[data-a="blueink"]{background:#9db6e6}
+.hero-motto.mf-postmark,.cz-mf.mf-postmark{display:inline-block;max-width:100%;padding:.14em 1em .18em;border:2px solid var(--accent);border-radius:999px;box-shadow:inset 0 0 0 3px var(--sheet),inset 0 0 0 4px var(--accent)}
+.hero-motto.mf-postmark::after,.cz-mf.mf-postmark::after{content:"";display:inline-block;width:1.8em;height:.62em;margin-left:.55em;vertical-align:.05em;background:linear-gradient(var(--accent),var(--accent)) 0 0/100% 2px no-repeat,linear-gradient(var(--accent),var(--accent)) 0 50%/100% 2px no-repeat,linear-gradient(var(--accent),var(--accent)) 0 100%/100% 2px no-repeat}
+.ws-acts{display:grid;gap:8px;margin-top:10px}
+.ws-act3{padding:9px 12px;border:1px solid var(--rule);border-left:3px solid #c9a227;border-radius:6px;background:var(--sheet)}
+.ws-act3 p{margin:0 0 6px}.ws-act3 p:last-child{margin-bottom:0}
+.ws-act3.ws-todo{border-left-color:var(--accent)}
+.ws-act3.ws-offer{border-left-color:#2b4f9e}
+.ws-act3 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ws-tw select{min-width:0;max-width:100%;flex:1 1 180px}
+.ws-twin-line{margin:6px 0 12px;font-style:italic}
+.ws-xp .err{margin:6px 0}
+.rgc-l.ws3-done .rgc-sh span{color:#8b6d1e}
+:root[data-theme="dark"] .rgc-l.ws3-done .rgc-sh span{color:#e2c46a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rgc-l.ws3-done .rgc-sh span{color:#e2c46a}}
+/* three acts of dots: on a phone the third group goes to the next line instead of past the edge */
+.ws-dots{flex:0 1 auto;flex-wrap:wrap;row-gap:6px;max-width:100%}

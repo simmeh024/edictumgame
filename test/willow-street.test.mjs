@@ -16,11 +16,13 @@ const literal=name=>{const m=src.match(new RegExp('const '+name+'\\s*=\\s*([^;]+
 const SECTION=cut('/* ───────── Letters from Willow Street: one citizen','\n/* ───────── ');
 /* Act II's letters are numbered at the end of the script, after every edict that existed when they were written */
 const A2=cut('/* ───────── Letters from Willow Street, Act II: numbered after every edict before them','\n\n');
+/* and Act III's at the very end, after every edict there was on 14 December 2026 */
+const A3=cut('/* ───────── Letters from Willow Street, Act III: numbered after every edict before them',"wsPush(WS_ACT2,WS_N);")+"wsPush(WS_ACT2,WS_N);";
 const STAT_KEYS=JSON.parse(literal('STAT_KEYS').replace(/'/g,'"'));
 const BUDGET_KEYS=[...src.slice(src.indexOf('const BUDGET = ['),src.indexOf('];',src.indexOf('const BUDGET = ['))).matchAll(/\['([a-z]+)','/g)].map(m=>m[1]);
 const POLICY_KEYS=new Set([...src.slice(src.indexOf('const POLICIES = {'),src.indexOf('const CATS = [')).matchAll(/^\s*([a-zA-Z]+):\[/gm)].map(m=>m[1]));
 const PRETITLES=JSON.parse(literal('PRETITLES').replace(/'/g,'"'));
-const FAMS=['rep','crn','imp','sul','the','peo','col','bor'],OLD=40,MIN=60000,N=16,ACT1=8;
+const FAMS=['rep','crn','imp','sul','the','peo','col','bor'],OLD=40,MIN=60000,N=24,ACT1=8,ACT2=16;
 
 /* the section in a small game: real clock, real follow-ups, real holidays, real veto; answer() as the game's does it */
 function game(){
@@ -43,7 +45,7 @@ function game(){
     function incomingShared(){return [];}function sharedInto(){}function b1Draw(m){return nextEntry(m);}
     function edictPriorNorm(p){return p&&p.id?p:null;}function findNation(){return null;}function pickNb(){return null;}
     function commit(n){const now=Date.now();for(const h of COMMIT_HOOKS)h(n,S.nation,now);S.nation=n;}
-    function fill(t,n,x){return String(t).replace(/\\{N\\}/g,n.name).replace(/\\{CAP\\}/g,n.capital).replace(/\\{L\\}/g,n.leader).replace(/\\{D\\}/g,n.demonym).replace(/\\{(Cs|C|A|As|FIN|DEF|FOR|INT|WRK|HEA|CUL)\\}/g,'x');}
+    function fill(t,n,x){return String(t).replace(/\\{N\\}/g,n.name).replace(/\\{CAP\\}/g,n.capital).replace(/\\{L\\}/g,n.leader).replace(/\\{D\\}/g,n.demonym).replace(/\\{(Cs|C|A|As|FIN|DEF|FOR|INT|WRK|HEA|CUL|SPORT|DISH|LANG)\\}/g,'x');}
     function geoAfter(n,opt,ent,now){return [];}
     function answer(id,o){const now=Date.now(),n=clone(syncInbox(S.nation,now)),ent=n.inbox.find(x=>x.id===id);if(!ent)return;
       const is=ISSUE_BY_ID[id],opt=is&&is.o[o];if(!opt)return;const wasFull=n.inbox.length>=edictCapAt(now),fx=fill(opt.fx,n,ent);
@@ -61,8 +63,9 @@ function game(){
     ${fn('fdFam')}
     ${SECTION}
     ${A2}
+    ${A3}
     this.G={S,ISSUES,ISSUE_BY_ID,NORM_HOOKS,COMMIT_HOOKS,UNLOCK_SOURCES,toasts,syncInbox,answer,dismiss,commit,fill,awayStart:null,
-      WS_STORY,WS_AT,WS_ACT1,WS_N,WS_IDS,WS_FACTS,WS_FAMS,WS_POL,WS_KEEP,WS_RW,wsCond,wsDsl,wsApply,wsVariant,wsLetter,wsOutcome,wsCtx,wsNorm,wsDue,wsLand,wsLandAt,wsMask,wsAnsN,wsCtxNorm,wsRealNorm,wsOf,fdFam,setRuns:r=>{VIP_RUNS=r;}};`,ctx);
+      WS_STORY,WS_AT,WS_ACT1,WS_ACT2,WS_N,WS_LAND_OK,wsDoneAt,wsAct3Done,wsBy,wsAddr,wsVoiceOf,WS_IDS,WS_FACTS,WS_FAMS,WS_POL,WS_KEEP,WS_RW,wsCond,wsDsl,wsApply,wsVariant,wsLetter,wsOutcome,wsCtx,wsNorm,wsDue,wsLand,wsLandAt,wsMask,wsAnsN,wsCtxNorm,wsRealNorm,wsOf,fdFam,setRuns:r=>{VIP_RUNS=r;}};`,ctx);
   return ctx.G;
 }
 const G0=game();
@@ -83,23 +86,25 @@ function enact(G,o=0){let n=G.S.nation;for(let s=1;!n.inbox.some(x=>!/^ws-/.test
   G.answer(n.inbox.find(x=>!/^ws-/.test(x.id)&&x.id!=='chain-b').id,o);}
 const render=(G,c)=>{const L=G.wsLetter(c);return [L.to,...L.paras,L.sign].join('\n');};
 
-test('the sixteen letters are edicts of their own: numbered after every other edict, never drawn at random',()=>{
+test('the twenty-four letters are edicts of their own: numbered after every other edict, never drawn at random',()=>{
   const G=game();
   assert.deepEqual([...G.WS_IDS],Array.from({length:N},(x,k)=>'ws-'+(k+1)));
-  assert.deepEqual([...G.WS_AT],[5,10,25,50,100,250,500,550,600,650,700,750,800,850,900,950]);
-  assert.equal(G.WS_ACT1,ACT1);
+  assert.deepEqual([...G.WS_AT],[5,10,25,50,100,250,500,550,600,650,700,750,800,850,900,950,1000,1050,1100,1150,1200,1250,1300,1350]);
+  assert.equal(G.WS_ACT1,ACT1);assert.equal(G.WS_ACT2,ACT2);
   G.WS_IDS.forEach((id,k)=>{const is=G.ISSUE_BY_ID[id];assert.equal(is.no,OLD+2+k,'numbered after the others');assert.equal(is.fo,1,'only ever delivered by the story');assert.equal(is.o.length,3);});
   assert.equal(G.ISSUES.slice(0,OLD+1).every((x,i)=>x.no===i+1),true,'older numbers unchanged');
   /* in the real game: Act I after the batch of edicts of its day, Act II after every edict there was when it was written
      (test/edict-order.txt pins every number), and both out of the random pool */
   const ev=src.indexOf('for(const is of EV_ISSUES){'),ws=src.indexOf('/* ───────── Letters from Willow Street: one citizen');
   assert.ok(ev>0&&ws>ev,'the letters come after the last batch of edicts, so no number moves');
-  const a2=src.indexOf("\nif(typeof wsPush==='function')wsPush(WS_ACT1,WS_N);"),last=src.indexOf('for(const D of RS_DILEMMAS)');
+  const a2=src.indexOf("\nif(typeof wsPush==='function')wsPush(WS_ACT1,WS_ACT2);"),last=src.indexOf('for(const D of RS_DILEMMAS)');
   assert.ok(last>0&&a2>last,'letters IX to XVI are numbered after the research dilemmas, the last edicts before them');
+  const a3=src.indexOf("\nif(typeof wsPush==='function')wsPush(WS_ACT2,WS_N);"),gs=src.indexOf("id:'gs-command'");
+  assert.ok(gs>0&&a3>gs&&a3>src.lastIndexOf('ISSUES.push('),'letters XVII to XXIV are numbered after every edict of 14 December 2026, the General Staff’s the last');
   assert.ok(/const ISSUES_RANDOM=ISSUES\.filter\(i=>!i\.fo\)/.test(src),'fo keeps an edict out of the random pool');
 });
 
-test('all 128 versions are complete: three answers each, known effects, facts, placeholders and conditions',()=>{
+test('all 192 versions are complete: three answers each, known effects, facts, placeholders and conditions',()=>{
   const G=game(),S=G.WS_STORY,PH=new Set(['N','D','C','Cs','L','CAP','A','As','SPORT','DISH','LANG','FIN','DEF','FOR','INT','WRK','HEA','CUL','CITY2','NEIGHBOUR','ALLIANCE']);
   assert.deepEqual(Object.keys(S.fam).sort(),[...FAMS].sort(),'every family has its arc');
   const probe={b:'111',x:{},p:[],h:[],hf:[],f:'rep',g:'',r:{}},textOk=(t,w)=>{
@@ -124,12 +129,13 @@ test('all 128 versions are complete: three answers each, known effects, facts, p
         });}
     });
     /* every answer records what its letter decides: Act I's lamp, bakery and Ada; each Act II letter its own fact */
-    for(const [k,key] of [[0,'lp'],[2,'bk'],[6,'ad'],[8,'pb'],[9,'nl'],[10,'bw'],[11,'tb'],[12,'ac'],[13,'fl'],[14,'lw']])for(const v of [].concat(F.ch[k]))v.o.forEach((o,i)=>assert.ok(o.s&&key in o.s,`${f} letter ${k+1} option ${i+1} records ${key}`));
+    for(const [k,key] of [[0,'lp'],[2,'bk'],[6,'ad'],[8,'pb'],[9,'nl'],[10,'bw'],[11,'tb'],[12,'ac'],[13,'fl'],[14,'lw'],
+      [16,'dl'],[17,'rx'],[18,'fg'],[19,'rk'],[20,'aj'],[21,'tw'],[22,'l9'],[23,'wc']])for(const v of [].concat(F.ch[k]))v.o.forEach((o,i)=>assert.ok(o.s&&key in o.s,`${f} letter ${k+1} option ${i+1} records ${key}`));
     /* the names of the player's own game appear only where the letter checked that they exist */
     for(const v of F.ch.slice(ACT1).flat())for(const t of [v.q,v.t,...v.o.flatMap(o=>[o.t,o.fx,o.r])]){
       const bare=String(t).replace(/\[\[([^|\][]+)\|([^|\][]*)(?:\|([^|\][]*))?\]\]/g,'');assert.ok(!/\{(CITY2|NEIGHBOUR|ALLIANCE)\}/.test(bare),f+': a real name outside a condition');}
   }
-  assert.ok(versions>=128,'at least one version of each of the 128 letters');
+  assert.ok(versions>=192,'at least one version of each of the 192 letters');
   for(let k=0;k<ACT1;k++)assert.equal(new Set(FAMS.map(f=>titles[f+k])).size,8,'each family titles letter '+(k+1)+' its own way');
   assert.equal(titles.rep0,'A Light on Willow Street');assert.equal(titles.crn3,'By Appointment');assert.equal(titles.peo2,'The People’s Bakery');assert.equal(titles.bor7,'Any Other Business');
   /* the shared parts */
@@ -138,6 +144,9 @@ test('all 128 versions are complete: three answers each, known effects, facts, p
   assert.ok(S.transAda.includes('{WSOLD}'));textOk(S.transAda,'transAda');
   for(const [p,k,t] of S.pol){assert.ok(G.WS_POL.includes(p)&&POLICY_KEYS.has(p)&&k>=0&&k<N,p);textOk(t,'law '+p);}
   assert.equal(S.dis.length,N);assert.equal(S.tail.length,3);assert.equal(S.tailAda.length,3);assert.equal(S.afterAda.length,2);
+  /* Act III's writers: each has a line after a change of government (but Mara), two after an unanswered letter, and three tails */
+  for(const [v,L] of Object.entries(S.voice)){assert.equal(L.after.length,2,v);L.after.forEach(t=>textOk(t,'voice '+v));
+    if(L.trans){assert.ok(L.trans.includes('{WSOLD}'),v);textOk(L.trans,'trans '+v);}if(L.tail){assert.equal(L.tail.length,3,v);L.tail.forEach(t=>textOk(t,'voice '+v));}}
   for(const d of S.dis.slice(ACT1))for(const [key,val] of Object.entries(d))assert.ok(G.WS_FACTS[key].includes(val),'unanswered '+key);
 });
 
@@ -148,7 +157,7 @@ test('every family, all 27 freedom combinations and many remembered facts render
     for(let b=0;b<27;b++){
       const bs=''+Math.floor(b/9)+Math.floor(b/3)%3+b%3,x={};for(const key of keys)if(R()<0.5)x[key]=G.WS_FACTS[key][Math.floor(R()*G.WS_FACTS[key].length)];x.tr=Math.floor(R()*7)-3;
       /* the player's own game, for Act II: some names and states, or none */
-      const r=G.wsRealNorm(R()<0.6?{city:'Lower Brindle',nb:'Vasconia',al:'The Amber League',war:R()<0.5?1:0,hunger:R()<0.3?1:0,plenty:R()<0.3?1:0,sp:R()<0.5?1:0}:{});
+      const r=G.wsRealNorm(R()<0.6?{city:'Lower Brindle',nb:'Vasconia',al:'The Amber League',war:R()<0.5?1:0,hunger:R()<0.3?1:0,plenty:R()<0.3?1:0,sp:R()<0.5?1:0,xmp:R()<0.5?1:0,xms:R()<0.4?1:0}:{});
       const c={v:1,k,f,b:bs,p:b%3?[]:[...G.WS_POL],x,h:Array.from({length:k},(_,i)=>(b+i)%4-1),hf:Array.from({length:k},(_,i)=>FAMS[(b+i)%8]),g:b%2?FAMS[b%8]:'',r};
       const t=render(G,c);seen.add(t);
       for(const s of [t,...G.wsVariant(c).o.flatMap((o,i)=>[G.wsDsl(o.t,c),G.wsDsl(o.fx,c),G.wsOutcome(c,i)])]){
@@ -267,7 +276,7 @@ test('a veto files the letter unanswered: the story goes on and later letters sa
 test('random lives: every answer and veto, in any order of governments, leads to a finished, consistent story',()=>{
   const G=game(),R=(()=>{let a=3;return()=>{a=(a*1103515245+12345)%2147483648;return a/2147483648;};})(),pts=PRETITLES;
   for(let life=0;life<120;life++){
-    let n=nation(G,{pretitle:pts[Math.floor(R()*pts.length)]});n.ws.e=1000;G.S.nation=n;let lastText='';
+    let n=nation(G,{pretitle:pts[Math.floor(R()*pts.length)]});n.ws.e=1400;G.S.nation=n;let lastText='';
     for(let k=0;k<N;k++){
       const v=after(G,G.S.nation,1),ent=wsOn(v)[0];assert.equal(ent.id,'ws-'+(k+1));
       const t=G.fill('{WSQ}',v,ent);assert.ok(t.length>150&&!/\[\[|\]\]|\{/.test(t),t.slice(0,100));assert.notEqual(t,lastText);lastText=t;
@@ -277,8 +286,9 @@ test('random lives: every answer and veto, in any order of governments, leads to
       /* between letters, a new government and new freedoms, sometimes */
       const m=JSON.parse(JSON.stringify(G.S.nation));if(R()<0.4)m.pretitle=pts[Math.floor(R()*pts.length)];for(const s of ['civil','econ','pol'])m.s[s]=Math.floor(R()*100);G.S.nation=m;
     }
-    const w=G.S.nation.ws;assert.equal(w.d,1,'complete after sixteen');assert.equal(w.n2,1,'told of Act II when it began');assert.equal(wsOn(after(G,G.S.nation,3)).length,0,'and nothing more arrives');
-    assert.equal(G.wsLand(G.S.nation),[...w.c].reduce((s,r,k)=>s+(r.o>=0?(k<ACT1?5:10):0),0),'5 land credits a letter in Act I, 10 in Act II');
+    const w=G.S.nation.ws;assert.equal(w.d,1,'complete after twenty-four');assert.equal(w.n2,1,'told of Act II when it began');assert.equal(w.n3,1,'and of Act III');assert.equal(wsOn(after(G,G.S.nation,3)).length,0,'and nothing more arrives');
+    assert.equal(G.wsLand(G.S.nation),[...w.c].reduce((s,r,k)=>s+(r.o>=0?(k<ACT1?5:k<ACT2?10:12):0),0),'5 land credits a letter in Act I, 10 in Act II, 12 in Act III');
+    assert.ok(G.WS_LAND_OK.has(G.S.nation.wsl||0),'a total another player believes');assert.ok(G.S.nation.wsf>0&&G.wsAct3Done(G.S.nation),'finished: the Act III rewards are open');
     assert.equal(G.S.nation.wsm,[...w.c].reduce((m,r,k)=>r.o>=0?m+2**k:m,0),'the shared bits say which letters were answered');
     assert.equal(G.wsAnsN(G.S.nation),w.c.filter(r=>r.o>=0).length);
     const keep=G.UNLOCK_SOURCES[0].earned(G.S.nation);assert.deepEqual([...keep],[...w.c].map((r,k)=>r.o>=0?G.WS_KEEP[k]:'').filter(Boolean),'a keepsake for each answered letter');
@@ -337,9 +347,10 @@ test('land credits and keepsakes come once per answered letter, and other player
   /* another player's view of this nation has no private half: the shared count is trusted within its bounds */
   const pub=JSON.parse(JSON.stringify(G.S.nation));delete pub.ws;pub.inbox=[];
   assert.equal(normalize(G,pub).wsl,5);assert.equal(normalize(G,pub).wsm,1,'and which letter it was');
-  for(const bad of [125,47,-5,'5'])assert.equal(normalize(G,{...pub,wsl:bad}).wsl,undefined,'an impossible amount is dropped: '+bad);
-  assert.equal(normalize(G,{...pub,wsl:120}).wsl,120,'all sixteen: 8 × 5 + 8 × 10');
-  for(const bad of [2**16,-1,1.5,'3'])assert.equal(normalize(G,{...pub,wsm:bad}).wsm,undefined,'impossible bits are dropped: '+bad);
+  for(const bad of [1,4,11,209,217,-5,'5'])assert.equal(normalize(G,{...pub,wsl:bad}).wsl,undefined,'an impossible amount is dropped: '+bad);
+  assert.equal(normalize(G,{...pub,wsl:120}).wsl,120,'all sixteen: 8 × 5 + 8 × 10');assert.equal(normalize(G,{...pub,wsl:216}).wsl,216,'all twenty-four: and 8 × 12');
+  assert.equal(normalize(G,{...pub,wsl:17}).wsl,17,'one of Act I and one of Act III');
+  for(const bad of [2**24,-1,1.5,'3'])assert.equal(normalize(G,{...pub,wsm:bad}).wsm,undefined,'impossible bits are dropped: '+bad);
   /* letters answered, as achievements count them on any nation: the bits, or the land of a record from before Act II */
   assert.equal(G.wsAnsN({wsm:0b1011}),3);assert.equal(G.wsAnsN({wsl:35}),7);assert.equal(G.wsAnsN({wsl:60}),8);assert.equal(G.wsAnsN({}),0);
   const opts=G.ISSUE_BY_ID['ws-1'].o;assert.ok(opts.every(o=>!Object.keys(o.e).length),'outside a decision the letter has no effects of its own');
@@ -359,11 +370,11 @@ test('Act II: ten land credits a letter, the letters of the nation’s own game,
   assert.equal(G.wsDsl('[[city|{CITY2}|elsewhere]], [[nb|{NEIGHBOUR}]] and [[al|{ALLIANCE}]]',c),'Lower Brindle, Vasconia and The Amber League');
   assert.equal(G.wsDsl('[[city|{CITY2}|elsewhere]][[war| at war]][[!sp| no agency]]',{...c,r:{}}),'elsewhere no agency');
   /* the sixteenth letter is Ada's: after an unanswered letter and a change of government she speaks of her mother */
-  const ada={v:1,k:N-1,f:'crn',b:'111',p:[],x:{tr:-1},h:[...Array(N-2).fill(0),-1],hf:Array(N-1).fill('rep'),g:'rep',r:{}};
+  const ada={v:1,k:ACT2-1,f:'crn',b:'111',p:[],x:{tr:-1},h:[...Array(ACT2-2).fill(0),-1],hf:Array(ACT2-1).fill('rep'),g:'rep',r:{}};
   const t=render(G,ada);assert.match(t,/Mum’s letters went to the Senate/);assert.match(t,/Mum’s last letter received no reply/);assert.doesNotMatch(t,/My last letter received no reply/);
-  G.S.nation=normalize(G,{...G.S.nation,ws:{...G.S.nation.ws,c:Array.from({length:N-1},(x,i)=>({o:0,f:'rep',b:'111',t:i+1,x:'r',n:'L'})),e:950},inbox:[]});
+  G.S.nation=normalize(G,{...G.S.nation,ws:{...G.S.nation.ws,c:Array.from({length:ACT2-1},(x,i)=>({o:0,f:'rep',b:'111',t:i+1,x:'r',n:'L'})),e:950},inbox:[]});
   G.S.nation=after(G,G.S.nation,1);assert.deepEqual(wsOn(G.S.nation).map(x=>x.id),['ws-16']);G.dismiss('ws-16');
-  assert.match(G.toasts.pop(),/Ada Bell will not hear back/);assert.equal(G.S.nation.ws.d,1);
+  assert.match(G.toasts.pop(),/Ada Bell will not hear back/);assert.equal(G.S.nation.ws.d,undefined,'sixteen letters are no longer the end');assert.equal(G.S.nation.ws.n3,1,'Act III is announced');
 });
 
 test('Act II is announced once: when letter VIII is resolved, or to a story that finished Act I before it existed',()=>{
@@ -394,4 +405,39 @@ test('the letters are cached with the other stories, and read the same after ext
   vm.runInContext('var window=this;window.__edictum={};',b);vm.runInContext(split.content,b);vm.runInContext(split.code,b);
   assert.deepEqual(JSON.parse(JSON.stringify(b.out)),JSON.parse(JSON.stringify(a.out)));
   assert.match(readFileSync(new URL('../scripts/split-content.mjs',import.meta.url),'utf8'),/'WS_STORY'/);
+});
+
+test('Act III: twelve land credits a letter, its own writers and addresses, the bridge note and the time the story was finished',()=>{
+  const G=game(),hook=G.COMMIT_HOOKS[0],now=Date.now();
+  /* who writes, and from where */
+  assert.deepEqual([16,17,18,19,20,21,22,23].map(k=>G.wsBy(k)),['Ada Bell','Anselm Rook','Ada Bell','Anselm Rook','Tomas Hale','Rosa Malin','Ada Bell','Mara Bell']);
+  assert.deepEqual([...G.wsAddr(21,'Port Test')],['7 Willow Street','Halvoda'],'Rosa writes from her own Willow Street');
+  assert.deepEqual([...G.wsAddr(20,'Port Test',{x:{bk:'open'}})],['The bakery, 6 Willow Street','Port Test']);assert.deepEqual([...G.wsAddr(20,'Port Test',{x:{}})],['3 Willow Street','Port Test']);
+  assert.deepEqual([...G.wsAddr(17,'Port Test')],['9 Willow Street','Port Test']);assert.equal(G.wsBy(7),'Mara Bell');assert.equal(G.wsBy(15),'Ada Bell');
+  /* the writer's own lines: Mr Rook after an unanswered letter, Rosa after a change of government */
+  const c=(k,x={},h=Array(k).fill(0),g='rep')=>({v:1,k,f:'rep',b:'111',p:[],x,h,hf:Array(k).fill('rep'),g,r:{}});
+  assert.match(render(G,c(17,{},[...Array(16).fill(0),-1])),/Ada tells me the last letter from this street had no answer/);
+  assert.match(render(G,c(21,{},Array(21).fill(0),'crn')),/My brother tells me that letters to your country now go to you rather than to the Palace/);
+  assert.match(G.wsOutcome(c(17),G.wsVariant(c(17)).o.findIndex(o=>o.k==='r')),/Mr Rook/,'a restrictive answer ends with Mr Rook, not Mara');
+  /* the player's own Christmas, as Act III reads it: the window is lit only if the parcel came */
+  assert.deepEqual({...G.wsRealNorm({xmp:1,xms:1})},{xmp:1,xms:1});assert.deepEqual({...G.wsRealNorm({xms:1})},{});
+  /* a story that finished Act II before Act III existed is told once */
+  let n=nation(G,{ws:{v:1,e:1100,c:Array.from({length:ACT2},(x,i)=>({o:0,f:'rep',b:'111',t:i+1,x:'r',n:'L'})),x:{},n2:1,d:1}});
+  assert.equal(n.ws.d,undefined,'sixteen letters are no longer the end');
+  let out=hook(n,JSON.parse(JSON.stringify(n)),now);assert.equal(out.length,1);assert.match(out[0],/Act III, eight more letters, begins after 1000 enacted edicts/);assert.match(out[0],/12 land credits/);
+  assert.deepEqual([...hook(n,JSON.parse(JSON.stringify(n)),now)],[],'and never again');
+  assert.deepEqual(wsOn(after(G,n,2)).map(x=>x.id),['ws-17']);
+  /* answering a letter of Act III pays 12 */
+  G.S.nation=after(G,n,2);const before=G.wsLand(G.S.nation);G.answer('ws-17',0);assert.equal(G.wsLand(G.S.nation),before+12);assert.ok(G.S.nation.ws.x.dl,'the answer records the sack');
+  /* the last letter resolved: the time is kept, shared and believed by other players; a story still running has none */
+  assert.equal(G.S.nation.wsf,undefined);
+  n=nation(G,{ws:{v:1,e:1400,c:Array.from({length:N-1},(x,i)=>({o:0,f:'rep',b:'111',t:i+1,x:'r',n:'L'})),x:{},n2:1,n3:1}});
+  G.S.nation=after(G,n,1);assert.deepEqual(wsOn(G.S.nation).map(x=>x.id),['ws-24']);G.answer('ws-24',1);
+  const f=G.S.nation.wsf;assert.ok(f>=now-5000&&f<=Date.now(),'finished now');assert.ok(G.wsAct3Done(G.S.nation));
+  G.commit(JSON.parse(JSON.stringify(G.S.nation)));assert.equal(G.S.nation.wsf,f,'kept as it was through later saves');
+  const pub=JSON.parse(JSON.stringify(G.S.nation));delete pub.ws;pub.inbox=[];
+  assert.equal(normalize(G,pub).wsf,f);for(const bad of [1,'x',-5,Date.UTC(2026,0,1)])assert.equal(normalize(G,{...pub,wsf:bad}).wsf,undefined,'not believed: '+bad);
+  assert.equal(G.wsAct3Done({...pub,wsf:f,npc:true}),false,'never an NPC');
+  /* a story finished in the old records (twenty-four letters with old times) opens nothing it cannot date */
+  assert.equal(G.wsDoneAt({ws:{c:Array.from({length:N},(x,i)=>({o:0,t:i+1})),d:1}}),0);
 });

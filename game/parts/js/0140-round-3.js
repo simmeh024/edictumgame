@@ -571,6 +571,11 @@ const UNLOCKS={
   /* and from Act II, letters 9 to 16 */
   'e-nib':{k:'emblem',n:'Pen nib',src:'ws'},'p-lamprow':{k:'pattern',n:'Lamplit streets',src:'ws'},'a-rye':{k:'accent',n:'Rye',src:'ws'},'s-border':{k:'stamp',n:'Passed at the border',src:'ws'},
   'm-ribbon':{k:'motto',n:'Ribbon banner',src:'ws'},'f-willow':{k:'frame',n:'Willow',src:'ws'},'t-answering':{k:'title',n:'the Answering',src:'ws'},'pn-willow':{k:'pin',n:'Willow tree',src:'ws'},
+  /* and from Act III, letters 17 to 24 */
+  's-delivered':{k:'stamp',n:'Delivered, late',src:'ws'},'e-envelope':{k:'emblem',n:'Envelope',src:'ws'},'a-blueink':{k:'accent',n:'Blue-black ink',src:'ws'},'p-franking':{k:'pattern',n:'Franking marks',src:'ws'},
+  'm-postmark':{k:'motto',n:'Postmark',src:'ws'},'f-airmail':{k:'frame',n:'Airmail',src:'ws'},'t-unforgotten':{k:'title',n:'the Unforgotten',src:'ws'},'pn-pillarbox':{k:'pin',n:'Pillar box',src:'ws'},
+  /* and for a twin street (letter 22, or an offer accepted) */
+  's-twinned':{k:'stamp',n:'Twinned streets',src:'ws'},
   /* the World City achievements (11 December 2026): five World Cities, ten, and fifty (the skyline, an epithet and an accent) */
   't-cosmo':{k:'title',n:'the Cosmopolitan',src:'ach'},'a-platinum':{k:'accent',n:'Platinum',src:'ach'},
   'c-skyline':{k:'charge',n:'Skyline',src:'ach',tw:'e-skyline'},'e-skyline':{k:'emblem',n:'Skyline',src:'ach'},'t-spires':{k:'title',n:'the Thousand-Spired',src:'ach'},'a-citylights':{k:'accent',n:'City Lights',src:'ach'}
