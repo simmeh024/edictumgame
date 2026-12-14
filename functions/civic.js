@@ -18,6 +18,7 @@ import { council, isCouncilOp, wacNote } from './council.js';
 import DATA from './civic-data.json' with { type: 'json' };
 import { cbTopic, cbReply, cbEdit, cbDelete, cbMod, cbPost, cbFollow, cbReact, cbSig, TEAM_OK, asTeam, teamMark, rmbParent, rmbReact, cbCounted } from './board.js';
 import { alliance, isAllianceOp, syncNPCTable } from './alliances.js';
+import { almEvents, isAlmEvOp } from './almanac-events.js';
 import { foreign, isFaOp } from './diplomacy.js';
 import { treaty, isTreatyOp } from './treaties.js';
 import { frScenario, isFrScenarioOp } from './fr-scenario.js';
@@ -726,6 +727,15 @@ async function councilDelegate(db, reg) {
   const r = base.records.find(x => x.id === D.id), ev = eng.cabinet(now, D).e, er = ev && base.records.find(x => x.id === ev);
   return { id: D.id, nm: r ? text(r.n.name, 80) : '', k: D.k || 0, env: er ? { id: er.id, nm: text(er.n.name, 80) } : null };
 }
+/* who may post a region's events in the Almanac (almanac-events.js): its Delegate and cabinet (the Vice-Delegate, the
+   Envoy, the Herald) as the Assembly has them now, from the same kept region view */
+async function regionOfficers(db, reg) {
+  const meta = await db.doc('assemblyRegions/' + reg).get(), base = await regionBase(db, reg, rootKey(meta));
+  const now = Date.now(), eng = assemblyEngine(reg, base.records, base.locks, base.haalesh, { dh: meta.get('dh') || [] }), D = eng.delegate(base.records, now).D;
+  if (!D) return [];
+  const c = eng.cabinet(now, D) || {};
+  return [D.id, c.v, c.e, c.h].filter(x => typeof x === 'string' && x);
+}
 /* the seats' flags, for the Council's page: read from their saved nations, kept ten minutes in this instance (for each
    database) */
 const flagMemos = perDb(() => new Map());
@@ -1278,7 +1288,7 @@ const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', '
 export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxInstances: 10, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 60 }, inCaller(async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(getFirestore(), req.auth, op);
@@ -1379,6 +1389,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (d.op === 'topicReact') return rmbReact(db, who, d);
   if (d.op === 'book') return bookRead(db, who, d);
   if (isAllianceOp(d.op)) return alliance(db, who, d);
+  if (isAlmEvOp(d.op)) return almEvents(db, who, d, { officersOf: reg => regionOfficers(db, reg), eligibility });
   if (isFaOp(d.op)) return foreign(db, who, d);
   if (isTreatyOp(d.op)) return treaty(db, who, d);
   if (isFrScenarioOp(d.op)) return frScenario(db, uid, d);
