@@ -27,8 +27,8 @@ const cats = await B.$$eval('.cbx-cat', l => l.map(s => s.getAttribute('aria-lab
 check('the index has General, the Chancery and Regions, in that order', JSON.stringify(cats) === JSON.stringify(['General', 'The Chancery', 'Regions']), JSON.stringify(cats));
 check('a player sees no Staff category', !cats.includes('Staff'));
 const gen = await B.$$eval('.cbx-cat[aria-label="General"] .cbx-r .cbx-bn', l => l.map(a => a.textContent.trim()));
-check('General holds General discussion, Suggestions, Off-topic, the World Assembly Council and the Colloquium',
-  JSON.stringify(gen) === JSON.stringify(['General discussion', 'Suggestions', 'Off-topic', 'World Assembly Council', 'Colloquium Conditorum']), JSON.stringify(gen));
+check('General holds General discussion, Help, Suggestions, Off-topic, the World Assembly Council and the Colloquium',
+  JSON.stringify(gen) === JSON.stringify(['General discussion', 'Help', 'Suggestions', 'Off-topic', 'World Assembly Council', 'Colloquium Conditorum']), JSON.stringify(gen));
 check('the Council is shown locked to a nation without a seat', /Only Delegates, Envoys and the Council Chair/.test(await text(B, '.cbx-cat[aria-label="General"]')) && !(await B.$('.cbx-cat[aria-label="General"] a.cbx-bn[data-reg="council"]')));
 const regRows = await B.$$eval('.cbx-cat[aria-label="Regions"] .cbx-r', l => l.map(r => ({ mine: r.classList.contains('mine'), name: r.querySelector('.cbx-bn').textContent.trim(), col: r.querySelector('.cbx-bi').style.getPropertyValue('--bc') })));
 check('the player’s own region is the first of the regions', regRows[0] && regRows[0].mine && /Your region/.test(await text(B, '.cbx-r.mine')), JSON.stringify(regRows.slice(0, 2)));
@@ -43,7 +43,7 @@ await nav(C, 'community'); await C.waitForSelector('.cbx-idx');
 await B.click('.cbx-bar [data-act="cb-new"]');
 await B.waitForSelector('#cb-nf');
 const opts = await B.$$eval('#cb-f-reg option', l => l.map(o => o.value));
-check('the form offers General discussion, Suggestions and Off-topic before the regions', opts[0] === 'general' && opts[1] === 'suggestions' && opts[2] === 'offtopic', opts.slice(0, 4).join());
+check('the form offers General discussion, Help, Suggestions and Off-topic before the regions', opts[0] === 'general' && opts[1] === 'help' && opts[2] === 'suggestions' && opts[3] === 'offtopic', opts.slice(0, 5).join());
 check('and not the closed boards', !opts.includes('council') && !opts.includes('staff') && !opts.includes('ambmentors'));
 await B.selectOption('#cb-f-reg', 'suggestions');
 await B.fill('#cb-f-ti', 'Let Delegates pin topics');

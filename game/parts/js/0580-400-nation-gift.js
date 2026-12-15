@@ -371,7 +371,7 @@ function cbModBar(reg,p,tid){
   let q='';
   if(cbAsking(t,rid,'del'))q=`<div class="adm-ask"><p>Delete this ${rid?'reply':'topic'+(p.rc?` and its ${p.rc} ${p.rc===1?'reply':'replies'}`:'')} by ${esc(p.nm)}? The admin audit log keeps what it said.</p><div class="row"><button type="button" class="btn danger small" data-act="cb-del-yes" ${d}>Yes, delete</button><button type="button" class="btn ghost small" data-act="cb-ask-no">Cancel</button></div></div>`;
   if(cbAsking(t,rid,'note'))q=`<div class="adm-ask"><label class="lbl" for="cbt-mo-x">A moderator’s note, shown under the post (empty takes it away)</label><input class="input" id="cbt-mo-x" maxlength="200" value="${esc(CB.moX!=null?CB.moX:p.mo)}"><div class="row"><button type="button" class="btn small" data-act="cbt-note-yes" ${d}>Save the note</button><button type="button" class="btn ghost small" data-act="cb-ask-no">Cancel</button></div></div>`;
-  if(cbAsking(t,rid,'move'))q=`<div class="adm-ask"><label class="lbl" for="cb-move-to">Move this topic to</label><select class="input" id="cb-move-to">${[CB_GEN,CB_SUG,CB_OFF].concat(regionsByAvail()).filter(R=>R.id!==reg).map(R=>`<option value="${R.id}"${CB.moveTo===R.id?' selected':''}>${esc(R.name)}</option>`).join('')}</select><div class="row"><button type="button" class="btn small" data-act="cb-move-yes" ${d}>Move</button><button type="button" class="btn ghost small" data-act="cb-ask-no">Cancel</button></div></div>`;
+  if(cbAsking(t,rid,'move'))q=`<div class="adm-ask"><label class="lbl" for="cb-move-to">Move this topic to</label><select class="input" id="cb-move-to">${[CB_GEN,CB_HLP,CB_SUG,CB_OFF].concat(regionsByAvail()).filter(R=>R.id!==reg).map(R=>`<option value="${R.id}"${CB.moveTo===R.id?' selected':''}>${esc(R.name)}</option>`).join('')}</select><div class="row"><button type="button" class="btn small" data-act="cb-move-yes" ${d}>Move</button><button type="button" class="btn ghost small" data-act="cb-ask-no">Cancel</button></div></div>`;
   const k=rid||t,hid=p.hd&&S.isOwner?(CB.hidden[k]!==undefined?`<blockquote class="adm-quote cb-was">${CB.hidden[k]?esc(CB.hidden[k]):'Nothing was kept.'}</blockquote>`:`<button type="button" class="linkish small nw-mod" data-act="cb-was" ${d}>Show what it said</button>`):'';
   return `<div class="cb-modbar" role="group" aria-label="Moderation"><span class="cb-modl">Staff</span>${bits}</div>${hid}${q}`;
 }
@@ -910,7 +910,7 @@ document.addEventListener('change',e=>{
   const t=e.target,id=t&&t.id||'';
   if(id==='cb-f-reg'&&cbBoardOk(t.value)){CB.f.reg=t.value;cbDraftSave();return;}
   if(id==='cb-f-tg'&&CB_TAG[t.value]){CB.f.tg=t.value;cbDraftSave();return;}
-  if(id==='cb-move-to'&&(REG_BY_ID[t.value]||[CB_GEN.id,CB_SUG.id,CB_OFF.id].includes(t.value))){CB.moveTo=t.value;return;}
+  if(id==='cb-move-to'&&(REG_BY_ID[t.value]||[CB_GEN.id,CB_HLP.id,CB_SUG.id,CB_OFF.id].includes(t.value))){CB.moveTo=t.value;return;}
 });
 document.addEventListener('submit',e=>{const id=e.target&&e.target.id;
   if(id==='cb-nf'){e.preventDefault();cbSendTopic();}else if(id==='cb-rf'){e.preventDefault();cbSendReply();}else if(id==='cb-ef'){e.preventDefault();cbSendEdit();}});

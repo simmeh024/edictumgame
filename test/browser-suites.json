@@ -136,6 +136,14 @@
   "group": 5
  },
  {
+  "suite": "board-features",
+  "name": "Community Board part three: polls, views, support and status, accepted answers, deals done, YouTube in posts",
+  "script": "test:board-features",
+  "functions": true,
+  "fx": false,
+  "group": 7
+ },
+ {
   "suite": "board-topics",
   "name": "Community Board topic pages: pages and post numbers, the author column and card, ignore, bookmarks, quotes, edits, notes, New here",
   "script": "test:board-topics",

@@ -89,8 +89,8 @@ export const MT_BELLS = ['new', 'assigned', 'reply', 'answer', 'thanks', 'return
 /* the chats whose help questions the desk lists (the region chats and the two open shared ones; never a closed one) */
 export const MT_CHAT_SHARED = ['world', 'fr'];
 /* the boards that are no region's whose help topics count (the Chancery is closed to most mentors, the Colloquium is
-   the developer's) */
-export const MT_BOARD_SHARED = ['general'];
+   the developer's): General discussion and the Help board (functions/board.js CB_HELPB) */
+export const MT_BOARD_SHARED = ['general', 'help'];
 
 /* Words that ask for help, in English and in French (functions/regionchat.js marks such a chat line hq; functions/board.js
    tags such a General topic help). Built with letter-aware edges, as \b knows nothing of é or à. Better to miss a

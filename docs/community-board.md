@@ -136,6 +136,46 @@ the browser, so a page turn reads nothing.
 - **When the next post may go**: the form says so ("You can post again in 25 seconds."), from the device's own posts
   and the wait the server last gave. *Post* stays pressable; the server's pacing decides.
 
+## Part three (2026-12-15): polls, views, suggestions, answers, labels, players
+
+Server: `functions/board.js` (`cbSeen`, `cbVote`, `cbSupport`, `cbAnswer`, `cbDeal`, `cbMod {act: 'status'}`) and
+`functions/civic.js` (an Assembly debate's result). Page: `game/parts/js/2026-12-15-board-features.js` and its CSS.
+
+- **The Help board** (`help`, in General, after General discussion): questions about the game, open to everyone.
+  Every topic on it is a help topic (`tg: 'help'`, whatever kind is picked, unless the team signs it; a player's edit
+  keeps it one), so it waits on the Mentor Desk (`mq`, `functions/mentors.js` MT_BOARD_SHARED) and takes an accepted
+  answer. Staff move topics to and from it like the other open boards.
+- **Polls**: *+ Add a poll* under a new topic's words: a question (the title if left empty), 2 to 8 different answers
+  (one a line) and 1, 3, 7 or 14 days. The poll is `pl {q, o, e}` on the topic. The counts are `cbPoll/{tid}
+  {n: [per answer], v: voters}`, which anyone signed in reads, and only while the topic is open. Each vote is
+  `cbPv/{tid}~{uid} {a, tid, i, t}`, which only its nation reads. A vote may change until the poll closes or the topic
+  is locked. A reader sees the counts after voting; the author and staff see them at once. Not in the Colloquium.
+- **Views**: a nation's first look at a topic each UTC day (`cbSeen`, sent 1.5 s after the topic opens, never for
+  the author's own). `cbVw/{uid} {d, l}` keeps the day's list (at most 300). The exact count is `cbVc/{tid} {n}`.
+  The topic's own `vw` follows it in steps (every view to 20, then every 5th to 200, every 50th to 2,000, every 500th
+  after), so a topic read by many does not redraw every board page that lists it. Views show by the title and on
+  the row's reply count (hover). 300 views make a topic Hot, as 25 replies do.
+- **Suggestions**: every topic on the Suggestions board has `up`, the nations that support it (`cbSupport {on}`,
+  `cbSu/{tid}~{uid}`, never the author's own). Staff give it a status with `cbMod {act: 'status', v}`: Planned,
+  Building, Live, Declined or none (`ss`). The row shows the status and ▲ support.
+- **Accepted answer**: under a help topic's replies, *Accept as the answer* for the author, an ambassador or staff
+  (`cbAnswer {reply}`). It marks the topic solved as the Mentor Desk does (`sv {by, nm, t, r}`) and takes it off the
+  desk. The reply is marked, and the first post links to it.
+- **Labels the game keeps**: *Deal done* on a trade topic (`dl`, its author or staff, `cbDeal {on}`); *Passed* or
+  *Failed* on an Assembly debate topic when its count closes (`ps`, written in the transaction that closes it);
+  a suggestion's status; *Solved* (the Mentor Desk's).
+- **YouTube and Spotify**: a link alone on a line (youtube.com, youtu.be, shorts, with `t=` for a start time;
+  open.spotify.com track, album, playlist, episode, show or artist) shows a player. Until the reader presses play it
+  is a plain button, so nothing is loaded from YouTube or Spotify. Then the frame loads from `youtube-nocookie.com`
+  or `open.spotify.com/embed`, sandboxed without top navigation. `build.py`'s `frame-src` allows only those two, and
+  the privacy notice says so (`#players`). The editor's *▶ Media* button puts a line ready to paste a link over. A
+  playing video survives redraws: the page patcher keeps an unchanged frame as it is.
+- **Deleting**: a topic takes its poll, votes, support and view count with it; an account (`cbForget`) its votes,
+  support and day's views.
+- Tests: `test/board-features.test.mjs` (polls, view steps, the players, the CSP), `test/civic.test.mjs` *Community
+  Board part three* and the Assembly test (`ps`), `test/rules.test.mjs` (polls, votes, support), and
+  `test/board-features-e2e.mjs` (`npm run test:board-features`) in the browser.
+
 ## How it works
 
 | Data | What it holds | Who reads it |

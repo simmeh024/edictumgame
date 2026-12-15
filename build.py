@@ -175,6 +175,8 @@ PRECONNECT = ['https://identitytoolkit.googleapis.com', 'https://firestore.googl
 # words that slipped past the game's escaping still could not run as script. Styles stay open to inline ones (the
 # game sets style attributes everywhere); images may come from anywhere over https (none is ever a script).
 # 127.0.0.1 and localhost are the emulators' (the tests'); a page served from the site cannot use them for harm.
+# A YouTube video or Spotify track in a board post plays in its own frame (youtube-nocookie.com, open.spotify.com),
+# loaded only when the reader presses play (game/parts/js/2026-12-15-board-features.js).
 CSP = [
     ('default-src', ["'self'"]),
     ('script-src', ["'self'", 'https://apis.google.com', 'https://www.googletagmanager.com', 'https://*.googletagmanager.com',
@@ -190,6 +192,7 @@ CSP = [
                      'http://127.0.0.1:*', 'http://localhost:*', 'ws://127.0.0.1:*', 'ws://localhost:*']),
     ('frame-src', ["'self'", 'https://*.firebaseapp.com', 'https://*.web.app', 'https://apis.google.com',
                    'https://accounts.google.com', 'https://*.paddle.com',
+                   'https://www.youtube-nocookie.com', 'https://open.spotify.com',
                    'http://127.0.0.1:*', 'http://localhost:*']),  # the Auth emulator's sign-in frame
     ('worker-src', ["'self'", 'blob:']),
     ('manifest-src', ["'self'"]),

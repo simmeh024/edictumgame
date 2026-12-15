@@ -1,0 +1,39 @@
+/* ───────── The Community Board, part three (2026-12-15-board-features.js): labels, views, polls, support, answers,
+   YouTube and Spotify players ───────── */
+.cbf-ps.p,.cbf-ss.s-live{border-color:var(--up);color:var(--up)}
+.cbf-ps.f,.cbf-ss.s-declined{border-color:var(--stamp);color:var(--stamp)}
+.cbf-ss.s-planned,.cbf-ss.s-building{border-color:var(--accent);color:var(--accent)}
+.cbf-vw{color:var(--ink-2)}
+.cbf-goans{text-decoration:none}
+.cb-row-t+.chip{margin-left:2px}
+.cbf-up{display:inline-block;margin-left:6px;padding:1px 6px;border:1px solid var(--rule-2);border-radius:3px;color:var(--ink-2);font:600 11.5px/1.4 var(--f-mono);white-space:nowrap}
+.cbf-poll{margin:14px 0 4px}
+.cbf-poll .nw-pl-b.on{border-color:var(--accent);color:var(--accent)}
+.cbf-su,.cbf-deal{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.cbf-upn{color:var(--ink-2);font-size:13.5px}
+.cbf-upn b{color:var(--ink)}
+.cbf-sst select{width:auto;min-height:30px;padding:2px 8px;font-size:13px}
+.cbf-acc{margin:8px 0 0}
+.cb-post.cbf-ans{border-color:var(--up);box-shadow:inset 4px 0 0 var(--up)}
+.cbf-ansb{margin:0 0 8px;color:var(--up);font:700 12px/1.3 var(--f-mono);letter-spacing:.06em;text-transform:uppercase}
+.cbf-pe{margin:12px 0;padding:0;border:0}
+fieldset.cbf-pe{padding:10px 12px;border:1px dashed var(--rule-2);border-radius:4px}
+.cbf-pe-r{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+.cbf-pe-r select{width:auto}
+/* a player: a plain button until pressed, so nothing comes from YouTube or Spotify before then */
+.cbf-med{max-width:560px;margin:12px 0}
+.cbf-med figcaption{margin-top:4px;font-size:12px}
+.cbf-med figcaption a{color:var(--ink-2)}
+.cbf-fac{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:1px solid var(--rule-2);border-radius:6px;background:#15151a;color:#f4f1ea;text-align:left;cursor:pointer}
+.cbf-yt .cbf-fac{aspect-ratio:16/9;justify-content:center;flex-direction:column;gap:8px;text-align:center}
+.cbf-fac:hover .cbf-play,.cbf-fac:focus-visible .cbf-play{transform:scale(1.08)}
+.cbf-play{display:grid;place-items:center;flex:none;width:56px;height:40px;border-radius:10px;background:#e62117;color:#fff;font-size:20px;transition:transform .12s}
+.cbf-play.sp{width:44px;height:44px;border-radius:50%;background:#1db954;color:#0b0b0b}
+.cbf-fac-t{display:flex;flex-direction:column;gap:2px}
+.cbf-fac-t small{opacity:.75;font-size:12px}
+.cbf-frame{position:relative;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#000}
+.cbf-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.cbf-sp iframe{display:block;width:100%;height:152px;border:0;border-radius:12px}
+.cbf-sp iframe.tall{height:352px}
+@media (prefers-reduced-motion:reduce){.cbf-play{transition:none}}
+@media print{.cbf-fac,.cbf-med iframe{display:none}}

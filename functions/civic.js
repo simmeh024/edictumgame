@@ -16,7 +16,7 @@ import {EXILE_ID,refreshExileNPC} from './exile-npc.js';
 import { chatDelegates } from './chat-delegates.js';
 import { council, isCouncilOp, wacNote } from './council.js';
 import DATA from './civic-data.json' with { type: 'json' };
-import { cbTopic, cbReply, cbEdit, cbDelete, cbMod, cbPost, cbFollow, cbReact, cbSig, TEAM_OK, asTeam, teamMark, rmbParent, rmbReact, cbCounted } from './board.js';
+import { cbTopic, cbReply, cbEdit, cbDelete, cbMod, cbPost, cbFollow, cbReact, cbSig, cbSeen, cbVote, cbSupport, cbAnswer, cbDeal, TEAM_OK, asTeam, teamMark, rmbParent, rmbReact, cbCounted } from './board.js';
 import { alliance, isAllianceOp, syncNPCTable } from './alliances.js';
 import { almEvents, isAlmEvOp } from './almanac-events.js';
 import { foreign, isFaOp } from './diplomacy.js';
@@ -1072,7 +1072,11 @@ async function assemblyTx(db, who, d, systemNow, fresh) {
     const replyOnBoard = replyTopic?.exists && !replyTopic.get('hd') && !replyTopic.get('lk');
     const exileOutcome = who.system ? await prepareExileOutcome(tx,db,ctx,now) : null;
     const cbMeta = ctx.debate || replyOnBoard || exileOutcome?.replyOnBoard ? await tx.get(db.doc('cb/' + reg)) : null;
+    /* the debate topics of the votes this action closes: each says how its vote ended (ps, docs/community-board.md) */
+    const closedNow = ctx.pending.map(([, L]) => L).filter(L => L.f && typeof L.dt === 'string' && /^[A-Za-z0-9]{20}$/.test(L.dt));
+    const closedTopics = closedNow.length ? await tx.getAll(...closedNow.map(L => db.doc('cb/' + reg + '/posts/' + L.dt))) : [];
     for (const [ref, L] of ctx.pending) tx.set(ref, L);
+    closedTopics.forEach((s, i) => { if (s.exists && !s.get('ps')) tx.update(s.ref, { ps: closedNow[i].ok ? 'p' : 'f' }); });
     for (const [ref, entry] of ctx.book) tx.set(ref, entry);
     if (ctx.ident) tx.set(db.doc('regionIdentity/' + reg), { ...ctx.ident, at: now }, { merge: true });
     if (ctx.debate) {
@@ -1280,7 +1284,7 @@ async function anStand(db, who, d) {
 const ASSEMBLY_ACTS = new Set(['vote', 'propose', 'withdraw', 'endorse', 'endorseMany', 'standing', 'proxy', 'support', 'agenda', 'message', 'paper', 'resign', 'rejoin', 'sway', 'veto', 'emergency', 'order', 'cabinet', 'quitpost']);
 const VETO_GAP = 4;
 const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', 'newsModerate', 'newsReact', 'newsVote', 'newsClick', 'newsUpvote', 'renamed',
-  'cbTopic', 'cbReply', 'cbEdit', 'cbDelete', 'cbMod', 'cbPost', 'cbFollow', 'cbReact', 'cbSig', 'topic', 'topicReact', 'state', 'book', 'online', 'chatDelegates', 'xmClock', 'anStand', ...ASSEMBLY_ACTS]);
+  'cbTopic', 'cbReply', 'cbEdit', 'cbDelete', 'cbMod', 'cbPost', 'cbFollow', 'cbReact', 'cbSig', 'cbSeen', 'cbVote', 'cbSupport', 'cbAnswer', 'cbDeal', 'topic', 'topicReact', 'state', 'book', 'online', 'chatDelegates', 'xmClock', 'anStand', ...ASSEMBLY_ACTS]);
 
 /* One vCPU serves up to 80 requests at once; a smaller share of one serves a single request, and every nation
    save asks here for its permit. maxInstances still caps the bill. Run in its caller's context (functions/db.js): a
@@ -1294,7 +1298,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   await caGateOp(getFirestore(), req.auth, op);
   // a nation saves at most once a second (firestore.rules), so 30 at once and one a second is more than any game sends
   // a reaction rewrites a message every reader of the region's board listens to: 20 at once, then one every 4 seconds
-  pace([['c:' + uid, 30, 1], ...ipRule(req, 'ci', 300, 15), ...(ASSEMBLY_ACTS.has(op) ? [['ca:' + uid, 20, 1 / 3]] : []), ...(op === 'topicReact' || op === 'cbReact' || op === 'newsUpvote' ? [['cr:' + uid, 20, 1 / 4]] : []),
+  pace([['c:' + uid, 30, 1], ...ipRule(req, 'ci', 300, 15), ...(ASSEMBLY_ACTS.has(op) ? [['ca:' + uid, 20, 1 / 3]] : []), ...(op === 'topicReact' || op === 'cbReact' || op === 'newsUpvote' || op === 'cbVote' || op === 'cbSupport' ? [['cr:' + uid, 20, 1 / 4]] : []), ...(op === 'cbSeen' ? [['cv:' + uid, 30, 1 / 2]] : []),
     // a game link followed in a news post: counted once per page, so a few at a time is plenty
     ...(op === 'newsClick' ? [['nk:' + uid, 10, 1 / 3]] : []),
     // a picture uploaded in the Flag Studio (flagup.js): the transaction paces it exactly; this stops a flood before it reads
@@ -1386,6 +1390,11 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (d.op === 'cbFollow') return cbFollow(db, who, d, regions);
   if (d.op === 'cbReact') return cbReact(db, who, d, regions);
   if (d.op === 'cbSig') return cbSig(db, who, d);
+  if (d.op === 'cbSeen') return cbSeen(db, who, d, regions);
+  if (d.op === 'cbVote') return cbVote(db, who, d, regions);
+  if (d.op === 'cbSupport') return cbSupport(db, who, d, regions);
+  if (d.op === 'cbAnswer') return cbAnswer(db, who, d, regions);
+  if (d.op === 'cbDeal') return cbDeal(db, who, d, regions);
   if (d.op === 'topicReact') return rmbReact(db, who, d);
   if (d.op === 'book') return bookRead(db, who, d);
   if (isAllianceOp(d.op)) return alliance(db, who, d);

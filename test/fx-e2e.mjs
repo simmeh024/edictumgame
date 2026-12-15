@@ -63,10 +63,12 @@ check('Markets is a tab of its own, kept in the address', (await A.evaluate(() =
 const rankP = await A.$$eval('.cu-tbl tbody tr .cu-pb b', els => els.map(e => +e.textContent));
 check('one table lists all nine, most trusted first', rankP.length === 9 && rankP.every((v, i) => !i || rankP[i - 1] >= v), rankP.join(','));
 check('every currency, computer-run ones included', (await A.$$('.cu-tbl tbody tr')).length === 9 && /Vellmarker Mark/.test(await text(A, '.cu-tbl')));
-await A.click('.cu-tbl [data-act="fxb-panel"][data-id="npc-vellmark"]'); await sleep(300);
-check('a currency’s name opens its panel: note, figures, factors and what to do', /The Vellmarker Mark/.test(await text(A, '#fxb-pn')) && /1 VLM = [\d.,]+ ALC/.test(await text(A, '#fxb-pn')) && !!(await A.$('#fxb-pn .fxb-ladder')) && !!(await A.$('#fxb-pn [data-act="trade-go"][data-id="npc-vellmark"]')) && (await A.evaluate(() => document.activeElement && document.activeElement.id)) === 'fxb-pn', await text(A, '#fxb-pn'));
-await A.keyboard.press('Escape'); await sleep(250);
-check('Escape closes it and gives the focus back to the row', !(await A.$('#fxb-pn')) && (await A.evaluate(() => document.activeElement && document.activeElement.dataset.id)) === 'npc-vellmark');
+/* waited for, not slept on: on a busy CI runner the panel or its focus came later than 300 ms (15 Dec 2026, #1148),
+   and then Escape reached the page before the panel had the focus */
+await A.click('.cu-tbl [data-act="fxb-panel"][data-id="npc-vellmark"]');
+check('a currency’s name opens its panel: note, figures, factors and what to do', await until(async () => /The Vellmarker Mark/.test(await text(A, '#fxb-pn')) && /1 VLM = [\d.,]+ ALC/.test(await text(A, '#fxb-pn')) && !!(await A.$('#fxb-pn .fxb-ladder')) && !!(await A.$('#fxb-pn [data-act="trade-go"][data-id="npc-vellmark"]')) && (await A.evaluate(() => document.activeElement && document.activeElement.id)) === 'fxb-pn'), await text(A, '#fxb-pn'));
+await A.keyboard.press('Escape');
+check('Escape closes it and gives the focus back to the row', await until(async () => !(await A.$('#fxb-pn')) && (await A.evaluate(() => document.activeElement && document.activeElement.dataset.id)) === 'npc-vellmark'));
 
 /* converter */
 await A.selectOption('#cu-to', 'npc-vellmark'); await sleep(200);

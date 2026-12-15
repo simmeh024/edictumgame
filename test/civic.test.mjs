@@ -7,7 +7,7 @@ import {DH_ASM_EVENT, DH_ASM_REPLY, dhaluunMotion} from '../functions/dhaluun-as
 import {rcWillowText,RC_WS3_FROM} from '../functions/regionchat.js';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
-const { getFirestore } = require('firebase-admin/firestore');
+const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
 const PROJECT=process.env.GCLOUD_PROJECT||'demo-edictum', AUTH=process.env.FIREBASE_AUTH_EMULATOR_HOST||'127.0.0.1:9099', FN=process.env.FUNCTIONS_EMULATOR_HOST||'127.0.0.1:5001';
 initializeApp({projectId:PROJECT});
@@ -409,6 +409,75 @@ test('Community Board: any Registered Nation posts in any region; the server wri
   await assert.rejects(civic(r,{op:'cbMod',act:'lock',reg:'frostmarch',topic:t.id}),e=>e.status==='PERMISSION_DENIED');
   await assert.rejects(civic(r,{op:'cbTopic',reg:'atlantis',ti:'Nowhere',x:'x'}),e=>e.status==='INVALID_ARGUMENT');
   await db.doc('bans/'+far.uid).set({t:Date.now()});await rejects(civic(far,{op:'cbReply',reg:'frostmarch',topic:t.id,x:'Banned'}),'banned');
+});
+
+test('Community Board part three: a poll, views, support and a status for suggestions, an accepted answer, a deal done',async()=>{
+  const a=await player(true),b=await player(true),c=await player(true),d=await player(true),staff=await player(true);await auth.setCustomUserClaims(staff.uid,{admin:true});
+  const unpace=async(...ps)=>{for(const p of ps)await db.doc('cbPace/'+p.uid).delete();};
+  /* a poll: two to eight different answers, open one to fourteen days; the counts apart from the topic */
+  await assert.rejects(civic(a,{op:'cbTopic',reg:'meridian',ti:'Which port?',x:'Vote',poll:{o:['Only one',' Only one ']}}),e=>e.status==='INVALID_ARGUMENT');
+  await assert.rejects(civic(a,{op:'cbTopic',reg:'meridian',ti:'Which port?',x:'Vote',poll:{o:['1','2','3','4','5','6','7','8','9']}}),e=>e.status==='INVALID_ARGUMENT');
+  const t=await civic(a,{op:'cbTopic',reg:'meridian',ti:'Which port?',x:'Vote below',poll:{q:'',o:['North','South',' North ','East'],days:99}});
+  const ref=db.doc('cb/meridian/posts/'+t.id),pl=(await ref.get()).get('pl'),left=pl.e-Date.now();
+  assert.deepEqual(pl.o,['North','South','East']);assert.equal(pl.q,'Which port?');assert.ok(left>13.9*DAY&&left<=14*DAY,String(left));
+  assert.deepEqual((await db.doc('cbPoll/'+t.id).get()).data(),{n:[0,0,0],v:0});
+  await civic(b,{op:'cbVote',reg:'meridian',topic:t.id,i:1});await civic(c,{op:'cbVote',reg:'meridian',topic:t.id,i:1});
+  const ch=await civic(b,{op:'cbVote',reg:'meridian',topic:t.id,i:2});                      // a vote may change until it closes
+  assert.deepEqual(ch.n,[0,1,1]);assert.deepEqual((await db.doc('cbPoll/'+t.id).get()).data(),{n:[0,1,1],v:2});
+  assert.equal((await db.doc('cbPv/'+t.id+'~'+b.uid).get()).get('i'),2);
+  await assert.rejects(civic(b,{op:'cbVote',reg:'meridian',topic:t.id,i:3}),e=>e.status==='INVALID_ARGUMENT');
+  /* views: a nation's first look each day, never the author's own; the topic's figure follows */
+  assert.equal((await civic(a,{op:'cbSeen',reg:'meridian',topic:t.id})).vw,undefined,'the author’s own look');
+  assert.equal((await civic(b,{op:'cbSeen',reg:'meridian',topic:t.id})).vw,1);
+  assert.equal((await civic(b,{op:'cbSeen',reg:'meridian',topic:t.id})).vw,undefined,'once a day');
+  await civic(c,{op:'cbSeen',reg:'meridian',topic:t.id});
+  assert.equal((await ref.get()).get('vw'),2);assert.equal((await db.doc('cbVc/'+t.id).get()).get('n'),2);
+  assert.deepEqual((await db.doc('cbVw/'+c.uid).get()).get('l'),[t.id]);
+  await ref.update({lk:true});await rejects(civic(c,{op:'cbVote',reg:'meridian',topic:t.id,i:0}),'cb_locked');
+  await ref.update({lk:FieldValue.delete(),'pl.e':Date.now()-1});await rejects(civic(c,{op:'cbVote',reg:'meridian',topic:t.id,i:0}),'cb_poll_closed');
+  /* support for a suggestion: once each, taken back, never the author's own; staff give it a status */
+  await unpace(a);
+  const sg=await civic(a,{op:'cbTopic',reg:'suggestions',ti:'More ports',x:'Please'}),sref=db.doc('cb/suggestions/posts/'+sg.id);
+  assert.equal((await sref.get()).get('up'),0);
+  await rejects(civic(a,{op:'cbSupport',reg:'suggestions',topic:sg.id,on:true}),'cb_own');
+  await civic(b,{op:'cbSupport',reg:'suggestions',topic:sg.id,on:true});await civic(b,{op:'cbSupport',reg:'suggestions',topic:sg.id,on:true});
+  await civic(c,{op:'cbSupport',reg:'suggestions',topic:sg.id,on:true});assert.equal((await sref.get()).get('up'),2);
+  await civic(c,{op:'cbSupport',reg:'suggestions',topic:sg.id,on:false});assert.equal((await sref.get()).get('up'),1);
+  assert.equal((await db.doc('cbSu/'+sg.id+'~'+c.uid).get()).exists,false);
+  await assert.rejects(civic(b,{op:'cbSupport',reg:'meridian',topic:t.id,on:true}),e=>e.status==='INVALID_ARGUMENT');
+  await assert.rejects(civic(b,{op:'cbMod',act:'status',reg:'suggestions',topic:sg.id,v:'planned'}),e=>e.status==='PERMISSION_DENIED');
+  await assert.rejects(civic(staff,{op:'cbMod',act:'status',reg:'meridian',topic:t.id,v:'live'}),e=>e.status==='INVALID_ARGUMENT');
+  await assert.rejects(civic(staff,{op:'cbMod',act:'status',reg:'suggestions',topic:sg.id,v:'someday'}),e=>e.status==='INVALID_ARGUMENT');
+  await civic(staff,{op:'cbMod',act:'status',reg:'suggestions',topic:sg.id,v:'planned'});assert.equal((await sref.get()).get('ss'),'planned');
+  await civic(staff,{op:'cbMod',act:'status',reg:'suggestions',topic:sg.id,v:''});assert.equal((await sref.get()).get('ss'),undefined);
+  /* a help topic's accepted answer: someone else's reply, chosen by the author (or an ambassador, or staff) */
+  const h=await civic(d,{op:'cbTopic',reg:'meridian',ti:'How do I trade?',x:'Please help',tg:'help'}),href=db.doc('cb/meridian/posts/'+h.id);
+  await unpace(b,d);const ans=await civic(b,{op:'cbReply',reg:'meridian',topic:h.id,x:'Open the market.'}),mine=await civic(d,{op:'cbReply',reg:'meridian',topic:h.id,x:'Thanks!'});
+  await assert.rejects(civic(c,{op:'cbAnswer',reg:'meridian',topic:h.id,reply:ans.id}),e=>e.status==='PERMISSION_DENIED');
+  await rejects(civic(d,{op:'cbAnswer',reg:'meridian',topic:h.id,reply:mine.id}),'cb_own');
+  await rejects(civic(a,{op:'cbAnswer',reg:'meridian',topic:t.id,reply:ans.id}),'cb_not_help');
+  await civic(d,{op:'cbAnswer',reg:'meridian',topic:h.id,reply:ans.id});
+  const sv=(await href.get()).get('sv');assert.equal(sv.r,ans.id);assert.equal(sv.by,d.uid);assert.equal((await href.get()).get('mq'),undefined);
+  /* a trade topic's deal marked done by its author or staff */
+  await unpace(d);
+  const tr=await civic(d,{op:'cbTopic',reg:'meridian',ti:'Iron for food',x:'Ten iron a day',tg:'trade'}),tref=db.doc('cb/meridian/posts/'+tr.id);
+  await assert.rejects(civic(b,{op:'cbDeal',reg:'meridian',topic:tr.id,on:true}),e=>e.status==='PERMISSION_DENIED');
+  await rejects(civic(a,{op:'cbDeal',reg:'meridian',topic:t.id,on:true}),'cb_not_trade');
+  await civic(d,{op:'cbDeal',reg:'meridian',topic:tr.id,on:true});assert.equal((await tref.get()).get('dl'),1);
+  await civic(staff,{op:'cbDeal',reg:'meridian',topic:tr.id,on:false});assert.equal((await tref.get()).get('dl'),undefined);
+  /* the Help board (under General): every topic on it is a help topic, waiting on the Mentor Desk, and stays one */
+  await unpace(c);
+  const hb=await civic(c,{op:'cbTopic',reg:'help',ti:'Where is the market?',x:'I looked everywhere',tg:'trade'}),hbref=db.doc('cb/help/posts/'+hb.id);
+  assert.equal((await hbref.get()).get('tg'),'help');assert.ok((await hbref.get()).get('mq')>0,'on the Mentor Desk');
+  await civic(c,{op:'cbEdit',reg:'help',topic:hb.id,ti:'Where is the market?',x:'Still looking',tg:'trade'});
+  assert.equal((await hbref.get()).get('tg'),'help','a player’s edit keeps it a help topic');
+  await civic(staff,{op:'cbMod',act:'move',reg:'help',topic:hb.id,to:'general'});assert.ok((await db.doc('cb/general/posts/'+hb.id).get()).exists,'staff move topics to and from it');
+  /* a deleted topic takes its poll, its views and the votes with it */
+  await civic(a,{op:'cbDelete',reg:'meridian',topic:t.id});
+  for(const p of ['cbPoll/'+t.id,'cbVc/'+t.id,'cbPv/'+t.id+'~'+b.uid,'cbPv/'+t.id+'~'+c.uid])assert.equal((await db.doc(p).get()).exists,false,p);
+  /* a deleted account takes its support and views with it */
+  await db.doc('nations/'+b.uid).delete();await account(b,{op:'close'});
+  assert.equal((await db.doc('cbSu/'+sg.id+'~'+b.uid).get()).exists,false);assert.equal((await db.doc('cbVw/'+b.uid).get()).exists,false);
 });
 
 test('Community Board: staff pin, lock, hide, move and delete from inside the board, with an audit trail',async()=>{
@@ -1575,8 +1644,9 @@ test('Closing a count keeps it in the Book with every vote and reason, the next 
   const st=await civic(a,{op:'state'}), c=st.c, t0=st.t0-3*DAY, root=`assemblyRegions/${reg}`;
   await civic(a,{op:'vote',cycle:c,key:st.cur.k,vote:1});await civic(b,{op:'vote',cycle:c,key:st.cur.k,vote:1});
   // the count before this one, still open, with both votes in it; this cycle's lock taken away so it is locked again
-  const L={c:c-1,k:'test~close',ti:'The Polite Chimney Accord',tx:'Clean smoke only.',cat:'env',g:0,by:a.uid,bn:a.uid,w:'s',lt:t0+1000};
+  const L={c:c-1,k:'test~close',ti:'The Polite Chimney Accord',tx:'Clean smoke only.',cat:'env',g:0,by:a.uid,bn:a.uid,w:'s',lt:t0+1000,dt:'AsmDebate'+String(c-1).padStart(11,'0')};
   await db.doc(`${root}/cycles/${c-1}`).set(L);await db.doc(`${root}/cycles/${c}`).delete();
+  await db.doc(`cb/${reg}/posts/${L.dt}`).set({a:'assembly',nm:'The Assembly',as:true,ti:'Resolution: '+L.ti,x:'Debate',tg:'assembly',t:t0,la:t0,rc:0});
   for(const [p,v,x] of [[a,1,'Clean chimneys for all.'],[b,-1,'']]){const ref=db.doc(`${root}/actors/${p.uid}`),s=await ref.get();
     await ref.set({...s.data(),record:{...s.get('record'),v:[{c:c-1,k:L.k,v,t:t0+5000,...(x?{x}:{})}]}});}
   await db.doc(root).set({at:Date.now()},{merge:true});
@@ -1586,6 +1656,7 @@ test('Closing a count keeps it in the Book with every vote and reason, the next 
   assert.equal(page.vm[a.uid],1);assert.equal(page.vm[b.uid],-1);assert.equal(page.vx[a.uid],'Clean chimneys for all.');assert.ok(page.vu.includes(a.uid)&&page.vu.includes(b.uid));assert.ok(Object.keys(page.nv).length>0);
   assert.equal(page.bk,undefined,'the Book page does not copy the rulebook');
   assert.equal(open.dt,'AsmDebate'+String(c).padStart(11,'0'));
+  assert.equal((await db.doc(`cb/${reg}/posts/${L.dt}`).get()).get('ps'),closed.ok?'p':'f','the closed count’s debate says how it ended');
   const topic=await db.doc(`cb/${reg}/posts/${open.dt}`).get();
   assert.ok(topic.exists);assert.equal(topic.get('as'),true);assert.equal(topic.get('tg'),'assembly');assert.equal(topic.get('a'),'assembly');assert.ok(topic.get('ti').startsWith(`Resolution No. ${c+1}: `));
   assert.ok((await db.doc(`cb/${reg}`).get()).get('n')>=1);

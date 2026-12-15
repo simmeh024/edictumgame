@@ -614,6 +614,12 @@ service cloud.firestore {
     }
     // New here topics no one else has answered yet (functions/board.js), for the Ambassadors & Mentors board
     match /cbNew/{tid} { allow read: if frIn() && (ambMentor()); }
+    // a topic's poll: the counts for anyone signed in (the question and answers are on the topic, which the board's
+    // own rules guard); each vote, and each nation's support for a suggestion, only for that nation
+    // (functions/board.js cbVote, cbSupport; ids are <topic>~<uid>). All written by the server alone.
+    match /cbPoll/{tid} { allow read: if frIn() && (signedIn()); }
+    match /cbPv/{id} { allow read: if frIn() && (signedIn() && id.split('~').size() == 2 && id.split('~')[1] == request.auth.uid); }
+    match /cbSu/{id} { allow read: if frIn() && (signedIn() && id.split('~').size() == 2 && id.split('~')[1] == request.auth.uid); }
     // a board post's picture (functions/board.js, cbPic): readable as its board is; written only by the server
     match /cbPic/{id} { allow read: if frIn() && ((resource.data.get('ch', false) != true || chanceryMember()) && cbShutOk(resource.data.get('bd', ''))); }
     match /cbPicD/{id} { allow read: if frIn() && ((resource.data.get('ch', false) != true || chanceryMember()) && cbShutOk(resource.data.get('bd', ''))); }
