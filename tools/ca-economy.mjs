@@ -196,9 +196,10 @@ export function pricesOf(entries) {
   return out;
 }
 
-/* the reasoning the prices were set by: a batch of each tier is worth so many hours of what the smallest size expected
-   to build it banks a day, and fits that size's stockpile room */
-export const TARGETS = Object.freeze([{ tier: 1, band: 0, hours: 16 }, { tier: 2, band: 1, hours: 24 }, { tier: 3, band: 2, hours: 36 }]);
+/* the reasoning the prices are held to: a batch of each tier is worth at most so many hours of what the smallest size
+   expected to build it banks a day, and fits that size's stockpile room. With the owner's factors of 15 December 2026
+   tier I is quick for a Young nation and tier III is for Large nations: an Established one needs upgraded warehouses */
+export const TARGETS = Object.freeze([{ tier: 1, band: 0, hours: 8 }, { tier: 2, band: 1, hours: 36 }, { tier: 3, band: 3, hours: 72 }]);
 /* the hours of a band's income a batch costs: its slowest material (gold left out: it is not banked by the day) */
 export function batchHours(price, tier, batch, I) {
   let worst = { h: 0, r: '' };
@@ -212,7 +213,7 @@ export function batchHours(price, tier, batch, I) {
 }
 
 /* ── the sheet ── */
-const fmt = v => v == null ? '—' : v >= 1000 ? Math.round(v).toLocaleString('en-GB') : String(r1(v));
+const fmt = v => v == null ? '—' : v >= 1000 ? Math.round(v).toLocaleString('en-GB') : String(v < 1 ? r2(v) : r1(v));
 const hrs = h => h === Infinity ? 'never' : h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : `${r1(h)} h`;
 const popName = b => b.hi == null ? `${b.lo}M and more` : `${b.lo}–${b.hi}M`;
 export function sheet(F, entries, G) {
@@ -277,12 +278,13 @@ export function sheet(F, entries, G) {
   }
 
   L.push('## 5. The reasoning, and its checks', '',
-    'The first prices start from idea 84\'s table (12 iron, 4 oil and 3 goods for a tier I tank, 2.5 times that at tier II',
-    'and twice again at tier III, gold from tier III) and idea 482\'s batches. Small arms cost about a third of a tank in',
-    'materials and no oil until tier III: a tank and a small-arms unit of the same tier have the same base rating',
-    '(`battle.tier.base`), so the tank\'s dearer materials are paid back by its counters and terrain (`battle.counter.*`,',
-    '`battle.terrain.*`, set by the owner) and by needing fewer soldiers (crews, 1b-08). The prices are held to these',
-    'targets:', '');
+    'The first prices started from idea 84\'s table (12 iron, 4 oil and 3 goods for a tier I tank, 2.5 times that at tier',
+    'II and twice again at tier III, gold from tier III), with small arms at about a third of a tank in materials and no oil',
+    'until tier III. On 15 December 2026 the owner multiplied every price by tier: tier I ×0.5, tier II ×1.5 and tier III',
+    '×3.5, so tier I is cheap to start with and tier III is a large nation\'s weapon. A tank and a small-arms unit of the same',
+    'tier have the same base rating (`battle.tier.base`), so the tank\'s dearer materials are paid back by its counters and',
+    'terrain (`battle.counter.*`, `battle.terrain.*`, set by the owner) and by needing fewer soldiers (crews, 1b-08). The',
+    'prices are held to these targets:', '');
   const ok = c => c ? '✓' : '✗';
   for (const tg of TARGETS) {
     const b = bands[tg.band];

@@ -92,7 +92,7 @@ test('the first prices: tanks and small arms, tiers I–III, public, gated with 
   }
   const P = pricesOf(E);
   assert.deepEqual(Object.keys(P).sort(), ['arms', 'tanks']);
-  assert.deepEqual(P.tanks.iron, [12, 30, 60], 'idea 84’s tank table');
+  assert.deepEqual(P.tanks.iron, [6, 45, 210], 'idea 84’s tank table, by tier ×0.5, ×1.5 and ×3.5 (the owner, 15 December 2026)');
   assert.equal(P.tanks.gold[0] + P.tanks.gold[1], 0, 'gold from tier III');
   assert.ok(P.tanks.gold[2] > 0 && P.arms.gold[2] > 0);
 });

@@ -73,7 +73,7 @@
       "len": [3, 10],
       "rising": true,
       "unit": "iron",
-      "def": [12, 30, 60],
+      "def": [6, 45, 210],
       "label": "Iron for one tank, tier I, II, III and on (a batch costs order.batch times as much)",
       "issue": 786
     },
@@ -85,7 +85,7 @@
       "len": [3, 10],
       "rising": true,
       "unit": "oil",
-      "def": [4, 10, 20],
+      "def": [2, 15, 70],
       "label": "Oil for one tank, tier I, II, III and on (a batch costs order.batch times as much)",
       "issue": 786
     },
@@ -97,7 +97,7 @@
       "len": [3, 10],
       "rising": true,
       "unit": "goods",
-      "def": [3, 8, 16],
+      "def": [1.5, 12, 56],
       "label": "Goods for one tank, tier I, II, III and on (a batch costs order.batch times as much)",
       "issue": 786
     },
@@ -109,7 +109,7 @@
       "len": [3, 10],
       "rising": true,
       "unit": "gold bars",
-      "def": [0, 0, 0.2],
+      "def": [0, 0, 0.7],
       "label": "Gold bars for one tank, tier I, II, III and on (a batch costs order.batch times as much)",
       "issue": 786
     },
@@ -121,7 +121,7 @@
       "len": [3, 10],
       "rising": true,
       "unit": "iron",
-      "def": [5, 12, 25],
+      "def": [2.5, 18, 87.5],
       "label": "Iron for one unit of small arms, tier I, II, III and on (a batch costs order.batch times as much)",
       "issue": 786
     },
@@ -133,7 +133,7 @@
       "len": [3, 10],
       "rising": true,
       "unit": "oil",
-      "def": [0, 0, 2],
+      "def": [0, 0, 7],
       "label": "Oil for one unit of small arms, tier I, II, III and on (a batch costs order.batch times as much)",
       "issue": 786
     },
@@ -145,7 +145,7 @@
       "len": [3, 10],
       "rising": true,
       "unit": "goods",
-      "def": [2, 5, 10],
+      "def": [1, 7.5, 35],
       "label": "Goods for one unit of small arms, tier I, II, III and on (a batch costs order.batch times as much)",
       "issue": 786
     },
@@ -157,7 +157,7 @@
       "len": [3, 10],
       "rising": true,
       "unit": "gold bars",
-      "def": [0, 0, 0.1],
+      "def": [0, 0, 0.35],
       "label": "Gold bars for one unit of small arms, tier I, II, III and on (a batch costs order.batch times as much)",
       "issue": 786
     },
