@@ -11,11 +11,11 @@
    (the repository is public, so no key), asked at most every AO_ASK, and on Count again.
    Owner, 15 Dec 2026: "Move the total nations below the world to the players card and move the players card that are
    active in the last 50 days to the middle, also add a card with stats, a block last online 24 hours and if you click
-   this it shows more line graphs", and then "I want the total nation count in the top left". So the Players card
-   (active in the last DORMANT_DAYS days) stands in the middle row, The world; the Nations card (every nation, dormant
-   ones included) leads the first row, five cards there; and beside Playing now is the Online card: the server's count
-   of who is online, every five minutes (functions/online-log.js), over the last 24 hours. It opens the charts, a lazy
-   page (game/lazy/onlinehist.js), since only admins open it. */
+   this it shows more line graphs", then "I want the total nation count in the top left" and "Add the online now card
+   to the world one, so 2nd row gets 3 cards". So the first row is Nations (every nation, dormant ones included), the
+   Online card (the server's count of who is online, every five minutes, functions/online-log.js, over the last 24
+   hours; it opens the charts, a lazy page, game/lazy/onlinehist.js, since only admins open it), Today and This week;
+   the middle row, The world, is Players (active in the last DORMANT_DAYS days), Playing now and In space. */
 const AO_REPO='simmeh024/edictumgame',AO_API='https://api.github.com',AO_SLOTS=[0,6,12,18],AO_HOUR=3600e3,AO_ASK=90e3;
 const AO_ICON=k=>({
   players:NAV_SVG('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.8 14.3a4.6 4.6 0 0 1 4.7 5.2"/>'),
@@ -145,20 +145,20 @@ function aoCards(d){
   const hs=AOH.d&&AOH.d.sum;
   const players=[
     {k:'nations',kick:'Nations',v:d.all,l:'nations in all, dormant ones included',to:'Player search',to2:'admin-players',bar:pc(d.active,d.all),sub:dorm!=null?`${num(d.active)} active · ${num(dorm)} dormant`:''},
-    {k:'live',kick:'Playing now',live:1,v:d.live,l:'saved in the last 15 minutes',to:'Online players',to2:'admin-online',bar:pc(d.live,d.today),sub:d.today?`of ${num(d.today)} active today`:''},
     {k:'hist',kick:'Online 24 h',dlg:1,v:hs&&hs.c?hs.hi:null,l:'most online at once in the last 24 hours',spark:aohSpark(AOH.d),sub:aohSub()},
     {k:'today',kick:'Today',v:d.today,l:'active in the last 24 hours',to:'Player search, active in the last 24 hours',to2:'admin-players',bar:pc(d.today,d.active),sub:d.active?`${pc(d.today,d.active)}% of players`:''},
     {k:'week',kick:'This week',v:d.week,l:'active in the last 7 days',to:'Player search, active in the last 7 days',to2:'admin-players',bar:pc(d.week,d.active),sub:d.active?`${pc(d.week,d.active)}% of players`:''}];
   const world=[
-    {k:'players',kick:'Players',wide:1,v:d.active,l:`active in the last ${DORMANT_DAYS} days`,to:'Statistics',to2:'admin-stats',bar:pc(d.active,d.all),sub:d.all?`${pc(d.active,d.all)}% of all nations`:''},
-    {k:'space',kick:'In space',wide:1,dlg:1,v:d.space,l:'nations on the Moon, Mars or the belt',bar:pc(d.space,d.all),sub:d.all&&d.space!=null?`${pc(d.space,d.all)}% of all nations · see who`:''}];
+    {k:'players',kick:'Players',v:d.active,l:`active in the last ${DORMANT_DAYS} days`,to:'Statistics',to2:'admin-stats',bar:pc(d.active,d.all),sub:d.all?`${pc(d.active,d.all)}% of all nations`:''},
+    {k:'live',kick:'Playing now',live:1,v:d.live,l:'saved in the last 15 minutes',to:'Online players',to2:'admin-online',bar:pc(d.live,d.today),sub:d.today?`of ${num(d.today)} active today`:''},
+    {k:'space',kick:'In space',dlg:1,v:d.space,l:'nations on the Moon, Mars or the belt',bar:pc(d.space,d.all),sub:d.all&&d.space!=null?`${pc(d.space,d.all)}% of all nations · see who`:''}];
   const desk=[
     {k:'reports',kick:'Reports',row:'desk',v:rep?rep.length:null,l:'open reports',to:'Reports',to2:'admin-reports',sub:rep&&rep.length?`oldest ${esc(rel(oldRep))}`:rep?ok:''},
     {k:'help',kick:'Help',row:'desk',v:d.help,l:'help queries to answer',to:'Help queries',to2:'admin-help',sub:d.help?'waiting for an answer':d.help===0?ok:''},
     {k:'bugs',kick:'Bugs',row:'desk',v:BGA.n,l:'new bug reports',to:'Bug reports',to2:'admin-bugs',sub:BGA.n?'not looked at yet':BGA.n===0?ok:''},
     {k:'train',kick:'Release train',row:'desk',dlg:1,v:H?H.length:null,l:'PRs on the train',subId:'train',sub:aoTrainSub(now,next)}];
   const row=(id,h,cards,cls='')=>`<section class="akc-g${cls}" aria-labelledby="akc-${id}"><h2 class="akc-gh" id="akc-${id}">${h}</h2>${cards.map(card).join('')}</section>`;
-  return `<div class="adm-kpis akc-groups">${row('players','Players',players,' akc-g5')}${row('world','The world',world)}${row('desk','Waiting on the team',desk)}</div>`;
+  return `<div class="adm-kpis akc-groups">${row('players','Players',players)}${row('world','The world',world,' akc-g3')}${row('desk','Waiting on the team',desk)}</div>`;
 }
 /* the train card's last line: when it leaves, or why it cannot say */
 function aoTrainSub(now,next){

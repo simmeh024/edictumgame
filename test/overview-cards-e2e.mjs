@@ -55,13 +55,14 @@ await A.waitForSelector('.adm-kpis .akc');
 const cards = () => A.$$eval('.adm-kpis .akc', els => els.map(e => ({ k: e.dataset.k, tag: e.tagName, href: e.getAttribute('href') || '', pop: e.getAttribute('aria-haspopup') || '' })));
 const list = await cards();
 check('eleven cards, in three rows: the players, the world, what waits on the team',
-  list.map(c => c.k).join() === 'nations,live,hist,today,week,players,space,reports,help,bugs,train' && /Players.*The world.*Waiting on the team/.test(await text(A, '.adm-kpis')), JSON.stringify(list));
+  list.map(c => c.k).join() === 'nations,hist,today,week,players,live,space,reports,help,bugs,train' && /Players.*The world.*Waiting on the team/.test(await text(A, '.adm-kpis')), JSON.stringify(list));
 check('every card is a way in: a link to a portal page, or a button that opens a dialog',
   list.every(c => (c.tag === 'A' && /^#admin-/.test(c.href)) || (c.tag === 'BUTTON' && c.pop === 'dialog')) && list.filter(c => c.tag === 'BUTTON').map(c => c.k).join() === 'hist,space,train', JSON.stringify(list));
-check('the total nation count leads the first row, top left; the Players card stands in the middle row',
+const rowsOf = sel => A.$$eval(sel, els => { const r = new Map(); for (const e of els) { const t = Math.round(e.getBoundingClientRect().top); r.set(t, (r.get(t) || 0) + 1); } return [...r.values()].join(); });
+check('the total nation count leads the first row, top left; Players, Playing now and In space share the middle row',
   !!(await A.$('#akc-players + .akc-nations')) && /Nations ?\d+ ?nations in all, dormant ones included ?\d+ active · \d+ dormant/.test(await text(A, '.akc-nations'))
-  && !!(await A.$('#akc-world ~ .akc-players.wide')) && /Players ?\d+ ?active in the last \d+ days/.test(await text(A, '.akc-players'))
-  && await A.$$eval('.akc-g5 .akc', els => new Set(els.map(e => Math.round(e.getBoundingClientRect().top))).size === 1), await text(A, '.akc-nations'));
+  && !!(await A.$('#akc-world + .akc-players + .akc-live + .akc-space')) && /Players ?\d+ ?active in the last \d+ days/.test(await text(A, '.akc-players'))
+  && await rowsOf('.akc-g:first-of-type .akc') === '4' && await rowsOf('.akc-g3 .akc') === '3', `${await rowsOf('.akc-g:first-of-type .akc')} / ${await rowsOf('.akc-g3 .akc')}`);
 check('no card\'s name is cut short', await A.$$eval('.adm-kpis .akc-k', els => els.every(e => e.scrollWidth <= e.clientWidth + 1)), await A.$$eval('.adm-kpis .akc-k', els => els.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent).join()));
 check('the Online card: the most online at once in the last 24 hours, its line, and the mean against the day before',
   await until(async () => (await text(A, '.akc-hist .akc-v')) === '6', 15000) && !!(await A.$('.akc-hist svg.akc-spark path.akc-sl'))
@@ -161,7 +162,7 @@ await A.setViewportSize({ width: 390, height: 844 });
 await sleep(400);
 const wide = await A.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 check('the cards fit a phone without sideways scrolling', wide <= 1, wide + ' px too wide');
-check('two cards a row on a phone, Nations across the first', await A.$$eval('.akc-g:first-of-type .akc', els => { const rows = new Map(); for (const e of els) { const t = Math.round(e.getBoundingClientRect().top); rows.set(t, (rows.get(t) || 0) + 1); } return [...rows.values()].join() === '1,2,2'; }));
+check('two cards a row on a phone, Players across the middle row', await rowsOf('.akc-g:first-of-type .akc') === '2,2' && await rowsOf('.akc-g3 .akc') === '1,2', `${await rowsOf('.akc-g:first-of-type .akc')} / ${await rowsOf('.akc-g3 .akc')}`);
 await A.screenshot({ path: OUT + '/overview-cards-phone.png', fullPage: false });
 await A.click('.akc-hist'); await A.waitForSelector('#ao-hist[open] .aoh-tiles'); await sleep(300);
 check('the charts fit a phone too', await A.$eval('#ao-hist .aod-body', b => b.scrollWidth - b.clientWidth <= 1) && await A.$eval('#ao-hist', d => d.getBoundingClientRect().right <= innerWidth + 1));

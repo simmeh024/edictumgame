@@ -34,9 +34,9 @@
 .akc-bugs{--tone:var(--stamp)}
 .akc-train{--tone:var(--accent)}
 .akc-hist{--tone:var(--online)}
-/* the first row has five cards (15 Dec 2026: Nations first); two a row on a narrower screen, Nations across both */
-.akc-g.akc-g5{grid-template-columns:repeat(5,minmax(0,1fr))}
-.akc-g5 .akc-k{white-space:normal;line-height:1.25}
+/* the middle row has three cards (16 Dec 2026: Players, Playing now, In space); two a row on a narrower screen, Players
+   across both */
+.akc-g.akc-g3{grid-template-columns:repeat(3,minmax(0,1fr))}
 /* the Online card's line over the last 24 hours, and the mean against the day before */
 .akc-spark{display:block;width:100%;height:34px;overflow:visible}
 .akc-sl{fill:none;stroke:var(--tone);stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
@@ -47,7 +47,7 @@
 /* playing now: a light that breathes */
 .akc-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--online);animation:akc-pulse 2.2s ease-out infinite}
 @keyframes akc-pulse{0%{box-shadow:0 0 0 0 rgba(63,207,122,.55)}70%{box-shadow:0 0 0 7px rgba(63,207,122,0)}100%{box-shadow:0 0 0 0 rgba(63,207,122,0)}}
-@media (max-width:1180px){.akc-g,.akc-g.akc-g5{grid-template-columns:repeat(2,minmax(0,1fr))}.akc.wide{grid-column:span 1}.akc-g5 .akc-nations{grid-column:1/-1}}
+@media (max-width:1180px){.akc-g,.akc-g.akc-g3{grid-template-columns:repeat(2,minmax(0,1fr))}.akc.wide{grid-column:span 1}.akc-g3 .akc-players{grid-column:1/-1}}
 @media (max-width:520px){.akc-g{gap:8px}.akc{padding:12px 12px 11px}.akc-v{font-size:28px;margin-top:10px}.akc-ic{width:26px;height:26px}.akc-k{font-size:10.5px;white-space:normal;line-height:1.25}}
 @media (prefers-reduced-motion:reduce){.akc,.akc::before,.akc-go{transition:none}.akc:hover{transform:none}.akc:hover .akc-go{transform:none}.akc-dot{animation:none}}
 

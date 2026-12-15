@@ -18,16 +18,16 @@ const fnOf = (src, name) => { const i = src.indexOf('function ' + name + '('); a
 const MIN = 6e4, HOUR = 36e5, DAY = 864e5;
 const plain = v => JSON.parse(JSON.stringify(v));
 
-test('the cards as the owner asked: Nations first in the first row, then the Online card beside Playing now; Players in the middle row', () => {
+test('the cards as the owner asked: Nations and the Online card first in the first row; Players, Playing now and In space in the middle', () => {
   const players = part.slice(part.indexOf('const players=['), part.indexOf('const world=['));
   const world = part.slice(part.indexOf('const world=['), part.indexOf('const desk=['));
   assert.match(players, /^const players=\[\n\s*\{k:'nations',kick:'Nations',v:d\.all,l:'nations in all, dormant ones included',to:'Player search',to2:'admin-players'/, 'the total nation count, top left');
-  assert.match(players, /\{k:'live',[^\n]*\n\s*\{k:'hist',kick:'Online 24 h',dlg:1,v:hs&&hs\.c\?hs\.hi:null,l:'most online at once in the last 24 hours',spark:aohSpark\(AOH\.d\),sub:aohSub\(\)\}/);
+  assert.match(players, /\{k:'nations',[^\n]*\n\s*\{k:'hist',kick:'Online 24 h',dlg:1,v:hs&&hs\.c\?hs\.hi:null,l:'most online at once in the last 24 hours',spark:aohSpark\(AOH\.d\),sub:aohSub\(\)\}/);
   assert.doesNotMatch(players, /k:'players'/);
-  assert.match(world, /\{k:'players',kick:'Players',wide:1,v:d\.active,l:`active in the last \$\{DORMANT_DAYS\} days`,to:'Statistics',to2:'admin-stats'/);
-  assert.doesNotMatch(world, /k:'nations'/);
-  assert.match(part, /\$\{row\('players','Players',players,' akc-g5'\)\}/, 'five cards in the first row');
-  assert.ok(world.indexOf("k:'players'") < world.indexOf("k:'space'"), 'Players first, then In space');
+  assert.match(world, /\{k:'players',kick:'Players',v:d\.active,l:`active in the last \$\{DORMANT_DAYS\} days`,to:'Statistics',to2:'admin-stats'[^\n]*\n\s*\{k:'live',kick:'Playing now'[^\n]*\n\s*\{k:'space',kick:'In space',dlg:1,/, 'Players, Playing now, In space');
+  assert.doesNotMatch(world, /k:'nations'|wide:1/);
+  assert.doesNotMatch(players, /k:'live'/);
+  assert.match(part, /\$\{row\('players','Players',players\)\}\$\{row\('world','The world',world,' akc-g3'\)\}/, 'three cards in the middle row');
   assert.match(fnOf(part, 'aoCards'), /aoTrainLoad\(\);aohLoad\(\);/, 'the Overview asks for the last 24 hours');
   assert.match(part, /if\(t\.closest\('\[data-act="admin-refresh"\]'\)&&S\.isOwner\)\{aoTrainLoad\(true\);aohLoad\(true\);return;\}/, 'and again on Count again');
   assert.match(fnOf(part, 'aohLoad'), /adminRequest\(\{op:'onlineRange',from:now-DAY,to:now,pf:now-2\*DAY,pt:now-DAY\}\)/);

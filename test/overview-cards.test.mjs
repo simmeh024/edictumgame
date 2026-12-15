@@ -60,7 +60,7 @@ test('held: merged into main after the live commit; the live one and older ones 
 
 test('the Overview draws the cards, the train card beside the bug reports', () => {
   assert.match(game, /\$\{v==='admin'\?aoCards\(d\):''\}/, 'adminView draws aoCards');
-  const order = ['nations', 'live', 'hist', 'today', 'week', 'players', 'space', 'reports', 'help', 'bugs', 'train'].map(k => part.indexOf(`{k:'${k}'`));
+  const order = ['nations', 'hist', 'today', 'week', 'players', 'live', 'space', 'reports', 'help', 'bugs', 'train'].map(k => part.indexOf(`{k:'${k}'`));
   assert.ok(order.every((x, i) => x > 0 && (!i || x > order[i - 1])), 'in this order: ' + order);
   assert.match(part, /k:'bugs',kick:'Bugs',row:'desk',v:BGA\.n,l:'new bug reports'/);
   assert.match(part, /k:'train',kick:'Release train',row:'desk',dlg:1,v:H\?H\.length:null,l:'PRs on the train'/);
