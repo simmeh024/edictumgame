@@ -32,7 +32,8 @@ function cut(source,a,b){
   return source.slice(i,j);
 }
 // A fresh copy of the generators, as the game would set them up in a browser whose saved nation lives in `region`.
-// With tables, the map is generated once and the kit also holds its BIOME and IRON_DEP as the game works them out.
+// With tables, the map is generated once and the kit also holds its BIOME and IRON_DEP as the game works them out, and
+// CELL_RES, every hex's yields with the deposits' iron (the economy sheet, tools/ca-economy.mjs, averages them).
 export function mapKit(source,region,win={},tables=false){
   const hash=source.match(/^function hash\(str\)\{[^\n]+/m);
   if(!hash)throw new Error('bake-maps: the game no longer has function hash(str) on one line');
@@ -43,7 +44,7 @@ export function mapKit(source,region,win={},tables=false){
     (tables?'const MAP='+gen+';\n'+key[0]+'\n'+TABLES.map(([a,b])=>cut(source,a,b)).join('\n')+'\n':'')+
     'return {REG,REG_MER,MAP_COLS,MAP_ROWS,CHART_COLS,CHART_ROWS,ids:REGIONS.map(r=>r.id),fr:REGION_FR.id,generate:()=>'+(tables?'MAP':gen)+
     ',chartOf:()=>REG_MER?embedLegacy(legacyMap()):genChartMap(REG),frontOf:()=>genFrontMap(),FRONT_ROWS,FRONT_N'+
-    ',bakedMap,mapLevels,mapUnpack,mapSum,genGeom,mapBiomes,bakedTab'+(tables?',BIOME,IRON_DEP':'')+'};';
+    ',bakedMap,mapLevels,mapUnpack,mapSum,genGeom,mapBiomes,bakedTab'+(tables?',BIOME,IRON_DEP,CELL_RES':'')+'};';
   const store={'statehood.nation.v1':JSON.stringify({name:'Baker',reg:region})};
   return new Function('localStorage','window',code)({getItem:k=>Object.prototype.hasOwnProperty.call(store,k)?store[k]:null},win);
 }
