@@ -359,7 +359,7 @@ function gamesView(){
     const rows=live.res[ev],myRank=rows.findIndex(r=>r.p.id===id),focus=en&&en.f===ev;
     const proj=Math.max(0,(mine[ev]||0)+(host.id===id?HOST_BONUS:0)+formOf(id,e,ev)+(typeof g4Mine==='function'?g4Mine(live,ev,id):0));
     const W0=gevWhy(n,id,e,ev,en?en.f:null,host.id,en&&en.tr),W=typeof g4WhyAdd==='function'?g4WhyAdd(W0,live,ev,id):W0;
-    return `<li class="gev${focus?' focus':''}"><div class="gev-h"><b>${esc(evName(ev,host))}</b><span class="hint">${esc(EV_HINT[ev])}</span></div>
+    return `<li class="gev${focus?' focus':''}"><div class="gev-h"><b>${esc(evName(ev,host))}</b>${typeof gspEvTag==='function'?gspEvTag(e,ev):''}<span class="hint">${esc(EV_HINT[ev])}</span></div>
       <div class="gev-me"><span class="lbl">Your team</span><span class="gev-v">${en&&!away?proj.toFixed(1):'—'}</span><span class="gev-r">${away?'Staying home':en?(myRank>=0?ordinal(myRank+1)+' of '+rows.length+' so far':'Disqualified'):'Not entered'}</span></div>
       <div class="gev-lead"><span class="lbl">Leading</span>${rows.slice(0,3).map((r,i)=>`<span class="gl"><span class="medal m${i}">${i+1}</span>${r.p.me?'<b>'+esc(r.p.n.name)+'</b>':esc(r.p.n.name)}</span>`).join('')}</div>
       ${OBS||away?'':`<button class="btn${focus?'':' ghost'} small-btn" data-act="g-focus" data-ev="${ev}" aria-pressed="${!!focus}">${focus?'Training focus':'Focus training here'}</button>
@@ -371,7 +371,7 @@ function gamesView(){
   const nextBids=gamesBids(e+1),myBid=(n.games&&n.games.bids||[]).find(b=>b.e===e+1),miss=lacking(BID_COST,st);
   const sw=gmSwapOf(e),boy=live.boy||[];
   return `${head}${msg}${c3Strip(n,now,{need:!myBid&&canFeature(n,'host')?BID_COST:null})}
-  ${gmOpeningHTML(e,host)}
+  ${gmOpeningHTML(e,host)}${typeof gspNowHTML==='function'?gspNowHTML(e):''}
   <section class="games-now"><div class="gn-h"><div><p class="eyebrow">This week</p><h2 class="gn-t">${esc(cap1(edName(e)))}</h2><p class="muted">Hosted by ${host.id===id?'<b>'+esc(host.n.name)+'</b> (you)':esc(host.n.name)} in ${esc(host.n.capital)}. Results in <b data-live="gclose" data-t="${edStart(e+1)}">${fmtWait(edStart(e+1)-now)}</b>.</p>
     ${sw?`<p class="hint">The host swapped the ${esc(evName(sw[0],host))} for the ${esc(evName(sw[1],host))}.</p>`:''}${boy.length?`<p class="hint gm-away">Staying away: ${boy.map(b=>(b.me?'<b>'+esc(b.n.name)+'</b>':esc(b.n.name))+(b.bo===2?' (at war with the host)':'')).join(', ')}.</p>`:''}</div>
     <div>${OBS?'':away?`<span class="pill">Staying home</span>`:en?`<span class="pill up">Your team is entered</span>`:`<button class="btn" data-act="g-enter">Send your team</button>`}</div></div>
@@ -385,6 +385,7 @@ function gamesView(){
     <div class="pods">${last.evs.map(ev=>`<div class="podc"><p class="lbl-h">${esc(evName(ev,last.host))}</p>${podium(last,ev)}${typeof g4SpoonHTML==='function'?g4SpoonHTML(last,ev,id):''}</div>`).join('')}${typeof g4LastNovHTML==='function'?g4LastNovHTML(last,id):''}</div></section>`):''}
   <section class="section"><h2 class="h2">Medal table</h2>${mt.rows.length?`<p class="hint" style="margin-bottom:10px">All Games since players joined: ${mt.eds} so far.</p><div class="tbl-wrap"><table class="tbl mtab"><thead><tr><th>Nation</th><th class="c-pop">Gold</th><th class="c-pop">Silver</th><th class="c-pop">Bronze</th></tr></thead><tbody>${mt.rows.map(r=>`<tr class="${r.me?'me':''}"><td>${nationLink(r.id,r.n.name,r.me)}</td><td class="c-pop">${r.m[0]}</td><td class="c-pop">${r.m[1]}</td><td class="c-pop">${r.m[2]}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty"><p class="empty-h">No medals yet</p><p>The table fills up once the first Games with players in them are over.</p></div>`}</section>
   ${gamesRecordsHTML(hideLast?e-1:e)}${OBS?'':gamesCabinetHTML(n)}
+  ${typeof gspNextHTML==='function'?gspNextHTML(e):''}
   <section class="section"><h2 class="h2">Host ${esc(edName(e+1))}</h2>
     <p class="muted">Hosting adds ${HOST_BONUS} points to every event for your team, and brings tourism, culture and happiness once the Games are over, at a small cost to incomes. A bid costs ${costText(BID_COST)}, all returned if you lose. Until this week’s Games end you can raise your bid, or withdraw it and get three quarters of your stake back. The strongest bid wins: culture, tourism, wealth, cities and buildings all count.</p>
     ${nextBids.length?`<ul class="bids">${nextBids.map((b,i)=>{const p0=gmSwapParse(b.sw),p=gmSwapFits(e+1,p0)?p0:null;return `<li><span>${i===0?'<span class="pill up">Leading</span> ':''}${b.me?'<b>'+esc(b.n.name)+'</b>':esc(b.n.name)}${p?`<span class="hint gm-bsw"> · would swap the ${esc(evName(p[0],{player:true,n:b.n}))} for the ${esc(evName(p[1],{player:true,n:b.n}))}</span>`:''}</span><span class="num">Bid strength ${b.s}</span></li>`;}).join('')}</ul>`:`<p class="hint" style="margin-top:10px">No bids yet.${NPC_BY_ID[npcHost(e+1)]?` Without one, ${esc(NPC_BY_ID[npcHost(e+1)].name)} hosts.`:''}</p>`}

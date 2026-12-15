@@ -1,0 +1,34 @@
+/* gold sinks (15 December 2026): the alliance's gold vault and its gildings, and the Games' sponsor */
+.al-vault{margin:18px 0 6px;padding:14px 16px 12px;border:1px solid color-mix(in srgb,#c9962a 45%,var(--rule));border-radius:6px;background:linear-gradient(160deg,color-mix(in srgb,#f3d27a 14%,var(--sheet)),var(--sheet) 60%)}
+.al-vault .dp-h3{margin-top:0}
+.al-vault-sum{display:flex;align-items:center;gap:8px;margin:4px 0 10px;font-size:15px}
+.al-vault-sum b{font-size:22px;font-variant-numeric:tabular-nums}
+.al-gold-give .name-row .input{max-width:120px}
+/* the projects list's grid, under its own name so .al-pjs stays the projects list */
+.al-gilds{list-style:none;padding:0;margin:8px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.al-gild .al-pj-h{display:flex;align-items:center;gap:6px}
+.al-gild.done{border-color:color-mix(in srgb,#c9962a 60%,var(--rule));background:color-mix(in srgb,#f3d27a 12%,var(--sheet))}
+.al-gild .al-pj-l i.on{background:#d9ad3c;border-color:#8a6416}
+/* the gilded banner: the pennant edged in gold (the banner itself drawn a little inside it) and a slow sheen */
+.al-ban.al-gilt{position:relative;background:linear-gradient(135deg,#f6dd8a,#c9962a 45%,#8a6416 70%,#e9c25c)}
+.al-ban.al-gilt>svg{clip-path:polygon(5% 3.5%,95% 3.5%,95% 94%,50% 78.5%,5% 94%)}
+.al-ban.al-gilt::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 35%,rgba(255,240,190,.55) 48%,transparent 60%);background-size:260% 100%;background-position:150% 0;animation:al-gilt-sheen 6s ease-in-out infinite}
+@keyframes al-gilt-sheen{0%,55%{background-position:150% 0}100%{background-position:-110% 0}}
+/* the gilded hall: trim and columns (1), roofs (2), walls (3) */
+.al-seat.als-gilt .als-st2,.al-seat.als-gilt .als-col{fill:#d9ad3c;stroke:#8a6416}
+.al-seat.als-gilt-2 .als-rf,.al-seat.als-gilt-2 .als-rf2,.al-seat.als-gilt-3 .als-rf,.al-seat.als-gilt-3 .als-rf2{fill:#e2b84a;stroke:#8a6416}
+.al-seat.als-gilt-3 .als-st{fill:#ecd07e;stroke:#9c7620}
+.al-seat.als-gilt-3 .als-win{fill:#fff3c4}
+/* the Games' sponsor, under the opening ceremony */
+.gsp-now{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 18px;align-items:center;margin:0 0 16px;padding:12px 18px;border:1px solid color-mix(in srgb,#c9962a 50%,var(--rule));border-radius:6px;background:linear-gradient(100deg,color-mix(in srgb,#f3d27a 18%,var(--sheet)),var(--sheet) 70%)}
+.gsp-fl{width:64px;aspect-ratio:3/2;border-radius:3px;overflow:hidden;line-height:0;box-shadow:0 1px 4px rgba(0,0,0,.25);background:#fff}
+.gsp-fl svg{width:100%;height:100%;display:block}
+.gsp-t{font-size:19px;margin:2px 0 4px}
+.gsp-pill{margin-left:6px;background:color-mix(in srgb,#f3d27a 45%,var(--sheet));border-color:#c9962a;color:var(--ink)}
+.gsp-row{gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:12px}
+.gsp-row .field{display:flex;flex-direction:column;gap:4px;margin:0}
+.gsp-row .input{height:40px;box-sizing:border-box}
+.gsp-row input.input{width:120px}
+.gsp-row .btn{height:40px}
+@media (prefers-reduced-motion:reduce){.al-ban.al-gilt::after{animation:none;background:none}}
+@media (max-width:640px){.gsp-now{padding:10px 12px}.gsp-fl{width:48px}}

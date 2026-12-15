@@ -16,7 +16,7 @@ import { FADE, fadeClock } from './fade-rules.js';
 import { AL_TYPES, AL_ACCESS, AL_RES, AL_PROJECTS, AL_LEVELS, AL_XP, AL_ALLY_MIN, AL_FOUND_POP, AL_REL_MAX, AL_REL_NOTICE, alLevel, alPlaces, alRelLive,
   AL_TY_PJ, alSeats, AL_SEAT_POP, AL_CLASH, AL_VOTE, AL_TYPE_WAIT, AL_XP_TY, AL_STUDIES, AL_STUDY_DAYS, AL_CT_LEVELS,
   AL_OFFICES, alOfficeSeats, AL_DUTY, AL_TY_DUTY, AL_SECOND_ACTS, AL_OFFICE_NAME, alRank, AL_GRANT, AL_GRANT_KINDS, AL_ASK_WHY,
-  AL_RESERVE, AL_PINS, AL_PLAN, AL_MOTW_XP, AL_MERGE_SHARE } from './alliance-rules.js';
+  AL_RESERVE, AL_PINS, AL_PLAN, AL_MOTW_XP, AL_MERGE_SHARE, AL_GOLD, AL_GILD } from './alliance-rules.js';
 import { Timestamp } from 'firebase-admin/firestore';
 import { SC_KEEP, SC_AL_MAX, SC_MSG, scDay, scContents, scTotal } from './supply-rules.js';
 import { almCardIn, almEvPut, almEvGo } from './almanac-core.js';
@@ -214,7 +214,7 @@ async function load(tx, db, d) {
   const ref = db.doc('alliances/' + aid), s = await tx.get(ref);
   if (!s.exists) refuse('al_missing', 'This alliance no longer exists.');
   const A = s.data();
-  for (const k of ['mem', 'npc', 'iv', 'rq', 'tr', 'dn', 'pj', 'rel']) if (!A[k] || typeof A[k] !== 'object') A[k] = {};
+  for (const k of ['mem', 'npc', 'iv', 'rq', 'tr', 'dn', 'pj', 'rel', 'gd']) if (!A[k] || typeof A[k] !== 'object') A[k] = {};
   return { aid, ref, A };
 }
 /* ── seats: the alliances a nation belongs to, one of each type (allyOf/{id}), each checked against the alliance it
@@ -822,28 +822,49 @@ async function alDonate(db, who, d) {
     const e = await eligibility(tx, who, { linked: false });
     const { aid, ref, A } = await load(tx, db, d);need(A, who.uid, 'm');
     const now = Date.now(), mine = { ...(A.dn[who.uid] || {}) }, lt = Number(mine.lt) || 0, add = {};
-    let top = lt;
+    let top = lt, gold = 0;
     for (const p of Array.isArray(e.n.alp) ? e.n.alp : []) {
-      if (!p || p.a !== aid || !AL_RES.includes(p.k) || !Number.isFinite(p.t) || p.t <= lt || p.t > now + 60000) continue;
+      if (!p || p.a !== aid || !Number.isFinite(p.t) || p.t <= lt || p.t > now + 60000) continue;
+      /* gold bars for the vault: whole bars, AL_GOLD.give at most in one pledge */
+      if (p.k === 'gold') { const q = Math.floor(clamp(Number(p.q) || 0, 0, AL_GOLD.give)); if (q) { gold += q; top = Math.max(top, p.t); } continue; }
+      if (!AL_RES.includes(p.k)) continue;
       const q = Math.round(clamp(Number(p.q) || 0, 0, 1000) * 100) / 100; if (!q) continue;
       add[p.k] = (add[p.k] || 0) + q; top = Math.max(top, p.t);
     }
     const total = Object.values(add).reduce((s, v) => s + v, 0);
-    if (!total) return { ok: true, credited: {} };
+    if (!total && !gold) return { ok: true, credited: {} };
     for (const [k, q] of Object.entries(add)) { A.tr[k] = Math.round(((Number(A.tr[k]) || 0) + q) * 100) / 100; mine[k] = Math.round(((Number(mine[k]) || 0) + q) * 100) / 100; }
-    const today = day(now), xq = mine.xd === today ? Number(mine.xq) || 0 : 0, gain = Math.max(0, Math.min(AL_XP.donateDay - xq, Math.floor(total / AL_XP.donatePer)));
+    if (gold) { A.au = Math.max(0, Math.floor(Number(A.au) || 0)) + gold; mine.au = Math.max(0, Math.floor(Number(mine.au) || 0)) + gold; }
+    const today = day(now), xq = mine.xd === today ? Number(mine.xq) || 0 : 0, gain = Math.max(0, Math.min(AL_XP.donateDay - xq, Math.floor((total + gold * AL_GOLD.unit) / AL_XP.donatePer)));
     Object.assign(mine, { lt: top, xd: today, xq: xq + gain });
     A.dn[who.uid] = mine; A.xp = (A.xp || 0) + gain;
-    logged(A, { k: 'donate', a: who.uid, b: nameOf(e.saved), x: AL_RES.filter(k => add[k]).map(k => Math.round(add[k] * 10) / 10 + ' ' + k).join(', ') });
-    /* a trade bloc's loan is paid back from the member's pledges first */
+    logged(A, { k: 'donate', a: who.uid, b: nameOf(e.saved), x: [...AL_RES.filter(k => add[k]).map(k => Math.round(add[k] * 10) / 10 + ' ' + k), ...(gold ? [gold + ' gold ' + (gold === 1 ? 'bar' : 'bars')] : [])].join(', ') });
+    /* a trade bloc's loan is paid back from the member's pledges first (materials: the vault's gold pays no loan) */
     const L = A.ln && typeof A.ln === 'object' ? A.ln[who.uid] : null, extra = {};
-    if (L && (Number(L.o) || 0) > 0) {
+    if (L && (Number(L.o) || 0) > 0 && total > 0) {
       L.o = Math.max(0, Math.round(((Number(L.o) || 0) - total) * 100) / 100);
       if (!L.o) { delete A.ln[who.uid]; logged(A, { k: 'loanpaid', a: who.uid, b: nameOf(e.saved) }); }
       extra.ln = A.ln;
     }
-    tx.update(ref, { tr: A.tr, dn: A.dn, xp: A.xp, log: A.log, ...extra });
-    return { ok: true, credited: add, xp: gain };
+    tx.update(ref, { tr: A.tr, dn: A.dn, xp: A.xp, log: A.log, ...(gold ? { au: A.au } : {}), ...extra });
+    return { ok: true, credited: gold ? { ...add, gold } : add, xp: gain };
+  });
+}
+/* gilding from the gold vault (AL_GILD): the works officers spend the vault's bars, one level at a time */
+async function alGild(db, who, d) {
+  const G = typeof d.g === 'string' && Object.prototype.hasOwnProperty.call(AL_GILD, d.g) ? AL_GILD[d.g] : null;
+  if (!G) throw new HttpsError('invalid-argument', 'Choose what to gild.');
+  return db.runTransaction(async tx => {
+    await eligibility(tx, who);
+    const { ref, A } = await load(tx, db, d); mayDo(A, who.uid, 'works');
+    const at = Math.max(0, Math.floor(Number(A.gd[d.g]) || 0));
+    if (at >= G.max) refuse('al_gilded', 'That is gilded already.');
+    const cost = G.cost[at], have = Math.max(0, Math.floor(Number(A.au) || 0));
+    if (have < cost) refuse('al_vault', `The vault is short of ${cost - have} gold ${cost - have === 1 ? 'bar' : 'bars'}.`);
+    A.au = have - cost; A.gd[d.g] = at + 1;
+    logged(A, { k: 'gild', a: who.uid, x: d.g + ':' + (at + 1) });
+    tx.update(ref, { au: A.au, gd: A.gd, log: A.log });
+    return { ok: true, level: at + 1, vault: A.au };
   });
 }
 async function alBuild(db, who, d) {
@@ -1593,19 +1614,22 @@ async function mergeInto(tx, db, K, G, now) {
   if (GA.ld && KA.mem[GA.ld] && GA.ld !== KA.ld && !Object.values(KA.mem).some(m => m.r === 's')) KA.mem[GA.ld].r = 's';
   const tr = { ...KA.tr }; for (const k of AL_RES) tr[k] = Math.round(((Number(tr[k]) || 0) + (Number(GA.tr[k]) || 0)) * 100) / 100;
   const dn = { ...KA.dn };
-  for (const [id, v] of Object.entries(GA.dn || {})) { const o = { ...(dn[id] || {}) }; for (const k of AL_RES) if (v && v[k]) o[k] = (Number(o[k]) || 0) + Number(v[k]); o.lt = Math.max(Number(o.lt) || 0, Number(v && v.lt) || 0); dn[id] = o; }
+  for (const [id, v] of Object.entries(GA.dn || {})) { const o = { ...(dn[id] || {}) }; for (const k of [...AL_RES, 'au']) if (v && v[k]) o[k] = (Number(o[k]) || 0) + Number(v[k]); o.lt = Math.max(Number(o.lt) || 0, Number(v && v.lt) || 0); dn[id] = o; }
   const gr = { ...(KA.gr || {}) };
   for (const [id, v] of Object.entries(GA.gr || {})) { const o = { ...(gr[id] || {}) }; for (const k of [...AL_RES, 'n']) if (v && v[k]) o[k] = (Number(o[k]) || 0) + Number(v[k]); o.t = Math.max(Number(o.t) || 0, Number(v && v.t) || 0); gr[id] = o; }
   const mwh = { ...(KA.mwh || {}) }; for (const [id, v] of Object.entries(GA.mwh || {})) mwh[id] = (Number(mwh[id]) || 0) + (Number(v) || 0);
   const gl = [...(Array.isArray(KA.gl) ? KA.gl : []), ...(Array.isArray(GA.gl) ? GA.gl : [])].filter(g => g && typeof g === 'object').sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, AL_GRANT.keep);
   const ln = { ...(KA.ln || {}), ...(GA.ln || {}) };
   KA.xp = mergedXp(KA.xp, GA.xp); KA.pj = mergedPj(KA.pj, GA.pj); KA.rs = rs; KA.mg = null;
+  /* the gold vault: both vaults' bars, and each gilding at the higher of the two levels */
+  const au = Math.max(0, Math.floor(Number(KA.au) || 0)) + Math.max(0, Math.floor(Number(GA.au) || 0)), gd = { ...(KA.gd && typeof KA.gd === 'object' ? KA.gd : {}) };
+  for (const [k, v] of Object.entries(GA.gd && typeof GA.gd === 'object' ? GA.gd : {})) if (Object.prototype.hasOwnProperty.call(AL_GILD, k)) gd[k] = Math.min(AL_GILD[k].max, Math.max(Number(gd[k]) || 0, Number(v) || 0));
   logged(KA, { k: 'merged', b: line(GA.name, AL_NAME), x: G.aid });
-  tx.update(K.ref, { mem: KA.mem, npc: KA.npc, cl: KA.cl, rs, tr, dn, gr, mwh, gl, ln, xp: KA.xp, pj: KA.pj, mg: null, log: KA.log });
+  tx.update(K.ref, { mem: KA.mem, npc: KA.npc, cl: KA.cl, rs, tr, dn, gr, mwh, gl, ln, xp: KA.xp, pj: KA.pj, au, gd, mg: null, log: KA.log });
   tx.delete(G.ref);
 }
 
-const OPS = { alFound, alEdit, alInvite, alUninvite, alRequest, alCancel, alAnswer, alLeave, alRemove, alRole, alDonate, alBuild, alPost, alReact, alPostDel, alTally, alMigrate, alPact, alPactAnswer, alPactEnd, alRival, alVote, alWear, alStudy, alRsStart, alRsGive,
+const OPS = { alFound, alEdit, alInvite, alUninvite, alRequest, alCancel, alAnswer, alLeave, alRemove, alRole, alDonate, alBuild, alGild, alPost, alReact, alPostDel, alTally, alMigrate, alPact, alPactAnswer, alPactEnd, alRival, alVote, alWear, alStudy, alRsStart, alRsGive,
   alGrant, alAsk, alAskNo, alPin, alPlan, alPlanJoin, alEvent, alEventGo, alMotw, alRevels, alBack, alMerge, alMergeAnswer, alMergeVote };
 export const isAllianceOp = op => Object.prototype.hasOwnProperty.call(OPS, op);
 export function alliance(db, who, d) { return OPS[d.op](db, who, d); }

@@ -127,3 +127,10 @@ export const AL_MOTW_XP = 15;
 /* a merger of two alliances of a type: the kept one takes the larger renown and a quarter of the smaller; both sides
    vote for two days (AL_VOTE) once the other leader accepts */
 export const AL_MERGE_SHARE = 0.25;
+/* the gold vault (15 December 2026, gold sinks idea 13). Members give gold bars to their alliance's vault: a pledge of k
+   'gold' on their own record (alp), whole bars, at most AL_GOLD.give in one pledge, credited by alDonate like any other.
+   Bars in the vault never come out again: no grant, loan or purse reaches them. Each bar counts as AL_GOLD.unit
+   materials towards the renown a gift earns. The works officers spend the vault on gildings (alGild), each level once:
+   the banner (a gold edge and sheen wherever it flies) and the seat (its trim, then its roofs, then its walls). */
+export const AL_GOLD = { give: 50, unit: 10 };
+export const AL_GILD = { banner: { max: 1, cost: [25] }, hall: { max: 3, cost: [40, 80, 160] } };
