@@ -50,7 +50,51 @@ waits for the next call, still in order.
   - It resolves the caller's region (`caRegionOf`): a Forbidden Reach test account's, or its nation's.
   - Answer: `{ok: true, n, runs, more}`, or `{ok: false, why: 'nation'}` for a caller with no nation.
   - It is paced: 20 at once, then one every 5 seconds.
-- **The tick:** the scheduled job of #793 calls the same `resolveRegion` for each region.
+- **The tick:** every five minutes in the real regions and every 75 seconds in the Forbidden Reach, it calls the
+  same `resolveRegion` for each region with something due (#793, below).
+
+Whichever comes first handles an event; the other finds it gone.
+
+## The tick
+
+Code: `functions/ca-tick.js` (`resTick`). It waits for nobody: a march arrives and a siege ends while every player of
+the region is away.
+
+| Where | How often | Run by | Database |
+|---|---|---|---|
+| The real regions | every 5 minutes | its own scheduled function, `caResolveTick` (`TICK_SCHEDULE`) | `(default)` |
+| The Forbidden Reach | every 75 seconds (5 minutes at the Reach's rate) | the Reach's own tick, job `resolver` in `FR_TICK_JOBS` (`functions/forbidden-tick.js`), on the every-minute `haaleshExileClock` | the Reach's, as the Reach |
+
+**It reads only what is due.**
+
+1. One query asks for the earliest events due (`at <= now`), at most 100 (`TICK_SCAN`), with their region alone
+   (`select('reg')`).
+2. Each region it names is resolved in turn, the one with the earliest event first.
+3. A full answer means a backlog, which could hide another region's events behind it. Then every other known region
+   is asked on its own (one read each, the same shape as a run's query), and each one with something due is resolved.
+   The known regions are the game's list (`functions/civic-data.json`) in `(default)`, and the Reach's own region in
+   the Reach's.
+
+**The real regions while `ca1` is off.** The tick reads the switches (one document) and stops. Nothing can fall due
+there before go-live (`dueAdd` refuses), and events left by a turn-back wait until the part is on again. The Reach
+needs no switches: every part is always on there.
+
+**An event in the wrong database** (another region's in the Reach's, the Reach's in `(default)`) is never resolved
+there. The tick leaves it and names its region in the report (`stray`), which the logs show as a warning.
+
+**A failure.** One region's failure keeps no other waiting: its events stay for the next tick or a player's request,
+and the logs show it as an error. A tick that fails is not retried (`retryCount` 0): the next one finds the same events
+still due. Ticks never overlap: one instance, and a timeout (240 s) under the five minutes between them.
+
+**The logs** (Firebase console › Functions › caResolveTick): nothing for a quiet tick, a line for one that resolved
+something. The Reach's tick logs its whole report (`Forbidden Reach tick`), the resolver's part included.
+
+**The set-up.** Like `homeLive`, it needs the project's Cloud Scheduler set-up (README.md, Owner setup, step 5.2).
+Where `scripts/schedule-ready.mjs` finds it missing (the staging project today), Deploy and Preview leave the
+scheduled functions out with a warning and deploy everything else. Cloud Scheduler's job is
+`firebase-schedule-caResolveTick-europe-west1`; it can be forced to run from the Google Cloud console.
+
+The emulator runs no schedules, so the tests call `resTick` and `frTick` directly.
 
 ## The kinds
 
@@ -90,7 +134,8 @@ databases get it; deploy sends the same indexes to the Forbidden Reach's.
 
 ## The gate
 
-`resolveRun`, `resolveRegion` and `dueAdd` are refused (`ca_off`) outside the Forbidden Reach while `ca1` is off.
+`resolveRun`, `resolveRegion` and `dueAdd` are refused (`ca_off`) outside the Forbidden Reach while `ca1` is off. The
+tick asks the switches before it reads any event, and does nothing in a real region while `ca1` is off.
 
 The op `caResolve` is registered under `ca1` (`CA_OPS`, server and page alike), so the gate refuses it before the
 referee dispatches. The page doesn't send it yet; 1d's marches will, when an arrival falls due.
@@ -118,6 +163,15 @@ Add the kind's handler to `RES_KINDS` in the same PR:
 | A run with nothing due | 2 (the run record, an empty query) | 0 |
 | A run handling k events | 1 + k, plus its handlers' | k deletes + 2 (run record, log), plus its handlers' |
 | `caResolve` from a player | 1 for the region (none for a test account), plus the runs | as the runs |
+| A quiet tick, real regions, `ca1` off | 1 (the switches) | 0 |
+| A quiet tick, real regions, `ca1` on | 2 (the switches, one empty query) | 0 |
+| A quiet tick, the Forbidden Reach | 1 (one empty query), beside the Reach tick's own read for a test nation | 0 |
+| A tick with work | the above, plus 1 for each event the first query names, plus each region's runs | as the runs |
+| A tick in a backlog | the above, plus 1 for each known region the first query did not name | as the runs |
+
+So a quiet world costs the tick 288 reads a day while `ca1` is off and 576 once it is on, and the Reach 1,152 more a
+day while it holds a test nation (measured on the emulators: `test/ca-tick-store.test.mjs`). The switches are read at
+each real tick: an instance keeps them 30 seconds, and the ticks are five minutes apart.
 
 ## Tests
 
@@ -130,6 +184,18 @@ Add the kind's handler to `RES_KINDS` in the same PR:
   - `dueAdd`: never before now, never setting off after it is due, only kinds with a handler, payload limits;
   - the index;
   - the gate, the op inside the referee after the gate, the page's registry, and the rules.
+- `test/ca-tick.test.mjs` (in `test:fx`) covers the tick:
+  - the schedule, its deploy, and its absence where the project has no schedules (also `test/schedule-ready.test.mjs`);
+  - real regions while `ca1` is off: the switches read and nothing else, all 27 regions' events left;
+  - a quiet tick: one read and no transaction;
+  - what is due resolved region by region, earliest first, refusals counted;
+  - the Reach: its region alone, no switches; strays left and named both ways;
+  - a backlog asking every region, with the resolver's index;
+  - one region's failure, and the logs;
+  - no new index; the Reach's tick running it.
+- `test/ca-tick-store.test.mjs` (in `test:admin`), on the emulators: real regions untouched while `ca1` is off and
+  resolved once it is on; a backlog; the Reach by its own tick with `(default)` untouched; the reads of a quiet tick
+  counted on the real client.
 - `test/ca-resolver-store.test.mjs` (in `test:admin`), on the emulators:
   - two triggers at once (the tick and a player) over 30 events, each handled exactly once, with the runs in order;
   - events not due yet, and another region's, staying;

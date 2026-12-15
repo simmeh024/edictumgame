@@ -1015,12 +1015,14 @@ the commands it shows; GitHub does the deploying. Your site's first address is
    `firebase-adminsdk-…@<project id>.iam.gserviceaccount.com`, choose **Edit** (the pencil) and add
    these roles: **Firebase Admin**, **API Keys Viewer** and **Service Usage Consumer**, and for the
    referee **Cloud Functions Admin**, **Service Account User** and **Artifact Registry
-   Reader**, and for the front page's five-minute figures (`homeLive`, 9c2d) **Cloud Scheduler Admin** and
-   **Cloud Run Admin**. Save. Also switch on the Cloud Scheduler API once:
+   Reader**, and for the scheduled functions (the front page's five-minute figures `homeLive`, 9c2d; the
+   every-minute clock `haaleshExileClock`; the Citadel Ares resolver tick `caResolveTick`,
+   `docs/ca-resolver.md`) **Cloud Scheduler Admin** and **Cloud Run Admin**. Save. Also switch on the Cloud
+   Scheduler API once:
    <https://console.cloud.google.com/apis/library/cloudscheduler.googleapis.com> → **Enable**. Until
-   both are there, Deploy (and Preview, on staging) leaves `homeLive` out with a yellow warning that
-   says what is missing (`scripts/schedule-ready.mjs`), and deploys everything else; the next deploy
-   after you have set them up adds it.
+   both are there, Deploy (and Preview, on staging) leaves the scheduled functions out with a yellow warning
+   that says what is missing (`scripts/schedule-ready.mjs`), and deploys everything else; the next deploy
+   after you have set them up adds them.
 4. The referee runs on Cloud Functions, which needs the **Blaze** plan (**Usage and billing** →
    **Modify plan**) and, once, a deploy from your own computer, which switches on the Google Cloud
    services it uses and keeps only the latest build of it:
