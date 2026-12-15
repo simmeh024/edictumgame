@@ -767,12 +767,17 @@ function wrRaidOn(en){const w=warWith(en.id);return !!(w.war&&w.direct&&w.byMe&&
 
 /* ── how many wars a nation is fighting, and what they cost ── */
 let wrWarMemo={k:'',m:null};
-/* every nation's direct wars, as [{id, g}] by nation id */
+/* every nation's direct wars, as [{id, g}] by nation id.
+   Two nations in the same defence pact are not at war, whatever their records still say: atWar() has always said so,
+   so the War page shows no front and no peace button. A war with a computer nation that the pact's leader then
+   brought into the pact (only the leader's own wars stop that) went on counting here, so weariness climbed every day,
+   with upkeep, a war mood in every city and lost people, against a war the player could neither see nor end (bug
+   report VIT-ZZ84O, 15 Dec 2026). */
 function wrWarMap(){
   politics();const k=polMemo.k+'|'+WR.rev+'|'+Math.floor(Date.now()/60000);if(wrWarMemo.k===k&&wrWarMemo.m)return wrWarMemo.m;
   const m=new Map(),seen=new Set(),docs=[];if(S.nation)docs.push([myId(),S.nation]);if(S.mode!=='local')for(const id of Object.keys(S.world))if(id!==S.uid)docs.push([id,S.world[id]]);
   const add=(a,b,g)=>{let l=m.get(a);if(!l)m.set(a,l=[]);l.push({id:b,g});};
-  for(const [a,d] of docs)for(const b of Object.keys((d&&d.wars)||{})){const key=a<b?a+'|'+b:b+'|'+a;if(seen.has(key))continue;seen.add(key);let w;try{w=pairWar(a,b);}catch(e){continue;}if(!w||!w.war)continue;add(a,b,w.g||'c');add(b,a,w.g||'c');}
+  for(const [a,d] of docs)for(const b of Object.keys((d&&d.wars)||{})){const key=a<b?a+'|'+b:b+'|'+a;if(seen.has(key))continue;seen.add(key);let w;try{w=pairWar(a,b);}catch(e){continue;}if(!w||!w.war)continue;try{if(sameAlliance(a,b))continue;}catch(e){}add(a,b,w.g||'c');add(b,a,w.g||'c');}
   wrWarMemo={k,m};return m;
 }
 function wrWarsOf(id){try{return wrWarMap().get(id)||[];}catch(e){return [];}}
