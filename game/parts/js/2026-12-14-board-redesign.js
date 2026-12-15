@@ -21,10 +21,11 @@
    - the quick links (new, unanswered, active today …) read the boards' latest topics only when one is opened. */
 
 /* the boards that are no region's, besides General discussion, the Chancery and the Colloquium (functions/board.js) */
-const CB_SUG={id:'suggestions',name:'Suggestions'},CB_OFF={id:'offtopic',name:'Off-topic'},CB_WAC={id:'council',name:'World Assembly Council'},
+const CB_HLP={id:'help',name:'Help'},CB_SUG={id:'suggestions',name:'Suggestions'},CB_OFF={id:'offtopic',name:'Off-topic'},CB_WAC={id:'council',name:'World Assembly Council'},
   CB_STF={id:'staff',name:'Admins & Moderators'},CB_AMM={id:'ambmentors',name:'Ambassadors & Mentors'},CB_CCB={id:'colloquium',name:'Colloquium Conditorum'};
-const CB_XTRA=[CB_SUG,CB_OFF,CB_WAC,CB_STF,CB_AMM];
+const CB_XTRA=[CB_HLP,CB_SUG,CB_OFF,CB_WAC,CB_STF,CB_AMM];
 const CB_DESC={general:'Introductions, questions, stories and chat for every nation, whatever its region.',
+  help:'Stuck? Ask how anything in Edictum works. Mentors and Ambassadors answer here, and the best answer is marked.',
   suggestions:'Ideas for the game: what you would add or change, and why.',
   offtopic:'Anything that is not Edictum: football, recipes, the weather where you are.',
   council:'The Council’s own board: matters, statements and quiet diplomacy between the regions’ seats.',
@@ -35,7 +36,7 @@ const CB_DESC={general:'Introductions, questions, stories and chat for every nat
 const CB_LOCKW={council:'Only Delegates, Envoys and the Council Chair',chancery:'Members only',staff:'Only admins and moderators',ambmentors:'Only Ambassadors, Mentors and staff'};
 /* the kinds a region's board is split into on its page (its sub-boards) */
 const CB_SUBS=['trade','diplomacy','war','help'];
-const CB_NOREG=new Set(['general','suggestions','offtopic','council','colloquium','chancery','staff','ambmentors']);
+const CB_NOREG=new Set(['general','help','suggestions','offtopic','council','colloquium','chancery','staff','ambmentors']);
 
 /* ── who may open which board (the server and firestore.rules hold the same tests) ── */
 function cbAmmOk(){return cbStaff()||(typeof isAmbId==='function'&&isAmbId(S.uid))||(typeof isMentorId==='function'&&isMentorId(S.uid));}
@@ -44,12 +45,12 @@ function cbWacOk(){return cbStaff()||cbWacSeat();}
 function cbWacSeat(){try{if(typeof wacPubLoad==='function')wacPubLoad();return !!(wacSeated()||wacSeatReg()||wacEnvoyReg()||wacIsChair());}catch(e){return false;}}
 /* the boards the New topic form offers, before the regions */
 function cbFormBoards(sel){
-  const o=[[CB_GEN.id,'General discussion (every region)'],[CB_SUG.id,'Suggestions'],[CB_OFF.id,'Off-topic']].concat(cbWacOk()?[[CB_WAC.id,'World Assembly Council (Delegates, Envoys and Chair)']]:[],
+  const o=[[CB_GEN.id,'General discussion (every region)'],[CB_HLP.id,'Help (questions about the game)'],[CB_SUG.id,'Suggestions'],[CB_OFF.id,'Off-topic']].concat(cbWacOk()?[[CB_WAC.id,'World Assembly Council (Delegates, Envoys and Chair)']]:[],
     cbChancery()?[[CB_CH.id,'The Chancery (members)']]:[],cbStaff()?[[CB_STF.id,'Admins & Moderators (staff)']]:[],cbAmmOk()?[[CB_AMM.id,'Ambassadors & Mentors']]:[]);
   return o.map(([k,l])=>`<option value="${k}"${k===sel?' selected':''}>${esc(l)}</option>`).join('');
 }
 cbBoardOk=(f=>function(reg){
-  if(reg===CB_SUG.id||reg===CB_OFF.id)return true;
+  if(reg===CB_HLP.id||reg===CB_SUG.id||reg===CB_OFF.id)return true;
   if(reg===CB_WAC.id)return cbWacOk();
   if(reg===CB_STF.id)return cbStaff();
   if(reg===CB_AMM.id)return cbAmmOk();
@@ -107,7 +108,7 @@ function cbMetaCached(){
 let cbMetaT=0;
 function cbMetaKeep(){clearTimeout(cbMetaT);cbMetaT=setTimeout(()=>{try{localStorage.setItem(LS_CBM,JSON.stringify({at:Date.now(),m:CB.meta}));}catch(e){}},1500);}
 /* a row's fields only: no words, flag or arms (a row never shows them) */
-function cbSlim(d){const o={};for(const k of ['a','nm','rg','st','of','as','rl','ti','tg','t','la','rc','pn','lk','hd','lr','ta','mq','mh','sv','pl','ss','ps','dl','nh','vw'])if(d[k]!==undefined)o[k]=d[k];o.x='';return o;}
+function cbSlim(d){const o={};for(const k of ['a','nm','rg','st','of','as','rl','ti','tg','t','la','rc','pn','lk','hd','lr','ta','mq','mh','sv','pl','ss','ps','dl','nh','vw','up'])if(d[k]!==undefined)o[k]=d[k];o.x='';return o;}
 function cbPgCache(key){try{const o=JSON.parse(localStorage.getItem(LS_CBPG)||'null');const e=o&&o[key];return e&&Array.isArray(e.l)?e:null;}catch(e){return null;}}
 function cbPgKeep(key,list,pins){
   try{const o=JSON.parse(localStorage.getItem(LS_CBPG)||'null')||{};o[key]={at:Date.now(),l:list,p:pins};
@@ -243,7 +244,7 @@ function cbIndex(head){
   const regs=regionsByAvail().filter(R=>!regDisabled(R.id)||(REG&&R.id===REG.id)||(CB.meta[R.id]&&CB.meta[R.id].n)),own=REG?regs.filter(R=>R.id===REG.id):[];
   const others=regs.filter(R=>(!REG||R.id!==REG.id)),busy=others.filter(R=>CB.meta[R.id]&&CB.meta[R.id].n>0||CB.allRegs),idle=others.length-busy.length;
   let cc='';try{if(typeof ccListen==='function'){ccListen();const c=CC.now,ph=c?ccPhase(c):'';cc=ph==='open'?`<span class="cbx-live">AMA open</span>`:'';}}catch(e){}
-  const gen=[cbIdxRow(CB_GEN.id),cbIdxRow(CB_SUG.id),cbIdxRow(CB_OFF.id),cbIdxRow(CB_WAC.id,{lock:true}),
+  const gen=[cbIdxRow(CB_GEN.id),cbIdxRow(CB_HLP.id),cbIdxRow(CB_SUG.id),cbIdxRow(CB_OFF.id),cbIdxRow(CB_WAC.id,{lock:true}),
     cbIdxRow(CB_CCB.id,{href:'#colloquium',act:'data-act="go" data-v="colloquium"',tagHTML:cc})];
   const ch=[cbIdxRow(CB_CH.id,{lock:true,lockAct:cbChancery()?'':' · <button type="button" class="linkish small" data-act="go" data-v="shop">See the Chancery Club</button>'})];
   const al=cbAlRow();
@@ -293,7 +294,7 @@ function cbModLine(reg){
   return al?'Moderated by the alliance’s leaders and Edictum staff.':'Moderated by Edictum staff.';
 }
 function cbJumpOpts(cur){
-  const o=[['','Choose a board…']].concat([CB_GEN,CB_SUG,CB_OFF].map(b=>[b.id,b.name]),cbWacOk()?[[CB_WAC.id,CB_WAC.name]]:[],cbChancery()?[[CB_CH.id,CB_CH.name]]:[],cbAlMine()?[[cbAlMine(),cbAlName(cbAlMine())]]:[],
+  const o=[['','Choose a board…']].concat([CB_GEN,CB_HLP,CB_SUG,CB_OFF].map(b=>[b.id,b.name]),cbWacOk()?[[CB_WAC.id,CB_WAC.name]]:[],cbChancery()?[[CB_CH.id,CB_CH.name]]:[],cbAlMine()?[[cbAlMine(),cbAlName(cbAlMine())]]:[],
     regionsByAvail().filter(R=>!regDisabled(R.id)||(REG&&R.id===REG.id)).map(R=>[R.id,R.name+(REG&&R.id===REG.id?' (your region)':'')]),cbStaff()?[[CB_STF.id,CB_STF.name]]:[],cbAmmOk()?[[CB_AMM.id,CB_AMM.name]]:[]);
   return o.map(([k,l])=>`<option value="${k}"${k===cur?' selected':''}>${esc(l)}</option>`).join('');
 }

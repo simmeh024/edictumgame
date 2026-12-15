@@ -43,8 +43,35 @@ import { MT_HELP_RE, mtRole, mtStat, mtDeskStale } from './mentors.js';
                        older pages)
      sm                the topic's first post is kept as its summary by its author (cbEdit sm)
      nh                a New here topic: its author's first post on the board (cbNew, above)
-     cbUser f, ct      when the nation first posted, and a Chancery Club member's own board title */
+     cbUser f, ct      when the nation first posted, and a Chancery Club member's own board title
+   Board features (2026-12-15, PR 3 of the board redesign, docs/community-board.md):
+     vw                views: cbSeen counts a nation's first look at a topic each UTC day (not the author's) in
+                       cbVc/{tid} {n}, and copies n to the topic only in steps (vwStep), so a topic read by many
+                       does not redraw every board page that lists it; cbVw/{uid} {d, l} is the day's list
+     pl {q, o, e}      a poll: its question, 2 to CB_POLL_O options, when it closes; the counts are cbPoll/{tid}
+                       {n: [per option], v: voters}, each vote cbPv/{tid}~{uid} {a, tid, i, t} (cbVote; a vote may change
+                       until the poll closes). firestore.rules: anyone signed in reads the counts, a player their own vote
+     up                support on the Suggestions board (cbSupport), each cbSu/{tid}~{uid} {a, tid, t}; never the author's
+     ss                a suggestion's status, set by staff (cbMod act status): one of CB_SS
+     sv {by, nm, t, r?} solved (functions/mentors.js mtBoardSolve); r, a help topic's accepted answer (cbAnswer)
+     dl                a trade topic's deal is done, marked by its author or staff (cbDeal)
+     ps                an Assembly debate topic's result, 'p' passed or 'f' failed, written as its vote closes
+                       (functions/civic.js) */
 export const CB_QUOTES = 5, CB_CT = 24;
+export const CB_POLL_O = 8, CB_POLL_DAYS = 14, CB_VW_DAY = 300, CB_SS = ['planned', 'building', 'live', 'declined'];
+/* views copied to the topic: every one to 20, then every 5th to 200, every 50th to 2,000, every 500th after */
+export const vwStep = n => n <= 20 || (n <= 200 ? n % 5 === 0 : n <= 2000 ? n % 50 === 0 : n % 500 === 0);
+const DAY_MS = 864e5;
+/* a poll as the author sent it: {q, o: [labels], days}; null without one, an error when it is not a poll */
+export function pollIn(d, ti) {
+  const P = d && d.poll;
+  if (!P || typeof P !== 'object') return null;
+  const o = [...new Set((Array.isArray(P.o) ? P.o : []).map(v => line(v, 80)).filter(Boolean))];
+  if (o.length < 2) throw new HttpsError('invalid-argument', 'A poll needs at least two different answers.');
+  if (o.length > CB_POLL_O) throw new HttpsError('invalid-argument', `A poll may have up to ${CB_POLL_O} answers.`);
+  const days = Number.isInteger(P.days) ? Math.min(CB_POLL_DAYS, Math.max(1, P.days)) : 7;
+  return { q: line(P.q, 140) || ti, o, days };
+}
 export const CB_TAGS = ['general', 'trade', 'diplomacy', 'war', 'help', 'offtopic', 'assembly'];
 const id20 = v => typeof v === 'string' && /^[A-Za-z0-9]{20}$/.test(v) ? v : '';
 const line = (x, max) => typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '';
@@ -109,6 +136,8 @@ export { CB_COLLOQ };
 const ELIG_CC = { linked: false };
 /* a board's id: a region's, or one of the boards that are no region's */
 /* The boards of the redesign (2026-12-14, docs/community-board.md › The 2026-12-14 redesign), none of them a region's:
+     help         questions about the game (2026-12-15): open to everyone; every topic on it is a help topic (tg help),
+                  so it waits on the Mentor Desk (mq) and takes an accepted answer, unless the team signs it
      suggestions  ideas for the game; open to everyone, as General discussion is
      offtopic     anything that is not Edictum; open to everyone
      council      the World Assembly Council's: its Delegates and Envoys (councilSeats/{uid}, which wacRefresh writes for
@@ -117,8 +146,8 @@ const ELIG_CC = { linked: false };
      ambmentors   Ambassadors & Mentors: Edictum Ambassadors (claim amb, ambassadors/{uid}), Mentors (mentors/{uid}) and staff
    The last three, like the Chancery, are closed: firestore.rules lets only those read their topics, their summaries
    carry no last post (lp, below), and their topics never reach the Mentor Desk or the Ambassador's Desk. */
-export const CB_SUGGEST = 'suggestions', CB_OFFTOPIC = 'offtopic', CB_COUNCIL = 'council', CB_STAFF = 'staff', CB_AMM = 'ambmentors';
-export const CB_OPEN_X = [CB_GENERAL, CB_SUGGEST, CB_OFFTOPIC];
+export const CB_HELPB = 'help', CB_SUGGEST = 'suggestions', CB_OFFTOPIC = 'offtopic', CB_COUNCIL = 'council', CB_STAFF = 'staff', CB_AMM = 'ambmentors';
+export const CB_OPEN_X = [CB_GENERAL, CB_HELPB, CB_SUGGEST, CB_OFFTOPIC];
 export const CB_SHUT = [CB_COUNCIL, CB_STAFF, CB_AMM];
 export const cbBoardId = (regions, r) => typeof r === 'string' && (regions.has(r) || r === CB_CHANCERY || r === CB_GENERAL || r === CB_COLLOQ || CB_OPEN_X.includes(r) || CB_SHUT.includes(r));
 /* a closed board, the Chancery's included: no last post on its summary */
@@ -303,11 +332,11 @@ const following = f => Object.keys(f).filter(u => f[u] === 1);
 export async function cbTopic(db, who, d, regions) {
   const reg = where(regions, d), ti = line(d.ti, CB_TITLE), x = body(d.x, CB_TEXT), tg0 = CB_TAGS.includes(d.tg) ? d.tg : 'general';
   /* a general topic that asks for help is a help topic (ta: tagged by the game), never the team's or the Colloquium's */
-  const ta = tg0 === 'general' && (regions.has(reg) || reg === CB_GENERAL || reg === CB_CHANCERY) && !asTeam(who, d) && MT_HELP_RE.test(ti + '\n' + x), tg = ta ? 'help' : tg0;
+  const ta = tg0 === 'general' && (regions.has(reg) || reg === CB_GENERAL || reg === CB_CHANCERY) && !asTeam(who, d) && MT_HELP_RE.test(ti + '\n' + x), tg = ta || (reg === CB_HELPB && !asTeam(who, d)) ? 'help' : tg0;
   await gate(db, who, reg);
   if (ti.length < 3) throw new HttpsError('invalid-argument', 'Give the topic a title of at least three characters.');
   if (!x) throw new HttpsError('invalid-argument', 'Write something first.');
-  const back = asTeam(who, d) ? 0 : await backCount(db, who.uid), cc = reg === CB_COLLOQ;
+  const back = asTeam(who, d) ? 0 : await backCount(db, who.uid), cc = reg === CB_COLLOQ, PL = cc ? null : pollIn(d, ti);
   return db.runTransaction(async tx => {
     const me = await signer(tx, db, who, d, cc ? ELIG_CC : {}), metaRef = db.doc('cb/' + reg), [meta, u] = await tx.getAll(metaRef, userRef(db, who.uid));
     const now = Date.now(), ref = db.collection('cb/' + reg + '/posts').doc(), mark = await paced(tx, db, who, true, now);
@@ -317,7 +346,8 @@ export async function cbTopic(db, who, d, regions) {
     const nh = !me.of && !cc && !back && !(counts(u) && u.get('n') > 0);
     mark();
     if (nh && !CB_SHUT.includes(reg)) tx.set(db.doc('cbNew/' + ref.id), { reg, ti, nm: me.nm, t: now });
-    tx.create(ref, { ...me, ti, x, ...(nh ? { nh: now } : {}), tg: cc ? 'general' : tg, ...(ta && !cc ? { ta: 1 } : {}), ...(tg === 'help' && !cc && !me.of && !CB_SHUT.includes(reg) ? { mq: now } : {}), t: now, la: now, rc: 0, ...(C ? C.fields : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(me.of ? {} : armsIn(d, x)), ...(P ? picOut(tx, db, who, P, ref.id, reg, ref.id, now) : {}) });
+    if (PL) tx.set(db.doc('cbPoll/' + ref.id), { n: PL.o.map(() => 0), v: 0 });
+    tx.create(ref, { ...me, ti, x, ...(nh ? { nh: now } : {}), ...(PL ? { pl: { q: PL.q, o: PL.o, e: now + PL.days * DAY_MS } } : {}), ...(reg === CB_SUGGEST ? { up: 0 } : {}), tg: cc ? 'general' : tg, ...(ta && !cc ? { ta: 1 } : {}), ...(tg === 'help' && !cc && !me.of && !CB_SHUT.includes(reg) ? { mq: now } : {}), t: now, la: now, rc: 0, ...(C ? C.fields : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(me.of ? {} : armsIn(d, x)), ...(P ? picOut(tx, db, who, P, ref.id, reg, ref.id, now) : {}) });
     if (C) C.done(me, now);
     notifyMentions(tx, db, mn, me, reg, ref.id, '', ti, x, now);
     tx.set(metaRef, counted(meta, now, { n: 1, lp: lastPost(reg, ref.id, ti, me.nm, now) }));
@@ -410,6 +440,8 @@ export async function cbPost(db, who, d, regions) {
 
 /* the author changes their own words, and any admin those signed by the Edictum team; the post shows when it was edited */
 export async function cbEdit(db, who, d, regions) {
+  /* a topic on the Help board stays a help topic, whatever kind its author picks (staff may change it) */
+  if (d && d.reg === CB_HELPB && !d.reply && d.tg !== undefined && !who.admin && !who.mod) d = { ...d, tg: 'help' };
   const reg = where(regions, d), tid = id20(d.topic), rid = d.reply ? id20(d.reply) : '', x = body(d.x, CB_TEXT), ti = line(d.ti, CB_TITLE);
   await gate(db, who, reg);
   if (!tid || (d.reply && !rid)) throw new HttpsError('invalid-argument', 'Choose a post.');
@@ -472,7 +504,7 @@ export async function cbDelete(db, who, d, regions) {
     tx.delete(ref); tx.delete(db.doc('cbHidden/' + (rid || tid))); tx.delete(picRef(db, rid || tid)); tx.delete(picDRef(db, rid || tid));
   });
   await uncount(db, tally);
-  if (!rid) await Promise.all([dropSubs(db, tid), db.doc('cbNew/' + tid).delete()]);
+  if (!rid) await Promise.all([dropSubs(db, tid), db.doc('cbNew/' + tid).delete(), db.doc('cbPoll/' + tid).delete(), db.doc('cbVc/' + tid).delete(), dropVotes(db, 'tid', tid)]);
   if (!rid) await lpFix(db, reg);
   /* a question gone takes its counts and votes from its session; a reply gone, one reply */
   if (reg === CB_COLLOQ && !rid) await ccDropped(db, tid, p.data());
@@ -493,10 +525,11 @@ export async function cbMod(db, who, d, regions) {
   staffOnly(who);
   const reg = where(regions, d), tid = id20(d.topic), rid = d.reply ? id20(d.reply) : '', act = d.act, reason = line(d.reason, 300);
   if (!tid || (d.reply && !rid)) throw new HttpsError('invalid-argument', 'Choose a post.');
-  const acts = rid ? ['hide', 'unhide', 'nosig', 'note'] : ['pin', 'unpin', 'lock', 'unlock', 'hide', 'unhide', 'move', 'nosig', 'note'];
+  const acts = rid ? ['hide', 'unhide', 'nosig', 'note'] : ['pin', 'unpin', 'lock', 'unlock', 'hide', 'unhide', 'move', 'nosig', 'note', 'status'];
   if (!acts.includes(act)) throw new HttpsError('invalid-argument', 'Unknown moderation action.');
   if (['pin', 'unpin', 'move'].includes(act) && !who.admin) throw new HttpsError('permission-denied', 'Only admins can pin or move topics.');
   if (act === 'move' && reg === CB_COLLOQ) throw new HttpsError('invalid-argument', 'Questions of the Colloquium stay in the Colloquium.');
+  if (act === 'status' && (reg !== CB_SUGGEST || (d.v && !CB_SS.includes(d.v)))) throw new HttpsError('invalid-argument', 'A status is for a suggestion: planned, building, live or declined.');
   const topicRef = db.doc('cb/' + reg + '/posts/' + tid), ref = rid ? topicRef.collection('posts').doc(rid) : topicRef;
   if (act === 'move') return cbMove(db, who, reg, tid, d, regions, reason);
   const out = await db.runTransaction(async tx => {
@@ -508,6 +541,8 @@ export async function cbMod(db, who, d, regions) {
     if (act === 'pin' || act === 'unpin') tx.update(ref, { pn: act === 'pin' ? true : FieldValue.delete() });
     // a moderator's note under the post, for everyone to read; an empty one takes it away
     else if (act === 'note') { const x = line(d.note, 200); was = x; tx.update(ref, { mo: x ? { x, t: Date.now() } : FieldValue.delete() }); }
+    // a suggestion's status (the Suggestions board): planned, building, live or declined; none takes it away
+    else if (act === 'status') { was = d.v || 'none'; tx.update(ref, { ss: d.v || FieldValue.delete() }); }
     else if (act === 'lock' || act === 'unlock') tx.update(ref, { lk: act === 'lock' ? true : FieldValue.delete() });
     else if (act === 'hide') {
       if (p.get('hd')) return { ok: true };
@@ -623,6 +658,111 @@ export async function cbSig(db, who, d) {
 
 /* an account closed, or a nation removed by an admin (functions/accounts.js, functions/admin.js): its reactions, the
    topics it followed, its copies of them and its board profile */
+/* ── board features (2026-12-15) ── */
+/* a poll's votes and a suggestion's support, by topic (the topic deleted) or by nation (the account deleted); the
+   counts stay, without names */
+async function dropVotes(db, k, v) {
+  for (const c of ['cbPv', 'cbSu']) {
+    const q = await db.collection(c).where(k, '==', v).select().get();
+    for (let i = 0; i < q.docs.length; i += 400) { const b = db.batch(); q.docs.slice(i, i + 400).forEach(r => b.delete(r.ref)); await b.commit(); }
+  }
+}
+const voteId = (tid, uid) => tid + '~' + uid;
+/* a look at a topic: counted once a UTC day for each nation, never the author's own, at most CB_VW_DAY topics a day */
+export async function cbSeen(db, who, d, regions) {
+  const reg = where(regions, d), tid = id20(d.topic);
+  if (!tid) throw new HttpsError('invalid-argument', 'Choose a topic.');
+  await gate(db, who, reg);
+  const day = new Date().toISOString().slice(0, 10), vwRef = db.doc('cbVw/' + who.uid), vcRef = db.doc('cbVc/' + tid), topicRef = db.doc('cb/' + reg + '/posts/' + tid);
+  return db.runTransaction(async tx => {
+    const [v, c, p] = await tx.getAll(vwRef, vcRef, topicRef);
+    if (!p.exists || p.get('hd') || p.get('a') === who.uid) return { ok: true };
+    const l = v.exists && v.get('d') === day && Array.isArray(v.get('l')) ? v.get('l') : [];
+    if (l.includes(tid) || l.length >= CB_VW_DAY) return { ok: true };
+    const n = (c.exists ? Number(c.get('n')) || 0 : 0) + 1;
+    tx.set(vwRef, { d: day, l: l.concat(tid) });
+    tx.set(vcRef, { n });
+    if (vwStep(n)) tx.update(topicRef, { vw: n });
+    return { ok: true, vw: n };
+  });
+}
+/* a vote in a topic's poll: one answer each, which may change until the poll closes */
+export async function cbVote(db, who, d, regions) {
+  const reg = where(regions, d), tid = id20(d.topic), i = Number.isInteger(d.i) ? d.i : -1;
+  if (!tid) throw new HttpsError('invalid-argument', 'Choose a topic.');
+  await gate(db, who, reg);
+  return db.runTransaction(async tx => {
+    await eligibility(tx, who);
+    const topicRef = db.doc('cb/' + reg + '/posts/' + tid), pollRef = db.doc('cbPoll/' + tid), mineRef = db.doc('cbPv/' + voteId(tid, who.uid));
+    const [p, P, mine] = await tx.getAll(topicRef, pollRef, mineRef), pl = p.exists ? p.get('pl') : null, now = Date.now();
+    if (!p.exists || p.get('hd')) refuse('cb_missing', 'This topic is no longer there.');
+    if (p.get('lk')) refuse('cb_locked', 'This topic is locked.');
+    if (!pl || !Array.isArray(pl.o)) refuse('cb_no_poll', 'This topic has no poll.');
+    if (now > (Number(pl.e) || 0)) refuse('cb_poll_closed', 'This poll has closed.');
+    if (i < 0 || i >= pl.o.length) throw new HttpsError('invalid-argument', 'Choose one of the answers.');
+    const was = mine.exists && Number.isInteger(mine.get('i')) ? mine.get('i') : -1;
+    if (was === i) return { ok: true, i };
+    const n = pl.o.map((_, k) => Math.max(0, Number(P.exists && Array.isArray(P.get('n')) ? P.get('n')[k] : 0) || 0));
+    if (was >= 0 && was < n.length) n[was] = Math.max(0, n[was] - 1);
+    n[i] += 1;
+    tx.set(pollRef, { n, v: Math.max(0, (P.exists ? Number(P.get('v')) || 0 : 0) + (was < 0 ? 1 : 0)) });
+    tx.set(mineRef, { a: who.uid, tid, i, t: now });
+    return { ok: true, i, n };
+  });
+}
+/* support for a suggestion (the Suggestions board), or taking it back; never the author's own */
+export async function cbSupport(db, who, d, regions) {
+  const reg = where(regions, d), tid = id20(d.topic), on = d.on === true;
+  if (reg !== CB_SUGGEST || !tid) throw new HttpsError('invalid-argument', 'Support is for a topic on the Suggestions board.');
+  return db.runTransaction(async tx => {
+    await eligibility(tx, who);
+    const topicRef = db.doc('cb/' + reg + '/posts/' + tid), mineRef = db.doc('cbSu/' + voteId(tid, who.uid)), [p, mine] = await tx.getAll(topicRef, mineRef);
+    if (!p.exists || p.get('hd')) refuse('cb_missing', 'This topic is no longer there.');
+    if (p.get('a') === who.uid) refuse('cb_own', 'Your own suggestion has your support already.');
+    const up = Math.max(0, Number(p.get('up')) || 0);
+    if (on === mine.exists) return { ok: true, up, on };
+    if (on) tx.set(mineRef, { a: who.uid, tid, t: Date.now() }); else tx.delete(mineRef);
+    tx.update(topicRef, { up: Math.max(0, up + (on ? 1 : -1)) });
+    return { ok: true, up: Math.max(0, up + (on ? 1 : -1)), on };
+  });
+}
+/* a help topic's accepted answer: one of its replies, chosen by the topic's author, an ambassador or staff; it marks the
+   topic solved as mtBoardSolve does (sv, with the reply r), and takes it off the Mentor Desk's list */
+export async function cbAnswer(db, who, d, regions) {
+  const reg = where(regions, d), tid = id20(d.topic), rid = id20(d.reply);
+  if (!tid || !rid) throw new HttpsError('invalid-argument', 'Choose the reply that answers it.');
+  await gate(db, who, reg);
+  const boss = !!(who.admin || who.mod || who.amb);
+  const out = await db.runTransaction(async tx => {
+    const topicRef = db.doc('cb/' + reg + '/posts/' + tid), [p, r, u] = await tx.getAll(topicRef, topicRef.collection('posts').doc(rid), userRef(db, who.uid));
+    if (!p.exists || p.get('hd')) refuse('cb_missing', 'This topic is no longer there.');
+    if (p.get('tg') !== 'help') refuse('cb_not_help', 'Only a help topic has an accepted answer.');
+    if (!boss && p.get('a') !== who.uid) throw new HttpsError('permission-denied', 'Only the topic’s author, an ambassador or staff can choose its answer.');
+    if (!r.exists || r.get('hd')) refuse('cb_missing', 'That reply is no longer there.');
+    if (r.get('a') === p.get('a')) refuse('cb_own', 'An answer is someone else’s reply.');
+    const nm = p.get('a') === who.uid ? line(p.get('nm'), 80) : who.admin || who.mod ? 'Edictum team' : line(u.exists ? u.get('nm') : '', 80) || 'An ambassador';
+    const sv = { by: who.uid, nm, t: Date.now(), r: rid };
+    tx.update(topicRef, { sv, mq: FieldValue.delete() });
+    return { ok: true, sv };
+  });
+  mtDeskStale();
+  return out;
+}
+/* a trade topic's deal marked done (or not) by its author or staff */
+export async function cbDeal(db, who, d, regions) {
+  const reg = where(regions, d), tid = id20(d.topic), on = d.on === true;
+  if (!tid) throw new HttpsError('invalid-argument', 'Choose a topic.');
+  await gate(db, who, reg);
+  return db.runTransaction(async tx => {
+    const ref = db.doc('cb/' + reg + '/posts/' + tid), p = await tx.get(ref);
+    if (!p.exists || p.get('hd')) refuse('cb_missing', 'This topic is no longer there.');
+    if (p.get('tg') !== 'trade') refuse('cb_not_trade', 'Only a trade topic has a deal to mark done.');
+    if (p.get('a') !== who.uid && !who.admin && !who.mod) throw new HttpsError('permission-denied', 'Only the topic’s author or staff can mark its deal done.');
+    tx.update(ref, { dl: on ? 1 : FieldValue.delete() });
+    return { ok: true, on };
+  });
+}
+
 export async function cbForget(db, uid) {
   if (typeof uid !== 'string' || !/^[\w-]{1,128}$/.test(uid)) return;
   const [k, ws] = await Promise.all([db.doc('cbRx/' + uid).get(), db.collection('cbWatch/' + uid + '/t').get()]);
@@ -641,7 +781,7 @@ export async function cbForget(db, uid) {
     for (let i = 0; i < pics.docs.length; i += 400) { const b = db.batch(); pics.docs.slice(i, i + 400).forEach(r => b.delete(r.ref)); await b.commit(); }
   }
   await db.doc('cbPicPace/' + uid).delete();
-  await Promise.all([db.doc('cbRx/' + uid).delete(), userRef(db, uid).delete(), db.doc('cbMe/' + uid).delete()]);
+  await Promise.all([db.doc('cbRx/' + uid).delete(), userRef(db, uid).delete(), db.doc('cbMe/' + uid).delete(), db.doc('cbVw/' + uid).delete(), dropVotes(db, 'a', uid)]);
 }
 
 /* ── the Region page's message board ──

@@ -56,6 +56,7 @@ Operation Initium Maxima, idea 10 (11 December 2026). Each listener the game kee
 | board.pins | board | One board's pinned topics | page | leave |
 | board.topic | board | One topic | page | leave |
 | board.replies | board | One topic's replies | page | leave |
+| board.poll | board | One topic's poll counts (cbPoll), while the topic is open | page | leave |
 | board.page | board | One page of a board's topics (the 2026-12-14 redesign) | page (a board's page) | leave, another page |
 | board.page-pins | board | The pinned topics on a board's first page | page (a board's page) | leave, another page |
 | notices.mentions | notices | Mentions of the player, for the bell | load | account |

@@ -1251,6 +1251,27 @@ test('a player keeps their own board bookmarks and ignore list (cbMe), and only 
   await assertFails(as('boss', { admin: true }).doc('cbNew/N2').set({ reg: 'meridian', ti: 'x', nm: 'x', t: 1 }), 'only the server writes it');
 });
 
+test('a board poll\'s counts are for anyone signed in; a vote, and support for a suggestion, only for the nation that gave it', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await db.doc('cbPoll/T1').set({ n: [1, 0], v: 1 });
+    await db.doc('cbPv/T1~bob').set({ a: 'bob', tid: 'T1', i: 0, t: 1 });
+    await db.doc('cbSu/T1~bob').set({ a: 'bob', tid: 'T1', t: 1 });
+    await db.doc('cbVc/T1').set({ n: 5 });
+    await db.doc('cbVw/bob').set({ d: '2026-12-15', l: ['T1'] });
+  });
+  await assertSucceeds(as('carol').doc('cbPoll/T1').get());
+  await assertFails(anon().doc('cbPoll/T1').get());
+  for (const c of ['cbPv', 'cbSu']) {
+    await assertSucceeds(as('bob').doc(c + '/T1~bob').get());
+    await assertFails(as('carol').doc(c + '/T1~bob').get());
+    await assertFails(as('carol').collection(c).where('tid', '==', 'T1').get(), 'no list of who voted');
+    await assertFails(as('bob').doc(c + '/T1~bob').set({ a: 'bob', tid: 'T1', i: 1, t: 2 }), 'only the server writes it');
+  }
+  await assertFails(as('carol').doc('cbPoll/T1').set({ n: [9, 9], v: 18 }), 'only the server counts');
+  for (const p of ['cbVc/T1', 'cbVw/bob']) await assertFails(as('bob').doc(p).get(), 'the view counts are the server\'s');
+});
+
 test('a player reads and clears only their own @mentions; nobody writes them', async () => {
   await env.withSecurityRulesDisabled(async ctx => { await ctx.firestore().doc('mentions/bob/m/m1').set({ by: 'alice', nm: 'Alicia', reg: 'meridian', tid: 't', x: 'hi', t: 1 }); });
   await assertSucceeds(as('bob').collection('mentions/bob/m').orderBy('t', 'desc').limit(20).get());

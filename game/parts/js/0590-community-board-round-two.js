@@ -207,7 +207,7 @@ function cbSearchBox(){
   const q=CB.sq||'';
   return `<form class="cb-sf" id="cb-sf" role="search"><label class="u-sr" for="cb-sq">Search the boards</label><input class="input" id="cb-sq" type="search" value="${esc(q)}" placeholder="Search every board: words, a nation, a kind…" autocomplete="off"><button class="btn ghost" type="submit">Search</button>${q?'<button type="button" class="linkish small" data-act="cb-sq-no">Clear</button>':''}</form>${q?cbSearchOut():''}`;
 }
-function cbSearchBoards(){return regionsByAvail().filter(R=>!regDisabled(R.id)||(REG&&R.id===REG.id)).map(R=>R.id).concat(CB_GEN.id,CB_SUG.id,CB_OFF.id,[CB_CH.id,CB_WAC.id,CB_STF.id,CB_AMM.id].filter(cbBoardOk));}
+function cbSearchBoards(){return regionsByAvail().filter(R=>!regDisabled(R.id)||(REG&&R.id===REG.id)).map(R=>R.id).concat(CB_GEN.id,CB_HLP.id,CB_SUG.id,CB_OFF.id,[CB_CH.id,CB_WAC.id,CB_STF.id,CB_AMM.id].filter(cbBoardOk));}
 function cbSearchLoad(){
   const now=Date.now();if(CB.sr&&(CB.sr.busy||now-CB.sr.at<CB_SR_TTL)||!S.db)return;
   const SR=CB.sr={busy:true,at:now,list:[],err:''};
@@ -275,8 +275,8 @@ cbCloseTopic=(f=>function(){CB.ras='';return f.apply(this,arguments);})(cbCloseT
 /* the boards chosen: every open region until the admin picks */
 function cbaRegs(){if(!CBA.regs)CBA.regs=new Set([CB_GEN.id].concat(REGIONS.filter(R=>!regDisabled(R.id)).map(R=>R.id)));return CBA.regs;}
 /* the boards an admin may post on: General discussion, Suggestions and Off-topic, then every region */
-function cbaBoards(){return [CB_GEN,CB_SUG,CB_OFF].concat(regionsByAvail());}
-function cbaXtra(r){return r===CB_GEN.id||r===CB_SUG.id||r===CB_OFF.id;}
+function cbaBoards(){return [CB_GEN,CB_HLP,CB_SUG,CB_OFF].concat(regionsByAvail());}
+function cbaXtra(r){return r===CB_GEN.id||r===CB_HLP.id||r===CB_SUG.id||r===CB_OFF.id;}
 function cbaGoLabel(n){return !n?'Choose a board':n===1?'Post on 1 board':n===cbaBoards().length?`Post on all ${n} boards`:`Post on ${n} boards`;}
 function cbaCheck(){
   if(!cbaRegs().size)return 'Choose at least one board.';
@@ -364,7 +364,7 @@ document.addEventListener('submit',e=>{if(!e.target||e.target.id!=='cba-f')retur
   const f=document.getElementById(CBA.err?'cba-go':'cba-yes');if(f)try{f.focus({preventScroll:!CBA.ask});}catch(err){}});
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;if(a.slice(0,4)!=='cba-'||!S.isOwner)return;
-  if(a==='cba-pick'){const v=el.dataset.v;CBA.regs=new Set(v==='none'?[]:[CB_GEN.id].concat(v==='all'?[CB_SUG.id,CB_OFF.id]:[],REGIONS.filter(R=>v==='all'||!regDisabled(R.id)).map(R=>R.id)));CBA.ask=false;render();return;}
+  if(a==='cba-pick'){const v=el.dataset.v;CBA.regs=new Set(v==='none'?[]:[CB_GEN.id].concat(v==='all'?[CB_HLP.id,CB_SUG.id,CB_OFF.id]:[],REGIONS.filter(R=>v==='all'||!regDisabled(R.id)).map(R=>R.id)));CBA.ask=false;render();return;}
   if(a==='cba-yes'){cbaSend();return;}
   if(a==='cba-no'){CBA.ask=false;render();const g=document.getElementById('cba-go');if(g)try{g.focus({preventScroll:true});}catch(err){}return;}
   if(a==='cba-open'){e.preventDefault();const reg=el.dataset.reg,t=el.dataset.t;if(!cbBoardOk(reg)||!CB_ID.test(t))return;cbOpenSet().add(reg);CB.pend=[reg,t];go('community');window.scrollTo(0,0);return;}
