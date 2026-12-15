@@ -179,10 +179,10 @@ const fns = new Map();
 function adapter(saved, mapVer) {
   const writes = [], A = { admin: false, raceAt: {}, saveV1: true }; /* the game's own transaction (serverSave: test/server-save.test.mjs) */
   A.fs = { doc: path => ({ path }), runTransaction: async f => f({ get: async ref => ref.path === 'nations/player' ? { exists: !!saved, data: () => saved } : { exists: false, data: () => null }, set: (ref, data) => writes.push({ path: ref.path, data: plain(data) }), delete() {} }) };
-  const c = vm.createContext({ A, E: { mapVer }, performance, MAX_JSON: 700000, BOOT_AT: 1, serverTime: () => 1, num: v => typeof v === 'number' && Number.isFinite(v) ? v : 0, str: (v, max) => typeof v === 'string' ? v.slice(0, max) : '',
+  const c = vm.createContext({ A, E: { mapVer }, performance, MAX_JSON: 700000, MAX_HALF: 750000, BOOT_AT: 1, serverTime: () => 1, num: v => typeof v === 'number' && Number.isFinite(v) ? v : 0, str: (v, max) => typeof v === 'string' ? v.slice(0, max) : '',
     isObj: v => !!v && typeof v === 'object' && !Array.isArray(v), parse: s => JSON.parse(s), millis: () => 1, mapError: e => e, call: async (name, d) => ({ ...d.record, permit: 'p' }), setTimeout: () => {},
     window: { dispatchEvent() {} }, Event: class {}, recoveryCheck: () => {}, spaceText: () => null, splitNation: d => [d, {}], activeUntil: (d, t) => t, raceKeys: () => [], isGuest: () => false });
-  vm.runInContext(['mapVer', 'encode', 'revision', 'saveNation'].map(n => fns.get(n)).join('\n'), c);
+  vm.runInContext(['mapVer', 'encode', 'revision', 'nationFits', 'saveNation'].map(n => fns.get(n)).join('\n'), c);
   return { c, writes };
 }
 const rec = more => ({ name: 'Lévice', reg: 'meridian', updatedAt: 1000, pop: 5, claims: [], cv: MAP_VER, ...more });
