@@ -1,0 +1,1599 @@
+{
+ "v": 1,
+ "at": "2026-12-14",
+ "active": 14,
+ "nations": 400,
+ "playing": 208,
+ "bands": [
+  {
+   "name": "Young",
+   "lo": 10,
+   "hi": 25,
+   "n": 21,
+   "pop": 16.9,
+   "hexes": 560,
+   "cities": 9,
+   "regions": {
+    "mistral": 7,
+    "greywater": 3,
+    "cloudspine": 2,
+    "meridian": 1,
+    "saffron": 4,
+    "sunkenkingdoms": 4
+   },
+   "buildings": {
+    "aqueduct": [
+     0.67,
+     0.14
+    ],
+    "armoury": [
+     0.05,
+     0
+    ],
+    "barracks": [
+     0.71,
+     1
+    ],
+    "baths": [
+     1.1,
+     0
+    ],
+    "brewery": [
+     0.67,
+     0.14
+    ],
+    "cannery": [
+     0.14,
+     0
+    ],
+    "caravan": [
+     0.57,
+     0.08
+    ],
+    "cbank": [
+     0.14,
+     0
+    ],
+    "collfarm": [
+     1.1,
+     0
+    ],
+    "conserv": [
+     0.1,
+     0.5
+    ],
+    "court": [
+     0.29,
+     0
+    ],
+    "digs": [
+     0.52,
+     0
+    ],
+    "diplo": [
+     0.67,
+     0.57
+    ],
+    "dockyard": [
+     0.29,
+     0.5
+    ],
+    "drillyard": [
+     0.14,
+     0.67
+    ],
+    "dsts": [
+     0.1,
+     0
+    ],
+    "factory": [
+     3.76,
+     0.68
+    ],
+    "farm": [
+     5.76,
+     0.95
+    ],
+    "fortress": [
+     0.24,
+     0
+    ],
+    "freeport": [
+     0.05,
+     0
+    ],
+    "granary": [
+     0.33,
+     0.43
+    ],
+    "harbour": [
+     2.05,
+     1.28
+    ],
+    "hospital": [
+     1.48,
+     0.32
+    ],
+    "housing": [
+     2.62,
+     0.95
+    ],
+    "maproom": [
+     0.33,
+     0.71
+    ],
+    "market": [
+     1.48,
+     0.68
+    ],
+    "mctrl": [
+     0.43,
+     0
+    ],
+    "milhosp": [
+     0.1,
+     0
+    ],
+    "mine": [
+     1.62,
+     0.53
+    ],
+    "monastery": [
+     0.14,
+     0
+    ],
+    "oilwell": [
+     2.43,
+     0.55
+    ],
+    "orepit": [
+     1.29,
+     0.67
+    ],
+    "outfit": [
+     0.48,
+     0.2
+    ],
+    "palace": [
+     0.14,
+     0
+    ],
+    "parade": [
+     0.05,
+     0
+    ],
+    "parliament": [
+     0.05,
+     0
+    ],
+    "philo": [
+     0.24,
+     0.4
+    ],
+    "rail": [
+     1.86,
+     0.03
+    ],
+    "recycle": [
+     0.19,
+     0
+    ],
+    "reserve": [
+     1.29,
+     0
+    ],
+    "residence": [
+     0.05,
+     0
+    ],
+    "sawmill": [
+     5.33,
+     0.93
+    ],
+    "secpol": [
+     0.05,
+     0
+    ],
+    "shorebat": [
+     0.05,
+     0
+    ],
+    "temple": [
+     0.05,
+     0
+    ],
+    "theatre": [
+     1.19,
+     0.4
+    ],
+    "treasury": [
+     0.33,
+     0
+    ],
+    "tsbeacon": [
+     0.38,
+     0.13
+    ],
+    "tsgrain": [
+     0.14,
+     0
+    ],
+    "tslodge": [
+     0.05,
+     0
+    ],
+    "tsmason": [
+     0.1,
+     0
+    ],
+    "tsoasis": [
+     0.1,
+     1
+    ],
+    "tsobserv": [
+     0.05,
+     0
+    ],
+    "university": [
+     0.43,
+     0.33
+    ],
+    "warehouse": [
+     1.48,
+     0
+    ]
+   }
+  },
+  {
+   "name": "Growing",
+   "lo": 25,
+   "hi": 50,
+   "n": 12,
+   "pop": 32.7,
+   "hexes": 681,
+   "cities": 14,
+   "regions": {
+    "cloudspine": 3,
+    "saffron": 2,
+    "mistral": 2,
+    "sunkenkingdoms": 4,
+    "meridian": 1
+   },
+   "buildings": {
+    "aqueduct": [
+     0.83,
+     0.1
+    ],
+    "armoury": [
+     0.17,
+     1
+    ],
+    "barracks": [
+     1.67,
+     2.6
+    ],
+    "baths": [
+     0.75,
+     0
+    ],
+    "brewery": [
+     0.58,
+     1
+    ],
+    "cannery": [
+     0.58,
+     1.43
+    ],
+    "caravan": [
+     1.58,
+     0.05
+    ],
+    "cbank": [
+     0.42,
+     0.2
+    ],
+    "collfarm": [
+     0.58,
+     0
+    ],
+    "court": [
+     0.67,
+     0
+    ],
+    "culture": [
+     0.08,
+     0
+    ],
+    "digs": [
+     0.33,
+     0
+    ],
+    "diplo": [
+     0.42,
+     1.6
+    ],
+    "dockyard": [
+     0.42,
+     0.2
+    ],
+    "drillyard": [
+     0.25,
+     0.67
+    ],
+    "dsts": [
+     0.25,
+     0
+    ],
+    "factory": [
+     7.33,
+     1.77
+    ],
+    "farm": [
+     7.33,
+     1.22
+    ],
+    "fortress": [
+     0.5,
+     0
+    ],
+    "gardens": [
+     0.33,
+     0
+    ],
+    "granary": [
+     0.67,
+     0.88
+    ],
+    "harbour": [
+     2.92,
+     2.2
+    ],
+    "hospital": [
+     2.5,
+     0.33
+    ],
+    "housing": [
+     4.92,
+     1.53
+    ],
+    "library": [
+     0.08,
+     0
+    ],
+    "maproom": [
+     0.42,
+     0.6
+    ],
+    "market": [
+     2.33,
+     1.43
+    ],
+    "mctrl": [
+     0.42,
+     0
+    ],
+    "milhosp": [
+     0.42,
+     0.2
+    ],
+    "mine": [
+     2.25,
+     0.67
+    ],
+    "mint": [
+     0.08,
+     0
+    ],
+    "monastery": [
+     0.17,
+     0
+    ],
+    "observ": [
+     0.08,
+     0
+    ],
+    "oilwell": [
+     2.42,
+     0.62
+    ],
+    "orepit": [
+     1.92,
+     0.7
+    ],
+    "outfit": [
+     0.42,
+     0.2
+    ],
+    "palace": [
+     0.08,
+     0
+    ],
+    "parliament": [
+     0.08,
+     0
+    ],
+    "philo": [
+     0.25,
+     0.33
+    ],
+    "press": [
+     0.08,
+     0
+    ],
+    "rail": [
+     4.33,
+     0.23
+    ],
+    "recycle": [
+     1.17,
+     0
+    ],
+    "reserve": [
+     0.42,
+     0
+    ],
+    "residence": [
+     0.08,
+     0
+    ],
+    "sawmill": [
+     8.08,
+     1.47
+    ],
+    "shorebat": [
+     0.33,
+     0
+    ],
+    "stadium": [
+     0.17,
+     0
+    ],
+    "staffhq": [
+     0.08,
+     0
+    ],
+    "temple": [
+     0.25,
+     1
+    ],
+    "theatre": [
+     1.42,
+     0.65
+    ],
+    "treasury": [
+     0.25,
+     0.67
+    ],
+    "tsbeacon": [
+     0.75,
+     0
+    ],
+    "tsgrain": [
+     0.5,
+     0
+    ],
+    "tslodge": [
+     0.42,
+     0.4
+    ],
+    "tsmason": [
+     0.25,
+     0
+    ],
+    "tsobserv": [
+     0.08,
+     0
+    ],
+    "university": [
+     2,
+     0.33
+    ],
+    "wall": [
+     0.17,
+     0
+    ],
+    "warehouse": [
+     2.75,
+     0
+    ],
+    "xclub": [
+     0.08,
+     0
+    ]
+   }
+  },
+  {
+   "name": "Established",
+   "lo": 50,
+   "hi": 100,
+   "n": 27,
+   "pop": 68.3,
+   "hexes": 1177,
+   "cities": 18,
+   "regions": {
+    "greywater": 6,
+    "cloudspine": 5,
+    "sunkenkingdoms": 10,
+    "meridian": 5,
+    "saffron": 1
+   },
+   "buildings": {
+    "aqueduct": [
+     0.78,
+     0.62
+    ],
+    "armoury": [
+     0.56,
+     1.93
+    ],
+    "barracks": [
+     4.63,
+     1.9
+    ],
+    "baths": [
+     1.44,
+     0
+    ],
+    "brewery": [
+     1.89,
+     2.04
+    ],
+    "cannery": [
+     2.33,
+     2.38
+    ],
+    "caravan": [
+     1.74,
+     2.23
+    ],
+    "cathedral": [
+     0.41,
+     0
+    ],
+    "cbank": [
+     0.67,
+     2.28
+    ],
+    "collfarm": [
+     0.81,
+     0
+    ],
+    "colossus": [
+     0.33,
+     0
+    ],
+    "conserv": [
+     0.37,
+     2.5
+    ],
+    "court": [
+     1.78,
+     0
+    ],
+    "culture": [
+     0.15,
+     0
+    ],
+    "digs": [
+     0.74,
+     0
+    ],
+    "diplo": [
+     0.93,
+     2.08
+    ],
+    "dockyard": [
+     0.93,
+     1.88
+    ],
+    "drillyard": [
+     0.56,
+     2.6
+    ],
+    "dsts": [
+     0.67,
+     0
+    ],
+    "exchange": [
+     0.19,
+     0
+    ],
+    "factory": [
+     9.44,
+     2.81
+    ],
+    "farm": [
+     6.56,
+     2.13
+    ],
+    "fortress": [
+     1.11,
+     0
+    ],
+    "freeport": [
+     0.48,
+     0
+    ],
+    "gardens": [
+     0.52,
+     0
+    ],
+    "goldmine": [
+     0.19,
+     0
+    ],
+    "granary": [
+     0.44,
+     2.5
+    ],
+    "harbour": [
+     4.85,
+     3.08
+    ],
+    "hospital": [
+     5.07,
+     1.61
+    ],
+    "housing": [
+     8.59,
+     3.07
+    ],
+    "library": [
+     0.44,
+     0
+    ],
+    "maproom": [
+     0.81,
+     2.73
+    ],
+    "market": [
+     3.59,
+     2.01
+    ],
+    "mctrl": [
+     0.81,
+     0
+    ],
+    "milhosp": [
+     0.48,
+     1.62
+    ],
+    "mine": [
+     2.3,
+     2.85
+    ],
+    "mint": [
+     0.26,
+     0
+    ],
+    "monastery": [
+     0.3,
+     0
+    ],
+    "observ": [
+     0.63,
+     1.71
+    ],
+    "oilwell": [
+     3.33,
+     2.1
+    ],
+    "oracle": [
+     0.11,
+     0
+    ],
+    "orepit": [
+     2.37,
+     2.5
+    ],
+    "outfit": [
+     1.3,
+     2.11
+    ],
+    "palace": [
+     0.3,
+     0
+    ],
+    "parade": [
+     0.11,
+     0
+    ],
+    "parliament": [
+     0.19,
+     0
+    ],
+    "philo": [
+     0.7,
+     1.21
+    ],
+    "power": [
+     1.19,
+     0.34
+    ],
+    "press": [
+     0.15,
+     0
+    ],
+    "rail": [
+     6.56,
+     1.25
+    ],
+    "recycle": [
+     0.7,
+     0
+    ],
+    "reserve": [
+     0.78,
+     0
+    ],
+    "residence": [
+     0.11,
+     0
+    ],
+    "robo": [
+     0.19,
+     0
+    ],
+    "sawmill": [
+     6.85,
+     2.69
+    ],
+    "secpol": [
+     0.11,
+     0
+    ],
+    "shorebat": [
+     0.7,
+     0
+    ],
+    "signals": [
+     0.04,
+     0
+    ],
+    "spaceport": [
+     0.48,
+     0
+    ],
+    "stadium": [
+     0.74,
+     0
+    ],
+    "staffhq": [
+     0.33,
+     2
+    ],
+    "techcol": [
+     0.19,
+     0.4
+    ],
+    "temple": [
+     0.19,
+     0.8
+    ],
+    "theatre": [
+     2.11,
+     1.77
+    ],
+    "treasury": [
+     0.63,
+     2.06
+    ],
+    "tsbeacon": [
+     0.59,
+     0.88
+    ],
+    "tsgrain": [
+     0.26,
+     0.57
+    ],
+    "tslodge": [
+     0.33,
+     0.33
+    ],
+    "tsmason": [
+     0.04,
+     1
+    ],
+    "tsobserv": [
+     0.22,
+     0.5
+    ],
+    "university": [
+     3.74,
+     1.47
+    ],
+    "wall": [
+     0.59,
+     0
+    ],
+    "warehouse": [
+     3.56,
+     0
+    ],
+    "xclub": [
+     0.37,
+     0
+    ]
+   }
+  },
+  {
+   "name": "Large",
+   "lo": 100,
+   "hi": 250,
+   "n": 12,
+   "pop": 132.5,
+   "hexes": 1833,
+   "cities": 21,
+   "regions": {
+    "greywater": 2,
+    "saffron": 2,
+    "meridian": 5,
+    "sunkenkingdoms": 2,
+    "cloudspine": 1
+   },
+   "buildings": {
+    "aqueduct": [
+     3.75,
+     0.64
+    ],
+    "armoury": [
+     0.75,
+     3.22
+    ],
+    "barracks": [
+     8.75,
+     3.06
+    ],
+    "baths": [
+     2.67,
+     0
+    ],
+    "brewery": [
+     3.42,
+     1.27
+    ],
+    "cannery": [
+     6.25,
+     2.23
+    ],
+    "caravan": [
+     4,
+     2.35
+    ],
+    "cathedral": [
+     0.83,
+     0
+    ],
+    "cbank": [
+     0.92,
+     2.55
+    ],
+    "collfarm": [
+     0.25,
+     0
+    ],
+    "colossus": [
+     0.67,
+     0
+    ],
+    "conserv": [
+     0.5,
+     1
+    ],
+    "court": [
+     4.92,
+     0
+    ],
+    "crewc": [
+     0.5,
+     0
+    ],
+    "culture": [
+     0.17,
+     0
+    ],
+    "digs": [
+     0.92,
+     0
+    ],
+    "diplo": [
+     0.92,
+     3.73
+    ],
+    "dockyard": [
+     2.25,
+     1.19
+    ],
+    "drillyard": [
+     0.83,
+     3.2
+    ],
+    "dsts": [
+     1,
+     0
+    ],
+    "exchange": [
+     0.42,
+     0
+    ],
+    "factory": [
+     14.67,
+     3.29
+    ],
+    "farm": [
+     9.25,
+     2.42
+    ],
+    "fortress": [
+     5,
+     0
+    ],
+    "freeport": [
+     1.75,
+     0
+    ],
+    "gardens": [
+     0.92,
+     0
+    ],
+    "goldmine": [
+     0.42,
+     0.6
+    ],
+    "granary": [
+     0.67,
+     3
+    ],
+    "harbour": [
+     6.75,
+     3.64
+    ],
+    "hospital": [
+     11,
+     2.25
+    ],
+    "housing": [
+     15.75,
+     3.18
+    ],
+    "library": [
+     0.92,
+     0
+    ],
+    "lunar": [
+     0.08,
+     0
+    ],
+    "maproom": [
+     0.83,
+     3.7
+    ],
+    "market": [
+     7.92,
+     2.34
+    ],
+    "mctrl": [
+     0.92,
+     0
+    ],
+    "milhosp": [
+     0.75,
+     2.56
+    ],
+    "mine": [
+     4.25,
+     2.78
+    ],
+    "mint": [
+     0.5,
+     0
+    ],
+    "monastery": [
+     5,
+     0
+    ],
+    "observ": [
+     2.08,
+     2.48
+    ],
+    "oilwell": [
+     6.5,
+     2.32
+    ],
+    "oracle": [
+     0.33,
+     0
+    ],
+    "orepit": [
+     3.58,
+     3.19
+    ],
+    "outfit": [
+     3.33,
+     2.3
+    ],
+    "palace": [
+     0.5,
+     0
+    ],
+    "parade": [
+     0.17,
+     0
+    ],
+    "parliament": [
+     0.33,
+     0
+    ],
+    "philo": [
+     2.08,
+     1.6
+    ],
+    "power": [
+     11.92,
+     0.83
+    ],
+    "press": [
+     0.25,
+     0
+    ],
+    "rail": [
+     14.83,
+     2.21
+    ],
+    "recycle": [
+     1.75,
+     0
+    ],
+    "reserve": [
+     2,
+     0
+    ],
+    "residence": [
+     0.17,
+     0
+    ],
+    "robo": [
+     0.83,
+     0
+    ],
+    "sawmill": [
+     10.42,
+     2.54
+    ],
+    "secpol": [
+     0.08,
+     0
+    ],
+    "shorebat": [
+     1.67,
+     0
+    ],
+    "signals": [
+     0.08,
+     0
+    ],
+    "spaceport": [
+     0.83,
+     0
+    ],
+    "stadium": [
+     2.75,
+     0
+    ],
+    "staffhq": [
+     0.67,
+     2.13
+    ],
+    "techcol": [
+     0.25,
+     0.33
+    ],
+    "temple": [
+     0.83,
+     2
+    ],
+    "theatre": [
+     3.92,
+     1.09
+    ],
+    "treasury": [
+     0.83,
+     2.9
+    ],
+    "tsbeacon": [
+     2.08,
+     0.44
+    ],
+    "tsgrain": [
+     0.67,
+     1.38
+    ],
+    "tslodge": [
+     0.33,
+     0.25
+    ],
+    "tsmason": [
+     0.58,
+     0.14
+    ],
+    "tsoasis": [
+     0.08,
+     0
+    ],
+    "tsobserv": [
+     0.17,
+     0.5
+    ],
+    "university": [
+     9,
+     2.19
+    ],
+    "wall": [
+     0.67,
+     0
+    ],
+    "warehouse": [
+     5.42,
+     0
+    ],
+    "xclub": [
+     0.75,
+     0
+    ]
+   }
+  },
+  {
+   "name": "Leading",
+   "lo": 250,
+   "hi": null,
+   "n": 11,
+   "pop": 370.9,
+   "hexes": 2114,
+   "cities": 36,
+   "regions": {
+    "meridian": 9,
+    "saffron": 2
+   },
+   "buildings": {
+    "airport": [
+     9.18,
+     0.78
+    ],
+    "aqueduct": [
+     10,
+     1.6
+    ],
+    "armoury": [
+     1,
+     3.27
+    ],
+    "barracks": [
+     20.27,
+     3.08
+    ],
+    "baths": [
+     8.09,
+     0
+    ],
+    "brewery": [
+     6.55,
+     2.04
+    ],
+    "cannery": [
+     9.91,
+     3.01
+    ],
+    "caravan": [
+     6.27,
+     2.13
+    ],
+    "cathedral": [
+     0.82,
+     0
+    ],
+    "cbank": [
+     0.91,
+     3.9
+    ],
+    "collfarm": [
+     2.91,
+     0
+    ],
+    "colossus": [
+     1,
+     0
+    ],
+    "conserv": [
+     0.82,
+     1
+    ],
+    "court": [
+     6.55,
+     0
+    ],
+    "crewc": [
+     1,
+     0
+    ],
+    "culture": [
+     0.18,
+     0
+    ],
+    "datacen": [
+     0.18,
+     3.5
+    ],
+    "digs": [
+     1,
+     0
+    ],
+    "diplo": [
+     1,
+     4
+    ],
+    "dockyard": [
+     3,
+     2.24
+    ],
+    "drillyard": [
+     0.91,
+     3.1
+    ],
+    "dsts": [
+     0.91,
+     0
+    ],
+    "exchange": [
+     0.64,
+     0
+    ],
+    "factory": [
+     25.91,
+     3.36
+    ],
+    "farm": [
+     19.45,
+     2.78
+    ],
+    "fortress": [
+     8.73,
+     0
+    ],
+    "freeport": [
+     2.91,
+     0
+    ],
+    "gardens": [
+     1,
+     0
+    ],
+    "granary": [
+     0.82,
+     3.67
+    ],
+    "harbour": [
+     9.45,
+     2.75
+    ],
+    "hospital": [
+     21.64,
+     2.3
+    ],
+    "housing": [
+     21.64,
+     3.34
+    ],
+    "library": [
+     1,
+     0
+    ],
+    "lunar": [
+     0.64,
+     0
+    ],
+    "maproom": [
+     1,
+     3.55
+    ],
+    "market": [
+     20,
+     2.78
+    ],
+    "mctrl": [
+     0.91,
+     0
+    ],
+    "milhosp": [
+     0.91,
+     3.1
+    ],
+    "mine": [
+     8.73,
+     3.59
+    ],
+    "mint": [
+     0.45,
+     0
+    ],
+    "monastery": [
+     0.91,
+     0
+    ],
+    "observ": [
+     2.45,
+     2.63
+    ],
+    "oilwell": [
+     13.73,
+     2.89
+    ],
+    "oracle": [
+     0.09,
+     0
+    ],
+    "orepit": [
+     7.55,
+     2.51
+    ],
+    "outfit": [
+     3.36,
+     2.49
+    ],
+    "palace": [
+     0.45,
+     0
+    ],
+    "parliament": [
+     0.45,
+     0
+    ],
+    "philo": [
+     5.09,
+     2.18
+    ],
+    "power": [
+     21.91,
+     2.94
+    ],
+    "press": [
+     0.45,
+     0
+    ],
+    "rail": [
+     21,
+     2.49
+    ],
+    "recycle": [
+     4.45,
+     0
+    ],
+    "reserve": [
+     2.64,
+     0
+    ],
+    "residence": [
+     0.18,
+     0
+    ],
+    "robo": [
+     1,
+     0
+    ],
+    "sawmill": [
+     20.91,
+     2.73
+    ],
+    "scipark": [
+     0.18,
+     2.5
+    ],
+    "shorebat": [
+     2.55,
+     0
+    ],
+    "signals": [
+     0.18,
+     0
+    ],
+    "spaceport": [
+     1,
+     0
+    ],
+    "stadium": [
+     5.09,
+     0
+    ],
+    "staffhq": [
+     0.91,
+     3
+    ],
+    "teachhosp": [
+     0.18,
+     5
+    ],
+    "techcol": [
+     0.64,
+     1.14
+    ],
+    "temple": [
+     1.09,
+     1.58
+    ],
+    "theatre": [
+     7.55,
+     1.67
+    ],
+    "treasury": [
+     0.91,
+     2.2
+    ],
+    "tsbeacon": [
+     2.64,
+     0.55
+    ],
+    "tsgrain": [
+     2.64,
+     1.62
+    ],
+    "tslodge": [
+     1,
+     1.27
+    ],
+    "tsmason": [
+     2.18,
+     1.63
+    ],
+    "tsoasis": [
+     0.91,
+     0.6
+    ],
+    "tsobserv": [
+     1,
+     0.55
+    ],
+    "university": [
+     16.91,
+     2.5
+    ],
+    "vfarm": [
+     1.09,
+     0.5
+    ],
+    "wall": [
+     1,
+     0
+    ],
+    "warehouse": [
+     9.82,
+     0
+    ],
+    "windfarm": [
+     0.18,
+     3.5
+    ],
+    "xclub": [
+     0.82,
+     0
+    ]
+   }
+  }
+ ],
+ "regions": {
+  "cloudspine": {
+   "nations": 53,
+   "playing": 27,
+   "mines": [
+    3,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "greywater": {
+   "nations": 77,
+   "playing": 33,
+   "mines": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "meridian": {
+   "nations": 92,
+   "playing": 35,
+   "mines": [
+    2,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "mistral": {
+   "nations": 37,
+   "playing": 37,
+   "mines": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "saffron": {
+   "nations": 75,
+   "playing": 40,
+   "mines": [
+    0,
+    1,
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  "sunkenkingdoms": {
+   "nations": 66,
+   "playing": 36,
+   "mines": [
+    2,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "land": {
+  "cloudspine": {
+   "hexes": 60028,
+   "food": 1.33,
+   "timber": 0.771,
+   "iron": 0.728,
+   "oil": 0.14
+  },
+  "greywater": {
+   "hexes": 59511,
+   "food": 1.876,
+   "timber": 0.683,
+   "iron": 0.338,
+   "oil": 0.174
+  },
+  "meridian": {
+   "hexes": 53715,
+   "food": 1.826,
+   "timber": 0.701,
+   "iron": 0.395,
+   "oil": 0.174
+  },
+  "mistral": {
+   "hexes": 59825,
+   "food": 1.551,
+   "timber": 0.736,
+   "iron": 0.573,
+   "oil": 0.151
+  },
+  "saffron": {
+   "hexes": 60858,
+   "food": 1.805,
+   "timber": 0.696,
+   "iron": 0.396,
+   "oil": 0.17
+  },
+  "sunkenkingdoms": {
+   "hexes": 57452,
+   "food": 1.889,
+   "timber": 0.683,
+   "iron": 0.339,
+   "oil": 0.173
+  }
+ }
+}
