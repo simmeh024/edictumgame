@@ -18,12 +18,15 @@ const fnOf = (src, name) => { const i = src.indexOf('function ' + name + '('); a
 const MIN = 6e4, HOUR = 36e5, DAY = 864e5;
 const plain = v => JSON.parse(JSON.stringify(v));
 
-test('the cards as the owner asked: nations in all in the Players card, in the middle row; the Online card in the first', () => {
+test('the cards as the owner asked: Nations first in the first row, then the Online card beside Playing now; Players in the middle row', () => {
   const players = part.slice(part.indexOf('const players=['), part.indexOf('const world=['));
   const world = part.slice(part.indexOf('const world=['), part.indexOf('const desk=['));
-  assert.match(players, /\{k:'live',[^\n]*\n\s*\{k:'hist',kick:'Online · 24 hours',dlg:1,v:hs&&hs\.c\?hs\.hi:null,l:'most online at once in the last 24 hours',spark:aohSpark\(AOH\.d\),sub:aohSub\(\)\}/);
+  assert.match(players, /^const players=\[\n\s*\{k:'nations',kick:'Nations',v:d\.all,l:'nations in all, dormant ones included',to:'Player search',to2:'admin-players'/, 'the total nation count, top left');
+  assert.match(players, /\{k:'live',[^\n]*\n\s*\{k:'hist',kick:'Online 24 h',dlg:1,v:hs&&hs\.c\?hs\.hi:null,l:'most online at once in the last 24 hours',spark:aohSpark\(AOH\.d\),sub:aohSub\(\)\}/);
   assert.doesNotMatch(players, /k:'players'/);
-  assert.match(world, /\{k:'players',kick:'Players',wide:1,v:d\.active,l:`active in the last \$\{DORMANT_DAYS\} days`,v2:\{v:d\.all,l:'nations in all, dormant ones included'\},to:'Statistics',to2:'admin-stats'/);
+  assert.match(world, /\{k:'players',kick:'Players',wide:1,v:d\.active,l:`active in the last \$\{DORMANT_DAYS\} days`,to:'Statistics',to2:'admin-stats'/);
+  assert.doesNotMatch(world, /k:'nations'/);
+  assert.match(part, /\$\{row\('players','Players',players,' akc-g5'\)\}/, 'five cards in the first row');
   assert.ok(world.indexOf("k:'players'") < world.indexOf("k:'space'"), 'Players first, then In space');
   assert.match(fnOf(part, 'aoCards'), /aoTrainLoad\(\);aohLoad\(\);/, 'the Overview asks for the last 24 hours');
   assert.match(part, /if\(t\.closest\('\[data-act="admin-refresh"\]'\)&&S\.isOwner\)\{aoTrainLoad\(true\);aohLoad\(true\);return;\}/, 'and again on Count again');
