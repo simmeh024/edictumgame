@@ -1244,10 +1244,10 @@ function czArm(f,v){
    designs an alliance's banner (fsAl: the alliance, its level, the banner as saved and the nation's draft put aside),
    the draft is the banner's and dirty means changed from the banner. */
 let fsAl=null;
-const czFlagDirty=()=>fsAl?!!(S.czFlag&&JSON.stringify(S.czFlag)!==fsAl.base):!!(S.nation&&S.czFlag&&JSON.stringify(S.czFlag)!==JSON.stringify(S.nation.flag));
+const czFlagDirty=()=>fsAl?!!(S.czFlag&&JSON.stringify(S.czFlag)!==fsAl.base):!!(S.nation&&S.czFlag&&fgKey(S.czFlag)!==fgKey(S.nation.flag));
 function czFlagBody(n){
-  /* an untouched draft follows the saved flag, which another device may have changed */
-  const saved=JSON.stringify(n.flag);if(!fsAl&&(!S.czFlag||JSON.stringify(S.czFlag)===S.czFlagBase&&S.czFlagBase!==saved)){S.czFlag=clone(n.flag);S.czFlagBase=saved;}
+  /* a draft follows the saved flag, which another tab or device may have changed (czFlagFollow) */
+  if(!fsAl){czFlagFollow();if(!S.czFlag){S.czFlag=clone(n.flag);S.czFlagBase=JSON.stringify(n.flag);}}
   const dirty=czFlagDirty();
   /* the flag is designed only in the Flag Studio; a draft left there unsaved can still be flown or dropped here */
   return `<div class="cu-st-open cz-st-top"><button type="button" class="btn" data-fst="open">Design in the Flag Studio</button><span class="hint">Your flag is designed in the Studio: every part on one screen, layers, a canton, borders, proportions, traditions, a vexillology check and your flag in use.</span></div>

@@ -336,6 +336,66 @@ await page.keyboard.press('Escape');
   check('a new flag colour moves an untouched currency draft with it: nothing unsaved, the notes follow the flag', r.a.now === r.a.nationNote && r.a.now !== r.a.was && !r.a.dirty, JSON.stringify(r.a));
   check('a draft with the player’s own change keeps it, and the rest still follows the flag', r.b.mo === 'Our own words' && r.b.note === r.b.flagNote && r.b.dirty, JSON.stringify(r.b));
   check('a note colour chosen in the draft stays chosen', r.c.note === '#ABCDEF', JSON.stringify(r.c)); }
+// the Studio opens on the flag that flies (VIT-XAQ9R, 15 Dec 2026): a draft left in this tab gave way only on Customise,
+// so a flag saved in another tab or on another device, while this one was on another page, left the Studio on the older
+// design, which it then kept on the device as a draft of the new flag, back at every opening, even after a reload
+{ const fsOpen = async () => { await page.evaluate(() => { document.getElementById('fs-close')?.click(); const x = document.createElement('button'); x.dataset.fst = 'open'; document.body.appendChild(x); x.click(); x.remove(); }); return until(() => page.evaluate(() => { const e = document.getElementById('fg-st'); return e && !e.hidden && !!e.querySelector('.fs-flag svg'); })); };
+  const fsShut = () => page.evaluate(() => document.getElementById('fs-close')?.click());
+  const go = async v => { await page.evaluate(v => { location.hash = '#' + v; }, v); return until(() => page.evaluate(v => window.__game.S.view === v, v)); };
+  const fsNow = () => page.evaluate(() => { const g = window.__game, F = g.FLY(), d = g.S.czFlag, n = g.S.nation.flag, ls = Object.keys(localStorage).filter(k => k.startsWith('edictum.st.flag.')).map(k => localStorage.getItem(k));
+    return { flies: !!d && F.flagSVG(d, '') === F.flagSVG(n, ''), shown: (document.querySelector('#fg-st .fs-flag svg')?.outerHTML || '').length > 0, c0: d && d.c[0], n0: n.c[0], p: d && d.p, np: n.p, kept: ls.length, wait: !!document.querySelector('.cz-stc-flag.draft') }; });
+  /* the flag as another tab or device saves it: the nation changes under this tab's draft */
+  const elsewhere = f => page.evaluate(f => { const g = window.__game, n = JSON.parse(JSON.stringify(g.S.nation)); Object.assign(n.flag, f); g.commit(n); g.render(); }, f);
+  const reload = async () => { await page.reload(); await page.waitForFunction(() => window.__game && window.__game.S.nation && window.__game.S.view, null, { timeout: 30000 }); await go('customise'); };
+  const edit = c => page.evaluate(c => { const g = window.__game; g.S.czFlag.c[0] = c; g.FLY().fsPaint(); }, c);
+  await page.evaluate(() => { const g = window.__game; g.S.czFlag = null; g.render(); });
+  await go('customise'); await fsOpen(); await fsShut();
+  await go('nation');
+  await elsewhere({ p: 'tri-v', c: ['#152450', '#FFFFFF', '#C8102E'], e: 'star', ec: '#F2C230' });
+  await fsOpen();
+  let r = await fsNow();
+  check('the flag saved elsewhere while this tab was on another page: the Studio opens on it, not the design from before', r.flies && r.c0 === '#152450', JSON.stringify(r));
+  await fsShut(); r = await fsNow();
+  check('and nothing is kept on the device as a draft', r.kept === 0, JSON.stringify(r));
+  await reload(); await fsOpen(); r = await fsNow();
+  check('after a reload too', r.flies && r.kept === 0, JSON.stringify(r));
+  // an unsaved design of the player's own stays theirs while the flag it started from flies, a reload included
+  await edit('#ABCDEF'); await fsShut();
+  await reload(); r = await fsNow();
+  check('an unsaved design waits on Customise after a reload', r.wait && r.kept === 1, JSON.stringify(r));
+  await fsOpen(); r = await fsNow();
+  check('and the Studio opens on it', r.c0 === '#ABCDEF' && !r.flies, JSON.stringify(r));
+  await fsShut();
+  // ...but gives way once the flag changes elsewhere: it was a change to a flag that no longer flies
+  await go('nation');
+  await elsewhere({ p: 'bi-h', c: ['#0F6E67', '#F2C230', '#FFFFFF'], e: 'none' });
+  await fsOpen(); r = await fsNow();
+  check('a design started from an older flag gives way to the flag saved elsewhere', r.flies && r.p === 'bi-h' && r.c0 === '#0F6E67', JSON.stringify(r));
+  await fsShut();
+  // while the Studio is open, its draft is the player's work: a change from elsewhere leaves it be
+  await go('customise'); await fsOpen(); await edit('#123456');
+  await elsewhere({ c: ['#8E2A2A', '#F2C230', '#FFFFFF'] });
+  r = await fsNow();
+  check('a flag saved elsewhere does not take the design from under the player in the Studio', r.c0 === '#123456', JSON.stringify(r));
+  await page.click('#fg-st [data-fst="discard"]');
+  r = await fsNow();
+  check('Discard goes to the flag as it flies now', r.flies && r.c0 === '#8E2A2A', JSON.stringify(r));
+  await fsShut();
+  // a draft this device kept before the fix (an older design kept against the flag flying) no longer counts
+  await page.evaluate(() => { const g = window.__game, n = g.S.nation, old = Object.assign(JSON.parse(JSON.stringify(n.flag)), { p: 'cross', c: ['#C8102E', '#FFFFFF', '#C8102E'] });
+    localStorage.setItem('edictum.st.flag.' + (g.S.uid || 'me'), JSON.stringify({ d: old, b: JSON.stringify(n.flag), t: Date.now() })); });
+  const legacy = await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('edictum.st.flag.')).length);
+  await reload(); await fsOpen(); r = await fsNow();
+  check('an older design kept as a draft before the fix is dropped: the Studio opens on the flag that flies', legacy === 1 && r.flies && r.p === 'bi-h' && r.kept === 0, JSON.stringify({ legacy, ...r }));
+  await fsShut();
+  // the arms on the flag follow the Arms Studio: an unsaved design keeps its change and carries the new arms
+  await elsewhere({ ar: 'shield' });
+  await fsOpen(); await edit('#ABCDEF'); await fsShut();
+  const arms = await page.evaluate(() => { const g = window.__game, n = JSON.parse(JSON.stringify(g.S.nation)), a = JSON.parse(JSON.stringify(n.flag.arm)); a.t = a.t[0] === 'azure' ? ['vert', 'or'] : ['azure', 'or']; n.cz = Object.assign({}, n.cz, { a }); g.commit(n); g.render(); return JSON.stringify(g.S.nation.flag.arm && g.S.nation.flag.arm.t); });
+  await fsOpen(); r = await fsNow();
+  const armT = await page.evaluate(() => JSON.stringify(window.__game.S.czFlag.arm && window.__game.S.czFlag.arm.t));
+  check('new arms: the unsaved design stays, with the new arms on it', r.c0 === '#ABCDEF' && armT === arms && arms !== 'undefined', JSON.stringify({ armT, arms, c0: r.c0 }));
+  await page.click('#fg-st [data-fst="discard"]'); await fsShut(); }
 check('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close(); server.close();
 process.exit(failed ? 1 : 0);
