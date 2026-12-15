@@ -38,7 +38,7 @@ import { recruitHeld, recruitRule, recruitNoteClear, rcEventSet, recruitInfo } f
 import { councilAdmin, WAC_ADMIN_OPS } from './council.js';
 import { mentorAdmin, MT_ADMIN_OPS } from './mentors.js';
 import { surveyAdmin } from './survey.js';
-import { ADMIN_ONLINE_MS, onlineHistory } from './online-log.js';
+import { ADMIN_ONLINE_MS, onlineHistory, onlineRange } from './online-log.js';
 import { FADE, DAY, fadeClock, fadeStage } from './fade-rules.js';
 import { frAdmin, FR_ADMIN_OPS, fadeHoldOf } from './forbidden.js';
 import { caGateOp } from './ca-gate.js';
@@ -60,7 +60,7 @@ const ms = v => v?.toMillis?.() || 0;
 const key = s => String(s || '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 /* the directory, who is online, the engagement scores and the Statistics page's count, kept for each database
    (functions/db.js), so the Forbidden Reach's never answer for the real world */
-const kept = perDb(() => ({ directory: null, directoryAt: 0, onlineSet: null, onlineAt: 0, engaged: null, engagedAt: 0, counted: null, counting: null, marks: new Map(), names: new Map(), hist: null, histAt: 0 }));
+const kept = perDb(() => ({ directory: null, directoryAt: 0, onlineSet: null, onlineAt: 0, engaged: null, engagedAt: 0, counted: null, counting: null, marks: new Map(), names: new Map(), hist: null, histAt: 0, olDays: new Map() }));
 /* Online now: a game tab in front reports its save health at least once a minute (src/shim.js, healthSoon), so a
    player with a report in the last ONLINE_MS has the game open. Cached briefly, like the directory. */
 const ONLINE_MS = ADMIN_ONLINE_MS;
@@ -350,6 +350,13 @@ async function onlineHist(db, K, now) {
   if (K.hist && now - K.histAt < HIST_MS) return K.hist;
   try { K.hist = await onlineHistory(db, now); K.histAt = now; } catch { /* no chart is better than no list */ }
   return K.hist || { t: [], n: [], from: 0 };
+}
+/* The Overview's Online card and its charts (15 Dec 2026, functions/online-log.js onlineRange): the counts of any span,
+   up to 62 days, and a span to compare with. A past day's record is read once per instance; the rest once a minute. */
+async function onlineSpan(db, d) {
+  const r = await onlineRange(db, { from: d.from, to: d.to, pf: d.pf, pt: d.pt }, Date.now(), kept(db).olDays, HIST_MS);
+  if (!r) throw new HttpsError('invalid-argument', 'Choose a time span.');
+  return r;
 }
 async function onlinePlayers(db) {
   const now = Date.now(), K = kept(db);
@@ -985,6 +992,7 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
   if (d.op === 'rcEvent') return rcEventSet(db, actor, d);
   if (d.op === 'health') return health(db);
   if (d.op === 'online') return onlinePlayers(db);
+  if (d.op === 'onlineRange') return onlineSpan(db, d);
   if (d.op === 'alliances') return alliancesList(db);
   if (d.op === 'alChat') return allianceChat(db, actor, d);
   if (d.op === 'impact') return impact(db, d);

@@ -1,0 +1,71 @@
+/* Online over time: the charts behind the Overview's Online card (game/lazy/onlinehist.js, 15 Dec 2026). The two lines'
+   colours were checked for colour-blind readers against the sheet in both themes (dark: a step deeper, so neither
+   glares); a dashed trend line and the legend carry the rest. */
+.aod.aoh{width:min(1080px,calc(100vw - 24px));--aoh-mean:#22a35a;--aoh-peak:#6a3db3}
+:root[data-theme="dark"] .aod.aoh{--aoh-mean:#33b86b;--aoh-peak:#a088ec}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .aod.aoh{--aoh-mean:#33b86b;--aoh-peak:#a088ec}}
+.aoh .aod-body{max-height:min(74vh,860px,calc(100vh - 260px))}
+.aoh-ctl{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-bottom:16px}
+.aoh-seg{display:flex;flex-wrap:wrap;border:1px solid var(--rule-2);border-radius:8px;overflow:hidden;background:var(--sheet-2)}
+.aoh-r{appearance:none;border:0;border-left:1px solid var(--rule-2);background:none;color:var(--ink-2);font:500 13px/1 var(--f-body);padding:9px 13px;cursor:pointer;white-space:nowrap}
+.aoh-r:first-child{border-left:0}
+.aoh-r:hover{color:var(--ink);background:var(--sheet)}
+.aoh-r[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.aoh-r:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.aoh-date{display:flex;align-items:center;gap:6px;padding:3px;border-radius:9px}
+.aoh-date.on{box-shadow:0 0 0 2px var(--accent)}
+.aoh-date label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
+.aoh-date .input{width:auto;padding:6px 8px;font-size:13px}
+.aoh-step{min-width:34px;font-size:17px;line-height:1}
+.aoh-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:20px}
+.aoh-tile{display:flex;flex-direction:column;gap:3px;min-width:0;padding:12px 14px;border:1px solid var(--rule-2);border-radius:10px;background:var(--sheet-2)}
+.aoh-tk{font:600 11px/1.2 var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.aoh-tile b{font:600 30px/1.1 var(--f-display);font-variant-numeric:tabular-nums;color:var(--ink)}
+.aoh-ts{font-size:12.5px;line-height:1.35;color:var(--ink-2)}
+.aoh-up{color:var(--up);font-weight:600}
+.aoh-down{color:var(--down);font-weight:600}
+.aoh-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin-bottom:12px}
+.aoh-name{font-weight:600;font-size:15px}
+.aoh-legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--ink-2)}
+.aoh-lg{display:inline-flex;align-items:center;gap:6px}
+.aoh-k{display:inline-block;width:16px;height:3px;border-radius:2px;background:var(--aoh-mean)}
+.aoh-k.pk{background:var(--aoh-peak)}
+.aoh-k.tr{height:0;border-top:2px dashed var(--ink-3);border-radius:0;background:none}
+.aoh-k.band{height:10px;background:color-mix(in srgb,var(--aoh-mean) 24%,transparent)}
+.aoh-fig{display:grid;grid-template-columns:34px minmax(0,1fr);padding-right:16px}
+.aoh-y{position:relative;height:240px;font:500 11px/1 var(--f-mono);color:var(--ink-3)}
+.aoh-y span{position:absolute;right:8px;transform:translateY(50%)}
+.aoh-plot{position:relative;height:240px;touch-action:pan-y}
+.aoh-svg{display:block;width:100%;height:100%;overflow:visible}
+.aoh-gy{stroke:var(--rule);stroke-width:1}
+.aoh-gx{stroke:var(--rule);stroke-width:1;stroke-dasharray:2 4}
+.aoh-gd{stroke:var(--rule-2);stroke-width:1}
+.aoh-pre{fill:var(--track);opacity:.7}
+.aoh-prel{position:absolute;top:10px;left:0;text-align:center;font-size:12px;color:var(--ink-3);pointer-events:none}
+.aoh-l,.aoh-lp{fill:none;stroke:var(--aoh-mean);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.aoh-lp{stroke:var(--aoh-peak)}
+.aoh-a{fill:color-mix(in srgb,var(--aoh-mean) 13%,transparent)}
+.aoh-band{fill:color-mix(in srgb,var(--aoh-mean) 22%,transparent)}
+.aoh-tr{stroke:var(--ink-3);stroke-width:1.5;stroke-dasharray:6 5}
+.aoh-dot{position:absolute;width:8px;height:8px;margin:0 0 -4px -4px;border-radius:50%;background:var(--aoh-mean);box-shadow:0 0 0 2px var(--sheet);pointer-events:none}
+.aoh-dot.pk{background:var(--aoh-peak)}
+.aoh-now{position:absolute;width:9px;height:9px;margin:0 0 -4.5px -4.5px;border-radius:50%;background:var(--aoh-mean);box-shadow:0 0 0 3px color-mix(in srgb,var(--aoh-mean) 30%,transparent),0 0 0 1px var(--sheet);pointer-events:none}
+.aoh-cur{position:absolute;top:0;bottom:0;width:1px;margin-left:-.5px;background:var(--ink-3);pointer-events:none}
+.aoh-cd,.aoh-cd2{width:10px;height:10px;margin:0 0 -5px -5px;z-index:1}
+.aoh-tip{position:absolute;top:-8px;transform:translate(-50%,-100%);padding:5px 9px;border-radius:5px;background:var(--ink);color:var(--sheet);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;z-index:2}
+.aoh-tip.l{transform:translate(0,-100%)}
+.aoh-tip.r{transform:translate(-100%,-100%)}
+.aoh-tip[hidden],.aoh-cur[hidden],.aoh-dot[hidden]{display:none}
+.aoh-x{position:relative;height:16px;margin-top:7px;font:500 11px/1.2 var(--f-mono);color:var(--ink-3)}
+.aoh-x span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.aoh-x .aoh-xb{color:var(--ink-2);font-weight:600}
+.aoh-tbl{margin-top:18px}
+.aoh-tbl summary{cursor:pointer;font-size:14px;color:var(--ink-2)}
+.aoh-tbl .tbl-wrap{max-height:320px;overflow:auto;margin-top:8px}
+.aoh-note{margin-top:14px;font-size:12.5px}
+.aoh-none{padding:28px 16px;text-align:center;border:1px dashed var(--rule-2);border-radius:10px;color:var(--ink-2)}
+.aoh-wait{padding:80px 0;text-align:center;color:var(--ink-2)}
+.aoh-out.busy{opacity:.6;transition:opacity .2s}
+@media (max-width:760px){.aoh-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.aoh-x .aoh-xm{display:none}.aoh-y,.aoh-plot{height:200px}.aoh-tile b{font-size:24px}.aoh-ctl{justify-content:flex-start}}
+@media (max-width:520px){.aoh-r{padding:8px 10px;font-size:12.5px}.aoh-tile{padding:10px 11px}}
+@media (prefers-reduced-motion:reduce){.aoh-out.busy{transition:none}}

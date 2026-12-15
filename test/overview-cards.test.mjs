@@ -60,14 +60,16 @@ test('held: merged into main after the live commit; the live one and older ones 
 
 test('the Overview draws the cards, the train card beside the bug reports', () => {
   assert.match(game, /\$\{v==='admin'\?aoCards\(d\):''\}/, 'adminView draws aoCards');
-  const order = ['players', 'live', 'today', 'week', 'nations', 'space', 'reports', 'help', 'bugs', 'train'].map(k => part.indexOf(`{k:'${k}'`));
+  const order = ['live', 'hist', 'today', 'week', 'players', 'space', 'reports', 'help', 'bugs', 'train'].map(k => part.indexOf(`{k:'${k}'`));
   assert.ok(order.every((x, i) => x > 0 && (!i || x > order[i - 1])), 'in this order: ' + order);
   assert.match(part, /k:'bugs',kick:'Bugs',row:'desk',v:BGA\.n,l:'new bug reports'/);
   assert.match(part, /k:'train',kick:'Release train',row:'desk',dlg:1,v:H\?H\.length:null,l:'PRs on the train'/);
   assert.match(part, /k:'help',kick:'Help',row:'desk',v:d\.help,l:'help queries to answer'/, 'the words the other suites read');
   /* every card is a way in: a link to a portal page or a button for a dialog, and the click handler knows them all */
-  for (const k of ['players', 'live', 'today', 'week', 'nations', 'reports', 'help', 'bugs']) assert.match(fn('aoGo'), new RegExp(`\\b${k}:'admin-`), k);
+  for (const k of ['players', 'live', 'today', 'week', 'reports', 'help', 'bugs']) assert.match(fn('aoGo'), new RegExp(`\\b${k}:'admin-`), k);
   assert.match(fn('aoGo'), /k==='space'\)\{aoSpaceOpen\(\)/);
+  assert.match(fn('aoGo'), /k==='hist'\)\{aohOpen\(\)/);
+  assert.doesNotMatch(part, /\{k:'nations'/, 'the nations in all are in the Players card now');
   assert.match(fn('aoGo'), /k==='train'\)\{aoTrainOpen\(\)/);
   /* no raw read of the clock that a region's timer would count (test/region-clock.test.mjs) */
   assert.doesNotMatch(part, /[<>]=?\s*Date\.now\(\)|Date\.now\(\)\s*(?:[<>]=?|-)|-\s*Date\.now\(\)/);

@@ -33,6 +33,17 @@
 .akc-help{--tone:var(--mu-gold,#9a6a08)}
 .akc-bugs{--tone:var(--stamp)}
 .akc-train{--tone:var(--accent)}
+.akc-hist{--tone:var(--online)}
+/* the Players card: the active players, and every nation beside them */
+.akc-vs{display:flex;flex-wrap:wrap;gap:4px 44px}
+.akc-vc{display:flex;flex-direction:column;min-width:0}
+.akc-v2 .akc-v{color:var(--ink-2)}
+/* the Online card's line over the last 24 hours, and the mean against the day before */
+.akc-spark{display:block;width:100%;height:34px;overflow:visible}
+.akc-sl{fill:none;stroke:var(--tone);stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
+.akc-sa{fill:var(--accent-soft);fill:color-mix(in srgb,var(--tone) 16%,transparent)}
+.akc-up{color:var(--up);font-weight:600}
+.akc-down{color:var(--down);font-weight:600}
 .akc.wide{grid-column:span 2}
 /* playing now: a light that breathes */
 .akc-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--online);animation:akc-pulse 2.2s ease-out infinite}
