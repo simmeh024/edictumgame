@@ -1142,6 +1142,8 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
     moved it on). It keeps the world's calendar, because the page draws its dates from the same one. Its line goes to
     the Reach's own chat alone (`annRegions` in `functions/certamen.js`): before, a test account's call wrote it under
     the 27 real regions' ids in the Reach's database, where nobody read it.
+  - **And the resolver** (#793, `docs/ca-resolver.md` › The tick): what has fallen due in the Reach (a march arriving,
+    a siege ending) is resolved every 75 seconds, in its own database. One read when nothing is due.
   - **What it will run.** `FR_TICK_JOBS` is the list. The computer nations' own turns (idea 351) join it as part 1
     builds their systems, and so does whatever a later trigger would have done in the Reach.
 - **Every job, and the Reach.** Each of the server's jobs either runs the Reach at its rate or skips it:
@@ -1149,6 +1151,7 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
   | Job | Runs | The Reach | Why |
   | --- | --- | --- | --- |
   | Certamen (`ctTick`) | `homeLive`, 5 min | runs, every 75 s | a test session's entries and votes are in the Reach's database |
+  | Citadel Ares resolver (`resTick`, #793) | `caResolveTick`, 5 min | runs, every 75 s | the Reach's marches and sieges fall due in its own database; the real tick does nothing while `ca1` is off |
   | Colloquium (`ccTick`) | `homeLive` | skips | staff hold a session from their own accounts, so it is always in `(default)` |
   | Citizens (`citizensTick`) | `homeLive` | skips | the gamewide count leaves test nations out (PR 8c) |
   | New-edict reminders (`edictPushTick`) | `homeLive` | skips | a phone reminder for new players; a tester sees the edicts in the game |

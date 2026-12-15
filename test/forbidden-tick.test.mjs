@@ -91,7 +91,7 @@ test('the context: every job runs as the Reach, and a failure stops no other job
   assert.equal(DB.inFr(), false, 'not the Reach after');
   assert.equal(DB.getFirestore().databaseId, '(default)');
   assert.ok(Object.isFrozen(FR_TICK_JOBS) && FR_TICK_JOBS.every(Object.isFrozen));
-  assert.deepEqual(FR_TICK_JOBS.map(j => j.id), ['certamen'], 'what the tick runs today; docs/forbidden-reach.md › 11 lists the rest');
+  assert.deepEqual(FR_TICK_JOBS.map(j => j.id), ['certamen', 'resolver'], 'what the tick runs today; docs/forbidden-reach.md › 11 lists the rest');
 });
 
 test("on the emulators: the Reach's Certamen moves on by the tick alone, and (default) is untouched", async () => {
