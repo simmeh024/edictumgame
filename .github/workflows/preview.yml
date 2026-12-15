@@ -25,7 +25,9 @@ jobs:
   rules:
     name: Test the Firestore rules and the referee
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # 15 until 15 Dec 2026: the job had grown to 12-15 minutes, and PR #1150's was stopped at 15m15s in its last
+    # suite with every test passed. Room to grow, still well short of a hung emulator's hours.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

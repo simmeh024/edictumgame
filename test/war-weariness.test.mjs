@@ -87,3 +87,49 @@ test('the costs are read off the number, so they rise with it', () => {
   assert.equal(state({ wwy: 109, wwo: now }, now).mood, 22, 'and past 100 while the people are being held to it');
   assert.equal(state({ wwy: 82 }, now).pop, 0.82);
 });
+
+/* Bug report VIT-ZZ84O (15 Dec 2026): weariness kept climbing for days after the war was over. A pact's leader brought
+   in a computer nation that one of its members was still at war with (only the leader's own wars stop that). atWar()
+   counts no war between allies, so the member saw no front and no peace button, while the war list weariness, upkeep,
+   the cities' war mood and the people lost are read from went on counting it. Checked with the game's own wrWarMap. */
+const warMap = vm.createContext({
+  S: { nation: null, world: {}, mode: 'world', uid: 'me' },
+  WR: { rev: 0 }, polMemo: { k: 'k' }, pact: new Map(), wars: new Set(),
+  politics() {}, myId: () => 'me',
+  pairWar(a, b) { return warMap.wars.has([a, b].sort().join('|')) ? { war: true, g: 'b' } : { war: false }; },
+  sameAlliance(a, b) { const A = warMap.pact.get(a); return !!A && A === warMap.pact.get(b); },
+});
+vm.runInContext(['var wrWarMemo={k:\'\',m:null};', fn('wrWarMap'), fn('wrWarsOf')].join('\n'), warMap);
+const warsOf = (setup) => {
+  setup(warMap);
+  vm.runInContext('wrWarMemo={k:\'\',m:null}', warMap);
+  return Array.from(vm.runInContext('wrWarsOf', warMap)('me'), w => w.id);
+};
+
+test('a war with a nation counts until that nation is in the same defence pact', () => {
+  const npc = 'npc-greywater-ostrava';
+  const setup = (pact) => (c) => {
+    c.S.nation = { wars: { [npc]: { t: 5 * DAY, by: 1 } } };
+    c.S.world = { leader: { wars: {} } };
+    c.wars = new Set([['me', npc].sort().join('|')]);
+    c.pact = new Map(pact);
+  };
+  assert.deepEqual(warsOf(setup([])), [npc], 'at war and in no pact: the war counts');
+  assert.deepEqual(warsOf(setup([['me', 'p1'], ['leader', 'p1']])), [npc], 'a pact without the enemy changes nothing');
+  assert.deepEqual(warsOf(setup([['me', 'p1'], ['leader', 'p1'], [npc, 'p1']])), [], 'the leader brought the enemy into the pact: no war to grow weary of');
+  assert.deepEqual(warsOf(setup([['me', 'p1'], [npc, 'p2']])), [npc], 'the enemy in another pact is still an enemy');
+});
+
+test('at peace with an ally, the save hook brings the number down, not up', () => {
+  /* the hook's own sum: weariness climbs only while the war list weighs something */
+  const npc = 'npc-greywater-ostrava';
+  const ids = warsOf((c) => {
+    c.S.nation = { wars: { [npc]: { t: 5 * DAY, by: 1 } } };
+    c.wars = new Set([['me', npc].sort().join('|')]);
+    c.pact = new Map([['me', 'p1'], [npc, 'p1']]);
+  });
+  ctx.wars = ids.map(id => ({ id, g: 'b' }));
+  const W = state({ wwy: 30 }, 10 * DAY);
+  assert.equal(W.at, false);
+  assert.equal(W.rate, -6);
+});
