@@ -174,7 +174,10 @@ const AL_RULES={levels:[0,100,250,500,900,1500,2400,3600,5200,7500],officers:5,
   tyDuty:{def:'plan',trade:'tariff',culture:'revels',research:'study'},secondActs:259200000,officeName:30,ranks:[['r',0],['m',3],['v',30],['e',90]],
   grant:{max:600,day:1,budget:15,lo:5,hi:50,age:259200000,played:604800000,loan:0.05,loanDays:14,scholar:0.8,scholarGap:604800000,left:604800000,bar:2592000000,keep:80},
   grantKinds:{g:'',w:'def',l:'trade',h:'culture',s:'research'},askWhy:['war','rebuild','project','start','other'],reserve:604800000,pins:3,
-  plan:{ahead:604800000,hours:24,note:200},motwXp:15,mergeShare:0.25};
+  plan:{ahead:604800000,hours:24,note:200},motwXp:15,mergeShare:0.25,
+  /* the gold vault (15 December 2026): the most bars one pledge carries, the materials a bar counts as for renown, and
+     the gildings the vault pays for, a level at a time (2026-12-15-gold-sinks.js) */
+  gold:{give:50,unit:10},gild:{banner:{max:1,cost:[25]},hall:{max:3,cost:[40,80,160]}}};
 const AL_PJ={hall:['Alliance Hall','Two more member places for each level.'],granary:['Shared Granary','Population growth +2% a level, for every member.'],
   market:['Common Market','Trade deals between members flow 10% more a level, and one more deal slot at level 2.'],
   fleet:['Joint Fleet','Attacks across the sea lose 10 points less of their strength a level.'],
@@ -277,9 +280,9 @@ function alNorm(id,d){
   const mem={};for(const [k,v] of Object.entries(o(d.mem)))mem[k]={t:n(o(v).t),r:AL_RULES.offices.includes(o(v).r)||o(v).r==='o'?o(v).r:'',g:n(o(v).g),by:str(o(v).by,128)};
   const rq={};for(const [k,v] of Object.entries(o(d.rq)))rq[k]={t:n(o(v).t),x:str(o(v).x,200)};
   const num=src=>{const r={};for(const [k,v] of Object.entries(o(src)))if(typeof v==='number'&&isFinite(v))r[k]=v;return r;};
-  const dn={};for(const [k,v] of Object.entries(o(d.dn))){dn[k]={};for(const r of RES)dn[k][r]=n(o(v)[r]);dn[k].lt=n(o(v).lt);}
+  const dn={};for(const [k,v] of Object.entries(o(d.dn))){dn[k]={};for(const r of RES)dn[k][r]=n(o(v)[r]);dn[k].lt=n(o(v).lt);dn[k].au=Math.max(0,Math.floor(n(o(v).au)));}
   return {id,reg:str(d.reg,40),name:str(d.name,40)||'An alliance',tg:AL_TG_RE.test(d.tg||'')?d.tg:'',mo:str(d.mo,80),em:alEmOf(o(d.em)),col:safeColor(d.col,'#3A8FD1'),ac:typeof d.ac==='string'&&/^#[0-9a-fA-F]{6}$/.test(d.ac)?d.ac.toUpperCase():'',ar:alArmsNorm(d.ar),fj:typeof d.fj==='string'&&d.fj.length<=AL_FJ_MAX?d.fj:'',ty:AL_TYPES[d.ty]?d.ty:'def',acc:AL_ACCESS[d.acc]?d.acc:'apply',
-    t:n(d.t),fd:str(d.fd,128),ld:str(d.ld,128),tyAt:n(d.tyAt),mem,npc:num(d.npc),iv:num(d.iv),rq,xp:n(d.xp),tt:n(d.tt),tr:Object.fromEntries(RES.map(r=>[r,n(o(d.tr)[r])])),dn,pj:num(d.pj),rel:alRelNorm(d.rel),
+    t:n(d.t),fd:str(d.fd,128),ld:str(d.ld,128),tyAt:n(d.tyAt),mem,npc:num(d.npc),iv:num(d.iv),rq,xp:n(d.xp),tt:n(d.tt),tr:Object.fromEntries(RES.map(r=>[r,n(o(d.tr)[r])])),dn,pj:num(d.pj),au:Math.max(0,Math.floor(n(d.au))),gd:num(d.gd),rel:alRelNorm(d.rel),
     cl:num(d.cl),ct:d.ct===true,ctl:AL_RULES.ctLevels.includes(d.ctl)?d.ctl:20,tv:d.tv&&typeof d.tv==='object'&&AL_TYPES[d.tv.ty]?{ty:d.tv.ty,t:n(d.tv.t),end:n(d.tv.end),by:str(d.tv.by,128),y:num(d.tv.y),n:num(d.tv.n)}:null,
     sd:d.sd&&typeof d.sd==='object'&&AL_RULES.studies[d.sd.k]?{k:d.sd.k,t:n(d.sd.t),end:n(d.sd.end),by:str(d.sd.by,128)}:null,
     log:(Array.isArray(d.log)?d.log:[]).filter(e=>e&&typeof e==='object').slice(0,40).map(e=>({t:n(e.t),k:str(e.k,12),a:str(e.a,128),b:str(e.b,400),x:str(e.x,200),...(typeof e.y==='string'&&e.y?{y:str(e.y,80)}:{})})),...alNormRoles(d),
@@ -418,7 +421,12 @@ function alGiftGw(v,to){v=v||0;if(!alSame(myId(),to,'culture')||!alFx(myId()).gi
 /* ── pledges to the treasury, goodwill reasons, and the record's new fields ── */
 COMMIT_HOOKS.push((n,old,now)=>{
   if(!n)return;const p=n._alp;delete n._alp;now=now||Date.now();
-  if(p&&RES.includes(p.k)&&typeof p.a==='string'){
+  /* gold bars for the alliance's vault: whole bars, taken from the gold held (gold's own hook banks it after this one) */
+  if(p&&p.k==='gold'&&typeof p.a==='string'){
+    const q=Math.floor(Math.min(rareNow(n,'gold',now),Math.max(0,num0(p.q)),AL_RULES.gold.give));
+    if(q>0){rareAdd(n,'gold',-q);n.alp=(Array.isArray(n.alp)?n.alp:[]).filter(e=>now-e.t<30*DAY).concat({t:now,k:'gold',q,a:p.a}).slice(-20);}
+  }
+  else if(p&&RES.includes(p.k)&&typeof p.a==='string'){
     const st=stockNow(n,now),q=Math.round(Math.min(num0(st[p.k]),Math.max(0,num0(p.q)),1000)*100)/100;
     if(q>0){st[p.k]=num0(st[p.k])-q;n.stock=roundStock(st);n.stockAt=now;
       n.alp=(Array.isArray(n.alp)?n.alp:[]).filter(e=>now-e.t<30*DAY).concat({t:now,k:p.k,q,a:p.a}).slice(-20);
@@ -445,7 +453,7 @@ function alGwWhy(n,old,id,d){
 NORM_HOOKS.push((n,d)=>{
   const idOk=v=>typeof v==='string'&&v.length>0&&v.length<=128,tm=v=>typeof v==='number'&&isFinite(v)&&v>0;
   if(typeof d.alm==='string'&&d.alm.length<=128)n.alm=d.alm;
-  if(Array.isArray(d.alp))n.alp=d.alp.filter(e=>e&&tm(e.t)&&RES.includes(e.k)&&typeof e.q==='number'&&e.q>0&&e.q<=1000&&idOk(e.a)).slice(-20).map(e=>({t:e.t,k:e.k,q:e.q,a:e.a,...(e.ti?{ti:1}:{})}));
+  if(Array.isArray(d.alp))n.alp=d.alp.filter(e=>e&&tm(e.t)&&(RES.includes(e.k)||e.k==='gold'&&Number.isInteger(e.q)&&e.q<=AL_RULES.gold.give)&&typeof e.q==='number'&&e.q>0&&e.q<=1000&&idOk(e.a)).slice(-20).map(e=>({t:e.t,k:e.k,q:e.q,a:e.a,...(e.ti?{ti:1}:{})}));
   if(Array.isArray(d.cta))n.cta=d.cta.filter(e=>e&&idOk(e.w)&&idOk(e.e)&&tm(e.t)).slice(-20).map(e=>({w:e.w,e:e.e,t:e.t}));
   if(Array.isArray(d.gwl))n.gwl=d.gwl.filter(e=>e&&idOk(e.i)&&Number.isFinite(e.d)&&tm(e.t)).slice(-80).map(e=>({i:e.i,d:Math.round(e.d),t:e.t,w:typeof e.w==='string'?e.w.slice(0,100):''}));
   /* alliance types: alw, the alliance whose code the nation wears in chat (the server's allyOf a, for lines it signs);

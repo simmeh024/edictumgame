@@ -1163,6 +1163,30 @@ test('Alliances: pledges are credited once, projects need the level and the trea
   assert.equal((await allianceOf(aid)).xp, xp0 + t3.xp);
 });
 
+test('Alliances: gold pledges fill the vault (whole bars, a pledge’s worth at most), earn renown like materials, pay no loan, and gildings spend the vault once a level', async () => {
+  const f = await player(true, true), b = await player(true, true), now = Date.now();
+  const { aid } = await civic(f, { op: 'alFound', name: 'Gilt ' + crypto.randomUUID().slice(0, 8), ty: 'trade', acc: 'open' });
+  await civic(b, { op: 'alRequest', aid });
+  await record(b, { alp: [{ t: now - 3000, k: 'gold', q: 30, a: aid }, { t: now - 2500, k: 'gold', q: 80, a: aid }, { t: now - 2000, k: 'gold', q: 2.7, a: aid }, { t: now - 1500, k: 'goods', q: 20, a: aid }] });
+  const d = await civic(b, { op: 'alDonate', aid });
+  assert.deepEqual(d.credited, { goods: 20, gold: 82 }, 'whole bars, 50 at most in one pledge');
+  assert.equal(d.xp, Math.min(50, Math.floor((20 + 82 * 10) / 10)));
+  let A = await allianceOf(aid);
+  assert.equal(A.au, 82); assert.equal(A.dn[b.uid].au, 82); assert.equal(A.tr.goods, 20);
+  assert.ok(A.log.some(e => e.k === 'donate' && /82 gold bars/.test(e.x)));
+  assert.deepEqual((await civic(b, { op: 'alDonate', aid })).credited, {}, 'credited once');
+  /* the works officer gilds; a plain member may not; each level once, the vault paying */
+  await assert.rejects(civic(b, { op: 'alGild', aid, g: 'banner' }));
+  await assert.rejects(civic(f, { op: 'alGild', aid, g: 'roof' }), e => e.status === 'INVALID_ARGUMENT');
+  assert.equal((await civic(f, { op: 'alGild', aid, g: 'banner' })).level, 1);
+  await rejects(civic(f, { op: 'alGild', aid, g: 'banner' }), 'al_gilded');
+  assert.equal((await civic(f, { op: 'alGild', aid, g: 'hall' })).vault, 82 - 25 - 40);
+  await rejects(civic(f, { op: 'alGild', aid, g: 'hall' }), 'al_vault');
+  A = await allianceOf(aid);
+  assert.deepEqual(A.gd, { banner: 1, hall: 1 }); assert.equal(A.au, 17);
+  assert.ok(A.log.some(e => e.k === 'gild' && e.x === 'hall:1'));
+});
+
 test('Alliances: computer nations join by affinity with the leader, and an alliance from before moves over under its founder', async () => {
   const data = JSON.parse(fs.readFileSync(new URL('../functions/civic-data.json', import.meta.url), 'utf8'));
   const npc = data.regions.find(r => r.id === 'meridian').npcs.find(n => !BLOCS.includes(n.id));
