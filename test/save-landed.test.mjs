@@ -32,11 +32,11 @@ function adapter(docs, lose = 0) {
       if (attempts.length > lose) return r;
     }
   } };
-  const c = vm.createContext({ A, E: {}, performance, MAX_JSON: 700000, BOOT_AT: 1, serverTime: () => 1, num: v => typeof v === 'number' && Number.isFinite(v) ? v : 0, str: (v, max) => typeof v === 'string' ? v.slice(0, max) : '',
+  const c = vm.createContext({ A, E: {}, performance, MAX_JSON: 700000, MAX_HALF: 750000, BOOT_AT: 1, serverTime: () => 1, num: v => typeof v === 'number' && Number.isFinite(v) ? v : 0, str: (v, max) => typeof v === 'string' ? v.slice(0, max) : '',
     isObj: v => !!v && typeof v === 'object' && !Array.isArray(v), parse: s => { try { return JSON.parse(s); } catch (e) { return null; } }, millis: () => 1, mapError: e => e,
     call: async (name, d) => ({ ...d.record, permit: 'permit-' + (++permits) }), setTimeout: () => {}, L: { get: () => null, set() {} }, LS_CARRY: 'edictum.carry',
     window: { dispatchEvent() {} }, Event: class {}, recoveryCheck: () => {}, spaceText: () => null, splitNation: d => [d, {}], activeUntil: (d, t) => t, raceKeys: () => [], isGuest: () => false });
-  vm.runInContext(['mapVer', 'encode', 'revision', 'saveNation'].map(n => fns.get(n)).join('\n'), c);
+  vm.runInContext(['mapVer', 'encode', 'revision', 'nationFits', 'saveNation'].map(n => fns.get(n)).join('\n'), c);
   return { save: d => c.saveNation('player', d), attempts };
 }
 const rec = more => ({ name: 'Peakland', reg: 'meridian', updatedAt: 1000, pop: 5, claims: [], loc: null, ...more });
