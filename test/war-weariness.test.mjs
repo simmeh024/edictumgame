@@ -18,11 +18,13 @@ function fn(name) {
 }
 const DAY = 864e5;
 const CONSTS = cut('const WW_OR_TOP=', '\n') + '\n' + cut('const WW_POW=', '\n');
+/* the fall at peace, read from the game (10 a day since 15 Dec 2026, owner; 6 before) */
+const WW_PEACE = Number((src.match(/\bWW_PEACE=(\d+(?:\.\d+)?)/) || [])[1]);
 const GOALS = cut('const WAR_GOALS={', '\nconst NPC_BLOCS');
 
 /* the game's own wwCeil, wrWeary and wwState, over stubs for the few things they ask the rest of the game for */
 const ctx = vm.createContext({
-  DAY, WW_DAY: 4, WW_PEACE: 6, WW_WARN: 75, BORDER_CAP: 12,
+  DAY, WW_DAY: 4, WW_PEACE, WW_WARN: 75, BORDER_CAP: 12,
   clamp: (v, a, b) => Math.min(b, Math.max(a, v)),
   myId: () => 'me', wars: [],
   wrWarsOf: () => ctx.wars, S: { nation: null },
@@ -57,12 +59,13 @@ test('the rate is the base times the summed weight of the aims, raised to its po
   assert.ok(W.rate > 4 + 6.8, 'two wars cost more than the same two apart');
 });
 
-test('at peace the number falls, and costs nothing while it does', () => {
+test('at peace the number falls 10 a day, and costs nothing while it does', () => {
+  assert.equal(WW_PEACE, 10, 'the game falls 10 a day at peace');
   ctx.wars = [];
   const W = state({ wwy: 44 }, 10 * DAY);
   assert.equal(W.at, false);
-  assert.equal(W.rate, -6);
-  assert.equal(Math.round(W.ms / DAY * 100) / 100, 7.33, 'it is clear in seven and a third days');
+  assert.equal(W.rate, -10);
+  assert.equal(Math.round(W.ms / DAY * 100) / 100, 4.4, 'it is clear in four days and a bit');
   assert.equal(W.mood, 0);
   assert.equal(W.pop, 0);
 });
@@ -131,5 +134,5 @@ test('at peace with an ally, the save hook brings the number down, not up', () =
   ctx.wars = ids.map(id => ({ id, g: 'b' }));
   const W = state({ wwy: 30 }, 10 * DAY);
   assert.equal(W.at, false);
-  assert.equal(W.rate, -6);
+  assert.equal(W.rate, -WW_PEACE);
 });

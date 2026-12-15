@@ -46,6 +46,17 @@ test('a save in one trip writes the shared half deflated, both private halves an
   assert.equal((await db.collection('nationPermits/' + p.uid + '/requests').get()).size, 0);
 });
 
+/* VIT-S1ZJR (15 Dec 2026): the page held the whole record to the shared half's 700,000 characters, and refused every save
+   of a nation past that in all. Each of its documents is held to its own limit (src/shim.js, nationFits), as here. */
+test('a nation past 700,000 characters in all lands, each of its three documents within its own limit', async () => {
+  const p = await guest(), d = saveOf(p, { bulk: 'c'.repeat(420000) }, { x: { inbox: [], lore: ['l'.repeat(220000)] }, o: { dm: { a: 'd'.repeat(160000) } } });
+  assert.ok(d.record.j.length + d.x.length + d.o.length > 700000, 'past the old limit in all');
+  assert.equal((await civic(p, d)).rev, 1);
+  const n = await get('nations/' + p.uid), x = await get('nationx/' + p.uid), o = await get('nationp/' + p.uid);
+  assert.equal(JSON.parse(nationText(n)).bulk.length, 420000);
+  assert.equal(x.get('j'), d.x); assert.equal(o.get('j'), d.o);
+});
+
 test('a save from an older revision is another device\'s: save_conflict', async () => {
   const p = await guest();
   await civic(p, saveOf(p, {}));

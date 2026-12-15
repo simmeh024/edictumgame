@@ -504,7 +504,8 @@ function handleWriteError(e){
   if(code==='region_disabled'){saveFailed=true;regionControls();publishSync();return;}
   if(code==='invalid_argument'||code==='not_granted'||code==='revoked'){S.mode='readonly';toast('You have view-only access here, so your nation is saved in this browser and not shared with the region.');render();}
   else if(code==='quota_exceeded')toast('The region is busy just now. Your latest changes are kept in this browser and sent again shortly.');
-  else if(code==='too_large')toast('Your nation has grown too large to save to the region, so this change is kept in this browser only. Please report it as a bug.');
+  /* which half of the nation, and its largest fields (src/shim.js, nationFits), go with the player's report */
+  else if(code==='too_large'){try{bgErr(e.message,'save');}catch(x){}toast('Your nation has grown too large to save to the region, so this change is kept in this browser only. Please report it as a bug.');}
   else toast('That change could not reach the region. It is saved in this browser.');
   publishSync();
 }

@@ -56,7 +56,8 @@
   var LS_CARRY = 'edictum.carry';        // {from, to, at, k}: a guest's nation carried into account `to` on signing in, until its first save there
   var LS_CK = 'edictum.ck';              // {u, k}: this browser's guest's carry key (carryKey)
   var SS_FLASH = 'edictum.flash';        // a message to show after a reload
-  var MAX_JSON = 700000;                 // well under Firestore's 1 MiB document limit
+  var MAX_JSON = 700000;                 // a nation's shared half (nations/), as the server takes it (functions/civic.js, saveInput)
+  var MAX_HALF = 750000;                 // each private half (nationx/, nationp/): the rules' validPrivate, the server's PRIVATE_MAX
   var SPACE_BEAT = 12 * 3600000;         // rewrite an unchanged space document this often while playing
   var SPACE_MIN = 12000;                 // and a changed one at most this often (the rules allow one per 10 s)
   var RETRY_MS = 1500;                   // wait before trying a refused nation write once more
@@ -166,8 +167,8 @@
        insist), whatever the game passes */
     if (col === 'frRole') return { ok: serverTime() };
     if (col !== 'nations') return JSON.parse(JSON.stringify(data == null ? {} : data));
+    /* the whole record; saveNation sends it as its three halves, each held to its own limit there (nationFits) */
     var j = JSON.stringify(data == null ? {} : data);
-    if (j.length > MAX_JSON) throw mapError({ code: 'too_large', message: 'This nation is too large to save (' + j.length + ' characters).' });
     var d = isObj(data) ? data : {};
     /* headline numbers beside the record, which the rules bound (growth since the last save, army and land for
        the population) and every player's game holds the record to: population, army strength, land claimed */
@@ -296,6 +297,21 @@
       pub.pp = pp; ext.pp = xp;
     }
     return [pub, ext, own];
+  }
+  /* A nation is saved as the three documents splitNation makes, and each is held to its own limit: the shared half to
+     MAX_JSON, as the server takes it, and each private half to MAX_HALF, as the rules and the server take them. The
+     whole record was once held to MAX_JSON, from before the split: a nation that had grown past 700,000 characters in all,
+     each of its documents still well within its limit, was refused at every save, from the first one on opening the
+     game (VIT-S1ZJR, 15 Dec 2026). texts: the halves' JSON as sent. A half too large is named with its largest fields,
+     which the bug report carries (handleWriteError). */
+  function nationFits(halves, texts) {
+    [['shared', MAX_JSON], ['private', MAX_HALF], ['own', MAX_HALF]].forEach(function (part, i) {
+      var t = texts[i], h = halves[i];
+      if (typeof t !== 'string' || t.length <= part[1]) return;
+      var big = isObj(h) ? Object.keys(h).map(function (k) { var v = JSON.stringify(h[k]); return [k, v ? v.length : 0]; })
+        .sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3).map(function (e) { return e[0] + ' ' + e[1]; }).join(', ') : '';
+      throw mapError({ code: 'too_large', message: 'This nation’s ' + part[0] + ' half is too large to save (' + t.length + ' characters' + (big ? '; largest: ' + big : '') + ').' });
+    });
   }
   /* the halves joined; the shared half wins, so a record last saved whole (before the split) reads as it was */
   function joinNation(pub, ext, own) {
@@ -496,6 +512,7 @@
     var sj = spaceText(data), halves = splitNation(isObj(data) ? data : {}), xj = JSON.stringify(halves[1]), oj = JSON.stringify(halves[2]);
     var ref = A.fs.doc('nations/' + uid), expected = revision(data);
     enc.j = JSON.stringify(halves[0]);
+    nationFits(halves, [enc.j, xj, oj]);
     /* a guest's nation carried into this account (doSwitch): its first save here names the guest account, whose last
        save the server lets a new record start from (functions/civic.js, createCap) */
     var carry = expected === 0 ? parse(L.get(LS_CARRY)) : null, from = isObj(carry) && carry.to === uid && Date.now() - num(carry.at) < 7 * 864e5 ? str(carry.from, 128) : '';
