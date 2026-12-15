@@ -9,10 +9,10 @@
      trim, then its roofs, then its walls (alSeatSVG). The Treasury tab shows the vault, the gildings and every member
      who gave gold, most first.
    · SPONSORING THE GAMES (14). A nation offers gold bars to sponsor next week's Games and names one event the draw does
-     not hold (games.sp [{e, g bars, t, ev}] on its own record, paid at once). When the week begins the biggest offer
+     not hold (games.spo [{e, g bars, t, ev}] on its own record, paid at once). When the week begins the biggest offer
      wins (the earliest of equal ones): its bars are spent, its flag and name head the Games page all week, and its
      event joins the programme (edEvents), or, when the host swapped that event in, the first free one in a fixed order.
-     Every other offer comes back in full when the week begins (claimGames, games.spr the weeks settled). An offer can
+     Every other offer comes back in full when the week begins (claimGames, games.spd the weeks settled). An offer can
      be raised and its event changed until then, never lowered or withdrawn. GSP_V: the first week a sponsor can hold,
      so no earlier edition's events or podiums change. */
 
@@ -34,7 +34,7 @@ function alVaultHTML(A){
     <p class="al-vault-sum">${resIco('gold')}<span><b>${fmt0(au)}</b> gold ${au===1?'bar':'bars'} in the vault</span></p>
     <form class="al-give al-gold-give" id="al-gold-give" novalidate><label class="lbl-h" for="al-gold-q">Give gold</label><div class="name-row"><input class="input" id="al-gold-q" type="number" min="1" max="${Math.max(1,mx)}" step="1" inputmode="numeric" placeholder="Bars" value="${esc(String(AL.goldQ||''))}"><button class="btn" type="submit"${have<1?' disabled':''}>Give gold</button></div>
       <p class="hint">You hold ${alBars(have)}. Give up to ${AL_RULES.gold.give} at a time. Bars in the vault never come back out: they pay for the alliance’s gildings${can?'':`, which the ${esc(alWho(A,'works'))} chooses`}. Each bar earns the alliance as much renown as ${AL_RULES.gold.unit} materials would.${pend?` <b>On its way:</b> ${alBars(pend)}.`:''}</p></form>
-    <ul class="al-pjs al-gilds">${rows}</ul>
+    <ul class="al-gilds">${rows}</ul>
     ${donors.length?`<p class="hint al-donors al-gold-donors">Gold given: ${donors.slice(0,12).map(o=>`${esc(nameOf(o.id))} (${fmt0(o.g)})`).join(', ')}${donors.length>12?`, and ${donors.length-12} more`:''}.</p>`:'<p class="hint al-gold-donors">Nobody has given gold yet.</p>'}</section>`;
 }
 alTreasuryHTML=(f=>function(A){
@@ -74,7 +74,7 @@ const gspEvOk=(k,e)=>gmEvOk(k)&&k!=='national'&&gmPool(e).includes(k);
 /* the offers for week e made before it began, biggest first (the earliest of equal ones first) */
 function gamesSponsors(e){
   const out=[],start=edStart(e);
-  for(const x of allNations()){if(x.npc)continue;const q=((x.n.games&&x.n.games.sp)||[]).find(o=>o&&o.e===e);
+  for(const x of allNations()){if(x.npc)continue;const q=((x.n.games&&x.n.games.spo)||[]).find(o=>o&&o.e===e);
     if(q&&q.t<start&&q.g>=GSP_MIN&&gspEvOk(q.ev,e))out.push({id:x.id,n:x.n,g:Math.min(GSP_MAX,Math.floor(q.g)),t:q.t,ev:q.ev,me:!!x.me});}
   return out.sort((a,b)=>b.g-a.g||a.t-b.t||(a.id<b.id?-1:1));
 }
@@ -88,27 +88,27 @@ function gspEventOf(e,d){
 const gspBase=edEvents;
 function gspEvent(e){try{return gspEventOf(e,gspBase(e));}catch(x){return '';}}
 edEvents=(f=>function(e){const d=f.apply(this,arguments);try{const k=gspEventOf(e,d);if(k)d.push(k);}catch(x){}return d;})(edEvents);
-const gspMine=(n,e)=>((n&&n.games&&n.games.sp)||[]).find(o=>o&&o.e===e)||null;
+const gspMine=(n,e)=>((n&&n.games&&n.games.spo)||[]).find(o=>o&&o.e===e)||null;
 /* the record keeps its offers and the weeks settled */
 normGames=(f=>function(d){
   const out=f.apply(this,arguments);
   try{const g=d&&d.games&&typeof d.games==='object'?d.games:{};
-    const sp=Array.isArray(g.sp)?g.sp.filter(o=>o&&Number.isInteger(o.e)&&Number.isInteger(o.g)&&o.g>=GSP_MIN&&o.g<=GSP_MAX&&typeof o.t==='number'&&isFinite(o.t)&&o.t>0&&gmEvOk(o.ev)&&o.ev!=='national').slice(-6).map(o=>({e:o.e,g:o.g,t:o.t,ev:o.ev})):[];
-    if(sp.length)out.sp=sp;const spr=Array.isArray(g.spr)?g.spr.filter(Number.isInteger).slice(-20):[];if(spr.length)out.spr=spr;}catch(x){}
+    const sp=Array.isArray(g.spo)?g.spo.filter(o=>o&&Number.isInteger(o.e)&&Number.isInteger(o.g)&&o.g>=GSP_MIN&&o.g<=GSP_MAX&&typeof o.t==='number'&&isFinite(o.t)&&o.t>0&&gmEvOk(o.ev)&&o.ev!=='national').slice(-6).map(o=>({e:o.e,g:o.g,t:o.t,ev:o.ev})):[];
+    if(sp.length)out.spo=sp;const spr=Array.isArray(g.spd)?g.spd.filter(Number.isInteger).slice(-20):[];if(spr.length)out.spd=spr;}catch(x){}
   return out;
 })(normGames);
 /* once a week has begun: the bars of a lost offer come back (gold's own hook banks them in this save) */
 function gspClaim(n,now,notes){
-  const g=n&&n.games;if(!g||!Array.isArray(g.sp)||!g.sp.length)return;
-  const cur=edOf(now),id=myId();g.spr=Array.isArray(g.spr)?g.spr:[];
-  for(const o of g.sp){if(!o||o.e>cur||g.spr.includes(o.e))continue;g.spr.push(o.e);const w=gamesSponsor(o.e);
+  const g=n&&n.games;if(!g||!Array.isArray(g.spo)||!g.spo.length)return;
+  const cur=edOf(now),id=myId();g.spd=Array.isArray(g.spd)?g.spd:[];
+  for(const o of g.spo){if(!o||o.e>cur||g.spd.includes(o.e))continue;g.spd.push(o.e);const w=gamesSponsor(o.e);
     if(!w||w.id!==id){rareAdd(n,'gold',o.g);notes.push(`Your offer to sponsor ${edName(o.e)} was not the biggest, and your ${alBars(o.g)} came back.`);continue;}
     const k=gspEvent(o.e);
     notes.push(`${n.name} sponsors ${edName(o.e)}: your flag flies over the Games page all week${k&&GAME_EVENTS[k]?`, and the ${GAME_EVENTS[k].n} joins the programme`:''}.`);}
-  g.spr=g.spr.slice(-20);
+  g.spd=g.spd.slice(-20);
 }
 claimGames=(f=>function(n,now){const notes=f.apply(this,arguments)||[];try{gspClaim(n,now,notes);}catch(x){}return notes;})(claimGames);
-gamesPending=(f=>function(n,now){if(f.apply(this,arguments))return true;try{const g=n&&n.games,cur=edOf(now);return !!(g&&Array.isArray(g.sp)&&g.sp.some(o=>o&&o.e<=cur&&!(g.spr||[]).includes(o.e)));}catch(x){return false;}})(gamesPending);
+gamesPending=(f=>function(n,now){if(f.apply(this,arguments))return true;try{const g=n&&n.games,cur=edOf(now);return !!(g&&Array.isArray(g.spo)&&g.spo.some(o=>o&&o.e<=cur&&!(g.spd||[]).includes(o.e)));}catch(x){return false;}})(gamesPending);
 /* offering, raising and naming the event */
 function gspSay(t){S.gamesMsg=t;render();return false;}
 function gspFocus(id){const f=document.getElementById(id);if(f)try{f.focus({preventScroll:true});}catch(e){}}
@@ -121,7 +121,7 @@ function gspOffer(g,ev){
   if(g>GSP_MAX)return gspSay(`An offer is ${alBars(GSP_MAX)} at most.`);
   if(g>have)return gspSay(`You hold ${alBars(have)}.`);
   if(!gspEvOk(ev,e)||edDrawn(e).includes(ev))return gspSay('Choose an event the draw does not hold already.');
-  const n=clone(n0);gamesEnter(n,now);n.games.sp=(Array.isArray(n.games.sp)?n.games.sp:[]).filter(o=>o&&o.e!==e).concat({e,g,t:now,ev}).slice(-6);rareAdd(n,'gold',-g);
+  const n=clone(n0);gamesEnter(n,now);n.games.spo=(Array.isArray(n.games.spo)?n.games.spo:[]).filter(o=>o&&o.e!==e).concat({e,g,t:now,ev}).slice(-6);rareAdd(n,'gold',-g);
   commit(n);S.gamesMsg='';S.gspG='';render();gspFocus('gsp-pick');
   toast(`${n.name} offers ${alBars(g)} to sponsor ${edName(e)}, with the ${GAME_EVENTS[ev].n}. The biggest offer when this week’s Games end wins; any other comes back in full.`);return true;
 }

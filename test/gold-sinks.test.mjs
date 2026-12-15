@@ -78,7 +78,7 @@ function sandbox(o = {}) {
   return c;
 }
 const at = (e, h = 30) => EPOCH + e * WEEK + h * 3600e3;
-const nation = (id, sp, extra) => ({ id, npc: false, n: { name: id.toUpperCase(), flag: {}, games: { sp } }, ...extra });
+const nation = (id, sp, extra) => ({ id, npc: false, n: { name: id.toUpperCase(), flag: {}, games: { spo: sp } }, ...extra });
 
 test('sponsors: the biggest offer made before the week began wins, the earliest of equal ones; late, small, odd and computer offers do not count', () => {
   const c = sandbox({ nations: [
@@ -88,7 +88,7 @@ test('sponsors: the biggest offer made before the week began wins, the earliest 
     nation('late', [{ e: 50, g: 90, t: at(50, 1), ev: 'debate' }]),
     nation('small', [{ e: 50, g: 4, t: at(49), ev: 'debate' }]),
     nation('nat', [{ e: 50, g: 99, t: at(49), ev: 'national' }]),
-    { id: 'npc', npc: true, n: { games: { sp: [{ e: 50, g: 150, t: at(49), ev: 'debate' }] } } }
+    { id: 'npc', npc: true, n: { games: { spo: [{ e: 50, g: 150, t: at(49), ev: 'debate' }] } } }
   ] });
   const X = c.X, L = X.gamesSponsors(50);
   assert.deepEqual([...L.map(o => o.id)], ['c', 'b', 'a']);
@@ -110,12 +110,12 @@ test('the sponsor’s event joins the week: its pick, or the first free one in a
 
 test('the record keeps good offers and the weeks settled, and drops the rest', () => {
   const c = sandbox();
-  const out = vm.runInContext(`normGames(${JSON.stringify({ games: { sp: [
+  const out = vm.runInContext(`normGames(${JSON.stringify({ games: { spo: [
     { e: 50, g: 12, t: 5, ev: 'regatta' }, { e: 51, g: 4, t: 5, ev: 'regatta' }, { e: 52, g: 201, t: 5, ev: 'regatta' }, { e: 53, g: 9, t: 5, ev: 'national' },
-    { e: 54, g: 9, t: 5, ev: 'constructor' }, { e: 55, g: 9.5, t: 5, ev: 'regatta' }, { e: 56, g: 9, ev: 'regatta' }], spr: [49, 'x', 50] } })})`, c);
-  assert.deepEqual(JSON.parse(JSON.stringify(out.sp)), [{ e: 50, g: 12, t: 5, ev: 'regatta' }]);
-  assert.deepEqual(JSON.parse(JSON.stringify(out.spr)), [49, 50]);
-  assert.equal(vm.runInContext(`'sp' in normGames({games:{}})`, c), false);
+    { e: 54, g: 9, t: 5, ev: 'constructor' }, { e: 55, g: 9.5, t: 5, ev: 'regatta' }, { e: 56, g: 9, ev: 'regatta' }], spd: [49, 'x', 50] } })})`, c);
+  assert.deepEqual(JSON.parse(JSON.stringify(out.spo)), [{ e: 50, g: 12, t: 5, ev: 'regatta' }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(out.spd)), [49, 50]);
+  assert.equal(vm.runInContext(`'spo' in normGames({games:{}})`, c), false);
 });
 
 test('offering pays at once; a second offer, too little, more than held, an event already drawn are refused; raising caps at the most; the event can change', () => {
@@ -128,7 +128,7 @@ test('offering pays at once; a second offer, too little, more than held, an even
   assert.equal(X.gspOffer(10, 'national'), false);
   assert.equal(X.gspOffer(10, 'regatta'), true);
   assert.deepEqual([...c.RARE], [-10]);
-  assert.deepEqual(JSON.parse(JSON.stringify(X.S.nation.games.sp)), [{ e: 50, g: 10, t: now, ev: 'regatta' }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(X.S.nation.games.spo)), [{ e: 50, g: 10, t: now, ev: 'regatta' }]);
   assert.equal(X.gspOffer(10, 'tattoo'), false); assert.match(X.S.gamesMsg, /already offered/);
   assert.equal(X.gspRaise(5), true); assert.equal(X.gspMine(X.S.nation, 50).g, 15); assert.deepEqual([...c.RARE], [-10, -5]);
   assert.equal(X.gspPick('tattoo'), true); assert.equal(X.gspMine(X.S.nation, 50).ev, 'tattoo');
@@ -143,13 +143,13 @@ test('once the week begins a lost offer comes back in full, a winning one is spe
     { id: 'me', me: true, npc: false },
     nation('rich', [{ e: 50, g: 60, t: at(49), ev: 'debate' }])
   ] }), X = c.X;
-  X.setNation({ name: 'Me', games: { sp: [{ e: 50, g: 25, t: at(49, 10), ev: 'regatta' }, { e: 51, g: 8, t: at(50, 2), ev: 'tattoo' }] } });
+  X.setNation({ name: 'Me', games: { spo: [{ e: 50, g: 25, t: at(49, 10), ev: 'regatta' }, { e: 51, g: 8, t: at(50, 2), ev: 'tattoo' }] } });
   const pend = t => vm.runInContext(`gamesPending(S.nation,${t})`, c);
   assert.equal(pend(at(49, 100)), false, 'not before the week begins');
   assert.equal(pend(at(50)), true);
   let notes = vm.runInContext(`claimGames(S.nation,${at(50)})`, c);
   assert.deepEqual([...c.RARE], [25]); assert.match(notes.join(' '), /was not the biggest, and your 25 gold bars came back/);
-  assert.deepEqual([...X.S.nation.games.spr], [50]);
+  assert.deepEqual([...X.S.nation.games.spd], [50]);
   notes = vm.runInContext(`claimGames(S.nation,${at(50, 50)})`, c);
   assert.deepEqual([...c.RARE], [25], 'settled once'); assert.equal(notes.length, 0);
   /* week 51: the only offer, so it wins: nothing comes back */
@@ -190,4 +190,13 @@ test('the pledge hook takes whole gold bars from the gold held, at most a pledge
   const kept = vm.runInNewContext(`(()=>{const RES=['food','timber','iron','oil','goods'],AL_RULES=${JSON.stringify(AL_RULES)},idOk=v=>typeof v==='string'&&v.length>0&&v.length<=128,tm=v=>typeof v==='number'&&isFinite(v)&&v>0,n={},d=${JSON.stringify({ alp: [
     { t: 1, k: 'gold', q: 3, a: 'A' }, { t: 2, k: 'gold', q: 2.5, a: 'A' }, { t: 3, k: 'gold', q: 51, a: 'A' }, { t: 4, k: 'goods', q: 2.5, a: 'A' }, { t: 5, k: 'silver', q: 1, a: 'A' }] })};${keep}return n.alp;})()`);
   assert.deepEqual(JSON.parse(JSON.stringify(kept)).map(e => e.t), [1, 4]);
+});
+
+test('the sponsor keeps its own fields on the Games record, and the vault its own list on the page', () => {
+  // round four counts wooden spoons in games.sp, and the diplomacy test reads the projects list as .al-pjs
+  const dir = new URL('../game/parts/js/', import.meta.url), mine = '2026-12-15-gold-sinks.js';
+  const others = fs.readdirSync(dir).filter(f => f.endsWith('.js') && f !== mine).map(f => [f, fs.readFileSync(new URL(f, dir), 'utf8')]);
+  for (const [f, s] of others) assert.doesNotMatch(s, /games\.(spo|spd)\b|\bg\.(spo|spd)\b/, `${f} uses the sponsor's fields`);
+  assert.doesNotMatch(PART, /games\.(sp|spr)\b|\bg\.(sp|spr)\b/);
+  assert.doesNotMatch(PART, /class="[^"]*\bal-pjs\b/);
 });

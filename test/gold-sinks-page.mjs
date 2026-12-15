@@ -55,16 +55,16 @@ try {
   const pick = sec.evs[1] || sec.evs[0];
   await page.fill('#gsp-g', '30'); await page.selectOption('#gsp-ev', pick); await page.click('#main [data-act="gsp-offer"]');
   await page.waitForSelector('#main #gsp-pick');
-  const off = await game(() => { const G = window.__game, n = G.S.nation, o = (n.games.sp || [])[0]; return { o, list: document.querySelector('#main .gsp-offers').textContent.replace(/\s+/g, ' ') }; });
+  const off = await game(() => { const G = window.__game, n = G.S.nation, o = (n.games.spo || [])[0]; return { o, list: document.querySelector('#main .gsp-offers').textContent.replace(/\s+/g, ' ') }; });
   ok(off.o && off.o.e === V && off.o.g === 30 && off.o.ev === pick, 'the offer is on the record: week, bars and event', JSON.stringify(off.o));
   ok(await held() === 90, 'the 30 bars are paid at once', await held());
   ok(/Leading Aurelia/.test(off.list) && /30 gold bars/.test(off.list), `the offers list leads with ours: "${off.list.trim()}"`);
   await page.fill('#gsp-r', '5'); await page.click('#main [data-act="gsp-raise"]');
-  await page.waitForFunction(() => window.__game.S.nation.games.sp[0].g === 35);
+  await page.waitForFunction(() => window.__game.S.nation.games.spo[0].g === 35);
   ok(await held() === 85, 'raising by 5 pays 5 more', await held());
   const other = sec.evs.find(k => k !== pick);
   await page.selectOption('#gsp-pick', other);
-  await page.waitForFunction(k => window.__game.S.nation.games.sp[0].ev === k, other);
+  await page.waitForFunction(k => window.__game.S.nation.games.spo[0].ev === k, other);
   ok(true, `the event can change before the week begins (${pick} → ${other})`);
   await page.locator('#main .gsp-next').screenshot({ path: path.join(OUT, 'gold-sinks-offer.png') }).catch(e => console.log('no offer screenshot: ' + e.message));
 
@@ -79,14 +79,14 @@ try {
   await game(() => { const G = window.__game, M = G.GM2(); M.commit(M.clone(G.S.nation)); G.S.view = 'games'; G.render(); });
   await page.waitForSelector('#main .gsp-now');
   const wk = await game(() => { const G = window.__game, M = G.GM2(), P = window.EDICTUM_PROBE.GSINK, e = M.edOf(Date.now()), s = P.gamesSponsor(e), now = document.querySelector('#main .gsp-now');
-    return { me: s && s.me, evs: M.edEvents(e), base: M.edDrawn(e), spr: G.S.nation.games.spr || [], banner: now.textContent.replace(/\s+/g, ' '), flag: !!now.querySelector('.gsp-fl svg'),
+    return { me: s && s.me, evs: M.edEvents(e), base: M.edDrawn(e), spd: G.S.nation.games.spd || [], banner: now.textContent.replace(/\s+/g, ' '), flag: !!now.querySelector('.gsp-fl svg'),
       pill: [...document.querySelectorAll('#main .gev')].filter(li => li.querySelector('.gsp-pill')).map(li => li.querySelector('.gev-h b').textContent),
       firstAfterOpen: (() => { const o = document.querySelector('#main .gm-open'); return !!o && o.nextElementSibling === now; })() }; });
   ok(wk.me, 'our offer won the week');
   ok(wk.evs.length === wk.base.length + 1 && wk.evs[wk.evs.length - 1] === other, `the sponsor's event joins the programme (${wk.evs.length} events, the last ${wk.evs[wk.evs.length - 1]})`);
   ok(wk.pill.length === 1, `one event carries the Sponsor's pick mark (${wk.pill.join(', ')})`);
   ok(/Official sponsor/.test(wk.banner) && /Aurelia/.test(wk.banner) && /35 gold bars/.test(wk.banner) && wk.flag && wk.firstAfterOpen, `the sponsor's banner with its flag stands under the opening ceremony: "${wk.banner.trim().slice(0, 140)}"`);
-  ok(wk.spr.includes(V) && await held() === 78, 'the week is settled and the winning bars stay spent', await held());
+  ok(wk.spd.includes(V) && await held() === 78, 'the week is settled and the winning bars stay spent', await held());
   await page.evaluate(() => document.querySelector('#main .gm-open').scrollIntoView());
   await page.screenshot({ path: path.join(OUT, 'gold-sinks-sponsor.png') });
 

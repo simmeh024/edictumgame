@@ -4,6 +4,8 @@
 .al-vault-sum{display:flex;align-items:center;gap:8px;margin:4px 0 10px;font-size:15px}
 .al-vault-sum b{font-size:22px;font-variant-numeric:tabular-nums}
 .al-gold-give .name-row .input{max-width:120px}
+/* the projects list's grid, under its own name so .al-pjs stays the projects list */
+.al-gilds{list-style:none;padding:0;margin:8px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
 .al-gild .al-pj-h{display:flex;align-items:center;gap:6px}
 .al-gild.done{border-color:color-mix(in srgb,#c9962a 60%,var(--rule));background:color-mix(in srgb,#f3d27a 12%,var(--sheet))}
 .al-gild .al-pj-l i.on{background:#d9ad3c;border-color:#8a6416}
