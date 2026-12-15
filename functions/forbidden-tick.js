@@ -11,6 +11,7 @@
 import { frDb, asReach, inFr } from './db.js';
 import { FR_SPEED } from './forbidden.js';
 import { ctTick } from './certamen.js';
+import { resTick, tickLog } from './ca-tick.js';
 
 /* the five-minute work's period, at the region's rate: 75 seconds */
 export const FR_TICK_MS = Math.round(300000 / FR_SPEED);
@@ -26,6 +27,9 @@ export const FR_TICK_JOBS = Object.freeze([
   /* Certamen: the Reach's edition opens, its gallery opens, its results are published and its winner's Club week is
      granted on the world's calendar, whether or not a tester has the page open; its line goes to the Reach's chat */
   Object.freeze({ id: 'certamen', run: db => ctTick(db) }),
+  /* Citadel Ares: what has fallen due in the Reach (a march arriving, a siege ending) is resolved every 75 seconds, as
+     the real regions' is every five minutes (functions/ca-tick.js, #793). One read when nothing is due */
+  Object.freeze({ id: 'resolver', run: async db => { const r = await resTick(db); tickLog(r, { info: false }); return r; } }),
 ]);
 
 /* one minute of the tick. `at` is the minute the scheduler meant (its scheduleTime), so a late start keeps its slot */

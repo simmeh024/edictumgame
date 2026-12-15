@@ -39,10 +39,11 @@ export function verdict(api, granted) {
 export const envLine = ready => `EDICTUM_SCHEDULES=${ready ? 'on' : 'off'}\n`;
 
 export function warning(project, why) {
-  return `homeLive (the front page's five-minute figures) was left out of this deploy to ${project}: ${why}. `
+  return `The scheduled functions (homeLive, the front page's five-minute figures; haaleshExileClock, the every-minute `
+    + `clock; caResolveTick, the Citadel Ares resolver tick) were left out of this deploy to ${project}: ${why}. `
     + `Switch the API on at https://console.cloud.google.com/apis/library/${API}?project=${project} and give the `
     + `firebase-adminsdk service account the roles Cloud Scheduler Admin and Cloud Run Admin `
-    + `(https://console.cloud.google.com/iam-admin/iam?project=${project}; README.md, Owner setup, step 5.2). The next deploy adds it.`;
+    + `(https://console.cloud.google.com/iam-admin/iam?project=${project}; README.md, Owner setup, step 5.2). The next deploy adds them.`;
 }
 
 export async function retry(what, fn, tries = 3) {
@@ -97,7 +98,7 @@ async function main() {
   const line = r.ready
     ? `Scheduled functions go out with this deploy to ${project}${r.why ? ` (${r.why})` : ''}.`
     : warning(project, r.why);
-  if (!r.ready) console.log(`::warning title=Front page figures not scheduled::${line}`);
+  if (!r.ready) console.log(`::warning title=Scheduled functions left out::${line}`);
   else console.log(line);
   if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, `### Scheduled functions\n\n${line}\n\n`, { flag: 'a' });
 }
