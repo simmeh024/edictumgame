@@ -681,11 +681,26 @@ const FS_TRAD={
   sun:{nm:'Rising sun',f:{p:'plain',c:['#FFFFFF','#C8102E','#152450'],e:'disc',ec:'#C8102E'}}};
 const fsN=()=>S.nation;
 function fsDraft(){const n=fsN();if(!n)return null;if(!S.czFlag){S.czFlag=clone(n.flag);S.czFlagBase=JSON.stringify(n.flag);}return S.czFlag;}
+/* a flag as drafts are measured against it: in its fixed key order with defaults left out (fgCanon), so two equal flags
+   are equal however they were stored; noArm leaves out the copy of the arms, which follows the Arms Studio by itself */
+function fgKey(f,noArm){const g=fgCanon(clone(f&&typeof f==='object'?f:{}));if(noArm)delete g.arm;return JSON.stringify(g);}
+/* a draft counts only while the flag it started from still flies (VIT-XAQ9R, 15 December 2026). When the flag changes
+   elsewhere (saved in another tab or on another device, a preset), a draft from before, untouched or not, gives way to
+   the flag as it flies: the Studio used to open on the older design, and kept it on the device as a draft of the new
+   flag, so it came back at every opening. Not while the Studio is open, whose draft is being worked on, nor for an
+   alliance's banner. A draft kept carries the nation's arms as they are now. */
+function czFlagFollow(){
+  const n=S.nation;if(!n||fsAl||FS.on||!S.czFlag)return;
+  let b=null;try{b=S.czFlagBase?JSON.parse(S.czFlagBase):null;}catch(e){}
+  if(!b||fgKey(b,1)!==fgKey(n.flag,1)){S.czFlag=null;S.czFlagBase=null;return;}
+  if(S.czFlag.ar&&typeof czCleanArms==='function'){const a=czCleanArms((n.cz&&n.cz.a)||czDefaultArms(n,1));if(a)S.czFlag.arm=a;}
+  S.czFlagBase=JSON.stringify(n.flag);
+}
 function fsDo(label,f){const now=Date.now(),last=FS.hist[FS.hist.length-1],snap=JSON.stringify(S.czFlag);if(!(last&&last.l===label&&now-last.t<900))FS.hist.push({l:label,d:snap,t:now});else last.t=now;if(FS.hist.length>80)FS.hist.shift();FS.fut=[];f(S.czFlag);fgCanon(S.czFlag);}
 function fsUndo(){const h=FS.hist.pop();if(!h)return;FS.fut.push({l:h.l,d:JSON.stringify(S.czFlag)});S.czFlag=JSON.parse(h.d);fsPaint();}
 function fsRedo(){const h=FS.fut.pop();if(!h)return;FS.hist.push({l:h.l,d:JSON.stringify(S.czFlag),t:0});S.czFlag=JSON.parse(h.d);fsPaint();}
 function fsOpen(){
-  const n=fsN();if(!n)return;fsDraft();Object.assign(FS,{on:true,hist:[],fut:[],cmp:-1,opener:document.activeElement,multi:new Set(),drop:false,keys:false,more:false,cmpN:null,alike:null,pickC:'',zoom:1,pan:null});FSA.key='';
+  const n=fsN();if(!n)return;czFlagFollow();fsDraft();Object.assign(FS,{on:true,hist:[],fut:[],cmp:-1,opener:document.activeElement,multi:new Set(),drop:false,keys:false,more:false,cmpN:null,alike:null,pickC:'',zoom:1,pan:null});FSA.key='';
   let el=document.getElementById('fg-st');if(!el){el=document.createElement('div');el.id='fg-st';el.className='cst fst';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Flag Studio');document.body.appendChild(el);}
   el.hidden=false;document.documentElement.classList.add('cst-on');fsPaint();requestAnimationFrame(()=>{const b=document.getElementById('fs-close');if(b)b.focus({preventScroll:true});});
 }

@@ -81,14 +81,17 @@ const SDR_KEY=k=>'edictum.st.'+k+'.'+(myId()||'local');
 function sdrLoad(k){try{const o=JSON.parse(localStorage.getItem(SDR_KEY(k))||'null');return o&&typeof o==='object'&&'d' in o&&typeof o.b==='string'?o:null;}catch(e){return null;}}
 function sdrKeep(k,d,b){try{localStorage.setItem(SDR_KEY(k),JSON.stringify({d,b,t:Date.now()}));}catch(e){}}
 function sdrDrop(k){try{localStorage.removeItem(SDR_KEY(k));}catch(e){}}
-const sdrBase={flag:n=>JSON.stringify(n.flag),arms:n=>JSON.stringify(cz(n).a||null),script:n=>JSON.stringify(n.scr||null),notes:n=>JSON.stringify([n.cur||null,n.currency||''])};
+/* a flag draft is kept with the flag it started from (not the one flying when it was kept), marked SDR_FB: a draft kept
+   before 15 December 2026 could be an older design kept as a draft of a newer flag (VIT-XAQ9R), so it no longer counts */
+const SDR_FB='f2:';
+const sdrBase={flag:n=>SDR_FB+fgKey(n.flag,1),arms:n=>JSON.stringify(cz(n).a||null),script:n=>JSON.stringify(n.scr||null),notes:n=>JSON.stringify([n.cur||null,n.currency||''])};
 /* a draft on this device only counts while the design it started from is still the saved one */
 function sdrValid(k){const n=S.nation,s=n&&sdrLoad(k);if(!s)return null;try{if(s.b===sdrBase[k](n))return s;}catch(e){}sdrDrop(k);return null;}
 function sdrWaiting(k){
   try{if(k==='flag')return !!(!fsAl&&S.czFlag&&czFlagDirty())||!!sdrValid('flag');if(k==='arms')return !!sdrValid('arms');if(k==='script')return !!sdrValid('script');if(k==='notes')return czCuDirty()||!!sdrValid('notes');}catch(e){}return false;
 }
-function sdrFlagRestore(){const n=S.nation;if(!n||S.czFlag)return;const s=sdrValid('flag');if(s&&s.d&&typeof s.d==='object'){S.czFlag=s.d;S.czFlagBase=s.b;}}
-function sdrFlagSync(){const n=S.nation;if(!n||fsAl)return;try{if(S.czFlag&&czFlagDirty())sdrKeep('flag',S.czFlag,sdrBase.flag(n));else if(!S.czFlag||!czFlagDirty())sdrDrop('flag');}catch(e){}}
+function sdrFlagRestore(){const n=S.nation;if(!n)return;czFlagFollow();if(S.czFlag)return;const s=sdrValid('flag');if(s&&s.d&&typeof s.d==='object'){S.czFlag=s.d;S.czFlagBase=JSON.stringify(n.flag);czFlagFollow();}}
+function sdrFlagSync(){const n=S.nation;if(!n||fsAl)return;try{if(S.czFlag&&czFlagDirty()){let b=n.flag;try{if(S.czFlagBase)b=JSON.parse(S.czFlagBase);}catch(e){}sdrKeep('flag',S.czFlag,SDR_FB+fgKey(b,1));}else sdrDrop('flag');}catch(e){}}
 function czStudios(n,club){
   let note='',arms='',scr='',pt='',pp='';
   try{note=cuNoteSVG(n,cuOf(n),{mini:1});}catch(e){}
