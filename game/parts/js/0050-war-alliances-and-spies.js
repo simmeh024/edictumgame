@@ -22,11 +22,12 @@ function peaceWaitMs(stage){const h=PEACE_WAIT_H[stage];return (typeof h==='numb
    the spare materials); SHIELD_MS a nation risen again after its fall is left alone that long; GRACE_* a player whose
    land was taken while away gets GRACE_MS without new attacks, at most once in GRACE_GAP; FORT_* fortified hexes;
    RALLY winning back a hex lost in the last RALLY_MS (or during a grace); LIBERATE a nation's own city; OLD_LAND a
-   risen nation's former land; BORDER_CAP the hexes a border war may take; WW_* war weariness a day; STRIKE_AT the mood
-   under which a city at war stops work; RAID_IDLE a raided hex yields nothing that long */
+   risen nation's former land; BORDER_CAP the hexes a border war may take; WW_* war weariness a day (WW_PEACE, the fall
+   at peace, 6 until 15 Dec 2026, owner); STRIKE_AT the mood under which a city at war stops work; RAID_IDLE a raided
+   hex yields nothing that long */
 const SIEGE_MS=24*3600000,SIEGE_MAX=72*3600000,CAP_DEF=1.5,SURR_TRUCE=14*864e5,TRIB_MS=14*864e5,TRIB_SHARE=0.15,SHIELD_MS=7*864e5,
   GRACE_MS=3*864e5,GRACE_AWAY=12*3600000,GRACE_GAP=14*864e5,FORT_MS=12*3600000,FORT_MAX=4,FORT_DEF=1.4,RALLY=1.2,RALLY_MS=24*3600000,
-  LIBERATE=1.2,OLD_LAND=1.15,BORDER_CAP=12,WW_DAY=4,WW_PEACE=6,STRIKE_AT=15,RAID_IDLE=24*3600000;
+  LIBERATE=1.2,OLD_LAND=1.15,BORDER_CAP=12,WW_DAY=4,WW_PEACE=10,STRIKE_AT=15,RAID_IDLE=24*3600000;
 /* the region's sieges and falls as the referee keeps them (sieges/, functions/index.js), kept up to date by wrConnect */
 var WR={docs:new Map(),rev:0,reg:'',unsub:null,ready:false,err:'',busy:''};
 /* war, round three ("war, round three" near the end): the reports kept, munitions, veterans, memorials, retooling */

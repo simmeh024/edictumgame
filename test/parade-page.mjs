@@ -199,8 +199,9 @@ const card = page => page.evaluate(() => {
   check('no page errors in the dark', errors.length === 0, errors);
 }
 
-/* ── a parade ordered on a save two days old: at peace weariness falls 6 a day, so 50 saved then is 38 now, and a
-   40-point parade leaves nothing. Stamping the clock at the parade used to keep the 12 points the peace had taken off */
+/* ── a parade ordered on a save two days old: at peace weariness falls 10 a day (WW_PEACE), so 50 saved then is 30 now,
+   and a 40-point parade leaves nothing. Stamping the clock at the parade used to keep the 20 points the peace had taken
+   off (10 left instead of none) */
 {
   const { page, errors } = await start('light', { width: 1280, height: 1000 });
   await stock(page, 5000);
