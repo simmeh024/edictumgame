@@ -90,3 +90,112 @@ test('the Alliances pages and the map panels print no army without asking armyHi
   }
   for (const f of ['mapPanel0', 'obsMapPanel']) assert.ok(body(f).includes('<dt>Army</dt><dd>${armyHid(x)?CLS_BAR:brig(x.n)}</dd>'), f);
 });
+
+// Bug VIT-P7R4W (16 Dec 2026): "the ability to hide your brigades amount is kind of useless since you can see that
+// number in the census." The Census's Army Strength scale ranked every nation by brigades and printed each count. It now
+// asks armyHid, and so do the other rankings of armies: the Military part of a Potentia badge, the region page's
+// strongest army and the map's Military strength lens. A classified army has no figure and no rank, and the ranks,
+// bars and lens steps are counted from the armies the reader may see.
+const lineOf = from => { const a = html.indexOf(from); assert.ok(a >= 0, from); return html.slice(a, html.indexOf('\n', a)) + '\n'; };
+const CENSUS = cut('function potentiaStanding(', '\nfunction statVal(') + '\n'
+  + cut('function censusView(now){', '\n}\n') + '\n}\n'
+  + lineOf('function rankWords(') + lineOf('function cenHas(k,x)') + lineOf('function cenRankOf(') + lineOf('function cenRankText(') + lineOf('const ordinal=');
+const LENS = cut('const LENS_INFO={', '/* the five colours') + cut('function lensRankText(', 'function lensTip(');
+const LEADERS = cut('function rgnLeadersCard(', '\n/* the wars being fought');
+const bram = { id: 'bram', n: { name: 'Bram', b: 2000 } };
+const FIVE = [me, caed, open, npc, bram];
+function census(nations, over = {}, S = {}) {
+  const g = game(nations, {
+    allNations: () => nations, REGION: 'Greywater', AREA_PER_HEX: 1000, STAT_KEYS: [],
+    STATS: { army: { n: 'Army Strength', r: 'Strongest Armies', g: 0 }, potentia: { n: 'Potentia', r: 'Most Powerful', g: 0 } },
+    CENSUS_GROUPS: [['National power', ['potentia']], ['The state', ['army']]], cenName: k => k === 'army' ? 'Army Strength' : 'Potentia',
+    statVal: (k, x) => k === 'army' ? x.n.b : 5, statFmt: (k, x) => k === 'army' ? fmt0(x.n.b) + ' brigades' : '5',
+    areaOf: () => 1, clamp: (v, a, b) => Math.max(a, Math.min(b, v)), flagSVG: () => '', wrlTile: () => '', plural: s => s,
+    cenMove: () => '', cenSpark: () => '', cenTrend: () => '', cenRankHist: () => '', armyCensusMath: () => '<details>how</details>',
+    idHonoursCensus: () => '', cuCensus: () => '', fpCensus: () => '',
+    potentiaSnapshot: all => {
+      const scores = new Map(all.map(x => [x.id, x.n.b])), parts = new Map(all.map(x => [x.id, { Military: x.n.b / 100, Economy: 5 }]));
+      const ranks = new Map(all.slice().sort((a, b) => b.n.b - a.n.b).map((x, i) => [x.id, i + 1]));
+      return { scores, parts, ranks };
+    },
+    mapOpt: () => 'mil', myId: () => 'me', npcRev: 0, nationLink: (id, nm) => `<a data-id="${id}">${nm}</a>`, ...over
+  });
+  Object.assign(g.S, { censusKey: 'army', censusCmp: null }, S);
+  vm.runInContext(CENSUS + LENS + LEADERS + '\n;this.C={censusView,potentiaBadge,lensInfo,lensLine,rgnLeadersCard};', g);
+  return g;
+}
+const rowsOf = h => [...h.matchAll(/<li class="br[^"]*"><span class="br-r">([^<]*)<\/span>[\s\S]*?(?:<b>|data-act="visit"[^>]*>)([^<]+)<[\s\S]*?<span class="br-v">([\s\S]*?)<\/span><\/li>/g)].map(m => [m[1], m[2], m[3]]);
+const armyRow = h => h.match(/<button class="cen-row[^"]*" id="cen-army"[\s\S]*?<\/button>/)[0];
+
+test('VIT-P7R4W: the Census prints no figure for a classified army, and ranks it nowhere', () => {
+  const h = census(FIVE).C.censusView(NOW);
+  assert.doesNotMatch(h, /4,321/, 'Caed’s brigades appear nowhere on the page');
+  assert.deepEqual(rowsOf(h).map(r => [r[0], r[1]]), [['1', 'Bram'], ['2', 'Quorvale'], ['3', 'Gravia'], ['4', 'Ola'], ['—', 'Caed']]);
+  assert.match(rowsOf(h)[4][2], /^<span class="cls-bar in" role="img" aria-label="classified"/);
+  assert.match(h, /One nation keeps its army classified: it stands at the foot of the list, without a rank\./);
+});
+
+test('VIT-P7R4W: your rank and your bar are counted from the armies you may see, so no gap gives the hidden one away', () => {
+  const row = armyRow(census(FIVE).C.censusView(NOW));
+  assert.match(row, /<span class="cen-r">#2 of 4<\/span>/);
+  assert.match(row, /<i style="width:60\.0%"><\/i>/, '1,200 of the largest army the reader may see (2,000), not of 4,321');
+  const two = { id: 'two', n: { name: 'Two', b: 9, vl: { c: ['mil'] } } };
+  assert.match(census([...FIVE, two]).C.censusView(NOW), /2 nations keep their armies classified: they stand at the foot/);
+});
+
+test('VIT-P7R4W: comparing with a classified army shows the stamp and no marker; an open one shows both', () => {
+  const hid = armyRow(census(FIVE, {}, { censusCmp: 'caed' }).C.censusView(NOW));
+  assert.match(hid, /<small class="cen-cv">Caed: <span class="cls-bar in"/);
+  assert.doesNotMatch(hid, /cen-mk/);
+  const shown = armyRow(census(FIVE, {}, { censusCmp: 'ola' }).C.censusView(NOW));
+  assert.match(shown, /<small class="cen-cv">Ola: 34 brigades<\/small>/);
+  assert.match(shown, /<b class="cen-mk" style="left:1\.7%"><\/b>/);
+});
+
+test('VIT-P7R4W: what agents read opens the army in the Census for 7 days, as on the nation page', () => {
+  const g = census(FIVE);
+  g.S.nation.ifl.caed = { r: { mil: NOW - 2 * DAY } };
+  const h = g.C.censusView(NOW);
+  assert.deepEqual(rowsOf(h).map(r => [r[0], r[1], r[2]])[0], ['1', 'Caed', '4,321 brigades']);
+  assert.match(armyRow(h), /<span class="cen-r">#3 of 5<\/span>/);
+  assert.doesNotMatch(h, /keeps its army classified/);
+});
+
+test('VIT-P7R4W: an observer is led by the strongest army they may see; staff see every army', () => {
+  const NOME = FIVE.filter(x => !x.me);
+  const look = census(NOME, { OBS: 'greywater' }, { nation: null });
+  assert.match(armyRow(look.C.censusView(NOW)), /Led by Bram/);
+  assert.match(armyRow(census([caed, npc].map(x => x === npc ? { ...npc, n: { ...npc.n, b: 0 } } : x), { OBS: 'greywater' }, { nation: null }).C.censusView(NOW)), /Led by Gravia/);
+  assert.match(armyRow(census([caed], { OBS: 'greywater' }, { nation: null }).C.censusView(NOW)), /Every army is classified/);
+  assert.match(armyRow(census(NOME, { OBS: 'greywater', obsStaff: () => true }, { nation: null }).C.censusView(NOW)), /Led by Caed/);
+});
+
+test('VIT-P7R4W: a Potentia badge keeps the Military part of a classified army to itself', () => {
+  const h = census(FIVE, {}, { censusKey: 'potentia' }).C.censusView(NOW);
+  const badge = id => h.match(new RegExp(`data-id="${id}">[^<]+</button></span><span class="br-v"><span class="potentia-badge"[^>]* title="([^"]+)"`))[1];
+  assert.match(badge('caed'), /Military classified · Economy 40/);
+  assert.match(badge('ola'), /Military 3 · Economy 40/);
+  assert.match(h, /<b>Quorvale<\/b><\/span><span class="br-v"><span class="potentia-badge"[^>]* title="[^"]*Military 96 ·/, 'your own badge keeps its Military part');
+});
+
+test('VIT-P7R4W: the region page’s strongest army is the strongest the reader may see', () => {
+  const g = census(FIVE);
+  const h = g.C.rgnLeadersCard(FIVE, NOW);
+  assert.match(h, /Strongest army<\/span><span class="rgn-ld-n"><span class="mflag"><\/span><a data-id="bram">Bram<\/a><\/span><span class="rgn-ld-v">2,000 brigades/);
+  assert.doesNotMatch(h, /4,321/);
+});
+
+test('VIT-P7R4W: the Military strength lens gives a classified army no figure, no rank and no part in its steps', () => {
+  const T = { list: FIVE, byId: Object.fromEntries(FIVE.map((x, i) => [x.id, i])) };
+  const g = census(FIVE);
+  const I = g.C.lensInfo(T, 'mil');
+  assert.equal(I.v.get('caed'), null);
+  assert.equal(I.st.get('caed'), -1, 'drawn in the “no figure” colour');
+  assert.equal(I.of, 4);
+  assert.equal(I.max, 2000);
+  assert.equal(g.C.lensLine(T, 'caed'), 'Army classified');
+  assert.equal(g.C.lensLine(T, 'ola'), 'Army 34 brigades, 4th of 4');
+  // lensInfo reads the clock itself, so the file's reading is dated from now
+  const g2 = census(FIVE, {}, { nation: { name: 'Visitor', ifl: { caed: { r: { mil: Date.now() - DAY } } } } });
+  assert.equal(g2.C.lensLine(T, 'caed'), 'Army 4,321 brigades, 1st of 5');
+});

@@ -266,12 +266,13 @@ function lensInfo(T,lk){
   lk=lk||lensKey();const now=Date.now();
   const k=lk+'|'+Math.floor(now/60000)+'|'+myId()+'|'+npcRev+'|'+T.list.map(x=>x.id+':'+((x.n&&x.n.updatedAt)||0)).join(',');
   if(lensMemo.k===k&&lensMemo.T===T)return lensMemo.v;
-  const v=new Map();let asm=null,del=null;
+  /* cls: the armies the reader may not see (armyHid, bug VIT-P7R4W): no figure, no rank, and no part in the five steps */
+  const v=new Map(),cls=new Set();let asm=null,del=null;
   if(lk==='endo'){try{asm=asmState(now);del=asm.D?asm.D.id:null;}catch(e){}}
   for(const x of T.list){let r=null;try{
     if(lk==='happy')r=x.n.s.happy;
     else if(lk==='wealth')r=avgIncome(x.n,x.id);
-    else if(lk==='mil')r=brigades(x.n);
+    else if(lk==='mil'){if(armyHid(x,now))cls.add(x.id);else r=brigades(x.n);}
     else if(lk==='grow'){const p=popNow(x.n,now);r=p>0?totalGrowth(x.n)/p*100:0;}
     else if(lk==='endo'){if(!x.npc&&asm){const o=asm.DD.info.get(x.id);r=o?o.k:null;}}
     else if(lk==='rel')r=relScore(x);
@@ -282,7 +283,7 @@ function lensInfo(T,lk){
     st.set(id,lk==='rel'?Math.min(4,Math.floor(r/20)):max-min<1e-9?2:Math.min(4,Math.floor((r-min)/(max-min)*5)));
     rank.set(id,{r:1+vals.filter(q=>q>r+1e-9).length,tie:vals.filter(q=>Math.abs(q-r)<=1e-9).length>1});
   }
-  const out={lk,v,st,rank,of:vals.length,min,max,del};
+  const out={lk,v,st,rank,of:vals.length,min,max,del,cls};
   lensMemo={k,T,v:out};return out;
 }
 /* the five colours of each lens, plus "no figure", from the stylesheet, for the current theme */
@@ -353,7 +354,7 @@ function lensLine(T,id){
   const lk=lensKey();if(lk==='pol')return '';const I=lensInfo(T,lk),L=LENS_INFO[lk],v=I.v.get(id),x=T.list[T.byId[id]];
   if(lk==='rel')return x&&x.me?'Relations: this is you':v==null?'':`Relations: ${relWord(v).toLowerCase()}, ${v} of 100${x&&tyOf(myId(),x.id,'drill')?' · ⚔️ trains with you':''}`;
   if(lk==='endo'&&v==null)return x&&x.npc?'Endorsements: none, computer nations back a player instead':'Endorsements: not an Assembly member';
-  if(v==null)return '';
+  if(v==null)return I.cls&&I.cls.has(id)?`${L.n} classified`:'';
   return `${L.n} ${L.f(v)}, ${lensRankText(I,id)}${lk==='endo'&&I.del===id?' · the Delegate':''}`;
 }
 function lensTip(cell){
@@ -397,7 +398,7 @@ MAP_PANEL_TOP.push(ctx=>{
 
 HELP_EXT.push({k:'newsmap',t:'News and lenses on the map',body:()=>`<p><b>News</b> (on by default) pins the last day’s events to the world map: the ${NWS_TOP} most important stories from the Daily Dispatch at the capital of the nation they are about, every hex taken in war on the hex itself (the crossed swords fade over 24 hours), spies caught in the act at their target’s capital, the Assembly’s current vote at the Delegate’s capital, and discoveries, new nations and arrivals where they happened. Stories about you have a green ring, and the newest pin pulses gently.</p>
   <p>Pins that would overlap merge into one with a count; zoom in to separate them. Select a pin to read the story in the side panel, with a link to the Dispatch or the right page; select anywhere else on the map to put it away.</p>
-  <p>A <b>lens</b> tints every nation by one figure: happiness, wealth (average income a head), military strength (brigades), population growth (a day, as a share of the people), endorsements in the Assembly (the Delegate is named on the map) or relations. Each lens splits the range between the lowest and highest nation into five equal steps, light to dark; hover over a nation to see its figure and rank. Relations shows how much each nation likes you, from 0 to 100: violet likes you, orange does not, grey is neutral round 50. It is the affinity that decides alliances, plus the goodwill a player’s own record holds towards you. Your own land is hatched.</p>`});
+  <p>A <b>lens</b> tints every nation by one figure: happiness, wealth (average income a head), military strength (brigades), population growth (a day, as a share of the people), endorsements in the Assembly (the Delegate is named on the map) or relations. Each lens splits the range between the lowest and highest nation into five equal steps, light to dark; hover over a nation to see its figure and rank. A nation that keeps its army classified shows no figure for military strength, and the steps are drawn without it. Relations shows how much each nation likes you, from 0 to 100: violet likes you, orange does not, grey is neutral round 50. It is the affinity that decides alliances, plus the goodwill a player’s own record holds towards you. Your own land is hatched.</p>`});
 
 /* ───────── Round 10 (G): the interplanetary endgame, the Moon and Mars ───────── */
 /* One Moon and one Mars, shared by every nation of every region. A nation that completes the Lunar

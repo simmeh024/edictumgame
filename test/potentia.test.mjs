@@ -6,7 +6,7 @@ import { gameSource } from '../game/source.mjs';
 const source=gameSource();
 const start=source.indexOf('function potentiaParts('),end=source.indexOf('function statVal(',start);
 assert.ok(start>=0&&end>start);
-const c=vm.createContext({clamp:(x,a,b)=>Math.max(a,Math.min(b,x)),armyPower:n=>n.army,devOf:id=>id==='large'?40:0,popNow:n=>n.pop,areaOf:id=>id==='large'?500:0,AREA_PER_HEX:10,REGION:'Test',esc:String,PASS:{m:null}});
+const c=vm.createContext({clamp:(x,a,b)=>Math.max(a,Math.min(b,x)),armyPower:n=>n.army,devOf:id=>id==='large'?40:0,popNow:n=>n.pop,areaOf:id=>id==='large'?500:0,AREA_PER_HEX:10,REGION:'Test',esc:String,PASS:{m:null},armyHid:()=>false});
 vm.runInContext(source.slice(start,end),c);
 const stats=Object.fromEntries(['mil','wealth','econ','edu','sci','health','happy','safety','crime','corrupt','culture','tour'].map(k=>[k,50]));
 const nation=(id,army=1,pop=5,done=true)=>({id,n:{s:{...stats},army,pop,answered:done?[{o:0}]:[]}});
