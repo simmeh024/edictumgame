@@ -1015,6 +1015,9 @@ body:has(.shop-bagbar) .toast{top:calc(64px + env(safe-area-inset-top,0px));bott
 .cx-lv-c{color:var(--ink-3)}
 .ux-short{display:block;flex-basis:100%;margin-top:3px;font-size:12.5px;line-height:1.5;color:var(--down)}.ux-short .linkish{margin-left:10px;white-space:nowrap}
 .stop-ask{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.stop-ask-t{color:var(--down)}
+/* Cancel on a building going up asks in the row's actions column, which is as wide as what it holds: the question took
+   all of the row and left the name one letter to a line (VIT-MMUN4). It goes on a line of its own under the building. */
+.bld-a:has(>.stop-ask){grid-column:2/-1}
 .cx-qa{gap:10px}
 .cx-qend{margin-top:10px}
 .cx-gobuild{margin-top:12px}
