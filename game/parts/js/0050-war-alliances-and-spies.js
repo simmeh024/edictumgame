@@ -1088,7 +1088,15 @@ function intelEffects(tid,cell){
   }
   return out;
 }
-function activeSurveys(){const now=Date.now();return ((S.nation&&S.nation.intel)||[]).filter(r=>(r.k==='survey'||r.k==='master')&&r.c>=0&&r.u>now);}
+/* the hexes a survey marks on the map: each only while the nation surveyed still holds it, as the 25% in intelEffects
+   counts only against that nation. A hex taken since, by the spy's own army or anyone, or one whose nation fell and left
+   it in other hands, is no weak point of theirs any more, and a mark on it read as a target on the spy's own land
+   (VIT-3WAHJ). T: the territory the map is drawn from */
+function activeSurveys(T){
+  const now=Date.now(),R=((S.nation&&S.nation.intel)||[]).filter(r=>(r.k==='survey'||r.k==='master')&&r.c>=0&&r.u>now);
+  if(!R.length)return R;T=T||territory();
+  return R.filter(r=>{const bi=T.byId[r.tg];return bi!==undefined&&T.owner[r.c]===bi;});
+}
 
 /* the foreign office page */
 const DIE_SVG='<svg viewBox="0 0 100 100" aria-hidden="true"><polygon class="die-o" points="50,3 91,27 91,73 50,97 9,73 9,27"/><polygon class="die-i" points="50,24 75,66 25,66"/><path class="die-l" d="M50,3L50,24M91,27L50,24M91,27L75,66M91,73L75,66M50,97L75,66M50,97L25,66M9,73L25,66M9,27L25,66M9,27L50,24"/></svg>';
