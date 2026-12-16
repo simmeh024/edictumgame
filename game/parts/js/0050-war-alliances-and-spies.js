@@ -696,7 +696,9 @@ function npcCounter(T,ni){
   }
   return best;
 }
-function dedupeConq(arr){const m=new Map();for(const e of arr){m.delete(e.c);m.set(e.c,e);}return [...m.values()].sort((a,b)=>a.t-b.t).slice(-400);}
+/* Conquests are ownership records, not a bounded activity log. Dropping the oldest one makes its land revert. The
+   save's document-size check still refuses an oversized record instead of silently deleting territory. */
+function dedupeConq(arr){const m=new Map();for(const e of arr){m.delete(e.c);m.set(e.c,e);}return [...m.values()].sort((a,b)=>a.t-b.t);}
 /* In the shared world the referee rolls the dice (see the referee above): the attack waits for its answer,
    and a victory's conquest carries the server's time and the seal. In this browser alone it rolls here. */
 async function attack(){
