@@ -57,11 +57,11 @@ test('four times as expensive: a tier II block four times its tier I block, the 
   assert.deepEqual(J(G.buJobCost({k:'safe',u:2})),J(G.buCost('safe',1)));
 });
 
-test('a land credit for every purple and gold block, tier I and tier II: 24 in all',()=>{
+test('a land credit for every purple and gold block, tier I and tier II: 24 of the 36 in all (tier III has the rest)',()=>{
   const c=n=>G.buCredits(n);
   assert.equal(c({bu:{safe:3}}),0);assert.equal(c({bu:{safe:4}}),1);assert.equal(c(at()),12);
   assert.equal(c(one('safe','bolt',4)),13);
-  assert.equal(c(at(Object.fromEntries(G.BU2_KEYS.map(k=>[k,Object.keys(G.BU2[k].lines)[0]])),5)),G.BU_CR_MAX);assert.equal(G.BU_CR_MAX,24);
+  assert.equal(c(at(Object.fromEntries(G.BU2_KEYS.map(k=>[k,Object.keys(G.BU2[k].lines)[0]])),5)),24);assert.equal(G.BU_CR_MAX,36,'tier III (test/bureau-tier3.test.mjs) adds 12');
   assert.equal(c({bu:{safe:5},bu2:{safe:5}}),2,'tier II blocks without a line count nothing');
   assert.equal(c({bu:{safe:3},buw:{k:'safe',u:4,s:NOW-2,d:Date.now()-1}}),1,'a block whose time is up counts');
   assert.equal(c({npc:1,bu:{safe:5}}),0);
@@ -117,5 +117,5 @@ test('How to play tells of tier II and the credits',()=>{
   const h=G.HELP_EXT.find(x=>x.k==='bureau').body({});
   assert.match(h,/<b>Tier II\.<\/b> A department with all five blocks can be refitted to tier II as one of two lines/);
   assert.match(h,/Safe houses becomes Safe House Network \(Bolt-holes or Dead Drops\)/);
-  assert.match(h,/<b>Land credits\.<\/b>.*24 in all/);
+  assert.match(h,/<b>Land credits\.<\/b>.*four at gold II, six at gold III, 36 in all/);
 });

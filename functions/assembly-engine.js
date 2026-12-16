@@ -317,14 +317,15 @@ function asmNpcVote(x,L,c){
   return {v:sc>=0.6?1:sc<=-0.6?-1:0,t:at,sc};
 }
 /* sways: members' agents leaning on computer nations (asm.w, kept by the server). The earliest successful sway of each
-   computer nation that had not voted yet decides its vote */
+   computer nation that had not voted yet decides its vote (two a sway, three with Honorary Consuls at gold III, the
+   bureau's tier III) */
 function asmSways(recs,L,c){const m=new Map();for(const r of recs){const w=r.n&&r.n.asm&&r.n.asm.w;if(!w||w.c!==c||w.k!==L.k||!w.ok||![1,-1].includes(w.v)||!Array.isArray(w.np))continue;
-  for(const id of w.np.slice(0,2)){const o=m.get(id);if(!o||w.t<o.t)m.set(id,{v:w.v,t:w.t,by:r.id,ex:!!w.ex});}}return m;}
-/* the computer nations a sway at time T can reach: up to two that have not voted yet and would not vote that way, those
-   nearest to it first */
-function asmSwayPick(L,c,T,v){
+  for(const id of w.np.slice(0,3)){const o=m.get(id);if(!o||w.t<o.t)m.set(id,{v:w.v,t:w.t,by:r.id,ex:!!w.ex});}}return m;}
+/* the computer nations a sway at time T can reach: up to k (two, or three with Honorary Consuls at gold III) that have
+   not voted yet and would not vote that way, those nearest to it first */
+function asmSwayPick(L,c,T,v,k){
   return NPC_NATIONS.filter(x=>x.id!==L.by).map(x=>({x,nv:asmNpcVote(x,L,c)})).filter(o=>o.nv.t>T&&o.nv.v!==v)
-    .sort((a,b)=>v*(b.nv.sc-a.nv.sc)||(a.x.id<b.x.id?-1:1)).slice(0,2).map(o=>o.x.id);
+    .sort((a,b)=>v*(b.nv.sc-a.nv.sc)||(a.x.id<b.x.id?-1:1)).slice(0,k===3?3:2).map(o=>o.x.id);
 }
 /* ── a seat that votes without its member (Assembly round three, 29 Nov 2026) ──
    A member's own vote always wins. Failing that, a member that lends its vote (asm.px {u, t}) votes as the member it

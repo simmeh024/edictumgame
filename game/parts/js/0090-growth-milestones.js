@@ -114,12 +114,13 @@ function xuCredits(n){
 }
 /* the bureau (2026-11-23), likewise: every purple and gold block of its six departments, tier I and tier II, 24 in all;
    its own list of departments (BU_CR_KEYS), as land credits are counted before the Bureau's part of the script has run
-   (test/bureau-tier2.test.mjs keeps it equal to BU's) */
+   (test/bureau-tier2.test.mjs keeps it equal to BU's). Since 2026-12-16 tier III's purple and gold blocks pay too
+   (n.bl3, n.bu3): 36 in all */
 function buCredits(n){
-  try{if(!n||n.npc)return 0;const K=['safe','school','forge','listen','recruit','cover'],u=n.bu||{},v=n.bu2||{},L=n.bln||{},w=n.buw,now=Date.now();let c=0;
-    for(const k of K){let a=u[k]|0,b=typeof L[k]==='string'?v[k]|0:0;
-      if(w&&w.k===k&&w.d<=now){if(w.x!==2)a=Math.max(a,w.u|0);else if(w.u>0&&typeof L[k]==='string')b=Math.max(b,w.u|0);}
-      a=Math.min(a,5);b=Math.min(b,5);c+=(a>=4)+(a>=5)+(b>=4)+(b>=5);}
+  try{if(!n||n.npc)return 0;const K=['safe','school','forge','listen','recruit','cover'],u=n.bu||{},v=n.bu2||{},L=n.bln||{},v3=n.bu3||{},L3=n.bl3||{},w=n.buw,now=Date.now();let c=0;
+    for(const k of K){let a=u[k]|0,b=typeof L[k]==='string'?v[k]|0:0,b3=typeof L3[k]==='string'?v3[k]|0:0;
+      if(w&&w.k===k&&w.d<=now){if(!w.x)a=Math.max(a,w.u|0);else if(w.x===2&&w.u>0&&typeof L[k]==='string')b=Math.max(b,w.u|0);else if(w.x===3&&w.u>0&&typeof L3[k]==='string')b3=Math.max(b3,w.u|0);}
+      a=Math.min(a,5);b=Math.min(b,5);b3=Math.min(b3,5);c+=(a>=4)+(a>=5)+(b>=4)+(b>=5)+(b3>=4)+(b3>=5);}
     return c;}catch(e){return 0;}
 }
 /* population marks: at 10, 20 … 100 million people a nation earns 2, 4 … 20 land credits (twice the tens), and every

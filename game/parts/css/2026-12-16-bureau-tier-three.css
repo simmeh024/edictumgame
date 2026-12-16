@@ -1,0 +1,6 @@
+/* the bureau, tier III (2026-12-16): the Station Chief's and a defector's tag on an agent's card, the office's row below
+   the departments, and the line a wiretapped file carries */
+.bu3-tag{display:inline-block;margin-top:4px;padding:1px 6px;border-radius:3px;font:500 10.5px/1.5 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);background:color-mix(in srgb,#d4a52a 18%,var(--sheet));box-shadow:inset 0 0 0 1px color-mix(in srgb,#d4a52a 60%,transparent)}
+.bu3-tag.df{text-transform:none;letter-spacing:0;font:500 11.5px/1.45 var(--f-body);color:var(--ink-2);background:var(--sheet);box-shadow:inset 0 0 0 1px var(--rule-2)}
+.xu-list.bu3-chief{margin-top:10px}
+.bu3-tap{margin:0 0 10px;padding:6px 9px;border-left:3px solid #d4a52a;background:color-mix(in srgb,#d4a52a 8%,var(--sheet))}
