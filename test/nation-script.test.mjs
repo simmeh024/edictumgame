@@ -22,8 +22,8 @@ vm.runInContext([
 ].join('\n'), ctx);
 const X = ctx.X, plain = v => JSON.parse(JSON.stringify(v));
 
-test('fourteen families, 36 different signs each, for any seed', () => {
-  assert.deepEqual(Object.keys(X.SCR_FAM), ['ang', 'brush', 'wedge', 'loop', 'dot', 'knot', 'ink', 'stamp', 'mod', 'rom', 'chan', 'mos', 'star', 'blk']);
+test('sixteen families, 36 different signs each, for any seed', () => {
+  assert.deepEqual(Object.keys(X.SCR_FAM), ['ang', 'brush', 'wedge', 'loop', 'dot', 'knot', 'ink', 'stamp', 'mod', 'rom', 'chan', 'mos', 'star', 'blk', 'stn', 'spr']);
   assert.equal(X.SCR_ABC.length, 36);
   for (const f of Object.keys(X.SCR_FAM)) for (const s of [0, 7, 4242, 99991, 4294967295]) {
     const G = X.scrGlyphs(s, f);
@@ -52,6 +52,33 @@ test('families added later never change the script of a nation that did not choo
   const six = ['ang', 'brush', 'wedge', 'loop', 'dot', 'knot'];
   assert.deepEqual([...X.SCR_FAM0], six);
   for (let i = 0; i < 300; i++) { const k = 'seed' + i; assert.equal(X.scrDef({ seed: k }).f, six[X.hash('scrf:' + k) % 6], k); }
+});
+
+// Stencil: every stroke stops short of every other (the bridge), so no two touch and no shape closes; a block stands
+// clear of the strokes. Sprigs: a stalk from the foot of the line to the top, with at least one leaf.
+test('the stencil keeps a bridge between every two strokes; a sprig is a stalk with leaves', () => {
+  const segD = (q, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L)) : 0; return Math.hypot(a[0] + dx * t - q[0], a[1] + dy * t - q[1]); };
+  const dense = P => { const o = [P[0]]; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .1)); for (let j = 1; j <= n; j++) o.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); } return o; };
+  const toLine = (q, P) => P.length === 1 ? Math.hypot(q[0] - P[0][0], q[1] - P[0][1]) : Math.min(...P.slice(1).map((b, i) => segD(q, P[i], b)));
+  const apart = (A, B) => Math.min(...dense(A).map(q => toLine(q, B)), ...dense(B).map(q => toLine(q, A)));
+  for (const s of [0, 7, 4242, 99991, 4294967295]) {
+    const G = X.scrGlyphs(s, 'stn');
+    for (const [i, g] of G.entries()) {
+      assert.ok(g.br === 1 && g.S.length >= 1 && g.S.every(t => t.pf === 4 && !t.z && !t.sm && !t.br), `stn ${s} ${i}: even strokes, none closed`);
+      for (let a = 0; a < g.S.length; a++) for (let b = a + 1; b < g.S.length; b++) assert.ok(apart(g.S[a].p, g.S[b].p) >= 2.2, `stn ${s} ${i}: strokes ${a} and ${b} touch`);
+      for (const q of g.F || []) { const c = [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2]; assert.ok(g.S.every(t => toLine(c, t.p) >= 2.8), `stn ${s} ${i}: the block touches a stroke`); }
+    }
+    assert.ok(G.filter(g => (g.F || []).length).length >= 20, `stn ${s}: most signs carry a block of their own`);
+    for (const [i, g] of X.scrGlyphs(s, 'spr').entries()) {
+      const stalk = g.S[0], ys = stalk.p.map(q => q[1]);
+      assert.ok(!g.br && stalk.sm && !stalk.br && ys[0] === 14 && Math.min(...ys) <= 1, `spr ${s} ${i}: a stalk from the foot to the top`);
+      assert.ok(g.S.some(t => t.br && t.p.length === 3), `spr ${s} ${i}: at least one leaf`);
+    }
+  }
+  assert.ok(!X.SCR_FAM0.includes('stn') && !X.SCR_FAM0.includes('spr'), 'a nation that never chose keeps its script');
+  // a shuffle with sort and a random order draws a different number of times in each browser: the same nation would
+  // get other letters in Firefox than in Chrome. The generators shuffle with the seed instead
+  assert.doesNotMatch(slice('const SCR_GEN={', '/* a polyline of right angles'), /\.sort\(\(\)=>/);
 });
 
 test('the new families: brushed squares, stamped signs, one modern line', () => {

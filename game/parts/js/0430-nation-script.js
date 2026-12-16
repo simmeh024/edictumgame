@@ -7,12 +7,12 @@
    tooltip, and a moderator reads the letter as it was written. n.scr {s seed, f family, w weight 1–3, sl slant in
    degrees, tm ends, ink, on [where]}; without it a nation has the script its seed gives it. Drawn as SVG paths, so
    nothing is downloaded. */
-const SCR_FAM={ang:'Angular',brush:'Brush',wedge:'Wedge',loop:'Loops',dot:'Dots and bars',knot:'Knotwork',ink:'Ink squares',stamp:'Stamped',mod:'Modern',rom:'Roman',chan:'Chancery',mos:'Mosaic',star:'Constellations',blk:'Blackletter'};
+const SCR_FAM={ang:'Angular',brush:'Brush',wedge:'Wedge',loop:'Loops',dot:'Dots and bars',knot:'Knotwork',ink:'Ink squares',stamp:'Stamped',mod:'Modern',rom:'Roman',chan:'Chancery',mos:'Mosaic',star:'Constellations',blk:'Blackletter',stn:'Stencil',spr:'Sprigs'};
 /* a nation that never chose draws its family from the first six, so families added later never change its script */
 const SCR_FAM0=['ang','brush','wedge','loop','dot','knot'];
 /* the families drawn with a brush (tapered, filled strokes: no ends to choose) */
-const SCR_BRF=new Set(['brush','ink','rom','chan','mos','star','blk']);
-const SCR_FAM_H={ang:'Straight cuts on a stave, as if carved in wood or stone',brush:'Strokes of a brush, thick in the middle and fine at the ends',wedge:'Wedges pressed into wet clay',loop:'Rings, hooks and curls',dot:'Bars and dots hanging from a line',knot:'Bands that loop and cross, mirrored left and right',ink:'Brush strokes pressed and lifted inside a square, after the ink-brush calligraphy of East Asia. Every sign is invented: none is a real character',stamp:'Bold rings, diamonds, bars and dots, as if pressed onto cloth with a carved stamp, after the stamped and woven cloth of West Africa. Every sign is invented',mod:'One even line, right angles and rounded corners, as on a modern sign or logo',rom:'Capitals as if cut in stone, after the inscriptions of Rome: thick and thin from a chisel-edged brush, serifs, and a dot between the words. Most signs carry a mark of their own: they are signs of your script, not Latin letters',chan:'A flowing hand for decrees and letters: each sign runs into the next, written with a broad nib held at an angle, so the downstrokes swell and the joins are hairlines',mos:'Small square tiles, each laid a little askew, as in the lettering of a Roman mosaic floor',star:'Stars of three sizes joined by fine lines, as on a chart of the night sky: each sign is a small constellation of its own, its brightest star a four-pointed spark',blk:'A dense, upright book hand for charters and decrees, after the black letter of medieval Europe: narrow strokes from a broad nib, broken into diamonds at the head and the foot. Every sign carries a mark of its own: they are signs of your script, not Latin letters'};
+const SCR_BRF=new Set(['brush','ink','rom','chan','mos','star','blk','stn']);
+const SCR_FAM_H={ang:'Straight cuts on a stave, as if carved in wood or stone',brush:'Strokes of a brush, thick in the middle and fine at the ends',wedge:'Wedges pressed into wet clay',loop:'Rings, hooks and curls',dot:'Bars and dots hanging from a line',knot:'Bands that loop and cross, mirrored left and right',ink:'Brush strokes pressed and lifted inside a square, after the ink-brush calligraphy of East Asia. Every sign is invented: none is a real character',stamp:'Bold rings, diamonds, bars and dots, as if pressed onto cloth with a carved stamp, after the stamped and woven cloth of West Africa. Every sign is invented',mod:'One even line, right angles and rounded corners, as on a modern sign or logo',rom:'Capitals as if cut in stone, after the inscriptions of Rome: thick and thin from a chisel-edged brush, serifs, and a dot between the words. Most signs carry a mark of their own: they are signs of your script, not Latin letters',chan:'A flowing hand for decrees and letters: each sign runs into the next, written with a broad nib held at an angle, so the downstrokes swell and the joins are hairlines',mos:'Small square tiles, each laid a little askew, as in the lettering of a Roman mosaic floor',star:'Stars of three sizes joined by fine lines, as on a chart of the night sky: each sign is a small constellation of its own, its brightest star a four-pointed spark',blk:'A dense, upright book hand for charters and decrees, after the black letter of medieval Europe: narrow strokes from a broad nib, broken into diamonds at the head and the foot. Every sign carries a mark of its own: they are signs of your script, not Latin letters',stn:'Heavy strokes cut through a stencil, as on crates and road signs: wherever two strokes meet or a shape closes, a narrow bridge of bare paper holds the stencil together, or its middle would fall out',spr:'A fine stem with leaves, buds and tendrils, as in the margins of an old herbal. The stem is only a stalk: the leaves are what you read, by how many there are, which side they grow on and how high'};
 const SCR_TM={round:'Round',flat:'Flat',serif:'Serifs',dot:'Dots'};
 const SCR_INK={iron:['Iron gall','#2B2622'],sepia:['Sepia','#6B4423'],oxblood:['Oxblood','#7A1F1F'],royal:['Royal blue','#1F3A7A'],verdigris:['Verdigris','#1F6B5C'],gold:['Gold','#A07818']};
 const SCR_ON={title:'Under your name on your nation page',arms:'On the motto scroll of your arms',note:'The motto on your banknotes',sign:'Under your signature in letters'};
@@ -58,6 +58,27 @@ function scrOf(n){return Object.assign(scrDef(n),scrClean(n&&n.scr)||{});}
 
 /* ── the letters: each is strokes (points, smooth or not, closed or not), filled shapes and dots, on a 10 × 14 box ── */
 const scrP=(x,y)=>[Math.round(x*100)/100,Math.round(y*100)/100];
+/* plane geometry for the stencil and the sprigs: a point's distance from a segment; a line's length; a line resampled
+   at even steps; a point and the way forward a fraction of the way along a line; a line thinned to the points it needs
+   (Ramer, Douglas and Peucker); a run of points with its box and its thinned line, so a point far from it is turned
+   away without measuring and a near one is measured against a few segments, not hundreds */
+const scrSegD=(q,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dy)/L)):0;return Math.hypot(a[0]+dx*t-q[0],a[1]+dy*t-q[1]);};
+const scrLen=P=>{let l=0;for(let i=1;i<P.length;i++)l+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);return l;};
+function scrDense(P,step){const o=[P[0]];for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/step));for(let j=1;j<=n;j++)o.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n]);}return o;}
+function scrAlong(P,f){
+  const L=scrLen(P)*Math.max(0,Math.min(1,f));let acc=0;
+  for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(acc+l>=L||i===P.length-1){const t=l?(L-acc)/l:0;return {p:[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],d:[(b[0]-a[0])/(l||1),(b[1]-a[1])/(l||1)]};}acc+=l;}
+  return {p:P[0],d:[0,-1]};
+}
+function scrThin(P,eps){
+  if(P.length<3)return P;let m=0,k=0;const a=P[0],b=P[P.length-1];
+  for(let i=1;i<P.length-1;i++){const d=scrSegD(P[i],a,b);if(d>m){m=d;k=i;}}
+  return m<=eps?[a,b]:scrThin(P.slice(0,k+1),eps).slice(0,-1).concat(scrThin(P.slice(k),eps));
+}
+function scrRun(P){let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const v of P){a=Math.min(a,v[0]);b=Math.max(b,v[0]);c=Math.min(c,v[1]);d=Math.max(d,v[1]);}return {P,Q:scrThin(P,.04),box:[a,b,c,d]};}
+function scrNear(q,o,D){const [a,b,c,d]=o.box;if(q[0]<a-D||q[0]>b+D||q[1]<c-D||q[1]>d+D)return false;for(let i=0;i+1<o.Q.length;i++)if(scrSegD(q,o.Q[i],o.Q[i+1])<D)return true;return false;}
+/* the stencil's bridge: a stroke stops this far (from line to line) short of a stroke laid before it */
+const SCR_STN_GAP=2.35;
 const SCR_GEN={
   /* a stave or two, cut with straight branches */
   ang(r){
@@ -307,6 +328,96 @@ const SCR_GEN={
       else if(m==='flag'){const x=last.x;S.push(P([x+.2,T+1.7],[x+1.3,T],[x+2.6,T+1.1]));}
       else{const x=last.x;S.push(P([x+1,B],[x-.7,13.8]));}}
     return {S,br:1,nib:.7,nk:.72};
+  },
+  /* stencil: heavy, even strokes with flat ends on a frame of three columns (1.5, 5, 8.5) and three heights. A main
+     shape (a stem, two stems, a ring, an open round, a chevron or a slash), one or two more strokes (a bar, a half
+     bowl, a leg, a short stem, a bar through a round) and nearly always a square block of its own. Then the stencil:
+     each stroke stops short wherever it meets one laid before it, and a ring is broken at its top and its foot, so no
+     two strokes touch, no shape closes and nothing would fall out of the stencil */
+  stn(r){
+    const pk=a=>a[Math.floor(r()*a.length)],X=[1.5,5,8.5],T=1,M=7,B=13,G=SCR_STN_GAP,parts=[],add=(p,k)=>parts.push({p,k});
+    const arc=(a0,a1)=>{const o=[],n=Math.max(4,Math.ceil(Math.abs(a1-a0)/8));for(let i=0;i<=n;i++){const a=(a0+(a1-a0)*i/n)*Math.PI/180;o.push([5+Math.cos(a)*3.7,7+Math.sin(a)*6.2]);}return o;};
+    const main=pk(['stem','stem','stem','two','ring','open','open','chev','slash']);let xs=[],rnd=false;
+    if(main==='stem'){const x=pk(X);xs=[x];add([[x,0],[x,14]]);}
+    else if(main==='two'){xs=[1.5,8.5];add([[1.5,0],[1.5,14]]);add([[8.5,0],[8.5,14]]);}
+    else if(main==='ring'){rnd=true;add(arc(104,256));add(arc(-76,76));}
+    else if(main==='open'){rnd=true;const a={r:0,l:180,t:270,b:90}[pk(['r','l','t','b'])];add(arc(a+55,a+305));}
+    else if(main==='chev'){const o=pk(['v','a','l','g']);add(o==='v'?[[1,0],[5,14],[9,0]]:o==='a'?[[1,14],[5,0],[9,14]]:o==='l'?[[8.5,0],[1.5,7],[8.5,14]]:[[1.5,0],[8.5,7],[1.5,14]],'chev');}
+    else add(r()<.5?[[1.5,14],[8.5,0]]:[[1.5,0],[8.5,14]]);
+    const more=1+(r()<.45?1:0),used=new Set();
+    for(let k=0;k<more;k++){
+      let o=pk(xs.length?['bar','bar','bowl','leg','short']:rnd?['thru','thru','bar','short']:['bar','short','leg']);if(used.has(o)&&o!=='bar')o='bar';used.add(o);
+      const x=xs.length?pk(xs):pk(X),s=x===8.5?-1:x===1.5?1:pk([-1,1]),cl=(q,a,b)=>[Math.max(a,Math.min(b,q[0])),q[1]];
+      if(o==='bar'){const y=pk([T,M,B]);add(xs.length===1?[[x,y],[x+s*7,y]].map(q=>cl(q,1.5,8.5)):[[1.5,y],[8.5,y]]);}
+      else if(o==='bowl'){const up=r()<.5,y0=up?0:7,y1=up?7:14,ex=x+s*5.2;add([[x,y0+.9],[ex-s*1.2,y0+.9],[ex,y0+2.6],[ex,y1-2.6],[ex-s*1.2,y1-.9],[x,y1-.9]],'bowl');}
+      else if(o==='leg')add([[x,M],[x+s*7,pk([0,14])]].map(q=>cl(q,1,9)));
+      else if(o==='short'){const xx=xs.length===2?5:xs.length===1?(x===5?pk([1.5,8.5]):x===1.5?8.5:1.5):pk(X);add(pk([[[xx,0],[xx,7]],[[xx,7],[xx,14]]]));}
+      else add(r()<.5?[[0,7],[10,7]]:[[5,0],[5,14]]);
+    }
+    /* the stencil: each stroke, sampled every quarter unit, loses what comes nearer than the bridge to one before it */
+    const runs=[];
+    for(const q of parts){
+      let mine=[scrDense(q.k==='bowl'?scrSample(q.p,6):q.p,.25)];
+      for(const o of runs)mine=mine.flatMap(P=>{const out=[];let cur=[];for(const v of P){if(scrNear(v,o,G)){if(cur.length)out.push(cur);cur=[];}else cur.push(v);}if(cur.length)out.push(cur);return out;});
+      for(const P of mine)if(scrLen(P)>=1.1)runs.push(Object.assign(scrRun(P),{sharp:q.k==='chev'}));
+    }
+    /* a chevron keeps every point, so its corner stays sharp (the brush draws a curve through the points it is given) */
+    const S=runs.map(o=>({p:(o.sharp?o.P:o.Q).map(v=>scrP(v[0],v[1])),pf:4})),F=[];
+    /* a block of its own (without it a stem and bars would read as a Latin E, F, H or L) on a point of the frame
+       within the sign's width, or above or below its middle, that no stroke comes near. Never beside the sign: there
+       it would read as a full stop, an apostrophe or the Roman dot between words */
+    if(r()<.92){
+      let x0=1e9,x1=-1e9;for(const o of runs){x0=Math.min(x0,o.box[0]);x1=Math.max(x1,o.box[1]);}
+      const spots=[];for(const x of X)if(x>=x0-.01&&x<=x1+.01)for(const y of [T,M,B])spots.push([x,y]);spots.push([(x0+x1)/2,-1.2],[(x0+x1)/2,15.2]);
+      const free=spots.filter(c=>runs.every(o=>!scrNear(c,o,G+.5)));
+      if(free.length){const [cx,cy]=pk(free);F.push([[cx-1,cy-1],[cx+1,cy-1],[cx+1,cy+1],[cx-1,cy+1]].map(v=>scrP(v[0],v[1])));}
+    }
+    return {S,F,br:1,nk:.8};
+  },
+  /* sprigs: a stalk drawn with the pen from the foot of the line to the top (straight, bowed, an S, leaning, nodding
+     over at the tip, curled at the top like a young fern, or forked). Along it one to three leaves, brush strokes
+     swelling in the middle, alone or in pairs and lower ones longer; at the tip a bud, a leaf, three berries or
+     nothing; now and then a tendril or two thorns low on the stalk */
+  spr(r){
+    const pk=a=>a[Math.floor(r()*a.length)],J=(v,a)=>v+(r()-.5)*a,s=pk([-1,1]),S=[],D=[];
+    const kind=pk(['straight','bow','bow','s','lean','nod','curl','fork','fork']);let stem,top=1,branch=null;
+    if(kind==='straight')stem=[[5,14],[J(5,.6),9.5],[J(5,.6),5],[J(5,.8),.8]];
+    else if(kind==='bow')stem=[[5-s*1.2,14],[5+s*.6,9.5],[5+s*1.4,5],[5+s*.4,.8]];
+    else if(kind==='s')stem=[[5,14],[5+s*1.6,10.5],[5-s*1.4,5.5],[5+s*.3,.8]];
+    else if(kind==='lean')stem=[[5-s*2.4,14],[5-s*1.1,9.5],[5+s*.8,5],[5+s*2.8,.9]];
+    else if(kind==='nod'){stem=[[5-s*1.8,14],[5-s*1.8,8],[5-s*1.2,3],[5+s*.6,.9],[5+s*2.6,1.8],[5+s*3.3,4.4]];top=0;}
+    else if(kind==='curl'){stem=[[5-s*.8,14],[5-s*.8,8],[5-s*.4,3.4],[5+s*1.2,1],[5+s*3.2,1.4],[5+s*3.6,3.6],[5+s*2.2,4.6],[5+s*1.4,3.2]];top=-1;}
+    else{stem=[[5-s*.6,14],[5-s*.6,9],[J(5-s*.8,.5),5],[5-s*1.2,.8]];branch={f:pk([.38,.48]),to:[5+s*3.4,2.4]};}
+    const SP=scrSample(stem,10);S.push({p:stem.map(v=>scrP(v[0],v[1])),sm:1});
+    /* the branch of a fork leaves the stalk and bends up */
+    let BP=null;if(branch){const a=scrAlong(SP,branch.f).p,p=[a,[(a[0]+branch.to[0])/2+s*.6,(a[1]+branch.to[1])/2+.6],branch.to];BP=scrSample(p,10);S.push({p:p.map(v=>scrP(v[0],v[1])),sm:1});}
+    /* a leaf from P, turned ang degrees from the way d toward the side, bowed a little upward */
+    const leaf=(P,d,side,len,ang)=>{
+      const a=Math.atan2(d[1],d[0])+side*ang*Math.PI/180,u=[Math.cos(a),Math.sin(a)],n=[-u[1]*side,u[0]*side];
+      const b=[P[0]+u[0]*.3,P[1]+u[1]*.3],e=[P[0]+u[0]*len,P[1]+u[1]*len];
+      S.push({p:[b,[(b[0]+e[0])/2-n[0]*.5,(b[1]+e[1])/2-n[1]*.5],e].map(v=>scrP(v[0],v[1])),sm:1,br:1,wm:1.2});
+    };
+    /* where leaves grow: one to three of four places, shuffled by the seed (never by sort with a random order, which
+       draws a different number of times in each browser, and so would give the same nation other letters there) */
+    const cands=[.26,.42,.58,.74].filter(f=>f<=(top===1?.78:.45)),n=Math.min(cands.length,1+Math.floor(r()*(top===1?3:2)));
+    for(let i=cands.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[cands[i],cands[j]]=[cands[j],cands[i]];}
+    const at=cands.slice(0,n).sort((a,b)=>a-b);let sd=pk([-1,1]);const pair=r()<.2;
+    for(const f of at){const {p,d}=scrAlong(SP,f),len=J(5.2-f*2.2,.5);if(pair){leaf(p,d,-1,len,55);leaf(p,d,1,len,55);}else{leaf(p,d,sd,len,J(58,10));sd=-sd;}}
+    if(BP&&r()<.6){const {p,d}=scrAlong(BP,.55);leaf(p,d,s,3.4,50);}
+    /* the tip */
+    const tip=P=>({p:P[P.length-1],d:scrAlong(P,.98).d});
+    if(top===1){const t=pk(['bud','bud','leaf','berries','bare']),{p,d}=tip(SP);
+      if(t==='bud'||t==='bare'&&at.length<2)D.push([scrP(p[0],p[1]),1.05]);
+      else if(t==='leaf')S.push({p:[p,[p[0]+d[0]*1.6+.4*s,p[1]+d[1]*1.6],[p[0]+d[0]*2.8,p[1]+d[1]*2.8]].map(v=>scrP(v[0],Math.max(-2.2,v[1]))),sm:1,br:1,wm:1.4});
+      else if(t==='berries')for(const [dx,dy] of [[-.85,-.35],[.85,-.35],[0,-1.25]])D.push([scrP(p[0]+dx,p[1]+dy),.6]);}
+    else if(top===0){const {p}=tip(SP);D.push([scrP(p[0],p[1]+.6),1.15]);}
+    if(BP&&r()<.5){const {p}=tip(BP);D.push([scrP(p[0],p[1]),.85]);}
+    /* now and then a tendril or two thorns, low on the stalk where no leaf grows */
+    const x=r();
+    if(x<.22){const {p,d}=scrAlong(SP,.16),o=[d[1]*s,-d[0]*s],c=[p[0]+o[0]*2,p[1]+o[1]*2+.4];
+      S.push({p:[p,[c[0],c[1]-.8],[c[0]+o[0]*1.1,c[1]+.4],[c[0],c[1]+1.1],[c[0]-o[0]*.5,c[1]+.2]].map(v=>scrP(v[0],v[1])),sm:1});}
+    else if(x<.36)for(const f of [.16,.24]){const {p,d}=scrAlong(SP,f),q=f<.2?1:-1,o=[-d[1]*q,d[0]*q];S.push({p:[p,[p[0]+o[0]*1.5-d[0]*.9,p[1]+o[1]*1.5-d[1]*.9]].map(v=>scrP(v[0],v[1]))});}
+    return {S,D};
   }
 };
 /* a polyline of right angles with each corner turned on a quarter circle of radius rad */
@@ -341,11 +452,12 @@ function scrGlyphs(s,f){
   SCR_MEMO.set(key,v);if(SCR_MEMO.size>40)SCR_MEMO.delete(SCR_MEMO.keys().next().value);
   return v;
 }
-/* where a glyph starts and how wide it is (x0, w); a sign at least 3 wide */
+/* where a glyph starts and how wide it is (x0, w); a sign at least 3 wide (exactly 3 when widened: m+1.5 less m-1.5
+   can come out a hair under 3 in floating point) */
 function scrBox(g){
   let x0=1e9,x1=-1e9;const xs=[...(g.S||[]).flatMap(q=>q.p),...(g.F||[]).flat(),...(g.D||[]).map(d=>d[0]),...(g.T||[]).flatMap(t=>[[t[0][0]-.9,0],[t[0][0]+.9,0]])];for(const q of xs){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);}
   if(!(x1>=x0)){x0=0;x1=4;}if(x1-x0<3){const m=(x0+x1)/2;x0=m-1.5;x1=m+1.5;}
-  g.x0=x0;g.w=x1-x0;return g;
+  g.x0=x0;g.w=Math.max(3,x1-x0);return g;
 }
 /* a point of the drawing grid: 5 across (every 2.5), 8 down (every 2) */
 const scrNode=i=>[(i%5)*2.5,Math.floor(i/5)*2];
@@ -706,7 +818,7 @@ function scsRight(n,d){
   else{const seg=(lab,f,opts)=>`<div class="cst-row"><span class="cst-lab">${lab}</span><div class="cst-seg">${opts.map(([v,l])=>`<button type="button" class="cst-b${String(d[f])===String(v)?' on':''}" data-scs="set" data-f="${f}" data-v="${v}" aria-pressed="${String(d[f])===String(v)}">${esc(l)}</button>`).join('')}</div></div>`;
     b=`${seg('Weight','w',[[1,'Fine'],[2,'Medium'],[3,'Bold']])}
     <div class="cst-row"><label class="cst-lab" for="scs-sl">Slant <b>${d.sl?Math.abs(d.sl)+'° '+(d.sl>0?'forward':'back'):'upright'}</b></label><input type="range" id="scs-sl" data-scs-in="sl" min="${-SCR_SL}" max="${SCR_SL}" step="1" value="${d.sl||0}"></div>
-    ${SCR_BRF.has(d.f)?'<p class="hint">This family makes its own ends (the brush, the chisel, the nib, the tiles or the stars): there are none to choose.</p>':seg('Ends of the strokes','tm',Object.entries(SCR_TM))}
+    ${SCR_BRF.has(d.f)?'<p class="hint">This family makes its own ends (the brush, the chisel, the nib, the tiles, the stars or the stencil): there are none to choose.</p>':seg('Ends of the strokes','tm',Object.entries(SCR_TM))}
     <div class="cst-row"><span class="cst-lab">Ink <b>${esc(d.ink&&SCR_INK[d.ink]?SCR_INK[d.ink][0]:'The page’s own')}</b></span><div class="cst-sws"><button type="button" class="cst-sw scs-sw0${d.ink?'':' on'}" data-scs="set" data-f="ink" data-v="" aria-pressed="${!d.ink}" title="The page’s own ink" aria-label="The page’s own ink"></button>${Object.entries(SCR_INK).map(([k,[l,c]])=>`<button type="button" class="cst-sw${d.ink===k?' on':''}" style="background:${c}" data-scs="set" data-f="ink" data-v="${k}" aria-pressed="${d.ink===k}" title="${esc(l)}" aria-label="${esc(l)}"></button>`).join('')}</div></div>
     <p class="hint">The ink is lightened on a dark screen so the letters stay readable; the charter card prints it as chosen.</p>`;}
   return `<div class="cst-tabs" role="tablist">${Object.entries(SCS_TABS).map(([k,l])=>`<button type="button" role="tab" class="cst-tab${k===tab?' on':''}" data-scs="tab" data-v="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}</div><div class="cst-tp">${b}</div>`;
