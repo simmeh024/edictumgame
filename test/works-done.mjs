@@ -162,6 +162,31 @@ try {
     check('a building still in the queue goes at once (everything comes back)', await until(() => nation(n => !n.cities[0].b.some(b => b.k === 'hospital'))) && !(await page.evaluate(() => !!document.querySelector('.stop-ask')))); }
   else check('the queued building shows a Cancel', false, 'no ct-cancel for the hospital');
 
+  /* 6. Cancel on a building going up asks on a line of its own under the building, in the city's list and in the
+     building's drawer. Asked in the actions column, the question took the name's room and stood the name and its
+     tag one letter to a line (VIT-MMUN4). */
+  await edit((n, now) => { n.cities[0].b.push({ k: 'tsbeacon', s: now - 6e4, d: now + 3 * 36e5, p: { timber: 20, iron: 12 } }); });
+  const askLaid = sel => page.evaluate(sel => {
+    const r = document.querySelector(sel), m = r && r.querySelector('.bld-m'), nm = r && r.querySelector('.bld-n'), a = r && r.querySelector('.stop-ask');
+    if (!m || !nm || !a) return { found: false };
+    const mb = m.getBoundingClientRect(), qb = a.getBoundingClientRect();
+    return { nameLines: nm.getClientRects().length, nameW: Math.round(nm.getBoundingClientRect().width), textW: Math.round(mb.width), under: qb.top >= mb.bottom - 1, left: Math.round(qb.left - mb.left) };
+  }, sel);
+  const laidOk = l => l.found !== false && l.nameLines === 1 && l.nameW > 40 && l.under && Math.abs(l.left) <= 1;
+  await page.evaluate(id => { window.__game.S.cxSel = id; window.__game.S.cityOpen = null; window.__game.S.cxBp = null; window.__game.S.cxTab = 'b'; window.__game.render(); }, cap); await sleep(300);
+  await page.click(`#bld-${cap}-tsbeacon [data-act="ct-cancel"]`);
+  let laid = await askLaid(`#bld-${cap}-tsbeacon`);
+  check('Cancel on a building going up asks under it, its name on one line (the list)', laidOk(laid), JSON.stringify(laid));
+  await page.click('.stop-ask [data-act="stop-keep"]');
+  /* the drawer as most players reach it: from its tile, the page's own view since the redesign */
+  await page.evaluate(id => { window.__game.S.cxBv = 'tiles'; window.__game.S.cxBp = id + ':tsbeacon'; window.__game.render(); }, cap); await sleep(300);
+  await page.click(`#bp-${cap}-tsbeacon [data-act="ct-cancel"]`);
+  laid = await askLaid(`#bp-${cap}-tsbeacon`);
+  await page.screenshot({ path: path.join(OUT, 'works-done-cancel-drawer.png') });
+  check('and in the building’s drawer', laidOk(laid), JSON.stringify(laid));
+  await page.click('#cx-drw .stop-ask [data-stop-ok="1"]');
+  check('Stop work there takes the building down', await until(() => nation(n => !n.cities[0].b.some(b => b.k === 'tsbeacon'))));
+
   check('no page errors', !errors.length, errors.slice(0, 3).join(' | '));
 } catch (e) {
   failed++; console.log('FAIL the run stopped: ' + (e && e.stack || e));
