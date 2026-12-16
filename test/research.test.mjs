@@ -421,7 +421,8 @@ test('a stolen blueprint opens a research building, and only while the blueprint
   vm.createContext(ctx);
   vm.runInContext([
     cut('const CV_GAP=', '\n'),
-    cut('function cvBlueOk(', 'function cvBlueprints('),
+    /* with how long plans last and how many buildings each makes (the bureau's tier III, Plan Room) */
+    cut('function cvBpMs(', 'function cvBlueprints('),
     cut('const RS_BLD={', '\n'),
     cut('const rsKnows=', '\n'),
     /* the base check as the game has it before the research section wraps it: the people, or stolen plans */

@@ -18,7 +18,7 @@ const CV_KINDS={
   v:{n:'Sway an Assembly vote',d:'Your agents lean on up to two computer nations that have not voted yet on the resolution at the vote, so that they vote your way. The Assembly’s clerks roll for it; if it is exposed, every nation here thinks a little less of you.',v:'leaning on',base:45,xb:10,cost:{goods:25,food:10},cw:'envelopes, and a quiet corner of the cloakroom'}
 };
 const CV_KEYS=['s','b','d','m','c','r','g'];
-const CV_GAP=8*3600e3,CV_SAME=DAY,CV_NEW=3*DAY,CV_LIVE=72*3600e3,CV_RV=48*3600e3,CV_BP=7*DAY,CV_KEEP=16,CV_MAX=20,CV_LOY=12,CV_DISMISS=2;
+const CV_GAP=8*3600e3,CV_SAME=DAY,CV_NEW=3*DAY,CV_LIVE=72*3600e3,CV_RV=48*3600e3,CV_BP=7*DAY,CV_BP_MAX=12*DAY,CV_KEEP=16,CV_MAX=20,CV_LOY=12,CV_DISMISS=2;
 /* n.cvIn, the incidents already applied: at least the last CV_IN_MIN, and every one still within CV_LIVE, up to CV_IN_MAX */
 const CV_IN_MIN=60,CV_IN_MAX=1000;
 const CV_SCN=['scn-nap','scn-chat','scn-portrait','scn-double','scn-moat','scn-karaoke','scn-memoir','scn-shed','scn-diploma','scn-speech','scn-wedding','scn-homework'];
@@ -113,6 +113,12 @@ function cvNameOfK(k){return (CV_KINDS[k]||{}).n||'Covert operation';}
 
 /* ── launching ── */
 function cvLastOp(n){let t=0;for(const o of (n&&n.cov)||[])if(o.t>t)t=o.t;return t;}
+/* when the service can run its next covert operation: a full wait after the last (Sleeper Cells at gold III, the bureau's
+   tier III, let a second one wait ready) */
+function cvNextAt(n,now){return cvLastOp(n)+buGap(n);}
+/* what a launched operation adds (n the record being saved, n0 the one before, op not yet in n.cov): the bureau's tier III
+   marks it and returns words for the toast. Nothing before tier III */
+function cvOpExtra(n,n0,op,R,x,now,nm){return '';}
 function cvRetal(id,n,now){
   if(!n)return null;const me=myId(),tr=new Map(((n.mh)||[]).filter(h=>h.ok&&h.by===id).map(h=>[h.k,h.t]));
   const e=cvIndex().all.find(e=>e.by===id&&e.op.tg===me&&e.op.t>=(n.mvAt||0)&&e.op.t>(n.founded||0)&&((e.ex&&now-e.op.t<CV_RV)||(tr.has(e.key)&&now-tr.get(e.key)<CV_RV)));
@@ -130,7 +136,7 @@ function cvBlock(n,x,k,now){
   if(cvProtected(x,now))return `${x.n.name} was founded less than 3 days ago and is protected from covert operations until ${fmtDate((x.n.founded||0)+CV_NEW)}.`;
   const rv=cvRetal(x.id,n,now);
   if(!rv){
-    const last=cvLastOp(n),gap=buGap(n);if(now-last<gap)return `Your service can run one covert operation every ${buGapWords(n)}. The next is possible in ${fmtDur(last+gap-now)}.`;
+    const nx=cvNextAt(n,now);if(now<nx)return `Your service can run one covert operation every ${buGapWords(n)}. The next is possible in ${fmtDur(nx-now)}.`;
     const ht=heatOf(n,x.id,now);if(ht>=HEAT_MAX)return `Too hot: your heat with ${x.n.name} is ${ht}. It cools over the next few days; your service will touch them again below ${HEAT_MAX}.`;
   }
   const ag=agents(n,now);if(ag.r<1)return ag.next?`No agent is ready. The next one is free in ${fmtDur(ag.next)}.`:'Every agent is on home duty. Call one back on the roster.';
@@ -215,7 +221,7 @@ function cvPickBribe(x,seed,now){
 /* the record keeps 16 operations, plus unspent stolen plans; gossip and stockpiles older than 72 hours are dropped */
 function cvTrim(list,now){
   const keep=list.slice(0,CV_KEEP);
-  for(const o of list.slice(CV_KEEP))if(o.k==='b'&&o.b&&!o.u&&now-o.t<CV_BP&&keep.length<CV_MAX)keep.push(o);
+  for(const o of list.slice(CV_KEEP))if(o.k==='b'&&o.b&&!o.u&&now-o.t<CV_BP_MAX&&keep.length<CV_MAX)keep.push(o);
   return keep.map(o=>now-o.t>CV_LIVE&&(o.gs||o.st)?(({gs,st,...r})=>r)(o):o);
 }
 function cvBump(n,k,now){if(!n.tly||typeof n.tly!=='object')return;n.tlf=n.tlf||{};if(Object.keys(n.tly).length>=TALLY_MAX&&!(k in n.tly))return;n.tly[k]=(n.tly[k]||0)+1;if(!n.tlf[k])n.tlf[k]=now;}
@@ -250,10 +256,11 @@ function cvLaunch(){
     if(k!=='g')for(const y of allNations())if(!y.me&&y.id!==x.id)gw[y.id]=clamp((gw[y.id]||0)-1,-GW_MAX,GW_MAX);
     n.gw=gw;applyEffects(n,{happy:-1});n.cvEx=(n.cvEx||[]).concat(now).slice(-30);
   }
+  const xw=bt?'':cvOpExtra(n,n0,op,R,x,now,nm);
   n.cov=cvTrim([op].concat(n.cov||[]),now);
   cvBump(n,'cov',now);cvBump(n,'cov:'+k,now);if(jn)cvBump(n,'cov:joint',now);if(R.ex)cvBump(n,'cov:ex',now);else if(R.ok){cvBump(n,'cov:clean',now);if(k==='c')cvBump(n,'cov:cclean',now);}
   commit(n);S.cvShow=op.id;S.ibFresh=op.id;S.cvOpen=null;S.cvMsg='';render();setTimeout(()=>{if(S.ibFresh===op.id)S.ibFresh=null;},1500);
-  toast(bt?`${cvNameOfK(k)} against ${x.n.name}: betrayed. ${nm} was working for them.`:`${cvNameOfK(k)} against ${x.n.name}: ${R.ok?'success':'it failed'}${R.ex?`, and ${nm} was recognised`:', and nobody knows it was you'}.${clsW}${ag.up?` ${nm} reached level ${ag.up}.`:''}`);
+  toast(bt?`${cvNameOfK(k)} against ${x.n.name}: betrayed. ${nm} was working for them.`:`${cvNameOfK(k)} against ${x.n.name}: ${R.ok?'success':'it failed'}${R.ex?`, and ${nm} was recognised`:', and nobody knows it was you'}.${clsW}${ag.up?` ${nm} reached level ${ag.up}.`:''}${xw}`);
   const r=document.getElementById('cv-result');if(r&&r.scrollIntoView)try{r.scrollIntoView({block:'nearest'});}catch(e){}
 }
 
@@ -315,19 +322,25 @@ COMMIT_HOOKS.push((n,old,now)=>{
     const was=new Set((old.intel||[]).map(r=>r.t+'|'+r.tg));
     for(const r of n.intel)if(r.k==='caught'&&!was.has(r.t+'|'+r.tg))n.cvEx=(n.cvEx||[]).concat(r.t).slice(-30);
   }
-  /* a stolen blueprint is spent once the building is started */
+  /* a stolen blueprint is spent once the building is started (twice, with the Plan Room at gold III) */
   if(Array.isArray(n.cov)&&n.cov.some(o=>o.k==='b'&&o.b&&!o.u)){
-    const started=new Map();for(const c of cityList(n))for(const b of c.b||[]){const s=b.s||0;if(!started.has(b.k)||started.get(b.k)<s)started.set(b.k,s);}
-    n.cov=n.cov.map(o=>o.k==='b'&&o.b&&!o.u&&started.has(o.b)&&started.get(o.b)>=o.t&&cvRoll(o).ok?{...o,u:1}:o);
+    const uses=cvBpUses(n);
+    n.cov=n.cov.map(o=>o.k==='b'&&o.b&&!o.u&&cvBpBuilt(n,o)>=uses&&cvRoll(o).ok?{...o,u:1}:o);
   }
   return out;
 });
+/* how long stolen plans stay usable, and how many buildings each makes: 7 days and one, more with the Plan Room (the
+   bureau's tier III) */
+function cvBpMs(n){return CV_BP;}
+function cvBpUses(n){return 1;}
+/* the buildings of a stolen plan's kind started since it was stolen */
+function cvBpBuilt(n,o){let c=0;for(const cc of cityList(n))for(const b of cc.b||[])if(b.k===o.b&&(b.s||0)>=o.t)c++;return c;}
 /* building plans stolen within the last 7 days count as unlocked, once */
 function cvBlueOk(n,key){
-  if(!n||!Array.isArray(n.cov))return false;const now=Date.now();
-  return n.cov.some(o=>o.k==='b'&&o.b===key&&!o.u&&o.rg===REG.id&&now-o.t<CV_BP&&o.t>=(n.mvAt||0)&&cvRoll(o).ok);
+  if(!n||!Array.isArray(n.cov))return false;const now=Date.now(),bp=cvBpMs(n);
+  return n.cov.some(o=>o.k==='b'&&o.b===key&&!o.u&&o.rg===REG.id&&now-o.t<bp&&o.t>=(n.mvAt||0)&&cvRoll(o).ok);
 }
-function cvBlueprints(n,now){return ((n&&n.cov)||[]).filter(o=>o.k==='b'&&o.b&&BUILDINGS[o.b]&&!o.u&&o.rg===REG.id&&now-o.t<CV_BP&&o.t>=(n.mvAt||0)&&cvRoll(o).ok);}
+function cvBlueprints(n,now){const bp=cvBpMs(n);return ((n&&n.cov)||[]).filter(o=>o.k==='b'&&o.b&&BUILDINGS[o.b]&&!o.u&&o.rg===REG.id&&now-o.t<bp&&o.t>=(n.mvAt||0)&&cvRoll(o).ok);}
 
 /* saved fields: n.cov (own operations), n.cvIn (incidents already applied), n.cvEx (times caught) */
 NORM_HOOKS.push((n,d)=>{
@@ -342,7 +355,10 @@ NORM_HOOKS.push((n,d)=>{
       if(idOk(o.jn)){r.jn=o.jn;if(o.jc===1)r.jc=1;else if(Number.isInteger(o.ja)&&o.ja>=0&&o.ja<12){r.ja=o.ja;if(Number.isInteger(o.jg)&&o.jg>0)r.jg=Math.min(o.jg,9999);}}
       if(o.dbl===1){r.dbl=1;r.p=0.1;r.x=0.8;}
       if(num(o.rs)&&o.rs>=o.t)r.rs=o.rs;
-      if(o.k==='v'){r.ok=o.ok===1?1:0;r.ex=o.ex===1?1:0;r.sd=o.sd===-1?-1:1;r.np=Array.isArray(o.np)?o.np.filter(idOk).slice(0,2):[];r.rt=str(o.rt,60);}
+      /* the bureau's tier III: im an exposed agent sent straight home (Diplomatic Immunity), au a gold bar skimmed
+         (Gilders), fr an operation paid for by the Front Companies */
+      if(o.im===1)r.im=1;if(o.au===1)r.au=1;if(o.fr===1)r.fr=1;
+      if(o.k==='v'){r.ok=o.ok===1?1:0;r.ex=o.ex===1?1:0;r.sd=o.sd===-1?-1:1;r.np=Array.isArray(o.np)?o.np.filter(idOk).slice(0,3):[];r.rt=str(o.rt,60);}
       if(o.k==='s'&&CV_SCN_SET.has(o.is))r.is=o.is;
       if(o.k==='b')r.b=typeof o.b==='string'&&BUILDINGS[o.b]?o.b:'';
       if(o.k==='d'&&RES.includes(o.r)){r.r=o.r;r.a=clamp(num(o.a)?o.a:0,0,30);r.pn=str(o.pn,40);if(num(o.gn))r.gn=clamp(Math.round(o.gn),0,15);}
@@ -430,7 +446,7 @@ function cvView(now){
   const bp=cvBlueprints(n,now),t=IB_TABS.some(x=>x[0]===S.ibTab)?S.ibTab:'ops',def=ibCaptives(n,now).filter(c=>c.open).length+ibChatter(n,now).length;
   const body=t==='files'?ibFilesTab(n,now):t==='def'?ibDefTab(n,now):t==='rec'?ibRecTab(n,now):ibOpsTab(n,now);
   return `<header class="vh"><p class="eyebrow">Bureau of Intelligence</p><h1>Intelligence</h1><p>Your agents read rivals’ armies, make trouble and keep files. Every operation can succeed or fail, and can be exposed either way; heat builds with each one against the same nation.</p></header>
-  ${c3Strip(n,now)}${bp.length?`<div class="info cv-bp" style="margin-bottom:22px">Stolen plans: you may build ${list(bp.map(o=>'one '+esc(BUILDINGS[o.b].n)+' until '+fmtDate(o.t+CV_BP)))}, even though ${bp.length===1?'it is':'they are'} still locked. <button class="linkish small" data-act="go" data-v="cities">Open Cities</button></div>`:''}
+  ${c3Strip(n,now)}${bp.length?`<div class="info cv-bp" style="margin-bottom:22px">Stolen plans: you may build ${list(bp.map(o=>{const l=Math.max(1,cvBpUses(n)-cvBpBuilt(n,o));return (l===1?'one ':'two ')+esc(BUILDINGS[o.b].n)+' until '+fmtDate(o.t+cvBpMs(n));}))}, even though ${bp.length===1?'it is':'they are'} still locked. <button class="linkish small" data-act="go" data-v="cities">Open Cities</button></div>`:''}
   ${ibRosterHTML(n,now)}${ibBureauHTML(n,now)}${ibTabsHTML(t,{def})}<div class="ib-panel" id="ib-panel" role="tabpanel" aria-labelledby="ib-tab-${t}">${body}</div>`;
 }
 VIEWS_EXT.intel=now=>cvView(now);
@@ -522,10 +538,13 @@ setInterval(()=>{try{
    mole hunts (n.mh), joint operations already credited (n.cvJ) and files on other nations (n.ifl). ── */
 const AG_NAMES=['Magpie','Heron','Badger','Kestrel','Otter','Lynx','Sparrow','Fox','Raven','Weasel','Marten','Owl','Wren','Hare','Stoat','Falcon','Moth','Viper','Jackdaw','Ferret','Nightjar','Gannet','Swift','Pike','Linnet','Bittern','Curlew','Plover','Dormouse','Hedgehog','Adder','Merlin','Rook','Starling','Shrike','Tern','Lapwing','Puffin','Vole','Kingfisher'];
 const AG_SP={f:['Forger','scandals and counterfeiting',['s','c']],b:['Burglar','blueprints and sabotage',['b','d']],c:['Charmer','bribes and the Assembly',['m','v']],s:['Scout','military missions and gathering intelligence',['w','g']]};
-const AG_SPK=['f','b','c','s'],AG_XP=[0,3,8,15,25],AG_HOLD=12*3600e3,AG_HOLD_MIL=4*3600e3,AG_RANSOM=48*3600e3,AG_RANSOM_G=25,AG_LEND=8*3600e3,AG_TURN=14*DAY;
+const AG_SPK=['f','b','c','s'],AG_XP=[0,3,8,15,25,40,60],AG_HOLD=12*3600e3,AG_HOLD_MIL=4*3600e3,AG_RANSOM=48*3600e3,AG_RANSOM_G=25,AG_LEND=8*3600e3,AG_TURN=14*DAY;
 const AG_IC={f:'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',b:'M15 7a4 4 0 1 1-3.5 6L5 19v2H3v-2l6-6A4 4 0 0 1 15 7z',c:'M12 20s-7-4.3-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.7 12 20 12 20z',s:'M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'};
 function agIcon(sp){return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${AG_IC[sp]||AG_IC.s}"/></svg>`;}
-function agLv(x){let L=1;for(let i=1;i<AG_XP.length;i++)if((x|0)>=AG_XP[i])L=i+1;return L;}
+/* an agent's level from its experience: up to agTopLv, 5 (levels 6 and 7, at AG_XP's last two marks, are Legends', the
+   bureau's tier III) */
+function agTopLv(n){return 5;}
+function agLv(x,n){let L=1;for(let i=1;i<AG_XP.length;i++)if((x|0)>=AG_XP[i])L=i+1;return Math.min(L,agTopLv(n));}
 /* five codenames a slot, so no two agents share one */
 function agNameAt(n,i,g){return AG_NAMES[(i%8)*5+hash(((n&&n.seed)||'1')+':ag:'+i+':'+(g|0))%5];}
 /* the first four agents cover the four specialties; later recruits are drawn */
@@ -536,13 +555,15 @@ function agRoster(n){
   /* Headhunters (tier II): every agent has at least the line's blocks in experience */
   const hx=bb(n,'recruit','head');
   for(let i=0;i<max;i++){const s=by.get(i)||{},a={i,g:Number.isInteger(s.g)?s.g:0,x:Math.max(Number.isInteger(s.x)?s.x:0,hx),r:Number.isFinite(s.r)?s.r:0,h:s.h===1?1:0,l:s.l===1?1:0};
-    a.nm=agNameAt(n,i,a.g);a.sp=agSpAt(n,i,a.g);a.lv=agLv(a.x);out.push(a);}
+    a.nm=agNameAt(n,i,a.g);a.sp=agSpAt(n,i,a.g);a.lv=agLv(a.x,n);out.push(a);}
   return out;
 }
 const agFits=(a,k)=>!!(a&&AG_SP[a.sp]&&AG_SP[a.sp][2].includes(k));
 function agRestMs(n){return Math.round(AGENT_MS*(1-0.1*buLv(n,'school')-0.04*bb(n,'school','instr')));}
-/* experience: 1 a mission, 1 more for a success, and the training school's blue and gold blocks 1 each */
-function agGain(n,a,ok){const L=buLv(n,'school'),was=a.lv;a.x=Math.min(999,(a.x|0)+1+(ok?1:0)+(L>=3?1:0)+(L>=5?1:0));a.lv=agLv(a.x);if(a.lv>was)a.up=a.lv;}
+/* experience: 1 a mission, 1 more for a success, and the training school's blue and gold blocks 1 each (agXpPlus: more
+   from Legends, the bureau's tier III) */
+function agXpPlus(n){return 0;}
+function agGain(n,a,ok){const L=buLv(n,'school'),was=a.lv;a.x=Math.min(999,(a.x|0)+1+(ok?1:0)+(L>=3?1:0)+(L>=5?1:0)+agXpPlus(n));a.lv=agLv(a.x,n);if(a.lv>was)a.up=a.lv;}
 /* writes one agent back into n.ag, keeping only what differs from a fresh recruit */
 function agPut(n,a,now){
   now=now||Date.now();const o={i:a.i};if(a.g)o.g=a.g;if(a.x)o.x=Math.min(a.x,999);if(a.r>now)o.r=a.r;if(a.h)o.h=1;if(a.l)o.l=1;
@@ -556,6 +577,8 @@ function ibDecision(tg,key){const t=ibRec(tg);return t&&Array.isArray(t.cvC)?t.c
 /* when an agent caught on this covert operation comes home: after AG_HOLD (less with a recruitment office), at once if
    the target expels it, after AG_RANSOM if it asks a ransom, unless the ransom is paid first */
 function agHeldUntil(n,op,who){
+  /* Diplomatic Immunity (the bureau's tier III): an agent the operation marks im is sent straight home */
+  if(op.im)return op.t;
   const base=op.t+AG_HOLD*buHoldK(n);if(op.k==='v'||NPC_SET.has(op.tg))return base;
   const d=ibDecision(op.tg,cvKey(who,op));if(!d)return base;
   if(d.d==='x')return Math.max(op.t,Math.min(base,d.t));
@@ -614,7 +637,7 @@ const BU={
     req:[null,{k:['diplo']},{k:['parliament','palace','court']},{k:['diplo'],ug:2},{k:['diplo'],ug:4}]}
 };
 const BU_KEYS=Object.keys(BU),BU_TOTAL=BU_KEYS.length*5,SAFE_H=[8,7.5,7,6.5,6,5];
-function buLv(n,k,now){if(!n||!BU[k])return 0;let L=(n.bu&&n.bu[k])|0;const w=n.buw;if(w&&w.k===k&&w.x!==2&&w.d<=(now||Date.now()))L=Math.max(L,w.u|0);return clamp(L,0,5);}
+function buLv(n,k,now){if(!n||!BU[k])return 0;let L=(n.bu&&n.bu[k])|0;const w=n.buw;if(w&&w.k===k&&!w.x&&w.d<=(now||Date.now()))L=Math.max(L,w.u|0);return clamp(L,0,5);}
 function buAll(n,now){return BU_KEYS.reduce((a,k)=>a+buLv(n,k,now),0);}
 function buCost(k,i){const m=XU_MUL[i],o={};for(const r in BU[k].base)o[r]=Math.max(1,Math.round(BU[k].base[r]*m));return o;}
 function buGap(n){return SAFE_H[buLv(n,'safe')]*3600e3-10*60000*bb(n,'safe','bolt');}
@@ -660,8 +683,11 @@ function buStart(k){
 }
 function buCancel(){
   const n0=S.nation,now=Date.now();if(!n0||!n0.buw||n0.buw.d<=now)return;const n=clone(n0),w=n.buw,st=stockNow(n0,now),p=paidClean(w.p,buJobCost(w))||buJobCost(w);
-  for(const r of RES)if(p[r])st[r]=stockLimit(n,r,st[r]+p[r],st[r]);n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;delete n.buw;commit(n);render();
-  toast(`${cap1(buJobName(w,n0))} is called off, and its materials are back in the stockpile.`);
+  for(const r of RES)if(p[r])st[r]=stockLimit(n,r,st[r]+p[r],st[r]);n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
+  /* a tier III job gives its gold bars back too */
+  const g=w.x===3?bu3PaidGold(w):0;if(g>0)rareAdd(n,'gold',g);
+  delete n.buw;commit(n);render();
+  toast(g>0?`${cap1(buJobName(w,n0))} is called off. Its materials are back in the stockpile, and its ${g} gold ${g===1?'bar is':'bars are'} back too.`:`${cap1(buJobName(w,n0))} is called off, and its materials are back in the stockpile.`);
 }
 COMMIT_HOOKS.push((n,old,now)=>{buSettle(n,now||Date.now());return [];});
 /* the buildings that open a department's blocks, for the Cities page */
@@ -674,8 +700,9 @@ function buDeskOk(n){const now=Date.now();if(!n||(n.buw&&n.buw.d>now))return fal
    again (the refit BU2_REFIT_H hours). No building is needed for them. Record: n.bln {department: line}, n.bu2
    {department: 1-5}; the training job n.buw carries x 2 (u 0 and ln for the refit), n.bul likewise. Every purple and gold
    block, tier I and tier II, is worth a land credit (buCredits, beside the other land credits); n.bcr counts the ones the
-   nation has been told of. The record is shared, so other nations' pages read a target's Codebreakers. ── */
-const BU2_UG=4,BU2_UH=1.5,BU2_REFIT_H=12,BU_CR_MAX=24;
+   nation has been told of. The record is shared, so other nations' pages read a target's Codebreakers. Since tier III
+   (2026-12-16, game/parts/js/2026-12-16-bureau-tier-three.js) its purple and gold blocks pay too: BU_CR_MAX 36. ── */
+const BU2_UG=4,BU2_UH=1.5,BU2_REFIT_H=12,BU_CR_MAX=36;
 const BU2={
   safe:{n:'Safe House Network',lines:{
     bolt:{n:'Bolt-holes',s:'Your next covert operation comes 10 minutes sooner for each block, 50 minutes at gold II.'},
@@ -714,15 +741,19 @@ function bu2All(n,now){return BU2_KEYS.reduce((a,k)=>a+bu2Lv(n,k,now),0);}
 /* a tier II job's price and hours: i a block (0-4), or -1 for the refit (four times the gold block) */
 function bu2Cost(k,i){const c=buCost(k,i<0?4:i),o={};for(const r in c)o[r]=c[r]*BU2_UG;return o;}
 function bu2Hours(k,i){return i<0?BU2_REFIT_H:Math.round(XU_H[i]*BU2_UH*10)/10;}
-function buJobCost(w){return w&&w.x===2?bu2Cost(w.k,w.u>0?w.u-1:-1):buCost(w.k,w.u-1);}
+function buJobCost(w){return w&&w.x===3?bu3JobCost(w):w&&w.x===2?bu2Cost(w.k,w.u>0?w.u-1:-1):buCost(w.k,w.u-1);}
 function buJobName(w,n){
+  if(w&&w.x===3)return bu3JobName(w,n);
   if(!w||!BU[w.k])return 'a department';if(w.x!==2)return `${BU[w.k].n}, ${XU_COL[w.u-1]}`;
   if(!w.u){const L=BU2[w.k]&&BU2[w.k].lines[w.ln];return `the refit of ${BU[w.k].n}${L?' as '+L.n:''}`;}
   const ln=n?buLine(n,w.k):'',L=ln&&BU2[w.k].lines[ln];return `${L?L.n:BU2[w.k].n}, ${XU_COL[w.u-1]} II`;
 }
 /* a finished job written into the record (the save's COMMIT_HOOKS, and before a new one starts) */
 function buSettle(n,now){
-  const w=n&&n.buw;if(!w||!(w.d<=now)||!BU[w.k])return;
+  const w=n&&n.buw;if(!w||!(w.d<=now))return;
+  /* tier III (x 3), the Station Chief (k chief) among it: the bureau's tier III part */
+  if(w.x===3){bu3Settle(n,w,now);delete n.buw;return;}
+  if(!BU[w.k])return;
   if(w.x===2){const k=w.k;if(BU2[k]){
     if(!w.u){if(Object.hasOwn(BU2[k].lines,w.ln)){n.bln=Object.assign({},n.bln||{},{[k]:w.ln});n.bul={k,u:0,t:w.d,x:2,ln:w.ln};}}
     else if(buLine(n,k,now)){n.bu2=Object.assign({},n.bu2||{});n.bu2[k]=Math.max(n.bu2[k]|0,clamp(w.u|0,1,5));n.bul={k,u:n.bu2[k],t:w.d,x:2};}}}
@@ -751,6 +782,7 @@ function bu2LvText(k,ln,i){
 function bu2NowText(k,ln,b){return b?cap1(bu2LvText(k,ln,b-1))+'.':'No tier II blocks yet.';}
 /* the bell's words for a finished job, with the land credit a purple or gold block brings */
 function buDoneText(n,w){
+  if(w.x===3)return bu3DoneText(n,w);
   if(w.x===2){const L=BU2[w.k]&&(w.ln?BU2[w.k].lines[w.ln]:BU2[w.k].lines[buLine(n,w.k)]);if(!L)return `The bureau has finished work on ${BU[w.k].n}.`;
     if(!w.u)return `The bureau has refitted ${BU[w.k].n} as ${L.n}. Its five tier II blocks can begin.`;
     return `The bureau has finished ${L.n}, ${XU_COL[w.u-1]} II: ${bu2LvText(w.k,w.ln||buLine(n,w.k),w.u-1)}.${w.u>=4?' And a land credit for the map.':''}`;}
@@ -816,16 +848,21 @@ COMMIT_HOOKS.push((n,old,now)=>{
    (a roll: its next operation against you is betrayed, and yours against its service are 10 likelier for two weeks) ── */
 function ibCaptives(n,now){
   if(!n||S.mode==='local')return [];const C=Array.isArray(n.cvC)?n.cvC:[];
-  return cvAgainst(n,3).filter(e=>e.ex&&e.op.k!=='v'&&!NPC_SET.has(e.by)&&Number.isInteger(e.op.ai)&&now-e.op.t<AG_RANSOM).map(e=>{const L=ibRec(e.by),until=e.op.t+AG_HOLD*buHoldK(L||{}),d=C.find(d=>d.k===e.key)||null;return {e,d,until,open:!d&&now<until};});
+  return cvAgainst(n,3).filter(e=>e.ex&&e.op.k!=='v'&&!e.op.im&&!NPC_SET.has(e.by)&&Number.isInteger(e.op.ai)&&now-e.op.t<AG_RANSOM).map(e=>{const L=ibRec(e.by),until=e.op.t+AG_HOLD*buHoldK(L||{}),d=C.find(d=>d.k===e.key)||null;return {e,d,until,open:!d&&now<until};});
 }
+/* the bureau's tier III: whether the service by's agents cannot be turned (Diplomatic Immunity at gold III), and what a
+   turned agent adds (Defectors' Desk at gold III: it joins the captor's roster for a while) */
+function ibUnturnable(by){return false;}
+function ibTurnExtra(n,e,now){return '';}
 function ibTurnChance(n){return clamp(50+(pol(n).counterIntel?15:0)+5*agRoster(n).filter(a=>a.h).length+3*buLv(n,'listen')+2*bb(n,'listen','mole'),10,90);}
 function ibDecide(key,dk){
   const n0=S.nation,now=Date.now(),c=ibCaptives(n0,now).find(c=>c.e.key===key);if(!c||!['x','r','t'].includes(dk))return;
   if(!c.open){toast(c.d?'You have already decided.':'The agent has already been sent home.');render();return;}
+  if(dk==='t'&&ibUnturnable(c.e.by)){toast(`${c.e.bn}’s agent has diplomatic immunity and cannot be turned. Expel them or ask a ransom.`);return;}
   const e=c.e,n=clone(n0),dd={k:key,by:e.by,ai:e.op.ai|0,t:now,d:dk};if(e.op.ag)dd.ag=e.op.ag;let msg='';
   if(dk==='x'){applyEffects(n,{happy:1});cvBump(n,'cv:expel',now);msg=`${e.bn}’s agent has been expelled, to applause. Happiness +1.`;}
   else if(dk==='r'){cvBump(n,'cv:ransom',now);msg=`You have asked ${e.bn} for ${AG_RANSOM_G} goods. Their agent stays in your cells for up to two days, or until they pay.`;}
-  else if(Math.random()*100<ibTurnChance(n0)){cvBump(n,'cv:turn',now);msg=`${e.bn}’s agent has agreed to work for you, and goes home as if nothing had happened. Their next operation against you will fail, and yours against them are 10 points likelier to succeed for two weeks.`;}
+  else if(Math.random()*100<ibTurnChance(n0)){cvBump(n,'cv:turn',now);msg=`${e.bn}’s agent has agreed to work for you, and goes home as if nothing had happened. Their next operation against you will fail, and yours against them are 10 points likelier to succeed for two weeks.`+ibTurnExtra(n,e,now);}
   else{dd.d='x';dd.f=1;cvBump(n,'cv:expel',now);msg=`${e.bn}’s agent refused to be turned, and has been expelled.`;}
   n.cvC=(n.cvC||[]).concat(dd).slice(-30);commit(n);render();toast(msg);
 }
@@ -845,7 +882,8 @@ function ibPayRansom(id){
 }
 function ibToggle(i,f){
   const n0=S.nation,now=Date.now();if(!n0)return;const n=clone(n0),a=agRoster(n).find(a=>a.i===i);if(!a)return;
-  if(f==='h'){if(!a.h&&agCaught(n,a,now,myId())){toast(`${a.nm} is held abroad.`);return;}a.h=a.h?0:1;if(a.h)a.l=0;}else a.l=a.l?0:1;
+  if(f==='h'){if(!a.h&&agCaught(n,a,now,myId())){toast(`${a.nm} is held abroad.`);return;}a.h=a.h?0:1;if(a.h)a.l=0;}
+  else if(a.df){toast(`${a.nm} is a defector and works only for you.`);return;}else a.l=a.l?0:1;
   agPut(n,a,now);commit(n);render();
   toast(f==='h'?(a.h?`${a.nm} is on home duty: foreign operations against you are less likely to succeed, and likelier to be exposed.`:`${a.nm} is back on the roster.`)
     :(a.l?`${a.nm} is on loan to your allies. When one of them takes ${a.nm} on a joint operation, you share the gains and the blame.`:`${a.nm} is no longer on loan.`));
@@ -955,7 +993,7 @@ function cvSwayOk(n,now){
 function cvSwayOdds(n,a){const b=Math.min(14,a?2*(a.lv-1)+(agFits(a,'v')?6:0):0),cv=Math.min(10,2*buLv(n,'cover'))+bb(n,'cover','att');return {b,cv,p:45+b,x:40-cv};}
 function cvSwayWhy(n,now,sw){
   if(sw.why)return sw.why;
-  const last=cvLastOp(n),gap=buGap(n);if(now-last<gap)return `Your service can run one covert operation every ${buGapWords(n)}. The next is possible in ${fmtDur(last+gap-now)}.`;
+  const nx=cvNextAt(n,now);if(now<nx)return `Your service can run one covert operation every ${buGapWords(n)}. The next is possible in ${fmtDur(nx-now)}.`;
   if(!agPick(n,'v',now))return 'No agent is ready.';
   const miss=lacking(cvOpCost('v',false),stockNow(n,now));if(miss.length)return `You need ${list(miss)} more.`;
   return '';
@@ -969,13 +1007,14 @@ async function cvSway(v){
   const t=Date.now(),n=clone(n1),s2=stockNow(n1,t);for(const r of RES)s2[r]-=cost[r]||0;n.stock=roundStock(s2);n.stockAt=t;n._stockSet=true;
   const a=agRoster(n).find(q=>q.i===ag.i)||agRoster(n)[0];
   const id=(t.toString(36)+(hash((n.seed||'1')+':cv:'+t)%1296).toString(36)).slice(0,14);
-  const op={id,k:'v',tg:'@asm',tn:'the Regional Assembly',t,rg:REG.id,p:od.p/100,x:od.x/100,ai:a.i,ok:w.ok?1:0,ex:w.ex?1:0,sd:v,np:(Array.isArray(w.np)?w.np:[]).slice(0,2),rt:String(st.cur.ti||'').slice(0,60)};if(a.g)op.ag=a.g;
+  const op={id,k:'v',tg:'@asm',tn:'the Regional Assembly',t,rg:REG.id,p:od.p/100,x:od.x/100,ai:a.i,ok:w.ok?1:0,ex:w.ex?1:0,sd:v,np:(Array.isArray(w.np)?w.np:[]).slice(0,3),rt:String(st.cur.ti||'').slice(0,60)};if(a.g)op.ag=a.g;
   a.r=t+agRestMs(n);agGain(n,a,!!w.ok);agPut(n,a,t);
   if(w.ex){const sg=Math.round(3*buGwK(n)),gw={...(n.gw||{})};for(const y of allNations())if(!y.me)gw[y.id]=clamp((gw[y.id]||0)-sg,-GW_MAX,GW_MAX);n.gw=gw;applyEffects(n,{happy:-1});n.cvEx=(n.cvEx||[]).concat(t).slice(-30);op.gw=sg;}
+  const xw=cvOpExtra(n,n1,op,{ok:!!w.ok,ex:!!w.ex},null,t,a.nm);
   n.cov=cvTrim([op].concat(n.cov||[]),t);
   cvBump(n,'cov',t);cvBump(n,'cov:v',t);if(w.ex)cvBump(n,'cov:ex',t);else if(w.ok)cvBump(n,'cov:clean',t);if(w.ok)cvBump(n,'cov:sway',t);
   commit(n);S.cvShow=id;S.ibFresh=id;render();setTimeout(()=>{if(S.ibFresh===id)S.ibFresh=null;},1500);
-  toast(w.ok?`Your agents leaned on ${list(op.np.map(nameOf))}: they will vote ${v>0?'for':'against'}${w.ex?', but your agents were seen':''}.`:`The computer delegates took the envelopes and will vote as they always meant to${w.ex?', and your agents were seen':''}.`);
+  toast((w.ok?`Your agents leaned on ${list(op.np.map(nameOf))}: they will vote ${v>0?'for':'against'}${w.ex?', but your agents were seen':''}.`:`The computer delegates took the envelopes and will vote as they always meant to${w.ex?', and your agents were seen':''}.`)+xw);
 }
 
 /* the desk: whether today may ask for a covert operation, a military mission or a bureau upgrade */
@@ -989,15 +1028,21 @@ NORM_HOOKS.push((n,d)=>{
     if(Number.isInteger(a.g)&&a.g>0)o.g=Math.min(a.g,9999);if(Number.isInteger(a.x)&&a.x>0)o.x=Math.min(a.x,999);if(num(a.r)&&a.r>0)o.r=a.r;if(a.h===1)o.h=1;if(a.l===1)o.l=1;if(Object.keys(o).length>1)out.push(o);}
     if(out.length)n.ag=out;}
   if(d.bu&&typeof d.bu==='object'&&!Array.isArray(d.bu)){const o={};for(const k of BU_KEYS){const v=d.bu[k];if(Number.isInteger(v)&&v>0)o[k]=Math.min(v,5);}if(Object.keys(o).length)n.bu=o;}
-  const w=d.buw;if(w&&BU[w.k]&&num(w.s)&&num(w.d)&&w.d>w.s&&w.d-w.s<=2*DAY){
+  const w=d.buw;if(w&&(BU[w.k]||w.k==='chief')&&num(w.s)&&num(w.d)&&w.d>w.s&&w.d-w.s<=2*DAY){
+    /* tier III (x 3, the Station Chief k chief among it): the bureau's tier III part reads it */
+    if(w.x===3){const o=bu3NormJob(w);if(o)n.buw=o;}
+    else if(!BU[w.k]){}
     /* tier II (x 2): a block u 1-5 of the department's line, or the refit itself (u 0, ln the line chosen) */
-    if(w.x===2){if(BU2[w.k]&&Number.isInteger(w.u)&&w.u>=0&&w.u<=5&&(w.u>0||Object.hasOwn(BU2[w.k].lines,w.ln))){const o={k:w.k,u:w.u,s:w.s,d:w.d,x:2};if(!w.u)o.ln=w.ln;const p=paidClean(w.p,buJobCost(o));if(p)o.p=p;n.buw=o;}}
+    else if(w.x===2){if(BU2[w.k]&&Number.isInteger(w.u)&&w.u>=0&&w.u<=5&&(w.u>0||Object.hasOwn(BU2[w.k].lines,w.ln))){const o={k:w.k,u:w.u,s:w.s,d:w.d,x:2};if(!w.u)o.ln=w.ln;const p=paidClean(w.p,buJobCost(o));if(p)o.p=p;n.buw=o;}}
     else if(Number.isInteger(w.u)&&w.u>=1&&w.u<=5){const o={k:w.k,u:w.u,s:w.s,d:w.d};const p=paidClean(w.p,buCost(w.k,w.u-1));if(p)o.p=p;n.buw=o;}}
-  const l=d.bul;if(l&&BU[l.k]&&Number.isInteger(l.u)&&num(l.t)){if(l.x===2&&BU2[l.k]){n.bul={k:l.k,u:clamp(l.u,0,5),t:l.t,x:2};if(!l.u&&Object.hasOwn(BU2[l.k].lines,l.ln))n.bul.ln=l.ln;}else n.bul={k:l.k,u:clamp(l.u,1,5),t:l.t};}
+  const l=d.bul;if(l&&l.x===3&&(BU[l.k]||l.k==='chief')&&Number.isInteger(l.u)&&num(l.t)){n.bul={k:l.k,u:clamp(l.u,0,5),t:l.t,x:3};if(!l.u&&typeof l.ln==='string'&&/^[a-z]{2,8}$/.test(l.ln))n.bul.ln=l.ln;}
+  else if(l&&BU[l.k]&&Number.isInteger(l.u)&&num(l.t)){if(l.x===2&&BU2[l.k]){n.bul={k:l.k,u:clamp(l.u,0,5),t:l.t,x:2};if(!l.u&&Object.hasOwn(BU2[l.k].lines,l.ln))n.bul.ln=l.ln;}else n.bul={k:l.k,u:clamp(l.u,1,5),t:l.t};}
   /* the lines chosen and their tier II blocks, and the land credits told */
   if(d.bln&&typeof d.bln==='object'&&!Array.isArray(d.bln)){const o={},b={};for(const k of BU2_KEYS){const ln=d.bln[k];if(typeof ln!=='string'||!Object.hasOwn(BU2[k].lines,ln))continue;o[k]=ln;const v=d.bu2&&d.bu2[k];if(Number.isInteger(v)&&v>0)b[k]=Math.min(v,5);}
     if(Object.keys(o).length)n.bln=o;if(Object.keys(b).length)n.bu2=b;}
   if(Number.isInteger(d.bcr)&&d.bcr>0)n.bcr=Math.min(d.bcr,BU_CR_MAX);
+  /* tier III: its lines and blocks (n.bl3, n.bu3), the Station Chief (n.bch) and the defectors (n.agd) */
+  buT3Norm(n,d);
   if(Array.isArray(d.cvC)){const a=d.cvC.filter(x=>x&&typeof x.k==='string'&&/^[a-z0-9]{1,12}$/.test(x.k)&&idOk(x.by)&&['x','r','t'].includes(x.d)&&num(x.t)).slice(-30).map(x=>{const o={k:x.k,by:x.by,ai:Number.isInteger(x.ai)&&x.ai>=0&&x.ai<12?x.ai:0,d:x.d,t:x.t};if(Number.isInteger(x.ag)&&x.ag>0)o.ag=Math.min(x.ag,9999);if(x.pd===1)o.pd=1;if(x.f===1)o.f=1;return o;});if(a.length)n.cvC=a;}
   if(Array.isArray(d.cvJ)){const a=d.cvJ.filter(k=>typeof k==='string'&&/^[a-z0-9]{1,12}$/.test(k)).slice(-60);if(a.length)n.cvJ=a;}
   if(Array.isArray(d.mh)){const a=d.mh.filter(h=>h&&typeof h.k==='string'&&h.k.length>0&&h.k.length<=12&&num(h.t)).slice(-30).map(h=>{const o={k:h.k,t:h.t,ok:h.ok===1?1:0};if(idOk(h.by))o.by=h.by;if(typeof h.bn==='string')o.bn=h.bn.slice(0,40);return o;});if(a.length)n.mh=a;}
@@ -1006,25 +1051,44 @@ NORM_HOOKS.push((n,d)=>{
 
 /* ── the page: the roster, the bureau's departments, and four tabs ── */
 function ibRosterHTML(n,now){
-  const R=agRoster(n),me=myId(),pl=alliesOf(me).some(id=>{const y=findNation(id);return y&&!y.npc;}),last=cvLastOp(n),wait=Math.max(0,last+buGap(n)-now),young=(n.founded||0)>now-CV_NEW,ch=ibChatter(n,now),L=buLv(n,'listen',now);
+  const R=agRoster(n),me=myId(),pl=alliesOf(me).some(id=>{const y=findNation(id);return y&&!y.npc;}),wait=Math.max(0,cvNextAt(n,now)-now),young=(n.founded||0)>now-CV_NEW,ch=ibChatter(n,now),L=buLv(n,'listen',now),top=agTopLv(n);
   const cards=R.map(a=>{
-    const s=agStatus(n,a,now),pct=a.lv>=AG_XP.length?100:Math.round(clamp((a.x-AG_XP[a.lv-1])/(AG_XP[a.lv]-AG_XP[a.lv-1]),0,1)*100);let btns='';
+    const s=agStatus(n,a,now),pct=a.lv>=top?100:Math.round(clamp((a.x-AG_XP[a.lv-1])/(AG_XP[a.lv]-AG_XP[a.lv-1]),0,1)*100);let btns='';
     if(s.k==='held'&&s.c&&!s.c.mil){const d=ibDecision(s.c.op.tg,cvKey(me,s.c.op));if(d&&d.d==='r'&&!s.c.op.rs)btns+=`<button type="button" class="btn ghost sm" data-act="ib-ransom" data-id="${esc(s.c.op.id)}">Pay ${AG_RANSOM_G} goods ransom</button>`;}
     if(s.k!=='held')btns+=`<button type="button" class="linkish small" data-act="ib-home" data-i="${a.i}" aria-pressed="${!!a.h}">${a.h?'Back to the roster':'Home duty'}</button>`;
-    if(pl&&s.k!=='held'&&!a.h)btns+=`<button type="button" class="linkish small" data-act="ib-lend" data-i="${a.i}" aria-pressed="${!!a.l}">${a.l?'Stop lending':'Lend to allies'}</button>`;
-    return `<li class="ib-ag is-${s.k}"><span class="ib-ag-ic sp-${a.sp}">${agIcon(a.sp)}</span><div class="ib-ag-b"><p class="ib-ag-n"><b>${esc(a.nm)}</b><span class="ib-lv">Level ${a.lv}</span></p><p class="ib-ag-sp" title="${esc(AG_SP[a.sp][0]+': better at '+AG_SP[a.sp][1])}">${esc(AG_SP[a.sp][0])}</p>
-      <span class="ib-xp" role="img" aria-label="${esc(a.lv>=AG_XP.length?'Top level':`${a.x} experience; level ${a.lv+1} at ${AG_XP[a.lv]}`)}"><i style="width:${pct}%"></i></span><p class="ib-ag-st">${esc(s.txt)}</p>${btns?`<div class="ib-ag-a">${btns}</div>`:''}</div></li>`;}).join('');
+    if(pl&&s.k!=='held'&&!a.h&&!a.df)btns+=`<button type="button" class="linkish small" data-act="ib-lend" data-i="${a.i}" aria-pressed="${!!a.l}">${a.l?'Stop lending':'Lend to allies'}</button>`;
+    btns+=agCardBtns(n,a,now,s);
+    return `<li class="ib-ag is-${s.k}"><span class="ib-ag-ic sp-${a.sp}">${agIcon(a.sp)}</span><div class="ib-ag-b"><p class="ib-ag-n"><b>${esc(a.nm)}</b><span class="ib-lv">Level ${a.lv}</span></p><p class="ib-ag-sp" title="${esc(AG_SP[a.sp][0]+': better at '+AG_SP[a.sp][1])}">${esc(AG_SP[a.sp][0])}</p>${agCardTags(n,a,now)}
+      <span class="ib-xp" role="img" aria-label="${esc(a.lv>=top?'Top level':`${a.x} experience; level ${a.lv+1} at ${AG_XP[a.lv]}`)}"><i style="width:${pct}%"></i></span><p class="ib-ag-st">${esc(s.txt)}</p>${btns?`<div class="ib-ag-a">${btns}</div>`:''}</div></li>`;}).join('');
   const chat=ch.length?`<button type="button" class="ib-pill warn" data-act="ib-tab" data-t="def">${esc(L?`Chatter: ${ch[0].nm}`:'Chatter: a foreign service')}</button>`:'';
-  return `<section class="ib-roster" aria-labelledby="ib-roster-h"><div class="ib-rh"><h2 class="lbl-h" id="ib-roster-h">Your agents</h2><span class="ib-next">Next covert operation: <b>${young?`from ${esc(fmtDate((n.founded||0)+CV_NEW))}`:wait?`in ${esc(fmtDur(wait))}`:'ready'}</b></span>${chat}</div><ul class="ib-ags">${cards}</ul></section>`;
+  return `<section class="ib-roster" aria-labelledby="ib-roster-h"><div class="ib-rh"><h2 class="lbl-h" id="ib-roster-h">Your agents</h2><span class="ib-next">Next covert operation: <b>${young?`from ${esc(fmtDate((n.founded||0)+CV_NEW))}`:wait?`in ${esc(fmtDur(wait))}`:esc(cvReadyWords(n,now))}</b></span>${chat}</div><ul class="ib-ags">${cards}</ul></section>`;
 }
+/* the bureau's tier III on the roster: tags on an agent's card (a defector, the Station Chief), its buttons, and the
+   words for an operation that is ready (Sleeper Cells: a second one banked). Nothing before tier III */
+function agCardTags(n,a,now){return '';}
+function agCardBtns(n,a,now,s){return '';}
+function cvReadyWords(n,now){return 'ready';}
+/* the bureau's tier III, which game/parts/js/2026-12-16-bureau-tier-three.js fills in: the saved fields it keeps, a
+   department's row once its tier II is complete ('' for the tier II row), words for the panel's count, its intro and the
+   pills, and the Station Chief's row below the departments */
+function buT3Norm(n,d){}
+function buT3Row(n,k,now,w,ic){return '';}
+function buT3Count(n,now){return '';}
+function buT3Intro(n,now){return '';}
+function buT3Pills(n,now){return [];}
+function buT3Foot(n,now,w){return '';}
+/* lines for 'Your defences' (the Cipher Room, the Field Network) */
+function buT3Def(n,now){return [];}
 function ibBureauHTML(n,now){
   const w=n.buw&&n.buw.d>now?n.buw:null,have=buAll(n,now),have2=bu2All(n,now),open=S.ibBuOpen!=null?S.ibBuOpen:false,cr=buCredits(n);
   const sum=BU_KEYS.map(k=>[k,buLv(n,k,now)]).filter(([,L])=>L).map(([k,L])=>`${BU[k].n}: ${buNowText(n,k,L).replace(/\.$/,'')}`);
   for(const k of BU2_KEYS){const ln=buLine(n,k,now),b=bu2Lv(n,k,now);if(ln)sum.push(`${BU2[k].lines[ln].n}${b?`, ${b} of 5 tier II`:''}`);}
+  sum.push(...buT3Pills(n,now));
   const crTag=i=>i>=3?' · +1 land credit':'';
   const rows=BU_KEYS.map(k=>{
     const U=BU[k],L=buLv(n,k,now),wip=w&&w.k===k,T2=BU2[k]&&L>=5,ln=T2?buLine(n,k,now):'',b=ln?bu2Lv(n,k,now):0,refit=wip&&w.x===2&&!w.u;
     const ic=`<span class="xu-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${U.ic}"/></svg></span>`;
+    if(ln&&b>=5){const r3=buT3Row(n,k,now,w,ic);if(r3)return r3;}
     if(!T2){
       const nx=L<5?L:-1,q=nx>=0?U.req[nx]:null,hv=q?xuHave(n,q,now):{},why=nx>=0?buWhy(n,k,now):'';
       const blocks=Array.from({length:5},(_,i)=>`<i class="ugb-${XU_COL[i]}${i<L?' on':wip&&i===L?' wip':''}"></i>`).join('');
@@ -1052,13 +1116,15 @@ function ibBureauHTML(n,now){
     else body='<p class="xu-next">Every block fitted, tier II too.</p>';
     return `<li class="xu-row${ln?' xu-t2':''}${b>=5?' done':''}" data-k="${k}">${ic}<div class="xu-b">${head}${now1}${body}</div></li>`;}).join('');
   const ws=w?`<div class="xu-ws"><div class="xu-ws-t"><span><b>In training:</b> ${esc(buJobName(w,n))}</span><b>${esc(fmtDur(w.d-now))}</b></div><span class="bar exp-bar"><i style="width:${clamp((now-w.s)/(w.d-w.s)*100,0,100).toFixed(1)}%"></i></span><div class="xu-ws-f"><span class="hint">One department at a time.</span><button type="button" class="linkish small" data-act="ib-upc">Cancel</button></div></div>`:'';
-  return `<details class="xu ib-bu" id="ib-bu"${open?' open':''}><summary><span class="eyebrow">The bureau’s departments</span><span class="xp-ot">${have} of ${BU_TOTAL} blocks${have2?` · ${have2} tier II`:''}${w?' · one in training':''}</span></summary>
-    <p class="xu-intro">Six departments of five blocks. The first block is open to everyone; better ones need the right buildings in your cities. Every purple and gold block is worth a land credit${cr?` (${cr} so far)`:''}, and a department with all five can be refitted to tier II.</p>
-    ${sum.length?`<div class="xp-pills">${sum.map(t=>xpPill(esc(t),'rew')).join('')}</div>`:''}${ws}<ul class="xu-list">${rows}</ul></details>`;
+  return `<details class="xu ib-bu" id="ib-bu"${open?' open':''}><summary><span class="eyebrow">The bureau’s departments</span><span class="xp-ot">${have} of ${BU_TOTAL} blocks${have2?` · ${have2} tier II`:''}${buT3Count(n,now)}${w?' · one in training':''}</span></summary>
+    <p class="xu-intro">Six departments of five blocks. The first block is open to everyone; better ones need the right buildings in your cities. Every purple and gold block is worth a land credit${cr?` (${cr} so far)`:''}, and a department with all five can be refitted to tier II.${buT3Intro(n,now)}</p>
+    ${sum.length?`<div class="xp-pills">${sum.map(t=>xpPill(esc(t),'rew')).join('')}</div>`:''}${ws}<ul class="xu-list">${rows}</ul>${buT3Foot(n,now,w)}</details>`;
 }
 const IB_TABS=[['ops','Operations'],['files','Files'],['def','Defence'],['rec','Record']];
 function ibTabsHTML(t,badge){return `<div class="ib-tabs" role="tablist" aria-label="Intelligence">${IB_TABS.map(([k,l])=>`<button type="button" role="tab" class="ib-tab" id="ib-tab-${k}" data-act="ib-tab" data-t="${k}" aria-selected="${t===k}" aria-controls="ib-panel"${t===k?'':' tabindex="-1"'}>${l}${badge[k]?`<span class="ib-badge" aria-label="${badge[k]} to look at">${badge[k]}</span>`:''}</button>`).join('')}</div>`;}
-function ibOddsDL(p,x,cost){return `<dl class="mp-dl cv-odds"><div><dt>Chance of success</dt><dd><span class="ib-ob" aria-hidden="true"><i style="width:${p}%"></i></span>${p}%</dd></div><div><dt>Chance of being exposed</dt><dd><span class="ib-ob x" aria-hidden="true"><i style="width:${x}%"></i></span>${x}%</dd></div><div><dt>Cost</dt><dd>${esc(costText(cost))}, and an agent</dd></div></dl>`;}
+function ibOddsDL(p,x,cost){return `<dl class="mp-dl cv-odds"><div><dt>Chance of success</dt><dd><span class="ib-ob" aria-hidden="true"><i style="width:${p}%"></i></span>${p}%</dd></div><div><dt>Chance of being exposed</dt><dd><span class="ib-ob x" aria-hidden="true"><i style="width:${x}%"></i></span>${x}%</dd></div><div><dt>Cost</dt><dd>${esc(costText(cost)||cvFreeWords())}, and an agent</dd></div></dl>`;}
+/* the words for an operation that costs no materials (Front Companies at gold III, the bureau's tier III) */
+function cvFreeWords(){return 'No materials';}
 function ibOpsTab(n,now){
   const ts=cvTargetsOf(now),sw=cvSwayOk(n,now),asmOn=sw.why!=='local',asm=S.cvTg==='@asm'&&asmOn,me=myId();
   let sel=null;if(!asm){sel=ts.find(x=>x.id===S.cvTg&&!cvProtected(x,now))||ts.find(x=>cvRetal(x.id,n,now))||ts.find(x=>!cvProtected(x,now))||null;if(sel)S.cvTg=sel.id;}
@@ -1071,7 +1137,7 @@ function ibOpsTab(n,now){
   const tgH=ts.length||asmOn?`<div class="field cv-field"><label class="lbl-h" for="cv-tg">Target</label><select class="input" id="cv-tg">${opts}</select></div>`:'<p class="muted">There is nobody else in the region to spy on.</p>';
   const ht=sel?heatOf(n,sel.id,now):0;
   const heatH=sel?`<div class="ib-heat"><span>Heat with ${esc(sel.n.name)}</span><span class="ib-hbar" role="img" aria-label="Heat ${ht} of ${HEAT_MAX}"><i class="${ht>=HEAT_MAX?'hot':ht>=60?'warm':''}" style="width:${Math.min(100,ht)}%"></i></span><b>${ht}</b></div>`:'';
-  const kn=q=>q==='w'?'Military mission':CV_KINDS[q].n,kc=q=>q==='w'?'A d20, no cost':costText(cvOpCost(q,q!=='v'&&!!rv));
+  const kn=q=>q==='w'?'Military mission':CV_KINDS[q].n,kc=q=>q==='w'?'A d20, no cost':costText(cvOpCost(q,q!=='v'&&!!rv))||cvFreeWords();
   const kindsH=`<p class="lbl-h" id="cv-k-l" style="margin-top:16px">Operation</p><div class="cv-kinds" role="group" aria-labelledby="cv-k-l">${kinds.map(q=>`<button type="button" class="cv-k" data-act="cv-k" data-k="${q}" aria-pressed="${q===k}"><b>${esc(kn(q))}</b><span>${esc(kc(q))}</span></button>`).join('')}</div>`;
   const auto=S.ibAg==null||S.ibAg==='';
   const chips=`<p class="lbl-h" style="margin-top:16px">Agent</p><div class="ib-chips" role="group" aria-label="Agent"><button type="button" class="ib-chip" data-act="ib-ag" data-i="" aria-pressed="${auto}">Best for the job${auto&&ag?`: ${esc(ag.nm)}`:''}</button>${R.map(a=>{const f=agFreeAt(n,a,now,me)<=now,fit=agFits(a,k);return `<button type="button" class="ib-chip sp-${a.sp}${fit?' fit':''}" data-act="ib-ag" data-i="${a.i}" aria-pressed="${!auto&&+S.ibAg===a.i}"${f?'':' disabled'} title="${esc(AG_SP[a.sp][0]+', level '+a.lv+(fit?', suited to this':'')+(f?'':', not ready'))}">${agIcon(a.sp)}<span>${esc(a.nm)}</span><small>${a.lv}${fit?' ★':''}</small></button>`;}).join('')}</div>`;
@@ -1146,11 +1212,12 @@ function ibDefTab(n,now){
   if(P.counterIntel)def.push(['Counter-Intelligence Bureau','−15 success, +15 exposure']);if(P.surveillance)def.push(['Mass surveillance','−5 success, +5 exposure']);
   const s0=bldSpy(me,0),s1=bldSpy(me,1);if(s0)def.push(['Secret Police Headquarters',`−${Math.abs(s0)} success`]);if(s1)def.push(['Free Press Tower',`+${Math.abs(s1)} exposure`]);
   if(gs)def.push([`${G.length} ${G.length===1?'agent':'agents'} on home duty`,`−${gs} success, +${gs} exposure`]);if(L>1)def.push(['Listening post',`+${3*(L-1)} exposure`]);
+  def.push(...buT3Def(n,now));
   const defH=`<section class="dip-sec"><h2 class="h2">Your defences</h2><div class="spy-card"><p class="hint">What a foreign operation against you is up against, besides your safety.</p>${def.length?`<dl class="mp-dl">${def.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`:'<p class="muted" style="margin-top:8px">Nothing yet. Put agents on home duty on the roster above, pass a Counter-Intelligence Bureau, or build a listening post at the bureau.</p>'}</div></section>`;
   const C=ibCaptives(n,now);
   const capH=C.length?`<section class="dip-sec"><h2 class="h2">Captured agents</h2><ul class="ib-caps">${C.map(c=>{const e=c.e,L2=ibRec(e.by),nm=L2?agNameAt(L2,e.op.ai|0,e.op.ag|0):'An agent';
       const st=c.d?(c.d.d==='x'?(c.d.f?'Refused to be turned, and was expelled.':'Expelled.'):c.d.d==='r'?(c.d.pd?`Ransom paid: ${AG_RANSOM_G} goods.`:`Held for a ransom of ${AG_RANSOM_G} goods until ${fmtTime(e.op.t+AG_RANSOM)}${dayTail(e.op.t+AG_RANSOM,now)}.`):'Turned, and sent home as if nothing had happened.'):c.open?`In your cells until ${fmtTime(c.until)}${dayTail(c.until,now)}. Decide before then.`:'Sent home.';
-      const act=c.open?`<div class="ib-cap-a"><button class="btn ghost sm" data-act="ib-cap" data-k="${esc(e.key)}" data-d="x">Expel</button><button class="btn ghost sm" data-act="ib-cap" data-k="${esc(e.key)}" data-d="r">Ask a ransom</button><button class="btn sm" data-act="ib-cap" data-k="${esc(e.key)}" data-d="t">Try to turn them, ${ibTurnChance(n)}%</button></div>`:'';
+      const act=c.open?`<div class="ib-cap-a"><button class="btn ghost sm" data-act="ib-cap" data-k="${esc(e.key)}" data-d="x">Expel</button><button class="btn ghost sm" data-act="ib-cap" data-k="${esc(e.key)}" data-d="r">Ask a ransom</button>${ibUnturnable(e.by)?'<button class="btn sm" disabled title="Their agents have diplomatic immunity">Cannot be turned</button>':`<button class="btn sm" data-act="ib-cap" data-k="${esc(e.key)}" data-d="t">Try to turn them, ${ibTurnChance(n)}%</button>`}</div>`:'';
       return `<li class="ib-cap${c.open?' open':''}"><p><b>${esc(nm)}</b>, ${esc(cvAn(e.bd))} ${esc(e.bd)} agent, caught ${esc(cvVerbYou(e.op.k))} ${esc(rel(e.op.t))}.</p><p class="hint">${esc(st)}</p>${act}</li>`;}).join('')}</ul>
     <p class="hint">Expel: they go home now, and your people cheer (happiness +1). Ransom: they stay up to two days unless their service pays ${AG_RANSOM_G} goods, which come to you. Turn: if they agree, they go home as a double agent; their next operation against you fails, and yours against their service are 10 points likelier for two weeks. If they refuse, they are expelled.</p></section>`:'';
   const ch=ibChatter(n,now);
@@ -1179,8 +1246,8 @@ function ibRecTab(n,now){
 /* the bell: a department finished, an agent in your cells, a ransom asked for one of yours, chatter */
 NOTIF_SOURCES.push((n,now)=>{
   if(!n||n.npc||!n.name)return [];const out=[],me=myId(),w=n.buw,l=n.bul;
-  if(w&&w.d<=now&&now-w.d<3*DAY&&BU[w.k])out.push({t:w.d,k:'cov',kl:'Intelligence',txt:buDoneText(n,w),go:'intel'});
-  else if(l&&BU[l.k]&&now-l.t<3*DAY&&now>=l.t)out.push({t:l.t,k:'cov',kl:'Intelligence',txt:buDoneText(n,l),go:'intel'});
+  if(w&&w.d<=now&&now-w.d<3*DAY&&(BU[w.k]||w.x===3))out.push({t:w.d,k:'cov',kl:'Intelligence',txt:buDoneText(n,w),go:'intel'});
+  else if(l&&(BU[l.k]||l.x===3)&&now-l.t<3*DAY&&now>=l.t)out.push({t:l.t,k:'cov',kl:'Intelligence',txt:buDoneText(n,l),go:'intel'});
   for(const c of ibCaptives(n,now))if(c.open)out.push({t:c.e.op.t,k:'cov',kl:'Intelligence',txt:`${cap1(cvAn(c.e.bd))} ${c.e.bd} agent is in your cells. Expel them, ask a ransom or try to turn them, by ${fmtTime(c.until)}.`,go:'intel'});
   for(const a of agRoster(n)){const c=agCaught(n,a,now,me);if(!c||c.mil)continue;const d=ibDecision(c.op.tg,cvKey(me,c.op));if(d&&d.d==='r'&&!c.op.rs)out.push({t:d.t,k:'cov',kl:'Intelligence',txt:`${c.op.tn} asks ${AG_RANSOM_G} goods for ${a.nm}. Pay it on the Intelligence page, or they hold your agent until ${fmtTime(c.u)}.`,go:'intel'});}
   const L=buLv(n,'listen',now);for(const c of ibChatter(n,now))out.push({t:c.t,k:'cov',kl:'Intelligence',txt:L?`Chatter: ${c.nm}’s service has been busy around you.`:'Chatter: a foreign service has been busy around you.',go:'intel'});
@@ -1202,7 +1269,7 @@ HELP_EXT.push({k:'bureau',t:'The Bureau of Intelligence',body:n=>`<p><b>Agents.<
   <p><b>Defence.</b> Agents on home duty make foreign operations less likely to succeed and likelier to be exposed. A foreign agent exposed against you is yours to decide on: expel, ask a ransom of ${AG_RANSOM_G} goods, or try to turn them into a double agent. A mole hunt traces an anonymous operation (and gives you the right to retaliate) or searches your own service for a double agent. Chatter warns when a rival’s unnoticed operations against you add up; a listening post names them.</p>
   <p><b>Files and the Most Wanted board.</b> Military dossiers, bribed ministers and gathered intelligence go into a file on each nation, with the date. The Record tab shows the region’s most-caught spymasters this week.</p>
   <p><b>Tier II.</b> A department with all five blocks can be refitted to tier II as one of two lines; the choice is for good. The refit costs four times its gold block and takes ${BU2_REFIT_H} hours, and five more blocks follow (grey II to gold II), each four times its tier I block and half as long again, with no building needed. Each adds a little: ${esc(BU2_KEYS.map(k=>BU[k].n+' becomes '+BU2[k].n+' ('+Object.values(BU2[k].lines).map(L=>L.n).join(' or ')+')').join('; '))}.</p>
-  <p><b>Land credits.</b> Every purple and gold block of the bureau, tier I and tier II, is worth a land credit: two for each department at gold, four at gold II, ${BU_CR_MAX} in all. Blocks fitted before this rule were paid at once.</p>`});
+  <p><b>Land credits.</b> Every purple and gold block of the bureau, tier I and tier II, is worth a land credit: two for each department at gold, four at gold II, six at gold III, ${BU_CR_MAX} in all. Blocks fitted before this rule were paid at once.</p>`});
 
 /* achievements */
 UNLOCKS['t-handler']={k:'title',n:'the Handler',src:'ach'};

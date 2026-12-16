@@ -522,6 +522,24 @@ export function asjAt(n, lastSave) {
   const j = n && n.asj, t = j && typeof j === 'object' && !Array.isArray(j) && Number.isFinite(j.t) && j.t > 0 ? j.t : 0;
   return t && lastSave > 0 ? Math.min(t, lastSave) : t;
 }
+/* the bureau's tier III (2026-12-16, game/parts/js/2026-12-16-bureau-tier-three.js), as a sway reads it: the Consular
+   Service's Honorary Consuls blocks (0-5, a job whose time is up counting) and whether it has a Station Chief. Kept beside
+   the Assembly record (sx), not in it, so the engine never sees it */
+export function swayBureau(n, now) {
+  const L = n && typeof n.bl3 === 'object' && n.bl3 ? n.bl3 : {}, B = n && typeof n.bu3 === 'object' && n.bu3 ? n.bu3 : {}, w = n && n.buw;
+  const due = !!(w && typeof w === 'object' && w.x === 3 && Number(w.d) <= now);
+  const consul = L.cover === 'consul' || (due && w.k === 'cover' && w.u === 0 && w.ln === 'consul');
+  let c = consul && Number.isInteger(B.cover) ? B.cover : 0, chief = B.chief === 1;
+  if (due && consul && w.k === 'cover' && Number.isInteger(w.u)) c = Math.max(c, w.u);
+  if (due && w.k === 'chief') chief = true;
+  return { c: Math.max(0, Math.min(5, c)), chief };
+}
+/* what a sway may take from it: 2 more on the bonus's cap a block of Honorary Consuls and 4 for a Station Chief, and a
+   third computer nation at gold III */
+export function swayExtra(sx) {
+  const c = sx && Number.isInteger(sx.c) ? Math.max(0, Math.min(5, sx.c)) : 0;
+  return { b: 2 * c + (sx && sx.chief ? 4 : 0), k: c >= 5 ? 3 : 2 };
+}
 /* one nation's Assembly record. standing: an account that is not banned, disabled, hidden or removed; linked: a
    Registered Nation (a linked sign-in). A member is a Registered Nation in good standing, or a guest in good standing
    that has answered the Assembly's summons (asjAt) */
@@ -533,7 +551,7 @@ function civicRecord(reg, saved, account, actor, standing, hidden, linked) {
   // Never import political decisions from a legacy, player-writable JSON record. lastSave, the server's time of its
   // last save, tells an absent member (game/edictum.html asmAbsentAt). hal, the nation's gifts to the region's Hall of
   // Edicts, only tells the engine whether the hall is open (one more resolution in the rulebook, asmBookMax)
-  return { id: saved.id, n: { name: saved.get('name'), reg, founded: born, s: savedStats(n), flag: n.flag || {}, civicAffinity: cabinetAffinity(n), gw: n.gw || {}, civicAt: valid ? Math.max(born + DAY, joined) : 0, ...(valid && !linked ? { gu: 1 } : {}), lastSave, asm: a, ...(n.hal && typeof n.hal === 'object' ? { hal: n.hal } : {}), ...awayOf(n) }, generation, hidden };
+  return { id: saved.id, sx: swayBureau(n, Date.now()), n: { name: saved.get('name'), reg, founded: born, s: savedStats(n), flag: n.flag || {}, civicAffinity: cabinetAffinity(n), gw: n.gw || {}, civicAt: valid ? Math.max(born + DAY, joined) : 0, ...(valid && !linked ? { gu: 1 } : {}), lastSave, asm: a, ...(n.hal && typeof n.hal === 'object' ? { hal: n.hal } : {}), ...awayOf(n) }, generation, hidden };
 }
 
 /* the region's records as stored: every nation in it (dormant ones too: their endorsements and the computer
@@ -1054,9 +1072,12 @@ async function assemblyTx(db, who, d, systemNow, fresh) {
          The result stays in the member's record (a.w), which the count reads; one sway a member a vote */
       if (![-1, 1].includes(d.vote) || d.cycle !== ctx.c || !st.cur || d.key !== st.cur.k) refuse('vote_closed', 'This vote has closed or changed. Refresh the Assembly.');
       if (a.w && a.w.c === ctx.c && a.w.k === st.cur.k) refuse('sway_used', 'Your agents have already leaned on this vote.');
-      const np = ctx.engine.swayPick(st.cur, ctx.c, now, d.vote);
+      /* the bureau's tier III (swayExtra): Honorary Consuls and a Station Chief raise the bonus's cap, and Honorary Consuls
+         at gold III reach a third computer nation */
+      const sx = swayExtra(mine && mine.sx);
+      const np = ctx.engine.swayPick(st.cur, ctx.c, now, d.vote, sx.k);
       if (!np.length) refuse('sway_none', 'Every computer nation has voted already, or already means to vote your way.');
-      const bonus = Number.isInteger(d.bonus) ? Math.max(0, Math.min(14, d.bonus)) : 0, cover = Number.isInteger(d.cover) ? Math.max(0, Math.min(10, d.cover)) : 0;
+      const bonus = Number.isInteger(d.bonus) ? Math.max(0, Math.min(14 + sx.b, d.bonus)) : 0, cover = Number.isInteger(d.cover) ? Math.max(0, Math.min(10, d.cover)) : 0;
       const ok = Math.random() < (45 + bonus) / 100, ex = Math.random() < (40 - cover) / 100;
       a.w = { c: ctx.c, k: st.cur.k, v: d.vote, t: now, ok: ok ? 1 : 0, ex: ex ? 1 : 0, np: ok ? np : [] };
     } else if (op === 'resign') { a.o = now; a.ox = text(d.reason, 100); delete a.a;
