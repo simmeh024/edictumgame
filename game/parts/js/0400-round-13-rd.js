@@ -1021,7 +1021,7 @@ function drawMap(cv,P){
   const pick=kind==='found'?cellOf(S.draft&&S.draft.loc):(kind==='main'&&S.nation&&cellOf(S.nation.loc)<0&&S.mapPick!=null?S.mapPick:-1);
   if(pick>=0){const [px,py]=scr(pick);drawPin(g,px,py,col);}
   if(kind==='main'&&S.nation&&!S.mpMode&&cellOf(S.nation.loc)>=0)sitePinsDraw(g,T,scr,off,col,s);
-  if(kind!=='found'&&kind!=='atlas')for(const r of activeSurveys()){const [px,py]=scr(r.c);if(off(px,py))continue;g.beginPath();g.arc(px,py,7,0,Math.PI*2);g.moveTo(px-13,py);g.lineTo(px-4,py);g.moveTo(px+4,py);g.lineTo(px+13,py);g.moveTo(px,py-13);g.lineTo(px,py-4);g.moveTo(px,py+4);g.lineTo(px,py+13);g.strokeStyle=col.stamp;g.lineWidth=2;g.stroke();}
+  if(kind!=='found'&&kind!=='atlas')for(const r of activeSurveys(T)){const [px,py]=scr(r.c);if(off(px,py))continue;g.beginPath();g.arc(px,py,7,0,Math.PI*2);g.moveTo(px-13,py);g.lineTo(px-4,py);g.moveTo(px+4,py);g.lineTo(px+13,py);g.moveTo(px,py-13);g.lineTo(px,py-4);g.moveTo(px,py+4);g.lineTo(px,py+13);g.strokeStyle=col.stamp;g.lineWidth=2;g.stroke();}
   if(kind==='main'&&!P)svcDraw(g,scr,off,col,s);
   if(kind==='main'&&S.mapMig)drawMigration(g,T,scr,col,s);
   M.scr=scr;M.off=off;ML('screen');
