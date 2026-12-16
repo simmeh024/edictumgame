@@ -12,6 +12,19 @@ import { warLetter } from '../functions/mail-core.js';
 import { gameSource } from '../game/source.mjs';
 
 const src = gameSource();
+test('conquests remain ownership records past 400, including after loading', () => {
+  const dedupe = vm.runInNewContext('(' + fn('dedupeConq') + ')');
+  const entries = Array.from({ length: 405 }, (_, c) => ({ c, t: c + 1, d: 'defender', s2: 'seal' }));
+  const kept = dedupe(entries);
+  assert.equal(kept.length, 405);
+  assert.equal(kept[0].c, 0, 'the oldest conquest still owns its hex');
+  const line = src.match(/  const conq=d\.cv===MAP_VER[^\n]+/)[0];
+  const load = new Function('d', 'MAP_VER', 'MAP', 'NPC_SET', line + '\nreturn conq;');
+  const loaded = load({ cv: 6, conq: kept }, 6, { N: 1000 }, new Set());
+  assert.equal(loaded.length, 405, 'normalizing a saved nation keeps all conquests');
+  assert.deepEqual(loaded[0], entries[0]);
+  assert.equal(dedupe([...entries, { c: 0, t: 1000 }]).length, 405, 'a later event for the same hex replaces the old one');
+});
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, `source has ${a} … ${b}`); return src.slice(i, j); };
 const line = k => { const i = src.indexOf('\n' + k) + 1; assert.ok(i > 0, `source has ${k}`); return src.slice(i, src.indexOf('\n', i)); };
 const vars = s => s.replace(/^const /gm, 'var ').replace(/^let /gm, 'var ');
