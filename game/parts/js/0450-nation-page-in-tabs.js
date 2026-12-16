@@ -1529,7 +1529,8 @@ function potentiaStanding(x,all,now,snapshot){
   return {level,rank,n,name:band[0],color:band[1]};
 }
 function potentiaBadge(x,all,now,snapshot){
-  const data=snapshot||potentiaSnapshot(all,now),p=potentiaStanding(x,all,now,data),parts=data.parts.get(x.id),detail=Object.entries(parts).map(([k,v])=>k+' '+Math.round(v*8)).join(' · ');
+  /* the Military part grows with the brigades, so a classified army keeps it to itself (bug VIT-P7R4W) */
+  const data=snapshot||potentiaSnapshot(all,now),p=potentiaStanding(x,all,now,data),parts=data.parts.get(x.id),detail=Object.entries(parts).map(([k,v])=>k==='Military'&&armyHid(x,now)?'Military classified':k+' '+Math.round(v*8)).join(' · ');
   const title=`Potentia ${p.level} — ${p.name}. Rank ${p.rank} of ${p.n} in ${REGION}. ${detail}.`;
   return `<span class="potentia-badge" style="--potentia:${p.color}" title="${esc(title)}" aria-label="${esc(title)}">Potentia <b>${p.level}</b> <span>${p.name}</span></span>`;
 }
@@ -1584,17 +1585,22 @@ function armyCensusMath(n){
 function censusView(now){
   const all=allNations(),sel=S.censusKey,me=all.find(x=>x.me),N=all.length;
   const power=potentiaSnapshot(all,now),value=(k,x)=>k==='potentia'?power.scores.get(x.id):statVal(k,x,now);
+  /* a classified army (armyHid, bug VIT-P7R4W) has no figure and no rank: the Army scale is ranked, measured and led
+     among the armies the reader may see, and the classified ones stand at the foot of its list */
+  const clsA=new Set(all.filter(x=>armyHid(x,now)).map(x=>x.id)),openA=all.filter(x=>!clsA.has(x.id));
+  const hid=(k,x)=>k==='army'&&clsA.has(x.id),seen=k=>k==='army'?openA:all,shown=(k,x)=>hid(k,x)?CLS_BAR_IN:statFmt(k,x,now);
   /* observing a region (OBS) nobody is "me": each scale shows the nation at its top instead */
-  const ref=k=>me||all.filter(x=>cenHas(k,x)).reduce((b,x)=>!b||value(k,x)>value(k,b)?x:b,null)||all[0];
-  const rankOf=(k,y)=>k==='potentia'?potentiaStanding(y,all,now,power).rank:cenRankOf(k,y,all,now),rank=k=>me?(k==='potentia'?rankWords(rankOf(k,me),N,false):cenRankText(k,me,all,now))+cenMove(k,me,all,now):'Led by '+esc(ref(k).n.name);
-  const maxOf=k=>Math.max(1e-9,...all.map(x=>value(k,x)));
-  const wOf=(k,x)=>k==='potentia'||k==='pop'||k==='area'||k==='army'||k==='dev'||k==='wealth'?value(k,x)/maxOf(k)*100:x.n.s[k];
+  const ref=k=>me||seen(k).filter(x=>cenHas(k,x)).reduce((b,x)=>!b||value(k,x)>value(k,b)?x:b,null)||seen(k)[0]||all[0];
+  const rankOf=(k,y)=>k==='potentia'?potentiaStanding(y,all,now,power).rank:hid(k,y)?0:cenRankOf(k,y,seen(k),now),rank=k=>me?(k==='potentia'?rankWords(rankOf(k,me),N,false):cenRankText(k,me,seen(k),now))+cenMove(k,me,seen(k),now):hid(k,ref(k))?'Every army is classified':'Led by '+esc(ref(k).n.name);
+  const maxOf=k=>Math.max(1e-9,...seen(k).map(x=>value(k,x)));
+  const wOf=(k,x)=>hid(k,x)?0:k==='potentia'||k==='pop'||k==='area'||k==='army'||k==='dev'||k==='wealth'?value(k,x)/maxOf(k)*100:x.n.s[k];
   const barW=k=>wOf(k,ref(k));
   const cmp=me&&S.censusCmp?all.find(x=>x.id===S.censusCmp&&!x.me):null;
   const pick=me&&N>1?`<p class="cen-pick"><label for="cen-cmp">Compare with</label> <select id="cen-cmp"><option value="">No one</option>${all.filter(x=>!x.me).sort((a,b)=>a.n.name.localeCompare(b.n.name)).map(x=>`<option value="${esc(x.id)}"${cmp&&cmp.id===x.id?' selected':''}>${esc(x.n.name)}</option>`).join('')}</select></p>`:'';
-  const groups=CENSUS_GROUPS.map(([g,keys])=>`<div class="cen-group"><h2 class="lbl-h">${g}</h2>${keys.map(k=>`<button class="cen-row${k===sel?' on':''}" id="cen-${k}" data-act="census" data-k="${k}" aria-pressed="${k===sel}"><span class="cen-n">${cenName(k)}${me?`<span class="cen-tl">${cenSpark(k,me,now)}${cenTrend(k,me,now)}</span>`:''}</span><span class="bar"><i style="width:${clamp(barW(k),0,100).toFixed(1)}%"></i>${cmp&&cenHas(k,cmp)?`<b class="cen-mk" style="left:${clamp(wOf(k,cmp),0,100).toFixed(1)}%"></b>`:''}</span><span class="cen-v">${statFmt(k,ref(k),now)}${cmp?`<small class="cen-cv">${esc(cmp.n.name)}: ${statFmt(k,cmp,now)}</small>`:''}</span><span class="cen-r">${rank(k)}</span></button>`).join('')}</div>`).join('');
-  const sorted=all.slice().sort((a,b)=>value(sel,b)-value(sel,a));
-  const unit=sel==='potentia'?'A combined level for military, economy, knowledge, society, influence and scale. Rarity reflects regional rank; tied nations share a rank.':sel==='wealth'?'Average annual income per person, in each nation’s own currency. It follows the prosperity score, trade, buildings and the cabinet.':sel==='pop'?'Current population.':sel==='army'?'Brigades, from population, the military score, defence spending and technology.':sel==='area'?`Land held, in square kilometres. Each hex of the map is ${AREA_PER_HEX.toLocaleString('en-US')} km².`:sel==='dev'?'Completed buildings in the cities each nation holds, wonders included.':sel==='tax'?'Average income tax rate.':'Index from 0 to 100.';
+  const groups=CENSUS_GROUPS.map(([g,keys])=>`<div class="cen-group"><h2 class="lbl-h">${g}</h2>${keys.map(k=>`<button class="cen-row${k===sel?' on':''}" id="cen-${k}" data-act="census" data-k="${k}" aria-pressed="${k===sel}"><span class="cen-n">${cenName(k)}${me?`<span class="cen-tl">${cenSpark(k,me,now)}${cenTrend(k,me,now)}</span>`:''}</span><span class="bar"><i style="width:${clamp(barW(k),0,100).toFixed(1)}%"></i>${cmp&&cenHas(k,cmp)&&!hid(k,cmp)?`<b class="cen-mk" style="left:${clamp(wOf(k,cmp),0,100).toFixed(1)}%"></b>`:''}</span><span class="cen-v">${shown(k,ref(k))}${cmp?`<small class="cen-cv">${esc(cmp.n.name)}: ${shown(k,cmp)}</small>`:''}</span><span class="cen-r">${rank(k)}</span></button>`).join('')}</div>`).join('');
+  const sorted=seen(sel).slice().sort((a,b)=>value(sel,b)-value(sel,a)).concat(all.filter(x=>hid(sel,x)).sort((a,b)=>a.n.name.localeCompare(b.n.name)));
+  const nCls=sel==='army'?clsA.size:0,clsNote=nCls?` ${nCls===1?'One nation keeps its army':fmt0(nCls)+' nations keep their armies'} classified: ${nCls===1?'it stands':'they stand'} at the foot of the list, without a rank.`:'';
+  const unit=sel==='potentia'?'A combined level for military, economy, knowledge, society, influence and scale. Rarity reflects regional rank; tied nations share a rank.':sel==='wealth'?'Average annual income per person, in each nation’s own currency. It follows the prosperity score, trade, buildings and the cabinet.':sel==='pop'?'Current population.':sel==='army'?'Brigades, from population, the military score, defence spending and technology.'+clsNote:sel==='area'?`Land held, in square kilometres. Each hex of the map is ${AREA_PER_HEX.toLocaleString('en-US')} km².`:sel==='dev'?'Completed buildings in the cities each nation holds, wonders included.':sel==='tax'?'Average income tax rate.':'Index from 0 to 100.';
   return `<header class="vh"><p class="eyebrow">Office of Statistics</p><h1>Census</h1><p>${me?`How ${esc(me.n.name)} measures up across ${STAT_KEYS.length+5} scales, ranked against the ${N} nations of ${REGION}.`:`How the ${N} nations of ${REGION} measure up across ${STAT_KEYS.length+5} scales, with the nation at the top of each.`} Select a scale to see the regional ranking.</p></header>
   <div class="census">
     <div>${pick}${groups}</div>
@@ -1604,8 +1610,8 @@ function censusView(now){
       <p class="eyebrow">Regional ranking</p>
       <h2>${STATS[sel].r}</h2>
       <p class="board-s">${cenName(sel)}. ${unit}${STATS[sel].g<0?' Lower is better.':''}</p>
-      ${sel==='army'&&me?armyCensusMath(me.n):''}${cenRankHist(sel,me,all,now)}
-      <ol class="br-list">${sorted.map((x,i)=>`<li class="br${sel==='potentia'?' br-power':''}${x.me?' me':''}${cmp&&cmp.id===x.id?' cmp':''}"><span class="br-r">${rankOf(sel,x)||'—'}${cenMove(sel,x,all,now)}</span><span class="mflag">${flagSVG(x.n.flag,'Flag of '+x.n.name)}</span><span>${x.me?`<b>${esc(x.n.name)}</b>`:`<button class="linkish" data-act="visit" data-id="${esc(x.id)}">${esc(x.n.name)}</button>`}</span><span class="br-v">${sel==='potentia'?potentiaBadge(x,all,now,power):statFmt(sel,x,now)}${sel==='wealth'?' '+esc(plural(x.n.currency)):''}</span></li>`).join('')}</ol>
+      ${sel==='army'&&me?armyCensusMath(me.n):''}${cenRankHist(sel,me,seen(sel),now)}
+      <ol class="br-list">${sorted.map((x,i)=>`<li class="br${sel==='potentia'?' br-power':''}${x.me?' me':''}${cmp&&cmp.id===x.id?' cmp':''}"><span class="br-r">${rankOf(sel,x)||'—'}${hid(sel,x)?'':cenMove(sel,x,seen(sel),now)}</span><span class="mflag">${flagSVG(x.n.flag,'Flag of '+x.n.name)}</span><span>${x.me?`<b>${esc(x.n.name)}</b>`:`<button class="linkish" data-act="visit" data-id="${esc(x.id)}">${esc(x.n.name)}</button>`}</span><span class="br-v">${sel==='potentia'?potentiaBadge(x,all,now,power):shown(sel,x)}${sel==='wealth'?' '+esc(plural(x.n.currency)):''}</span></li>`).join('')}</ol>
     </aside></div>
   </div>${idHonoursCensus(all)}${cuCensus(me)}${fpCensus(all)}`;
 }

@@ -299,7 +299,8 @@ function rgnStatueCard(){
 }
 function rgnLeadersCard(all,now){
   const K=[['pop','Most people'],['area','Most land'],['dev','Most buildings'],['army','Strongest army']];
-  const rows=K.map(([k,l])=>{const top=all.filter(x=>cenHas(k,x)).reduce((b,x)=>!b||statVal(k,x,now)>statVal(k,b,now)?x:b,null);if(!top||!(statVal(k,top,now)>0))return '';
+  /* the strongest army among those the reader may see, as on the Census (a classified one: armyHid, bug VIT-P7R4W) */
+  const rows=K.map(([k,l])=>{const top=all.filter(x=>cenHas(k,x)&&!(k==='army'&&armyHid(x,now))).reduce((b,x)=>!b||statVal(k,x,now)>statVal(k,b,now)?x:b,null);if(!top||!(statVal(k,top,now)>0))return '';
     return `<li><span class="rgn-ld-l">${l}</span><span class="rgn-ld-n"><span class="mflag">${flagSVG(top.n.flag,'Flag of '+top.n.name)}</span>${nationLink(top.id,top.n.name,top.me)}${top.me?' <span class="chip you">You</span>':''}</span><span class="rgn-ld-v">${statFmt(k,top,now)}</span></li>`;}).join('');
   if(!rows)return '';
   return `<section class="rgn-card" aria-labelledby="rgn-ld-h"><p class="eyebrow">Census</p><h2 class="h3" id="rgn-ld-h">Leading the region</h2><ul class="rgn-ld">${rows}</ul>

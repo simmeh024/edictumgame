@@ -4,7 +4,14 @@
    the war table's tokens and the war planner's count, and the map's panel for a selected nation did too. They now ask
    armyHid, the nation page's own clearance (clsHide): the nation's own player, staff observing, or a reader whose
    agents read the army in the last 7 days. Being allies gives no clearance, as on the nation page. A total counts the
-   armies the reader may see and names how many are classified, so no figure can be had by subtraction. */
+   armies the reader may see and names how many are classified, so no figure can be had by subtraction.
+   16 Dec 2026 (bug VIT-P7R4W): the Census still ranked every nation by its brigades and printed each count, so
+   classifying the army hid nothing. The rankings of armies now ask armyHid too: the Census's Army Strength scale
+   (censusView: its list, your rank, the nation you compare with, the bars and the leader an observer sees), the
+   Military part of a Potentia badge (potentiaBadge), the region page's strongest army (rgnLeadersCard) and the map's
+   Military strength lens (lensInfo, lensLine). A classified army has no figure and no rank: it stands at the foot of
+   the list, and the ranks, the bars and the lens's five steps are counted from the armies the reader may see, so no
+   gap in the ranks gives its place away. */
 function armyHid(x,now){try{return !!(x&&x.n&&!x.me&&clsHide(x,'mil',now||Date.now()));}catch(e){return false;}}
 const ARMY_CLS=`<span class="cls-st sm" title="${CLS_TIP}">Classified</span>`;
 /* one nation's army as the reader may see it: "1,240 brigades", or "Army CLASSIFIED" */
