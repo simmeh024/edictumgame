@@ -8,14 +8,22 @@
    The release train (scripts/release-train.mjs) puts main live at 00:00, 06:00, 12:00 and 18:00 UTC. Held is every pull
    request merged into main after the commit that is live, which /version.json names (build.py, live_commit: c, the
    commit, and ct, its time in ms). The pull requests come from GitHub's public API, as the news editor's changelog's do
-   (the repository is public, so no key), asked at most every AO_ASK, and on Count again. */
+   (the repository is public, so no key), asked at most every AO_ASK, and on Count again.
+   Owner, 15 Dec 2026: "Move the total nations below the world to the players card and move the players card that are
+   active in the last 50 days to the middle, also add a card with stats, a block last online 24 hours and if you click
+   this it shows more line graphs", then "I want the total nation count in the top left" and "Add the online now card
+   to the world one, so 2nd row gets 3 cards". So the first row is Nations (every nation, dormant ones included), the
+   Online card (the server's count of who is online, every five minutes, functions/online-log.js, over the last 24
+   hours; it opens the charts, a lazy page, game/lazy/onlinehist.js, since only admins open it), Today and This week;
+   the middle row, The world, is Players (active in the last DORMANT_DAYS days), Playing now and In space. */
 const AO_REPO='simmeh024/edictumgame',AO_API='https://api.github.com',AO_SLOTS=[0,6,12,18],AO_HOUR=3600e3,AO_ASK=90e3;
 const AO_ICON=k=>({
   players:NAV_SVG('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.8 14.3a4.6 4.6 0 0 1 4.7 5.2"/>'),
   live:ADM_ICONS['admin-online'],
+  nations:NAV_SVG('<path d="M5.5 21V3.5"/><path d="M5.5 4.5h11.5l-2.2 4 2.2 4H5.5"/>'),
+  hist:NAV_SVG('<path d="M3.5 20.5h17"/><path d="m4.5 16 4.5-5.5 3.5 3 6.5-8"/><circle cx="19" cy="5.5" r="1.4" fill="currentColor" stroke="none"/>'),
   today:NAV_SVG('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
   week:NAV_SVG('<rect x="3.5" y="5" width="17" height="15.5" rx="1.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2"/>'),
-  nations:NAV_SVG('<path d="M5.5 21V3.5"/><path d="M5.5 4.5h11.5l-2.2 4 2.2 4H5.5"/>'),
   space:NAV_SVG('<circle cx="12" cy="12" r="5.2"/><ellipse cx="12" cy="12" rx="10" ry="3.4" transform="rotate(-22 12 12)"/>'),
   reports:ADM_ICONS['admin-reports'],
   help:ADM_ICONS['admin-help'],
@@ -82,9 +90,46 @@ const aoUTC=t=>new Date(t).toISOString().slice(11,16)+' UTC';
 /* "tomorrow" when the time falls on another day of the staff member's own calendar */
 const aoDayWord=(t,now)=>{const a=new Date(t).toLocaleDateString('en-GB'),b=new Date(now).toLocaleDateString('en-GB');return a===b?'':a===new Date(now+864e5).toLocaleDateString('en-GB')?' tomorrow':' on '+new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'});};
 
+/* ── the Online card: the last 24 hours, and the 24 hours before to compare with (functions/admin.js op onlineRange) ── */
+const AOH={at:0,busy:false,err:'',d:null},AOH_ASK=60e3;
+function aohLoad(force){
+  const now=Date.now();if(AOH.busy||(!force&&AOH.at&&now-AOH.at<AOH_ASK))return;
+  AOH.busy=true;AOH.at=now;
+  adminRequest({op:'onlineRange',from:now-DAY,to:now,pf:now-2*DAY,pt:now-DAY})
+    .then(r=>{AOH.d=r&&typeof r==='object'?r:null;AOH.err='';},e=>{AOH.err=(e&&e.message)||'not read';})
+    .finally(()=>{AOH.busy=false;if(S.view==='admin')render();});
+}
+/* the card's line: the 24 hours, broken where no count was made for over 12 minutes */
+function aohSpark(r){
+  const t=r&&Array.isArray(r.t)?r.t:[],n=r&&Array.isArray(r.n)?r.n:[];if(t.length<2||!(r.to>0))return '';
+  const W=200,H=36,from=r.to-DAY,top=Math.max(4,...n)*1.12,X=a=>((a-from)/DAY*W).toFixed(1),Y=c=>(H-1-c/top*(H-3)).toFixed(1);
+  let d='',area='',run=[];
+  const flush=()=>{if(run.length>1){d+=run.map((p,i)=>(i?'L':'M')+X(p[0])+' '+Y(p[1])).join('');area+=`M${X(run[0][0])} ${H}`+run.map(p=>'L'+X(p[0])+' '+Y(p[1])).join('')+`L${X(run[run.length-1][0])} ${H}Z`;}run=[];};
+  for(let i=0;i<t.length&&i<n.length;i++){if(run.length&&t[i]-run[run.length-1][0]>12*60000)flush();run.push([+t[i],+n[i]]);}
+  flush();
+  return d?`<svg class="akc-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="akc-sa" d="${area}"/><path class="akc-sl" d="${d}" vector-effect="non-scaling-stroke"/></svg>`:'';
+}
+/* the card's last line: when the most were online, and the mean against the 24 hours before */
+function aohSub(){
+  const r=AOH.d,s=r&&r.sum,P=r&&r.prev;
+  if(!r)return AOH.err?'could not be read':'counting…';
+  if(!s||!s.c)return 'no counts yet in the last 24 hours';
+  let vs='';
+  if(P&&P.c>=(P.to-P.from)/3e5*0.6&&P.avg>0){const pc=Math.round((s.avg-P.avg)/P.avg*100);
+    vs=pc?` · <span class="${pc>0?'akc-up':'akc-down'}"><span aria-hidden="true">${pc>0?'▲':'▼'}</span> ${Math.abs(pc)}%</span><span class="u-sr"> ${pc>0?'more':'fewer'}</span> on the day before`:' · as the day before';}
+  return `at ${esc(aoHM(s.hiT))} · mean ${Number(s.avg).toLocaleString('en-GB')}${vs}`;
+}
+function aohOpen(){
+  const go=m=>{try{m.open();}catch(e){toast('The charts could not be opened.');}};
+  if(LZ.mods.onlinehist){go(LZ.mods.onlinehist);return;}
+  lzLoad('onlinehist').then(go,()=>toast('The charts could not be loaded. Check the connection and try again.'));
+}
+/* what the charts' file may use (game/lazy/onlinehist.js) */
+LZ_API.onlinehist=()=>({S,AOH,esc,adminRequest,aoDlg,zone:cagZone,zoneOffset:cagOffset,zoneName:z=>admTzName(z||admTzDevice())});
+
 /* ── the cards ── */
 function aoCards(d){
-  aoTrainLoad();
+  aoTrainLoad();aohLoad();
   const now=Date.now(),num=v=>v==null?'–':Number(v).toLocaleString('en-GB'),pc=(a,b)=>a!=null&&b?Math.min(100,Math.round(a/b*100)):null;
   const ok='<span class="akc-ok">✓ All clear</span>',next=aoNextSlot(now),H=AOT.held;
   const card=o=>{
@@ -93,25 +138,27 @@ function aoCards(d){
     return `${open} class="akc akc-${o.k}${o.wide?' wide':''}${hot?' hot':''}${calm?' calm':''}" data-act="adm-kpi" data-k="${o.k}">
       <span class="akc-top"><span class="akc-ic">${AO_ICON(o.k)}</span><span class="akc-k">${o.kick}</span>${o.live?'<span class="akc-dot" aria-hidden="true"></span>':''}<span class="akc-go" aria-hidden="true">${AO_GO}</span></span>
       <b class="akc-v">${num(o.v)}</b><span class="akc-l">${o.l}</span>
-      <span class="akc-b">${o.bar!=null?`<span class="akc-bar" aria-hidden="true"><i style="width:${o.bar}%"></i></span>`:''}${o.sub?`<span class="akc-f"${o.subId?` data-ao-sub="${o.subId}"`:''}>${o.sub}</span>`:''}</span>
+      <span class="akc-b">${o.spark||''}${o.bar!=null?`<span class="akc-bar" aria-hidden="true"><i style="width:${o.bar}%"></i></span>`:''}${o.sub?`<span class="akc-f"${o.subId?` data-ao-sub="${o.subId}"`:''}>${o.sub}</span>`:''}</span>
       <span class="u-sr">. ${to}</span>${close}`;
   };
   const rep=d.reports,oldRep=rep&&rep.length?Math.min(...rep.map(r=>r.t||now)):0,dorm=d.all!=null&&d.active!=null?Math.max(0,d.all-d.active):null;
+  const hs=AOH.d&&AOH.d.sum;
   const players=[
-    {k:'players',kick:'Players',v:d.active,l:`active in the last ${DORMANT_DAYS} days`,to:'Statistics',to2:'admin-stats',bar:pc(d.active,d.all),sub:d.all?`${pc(d.active,d.all)}% of all nations`:''},
-    {k:'live',kick:'Playing now',live:1,v:d.live,l:'saved in the last 15 minutes',to:'Online players',to2:'admin-online',bar:pc(d.live,d.today),sub:d.today?`of ${num(d.today)} active today`:''},
+    {k:'nations',kick:'Nations',v:d.all,l:'nations in all, dormant ones included',to:'Player search',to2:'admin-players',bar:pc(d.active,d.all),sub:dorm!=null?`${num(d.active)} active · ${num(dorm)} dormant`:''},
+    {k:'hist',kick:'Online 24 h',dlg:1,v:hs&&hs.c?hs.hi:null,l:'most online at once in the last 24 hours',spark:aohSpark(AOH.d),sub:aohSub()},
     {k:'today',kick:'Today',v:d.today,l:'active in the last 24 hours',to:'Player search, active in the last 24 hours',to2:'admin-players',bar:pc(d.today,d.active),sub:d.active?`${pc(d.today,d.active)}% of players`:''},
     {k:'week',kick:'This week',v:d.week,l:'active in the last 7 days',to:'Player search, active in the last 7 days',to2:'admin-players',bar:pc(d.week,d.active),sub:d.active?`${pc(d.week,d.active)}% of players`:''}];
   const world=[
-    {k:'nations',kick:'Nations',wide:1,v:d.all,l:'nations in all, dormant ones included',to:'Player search',to2:'admin-players',bar:pc(d.active,d.all),sub:dorm!=null?`${num(d.active)} active · ${num(dorm)} dormant`:''},
-    {k:'space',kick:'In space',wide:1,dlg:1,v:d.space,l:'nations on the Moon, Mars or the belt',bar:pc(d.space,d.all),sub:d.all&&d.space!=null?`${pc(d.space,d.all)}% of all nations · see who`:''}];
+    {k:'players',kick:'Players',v:d.active,l:`active in the last ${DORMANT_DAYS} days`,to:'Statistics',to2:'admin-stats',bar:pc(d.active,d.all),sub:d.all?`${pc(d.active,d.all)}% of all nations`:''},
+    {k:'live',kick:'Playing now',live:1,v:d.live,l:'saved in the last 15 minutes',to:'Online players',to2:'admin-online',bar:pc(d.live,d.today),sub:d.today?`of ${num(d.today)} active today`:''},
+    {k:'space',kick:'In space',dlg:1,v:d.space,l:'nations on the Moon, Mars or the belt',bar:pc(d.space,d.all),sub:d.all&&d.space!=null?`${pc(d.space,d.all)}% of all nations · see who`:''}];
   const desk=[
     {k:'reports',kick:'Reports',row:'desk',v:rep?rep.length:null,l:'open reports',to:'Reports',to2:'admin-reports',sub:rep&&rep.length?`oldest ${esc(rel(oldRep))}`:rep?ok:''},
     {k:'help',kick:'Help',row:'desk',v:d.help,l:'help queries to answer',to:'Help queries',to2:'admin-help',sub:d.help?'waiting for an answer':d.help===0?ok:''},
     {k:'bugs',kick:'Bugs',row:'desk',v:BGA.n,l:'new bug reports',to:'Bug reports',to2:'admin-bugs',sub:BGA.n?'not looked at yet':BGA.n===0?ok:''},
     {k:'train',kick:'Release train',row:'desk',dlg:1,v:H?H.length:null,l:'PRs on the train',subId:'train',sub:aoTrainSub(now,next)}];
-  const row=(id,h,cards)=>`<section class="akc-g" aria-labelledby="akc-${id}"><h2 class="akc-gh" id="akc-${id}">${h}</h2>${cards.map(card).join('')}</section>`;
-  return `<div class="adm-kpis akc-groups">${row('players','Players',players)}${row('world','The world',world)}${row('desk','Waiting on the team',desk)}</div>`;
+  const row=(id,h,cards,cls='')=>`<section class="akc-g${cls}" aria-labelledby="akc-${id}"><h2 class="akc-gh" id="akc-${id}">${h}</h2>${cards.map(card).join('')}</section>`;
+  return `<div class="adm-kpis akc-groups">${row('players','Players',players)}${row('world','The world',world,' akc-g3')}${row('desk','Waiting on the team',desk)}</div>`;
 }
 /* the train card's last line: when it leaves, or why it cannot say */
 function aoTrainSub(now,next){
@@ -126,22 +173,24 @@ setInterval(()=>{
   if(document.hidden||S.view!=='admin')return;const now=Date.now(),next=aoNextSlot(now);
   for(const el of document.querySelectorAll('[data-ao-sub="train"]'))el.innerHTML=aoTrainSub(now,next);
   if(AOT.at&&now-AOT.at>10*60000)aoTrainLoad();
+  if(AOH.at&&now-AOH.at>5*60000)aohLoad();
 },30000);
 function aoGo(k){
   if(k==='space'){aoSpaceOpen();return;}
   if(k==='train'){aoTrainOpen();return;}
+  if(k==='hist'){aohOpen();return;}
   if(k==='today'||k==='week'||k==='nations')Object.assign(ADMX,{q:'',reg:'',eng:'',act:k==='today'?'d1':k==='week'?'d7':'',sort:k==='nations'?ADMX.sort:'act',player:null,menu:false});
   const v={players:'admin-stats',live:'admin-online',today:'admin-players',week:'admin-players',nations:'admin-players',reports:'admin-reports',help:'admin-help',bugs:'admin-bugs'}[k];
   if(!v)return;go(v);const m=document.getElementById('adm-main');if(m)m.focus({preventScroll:true});
 }
 document.addEventListener('click',e=>{
   const t=e.target;if(!t||!t.closest)return;
-  if(t.closest('[data-act="admin-refresh"]')&&S.isOwner){aoTrainLoad(true);return;}
+  if(t.closest('[data-act="admin-refresh"]')&&S.isOwner){aoTrainLoad(true);aohLoad(true);return;}
   const el=t.closest('[data-act="adm-kpi"]');if(!el||!S.isOwner)return;
   e.preventDefault();aoGo(el.dataset.k);
 });
 
-/* ── the two dialogs ── */
+/* ── the dialogs: the nations in space and the release train here, the Online charts in game/lazy/onlinehist.js ── */
 function aoDlg(id,head,body,foot){
   let d=document.getElementById(id);if(d)d.remove();
   d=document.createElement('dialog');if(typeof d.showModal!=='function')return null;
@@ -149,7 +198,7 @@ function aoDlg(id,head,body,foot){
   d.innerHTML=`<div class="dwb-in aod-in">${head}<div class="aod-body">${body}</div><div class="aod-foot">${foot}<button type="button" class="btn small" data-aod-close>Close</button></div></div>`;
   document.body.appendChild(d);
   /* back to the card that opened it, which a redraw of the page may have replaced meanwhile */
-  const k=id==='ao-train'?'train':'space';
+  const k=id.replace(/^ao-/,'');
   d.addEventListener('close',()=>{clearInterval(d._tick);d.remove();
     if(!document.activeElement||document.activeElement===document.body){const c=document.querySelector(`[data-act="adm-kpi"][data-k="${k}"]`);if(c)c.focus({preventScroll:true});}},{once:true});
   d.addEventListener('click',e=>{const t=e.target;if(t===d||t.closest('[data-aod-close]')||t.closest('[data-act="admin-inspect"]')||t.closest('[data-act="adm-tab"]'))d.close();});
