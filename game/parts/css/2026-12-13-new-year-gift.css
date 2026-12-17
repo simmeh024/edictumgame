@@ -12,6 +12,7 @@
 .ny27-bx .m50-box{position:absolute;left:0;top:8px;margin:0;scale:.75;transform-origin:0 0}
 .ny27-gift.open .m50-box{animation:none;cursor:default}
 .ny27-gift.open .m50-lid,.ny27-gift.open .m50-bow{transform:translateY(-70px) rotate(-28deg);opacity:0}
+.ny27-gift.open .m50-box::after{opacity:1}.ny27-gift.open .m50-rib{top:46px}.ny27-gift.open .m50-rib::before,.ny27-gift.open .m50-rib::after{opacity:0}
 .ny27-gift.open .m50-box:disabled{opacity:1}
 .ny27-n{margin:0;font-size:12px;font-weight:600;text-align:center;line-height:1.2}
 .ny27-gift.open .ny27-n::after{content:' ✓';color:#2f9ea3}
