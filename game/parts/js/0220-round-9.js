@@ -1167,10 +1167,16 @@ function ibOpsTab(n,now){
   const board=ibBoard(n,now,sel);
   return `<div class="ib-grid"><div class="ib-col">${plan}${cvMineSection(now)}</div><div class="ib-col">${board?`<section class="dip-sec"><h2 class="h2">The region board</h2>${board}</section>`:''}</div></div>`;
 }
-/* the region board: every nation pinned where its capital lies; red string between a nation caught spying and its
-   target in the last 14 days, and a ring for your heat with each. A pin picks the target */
+/* the region board: every nation pinned where its capital lies on the map; red string between a nation caught spying
+   and its target in the last 14 days, and a ring for your heat with each.
+   - The nations are the map's own (territory()): a nation whose last capital fell has left the map, and the board with
+     it, as has one whose capital waits on another nation's earlier claim. Until 16 Dec 2026 the board pinned every
+     record with a capital, so fallen nations stood where their capitals had been (VIT-EQGBQ).
+   - A click picks the pin nearest it (ibNear), so a crowded corner needs no aim, and the pin it would pick is ringed
+     and named while the pointer is over the board. Names never catch the pointer, and only yours and your target's
+     may cover another pin or name (ibLabels): any other is left to its ring and the pointer. */
 function ibBoard(n,now,sel){
-  const me=myId(),xs=allNations().map(x=>({x,c:cellOf(x.n.loc)})).filter(o=>o.c>=0);if(xs.length<2)return '';
+  const me=myId(),T=territory(),xs=allNations().map(x=>{const i=T.byId[x.id];return {x,c:i===undefined?-1:T.list[i].cap};}).filter(o=>o.c>=0);if(xs.length<2)return '';
   let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(const o of xs){const cx=MAP.cx[o.c],cy=MAP.cy[o.c];if(cx<x0)x0=cx;if(cx>x1)x1=cx;if(cy<y0)y0=cy;if(cy>y1)y1=cy;}
   const W=420,H=270,pad=26,s=Math.min((W-2*pad)/Math.max(1,x1-x0),(H-2*pad)/Math.max(1,y1-y0)),ox=(W-(x1-x0)*s)/2,oy=(H-(y1-y0)*s)/2,f=v=>v.toFixed(1);
   const P=new Map(xs.map(o=>[o.x.id,{x:ox+(MAP.cx[o.c]-x0)*s,y:oy+(MAP.cy[o.c]-y0)*s,o:o.x}]));
@@ -1180,13 +1186,57 @@ function ibBoard(n,now,sel){
     str+=`<path class="ib-str" d="M${f(a.x)} ${f(a.y)}Q${f(mx)} ${f(my)} ${f(b.x)} ${f(b.y)}"><title>${esc(`${e.bn} was caught ${cvVerb(e.op.k)} ${e.op.tn}`)}</title></path>`;}
   let rings='',pins='';const H2=new Map();
   for(const [id,p] of P){if(id===me)continue;const h=heatOf(n,id,now);H2.set(id,h);if(h>0)rings+=`<circle class="ib-ring${h>=HEAT_MAX?' hot':''}" cx="${f(p.x)}" cy="${f(p.y)}" r="${f(10+Math.min(HEAT_MAX,h)/5)}"/>`;}
+  const labs=ibLabels(P,me,sel,H2,W,H);
   for(const [id,p] of P){const x=p.o,isMe=id===me,on=!!(sel&&sel.id===id),prot=!isMe&&cvProtected(x,now),h=H2.get(id)||0,cls='ib-pin'+(isMe?' me':x.npc?' npc':' pl')+(on?' on':'')+(prot?' prot':'');
     const t=`${x.n.name}${isMe?' (you)':x.npc?' (computer)':' (player)'}${h?`, heat ${h}`:''}${prot?', protected while new':''}`;
-    const lab=isMe||on||h?`<text class="ib-lab" x="${f(p.x)}" y="${f(p.y-11)}" text-anchor="middle">${esc(x.n.name)}</text>`:'';
-    pins+=isMe||prot?`<g class="${cls}"><circle cx="${f(p.x)}" cy="${f(p.y)}" r="6"/><title>${esc(t)}</title>${lab}</g>`
-      :`<g class="${cls}" role="button" tabindex="0" data-act="ib-pick" data-id="${esc(id)}" aria-label="${esc('Target '+t)}"><circle cx="${f(p.x)}" cy="${f(p.y)}" r="${on?8:6}"/><title>${esc(t)}</title>${lab}</g>`;}
-  return `<div class="ib-board"><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="The region’s nations, pinned where their capitals lie">${str}${rings}${pins}</svg><p class="ib-board-k"><span><i class="k-me"></i>You</span><span><i class="k-pl"></i>Players</span><span><i class="k-npc"></i>Computer nations</span><span><i class="k-str"></i>Caught spying, 14 days</span><span><i class="k-ring"></i>Your heat</span></p></div>`;
+    pins+=isMe||prot?`<g class="${cls}"><circle cx="${f(p.x)}" cy="${f(p.y)}" r="6"/><title>${esc(t)}</title></g>`
+      :`<g class="${cls}" role="button" tabindex="0" data-act="ib-pick" data-id="${esc(id)}" data-nm="${esc(x.n.name)}"${labs.has(id)?' data-lab="1"':''} aria-label="${esc('Target '+t)}"><circle cx="${f(p.x)}" cy="${f(p.y)}" r="${on?8:6}"/><title>${esc(t)}</title></g>`;}
+  const names=[...labs].map(([id,b])=>`<text class="ib-lab" x="${f(b.x)}" y="${f(b.y)}" text-anchor="middle">${esc(P.get(id).o.n.name)}</text>`).join('');
+  return `<div class="ib-board"><svg viewBox="0 0 ${W} ${H}" role="group" data-act="ib-board" aria-label="The region’s nations, pinned where their capitals lie">${str}${rings}${pins}<g class="ib-labs" aria-hidden="true">${names}<text class="ib-lab ib-hov" text-anchor="middle"></text></g></svg><p class="ib-board-k"><span><i class="k-me"></i>You</span><span><i class="k-pl"></i>Players</span><span><i class="k-npc"></i>Computer nations</span><span><i class="k-str"></i>Caught spying, 14 days</span><span><i class="k-ring"></i>Your heat</span></p></div>`;
 }
+/* a name on the board: above its pin, or below it, kept inside the board. The names are in the board's monospaced face,
+   11 units high, so a character is about IB_CH units wide */
+const IB_CH=6.6;
+function ibLabelBox(p,nm,W,below){const w=String(nm).length*IB_CH+4,x=Math.min(W-w/2,Math.max(w/2,p.x)),y=below?p.y+19:p.y-11;return {x,y,x0:x-w/2,x1:x+w/2,y0:y-9,y1:y+3};}
+/* which pins are named, and where: yours and your target's always, then each nation you have heat with, the hottest
+   first, only where its name covers no other name and no other nation's pin (id → ibLabelBox) */
+function ibLabels(P,me,sel,H2,W,H){
+  const must=id=>id===me||!!(sel&&sel.id===id),rank=id=>id===me?0:must(id)?1:2;
+  const ids=[...P.keys()].filter(id=>must(id)||(H2.get(id)||0)>0).sort((a,b)=>rank(a)-rank(b)||(H2.get(b)||0)-(H2.get(a)||0));
+  const out=new Map(),over=(b,q)=>b.x0<q.x1&&q.x0<b.x1&&b.y0<q.y1&&q.y0<b.y1;
+  for(const id of ids){const p=P.get(id),nm=p.o.n.name;let pick=null;
+    for(const below of [false,true]){const b=ibLabelBox(p,nm,W,below);if(b.y0<0||b.y1>H)continue;
+      if([...out.values()].some(q=>over(b,q)))continue;
+      if(!must(id)&&[...P].some(([j,q])=>j!==id&&q.x+5>b.x0&&q.x-5<b.x1&&q.y+5>b.y0&&q.y-5<b.y1))continue;
+      pick=b;break;}
+    if(!pick&&must(id))pick=ibLabelBox(p,nm,W,p.y-20<0);
+    if(pick)out.set(id,pick);}
+  return out;
+}
+/* the pickable pin nearest a point on the board (client coordinates), within IB_NEAR board units: {g, x, y} or null.
+   The pins' places are read once for each drawing of the board */
+const IB_NEAR=22,IB_PTS=new WeakMap();
+function ibNear(svg,X,Y){
+  const m=svg&&svg.getScreenCTM&&svg.getScreenCTM();if(!m)return null;
+  const q=new DOMPoint(X,Y).matrixTransform(m.inverse());
+  let L=IB_PTS.get(svg);if(!L){L=[...svg.querySelectorAll('g[data-act="ib-pick"]')].map(g=>{const c=g.querySelector('circle');return {g,x:+c.getAttribute('cx'),y:+c.getAttribute('cy')};});IB_PTS.set(svg,L);}
+  let best=null,bd=IB_NEAR*IB_NEAR;for(const o of L){const d=(o.x-q.x)**2+(o.y-q.y)**2;if(d<bd){bd=d;best=o;}}
+  return best;
+}
+/* the pointer over the board: the pin a click would pick is ringed (.near) and, unless its name is already shown, named.
+   Over your own pin or a protected one, nothing is */
+let IB_HOV=null;
+function ibHover(svg,e){
+  let o=null;if(svg){const p=e.target.closest('.ib-pin');if(!p||p.matches('[data-act="ib-pick"]'))o=ibNear(svg,e.clientX,e.clientY);}
+  const g=o&&o.g;if(IB_HOV&&IB_HOV.g===g)return;
+  if(IB_HOV){IB_HOV.g.classList.remove('near');IB_HOV.svg.classList.remove('near');const t=IB_HOV.svg.querySelector('.ib-hov');if(t)t.classList.remove('on');}
+  IB_HOV=null;if(!g)return;
+  g.classList.add('near');svg.classList.add('near');IB_HOV={svg,g};
+  const t=svg.querySelector('.ib-hov');if(!t||g.dataset.lab)return;
+  const b=ibLabelBox(o,g.dataset.nm||'',svg.viewBox.baseVal.width,o.y-20<0);
+  t.textContent=g.dataset.nm||'';t.setAttribute('x',b.x.toFixed(1));t.setAttribute('y',b.y.toFixed(1));t.classList.add('on');
+}
+document.addEventListener('pointermove',e=>{const svg=e.target&&e.target.closest?e.target.closest('.ib-board svg'):null;if(svg||IB_HOV)ibHover(svg,e);},{passive:true});
 function ibFilesTab(n,now){
   const F=n.ifl||{},ids=Object.keys(F).sort((a,b)=>(F[b].t||0)-(F[a].t||0)),open=S.ibFile&&F[S.ibFile]?S.ibFile:ids[0];
   if(!ids.length)return `<section class="dip-sec"><h2 class="h2">Files</h2><div class="spy-card ib-empty"><p>No files yet. Gather intelligence on a nation, bribe one of its ministers or read its army on a military mission, and what you learn is kept here, with the date you learned it.</p><div class="row" style="margin-top:12px"><button class="btn ghost" data-act="ib-gather" data-id="${esc(S.cvTg&&S.cvTg!=='@asm'?S.cvTg:'')}">Gather intelligence</button></div></div></section>`;
@@ -1294,7 +1344,11 @@ document.addEventListener('click',e=>{
   const el=e.target&&e.target.closest&&e.target.closest('[data-act^="ib-"]');if(!el)return;const a=el.dataset.act,d=el.dataset;
   if(a==='ib-tab'){S.ibTab=d.t;render();const b=document.getElementById('ib-tab-'+d.t);if(b)try{b.focus({preventScroll:true});}catch(err){}return;}
   if(a==='ib-ag'){S.ibAg=d.i===''?'':+d.i;render();return;}
-  if(a==='ib-pick'){S.cvTg=d.id;if(S.cvK==='v')S.cvK='s';S.cvMsg='';S.cvShow=null;S.ibTab='ops';render();const s=document.getElementById('cv-tg');if(s)try{s.focus({preventScroll:true});}catch(err){}return;}
+  /* the board: a click picks the pin nearest it (ibNear), a key the focused pin; a click on your own pin or a protected
+     one picks nothing */
+  if(a==='ib-pick'||a==='ib-board'){let id=a==='ib-pick'?d.id:'';
+    if(e.detail>0){const p=e.target.closest('.ib-pin');if(p&&!p.matches('[data-act="ib-pick"]'))return;const o=ibNear(el.closest('svg'),e.clientX,e.clientY);if(o)id=o.g.dataset.id;}
+    if(!id)return;S.cvTg=id;if(S.cvK==='v')S.cvK='s';S.cvMsg='';S.cvShow=null;S.ibTab='ops';render();const s=document.getElementById('cv-tg');if(s)try{s.focus({preventScroll:true});}catch(err){}return;}
   if(a==='ib-mil'){const x=findNation(S.cvTg);if(x&&!x.me){S.spyShow=null;sendSpy(x.id);}return;}
   if(a==='ib-sway'){cvSway(+d.v);return;}
   if(a==='ib-home'){ibToggle(+d.i,'h');return;}
