@@ -217,6 +217,11 @@ function shopCards(n,t){
   {const wu=shopWpUntil(),wOpen=shopSells('winterpack'),wOwn=shopOwns('winterpack');if(wOpen||wOwn){const d=Math.max(0,Math.ceil((wu-t)/DAY));
     out.push({p:'winterpack',sec:'limited',tags:['limited','cosmetic','gift'],name:'Winter Pack',pitch:'Twenty pieces of deep winter: the Reindeer for your arms and flag, the Icicle shield, the Northern Lights, an ushanka and a knitted scarf for your portraits, an Ice Palace beside the capital, fresh snow on your land and more. Only until 30 December.',
       art:()=>shopWpArt(n),price:'winterpack',per:'once',own:wOwn,sell:wOpen,lbls:[...(wOpen&&!wOwn?[['end',d<=1?'Last day':'Ends in '+d+' d'],['','20 pieces']]:[]),...(shopGiftFrom('winterpack')?[['','A gift']]:[])]});}}
+  /* the Valentine's Pack: on the Limited shelf from 1 February until the end of 14 February (shopSells keeps to the
+     window), and for good once owned */
+  {const vu=shopVpUntil(),vOpen=shopSells('valpack'),vOwn=shopOwns('valpack');if(vOpen||vOwn){const d=Math.max(0,Math.ceil((vu-t)/DAY));
+    out.push({p:'valpack',sec:'limited',tags:['limited','cosmetic','gift'],name:'Valentine’s Pack',pitch:'Twelve pieces for a nation that wears its heart on its sleeve: the Sweetheart shield, the Lovebirds for your arms and flag, a paper lace frame, Sealed with a Kiss on your edicts, a Lovers’ Bridge beside your capital, love letters with a heart seal, and more. Only until 14 February.',
+      art:()=>shopVpArt(n),price:'valpack',per:'once',own:vOwn,sell:vOpen,lbls:[...(vOpen&&!vOwn?[['end',d<=1?'Last day':'Ends in '+d+' d'],['','12 pieces']]:[]),...(shopGiftFrom('valpack')?[['','A gift']]:[])]});}}
   if(shopSells('afripack')||shopOwns('afripack'))out.push({p:'afripack',sec:'cosmetic',tags:['cosmetic','gift'],name:'African Kingdoms Pack',pitch:'Fifteen pieces from the old kingdoms of Africa: kente and mud cloth, the Great Zimbabwe shield, the mosque of Djenné by your capital, the Sankofa, the baobab, cowrie and Timbuktu banknotes, and a gele, a beaded collar and a Benin bronze ring for your portraits.',
     art:()=>shopAfArt(n),price:'afripack',per:'once',own:shopOwns('afripack'),sell:shopSells('afripack'),lbls:[['','15 pieces'],...(shopGiftFrom('afripack')?[['','A gift']]:[])]});
   if(shopSells('beastpack')||shopOwns('beastpack'))out.push({p:'beastpack',sec:'cosmetic',tags:['cosmetic','gift'],name:'Bestiary Pack',pitch:'Twenty pieces from the old books of beasts: eight beasts for your arms and flag, the Wyvern shield, the Serpent flag in an Ouroboros frame, dragon scales and griffin feathers, a dragon on its hoard beside your capital, Here Be Dragons on your edicts, and an illuminated folio, paper and seal.',
@@ -500,7 +505,7 @@ function shopCbPack(n){
     ${own?shopOwned('cbpack'):`<div class="row shop-row">${shopCta('cbpack','Buy the Central Bank Pack · '+shopPay('cbpack'))}</div>`}${shopGiftHTML('cbpack')}
   </section>`;
 }
-function shopDrawerBody(p,n,t){if(p==='bag')return shopBagSec(n,t);if(p==='sparpack')return shopSpPack(n,t);if(p==='winterpack')return shopWpPack(n,t);if(p==='beastpack')return shopBeastPack(n);if(p==='afripack')return shopAfPack(n);if(p==='mayapack')return shopMayaPack(n);if(p==='embpack')return shopEmbPack(n);if(p==='cartopack')return shopCtgPack(n);if(p==='tulippack')return shopTlPack(n);if(p==='cbpack')return shopCbPack(n);if(p==='sailpack')return shopSailPack(n);if(p==='orpack')return shopOrPack(n);return p==='vip'?shopVipSec(n,t):p==='founder'?shopFounder(n,t):p==='idpack'?shopIdPack(n):p==='giftvip'?shopGiftVip(n):p==='bfpack'?shopBfPack(n,t):'';}
+function shopDrawerBody(p,n,t){if(p==='bag')return shopBagSec(n,t);if(p==='sparpack')return shopSpPack(n,t);if(p==='valpack')return shopVpPack(n,t);if(p==='winterpack')return shopWpPack(n,t);if(p==='beastpack')return shopBeastPack(n);if(p==='afripack')return shopAfPack(n);if(p==='mayapack')return shopMayaPack(n);if(p==='embpack')return shopEmbPack(n);if(p==='cartopack')return shopCtgPack(n);if(p==='tulippack')return shopTlPack(n);if(p==='cbpack')return shopCbPack(n);if(p==='sailpack')return shopSailPack(n);if(p==='orpack')return shopOrPack(n);return p==='vip'?shopVipSec(n,t):p==='founder'?shopFounder(n,t):p==='idpack'?shopIdPack(n):p==='giftvip'?shopGiftVip(n):p==='bfpack'?shopBfPack(n,t):'';}
 /* the Black Friday Pack: until the catalogue's date (the end of 30 November 2026, UTC) */
 function shopBfUntil(){const c=shopCat(),v=c&&c.products&&c.products.bfpack&&Date.parse(c.products.bfpack.until);return isFinite(v)?v:Date.UTC(2026,11,1);}
 function shopBfArts(n){const a=Object.assign({s:'heater',d:'plain',t:['sable','or'],c:'',ct:'or',m:0,on:1},cz(n).a||{});return {arms:czArmsSVG({...a,s:'midnight',c:'c-nowl',t:[a.t&&a.t[0]||'sable','or'],ct:'or'}),flag:flagSVG(Object.assign({},n.flag||{},{e:'e-nowl'}),'')};}
@@ -668,7 +673,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   fgfClose();});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!document.getElementById('fgf')||FGF.busy)return;if(!FGF.done){FGF.later=true;fgfSeen();}fgfClose();});
 setInterval(()=>{try{const n=S.nation;
-  if(FGF.later||!n||n.fgs===1||document.getElementById('fgf')||document.getElementById('m50')||document.getElementById('m100')||document.getElementById('m200')||document.getElementById('m300')||document.getElementById('m400')||document.getElementById('m500')||document.getElementById('m750')||document.getElementById('ny27')||!fgfOpen()||SHOP.open||SHOP.wait||SHOP.gr&&Date.now()-(SHOP.gr.founder||0)<3000
+  if(FGF.later||!n||n.fgs===1||document.getElementById('fgf')||document.getElementById('m1000')||document.getElementById('m50')||document.getElementById('m100')||document.getElementById('m200')||document.getElementById('m300')||document.getElementById('m400')||document.getElementById('m500')||document.getElementById('m750')||document.getElementById('ny27')||!fgfOpen()||SHOP.open||SHOP.wait||SHOP.gr&&Date.now()-(SHOP.gr.founder||0)<3000
     ||navigator.webdriver&&!window.EDICTUM_FG||document.hidden||OBS||PV||tabPassive||regBlocked()||S.mode!=='world'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length))return;
   fgfShow();}catch(e){}},2000);
 
@@ -770,7 +775,7 @@ function shopFineryHTML(n){
 
 /* ── trying finery on in Customise: the Shop's pieces appear among the locked ones, and a click shows one on the
    player's own nation, on this page only and saved nowhere, until it is taken off or the page is left ── */
-const SHOP_FROM={winterpack:'the Winter Pack',founder:'the Founder’s Package',idpack:'the Nation Identity Card Pack',vip:'The Chancery Club’s collection',bfpack:'the Black Friday Pack',orpack:'the Old Republic Pack',sailpack:'the Age of Sail Pack',tulippack:'the Tulip Mania Pack',cbpack:'the Central Bank Pack',cartopack:'the Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'the Mayan Pack',afripack:'the African Kingdoms Pack',beastpack:'the Bestiary Pack',sparpack:'the Spartan Pack'};
+const SHOP_FROM={winterpack:'the Winter Pack',founder:'the Founder’s Package',idpack:'the Nation Identity Card Pack',vip:'The Chancery Club’s collection',bfpack:'the Black Friday Pack',orpack:'the Old Republic Pack',sailpack:'the Age of Sail Pack',tulippack:'the Tulip Mania Pack',cbpack:'the Central Bank Pack',cartopack:'the Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'the Mayan Pack',afripack:'the African Kingdoms Pack',beastpack:'the Bestiary Pack',sparpack:'the Spartan Pack',valpack:'the Valentine’s Pack'};
 czTile=(f=>function(k,id,cur,ok,isNew,inner,label,cls){
   if(ok||!shopIs(id)||!CZ_KIND[k])return f.apply(this,arguments);
   const on=!!(SHOP.tryOn&&SHOP.tryOn.id===id);
