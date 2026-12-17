@@ -435,9 +435,9 @@ const CZ_SH_CITY={mural:5};
    (n.m200, m200Got), the Triple arches in the 300-nation gift's (n.m300, m300Got) and the Brilliant, a cut diamond, in
    the 750-nation gift's (n.m750, m750Got) */
 const CZ_SH_GIFT={royal:50,triumph:100,twin:200,triarch:300,brilliant:750};
-const czShGot=(n,s)=>CZ_SH_GIFT[s]===750?m750Got(n):CZ_SH_GIFT[s]===300?m300Got(n):CZ_SH_GIFT[s]===200?m200Got(n):CZ_SH_GIFT[s]===100?m100Got(n):n.m50===1;
+const czShGot=(n,s)=>CZ_SH_GIFT[s]===1000?m1000Got(n):CZ_SH_GIFT[s]===750?m750Got(n):CZ_SH_GIFT[s]===300?m300Got(n):CZ_SH_GIFT[s]===200?m200Got(n):CZ_SH_GIFT[s]===100?m100Got(n):n.m50===1;
 const czShOk=(n,s)=>CZ_SH_SHOP[s]?(!!n&&(czMine().has(CZ_SH_SHOP[s])||!!(cz(n).a&&cz(n).a.s===s))):CZ_SH_GIFT[s]?!!n&&(czShGot(n,s)||!!(cz(n).a&&cz(n).a.s===s)):!CZ_SH_CITY[s]||(!!n&&((n.cities||[]).length>=CZ_SH_CITY[s]||!!(cz(n).a&&cz(n).a.s===s)));
-const czShHow=s=>s==='snowcap'||(CZ_SH_SHOP[s]&&UNLOCKS[CZ_SH_SHOP[s]]&&UNLOCKS[CZ_SH_SHOP[s]].src==='ach')?unlockHow(CZ_SH_SHOP[s]):s==='midnight'?'Part of the Black Friday Pack in the Shop.':s==='scutum'?'Part of the Old Republic Pack in the Shop.':s==='rope'?'Part of the Age of Sail Pack in the Shop.':s==='gable'?'Part of the Tulip Mania Pack in the Shop.':s==='zimbabwe'?'Part of the African Kingdoms Pack in the Shop.':s==='hoplon'?'Part of the Spartan Pack in the Shop.':s==='icicle'?unlockHow('sh-icicle'):CZ_SH_GIFT[s]?`The ${CZ_SHIELDS[s]} shield was a gift to the nations that were here when Edictum reached ${CZ_SH_GIFT[s]===50?'50 players':CZ_SH_GIFT[s]+' nations'}.`:`Found ${CZ_SH_CITY[s]===5?'five':CZ_SH_CITY[s]} cities to use the ${CZ_SHIELDS[s]} shield.`;
+const czShHow=s=>s==='snowcap'||s==='heart'||(CZ_SH_SHOP[s]&&UNLOCKS[CZ_SH_SHOP[s]]&&UNLOCKS[CZ_SH_SHOP[s]].src==='ach')?unlockHow(CZ_SH_SHOP[s]):s==='midnight'?'Part of the Black Friday Pack in the Shop.':s==='scutum'?'Part of the Old Republic Pack in the Shop.':s==='rope'?'Part of the Age of Sail Pack in the Shop.':s==='gable'?'Part of the Tulip Mania Pack in the Shop.':s==='zimbabwe'?'Part of the African Kingdoms Pack in the Shop.':s==='hoplon'?'Part of the Spartan Pack in the Shop.':s==='icicle'?unlockHow('sh-icicle'):CZ_SH_GIFT[s]?`The ${CZ_SHIELDS[s]} shield was a gift to the nations that were here when Edictum reached ${CZ_SH_GIFT[s]===50?'50 players':String(CZ_SH_GIFT[s]).replace(/\B(?=(\d{3})+$)/g,',')+' nations'}.`:`Found ${CZ_SH_CITY[s]===5?'five':CZ_SH_CITY[s]} cities to use the ${CZ_SHIELDS[s]} shield.`;
 const CZ_TINCT={or:['Or','#E2B13C'],argent:['Argent','#F2F1EA'],gules:['Gules','#C0282D'],azure:['Azure','#2457A6'],vert:['Vert','#23804A'],purpure:['Purpure','#743A8E'],rose:['Rose','#E07AAA'],tenne:['Tenné','#D0671F'],celeste:['Celeste','#6FA8DC'],murrey:['Murrey','#8A2846'],cendree:['Cendrée','#9EA3A8'],brunatre:['Brunâtre','#7A4A28'],carnation:['Carnation','#EDB68F'],sable:['Sable','#1E1E1E'],
   /* the furs (CZ_FUR): a ground strewn with ermine spots, vair bells or potent crutches, painted as a pattern (czFurDef),
      and neither metal nor colour, so they sit on either */
@@ -471,9 +471,9 @@ function czFurDef(gid,t){const [w,h,art]=czFurTile(t);return `<pattern id="${gid
 const czTnBg=t=>{if(!CZ_FUR[t])return CZ_TINCT[t][1];const [w,h,art]=czFurTile(t),k=CZ_FUR[t][2]==='e'?.55:.7;return `${CZ_FUR[t][0]} url(data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${art}</svg>`)}) 0 0/${Math.round(w*k*100)/100}px ${Math.round(h*k*100)/100}px`;};
 /* the dark line round a charge: grey on the darkest tinctures, so it still shows */
 const czDk=t=>t==='sable'||t==='nuit'||t==='ermines'||t==='pean'?'#8d8d8d':'#151515';
-const czTnCls=t=>(CZ_METAL[t]?' met':'')+(t==='gilt'?' gilt':'')+(t==='pgreen'?' pgreen':'')+(CZ_FUR[t]?' fur':'');
+const czTnCls=t=>(CZ_METAL[t]?' met':'')+(t==='gilt'?' gilt':'')+(t==='pgreen'?' pgreen':'')+(t==='nacre'?' nacre':'')+(CZ_FUR[t]?' fur':'');
 /* a round swatch of a tincture; Shining gold's paint and glint come from the stylesheet */
-const czTnSw=t=>`<span class="cz-tsw${czTnCls(t)}"${t==='gilt'?'':` style="background:${czTnBg(t)}"`} aria-hidden="true"></span>`;
+const czTnSw=t=>`<span class="cz-tsw${czTnCls(t)}"${t==='gilt'||t==='nacre'?'':` style="background:${czTnBg(t)}"`} aria-hidden="true"></span>`;
 /* lines of partition (a.ln for the division, a.lo for the ordinary): [period, depth, points a period] for each */
 const CZ_LN={wavy:'Wavy',indented:'Indented',dancetty:'Dancetty',embattled:'Embattled',engrailed:'Engrailed',invected:'Invected'};
 const CZ_LNP={wavy:[16,2.6,10],indented:[8,2.4,2],dancetty:[25,5.5,2],embattled:[12,3.2,2],engrailed:[10,3,8],invected:[10,3,8]};
@@ -1043,7 +1043,7 @@ function czArmsExt(a,id,F,c1,c2){
   return {back,front,top:cr?-50:mn===3?-28:mn?-16:-4,bot:cm?152:mn===3?142:124,side:!!(sup||mn||cm)};
 }
 function czArmsSVG(a,o){
-  o=o||{};const id='cza'+(++czSeq),sp=czShieldPath(a.s),F=t=>t==='gilt'?`url(#${id}au)`:t==='pgreen'?`url(#${id}pg)`:CZ_FUR[t]?`url(#${id}f${t})`:CZ_TINCT[t][1],c1=F(a.t[0]),c2=F(a.t[1]),mot0=a.m&&a.mt?a.mt:o.motto,mot=mot0?czText(mot0,80):'';
+  o=o||{};const id='cza'+(++czSeq),sp=czShieldPath(a.s),F=t=>t==='gilt'?`url(#${id}au)`:t==='pgreen'?`url(#${id}pg)`:t==='nacre'?`url(#${id}nc)`:CZ_FUR[t]?`url(#${id}f${t})`:CZ_TINCT[t][1],c1=F(a.t[0]),c2=F(a.t[1]),mot0=a.m&&a.mt?a.mt:o.motto,mot=mot0?czText(mot0,80):'';
   /* the charges: the second and third in tinctures of their own where a.cx gives them, all turned as a.cp says */
   const cpT=czHas(CZ_CP,a.cp)?CZ_CP[a.cp][2]:'',cxt=i=>i&&Array.isArray(a.cx)&&a.cx[i-1]?a.cx[i-1]:a.ct;
   let ch='';if(a.c&&czU(a.c)){const arts={};ch=czChargeSpots(a).map(([x,y,s],i)=>{const t=cxt(i),art=arts[t]||(arts[t]=czCharge(a.c.slice(2),F(t),czDk(t)));return `<g transform="translate(${(x-50*s).toFixed(2)},${(y-50*s).toFixed(2)}) scale(${s.toFixed(3)})">${cpT?`<g transform="${cpT}">${art}</g>`:art}</g>`;}).join('');}
@@ -1053,7 +1053,7 @@ function czArmsSVG(a,o){
   /* a field semé, under the ordinary and the charges; a canton or an inescutcheon over all */
   const sm=a.sm&&czU(a.sm)?czSeme(a.sm.slice(2),F(a.smt||'or'),czDk(a.smt||'or'),id):'',cq=a.cq&&czHas(CZ_CQ,a.cq)?czCanton(a,F,sp):'';
   const uses=k=>a.t[0]===k||(a.d!=='plain'&&a.t[1]===k)||(ch&&a.ct===k)||(ch&&Array.isArray(a.cx)&&a.cx.includes(k))||a.ot===k||a.ct2===k||a.sut===k||a.sut2===k||(sm&&(a.smt||'or')===k)||(cq&&((a.cqt||'ermine')===k||a.cqc&&(a.cqct||'or')===k))||(a.cr==='ch'&&(a.crt||a.t[1])===k);
-  const au=(uses('gilt')?czGiltDef(id+'au',!o.label):'')+(uses('pgreen')?czPgDef(id+'pg',!o.label):'');
+  const au=(uses('gilt')?czGiltDef(id+'au',!o.label):'')+(uses('pgreen')?czPgDef(id+'pg',!o.label):'')+(uses('nacre')?czNacreDef(id+'nc',!o.label):'');
   /* the full achievement shows where the arms stand as themselves (with a label, or o.full); small places keep the shield */
   const X=(o.label||o.full)&&!o.shield&&(a.cr||a.su||a.mn||a.cm)?czArmsExt(a,id,F,c1,c2):null;
   /* the furs, each a pattern of its own: those the arms use, and ermine for the cap of maintenance and the robe's lining */

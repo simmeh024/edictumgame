@@ -48,7 +48,7 @@ test('three boxes: bits 1, 2 and 4 of n.m750, kept by the record; 300 of each ab
 });
 
 test('one pop-up at a time: after the gifts before it, never over the founders’ gift, which waits for it',()=>{
-  has("if(!m750Due(n)||document.getElementById('m750')||document.getElementById('fgf')||document.getElementById('ny27')||document.getElementById('m500')||document.getElementById('m400')||document.getElementById('m300')||document.getElementById('m200')||document.getElementById('m100')||m50Due(n)&&!m50Later||m100Due(n)&&!M100.later||m200Due(n)&&!M200.later||m300Due(n)&&!M300.later||m400Due(n)&&!M400.later||m500Due(n)&&!M500.later||m100Busy())return;");
+  has("if(!m750Due(n)||document.getElementById('m750')||document.getElementById('m1000')||document.getElementById('fgf')||document.getElementById('ny27')||document.getElementById('m500')||document.getElementById('m400')||document.getElementById('m300')||document.getElementById('m200')||document.getElementById('m100')||m50Due(n)&&!m50Later||m100Due(n)&&!M100.later||m200Due(n)&&!M200.later||m300Due(n)&&!M300.later||m400Due(n)&&!M400.later||m500Due(n)&&!M500.later||m100Busy())return;");
   has("document.getElementById('m500')||document.getElementById('m750')||document.getElementById('ny27')||!fgfOpen()",'the founders’ gift waits for it');
   assert.ok(game.indexOf('/* ───────── 750-nation gift')>game.indexOf('/* ───────── 500-nation gift'),'the part comes after the 500-nation gift');
 });
@@ -64,13 +64,13 @@ test('the regalia: five unlocks from the gift alone, the shield and the two map 
   /* the shield */
   has("brilliant:'Brilliant'};",'named among the shields');
   has('const CZ_SH_GIFT={royal:50,triumph:100,twin:200,triarch:300,brilliant:750};');
-  has('const czShGot=(n,s)=>CZ_SH_GIFT[s]===750?m750Got(n):CZ_SH_GIFT[s]===300?m300Got(n):');
+  has('const czShGot=(n,s)=>CZ_SH_GIFT[s]===1000?m1000Got(n):CZ_SH_GIFT[s]===750?m750Got(n):CZ_SH_GIFT[s]===300?m300Got(n):');
   has("case 'brilliant':return 'M30,5H70L94,30C93,64 72,94 50,117C28,94 7,64 6,30Z';");
   /* the flag pattern, in every table a pattern needs, falling back to a free one */
   has("PATTERNS.facets=['Facets',3];FG_UNDER.facets=2;FG_PU.facets='fp-facets';FG_PFB.facets='per-saltire';");
   assert.ok(!/['"]?per-saltire['"]?:'fp-/.test(game),'the fallback is free');
   /* the map colours */
-  has("const mcGiftName=c=>c===M100_MC?M100_MCN:c===M200_MC?M200_MCN:c===M300_MC?M300_MCN:c===NY27_MC?NY27_MCN:c===M750_MC?M750_MCN:c===M750_MC2?M750_MC2N:'';");
+  has("const mcGiftName=c=>c===M100_MC?M100_MCN:c===M200_MC?M200_MCN:c===M300_MC?M300_MCN:c===NY27_MC?NY27_MCN:c===M750_MC?M750_MCN:c===M750_MC2?M750_MC2N:c===M1000_MC?M1000_MCN:'';");
   has("if(c===M750_MC||c===M750_MC2)return m750Got(n);");
   assert.equal(count("for(const [c,nm] of [[M750_MC,M750_MCN],[M750_MC2,M750_MC2N]])if(ctgMcOk(n,c))"),2,'the map look card and Customise › Map');
   has('${m300McSw(n,st)}${m750McSw(n,st)}${ny27McSw(n,st)}','and Settings');
@@ -78,7 +78,7 @@ test('the regalia: five unlocks from the gift alone, the shield and the two map 
 });
 
 test('the two map colours as a nation wears them: held only with the regalia, named, never for a computer nation',()=>{
-  const ctx=vm.createContext({CTG_MC:{},czHolds:()=>false,M100_MC:'#7A1F5C',M100_MCN:'Triumph Purple',M200_MC:'#8EA4BC',M200_MCN:'Moonstone',M300_MC:'#6E2639',M300_MCN:'Porphyry',m100Got:()=>false,m200Got:()=>false,m300Got:()=>false,NY27_MC:'#FF3FA4',NY27_MCN:'Firework Pink',ny27Has:()=>false});
+  const ctx=vm.createContext({CTG_MC:{},czHolds:()=>false,M100_MC:'#7A1F5C',M100_MCN:'Triumph Purple',M200_MC:'#8EA4BC',M200_MCN:'Moonstone',M300_MC:'#6E2639',M300_MCN:'Porphyry',m100Got:()=>false,m200Got:()=>false,m300Got:()=>false,NY27_MC:'#FF3FA4',NY27_MCN:'Firework Pink',ny27Has:()=>false,M1000_MC:'#F2A1EF',M1000_MCN:'Pearl Orchid',m1000Got:()=>false});
   vm.runInContext(cut("const M750_N=300",'\n')+cut('const m750Bits=','\n')+cut('const m750Got=','\n')+cut('const mcGiftName=','\n')+cut('function ctgMcOk(n,c){','\n')+'this.ok=ctgMcOk;this.name=mcGiftName;',ctx);
   for(const c of [CANARY,ICE]){assert.equal(ctx.ok({m750:3},c),false,c+' locked before the third box');assert.equal(ctx.ok({m750:4},c),true,c);assert.equal(ctx.ok({m750:7,npc:1},c),false);}
   assert.equal(ctx.name(CANARY),'Canary');assert.equal(ctx.name(ICE),'Ice Blue');

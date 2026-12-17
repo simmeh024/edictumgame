@@ -1,0 +1,34 @@
+/* the Valentine's Pack: its Shop card and drawer (rose and cream, a band across the corner), the Valentine card (rose
+   paper with the hearts set by the game as --vp-hearts), Rose Red, the Sealed with a Kiss stamp and the Heart Seal */
+.shop-cd[data-p="valpack"]{background:radial-gradient(120% 80% at 85% 0%,#f3a6bf 0,transparent 60%),linear-gradient(165deg,#c2255c,#7a1238);color:#fff3f6;border-color:#f3a6bf;box-shadow:inset 0 0 0 3px #6e0f30,inset 0 0 0 4px rgba(243,166,191,.6)}
+.shop-cd[data-p="valpack"] .shop-cd-p,.shop-cd[data-p="valpack"] .shop-cd-own{color:#fbdde6}.shop-cd[data-p="valpack"] .shop-cd-v{background:#6e0f30}
+.shop-cd[data-p="valpack"] .shop-tag{background:#5c0c28;color:#ffe9ef;border-color:#f3a6bf}.shop-cd[data-p="valpack"] .shop-heart{color:#fbdde6}
+.shop-valpack{position:relative;overflow:hidden;background:var(--vp-hearts,none) center top/100% auto no-repeat,radial-gradient(110% 60% at 85% 0%,#f7c6d5 0,transparent 60%),linear-gradient(165deg,#fff3f6,#fbdde6);color:#3a1220;border-color:#e7a3b6}
+.shop-valpack .eyebrow,.shop-valpack .shop-price span{color:#a61e4d}.shop-valpack .linkish,.shop-valpack .shop-gift p,.shop-valpack .shop-owned,.shop-valpack .shop-price,.shop-valpack .shop-deadline{color:#5c1630}
+.shop-valpack .eyebrow{padding-right:70px}.shop-valpack .hint,.shop-valpack .shop-list{color:#5c1630}
+.shop-vp-band{position:absolute;top:14px;right:-38px;transform:rotate(35deg);margin:0;padding:3px 44px;background:#c2255c;color:#fff3f6;font:700 11px/1.3 var(--f-mono);letter-spacing:.2em;text-transform:uppercase}
+.shop-vp-box{background:rgba(255,255,255,.55);border-color:rgba(194,37,92,.3)}.shop-vp-box .shop-pv-l{color:#7a1238}
+.shop-vp-pv{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;margin:14px 0;padding:14px;border:1px dashed rgba(194,37,92,.45);border-radius:6px;background:rgba(255,255,255,.45)}
+.shop-vp-pv figure{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;text-align:center;font-size:13px;color:#5c1630;min-width:0}
+.shop-vp-pv figure.wide{grid-column:span 2}.shop-vp-pv>figure>svg{display:block;height:110px;width:auto;max-width:100%}.shop-vp-pv .shop-or-pin{color:#3a1220}
+.shop-vp-fr{display:block;width:min(230px,100%)}.shop-vp-paper{display:block;background:#fffafb;border-radius:6px;padding:6px 8px;box-shadow:0 0 0 1px rgba(194,37,92,.2)}.shop-vp-paper svg{display:block;height:62px;width:auto}
+.shop-vp-pat{display:block;position:relative;width:100%;height:110px;border:1px solid rgba(194,37,92,.3);border-radius:6px;background:#fffafb;overflow:hidden}
+.shop-vp-pat .czp{color:#c2255c;-webkit-mask-image:none;mask-image:none}
+.shop-vp-pv .cz-asw{width:44px;height:44px}
+.shop-valpack .btn.ghost{color:#7a1238;border-color:#c2255c;background:transparent}.shop-valpack .btn.ghost:hover{background:rgba(194,37,92,.08)}
+.shop-valpack .emb-letters .bub{color:var(--lp-ink)}
+@media (max-width:560px){.shop-vp-pv figure.wide{grid-column:auto}}
+/* in the dark the drawer stays rose paper, as the Winter Pack's stays night, so the pieces read the same */
+.hero.cd-valentine{--sheet:#fff3f6;--sheet-2:#fde4ec;--ink:#3a1220;--ink-2:#5c1630;--ink-3:#8a3a57;--rule:#f0bfcf;--rule-2:#c2255c;--accent:#c2255c;--accent-soft:#fde4ec;
+  background:var(--vp-hearts,none) center/100% auto no-repeat,radial-gradient(120% 90% at 50% 0%,#fffafb,#fde4ec 60%,#f7c6d5);border-color:#e7a3b6;outline:1px dashed rgba(194,37,92,.45);outline-offset:-8px;color:#3a1220}
+.hero.cd-valentine .hero-name{color:#7a1238;font-family:'IM Fell English',var(--f-display);font-style:italic}.hero.cd-valentine .hero-pre{font:600 12px/1.3 var(--f-mono);letter-spacing:.2em;text-transform:uppercase;color:#c2255c}
+.hero.cd-valentine .czp,.hero.cd-valentine .id-guill{opacity:.2;color:#c2255c}
+.shop-cm.cd-valentine{background:var(--vp-hearts,none) center/100% auto no-repeat,radial-gradient(120% 90% at 50% 0%,#fffafb,#fde4ec 60%,#f7c6d5);color:#3a1220;border-color:#e7a3b6}.shop-cm.cd-valentine b{color:#7a1238;font-family:'IM Fell English',Georgia,serif;font-style:italic}
+:root[data-accent="rosered"]{--accent:#c2255c;--accent-hi:#a61e4d;--accent-ink:#ffffff;--accent-soft:#fde4ec;--guill:#c2255c}
+@media (prefers-color-scheme: dark){:root[data-accent="rosered"]:not([data-theme="light"]){--accent:#f08cab;--accent-hi:#f5a8c0;--accent-ink:#2b0814;--accent-soft:#3d1424;--guill:#f08cab}}
+:root[data-accent="rosered"][data-theme="dark"]{--accent:#f08cab;--accent-hi:#f5a8c0;--accent-ink:#2b0814;--accent-soft:#3d1424;--guill:#f08cab}
+.cz-asw[data-a="rosered"]{background:#c2255c}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cz-asw[data-a="rosered"]{background:#f08cab}}
+:root[data-theme="dark"] .cz-asw[data-a="rosered"]{background:#f08cab}
+.cz-s-swak svg{width:150px}.stamp.cz-s-swak{top:16px;right:22px;--fx-ink:#c2255c}
+.dm-wax.ls-v-heart{background:radial-gradient(circle at 35% 30%,#f07a95,#c42a4b 55%,#8a1530)}.dm-wax.ls-v-heart svg{width:20px;height:20px}
