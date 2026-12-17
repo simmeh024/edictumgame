@@ -572,8 +572,9 @@ test('a sale: packs at half price as a Paddle discount on their own lines, the C
   const S = CATALOGUE.sale, mid = (Date.parse(S.from) + Date.parse(S.until)) / 2, mine = (p, k) => P.calls.filter(x => x.m === 'POST' && x.p === '/transactions' && x.b.custom_data.uid === p.uid && x.b.custom_data.product === k);
   /* whichever packs the catalogue's sale is for: every one of them (16 Nov 2026) or only those it names (the Spartan
      Pack, 3 Dec 2026). The test read the sale off the catalogue but bought a pack of its own choosing, so a sale that
-     named its products left the checkout at full price and the discount undefined. */
-  const packs = Object.keys(PRICES).filter(k => { const q = CATALOGUE.products[k] || {}; return q.kind === 'once' && q.optional && (!q.from || Date.parse(q.from) <= mid) && (!q.until || mid < Date.parse(q.until)); });
+     named its products left the checkout at full price and the discount undefined. The Founder's Package (17 Dec 2026)
+     is not optional, so a pack the sale names is taken whether optional or not. */
+  const packs = Object.keys(PRICES).filter(k => { const q = CATALOGUE.products[k] || {}; return q.kind === 'once' && (q.optional || saleOff(k, mid)) && (!q.from || Date.parse(q.from) <= mid) && (!q.until || mid < Date.parse(q.until)); });
   const on = packs.filter(k => saleOff(k, mid)), off = packs.filter(k => !saleOff(k, mid));
   assert.ok(on.length, 'at its midpoint the sale is on: ' + JSON.stringify([on, off]));
   await config({ skew: mid - Date.now() });

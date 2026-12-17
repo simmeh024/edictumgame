@@ -114,7 +114,8 @@ for (const [theme, viewport, tag] of [['light', { width: 1280, height: 900 }, 'd
   await page.locator('#sp-pt').screenshot({ path: path.join(OUT, `spartan-pack-${tag}-portraits.png`) });
   await page.evaluate(() => document.getElementById('sp-pt').remove());
 
-  /* the Shop's card: on the shelf for good, marked Half price only while the week runs */
+  /* the Shop's card: on the shelf for good. Its half-price week (3 to 9 December) is over and the catalogue's sale has
+     moved on (the Founder's Package, 17 to 26 December), so the card carries no Half price mark, then or since */
   const shelf = await page.evaluate(() => {
     const n = window.__game.S.nation, W = window.EDICTUM_PROBE.sp, SHOP = W.shop(), at = t => { SHOP.skew = t - Date.now();return W.cards(n, t).filter(c => c.p === 'sparpack').map(c => [c.sec, c.sell, c.own, (c.lbls || []).map(l => l[1]).join('|')]); };
     const cfg = SHOP.cfg, doc = SHOP.doc;SHOP.cfg = { on: true, env: 'sandbox', prices: { sparpack: 'pri_s', tulippack: 'pri_t' } };SHOP.doc = null;
@@ -122,10 +123,9 @@ for (const [theme, viewport, tag] of [['light', { width: 1280, height: 900 }, 'd
       off: [W.saleOff('sparpack', Date.UTC(2026, 11, 2, 23)), W.saleOff('sparpack', Date.UTC(2026, 11, 4, 12)), W.saleOff('sparpack', Date.UTC(2026, 11, 10, 0, 1)), W.saleOff('tulippack', Date.UTC(2026, 11, 4, 12))] };
     SHOP.skew = 0;SHOP.cfg = cfg;SHOP.doc = doc;return r;
   });
-  check(`${tag}: the card stays on the shelf, and is marked Half price only for the week`,
-    shelf.before.length === 1 && shelf.before[0][0] === 'cosmetic' && !/Half price/.test(shelf.before[0][3])
-    && /Half price/.test(shelf.during[0][3]) && /Half price/.test(shelf.last[0][3]) && shelf.after.length === 1 && !/Half price/.test(shelf.after[0][3]), shelf);
-  check(`${tag}: the sale is the pack's alone, and it ends after seven days`, JSON.stringify(shelf.off) === '[0,50,0,0]', shelf.off);
+  check(`${tag}: the card stays on the shelf, with no Half price mark now that its week is over`,
+    ['before', 'during', 'last', 'after'].every(k => shelf[k].length === 1 && shelf[k][0][0] === 'cosmetic' && !/Half price/.test(shelf[k][0][3])), shelf);
+  check(`${tag}: the pack is its full price, the sale being another product's`, JSON.stringify(shelf.off) === '[0,0,0,0]', shelf.off);
 
   /* owned: Customise offers the pieces, and the nation wears them */
   const worn = await page.evaluate(() => {
