@@ -437,7 +437,7 @@ const CZ_SH_CITY={mural:5};
 const CZ_SH_GIFT={royal:50,triumph:100,twin:200,triarch:300,brilliant:750};
 const czShGot=(n,s)=>CZ_SH_GIFT[s]===1000?m1000Got(n):CZ_SH_GIFT[s]===750?m750Got(n):CZ_SH_GIFT[s]===300?m300Got(n):CZ_SH_GIFT[s]===200?m200Got(n):CZ_SH_GIFT[s]===100?m100Got(n):n.m50===1;
 const czShOk=(n,s)=>CZ_SH_SHOP[s]?(!!n&&(czMine().has(CZ_SH_SHOP[s])||!!(cz(n).a&&cz(n).a.s===s))):CZ_SH_GIFT[s]?!!n&&(czShGot(n,s)||!!(cz(n).a&&cz(n).a.s===s)):!CZ_SH_CITY[s]||(!!n&&((n.cities||[]).length>=CZ_SH_CITY[s]||!!(cz(n).a&&cz(n).a.s===s)));
-const czShHow=s=>s==='snowcap'||s==='heart'||(CZ_SH_SHOP[s]&&UNLOCKS[CZ_SH_SHOP[s]]&&UNLOCKS[CZ_SH_SHOP[s]].src==='ach')?unlockHow(CZ_SH_SHOP[s]):s==='midnight'?'Part of the Black Friday Pack in the Shop.':s==='scutum'?'Part of the Old Republic Pack in the Shop.':s==='rope'?'Part of the Age of Sail Pack in the Shop.':s==='gable'?'Part of the Tulip Mania Pack in the Shop.':s==='zimbabwe'?'Part of the African Kingdoms Pack in the Shop.':s==='hoplon'?'Part of the Spartan Pack in the Shop.':s==='icicle'?unlockHow('sh-icicle'):CZ_SH_GIFT[s]?`The ${CZ_SHIELDS[s]} shield was a gift to the nations that were here when Edictum reached ${CZ_SH_GIFT[s]===50?'50 players':String(CZ_SH_GIFT[s]).replace(/\B(?=(\d{3})+$)/g,',')+' nations'}.`:`Found ${CZ_SH_CITY[s]===5?'five':CZ_SH_CITY[s]} cities to use the ${CZ_SHIELDS[s]} shield.`;
+const czShHow=s=>s==='snowcap'||s==='heart'||(CZ_SH_SHOP[s]&&UNLOCKS[CZ_SH_SHOP[s]]&&UNLOCKS[CZ_SH_SHOP[s]].src==='ach')?unlockHow(CZ_SH_SHOP[s]):s==='midnight'?'Part of the Black Friday Pack in the Shop.':s==='scutum'?'Part of the Old Republic Pack in the Shop.':s==='rope'?'Part of the Age of Sail Pack in the Shop.':s==='gable'?'Part of the Tulip Mania Pack in the Shop.':s==='zimbabwe'?'Part of the African Kingdoms Pack in the Shop.':s==='hoplon'?'Part of the Spartan Pack in the Shop.':s==='icicle'?unlockHow('sh-icicle'):CZ_SH_SHOP[s]&&UNLOCKS[CZ_SH_SHOP[s]]&&!CZ_SH_CITY[s]?unlockHow(CZ_SH_SHOP[s]):CZ_SH_GIFT[s]?`The ${CZ_SHIELDS[s]} shield was a gift to the nations that were here when Edictum reached ${CZ_SH_GIFT[s]===50?'50 players':String(CZ_SH_GIFT[s]).replace(/\B(?=(\d{3})+$)/g,',')+' nations'}.`:`Found ${CZ_SH_CITY[s]===5?'five':CZ_SH_CITY[s]} cities to use the ${CZ_SHIELDS[s]} shield.`;
 const CZ_TINCT={or:['Or','#E2B13C'],argent:['Argent','#F2F1EA'],gules:['Gules','#C0282D'],azure:['Azure','#2457A6'],vert:['Vert','#23804A'],purpure:['Purpure','#743A8E'],rose:['Rose','#E07AAA'],tenne:['Tenné','#D0671F'],celeste:['Celeste','#6FA8DC'],murrey:['Murrey','#8A2846'],cendree:['Cendrée','#9EA3A8'],brunatre:['Brunâtre','#7A4A28'],carnation:['Carnation','#EDB68F'],sable:['Sable','#1E1E1E'],
   /* the furs (CZ_FUR): a ground strewn with ermine spots, vair bells or potent crutches, painted as a pattern (czFurDef),
      and neither metal nor colour, so they sit on either */
@@ -556,14 +556,17 @@ function czCleanArms(a,u){
   /* the Midnight Tag shield is the Shop's: shown only with the piece held (u: what the nation holds, vouched for) */
   let sh=czHas(CZ_SHIELDS,a.s)?a.s:'heater';if(CZ_SH_SHOP[sh]&&u&&!u.includes(CZ_SH_SHOP[sh]))sh='heater';
   const o={s:sh,d:czHas(CZ_DIVS,a.d)?a.d:'plain',t,c,ct:T(a.ct)||'or',m:a.m===1?1:0,on:a.on===1?1:0};
-  /* the Arms Studio: an ordinary over the division (or, ot), one to three charges arranged (cn, ca) and placed (px, py,
+  /* the Arms Studio: an ordinary over the division (or, ot), one to eight charges arranged (cn, ca) and placed (px, py,
      ps), a second charge in chief (c2, ct2), and the full achievement: crest (cr), supporters (su, sut, san), mantling
      (mn), compartment (cm) and the scroll's own words (mt) */
   if(czHas(CZ_ORD,a.or)){o.or=a.or;o.ot=T(a.ot)||'or';}
-  if(c&&(a.cn===2||a.cn===3)){o.cn=a.cn;if(['fess','pale'].includes(a.ca))o.ca=a.ca;}
+  /* how many and how arranged (17 December 2026): two side by side, in fess, pale, bend or chief, facing each other
+     (resp) or back to back (addo); three two and one, in fess, pale, bend or chief; five in cross; six or eight in orle */
+  if(c&&[2,3,5,6,8].includes(a.cn)){o.cn=a.cn;if(({2:['fess','pale','bend','chief','resp','addo'],3:['fess','pale','bend','chief']}[a.cn]||[]).includes(a.ca))o.ca=a.ca;}
   const num=(v,lo,hi)=>typeof v==='number'&&Number.isFinite(v)?Math.round(Math.min(hi,Math.max(lo,v))*10)/10:null;
   if(c&&num(a.px,0,100)!==null&&num(a.py,0,120)!==null){o.px=num(a.px,0,100);o.py=num(a.py,0,120);}if(c&&num(a.ps,.5,1.8)!==null&&a.ps!==1)o.ps=num(a.ps,.5,1.8);
   let c2=czU(a.c2)&&UNLOCKS[a.c2].k==='charge'?a.c2:'';if(c2&&u&&UNLOCKS[c2].src!=='free'&&!u.includes(c2))c2='';if(c2){o.c2=c2;o.ct2=T(a.ct2)||'or';}
+  if(o.ca==='chief'&&(o.c2||o.d==='chief'||o.or==='chief'))delete o.ca;
   /* the crest's own charge on a wreath (cr ch: crc, crt); supporters, the sinister one a beast or a tincture of its own
      where su2, sut2 say (a beast among the charges held, CZ_SUP_B); mantling in four styles (CZ_MN) */
   const chOk=k=>czU(k)&&UNLOCKS[k].k==='charge'&&!(u&&UNLOCKS[k].src!=='free'&&!u.includes(k))?k:'';
@@ -577,7 +580,7 @@ function czCleanArms(a,u){
      inescutcheon, plain or charged (cq, cqt, cqc, cqct) */
   if(czHas(CZ_LN,a.ln)&&czLnOk(o.d))o.ln=a.ln;if(o.or&&czHas(CZ_LN,a.lo)&&czLnOk(o.or))o.lo=a.lo;
   if(c&&czHas(CZ_CP,a.cp))o.cp=a.cp;
-  if(o.cn&&Array.isArray(a.cx)){const cx=a.cx.slice(0,o.cn-1).map(v=>T(v)||'');if(cx.some(Boolean))o.cx=cx;}
+  if(o.cn&&o.cn<=3&&Array.isArray(a.cx)){const cx=a.cx.slice(0,o.cn-1).map(v=>T(v)||'');if(cx.some(Boolean))o.cx=cx;}
   const sm=chOk(a.sm);if(sm){o.sm=sm;o.smt=T(a.smt)||'or';}
   if(czHas(CZ_CQ,a.cq)){o.cq=a.cq;o.cqt=T(a.cqt)||'ermine';const q=chOk(a.cqc);if(q){o.cqc=q;o.cqct=T(a.cqct)||'or';}}
   return u?czTnKeep(o,id=>u.includes(id)):o;
@@ -650,7 +653,7 @@ function czBlazon(a){
   if(a.sm&&czU(a.sm))s+=`${d==='plain'?'':','} semé of ${plural(UNLOCKS[a.sm].n.toLowerCase())} ${T(a.smt||'or')}`;
   if(a.or&&CZ_ORD[a.or])s+=`, ${CZ_ORD[a.or]}${L(a.lo,a.or)} ${T(a.ot||'or')}`;
   if(a.c&&czU(a.c)){const one=nm(a.c),k=a.cn>1?a.cn:1,cp=czHas(CZ_CP,a.cp)?' '+CZ_CP[a.cp][1]:'';
-    const many=k>1?(['','','two ','three '][k]+plural(UNLOCKS[a.c].n.toLowerCase())+(a.ca==='fess'?' in fess':a.ca==='pale'?' in pale':'')):one;
+    const many=k>1?(['','','two ','three ','four ','five ','six ','seven ','eight '][k]+plural(UNLOCKS[a.c].n.toLowerCase())+(k===5?' in cross':k>5?' in orle':{fess:' in fess',pale:' in pale',bend:' in bend',chief:' in chief',resp:' respectant',addo:' addorsed'}[a.ca]||'')):one;
     const cx=k>1&&Array.isArray(a.cx)?a.cx.slice(0,k-1).map(t=>t||a.ct):[],tn=cx.some(t=>t!==a.ct)?[a.ct,...cx].map(T).join(', ').replace(/, ([^,]*)$/,' and $1'):T(a.ct);
     s+=`, ${(CZ_ORD[d]&&d!=='chief'&&d!=='bordure')||a.or&&a.or!=='chief'&&a.or!=='bordure'?'over all ':''}${many}${cp} ${tn}`;}
   if(a.c2&&czU(a.c2))s+=`, in chief ${nm(a.c2)} ${T(a.ct2||'or')}`;
@@ -996,13 +999,25 @@ function czChargePos(a){
   if(a.d==='chief'){y+=13;s*=.8;}else if(a.d==='bordure')s*=.8;else if(CZ_ORD[a.d])s*=.92;
   return {x,y,s};
 }
-/* where the charges stand: one, or two or three in their arrangement (a.ca: two and one, in fess, in pale), moved and
-   scaled by the Arms Studio (a.px, a.py, a.ps); each [x, y, scale] of the 100-unit charge box */
+/* where the charges stand: one, or two or three in their arrangement (a.ca: two and one, in fess, in pale, in bend, in
+   chief, facing each other or back to back), five in cross, six or eight in orle, moved and scaled by the Arms Studio
+   (a.px, a.py, a.ps); each [x, y, scale] of the 100-unit charge box, and a fourth, 1, for a charge turned to face the
+   other way. The arrangements of 17 December 2026 are drawn in to keep inside the shield where the page can measure it
+   (czArrFit); the older ones stand as they always have */
 function czChargeSpots(a){
-  const p=czChargePos(a),x=typeof a.px==='number'?a.px:p.x,y=typeof a.py==='number'?a.py:p.y,s=p.s*(a.ps||1),n=a.cn>1?a.cn:1;
-  if(n===1)return [[x,y,s]];const k=s*(n===2?.6:.48);
+  const p=czChargePos(a),x=typeof a.px==='number'?a.px:p.x,y=typeof a.py==='number'?a.py:p.y,s=p.s*(a.ps||1),n=a.cn>1?a.cn:1,u=s/.56;
+  if(n===1)return [[x,y,s]];
+  const fit=sp=>typeof czArrFit==='function'?czArrFit(a,sp,x,y,a.ps||1):sp;
+  if(n===5){const k=s*.4,d=27*u;return fit([[x,y-d,k],[x-d,y,k],[x,y,k],[x+d,y,k],[x,y+d,k]]);}
+  if(n===6||n===8){const k=s*(n===8?.3:.34),rx=33*u,ry=40*u,m=2.4;
+    return fit((n===8?[-90,-45,0,45,90,135,180,225]:[-120,-60,0,60,120,180]).map(g=>{const t=g*Math.PI/180,c=Math.cos(t),si=Math.sin(t),r=1/Math.pow(Math.pow(Math.abs(c),m)+Math.pow(Math.abs(si),m),1/m);return [x+rx*c*r,y+ry*si*r,k];}));}
+  const k=s*(n===2?.6:.48);
   if(a.ca==='pale')return n===2?[[x,y-15,k],[x,y+15,k]]:[[x,y-24,k],[x,y,k],[x,y+24,k]];
   if(a.ca==='fess')return n===2?[[x-17,y,k],[x+17,y,k]]:[[x-26,y,k],[x,y,k],[x+26,y,k]];
+  if(a.ca==='bend')return fit(n===2?[[x-15*u,y-17*u,k],[x+15*u,y+17*u,k]]:[[x-23*u,y-26*u,k*.92],[x,y,k*.92],[x+23*u,y+26*u,k*.92]]);
+  if(a.ca==='chief'){const c=y-37*u,kc=s*(n===2?.42:.36);return fit(n===2?[[x-18*u,c,kc],[x+18*u,c,kc]]:[[x-27*u,c,kc],[x,c,kc],[x+27*u,c,kc]]);}
+  if(n===2&&a.ca==='resp')return fit([[x-18*u,y,k,1],[x+18*u,y,k]]);
+  if(n===2&&a.ca==='addo')return fit([[x-18*u,y,k],[x+18*u,y,k,1]]);
   return n===2?[[x-17,y,k],[x+17,y,k]]:[[x-17,y-12,k],[x+17,y-12,k],[x,y+15,k]];
 }
 /* the full achievement round the shield: mantling behind, a crest above, supporters beside, a compartment beneath */
@@ -1046,7 +1061,7 @@ function czArmsSVG(a,o){
   o=o||{};const id='cza'+(++czSeq),sp=czShieldPath(a.s),F=t=>t==='gilt'?`url(#${id}au)`:t==='pgreen'?`url(#${id}pg)`:t==='nacre'?`url(#${id}nc)`:CZ_FUR[t]?`url(#${id}f${t})`:CZ_TINCT[t][1],c1=F(a.t[0]),c2=F(a.t[1]),mot0=a.m&&a.mt?a.mt:o.motto,mot=mot0?czText(mot0,80):'';
   /* the charges: the second and third in tinctures of their own where a.cx gives them, all turned as a.cp says */
   const cpT=czHas(CZ_CP,a.cp)?CZ_CP[a.cp][2]:'',cxt=i=>i&&Array.isArray(a.cx)&&a.cx[i-1]?a.cx[i-1]:a.ct;
-  let ch='';if(a.c&&czU(a.c)){const arts={};ch=czChargeSpots(a).map(([x,y,s],i)=>{const t=cxt(i),art=arts[t]||(arts[t]=czCharge(a.c.slice(2),F(t),czDk(t)));return `<g transform="translate(${(x-50*s).toFixed(2)},${(y-50*s).toFixed(2)}) scale(${s.toFixed(3)})">${cpT?`<g transform="${cpT}">${art}</g>`:art}</g>`;}).join('');}
+  let ch='';if(a.c&&czU(a.c)){const arts={};ch=czChargeSpots(a).map(([x,y,s,f],i)=>{const t=cxt(i),art=arts[t]||(arts[t]=czCharge(a.c.slice(2),F(t),czDk(t))),own=cpT?`<g transform="${cpT}">${art}</g>`:art;return `<g transform="translate(${(x-50*s).toFixed(2)},${(y-50*s).toFixed(2)}) scale(${s.toFixed(3)})">${f?`<g transform="matrix(-1 0 0 1 100 0)">${own}</g>`:own}</g>`;}).join('');}
   if(a.c2&&czU(a.c2)){const s=.24;ch+=`<g transform="translate(${(50-50*s).toFixed(2)},${(17-50*s).toFixed(2)}) scale(${s})">${czCharge(a.c2.slice(2),F(a.ct2||'or'),czDk(a.ct2))}</g>`;}
   const div=a.ln&&czHas(CZ_LN,a.ln)&&czLnOk(a.d)?czDivLn(a.d,c2,a.ln):czDivBody(a.d,c2,sp);
   const ord=a.or&&CZ_ORD[a.or]?(a.lo&&czHas(CZ_LN,a.lo)&&czLnOk(a.or)?czDivLn(a.or,F(a.ot||'or'),a.lo):czDivBody(a.or,F(a.ot||'or'),sp)):'';

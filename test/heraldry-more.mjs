@@ -69,6 +69,10 @@ for (const [theme, viewport, tag] of [['light', { width: 1280, height: 900 }, 'd
   await page.evaluate(() => { location.hash = '#customise'; }); await sleep(700);
   await page.evaluate(() => { const x = document.createElement('button'); x.dataset.ars = 'open'; document.body.appendChild(x); x.click(); x.remove(); });
   const studio = async () => { await page.waitForSelector('#as-s-dipylon', { timeout: 8000 }).catch(() => {});
+    /* the lines are offered for a division that takes one: a new nation's arms come from its seed, and a plain field or a
+       bordure (about one nation in four) has none */
+    await page.evaluate(() => { const b = document.getElementById('as-d-pale'); if (b && !document.getElementById('as-ln-nebuly')) b.click(); });
+    await page.waitForSelector('#as-ln-nebuly', { timeout: 4000 }).catch(() => {});
     const s = await page.evaluate(([SH]) => ({ sh: Object.fromEntries(SH.map(s => { const b = document.getElementById('as-s-' + s); return [s, b ? (b.classList.contains('lk') ? 'locked' : 'open') : null]; })),
       d: ['bendy', 'lozengy', 'vairy'].map(d => !!document.getElementById('as-d-' + d)), ln: ['nebuly', 'dovetailed'].map(l => !!document.getElementById('as-ln-' + l)) }), [SHIELDS]);
     await page.evaluate(() => { const b = document.querySelector('[data-ars="tab"][data-v="tinct"]'); if (b) b.click(); }); await sleep(400);
