@@ -1,0 +1,23 @@
+/* Arms Studio tools (17 December 2026): the check's mend, the charges found by word and kind, the shields named under
+   their tiles, and Only mine */
+.cst-proof .as-fix{margin-left:6px;padding:0 7px;font:inherit;font-weight:600;line-height:1.5;color:inherit;background:transparent;border:1px solid currentColor;border-radius:999px;cursor:pointer}
+.cst-proof li:has(.as-fix){border-radius:12px}
+.cst-proof .as-fix:hover{background:rgba(183,121,31,.14)}
+.cst-proof .as-fix:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.as-tile[hidden]{display:none}
+.as-tiles.named{grid-template-columns:repeat(auto-fill,minmax(58px,1fr))}
+.as-tiles.named .as-tile{aspect-ratio:auto;grid-template-rows:50px auto;align-content:start;gap:3px;padding:4px 3px 4px}
+.as-tiles.named .as-tile>svg:first-child{height:50px}
+.as-tl{font-size:10.5px;line-height:1.15;color:var(--ink-2);text-align:center;overflow-wrap:anywhere}
+.as-tile.on .as-tl{color:var(--accent-hi);font-weight:600}
+.as-mine,.as-kd{font:inherit;font-size:11px;line-height:1.5;padding:0 8px;border:1px solid var(--rule);border-radius:999px;background:var(--sheet);color:var(--ink-2);cursor:pointer}
+.as-mine.on,.as-kd.on{border-color:var(--accent);color:var(--accent-hi);background:var(--accent-soft)}
+.as-mine.on::before{content:'✓ '}
+.as-mine:focus-visible,.as-kd:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.as-find{display:grid;gap:6px;margin-bottom:2px}
+.as-q{width:100%;box-sizing:border-box;font-size:13px;padding:5px 8px}
+.as-kds{display:flex;flex-wrap:wrap;gap:4px}
+.as-nofind{margin:4px 0 0}
+/* the check's warnings, and their mend, a lighter amber on the dark sheet */
+:root[data-theme="dark"] .cst-proof li.w{border-color:#C9963E;color:#E7B868}:root[data-theme="dark"] .cst-proof .as-fix:hover{background:rgba(231,184,104,.16)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cst-proof li.w{border-color:#C9963E;color:#E7B868}:root:not([data-theme="light"]) .cst-proof .as-fix:hover{background:rgba(231,184,104,.16)}}

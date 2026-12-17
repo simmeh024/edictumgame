@@ -1331,9 +1331,13 @@ function asSave(){
 /* ── heraldry's rules, as a check ── */
 function asCheck(a){
   const out=[],M=t=>!!CZ_METAL[t],Fu=t=>!!CZ_FUR[t],nm=t=>CZ_TINCT[t][0],ground=a.or&&a.or!=='bordure'&&a.or!=='chief'?a.ot:a.t[0];
+  /* the charges, the ordinary and the charge in chief, read from what really lies under them (agCheck, 17 December
+     2026); the rules below, on the field's first tincture, only where the page cannot draw that */
+  let ag=null;if(typeof agCheck==='function')try{ag=agCheck(a);}catch(e){ag=null;}
+  if(ag)out.push(...ag);else{
   if(a.c){const fur=Fu(a.ct)||Fu(ground),ok=fur||M(a.ct)!==M(ground);out.push(ok?{ok:1,t:fur?'A fur sits on metal or colour: the charges stand out':`${M(a.ct)?'Metal on colour':'Colour on metal'}: the charges stand out`}:{t:`${nm(a.ct)} on ${nm(ground)}: put metal on colour or colour on metal`});}
   if(a.or&&!Fu(a.ot)&&!Fu(a.t[0])&&M(a.ot)===M(a.t[0]))out.push({t:`The ${CZ_ORD[a.or].replace(/^an? /,'')} and the field are both ${M(a.ot)?'metals':'colours'}`});
-  if(a.c2&&a.or==='chief'&&!Fu(a.ct2)&&!Fu(a.ot)&&M(a.ct2)===M(a.ot))out.push({t:'The charge in chief does not stand out on the chief'});
+  if(a.c2&&a.or==='chief'&&!Fu(a.ct2)&&!Fu(a.ot)&&M(a.ct2)===M(a.ot))out.push({t:'The charge in chief does not stand out on the chief'});}
   if(a.cq&&a.cqc&&!Fu(a.cqct||'or')&&!Fu(a.cqt||'ermine')&&M(a.cqct||'or')===M(a.cqt||'ermine'))out.push({t:`The charge on the ${CZ_CQ[a.cq][0].toLowerCase()} does not stand out on it`});
   const used=new Set([a.t[0]].concat(a.d!=='plain'?[a.t[1]]:[],a.or?[a.ot]:[],a.c?[a.ct]:[],a.c&&Array.isArray(a.cx)?a.cx.filter(Boolean):[],a.c2?[a.ct2]:[],a.sm?[a.smt||'or']:[],a.cq?[a.cqt||'ermine']:[],a.cq&&a.cqc?[a.cqct||'or']:[]));
   out.push(used.size<=4?{ok:1,t:`${used.size} tincture${used.size===1?'':'s'}: simple and strong`}:{t:`${used.size} tinctures: good arms use three or four`});
@@ -1367,7 +1371,7 @@ function asLeft(n,a){
   let insp='';
   if(a.c){const p=czChargePos(a),x=typeof a.px==='number'?a.px:p.x,y=typeof a.py==='number'?a.py:p.y;
     insp=`<div class="cst-grid"><label for="as-i-px">Across</label><input type="number" id="as-i-px" data-ars-in="px" value="${x}" min="0" max="100"><label for="as-i-py">Down</label><input type="number" id="as-i-py" data-ars-in="py" value="${y}" min="0" max="120"><label for="as-i-ps">Size %</label><input type="number" id="as-i-ps" data-ars-in="ps" value="${Math.round((a.ps||1)*100)}" min="50" max="180" step="5"></div>
-    ${asSeg('How many','cn',[[1,'One'],[2,'Two'],[3,'Three']],a.cn||1)}${(a.cn||1)>1?asSeg('Arranged','ca',[['','Two and one'],['fess','In fess (a row)'],['pale','In pale (a column)']],a.ca||''):''}
+    ${asArrSegs(a)}
     <button type="button" class="cst-b cst-out" data-ars="ch0">Back to their place</button><p class="hint">Drag the charges on the shield; they snap to the centre line and the middle. Arrow keys nudge them.</p>`;}
   else insp='<p class="hint">Choose a charge in the Charges tab to place it here.</p>';
   return `<div class="cst-ph">Parts</div><div class="cst-lays">${rows}</div><div class="cst-ph">Inspector · Charges</div><div class="cst-insp">${insp}</div>`;
@@ -1387,27 +1391,28 @@ function asOverlay(a,vb){
 function asStage(n,a){
   const U=asUses(n,a),chk=AS.check?asCheck(a):[],big=czArmsSVG(a,{label:'Coat of arms of '+n.name,cls:'as-big',full:AS.full,shield:!AS.full,motto:a.m?(a.mt||n.motto||''):'',scr:scrFor(n,'arms')}),vb=(big.match(/viewBox="([^"]+)"/)||[0,'-3 -3 106 126'])[1];
   const main=AS.see==='page'?`<div class="cst-pap as-pap">${big}${asOverlay(a,vb)}</div>`:`<div class="as-see">${U[AS.see]}</div>`;
-  return `<div class="cst-cv" id="as-cv" tabindex="0" aria-label="The arms: arrow keys move the charges">${main}${chk.length?`<ul class="cst-proof" aria-label="Heraldry check">${chk.map(p=>`<li class="${p.ok?'ok':'w'}">${p.ok?'✓':'!'} ${esc(p.t)}</li>`).join('')}</ul>`:''}</div>
+  return `<div class="cst-cv" id="as-cv" tabindex="0" aria-label="The arms: arrow keys move the charges">${main}${chk.length?`<ul class="cst-proof" aria-label="Heraldry check">${chk.map(p=>`<li class="${p.ok?'ok':'w'}">${p.ok?'✓':'!'} ${esc(p.t)}${p.fix?` <button type="button" class="as-fix" data-ars="set" data-f="${esc(p.fix.f)}" data-v="${esc(p.fix.v)}" title="${esc(p.fix.lab)}">Use ${esc(p.fix.lab.toLowerCase())}</button>`:''}</li>`).join('')}</ul>`:''}</div>
   <p class="as-blazon"><span class="hint">Blazon</span> ${esc(czBlazon(a))}</p>
   <div class="cst-hist" aria-label="History"><span class="hint">History</span>${AS.hist.length?AS.hist.map((h,i)=>`<button type="button" class="cst-b" data-ars="jump" data-i="${i}">${esc(h.l)}</button>`).join(''):'<span class="hint">Your changes will be listed here; click one to go back to before it.</span>'}</div>`;
 }
 function asFilm(n,a){const U=asUses(n,a);return `<span class="cst-film-l">In use</span>${Object.entries(AS_SEE).map(([k,l])=>`<button type="button" class="cst-card as-use${AS.see===k?' on':''}" data-ars="see" data-v="${k}" aria-pressed="${AS.see===k}">${U[k]}<span>${esc(l)}</span></button>`).join('')}`;}
 const AS_TABS={shield:'Shield',tinct:'Tinctures',charges:'Charges',ach:'Achievement'};
-function asTiles(f,keys,cur,draw,locked,how,label){return `<div class="as-tiles">${keys.map(k=>{const lk=locked(k);return `<button type="button" class="as-tile${String(cur)===String(k)?' on':''}${lk?' lk':''}" id="as-${f}-${k||'none'}" data-ars="${lk?'locked':'set'}" data-f="${f}" data-v="${esc(k)}" aria-pressed="${String(cur)===String(k)}" title="${esc(label(k)+(lk?': '+how(k):''))}" aria-label="${esc(label(k)+(lk?', locked. '+how(k):''))}">${draw(k)}${lk?CZ_LOCK:''}</button>`;}).join('')}</div>`;}
+/* named: each tile's name under it (the shields); asTileAttr adds what the charges are found by (asFind) */
+function asTiles(f,keys,cur,draw,locked,how,label,named){return `<div class="as-tiles${named?' named':''}" data-tl="${f}">${keys.map(k=>{const lk=locked(k);return `<button type="button" class="as-tile${String(cur)===String(k)?' on':''}${lk?' lk':''}" id="as-${f}-${k||'none'}" data-ars="${lk?'locked':'set'}" data-f="${f}" data-v="${esc(k)}"${asTileAttr(f,k)} aria-pressed="${String(cur)===String(k)}" title="${esc(label(k)+(lk?': '+how(k):''))}" aria-label="${esc(label(k)+(lk?', locked. '+how(k):''))}">${draw(k)}${lk?CZ_LOCK:''}${named?`<span class="as-tl">${esc(label(k))}</span>`:''}</button>`;}).join('')}</div>`;}
 function asTinc(f,cur,lab){return `<div class="cst-row"><span class="cst-lab">${lab} <b>${esc(CZ_TINCT[cur]?CZ_TINCT[cur][0]:'')}</b></span><div class="as-tincs">${Object.keys(CZ_TINCT).map(t=>{const lk=!czTnOk(t),nm=CZ_TINCT[t][0];return `<button type="button" class="as-tn${cur===t?' on':''}${lk?' lk':''}" data-ars="${lk?'locked':'set'}" data-f="${f}" data-v="${t}" aria-pressed="${cur===t}" title="${esc(nm+(lk?': '+unlockHow(CZ_TN_U[t]):CZ_METAL[t]?' (a metal)':CZ_FUR[t]?' (a fur)':' (a colour)'))}" aria-label="${esc(nm)}">${czTnSw(t)}</button>`;}).join('')}</div></div>`;}
 function asRight(n,a){
   const tab=AS.tab,charges=Object.keys(UNLOCKS).filter(k=>UNLOCKS[k].k==='charge');let b='';
   const mini=x=>czArmsSVG(x,{shield:1});
-  if(tab==='shield')b=`<div class="cst-row"><span class="cst-lab">Shape</span>${asTiles('s',Object.keys(CZ_SHIELDS),a.s,k=>mini({...a,s:k,c:'',c2:'',or:''}),k=>!czShOk(n,k),k=>czShHow(k),k=>CZ_SHIELDS[k])}</div>
+  if(tab==='shield')b=`<div class="cst-row"><span class="cst-lab">Shape${asMineBtn()}</span>${asTiles('s',Object.keys(CZ_SHIELDS),a.s,k=>mini({...a,s:k,c:'',c2:'',or:''}),k=>!czShOk(n,k),k=>czShHow(k),k=>CZ_SHIELDS[k],1)}</div>
     <div class="cst-row"><span class="cst-lab">Division</span>${asTiles('d',Object.keys(CZ_DIVS),a.d,k=>mini({...a,d:k,c:'',c2:'',or:'',sm:'',cq:''}),()=>false,()=>'',k=>CZ_DIVS[k])}</div>
     ${czLnOk(a.d)?`<div class="cst-row"><span class="cst-lab">Line of the division</span>${asTiles('ln',[''].concat(Object.keys(CZ_LN)),a.ln||'',k=>mini({...a,ln:k,c:'',c2:'',or:'',sm:'',cq:''}),()=>false,()=>'',k=>k?CZ_LN[k]:'Straight')}</div>`:''}
     <div class="cst-row"><span class="cst-lab">An ordinary on top</span>${asTiles('or',[''].concat(Object.keys(CZ_ORD)),a.or||'',k=>k?mini({...a,c:'',c2:'',sm:'',cq:'',or:k,ot:a.ot||'or'}):'<span class="as-none">None</span>',()=>false,()=>'',k=>k?cap1(CZ_ORD[k].replace(/^an? /,'')):'No ordinary')}</div>
     ${a.or&&czLnOk(a.or)?`<div class="cst-row"><span class="cst-lab">Line of the ordinary</span>${asTiles('lo',[''].concat(Object.keys(CZ_LN)),a.lo||'',k=>mini({...a,lo:k,c:'',c2:'',sm:'',cq:''}),()=>false,()=>'',k=>k?CZ_LN[k]:'Straight')}</div>`:''}
     <div class="cst-row"><span class="cst-lab">A canton or an inescutcheon</span>${asTiles('cq',['','canton','inesc'],a.cq||'',k=>k?mini({...a,c:'',c2:'',sm:'',cq:k,cqt:a.cqt||'ermine'}):'<span class="as-none">None</span>',()=>false,()=>'',k=>k?CZ_CQ[k][0]:'No canton or inescutcheon')}</div>`;
-  else if(tab==='tinct'){const many=a.c&&(a.cn||1)>1,cx=i=>Array.isArray(a.cx)&&a.cx[i]||a.ct;b=`${asTinc('t0',a.t[0],'Field')}${a.d!=='plain'?asTinc('t1',a.t[1],'Second tincture'):''}${a.sm?asTinc('smt',a.smt||'or','Semé'):''}${a.or?asTinc('ot',a.ot||'or','Ordinary'):''}${a.c?asTinc('ct',a.ct,many?'First charge':'Charges'):''}${many?asTinc('cx0',cx(0),'Second charge'):''}${a.c&&a.cn===3?asTinc('cx1',cx(1),'Third charge'):''}${a.c2?asTinc('ct2',a.ct2||'or','Charge in chief'):''}${a.cq?asTinc('cqt',a.cqt||'ermine',CZ_CQ[a.cq][0]):''}${a.cq&&a.cqc?asTinc('cqct',a.cqct||'or','Charge on the '+CZ_CQ[a.cq][0].toLowerCase()):''}${a.su?asTinc('sut',a.sut||'or','Dexter supporter')+asTinc('sut2',a.sut2||a.sut||'or','Sinister supporter'):''}${a.cr==='ch'?asTinc('crt',a.crt||a.t[1],'The crest’s charge'):''}
+  else if(tab==='tinct'){const many=a.c&&(a.cn||1)>1&&(a.cn||1)<=3,cx=i=>Array.isArray(a.cx)&&a.cx[i]||a.ct;b=`${asTinc('t0',a.t[0],'Field')}${a.d!=='plain'?asTinc('t1',a.t[1],'Second tincture'):''}${a.sm?asTinc('smt',a.smt||'or','Semé'):''}${a.or?asTinc('ot',a.ot||'or','Ordinary'):''}${a.c?asTinc('ct',a.ct,many?'First charge':'Charges'):''}${many?asTinc('cx0',cx(0),'Second charge'):''}${a.c&&a.cn===3?asTinc('cx1',cx(1),'Third charge'):''}${a.c2?asTinc('ct2',a.ct2||'or','Charge in chief'):''}${a.cq?asTinc('cqt',a.cqt||'ermine',CZ_CQ[a.cq][0]):''}${a.cq&&a.cqc?asTinc('cqct',a.cqct||'or','Charge on the '+CZ_CQ[a.cq][0].toLowerCase()):''}${a.su?asTinc('sut',a.sut||'or','Dexter supporter')+asTinc('sut2',a.sut2||a.sut||'or','Sinister supporter'):''}${a.cr==='ch'?asTinc('crt',a.crt||a.t[1],'The crest’s charge'):''}
     <p class="hint">Or and argent (gold and silver) are the metals. Heraldry puts metal on colour and colour on metal, so everything stands out. The furs (ermine, vair, potent and their kin) sit on either.</p>`;}
-  else if(tab==='charges')b=`<div class="cst-row"><span class="cst-lab">Charge</span>${asTiles('c',[''].concat(charges),a.c||'',k=>k?mini({...a,d:'plain',or:'',c2:'',c:k,cn:1,px:undefined,py:undefined,ps:undefined,s:'heater'}):'<span class="as-none">None</span>',k=>!!k&&!asHas(k),k=>unlockHow(k),k=>k?UNLOCKS[k].n:'No charge')}</div>
-    ${a.c?asSeg('How many','cn',[[1,'One'],[2,'Two'],[3,'Three']],a.cn||1):''}
+  else if(tab==='charges')b=`<div class="cst-row"><span class="cst-lab">Charge${asMineBtn()}</span>${asFindBar()}${asTiles('c',[''].concat(charges),a.c||'',k=>k?mini({...a,d:'plain',or:'',c2:'',c:k,cn:1,px:undefined,py:undefined,ps:undefined,s:'heater'}):'<span class="as-none">None</span>',k=>!!k&&!asHas(k),k=>unlockHow(k),k=>k?UNLOCKS[k].n:'No charge')}</div>
+    ${a.c?asArrSegs(a):''}
     ${a.c?asSeg('Facing','cp',[['','As drawn']].concat(Object.entries(CZ_CP).map(([k,v])=>[k,v[0]])),a.cp||''):''}
     <div class="cst-row"><span class="cst-lab">A second charge, in chief</span>${asTiles('c2',[''].concat(charges),a.c2||'',k=>k?mini({...a,d:'plain',or:'chief',ot:a.ot||'or',c:'',c2:k,ct2:a.ct2||'gules',s:'heater',sm:'',cq:''}):'<span class="as-none">None</span>',k=>!!k&&!asHas(k),k=>unlockHow(k),k=>k?UNLOCKS[k].n:'None')}</div>
     ${asSel('sm','Semé: the field strewn with',a.sm||'','Nothing')}
@@ -1454,6 +1459,8 @@ function asSet(f,v,label){
     else if(f==='mn'){if(v)a.mn=+v;else delete a.mn;}
     else if(f==='m')a.m=+v?1:0;
     else a[f]=v;
+    /* an arrangement the new count or chief does not allow goes (17 December 2026) */
+    if(typeof czArrFix==='function')czArrFix(a);
   });
   asPaint();
 }
