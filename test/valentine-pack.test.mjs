@@ -1,4 +1,4 @@
-// The Valentine's Pack (2026-12-17): twelve pieces for €1.99, on sale from 1 February until the end of 14 February 2027
+// The Valentine's Pack (2026-12-17): twelve pieces for €0.99, on sale from 1 February until the end of 14 February 2027
 // (UTC). Its catalogue entry, the server's window, the game's window (shopWin), its place beside the other packs, and
 // each piece's drawing and place. The browser check (test/valentine-pack.mjs) draws every piece with the game's code.
 //   node --test test/valentine-pack.test.mjs
@@ -15,8 +15,8 @@ const KINDS = { 'sh-heart': 'shield', 'c-lovebirds': 'charge', 'e-lovebirds': 'e
   'cd-valentine': 'card', 'lp-i-love': 'paper', 'ls-v-heart': 'seal', 't-beloved': 'title', 'a-rosered': 'accent' };
 const cut = (from, to) => { const i = src.indexOf(from); assert.ok(i >= 0, from); const j = src.indexOf(to, i); assert.ok(j > i, to); return src.slice(i, j + to.length); };
 
-test('the catalogue: €1.99 once, giftable, twelve pieces, on sale 1 February 00:00 UTC until 15 February 00:00 UTC', () => {
-  assert.equal(V.name, 'Valentine’s Pack'); assert.equal(V.kind, 'once'); assert.equal(V.amount, 199);
+test('the catalogue: €0.99 once, giftable, twelve pieces, on sale 1 February 00:00 UTC until 15 February 00:00 UTC', () => {
+  assert.equal(V.name, 'Valentine’s Pack'); assert.equal(V.kind, 'once'); assert.equal(V.amount, 99);
   assert.equal(V.from, '2027-02-01T00:00:00Z'); assert.equal(V.until, '2027-02-15T00:00:00Z');
   assert.ok(V.giftable && V.optional, 'giftable, and offered once its Paddle price is set');
   assert.deepEqual([...V.grants].sort(), Object.keys(KINDS).sort());
