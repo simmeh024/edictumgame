@@ -25,7 +25,8 @@ const slice=(start,end)=>{const a=game.indexOf(start);assert(a>0,`the game still
 const upto=(start,end)=>{const a=game.indexOf(start);assert(a>0,`the game still has ${start}`);const b=game.indexOf(end,a);assert(b>a,`${end} still follows ${start}`);return game.slice(a,b);};
 const arr=a=>Array.from(a);
 const P=CATALOGUE.products,PACKS=Object.keys(P).filter(p=>P[p].kind==='once'&&!P[p].giftOnly);
-const SALE_ON=Date.parse('2026-12-05T12:00:00Z'),SALE_OFF=Date.parse('2026-12-20T12:00:00Z');
+/* during the catalogue's sale (the Founder's Package, 17 to 26 December 2026), and after it */
+const SALE_ON=Date.parse('2026-12-20T12:00:00Z'),SALE_OFF=Date.parse('2026-12-28T12:00:00Z');
 
 test('7: the seven packs that had never sold cost €1.99',()=>{
   for(const p of ['orpack','cbpack','tulippack','cartopack','embpack','mayapack','afripack'])assert.equal(P[p].amount,199,p);
@@ -74,9 +75,10 @@ test('9: one discount a checkout: the basket’s, or the sale’s when that save
   const withF=checkoutDiscount(['founder','orpack','cbpack'],['founder','orpack','cbpack'].map(price),SALE_OFF);
   assert.deepEqual(withF.discount.restrict_to,['orpack','cbpack'].map(price),'the Founder’s line keeps its price');
   assert.equal(checkoutDiscount(['founder','orpack'],['founder','orpack'].map(price),SALE_OFF).discount,null);
-  if(saleOff('sparpack',SALE_ON)){
-    const s=checkoutDiscount(['sparpack','orpack'],['sparpack','orpack'].map(price),SALE_ON);
-    assert.ok(!s.key.startsWith('b'),'half off one pack saves more than 15% off two');
+  if(saleOff('founder',SALE_ON)){
+    const s=checkoutDiscount(['founder','orpack','cbpack'],['founder','orpack','cbpack'].map(price),SALE_ON);
+    assert.ok(!s.key.startsWith('b'),'half off the Founder’s Package saves more than 15% off two packs');
+    assert.deepEqual(s.discount.restrict_to,[price('founder')],'so the sale’s discount is taken, on the Founder’s line alone');
   }
 });
 
