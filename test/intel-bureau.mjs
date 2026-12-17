@@ -77,6 +77,33 @@ try {
   const pick = await S(page, () => { const g = [...document.querySelectorAll('.ib-board g[data-act="ib-pick"]')].find(x => x.dataset.id !== window.__game.S.cvTg); return g ? g.dataset.id : null; });
   if (pick) { await page.click(`.ib-board g[data-act="ib-pick"][data-id="${pick}"]`); await sleep(200); }
   check('a pin on the board picks that nation as the target', !!pick && await S(page, id => window.__game.S.cvTg === id && document.getElementById('cv-tg').value === id, pick), pick);
+
+  /* the pointer on the board (VIT-EQGBQ): names never catch it, and near a pin is as good as on it */
+  check('the names on the board never catch the pointer', await S(page, () => { const L = [...document.querySelectorAll('.ib-board .ib-lab')]; return L.length >= 2 && L.every(t => getComputedStyle(t).pointerEvents === 'none') && !document.querySelector('.ib-pin .ib-lab'); }));
+  /* a point on the board off every pin, a little way from a pin not picked yet and nearer it than any other */
+  const near = await S(page, () => {
+    const svg = document.querySelector('.ib-board svg');svg.scrollIntoView({ block: 'center' });
+    const m = svg.getScreenCTM(), C = [...svg.querySelectorAll('.ib-pin circle')].map(c => ({ g: c.parentNode, x: +c.getAttribute('cx'), y: +c.getAttribute('cy'), r: +c.getAttribute('r') }));
+    for (const p of C) { if (p.g.dataset.act !== 'ib-pick' || p.g.classList.contains('on')) continue;
+      for (const [dx, dy] of [[13, 0], [-13, 0], [0, 13], [0, -13], [9, 9], [-9, 9], [9, -9], [-9, -9]]) {
+        const q = { x: p.x + dx, y: p.y + dy }, d = o => Math.hypot(o.x - q.x, o.y - q.y);
+        if (q.x < 2 || q.y < 2 || q.x > 418 || q.y > 268 || C.some(o => d(o) <= o.r + 2 || (o !== p && d(o) <= d(p) + 2))) continue;
+        const s = new DOMPoint(q.x, q.y).matrixTransform(m);return { id: p.g.dataset.id, nm: p.g.dataset.nm, lab: !!p.g.dataset.lab, X: s.x, Y: s.y }; } }
+    return null;
+  });
+  check('a free spot beside a pin is found to try the pointer on', !!near, near);
+  if (near) {
+    await page.mouse.move(near.X, near.Y); await sleep(100);
+    const hov = await S(page, () => { const g = document.querySelector('.ib-board .ib-pin.near'), t = document.querySelector('.ib-board .ib-hov'); return { id: g && g.dataset.id, n: document.querySelectorAll('.ib-board .ib-pin.near').length, on: !!t && t.classList.contains('on'), txt: t && t.textContent, cur: getComputedStyle(document.querySelector('.ib-board svg')).cursor }; });
+    check('the pointer beside a pin rings that pin, names it and shows a hand', hov.id === near.id && hov.n === 1 && (near.lab ? !hov.on : hov.on && hov.txt === near.nm) && hov.cur === 'pointer', { hov, near });
+    await page.mouse.click(near.X, near.Y); await sleep(200);
+    check('a click beside a pin picks that nation', await S(page, id => window.__game.S.cvTg === id && document.getElementById('cv-tg').value === id, near.id), near);
+    await page.mouse.move(5, 5); await sleep(100);
+    check('the ring and the name go when the pointer leaves the board', await S(page, () => !document.querySelector('.ib-board .ib-pin.near') && !document.querySelector('.ib-board .ib-hov.on')));
+  }
+  const mine = await S(page, () => { const c = document.querySelector('.ib-board .ib-pin.me circle'), r = c.getBoundingClientRect(); return { X: r.x + r.width / 2, Y: r.y + r.height / 2, tg: window.__game.S.cvTg }; });
+  await page.mouse.click(mine.X, mine.Y); await sleep(200);
+  check('a click on your own pin picks nobody', await S(page, tg => window.__game.S.cvTg === tg, mine.tg));
   const tg = await S(page, () => window.__game.S.cvTg);
 
   /* gathering intelligence, until it succeeds: the case file, and a file on them */

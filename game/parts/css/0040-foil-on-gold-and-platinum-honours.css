@@ -978,14 +978,16 @@ button.fp-cell-in:hover{border-color:var(--ink-3);background:var(--sheet-2);--fp
 .ib-board{border:1px solid var(--rule-2);border-radius:4px;background:color-mix(in srgb,#b8864b 12%,var(--sheet));padding:6px 6px 10px}
 .ib-board svg{display:block;width:100%;height:auto}
 .ib-str{fill:none;stroke:#c23b32;stroke-width:1.6;opacity:.8}
-.ib-ring{fill:color-mix(in srgb,var(--stamp) 10%,transparent);stroke:var(--stamp);stroke-width:1.2;stroke-dasharray:3 3}.ib-ring.hot{stroke:var(--down);fill:color-mix(in srgb,var(--down) 12%,transparent)}
+.ib-ring{pointer-events:none;fill:color-mix(in srgb,var(--stamp) 10%,transparent);stroke:var(--stamp);stroke-width:1.2;stroke-dasharray:3 3}.ib-ring.hot{stroke:var(--down);fill:color-mix(in srgb,var(--down) 12%,transparent)}
 .ib-pin circle{fill:var(--sheet);stroke:var(--ink);stroke-width:2}
 .ib-pin.pl circle{fill:var(--ink)}.ib-pin.npc circle{fill:var(--sheet);stroke:var(--ink-3)}.ib-pin.me circle{fill:var(--accent);stroke:var(--accent)}
 .ib-pin.prot{opacity:.45}
 .ib-pin.on circle{stroke:var(--stamp);stroke-width:3}
-.ib-pin[role="button"]{cursor:pointer}.ib-pin[role="button"]:hover circle,.ib-pin[role="button"]:focus-visible circle{stroke:var(--stamp);stroke-width:3}
+.ib-pin[role="button"]{cursor:pointer}.ib-pin.near circle,.ib-pin[role="button"]:focus-visible circle{stroke:var(--stamp);stroke-width:3}.ib-board svg.near{cursor:pointer}
 .ib-pin:focus{outline:none}
 .ib-lab{font:600 11px/1 var(--f-mono);fill:var(--ink);paint-order:stroke;stroke:color-mix(in srgb,#b8864b 12%,var(--sheet));stroke-width:3px}
+/* the names never catch the pointer (VIT-EQGBQ); the pin a click would pick is named while the pointer is near it */
+.ib-labs{pointer-events:none}.ib-hov{display:none}.ib-hov.on{display:inline}
 .ib-board-k{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 6px 0;font-size:11.5px;color:var(--ink-2)}
 .ib-board-k span{display:inline-flex;align-items:center;gap:5px}.ib-board-k i{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid var(--ink)}
 .ib-board-k .k-me{background:var(--accent);border-color:var(--accent)}.ib-board-k .k-pl{background:var(--ink)}.ib-board-k .k-npc{border-color:var(--ink-3)}
