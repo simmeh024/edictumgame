@@ -104,7 +104,8 @@ for (const [theme, viewport, tag] of [['light', { width: 1280, height: 900 }, 'd
   check(`${tag}: the krater on the card and both papers are drawn`, /data:image\/svg\+xml/.test(look.krater) && /data:image\/svg\+xml/.test(look.skytale) && /data:image\/svg\+xml/.test(look.ostrakon),
     { krater: look.krater.slice(0, 50), skytale: look.skytale.slice(0, 50), ostrakon: look.ostrakon.slice(0, 50) });
   check(`${tag}: Laconian Crimson`, look.acc === (theme === 'dark' ? '#e58a92' : '#8e2232'), look.acc);
-  check(`${tag}: half price, with the full price struck through`, /€0\.75/.test(look.price) && /€1\.49/.test(look.price) && /Half price until 9 December 2026/.test(look.when), { price: look.price, when: look.when });
+  /* its half-price week is over (the catalogue's sale is the Founder's Package's now), so even drawn on 4 December it is €1.49 */
+  check(`${tag}: its full price, nothing struck through, now that its half-price week is over`, /€1\.49/.test(look.price) && !/€0\.75/.test(look.price) && !/Half price/.test(look.when), { price: look.price, when: look.when });
   await page.locator('#sp-test').screenshot({ path: path.join(OUT, `spartan-pack-${tag}-drawer.png`) });
   /* the three portrait pieces, large, on the leader and on two other faces */
   await page.evaluate(() => { const W = window.EDICTUM_PROBE.sp, n = window.__game.S.nation, d = document.createElement('div');d.id = 'sp-pt';
