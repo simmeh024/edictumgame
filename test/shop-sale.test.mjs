@@ -121,5 +121,5 @@ test('the basket, the banner and the headline prices use it',()=>{
   assert.match(game,/ps\.reduce\(\(a,p\)=>a\+cut\(p,L\.a\[p\]\),0\)/);
   assert.match(game,/if\(shopSaleOn\(\)\)\{const sl=shopCat\(\)\.sale/);
   assert.match(game,/only\.length===1\?'The '\+only\[0\]\+', for you or as a gift; everything else is its usual price\.'/,'the banner names the one pack on sale');
-  assert.equal((game.match(/\$\{shopWas\('\w+'\)\}\$\{esc\(shopPrice\('\w+'\)\)\}/g)||[]).length,15,'every pack’s headline price');
+  assert.equal((game.match(/\$\{shopWas\('\w+'\)\}\$\{esc\(shopPrice\('\w+'\)\)\}/g)||[]).length,16,'every pack’s headline price');
 });

@@ -51,7 +51,7 @@ test('three pieces of regalia: one unlock, the map colour through ctgMcOk and th
   has("if(p!=='p-trecenti')return f.apply(this,arguments);",'czPatSVG draws the pattern');
   has('function m300PatBody(seed){');
   /* the map colour: known, gated and offered in all three places a colour is chosen */
-  has("const mcGiftName=c=>c===M100_MC?M100_MCN:c===M200_MC?M200_MCN:c===M300_MC?M300_MCN:c===NY27_MC?NY27_MCN:c===M750_MC?M750_MCN:c===M750_MC2?M750_MC2N:'';");
+  has("const mcGiftName=c=>c===M100_MC?M100_MCN:c===M200_MC?M200_MCN:c===M300_MC?M300_MCN:c===NY27_MC?NY27_MCN:c===M750_MC?M750_MCN:c===M750_MC2?M750_MC2N:c===M1000_MC?M1000_MCN:'';");
   has('function ctgMcOk(n,c){if(c===M100_MC)return m100Got(n);if(c===M200_MC)return m200Got(n);if(c===M300_MC)return m300Got(n);');
   has('${m100McSw(n,st)}${m200McSw(n,st)}${m300McSw(n,st)}','Settings');
   assert.equal(game.split("if(ctgMcOk(n,M300_MC))s+=sw(M300_MC,M300_MCN,'a gift for 300 nations');").length,2,'the Customise colour row');
@@ -59,9 +59,9 @@ test('three pieces of regalia: one unlock, the map colour through ctgMcOk and th
   /* the shield */
   has("triarch:'Triple arches'");
   has('const CZ_SH_GIFT={royal:50,triumph:100,twin:200,triarch:300,brilliant:750};');
-  has('const czShGot=(n,s)=>CZ_SH_GIFT[s]===750?m750Got(n):CZ_SH_GIFT[s]===300?m300Got(n):CZ_SH_GIFT[s]===200?m200Got(n):');
+  has('const czShGot=(n,s)=>CZ_SH_GIFT[s]===1000?m1000Got(n):CZ_SH_GIFT[s]===750?m750Got(n):CZ_SH_GIFT[s]===300?m300Got(n):CZ_SH_GIFT[s]===200?m200Got(n):');
   has("case 'triarch':return 'M6,26C6,14");
-  has("Edictum reached ${CZ_SH_GIFT[s]===50?'50 players':CZ_SH_GIFT[s]+' nations'}.`",'a locked gift shield says which milestone gave it');
+  has("Edictum reached ${CZ_SH_GIFT[s]===50?'50 players':String(CZ_SH_GIFT[s]).replace(/\\B(?=(\\d{3})+$)/g,',')+' nations'}.`",'a locked gift shield says which milestone gave it, 1,000 with its comma');
 });
 
 test('one pop-up at a time: after the three gifts before it, before the founders’ gift and the anniversary',()=>{

@@ -490,6 +490,30 @@
       ],
       "giftable": true,
       "optional": true
+    },
+    "valpack": {
+      "name": "Valentine’s Pack",
+      "kind": "once",
+      "added": "2027-02-01",
+      "amount": 99,
+      "from": "2027-02-01T00:00:00Z",
+      "until": "2027-02-15T00:00:00Z",
+      "grants": [
+        "sh-heart",
+        "c-lovebirds",
+        "e-lovebirds",
+        "f-lace",
+        "p-hearts",
+        "s-swak",
+        "pn-lovebridge",
+        "cd-valentine",
+        "lp-i-love",
+        "ls-v-heart",
+        "t-beloved",
+        "a-rosered"
+      ],
+      "giftable": true,
+      "optional": true
     }
   }
 }

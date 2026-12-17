@@ -1,0 +1,14 @@
+/* the 1,000-nation gift: supplies and gold side by side, the Pearl regalia across the bottom */
+.m1000{max-width:600px}
+.m1000-b1 .m50-body{background:#3f2a1c}.m1000-b1 .m50-lid{background:#5c3d26}
+.m1000-b2 .m50-body{background:#5a3f0c}.m1000-b2 .m50-lid{background:linear-gradient(135deg,#f7d76a,#d9a92b 50%,#a87a17)}.m1000-b2 .m50-rib{background:#7a1f2b}.m1000-b2 .m50-bow{border-color:#7a1f2b}
+.m1000-b4 .m50-body{background:linear-gradient(135deg,#d9cdee,#f4eff8 40%,#c4b0e8)}.m1000-b4 .m50-lid{background:linear-gradient(120deg,#ffffff,#f0e1f0 35%,#e2edf5 55%,#ffffff 70%,#e3f1e6);box-shadow:inset 0 -3px 0 rgba(108,88,140,.28)}.m1000-b4 .m50-rib{background:#8a6fc0}.m1000-b4 .m50-bow{border-color:#8a6fc0}
+.m1000 .m100-gift.m1000-wide{grid-column:1/-1}
+.m1000-reg{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
+.m1000-reg small{display:block}
+.m1000-gold{justify-items:center;text-align:center}
+.m1000-gold .m1000-au{width:128px;max-width:100%;height:auto}
+.m1000-gold span{display:flex;align-items:center;gap:6px}
+.m1000 .m1000-ep{background:linear-gradient(135deg,#ffffff,#e4dcf2);color:#4a3d63;border-color:#8a6fc0;font-family:Georgia,'Times New Roman',serif;letter-spacing:0}
+@media (max-width:480px){.m1000-reg{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:420px){.m1000-gold .m1000-au{width:104px}}

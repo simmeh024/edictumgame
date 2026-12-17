@@ -1,0 +1,4 @@
+/* more heraldry (17 December 2026): Nacre's swatch, mother of pearl drifting slowly, still for reduced motion */
+.cz-tsw.nacre,.sw.nacre{background:linear-gradient(135deg,#F4EFE6,#E2EDF5 22%,#F0E1F0 42%,#FFFFFF 60%,#E3F1E6 78%,#F1E9D8);background-size:300% 300%;animation:cz-pgreen 11s ease-in-out infinite alternate}
+@media (prefers-reduced-motion:reduce){.cz-tsw.nacre,.sw.nacre{animation:none}}
+:root[data-motion="reduce"] .cz-tsw.nacre,:root[data-motion="reduce"] .sw.nacre,:root[data-noflash] .cz-tsw.nacre,:root[data-noflash] .sw.nacre{animation:none}

@@ -87,14 +87,14 @@ test('a nation that gave the answer before today gets them on load, and a locked
 test('Past Green: a tincture painted with its own shimmer, and an accent colour for light and dark', () => {
   assert.match(html, /pgreen:\['Past Green','#34B58E'\]\};/);
   assert.match(html, /CZ_TN_U=\{[^}]*pgreen:'tn-pgreen'\},CZ_TN_FB=\{[^}]*pgreen:'vert'\};/, 'locked, and shown as vert where not held');
-  assert.match(html, /F=t=>t==='gilt'\?`url\(#\$\{id\}au\)`:t==='pgreen'\?`url\(#\$\{id\}pg\)`:CZ_FUR\[t\]\?`url\(#\$\{id\}f\$\{t\}\)`:CZ_TINCT\[t\]\[1\]/);
+  assert.match(html, /F=t=>t==='gilt'\?`url\(#\$\{id\}au\)`:t==='pgreen'\?`url\(#\$\{id\}pg\)`:t==='nacre'\?`url\(#\$\{id\}nc\)`:CZ_FUR\[t\]\?`url\(#\$\{id\}f\$\{t\}\)`:CZ_TINCT\[t\]\[1\]/);
   assert.match(html, /\(uses\('pgreen'\)\?czPgDef\(id\+'pg',!o\.label\):''\)/);
   const def = new Function('const mfxRM=()=>false;' + fn('czPgDef') + 'return czPgDef;')();
   assert.match(def('x', false), /^<linearGradient id="x"[^>]*>(<stop [^>]*\/>){6}<animateTransform /);
   assert.ok(!def('x', true).includes('animate'), 'still in small places');
   for (const sel of [':root[data-accent="pgreen"]{', '@media (prefers-color-scheme: dark){:root[data-accent="pgreen"]:not([data-theme="light"]){', ':root[data-accent="pgreen"][data-theme="dark"]{', '.cz-asw[data-a="pgreen"]{', '.cz-tsw.pgreen,.sw.pgreen{'])
     assert.ok(html.includes(sel), sel);
-  assert.equal((html.match(/\$\{t==='gilt'\?' gilt':t==='pgreen'\?' pgreen':''\}/g) || []).length, 2, 'province and city swatches');
+  assert.equal((html.match(/\$\{t==='gilt'\?' gilt':t==='pgreen'\?' pgreen':t==='nacre'\?' nacre':''\}/g) || []).length, 2, 'province and city swatches');
 });
 
 test('Camouflage: the same patches on every flag, inside it, in the flag’s three colours', () => {
