@@ -21,6 +21,8 @@ import { CA_PARTS } from '../functions/ca-gate.js';
 import { WORKSHOPS, ROLES } from '../functions/ca-models.js';
 import { TODAY, MUSTER_SHOPS, musterCfg, musterOf, musterChecks, dayOneRatio } from '../functions/ca-muster.js';
 import { EXP_BANDS } from '../functions/ca-strength.js';
+import { SECTIONS, COMBAT, LEVELS, MARK_MAX, BLUEPRINTS, BLUEPRINT_SHOPS } from '../functions/ca-designs.js';
+import { BALANCE, PROMISES, TYPICAL_NATIONS } from '../functions/ca-balance.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const SPEC = ROOT + 'docs/citadel-ares-spec.md';
@@ -73,6 +75,7 @@ export function specData(entries = SCHEMA.entries) {
     examples: M.missing.length ? [] : EXAMPLES.map(b => musterOf(b, M.cfg)),
     tierBase: vals['battle.tier.base'],
     caps: Object.fromEntries(['forces', 'situation', 'ground', 'support'].map(k => [k, vals['battle.cap.' + k]])),
+    balance: { battles: BALANCE.battles, seed: BALANCE.seed, tierStep: BALANCE.tierStep.slice(), promises: PROMISES.map(p => p.k), typical: TYPICAL_NATIONS.nations },
   };
 }
 
@@ -154,6 +157,17 @@ export function spec(entries = SCHEMA.entries, today = todayOf()) {
     o.tiers.forEach((list, i) => row([TIER[i], ...ROLES.map(r => { const m = list.find(x => x.role === r); return m ? `${m.name} (\`${m.id}\`)` : '—'; })]));
     L.push('');
   }
+  /* the design records and the tier I blueprints (#796, functions/ca-designs.js) */
+  const offices = BLUEPRINT_SHOPS.map(w => 'the ' + WORKSHOPS[w].name).join(' and ');
+  const prints = Object.values(BLUEPRINTS).map(r => 'the ' + WORKSHOPS[r.ws].tiers[0].find(m => m.id === r.m).name).join(' and ');
+  L.push('### Designs and the tier I blueprints', '',
+    `A nation's design of a model is one small record, written by the server alone (#796): its design office, tier and`,
+    `model, its ${SECTIONS} section levels and its mark. The sections are ${COMBAT} combat sections and self-defence, each from 0 (as drawn)`,
+    `to ${LEVELS} (gold). The mark starts at Mk 1 and rises by one with every level bought, to Mk ${MARK_MAX} with every section at gold;`,
+    'units keep the mark they were built at (idea 129).', '',
+    `Every nation holds, from the start, the tier I models of ${offices} as`,
+    `blueprints at Mk 1: ${prints}. So units can be slotted before the Design Bureau opens,`,
+    'and the tutorial becomes the first upgrade (idea 438).', '');
 
   /* 3. Readiness */
   L.push('## 3. Readiness grades', '',
@@ -195,10 +209,31 @@ export function spec(entries = SCHEMA.entries, today = todayOf()) {
     L.push('');
   }
 
-  /* 7. Signed off */
-  L.push('## 7. Signed off', '',
+  /* 7. The balance simulation */
+  const T = TYPICAL_NATIONS;
+  L.push('## 7. The balance simulation', '',
+    `${BALANCE.battles.toLocaleString('en-GB')} battles between the typical nations below, fought with the battle formula, and the tier ladder of every`,
+    'branch (#795, ideas 112, 320 and 463; `functions/ca-balance.js`). The same seed fights the same battles wherever it',
+    `runs (seed ${BALANCE.seed}). It runs in CI with stand-in numbers (\`node tools/ca-balance.mjs --check\`), because the game's own battle`,
+    'numbers are set in the portal and are not in this repository: CI catches a change to the formula that breaks a',
+    'promise. The portal runs it on the game\'s own numbers whenever one is saved, and refuses a set that breaks a promise.',
+    'The tools read the thresholds here from `specData().balance`. Losses come with the resolver: #837 adds them.', '',
+    `**The typical nations** are the economy sheet's five sizes (figures of ${T.figures}). Each has the army today's game`,
+    `gives its median people at middle settings (${T.settings}),`,
+    'and brings one division as Muster Day deals it (section 1), at a tier from I to X. Some battles add artillery and',
+    'planes, and one in ten is fought at sea.', '');
+  row(['Size', 'People', 'Brigades today']);
+  row(['---', '---:', '---:']);
+  for (const n of T.nations) row([`**${n.name}**`, `${fmt(n.people)}M`, fmt(n.brigades)]);
+  L.push('', '**Its promises.** Each battle, and each step of the ladder, keeps every one:', '');
+  PROMISES.forEach((p, i) => L.push(`${i + 1}. ${p.text.charAt(0).toUpperCase() + p.text.slice(1)}.`));
+  L.push('');
+
+  /* 8. Signed off */
+  L.push('## 8. Signed off', '',
     `- [x] The Muster Day formula, section 1 (the owner, ${SIGNED}).`,
-    `- [x] The names of the tier I–III models, section 2 (the owner, ${SIGNED}).`, '');
+    `- [x] The names of the tier I–III models, section 2 (the owner, ${SIGNED}).`,
+    '- [ ] The balance promises and the typical nations, section 7 (#795).', '');
   return L.join('\n');
 }
 

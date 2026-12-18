@@ -1042,7 +1042,11 @@ const bfIncTxt=c=>`${cap1(resName(c.r))} ${c.v>0?'+':'−'}${fmtAmt(Math.abs(c.v
    (laid on last of all, at the end of the script) adds what is in force now to the "+x a day" shown; the stockNow wrapper counts, for each change, the part of it that
    falls between the last save and now, so a change ends on time however long the player stays away. A cut never takes
    more than the income it cuts (a rate never falls below nothing), nor anything from a stockpile that is full. */
-function bfList(n){return Array.isArray(n&&n.bfx)?n.bfx:[];}
+function bfList(n){const a=bfOwn(n);if(!n||!BF_ADDS.length)return a;let o=a;for(const g of BF_ADDS){try{const b=g(n);if(b&&b.length)o=o.concat(b);}catch(e){}}return o;}
+/* incomes from other sections, laid on with the briefings' (BF_ADDS: n => [[res, a day, from, until]]): the joint
+   enterprises and the edicts' incomes (game/parts/js/2026-12-18-joint-enterprises.js). bfOwn is the briefings' alone. */
+const BF_ADDS=[];
+function bfOwn(n){return Array.isArray(n&&n.bfx)?n.bfx:[];}
 function bfRate(n,t){const o={};for(const x of bfList(n))if(t>=x[2]&&t<x[3])o[x[0]]=(o[x[0]]||0)+x[1];return o;}
 const bfWrapRates=f=>function(n){const o=f.apply(this,arguments);if(bfOff||bfIn)return o;
   try{const d=bfRate(n,Date.now());for(const r in d)if(r in o)o[r]=Math.max(0,o[r]+d[r]);}catch(e){}return o;};
@@ -1064,7 +1068,7 @@ NORM_HOOKS.push((n,d)=>{
   if(a.length)n.bfx=a;
 });
 /* the changes in force now, for the briefing card */
-function bfActive(n,now){return bfList(n).filter(x=>x[2]<=now&&x[3]>now);}
+function bfActive(n,now){return bfOwn(n).filter(x=>x[2]<=now&&x[3]>now);}
 
 /* ── which briefing today: every one once, in an order of the nation's own, before any comes round again ──
    A seeded shuffle of GV_BRIEF for each round of GV_BRIEF.length days, counted in the player's own days. */
@@ -1096,7 +1100,7 @@ function gvBriefAnswer(j){
       const got=Math.round(sk[r]-was);mat.push(got?`${got>0?'+':'−'}${Math.abs(got)} ${resName(r)}`:`no room for more ${resName(r)} (the stockpile is full)`);}
     n.stock=roundStock(sk);n.stockAt=now;n._stockSet=true;
   }
-  if(q.inc){n.bfx=bfList(n0).filter(x=>x[3]>now).concat([[q.inc.r,q.inc.v,now,now+q.inc.d*DAY]]).slice(-BF_KEEP);mat.push(bfIncTxt(q.inc).toLowerCase());}
+  if(q.inc){n.bfx=bfOwn(n0).filter(x=>x[3]>now).concat([[q.inc.r,q.inc.v,now,now+q.inc.d*DAY]]).slice(-BF_KEEP);mat.push(bfIncTxt(q.inc).toLowerCase());}
   commit(n);
   const bits=mat.slice();for(const k of STAT_KEYS){const v=Math.round(S.nation.s[k]-s0[k]);if(v)bits.push(`${cenName(k)} ${v>0?'+':'−'}${Math.abs(v)}`);}
   const cab1=cabOf(S.nation);for(const pf of PF_KEYS){const a=cab0[pf],b=cab1[pf];if(a&&b&&a.nm===b.nm&&a.lo!==b.lo)bits.push(`${b.nm}: loyalty ${a.lo} → ${b.lo}`);}

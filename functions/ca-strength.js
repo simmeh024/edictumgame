@@ -21,21 +21,25 @@
    (functions/ca-battle.js) when a march arrives (1d-04). Until then the referee's battles keep today's army formula, in
    every region and in the Forbidden Reach.
 
-   The shapes it reads, which the design records (1b-01) and the divisions (1b-05) write:
+   The shapes it reads, which the design records (functions/ca-designs.js, #796) and the divisions (1b-05) write:
      caForces/{uid}/des/{model}  {br, tier, mk: {[mark]: {sb}}}: branch, tier 1-10, and per mark its sections' bonus
-                                 (worked out by the server when the mark was made)
+                                 (worked out by the server when the mark was made). A model with no record that is one
+                                 of the tier I blueprints reads as its blueprint (designsOf), so units of it count
+                                 before the Design Bureau opens
      caForces/{uid}              {div: {[id]: {b, s: [{m, x, u: {[mark]: count}}]}}, bm: {[base]: 0..100}}: each
                                  division's base and slots (model, experience band, units per mark), each base's morale */
 import { HttpsError } from 'firebase-functions/v2/https';
 import { BRANCHES, TIERS, baseRating } from './ca-battle.js';
 import { ledgerCount, ledgerLoad, ledgerSeal, ledgerGate } from './ca-ledger.js';
 import { forcesRef, forceRef } from './ca-forces.js';
+import { MARK_MAX, DESIGNS_MAX, designsOf } from './ca-designs.js';
 
 /* the config's numbers strength reads (functions/ca-config.json, part ca1): three of the battle formula's and two of
    its own */
 export const STR_KEYS = Object.freeze(['battle.tier.base', 'battle.sections.cap', 'battle.cap.forces', 'strength.exp', 'strength.morale']);
 export const EXP_BANDS = Object.freeze(['Green', 'Trained', 'Veteran', 'Elite', 'Legendary']);
-export const MAX_DIVS = 200, MAX_SLOTS = 40, MAX_MARKS = 20, MAX_DESIGNS = 300;
+/* read at most: divisions, slots a division, marks a slot (every mark a design can have) and designs */
+export const MAX_DIVS = 200, MAX_SLOTS = 40, MAX_MARKS = MARK_MAX, MAX_DESIGNS = DESIGNS_MAX;
 
 const has = (o, k) => o != null && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
 const fin = x => typeof x === 'number' && Number.isFinite(x);
@@ -161,7 +165,8 @@ export function armyOf(head, designs, army, cfg) {
 }
 
 /* in the caller's transaction, before its writes: each nation's ledger head, army record and the designs its divisions
-   name. → Map uid → {L (for ledgerSeal), army, armyRef, designs} */
+   name, a tier I blueprint for each blueprint model it has no record of (functions/ca-designs.js).
+   → Map uid → {L (for ledgerSeal), army, armyRef, designs} */
 export async function forcesLoad(tx, db, uids) {
   const Ls = await ledgerLoad(tx, db, uids), out = new Map();
   const list = [...Ls.keys()], armies = await tx.getAll(...list.map(u => forcesRef(db, u)));
@@ -169,9 +174,9 @@ export async function forcesLoad(tx, db, uids) {
     const uid = list[i], army = armies[i].exists ? armies[i].data() : null;
     const models = [...new Set(divsOf(army).flatMap(d => d.s.filter(Boolean).map(s => s.m)))].slice(0, MAX_DESIGNS);
     const snaps = models.length ? await tx.getAll(...models.map(m => forceRef(db, uid, 'des', m))) : [];
-    const designs = {};
-    snaps.forEach((s, j) => { if (s.exists) designs[models[j]] = s.data(); });
-    out.set(uid, { uid, L: Ls.get(uid), army, armyRef: forcesRef(db, uid), designs });
+    const found = {};
+    snaps.forEach((s, j) => { if (s.exists) found[models[j]] = s.data(); });
+    out.set(uid, { uid, L: Ls.get(uid), army, armyRef: forcesRef(db, uid), designs: designsOf(found, models) });
   }
   return out;
 }
