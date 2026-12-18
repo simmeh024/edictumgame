@@ -1,0 +1,30 @@
+/* the region's ventures, part 1 (17 December 2026): the region page's card, the crossroads chip, the lines on the Cities
+   and Trade pages (game/parts/js/2026-12-17-region-ventures.js) */
+.rgv-card .rgv-big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.rgv-card .rgv-big b{font-size:34px;line-height:1;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.rgv-card .rgv-big .hint{margin:0}
+.rgv-map{margin:0 0 6px;border:1px solid var(--rule);border-radius:3px;background:var(--paper);overflow:hidden}
+.rgv-svg{display:block;width:100%;height:auto;max-height:240px}
+.rgv-m0{fill:var(--sheet)}
+.rgv-m1{fill:var(--accent);opacity:.75}
+.rgv-m2{fill:#c27c0e;opacity:.7}
+.rgv-m3{fill:var(--rule-2);opacity:.8}
+.rgv-ml,.rgv-mb{fill:none;stroke:var(--ink);stroke-width:2.2;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.rgv-mb{stroke:var(--stamp);stroke-dasharray:4 3}
+.rgv-mc circle{fill:var(--rule-2);stroke:var(--ink);stroke-width:1.4;vector-effect:non-scaling-stroke}
+.rgv-mc .rgv-c1{fill:var(--accent)}
+.rgv-mc .rgv-c2{fill:#c27c0e}
+.rgv-key{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 10px;font-size:12.5px;color:var(--ink-2)}
+.rgv-key span{display:inline-flex;align-items:center;gap:6px}
+.rgv-key span::before{content:"";width:10px;height:10px;border-radius:2px;background:var(--rule-2)}
+.rgv-key .rgv-k1::before{background:var(--accent)}
+.rgv-key .rgv-k2::before{background:#c27c0e}
+.rgv-st{list-style:none;margin:0 0 8px;padding:0;font-size:13.5px}
+.rgv-st li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--rule)}
+.rgv-st li span:first-child{color:var(--ink-3)}
+.rgv-st li span:last-child{text-align:right}
+.rgv-one{font-weight:600;color:var(--accent)}
+.chip.rgv-x{background:color-mix(in srgb,var(--stamp) 12%,transparent);border-color:color-mix(in srgb,var(--stamp) 45%,transparent);color:var(--stamp)}
+.rgv-cl{margin:6px 0 0}
+.deal-jv{flex-basis:100%;order:3;font-size:12.5px;line-height:1.4;color:var(--ink-3)}
+:root[data-size="large"] .deal-jv{font-size:14px}

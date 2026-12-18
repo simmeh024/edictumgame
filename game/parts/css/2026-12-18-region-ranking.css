@@ -1,0 +1,19 @@
+/* the World Ranking's tabs and its Regions table (18 December 2026, game/parts/js/2026-12-18-region-ranking.js) */
+.wrl-tabs{display:flex;gap:2px;margin:0 0 18px;border-bottom:1px solid var(--rule)}
+.wrl-tab{min-height:46px;padding:0 16px;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:none;color:var(--ink-2);font:600 15px/1 var(--f-body);cursor:pointer}
+.wrl-tab:hover{color:var(--ink)}
+.wrl-tab.on{color:var(--ink);border-bottom-color:var(--accent)}
+.wrl-tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.wrg-h{margin:22px 0 10px;font-family:var(--f-display);font-weight:600;font-size:21px;line-height:1.2}
+.wrg-h+.hint{margin:-4px 0 10px}
+.wrg-hd,.wrg-row{grid-template-columns:62px minmax(0,1fr) minmax(60px,170px) 46px 130px 90px}
+.wrg-hd span:nth-child(5),.wrg-of,.wrg-v{text-align:right}
+.wrg-bar{height:8px;border-radius:4px;background:var(--rule);overflow:hidden}
+.wrg-bar i{display:block;height:100%;border-radius:4px;background:var(--accent)}
+.wrg-of,.wrg-v{position:relative;font:500 13px/1.2 var(--f-mono);white-space:nowrap}
+.wrg-of span,.wrg-v span{font-family:var(--f-body);font-weight:400;color:var(--ink-3)}
+.wrg-row[data-r="0"] .wrl-r{color:var(--ink-3)}
+@media (min-width:641px){.wrg-of span,.wrg-v span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (min-width:641px) and (max-width:900px){.wrg-hd,.wrg-row{grid-template-columns:50px minmax(0,1fr) 60px 46px 112px 76px;gap:10px}}
+@media (max-width:640px){.wrg-hd{display:none}.wrg-row{grid-template-columns:40px minmax(0,1fr) auto;row-gap:5px}.wrg-row .wrl-r{grid-row:1 / span 2}.wrg-row .wrl-n{grid-column:2;grid-row:1}.wrg-row .wrl-p{grid-column:3;grid-row:1}.wrg-row .wrg-of{grid-column:2;grid-row:2;text-align:left;font-size:12px}.wrg-row .wrg-v{grid-column:3;grid-row:2;font-size:12px}.wrg-bar{display:none}}
+:root[data-size="large"] .wrg-of,:root[data-size="large"] .wrg-v{font-size:15px}

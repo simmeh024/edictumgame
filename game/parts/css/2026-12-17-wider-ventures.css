@@ -1,0 +1,14 @@
+/* wider ventures (17 December 2026, docs/region-ventures.md part 2): a venture's level as three pips, a regional line's
+   stations in order, and what is next for a venture of this nation's */
+.jv-pips{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}
+.jv-pips i{width:7px;height:7px;border-radius:50%;border:1px solid var(--accent);background:transparent}
+.jv-pips i.on{background:var(--accent)}
+.jv-stations{list-style:none;margin:6px 0 8px;padding:0;counter-reset:jvs}
+.jv-stations li{counter-increment:jvs;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed var(--rule)}
+.jv-stations li:first-child{border-top:0}
+.jv-stations li::before{content:counter(jvs);font:600 12px/1 var(--f-mono,monospace);width:24px;height:24px;flex:0 0 24px;display:inline-flex;align-items:center;justify-content:center;background:var(--ink);color:var(--sheet);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.jv-stations li .input{flex:1 1 220px;min-width:0}
+.jv-more{display:block;margin-top:6px}
+.jv-more .btn{margin-top:6px}
+.jv-next{display:block}
+.jv-why{color:var(--ink-3)}

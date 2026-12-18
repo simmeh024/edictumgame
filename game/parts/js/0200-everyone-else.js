@@ -266,7 +266,10 @@ const ASM_CATS={
      regionIdentity/<region>) */
   regmotto:{n:'A region motto',m:{},s:{},rd:'mo'},
   regbanner:{n:'A region banner',m:{},s:{},rd:'fl'},
-  regday:{n:'A region day',m:{},s:{},rd:'dy'}
+  regday:{n:'A region day',m:{},s:{},rd:'dy'},
+  /* the region's trunk line (17 Dec 2026, docs/region-ventures.md part 3): ta and tb, the two nations at its ends
+     (tan, tbn their names); passed, it is charted (regionIdentity/<region> tl) and built stretch by stretch */
+  regtrunk:{n:'A regional trunk line',m:{},s:{},rd:'tl'}
 };
 const asmRd=cat=>{const C=ASM_CATS[cat];return C&&C.rd||'';};
 /* a region day as words: 12 April */
@@ -460,7 +463,7 @@ function asmNpcScore(x,R,c){
   if(C.tg){if(R.tg===x.id)return C.tg==='c'?9:-9;const t=asmNpcOf(R.tg)||(S.world&&S.world[R.tg]);if(!t||!t.s)return 0;
     let a=70;try{a=affinity(src,t);}catch(err){a=70;}return C.tg==='c'?(a-70)/8:(62-a)/8;}
   /* a decision for the region: by how much this one likes the nation behind it (the banner's nation, or the proposer) */
-  if(C.rd){const id=C.rd==='fl'?R.bf:R.by;if(id===x.id)return 9;const t=asmNpcOf(id)||(S.world&&S.world[id]);if(!t||!t.s)return 0;
+  if(C.rd){if(C.rd==='tl'&&(R.ta===x.id||R.tb===x.id))return 9;const id=C.rd==='fl'?R.bf:R.by;if(id===x.id)return 9;const t=asmNpcOf(id)||(S.world&&S.world[id]);if(!t||!t.s)return 0;
     let a=70;try{a=affinity(src,t);}catch(err){a=70;}return (a-66)/8;}
   for(const k of Object.keys(e)){if(k==='b'||!(k in src.s))continue;const w=(src.s[k]-50)/50;sc+=e[k]*(k==='tax'?w*0.5:w);}
   if(R.g&&C.p){const pl=B?B.pol:Object.keys(x.policies||{});if(pl.includes(C.p))sc+=1.5;else if(conflictsOf(C.p).some(q=>pl.includes(q)))sc-=2.5;}
@@ -505,7 +508,8 @@ function asmPickRaw(c,recs,ex){
     if(asmTg(p.c)&&asmTgWhy(p.tg,asmTg(p.c),recs,t0,r.id,asmLocks(recs)))continue;
     cands.push({r,p,k});}
   const res=(x,w)=>Object.assign({c,k:x.k,ti:x.p.ti,tx:x.p.tx,cat:x.p.c,g:x.p.g,by:x.r.id,bn:x.r.n.name,w,lt:0},x.p.rp?{rp:x.p.rp,rt:x.p.rt||''}:{},x.p.tg?{tg:x.p.tg,tn:x.p.tn||''}:{},
-    x.p.bf&&asmRd(x.p.c)==='fl'?{bf:x.p.bf,bfn:x.p.bfn||''}:{},asmRd(x.p.c)==='dy'&&asmDyOk(x.p.dy)?{dy:{m:x.p.dy.m,d:x.p.dy.d}}:{});
+    x.p.bf&&asmRd(x.p.c)==='fl'?{bf:x.p.bf,bfn:x.p.bfn||''}:{},asmRd(x.p.c)==='dy'&&asmDyOk(x.p.dy)?{dy:{m:x.p.dy.m,d:x.p.dy.d}}:{},
+    x.p.ta&&x.p.tb&&asmRd(x.p.c)==='tl'?{ta:x.p.ta,tb:x.p.tb,tan:x.p.tan||'',tbn:x.p.tbn||''}:{});
   if(!cands.length)return asmNpcRes(c,recs);
   const D=asmDel(recs,t0),ag=D&&asmA(D.r.n)&&asmA(D.r.n).a;
   if(ag&&ag.c===c&&ag.t<t0){const hit=cands.find(x=>x.k===ag.k);if(hit)return res(hit,'d');}
@@ -730,7 +734,7 @@ function asmPrune(a,now,c){
   if(a.a&&a.a.c<c)delete a.a;
   for(const k of ['e','s','v','f'])if(Array.isArray(a[k])&&!a[k].length)delete a[k];
 }
-const asmLockOf=(L,now)=>Object.assign({c:L.c,k:L.k,ti:L.ti,tx:L.tx,cat:L.cat,g:L.g?1:0,by:L.by,bn:L.bn,w:L.w,lt:L.lt||now},L.rp?{rp:L.rp,rt:L.rt||''}:{},L.tg?{tg:L.tg,tn:L.tn||''}:{},L.bf?{bf:L.bf,bfn:L.bfn||''}:{},L.dy?{dy:{m:L.dy.m,d:L.dy.d}}:{},L.dt?{dt:L.dt}:{});
+const asmLockOf=(L,now)=>Object.assign({c:L.c,k:L.k,ti:L.ti,tx:L.tx,cat:L.cat,g:L.g?1:0,by:L.by,bn:L.bn,w:L.w,lt:L.lt||now},L.rp?{rp:L.rp,rt:L.rt||''}:{},L.tg?{tg:L.tg,tn:L.tn||''}:{},L.bf?{bf:L.bf,bfn:L.bfn||''}:{},L.dy?{dy:{m:L.dy.m,d:L.dy.d}}:{},L.ta&&L.tb?{ta:L.ta,tb:L.tb,tan:L.tan||'',tbn:L.tbn||''}:{},L.dt?{dt:L.dt}:{});
 /* what a member reads once a resolution is decided */
 function asmResultText(h,n,bound){
   const t=`“${h.ti}”`,sc=`${asmVotes(h.ok?h.y:h.n)} to ${asmW(h.ok?h.n:h.y)}`;
@@ -802,7 +806,7 @@ COMMIT_HOOKS.push((n,old,now)=>{
     const e={c,r:REG.id,k:O.k,ti:O.ti,tx:O.tx||'',cat:O.cat,g:O.g?1:0,by:O.by,bn:O.bn,w:O.w||'n',lt:O.lt||now,y:O.y,n:O.n,ok:O.ok?1:0,f:O.f||now,at:now,m:mem?1:0};
     if(O.rp){e.rp=O.rp;if(O.rt)e.rt=asmClean(O.rt,ASM_TI);}
     if(O.tg&&asmTg(O.cat)){e.tg=O.tg;e.tn=asmClean(O.tn,40);}
-    if(asmRd(O.cat)){if(O.bf){e.bf=O.bf;e.bfn=asmClean(O.bfn,40);}if(asmDyOk(O.dy))e.dy={m:O.dy.m,d:O.dy.d};}
+    if(asmRd(O.cat)){if(O.bf){e.bf=O.bf;e.bfn=asmClean(O.bfn,40);}if(asmDyOk(O.dy))e.dy={m:O.dy.m,d:O.dy.d};if(O.ta&&O.tb){e.ta=O.ta;e.tb=O.tb;e.tan=asmClean(O.tan,40);e.tbn=asmClean(O.tbn,40);}}
     if(mv&&[-1,0,1].includes(mv.v)){e.mv=mv.v;if(mv.x&&!mv.vb)e.mx=1;if(mv.vb)e.mb=mv.vb;}
     asmCount(a,c,mem,!!mv);
     a.h.push(e);a.h.sort((x,y)=>x.c-y.c);rec.push(e);
@@ -855,7 +859,7 @@ NORM_HOOKS.push((n,d)=>{
     const o={c:x.c,k:x.k,ti,tx:asmClean(x.tx,ASM_TX),cat:x.cat,g:x.g?1:0,by:asmIdOk(x.by)?x.by:'',bn:asmClean(x.bn,40),w:['d','s','n'].includes(x.w)?x.w:'n',lt:tm(x.lt)?x.lt:0};
     if(asmKeyOk(x.rp)){o.rp=x.rp;const rt=asmClean(x.rt,ASM_TI);if(rt)o.rt=rt;}
     if(asmTg(o.cat)&&asmIdOk(x.tg)){o.tg=x.tg;o.tn=asmClean(x.tn,40);}
-    if(asmRd(o.cat)){if(asmIdOk(x.bf)){o.bf=x.bf;o.bfn=asmClean(x.bfn,40);}if(asmDyOk(x.dy))o.dy={m:x.dy.m,d:x.dy.d};}
+    if(asmRd(o.cat)){if(asmIdOk(x.bf)){o.bf=x.bf;o.bfn=asmClean(x.bfn,40);}if(asmDyOk(x.dy))o.dy={m:x.dy.m,d:x.dy.d};if(asmIdOk(x.ta)&&asmIdOk(x.tb)&&x.ta!==x.tb){o.ta=x.ta;o.tb=x.tb;o.tan=asmClean(x.tan,40);o.tbn=asmClean(x.tbn,40);}}
     if(typeof x.dt==='string'&&/^[A-Za-z0-9]{20}$/.test(x.dt))o.dt=x.dt;
     if(needLt&&(o.lt<asmT0(o.c)||o.lt>=asmT0(o.c+1)))return null;if(!o.by)return null;return o;};
   const o={};
@@ -911,6 +915,7 @@ function asmDraftProblem(d){
   if(!d.rp&&!ASM_CATS[d.cat])return 'Choose a category.';
   if(!d.rp&&!S.asmEdit&&asmRd(d.cat)==='fl'&&!d.bf)return 'Choose the nation whose flag the region should fly.';
   if(!d.rp&&!S.asmEdit&&asmRd(d.cat)==='dy'&&!asmDyOk({m:+d.dm,d:+d.dd}))return 'Choose a day of the year: a day and a month.';
+  if(!d.rp&&!S.asmEdit&&asmRd(d.cat)==='tl'){const why=tlDraftWhy(d.ta,d.tb,Date.now());if(why)return why;}
   if(!d.rp&&asmTg(d.cat)&&!S.asmEdit){if(!d.tg)return 'Choose the nation the resolution names.';const st=asmState(),why=asmTgWhy(d.tg,asmTg(d.cat),st.recs,Date.now(),myId(),st.L);if(why)return why;}
   const ti=asmClean(d.ti,ASM_TI),tx=asmClean(d.tx,ASM_TX);
   if(ti.length<4)return 'Give the proposal a title of at least four characters.';
@@ -920,7 +925,7 @@ function asmDraftProblem(d){
 function asmSubmit(){
   const d=S.asmDraft||{},problem=asmDraftProblem(d);if(problem){S.asmErr=problem;render();return;}
   const mk=!d.rp&&asmTg(d.cat),rd=!d.rp&&asmRd(d.cat);
-  return civicAction(Object.assign({op:'propose',title:d.ti,body:d.tx,category:d.cat,strength:d.g&&!mk&&!rd?1:0,edit:!!S.asmEdit},d.rp&&!S.asmEdit?{repeal:d.rp}:{},mk&&!S.asmEdit?{target:d.tg}:{},rd==='fl'&&!S.asmEdit?{banner:d.bf}:{},rd==='dy'&&!S.asmEdit?{month:+d.dm,day:+d.dd}:{})).then(ok=>{if(ok){S.asmDraft=null;S.asmEdit=false;S.asmErr='';render();}});
+  return civicAction(Object.assign({op:'propose',title:d.ti,body:d.tx,category:d.cat,strength:d.g&&!mk&&!rd?1:0,edit:!!S.asmEdit},d.rp&&!S.asmEdit?{repeal:d.rp}:{},mk&&!S.asmEdit?{target:d.tg}:{},rd==='fl'&&!S.asmEdit?{banner:d.bf}:{},rd==='dy'&&!S.asmEdit?{month:+d.dm,day:+d.dd}:{},rd==='tl'&&!S.asmEdit?{ends:[d.ta,d.tb]}:{})).then(ok=>{if(ok){S.asmDraft=null;S.asmEdit=false;S.asmErr='';render();}});
 }
 function asmWithdraw(){return civicAction({op:'withdraw'});}
 function asmAgenda(k){return civicAction({op:'agenda',key:k});}
@@ -945,6 +950,8 @@ document.addEventListener('click',e=>{
   if(act==='asm-sug'){const k=el.dataset.k,g=+el.dataset.g?1:0;if(!ASM_CATS[k])return;const pool=ASM_RES.filter(r=>r.c===k&&(r.g?1:0)===g),R=pool[0]||ASM_RES.find(r=>r.c===k);S.asmEdit=false;S.asmDraft={cat:k,g,ti:R?R.ti:'',tx:R?R.tx:''};S.asmErr='';render();asmRefocus('#asm-ti');return;}
   if(act==='asm-pick'){asmAgenda(el.dataset.k);return;}
   if(act==='asm-g'){S.asmDraft=Object.assign(asmDraftNow(),{g:+el.dataset.g?1:0});asmPreview();return;}
+  if(act==='asm-idea'&&asmRd(asmDraftNow().cat)==='tl'){const d=asmDraftNow(),R=tlIdea(d);if(!R){S.asmErr='Choose the two ends first, then borrow an idea.';render();return;}
+    Object.assign(d,{ti:asmClean(R[0],ASM_TI),tx:asmClean(R[1],ASM_TX),g:0});S.asmErr='';render();return;}
   if(act==='asm-idea'&&asmRd(asmDraftNow().cat)){const d=asmDraftNow(),rd=asmRd(d.cat);
     if(rd==='fl'){const r=d.bf&&asmRecs().find(x=>x.id===d.bf);if(!r){S.asmErr='Choose the nation first, then borrow an idea.';render();return;}
       const i=(ASM_RD_FL.findIndex(x=>asmClean(x[0].split('{N}').join(r.n.name),ASM_TI)===d.ti)+1)%ASM_RD_FL.length,put=x=>x.split('{N}').join(r.n.name);
@@ -989,10 +996,12 @@ document.addEventListener('input',e=>{
   if(f==='ox'){S.asmOx=el.value;return;}
   if(f==='why'){S.asmWhy=el.value;const b=document.querySelector('[data-act="asm-why-save"]');if(b){const st=asmState(),m=st.V&&st.V.rows.find(r=>r.me);b.disabled=asmClean(el.value,ASM_WHY)===((m&&m.x)||'');}return;}
   const d=asmDraftNow(),was=asmTg(d.cat)+'|'+asmRd(d.cat);d[f]=el.value;S.asmErr='';
+  /* what was wrong may be put right by this change: the old error goes from the page too, not only at the next draw */
+  {const er=el.closest('#asm-form')&&document.querySelector('#asm-form .err');if(er)er.remove();}
   if(f==='tx'){const c=document.getElementById('asm-tx-n');if(c)c.textContent=el.value.length+' / '+ASM_TX;}
   /* to or from a resolution naming a nation, the form changes its fields */
-  if(f==='cat'){if(asmTg(d.cat)+'|'+asmRd(d.cat)!==was){delete d.tg;delete d.tn;delete d.bf;delete d.bfn;if(asmTg(d.cat)||asmRd(d.cat))d.g=0;render();asmRefocus('#asm-cat');}else asmPreview();}
-  if(f==='tg'||f==='bf'||f==='dm'||f==='dd'||(f==='ti'&&asmRd(d.cat)))asmPreview();
+  if(f==='cat'){if(asmTg(d.cat)+'|'+asmRd(d.cat)!==was){delete d.tg;delete d.tn;delete d.bf;delete d.bfn;delete d.ta;delete d.tb;if(asmTg(d.cat)||asmRd(d.cat))d.g=0;render();asmRefocus('#asm-cat');}else asmPreview();}
+  if(f==='tg'||f==='bf'||f==='dm'||f==='dd'||f==='ta'||f==='tb'||(f==='ti'&&asmRd(d.cat)))asmPreview();
 });
 document.addEventListener('submit',e=>{
   const id=e.target&&e.target.id;if(id!=='asm-form'&&id!=='asm-msg-form')return;e.preventDefault();

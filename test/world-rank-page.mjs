@@ -1,7 +1,8 @@
 // The World Ranking, in the browser (3 December 2026): the game's count for a region (wrlBake, as
 // jobs/stats/world-rank.mjs runs it, with the page's clock set to the count), the Census's square button above the
 // regional ranking, and the ranking's own page: 50 nations a page, the player's nation highlighted, "See my rank",
-// the last and next update. Light, dark and a phone.
+// the last and next update; and the Regions tab (18 December 2026): the best connected regions, the player's own
+// highlighted, the small ones apart, its address and its keys. Light, dark and a phone.
 //   python3 build.py
 //   node test/world-rank-page.mjs
 // It serves public/ itself, so the game runs in its local mode (no emulators); the ranking's documents are handed to
@@ -10,7 +11,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { monday, rankAll, rankDocs, rankHash } from '../jobs/stats/world-rank-core.mjs';
+import { monday, rankAll, rankDocs, rankHash, rankNets } from '../jobs/stats/world-rank-core.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), PUB = path.join(ROOT, 'public');
 const OUT = process.env.TEST_OUT || path.join(ROOT, 'test', 'out');
@@ -84,6 +85,9 @@ let record;
   check('a flag comes with each row', out.rows.every(x => x.f && typeof x.f === 'object' && typeof x.f.p === 'string'));
   check('the count is dated by the page’s clock', out.at >= at && out.at < at + 600000);
   check('the browser’s mark of an id is the job’s', await B.page.evaluate(id => window.EDICTUM_PROBE.wrl.wrlHash(id), 'u-abc-123') === rankHash('u-abc-123'));
+  /* the region's network, as the job asks for it on the same page */
+  const net = await B.page.evaluate(() => { const J = window.__game.JV(), T = window.__game.territory(); return { n: J.wrlNetBake({}), players: T.list.filter(x => !x.npc && !x.hid).length }; });
+  check('the region’s network is counted on the same page: no ventures, so nobody on one', net.n.on === 0 && net.n.open === 0 && net.n.of === net.players && net.players === 2, net);
   check('no page errors while counting', B.errors.length === 0, B.errors);
   await B.ctx.close();
 }
@@ -97,7 +101,8 @@ for (let i = 0; i < 120; i++) rows.push({ id: i === 62 ? ME : 'n' + i, nm: i ===
 rows[61].p = rows[62].p = rows[63].p = 1250;                                // a tie of three
 rows[64].p = 1240;
 const byReg = regs.map(r => ({ reg: r, rows: rows.filter(x => x.reg === r) }));
-const docs = rankDocs(rankAll(byReg), { at, made: at + 3600e3, regs: 4, pit: true });
+const nets = rankNets([{ reg: 'coralreach', on: 17, of: 21, open: 20 }, { reg: 'saffron', on: 12, of: 19, open: 13 }, { reg: 'meridian', on: 6, of: 12, open: 9 }, { reg: 'frostmarch', on: 8, of: 18, open: 7 }, { reg: 'mistral', on: 2, of: 3, open: 1 }]);
+const docs = rankDocs(rankAll(byReg), { at, made: at + 3600e3, regs: 4, pit: true, nets });
 const mine = docs.meta.h.indexOf(rankHash(ME));
 check('the job ranks the player 62nd-equal, the first of three tied, on page 2', mine >= 61 && mine <= 63 && docs.pages[1].rows.find(x => x.nm === 'Ledgermere')?.r === 62, { mine, r: docs.pages[1].rows.find(x => x.nm === 'Ledgermere') });
 
@@ -155,6 +160,24 @@ for (const [theme, vp, tag] of [['light', { width: 1366, height: 900 }, 'desk'],
   check(`${tag}: a row without a flag shows an empty frame`, await page.evaluate(() => { const W = window.EDICTUM_PROBE.wrl.WRL; W.pg = 1; window.__game.render(); return document.querySelectorAll('.wrl-noflag').length === 1 && document.querySelectorAll('.wrl-row .mflag svg').length === 49; }));
   const over = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
   check(`${tag}: nothing runs off the side of the page`, !over);
+  /* the Regions tab */
+  await page.click('#wrl-tab-regions');
+  const R = await until(() => page.evaluate(() => { const c = s => [...document.querySelectorAll(s)].map(x => x.textContent.replace(/\s+/g, ' ').trim()); return document.querySelector('.wrg-row') && { hash: location.hash, focus: document.activeElement?.id, sel: document.getElementById('wrl-tab-regions').getAttribute('aria-selected'), h: c('.wrg-h'), rk: c('.wrg-row .wrl-r'), nm: c('.wrg-row .wrl-n'), p: c('.wrg-row .wrl-p'), of: c('.wrg-row .wrg-of'), me: document.querySelector('.wrg-row.me')?.dataset.r, say: document.getElementById('wrg-mine-t')?.textContent, when: document.querySelector('.wrl-when').textContent.replace(/\s+/g, ' '), pager: !!document.querySelector('.wrl-pager') }; }));
+  check(`${tag}: the Regions tab ranks the regions by how connected they are`, R && R.hash === '#ranking/regions' && R.sel === 'true' && R.focus === 'wrl-tab-regions' && JSON.stringify(R.rk) === JSON.stringify(['#1', '#2', '#3', '#4', '·']) && /^Coral Reach/.test(R.nm[0]) && JSON.stringify(R.p) === JSON.stringify(['80%', '63%', '50%', '44%', '66%']) && /^17 of 21/.test(R.of[0]) && !R.pager, R);
+  check(`${tag}: a region of three nations stands apart, unranked`, R && JSON.stringify(R.h) === JSON.stringify(['Best connected regions', 'Not ranked yet']) && /Regions ranked\s*4\s*and 1 more too small to rank/.test(R.when), R);
+  check(`${tag}: the player’s region is highlighted and told in words`, R && R.me === '3' && /Your region, the Meridian Reach, is #3 of 4: 6 of its 12 player nations lie on one network\./.test(R.say || ''), R);
+  const rc = await page.evaluate(() => [...document.querySelectorAll('.wrg-row')].map(r => { const b = r.getBoundingClientRect(); return [...r.children].every(c => { const x = c.getBoundingClientRect(); return !x.width || x.right <= b.right + 1 && x.left >= b.left - 1; }); }));
+  check(`${tag}: every cell stays inside its row, and nothing runs off the side`, rc.length === 5 && rc.every(Boolean) && !(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), rc);
+  await sleep(500);
+  await page.screenshot({ path: path.join(OUT, `world-rank-regions-${tag}.png`), fullPage: true }); shots.push(`world-rank-regions-${tag}.png`);
+  await page.keyboard.press('ArrowLeft');
+  check(`${tag}: the arrow keys change tabs, and the page stays the World Ranking`, await until(() => page.evaluate(() => window.__game.S.view === 'ranking' && location.hash === '#ranking' && document.activeElement?.id === 'wrl-tab-nations' && !!document.querySelector('.wrl-pager') && !document.querySelector('.wrg-row'))));
+  await page.evaluate(() => { location.hash = '#ranking/regions'; });
+  check(`${tag}: the address #ranking/regions opens the tab`, await until(() => page.evaluate(() => window.__game.S.view === 'ranking' && !!document.querySelector('.wrg-row'))));
+  await P.go('census'); await page.click('#wrl-tile');
+  check(`${tag}: the Census’s button opens the nations again`, await until(() => page.evaluate(() => window.__game.S.view === 'ranking' && location.hash === '#ranking' && !!document.querySelector('.wrl-pager'))));
+  await page.evaluate(() => { window.EDICTUM_PROBE.wrl.WRL.meta.nets = null; document.getElementById('wrl-tab-regions').click(); });
+  check(`${tag}: a count without the regions says when they come`, await until(() => page.evaluate(() => /The regions are not in this count/.test(document.querySelector('.empty')?.textContent || '') && /Monday \d+ \w+ \d{4}/.test(document.querySelector('.empty').textContent))));
   check(`${tag}: no page errors`, P.errors.length === 0, P.errors);
   await P.ctx.close();
 }

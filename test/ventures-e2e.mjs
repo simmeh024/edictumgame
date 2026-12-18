@@ -21,6 +21,10 @@ async function adminWrite(doc, data, mask) {
   const r = await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${doc}${q}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, val(v)])) }) });
   if (!r.ok) throw new Error('admin write ' + doc + ': ' + r.status + ' ' + await r.text());
 }
+/* a venture as the server keeps it, every field read back from the REST form */
+const unval = v => v.stringValue !== undefined ? v.stringValue : v.integerValue !== undefined ? Number(v.integerValue) : v.doubleValue !== undefined ? v.doubleValue
+  : v.booleanValue !== undefined ? v.booleanValue : v.arrayValue ? (v.arrayValue.values || []).map(unval) : v.mapValue ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, unval(x)])) : null;
+const vdoc = async id => { const d = (await restListAdmin('ventures')).find(x => x.id === id); return d ? Object.fromEntries(Object.entries(d.fields || {}).map(([k, x]) => [k, unval(x)])) : null; };
 const watch = p => p.ctx.addInitScript(() => { window.__toasts = []; addEventListener('DOMContentLoaded', () => new MutationObserver(() => { const t = document.getElementById('toast'); if (t && !t.hidden) window.__toasts.push(t.textContent); }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true })); });
 const toastHas = (p, re) => until(() => p.evaluate(src => (window.__toasts || []).some(t => new RegExp(src).test(t)), re.source), 60000);
 const tab = async p => { await nav(p, 'diplomacy'); await dpTab(p, 'ventures'); await sleep(200); };
@@ -101,12 +105,38 @@ check('once built it is open', await until(() => A.evaluate(id => { const V = G.
 const fx = await A.evaluate(id => { const V = G.JV().JV.docs.get(id), T = G.territory(), cs = G.JV().cityState(T).all.find(c => c.c === V.ca); return { jv: cs && cs.jv, flow: G.JV().jvFlow(V.a, V.b, T) }; }, filed.id);
 check('the city at this end works 4% more', fx.jv === 0.04, JSON.stringify(fx));
 check('deals between the two flow 5% more', Math.abs(fx.flow - 1.05) < 1e-9, JSON.stringify(fx));
+/* the region's network (17 Dec 2026): the capital reaches the computer nation's capital through the road (Linked abroad) */
+const ab = await A.evaluate(() => { const T = G.territory(), x = T.list[T.byId[G.myId()]], ct = G.JV().cityState(T).all.find(c => c.c === x.cap);
+  return { reach: G.JV().jvNet(T).reach(G.myId()), lines: G.JV().cxMood(ct, Date.now()).parts.map(p => p[1]).filter(t => typeof t === 'string' && /^Linked abroad/.test(t)) }; });
+check('the capital is linked abroad, to one foreign capital', ab.reach === 1 && ab.lines[0] === 'Linked abroad: 1 foreign capital, through joint ventures', JSON.stringify(ab));
 await tab(A);
 check('the tab says it is open and what it gives', /Open: \+4% output in the city at each end/.test(await text(A, '#dp-p-ventures')));
 await nav(A, 'map');
 await A.evaluate(id => { const V = G.JV().JV.docs.get(id); G.MD.centerMain(V.path[Math.floor(V.path.length / 2)], 14); G.render(); }, filed.id); await sleep(800);
 await A.locator('canvas[data-map="main"]').screenshot({ path: path.join(OUT, 'ventures-map.png') });
 check('the map draws it without an error', !errors.length, JSON.stringify(errors));
+
+/* the next level (17 Dec 2026, docs/region-ventures.md part 2): after seven days open, level II can be proposed; the
+   computer nation pays its part at once, so it is built, and the venture stays open at level I meanwhile */
+await adminWrite('ventures/' + filed.id, { d: Date.now() - 8 * 86400000 }, true);
+await until(() => A.evaluate(id => { const V = G.JV().JV.docs.get(id); return !!V && Date.now() - V.d > 7 * 86400000; }, filed.id), 20000);
+await setStock(A, { food: 500, timber: 380, iron: 380, oil: 50, goods: 380 });
+await tab(A);
+check('the next level is offered under the venture, with its part', /Next, the paved highway: \+6% output in the city at each end, and deals between the two nations flow 7\.5% more\. Each side pays/.test(await text(A, '#dp-p-ventures')), await text(A, '#dp-p-ventures'));
+const s6 = await stock(A);
+await A.click(`[data-act="jv-up"][data-id="${filed.id}"]`);
+const up = await until(async () => { const d = await vdoc(filed.id); return d && d.up && d.up.st === 'active' ? d.up : null; }, 30000);
+check('the computer nation pays its part at once: level II is being built', !!up && up.lv === 2 && up.ok.includes(ground.id) && up.d - up.at === 12 * 3600e3, JSON.stringify(up));
+const s7 = await stock(A);
+check('this side paid one and a half times its half', s6.food - s7.food >= 370 && s6.iron - s7.iron >= 180 - 15, JSON.stringify({ s6, s7 }));
+check('and the part is spent, counted for Paved With Good Intentions', await until(() => A.evaluate(() => !G.JV().jvEntries(G.S.nation).some(e => e.w === 'u') && (G.S.nation.tly || {}).jvlv2 === 1 && !!(G.S.nation.ach || {})['dip-jvlv2']), 20000));
+check('it stays open at level I while it is built', await A.evaluate(id => { const V = G.JV().JV.docs.get(id), now = Date.now(); return G.JV().jvLevel(V, now) === 1 && G.JV().jvState(V, G.territory(), now) === 'open'; }, filed.id));
+await adminWrite('ventures/' + filed.id, { up: { ...up, d: Date.now() - 1000 } }, true);
+const lv2 = await until(() => A.evaluate(id => { const V = G.JV().JV.docs.get(id), T = G.territory(), now = Date.now(); if (!V || G.JV().jvLevel(V, now) !== 2) return null;
+  const cs = G.JV().cityState(T).all.find(c => c.c === V.ca); return { jv: cs && cs.jv, flow: G.JV().jvFlow(V.a, V.b, T), name: G.JV().jvName(V, now) }; }, filed.id), 20000);
+check('built, it gives one and a half times as much', !!lv2 && Math.abs(lv2.jv - 0.06) < 1e-9 && Math.abs(lv2.flow - 1.075) < 1e-9 && /^the paved highway from /.test(lv2.name), JSON.stringify(lv2));
+await tab(A);
+await A.locator('#dp-p-ventures .dpt-l').first().screenshot({ path: path.join(OUT, 'ventures-level.png') });
 
 /* a venture filed before the frontier (19 Nov 2026) keeps its route by the charted map's numbers on the server: read as
    it stood, every step north or south leapt across most of a row, and it was drawn cut, in red dashes from edge to edge.
@@ -159,5 +189,149 @@ const s5 = await stock(A);
 /* a rank reached in the same save brings 15 iron and 15 goods (RANK_GIFT), so iron may come back by that much */
 check('this side paid the bridge’s half', s4.timber - s5.timber >= 118 && s4.iron - s5.iron >= 58 - 15, JSON.stringify({ s4, s5 }));
 check('and the half is spent, with a venture with a player counted', await until(() => A.evaluate(() => !G.JV().jvEntries(G.S.nation).length && (G.S.nation.tly || {}).jvpl === 1), 15000));
+
+/* right of way (part 2): Offerland's road to the computer nation would cross Venturia, which is asked; granted, and the
+   others having paid, it is built. Then withdrawn, with notice */
+const vw = uidB + '_wwww0001', tw = Date.now();
+await adminWrite('ventures/' + vw, { k: 'road', reg, p: [uidB, ground.id].sort(), a: uidB, b: ground.id, ca: ground.c + 2, cb: ground.c + 4, path: [ground.c + 2, ground.c + 3, ground.c + 4],
+  st: 'offered', t: tw, x: tw + 3 * 86400000, f: {}, ok: [uidB, ground.id], w: [uidA], wg: [], npc: true });
+check('a right of way is asked of this nation', await until(() => A.evaluate(id => G.JV().jvIncoming().some(V => V.id === id), vw), 20000));
+await tab(A);
+const askT = await text(A, '#dp-p-ventures');
+check('with what it earns, and a Grant button', /Offerland and .+ ask for right of way/.test(askT) && /across your land\. You pay nothing, and earn 5 goods a day while it is open/.test(askT) && !!(await A.$(`[data-act="jv-way-yes"][data-id="${vw}"]`)), askT);
+await A.locator('#dp-p-ventures .dpt-l').first().screenshot({ path: path.join(OUT, 'ventures-right-of-way.png') });
+await A.click(`[data-act="jv-way-yes"][data-id="${vw}"]`);
+check('granted, the road is built: every member had paid', await until(async () => { const d = await vdoc(vw); return d && d.st === 'active' && d.wg.includes(uidA) && d.d > d.at; }, 20000));
+check('Toll Keeper is counted', await until(() => A.evaluate(() => (G.S.nation.tly || {}).jvway === 1), 15000));
+await tab(A);
+check('the tab lists the right of way it grants', /Right of way/.test(await text(A, '#dp-p-ventures')) && /Crosses your land\. Earns you 5 goods a day/.test(await text(A, '#dp-p-ventures')), await text(A, '#dp-p-ventures'));
+await A.click(`[data-act="jv-way-end-ask"][data-id="${vw}"]`); await sleep(200);
+check('withdrawing asks first', /Withdraw the right of way/.test(await text(A, '#dp-p-ventures .dpt-brk')));
+await A.click(`[data-act="jv-end"][data-id="${vw}"]`);
+check('withdrawn with three days’ notice', await until(async () => { const d = await vdoc(vw); return d && d.wo && d.wo[uidA] > Date.now() + 2 * 86400000; }, 15000));
+
+/* a regional line (part 2): Venturia proposes a road through the computer nation to Offerland; the computer nation pays
+   at once, Offerland accepts and pays, and it is built in a road's hours for each of its two legs */
+await setStock(A, { food: 380, timber: 380, iron: 380, oil: 50, goods: 380 });
+const c0 = ground.c, lp = Array.from({ length: 11 }, (_, i) => c0 + 10 + i);
+await A.evaluate(([to, b, P]) => { const n = G.clone(G.S.nation); n._jv = { id: 'line0001', w: 'a', k: 'road', to, ca: P[0], cb: P[10], path: P, m: [G.myId(), to, b], c: [P[0], P[5], P[10]], ln: 1, pl: 1 }; G.commit(n); G.PG.saveSoon(); }, [ground.id, uidB, lp]);
+const vl = uidA + '_line0001';
+const lineDoc = await until(async () => { await A.evaluate(() => G.JV().jvTick()); const d = await vdoc(vl); return d && d.st === 'offered' ? d : null; }, 60000, 2000);
+check('the line is filed, waiting for Offerland: the computer nation agreed at once', !!lineDoc && lineDoc.m.join() === [uidA, ground.id, uidB].join() && lineDoc.ok.includes(ground.id) && !lineDoc.ok.includes(uidB) && lineDoc.x - lineDoc.t === 3 * 86400000, JSON.stringify(lineDoc));
+await register(B, { old: true });
+await setStock(B, { food: 380, timber: 380, iron: 380, oil: 50, goods: 380 });
+await tab(B);
+const offT = await text(B, '#dp-p-ventures');
+check('Offerland sees the line with its stations, and accepts it', /Stations: Venturia \(paid\), .+ \(paid\),? and Offerland \(you\)\./.test(offT), offT);
+await B.locator('#dp-p-ventures .dpt-l').first().screenshot({ path: path.join(OUT, 'ventures-line-offer.png') });
+await B.click(`[data-act="jv-yes"][data-id="${vl}"]`);
+const lineOn = await until(async () => { const d = await vdoc(vl); return d && d.st === 'active' ? d : null; }, 30000);
+check('every station has paid: the line is built, in six hours a leg', !!lineOn && lineOn.d - lineOn.at === 12 * 3600e3 && [uidA, ground.id, uidB].every(x => lineOn.ok.includes(x)), JSON.stringify(lineOn));
+check('both players count it for Many Stations', await until(() => A.evaluate(() => (G.S.nation.tly || {}).jvline === 1), 20000) && await until(() => B.evaluate(() => (G.S.nation.tly || {}).jvline === 1), 20000));
+await tab(A);
+check('Venturia, at an end, may leave', await A.evaluate(vid => { const V = G.JV().JV.docs.get(vid); return !!V && G.JV().jvList(G.myId()).includes(V); }, vl) && /Leave with 3 days’ notice/.test(await text(A, '#dp-p-ventures')));
+await A.click(`[data-act="jv-end-ask"][data-id="${vl}"]`); await sleep(200);
+check('leaving says the line goes on', /the line goes on without you/.test(await text(A, '#dp-p-ventures .dpt-brk')));
+await A.click(`[data-act="jv-end"][data-id="${vl}"]`);
+check('Venturia leaves with notice; the line stays in force', await until(async () => { const d = await vdoc(vl); return d && d.st === 'active' && d.out && d.out[uidA] > Date.now(); }, 15000));
+/* the server reads a line as written: one whose stations are out of order is refused, and the half comes back */
+const s8 = await stock(A);
+await A.evaluate(([to, b, P]) => { const n = G.clone(G.S.nation); n._jv = { id: 'line0002', w: 'a', k: 'road', to, ca: P[0], cb: P[10], path: P, m: [G.myId(), to, b], c: [P[0], P[10], P[5]], ln: 1 }; G.commit(n); G.PG.saveSoon(); }, [ground.id, uidB, lp]);
+await until(() => A.evaluate(() => { G.JV().jvTick(); return !G.JV().jvEntries(G.S.nation).some(e => e.id === 'line0002'); }), 60000, 2000);
+const s9 = await stock(A);
+check('a line read wrongly is refused, and the half comes back', !(await vdoc(uidA + '_line0002')) && s9.food >= s8.food - 2, JSON.stringify({ s8, s9 }));
+check('no page error on the way', !errors.length, JSON.stringify(errors));
+
+/* the region page shows the region's network */
+await nav(A, 'region'); await sleep(400);
+check('the region page has a card for the region’s network', /The region’s network\s*\d+%/.test(await text(A, '.rgv-card')), await text(A, '.rgv-card'));
+await A.locator('.rgv-card').screenshot({ path: path.join(OUT, 'ventures-region-card.png') });
+
+/* the venture board (part 3): Venturia posts a call for a regional road; it is on the board and announced in the region
+   chat; Offerland counts itself in; Venturia proposes to it from the call, then closes the call */
+const calls = async () => (await restListAdmin('jvcalls')).map(d => ({ id: d.id, ...Object.fromEntries(Object.entries(d.fields || {}).map(([k, x]) => [k, unval(x)])) }));
+await tab(A);
+await A.click('[data-act="jvc-form"]'); await sleep(200);
+await A.selectOption('#jvc-k', 'lroad');
+await A.fill('#jvc-x', 'Timber ready, partners wanted');
+await A.locator('.jvc-form').screenshot({ path: path.join(OUT, 'ventures-board-form.png') });
+await A.click('[data-act="jvc-post"]');
+const call = await until(async () => (await calls()).find(C => C.id === uidA && C.st === 'open') || null, 30000);
+check('the call is on the board, open for seven days', !!call && call.k === 'lroad' && call.reg === reg && call.x === 'Timber ready, partners wanted' && call.ex - call.t === 7 * 86400000, JSON.stringify(call));
+const said = (await restListAdmin(`rchat/${reg}/chat`)).map(d => Object.fromEntries(Object.entries(d.fields || {}).map(([k, x]) => [k, x.stringValue]))).find(m => m.sys === 'jvcall' && m.a === uidA);
+check('and announced in the region chat', !!said && /^Partners wanted: a regional road from .+, toward anyone\. “Timber ready, partners wanted”$/.test(said.x), JSON.stringify(said));
+/* the announcement as a card in the chat, and the way from it to the board */
+await nav(B, 'nation');
+if (!(await B.$('#rgc-dock:not([hidden])'))) await B.click('.rgc-btn');
+check('the region chat draws the call as a card', await until(async () => /Venture board · Partners wanted/.test(await text(B, '#rgc-list .jvc-chat')) && /a regional road from .+, toward anyone/.test(await text(B, '#rgc-list .jvc-chat')), 20000), await text(B, '#rgc-list'));
+await B.locator('#rgc-list .jvc-chat').screenshot({ path: path.join(OUT, 'ventures-board-chat.png') });
+await B.click('#rgc-list .jvc-chat [data-act="jvc-see"]');
+check('its button opens the board on the Ventures tab', await until(() => B.evaluate(id => G.S.view === 'diplomacy' && !!document.getElementById('jvc-' + id) && document.getElementById('jvc-' + id).offsetParent !== null, uidA), 15000));
+check('and closes the chat, which would lie over the call', await B.evaluate(() => document.getElementById('rgc-dock').hidden && !document.documentElement.classList.contains('rgc-on')));
+check('Offerland sees it on the board, and counts itself in', await until(async () => { await tab(B); return !!(await B.$(`[data-act="jvc-yes"][data-id="${uidA}"]`)); }, 20000), await text(B, '#dp-p-ventures'));
+await B.locator('.jvc-board').screenshot({ path: path.join(OUT, 'ventures-board.png') });
+await B.click(`[data-act="jvc-yes"][data-id="${uidA}"]`);
+check('the answer is kept', await until(async () => { const C = (await calls()).find(x => x.id === uidA); return !!C && C.au.includes(uidB) && C.ans[0].u === uidB; }, 20000));
+check('and Venturia’s tab offers to propose to Offerland', await until(async () => { await tab(A); return !!(await A.$(`[data-act="jvc-propose"][data-id="${uidB}"]`)); }, 20000), await text(A, '#dp-p-ventures'));
+await A.locator('.jvc-mine').screenshot({ path: path.join(OUT, 'ventures-board-mine.png') });
+await A.click(`[data-act="jvc-propose"][data-id="${uidB}"]`); await sleep(200);
+check('proposing from the call fills the form, the call marked', await A.evaluate(id => { const J = G.JV().JV; return J.call === true && J.k === 'lroad' && J.st[0] === id; }, uidB));
+await A.click('[data-act="jvc-close"]');
+check('closed, the call is off the board', await until(async () => !(await calls()).some(x => x.id === uidA), 20000));
+check('no page error on the board', !errors.length, JSON.stringify(errors));
+
+/* the Assembly's form for a trunk line: two ends, what it would do, refused when the capitals stand too near, and
+   tabled by the server with the names as it reads them */
+const far = await A.evaluate(near => { const T = G.territory(), me = T.list[T.byId[G.myId()]], d = x => G.JV().hexDist(me.cap, x.cap);
+  const x = T.list.filter(x => x.npc && x.id !== near).sort((p, q) => d(q) - d(p))[0]; return { id: x.id, nm: x.n.name, d: d(x), me: me.n.name }; }, ground.id);
+await nav(A, 'assembly'); await A.click('#asmx-tab-prop'); await A.waitForSelector('#asm-cat');
+await A.selectOption('#asm-cat', 'regtrunk');
+check('the form asks for the two ends', await until(async () => !!(await A.$('#asm-ta')) && !!(await A.$('#asm-tb')) && !(await A.$('#asm-form [data-act="asm-g"]'))));
+await A.selectOption('#asm-ta', uidA); await A.selectOption('#asm-tb', ground.id);
+await A.fill('#asm-ti', 'The Long Railway'); await A.fill('#asm-tx', 'One railway across the region, stretch by stretch.');
+await A.click('#asm-form button[type="submit"]');
+check('two capitals too near each other are refused, with the distance', await until(async () => /Their capitals lie \d+ hexes apart\. A trunk line joins two capitals at least 40 hexes apart\./.test(await text(A, '#asmx-p-prop')), 10000), await text(A, '#asmx-p-prop'));
+await A.selectOption('#asm-tb', far.id);
+check('another end takes the refusal off the page', !(await A.$('#asm-form .err')));
+check('the box says what it would do, how far it runs and through whom', await until(async () => /works 5% more, and every deal within the region flows 2% more/.test(await text(A, '#asm-fx-prev')) && new RegExp(`Their capitals lie ${far.d} hexes apart`).test(await text(A, '#asm-fx-prev')), 10000), JSON.stringify(far) + await text(A, '#asm-fx-prev'));
+await A.locator('#asm-form').screenshot({ path: path.join(OUT, 'ventures-trunk-form.png') });
+await A.click('#asm-form button[type="submit"]');
+const prop = await until(() => A.evaluate(() => { const p = G.S.civic?.own?.p; return p && p.c === 'regtrunk' ? p : null; }), 20000);
+check('the trunk line is tabled for the region', !!prop && prop.ta === uidA && prop.tb === far.id && prop.tan === far.me && prop.tbn === far.nm && prop.g === 0, JSON.stringify(prop) + await text(A, '#asmx-p-prop'));
+check('and waits in the queue as a decision for the region', await until(async () => /The Long Railway/.test(await text(A, '#asmx-p-prop .asm-q')) && /For the region/.test(await text(A, '#asmx-p-prop .asm-q')), 10000), await text(A, '#asmx-p-prop'));
+
+/* the trunk line (part 3): the Assembly's charter, written as the server keeps it, from Venturia's capital to the
+   computer nation's; a railway venture between the two capitals makes it run from end to end */
+const road = await vdoc(filed.id), vr = uidA + '_rail0001', t9 = Date.now() - 9 * 86400000;
+const rail = Object.fromEntries(Object.entries({ ...road, k: 'rail', st: 'active', t: t9, at: t9, d: t9 + 86400000 }).filter(([k, v]) => v != null && !['up', 'lv', 'end', 'by'].includes(k)));
+const names = await A.evaluate(id => { const x = G.JV().findNation(id); return [G.S.nation.name, x ? x.n.name : '']; }, ground.id);
+await adminWrite('regionIdentity/' + reg, { tl: { a: uidA, b: ground.id, na: names[0], nb: names[1] || 'the computer nation', ti: 'The Test Trunk Line', c: 999, by: uidA, bn: names[0], t: Date.now() - 86400000 } }, true);
+await A.evaluate(() => G.JV().tlReload());
+check('the charter is read: the line is being built', await until(() => A.evaluate(() => { const tl = G.JV().tlNow(G.territory()); return !!tl && tl.def.ti === 'The Test Trunk Line' && tl.st !== 'open'; }), 20000));
+await nav(A, 'region'); await sleep(400);
+check('the region page shows its stretches', /The Test Trunk Line/.test(await text(A, '.tl-card')) && /stretch(es)? open/.test(await text(A, '.tl-card')), await text(A, '.tl-card'));
+await adminWrite('regionIdentity/' + reg, { tl: { a: uidA, b: far.id, na: names[0], nb: far.nm, ti: 'The Long Railway', c: 998, by: uidA, bn: names[0], t: Date.now() - 86400000 } }, true);
+await A.evaluate(() => G.JV().tlReload());
+check('a long one lists every stretch of its corridor', await until(() => A.evaluate(() => { const T = G.territory(), tl = G.JV().tlNow(T); if (!tl || tl.def.ti !== 'The Long Railway') return false; const R = G.JV().tlStretches(T, Date.now(), tl); return R.rows.length >= 2 && R.C.path.length > 40; }), 20000));
+await nav(A, 'map'); await nav(A, 'region'); await sleep(400);
+await A.locator('.tl-card').screenshot({ path: path.join(OUT, 'ventures-trunk-building.png') });
+await nav(A, 'map'); await A.evaluate(() => { const T = G.territory(), P = G.JV().tlCorridor(T, G.JV().tlNow(T).ia, G.JV().tlNow(T).ib).path; G.MD.centerMain(P[Math.floor(P.length / 3)]); }); await sleep(800);
+await A.locator('canvas[data-map="main"]').screenshot({ path: path.join(OUT, 'ventures-trunk-corridor.png') });
+await adminWrite('regionIdentity/' + reg, { tl: { a: uidA, b: ground.id, na: names[0], nb: names[1], ti: 'The Test Trunk Line', c: 999, by: uidA, bn: names[0], t: Date.now() - 86400000 } }, true);
+await A.evaluate(() => G.JV().tlReload());
+await until(() => A.evaluate(() => (G.JV().tlNow(G.territory()) || { def: {} }).def.ti === 'The Test Trunk Line'), 20000);
+check('the road it copies is Venturia’s own', rail.a === uidA, JSON.stringify(rail));
+await adminWrite('ventures/' + vr, rail);
+const tlo = await until(() => A.evaluate(() => { const T = G.territory(), tl = G.JV().tlNow(T); if (!tl || tl.st !== 'open') return null; const x = T.list[T.byId[G.myId()]], ct = G.JV().cityState(T).all.find(c => c.c === x.cap);
+  return { n: tl.stations.length, b: tl.builders, jvtl: ct && ct.jvtl, flow: G.JV().jvTrunkFlow(G.myId(), tl.def.b, T, Date.now()) }; }), 30000);
+check('a railway between the two capitals: it runs from end to end, the capital a station', !!tlo && tlo.n >= 2 && tlo.b.includes(uidA) && tlo.jvtl === 1 && tlo.flow === 0.02, JSON.stringify(tlo));
+await nav(A, 'region'); await sleep(400);
+check('the region page says it is open, and who built it', /Open/.test(await text(A, '.tl-card')) && /Built by/.test(await text(A, '.tl-card')), await text(A, '.tl-card'));
+await A.locator('.tl-card').screenshot({ path: path.join(OUT, 'ventures-trunk-line.png') });
+await A.evaluate(() => { G.commit(G.clone(G.S.nation)); G.commit(G.clone(G.S.nation)); });
+check('its builder earns The Iron Road', await until(() => A.evaluate(() => (G.S.nation.tly || {}).jvtl === 1 && !!(G.S.nation.ach || {})['dip-jvtl']), 20000));
+await nav(A, 'map'); await A.evaluate(c => { G.MD.centerMain(c, 14); G.render(); }, rail.path[Math.floor(rail.path.length / 2)]); await sleep(800);
+await A.locator('canvas[data-map="main"]').screenshot({ path: path.join(OUT, 'ventures-trunk-map.png') });
+check('the map draws it without an error', !errors.length, JSON.stringify(errors));
 
 await finish();

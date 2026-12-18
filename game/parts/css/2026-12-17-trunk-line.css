@@ -1,0 +1,22 @@
+/* the region's ventures, part 3 (17 December 2026): the trunk line's card, the venture board, its chat card and the
+   Trunk Line postmark (game/parts/js/2026-12-17-trunk-line.js) */
+.tl-card .tl-big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.tl-card .tl-big b{font-size:30px;line-height:1;font-weight:700;color:#a07c14;font-variant-numeric:tabular-nums}
+.tl-card .tl-big .hint{margin:0}
+.tl-rows{list-style:none;margin:0 0 8px;padding:0;font-size:13.5px}
+.tl-r{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-top:1px solid var(--rule)}
+.tl-r>span:last-child{display:inline-flex;gap:8px;align-items:baseline;text-align:right}
+.tl-r .hint{margin:0 0 0 4px}
+.tl-gap>span:first-child{color:var(--ink-3)}
+.tl-plaque{margin:8px 0 0;padding:8px 10px;border:1px solid #b8963c;border-radius:3px;background:color-mix(in srgb,#b8963c 8%,transparent);font-size:13.5px}
+.tl-plaque span{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8a6a1c}
+.tl-ends{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px}
+.tl-cl{margin:6px 0 0}
+.jvc-form{margin-top:8px}
+.jvc-i.flash{animation:rgc-flash 2s ease-out 1}
+@media (prefers-reduced-motion:reduce){.jvc-i.flash{animation:none;background:var(--accent-soft)}}
+.jvc-rl{list-style:none;margin:0 0 8px;padding:0;font-size:13.5px}
+.jvc-rl li{padding:6px 0;border-top:1px solid var(--rule)}
+.jvc-rl .hint{margin:0}
+.jvc-chat .rgc-sh span:first-child{color:#8a6a1c}
+.dm-pm.lm-trunk .dm-pm-lbl{background:#8a6a1c}

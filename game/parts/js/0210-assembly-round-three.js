@@ -80,7 +80,8 @@ function asmIdent(now){
     const cur=o[rd];if(cur&&cur.c>=L.c)continue;const who={c:L.c,by:L.by,bn:L.bn,t:asmT0(L.c+1)};
     if(rd==='mo')o.mo=Object.assign({x:L.ti},who);
     else if(rd==='dy'&&asmDyOk(L.dy))o.dy=Object.assign({m:L.dy.m,d:L.dy.d,ti:L.ti},who);
-    else if(rd==='fl'){const r=st.recs.find(x=>x.id===L.bf);if(r&&r.n.flag)o.fl=Object.assign({id:L.bf,nm:r.n.name,flag:r.n.flag},who);}}}catch(e){}
+    else if(rd==='fl'){const r=st.recs.find(x=>x.id===L.bf);if(r&&r.n.flag)o.fl=Object.assign({id:L.bf,nm:r.n.name,flag:r.n.flag},who);}
+    else if(rd==='tl'&&L.ta&&L.tb&&L.ta!==L.tb)o.tl=Object.assign({a:L.ta,b:L.tb,na:L.tan||'',nb:L.tbn||'',ti:L.ti},who);}}catch(e){}
   return o;
 }
 let asmDayMemo={k:'',v:false};
@@ -269,19 +270,20 @@ function asmBookTotalHTML(bk,who){
 }
 
 /* ── decisions for the region (motto, banner, day): what passing one does, in words (plain text; asmRdWhatH for a page) ── */
-function asmRdWhat(L){const rd=asmRd(L&&L.cat);if(rd==='mo')return `“${L.ti}” becomes the region’s motto`;if(rd==='fl')return `the flag of ${L.bfn||'a nation of the region'} becomes the region’s banner`;if(rd==='dy')return `${asmDyWords(L.dy)||'a day of the year'} becomes the region’s day, “${L.ti}”`;return '';}
+function asmRdWhat(L){const rd=asmRd(L&&L.cat);if(rd==='mo')return `“${L.ti}” becomes the region’s motto`;if(rd==='fl')return `the flag of ${L.bfn||'a nation of the region'} becomes the region’s banner`;if(rd==='dy')return `${asmDyWords(L.dy)||'a day of the year'} becomes the region’s day, “${L.ti}”`;if(rd==='tl')return `the region charters “${L.ti}”, a railway from ${L.tan||'one nation'} to ${L.tbn||'another'}, built stretch by stretch by the nations along it`;return '';}
 const asmRdWhatH=L=>esc(asmRdWhat(L));
 function asmRdFx(L,lead){
   const rd=asmRd(L.cat),r=rd==='fl'&&L.bf?asmRecs().find(x=>x.id===L.bf):null;
-  return `<div class="asm-fxbox asm-rdfx"><p class="lbl">${lead||'If it passes'}</p>${r&&r.n.flag?`<p class="asm-id-flag">${flagSVG(r.n.flag,'Flag of '+r.n.name)}</p>`:''}<p>${cap1(asmRdWhatH(L))}.${rd==='dy'?` Each year on that day, every member’s cities have +${ASM_DAY_MOOD} mood.`:''}</p><p class="hint">It asks nothing else of the members and never enters the rulebook. A later decision of the same kind replaces it.</p></div>`;
+  return `<div class="asm-fxbox asm-rdfx"><p class="lbl">${lead||'If it passes'}</p>${r&&r.n.flag?`<p class="asm-id-flag">${flagSVG(r.n.flag,'Flag of '+r.n.name)}</p>`:''}<p>${cap1(asmRdWhatH(L))}.${rd==='dy'?` Each year on that day, every member’s cities have +${ASM_DAY_MOOD} mood.`:''}${rd==='tl'?' '+esc(tlFxText(L)):''}</p><p class="hint">It asks nothing else of the members and never enters the rulebook. A later decision of the same kind replaces it.</p></div>`;
 }
 /* the draft as a resolution, for the preview */
-function asmRdDraftL(d){const r=d.bf?asmRecs().find(x=>x.id===d.bf):null;return {cat:d.cat,ti:asmClean(d.ti,ASM_TI)||'…',bf:d.bf||'',bfn:r?r.n.name:d.bfn||'',dy:{m:+d.dm||0,d:+d.dd||0}};}
+function asmRdDraftL(d){const r=d.bf?asmRecs().find(x=>x.id===d.bf):null;return Object.assign({cat:d.cat,ti:asmClean(d.ti,ASM_TI)||'…',bf:d.bf||'',bfn:r?r.n.name:d.bfn||'',dy:{m:+d.dm||0,d:+d.dd||0}},asmRd(d.cat)==='tl'?tlDraftEnds(d):{});}
 /* the draft's own fields: the banner's nation, or the day */
 function asmRdFields(d,st,now){
   const rd=asmRd(d.cat),ed=!!S.asmEdit;
   if(rd==='fl'){const mem=st.recs.filter(r=>asmMemberAt(r.n,now)&&r.n.flag).sort((x,y)=>String(x.n.name).localeCompare(String(y.n.name)));
     return `<div class="field"><label for="asm-bf">The nation whose flag the region flies</label><select class="input" id="asm-bf" data-asm="bf"${ed?' disabled':''}><option value="">Choose a member…</option>${mem.map(r=>`<option value="${esc(r.id)}"${r.id===d.bf?' selected':''}>${esc(r.n.name)}${r.me?' (you)':''}</option>`).join('')}</select></div>`;}
+  if(rd==='tl')return tlFieldsHTML(d,ed);
   if(rd==='dy')return `<div class="field asm-dy"><span class="flabel" id="asm-dy-l">The day</span><div class="name-row" role="group" aria-labelledby="asm-dy-l"><input class="input" id="asm-dd" data-asm="dd" type="number" min="1" max="31" inputmode="numeric" value="${esc(String(d.dd||''))}" placeholder="21" aria-label="Day of the month"${ed?' disabled':''}><select class="input" id="asm-dm" data-asm="dm" aria-label="Month"${ed?' disabled':''}><option value="">Month…</option>${ASM_MONTHS.map((m,i)=>`<option value="${i+1}"${+d.dm===i+1?' selected':''}>${m}</option>`).join('')}</select></div></div>`;
   return `<div class="field"><span class="flabel">A motto</span><p class="hint">The title is the motto: up to ${ASM_TI} characters.</p></div>`;
 }

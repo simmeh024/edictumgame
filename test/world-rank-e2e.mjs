@@ -2,13 +2,14 @@
 // workflow runs it, on the built site) counts the player nations of two regions, leaves out one a moderator has hidden,
 // writes pages of two (--per 2) with no uid in them, says when it has counted this Monday already, and counts again
 // with --force; a player then finds the World Ranking button on the Census with their rank, opens the page, sees the
-// last and next update, and "See my rank" turns to their page with their row highlighted.
+// last and next update, and "See my rank" turns to their page with their row highlighted. Two of the nations lie on one
+// network of joint ventures (18 December 2026): the job counts it, and the Regions tab shows it.
 //   npm run test:world-rank
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BASE, PROJECT, check, finish, until, sleep, player, open, found, nationDoc, clearEmulators } from './lib.mjs';
+import { BASE, PROJECT, check, finish, until, sleep, player, open, found, establish, nav, nationDoc, clearEmulators } from './lib.mjs';
 import { monday, rankHash } from '../jobs/stats/world-rank-core.mjs';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
@@ -20,10 +21,19 @@ await clearEmulators();
 
 /* ── four nations: Abbeyfrost in the Frostmarch, Firstmark, Thirdvale and Hiddenvale in the Meridian Reach ── */
 const uid = {};
-async function nation(name, region, keep) {
+async function nation(name, region, keep, near) {
   const p = await player('wr-' + name);
   await p.ctx.addInitScript(r => { try { if (!localStorage.getItem('statehood.region')) localStorage.setItem('statehood.region', r); } catch (e) {} }, region);
-  await open(p); await found(p, name);
+  await open(p); await found(p, name, { newPlayer: !!near });
+  if (near) {
+    /* beside another player's nation: the nearest spot to its capital that the settling rules allow */
+    await nav(p, 'map');
+    const spot = await until(() => p.evaluate(id => { const T = G.territory(), x = T.list[T.byId[id]], d = G.JV().hexDist; if (!x || x.npc || x.cap < 0) return 0;
+      let best = -1, bd = 15; for (let c = 0; c < G.MAP.N; c++) { const k = d(c, x.cap); if (k < bd && G.MAP.T[c] >= 2 && T.owner[c] === -1 && !G.MD.pickProblem(c, T)) { best = c; bd = k; } } return best; }, near), 20000);
+    await p.evaluate(c => { G.S.mapPick = c; G.render(); }, spot); await p.click('[data-act="settle"]');
+    check(`${name} settles near its neighbour`, spot > 0 && await until(() => p.evaluate(() => !G.S.nation.inbox.some(x => x.id === 'fd-settle')), 10000), spot);
+    await establish(p);
+  }
   uid[name] = await p.evaluate(() => G.S.uid);
   const saved = await until(async () => (await nationDoc(uid[name]))?.rec?.loc && (await nationDoc(uid[name]))?.rec?.reg === region, 20000);
   check(`${name} is founded and saved in ${region}`, !!saved, JSON.stringify((await nationDoc(uid[name]))?.rec?.reg));
@@ -33,8 +43,21 @@ async function nation(name, region, keep) {
 await nation('Abbeyfrost', 'frostmarch');
 await nation('Firstmark', 'meridian');
 await nation('Hiddenvale', 'meridian');
-const viewer = await nation('Thirdvale', 'meridian', true);
+const viewer = await nation('Thirdvale', 'meridian', true, uid.Firstmark);
 await db.doc('mod/' + uid.Hiddenvale).set({ hidden: true, by: 'test', t: Date.now() });
+
+/* a network of joint ventures: an open sea tunnel from Firstmark's capital to Thirdvale's, and one still being built */
+const tun = await until(() => viewer.evaluate(([a, b]) => {
+  const T = G.territory(), M = G.MAP, A = T.list[T.byId[a]], B = T.list[T.byId[b]]; if (!A || !B || A.cap < 0 || B.cap < 0) return null;
+  const prev = new Map([[A.cap, -1]]), Q = [A.cap];
+  for (const c of Q) { if (c === B.cap) break; for (let k = 0; k < 6; k++) { const j = M.nbr[c * 6 + k]; if (j >= 0 && !prev.has(j)) { prev.set(j, c); Q.push(j); } } }
+  const path = []; for (let c = B.cap; c !== undefined && c !== -1; c = prev.get(c)) path.unshift(c);
+  return { a, b, ca: A.cap, cb: B.cap, path };
+}, [uid.Firstmark, uid.Thirdvale]), 20000);
+check('the two capitals lie within one route of each other', !!tun && tun.path[0] === tun.ca && tun.path.length >= 2 && tun.path.length <= 17, tun && tun.path.length);
+const t9 = Date.now() - 9 * 86400000, venture = { reg: 'meridian', k: 'tunnel', p: [tun.a, tun.b], ...tun, st: 'active', t: t9, x: t9 + 86400000, at: t9, by: tun.a, f: {} };
+await db.doc('ventures/wr-open').set({ ...venture, d: t9 + 2 * 86400000 });
+await db.doc('ventures/wr-later').set({ ...venture, d: Date.now() + 86400000 });
 
 /* ── the job, as the workflow runs it ── */
 const job = (...args) => {
@@ -53,6 +76,8 @@ check('three nations, two a page, in name order on a tie', meta?.n === 3 && meta
 check('each row has its region, Potentia and a flag', p1?.rows[0].rg === 'frostmarch' && p1?.rows[1].rg === 'meridian' && p1.rows.every(x => Number.isInteger(x.p) && x.p >= 1 && typeof x.f === 'string' && JSON.parse(x.f).p));
 check('the hidden nation is left out', !JSON.stringify([p1, p2]).includes('Hiddenvale') && !meta.h.includes(rankHash(uid.Hiddenvale)));
 check('each nation is marked by its hash, in rank order', JSON.stringify(meta.h) === JSON.stringify([rankHash(uid.Abbeyfrost), rankHash(uid.Firstmark), rankHash(uid.Thirdvale)]));
+const net = reg => (meta?.nets || []).find(x => x.rg === reg), same = (a, b) => !!a && Object.keys(a).length === Object.keys(b).length && Object.keys(b).every(k => a[k] === b[k]);
+check('the regions are counted too: two of Meridian’s two on one network, a venture still being built not open', run.out?.nets === 2 && !run.out?.netWhy && same(net('meridian'), { r: 0, rg: 'meridian', on: 2, of: 2, v: 1 }) && same(net('frostmarch'), { r: 0, rg: 'frostmarch', on: 0, of: 1, v: 0 }), JSON.stringify({ nets: meta?.nets, rep: run.out?.regions, why: run.out?.netWhy }));
 check('no uid in the public documents', !Object.values(uid).some(u => JSON.stringify([meta, p1, p2]).includes(u)));
 const again = job('--live', '--per', '2');
 check('a second run sees this Monday is counted and writes nothing', again.code === 0 && /counted already/.test(again.out?.skipped || '') && (await db.doc('rankWorld/meta').get()).data().made === meta.made, again.raw);
@@ -78,5 +103,13 @@ await p.click('[data-act="wrl-me"]');
 const mine = await until(() => p.evaluate(() => { const r = document.querySelector('.wrl-row.me'); return r && document.activeElement === r && { text: r.textContent.replace(/\s+/g, ' '), cur: document.querySelector('.wrl-pg[aria-current="page"]')?.textContent }; }), 8000);
 check('See my rank turns to page 2 and highlights the player’s row', mine && mine.cur === '2' && /Thirdvale/.test(mine.text) && /You/.test(mine.text), mine);
 await p.screenshot({ path: path.join(ROOT, 'test', 'out', 'world-rank-e2e.png') });
+await p.click('#wrl-tab-regions');
+const rg = await until(() => p.evaluate(() => document.querySelector('.wrg-row') && { hash: location.hash, rows: [...document.querySelectorAll('.wrg-row')].map(r => r.textContent.replace(/\s+/g, ' ').trim()), say: document.getElementById('wrg-mine-t')?.textContent }), 8000);
+check('the Regions tab shows the count, two small regions not ranked yet', rg && rg.hash === '#ranking/regions' && rg.rows.length === 2 && rg.rows.some(x => /Meridian Reach.*100%.*2 of 2/.test(x)) && /is not ranked yet: it had 2 player nations at this count, and 6 are needed/.test(rg.say || ''), rg);
+await p.screenshot({ path: path.join(ROOT, 'test', 'out', 'world-rank-e2e-regions.png') });
+const card = await until(() => p.evaluate(() => { G.JV(); const b = (location.hash = '#region', document.querySelector('.rgv-card [data-act="wrg-go"]')); return !!b && document.querySelector('.rgv-card').textContent.replace(/\s+/g, ' '); }), 15000);
+check('the region page gives the same figure and leads back to the tab', /100% 2 of 2 player nations on one network/.test(card || ''), card);
+await p.click('.rgv-card [data-act="wrg-go"]');
+check('Best connected regions opens the Regions tab', await until(() => p.evaluate(() => location.hash === '#ranking/regions' && !!document.querySelector('.wrg-row')), 8000));
 await p.ctx.close();
 await finish();

@@ -124,10 +124,10 @@ test('a sea tunnel joins a shore of one nation to land of another under at most 
     for (let r = 0; r < H; r++) for (let q = 0; q < W; q++) { const c = cell(q, r); if (q < 4) owner[c] = 0; else if (q < 4 + gap) TT[c] = 0; else owner[c] = 1; }
     return { owner, byId: { me: 0, them: 1 }, list: [{ id: 'me', cap: cell(0, 3), n: { name: 'Us' } }, { id: 'them', n: { name: 'Them' } }] }; };
   const ctx = vm.createContext({ MAP: { N, nbr, T: TT, comp: new Int32Array(N).fill(-1), comps: [] }, hexDist, JV_RULES: constOf('JV_RULES'), myId: () => 'me',
-    warWith: () => ({ war: false }), jvNeighbours: () => [], cityState: () => ({ all: [] }), resName: r => r,
+    warWith: () => ({ war: false }), jvNeighbours: () => [], cityState: () => ({ all: [] }), resName: r => r, bordersOf: () => [], atWar: () => false,
     list: a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] });
   const cut = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return html.slice(i, j); };
-  vm.runInContext([html.match(/const mpWetBy=[^\n]+/)[0], fnOf('jvAdj'), cut('const JV_SEA=new WeakMap();', '\nfunction jvEntries(n){'), cut('\nfunction jvWhole(', '\n/* offered, lapsed'), cut('\nfunction jvGives(', '\nfunction jvCostHTML(')].join('\n'), ctx);
+  vm.runInContext([html.match(/const mpWetBy=[^\n]+/)[0], fnOf('jvAdj'), cut('\nfunction jvIsLine(', '\n/* a member now:'), cut('const JV_SEA=new WeakMap();', '\nfunction jvEntries(n){'), cut('\nfunction jvWhole(', '\n/* offered, lapsed'), cut('\nfunction jvGives(', '\nfunction jvCostHTML(')].join('\n'), ctx);
 
   const T = lay(10), site = ctx.jvTunnelSite(T, 0, 1);
   assert.ok(site.path, JSON.stringify(site));

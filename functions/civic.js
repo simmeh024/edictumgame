@@ -625,8 +625,8 @@ function regionDue(reg, root, records, locks, now, haalesh, dh) {
 }
 
 /* A passed decision for the region (Assembly round three, 29 Nov 2026) sets part of its identity:
-   regionIdentity/<region> {mo: {x, c, by, bn, t}, fl: {id, nm, flag, c, by, bn, t}, dy: {m, d, ti, c, by, bn, t}}, public to
-   read, written only here. The banner keeps the flag as it was when the count closed. */
+   regionIdentity/<region> {mo: {x, c, by, bn, t}, fl: {id, nm, flag, c, by, bn, t}, dy: {m, d, ti, c, by, bn, t},
+   tl: {a, b, na, nb, ti, c, by, bn, t}}, public to read, written only here. The banner keeps the flag as it was when the count closed. */
 export function identityOf(L, eng) {
   const C = eng.cats[L.cat], rd = C && C.rd, at = eng.t0(L.c + 1), who = { c: L.c, by: text(L.by, 128), bn: text(L.bn, 40), t: at };
   if (rd === 'mo') { const x = text(L.ti, 60); return x ? { mo: { x, ...who } } : null; }
@@ -636,6 +636,12 @@ export function identityOf(L, eng) {
     return t && flag ? { fl: { id: L.bf, nm: text(t.n.name || L.bfn, 40), flag, ...who } } : null;
   }
   if (rd === 'dy') { const m = L.dy && L.dy.m, d = L.dy && L.dy.d; return Number.isInteger(m) && Number.isInteger(d) ? { dy: { m, d, ti: text(L.ti, 60), ...who } } : null; }
+  /* the region's trunk line (part 3 of the region's ventures, docs/region-ventures.md): the two nations at its ends, by
+     id and by name as they were, and its name (the title); the game charts and follows it */
+  if (rd === 'tl') {
+    const ok = id => typeof id === 'string' && id.length > 0 && id.length <= 128;
+    return ok(L.ta) && ok(L.tb) && L.ta !== L.tb ? { tl: { a: L.ta, b: L.tb, na: text(L.tan, 40), nb: text(L.tbn, 40), ti: text(L.ti, 60), ...who } } : null;
+  }
   return null;
 }
 
@@ -663,7 +669,8 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const DECIDE = {
   regmotto: L => `It would make “${L.ti}” the region’s motto.`,
   regbanner: L => `It would make the flag of ${L.bfn || 'a nation of the region'} the region’s banner.`,
-  regday: L => L.dy && MONTHS[L.dy.m - 1] ? `It would make ${L.dy.d} ${MONTHS[L.dy.m - 1]} the region’s day, a holiday in every member nation.` : ''
+  regday: L => L.dy && MONTHS[L.dy.m - 1] ? `It would make ${L.dy.d} ${MONTHS[L.dy.m - 1]} the region’s day, a holiday in every member nation.` : '',
+  regtrunk: L => `It would charter the region’s trunk line, a railway from ${L.tan || 'one nation'} to ${L.tbn || 'another'}, built stretch by stretch by the nations along it. Once it runs from end to end, every station city on it works 5% more, and every nation of the region trades 2% more with every other.`
 };
 function debateTopic(reg, L, t1, now) {
   const R = regData(reg), name = 'The ' + (R ? R.name : reg) + ' Assembly';
@@ -941,6 +948,13 @@ async function assemblyTx(db, who, d, systemNow, fresh) {
           const target = typeof d.banner === 'string' ? d.banner : '', t = target ? ctx.engine.target(target) : null;
           if (!t || !t.n || !t.n.flag) refuse('invalid_target', 'Choose a nation of the region whose flag the region should fly.');
           decided = { bf: target, bfn: text(t.n.name, 40) };
+        } else if (rd === 'tl') {
+          /* the trunk line: two different nations of the region at its ends. How far apart their capitals lie, and
+             whether the last one is open yet, the game checks: the server has no map */
+          const ends = Array.isArray(d.ends) ? d.ends : [], ta = typeof ends[0] === 'string' ? ends[0] : '', tb = typeof ends[1] === 'string' ? ends[1] : '';
+          const A = ta ? ctx.engine.target(ta) : null, B = tb ? ctx.engine.target(tb) : null;
+          if (!A || !B || !A.n || !B.n || ta === tb) refuse('invalid_target', 'Choose two different nations of the region for the trunk line’s ends.');
+          decided = { ta, tb, tan: text(A.n.name, 40), tbn: text(B.n.name, 40) };
         } else if (rd === 'dy') {
           const m = d.month, day = d.day;
           if (!Number.isInteger(m) || !Number.isInteger(day) || m < 1 || m > 12 || day < 1 || new Date(Date.UTC(2027, m - 1, day)).getUTCMonth() !== m - 1) throw new HttpsError('invalid-argument', 'Choose a day of the year for the region.');
