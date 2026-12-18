@@ -233,3 +233,21 @@ test('a set of battle numbers that breaks the tier promise is refused, and nothi
   assert.equal(r.v, base + 1, 'clearing the table is always allowed');
 });
 
+/* Muster Day's promises (#787; functions/ca-muster.js musterProblems): numbers that would muster a nation into less than
+   today's army, in strength or readiness, are refused, saying which promise; numbers that keep them are saved */
+test('Muster Day numbers that fall short of today’s army are refused, and nothing is written', async () => {
+  let base = (await K.caCfgAdmin(admin.uid, { op: 'caCfg' })).v;
+  const before = await get(real, 'caCfgSrv/all');
+  await refused(K.caCfgAdmin(admin.uid, { op: 'caCfgSet', base, set: { 'muster.grade': 1 } }),
+    /invalid-argument.*Muster Day would fall short of today's army\. Readiness: 2 divisions at grade I hold 6 points together, against today's 14\..*And 2 more like it/);
+  await refused(K.caCfgAdmin(admin.uid, { op: 'caCfgSet', base, set: { 'ready.points': [3, 4, 5, 6, 6] } }), /grade V hold 12 points together, against today's 14/);
+  await refused(K.caCfgAdmin(admin.uid, { op: 'caCfgSet', base, set: { 'strength.exp': [0.9, 1.05, 1.1, 1.2, 1.3] } }), /Strength: for every army from 1 to 10,000 brigades.*\(not 2 brigades: 1\.8 against 2\)/);
+  assert.deepEqual(await get(real, 'caCfgSrv/all'), before, 'nothing written');
+  /* three divisions at grade I hold 9 points: short; at grade IV, 18 points and 12 an hour: kept */
+  await refused(K.caCfgAdmin(admin.uid, { op: 'caCfgSet', base, set: { 'muster.divisions': 3, 'muster.grade': 1 } }), /3 divisions at grade I hold 9 points/);
+  let r = await K.caCfgAdmin(admin.uid, { op: 'caCfgSet', base, set: { 'muster.divisions': 3, 'muster.grade': 4 }, note: 'three divisions' });
+  assert.equal(r.v, base + 1); base = r.v;
+  r = await K.caCfgAdmin(admin.uid, { op: 'caCfgSet', base, set: { 'muster.divisions': null, 'muster.grade': null } });
+  assert.equal(r.v, base + 1, 'back to the defaults');
+});
+

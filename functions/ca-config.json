@@ -55,6 +55,49 @@
       "label": "Morale's factor at a base with morale 0 and at one with morale 100",
       "issue": 791
     },
+    "ready.points": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 1,
+      "max": 20,
+      "len": [5, 5],
+      "rising": true,
+      "unit": "points",
+      "def": [3, 4, 5, 6, 8],
+      "label": "Readiness points a division holds at grade I, II, III, IV and V",
+      "issue": 802
+    },
+    "ready.minutes": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 1,
+      "max": 120,
+      "len": [5, 5],
+      "unit": "minutes",
+      "def": [30, 25, 20, 15, 12],
+      "label": "Minutes until one readiness point comes back, at grade I, II, III, IV and V",
+      "issue": 802
+    },
+    "ready.reserve": {
+      "part": "ca1",
+      "type": "int",
+      "min": 0,
+      "max": 5,
+      "unit": "points",
+      "def": 1,
+      "label": "Readiness points the Army Reserve policy adds to every division",
+      "issue": 802
+    },
+    "ready.rapid": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 0.9,
+      "unit": "share",
+      "def": 0.2,
+      "label": "How much shorter Rapid Mobilisation makes the wait for a readiness point",
+      "issue": 802
+    },
     "drill.minutes": {
       "part": "ca1",
       "type": "int",
@@ -415,6 +458,77 @@
       "unit": "times",
       "label": "Planes' strength on lowland, hills and mountains, and in forest, in that order",
       "issue": 788
+    },
+    "guard.share": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "share",
+      "def": 0.5,
+      "label": "The Home Guard's strength, as a share of a nation's army by today's formula, worked out live",
+      "issue": 829
+    },
+    "muster.perBrigade": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0.1,
+      "max": 10,
+      "unit": "units",
+      "def": 1,
+      "label": "Muster Day: tier I units a nation gets for each brigade of its army today",
+      "issue": 807
+    },
+    "muster.mix": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 0,
+      "max": 10,
+      "len": [2, 2],
+      "unit": "units",
+      "def": [2, 1],
+      "label": "Muster Day: small-arms units and tanks, in that order, in every group of units mustered",
+      "issue": 807
+    },
+    "muster.divisions": {
+      "part": "ca1",
+      "type": "int",
+      "min": 1,
+      "max": 10,
+      "unit": "divisions",
+      "def": 2,
+      "label": "Muster Day: divisions the units are dealt out between (each nation gets at least one unit for each)",
+      "issue": 807
+    },
+    "muster.grade": {
+      "part": "ca1",
+      "type": "int",
+      "min": 1,
+      "max": 5,
+      "unit": "grade",
+      "def": 5,
+      "label": "Muster Day: the readiness grade each mustered division starts at (1 to 5, grade I to V)",
+      "issue": 807
+    },
+    "muster.exp": {
+      "part": "ca1",
+      "type": "int",
+      "min": 0,
+      "max": 4,
+      "unit": "band",
+      "def": 0,
+      "label": "Muster Day: the experience band mustered units start in (0 Green to 4 Legendary)",
+      "issue": 807
+    },
+    "muster.refund": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "share",
+      "def": 1,
+      "label": "Muster Day: the share of the tier I prices refunded to a nation that stands its army down",
+      "issue": 809
     }
   }
 }
