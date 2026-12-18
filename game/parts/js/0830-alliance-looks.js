@@ -263,7 +263,7 @@ function alWebSVG(A){
   for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const X=all[i],Y=all[j],r1=alRel(X.doc,Y.id,now),r2=alRel(Y.doc,X.id,now);
     const pact=alRelLiveG(r1,now)||alRelLiveG(r2,now),pend=!pact&&(r1&&r1.k==='pact'||r2&&r2.k==='pact'),riv=(r1&&r1.k==='rival')||(r2&&r2.k==='rival');if(!pact&&!pend&&!riv)continue;
     const [x1,y1]=pos.get(X.id),[x2,y2]=pos.get(Y.id),L=Math.hypot(x2-x1,y2-y1)||1,ux=(x2-x1)/L,uy=(y2-y1)/L,a=[x1+ux*(rad(X)+3),y1+uy*(rad(X)+3)],b=[x2-ux*(rad(Y)+3),y2-uy*(rad(Y)+3)];
-    const mine=X===A||Y===A?' mine':' far',both=riv&&(r1&&r1.k==='rival'&&r1.me&&r1.them||r2&&r2.k==='rival'&&r2.me&&r2.them);
+    const mine=X===A||Y===A?' mine':' notmine',both=riv&&(r1&&r1.k==='rival'&&r1.me&&r1.them||r2&&r2.k==='rival'&&r2.me&&r2.them);
     const tl=`${X.name} and ${Y.name}: ${pact?'a pact':pend?'a pact offered':both?'rivals':'a rivalry'}`;
     if(pact){n.pact++;lines+=`<path d="M${a[0].toFixed(1)},${a[1].toFixed(1)}L${b[0].toFixed(1)},${b[1].toFixed(1)}" class="al-web-e pact${mine}"><title>${esc(tl)}</title></path>`;}
     else if(pend){n.pend++;lines+=`<path d="M${a[0].toFixed(1)},${a[1].toFixed(1)}L${b[0].toFixed(1)},${b[1].toFixed(1)}" class="al-web-e pend${mine}"><title>${esc(tl)}</title></path>`;}
