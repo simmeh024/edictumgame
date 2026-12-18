@@ -21,6 +21,7 @@ import { CA_PARTS } from '../functions/ca-gate.js';
 import { WORKSHOPS, ROLES } from '../functions/ca-models.js';
 import { TODAY, MUSTER_SHOPS, musterCfg, musterOf, musterChecks, dayOneRatio } from '../functions/ca-muster.js';
 import { EXP_BANDS } from '../functions/ca-strength.js';
+import { SECTIONS, COMBAT, LEVELS, MARK_MAX, BLUEPRINTS, BLUEPRINT_SHOPS } from '../functions/ca-designs.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const SPEC = ROOT + 'docs/citadel-ares-spec.md';
@@ -154,6 +155,17 @@ export function spec(entries = SCHEMA.entries, today = todayOf()) {
     o.tiers.forEach((list, i) => row([TIER[i], ...ROLES.map(r => { const m = list.find(x => x.role === r); return m ? `${m.name} (\`${m.id}\`)` : '—'; })]));
     L.push('');
   }
+  /* the design records and the tier I blueprints (#796, functions/ca-designs.js) */
+  const offices = BLUEPRINT_SHOPS.map(w => 'the ' + WORKSHOPS[w].name).join(' and ');
+  const prints = Object.values(BLUEPRINTS).map(r => 'the ' + WORKSHOPS[r.ws].tiers[0].find(m => m.id === r.m).name).join(' and ');
+  L.push('### Designs and the tier I blueprints', '',
+    `A nation's design of a model is one small record, written by the server alone (#796): its design office, tier and`,
+    `model, its ${SECTIONS} section levels and its mark. The sections are ${COMBAT} combat sections and self-defence, each from 0 (as drawn)`,
+    `to ${LEVELS} (gold). The mark starts at Mk 1 and rises by one with every level bought, to Mk ${MARK_MAX} with every section at gold;`,
+    'units keep the mark they were built at (idea 129).', '',
+    `Every nation holds, from the start, the tier I models of ${offices} as`,
+    `blueprints at Mk 1: ${prints}. So units can be slotted before the Design Bureau opens,`,
+    'and the tutorial becomes the first upgrade (idea 438).', '');
 
   /* 3. Readiness */
   L.push('## 3. Readiness grades', '',
