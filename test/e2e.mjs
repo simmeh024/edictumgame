@@ -429,6 +429,36 @@ check('the sent reply is marked Emailed', /Emailed/.test(await text(A, '.admi-t'
 await A.click('[data-act="admi-del"]');
 await A.click('[data-act="admi-del-yes"]');
 check('Delete removes the email', await until(async () => !(await restListAdmin('support')).some(d => d.id === 'me2email1')) && await until(async () => /The email was deleted/.test(await text(A, '.adm-main'))));
+
+/* ── 5b4. Act Now: Google Cloud's security notice to management@, in red for admins and moderators (functions/mail-in.js
+   marks it; test/mail-in-flow.test.mjs; game/parts/js/2026-12-17-act-now.js) ── */
+const actAt = new Date().toISOString(), sv = v => ({ stringValue: v });
+await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/support/me2act1`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' },
+  body: JSON.stringify({ fields: { src: sv('mail'), box: sv('management'), topic: sv('management'), email: sv('cloudplatform-noreply@google.com'), name: sv('Google Cloud'),
+    subj: sv('[Act Now] Update Cloud SQL clients before 8 January 2027'), x: sv('Hello Google Cloud customer,\nA security fix needs your action.'), st: sv('open'), ref: sv('ACT2NW'),
+    eid: sv('e2e-act-1'), act: { booleanValue: true }, t: { timestampValue: actAt }, lt: { timestampValue: actAt } } }) });
+await A.click('[data-act="admi-refresh"]');
+const actSec = await until(async () => { const t = await text(A, '.act-sec'); return /Update Cloud SQL clients/.test(t) ? t : ''; }, 15000);
+check('the Inbox puts the Act Now notice on top, with [!] and no reply box', !!actSec && /\[!\] Act Now/.test(actSec) && /cloudplatform-noreply@google\.com/.test(actSec)
+  && !(await A.$('.act-card .admi-in')) && !!(await A.$('.act-card [data-act="admi-close"]')), actSec ? actSec.slice(0, 200) : (await text(A, '.adm-main')).slice(0, 200));
+await A.screenshot({ path: path.join(OUT, 'act-now-inbox.png') }).catch(() => {});
+check('the menu marks Inbox and Needs attention with [!]', await until(async () => !!(await A.$('.adm-nav-row.act-row[data-k="admin-inbox"]')) && !!(await A.$('.adm-nav-row.act-row[data-k="admin-triage"]')), 15000));
+await A.click('.adm-nav [data-v="admin-triage"]');
+check('Needs attention lists it above everything', await until(async () => /Act Now/.test(await text(A, '.adm-tri li:first-child')) && /Update Cloud SQL clients/.test(await text(A, '.adm-tri li:first-child'))));
+check('every other page of the portal carries a bright red banner', await until(async () => /Act Now/.test(await text(A, '.act-banner')))
+  && await A.$eval('.act-banner', el => getComputedStyle(el).backgroundColor) === 'rgb(224, 0, 0)');
+await A.screenshot({ path: path.join(OUT, 'act-now-banner.png') }).catch(() => {});
+await A.selectOption('#role-preview', 'moderator');
+await A.click('.adm-nav [data-v="admin-inbox"]');
+check('a moderator opens the Inbox for the notice alone, read-only', await until(async () => { const t = await text(A, '.adm-main'); return /Update Cloud SQL clients/.test(t) && /The rest of the Inbox is for admins/.test(t) && !/Waiting for the sender/.test(t); })
+  && !(await A.$('.act-card [data-act="admi-close"]')), (await text(A, '.adm-main')).slice(0, 300));
+await A.screenshot({ path: path.join(OUT, 'act-now-moderator.png') }).catch(() => {});
+await A.selectOption('#role-preview', 'admin');
+await A.click('.adm-nav [data-v="admin-inbox"]');
+await until(async () => !!(await A.$('.act-card [data-act="admi-close"]')));
+await A.click('.act-card [data-act="admi-close"]');
+check('Mark as handled closes it, and the red goes', await until(async () => { const d = (await restListAdmin('support')).find(d => d.id === 'me2act1'); return !!d && d.fields.st.stringValue === 'closed'; })
+  && await until(async () => !(await A.$('.adm-nav-row.act-row')) && /marked as handled/.test(await text(A, '.adm-main')), 15000));
 await A.click('[data-act="adm-tab"][data-v="admin"]');
 check('the Overview tab leads back, counting no help queries to answer', await until(async () => /help queries to answer/.test(await text(A, '.adm-kpis')) && !!(await A.$('.adm-nav [data-v="admin"][aria-current="page"]'))));
 await A.click('[data-act="admin-close"]');

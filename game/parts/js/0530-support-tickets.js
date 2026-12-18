@@ -214,12 +214,14 @@ document.addEventListener('click',e=>{
   if(/^admh-(reply|answer|close|reopen|del|del-yes)$/.test(a)){if(S.isOwner)admhAct(a,id);return;}
 });
 
-/* ───────── the admin portal's Inbox: email to support@ and privacy@ (functions/mail-in.js) ─────────
+/* ───────── the admin portal's Inbox: email to support@, privacy@ and management@ (functions/mail-in.js) ─────────
    Each email opens a ticket in support/ (src 'mail', no player). Send reply emails the answer from the address the
    sender wrote to, with the ticket's reference in the subject, and their answer by email joins the same ticket. A
    privacy request shows when it is due (20 business days, as the privacy notice promises). The tickets come with the
-   Help queries' (ADMH.d.mail); whether mail comes in at all, with the week's counts, from admin op mailIn. */
-const SUP_BOX={support:'support@edictumgame.com',privacy:'privacy@edictumgame.com'};
+   Help queries' (ADMH.d.mail); whether mail comes in at all, with the week's counts, from admin op mailIn. Google
+   Cloud's Act Now security notices to management@ (act) head the page in red (2026-12-17-act-now.js). */
+const SUP_BOX={support:'support@edictumgame.com',privacy:'privacy@edictumgame.com',management:'management@edictumgame.com'};
+const ADMI_BOXES=['all','support','privacy','management'];
 const ADMI={act:'',ask:null,dr:{},busyId:'',tab:'all',st:null,stBusy:false,att:{}};
 function admiWaiting(d){return ((d&&d.mail)||[]).filter(t=>t.st==='open'&&t.w!=='p');}
 function admiNeeds(d){return admiWaiting(d).length;}
@@ -243,7 +245,7 @@ function admiStatus(){
 }
 function admiHead(t){
   const due=t.box==='privacy'&&t.st==='open'&&t.due,late=due&&Date.now()>t.due;
-  return `<p class="adm-rep-h"><span class="chip${t.box==='privacy'?' admi-priv':''}">${t.box==='privacy'?'Privacy request':'Support'}</span>${due?` <span class="chip${late?' admi-late':''}" title="The privacy notice promises an answer within 20 business days">${late?'Overdue since':'Answer by'} ${esc(admiDate(t.due))}</span>`:''}${t.sp?' <span class="chip admi-sp" title="The sender’s domain did not vouch for this email (SPF, DKIM, DMARC): it may be forged or spam">Suspect</span>':''}${t.prev?' <span class="chip" title="An answer to a ticket that was closed too long ago, or full">Follow-up</span>':''}
+  return `<p class="adm-rep-h">${t.act?`<span class="chip ${t.st==='open'?'act-chip':'act-chip-done'}">${t.st==='open'?'[!] Act Now':'Act Now, handled'}</span> `:''}<span class="chip${t.box==='privacy'?' admi-priv':''}">${t.box==='privacy'?'Privacy request':t.box==='management'?'Management':'Support'}</span>${due?` <span class="chip${late?' admi-late':''}" title="The privacy notice promises an answer within 20 business days">${late?'Overdue since':'Answer by'} ${esc(admiDate(t.due))}</span>`:''}${t.sp?' <span class="chip admi-sp" title="The sender’s domain did not vouch for this email (SPF, DKIM, DMARC): it may be forged or spam">Suspect</span>':''}${t.prev?' <span class="chip" title="An answer to a ticket that was closed too long ago, or full">Follow-up</span>':''}
     <b class="admi-subj">${esc(t.subj||'(no subject)')}</b>
     <span class="admi-from">From ${t.name?esc(t.name)+' ':''}&lt;${esc(t.email)}&gt;${t.pu?` · the player of <button type="button" class="linkish" data-act="admin-inspect" data-id="${esc(t.pu)}">${esc(t.pn||'a nation')}</button>`:''} · to ${esc(SUP_BOX[t.box])}${t.ref?` · #${esc(t.ref)}`:''}</span></p>`;
 }
@@ -271,20 +273,23 @@ function admiClosed(t){
 function adminInboxView(){
   const now0=Date.now();if(now0-ADMH.seen>1e4)admhLoad();ADMH.seen=now0;
   if(!ADMI.st&&!ADMI.stBusy)setTimeout(admiStLoad,0);
-  const d=ADMH.d,L=(d&&d.mail)||[],tab=ADMI.tab,f=t=>tab==='all'||t.box===tab;
+  const d=ADMH.d,L=(d&&d.mail)||[],tab=ADMI.tab,f=t=>(tab==='all'||t.box===tab)&&!(t.act&&t.st==='open');
+  const acts=L.filter(t=>t.act&&t.st==='open').sort((a,b)=>(a.t||0)-(b.t||0));
+  if(d&&typeof actSync==='function')actSync(acts);
   const need=L.filter(t=>t.st==='open'&&t.w!=='p'&&f(t)).sort((a,b)=>(a.box==='privacy'&&a.due?a.due:Infinity)-(b.box==='privacy'&&b.due?b.due:Infinity)||a.lt-b.lt);
   const wait=L.filter(t=>t.st==='open'&&t.w==='p'&&f(t)).sort((a,b)=>b.lt-a.lt);
-  const done=L.filter(t=>t.st==='closed'&&f(t)).sort((a,b)=>b.ct-a.ct).slice(0,30);
+  const done=L.filter(t=>t.st==='closed'&&(tab==='all'||t.box===tab)).sort((a,b)=>b.ct-a.ct).slice(0,30);
   const cnt=k=>L.filter(t=>t.st==='open'&&t.w!=='p'&&(k==='all'||t.box===k)).length;
   const tb=(k,l)=>`<button type="button" class="btn ghost small" data-act="admi-tab" data-v="${k}" aria-pressed="${tab===k}">${l}${cnt(k)?` <span class="chip">${cnt(k)}</span>`:''}</button>`;
   return admShell('admin-inbox',`
     <p class="eyebrow">Admin portal</p><h1 class="display">Inbox</h1>
-    <p class="lede">Email to <b>${SUP_BOX.support}</b> and <b>${SUP_BOX.privacy}</b>. Each new email opens a ticket here. <b>Send reply</b> emails your answer to the sender, from the address they wrote to, and keeps the ticket open; their answer by email joins the same ticket. <b>Send and close</b> ends it. Tickets players create in the game are under <a href="#admin-help" data-act="adm-tab" data-v="admin-help">Help queries</a>. <button type="button" class="linkish" data-act="admi-refresh"${ADMH.busy?' disabled':''}>${ADMH.busy?'Loading…':'Load again'}</button></p>
+    <p class="lede">Email to <b>${SUP_BOX.support}</b>, <b>${SUP_BOX.privacy}</b> and <b>${SUP_BOX.management}</b>. Each new email opens a ticket here. <b>Send reply</b> emails your answer to the sender, from the address they wrote to, and keeps the ticket open; their answer by email joins the same ticket. <b>Send and close</b> ends it. Tickets players create in the game are under <a href="#admin-help" data-act="adm-tab" data-v="admin-help">Help queries</a>. <button type="button" class="linkish" data-act="admi-refresh"${ADMH.busy?' disabled':''}>${ADMH.busy?'Loading…':'Load again'}</button></p>
     ${admiStatus()}
     ${ADMH.err?`<p class="err">${esc(ADMH.err)}</p>`:''}
     ${ADMI.act?`<p class="hint" role="status">${esc(ADMI.act)}</p>`:''}
-    <div class="admi-tabs" role="group" aria-label="Which address">${tb('all','Both addresses')}${tb('support','support@')}${tb('privacy','privacy@')}</div>
+    <div class="admi-tabs" role="group" aria-label="Which address">${tb('all','All addresses')}${tb('support','support@')}${tb('privacy','privacy@')}${tb('management','management@')}</div>
     ${!d?`<p class="hint">${ADMH.busy?'Loading the inbox…':''}</p>`:`
+    ${actSection(acts,true)}
     <h2 class="h2">To answer${need.length?` <span class="chip">${need.length}</span>`:''}</h2>
     ${!need.length?'<p class="hint">Nothing waiting. A new email, or an answer to one of your replies, appears here. Privacy requests come first, the soonest due on top.</p>':`<ul class="adm-reps">${need.map(admiOpen).join('')}</ul>`}
     <h2 class="h2">Waiting for the sender${wait.length?` <span class="chip">${wait.length}</span>`:''}</h2>
@@ -305,11 +310,11 @@ async function admiAct(a,id){
   try{
     if(a==='admi-reply'){await api.answer(id,r,true);delete ADMI.dr[id];ADMI.act=`Your reply was emailed to ${to}. The ticket stays open, waiting for their answer.`;}
     else if(a==='admi-answer'){await api.answer(id,r);delete ADMI.dr[id];ADMI.act=`Your reply was emailed to ${to}, and the ticket closed.`;}
-    else if(a==='admi-close'){await api.answer(id,'');delete ADMI.dr[id];ADMI.act='The ticket was closed without a reply. Nothing was emailed.';}
+    else if(a==='admi-close'){await api.answer(id,'');delete ADMI.dr[id];ADMI.act=t&&t.act?'The notice is marked as handled. It is under Recently closed.':'The ticket was closed without a reply. Nothing was emailed.';}
     else if(a==='admi-reopen'){await api.reopen(id);ADMI.act='The ticket is open again, under To answer.';}
-    else if(a==='admi-del-yes'||a==='admi-block-yes'){const bl=a==='admi-block-yes';await api.remove(id,bl);delete ADMI.dr[id];ADMI.act=bl?`The email was deleted, and later mail from ${to} will not be filed.`:'The email was deleted.';if(bl)ADMI.st=null;}
+    else if(a==='admi-del-yes'||a==='admi-block-yes'){const bl=a==='admi-block-yes'&&!(t&&t.act);await api.remove(id,bl);delete ADMI.dr[id];ADMI.act=bl?`The email was deleted, and later mail from ${to} will not be filed.`:'The email was deleted.';if(bl)ADMI.st=null;}
   }catch(e){ADMI.act='That did not work: '+((e&&e.message)||(e&&e.code)||'unknown error');}
-  ADMI.busyId='';admhLoad();render();
+  ADMI.busyId='';admhLoad();if(t&&t.act)actLoad(true);render();
 }
 async function admiAtt(id,eid){
   const api=await supApi();if(!api||!eid||ADMI.att[eid]==='busy')return;
@@ -331,7 +336,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,id=el.dataset.id;
-  if(a==='admi-tab'){ADMI.tab=['all','support','privacy'].includes(el.dataset.v)?el.dataset.v:'all';render();return;}
+  if(a==='admi-tab'){ADMI.tab=ADMI_BOXES.includes(el.dataset.v)?el.dataset.v:'all';render();return;}
   if(a==='admi-refresh'){ADMI.st=null;admhLoad();render();return;}
   if(a==='admi-ask-no'){ADMI.ask=null;render();return;}
   if(a==='admi-att'){if(S.isOwner)admiAtt(id,el.dataset.eid);return;}

@@ -114,6 +114,59 @@ test('a moderator\'s queue is the reports and the ambassadors notes', () => {
   ctx.S.isOwner = true;
 });
 
+test('an Act Now security notice heads Needs attention, for admins and moderators, and is not listed twice', () => {
+  const notice = { id: 'mact1', act: true, box: 'management', subj: '[Act Now] Update your nodes', email: 'cloudplatform-noreply@google.com', st: 'open', t: now - 3600000, lt: now - 3600000 };
+  ctx.actOpen = () => [notice];
+  ctx.ADMH.d = { open: [], mail: [notice, { id: 'm1', box: 'support', subj: 'Help', email: 'ana@example.org', st: 'open', lt: now - 50 * 3600000 }] };
+  let rows = triRows();
+  assert.equal(rows[0].k, 'actnow', 'above everything, the oldest email included');
+  assert.equal(rows[0].ti, '[Act Now] Update your nodes'); assert.match(rows[0].x, /cloudplatform-noreply@google\.com/);
+  assert.equal(rows.filter(r => r.id === 'mact1').length, 1, 'not listed again as an ordinary email');
+  ctx.S.isOwner = false;
+  rows = triRows();
+  assert.equal(rows[0].k, 'actnow', 'a moderator sees it too');
+  ctx.S.isOwner = true;
+  delete ctx.actOpen;
+  assert.ok(!triRows().some(r => r.k === 'actnow'), 'nothing when none is open');
+});
+
+/* The [!] marks, the banner and the moderator's Inbox share one read of the open notices. A read that left just before a
+   notice came knew nothing of it, and the Inbox's call for another was dropped, so they all stayed empty for up to a
+   minute while the Inbox showed the notice (18 December 2026). */
+test('a notice that comes while the notices are being read is read right after, and the Inbox asks once for it', async () => {
+  const reads = [], timers = [], notice = { id: 'n1', st: 'open', t: 1, lt: 1, msgs: [] };
+  let clock = 1000, painted = 0;
+  const c = vm.createContext({ S: { isOwner: true, mode: 'world', view: 'admin-inbox' }, PV: null, performance: { now: () => clock }, setTimeout: f => { timers.push(f); },
+    actPaint: () => { painted++; }, supApi: async () => ({ actNow: () => new Promise((ok, no) => reads.push({ ok, no })) }) });
+  vm.runInContext([grab(/\nconst ACT=\{.*\};/, 'ACT'), grab(/\nconst ACT_TTL_PORTAL=.*;/, 'its pace'), grab(/\nconst actInPortal=.*;/, 'actInPortal'),
+    ...['actStaff', 'actOpen', 'actLoad', 'actSync'].map(fn), 'globalThis.A={ACT,actOpen,actLoad,actSync};'].join('\n'), c);
+  const { ACT, actOpen, actLoad, actSync } = c.A, settle = () => new Promise(r => setImmediate(r));
+  const turn = async () => { await settle(); for (const f of timers.splice(0)) f(); await settle(); };
+  const open = () => actOpen().map(t => t.id).join();
+
+  actLoad(false); await turn(); assert.equal(reads.length, 1, 'the first read');
+  actSync([notice]); await turn();                     // the Inbox has the notice already; the first read is still out
+  assert.equal(reads.length, 1, 'one read at a time');
+  reads[0].ok([]); await turn();
+  assert.equal(reads.length, 2, 'the read asked for meanwhile goes as soon as the first is back');
+  reads[1].ok([notice]); await turn();
+  assert.equal(open(), 'n1'); assert.equal(painted, 1, 'and the portal draws it');
+
+  const later = { ...notice, id: 'n2', t: 2 };
+  clock += 100; actSync([notice, later]); await turn();
+  assert.equal(reads.length, 3, 'a notice a moment after a finished read is read too, not only when the minute is up');
+  reads[2].ok([notice]); await turn();                 // a read that still differs from the Inbox
+  actSync([notice, later]); await turn();
+  assert.equal(reads.length, 3, 'does not start another for the same notices, over and over');
+
+  clock += 60001; actLoad(false); await turn(); assert.equal(reads.length, 4);
+  clock += 30001; actLoad(true); await turn();
+  assert.equal(reads.length, 5, 'a read that never comes back holds the next one no longer than 30 seconds');
+  reads[4].ok([later]); await turn(); reads[3].ok([]); await turn();
+  assert.equal(open(), 'n2', 'and its late answer does not replace the newer one');
+  assert.equal(ACT.busy, false);
+});
+
 test('a ban\'s term reads as words', () => {
   assert.equal(admDaysWord(0), '', 'a ban until it is lifted says nothing extra');
   assert.equal(admDaysWord(1), ' for a day');
@@ -157,7 +210,8 @@ test('the admin menu: ten groups by job, every page of the portal in one of them
   const mods = new Set([...quoted(grab(/const MOD_VIEWS=\[[^\]]*\]/, 'MOD_VIEWS')), ...[...html.matchAll(/MOD_VIEWS\.push\(([^)]*)\)/g)].flatMap(m => quoted(m[1]))]);
   const forMods = nav.flatMap(G => G.items.filter(it => it[4] === 'm').map(it => it[0]));
   assert.deepEqual(forMods.filter(v => !mods.has(v)), [], 'moderators are shown only pages they may open');
-  assert.deepEqual(forMods, ['admin-triage', 'admin-reports', 'admin-chat', 'admin-flagup', 'admin-ambnotes', 'admin-council']);
+  /* the Inbox for Google Cloud's Act Now security notices alone (2026-12-17-act-now.js) */
+  assert.deepEqual(forMods, ['admin-triage', 'admin-reports', 'admin-chat', 'admin-flagup', 'admin-inbox', 'admin-ambnotes', 'admin-council']);
   assert.deepEqual([...new Set(nav.flatMap(G => G.items.filter(it => it[4] === 'd').map(it => it[0])))], ['admin-bugs']);
   /* every page answers to some words in the search box */
   const words = grab(/const ADM_NAV_WORDS=\{[\s\S]*?\};/, 'ADM_NAV_WORDS');

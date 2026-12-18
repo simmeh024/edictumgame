@@ -859,10 +859,12 @@
     var o = { id: s.id, by: by, topic: str(d.topic, 20), x: first, t: t, st: st, name: str(d.name, 160), reg: str(d.reg, 40), email: str(d.email, 200), hs: str(d.hs, 40),
       ct: ct, closedBy: closedBy, msgs: [one].concat(m), replies: m.length, w: st === 'open' ? (d.w === 'p' ? 'p' : 's') : '',
       pc: num(d.pc), lt: millis(d.lt) || (m.length ? m[m.length - 1].t : t), news: news, reopen: st === 'closed' && ct > 0 && Date.now() - ct < SUP_REOPEN, ref: str(d.ref, 8) };
-    /* an email to support@ or privacy@ (functions/mail-in.js): which box, the subject, the player the address belongs
-       to when the game knows one, when a privacy request is due, and the sender's domain's verdict */
+    /* an email to support@, privacy@ or management@ (functions/mail-in.js): which box, the subject, the player the
+       address belongs to when the game knows one, when a privacy request is due, the sender's domain's verdict, and
+       whether it is one of Google Cloud's Act Now security notices (act) */
     if (mail) {
-      o.src = 'mail'; o.box = d.box === 'privacy' ? 'privacy' : 'support'; o.subj = str(d.subj, 200); o.pu = str(d.pu, 128); o.pn = str(d.pn, 80);
+      o.src = 'mail'; o.box = d.box === 'privacy' || d.box === 'management' ? d.box : 'support'; o.subj = str(d.subj, 200); o.pu = str(d.pu, 128); o.pn = str(d.pn, 80);
+      o.act = d.act === true;
       o.due = num(d.due); o.sp = d.sp === true; o.prev = str(d.prev, 80);
       o.au = isObj(d.au) ? { spf: str(d.au.spf, 20), dkim: str(d.au.dkim, 20), dmarc: str(d.au.dmarc, 20) } : null;
     }
@@ -1207,6 +1209,11 @@
     },
     close: function (id) { return call('accounts', { op: 'support', step: 'close', id: str(id, 64) }); },
     unread: function () { return num(Number(L.get(LS_SUP_NEW))); },
+    /* Google Cloud's Act Now security notices to management@ (act), for the admins and the moderators alike: the only
+       emailed tickets a moderator may read (firestore.rules) */
+    actNow: function () {
+      return A.fs.collection('support').where('act', '==', true).limit(50).get().then(function (qs) { return qs.docs.map(ticketOf); }, function (e) { throw mapError(e); });
+    },
     /* the players' tickets (open, and the latest closed) for Help queries, and every emailed ticket for the Inbox */
     list: function () {
       var c = A.fs.collection('support'), game = function (t) { return t.src !== 'mail'; };

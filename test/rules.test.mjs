@@ -531,6 +531,31 @@ test('admins answer and close support tickets, with an expiry; players delete th
   await assertFails(db.doc('slimits/dave').delete());                                      // with no nation, the pace still holds
 });
 
+test('moderators read Google Cloud\'s Act Now notices to management@, and no other email or ticket', async () => {
+  const mail = { src: 'mail', email: 'x@example.org', subj: 'Hello', topic: 'mail', x: 'Words', t: AGO(60000), st: 'open', ref: 'K7Q2MX', eid: 'e1' };
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await db.doc('support/mact1').set({ ...mail, box: 'management', topic: 'management', email: 'cloudplatform-noreply@google.com', subj: '[Act Now] Update your nodes', act: true });
+    await db.doc('support/mmgmt').set({ ...mail, box: 'management', topic: 'management' });
+    await db.doc('support/mpriv').set({ ...mail, box: 'privacy', topic: 'privacy' });
+    await db.doc('support/sdave').set({ by: 'dave', topic: 'bug', x: 'The map will not load', t: AGO(60000), st: 'open' });
+  });
+  const mod = as('mod2', { mod: true });
+  const got = await assertSucceeds(mod.collection('support').where('act', '==', true).get());
+  if (got.size !== 1 || got.docs[0].id !== 'mact1') throw new Error('expected the one notice, found ' + got.docs.map(d => d.id));
+  await assertSucceeds(mod.doc('support/mact1').get());
+  await assertFails(mod.doc('support/mmgmt').get());                                       // management@ without the mark
+  await assertFails(mod.doc('support/mpriv').get());                                       // privacy requests stay the admins'
+  await assertFails(mod.doc('support/sdave').get());                                       // and players' tickets
+  await assertFails(mod.collection('support').where('src', '==', 'mail').get());
+  await assertFails(mod.collection('support').get());
+  await assertFails(mod.doc('support/mact1').delete());                                    // reading only
+  await assertFails(mod.doc('support/mact1').update({ st: 'closed', ct: NOW(), rby: 'mod2', exp: firebase.firestore.Timestamp.fromMillis(Date.now() + 864e5) }));
+  await assertFails(as('alice').collection('support').where('act', '==', true).get());   // a player reads none
+  await assertFails(as('alice').doc('support/mact1').get());
+  await assertSucceeds(as('boss', { admin: true }).collection('support').where('act', '==', true).get());
+});
+
 test('a banned player can still send a support ticket, to appeal', async () => {
   await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc('bans/carol').set({ note: 'x', t: Date.now(), by: 'mod' }));
   await assertSucceeds(ticket(as('carol'), 'carol', { topic: 'account', x: 'Why was I banned?' }));

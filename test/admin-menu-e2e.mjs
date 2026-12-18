@@ -156,7 +156,7 @@ await setClaims(uidM, { mod: true }); await M.reload(); await ready(M);
 await M.waitForSelector('.side-who .adm-pill'); await M.click('.side-who .adm-pill');
 check('a moderator’s portal opens on the Reports', await until(async () => await hash(M) === '#admin-reports' && !!(await M.$('.adm-nav'))));
 check('in the admins’ groups and order, only fewer', (await groups(M)).join('|') === 'Today|Moderation|Support|Events', (await groups(M)).join('|'));
-check('with the pages a moderator may open', (await M.$$eval('.adm-nav-row > a', a => a.map(x => x.dataset.v))).join() === 'admin-triage,admin-reports,admin-chat,admin-flagup,admin-ambnotes,admin-council');
+check('with the pages a moderator may open', (await M.$$eval('.adm-nav-row > a', a => a.map(x => x.dataset.v))).join() === 'admin-triage,admin-reports,admin-chat,admin-flagup,admin-inbox,admin-ambnotes,admin-council');
 await shot(M, '6-moderator');
 check('the short menu sits at the top, each page right under its heading', await M.evaluate(() => [...document.querySelectorAll('.adm-nav-group:not([hidden])')].every(g => {
   const h = g.querySelector('.adm-nav-label').getBoundingClientRect(), a = g.querySelector('.adm-nav-row:not([hidden]) > a').getBoundingClientRect();

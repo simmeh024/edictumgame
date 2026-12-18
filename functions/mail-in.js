@@ -1,13 +1,15 @@
-/* Email to support@edictumgame.com and privacy@edictumgame.com, as support tickets (the admin portal's Inbox page).
+/* Email to support@edictumgame.com, privacy@edictumgame.com and management@edictumgame.com, as support tickets (the
+   admin portal's Inbox page).
 
    Mail for the domain arrives at Resend (owner setup: docs/mail.md, Support inbox), which tells the game with a signed
    webhook, POST https://edictumgame.com/hooks/mail-in. Firebase Hosting sends that path to the paddle function
    (functions/shop.js), the project's one public HTTP function: CI cannot deploy a new one (the Cloud Run invoker IAM).
    The webhook carries no body, so the game fetches the email from Resend's API and files it:
 
-     support/m<email id>  a new ticket: {src: 'mail', box: 'support' | 'privacy', email, name, subj, topic, x, t, lt, st,
-                          ref, eid, mids, att?, au?, sp?, pu?, pn?, due?, prev?, cut?}, the same conversation as a player's
-                          ticket (functions/support.js) but with no player (no `by`), so only the team reads it
+     support/m<email id>  a new ticket: {src: 'mail', box: 'support' | 'privacy' | 'management', email, name, subj, topic,
+                          x, t, lt, st, ref, eid, mids, att?, au?, sp?, pu?, pn?, due?, prev?, cut?, act?}, the same
+                          conversation as a player's ticket (functions/support.js) but with no player (no `by`), so only
+                          the team reads it: the admins, and the moderators too for an Act Now notice (act, below)
      an answer            joins the ticket it answers, found by the reference in the subject ("[#K7Q2MX]") or by the
                           message ids in its In-Reply-To and References headers, and only when it comes from the address
                           the ticket belongs to; an answer to a player's own ticket that gave an address joins it too,
@@ -19,7 +21,15 @@
 
    Not filed, only counted (mailInDay/<yyyy-mm-dd> {n, th, dr_<why>}): mail to any other address, automatic replies,
    bounces and mailing lists, senders an admin blocked (mailIn/b_<sha256 of the address> {e, t, by}), more than
-   PER_SENDER new tickets a day from one address (mailIn/s_<sha256> {d, n}) or PER_DAY from everyone.
+   PER_SENDER new tickets a day from one address (mailIn/s_<sha256> {d, n}) or PER_DAY from everyone. management@ is for
+   the notices services send the team, which are all automatic, so there only bounces and our own mail are left out.
+
+   Act Now (17 December 2026): Google Cloud sends the security fixes the team must act on to the project's Security
+   Essential Contacts, management@ among them, with "[Act Now]" in the subject. Such an email to management@ from a
+   Google address, whose domain vouches for it (DMARC pass, as Resend's receiving server saw it), files a ticket with
+   act: true. It skips the daily limits, and the admin portal shows it in red, with [!], to admins and moderators
+   (game/parts/js/2026-12-17-act-now.js; firestore.rules lets moderators read these tickets and no others). Anyone can
+   write [Act Now] in a subject: from another sender, or without DMARC's pass, it is an ordinary management@ ticket.
 
    Nothing needs setting when the Letters by post key (authConfig/mail) has full access, as edictumgame.com's does: it
    reads the received mail, and the webhook's signing secret comes from Resend's API (hookSecret). Otherwise
@@ -38,8 +48,11 @@ export const MAIL_IN_PATH = '/hooks/mail-in';
 export const MAIL_DOMAIN = 'edictumgame.com';
 export const BOX = Object.freeze({
   support: { addr: 'support@' + MAIL_DOMAIN, from: 'Edictum Support <support@' + MAIL_DOMAIN + '>' },
-  privacy: { addr: 'privacy@' + MAIL_DOMAIN, from: 'Edictum Privacy <privacy@' + MAIL_DOMAIN + '>' }
+  privacy: { addr: 'privacy@' + MAIL_DOMAIN, from: 'Edictum Privacy <privacy@' + MAIL_DOMAIN + '>' },
+  management: { addr: 'management@' + MAIL_DOMAIN, from: 'Edictum Management <management@' + MAIL_DOMAIN + '>' }
 });
+/* the subject mark and the senders of an Act Now notice (the comment at the top) */
+export const ACT_NOW = Object.freeze({ mark: /\[\s*act\s+now\s*\]/i, from: Object.freeze(['google.com']) });
 export const MAIL_IN = Object.freeze({ LEN: 8000, PER_SENDER: 5, PER_DAY: 150, ATT: 10, MIDS: 30, TOLERANCE: 300, PRIVACY_DAYS: 20 });
 const REF_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const SITE = 'https://' + MAIL_DOMAIN;
@@ -94,17 +107,24 @@ export function addrsOf(list) {
   for (const v of [].concat(list || [])) for (const part of String(v ?? '').split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)) { const a = addrOf(part); if (a && !out.includes(a)) out.push(a); }
   return out;
 }
-/* which of our boxes an email was sent to: privacy before support; '' for any other address. Forwarded mail
-   (the owner's forwarding to Resend's own <id>.resend.app address) keeps the box's name before the @. */
+/* which of our boxes an email was sent to: privacy, then management, then support; '' for any other address.
+   Forwarded mail (the owner's forwarding to Resend's own <id>.resend.app address) keeps the box's name before the @. */
 export function boxOf(addrs) {
   let box = '';
   for (const a of addrsOf(addrs)) {
     const [local, dom] = a.split('@'), name = local.replace(/\+.*$/, '');
     if (dom !== MAIL_DOMAIN && !dom.endsWith('.resend.app')) continue;
     if (name === 'privacy') return 'privacy';
-    if (name === 'support') box = 'support';
+    if (name === 'management') box = 'management';
+    else if (name === 'support' && !box) box = 'support';
   }
   return box;
+}
+/* an Act Now notice: to management@, "[Act Now]" in the subject, from a Google address whose domain vouches for it */
+export function actNowOf(box, from, subject, auth) {
+  const dom = String(from ?? '').split('@')[1] || '';
+  return box === 'management' && ACT_NOW.mark.test(String(subject ?? '')) && ACT_NOW.from.some(d => dom === d || dom.endsWith('.' + d))
+    && !!auth && auth.dmarc === 'pass';
 }
 export const lowerKeys = h => Object.fromEntries(Object.entries(h && typeof h === 'object' ? h : {}).map(([k, v]) => [k.toLowerCase(), Array.isArray(v) ? v.join(', ') : String(v ?? '')]));
 /* why an email is automatic and gets no ticket: '' when a person wrote it */
@@ -257,7 +277,7 @@ export async function fileEmail(db, em, now = Date.now()) {
   const box = boxOf([].concat(em.to || [], em.cc || [], em.received_for || [], H.to || [], H.cc || [], H['delivered-to'] || [], H['x-original-to'] || []));
   if (!box) return dropped(db, 'other', now);
   const auto = autoWhy(H, from);
-  if (auto) return dropped(db, auto, now);
+  if (auto && !(box === 'management' && (auto === 'auto' || auto === 'bulk'))) return dropped(db, auto, now);
   const hash = digest(from);
   if ((await db.doc('mailIn/b_' + hash).get()).exists) return dropped(db, 'blocked', now);
   const subj = baseSubject(em.subject || H.subject), rawSubj = clip(mimeWords(em.subject || H.subject), 300), ids = msgIds(H);
@@ -266,6 +286,7 @@ export async function fileEmail(db, em, now = Date.now()) {
   const att = attOf(em.attachments), au = em.authentication && typeof em.authentication === 'object' ? em.authentication : null;
   const auth = au ? Object.fromEntries(['spf', 'dkim', 'dmarc'].map(k => [k, clip(au[k], 20)]).filter(([, v]) => v)) : null;
   const suspect = !!auth && (auth.dmarc === 'fail' || (auth.spf === 'fail' && auth.dkim === 'fail'));
+  const act = actNowOf(box, from, rawSubj, auth);
   const who = tref ? null : await playerOf(db, from).catch(() => null);
   const dayRef = db.doc('mailInDay/' + dayKey(now)), limRef = db.doc('mailIn/s_' + hash), d0 = Math.floor(now / DAY);
   return db.runTransaction(async tx => {
@@ -279,7 +300,7 @@ export async function fileEmail(db, em, now = Date.now()) {
           const { x, cut } = bodyOf(em, true), mids = Array.isArray(s.get('mids')) ? s.get('mids') : [];
           const msg = { a: 'p', x: x || (att.length ? '(attachments only)' : '(no text)'), t: now, eid, ...(att.length ? { att } : {}), ...(cut ? { cut: 1 } : {}), ...(suspect ? { sp: 1 } : {}) };
           tx.update(tref, { m: [...m, msg], pc: (Number(s.get('pc')) || 0) + 1, lt: FieldValue.serverTimestamp(), w: FieldValue.delete(),
-            ...(mid && !mids.includes(mid) ? { mids: [...mids, mid].slice(-MAIL_IN.MIDS) } : {}), ...(open ? {} : opening()) });
+            ...(mid && !mids.includes(mid) ? { mids: [...mids, mid].slice(-MAIL_IN.MIDS) } : {}), ...(open ? {} : opening()), ...(act ? { act: true } : {}) });
           tx.set(dayRef, { th: FieldValue.increment(1), last: now }, { merge: true });
           return { how: open ? 'thread' : 'reopen', id: s.id };
         }
@@ -290,16 +311,17 @@ export async function fileEmail(db, em, now = Date.now()) {
     const [ns, lim, day] = await tx.getAll(nref, limRef, dayRef);
     if (ns.exists) return { how: 'dup', id: nref.id };
     const mine = lim.exists && lim.get('d') === d0 ? Number(lim.get('n')) || 0 : 0, all = day.exists ? Number(day.get('n')) || 0 : 0;
-    if (mine >= MAIL_IN.PER_SENDER || all >= MAIL_IN.PER_DAY) {
+    if (!act && (mine >= MAIL_IN.PER_SENDER || all >= MAIL_IN.PER_DAY)) {
       tx.set(dayRef, { dr_limit: FieldValue.increment(1), last: now }, { merge: true });
       return { how: 'drop', why: 'limit' };
     }
     const { x, cut } = bodyOf(em, false);
     tx.create(nref, {
-      src: 'mail', box, email: from, ...(name ? { name } : {}), subj, topic: box === 'privacy' ? 'privacy' : 'mail',
+      src: 'mail', box, email: from, ...(name ? { name } : {}), subj, topic: box === 'privacy' ? 'privacy' : box === 'management' ? 'management' : 'mail',
       x: x || (att.length ? '(attachments only)' : '(no text)'), t: Timestamp.fromMillis(now), lt: FieldValue.serverTimestamp(), st: 'open',
       ref: newRef(), eid, mids: mid ? [mid] : [], ...(att.length ? { att } : {}), ...(auth && Object.keys(auth).length ? { au: auth } : {}),
-      ...(suspect ? { sp: true } : {}), ...(who ? who : {}), ...(box === 'privacy' ? { due: privacyDue(now) } : {}), ...(prev ? { prev } : {}), ...(cut ? { cut: true } : {})
+      ...(suspect ? { sp: true } : {}), ...(who ? who : {}), ...(box === 'privacy' ? { due: privacyDue(now) } : {}), ...(prev ? { prev } : {}), ...(cut ? { cut: true } : {}),
+      ...(act ? { act: true } : {})
     });
     tx.set(limRef, { d: d0, n: mine + 1, exp: Timestamp.fromMillis(now + 2 * DAY) });
     tx.set(dayRef, { n: all + 1, last: now }, { merge: true });
@@ -360,7 +382,7 @@ export async function supportMail(db, target, reply, mail = true) {
   const m = thread(s), ref = refOf('[#' + (s.get('ref') || '') + ']') || newRef();
   const last = [...m].reverse().find(v => v && v.a === 'p'), who = s.get('name') ? `${clip(s.get('name'), 120)} <${to}>` : to;
   const quote = last ? { who, t: Number(last.t) || Date.now(), x: last.x } : { who, t: msOf(s.get('t')), x: s.get('x') };
-  const box = s.get('box') === 'privacy' ? 'privacy' : 'support';
+  const box = BOX[s.get('box')] ? s.get('box') : 'support';
   const letter = replyMail({ box, to, subj: s.get('subj') || '', ref, x, quote, ids: Array.isArray(s.get('mids')) ? s.get('mids') : [], game });
   try {
     await sendOne(db, letter, `sup-${s.id}-${m.length}`, await mailConfig(db));
