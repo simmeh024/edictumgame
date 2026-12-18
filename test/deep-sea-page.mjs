@@ -135,11 +135,13 @@ try {
   await setHarbour(d, { ug: 5 });
   check('a gold Harbour: ×2, 80 hexes, the abyss, +2', JSON.stringify(await harbour(page)) === JSON.stringify([{ hm: 200, reach: 80, band: 2, roll: 2, hl: 5, sv: false }]), await harbour(page));
   /* a gold Harbour too far away is named, with how far the find is and how far its ship sails, even while the ship is
-     busy (rw); the distance shown is from it, and the one search for every harbour agrees with the harbour's own */
+     busy (rw); the distance shown is from it, and the one search for every harbour agrees with the harbour's own. Only
+     finds at a depth it works at: in the trench, which needs an Abyssal Yard, it is rightly not named, and on 18 Dec
+     2026 the first find out of reach lay there, so the check failed on every branch */
   const gap = await S(page, () => { const G = window.__game, P = G.DS(), n = G.S.nation, h = P.harbours(n)[0], t0 = P.flNow(), D = P.seaDist(h.c, 9999), F = P.farDist([h]);
     let agree = 0, off = 0;
-    for (let t = t0; t < t0 + 4 * 86400e3; t += 3600e3) for (const s of P.alive(t)) { if (F.d[s.c] === D[s.c]) agree++; else off++;
-      const p = P.plan(n, s, t); if (D[s.c] > h.reach) return { rw: p.rw, d: p.d, dh: p.dh, far: D[s.c], reach: h.reach, agree, off }; }
+    for (let t = t0; t < t0 + 30 * 86400e3; t += 3600e3) for (const s of P.alive(t)) { if (F.d[s.c] === D[s.c]) agree++; else off++;
+      const p = P.plan(n, s, t); if (D[s.c] > h.reach && s.bd <= h.band) return { rw: p.rw, d: p.d, dh: p.dh, far: D[s.c], reach: h.reach, agree, off }; }
     return { agree, off }; });
   check('a find beyond the gold Harbour: out of reach, how far, and how far its ship sails', !!gap.rw && gap.rw === `Out of reach: ${gap.far} hexes by sea from ${gap.dh}, and its ship sails 80.` && /’s gold Harbour$/.test(gap.dh) && gap.d === gap.far && gap.far > 80, gap);
   check('the search from every harbour at once agrees with every harbour on its own', gap.agree > 0 && gap.off === 0, gap);
