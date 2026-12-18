@@ -260,10 +260,12 @@ test('the page sends a city’s battle with ct: 1, and the referee, the rules an
   assert.match(readFileSync(new URL('../scripts/split-content.mjs', import.meta.url), 'utf8'), /'CSG_ISSUES'/);
   /* the edicts are the last pushed, after the echo of war's (war-echo.test.mjs), so no number moves */
   const pushes = [...src.matchAll(/ISSUES\.push\(/g)].map(m => m.index);
-  assert.equal(pushes.at(-6), src.indexOf('for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of EC_ISSUES){is.fo=1;'.length);
-  assert.equal(pushes.at(-5),src.indexOf('for(const is of CSG_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CSG_ISSUES){is.fo=1;'.length);
-  assert.equal(pushes.at(-4),src.indexOf('for(const is of GRU_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of GRU_ISSUES){is.fo=1;'.length,'then the gold rush’s (gold-town.test.mjs)');
-  assert.equal(pushes.at(-3),src.indexOf('for(const is of PLT_ISSUES){ISSUES.push(is)') + 'for(const is of PLT_ISSUES){'.length,'then the provincial titles’ (province-titles.test.mjs)');
-  assert.equal(pushes.at(-2),src.indexOf('for(const is of MNY_ISSUES){ISSUES.push(is)') + 'for(const is of MNY_ISSUES){'.length,'then the money stories (money-stories.test.mjs)');
-  assert.equal(pushes.at(-1),src.indexOf('for(const is of ALY_ISSUES){ISSUES.push(is)') + 'for(const is of ALY_ISSUES){'.length,'and only the Almanac’s holidays and calendar after them (almanac-year.test.mjs)');
+  assert.equal(pushes.at(-8), src.indexOf('for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of EC_ISSUES){is.fo=1;'.length);
+  assert.equal(pushes.at(-7),src.indexOf('for(const is of CSG_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CSG_ISSUES){is.fo=1;'.length);
+  assert.equal(pushes.at(-6),src.indexOf('for(const is of GRU_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of GRU_ISSUES){is.fo=1;'.length,'then the gold rush’s (gold-town.test.mjs)');
+  assert.equal(pushes.at(-5),src.indexOf('for(const is of PLT_ISSUES){ISSUES.push(is)') + 'for(const is of PLT_ISSUES){'.length,'then the provincial titles’ (province-titles.test.mjs)');
+  assert.equal(pushes.at(-4),src.indexOf('for(const is of MNY_ISSUES){ISSUES.push(is)') + 'for(const is of MNY_ISSUES){'.length,'then the money stories (money-stories.test.mjs)');
+  assert.equal(pushes.at(-3),src.indexOf('for(const is of ALY_ISSUES){ISSUES.push(is)') + 'for(const is of ALY_ISSUES){'.length,'and only the Almanac’s holidays and calendar after them (almanac-year.test.mjs)');
+  assert.equal(pushes.at(-2), src.indexOf('for(const is of JVE_ISSUES){ISSUES.push(is)') + 'for(const is of JVE_ISSUES){'.length, 'then the joint enterprises’ of 18 December (joint-enterprises.test.mjs)');
+  assert.equal(pushes.at(-1), src.indexOf('for(const is of SYS_ISSUES){ISSUES.push(is)') + 'for(const is of SYS_ISSUES){'.length, 'and the system edicts');
 });

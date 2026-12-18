@@ -200,7 +200,7 @@ test('the three new edicts are pushed after every other, so no edict’s number 
   assert.ok(list > 0 && push > list, 'its own list, pushed');
   /* only the money stories (14 December, money-stories.test.mjs) and the Almanac's holidays and calendar (15 December,
      almanac-year.test.mjs) came after them */
-  for (const m of html.matchAll(/for\(const (?:is|L|D) of ([A-Z0-9_]+)\)\{[^\n]*ISSUES\.push\(/g)) assert.ok(m.index <= push || m[1] === 'MNY_ISSUES' || m[1] === 'ALY_ISSUES', m[1] + ' is pushed after the titles’ edicts');
+  for (const m of html.matchAll(/for\(const (?:is|L|D) of ([A-Z0-9_]+)\)\{[^\n]*ISSUES\.push\(/g)) assert.ok(m.index <= push || m[1] === 'MNY_ISSUES' || m[1] === 'ALY_ISSUES' || m[1] === 'JVE_ISSUES' || m[1] === 'SYS_ISSUES', m[1] + ' is pushed after the titles’ edicts');
   assert.ok(!/\{id:'prv-title-/.test(html.slice(0, list)), 'none of them inside ISSUES');
   assert.match(fs.readFileSync(new URL('../scripts/split-content.mjs', import.meta.url), 'utf8'), /'PLT_ISSUES'/, 'its texts go to the content file');
 });
