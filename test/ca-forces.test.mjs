@@ -65,6 +65,11 @@ test('bases: well formed, each once, at most twelve', () => {
   assert.deepEqual(J(F.viewOf('public', { bases: bad }).bases), []);
   assert.deepEqual(J(F.viewOf('public', { bases: [{ id: 'b', hex: 1, lv: 1, air: 'yes', sea: 1 }] }).bases), [{ id: 'b', hex: 1, lv: 1 }], 'only true is an airstrip or a naval base');
   assert.deepEqual(J(F.viewOf('public', { bases: [{ id: 'b', hex: 1, lv: 1 }, { id: 'b', hex: 2, lv: 2 }] }).bases), [{ id: 'b', hex: 1, lv: 1 }], 'each once');
+  /* a base's name (#797), as its kind and word make it, and nothing that is not one */
+  assert.deepEqual(J(F.viewOf('public', { bases: [{ id: 'b', hex: 1, lv: 1, nm: 'Fort Ardent' }, { id: 'c', hex: 2, lv: 1, nm: 'Naval Station Onyx' }] }).bases),
+    [{ id: 'b', hex: 1, lv: 1, nm: 'Fort Ardent' }, { id: 'c', hex: 2, lv: 1, nm: 'Naval Station Onyx' }], 'its name, as everyone sees it');
+  for (const nm of ['fort ardent', 'Fort', '<b>Fort</b> X', 'Fort Ardent Marrow Vigil', 'Fort ' + 'A'.repeat(40), 7, null])
+    assert.deepEqual(J(F.viewOf('public', { bases: [{ id: 'b', hex: 1, lv: 1, nm }] }).bases), [{ id: 'b', hex: 1, lv: 1 }], 'no name but a base’s: ' + nm);
   const many = Array.from({ length: 20 }, (_, i) => ({ id: 'b' + i, hex: i, lv: 1 }));
   assert.equal(F.viewOf('public', { bases: many }).bases.length, F.MAX_BASES);
   assert.equal(F.MAX_BASES, 12);
@@ -92,7 +97,7 @@ test('every write is refused outside the Forbidden Reach while ca1 is off; a pri
     assert.throws(() => F.forcesSet(w, db, 'u1', { reg: 'forbidden', parts: off, kind, id, data: {} }), e => code(e) === 'ca_forces_bad', kind + '/' + id);
   for (const data of [null, 7, [1]]) assert.throws(() => F.forcesSet(w, db, 'u1', { reg: 'forbidden', parts: off, data }), e => code(e) === 'ca_forces_bad');
   for (const uid of ['', 'a/b', null]) assert.throws(() => F.publicSet(w, db, uid, { reg: 'forbidden', parts: off, src: FULL }), e => code(e) === 'ca_forces_bad');
-  assert.deepEqual(Object.keys(F.FORCE_KINDS), ['des', 'mar']);
+  assert.deepEqual(Object.keys(F.FORCE_KINDS), ['des', 'mar', 'bas'], 'the bases joined in #797: a kind is added, never renamed');
   /* nothing here is an op or a field of a nation's record: the gate's registries are unchanged */
   assert.ok(!Object.values(CA_OPS).flat().some(op => /forces|public/i.test(op)) && !Object.values(CA_FIELDS).flat().some(f => /forces|public/i.test(f)));
 });

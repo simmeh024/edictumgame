@@ -30,6 +30,7 @@ import { defaultDb, frDb } from './db.js';
 import { ENTRIES, HASH, checkSchema, valueError, effective, pubParts, pubDoc } from './ca-config-core.js';
 import { cfgFrom as battleCfg, cfgProblems as battleProblems } from './ca-battle.js';
 import { musterCfg, musterProblems } from './ca-muster.js';
+import { balanceProblems, problemKey } from './ca-balance.js';
 import SCHEMA from './ca-config.json' with { type: 'json' };
 
 export const CFG_SRV = 'caCfgSrv/all', CFG_VER = 'caCfgVer', CFG_LOG = 'caCfgLog', CFG_PUB = 'caCfg';
@@ -142,9 +143,11 @@ async function pageOf(now) {
    showed; if the numbers moved on since, nothing is written and the page fetches them again */
 /* checks across numbers, beyond each one's range: a module whose numbers must hang together says, in words, what a whole
    set gets wrong (the battle formula's tier promise, functions/ca-battle.js; Muster Day's strength and readiness,
-   functions/ca-muster.js). A save is refused for a problem it would make; one the stored numbers already had (a deploy
-   changed an entry) does not stop an unrelated change. */
-const SET_CHECKS = [vals => battleProblems(battleCfg(k => vals[k]).cfg), vals => musterProblems(musterCfg(k => vals[k]).cfg)];
+   functions/ca-muster.js; the balance simulation's 1,000 battles, functions/ca-balance.js). A save is refused for a
+   problem it would make; one the stored numbers already had (a deploy changed an entry) does not stop an unrelated
+   change. A balance problem is the same problem whichever battle shows it (problemKey). */
+const SET_CHECKS = [vals => battleProblems(battleCfg(k => vals[k]).cfg), vals => musterProblems(musterCfg(k => vals[k]).cfg),
+  vals => balanceProblems(k => vals[k])];
 const setProblems = vals => SET_CHECKS.flatMap(f => f(vals));
 
 async function setValues(actor, d, now) {
@@ -165,7 +168,7 @@ async function setValues(actor, d, now) {
     for (const k of keys) { if (set[k] === null) delete over[k]; else over[k] = Array.isArray(set[k]) ? set[k].slice() : set[k]; }
     const vals = effective(ENTRIES, over), ch = changes(old.vals, vals, old.over, over);
     if (!ch.length) return { v: old.v, ch, docs: null };
-    const had = new Set(setProblems(old.vals)), bad = setProblems(vals).filter(x => !had.has(x));
+    const had = new Set(setProblems(old.vals).map(problemKey)), bad = setProblems(vals).filter(x => !had.has(problemKey(x)));
     if (bad.length) throw new HttpsError('invalid-argument', bad[0] + (bad.length > 1 ? ` And ${bad.length - 1} more like it.` : ''), { code: 'ca_cfg_bad', problems: bad.slice(0, 10) });
     const v = old.v + 1, docs = pubDocs(over, v, now);
     tx.set(ref, { v, h: HASH, over, t: now, by: actor });

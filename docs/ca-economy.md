@@ -122,8 +122,32 @@ tier III prices in section 3.
 
 In all, today's mines dig about 13 bars a day, and 50 nations of 50M people or more are playing. One tier III batch a day each would take 350 (tanks) or 175 (small arms): gold, not materials, is what limits tier III, as idea 490 expects; its computer trader (a fixed amount of each rare material every week, at a fixed price) is not built yet.
 
-## 7. For the owner to review
+## 7. Founding a military base
+
+From `functions/ca-config.json` (`bases.price.*`, #797): what founding a nation's first, second, third… base costs.
+Each is held to about 12 hours of what the size that may first hold that many bases banks a day (1b-03), in its
+slowest material, and to that size's stockpile room: half a day of building, the price of a choice that lasts. The
+first base of a nation that is playing on Muster Day is free (#807).
+
+| Base | Timber | Iron | Goods | Held to | Hours of its income | Fits its room |
+| --- | ---: | ---: | ---: | --- | ---: | --- |
+| First | 225 | 145 | 25 | Young | 11.7 h iron | yes |
+| Second | 325 | 195 | 50 | Growing | 11.8 h timber | yes |
+| Third | 450 | 285 | 80 | Established | 11.8 h iron | yes |
+| Fourth | 725 | 450 | 180 | Large | 12 h goods | yes |
+| Fifth | 1,050 | 560 | 340 | Leading | 12 h timber | yes |
+| Sixth | 1,050 | 560 | 340 | Leading | 12 h timber | yes |
+
+- ✓ The first base: at most 12 h of a Young nation's income and fits its room: 11.7 h (iron)
+- ✓ The second base: at most 12 h of a Growing nation's income and fits its room: 11.8 h (timber)
+- ✓ The third base: at most 12 h of an Established nation's income and fits its room: 11.8 h (iron)
+- ✓ The fourth base: at most 12 h of a Large nation's income and fits its room: 12 h (goods)
+- ✓ The fifth base: at most 12 h of a Leading nation's income and fits its room: 12 h (timber)
+- ✓ The sixth base: at most 12 h of a Leading nation's income and fits its room: 12 h (timber)
+
+## 8. For the owner to review
 
 - [ ] The five sizes and the income model are a fair picture of the game today.
 - [ ] The targets in section 5, and the first prices for tanks and small arms, tiers I–III.
 - [ ] Gold as the brake on tier III, and when the computer trader of idea 490 should come.
+- [ ] The price of founding a military base in section 7, and its target of half a day.

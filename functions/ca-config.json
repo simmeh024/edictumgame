@@ -20,6 +20,52 @@
       "label": "People a nation needs for its first, second, third… military base",
       "issue": 798
     },
+    "bases.gap": {
+      "part": "ca1",
+      "type": "int",
+      "min": 1,
+      "max": 12,
+      "unit": "hexes",
+      "def": 3,
+      "label": "Hexes a military base keeps from every other base, foreign ones too",
+      "issue": 797
+    },
+    "bases.price.timber": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 0,
+      "max": 100000,
+      "len": [1, 6],
+      "rising": true,
+      "unit": "timber",
+      "def": [225, 325, 450, 725, 1050, 1050],
+      "label": "Timber to found a nation's first, second, third… military base (the last for any after it)",
+      "issue": 797
+    },
+    "bases.price.iron": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 0,
+      "max": 100000,
+      "len": [1, 6],
+      "rising": true,
+      "unit": "iron",
+      "def": [145, 195, 285, 450, 560, 560],
+      "label": "Iron to found a nation's first, second, third… military base (the last for any after it)",
+      "issue": 797
+    },
+    "bases.price.goods": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 0,
+      "max": 100000,
+      "len": [1, 6],
+      "rising": true,
+      "unit": "goods",
+      "def": [25, 50, 80, 180, 340, 340],
+      "label": "Goods to found a nation's first, second, third… military base (the last for any after it)",
+      "issue": 797
+    },
     "power.titles": {
       "part": "ca1",
       "type": "nums",

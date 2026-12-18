@@ -102,7 +102,11 @@ words, what a whole set gets wrong, and the portal refuses to save a change that
 (`SET_CHECKS` in `functions/ca-config.js`). A problem the stored numbers already had, as a deploy that changed an entry
 could leave, does not stop an unrelated change. The first is the battle formula's (docs/ca-battle.md): the tier promise,
 and the odds' lowest below their highest. The second is Muster Day's (`functions/ca-muster.js`): the muster never
-gives a nation less than today's army, in strength or in readiness.
+gives a nation less than today's army, in strength or in readiness. The third is the balance simulation's
+(`functions/ca-balance.js`, docs/ca-battle.md › The balance simulation): once every battle number has a value, each
+save re-fights 1,000 battles and the tier ladder with the numbers it would make, and is refused if a promise breaks. A
+broken balance promise is one problem whichever battle shows it (`problemKey`), so a set a deploy left broken can be
+mended a step at a time.
 
 ## The specification
 
@@ -152,6 +156,8 @@ their size budget (test/rules-size.test.mjs).
 - `test/ca-config-admin.test.mjs` (`test:admin`): who may use the ops, versions, the log, both databases, a stale page,
   sealed entries, a deploy's new version, the Reach's copy written again, and the checks across numbers.
 - `test/ca-spec.test.mjs` (`test:fx`): the specification is current, Muster Day keeps its promises, and the models.
+- `test/ca-balance.test.mjs` (`test:fx`): the balance simulation; `test/ca-config-admin.test.mjs` also has the portal
+  refusing a set that breaks a balance promise, and mending one a deploy left broken.
 - `test/ca-rules.test.mjs` and `test/forbidden-db-rules.test.mjs` (`test:rules`): who reads a part's numbers in each
   database, and that nobody reads the server-only part or writes any of it.
 - Browser suites: `ca-dark` (a real region reads none of it; switching part 1 on makes the page follow it) and

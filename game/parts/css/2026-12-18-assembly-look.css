@@ -1,0 +1,130 @@
+/* ── the Assembly's chamber and count, a visual upgrade (2026-12-18; js/2026-12-18-assembly-look.js) ── */
+/* the count above the chamber: a provisional stamp and the time left */
+.asm-tn.lk{align-items:center;gap:8px 18px;margin-bottom:4px}
+.asm-pst{display:inline-flex;flex-direction:column;align-items:center;gap:3px;padding:6px 11px 5px;border:2px dashed currentColor;border-radius:4px;color:var(--ink-3);transform:rotate(-2.5deg);line-height:1}
+.asm-pst b{font:700 13px/1 var(--f-mono);letter-spacing:.16em;text-transform:uppercase}
+.asm-pst small{font:500 9px/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;opacity:.8}
+.asm-pst.up{color:var(--up)}.asm-pst.down{color:var(--down)}.asm-pst.tie{color:var(--stamp)}
+@keyframes asm-pst-in{from{opacity:0;transform:rotate(-2.5deg) scale(1.6)}to{opacity:1;transform:rotate(-2.5deg) scale(1)}}
+@media (prefers-reduced-motion:no-preference){.asm-pst.new{animation:asm-pst-in .45s cubic-bezier(.2,1.6,.4,1) both}}
+
+/* the bar: For, the votes still out, Against, and the mark to pass */
+.asm-barw{position:relative;margin-top:18px}
+.asm-bar.asm-bar3{height:12px}
+.asm-bar3 i.o{background:repeating-linear-gradient(135deg,var(--rule-2) 0 3px,transparent 3px 6px)}
+.asm-cut{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink);border-radius:1px}
+.asm-cut span{position:absolute;bottom:100%;left:50%;transform:translate(-50%,-2px);font:600 11px/1 var(--f-mono);color:var(--ink-2)}
+
+/* the chamber */
+.asm-ch{margin:22px auto 0;max-width:640px}
+.asm-ch-h{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 8px}
+.asm-ch-bn{width:36px;flex:none;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px var(--rule)}
+.asm-ch-bn svg{display:block;width:100%;height:auto;aspect-ratio:3/2}
+.asm-ch-em{width:26px;height:26px;flex:none;fill:var(--ink-3)}
+.asm-ch-ht{display:flex;flex-direction:column;gap:3px;min-width:0}
+.asm-ch-reg{font:600 16px/1.15 var(--f-display);color:var(--ink)}
+.asm-ch-on{display:inline-flex;align-items:center;gap:5px;margin-left:6px;font:500 10px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);vertical-align:2px}
+.asm-ch-on::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--online)}
+.asm-ch-mo{font-style:italic;font-size:13px;color:var(--ink-2);overflow-wrap:anywhere}
+.asm-ch-f{position:relative;max-width:560px;margin:0 auto}
+.asm-ch-f>svg{display:block;width:100%;height:auto;overflow:visible}
+.asm-g0{stop-color:var(--sheet-2)}.asm-g1{stop-color:var(--sheet)}
+.asm-fl{stroke:none}
+.asm-vn{fill:none;stroke:var(--ink);stroke-opacity:.09;stroke-width:.45}
+.asm-bn{fill:none;stroke:color-mix(in srgb,var(--rule) 60%,transparent)}
+.asm-be{fill:none;stroke:var(--rule-2);stroke-width:.45;stroke-opacity:.75}
+.asm-wl{fill:none;stroke:var(--rule-2);stroke-width:.9}
+.asm-wd{stroke:none}
+.asm-wd.y{fill:color-mix(in srgb,var(--up) 15%,transparent)}
+.asm-wd.n{fill:color-mix(in srgb,var(--down) 15%,transparent)}
+/* a seat: a flag in a ring of its vote's colour, or a dot */
+.asm-seat{cursor:pointer;outline:none;transition:opacity .2s}
+.asm-dt{fill:var(--rule-2)}
+.asm-seat.y .asm-dt{fill:var(--up)}.asm-seat.n .asm-dt{fill:var(--down)}.asm-seat.a .asm-dt{fill:var(--ink-3)}
+.asm-seat.u .asm-dt{fill:none;stroke:var(--ink-3);stroke-width:.9;stroke-dasharray:1.6 1.2;stroke-opacity:.85}
+.asm-rg{fill:none;stroke:var(--ink-3)}
+.asm-seat.y .asm-rg{stroke:var(--up)}.asm-seat.n .asm-rg{stroke:var(--down)}
+.asm-seat.u .asm-rg{stroke-dasharray:2.4 1.7;stroke-opacity:.8}
+.asm-wash{fill:var(--sheet);fill-opacity:.62}
+.asm-bd{fill:var(--ink-3);stroke:var(--sheet);stroke-width:.6}
+.asm-ds{fill:none;stroke:var(--sheet);stroke-linecap:round}
+.asm-me{fill:none;stroke:var(--ink);stroke-width:1.1}
+.asm-fr{fill:none;stroke:none}
+.asm-seat:focus-visible .asm-fr,.asm-seat.on .asm-fr,.asm-seat.lit .asm-fr{stroke:var(--accent);stroke-width:1.4}
+.asm-ch[data-hl="y"] .asm-seat:not(.y),.asm-ch[data-hl="n"] .asm-seat:not(.n),.asm-ch[data-hl="a"] .asm-seat:not(.a),.asm-ch[data-hl="u"] .asm-seat:not(.u){opacity:.16}
+.asm-ch.lit1 .asm-seat:not(.lit){opacity:.35}
+/* the count and the rostrum */
+.asm-ch-n{font:650 var(--fs,19px)/1 var(--f-display);fill:var(--ink)}
+.asm-ch-n .y{fill:var(--up)}.asm-ch-n .n{fill:var(--down)}.asm-ch-n .d{fill:var(--ink-3)}
+.asm-ch-s{font:500 5.2px/1 var(--f-mono);fill:var(--ink-3);letter-spacing:.1em;text-transform:uppercase}
+.asm-dk{fill:var(--sheet-2);stroke:var(--rule-2);stroke-width:.6}
+.asm-lip{fill:var(--stamp)}
+.asm-dk-t{font:600 3.9px/1 var(--f-mono);letter-spacing:.16em;text-transform:uppercase;fill:var(--stamp)}
+.asm-gv,.asm-gb{fill:var(--ink-3)}
+.asm-gb{opacity:.75}
+.asm-ech{fill:none;stroke:var(--ink-3);stroke-width:.8;stroke-dasharray:1.6 1.4;opacity:.75}
+/* a seat's card */
+.asm-sc-slot{position:absolute;inset:0;pointer-events:none}
+.asm-sc{position:absolute;z-index:6;left:clamp(118px,var(--x),calc(100% - 118px));top:calc(var(--y) - var(--r));transform:translate(-50%,calc(-100% - 8px));width:236px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:10px 12px;background:var(--sheet);border:1px solid var(--rule-2);border-radius:6px;box-shadow:var(--shadow);font-size:13px;line-height:1.35;color:var(--ink);pointer-events:none}
+.asm-sc.pin{pointer-events:auto}
+.asm-sc p{margin:0}
+.asm-sc-n{display:flex;align-items:center;gap:8px;font-size:14px}
+.asm-sc-n .mflag{width:24px;flex:none}
+.asm-sc-n b{min-width:0;overflow-wrap:anywhere}
+.asm-sc-t{display:flex;flex-wrap:wrap;gap:4px}
+.asm-sc .chip.asm-sc-d{color:var(--stamp);border-color:var(--stamp)}
+.asm-sc-v{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+.asm-sc>*+*{margin-top:6px!important}
+.asm-sc q{display:block;font-style:italic;color:var(--ink-2);overflow-wrap:anywhere}
+.asm-sc:not(.pin) button{display:none}
+@keyframes asm-sc-in{from{opacity:0;transform:translate(-50%,calc(-100% - 2px))}to{opacity:1;transform:translate(-50%,calc(-100% - 8px))}}
+@media (prefers-reduced-motion:no-preference){.asm-sc{animation:asm-sc-in .14s ease-out}}
+/* the key */
+.asm-ch-k{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 16px;margin-top:10px;font-size:12.5px;color:var(--ink-2)}
+.asm-kg{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.asm-kb{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--rule);border-radius:999px;background:none;color:inherit;font:inherit;cursor:pointer}
+.asm-kb b{font-weight:650;color:var(--ink)}
+.asm-kb:hover{border-color:var(--rule-2)}
+.asm-kb[aria-pressed="true"]{border-color:var(--ink-2);background:var(--sheet-2);color:var(--ink)}
+.asm-kx{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px}
+.asm-kx span{display:inline-flex;align-items:center;gap:6px}
+.asm-sw{position:relative;display:inline-block;width:10px;height:10px;flex:none;border-radius:50%;background:var(--rule-2);box-sizing:border-box}
+.asm-sw.y{background:var(--up)}.asm-sw.n{background:var(--down)}.asm-sw.a{background:var(--ink-3)}
+.asm-sw.a::after{content:'';position:absolute;left:2px;right:2px;top:4px;height:2px;border-radius:1px;background:var(--sheet)}
+.asm-sw.u{background:none;border:1.5px dashed var(--ink-3)}
+.asm-sw.me{background:none;border:1.5px solid var(--ink)}
+.asm-sw.npc{border-radius:3px;background:var(--ink-3)}
+/* the list below: a row pointed at, and one found from its seat */
+.asm-vl li[data-seat]{transition:background-color .2s}
+.asm-vl li.lit{background:var(--sheet-2)}
+.asm-vl li[data-seat]:focus{outline:none}
+@keyframes asm-flash{0%,35%{background-color:color-mix(in srgb,var(--accent) 22%,transparent)}100%{background-color:transparent}}
+.asm-vl li.asm-flash{animation:asm-flash 2.2s ease-out}
+@media (prefers-reduced-motion:reduce){.asm-vl li.asm-flash{animation:none;background-color:color-mix(in srgb,var(--accent) 18%,transparent)}}
+
+/* how the count built up */
+.asm-tl{margin:20px auto 0;max-width:560px}
+.asm-tl .lbl{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin-bottom:6px}
+.asm-tl-k{display:inline-flex;align-items:center;gap:5px;font-weight:500;text-transform:none;letter-spacing:0}
+.asm-tl-k::before{content:'';width:14px;height:2px;border-radius:1px;background:currentColor}
+.asm-tl-k.y{color:var(--up)}.asm-tl-k.n{color:var(--down)}
+.asm-tl svg{display:block;width:100%;height:64px;overflow:visible;border-bottom:1px solid var(--rule)}
+.asm-tl-y,.asm-tl-n{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.asm-tl-y{stroke:var(--up)}.asm-tl-n{stroke:var(--down)}
+.asm-tl-ya{fill:color-mix(in srgb,var(--up) 14%,transparent)}.asm-tl-na{fill:color-mix(in srgb,var(--down) 12%,transparent)}
+.asm-tl-d{stroke:var(--rule-2);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.asm-tl-now{stroke:var(--ink-3);stroke-width:1;vector-effect:non-scaling-stroke}
+.asm-tl-x{display:grid;grid-template-columns:repeat(var(--days,3),1fr);margin-top:5px;text-align:center;font:500 10.5px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+
+/* on a phone: the chamber to the card's edges, a bigger count, the key in two columns */
+@media (max-width:560px){
+  .asm-tn.lk .asm-left{margin-left:auto;flex-basis:auto}
+  .asm-ch{margin-left:-12px;margin-right:-12px}
+  .asm-ch-n{font-size:calc(var(--fs,19px) * 1.18)}
+  .asm-ch-s{font-size:6px}
+  .asm-ch-k{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 12px}
+  .asm-kg{display:contents}
+  .asm-kb{justify-content:space-between}
+  .asm-kx{grid-column:1/-1}
+  .asm-sc{width:220px;left:clamp(110px,var(--x),calc(100% - 110px))}
+}
