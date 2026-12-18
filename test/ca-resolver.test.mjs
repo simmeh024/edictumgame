@@ -157,14 +157,14 @@ test('behind the gate: refused outside the Forbidden Reach while ca1 is off; ins
     assert.equal((await R.resolveRegion(db, reg, { parts: ON, kinds })).n, 1, reg + ' once ca1 is on');
   }
   /* the op is ca1's, so the gate refuses it before the referee dispatches */
-  assert.deepEqual(CA_OPS.ca1, ['caResolve']);
+  assert.equal(CA_OPS.ca1[0], 'caResolve', 'the resolver’s op, with the ops later issues add after it (caBase, #797)');
   assert.equal(caPartOf('caResolve'), 'ca1');
   assert.ok(Object.entries(CA_OPS).every(([k, l]) => k === 'ca1' || !l.length), 'no other part has ops yet');
   const idx = read('functions/index.js'), gate = idx.indexOf('await caGateOp(db, req.auth, data.op);'), op = idx.indexOf("if (data.op === 'caResolve')");
   assert.ok(gate > 0 && op > gate, 'the gate comes first');
   assert.match(idx.slice(op, op + 500), /const reg = await caRegionOf\(db, req\.auth\);[\s\S]*resolveRegion\(db, reg, \{ by: 'u:' \+ uid \}\)/);
   /* the page's registry mirrors the server's (test/ca-dark.test.mjs checks them equal) */
-  assert.match(read('game/parts/js/0190-regions-after-load.js'), /const CA_OPS=caEach\(k=>k==='ca1'\?\['caResolve'\]:\[\]\)/);
+  assert.match(read('game/parts/js/0190-regions-after-load.js'), /const CA_OPS=caEach\(k=>k==='ca1'\?\['caResolve'(,'[A-Za-z]+')*\]:\[\]\)/);
   /* the rules: admins read, no client writes */
   const rules = read('firestore.rules');
   const due = rules.match(/match \/caDue\/\{id\} \{([\s\S]*?)\n    \}\n/), res = rules.match(/match \/caRes\/\{reg\} \{([\s\S]*?)\n    \}\n/);

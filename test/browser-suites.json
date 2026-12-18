@@ -1528,6 +1528,14 @@
   "group": 6
  },
  {
+  "suite": "ca-base",
+  "name": "Military bases: an admin's own test nation in the Forbidden Reach founds a base from the map, sealed in its ledger and written in the Reach's own database; a foreign base keeps the gap; light and dark",
+  "script": "test:ca-base",
+  "functions": true,
+  "fx": false,
+  "group": 6
+ },
+ {
   "suite": "forbidden",
   "name": "The Forbidden Reach: the role from the admin portal, the Ministry’s letter, and closing it in an open tab",
   "script": "test:forbidden",

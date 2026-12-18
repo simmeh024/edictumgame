@@ -18,7 +18,7 @@ database.
 | `caPublic/{uid}` | the public summary: `{v, t, reg, bases, title?}` | anyone | the server |
 
 - **The kinds.** Each kind's collection is listed in `FORCE_KINDS`: `des` (designs: the record is in
-  `docs/ca-designs.md`) and `mar` (marches) today.
+  `docs/ca-designs.md`), `mar` (marches) and `bas` (military bases, `docs/ca-bases.md`, #797) today.
   - The Defence Plan, charges, decoys and side rooms (idea 433) get their own kinds as their parts come.
   - The rule covers every collection under `caForces/{uid}`, so a new kind needs no new rule.
   - A kind is added, never renamed.
@@ -42,8 +42,9 @@ database.
 | a defence-pact member's copy | (part 3) | the pact's members |
 | a spy's file | (part 3) | the spy's nation |
 
-- **A base, as everyone sees it:** `{id, hex, lv, air?, sea?}`. That is where it is, its level, and any airstrip or
-  naval base. At most 12 bases are shown, each once.
+- **A base, as everyone sees it:** `{id, hex, lv, nm?, air?, sea?}`. That is where it is, its level, its name (#797:
+  two or three capitalised words, such as Fort Ardent), and any airstrip or naval base. At most 12 bases are shown,
+  each once.
 - **The title.** The Military Power titles run Militia, Standing Army, Regional Power, Great Power, Superpower,
   Hyperpower (`CA_TITLES`).
   - They are the same for everyone, so rankings compare like with like (decision 20).
@@ -52,6 +53,8 @@ database.
   - The index is the server's sum of division strengths plus the Home Guard (idea 452). The divisions' strengths come
     from the ledger (`functions/ca-strength.js`, #791); the index itself is built in 1e-01.
   - Until the thresholds are set and the index exists, the summary carries no title.
+  - Written again without an index (a base founded, #797), the summary keeps the title it had: `src.title`, when it is
+    one of the titles and `src.power` is not given.
 
 The six bands of the Military Power profile (idea 399) will be a field of the public view when the profile is built.
 
@@ -90,8 +93,10 @@ a callable op or a field of a nation's record, so the gate's registries are unch
 | A nation's own forces read | 1 for the army, plus 1 per design or march | 0 |
 | A nation gone, or reset in the Reach | a listing of its documents | one per document |
 
-The summary changes only when a base or a title does: a few writes per nation per week. Nothing writes these documents
-yet; each feature that does will say so in its own PR.
+The summary changes only when a base or a title does: a few writes per nation per week. What writes these documents:
+
+- founding a military base (`functions/ca-bases.js`, #797): the base's own document in `bas` and the summary, in the
+  transaction that seals it in the ledger.
 
 ## Tests
 
