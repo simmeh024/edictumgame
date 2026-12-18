@@ -1,0 +1,203 @@
+# Operation Citadel Ares: the specification
+
+Written by `node tools/ca-spec.mjs`; do not edit by hand (#787, ideas 496 and 438). Every number here is set in one
+place and only shown here: the balance numbers in `functions/ca-config.json`, the models in `functions/ca-models.json`,
+the Muster Day formula in `functions/ca-muster.js`, and today's army in the game's own source. Run it again after a
+change to any of them; CI fails when this file is not current.
+
+**The values shown** are the defaults in this public repository. A number an admin changed in the portal (Numbers ›
+Citadel Ares numbers) shows there, not here. A number players must not see reads *held back from players*, and is
+never written here. A number with no default reads *set in the portal*: the owner types it there.
+
+**Signed off by the owner on 18 December 2026:** the Muster Day formula (section 1) and the names of the tier I–III models
+(section 2).
+
+## 1. Muster Day: today's army becomes units
+
+**Today.** A nation's army is one number, shown as brigades: the army number × 10, rounded, and at least 1. Every
+attack uses the whole army. A nation holds 14 readiness points (18 with the Army Reserve), and one comes back every
+15 minutes (10 with Rapid Mobilisation). A hex is defended by the whole army too.
+
+**The formula.** When part 1 goes live, the server musters every nation at once: players, computer nations and quit
+nations (idea 437), from the army number its last save declared, the one the referee uses today. For a nation of
+*B* brigades:
+
+1. **Units.** It gets *B* × 1 (`muster.perBrigade`) tier I units, rounded up, and never fewer than one for each
+   division. Strength is counted in fresh tier I units here, so its units together are at least as strong as its army
+   today, whatever tier I's base rating is in the battle formula.
+2. **The mix.** In every 3 units, 2 Bolt-action rifles (Small Arms Design Office) and 1 Landship
+   (Tank Design Office), `muster.mix`, rounded to the nearest unit.
+3. **Divisions.** The units are dealt out between 2 divisions (`muster.divisions`) like cards, so they differ by one
+   unit at most and each holds the mix as nearly as its size allows. The first takes any unit left over and becomes
+   the nation's Guard. They stand at the nation's first base, which is free (#807); mustered battalions are not held
+   to the slot caps.
+4. **Readiness.** Every mustered division starts at grade V (`muster.grade`): 8 points, one back every 12 minutes
+   (section 3). The Army Reserve adds 1 point to each (`ready.reserve`), and Rapid Mobilisation makes the wait
+   20% shorter (`ready.rapid`).
+5. **Experience and morale.** The units start Green (`muster.exp`, ×1 in `strength.exp`), at a new base's morale (×1).
+6. **The Home Guard.** It is not mustered. It defends at 50% of the army by today's formula (`guard.share`), worked out
+   live (idea 440). A hex is defended by the stronger of the Home Guard and the best division in range, never both
+   added together (#829).
+7. **Keep or stand down.** Each nation is asked on Muster Day. Standing down disbands the mustered units and gives back
+   100% (`muster.refund`) of their tier I prices; the Home Guard stays (#809).
+
+### Worked examples
+
+The answers of `functions/ca-muster.js`, which the muster itself runs (#807).
+
+| Brigades today | Bolt-action rifles | Landships | Divisions (units each) | Strength, against today | Home Guard | Standing down gives back |
+| ---: | ---: | ---: | --- | ---: | ---: | --- |
+| 1 | 1 | 1 | 1 (Guard), 1 | 2, against 1 | 0.5 | 8.5 iron, 2 oil, 2.5 goods |
+| 2 | 1 | 1 | 1 (Guard), 1 | 2, against 2 | 1 | 8.5 iron, 2 oil, 2.5 goods |
+| 10 | 7 | 3 | 5 (Guard), 5 | 10, against 10 | 5 | 35.5 iron, 6 oil, 11.5 goods |
+| 45 | 30 | 15 | 23 (Guard), 22 | 45, against 45 | 22.5 | 165 iron, 30 oil, 52.5 goods |
+| 120 | 80 | 40 | 60 (Guard), 60 | 120, against 120 | 60 | 440 iron, 80 oil, 140 goods |
+| 400 | 267 | 133 | 200 (Guard), 200 | 400, against 400 | 200 | 1,466 iron, 266 oil, 466.5 goods |
+| 1,500 | 1,000 | 500 | 750 (Guard), 750 | 1,500, against 1,500 | 750 | 5,500 iron, 1,000 oil, 1,750 goods |
+
+### Its promises
+
+Checked by `functions/ca-muster.js`; the portal refuses numbers that break one (`musterProblems`).
+
+- ✓ Strength: for every army from 1 to 10,000 brigades, the units together are at least as strong as the army today.
+- ✓ Readiness: 2 divisions at grade V hold 16 points together, against today's 14.
+- ✓ Readiness with the Army Reserve: 18 points, against today's 18.
+- ✓ Points back: 2 divisions at grade V win back 10 points an hour together, against today's 4.
+- ✓ Points back with Rapid Mobilisation: 12.5 an hour, against today's 6.
+
+**Day one's odds, the reason for 2 divisions.** A mustered division meets an equal nation's Home Guard at
+×1 its strength: as today, when a whole army met a whole army. This is no
+promise, only the reason: more divisions would make the first day's attacks harder, fewer would hold fewer points.
+
+## 2. The models of tiers I–III
+
+Each design office builds one branch of the battle formula. Tier I has one model, the tutorial's; tier II has two,
+offensive and defensive; tier III has three, offensive, balanced and defensive (idea 216). An offensive model attacks
+harder and defends less well, a defensive one the other way round, and a balanced one neither; their sizes join the
+config with the Design Bureau (#815). The names are the defaults: a nation may rename its own models (#867). The id
+in brackets is the catalogue's, which a nation's designs are kept by.
+
+### Small Arms Design Office
+
+Branch: infantry (#812).
+
+| Tier | Offensive | Balanced | Defensive |
+| --- | --- | --- | --- |
+| I | — | Bolt-action rifle (`boltRifle`) | — |
+| II | Submachine gun (`subMachineGun`) | — | Light machine gun (`lightMachineGun`) |
+| III | Assault rifle (`assaultRifle`) | Semi-automatic rifle (`semiAutoRifle`) | General-purpose machine gun (`gpMachineGun`) |
+
+### Tank Design Office
+
+Branch: tanks (#812).
+
+| Tier | Offensive | Balanced | Defensive |
+| --- | --- | --- | --- |
+| I | — | Landship (`landship`) | — |
+| II | Cavalry tank (`cavalryTank`) | — | Infantry tank (`infantryTank`) |
+| III | Assault gun (`assaultGun`) | Medium tank (`mediumTank`) | Tank destroyer (`tankDestroyer`) |
+
+### Artillery Design Office
+
+Branch: artillery (#874).
+
+| Tier | Offensive | Balanced | Defensive |
+| --- | --- | --- | --- |
+| I | — | Field gun (`fieldGun`) | — |
+| II | Light howitzer (`lightHowitzer`) | — | Anti-tank gun (`antiTankGun`) |
+| III | Rocket artillery (`rocketArtillery`) | Self-propelled howitzer (`spHowitzer`) | Anti-aircraft gun (`antiAircraftGun`) |
+
+## 3. Readiness grades
+
+Each division has its own readiness (#802). A battle costs one point, and points come back one at a time at the speed
+of the grade (`ready.points`, `ready.minutes`). The Army Reserve adds 1 point to every division, and Rapid
+Mobilisation makes every wait 20% shorter.
+
+| Grade | Points | One back every | With Rapid Mobilisation | What it needs |
+| --- | ---: | ---: | ---: | --- |
+| I | 3 | 30 min | 24 min | nothing |
+| II | 4 | 25 min | 20 min | materials |
+| III | 5 | 20 min | 16 min | a Drill Ground at its base |
+| IV | 6 | 15 min | 12 min | a Training Range at a Fort |
+| V | 8 | 12 min | 9.6 min | a Staff HQ, and gold |
+
+## 4. Strength and the battle
+
+A battalion's strength is its count × its model's base rating × its forces: experience × morale, at most
+`battle.cap.forces` (*set in the portal*). The base rating is its tier's (`battle.tier.base`: *set in the portal*), raised by its
+sections at most by `battle.sections.cap` (*set in the portal*). Only what the server's army ledger holds counts (#791).
+Morale runs from ×0.85 at a base with morale 0 to ×1.1 at 100 (`strength.morale`). The odds of an attack stay
+between 5% and 95% (`battle.odds.min`, `battle.odds.max`). The whole formula is in `docs/ca-battle.md`.
+
+| Experience | Green | Trained | Veteran | Elite | Legendary |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Factor (`strength.exp`) | ×1 | ×1.05 | ×1.1 | ×1.2 | ×1.3 |
+
+## 5. Prices and production
+
+The prices of tanks and small arms, tiers I–III, and what a batch costs in hours of a typical nation's income, are in
+the economy sheet (`docs/ca-economy.md`), written from the same config. Their keys are in section 6.
+
+## 6. Every number
+
+Each number of the config once, by part and key, with what it is and its issue.
+
+### Citadel Ares R1: parts 0 and 1 (1a to 1f), with the pieces moved into it (`ca1`)
+
+| Number | What it is | Value | Issue |
+| --- | --- | --- | ---: |
+| `bases.popFor` | People a nation needs for its first, second, third… military base | *set in the portal* | #798 |
+| `battle.air.at` | The share of the air that counts as air superiority | *set in the portal* | #788 |
+| `battle.air.bonus` | What air superiority adds to a land attack (support bucket) | *set in the portal* | #788 |
+| `battle.bomb.max` | How much bombing lowers a defence at full effect | *set in the portal* | #788 |
+| `battle.cap.forces` | Forces bucket: experience × morale × role of a battalion, at most | *set in the portal* | #788 |
+| `battle.cap.ground` | Ground bucket, at most, before terrain: the defender's base, dig-in, interception, alert, posts, Orbital Defence | *set in the portal* | #788 |
+| `battle.cap.situation` | Situation bucket, at most: surprise, combined attack, Prepare, weather, shore bombardment, counter-attack | *set in the portal* | #788 |
+| `battle.cap.support` | Support bucket: air, artillery and ships, added together, at most | *set in the portal* | #788 |
+| `battle.counter.artillery` | Artillery's counter against infantry, tanks, artillery, ships and planes, in that order | *set in the portal* | #788 |
+| `battle.counter.infantry` | Infantry's counter against infantry, tanks, artillery, ships and planes, in that order | *set in the portal* | #788 |
+| `battle.counter.planes` | Planes' counter against infantry, tanks, artillery, ships and planes, in that order | *set in the portal* | #788 |
+| `battle.counter.ships` | Ships' counter against infantry, tanks, artillery, ships and planes, in that order | *set in the portal* | #788 |
+| `battle.counter.tanks` | Tanks' counter against infantry, tanks, artillery, ships and planes, in that order | *set in the portal* | #788 |
+| `battle.odds.max` | The highest chance an attack can have | 95% | #788 |
+| `battle.odds.min` | The lowest chance an attack can have | 5% | #788 |
+| `battle.sections.cap` | What a model's sections add to its base rating at most, Gold-Plated Specifications included | *set in the portal* | #788 |
+| `battle.slow.floor` | A battalion's slowdowns together never go below | *set in the portal* | #788 |
+| `battle.spread` | How far a battle may stray from the expected result | *held back from players* | #788 |
+| `battle.supply` | What being out of supply costs, counted once whatever the cause | *set in the portal* | #788 |
+| `battle.terrain.artillery` | Artillery's strength on lowland, hills and mountains, and in forest, in that order | *set in the portal* | #788 |
+| `battle.terrain.infantry` | Infantry's strength on lowland, hills and mountains, and in forest, in that order | *set in the portal* | #788 |
+| `battle.terrain.planes` | Planes' strength on lowland, hills and mountains, and in forest, in that order | *set in the portal* | #788 |
+| `battle.terrain.tanks` | Tanks' strength on lowland, hills and mountains, and in forest, in that order | *set in the portal* | #788 |
+| `battle.tier.base` | A fresh model's base rating, tier I to X (a fully upgraded model must stay below the next tier's) | *set in the portal* | #788 |
+| `drill.minutes` | How long a drill takes | 10 minutes | #805 |
+| `guard.share` | The Home Guard's strength, as a share of a nation's army by today's formula, worked out live | 50% | #829 |
+| `muster.divisions` | Muster Day: divisions the units are dealt out between (each nation gets at least one unit for each) | 2 divisions | #807 |
+| `muster.exp` | Muster Day: the experience band mustered units start in (0 Green to 4 Legendary) | Green | #807 |
+| `muster.grade` | Muster Day: the readiness grade each mustered division starts at (1 to 5, grade I to V) | grade V | #807 |
+| `muster.mix` | Muster Day: small-arms units and tanks, in that order, in every group of units mustered | 2, 1 units | #807 |
+| `muster.perBrigade` | Muster Day: tier I units a nation gets for each brigade of its army today | 1 unit | #807 |
+| `muster.refund` | Muster Day: the share of the tier I prices refunded to a nation that stands its army down | 100% | #809 |
+| `order.arms.minutes` | Minutes a production line takes for one batch of small arms, tier I, II, III and on | 10, 20, 30 minutes | #786 |
+| `order.batch` | Units a production line builds in one batch’s time | 10 units | #786 |
+| `order.tanks.minutes` | Minutes a production line takes for one batch of tanks, tier I, II, III and on | 15, 30, 45 minutes | #786 |
+| `power.titles` | Military Power Index where each title after Militia begins: Standing Army, Regional, Great, Super, Hyperpower | *set in the portal* | #790 |
+| `price.arms.gold` | Gold bars for one unit of small arms, tier I, II, III and on (a batch costs order.batch times as much) | 0, 0, 0.35 gold bars | #786 |
+| `price.arms.goods` | Goods for one unit of small arms, tier I, II, III and on (a batch costs order.batch times as much) | 1, 7.5, 35 goods | #786 |
+| `price.arms.iron` | Iron for one unit of small arms, tier I, II, III and on (a batch costs order.batch times as much) | 2.5, 18, 87.5 iron | #786 |
+| `price.arms.oil` | Oil for one unit of small arms, tier I, II, III and on (a batch costs order.batch times as much) | 0, 0, 7 oil | #786 |
+| `price.tanks.gold` | Gold bars for one tank, tier I, II, III and on (a batch costs order.batch times as much) | 0, 0, 0.7 gold bars | #786 |
+| `price.tanks.goods` | Goods for one tank, tier I, II, III and on (a batch costs order.batch times as much) | 1.5, 12, 56 goods | #786 |
+| `price.tanks.iron` | Iron for one tank, tier I, II, III and on (a batch costs order.batch times as much) | 6, 45, 210 iron | #786 |
+| `price.tanks.oil` | Oil for one tank, tier I, II, III and on (a batch costs order.batch times as much) | 2, 15, 70 oil | #786 |
+| `ready.minutes` | Minutes until one readiness point comes back, at grade I, II, III, IV and V | 30, 25, 20, 15, 12 minutes | #802 |
+| `ready.points` | Readiness points a division holds at grade I, II, III, IV and V | 3, 4, 5, 6, 8 points | #802 |
+| `ready.rapid` | How much shorter Rapid Mobilisation makes the wait for a readiness point | 20% | #802 |
+| `ready.reserve` | Readiness points the Army Reserve policy adds to every division | 1 point | #802 |
+| `strength.exp` | The experience factor of each band: Green, Trained, Veteran, Elite, Legendary | 1, 1.05, 1.1, 1.2, 1.3 times | #791 |
+| `strength.morale` | Morale's factor at a base with morale 0 and at one with morale 100 | 0.85, 1.1 times | #791 |
+
+## 7. Signed off
+
+- [x] The Muster Day formula, section 1 (the owner, 18 December 2026).
+- [x] The names of the tier I–III models, section 2 (the owner, 18 December 2026).

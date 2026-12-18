@@ -1665,3 +1665,5 @@ Edit the game's parts (`game/parts`, [docs/game-source.md](docs/game-source.md))
 staging); merging to `main` deploys. `build.py` checks that the file still has the shape it expects
 (one `<div id="app"></div>` followed by one inline script) and stops with a clear message if not.
 Nations saved by an older version load through the game's own normaliser.
+
+<a href="https://foundplay.io/games/edictum?utm_source=badge"><img src="https://foundplay.io/badge/edictum.svg?style=verified" alt="Play Edictum on Foundplay" height="32"></a>

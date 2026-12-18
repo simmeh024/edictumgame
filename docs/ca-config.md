@@ -83,7 +83,16 @@ Each entry's range is checked on its own. Some numbers must also hang together: 
 words, what a whole set gets wrong, and the portal refuses to save a change that would add such a problem
 (`SET_CHECKS` in `functions/ca-config.js`). A problem the stored numbers already had, as a deploy that changed an entry
 could leave, does not stop an unrelated change. The first is the battle formula's (docs/ca-battle.md): the tier promise,
-and the odds' lowest below their highest.
+and the odds' lowest below their highest. The second is Muster Day's (`functions/ca-muster.js`): the muster never
+gives a nation less than today's army, in strength or in readiness.
+
+## The specification
+
+`docs/citadel-ares-spec.md` sets out the part 1 rules in plain words, with every number filled in from this config,
+the models (`functions/ca-models.json`) and the Muster Day formula (`functions/ca-muster.js`) (#787). It is written by
+`node tools/ca-spec.mjs`; `test/ca-spec.test.mjs` (`test:fx`) fails when it is not current, so a change to an entry
+here needs the specification written again in the same pull request. It shows the defaults in this repository, never
+a number players must not see, and "set in the portal" for one with no default.
 
 ## The portal: Numbers › Citadel Ares numbers
 
@@ -123,7 +132,8 @@ their size budget (test/rules-size.test.mjs).
 - `test/ca-config.test.mjs` (`test:fx`): the file, the value rules, the game's copy answering as the server does, what
   the game is given, the version hash, the rules block, the game following a part only while it is on, and the editor.
 - `test/ca-config-admin.test.mjs` (`test:admin`): who may use the ops, versions, the log, both databases, a stale page,
-  sealed entries, a deploy's new version, and the Reach's copy written again.
+  sealed entries, a deploy's new version, the Reach's copy written again, and the checks across numbers.
+- `test/ca-spec.test.mjs` (`test:fx`): the specification is current, Muster Day keeps its promises, and the models.
 - `test/ca-rules.test.mjs` and `test/forbidden-db-rules.test.mjs` (`test:rules`): who reads a part's numbers in each
   database, and that nobody reads the server-only part or writes any of it.
 - Browser suites: `ca-dark` (a real region reads none of it; switching part 1 on makes the page follow it) and
