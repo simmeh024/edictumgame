@@ -212,9 +212,30 @@ export function batchHours(price, tier, batch, I) {
   return { ...worst, room };
 }
 
+/* founding a military base (#797, idea 477): bases.price.<material>, a list by the base's number. The nth base is held
+   to what the size that may first hold n bases banks a day (1b-03: one from 10M people, two from 25M, three from 50M,
+   four from 100M; the fifth and sixth, from the General Staff and High Command, a Leading nation's): at most
+   BASE_HOURS of its income in its slowest material, and within its stockpile room */
+export const BASE_RES = Object.freeze(['timber', 'iron', 'goods']);
+export const BASE_BAND = Object.freeze([0, 1, 2, 3, 4, 4]);
+export const BASE_HOURS = 12;
+export function basePrices(entries) {
+  const out = {}; let n = 0;
+  for (const r of BASE_RES) { const v = val(entries, 'bases.price.' + r); if (Array.isArray(v)) { out[r] = v; n = Math.max(n, v.length); } }
+  return { ...out, n };
+}
+/* the hours of a band's income the nth base costs (its slowest material), and whether it fits the band's room */
+export function baseHours(P, nth, I) {
+  let worst = { h: 0, r: '' };
+  const at = r => { const v = P[r] || []; return v.length ? v[Math.min(nth, v.length) - 1] || 0 : 0; };
+  for (const r of BASE_RES) { const c = at(r); if (!c) continue; const h = I.day[r] > 0 ? c / I.day[r] * 24 : Infinity; if (h > worst.h) worst = { h, r }; }
+  return { ...worst, room: BASE_RES.every(r => at(r) <= I.cap) };
+}
+
 /* ── the sheet ── */
 const fmt = v => v == null ? '—' : v >= 1000 ? Math.round(v).toLocaleString('en-GB') : String(v < 1 ? r2(v) : r1(v));
 const hrs = h => h === Infinity ? 'never' : h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : `${r1(h)} h`;
+const cap1 = t => t ? t[0].toUpperCase() + t.slice(1) : t;
 const popName = b => b.hi == null ? `${b.lo}M and more` : `${b.lo}–${b.hi}M`;
 export function sheet(F, entries, G) {
   const bands = F.bands.map(b => ({ ...b, I: b.pop ? income(b, F.land, G) : null }));
@@ -324,10 +345,36 @@ export function sheet(F, entries, G) {
   L.push('', `In all, today's mines dig about ${fmt(now)} bars a day, and ${big} nations of 50M people or more are playing.` +
     (tg3.length ? ` One tier III batch a day each would take ${tg3.map(([br, g]) => `${fmt(big * g)} (${(BRANCH_NAMES[br] || br).toLowerCase()})`).join(' or ')}: gold, not materials, is what limits tier III, as idea 490 expects; its computer trader (a fixed amount of each rare material every week, at a fixed price) is not built yet.` : ''), '');
 
-  L.push('## 7. For the owner to review', '',
+  const BP = basePrices(entries);
+  if (BP.n) {
+    const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
+    L.push('## 7. Founding a military base', '',
+      'From `functions/ca-config.json` (`bases.price.*`, #797): what founding a nation\'s first, second, third… base costs.',
+      `Each is held to about ${BASE_HOURS} hours of what the size that may first hold that many bases banks a day (1b-03), in its`,
+      'slowest material, and to that size\'s stockpile room: half a day of building, the price of a choice that lasts. The',
+      'first base of a nation that is playing on Muster Day is free (#807).', '');
+    row(['Base', ...BASE_RES.map(r => r[0].toUpperCase() + r.slice(1)), 'Held to', 'Hours of its income', 'Fits its room']);
+    row(['---', ...BASE_RES.map(() => '---:'), '---', '---:', '---']);
+    for (let i = 0; i < Math.max(BP.n, BASE_BAND.length); i++) {
+      const b = bands[BASE_BAND[Math.min(i, BASE_BAND.length - 1)]], v = r => (BP[r] || [])[Math.min(i + 1, (BP[r] || []).length) - 1] || 0;
+      const h = b && b.I ? baseHours(BP, i + 1, b.I) : null;
+      row([cap1(NTH[i] || `${i + 1}th`), ...BASE_RES.map(r => fmt(v(r))), b ? b.name : '—', h ? `${hrs(h.h)} ${h.r}` : '—', h ? (h.room ? 'yes' : 'no') : '—']);
+    }
+    L.push('');
+    for (let i = 0; i < BASE_BAND.length; i++) {
+      const b = bands[BASE_BAND[i]];
+      if (!b || !b.I) { L.push(`- ${ok(false)} The ${NTH[i]} base: no figures for its size`); continue; }
+      const h = baseHours(BP, i + 1, b.I);
+      L.push(`- ${ok(h.h <= BASE_HOURS && h.room)} The ${NTH[i]} base: at most ${BASE_HOURS} h of ${/^[AEIOU]/.test(b.name) ? 'an' : 'a'} ${b.name} nation's income and fits its room: ${hrs(h.h)} (${h.r || 'nothing'})${h.room ? '' : ', more than its room'}`);
+    }
+    L.push('');
+  }
+
+  L.push(`## ${BP.n ? 8 : 7}. For the owner to review`, '',
     '- [ ] The five sizes and the income model are a fair picture of the game today.',
     '- [ ] The targets in section 5, and the first prices for tanks and small arms, tiers I–III.',
-    '- [ ] Gold as the brake on tier III, and when the computer trader of idea 490 should come.', '');
+    '- [ ] Gold as the brake on tier III, and when the computer trader of idea 490 should come.',
+    ...(BP.n ? ['- [ ] The price of founding a military base in section 7, and its target of half a day.'] : []), '');
   return L.join('\n');
 }
 

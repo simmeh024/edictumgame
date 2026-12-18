@@ -10,7 +10,7 @@
      caForces/{uid}               the army: its divisions and their slots (1b-05 fills it), {v, t, reg, …}
      caForces/{uid}/{kind}/{id}   the rest of a nation's forces, one collection a kind (FORCE_KINDS): designs (des) and
                                   marches (mar) today; the Defence Plan, charges, decoys and side rooms as their parts come
-     caPublic/{uid}               the public summary: {v, t, reg, bases: [{id, hex, lv, air?, sea?}], title?}
+     caPublic/{uid}               the public summary: {v, t, reg, bases: [{id, hex, lv, nm?, air?, sea?}], title?}
    The rules (firestore.rules): caForces and every collection under it are read by their own nation alone; caPublic by
    anyone; no client writes either.
 
@@ -29,8 +29,9 @@ import { caCfgLoad } from './ca-config.js';
 export const CA_FORCES = 'caForces';
 export const CA_PUBLIC = 'caPublic';
 export const FORCES_PART = 'ca1';
-/* the private collections under caForces/{uid}: a kind is added, never renamed (its key is in every path) */
-export const FORCE_KINDS = Object.freeze({ des: 'designs', mar: 'marches' });
+/* the private collections under caForces/{uid}: a kind is added, never renamed (its key is in every path). bas: the
+   nation's military bases, one document each (functions/ca-bases.js, #797) */
+export const FORCE_KINDS = Object.freeze({ des: 'designs', mar: 'marches', bas: 'bases' });
 /* the Military Power titles, lowest first. They are the same for everyone, so rankings compare like with like
    (decision 20): never per region, never from the config. Their thresholds are the config's power.titles */
 export const CA_TITLES = Object.freeze([
@@ -64,10 +65,14 @@ export function titleOf(power, at) {
 }
 export const titleName = k => (CA_TITLES.find(t => t.k === k) || { n: '' }).n;
 
-/* one base as everyone sees it: where it is, its level, any airstrip or naval base. Nothing of what is in it */
+/* a base's name, as its kind and word make it (functions/ca-bases.js baseName): Fort Ardent */
+const BASE_NM = /^[A-Z][A-Za-z]*( [A-Z][A-Za-z]*){1,2}$/;
+/* one base as everyone sees it: where it is, its level, its name (#797), any airstrip or naval base. Nothing of what is
+   in it */
 function baseOf(b) {
   if (!b || typeof b !== 'object' || !idOk(b.id) || !Number.isInteger(b.hex) || b.hex < 0 || !Number.isInteger(b.lv) || b.lv < 1 || b.lv > 99) return null;
-  return { id: b.id, hex: b.hex, lv: b.lv, ...(b.air === true ? { air: true } : {}), ...(b.sea === true ? { sea: true } : {}) };
+  return { id: b.id, hex: b.hex, lv: b.lv, ...(typeof b.nm === 'string' && b.nm.length <= 40 && BASE_NM.test(b.nm) ? { nm: b.nm } : {}),
+    ...(b.air === true ? { air: true } : {}), ...(b.sea === true ? { sea: true } : {}) };
 }
 /* the writer: what a view may hold of a nation's forces, from what the server knows (src: {bases, power, …}). Only the
    view's fields are made, each from its own rule: nothing else of src is ever copied */
@@ -79,7 +84,8 @@ export function viewOf(level, src, { titles } = {}) {
     const seen = new Set();
     out.bases = (Array.isArray(s.bases) ? s.bases : []).map(baseOf).filter(b => b && !seen.has(b.id) && seen.add(b.id)).slice(0, MAX_BASES);
   }
-  if (V.fields.includes('title')) { const t = titleOf(s.power, titles); if (t) out.title = t; }
+  /* the title from the index; or, written again without one (a base founded, #797), the title it had */
+  if (V.fields.includes('title')) { const t = titleOf(s.power, titles) || (s.power === undefined && titleName(s.title) ? s.title : ''); if (t) out.title = t; }
   return out;
 }
 

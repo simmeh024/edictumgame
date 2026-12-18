@@ -20,7 +20,7 @@ const plain = v => JSON.parse(JSON.stringify(v)); // the game's numbers come fro
 test('the sheet is current: written from the figures, the config and the game as they are now', () => {
   const r = build({ check: true, source });
   assert.ok(r.current, 'docs/ca-economy.md is not current: run node tools/ca-economy.mjs');
-  for (const h of ['## 1. Five typical nations', '## 2. What each banks a day', '## 3. The prices', '## 4. A batch in hours of income', '## 5. The reasoning, and its checks', '## 6. Gold in each region', '## 7. For the owner to review'])
+  for (const h of ['## 1. Five typical nations', '## 2. What each banks a day', '## 3. The prices', '## 4. A batch in hours of income', '## 5. The reasoning, and its checks', '## 6. Gold in each region', '## 7. Founding a military base', '## 8. For the owner to review'])
     assert.ok(r.text.includes(h), h);
 });
 

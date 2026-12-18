@@ -65,7 +65,7 @@ test('every place the Assembly names a player nation carries its badge right aft
   for (const [name, re, what] of at) assert.match(fn(name), re, what);
   assert.match(html, /\nasmWho=\(f=>function\(id\)\{const h=f\.apply\(this,arguments\);[^\n]*shopBadge\(x\.n,1\)/, 'asmWho adds the badge to a proposer, or a nation commended or condemned');
   /* the computer nations' list at the vote stays bare */
-  assert.match(fn('asmVoteCard'), /np\.map\(r=>`<li>\$\{asmFlag\(r\.n\)\}<span class="asm-vn">\$\{nationLink\(r\.id,r\.n\.name,false\)\}<\/span>/);
+  assert.match(fn('asmVoteCard'), /np\.map\(r=>`<li data-seat="\$\{esc\(r\.id\)\}">\$\{asmFlag\(r\.n\)\}<span class="asm-vn">\$\{nationLink\(r\.id,r\.n\.name,false\)\}<\/span>/);
 });
 
 test('a treaty’s and a border agreement’s other side carries its badge; a computer nation its Computer chip', () => {

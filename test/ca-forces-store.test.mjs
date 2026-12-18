@@ -53,7 +53,7 @@ test('the summary the server writes: bases and the title, no division data; writ
   assert.deepEqual({ ...d, t: 0 }, { v: 1, t: 0, reg: 'forbidden', bases: [{ id: 'b1', hex: 412, lv: 3, air: true }, { id: 'b2', hex: 98, lv: 1, sea: true }], title: 'regional' });
   assert.ok(Math.abs(d.t - Date.now()) < 60000, 'the server’s time');
   for (const w of ['divisions', 'd1', 'slots', 'strength', 'garrison', 'designs', 'marches', '812', '5000'])
-    assert.ok(!JSON.stringify(d).includes(w), 'no ' + w);
+    assert.ok(!JSON.stringify({ ...d, t: 0 }).includes(w), 'no ' + w); /* not the server's time: 1797620812345 holds 812 */
   /* a base lost and a title dropped: the old ones do not linger */
   await F.publicWrite(db, { uid: 'frcA', reg: 'forbidden', src: { bases: [SRC.bases[1]], power: 50 }, titles: AT });
   assert.deepEqual((await db.doc('caPublic/frcA').get()).get('bases'), [{ id: 'b2', hex: 98, lv: 1, sea: true }]);
