@@ -18,7 +18,8 @@ const game=gameSource();
 const upto=(start,end)=>{const a=game.indexOf(start);assert(a>0,`the game still has ${start}`);const b=game.indexOf(end,a);assert(b>a,`${end} still follows ${start}`);return game.slice(a,b);};
 const slice=(start,end)=>{const a=game.indexOf(start);assert(a>0,`the game still has ${start}`);const b=game.indexOf(end,a);assert(b>a,`${start} still ends with ${end}`);return game.slice(a,b+end.length);};
 const P=CATALOGUE.products;
-const SALE_ON=Date.parse('2026-12-05T12:00:00Z'),SALE_OFF=Date.parse('2026-12-20T12:00:00Z');
+/* during the catalogue's sale (the Founder's Package, 17 to 26 December 2026), and after it */
+const SALE_ON=Date.parse('2026-12-20T12:00:00Z'),SALE_OFF=Date.parse('2026-12-28T12:00:00Z');
 const ORDER=Object.keys(P);
 
 /* the page's basket functions, with the Shop's state as a stub: what the player could still buy is `sells` */
