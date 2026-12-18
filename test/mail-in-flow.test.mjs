@@ -245,6 +245,40 @@ test('with nothing saved, the full-access key reads the webhook’s secret from 
   }
 });
 
+test('Google Cloud\'s [Act Now] notice to management@ is marked for the staff; a lookalike is an ordinary email', async () => {
+  const g = 'cloudplatform-noreply@google.com', to = ['management@edictumgame.com'];
+  /* Google's mail is automatic: management@ files it all the same; bounces still go */
+  const notice = email({ from: g, fromHeader: 'Google Cloud <' + g + '>', to, subject: '[Act Now] Update Cloud SQL clients before 8 January 2027',
+    text: 'Hello Google Cloud customer,\nA security fix needs your action.', headers: { 'auto-submitted': 'auto-generated', precedence: 'bulk' } });
+  const r = await deliver(notice);
+  assert.equal(r.status, 200); assert.equal(r.how, 'new');
+  const t = await ticket(r.id);
+  assert.equal(t.box, 'management'); assert.equal(t.topic, 'management'); assert.equal(t.act, true);
+  assert.equal(t.subj, '[Act Now] Update Cloud SQL clients before 8 January 2027');
+  const plain = await deliver(email({ from: g, to, subject: 'Google Cloud is updating how we communicate security fixes', text: 'For your information.', headers: { 'list-unsubscribe': '<https://x>' } }));
+  assert.equal(plain.how, 'new', 'an ordinary notice to management@ is filed too');
+  assert.equal((await ticket(plain.id)).act, undefined, 'but not marked');
+  assert.equal((await deliver(email({ from: 'mailer-daemon@mx.example.com', to, subject: '[Act Now] Undelivered', text: 'x' }))).how, 'drop', 'a bounce is not');
+  /* anyone may write [Act Now]: only Google, vouched for by its domain, is marked */
+  for (const o of [{ from: 'ops@example.com' }, { from: g, auth: { spf: 'fail', dkim: 'fail', dmarc: 'fail' } }, { from: 'alerts@google.com.example.net' }]) {
+    const x = await deliver(email({ ...o, to, subject: '[Act Now] Verify your account here', text: 'Click the link.' }));
+    assert.equal(x.how, 'new'); assert.equal((await ticket(x.id)).act, undefined, o.from + ' is not marked');
+  }
+  const sup = await deliver(email({ from: g, to: ['support@edictumgame.com'], subject: '[Act Now] x', text: 'x' }));
+  assert.equal(sup.how, 'new'); assert.equal((await ticket(sup.id)).act, undefined, 'only management@ marks it');
+  /* a notice is never lost to the daily limits */
+  await db.doc('mailIn/s_' + crypto.createHash('sha256').update(g).digest('hex')).set({ d: Math.floor(Date.now() / 86400000), n: 99 });
+  assert.equal((await deliver(email({ from: g, to, subject: 'Another ordinary notice', text: 'x' }))).why, 'limit', 'an ordinary one waits for tomorrow');
+  const late = await deliver(email({ from: g, to, subject: '[Act Now] Rotate service account keys', text: 'x' }));
+  assert.equal(late.how, 'new'); assert.equal((await ticket(late.id)).act, true, 'an Act Now notice is filed anyway');
+  /* a moderator reads the notices; the admin marks one handled */
+  const mod = await account({ mod: true });
+  await assert.rejects(call(mod, { op: 'moderate', action: 'support_close', target: r.id, reply: '', reason: 'x' }), e => e.status === 'PERMISSION_DENIED');
+  await call(admin, { op: 'moderate', action: 'support_close', target: r.id, reply: '', reason: 'Closed support ticket without an answer' });
+  assert.equal((await ticket(r.id)).st, 'closed');
+  assert.equal((await outbox(g)).length, 0, 'nothing is sent to Google\'s no-reply address');
+});
+
 test('without the set-up the webhook says so, and nobody but an admin reaches the inbox', async () => {
   const pl = await account(null);
   await assert.rejects(call(pl, { op: 'mailIn' }), e => e.status === 'PERMISSION_DENIED');

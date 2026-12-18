@@ -1,0 +1,39 @@
+/* Act Now: Google Cloud's security notices, in bright red for admins and moderators (2026-12-17-act-now.js) */
+:root{--act:#d40000;--act-bg:#e00000}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--act:#ff6b6b}}
+:root[data-theme="dark"]{--act:#ff6b6b}
+.act-ico{display:inline-flex;align-items:center;justify-content:center;flex:none;padding:.12em .32em;border-radius:4px;background:var(--act-bg);color:#fff;font:800 .92em/1.1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:-.04em;vertical-align:.06em}
+.chip.act-chip{border-color:var(--act-bg);background:var(--act-bg);color:#fff;font-weight:700}
+.chip.act-chip-done{border-color:var(--act);color:var(--act)}
+
+/* the banner at the top of the portal's pages */
+.act-banner{display:flex;align-items:center;gap:12px;margin:0 0 18px;padding:12px 14px;border-radius:10px;background:var(--act-bg);color:#fff;box-shadow:0 2px 10px color-mix(in srgb,var(--act-bg) 35%,transparent)}
+.act-banner .act-ico{background:#fff;color:var(--act-bg);font-size:1.15em}
+.act-b-x{flex:1;min-width:0}
+.act-b-x p{margin:0;color:#fff}
+.act-b-s{font-size:.92em;opacity:.95;overflow-wrap:anywhere}
+.act-banner .btn.act-b-go{background:#fff;color:var(--act-bg);border-color:#fff;font-weight:700;flex:none}
+.act-banner .btn.act-b-go:hover{background:#ffe9e9}
+
+/* the notices in the Inbox */
+.act-sec{margin:0 0 22px}
+.act-sec-h{display:flex;align-items:center;gap:8px;color:var(--act)}
+.adm-rep.act-card{border:2px solid var(--act-bg);border-left-width:6px;background:color-mix(in srgb,var(--act-bg) 8%,transparent)}
+.adm-rep.act-card.act-done{border-width:1px 1px 1px 4px;border-color:color-mix(in srgb,var(--act) 55%,transparent);background:none}
+.act-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 4px}
+.act-h .admi-subj{color:var(--act)}
+.act-done .act-h .admi-subj{color:inherit}
+.act-from{margin:0 0 8px;font-size:.9em;color:var(--ink-3,#666)}
+.btn.act-handled{background:var(--act-bg);border-color:var(--act-bg);color:#fff}
+
+/* the menu and the game's header button */
+.adm-nav-row.act-row .adm-nav-l{color:var(--act);font-weight:700}
+.adm-nav-row.act-row a[aria-current="page"] .adm-nav-l{color:inherit}
+.act-ico.act-nav{margin-left:6px;font-size:.78em}
+.adm-pill.act-on{background:var(--act-bg);border-color:var(--act-bg);color:#fff}
+.adm-pill .act-mk{margin-left:5px}
+.adm-pill .act-mk .act-ico{background:#fff;color:var(--act-bg);font-size:.85em;padding:.05em .25em}
+
+/* Needs attention */
+.adm-tri li.act-row{border-left:6px solid var(--act-bg);background:color-mix(in srgb,var(--act-bg) 8%,transparent)}
+.adm-tri li.act-row .adm-tri-h b{color:var(--act)}

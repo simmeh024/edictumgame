@@ -114,6 +114,22 @@ test('a moderator\'s queue is the reports and the ambassadors notes', () => {
   ctx.S.isOwner = true;
 });
 
+test('an Act Now security notice heads Needs attention, for admins and moderators, and is not listed twice', () => {
+  const notice = { id: 'mact1', act: true, box: 'management', subj: '[Act Now] Update your nodes', email: 'cloudplatform-noreply@google.com', st: 'open', t: now - 3600000, lt: now - 3600000 };
+  ctx.actOpen = () => [notice];
+  ctx.ADMH.d = { open: [], mail: [notice, { id: 'm1', box: 'support', subj: 'Help', email: 'ana@example.org', st: 'open', lt: now - 50 * 3600000 }] };
+  let rows = triRows();
+  assert.equal(rows[0].k, 'actnow', 'above everything, the oldest email included');
+  assert.equal(rows[0].ti, '[Act Now] Update your nodes'); assert.match(rows[0].x, /cloudplatform-noreply@google\.com/);
+  assert.equal(rows.filter(r => r.id === 'mact1').length, 1, 'not listed again as an ordinary email');
+  ctx.S.isOwner = false;
+  rows = triRows();
+  assert.equal(rows[0].k, 'actnow', 'a moderator sees it too');
+  ctx.S.isOwner = true;
+  delete ctx.actOpen;
+  assert.ok(!triRows().some(r => r.k === 'actnow'), 'nothing when none is open');
+});
+
 test('a ban\'s term reads as words', () => {
   assert.equal(admDaysWord(0), '', 'a ban until it is lifted says nothing extra');
   assert.equal(admDaysWord(1), ' for a day');
@@ -157,7 +173,8 @@ test('the admin menu: ten groups by job, every page of the portal in one of them
   const mods = new Set([...quoted(grab(/const MOD_VIEWS=\[[^\]]*\]/, 'MOD_VIEWS')), ...[...html.matchAll(/MOD_VIEWS\.push\(([^)]*)\)/g)].flatMap(m => quoted(m[1]))]);
   const forMods = nav.flatMap(G => G.items.filter(it => it[4] === 'm').map(it => it[0]));
   assert.deepEqual(forMods.filter(v => !mods.has(v)), [], 'moderators are shown only pages they may open');
-  assert.deepEqual(forMods, ['admin-triage', 'admin-reports', 'admin-chat', 'admin-flagup', 'admin-ambnotes', 'admin-council']);
+  /* the Inbox for Google Cloud's Act Now security notices alone (2026-12-17-act-now.js) */
+  assert.deepEqual(forMods, ['admin-triage', 'admin-reports', 'admin-chat', 'admin-flagup', 'admin-inbox', 'admin-ambnotes', 'admin-council']);
   assert.deepEqual([...new Set(nav.flatMap(G => G.items.filter(it => it[4] === 'd').map(it => it[0])))], ['admin-bugs']);
   /* every page answers to some words in the search box */
   const words = grab(/const ADM_NAV_WORDS=\{[\s\S]*?\};/, 'ADM_NAV_WORDS');

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { svixSign, svixVerify, mimeWords, addrOf, nameOf, addrsOf, boxOf, autoWhy, htmlText, stripQuoted, bodyOf, refOf, newRef, msgIds, baseSubject,
-  privacyDue, replyMail, MAIL_IN, BOX, MAIL_IN_PATH } from '../functions/mail-in.js';
+  privacyDue, replyMail, MAIL_IN, BOX, MAIL_IN_PATH, actNowOf, ACT_NOW } from '../functions/mail-in.js';
 
 const SECRET = 'whsec_' + Buffer.from('a test signing secret, 32 bytes!').toString('base64');
 
@@ -44,8 +44,35 @@ test('the box is privacy before support, by the name before the @, on our domain
   assert.equal(boxOf(['herald@edictumgame.com']), '');
   assert.equal(boxOf(['support@elsewhere.com']), '');
   assert.equal(boxOf([]), '');
-  assert.deepEqual(Object.keys(BOX), ['support', 'privacy']);
+  assert.deepEqual(Object.keys(BOX), ['support', 'privacy', 'management']);
   assert.match(BOX.privacy.from, /^Edictum Privacy <privacy@edictumgame\.com>$/);
+  assert.match(BOX.management.from, /^Edictum Management <management@edictumgame\.com>$/);
+});
+
+test('management@ is a box of its own, after privacy and before support', () => {
+  assert.equal(boxOf(['management@edictumgame.com']), 'management');
+  assert.equal(boxOf(['Edictum <Management@EdictumGame.com>']), 'management');
+  assert.equal(boxOf(['support@edictumgame.com', 'management@edictumgame.com']), 'management');
+  assert.equal(boxOf(['management@edictumgame.com', 'support@edictumgame.com']), 'management');
+  assert.equal(boxOf(['management@edictumgame.com', 'privacy@edictumgame.com']), 'privacy');
+  assert.equal(boxOf(['management+gcp@k3j2h.resend.app']), 'management');
+  assert.equal(boxOf(['management@elsewhere.com']), '');
+});
+
+test('an Act Now notice is Google’s, to management@, marked in the subject, and vouched for by its domain', () => {
+  const pass = { spf: 'pass', dkim: 'pass', dmarc: 'pass' }, g = 'cloudplatform-noreply@google.com';
+  assert.equal(actNowOf('management', g, '[Act Now] Update GKE node pools before 8 January', pass), true);
+  assert.equal(actNowOf('management', g, 'Fwd: [act now] Cloud SQL TLS change', pass), true, 'anywhere in the subject, any capitals');
+  assert.equal(actNowOf('management', 'alerts@cloud.google.com', '[Act Now] x', pass), true, 'a Google subdomain');
+  assert.equal(actNowOf('management', g, 'Google Cloud is updating how we communicate security fixes', pass), false, 'no mark: an ordinary notice');
+  assert.equal(actNowOf('support', g, '[Act Now] x', pass), false, 'to another box');
+  assert.equal(actNowOf('management', 'ops@example.com', '[Act Now] x', pass), false, 'not from Google');
+  assert.equal(actNowOf('management', 'x@notgoogle.com', '[Act Now] x', pass), false, 'a lookalike domain');
+  assert.equal(actNowOf('management', 'x@google.com.evil.io', '[Act Now] x', pass), false);
+  assert.equal(actNowOf('management', g, '[Act Now] x', { ...pass, dmarc: 'fail' }), false, 'forged');
+  assert.equal(actNowOf('management', g, '[Act Now] x', { ...pass, dmarc: 'gray' }), false, 'not vouched for');
+  assert.equal(actNowOf('management', g, '[Act Now] x', null), false, 'no verdict at all');
+  assert.deepEqual(ACT_NOW.from, ['google.com']);
 });
 
 test('automatic mail gets no ticket: auto-replies, bounces, lists, our own domain', () => {
