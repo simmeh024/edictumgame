@@ -552,7 +552,7 @@ p.pty-was{margin:4px 0 0}
 .al-web{margin:4px 0 16px}.al-web svg{display:block;width:100%;height:auto;max-height:440px}
 .al-web-e{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .al-web-e.pact{stroke:var(--up);stroke-width:3.5}.al-web-e.pend{stroke:var(--up);stroke-width:2;stroke-dasharray:6 5}
-.al-web-e.rival{stroke:var(--down);stroke-width:2.2}.al-web-e.rival.both{stroke-width:3}.al-web-e.far{opacity:.36}
+.al-web-e.rival{stroke:var(--down);stroke-width:2.2}.al-web-e.rival.both{stroke-width:3}.al-web-e.notmine{opacity:.36}
 .al-web-n{cursor:pointer}.al-web-n.me{cursor:default}.al-web-n:focus{outline:none}
 .al-web-n:focus-visible circle:first-of-type,.al-web-n:hover circle:first-of-type{stroke:var(--ink);stroke-width:2.5}
 .al-web-n.me circle:first-of-type{stroke:var(--ink);stroke-width:2}
