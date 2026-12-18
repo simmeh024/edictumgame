@@ -44,7 +44,7 @@ const ADM_NAV=[
     ['admin-hidden','Hidden nations'],
     ['admin-bans','Banned players']]},
   {g:'support',l:'Support',items:[
-    ['admin-inbox','Inbox',()=>admiNeeds(ADMH.d)],
+    ['admin-inbox','Inbox',()=>admNavAll()?admiNeeds(ADMH.d):actOpen().length,'','m'],
     ['admin-help','Help queries',()=>ADMH.d?admhNeeds(ADMH.d):ADM.d&&ADM.d.help],
     ['admin-bugs','Bug reports',()=>dkNavCount(),'also','d'],
     ['admin-mentors','Mentors',()=>mtaWaiting()],
@@ -93,7 +93,7 @@ const ADM_NAV_WORDS={
   'admin-sus':'suspicious cheating cheat anti-cheat referee',
   'admin-hidden':'hidden hide nations renamed',
   'admin-bans':'banned bans ban blocked',
-  'admin-inbox':'inbox email mail support privacy',
+  'admin-inbox':'inbox email mail support privacy management act now security google',
   'admin-help':'help queries questions support tickets',
   'admin-mentors':'mentors mentor desk applications',
   'admin-ambnotes':'ambassadors ambassador notes passed',

@@ -24,8 +24,9 @@ rules_version = '2';
 //   support/{id}             a player's support ticket, {by, topic, x, t, st, name?, reg?, email?}: the player
 //                            creates it; the conversation after that {m, w, pc, lt} and closing it {ct, rby, exp}
 //                            are written only by functions/support.js (an older answer may be in reply). An email to
-//                            support@ or privacy@ is a ticket too, {src: 'mail', box, email, subj, …} with no `by`,
-//                            written only by functions/mail-in.js, so only admins read it
+//                            support@, privacy@ or management@ is a ticket too, {src: 'mail', box, email, subj, …}
+//                            with no `by`, written only by functions/mail-in.js, so only admins read it; moderators
+//                            read an Act Now security notice too (act: true, a Google notice to management@)
 //   slimits/{uid}            {s}: the time of the player's last support ticket, which paces them
 //   bugs/{id}                a player's bug report, {by, ti, x, where, often, env, t, st, name?, reg?, img?}, and
 //                            an admin's verdict {st, note, ut, uby}; bugImg/{id} its screenshot, blimits/{uid} {b}
@@ -1139,6 +1140,8 @@ service cloud.firestore {
       allow create: if frIn() && (signedIn() && validTicket(request.resource.data)
         && getAfter(/databases/$(database)/documents/slimits/$(request.auth.uid)).data.s == request.time);
       allow read, delete: if frIn() && (isAdmin() || (signedIn() && resource.data.by == request.auth.uid));
+      // an Act Now security notice (functions/mail-in.js, act): the moderators see it in red in the portal too
+      allow read: if frIn() && (isMod() && resource.data.act == true);
       allow update: if frIn() && (isAdmin() && resource.data.st == 'open'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'reply', 'ct', 'rby', 'exp'])
         && request.resource.data.st == 'closed' && request.resource.data.ct == request.time

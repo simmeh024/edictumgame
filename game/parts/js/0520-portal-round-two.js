@@ -125,7 +125,7 @@ document.addEventListener('keydown',e=>{
 
 /* ── what needs attention: every queue in the portal as one list, oldest first ── */
 const TRI={at:0,busy:false};
-const TRI_SRC={report:['Report','admin-reports'],ambnote:['Ambassador’s note','admin-ambnotes'],help:['Help query','admin-help'],mail:['Email','admin-inbox'],privacy:['Privacy request','admin-inbox'],bug:['Bug report','admin-bugs'],alert:['Alert','admin-watch'],sus:['Suspicious','admin-sus']};
+const TRI_SRC={actnow:['Act Now','admin-inbox'],report:['Report','admin-reports'],ambnote:['Ambassador’s note','admin-ambnotes'],help:['Help query','admin-help'],mail:['Email','admin-inbox'],privacy:['Privacy request','admin-inbox'],bug:['Bug report','admin-bugs'],alert:['Alert','admin-watch'],sus:['Suspicious','admin-sus']};
 function triLoad(force){
   TRI.busy=true;
   admLoad(force);
@@ -143,12 +143,14 @@ function triRows(){
     ti:nt.name||(ABN_KIND[nt.kind]||'A note from an ambassador'),x:`${ABN_KIND[nt.kind]||'Note'} · from ${nt.nm||'an ambassador'} · ${String(nt.x||'').slice(0,120)}`});
   if(S.isOwner&&!modPreview()){
     for(const t of ((ADMH.d&&ADMH.d.open)||[]).filter(t=>t.w!=='p'))out.push({k:'help',id:t.id,t:t.lt||t.t||now,ti:t.topic||t.tp||'A help query',x:t.nm||t.name||''});
-    for(const t of admiWaiting(ADMH.d))out.push({k:t.box==='privacy'?'privacy':'mail',id:t.id,t:t.lt||t.t||now,ti:t.subj||'(no subject)',x:(t.name?t.name+' · ':'')+t.email});
+    for(const t of admiWaiting(ADMH.d).filter(t=>!t.act))out.push({k:t.box==='privacy'?'privacy':'mail',id:t.id,t:t.lt||t.t||now,ti:t.subj||'(no subject)',x:(t.name?t.name+' · ':'')+t.email});
     for(const b of (BGA.list||[]).filter(b=>b.st==='new'))out.push({k:'bug',id:b.id,t:b.t||now,ti:b.ti||'A bug report',x:b.nm||b.name||''});
     for(const a of ((AW.a&&AW.a.alerts)||[]).filter(a=>!a.seen))out.push({k:'alert',id:a.id,t:a.t||now,ti:a.ti||'An alert',x:a.x||''});
   }
   out.sort((a,b)=>(a.t||0)-(b.t||0));
-  return out;
+  /* Google Cloud's Act Now security notices (2026-12-17-act-now.js) go above everything, for admins and moderators */
+  const act=typeof actOpen==='function'?actOpen().map(t=>({k:'actnow',id:t.id,t:t.t||now,ti:t.subj||'(no subject)',x:'A security fix to make, from '+t.email})):[];
+  return act.concat(out);
 }
 function triOpen(r){const to=(TRI_SRC[r.k]||[])[1];if(to)go(to);}
 function adminTriageView(){
@@ -156,14 +158,14 @@ function adminTriageView(){
   if(!TRI.at)setTimeout(()=>triLoad(false),0);
   if(ADMR.pick>=rows.length)ADMR.pick=Math.max(0,rows.length-1);
   const waiting=S.isOwner&&!modPreview()&&(!ADMH.d||BGA.list==null||!AW.a);
-  const row=(r,i)=>`<li class="${i===ADMR.pick?'cur ':''}${now-r.t>DAY?'old':''}">
-    <p class="adm-tri-h"><span class="chip">${esc((TRI_SRC[r.k]||['Waiting'])[0])}</span> <b>${esc(String(r.ti).slice(0,120))}</b>
+  const row=(r,i)=>`<li class="${i===ADMR.pick?'cur ':''}${r.k==='actnow'?'act-row ':''}${now-r.t>DAY?'old':''}">
+    <p class="adm-tri-h">${r.k==='actnow'?'<span class="act-ico" aria-hidden="true">[!]</span> ':''}<span class="chip${r.k==='actnow'?' act-chip':''}">${esc((TRI_SRC[r.k]||['Waiting'])[0])}</span> <b>${esc(String(r.ti).slice(0,120))}</b>
       <span class="adm-tri-age">waiting ${esc(rel(r.t))}</span></p>
     ${r.x?`<p class="hint">${esc(String(r.x).slice(0,200))}</p>`:''}
     <div class="row"><button class="btn small" data-act="adm-tri-open" data-k="${esc(r.k)}">Open ${esc(String((TRI_SRC[r.k]||['it'])[0]).toLowerCase())}</button>${r.k==='report'?`<button class="btn ghost small" data-act="admin-inspect" data-id="${esc(r.id)}">Inspect player</button>`:''}</div></li>`;
   return admShell('admin-triage',`
     <p class="eyebrow">Admin portal</p><h1 class="display">Needs attention</h1>
-    <p class="lede">Everything waiting on the staff in one list, the longest-waiting first: reports${S.isOwner&&!modPreview()?', help queries, emails to support@ and privacy@, bug reports and alerts':''}. A row older than a day is marked.</p>
+    <p class="lede">Everything waiting on the staff in one list, the longest-waiting first: reports${S.isOwner&&!modPreview()?', help queries, emails to the Inbox, bug reports and alerts':''}. Google Cloud’s Act Now security notices come above everything, in red. A row older than a day is marked.</p>
     ${rows.length?admKeysHint('triage'):''}
     ${!rows.length&&waiting?admSkel(5):''}
     ${rows.length?`<ul class="adm-tri">${rows.map(row).join('')}</ul>`:waiting?'':'<p class="hint">Nothing is waiting. The queues are empty.</p>'}

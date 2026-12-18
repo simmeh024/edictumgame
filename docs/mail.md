@@ -113,12 +113,50 @@ priority 9), the webhook, and the Letters by post key has full access, so step 4
 Until step 4 is done, the Inbox page says *Not receiving mail yet*, and mail waits at Resend; replies to players' tickets are emailed
 either way (they use the sending key from Letters by post). Every received email counts toward Resend's monthly quota.
 
+## management@ and Google Cloud's Act Now notices (17 December 2026)
+
+Email to **management@edictumgame.com** opens a ticket on the same Inbox page, under its own filter (management@), and
+the team's reply goes out from "Edictum Management". The address is for notices services send the team, which are all
+automatic, so the filters for automatic mail and mailing lists do not apply there; bounces and our own mail are still
+left out.
+
+Google Cloud sends the security fixes the team must act on (a change to code, configuration or a workflow before Google
+applies the fix, usually 21 days later) only to the project's **Security Essential Contacts**, with **[Act Now]** in
+the subject. When such an email reaches management@ from a Google address, and Resend's receiving server saw Google's
+domain vouch for it (DMARC pass), the ticket is marked Act Now (`act: true`):
+
+- Admins **and moderators** see it in bright red with a **[!]**: a banner at the top of every page of the admin portal,
+  a [!] on the Admin or Mod button in the game's header, a [!] beside Inbox and Needs attention in the menu, the top
+  of Needs attention, and the top of the Inbox. A moderator may open the Inbox for these notices alone, read-only
+  (`firestore.rules` lets moderators read tickets with `act: true` and no other email).
+- It is never dropped by the daily limits.
+- There is no reply box (Google writes from a no-reply address). An admin presses **Mark as handled** once the change
+  is made; it then sits under Recently closed. Delete offers no block, which would stop the next notice.
+
+Anyone can write [Act Now] in a subject. From another sender, or without DMARC's pass, the email is an ordinary
+management@ ticket, seen by admins only and not in red, so a forged notice never reaches the moderators as urgent.
+Which senders count is `ACT_NOW.from` in `functions/mail-in.js` (google.com and its subdomains).
+
+### Owner setup (once)
+
+Nothing changes at Namecheap or Resend: Resend already takes all mail for edictumgame.com (way A above), so
+management@ arrives as soon as this change is live.
+
+1. Google Cloud console, the project (or the organization) › **IAM & Admin › Essential Contacts** › **Add contact**.
+2. Email `management@edictumgame.com`, notification category **Security** (add Technical and Suspension too if the team
+   should see those notices in the Inbox). Save.
+3. Keep your own address as a Security contact as well: then every Act Now notice reaches you personally and the
+   game's Inbox.
+
+A real notice cannot be summoned on demand. To see the page, `npm run test:e2e` files one in the emulators; an email
+you send yourself with [Act Now] in the subject lands as an ordinary management@ ticket, as it should.
+
 ## Tests
 
 ```bash
 npm run test:mail        # callable + job against the emulators
 npm run test:mail-e2e    # the Settings card and a ping, in the browser
-node --test test/mail-in.test.mjs   # support inbox: signatures, parsing, threading, the reply (in npm run test:fx)
+node --test test/mail-in.test.mjs   # support inbox: signatures, parsing, threading, the reply, Act Now (in npm run test:fx)
 npm run test:shop-backend           # ends with test/mail-in-flow.test.mjs: webhook → ticket → reply → answer, against a stand-in for Resend
 ```
 

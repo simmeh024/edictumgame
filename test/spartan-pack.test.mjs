@@ -28,15 +28,13 @@ test('the catalogue: €1.49 once, giftable, thirty pieces, and no window of its
   for (const [p, Q] of Object.entries(C)) if (p !== 'sparpack') for (const id of Q.grants || []) assert.ok(!P.grants.includes(id), id + ' is new, not ' + p + '’s');
 });
 
-test('half price for its first week, and for no other product', () => {
+/* its half-price first week (3 to 9 December, UTC) is over: the catalogue's sale has since moved on (the Founder's
+   Package, 17 to 26 December, test/shop-sale.test.mjs), so the pack is its full price again, whenever it is asked */
+test('its half-price first week is over: the pack is its full price, before, during and after that week', () => {
   const at = iso => saleOff('sparpack', Date.parse(iso));
-  assert.equal(at('2026-12-02T23:59:59Z'), 0, 'full price the day before');
-  assert.equal(at('2026-12-03T00:00:00Z'), 50, 'from 3 December, 00:00 UTC');
-  assert.equal(at('2026-12-09T23:59:59Z'), 50, 'all of 9 December');
-  assert.equal(at('2026-12-10T00:00:00Z'), 0, 'full price from the eighth day');
-  const DURING = Date.parse('2026-12-05T12:00:00Z');
-  for (const p of Object.keys(C)) if (p !== 'sparpack') assert.equal(saleOff(p, DURING), 0, p + ' is not in this sale');
-  assert.equal(Math.round(P.amount * (1 - 50 / 100)), 75, '€0.75 for the week');
+  for (const iso of ['2026-12-02T23:59:59Z', '2026-12-05T12:00:00Z', '2026-12-10T00:00:00Z', '2026-12-20T12:00:00Z'])
+    assert.equal(at(iso), 0, 'full price at ' + iso);
+  assert.ok(!CAT.sale || ![].concat(CAT.sale.products || []).includes('sparpack'), 'the catalogue’s sale is not the Spartan Pack’s');
 });
 
 test('every piece is registered with the other packs’ pieces, of its kind, from the Spartan Pack', () => {
