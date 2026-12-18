@@ -1,0 +1,8 @@
+/* joint enterprises (game/parts/js/2026-12-18-joint-enterprises.js): the line on an answer before the vote, and the
+   Ventures tab's list */
+.opt-jve{display:flex;gap:8px;align-items:flex-start;margin:6px 0 10px;font-size:13px;line-height:1.45;color:var(--ink-2);border-left:3px solid var(--accent);padding-left:9px}
+.opt-jve b{color:var(--ink)}
+.opt-jve .jve-ic{flex:none;display:inline-flex;color:var(--accent);font-weight:700;margin-top:-1px}
+.jve-i .chip{margin-left:6px;vertical-align:1px}
+.jve-i .chip.jve-running,.jve-i .chip.jve-agreed{color:var(--up);border-color:currentColor}
+.jve-i .chip.jve-declined,.jve-i .chip.jve-lapsed{color:var(--ink-3)}
