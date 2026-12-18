@@ -153,7 +153,8 @@ function atlasCut(){if(futCache.t!==S.atlasT){const D=atlasData();futCache={t:S.
 function migToggle(){if(S.mapMig==null)S.mapMig=migPref();return `<label class="mig-tog"><input type="checkbox" data-bind="migmap"${S.mapMig?' checked':''}> Show migration routes</label><div id="mig-key" aria-live="polite">${migKey()}</div>`;}
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
-  if(a==='map-desel'||a==='map-select'||a==='map-me'){S.mapSite=null;return;}
+  /* Close on a discovery shown with the land office's offer for its hex closes the offer too (VIT-VAF17) */
+  if(a==='map-desel'||a==='map-select'||a==='map-me'){if(a==='map-desel'&&S.mapSite!=null&&S.mapClaim&&SITES[S.mapSite]&&S.mapClaim.c===SITES[S.mapSite].c)S.mapClaim=null;S.mapSite=null;return;}
   if(a==='exp-send'){if(el.getAttribute('aria-disabled')==='true'){toast(el.title);return;}sendExpedition(+el.dataset.s);return;}
   if(a==='exp-report'){hearReport(+el.dataset.t||0);return;}
   if(a==='site-sug'){S.siteName=el.dataset.v;const i=document.getElementById('site-name');if(i){i.value=el.dataset.v;i.focus();}return;}
