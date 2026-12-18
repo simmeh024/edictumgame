@@ -241,7 +241,9 @@ document.addEventListener('click',e=>{
   if(!Number.isSafeInteger(c)||c<0||c>=MAP.N)return;
   if(a==='cab-found'){e.preventDefault();cabFound(c);}
   else if(a==='cab-name'){e.preventDefault();cabSelect(c).t++;if(S.view==='map'){try{updateMapPanel();}catch(err){render();}}else render();}
-  else if(a==='cab-show'){e.preventDefault();CAB.msg='';centerMain(c,NEAR_Z);S.mapSel=null;S.mapCell=c;S.mapTarget=null;S.mapClaim=null;S.mapSite=null;S.mapInspect=null;if(S.view==='map'){updateMapPanel();redrawMaps();}else go('map');}
+  /* the hex is picked again after go('map'): opening the map lets the land-credit coach (lcPick) pick a block to claim
+     for a nation that still has credits to spend, which would put the base out of the panel */
+  else if(a==='cab-show'){e.preventDefault();CAB.msg='';centerMain(c,NEAR_Z);const pick=()=>{S.mapSel=null;S.mapCell=c;S.mapTarget=null;S.mapClaim=null;S.mapSite=null;S.mapInspect=null;};pick();if(S.view!=='map'){go('map');pick();}updateMapPanel();redrawMaps();}
 });
 document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset||el.dataset.act!=='cab-kind'||!S.nation||!caHere('ca1'))return;const c=+el.dataset.c;
   if(!CAB_LAND.includes(el.value)||!Number.isSafeInteger(c))return;cabSelect(c).k=el.value;if(S.view==='map'){try{updateMapPanel();}catch(err){render();}}else render();});

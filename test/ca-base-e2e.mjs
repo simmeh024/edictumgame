@@ -148,6 +148,6 @@ await O.locator('#cab-sec').scrollIntoViewIfNeeded();
 await O.screenshot({ path: OUT + '/ca-base-cities-dark.png' });
 await O.evaluate(() => document.documentElement.removeAttribute('data-theme'));
 await O.click(`#cab-sec .cab-card [data-act="cab-show"][data-c="${site}"]`);
-check('Show on the map goes to it', await until(async () => (await view(O)) === 'map' && (await O.evaluate(() => G.S.mapCell)) === site, 10000));
+check('Show on the map goes to it', await until(async () => (await view(O)) === 'map' && (await O.evaluate(() => G.S.mapCell)) === site, 10000), JSON.stringify({ site, ...(await O.evaluate(() => ({ view: G.S.view, mapCell: G.S.mapCell, mapSel: G.S.mapSel, mapInspect: G.S.mapInspect, mapClaim: G.S.mapClaim, cabSel: G.S.cabSel, hash: location.hash }))) }));
 
 await finish();
