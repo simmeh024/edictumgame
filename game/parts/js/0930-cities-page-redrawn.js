@@ -643,7 +643,7 @@ function sgDefaults(k){
     case 'chat':return [c('#rgcs-p-h'),x('#sg-p-chat [data-rgc="set-on"]',true),x('#sg-p-chat [data-rgc="set-named"]',true),x('#sg-p-chat [data-rgc="set-world"]',true)];
     case 'privacy':return [...RCH_KINDS.map(([r])=>v('#rch-'+r,'')),x('#sg-p-privacy [data-act="sg-online"]',true),x('#sg-p-privacy [data-act="sl-rr"]',true)];
     case 'display':return [c('#sg-p-display [data-act="theme"][data-v="auto"]'),c('#cz-acc-teal'),c('#cz-l-dn-n'),c('#fmt-n-w'),c('#fmt-c-24'),c('#sv-0')];
-    case 'sound':return [x('#sg-p-sound [data-act="sg-sfx"]',true),v('#snd-vol','100'),x('#sg-p-sound [data-sgs="stamp"]',true),x('#sg-p-sound [data-sgs="dice"]',true),x('#sg-p-sound [data-sgs="letter"]',false),x('#sg-p-sound [data-sgs="mention"]',false),x('#sg-p-sound [data-snd="hap"]',true)];
+    case 'sound':return [x('#sg-p-sound [data-act="sg-sfx"]',true),v('#snd-vol','100'),x('#sg-p-sound [data-sgs="stamp"]',true),x('#sg-p-sound [data-sgs="dice"]',true),x('#sg-p-sound [data-sgs="letter"]',false),x('#sg-p-sound [data-sgs="mention"]',false),x('#sg-p-sound [data-sgs="chat"]',false),x('#sg-p-sound [data-snd="hap"]',true)];
   }return [];
 }
 function sgReset(k){const p=document.getElementById('sg-p-'+k);if(!p||!SG_RESET.has(k))return;const was=sgSnap(p);
