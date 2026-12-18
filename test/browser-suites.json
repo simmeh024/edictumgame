@@ -1376,6 +1376,14 @@
   "group": 1
  },
  {
+  "suite": "colony-union",
+  "name": "Colonies joined to the homeland",
+  "script": "test:colony-union",
+  "functions": false,
+  "fx": false,
+  "group": 2
+ },
+ {
   "suite": "landing",
   "name": "Landing parties and colonies",
   "script": "test:landing",
