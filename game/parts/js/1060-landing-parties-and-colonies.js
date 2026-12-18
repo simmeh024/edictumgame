@@ -110,7 +110,7 @@ function lndGeo(T,i){
   const x=T&&T.list[i],n=x&&x.n,cs=lndCols(n);if(!cs.length)return null;
   let m=lndGeoMemo.get(T);if(!m){m=new Map();lndGeoMemo.set(T,m);}
   const cities=(x.npc?[]:cityList(n)).filter(c=>c&&lndCell(c.c));
-  const key=i+'|'+cs.map(C=>C.id+C.c+C.ty+(C.rt||'')+(C.gw||'')).join(',')+'|'+cities.map(c=>c.id+':'+c.c).join(',');const hit=m.get(i);if(hit&&hit.key===key)return hit.v;
+  const key=i+'|'+cs.map(C=>C.id+C.c+C.ty+(C.rt||'')+(C.gw||'')+(C.dm?'D'+C.dm:'')+(C.inc?'I'+C.inc:'')+(C.rf?'R'+C.rf+':'+C.rp:'')+(C.rfx?'X'+C.rfx:'')+(C.ap?'A':'')+(C.un?'U'+C.un:'')).join(',')+'|'+cities.map(c=>c.id+':'+c.c).join(',');const hit=m.get(i);if(hit&&hit.key===key)return hit.v;
   const P=landPatches(T,i),home=P.get(x.cap),cols=[],byCell=new Map();
   const own=new Map();cs.forEach((C,k)=>{if(T.owner[C.c]!==i)return;const p=P.get(C.c);if(p!==undefined&&p!==home&&!own.has(p))own.set(p,k);});
   cs.forEach((C,k)=>{
@@ -120,7 +120,8 @@ function lndGeo(T,i){
     const set=new Set(cells),city=cities.find(ct=>set.has(ct.c))||null;
     cols.push({col:C,k,cells,joined,city,lost:!joined&&!cells.length});
   });
-  const v={home,cols,byCell};m.set(i,{key,v});return v;
+  /* P, the land's patches, for what joins a colony to the homeland besides land (colonies joined, 18 December 2026) */
+  const v={home,cols,byCell,P};m.set(i,{key,v});return v;
 }
 /* the colonies that hold land apart from the homeland, and how many more may be founded */
 function lndActive(G){return G?G.cols.filter(K=>!K.joined&&K.cells.length):[];}
@@ -479,14 +480,19 @@ function lndProvinceHome(T,mi){
   const I=seaIsles(T,mi),pid=I.id,home=I.main;if(!(home>=0))return false;
   /* tried once a page load: a save refused (a second tab, a region closed) is not tried, and said, every tick */
   const done=LND.pvHome||(LND.pvHome=new Set()),key=q=>n0.seed+':'+q.id;
-  const N=prvNatWith(T,mi,n0.prov),ids=n0.prov.l.filter(q=>{if(!lndOvs(q)||done.has(key(q)))return false;const p=N.byId.get(q.id);return !!p&&!p.dorm&&p.seat>=0&&pid.get(p.seat)===home;}).map(q=>q.id);
+  /* since 18 December 2026 also one seated in a colony made part of the homeland another way: incorporated, or joined
+     by a bridge or sea tunnel (lndHomeAt, "colonies joined to the homeland"; how: 'land', 'inc', 'link' or '') */
+  const how=c=>pid.get(c)===home?'land':typeof lndHomeAt==='function'?lndHomeAt(T,mi,c):'';
+  const N=prvNatWith(T,mi,n0.prov),ids=n0.prov.l.filter(q=>{if(!lndOvs(q)||done.has(key(q)))return false;const p=N.byId.get(q.id);return !!p&&!p.dorm&&p.seat>=0&&!!how(p.seat);}).map(q=>q.id);
   if(!ids.length)return false;for(const id of ids)done.add(n0.seed+':'+id);
   const n=clone(n0),P=n.prov,now=Date.now(),got=[];
-  for(const id of ids){const q=P.l.find(v=>v.id===id),p=N.byId.get(id),C=lndCols(n).find(x=>x.c===q.s),ct=cityList(n).find(x=>x.c===p.seat);
-    const was=q.nm;q.nm=prvNameIdea(n,p.seat,P,ct?cityLabel(n,ct):C?C.nm:'');got.push([was,q.nm]);
-    n.log.unshift({t:now,k:'lndj',a:q.nm,b:was,fx:landName(p.seat),c:p.seat});}
+  for(const id of ids){const q=P.l.find(v=>v.id===id),p=N.byId.get(id),C=lndCols(n).find(x=>x.c===q.s),ct=cityList(n).find(x=>x.c===p.seat),hw=how(p.seat);
+    const was=q.nm;q.nm=prvNameIdea(n,p.seat,P,ct?cityLabel(n,ct):C?C.nm:'');got.push([was,q.nm,hw]);
+    n.log.unshift(Object.assign({t:now,k:'lndj',a:q.nm,b:was,fx:landName(p.seat),c:p.seat},hw==='land'?{}:{d:hw}));}
   n.log=n.log.slice(0,60);commit(n);render();
-  toast(got.length===1?`${got[0][0]} is joined to your homeland by land, so it is overseas no more: it is called ${got[0][1]} now.`:`${got.length} ${prvLow(prvT2(n))} once overseas are joined to your homeland by land, and have homeland names now.`);
+  const land=got.every(g=>g[2]==='land');
+  toast(got.length===1?(land?`${got[0][0]} is joined to your homeland by land, so it is overseas no more: it is called ${got[0][1]} now.`:`${got[0][0]} is part of your homeland now, so it is overseas no more: it is called ${got[0][1]} now.`)
+    :`${got.length} ${prvLow(prvT2(n))} once overseas are ${land?'joined to your homeland by land':'part of your homeland now'}, and have homeland names now.`);
   return true;
 }
 /* landings on the player's coast that ended without a hex taken: seen off, once each (Repelled a Landing) */
@@ -718,13 +724,17 @@ mpMapToolbar=(f=>function(){
   const b=`<button class="btn${S.mpMode==='land'?'':' ghost'}" data-act="mp-mode" data-v="land" aria-pressed="${S.mpMode==='land'}">Landing parties</button>`;
   return h.replace(/(<button class="btn ghost" data-act="mp-mode" data-v="">|<\/div>$)/,m=>b+m);
 })(mpMapToolbar);
+/* a colony joined to the homeland, in words: by land, by a bridge or sea tunnel, or incorporated (K.how, 18 December
+   2026); and a Dominion's mark beside its type */
+function lndJoinWord(K){return K&&K.how==='inc'?'part of the homeland':K&&K.how==='link'?'joined to the homeland by a bridge or sea tunnel':'joined to the homeland';}
+const lndDmMark=K=>K&&K.col&&K.col.dm&&!K.joined&&!K.lost?' · <b class="lnd-dm">Dominion</b>':'';
 function lndColRow(K,now){
   const C=K.col,o=lndUpkeepOf(K),up=Object.entries(o).filter(([,v])=>v>=0.05).map(([r,v])=>fmt1(v)+' '+r).join(', ');
-  const st=K.joined?'joined to the homeland':K.lost?'lost':`${K.cells.length} ${K.cells.length===1?'hex':'hexes'}${K.city?`, with ${esc(cityLabel(S.nation,K.city))}`:', no city yet'}`;
+  const st=K.joined?lndJoinWord(K):K.lost?'lost':`${K.cells.length} ${K.cells.length===1?'hex':'hexes'}${K.city?`, with ${esc(cityLabel(S.nation,K.city))}`:', no city yet'}`;
   const warn=C.sh&&!K.joined&&!K.lost?`<span class="lnd-warn">Short of food or goods since ${esc(fmtTime(C.sh))}: ${now-C.sh<LND_RULES.short?`the colony starts to shrink in ${esc(fmtDur(C.sh+LND_RULES.short-now))}`:'it loses a hex a day'}.</span>`:'';
   const gw=C.ty==='g'&&C.gw>now?` <span class="lnd-gw">(troops arrive ${esc(fmtTime(C.gw)+dayTail(C.gw,now))})</span>`:'';
   const rt=!K.joined&&!K.lost&&!OBS?` <button type="button" class="linkish lnd-rt-b" data-act="lnd-rt" data-id="${esc(C.id)}">Change its type</button>${typeof cleBtn==='function'?' '+cleBtn(K):''}`:'';
-  return `<li class="lnd-col"><button type="button" class="linkish" data-act="lnd-see" data-c="${C.c}"><b>${esc(C.nm||'A colony')}</b></button> · ${esc(LND_TY[C.ty])}${gw} · ${st}<br><span class="hint">${esc(landName(C.c))}, ${C.d} hexes by sea${!K.joined&&!K.lost?` · keeps ${esc(up)} a day`:''}</span>${rt}${warn}</li>`;
+  return `<li class="lnd-col"><button type="button" class="linkish" data-act="lnd-see" data-c="${C.c}"><b>${esc(C.nm||'A colony')}</b></button> · ${esc(LND_TY[C.ty])}${lndDmMark(K)}${gw} · ${st}<br><span class="hint">${esc(landName(C.c))}, ${C.d} hexes by sea${!K.joined&&!K.lost?` · keeps ${esc(up)} a day`:''}</span>${rt}${warn}</li>`;
 }
 function lndVoyRow(v,now){
   const to=v.k==='h'?`a landing on ${esc(v.wn||'the enemy')} ${esc(placePhrase(v.c))}`:`${esc(v.nm||'a colony')}, ${esc(placePhrase(v.c))}${v.ab?' (an abandoned coast)':''}`;
@@ -744,6 +754,7 @@ function lndPanelHTML(T){
   if(cs.length)h+=`<ul class="lnd-list">${cs.map(K=>lndColRow(K,now)).join('')}</ul>`;
   if(S.lndRt)h+=lndRtForm(G,now);
   if(S.cleId&&typeof cleForm==='function')h+=cleForm(G,now);
+  if(S.lnuId&&typeof lnuForm==='function')h+=lnuForm(G,now);
   if(sea.length)h+=`<ul class="lnd-list">${sea.map(v=>lndVoyRow(v,now)).join('')}</ul>`;
   if(S.lndMsg)h+=`<div class="mp-alert" role="alert"><p>${esc(S.lndMsg)}</p><button class="linkish" data-act="lnd-msg-x" aria-label="Dismiss">×</button></div>`;
   const c=S.lndSel;
@@ -774,7 +785,7 @@ MAP_PANEL.push(ctx=>{
     const G=lndGeo(T,o),k=G&&G.byCell.get(ctx.cell);if(k===undefined)return '';const K=G.cols[k];
     const now=Date.now(),gw=K.col.ty==='g'&&K.col.gw>now?` Its garrison’s troops arrive ${esc(fmtTime(K.col.gw)+dayTail(K.col.gw,now))}.`:'';
     const rt=x.me&&!OBS?`<div class="row"><button type="button" class="linkish" data-act="lnd-rt" data-id="${esc(K.col.id)}">Change its type</button>${typeof cleBtn==='function'?cleBtn(K):''}</div>`:'';
-    return `<div class="lnd-pn"><p class="eyebrow">A colony</p><p><b>${esc(K.col.nm||'A colony')}</b>, ${esc(LND_TY[K.col.ty])} of ${esc(x.n.name)}: ${K.cells.length} ${K.cells.length===1?'hex':'hexes'}, ${K.col.d} hexes across the sea from home.${gw}</p>${rt}</div>`;}catch(e){return '';}
+    return `<div class="lnd-pn"><p class="eyebrow">${K.col.dm?'A Dominion':'A colony'}</p><p><b>${esc(K.col.nm||'A colony')}</b>, ${esc(LND_TY[K.col.ty])} of ${esc(x.n.name)}: ${K.cells.length} ${K.cells.length===1?'hex':'hexes'}, ${K.col.d} hexes across the sea from home.${gw}</p>${rt}</div>`;}catch(e){return '';}
 });
 MAP_CLICK.push(ctx=>{
   if(S.mpMode!=='land'||ctx.kind!=='main'||ctx.cell==null||ctx.cell<0)return false;
@@ -901,7 +912,11 @@ function lndDue(n,now){
   return [];
 }
 syncInbox=(f=>function(n,now){
-  const m=f.apply(this,arguments);let due=[];try{due=lndDue(m,now||Date.now());}catch(e){due=[];}if(!due.length)return m;
+  const m=f.apply(this,arguments);let due=[];try{due=lndDue(m,now||Date.now());}catch(e){due=[];}
+  /* the Question of a Dominion (colonies joined, 2026-12-18-colony-union.js): here, as the desk's memo must wrap every
+     syncInbox wrapper (nation-speed.test.mjs) and that file comes after it */
+  try{if(typeof lnuDue==='function')due=due.concat(lnuDue(m,now||Date.now()));}catch(e){}
+  if(!due.length)return m;
   const out=m===n?clone(m):m;for(const x of due)if(deskN(out.inbox)<EDICT_KEEP)out.inbox.push(x);return out;
 })(syncInbox);
 edictTopicBadge=(f=>function(is){return f.apply(this,arguments)+(is&&is.lnd?'<span class="edict-lnd">Colonies</span>':'');})(edictTopicBadge);
@@ -920,7 +935,7 @@ logLine=(f=>function(l,n,id){
       case 'lndr':return `A landing from ${b} at ${fx} was driven back into the sea.`;
       case 'lndbd':return `Beach defences went up at ${fx} against a landing from ${b}.`;
       case 'lndrt':return `${a||'A colony'} became a ${esc(ty.toLowerCase())}.`;
-      case 'lndj':return `${b||'A colony’s province'} is joined to the homeland by land, and is called ${a||'by a homeland name'} now.`;
+      case 'lndj':return `${b||'A colony’s province'} is ${l.d?'part of the homeland':'joined to the homeland by land'}, and is called ${a||'by a homeland name'} now.`;
       case 'lndsh':return `${a||'A colony'} ran short of food or goods.`;
       case 'lndx':return `${a||'A colony'} lost ${l.b==='1'?'a hex':b+' hexes'} for want of food and goods.`;}}
   return f.apply(this,arguments);

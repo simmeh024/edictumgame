@@ -167,7 +167,9 @@ function jvCityFx(T,all,agg,now){
     if(jvState(V,T,now,all)!=='open')continue;
     /* at its level, and a line's stations each a share more for every station beyond two (17 Dec 2026); a nation that
        grants right of way takes its toll */
-    const L=jvNowLine(V,now),x0=JV_RULES.lv.fx[jvLevel(V,now)]||1,F=JV_RULES.fx[V.k]||{},city=((F.city||0)+(jvIsLine(V)?JV_RULES.line.stop*Math.max(0,L.m.length-2):0))*x0;
+    const L=jvNowLine(V,now),x0=JV_RULES.lv.fx[jvLevel(V,now)]||1,F=JV_RULES.fx[V.k]||{},city=((F.city||0)+(jvIsLine(V)?JV_RULES.line.stop*Math.max(0,L.m.length-2):0))*x0
+      /* what its members' edicts did to its share for some days (joint enterprises, 18 Dec 2026) */
+      *(typeof jveVb==='function'?jveVb(V,now):1);
     for(const id of jvWays(V,now)){const hi=T.byId[id],x=T.list[hi],a=agg[hi],W=JV_RULES.wayToll[V.k];if(!x||x.npc||!a||!W)continue;for(const [r,v] of Object.entries(W))a.add[r]=(a.add[r]||0)+v*x0;}
     for(let s=0;s<L.m.length;s++){const hi=T.byId[L.m[s]],cell=L.c[s];
       const x=T.list[hi],a=agg[hi];if(!x||x.npc||!a)continue;
