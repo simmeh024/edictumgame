@@ -123,5 +123,18 @@ test('the identity layer’s switch on: gv, ih and inm are stored in the real re
   }
   assert.deepEqual(doctrina(rec), ['gv', 'ih', 'inm'], 'the identity layer’s fields, and not the doctrine’s');
   for (const f of ['gv', 'ih', 'inm']) assert.deepEqual(rec[f], VAL[f]);
+  /* its lever off (gov), the part still on: the fields stay as saved, whatever a page sends */
+  await real.doc(G.CA_DOC).set({ parts: { di1: true }, lv: { gov: 'off' }, since: { di1: Date.now() }, t: Date.now() });
+  /* each save brings a gv of its own: stored until the server hears the lever, then held as last stored */
+  let last = VAL.gv, held = false;
+  for (let i = 0; i < 40 && !held; i++) {
+    const g = { ...VAL.gv, c: i % 20 };
+    rev = (await save(R, saveOf(REAL_REG, name, rev, { ...J(VAL), gv: g }))).rev;
+    rec = await stored(real, R.uid);
+    if (JSON.stringify(rec.gv) === JSON.stringify(g)) last = g; else held = true;
+  }
+  assert.ok(held, 'the server heard the lever');
+  assert.deepEqual(doctrina(rec), ['gv', 'ih', 'inm']);
+  assert.deepEqual(rec.gv, last, 'gv as it was last saved, not as the page sent it');
   await real.doc(G.CA_DOC).delete();
 });

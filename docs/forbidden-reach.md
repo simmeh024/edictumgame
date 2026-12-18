@@ -279,10 +279,12 @@ An issue's milestone tells its part.
   `di2`.
 - **The record's fields.** The rules cannot read a nation's record (its JSON text, `j` or `z`): they save only what the
   server permitted (`permitted` in `firestore.rules`). So the server holds the fields: every save (`settleSave` in
-  `functions/civic.js`) keeps a field of `CA_FIELDS` whose part is off in the record's region as the saved record had it
-  (`caHold` in `functions/ca-gate.js`): never added, changed or taken away. A record of a real region gains none before
-  the switch, and one that has them keeps them through a turn-back. The switches are read only when a save touches such
-  a field, and never in the Forbidden Reach. The game keeps each field at load as it was saved, in the shared half.
+  `functions/civic.js`) keeps a field of `CA_FIELDS` whose part, or the lever its fields answer to, is off in the
+  record's region as the saved record had it (`caHold` in `functions/ca-gate.js`): never added, changed or taken away. A
+  record of a real region gains none before the switch, and one that has them keeps them through a turn-back. The
+  switches are read only when a save touches such a field (in the Forbidden Reach too: a lever can be off there). The
+  game keeps each field at load as it was saved, and reads it from the shared half alone (`SHARED_ONLY` in
+  `src/shim.js`): the private halves are written by the page, unread by the server.
 - **The proof.**
   - `test/ca-dark.test.mjs` (in `test:fx`) checks that:
     - the game, the server and the rules hold one registry;
@@ -360,7 +362,8 @@ back: for a bug, an exploit or a quarrel, in one region or all of them.
     which refuses.
   - **On the page**, draw the feature only when `caHere('<part>') && caLvHere('<group>')`.
   - **An edict of the update** carries its part (`ca: '<part>'`) and its group (`lv: '<group>'`): `regionIssueOk` keeps
-    it out of every pool where either is off (`caIssueOn`), and the Settings page's counts leave it out there too.
+    it out of every pool where either is off (`caIssueOn`), and the Settings page's counts leave it out there too. A
+    chained follow-up (`nextEntry`) and an edict a neighbour shares (`incomingShared`) ask `regionIssueOk` as well.
 - **Doctrina's two** (#960): `gov` and `doc`, one for each of its parts, so the identity layer, which goes live with
   the update, and doctrines and modifiers, which go live with their own switch, can each be stopped on their own.
   Doctrina asks for both at once with `docHere(part)` (docs/doctrina-gate.md).

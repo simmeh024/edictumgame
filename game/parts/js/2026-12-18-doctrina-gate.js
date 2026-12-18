@@ -24,7 +24,9 @@
 const DOC_LV=Object.freeze({di1:'gov',di2:'doc'});
 /* the gate's page marker (data-ca), which docLine puts on a line of the part it names */
 const DOC_MARK='data-ca';
-/* whether a part of Doctrina is on in a region: its part's switch (always in the Forbidden Reach) and its lever */
+/* whether a part of Doctrina is on in a region: its part's switch (always in the Forbidden Reach) and its lever. Only di1
+   and di2 have a lever; dil (deeper pools, 2027) has none yet, so every helper here answers "off" for it, in the Forbidden
+   Reach too: dil gets its lever, here and in CA_GROUPS, before anything of it is built */
 function docOn(reg,part){return caHas(DOC_LV,part)&&caOn(reg,part)&&caLvOpen(reg,DOC_LV[part]);}
 /* for the nation on this page (an observed region's, in observing and the player view) */
 function docHere(part){return docOn(REG&&REG.id,part);}
@@ -37,8 +39,9 @@ function docLine(part,html,reg=REG&&REG.id){
 }
 /* an institution's name: Doctrina's where its part is on, today's elsewhere ('' when there is none today) */
 function docName(part,name,today,reg=REG&&REG.id){return docOn(reg,part)?String(name==null?'':name):String(today==null?'':today);}
-/* Doctrina's edicts, added after every other edict, each marked with its part (ca) and lever (lv), in "Government and
-   politics" unless it says otherwise */
+/* Doctrina's edicts, each marked with its part (ca) and lever (lv), in "Government and politics" unless it says
+   otherwise. For any other part (dil, a part of Citadel Ares, a misspelling) or a list that is not one it marks nothing and
+   answers [], so an edict marked with no lever never ships: test/doctrina-gate.test.mjs holds every call of docMark to di1/di2 */
 function docMark(part,list){
   if(!caHas(DOC_LV,part)||!Array.isArray(list))return [];
   for(const is of list){is.ca=part;is.lv=DOC_LV[part];if(!is.c)is.c='gov';}
@@ -46,14 +49,19 @@ function docMark(part,list){
 }
 /* Doctrina's fields at load: kept as they were saved, never made up. A page where Doctrina is dark keeps what the record
    has (saved while its part was on, before a turn-back) and adds nothing; an old record has none and gains none. Each
-   kept within its size (the design's: gv and dc about 40 characters, dct under 100, ih under 4,000, inm under 1,000) */
+   kept within its size (five times the design's: gv and dc about 40 characters, dct under 100, ih under 4,000, inm under
+   1,000). The history (ih) over its size keeps its latest entries that fit; any other field over its size, which no page
+   writes, is not read, and is saved without it once its part is on */
 const DOC_KEEP=Object.freeze({gv:[0,200],dc:[0,200],dct:[0,400],ih:[1,8000],inm:[0,2000]});
 NORM_HOOKS.push((n,d)=>{
   for(const k of Object.keys(DOC_KEEP)){
     const v=d[k],[list,max]=DOC_KEEP[k];
     if(!v||typeof v!=='object'||Array.isArray(v)!==!!list)continue;
     let j='';try{j=JSON.stringify(v);}catch(e){continue;}
-    if(j.length<=max)n[k]=JSON.parse(j);
+    if(j.length<=max){n[k]=JSON.parse(j);continue;}
+    if(!list)continue;
+    let a=JSON.parse(j);while(a.length&&JSON.stringify(a).length>max)a=a.slice(Math.max(1,a.length>>3));
+    if(a.length)n[k]=a;
   }
 });
 /* gov-rules: the server's functions/gov-rules.js, answering alike (test/doctrina-gate.test.mjs) */

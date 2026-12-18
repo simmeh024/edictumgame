@@ -42,8 +42,7 @@ import { rsSettle } from './research-rules.js';
 import { bqSettle, bqCapAt, bqClubAt, bqWaitingCount, BQ_BASE } from './build-rules.js';
 import { anSettle, anNeedsClub, anRecSettle } from './anthem-rules.js';
 import { efoCfg, efoRoom, efoFound, efoRefuseFull, efoSalt } from './efo.js';
-import { caGateOp } from './ca-gate.js';
-import { caHoldSave } from './ca-gate.js';
+import { caGateOp, caHoldSave } from './ca-gate.js';
 import { frCredit, callerNow, callerMs } from './forbidden.js';
 import { frGiven } from './forbidden-tools.js';
 

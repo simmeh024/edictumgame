@@ -97,6 +97,10 @@ export const caGroupOf = op => OP_GROUP.get(op) || '';
 /* the part a record's field belongs to, or '' for every field that is not part of the update */
 const FIELD_PART = new Map(Object.entries(CA_FIELDS).flatMap(([part, f]) => f.map(k => [k, part])));
 export const caFieldPart = k => FIELD_PART.get(k) || '';
+/* the lever a part's fields answer to besides their part (Doctrina's two, #960): gov for the identity layer's, doc for the
+   doctrines'. A field of a part with no lever here answers to its part alone */
+const FIELD_LV = Object.freeze({ di1: 'gov', di2: 'doc' });
+export const caFieldLever = k => FIELD_LV[FIELD_PART.get(k)] || '';
 
 /* the switches from the document's data: only parts.<key> === true is on, anything else is off */
 export function caPartsOf(data) {
@@ -175,22 +179,25 @@ const ownVal = (o, k) => o && typeof o === 'object' && has(o, k) ? o[k] : undefi
 export function caTouched(n, before) {
   return [...FIELD_PART.keys()].filter(k => !same(ownVal(n, k), ownVal(before, k)));
 }
-/* puts back each touched field whose part is off in the region, as the saved record had it (or takes it away again), and
-   names them. In the Forbidden Reach every part is on, so it never holds one there */
-export function caHold(n, before, reg, parts) {
+/* puts back each touched field whose part is off in the region, or whose lever is (lv: the levers, as caLvOf reads them;
+   none given is every lever on), as the saved record had it (or takes it away again), and names them. In the Forbidden
+   Reach every part is on, so there only a lever turned off everywhere holds one */
+export function caHold(n, before, reg, parts, lv) {
   const held = [];
   for (const k of caTouched(n, before)) {
-    if (caOn(reg, FIELD_PART.get(k), parts)) continue;
+    const g = caFieldLever(k);
+    if (caOn(reg, FIELD_PART.get(k), parts) && (!g || caLvOpen(reg, g, lv))) continue;
     const was = ownVal(before, k);
     if (was === undefined) delete n[k]; else n[k] = JSON.parse(JSON.stringify(was));
     held.push(k);
   }
   return held;
 }
-/* the same, reading the switches (at most every 30 seconds) only when a save touches such a field outside the Reach */
+/* the same, reading the switches and levers (at most every 30 seconds) only when a save touches such a field */
 export async function caHoldSave(db, n, before, reg) {
-  if (reg === CA_REG || !caTouched(n, before).length) return [];
-  return caHold(n, before, reg, await caParts(db));
+  if (!caTouched(n, before).length) return [];
+  const s = await switches(db, Date.now());
+  return caHold(n, before, reg, s.parts, s.lv);
 }
 
 /* the caller's region: a Forbidden Reach test account's is the Forbidden Reach (its claim frt, part 0, PR 6), anyone

@@ -23,6 +23,10 @@ const arr = v => Array.isArray(v) ? v : [];
 const num = v => typeof v === 'number' && Number.isFinite(v) ? v : 0;
 const ms = v => typeof v === 'number' ? v : v?.toMillis?.() || 0;
 const parse = s => { try { return obj(JSON.parse(s)); } catch { return null; } };
+/* a private half (nationx/) as src/shim.js joinNation reads it: without the update's fields (functions/ca-gate.js
+   CA_FIELDS), which are the shared half's alone (#960). Kept here, not imported, so the stats job needs no Functions */
+export const SHARED_ONLY = Object.freeze(['gv', 'ih', 'inm', 'dc', 'dct']);
+export const privHalf = s => { const p = parse(s); if (p) for (const k of SHARED_ONLY) delete p[k]; return p; };
 export const dayKey = t => new Date(t).toISOString().slice(0, 10);
 
 /* what a nation uses now: each test reads the record as the game keeps it (game/edictum.html) */
@@ -55,7 +59,7 @@ export const axTags = r => typeof r?.ax === 'string' ? r.ax.split(' ').filter(t 
 export function nationRow(id, shared, priv, now) {
   const text = nationText(shared), own = text != null ? parse(text) : obj(shared); // a record saved before the JSON text is the document itself
   if (!own || typeof own.name !== 'string') return null;
-  const r = Object.assign({}, parse(priv?.j) || {}, own), tut = obj(r.tut) || {}, ans = [], f = [];
+  const r = Object.assign({}, privHalf(priv?.j) || {}, own), tut = obj(r.tut) || {}, ans = [], f = [];
   for (const a of arr(r.answered))
     if (a && typeof a.id === 'string' && num(a.t) > now - KEEP && num(a.t) <= now + 60000) ans.push([num(a.t), a.id.slice(0, 40), Number.isInteger(a.o) ? a.o : -1]);
   for (const [k, ok] of Object.entries(FEATURES)) { try { if (ok(r, now)) f.push(k); } catch { /* an odd record uses nothing */ } }

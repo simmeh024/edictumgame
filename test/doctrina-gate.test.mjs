@@ -18,6 +18,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 import * as SV from '../functions/ca-gate.js';
 import * as GR from '../functions/gov-rules.js';
+import * as ST from '../functions/stats.js';
 import { gameSource } from '../game/source.mjs';
 import DATA from '../functions/civic-data.json' with { type: 'json' };
 
@@ -58,7 +59,12 @@ test('Doctrina’s two parts: their fields and their levers, the same in the gam
     assert.deepEqual(J(SV.CA_GROUPS[g].parts), [p], g + ' is ' + p + '’s alone');
     assert.match(SV.CA_GROUPS[g].n, /^Doctrina: /);
   }
+  for (const f of ALL) assert.equal(SV.caFieldLever(f), FIELDS.di1.includes(f) ? 'gov' : 'doc', f + ' answers to its part’s lever too');
+  for (const f of ['name', 'reg', '', undefined, '__proto__']) assert.equal(SV.caFieldLever(f), '');
   assert.deepEqual(Object.keys(G.DOC_KEEP).sort(), [...ALL].sort(), 'each field is kept at load');
+  /* the lists that read them from the shared half alone: the shim's (every page) and the Statistics page's */
+  assert.deepEqual(JSON.parse(shim.match(/var SHARED_ONLY = (\[[^\]]*\]);/)[1].replace(/'/g, '"')), ALL, 'src/shim.js SHARED_ONLY');
+  assert.deepEqual(J(ST.SHARED_ONLY), ALL, 'functions/stats.js SHARED_ONLY');
   /* all in the shared half (others see names, doctrines and history): not among the private or own keys of src/shim.js */
   const priv = new Set([...[...shim.matchAll(/\[([^[\]]*)\]\.forEach\(function \(k\) \{ NX_KEYS\[k\] = 1; \}\)/g)].flatMap(m => m[1].split(',').map(s => s.trim().replace(/^'|'$/g, ''))),
     ...[...shim.matchAll(/NX_KEYS\.([A-Za-z0-9_]+)\s*=/g)].map(m => m[1]), ...(shim.match(/var OWN_KEYS = \{([^}]*)\}/)[1].match(/[A-Za-z0-9_]+(?=:)/g))]);
@@ -207,6 +213,15 @@ test('the server saves Doctrina’s fields only where their part is on, and neve
   const two = { reg: 'saffron', ...J(VAL) };
   assert.deepEqual(SV.caHold(two, {}, 'saffron', of({ di1: true, di2: true })), []);
   assert.deepEqual(J(two), { reg: 'saffron', ...VAL });
+  /* the levers: a part on and its lever off (or on in the Forbidden Reach alone) holds its fields as if the part were off */
+  const both = of({ di1: true, di2: true }), lvOf = lv => SV.caLvOf({ lv });
+  for (const [lv, reg, held] of [[{ gov: 'off' }, 'saffron', 'gv,ih,inm'], [{ doc: 'off' }, 'saffron', 'dc,dct'], [{ gov: 'reach', doc: 'reach' }, 'saffron', 'dc,dct,gv,ih,inm'],
+    [{ gov: 'reach' }, 'forbidden', ''], [{ gov: 'off' }, 'forbidden', 'gv,ih,inm'], [{ doc: 'off', gov: 'on' }, 'forbidden', 'dc,dct'], [{}, 'saffron', '']]) {
+    const r = { reg, ...J(VAL) };
+    assert.equal(SV.caHold(r, {}, reg, both, lvOf(lv)).sort().join(), held, JSON.stringify(lv) + ' in ' + reg);
+    for (const f of ALL) assert.equal(f in r, !held.split(',').includes(f));
+  }
+  assert.deepEqual(SV.caHold({ reg: 'saffron', ...J(VAL) }, {}, 'saffron', both), [], 'no levers given: every lever on');
   /* what counts as touched: a difference in value, not in object identity or key order of the record */
   assert.deepEqual(SV.caTouched(J(VAL), J(VAL)), []);
   assert.deepEqual(SV.caTouched({ gv: undefined }, {}), [], 'undefined is absent');
@@ -217,21 +232,28 @@ test('the server saves Doctrina’s fields only where their part is on, and neve
   assert.deepEqual(SV.caTouched(proto, {}), [], 'only a record’s own fields');
 });
 
-test('a save reads the switches only when it touches one of the fields, and never in the Forbidden Reach', async () => {
+test('a save reads the switches and levers only when it touches one of the fields', async () => {
   const fakeDb = sw0 => { const db = { reads: 0 }; db.doc = () => ({ get: async () => { db.reads++; return { exists: sw0 != null, data: () => sw0 }; } }); return db; };
   SV.caForget();
   let db = fakeDb(null);
   assert.deepEqual(await SV.caHoldSave(db, { reg: 'meridian', pop: 5 }, { reg: 'meridian', pop: 4 }, 'meridian'), []);
-  assert.deepEqual(await SV.caHoldSave(db, { ...J(VAL) }, {}, 'forbidden'), []);
-  assert.equal(db.reads, 0, 'no read for an ordinary save, nor in the Forbidden Reach');
+  assert.deepEqual(await SV.caHoldSave(db, { reg: 'forbidden', pop: 5 }, { reg: 'forbidden', pop: 4 }, 'forbidden'), []);
+  assert.equal(db.reads, 0, 'no read for an ordinary save, in a real region or the Forbidden Reach');
+  assert.deepEqual(await SV.caHoldSave(db, { ...J(VAL) }, {}, 'forbidden'), [], 'the Reach: every part on, every lever on');
+  assert.equal(db.reads, 1, 'a lever can be off in the Reach too, so a save that touches a field there reads them');
   const n = { reg: 'meridian', gv: VAL.gv };
   assert.deepEqual(await SV.caHoldSave(db, n, {}, 'meridian'), ['gv']); assert.equal('gv' in n, false);
-  assert.equal(db.reads, 1);
   await SV.caHoldSave(db, { gv: VAL.gv }, {}, 'terra');
   assert.equal(db.reads, 1, 'the switches, kept for 30 seconds');
   SV.caForget(); db = fakeDb(sw({ di1: true }));
   const m = { gv: VAL.gv, dc: VAL.dc };
   assert.deepEqual(await SV.caHoldSave(db, m, {}, 'terra'), ['dc']); assert.deepEqual(J(m), { gv: VAL.gv });
+  /* the gov lever off: the identity layer's fields held, in the real regions and the Reach, its part on or not */
+  SV.caForget(); db = fakeDb(sw({ di1: true, di2: true }, { gov: 'off' }));
+  for (const reg of ['terra', 'forbidden']) {
+    const r = { ...J(VAL) };
+    assert.deepEqual((await SV.caHoldSave(db, r, {}, reg)).sort(), ['gv', 'ih', 'inm'], reg); assert.deepEqual(Object.keys(r).sort(), ['dc', 'dct']);
+  }
   SV.caForget();
 });
 
@@ -239,9 +261,48 @@ test('every save passes through the hold, before it settles anything else', () =
   const i = civic.indexOf('async function settleSave('), b = civic.indexOf('const before = e.n;', i), h = civic.indexOf('await caHoldSave(db, n, before, p.reg);', i), r = civic.indexOf('const result = {', i);
   assert.ok(i > 0 && b > i && h > b && r > h, 'settleSave holds the fields right after reading the saved record, before the record it permits is made');
   assert.ok(civic.slice(b, h).split('\n').length <= 6, 'right after');
-  assert.match(civic, /import \{ caHoldSave \} from '\.\/ca-gate\.js';/);
+  assert.match(civic, /import \{ [^}]*\bcaHoldSave\b[^}]* \} from '\.\/ca-gate\.js';/);
   /* both ways a save is written settle there: the permit (authorizeSave) and the server's own save */
   assert.equal((civic.match(/await settleSave\(tx, db, who, d, p, n/g) || []).length, 2, 'authorizeSave and save');
+});
+
+test('the private halves never carry them: a page reads them from the shared half alone, and writes them only there', () => {
+  /* src/shim.js joinNation and splitNation, as test/keep-on-load.test.mjs runs them */
+  const a = shim.indexOf('  function isObj('), b = shim.indexOf('\n', a), i = shim.indexOf('  var NX_KEYS'), j = shim.indexOf('  function nationText(');
+  const k = vm.createContext({});
+  vm.runInContext(shim.slice(a, b) + '\n' + shim.slice(i, j) + '\nthis.splitNation=splitNation;this.joinNation=joinNation;', k);
+  const pub = { name: 'Isles', reg: 'meridian', pop: 5 }, ext = { inbox: [], ...J(VAL) }, own = { dm: [], gv: { c: 1 }, dc: { k: 'mine' } };
+  const back = J(k.joinNation(J(pub), J(ext), J(own)));
+  for (const f of ALL) assert.equal(f in back, false, f + ' written into a private half (a tampered page) is not read');
+  assert.deepEqual(back.inbox, [], 'the private half’s own fields still are'); assert.deepEqual(back.dm, []);
+  const withGv = J(k.joinNation({ ...pub, gv: VAL.gv }, J(ext), J(own)));
+  assert.deepEqual(withGv.gv, VAL.gv, 'the shared half’s gv, never the private half’s'); assert.equal('dc' in withGv, false);
+  const given = J(ext); k.joinNation(J(pub), given, null); assert.deepEqual(given, J(ext), 'the halves given are not changed');
+  const [p2, x2] = k.splitNation({ name: 'Isles', ...J(VAL), prpk: 1, _fk: ['gv', 'dc', 'prpk'] });
+  for (const f of ALL) assert.ok(f in p2 && !(f in x2), f + ' is saved in the shared half, even listed as kept from a newer build');
+  assert.equal(x2.prpk, 1, 'a kept field of a newer build still goes to the private half');
+  /* the Statistics page joins the halves alike (functions/stats.js nationRow, functions/admin.js statsNation) */
+  assert.equal(ST.privHalf(JSON.stringify(ext)).inbox.length, 0);
+  for (const f of ALL) assert.equal(f in ST.privHalf(JSON.stringify(ext)), false);
+  assert.equal(ST.privHalf('not json'), null);
+  assert.ok(read('functions/stats.js').includes('Object.assign({}, privHalf(priv?.j) || {}, own)'), 'nationRow');
+  assert.ok(read('functions/admin.js').includes("Object.assign({}, privHalf(x.exists ? x.get('j') : null) || {}, own)"), 'statsNation');
+});
+
+test('a chained follow-up and an edict a neighbour shares come up only where regionIssueOk lets them', () => {
+  const next = cut('function nextEntry(m){', '\n}'), inc = cut('function incomingShared(n){', '\n}');
+  assert.match(next, /const is=ISSUE_BY_ID\[c\.id\];if\(!is\|\|m\.inbox\.some\(x=>x\.id===c\.id\)\|\|!regionIssueOk\(is\)\|\|!safeReq\(is,m\)\)continue;/, 'a follow-up');
+  assert.match(inc, /\|\|!ISSUE_BY_ID\[e\.id\]\|\|!regionIssueOk\(ISSUE_BY_ID\[e\.id\]\)\)continue;/, 'a neighbour’s shared edict (their page writes their sent list)');
+  /* and so for an edict of Doctrina while dark, in a context of their own */
+  const c = game(), X = c.X;
+  const guard = X.docMark('di1', [{ id: 'doc-probe-chain', fo: 1, t: 'A follow-up', q: '…', o: [{ t: 'Yes', fx: 'yes', e: {} }] }])[0];
+  const plain = { id: 'plain-chain', fo: 1, t: 'A plain follow-up', q: '…', o: [{ t: 'Yes', fx: 'yes', e: {} }] };
+  for (const is of [plain, guard]) { c.ISSUES.push(is); c.ISSUE_BY_ID[is.id] = is; }
+  vm.runInContext(['function safeReq(is,n){return true;}', 'function edictPriorNorm(){return null;}', 'function pickIssue(){return "picked";}', next.replace(/^function nextEntry/, 'this.nextEntry=function') + '\n};'].join('\n'), c);
+  const desk = () => ({ issueClock: 10, inbox: [], chain: [{ id: 'doc-probe-chain', at: 1 }, { id: 'plain-chain', at: 2 }] });
+  assert.equal(c.nextEntry(desk()).id, 'plain-chain', 'Doctrina’s follow-up dropped from the chain in a real region while dark');
+  c.REG = { id: 'forbidden' };
+  assert.equal(c.nextEntry(desk()).id, 'doc-probe-chain', 'and comes up in the Forbidden Reach');
 });
 
 test('old saves load unchanged: nothing is made up at load, fields are kept as saved, and Doctrina reads them without a migration', () => {
@@ -255,9 +316,13 @@ test('old saves load unchanged: nothing is made up at load, fields are kept as s
   const d = { ...J(old), ...J(VAL) }, m = {}; hook(m, d);
   assert.deepEqual(J(m), VAL); assert.notEqual(m.gv, d.gv);
   /* the wrong kind, or too large: not kept (and the server would read them as absent anyway) */
-  for (const bad of [{ gv: 'x' }, { gv: [1, 2] }, { gv: null }, { ih: {} }, { ih: 'x' }, { dc: 7 }, { dct: [] }, { inm: { k: 'x'.repeat(2100) } }, { ih: Array(1000).fill([1, 'x', 1, 1]) }]) {
+  for (const bad of [{ gv: 'x' }, { gv: [1, 2] }, { gv: null }, { ih: {} }, { ih: 'x' }, { dc: 7 }, { dct: [] }, { inm: { k: 'x'.repeat(2100) } }, { gv: { k: 'x'.repeat(300) } }, { ih: ['x'.repeat(9000)] }]) {
     const o = {}; hook(o, bad); assert.deepEqual(J(o), {}, JSON.stringify(bad).slice(0, 60));
   }
+  /* the history over its size keeps its latest entries that fit, in order */
+  const long = Array.from({ length: 1000 }, (_, i) => [1.8e12 + i, 'found', i % 27, 0]), kept = {}; hook(kept, { ih: J(long) });
+  assert.ok(kept.ih.length > 100 && kept.ih.length < 1000 && JSON.stringify(kept.ih).length <= 8000, kept.ih.length + ' entries');
+  assert.deepEqual(J(kept.ih), long.slice(-kept.ih.length), 'the latest, in order');
   /* through the game's normalize (keep what a newer build saved, test/keep-on-load.test.mjs): Doctrina's fields are read at
      load, so they stay in the shared half and are not listed among the fields no code reads (_fk, the private half) */
   const i = src.indexOf('const FWD_MAX='), j = src.indexOf('\n}', src.indexOf('function normalize(d){', i)) + 2;

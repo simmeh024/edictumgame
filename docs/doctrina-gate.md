@@ -35,12 +35,22 @@ All in the shared half of the record, because other players see names, doctrines
 | `dc` | `di2` | The doctrine `{k, f, t, pt}`: the doctrine, the one before (`''` for none), started at, the previous start |
 | `dct` | `di2` | The days held per doctrine |
 
-- **Saved only where the part is on.** The rules cannot read the record's text, so they save only what the server
-  permitted. The server's save (`settleSave`, `functions/civic.js`) keeps each field whose part is off in the record's
-  region as the saved record had it (`caHold`, `functions/ca-gate.js`). A real region's record gains none of them before
-  the switch, whatever a page sends. One that has them, saved while a part was on, keeps them if the part is turned back.
+- **Saved only where the part and its lever are on.** The rules cannot read the record's text, so they save only what
+  the server permitted. The server's save (`settleSave`, `functions/civic.js`) keeps each field whose part or lever is
+  off in the record's region as the saved record had it (`caHold`, `functions/ca-gate.js`; `gov` for `gv`, `ih` and
+  `inm`, `doc` for `dc` and `dct`). A real region's record gains none of them before the switch, whatever a page sends.
+  One that has them, saved while a part was on, keeps them if the part or its lever is turned back. A lever turned off
+  everywhere holds them in the Forbidden Reach too.
+- **The shared half alone.** The private halves (`nationx/`, `nationp/`) are the page's to write: the server stores
+  their text unread and the rules check only its size. So none of the five is ever read from them: `src/shim.js`
+  (`SHARED_ONLY`) drops them from both halves when it joins a nation, for its player and for anyone opening it, and saves
+  them only in the shared half; the Statistics page joins the halves alike (`privHalf`, `functions/stats.js`). Tabs from
+  before #960 would save them into the private half, where they are no longer read: they are long gone before `di1` goes
+  on.
 - **Kept at load.** The game keeps each field as it was saved (a `NORM_HOOKS` entry in
-  `game/parts/js/2026-12-18-doctrina-gate.js`), so it stays in the shared half, and it adds none.
+  `game/parts/js/2026-12-18-doctrina-gate.js`), so it stays in the shared half, and it adds none. Each has a size,
+  five times the design's: the history (`ih`) over it keeps its latest entries that fit; any other field over it, which
+  no page writes, is not read, and is saved without it once its part is on.
 - **No migration.** A record without `gv` counts as settled in its current category since the switch (`since.di1` in
   `regionStatus/_ca`, which the go-live switch writes), with nothing pending. A record without `dc` holds no doctrine.
   A field that is there but malformed counts as absent. The server reads them with `gvOf` and `dcOf`
@@ -56,9 +66,11 @@ Every piece of Doctrina goes through one of these (`game/parts/js/2026-12-18-doc
   any line that slips through.
 - **An institution's name** is `docName(part, name, today)`: today's name while the part is dark, and `''` for an
   institution that does not exist today.
-- **Edicts** are marked with `docMark(part, list)`: each gets its part and lever (`ca` and `lv`). `regionIssueOk` keeps
+- **Edicts** are marked with `docMark(part, list)`: each gets its part and lever (`ca` and `lv`). For any other part
+  (`dil`, which has no lever yet, a part of Citadel Ares, a misspelling) it marks nothing and answers `[]`; `docOn` and
+  every helper answer "off" for `dil`, in the Forbidden Reach too, until it gets its lever. `regionIssueOk` keeps
   them out of every pool while either is off, the Settings page's counts leave them out, and computer nations never draw
-  them. The builder adds them after every other edict, as each new set is added (`ISSUES.push`, `no`, `ISSUE_BY_ID`,
+  them; a chained follow-up and an edict a neighbour shares ask it too (`nextEntry`, `incomingShared`). The builder adds them after every other edict, as each new set is added (`ISSUES.push`, `no`, `ISSUE_BY_ID`,
   `ISSUES_RANDOM` unless a follow-up), and moves the tests that pin the last push along; this PR adds none.
 - **A new field** goes into `CA_FIELDS` under its part, in `functions/ca-gate.js` and in the game, with its size in
   `DOC_KEEP`.

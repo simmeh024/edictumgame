@@ -195,7 +195,7 @@ test('every callable passes its op through the gate before it dispatches', () =>
     const s = read('functions/' + file), i = s.indexOf(from), g = s.indexOf(call, i), f = s.indexOf(first, i);
     assert.ok(i >= 0, file + ' has ' + from);
     assert.ok(g > i && f > g, `${file}: ${call} comes before ${first}`);
-    assert.match(s, /import \{ caGateOp \} from '\.\/ca-gate\.js';/, file + ' imports the gate');
+    assert.match(s, /import \{ caGateOp(, \w+)* \} from '\.\/ca-gate\.js';/, file + ' imports the gate');
   };
   at('civic.js', 'export const civic = onCall(', 'await caGateOp(getFirestore(), req.auth, op);', "if (op === 'xmClock')");
   at('accounts.js', 'export const accounts = onCall(', 'await caGateOp(db, req.auth, d.op);', "if (d.op === 'recover')");
