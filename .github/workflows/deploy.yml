@@ -87,9 +87,9 @@ jobs:
         run: node scripts/deploy-newest.mjs
 
       # The release train (scripts/release-train.mjs): go when nothing has gone live since the latest slot (DEPLOY_SLOTS,
-      # 0,6,12,18 UTC when unset; off = every push), at once for the hotfix label, [deploy now] or Run workflow; else
-      # nothing below runs and the run ends green with a notice. It holds the whole deploy, so the functions, rules and
-      # site still go live together.
+      # 0,6,12,18 UTC when unset; off = every push) and no bell or schedule has checked that slot and found nothing new,
+      # at once for the hotfix label, [deploy now] or Run workflow; else nothing below runs and the run ends green with a
+      # notice. It holds the whole deploy, so the functions, rules and site still go live together.
       - name: Check the release train
         id: train
         if: steps.settings.outputs.ready == 'true' && steps.newest.outputs.go == 'true'

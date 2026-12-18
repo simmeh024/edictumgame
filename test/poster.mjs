@@ -56,6 +56,12 @@ const drawn = page => until(() => page.evaluate(() => { const c = document.query
 /* the colour of one point of the sheet (in the sheet's own units), and how many colours a patch of it holds */
 const pixel = (page, x, y) => page.evaluate(([x, y]) => { const c = document.querySelector('#pst-stage canvas'), k = c.width / ({ portrait: 600, wide: 900, square: 740 })[c.dataset.shape]; return [...c.getContext('2d').getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data].slice(0, 3); }, [x, y]);
 const colours = (page, x, y, w, h) => page.evaluate(([x, y, w, h]) => { const c = document.querySelector('#pst-stage canvas'), k = c.width / ({ portrait: 600, wide: 900, square: 740 })[c.dataset.shape], d = c.getContext('2d').getImageData(Math.round(x * k), Math.round(y * k), Math.round(w * k), Math.round(h * k)).data, s = new Set(); for (let i = 0; i < d.length; i += 16) s.add((d[i] >> 3) << 10 | (d[i + 1] >> 3) << 5 | (d[i + 2] >> 3)); return s.size; }, [x, y, w, h]);
+/* how many of 25 points across a patch of the map (a grid r units either side of x, y) are light: the map is drawn
+   wherever the test's nation settled, so a river may cross any one point, and even the Atlas look's own light-palette
+   rivers have darker strokes (#5089a2, #2f6577; PR #1187 failed on [63,104,130]) */
+const lightPatch = (page, x, y, r = 12) => page.evaluate(([x, y, r]) => { const c = document.querySelector('#pst-stage canvas'), k = c.width / ({ portrait: 600, wide: 900, square: 740 })[c.dataset.shape], g = c.getContext('2d'); let ok = 0, n = 0;
+  for (let dy = -r; dy <= r; dy += r / 2) for (let dx = -r; dx <= r; dx += r / 2) { const d = g.getImageData(Math.round((x + dx) * k), Math.round((y + dy) * k), 1, 1).data; n++; if (d[0] > 110 && d[1] > 110 && d[2] > 110) ok++; }
+  return { ok, n }; }, [x, y, r]);
 const size = page => page.evaluate(() => { const c = document.querySelector('#pst-stage canvas'); return c ? [c.width, c.height, c.dataset.look, c.dataset.shape] : null; });
 const near = (a, b, t = 6) => a && a.every((v, i) => Math.abs(v - b[i]) <= t);
 
@@ -148,14 +154,17 @@ try {
   const d = await start('dark', { width: 1280, height: 900 });
   await d.page.evaluate(() => localStorage.removeItem('statehood.poster'));
   await d.page.click('.map-ctrl [data-act="poster-open"]');
-  const light = c => !!c && c.every(v => v > 110);
   /* its rivers too: the poster's palette, not the dark theme's (where a river crossed the sample, it failed now and then) */
   const rc = await d.page.evaluate(() => { const R = window.__game.RVN(), cs = getComputedStyle(document.documentElement), C = k => cs.getPropertyValue(k).trim();
     return { atlas: R.rvCols({ sea: '#b3cfd8', land: '#f3efd5', ink: '#12292a' }).b, page: R.rvCols({ sea: C('--sea'), land: C('--land'), ink: C('--ink') }).b, theme: C('--river-bank') }; });
   check('dark theme: the Atlas poster draws its rivers in light colours, the page’s map in the theme’s', rc.atlas === '#6f98a6' && rc.page === rc.theme && rc.theme === '#0f2c33', rc);
-  check('dark theme: the Atlas poster keeps its light paper and its light map', !!(await drawn(d.page)) && near(await pixel(d.page, 8, 8), [248, 251, 249]) && light(await pixel(d.page, 40, 172)) && light(await pixel(d.page, 560, 594)), [await pixel(d.page, 8, 8), await pixel(d.page, 40, 172), await pixel(d.page, 560, 594)]);
+  /* the map: most of two patches light (a river crossing one point no longer fails it), not one pixel */
+  const mostly = p => p.ok >= p.n * 0.6, hardly = p => p.ok <= p.n * 0.3;
+  { const ok = !!(await drawn(d.page)), paper = await pixel(d.page, 8, 8), a = await lightPatch(d.page, 40, 172), b = await lightPatch(d.page, 560, 594);
+    check('dark theme: the Atlas poster keeps its light paper and its light map', ok && near(paper, [248, 251, 249]) && mostly(a) && mostly(b), { paper, a, b }); }
   await d.page.click('[data-act="pst-look"][data-v="night"]');
-  check('dark theme: Night is the dark one', !!(await drawn(d.page)) && near(await pixel(d.page, 8, 8), [15, 28, 34]) && !light(await pixel(d.page, 40, 172)));
+  { const ok = !!(await drawn(d.page)), paper = await pixel(d.page, 8, 8), a = await lightPatch(d.page, 40, 172);
+    check('dark theme: Night is the dark one', ok && near(paper, [15, 28, 34]) && hardly(a), { paper, a }); }
   await d.page.screenshot({ path: path.join(OUT, 'poster-dark-theme.png') });
   check('dark theme: no page errors', !d.errors.length, d.errors);
   await d.ctx.close();
