@@ -3,12 +3,15 @@
 //
 // Every merge to main used to deploy, 14 to 80 times a day, and each deploy gives the 2.7 MB game script a new
 // fingerprint, so a returning player downloaded it again almost every visit. Now Deploy still runs on every push, but
-// this step decides whether the run deploys at all. Each slot (from its time to the next slot's) has one deploy: the
-// first run after the slot's time that finds main not yet live (owner, 11 Dec 2026: "every 6 hours round the clock").
+// this step decides whether the run deploys at all. Each slot (from its time to the next slot's) has one turn: the
+// first run after the slot's time, normally the bell, deploys main if it is not yet live (owner, 11 Dec 2026: "every 6
+// hours round the clock"). A slot whose bell found main already live has had its turn too: what is merged later waits
+// for the next slot (owner, 18 Dec 2026; until then such a merge went live at once, at any hour).
 //   - Run workflow (workflow_dispatch): always, unless it is the bell (input bell = true), which counts as a schedule.
 //   - DEPLOY_SLOTS = off: every push deploys, as before (the train is off). Unset: 0,6,12,18 (hours of the day, UTC).
 //   - push: at once for a pull request labelled hotfix or "[deploy now]" in the commit message (a merge commit carries
-//     the pull request's title); else when nothing has gone live since the latest slot's time; else held to the next.
+//     the pull request's title); else when nothing has gone live since the latest slot's time and no bell or schedule
+//     has checked the slot since that time (the bell was missed); else held to the next.
 //   - the bell and schedule: the same rule as a push, quietly when there is nothing to do. The bell is the scheduled
 //     function trainBell (functions/train-bell.js), which starts Deploy at each slot's time, because GitHub starts this
 //     repository's own schedules only about three times a day; the crons here are a back-up.
@@ -30,6 +33,9 @@ export const DEFAULT_SLOTS = [0, 6, 12, 18];
 export const LIMIT = 40;                  /* finished Deploy runs looked at for the last deploy */
 export const HOSTING_STEP = 'Deploy the site to Firebase Hosting';
 export const DEPLOY_STEPS = ['Deploy the referee', 'Deploy the Firestore rules and indexes', HOSTING_STEP];
+export const TRAIN_STEP = 'Check the release train';
+export const AFTER_TRAIN_STEP = 'Set up Node.js';   /* the first step behind the train's go: skipped when it held */
+const LOOKS = ['schedule', 'workflow_dispatch'];    /* the bell (a Run workflow with bell = true) and the back-up crons */
 export const HOTFIX = 'hotfix';
 export const DEPLOY_NOW = /\[deploy now\]/i;
 const HOUR = 3600e3, DAY = 24 * HOUR;
@@ -71,8 +77,9 @@ const TO_GO_NOW = 'To deploy now: Actions › Deploy › Run workflow (or gh wor
    (hotfix: undefined = not asked; last: undefined = not asked, null = none found).
    facts: event, bell (a Run workflow started by trainBell), slots (DEPLOY_SLOTS as set), now (ms), sha (this run's
    commit, main's newest), message (the head commit's), hotfix (bool), last {sha, at (ms), run, url} | null,
-   halfDone {sha, run, url} | null, looked (runs looked at), failure (why GitHub could not be asked) */
-export function decide({ event, bell = false, slots: raw, now = Date.now(), sha = '', message = '', hotfix, last, halfDone = null, looked = LIMIT, failure = '' }) {
+   halfDone {sha, run, url} | null, looked (runs looked at), checked (ms: when a bell or schedule run last checked the
+   train and deployed nothing; 0 = none found), failure (why GitHub could not be asked) */
+export function decide({ event, bell = false, slots: raw, now = Date.now(), sha = '', message = '', hotfix, last, halfDone = null, looked = LIMIT, checked = 0, failure = '' }) {
   const { slots, note } = slotsOf(raw);
   const go = (reason, msg) => ({ go: true, reason, msg: note ? `${msg} ${note}` : msg });
   const hold = (reason, msg, quiet = false) => ({ go: false, reason, msg: note ? `${msg} ${note}` : msg, quiet });
@@ -94,9 +101,13 @@ export function decide({ event, bell = false, slots: raw, now = Date.now(), sha 
   if (last.sha === sha) return hold('nothing-new', `Nothing new to deploy: main (${short(sha)}) is already live.`, true);
   const start = slotStart(now, slots), next = nextSlot(now, slots);
   const since = `the last deploy, ${short(last.sha)} (run #${last.run}), went live at ${clock(last.at, now)}`;
-  if (last.at < start) return go('slot', `Deploying for the ${clock(start, now)} slot: ${since}, before it.`);
-  if (kind === 'schedule') return hold('slot-done', `Not yet: the ${clock(start, now)} slot has had its deploy (${since}); next slot ${clock(next, now)}.`, true);
-  return hold('held', `Held for the release train: main goes live at the next slot, ${clock(next, now)} (slots ${hhmm(slots)}; ${since}). ${TO_GO_NOW}`);
+  /* nothing live since the slot's time: the slot's turn is still to come, unless a bell or schedule run has had it
+     already and found nothing new (then what was merged after it waits, as it would for a slot that deployed) */
+  const empty = last.at < start && checked >= start;
+  if (last.at < start && !empty) return go('slot', `Deploying for the ${clock(start, now)} slot: ${since}, before it, and no bell or schedule has checked the slot yet.`);
+  const why = empty ? `a bell or schedule run checked the ${clock(start, now)} slot at ${clock(checked, now)} and found nothing new to deploy, and a slot has one turn; ${since}` : since;
+  if (kind === 'schedule') return hold('slot-done', `Not yet: the ${clock(start, now)} slot has had its ${empty ? 'turn' : 'deploy'} (${why}); next slot ${clock(next, now)}.`, true);
+  return hold('held', `Held for the release train: main goes live at the next slot, ${clock(next, now)} (slots ${hhmm(slots)}; ${why}). ${TO_GO_NOW}`);
 }
 
 /* one GET to the GitHub API, asked up to `tries` times */
@@ -122,13 +133,16 @@ export async function hasHotfix({ repo, sha, ...ask }) {
   return (own.length ? own : prs.filter(p => p && p.merged_at)).some(p => (p.labels || []).some(l => String(l && l.name || l).toLowerCase() === HOTFIX));
 }
 
-/* The last deploy: the newest finished Deploy run on main whose Hosting step succeeded → {last, halfDone, looked}.
-   halfDone: a newer run that began deploying (the functions, rules or Hosting step ran) without putting the site live. */
+/* The last deploy: the newest finished Deploy run on main whose Hosting step succeeded → {last, halfDone, looked, checked}.
+   halfDone: a newer run that began deploying (the functions, rules or Hosting step ran) without putting the site live.
+   checked: when the newest bell or schedule run newer than the last deploy checked the train and was held (ms; 0 = none),
+   so a slot whose bell found nothing new counts as having had its turn. */
 export async function lastDeploy({ repo, limit = LIMIT, ...ask }) {
   const list = await get(`${API}/repos/${repo}/actions/workflows/deploy.yml/runs?branch=main&status=completed&exclude_pull_requests=true&per_page=${Math.min(100, limit)}`, ask);
   const runs = list && list.workflow_runs;
   if (!Array.isArray(runs)) throw new Error('GitHub listed no Deploy runs');
-  let halfDone = null, looked = 0;
+  let halfDone = null, looked = 0, checked = 0;
+  const time = (...L) => L.map(t => Date.parse(t)).find(Number.isFinite);
   for (const run of runs) {
     if (looked >= limit) break;
     if (!['success', 'failure', 'cancelled', 'timed_out'].includes(run.conclusion)) continue;   /* skipped, startup_failure…: nothing ran */
@@ -137,14 +151,18 @@ export async function lastDeploy({ repo, limit = LIMIT, ...ask }) {
     if (!Array.isArray(jobs)) throw new Error(`GitHub listed no jobs for Deploy run #${run.run_number}`);
     const steps = jobs.flatMap(j => j.steps || []), hosting = steps.find(s => s.name === HOSTING_STEP);
     if (hosting && hosting.conclusion === 'success') {
-      const at = [hosting.completed_at, run.updated_at, run.run_started_at, run.created_at].map(t => Date.parse(t)).find(Number.isFinite);
+      const at = time(hosting.completed_at, run.updated_at, run.run_started_at, run.created_at);
       if (at === undefined) throw new Error(`Deploy run #${run.run_number} has no time`);
-      return { last: { sha: run.head_sha, at, run: run.run_number, url: run.html_url }, halfDone, looked };
+      return { last: { sha: run.head_sha, at, run: run.run_number, url: run.html_url }, halfDone, looked, checked };
     }
     if (!halfDone && steps.some(s => DEPLOY_STEPS.includes(s.name) && s.conclusion && s.conclusion !== 'skipped'))
       halfDone = { sha: run.head_sha, run: run.run_number, url: run.html_url };
+    /* a bell or schedule run that the train held: its check ran and the step behind the train's go did not */
+    const check = steps.find(s => s.name === TRAIN_STEP), after = steps.find(s => s.name === AFTER_TRAIN_STEP);
+    if (LOOKS.includes(run.event) && run.conclusion === 'success' && check && check.conclusion === 'success' && after && after.conclusion === 'skipped')
+      checked = Math.max(checked, time(check.completed_at, run.run_started_at, run.created_at) || 0);
   }
-  return { last: null, halfDone, looked };
+  return { last: null, halfDone, looked, checked };
 }
 
 /* the facts the decision needs, asked of GitHub only when it needs them */
