@@ -111,16 +111,18 @@ test('the people of the story are its own: no name is used anywhere else in the 
 test('the story comes after every older edict, so no edict number moves', () => {
   const code = src.slice(src.indexOf('<script>'), src.lastIndexOf('</script>'));
   const pushes = [...code.matchAll(/ISSUES\.push\(/g)].map(m => m.index);
-  assert.equal(pushes.at(-10), code.indexOf('for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of SN_ISSUES){is.fo=1;'.length, 'after Bartholomew the snail’s');
-  assert.equal(pushes.at(-9), code.indexOf('for(const is of BH_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of BH_ISSUES){is.fo=1;'.length, 'then its own');
-  assert.equal(pushes.at(-8), code.indexOf('for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CNL_ISSUES){is.fo=1;'.length, 'then the canal edict (canals.test.mjs)');
-  assert.equal(pushes.at(-7), code.indexOf('for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of EC_ISSUES){is.fo=1;'.length, 'then the echo of war’s (war-echo.test.mjs)');
-  assert.equal(pushes.at(-6), code.indexOf('for(const is of CSG_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CSG_ISSUES){is.fo=1;'.length, 'then the siege edicts (city-sieges.test.mjs)');
-  assert.equal(pushes.at(-5), code.indexOf('for(const is of GRU_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of GRU_ISSUES){is.fo=1;'.length, 'then the gold rush’s (gold-town.test.mjs)');
-  assert.equal(pushes.at(-4), code.indexOf('for(const is of PLT_ISSUES){ISSUES.push(is)') + 'for(const is of PLT_ISSUES){'.length, 'then the provincial titles’ (province-titles.test.mjs)');
-  assert.equal(pushes.at(-3), code.indexOf('for(const is of MNY_ISSUES){ISSUES.push(is)') + 'for(const is of MNY_ISSUES){'.length, 'then the money stories (money-stories.test.mjs)');
-  assert.equal(pushes.at(-2), code.indexOf('for(const is of ALY_ISSUES){ISSUES.push(is)') + 'for(const is of ALY_ISSUES){'.length, 'then the Almanac’s holidays and calendar (almanac-year.test.mjs)');
-  assert.equal(pushes.at(-1), code.indexOf('for(const is of LNU_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of LNU_ISSUES){is.fo=1;'.length, 'and only the colony union’s edict after them (colony-union.test.mjs)');
+  assert.equal(pushes.at(-12), code.indexOf('for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of SN_ISSUES){is.fo=1;'.length, 'after Bartholomew the snail’s');
+  assert.equal(pushes.at(-11), code.indexOf('for(const is of BH_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of BH_ISSUES){is.fo=1;'.length, 'then its own');
+  assert.equal(pushes.at(-10), code.indexOf('for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CNL_ISSUES){is.fo=1;'.length, 'then the canal edict (canals.test.mjs)');
+  assert.equal(pushes.at(-9), code.indexOf('for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of EC_ISSUES){is.fo=1;'.length, 'then the echo of war’s (war-echo.test.mjs)');
+  assert.equal(pushes.at(-8), code.indexOf('for(const is of CSG_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CSG_ISSUES){is.fo=1;'.length, 'then the siege edicts (city-sieges.test.mjs)');
+  assert.equal(pushes.at(-7), code.indexOf('for(const is of GRU_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of GRU_ISSUES){is.fo=1;'.length, 'then the gold rush’s (gold-town.test.mjs)');
+  assert.equal(pushes.at(-6), code.indexOf('for(const is of PLT_ISSUES){ISSUES.push(is)') + 'for(const is of PLT_ISSUES){'.length, 'then the provincial titles’ (province-titles.test.mjs)');
+  assert.equal(pushes.at(-5), code.indexOf('for(const is of MNY_ISSUES){ISSUES.push(is)') + 'for(const is of MNY_ISSUES){'.length, 'then the money stories (money-stories.test.mjs)');
+  assert.equal(pushes.at(-4), code.indexOf('for(const is of ALY_ISSUES){ISSUES.push(is)') + 'for(const is of ALY_ISSUES){'.length, 'then the Almanac’s holidays and calendar (almanac-year.test.mjs)');
+  assert.equal(pushes.at(-3), code.indexOf('for(const is of LNU_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of LNU_ISSUES){is.fo=1;'.length, 'then the colony union’s edict (colony-union.test.mjs)');
+  assert.equal(pushes.at(-2), code.indexOf('for(const is of JVE_ISSUES){ISSUES.push(is)') + 'for(const is of JVE_ISSUES){'.length, 'then the joint enterprises’ of 18 December (joint-enterprises.test.mjs)');
+  assert.equal(pushes.at(-1), code.indexOf('for(const is of SYS_ISSUES){ISSUES.push(is)') + 'for(const is of SYS_ISSUES){'.length, 'and the system edicts');
   assert.ok(src.indexOf(HEAD) < src.indexOf('/* ───────── the desk, caught up once'), 'the desk’s memo still wraps its syncInbox wrapper');
   assert.ok(src.indexOf('/* ───────── Bartholomew the snail') < src.indexOf(HEAD), 'after Bartholomew’s section, whose tests end at this one');
   assert.ok(src.indexOf('/* the Bigger Hammer (its section is further down') < src.indexOf('/* the tick waits while the reader scrolls'), 'the toast’s tick wrapper sits inside the scroll hold');
