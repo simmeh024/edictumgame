@@ -56,6 +56,97 @@ The catalogue is one file, `functions/shop-catalogue.json`: the server sells fro
 file into the game. Prices shown in the game come from it; what is charged comes from the Paddle prices the owner
 sets up (`set-paddle.mjs --check` compares the two).
 
+## Fair play: looks, never strength (Citadel Ares 1f, issue #868)
+
+**The rule.** The Shop and the Club never touch materials, gold, rare materials, timers, queue slots or units.
+
+- **Materials:** food, timber, iron, oil and goods, the stockpile, and anything that adds to them.
+- **Gold:** gold bars.
+- **Rare materials:** the rare materials of the Armed Forces, and any material made rare later.
+- **Timers:** every time in the game: building, upgrading, research, surveys, travel, the pace of edicts, cooldowns.
+  Nothing is sold that shortens, skips or speeds one up.
+- **Queue slots:** room in any queue: the construction queue, research, surveys, a tracking station's sectors.
+- **Units:** soldiers, brigades, divisions, ships, planes and every other part of an army, and what makes them stronger.
+
+What the Shop and the Club may sell: looks (a piece of finery is drawn, and changes nothing else), the Club's records of
+the player's own nation (the Bureau of Statistics, the Expanded Chronicle), and comforts that change none of the six.
+A pack, a Club perk or a field of the catalogue that touches one of them is not added. If one is wanted, the owner
+changes the rule first, here, and says why.
+
+**Paint schemes, not camouflage.** The Shop's looks for the armed forces are called **paint schemes** (French
+*schémas de peinture*). In the Armed Forces camouflage is something an army has, which hides it, and the Shop must
+never seem to sell that. Today's Shop sells no look for the armed forces yet (the packs come with part 6's polish), so
+nothing is renamed in a real region: from go-live the Shop's heading says, under its usual line, that nothing in the
+Shop or the Club gives units, materials, gold or rare materials, or shortens a timer, and that its looks for the armed
+forces are paint schemes (`shopFairLine` in `game/parts/js/2026-12-18-shop-fair-play.js`, in English and French). It
+ships dark: it shows only where Citadel Ares 1 is on (`caHere('ca1')`, marked `data-ca="ca1"`), so the Forbidden Reach
+has it now and the real regions get it at the go-live switch. The line leaves out queue slots until the owner has
+decided finding C1 below, so that it is true on the day it shows. The one flag pattern called Camouflage (`fp-camo`)
+comes with the edict Patriotic Pattern, not from the Shop, and keeps its name.
+
+**The test.** `test/shop-fair-play.test.mjs` (in `test:fx`) holds the catalogue to the rule: every piece a product grants
+is a look the game draws, of a kind read here (`LOOKS`); every field of a product is one read here (`FIELDS`), and a field
+whose name sounds like one of the six has its reason; this table has a row for every product and every Club perk; no
+product or piece is called camouflage; and the line above shows only where Citadel Ares 1 is on. A new product, a new
+kind of piece or a new field fails it until it has been read against the rule and added to this table. Finding C1 waits
+for the owner, pinned where it is (`AWAITING_OWNER`): it may not grow, and no other product may carry it.
+
+### The audit (18 December 2026), awaiting the owner’s sign-off
+
+Every product in the catalogue, every piece it grants (looked up in the game by its kind) and every Club perk, from the
+catalogue and from every place the game or the server asks whether a player is a member. The Shop's server code
+(`functions/shop.js`, `functions/shop-core.js`) writes no stockpile, gold, unit or timer: only what an account owns.
+
+| Product | ID | What it grants | Verdict |
+|---|---|---|---|
+| Founder's Package | `founder` | looks: badge, banner pattern, flag frame, edict stamp, capital marker, passport inscription, land finish, two flag patterns, two emblems, the seven card designs and two letter papers of the Card Pack (`includes`), four portrait pieces; the museum certificate; and 30 days of the Club (`clubDays`) | Looks: fine. The 30 days carry the Club's perks, so findings C1 and C2 apply to them |
+| Nation Identity Card Pack | `idpack` | looks: seven card designs, two letter papers, two portrait pieces | Fine |
+| Black Friday Pack | `bfpack` | looks: shield, charge, emblem, card, stamp, banner, marker, letter paper, epithet, accent, two portrait pieces | Fine |
+| Old Republic Pack | `orpack` | looks, as the Black Friday Pack's kinds (a legionary's helmet among the portrait pieces) | Fine |
+| Age of Sail Pack | `sailpack` | looks, the same kinds (a Kraken, a Lighthouse marker, a captain's coat) | Fine |
+| Central Bank Pack | `cbpack` | looks: two banknote engravings, the Clear window strip, a coin metal and a coin shape, card, stamp, marker, paper, epithet, two portrait pieces | Fine. The banknote and coin pieces only choose how the nation's money is drawn (`CU_LOCK`); no exchange rate, Foreign Exchange Bureau, credibility or forgery code reads them |
+| Tulip Mania Pack | `tulippack` | looks: shield, charge, emblem, card, banknote engraving, stamp, banner, marker, paper, epithet, accent, two portrait pieces | Fine |
+| Cartographer's Pack | `cartopack` | looks: four land finishes, three border lines and three map colours (seen by everyone on the map), a marker, an epithet, a poster look, two portrait pieces | Fine. A map colour or finish shows nothing more of the map than any other |
+| Embassy Stationery | `embpack` | looks: three letter papers, three wax seals, two signatures, two postage stamps, an epithet, two portrait pieces | Fine |
+| Mayan Pack | `mayapack` | looks: twelve portrait pieces, a land finish, a card, a banknote engraving | Fine |
+| African Kingdoms Pack | `afripack` | looks: two banners, two accents, shield, marker, emblem, two charges, stamp, two banknote engravings, three portrait pieces | Fine |
+| Bestiary Pack | `beastpack` | looks: eight beasts as charges and emblems, shield, flag pattern, flag frame, two banners, stamp, marker, land finish, card, paper, seal, epithet | Fine |
+| Winter Pack | `winterpack` | looks: twenty pieces, one or more for every part of Customise | Fine |
+| Spartan Pack | `sparpack` | looks: thirty pieces after Sparta's hoplites (the Hoplon shield, the Phalanx flag pattern, the Spear Line border, the Corinthian helmet portrait piece) | Fine: named after soldiers' kit, but every piece is drawn and changes nothing an army does. The nearest to the line in name only |
+| Valentine's Pack | `valpack` | looks: twelve pieces | Fine |
+| The Chancery Club | `vip` | the Club perks C1 to C10 below | C1 breaks the rule; C2 nearly does |
+| The Chancery Club, yearly | `vipyear` | the same Club, paid for a year | As `vip` |
+| A month of the Club, as a gift | `giftvip` | the same Club, for a month, for another nation | As `vip` |
+
+Elsewhere in the catalogue: `sale` and `bundle` are prices, and `founderGift` names three of the packs above.
+
+**The Club's perks.** The catalogue's `vip` carries `edicts`, `queue`, `presets`, `chronicleMonths`, `collection`,
+`drops`, `seals` and `pickGraceDays`; the rest come from the game's checks of membership.
+
+| | Perk | Where | Touches | Verdict |
+|---|---|---|---|---|
+| C1 | The construction queue: eight works may wait instead of five (`queue`; `BQ_CLUB` in `functions/build-rules.js`, which the server holds on every save; `bqCap` in the game) | the Upgrades page's room, the queue panel, the Club's banner ("Eight works in the construction queue instead of five") | queue slots; and with them more building done while the player is away, so more of what buildings make | **Breaks the rule.** Waits for the owner: take it out (five for everyone, or eight for everyone), or change the rule and say why |
+| C2 | The edict desk: ten waiting edicts instead of five (`edicts`; `edictCapAt`, `CAP_VIP`) | the desk, and the Shop's note "edicts could not arrive because your desk was full. A desk in the Chancery Club holds ten" | none directly: no edict's answer pays gold, rare materials or units, and the event edicts that pay materials land for everyone while fewer than ten wait. But a full desk stops edicts arriving (`syncInbox`), so a member away for long keeps up to five more at the same pace, and their answers can raise output (policies, productivity). The desk is also a queue, of edicts | **Nearly breaks.** The owner decides whether a desk of ten is a comfort or queue room |
+| C3 | The Club by other routes: 30 days in the Founder's Package (`clubDays`), a gifted month (`giftvip`), the yearly plan, a week for a first place at the Certamen (`CLUB_DAYS` in `functions/certamen-core.js`), three days of promotional access, a membership an admin gives | `functions/shop-core.js` (`entitlement`) | whatever the Club gives | Follows C1 and C2 |
+| C4 | One look a paid month from the collection, two new pieces each month (`collection`, `drops`, `pickGraceDays`) | the Shop's Club drawer | none | Fine |
+| C5 | The Chancery seals beside the nation's name (`seals`) | the name, wherever the Shop's marks are | none | Fine |
+| C6 | Five design presets (`presets`) | Customise | none | Fine |
+| C7 | The Expanded National Chronicle (`chronicleMonths`) | the Chronicle | none: the nation's own past | Fine |
+| C8 | The Bureau of Statistics: charts, projections and exports of the player's own nation, and its honours (the epithet "the Well-Informed") | Statistics | none: figures of the player's own nation only | Fine |
+| C9 | The Anthem Studio's Club styles, instruments, longer anthems and five drafts | the Anthem Studio | none | Fine |
+| C10 | Club stationery (a letter paper and a seal), Club poster looks, the boxed classified ad, the Chancery board and badge | letters, posters, the Press Office, the board | none (the boxed ad costs the same as any other) | Fine |
+
+**For the owner to decide** (and then sign off this audit, here, with the date):
+
+1. **C1, the Club's construction queue (breaks the rule).** Either five for everyone, eight for everyone, or keep it and
+   change the rule. Members who have more than five works waiting when it changes keep them (the queue already works
+   that way when a membership ends). Whatever is chosen, the Shop's and the Club's words change with it, and finding C3
+   follows.
+2. **C2, the Club's desk of ten edicts (nearly breaks it).** Keep it as a comfort, or count it as queue room.
+3. **The line under the Shop's heading,** which adds "queue slots" to what it rules out once C1 is settled.
+
+Signed off by the owner: *not yet*.
+
 ## How it works
 
 - **Buying.** The page asks the server (`accounts`, `op: 'shop'`, `step: 'checkout'`) for a checkout. The server
