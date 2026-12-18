@@ -3,8 +3,10 @@
 // Pax Aeterna or Doctrina Imperii shows or happens: no element marked data-ca, no field of CA_FIELDS in its record (in
 // this browser or on the server), no op of CA_OPS sent. Every part is dark in all 27 real regions and on in the Forbidden
 // Reach. One switch turned on in regionStatus/_ca reaches the open page at once, with the regions' status, and turns on
-// that part only; turned off, it is dark again. The admin portal lists the switches. A self-test adds a deliberately
-// ungated marker, field and op, and each check must catch its own.
+// that part only; turned off, it is dark again. The admin portal lists the switches. Then the Pax switches (#931): with
+// Pax's four parts on and every Pax switch off, the nation walks every page again and nothing of Pax shows, is offered or
+// is sent (no marker, map layer, edict, honour, field, op or document); one Pax switch turns its own feature on. A
+// self-test adds a deliberately ungated marker, field, op, Pax marker and Pax map layer, and each check must catch its own.
 //   npm run test:ca-dark
 import { player, open, ready, found, until, check, finish, text, clearEmulators, sleep, setClaims, localNation, fieldsText, OUT, FS_HOST, FN_HOST, PROJECT } from './lib.mjs';
 import DATA from '../functions/civic-data.json' with { type: 'json' };
@@ -100,6 +102,76 @@ check('with ca1 on, the page can fetch the battle formula, the referee’s own f
   && await P.evaluate(() => [...document.scripts].some(s => /\/assets\/lazy-cabattle\.[0-9a-f]{10}\.js$/.test(s.src))), JSON.stringify(await battleRead(P)));
 await fetch(url, { method: 'DELETE', headers: { authorization: 'Bearer owner' } });
 check('and off again, it stops following them', await until(async () => (await cfgRead(P)).on.length === 0 && (await here(P)).length === 0, 15000), JSON.stringify(await cfgRead(P)));
+
+/* ── 4b. the Pax switches (#931; docs/forbidden-reach.md › The Pax switches): Pax's four parts on, every Pax switch off ── */
+const paxReg = p => p.evaluate(() => { const C = window.EDICTUM_PROBE.ca, Q = window.EDICTUM_PROBE.pax, X = Object.values(C.PAX_SW);
+  return { sw: Object.keys(C.PAX_SW), ops: X.flatMap(x => x.ops), docs: X.flatMap(x => x.docs), fields: X.flatMap(x => x.fields), views: Object.keys(Q.PAX_VIEWS),
+    edicts: Q.ISSUES.filter(i => i.pax).map(i => i.id), honours: Q.ACH.filter(a => a.pax).map(a => a.id), layers: Q.PAX_LAYERS.length }; });
+const PX = await paxReg(P);
+check('the page has the Pax registry: its five switches', PX.sw.join() === 'neutral,appeals,centres,eras,prize', JSON.stringify(PX));
+const turnPax = (parts, pax) => fetch(url, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' },
+  body: JSON.stringify({ fields: { parts: { mapValue: { fields: Object.fromEntries(parts.map(k => [k, { booleanValue: true }])) } }, pax: { mapValue: { fields: Object.fromEntries(pax.map(k => [k, { booleanValue: true }])) } }, t: { integerValue: String(Date.now()) } } }) }).then(r => r.status);
+const paxOnHere = p => p.evaluate(() => { const C = window.EDICTUM_PROBE.ca; return Object.entries(C.PAX_SW).flatMap(([s, x]) => x.parts.filter(k => C.paxHere(s, k)).map(k => s + ':' + k)); });
+/* every element marked data-pax whose feature is off here, and every Pax map layer that drew while it was off */
+const paxLeaks = p => p.evaluate(() => [...document.querySelectorAll('[data-pax]')].filter(el => !window.EDICTUM_PROBE.ca.paxHere(el.getAttribute('data-pax'), el.getAttribute('data-ca'))).map(el => el.getAttribute('data-pax') + '/' + el.getAttribute('data-ca') + ':' + el.tagName.toLowerCase() + (el.id ? '#' + el.id : '')));
+const layerLeaks = p => p.evaluate(() => window.EDICTUM_PROBE.pax.PAX_LAYERS.filter(L => L.n > 0 && !window.EDICTUM_PROBE.ca.paxHere(L.pax, L.ca)).map(L => L.pax + '/' + L.ca + ':' + L.n));
+/* the nation's Pax edicts and honours: offered, in a pool, due, on its desk, in a chain or earned */
+const paxDeeds = p => p.evaluate(() => { const Q = window.EDICTUM_PROBE.pax, n = G.S.nation || {}, ids = l => new Set((l || []).map(x => x && x.id));
+  const desk = ids(n.inbox), chain = ids(n.chain), got = n.ach || {};
+  return [...Q.ISSUES.filter(i => i.pax && (Q.regionIssueOk(i) || Q.safeReq(i, n) || desk.has(i.id) || chain.has(i.id))).map(i => 'edict ' + i.id),
+    ...Q.ACH.filter(a => a.pax && (Q.achOn(a) || got[a.id])).map(a => 'honour ' + a.id)]; });
+/* a Pax collection with any document in (default), read past the rules */
+const paxDocs = async cols => { const out = []; for (const c of cols) { const r = await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${c}?pageSize=1`, { headers: { authorization: 'Bearer owner' } }).then(r => r.json()).catch(() => ({})); if (r.documents && r.documents.length) out.push(c); } return out; };
+const sent0 = sent.length;
+check('the server turns Pax’s four parts on, with every Pax switch off', (await turnPax(['pa1', 'pas', 'pa2', 'pal'], [])) === 200
+  && await until(async () => (await here(P)).join() === 'pa1,pas,pa2,pal', 15000), (await here(P)).join());
+check('no Pax feature is on for this nation: a part alone opens none', (await paxOnHere(P)).length === 0, (await paxOnHere(P)).join());
+const paxSeen = [], paxLeaked = [];
+for (const v of [...pages, ...PX.views]) {
+  await P.evaluate(v => { const b = document.querySelector(`.nav [data-act="go"][data-v="${v}"]`); if (b) b.click(); else { location.hash = '#' + v; } }, v);
+  await sleep(350);
+  paxSeen.push(await P.evaluate(() => G.S.view));
+  for (const m of [...await markLeaks(P), ...await paxLeaks(P)]) paxLeaked.push(v + ' ' + m);
+}
+check('with Pax’s parts on and every Pax switch off, the nation walked every page again, and none shows a Pax feature', paxSeen.length === pages.length + PX.views.length && paxLeaked.length === 0, paxLeaked.join('; '));
+check('no registered Pax page opens: each draws the nation’s page instead', PX.views.every(v => !paxSeen.includes(v)), `${PX.views.length} Pax pages: ${PX.views.join(', ')}`);
+check('no Pax map layer drew on any map', (await layerLeaks(P)).length === 0, `${PX.layers} Pax layers: ${(await layerLeaks(P)).join()}`);
+check('no Pax edict or honour is offered, due, on the desk, in a chain or earned', (await paxDeeds(P)).length === 0, `${PX.edicts.length} edicts, ${PX.honours.length} honours: ${(await paxDeeds(P)).join(', ')}`);
+await P.evaluate(() => { const b = document.querySelector('.nav [data-act="go"][data-v="nation"]'); if (b) b.click(); });
+await sleep(2500);
+const paxLocal = await localNation(P), paxSaved = await savedRec(uid);
+check('no Pax field is in the nation’s record, in this browser or on the server', !!paxSaved && fieldLeaks(paxLocal, PX.fields).length === 0 && fieldLeaks(paxSaved, PX.fields).length === 0, `${PX.fields.length} Pax fields`);
+check('no Pax op was sent', opLeaks(PX.ops).length === 0, `${sent.length - sent0} calls: ${[...new Set(sent.slice(sent0))].join(', ')}`);
+check('and no Pax document was written', (await paxDocs(PX.docs)).length === 0, `${PX.docs.length} Pax collections: ${(await paxDocs(PX.docs)).join()}`);
+/* the live page's own hooks, with a Pax edict and honour made up here: held back by the built (minified) game itself */
+check('the built page holds back a Pax edict and honour of its own too', await P.evaluate(() => { const Q = window.EDICTUM_PROBE.pax, n = G.S.nation, ed = { id: 'pax-selftest', pax: 'appeals', ca: 'pa1', q: '', o: [] }, h = Q.paxAch('appeals', 'pa1');
+  return !Q.regionIssueOk(ed) && !Q.safeReq(ed, n) && !h.need() && Q.regionIssueOk({ id: 'plain', o: [] }) !== false; }));
+await O.evaluate(() => { location.hash = '#admin-forbidden'; });
+check('Admin › Forbidden Reach lists the five Pax switches, all off, with Pax’s parts live', await until(async () => /All of them are off in the real regions/.test(await text(O, '#pax-adm-sum'))
+  && (await O.$$('.pax-adm-t tr[data-pax-sw]')).length === 5 && /pa1 live/.test(await text(O, '.pax-adm-t tr[data-pax-sw="appeals"]')), 15000), await text(O, '.pax-adm'));
+check('with nothing to press', !(await O.$('.pax-adm button')));
+check('one Pax switch turned on (pax.appeals): the open page hears it, and only appeals is on', (await turnPax(['pa1', 'pas', 'pa2', 'pal'], ['appeals'])) === 200
+  && await until(async () => (await paxOnHere(P)).join() === 'appeals:pa1,appeals:pas,appeals:pa2,appeals:pal', 15000), (await paxOnHere(P)).join());
+check('the admin’s list says so', await until(async () => /On in the real regions: 1 of 5/.test(await text(O, '#pax-adm-sum'))
+  && /The Forbidden Reach and every real region/.test(await text(O, '.pax-adm-t tr[data-pax-sw="appeals"]')), 15000), await text(O, '#pax-adm-sum'));
+await O.locator('.pax-adm').scrollIntoViewIfNeeded();
+await O.screenshot({ path: OUT + '/ca-dark-pax-switches.png' });
+check('the switch on with its parts off opens nothing', (await turnPax([], ['appeals'])) === 200 && await until(async () => (await here(P)).length === 0 && (await paxOnHere(P)).length === 0, 15000), (await paxOnHere(P)).join());
+/* the self-test: an ungated Pax marker and map layer are caught */
+await turnPax(['pa1', 'pas', 'pa2', 'pal'], []);
+await until(async () => (await here(P)).join() === 'pa1,pas,pa2,pal', 15000);
+await P.evaluate(() => { const d = document.createElement('div'); d.setAttribute('data-ca', 'pa1'); d.setAttribute('data-pax', 'appeals'); d.id = 'pax-selftest'; d.textContent = 'An ungated appeal'; document.querySelector('.layout').appendChild(d); });
+check('self-test: an ungated Pax marker is caught, though its part is on', (await paxLeaks(P)).join() === 'appeals/pa1:div#pax-selftest' && (await markLeaks(P)).length === 0, (await paxLeaks(P)).join());
+await P.evaluate(() => document.getElementById('pax-selftest').remove());
+check('and gone, the page is clean again', (await paxLeaks(P)).length === 0);
+await P.evaluate(() => { const b = document.querySelector('.nav [data-act="go"][data-v="map"]'); if (b) b.click(); });
+await sleep(800);
+await P.evaluate(() => { const Q = window.EDICTUM_PROBE.pax, L = { stage: 'top', pax: 'centres', ca: 'pas', n: 0, selftest: 1 }; L.draw = () => { L.n++; }; Q.PAX_LAYERS.push(L); Q.MAP_LAYERS.push(L); Q.redrawMaps(); });
+check('self-test: an ungated Pax map layer is caught', await until(async () => (await layerLeaks(P)).join().startsWith('centres/pas:'), 8000), (await layerLeaks(P)).join());
+await P.evaluate(() => { const Q = window.EDICTUM_PROBE.pax; for (const l of [Q.PAX_LAYERS, Q.MAP_LAYERS]) { const i = l.findIndex(L => L.selftest); if (i >= 0) l.splice(i, 1); } });
+check('and gone, no Pax layer drew', (await layerLeaks(P)).length === 0);
+await fetch(url, { method: 'DELETE', headers: { authorization: 'Bearer owner' } });
+check('with the document gone, every part and every Pax switch is dark again', await until(async () => (await here(P)).length === 0 && (await paxOnHere(P)).length === 0 && /All of them are off/.test(await text(O, '#pax-adm-sum')), 15000));
 
 /* ── 5. the self-test: each check catches a deliberately ungated piece ── */
 await P.evaluate(() => { const d = document.createElement('div'); d.setAttribute('data-ca', 'ca1'); d.id = 'ca-selftest'; d.textContent = 'An ungated piece of Citadel Ares'; document.querySelector('.layout').appendChild(d); });
