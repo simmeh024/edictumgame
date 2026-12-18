@@ -69,7 +69,8 @@ const battleRead = p => p.evaluate(() => ({ mod: !!window.EDICTUM_PROBE.caBattle
 const bat0 = await battleRead(P);
 check('nor fetched the battle formula, which it cannot ask for here', !bat0.mod && !bat0.file && !bat0.fetched, JSON.stringify(bat0));
 await P.evaluate(() => { const b = document.querySelector('.nav [data-act="go"][data-v="nation"]'); if (b) b.click(); });
-await sleep(2500); /* the last save goes (the test's save gap is 1.5 s) */
+await sleep(2500); /* the last save goes (the test's save gap is 1.5 s); a cold emulator may take longer to keep it */
+await until(async () => !!(await savedRec(uid)), 15000);
 const local = await localNation(P), saved = await savedRec(uid);
 check('no field of the update is in the nation’s record, in this browser or on the server', !!saved && fieldLeaks(local, R.fields).length === 0 && fieldLeaks(saved, R.fields).length === 0,
   `${Object.keys(local || {}).length} keys here, ${Object.keys(saved || {}).length} saved`);
@@ -160,6 +161,7 @@ check('computer nations’ pool holds no Pax edict', (await P.evaluate(() => win
 check('no Pax edict or honour is offered, due, on the desk, in a chain or earned', (await paxDeeds(P)).length === 0, `${PX.edicts.length} edicts, ${PX.honours.length} honours: ${(await paxDeeds(P)).join(', ')}`);
 await P.evaluate(() => { const b = document.querySelector('.nav [data-act="go"][data-v="nation"]'); if (b) b.click(); });
 await sleep(2500);
+await until(async () => !!(await savedRec(uid)), 15000);
 const paxLocal = await localNation(P), paxSaved = await savedRec(uid);
 check('no Pax field is in the nation’s record, in this browser or on the server', !!paxSaved && fieldLeaks(paxLocal, PX.fields).length === 0 && fieldLeaks(paxSaved, PX.fields).length === 0, `${PX.fields.length} Pax fields`);
 check('no Pax op was sent', opLeaks(PX.ops).length === 0, `${sent.length - sent0} calls: ${[...new Set(sent.slice(sent0))].join(', ')}`);
