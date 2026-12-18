@@ -1,0 +1,76 @@
+/* ───────── The top of the side menu (18 December 2026, js/2026-12-18-nav-header.js) ───────── */
+:root{--snh-ep:#7a5a12;--snh-chair:#9a7420}
+:root[data-theme="dark"]{--snh-ep:#e2c47c;--snh-chair:#d9b35e}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--snh-ep:#e2c47c;--snh-chair:#d9b35e}}
+
+/* the region's line: a quiet link to the Region page */
+.snh-reg{display:inline-block;align-self:flex-start;max-width:100%;padding:0;border:0;background:none;line-height:1.3;text-align:left;cursor:pointer}
+.snh-reg:hover{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.snh-reg:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+
+/* the side bar's top on a wide screen with labels: the nation's button across the width, the ▾ beside its name, the
+   epithet and the staff pill below, then the stamps. The observer's own header (.obs-who) keeps its layout */
+@media (min-width:960px){
+  .layout:not(.nav-rail) .side-who:not(.obs-who){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:7px;align-items:center;position:relative}
+  .layout:not(.nav-rail) .side-who:not(.obs-who)>.side-nation{grid-area:1/1/2/3;min-width:0}
+  .layout:not(.nav-rail) .side-who:not(.obs-who)>.side-nation .side-name{padding-right:36px}
+  .layout:not(.nav-rail) .side-who:not(.obs-who)>.snh-menu{grid-area:1/2/2/3;align-self:end;justify-self:end}
+  .layout:not(.nav-rail) .side-who:not(.obs-who)>.side-ep{grid-area:2/1/3/2;justify-self:start}
+  .layout:not(.nav-rail) .side-who:not(.obs-who)>.adm-pill{grid-area:2/2/3/3;justify-self:end;margin:0}
+  .layout:not(.nav-rail) .side-who:not(.obs-who)>.snh-stamps{grid-area:3/1/4/3}
+  .layout:not(.nav-rail) .side-who:not(.obs-who)>.snh-pop{grid-area:1/1/2/3}
+}
+.side-nation{position:relative}
+.side-nation:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:2px}
+
+/* the ▾, in the look of the bell and the search beside the wordmark */
+.snh-menu{position:relative;z-index:2;display:grid;place-items:center;flex:none;width:30px;height:30px;margin-bottom:1px;padding:0;border:1px solid var(--rule-2);border-radius:50%;background:var(--sheet);color:var(--ink-2);cursor:pointer}
+.snh-menu svg{transition:transform .16s ease}
+.snh-menu:hover,.snh-menu.on{color:var(--ink);border-color:var(--ink-3)}
+.snh-menu.on svg{transform:rotate(180deg)}
+.snh-menu:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* the nation's menu, under the name */
+.snh-pop{position:absolute;top:calc(100% + 6px);right:0;z-index:40;min-width:200px;padding:6px;border:1px solid var(--rule-2);border-radius:6px;background:var(--sheet);box-shadow:0 12px 32px rgba(10,25,26,.22),0 2px 6px rgba(10,25,26,.12)}
+.snh-i{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:4px;background:none;color:var(--ink-2);font:inherit;font-weight:500;text-align:left;white-space:nowrap;cursor:pointer}
+.snh-i:hover,.snh-i:focus-visible{background:var(--sheet-2);color:var(--ink);outline:none}
+.snh-i:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.snh-i.cur{color:var(--ink);font-weight:650}
+.snh-ic{display:inline-grid;place-items:center;flex:none;width:20px;height:20px}
+.snh-ic svg{width:18px;height:18px}
+.snh-hr{margin:5px 4px;border:0;border-top:1px solid var(--rule)}
+
+/* the motto, while the nation is pointed at or focused */
+.snh-motto{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:35;padding:8px 11px;border:1px solid var(--rule-2);border-radius:5px;background:var(--sheet);box-shadow:0 10px 26px rgba(10,25,26,.18);color:var(--ink);font:italic 400 14.5px/1.35 var(--f-display);text-align:left;white-space:normal;overflow-wrap:anywhere;pointer-events:none;opacity:0;visibility:hidden;transform:translateY(-3px);transition:opacity .15s ease,transform .15s ease,visibility 0s linear .15s}
+.side-nation:hover .snh-motto,.side-nation:focus-visible .snh-motto{opacity:1;visibility:visible;transform:none;transition:opacity .15s ease .35s,transform .15s ease .35s,visibility 0s linear .35s}
+@media (prefers-reduced-motion: reduce){.snh-motto,.side-nation:hover .snh-motto,.side-nation:focus-visible .snh-motto{transform:none}.snh-menu svg{transition:none}}
+
+/* the epithet: an honour, with its medal */
+.snh-ep{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:2px 0;border:0;background:none;color:var(--snh-ep);text-align:left;cursor:pointer}
+.snh-ep-t{min-width:0}
+.snh-ep:hover .snh-ep-t{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.snh-ep:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.snh-medal{flex:none;margin-top:1px;overflow:visible}
+.snh-rib{fill:#a3303f}.snh-rib2{fill:#7d2232}
+.snh-gold{fill:#d6aa3c;stroke:#7f5c12;stroke-width:.8}
+.snh-ring{stroke:#fff1c2;stroke-opacity:.65;stroke-width:.6}
+.snh-star{fill:#fff6d8}
+
+/* the stamps: the alliance's code and the Assembly's gavel */
+.snh-stamps{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.snh-al{display:inline-flex;align-items:center;max-width:100%;padding:0;border:0;background:none;line-height:1;cursor:pointer}
+span.snh-al{cursor:default}
+.snh-st{display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 7px;border:1px solid var(--rule-2);border-radius:999px;background:var(--sheet);color:var(--ink-2);font:600 10.5px/1.2 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;cursor:pointer}
+.snh-st:hover{color:var(--ink);border-color:var(--ink-3)}
+.snh-st.snh-chair{border-color:var(--snh-chair);color:var(--snh-ep)}
+.snh-al:focus-visible,.snh-st:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:999px}
+
+/* the flag in its frame and with its arms: the banner's boxes are spans inside the button, shown as blocks */
+.side-flag.snh-deco{aspect-ratio:auto;border:0;background:none;box-shadow:none;overflow:visible}
+.side-flag.snh-deco span.czf,.side-flag.snh-deco span.flag-frame,.side-flag.snh-deco span.cz-harms{display:block}
+.side-flag.snh-deco .cz-harms svg{height:auto}
+
+/* phones keep their one-line header (the region's line and the epithet were hidden there before they became buttons);
+   the icon rail its flag alone */
+@media (max-width:959px){.snh-reg,.snh-ep,.snh-menu,.snh-pop,.snh-stamps,.snh-motto,.side-flag.snh-deco .cz-harms{display:none}}
+@media (min-width:960px){.nav-rail .snh-menu,.nav-rail .snh-pop,.nav-rail .snh-stamps,.nav-rail .snh-motto,.nav-rail .side-ep{display:none}}

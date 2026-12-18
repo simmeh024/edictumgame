@@ -73,7 +73,9 @@ shell=(f=>function(){
   const h=f.apply(this,arguments);
   if(!bootHolding()||!BOOT_PILLS[BOOT.keep.p]||typeof h!=='string')return h;
   const w=h.indexOf('<div class="side-who">');if(w<0)return h;
-  const b=h.indexOf('</button>',w);if(b<0||h.slice(b+9,b+15)!=='</div>')return h; /* a pill drawn already, or none in its place */
+  /* after the nation's button come the pill, if one is drawn, then the menu's ▾, the epithet and the stamps
+     (2026-12-18-nav-header.js): the kept pill goes where the pill would be, unless one is drawn already */
+  const b=h.indexOf('</button>',w);if(b<0||/^<(?:a|button)\b[^>]*\bclass="adm-pill/.test(h.slice(b+9,b+200)))return h;
   return h.slice(0,b+9)+BOOT_PILLS[BOOT.keep.p]+h.slice(b+9);
 })(shell);
 start=(f=>function(){bootNavWrap();bootBegin();return f.apply(this,arguments);})(start);
