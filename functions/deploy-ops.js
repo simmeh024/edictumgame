@@ -232,7 +232,9 @@ export function etaOf(rows) {
 
 /* ── health: is everything all right? ── */
 /* The system's state, most urgent first. wf: the Deploy workflow's state on GitHub; active: the train under way; last:
-   the newest train's index row; ver: the watcher's look at the live site; board: the pull requests waiting. */
+   the newest train's index row; ver: the watcher's look at the live site; board: the pull requests waiting.
+   Late: twenty minutes without a departure, from the slot's time or, when the bell found nothing to deploy and something
+   was merged later in the slot, from the merge of the one waiting longest: that merge's own Deploy run takes it. */
 export function healthOf({ wf, active, last, ver, board, now, slots = DEFAULT_SLOTS, lastDepart = 0 }) {
   if (wf && wf !== 'active') return { st: 'suspended', x: 'Departures are suspended: the Deploy workflow is switched off on GitHub, so nothing deploys until it is resumed.' };
   if (active) return { st: 'deploying', x: `${active.e || 'A train'} is on its way.` };
@@ -242,7 +244,8 @@ export function healthOf({ wf, active, last, ver, board, now, slots = DEFAULT_SL
   }
   if (ver && ver.ok === false && now - (ver.since || now) > 10 * MIN) return { st: 'mismatch', x: `The live site serves ${String(ver.c || 'an unnamed build').slice(0, 7)}, not the last train's commit.` };
   const s = slotStart(now, slots);
-  if (board && board.length && s && now - s > 20 * MIN && lastDepart < s) return { st: 'late', x: `The ${new Date(s).toISOString().slice(11, 16)} UTC train has not left, with ${board.length} waiting.` };
+  const due = board && board.length ? Math.max(s, Math.min(...board.map(p => p.m || 0))) : 0;
+  if (s && due && now - due > 20 * MIN && lastDepart < s) return { st: 'late', x: `The ${new Date(s).toISOString().slice(11, 16)} UTC train has not left, with ${board.length} waiting.` };
   return { st: 'ok', x: board && board.length ? `${board.length} waiting for the next train.` : 'Everything merged is live.' };
 }
 

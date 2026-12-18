@@ -155,6 +155,12 @@ test('the health, most urgent first', () => {
   assert.equal(H({ last: { s: 'arrived' }, board: [{ n: 1 }], lastDepart: at('2026-12-12T06:00:30Z') }), 'late');
   assert.equal(H({ last: { s: 'arrived' }, board: [{ n: 1 }], lastDepart: at('2026-12-12T12:00:30Z') }), 'ok');
   assert.equal(H({ last: { s: 'arrived' }, board: [], lastDepart: 0 }), 'ok', 'nothing waiting: nothing late');
+  /* the bell found nothing new at 12:00; what is merged later in the slot has twenty minutes from its own merge */
+  const L = (...m) => H({ last: { s: 'arrived' }, board: m.map((t, i) => ({ n: i + 1, m: at(t) })), lastDepart: at('2026-12-12T06:00:30Z') });
+  assert.equal(L('2026-12-12T12:29:40Z'), 'ok', 'merged twenty seconds ago: its own Deploy run is only starting');
+  assert.equal(L('2026-12-12T12:09:00Z'), 'late', 'merged 21 minutes ago and still no departure');
+  assert.equal(L('2026-12-12T11:00:00Z'), 'late', 'it was waiting at 12:00: the bell was missed');
+  assert.equal(L('2026-12-12T11:00:00Z', '2026-12-12T12:29:40Z'), 'late', 'the one waiting longest counts');
 });
 
 test('the figures: what is not known is not nought', () => {
@@ -356,6 +362,23 @@ test('the watcher: a live site that serves another build', async () => {
   assert.ok(store.m.get('adminAlerts/deploy~r1003~ver'));
   assert.equal(store.m.get(P.index).rows[0].v, false);
   assert.equal(L.lkg.e, 'EDR-0001', 'the last known good is the newest that did not fail its check');
+});
+
+/* 18 Dec 2026: the 00:00 bell found everything live, a pull request was merged at 02:13:33, and the watcher looked twenty
+   seconds later, before that merge's Deploy run had departed: it said the 00:00 train had not left */
+test('the watcher: a merge after a slot with nothing to deploy is not a late train, until its own deploy is', async () => {
+  const w = world0(), store = memoryStore(), merged = at('2026-12-12T02:13:33Z');
+  w.pulls = [...w.pulls.filter(p => p.number !== 4), prOfN(6, iso(merged))];
+  w.files[6] = [{ filename: 'functions/admin.js' }];
+  w.runs.push(runOf(1004, 4, at('2026-12-12T00:00:05Z'), { event: 'workflow_dispatch', sha: SHA(3), ht: at('2026-12-11T17:30:00Z'), msg: 'Merge pull request #3 from simmeh024/b3\n\nChange 3', dur: 34e3 }));
+  let r = await look(w, store, merged + 20e3), L = store.m.get(P.live);
+  assert.deepEqual([L.health.st, L.inc, L.board.prs.map(p => p.n), r.filed], ['ok', null, [6], 0]);
+  /* no Deploy run ever came for it: late after all, and one alert */
+  r = await look(w, store, merged + 21 * D.MIN); L = store.m.get(P.live);
+  assert.deepEqual([L.health.st, L.inc.kind, L.inc.n, r.filed], ['late', 'late', 1, 1]);
+  const alert = store.m.get('adminAlerts/deploy~late~2026-12-12T00');
+  assert.equal(alert.ti, 'The 00:00 UTC train has not left');
+  assert.equal(alert.x, '1 pull request waiting; check the trainBell function and the Deploy runs.');
 });
 
 test('the watcher: the history read in several looks numbers the trains as one look would', async () => {
