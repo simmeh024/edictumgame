@@ -34,6 +34,7 @@ import { mentors, isMtOp } from './mentors.js';
 import { supply, isSupplyOp } from './supply.js';
 import { land, isLandOp } from './land.js';
 import { venture, isVentureOp } from './ventures.js';
+import { caBaseOp, isBaseOp } from './ca-bases.js';
 import { market, isMarketOp } from './market.js';
 import { riddle, isRiddleOp } from './riddles.js';
 import { colloquium, isColloquiumOp } from './colloquium.js';
@@ -1327,7 +1328,7 @@ const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', '
 export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxInstances: 10, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 60 }, inCaller(async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(getFirestore(), req.auth, op);
@@ -1382,7 +1383,9 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     // this stops a flood before it reads. The directory reads every alliance (cached a few minutes): rarer still
     ...(isFaOp(op) ? [['fa:' + uid, 20, 1 / 2]] : []), ...(op === 'faDir' ? [['fad:' + uid, 6, 1 / 20]] : []),
     // a Forbidden Reach scenario (fr-scenario.js): a tester trying them out presses a dozen in a row, then one every five seconds
-    ...(isFrScenarioOp(op) ? [['fs:' + uid, 12, 1 / 5]] : [])]);
+    ...(isFrScenarioOp(op) ? [['fs:' + uid, 12, 1 / 5]] : []),
+    // founding a military base (ca-bases.js, #797): a press now and then; ten at once, then one every five seconds
+    ...(isBaseOp(op) ? [['cab:' + uid, 10, 1 / 5]] : [])]);
   /* the server's time, for the Christmas calendar's countdown and its answers (game/edictum.html, xmSync) */
   if (op === 'xmClock') return { now: xmNowMs() };
   /* read-only and public (the green dot on the Region page), so asked before the account is looked up */
@@ -1437,6 +1440,9 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isFaOp(d.op)) return foreign(db, who, d);
   if (isTreatyOp(d.op)) return treaty(db, who, d);
   if (isFrScenarioOp(d.op)) return frScenario(db, uid, d);
+  /* Citadel Ares: a military base founded (ca-bases.js, #797); the gate above refuses it outside the Forbidden Reach
+     while ca1 is off */
+  if (isBaseOp(d.op)) return caBaseOp(db, req.auth, d);
   if (isBorderOp(d.op)) return border(db, who, d);
   if (isCertamenOp(d.op)) return certamenOp(db, who, d);
   if (isFlagUpOp(d.op)) return flagUpOp(db, who, d);
