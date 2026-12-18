@@ -275,8 +275,11 @@ export async function syncOnce({ gh, store, now = Date.now(), slots = DEFAULT_SL
 
   /* 9. health, and an incident when something went wrong */
   const lastDepart = Math.max(0, ...rows.map(r => r.d || 0), active ? active.d : 0);
+  /* the newest bell or cron that the train held (a green run that did not depart): its slot has had its turn */
+  const checked = Math.max(0, ...asc.filter(r => (r.event === 'schedule' || r.event === 'workflow_dispatch') && r.status === 'completed' && r.conclusion === 'success'
+    && !(st.runs[r.id] && st.runs[r.id].n)).map(r => ms(r.created_at) || 0));
   const backlog = asc.filter(r => r.run_number >= st.cursor && r.status === 'completed').length;
-  const health = !whole ? { st: 'reading', x: `Reading the deploy history from GitHub: ${backlog} runs to go.` } : healthOf({ wf, active, last: lastAny, ver, board: board.prs.filter(p => p.st !== 'deploying'), now, slots, lastDepart });
+  const health = !whole ? { st: 'reading', x: `Reading the deploy history from GitHub: ${backlog} runs to go.` } : healthOf({ wf, active, last: lastAny, ver, board: board.prs.filter(p => p.st !== 'deploying'), now, slots, lastDepart, checked });
   let inc = null;
   if (!whole) inc = null;
   else if (lastAny && lastAny.s !== 'arrived' && (!liveRow || lastAny.n > liveRow.n)) {

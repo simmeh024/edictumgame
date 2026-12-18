@@ -59,7 +59,7 @@ number and adds an attempt. A train under way is numbered as soon as every run b
 |---|---|
 | Scheduled slot (the bell) | Run workflow (`workflow_dispatch`) within five minutes after a slot's hour (the bell rings at the slot) |
 | Scheduled slot (back-up schedule) | GitHub's own cron (`schedule`) |
-| First merge after a slot | a merge (`push`) that the train let go: the first after a slot |
+| First merge after a slot | a merge (`push`) that the train let go: the first after a slot that no bell or schedule had checked (until 18 December 2026 also after a slot whose bell found nothing new) |
 | [deploy now] in the merge | a merge whose commit message carries `[deploy now]` |
 | Hotfix label | a merge of a pull request labelled Hotfix |
 | Run workflow (by hand) | Run workflow at any other time (also Depart now on this page) |
@@ -136,8 +136,10 @@ record is not counted as a day without trains. What is not known shows as "–",
 The page shows an incident panel when the newest train failed, stopped half-way or was cancelled (with the failed
 stage, the error lines from the job's log while GitHub keeps it, what production holds now, the last known good, and
 what to try), when the live site serves another build, or when a slot passed by twenty minutes with pull requests
-waiting and no departure. When the bell found nothing to deploy, a pull request merged later in the slot leaves with its
-own Deploy run, so its twenty minutes count from its merge. Each also files one admin alert
+waiting and no departure. When the bell or a back-up schedule checked a slot and found nothing to deploy, the slot has
+had its turn: a pull request merged later waits for the next slot, which is not late (since 18 December 2026). When no
+bell or schedule checked the slot, a pull request merged later in it leaves with its own Deploy run, so its twenty
+minutes count from its merge. Each also files one admin alert
 (`adminAlerts/deploy~<train>~<kind>`, kind `deploy`), which
 the portal's Watchlist & alerts and Needs attention show and the staff Discord receives when the alerts' Discord switch
 is on (`STAFF_ALERT_WEBHOOK`), each once.
