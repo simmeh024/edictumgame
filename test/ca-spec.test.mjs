@@ -27,7 +27,7 @@ test('the specification is current: written from the config, the models, the for
   const r = build({ check: true, source });
   assert.ok(r.current, 'docs/citadel-ares-spec.md is not current: run node tools/ca-spec.mjs');
   for (const h of ['## 1. Muster Day: today\'s army becomes units', '### Worked examples', '### Its promises', '## 2. The models of tiers I–III',
-    '## 3. Readiness grades', '## 4. Strength and the battle', '## 5. Prices and production', '## 6. Every number', '## 7. Signed off'])
+    '## 3. Readiness grades', '## 4. Strength and the battle', '## 5. Prices and production', '## 6. Every number', '## 7. The balance simulation', '## 8. Signed off'])
     assert.ok(r.text.includes(h), h);
   assert.match(r.text, new RegExp(`- \\[x\\] The Muster Day formula, section 1 \\(the owner, ${SIGNED}\\)`));
   assert.match(r.text, new RegExp(`- \\[x\\] The names of the tier I–III models, section 2 \\(the owner, ${SIGNED}\\)`));
@@ -165,7 +165,7 @@ test('the models of tiers I–III: the names the owner signed off, one per role,
 
 test('the balance simulation can read the specification’s numbers (#795)', () => {
   const D = specData();
-  assert.deepEqual(Object.keys(D).sort(), ['caps', 'checks', 'examples', 'missing', 'muster', 'tierBase', 'vals']);
+  assert.deepEqual(Object.keys(D).sort(), ['balance', 'caps', 'checks', 'examples', 'missing', 'muster', 'tierBase', 'vals']);
   assert.deepEqual(D.examples.map(m => m.brigades), [...EXAMPLES]);
   assert.ok(D.checks.every(c => c.ok));
   assert.equal(D.tierBase, null, 'the tier ratios are set in the portal, never in this repository');
