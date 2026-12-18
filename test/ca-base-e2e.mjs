@@ -121,7 +121,10 @@ check('where it was picked, with the name shown', base.c === site && base.nm ===
 const after = await probe(O, 'stock');
 check('the page paid its price', Object.entries(PRICE).every(([r, x]) => before[r] - after[r] >= x - 2 && before[r] - after[r] <= x + 0.5), JSON.stringify({ before, after }));
 check('set aside in its saved record, and let go once founded', /^cb[A-Za-z0-9]{10}$/.test(base.pay || '') && await until(() => O.evaluate(() => G.S.nation.cbe === undefined), 10000), JSON.stringify({ pay: base.pay, cbe: await O.evaluate(() => G.S.nation.cbe || null) }));
-check('no city may be founded on its hex', /stands on this hex/.test(await probe(O, 'cityWhy', site)), await probe(O, 'cityWhy', site));
+/* the game's own reason comes first (ca-bases.test.mjs): a base within 4 hexes of a city gets that city's, which the
+   first suggested site may be (CI, 18 Dec: 'That is too close to Port Alder'); any other hex names the base */
+const cityWhy = await probe(O, 'cityWhy', site);
+check('no city may be founded on its hex', /stands on this hex/.test(cityWhy) || /^That is too close to .+\. Cities must be at least 4 hexes apart\.$/.test(cityWhy), cityWhy);
 
 /* ── 5. in the Reach's own database, sealed; nothing in the real world's ── */
 const priv = await until(() => frGet(`caForces/${frUid}/bas/${base.id}`), 15000);
