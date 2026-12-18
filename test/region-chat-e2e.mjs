@@ -72,7 +72,7 @@ check('nothing in the line is drawn as markup', !(await B.$('#rgc-list .rgc-l:no
 check('the reader’s button counts the new line without opening', await until(async () => (await text(C, '.rgc-btn .rgc-n')) === '1' && /1 new/.test(await C.getAttribute('.rgc-btn', 'aria-label')), 15000));
 check('a line naming the reader’s nation is told in a notice', await until(async () => /Chatterly mentioned Quillmark in the region chat/.test(await told(C)), 60000), await told(C));
 await openChat(C);
-check('the reader sees it with the writer’s flag, name and time', await until(async () => (await shown(C)).some(x => /Good morning/.test(x))) && !!(await C.$('#rgc-list .rgc-l .rgc-lh .mflag svg')) && /Chatterly/.test(await text(C, '#rgc-list .rgc-lh')) && /\d\d:\d\d/.test(await text(C, '#rgc-list .rgc-lh time')));
+check('the reader sees it with the writer’s flag, name and time (within the hour: now or minutes, the clock time in its tooltip)', await until(async () => (await shown(C)).some(x => /Good morning/.test(x))) && !!(await C.$('#rgc-list .rgc-l .rgc-lh .mflag svg')) && /Chatterly/.test(await text(C, '#rgc-list .rgc-lh')) && /^(now|\d+ min)$/.test(await text(C, '#rgc-list .rgc-lh time')) && /\d\d:\d\d/.test(await C.getAttribute('#rgc-list .rgc-lh time', 'title')));
 check('the line naming the reader is marked, the name highlighted', !!(await C.$('#rgc-list .rgc-l.named mark')) && (await text(C, '#rgc-list .rgc-l.named mark')) === 'Quillmark');
 check('a first look at the chat has no divider: every line is new', !(await C.$('#rgc-list .rgc-new')));
 check('opening the drawer clears the count', await until(async () => await C.$eval('.rgc-btn .rgc-n', n => n.hidden)));
