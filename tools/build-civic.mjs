@@ -48,6 +48,9 @@ for(const region of everyRegion){
   const M=kit.generate(),T=M.T;let land=0;for(const t of T)if(t>=2)land++;
   if(!(land>0))throw new Error('build-civic: no land generated for '+region.id);
   region.land=land;
+  /* the grid the page numbers its hexes on (MAP_COLS × MAP_ROWS): the server measures the gap between military bases on it
+     (functions/ca-bases.js, #797), as the game's hexDist does, the map wrapping east to west */
+  region.cols=kit.MAP_COLS;region.rows=kit.MAP_ROWS;
   region.tribes=TRIBES.tribeDraw(M,kit.BIOME,BIOME_KEY,region.id,TRIBES.hash,kit.FRONT_N).map(t=>[t.c,t.k,t.x,TRIBES.tribePpOf(region.id,t.c,t.k,TRIBES.hash)]);
 }
 for(const region of everyRegion)for(const npc of region.npcs)npc.s=Object.fromEntries(statKeys.map((key,i)=>[key,npc.s[i]]));

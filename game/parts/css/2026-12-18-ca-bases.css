@@ -1,0 +1,30 @@
+/* Citadel Ares: the Military Base (#797; game/parts/js/2026-12-18-ca-bases.js). Its drawing takes the theme's own
+   colours, so it reads in light and dark alike: the walls are the sheet's, outlined in ink, the barracks a softer ink, the
+   gate dark, and the flag the nation's colour. */
+.cab-svg{display:block;width:64px;height:64px;flex:none;overflow:visible}
+.cab-svg.cab-sm{width:44px;height:44px}
+.cab-svg .cab-w{fill:var(--sheet-2);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.cab-svg .cab-b{fill:var(--ink-3)}
+.cab-svg .cab-g{fill:var(--ink)}
+.cab-svg .cab-m{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.cab-svg .cab-f{stroke:var(--ink);stroke-width:.8;stroke-linejoin:round}
+.lg-ico.cab-ico{width:16px;height:16px;vertical-align:-3px;margin-right:4px}
+.lg-ico.cab-ico .cab-w{fill:var(--sheet-2);stroke:var(--ink);stroke-width:4}
+.lg-ico.cab-ico .cab-b{fill:var(--ink-3)}
+.lg-ico.cab-ico .cab-m{stroke:var(--ink);stroke-width:4}
+.lg-ico.cab-ico .cab-f{stroke:var(--ink);stroke-width:1.5}
+.cab-card{display:flex;gap:14px;align-items:center;padding:10px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--sheet)}
+.cab-card .cab-tx{min-width:0}
+.cab-card .eyebrow{margin:0}
+.cab-nm{margin:2px 0}
+.cab-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:12px}
+.cab-sec .h3{margin-top:18px}
+.cab-sites{margin:8px 0 0;padding-left:18px}
+.cab-sites li{margin:6px 0}
+.cab-panel{margin-top:16px;padding-top:12px;border-top:1px solid var(--rule)}
+.cab-panel .cab-card.cab-mp{border:none;padding:0;background:none}
+.cab-form{display:grid;gap:8px;margin-top:8px}
+.cab-row{display:flex;gap:10px;align-items:center}
+.cab-kinds{border:0;margin:0;padding:0;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.cab-kinds legend{float:left;margin-right:6px;padding:0}
+.cab-why{margin-top:6px}

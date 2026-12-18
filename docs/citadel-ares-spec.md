@@ -146,7 +146,11 @@ Each number of the config once, by part and key, with what it is and its issue.
 
 | Number | What it is | Value | Issue |
 | --- | --- | --- | ---: |
+| `bases.gap` | Hexes a military base keeps from every other base, foreign ones too | 3 hexes | #797 |
 | `bases.popFor` | People a nation needs for its first, second, third… military base | *set in the portal* | #798 |
+| `bases.price.goods` | Goods to found a nation's first, second, third… military base (the last for any after it) | 25, 50, 80, 180, 340, 340 goods | #797 |
+| `bases.price.iron` | Iron to found a nation's first, second, third… military base (the last for any after it) | 145, 195, 285, 450, 560, 560 iron | #797 |
+| `bases.price.timber` | Timber to found a nation's first, second, third… military base (the last for any after it) | 225, 325, 450, 725, 1,050, 1,050 timber | #797 |
 | `battle.air.at` | The share of the air that counts as air superiority | *set in the portal* | #788 |
 | `battle.air.bonus` | What air superiority adds to a land attack (support bucket) | *set in the portal* | #788 |
 | `battle.bomb.max` | How much bombing lowers a defence at full effect | *set in the portal* | #788 |

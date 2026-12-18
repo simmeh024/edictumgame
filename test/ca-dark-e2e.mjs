@@ -36,8 +36,9 @@ async function savedRec(id) {
   return sh ? Object.assign({}, ex || {}, sh) : null;
 }
 const R = await reg(P);
-/* registered so far: ca1's resolver op (functions/ca-resolver.js, #792), which this page never sends in a real region */
-check('the page has the registry: 14 parts, the resolver’s op and no fields', R.parts.length === 14 && R.ops.join() === 'caResolve' && R.fields.length === 0, JSON.stringify(R));
+/* registered so far: ca1's resolver op (functions/ca-resolver.js, #792) and its op that founds a military base
+   (functions/ca-bases.js, #797), which this page never sends in a real region */
+check('the page has the registry: 14 parts, the resolver’s and the bases’ ops and no fields', R.parts.length === 14 && R.ops.join() === 'caResolve,caBase' && R.fields.length === 0, JSON.stringify(R));
 
 /* ── 1. every part, every region, with no switch document ── */
 const grid = await P.evaluate(regs => { const C = window.EDICTUM_PROBE.ca, K = Object.keys(C.CA_PARTS);
@@ -61,6 +62,10 @@ check('and no page shows an element of the update', leaked.length === 0, leaked.
 const cfgRead = p => p.evaluate(() => { const C = window.EDICTUM_PROBE.caCfg.CACFG; return { reads: C.reads, on: Object.keys(C.off), err: C.err }; });
 const cfg0 = await cfgRead(P);
 check('and no page read or followed a Citadel Ares number', cfg0.reads === 0 && cfg0.on.length === 0, JSON.stringify(cfg0));
+/* military bases (#797; game/parts/js/2026-12-18-ca-bases.js): a real region follows none, draws none, offers none */
+const basesRead = p => p.evaluate(() => { const B = window.EDICTUM_PROBE.caBases; return { reads: B.CAB.reads, on: B.CAB.off.length, mine: B.CAB.mine, drawn: B.drawn(), sec: !!document.getElementById('cab-sec') }; });
+const bas0 = await basesRead(P);
+check('nor followed or drew a military base', bas0.reads === 0 && bas0.on === 0 && bas0.mine === null && bas0.drawn === 0 && !bas0.sec, JSON.stringify(bas0));
 /* the battle formula (#788; game/parts/js/2026-12-13-ca-battle.js): a real region never fetches it */
 const battleRead = p => p.evaluate(() => ({ mod: !!window.EDICTUM_PROBE.caBattle.caBattle(), file: [...document.scripts].some(s => /\/lazy-cabattle\./.test(s.src)), fetched: !!(window.EdictumLazy && window.EdictumLazy.cabattle) }));
 const bat0 = await battleRead(P);

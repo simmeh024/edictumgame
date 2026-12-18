@@ -1,0 +1,252 @@
+/* ───────── Citadel Ares: found a Military Base (#797; docs/ca-bases.md; ideas 38, 40, 51, 438 and 477) ─────────
+   A Military Base is a new kind of city, founded on the nation's own land from the Cities page or from the map. It is
+   not one of the nation's cities: it does not count against the city cap, has no shops or houses, and does not trade,
+   tax or grow, so nothing of the economy ever sees it (it is not in n.cities). Its name is made by kind, Fort or Camp,
+   then a word (Fort Ardent, Camp Marrow). Its drawing shows walls, barracks and a flag mast flying the nation's colour,
+   and nothing of what is inside.
+
+   The server founds it (functions/ca-bases.js, civic op caBase): it seals the founding in the army ledger, writes the
+   base where only the nation reads it (caForces/{uid}/bas/{id}) and puts it in the nation's public summary
+   (caPublic/{uid}), which every page of the region reads to draw the bases and keep them apart. The server knows no map,
+   so this page checks the land, the hex and what lies on it (cabSpotWhy, between the cab-rules marks: one unit test per
+   rule in test/ca-bases.test.mjs); the server checks the gap between bases itself, foreign ones too. The price
+   (bases.price.*) is paid here, once the server has founded the base, as every price in the game is.
+
+   Dark: everything here is drawn, followed and sent only where Citadel Ares 1 is on (caHere('ca1')): the Forbidden
+   Reach while the switch is off. Its outermost elements carry data-ca="ca1" (docs/forbidden-reach.md › The ship-dark
+   gate). A real region follows no base, draws none and offers none. */
+/* cab-rules */
+/* a base's kind, by the first word of its name; Air Station and Naval Station come with part 2. The server's
+   BASE_KINDS, BASE_LAND and BASE_WORDS are the same (test/ca-bases.test.mjs) */
+const CAB_KINDS=Object.freeze({fort:'Fort',camp:'Camp',air:'Air Station',sea:'Naval Station'}),CAB_LAND=Object.freeze(['fort','camp']);
+const CAB_WORDS=Object.freeze([
+  'Ardent','Marrow','Vigil','Steadfast','Thorne','Halberd','Ironmoor','Ashgrove',
+  'Valour','Redwater','Bracken','Kestrel','Harrow','Merrin','Caldor','Wendle',
+  'Stanmore','Corvin','Dunmere','Fallow','Granite','Holloway','Ivory','Juniper',
+  'Kellen','Larkspur','Mallory','Northgate','Oakhurst','Pellam','Quarry','Rookwood',
+  'Sentinel','Tamsin','Umber','Vantage','Warden','Yarrow','Zephyr','Alder',
+  'Briar','Cinder','Drummond','Ember','Flint','Gallant','Hearth','Ironside',
+  'Jasper','Keystone','Lantern','Nettle','Onyx','Palisade','Talon','Upland',
+  'Vesper','Whitcombe','Wyvern','Bramble','Cairn','Dauntless','Ensign','Foxley'
+]);
+/* what founding costs, by material (bases.price.<material>); the levels' names (#798 raises them); the most bases a
+   nation holds until #798's limits come, as the server's MAX_BASES */
+const CAB_RES=Object.freeze(['timber','iron','goods']),CAB_LV=Object.freeze(['','Outpost','Camp','Fort','Garrison','Command Base']),CAB_MAX=12;
+/* the bases this page knows: its own (mine, from caForces/{uid}/bas) and the region's (pub, uid → bases, from caPublic) */
+const CAB={mine:null,pub:new Map(),off:[],key:'',ver:0,reads:0,busy:false,msg:'',mc:-1,err:''};
+function cabName(k,w){return Object.prototype.hasOwnProperty.call(CAB_KINDS,k)&&CAB_WORDS.includes(w)?CAB_KINDS[k]+' '+w:'';}
+function cabMine(){return Array.isArray(CAB.mine)?CAB.mine:[];}
+/* every base of the region, once: {id, hex, lv, nm, uid, mine} (this nation's from its own documents) */
+function cabAll(){
+  const me=myId(),out=cabMine().map(b=>({id:b.id,hex:b.c,lv:b.lv||1,nm:b.nm||'',uid:me,mine:true}));
+  for(const [uid,list] of CAB.pub)if(uid!==me)for(const b of list)if(b&&Number.isInteger(b.hex))out.push({id:b.id,hex:b.hex,lv:b.lv||1,nm:b.nm||'',uid,mine:false});
+  return out;
+}
+function cabAt(c){return cabAll().find(b=>b.hex===c)||null;}
+/* the hexes kept for the region's wonders: the Great Statue, the Lighthouse, the Dam and the Hall of Edicts */
+function cabWonderCells(){return [()=>wndCell(),()=>lthCell(),()=>damCell(),()=>halCell()].map(f=>{try{return f();}catch(e){return -1;}}).filter(c=>Number.isInteger(c)&&c>=0);}
+/* the price of the nation's nth base, or null while the config has none */
+function cabPrice(nth){
+  const out={};for(const r of CAB_RES){const v=caCfg('bases.price.'+r);if(!Array.isArray(v)||!v.length)return null;const x=v[Math.min(Math.max(1,nth),v.length)-1];if(x>0)out[r]=x;}
+  return out;
+}
+/* where a base may stand, as a sentence, or '' where it may. In this order: the nation is on the map; the hex is land,
+   and its own; it is empty (no city, free city, gold town or base); it is no gold deposit, river or wonder site; and it
+   is at least bases.gap hexes from every base, foreign ones too (the server checks that one again) */
+function cabSpotWhy(c,T,now){
+  const mi=T.byId[myId()];if(mi===undefined)return 'Settle your nation on the map first.';
+  if(!(Number.isInteger(c)&&c>=0&&c<MAP.N)||MAP.T[c]<2||isLake(c))return 'A base must stand on land.';
+  if(T.owner[c]!==mi)return 'A base can only be founded on your own land.';
+  const ct=cityState(T).all.find(x=>x.c===c);if(ct)return `${ct.nm} stands on this hex. A base needs an empty one.`;
+  if(fcFreeAt(c))return 'A free city stands on this hex. A base needs an empty one.';
+  const gt=gtAtCell(T,c,now);if(gt)return `The gold town ${gt.t.nm} stands on this hex. A base needs an empty one.`;
+  const b=cabAt(c);if(b)return `${b.nm||'A base'} already stands on this hex.`;
+  if(gdAt(c,now))return 'A base may not stand on a gold deposit.';
+  const rv=riverOf(c);if(rv)return `A base may not stand on a river${rv.name?`, and the ${rv.name} runs through this hex`:''}.`;
+  if(cabWonderCells().includes(c))return 'This hex is kept for a wonder. A base may not stand on it.';
+  const gap=caCfg('bases.gap');if(!(gap>0))return 'Military bases are not ready yet.';
+  for(const x of cabAll()){if(hexDist(c,x.hex)<gap)return `That is too close to ${x.nm||'another base'}. Bases stand at least ${gap} hexes apart, foreign ones too.`;}
+  return '';
+}
+/* and how many: until #798, the most the public summary shows */
+function cabLimitWhy(){return cabMine().length>=CAB_MAX?`${S.nation.name} holds as many bases as it may.`:'';}
+function cabProblem(c,T,now){return cabSpotWhy(c,T,now)||cabLimitWhy();}
+/* cab-rules end */
+
+/* follow the nation's own bases and the region's public summaries while ca1 is on here, and stop when it is off. Checked
+   as each page is drawn, through shell (as the config's numbers are: game/parts/js/2026-12-12-ca-config.js) */
+function cabStop(){for(const f of CAB.off)try{f();}catch(e){}CAB.off=[];CAB.key='';CAB.mine=null;CAB.pub=new Map();CAB.ver++;}
+function cabFollow(){
+  const on=!!(S.db&&S.nation&&S.uid&&REG&&caHere('ca1')),key=on?S.uid+'|'+REG.id:'';
+  if(key===CAB.key)return;
+  cabStop();if(!on)return;
+  CAB.key=key;const uid=S.uid,reg=REG.id,drawn=()=>{CAB.ver++;CAB.err='';if(S.view==='map'){try{updateMapPanel();redrawMaps();}catch(e){render();}}else render();};
+  CAB.off.push(S.db.collection('caForces/'+uid+'/bas').as('ca.bases').onSnapshot(qs=>{CAB.reads++;if(CAB.key!==key)return;
+    CAB.mine=qs.docs.map(d=>Object.assign({},d.data(),{id:d.id})).filter(b=>Number.isInteger(b.c)).sort((a,b)=>(a.at||0)-(b.at||0));drawn();},
+    ()=>{CAB.err='Your bases could not be read just now.';}));
+  CAB.off.push(S.db.collection('caPublic').where('reg','==',reg).as('ca.base-map').onSnapshot(qs=>{CAB.reads++;if(CAB.key!==key)return;
+    CAB.pub=new Map(qs.docs.map(d=>{const x=d.data()||{};return [d.id,Array.isArray(x.bases)?x.bases:[]];}));drawn();},
+    ()=>{CAB.err='The region’s bases could not be read just now.';}));
+}
+shell=(f=>function(){try{cabFollow();}catch(e){}return f.apply(this,arguments);})(shell);
+
+/* a base's name for a hex: the kind its ground suggests (a Fort on hills and mountains, a Camp below), and a word drawn
+   for the hex, passing over the words the nation's bases have; "Another name" moves on (S.cabTry) */
+function cabKindFor(c){return MAP.T[c]>=3?'fort':'camp';}
+function cabIdea(c,k,t){
+  const used=new Set(cabMine().map(b=>b.w)),s=hash(REG.id+':base:'+c);let w=CAB_WORDS[0];
+  for(let i=0;i<CAB_WORDS.length;i++){const x=CAB_WORDS[(s+t+i)%CAB_WORDS.length];if(!used.has(x)){w=x;break;}}
+  return {c,k,w,nm:cabName(k,w)};
+}
+/* the hex being founded on keeps its kind and name choice (S.cabSel); any other hex has its suggestion */
+function cabSelect(c){if(!S.cabSel||S.cabSel.c!==c)S.cabSel={c,k:cabKindFor(c),t:0};return S.cabSel;}
+function cabPick(c){const x=S.cabSel&&S.cabSel.c===c?S.cabSel:null;return cabIdea(c,x?x.k:cabKindFor(c),x?x.t:0);}
+/* a page that only looks (an admin observing, a player view) founds nothing */
+function cabActs(){return !((typeof OBS!=='undefined'&&OBS)||(typeof PV!=='undefined'&&PV));}
+/* up to three places a base could stand, nearest the capital first and each bases.gap from the others: a few hundred
+   hexes are looked at, once for each change of the map, the bases or the minute */
+let cabSiteMemo={};
+function cabSites(T,now){
+  const mi=T.byId[myId()],cap=cellOf(S.nation&&S.nation.loc),gap=caCfg('bases.gap'),min=Math.floor(now/60000);
+  if(mi===undefined||cap<0||!(gap>0))return [];
+  if(cabSiteMemo.T===T&&cabSiteMemo.v===CAB.ver&&cabSiteMemo.m===min)return cabSiteMemo.out;
+  const cand=[];for(let c=0;c<MAP.N;c++)if(T.owner[c]===mi&&MAP.T[c]>=2)cand.push([hexDist(c,cap),c]);
+  cand.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const out=[];let looked=0;
+  for(const [d,c] of cand){if(out.length>=3||looked>=600)break;if(d<2)continue;looked++;
+    if(out.some(x=>hexDist(x,c)<gap))continue;if(!cabSpotWhy(c,T,now))out.push(c);}
+  cabSiteMemo={T,v:CAB.ver,m:min,out};return out;
+}
+
+/* ── the drawing: walls, two rows of barracks and a flag mast flying the nation's colour. Nothing of what is inside ── */
+/* as SVG, in the theme's own colours (CSS variables, light and dark alike): lv grows it (#798), flag is the nation's
+   colour */
+function cabSVG(lv,flag,label,cls){
+  const L=Math.max(1,Math.min(5,lv||1)),m=[];for(let i=0;i<7;i++)m.push(`<rect class="cab-w" x="${(8+i*44/6).toFixed(1)}" y="19" width="4" height="5"/>`);
+  const towers=L>=2?`<rect class="cab-w" x="4" y="17" width="10" height="12"/><rect class="cab-w" x="50" y="17" width="10" height="12"/>`:'';
+  const rows=[30,38].concat(L>=4?[44]:[]).map(y=>`<rect class="cab-b" x="15" y="${y}" width="34" height="5" rx="1"/>`).join('');
+  return `<svg class="cab-svg${cls?' '+cls:''}" viewBox="0 0 64 64" role="img" aria-label="${esc(label||'A military base')}" focusable="false"><title>${esc(label||'A military base')}</title>`+
+    `<rect class="cab-w" x="8" y="24" width="48" height="32" rx="1"/>${m.join('')}${towers}${rows}<path class="cab-g" d="M28 56v-6a4 4 0 0 1 8 0v6z"/>`+
+    `<line class="cab-m" x1="32" y1="25" x2="32" y2="4"/><path class="cab-f" d="M32 4.5h14l-3.5 3.5 3.5 3.5h-14z" style="fill:${esc(flag||'var(--stamp)')}"/></svg>`;
+}
+/* on the map's canvas, in its own colours (col, read from the same CSS variables): W the glyph's width */
+function cabGlyph(g,x,y,W,col,flag){
+  const u=W/16;g.save();g.translate(x,y);g.lineJoin='round';g.lineWidth=Math.max(1,u*1.1);g.strokeStyle=col.ink;g.fillStyle=col.sheet;
+  g.beginPath();g.rect(-7*u,-3*u,14*u,10*u);g.fill();g.stroke();
+  for(let i=0;i<4;i++){g.beginPath();g.rect((-7+i*4)*u,-5.2*u,2*u,2.2*u);g.fill();g.stroke();}
+  g.globalAlpha=0.6;g.fillStyle=col.ink;g.fillRect(-5*u,-1*u,10*u,2*u);g.fillRect(-5*u,2.4*u,10*u,2*u);g.globalAlpha=1;
+  g.beginPath();g.moveTo(0,-3*u);g.lineTo(0,-11*u);g.stroke();
+  g.fillStyle=flag||col.stamp;g.beginPath();g.moveTo(0,-11*u);g.lineTo(6*u,-11*u);g.lineTo(4.6*u,-9.6*u);g.lineTo(6*u,-8.2*u);g.lineTo(0,-8.2*u);g.closePath();g.fill();
+  g.lineWidth=Math.max(0.6,u*0.5);g.stroke();g.restore();
+}
+/* a base's colours: its nation's, as the map paints its land */
+function cabFlag(T,uid){try{const i=T.byId[uid];return i===undefined?'':mapTerrCol(T,i,'main')||T.list[i].col||'';}catch(e){return '';}}
+let cabDrawn=0;
+MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
+  if(!caHere('ca1'))return;const {g,s,col,T}=M;if(!T)return;const W=clamp(HEX_W*s*0.8,13,30),fs=Math.round(10.5*(typeof axMapL==='function'?axMapL():1));let n=0;
+  g.font='italic 600 '+fs+'px '+MAP_FONT;g.textAlign='center';
+  for(const b of cabAll()){const [x,y]=M.scr(b.hex);if(M.off(x,y))continue;n++;cabGlyph(g,x,y,W,col,cabFlag(T,b.uid));
+    if(s*HEX_W<9||!b.nm)continue;const tw=mapTW(g,b.nm),bx={x:x-tw/2-2,y:y+W*0.5,w:tw+4,h:fs+3};
+    if(M.boxes&&M.boxes.some(q=>q.x<bx.x+bx.w&&bx.x<q.x+q.w&&q.y<bx.y+bx.h&&bx.y<q.y+q.h))continue;if(M.boxes)M.boxes.push(bx);mfxLabel(g,b.nm,x,y+W*0.5+fs,col,3);}
+  cabDrawn=n;
+}});
+const CAB_ICO=`<svg class="lg-ico cab-ico" viewBox="0 0 64 64" aria-hidden="true"><rect class="cab-w" x="8" y="24" width="48" height="32"/><rect class="cab-b" x="15" y="31" width="34" height="6"/><line class="cab-m" x1="32" y1="25" x2="32" y2="4"/><path class="cab-f" d="M32 4.5h14l-3.5 3.5 3.5 3.5h-14z" style="fill:var(--stamp)"/></svg>`;
+MAP_LEGEND.push(()=>caHere('ca1')&&cabAll().length?`<span class="lg" data-ca="ca1">${CAB_ICO}Military base</span>`:'');
+MAP_TIP.push(({kind,cell})=>{if(cell<0||kind==='mini'||!caHere('ca1'))return '';try{const b=cabAt(cell);if(!b)return '';const T=territory(),i=T.byId[b.uid];
+  return `${b.nm||'A military base'} (${b.mine?'your military base':'military base'+(i!==undefined?' of '+T.list[i].n.name:'')})`;}catch(e){return '';}});
+
+/* ── a base's card, on the map's side panel and the Cities page ── */
+function cabCardHTML(b,T,where){
+  const i=T.byId[b.uid],who=i!==undefined?T.list[i].n.name:'',own=b.mine,p=own?cabMine().find(x=>x.id===b.id):null;
+  return `<div class="cab-card${where==='mp'?' cab-mp':''}" data-id="${esc(b.id)}">${cabSVG(b.lv,cabFlag(T,b.uid),b.nm,'cab-pic')}<div class="cab-tx">`+
+    `<p class="eyebrow">${own?'Your military base':'Military base'+(who?' of '+esc(who):'')}</p><p class="cab-nm"><b>${esc(b.nm||'A military base')}</b> <span class="chip">${esc(CAB_LV[b.lv]||CAB_LV[1])}</span></p>`+
+    `<p class="hint">${esc(cap1(placePhrase(b.hex)))}${p&&p.at?` · founded ${esc(fmtDate(p.at))}`:''}</p>`+
+    (where!=='mp'?`<p><button type="button" class="linkish small" data-act="cab-show" data-c="${b.hex}">Show on the map</button></p>`:'')+`</div></div>`;
+}
+/* the form for a hex: its name (Another name), its kind, the price, and the button; or why a base cannot stand there */
+function cabFormHTML(c,T,now){
+  const why=cabProblem(c,T,now),nth=cabMine().length+1,price=cabPrice(nth);
+  const msg=CAB.msg&&CAB.mc===c?`<p class="war-msg" role="alert">${esc(CAB.msg)}</p>`:'';
+  if(why)return `<p class="hint cab-why">${esc(why)}</p>${msg}`;
+  if(!price)return `<p class="hint cab-why">Military bases are not ready yet.</p>`;
+  const P=cabPick(c),miss=lacking(price,stockNow(S.nation,now)),busy=CAB.busy;
+  return `<div class="cab-form" data-c="${c}"><div class="cab-row">${cabSVG(1,cabFlag(T,myId()),P.nm,'cab-pic cab-sm')}<div><p class="cab-nm"><b>${esc(P.nm)}</b></p>`+
+    `<button type="button" class="linkish small" data-act="cab-name" data-c="${c}">Another name</button></div></div>`+
+    `<fieldset class="cab-kinds"><legend class="lbl">Its kind</legend>${CAB_LAND.map(k=>`<label><input type="radio" name="cab-k-${c}" data-act="cab-kind" data-c="${c}" value="${k}"${P.k===k?' checked':''}> ${CAB_KINDS[k]}</label>`).join(' ')}</fieldset>`+
+    `<p class="hint">Your ${cabOrd(nth)} base costs ${esc(costText(price))}. It does not count as one of your cities.</p>`+
+    `<button type="button" class="btn" data-act="cab-found" data-c="${c}"${miss.length||busy?' disabled':''}>${busy?'Founding…':'Found '+esc(P.nm)}</button>`+
+    (miss.length?`<p class="hint">You need ${esc(list(miss))} more.</p>`:'')+msg+`</div>`;
+}
+function cabOrd(n){return ['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth'][n-1]||n+'th';}
+/* the map's side panel: a base on the hex, any nation's; on a hex of your own land, the founding form */
+MAP_PANEL.push(ctx=>{
+  const c=ctx&&ctx.cell;if(!(c>=0)||!caHere('ca1')||!S.nation)return '';
+  try{const T=territory(),now=Date.now(),b=cabAt(c),mi=T.byId[myId()];
+    if(b)return `<section class="cab-panel" data-ca="ca1" aria-label="Military base">${cabCardHTML(b,T,'mp')}</section>`;
+    if(mi===undefined||T.owner[c]!==mi||cityState(T).byCell.get(c)||!cabActs())return '';
+    return `<section class="cab-panel" data-ca="ca1" aria-label="Found a military base"><h3 class="lbl-h">Found a military base here</h3>${cabFormHTML(c,T,now)}</section>`;}catch(e){return '';}
+});
+
+/* the Cities page: the nation's bases under its cities, and where the next could stand */
+function cabCitiesHTML(){
+  if(!caHere('ca1')||!S.nation||cellOf(S.nation.loc)<0)return '';
+  const T=territory(),now=Date.now(),me=myId(),mine=cabAll().filter(b=>b.mine),nth=mine.length+1,price=cabPrice(nth);
+  let h=`<section class="section cab-sec" id="cab-sec" data-ca="ca1" aria-labelledby="cab-h"><h2 class="h2" id="cab-h">Military bases</h2>`+
+    `<p class="hint">A military base houses your soldiers. It stands on your own land, on an empty hex at least ${esc(String(caCfg('bases.gap')||''))} hexes from any other base, never on a gold deposit, a river or a wonder’s site. It is not one of your cities: it has no shops or houses, and it does not trade, pay taxes or grow.</p>`;
+  if(CAB.mine===null)h+=`<p class="muted">Looking for your bases…</p>`;
+  else if(mine.length)h+=`<div class="cab-list">${mine.map(b=>cabCardHTML(b,T,'cx')).join('')}</div>`;
+  else h+=`<p class="muted">${esc(S.nation.name)} has no military base yet.</p>`;
+  if(CAB.err)h+=`<p class="err">${esc(CAB.err)}</p>`;
+  const lim=cabLimitWhy();
+  if(!cabActs()){}
+  else if(lim)h+=`<p class="hint">${esc(lim)}</p>`;
+  else if(price&&CAB.mine!==null){
+    const sites=cabSites(T,now),miss=lacking(price,stockNow(S.nation,now));
+    h+=`<h3 class="h3">Found a base</h3><p class="hint">Your ${cabOrd(nth)} base costs ${esc(costText(price))}.${miss.length?` You need ${esc(list(miss))} more.`:''}</p>`;
+    h+=sites.length?`<ul class="cab-sites">${sites.map(c=>{const P=cabPick(c);return `<li><span>${esc(cap1(placePhrase(c)))}</span> <button type="button" class="btn sm" data-act="cab-found" data-c="${c}"${miss.length||CAB.busy?' disabled':''}>Found ${esc(P.nm)}</button> <button type="button" class="linkish small" data-act="cab-show" data-c="${c}">Map</button></li>`;}).join('')}</ul>`
+      :`<p class="hint">No hex of your land can take a base just now.</p>`;
+    h+=`<p class="hint">Or pick any hex of your land on the <button type="button" class="linkish" data-act="go" data-v="map">map</button>, and found it from there.</p>`;
+    if(CAB.msg&&CAB.mc>=0&&!S.cabOnMap)h+=`<p class="war-msg" role="alert">${esc(CAB.msg)}</p>`;
+  }
+  return h+`</section>`;
+}
+citiesView=(f=>function(){const h=f.apply(this,arguments);let x='';try{x=cabCitiesHTML();}catch(e){x='';}return h+x;})(citiesView);
+
+/* ── founding: the server founds it, then the page pays ── */
+async function cabFound(c){
+  if(CAB.busy||!caHere('ca1')||!S.nation||!cabActs())return;
+  const T=territory(),now=Date.now(),why=cabProblem(c,T,now),price=cabPrice(cabMine().length+1);
+  CAB.mc=c;S.cabOnMap=S.view==='map';
+  const say=m=>{CAB.msg=m;if(S.view==='map'){try{updateMapPanel();}catch(e){render();}}else render();};
+  if(why)return say(why);
+  if(!price)return say('Military bases are not ready yet.');
+  const miss=lacking(price,stockNow(S.nation,now));if(miss.length)return say('You need '+list(miss)+' more.');
+  const P=cabPick(c);CAB.busy=true;say('');
+  let r=null;
+  try{const api=await window.claude.use('civic');r=await api.request({op:'caBase',c,k:P.k,w:P.w});}
+  catch(e){CAB.busy=false;return say((e&&e.message)||'The base could not be founded just now.');}
+  CAB.busy=false;
+  if(!r||!r.ok||!r.base)return say('The base could not be founded just now.');
+  /* the price the server answers with, the config's at the moment it founded the base */
+  const b=r.base,n=clone(S.nation),t=Date.now(),st=stockNow(S.nation,t);
+  for(const k of RES)st[k]=Math.max(0,st[k]-(b.p&&b.p[k]||0));
+  n.stock=roundStock(st);n.stockAt=t;n._stockSet=true;
+  if(Array.isArray(CAB.mine)&&!CAB.mine.some(x=>x.id===b.id)){CAB.mine=CAB.mine.concat([b]);CAB.ver++;}
+  S.cabSel=null;CAB.msg='';CAB.mc=-1;commit(n);
+  if(S.view==='map'){try{updateMapPanel();redrawMaps();}catch(e){render();}}else render();
+  toast(`${b.nm} has been founded ${placePhrase(b.c)}.`);
+}
+document.addEventListener('click',e=>{
+  const el=e.target.closest&&e.target.closest('[data-act^="cab-"]');if(!el||!S.nation||!caHere('ca1'))return;const a=el.dataset.act,c=+el.dataset.c;
+  if(!Number.isSafeInteger(c)||c<0||c>=MAP.N)return;
+  if(a==='cab-found'){e.preventDefault();cabFound(c);}
+  else if(a==='cab-name'){e.preventDefault();cabSelect(c).t++;if(S.view==='map'){try{updateMapPanel();}catch(err){render();}}else render();}
+  else if(a==='cab-show'){e.preventDefault();CAB.msg='';centerMain(c,NEAR_Z);S.mapSel=null;S.mapCell=c;S.mapTarget=null;S.mapClaim=null;S.mapSite=null;S.mapInspect=null;if(S.view==='map'){updateMapPanel();redrawMaps();}else go('map');}
+});
+document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset||el.dataset.act!=='cab-kind'||!S.nation||!caHere('ca1'))return;const c=+el.dataset.c;
+  if(!CAB_LAND.includes(el.value)||!Number.isSafeInteger(c))return;cabSelect(c).k=el.value;if(S.view==='map'){try{updateMapPanel();}catch(err){render();}}else render();});
+/* for the tests (test/ca-base-e2e.mjs): the state, the rules, and a click on a hex of the main map as a player's */
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.caBases={CAB,CAB_WORDS,CAB_KINDS,cabAll,cabMine,cabAt,cabSites,cabProblem,cabSpotWhy,cabPrice,cabPick,cabSVG,cabFound,drawn:()=>cabDrawn,
+  sites:()=>cabSites(territory(),Date.now()),why:c=>cabProblem(c,territory(),Date.now()),dist:(a,b)=>hexDist(a,b),stock:()=>stockNow(S.nation,Date.now()),
+  click:c=>{const cv=document.querySelector('canvas.map-cv[data-map="main"]');if(!cv)return false;centerMain(c,NEAR_Z);mapClick(cv,c,null);redrawMaps();return true;},
+  paint:()=>{try{updateMapPanel();redrawMaps();}catch(e){render();}}};}catch(e){}
