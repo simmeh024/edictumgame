@@ -95,6 +95,9 @@ await A.screenshot({ path: OUT + '/overview-train-dialog.png' });
 const before = asked;
 await A.click('#ao-train [data-aot-again]');
 check('Check again asks GitHub afresh', await until(async () => asked > before));
+/* the check over first: when it ends it draws the Overview again (aoTrainLoad), and after the dialog has closed that
+   would replace the card the focus has just gone back to */
+check('and the check is over', await until(async () => (await text(A, '#ao-train [data-aot-again]')) === 'Check again'), await text(A, '#ao-train [data-aot-again]'));
 await A.keyboard.press('Escape');
 check('Escape closes it, and the focus is back on the card', await until(async () => !(await A.$('#ao-train')) && await A.evaluate(() => document.activeElement && document.activeElement.dataset.k) === 'train'));
 
