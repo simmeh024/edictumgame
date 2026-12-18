@@ -12,7 +12,7 @@
    - Needs attention, above everything else, and a [!] beside Inbox and Needs attention in the menu.
    An admin marks a notice handled (it closes like any ticket) once the change is made. Google sends from a no-reply
    address, so there is no reply box, and Delete offers no block, which would stop the next notice. */
-const ACT={list:null,at:0,busy:false,err:'',sig:''};
+const ACT={list:null,at:0,busy:false,again:false,n:0,err:'',sig:'',want:null};
 const ACT_TTL_PORTAL=60000,ACT_TTL_GAME=300000;
 MOD_VIEWS.push('admin-inbox');
 
@@ -21,24 +21,32 @@ function actStaff(){return !!(S.isOwner||S.isMod)&&S.mode!=='local'&&!PV;}
 function actOpen(){try{return (ACT.list||[]).filter(t=>t&&t.st==='open').sort((a,b)=>(a.t||0)-(b.t||0));}catch(e){return [];}}
 const actInPortal=()=>typeof S.view==='string'&&S.view.slice(0,5)==='admin';
 /* the notices, read again at most every minute in the portal and every five minutes in the game; force after an
-   admin acts on one */
+   admin acts on one. One read at a time: a forced read asked for during another waits for it and then goes (that
+   read may have started before the newest notice came, 18 December 2026), and only the latest read's answer counts.
+   A read still out after 30 seconds no longer holds the next one back. */
 function actLoad(force){
-  if(ACT.busy||!actStaff())return;
+  if(!actStaff())return;
   const t=performance.now();   // a pace, not a time of day: the monotonic clock
+  if(ACT.busy&&t-ACT.at<30000){if(force)ACT.again=true;return;}
   if(!force&&ACT.at&&t-ACT.at<(actInPortal()?ACT_TTL_PORTAL:ACT_TTL_GAME))return;
-  ACT.busy=true;ACT.at=t;
+  const n=++ACT.n;ACT.busy=true;ACT.again=false;ACT.at=t;
+  const next=()=>{ACT.busy=false;if(ACT.again){ACT.again=false;setTimeout(()=>actLoad(true),0);}};
   supApi().then(a=>a&&typeof a.actNow==='function'?a.actNow():null).then(list=>{
-    ACT.busy=false;if(!Array.isArray(list))return;
-    const sig=list.map(t=>t.id+':'+t.st+':'+t.lt+':'+t.msgs.length).sort().join('|'),was=ACT.sig;
-    ACT.list=list;ACT.err='';ACT.sig=sig;
-    if(sig!==was)actPaint();
-  },e=>{ACT.busy=false;ACT.err=(e&&e.message)||'unknown error';if(actInPortal()&&!ACT.list)actPaint();});
+    if(n!==ACT.n)return;
+    if(Array.isArray(list)){
+      const sig=list.map(t=>t.id+':'+t.st+':'+t.lt+':'+t.msgs.length).sort().join('|'),was=ACT.sig;
+      ACT.list=list;ACT.err='';ACT.sig=sig;
+      if(sig!==was)actPaint();
+    }
+    next();
+  },e=>{if(n!==ACT.n)return;ACT.err=(e&&e.message)||'unknown error';if(actInPortal()&&!ACT.list)actPaint();next();});
 }
-/* the admin's Inbox reads every email; when it holds other open notices than the banner knows, the banner looks again
-   (at most every few seconds) */
+/* the admin's Inbox reads every email; when it holds other open notices than the banner knows, the banner reads them
+   again, once for each set of notices the Inbox shows (so a read that still differs cannot start another) */
 function actSync(open){
-  const ids=L=>L.map(t=>t.id).join();
-  if(ACT.busy||performance.now()-ACT.at<3000||ids(open)===ids(actOpen()))return;
+  const ids=L=>L.map(t=>t.id).join(),want=ids(open);
+  if(want===ids(actOpen())||want===ACT.want)return;
+  ACT.want=want;
   setTimeout(()=>actLoad(true),0);
 }
 /* what changed shows at once: the portal draws again (not while someone is typing in it), the game's header button
