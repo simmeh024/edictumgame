@@ -1,0 +1,44 @@
+/* the wealth staircase, under the national fingerprint (2026-12-18-wealth-staircase.js): the steps wear the Economy
+   theme's hue (--fp-3), the region's band and the diagonal the inks, so the nation is the only colour on the plot */
+.wst-card{margin-bottom:26px}
+.wst-feat{display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr);gap:28px;align-items:center}
+.wst-fig{display:flex;justify-content:center;min-width:0}
+.wst{display:block;width:100%;max-width:350px;height:auto;overflow:visible}
+.wst-pl{fill:var(--fp-disc,var(--sheet-2));stroke:var(--rule-2);stroke-width:.75}
+.wst-gr{fill:none;stroke:var(--rule);stroke-width:.6}
+.wst-band{fill:var(--ink-3);fill-opacity:.17;stroke:none}
+.wst-gap{fill:var(--fp-3);fill-opacity:.13}
+.wst-eq{fill:none;stroke:var(--ink-3);stroke-width:1.25;stroke-dasharray:3 3}
+.wst-eqt{font:500 9px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;fill:var(--ink-3)}
+.wst-cv{fill:none;stroke:var(--fp-3);stroke-width:1.5;stroke-linejoin:round;opacity:.9}
+.wst-b{fill:var(--fp-3);transition:opacity .15s}
+.wst-base{fill:var(--fp-3);fill-opacity:.2;transition:opacity .15s}
+.wst-card.hl .wst-b,.wst-card.hl .wst-base{opacity:.32}.wst-card.hl .wst-b.on,.wst-card.hl .wst-base.on{opacity:1}
+.wst-vl{font:650 11px var(--f-mono);fill:var(--ink);paint-order:stroke;stroke:var(--fp-disc,var(--sheet-2));stroke-width:3px;stroke-linejoin:round}
+.wst-vl-in{fill:#1d1606;stroke:none}
+.wst-ax text{font:500 9.5px var(--f-mono);fill:var(--ink-3);letter-spacing:.03em}
+.wst-ax .wst-axt{font:500 10px var(--f-mono);fill:var(--ink-2);letter-spacing:.06em}
+.wst-hit{fill:transparent;outline:none}
+.wst-hit:focus-visible{fill:var(--accent);fill-opacity:.08;stroke:var(--accent);stroke-width:1.5}
+/* the first view builds the stairs one after another; --el carries a redraw on from where the last one was */
+.wst-in .wst-b,.wst-in .wst-base{transform-box:fill-box;transform-origin:50% 100%;animation:wst-rise .55s cubic-bezier(.2,.7,.25,1) backwards;animation-delay:calc(var(--k)*110ms + var(--el,0ms))}
+.wst-in .wst-gap,.wst-in .wst-cv,.wst-in .wst-vl{animation:wst-fade .6s ease backwards;animation-delay:calc(480ms + var(--el,0ms))}
+@keyframes wst-rise{from{transform:scaleY(0);opacity:0}}
+@keyframes wst-fade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.wst-in .wst-b,.wst-in .wst-base,.wst-in .wst-gap,.wst-in .wst-cv,.wst-in .wst-vl{animation:none}}
+:root[data-motion="reduce"] .wst-in .wst-b,:root[data-motion="reduce"] .wst-in .wst-base,:root[data-motion="reduce"] .wst-in .wst-gap,:root[data-motion="reduce"] .wst-in .wst-cv,:root[data-motion="reduce"] .wst-in .wst-vl{animation:none}
+.wst-cmp{margin:-4px 0 12px;font-size:14px;color:var(--ink-2)}
+.wst-cmp b{color:var(--ink);font-variant-numeric:tabular-nums}
+.wst-lg{list-style:none;margin:0 0 10px;padding:0}
+.wst-lg li{display:grid;grid-template-columns:minmax(0,1fr) auto 4.2em;align-items:baseline;gap:12px;font-size:13px;line-height:1.35;padding:2px 6px;margin:0 -6px;border-radius:3px}
+.wst-lg li b{font-variant-numeric:tabular-nums;font-weight:650;text-align:right}
+.wst-lg li.on{background:var(--sheet-2);box-shadow:inset 2px 0 0 var(--accent)}
+.wst-lg .wst-gi{grid-template-columns:minmax(0,1fr) auto}
+.wst-lg li:not(.wst-gi)+.wst-gi{margin-top:6px;padding-top:6px;border-top:1px solid var(--rule);border-radius:0}
+.wst-inc{color:var(--ink-3);font-size:12px;font-variant-numeric:tabular-nums;text-align:right}
+.wst-keys{margin:0 0 10px}
+.wst-sw{display:inline-block;flex:none;width:10px;height:10px;border-radius:2px;background:var(--fp-3)}
+.wst-sw-eq{display:inline-block;flex:none;width:16px;height:0;border-top:1.5px dashed var(--ink-3)}
+.wst-sw-band{display:inline-block;flex:none;width:16px;height:10px;border-radius:2px;background:var(--ink-3);opacity:.3}
+@media (max-width:700px){.wst-feat{grid-template-columns:1fr;gap:18px}}
+@media (max-width:400px){.wst-lg li{grid-template-columns:minmax(0,1fr) auto 3.8em;gap:8px}}
