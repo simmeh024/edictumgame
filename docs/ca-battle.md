@@ -80,6 +80,28 @@ around 1; `slow` lists slowdowns, each a factor below 1.
 In the game, `caBattle()` is the module once its file has arrived, or `null`: always `null` where Citadel Ares 1 is off,
 and then nothing is fetched. `caBattleCfg()` is `{ cfg, missing }` from the numbers the page follows (`caCfg`).
 
+## The balance simulation
+
+`functions/ca-balance.js` (#795, ideas 112, 320 and 463) fights 1,000 battles between the economy sheet's five typical
+nations with this formula, and then the tier ladder of every branch: one on one, equal numbers, open ground. Every
+battle must keep the promises the specification lists (docs/citadel-ares-spec.md › 7): the odds' limits, each cap and
+the slowdown floor, no side above what full buckets give, more units and a higher tier never hurting, the tier promise,
+and each step of the ladder between its thresholds (`BALANCE`). A seeded generator fights the same battles wherever it
+runs.
+
+- **In CI** it fights with stand-in numbers (`STAND_IN` in `tools/ca-balance.mjs`), since the game's own are only in the
+  portal: the step "Citadel Ares balance simulation" runs `node tools/ca-balance.mjs --check`, and `test:fx` runs
+  `test/ca-balance.test.mjs`. A change to the formula that breaks a promise fails there.
+- **In the portal** each save re-fights it with the numbers it would make, and a set that breaks a promise is refused,
+  naming it (docs/ca-config.md › Checks across numbers). So the game's own numbers cannot drift from the promises.
+- **On a private file**: `node tools/ca-balance.mjs --values <file>` runs it on a JSON object or a Markdown table of
+  numbers (rows `| battle.cap.forces | 1.5 |`), prints the report and writes nothing.
+
+The typical nations (`functions/ca-typical.json`) are written by `node tools/ca-balance.mjs` from the economy sheet's
+figures and the game's own army formula (`armyRaw`, read from the game's source), at middle settings. Each brings one
+division as Muster Day deals it. `--check` fails while the file is not current. Losses and sieges come later: #837
+extends the simulation to whole battles.
+
 ## One file for the game and the referee
 
 `game/lazy/cabattle.js` is written from `functions/ca-battle.js` by `node tools/ca-battle-lazy.mjs`: the module with its
@@ -93,7 +115,9 @@ The module may only use `export const`, `let` or `function`, and import nothing.
 - `test/ca-battle.test.mjs` (`test:fx`): with made-up numbers, never the design's, each bucket's cap, the odds' limits,
   the counter table, terrain by branch and the slowdown floor, who fights where, the tier promise (also on 400 random
   tables), purity, the game's copy, and the game asking for it only where Citadel Ares 1 is on.
-- `test/ca-config-admin.test.mjs` (`test:admin`): the portal refuses a set that breaks the tier promise and writes
-  nothing; a problem the stored numbers already had does not stop an unrelated change.
+- `test/ca-balance.test.mjs` (`test:fx`): the balance simulation with the stand-in numbers, its thresholds from the
+  specification, a broken ratio and broken formulas failing, the portal's check and the typical nations.
+- `test/ca-config-admin.test.mjs` (`test:admin`): the portal refuses a set that breaks the tier promise or a balance
+  promise and writes nothing; a problem the stored numbers already had does not stop an unrelated change.
 - `ca-dark` browser suite: a real region never fetches the formula; with Citadel Ares 1 on, the page fetches it and reads
   its numbers from the config.

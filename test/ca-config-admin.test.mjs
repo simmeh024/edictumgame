@@ -251,3 +251,31 @@ test('Muster Day numbers that fall short of today’s army are refused, and noth
   assert.equal(r.v, base + 1, 'back to the defaults');
 });
 
+
+/* the balance simulation (#795; functions/ca-balance.js balanceProblems): with every battle number set, each save re-fights
+   its 1,000 battles and the tier ladder, and a set that breaks a promise is refused, naming it. A promise the stored
+   numbers already broke is the same problem whichever battle shows it, so an admin can mend a broken set step by step */
+test('a set of battle numbers that breaks a balance promise is refused; a set already broken can be mended', async () => {
+  const { STAND_IN } = await import('../tools/ca-balance.mjs');
+  let base = (await K.caCfgAdmin(admin.uid, { op: 'caCfg' })).v;
+  let r = await K.caCfgAdmin(admin.uid, { op: 'caCfgSet', base, set: { ...STAND_IN }, note: 'stand-in battle numbers' });
+  assert.equal(r.v, base + 1, 'the stand-in numbers keep every promise'); base = r.v;
+  /* tier II five times tier I: the tier promise holds, but a fresh tier II would win 83.3% one on one */
+  const steep = [1, 5, 10, 14, 19, 25, 33, 44, 58, 76];
+  const before = await get(real, 'caCfgSrv/all');
+  await refused(K.caCfgAdmin(admin.uid, { op: 'caCfgSet', base, set: { 'battle.tier.base': steep } }),
+    /invalid-argument.*The balance simulation breaks a promise: a fresh model of the next tier wins 55% to 80% of the time.*Infantry: a fresh tier II wins 83\.3% against a fresh tier I \(and 4 more\)/);
+  assert.deepEqual(await get(real, 'caCfgSrv/all'), before, 'nothing written');
+  /* stored numbers that already break it (as a deploy could leave them): a step towards mending them goes through, though
+     the line that shows the problem changes, and so does the mend */
+  const srv = await get(real, 'caCfgSrv/all');
+  await real.doc('caCfgSrv/all').set({ ...srv, over: { ...srv.over, 'battle.tier.base': steep } });
+  K.caCfgForget();
+  r = await K.caCfgAdmin(admin.uid, { op: 'caCfgSet', base, set: { 'battle.tier.base': [1, 4.5, 9, 12.5, 17, 22.5, 30, 40, 53, 70] } });
+  assert.equal(r.v, base + 1, 'mending goes on'); base = r.v;
+  r = await K.caCfgAdmin(admin.uid, { op: 'caCfgSet', base, set: { 'battle.tier.base': STAND_IN['battle.tier.base'] } });
+  assert.equal(r.v, base + 1, 'mended'); base = r.v;
+  await refused(K.caCfgAdmin(admin.uid, { op: 'caCfgSet', base, set: { 'battle.tier.base': steep } }), /balance simulation breaks a promise/, 'and once mended, breaking it again is refused');
+  r = await K.caCfgAdmin(admin.uid, { op: 'caCfgSet', base, set: Object.fromEntries(Object.keys(STAND_IN).map(k => [k, null])) });
+  assert.equal(r.v, base + 1, 'back to no battle numbers');
+});

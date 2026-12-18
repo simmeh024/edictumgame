@@ -1,0 +1,32 @@
+{
+  "about": "Written by node tools/ca-balance.mjs from docs/ca-economy-figures.json and the game's army formula; do not edit. The balance simulation (functions/ca-balance.js) fights with these nations.",
+  "figures": "2026-12-14",
+  "settings": "military and science at 50, the budget in equal shares, no laws and no drills",
+  "nations": [
+    {
+      "name": "Young",
+      "people": 16.9,
+      "brigades": 48
+    },
+    {
+      "name": "Growing",
+      "people": 32.7,
+      "brigades": 67
+    },
+    {
+      "name": "Established",
+      "people": 68.3,
+      "brigades": 97
+    },
+    {
+      "name": "Large",
+      "people": 132.5,
+      "brigades": 135
+    },
+    {
+      "name": "Leading",
+      "people": 370.9,
+      "brigades": 226
+    }
+  ]
+}
