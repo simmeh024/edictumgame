@@ -107,6 +107,17 @@ Branch: artillery (#874).
 | II | Light howitzer (`lightHowitzer`) | — | Anti-tank gun (`antiTankGun`) |
 | III | Rocket artillery (`rocketArtillery`) | Self-propelled howitzer (`spHowitzer`) | Anti-aircraft gun (`antiAircraftGun`) |
 
+### Designs and the tier I blueprints
+
+A nation's design of a model is one small record, written by the server alone (#796): its design office, tier and
+model, its 6 section levels and its mark. The sections are 5 combat sections and self-defence, each from 0 (as drawn)
+to 5 (gold). The mark starts at Mk 1 and rises by one with every level bought, to Mk 31 with every section at gold;
+units keep the mark they were built at (idea 129).
+
+Every nation holds, from the start, the tier I models of the Small Arms Design Office and the Tank Design Office as
+blueprints at Mk 1: the Bolt-action rifle and the Landship. So units can be slotted before the Design Bureau opens,
+and the tutorial becomes the first upgrade (idea 438).
+
 ## 3. Readiness grades
 
 Each division has its own readiness (#802). A battle costs one point, and points come back one at a time at the speed
