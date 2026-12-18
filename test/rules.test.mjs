@@ -702,8 +702,21 @@ test('the ambassadors list: everyone reads it, only the server writes it', async
   await assertFails(as('alice', { amb: true }).doc('ambassadors/alice').set({ t: Date.now() }));   // nor an ambassador mark themself
   await assertFails(as('admin', { admin: true }).doc('ambassadors/alice').set({ t: Date.now() })); // the console does it
   await assertFails(as('bob', { amb: true }).doc('ambassadors/bob').delete());
-  await assertFails(as('bob', { amb: true }).doc('rcMute/carol').get());                           // an ambassador reads no silences
-  await assertFails(as('bob', { amb: true }).collection('reports').limit(5).get());                // nor the reports
+  /* an ambassador reads the ambassadors' silences (18 Dec 2026), never one staff set */
+  await env.withSecurityRulesDisabled(ctx => Promise.all([
+    ctx.firestore().doc('rcMute/carol').set({ until: Date.now() + 3600e3, by: 'mod1', why: 'staff', nm: 'Carol', reg: 'mer', t: 1 }),
+    ctx.firestore().doc('rcMute/dan').set({ until: Date.now() + 3600e3, amb: true, by: 'bob', why: 'rude', nm: 'Dan', reg: 'mer', t: 1 })]));
+  await assertSucceeds(as('bob', { amb: true }).doc('rcMute/dan').get());
+  await assertFails(as('bob', { amb: true }).doc('rcMute/carol').get());
+  await assertSucceeds(as('bob', { amb: true }).collection('rcMute').where('amb', '==', true).where('until', '>', Date.now()).get());
+  await assertFails(as('bob', { amb: true }).collection('rcMute').where('until', '>', Date.now()).get());   // the whole list is staff's
+  await assertSucceeds(as('mo', { mod: true }).doc('rcMute/carol').get());
+  await assertFails(as('alice').doc('rcMute/carol').get());                                       // a player reads only their own
+  for (const c of ['rcHeld', 'rcHeldImg', 'rcHoldPace']) {                                         // the server's alone
+    await assertFails(as('bob', { amb: true }).doc(c + '/x').get());
+    await assertFails(as('mo', { mod: true }).doc(c + '/x').get());
+  }
+  await assertFails(as('bob', { amb: true }).collection('reports').limit(5).get());                // not the reports: their region's come through the console
 });
 
 test("a staff member's portal clock: their own, or an admin's to set; players never read it", async () => {
@@ -715,6 +728,11 @@ test("a staff member's portal clock: their own, or an admin's to set; players ne
   await assertFails(mo.doc('staffPrefs/adm').get());
   await assertSucceeds(mo.doc('staffPrefs/mo').get());
   await assertSucceeds(adm.doc('staffPrefs/mo').get());
+  const am = as('am', { amb: true });                                                       // an ambassador's portal (18 Dec 2026)
+  await assertSucceeds(am.doc('staffPrefs/am').set({ tz: 'Europe/Paris', pin: ['amb', 'admin-help'], t: Date.now() }));
+  await assertSucceeds(am.doc('staffPrefs/am').get());
+  await assertFails(am.doc('staffPrefs/mo').get());                                        // nobody else's
+  await assertFails(am.doc('staffPrefs/mo').set(tz('UTC')));
   await assertFails(as('bob').doc('staffPrefs/bob').set(tz('UTC')));                       // a player has no portal
   await assertFails(as('bob').doc('staffPrefs/adm').get());                                // nor sees where staff live
   await assertFails(anon().doc('staffPrefs/adm').get());
@@ -752,11 +770,11 @@ test("the bug desk as each admin left it: their own, and only the view, sort and
   await assertSucceeds(adm.doc('deskPrefs/adm').delete());
 });
 
-test("the bug desk's saved replies: the admins' own, named, with who saved them", async () => {
+test("the bug desk's saved replies: the desk's own, named, with who saved them; a moderator reads them", async () => {
   const adm = as('adm', { admin: true }), mo = as('mo', { mod: true }), c = o => ({ ti: 'Please reload', x: 'Thank you, {player}. Please reload.', by: 'adm', t: Date.now(), ...o });
   await assertSucceeds(adm.doc('deskCanned/c1').set(c()));
   await assertSucceeds(as('yal', { admin: true }).collection('deskCanned').get());           // the whole team's
-  await assertFails(mo.collection('deskCanned').get());
+  await assertSucceeds(mo.collection('deskCanned').get());                                      // the desk read-only, for every moderator (18 Dec 2026)
   await assertFails(mo.doc('deskCanned/c2').set(c({ by: 'mo' })));
   await assertFails(as('bob').doc('deskCanned/c2').get());
   await assertFails(adm.doc('deskCanned/c2').set(c({ by: 'yal' })));                          // signed as another
@@ -1945,7 +1963,7 @@ test('mentors (functions/mentors.js): the list and who is on duty are public; a 
   await assertSucceeds(as('admin', { admin: true }).doc('helpReq/r3').get());
   await assertFails(as('carol').doc('helpReq/r1').get(), 'another player’s request');
   await assertFails(as('carol').collection('helpReq').where('st', '==', 'open').get());
-  await assertFails(as('moddy', { mod: true }).doc('helpReq/r1').get(), 'a moderator is no mentor');
+  await assertSucceeds(as('moddy', { mod: true }).doc('helpReq/r1').get(), 'a moderator has every mentor tool an ambassador has (18 Dec 2026)');
   await assertFails(anon().doc('helpReq/r1').get());
   await assertFails(as('bob').doc('helpReq/r2').update({ st: 'solved' }));
   await assertFails(as('bob').doc('helpReq/r9').set({ by: 'bob', st: 'open', x: 'Forged', t: 9 }));
@@ -2050,9 +2068,13 @@ test('the bug desk’s moderators answer reports like an admin, but delete nothi
     ctx.firestore().doc('bugs/VIT-DESK1').set({ by: 'dave', ti: 'Map', x: 'Blank', where: '', often: 'once', env: '', t: AGO(1000), st: 'new' }),
     ctx.firestore().doc('bugImg/VIT-DESK1').set({ d: 'x', m: 'image/png', w: 1, h: 1, by: 'dave' })]));
   const desk = as('sue', { mod: true, desk: true }), mod = as('tom', { mod: true }), ghost = as('gus', { desk: true });
-  for (const db of [mod, ghost]) {                                                              // a plain moderator, or desk without mod
-    await assertFails(db.doc('bugs/VIT-DESK1').get());
-    await assertFails(db.collection('bugs').get());
+  /* a plain moderator reads the desk since 18 Dec 2026, and writes nothing on it */
+  await assertSucceeds(mod.doc('bugs/VIT-DESK1').get());
+  await assertSucceeds(mod.collection('bugs').get());
+  await assertSucceeds(mod.doc('bugImg/VIT-DESK1').get());
+  await assertFails(ghost.doc('bugs/VIT-DESK1').get());                                         // desk without mod reads nothing
+  await assertFails(ghost.collection('bugs').get());
+  for (const db of [mod, ghost]) {                                                              // and neither of them writes
     await assertFails(db.doc('bugStaff/VIT-DESK1').set({ priority: 'High' }));
     await assertFails(db.collection('bugThreads/VIT-DESK1/items').add({ by: db === mod ? 'tom' : 'gus', a: 's', x: 'Hi', t: NOW() }));
   }
@@ -2074,7 +2096,8 @@ test('the bug desk’s moderators answer reports like an admin, but delete nothi
   // the list of the desk's moderators is the server's to write
   await assertSucceeds(desk.collection('deskStaff').get());
   await assertFails(desk.doc('deskStaff/sue').set({ t: 1, by: 'sue' }));
-  await assertFails(mod.collection('deskStaff').get());
+  await assertSucceeds(mod.collection('deskStaff').get());                                       // a moderator reads who works the desk
+  await assertFails(mod.doc('deskPrefs/tom').set({ v: 'open', s: 'pri', d: 1, c: ['id'], t: 1 })); // and keeps no desk of their own
 });
 
 test('who is looking at which ticket, and the desk inbox (bug desk, part 3)', async () => {

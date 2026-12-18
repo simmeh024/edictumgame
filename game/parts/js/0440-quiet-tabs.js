@@ -280,7 +280,7 @@ async function connect(){
     S.cred=m;
     if(['nation','visit','region'].includes(S.view))quietRender();
   },()=>{});
-  if((S.isOwner||S.isMod)&&!PV)admTzListen(db,uid);
+  if((S.isOwner||S.isMod||S.isAmb)&&!PV)admTzListen(db,uid);
   render();
 }
 /* The region's listener is how this page hears of a save from another device, and on a phone it can go quiet
@@ -487,7 +487,7 @@ function shell(){
       ${OBS?obsWho():`<div class="side-who"><button class="side-nation" data-act="go" data-v="nation" aria-label="Your nation: ${esc(fullName(n))}"${snhDesc(n)}>
         ${sideFlag(n,nar)}
         <span class="side-name"><span class="side-pre">The ${esc(n.pretitle)} of</span><span class="side-nm">${esc(n.name)}</span></span>${snhMotto(n)}
-      </button>${S.isOwner&&S.mode!=='local'?'<a class="adm-pill" href="#admin" data-act="admin-open" title="Open the admin portal">Admin</a>':S.isMod&&S.mode!=='local'?'<a class="adm-pill mod" href="#admin-reports" data-act="admin-open" title="Open the moderator portal">Mod</a>':S.isAmb&&S.mode!=='local'&&!PV?'<a class="adm-pill amb" href="#mentors" data-act="go" data-v="mentors" title="Open the Mentor Desk">Ambassador</a>':typeof isMentorId==='function'&&S.mode!=='local'&&!PV&&isMentorId(myId())?'<a class="adm-pill mentor" href="#mentors" data-act="go" data-v="mentors" title="Open the Mentor Desk">Mentor</a>':''}${snhMenuBtn()}${czSide(n)}${snhStamps(n,now)}</div>`}
+      </button>${S.isOwner&&S.mode!=='local'?'<a class="adm-pill" href="#admin" data-act="admin-open" title="Open the admin portal">Admin</a>':S.isMod&&S.mode!=='local'?'<a class="adm-pill mod" href="#admin-reports" data-act="admin-open" title="Open the moderator portal">Mod</a>':S.isAmb&&S.mode!=='local'&&!PV?'<a class="adm-pill amb" href="#amb" data-act="admin-open" title="Open the ambassador’s portal">Ambassador</a>':typeof isMentorId==='function'&&S.mode!=='local'&&!PV&&isMentorId(myId())?'<a class="adm-pill mentor" href="#mentors" data-act="go" data-v="mentors" title="Open the Mentor Desk">Mentor</a>':''}${snhMenuBtn()}${czSide(n)}${snhStamps(n,now)}</div>`}
     </div>
     ${navSide(nar,nav)}
   </aside>${nar?navTabs(nb):''}
@@ -616,12 +616,21 @@ function credPillOf(id){const c=credOf(id);return c?`<span class="cred-pill" tit
 const ROLE_PREVIEW={role:'admin',reg:'',serial:0};
 const rolePreview=()=>!!S.isOwner&&ROLE_PREVIEW.role!=='admin';
 const modPreview=()=>!!S.isOwner&&ROLE_PREVIEW.role==='moderator';
-function portalOk(v){return modPreview()?MOD_VIEWS.includes(v):!!S.isOwner||!!S.isMod&&MOD_VIEWS.includes(v);}
+const ambPreview=()=>!!S.isOwner&&ROLE_PREVIEW.role==='ambassador';
+/* the role the portal is drawn for: an admin's preview of a lower role, else the account's own ('' for a player).
+   An ambassador has the portal since 18 December 2026 (2026-12-18-staff-roles.js), never on a local save or a visit */
+function portalRole(){if(S.isOwner)return modPreview()?'mod':ambPreview()?'amb':'admin';if(S.isMod)return 'mod';return S.isAmb&&S.mode!=='local'&&!PV?'amb':'';}
+/* a moderator opens every page an ambassador opens, and more (test/role-parity.test.mjs) */
+function portalOk(v){const r=portalRole();return r==='admin'||r==='mod'&&MOD_VIEWS.includes(v)||r==='amb'&&AMB_PORTAL.includes(v);}
 function rolePicker(){return S.isOwner?`<div class="field" style="margin:12px 0"><label class="lbl" for="role-preview">View as</label><select class="input" id="role-preview"><option value="admin"${ROLE_PREVIEW.role==='admin'?' selected':''}>Admin</option><option value="moderator"${ROLE_PREVIEW.role==='moderator'?' selected':''}>Moderator preview</option><option value="ambassador"${ROLE_PREVIEW.role==='ambassador'?' selected':''}>Ambassador preview</option></select></div>`:'';}
 function roleBanner(){return rolePreview()?`<div class="info" role="status"><b>${ROLE_PREVIEW.role==='moderator'?'Moderator':'Ambassador'} preview · read-only.</b> Actions are disabled. ${ROLE_PREVIEW.role==='ambassador'?'Personal history and commendation allowance are examples, not another ambassador’s records.':''}</div>`:'';}
 /* a moderator's portal: the queue of what needs them, the reports, every region's chat, and the player behind a report
    (functions/admin.js, modPlayer: the nation and its history, never the account behind it) */
-const MOD_VIEWS=['admin-triage','admin-reports','admin-chat','admin-players','admin-ambnotes'];
+const MOD_VIEWS=['admin-triage','admin-reports','admin-chat','admin-players','admin-ambnotes','admin-help','admin-online','admin-fading','admin-gone','admin-colloquium','admin-stats','admin-deploy','admin-bugs'];
+/* an ambassador's portal (18 Dec 2026): the Ambassador's Desk (AMB_VIEWS, added below), help queries to answer, and to
+   read only: their region's reports, every chat, a nation's public side, who is online, the fading and the dissolved,
+   the Council, the Colloquium and the flag uploads (each page says what it leaves to a moderator) */
+const AMB_PORTAL=['admin-help','admin-reports','admin-chat','admin-players','admin-online','admin-fading','admin-gone','admin-council','admin-colloquium','admin-flagup'];
 const ROLE_READ_ACTIONS=new Set(['adm-tab','amb-tab','adm-menu-open','adm-menu-close','admin-close','admin-refresh','adm-refresh-now','adm-tri-open','admin-inspect','amb-refresh','acx-reg','acx-reload']);
 document.addEventListener('change',e=>{const t=e.target;if(!S.isOwner||!t)return;
   if(t.id==='role-preview'){ROLE_PREVIEW.role=['admin','moderator','ambassador'].includes(t.value)?t.value:'admin';ROLE_PREVIEW.serial++;ROLE_PREVIEW.reg=REG.id;AMB.d=null;AMB.at=0;AMB.led=null;AMB.ledAt=0;AMB.err='';AMB.ledErr='';ADMX.player=null;ADMX.err='';ADM.ask=null;TRI.at=0;go(ROLE_PREVIEW.role==='admin'?'admin':ROLE_PREVIEW.role==='moderator'?'admin-reports':'amb');return;}

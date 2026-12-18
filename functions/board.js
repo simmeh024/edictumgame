@@ -378,7 +378,7 @@ export async function cbReply(db, who, d, regions) {
     if (topic.get('lk') && !who.admin && !who.mod) refuse('cb_locked', 'This topic is locked: it takes no more replies.');
     /* a help topic's first answer from a mentor, an ambassador or an admin (functions/mentors.js): mh, and their stats */
     const helpTo = topic.get('tg') === 'help' && !topic.get('mh') && topic.get('a') !== who.uid && !me.of;
-    const mtDoc = helpTo && !who.admin && !who.amb ? await tx.get(db.doc('mentors/' + who.uid)) : null;
+    const mtDoc = helpTo && !who.admin && !who.mod && !who.amb ? await tx.get(db.doc('mentors/' + who.uid)) : null;
     const mtR = helpTo ? mtRole(who, !!(mtDoc && mtDoc.exists)) : '';
     if (qp.some(p => !p.exists || p.get('hd'))) refuse('cb_quote_missing', 'The post you quoted is no longer there.');
     const now = Date.now(), ref = topicRef.collection('posts').doc(), mark = await paced(tx, db, who, false, now);

@@ -329,7 +329,8 @@ function ccListen(){
       ccNudgeLater();
       if(!was||!CC.now||was.st!==CC.now.st||was.cl!==CC.now.cl||was.op!==CC.now.op||was.la!==CC.now.la||(was.last&&was.last.id)!==(CC.now.last&&CC.now.last.id))quietRender();
     },()=>{CC.nowOn=false;});}catch(e){CC.nowOn=false;}}
-  if(S.isOwner&&!CC.admOn&&!OBS){CC.admOn=true;
+  /* every session, drafts too: an admin's, and since 18 Dec 2026 a moderator's and an ambassador's to read */
+  if(portalOk('admin-colloquium')&&!CC.admOn&&!OBS){CC.admOn=true;
     try{S.db.collection('colloquium').orderBy('n','desc').limit(60).as('colloquium.admin').onSnapshot(qs=>{CC.adm=qs.docs.map(d=>ccSess(d.data()||{})).filter(Boolean);if(S.view==='admin-colloquium'||S.view==='colloquium')quietRender();else refreshBell(Date.now());},()=>{CC.admOn=false;});}catch(e){CC.admOn=false;}}
 }
 /* a session's time passed and the schedule has not caught up yet: one game asks the server to move it on (it decides

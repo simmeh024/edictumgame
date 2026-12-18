@@ -24,7 +24,7 @@ import { scForget } from './supply.js';
 import { jvDrop } from './ventures.js';
 import { rdForget } from './riddles.js';
 import { rmbForget, cbForget } from './board.js';
-import { rcForget } from './regionchat.js';
+import { rcForget, rcHeldForget } from './regionchat.js';
 import { mtForget } from './mentors.js';
 import { fcForget } from './flagcomp-forget.js';
 import { ctForget } from './certamen.js';
@@ -204,6 +204,8 @@ export const accounts = onCall({ region: 'europe-west1', minInstances: WARM, max
     // its lines in the alliance channels and the region chats (functions/regionchat.js)
     const chat = await db.collectionGroup('chat').where('a', '==', uid).get();
     if (!chat.empty) { const w = db.bulkWriter(); await Promise.all([Promise.all(chat.docs.map(c => w.delete(c.ref))), w.close()]); }
+    // and its lines held for a moderator, with their pictures (functions/regionchat.js, rcHold)
+    await rcHeldForget(db, uid);
     await db.doc('alPace/' + uid).delete();
     // its reactions on the region boards (functions/board.js)
     await rmbForget(db, uid, DATA.regions.map(r => r.id));

@@ -37,7 +37,8 @@ await closeChat(A);
 await A.waitForSelector('.side-who .adm-pill'); await A.click('.side-who .adm-pill');
 /* An admin can inspect both role interfaces without taking actions as either role. */
 await A.selectOption('#role-preview', 'moderator');
-check('moderator preview shows its own menu and the read-only banner', await until(async () => /Moderator preview/.test(await text(A, '.adm-main')) && !!(await A.$('.adm-nav [data-v="admin-reports"]')) && !(await A.$('.adm-nav [data-v="admin-stats"]'))));
+/* a moderator reads Statistics since 18 Dec 2026; the Shop stays an admin's */
+check('moderator preview shows its own menu and the read-only banner', await until(async () => /Moderator preview/.test(await text(A, '.adm-main')) && !!(await A.$('.adm-nav [data-v="admin-reports"]')) && !!(await A.$('.adm-nav [data-v="admin-stats"]')) && !(await A.$('.adm-nav [data-v="admin-shop"]'))));
 await A.selectOption('#role-preview', 'ambassador');
 check('ambassador preview loads its own region from the server', await until(async () => /Ambassador preview/.test(await text(A, '.adm-main')) && !!(await A.$('#role-preview-region')) && /Counted/.test(await text(A, '.adm-main')), 20000));
 await A.click('.adm-nav [data-v="amb-praise"]');
@@ -46,7 +47,7 @@ const options = await A.$$eval('#role-preview-region option', es => es.map(e => 
 const other = options.find(x => x !== reg);
 if (other) { await A.selectOption('#role-preview-region', other); check('the admin can preview another region', await until(async () => (await text(A, '.adm-fresh')).includes(await A.$eval('#role-preview-region', e => e.selectedOptions[0].textContent)), 20000)); }
 await A.selectOption('#role-preview', 'admin');
-check('the switch returns to the admin portal', await until(async () => !!(await A.$('.adm-nav [data-v="admin-stats"]')) && !(await A.$('#role-preview-region'))));
+check('the switch returns to the admin portal', await until(async () => !!(await A.$('.adm-nav [data-v="admin-shop"]')) && !(await A.$('#role-preview-region'))));
 await A.click('.adm-nav [data-v="admin-players"]'); await until(async () => !(await A.$('.adm-main [role="status"]')));
 await A.fill('#admin-q', uidM); await A.click('#admin-search button:not([type])');
 await until(async () => !!(await A.$(`.tbl [data-act="admin-inspect"][data-id="${uidM}"]`)), 15000);
@@ -78,20 +79,24 @@ check('the ambassador’s own nation card shows the pill', await until(async () 
    and the nation card's pill is read from the ambassadors list, so both checks above can pass inside that window
    while the sidebar still has no pill to show */
 check('the way in is their own blue pill, not an Admin or Mod one', await until(async () => !!(await M.$('.adm-pill.amb')) && !(await M.$('.adm-pill.mod')) && (await text(M, '.adm-pill')) === 'Ambassador', 15000), await text(M, '.adm-pill'));
-await M.evaluate(() => { location.hash = '#admin-reports'; }); await sleep(800);
-check('nor does the portal open by its address', !(await M.$('.adm-main')) && !(await M.$('.adm-nav')) && !/Reports/.test(await text(M, 'main h1')), await text(M, 'main h1'));
-
-/* ── 4b. the Ambassador's Desk opens instead, as tabs of the in-game Mentor Desk (5 Dec 2026, no portal of its own):
-   the round, and nothing that acts on a player ── */
+/* ── 4b. the portal (18 Dec 2026): their own menu, the Ambassador's desk first, and only an ambassador's pages.
+   The pill opens the last portal page used (2026-12-12-admin-menu.js, admOpenAt), so first, before any other ── */
 await M.click('.adm-pill.amb');
-check('the pill opens the Mentor Desk in the game, not a portal', await until(async () => /Mentor Desk/.test(await text(M, 'main h1')) && !(await M.$('.adm-main')) && !(await M.$('.adm-nav')), 15000), await text(M, 'main h1'));
+check('the pill opens the portal on Your round', await until(async () => /Your round/.test(await text(M, '.adm-main h1')) && !!(await M.$('.adm-nav [data-v="amb"][aria-current="page"]')), 15000), await text(M, '.adm-main h1'));
+check('the desk says plainly what an ambassador may not do', /Deleting a line, hiding a nation, lifting another’s silence/.test(await text(M, '.amb-note')), await text(M, '.amb-note'));
+check('and offers nothing that removes anything', !/Remove|Delete|Ban |Hide /.test(await text(M, '.adm-main')), (await text(M, '.adm-main')).slice(0, 300));
+check('the menu has an ambassador’s pages and no moderator’s or admin’s', await until(async () => { const v = await M.$$eval('.adm-nav [data-v]', es => es.map(e => e.dataset.v)); return ['amb', 'amb-silences', 'amb-passed', 'admin-help', 'admin-chat', 'admin-players'].every(x => v.includes(x)) && !['admin-stats', 'admin-shop', 'admin-ambnotes', 'admin-deploy', 'admin-bugs', 'admin-triage'].some(x => v.includes(x)); }, 15000));
+await M.click('.adm-nav [data-v="amb-silences"]');
+check('the silences page says they lift their own, and a moderator any', await until(async () => /You may lift your own; a moderator lifts any/.test(await text(M, '.adm-main')), 15000), await text(M, '.adm-main .lede'));
+await M.evaluate(() => { location.hash = '#admin-reports'; });
+check('the portal opens by its address, on their region’s reports, read-only', await until(async () => /Reports/.test(await text(M, '.adm-main h1')) && !(await M.$('.adm-main [data-act="adm-close"]')), 15000), await text(M, '.adm-main h1'));
+await M.evaluate(() => { location.hash = '#admin-stats'; }); await sleep(800);
+check('a moderator’s page by its address shows nothing of it', /not an ambassador’s/.test(await text(M, '.adm-main')) && !/Statistics/.test(await text(M, '.adm-main h1')), await text(M, '.adm-main'));
+/* the Mentor Desk keeps its tabs, and its ambassador's row leads into the portal */
+await M.evaluate(() => { location.hash = '#mentors'; });
 check('an ambassador has the mentor tabs and their own', await until(async () => { const t = await text(M, '.mtr-desk'); return /Queue/.test(t) && /Second opinion/.test(t) && /Applications/.test(t) && /Newly founded/.test(t) && /Quiet rooms/.test(t) && /Commendations/.test(t) && !/Banned players/.test(t) && !/Reports/.test(t); }, 15000), await text(M, '.mtr-desk'));
 await M.click('.mtr-tabs2 [data-v="amb"]');
-check('the desk opens on Your round', await until(async () => /Your round/.test(await text(M, '.mtr-body .mtr-h')), 15000), await text(M, '.mtr-body'));
-check('the desk says plainly what an ambassador may not do', /Deleting a line, hiding a nation, lifting a silence/.test(await text(M, '.amb-note')), await text(M, '.amb-note'));
-check('and offers nothing that removes anything', !/Remove|Delete|Ban |Hide /.test(await text(M, '.mtr-body')), (await text(M, '.mtr-body')).slice(0, 300));
-await M.click('.mtr-tabs2 [data-v="amb-silences"]');
-check('the silences page says only a moderator lifts one', await until(async () => /only a moderator can lift it/.test(await text(M, '.mtr-body')), 15000), await text(M, '.mtr-body .lede'));
+check('its round opens in the portal', await until(async () => /Your round/.test(await text(M, '.adm-main h1')), 15000), await text(M, 'main h1'));
 check('a player who is not an ambassador gets no desk at that address', await (async () => { await B.evaluate(() => { location.hash = '#amb'; }); await sleep(800); const got = !(await B.$('.adm-main')) && !(await B.$('.adm-nav')) && !(await B.$('.mtr-tabs2')) && !(await B.$('.amb-note')); await B.evaluate(() => { location.hash = '#nation'; }); await sleep(300); return got; })());
 await M.evaluate(() => { location.hash = '#nation'; }); await sleep(300);
 await openChat(M);

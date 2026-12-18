@@ -198,8 +198,8 @@ test('a chat line and an alliance message take a GIF the server showed, and keep
 });
 test("the key is an admin's, kept on the server, and goes with nobody's account; the cache and pacing are the server's", () => {
   const a = read('../functions/admin.js'), acc = read('../functions/accounts.js'), rules = read('../firestore.rules');
-  const gate = a.indexOf("if (req.auth.token.admin !== true) {"), at = a.indexOf("if (d.op === 'gifKey') return gifKeySet(db, actor, d);"), prev = a.indexOf("if (d.previewRole === 'moderator') {");
-  assert.ok(gate > 0 && prev > gate && at > prev, 'after the admin gate and the moderator preview');
+  const gate = a.indexOf("if (req.auth.token.admin !== true) {"), at = a.indexOf("if (d.op === 'gifKey') return gifKeySet(db, actor, d);"), prev = a.indexOf('if (d.previewRole) {');
+  assert.ok(gate > 0 && prev > 0 && at > gate && at > prev, 'after the admin gate and the role previews');
   assert.match(a, /tail: key \? key\.slice\(-4\) : ''/);
   const ret = a.slice(a.indexOf('async function gifCfgRead'), a.indexOf('async function gifKeySet')).match(/return \{.*\};/)[0];
   assert.doesNotMatch(ret, /[{,]\s*key\s*[,}:]/, 'the key itself is never returned');

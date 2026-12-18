@@ -20,37 +20,48 @@
 /* [view, the name in the menu, its count, its kind, who besides the admins sees it]
    count: a function of the menu's context ({rows}: the Needs attention rows), drawn when above nought;
    kind: 'info' for a figure that is not work, 'also' for a second way in to a page whose home is another group;
-   who: 'm' moderators, 'd' the bug desk's moderators. */
+   who: 'm' moderators, 'd' the bug desk's moderators, 'a' ambassadors and moderators, 'A' ambassadors alone (what a
+   moderator has another way: Passed to staff is the Ambassadors' notes for them). Since 18 December 2026 an ambassador
+   has the portal too, and a moderator sees every page an ambassador sees and more (2026-12-18-staff-roles.js,
+   test/role-parity.test.mjs). */
 const ADM_NAV=[
   {g:'today',l:'Today',fixed:true,items:[
     ['admin-triage','Needs attention',c=>c.rows.length,'','m'],
     ['admin','Overview'],
-    ['admin-bugs','Bug reports',()=>dkNavCount(),'','d'],
+    ['admin-bugs','Bug reports',()=>dkNavCount(),'','m'],
     ['admin-feed','Live feed'],
-    ['admin-online','Online players',()=>ADMX.online&&ADMX.online.players.length,'info']]},
+    ['admin-online','Online players',()=>ADMX.online&&ADMX.online.players.length,'info','a']]},
+  {g:'amb',l:'Ambassador’s desk',items:[
+    ['amb','Your round',()=>ambWaiting(),'','a'],
+    ['amb-welcome','Newly founded',()=>ambNew().length,'','a'],
+    ['amb-rooms','Quiet rooms',()=>AMB.d?(AMB.d.rooms||[]).filter(ambQuiet).length:0,'','a'],
+    ['amb-silences','Silences',()=>AMB.d?(AMB.d.silences||[]).filter(s=>s.mine).length:0,'info','a'],
+    ['amb-passed','Passed to staff',null,'','A'],
+    ['amb-praise','Commendations',null,'','a'],
+    ['amb-asks','What players ask',()=>AMB.d?(AMB.d.asks||[]).length:0,'info','a']]},
   {g:'players',l:'Players',items:[
-    ['admin-players','Player search'],
+    ['admin-players','Player search',null,'','a'],
     ['admin-watch','Watchlist',()=>AW.unseen],
     ['admin-alliances','Alliances'],
     ['admin-diplomacy','Diplomacy',()=>faaCount()],
-    ['admin-fading','Fading nations'],
-    ['admin-gone','Recently dissolved']]},
+    ['admin-fading','Fading nations',null,'','a'],
+    ['admin-gone','Recently dissolved',null,'','a']]},
   {g:'mod',l:'Moderation',items:[
-    ['admin-reports','Reports',()=>ADM.d&&ADM.d.reports&&ADM.d.reports.length,'','m'],
-    ['admin-chat','Region chats',null,'','m'],
+    ['admin-reports','Reports',()=>ADM.d&&ADM.d.reports&&ADM.d.reports.length,'','a'],
+    ['admin-chat','Region chats',null,'','a'],
     ['admin-board','Community boards'],
-    ['admin-flagup','Flag uploads',()=>fuaNew(),'','m'],
+    ['admin-flagup','Flag uploads',()=>fuaNew(),'','a'],
     ['admin-sus','Suspicious',()=>AUDIT.size],
     ['admin-hidden','Hidden nations'],
     ['admin-bans','Banned players']]},
   {g:'support',l:'Support',items:[
     ['admin-inbox','Inbox',()=>admNavAll()?admiNeeds(ADMH.d):actOpen().length,'','m'],
-    ['admin-help','Help queries',()=>ADMH.d?admhNeeds(ADMH.d):ADM.d&&ADM.d.help],
-    ['admin-bugs','Bug reports',()=>dkNavCount(),'also','d'],
+    ['admin-help','Help queries',()=>ADMH.d?admhNeeds(ADMH.d):ADM.d&&ADM.d.help,'','a'],
+    ['admin-bugs','Bug reports',()=>dkNavCount(),'also','m'],
     ['admin-mentors','Mentors',()=>mtaWaiting()],
     ['admin-ambnotes','Ambassadors’ notes',()=>abnWaiting(),'','m']]},
   {g:'numbers',l:'Numbers',items:[
-    ['admin-stats','Statistics'],
+    ['admin-stats','Statistics',null,'','m'],
     ['admin-shop','Shop'],
     ['admin-letters','Letters'],
     ['admin-survey','Player survey'],
@@ -58,9 +69,9 @@ const ADM_NAV=[
     ['admin-cacfg','Citadel Ares numbers']]},
   {g:'events',l:'Events',items:[
     ['admin-certamen','Certamen',()=>window.ctaRep||0],
-    ['admin-colloquium','Colloquium (AMA)',()=>ccaWaiting()],
+    ['admin-colloquium','Colloquium (AMA)',()=>admNavAll()?ccaWaiting():0,'','a'],
     ['admin-almanac','Almanac dates'],
-    ['admin-council','World Assembly Council',()=>admNavAll()?wcaWaiting():0,'','m']]},
+    ['admin-council','World Assembly Council',()=>admNavAll()?wcaWaiting():0,'','a']]},
   {g:'world',l:'World',items:[
     ['admin-regions','Region control'],
     ['admin-forbidden','Forbidden Reach'],
@@ -69,7 +80,7 @@ const ADM_NAV=[
     ['admin-news','Development news'],
     ['admin-edicts','All edicts']]},
   {g:'health',l:'Health',items:[
-    ['admin-deploy','Deployment Operations'],
+    ['admin-deploy','Deployment Operations',null,'','m'],
     ['admin-health','Save health']]},
   {g:'system',l:'System',items:[
     ['admin-audit','Audit log']]}];
@@ -114,7 +125,14 @@ const ADM_NAV_WORDS={
   'admin-edicts':'edicts issues all edicts',
   'admin-deploy':'deployment deploy deploys release train trains pipeline github actions hotfix rollback version build ci edr',
   'admin-health':'save health saves errors sync',
-  'admin-audit':'audit log history actions staff who did'};
+  'admin-audit':'audit log history actions staff who did',
+  'amb':'round ambassador desk today waiting',
+  'amb-welcome':'newly founded new nations welcome greet newcomers',
+  'amb-rooms':'quiet rooms chats silent dead',
+  'amb-silences':'silences silenced ledger muted',
+  'amb-passed':'passed staff notes handed moderators',
+  'amb-praise':'commendations commend praise',
+  'amb-asks':'asks questions players ask tally faq'};
 const ADM_PIN_MAX=8;
 const ADM_FOLD_LS='edictum.admfold',ADM_PIN_LS='edictum.admpin',ADM_LAST_LS='edictum.admlast.';
 const admNavRead=k=>{try{const a=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}};
@@ -130,11 +148,11 @@ function admPinUse(a){const p=admPinClean(a);if(p.join()===ADMPIN.list.join())re
 
 /* who sees what: an admin every page (not while previewing a moderator's portal); a moderator the pages marked for
    them, and a bug desk moderator Bug reports too, each only where the portal would open it */
-const admNavAll=()=>!!S.isOwner&&!modPreview();
+const admNavAll=()=>portalRole()==='admin';
 function admNavCan(it){
   if(!it)return false;if(admNavAll())return true;
-  const who=it[4]||'';
-  return (who==='m'||who==='d'&&!!S.isDesk&&!modPreview())&&portalOk(it[0]);
+  const who=it[4]||'',r=portalRole();
+  return (r==='mod'&&(who==='m'||who==='a'||who==='d'&&!!S.isDesk&&!modPreview())||r==='amb'&&(who==='a'||who==='A'))&&portalOk(it[0]);
 }
 function admNavNum(it,c){if(!it[2])return 0;try{const n=+it[2](c);return Number.isFinite(n)&&n>0?Math.floor(n):0;}catch(e){return 0;}}
 /* the pages where something has waited more than a day: Needs attention's own rows, each sent home (TRI_SRC) */
@@ -193,7 +211,7 @@ function admLastKeep(v){
 }
 function admOpenAt(){
   let v='';try{v=localStorage.getItem(ADM_LAST_LS+S.uid)||'';}catch(e){}
-  return v&&admNavCan(ADM_NAV_HOME.get(v))?v:S.isOwner?'admin':'admin-reports';
+  const r=portalRole();return v&&admNavCan(ADM_NAV_HOME.get(v))?v:r==='admin'?'admin':r==='amb'?'amb':'admin-reports';
 }
 
 /* ── pinning ── */

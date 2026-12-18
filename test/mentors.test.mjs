@@ -63,18 +63,19 @@ test('the callables wire the ops in: civic dispatches them, adminConsole only fo
   assert.ok(!/mentor/i.test(span), 'nothing of the mentors between setWiki and the ambassadors’ notes (test/wiki-admin.test.mjs slices that span)');
 });
 
-test('who is who: an admin, an ambassador, a mentor, or nobody', () => {
+test('who is who: an admin, a moderator, an ambassador, a mentor, or nobody', () => {
   assert.equal(mtRole({ uid: 'a', admin: true, amb: true }, true), 'admin');
   assert.equal(mtRole({ uid: 'a', amb: true }, true), 'amb');
   assert.equal(mtRole({ uid: 'a' }, true), 'mentor');
-  assert.equal(mtRole({ uid: 'a', mod: true }, false), '', 'a moderator is not a mentor for that alone');
+  /* since 18 Dec 2026 a moderator holds every mentor tool an ambassador holds (test/role-parity.test.mjs) */
+  assert.equal(mtRole({ uid: 'a', mod: true }, false), 'mod', 'a moderator is a mentor by their role, as an ambassador is');
   assert.equal(mtRole({ uid: 'a', admin: 'true' }, false), '', 'only a true claim counts');
   assert.equal(mtRole(null, true), '');
   assert.equal(mtGate({ uid: 'a' }, true), 'mentor');
   assert.throws(() => mtGate({ uid: 'a' }, false), e => e.code === 'permission-denied' && e.details.code === 'mt_mentor_only');
   assert.equal(mtAmbGate({ uid: 'a', admin: true }), 'admin');assert.equal(mtAmbGate({ uid: 'a', amb: true }), 'amb');
   assert.throws(() => mtAmbGate({ uid: 'a' }), e => e.code === 'permission-denied' && e.details.code === 'mt_amb_only');
-  assert.throws(() => mtAmbGate({ uid: 'a', mod: true }), e => e.details.code === 'mt_amb_only');
+  assert.equal(mtAmbGate({ uid: 'a', mod: true }), 'mod', 'the ambassadors’ tools are a moderator’s too');
 });
 
 /* a Firestore stand-in that answers reads with missing documents (or the ones given) and records every write */

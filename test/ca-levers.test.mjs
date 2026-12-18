@@ -197,7 +197,7 @@ test('the admin ops: the console’s, after its admin check, outside the update�
   for (const op of L.CA_LV_OPS) assert.equal(SV.caPartOf(op), '', op + ' is not an op of the update: the levers work before the parts do');
   const a = read('functions/admin.js'), at = s => { const i = a.indexOf(s); assert.ok(i > 0, 'admin.js has ' + s); return i; };
   assert.ok(at('if (CA_LV_OPS.includes(d.op)) return caLvAdmin(actor, d);') > at("if (req.auth.token.admin !== true) {"), 'admins only');
-  assert.ok(at('if (CA_LV_OPS.includes(d.op))') > at("if (d.previewRole === 'moderator') {"), 'not in the moderator preview');
+  assert.ok(at('if (CA_LV_OPS.includes(d.op))') > at('if (d.previewRole) {'), 'not in a role preview (the moderator’s or the ambassador’s)');
   assert.match(a, /import \{ caLvAdmin, CA_LV_OPS \} from '\.\/ca-levers\.js';/);
   const s = read('functions/ca-levers.js');
   assert.match(s, /action: 'ca_lever'/, 'every change in the audit log');

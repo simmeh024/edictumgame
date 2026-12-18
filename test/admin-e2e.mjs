@@ -443,7 +443,7 @@ check('deleting the nation and account files a line naming it, with no copy', aw
 await A.click('[data-act="agn-reload"]');
 const rowG = 'tr:has(.agn-nm:text-is("Farewellia"))';
 check('Recently dissolved lists it as deleted with its account, with nothing to restore', await until(async () => { const t = await text(A, rowG).catch(() => ''); return /Deleted with its account/.test(t) && /Account deleted/.test(t); })
-  && !await A.$(rowG + ' [data-act="agn-ask"]') && !await A.$(rowG + ' [data-act="admin-inspect"]'));
+  && !await A.$(rowG + ' [data-act="agn-ask"]') && !await A.$(rowG + ' [data-act="admin-inspect"]'), (await text(A, rowG)) || (await text(A, '.adm-main')).slice(0, 400));
 await A.screenshot({ path: OUT + '/admin-gone.png', fullPage: true });
 // The portal's clock: an admin reads every portal time in a zone of their own (the owner in Mexico City on a computer
 // set to Dutch time), kept on their account; the game's own pages keep the device's clock.

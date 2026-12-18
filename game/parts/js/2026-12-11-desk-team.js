@@ -15,10 +15,14 @@ const DKT={peers:{},peerOff:null,inbox:[],inOff:null,inUid:'',viewT:0,lastSent:'
   bulk:{st:'',pri:'',own:'',res:'fixed'},bulkBusy:'',bulkAsk:false,seenIn:null,roleBusy:false,roleMsg:''};
 /* may this player work the desk? */
 function dkCan(){return !!S.isOwner||!!S.isDesk;}
+/* the desk read-only (18 Dec 2026): every moderator reads the tickets, their threads and pictures; working them (a
+   reply, a status, an owner, a priority) stays the desk's (dkCan). 2026-12-18-staff-roles.js keeps a reader's hands off */
+function dkSee(){return dkCan()||portalRole()==='mod';}
+function dkRO(){return !dkCan()&&dkSee();}
 const DK_PEER_FRESH=120000;
 /* the moderators with the desk (deskStaff/), for the owner picker and the player page's role switch */
 function dkDeskLoad(force){
-  if(!force&&(DKT.deskAt||!dkCan()))return;DKT.deskAt=Date.now();
+  if(!force&&(DKT.deskAt||!dkSee()))return;DKT.deskAt=Date.now();
   if(!S.db||typeof S.db.collection!=='function')return;
   Promise.resolve().then(()=>S.db.collection('deskStaff').get()).then(q=>{DKT.deskIds=(q&&q.docs||[]).map(d=>d.id);if(String(S.view||'').startsWith('admin'))render();},()=>{DKT.deskIds=DKT.deskIds||[];});
 }
@@ -168,7 +172,7 @@ addEventListener('pagehide',()=>{if(DKT.lastSent)dkPresence(true);});
 try{AW_KINDS.push(['bug','Urgent bug tickets']);}catch(e){}
 /* ── the Support role on a moderator's player page ── */
 adminRoles=(f=>function(p){
-  const h=f.apply(this,arguments);if(!S.isOwner||modPreview()||!p||!isModId(p.uid))return h;dkDeskLoad();
+  const h=f.apply(this,arguments);if(portalRole()!=='admin'||!p||!isModId(p.uid))return h;dkDeskLoad();
   const on=(DKT.deskIds||[]).includes(p.uid),u=esc(p.uid);
   return h+`<div class="adp-roles dk-role"><div class="adp-role"><p class="adp-role-h"><b>Bug desk</b> ${on?'<span class="chip">On the bug desk</span>':'<span class="chip">Not on the bug desk</span>'}</p>
     <button type="button" role="switch" class="adp-sw" aria-checked="${on}" data-act="admin-deskrole" data-v="${on?'off':'on'}" data-id="${u}"${DKT.roleBusy||!DKT.deskIds?' disabled':''}><span class="u-sr">${on?'Take the bug desk away':'Give the bug desk'}</span></button>

@@ -1,0 +1,11 @@
+/* ───────── Ambassadors in the portal, and a moderator a little above them (18 December 2026) ─────────
+   game/parts/js/2026-12-18-staff-roles.js */
+/* a chat line held for a moderator (functions/regionchat.js rcHold) */
+.rgc-x.rgc-held{color:var(--ink-3);font-style:italic}
+/* the moderator's view of a held line on the Ambassadors' notes */
+.adm-quote.abn-held{border-left-color:var(--amb)}
+/* the Colloquium's sessions as a moderator and an ambassador read them */
+.cca-read td{vertical-align:top}
+/* the bug desk read-only: a moderator who is not on the desk */
+.dk-ro-note{margin:6px 0 12px}
+.dk-ro-comp{margin:14px 0 4px}

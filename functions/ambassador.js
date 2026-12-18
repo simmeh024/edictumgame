@@ -4,7 +4,12 @@
 // greets, answers, praises, tallies and hands things to the moderators. Deleting a line, hiding a nation, lifting a
 // silence and reading the account behind a nation remain a moderator's.
 //
-// The ops, all through the civic callable, refused without the claim except for the admin-only read-only preview:
+// A moderator (claim mod) and an admin use the desk too, with every tool an ambassador has and a little more: more
+// commendations a week (STAFF_CRED) and every silence running in the region, staff's included (18 Dec 2026: a
+// moderator always has a little more than an ambassador, never less; test/role-parity.test.mjs).
+//
+// The ops, all through the civic callable, refused without one of those claims except for the admin-only read-only
+// preview:
 //   ambDesk     the round: the newly founded of a region, how quiet every chat is, the board topics nobody has
 //               answered, the silences running, and what is left of the week's commendations
 //   ambGreet    mark a newly founded nation greeted (ambGreet/{uid}), so two ambassadors never write to it twice.
@@ -37,11 +42,14 @@ export const AMB_NEW = 3 * DAY, AMB_QUIET = 6 * 3600000;
 /* an unanswered topic stops being worth an ambassador's time after this long */
 export const AMB_TOPIC_AGE = 14 * DAY;
 /* commendations: how many a week, and how long the mark stays on the nation's card */
-export const AMB_CRED = 3, AMB_CRED_KEEP = 30 * DAY;
+export const AMB_CRED = 3, STAFF_CRED = 5, AMB_CRED_KEEP = 30 * DAY;
 export const AMB_PASS_TEXT = 600, AMB_ASK_TEXT = 140, AMB_CRED_TEXT = 200;
 /* what an ambassador may hand up, and the words the moderators' queue shows */
 export const AMB_PASS_KINDS = { threat: 'Somebody is being threatened or harassed', scam: 'Looks like a scam or an advert',
-  trouble: 'A player may be in real trouble', broken: 'Something is broken for this nation', silence: 'An ambassador thinks they got a silence wrong' };
+  trouble: 'A player may be in real trouble', broken: 'Something is broken for this nation', silence: 'An ambassador thinks they got a silence wrong',
+  upload: 'A flag picture a moderator should look at', report: 'A report a moderator should read first' };
+/* the notes written for an ambassador elsewhere (regionchat.js rcHold), and how the moderators' queue names them */
+export const AMB_NOTE_KINDS = { ...AMB_PASS_KINDS, held: 'A chat line held for a moderator' };
 /* what a commendation may be for */
 export const AMB_CRED_WHY = { newcomer: 'Helped a new nation find its feet', answers: 'Answered questions on the board',
   civil: 'Kept a hard conversation civil', made: 'Made something the region enjoyed', own: 'In an ambassador’s own words' };
@@ -56,14 +64,18 @@ export const askKey = x => [...new Set(line(x, AMB_ASK_TEXT).toLowerCase().repla
   .split(' ').filter(w => w.length > 2))].sort().join('-').slice(0, 120);
 /* the week a commendation falls in, counted from a Monday, so the allowance comes back on one */
 export const weekOf = now => { const day = (new Date(now).getUTCDay() + 6) % 7; return Math.floor((now - day * DAY) / (7 * DAY)); };
-const ambOnly = who => { if (who.amb !== true) throw new HttpsError('permission-denied', 'Only Edictum ambassadors have a desk.'); };
+/* who has a desk: an ambassador, a moderator or an admin; and what they are called in the audit log */
+export const deskRole = who => !who ? '' : who.admin === true ? 'admin' : who.mod === true ? 'mod' : who.amb === true ? 'amb' : '';
+const ambOnly = who => { if (!deskRole(who)) throw new HttpsError('permission-denied', 'Only Edictum ambassadors and staff have a desk.'); };
+/* how many commendations a week: staff a few more than an ambassador */
+export const credOf = who => deskRole(who) === 'amb' ? AMB_CRED : STAFF_CRED;
 /* a source that fails (an index still building after a deploy) leaves its part of the round out, never the whole desk */
 const safe = (p, fallback) => p.catch(e => { console.warn('ambassador: a part of the desk failed:', e.message); return fallback; });
 
 /* the ambassador's own nation, for the name that signs what they do */
 async function meOf(db, uid) {
   const s = await db.doc('summaries/' + uid).get();
-  return { name: s.exists ? line(s.get('name'), 80) : 'An ambassador', reg: s.exists ? line(s.get('reg'), 40) : '' };
+  return { name: s.exists ? line(s.get('name'), 80) : 'An Edictum ambassador', reg: s.exists ? line(s.get('reg'), 40) : '' };
 }
 
 /* ── the round ── */
@@ -112,19 +124,20 @@ async function deskTopics(db, regions, now) {
 }
 
 /* the silences running in the ambassador's region: their own, and the other ambassadors', so two of them never act on
-   the same nation. A silence staff set is left out: moderation is not an ambassador's to read. */
-async function deskSilences(db, who, reg, now) {
+   the same nation. A silence staff set is left out for an ambassador: moderation is not an ambassador's to read. Staff
+   see every one (staff: true marks those an ambassador did not set). */
+async function deskSilences(db, who, reg, now, staff) {
   const qs = await safe(db.collection('rcMute').where('reg', '==', reg).where('until', '>', now).limit(30).get(), { docs: [] });
-  return qs.docs.filter(s => s.get('amb') === true).map(s => ({
+  return qs.docs.filter(s => staff || s.get('amb') === true).map(s => ({ ...(s.get('amb') === true ? {} : { staff: true }),
     uid: s.id, nm: line(s.get('nm'), 80), why: line(s.get('why'), 200), until: num(s.get('until')),
     t: num(s.get('t')), mine: s.get('by') === who.uid, perm: s.get('perm') === true })).sort((a, b) => a.until - b.until);
 }
 
 /* how many commendations are left this week */
-async function credLeft(db, uid, now) {
+async function credLeft(db, uid, now, of = AMB_CRED) {
   const s = await db.doc('ambCred/' + uid).get(), w = weekOf(now);
   const used = s.exists && num(s.get('w')) === w ? num(s.get('n')) : 0;
-  return { left: Math.max(0, AMB_CRED - used), of: AMB_CRED, week: w };
+  return { left: Math.max(0, of - used), of, week: w };
 }
 
 /* the questions ambassadors keep hearing, the most heard first */
@@ -139,7 +152,7 @@ const desksOf = perDb(() => new Map());
 export const resetDesk = () => desksOf.clear();
 async function ambDesk(db, who, d, regions) {
   if (!(d.preview === true && who.admin === true)) ambOnly(who);
-  const now = Date.now(), me = await meOf(db, who.uid);
+  const now = Date.now(), me = await meOf(db, who.uid), pv = d.preview === true && who.admin === true, staff = !pv && deskRole(who) !== 'amb', of = pv ? AMB_CRED : credOf(who);
   const asked = line(d.reg, 40);
   const reg = regions.has(asked) ? asked : regions.has(me.reg) ? me.reg : [...regions][0] || '';
   if (!reg) throw new HttpsError('failed-precondition', 'There is no region to walk round yet.');
@@ -150,8 +163,8 @@ async function ambDesk(db, who, d, regions) {
   const spoke = new Set(recent.docs.map(s => String(s.get('a') || '')));
   const [newly, rooms, topics, silences, cred, asks] = await Promise.all([
     safe(deskNewly(db, reg, now, spoke), []), deskRooms(db, regions, now), deskTopics(db, regions, now),
-    deskSilences(db, d.preview === true && who.admin === true ? { uid: '' } : who, reg, now), d.preview === true && who.admin === true ? { left: AMB_CRED, of: AMB_CRED, week: weekOf(now) } : safe(credLeft(db, who.uid, now), { left: AMB_CRED, of: AMB_CRED, week: weekOf(now) }), deskAsks(db)]);
-  const out = { at: now, reg, me: me.name, newly, rooms, topics, silences, cred, asks, quiet: AMB_QUIET, span: AMB_NEW };
+    deskSilences(db, pv ? { uid: '' } : who, reg, now, staff), pv ? { left: AMB_CRED, of: AMB_CRED, week: weekOf(now) } : safe(credLeft(db, who.uid, now, of), { left: of, of, week: weekOf(now) }), deskAsks(db)]);
+  const out = { at: now, reg, me: me.name, newly, rooms, topics, silences, cred, asks, quiet: AMB_QUIET, span: AMB_NEW, ...(staff ? { staff: true } : {}) };
   desks.set(key, { at: now, d: out });
   if (desks.size > 200) for (const [k, v] of desks) if (now - v.at > 60000) desks.delete(k);
   return out;
@@ -186,6 +199,7 @@ async function ambGreet(db, who, d) {
 /* The note waits in ambNotes, which the moderators' Needs attention reads ahead of the ordinary reports. An
    ambassador writes what they saw; the line, topic or nation it is about is carried along so nothing has to be
    copied out. Nothing here acts on the player. */
+const refOf = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(v) ? v : '';
 async function ambPass(db, who, d) {
   ambOnly(who);
   const kind = typeof d.kind === 'string' && Object.hasOwn(AMB_PASS_KINDS, d.kind) ? d.kind : '';
@@ -196,11 +210,13 @@ async function ambPass(db, who, d) {
   const ref = db.collection('ambNotes').doc();
   const note = { by: who.uid, nm: me.name, kind, x, t: now, state: 'waiting',
     ...(target ? { target, name: them && them.exists ? line(them.get('name'), 80) : '', reg: them && them.exists ? line(them.get('reg'), 40) : '' } : { reg: me.reg }),
-    ...(id20(d.line) ? { line: id20(d.line) } : {}), ...(id20(d.topic) ? { topic: id20(d.topic) } : {}) };
+    ...(id20(d.line) ? { line: id20(d.line) } : {}), ...(id20(d.topic) ? { topic: id20(d.topic) } : {}),
+    /* a report or a flag picture the note is about (18 Dec 2026), passed on from the portal's Reports or Flag uploads */
+    ...(refOf(d.rep) ? { rep: refOf(d.rep) } : {}), ...(refOf(d.up) ? { up: refOf(d.up) } : {}) };
   const b = db.batch();
   b.create(ref, note);
   b.create(db.collection('adminAudit').doc(), { actor: who.uid, action: 'amb_note', outcome: 'completed', at: FieldValue.serverTimestamp(),
-    ...(target ? { target, name: note.name || '' } : {}), role: 'amb', note: ref.id, reason: AMB_PASS_KINDS[kind] });
+    ...(target ? { target, name: note.name || '' } : {}), role: deskRole(who), note: ref.id, reason: AMB_PASS_KINDS[kind] });
   await b.commit();
   return { ok: true, id: ref.id, t: now };
 }
@@ -227,16 +243,16 @@ async function ambCommend(db, who, d, regions) {
   return db.runTransaction(async tx => {
     const credRef = db.doc('ambCred/' + who.uid), markRef = db.doc('commended/' + uid);
     const [cred, mark] = await tx.getAll(credRef, markRef);
-    const w = weekOf(now), used = cred.exists && num(cred.get('w')) === w ? num(cred.get('n')) : 0;
-    if (used >= AMB_CRED) throw new HttpsError('failed-precondition', `You have given all ${AMB_CRED} commendations this week. They come back on Monday.`);
+    const w = weekOf(now), used = cred.exists && num(cred.get('w')) === w ? num(cred.get('n')) : 0, of = credOf(who);
+    if (used >= of) throw new HttpsError('failed-precondition', `You have given all ${of} commendations this week. They come back on Monday.`);
     if (mark.exists && now - num(mark.get('t')) < AMB_CRED_KEEP) throw new HttpsError('failed-precondition', `${nm} was commended this season already.`);
     tx.set(credRef, { w, n: used + 1, t: now });
     tx.set(markRef, { t: now, until: now + AMB_CRED_KEEP, x, why, by: who.uid, nm: me.name, reg });
     tx.create(db.collection('rchat/' + reg + '/chat').doc(), { a: who.uid, nm: me.name, x: words, t: now,
       exp: Timestamp.fromMillis(now + RC_KEEP), sys: 'praise' });
     tx.create(db.collection('adminAudit').doc(), { actor: who.uid, action: 'amb_commend', outcome: 'completed', at: FieldValue.serverTimestamp(),
-      target: uid, name: nm, reg, role: 'amb', reason: AMB_CRED_WHY[why] });
-    return { ok: true, uid, name: nm, left: AMB_CRED - used - 1, until: now + AMB_CRED_KEEP };
+      target: uid, name: nm, reg, role: deskRole(who), reason: AMB_CRED_WHY[why] });
+    return { ok: true, uid, name: nm, left: of - used - 1, until: now + AMB_CRED_KEEP };
   /* the cached rounds are thrown away once, after the transaction has actually gone through, never on a retry */
   }).then(r => { desksOf(db).clear(); return r; });
 }

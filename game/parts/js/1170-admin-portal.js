@@ -16,6 +16,8 @@ async function ccaCall(d,ok){
 }
 function ccaView(){
   ccListen();
+  /* a moderator or an ambassador reads the sessions; preparing, announcing and answering are an admin's (18 Dec 2026) */
+  if(portalRole()!=='admin')return ccaReadView();
   const head=`<p class="eyebrow">Admin portal · Events</p><h1 class="display">Colloquium Conditorum</h1>
     <p class="lede">The official developer AMA. Prepare a session, announce it or open it, and every ruler in every region hears of it: a SYSTEM proclamation in each region’s chat, the world chat and the French chat, and a notice pinned in every player’s bell until they read it. Sessions are numbered by the server, in order.</p>
     <div class="row"><button type="button" class="btn ghost" data-act="go" data-v="colloquium">Open the Colloquium page</button></div>`;
@@ -92,7 +94,20 @@ async function ccaSaveFirst(s){const d=ccaSaveArgs(s);if(!d){CCA.err='Choose a v
 /* the admin menu's count: questions of the current session without an official answer */
 function ccaWaiting(){try{const c=CC.now,s=c&&(CC.adm||[]).find(x=>x.n===c.n);return s&&ccPhase(s)!=='draft'?Math.max(0,s.q-s.a):0;}catch(e){return 0;}}
 ADM_VIEWS.push('admin-colloquium');
-shell=(f=>function(){if(S.view==='admin-colloquium'&&S.isOwner)return ccaView();return f.apply(this,arguments);})(shell);
+shell=(f=>function(){if(S.view==='admin-colloquium'&&portalOk('admin-colloquium'))return ccaView();return f.apply(this,arguments);})(shell);
+function ccaReadView(){
+  const head=`<p class="eyebrow">${portalRole()==='amb'?'Ambassador':'Moderator'} · Events</p><h1 class="display">Colloquium Conditorum</h1>
+    <p class="lede">The official developer AMA, as the admins prepare and run it: each session, where it stands and how many questions wait for an answer. Players ask and vote on the Colloquium page; the admins answer there.</p>
+    <div class="row"><button type="button" class="btn ghost" data-act="go" data-v="colloquium">Open the Colloquium page</button></div>`;
+  if(!S.db)return admShell('admin-colloquium',head+'<div class="info">This page needs a connection.</div>');
+  const L=CC.adm;
+  if(L==null)return admShell('admin-colloquium',head+'<p class="hint">Fetching the sessions…</p>');
+  if(!L.length)return admShell('admin-colloquium',head+'<p class="hint">No session has been prepared yet.</p>');
+  const when=t=>t?esc(fmtDate(t)+', '+fmtTime(t)):'—';
+  return admShell('admin-colloquium',head+`<div class="tbl-wrap"><table class="tbl cca-read"><thead><tr><th>Session</th><th>Theme</th><th>Where it stands</th><th>Opens</th><th class="num">Questions</th><th class="num">Answered</th></tr></thead><tbody>
+    ${L.map(s=>`<tr><td><b>${esc(ccName(s.n))}</b>${s.ti?`<br><span class="hint">${esc(s.ti)}</span>`:''}</td><td>${esc(s.th||'—')}</td><td><span class="chip">${esc((CC_ST[ccPhase(s)]||['',''])[1])}</span></td><td>${when(s.op)}</td><td class="num">${Number(s.q)||0}</td><td class="num">${Number(s.a)||0}</td></tr>`).join('')}
+  </tbody></table></div>`);
+}
 go=(f=>function(v){if(v==='admin-colloquium'&&S.view!=='admin-colloquium'){CCA.ask='';CCA.err='';CCA.ok='';CCA.ed=null;}return f.apply(this,arguments);})(go);
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!S.isOwner)return;const a=el.dataset.act;if(a.slice(0,4)!=='cca-')return;

@@ -39,7 +39,7 @@ await found(A, 'Menuland');
 await setClaims(uidA, { admin: true }); await A.reload(); await ready(A);
 await A.waitForSelector('.side-who .adm-pill'); await A.click('.side-who .adm-pill');
 check('the first time, the portal opens on the Overview', await until(async () => await hash(A) === '#admin' && !!(await A.$('.adm-nav'))));
-check('ten groups, by job', (await groups(A)).join('|') === 'Today|Players|Moderation|Support|Numbers|Events|World|Publishing|Health|System', (await groups(A)).join('|'));
+check('eleven groups, by job', (await groups(A)).join('|') === 'Today|Ambassador’s desk|Players|Moderation|Support|Numbers|Events|World|Publishing|Health|System', (await groups(A)).join('|'));
 check('Today holds what to look at first, Bug reports among it', (await inGroup(A, 'today')).join() === 'admin-triage,admin,admin-bugs,admin-feed,admin-online', (await inGroup(A, 'today')).join());
 check('players, their nations and alliances are together', (await inGroup(A, 'players')).join() === 'admin-players,admin-watch,admin-alliances,admin-diplomacy,admin-fading,admin-gone');
 check('Support has Bug reports too, as a second way in', (await inGroup(A, 'support')).join() === 'admin-inbox,admin-help,admin-bugs,admin-mentors,admin-ambnotes');
@@ -155,8 +155,11 @@ await found(M, 'Modland');
 await setClaims(uidM, { mod: true }); await M.reload(); await ready(M);
 await M.waitForSelector('.side-who .adm-pill'); await M.click('.side-who .adm-pill');
 check('a moderator’s portal opens on the Reports', await until(async () => await hash(M) === '#admin-reports' && !!(await M.$('.adm-nav'))));
-check('in the admins’ groups and order, only fewer', (await groups(M)).join('|') === 'Today|Moderation|Support|Events', (await groups(M)).join('|'));
-check('with the pages a moderator may open', (await M.$$eval('.adm-nav-row > a', a => a.map(x => x.dataset.v))).join() === 'admin-triage,admin-reports,admin-chat,admin-flagup,admin-inbox,admin-ambnotes,admin-council');
+check('in the admins’ groups and order, only fewer', (await groups(M)).join('|') === 'Today|Ambassador’s desk|Players|Moderation|Support|Numbers|Events|Health', (await groups(M)).join('|'));
+/* since 18 Dec 2026 every page an ambassador has, and Statistics, Deployment Operations and Bug reports to read */
+const modPages = 'admin-triage,admin-bugs,admin-online,amb,amb-welcome,amb-rooms,amb-silences,amb-praise,amb-asks,admin-players,admin-fading,admin-gone,'
+  + 'admin-reports,admin-chat,admin-flagup,admin-inbox,admin-help,admin-bugs,admin-ambnotes,admin-stats,admin-colloquium,admin-council,admin-deploy';
+check('with the pages a moderator may open', (await M.$$eval('.adm-nav-row > a', a => a.map(x => x.dataset.v))).join() === modPages, (await M.$$eval('.adm-nav-row > a', a => a.map(x => x.dataset.v))).join());
 await shot(M, '6-moderator');
 check('the short menu sits at the top, each page right under its heading', await M.evaluate(() => [...document.querySelectorAll('.adm-nav-group:not([hidden])')].every(g => {
   const h = g.querySelector('.adm-nav-label').getBoundingClientRect(), a = g.querySelector('.adm-nav-row:not([hidden]) > a').getBoundingClientRect();
@@ -165,6 +168,19 @@ check('the short menu sits at the top, each page right under its heading', await
 const chatRow = '.adm-nav-group[data-g="mod"] .adm-nav-row[data-k="admin-chat"]';
 await M.hover(chatRow); await M.click(chatRow + ' .adm-pin');
 check('a moderator pins their own', await until(async () => pinsOf(await adminGet('staffPrefs/' + uidM)) === 'admin-chat' && (await inGroup(M, 'pinned')).join() === 'admin-chat'));
+
+/* ── an ambassador (18 Dec 2026): the same groups again, fewer still, their own desk first ── */
+const E = await player('E');
+const uidE = await open(E);
+await found(E, 'Envoyland');
+await setClaims(uidE, { amb: true }); await E.reload(); await ready(E);
+await E.waitForSelector('.side-who .adm-pill.amb'); await E.click('.side-who .adm-pill.amb');
+check('an ambassador’s portal opens on Your round', await until(async () => await hash(E) === '#amb' && !!(await E.$('.adm-nav')), 15000), await hash(E));
+check('in the same groups and order, fewer than a moderator’s', (await groups(E)).join('|') === 'Today|Ambassador’s desk|Players|Moderation|Support|Events', (await groups(E)).join('|'));
+check('with the pages an ambassador may open', (await E.$$eval('.adm-nav-row > a', a => a.map(x => x.dataset.v))).join()
+  === 'admin-online,amb,amb-welcome,amb-rooms,amb-silences,amb-passed,amb-praise,amb-asks,admin-players,admin-fading,admin-gone,admin-reports,admin-chat,admin-flagup,admin-help,admin-colloquium,admin-council',
+  (await E.$$eval('.adm-nav-row > a', a => a.map(x => x.dataset.v))).join());
+await shot(E, '7-ambassador');
 
 /* ── players see none of it ── */
 check('a player has no portal', !(await B.$('.adm-pill')) && !(await B.$('.adm-nav')));

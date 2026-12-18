@@ -204,6 +204,21 @@ await A.click('[data-act="bga-refresh"]');
 check('the admin sees the reply indicator, and Needs your reply counts it', await until(async () => /Player replied/.test(await text(A, rowSel).catch(() => '')) && /Needs your reply\s*1/.test(await text(A, '.dk-views'))));
 await A.click(rowSel + ' .dk-ti'); await A.waitForSelector('.dk-tk');
 
+// part 2b (18 Dec 2026): a moderator without the desk reads every ticket, and nothing they press changes one
+const R = await player('reader');
+const uidR = await open(R); await found(R, 'Readland');
+await setClaims(uidR, { mod: true });
+await R.reload(); await ready(R);
+await R.waitForSelector('.side-who .adm-pill'); await R.click('.side-who .adm-pill');
+await R.waitForSelector('.adm-nav');
+await R.click('.adm-nav [data-v="admin-bugs"]');
+await R.waitForSelector(rowSel, { timeout: 20000 });
+check('a moderator without the desk reads the tickets, and is told it is read-only', await until(async () => /Read-only/.test(await text(R, '.adm-main'))), (await text(R, '.adm-main')).slice(0, 300));
+await R.click(rowSel + ' .dk-ti');
+check('a ticket opens to read, with no writing box and its controls switched off', await until(async () => !!(await R.$('.dk-tk')) && !(await R.$('.dk-tk .dk-comp')) && !!(await R.$('.dk-tk select:disabled')), 15000));
+check('nor do they show on the desk as looking', !(await (async () => { const r = await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/deskView/${uidR}`, { headers: { authorization: 'Bearer owner' } }); return r.status === 200; })()));
+await R.close().catch(() => {});
+
 // part 3: a moderator an admin has given the bug desk answers reports from their own portal, and sees who else is looking
 const C = await player('desk');
 const uidC = await open(C); await found(C, 'Deskland');
@@ -214,8 +229,9 @@ await owner('deskStaff/' + uidC, { t: { integerValue: String(Date.now()) }, by: 
 await C.reload(); await ready(C);
 await C.waitForSelector('.side-who .adm-pill'); await C.click('.side-who .adm-pill');
 await C.waitForSelector('.adm-nav');
+/* every moderator reads Statistics and answers help queries since 18 Dec 2026: the Shop and the Watchlist stay the admins' */
 check('the desk’s moderator has Bug reports in their portal, and none of the admin’s other pages', await until(async () => /Bug reports/.test(await text(C, '.adm-nav-group[aria-label="Support"]').catch(() => '')))
-  && !(await C.$('.adm-nav [data-v="admin-stats"]')) && !(await C.$('.adm-nav [data-v="admin-help"]')));
+  && !(await C.$('.adm-nav [data-v="admin-shop"]')) && !(await C.$('.adm-nav [data-v="admin-watch"]')));
 await C.click('.adm-nav [data-v="admin-bugs"]');
 await C.waitForSelector(rowSel);
 check('they see the admin has the ticket open', await until(async () => !!(await C.$(rowSel + ' .dk-eye-i')), 20000));

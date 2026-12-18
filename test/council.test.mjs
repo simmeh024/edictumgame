@@ -323,7 +323,11 @@ test('the civic function, the admin console and the rules know the Council', () 
   assert.match(civic, /isCouncilOp\(d\.op\)\) return council\(db, who, d/);
   assert.match(civic, /isCouncilOp\(op\) \? \[\['wc:'/, 'paced');
   assert.match(admin, /WAC_ADMIN_OPS\.includes\(d\.op\)\) return councilAdmin\(db, actor, d, 'admin'\)/);
-  assert.match(admin, /d\.op === 'wacAdmin' \|\| d\.op === 'wacMod'\)\) return councilAdmin\(db, actor, d, 'mod'\)/);
+  /* below an admin, the staff console's table (18 Dec 2026): an ambassador and a moderator read, a moderator clears */
+  assert.match(admin, /case 'wacAdmin': return councilAdmin\(db, actor, d, role\);/);
+  assert.match(admin, /case 'wacMod': return councilAdmin\(db, actor, d, 'mod'\);/);
+  assert.match(admin, /export const AMB_CONSOLE_OPS = \[[^\]]*'wacAdmin'/);
+  assert.match(admin, /export const MOD_CONSOLE_OPS = \[\.\.\.AMB_CONSOLE_OPS,[^\]]*'wacMod'/);
   assert.match(rules, /match \/council\/\{id\} \{\s*allow read: if id == 'state' && signedIn\(\);/);
   for (const c of ['councilVotes', 'councilMotions', 'councilAgenda', 'councilSeats', 'councilPace']) assert.match(rules, new RegExp(`match /${c}/\\{\\w+\\} \\{ allow read, write: if false; \\}`), c);
   assert.equal(rules.match(/reg == 'wac' && exists\(\/databases\/\$\(database\)\/documents\/councilSeats\/\$\(request\.auth\.uid\)\)/g).length, 2, 'rchat and rcimg');

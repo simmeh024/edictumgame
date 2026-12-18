@@ -251,7 +251,7 @@ bgApi=(f=>function(){return f.apply(this,arguments).then(a=>S.view==='admin-bugs
 {const i=DK_VIEWS.findIndex(v=>v.k==='all')+1;
   DK_VIEWS.splice(i,0,{k:'board',l:'Board',page:()=>dkBoard(),n:()=>''},{k:'dash',l:'Dashboard',page:()=>dkDash(),n:()=>''},{k:'queue',l:'One queue',page:()=>dkQueue(),n:()=>dkQCount()});}
 document.addEventListener('click',e=>{
-  const el=e.target.closest&&e.target.closest('[data-act]');if(!el||S.view!=='admin-bugs'||!dkCan())return;const a=el.dataset.act,id=el.dataset.id;
+  const el=e.target.closest&&e.target.closest('[data-act]');if(!el||S.view!=='admin-bugs'||!dkSee())return;const a=el.dataset.act,id=el.dataset.id;
   if(a==='dk-copy'){dkCopy(id);return;}
   if(a==='dk-reload-ask'){DESK.rd[id]=DK_RELOAD;dkWrite(id,'reply');return;}
   if(a==='dk-sim-link'){dkSimLinkAll(id);return;}
@@ -260,7 +260,7 @@ document.addEventListener('click',e=>{
   if(a==='dk-q-go'){dkQGo(el.dataset.v,id);return;}
 });
 document.addEventListener('change',e=>{
-  const t=e.target;if(!t||!t.classList||S.view!=='admin-bugs'||!dkCan())return;
+  const t=e.target;if(!t||!t.classList||S.view!=='admin-bugs'||!dkSee())return;
   if(t.classList.contains('dk-area')){const id=t.dataset.id,b=(BGA.list||[]).find(x=>x.id===id),l=bgWhereLabel(t.value);if(!b)return;
     dkStaff(id,{area:t.value},t.value?`The area is now ${l}.`:'The area is back to what the player chose.',t.value?'set the area to '+l:'set the area back to the player’s');}
 });

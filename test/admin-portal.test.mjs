@@ -31,7 +31,7 @@ vm.runInContext([
   'const REPORT_WHY={name:"Offensive name",content:"Offensive content",spam:"Spam or advertising"};',
   /* the parts of the page the queue leans on, stubbed: they are the subject of their own tests */
   'const admImpactBox=()=>"";const admWhyBox=()=>"";const admKeysHint=()=>"";',
-  'const S={isOwner:true,mod:{}};const ADM={d:null,ask:null,act:""};const ADMR={pick:0};const modPreview=()=>false;',
+  'const S={isOwner:true,mod:{}};const ADM={d:null,ask:null,act:""};const ADMR={pick:0};const modPreview=()=>false;const portalRole=()=>S.isOwner?"admin":"mod";',
   'const ADMH={d:null},BGA={list:null},AW={a:null};',
   /* the ambassadors' notes, which a moderator sees in the queue as well (functions/ambassador.js, ambPass) */
   'const ABN={d:null};const ABN_KIND={threat:"Threat",scam:"Scam",trouble:"Trouble",broken:"Broken",silence:"Silence"};',
@@ -189,10 +189,11 @@ const navTable = () => {
   /* its names and marks, as plain data of this realm (the counts are functions, read as null) */
   return JSON.parse(JSON.stringify(vm.runInNewContext(html.slice(at + 'const ADM_NAV='.length, html.indexOf('];\n', at) + 1))));
 };
-const quoted = s => [...s.matchAll(/'(admin(?:-[a-z]+)*)'/g)].map(m => m[1]);
-test('the admin menu: ten groups by job, every page of the portal in one of them, eight at most a group', () => {
+const quoted = s => [...s.matchAll(/'((?:admin|amb)(?:-[a-z]+)*)'/g)].map(m => m[1]);
+test('the admin menu: eleven groups by job, every page of the portal in one of them, eight at most a group', () => {
   const nav = navTable();
-  assert.deepEqual(nav.map(G => G.l), ['Today', 'Players', 'Moderation', 'Support', 'Numbers', 'Events', 'World', 'Publishing', 'Health', 'System']);
+  /* the Ambassador's desk, a group of its own since the portal opened to ambassadors (18 Dec 2026) */
+  assert.deepEqual(nav.map(G => G.l), ['Today', 'Ambassador’s desk', 'Players', 'Moderation', 'Support', 'Numbers', 'Events', 'World', 'Publishing', 'Health', 'System']);
   const home = nav.flatMap(G => G.items.filter(it => it[3] !== 'also').map(it => it[0]));
   assert.equal(new Set(home).size, home.length, 'each page has one home');
   for (const G of nav) {
@@ -201,18 +202,28 @@ test('the admin menu: ten groups by job, every page of the portal in one of them
   }
   /* the portal's pages: ADM_PAGES, the list made from it and every page pushed on later */
   const views = new Set([...quoted(grab(/const ADM_PAGES=\[[^\]]*\]/, 'ADM_PAGES')), ...quoted(grab(/const ADM_EXTRA=\[[^\]]*\]/, 'ADM_EXTRA')),
-    ...quoted(grab(/const ADM_VIEWS=ADM_PAGES\.concat\([^)]*\)/, 'ADM_VIEWS')), ...[...html.matchAll(/ADM_VIEWS\.push\(([^)]*)\)/g)].flatMap(m => quoted(m[1]))]);
+    ...quoted(grab(/const ADM_VIEWS=ADM_PAGES\.concat\([^)]*\)/, 'ADM_VIEWS')), ...[...html.matchAll(/ADM_VIEWS\.push\(([^)]*)\)/g)].flatMap(m => quoted(m[1])),
+    ...quoted(grab(/const AMB_VIEWS=\[[^\]]*\]/, 'AMB_VIEWS'))]);
   assert.deepEqual([...views].filter(v => !home.includes(v)), [], 'every page of the portal is in the menu');
   assert.deepEqual(home.filter(v => !views.has(v)), [], 'and the menu names no page the portal lacks');
   /* Bug reports is the one page with a second way in, under Support */
   assert.deepEqual(nav.flatMap(G => G.items.filter(it => it[3] === 'also').map(it => G.l + ' › ' + it[0])), ['Support › admin-bugs']);
-  /* a moderator's menu: the pages moderators may open, and the bug desk's for its moderators */
-  const mods = new Set([...quoted(grab(/const MOD_VIEWS=\[[^\]]*\]/, 'MOD_VIEWS')), ...[...html.matchAll(/MOD_VIEWS\.push\(([^)]*)\)/g)].flatMap(m => quoted(m[1]))]);
-  const forMods = nav.flatMap(G => G.items.filter(it => it[4] === 'm').map(it => it[0]));
+  /* a moderator's menu: the pages marked for moderators (m) and those marked for ambassadors and moderators alike (a);
+     an ambassador's: a, and their own Passed to staff (A). test/role-parity.test.mjs holds the two together */
+  const mods = new Set([...quoted(grab(/const MOD_VIEWS=\[[^\]]*\]/, 'MOD_VIEWS')), ...[...html.matchAll(/MOD_VIEWS\.push\(([^)]*)\)/g)].flatMap(m => quoted(m[1])),
+    /* the desk's pages, but an ambassador's own Passed to staff (0520-portal-round-two.js) */
+    ...quoted(grab(/const AMB_VIEWS=\[[^\]]*\]/, 'AMB_VIEWS')).filter(v => v !== 'amb-passed' && html.includes("MOD_VIEWS.push(...AMB_VIEWS.filter(v=>v!=='amb-passed'))"))]);
+  const marked = k => [...new Set(nav.flatMap(G => G.items.filter(it => it[4] === k).map(it => it[0])))];
+  const forMods = [...marked('m'), ...marked('a')];
   assert.deepEqual(forMods.filter(v => !mods.has(v)), [], 'moderators are shown only pages they may open');
-  /* the Inbox for Google Cloud's Act Now security notices alone (2026-12-17-act-now.js) */
-  assert.deepEqual(forMods, ['admin-triage', 'admin-reports', 'admin-chat', 'admin-flagup', 'admin-inbox', 'admin-ambnotes', 'admin-council']);
-  assert.deepEqual([...new Set(nav.flatMap(G => G.items.filter(it => it[4] === 'd').map(it => it[0])))], ['admin-bugs']);
+  /* the Inbox for Google Cloud's Act Now security notices alone (2026-12-17-act-now.js); Statistics, Deployment
+     Operations and the bug desk to read (18 Dec 2026) */
+  assert.deepEqual(marked('m'), ['admin-triage', 'admin-bugs', 'admin-inbox', 'admin-ambnotes', 'admin-stats', 'admin-deploy']);
+  assert.deepEqual(marked('a'), ['admin-online', 'amb', 'amb-welcome', 'amb-rooms', 'amb-silences', 'amb-praise', 'amb-asks', 'admin-players', 'admin-fading', 'admin-gone',
+    'admin-reports', 'admin-chat', 'admin-flagup', 'admin-help', 'admin-colloquium', 'admin-council']);
+  assert.deepEqual(marked('A'), ['amb-passed']);
+  /* the bug desk is every moderator's to read now; its own moderators work it */
+  assert.deepEqual(marked('d'), []);
   /* every page answers to some words in the search box */
   const words = grab(/const ADM_NAV_WORDS=\{[\s\S]*?\};/, 'ADM_NAV_WORDS');
   assert.deepEqual(home.filter(v => !words.includes(v === 'admin' ? '\n  admin:' : `'${v}':`)), [], 'every page has its words');

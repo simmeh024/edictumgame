@@ -418,6 +418,20 @@
       ]
     },
     {
+      "collectionGroup": "rcMute",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "amb",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "until",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
       "collectionGroup": "ambNotes",
       "queryScope": "COLLECTION",
       "fields": [

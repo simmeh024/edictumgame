@@ -31,7 +31,11 @@ import { almCardIn } from './almanac-core.js';
        one. rcUnmute lifts it. Both are in the audit log; staff cannot be silenced.
    An Edictum Ambassador (claim amb, functions/admin.js setAmb) may silence a player too (marked amb, so the player is
    told an ambassador did it), the same way, but takes no lines
-   with it (no wipe), cannot silence another ambassador, and lifts nothing: rcUnmute stays with staff.
+   with it (no wipe), cannot silence another ambassador, and lifts only the silences they set themselves (rcUnmute;
+   staff lift any). Since 18 December 2026 an ambassador may also hold one line for the moderators (rcHold): its words
+   (and picture) move to rcHeld/{reg~id}, the server's alone, and the line stays as an empty one marked hd, which every
+   game draws as "held for a moderator". A note waits in ambNotes (kind 'held'); a moderator puts the line back or deletes
+   it (rcRelease). Staff may hold a line too (a moderator holds every ambassador's tool; test/role-parity.test.mjs).
    A line may answer another line of the same chat (re: it keeps r {id, a, nm, x} with a few of its words) and @mention
    up to RC_MN nations of the region (mn: the ids the writer's game picked; the server keeps those whose saved name
    follows an @ in the words, who have not blocked the writer, as mn {uid: name}). Each one mentioned, and the author of
@@ -145,7 +149,7 @@ const line = (x, max) => typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f
 /* the same words, however they are spaced or capitalised, for the repeat check */
 const sameKey = x => line(x, RC_TEXT).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
-export const RC_OPS = ['rcPost', 'rcDelete', 'rcMute', 'rcUnmute', 'rcReact', 'rcHello', 'rcCast', 'rcUncast', 'rcAskUp', 'rcWillow'];
+export const RC_OPS = ['rcPost', 'rcDelete', 'rcMute', 'rcUnmute', 'rcReact', 'rcHello', 'rcCast', 'rcUncast', 'rcAskUp', 'rcWillow', 'rcHold', 'rcRelease'];
 /* questions from nations in their first week (see the header) */
 export const RC_ASK_AGE = 7 * 86400000, RC_ASK_DAY = 3, RC_ASK_WAIT = 15 * 60000, RC_ASK_UP_MAX = 86400000;
 export const RC_MN = 5, RC_REACT = ['hear', 'ha', 'bravo', 'shame', 'fire', 'love', 'wow', 'hmm', 'sad', 'angry', 'hundred', 'thanks', 'eyes', 'salute'], RC_RV_MAX = 300;
@@ -355,7 +359,7 @@ async function rcPost(db, who, d, regions) {
     const qLine = qUp.length ? qUp[0][2] : null, hqTo = qLine && !team ? qLine : null;
     /* this answer is the question's first: it closes it */
     const opened = !!qLine && !qUp.some(([, , s]) => Number(s.get('qn')) > 0);
-    const mtDoc = !who.admin && !who.amb && !who.mt && (helpish || hqTo) ? await tx.get(db.doc('mentors/' + who.uid)) : null;
+    const mtDoc = !who.admin && !who.mod && !who.amb && !who.mt && (helpish || hqTo) ? await tx.get(db.doc('mentors/' + who.uid)) : null;
     const mtR = team ? '' : mtRole(who, who.mt === true || !!(mtDoc && mtDoc.exists)), hq = helpish && !mtR;
     let hmSet = false, hmReq = null, hmClose = null;
     /* the mentor who took it (hm, on either copy) answering on its request (hr); anyone else's answer closes that request */
@@ -488,7 +492,11 @@ async function rcMute(db, who, d, regions) {
   try { target = await getAuth().getUser(uid); } catch { /* an account Firebase no longer has: silenced all the same */ }
   if (target && (target.customClaims?.admin === true || target.customClaims?.mod === true)) refuse('rc_staff', 'Edictum staff cannot be silenced.');
   if (!staff && target && target.customClaims?.amb === true) refuse('rc_amb', 'An ambassador cannot silence another ambassador.');
-  const nation = await db.doc('nations/' + uid).get(), now = Date.now();
+  const [nation, was] = await Promise.all([db.doc('nations/' + uid).get(), staff ? null : db.doc('rcMute/' + uid).get()]), now = Date.now();
+  /* an ambassador's silence never replaces one that is running and not their own: a moderator's, or another
+     ambassador's, would otherwise be theirs to shorten and then to lift (rcUnmute) */
+  if (was && was.exists && Number(was.get('until')) > now && !(was.get('amb') === true && was.get('by') === who.uid))
+    refuse('rc_muted', 'This nation is silenced already. Ask a moderator if that should change.');
   const nm = line(nation.get('name'), 80), home = line(nation.get('reg'), 40);
   const reg = chatOf(d, regions) || (regions.has(home) ? home : '');
   const until = hours ? now + hours * 3600000 : RC_FOREVER;
@@ -510,16 +518,19 @@ async function rcMute(db, who, d, regions) {
   await b.commit();
   return { ok: true, until, perm: !hours, removed };
 }
+/* staff lift any silence; an ambassador only one they set themselves */
 async function rcUnmute(db, who, d) {
-  staffOnly(who);
+  const staff = who.admin || who.mod;
+  if (!staff && !who.amb) throw new HttpsError('permission-denied', 'Only Edictum staff and ambassadors can do that.');
   const uid = uidOf(d.uid);
   if (!uid) throw new HttpsError('invalid-argument', 'Choose a player.');
   const ref = db.doc('rcMute/' + uid), s = await ref.get();
   if (!s.exists) return { ok: true };
+  if (!staff && !(s.get('amb') === true && s.get('by') === who.uid)) refuse('rc_not_yours', 'An ambassador lifts only the silences they set themselves. Ask a moderator.');
   const b = db.batch();
   b.delete(ref);
   b.create(db.collection('adminAudit').doc(), { actor: who.uid, action: 'chat_unsilence', outcome: 'completed', at: FieldValue.serverTimestamp(),
-    target: uid, name: line(s.get('nm'), 80), reg: line(s.get('reg'), 40), reason: line(d.why, 200) || 'Silence lifted' });
+    target: uid, name: line(s.get('nm'), 80), reg: line(s.get('reg'), 40), ...(staff ? {} : { role: 'amb' }), reason: line(d.why, 200) || 'Silence lifted' });
   await b.commit();
   return { ok: true };
 }
@@ -699,7 +710,100 @@ async function rcUncast(db, who, d, regions) {
   return { ok: true, removed: lines.length };
 }
 
-const OPS = { rcPost, rcDelete, rcMute, rcUnmute, rcReact, rcHello, rcCast, rcUncast, rcAskUp, rcWillow };
+/* ── holding a line for the moderators (18 Dec 2026) ── */
+export const RC_HOLD_WHY = 200, RC_HOLD_HOUR = 10;
+const heldId = (reg, id) => reg + '~' + id;
+/* An ambassador (or staff) holds one line: nobody reads it until a moderator decides. Not a team line, not a line by
+   staff, and for an ambassador not another ambassador's line, as with silences. */
+async function rcHold(db, who, d, regions) {
+  const staff = who.admin || who.mod;
+  if (!staff && !who.amb) throw new HttpsError('permission-denied', 'Only Edictum staff and ambassadors can do that.');
+  const reg = chatOf(d, regions), id = id20(d.id), why = line(d.why, RC_HOLD_WHY);
+  if (!reg || !id) throw new HttpsError('invalid-argument', 'Choose a line.');
+  /* only in a chat one may read (the Council's, the ambassadors' and the mentors' are closed) */
+  if (!rcMayUse(reg, who)) throw new HttpsError('permission-denied', 'You cannot hold a line in that chat.');
+  const ref = db.doc('rchat/' + reg + '/chat/' + id), first = await ref.get();
+  if (!first.exists) refuse('rc_gone', 'That line is no longer there.');
+  const author = line(first.get('a'), 128);
+  if (author === who.uid) refuse('rc_own', 'You cannot hold your own line. Delete it instead.');
+  if (first.get('tm') === true || first.get('st')) refuse('rc_staff', 'A line by Edictum staff cannot be held.');
+  if (!staff && author) {
+    let u = null; try { u = await getAuth().getUser(author); } catch { /* gone: held all the same */ }
+    if (u && (u.customClaims?.admin === true || u.customClaims?.mod === true)) refuse('rc_staff', 'A line by Edictum staff cannot be held.');
+    if (u && u.customClaims?.amb === true) refuse('rc_amb', 'An ambassador cannot hold another ambassador’s line.');
+  }
+  const [me, img] = await Promise.all([db.doc('summaries/' + who.uid).get(), first.get('im') ? db.doc('rcimg/' + reg + '/chat/' + id).get() : null]);
+  const bynm = line(me.exists ? me.get('name') : '', 80) || (staff ? 'Edictum team' : 'An Edictum ambassador'), now = Date.now();
+  const hRef = db.doc('rcHeld/' + heldId(reg, id)), nRef = db.collection('ambNotes').doc();
+  /* an ambassador holds RC_HOLD_HOUR lines an hour at most (rcHoldPace/<uid> {h: the hour, n}): a moderator decides each */
+  const paceRef = staff ? null : db.doc('rcHoldPace/' + who.uid), hour = Math.floor(now / 3600000);
+  const out = await db.runTransaction(async tx => {
+    const [s, pace] = await Promise.all([tx.get(ref), paceRef ? tx.get(paceRef) : null]);
+    if (!s.exists) refuse('rc_gone', 'That line is no longer there.');
+    if (s.get('hd')) return { ok: true, already: true };
+    const used = pace && pace.exists && Number(pace.get('h')) === hour ? Number(pace.get('n')) || 0 : 0;
+    if (paceRef && used >= RC_HOLD_HOUR) refuse('rc_hold_pace', `You have held ${RC_HOLD_HOUR} lines this hour. Pass anything more to a moderator with a note.`);
+    if (paceRef) tx.set(paceRef, { h: hour, n: used + 1 });
+    const x = line(s.get('x'), RC_TEXT), nm = line(s.get('nm'), 80);
+    /* the picture waits in a record of its own (rcHeldImg/<held id>), as big as it was, read by nobody until it is decided */
+    tx.set(hRef, { reg, id, a: author, nm, x, t: Number(s.get('t')) || 0, by: who.uid, bynm, at: now, why, note: nRef.id,
+      ...(s.get('im') ? { im: s.get('im') } : {}), ...(img && img.exists ? { img: true } : {}) });
+    if (img && img.exists) tx.set(db.doc('rcHeldImg/' + hRef.id), img.data());
+    tx.update(ref, { x: '', hd: { by: who.uid, t: now, ...(staff ? { st: 1 } : {}) }, ...(s.get('im') ? { im: FieldValue.delete() } : {}) });
+    if (img && img.exists) tx.delete(img.ref);
+    tx.create(nRef, { by: who.uid, nm: bynm, kind: 'held', x: why || 'Held a line in the chat for a moderator to read.', t: now, state: 'waiting',
+      target: author, name: nm, reg, line: id, lx: x, held: hRef.id });
+    tx.create(db.collection('adminAudit').doc(), { actor: who.uid, action: 'chat_hold', outcome: 'completed', at: FieldValue.serverTimestamp(),
+      target: author, name: nm, reg, line: id, x, ...(staff ? {} : { role: 'amb' }), reason: why || 'Held for a moderator' });
+    return { ok: true, held: hRef.id, note: nRef.id };
+  });
+  return out;
+}
+/* A moderator decides on a held line: back as it was (restore), or gone (delete). The note it came with is dealt with. */
+export async function rcRelease(db, who, d) {
+  staffOnly(who);
+  const hid = typeof d.held === 'string' && /^[a-z0-9_-]{1,40}~[A-Za-z0-9]{20}$/.test(d.held) ? d.held : '';
+  const act = d.act === 'restore' || d.act === 'delete' ? d.act : '';
+  if (!hid || !act) throw new HttpsError('invalid-argument', 'Choose a held line and what to do with it.');
+  const hRef = db.doc('rcHeld/' + hid), now = Date.now();
+  return db.runTransaction(async tx => {
+    const h = await tx.get(hRef);
+    if (!h.exists) return { ok: true, gone: true };
+    const reg = line(h.get('reg'), 40), id = id20(h.get('id')), ref = db.doc('rchat/' + reg + '/chat/' + id), s = await tx.get(ref);
+    const nid = id20(h.get('note')), nRef = nid ? db.doc('ambNotes/' + nid) : null, n = nRef ? await tx.get(nRef) : null;
+    const imgRef = db.doc('rcHeldImg/' + hid), img = h.get('img') ? await tx.get(imgRef) : null;
+    if (act === 'restore' && s.exists) {
+      tx.update(ref, { x: line(h.get('x'), RC_TEXT), hd: FieldValue.delete(), ...(h.get('im') ? { im: h.get('im') } : {}) });
+      if (img && img.exists) tx.set(db.doc('rcimg/' + reg + '/chat/' + id), img.data());
+    }
+    if (act === 'delete' && s.exists) tx.delete(ref);
+    tx.delete(hRef);
+    if (img && img.exists) tx.delete(imgRef);
+    /* the moderator's own word back to the ambassador, else what became of the line */
+    const said = line(d.said, 300) || (act === 'restore' ? 'A moderator put the line back.' : 'A moderator deleted the line.');
+    if (n && n.exists) tx.update(nRef, { state: 'done', said, dt: now, dby: who.uid });
+    tx.create(db.collection('adminAudit').doc(), { actor: who.uid, action: act === 'restore' ? 'chat_restore' : 'chat_delete', outcome: 'completed', at: FieldValue.serverTimestamp(),
+      target: line(h.get('a'), 128), name: line(h.get('nm'), 80), reg, line: id, x: line(h.get('x'), RC_TEXT), reason: act === 'restore' ? 'A held line put back' : 'A held line deleted' });
+    return { ok: true, act };
+  });
+}
+/* a deleted account takes its held lines with it (functions/accounts.js): the held words and picture, and the words
+   the ambassador's note carried; the note itself says what became of the line */
+export async function rcHeldForget(db, uid) {
+  if (!uidOf(uid)) return 0;
+  const qs = await db.collection('rcHeld').where('a', '==', uid).get();
+  if (qs.empty) return 0;
+  const w = db.bulkWriter(), now = Date.now(), jobs = [];
+  for (const h of qs.docs) {
+    jobs.push(w.delete(h.ref));
+    if (h.get('img')) jobs.push(w.delete(db.doc('rcHeldImg/' + h.id)));
+    const nid = id20(h.get('note'));
+    if (nid) jobs.push(w.update(db.doc('ambNotes/' + nid), { lx: FieldValue.delete(), state: 'done', said: 'The player deleted their account, and the line with it.', dt: now }));
+  }
+  await Promise.all([Promise.all(jobs.map(j => j.catch(() => null))), w.close()]);
+  return qs.size;
+}
+const OPS = { rcPost, rcDelete, rcMute, rcUnmute, rcReact, rcHello, rcCast, rcUncast, rcAskUp, rcWillow, rcHold, rcRelease };
 export async function regionChat(db, who, d, regions) {
   return OPS[d.op](db, await withSeat(db, who, d), d, regions);
 }

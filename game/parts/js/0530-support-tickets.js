@@ -39,7 +39,9 @@ function supRedraw(focus){
    (a time) is marked new; on the admin page, `keep` messages show and the earlier ones fold away */
 function supThread(t,me,since,keep){
   const L=t.msgs||[],cut=keep&&L.length>keep+1?L.length-keep:0;
-  const who=x=>me==='p'?(x.a==='p'?'You':'The Edictum team'):(x.a==='p'?esc(t.name||t.email||'The player'):'The team');
+  /* a reply by a moderator or an ambassador (r, functions/support.js) says so; the admins' is the team's */
+  const who=x=>me==='p'?(x.a==='p'?'You':x.r==='amb'?'An Edictum ambassador':x.r==='mod'?'An Edictum moderator':'The Edictum team')
+    :(x.a==='p'?esc(t.name||t.email||'The player'):x.r==='amb'?'An ambassador':x.r==='mod'?'A moderator':'The team');
   /* an email's attachments (functions/mail-in.js): the admin fetches download links from Resend, the player sees names */
   const att=x=>{if(!x.att||!x.att.length)return '';const got=me==='s'&&x.eid&&ADMI.att[x.eid];
     const kb=s=>s?` (${s<1024?s+' B':s<1048576?Math.round(s/1024)+' KB':(s/1048576).toFixed(1)+' MB'})`:'';
@@ -118,10 +120,15 @@ go=(f=>function(v){const r=f.apply(this,arguments);
    reply (kept in ADMH.dr while the page redraws); those waiting for the player; and the latest closed ones */
 const ADMH={busy:false,err:'',d:null,act:'',ask:null,dr:{},em:{},seen:0,busyId:''};
 function admhNeeds(d){return d?d.open.filter(t=>t.w!=='p').length:0;}
+/* who may press which button on a help query (18 Dec 2026): an ambassador replies and leaves the ticket open; a
+   moderator also answers and closes, closes, reopens and deletes; an admin does all of it and answers emails */
+const ADMH_AMB=['admh-reply'],ADMH_MOD=['admh-reply','admh-answer','admh-close','admh-reopen','admh-del','admh-del-yes'];
+const admhMay=a=>{const r=portalRole();return r==='admin'?true:r==='mod'?ADMH_MOD.includes(a):r==='amb'?ADMH_AMB.includes(a):false;};
 function admhLoad(){
   if(ADMH.busy)return;ADMH.busy=true;ADMH.err='';
   const mine=()=>S.view==='admin-help'||S.view==='admin-inbox';
-  supApi().then(a=>{if(!a)throw new Error('offline');return a.list();}).then(d=>{ADMH.d=d;ADMH.busy=false;if(ADM.d)ADM.d.help=admhNeeds(d);if(mine())render();},
+  /* below an admin, the list comes through the console without the players' addresses (functions/support.js) */
+  (portalRole()!=='admin'?adminRequest({op:'helpList'}):supApi().then(a=>{if(!a)throw new Error('offline');return a.list();})).then(d=>{ADMH.d=d;ADMH.busy=false;if(ADM.d)ADM.d.help=admhNeeds(d);if(mine())render();},
     ()=>{ADMH.busy=false;ADMH.err='The help queries could not be loaded. Try again in a moment.';if(mine())render();});
 }
 function adminHelpView(){
@@ -129,6 +136,7 @@ function adminHelpView(){
   const d=ADMH.d,need=d?d.open.filter(t=>t.w!=='p').sort((a,b)=>a.lt-b.lt):[],wait=d?d.open.filter(t=>t.w==='p').sort((a,b)=>b.lt-a.lt):[];
   return admShell('admin-help',`
     <p class="eyebrow">Admin portal</p><h1 class="display">Help queries</h1>
+    ${portalRole()==='amb'?'<p class="info">As an ambassador you answer with <b>Send reply</b>: the player reads it in the game, signed by an Edictum ambassador, and the ticket stays open for them. A moderator closes it. You never see the address a player gave for answers by email.</p>':portalRole()==='mod'?'<p class="info">Your replies are signed by an Edictum moderator. Emailed tickets are the admins’, in the Inbox.</p>':''}
     <p class="lede">Support tickets from players. <b>Send reply</b> keeps the ticket open so the player can write back; <b>Send and close</b> ends it. The player reads the conversation on their Help page, and the game tells them when you have written. <button type="button" class="linkish" data-act="admh-refresh"${ADMH.busy?' disabled':''}>${ADMH.busy?'Loading…':'Load again'}</button></p>
     ${ADMH.err?`<p class="err">${esc(ADMH.err)}</p>`:''}
     ${ADMH.act?`<p class="hint" role="status">${esc(ADMH.act)}</p>`:''}
@@ -160,8 +168,9 @@ function admhOpen(t){
     ${supThread(t,'s',0,6)}
     <label class="admh-lbl" for="admh-r-${id}">Your reply (the player reads it on their Help page and can write back)</label>
     <textarea class="input admh-in" id="admh-r-${id}" data-id="${id}" rows="4" maxlength="4000"${dis}>${esc(dr)}</textarea>
-    ${t.email?`<label class="admi-mail"><input type="checkbox" class="admh-em" data-id="${id}"${ADMH.em[t.id]===false?'':' checked'}${dis}> Also email the reply to <b>${esc(t.email)}</b>, from ${esc(SUP_BOX.support)} (the player asked for answers by email too; an answer by email joins this ticket)</label>`:''}
-    <div class="row"><button class="btn small" data-act="admh-reply" data-id="${id}"${dis}>${busy?'Sending…':'Send reply'}</button><button class="btn ghost small" data-act="admh-answer" data-id="${id}"${dis}>Send and close</button><button class="btn ghost small" data-act="admh-close" data-id="${id}"${dis}>Close without reply</button><button class="btn ghost small adm-danger" data-act="admh-del" data-id="${id}"${dis}>Delete</button></div>
+    ${t.email?`<label class="admi-mail"><input type="checkbox" class="admh-em" data-id="${id}"${ADMH.em[t.id]===false?'':' checked'}${dis}> Also email the reply to <b>${esc(t.email)}</b>, from ${esc(SUP_BOX.support)} (the player asked for answers by email too; an answer by email joins this ticket)</label>`
+      :t.mail&&portalRole()==='mod'?`<label class="admi-mail"><input type="checkbox" class="admh-em" data-id="${id}"${ADMH.em[t.id]===false?'':' checked'}${dis}> Also email the reply to the address the player gave, from ${esc(SUP_BOX.support)}</label>`:''}
+    <div class="row"><button class="btn small" data-act="admh-reply" data-id="${id}"${dis}>${busy?'Sending…':'Send reply'}</button>${admhMay('admh-answer')?`<button class="btn ghost small" data-act="admh-answer" data-id="${id}"${dis}>Send and close</button>`:''}${admhMay('admh-close')?`<button class="btn ghost small" data-act="admh-close" data-id="${id}"${dis}>Close without reply</button>`:''}${admhMay('admh-del')?`<button class="btn ghost small adm-danger" data-act="admh-del" data-id="${id}"${dis}>Delete</button>`:''}</div>
     <p class="hint admh-keys">Ctrl+Enter sends the reply and keeps the ticket open.</p>
     ${ADMH.ask===t.id?`<div class="adm-ask"><p>Delete this ticket for good? The player no longer sees it either. Meant for spam.</p><div class="row"><button class="btn danger small" data-act="admh-del-yes" data-id="${id}">Yes, delete</button><button class="btn ghost small" data-act="admh-ask-no">Cancel</button></div></div>`:''}</li>`;
 }
@@ -169,7 +178,7 @@ function admhClosed(t){
   const id=esc(t.id),busy=ADMH.busyId===t.id,n=t.msgs.length;
   return `<li class="adm-rep admh-t" id="admh-t-${id}"><p class="adm-rep-h"><span class="chip">${esc(SUP_TOPIC[t.topic]||'Support')}</span>${admhHs(t)} ${admhWho(t)} · asked ${esc(rel(t.t))}${t.ct?` · closed ${esc(rel(t.ct))} by ${t.closedBy==='player'?'the player':'the team'}`:''}</p>
     <details class="sup-more"><summary>The conversation (${n} ${n===1?'message':'messages'})${t.msgs.some(x=>x.a==='s')?'':' · no written reply'}</summary>${supThread(t,'s',0,0)}</details>
-    <div class="row"><button class="btn ghost small" data-act="admh-reopen" data-id="${id}"${busy?' disabled':''}>${busy?'Reopening…':'Reopen'}</button></div></li>`;
+    ${admhMay('admh-reopen')?`<div class="row"><button class="btn ghost small" data-act="admh-reopen" data-id="${id}"${busy?' disabled':''}>${busy?'Reopening…':'Reopen'}</button></div>`:''}</li>`;
 }
 async function admhAct(a,id){
   const api=await supApi();if(!api||ADMH.busyId)return;
@@ -194,7 +203,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!t||!t.classList)retur
 /* Ctrl+Enter (or ⌘+Enter) in a reply box sends it */
 document.addEventListener('keydown',e=>{
   if(e.key!=='Enter'||!(e.ctrlKey||e.metaKey))return;const t=e.target;if(!t||!t.classList)return;
-  if(t.classList.contains('admh-in')&&t.dataset.id&&S.isOwner&&!t.classList.contains('bga-in')){e.preventDefault();admhAct('admh-reply',t.dataset.id);}
+  if(t.classList.contains('admh-in')&&t.dataset.id&&admhMay('admh-reply')&&!t.classList.contains('bga-in')){e.preventDefault();admhAct('admh-reply',t.dataset.id);}
   else if(t.classList.contains('sup-in')){e.preventDefault();supSend(t.dataset.id);}
 });
 document.addEventListener('click',e=>{
@@ -211,7 +220,7 @@ document.addEventListener('click',e=>{
   if(a==='sup-more-no'){SUP.open=null;supRedraw();return;}
   if(a==='admh-refresh'){admhLoad();render();return;}
   if(a==='admh-ask-no'){ADMH.ask=null;render();return;}
-  if(/^admh-(reply|answer|close|reopen|del|del-yes)$/.test(a)){if(S.isOwner)admhAct(a,id);return;}
+  if(/^admh-(reply|answer|close|reopen|del|del-yes)$/.test(a)){if(admhMay(a)&&!rolePreview())admhAct(a,id);return;}
 });
 
 /* ───────── the admin portal's Inbox: email to support@, privacy@ and management@ (functions/mail-in.js) ─────────

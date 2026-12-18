@@ -130,7 +130,7 @@ function triLoad(force){
   TRI.busy=true;
   admLoad(force);
   if(force||!ABN.d)abnLoad(force);
-  if(S.isOwner&&!modPreview()){if(force||!ADMH.d)admhLoad();if(force||BGA.list==null)bgaLoad();if(force||!AW.a)awLoad();}
+  if(portalRole()==='admin'){if(force||!ADMH.d)admhLoad();if(force||BGA.list==null)bgaLoad();if(force||!AW.a)awLoad();}
   TRI.busy=false;TRI.at=Date.now();
 }
 /* every waiting thing as one row: what it is, who it is about, and how long it has waited */
@@ -141,7 +141,7 @@ function triRows(){
   /* an ambassador saw something they could not act on: a moderator reads it before the ordinary reports */
   for(const nt of ((ABN.d&&ABN.d.waiting)||[]))out.push({k:'ambnote',id:nt.target||nt.id,t:nt.t||now,
     ti:nt.name||(ABN_KIND[nt.kind]||'A note from an ambassador'),x:`${ABN_KIND[nt.kind]||'Note'} · from ${nt.nm||'an ambassador'} · ${String(nt.x||'').slice(0,120)}`});
-  if(S.isOwner&&!modPreview()){
+  if(portalRole()==='admin'){
     for(const t of ((ADMH.d&&ADMH.d.open)||[]).filter(t=>t.w!=='p'))out.push({k:'help',id:t.id,t:t.lt||t.t||now,ti:t.topic||t.tp||'A help query',x:t.nm||t.name||''});
     for(const t of admiWaiting(ADMH.d).filter(t=>!t.act))out.push({k:t.box==='privacy'?'privacy':'mail',id:t.id,t:t.lt||t.t||now,ti:t.subj||'(no subject)',x:(t.name?t.name+' · ':'')+t.email});
     for(const b of (BGA.list||[]).filter(b=>b.st==='new'))out.push({k:'bug',id:b.id,t:b.t||now,ti:b.ti||'A bug report',x:b.nm||b.name||''});
@@ -157,7 +157,7 @@ function adminTriageView(){
   const rows=triRows(),now=Date.now();
   if(!TRI.at)setTimeout(()=>triLoad(false),0);
   if(ADMR.pick>=rows.length)ADMR.pick=Math.max(0,rows.length-1);
-  const waiting=S.isOwner&&!modPreview()&&(!ADMH.d||BGA.list==null||!AW.a);
+  const waiting=portalRole()==='admin'&&(!ADMH.d||BGA.list==null||!AW.a);
   const row=(r,i)=>`<li class="${i===ADMR.pick?'cur ':''}${r.k==='actnow'?'act-row ':''}${now-r.t>DAY?'old':''}">
     <p class="adm-tri-h">${r.k==='actnow'?'<span class="act-ico" aria-hidden="true">[!]</span> ':''}<span class="chip${r.k==='actnow'?' act-chip':''}">${esc((TRI_SRC[r.k]||['Waiting'])[0])}</span> <b>${esc(String(r.ti).slice(0,120))}</b>
       <span class="adm-tri-age">waiting ${esc(rel(r.t))}</span></p>
@@ -165,7 +165,7 @@ function adminTriageView(){
     <div class="row"><button class="btn small" data-act="adm-tri-open" data-k="${esc(r.k)}">Open ${esc(String((TRI_SRC[r.k]||['it'])[0]).toLowerCase())}</button>${r.k==='report'?`<button class="btn ghost small" data-act="admin-inspect" data-id="${esc(r.id)}">Inspect player</button>`:''}</div></li>`;
   return admShell('admin-triage',`
     <p class="eyebrow">Admin portal</p><h1 class="display">Needs attention</h1>
-    <p class="lede">Everything waiting on the staff in one list, the longest-waiting first: reports${S.isOwner&&!modPreview()?', help queries, emails to the Inbox, bug reports and alerts':''}. Google Cloud’s Act Now security notices come above everything, in red. A row older than a day is marked.</p>
+    <p class="lede">Everything waiting on the staff in one list, the longest-waiting first: reports${portalRole()==='admin'?', help queries, emails to the Inbox, bug reports and alerts':''}. Google Cloud’s Act Now security notices come above everything, in red. A row older than a day is marked.</p>
     ${rows.length?admKeysHint('triage'):''}
     ${!rows.length&&waiting?admSkel(5):''}
     ${rows.length?`<ul class="adm-tri">${rows.map(row).join('')}</ul>`:waiting?'':'<p class="hint">Nothing is waiting. The queues are empty.</p>'}
@@ -226,7 +226,7 @@ shell=(f=>function(){
   if(S.view==='admin-triage'&&portalOk('admin-triage'))return adminTriageView();
   if(S.view==='admin-balance'&&S.isOwner)return adminBalanceView();
   /* the admins' own wrapper above sends only them to the extra pages; a moderator's one page comes through here */
-  if(S.view==='admin-players'&&((!S.isOwner&&S.isMod)||modPreview()))return adminExtraView('admin-players');
+  if(S.view==='admin-players'&&staffBelow())return adminExtraView('admin-players');
   return f.apply(this,arguments);})(shell);
 /* a player's page and a stretch of the audit log can be linked to, and Back comes back to them */
 VIEW_HASH_FN['admin-players']=()=>ADMX.player?'admin-players/'+encodeURIComponent(ADMX.player.uid)+(admPtab()!=='overview'?'/'+admPtab():''):'admin-players';
@@ -277,7 +277,7 @@ document.addEventListener('click',e=>{
   if(a==='adp-tl-more'){ADMX.tlMore=true;render();return;}
   if(a==='adp-note'){admPtabGo('staff');document.getElementById('admin-note')?.focus();return;}
   if(a==='adp-copy'){const id=el.dataset.id;try{navigator.clipboard.writeText(id).then(()=>toast('Player ID copied.'),()=>toast(id));}catch(x){toast(id);}return;}
-  if(a==='adp-mod'&&S.isOwner&&!modPreview()){const m=el.dataset.a;
+  if(a==='adp-mod'&&portalRole()==='admin'){const m=el.dataset.a;
     if(m==='watch'){admPtabGo('mod');document.getElementById('admin-watch-why')?.focus();return;}
     if(ADM_MOD_ASK[m]){ADMX.mod={a:m,uid:p.uid};ADMX.modMsg='';admPtabGo('mod');document.getElementById('admin-mod-reason')?.focus();}
     else{admPtabGo('mod');adminModerate(m,p.uid);}
@@ -294,7 +294,7 @@ document.addEventListener('keydown',e=>{
 });
 /* opening a player: admins from anywhere in the portal, moderators from a report or a chat line */
 async function admInspect(uid){
-  if(!S.isOwner&&!S.isMod)return;
+  if(!portalRole())return;
   ADMX.err='';ADMX.mod=null;ADMX.modReason='';ADMX.modMsg='';ADMX.note='';ADMX.noteFor='';ADMX.noteMsg='';ADMX.noteDrop='';
   try{admShow(await adminRequest({op:'player',uid}));}
   catch(err){ADMX.err=err.message;render();}
@@ -306,25 +306,21 @@ document.addEventListener('click',e=>{
   if(a==='adm-close-all'&&S.isOwner){admCloseAll(el.dataset.id);return;}
   if(a==='bal-tab'&&S.isOwner){BAL.tab=el.dataset.v;render();return;}
   /* a moderator's Inspect player: the admins' own handler is theirs alone */
-  if(a==='admin-inspect'&&((!S.isOwner&&S.isMod)||modPreview())){admInspect(el.dataset.id);return;}
+  if(a==='admin-inspect'&&staffBelow()){admInspect(el.dataset.id);return;}
 });
 document.addEventListener('change',e=>{if(e.target.id==='bal-reg'&&S.isOwner){BAL.reg=e.target.value;BAL.d=null;balLoad(false);}});
 /* A moderator's player page is the detail panel alone: no directory, no search, nothing of the account behind the
    nation (functions/admin.js, modPlayer answers them a cut-down record). */
 adminExtraView=(f=>function(v){
-  if(v==='admin-players'&&((!S.isOwner&&S.isMod)||modPreview()))
-    return admShell(v,`<p class="eyebrow">Moderator</p><h1 class="display">${esc((ADMX.player&&ADMX.player.name)||'Player')}</h1>
-      <p class="lede">The player behind a report: their nation, what has been decided about it before, and the staff's notes. The account itself — how they sign in, where from — is the admins'.</p>
-      ${ADMX.err?`<p class="err" role="alert">${esc(ADMX.err)}</p>`:''}
-      ${ADMX.player?adminPlayerDetail(ADMX.player):admSkel(6)}
-      <div class="row"><button class="btn ghost small" data-act="adm-tab" data-v="admin-reports">← Back to the reports</button></div>`);
+  /* since 18 December 2026 a moderator and an ambassador search too (2026-12-18-staff-roles.js) */
+  if(v==='admin-players'&&staffBelow())return staffPlayersView();
   const html=f.apply(this,arguments);
   if(!ADMX.busy)return html;
   /* a table that is still loading stands in for itself, so the page keeps its shape */
   const empty={'admin-players':!ADMX.search&&!ADMX.player,'admin-online':!ADMX.online,'admin-alliances':!ADMX.alls,'admin-health':!ADMX.health,'admin-audit':!ADMX.audit}[v];
   return empty?html.replace('</main>',admSkel(8)+'</main>'):html;})(adminExtraView);
 /* a moderator never loads the directory: their page has one player on it, the one they opened */
-adminExtraLoad=(f=>function(v){if(v==='admin-players'&&!S.isOwner)return Promise.resolve();return f.apply(this,arguments);})(adminExtraLoad);
+adminExtraLoad=(f=>function(v){if(v==='admin-players'&&staffBelow())return Promise.resolve();return f.apply(this,arguments);})(adminExtraLoad);
 /* the detail panel shows a moderator only what they may act on */
 adminPlayerDetail=(f=>function(p){
   if(!p||!p.mod)return f.apply(this,arguments);
@@ -333,9 +329,11 @@ adminPlayerDetail=(f=>function(p){
     <dl><dt>Player ID</dt><dd><code>${esc(p.uid)}</code></dd><dt>Region</dt><dd>${p.reg?esc(regName(p.reg)):'No nation'}</dd>
       <dt>Last confirmed save</dt><dd>${esc(adminTime(p.savedAt))}</dd><dt>Moderation</dt><dd>${mod}${p.note?': '+esc(p.note):''}</dd></dl>
     <h3 class="help-h3">Nation</h3>${adminNation(p)}
-    <h3 class="help-h3">Reports and tickets</h3>${adminReports(p)}
+    ${p.amb?`<p class="hint">The case file (reports, the staff’s notes, what was decided before) is the moderators’. Something they should see, pass on from your desk.</p>
+      <div class="row"><button type="button" class="btn ghost small" data-act="amb-pass-for" data-k="trouble" data-id="${esc(p.uid)}">Pass to a moderator…</button></div>`
+    :`<h3 class="help-h3">Reports and tickets</h3>${adminReports(p)}
     <h3 class="help-h3">Timeline</h3>${adminTimeline(p)}
-    <h3 class="help-h3">Staff notes</h3>${adminNotes(p)}</section>`;})(adminPlayerDetail);
+    <h3 class="help-h3">Staff notes</h3>${adminNotes(p)}`}</section>`;})(adminPlayerDetail);
 
 /* ───────── the ambassadors' notes, in the portal ─────────
    What an ambassador saw and could not act on (functions/ambassador.js, ambPass; functions/admin.js, ambNotes).
@@ -343,7 +341,7 @@ adminPlayerDetail=(f=>function(p){
    them yet. A moderator says what became of each one, and the ambassador reads that on their own desk. Nothing on
    this page acts on a player: hiding, removing and banning are still done where they always were. */
 const ABN={d:null,busy:false,err:'',at:0,said:{},acting:''};
-const ABN_KIND={threat:'Threat',scam:'Scam',trouble:'Trouble',broken:'Broken',silence:'Silence'};
+const ABN_KIND={threat:'Threat',scam:'Scam',trouble:'Trouble',broken:'Broken',silence:'Silence',upload:'Flag picture',report:'Report',held:'Held line'};
 const ABN_STATE={waiting:'Waiting',read:'Read',done:'Dealt with',dropped:'Nothing needed'};
 const abnWaiting=()=>{try{return ((ABN.d&&ABN.d.waiting)||[]).length;}catch(e){return 0;}};
 function abnLoad(force){
@@ -362,6 +360,15 @@ function abnAct(id,state){
   },e=>{ABN.err=e.message||'That could not be saved.';})
     .then(()=>{ABN.acting='';render();});
 }
+/* a chat line an ambassador held (functions/regionchat.js rcHold): put back for everyone, or deleted (rcRelease), and the
+   note is marked dealt with, the word back to the ambassador with it */
+function abnHeld(id,held,act){
+  if(ABN.acting)return;ABN.acting=id+':'+act;render();
+  rgcCivic({op:'rcRelease',held,act,said:String(ABN.said[id]||'').trim().slice(0,300)}).then(()=>{
+    delete ABN.said[id];toast(act==='restore'?'The line is back in the chat.':'The line is deleted.');abnLoad(true);
+  },e=>{ABN.err=alErrText(e);})
+    .then(()=>{ABN.acting='';render();});
+}
 function adminAmbNotesView(){
   if(!ABN.d&&!ABN.busy&&!ABN.err)setTimeout(()=>abnLoad(false),0);
   const d=ABN.d,now=Date.now();
@@ -369,13 +376,16 @@ function adminAmbNotesView(){
     <p class="adm-tri-h"><span class="chip">${esc(ABN_KIND[n.kind]||'Note')}</span> <b>${esc(n.name||'Something an ambassador saw')}</b>
       <span class="adm-tri-age">${esc(open?'waiting '+rel(n.t):rel(n.t))}</span></p>
     <p class="adm-quote">${esc(n.x)}</p>
-    <p class="hint">From ${esc(n.nm||'an ambassador')}${n.reg?' · '+esc(regName(n.reg)):''}${n.line?' · a chat line is named':''}${n.topic?' · a board topic is named':''}
+    ${n.held?`<p class="hint">The held line${n.lx?':':' had no words, only a picture.'}</p>${n.lx?`<p class="adm-quote abn-held">${esc(n.lx)}</p>`:''}`:''}
+    <p class="hint">From ${esc(n.nm||'an ambassador')}${n.reg?' · '+esc(regName(n.reg)):''}${n.line?' · a chat line is named':''}${n.topic?' · a board topic is named':''}${n.rep?' · a report is named':''}${n.up?' · a flag picture is named':''}
       ${open?'':' · <b>'+esc(ABN_STATE[n.state]||'Handled')+'</b>'+(n.said?': '+esc(n.said):'')}</p>
     ${open?`<div class="adm-why"><input class="input" id="abn-said-${esc(n.id)}" data-abn-said="${esc(n.id)}" value="${esc(ABN.said[n.id]||'')}" placeholder="A word back to the ambassador (they read it on their desk)" maxlength="300"></div>
     <div class="row">${n.target?`<button class="btn small" data-act="admin-inspect" data-id="${esc(n.target)}">Inspect player</button>`:''}
-      <button class="btn ghost small" data-act="abn-act" data-id="${esc(n.id)}" data-v="done"${ABN.acting?' disabled':''}>Dealt with</button>
+      ${n.held?`<button class="btn small" data-act="abn-held" data-id="${esc(n.id)}" data-held="${esc(n.held)}" data-v="restore"${ABN.acting?' disabled':''}>Put the line back</button>
+      <button class="btn danger small" data-act="abn-held" data-id="${esc(n.id)}" data-held="${esc(n.held)}" data-v="delete"${ABN.acting?' disabled':''}>Delete the line</button>`:''}
+      ${n.held?'':`<button class="btn ghost small" data-act="abn-act" data-id="${esc(n.id)}" data-v="done"${ABN.acting?' disabled':''}>Dealt with</button>`}
       <button class="btn ghost small" data-act="abn-act" data-id="${esc(n.id)}" data-v="read"${ABN.acting?' disabled':''}>Read, still working on it</button>
-      <button class="btn ghost small" data-act="abn-act" data-id="${esc(n.id)}" data-v="dropped"${ABN.acting?' disabled':''}>Nothing was needed</button></div>`:''}</li>`;
+      ${n.held?'':`<button class="btn ghost small" data-act="abn-act" data-id="${esc(n.id)}" data-v="dropped"${ABN.acting?' disabled':''}>Nothing was needed</button>`}</div>`:''}</li>`;
   return admShell('admin-ambnotes',`
     <p class="eyebrow">${S.isOwner?'Admin portal':'Moderator'}</p><h1 class="display">Ambassadors&rsquo; notes</h1>
     <p class="lede">What the ambassadors saw and could not act on themselves. They come ahead of the ordinary reports because an ambassador has already looked and decided it needs somebody with more than a silence. Saying what became of one tells the ambassador, and nothing more.</p>
@@ -392,6 +402,7 @@ shell=(f=>function(){
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;
   if(el.dataset.act==='abn-act'&&(S.isOwner||S.isMod)){abnAct(el.dataset.id,el.dataset.v);return;}
+  if(el.dataset.act==='abn-held'&&(S.isOwner||S.isMod)){abnHeld(el.dataset.id,el.dataset.held,el.dataset.v);return;}
 });
 document.addEventListener('input',e=>{
   const id=e.target&&e.target.dataset&&e.target.dataset.abnSaid;
@@ -402,22 +413,28 @@ document.addEventListener('input',e=>{
    An Edictum Ambassador's own portal (#amb, functions/ambassador.js): the round of a region, the newly founded to
    greet, the rooms gone quiet, the silences they have set, what they have handed to the moderators, the
    commendations they may give and the questions players keep asking. The role's one power is still a chat line's
-   menu (functions/regionchat.js, rcMute): nothing on this desk takes anything away from a player, nothing deletes,
-   nothing lifts a silence, and nothing reads the account behind a nation. A moderator has the portal above instead,
-   which holds everything here and more (functions/admin.js, setMod: a moderator is no longer an ambassador). */
+   menu (functions/regionchat.js, rcMute, and since 18 Dec 2026 rcHold, a line held for a moderator): nothing on this
+   desk deletes, the one thing it lifts is a silence the ambassador set themself, and nothing reads the account behind
+   a nation. Since 18 December 2026 the desk is a group of pages in the portal (2026-12-12-admin-menu.js), and a
+   moderator has every page of it but Passed to staff, with a moderator's powers (functions/ambassador.js deskRole;
+   functions/admin.js, setMod: a moderator is no longer an ambassador). */
 const AMB_VIEWS=['amb','amb-welcome','amb-rooms','amb-silences','amb-passed','amb-praise','amb-asks'];
-const AMB_PASS={threat:'Somebody is being threatened or harassed',scam:'Looks like a scam or an advert',trouble:'A player may be in real trouble',broken:'Something is broken for this nation',silence:'I think I got a silence wrong'};
+/* the desk is in the portal (18 Dec 2026), for an ambassador and for staff; Passed to staff is an ambassador's alone (a
+   moderator reads the Ambassadors' notes) */
+AMB_PORTAL.push(...AMB_VIEWS);MOD_VIEWS.push(...AMB_VIEWS.filter(v=>v!=='amb-passed'));
+const AMB_PASS={threat:'Somebody is being threatened or harassed',scam:'Looks like a scam or an advert',trouble:'A player may be in real trouble',broken:'Something is broken for this nation',silence:'I think I got a silence wrong',
+  upload:'A flag picture a moderator should look at',report:'A report a moderator should read first'};
 const AMB_WHY={newcomer:'Helped a new nation find its feet',answers:'Answered questions on the board',civil:'Kept a hard conversation civil',made:'Made something the region enjoyed',own:'In my own words'};
-const AMB_KIND={threat:'Threat',scam:'Scam',trouble:'Trouble',broken:'Broken',silence:'Silence'};
+const AMB_KIND={threat:'Threat',scam:'Scam',trouble:'Trouble',broken:'Broken',silence:'Silence',upload:'Flag picture',report:'Report',held:'Held line'};
 const AMB_STATE={waiting:'Not yet read',read:'A moderator has read it',done:'Dealt with',dropped:'Nothing was needed'};
 const AMB={at:0,busy:false,err:'',d:null,led:null,ledAt:0,ledBusy:false,ledErr:'',
   greet:'',draft:'',sending:false,msg:'',
-  pk:'threat',px:'',pfor:'',pbusy:false,pmsg:'',
+  pk:'threat',px:'',pfor:'',pbusy:false,pmsg:'',prep:'',pup:'',
   cfor:'',cwhy:'newcomer',cx:'',cbusy:false,cmsg:'',
   ax:'',abusy:false,amsg:''};
-/* the desk is the ambassador's own: never in a preview, never on a local save, and never a moderator's (they have
-   the portal, which does all of this and more) */
-const ambOk=()=>!PV&&S.mode!=='local'&&((!!S.isAmb&&!S.isOwner&&!S.isMod)||(S.isOwner&&ROLE_PREVIEW.role==='ambassador'));
+/* the desk: an ambassador's, and since 18 December 2026 a moderator's and an admin's too (a moderator holds every tool
+   an ambassador holds); never on a local save or a visit. An admin's preview of a lower role reads it read-only */
+const ambOk=()=>!PV&&S.mode!=='local'&&!!portalRole()&&(!!S.isAmb||!!S.isMod||!!S.isOwner);
 async function ambRequest(d){const api=await window.claude.use('civic');if(!api||typeof api.request!=='function')throw new Error('The desk needs a connection to the region.');if(rolePreview()){if(!['ambDesk','ambLedger'].includes(d.op))throw new Error('The ambassador preview is read-only.');d={...d,preview:true,...(d.op==='ambDesk'?{reg:ROLE_PREVIEW.reg}: {})};}return api.request(d);}
 function ambLoad(force){
   if(AMB.busy||!ambOk())return;
@@ -455,28 +472,19 @@ const AMB_ICONS={
   'amb-passed':NAV_SVG('<path d="M4 12h13"/><path d="m12.5 7 5 5-5 5"/><path d="M20.5 4.5v15"/>'),
   'amb-praise':NAV_SVG('<circle cx="12" cy="9" r="5.5"/><path d="m8.5 13.5-1.5 7 5-2.5 5 2.5-1.5-7"/>'),
   'amb-asks':NAV_SVG('<circle cx="12" cy="12" r="9"/><path d="M9.4 9.2a2.7 2.7 0 1 1 3.6 2.6c-.6.2-1 .8-1 1.5v.4"/><circle cx="12" cy="17" r=".9" fill="currentColor" stroke="none"/>')};
+/* the desk's pages in the portal's menu (2026-12-12-admin-menu.js, the Ambassador's desk group) */
+ADM_ICONS['amb']=AMB_ICONS['amb'];ADM_ICONS['amb-welcome']=AMB_ICONS['amb-welcome'];ADM_ICONS['amb-rooms']=AMB_ICONS['amb-rooms'];ADM_ICONS['amb-silences']=AMB_ICONS['amb-silences'];
+ADM_ICONS['amb-passed']=AMB_ICONS['amb-passed'];ADM_ICONS['amb-praise']=AMB_ICONS['amb-praise'];ADM_ICONS['amb-asks']=AMB_ICONS['amb-asks'];
 
 /* the same shell as the admin portal, with the ambassador's nav: the ids are the portal's, so the menu on a phone,
    the Back to the game button and the keyboard all work exactly as they do there. Since 5 Dec 2026 only an admin's
    read-only preview still draws it: an ambassador's desk is tabs of the in-game Mentor Desk (mtrFrame, below) */
+/* since 18 December 2026 the desk's pages are the portal's own, in its menu's Ambassador's desk group
+   (2026-12-12-admin-menu.js), for an ambassador, a moderator and an admin alike */
 function ambShell(v,body){
-  if(typeof mtrFrame==='function'&&!(typeof rolePreview==='function'&&rolePreview()))return mtrFrame(v,body);
-  const d=AMB.d,tab=(k,l,count)=>`<a href="#${k}" data-act="amb-tab" data-v="${k}"${v===k?' aria-current="page"':''}><span class="adm-nav-ic">${AMB_ICONS[k]||NAV_IC_DEF}</span><span class="adm-nav-l">${l}</span>${count?` <span class="chip">${esc(String(count))}</span>`:''}</a>`;
-  const group=(label,links)=>`<section class="adm-nav-group" aria-label="${label}"><h2 class="adm-nav-label">${label}</h2>${links}</section>`;
-  const left=d&&d.cred?d.cred.left:0;
-  return `<div class="adm amb">
-    <dialog id="adm-menu" class="adm-sidebar" role="${ADM_MOBILE.matches?'dialog':'complementary'}" aria-label="Ambassador navigation"${ADM_MOBILE.matches?'':' open'}>
-      <div class="adm-brand"><span class="wordmark">Edictum</span><span class="adm-pill amb">Ambassador</span><button type="button" class="btn ghost small adm-menu-close" data-act="adm-menu-close" aria-label="Close the menu">Close</button></div>
-      ${rolePicker()}<nav class="adm-nav" aria-label="The Ambassador&rsquo;s Desk">
-        ${group('Today',tab('amb','Your round',ambWaiting()))}
-        ${group('The region',tab('amb-welcome','Newly founded',ambNew().length)+tab('amb-rooms','Quiet rooms',d?(d.rooms||[]).filter(ambQuiet).length:0))}
-        ${group('Keeping the peace',tab('amb-silences','Silences',d?(d.silences||[]).filter(s=>s.mine).length:0)+tab('amb-passed','Passed to staff'))}
-        ${group('Worth noting',tab('amb-praise','Commendations',left?left+' left':'')+tab('amb-asks','What players ask',d?(d.asks||[]).length:0))}
-      </nav>
-      <button type="button" class="btn ghost adm-return" data-act="admin-close">&larr; Back to the game</button>
-    </dialog>
-    <main class="adm-main" id="adm-main" tabindex="-1"><button type="button" id="adm-menu-toggle" class="btn ghost adm-menu-toggle" data-act="adm-menu-open" aria-haspopup="dialog" aria-controls="adm-menu">&#9776; Ambassador menu</button>${roleBanner()}${S.isOwner&&ROLE_PREVIEW.role==='ambassador'?`<div class="field"><label class="lbl" for="role-preview-region">Preview region</label><select class="input" id="role-preview-region">${REGIONS.map(r=>`<option value="${esc(r.id)}"${r.id===(ROLE_PREVIEW.reg||REG.id)?' selected':''}>${esc(r.name)}</option>`).join('')}</select></div>`:''}${ambFresh()}${body}</main>
-  </div>`;
+  /* an admin's ambassador preview picks the region it walks round; every desk page says when the round was counted */
+  const pick=S.isOwner&&ROLE_PREVIEW.role==='ambassador'?`<div class="field"><label class="lbl" for="role-preview-region">Preview region</label><select class="input" id="role-preview-region">${REGIONS.map(r=>`<option value="${esc(r.id)}"${r.id===(ROLE_PREVIEW.reg||REG.id)?' selected':''}>${esc(r.name)}</option>`).join('')}</select></div>`:'';
+  return admShell(v,pick+ambFresh()+body);
 }
 function ambFresh(){
   if(!AMB.at)return '';
@@ -486,8 +494,8 @@ function ambFresh(){
 }
 const ambLimits=`<div class="amb-note"><h3>What an ambassador may do</h3><ul>
   <li><b>Welcome, answer and praise.</b> The whole point of the role, and the desk makes each of them one press.</li>
-  <li><b>Silence a nation in a chat</b>, from a line&rsquo;s own menu. That is the only power here that takes anything away.</li>
-  <li><b>Pass everything else up.</b> Deleting a line, hiding a nation, lifting a silence and reading an account are a moderator&rsquo;s, and stay a moderator&rsquo;s.</li>
+  <li><b>Silence a nation in a chat, or hold one line for a moderator</b>, from the line&rsquo;s own menu. You lift a silence you set yourself; only a moderator lifts anyone else&rsquo;s.</li>
+  <li><b>Pass everything else up.</b> Deleting a line, hiding a nation, lifting another&rsquo;s silence and reading an account are a moderator&rsquo;s, and stay a moderator&rsquo;s.</li>
   <li>You see nations, never the people behind them: no sign-ins, no address, no purchases. Every press is in the audit log under your name.</li></ul></div>`;
 
 /* ── Your round ── */
@@ -503,8 +511,8 @@ function ambRoundView(){
       acts:d&&r.reg===d.reg?`<button class="btn small" data-act="amb-chat">Open the chat</button>`:`<button class="btn ghost small" data-act="amb-tab" data-v="amb-rooms">See the rooms</button>`});
     for(const r of (d.topics||[]).slice(0,5))rows.push({k:'topic',t:r.t,ti:r.ti,x:`${esc(r.nm)} · ${ambRegName(r.reg)} board · no replies`,
       acts:`<button class="btn small" data-act="amb-topic" data-reg="${esc(r.reg)}" data-id="${esc(r.id)}">Reply on the board</button>`,raw:true});
-    for(const s of (d.silences||[]).filter(s=>s.mine))rows.push({k:'mute',t:s.t,ti:`${s.nm}, ${s.perm?'until a moderator lifts it':'set '+esc(rel(s.t))}`,
-      x:`You silenced this nation. Only a moderator can lift it.`,
+    for(const s of (d.silences||[]).filter(s=>s.mine))rows.push({k:'mute',t:s.t,ti:`${s.nm}, ${s.perm?'until it is lifted':'set '+esc(rel(s.t))}`,
+      x:`You silenced this nation. Lift it on Silences when it has done its work; only a moderator can lift anyone else’s.`,
       acts:`<button class="btn ghost small" data-act="amb-tab" data-v="amb-silences">Open the ledger</button><button class="btn ghost small" data-act="amb-pass-for" data-id="${esc(s.uid)}" data-k="silence">Ask a moderator to look</button>`});
   }
   rows.sort((a,b)=>(a.t||0)-(b.t||0));
@@ -592,20 +600,22 @@ function ambSilencesView(){
   if(!AMB.led&&!AMB.ledBusy&&!AMB.ledErr)setTimeout(()=>ambLedgerLoad(false),0);
   const led=AMB.led,d=AMB.d,now=led?led.at:Date.now();
   const running=(led?led.silences:[]).filter(s=>s.running),past=(led?led.silences:[]).filter(s=>!s.running);
-  const others=((d&&d.silences)||[]).filter(s=>!s.mine);
+  const others=((d&&d.silences)||[]).filter(s=>!s.mine),staffDesk=!!(d&&d.staff);
   const mine=s=>`<li class="run">
     <p class="adm-tri-h"><span class="chip warn">Yours</span> <b>${esc(s.nm||'A nation')}</b>
-      <span class="adm-tri-age">${s.perm?'until a moderator lifts it':'lifts itself '+esc(ambIn(s.until))}</span></p>
+      <span class="adm-tri-age">${s.perm?'until it is lifted':'lifts itself '+esc(ambIn(s.until))}</span></p>
     ${s.why?`<p class="adm-quote">${esc(s.why)}</p>`:''}
     <p class="hint">${esc(ambRegName(s.reg))} · set ${esc(rel(s.t))}</p>
     <span class="amb-clock"><i style="width:${Math.round(100*ambRun(s))}%"></i></span>
-    <div class="row" style="margin-top:10px"><button class="btn ghost small" data-act="amb-pass-for" data-id="${esc(s.uid)}" data-k="silence">Ask a moderator to look</button></div></li>`;
+    <div class="row" style="margin-top:10px"><button class="btn ghost small" data-act="amb-lift" data-id="${esc(s.uid)}" data-nm="${esc(s.nm||'A nation')}">Lift it</button>${staffDesk?'':`<button class="btn ghost small" data-act="amb-pass-for" data-id="${esc(s.uid)}" data-k="silence">Ask a moderator to look</button>`}</div></li>`;
+  /* another's silence: an ambassador only sees it; a moderator lifts any (functions/regionchat.js, rcUnmute) */
   const theirs=s=>`<li class="run mine-no">
-    <p class="adm-tri-h"><span class="chip">Another ambassador</span> <b>${esc(s.nm||'A nation')}</b><span class="adm-tri-age">${s.perm?'until lifted':'lifts itself '+esc(ambIn(s.until))}</span></p>
-    <p class="hint">${s.why?esc(s.why)+' · ':''}shown so two of you never act on the same nation. You cannot change it.</p></li>`;
+    <p class="adm-tri-h"><span class="chip">${s.staff?'Staff':'Another ambassador'}</span> <b>${esc(s.nm||'A nation')}</b><span class="adm-tri-age">${s.perm?'until lifted':'lifts itself '+esc(ambIn(s.until))}</span></p>
+    <p class="hint">${s.why?esc(s.why)+' · ':''}${staffDesk?'set by somebody else. As a moderator you may lift it.':'shown so two of you never act on the same nation. You cannot change it.'}</p>
+    ${staffDesk?`<div class="row" style="margin-top:10px"><button class="btn ghost small" data-act="amb-lift" data-id="${esc(s.uid)}" data-nm="${esc(s.nm||'A nation')}">Lift it</button></div>`:''}</li>`;
   return ambShell('amb-silences',`
     <p class="eyebrow">Ambassador&rsquo;s desk</p><h1 class="display">Silences</h1>
-    <p class="lede">The one power the role actually has, with a record of every time you have used it. You set one from a line&rsquo;s own menu in the chat. It stops a nation writing for a while; it removes nothing, and only a moderator can lift it.</p>
+    <p class="lede">The role&rsquo;s strongest power, with a record of every time you have used it. You set one from a line&rsquo;s own menu in the chat. It stops a nation writing for a while; it removes nothing. You may lift your own; a moderator lifts any.</p>
     ${AMB.ledErr?`<p class="err" role="alert">${esc(AMB.ledErr)}</p>`:''}
     ${!led?(AMB.ledBusy?admSkel(5):''):`
     <h2 class="h2">Running now</h2>
@@ -618,7 +628,8 @@ function ambSilencesView(){
     <div class="amb-note"><h3>The limits, in plain words</h3><ul>
       <li>Up to a day, and you must choose a reason. The nation is told an ambassador did it.</li>
       <li>You cannot silence <b>another ambassador</b>, or any member of Edictum staff.</li>
-      <li>You cannot <b>lift</b> a silence, your own included. If you got one wrong, pass it to a moderator and say so.</li>
+      <li>You may <b>lift</b> a silence you set yourself, if you got it wrong or it has done its work. Another ambassador&rsquo;s you leave alone; a moderator lifts any.</li>
+      <li>A line that should not be read meanwhile you <b>hold</b> from its menu: it waits for a moderator, who puts it back or deletes it.</li>
       <li>Every one of these is in the admin audit log with your name, the words and the reason, and an admin reads them.</li></ul></div>`);
 }
 
@@ -706,7 +717,7 @@ function ambView(v){
 /* the desk stands in front of the ordinary page, the same way the portal does; anyone who is not an ambassador
    falls through to the game, so its address shows them nothing */
 shell=(f=>function(){
-  if(AMB_VIEWS.includes(S.view)&&ambOk()&&rolePreview()){if(!AMB.at&&!AMB.busy)setTimeout(()=>ambLoad(false),0);return ambView(S.view);}
+  if(AMB_VIEWS.includes(S.view)&&ambOk()&&portalOk(S.view)){if(!AMB.at&&!AMB.busy)setTimeout(()=>ambLoad(false),0);return ambView(S.view);}
   return f.apply(this,arguments);})(shell);
 go=(f=>function(v){
   if(AMB_VIEWS.includes(v)&&!AMB_VIEWS.includes(S.view)){admMenuOpen=false;AMB.msg='';AMB.pmsg='';AMB.cmsg='';AMB.amsg='';}
@@ -752,8 +763,8 @@ function ambPassSend(){
   if(x.length<10){AMB.pmsg='Say a sentence or two about what you saw.';render();return;}
   AMB.pbusy=true;AMB.pmsg='';render();
   const uid=ambFindId(AMB.pfor);
-  ambRequest({op:'ambPass',kind:AMB.pk,x,...(uid?{uid}:{})}).then(()=>{
-    AMB.px='';AMB.pfor='';AMB.pmsg='';toast('Passed to the moderators.');ambLedgerLoad(true);
+  ambRequest({op:'ambPass',kind:AMB.pk,x,...(uid?{uid}:{}),...(AMB.prep?{rep:AMB.prep}:{}),...(AMB.pup?{up:AMB.pup}:{})}).then(()=>{
+    AMB.px='';AMB.pfor='';AMB.pmsg='';AMB.prep='';AMB.pup='';toast('Passed to the moderators.');ambLedgerLoad(true);
   },e=>{AMB.pmsg=e.message||'The note could not be sent.';})
     .then(()=>{AMB.pbusy=false;render();});
 }
@@ -795,7 +806,12 @@ document.addEventListener('click',e=>{
   if(a==='amb-cancel-welcome'){AMB.greet='';AMB.draft='';AMB.msg='';render();return;}
   if(a==='amb-send-welcome'){ambSendWelcome(el.dataset.id,true);return;}
   if(a==='amb-mark-greeted'){ambSendWelcome(el.dataset.id,false);return;}
-  if(a==='amb-pass-for'){AMB.pk=AMB_PASS[el.dataset.k]?el.dataset.k:'silence';AMB.pfor=el.dataset.id||'';go('amb-passed');
+  /* lift a silence: an ambassador their own, staff any (functions/regionchat.js, rcUnmute) */
+  if(a==='amb-lift'){if(rolePreview()){toast('A preview changes nothing.');return;}el.disabled=true;
+    rgcCivic({op:'rcUnmute',uid:el.dataset.id||''}).then(()=>{toast((el.dataset.nm||'The nation')+' may write in the chat again.');ambLedgerLoad(true);ambLoad(true);},
+      err=>{el.disabled=false;toast(alErrText(err));});return;}
+  if(a==='amb-pass-for'){AMB.pk=AMB_PASS[el.dataset.k]?el.dataset.k:'silence';AMB.pfor=el.dataset.id||'';AMB.prep=el.dataset.rep||'';AMB.pup=el.dataset.up||'';
+    if(el.dataset.x&&!AMB.px)AMB.px=el.dataset.x;go('amb-passed');
     setTimeout(()=>{const t=document.getElementById('amb-px');if(t)t.focus();},60);return;}
   if(a==='amb-pass'){ambPassSend();return;}
   if(a==='amb-commend'){ambCommendSend();return;}
