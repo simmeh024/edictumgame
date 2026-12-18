@@ -4,20 +4,22 @@
 .faa-f{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:16px 0}.faa-f>.input{flex:1 1 180px;width:auto;margin:0}.faa-f>.btn{min-height:44px}
 .faa-tbl{min-width:820px}.faa-tbl td{font-size:14px}.faa-sub{margin:8px 0 0;padding-left:20px}.faa-sub li{margin:4px 0}
 .faa-regs{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0}
-.fa{max-width:1040px}
+/* not .fa, .fa-list, .fa-l, .fa-n or .fa-q: Font Awesome, which some browser extensions load into every page, styles those (.fa as a
+   1.25em-wide centred icon), and squeezed this tab into a 20 px column (VIT-VJUHU, 18 Dec 2026); test/fa-client.test.mjs keeps them out */
+.dip-fa{max-width:1040px}
 .fa-hero{margin:0 0 22px}.fa-hero .h2{margin:4px 0 8px}
 .fa-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 18px;margin:0 0 14px}.fa-head .h2{margin:2px 0 4px}
 .fa-switch{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .fa-sw{cursor:pointer;display:inline-flex;align-items:center;gap:6px}.fa-sw.on{border-color:var(--accent);background:var(--accent-soft)}
-.fa-nav{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--rule);margin:0 0 18px;overflow-x:auto}
+.fa-nav{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--rule);margin:0 0 18px;overflow-x:auto;scrollbar-width:none}
 .fa-navb{appearance:none;background:none;border:0;border-bottom:2px solid transparent;padding:8px 12px;font:inherit;font-size:14px;color:var(--ink-2);cursor:pointer;white-space:nowrap;margin-bottom:-1px}
 .fa-navb:hover{color:var(--ink)}.fa-navb.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
 .fa-navb:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.fa-n{font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.fa-cnt{font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
 .fa-msg{margin:0 0 14px}
 .fa-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-bottom:26px}
 .fa-note{max-width:680px}
-.fa-list{list-style:none;margin:0;padding:0}
+.fa-rlist{list-style:none;margin:0;padding:0}
 .fa-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 0;border-top:1px solid var(--rule)}
 .fa-row.sus{opacity:.8}.fa-row.ended{opacity:.75}
 .fa-row-m{flex:1 1 220px;font-size:13.5px;color:var(--ink-2)}
@@ -46,7 +48,7 @@
 .fa-dr-a{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:auto}
 .fa-why{font-size:13px;color:var(--ink-2)}
 .fa-ask{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--rule);padding-top:10px}
-.fa-q{margin:0;padding:6px 12px;border-left:3px solid var(--rule-2);color:var(--ink-2);font-style:italic;white-space:pre-wrap;overflow-wrap:anywhere}
+.fa-bq{margin:0;padding:6px 12px;border-left:3px solid var(--rule-2);color:var(--ink-2);font-style:italic;white-space:pre-wrap;overflow-wrap:anywhere}
 .fa-cqs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
 .fa-cq{border:1px solid var(--rule);border-radius:4px;padding:14px 16px;background:var(--paper,var(--sheet))}
 .fa-cq header .eyebrow{margin:0}
@@ -64,14 +66,14 @@
 .fa-ro-m{display:inline-flex;align-items:center;color:var(--stamp,var(--accent))}
 .fa-au{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-width:0}
 .fa-lines{list-style:none;margin:10px 0;padding:0 4px 0 0;max-height:min(62vh,640px);overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
-.fa-l{padding:8px 0;border-top:1px solid var(--rule)}.fa-l:first-child{border-top:0}
-.fa-l.pinned{background:linear-gradient(90deg,var(--accent-soft),transparent 60%)}
-.fa-l.sys{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:13.5px;color:var(--ink-2);padding:10px 4px}
-.fa-l.sys time{font-size:12px;color:var(--ink-3)}
+.fa-ln{padding:8px 0;border-top:1px solid var(--rule)}.fa-ln:first-child{border-top:0}
+.fa-ln.pinned{background:linear-gradient(90deg,var(--accent-soft),transparent 60%)}
+.fa-ln.sys{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:13.5px;color:var(--ink-2);padding:10px 4px}
+.fa-ln.sys time{font-size:12px;color:var(--ink-3)}
 .fa-lh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0 0 3px;font-size:13.5px}.fa-lh time{margin-left:auto;font-size:12px;color:var(--ink-3)}
 .fa-lx{font-size:14.5px;overflow-wrap:anywhere}.fa-lx .rgc-x{margin:0}
 .fa-la{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px}
-.fa-la-b{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;opacity:.55}.fa-l:hover .fa-la-b,.fa-l:focus-within .fa-la-b{opacity:1}
+.fa-la-b{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;opacity:.55}.fa-ln:hover .fa-la-b,.fa-ln:focus-within .fa-la-b{opacity:1}
 .fa-rxb{appearance:none;background:none;border:1px solid transparent;border-radius:4px;padding:0 4px;font-size:14px;line-height:22px;cursor:pointer}.fa-rxb:hover{border-color:var(--rule-2)}
 .fa-sys{font-style:italic}
 .fa-wf{display:flex;flex-direction:column;gap:8px;margin:12px 0}.fa-wf .row{gap:8px}
