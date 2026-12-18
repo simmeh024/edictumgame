@@ -1057,7 +1057,11 @@ NORM_HOOKS.push((n,d)=>{
   const f=n.flag;if(!f||typeof f!=='object')return;
   if(!czHas(PATTERNS,f.p))f.p=DEF_FLAG.p;if(!czHas(EMBLEMS,f.e))f.e='none';
   Object.assign(f,fgOpt(d&&d.flag));
-  if(f.layers){f.layers=fglNorm(f.layers,n);if(!f.layers.length)delete f.layers;}
+  /* an emblem layer earned or bought stays when the record says the nation holds it (n.cz.u, written at every save), as
+     the main emblem does above (czClean). Not czHolds: the nation being read is not on the page yet, so for a Shop
+     emblem it found no owner and dropped the layer, and the next save kept the loss (Svoboda's dragons, 18 Dec 2026).
+     Drawing another player's flag still asks the Shop's list (flagNorm). */
+  if(f.layers){const held=n.cz&&Array.isArray(n.cz.u)?n.cz.u:[];f.layers=fglNorm(f.layers).filter(l=>l.k!=='emblem'||!czU(l.e)||UNLOCKS[l.e].src==='free'||held.includes(l.e));if(!f.layers.length)delete f.layers;}
   const u=FG_PU[f.p];if(u&&!(n.cz&&Array.isArray(n.cz.u)&&n.cz.u.includes(u)))f.p=FG_PFB[f.p];
 });
 /* a flag flying an earned pattern records what its owner holds, as emblems do */
