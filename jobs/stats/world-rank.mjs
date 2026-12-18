@@ -10,6 +10,11 @@
 // the records as they are when it runs and says so (meta.pit false, and the page says when). Moderation is read as it
 // is now: a nation hidden or banned since the count is left out all the same.
 //
+// The regions are ranked too, by how connected their joint ventures make them (docs/region-ventures.md part 4): the
+// page that counted a region's nations is handed its ventures/, read as of the same moment, and asked for its network
+// (wrlNetBake, the region page's own count). Should that fail, in any region, the nations' ranking is written without
+// the Regions table and the report says why (netWhy).
+//
 //   python build.py && npm ci && npx playwright install chromium && npm ci --prefix jobs/stats
 //   GOOGLE_APPLICATION_CREDENTIALS=/path/outside/the/repo/key.json node jobs/stats/world-rank.mjs --project <id>
 //   ... --check            only says whether this week's count is still to be made (due=true|false; the workflow's first step)
@@ -22,7 +27,8 @@
 //   node jobs/stats/world-rank.mjs --project demo-edictum --live     # the emulators, with FIRESTORE_EMULATOR_HOST set
 //
 // .github/workflows/world-rank.yml runs it on Mondays. Reads: every nations/ record once (their shared half, as every
-// player of a region reads it), the moderators' marks and the bans. Writes the meta and one document per 50 nations.
+// player of a region reads it), every venture once, the moderators' marks and the bans. Writes the meta and one
+// document per 50 nations.
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { createServer } from 'node:http';
@@ -31,7 +37,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { recordOf } from '../../functions/home.js';
-import { monday, rankAll, rankDocs, writeRank, RANK_PER } from './world-rank-core.mjs';
+import { monday, rankAll, rankDocs, rankNets, writeRank, RANK_PER } from './world-rank-core.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; }, has = k => args.includes(k);
@@ -72,6 +78,13 @@ if (!live) {
 }
 if (!nat) nat = await db.collection('nations').select(...FIELDS).get();
 const readAt = pit ? at : Date.now();
+/* the joint ventures as of the same moment, by region ({id: the record}) */
+const vents = new Map();
+let netWhy = '';
+try {
+  const all = db.collection('ventures'), vs = pit ? await db.runTransaction(tx => tx.get(all), { readOnly: true, readTime: Timestamp.fromMillis(at) }) : await all.get();
+  for (const d of vs.docs) { const reg = d.get('reg'); if (!vents.has(reg)) vents.set(reg, {}); vents.get(reg)[d.id] = d.data(); }
+} catch (e) { netWhy = 'ventures: ' + String(e && e.message || e).slice(0, 200); }
 const [mod, bans] = await Promise.all([db.collection('mod').get(), db.collection('bans').select().get()]);
 const hidden = new Set(mod.docs.filter(d => d.get('hidden') || d.get('removed')).map(d => d.id).concat(bans.docs.map(d => d.id)));
 /* each region's records, as src/shim.js hands them to the game (decode): the record with the server's stamps */
@@ -103,7 +116,7 @@ const base = 'http://127.0.0.1:' + server.address().port + '/';
 const { chromium } = createRequire(path.join(ROOT, 'package.json'))('playwright');
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const report = { count: new Date(at).toISOString(), pit, ...(pitWhy ? { pitWhy } : {}), read: new Date(readAt).toISOString(), records: nat.size, hidden: hidden.size, regions: {}, dry };
-const counted = [];
+const counted = [], nets = [];
 let failed = 0;
 try {
   for (const [reg, raws] of [...byReg].sort()) {
@@ -125,6 +138,14 @@ try {
       report.regions[reg] = { records: players, ranked: out.rows.length, clock: new Date(out.at).toISOString(), errors: errs.length };
       if (out.reg !== reg) throw new Error(`the page counted ${out.reg}, not ${reg}`);
       counted.push({ reg, rows: out.rows });
+      /* how connected the region is, on the same page with the same records */
+      if (!netWhy) {
+        try {
+          const net = await page.evaluate(vs => window.G.JV().wrlNetBake(vs), vents.get(reg) || {});
+          nets.push({ reg, ...net });
+          report.regions[reg].net = `${net.on} of ${net.of}, ${net.open} open`;
+        } catch (e) { netWhy = reg + ': ' + String(e && e.message || e).slice(0, 200); }
+      }
     } catch (e) {
       report.regions[reg] = { error: String(e && e.message || e).slice(0, 300), errors: errs };
       failed++;
@@ -140,10 +161,12 @@ if (failed) {
   console.error(`world-rank.mjs: ${failed} region${failed === 1 ? '' : 's'} could not be counted; nothing written`);
   process.exit(1);
 }
-const all = rankAll(counted), docs = rankDocs(all, { at, made: Date.now(), per, regs: counted.filter(c => c.rows.length).length, pit });
+const all = rankAll(counted), docs = rankDocs(all, { at, made: Date.now(), per, regs: counted.filter(c => c.rows.length).length, pit, nets: netWhy ? null : rankNets(nets) });
 if (!pit) docs.meta.read = readAt;
 report.n = docs.meta.n;
 report.pages = docs.meta.pages;
+report.nets = docs.meta.nets ? docs.meta.nets.length : 0;
+if (netWhy) { report.netWhy = netWhy; console.error('world-rank.mjs: the regions’ networks could not be counted, so the ranking goes out without the Regions table: ' + netWhy); }
 report.top = all.slice(0, 3).map(x => ({ r: x.r, nm: x.nm, rg: x.rg, p: x.p }));
 if (outDir) {
   await mkdir(outDir, { recursive: true });

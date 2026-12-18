@@ -519,8 +519,20 @@ const TY={docs:new Map(),rev:0,reg:'',unsub:null,ready:false,err:'',busy:'',msg:
    jvConnect ("joint ventures", near the end). rev counts snapshots, so the cities and the economy look again */
 const JV_RULES={kinds:['road','rail','bridge','tunnel'],cost:{road:{iron:120,goods:20,food:250},rail:{goods:50,iron:80,timber:400},bridge:{timber:120,iron:60},tunnel:{iron:380,goods:250,oil:120,timber:200}},
   hours:{road:6,rail:12,bridge:4,tunnel:48},max:5,answer:2*86400000,notice:3*86400000,keep:60*86400000,old:86400000,npcMin:45,leaveGw:10,path:16,tunnel:10,
-  fx:{road:{city:0.04,flow:0.05},rail:{city:0.08,flow:0.05},bridge:{toll:{goods:8,timber:4}},tunnel:{city:0.12,flow:0.08,toll:{goods:20,iron:8}}}};
-const JV={docs:new Map(),rev:0,reg:'',unsub:null,ready:false,err:'',busy:'',msg:'',to:'',k:'road',end:'',ask:{},tries:{},tick:''};
+  fx:{road:{city:0.04,flow:0.05},rail:{city:0.08,flow:0.05},bridge:{toll:{goods:8,timber:4}},tunnel:{city:0.12,flow:0.08,toll:{goods:20,iron:8}}},
+  /* wider ventures (17 Dec 2026, docs/region-ventures.md part 2): levels, regional lines and right of way */
+  lv:{max:3,age:{2:7*86400000,3:14*86400000},cost:{2:1.5,3:2.5},hours:{2:2,3:3},fx:{1:1,2:1.5,3:2}},line:{min:3,max:6,kinds:['road','rail'],stop:0.01},way:2,wayToll:{road:{goods:5},rail:{goods:8,iron:3}},answerWide:3*86400000,call:{days:7,note:140,kinds:['road','rail','bridge','tunnel','lroad','lrail'],dirs:['','n','e','s','w'],answers:40,built:86400000}};
+const JV={calls:new Map(),call:false,docs:new Map(),rev:0,reg:'',unsub:null,ready:false,err:'',busy:'',msg:'',to:'',k:'road',st:[],end:'',ask:{},tries:{},tick:''};
+/* the region's network of ventures (17 December 2026, docs/region-ventures.md), the game's own: a city linked to its
+   capital gains abroad mood for each foreign capital its nation reaches through open ventures, up to abroad; deals with a
+   nation on the same network and no flow of their own flow flow more; a city where cross[i][0] or more open ventures end
+   is a crossroads (goods share, mood, name); all a city gains from ventures together stops at cityMax; marks are the
+   Almanac's, and the One Region honour needs one players at the least. JV_NET_MEMO keeps jvNet by territory. */
+const JV_NET={abroad:4,flow:0.02,cross:[[5,0.12,3,'Grand Crossroads'],[3,0.06,2,'Crossroads']],cityMax:0.3,marks:[25,50,75,100],one:6},JV_NET_MEMO=new WeakMap();
+/* the region's trunk line (17 Dec 2026, docs/region-ventures.md part 3): its two capitals at least min hexes apart; once
+   it runs from end to end, each station city works city more and every deal within the region flows flow more. The
+   corridor is charted over land, a hex of water counting as water hexes of land */
+const JV_TRUNK={min:40,city:0.05,flow:0.02,water:3};
 /* the records politics() was last worked out from, as objects and revisions (Nation page speed, 30 Nov 2026): while they
    are all the same, so is its answer, without building its key from every nation's record again. An economy asks it
    thousands of times (the blockade's war checks: every deal against every nation with a navy), and the key alone took

@@ -1,11 +1,12 @@
 // The World Ranking's arithmetic (jobs/stats/world-rank.mjs makes the ranking; game/edictum.html, wrView, shows it):
 // the Monday it counts, every region's rows ranked together, the public documents and their writing.
 //
-//   rankWorld/meta   {v, at, made, n, per, pages, regs, pit, h: [mark…], p: [Potentia…]}
+//   rankWorld/meta   {v, at, made, n, per, pages, regs, pit, h: [mark…], p: [Potentia…], nets?: [{r, rg, on, of, v}…]}
 //                    at: the count's moment (Monday 00:00 UTC); made: when the job wrote it; pit: the records were read
 //                    as they stood at `at` (a point-in-time read), not as they were when the job ran; h and p: every
 //                    ranked nation's mark (rankHash of its id) and Potentia, in rank order, so a player finds their
-//                    own place without reading a page; pages: how many rankWorld/p<k> there are
+//                    own place without reading a page; pages: how many rankWorld/p<k> there are; nets: the regions by
+//                    how connected their joint ventures make them (rankNets), left out when they could not be counted
 //   rankWorld/p<k>   {v, at, k, rows: [{r, nm, rg, p, f?}]}: per rows from place (k-1)*per+1, with the rank (ties share
 //                    the rank of the first of them), the nation's name, its region's id, its Potentia and its flag
 //                    (the flag's JSON, as a string, when it is not too long)
@@ -42,14 +43,30 @@ export function rankAll(byReg) {
   return all;
 }
 
+/* the regions by how connected they are (docs/region-ventures.md part 4), from each region's {reg, on, of, open}, as the
+   game's wrlNetBake gives it: on of its `of` player nations lie on its largest network of joint ventures, and `open`
+   ventures are open. The largest share first (the fractions themselves, not their rounded percents), and between equal
+   shares the region with more nations on its network; equal in both, they share the rank of the first of them. A region
+   of fewer than NET_MIN player nations (JV_NET.one in the game, as for the honour One Region) is not ranked, since two
+   nations and one road would lead the world: it follows with r 0. One without a player nation is left out. */
+export const NET_MIN = 6;
+export function rankNets(list) {
+  const whole = v => Math.max(0, Math.floor(Number(v) || 0));
+  const rows = (list || []).filter(x => x && x.reg).map(x => { const of = whole(x.of); return { rg: String(x.reg), on: Math.min(of, whole(x.on)), of, v: whole(x.open) }; }).filter(x => x.of > 0);
+  const order = (a, b) => b.on * a.of - a.on * b.of || b.on - a.on, by = (a, b) => order(a, b) || (a.rg < b.rg ? -1 : 1);
+  const ranked = rows.filter(x => x.of >= NET_MIN).sort(by), small = rows.filter(x => x.of < NET_MIN).sort(by);
+  let r = 0;
+  return ranked.map((x, i) => { if (!i || order(ranked[i - 1], x)) r = i + 1; return { r, ...x }; }).concat(small.map(x => ({ r: 0, ...x })));
+}
+
 /* the documents for a ranked list */
-export function rankDocs(all, { at, made = Date.now(), per = RANK_PER, regs = 0, pit = true } = {}) {
+export function rankDocs(all, { at, made = Date.now(), per = RANK_PER, regs = 0, pit = true, nets = null } = {}) {
   per = Math.max(1, Math.floor(per));
   const pages = [];
   for (let k = 0; k * per < all.length; k++) {
     pages.push({ v: RANK_V, at, k: k + 1, rows: all.slice(k * per, (k + 1) * per).map(x => ({ r: x.r, nm: x.nm, rg: x.rg, p: x.p, ...(x.f ? { f: x.f } : {}) })) });
   }
-  const meta = { v: RANK_V, at, made, n: all.length, per, pages: pages.length, regs, pit: !!pit, h: all.map(x => rankHash(x.id)), p: all.map(x => x.p) };
+  const meta = { v: RANK_V, at, made, n: all.length, per, pages: pages.length, regs, pit: !!pit, h: all.map(x => rankHash(x.id)), p: all.map(x => x.p), ...(nets ? { nets } : {}) };
   if (JSON.stringify(meta).length > META_MAX) throw new Error(`the ranking's meta would be ${JSON.stringify(meta).length} bytes, too close to Firestore's 1 MiB limit: split h and p over documents`);
   return { meta, pages };
 }

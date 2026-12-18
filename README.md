@@ -1479,7 +1479,8 @@ warning when the figures are over 20 minutes old or a map over 36 hours.
 The Census has a **World Ranking** button above the regional ranking: every player nation of every region ranked by
 Potentia (computer nations are left out), 50 a page, with the player's own row highlighted, a **See my rank** button,
 and when the ranking was last counted and will be next. The page is `#ranking` (`wrlView` in the game), filed under the
-Census in the menu; observers can open it too.
+Census in the menu; observers can open it too. Its second tab, **Regions** (`#ranking/regions`), ranks the regions by
+how connected their joint ventures make them (`docs/region-ventures.md`, part 4).
 
 It is counted **once a week, as every nation stood at Monday 00:00 UTC**, by `.github/workflows/world-rank.yml`
 (`jobs/stats/world-rank.mjs`). Like the front page's maps, the job runs the game itself in a headless browser on the
@@ -1491,13 +1492,16 @@ the page's clock to that moment; the cron asks a dozen times on Monday (and once
 first sees the count is out and stops after one read. A database without point-in-time recovery (staging, the
 emulator), more than an hour after the count, is counted as it is when the job runs, and the page says when.
 Moderation is read as it is now: a hidden, removed or banned player's nation is never ranked. If any region cannot be
-counted, nothing is written and the next run tries again.
+counted, nothing is written and the next run tries again. The same pages are handed their region's joint ventures, read
+once as of the same moment, for the Regions tab (`wrlNetBake`); should that fail, the ranking is written without it and
+the report says why (`netWhy`).
 
 It writes two kinds of public document, which only the job writes (`firestore.rules`, `rankWorld/`):
 
 - `rankWorld/meta` — when it was counted, how many nations, how many pages, and every ranked nation's mark and Potentia
-  in rank order, so a player's page finds their place without reading a page of rows. The mark is the first 12 hex
-  digits of SHA-256 of `edictum-world-rank|` + the uid: no uid is public.
+  in rank order, so a player's page finds their place without reading a page of rows; and `nets`, the regions by how
+  connected they are. The mark is the first 12 hex digits of SHA-256 of `edictum-world-rank|` + the uid: no uid is
+  public.
 - `rankWorld/p<k>` — 50 rows each: rank (ties share the rank of the first of them), name, region, Potentia and flag.
 
 A player reads the meta once (again after the next Monday) and a page when it is shown. Run it by hand from

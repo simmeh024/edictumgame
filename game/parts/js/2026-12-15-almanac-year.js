@@ -172,6 +172,8 @@ COMMIT_HOOKS.push((n,old,now)=>{
 NORM_HOOKS.push((n,d)=>{const a=d&&Array.isArray(d.ald)?d.ald:null;if(!a)return;
   const o=a.filter(x=>Array.isArray(x)&&x.length===3&&x.every(v=>Number.isInteger(v)&&v>=0)&&x[0]>=20260000&&x[0]<21000000&&x[1]<=10000&&x[2]<=10000).slice(0,ALD_MAX);if(o.length)n.ald=o;});
 function alyTitle(n,id){const is=ISSUE_BY_ID[id];if(!is)return '';try{return fill(is.t,n,{});}catch(e){return String(is.t||'').replace(/\{[A-Z]+\}/g,'…');}}
+/* more for the Past view from other parts: each f(n, from, now) gives [time, icon, words] (the region's network, 17 Dec) */
+const ALY_PAST_MORE=[];
 function alyPast(n,now){
   const t0=new Date(almDay(now));t0.setDate(t0.getDate()-(ALY_DAYS-1));const from=t0.getTime(),day={},add=(t,ic,txt)=>{if(!(t>=from&&t<=now)||!txt)return;const k=almDk(t);(day[k]=day[k]||[]).push({t,ic,txt});};
   /* edicts: the diary's counts, or (before it began) the answers the record still holds */
@@ -195,6 +197,7 @@ function alyPast(n,now){
   const y1=new Date(now).getUTCFullYear(),f=+n.founded;
   for(const yr of [y1-1,y1]){if(f>0&&yr>new Date(f).getUTCFullYear()){const at=fdAt(f,yr);add(at,'nation',`Founding Day: ${n.name} turned ${yr-new Date(f).getUTCFullYear()}.`);}
     for(const H of HOLIDAYS)if(pol(n)[H.k])add(Date.UTC(yr,H.m,H.d),'government',`${H.n}, a holiday by edict.`);}
+  for(const f of ALY_PAST_MORE)try{for(const x of f(n,from,now)||[])add(x[0],x[1],x[2]);}catch(e){}
   /* the diary's first day (today, before its first save); the note under the days goes once it covers all of them */
   const keys=Object.keys(day).map(Number).sort((a,b)=>b-a),yest=almDk(almDay(now)-DAY+3600e3),d0=Math.min(almDk(now),...D.keys());
   const head=k=>{const it=day[k][0].t;return k===almDk(now)?'Today':k===yest?'Yesterday':ALM_DAYN[new Date(it).getDay()];};

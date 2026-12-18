@@ -8,9 +8,11 @@
    player finds their own row by the hash of their id (wrlHash, the job's rankHash).
    The Census has a tile for it above the regional ranking; the page is 'ranking' (#ranking), filed under the Census in
    the menu. meta is read once, and again once a new Monday has passed (then at most every ten minutes until the new
-   count is out); a page of rows when it is shown. Ties share a rank, as on the Census. */
+   count is out); a page of rows when it is shown. Ties share a rank, as on the Census.
+   Since 18 December 2026 the page has two tabs: Nations, and Regions (#ranking/regions), the regions by how connected
+   their joint ventures make them, from meta.nets (2026-12-18-region-ranking.js). */
 const WRL_PER=50,WRL_WEEK=7*DAY,WRL_SALT='edictum-world-rank|',WRL_FLAG_MAX=2500;
-const WRL={meta:null,metaAt:0,busy:false,err:'',fail:0,pages:{},pageBusy:{},stale:0,pg:1,meH:'',meFor:'',ids:null,idsFor:'',flash:0};
+const WRL={tab:'nations',meta:null,metaAt:0,busy:false,err:'',fail:0,pages:{},pageBusy:{},stale:0,pg:1,meH:'',meFor:'',ids:null,idsFor:'',flash:0};
 NAV_PARENT.ranking='census';
 /* the Monday 00:00 UTC on or before t, and the one after it */
 function wrlMonday(t){const d=new Date(t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-((d.getUTCDay()+6)%7)*DAY;}
@@ -23,7 +25,7 @@ function wrlMetaNorm(d){
   const at=+d.at,n=Math.max(0,Math.floor(+d.n||0)),per=Math.max(1,Math.floor(+d.per||WRL_PER));
   if(!isFinite(at)||at<=0)return null;
   const h=Array.isArray(d.h)?d.h.map(x=>String(x||'')):[],p=Array.isArray(d.p)?d.p.map(x=>+x||0):[];
-  return {at,n,per,pages:Math.max(n?1:0,Math.ceil(n/per)),h:h.length===n?h:[],p:p.length===n?p:[],pit:d.pit!==false,read:+d.read||0,regs:Math.max(0,+d.regs||0),made:+d.made||at};
+  return {at,n,per,pages:Math.max(n?1:0,Math.ceil(n/per)),h:h.length===n?h:[],p:p.length===n?p:[],pit:d.pit!==false,read:+d.read||0,regs:Math.max(0,+d.regs||0),made:+d.made||at,nets:wrgNorm(d.nets)};
 }
 function wrlRedraw(){if(S.view==='census'||S.view==='ranking')quietRender();}
 /* the count: read once, then again only after the next Monday */
@@ -98,8 +100,8 @@ function wrlPager(pg,pages,pos){
 function wrlView(now){
   wrlLoad();wrlMine();
   const m=WRL.meta,mine=!OBS&&!!S.nation;
-  const head=`<header class="vh"><p class="eyebrow">Office of Statistics</p><h1>World Ranking</h1><p>Every player nation in every region, ranked by Potentia: the combined level the Census shows for military, economy, knowledge, society, influence and scale. Counted once a week, as each nation stood at Monday 00:00 UTC.</p></header>
-  <p class="wrl-back"><button type="button" class="linkish small" data-act="go" data-v="census">← Back to the Census</button></p>`;
+  const regions=WRL.tab==='regions',head=`<header class="vh"><p class="eyebrow">Office of Statistics</p><h1>World Ranking</h1><p>${regions?WRG_LEDE:'Every player nation in every region, ranked by Potentia: the combined level the Census shows for military, economy, knowledge, society, influence and scale. Counted once a week, as each nation stood at Monday 00:00 UTC.'}</p></header>
+  <p class="wrl-back"><button type="button" class="linkish small" data-act="go" data-v="census">← Back to the Census</button></p>${wrgTabs()}`;
   if(!m){
     if(!wrlOnline())return head+`<div class="empty"><p class="empty-h">Only in the online game</p><p>The World Ranking is counted on the server from every region. Connect to a region to see it.</p></div>`;
     if(WRL.busy||!WRL.metaAt)return head+`<p class="hint wrl-wait" role="status">Loading the World Ranking…</p>`;
@@ -107,12 +109,13 @@ function wrlView(now){
     return head+`<div class="empty"><p class="empty-h">The first count is on its way</p><p>The World Ranking is counted every Monday at 00:00 UTC. The next count: ${esc(wrlWhen(wrlNext(now)))}.</p></div>`;
   }
   const pages=m.pages,pg=WRL.pg=clamp(WRL.pg,1,Math.max(1,pages)),pos=wrlMyPos(),due=m.at+WRL_WEEK,late=now>=due;
-  wrlPageLoad(pg);wrlRegIds();
+  if(!regions){wrlPageLoad(pg);wrlRegIds();}
   const loc=wrlLocal(m.at),locN=wrlLocal(late?wrlNext(now):due);
   const when=`<dl class="wrl-when">
     <div><dt>Last update</dt><dd>${esc(wrlWhen(m.at))}<span class="hint">${esc(wrlSpan(now-m.at))} ago${loc?' · '+esc(loc):''}${!m.pit&&m.read?` · from the records as they stood ${esc(new Date(m.read).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'}))} UTC`:''}</span></dd></div>
     <div><dt>Next update</dt><dd>${late?`${esc(wrlWhen(wrlMonday(now)))}<span class="hint">Being counted now: it appears here within the day</span>`:`${esc(wrlWhen(due))}<span class="hint">in ${esc(wrlSpan(due-now))}${locN?' · '+esc(locN):''}</span>`}</dd></div>
-    <div><dt>Nations ranked</dt><dd>${fmt0(m.n)}<span class="hint">${m.regs?`from ${m.regs} ${m.regs===1?'region':'regions'}`:'player nations only'}</span></dd></div></dl>`;
+    ${regions?wrgCount(m):`<div><dt>Nations ranked</dt><dd>${fmt0(m.n)}<span class="hint">${m.regs?`from ${m.regs} ${m.regs===1?'region':'regions'}`:'player nations only'}</span></dd></div>`}</dl>`;
+  if(regions)return head+wrgView(m,when,late?wrlMonday(now):due,mine);
   let say='';
   if(mine){
     if(pos)say=`Your nation, <b>${esc(S.nation.name)}</b>, is <b>#${pos.rank}</b> of ${fmt0(m.n)} with Potentia ${fmt0(pos.p)}${pos.rank<=Math.max(1,Math.ceil(m.n*0.1))?', in the top tenth of the world':''}.`;

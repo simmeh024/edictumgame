@@ -52,7 +52,10 @@ const ASM_CATS={
      regionIdentity/<region>) */
   regmotto:{n:'A region motto',m:{},s:{},rd:'mo'},
   regbanner:{n:'A region banner',m:{},s:{},rd:'fl'},
-  regday:{n:'A region day',m:{},s:{},rd:'dy'}
+  regday:{n:'A region day',m:{},s:{},rd:'dy'},
+  /* the region's trunk line (17 Dec 2026, docs/region-ventures.md part 3): ta and tb, the two nations at its ends
+     (tan, tbn their names); passed, it is charted (regionIdentity/<region> tl) and built stretch by stretch */
+  regtrunk:{n:'A regional trunk line',m:{},s:{},rd:'tl'}
 };
 const asmRd=cat=>{const C=ASM_CATS[cat];return C&&C.rd||'';};
 /* a region day as words: 12 April */
@@ -245,7 +248,7 @@ function asmNpcScore(x,R,c){
   if(C.tg){if(R.tg===x.id)return C.tg==='c'?9:-9;const t=asmNpcOf(R.tg)||(S.world&&S.world[R.tg]);if(!t||!t.s)return 0;
     let a=70;try{a=affinity(src,t);}catch(err){a=70;}return C.tg==='c'?(a-70)/8:(62-a)/8;}
   /* a decision for the region: by how much this one likes the nation behind it (the banner's nation, or the proposer) */
-  if(C.rd){const id=C.rd==='fl'?R.bf:R.by;if(id===x.id)return 9;const t=asmNpcOf(id)||(S.world&&S.world[id]);if(!t||!t.s)return 0;
+  if(C.rd){if(C.rd==='tl'&&(R.ta===x.id||R.tb===x.id))return 9;const id=C.rd==='fl'?R.bf:R.by;if(id===x.id)return 9;const t=asmNpcOf(id)||(S.world&&S.world[id]);if(!t||!t.s)return 0;
     let a=70;try{a=affinity(src,t);}catch(err){a=70;}return (a-66)/8;}
   for(const k of Object.keys(e)){if(k==='b'||!(k in src.s))continue;const w=(src.s[k]-50)/50;sc+=e[k]*(k==='tax'?w*0.5:w);}
   if(R.g&&C.p){const pl=B?B.pol:Object.keys(x.policies||{});if(pl.includes(C.p))sc+=1.5;else if(conflictsOf(C.p).some(q=>pl.includes(q)))sc-=2.5;}
@@ -290,7 +293,8 @@ function asmPickRaw(c,recs,ex){
     if(asmTg(p.c)&&asmTgWhy(p.tg,asmTg(p.c),recs,t0,r.id,asmLocks(recs)))continue;
     cands.push({r,p,k});}
   const res=(x,w)=>Object.assign({c,k:x.k,ti:x.p.ti,tx:x.p.tx,cat:x.p.c,g:x.p.g,by:x.r.id,bn:x.r.n.name,w,lt:0},x.p.rp?{rp:x.p.rp,rt:x.p.rt||''}:{},x.p.tg?{tg:x.p.tg,tn:x.p.tn||''}:{},
-    x.p.bf&&asmRd(x.p.c)==='fl'?{bf:x.p.bf,bfn:x.p.bfn||''}:{},asmRd(x.p.c)==='dy'&&asmDyOk(x.p.dy)?{dy:{m:x.p.dy.m,d:x.p.dy.d}}:{});
+    x.p.bf&&asmRd(x.p.c)==='fl'?{bf:x.p.bf,bfn:x.p.bfn||''}:{},asmRd(x.p.c)==='dy'&&asmDyOk(x.p.dy)?{dy:{m:x.p.dy.m,d:x.p.dy.d}}:{},
+    x.p.ta&&x.p.tb&&asmRd(x.p.c)==='tl'?{ta:x.p.ta,tb:x.p.tb,tan:x.p.tan||'',tbn:x.p.tbn||''}:{});
   if(!cands.length)return asmNpcRes(c,recs);
   const D=asmDel(recs,t0),ag=D&&asmA(D.r.n)&&asmA(D.r.n).a;
   if(ag&&ag.c===c&&ag.t<t0){const hit=cands.find(x=>x.k===ag.k);if(hit)return res(hit,'d');}
