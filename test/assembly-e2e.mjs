@@ -36,7 +36,23 @@ await nav(A, 'assembly'); await A.waitForSelector('#asmx');
 check('the Assembly page has six tabs', JSON.stringify(await A.$$eval('.asmx-tab', b => b.map(x => x.childNodes[0].textContent.trim()))) === JSON.stringify(['The vote', 'The chair', 'Proposals', 'Members', 'Rulebook', 'Records']));
 check('it opens on the vote, one pane at a time', await tab(A) === 'vote' && await until(() => shown(A, '#asmx-p-vote .asm-vote')) && !await shown(A, '#asmx-p-prop .asm-qs'));
 check('the vote tab has a dot while this member has not voted', !!await A.$('#asmx-tab-vote .gv-dot'));
-check('the chamber draws a seat for every member of the count', await until(async () => { const n = await A.$$eval('#asmx-p-vote .asm-ch circle', x => x.length); return n > 0 && n === await A.evaluate(() => G.S.civic.V.rows.length); }));
+check('the chamber draws a seat for every member of the count', await until(async () => { const n = await A.$$eval('#asmx-p-vote .asm-ch [data-seat]', x => x.length); return n > 0 && n === await A.evaluate(() => G.S.civic.V.rows.length); }));
+check('the region’s name stands over the chamber, and the Delegate’s rostrum is in it', /Assembly/.test(await text(A, '#asmx-p-vote .asm-ch-reg')) && !!await A.$('#asmx-p-vote .asm-ch .asm-ros'));
+/* a seat pointed at shows its card; the key shows one group alone; a click finds the seat in the list below */
+{
+  const seat = A.locator('#asmx-p-vote .asm-seats .asm-seat').first(), sid = await seat.getAttribute('data-seat'), nm = ((await seat.getAttribute('aria-label')) || '').split(':')[0];
+  await seat.hover();
+  check('a seat pointed at shows its card, with the nation’s name', await until(async () => nm && (await text(A, '#asmx-p-vote .asm-sc')).includes(nm)));
+  await A.mouse.move(4, 4);
+  check('and the card goes when the pointer leaves', await until(async () => !await A.$('#asmx-p-vote .asm-sc')));
+  await A.click('#asmx-p-vote .asm-kb[data-g="u"]');
+  check('the key shows the seats still to vote alone', await A.$eval('#asmx-p-vote .asm-ch', f => f.dataset.hl) === 'u' && await A.getAttribute('#asmx-p-vote .asm-kb[data-g="u"]', 'aria-pressed') === 'true');
+  await A.click('#asmx-p-vote .asm-kb[data-g="u"]');
+  check('and every seat again on a second press', await A.$eval('#asmx-p-vote .asm-ch', f => f.dataset.hl) === '');
+  await seat.click();
+  check('a seat clicked is found in the list below', await until(() => A.evaluate(id => { const li = document.querySelector(`#asmx-p-vote .asm-vl li[data-seat="${CSS.escape(id)}"]`); return !!li && document.activeElement === li; }, sid)));
+  await A.mouse.move(4, 4);
+}
 check('the resolution at the vote has its debate on the Community Board', await until(() => shown(A, '#asmx-p-vote .asm-deb a[data-act="cba-open"]')));
 await shot(A, 'vote');
 
