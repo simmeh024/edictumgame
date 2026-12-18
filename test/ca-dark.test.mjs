@@ -61,7 +61,7 @@ test('one registry: the game, the server and the rules have the same parts, ops 
   assert.ok(Object.isFrozen(SV.CA_PARTS) && Object.isFrozen(SV.CA_OPS) && Object.values(SV.CA_OPS).every(Object.isFrozen), 'the server’s registry cannot be changed at run time');
   assert.equal(SV.CA_REG, 'forbidden'); assert.equal(G.CA_REG, SV.CA_REG); assert.equal(FR_REGION, SV.CA_REG, 'the same region as the role’s');
   assert.equal(SV.CA_DOC, 'regionStatus/' + G.CA_DOC, 'one switches’ document');
-  assert.equal((rules.match(/documents\/regionStatus\/_ca\)/g) || []).length, 2, 'the rules read the same document');
+  assert.equal((rules.match(/documents\/regionStatus\/_ca\)/g) || []).length, 3, 'the rules read the same document (caOn twice, paxOn once)');
 });
 
 test('the docs name every part', () => {

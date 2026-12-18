@@ -29,7 +29,7 @@ const json = v => JSON.parse(JSON.stringify(v));
 const KINDS = {
   'try.int': { part: 'ca1', type: 'int', min: 1, max: 120, def: 10, label: 'An int' },
   'try.num': { part: 'ca2', type: 'num', min: 0, max: 1, label: 'A num' },
-  'try.bool': { part: 'pa1', type: 'bool', def: false, label: 'A bool' },
+  'pax.try.bool': { part: 'pa1', type: 'bool', def: false, label: 'A bool' },
   'try.ints': { part: 'ca1', type: 'ints', min: 0, max: 100, len: [2, 4], rising: true, label: 'Ints' },
   'try.nums': { part: 'di1', type: 'nums', min: -1, max: 1, label: 'Nums', def: [0.5] },
   'try.secret': { part: 'ca1', type: 'num', min: 0, max: 5, secret: true, label: 'A secret' },
@@ -83,7 +83,7 @@ test('what a value of each kind may be', () => {
   assert.equal(v(KINDS['try.int'], 121), 'a whole number from 1 to 120'); assert.equal(v(KINDS['try.int'], 1.5), 'a whole number from 1 to 120');
   assert.equal(v(KINDS['try.int'], '10'), 'a whole number from 1 to 120', 'a number typed as words is not a number');
   assert.equal(v(KINDS['try.num'], 0.5), ''); assert.equal(v(KINDS['try.num'], NaN), 'a number from 0 to 1'); assert.equal(v(KINDS['try.num'], Infinity), 'a number from 0 to 1');
-  assert.equal(v(KINDS['try.bool'], false), ''); assert.equal(v(KINDS['try.bool'], 0), 'yes or no');
+  assert.equal(v(KINDS['pax.try.bool'], false), ''); assert.equal(v(KINDS['pax.try.bool'], 0), 'yes or no');
   assert.equal(v(KINDS['try.ints'], [1, 2]), ''); assert.equal(v(KINDS['try.ints'], [1, 1, 2, 3]), '');
   assert.equal(v(KINDS['try.ints'], [1]), 'a list of 2 to 4 whole numbers from 0 to 100');
   assert.equal(v(KINDS['try.ints'], [2, 1]), 'a list where each is no smaller than the one before');
@@ -96,12 +96,12 @@ test('what a value of each kind may be', () => {
 
 test('every number: the admin’s valid value, else the default, else not set (null)', () => {
   const eff = C.effective(KINDS, { 'try.int': 30, 'try.num': 7, 'try.ints': [5, 9], 'try.secret': 2, unknown: 1 });
-  assert.deepEqual(json(eff), { 'try.bool': false, 'try.int': 30, 'try.ints': [5, 9], 'try.num': null, 'try.nums': [0.5], 'try.secret': 2 });
+  assert.deepEqual(json(eff), { 'pax.try.bool': false, 'try.int': 30, 'try.ints': [5, 9], 'try.num': null, 'try.nums': [0.5], 'try.secret': 2 });
   assert.equal(Object.keys(eff).includes('unknown'), false, 'a value for no entry is ignored');
   assert.ok(Object.isFrozen(eff) && Object.isFrozen(eff['try.ints']), 'the numbers handed out cannot be changed by who reads them');
   const given = [5, 9], e2 = C.effective(KINDS, { 'try.ints': given }); given.push(99);
   assert.deepEqual(json(e2['try.ints']), [5, 9], 'a copy, not the stored list');
-  assert.deepEqual(json(C.effective(KINDS, null)), { 'try.bool': false, 'try.int': 10, 'try.ints': null, 'try.num': null, 'try.nums': [0.5], 'try.secret': null });
+  assert.deepEqual(json(C.effective(KINDS, null)), { 'pax.try.bool': false, 'try.int': 10, 'try.ints': null, 'try.num': null, 'try.nums': [0.5], 'try.secret': null });
   assert.deepEqual(json(C.effective(KINDS, [1, 2])), json(C.effective(KINDS, {})), 'a list is no set of values');
 });
 

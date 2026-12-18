@@ -51,6 +51,12 @@ export function effective(entries, over) {
   return Object.freeze(out);
 }
 
+/* Pax Aeterna's numbers (#931): the Pax parts' (pa1, pas, pa2, pal: the part keys that begin with pa, which never change)
+   are keyed pax.<feature>.<what>, and no other entry is keyed pax.; pax.<word> alone is a Pax switch, in the switches'
+   document beside the part switches (functions/ca-gate.js PAX_SW), never a number */
+export const isPaxPart = p => typeof p === 'string' && /^pa[a-z0-9]$/.test(p);
+const PAX_KEY = /^pax\./, PAX_SWITCH_KEY = /^pax\.[a-z][a-zA-Z0-9]*$/;
+
 /* what is wrong with the file, as one line each (none: an empty list). parts: the gate's part keys (functions/ca-gate.js) */
 export function checkSchema(s, parts) {
   if (!s || typeof s !== 'object' || !s.entries || typeof s.entries !== 'object' || Array.isArray(s.entries)) return ['the file has no entries'];
@@ -61,6 +67,8 @@ export function checkSchema(s, parts) {
     if (!e || typeof e !== 'object' || Array.isArray(e)) { at('not an entry'); continue; }
     for (const f of Object.keys(e)) if (!FIELDS.includes(f)) at('unknown field ' + f);
     if (parts && !has(parts, e.part)) at('unknown part ' + e.part);
+    if (PAX_KEY.test(k) !== isPaxPart(e.part)) at(isPaxPart(e.part) ? 'a number of Pax Aeterna is keyed pax.<feature>.<what>' : 'only a number of Pax Aeterna (parts pa1, pas, pa2, pal) is keyed pax.');
+    if (PAX_SWITCH_KEY.test(k)) at('pax.<word> alone is a Pax switch, kept beside the part switches: key the number pax.<feature>.<what>');
     if (!TYPES.includes(e.type)) { at('unknown type ' + e.type); continue; }
     if (typeof e.label !== 'string' || !e.label.trim() || e.label.length > 120) at('a label of 1 to 120 characters');
     if (e.unit !== undefined && (typeof e.unit !== 'string' || e.unit.length > 20)) at('a unit of at most 20 characters');
