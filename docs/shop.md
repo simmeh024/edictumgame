@@ -89,7 +89,15 @@ is a look the game draws, of a kind read here (`LOOKS`); every field of a produc
 whose name sounds like one of the six has its reason; this table has a row for every product and every Club perk; no
 product or piece is called camouflage; and the line above shows only where Citadel Ares 1 is on. A new product, a new
 kind of piece or a new field fails it until it has been read against the rule and added to this table. Finding C1 waits
-for the owner, pinned where it is (`AWAITING_OWNER`): it may not grow, and no other product may carry it.
+for the owner, pinned where it is: the room (`BQ_CLUB`, 8) may not grow, and the products that give the Club, and with it
+the room, are pinned (`CLUB_ROUTES`: `club: true`, kind `giftmonth`, the Founder's `clubDays`), so no new product gives
+it while it waits. The catalogue's `vip.queue` only mirrors `BQ_CLUB`; no code reads it. Taking `founder.clubDays` out of
+the catalogue would not end the Founder's days either: `functions/shop-core.js` falls back to 30.
+
+The test reads the catalogue only. Club perks gated in the code, by `shopMember()` in the game, by the server's own
+checks of membership, the Certamen's week (`CLUB_DAYS` in `functions/certamen-core.js`) and an admin's grant
+(`CLUB_DAYS` in `functions/admin.js`), are audited in the table below by reading the code, and no test keeps them to the
+rule. A new perk of that kind needs its row here, read by hand.
 
 ### The audit (18 December 2026), awaiting the owner’s sign-off
 
@@ -115,8 +123,8 @@ catalogue and from every place the game or the server asks whether a player is a
 | Spartan Pack | `sparpack` | looks: thirty pieces after Sparta's hoplites (the Hoplon shield, the Phalanx flag pattern, the Spear Line border, the Corinthian helmet portrait piece) | Fine: named after soldiers' kit, but every piece is drawn and changes nothing an army does. The nearest to the line in name only |
 | Valentine's Pack | `valpack` | looks: twelve pieces | Fine |
 | The Chancery Club | `vip` | the Club perks C1 to C10 below | C1 breaks the rule; C2 nearly does |
-| The Chancery Club, yearly | `vipyear` | the same Club, paid for a year | As `vip` |
-| A month of the Club, as a gift | `giftvip` | the same Club, for a month, for another nation | As `vip` |
+| The Chancery Club, yearly | `vipyear` | the same Club, paid for a year | As `vip`: C1 breaks the rule; C2 nearly does |
+| A month of the Club, as a gift | `giftvip` | the same Club, for a month, for another nation | As `vip`: C1 breaks the rule; C2 nearly does |
 
 Elsewhere in the catalogue: `sale` and `bundle` are prices, and `founderGift` names three of the packs above.
 
@@ -125,23 +133,23 @@ Elsewhere in the catalogue: `sale` and `bundle` are prices, and `founderGift` na
 
 | | Perk | Where | Touches | Verdict |
 |---|---|---|---|---|
-| C1 | The construction queue: eight works may wait instead of five (`queue`; `BQ_CLUB` in `functions/build-rules.js`, which the server holds on every save; `bqCap` in the game) | the Upgrades page's room, the queue panel, the Club's banner ("Eight works in the construction queue instead of five") | queue slots; and with them more building done while the player is away, so more of what buildings make | **Breaks the rule.** Waits for the owner: take it out (five for everyone, or eight for everyone), or change the rule and say why |
-| C2 | The edict desk: ten waiting edicts instead of five (`edicts`; `edictCapAt`, `CAP_VIP`) | the desk, and the Shop's note "edicts could not arrive because your desk was full. A desk in the Chancery Club holds ten" | none directly: no edict's answer pays gold, rare materials or units, and the event edicts that pay materials land for everyone while fewer than ten wait. But a full desk stops edicts arriving (`syncInbox`), so a member away for long keeps up to five more at the same pace, and their answers can raise output (policies, productivity). The desk is also a queue, of edicts | **Nearly breaks.** The owner decides whether a desk of ten is a comfort or queue room |
-| C3 | The Club by other routes: 30 days in the Founder's Package (`clubDays`), a gifted month (`giftvip`), the yearly plan, a week for a first place at the Certamen (`CLUB_DAYS` in `functions/certamen-core.js`), three days of promotional access, a membership an admin gives | `functions/shop-core.js` (`entitlement`) | whatever the Club gives | Follows C1 and C2 |
+| C1 | The construction queue: eight works may wait instead of five (`BQ_CLUB` in `functions/build-rules.js`, which the server holds on every save; `bqCap` in the game; the catalogue's `queue` only mirrors it). It comes with every product that gives the Club: `vip`, `vipyear`, `giftvip` and the Founder's `clubDays` (and the routes of C3) | the Upgrades page's room, the queue panel, the Club's banner ("Eight works in the construction queue instead of five") | queue slots; and with them more building done while the player is away, so more of what buildings make | **Breaks the rule.** Waits for the owner: take it out (five for everyone, or eight for everyone), or change the rule and say why |
+| C2 | The edict desk: ten waiting edicts instead of five (`edicts`; `edictCapAt`, `CAP_VIP`) | the desk, and the Shop's note "edicts could not arrive because your desk was full. A desk in the Chancery Club holds ten" | no edict's answer pays gold, rare materials or units. But a full desk stops edicts arriving: the region's own edicts that come while it is full are lost (`syncInbox`), and the edicts neighbours send wait at the player's own cap, five, or ten for a member (`sharedInto`). Only the event edicts (wars, veterans, the Great Dam, colonies, sanctions) land for everyone while fewer than ten wait (`EDICT_KEEP`). So a member away for long keeps up to five more, at the same pace, and their answers move the nation's figures: output (policies, productivity, economy, science), and military (`s.mil`), which multiplies an army's strength (`armyRaw`). The desk is also a queue, of edicts. In short: materials and units indirectly (more output, more army strength), and room in a queue | **Nearly breaks.** The owner decides whether a desk of ten is a comfort or queue room, and whether its reach into army strength is acceptable |
+| C3 | The Club by other routes: 30 days in the Founder's Package (`clubDays`), a gifted month (`giftvip`), the yearly plan, a month won in the flag competition of November 2026 (`shopPrize/<uid>.m`), a week for a first place at the Certamen (`shopPrize d7`, `CLUB_DAYS` in `functions/certamen-core.js`), three days of promotional access, a membership an admin gives (7, 30, 90, 365 or 3650 days, `CLUB_DAYS` in `functions/admin.js`) | `functions/shop-core.js` (`entitlement`) | whatever the Club gives | Follows C1 and C2 |
 | C4 | One look a paid month from the collection, two new pieces each month (`collection`, `drops`, `pickGraceDays`) | the Shop's Club drawer | none | Fine |
 | C5 | The Chancery seals beside the nation's name (`seals`) | the name, wherever the Shop's marks are | none | Fine |
 | C6 | Five design presets (`presets`) | Customise | none | Fine |
 | C7 | The Expanded National Chronicle (`chronicleMonths`) | the Chronicle | none: the nation's own past | Fine |
 | C8 | The Bureau of Statistics: charts, projections and exports of the player's own nation, and its honours (the epithet "the Well-Informed") | Statistics | none: figures of the player's own nation only | Fine |
 | C9 | The Anthem Studio's Club styles, instruments, longer anthems and five drafts | the Anthem Studio | none | Fine |
-| C10 | Club stationery (a letter paper and a seal), Club poster looks, the boxed classified ad, the Chancery board and badge | letters, posters, the Press Office, the board | none (the boxed ad costs the same as any other) | Fine |
+| C10 | Club stationery (a letter paper and a seal); three Club poster looks and a print size (a picture six times the sheet, at 300 dots to the inch); the boxed classified ad; the Chancery board and badge, and a board title of the member's own choosing (`ct`, `functions/board.js`) | letters, the nation's poster, the Press Office, the Community Board | none (the boxed ad costs the same as any other; the board title replaces the one posts earn, with no rank or power) | Fine |
 
 **For the owner to decide** (and then sign off this audit, here, with the date):
 
 1. **C1, the Club's construction queue (breaks the rule).** Either five for everyone, eight for everyone, or keep it and
    change the rule. Members who have more than five works waiting when it changes keep them (the queue already works
    that way when a membership ends). Whatever is chosen, the Shop's and the Club's words change with it, and finding C3
-   follows.
+   follows: it covers `vipyear`, `giftvip`, the Founder's 30 days and every month or week won or given.
 2. **C2, the Club's desk of ten edicts (nearly breaks it).** Keep it as a comfort, or count it as queue room.
 3. **The line under the Shop's heading,** which adds "queue slots" to what it rules out once C1 is settled.
 
