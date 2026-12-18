@@ -8,35 +8,52 @@
      - on the nation's own land, on an empty hex: no city, no base, no gold town, no free city;
      - never on a gold deposit, a river or a wonder site;
      - at least bases.gap hexes (3) from every base of the region, foreign ones too.
-   The server knows no map (functions/free-cities.js says the same of free cities), so the game checks the land, the hex
-   and what lies on it (game/parts/js/2026-12-18-ca-bases.js, cabProblem), as it checks every city and claim. The server
-   holds every base of the region, so it checks the gap itself, in the transaction that founds the base: two nations
-   founding side by side at the same moment cannot both have the spot.
+   The game checks every rule (game/parts/js/2026-12-18-ca-bases.js, cabProblem). The server checks again what it can
+   read for itself, in the transaction that founds the base:
+     - the hex is on the region's map, and it is land: the map's own land (ca-base-land.json, which tools/build-civic.mjs
+       makes from the game's own map generator) or a hex the nation's saved record has reclaimed from the sea or raised as
+       an island (n.rec, n.isl, n.isx, which the game counts as land);
+     - no free city or settlement stands on it (freeCities/{reg}_{c}, written only by the server);
+     - no base stands on it, and none is closer than the gap: the server holds every base of the region, so two nations
+       founding side by side at the same moment cannot both have the spot.
+   Whose land a hex is, and what of a nation's (its cities, its gold towns) stands on it, the game works out from every
+   nation's record, wars and claims together (territory()); the server knows no such map (functions/free-cities.js says
+   the same of free cities), so those rules, the gold deposits (which move with time), the rivers and the wonder sites
+   are the game's alone, as for every city and claim.
 
-   The op, through the civic callable: civic({op: 'caBase', c, k, w})
-     c the hex, k the kind ('fort' or 'camp'), w the name's word (BASE_WORDS)
-     → {ok: true, base: {id, c, k, w, nm, lv, at, p, n}} or refused with a code (BASE_WHY).
+   The price (bases.price.*, by the base's number: the first, the second…) is set aside first, as a land deal's payment
+   is (functions/land.js): the page takes it from the stock into the nation's saved record (n.cbe {id, r, t}) and saves,
+   then asks for the base with that payment's id. The server reads the saved record, and founds the base only when the
+   payment there covers the price of the nation's next base and has founded no base before (each base keeps the id of
+   the payment that founded it: pay). Then the page lets its payment go; a founding refused gives it back. The base
+   keeps what it cost (p).
+
+   The op, through the civic callable: civic({op: 'caBase', c, k, w, pay})
+     c the hex, k the kind ('fort' or 'camp'), w the name's word (BASE_WORDS), pay the payment's id (BASE_PAY)
+     → {ok: true, base: {id, c, k, w, nm, lv, at, p, n, pay}} or refused with a code (BASE_WHY).
    It is registered under ca1 in the gate (functions/ca-gate.js CA_OPS), so the callable refuses it (ca_off) outside the
    Forbidden Reach while Citadel Ares 1 is off.
 
    In one transaction, the server:
-     - reads the nation's ledger head, its bases, the region's public summaries and the region's founding lock;
+     - reads the nation's ledger head, its saved record (reg, the payment, the land it made), its bases, the region's
+       public summaries, the hex's free city and the region's founding lock;
      - seals the founding in the ledger: a base entry, the base at level 1 (Outpost, #798);
-     - writes the base, caForces/{uid}/bas/{id} {c, k, w, nm, lv, at, p, n, cv, v, t, reg} (read by the nation alone);
+     - writes the base, caForces/{uid}/bas/{id} {c, k, w, nm, lv, at, p, n, pay, cv, v, t, reg} (read by the nation
+       alone);
      - writes the nation's public summary again, caPublic/{uid} {bases: [{id, hex, lv, nm}], title} (read by anyone, so
        every page of the region can draw the base and keep the gap; the title it had is kept);
      - counts the founding in caBaseReg/{reg} {n, t} (server only), which every founding in the region reads and writes,
        so foundings in one region follow each other.
-   The price (bases.price.*, by the base's number: the first, the second…) is paid in the game, as every price is today:
-   the page checks the nation can pay, and pays the price the server answers with. The base keeps what it cost (p).
 
    How many bases a nation may hold, and the levels, are #798. Until then a nation may hold at most MAX_BASES, the
    most its public summary shows. */
+import { readFileSync } from 'node:fs';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { caParts, caRegionOf } from './ca-gate.js';
 import { caCfgLoad, caCfgGet } from './ca-config.js';
 import { ledgerLoad, ledgerSeal } from './ca-ledger.js';
 import { CA_PUBLIC, MAX_BASES, forcesGate, forcesSet, publicSet, TITLE_CFG } from './ca-forces.js';
+import { nationText } from './nationtext.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
 export const BASE_PART = 'ca1';
@@ -67,15 +84,26 @@ export const BASE_WORDS = Object.freeze([
    (tools/ca-economy.mjs, docs/ca-economy.md section 7) */
 export const BASE_PRICE_RES = Object.freeze(['timber', 'iron', 'goods']);
 export const BASE_CFG = Object.freeze({ gap: 'bases.gap', price: Object.freeze(Object.fromEntries(BASE_PRICE_RES.map(r => [r, 'bases.price.' + r]))) });
+/* the payment set aside for a founding: its id, and the field of the nation's saved record that holds it, {id, r, t}
+   (game/parts/js/2026-12-18-ca-bases.js writes it, one at a time) */
+export const BASE_PAY = /^cb[A-Za-z0-9]{10}$/;
+export const BASE_ESC = 'cbe';
+/* the fields of nations/{uid} the founding reads: the region, and the shared half of the saved record (JSON text in j,
+   or deflated in z: functions/nationtext.js), which holds the payment and the land the nation made from the sea */
+const NATION_FIELDS = ['reg', 'j', 'z'];
 /* why a founding is refused, by its code */
 export const BASE_WHY = Object.freeze({
   ca_base_bad: 'That is not a place, kind and name for a base.',
   ca_base_nation: 'Found your nation first.',
   ca_base_map: 'That hex is not on this region’s map.',
+  ca_base_sea: 'A base must stand on land.',
+  ca_base_free: 'A free city stands on that hex.',
   ca_base_taken: 'A base already stands on that hex.',
   ca_base_near: 'That is too close to another base.',
   ca_base_name: 'One of your bases already has that name.',
   ca_base_max: 'Your nation holds as many bases as it may.',
+  ca_base_unpaid: 'The price is not set aside in your saved nation yet. Try again in a moment.',
+  ca_base_spent: 'That payment has founded a base already.',
 });
 
 const has = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
@@ -97,6 +125,50 @@ export function regionGrid(reg) {
   const R = (DATA.regions || []).find(r => r.id === reg) || (DATA.hidden && DATA.hidden.id === reg ? DATA.hidden : null);
   return R && Number.isInteger(R.cols) && R.cols > 0 && Number.isInteger(R.rows) && R.rows > 0 ? { cols: R.cols, rows: R.rows } : null;
 }
+/* a region's land, hex by hex (1 land, 0 water), from ca-base-land.json: the lengths of the runs of water and land along
+   the grid, water first, in base 36 (tools/build-civic.mjs). The file is read on the first founding only, and each
+   region's land once; null for a region it does not hold */
+let landFile = null;
+const landOf = new Map();
+export function landRuns(runs, N) {
+  if (typeof runs !== 'string' || !(N > 0)) return null;
+  const out = new Uint8Array(N);
+  let i = 0, v = 0;
+  for (const s of runs.split(',')) {
+    const k = parseInt(s, 36);
+    if (!(k >= 0) || i + k > N) return null;
+    if (v) out.fill(1, i, i + k);
+    i += k; v ^= 1;
+  }
+  return i === N ? out : null;
+}
+export function regionLand(reg) {
+  if (landOf.has(reg)) return landOf.get(reg);
+  if (!landFile) landFile = JSON.parse(readFileSync(new URL('./ca-base-land.json', import.meta.url), 'utf8'));
+  const g = regionGrid(reg), runs = landFile.regions && landFile.regions[reg];
+  const L = g && typeof runs === 'string' ? landRuns(runs, g.cols * g.rows) : null;
+  landOf.set(reg, L);
+  return L;
+}
+/* the hexes a nation made into land, from its saved record: reclaimed from the shallow sea (rec), and its artificial
+   islands (isl, isx), as the game reads them (readReclaims). Whether its claim on each came first is the game's */
+export function madeLand(n) {
+  const out = new Set();
+  const add = (list, ok) => { if (Array.isArray(list)) for (const e of list) if (e && Number.isInteger(e.c) && e.c >= 0 && ok(e)) out.add(e.c); };
+  add(n && n.rec, () => true);
+  add(n && n.isl, e => [1, 2, 3].includes(e.i));
+  add(n && n.isx, e => [1, 2, 3].includes(e.i) && (e.k === 'b' || e.k === 'g'));
+  return out;
+}
+/* the shared half of a nation's saved record, from its nations/ document (as functions/eligibility.js nationJSON) */
+function savedOf(snap) {
+  try { const t = snap.exists ? nationText(snap) : null, n = t ? JSON.parse(t) : null; return n && typeof n === 'object' && !Array.isArray(n) ? n : {}; } catch { return {}; }
+}
+/* the payment set aside in the saved record covers the price: same id, and at least each material's amount */
+export function basePaid(esc, pay, price) {
+  if (!esc || typeof esc !== 'object' || esc.id !== pay || !esc.r || typeof esc.r !== 'object') return false;
+  return Object.entries(price).every(([k, v]) => Number(esc.r[k]) >= v);
+}
 /* the price of a nation's nth base (1 for its first), from the config's values (vals: key → value) */
 export function basePrice(vals, nth) {
   const out = {};
@@ -108,10 +180,14 @@ export function basePrice(vals, nth) {
   }
   return out;
 }
-/* the part of the placement the server checks: the hex is on the map, no base stands on it, and none is closer than
-   gap. bases: every base of the region, [{hex}]. → '' or a code of BASE_WHY */
-export function baseSpotProblem({ c, cols, rows, bases, gap }) {
+/* the part of the placement the server checks: the hex is on the map; it is land (land: the region's, 1 for land; made:
+   the hexes the nation made into land); no free city stands on it (free: its freeCities document's st); no base stands on
+   it, and none is closer than gap. bases: every base of the region, [{hex}]. → '' or a code of BASE_WHY */
+export function baseSpotProblem({ c, cols, rows, land, made, free, bases, gap }) {
   if (!Number.isInteger(c) || !Number.isInteger(cols) || !Number.isInteger(rows) || c < 0 || c >= cols * rows) return 'ca_base_map';
+  if (!land || land.length !== cols * rows) return 'ca_base_map';
+  if (!land[c] && !(made && made.has(c))) return 'ca_base_sea';
+  if (free === 'free' || free === 'settle') return 'ca_base_free';
   for (const b of bases || []) {
     if (!b || !Number.isInteger(b.hex)) continue;
     const d = hexDistIn(c, b.hex, cols);
@@ -120,11 +196,12 @@ export function baseSpotProblem({ c, cols, rows, bases, gap }) {
   }
   return '';
 }
-/* the request, checked before anything is read → {c, k, w} or throws ca_base_bad */
+/* the request, checked before anything is read → {c, k, w, pay} or throws ca_base_bad */
 export function baseInput(d) {
-  const c = d && d.c, k = d && d.k, w = d && d.w;
-  if (!Number.isInteger(c) || c < 0 || c > 1e7 || typeof k !== 'string' || !BASE_LAND.includes(k) || typeof w !== 'string' || !BASE_WORDS.includes(w)) throw refuse('ca_base_bad');
-  return { c, k, w };
+  const c = d && d.c, k = d && d.k, w = d && d.w, pay = d && d.pay;
+  if (!Number.isInteger(c) || c < 0 || c > 1e7 || typeof k !== 'string' || !BASE_LAND.includes(k) || typeof w !== 'string' || !BASE_WORDS.includes(w)
+    || typeof pay !== 'string' || !BASE_PAY.test(pay)) throw refuse('ca_base_bad');
+  return { c, k, w, pay };
 }
 /* a base's public face from its private document: where it is, its level and its name (functions/ca-forces.js baseOf
    keeps to these) */
@@ -134,20 +211,21 @@ const publicBase = (id, b) => ({ id, hex: b.c, lv: b.lv, nm: b.nm });
 export async function caBaseOp(db, auth, d, now = Date.now()) {
   const uid = auth && auth.uid;
   if (!uidOk(uid)) throw new HttpsError('unauthenticated', 'Sign in first.');
-  const { c, k, w } = baseInput(d);
+  const { c, k, w, pay } = baseInput(d);
   const reg = await caRegionOf(db, auth);
   if (!reg) throw refuse('ca_base_nation');
   const parts = await caParts(db);
   forcesGate(reg, parts);
-  const grid = regionGrid(reg);
-  if (!grid) throw refuse('ca_base_map');
+  const grid = regionGrid(reg), land = regionLand(reg);
+  if (!grid || !land) throw refuse('ca_base_map');
+  if (c >= grid.cols * grid.rows) throw refuse('ca_base_map');
   const cfg = await caCfgLoad(), gap = caCfgGet(cfg, BASE_CFG.gap);
   for (const r of BASE_PRICE_RES) caCfgGet(cfg, BASE_CFG.price[r]);
   const nm = baseName(k, w);
   return db.runTransaction(async tx => {
     const L = (await ledgerLoad(tx, db, [uid])).get(uid);
-    const lockRef = db.doc(BASE_REG + '/' + reg);
-    const [[nat], lock] = await Promise.all([tx.getAll(db.doc('nations/' + uid), { fieldMask: ['reg'] }), tx.get(lockRef)]);
+    const lockRef = db.doc(BASE_REG + '/' + reg), freeRef = db.doc(`freeCities/${reg}_${c}`);
+    const [[nat], lock, fc] = await Promise.all([tx.getAll(db.doc('nations/' + uid), { fieldMask: NATION_FIELDS }), tx.get(lockRef), tx.get(freeRef)]);
     if (!nat.exists || nat.get('reg') !== reg) throw refuse('ca_base_nation');
     const [mine, pub] = await Promise.all([tx.get(db.collection(`caForces/${uid}/${BASE_KIND_COL}`)), tx.get(db.collection(CA_PUBLIC).where('reg', '==', reg))]);
     const own = mine.docs.map(s => ({ id: s.id, ...s.data() }));
@@ -156,10 +234,14 @@ export async function caBaseOp(db, auth, d, now = Date.now()) {
     /* every base of the region: the others' from their summaries, this nation's from its own documents */
     const all = own.map(b => ({ hex: b.c }));
     for (const s of pub.docs) if (s.id !== uid) for (const b of Array.isArray(s.get('bases')) ? s.get('bases') : []) all.push(b);
-    const why = baseSpotProblem({ c, cols: grid.cols, rows: grid.rows, bases: all, gap });
+    const N = savedOf(nat), made = madeLand(N);
+    const why = baseSpotProblem({ c, cols: grid.cols, rows: grid.rows, land, made, free: fc.exists ? fc.get('st') : '', bases: all, gap });
     if (why) throw refuse(why);
     const nth = own.length + 1, p = basePrice(cfg.vals, nth), id = db.collection(BASE_REG).doc().id;
-    const base = { c, k, w, nm, lv: 1, at: now, p, n: nth, cv: cfg.v };
+    /* the price, set aside in the saved record by the page, once */
+    if (own.some(b => b.pay === pay)) throw refuse('ca_base_spent');
+    if (!basePaid(N[BASE_ESC], pay, p)) throw refuse('ca_base_unpaid', { price: p });
+    const base = { c, k, w, nm, lv: 1, at: now, p, n: nth, pay, cv: cfg.v };
     forcesSet(tx, db, uid, { reg, parts, kind: BASE_KIND_COL, id, data: base, now });
     ledgerSeal(tx, L, { reg, parts, o: 'caBase', entries: [{ k: 'base', x: id, v: 1 }], now });
     /* the summary is written whole: the bases with the new one, and the title it had (the index is not worked out here) */

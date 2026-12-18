@@ -38,7 +38,7 @@ async function savedRec(id) {
 const R = await reg(P);
 /* registered so far: ca1's resolver op (functions/ca-resolver.js, #792) and its op that founds a military base
    (functions/ca-bases.js, #797), which this page never sends in a real region */
-check('the page has the registry: 14 parts, the resolver’s and the bases’ ops and no fields', R.parts.length === 14 && R.ops.join() === 'caResolve,caBase' && R.fields.length === 0, JSON.stringify(R));
+check('the page has the registry: 14 parts, the resolver’s and the bases’ ops, and the bases’ one field (the price set aside)', R.parts.length === 14 && R.ops.join() === 'caResolve,caBase' && R.fields.join() === 'cbe', JSON.stringify(R));
 
 /* ── 1. every part, every region, with no switch document ── */
 const grid = await P.evaluate(regs => { const C = window.EDICTUM_PROBE.ca, K = Object.keys(C.CA_PARTS);

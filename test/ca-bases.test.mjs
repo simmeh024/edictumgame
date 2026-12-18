@@ -53,8 +53,9 @@ function game(W = world()) {
       return q;
     },
   };
+  const commitHooks = [], normHooks = [];
   const ctx = vm.createContext({
-    Object, Array, Number, String, Math, Map, Set, JSON, Date, Promise, console,
+    Object, Array, Number, String, Math, Map, Set, JSON, Date, Promise, console, Uint32Array, crypto: globalThis.crypto, setTimeout: f => { W.timers = (W.timers || 0) + 1; return 0; },
     MAP: { COLS, ROWS, N, T: W.T }, HEX_W: 24, MAP_FONT: 'serif', NEAR_Z: 4, RES: ['food', 'timber', 'iron', 'oil', 'goods'],
     REG: { get id() { return W.reg; } },
     S: { uid: 'me', db: fakeDb, nation: { name: 'Testland', loc: { c: at(5, 2) } }, view: 'cities' },
@@ -66,18 +67,21 @@ function game(W = world()) {
     caCfg: k => (k in W.cfg ? W.cfg[k] : null), caHere: p => p === 'ca1' && W.here,
     cellOf: l => (l && Number.isInteger(l.c) ? l.c : -1), hash: s => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7),
     esc, cap1: s => s.charAt(0).toUpperCase() + s.slice(1), placePhrase: c => 'at hex ' + c, fmtDate: () => '18 Dec',
-    stockNow: () => ({ ...W.stock }), roundStock: s => s, clone: x => JSON.parse(JSON.stringify(x)),
+    stockNow: n => ({ ...(n && n.stock ? n.stock : W.stock) }), roundStock: s => s, clone: x => JSON.parse(JSON.stringify(x)),
+    num0: v => (Number.isFinite(+v) ? +v : 0), stockLimit: (n, k, v) => v, COMMIT_HOOKS: commitHooks, NORM_HOOKS: normHooks,
+    saveSoon: () => {}, flushNow: async () => { W.calls.push(['save', JSON.parse(JSON.stringify(ctx.S.nation))]); }, remoteDirty: false, remoteBusy: false, saveFailed: false,
+    citySpotProblem: () => W.citySpot || '', gtFoundWhy: () => W.townSpot || '',
     lacking: (p, st) => Object.keys(p).filter(k => (st[k] || 0) < p[k]), costText: p => Object.entries(p).map(([k, v]) => v + ' ' + k).join(', '), list: a => a.join(', '),
-    commit: n => W.calls.push(['commit', n]), toast: m => W.calls.push(['toast', m]), render: () => W.calls.push(['render']),
+    commit: n => { for (const h of commitHooks) h(n, ctx.S.nation, W.now || Date.now()); ctx.S.nation = n; W.calls.push(['commit', n]); }, toast: m => W.calls.push(['toast', m]), render: () => W.calls.push(['render']),
     updateMapPanel: () => W.calls.push(['panel']), redrawMaps: () => W.calls.push(['redraw']), go: v => W.calls.push(['go', v]), centerMain: c => W.calls.push(['center', c]),
     mapTerrCol: (T, i) => T.list[i].col, clamp: (x, a, b) => Math.max(a, Math.min(b, x)), mapTW: (g, s) => s.length * 6, mfxLabel: (...a) => W.calls.push(['label', a[1]]),
     shell: () => 'shell', citiesView: () => '<p>cities</p>',
     MAP_LAYERS: hooks.layers, MAP_LEGEND: hooks.legend, MAP_TIP: hooks.tip, MAP_PANEL: hooks.panel,
     document: { addEventListener: (t, f) => (t === 'click' ? hooks.click : hooks.change).push(f) },
-    window: { claude: { use: async n => ({ request: async d => { W.sent.push([n, d]); if (W.answer instanceof Error) throw W.answer; return W.answer; } }) } },
+    window: { claude: { use: async n => ({ request: async d => { W.sent.push([n, d]); W.calls.push(['send']); if (W.answer instanceof Error) throw W.answer; return typeof W.answer === 'function' ? W.answer(d) : W.answer; } }) } },
   });
-  vm.runInContext(HEX + '\n' + PART + '\n;this.X={CAB,CAB_WORDS,CAB_KINDS,CAB_LAND,CAB_RES,CAB_MAX,cabName,cabAll,cabAt,cabMine,cabSpotWhy,cabProblem,cabLimitWhy,cabPrice,cabIdea,cabPick,cabSelect,cabSites,cabSVG,cabFollow,cabStop,cabFound,cabCitiesHTML,hexDist,hexDistIn};', ctx);
-  return { X: ctx.X, ctx, hooks, listen, T: Tof, W };
+  vm.runInContext(HEX + '\n' + PART + '\n;this.X={CAB,CAB_WORDS,CAB_KINDS,CAB_LAND,CAB_RES,CAB_MAX,cabName,cabAll,cabAt,cabMine,cabSpotWhy,cabProblem,cabLimitWhy,cabPrice,cabIdea,cabPick,cabSelect,cabSites,cabSVG,cabFollow,cabStop,cabFound,cabCitiesHTML,cabSettle,cabEsc,cabPayId,hexDist,hexDistIn};', ctx);
+  return { X: ctx.X, ctx, hooks, listen, T: Tof, W, commitHooks, normHooks };
 }
 const why = (W, c = SPOT) => { const G = game(W); return G.X.cabSpotWhy(c, G.T(), 0); };
 /* a base of this nation (mine) or another's (pub), as the page holds them */
@@ -185,10 +189,21 @@ test('the rules come in their order: what stands on the hex before what the hex 
   assert.match(why(world({ settled: false, lakes: new Set([SPOT]) })), /^Settle/);
 });
 
-test('the server’s part of the placement: the map’s bounds, a base on the hex, and the gap', () => {
-  const P = (c, bases = [], gap = 3) => B.baseSpotProblem({ c, cols: COLS, rows: ROWS, bases, gap });
+const LAND = new Uint8Array(N).fill(1);
+test('the server’s part of the placement: the map’s bounds, land, free cities, a base on the hex, and the gap', () => {
+  const P = (c, bases = [], gap = 3, o = {}) => B.baseSpotProblem({ c, cols: COLS, rows: ROWS, land: LAND, bases, gap, ...o });
   for (const c of [-1, N, 1.5, NaN, '105', null]) assert.equal(P(c), 'ca_base_map', String(c));
   assert.equal(P(SPOT), '');
+  assert.equal(P(SPOT, [], 3, { land: null }), 'ca_base_map', 'no land known for the region: no base');
+  assert.equal(P(SPOT, [], 3, { land: new Uint8Array(N - 1).fill(1) }), 'ca_base_map', 'land of another grid');
+  const sea = LAND.slice(); sea[SPOT] = 0;
+  assert.equal(P(SPOT, [], 3, { land: sea }), 'ca_base_sea', 'at sea, or on a lake');
+  assert.equal(P(SPOT, [], 3, { land: sea, made: new Set([SPOT]) }), '', 'land the nation reclaimed or raised');
+  assert.equal(P(SPOT, [], 3, { land: sea, made: new Set([SPOT + 1]) }), 'ca_base_sea');
+  assert.equal(P(SPOT, [], 3, { free: 'free' }), 'ca_base_free', 'a free city');
+  assert.equal(P(SPOT, [], 3, { free: 'settle' }), 'ca_base_free', 'a settlement no nation holds');
+  for (const st of ['settled', 'annexed', '', undefined]) assert.equal(P(SPOT, [], 3, { free: st }), '', 'held by a nation again: the game’s to judge (' + st + ')');
+  assert.equal(P(SPOT, [{ hex: SPOT }], 3, { land: sea }), 'ca_base_sea', 'land before bases');
   assert.equal(P(SPOT, [{ hex: SPOT }]), 'ca_base_taken');
   assert.equal(P(SPOT, [{ hex: at(5, 7) }]), 'ca_base_near');
   assert.equal(P(SPOT, [{ hex: at(5, 8) }]), '');
@@ -207,7 +222,7 @@ test('the game and the server keep bases apart alike, and measure hexes alike', 
   for (let i = 0; i < 300; i++) {
     const c = at(rnd(ROWS), rnd(15)), others = [at(rnd(ROWS), rnd(COLS)), at(rnd(ROWS), rnd(COLS))];
     const H = game(); theirs(H, ...others);
-    const g = H.X.cabSpotWhy(c, H.T(), 0), s = B.baseSpotProblem({ c, cols: COLS, rows: ROWS, bases: others.map(hex => ({ hex })), gap: 3 });
+    const g = H.X.cabSpotWhy(c, H.T(), 0), s = B.baseSpotProblem({ c, cols: COLS, rows: ROWS, land: LAND, bases: others.map(hex => ({ hex })), gap: 3 });
     assert.equal(g === '' ? '' : /already stands/.test(g) ? 'ca_base_taken' : /too close/.test(g) ? 'ca_base_near' : g, s, `${c} ${others}`);
   }
 });
@@ -251,11 +266,42 @@ test('a name for a hex: a Fort on hills, a Camp below, a word for the hex, never
   assert.equal(G.X.cabPick(SPOT + 1).w, b.w, 'another hex keeps its own');
 });
 
-test('the input the server takes: a hex, a land kind and a word', () => {
-  assert.deepEqual(B.baseInput({ c: 105, k: 'fort', w: 'Ardent', x: 1 }), { c: 105, k: 'fort', w: 'Ardent' });
+test('the input the server takes: a hex, a land kind, a word and the payment’s id', () => {
+  const pay = 'cbAbCdE12345';
+  assert.deepEqual(B.baseInput({ c: 105, k: 'fort', w: 'Ardent', pay, x: 1 }), { c: 105, k: 'fort', w: 'Ardent', pay });
   for (const d of [null, {}, { c: -1, k: 'fort', w: 'Ardent' }, { c: 1.5, k: 'fort', w: 'Ardent' }, { c: '105', k: 'fort', w: 'Ardent' },
     { c: 105, k: 'air', w: 'Ardent' }, { c: 105, k: 'sea', w: 'Ardent' }, { c: 105, k: 'fort', w: 'Nowhere' }, { c: 105, k: 'fort', w: 'ardent' }, { c: 2e7, k: 'fort', w: 'Ardent' }])
-    assert.throws(() => B.baseInput(d), e => e.details && e.details.code === 'ca_base_bad', JSON.stringify(d));
+    assert.throws(() => B.baseInput({ pay, ...d }), e => e.details && e.details.code === 'ca_base_bad', JSON.stringify(d));
+  for (const p of [undefined, '', 'cb123', 'xxAbCdE12345', 'cbAbCdE1234!', 'cbAbCdE123456', 12345])
+    assert.throws(() => B.baseInput({ c: 105, k: 'fort', w: 'Ardent', pay: p }), e => e.details && e.details.code === 'ca_base_bad', String(p));
+  const G = game();
+  for (let i = 0; i < 50; i++) assert.match(G.X.cabPayId(), B.BASE_PAY, 'the page’s ids are the server’s');
+});
+
+test('the payment the server takes: the one the saved record holds, under the id sent, covering the price', () => {
+  const p = { timber: 225, iron: 145, goods: 25 }, id = 'cbAbCdE12345';
+  assert.equal(B.basePaid({ id, r: { timber: 225, iron: 145, goods: 25 }, t: 1 }, id, p), true);
+  assert.equal(B.basePaid({ id, r: { timber: 900, iron: 900, goods: 900, food: 3 }, t: 1 }, id, p), true, 'more is enough');
+  assert.equal(B.basePaid({ id, r: { timber: 225, iron: 144, goods: 25 }, t: 1 }, id, p), false, 'short by one');
+  assert.equal(B.basePaid({ id, r: { timber: 225, iron: 145 }, t: 1 }, id, p), false, 'a material missing');
+  assert.equal(B.basePaid({ id: 'cbZZZZZ12345', r: { timber: 999, iron: 999, goods: 999 } }, id, p), false, 'another payment');
+  for (const e of [null, undefined, 'cbAbCdE12345', {}, { id }, { id, r: 'lots' }]) assert.equal(B.basePaid(e, id, p), false, JSON.stringify(e));
+  assert.deepEqual(B.BASE_ESC, 'cbe');
+});
+
+test('the land the server knows: every region’s, as many hexes as its grid, as much land as its map; and the land a nation made', () => {
+  for (const R of DATA.regions.concat([DATA.hidden])) {
+    const g = B.regionGrid(R.id), L = B.regionLand(R.id);
+    assert.ok(L && L.length === g.cols * g.rows, R.id);
+    assert.equal(L.reduce((a, v) => a + v, 0), R.land, R.id + ': the land build-civic counted');
+  }
+  assert.equal(B.regionLand('nowhere'), null);
+  assert.deepEqual([...B.landRuns('2,3,1', 6)], [0, 0, 1, 1, 1, 0]);
+  assert.deepEqual([...B.landRuns('0,a', 10)], new Array(10).fill(1), 'land from the first hex');
+  for (const [r, n] of [['2,3', 6], ['2,3,9', 6], ['x', 3], ['', 0], [7, 7]]) assert.equal(B.landRuns(r, n), null, String(r));
+  assert.deepEqual([...B.madeLand({ rec: [{ c: 4, t: 1 }, { c: -1 }, null], isl: [{ c: 7, i: 2 }, { c: 8, i: 5 }], isx: [{ c: 9, i: 1, k: 'b' }, { c: 10, i: 1, k: 'z' }] })].sort((a, b) => a - b), [4, 7, 9]);
+  assert.deepEqual([...B.madeLand({})], []);
+  assert.deepEqual([...B.madeLand(null)], []);
 });
 
 test('the price: the config’s numbers by the base’s number, the last for any after it', () => {
@@ -297,30 +343,135 @@ test('every region’s grid is known to the server, the Forbidden Reach’s too'
   assert.equal(B.regionGrid('nowhere'), null);
 });
 
-test('the page pays the price the server answers with, and holds the new base', async () => {
+const FIRST = { timber: 225, iron: 145, goods: 25 };
+const left = n => ({ timber: n.stock.timber, iron: n.stock.iron, goods: n.stock.goods, food: n.stock.food });
+test('the page sets the price aside and saves it before it asks; founded, it lets the payment go and holds the new base', async () => {
   const W = world(), G = game(W); mine(G);
-  W.answer = { ok: true, base: { id: 'b1', c: SPOT, k: 'camp', w: 'Ardent', nm: 'Camp Ardent', lv: 1, at: 5, p: { timber: 300, iron: 100, goods: 20 }, n: 1 } };
+  W.answer = d => ({ ok: true, base: { id: 'b1', c: SPOT, k: d.k, w: d.w, nm: B.baseName(d.k, d.w), lv: 1, at: 5, p: FIRST, n: 1, pay: d.pay } });
   const P = G.X.cabPick(SPOT);
   await G.X.cabFound(SPOT);
-  assert.deepEqual(plain(W.sent), [['civic', { op: 'caBase', c: SPOT, k: P.k, w: P.w }]]);
-  const n = W.calls.find(x => x[0] === 'commit')[1];
-  assert.deepEqual({ timber: n.stock.timber, iron: n.stock.iron, goods: n.stock.goods, food: n.stock.food }, { timber: 4700, iron: 4900, goods: 4980, food: 5000 });
-  assert.equal(n._stockSet, true);
+  assert.equal(W.sent.length, 1);
+  const d = plain(W.sent[0][1]);
+  assert.match(d.pay, B.BASE_PAY);
+  assert.deepEqual(d, { op: 'caBase', c: SPOT, k: P.k, w: P.w, pay: d.pay });
+  /* in order: set aside, saved with it, asked, let go */
+  assert.deepEqual(W.calls.filter(x => ['commit', 'save', 'send'].includes(x[0])).map(x => x[0]), ['commit', 'save', 'send', 'commit']);
+  const [aside, saved] = W.calls.filter(x => x[0] === 'commit' || x[0] === 'save').map(x => x[1]);
+  assert.deepEqual(plain(aside.cbe.r), FIRST); assert.equal(aside.cbe.id, d.pay);
+  assert.deepEqual(left(aside), { timber: 4775, iron: 4855, goods: 4975, food: 5000 }, 'taken from the stock');
+  assert.deepEqual(plain(saved.cbe), plain(aside.cbe), 'the save holds it when the server is asked');
+  const n = G.ctx.S.nation;
+  assert.equal(n.cbe, undefined, 'let go once founded');
+  assert.deepEqual(left(n), { timber: 4775, iron: 4855, goods: 4975, food: 5000 }, 'and not given back');
   assert.deepEqual(G.X.cabMine().map(b => b.id), ['b1']);
-  assert.ok(W.calls.some(x => x[0] === 'toast' && /Camp Ardent has been founded/.test(x[1])));
-  /* refused: nothing paid, the reason said */
+  assert.ok(W.calls.some(x => x[0] === 'toast' && /has been founded/.test(x[1])));
+});
+
+test('refused by the server, the payment goes back; with no answer it stays set aside until the bases read settle it', async () => {
   const V = world(), H = game(V); mine(H);
-  V.answer = Object.assign(new Error('That is too close to another base.'), { code: 'ca_base_near' });
+  V.answer = Object.assign(new Error('That is too close to another base.'), { details: { code: 'ca_base_near' } });
   await H.X.cabFound(SPOT);
-  assert.equal(V.calls.some(x => x[0] === 'commit'), false);
+  assert.equal(V.sent.length, 1);
+  assert.equal(H.ctx.S.nation.cbe, undefined, 'given back');
+  assert.deepEqual(left(H.ctx.S.nation), { timber: 5000, iron: 5000, goods: 5000, food: 5000 });
   assert.equal(H.X.CAB.msg, 'That is too close to another base.');
-  /* a hex the rules refuse, or a price the nation cannot pay: nothing is sent */
+  /* no answer: it may have been founded, so the payment stays set aside, with no clock to give it back */
+  const U = world(), I = game(U); mine(I);
+  U.answer = new Error('deadline-exceeded');
+  await I.X.cabFound(SPOT);
+  const e = I.X.cabEsc(I.ctx.S.nation);
+  assert.ok(e, 'still set aside');
+  I.X.cabSettle(); assert.ok(I.X.cabEsc(I.ctx.S.nation), 'not given back by itself');
+  /* … and the bases read show it founded one: let go */
+  I.X.CAB.mine = [{ id: 'b9', c: SPOT, pay: e.id, lv: 1 }]; I.X.cabSettle();
+  assert.equal(I.ctx.S.nation.cbe, undefined); assert.deepEqual(left(I.ctx.S.nation), { timber: 4775, iron: 4855, goods: 4975, food: 5000 });
+});
+
+test('a payment that founded nothing goes to the next base, or back to the stock when asked on the Cities page', async () => {
+  const Q = world(), J = game(Q); mine(J);
+  Q.answer = new Error('deadline-exceeded');
+  await J.X.cabFound(SPOT);
+  const e = J.X.cabEsc(J.ctx.S.nation);
+  /* the next founding sends the same payment, and sets nothing more aside */
+  Q.answer = d => ({ ok: true, base: { id: 'b2', c: SPOT, k: d.k, w: d.w, nm: B.baseName(d.k, d.w), lv: 1, at: 5, p: FIRST, n: 1, pay: d.pay } });
+  await J.X.cabFound(SPOT);
+  assert.equal(Q.sent[1][1].pay, e.id, 'the same payment');
+  assert.equal(J.ctx.S.nation.cbe, undefined, 'let go once founded');
+  assert.deepEqual(left(J.ctx.S.nation), { timber: 4775, iron: 4855, goods: 4975, food: 5000 }, 'paid once');
+  /* a payment short of the price (a base founded meanwhile, so the next costs more): back to the stock, then set aside anew */
+  const R = world(), K = game(R); mine(K, at(9, 2));
+  K.ctx.S.nation = { ...K.ctx.S.nation, stock: { ...R.stock }, cbe: { id: 'cbAbCdE12345', r: FIRST, t: 1 } };
+  R.answer = d => ({ ok: true, base: { id: 'b3', c: SPOT, k: d.k, w: d.w, nm: B.baseName(d.k, d.w), lv: 1, at: 5, p: { timber: 325, iron: 195, goods: 50 }, n: 2, pay: d.pay } });
+  await K.X.cabFound(SPOT);
+  assert.notEqual(R.sent[0][1].pay, 'cbAbCdE12345');
+  assert.deepEqual(left(K.ctx.S.nation), { timber: 5000 - 325 + 225, iron: 5000 - 195 + 145, goods: 5000 - 50 + 25, food: 5000 }, 'the old one back, the second price paid');
+  /* the Cities page says what is set aside, and gives it back when asked */
+  const W = world(), G = game(W); mine(G);
+  G.ctx.S.nation = { ...G.ctx.S.nation, stock: { ...W.stock }, cbe: { id: 'cbAbCdE12345', r: FIRST, t: 1 } };
+  const page = G.ctx.citiesView();
+  assert.match(page, /225 timber, 145 iron, 25 goods are set aside for a base not founded\. It goes to your next base, or <button type="button" class="linkish" data-act="cab-back">give it back<\/button>/);
+  const btn = { dataset: { act: 'cab-back' } };
+  for (const f of G.hooks.click) f({ target: { closest: () => btn }, preventDefault() {} });
+  assert.equal(G.ctx.S.nation.cbe, undefined);
+  assert.deepEqual(left(G.ctx.S.nation), { timber: 5225, iron: 5145, goods: 5025, food: 5000 });
+  assert.ok(W.calls.some(x => x[0] === 'toast' && /went back to your stock/.test(x[1])));
+  assert.doesNotMatch(G.ctx.citiesView(), /set aside/, 'nothing left to say');
+  /* a payment that founded a base is not offered back */
+  const V = world(), H = game(V); H.X.CAB.mine = [{ id: 'b1', c: SPOT, pay: 'cbAbCdE12345', lv: 1 }];
+  H.ctx.S.nation = { ...H.ctx.S.nation, cbe: { id: 'cbAbCdE12345', r: FIRST, t: 1 } };
+  assert.doesNotMatch(H.ctx.citiesView(), /set aside/);
+});
+
+test('nothing is sent while the bases are being read, on a hex the rules refuse, short of the price, or when the save fails', async () => {
+  const W = world(), G = game(W);
+  await G.X.cabFound(SPOT);
+  assert.deepEqual(W.sent, []); assert.match(G.X.CAB.msg, /still being read/, 'the price goes by the base’s number');
+  assert.equal(W.calls.some(x => x[0] === 'commit'), false);
   const U = world({ gold: new Set([SPOT]) }), I = game(U); mine(I);
   await I.X.cabFound(SPOT);
   assert.deepEqual(U.sent, []); assert.match(I.X.CAB.msg, /gold deposit/);
   const Q = world({ stock: { food: 0, timber: 10, iron: 0, oil: 0, goods: 0 } }), J = game(Q); mine(J);
   await J.X.cabFound(SPOT);
   assert.deepEqual(Q.sent, []); assert.match(J.X.CAB.msg, /^You need timber, iron, goods more\.$/);
+  assert.equal(J.ctx.S.nation.cbe, undefined);
+  const F = world(), K = game(F); mine(K); K.ctx.saveFailed = true;
+  await K.X.cabFound(SPOT);
+  assert.deepEqual(F.sent, []); assert.match(K.X.CAB.msg, /could not be set aside/);
+  assert.equal(K.ctx.S.nation.cbe, undefined, 'given back');
+  assert.deepEqual(left(K.ctx.S.nation), { timber: 5000, iron: 5000, goods: 5000, food: 5000 });
+});
+
+test('a payment is kept in the record only whole: its id, what it holds and when', () => {
+  const G = game(), norm = d => { const n = {}; for (const h of G.normHooks) h(n, d); return n.cbe; };
+  assert.deepEqual(plain(norm({ cbe: { id: 'cbAbCdE12345', r: { timber: 225, iron: 145.4, goods: 25, food: 0, gold: 9 }, t: 7 } })), { id: 'cbAbCdE12345', r: { timber: 225, iron: 145, goods: 25 }, t: 7 });
+  for (const e of [undefined, null, 'x', { id: 'bad', r: FIRST, t: 7 }, { id: 'cbAbCdE12345', r: {}, t: 7 }, { id: 'cbAbCdE12345', r: FIRST }, { id: 'cbAbCdE12345', r: FIRST, t: -1 }])
+    assert.equal(norm({ cbe: e }), undefined, JSON.stringify(e));
+  /* set aside only once, and only what the stock holds */
+  const W = world({ stock: { food: 0, timber: 300, iron: 100, oil: 0, goods: 50 } }), H = game(W);
+  H.ctx.commit({ ...H.ctx.S.nation, _cb: { pk: { id: 'cbAbCdE12345', r: FIRST } } });
+  assert.equal(H.ctx.S.nation.cbe, undefined, 'short of iron');
+  assert.equal(H.ctx.S.nation._cb, undefined);
+  const V = world(), I = game(V);
+  I.ctx.commit({ ...I.ctx.S.nation, _cb: { pk: { id: 'cbAbCdE12345', r: FIRST } } });
+  I.ctx.commit({ ...I.ctx.S.nation, _cb: { pk: { id: 'cbZZZZZ12345', r: FIRST } } });
+  assert.equal(I.ctx.S.nation.cbe.id, 'cbAbCdE12345', 'one at a time');
+  assert.deepEqual(left(I.ctx.S.nation), { timber: 4775, iron: 4855, goods: 4975, food: 5000 });
+  I.ctx.commit({ ...I.ctx.S.nation, _cb: { rel: 'cbZZZZZ12345' } });
+  assert.ok(I.ctx.S.nation.cbe, 'another id gives nothing back');
+});
+
+test('where Citadel Ares 1 is on, a city or a gold town is not founded on a base’s hex', () => {
+  const G = game(); mine(G, SPOT); theirs(G, at(9, 2));
+  assert.match(G.ctx.citySpotProblem(SPOT), /^Camp Ardent stands on this hex\.$/);
+  assert.match(G.ctx.citySpotProblem(at(9, 2)), /stands on this hex/, 'another nation’s base too');
+  assert.equal(G.ctx.citySpotProblem(SPOT + 1), '');
+  assert.match(G.ctx.gtFoundWhy({}, SPOT, 0), /^Camp Ardent stands on this hex\.$/);
+  assert.equal(G.ctx.gtFoundWhy({}, SPOT + 1, 0), '');
+  G.W.citySpot = 'Cities must stand on land.';
+  assert.equal(G.ctx.citySpotProblem(SPOT), 'Cities must stand on land.', 'the game’s own reason first');
+  const D = game(world({ here: false })); mine(D, SPOT);
+  assert.equal(D.ctx.citySpotProblem(SPOT), '', 'dark: nothing changes');
+  assert.equal(D.ctx.gtFoundWhy({}, SPOT, 0), '');
 });
 
 test('the Cities page and the map offer a base only on the nation’s own empty land, each in a data-ca="ca1" section', () => {

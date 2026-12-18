@@ -62,7 +62,9 @@ const each = f => Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k =
    (functions/ca-bases.js, #797) */
 const OPS_OF = { ca1: ['caResolve', 'caBase'] };
 export const CA_OPS = each(k => OPS_OF[k] || []);
-export const CA_FIELDS = each(() => []);
+/* the fields by part: the price set aside for a military base's founding (n.cbe, #797) */
+const FIELDS_OF = { ca1: ['cbe'] };
+export const CA_FIELDS = each(k => FIELDS_OF[k] || []);
 
 /* the feature groups, one lever each (#794): its name, the parts its features ship in, and the callable ops it adds (each
    also under its part in CA_OPS). The keys are stored in the switches' document, so they never change: a group is added,

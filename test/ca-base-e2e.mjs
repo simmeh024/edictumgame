@@ -3,9 +3,11 @@
 //   - the page follows the nation's bases and the region's; the Cities page says where a base could stand;
 //   - a hex picked on the map: the side panel offers the base, with its name, kind and price, and founds it;
 //   - the server sealed it in the nation's ledger and wrote it in the Reach's own database, private and public, and
-//     nothing in the real world's; the page paid the price; the base is drawn on the map, has its card in the panel and
-//     on the Cities page, in the light theme and the dark;
-//   - a foreign base keeps the gap too: a hex beside it is refused on the page, and by the server when asked anyway.
+//     nothing in the real world's; the page set the price aside in its saved record first, and let it go once founded;
+//     the base is drawn on the map, has its card in the panel and on the Cities page, in the light theme and the dark;
+//     no city may then be founded on its hex; Show on the map goes to it (a nation still placing its first land too);
+//   - a foreign base keeps the gap too: a hex beside it is refused on the page, and by the server when asked anyway;
+//   - the server founds nothing for a payment the saved record does not hold.
 // That nothing of it shows in a real region while ca1 is off is the suite ca-dark's; the rules for each hex are
 // test/ca-bases.test.mjs's, the server's transaction test/ca-bases-store.test.mjs's.
 //   npm run test:ca-base
@@ -88,8 +90,11 @@ check('another nation’s base stands on the second place (its public summary, a
 check('the page hears of it', await until(() => O.evaluate(c => !!window.EDICTUM_PROBE.caBases.cabAt(c), other), 15000));
 const beside = await O.evaluate(c => { const B = window.EDICTUM_PROBE.caBases; for (let d = 1; d < 4000; d++) for (const x of [c + d, c - d]) if (B.dist(x, c) === 1 && /too close/.test(B.why(x))) return x; return -1; }, other);
 check('a hex of the nation’s land beside it is refused on the page', beside >= 0 && /That is too close to Fort Vigil\. Bases stand at least 3 hexes apart, foreign ones too\./.test(await probe(O, 'why', beside)), String(beside));
-const asked = await O.evaluate(c => window.claude.use('civic').then(a => a.request({ op: 'caBase', c, k: 'camp', w: 'Marrow' })).then(r => 'founded ' + JSON.stringify(r), e => String((e && e.message) || e)), beside);
+const ask = c => O.evaluate(c => window.claude.use('civic').then(a => a.request({ op: 'caBase', c, k: 'camp', w: 'Marrow', pay: 'cbE2eAsked01' })).then(r => 'founded ' + JSON.stringify(r), e => String((e && e.message) || e)), c);
+const asked = await ask(beside);
 check('and by the server, asked anyway', /too close to another base/.test(asked), asked);
+const unpaid = await ask(site);
+check('the server founds nothing for a price the saved record does not hold', /not set aside in your saved nation/.test(unpaid), unpaid);
 
 /* ── 4. founded from the map ── */
 await goTo(O, 'map');
@@ -115,10 +120,12 @@ const base = await O.evaluate(() => window.EDICTUM_PROBE.caBases.cabMine()[0]);
 check('where it was picked, with the name shown', base.c === site && base.nm === fortName && base.k === 'fort' && base.lv === 1, JSON.stringify(base));
 const after = await probe(O, 'stock');
 check('the page paid its price', Object.entries(PRICE).every(([r, x]) => before[r] - after[r] >= x - 2 && before[r] - after[r] <= x + 0.5), JSON.stringify({ before, after }));
+check('set aside in its saved record, and let go once founded', /^cb[A-Za-z0-9]{10}$/.test(base.pay || '') && await until(() => O.evaluate(() => G.S.nation.cbe === undefined), 10000), JSON.stringify({ pay: base.pay, cbe: await O.evaluate(() => G.S.nation.cbe || null) }));
+check('no city may be founded on its hex', /stands on this hex/.test(await probe(O, 'cityWhy', site)), await probe(O, 'cityWhy', site));
 
 /* ── 5. in the Reach's own database, sealed; nothing in the real world's ── */
 const priv = await until(() => frGet(`caForces/${frUid}/bas/${base.id}`), 15000);
-check('the base is the nation’s own, in the Reach’s database', !!priv && priv.fields.nm.stringValue === fortName && priv.fields.c.integerValue === String(site) && priv.fields.reg.stringValue === FR, JSON.stringify(priv || null).slice(0, 300));
+check('the base is the nation’s own, in the Reach’s database, with the payment that founded it', !!priv && priv.fields.nm.stringValue === fortName && priv.fields.c.integerValue === String(site) && priv.fields.reg.stringValue === FR && priv.fields.pay.stringValue === base.pay, JSON.stringify(priv || null).slice(0, 300));
 const head = await frGet('caLedger/' + frUid);
 const lv = head && head.fields.lv && head.fields.lv.mapValue.fields.base;
 check('sealed in its ledger: a base, at level 1', !!lv && lv.mapValue.fields[base.id].integerValue === '1' && head.fields.n.integerValue === '1', JSON.stringify(head || null).slice(0, 300));

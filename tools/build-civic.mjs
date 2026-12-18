@@ -42,6 +42,10 @@ const TRIBES=new Function(src.match(/^function hash\(str\)\{[^\n]+/m)[0]+'\n'+sr
 /* the Forbidden Reach is measured and drawn like any other region, but stays apart in `hidden` (jobs/fx/world.mjs):
    nothing that reads DATA.regions can reach it (docs/forbidden-reach.md; part 0, PR 5) */
 const everyRegion=world.regions.concat([world.hidden]);
+/* each region's land, hex by hex, for the server's check that a military base stands on land (functions/ca-bases.js,
+   #797): the lengths of the runs of water and land along the grid, water first, in base 36. In a file of its own,
+   read only when a base is founded, so no other function loads it */
+const baseLand={};
 for(const region of everyRegion){
   const kit=mapKit(src,region.id,{},true);
   if(kit.REG.id!==region.id)throw new Error('build-civic: could not set up region '+region.id);
@@ -51,6 +55,8 @@ for(const region of everyRegion){
   /* the grid the page numbers its hexes on (MAP_COLS × MAP_ROWS): the server measures the gap between military bases on it
      (functions/ca-bases.js, #797), as the game's hexDist does, the map wrapping east to west */
   region.cols=kit.MAP_COLS;region.rows=kit.MAP_ROWS;
+  if(T.length!==region.cols*region.rows)throw new Error('build-civic: the map of '+region.id+' is not cols × rows');
+  {const runs=[];let cur=0,k=0;for(let i=0;i<T.length;i++){const v=T[i]>=2?1:0;if(v===cur)k++;else{runs.push(k);k=1;cur=v;}}runs.push(k);baseLand[region.id]=runs.map(x=>x.toString(36)).join(',');}
   region.tribes=TRIBES.tribeDraw(M,kit.BIOME,BIOME_KEY,region.id,TRIBES.hash,kit.FRONT_N).map(t=>[t.c,t.k,t.x,TRIBES.tribePpOf(region.id,t.c,t.k,TRIBES.hash)]);
 }
 for(const region of everyRegion)for(const npc of region.npcs)npc.s=Object.fromEntries(statKeys.map((key,i)=>[key,npc.s[i]]));
@@ -61,3 +67,4 @@ const exile=vm.runInNewContext('('+src.match(/const DH_EXILE_SPEC=(\{[^\n]+\});/
 const mapVer=Number((src.match(/[,\s]MAP_VER=(\d+)[,;]/)||[])[1]);
 if(!(Number.isInteger(mapVer)&&mapVer>0))throw new Error('build-civic: MAP_VER is missing from game/edictum.html');
 save('functions/civic-data.json',JSON.stringify({...world,conflicts,dhaluun,exile,mapVer}));
+save('functions/ca-base-land.json',JSON.stringify({v:mapVer,regions:baseLand}));
