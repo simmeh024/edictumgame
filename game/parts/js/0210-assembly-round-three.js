@@ -355,7 +355,7 @@ function asmVetoButton(st,L,V,now){
 /* the cycle's emergency session, on the vote tab: open for a day, then its result until the cycle closes */
 function asmEmCard(st,now){
   const E=st.E,V=st.EV;if(!E||!V)return '';const open=now<E.et1,mem=asmMemberAt(S.nation,now);
-  const mine=V.rows.find(r=>r.me),cast=!!(mine&&mine.t),tot=V.y+V.n,py=tot?V.y/tot*100:0;
+  const mine=V.rows.find(r=>r.me),cast=!!(mine&&mine.t);
   const vb=(v,l)=>`<button class="seg-b${cast&&mine.v===v?' on':''}" data-act="asm-em-vote" data-v="${v}" aria-pressed="${cast&&mine.v===v?'true':'false'}"${mem&&open?'':' disabled'}>${l}</button>`;
   const fx=E.rp?`“${esc(E.rt||'the resolution')}” leaves the rulebook`:`it enters the rulebook (${esc(asmFxWords(E.cat,E.g))})`;
   return `<section class="asm-vote asm-em paper"><p class="form-code">Emergency session · called by ${asmWho(E.cd,asmNm(E.cd))} · ${E.rp?'Repeal':esc(ASM_CATS[E.cat]?ASM_CATS[E.cat].n:E.cat)+' · '+asmG(E.g)}</p>
@@ -363,8 +363,8 @@ function asmEmCard(st,now){
     ${V.vt?asmVetoNote():''}
     <div class="asm-fxbox"><p class="lbl">If it passes, ${fx} when this cycle closes, ${esc(fmtDate(st.t1))}</p></div>
     <div class="asm-tally"><div class="asm-tn"><span class="asm-y"><b class="num">${asmW(V.y)}</b> for</span><span class="asm-n"><b class="num">${asmW(V.n)}</b> against</span><span class="asm-left">${open?`Closes in <b data-live="asmclose" data-t="${E.et1}">${esc(fmtWait(E.et1-now))}</b>`:`Closed ${esc(fmtDate(E.et1))}, ${esc(fmtTime(E.et1))}`}</span></div>
-      <div class="asm-bar" role="img" aria-label="${asmW(V.y)} for, ${asmW(V.n)} against">${tot?`<i class="y" style="width:${py.toFixed(1)}%"></i><i class="n" style="width:${(100-py).toFixed(1)}%"></i>`:''}</div>
-      <p class="hint">${asmTallyWords(V,open,'')} ${open?`The session closes at ${esc(fmtTime(E.et1))} on ${esc(fmtDate(E.et1))}, a day after it was called.`:''}</p></div>
+      ${asmLkBar(V,!!V.vt)}
+      <p class="hint">${asmTallyWords(V,open,'')} ${open?`${asmLkSwayWords(V,!!V.vt)} The session closes at ${esc(fmtTime(E.et1))} on ${esc(fmtDate(E.et1))}, a day after it was called.`:''}</p></div>
     ${open?`<div class="asm-my"><span class="lbl">${mem?'Your vote':'Members only'}</span><div class="seg" role="group" aria-label="Your vote in the emergency session">${vb(1,'For')}${vb(-1,'Against')}${vb(0,'Abstain')}</div></div>${asmVetoButton(st,E,V,now)}`:''}
   </section>`;
 }
