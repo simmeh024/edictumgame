@@ -257,7 +257,7 @@ An issue's milestone tells its part.
   - It sits beside the regions' status, which every page already reads and follows. So it costs players no read while
     it is absent, and one document while it exists, and a switch turned on reaches open pages at once.
   - The rules let no client write it. Only the go-live op (PR 15) writes the parts, part by part, and the levers' op
-    (#794) the levers beside them, both audited.
+    (#794) the levers beside them, both audited. The Pax switches (#931, below) sit beside them too.
 - **The game.**
   - `caOn(reg, part)` is true in the Forbidden Reach for every known part, and in a real region only when that part's
     switch is on. An unknown key is off everywhere, so a misspelt key shows nothing.
@@ -368,6 +368,96 @@ back: for a bug, an exploit or a quarrel, in one region or all of them.
   the update, and doctrines and modifiers, which go live with their own switch, can each be stopped on their own.
   Doctrina asks for both at once with `docHere(part)` (docs/doctrina-gate.md).
 - **What is left out.** Pausing every war in a region, and the dashboards of design idea 434, are not part of #794.
+
+### The Pax switches
+
+Pax Aeterna ships dark like every part of the update, and each of its own features has a switch besides its part's
+(#931, design idea 598). A part can then go live while one of its features waits: Pax R2 goes live with `pax.prize` still
+off, and each later wave of eras is pressed when it is green.
+
+| Switch | Feature | Parts its features ship in |
+|---|---|---|
+| `pax.neutral` | Neutrality: the declaration, the register of neutrals, the white pennant and what it protects | `pa1`, `pal` |
+| `pax.appeals` | Appeals: missions, consignments, Humanitas, and their edicts and honours | `pa1`, `pas`, `pa2`, `pal` |
+| `pax.centres` | Civil Protection Centres: centres, vehicles, teams, deployments and Pax Day | `pas`, `pa2`, `pal` |
+| `pax.eras` | The civil eras after the first two: era III, then IV to X, wave by wave | `pa2`, `pal` |
+| `pax.prize` | The International Peace Prize | `pa2` |
+
+- **Where they are.** In the switches' document, beside the part switches and the levers: `regionStatus/_ca`
+  `pax {<key>: true}`. Only `true` turns one on; no document, no key or any other value is off. The keys are stored, so a
+  switch is added, never renamed; a later feature may add a part to a switch's list.
+- **What they mean.** Unlike a lever, a Pax switch is off until it is turned on. A Pax feature runs in the Forbidden
+  Reach always, and in a real region only once **both** its part and its switch are on. A part on with its switch off,
+  or a switch on with its part off, leaves the real regions as they are.
+- **Who turns them on.** The go-live, pressed by an admin, as it turns the parts on. It learns them in Pax's go-live
+  issues: `pax.neutral` and `pax.appeals` with Pax R1 (#950), `pax.centres` with the stretch set (#959), `pax.prize` and
+  `pax.eras` with Pax R2 and the later waves (#1003, #1014). Until then nothing turns one on: no op writes them, and no
+  client can (the rules on `regionStatus`).
+- **The admin portal.** Admin portal › Forbidden Reach › The Pax switches, between the part switches and the levers:
+  each switch, its parts and whether they are live, whether it is on in the real regions and where it runs now. Read
+  only, like the part switches above it.
+- **The registry.** `PAX_SW` in `functions/ca-gate.js` and in the game's ca-core block, and `paxParts()` in
+  `firestore.rules`: each switch's name, its parts, and what its features add: callable ops (`ops`, each also in
+  `CA_OPS` under its part), collections (`docs`) and fields of a nation's record (`fields`, each also in `CA_FIELDS`).
+
+**Gating a Pax feature.** Besides "How to gate a feature" above:
+
+- **On the page**, draw it only when `paxHere('<switch>', '<part>')` (`paxOn(reg, '<switch>', '<part>')` for another
+  region's nation), and mark its outermost element `data-ca="<part>" data-pax="<switch>"`, in that order.
+  - **An edict:** give its `ISSUES` entry `pax: '<switch>', ca: '<part>'`. `regionIssueOk` and `safeReq` keep it out of
+    every pool and chain where its feature is off. Computer nations never pass one, in any region and whatever the
+    switches say: `npcPoolMake` leaves every Pax edict out. Their laws are replayed from `NPC_EPOCH` and their pool is
+    kept between visits (`npcKeyOf`), so a pool that followed the switches would rewrite every computer nation's history
+    when a switch turned, and a browser with a kept pool would disagree with one that made a new one. Pax gives computer
+    nations their part as hosts of missions instead (below; #946).
+  - **An honour:** `achDef(…, paxAch('<switch>', '<part>', need?))`. It is then off (`achOn`) where its feature is off:
+    neither listed nor earned.
+  - **A page:** `paxView('<switch>', '<part>', '<view>')`. Where its feature is off the nation's page is drawn instead,
+    also for an old link to it.
+  - **A map layer:** `MAP_LAYERS.push(paxLayer('<switch>', '<part>', {stage, kinds, draw}))` (and `MFX_LAYERS`). It draws
+    nothing where its feature is off.
+  - **Any other map hook** (`MAP_TERR_COL`, `MAP_CONTROLS`, `MAP_LEGEND`, `MAP_PANEL_TOP`, `MAP_PANEL`, `MAP_CLICK`,
+    `MAP_TIP`, `BATTLE_MODS`, `EXP_MODS`): `MAP_TIP.push(paxHook('<switch>', '<part>', ctx => …))`. It answers `null`
+    where its feature is off, which every one of these lists takes as nothing.
+  - Write `paxLayer(` or `paxHook(` in the push itself: a part file that asks a Pax switch or a Pax part, or carries a
+    Pax marker or tag, and pushes, unshifts, splices or assigns into a map hook any other way fails the test.
+- **On the server**, put each callable op in `PAX_SW` under its switch (and in `CA_OPS` under its part), in
+  `functions/ca-gate.js` and in the game. The callables then refuse it with `pax_off` where its switch is off, after
+  the part's own check (`ca_off`). Other server code asks `paxOn(reg, '<switch>', '<part>', await caParts(db), await
+  caPax(db))`, or calls `paxGate(db, reg, '<switch>', '<part>')`, which refuses. The Pax switches come from the same
+  read as the part switches: one read every 30 seconds.
+- **In the rules**, a collection a client writes checks `paxOn(<the region written>, '<switch>', '<part>')`. Register the
+  collection in `docs`.
+- **Its numbers** are entries of the config keyed `pax.<feature>.<what>` (docs/ca-config.md › Pax Aeterna's numbers).
+
+**Missions and their realm.** Every Pax document that names a world carries its realm (`functions/pax-realm.js`):
+
+- a mission created in the Forbidden Reach carries `realm: 'reach'`, one of the real world `realm: 'real'`.
+  `paxMission(m, reg)` sets it from the region the mission is for, and refuses (`pax_host`) a host that is not one of that
+  realm's own computer nations: the Reach's are its 31 `npc-forbidden-*` nations, which no real region knows. Player
+  hosts come with Pax R2 (#994);
+- a document is shown only in its own realm: `paxSees(reg, d)` on the server and on the page, `paxSeesDb(db, d)` for what
+  a database returns, and `paxSees(d)` in the rules by the database read (`'reach'` in the Reach's, `'real'` in
+  `(default)`). One with no realm, or any other value, is shown nowhere. The Reach's missions are written into its own
+  database anyway; the realm keeps them apart wherever they are read.
+
+**The proof.**
+
+- `test/pax-gate.test.mjs` (in `test:fx`): one registry in the game, the server and the rules; with no switch document
+  every Pax feature dark in the 27 real regions and on in the Reach; a part or a switch alone leaves it dark; the game
+  and the server answer the same for every region, switch, part and switch document; the server reads the switches
+  with the part switches and refuses a Pax op (`pax_off`); missions and their realm; the page holding back a Pax
+  feature's edicts, honours, pages and map layers; every marker and literal switch registered; every map hook of every
+  part file that touches Pax made by `paxLayer` or `paxHook` (with made-up files the check must fail); computer nations'
+  pool never holding a Pax edict; the admin's list; and the Pax numbers read alike by the game and the server.
+- `test/pax-rules.test.mjs` (in `test:rules`): the rules' `paxOn` and `paxSees` answer as the server does.
+- The browser suite `ca-dark` turns the four Pax parts on with every Pax switch off and walks a real region's every page
+  and every registered Pax page: no Pax marker, edict, honour, op, record field or document; no map hook tagged Pax that
+  `paxLayer` or `paxHook` did not make, and no legend, control, side-panel or tip hook answering with a Pax marker (the
+  built game is minified, so the hooks' code is held by the source check above). Then it turns `pax.appeals` on and off
+  under the open page: the nation's own pool takes an appeals edict while computer nations' pool, made afresh, leaves
+  it out. Its self-test adds an ungated Pax marker, a Pax map layer pushed past `paxLayer` and a legend hook with a Pax
+  marker, which each check must catch.
 
 ### How a part registers its go-live
 

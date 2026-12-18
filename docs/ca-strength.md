@@ -12,7 +12,7 @@ worked out on the server and stays within its bounds.
 | Source | Document | What it gives |
 |---|---|---|
 | the army ledger (#789) | `caLedger/{uid}` | how many units of each model and mark the nation has |
-| the designs (1b-01) | `caForces/{uid}/des/{model}` | each model's branch and tier, and each mark's sections |
+| the designs (#796, `docs/ca-designs.md`) | `caForces/{uid}/des/{model}` | each model's branch and tier, and each mark's sections; the tier I blueprints where there is no record |
 | the army record (1b-05) | `caForces/{uid}` | which division holds which units, their experience, each base's morale |
 
 All three are written by the server alone (`docs/ca-ledger.md`, `docs/ca-forces.md`). A nation's record
@@ -93,16 +93,20 @@ await db.runTransaction(async tx => {
 });
 ```
 
-**The shapes it reads**, which the design records (1b-01) and the divisions (1b-05) must write:
+**The shapes it reads**, which the design records (#796, `docs/ca-designs.md`) and the divisions (1b-05) must write:
 
 - `caForces/{uid}/des/{model}`: `{br, tier, mk: {[mark]: {sb}}}`, that is the branch, the tier (1 to 10), and for each
-  mark its sections' bonus `sb`, worked out by the server when the mark was made.
+  mark its sections' bonus `sb`, worked out by the server when the mark was made. The record holds more (the design
+  office, the section levels, the current mark); strength reads only these.
+  - A model with no record that is a tier I blueprint (the Bolt-action rifle, the Landship) reads as its blueprint:
+    Mk 1, its sections adding nothing. So units of it count before the Design Bureau opens.
 - `caForces/{uid}`: `{div: {[id]: {b, s: [{m, x, u: {[mark]: count}}]}}, bm: {[base]: 0..100}}`, that is each
   division's base and its slots (the model, the experience band, the units per mark), and each base's morale.
   - A slot is a map, because Firestore can't store arrays inside arrays.
   - Idea 473's peak count and wounded crew are added to the slot by the features that need them; strength ignores them.
 
-**Limits:** 200 divisions, 40 slots a division, 20 marks a slot and 300 designs are read at most.
+**Limits:** 200 divisions, 40 slots a division, 31 marks a slot (every mark a design can have, Mk 1 to Mk 31) and 300
+designs are read at most.
 
 ## Where it is used
 

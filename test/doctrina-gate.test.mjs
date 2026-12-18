@@ -172,7 +172,7 @@ test('every pool asks regionIssueOk; computer nations, the Settings counts and t
     assert.ok(src.includes(s), 'the pool asks: ' + s);
   assert.doesNotMatch(src, /return \{pool:ISSUES_RANDOM,tier:4\}/, 'no pool of every edict');
   /* computer nations enact none (Doctrina gives them theirs from their stats), so their kept pool never changes with a switch */
-  assert.ok(src.includes('return ISSUES_RANDOM.filter(i=>!i.ca&&regionIssueOk(i)&&'));
+  assert.match(src, /return ISSUES_RANDOM\.filter\(i=>(?:!i\.pax&&)?!i\.ca&&regionIssueOk\(i\)&&/, 'with Pax’s !i.pax beside it (#931)');
   /* Settings › Edicts counts only the edicts that may come up; the help names none that may not */
   assert.ok(src.includes('cnt=ISSUES.filter(i=>i.c===k&&(!i.ca||caIssueOn(i))).length;'));
   for (const s of ['const navy=ISSUES.filter(i=>!i.fo&&(!i.ca||caIssueOn(i))', 'const lake=ISSUES.some(i=>(!i.ca||caIssueOn(i))', 'rec=ISSUES.filter(i=>!i.fo&&(!i.ca||caIssueOn(i))',

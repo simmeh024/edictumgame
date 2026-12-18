@@ -1066,8 +1066,6 @@ function asmDebateLink(dt){
   if(!/^[A-Za-z0-9]{20}$/.test(dt)||S.mode!=='world')return '';asmDebateCount(dt);const rc=ASMX.rc[dt];
   return `<p class="asm-deb"><a class="btn ghost small-btn" href="#community/${REG.id}/${dt}" data-act="cba-open" data-reg="${REG.id}" data-t="${dt}">Debate it on the Community Board</a>${typeof rc==='number'?`<span class="hint">${rc?`${rc} ${rc===1?'reply':'replies'} so far`:'No replies yet: make the first case'}</span>`:''}</p>`;
 }
-/* the chamber: every seat of the count in a half circle, for on the left and against on the right, the computer
-   nations' smaller (a third of a vote each), the Delegate's ringed (gvHemiPos, as the Government page's parliament) */
 /* seats in rows of a half circle, between radius 0.5 and 0.96 of the figure (the count sits inside), each row's seats in
    proportion to its length and none at the very ends; sorted from the left. dr: a seat's radius, at most ASM_SEAT */
 const ASM_SEAT=9,asmHemiMemo=new Map();
@@ -1085,26 +1083,14 @@ function asmHemiPos(D){
   if(asmHemiMemo.size>30)asmHemiMemo.clear();asmHemiMemo.set(D,res);
   return res;
 }
-function asmChamber(st){
-  const V=st.V;if(!V||!V.rows.length)return '';
-  const grp=r=>r.v===null?2:r.v>0?0:r.v<0?4:(r.npc||r.t)?1:3,cls=['y','a','u','u','n'];
-  const rows=V.rows.slice().sort((a,b)=>grp(a)-grp(b)||(a.npc?1:0)-(b.npc?1:0)||asmCmp(String(a.id),String(b.id)));
-  const pos=asmHemiPos(rows.length),R=pos.dr;
-  const word=r=>r.v===null?'not yet declared':r.v>0?'for':r.v<0?'against':(r.npc||r.t)?'abstains':'has not voted';
-  const dots=rows.map((r,i)=>`<circle cx="${pos[i][0]}" cy="${pos[i][1]}" r="${(r.npc?R*0.62:R).toFixed(2)}" class="asm-st ${cls[grp(r)]}${r.npc?' npc':''}${r.del?' del':''}${r.me?' me':''}"><title>${esc((r.n&&r.n.name)||'A nation')}: ${word(r)}${r.npc?', a third of a vote':r.w>1?`, ${asmW(r.w)} votes`:''}</title></circle>`).join('');
-  const cnt=k=>rows.filter(r=>cls[grp(r)]===k).length;
-  const label=`The chamber, ${rows.length} seats: ${cnt('y')} for, ${cnt('n')} against, ${cnt('a')} abstaining, ${cnt('u')} still to vote.`;
-  return `<figure class="asm-ch"><svg viewBox="-104 -104 208 108" role="img" aria-label="${esc(label)}">${dots}<text x="0" y="-16" text-anchor="middle" class="asm-ch-n">${asmW(V.y)} – ${asmW(V.n)}</text><text x="0" y="-3" text-anchor="middle" class="asm-ch-s">for · against</text></svg>
-    <figcaption class="asm-ch-k"><span><i class="asm-sw y"></i>For</span><span><i class="asm-sw a"></i>Abstains</span><span><i class="asm-sw u"></i>Still to vote</span><span><i class="asm-sw n"></i>Against</span><span><i class="asm-sw npc"></i>Computer nation</span><span><i class="asm-sw del"></i>Delegate</span></figcaption></figure>`;
-}
 function asmVoteCard(st,now){
   const L=st.cur;if(!L)return '';const V=st.V,n=S.nation,mem=asmMemberAt(n,now);
-  const mine=V.rows.find(r=>r.me),cast=!!(mine&&mine.t),tot=V.y+V.n,py=tot?V.y/tot*100:0;
+  const mine=V.rows.find(r=>r.me),cast=!!(mine&&mine.t);
   const vb=(v,l)=>`<button class="seg-b${cast&&mine.v===v?' on':''}" data-act="asm-vote" data-v="${v}" aria-pressed="${cast&&mine.v===v?'true':'false'}"${mem?'':' disabled'}>${l}</button>`;
   /* a player who abstained has a vote on record (t); one who has not voted has none */
   const vw=r=>vw0(r)+(r.vb?`<span class="asm-vb hint">${esc(asmVbWords(r,st))}</span>`:''),vw0=r=>r.v===null?'<span class="chip">Undeclared</span>':r.v>0?'<span class="chip ok">For</span>':r.v<0?'<span class="chip war">Against</span>':r.npc||r.t?'<span class="chip">Abstains</span>':'<span class="chip">Not yet</span>';
   const pl=V.rows.filter(r=>!r.npc),np=V.rows.filter(r=>r.npc),away=id=>{const o=st.DD.info.get(id);return !!(o&&o.ab);};
-  const mk=asmTg(L.cat),fx=asmRd(L.cat)?asmRdFx(L):L.cat==='exilepetition'?'<div class="asm-fxbox"><p class="lbl">If it passes</p><p>Free Haalesh becomes a small computer-run nation on seven unclaimed hexes, with its capital at Refuge. No existing nation loses land. Haalesh’s government will swear revenge.</p><p class="hint">A simple majority passes; a tie fails. Rejection creates no nation and changes no borders. The server settles the result when the count closes.</p></div>':mk?asmMarkFx(mk,L.tg,`If it passes, ${esc(L.tn||'the nation named')}`):L.rp?`<div class="asm-fxbox"><p class="lbl">If it passes, “${esc(L.rt||'the resolution')}” leaves the rulebook, and every member loses what it gave</p>${asmUndoList(L.cat,L.g)}<p class="hint">A law it made stays on the books.</p></div>`
+  const mk=asmTg(L.cat),two=mk==='x'||mk==='s'||!!V.vt,fx=asmRd(L.cat)?asmRdFx(L):L.cat==='exilepetition'?'<div class="asm-fxbox"><p class="lbl">If it passes</p><p>Free Haalesh becomes a small computer-run nation on seven unclaimed hexes, with its capital at Refuge. No existing nation loses land. Haalesh’s government will swear revenge.</p><p class="hint">A simple majority passes; a tie fails. Rejection creates no nation and changes no borders. The server settles the result when the count closes.</p></div>':mk?asmMarkFx(mk,L.tg,`If it passes, ${esc(L.tn||'the nation named')}`):L.rp?`<div class="asm-fxbox"><p class="lbl">If it passes, “${esc(L.rt||'the resolution')}” leaves the rulebook, and every member loses what it gave</p>${asmUndoList(L.cat,L.g)}<p class="hint">A law it made stays on the books.</p></div>`
     :`<div class="asm-fxbox"><p class="lbl">If it passes, it enters the rulebook, and every member</p>${asmFxList(L.cat,L.g)}${L.g&&ASM_CATS[L.cat].p?'<p class="hint">The law is skipped in a nation whose own laws contradict it.</p>':''}</div>`;
   const had=(mine&&mine.x)||'',why=S.asmWhy!=null?S.asmWhy:had;
   const reason=mem?`<div class="asm-why-f"><label class="lbl" for="asm-why">Your reason <span class="asm-opt">optional, shown beside your vote</span></label><div class="name-row"><input class="input" id="asm-why" data-asm="why" maxlength="${ASM_WHY}" value="${esc(why)}" placeholder="For the ducks, who cannot vote for themselves." autocomplete="off">${cast?`<button class="btn ghost" type="button" data-act="asm-why-save"${why===had?' disabled':''}>Save reason</button>`:''}</div>${cast?'':'<p class="hint">It goes with your vote when you choose For, Against or Abstain.</p>'}</div>`:'';
@@ -1113,13 +1099,13 @@ function asmVoteCard(st,now){
     ${mk?`<p class="asm-tgl asm-mkb ${mk}">${asmMarkIcon(mk)}<span>${asmMkWord(mk,'Commends','Condemns','Sanctions')} ${asmFlag((asmTgRec(L.tg,st.recs)||{}).n)}${asmWho(L.tg,L.tn)}${L.tg===myId()?' <span class="chip you">You</span>':''}</span></p>`:''}
     ${L.tx?`<p class="asm-tx">${esc(L.tx)}</p>`:''}${L.dt?asmDebateLink(L.dt):''}
     ${V.vt?asmVetoNote():''}${fx}${asmForYou(L,st,now)}${asmAdviceHTML(L,mem)}
-    <div class="asm-tally"><div class="asm-tn"><span class="asm-y"><b class="num">${asmW(V.y)}</b> for</span><span class="asm-n"><b class="num">${asmW(V.n)}</b> against</span><span class="asm-left">Closes in <b data-live="asmclose" data-t="${st.t1}">${esc(fmtWait(st.t1-now))}</b></span></div>
-      <div class="asm-bar" role="img" aria-label="${asmW(V.y)} for, ${asmW(V.n)} against">${tot?`<i class="y" style="width:${py.toFixed(1)}%"></i><i class="n" style="width:${(100-py).toFixed(1)}%"></i>`:''}</div>
-      <p class="hint">${asmTallyWords(V,true,mk)} The count closes at ${esc(fmtTime(st.t1))} on ${esc(fmtDate(st.t1))}.</p>
-      ${asmChamber(st)}</div>${asmCases(st)}
+    <div class="asm-tally"><div class="asm-tn lk">${asmLkStamp(V,mk)}<span class="asm-left">Closes in <b data-live="asmclose" data-t="${st.t1}">${esc(fmtWait(st.t1-now))}</b></span></div>
+      ${asmLkBar(V,two)}
+      <p class="hint">${asmTallyWords(V,true,mk)} ${asmLkSwayWords(V,two)} The count closes at ${esc(fmtTime(st.t1))} on ${esc(fmtDate(st.t1))}.</p>
+      ${asmChamber(st,now)}${asmLkTimeline(st,now)}</div>${asmCases(st)}
     <div class="asm-my"><span class="lbl">${mem?'Your vote':'Members only'}</span><div class="seg" role="group" aria-label="Your vote">${vb(1,'For')}${vb(-1,'Against')}${vb(0,'Abstain')}</div>${mine&&mine.del?`<span class="hint">As Delegate your vote counts ${asmW(mine.w)} times, and on a tie it decides.</span>`:''}</div>${reason}${asmVetoButton(st,L,V,now)}${accountActionHint('vote',true)}${asmSeatLine(st,mem)}
-    <div class="asm-voters"><div><p class="lbl-h">Players</p><ul class="asm-vl">${pl.map(r=>`<li>${asmFlag(r.n)}<span class="asm-vn">${r.me?'<b>'+esc(r.n.name)+'</b>':nationLink(r.id,r.n.name,false)}${shopBadge(r.n,1)}${r.del?' <span class="chip">Delegate</span>':''}${away(r.id)?' <span class="chip">Absent</span>':''}${r.x&&(r.t||r.v)?`<q class="asm-vx">${esc(r.x)}</q>`:''}</span>${vw(r)}<span class="asm-vw num">×${asmW(r.w)}</span></li>`).join('')||'<li class="hint">No player members.</li>'}</ul></div>
-      <div><p class="lbl-h">Computer nations</p><ul class="asm-vl">${np.map(r=>`<li>${asmFlag(r.n)}<span class="asm-vn">${nationLink(r.id,r.n.name,false)}</span>${vw(r)}<span class="asm-vw num">×⅓</span></li>`).join('')}</ul><p class="hint">Each votes by its character at a time of its own during the three days.</p></div></div>
+    <div class="asm-voters"><div><p class="lbl-h">Players</p><ul class="asm-vl">${pl.map(r=>`<li data-seat="${esc(r.id)}">${asmFlag(r.n)}<span class="asm-vn">${r.me?'<b>'+esc(r.n.name)+'</b>':nationLink(r.id,r.n.name,false)}${shopBadge(r.n,1)}${r.del?' <span class="chip">Delegate</span>':''}${away(r.id)?' <span class="chip">Absent</span>':''}${r.x&&(r.t||r.v)?`<q class="asm-vx">${esc(r.x)}</q>`:''}</span>${vw(r)}<span class="asm-vw num">×${asmW(r.w)}</span></li>`).join('')||'<li class="hint">No player members.</li>'}</ul></div>
+      <div><p class="lbl-h">Computer nations</p><ul class="asm-vl">${np.map(r=>`<li data-seat="${esc(r.id)}">${asmFlag(r.n)}<span class="asm-vn">${nationLink(r.id,r.n.name,false)}</span>${vw(r)}<span class="asm-vw num">×⅓</span></li>`).join('')}</ul><p class="hint">Each votes by its character at a time of its own during the three days.</p></div></div>
   </section>`;
 }
 /* the result card: the newest count this nation has on record, until its player has seen it (LS_ASM_CER, per nation) */

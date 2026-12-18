@@ -58,7 +58,9 @@ visit, an admin's tool, Citadel Ares's military pages) is a **lazy page** instea
 which the game fetches the first time it is needed (since 12 December 2026, #784). The first one is the tester tools'
 form, `game/lazy/frtools.js`; the admin portal's Deployment Operations (`game/lazy/deployops.js`) and Citadel Ares
 numbers (`game/lazy/cacfg.js`, #785) followed, and the Mentor Desk's pages (`game/lazy/mentor.js`: Get help, the desk's
-tabs and Support › Mentors, about 7 KB brotli out of game.js). `game/lazy/cabattle.js` is the battle formula (#788),
+tabs and Support › Mentors, about 7 KB brotli out of game.js), and the admin Shop statistics page's look
+(`game/lazy/shopstats.js`: its cards, bar of sections, money mix, Club health and cohorts, 2.8 KB brotli out of
+game.js on 18 December 2026, when the start-up total had reached its ceiling). `game/lazy/cabattle.js` is the battle formula (#788),
 written from the referee's own `functions/ca-battle.js` by `node tools/ca-battle-lazy.mjs`: never edit it by hand
 (docs/ca-battle.md).
 

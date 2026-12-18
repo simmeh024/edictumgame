@@ -158,6 +158,20 @@ service cloud.firestore {
       return part in caParts() && (r == 'forbidden' || (exists(/databases/$(database)/documents/regionStatus/_ca)
         && get(/databases/$(database)/documents/regionStatus/_ca).data.get('parts', {}).get(part, false) == true));
     }
+    // The Pax switches (#931): a Pax feature runs where its part is on and its own switch, regionStatus/_ca pax.<sw>, is
+    // on; in the Forbidden Reach always. paxParts() is each switch's parts (functions/ca-gate.js PAX_SW). paxSees(d): a
+    // Pax document is read only in its own realm, 'reach' in the Reach's database and 'real' in (default)
+    function paxParts() {
+      return {'neutral': ['pa1', 'pal'], 'appeals': ['pa1', 'pas', 'pa2', 'pal'], 'centres': ['pas', 'pa2', 'pal'],
+        'eras': ['pa2', 'pal'], 'prize': ['pa2']};
+    }
+    function paxOn(r, sw, part) {
+      return sw in paxParts() && part in paxParts()[sw] && caOn(r, part) && (r == 'forbidden'
+        || get(/databases/$(database)/documents/regionStatus/_ca).data.get('pax', {}).get(sw, false) == true);
+    }
+    function paxSees(d) {
+      return d.get('realm', '') == (database == 'forbidden' ? 'reach' : 'real');
+    }
     // at most once per `secs` seconds: the document's previous server time is far enough back
     function paced(secs) {
       return !('ts' in resource.data) || request.time > resource.data.ts + duration.value(secs, 's');

@@ -28,7 +28,16 @@
    pages read the regions' status there.
      - a callable op of a group goes into CA_GROUPS under it too (and into CA_OPS under its part): caGateOp then refuses
        it (ca_lever) where its lever is off, after the part's own check;
-     - any other code asks caLvOpen(reg, group, await caLevers(db)), or caLever(db, reg, group), which refuses. */
+     - any other code asks caLvOpen(reg, group, await caLevers(db)), or caLever(db, reg, group), which refuses.
+
+   The Pax switches (#931): beside them too, one switch for each of Pax Aeterna's own features, pax {<key>: true}: neutral,
+   appeals, centres, eras and prize. Unlike a lever, a Pax switch is off until it is turned on: a Pax feature runs in the
+   Forbidden Reach always, and in a real region only once its part and its switch are both on (paxOn). Only the go-live
+   turns one on (Pax's go-live issues register them: #950, #959, #1003, #1014).
+     - a callable op of a Pax feature goes into PAX_SW under its switch too (and into CA_OPS under its part): caGateOp then
+       refuses it (pax_off) where its switch is off, after the part's own check;
+     - any other code asks paxOn(reg, sw, part, await caParts(db), await caPax(db)), or paxGate(db, reg, sw, part), which
+       refuses. */
 import { HttpsError } from 'firebase-functions/v2/https';
 import { defaultDb, dbName, DEFAULT_DB, isTestCaller } from './db.js';
 
@@ -59,13 +68,14 @@ const each = f => Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k =
 /* what each part adds, for the dark checks (test/ca-dark.test.mjs, the browser suite ca-dark): the callable ops it adds
    (refused outside the Forbidden Reach while the part is off), and the fields it adds to a nation's record. Its page
    markers are data-ca="<part>" on its UI, in the game */
-/* the ops by part: ca1's resolver (functions/ca-resolver.js, #792) */
-const OPS_OF = { ca1: ['caResolve'] };
+/* the ops by part: ca1's resolver (functions/ca-resolver.js, #792) and the founding of a military base
+   (functions/ca-bases.js, #797) */
+const OPS_OF = { ca1: ['caResolve', 'caBase'] };
 export const CA_OPS = each(k => OPS_OF[k] || []);
-/* the fields by part: Doctrina Imperii's (#960, docs/doctrina-gate.md), all in the shared half of the record. R1, the
-   identity layer: gv, the settled government; ih, the institutions' history; inm, the institution names the player built.
+/* the fields by part: the price set aside for a military base's founding (n.cbe, #797), and Doctrina Imperii's (#960,
+   docs/doctrina-gate.md), all in the shared half of the record. R1, the identity layer: gv, the settled government; ih, the institutions' history; inm, the institution names the player built.
    R2: dc, the doctrine; dct, the days held per doctrine */
-const FIELDS_OF = { di1: ['gv', 'ih', 'inm'], di2: ['dc', 'dct'] };
+const FIELDS_OF = { ca1: ['cbe'], di1: ['gv', 'ih', 'inm'], di2: ['dc', 'dct'] };
 export const CA_FIELDS = each(k => FIELDS_OF[k] || []);
 
 /* the feature groups, one lever each (#794): its name, the parts its features ship in, and the callable ops it adds (each
@@ -86,6 +96,25 @@ export const CA_GROUPS = Object.freeze({
 /* a lever's three states: on (no key in the document), on in the Forbidden Reach alone, off everywhere */
 export const CA_LV_STATES = Object.freeze(['on', 'reach', 'off']);
 
+/* The Pax switches (#931; docs/forbidden-reach.md › The Pax switches): beside the part switches, one switch for each of
+   Pax Aeterna's own features, pax.<key> in the same document: {pax: {<key>: true}}. A Pax feature runs only where its part
+   is on (caOn) and its Pax switch lets it (paxOpen): always in the Forbidden Reach, and in a real region only once both
+   are on. So a part can go live while one of its features waits for its own switch (pax.prize after Pax R2, a wave of
+   eras when it is green). Only true turns a switch on; no key, no document or any other value is off. Each switch: its
+   name, the parts its features ship in, and the callable ops (each also under its part in CA_OPS), the collections and the
+   fields of a nation's record (each also under its part in CA_FIELDS) its features add, for the dark checks
+   (test/pax-gate.test.mjs, the browser suite ca-dark). The keys are stored in the switches' document, so they never
+   change: a switch is added, never renamed. The same registry is in the game (the ca-core block) and in the rules
+   (paxParts() in firestore.rules) */
+const paxSw = (n, parts) => Object.freeze({ n, parts: Object.freeze(parts), ops: Object.freeze([]), docs: Object.freeze([]), fields: Object.freeze([]) });
+export const PAX_SW = Object.freeze({
+  neutral: paxSw('Neutrality: the declaration, the register of neutrals, the white pennant and what it protects', ['pa1', 'pal']),
+  appeals: paxSw('Appeals: missions, consignments, Humanitas, and their edicts and honours', ['pa1', 'pas', 'pa2', 'pal']),
+  centres: paxSw('Civil Protection Centres: centres, vehicles, teams, deployments and Pax Day', ['pas', 'pa2', 'pal']),
+  eras: paxSw('The civil eras after the first two: era III, then IV to X, wave by wave', ['pa2', 'pal']),
+  prize: paxSw('The International Peace Prize', ['pa2']),
+});
+
 const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 /* the part an op belongs to, or '' for every op that is not part of the update */
 const OP_PART = new Map(Object.entries(CA_OPS).flatMap(([part, ops]) => ops.map(op => [op, part])));
@@ -93,6 +122,9 @@ export const caPartOf = op => OP_PART.get(op) || '';
 /* the group an op belongs to, or '' */
 const OP_GROUP = new Map(Object.entries(CA_GROUPS).flatMap(([g, x]) => x.ops.map(op => [op, g])));
 export const caGroupOf = op => OP_GROUP.get(op) || '';
+/* the Pax switch an op belongs to, or '' */
+const OP_PAX = new Map(Object.entries(PAX_SW).flatMap(([s, x]) => x.ops.map(op => [op, s])));
+export const caPaxOf = op => OP_PAX.get(op) || '';
 
 /* the part a record's field belongs to, or '' for every field that is not part of the update */
 const FIELD_PART = new Map(Object.entries(CA_FIELDS).flatMap(([part, f]) => f.map(k => [k, part])));
@@ -135,6 +167,22 @@ export function caLvOpen(reg, group, lv) {
   const s = lv && typeof lv === 'object' && has(lv, group) ? lv[group] : 'on';
   return s === 'off' ? false : s === 'reach' ? reg === CA_REG : true;
 }
+/* the Pax switches from the document's data: only pax.<key> === true is on, anything else is off */
+export function paxOf(data) {
+  const p = data && typeof data === 'object' && data.pax && typeof data.pax === 'object' && !Array.isArray(data.pax) ? data.pax : null;
+  return Object.freeze(Object.fromEntries(Object.keys(PAX_SW).map(k => [k, !!p && has(p, k) && p[k] === true])));
+}
+/* whether a Pax switch lets its features run in a region: always in the Forbidden Reach, elsewhere only with it on. An
+   unknown switch is off everywhere. Its features need their part on too: ask paxOn */
+export function paxOpen(reg, sw, pax) {
+  if (!has(PAX_SW, sw)) return false;
+  return reg === CA_REG || (!!pax && typeof pax === 'object' && has(pax, sw) && pax[sw] === true);
+}
+/* whether a Pax feature of part `part` and switch `sw` runs in a region: the part is one the switch's features ship in,
+   the part is on there (caOn) and the switch lets it (paxOpen). The game's paxOn and the rules' answer the same */
+export function paxOn(reg, sw, part, parts, pax) {
+  return has(PAX_SW, sw) && PAX_SW[sw].parts.includes(part) && caOn(reg, part, parts) && paxOpen(reg, sw, pax);
+}
 
 /* the switches, read at most every 30 seconds by an instance: a switch turned on reaches the server within that. They
    are the real world's, so they are read from (default) whoever calls (functions/db.js): given the Forbidden Reach's
@@ -144,7 +192,7 @@ let kept = null;
 async function switches(db, now) {
   if (kept && now - kept.at < TTL) return kept;
   const s = await (dbName(db) === DEFAULT_DB ? db : defaultDb()).doc(CA_DOC).get(), d = s.exists ? s.data() : null;
-  kept = { at: now, parts: caPartsOf(d), lv: caLvOf(d), since: caSinceOf(d) };
+  kept = { at: now, parts: caPartsOf(d), lv: caLvOf(d), pax: paxOf(d), since: caSinceOf(d) };
   return kept;
 }
 export async function caParts(db, now = Date.now()) { return (await switches(db, now)).parts; }
@@ -153,6 +201,8 @@ export async function caSince(db, now = Date.now()) { return (await switches(db,
 /* the levers, from the same read of the same document as the switches (default's, whoever calls: the Reach's copy is
    for its pages) */
 export async function caLevers(db, now = Date.now()) { return (await switches(db, now)).lv; }
+/* the Pax switches, from the same read of the same document (#931) */
+export async function caPax(db, now = Date.now()) { return (await switches(db, now)).pax; }
 /* for the tests: forget the switches read */
 export function caForget() { kept = null; }
 
@@ -166,6 +216,14 @@ export async function caGate(db, reg, part) {
 export async function caLever(db, reg, group) {
   if (!has(CA_GROUPS, group)) throw new HttpsError('internal', 'Unknown feature group.', { code: 'ca_group' });
   if (!caLvOpen(reg, group, await caLevers(db))) throw new HttpsError('failed-precondition', 'That is switched off for now.', { code: 'ca_lever', group });
+}
+/* refuses unless a Pax feature of part `part` and switch `sw` runs in the region (#931): pax_off while its switch is off
+   outside the Forbidden Reach, ca_off while its part is */
+export async function paxGate(db, reg, sw, part) {
+  if (!has(PAX_SW, sw) || !PAX_SW[sw].parts.includes(part)) throw new HttpsError('internal', 'Unknown Pax switch.', { code: 'pax_sw' });
+  if (reg === CA_REG) return; /* always open there: no switch to read */
+  await caGate(db, reg, part);
+  if (!paxOpen(reg, sw, await caPax(db))) throw new HttpsError('failed-precondition', 'That is not open yet.', { code: 'pax_off', sw });
 }
 
 /* A nation's save (functions/civic.js, settleSave): a field the update adds to the record (CA_FIELDS) is saved only where
@@ -211,15 +269,16 @@ export async function caRegionOf(db, auth) {
 }
 
 /* every callable, before it dispatches: an op of the update is refused (ca_off) outside the Forbidden Reach while its
-   part is off, and an op of a feature group (ca_lever) where its lever is off. Any other op returns at once, having read
-   nothing */
-export const caGateOpFor = (partOf, groupOf) => async function caGateOp(db, auth, op) {
+   part is off, an op of a feature group (ca_lever) where its lever is off, and an op of a Pax feature (pax_off) outside
+   the Forbidden Reach while its Pax switch is off. Any other op returns at once, having read nothing */
+export const caGateOpFor = (partOf, groupOf, paxOfOp = () => '') => async function caGateOp(db, auth, op) {
   const part = partOf(op);
   if (!part) return;
-  const reg = await caRegionOf(db, auth), group = groupOf(op);
+  const reg = await caRegionOf(db, auth), group = groupOf(op), sw = paxOfOp(op);
   await caGate(db, reg, part);
   if (group) await caLever(db, reg, group);
+  if (sw) await paxGate(db, reg, sw, part);
 };
-/* built from the registries above; caGateOpFor lets a test run the same steps with an op of its own, before a group
-   registers one (test/ca-dark.test.mjs) */
-export const caGateOp = caGateOpFor(caPartOf, caGroupOf);
+/* built from the registries above; caGateOpFor lets a test run the same steps with an op of its own, before a group or
+   a Pax switch registers one (test/ca-dark.test.mjs, test/pax-gate.test.mjs) */
+export const caGateOp = caGateOpFor(caPartOf, caGroupOf, caPaxOf);

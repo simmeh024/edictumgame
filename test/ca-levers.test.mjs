@@ -154,7 +154,7 @@ test('an op of a switched-off group is refused before it dispatches: the part’
   for (const op of ['save', 'caLv', 'caLvSet', 'caLvSync', 'battle']) await gate(db, PLAYER, op);
   assert.equal(db.reads, 0);
   /* the callables' gate is built the same way from the registries, and every op a group registers is refused off */
-  assert.match(read('functions/ca-gate.js'), /export const caGateOp = caGateOpFor\(caPartOf, caGroupOf\);/);
+  assert.match(read('functions/ca-gate.js'), /export const caGateOp = caGateOpFor\(caPartOf, caGroupOf, caPaxOf\);/, 'the levers, and the Pax switches after them (#931)');
   for (const [g, x] of Object.entries(SV.CA_GROUPS)) for (const op of x.ops) {
     SV.caForget();
     await assert.rejects(SV.caGateOp(fakeDb({ lv: { [g]: 'off' } }), TESTER, op), e => code(e) === 'ca_lever', op);
@@ -215,7 +215,7 @@ test('the admin ops: the console’s, after its admin check, outside the update�
 
 test('Admin › Forbidden Reach: the feature switches, below the part switches, three states a group, a change asked first', async () => {
   /* the hook in the switches' own section */
-  assert.match(BLOCK, /<\/details><\/section>`\+\(typeof caLvSection==='function'\?caLvSection\(\):''\);/);
+  assert.match(BLOCK, /<\/details><\/section>`\+\(typeof paxAdmSection==='function'\?paxAdmSection\(\):''\)\+\(typeof caLvSection==='function'\?caLvSection\(\):''\);/, 'below the part switches and the Pax switches (#931)');
   const c = game();
   assert.doesNotMatch(c.X.caAdmSection(), /clv/, 'nothing without the section');
   /* the lazy page, with what the game lends it */

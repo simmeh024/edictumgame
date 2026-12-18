@@ -107,6 +107,8 @@ Operation Initium Maxima, idea 10 (11 December 2026). Each listener the game kee
 | relations.queue | relations | One relation's queue | while it is shown | when it is no longer shown |
 | reach.role | reach | The player's Forbidden Reach role | role | never |
 | ca.config | ca | One Citadel Ares part's numbers players may see, as an admin changed them (caCfg/<part>, docs/ca-config.md) | while the part is on here (caHere): the Forbidden Reach, or a real region once its switch is on | when the part is off here again |
+| ca.bases | ca | The nation's own military bases (caForces/<uid>/bas, docs/ca-bases.md) | while Citadel Ares 1 is on here (caHere('ca1')), once the nation is loaded | when ca1 is off here again, or another nation or region is loaded |
+| ca.base-map | ca | Every base of the region, from each nation's public summary (caPublic where reg is the region's, docs/ca-bases.md) | while Citadel Ares 1 is on here (caHere('ca1')), once the nation is loaded | when ca1 is off here again, or another nation or region is loaded |
 | reach.grants | reach | Tester tools' grants to a test nation (the Reach alone) | load, in a test session | account |
 | letters.inbox | letters | Letters to the player (src/shim.js) | engage, plus 1.5 s | account |
 | letters.seen | letters | Read receipts (src/shim.js) | the read-receipts setting | when the setting is switched off |

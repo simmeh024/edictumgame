@@ -37,7 +37,9 @@ const written = await Promise.all([
 check('the test lines are written', written.every(x => x === 200), JSON.stringify(written));
 
 const openChat = async p => { if (!(await p.$('#rgc-dock:not([hidden])'))) await p.click('.rgc-btn'); await p.waitForSelector('#rgc-dock:not([hidden])'); };
-const css = (p, sel, prop) => p.$eval(sel, (el, prop) => getComputedStyle(el)[prop], prop).catch(() => '');
+/* a style read in one go, in the page: $eval finds the element first and reads it in a second step, and the chat list
+   may be drawn again in between, which leaves the element found out of the page, its styles all empty */
+const css = (p, sel, prop) => p.evaluate(([sel, prop]) => { const el = document.querySelector(sel); return el ? getComputedStyle(el)[prop] : ''; }, [sel, prop]).catch(() => '');
 await openChat(C);
 check('the chat opens with its lines', await until(async () => /Lovely, I will send you an offer/.test(await text(C, '#rgc-list')), 20000));
 
@@ -47,13 +49,17 @@ const bun = '#rgc-list .rgc-bun.rgc-bun-found';
 const alone = () => C.$$eval('#rgc-list .rgc-l.rgc-sys:not(.rgc-bun)', (l, N) => l.filter(li => N.some(nm => li.textContent.includes(nm + ' has been founded'))).length, NEW);
 check('four new nations in a row are one line that names them', /4 new nations: Vellmora, Ostrakia, Brindlemark and Saltmere/.test(await text(C, bun)) && (await alone()) === 0, await text(C, '#rgc-list'));
 check('it offers to welcome them all, and to show them', /Welcome all/.test(await text(C, bun + ' [data-rgc="welcome-all"]')) && (await C.getAttribute(bun + ' [data-rgc="bun"]', 'aria-expanded')) === 'false' && /Show all 4/.test(await text(C, bun + ' [data-rgc="bun"]')));
-const slim = await C.$eval(bun, li => { const s = getComputedStyle(li); return { d: s.display, b: s.borderTopWidth, f: li.querySelectorAll('.rgc-bfl .mflag').length }; }).catch(e => ({ err: String(e.message || e).slice(0, 200) }));
-check('it is a slim row: the flags beside the words, no card around it', slim.d === 'grid' && slim.b === '0px' && slim.f === 3, JSON.stringify(slim));
+const slimOf = () => C.evaluate(sel => { const li = document.querySelector(sel); if (!li) return { d: 'none found' }; const s = getComputedStyle(li); return { d: s.display, b: s.borderTopWidth, f: li.querySelectorAll('.rgc-bfl .mflag').length }; }, bun).catch(e => ({ err: String(e.message || e).slice(0, 200) }));
+let slim = {};
+check('it is a slim row: the flags beside the words, no card around it', await until(async () => { slim = await slimOf(); return slim.d === 'grid' && slim.b === '0px' && slim.f === 3; }, 5000), JSON.stringify(slim));
 await C.locator('#rgc-dock').screenshot({ path: OUT + '/chat-look-region.png' });
 await C.click(bun + ' [data-rgc="bun"]');
 check('Show all opens the four, set in under it', await until(async () => (await C.$$('#rgc-list .rgc-l.rgc-sys.rgc-bin')).length === 4) && (await C.getAttribute(bun + ' [data-rgc="bun"]', 'aria-expanded')) === 'true');
 const one = '#rgc-list .rgc-l.rgc-sys.rgc-bin.rgc-cmp';
-check('each is a slim row too, its kind kept for screen readers', (await css(C, one, 'display')) === 'grid' && (await C.$eval(one + ' .rgc-sh > span', el => el.getBoundingClientRect().width)) <= 1 && /Vellmora has been founded/.test(await text(C, one + ' .rgc-sx')));
+const oneOf = () => C.evaluate(sel => { const li = document.querySelector(sel), sh = li && li.querySelector('.rgc-sh > span'), sx = li && li.querySelector('.rgc-sx');
+  return li ? { d: getComputedStyle(li).display, w: sh ? sh.getBoundingClientRect().width : -1, x: sx ? sx.textContent : '' } : { d: 'none found' }; }, one).catch(e => ({ err: String(e.message || e).slice(0, 200) }));
+let oneRow = {};
+check('each is a slim row too, its kind kept for screen readers', await until(async () => { oneRow = await oneOf(); return oneRow.d === 'grid' && oneRow.w >= 0 && oneRow.w <= 1 && /Vellmora has been founded/.test(oneRow.x); }, 5000), JSON.stringify(oneRow));
 await C.locator('#rgc-dock').screenshot({ path: OUT + '/chat-look-unfolded.png' });
 await C.click(bun + ' [data-rgc="bun"]');
 check('Hide folds them again, the focus kept on the button', await until(async () => (await C.$$('#rgc-list .rgc-bin')).length === 0) && await C.evaluate(() => document.activeElement?.dataset?.rgc === 'bun'));
@@ -63,7 +69,7 @@ check('Welcome all writes one welcome to the four in the box, not sent', await u
 await C.fill('#rgc-x', '');
 
 /* ── 2. your own line, plain names, times and days ── */
-const mine = await C.$$eval('#rgc-list .rgc-l.me:not(.rgc-sys)', l => l.map(li => ({ you: li.querySelector('.rgc-you')?.textContent || '', nm: li.querySelector('.rgc-nm')?.textContent || '', bg: getComputedStyle(li).backgroundColor, sh: getComputedStyle(li).boxShadow })));
+const mine = await C.evaluate(() => [...document.querySelectorAll('#rgc-list .rgc-l.me:not(.rgc-sys)')].map(li => ({ you: li.querySelector('.rgc-you')?.textContent || '', nm: li.querySelector('.rgc-nm')?.textContent || '', bg: getComputedStyle(li).backgroundColor, sh: getComputedStyle(li).boxShadow })));
 check('your own line keeps your name and wears a You, with a tint and an edge', mine.length >= 2 && mine.every(m => m.you === 'You' && m.nm === 'Quillmark' && m.bg !== 'rgba(0, 0, 0, 0)' && /inset/.test(m.sh)), JSON.stringify(mine));
 check('another nation’s line has no You', !(await C.$('#rgc-list .rgc-l:not(.me) .rgc-you')));
 const nm = `#rgc-list button.rgc-nm[data-act="visit"][data-id="${uidB}"]`;
