@@ -483,11 +483,11 @@ function shell(){
   return `<div class="layout${navCls()}"><button type="button" class="skip-link" data-act="nav-skip">Skip to content</button>
   <aside class="side">
     <div class="side-top">
-      <div class="brand-row"><div class="brand"><span class="wordmark">Edictum</span><span class="brand-sub">Region of ${REGION}</span></div><div class="brand-actions">${OBS?'':bellFirst(now)}${uxSearchButton()}${rgcButton()}</div></div>
-      ${OBS?obsWho():`<div class="side-who"><button class="side-nation" data-act="go" data-v="nation" aria-label="Your nation: ${esc(fullName(n))}">
-        <span class="side-flag">${flagSVG(n.flag,'Flag of '+n.name)}</span>
-        <span class="side-name"><span class="side-pre">The ${esc(n.pretitle)} of</span><span class="side-nm">${esc(n.name)}</span>${czSide(n)}</span>
-      </button>${S.isOwner&&S.mode!=='local'?'<a class="adm-pill" href="#admin" data-act="admin-open" title="Open the admin portal">Admin</a>':S.isMod&&S.mode!=='local'?'<a class="adm-pill mod" href="#admin-reports" data-act="admin-open" title="Open the moderator portal">Mod</a>':S.isAmb&&S.mode!=='local'&&!PV?'<a class="adm-pill amb" href="#mentors" data-act="go" data-v="mentors" title="Open the Mentor Desk">Ambassador</a>':typeof isMentorId==='function'&&S.mode!=='local'&&!PV&&isMentorId(myId())?'<a class="adm-pill mentor" href="#mentors" data-act="go" data-v="mentors" title="Open the Mentor Desk">Mentor</a>':''}</div>`}
+      <div class="brand-row"><div class="brand"><span class="wordmark">Edictum</span>${sideRegion()}</div><div class="brand-actions">${OBS?'':bellFirst(now)}${uxSearchButton()}${rgcButton()}</div></div>
+      ${OBS?obsWho():`<div class="side-who"><button class="side-nation" data-act="go" data-v="nation" aria-label="Your nation: ${esc(fullName(n))}"${snhDesc(n)}>
+        ${sideFlag(n,nar)}
+        <span class="side-name"><span class="side-pre">The ${esc(n.pretitle)} of</span><span class="side-nm">${esc(n.name)}</span></span>${snhMotto(n)}
+      </button>${S.isOwner&&S.mode!=='local'?'<a class="adm-pill" href="#admin" data-act="admin-open" title="Open the admin portal">Admin</a>':S.isMod&&S.mode!=='local'?'<a class="adm-pill mod" href="#admin-reports" data-act="admin-open" title="Open the moderator portal">Mod</a>':S.isAmb&&S.mode!=='local'&&!PV?'<a class="adm-pill amb" href="#mentors" data-act="go" data-v="mentors" title="Open the Mentor Desk">Ambassador</a>':typeof isMentorId==='function'&&S.mode!=='local'&&!PV&&isMentorId(myId())?'<a class="adm-pill mentor" href="#mentors" data-act="go" data-v="mentors" title="Open the Mentor Desk">Mentor</a>':''}${snhMenuBtn()}${czSide(n)}${snhStamps(n,now)}</div>`}
     </div>
     ${navSide(nar,nav)}
   </aside>${nar?navTabs(nb):''}
