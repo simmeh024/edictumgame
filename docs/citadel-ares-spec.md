@@ -107,6 +107,17 @@ Branch: artillery (#874).
 | II | Light howitzer (`lightHowitzer`) | — | Anti-tank gun (`antiTankGun`) |
 | III | Rocket artillery (`rocketArtillery`) | Self-propelled howitzer (`spHowitzer`) | Anti-aircraft gun (`antiAircraftGun`) |
 
+### Designs and the tier I blueprints
+
+A nation's design of a model is one small record, written by the server alone (#796): its design office, tier and
+model, its 6 section levels and its mark. The sections are 5 combat sections and self-defence, each from 0 (as drawn)
+to 5 (gold). The mark starts at Mk 1 and rises by one with every level bought, to Mk 31 with every section at gold;
+units keep the mark they were built at (idea 129).
+
+Every nation holds, from the start, the tier I models of the Small Arms Design Office and the Tank Design Office as
+blueprints at Mk 1: the Bolt-action rifle and the Landship. So units can be slotted before the Design Bureau opens,
+and the tutorial becomes the first upgrade (idea 438).
+
 ## 3. Readiness grades
 
 Each division has its own readiness (#802). A battle costs one point, and points come back one at a time at the speed
@@ -201,7 +212,43 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `strength.exp` | The experience factor of each band: Green, Trained, Veteran, Elite, Legendary | 1, 1.05, 1.1, 1.2, 1.3 times | #791 |
 | `strength.morale` | Morale's factor at a base with morale 0 and at one with morale 100 | 0.85, 1.1 times | #791 |
 
-## 7. Signed off
+## 7. The balance simulation
+
+1,000 battles between the typical nations below, fought with the battle formula, and the tier ladder of every
+branch (#795, ideas 112, 320 and 463; `functions/ca-balance.js`). The same seed fights the same battles wherever it
+runs (seed 795). It runs in CI with stand-in numbers (`node tools/ca-balance.mjs --check`), because the game's own battle
+numbers are set in the portal and are not in this repository: CI catches a change to the formula that breaks a
+promise. The portal runs it on the game's own numbers whenever one is saved, and refuses a set that breaks a promise.
+The tools read the thresholds here from `specData().balance`. Losses come with the resolver: #837 adds them.
+
+**The typical nations** are the economy sheet's five sizes (figures of 2026-12-14). Each has the army today's game
+gives its median people at middle settings (military and science at 50, the budget in equal shares, no laws and no drills),
+and brings one division as Muster Day deals it (section 1), at a tier from I to X. Some battles add artillery and
+planes, and one in ten is fought at sea.
+
+| Size | People | Brigades today |
+| --- | ---: | ---: |
+| **Young** | 16.9M | 48 |
+| **Growing** | 32.7M | 67 |
+| **Established** | 68.3M | 97 |
+| **Large** | 132.5M | 135 |
+| **Leading** | 370.9M | 226 |
+
+**Its promises.** Each battle, and each step of the ladder, keeps every one:
+
+1. Every battle’s odds stay between the lowest and the highest chance (`battle.odds.min`, `battle.odds.max`).
+2. No battalion’s forces (experience × morale × role) go above the forces cap.
+3. No model’s rating goes above its tier’s, raised by the sections’ cap.
+4. No battalion’s slowdowns together go below the floor (`battle.slow.floor`).
+5. No bucket gives more than its cap, a bucket piled above its cap gives exactly the cap, and only the defender has ground.
+6. A side’s whole strength is never more than its battalions’ with every bucket full and, for the defender, on mountains.
+7. More units never lower a side’s odds.
+8. A higher tier never lowers a side’s odds.
+9. A fresh model of the next tier beats a fully upgraded model of the tier below, one on one in equal numbers on open ground, in every branch, attacking or defending (the tier promise, idea 464).
+10. A fresh model of the next tier wins 55% to 80% of the time, one on one in equal numbers on open ground, against a fresh model of the tier below.
+
+## 8. Signed off
 
 - [x] The Muster Day formula, section 1 (the owner, 18 December 2026).
 - [x] The names of the tier I–III models, section 2 (the owner, 18 December 2026).
+- [ ] The balance promises and the typical nations, section 7 (#795).

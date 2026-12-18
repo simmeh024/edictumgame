@@ -61,6 +61,8 @@ jobs:
         run: npm run test:market && npm run test:market-firestore
       - name: Currency, tutorial rewards and cached content
         run: npm run test:fx
+      - name: Citadel Ares balance simulation, 1,000 battles with the stand-in numbers
+        run: node tools/ca-balance.mjs --check
       - name: The rules, and the daily currency job on the emulator
         run: npm run test:rules
       - name: The referee on the emulators

@@ -17,8 +17,8 @@ database.
 | `caForces/{uid}/{kind}/{id}` | the rest of its forces, one collection per kind | that nation alone | the server |
 | `caPublic/{uid}` | the public summary: `{v, t, reg, bases, title?}` | anyone | the server |
 
-- **The kinds.** Each kind's collection is listed in `FORCE_KINDS`: `des` (designs), `mar` (marches) and `bas`
-  (military bases, `docs/ca-bases.md`, #797) today.
+- **The kinds.** Each kind's collection is listed in `FORCE_KINDS`: `des` (designs: the record is in
+  `docs/ca-designs.md`), `mar` (marches) and `bas` (military bases, `docs/ca-bases.md`, #797) today.
   - The Defence Plan, charges, decoys and side rooms (idea 433) get their own kinds as their parts come.
   - The rule covers every collection under `caForces/{uid}`, so a new kind needs no new rule.
   - A kind is added, never renamed.
