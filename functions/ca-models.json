@@ -1,0 +1,64 @@
+{
+  "about": [
+    "The models of Operation Citadel Ares, tiers I to III, as the owner signed them off on 18 December 2026 (#787,",
+    "docs/citadel-ares-spec.md section 2). Each design office (workshop) builds one branch of the battle formula",
+    "(functions/ca-battle.js BRANCHES). Tier I has one model, the tutorial's; tier II two, offensive and defensive; tier III",
+    "three, offensive, balanced and defensive (design idea 216). The id is the catalogue's, kept for good once a nation",
+    "holds a design of it; the name is the default a nation sees, and a nation may rename its own models (#867).",
+    "Later tiers are added here as their waves ship (part 7). The server and the specification read this file, and the",
+    "game will with the Design Bureau (#812); nothing types a model's name a second time."
+  ],
+  "workshops": {
+    "arms": {
+      "name": "Small Arms Design Office",
+      "branch": "infantry",
+      "issue": 812,
+      "tiers": [
+        [{ "id": "boltRifle", "name": "Bolt-action rifle", "role": "balanced" }],
+        [
+          { "id": "subMachineGun", "name": "Submachine gun", "role": "offensive" },
+          { "id": "lightMachineGun", "name": "Light machine gun", "role": "defensive" }
+        ],
+        [
+          { "id": "assaultRifle", "name": "Assault rifle", "role": "offensive" },
+          { "id": "semiAutoRifle", "name": "Semi-automatic rifle", "role": "balanced" },
+          { "id": "gpMachineGun", "name": "General-purpose machine gun", "role": "defensive" }
+        ]
+      ]
+    },
+    "tanks": {
+      "name": "Tank Design Office",
+      "branch": "tanks",
+      "issue": 812,
+      "tiers": [
+        [{ "id": "landship", "name": "Landship", "role": "balanced" }],
+        [
+          { "id": "cavalryTank", "name": "Cavalry tank", "role": "offensive" },
+          { "id": "infantryTank", "name": "Infantry tank", "role": "defensive" }
+        ],
+        [
+          { "id": "assaultGun", "name": "Assault gun", "role": "offensive" },
+          { "id": "mediumTank", "name": "Medium tank", "role": "balanced" },
+          { "id": "tankDestroyer", "name": "Tank destroyer", "role": "defensive" }
+        ]
+      ]
+    },
+    "artillery": {
+      "name": "Artillery Design Office",
+      "branch": "artillery",
+      "issue": 874,
+      "tiers": [
+        [{ "id": "fieldGun", "name": "Field gun", "role": "balanced" }],
+        [
+          { "id": "lightHowitzer", "name": "Light howitzer", "role": "offensive" },
+          { "id": "antiTankGun", "name": "Anti-tank gun", "role": "defensive" }
+        ],
+        [
+          { "id": "rocketArtillery", "name": "Rocket artillery", "role": "offensive" },
+          { "id": "spHowitzer", "name": "Self-propelled howitzer", "role": "balanced" },
+          { "id": "antiAircraftGun", "name": "Anti-aircraft gun", "role": "defensive" }
+        ]
+      ]
+    }
+  }
+}

@@ -29,6 +29,7 @@ import { CA_PARTS } from './ca-gate.js';
 import { defaultDb, frDb } from './db.js';
 import { ENTRIES, HASH, checkSchema, valueError, effective, pubParts, pubDoc } from './ca-config-core.js';
 import { cfgFrom as battleCfg, cfgProblems as battleProblems } from './ca-battle.js';
+import { musterCfg, musterProblems } from './ca-muster.js';
 import SCHEMA from './ca-config.json' with { type: 'json' };
 
 export const CFG_SRV = 'caCfgSrv/all', CFG_VER = 'caCfgVer', CFG_LOG = 'caCfgLog', CFG_PUB = 'caCfg';
@@ -140,9 +141,10 @@ async function pageOf(now) {
 /* the admin's changes: {base, set: {key: value, or null to go back to the default}, note}. base is the version the page
    showed; if the numbers moved on since, nothing is written and the page fetches them again */
 /* checks across numbers, beyond each one's range: a module whose numbers must hang together says, in words, what a whole
-   set gets wrong (the battle formula's tier promise, functions/ca-battle.js). A save is refused for a problem it would
-   make; one the stored numbers already had (a deploy changed an entry) does not stop an unrelated change. */
-const SET_CHECKS = [vals => battleProblems(battleCfg(k => vals[k]).cfg)];
+   set gets wrong (the battle formula's tier promise, functions/ca-battle.js; Muster Day's strength and readiness,
+   functions/ca-muster.js). A save is refused for a problem it would make; one the stored numbers already had (a deploy
+   changed an entry) does not stop an unrelated change. */
+const SET_CHECKS = [vals => battleProblems(battleCfg(k => vals[k]).cfg), vals => musterProblems(musterCfg(k => vals[k]).cfg)];
 const setProblems = vals => SET_CHECKS.flatMap(f => f(vals));
 
 async function setValues(actor, d, now) {
