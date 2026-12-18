@@ -361,7 +361,10 @@ function rgcHead(){
   if(s)s.textContent=n>1?`${n} nations online now`:n===1?'Only you are online just now':`Talk with the nations of ${rgcIn()}`;
 }
 const rgcDay=t=>{const d=new Date(t);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();};
-function rgcDayWords(t){const now=Date.now();if(rgcDay(t)===rgcDay(now))return 'Today';if(rgcDay(t)===rgcDay(now-DAY))return 'Yesterday';return fmtDate(t);}
+function rgcDayWords(t){const now=Date.now();if(rgcDay(t)===rgcDay(now))return 'Today';if(rgcDay(t)===rgcDay(now-DAY))return 'Yesterday';
+  /* within the week, the day's name (Monday); older, the date (2026-12-18) */
+  if(now-t<6*DAY)try{return new Intl.DateTimeFormat(uiLang()==='fr'?'fr-FR':'en-GB',{weekday:'long'}).format(new Date(t));}catch(e){}
+  return fmtDate(t);}
 function rgcAsk(m,nm,mine){
   if(RGC.ask.k==='wlb')return `<div class="rgc-ask">${wlbPicker(m.a,nm,'rgc')}</div>`;
   if(RGC.ask.k==='mute'){const q=RGC.ask,i=esc(m.id);
@@ -523,13 +526,20 @@ function rgcPaint(){
     h=tab==='ally'?`<li class="rgc-intro">Only the members of ${esc(A?A.name:'your alliance')} read this channel.${hidTxt}</li>`
       :W?`<li class="rgc-intro">${esc(W.tx().intro)}${hidTxt}</li>`
       :`<li class="rgc-intro">Everyone in ${esc(rgcIn())} can read this chat. Be kind. Type @ to mention a nation; a line’s menu answers it, reacts to it, reports it or blocks its nation. Words between [[ and ]] are written in your nation’s own script.${hidTxt}</li>`;
-    let prev=null,day='',fresh=false;
+    let prev=null,day='',fresh=false,bun=[];
+    /* notices of one kind in a row (a new nation, the Games, a premiere, a call for partners) gather, and three or more
+       fold into one line that opens (rgcBunKey, rgcBunHTML: the chat's look, 2026-12-18) */
+    const bk=m=>typeof rgcBunKey==='function'?rgcBunKey(m):'',flush=()=>{if(bun.length)h+=typeof rgcBunHTML==='function'?rgcBunHTML(bun):bun.map(o=>o.h).join('');bun=[];};
     for(const m of vis){
-      const k=rgcDay(m.t);if(k!==day){day=k;h+=`<li class="rgc-day" role="separator"><span>${esc(rgcDayWords(m.t))}</span></li>`;prev=null;}
-      if(tab!=='ally'&&!fresh&&C.mark&&m.t>C.mark&&m.t<=C.markTop&&m.a!==me){fresh=true;h+='<li class="rgc-new" role="separator"><span>New</span></li>';prev=null;}
-      h+=rgcLine(m,!!prev&&prev.a===m.a&&!prev.tm===!m.tm&&!prev.sys&&!m.sys&&!m.r&&m.t-prev.t<RGC_RUN,by,me,mod,memo);prev=m;
+      const k=rgcDay(m.t);if(k!==day){flush();day=k;h+=`<li class="rgc-day" role="separator"><span>${esc(rgcDayWords(m.t))}</span></li>`;prev=null;}
+      if(tab!=='ally'&&!fresh&&C.mark&&m.t>C.mark&&m.t<=C.markTop&&m.a!==me){flush();fresh=true;h+='<li class="rgc-new" role="separator"><span>New</span></li>';prev=null;}
+      const lh=rgcLine(m,!!prev&&prev.a===m.a&&!prev.tm===!m.tm&&!prev.sys&&!m.sys&&!m.r&&m.t-prev.t<RGC_RUN,by,me,mod,memo),b=bk(m);prev=m;
+      if(b&&bun.length&&bun[0].k!==b)flush();
+      if(b)bun.push({k:b,m,h:lh});else{flush();h+=lh;}
     }
-    if(tab!=='ally')for(const p of C.pend)h+=`<li class="rgc-l me pend"><div class="rgc-xw">${p.cd?rgcCardHTML(rgcCardOf(p.cd),p,S.nation?S.nation.name:''):p.im?`<div class="rgc-xc">${p.x?`<p class="rgc-x">${esc(p.x)}</p>`:''}${rgcPicHTML(p.im,'',S.nation?S.nation.name:'')}</div>`:p.gf?`<div class="rgc-xc">${p.x?`<p class="rgc-x">${esc(p.x)}</p>`:''}${gifHTML(p.gf)}</div>`:`<p class="rgc-x">${esc(p.x)}</p>`}<span class="rgc-wait">Sending…</span></div></li>`;
+    flush();
+    /* a line on its way: a small clock, and the words for a screen reader */
+    if(tab!=='ally')for(const p of C.pend)h+=`<li class="rgc-l me pend" data-pend="${Number(p.t)||0}"><div class="rgc-xw">${p.cd?rgcCardHTML(rgcCardOf(p.cd),p,S.nation?S.nation.name:''):p.im?`<div class="rgc-xc">${p.x?`<p class="rgc-x">${esc(p.x)}</p>`:''}${rgcPicHTML(p.im,'',S.nation?S.nation.name:'')}</div>`:p.gf?`<div class="rgc-xc">${p.x?`<p class="rgc-x">${esc(p.x)}</p>`:''}${gifHTML(p.gf)}</div>`:`<p class="rgc-x">${esc(p.x)}</p>`}<span class="rgc-wait" title="Sending…"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.7V8l2.2 1.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="u-sr">Sending…</span></span></div></li>`;
     const err=tab==='ally'?(AL.chat&&AL.chat.err)||'':C.err;
     /* the lines each game draws (the Games, the festive season) are not talk: with only those, the chat still asks for a hello */
     if(!vis0.length&&(tab==='ally'||!C.pend.length))h+=`<li class="rgc-empty">${err?esc(err):tab==='ally'?'No messages yet. Say hello to your allies.':C.ready?(W?esc(W.tx().empty):`No lines yet. Say hello to ${esc(rgcIn())}.`):'Opening the chat…'}</li>`;

@@ -443,3 +443,48 @@ region in the world chat), named as saved. `/help` and an unknown command show w
 server (functions/gifs.js, gifFind, cached) and sends the chosen GIF at once with the words in the box; rcPost and alPost
 keep it as `gf {id, w, h}`, only if the server showed it to the writer. An admin sets the GIPHY key on Admin portal ›
 Region chats. Everything else: [docs/gifs.md](gifs.md).
+
+## Look and feel (18 Dec 2026)
+
+The owner's picks 1, 2, 5, 6, 7, 11, 12, 16, 17, 18 and 19 of 23 ideas. The code is in
+`game/parts/js/2026-12-18-chat-look.js` and `game/parts/css/2026-12-18-chat-look.css`, plus the folding in `rgcPaint`
+and the weekday names in `rgcDayWords` (0900).
+
+- **Your own lines** have a faint tint and an edge on the right in the channel's colour. A small **You** follows your
+  name, and the name itself stays (the `rgcLine` wrapper; not on runs, staff lines or notices).
+- **Names** are plain bold words. They are underlined on hover and on keyboard focus, and still open the nation's page.
+- **Times** within the hour read "now" or "N min", refreshed every 30 s while the drawer is open. Older lines show the
+  clock time as before, and the full date and time stay in the tooltip. A day divider in the last week names the weekday
+  ("Monday"). Today and Yesterday are unchanged.
+- **Notices as slim rows** (`rgc-cmp`): a new nation, the Games, a premiere, a call for partners and the festive line
+  are one row each, with the flag or icon, the sentence, the time, the menu and a small button. The kind of notice stays
+  for screen readers, and is shown for a call for partners, whose words do not say it. Staff broadcasts (`all`, `wac`,
+  `ct`, `mile`) stay cards.
+- **Folding** (`rgcBunKey`, `rgcBunHTML`): three or more notices of one kind in a row fold into one line, for example
+  "4 new nations: A, B, C and D", with **Welcome all** (or **Welcome N** for those still to welcome) and **Show all N**
+  / **Hide**. A day divider or the New marker breaks a run. The reader's own new-nation line never folds, because its
+  Say hello waits there. A fold holding the line a link or the bell points to opens by itself. Welcome all writes one
+  welcome naming them all into the box; it is not sent.
+- **Channel colours** (`data-ch` on the drawer) on the open tab's rule, the writing box's edge and Send: Region uses the
+  game's accent, World blue, Français red with a tricolour tab rule, the Council gold, Ambassadors and Mentors blue, and
+  an alliance its banner colour. A dark or mid banner colour is darkened until white words reach 4.5:1 on Send, and a
+  light one takes dark words. Each colour has a dark-theme variant.
+- **The head** (`data-motif`): the Region tab draws a faint landscape along the foot of the header, read from the
+  region's geography: dunes where it is dry, peaks where it is high, isles, forest, or hills otherwise. The home region
+  also shows its banner and motto as its Assembly voted them (`asmIdent`). World draws a globe, Français a tricolour
+  band, and an alliance its banner and a band in its colour.
+- **Sending**: a line on its way shows a small clock (with "Sending…" for screen readers). Back from the server it
+  shows a tick that fades. A refused line shakes the writing box and turns its edge red, with the reason under it as
+  before; typing clears the red edge.
+- **Motion**: new lines from others slide in (about 240 ms), never on a first look, a tab switch or when the drawer
+  opens. With reduced motion nothing slides, shakes or pulses.
+- **Sound**: Settings › Sound has **A quiet chat wakes up** (`SND.k.chat`, off until chosen, with Hear it). It plays a
+  soft note when another nation writes in your region chat after ten minutes or more without a line. It plays at most
+  once a minute, not for the lines a chat brings when it connects, and not on top of the mention chime, which is its own
+  setting ("A mention in the chat").
+- **A quiet chat**: when a channel's newest line is three hours old or more, or it has none, a panel says how long it
+  has been quiet and offers three first lines. Choosing one fills the writing box; nothing is sent. The empty chat's own
+  words ("No lines yet. Say hello to …") stay. The panel does not show where the player cannot write.
+
+Tests: `test/chat-look.test.mjs` (in `test:fx`) and `test/chat-look-e2e.mjs` (`npm run test:chat-look`, CI suite "Chat
+look and feel"), with screenshots `chat-look-*.png`.
