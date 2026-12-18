@@ -186,9 +186,10 @@ test('the server gate: pax_off in a real region while the switch is off, ca_off 
     SV.caForget(); db.sw = on([p], []);
     await assert.rejects(SV.paxGate(db, 'meridian', s, p), e => code(e) === 'pax_off' && e.code === 'failed-precondition' && e.details.sw === s, `pax.${s} (${p}) refused while its switch is off`);
     await assert.rejects(SV.paxGate(db, '', s, p), e => code(e) === 'pax_off', 'and with no region');
+    SV.caForget();
     const r = db.reads;
     await SV.paxGate(db, 'forbidden', s, p);
-    assert.equal(db.reads, r, 'the Forbidden Reach reads no switch');
+    assert.equal(db.reads, r, 'the Forbidden Reach reads no switch, even with none kept');
     SV.caForget(); db.sw = on([p], [s]);
     await SV.paxGate(db, 'terra', s, p);
     for (const o of SW.filter(o => o !== s && SV.PAX_SW[o].parts.includes(p))) await assert.rejects(SV.paxGate(db, 'terra', o, p), e => code(e) === 'pax_off', `pax.${o} still dark with pax.${s} on`);
@@ -313,7 +314,23 @@ test('the page holds back a Pax feature’s edicts, honours, pages and map layer
   assert.deepEqual([drew, busy, L.n], [1, 1, 1], 'drawn once its part and its switch are on');
 });
 
-test('every marker and every switch the game asks for is a registered pair; Pax files add map layers only through paxLayer', () => {
+/* the map's hook lists (0140-round-3.js): a Pax feature adds its layers through paxLayer and every other hook through
+   paxHook, written in the push itself. A file is a Pax feature's when it asks a Pax switch, carries a Pax marker or tag,
+   or asks a Pax part (pa1, pas, pa2, pal), so a file gated by its part alone, its switch forgotten, is held too */
+const HOOK_LAYERS = ['MAP_LAYERS', 'MFX_LAYERS'], HOOK_OTHER = ['MAP_TERR_COL', 'MAP_CONTROLS', 'MAP_LEGEND', 'MAP_PANEL_TOP', 'MAP_PANEL', 'MAP_CLICK', 'MAP_TIP', 'BATTLE_MODS', 'EXP_MODS'];
+const PAX_FILE_RX = /\bpax(?:Here|On|Open|View|Layer|Hook|Ach)\(|data-pax="|\bpax:\s*'|\bcaHere\('pa[a-z0-9]'|\bcaOn\([^,()]+,\s*'pa[a-z0-9]'|data-ca="pa[a-z0-9]"/;
+function hookProblems(name, text) {
+  if (!PAX_FILE_RX.test(text)) return [];
+  const out = [], rx = new RegExp('\\b(' + [...HOOK_LAYERS, ...HOOK_OTHER].join('|') + ')\\s*\\.\\s*(push|unshift|splice)\\(\\s*', 'g');
+  for (const m of text.matchAll(rx)) {
+    const want = HOOK_LAYERS.includes(m[1]) ? 'paxLayer(' : 'paxHook(', at = text.slice(m.index + m[0].length, m.index + m[0].length + want.length);
+    if (m[2] === 'splice' || at !== want) out.push(`${name}: ${m[1]}.${m[2]} takes ${want}…) in the ${m[2]} itself`);
+  }
+  for (const m of text.matchAll(new RegExp('\\b(' + [...HOOK_LAYERS, ...HOOK_OTHER].join('|') + ')\\s*\\[', 'g'))) out.push(`${name}: ${m[1]}[…] = …: add through push`);
+  return out;
+}
+
+test('every marker and every switch the game asks for is a registered pair; a Pax file adds every map hook through paxLayer or paxHook', () => {
   const ok = (s, p, where) => assert.ok(SW.includes(s) && SV.PAX_SW[s].parts.includes(p), `${where}: pax.${s} with part ${p}`);
   const marks = [...src.matchAll(/data-pax="([^"]*)"/g)];
   for (const m of marks) {
@@ -322,15 +339,43 @@ test('every marker and every switch the game asks for is a registered pair; Pax 
     assert.ok(cm, 'a Pax marker comes with its part, data-ca="<part>" data-pax="<switch>": ' + src.slice(m.index - 40, m.index + 30));
     ok(m[1], cm[1], 'marker');
   }
-  for (const re of [/\bpaxHere\('([^']*)',\s*'([^']*)'\)/g, /\bpaxOn\([^,()]+,\s*'([^']*)',\s*'([^']*)'/g, /\bpax(?:View|Layer|Ach)\('([^']*)',\s*'([^']*)'/g, /\bpax:'([^']*)',\s*ca:'([^']*)'/g])
+  for (const re of [/\bpaxHere\('([^']*)',\s*'([^']*)'\)/g, /\bpaxOn\([^,()]+,\s*'([^']*)',\s*'([^']*)'/g, /\bpax(?:View|Layer|Hook|Ach)\('([^']*)',\s*'([^']*)'/g, /\bpax:'([^']*)',\s*ca:'([^']*)'/g])
     for (const m of src.matchAll(re)) if (m[1] !== '<switch>') ok(m[1], m[2], m[0]);
-  /* a file of a Pax feature (it asks paxHere or carries a marker) adds map layers only through paxLayer */
-  const dir = new URL('../game/parts/js/', import.meta.url);
+  /* every part file: the gate's own two define the helpers and push no hook */
+  const dir = new URL('../game/parts/js/', import.meta.url), bad = [];
   for (const f of readdirSync(dir)) {
+    if (f === '2026-12-18-pax-gate.js' || f === '0190-regions-after-load.js') continue;
     const s = readFileSync(new URL(f, dir), 'utf8');
-    if (f === '2026-12-18-pax-gate.js' || !/\bpaxHere\(|data-pax="/.test(s)) continue;
-    for (const m of s.matchAll(/\b(MAP_LAYERS|MFX_LAYERS)\.push\(\s*([^\s(]*)/g)) assert.equal(m[2], 'paxLayer', `${f}: a Pax map layer goes through paxLayer`);
+    bad.push(...hookProblems(f, s));
   }
+  assert.deepEqual(bad, [], 'every map hook of a Pax file goes through paxLayer or paxHook');
+  assert.match(read('game/parts/js/0190-regions-after-load.js'), /^(?![\s\S]*\b(MAP_LAYERS|MFX_LAYERS|MAP_TIP|MAP_CLICK|MAP_LEGEND|MAP_PANEL)\.push\()/, 'the gate’s own file adds no hook');
+  /* the check itself, on made-up files */
+  const T = (body, head = "if(paxHere('appeals','pa1'))x();\n") => hookProblems('t.js', head + body);
+  assert.deepEqual(T("MAP_TIP.push(paxHook('appeals','pa1',c=>null));MAP_LAYERS.push(paxLayer('appeals','pa1',{draw(){}}));MFX_LAYERS.push( paxLayer('centres','pas',{draw(){}}));"), []);
+  for (const l of [...HOOK_LAYERS, ...HOOK_OTHER]) assert.equal(T(`${l}.push(c=>1);`).length, 1, 'an ungated ' + l);
+  assert.equal(T("MAP_LAYERS.push(paxHook('appeals','pa1',()=>1));").length, 1, 'a layer takes paxLayer');
+  assert.equal(T("MAP_TIP.push(paxLayer('appeals','pa1',{}));").length, 1, 'a hook takes paxHook');
+  assert.equal(T("MAP_LEGEND.unshift(()=>'x');MAP_PANEL.splice(0,0,paxHook('appeals','pa1',()=>''));MAP_CLICK[0]=()=>true;").length, 3, 'unshift, splice and an index');
+  assert.equal(T('MAP_TIP.push(c=>1);', "if(caHere('pa1'))x();\n").length, 1, 'a file gated by its Pax part alone is a Pax file');
+  assert.equal(T('MAP_TIP.push(c=>1);', '<div data-ca="pas">').length, 1, 'and one with a Pax part’s marker');
+  assert.deepEqual(T('MAP_TIP.push(c=>1);', "if(caHere('ca1'))x();\n"), [], 'a Citadel Ares file is held by its own checks');
+});
+
+/* computer nations replay their laws from NPC_EPOCH and keep them between visits (2026-12-12-npc-laws-kept.js): a Pax
+   edict in their pool would rewrite every computer nation's history when a switch changed, and differ between a pool kept
+   before and one made after. So their pool never holds one, in any region and whatever the switches say */
+test('computer nations never choose a Pax edict: their pool leaves it out, in every region and with every switch on', () => {
+  const part = read('game/parts/js/0120-migration.js'), ast = parse(part, { ecmaVersion: 'latest' });
+  const fn = ast.body.find(n => n.type === 'FunctionDeclaration' && n.id.name === 'npcPoolMake');
+  assert.ok(fn, 'the game makes the pool in npcPoolMake');
+  const code = part.slice(fn.start, fn.end);
+  assert.match(code, /ISSUES_RANDOM\.filter\(i=>!i\.pax&&regionIssueOk\(i\)&&/, 'the first thing it asks');
+  const plain = { id: 'plain', q: 'A question', o: [{ t: 'Yes', fx: '', e: { happy: 1 } }] }, pax = { ...plain, id: 'pax-try', pax: 'appeals', ca: 'pa1' };
+  const make = vm.runInNewContext(code + ';npcPoolMake', { ISSUES_RANDOM: [plain, pax], NPCS: [{ name: 'Vellmark', demonym: 'Vellish', capital: 'Oskar' }], NPC_FX_RX: /\{NB\}/, NPC_SKIP_RX: /geo\(/, reqText: () => '', regionIssueOk: () => true, RegExp });
+  assert.deepEqual(make().map(i => i.id), ['plain'], 'left out though the region lets it in (the Forbidden Reach, or every switch on)');
+  /* and the key the kept pool is filed under does not hold the switches: it does not need to */
+  assert.doesNotMatch(read('game/parts/js/2026-12-12-npc-laws-kept.js').match(/function npcKeyOf\(\)\{[^}]*\}/)[0], /pax|_ca|caLive/);
 });
 
 test('the page’s hooks are in place: every edict pool and check, every page drawn, and Admin › Forbidden Reach', () => {

@@ -5,16 +5,22 @@
    and its switch are both on. The switches come with the regions' status, like the part switches: no read of their own.
    For a builder of a Pax feature, besides paxHere(switch, part) and the markers data-ca="<part>" data-pax="<switch>":
      - an edict: give its ISSUES entry pax:'<switch>', ca:'<part>'. regionIssueOk and safeReq (below) keep it out of
-       every pool, chain and computer nation's laws where its feature is off;
+       every pool and chain where its feature is off. Computer nations never choose one (npcPoolMake, whose laws are
+       replayed from their first day);
      - an honour: achDef(…, paxAch('<switch>', '<part>', need?)). It is off (achOn) where its feature is off, so it is
        neither listed nor earned;
      - a page: paxView('<switch>', '<part>', '<view>'). Where its feature is off, the page draws the nation's page
        instead, also for an old link to it;
      - a map layer: MAP_LAYERS.push(paxLayer('<switch>', '<part>', {stage, kinds, draw})), and the same for MFX_LAYERS.
-       It draws nothing where its feature is off.
+       It draws nothing where its feature is off;
+     - any other map hook (MAP_TERR_COL, MAP_CONTROLS, MAP_LEGEND, MAP_PANEL_TOP, MAP_PANEL, MAP_CLICK, MAP_TIP,
+       BATTLE_MODS, EXP_MODS): MAP_TIP.push(paxHook('<switch>', '<part>', ctx => …)). It answers null where its feature
+       is off, which every hook list takes as nothing.
+   A file of a Pax feature adds every map hook through paxLayer or paxHook, written in the push itself:
+   test/pax-gate.test.mjs fails one that does not.
    The browser suite ca-dark walks a real region with the Pax parts on and every Pax switch off, and checks all of it. */
-/* the pages, map layers of Pax features, as registered */
-const PAX_VIEWS=Object.create(null),PAX_LAYERS=[];
+/* the pages, map layers and other map hooks of Pax features, as registered; each layer and hook counts the times it ran */
+const PAX_VIEWS=Object.create(null),PAX_LAYERS=[],PAX_HOOKS=[];
 function paxView(sw,part,v){PAX_VIEWS[v]={sw,part};return v;}
 function paxLayer(sw,part,layer){
   const L=Object.assign({},layer,{pax:sw,ca:part,n:0});
@@ -23,9 +29,14 @@ function paxLayer(sw,part,layer){
   if(typeof layer.build==='function')L.build=function(){if(paxHere(sw,part))return layer.build.apply(this,arguments);};
   PAX_LAYERS.push(L);return L;
 }
+function paxHook(sw,part,fn){
+  const h=function(){if(!paxHere(sw,part))return null;h.n++;return fn.apply(this,arguments);};
+  h.pax=sw;h.ca=part;h.n=0;PAX_HOOKS.push(h);return h;
+}
 function paxAch(sw,part,need){return {pax:sw,ca:part,need:()=>paxHere(sw,part)&&(typeof need!=='function'||!!need())};}
 /* an edict of a Pax feature joins a pool only where its feature is on: the pools ask regionIssueOk (the page's region),
-   and every edict a nation may be given, follow-ups and computer nations' laws included, safeReq (the nation's own) */
+   and every edict a nation may be given, follow-ups included, safeReq (the nation's own). Computer nations' pool leaves
+   Pax edicts out altogether (npcPoolMake) */
 regionIssueOk=(f=>function(i){if(i&&i.pax&&!paxHere(i.pax,i.ca))return false;return f.apply(this,arguments);})(regionIssueOk);
 safeReq=(f=>function(is,n){if(is&&is.pax&&!paxOn(n&&typeof n.reg==='string'?n.reg:REG&&REG.id,is.pax,is.ca))return false;return f.apply(this,arguments);})(safeReq);
 /* a page of a Pax feature that is off here draws the nation's page */
@@ -47,4 +58,4 @@ function paxAdmSection(){
     <p class="hint" id="pax-adm-sum">Each of Pax Aeterna’s own features has a switch besides its part’s. It runs in the Forbidden Reach always, and in a real region only once its part and its switch are both on. ${on.length?`On in the real regions: ${on.length} of ${keys.length}.`:'All of them are off in the real regions.'} The go-live turns them on.</p>
     <div class="tbl-wrap"><table class="tbl pax-adm-t"><thead><tr><th>Feature</th><th>Switch</th><th>Parts</th><th>Real regions</th><th>Where it runs now</th></tr></thead><tbody>${keys.map(k=>`<tr data-pax-sw="${k}"><td>${esc(PAX_SW[k].n)}</td><td><code>pax.${k}</code></td><td>${parts(k)}</td><td>${X[k]?'<b>On</b>':'Off'}</td><td>${esc(where(k))}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.pax={PAX_SW,PAX_VIEWS,PAX_LAYERS,MAP_LAYERS,ISSUES,ACH,paxView,paxLayer,paxAch,paxAdmSection,paxHere,paxOn,paxLive,paxSees,regionIssueOk:i=>regionIssueOk(i),safeReq:(i,n)=>safeReq(i,n),achOn:a=>achOn(a),redrawMaps:()=>redrawMaps()};}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.pax={PAX_SW,PAX_VIEWS,PAX_LAYERS,PAX_HOOKS,MAP_LAYERS,HOOKS:{MAP_LAYERS,MAP_TERR_COL,MFX_LAYERS,MAP_CONTROLS,MAP_LEGEND,MAP_PANEL_TOP,MAP_PANEL,MAP_CLICK,MAP_TIP,BATTLE_MODS,EXP_MODS},ISSUES,ISSUES_RANDOM,ACH,paxView,paxLayer,paxHook,paxAch,npcPoolMake:()=>npcPoolMake(),npcPool:()=>npcPoolGet(),paxAdmSection,paxHere,paxOn,paxLive,paxSees,regionIssueOk:i=>regionIssueOk(i),safeReq:(i,n)=>safeReq(i,n),achOn:a=>achOn(a),redrawMaps:()=>redrawMaps()};}catch(e){}

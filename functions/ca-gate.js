@@ -192,6 +192,7 @@ export async function caLever(db, reg, group) {
    outside the Forbidden Reach, ca_off while its part is */
 export async function paxGate(db, reg, sw, part) {
   if (!has(PAX_SW, sw) || !PAX_SW[sw].parts.includes(part)) throw new HttpsError('internal', 'Unknown Pax switch.', { code: 'pax_sw' });
+  if (reg === CA_REG) return; /* always open there: no switch to read */
   await caGate(db, reg, part);
   if (!paxOpen(reg, sw, await caPax(db))) throw new HttpsError('failed-precondition', 'That is not open yet.', { code: 'pax_off', sw });
 }

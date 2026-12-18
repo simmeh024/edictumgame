@@ -90,6 +90,11 @@ Like every entry, a Pax number is read by the game (`caCfg('pax.appeals.open')`)
 version. `test/pax-gate.test.mjs` checks that the game and the server read the same value of every Pax number, of each
 kind and in each Pax part, whatever an admin set.
 
+A page reads its part's numbers whole (`caCfg/{part}`, while the part is on): the rules cannot leave some of a
+document's fields out. So once `pa2` is on in a real region, its pages see the values set for `pax.prize.*` even while
+`pax.prize` is still off, as they see the defaults in this public repository. A Pax number that must stay unseen until
+its switch turns is `"secret": true`, like any number players must not see: the server alone has it.
+
 ## Checks across numbers
 
 Each entry's range is checked on its own. Some numbers must also hang together: a module whose numbers do lists, in

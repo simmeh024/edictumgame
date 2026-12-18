@@ -386,13 +386,22 @@ off, and each later wave of eras is pressed when it is green.
 - **On the page**, draw it only when `paxHere('<switch>', '<part>')` (`paxOn(reg, '<switch>', '<part>')` for another
   region's nation), and mark its outermost element `data-ca="<part>" data-pax="<switch>"`, in that order.
   - **An edict:** give its `ISSUES` entry `pax: '<switch>', ca: '<part>'`. `regionIssueOk` and `safeReq` keep it out of
-    every pool, chain and computer nation's laws where its feature is off.
+    every pool and chain where its feature is off. Computer nations never pass one, in any region and whatever the
+    switches say: `npcPoolMake` leaves every Pax edict out. Their laws are replayed from `NPC_EPOCH` and their pool is
+    kept between visits (`npcKeyOf`), so a pool that followed the switches would rewrite every computer nation's history
+    when a switch turned, and a browser with a kept pool would disagree with one that made a new one. Pax gives computer
+    nations their part as hosts of missions instead (below; #946).
   - **An honour:** `achDef(…, paxAch('<switch>', '<part>', need?))`. It is then off (`achOn`) where its feature is off:
     neither listed nor earned.
   - **A page:** `paxView('<switch>', '<part>', '<view>')`. Where its feature is off the nation's page is drawn instead,
     also for an old link to it.
   - **A map layer:** `MAP_LAYERS.push(paxLayer('<switch>', '<part>', {stage, kinds, draw}))` (and `MFX_LAYERS`). It draws
     nothing where its feature is off.
+  - **Any other map hook** (`MAP_TERR_COL`, `MAP_CONTROLS`, `MAP_LEGEND`, `MAP_PANEL_TOP`, `MAP_PANEL`, `MAP_CLICK`,
+    `MAP_TIP`, `BATTLE_MODS`, `EXP_MODS`): `MAP_TIP.push(paxHook('<switch>', '<part>', ctx => …))`. It answers `null`
+    where its feature is off, which every one of these lists takes as nothing.
+  - Write `paxLayer(` or `paxHook(` in the push itself: a part file that asks a Pax switch or a Pax part, or carries a
+    Pax marker or tag, and pushes, unshifts, splices or assigns into a map hook any other way fails the test.
 - **On the server**, put each callable op in `PAX_SW` under its switch (and in `CA_OPS` under its part), in
   `functions/ca-gate.js` and in the game. The callables then refuse it with `pax_off` where its switch is off, after
   the part's own check (`ca_off`). Other server code asks `paxOn(reg, '<switch>', '<part>', await caParts(db), await
@@ -419,13 +428,17 @@ off, and each later wave of eras is pressed when it is green.
   every Pax feature dark in the 27 real regions and on in the Reach; a part or a switch alone leaves it dark; the game
   and the server answer the same for every region, switch, part and switch document; the server reads the switches
   with the part switches and refuses a Pax op (`pax_off`); missions and their realm; the page holding back a Pax
-  feature's edicts, honours, pages and map layers; every marker and literal switch registered; the admin's list; and
-  the Pax numbers read alike by the game and the server.
+  feature's edicts, honours, pages and map layers; every marker and literal switch registered; every map hook of every
+  part file that touches Pax made by `paxLayer` or `paxHook` (with made-up files the check must fail); computer nations'
+  pool never holding a Pax edict; the admin's list; and the Pax numbers read alike by the game and the server.
 - `test/pax-rules.test.mjs` (in `test:rules`): the rules' `paxOn` and `paxSees` answer as the server does.
 - The browser suite `ca-dark` turns the four Pax parts on with every Pax switch off and walks a real region's every page
-  and every registered Pax page: no Pax marker, edict, honour, map layer, op, record field or document. Then it turns one
-  Pax switch on and off under the open page, and its self-test adds an ungated Pax marker and map layer, which each
-  check must catch.
+  and every registered Pax page: no Pax marker, edict, honour, op, record field or document; no map hook tagged Pax that
+  `paxLayer` or `paxHook` did not make, and no legend, control, side-panel or tip hook answering with a Pax marker (the
+  built game is minified, so the hooks' code is held by the source check above). Then it turns `pax.appeals` on and off
+  under the open page: the nation's own pool takes an appeals edict while computer nations' pool, made afresh, leaves
+  it out. Its self-test adds an ungated Pax marker, a Pax map layer pushed past `paxLayer` and a legend hook with a Pax
+  marker, which each check must catch.
 
 ### How a part registers its go-live
 
