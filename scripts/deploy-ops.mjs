@@ -319,7 +319,7 @@ export async function syncOnce({ gh, store, now = Date.now(), slots = DEFAULT_SL
   const alerts = [];
   if (alertsOn && inc && inc.at > now - DAY) {
     if (inc.kind === 'mismatch') alerts.push({ id: `deploy~${inc.i}~ver`, lvl: 'warn', ti: `Live site serves another build than ${inc.e}`, x: `version.json names ${String(inc.c || 'no commit').slice(0, 7)}; ${inc.e} deployed ${inc.h.slice(0, 7)}.` });
-    else if (inc.kind === 'late') alerts.push({ id: `deploy~late~${new Date(inc.at).toISOString().slice(0, 13)}`, lvl: 'warn', ti: `The ${new Date(inc.at).toISOString().slice(11, 16)} UTC train has not left`, x: `${inc.n} pull requests waiting; check the trainBell function and the Deploy runs.` });
+    else if (inc.kind === 'late') alerts.push({ id: `deploy~late~${new Date(inc.at).toISOString().slice(0, 13)}`, lvl: 'warn', ti: `The ${new Date(inc.at).toISOString().slice(11, 16)} UTC train has not left`, x: `${inc.n} pull ${inc.n === 1 ? 'request' : 'requests'} waiting; check the trainBell function and the Deploy runs.` });
     else alerts.push({ id: `deploy~${inc.i}~${inc.kind}`, lvl: inc.modified === 'no' ? 'warn' : 'alert', ti: `${inc.e || 'A train'} ${inc.kind === 'partial' ? 'stopped half-way' : inc.kind === 'cancelled' ? 'was cancelled' : 'failed'}${inc.stage ? ' at ' + STAGE_NAME[inc.stage] : ''}`,
       x: `${inc.modified === 'yes' ? 'Production was changed in part' : inc.modified === 'maybe' ? 'Production may have been changed' : 'Production was not changed'}${inc.err && inc.err[0] ? '. ' + inc.err[0] : ''}` });
   }

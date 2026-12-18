@@ -136,7 +136,9 @@ record is not counted as a day without trains. What is not known shows as "–",
 The page shows an incident panel when the newest train failed, stopped half-way or was cancelled (with the failed
 stage, the error lines from the job's log while GitHub keeps it, what production holds now, the last known good, and
 what to try), when the live site serves another build, or when a slot passed by twenty minutes with pull requests
-waiting and no departure. Each also files one admin alert (`adminAlerts/deploy~<train>~<kind>`, kind `deploy`), which
+waiting and no departure. When the bell found nothing to deploy, a pull request merged later in the slot leaves with its
+own Deploy run, so its twenty minutes count from its merge. Each also files one admin alert
+(`adminAlerts/deploy~<train>~<kind>`, kind `deploy`), which
 the portal's Watchlist & alerts and Needs attention show and the staff Discord receives when the alerts' Discord switch
 is on (`STAFF_ALERT_WEBHOOK`), each once.
 
