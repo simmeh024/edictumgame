@@ -1057,8 +1057,10 @@ that holds it to the service account (step 5.2).
 players keep the game script in their browser cache (owner's choice, 11 December 2026). A merge between two slots
 deploys nothing: its run ends green with a notice that says when `main` goes live. The first run after a slot's time
 deploys whatever is waiting, once per slot. That run is started by the bell, the scheduled function `trainBell`
-(`functions/train-bell.js`), because GitHub starts this repository's own schedules only about three times a day. The
-crons in `deploy.yml` stay as a back-up, and so does the first merge after a slot's time. Open games load the new
+(`functions/train-bell.js`), because GitHub starts this repository's own schedules only about three times a day. When
+the bell finds everything already live, the slot has had its turn all the same: what is merged later waits for the
+next slot (since 18 December 2026; before, such a merge went live at once, at any hour). The crons in `deploy.yml` stay
+as a back-up, and so does the first merge in a slot that no bell or cron has checked. Open games load the new
 build within a few minutes of it going live (see "An open tab keeps the build it loaded").
 
 Switching the bell on, once:

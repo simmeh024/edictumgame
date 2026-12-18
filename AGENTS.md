@@ -9,7 +9,8 @@ A merge to `main` does **not** go live at once. Since 11 December 2026 `main` go
 12:00 and 18:00 UTC**, one deploy per slot (`scripts/release-train.mjs`, `.github/workflows/deploy.yml`). Each slot's
 deploy is started by the scheduled function `trainBell` (`functions/train-bell.js`), with GitHub's own crons as a
 back-up. A merge between two slots ends its Deploy run green with the notice "Held for the release train" and goes live
-at the next slot. That is normal, not a failure.
+at the next slot, also when that slot's bell found nothing to deploy (since 18 December 2026). That is normal, not a
+failure.
 
 ### When the owner asks for an update now (an emergency, or "deploy this now")
 
