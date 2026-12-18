@@ -542,7 +542,7 @@ function previewCard(d){
    the end-to-end test checks that the page reads the same before and after the script runs. */
 const HOME_TITLE='Edictum · A free multiplayer nation simulator';
 const HOME_LEDE='Name your country, design its flag and set out its founding principles. Then edicts start arriving on your desk, and each decision you make reshapes your nation’s freedoms, economy and character.';
-const HOME_FEATS=[['law','Rule on over 2,900 edicts, each one written for your nation'],['land','Claim land and build cities on a shared hex map'],['dip','Trade, form alliances, spy or go to war with other players'],['gov','Vote in your region’s assembly and argue on its message board'],['exp','Send out expeditions, then head for the Moon and Mars']];
+const HOME_FEATS=[['law','Rule on over 3,500 edicts, each one written for your nation'],['land','Claim land and build cities on a shared hex map'],['dip','Trade, form alliances, spy or go to war with other players'],['gov','Vote in your region’s assembly and argue on its message board'],['exp','Send out expeditions, then head for the Moon and Mars']];
 const HOME_FREE='Free, in your browser, with nothing to install. You play as a guest straight away, and can keep your nation on every device with Google, Discord, Microsoft or an email address.';
 const HOME_TRY=['counterfeit','animal','trains','smoking','welfare'];
 /* the draft as a nation, with the defaults found() would use, for wording the sample edict */
