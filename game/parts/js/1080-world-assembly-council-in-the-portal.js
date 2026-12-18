@@ -307,7 +307,9 @@ mapLegend=(f=>function(pre){
 
 /* ── the panel: an alerts dock, then three tabs ── */
 /* the landing alert moves from the top of the panel into the dock */
-{const i=MAP_PANEL_TOP.findIndex(f=>/lndThreatCard/.test(String(f)));if(i>=0){const f=MAP_PANEL_TOP[i];MAP_PANEL_TOP[i]=ctx=>mprOn()?'':f(ctx);}}
+/* found by reference, not by searching its code for lndThreatCard: the live build renames functions, so that search
+   found nothing there and the alert showed twice, in the dock and under This hex (test/hook-lookups.test.mjs) */
+{const i=MAP_PANEL_TOP.indexOf(lndThreatTop);if(i>=0){const f=MAP_PANEL_TOP[i];MAP_PANEL_TOP[i]=ctx=>mprOn()?'':f(ctx);}}
 function mprTab(){if(S.mprTab==null)S.mprTab=mprGet('tab','hex');return ['hex','nation','activity'].includes(S.mprTab)?S.mprTab:'hex';}
 function mprDock(){
   const now=Date.now(),out=[];

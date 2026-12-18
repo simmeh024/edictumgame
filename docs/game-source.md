@@ -45,6 +45,14 @@ Joined in that order, with nothing added between them. `game/source.mjs` (`gameS
   twice in one function (two clashes were found that way on 14 December 2026: the Belt's side panel, now `beltPanel`,
   and the passport's punched number, now `ppNoPerf`). To change what an existing function does from a new part, wrap
   it the usual way (`tick=(f=>…)(tick)`) instead of declaring it again.
+- **To wrap an earlier part's hook** in a list such as `MAP_PANEL_TOP` or `MAP_LEGEND`, find it by reference: give the
+  hook a name where it is added (`function lndThreatTop(){…}` and `MAP_PANEL_TOP.push(lndThreatTop)`), then use
+  `MAP_PANEL_TOP.indexOf(lndThreatTop)`. Don't search the hooks' code for a function's name
+  (`/lndThreatCard/.test(String(f))`): the live build minifies the game and renames every name in it, so the search
+  finds nothing there, although it works in an unminified copy. On 18 December 2026 that is why the landing alert
+  showed twice in the map room. A search for text that survives, such as a class name or a sentence the hook writes
+  (`/mp-tools/`), still works. `test/hook-lookups.test.mjs` minifies the game as the build does and fails on any
+  lookup by code that finds nothing.
 - **Rules (checked by `test/game-source.test.mjs`):**
   - names use lowercase letters, digits, dots and dashes;
   - a script part holds whole statements, so it parses on its own;
