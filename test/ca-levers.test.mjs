@@ -43,12 +43,13 @@ function fakeDb(sw, regs = {}) {
 const code = e => e && e.details && e.details.code;
 const TESTER = { uid: 't1', token: { frt: 'u1' } }, PLAYER = { uid: 'u1', token: {} };
 
-test('one registry of feature groups, in the game and on the server: the six of the issue, each in its parts', () => {
+test('one registry of feature groups, in the game and on the server: the six of the issue and Doctrina’s two, each in its parts', () => {
   assert.deepEqual(J(G.CA_GROUPS), J(SV.CA_GROUPS), 'the same groups, names, parts and ops');
   assert.deepEqual(J(G.CA_LV_STATES), J(SV.CA_LV_STATES));
   assert.deepEqual(SV.CA_LV_STATES, ['on', 'reach', 'off']);
-  assert.deepEqual(GROUPS, ['cb', 'camp', 'mkt', 'spy', 'dmg', 'fake'], 'keys stored in the switches’ document: added, never renamed');
-  assert.deepEqual(GROUPS.map(g => SV.CA_GROUPS[g].n), ['Casus belli', 'Campaigns', 'The market and aid', 'Spies, leaks and bombing', 'Demolitions, floods and mines', 'Forgery and interception']);
+  assert.deepEqual(GROUPS, ['cb', 'camp', 'mkt', 'spy', 'dmg', 'fake', 'gov', 'doc'], 'keys stored in the switches’ document: added, never renamed');
+  assert.deepEqual(GROUPS.map(g => SV.CA_GROUPS[g].n), ['Casus belli', 'Campaigns', 'The market and aid', 'Spies, leaks and bombing', 'Demolitions, floods and mines', 'Forgery and interception',
+    'Doctrina: names, the settled government and its edicts', 'Doctrina: doctrines and modifiers']);
   const owner = new Map();
   for (const g of GROUPS) {
     const x = SV.CA_GROUPS[g];
@@ -66,8 +67,9 @@ test('one registry of feature groups, in the game and on the server: the six of 
   assert.equal(SV.caGroupOf('save'), '');
   assert.equal(SV.caGroupOf('__proto__'), '');
   /* the parts of the build plan: casus belli ca1; campaigns ca2; the market and aid ca4; spies and leaks ca3 and bombing
-     ca2; sabotage, floods and mines ca6; jamming, interception and forgery ca3 */
-  assert.deepEqual(J(Object.fromEntries(GROUPS.map(g => [g, SV.CA_GROUPS[g].parts]))), { cb: ['ca1'], camp: ['ca2'], mkt: ['ca4'], spy: ['ca3', 'ca2'], dmg: ['ca6'], fake: ['ca3'] });
+     ca2; sabotage, floods and mines ca6; jamming, interception and forgery ca3; Doctrina's identity layer di1 and its
+     doctrines and modifiers di2 (#960) */
+  assert.deepEqual(J(Object.fromEntries(GROUPS.map(g => [g, SV.CA_GROUPS[g].parts]))), { cb: ['ca1'], camp: ['ca2'], mkt: ['ca4'], spy: ['ca3', 'ca2'], dmg: ['ca6'], fake: ['ca3'], gov: ['di1'], doc: ['di2'] });
 });
 
 test('the game and the server read the same levers from every document, and answer the same everywhere', () => {
@@ -230,9 +232,10 @@ test('Admin › Forbidden Reach: the feature switches, below the part switches, 
   assert.match(M.view(), /Fetching the feature switches/);
   CLV.d = page(null);
   let h = M.view();
-  assert.equal((h.match(/<tr data-clv-g=/g) || []).length, 6, 'a row a group');
-  assert.equal((h.match(/data-act="clv-pick"/g) || []).length, 18, 'three states a group');
-  assert.equal((h.match(/aria-pressed="true"/g) || []).length, 6);
+  assert.equal((h.match(/<tr data-clv-g=/g) || []).length, 8, 'a row a group (six of Citadel Ares, Doctrina’s two)');
+  assert.equal((h.match(/data-act="clv-pick"/g) || []).length, 24, 'three states a group');
+  assert.equal((h.match(/aria-pressed="true"/g) || []).length, 8);
+  assert.match(h, /data-clv-g="gov" data-clv-st="on"/); assert.match(h, /data-clv-g="doc" data-clv-st="on"/);
   assert.match(h, /data-clv-g="camp" data-clv-st="on"/);
   assert.match(h, /The Forbidden Reach \(its part is not live yet\)/);
   assert.match(h, /No feature switch has been changed yet/);

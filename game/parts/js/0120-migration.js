@@ -385,7 +385,7 @@ function npcPoolGet(){
 }
 function npcPoolMake(){
   const who=new RegExp('\\b('+NPCS.flatMap(x=>[x.name,x.demonym,x.capital]).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','i');
-  return ISSUES_RANDOM.filter(i=>regionIssueOk(i)&&!i.nb&&!i.mx&&!i.site&&!i.nr&&!who.test(i.q||'')&&i.o.every(o=>!NPC_FX_RX.test(o.fx||'')&&!who.test(o.fx||''))&&!(i.req&&NPC_SKIP_RX.test(reqText(i)))&&i.o.some(o=>o.e&&Object.keys(o.e).length));
+  return ISSUES_RANDOM.filter(i=>!i.ca&&regionIssueOk(i)&&!i.nb&&!i.mx&&!i.site&&!i.nr&&!who.test(i.q||'')&&i.o.every(o=>!NPC_FX_RX.test(o.fx||'')&&!who.test(o.fx||''))&&!(i.req&&NPC_SKIP_RX.test(reqText(i)))&&i.o.some(o=>o.e&&Object.keys(o.e).length));
 }
 function npcLawAt(id,d){return NPC_EPOCH+d*DAY+(2+hash(id+':lawh:'+d)%20)*3600e3+hash(id+':lawm:'+d)%3600e3;}
 function npcScore(id,e,r){

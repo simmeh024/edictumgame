@@ -274,7 +274,15 @@ An issue's milestone tells its part.
 - **The rules.** `caOn(r, part)` and `caParts()` in `firestore.rules`, for the collections the update adds that a client
   writes.
 - **The registry.** Each part lists what it adds: callable ops (`CA_OPS`), fields of a nation's record (`CA_FIELDS`)
-  and page markers (`data-ca="<key>"` on its UI). The game, the server and the rules hold the same registry.
+  and page markers (`data-ca="<key>"` on its UI). The game, the server and the rules hold the same registry. The first
+  fields are Doctrina Imperii's (#960, docs/doctrina-gate.md): `gv`, `ih` and `inm` under `di1`, `dc` and `dct` under
+  `di2`.
+- **The record's fields.** The rules cannot read a nation's record (its JSON text, `j` or `z`): they save only what the
+  server permitted (`permitted` in `firestore.rules`). So the server holds the fields: every save (`settleSave` in
+  `functions/civic.js`) keeps a field of `CA_FIELDS` whose part is off in the record's region as the saved record had it
+  (`caHold` in `functions/ca-gate.js`): never added, changed or taken away. A record of a real region gains none before
+  the switch, and one that has them keeps them through a turn-back. The switches are read only when a save touches such
+  a field, and never in the Forbidden Reach. The game keeps each field at load as it was saved, in the shared half.
 - **The proof.**
   - `test/ca-dark.test.mjs` (in `test:fx`) checks that:
     - the game, the server and the rules hold one registry;
@@ -302,7 +310,8 @@ For anyone building a part of the update:
    The callable then refuses it outside the Forbidden Reach while the part is off: you need no check of your own. A
    scheduled job, or code that has the region at hand, asks `caOn(reg, '<key>', await caParts(db))`.
 4. **In the record**, add each new field of a nation's record to `CA_FIELDS` under your key, in both places, and write
-   it only while the part is on.
+   it only while the part is on. The server saves it only where the part is on (`caHold`), and the game must keep it at
+   load (a `NORM_HOOKS` entry), or it goes into the private half as a field no code reads.
 5. **In the rules**, a new collection that a client writes checks `caOn(<the region written>, '<key>')`.
 6. **Changed numbers** (timers, prices, caps and edicts that the update changes) keep their old values while the part
    is off.
@@ -327,6 +336,8 @@ back: for a bug, an exploit or a quarrel, in one region or all of them.
 | `spy` | Spies, leaks and bombing | `ca3` (spies, leaks), `ca2` (bombing) |
 | `dmg` | Demolitions, floods and mines | `ca6` |
 | `fake` | Forgery and interception | `ca3` |
+| `gov` | Doctrina: names, the settled government and its edicts | `di1` |
+| `doc` | Doctrina: doctrines and modifiers | `di2` |
 
 - **The states.** In the same document, `regionStatus/_ca` `lv {<group>: 'reach' | 'off'}`:
   - **On**: no key. The group runs wherever its part is on.
@@ -348,6 +359,11 @@ back: for a bug, an exploit or a quarrel, in one region or all of them.
   - **Other server code** asks `caLvOpen(reg, '<group>', await caLevers(db))`, or calls `caLever(db, reg, '<group>')`,
     which refuses.
   - **On the page**, draw the feature only when `caHere('<part>') && caLvHere('<group>')`.
+  - **An edict of the update** carries its part (`ca: '<part>'`) and its group (`lv: '<group>'`): `regionIssueOk` keeps
+    it out of every pool where either is off (`caIssueOn`), and the Settings page's counts leave it out there too.
+- **Doctrina's two** (#960): `gov` and `doc`, one for each of its parts, so the identity layer, which goes live with
+  the update, and doctrines and modifiers, which go live with their own switch, can each be stopped on their own.
+  Doctrina asks for both at once with `docHere(part)` (docs/doctrina-gate.md).
 - **What is left out.** Pausing every war in a region, and the dashboards of design idea 434, are not part of #794.
 
 ### How a part registers its go-live
