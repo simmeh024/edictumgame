@@ -486,7 +486,7 @@ function wrFlIds(){
 }
 function wrFlMark(h){
   if(typeof h!=='string')return h;const ids=wrFlIds();if(!ids.size)return h;
-  const w=uiLang()==='fr'?'Tombée':'Fallen';
+  const w=({fr:'Tombée',es:'Caída'})[uiLang()]||'Fallen';
   return h.replace(/data-act="visit" data-id="([^"]+)"(?! data-fl)/g,(m,id)=>ids.has(id)?m+' data-fl="'+w+'"':m);
 }
 shell=(f=>function(){const h=f.apply(this,arguments);try{return wrFlMark(h);}catch(e){return h;}})(shell);

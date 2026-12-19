@@ -9,6 +9,10 @@ const BELIEF_OUTLOOK=[['','Not declared'],['religious','Religious'],['agnostic',
 const BELIEF_GOV=[['','Not declared'],['secular','Secular government'],['freedom','Freedom of belief'],['recognized','Recognized tradition'],['state-religion','State religion'],['state-atheism','State atheism']];
 const beliefLabel=(options,value)=>options.find(([k])=>k===value)?.[1]||'';
 const beliefValue=(options,value)=>options.some(([k])=>k===value)?value:'';
+/* Settings › Display › Language, in the page's own language (the card is data-no-tr) */
+const sgLangW=()=>({fr:['Langue','Menus, boutons et paramètres en français. Les édits et les récits restent en anglais pour l’instant. La page se recharge.'],
+  es:['Idioma','Menús, botones y configuración en español. Los edictos y las historias siguen en inglés por ahora. La página se recarga.']})[uiLang()]||
+  ['Language','Menus, buttons and settings in French or Spanish. Edicts and stories stay in English for now. The page reloads.'];
 function sgBeliefPreview(st){
   const outlook=beliefLabel(BELIEF_OUTLOOK,st.beliefOutlook),gov=beliefLabel(BELIEF_GOV,st.beliefGov),faith=String(st.faith||'').trim(),words=String(st.beliefWords||'').trim(),occasion=String(st.beliefOccasion||'').trim();
   if(!st.beliefOutlook&&!st.beliefGov&&!faith&&!words&&!occasion)return '<p class="hint">Nothing declared yet.</p>';
@@ -213,9 +217,9 @@ function settingsView(){
         ${czDispRows()}
       </div>
     </section>
-    <section class="sg-card" id="set-lang" data-no-tr><h3 class="sg-ch">${uiLang()==='fr'?'Langue':'Language'}</h3>
-      <div class="cz-disp"><div class="cz-drow"><span class="cz-dl" id="set-l-lang">${uiLang()==='fr'?'Langue':'Language'}</span><div class="seg" role="group" aria-labelledby="set-l-lang">${[['en','English'],['fr','Français']].map(([v,l])=>`<button type="button" class="seg-b${uiLang()===v?' on':''}" data-act="ui-lang" data-v="${v}" aria-pressed="${uiLang()===v}" lang="${v}">${l}</button>`).join('')}</div></div></div>
-      <p class="hint">${uiLang()==='fr'?'Menus, boutons et paramètres en français. Les édits et les récits restent en anglais pour l’instant. La page se recharge.':'Menus, buttons and settings in French. Edicts and stories stay in English for now. The page reloads.'}</p>
+    <section class="sg-card" id="set-lang" data-no-tr><h3 class="sg-ch">${sgLangW()[0]}</h3>
+      <div class="cz-disp"><div class="cz-drow"><span class="cz-dl" id="set-l-lang">${sgLangW()[0]}</span><div class="seg" role="group" aria-labelledby="set-l-lang">${[['en','English'],['fr','Français'],['es','Español']].map(([v,l])=>`<button type="button" class="seg-b${uiLang()===v?' on':''}" data-act="ui-lang" data-v="${v}" aria-pressed="${uiLang()===v}" lang="${v}">${l}</button>`).join('')}</div></div></div>
+      <p class="hint">${sgLangW()[1]}</p>
     </section>
     <section class="sg-card" id="set-rates"><h3 class="sg-ch">Stockpile</h3>
       <div class="cz-disp">${czSeg('Resource gains','set-l-rt',[['h','Per hour'],['d','Per day'],['b','Both']],stkRate(),'cz-disp','rate')}</div>
@@ -223,7 +227,7 @@ function settingsView(){
     </section>
     <section class="sg-card" id="set-gloss"><h3 class="sg-ch">Game words</h3>
       <label class="tog"><input type="checkbox" data-act="sg-gloss"${glossPref()?' checked':''}> Explain game words where they appear</label>
-      <p class="hint">Words such as goodwill, mandate and readiness are underlined with dots the first time a page uses them. Point at one, or tap it, for a sentence on what it means and a link to How to play.${uiLang()==='fr'?' For now this works with the English interface only.':''}</p>
+      <p class="hint">Words such as goodwill, mandate and readiness are underlined with dots the first time a page uses them. Point at one, or tap it, for a sentence on what it means and a link to How to play.${uiLang()!=='en'?' For now this works with the English interface only.':''}</p>
     </section>
     ${OBS?'':`<section class="sg-card" id="set-tasks"><h3 class="sg-ch">Nation page</h3>
       <label class="tog"><input type="checkbox" data-act="sg-tut"${tutHid(n)?'':' checked'}> Show What’s next on the Nation page</label>

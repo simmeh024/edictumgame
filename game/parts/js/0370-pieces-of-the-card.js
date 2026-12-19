@@ -1,15 +1,19 @@
-for(const [k,v] of Object.entries(FR_MORE.d||{}))if(!(k in FR_UI))FR_UI[k]=v;
+Object.assign(FR_UI,FR_MORE.u);for(const [k,v] of Object.entries(FR_MORE.d||{}))if(!(k in FR_UI))FR_UI[k]=v;
+/* the swap reads the page's language: French (FR_UI, FR_MORE.p) or Spanish (ES_MORE, from es.js). The French the parts
+   add keeps going to FR_UI, so a Spanish page never shows it. Spanish keeps its numbers as written (1,234.5, as in
+   Mexico), its marks without the French spaces, and is singular for exactly 1 only */
+const UI_ES=uiLang()==='es',UI_D=UI_ES?ES_MORE.d||{}:FR_UI,UI_P=(UI_ES?ES_MORE:FR_MORE).p||[];
 /* French spacing: a no-break space before ? ! : ; » and after «, so the mark never starts a line */
-const frSp=s=>s.replace(/ ([?!:;\u00bb])/g,'\u00a0$1').replace(/\u00ab /g,'\u00ab\u00a0');
-const frNum=s=>s.replace(/,/g,'\u202f').replace(/\.(?=\d)/,',');
+const frSp=s=>UI_ES?s:s.replace(/ ([?!:;\u00bb])/g,'\u00a0$1').replace(/\u00ab /g,'\u00ab\u00a0');
+const frNum=s=>UI_ES?s:s.replace(/,/g,'\u202f').replace(/\.(?=\d)/,',');
 const frNumVal=s=>parseFloat(String(s).replace(/,/g,'').replace('\u2212','-'));
 /* {c}: only the player's own currency word, singular or plural, so "3 billion people" never reads as money */
 function frCurOk(v){try{const c=S.nation&&S.nation.currency||'crown';return v===c||v===plural(c);}catch(e){return false;}}
-const frCurFr=v=>v==='crown'?'couronne':v==='crowns'?'couronnes':v;
+const frCurFr=v=>v==='crown'||v==='crowns'?(UI_ES?'corona':'couronne')+(v==='crowns'?'s':''):v;
 let FR_PATS=null;const FR_CACHE=new Map();
 function frPats(){
   if(FR_PATS)return FR_PATS;FR_PATS=[];
-  for(const [en,fr] of FR_MORE.p||[]){
+  for(const [en,fr] of UI_P){
     const names=[];let re='^',lit='';
     for(const part of en.split(/(\{[ntxc]\d?\})/)){
       const m=/^\{([ntxc])(\d?)\}$/.exec(part);
@@ -23,7 +27,7 @@ function frPats(){
 }
 /* the French for one text (spaces already folded), or '' when there is none */
 function frTr(k,dep){
-  dep=dep||0;const t=FR_UI[k];
+  dep=dep||0;const t=UI_D[k];
   if(t)return t===k?'':frSp(t);
   if(dep>2||!/[A-Za-z]/.test(k))return '';
   const c=FR_CACHE.get(k);if(c!==undefined)return c;
@@ -34,7 +38,7 @@ function frTr(k,dep){
     if(P.names.some(nm=>nm[0]==='c'&&!frCurOk(g[nm])))continue;
     r=frSp(P.fr.replace(/\{([ntxc]\d?)(?:\?([^|}]*)(?:\|([^}]*))?)?\}/g,(all,nm,one,many)=>{
       const v=g[nm];if(v===undefined)return all;
-      if(one!==undefined){const few=Math.abs(frNumVal(v))<2;return many===undefined?(few?'':one):(few?one:many);}
+      if(one!==undefined){const a=Math.abs(frNumVal(v)),few=UI_ES?a===1:a<2;return many===undefined?(few?'':one):(few?one:many);}
       return nm[0]==='n'?frNum(v):nm[0]==='t'?(frTr(v.trim(),dep+1)||v):nm[0]==='c'?frCurFr(v):v;
     }));
     if(r===k)r='';
@@ -72,14 +76,14 @@ function frText(node){
   const p=node.parentNode;if(p&&p.closest&&p.closest(FR_NO))return;
   // an option without a value is worth its text: keep the English as its value, so the choice saved is never the French
   if(p&&p.tagName==='OPTION'&&!p.hasAttribute('value'))p.setAttribute('value',k);
-  // data-fr: this element's own French, where the usual word does not fit (the passport's round Tilt button)
-  if(p&&p.dataset&&p.dataset.fr)t=p.dataset.fr;
+  // data-fr, data-es: this element's own French or Spanish, where the usual word does not fit (the passport's round Tilt button)
+  const own=p&&p.dataset&&p.dataset[UI_ES?'es':'fr'];if(own)t=own;
   const nv=v.match(/^\s*/)[0]+t+v.match(/\s*$/)[0];
   if(nv!==v){FR_SET.set(node,nv);node.nodeValue=nv;}
 }
 function frStart(){
-  if(uiLang()!=='fr'||typeof MutationObserver==='undefined')return;
-  document.documentElement.lang='fr';
+  if(uiLang()==='en'||typeof MutationObserver==='undefined')return;
+  document.documentElement.lang=uiLang();
   const go=()=>{frWalk(document.body);new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')frText(m.target);else if(m.type==='attributes')frAttrs(m.target);else for(const n of m.addedNodes)frWalk(n)}}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label']})};
   if(document.body)go();else document.addEventListener('DOMContentLoaded',go);
 }

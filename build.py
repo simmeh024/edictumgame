@@ -232,8 +232,8 @@ def game_loader(scripts, wait_from=None):
     adds them, in order (async=false). Compiling the game blocks the page for seconds on a phone, so the front
     page's own text must be on screen first. A tab in the background (no frames) adds them at once, and so
     does the load event, at the latest. A failed download of one marked True shows the loader's retry message
-    (window.__edictum.bootError). One with a third entry 'fr' loads only when the game is set to French (the
-    game's LANG_KEY, statehood.lang.v1, in this browser). One with '@reach' loads only in a tab that is in the
+    (window.__edictum.bootError). One with a third entry 'fr' or 'es' loads only when the game is set to French or
+    Spanish (the game's LANG_KEY, statehood.lang.v1, in this browser). One with '@reach' loads only in a tab that is in the
     Forbidden Reach, decided as the game decides REG: an observing tab by the region it observes, an admin's player
     view by that player's region, otherwise a tester's tab (edictum.fr, FR_IN in the game).
 
@@ -694,16 +694,17 @@ def main():
     if script.count(NPC_MARK) != 1:
         fail('the game no longer marks the computer nations\' fingerprint once (%s)' % NPC_MARK)
     script = script.replace(NPC_MARK, "'%s'" % hashlib.sha256(script.encode('utf-8')).hexdigest()[:16])
-    # the French for the everyday screens (FR_MORE): a file of its own, which only a page in French downloads
-    # (game_loader), so the rest of the world does not fetch it with the game
-    fr_url = None
-    m = re.search(r'/\*FR_MORE\*/const FR_MORE=(.*?);/\*FR_MORE_END\*/', script, re.S)
-    if not m:
-        fail('the game no longer marks its French dictionary (/*FR_MORE*/const FR_MORE=…;/*FR_MORE_END*/)')
-    if minify:
-        fr_url = hashed(out, 'fr', 'js', esbuild('window.__edictum.fr=%s;' % m.group(1), 'js', True))
-        script = (script[:m.start()] + "const FR_MORE=typeof window!=='undefined'&&window.__edictum&&window.__edictum.fr||{d:{},p:[]};" +
-                  script[m.end():])
+    # the French (FR_MORE) and the Spanish (ES_MORE) for the everyday screens: a file of its own each, which only a page
+    # in that language downloads (game_loader), so the rest of the world does not fetch them with the game
+    lang_urls = {}
+    for lang, name, mark in (('fr', 'French', 'FR_MORE'), ('es', 'Spanish', 'ES_MORE')):
+        m = re.search(r'/\*%s\*/const %s=(.*?);/\*%s_END\*/' % (mark, mark, mark), script, re.S)
+        if not m:
+            fail('the game no longer marks its %s dictionary (/*%s*/const %s=…;/*%s_END*/)' % (name, mark, mark, mark))
+        if minify:
+            lang_urls[lang] = hashed(out, lang, 'js', esbuild('window.__edictum.%s=%s;' % (lang, m.group(1)), 'js', True))
+            script = (script[:m.start()] + "const %s=typeof window!=='undefined'&&window.__edictum&&window.__edictum.%s||{d:{},p:[]};" % (mark, lang) +
+                      script[m.end():])
     content_url = None
     if minify:
         parts = split_content(script)
@@ -796,7 +797,7 @@ def main():
         # download) the shim plays offline, as it always has.
         '<script>\n%s\n</script>' % game_loader([(fb_url, False)] + [(u, False, '@map') for u in map_urls.values()] + [(reach_url, False, '@reach')] +
                                                 ([(content_url, True)] if content_url else []) +
-                                                ([(fr_url, False, 'fr')] if fr_url else []) +
+                                                [(u, False, lang) for lang, u in lang_urls.items()] +
                                                 [(js_url, True), (shim_url, False)], wait_from=js_url),
         '</body>',
         '</html>',
@@ -824,8 +825,9 @@ def main():
         '' if site else '; no --site-url, so Open Graph links are relative'))
     if content_url:
         print('build.py: independently cached story text: %s (%s); code-only updates reuse it' % (content_url, kb(content_url)))
-    if fr_url:
-        print('build.py: French for the everyday screens, loaded only in French: %s (%s)' % (fr_url, kb(fr_url)))
+    for lang, u in lang_urls.items():
+        name = {'fr': 'French', 'es': 'Spanish'}[lang]
+        print('build.py: %s for the everyday screens, loaded only in %s: %s (%s)' % (name, name, u, kb(u)))
     big = max(map_urls.values(), key=lambda u: os.path.getsize(os.path.join(out, u.lstrip('/'))))
     print('build.py: baked maps of %d regions, one file each, the largest %s (%s)' % (len(map_urls), big, kb(big)))
 

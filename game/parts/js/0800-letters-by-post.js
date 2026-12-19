@@ -775,7 +775,7 @@ function qrMatrix(text,fm){
 function rcCardSoon(){requestAnimationFrame(()=>{const c=document.getElementById('rc-card');if(c&&!c.dataset.drawn)rcCardDraw(c);rcMoSoon();});}
 function rcMoSoon(){requestAnimationFrame(()=>{const c=document.getElementById('rc-mo-card');if(c&&c.dataset.t!==String(RC.mo))rcMoDraw(c);});}
 render=(f=>function(){const r=f.apply(this,arguments);try{if(S.view==='region'&&RGN.tab==='invite')rcCardSoon();}catch(e){}return r;})(render);
-const rcDate=t=>{try{return rcFr()?new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):fmtDate(t);}catch(e){return fmtDate(t);}};
+const rcDate=t=>{try{return uiLang()!=='en'?new Date(t).toLocaleDateString(uiLocale(),{day:'numeric',month:'long',year:'numeric'}):fmtDate(t);}catch(e){return fmtDate(t);}};
 /* lines of at most `max` pixels, as many as `rows` (the last cut short with an ellipsis) */
 function rcWrap(g,s,max,rows){const w=String(s).split(/\s+/),out=[];let cur='';
   for(const x of w){const t=cur?cur+' '+x:x;if(g.measureText(t).width<=max||!cur)cur=t;else{out.push(cur);cur=x;}}if(cur)out.push(cur);
