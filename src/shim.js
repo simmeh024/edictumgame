@@ -1018,7 +1018,10 @@
     csiegeAdj: function (d) { return A.frozen ? hang() : call('referee', Object.assign({}, isObj(d) ? d : {}, { op: 'csiegeAdj' })); },
     /* people of the place: fc({k, ...}) frees, courts, buys, votes on, claims or raises a free city or settlement
        (functions/free-cities.js) */
-    fc: function (d) { return A.frozen ? hang() : call('referee', Object.assign({}, isObj(d) ? d : {}, { op: 'fc' })); }
+    fc: function (d) { return A.frozen ? hang() : call('referee', Object.assign({}, isObj(d) ? d : {}, { op: 'fc' })); },
+    /* Citadel Ares: caResolve() asks the caller's region's resolver to settle what has fallen due, a base's upgrade at its
+       end (functions/ca-resolver.js, #792, #798); a ca1 op, refused outside the Forbidden Reach while ca1 is off */
+    caResolve: function () { return A.frozen ? hang() : call('referee', { op: 'caResolve' }); }
   });
   var civicApi = Object.freeze({ request: function(data) { return call('civic', data); } });
   /* the shop (functions/shop.js, through the accounts callable): request({step, …}); checkout({txn, env, token, theme,
