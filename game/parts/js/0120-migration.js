@@ -153,7 +153,8 @@ function atlasCut(){if(futCache.t!==S.atlasT){const D=atlasData();futCache={t:S.
 function migToggle(){if(S.mapMig==null)S.mapMig=migPref();return `<label class="mig-tog"><input type="checkbox" data-bind="migmap"${S.mapMig?' checked':''}> Show migration routes</label><div id="mig-key" aria-live="polite">${migKey()}</div>`;}
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
-  if(a==='map-desel'||a==='map-select'||a==='map-me'){S.mapSite=null;return;}
+  /* Close on a discovery shown with the land office's offer for its hex closes the offer too (VIT-VAF17) */
+  if(a==='map-desel'||a==='map-select'||a==='map-me'){if(a==='map-desel'&&S.mapSite!=null&&S.mapClaim&&SITES[S.mapSite]&&S.mapClaim.c===SITES[S.mapSite].c)S.mapClaim=null;S.mapSite=null;return;}
   if(a==='exp-send'){if(el.getAttribute('aria-disabled')==='true'){toast(el.title);return;}sendExpedition(+el.dataset.s);return;}
   if(a==='exp-report'){hearReport(+el.dataset.t||0);return;}
   if(a==='site-sug'){S.siteName=el.dataset.v;const i=document.getElementById('site-name');if(i){i.value=el.dataset.v;i.focus();}return;}
@@ -378,14 +379,16 @@ let npcPool=null,npcRev=0,npcNext=0,npcBusy=false;
 const NPCK={first:true,seen:new WeakMap(),pool:null,took:0,json:null};
 /* the edicts computer nations choose from: those that name one of the region's computer nations are left out, by the
    nations the region starts with (NPCS), so a nation that joins later (the Free Haalesh exile, heInstall) never changes
-   the pool, whenever it is made. Kept between visits with the laws (npcPoolKept) */
+   the pool, whenever it is made. Kept between visits with the laws (npcPoolKept). A Pax edict (pax:'<switch>', #931) is
+   never in it, in any region and whatever the switches say: the laws are replayed from NPC_EPOCH, so a pool that changed
+   when a switch did would rewrite every computer nation's history, and pools kept before it would differ from new ones */
 function npcPoolGet(){
   if(!npcPool)npcPool=npcPoolKept()||npcPoolMake();
   return npcPool;
 }
 function npcPoolMake(){
   const who=new RegExp('\\b('+NPCS.flatMap(x=>[x.name,x.demonym,x.capital]).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','i');
-  return ISSUES_RANDOM.filter(i=>regionIssueOk(i)&&!i.nb&&!i.mx&&!i.site&&!i.nr&&!who.test(i.q||'')&&i.o.every(o=>!NPC_FX_RX.test(o.fx||'')&&!who.test(o.fx||''))&&!(i.req&&NPC_SKIP_RX.test(reqText(i)))&&i.o.some(o=>o.e&&Object.keys(o.e).length));
+  return ISSUES_RANDOM.filter(i=>!i.pax&&!i.ca&&regionIssueOk(i)&&!i.nb&&!i.mx&&!i.site&&!i.nr&&!who.test(i.q||'')&&i.o.every(o=>!NPC_FX_RX.test(o.fx||'')&&!who.test(o.fx||''))&&!(i.req&&NPC_SKIP_RX.test(reqText(i)))&&i.o.some(o=>o.e&&Object.keys(o.e).length));
 }
 function npcLawAt(id,d){return NPC_EPOCH+d*DAY+(2+hash(id+':lawh:'+d)%20)*3600e3+hash(id+':lawm:'+d)%3600e3;}
 function npcScore(id,e,r){

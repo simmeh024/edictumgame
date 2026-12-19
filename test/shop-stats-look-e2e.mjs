@@ -1,4 +1,4 @@
-// The admin Shop statistics page's new look (game/parts/js/2026-12-12-shop-stats-look.js, 12 Dec 2026), in a real portal:
+// The admin Shop statistics page's new look (game/lazy/shopstats.js, a lazy page since 18 Dec 2026), in a real portal:
 // grey shapes while the first count runs, empty states in a shop with nothing in it, then a shop with sales: eight cards
 // in two rows, each taking you to its section; the bar of sections that stays at the top and marks the section in view;
 // where the money comes from in four parts; the Club's subscriptions by state and its members by the month they joined.

@@ -7,7 +7,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { registered, banMarks, regionClosed } from './eligibility.js';
 import { nationText } from './nationtext.js';
 import { queueDetail } from './stats-queue.js';
-import { gather, summarize, nationRow, saveEngage, loadEngage } from './stats.js';
+import { gather, summarize, nationRow, saveEngage, loadEngage, privHalf } from './stats.js';
 import { nationDetail } from './stats-acts.js';
 import { feed, SPANS, GROUP } from './feed.js';
 import { alertConfig, ALERT_DEFAULTS } from './alerts.js';
@@ -418,7 +418,7 @@ async function statsNation(db, data) {
   const parse = t => { try { const v = JSON.parse(t); return v && typeof v === 'object' && !Array.isArray(v) ? v : null; } catch { return null; } };
   const shared = s.data(), txt = nationText(shared), own = txt != null ? parse(txt) : shared;
   if (!own) throw new HttpsError('failed-precondition', 'That nation’s record could not be read.');
-  const r = Object.assign({}, parse(x.exists ? x.get('j') : null) || {}, own);
+  const r = Object.assign({}, privHalf(x.exists ? x.get('j') : null) || {}, own);
   if (!r.reg) r.reg = shared.reg; if (!r.name) r.name = shared.name; if (!r.updatedAt) r.updatedAt = shared.updatedAt;
   const now = Date.now(), row = nationRow(uid, shared, x.exists ? x.data() : null, now);
   return { ...nationDetail(uid, r, now), eng: row?.eng || null, style: row?.style || '', features: row ? row.f.concat(row.f2 || []) : [], research: researchBrief(row?.rs) };

@@ -61,7 +61,7 @@ test('one registry: the game, the server and the rules have the same parts, ops 
   assert.ok(Object.isFrozen(SV.CA_PARTS) && Object.isFrozen(SV.CA_OPS) && Object.values(SV.CA_OPS).every(Object.isFrozen), 'the server’s registry cannot be changed at run time');
   assert.equal(SV.CA_REG, 'forbidden'); assert.equal(G.CA_REG, SV.CA_REG); assert.equal(FR_REGION, SV.CA_REG, 'the same region as the role’s');
   assert.equal(SV.CA_DOC, 'regionStatus/' + G.CA_DOC, 'one switches’ document');
-  assert.equal((rules.match(/documents\/regionStatus\/_ca\)/g) || []).length, 2, 'the rules read the same document');
+  assert.equal((rules.match(/documents\/regionStatus\/_ca\)/g) || []).length, 3, 'the rules read the same document (caOn twice, paxOn once)');
 });
 
 test('the docs name every part', () => {
@@ -195,7 +195,7 @@ test('every callable passes its op through the gate before it dispatches', () =>
     const s = read('functions/' + file), i = s.indexOf(from), g = s.indexOf(call, i), f = s.indexOf(first, i);
     assert.ok(i >= 0, file + ' has ' + from);
     assert.ok(g > i && f > g, `${file}: ${call} comes before ${first}`);
-    assert.match(s, /import \{ caGateOp \} from '\.\/ca-gate\.js';/, file + ' imports the gate');
+    assert.match(s, /import \{ caGateOp(, \w+)* \} from '\.\/ca-gate\.js';/, file + ' imports the gate');
   };
   at('civic.js', 'export const civic = onCall(', 'await caGateOp(getFirestore(), req.auth, op);', "if (op === 'xmClock')");
   at('accounts.js', 'export const accounts = onCall(', 'await caGateOp(db, req.auth, d.op);', "if (d.op === 'recover')");

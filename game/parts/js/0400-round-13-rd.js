@@ -1419,7 +1419,11 @@ function mapPanel0(){
   const wm=S.warMsg?`<p class="war-msg">${esc(S.warMsg)}</p>`:'';
   const nbLinks=i=>{const nb=bordersOf(T,i);return nb.length?`<span class="mp-nb">${nb.map(j=>`<button class="linkish" data-act="map-select" data-id="${esc(T.list[j].id)}">${esc(T.list[j].n.name)}</button>`).join('')}</span>`:'None yet';};
   if(S.mapTarget!=null&&mi!==undefined){const fr=frontier(T);if(fr.has(S.mapTarget))return wm+targetPanel(T,S.mapTarget,fr.get(S.mapTarget));S.mapTarget=null;}
-  if(S.mapSite!=null&&SITES[S.mapSite])return wm+sitePanel(S.mapSite);
+  /* a discovery on free land you can claim: the land office's offer first, then the discovery under it. The
+     discovery's panel used to stand in for the claim, so its hex could not be claimed on its own, and a lone shore
+     hex not at all (VIT-VAF17, 18 December 2026) */
+  if(S.mapSite!=null&&SITES[S.mapSite]){const cp=S.mapClaim&&mi!==undefined&&S.mapClaim.c===SITES[S.mapSite].c?claimPanel(T):'';
+    return wm+(cp?cp+`<div class="mp-site-also">${sitePanel(S.mapSite)}</div>`:sitePanel(S.mapSite));}
   if(S.mapSel!=null&&T.byId[S.mapSel]!==undefined){
     const i=T.byId[S.mapSel],x=T.list[i];
     if(x.hid)return wm+`<p class="eyebrow">Held land</p><div class="mp-nat"><span class="mflag">${flagSVG(HID_FLAG,'')}</span><h2 class="mp-h">${HID_NAME}</h2></div>

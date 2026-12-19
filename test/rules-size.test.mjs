@@ -73,9 +73,10 @@ for (const file of ['firestore.rules', 'firestore.forbidden.rules']) {
 }
 
 test('no large function sits at the root that one match block alone uses', () => {
-  /* caOn and caParts are the ship-dark gate (docs/forbidden-reach.md), kept at the root for the collections the update adds */
+  /* caOn and caParts are the ship-dark gate (docs/forbidden-reach.md), and paxOn, paxParts and paxSees its Pax switches (#931),
+     kept at the root for the collections the update adds */
   const m = measure(readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'));
-  const big = m.single.filter(s => s.tokens > 40 && !['caOn', 'caParts'].includes(s.name));
+  const big = m.single.filter(s => s.tokens > 40 && !['caOn', 'caParts', 'paxOn', 'paxParts', 'paxSees'].includes(s.name));
   assert.deepEqual(big.map(s => `${s.name} (${s.tokens} tokens, in ${s.block} alone)`), []);
 });
 
