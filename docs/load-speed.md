@@ -175,7 +175,9 @@ December 2026) took 7.0 KB brotli out of game.js; the file is 38 KB minified (10
 players who open Get help or the desk. On 18 December 2026 main's start-up total had come within 2.2 KB of its
 4,800 KB ceiling, and the Citadel Ares gates still to merge (#931, #960) needed more than that: the admin Shop
 statistics page's look moved to `game/lazy/shopstats.js` (12.9 KB minified, 4.6 KB brotli, fetched only by an admin
-who opens the page), taking 2.8 KB brotli out of game.js (start-up total 4,797.9 KB to 4,795.1 KB).
+who opens the page), taking 2.8 KB brotli out of game.js (start-up total 4,797.9 KB to 4,795.1 KB). On 19 December
+the rest of that page followed into the same file (its sections, the funnel, the founders' gift, the packs given, the
+latest purchases), about 3 KB brotli more, for the staff roles' portal (#1208).
 
 ## Tests
 
