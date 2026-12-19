@@ -163,8 +163,12 @@ game/parts/js/0020-forbidden-reach.js   regxFill(REG): merges the region's file 
 ## Story text after the first page
 
 Since 19 December 2026 the edicts' text and the stories' letters no longer load before play (start-up ideas 1 and 2).
-`scripts/split-content.mjs` takes every long text (80 characters or more) out of the content catalogues (its `CATALOGS`
-list) and puts it in one of three kinds of file:
+`scripts/split-content.mjs` takes text out of the content catalogues (its `CATALOGS` list) and puts it in one of three
+kinds of file. Since 20 December 2026 (start-up ideas, round two) a text goes if it has 80 characters or more, or 30 or
+more with a space in it (`movable`): prose goes, and a one-word value such as an id, a key, a colour or an address stays
+where code can match it. The same round added 16 tables that are mostly words rather than edicts (`TEXT_TABLES`:
+`POLICIES`, `GV_BRIEF`, `RS_DATA`, `COL_SETS`, `CX_EVENTS`, `TUT_LISTS`, the help and tutorial summaries and others),
+which took about 144 KB off `game.js`.
 
 | File | What | When it loads |
 |---|---|---|
@@ -184,6 +188,11 @@ What this means for new code:
 - **A new catalogue:** add it to `CATALOGS` as before. It loads after start unless it is also in `CORE`. Put it in `CORE`
   only if the front page or the game's set-up reads its text, because `CORE` is start-up weight. A new story with letters
   of its own can get a file of its own in `STORIES`.
+- **Not every big table of strings is text.** `TEXT_TABLES` leaves out `COL_G` (the collections' SVG glyphs, which
+  `colGlyph()` fills with colours and keeps in a memo: a placeholder kept there came back as `fill="$b"`) and `FKW`
+  (lines of the form `key|text` that code splits on `|` and caches). Leave out a table whose strings code takes apart,
+  fills and keeps, or matches before drawing; `npm run test:late-texts` counts unfilled `{N}`-style words and `="$b"`
+  colours, so a memo like that fails it.
 - **Read a catalogue's text when you draw, not while the game sets itself up.** Code that copies a text into another
   top-level value at start-up is fine: the build lists that value, and the swap fixes the copy. Code that works on the
   text at start-up (a test of it such as `NB_RE.test(is.q)`, a template filled from it with `fill`, `.length`, a key
