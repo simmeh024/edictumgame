@@ -25,6 +25,7 @@ const server = http.createServer((q, r) => {
 });
 await new Promise(res => server.listen(0, '127.0.0.1', res));
 const BASE = `http://127.0.0.1:${server.address().port}/`;
+const NEW_REGS = ['cedarshore', 'inlandseas', 'thornwood', 'turquoise', 'cypressbayou', 'rumcays', 'jaguarhighlands', 'acaciaplains', 'condorheights', 'redoutback', 'windward', 'australice'];
 const pw = await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright');
 const browser = await pw.chromium.launch();
 
@@ -79,14 +80,19 @@ async function run(theme, viewport, tag) {
   check(`${tag}: the chair may change the address`, !!await page.$('#wac-addr'));
   check(`${tag}: a desk for every region in the hall, eight filled, the chair ringed, your seat tagged`, await page.evaluate(n => { const q = c => document.querySelectorAll('.wac-hemi ' + c).length;
     return q('.wac-seat') === n && q('.wac-seat:not(.empty)') === 8 && q('.wac-seat.chair') === 1 && q('.wac-seat.chair .wac-ring') === 1 && q('.wac-seat.mine') === 1 && q('.wac-youtag') === 1; }, await page.evaluate(() => window.EDICTUM_PROBE.wac.order().length)));
-  check(`${tag}: 39 banners on the back wall, those of the filled seats lit, twelve bare for the regions to come`, await page.evaluate(() => document.querySelectorAll('.wac-hemi .wac-ban').length === 39 && document.querySelectorAll('.wac-hemi .wac-ban.on').length === 8 && document.querySelectorAll('.wac-hemi .wac-ban.fut').length === 12));
-  check(`${tag}: the back row: twelve bare desks, four to a wedge, behind the regions' seats and out of reach`, await page.evaluate(() => { const f = [...document.querySelectorAll('.wac-hemi .wac-fut')], s = [...document.querySelectorAll('.wac-hemi .wac-seat')], c = document.querySelector('.wac-hemi .wac-h-pit').getBoundingClientRect(), o = [c.left + c.width / 2, c.bottom], d = el => { const r = el.getBoundingClientRect(); return Math.hypot(r.left + r.width / 2 - o[0], r.top + r.height / 2 - o[1]); };
-    return f.length === 12 && f.every(el => !el.matches('[data-wac-seat],[tabindex]') && el.closest('[aria-hidden="true"]')) && Math.min(...f.map(d)) > Math.max(...s.map(d)); }));
+  check(`${tag}: 39 banners on the back wall, one for every region, those of the filled seats lit, none bare`, await page.evaluate(() => document.querySelectorAll('.wac-hemi .wac-ban').length === 39 && document.querySelectorAll('.wac-hemi .wac-ban.on').length === 8 && document.querySelectorAll('.wac-hemi .wac-ban.fut').length === 0));
+  /* the twelve regions of 19 Dec 2026 took the back row's twelve kept desks, north (left) to south (right), and the first
+     27 kept the three rows they had */
+  check(`${tag}: the back row: the twelve new regions' desks, behind the first 27 regions' seats, north to south, and no bare desk left`, await page.evaluate(NEW => { const f = NEW.map(id => document.querySelector(`.wac-hemi [data-wac-seat="${id}"]`)), s = [...document.querySelectorAll('.wac-hemi .wac-seat')].filter(el => !NEW.includes(el.dataset.wacSeat)), c = document.querySelector('.wac-hemi .wac-h-pit').getBoundingClientRect(), o = [c.left + c.width / 2, c.bottom], d = el => { const r = el.getBoundingClientRect(); return Math.hypot(r.left + r.width / 2 - o[0], r.top + r.height / 2 - o[1]); }, x = el => el.getBoundingClientRect().left;
+    return f.every(Boolean) && s.length === 27 && f.every(el => el.matches('[tabindex]')) && Math.min(...f.map(d)) > Math.max(...s.map(d)) && x(f[0]) < x(f[5]) && x(f[5]) < x(f[11])
+      && document.querySelectorAll('.wac-hemi .wac-fut').length === 0 && window.EDICTUM_PROBE.wac.order().slice(27).join() === NEW.join(); }, NEW_REGS));
   check(`${tag}: the seats run from the far north to the south`, await page.evaluate(() => { const o = window.EDICTUM_PROBE.wac.order(), x = id => { const g = document.querySelector(`.wac-hemi [data-wac-seat="${id}"]`); return g ? g.getBoundingClientRect().left : NaN; };
     return o.indexOf('northernpale') < o.indexOf('saffron') && x('northernpale') < x('saffron'); }));
   check(`${tag}: the rostrum: the seal, the chair's cloth, the gavel, and the count of seats`, await page.evaluate(() => !!document.querySelector('.wac-hemi .wac-h-seal') && !!document.querySelector('.wac-hemi .wac-h-cloth') && !!document.querySelector('.wac-hemi .wac-h-gavel') && /8\s*\/\s*39/.test(document.querySelector('.wac-hemi .wac-h-num').textContent) && !document.querySelector('.wac-hemi .wac-h-plaque')));
   check(`${tag}: while the vote is open, the seats that voted are ticked and the ballot box shows how many`, await page.evaluate(() => document.querySelectorAll('.wac-hemi .wac-seat.voted .wac-tick').length === 3 && /3\/8/.test(document.querySelector('.wac-hemi .wac-h-box').textContent)));
-  check(`${tag}: the legend explains the seats, the chair, your seat, the ticks and the bare desks`, await page.evaluate(() => document.querySelectorAll('.wac-legend li').length === 6 && /region still to come/.test(document.querySelector('.wac-legend').textContent)));
+  check(`${tag}: the legend explains the seats, the chair, your seat and the ticks, and no bare desks are left to explain`, await page.evaluate(() => document.querySelectorAll('.wac-legend li').length === 5 && !/region still to come/.test(document.querySelector('.wac-legend').textContent)));
+  await page.click('.wac-hemi [data-wac-seat="australice"]');
+  check(`${tag}: a new region's seat, closed until an admin opens it, says it is not open yet`, await until(() => page.evaluate(() => { const c = document.getElementById('wac-seatcard'); return !!c && !c.hidden && /The Austral Ice/.test(c.textContent) && /not open yet/.test(c.textContent); })));
   await page.click('.wac-hemi [data-wac-seat="gilded"]');
   check(`${tag}: a seat opens its card and lights its Delegate in the list`, !!await until(() => page.evaluate(() => { const c = document.querySelector('#wac-seatcard'); return c && !c.hidden && /Brimvik/.test(c.textContent) && /Gilded/i.test(c.textContent) && !!document.querySelector('.wac-del.sel[data-wac-reg="gilded"]'); })));
   await page.keyboard.press('Escape');

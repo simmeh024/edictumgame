@@ -1,6 +1,6 @@
 // The Forbidden Reach, part 0 PR 9a (docs/forbidden-reach.md > "9. The region clock"): the clock itself.
 //
-//   - a region's rate is read from its own id and from nothing else, so every one of the 27 real regions keeps real
+//   - a region's rate is read from its own id and from nothing else, so every one of the 39 real regions keeps real
 //     time whatever the gate's switch says, and only the Reach runs at FR_SPEED;
 //   - four times as fast: a week of the Reach passes in 42 hours, a siege of a day in six, a building of eight hours
 //     in two, and the two helpers are each other's inverse;
@@ -35,7 +35,7 @@ const LIST = JSON.parse(read('test/region-clock.json'));
 const HOUR = 3600000, DAY = 86400000, T = Date.UTC(2027, 2, 14, 9, 30);
 
 test('a region keeps real time unless it is the Forbidden Reach, whatever the gate says', () => {
-  assert.equal(REAL.length, 27, 'the real world has 27 regions');
+  assert.equal(REAL.length, 39, 'the real world has 39 regions');
   assert.ok(!REAL.includes(FR_REGION), 'and the Reach is none of them');
   for (const reg of REAL) {
     assert.equal(regionSpeed(reg), 1, reg + ' runs at real time');

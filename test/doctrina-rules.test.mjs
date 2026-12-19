@@ -77,7 +77,7 @@ test('Doctrina’s fields are no fields of the stored document: refused in every
 });
 
 test('with the switches off, a record carrying them is refused in every real region, and saved only as the server held it', async () => {
-  assert.equal(REAL.length, 27);
+  assert.equal(REAL.length, 39);
   for (const reg of REAL) {
     const uid = 'in-' + reg, rec = recordOf(reg, J(VAL)), p = await permit(uid, rec, caPartsOf(null));
     assert.deepEqual(ALL.filter(f => f in p.held), [], 'the server’s permit carries none of them');

@@ -266,7 +266,7 @@ const nameFold=s=>String(s||'').normalize('NFKD').replace(/\p{M}/gu,'').replace(
    accents do not matter) */
 function npcNamesOf(reg){
   if(reg===REG.id)return NPC_NATIONS.map(x=>x.name);if(reg==='meridian')return NPCS_MER.map(x=>x.name);
-  const R=REG_BY_ID[reg];return R&&Array.isArray(R.npcs)?R.npcs.map(x=>x.name):[];
+  const R=REG_BY_ID[reg];return R?regNpcNames(R):[];
 }
 function nameTaken(v,reg){
   const f=nameFold(v),own=k=>k!==S.uid;

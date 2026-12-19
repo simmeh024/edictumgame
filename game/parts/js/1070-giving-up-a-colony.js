@@ -334,8 +334,9 @@ function wacView(now){
    wedges (three rows of three) between two stairs, from the far north on the left to the south on the right (the middle of
    each region's latitudes, R.geo.lat; Terra last). 27 banners hang on the curved back wall, lit when their seat is filled.
    The hall grew on 3 Dec 2026: a fourth row at the back, four desks to a wedge, and twelve more banners on the wall, kept
-   for regions still to come. They stand bare (no region, no colour, nothing to choose) and take regions past the 27th,
-   left to right, when there are any.
+   for regions still to come. They stood bare (no region, no colour, nothing to choose) until the twelve regions of
+   19 Dec 2026 (the Cedar Shore to the Austral Ice) took them, north to south, left to right, each with its banner; the
+   first 27 kept their desks (wacOrder). A desk or banner past the regions there are still stands bare.
    The rostrum carries the Council's seal and, with a chair, the chair's flag; while the vote is open a ballot box fills on
    it and the seats that have voted are ticked (never what they chose). After a close, "How they voted" draws a line from
    each seat to the region it chose. A seat opens a card (WAC_CH.sel, kept across redraws) and lights its Delegate in the
@@ -343,13 +344,17 @@ function wacView(now){
 const WAC_CH={sel:'',pin:false,mode:'seats',seen:false};
 const WAC_ROWS=[66,88,110],WAC_BACK=132,WAC_WEDGES=[[8,58],[65,115],[122,172]];
 /* the back row's four desks to a wedge, and on the wall the banners over them: 13 to a wedge, the 2nd, 5th, 9th and 12th
-   kept for the regions to come, so the region's banners still hang over their own column of desks */
+   the back row's (kept for the regions to come until 19 Dec 2026), so the first 27 regions' banners still hang over their
+   own column of desks */
 const WAC_BACK_N=4,WAC_BAN_N=13,WAC_BAN_FUT=[1,4,8,11];
 function wacLat(R){const L=R&&R.geo&&Array.isArray(R.geo.lat)?R.geo.lat:null;return L?(+L[0]+ +L[1])/2:R&&R.id==='terra'?-99:45;}
-function wacOrder(){return REGIONS.slice().sort((a,b)=>wacLat(b)-wacLat(a)||a.name.localeCompare(b.name));}
+/* the desks in order: the first 27 regions, north to south, in the three rows they have had since 27 Nov 2026, then
+   the regions after them (the twelve of 19 Dec 2026, last in REGIONS) north to south in the back row, so a new region
+   never moves an old one from its desk */
+function wacOrder(){const by=(a,b)=>wacLat(b)-wacLat(a)||a.name.localeCompare(b.name);return REGIONS.slice(0,27).sort(by).concat(REGIONS.slice(27).sort(by));}
 function wacPt(r,d){const a=d*Math.PI/180;return [+(r*Math.cos(a)).toFixed(2),+(-r*Math.sin(a)).toFixed(2)];}
 /* the 39 desks: the 27 of the first three rows, left to right, front row first within a column; then the back row's 12,
-   left to right */
+   left to right (the twelve regions of 19 Dec 2026) */
 function wacSeatXY(){
   const out=[];for(const [a0,a1] of WAC_WEDGES)for(let i=0;i<3;i++){const deg=a0+(i+.5)*(a1-a0)/3;for(const r of WAC_ROWS)out.push({deg,r});}
   out.sort((p,q)=>q.deg-p.deg||p.r-q.r);
@@ -391,7 +396,7 @@ function wacHall(st,{order,pos,fut}){
   g+=`<rect class="wac-h-front" x="-182" y="0" width="364" height="46"/><rect class="wac-h-ledge" x="-144" y="-.8" width="288" height="2.4" rx=".6"/><rect class="wac-h-carpet" x="-8" y="8" width="16" height="40"/><line class="wac-h-trim" x1="-6.6" y1="8" x2="-6.6" y2="48"/><line class="wac-h-trim" x1="6.6" y1="8" x2="6.6" y2="48"/>`;
   /* the seats */
   g+='<g class="wac-seats">'+order.map(R=>{const p=pos[R.id];if(!p)return '';const s=by[R.id],chair=R.id===chReg,mine=me.reg===R.id,voted=who.has(R.id);
-    const lab=`${R.name}: ${s?`${s.nm}${chair?', Chair of the Council':''}${mine?', your seat':''}${voted?', has voted':''}`:'no Delegate, the seat is empty'}`;
+    const lab=`${R.name}: ${s?`${s.nm}${chair?', Chair of the Council':''}${mine?', your seat':''}${voted?', has voted':''}`:regDisabled(R.id)?'not open yet, the seat is empty':'no Delegate, the seat is empty'}`;
     return `<g class="wac-seat${s?'':' empty'}${chair?' chair':''}${mine?' mine':''}${voted?' voted':''}${WAC_CH.sel===R.id?' sel':''}" data-wac-seat="${R.id}" tabindex="0" role="button" aria-label="${esc(lab)}" style="--rc:${wacCol(R.id)};--i:${p.i}" transform="translate(${p.x} ${p.y})">
       <g transform="rotate(${p.rot})">${chair?'<rect class="wac-ring" x="-9.8" y="-11" width="19.6" height="16.6" rx="3.2"/>':''}${mine?'<rect class="wac-youring" x="-9" y="-10.2" width="18" height="15" rx="2.8"/>':''}
         <rect class="wac-chairbk" x="-4.6" y="-8.6" width="9.2" height="4.4" rx="2.1"/><rect class="wac-desk" x="-7" y="-4.2" width="14" height="7.8" rx="1.6"/><rect class="wac-plate" x="-4.4" y="1" width="8.8" height="1.7" rx=".6"/>
@@ -439,7 +444,7 @@ function wacHemi(st){
 /* the card of one seat, over the chamber, and its Delegate lit in the list below */
 function wacChCard(reg){
   const st=WAC.st;if(!st)return '';const R=REG_BY_ID[reg];if(!R)return '';const s=(st.seats||[]).find(x=>x.reg===reg),me=st.me||{},chair=st.ch&&st.ch.reg===reg&&!!s,V=st.vote||{},voted=V.on&&(V.who||[]).includes(reg);
-  if(!s)return `<p class="wac-sc-r"><span class="wac-dot" style="--rc:${wacCol(reg)}"></span><b>${esc(R.name)}</b></p><p class="hint">No Delegate: the seat is empty until a player of ${esc(R.the||R.name)} is endorsed as Delegate in its Assembly.</p>`;
+  if(!s)return `<p class="wac-sc-r"><span class="wac-dot" style="--rc:${wacCol(reg)}"></span><b>${esc(R.name)}</b></p><p class="hint">${regDisabled(reg)?`${esc(cap1(R.the||R.name))} is not open yet. Its seat waits for its first players, and then for a Delegate endorsed in its Assembly.`:`No Delegate: the seat is empty until a player of ${esc(R.the||R.name)} is endorsed as Delegate in its Assembly.`}</p>`;
   return `<p class="wac-sc-r"><span class="wac-dot" style="--rc:${wacCol(reg)}"></span>${esc(R.name)}</p><p class="wac-sc-n">${wacFlag(s,s.nm)}<b>${esc(s.nm)}</b></p>
     <p class="wac-sc-chips">${chair?`<span class="chip wac-chip">${wacGavelSVG(11)} Chair</span>`:''}${me.reg===reg?'<span class="chip you">You</span>':''}${voted?'<span class="chip ok">Has voted</span>':''}</p>
     <p class="hint">In the seat since ${esc(fmtDate(s.t))} · ${s.k} ${s.k===1?'endorsement':'endorsements'}</p>`;

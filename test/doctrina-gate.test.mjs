@@ -72,9 +72,9 @@ test('Doctrina’s two parts: their fields and their levers, the same in the gam
   for (const f of ALL) assert.ok(!priv.has(f), f + ' is in the shared half');
 });
 
-test('with no switch document, Doctrina is dark in all 27 real regions and on in the Forbidden Reach; each part and lever on its own', () => {
+test('with no switch document, Doctrina is dark in all 39 real regions and on in the Forbidden Reach; each part and lever on its own', () => {
   const c = game(), X = c.X;
-  assert.equal(REAL.length, 27);
+  assert.equal(REAL.length, 39);
   for (const reg of REAL) for (const p of PARTS) assert.equal(X.docOn(reg, p), false, `${p} dark in ${reg}`);
   for (const p of PARTS) assert.equal(X.docOn('forbidden', p), true, p + ' on in the Forbidden Reach');
   for (const p of ['dil', 'ca1', 'pa1', 'zz', '', undefined, null, '__proto__', 'constructor', 'gov'])

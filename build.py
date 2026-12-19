@@ -245,14 +245,18 @@ def game_loader(scripts, wait_from=None):
     first paint, since it reads the saved nation. The addresses of them all are window.__edictum.mapUrls, by which the
     front page's region browser fetches another region's map when it shows it (hmGeoOf).
 
+    One with '@regx' is a lazy region's details (regx-<region>.<hash>.js, scripts/split-regions.mjs), loaded by the same
+    choice of region as the map, and needed: should it fail, the loader says so. A page whose region the loader did not
+    foresee fetches its region's at once (regxFill in the game).
+
     wait_from, the game's own script: it and those after it are added once the stub's early reads are done
     (window.__edictum.early: the kept rivers and computer nations' laws from IndexedDB, the last visit's typefaces), or
     after EARLY_MS, while the ones before it (Firebase, the map, the story text) are added at once. A returning player's
     scripts all come from the browser's cache, so without the wait the game ran before those reads were in, made its
     rivers again and laid its first page out again as the faces came."""
     # the list stays a plain "var L=[[…]]," (test/startup-e2e.mjs reads it there); the filters come after it
-    return ('(function(){var L=%s,W=%s,d=document,E=window.__edictum,U={},P,R;L.forEach(function(x){if(x[2]==="@map")'
-            'U[x[0].split("/maps-")[1].split(".")[0]]=x[0]});E.mapUrls=U;function ok(r){return !!U[r]||r==="forbidden"}'
+    return ('(function(){var L=%s,W=%s,d=document,E=window.__edictum,U={},X={},P,R;L.forEach(function(x){if(x[2]==="@map")'
+            'U[x[0].split("/maps-")[1].split(".")[0]]=x[0];if(x[2]==="@regx")X[x[0].split("/regx-")[1].split(".")[0]]=x[0]});E.mapUrls=U;function ok(r){return !!U[r]||r==="forbidden"}'
             'function ss(k){try{return sessionStorage.getItem(k)}catch(e){return null}}'
             'function reg(){var o=ss("edictum.observe"),p=ss("edictum.pview"),h="meridian",l,n,r,m;'
             'if(ss("edictum.fr")==="1"&&!o&&!p)return "forbidden";'
@@ -262,6 +266,7 @@ def game_loader(scripts, wait_from=None):
             'h=r&&ok(r)?r:U.greywater&&!/^(127\\.0\\.0\\.1|localhost)$/.test(location.hostname)?"greywater":"meridian"}}catch(e){}'
             'if(o&&ok(o)&&o!==h)return o;m=p&&/^([\\w-]{1,128})\\|([a-z0-9-]{1,40})$/.exec(p);return m&&ok(m[2])?m[2]:h}'
             'function pick(){if(!P)P=L.filter(function(x){if(!x[2])return 1;try{if(x[2]==="@map"){if(R==null)R=reg();return U[R]===x[0]}'
+            'if(x[2]==="@regx"){if(R==null)R=reg();return X[R]===x[0]}'
             'if(x[2]==="@reach"){var s=sessionStorage,'
             'o=s.getItem("edictum.observe"),p=s.getItem("edictum.pview");return o?o==="forbidden":p?/\\|forbidden$/.test(p):s.getItem("edictum.fr")==="1"}'
             'return localStorage.getItem("statehood.lang.v1")===x[2]}'
@@ -528,6 +533,19 @@ def split_content(script):
     return json.loads(r.stdout)
 
 
+def split_regions(script):
+    """The lazy regions (scripts/split-regions.mjs; docs/game-source.md, "Lazy regions"): {code: the game's script with
+    only what a page may show of a region it is not in, files: {region: the file with the rest}}."""
+    try:
+        r = subprocess.run(['node', os.path.join(ROOT, 'scripts', 'split-regions.mjs')],
+                           input=script.encode('utf-8'), capture_output=True, cwd=ROOT)
+    except FileNotFoundError:
+        fail('Node.js is needed to split the lazy regions')
+    if r.returncode:
+        fail('could not split the lazy regions:\n' + r.stderr.decode('utf-8', 'replace')[-2000:])
+    return json.loads(r.stdout)
+
+
 def bake_maps(script, reach=False):
     """Every region's map, made by the game's own generators and checked hex for hex against them
     (scripts/bake-maps.mjs), as {region: a script that adds its map to window.__edictum.maps}, one file each (a page
@@ -704,14 +722,28 @@ def main():
         fr_url = hashed(out, 'fr', 'js', esbuild('window.__edictum.fr=%s;' % m.group(1), 'js', True))
         script = (script[:m.start()] + "const FR_MORE=typeof window!=='undefined'&&window.__edictum&&window.__edictum.fr||{d:{},p:[]};" +
                   script[m.end():])
+    # the lazy regions: each one's details (the names of its lands, its computer nations in full) in a long-cached file of
+    # its own, regx-<region>.<hash>.js, which only a tab showing that region loads, before the game (game_loader's
+    # '@regx'), so the rest of the world does not download them with the game. The game learns the addresses where it
+    # marks them (/*REGX_URLS*/{}), for a page whose region the loader did not foresee (regxFill). The maps below bake
+    # from the whole script, as every tool reads it; a debug build keeps the regions whole.
+    if script.count('/*REGX_URLS*/{}') != 1:
+        fail("the game no longer marks once where the lazy regions' addresses go (/*REGX_URLS*/{})")
+    code_script, regx_urls = script, {}
+    if minify:
+        sp = split_regions(script)
+        for rid, js in sorted(sp['files'].items()):
+            regx_urls[rid] = hashed(out, 'regx-' + rid, 'js', js)
+        code_script = sp['code']
+    code_script = code_script.replace('/*REGX_URLS*/{}', json.dumps(regx_urls, separators=(',', ':')), 1)
     content_url = None
     if minify:
-        parts = split_content(script)
+        parts = split_content(code_script)
         content_url = hashed(out, 'content', 'js', esbuild(parts['content'], 'js', True))
         js_url = hashed(out, 'game', 'js', esbuild(parts['code'], 'js', True))
     else:
         # A debug build keeps the original, unsplit source easy to inspect.
-        js_url = hashed(out, 'game', 'js', script)
+        js_url = hashed(out, 'game', 'js', code_script)
     # every region's map in a file of its own, long-cached: it changes only when the generators or that region do. A page
     # loads its own region's before play (game_loader's '@map'), 6 to 8 KB of brotli where all 27 in one file were 161 KB.
     map_urls = {}
@@ -795,6 +827,7 @@ def main():
         # while the game is still downloading rather than after it; only the shim uses it. Without it (a failed
         # download) the shim plays offline, as it always has.
         '<script>\n%s\n</script>' % game_loader([(fb_url, False)] + [(u, False, '@map') for u in map_urls.values()] + [(reach_url, False, '@reach')] +
+                                                [(u, True, '@regx') for u in regx_urls.values()] +
                                                 ([(content_url, True)] if content_url else []) +
                                                 ([(fr_url, False, 'fr')] if fr_url else []) +
                                                 [(js_url, True), (shim_url, False)], wait_from=js_url),
@@ -828,6 +861,8 @@ def main():
         print('build.py: French for the everyday screens, loaded only in French: %s (%s)' % (fr_url, kb(fr_url)))
     big = max(map_urls.values(), key=lambda u: os.path.getsize(os.path.join(out, u.lstrip('/'))))
     print('build.py: baked maps of %d regions, one file each, the largest %s (%s)' % (len(map_urls), big, kb(big)))
+    if regx_urls:
+        print('build.py: the details of %d lazy regions, one file each, loaded only in their own region' % len(regx_urls))
 
 
 NOT_FOUND = '''<!doctype html>

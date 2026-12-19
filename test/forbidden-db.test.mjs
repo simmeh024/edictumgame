@@ -42,7 +42,7 @@ test('every allow is behind the wall, and nothing else changes but region() and 
   back = back.replace(ADMIN, real.slice(a0, a1));
   const r0 = real.indexOf('    function region(r) {\n'), r1 = real.indexOf('\n    }\n', r0) + '\n    }\n'.length;
   assert.equal(back, real.slice(0, r0) + real.slice(r1), 'nothing else is changed');
-  /* region(): the Forbidden Reach alone; the real rules name the 27 real regions and not it */
+  /* region(): the Forbidden Reach alone; the real rules name the 39 real regions and not it */
   assert.match(walled, /function region\(r\) \{\s*return r in \['forbidden'\];\s*\}/);
   const list = real.match(/function region\(r\) \{\s*return r in \[([\s\S]*?)\];/)[1].split(',').map(x => x.trim().replace(/'/g, ''));
   assert.deepEqual(list.sort(), DATA.regions.map(R => R.id).sort());
