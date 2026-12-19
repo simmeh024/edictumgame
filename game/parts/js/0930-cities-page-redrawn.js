@@ -242,7 +242,7 @@ function cxRings(lv,wip){
 }
 
 /* ── the phone: a pager under the city's name, and a swipe across the card for the next city ── */
-function cxOrder(){try{const {T,mine,held}=myCityStates();return cpSorted(mine,T).concat(cpSorted(held,T));}catch(e){return [];}}
+function cxOrder(){try{const {T,mine,held}=myCityStates();return cxJoinSorted(mine).concat(cpSorted(held,T));}catch(e){return [];}}
 function cxStep(d){
   const all=cxOrder();if(all.length<2)return;const i=all.findIndex(c=>c.id===S.cxSel),nx=all[((i<0?0:i)+d+all.length)%all.length];
   const wasBuild=!!S.cityOpen;S.cxSel=nx.id;S.cityMsg='';S.confirmDemo=null;S.cxMenu=null;S.c3Ren=null;S.c3Ab=null;S.cityOpen=wasBuild?nx.id:null;render();
