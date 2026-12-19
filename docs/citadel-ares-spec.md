@@ -158,10 +158,17 @@ Each number of the config once, by part and key, with what it is and its issue.
 | Number | What it is | Value | Issue |
 | --- | --- | --- | ---: |
 | `bases.gap` | Hexes a military base keeps from every other base, foreign ones too | 3 hexes | #797 |
-| `bases.popFor` | People a nation needs for its first, second, third… military base | *set in the portal* | #798 |
+| `bases.level.divisions` | Divisions a military base holds at each level: Outpost, Camp, Fort, Garrison, Command Base | 1, 2, 3, 4, 6 divisions | #798 |
+| `bases.level.slots` | Building slots a military base has at each level, Outpost to Command Base (an Outpost's first factory is free) | 5, 6, 7, 8, 9 slots | #798 |
+| `bases.popFor` | People a nation needs for its first, second, third… military base (General Staff and High Command add one each) | 10,000,000, 25,000,000, 50,000,000, 100,000,000 people | #798 |
 | `bases.price.goods` | Goods to found a nation's first, second, third… military base (the last for any after it) | 25, 50, 80, 180, 340, 340 goods | #797 |
 | `bases.price.iron` | Iron to found a nation's first, second, third… military base (the last for any after it) | 145, 195, 285, 450, 560, 560 iron | #797 |
 | `bases.price.timber` | Timber to found a nation's first, second, third… military base (the last for any after it) | 225, 325, 450, 725, 1,050, 1,050 timber | #797 |
+| `bases.up.gold` | Gold bars to raise a military base to Camp, Fort, Garrison and Command Base (gold from Fort) | 0, 2, 4, 8 gold bars | #798 |
+| `bases.up.goods` | Goods to raise a military base to Camp, Fort, Garrison and Command Base | 35, 100, 250, 600 goods | #798 |
+| `bases.up.hours` | Hours of the region's own time to raise a military base to Camp, Fort, Garrison and Command Base | 4, 8, 12, 18 hours | #798 |
+| `bases.up.iron` | Iron to raise a military base to Camp, Fort, Garrison and Command Base | 195, 395, 860, 1,500 iron | #798 |
+| `bases.up.timber` | Timber to raise a military base to Camp, Fort, Garrison and Command Base | 300, 650, 1,350, 2,450 timber | #798 |
 | `battle.air.at` | The share of the air that counts as air superiority | *set in the portal* | #788 |
 | `battle.air.bonus` | What air superiority adds to a land attack (support bucket) | *set in the portal* | #788 |
 | `battle.bomb.max` | How much bombing lowers a defence at full effect | *set in the portal* | #788 |

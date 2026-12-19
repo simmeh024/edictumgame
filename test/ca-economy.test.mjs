@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gameSource } from '../game/source.mjs';
-import { build, gameModel, figuresFrom, regionLand, income, pricesOf, batchHours, sheet, TARGETS, BANDS, MIN_BAND, FIGURES, RES } from '../tools/ca-economy.mjs';
+import { build, gameModel, figuresFrom, regionLand, income, pricesOf, batchHours, sheet, TARGETS, BANDS, MIN_BAND, FIGURES, RES, upPrices, upHours, UP_TARGETS, UP_LEVELS } from '../tools/ca-economy.mjs';
 import SCHEMA from '../functions/ca-config.json' with { type: 'json' };
 import { checkSchema, publicEntries } from '../functions/ca-config-core.js';
 import { CA_PARTS } from '../functions/ca-gate.js';
@@ -20,7 +20,7 @@ const plain = v => JSON.parse(JSON.stringify(v)); // the game's numbers come fro
 test('the sheet is current: written from the figures, the config and the game as they are now', () => {
   const r = build({ check: true, source });
   assert.ok(r.current, 'docs/ca-economy.md is not current: run node tools/ca-economy.mjs');
-  for (const h of ['## 1. Five typical nations', '## 2. What each banks a day', '## 3. The prices', '## 4. A batch in hours of income', '## 5. The reasoning, and its checks', '## 6. Gold in each region', '## 7. Founding a military base', '## 8. For the owner to review'])
+  for (const h of ['## 1. Five typical nations', '## 2. What each banks a day', '## 3. The prices', '## 4. A batch in hours of income', '## 5. The reasoning, and its checks', '## 6. Gold in each region', '## 7. Founding a military base', '## 8. Raising a military base', '## 9. For the owner to review'])
     assert.ok(r.text.includes(h), h);
 });
 
@@ -112,3 +112,17 @@ test('the prices are held to the sheet’s targets, and a batch over a target or
   assert.match(text, /✗ Tanks, tier III: .* more than its room/);
   assert.match(build({ check: true, source }).text, /✓ Tanks, tier III/);
 });
+
+test('raising a military base (#798): each level’s price held to its target and its size’s room, gold bars from Fort', () => {
+  const P = upPrices(E);
+  assert.equal(P.n, UP_LEVELS.length, 'Camp, Fort, Garrison and Command Base');
+  assert.equal(UP_TARGETS.length, P.n);
+  for (let i = 0; i < P.n; i++) {
+    const T = UP_TARGETS[i], I = income(F.bands[T.band], F.land, G), h = upHours(P, i, I);
+    assert.ok(h.h <= T.hours, `${UP_LEVELS[i]}: ${h.h.toFixed(1)} h of a ${F.bands[T.band].name} nation's ${h.r}, at most ${T.hours}`);
+    assert.ok(h.room, `${UP_LEVELS[i]} fits a ${F.bands[T.band].name} nation's room`);
+    assert.equal(P.gold[i] > 0, i >= 1, `${UP_LEVELS[i]}: gold bars from Fort on`);
+  }
+  assert.match(build({ check: true, source }).text, /- \[ \] Raising a base in section 8/);
+});
+
