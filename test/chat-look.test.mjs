@@ -108,9 +108,9 @@ test('times within the hour read now and minutes; older ones keep the clock', ()
 
 test('a day divider within the week names the weekday; today, yesterday and older days as before', () => {
   const f = fn('rgcDayWords');
-  assert.match(f, /if\(now-t<6\*DAY\)try\{return new Intl\.DateTimeFormat\(uiLang\(\)==='fr'\?'fr-FR':'en-GB',\{weekday:'long'\}\)/);
+  assert.match(f, /if\(now-t<6\*DAY\)try\{return new Intl\.DateTimeFormat\(uiLocale\(\),\{weekday:'long'\}\)/);
   const c = vm.createContext({});
-  vm.runInContext(`const DAY=864e5,uiLang=()=>'en',fmtDate=t=>'old';${grab(/const rgcDay=t=>[^\n]*/, 'rgcDay')}\n${f}\nthis.w=rgcDayWords;`, c);
+  vm.runInContext(`const DAY=864e5,uiLang=()=>'en',uiLocale=()=>'en-GB',fmtDate=t=>'old';${grab(/const rgcDay=t=>[^\n]*/, 'rgcDay')}\n${f}\nthis.w=rgcDayWords;`, c);
   const d = new Date(); d.setHours(12, 0, 0, 0); const noon = d.getTime(), DAY = 864e5;
   assert.equal(c.w(noon), 'Today');
   assert.equal(c.w(noon - DAY), 'Yesterday');

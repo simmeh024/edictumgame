@@ -12,7 +12,7 @@ const core=html.match(/"(\/assets\/game\.[0-9a-f]+\.js)"/)[1],content=html.match
 const L=JSON.parse(html.match(/var L=(\[\[.*?\]\])[,;]/)[1]),list=L.map(x=>x[0].split('/').pop().split('.')[0]);
 /* the Firebase SDK is one bundle without re2js, and each region's map a file of its own (14 Dec 2026, docs/load-speed.md) */
 const maps=L.filter(x=>x[2]==='@map').map(x=>x[0].split('/').pop().split('.')[0]);
-check('the game scripts load after the first paint, in order',list.filter(n=>!/^(maps-(?!reach$)|regx-)/.test(n)).join()==='firebase,maps-reach,content,fr,game,shim'&&
+check('the game scripts load after the first paint, in order',list.filter(n=>!/^(maps-(?!reach$)|regx-)/.test(n)).join()==='firebase,maps-reach,content,fr,es,game,shim'&&
   list.slice(1,1+maps.length).join()===maps.join()&&!/<script[^>]+src="\/(assets|vendor)\//.test(html),list.join());
 check('every region has a map file of its own, and only a region’s map is one',maps.length>=27&&maps.every(n=>/^maps-[a-z0-9-]+$/.test(n)&&n!=='maps-reach')&&new Set(maps).size===maps.length,maps.join());
 check('the Firebase SDK is bundled without re2js',(()=>{const fb=readFileSync(path.join(root,L[0][0]),'utf8');return /firestore/i.test(fb)&&!/RE2JSSyntaxException|RE2JSCompile/.test(fb);})());
@@ -20,7 +20,7 @@ check('the Firebase SDK is bundled without re2js',(()=>{const fb=readFileSync(pa
 check('a lazy region’s details load only in a tab in that region, after the maps and before the game',(()=>{const rx=L.filter(x=>x[2]==='@regx').map(x=>x[0].split('/').pop().split('.')[0]);
   return rx.length===12&&rx.every(n=>/^regx-[a-z0-9]+$/.test(n))&&list.indexOf(rx[0])>list.indexOf('maps-reach')&&list.indexOf(rx[11])<list.indexOf('content')&&html.includes('x[2]==="@regx"');})(),list.join());
 check('the Forbidden Reach’s map loads only in a tab that is in the Reach',L.filter(x=>x[2]==='@reach').map(x=>x[0].split('/').pop().split('.')[0]).join()==='maps-reach'&&html.includes('x[2]==="@reach"'));
-check('the French for the everyday screens loads only for a page set to French',L.filter(x=>x[2]==='fr').map(x=>x[0].split('/').pop().split('.')[0]).join()==='fr'&&html.includes('localStorage.getItem("statehood.lang.v1")===x[2]'));
+check('the French and the Spanish for the everyday screens load only for a page set to that language',L.filter(x=>x[2]==='fr').map(x=>x[0].split('/').pop().split('.')[0]).join()==='fr'&&L.filter(x=>x[2]==='es').map(x=>x[0].split('/').pop().split('.')[0]).join()==='es'&&html.includes('localStorage.getItem("statehood.lang.v1")===x[2]'));
 /* until the first paint only the page and its stylesheet download: the fonts are preloaded unless the line is slow
    (the game's scripts are kept out, so these pages only look) */
 {const fonts=async connection=>{const P=await player('startup-fonts',{block:/\/assets\/(maps[.-]|content\.|game\.|shim\.|firebase\.)|\/vendor\/firebase\//});

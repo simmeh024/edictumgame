@@ -41,7 +41,7 @@ test('asked for no region by name, the bake leaves the Reach out', () => {
 
 /* the page loader: build.py's game_loader, run as the browser would run it */
 function loaderOf() {
-  const code = 'import build,json,sys;sys.stdout.write(build.game_loader([["/a/maps.js",False],["/a/maps-reach.js",False,"@reach"],["/a/fr.js",False,"fr"],["/a/game.js",True]]))';
+  const code = 'import build,json,sys;sys.stdout.write(build.game_loader([["/a/maps.js",False],["/a/maps-reach.js",False,"@reach"],["/a/fr.js",False,"fr"],["/a/es.js",False,"es"],["/a/game.js",True]]))';
   for (const py of process.platform === 'win32' ? ['python', 'python3'] : ['python3', 'python']) {
     const r = spawnSync(py, ['-c', code], { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
     if (r.status === 0) return r.stdout;
@@ -66,6 +66,7 @@ test('only a tab in the Reach loads its map; everyone else loads what they did b
   assert.deepEqual(loaded({ 'edictum.pview': 'abc123|forbidden' }), ['maps.js', 'maps-reach.js', 'game.js'], 'a player view of a tester');
   assert.deepEqual(loaded({ 'edictum.pview': 'abc123|meridian', 'edictum.fr': '1' }), ['maps.js', 'game.js'], 'a player view in a real region');
   assert.deepEqual(loaded({}, { 'statehood.lang.v1': 'fr' }), ['maps.js', 'fr.js', 'game.js'], 'French still loads for French players');
+  assert.deepEqual(loaded({}, { 'statehood.lang.v1': 'es' }), ['maps.js', 'es.js', 'game.js'], 'and Spanish for Spanish players');
 });
 
 /* since 14 Dec 2026 each region's map is a file of its own ('@map', test/region-maps.test.mjs); the Reach's still follows them */

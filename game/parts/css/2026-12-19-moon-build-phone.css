@@ -1,0 +1,8 @@
+/* the Space page on phones and tablets: its panel (what is on a tile, Land here, Build here) stays in the page below the
+   map, where the bar at the foot ("Build here", "Details") and a tap on the map scroll to it. Below 1100 px every map's
+   panel is a sheet fixed to the foot of the screen that only peeks 50 px until its grab handle opens it, and the Space
+   page's panel took that rule too, with no handle: it stayed tucked away under the bar (VIT-QQKKU, 19 December 2026) */
+@media (max-width:1100px){
+  .map-layout.sp-layout:not(.ml-full){padding-bottom:0}
+  .map-layout.sp-layout:not(.ml-full)>.map-panel{position:static;z-index:auto;max-height:none;overflow:visible;margin:14px 0 0;padding:18px;border-radius:4px;box-shadow:none;transform:none;transition:none}
+}

@@ -322,7 +322,7 @@ function helpWrap(box,re,make,pick){
 }
 /* ── game words ── */
 function glossPref(){try{return localStorage.getItem(GLOSS_KEY)!=='0';}catch(e){return true;}}
-function glossOn(){return uiLang()!=='fr'&&glossPref();}
+function glossOn(){return uiLang()==='en'&&glossPref();}
 let GLOSS_RE=null;
 function glossRe(){return GLOSS_RE||(GLOSS_RE=new RegExp(GLOSS.map(g=>`\\b(${g[0]})\\b`).join('|'),'gi'));}
 const glossDef=i=>{const d=GLOSS[i][2];try{return typeof d==='function'?d():d;}catch(e){return '';}};
@@ -498,7 +498,7 @@ H('settings','Settings',()=>`<p>Settings has ${word(SG_GROUPS.length)} groups of
   <ul class="help-ul"><li><b>Edicts.</b> How often a new edict arrives, from ${FREQS[0][1].toLowerCase()} to ${FREQS[FREQS.length-1][1].toLowerCase()}, and more or fewer edicts on each topic.</li>
   <li><b>Holiday mode</b>, at the top of the Edicts tab. Say when you will be back, up to a month ahead. No new edicts arrive until then, a crisis’s clock stops, and the time away does not count towards ${to('dormant','going dormant')}. Everything else carries on.</li>
   <li><b>Notifications.</b> What pops up, rings the bell, reaches your phone, comes by email or makes a sound.</li>
-  <li><b>Display.</b> Theme, accent colour, text size, language (English or Français), how stockpile gains are shown, and the game words explained on pages.</li>
+  <li><b>Display.</b> Theme, accent colour, text size, language (English, Français or Español), how stockpile gains are shown, and the game words explained on pages.</li>
   <li><b>Account.</b> Signing in and linking an account, your online status, and the danger zone: start over, dissolve your nation, or delete your nation and account.</li></ul>`);
 H('stats','Statistics and the Census',()=>`<p><b>Statistics</b> keeps your nation’s figures in ${ST_GROUPS.reduce((a,g)=>a+g[2].length,0)} tabs in ${word(ST_GROUPS.length)} groups: ${and(ST_GROUPS.map(g=>g[1].replace(/\s*★/,'')))} (for members of the Chancery Club). It opens on the tab you used last, on this device. Region trends shows the 90-day average of every nation in ${REGION}. The Factbook holds six sections you write yourself (or start from the statistics); visitors who find it empty read the Bureau’s summary.</p>
   <p>The <b>Census</b> ranks every nation in ${REGION} on ${CENSUS_GROUPS.reduce((a,g)=>a+g[1].length,0)} scales in ${word(CENSUS_GROUPS.length)} groups. Each scale shows its change over a week, a little chart of recent days and how your rank has moved; <b>Compare with</b> puts another nation’s marker on every bar.</p>`);

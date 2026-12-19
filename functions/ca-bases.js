@@ -45,19 +45,30 @@
      - counts the founding in caBaseReg/{reg} {n, t} (server only), which every founding in the region reads and writes,
        so foundings in one region follow each other.
 
-   How many bases a nation may hold, and the levels, are #798. Until then a nation may hold at most MAX_BASES, the
-   most its public summary shows. */
+   How many bases a nation may hold, and their levels, are functions/ca-base-levels.js (#798): the founding counts the
+   nation's bases (all but the one Muster Day gave) against what its people and its General Staff allow, and never past
+   MAX_BASES, the most its public summary shows. A base is founded an Outpost (level 1).
+
+   Raising a base a level is the op caBaseUp, paid the same way:
+     civic({op: 'caBaseUp', id, pay}) → {ok: true, base: {id, …, up: {lv, at, end, p, pay, cv}}} or refused (BASE_WHY)
+   In one transaction the server reads the nation's saved record (the payment) and its bases, checks the base is the
+   caller's, has no upgrade under way and is below Command Base, and that the payment covers the price of the next level
+   (bases.up.*) and paid nothing before; then it writes the upgrade on the base (up) and adds a due event (baseUp) at its
+   end, bases.up.hours of the region's own time from now. The resolver raises the level when it falls due. */
 import { readFileSync } from 'node:fs';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { caParts, caRegionOf } from './ca-gate.js';
 import { caCfgLoad, caCfgGet } from './ca-config.js';
 import { ledgerLoad, ledgerSeal } from './ca-ledger.js';
 import { CA_PUBLIC, MAX_BASES, forcesGate, forcesSet, publicSet, TITLE_CFG } from './ca-forces.js';
+import { BASE_TOP, BASE_UP_KIND, BASE_LEVELS, LEVEL_CFG, UP_RES, basesAllowed, basesCounted, basePays, baseUpPrice, baseUpHours, publicBase } from './ca-base-levels.js';
+import { dueAdd } from './ca-resolver.js';
+import { regionMs } from './forbidden.js';
 import { nationText } from './nationtext.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
 export const BASE_PART = 'ca1';
-export const BASE_OPS = Object.freeze(['caBase']);
+export const BASE_OPS = Object.freeze(['caBase', 'caBaseUp']);
 export const isBaseOp = op => BASE_OPS.includes(op);
 /* the private collection of a nation's bases, under caForces/{uid} (functions/ca-forces.js FORCE_KINDS) */
 export const BASE_KIND_COL = 'bas';
@@ -101,9 +112,12 @@ export const BASE_WHY = Object.freeze({
   ca_base_taken: 'A base already stands on that hex.',
   ca_base_near: 'That is too close to another base.',
   ca_base_name: 'One of your bases already has that name.',
-  ca_base_max: 'Your nation holds as many bases as it may.',
+  ca_base_max: 'Your nation holds as many bases as its people and its General Staff allow.',
   ca_base_unpaid: 'The price is not set aside in your saved nation yet. Try again in a moment.',
-  ca_base_spent: 'That payment has founded a base already.',
+  ca_base_spent: 'That payment has paid for a base already.',
+  ca_base_none: 'No such base of yours.',
+  ca_base_busy: 'That base is being raised a level already.',
+  ca_base_top: 'That base is a Command Base: it has no higher level.',
 });
 
 const has = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
@@ -203,9 +217,6 @@ export function baseInput(d) {
     || typeof pay !== 'string' || !BASE_PAY.test(pay)) throw refuse('ca_base_bad');
   return { c, k, w, pay };
 }
-/* a base's public face from its private document: where it is, its level and its name (functions/ca-forces.js baseOf
-   keeps to these) */
-const publicBase = (id, b) => ({ id, hex: b.c, lv: b.lv, nm: b.nm });
 
 /* civic({op: 'caBase', c, k, w}): founds a base (above). auth is the caller's (a test account's region is the Reach) */
 export async function caBaseOp(db, auth, d, now = Date.now()) {
@@ -221,6 +232,7 @@ export async function caBaseOp(db, auth, d, now = Date.now()) {
   if (c >= grid.cols * grid.rows) throw refuse('ca_base_map');
   const cfg = await caCfgLoad(), gap = caCfgGet(cfg, BASE_CFG.gap);
   for (const r of BASE_PRICE_RES) caCfgGet(cfg, BASE_CFG.price[r]);
+  caCfgGet(cfg, LEVEL_CFG.popFor);
   const nm = baseName(k, w);
   return db.runTransaction(async tx => {
     const L = (await ledgerLoad(tx, db, [uid])).get(uid);
@@ -229,17 +241,19 @@ export async function caBaseOp(db, auth, d, now = Date.now()) {
     if (!nat.exists || nat.get('reg') !== reg) throw refuse('ca_base_nation');
     const [mine, pub] = await Promise.all([tx.get(db.collection(`caForces/${uid}/${BASE_KIND_COL}`)), tx.get(db.collection(CA_PUBLIC).where('reg', '==', reg))]);
     const own = mine.docs.map(s => ({ id: s.id, ...s.data() }));
-    if (own.length >= MAX_BASES) throw refuse('ca_base_max');
+    /* how many it may hold: its people and its General Staff, from the saved record (Muster Day's base not counted) */
+    const N = savedOf(nat), counted = basesCounted(own), lim = basesAllowed(cfg.vals, N, now);
+    if (own.length >= MAX_BASES || counted >= lim.may) throw refuse('ca_base_max', { may: lim.may, next: lim.next });
     if (own.some(b => b.nm === nm)) throw refuse('ca_base_name');
     /* every base of the region: the others' from their summaries, this nation's from its own documents */
     const all = own.map(b => ({ hex: b.c }));
     for (const s of pub.docs) if (s.id !== uid) for (const b of Array.isArray(s.get('bases')) ? s.get('bases') : []) all.push(b);
-    const N = savedOf(nat), made = madeLand(N);
+    const made = madeLand(N);
     const why = baseSpotProblem({ c, cols: grid.cols, rows: grid.rows, land, made, free: fc.exists ? fc.get('st') : '', bases: all, gap });
     if (why) throw refuse(why);
-    const nth = own.length + 1, p = basePrice(cfg.vals, nth), id = db.collection(BASE_REG).doc().id;
+    const nth = counted + 1, p = basePrice(cfg.vals, nth), id = db.collection(BASE_REG).doc().id;
     /* the price, set aside in the saved record by the page, once */
-    if (own.some(b => b.pay === pay)) throw refuse('ca_base_spent');
+    if (own.some(b => basePays(b).includes(pay))) throw refuse('ca_base_spent');
     if (!basePaid(N[BASE_ESC], pay, p)) throw refuse('ca_base_unpaid', { price: p });
     const base = { c, k, w, nm, lv: 1, at: now, p, n: nth, pay, cv: cfg.v };
     forcesSet(tx, db, uid, { reg, parts, kind: BASE_KIND_COL, id, data: base, now });
@@ -249,5 +263,43 @@ export async function caBaseOp(db, auth, d, now = Date.now()) {
     publicSet(tx, db, uid, { reg, parts, src: { bases: own.map(b => publicBase(b.id, b)).concat(publicBase(id, base)), title: was ? was.get('title') : undefined }, titles: cfg.vals[TITLE_CFG], now });
     tx.set(lockRef, { n: (lock.exists && Number(lock.get('n')) || 0) + 1, t: now });
     return { ok: true, base: { id, ...base }, sealed: L.head.n };
+  });
+}
+
+/* the request to raise a base, checked before anything is read → {id, pay} or throws ca_base_bad */
+export function baseUpInput(d) {
+  const id = d && d.id, pay = d && d.pay;
+  if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(id) || typeof pay !== 'string' || !BASE_PAY.test(pay)) throw refuse('ca_base_bad');
+  return { id, pay };
+}
+/* civic({op: 'caBaseUp', id, pay}): starts raising a base one level (above). It ends when its due event falls due */
+export async function caBaseUpOp(db, auth, d, now = Date.now()) {
+  const uid = auth && auth.uid;
+  if (!uidOk(uid)) throw new HttpsError('unauthenticated', 'Sign in first.');
+  const { id, pay } = baseUpInput(d);
+  const reg = await caRegionOf(db, auth);
+  if (!reg) throw refuse('ca_base_nation');
+  const parts = await caParts(db);
+  forcesGate(reg, parts);
+  const cfg = await caCfgLoad();
+  for (const k of [LEVEL_CFG.hours, ...UP_RES.map(r => LEVEL_CFG.up[r])]) caCfgGet(cfg, k);
+  return db.runTransaction(async tx => {
+    const ref = db.doc(`caForces/${uid}/${BASE_KIND_COL}/${id}`);
+    const [[nat], bs, mine] = await Promise.all([tx.getAll(db.doc('nations/' + uid), { fieldMask: NATION_FIELDS }), tx.get(ref), tx.get(db.collection(`caForces/${uid}/${BASE_KIND_COL}`))]);
+    if (!nat.exists || nat.get('reg') !== reg) throw refuse('ca_base_nation');
+    if (!bs.exists || bs.get('reg') !== reg) throw refuse('ca_base_none');
+    const b = bs.data(), lv = Number.isInteger(b.lv) ? b.lv : 1;
+    if (b.up) throw refuse('ca_base_busy', { end: b.up.end });
+    if (lv >= BASE_TOP) throw refuse('ca_base_top');
+    const to = lv + 1, p = baseUpPrice(cfg.vals, to), hours = baseUpHours(cfg.vals, to);
+    if (!p || !(hours > 0)) throw refuse('ca_base_bad');
+    if (mine.docs.some(s => basePays(s.data()).includes(pay))) throw refuse('ca_base_spent');
+    if (!basePaid(savedOf(nat)[BASE_ESC], pay, p)) throw refuse('ca_base_unpaid', { price: p });
+    /* hours of the region's own time: four times as fast in the Forbidden Reach. The stamps stay real time */
+    const up = { lv: to, at: now, end: now + regionMs(reg, Math.round(hours * 3600000)), p, pay, cv: cfg.v };
+    const { v: _v, t: _t, ...keep } = b;
+    forcesSet(tx, db, uid, { reg, parts, kind: BASE_KIND_COL, id, data: { ...keep, up }, now });
+    dueAdd(tx, db, { reg, parts, k: BASE_UP_KIND, at: up.end, dep: now, u: uid, x: id, d: { lv: to }, now });
+    return { ok: true, base: { id, ...keep, up }, level: BASE_LEVELS[to] };
   });
 }

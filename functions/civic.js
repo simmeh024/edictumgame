@@ -34,7 +34,7 @@ import { mentors, isMtOp } from './mentors.js';
 import { supply, isSupplyOp } from './supply.js';
 import { land, isLandOp } from './land.js';
 import { venture, isVentureOp } from './ventures.js';
-import { caBaseOp, isBaseOp } from './ca-bases.js';
+import { caBaseOp, caBaseUpOp, isBaseOp } from './ca-bases.js';
 import { market, isMarketOp } from './market.js';
 import { riddle, isRiddleOp } from './riddles.js';
 import { colloquium, isColloquiumOp } from './colloquium.js';
@@ -1447,7 +1447,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isFrScenarioOp(d.op)) return frScenario(db, uid, d);
   /* Citadel Ares: a military base founded (ca-bases.js, #797); the gate above refuses it outside the Forbidden Reach
      while ca1 is off */
-  if (isBaseOp(d.op)) return caBaseOp(db, req.auth, d);
+  if (isBaseOp(d.op)) return d.op === 'caBaseUp' ? caBaseUpOp(db, req.auth, d) : caBaseOp(db, req.auth, d);
   if (isBorderOp(d.op)) return border(db, who, d);
   if (isCertamenOp(d.op)) return certamenOp(db, who, d);
   if (isFlagUpOp(d.op)) return flagUpOp(db, who, d);

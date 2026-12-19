@@ -145,9 +145,32 @@ first base of a nation that is playing on Muster Day is free (#807).
 - ✓ The fifth base: at most 12 h of a Leading nation's income and fits its room: 12 h (timber)
 - ✓ The sixth base: at most 12 h of a Leading nation's income and fits its room: 12 h (timber)
 
-## 8. For the owner to review
+## 8. Raising a military base
+
+From `functions/ca-config.json` (`bases.up.*`, `bases.level.*`, #798): what raising a base from one level to the next costs,
+and what each level holds. Each price is held to some hours of what the size likely to raise a base that far banks a
+day, in its slowest material, and to that size's stockpile room; the hours are the region's own (a quarter as long in
+the Forbidden Reach). Gold bars come from Fort on, as tier III buildings take them, and are left out of the hours: they
+are not banked by the day (section 6).
+
+| Level | Divisions | Building slots | Timber | Iron | Goods | Gold bars | Hours | Held to | Hours of its income | Fits its room |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | --- |
+| Outpost (founded) | 1 | 5 | — | — | — | — | — | — | — | — |
+| Camp | 2 | 6 | 300 | 195 | 35 | 0 | 4 | Young | 15.8 h iron | yes |
+| Fort | 3 | 7 | 650 | 395 | 100 | 2 | 8 | Growing | 23.8 h iron | yes |
+| Garrison | 4 | 8 | 1,350 | 860 | 250 | 4 | 12 | Established | 35.7 h iron | yes |
+| Command Base | 6 | 9 | 2,450 | 1,500 | 600 | 8 | 18 | Large | 40 h goods | yes |
+
+- ✓ Camp: at most 16 h of a Young nation's income and fits its room: 15.8 h (iron)
+- ✓ Fort: at most 24 h of a Growing nation's income and fits its room: 23.8 h (iron)
+- ✓ Garrison: at most 36 h of an Established nation's income and fits its room: 35.7 h (iron)
+- ✓ Command Base: at most 40 h of a Large nation's income and fits its room: 40 h (goods)
+- Gold: 14 bars take one base from Outpost to Command Base; today's mines dig about 13 bars a day in all.
+
+## 9. For the owner to review
 
 - [ ] The five sizes and the income model are a fair picture of the game today.
 - [ ] The targets in section 5, and the first prices for tanks and small arms, tiers I–III.
 - [ ] Gold as the brake on tier III, and when the computer trader of idea 490 should come.
 - [ ] The price of founding a military base in section 7, and its target of half a day.
+- [ ] Raising a base in section 8: the prices, their targets (16 to 40 h), the gold bars, the hours, and the building slots (an Outpost's 5, one more a level).

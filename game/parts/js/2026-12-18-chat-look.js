@@ -204,10 +204,10 @@ document.addEventListener('input',e=>{const t=e.target;if(!t||(t.id!=='rgc-x'&&t
    player cannot write, and not in the staff's own channels ── */
 const RGC_QUIET=3*3600000;
 function rgcStarters(tab){
-  const fr=clFr()||tab==='fr';let home='';try{home=fr?String(REGION||'').replace(/^The /,''):rgcHomeIn();}catch(e){}
-  if(tab==='region')return fr?['👋 Bonjour, voisins !','Quelqu’un veut échanger ?','Que construisez-vous cette semaine ?']:['👋 Hello, neighbours!','Anyone up for a trade?','What is everyone building this week?'];
-  if(tab==='world'||tab==='fr')return fr?[`👋 Bonjour depuis ${home} !`,'Quoi de neuf dans votre région ?','Des alliances cherchent des membres ?']:[`👋 Hello from ${home}!`,'What is new in your region?','Any alliances looking for members?'];
-  if(rgcIsAl(tab))return fr?['👋 Bonjour, alliés !','Quel est notre plan cette semaine ?','Quelqu’un a besoin d’aide ?']:['👋 Hello, allies!','What is our plan this week?','Does anyone need a hand?'];
+  const fr=clFr()||tab==='fr',es=!fr&&uiLang()==='es';let home='';try{home=fr||es?String(REGION||'').replace(/^The /,''):rgcHomeIn();}catch(e){}
+  if(tab==='region')return fr?['👋 Bonjour, voisins !','Quelqu’un veut échanger ?','Que construisez-vous cette semaine ?']:es?['👋 ¡Hola, vecinos!','¿Alguien quiere comerciar?','¿Qué están construyendo esta semana?']:['👋 Hello, neighbours!','Anyone up for a trade?','What is everyone building this week?'];
+  if(tab==='world'||tab==='fr')return fr?[`👋 Bonjour depuis ${home} !`,'Quoi de neuf dans votre région ?','Des alliances cherchent des membres ?']:es?[`👋 ¡Hola desde ${home}!`,'¿Qué hay de nuevo en tu región?','¿Alguna alianza busca miembros?']:[`👋 Hello from ${home}!`,'What is new in your region?','Any alliances looking for members?'];
+  if(rgcIsAl(tab))return fr?['👋 Bonjour, alliés !','Quel est notre plan cette semaine ?','Quelqu’un a besoin d’aide ?']:es?['👋 ¡Hola, aliados!','¿Cuál es nuestro plan esta semana?','¿Alguien necesita ayuda?']:['👋 Hello, allies!','What is our plan this week?','Does anyone need a hand?'];
   return [];
 }
 function rgcLookQuiet(list,tab){
@@ -223,10 +223,10 @@ function rgcLookQuiet(list,tab){
   if(empty){if(!empty.querySelector('.rgc-chips')){empty.classList.add('rgc-quiet');empty.insertAdjacentHTML('beforeend',chips);}return;}
   /* only notices so far (a new nation's welcome): nobody has written yet */
   const hrs=Math.floor(gap/3600000),days=Math.floor(gap/86400000);
-  const how=fr?(days>=2?`${days} jours`:`${hrs} heures`):(days>=2?`${days} days`:`${hrs} hours`);
-  const say=!last?(fr?'Personne n’a encore écrit ici.':'Nobody has written here yet.'):fr?`C’est calme ici depuis ${how}.`:`It has been quiet here for ${how}.`;
+  const es=!fr&&uiLang()==='es',how=fr?(days>=2?`${days} jours`:`${hrs} heures`):es?(days>=2?`${days} días`:`${hrs} horas`):(days>=2?`${days} days`:`${hrs} hours`);
+  const say=!last?(fr?'Personne n’a encore écrit ici.':es?'Nadie ha escrito aquí todavía.':'Nobody has written here yet.'):fr?`C’est calme ici depuis ${how}.`:es?`Todo tranquilo aquí desde hace ${how}.`:`It has been quiet here for ${how}.`;
   const li=document.createElement('li');li.className='rgc-quiet';li.setAttribute('role','note');
-  li.innerHTML=`<p data-no-tr=""><b>${say}</b> ${fr?'Lancez la conversation :':'Start the talk:'}</p>${chips}`;
+  li.innerHTML=`<p data-no-tr=""><b>${say}</b> ${fr?'Lancez la conversation :':es?'Empieza la conversación:':'Start the talk:'}</p>${chips}`;
   list.appendChild(li);
 }
 function rgcStarter(t){

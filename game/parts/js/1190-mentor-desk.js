@@ -177,7 +177,7 @@ function mtrFrame(v,body,top){
     ${top||''}
     <div class="mtr-body" role="tabpanel">${body}</div></div>`;
 }
-const mtrMonthW=k=>{const m=/^(\d{4})-(\d{2})$/.exec(k||'');if(!m)return 'last month';try{return new Date(Date.UTC(+m[1],+m[2]-1,15)).toLocaleDateString(uiLang()==='fr'?'fr-FR':'en-GB',{month:'long',year:'numeric',timeZone:'UTC'});}catch(e){return k;}};
+const mtrMonthW=k=>{const m=/^(\d{4})-(\d{2})$/.exec(k||'');if(!m)return 'last month';try{return new Date(Date.UTC(+m[1],+m[2]-1,15)).toLocaleDateString(uiLocale(),{month:'long',year:'numeric',timeZone:'UTC'});}catch(e){return k;}};
 /* help questions in the chats this page reads (the region's, the shared ones), not yet taken, from the last day */
 function mtrChatQs(){
   const me=myId(),now=mtrNow(),out=[];

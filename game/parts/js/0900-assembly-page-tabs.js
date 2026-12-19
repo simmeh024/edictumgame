@@ -365,7 +365,7 @@ function rgcHead(){
 const rgcDay=t=>{const d=new Date(t);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();};
 function rgcDayWords(t){const now=Date.now();if(rgcDay(t)===rgcDay(now))return 'Today';if(rgcDay(t)===rgcDay(now-DAY))return 'Yesterday';
   /* within the week, the day's name (Monday); older, the date (2026-12-18) */
-  if(now-t<6*DAY)try{return new Intl.DateTimeFormat(uiLang()==='fr'?'fr-FR':'en-GB',{weekday:'long'}).format(new Date(t));}catch(e){}
+  if(now-t<6*DAY)try{return new Intl.DateTimeFormat(uiLocale(),{weekday:'long'}).format(new Date(t));}catch(e){}
   return fmtDate(t);}
 function rgcAsk(m,nm,mine){
   if(RGC.ask.k==='wlb')return `<div class="rgc-ask">${wlbPicker(m.a,nm,'rgc')}</div>`;
@@ -1091,7 +1091,7 @@ function rgwBadges(m){
 function rgwFlagOf(fl){let f=NW_FLAGS.get(fl);if(f===undefined){f=null;try{const o=JSON.parse(fl);if(o&&typeof o==='object'&&!Array.isArray(o))f=o;}catch(e){}NW_FLAGS.set(fl,f);}return f;}
 function rgwFlag(fl,nm){const f=rgwFlagOf(fl);if(!f)return '';try{return rgcFlagSVG(fl,'Flag of '+nm);}catch(e){return '';}}
 /* "of Meridian", quietly after the name (rgcLine leaves it out for the reader's own region) */
-function rgwFrom(rg){const R=REG_BY_ID[rg];return R?`<span class="rgc-from" title="${esc('A nation of '+(R.the||R.name))}"><span data-no-tr>${uiLang()==='fr'?'de':'of'}</span> ${esc(R.name)}</span>`:'';}
+function rgwFrom(rg){const R=REG_BY_ID[rg];return R?`<span class="rgc-from" title="${esc('A nation of '+(R.the||R.name))}"><span data-no-tr>${uiLang()==='en'?'of':'de'}</span> ${esc(R.name)}</span>`:'';}
 function rgwRank(){try{return Math.max(0,achRankOf(S.nation).i|0);}catch(e){return 0;}}
 /* who @ offers: the region's nations, and on a shared chat's tab the nations that wrote there lately as well */
 function rgcMnPool(A){
@@ -1291,7 +1291,7 @@ rgcBadge=(f=>function(){try{rgcFab();}catch(e){}return f.apply(this,arguments);}
 /* the lowest the button sits (above the phone's tab bar), and the room it leaves at the top (under the phone's top bar) */
 function rgcFabFloor(H){const t=document.querySelector('.tabbar');if(t){const r=t.getBoundingClientRect();if(r.height&&r.bottom>=H-2)return Math.round(H-r.top)+12;}return 22;}
 function rgcFabRoof(){const s=navNarrow()&&document.querySelector('.side');if(s){const r=s.getBoundingClientRect();if(r.bottom>0)return Math.round(r.bottom)+10;}return 12;}
-const RGCF_AVOID='.save-bar.is-dirty,.shop-bagbar';
+const RGCF_AVOID='.save-bar.is-dirty,.shop-bagbar,.sp-selbar';
 function rgcFabPlace(){
   const b=RGCF.el;if(!b||RGCF.drag&&RGCF.drag.on)return;
   const p=rgcFabPos(),W=document.documentElement.clientWidth||window.innerWidth||1280,H=window.innerHeight||800,sz=b.offsetWidth||52;
@@ -1301,7 +1301,7 @@ function rgcFabPlace(){
   const x=p.s==='l'?16:Math.max(16,W-16-sz-(d&&d<W-sz-32?d:0));
   let y=p.b==null?lo:Math.min(hi,Math.max(lo,Math.round(p.b*H)));
   /* a bar at the foot of the page under the button: it stands above it */
-  const av=[...document.querySelectorAll(RGCF_AVOID)];if(navNarrow())av.push(...document.querySelectorAll('.map-layout:not(.ml-full)>.map-panel'));
+  const av=[...document.querySelectorAll(RGCF_AVOID)];if(navNarrow())av.push(...document.querySelectorAll('.map-layout:not(.ml-full):not(.sp-layout)>.map-panel'));
   for(const el of av){const r=el.getBoundingClientRect();
     if(!r.width||!r.height||r.right<=x||r.left>=x+sz||r.bottom<=H-y-sz-8||r.top>=H-y+8)continue;
     const ny=Math.round(H-r.top)+10;if(ny>y&&ny<=hi)y=ny;}

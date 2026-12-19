@@ -133,7 +133,7 @@ four. This pull request carries three of them; the Mentor Desk as a lazy page is
   a second or two on a phone. `test/region-maps.test.mjs` holds the loader's choice to the game's own, run from its
   source (`gameRegion` in `scripts/bake-maps.mjs`), in every case the game tells apart.
 - The service worker no longer precaches a map for everyone: it fetches the region file this browser used last time,
-  as it does `fr.js`.
+  as it does `fr.js` and `es.js`.
 - In the Bundle size table the `firebase` row is the bundle and `maps.js` the largest region's file, the most a page
   loads before play, so the rows compare with older builds.
 
