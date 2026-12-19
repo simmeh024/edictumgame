@@ -157,7 +157,8 @@ function issPool(n,ok){
   if(fresh.length)return {pool:fresh,tier:1};
   if(old.length)return {pool:old,tier:2,age:i=>Math.min(3,(today-last.get(i.id).d)/ISSUE_REPEAT_DAYS)};
   if(near)return {pool:[near],tier:3};
-  return {pool:ISSUES_RANDOM,tier:4};
+  /* (an edict of the update only where its part is on: caIssueOn) */
+  return {pool:ISSUES_RANDOM.filter(i=>!i.ca||caIssueOn(i)),tier:4};
 }
 NORM_HOOKS.push((n,d)=>{
   const ids=n.iseen||[],raw=Array.isArray(d.iseen)?d.iseen:null,top=issDay(Date.now())+2;

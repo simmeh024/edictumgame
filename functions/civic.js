@@ -43,7 +43,7 @@ import { rsSettle } from './research-rules.js';
 import { bqSettle, bqCapAt, bqClubAt, bqWaitingCount, BQ_BASE } from './build-rules.js';
 import { anSettle, anNeedsClub, anRecSettle } from './anthem-rules.js';
 import { efoCfg, efoRoom, efoFound, efoRefuseFull, efoSalt } from './efo.js';
-import { caGateOp } from './ca-gate.js';
+import { caGateOp, caHoldSave } from './ca-gate.js';
 import { frCredit, callerNow, callerMs } from './forbidden.js';
 import { frGiven } from './forbidden-tools.js';
 
@@ -210,6 +210,11 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   }
   const actor = await read('assemblyRegions/' + p.reg + '/actors/' + who.uid);
   const before = e.n;
+  /* the update ships dark (functions/ca-gate.js, caHold): a field a part adds to the record (Doctrina's gv, dc, dct, ih
+     and inm) is saved only where its part is on, and stays as the saved record had it elsewhere. The switches are read
+     only when this save touches such a field, and never in the Forbidden Reach */
+  const caHeld = await caHoldSave(db, n, before, p.reg);
+  if (caHeld.length) console.warn('ca-fields', who.uid, p.reg, caHeld.join());
   // Validate changes, not the continued presence of old data. Guests can leave existing alliances.
   const founded = n.alli && (!before.alli || JSON.stringify(n.alli) !== JSON.stringify(before.alli));
   const attacks = Object.keys(n.wars || {}).filter(id => JSON.stringify(n.wars[id]) !== JSON.stringify(before.wars?.[id]));

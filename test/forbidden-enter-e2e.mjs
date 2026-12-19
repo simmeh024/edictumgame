@@ -401,12 +401,16 @@ check('and no price on it either', (await P.$$eval('.shop-price', b => b.filter(
   await P.$$eval('.shop-price', b => b.length + ' prices in the page, none of them shown'));
 check('and every item in the tester’s wardrobe', await P.evaluate(() => document.querySelectorAll('.shop-cd-own').length > 5 && /Owned/.test(document.body.textContent)),
   await P.evaluate(() => document.querySelectorAll('.shop-cd-own').length + ' items in the wardrobe'));
+/* fair play (#868, docs/shop.md › Fair play): Citadel Ares 1 is on in the Reach, so the Shop's heading says its looks for the armed forces are paint schemes */
+check('the Shop’s heading says what it never sells, and that its army looks are paint schemes', /Nothing in the Shop or the Club gives units, materials, gold or rare materials, or shortens a timer\. Its looks for the armed forces are called paint schemes/.test(await text(P, '.shop-vh .shop-fair[data-ca="ca1"]')),
+  await text(P, '.shop-vh'));
 await until(async () => !!(await P.$('.fr-bar .fr-pill')), 15000);
 check('the way home from the Shop', await press(P, '.fr-bar .fr-pill', 'the switch home'));
 await ready(P);
 await goTo(P, 'shop');
 check('and the player’s own Shop says nothing of the Reach', await until(async () => (await view(P)) === 'shop' && !(await P.$('.fr-shop')), 25000)
   && !/Yours in the Reach/.test(await text(P, 'main')), await text(P, 'main'));
+check('nor of paint schemes: a real region’s Shop is as it was while Citadel Ares 1 is off', !(await P.$('.shop-fair')) && !/paint schemes/.test(await text(P, 'main')), await text(P, '.shop-vh'));
 
 /* ── 8b. nothing fades in the Reach, and the days spent in there keep the real nation awake (PR 8b) ── */
 /* 8 left the tester on their own side, so this one goes back in, as the switch does anywhere */

@@ -43,6 +43,7 @@ function game(){
     function pickIssue(n){const ids=ISSUES.filter(i=>!i.fo&&!i.ws&&!i.mc&&i.id&&!n.inbox.some(x=>x.id===i.id));return ids[hash(n.seed+':'+n.issueSeq)%ids.length].id;}
     function incomingShared(){return [];}function sharedInto(){}function b1Draw(m){return nextEntry(m);}
     function edictPriorNorm(p){return p&&p.id?p:null;}function findNation(){return null;}function pickNb(){return null;}
+    function regionIssueOk(){return true;} /* every edict here may come up (a follow-up asks, #960) */
     function commit(n){const now=Date.now();for(const h of COMMIT_HOOKS)for(const t of h(n,S.nation,now)||[])toast(t);S.nation=n;}
     function fill(t,n,x){return String(t).replace(/\\{N\\}/g,n.name).replace(/\\{CAP\\}/g,n.capital).replace(/\\{L\\}/g,n.leader).replace(/\\{D\\}/g,n.demonym).replace(/\\{(Cs|C|A|As|FIN|DEF|FOR|INT|WRK|HEA|CUL)\\}/g,'x');}
     function geoAfter(n,opt,ent,now){return [];}

@@ -77,6 +77,24 @@ const then = await caCfgAt(entry.cv);          // the numbers of that version, l
 **In the game:** `caCfg('drill.minutes')` is the value, or `undefined` while the number is not set. `caCfgV('ca1')`
 is the version the page has. A number players must not see is not in the game at all.
 
+## Pax Aeterna's numbers
+
+Every number of Pax Aeterna lives here too, in Pax's own parts of the config: `pa1`, `pas`, `pa2` and `pal` (#931). Its
+key is `pax.<feature>.<what>`, after the feature's switch where it has one (`pax.appeals.open`, `pax.neutral.days`), and
+no other part's entry is keyed `pax.`. `pax.<word>` alone is never a number: those are the Pax switches, which sit beside
+the part switches in the switches' document (docs/forbidden-reach.md › The Pax switches). The schema check
+(`checkSchema`) refuses a file that breaks either rule, so the server would not start with it and `test:fx` fails.
+
+Like every entry, a Pax number is read by the game (`caCfg('pax.appeals.open')`) and by the server
+(`caCfgGet(await caCfgLoad(), 'pax.appeals.open')`), is edited under its part in the portal, and each change is a logged
+version. `test/pax-gate.test.mjs` checks that the game and the server read the same value of every Pax number, of each
+kind and in each Pax part, whatever an admin set.
+
+A page reads its part's numbers whole (`caCfg/{part}`, while the part is on): the rules cannot leave some of a
+document's fields out. So once `pa2` is on in a real region, its pages see the values set for `pax.prize.*` even while
+`pax.prize` is still off, as they see the defaults in this public repository. A Pax number that must stay unseen until
+its switch turns is `"secret": true`, like any number players must not see: the server alone has it.
+
 ## Checks across numbers
 
 Each entry's range is checked on its own. Some numbers must also hang together: a module whose numbers do lists, in

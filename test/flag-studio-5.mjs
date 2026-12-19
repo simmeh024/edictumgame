@@ -113,6 +113,23 @@ const WORN = await page.evaluate(() => { const G = window.__game, B = window.EDI
   G.commit(n); const c = B.cz(), out = { mine: B.mine().length, kept: [c.cd, c.p, c.t, c.f, c.st, c.pn, c.te, c.lp, c.ls, c.a && c.a.s, c.a && c.a.c].join() };
   G.SHOP.SHOP.doc = was; G.commit(G.clone(n0)); return out; });
 check('a nation that owns the pack holds all twenty-eight and wears every piece', WORN.mine === 28 && WORN.kept === 'cd-bestiary,p-feathers,t-dragontamer,f-ouroboros,s-dragons,pn-hoard,te-scales,lp-i-bestiary,ls-e-griffin,wyvern,c-salamander', JSON.stringify(WORN));
+/* the pack's beasts as Flag Studio layers outlive loading (18 Dec 2026, Svoboda: "the dragons get deleted whenever I
+   reload, and nobody else can see them"). Loading a record asked the Shop's list of owners for each emblem layer before
+   the nation was on the page, found none, and dropped every Shop emblem layer; the next save kept the loss. Loading now
+   reads what the record holds (cz.u), as for the main emblem; drawing another player's flag still asks the Shop's list. */
+const LAY = await page.evaluate(() => { const G = window.__game, S = G.S, Sh = G.SHOP.SHOP, was = Sh.doc, n0 = G.S.nation, id = 'fg5LayerOther0001';
+  const L = (e, x) => ({ k: 'emblem', e, x, y: 50, w: 30, h: 40, r: 0, c: '#F2C230' }), es = f => (f && f.layers || []).map(l => l.e).join();
+  Sh.doc = Object.assign({}, was || {}, { owns: { beastpack: true } });
+  const n = G.clone(n0); n.flag = Object.assign({}, n.flag, { layers: [L('e-dragon', 30), L('e-dragon', 70), L('e-horse', 50)] }); G.commit(n);
+  const rec = G.clone(S.nation), held = (rec.cz && rec.cz.u || []).includes('e-dragon'), loaded = es(G.normalize(G.clone(rec)).flag);
+  const not = G.clone(rec); not.cz.u = not.cz.u.filter(x => x !== 'e-dragon'); const notHeld = es(G.normalize(not).flag);
+  const o = G.normalize(G.clone(rec)); S.world = S.world || {}; S.world[id] = o;
+  const unlisted = es(G.SHOP.flagNorm(o.flag, o)); Sh.fin.set(id, new Set(['e-dragon'])); const listed = es(G.SHOP.flagNorm(o.flag, o));
+  delete S.world[id]; Sh.fin.delete(id); Sh.doc = was; G.commit(G.clone(n0));
+  return { held, loaded, notHeld, unlisted, listed }; });
+check('two Dragon layers saved by an owner of the pack come back when the record is loaded again', LAY.held && LAY.loaded === 'e-dragon,e-dragon,e-horse', JSON.stringify(LAY));
+check('a record that does not hold the Dragon still loses its Dragon layers on loading', LAY.notHeld === 'e-horse', JSON.stringify(LAY));
+check('another player’s Dragon layers show only when the Shop’s list says the nation owns them', LAY.unlisted === 'e-horse' && LAY.listed === 'e-dragon,e-dragon,e-horse', JSON.stringify(LAY));
 await page.evaluate(h => { const d = document.createElement('div'); d.id = 'fg5-pack'; d.className = 'shop'; d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:var(--sheet,#fff);overflow:auto;padding:24px'; d.innerHTML = h; document.body.appendChild(d); }, pack);
 await page.screenshot({ path: path.join(OUT, 'bestiary-pack.png') });
 await page.evaluate(() => document.getElementById('fg5-pack').remove());

@@ -176,10 +176,12 @@ check('every part on in the Reach, which stays open until the last part ships', 
 check('and none in a real region yet', (await O.$$('.ca-adm-m tr[data-ca-reg="meridian"] td.ca-m.on')).length === 0 && (await O.$$('.ca-adm-m tbody td.ca-m.on')).length === 14);
 await O.locator('.ca-adm-by').scrollIntoViewIfNeeded();
 await O.screenshot({ path: OUT + '/forbidden-switches-by-region.png' });
-/* the feature switches (#794): just below the part switches, six groups with three states each; a change is asked first,
+/* the feature switches (#794): just below the part switches, eight groups (six of Citadel Ares, Doctrina's two, #960)
+   with three states each; a change is asked first,
    then logged with its note and written beside the part switches; and turned on again for the rest of the suite */
-check('the feature switches sit below the part switches: six groups, all on', await until(async () => (await O.$$('#clv tr[data-clv-g]')).length === 6, 20000)
-  && (await O.$$('#clv tr[data-clv-st="on"]')).length === 6 && (await O.$$('#clv [data-act="clv-pick"]')).length === 18, await says(O, '#clv'));
+check('the feature switches sit below the part switches: eight groups, all on', await until(async () => (await O.$$('#clv tr[data-clv-g]')).length === 8, 20000)
+  && (await O.$$('#clv tr[data-clv-st="on"]')).length === 8 && (await O.$$('#clv [data-act="clv-pick"]')).length === 24
+  && !!(await O.$('#clv tr[data-clv-g="gov"]')) && !!(await O.$('#clv tr[data-clv-g="doc"]')), await says(O, '#clv'));
 await O.click('#clv tr[data-clv-g="camp"] [data-to="off"]');
 check('turning one off asks first', await until(async () => /Campaigns: On → Off everywhere/.test(await says(O, '#clv-ask')), 5000));
 await O.fill('#clv-note', 'checked by the suite');

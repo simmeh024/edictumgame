@@ -3,8 +3,15 @@
 // Pax Aeterna or Doctrina Imperii shows or happens: no element marked data-ca, no field of CA_FIELDS in its record (in
 // this browser or on the server), no op of CA_OPS sent. Every part is dark in all 27 real regions and on in the Forbidden
 // Reach. One switch turned on in regionStatus/_ca reaches the open page at once, with the regions' status, and turns on
-// that part only; turned off, it is dark again. The admin portal lists the switches. A self-test adds a deliberately
-// ungated marker, field and op, and each check must catch its own.
+// that part only; turned off, it is dark again. The admin portal lists the switches. Then the Pax switches (#931): with
+// Pax's four parts on and every Pax switch off, the nation walks every page again and nothing of Pax shows, is offered or
+// is sent (no marker, map hook, edict, honour, field, op or document; computer nations never take a Pax edict); one Pax
+// switch turns its own feature on. A self-test adds a deliberately ungated marker, field, op, Pax marker and Pax map layer
+// and hook, and each check must catch its own.
+// Doctrina Imperii (#960; game/parts/js/2026-12-18-doctrina-gate.js): the Government page and every hall of the Museum
+// show no line of it and no page names its institutions; none of its edicts may come up, and Settings counts none; its
+// fields are never saved here (the server holds one the page writes). Its self-test adds a Doctrina line, name, edict and
+// field on purpose; turning di1 on brings the edict to the real regions, and its lever (gov) takes it away again.
 //   npm run test:ca-dark
 import { player, open, ready, found, until, check, finish, text, clearEmulators, sleep, setClaims, localNation, fieldsText, OUT, FS_HOST, FN_HOST, PROJECT } from './lib.mjs';
 import DATA from '../functions/civic-data.json' with { type: 'json' };
@@ -37,8 +44,9 @@ async function savedRec(id) {
 }
 const R = await reg(P);
 /* registered so far: ca1's resolver op (functions/ca-resolver.js, #792) and its op that founds a military base
-   (functions/ca-bases.js, #797), which this page never sends in a real region */
-check('the page has the registry: 14 parts, the resolver’s and the bases’ ops, and the bases’ one field (the price set aside)', R.parts.length === 14 && R.ops.join() === 'caResolve,caBase' && R.fields.join() === 'cbe', JSON.stringify(R));
+   (functions/ca-bases.js, #797), which this page never sends in a real region; the bases' one field (the price set
+   aside) and Doctrina's five fields (#960), which its record never gains here */
+check('the page has the registry: 14 parts, the resolver’s and the bases’ ops, the bases’ field and Doctrina’s five', R.parts.length === 14 && R.ops.join() === 'caResolve,caBase' && R.fields.join() === 'cbe,gv,ih,inm,dc,dct', JSON.stringify(R));
 
 /* ── 1. every part, every region, with no switch document ── */
 const grid = await P.evaluate(regs => { const C = window.EDICTUM_PROBE.ca, K = Object.keys(C.CA_PARTS);
@@ -58,6 +66,28 @@ for (const v of pages) {
 }
 check('the nation walked every page of its menu', pages.length >= 10 && new Set(seen).size >= 10, `${pages.length} pages: ${pages.join(', ')}`);
 check('and no page shows an element of the update', leaked.length === 0, leaked.join('; '));
+
+/* ── 2b. Doctrina Imperii (#960): the Government page, the Museum, the edicts and Settings ── */
+const DOC_NAMES = 'Ministry of Custard|Skinner-Hobbs|Secretary for Custard|Custard Ledger|Hall of State|Renaming Day|Crème anglaise';
+const docText = p => p.evaluate(rx => { const el = document.querySelector('.layout') || document.body, m = (el.textContent || '').match(new RegExp(rx)); return m ? m[0] : ''; }, DOC_NAMES);
+const docHere = p => p.evaluate(() => { const X = window.EDICTUM_PROBE.doc; return ['di1', 'di2'].filter(k => X.docHere(k)); });
+const view = (p, v) => p.evaluate(v => { location.hash = '#' + v; }, v).then(() => until(() => p.evaluate(v => G.S.view === v, v), 10000));
+check('Doctrina is dark for this nation: its identity layer and its doctrines', (await docHere(P)).length === 0, (await docHere(P)).join());
+await view(P, 'government'); await sleep(400);
+const gvTabs = await P.$$eval('#gv .gv-pane', l => l.length);
+check('the Government page, every tab of it drawn, shows no line of Doctrina and names none of its institutions', gvTabs >= 6 && (await markLeaks(P)).length === 0 && !(await docText(P)),
+  `${gvTabs} tabs; ${(await markLeaks(P)).join()} ${await docText(P)}`);
+await view(P, 'museum'); await sleep(400);
+const halls = await P.$$eval('[data-act="mu-hall"][data-h]', l => [...new Set(l.map(b => b.dataset.h))]), hallLeaks = [];
+for (const h of halls) {
+  await P.evaluate(h => { const b = document.querySelector(`[data-act="mu-hall"][data-h="${h}"]`); if (b) b.click(); }, h);
+  await sleep(300);
+  for (const m of await markLeaks(P)) hallLeaks.push(h + ' ' + m);
+  const t = await docText(P); if (t) hallLeaks.push(h + ' “' + t + '”');
+}
+check('and every hall of the Museum, likewise', halls.length >= 8 && hallLeaks.length === 0, `${halls.length} halls: ${halls.join(', ')}; ${hallLeaks.join('; ')}`);
+const edicts0 = await P.evaluate(() => window.EDICTUM_PROBE.doc.edicts());
+check('none of the update’s edicts may come up here', edicts0.every(e => !e.may), JSON.stringify(edicts0.filter(e => e.may)));
 /* the Citadel Ares numbers (#785; game/parts/js/2026-12-12-ca-config.js): a real region follows and reads none of them */
 const cfgRead = p => p.evaluate(() => { const C = window.EDICTUM_PROBE.caCfg.CACFG; return { reads: C.reads, on: Object.keys(C.off), err: C.err }; });
 const cfg0 = await cfgRead(P);
@@ -71,7 +101,8 @@ const battleRead = p => p.evaluate(() => ({ mod: !!window.EDICTUM_PROBE.caBattle
 const bat0 = await battleRead(P);
 check('nor fetched the battle formula, which it cannot ask for here', !bat0.mod && !bat0.file && !bat0.fetched, JSON.stringify(bat0));
 await P.evaluate(() => { const b = document.querySelector('.nav [data-act="go"][data-v="nation"]'); if (b) b.click(); });
-await sleep(2500); /* the last save goes (the test's save gap is 1.5 s) */
+await sleep(2500); /* the last save goes (the test's save gap is 1.5 s); a cold emulator may take longer to keep it */
+await until(async () => !!(await savedRec(uid)), 15000);
 const local = await localNation(P), saved = await savedRec(uid);
 check('no field of the update is in the nation’s record, in this browser or on the server', !!saved && fieldLeaks(local, R.fields).length === 0 && fieldLeaks(saved, R.fields).length === 0,
   `${Object.keys(local || {}).length} keys here, ${Object.keys(saved || {}).length} saved`);
@@ -106,7 +137,135 @@ check('with ca1 on, the page can fetch the battle formula, the referee’s own f
 await fetch(url, { method: 'DELETE', headers: { authorization: 'Bearer owner' } });
 check('and off again, it stops following them', await until(async () => (await cfgRead(P)).on.length === 0 && (await here(P)).length === 0, 15000), JSON.stringify(await cfgRead(P)));
 
+/* ── 4b. the Pax switches (#931; docs/forbidden-reach.md › The Pax switches): Pax's four parts on, every Pax switch off ── */
+const paxReg = p => p.evaluate(() => { const C = window.EDICTUM_PROBE.ca, Q = window.EDICTUM_PROBE.pax, X = Object.values(C.PAX_SW);
+  return { sw: Object.keys(C.PAX_SW), ops: X.flatMap(x => x.ops), docs: X.flatMap(x => x.docs), fields: X.flatMap(x => x.fields), views: Object.keys(Q.PAX_VIEWS),
+    edicts: Q.ISSUES.filter(i => i.pax).map(i => i.id), honours: Q.ACH.filter(a => a.pax).map(a => a.id), hooks: Q.PAX_LAYERS.length + Q.PAX_HOOKS.length }; });
+const PX = await paxReg(P);
+check('the page has the Pax registry: its five switches', PX.sw.join() === 'neutral,appeals,centres,eras,prize', JSON.stringify(PX));
+const turnPax = (parts, pax) => fetch(url, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' },
+  body: JSON.stringify({ fields: { parts: { mapValue: { fields: Object.fromEntries(parts.map(k => [k, { booleanValue: true }])) } }, pax: { mapValue: { fields: Object.fromEntries(pax.map(k => [k, { booleanValue: true }])) } }, t: { integerValue: String(Date.now()) } } }) }).then(r => r.status);
+const paxOnHere = p => p.evaluate(() => { const C = window.EDICTUM_PROBE.ca; return Object.entries(C.PAX_SW).flatMap(([s, x]) => x.parts.filter(k => C.paxHere(s, k)).map(k => s + ':' + k)); });
+/* every element marked data-pax whose feature is off here */
+const paxLeaks = p => p.evaluate(() => [...document.querySelectorAll('[data-pax]')].filter(el => !window.EDICTUM_PROBE.ca.paxHere(el.getAttribute('data-pax'), el.getAttribute('data-ca'))).map(el => el.getAttribute('data-pax') + '/' + el.getAttribute('data-ca') + ':' + el.tagName.toLowerCase() + (el.id ? '#' + el.id : '')));
+/* the map's hook lists on the built page. The game is minified, so this cannot read a hook's code: test/pax-gate.test.mjs
+   holds every part file's source to paxLayer and paxHook. Here: a hook tagged pax that paxLayer or paxHook did not make,
+   and a legend, control, side-panel or tip hook that answers with a Pax marker whose feature is off here, tagged or not */
+const hookLeaks = p => p.evaluate(() => { const Q = window.EDICTUM_PROBE.pax, C = window.EDICTUM_PROBE.ca, H = Q.HOOKS, out = [];
+  const marks = (k, i, r) => { if (!r) return; const t = document.createElement('template'); t.innerHTML = typeof r === 'string' ? r : [r.head, r.sub].join(' ');
+    for (const el of t.content.querySelectorAll('[data-pax]')) if (!C.paxHere(el.getAttribute('data-pax'), el.getAttribute('data-ca'))) out.push(`${k}[${i}] answers ${el.getAttribute('data-pax')}/${el.getAttribute('data-ca')}`); };
+  const ask = (k, i, h, a) => { try { marks(k, i, h(a)); } catch (e) {} };
+  for (const [k, l] of Object.entries(H)) l.forEach((h, i) => { if (h && h.pax && !(k.endsWith('_LAYERS') ? Q.PAX_LAYERS : Q.PAX_HOOKS).includes(h)) out.push(`${k}[${i}] ${h.pax}/${h.ca} not made by ${k.endsWith('_LAYERS') ? 'paxLayer' : 'paxHook'}`); });
+  for (const k of ['MAP_CONTROLS', 'MAP_LEGEND']) H[k].forEach((h, i) => ask(k, i, h));
+  for (const cell of [null, 0, G.S.mapCell]) {
+    for (const k of ['MAP_PANEL_TOP', 'MAP_PANEL']) H[k].forEach((h, i) => ask(k, i, h, { cell, sel: null }));
+    H.MAP_TIP.forEach((h, i) => ask('MAP_TIP', i, h, { cv: document.querySelector('canvas[data-map]'), kind: 'main', cell, x: 0, y: 0 }));
+  }
+  return [...new Set(out)]; });
+/* computer nations' pool, made afresh, with two copies of an edict it holds, one of them made a Pax edict */
+const npcPax = p => p.evaluate(() => { const Q = window.EDICTUM_PROBE.pax, base = Q.npcPool()[0]; if (!base) return 'no pool';
+  const a = { ...base, id: 'pax-selftest-plain' }, b = { ...base, id: 'pax-selftest-pax', pax: 'appeals', ca: 'pa1' };
+  Q.ISSUES_RANDOM.push(a, b);
+  try { const ids = new Set(Q.npcPoolMake().map(i => i.id)); return { player: Q.regionIssueOk(b), plain: ids.has(a.id), pax: ids.has(b.id) }; }
+  finally { for (const x of [a, b]) Q.ISSUES_RANDOM.splice(Q.ISSUES_RANDOM.indexOf(x), 1); } });
+/* the nation's Pax edicts and honours: offered, in a pool, due, on its desk, in a chain or earned */
+const paxDeeds = p => p.evaluate(() => { const Q = window.EDICTUM_PROBE.pax, n = G.S.nation || {}, ids = l => new Set((l || []).map(x => x && x.id));
+  const desk = ids(n.inbox), chain = ids(n.chain), got = n.ach || {};
+  return [...Q.ISSUES.filter(i => i.pax && (Q.regionIssueOk(i) || Q.safeReq(i, n) || desk.has(i.id) || chain.has(i.id))).map(i => 'edict ' + i.id),
+    ...Q.ACH.filter(a => a.pax && (Q.achOn(a) || got[a.id])).map(a => 'honour ' + a.id)]; });
+/* a Pax collection with any document in (default), read past the rules */
+const paxDocs = async cols => { const out = []; for (const c of cols) { const r = await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${c}?pageSize=1`, { headers: { authorization: 'Bearer owner' } }).then(r => r.json()).catch(() => ({})); if (r.documents && r.documents.length) out.push(c); } return out; };
+const sent0 = sent.length;
+check('the server turns Pax’s four parts on, with every Pax switch off', (await turnPax(['pa1', 'pas', 'pa2', 'pal'], [])) === 200
+  && await until(async () => (await here(P)).join() === 'pa1,pas,pa2,pal', 15000), (await here(P)).join());
+check('no Pax feature is on for this nation: a part alone opens none', (await paxOnHere(P)).length === 0, (await paxOnHere(P)).join());
+const paxSeen = [], paxLeaked = [];
+for (const v of [...pages, ...PX.views]) {
+  await P.evaluate(v => { const b = document.querySelector(`.nav [data-act="go"][data-v="${v}"]`); if (b) b.click(); else { location.hash = '#' + v; } }, v);
+  await sleep(350);
+  paxSeen.push(await P.evaluate(() => G.S.view));
+  for (const m of [...await markLeaks(P), ...await paxLeaks(P)]) paxLeaked.push(v + ' ' + m);
+}
+check('with Pax’s parts on and every Pax switch off, the nation walked every page again, and none shows a Pax feature', paxSeen.length === pages.length + PX.views.length && paxLeaked.length === 0, paxLeaked.join('; '));
+check('no registered Pax page opens: each draws the nation’s page instead', PX.views.every(v => !paxSeen.includes(v)), `${PX.views.length} Pax pages: ${PX.views.join(', ')}`);
+check('every Pax map hook is one paxLayer or paxHook made, and none answers with a Pax feature', (await hookLeaks(P)).length === 0, `${PX.hooks} Pax hooks: ${(await hookLeaks(P)).join('; ')}`);
+check('computer nations’ pool holds no Pax edict', (await P.evaluate(() => window.EDICTUM_PROBE.pax.npcPool().filter(i => i.pax).length)) === 0);
+check('no Pax edict or honour is offered, due, on the desk, in a chain or earned', (await paxDeeds(P)).length === 0, `${PX.edicts.length} edicts, ${PX.honours.length} honours: ${(await paxDeeds(P)).join(', ')}`);
+await P.evaluate(() => { const b = document.querySelector('.nav [data-act="go"][data-v="nation"]'); if (b) b.click(); });
+await sleep(2500);
+await until(async () => !!(await savedRec(uid)), 15000);
+const paxLocal = await localNation(P), paxSaved = await savedRec(uid);
+check('no Pax field is in the nation’s record, in this browser or on the server', !!paxSaved && fieldLeaks(paxLocal, PX.fields).length === 0 && fieldLeaks(paxSaved, PX.fields).length === 0, `${PX.fields.length} Pax fields`);
+check('no Pax op was sent', opLeaks(PX.ops).length === 0, `${sent.length - sent0} calls: ${[...new Set(sent.slice(sent0))].join(', ')}`);
+check('and no Pax document was written', (await paxDocs(PX.docs)).length === 0, `${PX.docs.length} Pax collections: ${(await paxDocs(PX.docs)).join()}`);
+/* the live page's own hooks, with a Pax edict and honour made up here: held back by the built (minified) game itself */
+check('the built page holds back a Pax edict and honour of its own too', await P.evaluate(() => { const Q = window.EDICTUM_PROBE.pax, n = G.S.nation, ed = { id: 'pax-selftest', pax: 'appeals', ca: 'pa1', q: '', o: [] }, h = Q.paxAch('appeals', 'pa1');
+  return !Q.regionIssueOk(ed) && !Q.safeReq(ed, n) && !h.need() && Q.regionIssueOk({ id: 'plain', o: [] }) !== false; }));
+await O.evaluate(() => { location.hash = '#admin-forbidden'; });
+check('Admin › Forbidden Reach lists the five Pax switches, all off, with Pax’s parts live', await until(async () => /All of them are off in the real regions/.test(await text(O, '#pax-adm-sum'))
+  && (await O.$$('.pax-adm-t tr[data-pax-sw]')).length === 5 && /pa1 live/.test(await text(O, '.pax-adm-t tr[data-pax-sw="appeals"]')), 15000), await text(O, '.pax-adm'));
+check('with nothing to press', !(await O.$('.pax-adm button')));
+check('one Pax switch turned on (pax.appeals): the open page hears it, and only appeals is on', (await turnPax(['pa1', 'pas', 'pa2', 'pal'], ['appeals'])) === 200
+  && await until(async () => (await paxOnHere(P)).join() === 'appeals:pa1,appeals:pas,appeals:pa2,appeals:pal', 15000), (await paxOnHere(P)).join());
+check('the admin’s list says so', await until(async () => /On in the real regions: 1 of 5/.test(await text(O, '#pax-adm-sum'))
+  && /The Forbidden Reach and every real region/.test(await text(O, '.pax-adm-t tr[data-pax-sw="appeals"]')), 15000), await text(O, '#pax-adm-sum'));
+const NP = await npcPax(P);
+check('with pax.appeals on, the nation’s own pool takes an appeals edict, and computer nations’ pool, made afresh, leaves it out', NP.player === true && NP.plain === true && NP.pax === false, JSON.stringify(NP));
+await O.locator('.pax-adm').scrollIntoViewIfNeeded();
+await O.screenshot({ path: OUT + '/ca-dark-pax-switches.png' });
+check('the switch on with its parts off opens nothing', (await turnPax([], ['appeals'])) === 200 && await until(async () => (await here(P)).length === 0 && (await paxOnHere(P)).length === 0, 15000), (await paxOnHere(P)).join());
+/* the self-test: an ungated Pax marker, map layer and map hook are caught */
+await turnPax(['pa1', 'pas', 'pa2', 'pal'], []);
+await until(async () => (await here(P)).join() === 'pa1,pas,pa2,pal', 15000);
+await P.evaluate(() => { const d = document.createElement('div'); d.setAttribute('data-ca', 'pa1'); d.setAttribute('data-pax', 'appeals'); d.id = 'pax-selftest'; d.textContent = 'An ungated appeal'; document.querySelector('.layout').appendChild(d); });
+check('self-test: an ungated Pax marker is caught, though its part is on', (await paxLeaks(P)).join() === 'appeals/pa1:div#pax-selftest' && (await markLeaks(P)).length === 0, (await paxLeaks(P)).join());
+await P.evaluate(() => document.getElementById('pax-selftest').remove());
+check('and gone, the page is clean again', (await paxLeaks(P)).length === 0);
+await P.evaluate(() => { const b = document.querySelector('.nav [data-act="go"][data-v="map"]'); if (b) b.click(); });
+await sleep(800);
+await P.evaluate(() => { const Q = window.EDICTUM_PROBE.pax, H = Q.HOOKS, mark = '<i data-ca="pas" data-pax="centres">A centre</i>';
+  const raw = { stage: 'top', pax: 'centres', ca: 'pas', draw() {} }, leg = () => mark;
+  const gl = Q.paxLayer('centres', 'pas', { stage: 'top', draw() {} }), gh = Q.paxHook('centres', 'pas', () => mark);
+  for (const x of [raw, leg, gl, gh]) x.selftest = 1;
+  H.MAP_LAYERS.push(raw, gl); H.MAP_LEGEND.push(leg, gh); Q.redrawMaps(); });
+const HL = await hookLeaks(P);
+check('self-test: a Pax map layer pushed past paxLayer, and an untagged legend hook with a Pax marker, are caught; the gated pair is not',
+  HL.length === 2 && HL.some(l => /^MAP_LAYERS\[\d+\] centres\/pas not made by paxLayer$/.test(l)) && HL.some(l => /^MAP_LEGEND\[\d+\] answers centres\/pas$/.test(l)), HL.join('; '));
+await P.evaluate(() => { const Q = window.EDICTUM_PROBE.pax; for (const l of [...Object.values(Q.HOOKS), Q.PAX_LAYERS, Q.PAX_HOOKS]) for (let i = l.length - 1; i >= 0; i--) if (l[i] && l[i].selftest) l.splice(i, 1); });
+check('and gone, no Pax map hook is left', (await hookLeaks(P)).length === 0, (await hookLeaks(P)).join('; '));
+await fetch(url, { method: 'DELETE', headers: { authorization: 'Bearer owner' } });
+check('with the document gone, every part and every Pax switch is dark again', await until(async () => (await here(P)).length === 0 && (await paxOnHere(P)).length === 0 && /All of them are off/.test(await text(O, '#pax-adm-sum')), 15000));
+
 /* ── 5. the self-test: each check catches a deliberately ungated piece ── */
+/* Doctrina's (#960): a line, as docLine draws it where its part is on, and its name */
+await P.evaluate(() => document.querySelector('.layout').insertAdjacentHTML('beforeend', window.EDICTUM_PROBE.doc.docLine('di1', '<p id="doc-selftest">The Ministry of Custard: operational.</p>', 'forbidden')));
+check('self-test: a line of Doctrina is caught, and so is its name', (await markLeaks(P)).join() === 'di1:p#doc-selftest' && (await docText(P)) === 'Ministry of Custard', (await markLeaks(P)).join() + ' ' + await docText(P));
+await P.evaluate(() => document.getElementById('doc-selftest').remove());
+check('and gone, the page is clean again', (await markLeaks(P)).length === 0 && !(await docText(P)));
+/* an edict of Doctrina's, marked by docMark and added as every set of edicts is: it may not come up here, is never drawn, and Settings does not count it */
+await view(P, 'settings'); await sleep(300);
+const govCount = () => P.evaluate(() => { const el = document.querySelector('#tp-gov .topic-c'); return el ? parseInt(el.textContent, 10) : -1; });
+const count0 = await govCount();
+await P.evaluate(() => {
+  const X = window.EDICTUM_PROBE.doc, L = X.lists;
+  for (const is of X.docMark('di1', [{ id: 'doc-selftest-guard', t: 'The Guard asks whether it is still Royal', q: 'A question for the self-test.', o: [{ t: 'It is', fx: 'it is', e: { civil: 1 } }, { t: 'It is not', fx: 'it is not', e: { civil: -1 } }] }])) {
+    L.ISSUES.push(is); is.no = L.ISSUES.length; is.nbx = false; L.ISSUE_BY_ID[is.id] = is; L.ISSUES_RANDOM.push(is);
+  }
+});
+const drawn = await P.evaluate(() => { const X = window.EDICTUM_PROBE.doc, n = G.clone(G.S.nation), out = new Set(); for (let k = 0; k < 400; k++) { n.issueSeq = k; out.add(X.pickIssue(n)); } return [...out]; });
+const edicts1 = await P.evaluate(() => window.EDICTUM_PROBE.doc.edicts());
+await P.evaluate(() => G.render()); await sleep(200);
+check('self-test: an edict of Doctrina is registered, and may not come up here', edicts1.some(e => e.id === 'doc-selftest-guard' && e.ca === 'di1' && e.lv === 'gov' && !e.may), JSON.stringify(edicts1));
+check('it is never drawn, and Settings counts it nowhere', drawn.length > 20 && !drawn.includes('doc-selftest-guard') && count0 > 0 && (await govCount()) === count0
+  && (await P.evaluate(() => window.EDICTUM_PROBE.doc.topicCount('gov'))) === count0, `${drawn.length} drawn; ${count0} → ${await govCount()}`);
+/* a field of Doctrina's that the page writes here: caught in this browser, and never saved by the server */
+await P.evaluate(() => { const n = G.clone(G.S.nation); n.gv = { c: 4, o: 4, t: 1, p: -1, pt: 0 }; G.commit(n); });
+await sleep(2500);
+const localGv = await localNation(P), savedGv = await savedRec(uid);
+check('self-test: a field of Doctrina written here is caught in this browser, and the server held it back', fieldLeaks(localGv, R.fields).join() === 'gv' && !!savedGv && fieldLeaks(savedGv, R.fields).length === 0,
+  `here: ${fieldLeaks(localGv, R.fields).join()}; saved: ${savedGv ? fieldLeaks(savedGv, R.fields).join() || 'none' : 'no record'}`);
+await P.evaluate(() => { const n = G.clone(G.S.nation); delete n.gv; G.commit(n); });
+
 await P.evaluate(() => { const d = document.createElement('div'); d.setAttribute('data-ca', 'ca1'); d.id = 'ca-selftest'; d.textContent = 'An ungated piece of Citadel Ares'; document.querySelector('.layout').appendChild(d); });
 check('self-test: an ungated marker is caught', (await markLeaks(P)).join() === 'ca1:div#ca-selftest', (await markLeaks(P)).join());
 await P.evaluate(() => document.getElementById('ca-selftest').remove());
@@ -117,5 +276,17 @@ check('self-test: an ungated field is caught', await until(async () => fieldLeak
 await P.evaluate(() => { const n = G.clone(G.S.nation); delete n.caSelfTest; G.commit(n); });
 await P.evaluate(fn => fetch(fn, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ data: { op: 'caSelfTest' } }) }).catch(() => null), `http://${FN_HOST}/${PROJECT}/europe-west1/civic`);
 check('self-test: an ungated op is caught', await until(() => opLeaks([...R.ops, 'caSelfTest']).join() === 'caSelfTest', 5000) && opLeaks(R.ops).length === 0, [...new Set(sent)].slice(-3).join());
+
+/* ── 6. Doctrina's switch and its lever, under the open page (#960) ── */
+const turnDoc = (parts, lv = {}) => fetch(url, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' },
+  body: JSON.stringify({ fields: { parts: { mapValue: { fields: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, { booleanValue: v }])) } },
+    lv: { mapValue: { fields: Object.fromEntries(Object.entries(lv).map(([k, v]) => [k, { stringValue: v }])) } }, t: { integerValue: String(Date.now()) } } }) }).then(r => r.status);
+const mayGuard = () => P.evaluate(() => { const e = window.EDICTUM_PROBE.doc.edicts().find(x => x.id === 'doc-selftest-guard'); return !!(e && e.may); });
+check('the identity layer’s switch turned on (di1): the page hears it, and the edict may come up in the real regions', (await turnDoc({ di1: true })) === 200
+  && await until(async () => (await docHere(P)).join() === 'di1' && await mayGuard(), 15000), (await docHere(P)).join());
+check('its lever off everywhere (gov): dark again, the switch still on', (await turnDoc({ di1: true }, { gov: 'off' })) === 200
+  && await until(async () => (await docHere(P)).length === 0 && !(await mayGuard()), 15000), (await docHere(P)).join());
+await fetch(url, { method: 'DELETE', headers: { authorization: 'Bearer owner' } });
+check('and with the document gone, Doctrina is dark as before', await until(async () => (await docHere(P)).length === 0 && !(await mayGuard()), 15000));
 
 await finish();

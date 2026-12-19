@@ -172,6 +172,24 @@ try {
     await page.screenshot({ path: OUT + '/research-tree-era3-1360.png', fullPage: false });
     await page.click('[data-act="rs-era"][data-v="0"]');
     await sleep(300); await page.screenshot({ path: OUT + '/research-tree-1360.png' });
+    /* each line leaves the middle of its card and meets the arrow at the middle of the card it leads to: beside researched
+       cards (VIT-Y9VUW, their 6px margins pushed the tier down) and beside names that run to three lines (War) */
+    const astray = () => page.evaluate(() => {
+      const cols = [...document.querySelectorAll('#rs-p-tree .rs-col')].map(c => [...c.querySelectorAll('.rs-cards > li')]), mid = e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }, out = [];
+      for (let c = 0; c + 1 < cols.length; c++) cols[c].forEach((li, s) => {
+        const to = cols[c + 1][s], a = getComputedStyle(li, '::after'), b = getComputedStyle(to, '::before');
+        const line = li.getBoundingClientRect().top + parseFloat(a.top) + parseFloat(a.height) / 2, arrow = to.getBoundingClientRect().top + parseFloat(b.top) + parseFloat(b.borderTopWidth);
+        if (Math.abs(line - arrow) > 1 || Math.abs(line - mid(li.querySelector('.rs-card'))) > 1 || Math.abs(arrow - mid(to.querySelector('.rs-card'))) > 1) out.push({ tier: c, slot: s, line: Math.round(line), arrow: Math.round(arrow) });
+      });
+      return out;
+    });
+    const a1 = await astray();
+    check('the tree’s lines meet their arrows beside a tier of researched cards', a1.length === 0, a1);
+    await page.click('[data-act="rs-track"][data-v="2"]');
+    await until(() => page.evaluate(() => !!document.querySelector('.rs-track.on[data-v="2"]') && /Military/.test(document.querySelector('#rs-p-tree').textContent)));
+    const a2 = await astray();
+    check('and beside War’s long names', a2.length === 0, a2);
+    await page.click('[data-act="rs-track"][data-v="0"]'); await sleep(300);
     /* a study from Tier V: paid at the start, finished only after its start is saved */
     await t.edit((n, now, G) => { const r = G.rs, b = r.rsBits(n.nrp.k); for (let i = 0; i < 20; i++) r.rsPut(b, i); n.nrp.k = r.rsEnc(b); n.nrp.re += 2000; });
     await t.stockUp();
