@@ -68,7 +68,10 @@ form, `game/lazy/frtools.js`; the admin portal's Deployment Operations (`game/la
 numbers (`game/lazy/cacfg.js`, #785) followed, and the Mentor Desk's pages (`game/lazy/mentor.js`: Get help, the desk's
 tabs and Support › Mentors, about 7 KB brotli out of game.js), and the admin Shop statistics page
 (`game/lazy/shopstats.js`: its look on 18 December 2026, 2.8 KB brotli out of game.js, when the start-up total had
-reached its ceiling, and the page itself on 19 December, about 3 KB more; the money helpers stay in the game).
+reached its ceiling, and the page itself on 19 December, about 3 KB more; the money helpers stay in the game), and
+the admin portal's Diplomatic relations (`game/lazy/faadmin.js`) and Online players (`game/lazy/onlineadmin.js`)
+pages, 19 December, about 8.4 KB brotli out of game.js together after the staff roles had used up the room (the game
+keeps the Diplomatic relations state and menu count, and the Doing column's report every player's tab sends).
 `game/lazy/cabattle.js` is the battle formula (#788),
 written from the referee's own `functions/ca-battle.js` by `node tools/ca-battle-lazy.mjs`: never edit it by hand
 (docs/ca-battle.md).

@@ -13,10 +13,13 @@ import vm from 'node:vm';
 import { gameSource } from '../game/source.mjs';
 
 const part = readFileSync(new URL('../game/parts/js/2026-12-12-admin-online.js', import.meta.url), 'utf8');
+/* the page itself is a lazy page since 19 December 2026 (game/lazy/onlineadmin.js); the game keeps aonDoing and the way in */
+const lazy = readFileSync(new URL('../game/lazy/onlineadmin.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../game/parts/css/2026-12-12-admin-online.css', import.meta.url), 'utf8');
 const MIN = 60000, T0 = Date.parse('2026-12-12T12:00:00Z');
 
-/* the part on its own, with what it leans on stubbed */
+/* the part and its lazy page, with what they lean on stubbed: the page is made with what the game lends it
+   (LZ_API.onlineadmin) and reached the way the portal reaches it (admOnlineBody, lzMod) */
 function load(store = new Map(), dom = {}) {
   const listeners = {};
   const ctx = vm.createContext({
@@ -31,9 +34,15 @@ function load(store = new Map(), dom = {}) {
     rolePills: id => id === 'a' ? ['<span class="staff-pill">Admin</span>'] : id === 'c' ? ['<span class="staff-pill mentor">Edictum Mentor</span>'] : [],
     SHOP_BRASS: '<svg></svg>', flagSVG: (f, l) => `<svg aria-label="${l}"></svg>`, adminTime: t => 'at ' + t,
     S: { view: 'admin-online' }, ADMX: { online: null, busy: false }, render() {},
+    ADM_ICONS: undefined,
+    LZ_API: {}, lzMod: () => null, lzWait: () => 'Loading the Online players…',
   });
-  vm.runInContext(part + '\nthis.T={AON,AON_COLS,AON_ACT,aonRows,aonAge,aonAgo,aonFresh,aonDay,aonSpark,aonChart,aonSixes,aonWhen,aonTipAt,aonMarks,admOnlineBody,aonPageName,aonWhere,aonDoingOf,aonDoing};', ctx);
-  return { ...ctx.T, ctx, store, listeners };
+  vm.runInContext(part + '\nthis.T={AON_ACT,admOnlineBody,aonDoing};', ctx);
+  assert.equal(ctx.T.admOnlineBody(), 'Loading the Online players…', 'a word while the page is on its way');
+  vm.runInContext(lazy, ctx);
+  const M = ctx.window.EdictumLazy.onlineadmin(ctx.LZ_API.onlineadmin());
+  ctx.lzMod = name => name === 'onlineadmin' ? M : null;
+  return { ...ctx.T, ...M.t, ctx, store, listeners };
 }
 const P = [
   { uid: 'a', name: 'Adminland', reg: 'saffron', pg: 'admin-online', device: 'Desktop', t: T0 - 5000, tabs: 1 },
