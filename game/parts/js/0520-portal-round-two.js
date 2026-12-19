@@ -1,3 +1,4 @@
+/*@lazy staff*/
 /* ───────── the portal, round two ─────────
    One queue of everything waiting on the staff, keys to work it, what an action would take with it before it is
    confirmed, reasons worth reusing, bans with a term, an address that says which player a page is looking at, and the
@@ -153,6 +154,7 @@ function triRows(){
   return act.concat(out);
 }
 function triOpen(r){const to=(TRI_SRC[r.k]||[])[1];if(to)go(to);}
+/*@lazy-view*/
 function adminTriageView(){
   const rows=triRows(),now=Date.now();
   if(!TRI.at)setTimeout(()=>triLoad(false),0);
@@ -192,6 +194,7 @@ function balBars(list,label){
     <span class="adm-bal-bar"><i style="width:${(100*x.pct/top).toFixed(1)}%"></i></span>
     <span class="adm-bal-n">${x.pct}% · ${x.n}</span></div>`).join('')}</div>`;
 }
+/*@lazy-view*/
 function adminBalanceView(){
   if(!BAL.d&&!BAL.busy&&!BAL.err)setTimeout(()=>balLoad(false),0);
   const d=BAL.d,tab=BAL_TABS.some(t=>t[0]===BAL.tab)?BAL.tab:'ages';
@@ -369,6 +372,7 @@ function abnHeld(id,held,act){
   },e=>{ABN.err=alErrText(e);})
     .then(()=>{ABN.acting='';render();});
 }
+/*@lazy-view*/
 function adminAmbNotesView(){
   if(!ABN.d&&!ABN.busy&&!ABN.err)setTimeout(()=>abnLoad(false),0);
   const d=ABN.d,now=Date.now();
@@ -705,6 +709,7 @@ function ambAsksView(){
     <p class="hint" style="margin-top:14px">The developers read this beside the bug reports. Nothing here names a player.</p>`}`);
 }
 
+/*@lazy-view*/
 function ambView(v){
   if(v==='amb-welcome')return ambWelcomeView();
   if(v==='amb-rooms')return ambRoomsView();
@@ -837,3 +842,4 @@ document.addEventListener('change',e=>{
 function roleDisable(){if(!rolePreview())return;const root=document.querySelector('.adm');if(root)root.querySelectorAll('button,input,textarea,select').forEach(el=>{if(el.id==='role-preview'||el.id==='role-preview-region'||ROLE_READ_ACTIONS.has(el.dataset.act))return;el.disabled=true;el.title='Unavailable in read-only preview';});}
 render=(f=>function(){const r=f.apply(this,arguments);roleDisable();return r;})(render);
 
+/*@lazy-end*/

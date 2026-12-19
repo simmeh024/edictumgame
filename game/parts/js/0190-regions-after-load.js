@@ -297,6 +297,8 @@ function caAdmSection(){
 }
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ca={CA_REG,CA_DOC,CA_PARTS,CA_OPS,CA_FIELDS,CA_GROUPS,CA_LV_STATES,caPartsOf,caOn,caLive,caHere,caLvOf,caLvOpen,caLvLive,caLvHere,caSinceOf,caSinceLive,caIssueOn,PAX_SW,paxOf,paxOpen,paxOn,paxLive,paxHere,paxSees};}catch(e){}
 function maintenanceView(){return `<div class="found maintenance"><header class="found-head"><span class="wordmark">Edictum</span></header><p class="eyebrow">${esc(REG.name)}</p><h1 class="display">${regMode(REG.id)==='coming_soon'?'Coming soon':'Region maintenance'}</h1><p class="lede" role="status">${regionMessage(REG.id)}</p><p>Your nation and its saved progress are kept. This page will reopen when the region is enabled.</p><div class="row"><button class="btn" data-act="region-recheck">Check again</button><button class="btn ghost" data-act="sup-new">Contact support</button></div><div class="side-foot maintenance-account"></div>${RCTRL.err?`<p class="err">${esc(RCTRL.err)}</p>`:''}</div>`;}
+/* the page's Check again (its click was in the portal's handler, 0500, until that became part of the staff pages' file) */
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="region-recheck"]');if(el)regionControls();});
 /* a region's active players from summaries: saved since `since`, and saved before it but kept awake by a
    holiday after that save (holiday mode: e is the time the nation counts as active until). null if the
    count could not be had; the holiday part counts nothing if it fails */

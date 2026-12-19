@@ -181,6 +181,11 @@ latest purchases), about 3 KB brotli more, for the staff roles' portal (#1208). 
 stood at 4,799.5 KB, 0.5 KB under the ceiling, so two more admin pages followed the same day: Diplomatic relations
 (`game/lazy/faadmin.js`, 17.0 KB minified) and Online players (`game/lazy/onlineadmin.js`, 12.5 KB minified), taking
 8.4 KB brotli out of game.js (start-up total 4,799.5 KB to 4,791.1 KB, game.js 2,996.7 KB to 2,988.3 KB).
+Later that day the rest of the staff pages (the admin portal, the bug desk, the Ambassador's Desk, the portal's
+statistics, Deploy, and the other pages only staff open) became one **lazy region** (docs/game-source.md › Lazy
+regions): they stay in their parts, marked, and the build moves them with their styles into `assets/lazy-staff.<hash>.js`
+(111.7 KB brotli, fetched by a staff member's tab as it starts). Start-up total 4,792.4 KB to 4,695.9 KB (−96.4 KB):
+game.js −89.9 KB, app.css −6.6 KB.
 
 ## Tests
 
@@ -196,6 +201,8 @@ stood at 4,799.5 KB, 0.5 KB under the ceiling, so two more admin pages followed 
   loading its own region's map alone.
 - `test/first-paint.test.mjs`: the margin, the verdict on one and two rounds, `speed-ok`, too few runs, and the
   workflow (labels, cache key, both builds).
+- `test/lazy-split.test.mjs`: the lazy regions' split, on a small game (what moves, what stays and why, the stand-ins,
+  the markers' errors) and on the real one (the staff region, the lend, the players' buttons kept in the game).
 - `test/lazy-pages.test.mjs`: the loader (fetched once, drawn again on arrival, Try again after a failure, refusals),
   every lazy file registering under its name and taking only what the game lends, and the tester tools' form from its
   file alone.

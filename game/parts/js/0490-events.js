@@ -324,6 +324,7 @@ async function renFinish(clash){
 }
 document.addEventListener('submit',e=>{if(e.target.id!=='ren-form')return;e.preventDefault();const i=document.getElementById('ren-name');renSubmit(i?i.value:REN.val);});
 document.addEventListener('input',e=>{if(e.target.id==='ren-name')REN.val=e.target.value;});
+/*@lazy staff*/
 function admLoad(force){
   if(!S.db||typeof S.db.count!=='function'||ADM.busy||(!force&&ADM.d&&Date.now()-ADM.at<6e4))return;
   ADM.busy=true;ADM.err='';
@@ -347,6 +348,7 @@ function admLoad(force){
     ADM.at=Date.now();ADM.busy=false;if(ADM_PAGES.includes(S.view))render();
   },()=>{ADM.busy=false;ADM.err='The figures could not be loaded. Try again in a moment.';if(ADM_PAGES.includes(S.view))render();});
 }
+/*@lazy-view*/
 function adminView(v='admin'){
   /* Count afresh on entering the portal; category changes share the one-minute cache. */
   admLoad(!ADM.seen);ADM.seen=Date.now();
@@ -493,6 +495,7 @@ function susRow(x){
     :`<div class="row">${x.reg===REG.id?`<button class="btn ghost small" data-act="visit" data-id="${esc(x.id)}">View nation</button>`:obsVisitBtn(x.reg,x.id)}${hid?'':`<button class="btn ghost small" data-act="sus-hide" data-id="${esc(x.id)}">Hide…</button>`}<button class="btn ghost small" data-act="sus-ban" data-id="${esc(x.id)}">Ban…</button><button class="btn ghost small" data-act="admin-inspect" data-id="${esc(x.id)}">Inspect player</button>${pvBtn(x.reg,x.id)}</div>`}</li>`;
 }
 function susRows(){return susHere().concat(ADMS.scan||[]);}
+/*@lazy-view*/
 function adminSusView(){
   const rows=susRows();
   return admShell('admin-sus',`
@@ -556,6 +559,7 @@ function admeRow(is){
   const chips=[is.fo&&'Follow-up',is.req&&'Condition',is.o.some(o=>o.nx||o.co)&&'Leads on',is.nbx&&'Neighbour'].filter(Boolean).map(c=>`<span class="chip">${c}</span>`).join('');
   return `<details class="adme-row" data-id="${esc(is.id)}"${open?' open':''}${hidden?' hidden':''}><summary><span class="adme-no">No. ${is.no}</span> <b>${admeText(is.t)}</b> ${chips}</summary><div class="adme-body">${open?admeBody(is):''}</div></details>`;
 }
+/*@lazy-view*/
 function adminEdictsView(){
   const by=c=>ISSUES.filter(is=>is.c===c),cats=ISSUE_TOPICS.filter(([k])=>by(k).length);
   const shown=ADME.cat==='all'?cats:cats.filter(([k])=>k===ADME.cat);
@@ -593,3 +597,4 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
   if(a==='adme-go'){e.preventDefault();const is=ISSUE_BY_ID[el.dataset.id];if(!is)return;
     if(ADME.cat!=='all')ADME.cat=is.c;ADME.raw=ADME.q='';ADME.open.add(is.id);render();
     const row=document.querySelector(`.adme-row[data-id="${CSS.escape(is.id)}"]`);if(row){row.scrollIntoView({block:'start'});row.querySelector('summary').focus({preventScroll:true});}}});
+/*@lazy-end*/

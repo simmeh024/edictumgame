@@ -1,3 +1,4 @@
+/*@lazy staff*/
 /* Act Now: Google Cloud's security notices, in bright red for admins and moderators (2026-12-17-act-now.js) */
 :root{--act:#d40000;--act-bg:#e00000}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--act:#ff6b6b}}
@@ -37,3 +38,4 @@
 /* Needs attention */
 .adm-tri li.act-row{border-left:6px solid var(--act-bg);background:color-mix(in srgb,var(--act-bg) 8%,transparent)}
 .adm-tri li.act-row .adm-tri-h b{color:var(--act)}
+/*@lazy-end*/

@@ -1,3 +1,4 @@
+/*@lazy staff*/
 /* ───────── The bug desk (11 December 2026, docs/bug-desk.md) ─────────
    The admin portal's Bug reports page as a service desk, laid out the way IT service desks such as Halo ITSM are:
    saved views with their counts on the left, one compact table of tickets, and the ticket a click opens beside it (on
@@ -150,6 +151,7 @@ function dkViewsHtml(L,c){
 const DK_KEYS=[['j / k','Next or previous ticket'],['/','Search'],['r','Reply to the player'],['n','Private note'],['a','Take the ticket'],['1 to 4','Priority: Urgent, High, Normal, Low'],['e','Resolve: the reply box, with Fixed and a resolution to choose'],['Esc','Back to the list'],['?','Show or hide these keys']];
 const dkHelp=()=>`<aside class="dk-keys" aria-label="Keyboard shortcuts"><p><b>Keyboard</b> (not while typing in a box)</p><dl>${DK_KEYS.map(([k,l])=>`<dt><kbd>${esc(k)}</kbd></dt><dd>${esc(l)}</dd>`).join('')}</dl></aside>`;
 
+/*@lazy-view*/
 function bgaView(){
   if(!BGA.list&&!BGA.busy&&!BGA.err)bgaLoad();if(!KB.list&&!KB.busy&&!KB.err)kbLoad();dkPrefsLoad();
   const L=BGA.list,c=dkCtx(),V=DK_VIEWS.find(v=>v.k===DESK.view)||DK_VIEWS[7];
@@ -481,3 +483,4 @@ function dkTrap(e){
 /* Needs attention opens the ticket it lists */
 triOpen=(f=>function(r){if(r&&r.k==='bug'&&r.id)DESK.open=r.id;return f.apply(this,arguments);})(triOpen);
 go=(f=>function(v){if(v==='admin-bugs'&&S.view!=='admin-bugs'){DESK.rd={};DESK.nd={};DESK.cst={};DESK.cres={};}return f.apply(this,arguments);})(go);
+/*@lazy-end*/

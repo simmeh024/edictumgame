@@ -1,3 +1,4 @@
+/*@lazy staff*/
 /* ───────── statistics ─────────
    How players use the game, for the whole world or any one region. functions/stats.js counts it on the server from
    every nation's save and every sign-in account (and keeps the count ten minutes), and jobs/stats records the headline
@@ -290,6 +291,7 @@ async function stExport(){
   }catch(e){ADMST.exp='';ADMST.expMsg='The export failed: '+(e.message||e);}
   if(S.view==='admin-stats')render();
 }
+/*@lazy-view*/
 function adminStatsView(){
   const reg=ADMST.reg,d=ADMST.d[reg],all=!reg,where=all?'every region':regName(reg);
   if(!d&&!ADMST.busy&&!ADMST.err)setTimeout(()=>stLoad(false),0);
@@ -409,6 +411,7 @@ function shSumTwo(o,fx,none,stack){
 const shAsPaid=o=>{const k=Object.keys(o||{}).filter(c=>o[c]);return k.length>1||(k.length===1&&!SH_TWO.includes(k[0]))?`<span class="hint adsh-paid">as paid: ${shSums(o)}</span>`:'';};
 /* one payment's amount in the two currencies it was not paid in, after the amount as paid */
 function shOther(v,cur,fx){const L=[];for(const c of SH_TWO)if(c!==cur){const x=shTo(v,cur,c,fx);if(x!=null)L.push(shMoney(x,c));}return L.length?` <span class="hint">≈ ${L.join(' · ')}</span>`:'';}
+/*@lazy-view*/
 function adminShopView(){
   if(!ADSH.d&&!ADSH.busy&&!ADSH.err)setTimeout(shLoad,0);
   /* only admins open the page, so it is a lazy page (game/lazy/shopstats.js); the count starts meanwhile */
@@ -600,6 +603,7 @@ function afList(events,empty){
   if(!events.length)return `<p class="hint">${empty}</p>`;
   return `<ol class="adin-feed">${events.map(e=>`<li class="adin-ev k-${esc(e.k)}"><time datetime="${new Date(e.t).toISOString()}" title="${esc(new Date(e.t).toLocaleString())}">${esc(rel(e.t))}</time><span class="adin-ic" aria-hidden="true">${AF_ICON[e.k]||'•'}</span><span class="adin-tx">${afLine(e)}${e.reg&&e.k!=='found'&&!['topic','reply','post'].includes(e.k)?` <span class="chip">${esc(regName(e.reg))}</span>`:''}</span></li>`).join('')}</ol>`;
 }
+/*@lazy-view*/
 function adminFeedView(){
   if(!AF.d&&!AF.busy&&!AF.err)setTimeout(()=>afLoad(false),0);
   const d=AF.d,c=d?d.counts:{},on=g=>AF.groups.includes(g);
@@ -679,6 +683,7 @@ function awWatch(){
     <p class="hint">The small figures are the change since each player was added.</p>
     <h3 class="help-h3">What they did in the last 7 days</h3>${afList(d.recent,'Nothing from the watched players in the last 7 days.')}`;
 }
+/*@lazy-view*/
 function adminWatchView(){
   if(!AW.d&&!AW.busy&&!AW.err)setTimeout(awLoad,0);
   return admShell('admin-watch',`<p class="eyebrow">Admin portal</p><h1 class="display">Watchlist &amp; alerts</h1>
@@ -908,6 +913,7 @@ function efoLog(){
   return `<div class="efo-log">${L.map(l=>`<div class="k-${esc(l.k)}"><span class="t">${esc(efoClock(l.t))}</span>  <b>${esc(l.k)}</b>${l.reg?'  '+esc(regName(l.reg)):''}${l.by&&l.by!=='efo'?'  by an admin':''}<br><i>${esc(l.ti)}${l.x?'. '+esc(l.x):''}</i></div>`).join('')}</div>
     <p class="efo-note">The last ${stN(L.length)} entries. Each one is kept 30 days and then expires on its own.</p>`;
 }
+/*@lazy-view*/
 function adminEfoView(){
   if(!EFO.d&&!EFO.busy&&!EFO.err)setTimeout(()=>efoLoad(true),0);
   const d=EFO.d,st=d&&d.state;
@@ -971,3 +977,4 @@ ADM_VIEWS.push('admin-efo');
 shell=(f=>function(){if(S.view==='admin-efo'&&S.isOwner)return adminEfoView();return f.apply(this,arguments);})(shell);
 go=(f=>function(v){if(v==='admin-efo'&&S.view!=='admin-efo'){EFO.msg='';EFO.cfgMsg='';}return f.apply(this,arguments);})(go);
 
+/*@lazy-end*/

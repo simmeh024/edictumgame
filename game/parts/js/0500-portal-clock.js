@@ -1,3 +1,4 @@
+/*@lazy staff*/
 /* ───────── the portal's clock ─────────
    Staff read the portal in a time zone of their own, whatever their device's clock says: the owner in Mexico City on a
    computer set to Dutch time, a team member in the Netherlands. The choice is kept in staffPrefs/<uid> {tz, t}, which only
@@ -616,6 +617,7 @@ async function adminNoteSave(uid,drop){
   catch(e){ADMX.noteMsg=(drop?'The note was not deleted: ':'The note was not saved: ')+(e.message||e.code||'unknown error');}
   ADMX.noteBusy=false;render();
 }
+/*@lazy-view*/
 function adminExtraView(v){
   if(!ADMX.loaded[v]&&!ADMX.busy)setTimeout(()=>adminExtraLoad(v),0);
   const title={'admin-players':'Player search','admin-online':'Online players','admin-alliances':'Alliances','admin-health':'Save health','admin-audit':'Admin audit log'}[v];
@@ -675,7 +677,6 @@ document.addEventListener('change',e=>{const t=e.target;
 document.addEventListener('submit',e=>{if(e.target.id==='admin-search'||e.target.id==='admin-audit-filter'){e.preventDefault();if(S.isOwner)adminExtraLoad(S.view);}});
 document.addEventListener('click',async e=>{
   const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,id=el.dataset.id;
-  if(a==='region-recheck'){regionControls();return;}
   if(!S.isOwner||rolePreview())return;
   if(a==='region-ask'){ADMX.ask=id;ADMX.modes[id]=regMode(id)==='coming_soon'?'coming_soon':'maintenance';render();return;}
   if(a==='region-cancel'){ADMX.ask=null;render();return;}
@@ -722,3 +723,4 @@ document.addEventListener('click',async e=>{
   }
 });
 
+/*@lazy-end*/
