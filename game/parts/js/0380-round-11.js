@@ -496,14 +496,27 @@ function prvGovNorm(g){
 }
 function prvFlagNorm(f,n){
   if(!f||typeof f!=='object'||Array.isArray(f))return null;
-  const raw=n&&n.cz;
-  if(f.k==='a'){const a=czTnKeep(czCleanArms(f,null),id=>czHolds(n,id,raw));if(!a)return null;if(a.c&&!czHolds(n,a.c,raw))a.c='';return {k:'a',s:a.s,d:a.d,t:a.t,c:a.c,ct:a.ct};}
+  const ok=id=>prvHolds(n,id);
+  if(f.k==='a'){const a=czTnKeep(czCleanArms(f,null),ok);if(!a)return null;if(a.c&&!ok(a.c))a.c='';return {k:'a',s:a.s,d:a.d,t:a.t,c:a.c,ct:a.ct};}
   if(f.k!=='f')return null;
   let o={p:PATTERNS[f.p]?f.p:DEF_FLAG.p,c:[0,1,2].map(i=>safeColor(f.c&&f.c[i],DEF_FLAG.c[i])),e:EMBLEMS[f.e]?f.e:'none',ec:safeColor(f.ec,'#F2C230')};
-  /* the flag designer's own normaliser, when it has one, keeps any newer fields */
-  if(typeof flagNorm==='function'){try{const v=flagNorm(Object.assign({},f,{k:undefined}),n);if(v&&typeof v==='object'){delete v.k;o=v;}}catch(e){}}
-  const u=czU(o.e);if(u&&u.src!=='free'&&!czHolds(n,o.e,raw))o.e='none';
+  /* the flag designer's own normaliser, when it has one, keeps any newer fields; what the nation holds is asked here
+     (prvHolds), not there: flagNorm with a nation asks czHolds, which drops a Shop piece from a record being read */
+  if(typeof flagNorm==='function'){try{const v=flagNorm(Object.assign({},f,{k:undefined}));if(v&&typeof v==='object'){delete v.k;o=v;}}catch(e){}}
+  if(typeof FG_PU==='object'&&FG_PU[o.p]&&!ok(FG_PU[o.p]))o.p=FG_PFB[o.p];
+  if(o.e!=='none'&&!ok(o.e))o.e='none';
+  if(o.ce&&!ok(o.ce))delete o.ce;
+  if(Array.isArray(o.layers)){o.layers=o.layers.filter(l=>l.k!=='emblem'||ok(l.e));if(!o.layers.length)delete o.layers;}
   return Object.assign({k:'f'},o);
+}
+/* may a division's flag or arms keep this piece? On the player's own nation, what they hold now (czHolds). On a record
+   being read, what the record says it holds (n.cz.u, written at every save): it is not on the page yet, so czHolds found
+   no owner for a Shop emblem and every one was dropped at each load, a layer or the main emblem, and the next save kept
+   the loss. The national flag reads its record the same way (0160 and 0390 NORM_HOOKS; Svoboda's dragons, 18-19 Dec 2026) */
+function prvHolds(n,id){
+  const u=czU(id);if(!u||u.src==='free')return true;if(!n||n.npc)return false;
+  if(n===S.nation)return czHolds(n,id,n.cz);
+  return !!(n.cz&&Array.isArray(n.cz.u)&&n.cz.u.includes(id));
 }
 function prvNorm(d,n){
   if(!d||typeof d!=='object'||Array.isArray(d))return null;
@@ -528,6 +541,19 @@ function prvNorm(d,n){
   return o;
 }
 NORM_HOOKS.push((n,d)=>{if(n.npc){delete n.prov;return;}const v=prvNorm(d&&d.prov,n);if(v)n.prov=v;else delete n.prov;});
+/* a division's flag or arms using something earned or bought records what the nation holds, as the national flag does,
+   so the record keeps it at the next load (prvHolds) */
+function prvUses(n){
+  const out=[];for(const q of (n&&n.prov&&Array.isArray(n.prov.l)?n.prov.l:[])){const f=q&&q.f;if(!f)continue;
+    if(f.k==='a'){out.push(f.c,...[f.ct,...(Array.isArray(f.t)?f.t:[])].map(t=>CZ_TN_U[t]));continue;}
+    out.push(f.e,f.ce,typeof FG_PU==='object'?FG_PU[f.p]:'');for(const l of Array.isArray(f.layers)?f.layers:[])if(l&&l.k==='emblem')out.push(l.e);}
+  return out.filter(id=>id&&czU(id)&&UNLOCKS[id].src!=='free');
+}
+COMMIT_HOOKS.push(n=>{
+  if(!n||n.npc||!n.prov||!prvUses(n).length)return;
+  if(!n.cz||typeof n.cz!=='object')n.cz={};
+  n.cz.u=[...unlocksOf(n)].filter(id=>czU(id)&&UNLOCKS[id].src!=='free').sort();
+});
 
 /* ── sea links: a short crossing counts as touching ──
    Two hexes of one nation's land touch across a strait of at most SEA_LINK hexes of water, or by a finished
@@ -1032,11 +1058,11 @@ function prvArt(n,q,label,cls){
   const g=Object.assign({},f);delete g.k;return `<span class="prv-fl${cls?' '+cls:''}">${flagSVG(g,lab||'Flag')}</span>`;
 }
 function prvFlagEdit(id,f,v){
-  if(f==='k'||f==='reset')PRV.fd=null;
   prvEdit((n,P)=>{const q=P.l.find(x=>x.id===id);if(!q)return '';const cur=clone(prvFlagOf(n,q));
     if(f==='k'){if(v===cur.k)return '';const d=prvDefFlag(n,q);q.f=v==='a'?(d.k==='a'?d:(()=>{const a=czDefaultArms(n);return {k:'a',s:a.s,d:a.d,t:a.t,c:a.c,ct:a.ct};})()):(d.k==='f'?d:Object.assign({},(n.flag||DEF_FLAG),{k:'f'}));return '';}
     if(f==='reset'){delete q.f;return '';}
-    if(cur.k==='f'){if(f==='p'&&PATTERNS[v])cur.p=v;else if(f==='e'&&EMBLEMS[v])cur.e=v;else if(f==='ec')cur.ec=safeColor(v,cur.ec);else if(/^c[0-2]$/.test(f))cur.c[+f[1]]=safeColor(v,cur.c[+f[1]]);else return '';}
+    /* a flag's parts are designed in the Flag Studio (prvFsSave); only the arms are changed here */
+    if(cur.k==='f')return '';
     else{if(f==='s'&&CZ_SHIELDS[v]&&(czShOk(n,v)||cur.s===v))cur.s=v;else if(f==='d'&&CZ_DIVS[v])cur.d=v;else if((f==='t0'||f==='t1')&&CZ_TINCT[v]&&(czTnOk(v)||cur.t[+f[1]]===v))cur.t[+f[1]]=v;else if(f==='ct'&&CZ_TINCT[v]&&(czTnOk(v)||cur.ct===v))cur.ct=v;else if(f==='c'&&(v===''||(czU(v)&&UNLOCKS[v].k==='charge')))cur.c=v;else return '';}
     const fl=prvFlagNorm(cur,n);if(fl)q.f=fl;return '';},'');
 }
@@ -1102,10 +1128,6 @@ function prvSide(n,N,p,now,T){
     ${prvFlagPicker(n,q)}
   </section>`;
 }
-/* with the flag designer's own reusable designer (when the game has one), a province flag gets every option the national flag has */
-function prvFgOn(){try{return typeof flagDesignerHTML==='function'&&typeof FLAG_SCOPES==='object'&&!!FLAG_SCOPES;}catch(e){return false;}}
-function prvFgScope(){if(FLAG_SCOPES.prf)return;FLAG_SCOPES.prf={get:()=>PRV.fd&&PRV.fd.f,done:f=>prvFgSave(f),live:f=>{const el=document.querySelector('#prv-side .prv-sh .prv-fl');if(el)el.innerHTML=flagSVG(f,'');}};}
-function prvFgSave(f){const id=PRV.fd&&PRV.fd.id;if(!id||!f){render();return;}prvEdit((n,P)=>{const q=P.l.find(x=>x.id===id);if(!q)return '';const fl=prvFlagNorm(Object.assign({k:'f'},clone(f)),n);if(fl)q.f=fl;return '';},'');}
 /* a compact designer for the division's flag or arms: every pattern, emblem, shield, division and charge in the registries, unlocks respected */
 function prvFlagPicker(n,q){
   const f=prvFlagOf(n,q),id=q.id,open=PRV.ui.open==='f'+id,mine=czMine(),has=k=>{const u=czU(k);return !u||u.src==='free'||mine.has(k);};
@@ -1113,12 +1135,10 @@ function prvFlagPicker(n,q){
   const SW=(fl,cur,lab)=>`<div class="prv-sw" role="group" aria-label="${esc(lab)}">${Object.keys(COLORS).map(c=>`<button type="button" class="sw${cur===c?' on':''}" style="--sw:${c}" id="prv-f-${fl}-${c.slice(1)}" data-act="prv-flag" data-id="${id}" data-f="${fl}" data-v="${c}" aria-pressed="${cur===c}" aria-label="${esc(lab)}: ${COLORS[c]}" title="${COLORS[c]}"></button>`).join('')}</div>`;
   const TI=(fl,cur,lab)=>`<div class="prv-sw" role="group" aria-label="${esc(lab)}">${Object.keys(CZ_TINCT).filter(t=>t===cur||czTnOk(t)).map(t=>`<button type="button" class="sw${cur===t?' on':''}${t==='gilt'?' gilt':t==='pgreen'?' pgreen':t==='nacre'?' nacre':''}" style="--sw:${czTnBg(t)}" id="prv-f-${fl}-${t}" data-act="prv-flag" data-id="${id}" data-f="${fl}" data-v="${t}" aria-pressed="${cur===t}" aria-label="${esc(lab)}: ${CZ_TINCT[t][0]}" title="${CZ_TINCT[t][0]}"></button>`).join('')}</div>`;
   let body='';
-  if(f.k==='f'&&prvFgOn()){prvFgScope();if(!PRV.fd||PRV.fd.id!==id){const g=Object.assign({},f);delete g.k;PRV.fd={id,f:g};}body=flagDesignerHTML(PRV.fd.f,'prf');}
-  else if(f.k==='f'){const g=Object.assign({},f);delete g.k;const uses=(PATTERNS[f.p]||[0,3])[1],pats=typeof fgPatKeys==='function'?fgPatKeys(f):Object.keys(PATTERNS);
-    body=`<p class="sw-l">Pattern</p><div class="prv-tiles">${pats.map(p=>B('p',p,flagSVG(Object.assign({},g,{p,e:'none'}),''),PATTERNS[p][0],f.p===p)).join('')}</div>
-      ${[0,1,2].filter(k=>k<uses).map(k=>`<p class="sw-l">Colour ${k+1}</p>${SW('c'+k,f.c[k],'Colour '+(k+1))}`).join('')}
-      <p class="sw-l">Emblem</p><div class="prv-tiles">${Object.keys(EMBLEMS).filter(e=>has(e)||f.e===e).map(e=>B('e',e,flagSVG({p:'plain',c:[f.c[0]],e,ec:f.ec},'',{emb:1.75}),EMBLEMS[e],f.e===e)).join('')}</div>
-      ${f.e!=='none'?`<p class="sw-l">Emblem colour</p>${SW('ec',f.ec,'Emblem colour')}`:''}`;}
+  /* a flag is designed in the Flag Studio (2026-12-19-province-flags.js); arms here */
+  if(f.k==='f'){const g=Object.assign({},f);delete g.k;
+    body=`<div class="prv-fs"><span class="prv-fl prv-fs-pv">${flagSVG(g,'Flag of '+q.nm)}</span><div class="prv-fs-w"><button type="button" class="btn" id="prv-fs-${id}" data-act="prv-fs" data-id="${id}">Design in the Flag Studio</button>
+      <p class="hint">Every part of the Studio: layers, a canton, a border, stripes and words, with your own patterns and emblems.</p></div></div>`;}
   else{const ch=Object.keys(UNLOCKS).filter(k=>UNLOCKS[k].k==='charge'&&(has(k)||f.c===k));
     body=`<p class="sw-l">Shield</p><div class="prv-tiles prv-ta">${Object.keys(CZ_SHIELDS).filter(s=>czShOk(S.nation,s)||f.s===s).map(s=>B('s',s,czArmsSVG(Object.assign({},f,{s,c:''})),CZ_SHIELDS[s],f.s===s)).join('')}</div>
       <p class="sw-l">Division</p><div class="prv-tiles prv-ta">${Object.keys(CZ_DIVS).map(d=>B('d',d,czArmsSVG(Object.assign({},f,{d,c:''})),CZ_DIVS[d],f.d===d)).join('')}</div>
@@ -1127,7 +1147,7 @@ function prvFlagPicker(n,q){
       ${f.c?`<p class="sw-l">Tincture of the charge</p>${TI('ct',f.ct,'Tincture of the charge')}`:''}`;}
   return `<details class="prv-flag" id="prv-fd-${id}"${open?' open':''}><summary data-act="prv-fopen" data-id="${id}">Flag or arms${q.f?'':' <span class="hint">(derived from your own)</span>'}</summary>
     <div class="seg" role="group" aria-label="Flag or coat of arms">${[['f','Flag'],['a','Arms']].map(([k,l])=>`<button type="button" class="seg-b${f.k===k?' on':''}" id="prv-fk-${k}" data-act="prv-flag" data-id="${id}" data-f="k" data-v="${k}" aria-pressed="${f.k===k}">${l}</button>`).join('')}</div>
-    ${body}<div class="row prv-fr">${q.f?`<button type="button" class="btn ghost small-btn" id="prv-f-reset" data-act="prv-flag" data-id="${id}" data-f="reset" data-v="1">Back to the default</button>`:''}<span class="hint">Locked emblems and charges are earned in Customise.</span></div></details>`;
+    ${body}<div class="row prv-fr">${q.f?`<button type="button" class="btn ghost small-btn" id="prv-f-reset" data-act="prv-flag" data-id="${id}" data-f="reset" data-v="1">Back to the default</button>`:''}${f.k==='a'?'<span class="hint">Locked charges and tinctures are earned in Customise.</span>':''}</div></details>`;
 }
 
 /* ── the page ── */

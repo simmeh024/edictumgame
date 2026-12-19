@@ -872,6 +872,14 @@
   "group": 9
  },
  {
+  "suite": "province-flag-studio",
+  "name": "A division's flag in the Flag Studio, and its Shop emblems kept at every load",
+  "script": "test:province-flag-studio",
+  "functions": false,
+  "fx": false,
+  "group": 1
+ },
+ {
   "suite": "script-studio",
   "name": "The Script Studio, a nation's own letters on its page, papers and letters",
   "script": "test:script-studio",
