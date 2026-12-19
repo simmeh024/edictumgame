@@ -13,7 +13,7 @@ worked out on the server and stays within its bounds.
 |---|---|---|
 | the army ledger (#789) | `caLedger/{uid}` | how many units of each model and mark the nation has |
 | the designs (#796, `docs/ca-designs.md`) | `caForces/{uid}/des/{model}` | each model's branch and tier, and each mark's sections; the tier I blueprints where there is no record |
-| the army record (1b-05) | `caForces/{uid}` | which division holds which units, their experience, each base's morale |
+| the army record (#800, [docs/ca-divisions.md](ca-divisions.md)) | `caForces/{uid}` | which division holds which units (`div.{id}.s`: `{m, x, pk, u, wc}`), their experience, each base's morale |
 
 All three are written by the server alone (`docs/ca-ledger.md`, `docs/ca-forces.md`). A nation's record
 (`nations/{uid}`), its army field included, is never read.
@@ -23,7 +23,8 @@ All three are written by the server alone (`docs/ca-ledger.md`, `docs/ca-forces.
 - divisions go in id order and slots in order;
 - each slot takes what it asks for while the ledger still has units of that model and mark, and no more;
 - what a division claims beyond that is ignored and listed in `over`;
-- units no division holds are the reserve (`reserve`; the Military Power Index will count them in 1e-01).
+- units no division holds are the reserve (`reserve`; the Military Power Index will count them in 1e-01). The army
+  record keeps them as each base's reserve battalions (`rs`); strength reads only `div`.
 
 So a division record changed without a ledger entry is no stronger. Units that leave the ledger (lost, sold, given)
 make it weaker even before the division record is told.

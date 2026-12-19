@@ -169,6 +169,7 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `bases.up.hours` | Hours of the region's own time to raise a military base to Camp, Fort, Garrison and Command Base | 4, 8, 12, 18 hours | #798 |
 | `bases.up.iron` | Iron to raise a military base to Camp, Fort, Garrison and Command Base | 195, 395, 860, 1,500 iron | #798 |
 | `bases.up.timber` | Timber to raise a military base to Camp, Fort, Garrison and Command Base | 300, 650, 1,350, 2,450 timber | #798 |
+| `battalion.max` | Units a battalion holds at most: infantry squads, tanks, artillery guns (mustered battalions may hold more) | 60, 40, 18 units | #800 |
 | `battle.air.at` | The share of the air that counts as air superiority | *set in the portal* | #788 |
 | `battle.air.bonus` | What air superiority adds to a land attack (support bucket) | *set in the portal* | #788 |
 | `battle.bomb.max` | How much bombing lowers a defence at full effect | *set in the portal* | #788 |
@@ -192,6 +193,7 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `battle.terrain.planes` | Planes' strength on lowland, hills and mountains, and in forest, in that order | *set in the portal* | #788 |
 | `battle.terrain.tanks` | Tanks' strength on lowland, hills and mountains, and in forest, in that order | *set in the portal* | #788 |
 | `battle.tier.base` | A fresh model's base rating, tier I to X (a fully upgraded model must stay below the next tier's) | *set in the portal* | #788 |
+| `div.slots` | Battalion slots a new division has (division upgrades take it further, up to 8) | 4 slots | #800 |
 | `drill.minutes` | How long a drill takes | 10 minutes | #805 |
 | `guard.share` | The Home Guard's strength, as a share of a nation's army by today's formula, worked out live | 50% | #829 |
 | `muster.divisions` | Muster Day: divisions the units are dealt out between (each nation gets at least one unit for each) | 2 divisions | #807 |

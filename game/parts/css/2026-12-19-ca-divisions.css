@@ -1,0 +1,13 @@
+/* Citadel Ares: divisions on the Cities page (#800; game/lazy/cadivs.js), in the theme's own colours */
+.cdv-base{border-top:1px solid var(--rule);padding-top:12px;margin-top:14px}
+.cdv-div{border:1px solid var(--rule-2);border-radius:4px;padding:10px 12px;margin:10px 0;background:var(--sheet-2)}
+.cdv-hd{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.cdv-bats{list-style:none;margin:8px 0;padding:0}
+.cdv-bat{padding:6px 0;border-top:1px dashed var(--rule);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.cdv-bat:first-child{border-top:0}
+.cdv-tr{margin:4px 0;font-size:13px}
+.cdv-form{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:6px 0;padding:8px 10px;border-left:3px solid var(--accent)}
+.cdv-form .row{flex-basis:100%;display:flex;gap:8px}
+.cdv-take{list-style:none;margin:0;padding:0;flex-basis:100%}
+.cdv-take li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:4px 0}
+.cdv-num{width:6em}

@@ -75,6 +75,9 @@ keeps the Diplomatic relations state and menu count, and the Doing column's repo
 `game/lazy/cabattle.js` is the battle formula (#788),
 written from the referee's own `functions/ca-battle.js` by `node tools/ca-battle-lazy.mjs`: never edit it by hand
 (docs/ca-battle.md).
+Divisions (#800, docs/ca-divisions.md) come as two: `game/lazy/cadivcore.js`, the rules, written from the server's
+`functions/ca-div-core.js` by `node tools/ca-div-lazy.mjs` (never edit it by hand either), and `game/lazy/cadivs.js`,
+the section on the Cities page.
 
 ```
 game/lazy/<name>.js                       the page's own code (a lowercase name, digits and single dashes)
