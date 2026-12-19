@@ -240,6 +240,9 @@ function deskN(list){let k=0;for(const x of list||[])if(!(x&&x.cr))k++;return k;
 const EDICT_NEXT=10;
 function edictHead(m,t,f){const f0=+m.founded||0;return m.issueSeq===3&&f0>0&&t>=f0&&t<f0+f?Math.max(0,f-regMs(EDICT_NEXT*60000)):0;}
 function syncInbox(n,now){
+  /* which edict comes, and the neighbour it names, are read from the edicts' text: none comes before it is in
+     (0005-late-texts.js). The draw is by the slot's time, so the desk fills as it would have, a moment later */
+  if(typeof lteReady==='function'&&!lteReady('main'))return n;
   /* the gap between edicts is the region's own time, so the Reach's desk fills four times as fast (part 0, PR 9b) */
   const f=regMs(n.freq*60000),away=awayOn(n,now);
   let k=Math.floor((now-n.issueClock-awayIn(n,n.issueClock,now))/f);

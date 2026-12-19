@@ -56,8 +56,9 @@ before(async () => { env = await initializeTestEnvironment({ projectId: 'demo-ed
 after(async () => { await env.cleanup(); });
 beforeEach(async () => {
   await env.clearFirestore();
-  /* Terra, closed until an admin opens it, open here so that every real region is tried */
-  await admin(db => db.doc('regionStatus/terra').set({ enabled: true }));
+  /* the regions marked soon (Terra, and the twelve of 19 Dec 2026), closed until an admin opens them, open here so that
+     every real region is tried */
+  for (const R of DATA.regions.filter(R => R.soon)) await admin(db => db.doc('regionStatus/' + R.id).set({ enabled: true }));
 });
 
 test('Doctrina’s fields are no fields of the stored document: refused in every region, permit or none', async () => {
@@ -77,7 +78,7 @@ test('Doctrina’s fields are no fields of the stored document: refused in every
 });
 
 test('with the switches off, a record carrying them is refused in every real region, and saved only as the server held it', async () => {
-  assert.equal(REAL.length, 27);
+  assert.equal(REAL.length, 39);
   for (const reg of REAL) {
     const uid = 'in-' + reg, rec = recordOf(reg, J(VAL)), p = await permit(uid, rec, caPartsOf(null));
     assert.deepEqual(ALL.filter(f => f in p.held), [], 'the server’s permit carries none of them');

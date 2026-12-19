@@ -440,10 +440,11 @@ for(const is of MIX_ISSUES){
   ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;
   /* flagged as the older edicts were when the catalogue was read: one that names a neighbour is paired with one when it
      arrives, and those about the nation's own land or neighbours come up more often */
-  is.nbx=!!(is.req&&/hasNb\(/.test(reqText(is)))||NB_RE.test(is.q+is.t)||is.o.some(o=>NB_RE.test(o.t+o.fx)||(o.e&&'nb' in o.e));
   if(is.req&&/geo\(|hasNb\(/.test(reqText(is)))is.w=3;
   ISSUES_RANDOM.push(is);
 }
+/* from the text: again once the edicts' text is in (0005-late-texts.js) */
+{const set=()=>{for(const is of MIX_ISSUES)is.nbx=!!(is.req&&/hasNb\(/.test(reqText(is)))||NB_RE.test(is.q+is.t)||is.o.some(o=>NB_RE.test(o.t+o.fx)||(o.e&&'nb' in o.e));};set();if(typeof lteAfter==='function')lteAfter('main',set);}
 
 /* ───────── the Great Statue: a wonder the region's player nations build together ─────────
    Nothing is stored centrally. Each player nation keeps its own gifts to the statue in its record, n.wnd =

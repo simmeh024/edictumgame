@@ -330,7 +330,7 @@ test('the civic function, the admin console and the rules know the Council', () 
   assert.match(admin, /export const MOD_CONSOLE_OPS = \[\.\.\.AMB_CONSOLE_OPS,[^\]]*'wacMod'/);
   assert.match(rules, /match \/council\/\{id\} \{\s*allow read: if id == 'state' && signedIn\(\);/);
   for (const c of ['councilVotes', 'councilMotions', 'councilAgenda', 'councilSeats', 'councilPace']) assert.match(rules, new RegExp(`match /${c}/\\{\\w+\\} \\{ allow read, write: if false; \\}`), c);
-  assert.equal(rules.match(/reg == 'wac' && exists\(\/databases\/\$\(database\)\/documents\/councilSeats\/\$\(request\.auth\.uid\)\)/g).length, 2, 'rchat and rcimg');
+  assert.equal(rules.match(/reg == 'wac' && exists\(\/databases\/\$\(database\)\/documents\/councilSeats\/\$\(request\.auth\.uid\)\)/g).length, 3, 'rchat, rcimg and rcpin');
   // the Council chat: seats and staff only
   assert.equal(RC_WAC, 'wac'); assert.equal(rcShared('wac'), true);
   assert.equal(rcMayUse('wac', { uid: 'p' }), false); assert.equal(rcMayUse('wac', { wac: true }), true);
@@ -343,7 +343,7 @@ test('the game: Council in the menu for a Delegate and for an admin, its edicts 
   assert.match(html, /function wacAdmin\(\)\{try\{return !!S\.isOwner&&!PV&&!!S\.uid&&S\.mode!=='local';\}/, 'an admin, never in a role preview');
   assert.match(html, /const label='WAC Delegate · '\+R\.name;/);
   assert.match(html, /const label='WAC Chair · '\+R\.name;/);
-  assert.match(html, /const RGS=\[RGW,RGF,RGA,RGK,RGM\];/);
+  assert.match(html, /const RGS=\[RGW,RGF,RGE,RGA,RGK,RGM\];/);
   const ids = [...html.slice(html.indexOf('const WAC_ISSUES=[')).matchAll(/\{id:'(wac-[a-z-]+)'/g)].map(m => m[1]);
   assert.equal(ids.length, 12);
   const order = fs.readFileSync(new URL('./edict-order.txt', import.meta.url), 'utf8').trim().split('\n');

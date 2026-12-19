@@ -17,7 +17,8 @@ const BUDGET_KEYS = ['admin', 'defence', 'edu', 'env', 'health', 'commerce', 'ai
 const LOOP = 'for(const is of NBR_ISSUES){';
 
 function load() {
-  const a = code.indexOf('const NBR_ISSUES=['), last = '  if(!is.fo)ISSUES_RANDOM.push(is);}', end = code.indexOf(last, code.indexOf(LOOP)) + last.length;
+  /* through the marking of those that need a neighbour, read from their text (again once it is in: 0005-late-texts.js) */
+  const a = code.indexOf('const NBR_ISSUES=['), last = "lteAfter('main',set);}", end = code.indexOf(last, code.indexOf(LOOP)) + last.length;
   const ctx = vm.createContext({ ISSUES: Array.from({ length: 9 }), ISSUE_BY_ID: {}, ISSUES_RANDOM: [], NB_RE: /\{NB(D|L|CAP)?\}/, reqText: is => is.reqSrc || (is.req ? String(is.req) : '') });
   vm.runInContext(code.slice(a, end) + '\nthis.L=NBR_ISSUES;this.R=ISSUES_RANDOM;', ctx);
   return { L: JSON.parse(JSON.stringify(ctx.L.map(i => ({ ...i, req: i.req ? String(i.req) : undefined, nbx: i.nbx })))), R: ctx.R.map(i => i.id) };

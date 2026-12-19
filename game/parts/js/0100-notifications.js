@@ -584,7 +584,9 @@ function reqText(is){return is.reqSrc||(is.req?String(is.req):'');}
 
 /* issues that need a neighbour, and the follow-ups that only arrive through a chain */
 const NB_RE=/\{NB(D|L|CAP)?\}/;
-ISSUES.forEach(is=>{is.nbx=!is.mx&&!!(is.req&&/hasNb\(/.test(reqText(is)))||NB_RE.test(is.q+is.t)||is.o.some(o=>NB_RE.test(o.t+o.fx)||o.nr||(o.e&&('nb' in o.e||'cede' in o.e||'take' in o.e)));});
+/* read from the text, so again once the edicts' text is in (0005-late-texts.js): on a placeholder NB_RE finds nothing */
+{const nbx=is=>!is.mx&&!!(is.req&&/hasNb\(/.test(reqText(is)))||NB_RE.test(is.q+is.t)||is.o.some(o=>NB_RE.test(o.t+o.fx)||o.nr||(o.e&&('nb' in o.e||'cede' in o.e||'take' in o.e)));
+  const all=ISSUES.slice(),set=()=>all.forEach(is=>{is.nbx=nbx(is);});set();if(typeof lteAfter==='function')lteAfter('main',set);}
 /* issues about the nation's own land or neighbours, and the openers of chains, come up more often
    than the general pool so that a nation's geography is felt */
 ISSUES.forEach(is=>{if(is.w!=null||is.fo)return;if(is.req&&/geo\(|hasNb\(/.test(reqText(is)))is.w=3;else if(is.o.some(o=>o.nx))is.w=2.5;});
