@@ -100,7 +100,8 @@ test('the ECB’s reference rates: a day and each currency per euro, or nothing 
 /* the page's own money helpers (game/edictum.html), run on their own */
 function pageMoney() {
   const src = gameSource();
-  const a = src.indexOf('function shMoney('), b = src.indexOf('/* where the peso figures come from */', a);
+  /* up to the page, which is a lazy page since 19 Dec 2026 (game/lazy/shopstats.js); the money helpers stay in the game */
+  const a = src.indexOf('function shMoney('), b = src.indexOf('function adminShopView(){', a);
   assert.ok(a > 0 && b > a);
   const ctx = vm.createContext({ stN: v => String(v), Intl });
   vm.runInContext(src.slice(a, b) + ';this.T={shTo,shTwo,shSumTwo,shAsPaid,shOther};', ctx);

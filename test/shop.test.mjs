@@ -626,7 +626,8 @@ test('the admin page gives packs, and the Shop says they came from the Edictum t
   assert.match(src, /\$\{form\('pack',adminPacks\(p\)\)\}/);
   assert.match(src, /function shopGiftFrom\(p\)\{if\(shopAg\(\)\.some\(\(\[k\]\)=>k===p\)\)return 'the Edictum team';/);
   assert.match(src, /A gift from the Edictum team: \$\{shopThe\(p\)\}/);
-  assert.match(src, /\$\{d\.given\?shGiven\(d\.given,nm\):''\}/);
+  /* the admin Shop statistics page lists them (a lazy page since 19 Dec 2026) */
+  assert.match(fs.readFileSync(new URL('../game/lazy/shopstats.js', import.meta.url), 'utf8'), /\$\{d\.given\?shGiven\(d\.given,nm\):''\}/);
   /* the Edictum Team writes a letter for each pack given or taken back, and taking back is also said on screen */
   assert.match(src, /OFFICES\['office-team'\]=\{name:'The Edictum Team',chip:'The people who make Edictum'/);
   assert.match(src, /DM_SOURCES\.push\(n=>shopAgl\(\)\.map\(x=>\(\{peer:'office-team',t:x\.t,x:shopAgLetter\(n,x\)\}\)\)\)/);
