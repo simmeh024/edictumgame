@@ -8,12 +8,16 @@ await clearEmulators();
 const root=path.join(path.dirname(fileURLToPath(import.meta.url)),'..','public');
 const html=readFileSync(path.join(root,'index.html'),'utf8');
 const core=html.match(/"(\/assets\/game\.[0-9a-f]+\.js)"/)[1],content=html.match(/\/assets\/content\.[a-f0-9]+\.js/)[0];
+/* since 19 December 2026 only the regions' and computer nations' texts (texts.js) load before the game; the edicts' text
+   (content.js) and each story's file load once it runs (scripts/split-content.mjs, game/parts/js/0005-late-texts.js) */
+const late=JSON.parse(html.match(/E\.lateUrls=(\{.*?\});/)[1]);
 /* the front page paints before the game's scripts run: they are preloaded, then added in order after the first frame */
 const L=JSON.parse(html.match(/var L=(\[\[.*?\]\])[,;]/)[1]),list=L.map(x=>x[0].split('/').pop().split('.')[0]);
 /* the Firebase SDK is one bundle without re2js, and each region's map a file of its own (14 Dec 2026, docs/load-speed.md) */
 const maps=L.filter(x=>x[2]==='@map').map(x=>x[0].split('/').pop().split('.')[0]);
-check('the game scripts load after the first paint, in order',list.filter(n=>!/^maps-(?!reach$)/.test(n)).join()==='firebase,maps-reach,content,fr,es,game,shim'&&
+check('the game scripts load after the first paint, in order',list.filter(n=>!/^maps-(?!reach$)/.test(n)).join()==='firebase,maps-reach,texts,fr,es,game,shim'&&
   list.slice(1,1+maps.length).join()===maps.join()&&!/<script[^>]+src="\/(assets|vendor)\//.test(html),list.join());
+check('the edicts’ text and each story’s load after the game runs, not before',late.main===content&&['ws','mc','xm'].every(k=>/^\/assets\/story-[a-z]+\.[a-f0-9]+\.js$/.test(late[k]))&&!list.includes('content')&&!list.some(n=>n.startsWith('story-')),JSON.stringify(late));
 check('every region has a map file of its own, and only a region’s map is one',maps.length>=27&&maps.every(n=>/^maps-[a-z0-9-]+$/.test(n)&&n!=='maps-reach')&&new Set(maps).size===maps.length,maps.join());
 check('the Firebase SDK is bundled without re2js',(()=>{const fb=readFileSync(path.join(root,L[0][0]),'utf8');return /firestore/i.test(fb)&&!/RE2JSSyntaxException|RE2JSCompile/.test(fb);})());
 check('the Forbidden Reach’s map loads only in a tab that is in the Reach',L.filter(x=>x[2]==='@reach').map(x=>x[0].split('/').pop().split('.')[0]).join()==='maps-reach'&&html.includes('x[2]==="@reach"'));
@@ -79,9 +83,27 @@ await nav(B,'settings');await B.click('#sg-tab-display');await B.click('[data-ac
 check('Automatic theme can return to the dark system on the same phone session',await B.evaluate(()=>!document.documentElement.hasAttribute('data-theme')&&getComputedStyle(document.body).backgroundColor==='rgb(12, 22, 21)'));
 
 const F=await player('startup-download-failure',{storageState:await A.ctx.storageState({indexedDB:true})});
-await F.route(/\/assets\/content\./,r=>r.abort());await open(F);
-check('a missing content download gives a visible retry message without a partial game',await until(()=>F.isVisible('.boot [role="alert"]'))&&/could not be downloaded/.test(await F.locator('.boot').textContent())&&!(await F.$('.layout')));
-check('a failed content download preserves the local nation',(await localNation(F)).name==='Quickland');
+await F.route(/\/assets\/texts\./,r=>r.abort());await open(F);
+check('a missing texts download gives a visible retry message without a partial game',await until(()=>F.isVisible('.boot [role="alert"]'))&&/could not be downloaded/.test(await F.locator('.boot').textContent())&&!(await F.$('.layout')));
+check('a failed texts download preserves the local nation',(await localNation(F)).name==='Quickland');
+/* the edicts' text failing to download does not stop the game: it says so, keeps trying and saves nothing without it */
+{const T=await player('startup-late-failure',{storageState:await A.ctx.storageState({indexedDB:true})});
+  /* on the context, so the service worker's own copy (its install fetches the file too) fails as well; only the page's
+     own requests are counted as tries */
+  let tries=0;await T.ctx.route(/\/assets\/content\./,r=>{if(!r.request().serviceWorker())tries++;return r.abort();});await open(T);
+  check('without the edicts’ text the game still starts',await until(()=>T.isVisible('.layout'),15000));
+  check('and says the text has not downloaded yet',await until(async()=>/has not downloaded yet/.test(await T.locator('#toast').textContent().catch(()=>'')),8000));
+  /* an edict on the desk opened now says its text is coming (or offers to try again), not motions with nothing on them;
+     anywhere else the page holds text it waits for, a note says so */
+  const desk=await T.evaluate(()=>{const x=(G.S.nation.inbox||[])[0];if(!x)return null;G.S.view='issues';G.S.openIssue=x.id;G.render();return x.id;});
+  check('an edict opened before its text is in says so',!!desk&&await until(()=>T.isVisible('.edict .lz-wait'),8000)&&!(await T.locator('.edict .opts').count()),String(desk));
+  check('a page waiting for text has a note that says so',await until(()=>T.evaluate(()=>!document.body.textContent.includes('\u2063')||!!document.querySelector('.lt-pill')),8000));
+  check('it tries again',await until(()=>tries>=2,15000),String(tries));
+  check('a nation is not saved with text it does not have',(await localNation(T)).name==='Quickland'&&!JSON.stringify(await T.evaluate(()=>Object.values(localStorage))).includes('\u2063'));
+  await T.ctx.unroute(/\/assets\/content\./);
+  /* the tries come 3, 10 and 30 seconds apart, then once a minute */
+  check('once the text arrives the page has no placeholder left',await until(()=>T.evaluate(()=>!document.body.innerText.includes('\u2063')&&!document.querySelector('.lt-pill')),75000,500));
+  await T.ctx.close();}
 
 const noJS=await browser.newContext({javaScriptEnabled:false});const page=await noJS.newPage();await page.goto(BASE);
 check('without JavaScript, the game keeps a visible explanation and legal links',await page.isVisible('noscript .boot-load')&&!!(await page.$('a[href="/privacy"]')));

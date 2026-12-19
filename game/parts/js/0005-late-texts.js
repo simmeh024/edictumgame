@@ -17,7 +17,7 @@
    Kept with function properties rather than top-level consts: storage calls reach it while the game is still being
    set up, before a const of this part would exist. */
 function lteX(){return typeof __edictumLate==='object'&&__edictumLate?__edictumLate:null;}
-function lteS(){return lteS.s||(lteS.s={ld:Object.create(null),bad:Object.create(null),held:new Map(),wait:[],obs:null,pill:null,said:false,
+function lteS(){return lteS.s||(lteS.s={ld:Object.create(null),bad:Object.create(null),held:new Map(),wait:[],after:[],obs:null,pill:null,said:false,
   rx:/\u2063([\u200B\u200C\u200D\u2060]{8})\u2063/g,audit:null});}
 function lteId(d){let i=0;for(const c of d)i=i*4+'\u200B\u200C\u200D\u2060'.indexOf(c);return i;}
 function lteGroup(i){const L=lteX();if(!L)return null;for(const g of L.g)if(i>=g[1]&&i<g[2])return g[0];return null;}
@@ -30,6 +30,10 @@ function lteWants(s,out){out=out||new Set();if(!lteOn(s))return out;const L=lteX
 function lteFix(s,json){if(!lteOn(s))return s;const L=lteX();
   return s.replace(lteS().rx,(m,d)=>{const i=lteId(d),g=lteGroup(i);if(!g||!L.done[g])return m;const t=__edictumTexts[i];return typeof t!=='string'?m:json?JSON.stringify(t).slice(1,-1):t;});}
 function lteReady(g){const L=lteX();return !L||!L.g.some(x=>x[0]===g)||!!L.done[g];}
+/* f() once group g's texts are in: at once if they are (or nothing loads late), else when they arrive, before the page is
+   drawn again. For start-up work that reads text rather than copies it (a test of it, a template filled from it): run on
+   a placeholder it would give the wrong answer for good */
+function lteAfter(g,f){if(lteReady(g)){f();return;}lteS().after.push([g,f]);}
 /* load a group's file: once, again after a failure (3 s, 10 s, 30 s, then every minute) */
 function lteLoad(g){
   const L=lteX(),st=lteS();if(!L||L.done[g]||!L.g.some(x=>x[0]===g))return Promise.resolve();if(st.ld[g])return st.ld[g];
@@ -56,6 +60,7 @@ function lteIn(){
 function lteArrived(got){
   const st=lteS();
   try{ltePatch();}catch(e){}
+  for(const a of st.after.slice())if(lteReady(a[0])){st.after.splice(st.after.indexOf(a),1);try{a[1]();}catch(e){console.error(e);}}
   try{lteDom();}catch(e){}
   for(const [key,h] of [...st.held]){const w=lteWants(h.v);if(w.size)continue;st.held.delete(key);try{h.st.setItem(h.k,h.v);}catch(e){}}
   try{if(S.nation||S.draft)render();}catch(e){}
@@ -118,16 +123,23 @@ function lteWatch(){
    once a second and 20 times a page, so a copy no walk reaches cannot keep the page busy. */
 function lteHeal(){
   const st=lteS();if(st.heal||(st.heals|0)>=20)return;
-  st.heal=setTimeout(()=>{st.heal=0;st.heals=(st.heals|0)+1;
-    try{ltePatch();}catch(e){}try{lteDom();}catch(e){}try{if(S.nation||S.draft)render();}catch(e){}},Math.max(0,(st.healAt||0)+1000-performance.now()));
+  st.heal=setTimeout(()=>{st.heal=0;st.heals=(st.heals|0)+1;const b=document.body;
+    /* an audit build (LATE_AUDIT=1) says which text came from a place the build does not list */
+    if(typeof __edictumRootNames==='function')try{const m=b.textContent.match(/\u2063[\u200B\u200C\u200D\u2060]{8}\u2063/);if(m)console.warn('late texts: healed on the page',JSON.stringify(lteFix(m[0]).slice(0,90)));}catch(e){}
+    try{ltePatch();}catch(e){}try{lteDom();}catch(e){}
+    /* the text is put in place on the page, so nothing is drawn again (a field being typed in keeps its focus); only a
+       text the page could not take in place, one with markup in it, has the page drawn again */
+    try{if(b&&lteOn(b.innerHTML)&&!lteWants(b.innerHTML).size&&(S.nation||S.draft))render();}catch(e){}},Math.max(0,(st.healAt||0)+1000-performance.now()));
   st.healAt=performance.now()+1000;
 }
 /* while a file the page is waiting for is on its way, a small note says so */
+/* the note shows while the page holds a placeholder whose file is not in: between tries as well as during one */
 function ltePill(){
-  const st=lteS(),busy=Object.keys(st.ld).length>0,waiting=busy&&document.body&&document.body.textContent.indexOf('\u2063')>=0;
-  if(waiting&&!st.pill){const p=document.createElement('div');p.className='lt-pill';p.setAttribute('role','status');p.setAttribute('aria-live','polite');
-    p.innerHTML='<span class="lz-dot" aria-hidden="true"></span> Loading text…';document.body.appendChild(p);st.pill=p;}
-  else if(!waiting&&st.pill){st.pill.remove();st.pill=null;}
+  const st=lteS(),b=document.body,want=b&&lteX()?[...lteWants(b.textContent)]:[];
+  const busy=want.some(g=>st.ld[g]),say=busy||!want.length?'Loading text…':'Text not downloaded yet · trying again…';
+  if(want.length&&!st.pill){const p=document.createElement('div');p.className='lt-pill';p.setAttribute('role','status');p.setAttribute('aria-live','polite');b.appendChild(p);st.pill=p;}
+  if(want.length&&st.pill.dataset.say!==say){st.pill.dataset.say=say;st.pill.innerHTML='<span class="lz-dot" aria-hidden="true"></span> '+say;st.pill.classList.toggle('lt-bad',!busy);}
+  else if(!want.length&&st.pill){st.pill.remove();st.pill=null;}
 }
 /* an open edict whose text is not in yet says so, rather than offering motions with nothing written on them */
 issueView=(f=>function(v){
@@ -158,6 +170,8 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
   P.setItem.lt=1;
   P.removeItem=function(k){if(lteS.s&&lteS.s.held.size)lteS.s.held.delete(key(this,k));return rm0.call(this,k);};
 })();
+/* an audit build (LATE_AUDIT=1) lists every top-level binding: a test compares them with the text in before start-up */
+if(typeof __edictumRootNames==='function')window.__edictumAudit=()=>({names:__edictumRootNames(),roots:__edictumRoots()});
 if(lteX()){
   if(window.__edictum){window.__edictum.ltIn=lteIn;
     /* every text file, for a test that reads text straight from the game (EDICTUM_PROBE) */

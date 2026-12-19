@@ -383,8 +383,10 @@ const NPCK={first:true,seen:new WeakMap(),pool:null,took:0,json:null};
    never in it, in any region and whatever the switches say: the laws are replayed from NPC_EPOCH, so a pool that changed
    when a switch did would rewrite every computer nation's history, and pools kept before it would differ from new ones */
 function npcPoolGet(){
-  if(!npcPool)npcPool=npcPoolKept()||npcPoolMake();
-  return npcPool;
+  if(npcPool)return npcPool;
+  /* made from the edicts' text (who, NPC_FX_RX): kept only once it is in (0005-late-texts.js) */
+  const p=npcPoolKept()||npcPoolMake();if(typeof lteReady!=='function'||lteReady('main'))npcPool=p;
+  return p;
 }
 function npcPoolMake(){
   const who=new RegExp('\\b('+NPCS.flatMap(x=>[x.name,x.demonym,x.capital]).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','i');
@@ -436,6 +438,9 @@ function npcRun(x,now){
   return [Infinity,n];
 }
 function npcLive(now){
+  /* a law's text is filled in from the nation (fill) and the pool chosen by the text: not before the edicts' text is in.
+     Until then the nations stand as they began; the first call after it steps them */
+  if(typeof lteReady==='function'&&!lteReady('main'))return;
   now=now||Date.now();if(now<npcNext||npcBusy)return;npcBusy=true;
   try{
   /* the page's first call takes up the days an earlier visit worked out, where they are this page's (npcKeptTake), and
@@ -449,6 +454,9 @@ function npcLive(now){
   if(first&&steps)npcKeepSoon();
   }finally{npcBusy=false;}
 }
+/* text that arrives after the game runs (0005-late-texts.js) starts their first steps, whatever the page shows: a front
+   page draws nothing again that would ask for them */
+if(typeof lteReady==='function'&&!lteReady('main'))lteAfter('main',()=>{try{npcLive();}catch(e){console.error(e);}});
 /* a computer nation as it stood at time t (for results that must not change afterwards) */
 function npcAt(id,t){
   const x=NPC_BY_ID[id];if(!x)return null;npcLive();

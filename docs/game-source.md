@@ -141,10 +141,19 @@ What this means for new code:
   of its own can get a file of its own in `STORIES`.
 - **Read a catalogue's text when you draw, not while the game sets itself up.** Code that copies a text into another
   top-level value at start-up is fine: the build lists that value, and the swap fixes the copy. Code that works on the
-  text at start-up (`.length`, `.split`, a hash of it, a key made from it) sees the placeholder, not the text.
-  `LATE_AUDIT=1 python build.py` makes a build that lists every top-level binding and logs, when the text arrives, how
-  many placeholders each one held (`late texts: swapped in …` in the console). Compare that with the normal list
-  (`splitContent(…).roots`) to find a copy the list misses.
+  text at start-up (a test of it such as `NB_RE.test(is.q)`, a template filled from it with `fill`, `.length`, a key
+  made from it) sees the placeholder, not the text, and the swap cannot mend its answer. Run such code again once the
+  text is in, with `lteAfter('main', f)`: it calls `f` at once if the text is already in, and otherwise when it
+  arrives, before the page is drawn again. Or have the code wait for it with `lteReady('main')`. For example, the edicts
+  that need a neighbour (`nbx`) are marked again, the computer nations take no law, and the desk deals no new edict
+  until the text is in. A function that tests lift out of the game on its own should use
+  `typeof lteReady==='function'&&…`.
+- `npm run test:late-texts` loads the same nation twice: once with the text in before the game, and once with it held
+  back while every page is visited. Once all text is in, it checks that no top-level value holds a placeholder, that no
+  template is left unfilled, and that the edicts and the computer nations are the same both ways. It uses an audit build
+  (`LATE_AUDIT=1 python build.py`), which lists every top-level binding and logs, when the text arrives, how many
+  placeholders each held (`late texts: swapped in …` in the console). It also names any text the page had to mend
+  in place (`late texts: healed on the page …`).
 - **Nothing with a placeholder is stored.** A save of the nation that would carry one (`flushRemote`) and a
   localStorage or sessionStorage value that holds one wait until the text is in. Text numbers change from build to
   build, so a stored placeholder could come back as another text. The computer nations' laws kept in IndexedDB are the
