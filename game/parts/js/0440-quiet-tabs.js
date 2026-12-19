@@ -559,7 +559,9 @@ function rolePills(id,st){const mod=st==='mod'||isModId(id),adm=st==='admin'||!m
 function rolePillOf(id){return rolePills(id).join('');}
 /* A bare Assembly seat, in its region's colour. These colours are stable across every chat and theme.
    Office is read from the protected server records, never from a posted line or public nation JSON. */
-const CHAT_DEL_COLORS={meridian:'#7760ad',frostmarch:'#438ca9',northernpale:'#728da6',driftlands:'#688c7f',silentmoors:'#8c749a',wildwood:'#527544',saffron:'#b4852d',hollow:'#98774e',ashen:'#a36962',ironsteppe:'#8c8050',gilded:'#a79238',verdantbasin:'#34865b',coralreach:'#c46d7b',emberisles:'#bf663c',lanterncoast:'#ad754a',jadeterraces:'#328b7b',highcrags:'#7e839b',cloudspine:'#7d93ba',obsidianrim:'#625a7b',ambershallows:'#c28f43',sunkenkingdoms:'#3e7f86',mistral:'#4b9aa1',stormwrack:'#4e687e',longvalley:'#8c9b43',greywater:'#6e807c',scatteredcrown:'#a25d84',terra:'#688ab5'};
+const CHAT_DEL_COLORS={meridian:'#7760ad',frostmarch:'#438ca9',northernpale:'#728da6',driftlands:'#688c7f',silentmoors:'#8c749a',wildwood:'#527544',saffron:'#b4852d',hollow:'#98774e',ashen:'#a36962',ironsteppe:'#8c8050',gilded:'#a79238',verdantbasin:'#34865b',coralreach:'#c46d7b',emberisles:'#bf663c',lanterncoast:'#ad754a',jadeterraces:'#328b7b',highcrags:'#7e839b',cloudspine:'#7d93ba',obsidianrim:'#625a7b',ambershallows:'#c28f43',sunkenkingdoms:'#3e7f86',mistral:'#4b9aa1',stormwrack:'#4e687e',longvalley:'#8c9b43',greywater:'#6e807c',scatteredcrown:'#a25d84',terra:'#688ab5',
+  cedarshore:'#765a47',inlandseas:'#4062a0',thornwood:'#73385e',turquoise:'#2f9e9a',cypressbayou:'#809358',rumcays:'#d9804f',jaguarhighlands:'#837e34',
+  acaciaplains:'#a78949',condorheights:'#8749b6',redoutback:'#a84b43',windward:'#5c9e4a',australice:'#6aa2cf'};
 const CHAT_DEL={cache:new Map(),pending:new Set(),busy:false,timer:0,uid:'',db:null};
 function chatDelegateReset(){
   if(CHAT_DEL.uid===S.uid&&CHAT_DEL.db===S.db)return;

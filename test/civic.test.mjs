@@ -2129,6 +2129,96 @@ test('Region chat: answers quote their line and tell its writer, @mentions tell 
   assert.equal((await db.doc('rchat/meridian/chat/'+l1.id).get()).get('rv')[g.uid],undefined);
 });
 
+test('Region chat pins: the Delegate pins a line of its own region’s chat, staff any chat’s; staff’s pin stays theirs; the pin goes with its line',async()=>{
+  const reg='silentmoors',a=await player(true,true,reg),b=await player(true,true,reg),staff=await player(true,false,'frostmarch'),pin=db.doc('rcpin/'+reg+'/chat/now');
+  const st=await civic(a,{op:'endorse',target:b.uid,on:true});assert.ok(st.D);
+  const D=st.D.id===a.uid?a:b,O=D===a?b:a,wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const l1=await civic(O,{op:'rcPost',x:'Trade fair on Friday at the capital'});
+  await rejects(civic(O,{op:'rcPin',reg,id:l1.id}),'rc_pin_who');
+  await civic(D,{op:'rcPin',reg,id:l1.id});
+  let p=(await pin.get()).data();
+  assert.equal(p.id,l1.id);assert.equal(p.a,O.uid,'the line’s author, so an account’s deletion takes the pin');assert.equal(p.nm,O.uid);assert.equal(p.x,'Trade fair on Friday at the capital');
+  assert.equal(p.by,D.uid);assert.equal(p.bynm,D.uid);assert.equal(p.st,undefined);assert.ok(p.pt>Date.now()-60000);
+  assert.equal(p.exp.toMillis(),(await db.doc('rchat/'+reg+'/chat/'+l1.id).get()).get('exp').toMillis(),'it lasts as its line does');
+  // a Delegate pins only in its own region's chat: not the world chat, not another region's
+  await wait(1600);const w1=await civic(O,{op:'rcPost',reg:'world',x:'Hello, world'});
+  await rejects(civic(D,{op:'rcPin',reg:'world',id:w1.id}),'rc_pin_who');
+  await rejects(civic(D,{op:'rcPin',reg:'frostmarch',id:l1.id}),'rc_pin_who');
+  await civic(D,{op:'rcPin',reg,off:true});assert.equal((await pin.get()).exists,false);
+  // staff pin in any chat, and a pin they set stays theirs
+  await auth.setCustomUserClaims(staff.uid,{mod:true});
+  await civic(staff,{op:'rcPin',reg,id:l1.id});p=(await pin.get()).data();assert.equal(p.st,true);assert.equal(p.bynm,'Edictum team');assert.equal(p.by,staff.uid);
+  const l2=await civic(D,{op:'rcPost',x:'The vote closes tonight'});
+  await rejects(civic(D,{op:'rcPin',reg,id:l2.id}),'rc_pin_staff');
+  await rejects(civic(D,{op:'rcPin',reg,off:true}),'rc_pin_staff');
+  await civic(staff,{op:'rcPin',reg:'world',id:w1.id});assert.equal((await db.doc('rcpin/world/chat/now').get()).get('id'),w1.id);
+  // the pin goes with its line: deleted by its author, held for a moderator; a held line is never pinned
+  await civic(O,{op:'rcDelete',reg,id:l1.id});assert.equal((await pin.get()).exists,false);
+  await civic(staff,{op:'rcPin',reg,id:l2.id});assert.equal((await pin.get()).get('id'),l2.id);
+  await civic(staff,{op:'rcHold',reg,id:l2.id,why:'A look first'});assert.equal((await pin.get()).exists,false);
+  await rejects(civic(staff,{op:'rcPin',reg,id:l2.id}),'rc_held');
+  await civic(staff,{op:'rcDelete',reg:'world',id:w1.id});assert.equal((await db.doc('rcpin/world/chat/now').get()).exists,false);
+  await rejects(civic(staff,{op:'rcPin',reg,id:l1.id}),'rc_gone');
+});
+
+test('Region chat duels: Edict, Army, Gold, best of three; taken up once, picks hidden until both chose, the result on the line; one nation alone; deadlines settle it',async()=>{
+  const reg='hollow',a=await player(true,false,reg),b=await player(true,false,reg),c=await player(true,false,reg),e=await player(true,false,reg);
+  const far=await player(true,false,'frostmarch'),far2=await player(true,false,'frostmarch'),wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const duel=(p,id,act,k,r=reg)=>civic(p,{op:'rcDuel',reg:r,id,act,...(k?{k}:{})}),picks=id=>db.doc('rcduel/'+reg+'/chat/'+id);
+  // a duel goes on a line of its own, never in a closed chat
+  await assert.rejects(civic(a,{op:'rcPost',x:'/rank',du:{},cd:{k:'rank',i:0,p:0,n:0}}),x=>x.status==='INVALID_ARGUMENT');
+  await assert.rejects(civic(a,{op:'rcPost',reg:'amb',du:{}}),x=>x.status==='INVALID_ARGUMENT');
+  const d1=await civic(a,{op:'rcPost',du:{}}),ref=db.doc('rchat/'+reg+'/chat/'+d1.id);
+  let du=(await ref.get()).get('du');
+  assert.equal(du.s,'open');assert.deepEqual(du.r,[]);assert.deepEqual(du.sc,[0,0]);assert.equal(du.pk,'');assert.ok(du.dl>Date.now()+9*60000);assert.equal((await ref.get()).get('x'),'');
+  await wait(1600);await rejects(civic(a,{op:'rcPost',x:'Another',du:{}}),'rc_duel_pace');
+  // taken up once, by a nation that may write in this chat, not the challenger
+  await rejects(duel(a,d1.id,'join'),'rc_duel_self');
+  await assert.rejects(duel(far,d1.id,'join'),x=>x.status==='PERMISSION_DENIED');
+  await rejects(duel(b,d1.id,'pick','e'),'rc_duel_not_in');
+  let r=await duel(b,d1.id,'join');assert.equal(r.du.s,'on');assert.equal(r.du.b,b.uid);assert.equal(r.du.bn,b.uid);assert.ok(r.du.dl>Date.now()+60000);
+  await rejects(duel(c,d1.id,'join'),'rc_duel_shut');
+  // round 1: the challenger's pick waits where no game reads it; the line says only that they chose
+  r=await duel(a,d1.id,'pick','e');assert.equal(r.k,'e');
+  du=(await ref.get()).get('du');assert.equal(du.pk,'a');assert.deepEqual(du.r,[]);assert.equal((await picks(d1.id).get()).get('pa'),'e');assert.equal((await picks(d1.id).get()).get('a'),a.uid);
+  await rejects(duel(a,d1.id,'pick','g'),'rc_duel_picked');
+  await rejects(duel(c,d1.id,'pick','g'),'rc_duel_not_in');
+  r=await duel(b,d1.id,'pick','a');assert.deepEqual(r.du.r,['ea']);assert.deepEqual(r.du.sc,[1,0]);assert.equal(r.du.pk,'');assert.equal(r.k,'a');
+  assert.equal((await picks(d1.id).get()).exists,false,'the picks go once the round is drawn');
+  // the same pick is played again; Gold buys an Edict; an Army seizes Gold: 2-1
+  await duel(b,d1.id,'pick','g');r=await duel(a,d1.id,'pick','g');assert.deepEqual(r.du.r,['ea','gg']);assert.deepEqual(r.du.sc,[1,0]);
+  await duel(a,d1.id,'pick','e');r=await duel(b,d1.id,'pick','g');assert.deepEqual(r.du.sc,[1,1]);assert.equal(r.du.s,'on');
+  await duel(a,d1.id,'pick','a');r=await duel(b,d1.id,'pick','g');
+  assert.equal(r.du.s,'done');assert.equal(r.du.w,'a');assert.deepEqual(r.du.sc,[2,1]);assert.deepEqual(r.du.r,['ea','gg','eg','ag']);
+  assert.deepEqual((await ref.get()).get('du').r,['ea','gg','eg','ag']);
+  await rejects(duel(b,d1.id,'pick','e'),'rc_duel_shut');
+  // a duel for one nation: named after an @ in the words, so it hears of it; nobody else takes it up; withdrawn
+  await rejects(civic(b,{op:'rcPost',x:'Come on, then',du:{to:c.uid}}),'rc_duel_to');
+  const d2=await civic(b,{op:'rcPost',x:'@'+c.uid+' I challenge you',mn:[c.uid],du:{to:c.uid}});
+  du=(await db.doc('rchat/'+reg+'/chat/'+d2.id).get()).get('du');assert.equal(du.to,c.uid);assert.equal(du.tn,c.uid);
+  assert.equal((await db.collection('mentions/'+c.uid+'/m').where('rc','==',d2.id).get()).size,1);
+  await rejects(duel(e,d2.id,'join'),'rc_duel_not_you');
+  await rejects(duel(c,d2.id,'drop'),'rc_duel_not_in');
+  r=await duel(b,d2.id,'drop');assert.equal(r.du.s,'off');assert.equal(r.du.why,'gone');
+  await rejects(duel(c,d2.id,'join'),'rc_duel_shut');
+  // a round in which only one duellist chose, once its time is up, wins the duel for them
+  const d3=await civic(c,{op:'rcPost',x:'Anyone?',du:{}});await duel(e,d3.id,'join');await duel(c,d3.id,'pick','a');
+  await db.doc('rchat/'+reg+'/chat/'+d3.id).update({'du.dl':Date.now()-1000});
+  r=await duel(e,d3.id,'tick');assert.equal(r.du.s,'done');assert.equal(r.du.w,'a');assert.equal(r.du.why,'time');assert.equal((await picks(d3.id).get()).exists,false);
+  // the World chat: any region's nation takes it up; a duellist yields
+  const d4=await civic(e,{op:'rcPost',reg:'world',x:'A duel for the world',du:{}});
+  await duel(far,d4.id,'join',null,'world');r=await duel(far,d4.id,'drop',null,'world');assert.equal(r.du.s,'done');assert.equal(r.du.w,'a');assert.equal(r.du.why,'yield');
+  // an open duel nobody took up in time is off; a held line stops its duel
+  const d5=await civic(far2,{op:'rcPost',du:{}}),f5=db.doc('rchat/frostmarch/chat/'+d5.id);await f5.update({'du.dl':Date.now()-1000});
+  await rejects(duel(far,d5.id,'join',null,'frostmarch'),'rc_duel_shut');
+  r=await duel(far2,d5.id,'tick',null,'frostmarch');assert.equal(r.du.s,'off');assert.equal(r.du.why,'late');assert.equal((await f5.get()).get('du').s,'off');
+  const g=await player(true,false,reg),d6=await civic(g,{op:'rcPost',x:'Last one',du:{}});await duel(c,d6.id,'join');await duel(c,d6.id,'pick','g');
+  const staff=await player(true,false,'frostmarch');await auth.setCustomUserClaims(staff.uid,{mod:true});
+  await civic(staff,{op:'rcHold',reg,id:d6.id,why:'A look'});
+  du=(await db.doc('rchat/'+reg+'/chat/'+d6.id).get()).get('du');assert.equal(du.s,'off');assert.equal(du.why,'held');assert.equal((await picks(d6.id).get()).exists,false);
+  await rejects(duel(g,d6.id,'pick','e'),'rc_held');
+});
+
 test('World chat: every nation writes in it from its own region, the line carrying the author’s region, flag, rank, alliance and marks; paced on its own; mentions, answers and reactions cross regions; removal, reports and silences reach it',async()=>{
   const m=await player(true),f=await player(true,false,'frostmarch'),g=await player(),o=await player(true);
   const sleep=ms=>new Promise(res=>setTimeout(res,ms));
@@ -2259,7 +2349,54 @@ test('French chat: a second chat every region shares, its lines marked as the wo
   const s=await civic(o,{op:'rcMute',uid:f.uid,hours:1,why:'Cris',reg:'fr',wipe:true});assert.equal(s.removed,1);
   await assert.rejects(civic(f,{op:'rcPost',reg:'fr',x:'Laissez-moi parler'}),e=>e.code==='rc_silenced'&&/silenced in the chats/.test(e.message));
   // no other name is a chat
-  await assert.rejects(civic(m,{op:'rcReact',reg:'es',id:t.id,k:'hear'}),e=>e.status==='INVALID_ARGUMENT');
+  await assert.rejects(civic(m,{op:'rcReact',reg:'de',id:t.id,k:'hear'}),e=>e.status==='INVALID_ARGUMENT');
+});
+
+test('Spanish chat (19 Dec 2026): the French chat’s twin, paced on its own; mentions push to #chat/es unless the Español tab is off (dmx.rs 0); help questions, removal and the Reports queue reach it',async()=>{
+  const m=await player(true),f=await player(true,false,'frostmarch'),o=await player(true),q=await player(true);
+  const sleep=ms=>new Promise(res=>setTimeout(res,ms));
+  const a=await civic(m,{op:'rcPost',reg:'es',x:'¡Hola a todas las regiones!',rk:2});
+  assert.equal(a.reg,'es');
+  const L=(await db.doc('rchat/es/chat/'+a.id).get()).data();
+  assert.equal(L.a,m.uid);assert.equal(L.rg,'meridian');assert.equal(L.rk,2);
+  assert.equal((await db.doc('rchat/fr/chat/'+a.id).get()).exists,false,'not in the French chat');
+  // paced on its own: the French chat takes a line at once, the Spanish chat holds a second for four seconds
+  await sleep(1600);
+  assert.equal((await civic(m,{op:'rcPost',reg:'fr',x:'Bonjour !'})).reg,'fr');
+  await sleep(1600);
+  await assert.rejects(civic(m,{op:'rcPost',reg:'es',x:'¿Otra vez?'}),e=>e.code==='rc_paced');
+  const pace=(await db.doc('rcPace/'+m.uid).get()).data();assert.equal(pace.s,L.t);assert.ok(pace.sh&&pace.f);
+  // from the Frostmarch: a mention told in the bell and by a push to #chat/es
+  await db.doc('pushSubs/'+o.uid).set({s:[{e:'https://push.example/es',k:{p256dh:'p',auth:'a'},at:Date.now()}]});
+  const c=await civic(f,{op:'rcPost',reg:'es',re:a.id,mn:[o.uid],x:`@${o.uid} ven a ver`});
+  const told=async u=>(await db.collection('mentions/'+u+'/m').get()).docs.map(d=>d.data());
+  const to=await told(o.uid);assert.equal(to.length,1);assert.equal(to[0].reg,'es');assert.equal(to[0].rc,c.id);
+  const out=(await db.collection('pushOutbox').where('to','==',o.uid).get()).docs.map(d=>d.data());
+  assert.equal(out.length,1);assert.match(out[0].payload.title,/mentioned you in the Spanish chat/);assert.equal(out[0].payload.url,'/#chat/es');
+  // a player who turned the Español tab off is told in the bell, but gets no push; turning the French tab off changes nothing here
+  await db.doc('nationp/'+q.uid).set({j:JSON.stringify({dmx:{rs:0,rf:1}})});
+  await db.doc('pushSubs/'+q.uid).set({s:[{e:'https://push.example/es-off',k:{p256dh:'p',auth:'a'},at:Date.now()}]});
+  await sleep(4100);
+  await civic(f,{op:'rcPost',reg:'es',mn:[q.uid],x:`@${q.uid} hola`});
+  assert.equal((await told(q.uid)).length,1);
+  assert.equal((await db.collection('pushOutbox').where('to','==',q.uid).get()).size,0);
+  // a line asking for help in Spanish is a help question for the Mentor Desk
+  await sleep(4100);
+  const h=await civic(o,{op:'rcPost',reg:'es',x:'¿Alguien me puede ayudar con el hierro?'});
+  assert.equal(h.hq,true);assert.equal((await db.doc('rchat/es/chat/'+h.id).get()).get('hq'),true);
+  // deleting: staff anyone's, audited as the Spanish chat's
+  await auth.setCustomUserClaims(o.uid,{mod:true});
+  await civic(o,{op:'rcDelete',reg:'es',id:c.id});assert.equal((await db.doc('rchat/es/chat/'+c.id).get()).exists,false);
+  const au=(await db.collection('adminAudit').where('line','==',c.id).get()).docs[0];
+  assert.equal(au.get('reg'),'es');assert.equal(au.get('reason'),'Removed from the Spanish chat');
+  // the Reports queue removes a Spanish line (rc:es:<line>)
+  const admin=await player(true);await auth.setCustomUserClaims(admin.uid,{admin:true});
+  const console2=await sign('signInWithCustomToken',{token:await auth.createCustomToken(admin.uid,{admin:true})});
+  await call(console2,'adminConsole',{op:'moderate',action:'delete_post',target:'rc:es:'+a.id,reg:'meridian',reason:'Spam or advertising'});
+  assert.equal((await db.doc('rchat/es/chat/'+a.id).get()).exists,false);
+  // the team writes there
+  const t=await civic(admin,{op:'rcPost',team:true,reg:'es',x:'Bienvenidos.'});
+  assert.equal((await db.doc('rchat/es/chat/'+t.id).get()).get('tm'),true);
 });
 
 test('Ambassadors’ chat: only ambassadors and staff write and react there; marked and paced as a shared chat; a mention names only ambassadors and staff and pushes to #chat/amb; stood down, refused at once; removal reaches it',async()=>{

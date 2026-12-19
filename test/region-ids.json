@@ -26,7 +26,19 @@
   "longvalley",
   "greywater",
   "scatteredcrown",
-  "terra"
+  "terra",
+  "cedarshore",
+  "inlandseas",
+  "thornwood",
+  "turquoise",
+  "cypressbayou",
+  "rumcays",
+  "jaguarhighlands",
+  "acaciaplains",
+  "condorheights",
+  "redoutback",
+  "windward",
+  "australice"
  ],
  "founding": [
   "greywater",
@@ -55,7 +67,19 @@
   "stormwrack",
   "longvalley",
   "scatteredcrown",
-  "terra"
+  "terra",
+  "cedarshore",
+  "inlandseas",
+  "thornwood",
+  "turquoise",
+  "cypressbayou",
+  "rumcays",
+  "jaguarhighlands",
+  "acaciaplains",
+  "condorheights",
+  "redoutback",
+  "windward",
+  "australice"
  ],
  "world": [
   "meridian",
@@ -84,7 +108,19 @@
   "longvalley",
   "greywater",
   "scatteredcrown",
-  "terra"
+  "terra",
+  "cedarshore",
+  "inlandseas",
+  "thornwood",
+  "turquoise",
+  "cypressbayou",
+  "rumcays",
+  "jaguarhighlands",
+  "acaciaplains",
+  "condorheights",
+  "redoutback",
+  "windward",
+  "australice"
  ],
  "dispatch": [
   "meridian",
@@ -141,7 +177,19 @@
   "emberisles",
   "terra",
   "coralreach",
-  "verdantbasin"
+  "verdantbasin",
+  "cedarshore",
+  "inlandseas",
+  "thornwood",
+  "turquoise",
+  "cypressbayou",
+  "rumcays",
+  "jaguarhighlands",
+  "acaciaplains",
+  "condorheights",
+  "redoutback",
+  "windward",
+  "australice"
  ],
  "boards": [
   "general",
@@ -199,7 +247,19 @@
   "longvalley",
   "greywater",
   "scatteredcrown",
-  "terra"
+  "terra",
+  "cedarshore",
+  "inlandseas",
+  "thornwood",
+  "turquoise",
+  "cypressbayou",
+  "rumcays",
+  "jaguarhighlands",
+  "acaciaplains",
+  "condorheights",
+  "redoutback",
+  "windward",
+  "australice"
  ],
  "loadWorld": [
   "meridian",
@@ -228,7 +288,19 @@
   "longvalley",
   "greywater",
   "scatteredcrown",
-  "terra"
+  "terra",
+  "cedarshore",
+  "inlandseas",
+  "thornwood",
+  "turquoise",
+  "cypressbayou",
+  "rumcays",
+  "jaguarhighlands",
+  "acaciaplains",
+  "condorheights",
+  "redoutback",
+  "windward",
+  "australice"
  ],
  "civicData": [
   "meridian",
@@ -257,6 +329,18 @@
   "longvalley",
   "greywater",
   "scatteredcrown",
-  "terra"
+  "terra",
+  "cedarshore",
+  "inlandseas",
+  "thornwood",
+  "turquoise",
+  "cypressbayou",
+  "rumcays",
+  "jaguarhighlands",
+  "acaciaplains",
+  "condorheights",
+  "redoutback",
+  "windward",
+  "australice"
  ]
 }

@@ -159,9 +159,23 @@ A live chat for each region: the nations of a region talk to each other in short
 - **Tests**: `test/wiki-admin.test.mjs` (in `test:fx`), `test/admin.test.mjs` (the server), `test/wiki-admin-e2e.mjs`
   (`npm run test:wiki-admin`, browser group 8).
 
+## Spanish chat (19 Dec 2026)
+
+- **The Español tab**, after Français: `rchat/es/chat`, the French chat's twin for the nations that play in Spanish.
+  It shows by itself when the interface is in Spanish (Settings › Display › Language), unless the player turned it
+  off, and for anyone who turned it on in **Settings › Chat › Spanish chat** (`dmx.rs`: 1 on, 0 off, unset follows
+  the language). Every nation of every region reads it (firestore.rules, as `world` and `fr`).
+- It works as the world chat does, paced on its own (`rcPace` `s`, `sh`); staff removal is audited as "Removed from
+  the Spanish chat". Its header, intro, writing box and quiet-chat starters are in Spanish in the Spanish interface,
+  and the starters are Spanish in any interface. Help questions there (Spanish help words in `MT_HELP_RE`) reach the
+  Mentor Desk, and a Colloquium proclamation goes there too.
+- A mention is told in the bell and by a push to `/#chat/es` (none when `dmx.rs` is 0). **Admin portal › Region
+  chats** lists **Spanish chat** after the French chat; a reported line reads "Spanish chat" (`rc:es:<line>`).
+- Colour: rose (`#a8326e`, dark theme `#f08cbc`), with no flag: Spanish is spoken in many countries.
+
 ## Ambassadors' chat
 
-- **The Ambassadors tab** (after World and Français, with the ambassador's blue globe): a closed chat, `rchat/amb/chat`,
+- **The Ambassadors tab** (after World, Français and Español, with the ambassador's blue globe): a closed chat, `rchat/amb/chat`,
   for the Edictum Ambassadors, moderators and admins alone, to talk over help questions, players who need a hand and
   ideas for the game. Players never see the tab, and the rules refuse them its lines.
 - **Who**: an ambassador (the `amb` claim on the server; `ambassadors/{uid}` in the rules and, once heard, in the game, so
@@ -185,7 +199,8 @@ The owner asked for categories in place of one long row of tabs, each with a lis
   whose chat spoke in the last three days. The busiest chats come first, then the quiet regions by their nations. Each
   row shows how many lines it had in the last day, when it last spoke, its nations, a dot for lines they have not read
   and a (!) for questions waiting there.
-- **World**: the World chat, Français (for French players, or when turned on), and the Council (for its seats).
+- **World**: the World chat, Français (for French players, or when turned on), Español (for Spanish players, or when
+  turned on), and the Council (for its seats).
 - **Staff**: the ambassadors' chat and the mentors' chat.
 - **Alliance**: one channel for each alliance.
 - **Happenings**: unchanged.
@@ -439,7 +454,7 @@ region in the world chat), named as saved. `/help` and an unknown command show w
 
 ## GIFs (7 Dec 2026)
 
-**GIF** in the writing box's + menu (region, World, Français and the alliance channel) searches GIPHY through the
+**GIF** in the writing box's + menu (region, World, Français, Español and the alliance channel) searches GIPHY through the
 server (functions/gifs.js, gifFind, cached) and sends the chosen GIF at once with the words in the box; rcPost and alPost
 keep it as `gf {id, w, h}`, only if the server showed it to the writer. An admin sets the GIPHY key on Admin portal ›
 Region chats. Everything else: [docs/gifs.md](gifs.md).
@@ -466,7 +481,7 @@ and the weekday names in `rgcDayWords` (0900).
   Say hello waits there. A fold holding the line a link or the bell points to opens by itself. Welcome all writes one
   welcome naming them all into the box; it is not sent.
 - **Channel colours** (`data-ch` on the drawer) on the open tab's rule, the writing box's edge and Send: Region uses the
-  game's accent, World blue, Français red with a tricolour tab rule, the Council gold, Ambassadors and Mentors blue, and
+  game's accent, World blue, Français red with a tricolour tab rule, Español rose, the Council gold, Ambassadors and Mentors blue, and
   an alliance its banner colour. A dark or mid banner colour is darkened until white words reach 4.5:1 on Send, and a
   light one takes dark words. Each colour has a dark-theme variant.
 - **The head** (`data-motif`): the Region tab draws a faint landscape along the foot of the header, read from the
@@ -488,3 +503,47 @@ and the weekday names in `rgcDayWords` (0900).
 
 Tests: `test/chat-look.test.mjs` (in `test:fx`) and `test/chat-look-e2e.mjs` (`npm run test:chat-look`, CI suite "Chat
 look and feel"), with screenshots `chat-look-*.png`.
+
+## A pinned line and duels (19 Dec 2026)
+
+The owner's picks 9 and 11 of that day's 23 chat ideas. The server: `rcPin` and `rcDuel` in `functions/regionchat.js`
+(the Delegate comes from the civic callable, `councilDelegate`). The game: `game/parts/js/2026-12-19-chat-duel-pin.js`
+keeps what works before anything is fetched; the duel's card, the pin's bar, the card's buttons and clocks are a lazy
+page, `game/lazy/chatduel.js`, fetched the first time a duel or a pin is drawn. Styles:
+`game/parts/css/2026-12-19-chat-duel-pin.css`.
+
+**A pinned line.** Each chat has at most one, kept in `rcpin/<chat>/chat/now` (read as the chat's lines are, written only
+by the server). A bar above the lines shows it, with who pinned it; a tap goes to the line.
+
+- Who pins: Edictum staff (admins and moderators) in any chat; a region's Delegate in its own region's chat only. **Pin
+  to the top** is in a line's menu, and **Unpin** on the pinned line and as an × on the bar.
+- A pin set by staff stays theirs: the Delegate can neither replace it nor take it down (`rc_pin_staff`).
+- The pin is a copy of the line (author `a`, name, the words up to 200 characters, the GIF, picture, card or duel mark)
+  with the line's own `exp`, so the chat's TTL and an account's deletion take it with the line's other chat records.
+- It goes with its line: a delete by its author or staff, a silence's wipe, a line held for a moderator (a held line is
+  never pinned, `rc_held`) and a broadcast removed from every region.
+- The game listens to the shown chat's pin while the drawer is open (`chat.pin` in
+  [listeners.md](initium-maxima/listeners.md)).
+
+**Duels.** Edict, Army, Gold, best of three: an Edict commands an Army, an Army seizes Gold and Gold buys an Edict; the
+same pick is played again.
+
+- Called from the writing box's + menu (**Duel**) or with **/duel**, in the region chat, the World chat and the French
+  chat (not the closed chats, and not with a picture, GIF, card or question). Words that @mention exactly one nation make
+  the duel that nation's alone (`to`); it hears of it as of any mention. One duel a minute per nation (`rc_duel_pace`).
+- The line carries the duel as `du {s, to?, tn?, b?, bn?, r, sc, pk, dl, w?, why?}`: `s` open → on → done (or off), the
+  rounds `r` as pairs of picks (`'ea'`: the challenger's Edict against the other's Army), the score, who has chosen this
+  round (`pk`), and the deadline `dl`.
+- Open for 10 minutes; any nation that may write in that chat (or the one named) takes it up, never the challenger, and
+  not across a block. Each round has 90 seconds. Picks wait in `rcduel/<chat>/chat/<line>` (nobody reads it, not even an
+  admin) until both have chosen, then the round goes on the line. Two round wins take it; after seven rounds the one
+  ahead wins, or it is a draw.
+- Deadlines are settled when a duellist's game asks (`act: 'tick'`, once per deadline): an open duel nobody took up is
+  off; a round in which one duellist chose is theirs, the duel with it; neither chose, no winner. The challenger may
+  withdraw an open duel; a duellist may yield.
+- A held line stops its duel and drops the picks. A challenger with the drawer shut is told by a toast when the duel is
+  taken up.
+
+Tests: `test/chat-duel-pin.test.mjs` (in `test:fx`: the rules of a duel, the card and the bar drawn, the buttons, the
+deadline ticks, `/duel`, the + menu); `test/civic.test.mjs`, "Region chat pins" and "Region chat duels" (the ops on the
+emulators); `test/rules.test.mjs` (who reads a pin; nobody reads the picks).

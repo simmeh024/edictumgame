@@ -208,10 +208,12 @@ function spTerminator(g,B,P,now,x0,x1,y0,y1,s){
     const gr2=g.createLinearGradient(n1-ed,0,n1+ed,0);gr2.addColorStop(0,'rgba(4,8,10,'+a+')');gr2.addColorStop(1,'rgba(4,8,10,0)');g.fillStyle=gr2;g.fillRect(Math.max(0,n1-ed),Math.max(0,y0),Math.min(B.W,n1+ed)-Math.max(0,n1-ed),Math.min(B.H,y1)-Math.max(0,y0));}
 }
 
-/* landmarks: every computer nation of every region left something on the Moon, and a few on Mars */
+/* landmarks: every computer nation of every region left something on the Moon, and a few on Mars. The twelve regions
+   of 19 Dec 2026 (REGX_AT on) came after the space race: their nations load only in their own region, and the Moon
+   looks the same from every region. */
 function spLandmarks(B){
   if(B.lm)return B.lm;const out=[],seen=new Set();
-  const all=[].concat(...REGIONS.map(R=>(R.id==='meridian'?NPCS_MER:R.npcs||[]).map(x=>({x,R}))));
+  const all=[].concat(...REGIONS.slice(0,REGX_AT).map(R=>(R.id==='meridian'?NPCS_MER:R.npcs||[]).map(x=>({x,R}))));
   for(const {x,R} of all){if(!x||!x.id||seen.has(x.id))continue;seen.add(x.id);const u=spH(hash(x.id),7,B.seed);if(B.id==='mars'&&u>0.2)continue;
     let c=-1;for(let k=0;k<12&&c<0;k++){const q=Math.floor(spH(hash(x.id),k,B.seed+1)*B.COLS),r=6+Math.floor(spH(hash(x.id),k,B.seed+2)*(B.ROWS-12)),i=r*B.COLS+q;if(!out.some(o=>Math.abs(o.c-i)<B.COLS*3&&spDist(B,o.c,i)<6))c=i;}
     if(c<0)continue;const yr=B.id==='moon'?1959+Math.floor(spH(hash(x.id),9,B.seed)*38):1976+Math.floor(spH(hash(x.id),9,B.seed)*40),kd=Math.floor(spH(hash(x.id),10,B.seed)*4);
@@ -547,7 +549,7 @@ function spPanel(B,now){
       <div><dt>Room for</dt><dd>${fmtPop(st.K)}</dd></div><div><dt>Tiles</dt><dd>${mine} of ${SP_TILES}</dd></div>
       <div><dt>Expansion points</dt><dd>${pts}${mine<SP_TILES?` <span class="hint">· next in ${fmtWait(eta)}</span>`:''}</dd></div><div><dt>Points a day</dt><dd>${rate.toFixed(1)}</dd></div></dl>${nbr.length?`<p class="hint">Trading with ${esc(list(nbr.slice(0,3).map(x=>x.name)))}${nbr.length>3?` and ${nbr.length-3} more`:''} across your border: +${eb.toFixed(1)} points a day.</p>`:''}
     ${pts>0&&mine<SP_TILES?`<div class="row sp-row"><button class="btn" data-act="sp-auto">Claim ${Math.min(pts,SP_TILES-mine)===1?'the best free tile':'the best '+Math.min(pts,SP_TILES-mine)+' tiles'}</button></div><p class="hint">Or select a highlighted tile beside your colony to claim it.</p>`:''}${msg}`;
-  const tile=sel>=0?`<div class="sp-tile">${spTileInfo(B,sel,W,C,now)}${spTileActions(B,sel,W,C,col,pts,now)}</div>`:`<p class="hint sp-pick">Select one of your tiles to build on it.</p>`;
+  const tile=sel>=0?`<div class="sp-tile" id="sp-tile">${spTileInfo(B,sel,W,C,now)}${spTileActions(B,sel,W,C,col,pts,now)}</div>`:`<p class="hint sp-pick">Select one of your tiles to build on it.</p>`;
   const pr=prog.length?`<h4 class="lbl-h">Under construction</h4><ul class="sp-prog">${prog.map(b=>`<li><span>${esc(SP_BLDS[B.id][b.k].n)}</span><span class="hint">${fmtDur(b.d-now)}</span><span class="bar"><i data-live="sp-bar" data-s="${b.s}" data-d="${b.d}" style="width:${clamp((now-b.s)/(b.d-b.s)*100,0,100).toFixed(1)}%"></i></span></li>`).join('')}</ul>`:'';
   const built={};for(const b of col.blds)if(b.d<=now)built[b.k]=(built[b.k]||0)+1;
   const bl=Object.keys(built).length?`<h4 class="lbl-h">Buildings</h4><p class="sp-bl">${Object.entries(built).map(([k,v])=>`${esc(SP_BLDS[B.id][k].n)}${v>1?' × '+v:''}`).join(' · ')}</p>`:'';
