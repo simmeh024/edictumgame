@@ -305,7 +305,7 @@ function portal(list){
   const ctx={esc:s=>String(s),rel:()=>'just now',adminTime:()=>'today',DAY:864e5,bgTicketId:id=>id,bgEnvRows:()=>[],bgWhereLabel:k=>k||'Not given',
     BG_ST:{new:'New',investigating:'Investigating',waiting:'Waiting for player',seen:'Confirmed',progress:'In progress',train:'On train',fixed:'Resolved',closed:'Closed',reopened:'Reopened'},BG_OFTEN:{once:'Once so far'},
     admhWho:b=>`<b>${b.name}</b> · <button type="button" class="linkish" data-act="admin-inspect" data-id="${b.by}">player</button>`,
-    btPanel:()=>'',btAction(){},BUG_THREAD:{threads:{},staff:{},busy:{},errors:{}},KB:{list:[],busy:false,err:''},kbLoad(){},kbaSection:()=>'',admShell:(v,h)=>h,render(){},S:{view:'admin-bugs'},ADM_VIEWS:['admin-bugs'],
+    btPanel:()=>'',btAction(){},BUG_THREAD:{threads:{},staff:{},busy:{},errors:{}},KB:{list:[],busy:false,err:''},kbLoad(){},kbaSection:()=>'',admShell:(v,h)=>h,render(){},S:{view:'admin-bugs'},ADM_VIEWS:['admin-bugs'],portalRole:()=>'',
     bgApi:async()=>null,document:{getElementById:()=>null},URL:{createObjectURL:()=>'blob:x'},setTimeout:()=>0,localStorage:{getItem:()=>null,setItem(){}}};
   vm.createContext(ctx);vm.runInContext(BGA_SEC,ctx,{filename:'bug-portal.js'});vm.runInContext(DESK_SEC,ctx,{filename:'bug-desk.js'});vm.runInContext(TEAM_SEC,ctx,{filename:'desk-team.js'});vm.runInContext(TRAIN_SEC,ctx,{filename:'desk-train.js'});vm.runInContext(VIEWS_SEC,ctx,{filename:'desk-views.js'});
   const run=e=>vm.runInContext(e,ctx),BGA=run('BGA');

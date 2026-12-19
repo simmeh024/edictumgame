@@ -26,7 +26,7 @@ import { ctForget } from './certamen.js';
 import { flagUpAdmin, FU_ADMIN_OPS, fuStrike } from './flagup.js';
 import { shopSummary, founderGiftSummary, grantSummary, funnelSummary, parseEcb, ECB_URL } from './shop-stats.js';
 import { gatherMore, moreSummary, buyerTiming } from './stats-more.js';
-import { supportAdmin } from './support.js';
+import { supportAdmin, supportStaffList } from './support.js';
 import { supportMail, supportBlock, mailInAdmin, mailAttachments } from './mail-in.js';
 import { goneList, goneRestore } from './gone.js';
 import { banOver } from './bans.js';
@@ -132,12 +132,21 @@ async function player(db, uid) {
    been moderated, the reports by and about it, the staff's case file and the admin actions already taken — enough to
    judge a report. Nothing of the account behind it: no sign-ins, no address, no other accounts seen from it, no
    purchases, no sign-in links, no session reports. Built from a list of its own, so nothing new leaks by accident. */
-const MOD_FIELDS = ['uid', 'exists', 'name', 'reg', 'pop', 'revision', 'savedAt', 'banned', 'banUntil', 'banOver',
+export const MOD_FIELDS = ['uid', 'exists', 'name', 'reg', 'pop', 'revision', 'savedAt', 'banned', 'banUntil', 'banOver',
   'hidden', 'rename', 'removed', 'note', 'nation', 'reports', 'actions', 'staffNote', 'watch'];
 async function modPlayer(db, uid) {
   const p = await player(db, uid), out = { mod: true };
   for (const k of MOD_FIELDS) if (k in p) out[k] = p[k];
   return { ...out, account: null, alts: [], purchases: null, sessions: [], once: null, club: null, packs: null };
+}
+/* An ambassador's look at a player (18 Dec 2026): the nation's side alone. The case file (reports, the staff's note,
+   the watchlist, admin actions) stays a moderator's. Built from its own list, a subset of MOD_FIELDS */
+export const AMB_FIELDS = ['uid', 'exists', 'name', 'reg', 'pop', 'savedAt', 'banned', 'banUntil', 'hidden', 'rename', 'removed', 'nation'];
+async function ambPlayer(db, uid) {
+  const p = await modPlayer(db, uid), out = { mod: true, amb: true };
+  for (const k of AMB_FIELDS) if (k in p) out[k] = p[k];
+  if (out.nation) { const { inbox, eng, ...n } = out.nation; out.nation = n; }
+  return { ...out, account: null, alts: [], purchases: null, sessions: [], once: null, club: null, packs: null, reports: null, actions: [], note: null, staffNote: null, watch: null };
 }
 /* The rest of a player's page: their nation at a glance, what they bought, other accounts seen from their address,
    reports and tickets by and about them, and the admin actions on them (the page builds its timeline from these) */
@@ -400,7 +409,8 @@ async function audit(db, data) {
 async function stats(db, data) {
   const reg = text(data.reg, 40), K = kept(db);
   if (reg && !REGIONS.has(reg)) throw new HttpsError('invalid-argument', 'Choose a region.');
-  if (!K.counted || data.refresh === true || Date.now() - K.counted.at > 600000) {
+  /* stale: a moderator's read (staffConsole) takes the count this instance has, however old; only none starts one */
+  if (!K.counted || data.refresh === true || data.stale !== true && Date.now() - K.counted.at > 600000) {
     K.counting = K.counting || gather(db, (max, token) => getAuth().listUsers(max, token), { regions: [...REGIONS] })
       .then(async g => { K.counted = g; await saveEngage(db, g).then(() => { K.engaged = null; }, () => {}); return g; }).finally(() => { K.counting = null; });
     await K.counting;
@@ -542,7 +552,11 @@ async function adOff(db, reg, key, now, field = 'x', keep = AD_KEEP) {
 // a removed Flock peep stays struck out this long: its author's game drops it from their record when it next reads
 // the list, and a peep older than this only shows inside an old quote
 const FLK_KEEP = 180 * 86400000;
-const MOD_ACTIONS = ['delete_post', 'close_report'];
+/* what a moderator may do through op 'moderate': the report queue, and since 18 December 2026 the players' help queries
+   (never an emailed one, which is the Inbox's); an ambassador answers a help query and leaves closing it to staff.
+   A moderator may do everything an ambassador may (test/role-parity.test.mjs) */
+export const MOD_ACTIONS = ['delete_post', 'close_report', 'support_reply', 'support_answer', 'support_close', 'support_reopen', 'support_delete'];
+export const AMB_ACTIONS = ['support_reply'];
 /* How long a ban lasts, in days; 0 is until an admin lifts it (functions/bans.js explains how one is lifted). */
 export const BAN_DAYS = [1, 3, 7, 30, 90, 0];
 const banUntil = b => +b.get('until') || 0;
@@ -663,8 +677,10 @@ async function ambNotesList(db) {
     db.collection('ambNotes').orderBy('t', 'desc').limit(40).get()]);
   const row = d => ({ id: d.id, by: d.get('by') || '', nm: text(d.get('nm'), 80), kind: text(d.get('kind'), 20),
     x: text(d.get('x'), 600), target: d.get('target') || '', name: text(d.get('name'), 80), reg: text(d.get('reg'), 40),
-    line: text(d.get('line'), 40), topic: text(d.get('topic'), 40), t: +d.get('t') || 0,
-    state: text(d.get('state'), 20) || 'waiting', said: text(d.get('said'), 300), at: +d.get('at') || 0 });
+    line: text(d.get('line'), 40), topic: text(d.get('topic'), 40), rep: text(d.get('rep'), 40), up: text(d.get('up'), 40), t: +d.get('t') || 0,
+    state: text(d.get('state'), 20) || 'waiting', said: text(d.get('said'), 300), at: +d.get('at') || 0,
+    /* a line an ambassador held (functions/regionchat.js rcHold): its words, and the rcHeld record a moderator releases */
+    ...(d.get('held') ? { held: text(d.get('held'), 80), lx: text(d.get('lx'), 300) } : {}) });
   const seen = new Set(open.docs.map(d => d.id));
   return { at: Date.now(), waiting: open.docs.map(row), recent: recent.docs.filter(d => !seen.has(d.id)).map(row) };
 }
@@ -674,6 +690,10 @@ async function ambNoteAct(db, actor, data) {
   if (!id || !state) throw new HttpsError('invalid-argument', 'Choose a note and what became of it.');
   const ref = db.doc('ambNotes/' + id), s = await ref.get();
   if (!s.exists) throw new HttpsError('not-found', 'That note is no longer there.');
+  /* a held line is put back or deleted first (functions/regionchat.js rcRelease), which settles its note: settling the
+     note alone would leave the line blank for good */
+  if (s.get('kind') === 'held' && state !== 'read' && typeof s.get('held') === 'string' && (await db.doc('rcHeld/' + s.get('held')).get()).exists)
+    throw new HttpsError('failed-precondition', 'Put the line back or delete it first: that settles the note.');
   const b = db.batch();
   b.set(ref, { state, at: Date.now(), by2: actor, ...(said ? { said } : {}) }, { merge: true });
   b.create(db.collection('adminAudit').doc(), { actor, action: 'amb_note_' + state, outcome: 'completed', at: FieldValue.serverTimestamp(),
@@ -688,7 +708,8 @@ async function modsList(db) {
   const rows = await Promise.all(qs.docs.map(async d => { const n = await db.doc('nations/' + d.id).get(); return { uid: d.id, name: text(n.get('name'), 80), reg: text(n.get('reg'), 40), t: +d.get('t') || 0, desk: onDesk.has(d.id) }; }));
   return { mods: rows };
 }
-async function mutate(db, actor, data) {
+/* role: '' for an admin; 'mod' or 'amb' for staff below, whose help-query replies are marked as theirs */
+async function mutate(db, actor, data, role = '') {
   const action = text(data.action, 40), target = id(data.target), reason = text(data.reason, 300) || 'Admin console action';
   const allowed = ['hide', 'rename', 'unhide', 'remove', 'ban', 'unban', 'delete_post', 'close_report', 'press_reset', 'support_reply', 'support_answer', 'support_close', 'support_reopen', 'support_delete'];
   if (!allowed.includes(action)) throw new HttpsError('invalid-argument', 'Unknown admin action.');
@@ -794,7 +815,7 @@ async function mutate(db, actor, data) {
       const said = action === 'support_reply' || action === 'support_answer';
       if (action === 'support_delete' && data.block === true) await supportBlock(db, actor, target);
       const sent = said ? await supportMail(db, target, data.reply, data.mail !== false) : null;
-      await supportAdmin(db, actor, action, target, data.reply, sent);
+      await supportAdmin(db, actor, action, target, data.reply, sent, role);
     }
     if (text(data.report)) await db.doc('reports/' + id(data.report)).delete();
     await db.collection('adminAudit').add({ ...common, name, outcome: 'completed', at: FieldValue.serverTimestamp() });
@@ -925,6 +946,71 @@ async function allianceChat(db, actor, data) {
   await db.collection('adminAudit').doc().set({ actor, action: 'alliance_chat_read', target: aid, name: text(A.get('name'), 80), outcome: 'completed', at: FieldValue.serverTimestamp() });
   return { aid, name: text(A.get('name'), 80), limited: qs.size === 300, posts };
 }
+/* ───────── the console below an admin (18 December 2026) ─────────
+   AMB_CONSOLE_OPS: an ambassador's (the portal's Ambassador's desk pages are functions/ambassador.js's): help queries to
+   answer without the player's address, their region's reports, a nation's public side, who is online, the fading and
+   the dissolved, the Council and the flag uploads, all read-only but the help reply. MOD_CONSOLE_OPS: a moderator's,
+   every ambassador op and more: the case file, the ambassadors' notes, clearing Council words, the flag uploads'
+   verdicts, the statistics and the release train, read-only. CONSOLE_READS: what an admin's preview of either may run */
+export const AMB_CONSOLE_OPS = ['moderate', 'helpList', 'ambReports', 'search', 'player', 'online', 'onlineRange', 'fading', 'gone', 'wacAdmin', 'flagUps'];
+export const MOD_CONSOLE_OPS = [...AMB_CONSOLE_OPS, 'note', 'ambNotes', 'ambNote', 'wacMod', 'flagUp', 'stats', 'statsNation', 'deployOps'];
+export const CONSOLE_READS = ['helpList', 'ambReports', 'search', 'player', 'online', 'onlineRange', 'fading', 'gone', 'wacAdmin', 'flagUps', 'ambNotes', 'stats', 'statsNation', 'deployOps'];
+export async function staffConsole(db, actor, d, role, preview) {
+  const ops = role === 'mod' ? MOD_CONSOLE_OPS : AMB_CONSOLE_OPS;
+  if (!ops.includes(d.op)) throw new HttpsError('permission-denied', role === 'amb' ? 'Ambassadors cannot do that in the portal.' : 'Only Edictum admins can do that.');
+  if (preview && !CONSOLE_READS.includes(d.op)) throw new HttpsError('permission-denied', `The ${role === 'mod' ? 'moderator' : 'ambassador'} preview is read-only.`);
+  switch (d.op) {
+    case 'moderate': {
+      const action = text(d.action, 40);
+      if (!(role === 'mod' ? MOD_ACTIONS : AMB_ACTIONS).includes(action)) throw new HttpsError('permission-denied', role === 'amb' ? 'An ambassador answers a help query; a moderator closes it.' : 'Only Edictum admins can do that.');
+      /* a help query by email is the Inbox's, with the sender's address on it: an admin's alone */
+      if (action.startsWith('support_')) {
+        const t = await db.doc('support/' + id(d.target)).get();
+        if (t.exists && t.get('src') === 'mail') throw new HttpsError('permission-denied', 'An emailed ticket is answered by an admin from the Inbox.');
+      }
+      /* what rides along with an action is the role's too: a report closed with a removed post is a moderator's, and
+         blocking a sender's address (support_delete with block) is the Inbox's, an admin's. An ambassador's reply is
+         not emailed: the player reads it in the game */
+      const { report, block, ...rest } = d;
+      const data = { ...rest, ...(role === 'mod' && !action.startsWith('support_') && report ? { report } : {}), ...(role === 'amb' ? { mail: false } : {}) };
+      return mutate(db, actor, data, role);
+    }
+    case 'helpList': return supportStaffList(db);
+    case 'ambReports': return ambReports(db, actor, d, role);
+    case 'search': { const r = await players(db, { ...d, refresh: false }); return role === 'amb' ? { ...r, players: (r.players || []).map(({ eng, ...p }) => p) } : r; }
+    case 'player': return role === 'mod' ? modPlayer(db, id(d.uid)) : ambPlayer(db, id(d.uid));
+    /* who is online, without what they bought (the Founder and Club marks are an admin's) */
+    case 'online': { const o = await onlinePlayers(db); return { ...o, players: o.players.map(({ fd, cl, ...p }) => p) }; }
+    case 'onlineRange': return onlineSpan(db, d);
+    case 'fading': return fadingList(db);
+    case 'gone': return goneList(db);
+    case 'wacAdmin': return councilAdmin(db, actor, d, role);
+    case 'flagUps': return flagUpAdmin(db, actor, d);
+    case 'note': if (text(d.action, 8) === 'drop') throw new HttpsError('permission-denied', 'Only Edictum admins can drop a note.'); return note(db, actor, d);
+    case 'ambNotes': return ambNotesList(db);
+    case 'ambNote': return ambNoteAct(db, actor, d);
+    case 'wacMod': return councilAdmin(db, actor, d, 'mod');
+    case 'flagUp': return flagUpAdmin(db, actor, d);
+    /* the statistics, read-only: counting again from scratch is an admin's (it reads every account) */
+    case 'stats': return stats(db, { ...d, refresh: false, stale: true });
+    case 'statsNation': return statsNation(db, d);
+    /* the release train, read-only: departing, suspending, resuming and syncing are an admin's */
+    case 'deployOps': if (text(d.action, 20) !== 'status') throw new HttpsError('permission-denied', 'Only Edictum admins can run the release train.');
+      return deployOpsAdmin(db, actor, d, { token: TRAIN_TOKEN ? TRAIN_TOKEN.value() : '' });
+  }
+  throw new HttpsError('permission-denied', 'Only Edictum admins can use the console.');
+}
+/* the reports filed in an ambassador's region (their nation's), newest first, to read and pass on with a note; a
+   moderator's reach is every region (they read reports/ directly) */
+async function ambReports(db, actor, d, role) {
+  let reg = text(d.reg, 40);
+  if (role === 'amb' || !REGIONS.has(reg)) { const n = await db.doc('summaries/' + actor).get(); reg = text(n.get('reg'), 40); }
+  if (!REGIONS.has(reg)) return { reg: '', reports: [] };
+  const qs = await db.collection('reports').where('reg', '==', reg).limit(100).get();
+  return { reg, reports: qs.docs.map(r => ({ id: r.id, by: text(r.get('by'), 128), kind: text(r.get('kind'), 12), target: text(r.get('target'), 128), post: text(r.get('post'), 200),
+    reg, reason: text(r.get('reason'), 20), note: text(r.get('note'), 300), name: text(r.get('name'), 160), x: text(r.get('x'), 2000), t: ms(r.get('t')) || Number(r.get('t')) || 0 }))
+    .sort((a, b) => b.t - a.t) };
+}
 /* run in its caller's context (functions/db.js): a Forbidden Reach test account's call reads and writes the Reach's
    own database, anyone else's (default) */
 /* secrets: the release train's GitHub token, for Deployment Operations' controls, only where the bell is on (train-bell.js) */
@@ -935,31 +1021,18 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
   // its part is off (an admin's own test account is in the Reach); any other op reads nothing here
   await caGateOp(db, req.auth, d.op);
   if (d.previewRole && req.auth.token.admin !== true) throw new HttpsError('permission-denied', 'Only admins can use role previews.');
-  /* a moderator (claim mod, appointed below with op 'setMod') uses the console's moderation part only: the report queue
-     (close a report, remove the reported post or chat line). Silencing and the region chats are functions/regionchat.js's */
-  if (req.auth.token.admin !== true) {
-    if (req.auth.token.mod === true && d.op === 'moderate' && MOD_ACTIONS.includes(d.action)) return mutate(db, actor, d);
-    /* a moderator judging a report can look the player up and write in the case file, and sees nothing of the account
-       behind the nation: no sign-ins, no address, no other accounts from it, no purchases (modPlayer) */
-    if (req.auth.token.mod === true && d.op === 'player') return modPlayer(db, id(d.uid));
-    if (req.auth.token.mod === true && d.op === 'note' && text(d.action, 8) !== 'drop') return note(db, actor, d);
-    /* the ambassadors' notes: a moderator reads them and says what became of each (functions/ambassador.js) */
-    if (req.auth.token.mod === true && d.op === 'ambNotes') return ambNotesList(db);
-    if (req.auth.token.mod === true && d.op === 'ambNote') return ambNoteAct(db, actor, d);
-    /* the World Assembly Council (functions/council.js): a moderator reads it and clears words; voiding a ballot and
-       deciding an edict idea are an admin's */
-    if (req.auth.token.mod === true && (d.op === 'wacAdmin' || d.op === 'wacMod')) return councilAdmin(db, actor, d, 'mod');
-    /* the pictures players uploaded for their flags (functions/flagup.js): a moderator marks them seen or removes them */
-    if (req.auth.token.mod === true && FU_ADMIN_OPS.includes(d.op)) return flagUpAdmin(db, actor, d);
-    throw new HttpsError('permission-denied', 'Only Edictum admins can use the console.');
+  /* an admin's role preview runs as that role, reading only (staffConsole) */
+  if (d.previewRole) {
+    const as = d.previewRole === 'moderator' ? 'mod' : d.previewRole === 'ambassador' ? 'amb' : '';
+    if (!as) throw new HttpsError('invalid-argument', 'Choose the moderator or the ambassador preview.');
+    return staffConsole(db, actor, d, as, true);
   }
-  /* An admin may inspect the moderator's reduced, read-only view. */
-  if (d.previewRole === 'moderator') {
-    if (d.op === 'player') return modPlayer(db, id(d.uid));
-    if (d.op === 'ambNotes') return ambNotesList(db);
-    if (d.op === 'wacAdmin') return councilAdmin(db, actor, d, 'mod');
-    if (d.op === 'flagUps') return flagUpAdmin(db, actor, d);
-    throw new HttpsError('permission-denied', 'The moderator preview is read-only.');
+  /* below an admin, the console is a table of ops by role (MOD_CONSOLE_OPS, AMB_CONSOLE_OPS): a moderator's, and since
+     18 December 2026 an ambassador's, which a moderator's always holds (test/role-parity.test.mjs) */
+  if (req.auth.token.admin !== true) {
+    const role = req.auth.token.mod === true ? 'mod' : req.auth.token.amb === true ? 'amb' : '';
+    if (!role) throw new HttpsError('permission-denied', 'Only Edictum admins can use the console.');
+    return staffConsole(db, actor, d, role, false);
   }
   if (d.op === 'setMod') return setMod(db, actor, d);
   if (d.op === 'setDesk') return setDesk(db, actor, d);

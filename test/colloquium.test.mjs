@@ -107,11 +107,12 @@ test('every ruler takes part alike: no Founder, Chancery Club or wealth test any
   assert.match(server, /async function step\(db, who, d, regions, fn, advance = false\) \{\n  adminOnly\(who\);/);
 });
 
-test('Firestore: drafts are the admins’, public sessions everyone’s, the votes each player’s own, nothing written from a browser', () => {
+test('Firestore: drafts are the staff’s to read, public sessions everyone’s, the votes each player’s own, nothing written from a browser', () => {
   const block = rules.slice(rules.indexOf('match /colloquium/{n}'), rules.indexOf('match /ccPart/{id}') + 60);
-  assert.match(block, /match \/colloquium\/\{n\} \{\n\s+allow read: if resource\.data\.get\('pub', false\) == true \|\| isAdmin\(\);\n\s+allow write: if false;/);
+  /* since 18 Dec 2026 moderators and ambassadors read the sessions in the portal, drafts too; only an admin changes one */
+  assert.match(block, /match \/colloquium\/\{n\} \{\n\s+allow read: if resource\.data\.get\('pub', false\) == true \|\| isStaff\(\) \|\| isAmb\(\);\n\s+allow write: if false;/);
   assert.match(block, /match \/colloquiumMeta\/\{doc\} \{\n\s+allow read: if true;/);
-  assert.match(block, /match \/colloquiumStat\/\{n\} \{\n\s+allow read: if isAdmin\(\);/);
+  assert.match(block, /match \/colloquiumStat\/\{n\} \{\n\s+allow read: if isStaff\(\) \|\| isAmb\(\);/);
   assert.match(block, /match \/ccVotes\/\{id\} \{\n\s+allow read: if signedIn\(\) && resource\.data\.u == request\.auth\.uid;/);
   assert.match(block, /match \/ccPart\/\{id\} \{ allow read, write: if false; \}/);
 });
@@ -128,8 +129,8 @@ test('the game: its own page under News and people after the Community Board, it
   assert.equal(re.exec('colloquium/archive')[4], 'archive');
   assert.equal(re.exec('colloquium/2/short'), null);
   assert.ok(src.includes("const c=/^community\\/colloquium\\/([A-Za-z0-9]{20})$/.exec(hash)"), 'a board link to a question opens it here');
-  /* the admin portal's page, under Events */
-  assert.ok(src.includes("['admin-colloquium','Colloquium (AMA)',()=>ccaWaiting()]"));
+  /* the admin portal's page, under Events: an admin's to run, a moderator's and an ambassador's to read (a) */
+  assert.ok(src.includes("['admin-colloquium','Colloquium (AMA)',()=>admNavAll()?ccaWaiting():0,'','a']"));
   assert.ok(src.includes("ADM_VIEWS.push('admin-colloquium');"));
   /* the player's read state of the proclamations is private (src/shim.js NX_KEYS) */
   assert.ok(fs.readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8').includes("'nws', 'ccs', 'cuS'"), 'beside the development news’ own');

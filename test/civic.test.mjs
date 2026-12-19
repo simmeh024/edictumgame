@@ -1957,7 +1957,7 @@ test('Region chat staff: the team writes in any region, staff silence a player e
   assert.ok(un&&un.actor===staff.uid);
 });
 
-test('An Edictum Ambassador silences a player in the chats, and nothing more: no lines taken, no lifting, no team lines, no deleting, never staff or another ambassador',async()=>{
+test('An Edictum Ambassador silences a player in the chats, and nothing more: no lines taken, lifting only their own, no team lines, no deleting, never staff or another ambassador',async()=>{
   const r=await player(true),amb=await player(true),amb2=await player(true),mod=await player(true),far=await player(true,false,'frostmarch');
   await auth.setCustomUserClaims(amb.uid,{amb:true});await auth.setCustomUserClaims(amb2.uid,{amb:true});await auth.setCustomUserClaims(mod.uid,{mod:true});
   const l1=await civic(r,{op:'rcPost',x:'Rude words here'});
@@ -1981,14 +1981,21 @@ test('An Edictum Ambassador silences a player in the chats, and nothing more: no
   await assert.rejects(civic(r,{op:'rcPost',x:'Let me speak',reg:'world'}),e=>e.code==='rc_silenced'&&e.details&&e.details.amb===true);
   // in another region's chat too, until lifted
   assert.equal((await civic(amb,{op:'rcMute',uid:far.uid,hours:0,why:'Threats'})).perm,true);
-  // lifting stays with staff
-  await assert.rejects(civic(amb,{op:'rcUnmute',uid:r.uid}),e=>e.status==='PERMISSION_DENIED');
+  // lifting (18 Dec 2026, staff roles): an ambassador lifts only the silences they set themselves; staff lift any
+  await rejects(civic(amb2,{op:'rcUnmute',uid:r.uid}),'rc_not_yours');
+  assert.equal((await db.doc('rcMute/'+r.uid).get()).exists,true,'another ambassador’s silence stays');
+  await civic(amb,{op:'rcUnmute',uid:far.uid,why:'Settled'});
+  assert.equal((await db.doc('rcMute/'+far.uid).get()).exists,false,'an ambassador lifts their own');
   await civic(mod,{op:'rcUnmute',uid:r.uid});
-  // staff may silence an ambassador; a moderator's silence is not marked
+  assert.equal((await db.doc('rcMute/'+r.uid).get()).exists,false,'a moderator lifts an ambassador’s');
+  // staff may silence an ambassador; a moderator's silence is not marked, and no ambassador lifts it
   const ms=await civic(mod,{op:'rcMute',uid:amb2.uid,hours:1,why:'Overreach'});assert.equal(ms.perm,false);
   assert.equal((await db.doc('rcMute/'+amb2.uid).get()).get('amb'),undefined);
+  await rejects(civic(amb,{op:'rcUnmute',uid:amb2.uid}),'rc_not_yours');
   const sil=(await db.collection('adminAudit').where('target','==',r.uid).get()).docs.map(d=>d.data()).find(a=>a.action==='chat_silence');
   assert.ok(sil&&sil.actor===amb.uid&&sil.role==='amb'&&sil.reason==='Rudeness',JSON.stringify(sil));
+  const lift=(await db.collection('adminAudit').where('target','==',far.uid).get()).docs.map(d=>d.data()).find(a=>a.action==='chat_unsilence');
+  assert.ok(lift&&lift.actor===amb.uid&&lift.role==='amb'&&lift.reason==='Settled',JSON.stringify(lift));
   // stood down (the claim gone), the next silence is refused at once, whatever the old token says
   await auth.setCustomUserClaims(amb.uid,{});
   await assert.rejects(civic(amb,{op:'rcMute',uid:r.uid,hours:1}),e=>e.status==='PERMISSION_DENIED');

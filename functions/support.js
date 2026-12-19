@@ -76,7 +76,9 @@ export async function supportStep(db, uid, d) {
 /* the team's half, from functions/admin.js inside its audit record; `reply` is already trimmed text. `sent`: the reply
    was emailed first (functions/mail-in.js, supportMail), with {ref}, the ticket's reference in the subject line, new
    when the ticket had none */
-export async function supportAdmin(db, actor, action, target, reply, sent = null) {
+/* role: '' for an admin, 'mod' or 'amb' for a moderator or an ambassador (18 Dec 2026), kept on their reply as r so the
+   player reads who answered */
+export async function supportAdmin(db, actor, action, target, reply, sent = null, role = '') {
   const ref = db.doc('support/' + target), now = Date.now();
   if (action === 'support_delete') { await ref.delete(); return; }
   reply = supportText(reply, SUPPORT.TEAM_LEN);
@@ -92,9 +94,32 @@ export async function supportAdmin(db, actor, action, target, reply, sent = null
     if (!open) throw new HttpsError('failed-precondition', 'This ticket is already closed or removed.');
     if ((action === 'support_reply' || action === 'support_answer') && !reply) throw new HttpsError('invalid-argument', 'Write an answer first.');
     if (reply && m.length >= SUPPORT.MAX_MSGS) throw new HttpsError('failed-precondition', 'This ticket has as many replies as it can hold. Close it; the player can create a new one.');
-    const said = reply ? { m: [...m, { a: 's', x: reply, t: now, by: actor, ...(sent ? { em: 1 } : {}) }], pc: 0, lt: FieldValue.serverTimestamp(),
+    const said = reply ? { m: [...m, { a: 's', x: reply, t: now, by: actor, ...(sent ? { em: 1 } : {}), ...(role === 'mod' || role === 'amb' ? { r: role } : {}) }], pc: 0, lt: FieldValue.serverTimestamp(),
       ...(sent && sent.ref && !s.get('ref') ? { ref: sent.ref } : {}) } : {};
     if (action === 'support_reply') tx.update(ref, { ...said, w: 'p' });
     else tx.update(ref, { ...said, ...closing(actor, now) });
   });
+}
+
+/* Help queries for a moderator or an ambassador (functions/admin.js, op helpList, 18 Dec 2026): the players' tickets in
+   the shape the portal's page draws (src/shim.js, ticketOf), without the address a player gave for answers by email
+   (mail says only whether there is one) and without any emailed ticket, which is the Inbox's and an admin's */
+const cut = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+export function staffTicket(s, now = Date.now()) {
+  const d = s.data() || {}, by = cut(d.by, 128), t = msOf(d.t), ct = msOf(d.ct), rby = cut(d.rby, 128), st = d.st === 'closed' ? 'closed' : 'open';
+  const m = (Array.isArray(d.m) ? d.m : []).slice(0, 60).filter(x => x && typeof x.x === 'string' && x.x)
+    .map(x => ({ a: x.a === 's' ? 's' : 'p', x: cut(x.x, 8000), t: Number(x.t) || 0, ...(x.em ? { em: true } : {}), ...(x.r === 'mod' || x.r === 'amb' ? { r: x.r } : {}) }));
+  if (typeof d.reply === 'string' && d.reply && !m.some(x => x.a === 's')) m.push({ a: 's', x: cut(d.reply, 2000), t: ct || t });
+  const closedBy = st === 'closed' ? (rby && rby === by ? 'player' : 'team') : '';
+  let news = 0; for (const x of m) if (x.a === 's') news = Math.max(news, x.t);
+  if (closedBy === 'team') news = Math.max(news, ct);
+  return { id: s.id, by, topic: cut(d.topic, 20), x: cut(d.x, 8000), t, st, name: cut(d.name, 160), reg: cut(d.reg, 40), email: '', mail: !!d.email, hs: cut(d.hs, 40),
+    ct, closedBy, msgs: [{ a: 'p', x: cut(d.x, 8000), t }, ...m], replies: m.length, w: st === 'open' ? (d.w === 'p' ? 'p' : 's') : '',
+    pc: Number(d.pc) || 0, lt: msOf(d.lt) || (m.length ? m[m.length - 1].t : t), news, reopen: st === 'closed' && ct > 0 && now - ct < SUPPORT.REOPEN_DAYS * DAY, ref: cut(d.ref, 8) };
+}
+export async function supportStaffList(db) {
+  const c = db.collection('support'), game = s => s.get('src') !== 'mail', now = Date.now();
+  const [open, closed] = await Promise.all([c.where('st', '==', 'open').limit(300).get(), c.orderBy('ct', 'desc').limit(40).get()]);
+  return { open: open.docs.filter(game).map(s => staffTicket(s, now)),
+    closed: closed.docs.filter(s => s.get('st') === 'closed' && game(s)).slice(0, 30).map(s => staffTicket(s, now)), mail: [] };
 }

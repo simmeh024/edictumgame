@@ -4,9 +4,11 @@
    read the ballots of the vote now open (secret from the seats until the close) and the seats as last counted. A
    moderator clears words (a statement, the chair's address, a matter, a reply, a motion); an admin voids a ballot. */
 const WCA={d:null,busy:false,err:'',at:0,acting:'',note:{}};
+/* an ambassador reads the Council (18 Dec 2026); clearing words is a moderator's, deciding an idea an admin's */
+const wcaRead=()=>portalRole()==='amb';
 function wcaWaiting(){try{return ((WCA.d&&WCA.d.motions)||[]).filter(m=>m.k==='edict'&&m.st==='passed'&&!m.cl&&(!m.ad||m.ad.st==='waiting')).length;}catch(e){return 0;}}
 function wcaLoad(force){
-  if(WCA.busy||!(S.isOwner||S.isMod))return;
+  if(WCA.busy||!portalOk('admin-council'))return;
   if(!force&&WCA.d&&Date.now()-WCA.at<60000)return;
   WCA.busy=true;WCA.err='';
   adminRequest({op:'wacAdmin'}).then(d=>{WCA.d=d;WCA.at=Date.now();},e=>{WCA.err=e.message||'The Council could not be read.';})
@@ -18,7 +20,7 @@ function wcaAct(data,ok){
 }
 function adminCouncilView(){
   if(!WCA.d&&!WCA.busy&&!WCA.err)setTimeout(()=>wcaLoad(false),0);
-  const d=WCA.d,adm=S.isOwner&&!modPreview(),dis=WCA.acting?' disabled':'';
+  const d=WCA.d,adm=portalRole()==='admin',dis=WCA.acting?' disabled':'';
   const rn=r=>esc(wacRegName(r));
   let body='';
   if(d){
@@ -31,21 +33,21 @@ function adminCouncilView(){
       <div class="row"><button class="btn small" data-act="wca-idea" data-id="${esc(m.id)}" data-v="accepted"${dis}>Accept: we will write it</button><button class="btn small" data-act="wca-idea" data-id="${esc(m.id)}" data-v="built"${dis}>It is in the game</button><button class="btn ghost small" data-act="wca-idea" data-id="${esc(m.id)}" data-v="declined"${dis}>Decline</button></div>`:''}</li>`;
     const B=d.ballots||{},stm=d.statements||{};
     const ballots=Object.keys(B).length?`<table class="wac-roll"><thead><tr><th scope="col">Seat</th><th scope="col">Votes for</th><th scope="col">Cast by</th><th scope="col"></th></tr></thead><tbody>${Object.entries(B).sort((a,b)=>wacRegName(a[0]).localeCompare(wacRegName(b[0]))).map(([r,x])=>`<tr><td>${rn(r)}</td><td>${rn(x.v)}</td><td>${esc(x.nm||'')} · ${esc(rel(x.t))}</td><td>${adm&&W.on?`<button class="btn ghost small" data-act="wca-void" data-v="${esc(r)}"${dis}>Void</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="hint">No ballot has been cast in this vote.</p>';
-    const stms=Object.entries(stm).filter(([,x])=>x&&x.x).map(([r,x])=>`<li><b>${rn(r)}</b>: “${esc(x.x)}” <span class="hint">${esc(x.nm||'')}</span> <button class="btn ghost small" data-act="wca-mod" data-v="statement" data-reg="${esc(r)}" data-m="${esc(W.m)}"${dis}>Clear</button></li>`).join('');
+    const stms=Object.entries(stm).filter(([,x])=>x&&x.x).map(([r,x])=>`<li><b>${rn(r)}</b>: “${esc(x.x)}” <span class="hint">${esc(x.nm||'')}</span> ${wcaRead()?'':`<button class="btn ghost small" data-act="wca-mod" data-v="statement" data-reg="${esc(r)}" data-m="${esc(W.m)}"${dis}>Clear</button>`}</li>`).join('');
     const seatRows=Object.entries(seats).sort((a,b)=>wacRegName(a[0]).localeCompare(wacRegName(b[0]))).map(([r,x])=>`<li><span class="wac-dot" style="--rc:${wacCol(r)}" aria-hidden="true"></span> <b>${rn(r)}</b>: ${esc(x.nm)} <span class="hint">since ${esc(fmtDate(x.t))}${St.ch&&St.ch.reg===r?' · Chair':''}</span> <button class="linkish" data-act="admin-inspect" data-id="${esc(x.id)}">Inspect</button></li>`).join('');
-    const mo=M.filter(m=>!m.cl).slice(0,30).map(m=>`<li><p class="adm-tri-h"><span class="chip">${m.k==='edict'?'Edict idea':'Resolution'}</span> <b>${esc(m.ti)}</b> <span class="adm-tri-age">${esc(m.st)} · ${esc(rel(m.t))}</span></p><p class="hint">${esc(m.bn)} of ${rn(m.reg)}</p><p class="adm-quote">${esc(String(m.x||'').slice(0,400))}</p><button class="btn ghost small" data-act="wca-mod" data-v="motion" data-id="${esc(m.id)}"${dis}>Clear its words</button></li>`).join('');
-    const ag=(d.agenda||[]).slice(0,30).map(it=>`<li><p class="adm-tri-h"><b>${esc(it.ti)}</b> <span class="adm-tri-age">${esc(rel(it.la))}</span></p><p class="hint">${esc(it.an||'')} of ${rn(it.ar)}${it.cl?' · closed':''}</p>${it.mo?'<p class="hint">Removed.</p>':`<p class="adm-quote">${esc(String(it.x||'').slice(0,400))}</p><button class="btn ghost small" data-act="wca-mod" data-v="post" data-id="${esc(it.id)}"${dis}>Remove the matter</button>`}
-      ${(it.r||[]).filter(r=>!r.cl).length?`<ul class="wac-rs">${it.r.filter(r=>!r.cl).map(r=>`<li class="wac-r"><b>${esc(r.an||'')}</b>: ${esc(String(r.x||'').slice(0,240))} <button class="btn ghost small" data-act="wca-mod" data-v="reply" data-id="${esc(it.id)}" data-k="${esc(r.k)}"${dis}>Remove</button></li>`).join('')}</ul>`:''}</li>`).join('');
+    const mo=M.filter(m=>!m.cl).slice(0,30).map(m=>`<li><p class="adm-tri-h"><span class="chip">${m.k==='edict'?'Edict idea':'Resolution'}</span> <b>${esc(m.ti)}</b> <span class="adm-tri-age">${esc(m.st)} · ${esc(rel(m.t))}</span></p><p class="hint">${esc(m.bn)} of ${rn(m.reg)}</p><p class="adm-quote">${esc(String(m.x||'').slice(0,400))}</p>${wcaRead()?'':`<button class="btn ghost small" data-act="wca-mod" data-v="motion" data-id="${esc(m.id)}"${dis}>Clear its words</button>`}</li>`).join('');
+    const ag=(d.agenda||[]).slice(0,30).map(it=>`<li><p class="adm-tri-h"><b>${esc(it.ti)}</b> <span class="adm-tri-age">${esc(rel(it.la))}</span></p><p class="hint">${esc(it.an||'')} of ${rn(it.ar)}${it.cl?' · closed':''}</p>${it.mo?'<p class="hint">Removed.</p>':`<p class="adm-quote">${esc(String(it.x||'').slice(0,400))}</p>${wcaRead()?'':`<button class="btn ghost small" data-act="wca-mod" data-v="post" data-id="${esc(it.id)}"${dis}>Remove the matter</button>`}`}
+      ${(it.r||[]).filter(r=>!r.cl).length?`<ul class="wac-rs">${it.r.filter(r=>!r.cl).map(r=>`<li class="wac-r"><b>${esc(r.an||'')}</b>: ${esc(String(r.x||'').slice(0,240))} ${wcaRead()?'':`<button class="btn ghost small" data-act="wca-mod" data-v="reply" data-id="${esc(it.id)}" data-k="${esc(r.k)}"${dis}>Remove</button>`}</li>`).join('')}</ul>`:''}</li>`).join('');
     body=`<h2 class="h2">Edict ideas waiting${wait.length?` <span class="chip">${wait.length}</span>`:''}</h2>${wait.length?`<ul class="adm-tri">${wait.map(m=>idea(m,true)).join('')}</ul>`:'<p class="hint">No edict idea is waiting.</p>'}
       ${done.length?`<details class="wac-more"><summary>Decided ideas (${done.length})</summary><ul class="adm-tri">${done.map(m=>idea(m,false)).join('')}</ul></details>`:''}
       <h2 class="h2">The vote for the chair, ${esc(wacMonthName(W.m||WAC_FIRST))}</h2><p class="hint">${W.on?`Open until ${esc(wacUTC(W.close))}. Seats see only how many have voted; you see every ballot.`:`Opens ${esc(wacUTC(W.open))}.`}</p>${ballots}
       ${stms?`<h3 class="help-h3">Statements on the ballot</h3><ul class="adm-tri">${stms}</ul>`:''}
       <h2 class="h2">Seats and chair</h2><p class="hint">A region’s seat is noted whenever its own players load their Assembly; the record last changed ${St.at?esc(rel(St.at)):'(never)'}. ${St.ch?`Chair: ${esc(St.ch.nm)} of ${rn(St.ch.reg)}.`:'The chair is empty.'}</p>${seatRows?`<ul class="wac-sh">${seatRows}</ul>`:'<p class="hint">No seats yet.</p>'}
-      ${St.msg&&St.msg.x?`<p>The chair’s address: “${esc(St.msg.x)}” <button class="btn ghost small" data-act="wca-mod" data-v="address"${dis}>Take it down</button></p>`:''}
+      ${St.msg&&St.msg.x?`<p>The chair’s address: “${esc(St.msg.x)}” ${wcaRead()?'':`<button class="btn ghost small" data-act="wca-mod" data-v="address"${dis}>Take it down</button>`}</p>`:''}
       <h2 class="h2">Motions</h2>${mo?`<ul class="adm-tri">${mo}</ul>`:'<p class="hint">No motions yet.</p>'}
       <h2 class="h2">The agenda</h2>${ag?`<ul class="adm-tri">${ag}</ul>`:'<p class="hint">Nothing on the agenda.</p>'}`;
   }
-  return admShell('admin-council',`<p class="eyebrow">${S.isOwner?'Admin portal':'Moderator'}</p><h1 class="display">World Assembly Council</h1>
+  return admShell('admin-council',`<p class="eyebrow">${portalRole()==='admin'?'Admin portal':portalRole()==='amb'?'Ambassador':'Moderator'}</p><h1 class="display">World Assembly Council</h1>
     <p class="lede">Every region’s Delegate holds a seat. The edict ideas the Council passes wait here for the team; the vote for the chair runs the last ${WAC_VOTE_DAYS} days of each month and closes at 00:00 UTC on the 1st, when the new chair takes office.</p>
     ${WCA.err?`<p class="err" role="alert">${esc(WCA.err)}</p>`:''}${!d?(WCA.busy?admSkel(6):''):body}`);
 }
@@ -56,7 +58,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act^="wca-"]');if(!el||!(S.isOwner||S.isMod))return;const a=el.dataset.act,v=el.dataset.v,id=el.dataset.id;
   if(a==='wca-idea'&&S.isOwner){wcaAct({op:'wacIdea',id,st:v,note:String(WCA.note[id]||'').trim().slice(0,300)},v==='declined'?'Declined.':v==='built'?'Marked as in the game.':'Accepted.');delete WCA.note[id];return;}
   if(a==='wca-void'&&S.isOwner){if(!confirm(`Void ${wacRegName(v)}’s ballot? The seat may vote again.`))return;wcaAct({op:'wacVoid',reg:v},'The ballot is void.');return;}
-  if(a==='wca-mod'){if(!confirm('Clear these words? This cannot be undone.'))return;wcaAct({op:'wacMod',what:v,id,reg:el.dataset.reg,m:el.dataset.m,k:el.dataset.k},'Cleared.');return;}
+  if(a==='wca-mod'&&!wcaRead()){if(!confirm('Clear these words? This cannot be undone.'))return;wcaAct({op:'wacMod',what:v,id,reg:el.dataset.reg,m:el.dataset.m,k:el.dataset.k},'Cleared.');return;}
 });
 
 /* ───────── the World map page, redesigned (27 November 2026) ─────────
@@ -726,6 +728,7 @@ HELP_EXT.push({k:'delegate',t:'The Delegate of the Assembly',body:()=>`<p>The pl
   <li><b>The cabinet.</b> A Vice-Delegate stands in while the Delegate is away for three days; an Envoy speaks for the region at the World Assembly Council; a Herald posts the message and names the paper.</li>
 </ul>
   <p>The chair brings a stipend of up to ${DL_PAY_MAX} goods a day, the Delegate’s Residence (culture and tourism, more after ${DL_RES_LV[1]} and ${DL_RES_LV[2]} terms), cheaper embassies, readier computer nations, the Delegate’s stamp on the banner and, after ${Math.round(DL_EMERITUS/DAY)} days in the chair in one go, the title Delegate Emeritus. The Dispatch’s Delegate Watch reports on what the chair does.</p>`});
-/* Keep the moderator preview in moderator pages even when a URL names an admin-only page. */
-shell=(f=>function(){if(modPreview()&&typeof S.view==='string'&&S.view.startsWith('admin')&&!MOD_VIEWS.includes(S.view))return admShell('admin-reports','<p class="hint">Choose a moderator page from the menu.</p>');return f.apply(this,arguments);})(shell);
+/* Keep the moderator preview, and since 18 Dec 2026 a moderator, an ambassador and the ambassador preview, in their
+   own pages even when a URL names a page of the portal that is not theirs. */
+shell=(f=>function(){const r=portalRole();if((r==='mod'||r==='amb')&&typeof S.view==='string'&&S.view.startsWith('admin')&&!portalOk(S.view))return admShell(r==='amb'?'amb':'admin-reports',`<p class="hint">Choose ${r==='amb'?'an ambassador':'a moderator'} page from the menu.</p>`);return f.apply(this,arguments);})(shell);
 

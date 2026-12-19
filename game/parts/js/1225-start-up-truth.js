@@ -41,7 +41,7 @@ function bootPillKind(){
 }
 const BOOT_PILLS={adm:'<a class="adm-pill" href="#admin" data-act="admin-open" title="Open the admin portal">Admin</a>',
   mod:'<a class="adm-pill mod" href="#admin-reports" data-act="admin-open" title="Open the moderator portal">Mod</a>',
-  amb:'<a class="adm-pill amb" href="#mentors" data-act="go" data-v="mentors" title="Open the Mentor Desk">Ambassador</a>',
+  amb:'<a class="adm-pill amb" href="#amb" data-act="admin-open" title="Open the ambassador’s portal">Ambassador</a>',
   mentor:'<a class="adm-pill mentor" href="#mentors" data-act="go" data-v="mentors" title="Open the Mentor Desk">Mentor</a>'};
 /* The menu: while the kept list holds, a page the last visit showed and this one does not yet is put back where it was;
    once settled, the list is kept again whenever it changes (one write a change, not a draw). Wrapped as the game starts,

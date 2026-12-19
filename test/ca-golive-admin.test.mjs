@@ -215,7 +215,9 @@ test('only an admin: a player, a moderator, a test account and the moderator pre
     await refused(call(player, 'adminConsole', { op, parts: ['ca1'] }), /permission|Only Edictum admins/i);
     await refused(call(mod, 'adminConsole', { op, parts: ['ca1'] }), /permission|Only Edictum admins/i);
     await refused(call(tester, 'adminConsole', { op, parts: ['ca1'] }), /permission|Only Edictum admins/i);
-    await refused(call(admin, 'adminConsole', { op, parts: ['ca1'], previewRole: 'moderator' }), /read-only/);
+    /* the preview runs as a moderator (functions/admin.js staffConsole, 18 Dec 2026): an op that is not a moderator's is
+       refused as it is for one, before the preview's own read-only refusal */
+    await refused(call(admin, 'adminConsole', { op, parts: ['ca1'], previewRole: 'moderator' }), /read-only|Only Edictum admins/);
   }
 });
 

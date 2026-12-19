@@ -860,6 +860,7 @@
       if (x.att) o.att = attOf(x.att);
       if (x.cut) o.cut = true;
       if (x.sp) o.sp = true;
+      if (x.r === 'mod' || x.r === 'amb') o.r = x.r;   // answered by a moderator or an ambassador (functions/support.js)
       return o;
     }).filter(Boolean);
     /* a ticket answered before replies existed keeps the team's answer in reply */

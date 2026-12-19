@@ -1,7 +1,7 @@
 # Deployment Operations
 
 The admin portal's control room for the release train (portal › Health › Deployment Operations, `#admin-deploy`,
-admins only). It answers four questions at a glance: **what is live, what is deploying, what is waiting, and is
+admins; moderators read it since 18 Dec 2026, without the controls or the stale-page sync). It answers four questions at a glance: **what is live, what is deploying, what is waiting, and is
 everything healthy**, and keeps the history of every deploy since the first.
 
 It adds no second deploy system. The release train stays what it was (`scripts/release-train.mjs`,

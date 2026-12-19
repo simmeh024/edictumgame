@@ -18,10 +18,11 @@ Lazy pages](game-source.md#lazy-pages-code-fetched-when-its-page-is-first-opened
 |---|---|---|---|
 | Mentor | `mentors/{uid}` doc, written by the server when an admin accepts an application or appoints one | light blue `.staff-pill.mentor`, "Edictum Mentor" | the op reads `mentors/{uid}` |
 | Ambassador | claim `amb` + `ambassadors/{uid}` (unchanged, `setAmb`) | blue (unchanged) | `who.amb` |
+| Moderator | claim `mod` (since 18 Dec 2026 every ambassador tool, docs/staff-roles.md) | unchanged | `who.mod` |
 | Admin | claim `admin` | unchanged | `who.admin` |
 
-`mentorish(who)` = admin, ambassador or a `mentors/{uid}` doc. Every mentor op accepts all three. Ambassador-only ops accept
-an ambassador or an admin. A mentor must have a **registered** (linked) account: `mtApply`, `mtDecide` and `setMentor` refuse
+`mentorish(who)` = admin, moderator, ambassador or a `mentors/{uid}` doc. Every mentor op accepts all of them.
+Ambassador-only ops accept an ambassador, a moderator or an admin. A mentor must have a **registered** (linked) account: `mtApply`, `mtDecide` and `setMentor` refuse
 otherwise (`who.registered` / `registered(user)` in `functions/eligibility.js`).
 
 Role order for the name colour and the pills: admin, moderator, wiki administrator, ambassador, mentor. A mentor who is

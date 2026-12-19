@@ -120,8 +120,9 @@ test('the rest of the page reaches the desk only through typeof guards, so its s
     ['dmThreads', /typeof mtrFar==='function'&&mtrFar\(l\.by\)/],
     ['xnFind', /typeof mtrMay==='function'&&mtrMay\(\)\)\|\|!S\.db/],
     ['the mentors’ chat gate', /C===RGM\?rgcOn\(\)&&typeof mtrMay==='function'&&mtrMay\(\)/],
-    ['ambShell', /typeof mtrFrame==='function'&&!\(typeof rolePreview==='function'&&rolePreview\(\)\)/],
   ]) assert.match(html, re, what);
+  /* the ambassador's pages are the portal's own since 18 Dec 2026, no longer tabs of the Mentor Desk */
+  assert.match(html, /function ambShell\(v,body\)\{[\s\S]{0,600}?return admShell\(v,pick\+ambFresh\(\)\+body\);/, 'ambShell');
   assert.match(html, /const RGS=\[RGW,RGF,RGA,RGK,RGM\];/, 'the mentors’ chat is a shared chat like the others');
   assert.match(html, /var MENTOR_SVG=/, 'the icon is a var, so a guard before it reads undefined, not a TDZ error');
 });

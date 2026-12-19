@@ -963,7 +963,8 @@ function fadeAdmView(){
     <p class="lede">Nations whose founders have not saved for ${FADE.warn[0]} days or more, oldest first: Quiet after ${FADE.quiet} days, Neglected after ${FADE.neglect} (land lapses), Unrest after about ${FADE.unrest} (cities break away), Dormant after ${FADE.dormant}. A hold stops the clock until the day you choose, for a founder who wrote in (in hospital, say): the nation counts as seen until then.</p>
     <div class="row"><button type="button" class="btn ghost small" data-act="fadm-reload"${FADE_UI.admBusy?' disabled':''}>${FADE_UI.admBusy?'Fetching…':'Fetch again'}</button>${D?`<span class="hint">Checked ${esc(adminTime(D.at))}</span>`:''}</div>`;
   const rows=D?D.rows:[];
-  const act=r=>{if(FADE_UI.admAsk!==r.uid)return `${r.hold>now?`<button type="button" class="btn ghost small" data-act="fadm-free" data-id="${esc(r.uid)}">Release</button>`:''}<button type="button" class="btn ghost small" data-act="fadm-ask" data-id="${esc(r.uid)}">${r.hold>now?'Change hold…':'Hold the clock…'}</button>`;
+  /* moderators and ambassadors read the list, to reach out to a founder; the hold is an admin's (18 Dec 2026) */
+  const act=r=>{if(portalRole()!=='admin')return '';if(FADE_UI.admAsk!==r.uid)return `${r.hold>now?`<button type="button" class="btn ghost small" data-act="fadm-free" data-id="${esc(r.uid)}">Release</button>`:''}<button type="button" class="btn ghost small" data-act="fadm-ask" data-id="${esc(r.uid)}">${r.hold>now?'Change hold…':'Hold the clock…'}</button>`;
     return `<div class="adm-ask"><label class="admh-lbl" for="fadm-days">Hold for</label><select class="input" id="fadm-days">${[7,14,30,60,90].map(d=>`<option value="${d}"${d===FADE_UI.admDays?' selected':''}>${d} days</option>`).join('')}</select>
       <label class="admh-lbl" for="fadm-note">Why, for the audit log</label><input class="input" id="fadm-note" maxlength="300" value="${esc(FADE_UI.admNote)}" placeholder="e.g. The founder wrote in: in hospital until January" autocomplete="off">
       <div class="row"><button type="button" class="btn small" data-act="fadm-yes" data-id="${esc(r.uid)}">Hold ${esc(r.name||'it')}</button><button type="button" class="btn ghost small" data-act="fadm-no">Cancel</button></div></div>`;};
@@ -975,8 +976,9 @@ function fadeAdmView(){
   return admShell('admin-fading',head+body);
 }
 document.addEventListener('click',async e=>{
-  const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!S.isOwner)return;const a=el.dataset.act,id=el.dataset.id||'';if(!/^fadm-/.test(a))return;
+  const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!portalOk('admin-fading'))return;const a=el.dataset.act,id=el.dataset.id||'';if(!/^fadm-/.test(a))return;
   if(a==='fadm-reload'){fadeAdmLoad();return;}
+  if(portalRole()!=='admin')return;
   if(a==='fadm-ask'){FADE_UI.admAsk=id;FADE_UI.admNote='';render();const f=document.getElementById('fadm-note');if(f)f.focus();return;}
   if(a==='fadm-no'){FADE_UI.admAsk='';render();return;}
   if(a==='fadm-yes'||a==='fadm-free'){const r=FADE_UI.adm&&FADE_UI.adm.rows.find(x=>x.uid===id),days=a==='fadm-yes'?FADE_UI.admDays:0;
@@ -986,7 +988,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='fadm-note')FADE_UI.admNote=e.target.value.slice(0,300);});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='fadm-days')FADE_UI.admDays=clamp(+e.target.value||14,1,365);});
 ADM_VIEWS.push('admin-fading');
-shell=(f=>function(){if(S.view==='admin-fading'&&S.isOwner)return fadeAdmView();return f.apply(this,arguments);})(shell);
+shell=(f=>function(){if(S.view==='admin-fading'&&portalOk('admin-fading'))return fadeAdmView();return f.apply(this,arguments);})(shell);
 go=(f=>function(v){if(v==='admin-fading'&&S.view!=='admin-fading')Object.assign(FADE_UI,{adm:null,admErr:'',admAsk:''});return f.apply(this,arguments);})(go);
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.FADE=()=>({FADE,FH,fadeClock,fadeStage,fadePlan,fadeOrder,fadeDibs,fadeNbrs,fadeNmlFor,fadeLpOk,fadeHalfOf,fadeTakeWhy,fadeRevoltsDue,fadeShift,fadeNextCity,fadeBack,fadeBackDue,fadeReclaim,fadeTick,fadeTake,tickNow:()=>{fadeTickAt=0;return fadeTick();},fc:()=>[...FC.docs.values()],hexDist,writeClaims:(...a)=>writeClaims(...a),landCredits:n=>landCredits(n),declareWar:id=>declareWar(id),commit:n=>commit(n),dormSince,isDormant,dozeAt,UI:FADE_UI});}catch(e){}
 

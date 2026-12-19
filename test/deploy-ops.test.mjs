@@ -492,11 +492,13 @@ test('the controls: depart, once; refused while a deploy runs; suspend and resum
   assert.equal(r.ok, true); assert.equal(db.audit.length, n);
 });
 
-test('the controls are the admin console\'s, for admins, and the records are the admins\' to read only', () => {
+test('the controls are the admin console\'s, for admins, and the records are the staff\'s to read only', () => {
   const admin = read('functions/admin.js');
   assert.match(admin, /if \(d\.op === 'deployOps'\) return deployOpsAdmin\(db, actor, d,/);
   assert.match(admin, /secrets: TRAIN_TOKEN \? \[TRAIN_TOKEN\] : \[\]/);
-  assert.match(read('firestore.rules'), /match \/deployOps\/\{doc=\*\*\} \{ allow read: if isAdmin\(\); allow write: if false; \}/);
+  /* moderators read the page since 18 Dec 2026: their console asks only for the status (functions/admin.js staffConsole) */
+  assert.match(read('firestore.rules'), /match \/deployOps\/\{doc=\*\*\} \{ allow read: if isStaff\(\); allow write: if false; \}/);
+  assert.match(admin, /case 'deployOps': if \(text\(d\.action, 20\) !== 'status'\) throw new HttpsError\('permission-denied'/);
   const wf = read('.github/workflows/deploy-ops.yml');
   assert.match(wf, /workflows: \[Deploy, Preview\]/);
   assert.match(wf, /group: deploy-ops\n\s+cancel-in-progress: false/);
@@ -508,8 +510,8 @@ test('the controls are the admin console\'s, for admins, and the records are the
 
 /* the game's part (the records, the menu entry) and the page's own lazy file (the drawing), as the browser has them */
 const pageSrc = read('game/parts/js/2026-12-12-deploy-ops.js'), lazySrc = read('game/lazy/deployops.js');
-function page(store, { arrived = true } = {}) {
-  const S = { view: 'admin-deploy', isOwner: true, db: { doc: p => ({ get: async () => ({ exists: store.m.has(p), data: () => store.m.get(p) }), as: () => ({ onSnapshot: () => () => {} }) }) } };
+function page(store, { arrived = true, role = 'admin' } = {}) {
+  const S = { view: 'admin-deploy', isOwner: role === 'admin', isMod: role === 'mod', db: { doc: p => ({ get: async () => ({ exists: store.m.has(p), data: () => store.m.get(p) }), as: () => ({ onSnapshot: () => () => {} }) }) } };
   const ctx = vm.createContext({
     S, ADM_VIEWS: [], ADM_ICONS: {}, ADM_BACK: {}, NAV_SVG: () => '<svg></svg>', go: () => {}, shell: () => '', render: () => {}, toast: () => {},
     adminRequest: async () => ({ controls: true, server: 'srv' }), esc: s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`),
@@ -517,6 +519,7 @@ function page(store, { arrived = true } = {}) {
     stCols: (t, h, rows) => `<figure>${t}:${rows.map(r => r[1] == null ? '–' : r[1]).join(',')}</figure>`, admShell: (v, b) => `<main data-v="${v}">${b}</main>`,
     admSkel: () => '<div class="adm-skel"></div>', document: { addEventListener: () => {}, querySelectorAll: () => [], getElementById: () => null, hidden: false },
     setInterval: () => 0, CSS: { escape: s => s }, console, window: {}, LZ_API: {},
+    portalRole: () => role, portalOk: v => role === 'admin' || role === 'mod' && v === 'admin-deploy',
     lzMod: () => arrived ? ctx.window.EdictumLazy.deployops(ctx.LZ_API.deployops()) : null, lzWait: (n, l) => `Loading ${l}…`,
   });
   vm.runInContext(pageSrc + '\nthis.T={DOP,ADM_VIEWS,ADM_ICONS,shell};', ctx);
@@ -586,4 +589,20 @@ test('the page, drawn from the watcher\'s records: idle, under way, half-done, a
   Object.assign(T.DOP, { live: half.m.get(P.live), idx: half.m.get(P.index), stats: half.m.get(P.stats) });
   html = T.dopView(); clean(html); assert.match(html, /Reading the deploy history/);
   assert.doesNotMatch(html, /What is waiting\?/);
+});
+
+test('a moderator reads the page, and the controls stay an admin\'s', async () => {
+  const w = world0(), store = memoryStore();
+  await look(w, store, at('2026-12-11T18:10:00Z'));
+  const M = page(store, { role: 'mod' }), A = page(store);
+  for (const T of [M, A]) Object.assign(T.DOP, { live: store.m.get(P.live), idx: store.m.get(P.index), stats: store.m.get(P.stats), ctl: null, st: { controls: true, server: 'srv' } });
+  const html = M.dopView(); clean(html);
+  for (const s of ['What is live?', 'Deployment history', 'Deployment frequency', 'are the admins’']) assert.ok(html.includes(s), s);
+  for (const act of ['dop-ask', 'dop-go', 'dop-sync', 'dop-cancel']) assert.ok(!html.includes(`data-act="${act}"`), 'a moderator has no ' + act);
+  assert.match(A.dopView(), /data-act="dop-ask"/, 'an admin has the controls');
+  assert.match(A.dopView(), /data-act="dop-sync"/);
+  /* the page opens for a moderator; the watcher's nudge on a stale page is an admin's alone */
+  assert.match(pageSrc, /if\(dopAdmin\(\)&&DOP\.st&&DOP\.st\.controls&&L\.at/);
+  assert.match(pageSrc, /if\(DOP\.off\|\|!S\.db\|\|!portalOk\('admin-deploy'\)\)return;/);
+  assert.match(lazySrc, /if\(!dopAdmin\(\)\)return;\n  if\(a==='dop-ask'\)/, 'a moderator\'s press on a control does nothing');
 });

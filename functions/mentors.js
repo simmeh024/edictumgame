@@ -143,23 +143,30 @@ const safe = (p, fallback) => p.catch(e => { console.warn('mentors: a part of th
 
 /* ── who is who ── */
 
-/* who answers on the Mentor Desk: an admin, an ambassador, or a player with a mentors/{uid} record ('' for anyone else) */
-export const mtRole = (who, hasDoc) => !who ? '' : who.admin === true ? 'admin' : who.amb === true ? 'amb' : hasDoc ? 'mentor' : '';
+/* who answers on the Mentor Desk: an admin, a moderator, an ambassador, or a player with a mentors/{uid} record ('' for
+   anyone else). A moderator holds every tool an ambassador holds (18 Dec 2026: a moderator always has a little more
+   than an ambassador, never less; test/role-parity.test.mjs) */
+export const mtRole = (who, hasDoc) => !who ? '' : who.admin === true ? 'admin' : who.mod === true ? 'mod' : who.amb === true ? 'amb' : hasDoc ? 'mentor' : '';
 export function mtGate(who, hasDoc) {
   const r = mtRole(who, hasDoc);
   if (!r) denied('Only Edictum mentors and ambassadors use the Mentor Desk.', 'mt_mentor_only');
   return r;
 }
 export function mtAmbGate(who) {
-  if (!who || (who.admin !== true && who.amb !== true)) denied('Only Edictum ambassadors and admins can do that.', 'mt_amb_only');
-  return who.admin === true ? 'admin' : 'amb';
+  if (!who || (who.admin !== true && who.mod !== true && who.amb !== true)) denied('Only Edictum ambassadors and staff can do that.', 'mt_amb_only');
+  return who.admin === true ? 'admin' : who.mod === true ? 'mod' : 'amb';
 }
+/* someone's desk role from their records: a staff/{uid} mark (with m, a moderator's), an ambassadors/{uid} record or a
+   mentors/{uid} one; '' for none of them */
+export const deskRoleOf = (m, a, st) => st && st.exists ? (st.get('m') === true ? 'mod' : 'admin') : a && a.exists ? 'amb' : m && m.exists ? 'mentor' : '';
+/* what a role is called in a sentence a player reads */
+export const mtRoleWords = r => r === 'amb' ? 'an Edictum Ambassador' : r === 'mod' ? 'an Edictum Moderator' : r === 'admin' ? 'of the Edictum team' : 'an Edictum Mentor';
 /* the one acting on the desk: their role, their nation's name and region, their languages and when they became a mentor */
 async function meOf(db, who, role) {
   const [m, s, ban] = await db.getAll(db.doc('mentors/' + who.uid), db.doc('summaries/' + who.uid), db.doc('bans/' + who.uid));
   if (ban.exists) refuse('banned', 'This account is banned. You can contact support.');
   const r = role || mtGate(who, m.exists);
-  return { uid: who.uid, role: r, doc: m.exists, nm: line(m.exists ? m.get('nm') : '', 80) || line(s.exists ? s.get('name') : '', 80) || (r === 'mentor' ? 'A mentor' : r === 'amb' ? 'An ambassador' : 'The Edictum team'),
+  return { uid: who.uid, role: r, doc: m.exists, nm: line(m.exists ? m.get('nm') : '', 80) || line(s.exists ? s.get('name') : '', 80) || (r === 'mentor' ? 'A mentor' : r === 'amb' ? 'An ambassador' : r === 'mod' ? 'A moderator' : 'The Edictum team'),
     reg: line(m.exists ? m.get('reg') : '', 40) || line(s.exists ? s.get('reg') : '', 40), lang: m.exists && langs(m.get('lang')).length ? langs(m.get('lang')) : MT_LANGS.slice(0, 1),
     since: m.exists ? num(m.get('t')) : 0 };
 }
@@ -230,7 +237,7 @@ export function mtLastMentor(r) {
 export const mtOnline = (duty, now) => !!duty && duty.on === true && now - ms(duty.t) < MT_ONLINE && ms(duty.t) <= now + MIN;
 /* the whole thread, for a support ticket: the first question always, then the newest lines that fit */
 export function mtTicketText(r, head, max = 2000) {
-  const role = x => x === 'amb' ? 'ambassador' : x === 'admin' ? 'admin' : 'mentor';
+  const role = x => x === 'amb' ? 'ambassador' : x === 'mod' ? 'moderator' : x === 'admin' ? 'admin' : 'mentor';
   const who = m => m.a === 'p' ? (line(m.nm, 80) || line(r.nm, 80) || 'The player') : m.a === 'm' ? `${line(m.nm, 80) || 'A mentor'} (${role(m.r)})` : 'Mentor Desk';
   const top = `${head}\n\nTopic: ${MT_TOPIC_NAME[r.topic] || 'something else'}. Language: ${r.lang === 'fr' ? 'French' : 'English'}.\n\n`;
   const lines = (Array.isArray(r.msgs) ? r.msgs : []).filter(Boolean).map(m => `${who(m)}: ${String(m.x || '')}`);
@@ -505,7 +512,7 @@ async function sweepTickets(db, now) {
 const ticketOf = (tx, db, r) => id20(r && r.src === 'ticket' ? r.tk : '') ? tx.get(db.doc('support/' + r.tk)) : null;
 function ticketAnswer(tx, ts, uid, me, x, now) {
   if (!ts || !ts.exists || ts.get('st') !== 'open' || (Array.isArray(ts.get('m')) ? ts.get('m').length : 0) >= SUPPORT.MAX_MSGS) return;
-  tx.update(ts.ref, { m: FieldValue.arrayUnion({ a: 's', x: supportText(`${me.nm}, ${me.role === 'amb' ? 'an Edictum Ambassador' : me.role === 'admin' ? 'of the Edictum team' : 'an Edictum Mentor'}, answered on the Mentor Desk:\n\n${x}`, SUPPORT.TEAM_LEN), t: now, by: uid, mt: 1 }),
+  tx.update(ts.ref, { m: FieldValue.arrayUnion({ a: 's', x: supportText(`${me.nm}, ${mtRoleWords(me.role)}, answered on the Mentor Desk:\n\n${x}`, SUPPORT.TEAM_LEN), t: now, by: uid, mt: 1 }),
     w: 'p', pc: 0, lt: FieldValue.serverTimestamp() });
 }
 
@@ -526,10 +533,10 @@ async function mtAsk(db, who, d) {
     const mine = await tx.get(db.collection('helpReq').where('by', '==', who.uid).limit(100));
     let helper = null;
     if (to) {
-      const [m, a, duty, sm] = await tx.getAll(db.doc('mentors/' + to), db.doc('ambassadors/' + to), db.doc('mentorDuty/' + to), db.doc('summaries/' + to));
-      if (!m.exists && !a.exists) refuse('mt_not_mentor', 'That player is not a mentor.');
+      const [m, a, duty, sm, st] = await tx.getAll(db.doc('mentors/' + to), db.doc('ambassadors/' + to), db.doc('mentorDuty/' + to), db.doc('summaries/' + to), db.doc('staff/' + to));
+      if (!deskRoleOf(m, a, st)) refuse('mt_not_mentor', 'That player is not a mentor.');
       if (!mtOnline(duty.exists ? duty.data() : null, now)) refuse('mt_offline', 'That mentor has just gone off duty. Ask without choosing one, and every mentor will see it.');
-      helper = { nm: line(m.exists ? m.get('nm') : '', 80) || line(sm.exists ? sm.get('name') : '', 80) || 'A mentor', r: a.exists ? 'amb' : 'mentor' };
+      helper = { nm: line(m.exists ? m.get('nm') : '', 80) || line(sm.exists ? sm.get('name') : '', 80) || 'A mentor', r: deskRoleOf(m, a, st) };
     }
     const list = mine.docs.map(s => s.data());
     if (mtOpenCount(list) >= MT_OPEN_MAX) refuse('mt_limit', `You have ${MT_OPEN_MAX} requests open. Solve or close one before you ask again.`);
@@ -698,13 +705,13 @@ async function deskOnline(db, now) {
   const qs = await safe(db.collection('mentorDuty').where('on', '==', true).limit(300).get(), { docs: [] });
   const on = qs.docs.filter(s => mtOnline(s.data(), now)).slice(0, 100);
   if (!on.length) return [];
-  const got = await db.getAll(...on.flatMap(s => [db.doc('mentors/' + s.id), db.doc('ambassadors/' + s.id), db.doc('summaries/' + s.id)]));
+  const got = await db.getAll(...on.flatMap(s => [db.doc('mentors/' + s.id), db.doc('ambassadors/' + s.id), db.doc('summaries/' + s.id), db.doc('staff/' + s.id)]));
   return on.map((s, i) => {
-    const m = got[3 * i], a = got[3 * i + 1], sm = got[3 * i + 2];
-    if (!m.exists && !a.exists) return null;
+    const m = got[4 * i], a = got[4 * i + 1], sm = got[4 * i + 2], st = got[4 * i + 3];
+    if (!deskRoleOf(m, a, st)) return null;
     return { uid: s.id, nm: line(m.exists ? m.get('nm') : '', 80) || line(sm.exists ? sm.get('name') : '', 80) || 'A mentor',
       reg: line(m.exists ? m.get('reg') : '', 40) || line(sm.exists ? sm.get('reg') : '', 40), lang: m.exists && langs(m.get('lang')).length ? langs(m.get('lang')) : ['en'],
-      r: a.exists ? 'amb' : 'mentor', t: ms(s.get('t')) };
+      r: deskRoleOf(m, a, st), t: ms(s.get('t')) };
   }).filter(Boolean).sort((a, b) => b.t - a.t);
 }
 /* the mentors, with their stats, duty and last activity (an ambassador's desk, the admin portal) */
@@ -754,7 +761,7 @@ async function mtTake(db, who, d, me) {
   return db.runTransaction(async tx => {
     const { id, ref, r } = await reqGet(tx, db, d);
     if (r.by === who.uid) refuse('mt_own', 'You cannot take your own request.');
-    if (r.st === 'amb') { if (me.role === 'mentor') denied('Only an ambassador can take a request waiting for a second opinion.', 'mt_amb_only'); }
+    if (r.st === 'amb') { if (me.role === 'mentor') denied('Only an ambassador or staff can take a request waiting for a second opinion.', 'mt_amb_only'); }
     else if (r.st !== 'open') {
       if (r.m === who.uid && r.st === 'claimed') return { ok: true, id, st: r.st, already: true };
       refuse('mt_taken', r.m && MT_OPEN_STATES.includes(r.st) ? `${line(r.mnm, 80) || 'Another mentor'} has taken this request.` : 'This request is no longer waiting.');
@@ -822,7 +829,7 @@ async function mtEscalate(db, who, d, me) {
       Object.assign(r, { st: 'amb', esc, aw: 'm', la: now });
       sys(r, 'A mentor has asked an Edictum Ambassador for a second opinion.', now);
     } else {
-      r.sup = serverTicket(tx, db, { by: r.by, topic: 'play', x: mtTicketText(r, `A help request sent on to the team by ${me.nm} (${me.role === 'mentor' ? 'mentor' : me.role === 'amb' ? 'ambassador' : 'admin'}): ${why}`),
+      r.sup = serverTicket(tx, db, { by: r.by, topic: 'play', x: mtTicketText(r, `A help request sent on to the team by ${me.nm} (${me.role === 'mentor' ? 'mentor' : me.role === 'amb' ? 'ambassador' : me.role === 'mod' ? 'moderator' : 'admin'}): ${why}`),
         name: r.nm, reg: r.reg, src: 'mentor', hr: id, now });
       Object.assign(r, { st: 'team', esc, la: now });
       sys(r, 'The Edictum team has your question now. Their answer comes to your support tickets on the Help page.', now);
@@ -882,10 +889,10 @@ async function mtAssign(db, who, d, me) {
     const { id, ref, r } = await reqGet(tx, db, d);
     if (!MT_OPEN_STATES.includes(r.st)) refuse('mt_closed', 'This request is closed.');
     if (to === r.by) refuse('mt_own', 'A player cannot answer their own request.');
-    const [m, a, sm] = await tx.getAll(db.doc('mentors/' + to), db.doc('ambassadors/' + to), db.doc('summaries/' + to));
-    if (!m.exists && !a.exists) refuse('mt_not_mentor', 'That player is not a mentor.');
+    const [m, a, sm, st] = await tx.getAll(db.doc('mentors/' + to), db.doc('ambassadors/' + to), db.doc('summaries/' + to), db.doc('staff/' + to));
+    if (!deskRoleOf(m, a, st)) refuse('mt_not_mentor', 'That player is not a mentor.');
     const nm = line(m.exists ? m.get('nm') : '', 80) || line(sm.exists ? sm.get('name') : '', 80) || 'A mentor';
-    Object.assign(r, { m: to, mnm: nm, mr: a.exists ? 'amb' : 'mentor', ct: now, la: now, ...(r.st === 'answered' ? {} : { st: 'claimed', aw: 'm' }) });
+    Object.assign(r, { m: to, mnm: nm, mr: deskRoleOf(m, a, st), ct: now, la: now, ...(r.st === 'answered' ? {} : { st: 'claimed', aw: 'm' }) });
     sys(r, `Your question has been given to ${nm}.`, now);
     mtWrite(tx, ref, r);
     mtStat(tx, db, to, { take: 1 }, now, to === who.uid);
@@ -929,11 +936,11 @@ async function mtEndorse(db, who, d, me) {
 async function mtBoardSolve(db, who, d, regions) {
   const reg = typeof d.reg === 'string' && (regions.has(d.reg) || MT_BOARD_SHARED.includes(d.reg) || d.reg === 'chancery') ? d.reg : '', tid = id20(d.tid), now = Date.now();
   if (!reg || !tid) invalid('Choose a topic.');
-  const boss = who.admin === true || who.amb === true, me = boss ? await meOf(db, who, mtAmbGate(who)) : null;
+  const boss = who.admin === true || who.mod === true || who.amb === true, me = boss ? await meOf(db, who, mtAmbGate(who)) : null;
   const out = await db.runTransaction(async tx => {
     const ref = db.doc('cb/' + reg + '/posts/' + tid), p = await tx.get(ref);
     if (!p.exists || p.get('hd')) refuse('mt_gone', 'That topic is no longer there.');
-    if (!boss && p.get('a') !== who.uid) denied('Only the topic’s author or an ambassador can mark it solved.', 'mt_amb_only');
+    if (!boss && p.get('a') !== who.uid) denied('Only the topic’s author, an ambassador or staff can mark it solved.', 'mt_amb_only');
     if (p.get('sv')) return { ok: true, already: true, sv: p.get('sv') };
     const nm = boss ? me.nm : line(p.get('nm'), 80) || 'A nation', sv = { by: who.uid, nm, t: now };
     tx.update(ref, { sv, mq: FieldValue.delete() });

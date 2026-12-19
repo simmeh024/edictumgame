@@ -141,6 +141,11 @@ moderator with `desk`), used for `bugs` (read, update), `bugStaff`, `bugThreads`
 (read), `known` (write), `bugTicketKeys` (read) and the desk's own collections. The Reach's rules are generated from them
 as usual.
 
+Since 18 December 2026 every moderator **reads** the desk (Today › Bug reports): each ticket, its thread and its picture,
+the saved replies and who is on the desk (`deskRead()` in the rules). The writing parts are not drawn for them and what
+they press changes nothing (`dkSee`, `dkRO`, game/parts/js/2026-12-18-staff-roles.js); they keep no `deskPrefs` and write
+no `deskView`. See docs/staff-roles.md.
+
 ### Who is looking
 
 Each of the desk's staff writes `deskView/<uid>` `{id, w, t}`: the ticket they have open, and whether they are writing a

@@ -1024,7 +1024,8 @@ function fuaCard(u){
     <div class="fua-meta"><p class="adm-rep-h"><span class="chip fua-st-${esc(u.st)}">${{new:'New',seen:'Seen',gone:'Removed'}[u.st]||'New'}</span> ${esc(rel(u.t))}</p>
       <b>${esc(u.nm||'A nation')}</b>${u.reg?` · ${esc(regName(u.reg))}`:''}${u.g?' · <span class="hint">guest</span>':''}
       <p class="hint">${u.w} × ${u.h} px · ${fuKB(u.sz)} · ${esc(String(u.k||'').toUpperCase())}${u.st==='seen'&&u.sb?` · seen by ${fuaWho(u.sb)}`:''}${gone?` · removed by ${fuaWho(u.gby)} ${esc(rel(u.gt))}${u.why?`: “${esc(u.why)}”`:''}`:''}</p>
-      <div class="row">${u.st==='new'?btn('fua-seen','Mark as seen'):''}${u.st==='seen'?btn('fua-new','Back to new'):''}${gone?'':btn('fua-rm','Remove','adm-danger')}<button type="button" class="btn ghost small" data-act="admin-inspect" data-id="${esc(u.a)}">Inspect player</button></div>
+      <div class="row">${portalRole()==='amb'?(gone?'':`<button type="button" class="btn small" data-act="amb-pass-for" data-k="upload" data-id="${esc(u.a)}" data-up="${id}" data-x="About a flag picture ${esc(u.nm?'from '+u.nm:'')}: ">Ask a moderator to look…</button>`)
+        :`${u.st==='new'?btn('fua-seen','Mark as seen'):''}${u.st==='seen'?btn('fua-new','Back to new'):''}${gone?'':btn('fua-rm','Remove','adm-danger')}`}<button type="button" class="btn ghost small" data-act="admin-inspect" data-id="${esc(u.a)}">Inspect player</button></div>
       ${ask?`<div class="adm-ask"><label class="admh-lbl" for="fua-why-${id}">Why it is removed (kept with the record and in the audit log)</label><input class="input" id="fua-why-${id}" data-fua-why="${id}" maxlength="300" value="${esc(FUA.why[u.id]||'')}" placeholder="Offensive, someone else’s work, personal details…"><p>Remove this picture? It comes off every flag that shows it, and cannot be uploaded again.</p><div class="row"><button type="button" class="btn danger small" data-act="fua-rm-yes" data-id="${id}">Yes, remove it</button><button type="button" class="btn ghost small" data-act="fua-rm-no">Cancel</button></div></div>`:''}
     </div></li>`;
 }
@@ -1033,11 +1034,11 @@ function fuaView(){
   const L=FUA.list,N=Object.assign({new:0,seen:0,gone:0},FUA.n||{}),cnt=k=>k==='all'?N.new+N.seen+N.gone:N[k]||0;
   return admShell('admin-flagup',`
     <p class="eyebrow">Admin portal</p><h1 class="display">Flag uploads</h1>
-    <p class="lede">Pictures players uploaded in the Flag Studio, newest first. Each one flies on its nation’s flag as soon as it is saved: mark it seen once you have looked, or remove it if it breaks the rules, and it comes off every flag at once. <button type="button" class="linkish" data-act="fua-refresh"${FUA.busy?' disabled':''}>${FUA.busy?'Loading…':'Load again'}</button></p>
+    <p class="lede">${portalRole()==='amb'?'Pictures players uploaded in the Flag Studio, newest first, as a moderator sees them. One that breaks the rules you pass to a moderator with a note; they mark it seen or take it off every flag. ':''}Pictures players uploaded in the Flag Studio, newest first. Each one flies on its nation’s flag as soon as it is saved: mark it seen once you have looked, or remove it if it breaks the rules, and it comes off every flag at once. <button type="button" class="linkish" data-act="fua-refresh"${FUA.busy?' disabled':''}>${FUA.busy?'Loading…':'Load again'}</button></p>
     <div class="fua-count" role="status"><span><b>${N.new}</b> new</span><span><b>${N.seen}</b> seen</span><span><b>${N.gone}</b> removed</span><span><b>${cnt('all')}</b> uploaded in all</span></div>
     ${FUA.err?`<p class="err" role="alert">${esc(FUA.err)}</p>`:''}${FUA.act?`<p class="hint" role="status">${esc(FUA.act)}</p>`:''}
     <div class="adme-cats" role="group" aria-label="Show">${Object.entries(FUA_F).map(([k,l])=>`<button type="button" class="btn ghost small" data-act="fua-f" data-f="${k}" aria-pressed="${FUA.f===k}">${l} <span class="chip">${cnt(k)}</span></button>`).join('')}
-      ${FUA.f==='new'&&L&&L.length?`<button type="button" class="btn small" data-act="fua-allseen">Mark all ${N.new} as seen</button>`:''}</div>
+      ${FUA.f==='new'&&L&&L.length&&portalRole()!=='amb'?`<button type="button" class="btn small" data-act="fua-allseen">Mark all ${N.new} as seen</button>`:''}</div>
     ${!L?(FUA.busy?admSkel(4):''):!L.length?`<p class="hint">${FUA.f==='new'?'No new uploads: every picture has been looked at.':'No uploads here.'}</p>`:`<ul class="fua-grid">${L.map(fuaCard).join('')}</ul>`}
     ${FUA.more?`<button type="button" class="btn ghost" data-act="fua-more"${FUA.busy?' disabled':''}>Show older uploads</button>`:''}`);
 }
@@ -1055,7 +1056,8 @@ document.addEventListener('click',async e=>{
   if(a==='fua-f'){FUA.f=FUA_F[el.dataset.f]?el.dataset.f:'new';FUA.list=null;FUA.more='';FUA.act='';FUA.ask='';FUA.busy=false;fuaLoad();render();return;}
   if(a==='fua-rm'){FUA.ask=id;FUA.act='';render();document.getElementById('fua-why-'+id)?.focus();return;}
   if(a==='fua-rm-no'){FUA.ask='';render();return;}
-  if(modPreview()){FUA.act='The moderator preview is read-only.';render();return;}
+  if(rolePreview()){FUA.act='The preview is read-only.';render();return;}
+  if(portalRole()==='amb')return;
   try{
     if(a==='fua-allseen'){const upTo=Math.max(0,...(FUA.list||[]).map(x=>x.t||0))||Date.now();const r=await adminRequest({op:'flagUp',action:'allSeen',upTo});
       FUA.act=`${r.n} ${r.n===1?'upload':'uploads'} marked as seen.${r.more?' There are more: mark them too.':''}`;FUA.list=null;FUA.more='';fuaLoad();render();return;}

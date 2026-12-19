@@ -21,13 +21,19 @@ test('every op belongs to the desk, and nothing else does', () => {
     assert.ok(!isAmbOp(op), op + ' is not one of the desk ops');
 });
 
-test('the desk is the ambassador’s alone', async () => {
-  /* the claim is the whole gate: it is checked before anything is read, so these need no database */
-  const nobody = [{ uid: 'u1' }, { uid: 'u2', mod: true }, { uid: 'u3', admin: true }, { uid: 'u4', amb: false }];
+test('the desk is an ambassador’s, and a moderator’s and an admin’s too', async () => {
+  /* the claim is the whole gate: it is checked before anything is read, so these need no database. Since 18 December
+     2026 a moderator has every desk tool an ambassador has (test/role-parity.test.mjs) */
+  const nobody = [{ uid: 'u1' }, { uid: 'u4', amb: false }, { uid: 'u5', mod: false }];
   for (const who of nobody) for (const op of AMB_OPS) {
-    await assert.rejects(() => ambassador(null, who, { op }, new Set(['mer'])),
-      e => e.code === 'permission-denied' && /ambassadors have a desk/.test(e.message),
+    await assert.rejects(async () => ambassador(null, who, { op }, new Set(['mer'])),
+      e => e.code === 'permission-denied' && /ambassadors and staff have a desk/.test(e.message),
       `${op} is refused to ${JSON.stringify(who)}`);
+  }
+  for (const who of [{ uid: 'a1', amb: true }, { uid: 'm1', mod: true }, { uid: 'x1', admin: true }]) for (const op of AMB_OPS) {
+    let code = '';
+    try { await ambassador(null, who, { op }, new Set(['mer'])); } catch (e) { code = e.code || ''; }
+    assert.notEqual(code, 'permission-denied', `${op} is open to ${JSON.stringify(who)}`);
   }
 });
 
@@ -60,7 +66,7 @@ test('a note and a commendation have to say what they are', async () => {
   await assert.rejects(() => ambassador(null, who, { op: 'ambAsk', x: 'eh?' }, regions),
     e => /in a few words/.test(e.message), 'a question has to be a question');
   /* the words the desk offers are the words the server will take */
-  assert.deepEqual(Object.keys(AMB_PASS_KINDS), ['threat', 'scam', 'trouble', 'broken', 'silence']);
+  assert.deepEqual(Object.keys(AMB_PASS_KINDS), ['threat', 'scam', 'trouble', 'broken', 'silence', 'upload', 'report']);
   assert.deepEqual(Object.keys(AMB_CRED_WHY), ['newcomer', 'answers', 'civil', 'made', 'own']);
 });
 
@@ -150,6 +156,9 @@ vm.runInContext([
   'const admSkel=(n=6)=>"<div class=\\"adm-skel\\"></div>";',
   'const NAV_SVG=p=>"<svg>"+p+"</svg>";const NAV_IC_DEF="<svg></svg>";',
   'const ADM_MOBILE={matches:false};const S={isAmb:true,isMod:false,isOwner:false,mode:"world"};const rolePicker=()=>"";const roleBanner=()=>"";',
+  /* the portal the desk is drawn in (0440, 0500): its lists and its shell, which have tests of their own */
+  'const AMB_PORTAL=[],MOD_VIEWS=[],ADM_ICONS={};const portalRole=()=>"amb";const portalOk=()=>true;const rolePreview=()=>false;',
+  'const admShell=(v,body)=>`<div class="adm amb"><span class="adm-pill amb">Ambassador</span><main data-v="${v}">${body}</main></div>`;',
   'const render=()=>{};const toast=()=>{};const go=()=>{};const setTimeout=()=>0;',
   deskBlock,
   'this.AMB=AMB;this.ambView=ambView;this.AMB_VIEWS=AMB_VIEWS;this.S=S;this.ambWelcomeText=ambWelcomeText;',
@@ -187,14 +196,21 @@ test('an empty desk draws too, before the round has been read', () => {
 
 test('the desk offers nothing that takes anything away', () => {
   desk.AMB.d = round();
+  /* their own silences, one running and one over, and another ambassador's (round().silences) */
+  desk.AMB.led = { at: Date.now(), notes: [], silences: [{ uid: 's1', nm: 'Tallowmere', why: 'Unkind', reg: 'mer', t: Date.now() - 3600000, until: Date.now() + 3600000, perm: false, running: true },
+    { uid: 's2', nm: 'Wyke', why: 'Spam', reg: 'mer', t: Date.now() - 3 * DAY, until: Date.now() - DAY, perm: false, running: false }] };
+  desk.AMB.d.silences.push({ uid: 's3', nm: 'Mewstone', why: 'Rude', until: Date.now() + 3600000, t: Date.now() - 600000, mine: false, perm: false });
   const all = desk.AMB_VIEWS.map(v => desk.ambView(v)).join('\n');
   /* the buttons of the desk, as a reader would read them */
   const buttons = [...all.matchAll(/<button[^>]*>([^<]*)</g)].map(m => m[1].trim());
-  for (const b of buttons) assert.ok(!/^(Remove|Delete|Hide|Ban|Lift|Unsilence)/i.test(b), 'the desk has no button that reads "' + b + '"');
+  /* the one thing it lifts is a silence the ambassador set (18 Dec 2026): Lift it, on Silences, for their own alone */
+  for (const b of buttons) assert.ok(!/^(Remove|Delete|Hide|Ban|Unsilence)/i.test(b) && (!/^Lift/i.test(b) || b === 'Lift it'), 'the desk has no button that reads "' + b + '"');
+  const lifts = [...all.matchAll(/data-act="amb-lift"/g)].length;
+  assert.equal(lifts, 1, 'a Lift for their own running silence, and none for one that is over or another’s');
   assert.ok(buttons.some(b => /welcome/i.test(b)), 'it can greet');
   assert.ok(buttons.some(b => /commend/i.test(b)), 'it can praise');
   assert.ok(buttons.some(b => /moderator/i.test(b)), 'it can hand something up');
-  assert.match(all, /only a moderator can lift it/, 'and it says who lifts a silence');
+  assert.match(all, /only a moderator lifts anyone else/, 'and it says who lifts the rest');
 });
 
 test('the welcome letter is written in the ambassador\u2019s own words, not the game\u2019s', () => {

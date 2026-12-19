@@ -408,7 +408,7 @@ const dkFocus=id=>{const el=document.getElementById(id);if(el){el.focus();if(el.
 
 /* ── hooks ── */
 document.addEventListener('click',e=>{
-  if(S.view!=='admin-bugs'||!dkCan())return;
+  if(S.view!=='admin-bugs'||!dkSee())return;
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
   if(a==='dk-open'){if(e.target.closest('input,select,textarea,a,details'))return;dkOpenTk(el.dataset.id);return;}
   if(a==='dk-view'){DESK.view=DK_VIEWS.some(v=>v.k===el.dataset.v)?el.dataset.v:'open';dkPrefsSave();render();return;}
@@ -431,7 +431,7 @@ document.addEventListener('click',e=>{
   if(a==='kba-from'){DESK.view='known';DESK.open='';render();const i=document.getElementById('kba-ti');if(i){i.focus();if(i.scrollIntoView)i.scrollIntoView({block:'center'});}}
 });
 document.addEventListener('change',e=>{
-  const t=e.target;if(!t||S.view!=='admin-bugs'||!dkCan())return;
+  const t=e.target;if(!t||S.view!=='admin-bugs'||!dkSee())return;
   if(t.classList.contains('dk-pri')){dkStaff(t.dataset.id,{priority:t.value},t.value==='Unspecified'?'The priority was taken off.':'Priority: '+t.value+'.',dkPriEv(t.value));return;}
   if(t.classList.contains('dk-own')){dkStaff(t.dataset.id,{own:t.value},t.value?(t.value===S.uid?'You own this ticket now.':dkWho(t.value)+' owns this ticket now.'):'The ticket has no owner now.',dkOwnEv(t.value));return;}
   if(t.classList.contains('dk-cst')){DESK.cst[t.dataset.id]=t.value;const x=document.getElementById('dk-cx-'+t.dataset.id);if(x)DESK.rd[t.dataset.id]=x.value;render();document.getElementById('dk-cst-'+t.dataset.id)?.focus();return;}
@@ -449,7 +449,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='dk-search'){e.preventDefault();const r=document.querySelector('#dk-rows .dk-r');if(r)dkOpenTk(r.dataset.id);}});
 document.addEventListener('keydown',e=>{
-  if(S.view!=='admin-bugs'||!dkCan()||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(S.view!=='admin-bugs'||!dkSee()||e.ctrlKey||e.metaKey||e.altKey)return;
   const t=e.target,typing=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
   /* the ticket's window keeps Tab inside it */
   if(e.key==='Tab'&&DESK.open){dkTrap(e);return;}

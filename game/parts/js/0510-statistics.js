@@ -255,15 +255,18 @@ function stNatPanel(){
         ${stock.length?`<p class="hint">Stock${D.stockAt?` when last saved (${esc(rel(D.stockAt))})`:''}: ${stock.map(([r,v])=>`${stN(v)} ${esc(resName(r))}`).join(' · ')}</p>`:''}</div>
     </div></section>`;
 }
-document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!S.isOwner)return;const a=el.dataset.act;
+/* the page reads the same for a moderator (18 Dec 2026); counting from scratch, exporting and the recruiting rewards'
+   controls are an admin's */
+const stAdmin=()=>portalRole()==='admin';
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!portalOk('admin-stats'))return;const a=el.dataset.act;
   if(a==='st-tab'){ADMST.tab=el.dataset.v;render();setTimeout(()=>document.getElementById('adst-t-'+ADMST.tab)?.focus({preventScroll:true}),0);return;}
   if(a==='st-act'){ADMST.act=el.dataset.v;render();return;}
   if(a==='st-nat'){stNatOpen(el.dataset.id);return;}
   if(a==='st-nat-close'){const id=ADMST.nat;ADMST.nat='';render();setTimeout(()=>{const b=document.querySelector(`.adst-ntbl [data-act="st-nat"][data-id="${CSS.escape(id)}"]`);if(b)b.focus();},0);}});
 document.addEventListener('keydown',e=>{const t=e.target;if(!t||!t.matches||!t.matches('.adst-tab')||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
   const tabs=[...document.querySelectorAll('.adst-tab')],i=tabs.indexOf(t),j=e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;e.preventDefault();tabs[j].click();});
-document.addEventListener('input',e=>{if(e.target.id==='st-nq'&&S.isOwner){ADMST.q=e.target.value;render();}});
-document.addEventListener('change',e=>{if(!S.isOwner)return;if(e.target.id==='st-nsort'){ADMST.sort=e.target.value;render();}else if(e.target.id==='st-nstyle'){ADMST.style=e.target.value;render();}});
+document.addEventListener('input',e=>{if(e.target.id==='st-nq'&&portalOk('admin-stats')){ADMST.q=e.target.value;render();}});
+document.addEventListener('change',e=>{if(!portalOk('admin-stats'))return;if(e.target.id==='st-nsort'){ADMST.sort=e.target.value;render();}else if(e.target.id==='st-nstyle'){ADMST.style=e.target.value;render();}});
 /* Export everything: the server sends the world, every region, every nation's row and the shop in one piece; the page
    adds a glossary and saves one JSON file, made for a spreadsheet or for an AI to read. */
 const ST_GLOSSARY={
@@ -345,17 +348,17 @@ function adminStatsView(){
     body=`${stTabBar(tab)}<div class="adst-panel" role="tabpanel" id="adst-p-${tab}" aria-labelledby="adst-t-${tab}">${T[tab]()}</div>`;
   }
   return admShell('admin-stats',`<p class="eyebrow">Admin portal</p><h1 class="display">Statistics</h1>
-    <p class="lede">How players use Edictum in ${esc(where)}: counted on the server from every nation’s save and every sign-in account, and kept for ten minutes.${d?` Counted ${esc(rel(d.at))}.`:''} <button type="button" class="linkish" data-act="st-refresh"${ADMST.busy?' disabled':''}>${ADMST.busy?'Counting…':'Count again'}</button></p>
-    <div class="adst-pick"><div class="field"><label for="st-reg">Region</label><select class="input" id="st-reg"><option value="">All regions</option>${REGIONS.slice().sort((a,b)=>a.name<b.name?-1:1).map(r=>`<option value="${r.id}"${reg===r.id?' selected':''}>${esc(r.name)}</option>`).join('')}</select></div>${reg?`<button type="button" class="btn ghost" data-act="st-reg" data-v="">Back to all regions</button>${obsRegionBtn(reg,'btn')}`:''}<button type="button" class="btn" data-act="st-export"${ADMST.exp?' disabled':''}>${ADMST.exp?'Exporting…':'Export everything'}</button></div>
+    <p class="lede">How players use Edictum in ${esc(where)}: counted on the server from every nation’s save and every sign-in account, and kept for ten minutes.${d?` Counted ${esc(rel(d.at))}.`:''} ${stAdmin()?`<button type="button" class="linkish" data-act="st-refresh"${ADMST.busy?' disabled':''}>${ADMST.busy?'Counting…':'Count again'}</button>`:''}</p>
+    <div class="adst-pick"><div class="field"><label for="st-reg">Region</label><select class="input" id="st-reg"><option value="">All regions</option>${REGIONS.slice().sort((a,b)=>a.name<b.name?-1:1).map(r=>`<option value="${r.id}"${reg===r.id?' selected':''}>${esc(r.name)}</option>`).join('')}</select></div>${reg?`<button type="button" class="btn ghost" data-act="st-reg" data-v="">Back to all regions</button>${obsRegionBtn(reg,'btn')}`:''}${stAdmin()?`<button type="button" class="btn" data-act="st-export"${ADMST.exp?' disabled':''}>${ADMST.exp?'Exporting…':'Export everything'}</button>`:''}</div>
     ${ADMST.exp||ADMST.expMsg?`<p class="hint" role="status">${esc(ADMST.exp||ADMST.expMsg)}${ADMST.exp?'':' One JSON file with every figure, every region, every nation and the shop, with a glossary: ready for a spreadsheet or an AI to analyse.'}</p>`:''}
     ${ADMST.busy?`<p class="hint" role="status">Counting every nation${all?'':' in '+esc(regName(reg))}…</p>`:''}${ADMST.err?`<p class="err" role="alert">${esc(ADMST.err)} <button type="button" class="linkish" data-act="st-retry">Try again</button></p>`:''}${body}`);
 }
 function stPick(reg){ADMST.reg=REG_BY_ID[reg]?reg:'';ADMST.err='';ADIN.fun=null;ADMST.nat='';if(!ADMST.d[ADMST.reg])stLoad(false);else render();const m=document.getElementById('adm-main');if(m)m.focus({preventScroll:true});window.scrollTo(0,0);}
-document.addEventListener('change',e=>{if(e.target.id==='st-reg'&&S.isOwner)stPick(e.target.value);});
-document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!S.isOwner)return;const a=el.dataset.act;
+document.addEventListener('change',e=>{if(e.target.id==='st-reg'&&portalOk('admin-stats'))stPick(e.target.value);});
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!portalOk('admin-stats'))return;const a=el.dataset.act;
   if(a==='st-reg'){stPick(el.dataset.v);return;}
-  if(a==='st-refresh'){stLoad(true);return;}
-  if(a==='st-export'){stExport();return;}
+  if(a==='st-refresh'&&stAdmin()){stLoad(true);return;}
+  if(a==='st-export'&&stAdmin()){stExport();return;}
   if(a==='st-retry'){ADMST.err='';stLoad(false);}});
 
 /* ───────── shop statistics ─────────
@@ -516,6 +519,7 @@ function stRcLoad(force){
   adminRequest({op:'recruitHeld'}).then(r=>{ADRC.busy=false;ADRC.held=Array.isArray(r&&r.held)?r.held:[];ADRC.ev=r&&r.ev||null;ADRC.err='';render();},e=>{ADRC.busy=false;ADRC.err=e.message||'The list could not be read.';render();});
 }
 function stRcAdmin(){
+  if(!stAdmin())return '';
   stRcLoad(false);const H=ADRC.held,ev=ADRC.ev&&ADRC.ev.until>Date.now()?ADRC.ev:null;
   const held=H==null?`<p class="hint">${ADRC.err?esc(ADRC.err):'Reading the claims held for a check…'}</p>`:!H.length?'<p class="hint">No claim is waiting for a check.</p>'
     :`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Recruit</th><th>Recruited by</th><th>Why</th><th>Filed</th><th></th></tr></thead><tbody>${H.map(x=>`<tr><td>${x.name?esc(x.name):'<span class="hint">No nation now</span>'}${x.reg?` <span class="hint">${esc(regName(x.reg))}</span>`:''}</td><td>${x.rname?esc(x.rname):'<span class="hint">No nation now</span>'}</td><td>${x.h==='dev'?'Same device':'Same address'}</td><td>${x.t?esc(rel(x.t)):'–'}</td>
@@ -531,10 +535,10 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
     ADRC.busy=true;ADRC.msg='';render();adminRequest({op:'recruitRule',uid:x.id,ok}).then(()=>{ADRC.busy=false;ADRC.msg=ok?'Released: both games collect the next time they are open.':'Refused.';stRcLoad(true);},e2=>{ADRC.busy=false;ADRC.msg='That did not work: '+(e2.message||'unknown error');render();});return;}
   const h=Number(el.dataset.h);if(!(h>=0&&h<=96))return;if(h&&!confirm(`Start a double-rewards weekend for ${h} hours, from now?`))return;
   ADRC.busy=true;ADRC.msg='';render();adminRequest({op:'rcEvent',hours:h}).then(r=>{ADRC.busy=false;ADRC.ev=r&&r.ev||null;ADRC.msg=h?`Started: double rewards for ${h} hours.`:'Ended.';render();},e2=>{ADRC.busy=false;ADRC.msg='That did not work: '+(e2.message||'unknown error');render();});});
-document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!S.isOwner)return;const a=el.dataset.act;
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!portalOk('admin-stats'))return;const a=el.dataset.act;
   if(a==='st-fun'){const w=el.dataset.w,s=+el.dataset.s;ADIN.fun=ADIN.fun&&ADIN.fun.w===w&&ADIN.fun.s===s?null:{w,s};render();if(ADIN.fun)setTimeout(()=>{const x=document.getElementById('adin-stuck');if(x)x.scrollIntoView({block:'nearest'});},0);return;}
   if(a==='st-fun-close'){ADIN.fun=null;render();}});
-document.addEventListener('change',e=>{if(e.target.id==='st-feat'&&S.isOwner){ADIN.feat=e.target.value;render();}});
+document.addEventListener('change',e=>{if(e.target.id==='st-feat'&&portalOk('admin-stats')){ADIN.feat=e.target.value;render();}});
 
 /* ── the player page: the watchlist ── */
 function adminWatch(p){

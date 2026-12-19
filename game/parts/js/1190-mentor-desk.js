@@ -34,12 +34,15 @@ function mentorPillOf(id){const m=mtrMotm(id);
   return `<span class="staff-pill mentor${m?' motm':''}" title="${m?'Mentor of the Month: the mentor players thanked most last month':'An Edictum Mentor, who answers players’ questions about the game'}">${MENTOR_SVG}${m?'Mentor of the Month':'Edictum Mentor'}</span>`;}
 /* the light blue pill beside a name: a mentor's, and last month's winner's even when they are an ambassador */
 function mtrPillOf(id){return isMentorId(id)||mtrMotm(id)?mentorPillOf(id):'';}
-/* mentorish: an admin, an ambassador or a mentor, in their own game (never a preview, an observer or a local save) */
-function mtrMay(){if(PV||OBS||S.mode!=='world')return false;const me=myId();return !!me&&(!!S.isOwner||isAmbId(me)||isMentorId(me));}
-/* an ambassador's or admin's own tools */
-function mtrAmb(){return mtrMay()&&(!!S.isOwner||isAmbId(myId()));}
-function mtrRoleOf(id){if(!id)return '';if(isStaff(id)&&!isModId(id))return 'admin';if(isAmbId(id))return 'amb';if(isMentorId(id))return 'mentor';return '';}
-const MT_ROLE_W={admin:'Edictum staff',amb:'Edictum Ambassador',mentor:'Edictum Mentor'};
+/* mentorish: an admin, a moderator, an ambassador or a mentor, in their own game (never a preview, an observer or a
+   local save). A moderator holds every tool an ambassador holds (18 Dec 2026, functions/mentors.js mtRole) */
+function mtrMay(){if(PV||OBS||S.mode!=='world')return false;const me=myId();return !!me&&(!!S.isOwner||!!S.isMod||isAmbId(me)||isMentorId(me));}
+/* an ambassador's, moderator's or admin's own tools */
+function mtrAmb(){return mtrMay()&&(!!S.isOwner||!!S.isMod||isAmbId(myId()));}
+function mtrRoleOf(id){if(!id)return '';if(isStaff(id)&&!isModId(id))return 'admin';if(isModId(id))return 'mod';if(isAmbId(id))return 'amb';if(isMentorId(id))return 'mentor';return '';}
+const MT_ROLE_W={admin:'Edictum staff',mod:'Edictum Moderator',amb:'Edictum Ambassador',mentor:'Edictum Mentor'};
+/* who someone is, in a line a player reads: ', an ambassador,' */
+const mtrRoleAs=r=>r==='amb'?', an ambassador,':r==='mod'?', a moderator,':r==='admin'?', of the team,':', a mentor,';
 /* a letter from another region is kept when a mentor or ambassador wrote it, or when the reader is one */
 function mtrFar(id){return mtrMay()||isMentorId(id)||isAmbId(id);}
 function mtrName(id,fb){if(!id)return fb||'A nation';const x=typeof dmFind==='function'?dmFind(id):findNation(id);if(x&&x.n&&x.n.name)return x.n.name;const m=MTR.mentors.get(id);if(m&&m.nm)return m.nm;try{xnLoad(id);}catch(e){}return fb||'A nation';}
@@ -48,7 +51,7 @@ const mtrLangW=l=>mtrLangs(l).map(k=>k==='fr'?'Français':'English').join(' · '
 const mtrNow=()=>Date.now();
 /* who is on duty now: switched on and seen in the last 5 minutes, and still a mentor or ambassador */
 function mtrOnline(now=mtrNow()){
-  const out=[];for(const [id,d] of MTR.duty){if(!d||!d.on||!(now-d.t<MT_ONLINE))continue;const r=mtrRoleOf(id);if(r!=='mentor'&&r!=='amb')continue;
+  const out=[];for(const [id,d] of MTR.duty){if(!d||!d.on||!(now-d.t<MT_ONLINE))continue;const r=mtrRoleOf(id);if(!r)continue;
     const m=MTR.mentors.get(id)||{};out.push({uid:id,nm:m.nm||mtrName(id),reg:m.reg||'',lang:mtrLangs(m.lang).length?mtrLangs(m.lang):['en'],r,t:d.t});}
   return out.sort((a,b)=>b.t-a.t);
 }
@@ -61,7 +64,7 @@ function mtrSub(k,ref,fn){if(MTR.L[k]||(MTR.retry[k]||0)>mtrNow())return;MTR.L[k
 function mtrStop(grp){for(const off of MTR.U[grp]||[])try{off();}catch(e){}MTR.U[grp]=[];for(const k of Object.keys(MTR.L))if(k.split(':')[0]===grp)delete MTR.L[k];}
 const mtrReq=d=>{const v=d.data()||{};return {id:d.id,by:String(v.by||''),nm:String(v.nm||'A nation').slice(0,80),reg:String(v.reg||''),lang:v.lang==='fr'?'fr':'en',topic:MT_TOPIC[v.topic]?v.topic:'other',
   x:String(v.x||'').slice(0,MT_X),t:Number(v.t)||0,la:Number(v.la)||Number(v.t)||0,st:MT_ST[v.st]?v.st:'open',aw:v.aw==='p'?'p':'m',m:typeof v.m==='string'?v.m:'',mnm:String(v.mnm||'').slice(0,80),
-  mr:['mentor','amb','admin'].includes(v.mr)?v.mr:'',ct:Number(v.ct)||0,at:Number(v.at)||0,src:String(v.src||'page'),ref:v.ref&&typeof v.ref==='object'?v.ref:null,
+  mr:['mentor','amb','mod','admin'].includes(v.mr)?v.mr:'',ct:Number(v.ct)||0,at:Number(v.at)||0,src:String(v.src||'page'),ref:v.ref&&typeof v.ref==='object'?v.ref:null,
   esc:v.esc&&typeof v.esc==='object'?{to:v.esc.to==='team'?'team':'amb',nm:String(v.esc.nm||'').slice(0,80),why:String(v.esc.why||'').slice(0,400),t:Number(v.esc.t)||0,auto:v.esc.auto===true}:null,
   th:v.th&&typeof v.th==='object'?{t:Number(v.th.t)||0,x:String(v.th.x||'').slice(0,300)}:null,sv:Number(v.sv)||0,
   msgs:(Array.isArray(v.msgs)?v.msgs:[]).slice(-40).filter(m=>m&&typeof m.x==='string').map(m=>({a:m.a==='m'?'m':m.a==='s'?'s':'p',by:String(m.by||''),nm:String(m.nm||'').slice(0,80),r:String(m.r||''),x:m.x.slice(0,MT_X),t:Number(m.t)||0}))};};
@@ -161,7 +164,7 @@ function mtrCounts(){const d=MTR.desk||{};return {queue:mtrQueue().length,mine:m
    old Ambassador's Desk, whose pages draw their own body here), and above the body what the desk puts there (top: its
    tour, game/lazy/mentor.js) */
 function mtrFrame(v,body,top){
-  const me=myId(),role=S.isOwner?'admin':isAmbId(me)?'amb':'mentor',on=mtrOnDuty(),c=mtrCounts(),cur=v==='mentors'?MTR.tab:v;
+  const me=myId(),role=S.isOwner?'admin':S.isMod?'mod':isAmbId(me)?'amb':'mentor',on=mtrOnDuty(),c=mtrCounts(),cur=v==='mentors'?MTR.tab:v;
   const tab=(k,l,n,act)=>`<button type="button" role="tab" class="gv-tab${cur===k?' on':''}" data-mtr="${act||'tab'}" data-v="${k}" aria-selected="${cur===k}">${esc(l)}${n?` <span class="rgn-tab-n">${n>99?'99+':n}</span>`:''}</button>`;
   const m=MTR.month&&MTR.month.uid&&MTR.month.m===mtrLastMonth()?MTR.month:null;
   body=String(body||'').replace(/<p class="eyebrow">Ambassador&rsquo;s desk<\/p><h1 class="display">([\s\S]*?)<\/h1>/,'<h2 class="mtr-h">$1</h2>');
@@ -188,7 +191,7 @@ function mtrChatQs(){
 /* the desk: for a mentor, the frame with its tabs at once, and the tab's body when the file has come */
 function mtrDeskView(){
   mtrListen();
-  if(!mtrMay())return `<header class="vh"><p class="eyebrow">Mentors</p><h1>Mentor Desk</h1><p>The Mentor Desk is for Edictum Mentors and ambassadors: the players who answer other players’ questions.</p></header>
+  if(!mtrMay())return `<header class="vh"><p class="eyebrow">Mentors</p><h1>Mentor Desk</h1><p>The Mentor Desk is for Edictum Mentors, ambassadors and moderators: the players who answer other players’ questions.</p></header>
     <section class="section"><p>Need help yourself? <button type="button" class="linkish" data-act="go" data-v="gethelp">Ask a mentor</button>. Would you like to answer questions? You can apply on the same page.</p></section>`;
   const m=lzMod('mentor');return m?m.deskView():mtrFrame('mentors',lzWait('mentor','the Mentor Desk'));
 }
@@ -243,13 +246,13 @@ navSigOf=(f=>function(){let x='';try{x=':mt'+mtrWaiting()+'/'+MTR.mine.filter(r=
 rgcLineOf=(f=>function(d,w){const o=f.apply(this,arguments);try{const v=d.data()||{};if(v.hq===true)o.hq=true;
   /* a help question answered (functions/regionchat.js counts each answerer once: qn, the first qb) is closed */
   if(o.hq&&!o.q){o.qn=Math.max(0,Number(v.qn)|0);o.qb=v.qb&&typeof v.qb==='object'&&typeof v.qb.nm==='string'?{a:String(v.qb.a||''),nm:v.qb.nm.slice(0,80)}:null;}
-  if(v.hm&&typeof v.hm==='object'&&typeof v.hm.nm==='string')o.hm={by:String(v.hm.by||''),nm:v.hm.nm.slice(0,80),r:['amb','admin'].includes(v.hm.r)?v.hm.r:'mentor',t:Number(v.hm.t)||0};}catch(e){}return o;})(rgcLineOf);
+  if(v.hm&&typeof v.hm==='object'&&typeof v.hm.nm==='string')o.hm={by:String(v.hm.by||''),nm:v.hm.nm.slice(0,80),r:['amb','mod','admin'].includes(v.hm.r)?v.hm.r:'mentor',t:Number(v.hm.t)||0};}catch(e){}return o;})(rgcLineOf);
 /* the channel a line was written in, as the server names it: the region's id, or a shared chat's */
 const mtrRc=m=>m&&m.w?String(m.ch||'world'):(RGC.reg||REG.id);
 rgcBody=(f=>function(m,nm){const h=f.apply(this,arguments);
   try{if(!m||m.tm||m.sys||m.ally||m.cd||!(m.hq||m.q))return h;
     const me=myId(),rc=mtrRc(m),done=m.qn>0,foot=done?(m.q?'':`<p class="rgc-hqs done"><span>Answered by ${esc(m.qb&&m.qb.nm||'a nation')}${m.qn>1?` and ${m.qn-1} more`:''}</span></p>`)
-      :m.hm?`<p class="rgc-hqs">${MENTOR_SVG}<span>${esc(m.hm.by===me?'You are on it':m.hm.nm+(m.hm.r==='amb'?', an ambassador,':m.hm.r==='admin'?', of the team,':', a mentor,')+' is on it')}</span></p>`
+      :m.hm?`<p class="rgc-hqs">${MENTOR_SVG}<span>${esc(m.hm.by===me?'You are on it':m.hm.nm+mtrRoleAs(m.hm.r)+' is on it')}</span></p>`
       :mtrMay()&&m.a!==me&&!OBS?`<p class="rgc-hqs"><button type="button" class="rgc-hqt" data-mtr="take-chat" data-rc="${esc(rc)}" data-id="${esc(m.id)}">Take it</button></p>`:'';
     return `<div class="rgc-hqw${done?' done':m.hm?' taken':''}"><span class="rgc-hq" role="img" aria-label="${done?'A question that has been answered':m.hm?'A question a mentor has taken':'Asks for help'}" title="${done?'Answered: the question is closed':m.hm?'A mentor is on it':'Asks for help: mentors see this line'}">${done?'✓':'!'}</span><div class="rgc-hqb">${h}${foot}</div></div>`;}
   catch(e){return h;}})(rgcBody);
@@ -576,13 +579,13 @@ setInterval(()=>{
 
 /* ── the Community Board: help topics carry a (!), "Answered by a mentor" and Solved ── */
 cbPost=(f=>function(id,d){const p=f.apply(this,arguments);try{if(p&&d){
-  if(d.mh&&typeof d.mh==='object'&&typeof d.mh.nm==='string')p.mh={by:String(d.mh.by||''),nm:d.mh.nm.slice(0,80),r:['amb','admin'].includes(d.mh.r)?d.mh.r:'mentor',t:Number(d.mh.t)||0};
+  if(d.mh&&typeof d.mh==='object'&&typeof d.mh.nm==='string')p.mh={by:String(d.mh.by||''),nm:d.mh.nm.slice(0,80),r:['amb','mod','admin'].includes(d.mh.r)?d.mh.r:'mentor',t:Number(d.mh.t)||0};
   if(d.sv&&typeof d.sv==='object')p.sv={by:String(d.sv.by||''),nm:String(d.sv.nm||'').slice(0,80),t:Number(d.sv.t)||0};}}catch(e){}return p;})(cbPost);
 function mtrCbMark(h,p,reg,full){
   if(reg==='colloquium'||!h)return h;
   const tag=/<span class="cb-tag t-help">([^<]*)<\/span>/;if(!tag.test(h))return h;
   const mark=p.sv?`<span class="chip ok mtr-cb" title="${esc(p.sv.nm?'Marked solved by '+p.sv.nm:'Solved')}">Solved</span>`
-    :p.mh?`<span class="chip mtr-cb mtr-cbm" title="${esc(p.mh.nm)}">${MENTOR_SVG}Answered by ${p.mh.r==='amb'?'an ambassador':p.mh.r==='admin'?'the team':'a mentor'}</span>`:'';
+    :p.mh?`<span class="chip mtr-cb mtr-cbm" title="${esc(p.mh.nm)}">${MENTOR_SVG}Answered by ${p.mh.r==='amb'?'an ambassador':p.mh.r==='mod'?'a moderator':p.mh.r==='admin'?'the team':'a mentor'}</span>`:'';
   h=h.replace(tag,(m0,l)=>`<span class="cb-tag t-help">${p.sv?'':'<span class="cb-hq" aria-hidden="true">!</span>'}${l}</span>${mark}`);
   if(full&&!p.sv&&S.mode==='world'&&!OBS&&(mtrAmb()||p.a===myId()))
     h=h.replace('</div><h2 class="cb-ti">',`<button type="button" class="linkish small mtr-cbsv" data-mtr="board-solve" data-reg="${esc(reg)}" data-id="${esc(p.id)}">Mark it solved</button></div><h2 class="cb-ti">`);

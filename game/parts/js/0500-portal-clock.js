@@ -123,11 +123,13 @@ const ADM_ICONS={
    the top (name, role, the search box) and the foot (the clock, the way back) stay put while the links scroll */
 function admShell(v,body){
   setTimeout(awCount,0);try{admLastKeep(v);}catch(e){}
+  /* a page drawn for a moderator or an ambassador says so above its title, whatever its own words say */
+  if(portalRole()!=='admin')body=String(body).replace(/<p class="eyebrow">Admin portal/,`<p class="eyebrow">${portalRole()==='amb'?'Ambassador':'Moderator'}`);
   /* a paint before the menu's part of the script has run (its tables are not there yet) draws the frame without it */
   let nav='<nav class="adm-nav" aria-label="Admin portal"></nav>',find='';try{find=admFindHTML();nav=admNavHTML(v);}catch(e){}
   return `<div class="adm">
     <dialog id="adm-menu" class="adm-sidebar" role="${ADM_MOBILE.matches?'dialog':'complementary'}" aria-label="Admin navigation"${ADM_MOBILE.matches?'':' open'}>
-      <div class="adm-side-top"><div class="adm-brand"><span class="wordmark">Edictum</span>${S.isOwner&&!modPreview()?'<span class="adm-pill">Admin</span>':'<span class="adm-pill mod">Mod</span>'}<button type="button" class="btn ghost small adm-menu-close" data-act="adm-menu-close" aria-label="Close admin menu">Close</button></div>
+      <div class="adm-side-top"><div class="adm-brand"><span class="wordmark">Edictum</span>${portalRole()==='admin'?'<span class="adm-pill">Admin</span>':portalRole()==='amb'?'<span class="adm-pill amb">Ambassador</span>':'<span class="adm-pill mod">Mod</span>'}<button type="button" class="btn ghost small adm-menu-close" data-act="adm-menu-close" aria-label="Close admin menu">Close</button></div>
       ${rolePicker()}${find}</div>
       ${nav}
       <div class="adm-side-foot">${admTzPicker()}
@@ -160,9 +162,13 @@ document.addEventListener('click',e=>{
 });
 
 /* ───────── staff operations ───────── */
-setInterval(()=>{if(S.isOwner&&S.view==='admin-online'&&!document.hidden&&!ADMX.busy)adminExtraLoad('admin-online');},30000);
+setInterval(()=>{if(S.view==='admin-online'&&portalOk('admin-online')&&!document.hidden&&!ADMX.busy)adminExtraLoad('admin-online');},30000);
 const ADMX={loaded:{},busy:false,err:'',q:'',reg:'',act:'',eng:'',sort:'',watchWhy:'',watchFor:'',watchBusy:false,watchMsg:'',onceFor:'',onceAsk:'',onceBusy:false,onceMsg:'',onceLink:'',query:null,search:null,player:null,health:null,audit:null,target:'',ask:null,reasons:{},modes:{},regionBusy:'',message:'',mod:null,modReason:'',modBusy:false,modMsg:'',note:'',noteFor:'',noteBusy:false,noteMsg:'',noteDrop:'',clubDays:30,clubWhy:'',clubBusy:false,clubMsg:'',packP:'',packWhy:'',packBusy:false,packMsg:''};
-async function adminRequest(data){const api=await window.claude.use('admin');if(!api)throw new Error('The admin service needs a connection.');if(modPreview()){if(!['player','ambNotes','flagUps'].includes(data.op))throw new Error('The moderator preview is read-only.');data={...data,previewRole:'moderator'};}return api.request(data);}
+/* an admin's preview of a lower role asks the server as that role, and only what it may read (functions/admin.js,
+   CONSOLE_READS): the server answers what that role would see */
+const CONSOLE_READS=['helpList','ambReports','search','player','online','onlineRange','fading','gone','wacAdmin','flagUps','ambNotes','stats','statsNation','deployOps'];
+async function adminRequest(data){const api=await window.claude.use('admin');if(!api)throw new Error('The admin service needs a connection.');
+  if(rolePreview()){if(!CONSOLE_READS.includes(data.op)||data.op==='deployOps'&&data.action!=='status')throw new Error(`The ${ROLE_PREVIEW.role} preview is read-only.`);data={...data,previewRole:ROLE_PREVIEW.role};}return api.request(data);}
 const adminTime=t=>t?new Date(t).toLocaleString():'No confirmed save';
 async function adminExtraLoad(v,more=false,refresh=false){
   if(ADMX.busy)return;ADMX.busy=true;ADMX.err='';ADMX.loaded[v]=true;render();
@@ -615,7 +621,7 @@ function adminExtraView(v){
   const title={'admin-players':'Player search','admin-online':'Online players','admin-alliances':'Alliances','admin-health':'Save health','admin-audit':'Admin audit log'}[v];
   let body='';
   /* a player opens on a page of their own (5 Dec 2026), with the way back to where they were found */
-  if(v==='admin-players'&&ADMX.player&&S.isOwner&&!modPreview()){
+  if(v==='admin-players'&&ADMX.player&&portalRole()==='admin'){
     const d=ADMX.search,list=!ADMX.from||ADMX.from==='admin-players';
     return admShell(v,`<nav class="adp-back" aria-label="Back"><button type="button" class="linkish" data-act="adp-back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>${list?(d?'Back to the results':'Back to Player search'):'Back to '+esc(ADM_BACK[ADMX.from]||'where you were')}</button>${list&&d?`<span class="hint">${ADMX.q?`“${esc(ADMX.q)}” · `:''}${d.total} ${d.total===1?'match':'matches'} · you come back to the same place in the list</span>`:''}</nav>${ADMX.err?`<p class="err" role="alert">${esc(ADMX.err)}</p>`:''}${adminPlayerDetail(ADMX.player)}`);
   }
@@ -670,7 +676,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='admin-search'||e.target
 document.addEventListener('click',async e=>{
   const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,id=el.dataset.id;
   if(a==='region-recheck'){regionControls();return;}
-  if(!S.isOwner||modPreview())return;
+  if(!S.isOwner||rolePreview())return;
   if(a==='region-ask'){ADMX.ask=id;ADMX.modes[id]=regMode(id)==='coming_soon'?'coming_soon':'maintenance';render();return;}
   if(a==='region-cancel'){ADMX.ask=null;render();return;}
   if(a==='region-enable'||a==='region-disable'){adminSetRegion(id,a==='region-enable');return;}

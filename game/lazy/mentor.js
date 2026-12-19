@@ -16,7 +16,7 @@
 const mtrLinked=()=>{try{return typeof scLinked==='function'?!!scLinked():!!civicRegistered();}catch(e){return false;}};
 function mtrOpenMine(){return MTR.mine.filter(r=>MT_OPEN_ST.includes(r.st));}
 /* a mentor's name with their pill, or the team's */
-function mtrWho(id,nm,r){const p=r==='admin'?STAFF_PILL:r==='amb'?AMB_PILL:r==='mentor'?mentorPillOf(id):'';return `<b>${esc(nm||mtrName(id))}</b>${p?' '+rgcRoleIc(p):''}`;}
+function mtrWho(id,nm,r){const p=r==='admin'?STAFF_PILL:r==='mod'?MOD_PILL:r==='amb'?AMB_PILL:r==='mentor'?mentorPillOf(id):'';return `<b>${esc(nm||mtrName(id))}</b>${p?' '+rgcRoleIc(p):''}`;}
 function mtrTopicSelect(id,cur,team){
   return `<select class="input" id="${id}" data-mtr-f="topic">${MT_TOPICS.map(([k,l])=>`<option value="${k}"${cur===k?' selected':''}>${esc(l)}</option>`).join('')}
     ${team?`<optgroup label="These go to the Edictum team">${MT_TEAM.map(([k,l])=>`<option value="${k}"${cur===k?' selected':''}>${esc(l)}</option>`).join('')}</optgroup>`:''}</select>`;

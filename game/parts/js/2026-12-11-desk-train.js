@@ -154,7 +154,7 @@ Object.assign(DK_IS,{train:'train',ontrain:'train',resolved:'fixed',reopened:'re
 {const i=DK_VIEWS.findIndex(v=>v.k==='fixed');DK_VIEWS.splice(i,0,{k:'train',l:'On the train',f:b=>b.st==='train'});DK_VIEWS[i+1].l='Recently resolved';}
 DK_COLS.splice(DK_COLS.findIndex(c=>c.k==='age'),0,{k:'due',l:'Due',on:true,v:(b,c)=>dkDueHtml(b,c.now)});
 dkPlaybook=(f=>function(){dkSlaLoad();return f.apply(this,arguments)+dkSlaCard();})(dkPlaybook);
-bgaView=(f=>function(){if(dkCan())dkSlaLoad();return f.apply(this,arguments);})(bgaView);
+bgaView=(f=>function(){if(dkSee())dkSlaLoad();return f.apply(this,arguments);})(bgaView);
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,id=el.dataset.id;
   if(a==='bg-ok'){bgOk(id);return;}

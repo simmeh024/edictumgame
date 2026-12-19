@@ -7,6 +7,8 @@
 (window.EdictumLazy || (window.EdictumLazy = {})).deployops = function (G) {
   'use strict';
   const { S, DOP, esc, rel, fmtDur, stN, stDay, stCols, admShell, admSkel, adminRequest, render, toast, dopRead, dopDet } = G;
+  /* a moderator reads the page; the controls are an admin's (18 Dec 2026). An older game lends neither: admins only */
+  const dopAdmin = G.dopAdmin || (() => !!S.isOwner), dopSee = G.dopSee || (() => !!S.isOwner);
 const DOP_REPO='simmeh024/edictumgame',DOP_GH='https://github.com/'+DOP_REPO;
 /* functions/deploy-ops.js says the same (test/deploy-ops.test.mjs holds them together) */
 const DOP_STAGES=[['board','Boarding'],['depart','Departure'],['build','Building'],['check','Pre-flight check'],['deploy','Deploying'],['verify','Production verification'],['arrive','Arrival']];
@@ -46,7 +48,7 @@ function dopView(){
   if(!L)return admShell('admin-deploy',`${head}${DOP.err?`<p class="err" role="alert">${esc(DOP.err)}</p>`:DOP.off?`<div class="shl-empty"><span><b>No deployment records yet</b><span class="hint">The watcher (Actions › Deployment Operations) writes them the first time a Deploy or Preview run starts or ends after it was merged${DOP.st&&DOP.st.controls?', or now with Sync now below':''}. Its first look reads the whole history, which can take a few looks.</span></span></div>${dopControls()}`:admSkel(8)}`);
   const age=now-(L.at||0),stale=age>6.5*3600e3,reading=!!(L.sync&&L.sync.bf===false);
   const sync=`<p class="adm-fresh dop-sync${stale?' stale':''}" role="status"><span class="adm-dot" aria-hidden="true"></span>Synchronised from GitHub ${esc(rel(L.at||0))}${L.sync&&L.sync.run?` · ${dopRun(L.sync.run,'the look')}`:''}${stale?' · <b>stale</b>: no look for over six hours, so the trains below may have moved':''}${L.sync&&L.sync.bf===false?` · reading the history (${L.sync.backlog||0} runs to go)`:''}
-    ${DOP.st&&DOP.st.controls?` <button type="button" class="linkish" data-act="dop-sync"${DOP.busy?' disabled':''}>Sync now</button>`:''}</p>`;
+    ${dopAdmin()&&DOP.st&&DOP.st.controls?` <button type="button" class="linkish" data-act="dop-sync"${DOP.busy?' disabled':''}>Sync now</button>`:''}</p>`;
   const nav=`<nav class="dop-nav" aria-label="Sections">${[['now','Now'],['train','Live train'],['queue','Boarding'],['history','History'],['figures','Figures'],['feed','Activity'],['controls','Controls']].map(([k,l])=>`<a href="#dop-${k}" data-act="dop-jump" data-k="${k}">${l}</a>`).join('')}</nav>`;
   return admShell('admin-deploy',`${head}${sync}${nav}${DOP.err?`<p class="err" role="alert">${esc(DOP.err)}</p>`:''}${DOP.msg?`<p class="dop-msg" role="status">${esc(DOP.msg)}</p>`:''}
     ${reading?`<div class="shl-empty" id="dop-now"><span><b>Reading the deploy history</b><span class="hint">The watcher is still reading GitHub’s records of the earlier Deploy runs (${+L.sync.backlog||0} to go, about forty a look). What is live, what waits and whether all is well show once it has caught up; the history below grows meanwhile.</span></span></div>`:`${dopFour(L,now)}${dopIncident(L)}`}${dopKpis(L,now)}${dopTrainSec(L,now)}${reading?'':dopQueue(L,now)}${dopHistory()}${dopFigures()}${dopFeed(L)}${dopControls()}${dopHow()}`);
@@ -251,6 +253,7 @@ function dopFeed(L){
 /* ── the controls ── */
 function dopControls(){
   const st=DOP.st,L=DOP.live||{},last=dopRows().find(r=>r.s!=='running');
+  if(!dopAdmin())return dopSec('controls','Controls','<p class="hint">Departing, suspending and resuming departures are the admins’. This page shows what they do, in the activity and the control log.</p>');
   if(!st)return dopSec('controls','Controls','<p class="hint">Checking what this server can do…</p>');
   const gh=`<p class="hint">On GitHub: <a href="${DOP_GH}/actions/workflows/deploy.yml" target="_blank" rel="noopener noreferrer">the Deploy runs ↗</a> · <a href="${DOP_GH}/actions/workflows/deploy-ops.yml" target="_blank" rel="noopener noreferrer">the watcher’s runs ↗</a></p>`;
   if(!st.controls)return dopSec('controls','Controls',`<p>The controls need the release train’s GitHub token on the server (repository variable TRAIN_BELL on, Firebase secret GITHUB_TRAIN_TOKEN). Until then: Actions › Deploy › Run workflow departs at once, and a pull request with <code>[deploy now]</code> or the Hotfix label goes live when merged.</p>${gh}`);
@@ -277,13 +280,14 @@ async function dopAct(a){
   finally{DOP.busy='';dopRead();render();}
 }
 document.addEventListener('click',e=>{
-  const el=e.target.closest&&e.target.closest('[data-act^="dop-"]');if(!el||!S.isOwner)return;const a=el.dataset.act;
+  const el=e.target.closest&&e.target.closest('[data-act^="dop-"]');if(!el||!dopSee())return;const a=el.dataset.act;
   if(a==='dop-jump'){e.preventDefault();const t=document.getElementById('dop-'+el.dataset.k);if(t){t.scrollIntoView({behavior:'smooth',block:'start'});const h=t.querySelector('h2,[tabindex]');if(h)h.focus({preventScroll:true});}return;}
   if(a==='dop-per'){DOP.per=el.dataset.p;render();return;}
   if(a==='dop-f'){DOP.f=el.dataset.f;DOP.shown=25;render();return;}
   if(a==='dop-more'){DOP.shown+=25;render();return;}
   if(a==='dop-open'){const i=el.dataset.i;DOP.open[i]=!DOP.open[i];if(DOP.open[i]&&!dopRows().slice(0,DOP.shown).some(r=>r.i===i)){DOP.f='';DOP.q='';DOP.shown=Math.max(DOP.shown,dopRows().findIndex(r=>r.i===i)+1);}render();
     const row=document.querySelector(`.dop-hist [data-i="${CSS.escape(i)}"]`);if(row&&el.closest('#dop-train'))row.scrollIntoView({block:'center'});return;}
+  if(!dopAdmin())return;
   if(a==='dop-ask'){DOP.ask=el.dataset.a;DOP.msg='';render();const w=document.getElementById('dop-why');if(w)w.focus();return;}
   if(a==='dop-cancel'){DOP.ask='';render();return;}
   if(a==='dop-go'){dopAct(el.dataset.a);return;}

@@ -227,7 +227,11 @@ test('a moderator may look up the player behind a report, and sees nothing of th
   const a = await user(true), m = await user(), p = await user(); await seed(p.uid, 'Modlookland');
   await call(a, { op: 'setMod', uid: m.uid, on: true });
   const mod = await modUser(m);
-  await assert.rejects(call(mod, { op: 'search' }), e => e.status === 'PERMISSION_DENIED', 'the directory is the admins’');
+  /* the directory of public summaries (name, region, population, last seen) is a moderator's too since the staff roles
+     (18 Dec 2026, functions/admin.js staffConsole): nothing of an account in it */
+  const dir = await call(mod, { op: 'search' });
+  assert.ok(Array.isArray(dir.players), 'the directory');
+  for (const x of dir.players) assert.deepEqual(Object.keys(x).filter(k => !['uid', 'name', 'reg', 'pop', 't', 'on', 'eng'].includes(k)), [], 'public summaries only');
   await assert.rejects(call(mod, { op: 'moderate', action: 'ban', target: p.uid, reason: 'no' }), e => e.status === 'PERMISSION_DENIED');
   const seen = await call(mod, { op: 'player', uid: p.uid });
   assert.equal(seen.name, 'Modlookland');
@@ -236,7 +240,7 @@ test('a moderator may look up the player behind a report, and sees nothing of th
   assert.deepEqual(seen.alts, []); assert.equal(seen.purchases, null); assert.equal(seen.once, null);
   const preview = await call(a, { op: 'player', uid: p.uid, previewRole: 'moderator' });
   assert.equal(preview.mod, true); assert.equal(preview.account, null); assert.deepEqual(preview.alts, []);
-  await assert.rejects(call(a, { op: 'search', previewRole: 'moderator' }), e => e.status === 'PERMISSION_DENIED');
+  assert.ok(Array.isArray((await call(a, { op: 'search', previewRole: 'moderator' })).players), 'the preview reads the directory as a moderator does');
   await assert.rejects(call(a, { op: 'moderate', action: 'ban', target: p.uid, reason: 'no', previewRole: 'moderator' }), e => e.status === 'PERMISSION_DENIED');
   await assert.rejects(call(mod, { op: 'player', uid: p.uid, previewRole: 'moderator' }), e => e.status === 'PERMISSION_DENIED');
 
@@ -246,7 +250,7 @@ test('a moderator may look up the player behind a report, and sees nothing of th
   assert.equal(wrote.entries[0].by, m.uid);
   await assert.rejects(call(mod, { op: 'note', action: 'drop', uid: p.uid, id: wrote.entries[0].id }), e => e.status === 'PERMISSION_DENIED');
 });
-test('an admin appoints an ambassador and stands one down: the claim, the public mark and the audit; no console for them, and staff are not appointed', async () => {
+test('an admin appoints an ambassador and stands one down: the claim, the public mark and the audit; a nation’s public side but no staff powers, and staff are not appointed', async () => {
   const a = await user(true), m = await user(), p = await user(); await seed(p.uid, 'Envoyland');
   const fresh = async u => { const r = await fetch(auth + '/securetoken.googleapis.com/v1/token?key=fake', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: u.refreshToken }) });
     const token = (await r.json()).id_token; return { uid: u.uid, token, refreshToken: u.refreshToken, claims: JSON.parse(Buffer.from(token.split('.')[1], 'base64url')) }; };
@@ -261,8 +265,11 @@ test('an admin appoints an ambassador and stands one down: the claim, the public
   assert.equal(amb.claims.amb, true, 'the fresh token carries the ambassador claim');
   assert.equal(amb.claims.mod, undefined);
   assert.ok(await get('ambassadors/' + p.uid), 'every player sees the mark at once');
-  /* an ambassador has no console: not the reports, not a player's page, not the case file */
-  await assert.rejects(call(amb, { op: 'player', uid: m.uid }), e => e.status === 'PERMISSION_DENIED');
+  /* an ambassador's console (staff roles, 18 Dec 2026): a nation's public side, never the account, the reports, the case
+     file or the reports' actions */
+  const pub = await call(amb, { op: 'player', uid: m.uid });
+  assert.equal(pub.amb, true); assert.equal(pub.account, null); assert.equal(pub.reports, null); assert.equal(pub.staffNote, null);
+  assert.deepEqual(pub.alts, []); assert.equal(pub.purchases, null);
   await assert.rejects(call(amb, { op: 'moderate', action: 'close_report', target: m.uid, reason: 'x' }), e => e.status === 'PERMISSION_DENIED');
   await assert.rejects(call(amb, { op: 'note', uid: m.uid, text: 'x' }), e => e.status === 'PERMISSION_DENIED');
   assert.ok((await call(a, { op: 'audit', target: p.uid })).events.some(e => e.action === 'amb_appointed' && e.actor === a.uid && e.name === 'Envoyland'));

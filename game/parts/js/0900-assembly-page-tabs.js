@@ -172,6 +172,8 @@ function rgcLineOf(d,w){
   return {id:d.id,a:String(v.a||''),nm:String(v.nm||'A nation').slice(0,80),x:String(v.x||'').slice(0,RGC_TEXT),t:Number(v.t)||0,st:v.st==='admin'||v.st==='mod'?v.st:'',tm:v.tm===true,wn:typeof v.wn==='string'?v.wn.slice(0,80):'',sys:!w&&v.sys==='found'?'found':!w&&v.sys==='all'&&v.tm===true?'all':w==='wac'&&v.sys==='wac'&&v.tm===true?'wac':!w&&v.sys==='ct'&&v.tm===true&&typeof v.c==='string'&&CT_CAT[v.c]?'ct':!w&&v.sys==='mile'&&v.tm===true&&v.k==='cz83'?'mile':'',ctc:!w&&typeof v.c==='string'&&CT_CAT[v.c]?v.c:'',cte:Math.max(0,Math.floor(Number(v.e)||0)),
     r:r?{id:r.id,a:String(r.a||''),nm:String(r.nm||'A nation').slice(0,80),x:String(r.x||'').slice(0,90),tm:r.tm===true,im:r.im===true}:null,im:rgcImOf(v.im),
     cd:rgcCardOf(v.cd),mn:v.mn&&typeof v.mn==='object'&&!Array.isArray(v.mn)?v.mn:null,rv:v.rv&&typeof v.rv==='object'&&!Array.isArray(v.rv)?v.rv:null,
+    /* held for a moderator (functions/regionchat.js rcHold, 18 Dec 2026): its words wait with the server, so it is empty */
+    ...(v.hd&&typeof v.hd==='object'?{hd:{by:String(v.hd.by||''),t:Number(v.hd.t)||0,st:v.hd.st===1}}:{}),
     /* the writer's flag, which the server keeps on every line (2026-12-07): drawn where this page does not hold the
        nation, as for a reader visiting another region's chat */
     ...(!w&&typeof v.fl==='string'&&v.fl.length<=4000?{fl:v.fl}:{}),
@@ -373,6 +375,10 @@ function rgcAsk(m,nm,mine){
       <label for="rgc-mw-${i}">Reason, shown to the player</label><input class="input" id="rgc-mw-${i}" data-rgc="mute-why" data-id="${i}" maxlength="200" value="${esc(q.why)}" placeholder="For example: spam" autocomplete="off">
       ${rgcMod()?`<label class="rgc-mwipe" for="rgc-mx-${i}"><input type="checkbox" id="rgc-mx-${i}" data-rgc="mute-wipe" data-id="${i}"${q.wipe?' checked':''}> Also remove its lines of the last 24 hours</label>`:''}
       <div class="row"><button type="button" class="btn small danger solid" data-rgc="mute" data-id="${i}"${q.busy?' disabled':''}>${q.busy?'Silencing…':'Silence'}</button><button type="button" class="btn ghost small" data-rgc="ask-no">Cancel</button></div></div>`;}
+  if(RGC.ask.k==='hold'){const q=RGC.ask,i=esc(m.id);
+    return `<div class="rgc-ask rgc-mute" role="group" aria-label="Hold the line by ${esc(nm)}"><p>Hold this line by <b>${esc(nm)}</b> for a moderator? Nobody reads it until a moderator puts it back or deletes it. The audit log keeps it.</p>
+      <label for="rgc-hw-${i}">A note for the moderator</label><input class="input" id="rgc-hw-${i}" data-rgc="hold-why" data-id="${i}" maxlength="200" value="${esc(q.why)}" placeholder="For example: a slur" autocomplete="off">
+      <div class="row"><button type="button" class="btn small danger solid" data-rgc="hold" data-id="${i}"${q.busy?' disabled':''}>${q.busy?'Holding…':'Hold the line'}</button><button type="button" class="btn ghost small" data-rgc="ask-no">Cancel</button></div></div>`;}
   const blk=RGC.ask.k==='block';
   const t=blk?`Block <b>${esc(nm)}</b>? Its lines in this chat are hidden and its letters no longer reach you. It is not told. You can unblock it in Settings › Letters.`
     :mine?'Delete this line? It goes for everyone.':`Remove this line by <b>${esc(nm)}</b>? It goes for everyone, and the audit log keeps it.`;
@@ -435,13 +441,16 @@ function rgcLine(m,run,by,me,mod,memo){
   const staff=m.tm||!!m.st||isStaff(m.a);
   let can;
   if(ally){const A=rgcAllyOn();can={rx:!OBS,del:mine||!!(A&&alMay(A,me,'mod'))};}
-  else can={rx:!OBS,re:!OBS&&!rgcWrite(),rep:!mine&&!OBS&&!m.tm,blk:!mine&&!OBS&&!staff&&!dmBlocked(m.a),mute:(mod||rgcAmb()&&!isAmbId(m.a))&&!mine&&!staff,del:mine||mod};
+  else can={rx:!OBS&&!m.hd,re:!OBS&&!rgcWrite()&&!m.hd,rep:!mine&&!OBS&&!m.tm&&!m.hd,blk:!mine&&!OBS&&!staff&&!dmBlocked(m.a),mute:(mod||rgcAmb()&&!isAmbId(m.a))&&!mine&&!staff,
+    /* hold the line for a moderator: an ambassador's (not another ambassador's line), and staff's too */
+    hold:(mod||rgcAmb()&&!isAmbId(m.a))&&!mine&&!staff&&!m.hd&&!OBS,del:mine||mod};
   const open=RGC.menu===m.id,myRx=m.rv&&m.rv[me]||'';
   const items=(can.rx?`<div class="rgc-rxp" role="group" aria-label="React">${(ally?RGC_RX.slice(0,8):RGC_RX).map(([k,e,l])=>`<button type="button" role="menuitem" data-rgc="react" data-id="${i}" data-k="${k}" aria-pressed="${myRx===k}" aria-label="${esc(l)}" title="${esc(l)}">${e}</button>`).join('')}</div>`:'')
     +(can.re?`<button type="button" role="menuitem" data-rgc="reply" data-id="${i}">Answer</button>`:'')
     +(can.rep?`<button type="button" role="menuitem" data-rgc="report" data-id="${i}">Report to the moderators</button>`:'')
     +(can.blk?`<button type="button" role="menuitem" data-rgc="block-ask" data-id="${i}">Block ${esc(nm)}</button>`:'')
     +(can.mute?`<button type="button" role="menuitem" data-rgc="mute-ask" data-id="${i}">Silence ${esc(nm)}…</button>`:'')
+    +(can.hold?`<button type="button" role="menuitem" data-rgc="hold-ask" data-id="${i}">Hold for a moderator…</button>`:'')
     +(can.del?`<button type="button" role="menuitem" class="rgc-danger" data-rgc="${ally?'ally-del':'del-ask'}" data-id="${i}">${mine?'Delete':'Remove the line'}</button>`:'');
   const menu=items?`<div class="rgc-mw"><button type="button" class="rgc-more" data-rgc="menu" data-id="${i}" aria-expanded="${open}" aria-haspopup="menu" aria-label="Options for this line by ${esc(nm)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor"/></svg></button>${open?`<div class="rgc-menu" role="menu">${items}</div>`:''}</div>`:'';
   return `<li class="rgc-l${notice?' dh-warning':''}${run?' run':''}${mine?' me':''}${named?' named':''}${ally?' ally':''}${RGC.goto===m.id?' flash':''}" data-id="${i}">${notice?'<span class="dh-warning-label"><span aria-hidden="true">⚠</span> Imperial customs notice</span>':''}${head}${!ally&&m.r?rgcQuote(m.r):''}<div class="rgc-xw">${run?`<time class="rgc-rt" datetime="${new Date(m.t).toISOString()}" title="${esc(when)}">${esc(fmtTime(m.t))}</time>`:''}${rgcBody(m,nm)}${menu}</div>${rgcRxs(m,me)}${RGC.ask&&RGC.ask.id===m.id?rgcAsk(m,nm,mine):''}${RGC.who===m.id?rgcTeamWho():''}${ncOpen?rgcNcHTML(m,x,nm,rg||(x?REG.id:ally?'':RGC.reg||REG.id),rps.join('')+chatDelegateMark(m.a)+marks):''}</li>`;
@@ -699,6 +708,14 @@ async function rgcMute(m){
     toast(`${rgcName(m)} is silenced in ${m.w?'every chat':'the region chat'} ${q.hours?'for '+rgcHours(q.hours):'until it is lifted'}.${r.removed?` ${r.removed} ${r.removed===1?'line was':'lines were'} removed.`:''}`);}
   catch(e){q.busy=false;rgcPaint();toast(alErrText(e));}
 }
+/* hold a line for a moderator (functions/regionchat.js, rcHold): its words go to the server until a moderator decides */
+async function rgcHold(m){
+  const q=RGC.ask;if(!q||q.k!=='hold'||q.busy)return;q.busy=true;rgcPaint();
+  try{await rgcCivic({op:'rcHold',reg:rgcRegOf(m),id:m.id,why:q.why.trim()});RGC.ask=null;
+    const C=rgcChOf(m),l=C.list.find(x=>x.id===m.id);if(l){l.x='';l.im=null;l.hd={by:myId(),t:Date.now(),st:!!rgcMod()};}rgcPaint();rgcRefocus();
+    toast('The line is held. A moderator reads it in the Ambassadors’ notes and puts it back or deletes it.');}
+  catch(e){q.busy=false;rgcPaint();toast(alErrText(e));}
+}
 async function rgcDel(m){
   try{await rgcCivic({op:'rcDelete',reg:rgcRegOf(m),id:m.id});const C=rgcChOf(m);C.list=C.list.filter(x=>x.id!==m.id);rgcPaint();toast(m.a===myId()?'Your line was deleted.':'The line was removed from the chat.');}
   catch(e){toast(alErrText(e));}
@@ -740,9 +757,11 @@ document.addEventListener('click',e=>{
   else if(a==='del'&&m){RGC.ask=null;rgcPaint();rgcRefocus();rgcDel(m);}
   else if(a==='mute-ask'&&m){RGC.menu='';RGC.ask={k:'mute',id,hours:24,why:'',wipe:false,busy:false};rgcPaint();const f=document.querySelector('#rgc-list .rgc-mute input[data-rgc="mute-why"]');if(f)f.focus({preventScroll:true});}
   else if(a==='mute'&&m)rgcMute(m);
+  else if(a==='hold-ask'&&m){RGC.menu='';RGC.ask={k:'hold',id,why:'',busy:false};rgcPaint();const f=document.querySelector('#rgc-list .rgc-mute input[data-rgc="hold-why"]');if(f)f.focus({preventScroll:true});}
+  else if(a==='hold'&&m)rgcHold(m);
 });
 /* the Silence form inside a line keeps what is chosen and typed, so a line coming in does not lose it */
-document.addEventListener('input',e=>{const el=e.target,q=RGC.ask;if(!el||!el.dataset||!q||q.k!=='mute')return;if(el.dataset.rgc==='mute-why')q.why=el.value.slice(0,200);});
+document.addEventListener('input',e=>{const el=e.target,q=RGC.ask;if(!el||!el.dataset||!q||q.k!=='mute'&&q.k!=='hold')return;if(el.dataset.rgc==='mute-why'||el.dataset.rgc==='hold-why')q.why=el.value.slice(0,200);});
 document.addEventListener('change',e=>{const el=e.target,q=RGC.ask;if(!el||!el.dataset||!q||q.k!=='mute')return;if(el.dataset.rgc==='mute-h')q.hours=Number(el.value);else if(el.dataset.rgc==='mute-wipe')q.wipe=el.checked;});
 /* Settings › Chat › Region chat: the two switches are checkboxes, read once they have changed */
 document.addEventListener('change',e=>{
@@ -1444,6 +1463,7 @@ function rgcCardHTML(c,m,nm){
   return `<div class="rgc-cd"><p class="rgc-cd-t">Nation card</p><p class="rgc-cd-big">${x?`<span class="mflag sm">${flagSVG(x.n.flag,'Flag of '+c.nm)}</span>`:''}${name}${chatDelegateBadge(c.id)}${rolePillOf(c.id)}</p>${rows([['People',esc(fmtPop(c.pop))],['Cities',fmt0(c.ci)],['Land',fmt0(c.hx)+' hexes'],['Rank',esc(R[1])],...(c.al?[['Alliance',esc(c.al)]]:[])])}</div>`;
 }
 function rgcBody(m,nm){
+  if(m.hd)return `<p class="rgc-x rgc-held">${m.hd.by===myId()?'You held this line for a moderator. Nobody reads it until a moderator puts it back or deletes it.':'This line is held for a moderator to read.'}</p>`;
   if(m.cd)return rgcCardHTML(m.cd,m,nm);
   const p=`<p class="rgc-x">${scrChatWith(m.tm?'':m.a,()=>rgcText(m.x,m.mn))}</p>`;if(!m.im)return p;
   return `<div class="rgc-xc">${m.x?p:''}${rgcPicHTML(m.im,`data-pic="open" data-box="rgc" data-id="${esc(m.id)}"`,nm)}</div>`;
@@ -1574,17 +1594,21 @@ const ACX_AMB={id:'amb',name:'Ambassadors’ chat',the:'the ambassadors’ chat'
 /* the Council chat (RC_WAC): the seats of the World Assembly Council and staff */
 const ACX_WAC={id:'wac',name:'Council chat',the:'the Council chat',chip:'Council seats and staff'};
 const ACX_SHARED=[ACX_WORLD,ACX_FR,ACX_AMB,ACX_WAC],acxShared=id=>ACX_SHARED.find(R=>R.id===id)||null;
+/* the shared chats this reader may open: an ambassador reads the portal's chats too (18 Dec 2026), all but the Council's,
+   which is its seats' and staff's (firestore.rules, rchat). An ambassador reads here and lifts only their own silences */
+const acxRooms=()=>portalRole()==='amb'?ACX_SHARED.filter(R=>R.id!=='wac'):ACX_SHARED;
+const acxRead=()=>portalRole()==='amb';
 const ACX_SHOW=100,ACX_HOURS=[[1,'1 hour'],[24,'24 hours'],[168,'7 days'],[720,'30 days'],[0,'Until lifted']];
 const ACX={reg:'',last:null,lbusy:false,lerr:'',lseq:0,list:[],ready:false,unsub:null,lsReg:'',err:'',x:'',busy:false,msg:'',mute:null,ask:null,mutes:null,mbusy:false,merr:'',pic:null,picErr:'',
   cx:'',cask:false,cbusy:false,cmsg:''};
 ADM_ICONS['admin-chat']=NAV_SVG('<path d="M4.5 5.8A2.3 2.3 0 0 1 6.8 3.5h10.4a2.3 2.3 0 0 1 2.3 2.3v7.4a2.3 2.3 0 0 1-2.3 2.3h-6.6l-4 3.4c-.5.4-1.1 0-1.1-.5v-2.9a2.3 2.3 0 0 1-1-1.9Z"/><path d="M8.3 8.4h7.4M8.3 11.4h4.6"/>');
 const rgcHours=h=>h===1?'an hour':h===24?'24 hours':h===168?'7 days':h===720?'30 days':h+' hours';
-function acxLine(d){const v=d.data()||{};return {id:d.id,a:String(v.a||''),nm:String(v.nm||'A nation').slice(0,80),rg:typeof v.rg==='string'?v.rg:'',x:String(v.x||'').slice(0,RGC_TEXT),t:Number(v.t)||0,st:v.st==='admin'||v.st==='mod'?v.st:'',tm:v.tm===true,wn:typeof v.wn==='string'?v.wn.slice(0,80):'',sys:v.sys==='found'?'found':v.sys==='all'&&v.tm===true?'all':v.sys==='wac'&&v.tm===true?'wac':v.sys==='ct'&&v.tm===true?'ct':v.sys==='mile'&&v.tm===true?'mile':'',im:rgcImOf(v.im)};}
+function acxLine(d){const v=d.data()||{};return {hd:!!(v.hd&&typeof v.hd==='object'),id:d.id,a:String(v.a||''),nm:String(v.nm||'A nation').slice(0,80),rg:typeof v.rg==='string'?v.rg:'',x:String(v.x||'').slice(0,RGC_TEXT),t:Number(v.t)||0,st:v.st==='admin'||v.st==='mod'?v.st:'',tm:v.tm===true,wn:typeof v.wn==='string'?v.wn.slice(0,80):'',sys:v.sys==='found'?'found':v.sys==='all'&&v.tm===true?'all':v.sys==='wac'&&v.tm===true?'wac':v.sys==='ct'&&v.tm===true?'ct':v.sys==='mile'&&v.tm===true?'mile':'',im:rgcImOf(v.im)};}
 /* the newest line of every region: one small query a region, when the page opens and on Fetch again */
 async function acxRegsLoad(){
   if(!S.db)return;const n=++ACX.lseq;ACX.lbusy=true;ACX.lerr='';
   let last=null,err='';
-  try{const per=await Promise.all(ACX_SHARED.concat(REGIONS).map(R=>S.db.collection('rchat/'+R.id+'/chat').orderBy('t','desc').limit(1).get().then(qs=>[R.id,qs.docs[0]?acxLine(qs.docs[0]):null])));last=Object.fromEntries(per);}
+  try{const per=await Promise.all(acxRooms().concat(REGIONS).map(R=>S.db.collection('rchat/'+R.id+'/chat').orderBy('t','desc').limit(1).get().then(qs=>[R.id,qs.docs[0]?acxLine(qs.docs[0]):null])));last=Object.fromEntries(per);}
   catch(e){err='The region chats could not be fetched. Try again in a moment.';}
   if(n!==ACX.lseq)return;
   if(last&&ACX.lsReg&&ACX.ready)last[ACX.lsReg]=ACX.list.length?ACX.list[ACX.list.length-1]:null;
@@ -1592,8 +1616,10 @@ async function acxRegsLoad(){
 }
 async function acxMutesLoad(){
   if(!S.db)return;ACX.mbusy=true;ACX.merr='';
-  try{const qs=await S.db.collection('rcMute').where('until','>',Date.now()).orderBy('until').limit(200).get();
-    ACX.mutes=qs.docs.map(d=>{const v=d.data()||{};return {uid:d.id,until:Number(v.until)||0,perm:v.perm===true,why:String(v.why||'').slice(0,200),nm:String(v.nm||'').slice(0,80),reg:String(v.reg||''),t:Number(v.t)||0};});}
+  /* an ambassador reads the ambassadors' silences alone (firestore.rules): who silenced whom is a moderator's to read */
+  try{let q=S.db.collection('rcMute');if(portalRole()==='amb')q=q.where('amb','==',true);
+    const qs=await q.where('until','>',Date.now()).orderBy('until').limit(200).get();
+    ACX.mutes=qs.docs.map(d=>{const v=d.data()||{};return {uid:d.id,until:Number(v.until)||0,perm:v.perm===true,why:String(v.why||'').slice(0,200),nm:String(v.nm||'').slice(0,80),reg:String(v.reg||''),t:Number(v.t)||0,amb:v.amb===true,by:String(v.by||'')};});}
   catch(e){ACX.merr='The silenced players could not be fetched. Try again in a moment.';}
   ACX.mbusy=false;if(S.view==='admin-chat')render();
 }
@@ -1614,7 +1640,7 @@ function acxListen(){
 }
 function acxRegsHTML(){
   const L=ACX.last,regs=regionsByAvail().map((R,i)=>[R,i]).sort((a,b)=>(L&&L[b[0].id]?L[b[0].id].t:0)-(L&&L[a[0].id]?L[a[0].id].t:0)||a[1]-b[1]).map(x=>x[0]);
-  return ACX_SHARED.concat(regs).map(R=>{const l=L&&L[R.id],on=ACX.reg===R.id,md=ACX_SHARED.includes(R)?'world':regMode(R.id);
+  return acxRooms().concat(regs).map(R=>{const l=L&&L[R.id],on=ACX.reg===R.id,md=ACX_SHARED.includes(R)?'world':regMode(R.id);
     return `<li><button type="button" class="acx-reg${on?' on':''}" data-act="acx-reg" data-v="${R.id}"${on?' aria-current="true"':''}><span class="acx-rn">${esc(R.name)}${md!=='enabled'?` <span class="chip">${md==='world'?R.chip:md==='coming_soon'?'Coming soon':'Maintenance'}</span>`:''}</span>${l?`<span class="acx-rt">${esc(rel(l.t))}</span>`:''}<span class="acx-rl">${!L?'…':l?`<b>${esc(l.nm)}</b>: ${l.im?'📷 ':''}${esc((l.x||(l.im?'A picture':'')).slice(0,70))}`:'No lines yet'}</span></button></li>`;}).join('');
 }
 function acxLogHTML(){
@@ -1627,10 +1653,10 @@ function acxLogHTML(){
     const k=rgcDay(m.t),d=k!==day?(day=k,`<li class="acx-day" role="separator">${esc(rgcDayWords(m.t))}</li>`):'',staff=m.tm||!!m.st,ask=ACX.ask&&ACX.ask.id===m.id,all=m.sys==='all';
     const pill=m.sys==='found'?' <span class="chip acx-sys">Welcome line</span>':m.sys==='ws3'?' <span class="chip acx-sys acx-cast-chip">System · Willow Street</span>':m.sys==='wac'?' <span class="chip acx-sys acx-cast-chip">System · Council</span>':m.sys==='ct'?' <span class="chip acx-sys acx-cast-chip">System · Certamen</span>':m.sys==='mile'?' <span class="chip acx-sys acx-cast-chip">System · Milestone</span>':all?' <span class="chip acx-sys acx-cast-chip">System · To every region</span>':m.tm?` <span class="staff-pill rgc-pill${m.st==='mod'?' mod':''}" title="${esc(m.wn?'Posted by '+m.wn:'Edictum team')}">${m.st==='mod'?'MOD':m.st==='admin'?'DEV':'TEAM'}</span>${m.wn?` <span class="hint">by ${esc(m.wn)}</span>`:''}`:m.st==='mod'?' '+MOD_PILL:m.st==='admin'?' <span class="staff-pill rgc-pill">Staff</span>':'';
     /* a system message is removed from this region alone or, with its own question, from every region */
-    const acts=ask&&ACX.ask.all?`<button type="button" class="btn danger small" data-act="acx-uncast-yes" data-id="${esc(m.id)}">Remove everywhere</button><button type="button" class="btn ghost small" data-act="acx-ask-no">Keep</button>`
+    const acts=acxRead()?(staff?'':`<button type="button" class="linkish small" data-act="admin-inspect" data-id="${esc(m.a)}">Inspect</button>`):ask&&ACX.ask.all?`<button type="button" class="btn danger small" data-act="acx-uncast-yes" data-id="${esc(m.id)}">Remove everywhere</button><button type="button" class="btn ghost small" data-act="acx-ask-no">Keep</button>`
       :ask?`<button type="button" class="btn danger small" data-act="acx-del-yes" data-id="${esc(m.id)}">Remove it</button><button type="button" class="btn ghost small" data-act="acx-ask-no">Keep</button>`
       :`<button type="button" class="linkish small" data-act="acx-del" data-id="${esc(m.id)}">${all?'Remove here':'Remove'}</button>${all?`<button type="button" class="linkish small" data-act="acx-uncast" data-id="${esc(m.id)}">Remove from every region</button>`:''}${staff?'':`<button type="button" class="linkish small" data-act="acx-mute-ask" data-id="${esc(m.id)}">Silence…</button><button type="button" class="linkish small" data-act="admin-inspect" data-id="${esc(m.a)}">Inspect</button>`}`;
-    return d+`<li class="acx-l${m.tm?' tm':''}" data-id="${esc(m.id)}"><time class="acx-t" datetime="${new Date(m.t).toISOString()}" title="${esc(fmtDate(m.t)+', '+fmtTime(m.t))}">${esc(fmtTime(m.t))}</time><span class="acx-w"><b>${esc(m.nm)}</b>${m.tm?'':chatDelegateBadge(m.a)}${m.rg&&acxShared(ACX.reg)?` <span class="hint acx-rg">${esc(regName(m.rg))}</span>`:''}${pill}${sil.has(m.a)&&!staff?' <span class="chip acx-sil">Silenced</span>':''}</span><span class="acx-x">${esc(m.x)}${m.im?rgcPicHTML(m.im,`data-pic="open" data-box="acx" data-id="${esc(m.id)}"`,m.tm?'Edictum team':m.nm,true):''}${m.gf?gifHTML(m.gf,{small:true,nm:m.nm}):''}</span><span class="acx-b">${acts}</span></li>`;
+    return d+`<li class="acx-l${m.tm?' tm':''}" data-id="${esc(m.id)}"><time class="acx-t" datetime="${new Date(m.t).toISOString()}" title="${esc(fmtDate(m.t)+', '+fmtTime(m.t))}">${esc(fmtTime(m.t))}</time><span class="acx-w"><b>${esc(m.nm)}</b>${m.tm?'':chatDelegateBadge(m.a)}${m.rg&&acxShared(ACX.reg)?` <span class="hint acx-rg">${esc(regName(m.rg))}</span>`:''}${pill}${sil.has(m.a)&&!staff?' <span class="chip acx-sil">Silenced</span>':''}</span><span class="acx-x">${m.hd?'<i class="hint">Held for a moderator (Ambassadors’ notes)</i>':esc(m.x)}${m.im?rgcPicHTML(m.im,`data-pic="open" data-box="acx" data-id="${esc(m.id)}"`,m.tm?'Edictum team':m.nm,true):''}${m.gf?gifHTML(m.gf,{small:true,nm:m.nm}):''}</span><span class="acx-b">${acts}</span></li>`;
   }).join('');
 }
 /* the chat and the region list again, in place */
@@ -1661,7 +1687,10 @@ function acxCastHTML(){
     ${ACX.cmsg?`<p class="err" role="alert">${esc(ACX.cmsg)}</p>`:''}</form></section>`;
 }
 function acxView(){
-  const head=`<p class="eyebrow">Admin portal</p><h1 class="display">Region chats</h1>
+  if(acxRead()){if(!ACX.reg)ACX.reg=REG_BY_ID[REG.id]?REG.id:REGIONS[0].id;if(ACX.reg==='wac')ACX.reg=REGIONS[0].id;}
+  const head=acxRead()?`<p class="eyebrow">Ambassador</p><h1 class="display">Region chats</h1>
+    <p class="lede">Read any region’s chat, and the world, French and ambassadors’ chats, as it happens. Here you read; in a chat itself a line’s menu holds it for a moderator or silences its writer. Below are the players silenced now: lift one you set yourself.</p>`
+  :`<p class="eyebrow">Admin portal</p><h1 class="display">Region chats</h1>
     <p class="lede">Read any region’s chat, or the world chat and the French chat every region shares, as it happens, write in it as the Edictum team or to every region at once, and silence players who break the rules. A silence holds in every region’s chat: the player can still read along, and sees the reason. Removing a line, a message to every region and silencing are kept in the audit log.</p>`;
   if(!S.db)return admShell('admin-chat',head+'<div class="info">The chats need a connection. This page works once the game is connected.</div>');
   if(!ACX.reg)ACX.reg=REG_BY_ID[REG.id]?REG.id:REGIONS[0].id;
@@ -1673,10 +1702,10 @@ function acxView(){
     ${ACX.lerr?`<p class="err">${esc(ACX.lerr)}</p>`:''}<ul class="acx-regs" id="acx-regs">${acxRegsHTML()}</ul></section>`;
   const chat=`<section class="acx-chat" aria-labelledby="acx-ch"><h2 class="h3" id="acx-ch">${R?esc(R.name):'No region chosen'}</h2>
     <ol class="acx-log" id="acx-log" data-stick="acx:${esc(ACX.reg)}">${acxLogHTML()}</ol>${ACX.mute?acxMuteHTML():''}
-    ${R?(()=>{const pk=rgcPicCan(),pb=pk?rgcPicBarHTML(ACX,'acx'):'';return `<form class="acx-f" id="acx-f" novalidate><label class="lbl" for="acx-x">Write to ${esc(R.the||R.name)} as the Edictum team</label><div class="rgc-picbar acx-picbar" id="acx-picbar"${pb?'':' hidden'}>${pb}</div><div class="acx-fr"><textarea class="input" id="acx-x" rows="2" maxlength="${RGC_TEXT}" placeholder="Players see it at once, signed Edictum team.${pk?' Paste or drop a picture to add one.':''}">${esc(ACX.x)}</textarea>${pk?rgcPicPicker('acx'):''}<button class="btn" type="submit" id="acx-go"${ACX.busy?' disabled':''}>${ACX.busy?'Sending…':'Send'}</button></div>${ACX.msg?`<p class="err" role="alert">${esc(ACX.msg)}</p>`:''}</form>`;})():''}</section>`;
+    ${R&&!acxRead()?(()=>{const pk=rgcPicCan(),pb=pk?rgcPicBarHTML(ACX,'acx'):'';return `<form class="acx-f" id="acx-f" novalidate><label class="lbl" for="acx-x">Write to ${esc(R.the||R.name)} as the Edictum team</label><div class="rgc-picbar acx-picbar" id="acx-picbar"${pb?'':' hidden'}>${pb}</div><div class="acx-fr"><textarea class="input" id="acx-x" rows="2" maxlength="${RGC_TEXT}" placeholder="Players see it at once, signed Edictum team.${pk?' Paste or drop a picture to add one.':''}">${esc(ACX.x)}</textarea>${pk?rgcPicPicker('acx'):''}<button class="btn" type="submit" id="acx-go"${ACX.busy?' disabled':''}>${ACX.busy?'Sending…':'Send'}</button></div>${ACX.msg?`<p class="err" role="alert">${esc(ACX.msg)}</p>`:''}</form>`;})():''}</section>`;
   const M=ACX.mutes,mutes=`<h2 class="h3 acx-mh">Silenced players</h2>${ACX.merr?`<p class="err">${esc(ACX.merr)}</p>`:!M?'<p class="hint">Fetching them…</p>':!M.length?'<p class="hint">Nobody is silenced.</p>'
-    :`<div class="tbl-wrap"><table class="tbl acx-mt"><thead><tr><th>Nation</th><th>Region</th><th>Until</th><th>Reason</th><th>Since</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${M.map(x=>`<tr data-uid="${esc(x.uid)}"><td>${esc(x.nm||'A nation')}</td><td>${esc(x.reg?regName(x.reg):'—')}</td><td>${x.perm?'Until lifted':esc(fmtDate(x.until)+', '+fmtTime(x.until))}</td><td>${esc(x.why||'—')}</td><td>${esc(rel(x.t))}</td><td class="acx-mb"><button type="button" class="btn ghost small" data-act="acx-lift" data-id="${esc(x.uid)}">Lift</button><button type="button" class="linkish small" data-act="admin-inspect" data-id="${esc(x.uid)}">Inspect</button></td></tr>`).join('')}</tbody></table></div>`}`;
-  return admShell('admin-chat',head+`<div class="acx">${regs}${chat}</div>`+(S.isOwner&&!modPreview()?acxCastHTML()+gifAdminHTML():'')+mutes);
+    :`<div class="tbl-wrap"><table class="tbl acx-mt"><thead><tr><th>Nation</th><th>Region</th><th>Until</th><th>Reason</th><th>Since</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${M.map(x=>`<tr data-uid="${esc(x.uid)}"><td>${esc(x.nm||'A nation')}</td><td>${esc(x.reg?regName(x.reg):'—')}</td><td>${x.perm?'Until lifted':esc(fmtDate(x.until)+', '+fmtTime(x.until))}</td><td>${esc(x.why||'—')}</td><td>${esc(rel(x.t))}</td><td class="acx-mb">${!acxRead()||x.amb&&x.by===myId()?`<button type="button" class="btn ghost small" data-act="acx-lift" data-id="${esc(x.uid)}">Lift</button>`:''}<button type="button" class="linkish small" data-act="admin-inspect" data-id="${esc(x.uid)}">Inspect</button></td></tr>`).join('')}</tbody></table></div>`}`;
+  return admShell('admin-chat',head+`<div class="acx">${regs}${chat}</div>`+(portalRole()==='admin'?acxCastHTML()+gifAdminHTML():'')+mutes);
 }
 document.addEventListener('click',async e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!portalOk('admin-chat'))return;const a=el.dataset.act,id=el.dataset.id||'';
@@ -1760,6 +1789,8 @@ function agnNow(r){
   return '<span class="hint">Can be restored</span>';
 }
 function agnAct(r){
+  /* moderators and ambassadors read the list, to reach out; restoring is an admin's (18 Dec 2026) */
+  if(portalRole()!=='admin')return '';
   if(r.restoredAt||r.account==='deleted'||r.now||!r.copy)return '';
   if(AGN.ask!==r.id)return `<button type="button" class="btn ghost small" data-act="agn-ask" data-id="${esc(r.id)}">Restore…</button>`;
   return `<div class="adm-ask agn-ask"><label class="admh-lbl" for="agn-why">Why, for the audit log</label>
@@ -1784,9 +1815,10 @@ function agnView(){
   return admShell('admin-gone',head+body);
 }
 document.addEventListener('click',async e=>{
-  const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!S.isOwner)return;const a=el.dataset.act,id=el.dataset.id||'';
+  const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!portalOk('admin-gone'))return;const a=el.dataset.act,id=el.dataset.id||'';
   if(!/^agn-/.test(a))return;
   if(a==='agn-reload'){agnLoad();return;}
+  if(portalRole()!=='admin')return;
   if(a==='agn-ask'){AGN.ask=id;AGN.why='';AGN.fail='';render();const f=document.getElementById('agn-why');if(f)f.focus();return;}
   if(a==='agn-no'){const k=AGN.ask;AGN.ask='';AGN.fail='';render();const b=k&&document.querySelector(`[data-act="agn-ask"][data-id="${CSS.escape(k)}"]`);if(b)b.focus({preventScroll:true});return;}
   if(a==='agn-yes'&&!AGN.run){
@@ -1798,7 +1830,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='agn-why')AGN.why=e.target.value.slice(0,300);});
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='agn-why'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();const b=document.querySelector('[data-act="agn-yes"]');if(b&&!b.disabled)b.click();}});
 ADM_VIEWS.push('admin-gone');
-shell=(f=>function(){if(S.view==='admin-gone'&&S.isOwner)return agnView();return f.apply(this,arguments);})(shell);
+shell=(f=>function(){if(S.view==='admin-gone'&&portalOk('admin-gone'))return agnView();return f.apply(this,arguments);})(shell);
 go=(f=>function(v){if(v==='admin-gone'&&S.view!=='admin-gone')Object.assign(AGN,{d:null,err:'',ask:'',why:'',fail:''});return f.apply(this,arguments);})(go);
 
 /* ── Admin › Letter statistics (functions/letter-stats.js, op letterStats) ──
