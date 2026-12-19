@@ -454,6 +454,9 @@ const ptCuts=(list,w,o)=>list.map(a=>ptTp(a[0],a[1],a[2],a[3],a[4],a[5],a[6]||w,
 const ptCut=(list,w,op,o)=>`<path class="f" d="${ptCuts(list,w,o)}"${op?` fill-opacity="${op}"`:''}/>`;
 const PT_RT={root:1};
 const PT_BUSTS=new Map();
+/* the pieces drawn in a lazy page (game/lazy/ptmore.js, 19 December 2026): ptBust calls it at each layer (h the hair,
+   e the facial hair, d the dress, x the details, w the headwear) with what it knows of the bust, once it has arrived */
+let ptHook=null;
 /* a stretch of cvSmooth's outline, from point i0 to point i1 (going round), drawn exactly as the whole outline draws it */
 function ptSeg(P,i0,i1){const n=P.length,q=i=>P[((i%n)+n)%n];let s='';
   for(let i=i0,k=0;((i%n)+n)%n!==i1&&k<n;i++,k++){const a=q(i-1),b=q(i),c=q(i+1),e=q(i+2);
@@ -533,10 +536,12 @@ function ptBust(seed,look,old){
   /* the chignon: a bun at the nape */
   const chig=hair===24?(()=>{const x=32.6+bk*.8,y=51.4;return `M${cvF(x-4.6)} ${y}A4.6 4 0 1 1 ${cvF(x+4.6)} ${y}A4.6 4 0 1 1 ${cvF(x-4.6)} ${y}Z`;})():'';
   if(chig)d+=chig;
+  if(NH&&NH.add)d+=NH.add;
   const hl=ch===2?[[60,31.2],[57.2,34],[55.2,38.6],[54.2,44],[53.2,50],[51,56.2],[46.6,63],[40.6,68.6],[34.6,71.2]]:[[60,31.2],[57.4,33.6],[55.4,37.6],[54.6,43.4],[52.8,42.4],[50.2,40.2],[47.2,40.4],[45.6,43.6],[45.2,49],[43.4,54.8],[40.8,59.8]];
   const hp=NH?NH.hp:ch===4?[[36.2+bk,38.6],[33.4+bk,45],[35.6+bk,55],[39,61],[40.8,57.4],[39.2,50],[38.8,43.4]]:[...(ch===2?[[30.8,72],[30.6,64.5],[31.4,55.5],[32.6+bk*.6,45.5]]:[[38.8,61],[35.6+bk,55],[33.4+bk,45]]),...crown,...hl];
-  let h=cvSmooth(hp);if(hair===1)h+=bun;if(chig)h+=chig;
+  let h=cvSmooth(hp);if(hair===1)h+=bun;if(chig)h+=chig;if(NH&&NH.add)h+=NH.add;
   const wig=hair===6,grey=!!old||wig,HR=grey?ptG:ptK,lay=[ptK(d)],earOn=NH?!NH.cover:ch!==2&&!wig;
+  const px=ptHook?{lay,L,bk,nk,hair,D,H,X,E,SK,grey,HR,PP,crown,back,d,h,earOn,nose,chin,brow,tipY}:null;
   if(SK){
     /* a skin colour: the bust in the skin, outlined in the ink; the face's features in the skin's darker tone; then
        the clothes (the outline below the neckline, drawn exactly as the bust draws it) and the hair in the ink */
@@ -642,6 +647,7 @@ function ptBust(seed,look,old){
       if(i<Q.length-1){const q=Q[i+1],t=(i+.5)/(Q.length-1),mx=(p.x+q.x)/2,my=(p.y+q.y)/2,hh=1.6+4.2*Math.pow(Math.sin(Math.PI*t),.6),tx=mx+nx*hh-p.tx*1.4,ty=my+ny*hh-p.ty*1.4;
         sp+=`L${ptR2(tx)} ${ptR2(ty)}`;cuts.push([mx-nx*.6,my-ny*.6,mx+nx*hh*.5-p.tx*.5,my+ny*hh*.5-p.ty*.5,tx,ty]);}});
     lay.push(HR(sp+'L'+inn.slice().reverse().join('L')+'Z'),ptCut(cuts,.3,.6,PT_RT),ptL('M'+inn.join('L'),.3,.4));}
+  if(px)ptHook('h',px);
   /* facial hair: a shaped mass with a lobed edge, and tapered strands cut into it */
   const mous='M60.6 48.2C62.4 47 65.6 46.9 67.4 48.4C68.2 49.6 67.8 51.2 66.8 52.2C65.8 51 64.2 50.6 62.4 50.8C61.4 50.6 60.8 49.6 60.6 48.2Z';
   if(E===1)lay.push(HR('M52 40C53 44.4 55.6 48.4 59.4 50.2L61.4 51.2C62.8 51.8 64.2 52 65.2 52.6C66.8 53.4 67.6 55.4 67.2 57.4C67.8 59 67.4 61 66.2 62.2C66.2 64 64.6 65.8 62.6 66.4C61.2 67.8 59 68.2 57.6 67.4C56.4 66.6 55.8 65.2 55.6 63.8C53.6 62.4 52 59.6 51.4 56.4C50.8 53 50.8 49.6 51 46.4C51.2 44 51.4 42 52 40Z'),
@@ -667,6 +673,7 @@ function ptBust(seed,look,old){
   if(E===1)lay.push(ptCut([[61.6,51.5,63.6,51.7,65.9,52.5]],.26,.85));
   if(E===4||E===7)lay.push(HR('M61 48C63.4 47.5 65.6 47.9 66.4 48.9C67.8 48.5 69 47.2 69.3 45.2C70.3 47.2 69.8 49.6 67.9 50.6C66.4 51.3 64.6 50.9 63 50.5Z'),
     ptCut([[62.4,48.3,63.4,49.3,63.9,50.3],[64.6,48.3,65.5,49.2,66.2,49.8]],.28,0,PT_RT),ptCut([[67.4,49.7,69,48.8,69.3,46.4]],.16,.8),ptCut([[61.2,48.1,63.4,47.5,65.6,47.9]],.2,.5));
+  if(px)ptHook('e',px);
   /* dress: the three collars the name draws (with the engraved contours on the shoulders), then the rest */
   const contours=ptL('M18 87Q30 78.5 44 77.6M17 92Q31 83 46 82.4M19 97Q33 88.2 49 87.6',.55,.2);
   if(D===0||D===8||D===9)lay.push('<path class="f" d="M56.6 65.6L61.6 72.2 58 73.6 54.8 67Z"/>',ptL('M58.4 73.8Q62.6 79 64 86',.9));
@@ -805,6 +812,7 @@ function ptBust(seed,look,old){
       for(let i=0;i<=N;i++){const t=i/N*Math.PI,ct=Math.cos(t),st=Math.sin(t),x=cx+rx*ct*Math.cos(rot)-ry*st*Math.sin(rot),y=cy+rx*ct*Math.sin(rot)+ry*st*Math.cos(rot);
         if(!inB(x,y,r*.7))continue;if(dk)b+=ptC(x,y,r);else a+=ptC(x,y,r);}}
     lay.push(`<path class="F" d="${a}"/>`,ptN(a,.28,SK?.75:.45),ptK(b),ptN(b,.25,.6));}
+  if(px)ptHook('d',px);
   /* the long beard, over the dress, its moustache with it */
   if(E===8)lay.push(HR('M52 40C53 44.4 55.6 48.4 59.4 50.2L61.4 51.2C62.8 51.8 64.2 52 65.2 52.6C66.8 53.4 67.6 55.4 67.2 57.4C67.8 59.4 67.6 61.4 67 63.6C67.6 66.8 66.8 70.2 65.4 73.2C64.6 76.6 62.8 79.8 60 82.2C58.6 79.4 57.2 76.6 55.4 74.2C53.6 71.4 52.6 68 52 64.6C51 61 50.8 57 51 53C51 48.6 51.2 44 52 40Z'),
     ptCut([[52.7,43.4,52.3,48.8,53.6,54.6],[55,48.2,54.4,56,56.4,64],[57.8,51.2,56.8,60,58.6,70],[60.9,53.2,59.8,62,60.8,74],[63.5,54.6,63.4,63,62.6,72.6],[65.5,56.2,66.2,62,64.4,69,.36]],.46,0,PT_RT),
@@ -862,6 +870,7 @@ function ptBust(seed,look,old){
     lay.push(`<path class="F" d="${rb}"/>`,ptN(st,.42,.85),ptN(rb,.24,SK?.85:.5));}
   if(X===18){let fk='';for(const [x,y,r] of [[57.4,44.6,.34],[58.6,45.8,.3],[59.8,44.4,.32],[60.6,46.2,.28],[57.8,46.8,.26],[59.2,47.4,.3],[61.6,45,.26],[62.6,43.4,.28],[63.4,44.6,.26],[56.6,45.6,.24],[61,47.8,.24],[58.2,43.4,.22]])fk+=ptC(x,y,r);
     lay.push(SK?`<path d="${fk}" fill="${SK[1]}" fill-opacity=".6"/>`:`<path class="f" d="${fk}" fill-opacity=".7"/>`);}
+  if(px)ptHook('x',px);
   /* headwear, over everything */
   const hat=(sil,lines)=>lay.push(ptK(sil),...lines);
   if(H===1){
@@ -1006,6 +1015,7 @@ function ptBust(seed,look,old){
       [ptCut([[36,40.6,39.6,24,52,8.4],[40.4,38.6,46,22,58.6,7.2],[45.4,36.6,52.4,22,63.2,11.4],[50.4,35.4,57.4,24.6,66.4,17]],.55,.7),ptCut([[35,34,38.6,22.6,47,13]],.4,.5),
        ptL('M55 5.4C60.6 4.6 64.4 7.4 64 11.6M64 11.6C67.8 12.2 69.4 15.6 67.6 18.8',.45,.85),ptL('M33.2 44C40 42 45.6 38.6 50.4 36C54.4 34 58.6 32.4 63 31.6',.8,.95)]);
   }
+  if(px)ptHook('w',px);
   const o={lay:lay.join(''),s:PT_HAT_S[H]||1,f:L.f===1?1:0,d,h,list:lay};
   if(PT_BUSTS.size>600)PT_BUSTS.clear();
   PT_BUSTS.set(key,o);return o;
