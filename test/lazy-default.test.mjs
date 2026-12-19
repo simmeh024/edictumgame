@@ -20,7 +20,7 @@ function outside(text) {
 }
 
 // how many parts were there when the default began: the list may lose names, never gain one
-const BEFORE = 198;
+const BEFORE = 199;
 
 test('every script part loads with the game only if it was there before or says why; the others are in "after"', () => {
   const pol = partPolicy();

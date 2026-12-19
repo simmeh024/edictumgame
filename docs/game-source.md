@@ -88,6 +88,9 @@ reached its ceiling, and the page itself on 19 December, about 3 KB more; the mo
 the admin portal's Diplomatic relations (`game/lazy/faadmin.js`) and Online players (`game/lazy/onlineadmin.js`)
 pages, 19 December, about 8.4 KB brotli out of game.js together after the staff roles had used up the room (the game
 keeps the Diplomatic relations state and menu count, and the Doing column's report every player's tab sends).
+`game/lazy/citynames.js` (19 December 2026) holds the city name lists, in the flavour of each region and type of state:
+the game fetches it the first time a player is offered a name for a new city, and the old roots and endings stand in
+until it has arrived (`game/parts/js/2026-12-19-city-names.js`).
 `game/lazy/cabattle.js` is the battle formula (#788),
 written from the referee's own `functions/ca-battle.js` by `node tools/ca-battle-lazy.mjs`: never edit it by hand
 (docs/ca-battle.md).
