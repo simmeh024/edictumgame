@@ -6,8 +6,11 @@
 
 The game is one HTML fragment: head material (title and styles), then the app div and one script.
 This script turns it into a small page plus long-cached files, without changing the game's source:
-  - the game's code as /assets/game.<hash>.js, with static fiction cached separately in
-    /assets/content.<hash>.js so code-only updates do not download all the stories again;
+  - the game's code as /assets/game.<hash>.js, with static fiction cached separately so code-only updates do not
+    download all the stories again (scripts/split-content.mjs): the regions' and computer nations' long texts in
+    /assets/texts.<hash>.js, before the game; the edicts' text in /assets/content.<hash>.js, which the game loads once it
+    is running; and each story's letters in /assets/story-<ws|mc|xm>.<hash>.js, loaded when one is first shown
+    (game/parts/js/0005-late-texts.js);
     and its styles with src/shim.css and the
     fonts' @font-face rules, minified, as /assets/app.<hash>.css. The names change whenever the
     content does, so Hosting lets browsers keep them for a year (firebase.json) and a returning
@@ -226,7 +229,7 @@ def with_csp(page):
 EARLY_MS = 600
 
 
-def game_loader(scripts, wait_from=None):
+def game_loader(scripts, wait_from=None, late=None):
     """An inline script that loads the game's scripts after the front page has painted: at the first frame it
     starts their downloads (preload), and once the fonts are in (at most 1.5 s) and one more frame is painted it
     adds them, in order (async=false). Compiling the game blocks the page for seconds on a phone, so the front
@@ -245,13 +248,16 @@ def game_loader(scripts, wait_from=None):
     first paint, since it reads the saved nation. The addresses of them all are window.__edictum.mapUrls, by which the
     front page's region browser fetches another region's map when it shows it (hmGeoOf).
 
+    late, the text files the game loads itself once it runs ({'main': content, 'ws'/'mc'/'xm': a story's}), as
+    window.__edictum.lateUrls (game/parts/js/0005-late-texts.js).
+
     wait_from, the game's own script: it and those after it are added once the stub's early reads are done
     (window.__edictum.early: the kept rivers and computer nations' laws from IndexedDB, the last visit's typefaces), or
     after EARLY_MS, while the ones before it (Firebase, the map, the story text) are added at once. A returning player's
     scripts all come from the browser's cache, so without the wait the game ran before those reads were in, made its
     rivers again and laid its first page out again as the faces came."""
     # the list stays a plain "var L=[[…]]," (test/startup-e2e.mjs reads it there); the filters come after it
-    return ('(function(){var L=%s,W=%s,d=document,E=window.__edictum,U={},P,R;L.forEach(function(x){if(x[2]==="@map")'
+    return ('(function(){var L=%s,W=%s,d=document,E=window.__edictum,U={},P,R;E.lateUrls=%s;L.forEach(function(x){if(x[2]==="@map")'
             'U[x[0].split("/maps-")[1].split(".")[0]]=x[0]});E.mapUrls=U;function ok(r){return !!U[r]||r==="forbidden"}'
             'function ss(k){try{return sessionStorage.getItem(k)}catch(e){return null}}'
             'function reg(){var o=ss("edictum.observe"),p=ss("edictum.pview"),h="meridian",l,n,r,m;'
@@ -277,7 +283,8 @@ def game_loader(scripts, wait_from=None):
             'if(d.hidden||!window.requestAnimationFrame)go();else{frame(pre);'
             'var f=d.fonts&&d.fonts.ready?Promise.race([d.fonts.ready,new Promise(function(r){setTimeout(r,1500)})]):Promise.resolve();'
             'f.then(function(){frame(go)});setTimeout(go,3000);window.addEventListener("load",go)}})();'
-            % (json.dumps([[x[0], bool(x[1])] + list(x[2:]) for x in scripts]), json.dumps(wait_from), EARLY_MS))
+            % (json.dumps([[x[0], bool(x[1])] + list(x[2:]) for x in scripts]), json.dumps(wait_from),
+               json.dumps(late or {}, sort_keys=True, separators=(',', ':')), EARLY_MS))
 
 
 def font_preloader(urls):
@@ -517,9 +524,11 @@ def perf_js(minify):
 
 
 def split_content(script):
-    """Acorn extracts only literal text in static catalogs, leaving their closures in the game."""
+    """Acorn extracts only literal text in static catalogs, leaving their closures in the game: {code, content (the core
+    texts, before the game), late ({group: a file's script}, loaded by the game itself)}. LATE_AUDIT=1 lists every
+    top-level binding as a place a placeholder may have been copied to (a test build: see 0005-late-texts.js)."""
     try:
-        r = subprocess.run(['node', os.path.join(ROOT, 'scripts', 'split-content.mjs')],
+        r = subprocess.run(['node', os.path.join(ROOT, 'scripts', 'split-content.mjs')] + (['--audit'] if os.environ.get('LATE_AUDIT') == '1' else []),
                            input=script.encode('utf-8'), capture_output=True, cwd=ROOT)
     except FileNotFoundError:
         fail('Node.js is needed to split the game content. Run npm ci first.')
@@ -706,9 +715,16 @@ def main():
             script = (script[:m.start()] + "const %s=typeof window!=='undefined'&&window.__edictum&&window.__edictum.%s||{d:{},p:[]};" % (mark, lang) +
                       script[m.end():])
     content_url = None
+    late_urls = {}
     if minify:
         parts = split_content(script)
-        content_url = hashed(out, 'content', 'js', esbuild(parts['content'], 'js', True))
+        # the core texts (regions, computer nations) before the game; the edicts' text (content) and each story's letters
+        # (story-<id>) after it, loaded by the game (0005-late-texts.js)
+        content_url = hashed(out, 'texts', 'js', esbuild(parts['content'], 'js', True))
+        for g, js in sorted(parts['late'].items()):
+            if not re.match(r'^[a-z]+$', g):
+                fail('a text group the files cannot carry: %r' % g)
+            late_urls[g] = hashed(out, 'content' if g == 'main' else 'story-' + g, 'js', esbuild(js, 'js', True))
         js_url = hashed(out, 'game', 'js', esbuild(parts['code'], 'js', True))
     else:
         # A debug build keeps the original, unsplit source easy to inspect.
@@ -798,7 +814,7 @@ def main():
         '<script>\n%s\n</script>' % game_loader([(fb_url, False)] + [(u, False, '@map') for u in map_urls.values()] + [(reach_url, False, '@reach')] +
                                                 ([(content_url, True)] if content_url else []) +
                                                 [(u, False, lang) for lang, u in lang_urls.items()] +
-                                                [(js_url, True), (shim_url, False)], wait_from=js_url),
+                                                [(js_url, True), (shim_url, False)], wait_from=js_url, late=late_urls),
         '</body>',
         '</html>',
         '',
@@ -815,7 +831,8 @@ def main():
     # last time (the same name without its hash), as it does fr.js. It changes with every build, so each deploy
     # installs it anew.
     write(os.path.join(out, 'push-sw.js'), service_worker(out, build, sw_cache,
-          [fb_url] + ([content_url] if content_url else []) + [js_url, shim_url, css_url] + preload))
+          [fb_url] + ([content_url] if content_url else []) + ([late_urls['main']] if 'main' in late_urls else []) +
+          [js_url, shim_url, css_url] + preload))
     write(os.path.join(out, '404.html'), with_csp(NOT_FOUND))
     size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(out) for f in fs)
     kb = lambda url: '%d KB, %d KB gzipped' % (os.path.getsize(os.path.join(out, url.lstrip('/'))) // 1024,
@@ -824,7 +841,9 @@ def main():
         os.path.relpath(out, ROOT), len(page.encode('utf-8')) // 1024, kb(js_url), kb(css_url), ver, kb(fb_url), size / 1e6,
         '' if site else '; no --site-url, so Open Graph links are relative'))
     if content_url:
-        print('build.py: independently cached story text: %s (%s); code-only updates reuse it' % (content_url, kb(content_url)))
+        print('build.py: independently cached text before play (regions, computer nations): %s (%s)' % (content_url, kb(content_url)))
+    for g, u in sorted(late_urls.items()):
+        print('build.py: text the game loads once it runs (%s): %s (%s)' % ('the edicts' if g == 'main' else 'story ' + g, u, kb(u)))
     for lang, u in lang_urls.items():
         name = {'fr': 'French', 'es': 'Spanish'}[lang]
         print('build.py: %s for the everyday screens, loaded only in %s: %s (%s)' % (name, name, u, kb(u)))
