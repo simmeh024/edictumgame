@@ -206,11 +206,13 @@ test('every room has its picture, its light and its places for the flags, the ar
     for (const fx of ['beams', 'dusk_beams', 'night', 'glow', 'dusk']) assert.ok(existsSync(new URL(`../src/office/fx_${k}_${fx}.svg`, import.meta.url)), `fx_${k}_${fx}.svg`);
   }
   const core = JSON.parse(readFileSync(new URL('../src/office/leader-core.json', import.meta.url), 'utf8'));
-  for (const k of ['s', 'w', 'x']) assert.ok(Array.isArray(core[k]) && core[k].length, `the leader's ${k}`);
-  for (const hc of ['dark', 'early', 'grey']) assert.equal(core.h[hc].length, 26, `hair in ${hc}`);
+  /* every portrait piece up to the ten more of 19 December 2026 (scripts/office-leader-pieces.mjs, test/portrait-ten.test.mjs) */
+  assert.deepEqual([core.s.length, core.w.length, core.x.length], [19, 41, 31], 'the leader\'s skin, headwear and details');
+  for (const hc of ['dark', 'early', 'grey']) { assert.equal(core.h[hc].length, 36, `hair in ${hc}`); assert.equal(core.e[hc].length, 20, `facial hair in ${hc}`); }
+  assert.equal(Object.keys(K('OFC_INKS')).length, 20, 'twenty inks');
   for (const ink of Object.keys(K('OFC_INKS'))) {
     const j = JSON.parse(readFileSync(new URL(`../src/office/leader-${ink}.json`, import.meta.url), 'utf8'));
-    assert.equal(j.d.length, 26, `the dress in ${ink}`);
+    assert.equal(j.d.length, 36, `the dress in ${ink}`);
   }
   assert.match(build, /os\.path\.join\(SRC, 'office'\)/, 'the build serves /office/');
 });

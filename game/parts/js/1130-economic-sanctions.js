@@ -369,7 +369,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CUN=()=>({C
    day, dusk and night. The pictures are drawn once (/office/<room>.webp, the light in /office/fx_<room>_*.svg); the
    nation's own flags and arms and its leader, drawn from above out of the portrait editor's pieces (/office/leader-*.json),
    are laid over them in a picture made here (ofcOv). Vetoed, the edict comes back three days later. */
-const OFC_ID='ofc-seat',OFC_MIN=10,OFC_V='2',OFC_DIR='/office/';
+const OFC_ID='ofc-seat',OFC_MIN=10,OFC_V='3',OFC_DIR='/office/';
 /* [name, what the player goes into, what it is] */
 const OFC_ROOMS={
   oval:['Oval Office','office','An oval room with a partners desk, the flags either side of it and the rose garden through the windows: the room every republic is run from.'],
@@ -486,8 +486,10 @@ const OFC_DEFS='<filter id="osh" x="-60%" y="-60%" width="220%" height="220%" co
   +'<linearGradient id="ofold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000000" stop-opacity="0.16"/><stop offset="0.18" stop-color="#ffffff" stop-opacity="0.14"/><stop offset="0.36" stop-color="#000000" stop-opacity="0.14"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0.1"/><stop offset="0.75" stop-color="#000000" stop-opacity="0.16"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.08"/></linearGradient>'
   +'<radialGradient id="omk" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffe9a0" stop-opacity="0.55"/><stop offset="0.7" stop-color="#ffe9a0" stop-opacity="0.15"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient>'
   +'<radialGradient id="ofp" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#f6dc84"/><stop offset="1" stop-color="#7d5f12"/></radialGradient>';
-/* the leader's clothes in the portrait's ink (PT_INKS): one file of pieces for each, beside one for the rest */
-const OFC_INKS={gold:'#2b4a85',claret:'#8a2d3b',navy:'#24396b',forest:'#2f6b4a',violet:'#5b3f8e',slate:'#46505c',copper:'#9a4e22',jade:'#2e7d6b',tyrian:'#6e2350',holo:'#3c7fa8'};
+/* the leader's clothes in the portrait's ink (PT_INKS): one file of pieces for each, beside one for the rest; the ten
+   inks of 19 December 2026 last (their files and the pieces of that day: scripts/office-leader-pieces.mjs) */
+const OFC_INKS={gold:'#2b4a85',claret:'#8a2d3b',navy:'#24396b',forest:'#2f6b4a',violet:'#5b3f8e',slate:'#46505c',copper:'#9a4e22',jade:'#2e7d6b',tyrian:'#6e2350',holo:'#3c7fa8',
+  vermilion:'#b0381f',rose:'#a63862',saffron:'#9f5f08',olive:'#5d681a',turquoise:'#0d708c',cobalt:'#2450b0',indigo:'#3a2f8c',sepia:'#6a4527',irongall:'#2d2834',silver:'#67717c'};
 const OFC_LD={core:null,ink:{},wait:{},fail:{}};
 const OFC_BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 function ofcGet(k){
@@ -507,7 +509,7 @@ function ofcInk(n){
 function ofcLook(n){
   let P={};try{P=ptLead(n)||{};}catch(e){}
   const L=P.look||{},B=ptBase(P.seed||'leader'),g=L.g|0,num=(v,d,m)=>Number.isInteger(v)&&v>=0&&v<m?v:d;
-  return {s:num(L.s,0,9),h:num(L.h,B.hair,26),e:num(L.e,0,10),w:num(L.w,0,26),d:num(L.d,B.col,26),x:num(L.x,0,19),hc:g===1?'early':g===2?'grey':g===3?'dark':P.old?'grey':'dark',ink:ofcInk(n)};
+  return {s:num(L.s,0,19),h:num(L.h,B.hair,36),e:num(L.e,0,20),w:num(L.w,0,41),d:num(L.d,B.col,36),x:num(L.x,0,31),hc:g===1?'early':g===2?'grey':g===3?'dark':P.old?'grey':'dark',ink:ofcInk(n)};
 }
 const OFC_RING='<circle r="40" fill="url(#omk)"/><circle r="37" fill="none" stroke="#e2b13c" stroke-width="2.2" stroke-dasharray="14 6"/>';
 /* the leader from above, around the middle of the chair: clothes, skin, eyes, hair, what is worn on the head and extras */
