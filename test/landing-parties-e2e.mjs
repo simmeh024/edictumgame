@@ -122,6 +122,10 @@ check('the referee takes the landing; A\'s boats sail, 12 to 24 hours away', !!v
 check('B sees it coming', await until(() => B.evaluate(P0 => eval(P0).threats(Date.now()).length === 1, P), 30000));
 await nav(B, 'map');
 check('on B\'s map panel, with beach defences to buy', await until(() => B.evaluate(() => /A landing is coming/.test((document.querySelector('.lnd-threat') || {}).textContent || '') && !!document.querySelector('[data-act="lnd-dig"][data-lv="1"]')), 10000));
+/* once, in the map room's dock: the minified build renamed lndThreatCard, so the dock's lookup of the panel's own copy
+   found nothing and the alert showed twice, in the dock and under This hex (test/hook-lookups.mjs) */
+const lndWhere = () => B.evaluate(() => [...document.querySelectorAll('#map-panel .lnd-threat')].map(e => e.closest('.mpr-dock') ? 'dock' : 'panel'));
+check('the alert shows once, in the map room\'s dock', await until(async () => (await lndWhere()).join() === 'dock', 10000), await lndWhere());
 await B.screenshot({ path: OUT + '/landing-threat.png' }).catch(() => {});
 await B.evaluate(id => { const n = G.clone(G.S.nation); n.stock = { food: 900, timber: 900, iron: 900, oil: 900, goods: 900 }; n.stockAt = Date.now(); n._stockSet = true; G.commit(n); }, v2.id);
 await B.evaluate(id => document.querySelector(`[data-act="lnd-dig"][data-id="${id}"][data-lv="1"]`).click(), v2.id);

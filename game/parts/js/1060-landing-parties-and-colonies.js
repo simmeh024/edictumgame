@@ -778,7 +778,11 @@ function lndPanelHTML(T){
   return h+'</section>';
 }
 MAP_PANEL_TOP.push(()=>{if(S.mpMode!=='land'||!S.nation||cellOf(S.nation.loc)<0)return '';try{return lndPanelHTML(territory());}catch(e){return '';}});
-MAP_PANEL_TOP.push(()=>{if(!S.nation)return '';try{const now=Date.now();return lndThreats(now).map(t=>lndThreatCard(t,now)).join('');}catch(e){return '';}});
+/* the landing alerts at the top of the map panel. A named function, so a later part can find this hook by reference
+   (MAP_PANEL_TOP.indexOf(lndThreatTop)): the live build minifies the game and renames its functions, so a search of a
+   hook's code for a name finds nothing there (the map room's dock, 1080) */
+function lndThreatTop(){if(!S.nation)return '';try{const now=Date.now();return lndThreats(now).map(t=>lndThreatCard(t,now)).join('');}catch(e){return '';}}
+MAP_PANEL_TOP.push(lndThreatTop);
 /* a colony's hex, clicked on the map: what it is */
 MAP_PANEL.push(ctx=>{
   if(ctx.cell==null)return '';try{const T=territory(),o=T.owner[ctx.cell];if(o<0)return '';const x=T.list[o];if(!lndCols(x.n).length)return '';
