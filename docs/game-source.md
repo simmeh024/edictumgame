@@ -37,6 +37,22 @@ Joined in that order, with nothing added between them. `game/source.mjs` (`gameS
     the outermost, so a new hook of one of them goes in a numbered part before 0960.
   - Its styles come after all the existing rules.
   - Two branches adding two new files never conflict.
+  - **It is lazy by default** (since 19 December 2026, when `game.js` stood at 2,905 of its 3,000 KB and grew by about
+    30 KB a day). A script part that is not on `game/eager-parts.txt`, the list of the parts from before, is in the
+    lazy section `after`: what nothing at start-up uses leaves `game.js` for a file every page
+    fetches as soon as the game runs. You need do nothing: what the rest of the game uses (a page you register in
+    `VIEWS_EXT`, a hook you wrap, a list you add to, a probe for the browser tests) stays in the game with all it
+    needs, and the part's own functions, constants and listeners move. Mark a page function `/*@lazy-view*/` to move
+    it too: until the file is in (a moment after the first page), it shows "Loading…".
+  - **To keep a part with the game**, say why on its first line: `/*@eager: the first page draws it*/`. Opt out when
+    the part must act before the file arrives: a listener for something the first page shows (a pop-up at start-up, a
+    button a player may press at once), an interval that must not miss its first round, or a listener that must run
+    before an older one on the same event (a moved listener is added later, so it runs after the game's own). A
+    marker without a reason fails the build. Its styles are not affected: a part's stylesheet always stays in
+    `app.css`.
+  - Never add a name to `game/eager-parts.txt`; take one off to move an older part into the section.
+    `test/lazy-default.test.mjs` fails when the list grows or names a part that is gone, or when an `@eager` marker
+    has no reason.
 - **New code that must run earlier:** give it a number between two parts, such as `0425-…` between `0420-…` and
   `0430-…`.
 - **A new function needs a name of its own.** Every part shares the game's one function, so a second
@@ -137,7 +153,8 @@ and, in a part's styles, `/*@lazy staff*/ … /*@lazy-end*/` around rules only t
   that, as the game starts, touches only the section's own names (`DK_VIEWS.splice(…)`, `bgaView=(f=>…)(bgaView)`).
 - **What stays**: anything the rest of the game uses, with everything it needs, so a section marked too widely costs only
   bytes; and any statement that does its work on the game's own lists as the game starts (`VIEWS_EXT.x=…`,
-  `ADM_VIEWS.push(…)`, `shell=(f=>…)(shell)`, a probe). A function marked `/*@lazy-view*/` is the one exception: the game
+  `ADM_VIEWS.push(…)`, `shell=(f=>…)(shell)`, a probe: a statement that names `EDICTUM_PROBE` never moves, since
+  a browser test reads it as soon as the page is up). A function marked `/*@lazy-view*/` is the one exception: the game
   keeps a stand-in of the same name that draws the page from the file once it is in, and "Loading…" (`lzWait`) until
   then. A page marked so that something else in the game needs (or writes) fails the build, saying what.
 - **The file**, `assets/lazy-<name>.<hash>.js`: the moved statements as written, given the game's names they use as one
@@ -145,8 +162,14 @@ and, in a part's styles, `/*@lazy staff*/ … /*@lazy-end*/` around rules only t
   game assigns again as it runs is read through that object every time. Its styles go in with it, added to the page as
   it arrives. The build prints what moved: `build.py: lazy section staff: … statements …`.
 - **When it loads**: when a page draws one of its stand-ins, like any lazy page. The staff section also loads as soon as a
-  tab knows it is a staff member's (`2026-12-19-staff-lazy.js`, as each page is drawn), so the portal's own buttons that the rest of the game
-  draws (the menu's folds and pins, a Take it in the chat) work from the start.
+  tab knows it is a staff member's (`2026-12-19-staff-lazy.js`, as each page is drawn), so the portal's own buttons
+  that the rest of the game draws (the menu's folds and pins, a Take it in the chat) work from the start. The section
+  `after` loads for every player as soon as the game runs (`AT_START` in `scripts/lazy-split.mjs`: the build adds
+  `lzLoad("after")` at the end of the game), and the page is drawn again when it arrives.
+- **The default section, `after`**: the build marks it itself (`scripts/lazy-default.mjs`, which `build.py` reads the
+  game through): every script part not on `game/eager-parts.txt` and without `/*@eager: <why>*/` is put between
+  `/*@lazy after*/` and `/*@lazy-end*/`, all of it but the sections it marks itself. The parts as written have no such
+  markers; the build checks that the markers are all it adds. Where a change goes (above) says when to opt out.
 
 Put `/*@lazy-view*/` on a line of its own: tests find a function by `\nfunction name(`.
 

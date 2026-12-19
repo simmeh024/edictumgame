@@ -9,7 +9,8 @@
 // nothing ever reads a stale copy. The parts are plain slices: no part is changed by joining, nothing is added
 // between them. A part's name is a 4-digit number (its place) and a few words; new code goes into a new file named by
 // its date (2026-12-15-ares-armory.js), which sorts after every numbered part, so it runs last, just before the game
-// starts (page/tail.html), like code added at the end of the script. docs/game-source.md says more.
+// starts (page/tail.html), like code added at the end of the script. The build reads a new script part as lazy by
+// default (scripts/lazy-default.mjs: it marks it; this reads the parts as written). docs/game-source.md says more.
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';

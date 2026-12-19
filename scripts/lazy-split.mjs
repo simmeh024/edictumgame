@@ -22,6 +22,11 @@ const P = '__lz'; // the file's one parameter: what the game lends it (G in a ha
 const FN = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
 const OPEN = /^@lazy ([a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/, END = /^@lazy-end$/, VIEW = /^@lazy-view$/;
 const LISTENER = /^(?:(?:document|window)\.)?addEventListener$|^setInterval$/;
+// sections the game fetches as soon as it runs, for every player, as it does the story text: "after" holds the parts
+// that are lazy by default (scripts/lazy-default.mjs); any other section is fetched when one of its pages is drawn
+export const AT_START = new Set(['after']);
+// the browser tests' window into the game (window.EDICTUM_PROBE…): a test reads it as soon as the page is up, so it stays
+const PROBE = /\bEDICTUM_PROBE\b/;
 
 class Scope {
   constructor(parent) { this.parent = parent; this.names = new Set(); }
@@ -184,7 +189,7 @@ export function lazySplit(script) {
   // any other statement (x=(f=>…)(x), LIST.push(…), Object.assign(MAP,…)) moves only while all it touches as the game
   // starts is the section's own: what it does inside functions is the file's business
   const initRefs = x => x.refs.filter(r => !r.inFn && declAt.has(r.name));
-  const other = x => !x.decl && !listener(x.s) && initRefs(x).length > 0;
+  const other = x => !x.decl && !listener(x.s) && initRefs(x).length > 0 && !PROBE.test(script.slice(x.s.start, x.s.end));
   info.forEach((x, i) => { if (section[i] && (x.decl || listener(x.s) || other(x))) moved.set(i, section[i]); else if (section[i]) stays.push(i); });
   for (let changed = true; changed;) {
     changed = false;
@@ -237,7 +242,8 @@ export function lazySplit(script) {
         ? 'function ' + s.id.name + '(...a){const m=lzMod(' + JSON.stringify(name) + ');return m?m.' + s.id.name + '.apply(this,a):lzWait(' + JSON.stringify(name) + ',\'this page\');}'
         : '' });
     }
-    edits.push({ start: body.end - 1, end: body.end - 1, text: '\nLZ_API' + key + '=()=>({' + lendList.concat(lateList.map(n => 'get ' + n + '(){return ' + n + '}')).join(',') + '});\n' });
+    edits.push({ start: body.end - 1, end: body.end - 1, text: '\nLZ_API' + key + '=()=>({' + lendList.concat(lateList.map(n => 'get ' + n + '(){return ' + n + '}')).join(',') + '});\n' +
+      (AT_START.has(name) ? 'lzLoad(' + JSON.stringify(name) + ').catch(()=>{});\n' : '') });
     report[name] = { moved: idx.length, chars: idx.reduce((a, i) => a + stmts[i].end - stmts[i].start, 0), lend: lendList.length, late: lateList, views: entryList,
       stayed: stays.filter(i => section[i] === name).map(i => script.slice(stmts[i].start, Math.min(stmts[i].end, stmts[i].start + 70)).replace(/\s+/g, ' ')),
       kept: info.map((x, i) => i).filter(i => section[i] === name && !moved.has(i) && !stays.includes(i)).map(i => (info[i].names.join(',') || script.slice(stmts[i].start, stmts[i].start + 60).replace(/\s+/g, ' ')) + ' (' + why.get(i) + ')') };
