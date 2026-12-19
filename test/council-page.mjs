@@ -95,6 +95,11 @@ async function run(theme, viewport, tag) {
   check(`${tag}: a new region's seat, closed until an admin opens it, says it is not open yet`, await until(() => page.evaluate(() => { const c = document.getElementById('wac-seatcard'); return !!c && !c.hidden && /The Austral Ice/.test(c.textContent) && /not open yet/.test(c.textContent); })));
   await page.click('.wac-hemi [data-wac-seat="gilded"]');
   check(`${tag}: a seat opens its card and lights its Delegate in the list`, !!await until(() => page.evaluate(() => { const c = document.querySelector('#wac-seatcard'); return c && !c.hidden && /Brimvik/.test(c.textContent) && /Gilded/i.test(c.textContent) && !!document.querySelector('.wac-del.sel[data-wac-reg="gilded"]'); })));
+  /* the Austral Ice's card was pinned: choosing Gilded moved it there (above); choosing Gilded again closes it */
+  await page.click('.wac-hemi [data-wac-seat="gilded"]');
+  check(`${tag}: choosing the open seat again closes its card`, !!await until(() => page.evaluate(() => document.querySelector('#wac-seatcard').hidden && !document.querySelector('.wac-seat.sel'))));
+  await page.click('.wac-hemi [data-wac-seat="gilded"]');
+  check(`${tag}: and choosing it once more opens it`, !!await until(() => page.evaluate(() => !document.querySelector('#wac-seatcard').hidden && !!document.querySelector('.wac-del.sel[data-wac-reg="gilded"]'))));
   await page.keyboard.press('Escape');
   check(`${tag}: Escape closes it`, !!await until(() => page.evaluate(() => document.querySelector('#wac-seatcard').hidden && !document.querySelector('.wac-del.sel'))));
   await page.click('.wac-del[data-wac-reg="saffron"]');

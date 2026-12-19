@@ -22,10 +22,11 @@ function names(home = 'meridian') {
   vm.runInContext(`
     ${line(/const nameFold=[^\n]*/)}
     const NPCS_MER=[{name:'Vellmark'},{name:'Oskaloo'}];
-    const REG_BY_ID={meridian:{id:'meridian'},terra:{id:'terra',npcs:[{name:'Gaia Prime'}]}};
+    const REG_BY_ID={meridian:{id:'meridian'},terra:{id:'terra',npcs:[{name:'Gaia Prime'}]},cedarshore:{id:'cedarshore',nn:['Timberlode'],lz:1}};
     const REG=REG_BY_ID[${JSON.stringify(home)}],NPC_NATIONS=(REG.id==='meridian'?NPCS_MER:REG.npcs).map(d=>({id:'npc-'+d.name,npc:true,name:d.name}));
     const S={uid:'me',worldAll:{me:{name:'Myland',reg:'meridian'},a:{name:'Aldoria',reg:'meridian'}},world:null};
     const DORM={all:{z:{name:'Sleepy Hollow',reg:'terra'}},w:null};
+    ${line(/const regNpcNames=[^\n]*/)}
     ${fn('npcNamesOf')}
     ${fn('nameTaken')}
     this.taken=nameTaken;`, ctx);
@@ -52,6 +53,7 @@ test('names are per region: another region’s computer nations are found too, a
   const onTerra = names('terra');
   assert.equal(onTerra('gaia prime', 'terra'), true, 'the page’s own region uses its computer nations');
   assert.equal(onTerra('Vellmark', 'meridian'), true, 'Meridian’s list is known from elsewhere');
+  assert.equal(taken('TIMBERLODE', 'cedarshore'), true, 'a lazy region’s names (nn) before its file is in');
 });
 test('a free name is free', () => {
   assert.equal(names()('New Vellmark', 'meridian'), false);

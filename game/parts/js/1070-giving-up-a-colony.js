@@ -341,7 +341,7 @@ function wacView(now){
    it and the seats that have voted are ticked (never what they chose). After a close, "How they voted" draws a line from
    each seat to the region it chose. A seat opens a card (WAC_CH.sel, kept across redraws) and lights its Delegate in the
    list below; a Delegate in the list finds its seat. The seats light up one by one the first time the chamber is drawn. ── */
-const WAC_CH={sel:'',pin:false,mode:'seats',seen:false};
+const WAC_CH={sel:'',pin:false,press:'',mode:'seats',seen:false};
 const WAC_ROWS=[66,88,110],WAC_BACK=132,WAC_WEDGES=[[8,58],[65,115],[122,172]];
 /* the back row's four desks to a wedge, and on the wall the banners over them: 13 to a wedge, the 2nd, 5th, 9th and 12th
    the back row's (kept for the regions to come until 19 Dec 2026), so the first 27 regions' banners still hang over their
@@ -469,9 +469,13 @@ document.addEventListener('focusin',e=>{const s=e.target.closest&&e.target.close
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&WAC_CH.sel&&document.getElementById('wac-hemi')){wacChShow('');return;}
   const s=e.target.closest&&e.target.closest('.wac-hemi .wac-seat[data-wac-seat],.wac-del[data-wac-reg]');if(!s||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();s.click();});
+/* a press focuses its seat (focusin), which moves a pinned card to it before the click: the click asks which seat was
+   pinned when the press began, so choosing another seat opens its card and choosing the same one again closes it (a
+   keyboard's Enter, with no press, asks the card as it is) */
+document.addEventListener('pointerdown',()=>{WAC_CH.press=WAC_CH.pin?WAC_CH.sel:'';},true);
 document.addEventListener('click',e=>{
   const s=e.target.closest&&e.target.closest('.wac-hemi .wac-seat[data-wac-seat]');
-  if(s){const reg=s.dataset.wacSeat;if(WAC_CH.pin&&WAC_CH.sel===reg){wacChShow('');return;}wacChShow(reg,true);
+  if(s){const reg=s.dataset.wacSeat,was=e.detail?WAC_CH.press:WAC_CH.pin?WAC_CH.sel:'';if(was===reg){wacChShow('');return;}wacChShow(reg,true);
     const li=document.querySelector(`.wac-del[data-wac-reg="${reg}"]`);if(li){li.classList.remove('flash');void li.offsetWidth;li.classList.add('flash');}return;}
   const li=e.target.closest&&e.target.closest('.wac-del[data-wac-reg]');
   if(li&&!e.target.closest('button,a')){const fig=document.getElementById('wac-hemi');if(fig){const r=fig.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)fig.scrollIntoView({block:'center',behavior:'smooth'});}
