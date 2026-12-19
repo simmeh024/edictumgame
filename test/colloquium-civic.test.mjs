@@ -13,7 +13,7 @@ const { getAuth } = require('firebase-admin/auth');
 const PROJECT = process.env.GCLOUD_PROJECT || 'demo-edictum', AUTH = process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099', FN = process.env.FUNCTIONS_EMULATOR_HOST || '127.0.0.1:5001';
 if (!getApps().length) initializeApp({ projectId: PROJECT });
 const db = getFirestore(), auth = getAuth(), H = 3600000, DAY = 24 * H;
-const REGIONS = JSON.parse(fs.readFileSync(new URL('../functions/civic-data.json', import.meta.url), 'utf8')).regions.map(r => r.id), CHATS = [...REGIONS, 'world', 'fr'];
+const REGIONS = JSON.parse(fs.readFileSync(new URL('../functions/civic-data.json', import.meta.url), 'utf8')).regions.map(r => r.id), CHATS = [...REGIONS, 'world', 'fr', 'es'];
 
 async function sign(method, data) { const r = await fetch(`http://${AUTH}/identitytoolkit.googleapis.com/v1/accounts:${method}?key=fake-api-key`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...data, returnSecureToken: true }) }); const b = await r.json(); assert.ok(r.ok, JSON.stringify(b)); return { uid: b.localId, token: b.idToken }; }
 async function player(linked = false, reg = 'meridian', nation = true) {
@@ -64,7 +64,7 @@ test('only the developer prepares a session; the first is a draft nobody else re
   await rejects(ask(guest, 'Too early'), 'cc_missing');
 });
 
-test('opening proclaims it once in every region’s chat, the world and French chats, and the notice every game reads', async () => {
+test('opening proclaims it once in every region’s chat, the world, French and Spanish chats, and the notice every game reads', async () => {
   const r = await civic(admin, { op: 'ccOpen', n: 1 });
   assert.equal(r.k, 'open'); assert.equal(r.delivered, CHATS.length); assert.equal(r.chats, CHATS.length);
   const id = ccEventId(1, 'open');
@@ -78,7 +78,7 @@ test('opening proclaims it once in every region’s chat, the world and French c
   /* delivered again, twice, and the schedule's pass: still one line in each chat */
   await civic(admin, { op: 'ccRedeliver', n: 1, k: 'open' }); await civic(admin, { op: 'ccRedeliver', n: 1, k: 'open' });
   await ccTick(db, new Set(REGIONS));
-  for (const c of ['meridian', 'world', 'fr']) {
+  for (const c of ['meridian', 'world', 'fr', 'es']) {
     const all = (await db.collection(`rchat/${c}/chat`).where('sys', '==', 'cc').get()).docs.filter(d => d.get('cc').n === 1 && d.get('cc').k === 'open');
     assert.equal(all.length, 1, c);
   }

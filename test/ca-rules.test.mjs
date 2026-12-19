@@ -1,6 +1,6 @@
 // The ship-dark gate in the rules (firestore.rules caOn(r, part) and caParts(); docs/forbidden-reach.md › The ship-dark
 // gate): the switches' document regionStatus/_ca is read by anyone and written by no client, admins included; with no
-// switches every part is dark in all 27 real regions and on in the Forbidden Reach; and the rules answer as the server
+// switches every part is dark in all 39 real regions and on in the Forbidden Reach; and the rules answer as the server
 // does (functions/ca-gate.js caOn) for every part and switch document. caOn guards no collection yet, so the rules are
 // tried through a probe collection added to a copy of them here.   npm run test:rules
 import { readFileSync } from 'node:fs';
@@ -46,8 +46,8 @@ test('the switches are read by anyone and written by no client, admins included'
   await assertFails(as('owner', { admin: true }).doc('regionStatus/_ca').set({ parts: { ca1: true } }), 'nor created');
 });
 
-test('with no switches, every part is dark in all 27 real regions and on in the Forbidden Reach', async () => {
-  assert.equal(REAL.length, 27);
+test('with no switches, every part is dark in all 39 real regions and on in the Forbidden Reach', async () => {
+  assert.equal(REAL.length, 39);
   for (const r of REAL) await assertFails(probe(r, 'ca1'));
   for (const k of KEYS) { await assertFails(probe('meridian', k)); await assertSucceeds(probe('forbidden', k)); }
   await assertFails(probe('forbidden', 'zz'), 'an unknown part is off even in the Forbidden Reach');

@@ -4,7 +4,7 @@
 // itself, as Deploy does with firebase.forbidden.json. Then: everyone but an admin, or a test account whose holder's copy
 // of the role is there, is refused every read and write in it, at every path the rules name, even where the real rules
 // let them in (the same records in (default) show it); a test account writes only records that name the Forbidden Reach;
-// taking the copy away shuts the door at once; and firestore.rules, unchanged, still names only the 27 real regions.
+// taking the copy away shuts the door at once; and firestore.rules, unchanged, still names only the 39 real regions.
 //   npm run test:rules
 import { readFileSync } from 'node:fs';
 import { test, before, after, beforeEach } from 'node:test';

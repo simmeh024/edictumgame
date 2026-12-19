@@ -15,7 +15,8 @@ the same answer and the whole engine can be tested without a database.
 
 Edictum has 27 regions. 26 are open and one, Terra, is marked `soon: true` in
 `functions/civic-data.json`, which reads as dormant until an admin opens it. Room is 250 active
-nations a region and 300 for Terra, so the world holds about **6,800 active nations**.
+nations a region and 300 for Terra, so the world holds about **6,800 active nations**. (Since 19 December 2026 there
+are 39: twelve more, all `soon` like Terra, which make room for about 3,000 more once opened.)
 
 Predictive expansion therefore has exactly one region to expand into, once. After Terra opens, EFO
 can orchestrate and protect what exists but it cannot make more room. Creating regions at runtime

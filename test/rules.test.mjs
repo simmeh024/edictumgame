@@ -1638,6 +1638,21 @@ test('a region chat is read by the nations of that region and by admins, and wri
   // when a new nation was welcomed in the chat (functions/regionchat.js, rcHello): the server's alone
   await assertFails(as('bob').doc('rcHello/bob').get());
   await assertFails(as('bob').doc('rcHello/bob').set({ g: 1, t: 1 }));
+  // a chat's pinned line (functions/regionchat.js, rcPin; 19 Dec 2026): read as the chat's lines are, written only by the
+  // server; a duel's picks while one duellist waits for the other (rcDuel): nobody's to read, not even an admin's
+  await env.withSecurityRulesDisabled(async ctx => {
+    await ctx.firestore().doc('rcpin/meridian/chat/now').set({ id: 'l1', a: 'bob', nm: 'Bobland', x: 'Hello', t: 1 });
+    await ctx.firestore().doc('rcduel/meridian/chat/l1').set({ a: 'bob', pa: 'e' });
+  });
+  await assertSucceeds(as('bob').doc('rcpin/meridian/chat/now').get());
+  await assertSucceeds(as('admin', { admin: true }).doc('rcpin/meridian/chat/now').get());
+  await assertFails(as('carol').doc('rcpin/meridian/chat/now').get());
+  await assertFails(anon().doc('rcpin/meridian/chat/now').get());
+  await assertFails(as('bob').doc('rcpin/meridian/chat/now').set({ id: 'l2', a: 'bob', x: 'Mine now', t: 2 }));
+  await assertFails(as('bob').doc('rcpin/meridian/chat/now').delete());
+  await assertFails(as('bob').doc('rcduel/meridian/chat/l1').get());
+  await assertFails(as('admin', { admin: true }).doc('rcduel/meridian/chat/l1').get());
+  await assertFails(as('bob').doc('rcduel/meridian/chat/l1').set({ a: 'bob', pb: 'g' }));
   await assertFails(as('bob').doc('rcHello/~meridian').get());
   await assertFails(as('bob').doc('rchat/meridian/chat/l3').set({ a: 'bob', nm: 'Bobland', x: 'Bobland has been founded', t: 3, sys: 'found' }));
   // GIFs (functions/gifs.js): the GIPHY key, the shared cache of searches and each player's searches and GIFs shown are
@@ -1724,11 +1739,28 @@ test('the French chat is read as the world chat is: by every player with a natio
   await assertFails(anon().collection('rchat/fr/chat').limit(1).get());
   await assertSucceeds(as('admin', { admin: true }).collection('rchat/fr/chat').orderBy('t', 'desc').limit(60).get());
   await assertSucceeds(as('moddy', { mod: true }).collection('rchat/fr/chat').orderBy('t', 'desc').limit(60).get());
-  // only these two chats are shared: any other name that is not a region is read by staff alone
-  await assertFails(as('bob').collection('rchat/es/chat').limit(1).get());
+  // only the open shared chats are shared: any other name that is not a region is read by staff alone
+  await assertFails(as('bob').collection('rchat/de/chat').limit(1).get());
   await assertFails(as('bob').doc('rchat/fr/chat/f2').set({ a: 'bob', nm: 'Bobland', x: 'Forged', t: 2 }));
   await assertFails(as('carol').doc('rchat/fr/chat/f1').update({ rv: { carol: 'hear' } }));
   await assertFails(as('bob').doc('rchat/fr/chat/f1').delete());
+});
+
+test('the Spanish chat is read as the French chat is: by every player with a nation, of any region, and by staff, and written only by the server', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    await ctx.firestore().doc('rchat/es/chat/e1').set({ a: 'bob', nm: 'Bobland', x: '¡Hola a todas las regiones!', t: 1, rg: 'meridian' });
+    await ctx.firestore().doc('rcimg/es/chat/e1').set({ a: 'admin', d: 'data:image/png;base64,iVBORw0KGgo=', k: 'png', t: 1 });
+  });
+  await assertSucceeds(as('bob').collection('rchat/es/chat').orderBy('t', 'desc').limit(60).get());
+  await assertSucceeds(as('carol').collection('rchat/es/chat').orderBy('t', 'desc').limit(60).get());
+  await assertSucceeds(as('carol').doc('rcimg/es/chat/e1').get());
+  await assertFails(as('nobody').collection('rchat/es/chat').limit(1).get());
+  await assertFails(anon().collection('rchat/es/chat').limit(1).get());
+  await assertSucceeds(as('admin', { admin: true }).collection('rchat/es/chat').orderBy('t', 'desc').limit(60).get());
+  await assertSucceeds(as('moddy', { mod: true }).collection('rchat/es/chat').orderBy('t', 'desc').limit(60).get());
+  await assertFails(as('bob').doc('rchat/es/chat/e2').set({ a: 'bob', nm: 'Bobland', x: 'Forged', t: 2 }));
+  await assertFails(as('carol').doc('rchat/es/chat/e1').update({ rv: { carol: 'hear' } }));
+  await assertFails(as('bob').doc('rchat/es/chat/e1').delete());
 });
 
 test('the ambassadors’ chat is read by the Edictum Ambassadors (their ambassadors record) and staff alone, and written only by the server', async () => {

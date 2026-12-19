@@ -98,7 +98,7 @@ async function figures(now) {
     dispatch: await ids('devnews'),
     certamen: await ids('certamen'),
     /* the chats that are no one region's, and the region's own */
-    chat: { world: await many('rchat/world/chat'), fr: await many('rchat/fr/chat'), region: await many('rchat/' + REG + '/chat') },
+    chat: { world: await many('rchat/world/chat'), fr: await many('rchat/fr/chat'), es: await many('rchat/es/chat'), region: await many('rchat/' + REG + '/chat') },
   };
 }
 

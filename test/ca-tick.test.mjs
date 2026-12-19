@@ -101,7 +101,7 @@ test('real regions while ca1 is off: the switches are read and nothing else, and
   assert.deepEqual(await T.resTick(db, { now: NOW, kinds: KINDS }), { status: 'off' });
   assert.deepEqual(db.reads, [['doc', CA_DOC, 1]], 'one read: the switches');
   assert.equal(db.txs, 0);
-  assert.equal(left(db).length, REAL.length, 'all 27 real regions untouched');
+  assert.equal(left(db).length, REAL.length, 'every real region untouched');
   /* switched off by the document, as the go-live switch writes it */
   caForget();
   const db2 = fakeDb({ ...docs, [CA_DOC]: { parts: { ca1: false, ca2: true } } });

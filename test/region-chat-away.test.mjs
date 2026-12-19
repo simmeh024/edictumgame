@@ -64,7 +64,7 @@ test('the page reads the flag every line carries, sends its rank, and keeps line
   assert.match(html, /\.\.\.\(typeof v\.fk==='string'&&RGC_FK_ID\.test\(v\.fk\)\?\{fk:v\.fk\}:\{\}\),/);
   assert.match(html, /const wf=!x&&!m\.tm&&rgcFl\(m\)\?rgwFlag\(rgcFl\(m\),nm\):''/);
   assert.match(html, /sf=!x&&rgcFl\(m\)\?rgwFlag\(rgcFl\(m\),nm\):''/, 'a new nation’s welcome line too');
-  assert.match(html, /\.\.\.\(cd\?\{cd\}:\{\}\),rk:rgwRank\(\),rkn:RK_MARK_VER\}\);/, 'the rank goes with every line');
+  assert.match(html, /\.\.\.\(cd\?\{cd\}:\{\}\),\.\.\.\(D\?\{du:D\}:\{\}\),rk:rgwRank\(\),rkn:RK_MARK_VER\}\);/, 'the rank goes with every line');
   /* the writing box is drawn again when another region is picked, and an answer to a line of the last one is dropped */
   assert.match(html, /key=\(w\?'r:'\+w\.why:'w'\)\+'\|'\+REGION\+'\|'\+RGC\.reg\+'\|'\+tab/);
   assert.match(html, /markTop:0,foot:'',re:null,nc:'',who:''\}\);/);
