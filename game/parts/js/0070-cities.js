@@ -619,7 +619,7 @@ function citiesView(){
   if(cellOf(n.loc)<0)return cxHead('','')+`<div class="empty"><p class="empty-h">No cities yet</p><p>Settle ${esc(n.name)} on the map. Your capital becomes your first city.</p><div style="margin-top:14px"><button class="btn" data-act="go" data-v="map">Choose a location</button></div></div>`;
   const {T,CS,mine,held}=myCityStates(),mi=T.byId[myId()],a=CS.agg[mi],st=stockNow(n,now);
   const msg=S.cityMsg?`<p class="war-msg">${esc(S.cityMsg)}</p>`:'';
-  const page=cxPage(T,CS,mine,held,a,n,st,now),all=cpSorted(mine,T).concat(cpSorted(held,T)),v=S.cxvNow,cur=v==='city'?all.find(c=>c.id===S.cxSel):null;
+  const page=cxPage(T,CS,mine,held,a,n,st,now),all=cxJoinSorted(mine).concat(cpSorted(held,T)),v=S.cxvNow,cur=v==='city'?all.find(c=>c.id===S.cxSel):null;
   const sub=v==='up'?'Upgrades':v==='city'?(S.cxSel==='new'?'A new city':cur?cur.nm:''):all.length>1?'All cities':'';
   return `${cxHead(sub,`${cxFindHTML(T,all,now)}${cxUpBlock(cxUpRows(n,now))}`)}${msg}${page}`;
 }
