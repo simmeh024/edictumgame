@@ -73,7 +73,9 @@ test('the admin portal has a Diplomatic relations page for admins, on the server
   assert.ok(!/MOD_VIEWS\.push\('admin-diplomacy'\)/.test(html), 'admins only: faAdmin refuses moderators');
   const adm = fs.readFileSync(new URL('../functions/admin.js', import.meta.url), 'utf8');
   assert.match(adm, /if \(d\.op === 'faAdmin'\) return faAdmin\(db, actor, d\);/);
-  for (const act of ['dash', 'list', 'inspect', 'topic', 'suspend', 'audit', 'check', 'repair', 'stats', 'cfg', 'cqhide', 'del']) assert.ok(html.includes(`act:'${act}'`) || html.includes(`data-v="${act}"`) || (act === 'suspend' && html.includes("act:el.dataset.v")), 'the page uses ' + act);
+  /* the page itself is a lazy page since 19 December 2026 (game/lazy/faadmin.js, test/admin-lazy.test.mjs) */
+  const page = fs.readFileSync(new URL('../game/lazy/faadmin.js', import.meta.url), 'utf8');
+  for (const act of ['dash', 'list', 'inspect', 'topic', 'suspend', 'audit', 'check', 'repair', 'stats', 'cfg', 'cqhide', 'del']) assert.ok(page.includes(`act:'${act}'`) || page.includes(`data-v="${act}"`) || (act === 'suspend' && page.includes("act:el.dataset.v")), 'the page uses ' + act);
 });
 
 test('no class Font Awesome styles: a browser extension that loads it squeezed the tab into a 20 px column (VIT-VJUHU)', () => {
