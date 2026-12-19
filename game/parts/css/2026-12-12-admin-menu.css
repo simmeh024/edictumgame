@@ -1,3 +1,4 @@
+/*@lazy staff*/
 /* the admin portal's menu, sorted by job (game/parts/js/2026-12-12-admin-menu.js): the top (name, role, the search box)
    and the foot (the clock, the way back) stay put while the links scroll between them; rows a little tighter on a
    desktop (a phone keeps its 44px touch targets); groups that fold; a star to pin a page; grey and red counts */
@@ -58,3 +59,4 @@
 .adm-nav .chip.adm-c-late{border-color:var(--down);color:var(--down);background:color-mix(in srgb,var(--down) 12%,transparent)}
 .adm-nav a[aria-current="page"] .chip.adm-c-late{border-color:currentColor;color:inherit;background:none}
 @media (prefers-reduced-motion:reduce){.adm-nav-chev{transition:none}}
+/*@lazy-end*/

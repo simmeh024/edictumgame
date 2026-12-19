@@ -83,7 +83,7 @@ test('every lazy file registers itself under its own name, as the build checks, 
     assert.doesNotThrow(() => new vm.Script(src, { filename: name }), name);
   }
   const py = read('build.py');
-  assert.match(py, /def lazy_pages\(out, minify\):/);
+  assert.match(py, /def lazy_pages\(out, minify, sections=None\):/);
   assert.match(py, /hashed\(out, 'lazy-' \+ name, 'js'/);
   assert.match(py, /if script\.count\('\/\*LAZY_URLS\*\/\{\}'\) != 1:/);
 });

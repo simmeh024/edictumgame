@@ -586,11 +586,63 @@ def fonts_css(out):
     return '\n'.join(rules), preload
 
 
-def lazy_pages(out, minify):
-    """Every lazy page (game/lazy/<name>.js) as /assets/lazy-<name>.<hash>.js. Returns {name: address}. Each file must
-    register itself under its own name, as (window.EdictumLazy||(window.EdictumLazy={})).<name>=function(G){...} (or
-    ['<name>'] for a name with a dash), and parse on its own."""
+LAZY_CSS = re.compile(r'/\*@lazy ([a-z][a-z0-9]*(?:-[a-z0-9]+)*)\*/(.*?)/\*@lazy-end\*/', re.S)
+
+
+def lazy_section_styles(styles):
+    """The styles of the lazy sections: what stands between /*@lazy <name>*/ and /*@lazy-end*/ in the game's styles
+    leaves app.css and goes with that section's file (lazy_sections). Returns (the styles left, {name: css})."""
+    taken = {}
+
+    def take(m):
+        taken.setdefault(m.group(1), []).append(m.group(2))
+        return ''
+    left = [LAZY_CSS.sub(take, s) for s in styles]
+    if any('/*@lazy' in s for s in left):
+        fail('a /*@lazy <name>*/ in the styles without its /*@lazy-end*/ (or the other way round)')
+    return left, {k: '\n'.join(v) for k, v in taken.items()}
+
+
+def lazy_sections(script, css, minify):
+    """The lazy sections (scripts/lazy-split.mjs; docs/game-source.md › Lazy sections): the code the parts mark
+    /*@lazy <name>*/ … /*@lazy-end*/ leaves the game for a lazy page of its own, with the styles lazy_section_styles
+    took for it, which it adds to the page as it arrives. Returns (the game's script, {name: the file's source})."""
+    try:
+        r = subprocess.run(['node', os.path.join(ROOT, 'scripts', 'lazy-split.mjs')],
+                           input=script.encode('utf-8'), capture_output=True, cwd=ROOT)
+    except FileNotFoundError:
+        fail('Node.js is needed to split the lazy sections. Run npm ci first.')
+    if r.returncode:
+        fail('could not split the lazy sections:\n' + r.stderr.decode('utf-8', 'replace')[-2000:])
+    split = json.loads(r.stdout)
+    mods = split['modules']
+    for name in css:
+        if name not in mods:
+            fail('the styles mark a lazy section %r that no code moves to (/*@lazy %s*/ in game/parts/js)' % (name, name))
+    out = {}
+    for name, src in mods.items():
+        if os.path.exists(os.path.join(LAZY, name + '.js')):
+            fail('a lazy section and game/lazy/%s.js have the same name' % name)
+        if css.get(name):
+            style = esbuild(css[name], 'css', minify)
+            # added once, as the file arrives (the module's function runs once per page load)
+            src = src.replace("=function(__lz){\n'use strict';\n", "=function(__lz){\n'use strict';\n{const s=document.createElement('style');"
+                              "s.dataset.lazy=%s;s.textContent=%s;document.head.appendChild(s);}\n" % (json.dumps(name), json.dumps(style)), 1)
+        out[name] = src
+        rep = split['report'][name]
+        print('build.py: lazy section %s: %d statements (%d KB as written) and %d KB of styles in assets/lazy-%s; the game lends it %d names, '
+              'with %d page stand-ins' % (name, rep['moved'], rep['chars'] // 1024, len(css.get(name, '')) // 1024, name, rep['lend'] + len(rep['late']), len(rep['views'])))
+    return split['code'], out
+
+
+def lazy_pages(out, minify, sections=None):
+    """Every lazy page (game/lazy/<name>.js) as /assets/lazy-<name>.<hash>.js, and every lazy section's file (sections,
+    from lazy_sections). Returns {name: address}. Each file must register itself under its own name, as
+    (window.EdictumLazy||(window.EdictumLazy={})).<name>=function(G){...} (or ['<name>'] for a name with a dash), and
+    parse on its own."""
     urls = {}
+    for name, src in sorted((sections or {}).items()):
+        urls[name] = hashed(out, 'lazy-' + name, 'js', esbuild(src, 'js', True) if minify else src)
     for f in sorted(os.listdir(LAZY)) if os.path.isdir(LAZY) else []:
         if not f.endswith('.js'):
             continue
@@ -671,6 +723,8 @@ def main():
     if re.search(r'<link[^>]+fonts\.(googleapis|gstatic)\.com', game_head, re.I):
         fail('the game still loads Google Fonts; the build serves the fonts itself')
     fonts, preload = fonts_css(out)
+    # the lazy sections' styles leave app.css for their sections' files (lazy_sections)
+    styles, lazy_css = lazy_section_styles(styles)
     css_url = hashed(out, 'app', 'css', esbuild('\n'.join([fonts] + styles + [read(os.path.join(SRC, 'shim.css'))]), 'css', minify))
     script = re.search(r'<script>(.*)</script>\s*$', game_body, re.S).group(1)
     # the shop's catalogue: the very file the server sells from (functions/shop-catalogue.json)
@@ -699,7 +753,9 @@ def main():
     # opens the page never downloads it. Their addresses go where the game marks them.
     if script.count('/*LAZY_URLS*/{}') != 1:
         fail("the game no longer marks once where the lazy pages' addresses go (/*LAZY_URLS*/{})")
-    script = script.replace('/*LAZY_URLS*/{}', json.dumps(lazy_pages(out, minify), separators=(',', ':')), 1)
+    # the lazy sections: the code the parts mark /*@lazy <name>*/ becomes a lazy page of its own (lazy_sections)
+    script, sections = lazy_sections(script, lazy_css, minify)
+    script = script.replace('/*LAZY_URLS*/{}', json.dumps(lazy_pages(out, minify, sections), separators=(',', ':')), 1)
     # The Citadel Ares numbers players may see (functions/ca-config.json, docs/ca-config.md; #785): their entries and
     # defaults, as functions/ca-config-core.js gives them, so the game and the server read one list. Never an entry
     # marked secret: the core leaves those out, and this checks it did.
