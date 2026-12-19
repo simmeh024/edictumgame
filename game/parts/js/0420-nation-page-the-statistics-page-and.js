@@ -855,9 +855,9 @@ const FS_AL_TABS=['style','stripes','colour','charges','words'];
 function fsSeg(lab,f,opts,cur){return `<div class="cst-row"><span class="cst-lab">${lab}</span><div class="cst-seg">${opts.map(([v,l,locked,how])=>`<button type="button" class="cst-b${String(cur)===String(v)?' on':''}${locked?' lk':''}" data-fst="${locked?'locked':'set'}" data-f="${f}" data-v="${esc(String(v))}" aria-pressed="${String(cur)===String(v)}"${locked?` title="${esc(how||'')}"`:''}>${locked?CZ_LOCK:''}${esc(l)}</button>`).join('')}</div></div>`;}
 function fsLk(id,inner,nm){return `<span data-ux-unlock="${esc(id)}" class="tile cz-tl" role="img" aria-label="${esc(nm)}, locked. ${esc(unlockHow(id))}" title="${esc(nm)}: ${esc(unlockHow(id))}">${inner}${CZ_LOCK}</span>`;}
 /* the patterns, grouped and named (round four: 44 of them in one unlabelled grid were hard to find) */
-const FS_PGRP=[['Stripes and bands',['tri-h','tri-v','tri-w','bi-h','bi-v','stripes','str7','str5t','pale','chief','wavy','wave2','dancetty','band','diag','diag3','bendy','disc-band']],
+const FS_PGRP=[['Stripes and bands',['tri-h','tri-v','tri-w','bi-h','bi-v','stripes','str7','str5t','pale','chief','wavy','wave2','dancetty','band','diag','diag3','bendy','disc-band','meander','hoistbar']],
   ['Crosses',['cross','centre','saltire','saltire-b','quart-cross','per-saltire','pall']],['Triangles and chevrons',['chevron','hoist','hoist-s','serrated','pile','chev3','lozenge']],
-  ['Quarters and cantons',['quarters','canton','str-canton','bord-canton','checky','gyronny']],['Borders and more',['border','orle','compony','plain','sunburst','hsun','embattled','peaks','serpent','fdawn','fcharter','camo']]];
+  ['Quarters and cantons',['quarters','canton','str-canton','bord-canton','checky','gyronny']],['Borders and more',['border','orle','compony','plain','sunburst','hsun','embattled','peaks','serpent','fdawn','fcharter','camo','ermine','portico','constellation']]];
 function fsPatTiles(f){
   const held=new Set(fsAl?Object.keys(PATTERNS).filter(p=>alPatOk(p,fsAl.lv)||f.p===p):fgPatKeys(f)),grp=FS_PGRP.map(([h,ks])=>[h,ks.filter(k=>PATTERNS[k])]),rest=Object.keys(PATTERNS).filter(k=>!grp.some(g=>g[1].includes(k)));if(rest.length)grp[grp.length-1][1].push(...rest);
   const tile=p=>{const nm=PATTERNS[p][0],art=flagSVG({p,c:f.c,e:'none',c4:f.c4},'')+`<span class="fs-tn">${esc(nm)}</span>`;
