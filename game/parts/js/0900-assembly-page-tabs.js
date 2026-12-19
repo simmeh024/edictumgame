@@ -548,7 +548,7 @@ function rgcPaint(){
     }
     flush();
     /* a line on its way: a small clock, and the words for a screen reader */
-    if(tab!=='ally')for(const p of C.pend)h+=`<li class="rgc-l me pend" data-pend="${Number(p.t)||0}"><div class="rgc-xw">${p.cd?rgcCardHTML(rgcCardOf(p.cd),p,S.nation?S.nation.name:''):p.im?`<div class="rgc-xc">${p.x?`<p class="rgc-x">${esc(p.x)}</p>`:''}${rgcPicHTML(p.im,'',S.nation?S.nation.name:'')}</div>`:p.gf?`<div class="rgc-xc">${p.x?`<p class="rgc-x">${esc(p.x)}</p>`:''}${gifHTML(p.gf)}</div>`:`<p class="rgc-x">${esc(p.x)}</p>`}<span class="rgc-wait" title="Sending…"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.7V8l2.2 1.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="u-sr">Sending…</span></span></div></li>`;
+    if(tab!=='ally')for(const p of C.pend)h+=`<li class="rgc-l me pend" data-pend="${Number(p.t)||0}"><div class="rgc-xw">${p.cd?rgcCardHTML(rgcCardOf(p.cd),p,S.nation?S.nation.name:''):p.im?`<div class="rgc-xc">${p.x?`<p class="rgc-x">${esc(p.x)}</p>`:''}${rgcPicHTML(p.im,'',S.nation?S.nation.name:'')}</div>`:p.gf?`<div class="rgc-xc">${p.x?`<p class="rgc-x">${esc(p.x)}</p>`:''}${gifHTML(p.gf)}</div>`:p.du?`<p class="rgc-x">${p.x?esc(p.x)+' · ':''}A duel: Edict, Army, Gold</p>`:`<p class="rgc-x">${esc(p.x)}</p>`}<span class="rgc-wait" title="Sending…"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.7V8l2.2 1.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="u-sr">Sending…</span></span></div></li>`;
     const err=tab==='ally'?(AL.chat&&AL.chat.err)||'':C.err;
     /* the lines each game draws (the Games, the festive season) are not talk: with only those, the chat still asks for a hello */
     if(!vis0.length&&(tab==='ally'||!C.pend.length))h+=`<li class="rgc-empty">${err?esc(err):tab==='ally'?'No messages yet. Say hello to your allies.':C.ready?(W?esc(W.tx().empty):`No lines yet. Say hello to ${esc(rgcIn())}.`):'Opening the chat…'}</li>`;
@@ -664,19 +664,23 @@ async function rgcCivic(d){
 async function rgcSend(){
   /* a GIF chosen in the GIF search (gifSend) goes with the words in the box, or alone */
   const G=RGC.gfOut||null;RGC.gfOut=null;
+  /* a duel (2026-12-19-chat-duel-pin.js): from the + menu's Duel (duOut), or /duel; @ one nation to make it theirs alone */
+  let D=RGC.duOut?{}:null;RGC.duOut=false;
   const ta=document.getElementById('rgc-x'),C=rgcCh(),wd=C!==RGC;if(!ta||RGC.busy||!(wd?C.on:RGC.reg))return;
   /* an admin's picture goes with the words, or alone */
   if(RGC.pic&&RGC.pic.busy){RGC.msg='The picture is still being prepared. Send it in a moment.';rgcFoot();return;}
   const P=RGC.pic&&rgcPicCan()?RGC.pic:null;
-  const x=ta.value.replace(/\s+/g,' ').trim();if(!x&&!P&&!G)return;
-  const cmd=!P&&!G?rgcCmd(x):null;if(cmd&&cmd.err){RGC.msg=cmd.err;rgcFoot();return;}
-  const cd=cmd?cmd.cd:null;
+  let x=ta.value.replace(/\s+/g,' ').trim();if(!x&&!P&&!G&&!D)return;
+  const cmd=!P&&!G&&!D?rgcCmd(x):null;if(cmd&&cmd.err){RGC.msg=cmd.err;rgcFoot();return;}
+  if(cmd&&cmd.du){D={};x=cmd.x||'';}
+  const cd=cmd?cmd.cd||null:null;
   /* a newcomer's question (neighbours, below): words alone, in the region's chat, not an answer */
-  const ask=!!RGC.q&&!wd&&!(C.re&&C.re.id)&&!P&&!G&&!cmd&&qaCan();
-  const p={x:x.slice(0,RGC_TEXT),t:Date.now(),top:C.top,id:'',...(ask?{q:true}:{}),...(P?{im:{s:P.th,w:P.w,h:P.h}}:{}),...(G?{gf:G}:{}),...(cd?{cd:{...cd,nm:cd.k==='nation'?(allNations().find(o=>o.id===cd.id||(o.me&&cd.id===S.uid))||{n:{name:''}}).n.name:''}}:{})},reg=wd?C.reg:RGC.reg,reo=C.re,re=reo&&reo.id||'',mn=rgcMnIds(p.x);
+  const ask=!!RGC.q&&!wd&&!(C.re&&C.re.id)&&!P&&!G&&!D&&!cmd&&qaCan();
+  const p={x:x.slice(0,RGC_TEXT),t:Date.now(),top:C.top,id:'',...(ask?{q:true}:{}),...(P?{im:{s:P.th,w:P.w,h:P.h}}:{}),...(G?{gf:G}:{}),...(D?{du:{s:'open',r:[],sc:[0,0],pk:'',dl:0}}:{}),...(cd?{cd:{...cd,nm:cd.k==='nation'?(allNations().find(o=>o.id===cd.id||(o.me&&cd.id===S.uid))||{n:{name:''}}).n.name:''}}:{})},reg=wd?C.reg:RGC.reg,reo=C.re,re=reo&&reo.id||'',mn=rgcMnIds(p.x);
+  if(D&&mn.length===1)D.to=mn[0];
   RGC.busy=true;RGC.msg='';C.pend.push(p);ta.value='';C.draft='';C.re=null;RGC.pic=null;RGC.picErr='';rgcMnShow(ta);rgcGrow(ta);RGC.stick=true;rgcPaint();
   try{
-    const r=await rgcCivic({op:'rcPost',reg,x:p.x,...(ask?{q:true}:{}),...(re?{re}:{}),...(mn.length?{mn}:{}),...(P?{pic:rgcPicOut(P)}:{}),...(G?{gf:G}:{}),...(cd?{cd}:{}),rk:rgwRank(),rkn:RK_MARK_VER});
+    const r=await rgcCivic({op:'rcPost',reg,x:p.x,...(ask?{q:true}:{}),...(re?{re}:{}),...(mn.length?{mn}:{}),...(P?{pic:rgcPicOut(P)}:{}),...(G?{gf:G}:{}),...(cd?{cd}:{}),...(D?{du:D}:{}),rk:rgwRank(),rkn:RK_MARK_VER});
     p.id=typeof r.id==='string'?r.id:'';achPend('rch');if(re)achPend('rchr');if(mn.length)achPend('mnt');
     if(ask){RGC.q=false;achPend('qask');setTimeout(qaTick,QA_WAIT+5000);}if(r.qa===true)achPend('qans');if(!wd&&mn.length)qaWelc(mn);if(ask||r.qa===true)qaKeep();
     if(r.guest===true&&Array.isArray(r.gt))RGC.gt=r.gt.map(Number).filter(t=>t>0).slice(-RGC_GUEST);

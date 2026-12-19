@@ -149,7 +149,7 @@ const line = (x, max) => typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f
 /* the same words, however they are spaced or capitalised, for the repeat check */
 const sameKey = x => line(x, RC_TEXT).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
-export const RC_OPS = ['rcPost', 'rcDelete', 'rcMute', 'rcUnmute', 'rcReact', 'rcHello', 'rcCast', 'rcUncast', 'rcAskUp', 'rcWillow', 'rcHold', 'rcRelease'];
+export const RC_OPS = ['rcPost', 'rcDelete', 'rcMute', 'rcUnmute', 'rcReact', 'rcHello', 'rcCast', 'rcUncast', 'rcAskUp', 'rcWillow', 'rcHold', 'rcRelease', 'rcPin', 'rcDuel'];
 /* questions from nations in their first week (see the header) */
 export const RC_ASK_AGE = 7 * 86400000, RC_ASK_DAY = 3, RC_ASK_WAIT = 15 * 60000, RC_ASK_UP_MAX = 86400000;
 export const RC_MN = 5, RC_REACT = ['hear', 'ha', 'bravo', 'shame', 'fire', 'love', 'wow', 'hmm', 'sad', 'angry', 'hundred', 'thanks', 'eyes', 'salute'], RC_RV_MAX = 300;
@@ -270,7 +270,11 @@ async function rcPost(db, who, d, regions) {
   /* a question to the region: words alone, in the region's own chat, never an answer itself */
   const isQ = d.q === true;
   if (isQ && (team || world || pic || cd || gf || d.re)) throw new HttpsError('invalid-argument', 'A question to the region is a line of words of its own, in the region chat.');
-  if (!x && !pic && !gf) throw new HttpsError('invalid-argument', 'Write something first.');
+  /* a duel (Edict, Army, Gold; see rcDuel): a line of its own, with words or without, never the team's, never in a closed chat */
+  const du = d.du != null ? rcDuelIn(d.du) : null;
+  if (du && (pic || cd || gf || isQ || team)) throw new HttpsError('invalid-argument', 'A duel goes on a line of its own, with words or without.');
+  if (du && world && CLOSED_READERS[shared]) throw new HttpsError('invalid-argument', 'Duels are for the region chats, the World chat and the French chat.');
+  if (!x && !pic && !gf && !du) throw new HttpsError('invalid-argument', 'Write something first.');
   if (team) staffOnly(who);
   if (world) ambOnly(shared, who);
   if (d.re && !re) throw new HttpsError('invalid-argument', 'Choose a line to answer.');
@@ -316,8 +320,11 @@ async function rcPost(db, who, d, regions) {
     const wLast = world && ps.exists ? Number(ps.get(pw)) || 0 : 0, slow = Math.max(wait, wLast && wLast <= now ? wLast + RC_WORLD_GAP - now : 0);
     if (slow > 0) throw new HttpsError('failed-precondition', `Slow down a little. You can write again in ${Math.ceil(slow / 1000)} ${Math.ceil(slow / 1000) === 1 ? 'second' : 'seconds'}.`, { code: 'rc_paced', wait: slow });
     /* the same words again, or the same picture with the same words (each shared chat's on their own) */
-    const h = hash(sameKey(x) + (pic ? '#' + pic.im.s.length + pic.im.s.slice(-48) : '') + (gf ? '#gif:' + gf.id : '')), last = world ? wLast : recent.length ? recent[recent.length - 1] : 0;
+    const h = hash(sameKey(x) + (pic ? '#' + pic.im.s.length + pic.im.s.slice(-48) : '') + (gf ? '#gif:' + gf.id : '') + (du ? '#duel' : '')), last = world ? wLast : recent.length ? recent[recent.length - 1] : 0;
     if (ps.exists && ps.get(ph) === h && now - last < RC_SAME) refuse('rc_same', 'You just wrote that.');
+    /* a duel: one challenge every RC_DUEL_GAP at most (rcPace dz), in any chat */
+    const dz = du && ps.exists ? Number(ps.get('dz')) || 0 : 0;
+    if (du && dz && dz <= now && now - dz < RC_DUEL_GAP) { const s = Math.ceil((dz + RC_DUEL_GAP - now) / 1000); refuse('rc_duel_pace', `You can call another duel in ${s} ${s === 1 ? 'second' : 'seconds'}.`); }
     /* a question: from a nation in its first week, RC_ASK_DAY a day */
     const asked0 = isQ ? (Array.isArray(ps.exists ? ps.get('q') : null) ? ps.get('q') : []).map(Number).filter(t => t > now - 86400000 && t <= now) : [];
     if (isQ && now - e.born > RC_ASK_AGE) refuse('rc_ask_old', 'Questions to the region are for nations in their first week. Ask in the chat as anyone would.');
@@ -382,6 +389,8 @@ async function rcPost(db, who, d, regions) {
       if (asked.includes(u) && low.includes('@' + nm.toLowerCase())) { mn[u] = nm; toTell.set(u, false); }
       else if (r && u === r.a) toTell.set(u, true);
     });
+    /* a duel for one nation: the nation its words @mention (mn), so it hears of it as of any mention */
+    if (du && du.to && !mn[du.to]) refuse('rc_duel_to', 'Name the nation you challenge with an @ before its name. It must be able to read this chat.');
     const ref = db.collection('rchat/' + reg + '/chat').doc(), me = team ? 'Edictum team' : line(e.saved.get('name'), 80) || 'A nation';
     /* a team line keeps the staff member's own nation name (wn), so readers see who on the team wrote it */
     const wn = team && e.saved && e.saved.exists ? line(e.saved.get('name'), 80) : '';
@@ -399,7 +408,7 @@ async function rcPost(db, who, d, regions) {
     /* a line of the writer's own region keeps their flag and rank too (no more reads: the record is open already), so a
        mentor or member of staff visiting the region's chat, whose page does not hold its nations, still sees them */
     else if (!world && !team) marks = { ...(fk ? { fk } : {}), ...(rk != null ? { rk, ...rkVer(d) } : {}) };
-    tx.set(pace, { p: recent.concat(now).slice(-RC_HOUR), ...(world ? { [pw]: now, [ph]: h } : { h }), ...(isQ ? { q: asked0.concat(now).slice(-RC_ASK_DAY) } : {}) }, { merge: true });
+    tx.set(pace, { p: recent.concat(now).slice(-RC_HOUR), ...(world ? { [pw]: now, [ph]: h } : { h }), ...(isQ ? { q: asked0.concat(now).slice(-RC_ASK_DAY) } : {}), ...(du ? { dz: now } : {}) }, { merge: true });
     const exp = Timestamp.fromMillis(now + RC_KEEP);
     const hm = hmSet ? { hm: { by: who.uid, nm: me, r: mtR, t: now } } : {};
     /* each answerer counts once on the line (qa), and the first names it (qb) */
@@ -408,7 +417,7 @@ async function rcPost(db, who, d, regions) {
     /* a mentor's answer counts on their figures: answered, and solved for the one that closed the question */
     const qWait = qLine ? Math.max(0, now - (Number(qLine.get('t')) || now)) : 0;
     if (hmReq) {
-      const { first, r: answered } = mtAnswered(hmReq.data(), { uid: who.uid, nm: me, role: mtR }, x || (gf ? 'A GIF' : '📷 A picture'), now);
+      const { first, r: answered } = mtAnswered(hmReq.data(), { uid: who.uid, nm: me, role: mtR }, x || (du ? '⚔️ A duel' : gf ? 'A GIF' : '📷 A picture'), now);
       mtWrite(tx, hmReq.ref, Object.assign(answered, { st: 'solved', sv: now }));
       mtStat(tx, db, who.uid, { ...(first ? { ans: 1, rsum: Math.max(0, now - (Number(hmReq.get('t')) || now)), rn: 1 } : {}), solved: 1 }, now);
     } else if (qLine && mtR) mtStat(tx, db, who.uid, { ans: 1, ...(opened ? { solved: 1, rsum: qWait, rn: 1 } : {}) }, now);
@@ -417,9 +426,9 @@ async function rcPost(db, who, d, regions) {
     hmTaken = hmSet || !!hmClose || !!hmReq || opened;
     if (marks.fk) rcFlagPut(tx, db, fl, flagsPut);
     tx.create(ref, { a: who.uid, nm: me, x, t: now, exp, ...marks, ...(isQ ? { q: true } : {}), ...(hq ? { hq: true } : {}),
-      ...(who.admin ? { st: 'admin' } : who.mod ? { st: 'mod' } : {}), ...(team ? { tm: true, ...(wn ? { wn } : {}) } : {}), ...(r ? { r } : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(pic ? { im: pic.im } : {}), ...(gf ? { gf } : {}), ...(cd ? { cd } : {}) });
+      ...(who.admin ? { st: 'admin' } : who.mod ? { st: 'mod' } : {}), ...(team ? { tm: true, ...(wn ? { wn } : {}) } : {}), ...(r ? { r } : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(pic ? { im: pic.im } : {}), ...(gf ? { gf } : {}), ...(cd ? { cd } : {}), ...(du ? { du: rcDuelNew(du, mn, now) } : {}) });
     if (pic) tx.create(db.doc('rcimg/' + reg + '/chat/' + ref.id), { a: who.uid, d: pic.d, k: pic.kind, t: now, exp });
-    for (const [u, rp] of toTell) tx.create(db.collection('mentions/' + u + '/m').doc(), { k: 'chat', by: who.uid, nm: me, reg, rc: ref.id, x: line(x, 160) || (gf ? 'A GIF' : '📷 A picture'), t: now, ...(rp ? { rp: true } : {}) });
+    for (const [u, rp] of toTell) tx.create(db.collection('mentions/' + u + '/m').doc(), { k: 'chat', by: who.uid, nm: me, reg, rc: ref.id, x: line(x, 160) || (du ? '⚔️ A duel: Edict, Army, Gold' : gf ? 'A GIF' : '📷 A picture'), t: now, ...(rp ? { rp: true } : {}) });
     tell = [...toTell].map(([u, rp]) => ({ u, rp, nm: me }));
     return { ok: true, id: ref.id, reg, t: now, ...(isQ ? { q: true } : {}), ...(hq ? { hq: true } : {}), ...(hmSet ? { hm: true } : {}), ...(hmReq ? { hr: hmReq.id } : {}), ...(qUp.length ? { qa: true } : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(guest ? { guest: true, left: Math.max(0, RC_GUEST_HOUR - recent.length - 1), gt: recent.concat(now).slice(-RC_GUEST_HOUR) } : {}) };
   });
@@ -468,6 +477,9 @@ export async function rcDelete(db, who, d, regions) {
   const b = db.batch();
   b.delete(ref);
   if (s.get('im')) b.delete(db.doc('rcimg/' + reg + '/chat/' + id));
+  /* the pin, when it is this line, and a duel's waiting picks */
+  await rcPinGoes(db, reg, [id], b);
+  if (s.get('du')) b.delete(db.doc('rcduel/' + reg + '/chat/' + id));
   if (s.get('a') !== who.uid) {
     b.create(db.collection('adminAudit').doc(), { actor: who.uid, action: 'chat_delete', outcome: 'completed', at: FieldValue.serverTimestamp(),
       target: line(s.get('a'), 128), name: line(s.get('nm'), 80), reg, line: id, x: line(s.get('x'), RC_TEXT), ...(s.get('im') ? { pic: true } : {}), reason: line(d.reason, 300) || 'Removed from ' + (RC_SHARED_NAME[reg] || 'the region chat') });
@@ -509,7 +521,7 @@ async function rcMute(db, who, d, regions) {
       if (!(Number(s.get('t')) > now - RC_WIPE && s.get('tm') !== true)) continue;
       const k = s.get('im') ? 2 : 1; if (writes + k > 450) break; old.push(s); writes += k;
     }
-    if (old.length) { const b = db.batch(); old.forEach(s => { b.delete(s.ref); if (s.get('im')) b.delete(db.doc('rcimg/' + reg + '/chat/' + s.id)); }); await b.commit(); removed = old.length; }
+    if (old.length) { const b = db.batch(); old.forEach(s => { b.delete(s.ref); if (s.get('im')) b.delete(db.doc('rcimg/' + reg + '/chat/' + s.id)); }); await rcPinGoes(db, reg, old.map(s => s.id), b); await b.commit(); removed = old.length; }
   }
   const b = db.batch();
   b.set(db.doc('rcMute/' + uid), { until, ...(hours ? {} : { perm: true }), ...(staff ? {} : { amb: true }), why, by: who.uid, t: now, nm, reg: home });
@@ -704,6 +716,9 @@ async function rcUncast(db, who, d, regions) {
   if (!lines.length) return { ok: true, removed: 0 };
   const b = db.batch();
   lines.forEach(s => b.delete(s.ref));
+  /* a region that pinned it: its pin goes too */
+  const pins = await db.getAll(...lines.map(s => rcPinRef(db, s.ref.parent.parent.id)));
+  pins.forEach(p => { if (p.exists && p.get('id') === id) b.delete(p.ref); });
   b.create(db.collection('adminAudit').doc(), { actor: who.uid, action: 'chat_broadcast_delete', outcome: 'completed', at: FieldValue.serverTimestamp(),
     line: id, x: line(lines[0].get('x'), RC_TEXT), removed: lines.length, reason: line(d.reason, 300) || 'Removed from every region’s chat' });
   await b.commit();
@@ -738,9 +753,13 @@ async function rcHold(db, who, d, regions) {
   /* an ambassador holds RC_HOLD_HOUR lines an hour at most (rcHoldPace/<uid> {h: the hour, n}): a moderator decides each */
   const paceRef = staff ? null : db.doc('rcHoldPace/' + who.uid), hour = Math.floor(now / 3600000);
   const out = await db.runTransaction(async tx => {
-    const [s, pace] = await Promise.all([tx.get(ref), paceRef ? tx.get(paceRef) : null]);
+    const [s, pace, pin] = await Promise.all([tx.get(ref), paceRef ? tx.get(paceRef) : null, tx.get(rcPinRef(db, reg))]);
     if (!s.exists) refuse('rc_gone', 'That line is no longer there.');
     if (s.get('hd')) return { ok: true, already: true };
+    /* the pin goes with a held line; a duel on it stops (its waiting picks go) */
+    if (pin.exists && pin.get('id') === id) tx.delete(pin.ref);
+    const du = rcDuelOf(s.get('du')), duOff = du && rcDuelLive(du) ? { du: { ...du, s: 'off', why: 'held', pk: '' } } : {};
+    if (du) tx.delete(db.doc('rcduel/' + reg + '/chat/' + id));
     const used = pace && pace.exists && Number(pace.get('h')) === hour ? Number(pace.get('n')) || 0 : 0;
     if (paceRef && used >= RC_HOLD_HOUR) refuse('rc_hold_pace', `You have held ${RC_HOLD_HOUR} lines this hour. Pass anything more to a moderator with a note.`);
     if (paceRef) tx.set(paceRef, { h: hour, n: used + 1 });
@@ -749,7 +768,7 @@ async function rcHold(db, who, d, regions) {
     tx.set(hRef, { reg, id, a: author, nm, x, t: Number(s.get('t')) || 0, by: who.uid, bynm, at: now, why, note: nRef.id,
       ...(s.get('im') ? { im: s.get('im') } : {}), ...(img && img.exists ? { img: true } : {}) });
     if (img && img.exists) tx.set(db.doc('rcHeldImg/' + hRef.id), img.data());
-    tx.update(ref, { x: '', hd: { by: who.uid, t: now, ...(staff ? { st: 1 } : {}) }, ...(s.get('im') ? { im: FieldValue.delete() } : {}) });
+    tx.update(ref, { x: '', hd: { by: who.uid, t: now, ...(staff ? { st: 1 } : {}) }, ...(s.get('im') ? { im: FieldValue.delete() } : {}), ...duOff });
     if (img && img.exists) tx.delete(img.ref);
     tx.create(nRef, { by: who.uid, nm: bynm, kind: 'held', x: why || 'Held a line in the chat for a moderator to read.', t: now, state: 'waiting',
       target: author, name: nm, reg, line: id, lx: x, held: hRef.id });
@@ -803,7 +822,173 @@ export async function rcHeldForget(db, uid) {
   await Promise.all([Promise.all(jobs.map(j => j.catch(() => null))), w.close()]);
   return qs.size;
 }
-const OPS = { rcPost, rcDelete, rcMute, rcUnmute, rcReact, rcHello, rcCast, rcUncast, rcAskUp, rcWillow, rcHold, rcRelease };
-export async function regionChat(db, who, d, regions) {
-  return OPS[d.op](db, await withSeat(db, who, d), d, regions);
+/* ── a pinned line (19 December 2026; chat ideas of 19 December, 11) ──
+   One line of a chat may stand pinned above its lines, where every reader sees it however far the talk has run on:
+     rcpin/{reg}/chat/now  {id, a, nm, x, t, by, bynm, pt, exp, st?, tm?, im?, gf?, cd?, du?, fk?, rg?}
+   a copy of the line as the bar shows it (its author and name, its first RC_PIN_TEXT characters, when it was written,
+   what else it carries), who pinned it and when (by, bynm, pt; st: Edictum staff did). It is a 'chat' collection with
+   the line's author in a and the line's own exp, as rcimg is, so the time-to-live policy takes it with the line, and an
+   account's deletion or an admin's removal of the nation with the author's lines. Deleting the line, holding it for a
+   moderator, a silence that wipes it or taking back a message to every region takes the pin too.
+   Who pins (rcPin {reg, id}; rcPin {reg, off: true} takes the pin away): Edictum staff (admins and moderators) in any
+   chat, and a region's Delegate, as the Assembly has it now (ctx.delegateOf, the same reading the Council uses), in its
+   region's own chat. A pin staff set stays theirs: the Delegate neither replaces nor removes it. Pinning another line
+   replaces the pin. */
+export const RC_PIN_TEXT = 200;
+const rcPinRef = (db, reg) => db.doc('rcpin/' + reg + '/chat/now');
+async function rcPin(db, who, d, regions, ctx) {
+  const reg = chatOf(d, regions), off = d.off === true, id = off ? '' : id20(d.id), staff = !!(who.admin || who.mod);
+  if (!reg || (!off && !id)) throw new HttpsError('invalid-argument', 'Choose a line to pin.');
+  let bynm = 'Edictum team';
+  if (!staff) {
+    if (rcShared(reg)) throw new HttpsError('permission-denied', 'Only Edictum staff pin lines in the shared chats.', { code: 'rc_pin_who' });
+    const D = ctx && typeof ctx.delegateOf === 'function' ? await ctx.delegateOf(reg) : null;
+    if (!D || D.id !== who.uid) throw new HttpsError('permission-denied', 'Only the region’s Delegate and Edictum staff pin lines.', { code: 'rc_pin_who' });
+    bynm = line(D.nm, 80) || 'The Delegate';
+  }
+  const pref = rcPinRef(db, reg), ref = id ? db.doc('rchat/' + reg + '/chat/' + id) : null;
+  return db.runTransaction(async tx => {
+    const [ps, ls] = await Promise.all([tx.get(pref), ref ? tx.get(ref) : null]), now = Date.now();
+    const was = ps.exists ? ps.data() : null, live = !!was && !(was.exp instanceof Timestamp && was.exp.toMillis() <= now);
+    if (!staff && live && was.st === true) refuse('rc_pin_staff', 'Edictum staff pinned this line. Only staff can change it.');
+    if (off) { if (ps.exists) tx.delete(pref); return { ok: true, off: true }; }
+    if (!ls.exists) refuse('rc_gone', 'That line is no longer in the chat.');
+    if (ls.get('hd')) refuse('rc_held', 'A line held for a moderator cannot be pinned.');
+    const t = Number(ls.get('t')) || now, exp = ls.get('exp') instanceof Timestamp ? ls.get('exp') : Timestamp.fromMillis(t + RC_KEEP), tm = ls.get('tm') === true;
+    const cd = ls.get('cd'), fk = ls.get('fk'), rg = ls.get('rg');
+    const pin = { id, a: line(ls.get('a'), 128), nm: tm ? 'Edictum team' : line(ls.get('nm'), 80) || 'A nation', x: line(ls.get('x'), RC_PIN_TEXT), t, by: who.uid, bynm, pt: now, exp,
+      ...(staff ? { st: true } : {}), ...(tm ? { tm: true } : {}), ...(ls.get('im') ? { im: true } : {}), ...(ls.get('gf') ? { gf: true } : {}),
+      ...(cd && typeof cd === 'object' && RC_CARDS.includes(cd.k) ? { cd: cd.k } : {}), ...(ls.get('du') ? { du: true } : {}),
+      ...(typeof fk === 'string' && /^[\w-]{16}$/.test(fk) ? { fk } : {}), ...(typeof rg === 'string' && regions.has(rg) ? { rg } : {}) };
+    tx.set(pref, pin);
+    return { ok: true, id, pt: now };
+  });
+}
+/* the pin, when it is one of these lines: to be deleted with them (a batch or a transaction, b) */
+async function rcPinGoes(db, reg, ids, b, tx) {
+  const ref = rcPinRef(db, reg), s = tx ? await tx.get(ref) : await ref.get();
+  if (s.exists && ids.includes(s.get('id'))) { b.delete(ref); return true; }
+  return false;
+}
+
+/* ── duels: Edict, Army, Gold (19 December 2026; chat ideas of 19 December, 9) ──
+   A nation calls a duel with a line (rcPost du {to?}), in a region's chat, the World chat or the French chat: best of
+   three rounds of Edict, Army, Gold, where an Edict commands an Army, an Army seizes Gold and Gold buys an Edict (the
+   same pick is played again). The line keeps the duel as all its readers see it:
+     du {s: 'open' | 'on' | 'done' | 'off',
+         to?, tn?: the one nation it is for (named after an @ in the words, so it is told as any mention is),
+         b?, bn?: the nation that took it up,
+         r: ['ea', …] the rounds played (the challenger's pick, then the other's), sc: [a, b] rounds won,
+         pk: '' | 'a' | 'b' who has chosen in the round being played (never what),
+         dl: until when (open: to be taken up, RC_DUEL_OPEN; on: to choose, RC_DUEL_ROUND a round),
+         w?: 'a' | 'b' | '' (a draw) once done, why?: how it ended ('time': one did not choose in time, 'yield', 'max':
+         RC_DUEL_MAX rounds; off: 'gone' withdrawn, 'late' nobody took it up, 'left' neither chose, 'held')}
+   The picks of the round being played wait where no game reads them, rcduel/{reg}/chat/{line} {a: the challenger, pa?,
+   pb?, exp} (a 'chat' collection with the author in a, as rcimg is, so the time-to-live policy and an account's
+   deletion take it), until both have chosen; then the round goes on the line and the picks go. rcDuel {reg, id, act}:
+     join  take it up: anyone who may write in that chat (only the nation it is for, if it names one; not one the
+           challenger blocked, not one silenced), while it is open;
+     pick  {k: 'e' | 'a' | 'g'}, once a round, for each duellist;
+     drop  the challenger withdraws it while it is open; a duellist yields while it is on (the other wins);
+     tick  a deadline passed: an open duel nobody took up is off; a round in which one duellist chose wins the duel for
+           them, one where neither chose leaves it off.
+   Every act applies the deadlines first; the duellists' games ask for tick when one passes, so no timer runs on the
+   server. A player calls one duel every RC_DUEL_GAP at most (rcPace dz). */
+export const RC_DUEL_PICKS = ['e', 'a', 'g'], RC_DUEL_BEATS = { e: 'a', a: 'g', g: 'e' };
+export const RC_DUEL_OPEN = 10 * 60000, RC_DUEL_ROUND = 90000, RC_DUEL_WIN = 2, RC_DUEL_MAX = 7, RC_DUEL_GAP = 60000;
+const RC_DUEL_STATES = ['open', 'on', 'done', 'off'];
+/* what rcPost's du asks for: {} (anyone) or {to} (one nation) */
+export function rcDuelIn(v) {
+  const bad = () => { throw new HttpsError('invalid-argument', 'That duel cannot be called.', { code: 'rc_duel' }); };
+  if (v === true) return {};
+  if (!v || typeof v !== 'object' || Array.isArray(v)) bad();
+  if (v.to == null || v.to === '') return {};
+  const to = uidOf(v.to);
+  if (!to) bad();
+  return { to };
+}
+export const rcDuelNew = (du, mn, now) => ({ s: 'open', ...(du.to ? { to: du.to, tn: line(mn[du.to], 80) } : {}), r: [], sc: [0, 0], pk: '', dl: now + RC_DUEL_OPEN });
+/* a duel as a line keeps it, read back: only these fields, in these shapes; null for anything else */
+export function rcDuelOf(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v) || !RC_DUEL_STATES.includes(v.s)) return null;
+  const r = Array.isArray(v.r) ? v.r.filter(x => typeof x === 'string' && /^[eag]{2}$/.test(x)).slice(0, RC_DUEL_MAX) : [];
+  const sc = [0, 1].map(i => Math.max(0, Math.min(RC_DUEL_MAX, Math.floor(Number(Array.isArray(v.sc) ? v.sc[i] : 0)) || 0)));
+  return { s: v.s, ...(uidOf(v.to) ? { to: v.to, tn: line(v.tn, 80) } : {}), ...(uidOf(v.b) ? { b: v.b, bn: line(v.bn, 80) } : {}), r, sc,
+    pk: typeof v.pk === 'string' && /^(a|b|ab|ba)?$/.test(v.pk) ? v.pk : '', dl: Number.isFinite(v.dl) ? v.dl : 0,
+    ...(v.s === 'done' && ['a', 'b', ''].includes(v.w) ? { w: v.w } : {}), ...(typeof v.why === 'string' && /^[a-z]{1,8}$/.test(v.why) ? { why: v.why } : {}) };
+}
+/* a round's winner: 'a', 'b', or '' when both chose the same */
+export const rcDuelBeat = (pa, pb) => pa === pb ? '' : RC_DUEL_BEATS[pa] === pb ? 'a' : 'b';
+/* the duel once both have chosen: the round on it, and the duel done or the next round begun */
+export function rcDuelRound(du, pa, pb, now) {
+  const w = rcDuelBeat(pa, pb), sc = [...du.sc];
+  if (w) sc[w === 'a' ? 0 : 1]++;
+  const o = { ...du, r: [...du.r, pa + pb], sc, pk: '' };
+  if (sc[0] >= RC_DUEL_WIN || sc[1] >= RC_DUEL_WIN) return { ...o, s: 'done', w: sc[0] > sc[1] ? 'a' : 'b' };
+  if (o.r.length >= RC_DUEL_MAX) return { ...o, s: 'done', w: sc[0] > sc[1] ? 'a' : sc[1] > sc[0] ? 'b' : '', why: 'max' };
+  return { ...o, dl: now + RC_DUEL_ROUND };
+}
+/* the duel at `now`, its deadline applied */
+export function rcDuelLate(du, now) {
+  if (!du || !(now > du.dl)) return du;
+  if (du.s === 'open') return { ...du, s: 'off', why: 'late' };
+  if (du.s !== 'on') return du;
+  return du.pk.length === 1 ? { ...du, s: 'done', w: du.pk, why: 'time' } : { ...du, s: 'off', why: 'left' };
+}
+const rcDuelLive = du => du.s === 'open' || du.s === 'on';
+async function rcDuel(db, who, d, regions) {
+  const reg = chatOf(d, regions), id = id20(d.id), act = ['join', 'pick', 'drop', 'tick'].includes(d.act) ? d.act : '';
+  const k = act === 'pick' && RC_DUEL_PICKS.includes(d.k) ? d.k : '';
+  if (!reg || !id || !act || (act === 'pick' && !k)) throw new HttpsError('invalid-argument', 'Choose a duel and what to do in it.');
+  if (CLOSED_READERS[reg]) throw new HttpsError('invalid-argument', 'Duels are for the region chats, the World chat and the French chat.');
+  return db.runTransaction(async tx => {
+    const e = await eligibility(tx, who, { linked: false }), home = e.n.reg || e.saved.get('reg') || '';
+    const ref = db.doc('rchat/' + reg + '/chat/' + id), sref = db.doc('rcduel/' + reg + '/chat/' + id);
+    const [s, ss] = await tx.getAll(ref, sref), now = Date.now();
+    if (!s.exists) refuse('rc_gone', 'That duel is no longer in the chat.');
+    const du0 = rcDuelOf(s.get('du'));
+    if (!du0) refuse('rc_duel_none', 'That line is not a duel.');
+    if (s.get('hd')) refuse('rc_held', 'That line is held for a moderator.');
+    const a = line(s.get('a'), 128), side = who.uid === a ? 'a' : du0.b && who.uid === du0.b ? 'b' : '';
+    let du = rcDuelLate(du0, now), sec = ss.exists ? ss.data() : {}, mine = '';
+    if (act === 'join') {
+      if (du.s !== 'open') refuse('rc_duel_shut', du.s === 'on' ? 'Another nation took up this duel first.' : 'This duel is over.');
+      if (side === 'a') refuse('rc_duel_self', 'You cannot take up your own duel.');
+      if (du.to && du.to !== who.uid) refuse('rc_duel_not_you', `This duel is for ${du.tn || 'another nation'}.`);
+      /* one who may write in this chat: any nation in a shared chat; in a region's, its own nations, and the mentors,
+         ambassadors and staff who write there as visitors */
+      if (rcShared(reg)) { if (!regions.has(home)) refuse('rc_region', 'Your nation has no region to talk from.'); }
+      else if (home !== reg && !rcRoams(who, false) && !(await tx.get(db.doc('mentors/' + who.uid))).exists) throw new HttpsError('permission-denied', 'Take up duels in your own region’s chat.');
+      const [ms, bl] = await tx.getAll(db.doc('rcMute/' + who.uid), db.doc('lblock/' + a + '~' + who.uid));
+      const sil = rcSilence(ms.exists ? ms.data() : null, now);
+      if (sil) throw new HttpsError('failed-precondition', 'You are silenced in the chats, so you cannot take up a duel.', { code: 'rc_silenced', until: sil.until, perm: sil.perm, why: sil.why });
+      if (bl.exists) refuse('rc_duel_not_you', 'This duel is not open to you.');
+      du = { ...du, s: 'on', b: who.uid, bn: line(e.saved.get('name'), 80) || 'A nation', pk: '', dl: now + RC_DUEL_ROUND };
+      sec = {};
+    } else if (act === 'pick') {
+      if (!side) refuse('rc_duel_not_in', 'Only the two duellists choose.');
+      if (du.s !== 'on') refuse('rc_duel_shut', du.s === 'open' ? 'Nobody has taken up this duel yet.' : 'This duel is over.');
+      if (du.pk.includes(side)) refuse('rc_duel_picked', 'You have chosen this round already.');
+      mine = k;
+      const pa = side === 'a' ? k : sec.pa, pb = side === 'b' ? k : sec.pb;
+      if (RC_DUEL_PICKS.includes(pa) && RC_DUEL_PICKS.includes(pb)) { du = rcDuelRound(du, pa, pb, now); sec = {}; }
+      else { du = { ...du, pk: du.pk + side }; sec = { ...sec, ['p' + side]: k }; }
+    } else if (act === 'drop') {
+      if (du.s === 'open' && side === 'a') du = { ...du, s: 'off', why: 'gone' };
+      else if (du.s === 'on' && side) du = { ...du, s: 'done', w: side === 'a' ? 'b' : 'a', why: 'yield', pk: '' };
+      else if (rcDuelLive(du)) refuse('rc_duel_not_in', du.s === 'open' ? 'Only the nation that called this duel can withdraw it.' : 'Only the two duellists can end this duel.');
+    }
+    if (JSON.stringify(du) !== JSON.stringify(du0)) tx.update(ref, { du });
+    /* the picks wait only while one duellist has chosen and the other has not */
+    if (du.s === 'on' && du.pk) tx.set(sref, { a, ...(RC_DUEL_PICKS.includes(sec.pa) ? { pa: sec.pa } : {}), ...(RC_DUEL_PICKS.includes(sec.pb) ? { pb: sec.pb } : {}),
+      exp: s.get('exp') instanceof Timestamp ? s.get('exp') : Timestamp.fromMillis(now + RC_KEEP) });
+    else if (ss.exists) tx.delete(sref);
+    return { ok: true, du, ...(mine ? { k: mine } : {}) };
+  });
+}
+
+const OPS = { rcPost, rcDelete, rcMute, rcUnmute, rcReact, rcHello, rcCast, rcUncast, rcAskUp, rcWillow, rcHold, rcRelease, rcPin, rcDuel };
+/* ctx: what the civic callable lends, {delegateOf(reg)}: the region's Delegate now ({id, nm} or null), for rcPin */
+export async function regionChat(db, who, d, regions, ctx) {
+  return OPS[d.op](db, await withSeat(db, who, d), d, regions, ctx);
 }
