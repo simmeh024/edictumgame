@@ -1,0 +1,84 @@
+# A pull request whose title names a bug desk ticket (VIT-XXXXX, FR-VIT-XXXX) moves it by itself (scripts/bug-pr.mjs,
+# docs/bug-desk.md, "Tickets named in a pull request's title"): opened → In progress with Fixed by filled in; merged →
+# On train, its player told when the fix reaches the game; the deploy then makes it Resolved (scripts/bug-train.mjs, in
+# deploy.yml), with the player's letter.
+#
+# pull_request_target runs main's own copy of this workflow and of the script, with the secrets, for every pull request
+# to main. It never checks out the pull request's code: the title is read from the event, as data. Opening a pull
+# request moves a ticket only for a branch of this repository or a member's pull request; a merge is always the team's.
+#
+# Needs, as deploy.yml does: the secret FIREBASE_SERVICE_ACCOUNT and the variable FIREBASE_PROJECT_ID (without them the
+# job says so and stays green); the variable DEPLOY_SLOTS, when set, gives the train's hours.
+name: Bug tickets from pull requests
+
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, closed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: 'The pull request, by number: its tickets move as its state says (open, merged, or closed)'
+        required: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: bug-pr-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: false
+
+jobs:
+  tickets:
+    name: Move the tickets the title names
+    # contains() ignores capitals: a title with no VIT- in it starts nothing
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.title, 'VIT-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+      HAS_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - name: Check the repository settings
+        id: settings
+        run: |
+          if [ -n "$PROJECT_ID" ] && [ "$HAS_SERVICE_ACCOUNT" = "true" ]; then echo "ready=true" >> "$GITHUB_OUTPUT";
+          else echo "::warning::The secret FIREBASE_SERVICE_ACCOUNT or the variable FIREBASE_PROJECT_ID is missing, so no ticket moves."; fi
+
+      # main, never the pull request's head
+      - name: Check out main
+        if: steps.settings.outputs.ready == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Node.js
+        if: steps.settings.outputs.ready == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+
+      - name: Install the referee's packages (firebase-admin)
+        if: steps.settings.outputs.ready == 'true'
+        run: npm ci --prefix functions --omit=dev --ignore-scripts
+
+      - name: Move the tickets
+        if: steps.settings.outputs.ready == 'true'
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GITHUB_TOKEN: ${{ github.token }}
+          DEPLOY_SLOTS: ${{ vars.DEPLOY_SLOTS }}
+          PR: ${{ inputs.pr }}
+        run: |
+          key="$RUNNER_TEMP/service-account.json"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$key"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            GOOGLE_APPLICATION_CREDENTIALS="$key" node scripts/bug-pr.mjs --project "$PROJECT_ID" --pr "$PR"
+          else
+            GOOGLE_APPLICATION_CREDENTIALS="$key" node scripts/bug-pr.mjs --project "$PROJECT_ID" --event "$GITHUB_EVENT_PATH"
+          fi
