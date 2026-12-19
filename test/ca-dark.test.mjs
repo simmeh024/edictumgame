@@ -70,8 +70,8 @@ test('the docs name every part', () => {
   assert.ok(doc.includes('### How to gate a feature'), 'and say how to gate a feature');
 });
 
-test('with no switch document, every part is dark in all 27 real regions and on in the Forbidden Reach', () => {
-  assert.equal(REAL.length, 27);
+test('with no switch document, every part is dark in all 39 real regions and on in the Forbidden Reach', () => {
+  assert.equal(REAL.length, 39);
   assert.ok(!REAL.includes(SV.CA_REG), 'the Forbidden Reach is no real region');
   assert.ok(rulesRegions, 'firestore.rules lists the real regions');
   assert.deepEqual([...list(rulesRegions[1])].sort(), [...REAL].sort(), 'the rules’ regions are the server’s');

@@ -228,7 +228,7 @@ function hmBrowse(where){
     const c=L&&L.r[R.id]?L.r[R.id].n:0,dis=regDisabled(R.id),full=!dis&&regFull(R.id),on=R.id===sel;
     return `<li><button type="button" class="hm-br-b${on?' on':''}" data-act="hm-rc-to" data-id="${R.id}" data-from="list"${on?' aria-current="true"':''}${dis||full?' aria-disabled="true"':''}>
       <b>${esc(R.name)}${on?' <span class="chip ok">Chosen</span>':''}${R.id===(hmFrontier()||hmDef()||FIRST_REG)?` <span class="chip">${hmLab(R.id)==='frontier'?EFO_LAB.frontier:'Recommended'}</span>`:''}${full?' <span class="chip">Full</span>':''}${!full&&!dis?hmLabChip(R.id):''}${dis?` <span class="chip">${regLabel(R.id)}</span>`:''}</b>
-      <span>${esc(R.short)}</span><span class="hint">${L?(c?`${fmt0(c)} ${c===1?'player nation':'player nations'}`:'No player nations yet'):''}${L?' · ':''}${(R.id==='meridian'?NPCS_MER:R.npcs).length} computer nations</span></button></li>`;}).join('')}</ul></div>`;
+      <span>${esc(R.short)}</span><span class="hint">${L?(c?`${fmt0(c)} ${c===1?'player nation':'player nations'}`:'No player nations yet'):''}${L?' · ':''}${regNpcNames(R).length} computer nations</span></button></li>`;}).join('')}</ul></div>`;
 }
 /* ── the map: the region's terrain from the baked maps, its land and capitals from home/map-<region> ── */
 function hmGeoOf(id){

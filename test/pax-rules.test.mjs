@@ -47,7 +47,7 @@ test('no client writes a Pax switch, admins included', async () => {
   await assertSucceeds(as('player').doc('regionStatus/_ca').get(), 'read by anyone, with the part switches');
 });
 
-test('with no switches, every Pax feature is dark in all 27 real regions and on in the Forbidden Reach', async () => {
+test('with no switches, every Pax feature is dark in all 39 real regions and on in the Forbidden Reach', async () => {
   for (const r of REAL) await assertFails(probe(r, 'appeals', 'pa1'));
   for (const [s, p] of PAIRS) { await assertFails(probe('meridian', s, p)); await assertSucceeds(probe('forbidden', s, p)); }
   await assertFails(probe('forbidden', 'zz', 'pa1'), 'an unknown switch is off even in the Forbidden Reach');

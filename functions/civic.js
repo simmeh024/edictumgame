@@ -52,7 +52,7 @@ const regions = new Set(DATA.regions.map(r => r.id));
    Forbidden Reach alone for one of its test accounts, whose every call reads and writes the forbidden database
    (functions/db.js: isTestCaller picks it from the caller's verified token, never from what the request sends). So a
    real account's save naming forbidden is refused, and a test account's save naming a real region is refused. The
-   rules say the same thing in each database: region() in firestore.rules lists the 27 real regions and never
+   rules say the same thing in each database: region() in firestore.rules lists every real region and never
    forbidden, and firestore.forbidden.rules lists forbidden alone. */
 const FR_REG = (DATA.hidden && DATA.hidden.id) || '';
 // Chat must validate against the caller's own world, without adding the private region to the real world's list.
