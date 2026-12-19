@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { compare, startup, measure, logical, regionMap, report, STARTUP, TOTAL } from '../scripts/bundle-size.mjs';
+import { compare, startup, startupFiles, measure, logical, regionMap, report, STARTUP, TOTAL } from '../scripts/bundle-size.mjs';
 
 /* a measurement from {name: brotli bytes}; raw is three times brotli and gzip half as much again */
 const m = sizes => ({ files: Object.fromEntries(Object.entries(sizes).map(([n, br]) => [n, { raw: br * 3, gz: Math.round(br * 1.5), br }])) });
@@ -70,9 +70,11 @@ test('new and removed files are listed; a new watched file counts as growth', ()
 });
 
 test('the start-up total adds up exactly the files loaded before play', () => {
-  assert.deepEqual(STARTUP, ['firebase', 'maps.js', 'content.js', 'game.js', 'shim.js', 'app.css', 'index.html']);
+  assert.deepEqual(STARTUP, ['firebase', 'maps.js', 'texts.js', 'game.js', 'shim.js', 'app.css', 'index.html']);
+  /* BASE is a build from before 19 December 2026 (content.js, no texts.js): its content.js loaded before play */
+  assert.deepEqual(startupFiles(m(BASE)), ['firebase', 'maps.js', 'content.js', 'game.js', 'shim.js', 'app.css', 'index.html']);
   const t = startup(m(BASE));
-  const want = STARTUP.reduce((s, n) => s + BASE[n], 0);
+  const want = startupFiles(m(BASE)).reduce((s, n) => s + BASE[n], 0);
   assert.equal(t.br, want);
   assert.equal(t.raw, want * 3);
   assert.equal(row(compare(m(BASE), m(BASE)), TOTAL).head.br, want);
@@ -180,4 +182,17 @@ test('the budget file sets the ceilings the workflow passes, for game.js and the
   for (const v of Object.values(b.ceilingsKb)) assert.ok(Number.isFinite(v) && v > 0);
   const wf = readFileSync(new URL('../.github/workflows/size.yml', import.meta.url), 'utf8');
   assert.match(wf, /--ceilings scripts\/load-budget\.json \$allow/);
+});
+
+test('since 19 December 2026 the edicts’ text loads once the game runs: content.js leaves the start-up total, texts.js joins it', () => {
+  const NEW = { ...BASE, 'texts.js': 14e3, 'content.js': 1090e3, 'story-ws.js': 197e3 };
+  assert.deepEqual(startupFiles(m(NEW)), STARTUP);
+  const want = STARTUP.reduce((s, n) => s + NEW[n], 0);
+  assert.equal(startup(m(NEW)).br, want);
+  /* a pull request that makes the change compares like for like: the base's content.js was start-up */
+  const c = compare(m(BASE), m(NEW), { budgetKb: 20 });
+  const was = startupFiles(m(BASE)).reduce((s, n) => s + BASE[n], 0);
+  assert.equal(row(c, TOTAL).dBr, want - was);
+  assert.ok(row(c, TOTAL).dBr < -800e3);
+  assert.ok(row(c, 'content.js').watched, 'every player still downloads it soon after play starts');
 });

@@ -96,6 +96,7 @@
     "test:spartan-pack": "python3 build.py && node test/spartan-pack.mjs",
     "test:willow": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/willow-street-e2e.mjs\"",
     "test:startup": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/startup-e2e.mjs\"",
+    "test:late-texts": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/late-texts-e2e.mjs\"",
     "test:world-rank": "python3 build.py && npm ci --prefix jobs/stats --no-audit --no-fund && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/world-rank-e2e.mjs\"",
     "test:world-rank-page": "python3 build.py && node test/world-rank-page.mjs",
     "test:front-page": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/front-page-e2e.mjs\"",

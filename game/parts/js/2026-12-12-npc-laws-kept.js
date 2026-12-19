@@ -79,7 +79,9 @@ function npcKeptTake(now){
     if(!NPC_SIG||!npcObj(c)||c.k!==npcKeyOf())return false;
     const P=c.pool;if(npcObj(P)&&Array.isArray(P.id)&&Array.isArray(P.i)&&P.id.length===P.i.length)NPCK.pool=P;
     if(!Array.isArray(c.n)||!(c.up>0)||c.up>now||typeof c.w!=='string'||c.w!==npcWorldSig(c.up))return false;
-    for(const x of NPC_NATIONS){const k=c.n.find(e=>npcObj(e)&&e.id===x.id);if(!k||!npcKeptOk(x,k,now))continue;npcPut(x,k);took++;}
+    /* kept laws can hold a placeholder for an edict's text (0005-late-texts.js; the same build, so the same text):
+       swapped for the text at once if it is in already, else when it arrives */
+    for(const x of NPC_NATIONS){const k=c.n.find(e=>npcObj(e)&&e.id===x.id);if(!k||!npcKeptOk(x,k,now))continue;npcPut(x,k);try{ltePatchObj(x);}catch(e){}took++;}
   }catch(e){}
   NPCK.took=took;return took>0;
 }
