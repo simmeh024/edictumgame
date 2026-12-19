@@ -25,12 +25,17 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import zlib from 'node:zlib';
 
-/* everything the page loads before play (build.py, game_loader: the SDK, its region's map, content, game, shim; the page
-   and its styles) */
-export const STARTUP = ['firebase', 'maps.js', 'content.js', 'game.js', 'shim.js', 'app.css', 'index.html'];
+/* everything the page loads before play (build.py, game_loader: the SDK, its region's map, the regions' and computer
+   nations' texts, game, shim; the page and its styles). Since 19 December 2026 the edicts' text (content.js) and the
+   stories' letters (story-*.js) load once the game runs (game/parts/js/0005-late-texts.js); a build from before then,
+   which has no texts.js, loaded content.js before play instead (startupFiles), so a comparison across the change is
+   still like for like. */
+export const STARTUP = ['firebase', 'maps.js', 'texts.js', 'game.js', 'shim.js', 'app.css', 'index.html'];
+export const startupFiles = m => m.files['texts.js'] || !m.files['content.js'] ? STARTUP : STARTUP.map(n => n === 'texts.js' ? 'content.js' : n);
 export const TOTAL = 'start-up total';
-/* the files that fail the check when they grow over the budget; fr.js, anthem.js and perf.js load only for some players */
-export const WATCHED = ['game.js', 'content.js', 'app.css', 'maps.js', 'shim.js', TOTAL];
+/* the files that fail the check when they grow over the budget; fr.js, anthem.js and perf.js load only for some players.
+   content.js is downloaded by every player soon after play starts, so it is still watched. */
+export const WATCHED = ['game.js', 'content.js', 'texts.js', 'app.css', 'maps.js', 'shim.js', TOTAL];
 /* served as they are: compressing them again gains nothing (and brotli 11 on the 6 MB anthem takes seconds for nothing) */
 const PACKED = /\.(woff2?|mp3|ogg|m4a|mp4|webm|png|jpe?g|gif|webp|avif|ico|zip|gz|br)$/i;
 const KB = 1000;
@@ -93,7 +98,7 @@ const order = name => { const i = [TOTAL, ...STARTUP].indexOf(name); return i < 
 
 /* what the page loads before play, summed file by file (each is compressed on its own when served) */
 export function startup(m) {
-  const there = STARTUP.filter(n => m.files[n]);
+  const there = startupFiles(m).filter(n => m.files[n]);
   return there.length ? there.reduce((s, n) => add(s, m.files[n]), ZERO) : null;
 }
 
@@ -120,7 +125,7 @@ export function compare(base, head, { budgetKb = 20, allow = false, ceilings = {
 const size = n => n == null ? '–' : n >= 1e6 ? (n / 1e6).toFixed(2) + ' MB' : (n / KB).toFixed(1) + ' KB';
 const delta = n => n === 0 ? '±0' : (n > 0 ? '+' : '−') + (Math.abs(n) / KB).toFixed(1) + ' KB';
 const pct = (d, was) => was && d ? ` (${d > 0 ? '+' : '−'}${(Math.abs(d) / was * 100).toFixed(1)}%)` : '';
-const startupNote = 'The start-up total is what the page loads before play: the Firebase SDK (app, auth, firestore), maps.js (its region\'s map: the largest region\'s), content.js, game.js, shim.js, app.css and index.html.';
+const startupNote = 'The start-up total is what the page loads before play: the Firebase SDK (app, auth, firestore), maps.js (its region\'s map: the largest region\'s), texts.js (the regions\' and computer nations\' texts), game.js, shim.js, app.css and index.html. The edicts\' text (content.js) and the stories\' letters (story-*.js) load once the game runs; in a build from before 19 December 2026, which has no texts.js, content.js counts instead.';
 
 /* the comparison as markdown: the watched and start-up rows always, any other file only when it changed, came or went */
 export function report(c) {

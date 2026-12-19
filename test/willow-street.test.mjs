@@ -405,7 +405,7 @@ test('the letters are cached with the other stories, and read the same after ext
   const split=splitContent(story+'\nthis.out=WS_STORY;');
   assert.ok(split.count>300,'the letters’ long texts move to the content file ('+split.count+')');
   const a=vm.createContext({}),b=vm.createContext({});vm.runInContext(story+'\nthis.out=WS_STORY;',a);
-  vm.runInContext('var window=this;window.__edictum={};',b);vm.runInContext(split.content,b);vm.runInContext(split.code,b);
+  vm.runInContext('var window=this;window.__edictum={};',b);vm.runInContext(split.full,b);vm.runInContext(split.code,b);
   assert.deepEqual(JSON.parse(JSON.stringify(b.out)),JSON.parse(JSON.stringify(a.out)));
   assert.match(readFileSync(new URL('../scripts/split-content.mjs',import.meta.url),'utf8'),/'WS_STORY'/);
 });
