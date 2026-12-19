@@ -280,9 +280,21 @@
   NX_KEYS.anthRX = 1;
   /* fields this build's game kept without knowing them (a newer build's: game/edictum.html, normalize, d._fk) go to the
      private half, so a newer build's private field never turns public by way of an older tab; _fk itself is not saved */
+  /* The update's fields on the record (functions/ca-gate.js CA_FIELDS: Doctrina's gv, ih, inm, dc and dct, #960) are the
+     shared half's alone. The server holds them there until their part and lever are on (caHold); the private halves are
+     written by the page (the server stores their text unread, and the rules check only its size), so a private half
+     that carries one is not read, for this player or anyone opening the nation, and never written */
+  var SHARED_ONLY = ['gv', 'ih', 'inm', 'dc', 'dct'];
+  function sharedOnly(h) {
+    if (!isObj(h)) return h;
+    var c = null;
+    SHARED_ONLY.forEach(function (k) { if (Object.prototype.hasOwnProperty.call(h, k)) { c = c || Object.assign({}, h); delete c[k]; } });
+    return c || h;
+  }
   function splitNation(d) {
     var pub = {}, ext = {}, own = {}, fwd = {};
     if (Array.isArray(d._fk)) d._fk.forEach(function (k) { if (typeof k === 'string') fwd[k] = 1; });
+    SHARED_ONLY.forEach(function (k) { delete fwd[k]; });
     Object.keys(d).forEach(function (k) { if (k !== '_rev' && k !== '_dirty' && k !== '_fk') (OWN_KEYS[k] ? own : NX_KEYS[k] || fwd[k] ? ext : pub)[k] = d[k]; });
     if (isObj(d.asm)) {
       ext.asmLocal = {};
@@ -317,6 +329,7 @@
   function joinNation(pub, ext, own) {
     if (!isObj(pub) || (!isObj(ext) && !isObj(own))) return pub;
     if (!isObj(ext)) ext = {};
+    ext = sharedOnly(ext); own = sharedOnly(own);
     var out = Object.assign({}, ext, isObj(own) ? own : {}, pub);
     if (isObj(ext.asmLocal)) out.asm = Object.assign({}, ext.asmLocal, pub.asm || {});
     if (isObj(ext.pp) && isObj(pub.pp)) out.pp = Object.assign({}, ext.pp, pub.pp);

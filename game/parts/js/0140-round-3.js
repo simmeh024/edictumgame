@@ -7,9 +7,9 @@ function helpBody(n){
   const fp=k=>fmtPopShort(featureAt(k)),hrs=ms=>{const h=ms/3600e3;return h===1?'an hour':h+' hours';},mins=ms=>Math.round(ms/60000)+' minutes';
   const pace=freqLabel(n?n.freq:FREQ_DEF).toLowerCase();
   const yrDays=YEAR_MS/DAY,dcs=Object.values(SITE_DC),blocs=NPC_BLOCS.map(b=>b.name.replace(/^The /,'the '));
-  const navy=ISSUES.filter(i=>!i.fo&&!/\{/.test(i.t)&&i.req&&/coast/.test(reqText(i))&&!/policies/.test(reqText(i))&&i.o.some(o=>o.e&&o.e.p&&o.e.p.navalFleet)).map(i=>'‘'+i.t+'’').slice(0,3);
-  const lake=ISSUES.some(i=>i.req&&/landlocked/.test(reqText(i))&&i.o.some(o=>o.e&&o.e.p&&o.e.p.navalFleet));
-  const recN=i=>i.o.filter(o=>o.e&&o.e.rec).length,rec=ISSUES.filter(i=>!i.fo&&!/\{/.test(i.t)&&recN(i)).sort((a,b)=>recN(b)-recN(a)).map(i=>'‘'+i.t+'’').slice(0,3);
+  const navy=ISSUES.filter(i=>!i.fo&&(!i.ca||caIssueOn(i))&&!/\{/.test(i.t)&&i.req&&/coast/.test(reqText(i))&&!/policies/.test(reqText(i))&&i.o.some(o=>o.e&&o.e.p&&o.e.p.navalFleet)).map(i=>'‘'+i.t+'’').slice(0,3);
+  const lake=ISSUES.some(i=>(!i.ca||caIssueOn(i))&&i.req&&/landlocked/.test(reqText(i))&&i.o.some(o=>o.e&&o.e.p&&o.e.p.navalFleet));
+  const recN=i=>i.o.filter(o=>o.e&&o.e.rec).length,rec=ISSUES.filter(i=>!i.fo&&(!i.ca||caIssueOn(i))&&!/\{/.test(i.t)&&recN(i)).sort((a,b)=>recN(b)-recN(a)).map(i=>'‘'+i.t+'’').slice(0,3);
   const num=k=>k<=12?['no','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'][k]:String(k),Num=k=>cap1(num(k)),cost=c=>list(costText(c).split(', '));
   const go=(v,l)=>`<p class="help-go"><button class="linkish small" data-act="go" data-v="${v}">${l} →</button></p>`,G=v=>n?v:'';
   const ul=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;

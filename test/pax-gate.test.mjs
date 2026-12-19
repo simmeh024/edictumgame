@@ -370,7 +370,7 @@ test('computer nations never choose a Pax edict: their pool leaves it out, in ev
   const fn = ast.body.find(n => n.type === 'FunctionDeclaration' && n.id.name === 'npcPoolMake');
   assert.ok(fn, 'the game makes the pool in npcPoolMake');
   const code = part.slice(fn.start, fn.end);
-  assert.match(code, /ISSUES_RANDOM\.filter\(i=>!i\.pax&&regionIssueOk\(i\)&&/, 'the first thing it asks');
+  assert.match(code, /ISSUES_RANDOM\.filter\(i=>!i\.pax&&(?:!i\.ca&&)?regionIssueOk\(i\)&&/, 'the first thing it asks (with Doctrina’s !i.ca beside it, #960)');
   const plain = { id: 'plain', q: 'A question', o: [{ t: 'Yes', fx: '', e: { happy: 1 } }] }, pax = { ...plain, id: 'pax-try', pax: 'appeals', ca: 'pa1' };
   const make = vm.runInNewContext(code + ';npcPoolMake', { ISSUES_RANDOM: [plain, pax], NPCS: [{ name: 'Vellmark', demonym: 'Vellish', capital: 'Oskar' }], NPC_FX_RX: /\{NB\}/, NPC_SKIP_RX: /geo\(/, reqText: () => '', regionIssueOk: () => true, RegExp });
   assert.deepEqual(make().map(i => i.id), ['plain'], 'left out though the region lets it in (the Forbidden Reach, or every switch on)');

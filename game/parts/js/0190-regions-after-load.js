@@ -6,9 +6,11 @@ if(!REG_MER){
   for(const x of REG.npcs){NPC_SPORT[x.id]=x.sport;NPC_VOICE[x.id]=x.voice;NPC_CITY_DEF[x.id]=x.cities;NPC_ROOM[x.id]=x.room;NPC_HAWK[x.id]=x.hawk;NPC_CULTURE[x.id]={dish:x.dish,faith:x.faith,lang:x.lang};}
   NPC_NATIONS.forEach(n=>{const x=REG.npcs.find(y=>y.id===n.id);if(x)Object.assign(n,{sport:x.sport,dish:x.dish,faith:x.faith,lang:x.lang});});
 }
-/* issues that name Meridian Reach’s nations only come up there */
+/* issues that name Meridian Reach’s nations only come up there; an edict of the update (Doctrina's, #960) only where its
+   part is on (caIssueOn) */
 var MER_ONLY=null;
 function regionIssueOk(i){
+  if(i&&i.ca&&!caIssueOn(i))return false;
   if(REG_MER)return true;
   if(!MER_ONLY){const rx=new RegExp('\\b('+NPCS_MER.flatMap(x=>[x.name,x.demonym,x.capital]).concat(['Iron Compact','Meridian League','Lucantan','Saint Brennoch','Brennoch','Ilsund']).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')');
     MER_ONLY=new Set(ISSUES.filter(x=>rx.test([x.t,x.q,...x.o.flatMap(o=>[o.t,o.fx])].join(' '))).map(x=>x.id));}
@@ -193,7 +195,11 @@ const CA_PARTS=Object.freeze({
 const caEach=f=>Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k=>[k,Object.freeze(f(k))])));
 /* what each part adds: the callable ops (the server refuses them outside the Forbidden Reach while the part is off) and the
    fields of a nation's record */
-const CA_OPS=caEach(k=>k==='ca1'?['caResolve','caBase']:[]),CA_FIELDS=caEach(k=>k==='ca1'?['cbe']:[]);
+const CA_OPS=caEach(k=>k==='ca1'?['caResolve','caBase']:[]);
+/* ca1's field: cbe, the price set aside for a military base's founding (#797). Doctrina Imperii's fields (#960; game/parts/js/2026-12-18-doctrina-gate.js), all in the shared half of the record: R1
+   gv (the settled government), ih (the institutions' history), inm (institution names the player built); R2 dc (the
+   doctrine), dct (days held per doctrine). The server saves them only where their part is on (caHold) */
+const CA_FIELDS=caEach(k=>k==='ca1'?['cbe']:k==='di1'?['gv','ih','inm']:k==='di2'?['dc','dct']:[]);
 /* the feature groups, one lever each (#794): its name, the parts its features ship in, its callable ops. The keys are
    stored in the switches' document (lv), so they never change */
 const CA_GROUPS=Object.freeze({
@@ -202,7 +208,11 @@ const CA_GROUPS=Object.freeze({
   mkt:Object.freeze({n:'The market and aid',parts:Object.freeze(['ca4']),ops:Object.freeze([])}),
   spy:Object.freeze({n:'Spies, leaks and bombing',parts:Object.freeze(['ca3','ca2']),ops:Object.freeze([])}),
   dmg:Object.freeze({n:'Demolitions, floods and mines',parts:Object.freeze(['ca6']),ops:Object.freeze([])}),
-  fake:Object.freeze({n:'Forgery and interception',parts:Object.freeze(['ca3']),ops:Object.freeze([])})
+  fake:Object.freeze({n:'Forgery and interception',parts:Object.freeze(['ca3']),ops:Object.freeze([])}),
+  /* Doctrina Imperii's two (#960): the identity layer, live with the update (di1); doctrines and modifiers, with their own
+     part (di2) */
+  gov:Object.freeze({n:'Doctrina: names, the settled government and its edicts',parts:Object.freeze(['di1']),ops:Object.freeze([])}),
+  doc:Object.freeze({n:'Doctrina: doctrines and modifiers',parts:Object.freeze(['di2']),ops:Object.freeze([])})
 });
 const CA_LV_STATES=Object.freeze(['on','reach','off']);
 /* the Pax switches (#931): one for each of Pax Aeterna's own features, pax {<key>: true} in the same document: its name,
@@ -226,6 +236,10 @@ function caPartsOf(data){const p=data&&typeof data==='object'&&data.parts&&typeo
 /* whether a part is on in a region: always in the Forbidden Reach, elsewhere only with its switch on. An unknown part is off
    everywhere, so a misspelt key shows nothing rather than everything */
 function caOn(reg,part,parts=caLive()){if(!caHas(CA_PARTS,part))return false;return reg===CA_REG||(!!parts&&typeof parts==='object'&&caHas(parts,part)&&parts[part]===true);}
+/* when each part went live in the real regions (since.<key>, written by the go-live switch with the part's switch), 0 for
+   none */
+function caSinceOf(data){const s=data&&typeof data==='object'&&data.since&&typeof data.since==='object'&&!Array.isArray(data.since)?data.since:null;
+  return Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k=>{const t=s&&caHas(s,k)?s[k]:0;return [k,typeof t==='number'&&isFinite(t)&&t>0?t:0];})));}
 /* the levers from the document's data: 'reach' (on in the Forbidden Reach alone) and 'off' (off everywhere) as written,
    anything else (no key) on */
 function caLvOf(data){const l=data&&typeof data==='object'&&data.lv&&typeof data.lv==='object'&&!Array.isArray(data.lv)?data.lv:null;
@@ -248,18 +262,23 @@ const paxRealmOf=reg=>reg===CA_REG?'reach':'real';
 const paxSees=(reg,d)=>!!d&&typeof d==='object'&&PAX_REALMS.includes(d.realm)&&d.realm===paxRealmOf(reg);
 /* ca-core end */
 /* the switches as this page last heard them, worked out again only when the document changes */
-const CA_SEEN={d:undefined,p:caPartsOf(null),l:caLvOf(null),x:paxOf(null)};
-function caLive(){const d=typeof RCTRL==='object'&&RCTRL.states?RCTRL.states[CA_DOC]:undefined;if(d!==CA_SEEN.d){CA_SEEN.d=d;CA_SEEN.p=caPartsOf(d);CA_SEEN.l=caLvOf(d);CA_SEEN.x=paxOf(d);}return CA_SEEN.p;}
+const CA_SEEN={d:undefined,p:caPartsOf(null),l:caLvOf(null),x:paxOf(null),s:caSinceOf(null)};
+function caLive(){const d=typeof RCTRL==='object'&&RCTRL.states?RCTRL.states[CA_DOC]:undefined;if(d!==CA_SEEN.d){CA_SEEN.d=d;CA_SEEN.p=caPartsOf(d);CA_SEEN.l=caLvOf(d);CA_SEEN.x=paxOf(d);CA_SEEN.s=caSinceOf(d);}return CA_SEEN.p;}
 /* the Pax switches as this page last heard them, from the same document */
 function paxLive(){caLive();return CA_SEEN.x||paxOf(null);}
 /* whether a Pax feature runs for the nation on this page */
 function paxHere(sw,part){return paxOn(REG&&REG.id,sw,part);}
+/* when each part went live, from the same document */
+function caSinceLive(){caLive();return CA_SEEN.s||caSinceOf(null);}
 /* the levers as this page last heard them, from the same document (in the Forbidden Reach, the Reach's own copy) */
 function caLvLive(){caLive();return CA_SEEN.l||caLvOf(null);}
 /* whether a group's lever lets it run for the nation on this page */
 function caLvHere(group){return caLvOpen(REG&&REG.id,group);}
 /* whether a part is on for the nation on this page (an observed region's, in observing and the player view) */
 function caHere(part){return caOn(REG&&REG.id,part);}
+/* whether an edict may come up for the nation on this page: an edict of the update names its part (ca) and may name its
+   lever (lv), and comes up only where both let it (regionIssueOk asks, for every pool) */
+function caIssueOn(i){return !i||!i.ca||(caHere(i.ca)&&(!i.lv||caLvHere(i.lv)));}
 /* Admin portal › Forbidden Reach: the switches, read only (the go-live switch that turns them on is part 0, PR 15), and
    each part's switch region by region (part 0, PR 18; #780): the Forbidden Reach, where every part is always on and which
    stays open until the last part ships, then every real region as the switches have it */
@@ -276,7 +295,7 @@ function caAdmSection(){
     <div class="tbl-wrap"><table class="tbl ca-adm-m"><thead><tr><th scope="col">Region</th>${keys.map(k=>`<th scope="col"><abbr title="${esc(CA_PARTS[k])}">${k}</abbr></th>`).join('')}</tr></thead><tbody>
     ${row(CA_REG,'The Forbidden Reach','always on: testing')}${regs.map(R=>row(R.id,R.name||R.id,'')).join('')}</tbody></table></div></details></section>`+(typeof paxAdmSection==='function'?paxAdmSection():'')+(typeof caLvSection==='function'?caLvSection():'');
 }
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ca={CA_REG,CA_DOC,CA_PARTS,CA_OPS,CA_FIELDS,CA_GROUPS,CA_LV_STATES,caPartsOf,caOn,caLive,caHere,caLvOf,caLvOpen,caLvLive,caLvHere,PAX_SW,paxOf,paxOpen,paxOn,paxLive,paxHere,paxSees};}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ca={CA_REG,CA_DOC,CA_PARTS,CA_OPS,CA_FIELDS,CA_GROUPS,CA_LV_STATES,caPartsOf,caOn,caLive,caHere,caLvOf,caLvOpen,caLvLive,caLvHere,caSinceOf,caSinceLive,caIssueOn,PAX_SW,paxOf,paxOpen,paxOn,paxLive,paxHere,paxSees};}catch(e){}
 function maintenanceView(){return `<div class="found maintenance"><header class="found-head"><span class="wordmark">Edictum</span></header><p class="eyebrow">${esc(REG.name)}</p><h1 class="display">${regMode(REG.id)==='coming_soon'?'Coming soon':'Region maintenance'}</h1><p class="lede" role="status">${regionMessage(REG.id)}</p><p>Your nation and its saved progress are kept. This page will reopen when the region is enabled.</p><div class="row"><button class="btn" data-act="region-recheck">Check again</button><button class="btn ghost" data-act="sup-new">Contact support</button></div><div class="side-foot maintenance-account"></div>${RCTRL.err?`<p class="err">${esc(RCTRL.err)}</p>`:''}</div>`;}
 /* a region's active players from summaries: saved since `since`, and saved before it but kept awake by a
    holiday after that save (holiday mode: e is the time the nation counts as active until). null if the
