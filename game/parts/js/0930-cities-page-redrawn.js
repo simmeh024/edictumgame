@@ -279,7 +279,7 @@ const SG_SCOPE_L={dev:'This device',nat:'All your devices',pub:'Seen by others',
 const SG_SCOPE={'set-name':'pub','set-leader':'pub','set-particulars':'pub','set-culture':'pub','set-mapc':'pub','set-look':'pub',
   'away-box':'nat','set-edicts':'nat','sg-topics':'nat','set-land':'nat','set-land-auto':'nat','set-map-layers':'dev',
   'set-start':'dev','set-tasks':'dev','set-rates':'dev','set-ask':'dev','set-ntf-grid':'','set-notif':'dev','set-letters-push':'dev','set-mail':'acc',
-  'set-letters-off':'nat','set-letters-mu':'nat','set-chat-btn':'dev','set-chat-on':'nat','set-chat-world':'nat','set-chat-fr':'nat',
+  'set-letters-off':'nat','set-letters-mu':'nat','set-chat-btn':'dev','set-chat-on':'nat','set-chat-world':'nat','set-chat-fr':'nat','set-chat-es':'nat',
   'set-reach':'pub','set-online':'pub','set-letters-rr':'pub','set-letters-bl':'nat','set-lang':'dev','set-gloss':'dev','set-appearance':'dev','set-access':'dev','set-fmt':'dev','set-saver':'dev',
   'set-sound':'dev','set-sound-kinds':'dev','set-haptics':'dev','set-nav-style':'nat','set-nav-presets':'nat','set-nav-pages':'nat','set-nav-tabs':'nat','set-nav-reset':'nat',
   'set-acct':'acc','set-social':'acc'};
@@ -296,7 +296,7 @@ const SG_WORDS={'set-name':'name rename change name nation name formerly known a
   'set-tasks':'tutorial tasks whats next what’s next','set-rates':'stockpile per hour per day resource gains','set-map-layers':'map layers lens weather trade routes news night day tilt finds',
   'set-land':'land credits pause keep small','set-land-auto':'land credits spend automatically','away-box':'holiday vacation away',
   'set-look':'flag arms coat of arms banknotes currency coins portrait decrees signature signed','set-mail':'email e-mail letters by post digest',
-  'set-chat-btn':'chat button floating','set-chat-on':'chat region mentions','set-chat-world':'world chat','set-chat-fr':'french chat français francophone','set-letters-push':'push notifications phone closed',
+  'set-chat-btn':'chat button floating','set-chat-on':'chat region mentions','set-chat-world':'world chat','set-chat-fr':'french chat français francophone','set-chat-es':'spanish chat español hispano','set-letters-push':'push notifications phone closed',
   'set-danger':'delete dissolve start over restart account','set-acct':'sign in sign-in google discord recovery key sign out','set-social':'recruit invite friend link'};
 
 /* the tabs that are new, and the ids each one owns */

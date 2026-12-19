@@ -129,7 +129,10 @@ function regionReload(raw){
 HAP_SOURCES.push((x,now)=>(x.n.log||[]).filter(l=>l.k==='move'&&l.b===REG.id).map(l=>({t:l.t,txt:`${nationLink(x.id,x.n.name,x.me)} arrived from ${esc(regThe(l.a))}.`})));
 
 /* ───────── the World page ───────── */
-function regClimate(R){const [a,b]=R.geo.lat,t=lt=>{const v=26-(lt-22)*0.42;return v<3?'subarctic':v<8?'cold':v<15?'temperate':v<19?'warm':'subtropical';};const x=t(a),y=t(b);return x===y?cap1(x):cap1(x)+' to '+y;}
+/* from the region's coldest edge to its warmest, by distance from the equator, so a region in the south reads as one in
+   the north does (the equator itself is the warmest of a region that crosses it) */
+function regClimate(R){const [a,b]=R.geo.lat,t=lt=>{const v=26-(lt-22)*0.42;return v<3?'subarctic':v<8?'cold':v<15?'temperate':v<19?'warm':'subtropical';};
+  const x=t(Math.max(Math.abs(a),Math.abs(b))),y=t(a>=0&&b<=0?0:Math.min(Math.abs(a),Math.abs(b)));return x===y?cap1(x):cap1(x)+' to '+y;}
 /* Players per region. This region's come from the live records. Other regions' are counted, and for the
    region open on the World page listed, from summaries/ on demand, at most every five minutes. Dormant
    nations are left out, as dormSift leaves them out of the live records. */
@@ -349,15 +352,18 @@ function foundAutoRegion(){
   location.reload();return true;
 }
 function worldCard(R,now){
-  const here=R.id===REG.id,disabled=regDisabled(R.id),pc=regCount(R.id),npcs=R.id==='meridian'?NPCS_MER:R.npcs,sel=S.wrSel===R.id;
+  const here=R.id===REG.id,disabled=regDisabled(R.id),pc=regCount(R.id),nn=regNpcNames(R).length,sel=S.wrSel===R.id;
   const chip=here?` <span class="chip ok">${OBS?obsWord():'You are here'}</span>`:OBS&&R.id===HOME_REG.id?' <span class="chip">Your region</span>':'';
   return `<article class="wr-card${here?' here':''}${sel?' sel':''}${disabled?' region-disabled':''}"><button class="wr-pick" data-act="wr-sel" data-id="${R.id}" aria-expanded="${sel}"${disabled?' disabled':''}><canvas class="wr-map" data-wr="${R.id}" width="226" height="124" aria-hidden="true"></canvas>
     <span class="wr-b"><span class="wr-n">${esc(R.name)}${chip}${disabled?` <span class="chip">${regLabel(R.id)}</span>`:''}</span><span class="wr-s">${esc(R.short)}</span>
-    <span class="wr-meta">${esc(regClimate(R))} · ${npcs.length} computer nations · ${pc===1?'1 player':pc+' players'}</span></span></button></article>`;
+    <span class="wr-meta">${esc(regClimate(R))} · ${nn} computer nations · ${pc===1?'1 player':pc+' players'}</span></span></button></article>`;
 }
 function worldDetail(R,now){
-  const here=R.id===REG.id,npcs=R.id==='meridian'?NPCS_MER:R.npcs,pl=regPlayers(R.id),n=S.nation,wait=moveWait(n,now);
-  const nat=npcs.slice().sort((a,b)=>b.pop-a.pop).map(x=>`<li class="mem"><span class="mflag">${flagSVG(x.flag,'Flag of '+x.name)}</span><span class="mem-n"><b>${esc(x.name)}</b><span class="mem-s">The ${esc(x.pretitle)} of ${esc(x.name)} · “${esc(x.motto)}”</span></span><span class="mem-v">${fmtPop(here&&NPC_BY_ID[x.id]?popNow(NPC_BY_ID[x.id]):x.pop*NPC_POP)}</span></li>`).join('');
+  /* one of the lazy regions (regxLoad): its description, alliances and nations come with its own file, and the page
+     is drawn again when they are in */
+  if(R.lz&&!R.lzP&&Date.now()-(R.lzErr||0)>=2e4){const again=()=>{if(S.view==='world'&&S.wrSel===R.id)render();};regxLoad(R).then(again,again);}
+  const lz=!!R.lz,here=R.id===REG.id,npcs=R.id==='meridian'?NPCS_MER:R.npcs||[],pl=regPlayers(R.id),n=S.nation,wait=moveWait(n,now);
+  const nat=lz?`<li class="hint">${R.lzP?'Loading its computer-run nations…':'Its computer-run nations could not be loaded just now. Open the region again in a moment.'}</li>`:npcs.slice().sort((a,b)=>b.pop-a.pop).map(x=>`<li class="mem"><span class="mflag">${flagSVG(x.flag,'Flag of '+x.name)}</span><span class="mem-n"><b>${esc(x.name)}</b><span class="mem-s">The ${esc(x.pretitle)} of ${esc(x.name)} · “${esc(x.motto)}”</span></span><span class="mem-v">${fmtPop(here&&NPC_BY_ID[x.id]?popNow(NPC_BY_ID[x.id]):x.pop*NPC_POP)}</span></li>`).join('');
   const blocs=(R.id==='meridian'?[{name:'The Iron Compact'},{name:'The Meridian League'}]:R.blocs||[]).map(b=>esc(b.name));
   let act='';
   /* a visit (obsEnter): the region read-only, as its players see it, while the nation stays at home */
@@ -377,7 +383,7 @@ function worldDetail(R,now){
       <div class="row"><button class="btn danger solid" data-act="wr-go" data-id="${R.id}">Move to ${esc(R.name)}</button><button class="btn ghost" data-act="wr-cancel">Stay</button></div></div>`;}
   else act=`<div class="row"><button class="btn" data-act="wr-ask" data-id="${R.id}">Move here…</button>${vis}</div>${visHint}`;
   return `<section class="wr-detail" aria-label="${esc(R.name)}"><div class="wr-dmap"><canvas class="wr-map big" data-wr="${R.id}" width="452" height="248" aria-hidden="true"></canvas></div>
-    <div><p class="eyebrow">${esc(regClimate(R))}</p><h2 class="h2" style="margin-top:4px">${esc(R.name)}</h2><p>${esc(R.desc)}</p>
+    <div><p class="eyebrow">${esc(regClimate(R))}</p><h2 class="h2" style="margin-top:4px">${esc(R.name)}</h2><p>${esc(R.desc||R.short)}</p>
     ${blocs.length?`<p class="hint">Alliances: ${list(blocs)}.</p>`:''}
     ${pl.length?`<p class="hint">Player nations: ${esc(list(pl.map(p=>p.name)))}.</p>`:'<p class="hint">No player nations yet.</p>'}
     ${act}</div>
@@ -457,10 +463,10 @@ function foundRegionBrowser(){
   regStatsSoon();
   const known=Object.keys(RSTAT.n).length>0;
   return `<p class="hint">Each region has its own map, computer nations and players. Whatever you fill in below comes with you when you switch.</p>
-    <div class="wr-grid fr-grid">${regionsForFounding().map(R=>{const here=R.id===REG.id,full=!here&&regFull(R.id),disabled=regDisabled(R.id),npcs=R.id==='meridian'?NPCS_MER:R.npcs,c=here||known?regCount(R.id):null;
+    <div class="wr-grid fr-grid">${regionsForFounding().map(R=>{const here=R.id===REG.id,full=!here&&regFull(R.id),disabled=regDisabled(R.id),nn=regNpcNames(R).length,c=here||known?regCount(R.id):null;
       return `<article class="wr-card${here?' here':''}${disabled?' region-disabled':''}"><button type="button" class="wr-pick" data-act="found-region" data-id="${R.id}"${here?' aria-current="true"':''}${full||disabled?' disabled':''}><canvas class="wr-map" data-wr="${R.id}" width="226" height="124" aria-hidden="true"></canvas>
         <span class="wr-b"><span class="wr-n">${esc(R.name)}${here?' <span class="chip ok">Chosen</span>':''}${full?' <span class="chip">Full</span>':''}${disabled?` <span class="chip">${regLabel(R.id)}</span>`:''}</span><span class="wr-s">${esc(R.short)}</span>
-        <span class="wr-meta">${esc(regClimate(R))} · ${npcs.length} computer nations${c==null?'':` · ${c===1?'1 player':c+' players'}`}</span></span></button></article>`;}).join('')}</div>`;
+        <span class="wr-meta">${esc(regClimate(R))} · ${nn} computer nations${c==null?'':` · ${c===1?'1 player':c+' players'}`}</span></span></button></article>`;}).join('')}</div>`;
 }
 /* choosing a region on the founding page */
 /* who lives in the region: its player nations from the live records (the founding map listens to them anyway,
@@ -487,7 +493,7 @@ function foundRegionBox(){
     <div class="fr-life" id="found-life">${foundLifeHTML()}</div>
     ${regDisabled(REG.id)?`<p class="err" role="status">${regionMessage(REG.id)}</p>`:''}
     ${full?`<p class="hint">${esc(REG.name)} is full: it has room for ${regCap(REG.id)} active nations. Choose another region to found your nation.</p>`:''}
-    <details class="fr-more"${full||regDisabled(REG.id)||S.frMore?' open':''}><summary>Choose another region (${REGIONS.length} in all)</summary><ul class="fr-list">${regionsForFounding().map(R=>{const f=R.id!==REG.id&&regFull(R.id),disabled=regDisabled(R.id);return `<li class="${disabled?'region-disabled':''}"><button type="button" class="fr-btn${R.id===REG.id?' on':''}" data-act="found-region" data-id="${R.id}"${R.id===REG.id?' aria-current="true"':''}${f||disabled?' disabled':''}><b>${esc(R.name)}${f?' <span class="chip">Full</span>':''}${disabled?` <span class="chip">${regLabel(R.id)}</span>`:''}${!f&&!disabled?hmLabChip(R.id):''}</b><span>${esc(R.short)}</span><span class="hint">${esc(regClimate(R))} · ${(R.id==='meridian'?NPCS_MER:R.npcs).length} computer nations${pl(R)}</span></button></li>`;}).join('')}</ul></details>
+    <details class="fr-more"${full||regDisabled(REG.id)||S.frMore?' open':''}><summary>Choose another region (${REGIONS.length} in all)</summary><ul class="fr-list">${regionsForFounding().map(R=>{const f=R.id!==REG.id&&regFull(R.id),disabled=regDisabled(R.id);return `<li class="${disabled?'region-disabled':''}"><button type="button" class="fr-btn${R.id===REG.id?' on':''}" data-act="found-region" data-id="${R.id}"${R.id===REG.id?' aria-current="true"':''}${f||disabled?' disabled':''}><b>${esc(R.name)}${f?' <span class="chip">Full</span>':''}${disabled?` <span class="chip">${regLabel(R.id)}</span>`:''}${!f&&!disabled?hmLabChip(R.id):''}</b><span>${esc(R.short)}</span><span class="hint">${esc(regClimate(R))} · ${regNpcNames(R).length} computer nations${pl(R)}</span></button></li>`;}).join('')}</ul></details>
     <p class="fr-maps"><button type="button" class="linkish" data-act="found-browse" aria-expanded="${!!S.frBrowse}">${S.frBrowse?'Hide the regions’ maps':'See every region on its map'}</button></p>
     ${S.frBrowse?foundRegionBrowser():''}
     <p class="muted fr-first">Where in ${esc(REG.the||REG.name)} your capital stands is your first edict: three advisors, three pins on the map, one choice.</p></div>`;

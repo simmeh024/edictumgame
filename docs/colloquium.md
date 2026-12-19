@@ -71,7 +71,7 @@ opening address the first time an admin opens the portal page (`ccSeed`). Nothin
 Every step is told to the whole world twice: in the chats, and in the bell.
 
 **In the chats.** A SYSTEM proclamation goes into every region's chat (open, coming soon or closed for maintenance), the
-world chat and the French chat. It never goes into alliance channels, letters, the ambassadors' chat or the Council
+world chat, the French chat and the Spanish chat. It never goes into alliance channels, letters, the ambassadors' chat or the Council
 chat. The line is:
 
 ```

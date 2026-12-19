@@ -361,6 +361,8 @@ async function flushRemote(){
   if(regBlocked()||!RCTRL.ready){publishSync();return;}
   if(remoteBusy||!remoteDirty||S.mode!=='world')return;
   if(conflictPending){remoteDirty=false;syncOwnNation(true);return;}
+  /* a save that would carry a text not downloaded yet (a placeholder: 0005-late-texts.js) goes once the text is in */
+  if(lteHold(S.nation)){publishSync();return;}
   /* offline, nothing is sent: the online event (resumeNation) sends the pending save */
   if(navigator.onLine===false){publishSync();return;}
   /* a name the server refused (nameClash): nothing is sent until the nation has another, so no save is refused again */

@@ -454,9 +454,9 @@ function spSelBar(n,now,b){
   if(!col||!C||!C.ok){if(!(b==='moon'&&n.sp&&n.sp.op&&!n.sp.moon)){const p=spLandProblem(B,sel);act=p?`<span class="sp-sb-w">${esc(p)}</span>`:'<button type="button" class="btn small-btn" data-act="sp-land">Land here</button>';}}
   else if(o<0){let adj=false;for(let d=0;d<6;d++){const nb=spNb(B,sel,d);if(nb>=0&&W.own[nb]===C.i)adj=true;}
     if(adj){let pts=0;try{pts=spPoints(col,now,spNbBonus(B,C));}catch(e){}act=pts>0?'<button type="button" class="btn small-btn" data-act="sp-claim">Claim it · 1 point</button>':'<span class="sp-sb-w">No expansion point to spend yet.</span>';}}
-  else if(o===C.i){const bl=col.blds.find(x=>x.c===sel);act=bl?`<span class="sp-sb-w">${esc(SP_BLDS[b][bl.k].n)}${bl.d>now?' · ready in '+fmtDur(bl.d-now):''}</span>`:'<button type="button" class="btn small-btn" data-act="sp-sb-go" data-to="sp-panel">Build here</button>';}
+  else if(o===C.i){const bl=col.blds.find(x=>x.c===sel);act=bl?`<span class="sp-sb-w">${esc(SP_BLDS[b][bl.k].n)}${bl.d>now?' · ready in '+fmtDur(bl.d-now):''}</span>`:'<button type="button" class="btn small-btn" data-act="sp-sb-go" data-to="sp-tile">Build here</button>';}
   else if(O)hint=(O.op?'The outpost of ':'The colony of ')+O.name;
-  return bar(spTName(B,sel),hint,act,'sp-panel');
+  return bar(spTName(B,sel),hint,act,'sp-tile');
 }
 function spSbRefresh(){
   const x=document.getElementById('sp-sb'),n=S.nation;if(!x||!n)return;const b=spBodyKey(),sb=spSub(b,n)==='map'?spSelBar(n,Date.now(),b):'';
@@ -513,7 +513,7 @@ document.addEventListener('click',e=>{
   if(a==='sp-layer'){spLayerSet(el.dataset.l);render();return;}
   if(a==='sp-jump'){spJump(el);return;}
   if(a==='sp-sb-x'){S.spSel=null;S.mcSec=null;S.spMsg='';render();return;}
-  if(a==='sp-sb-go'){const t=document.getElementById(el.dataset.to||'sp-pane');if(t)t.scrollIntoView({block:'start',behavior:mfxRM()?'auto':'smooth'});return;}
+  if(a==='sp-sb-go'){const t=document.getElementById(el.dataset.to||'sp-pane')||document.getElementById('sp-panel');if(t)t.scrollIntoView({block:'start',behavior:mfxRM()?'auto':'smooth'});return;}
 });
 
 /* ── what the colonies and the outpost send home, on top of everything else: added after the economy's floor (GB.SHARE

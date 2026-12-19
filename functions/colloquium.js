@@ -1,7 +1,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { eligibility, refuse } from './eligibility.js';
-import { RC_WORLD, RC_FR, RC_KEEP, RC_TEXT, rcSilence } from './regionchat.js';
+import { RC_WORLD, RC_FR, RC_ES, RC_KEEP, RC_TEXT, rcSilence } from './regionchat.js';
 
 /* Colloquium Conditorum (30 November 2026): a recurring Ask Me Anything in which every ruler, of any region, rank or
    purse, puts questions to the creator of Edictum. It is a board of the Community Board (cb/colloquium), so its
@@ -121,9 +121,9 @@ export function ccEventId(n, k) {
   return ('ccsys' + String(ccN(n) || 0).padStart(4, '0') + code).padEnd(20, 'x').slice(0, 20);
 }
 export const ccKindOk = k => ['ann', 'open', 'remind', 'close'].includes(k) || /^ext([1-9]|1\d|20)$/.test(k);
-/* the chats a proclamation goes to: every region's general chat, the world chat and the French chat; never an
+/* the chats a proclamation goes to: every region's general chat, the world chat, the French and the Spanish chat; never an
    alliance's, a private conversation or the closed specialist channels (ambassadors, Council) */
-export const ccChats = regions => [...regions, RC_WORLD, RC_FR];
+export const ccChats = regions => [...regions, RC_WORLD, RC_FR, RC_ES];
 /* the words of the chat line, for a game that draws it as a plain line (the card is drawn from cc, in the reader's
    own time zone) and for the admin's chat pages */
 export function ccLineText(s, k) {

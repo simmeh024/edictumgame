@@ -397,7 +397,9 @@ HELP_EXT.push({k:'dispatch',t:'The Daily Dispatch',body:n=>`<p>${esc(cap1(REG.th
      riverName(id), lakeName(id), riverOf(cell) → river or null, rvBridges(T) → bridges standing now */
 const RV_FAM={meridian:'en',sunkenkingdoms:'en',longvalley:'en',greywater:'en',silentmoors:'nen',stormwrack:'nen',driftlands:'cor',scatteredcrown:'ir',
   frostmarch:'no',northernpale:'ru',wildwood:'de',highcrags:'de',ambershallows:'nl',emberisles:'fr',gilded:'it',mistral:'it',obsidianrim:'gr',
-  saffron:'ar',hollow:'west',ashen:'vol',ironsteppe:'mo',verdantbasin:'tu',coralreach:'po',lanterncoast:'sea',jadeterraces:'sea',cloudspine:'ti'};
+  saffron:'ar',hollow:'west',ashen:'vol',ironsteppe:'mo',verdantbasin:'tu',coralreach:'po',lanterncoast:'sea',jadeterraces:'sea',cloudspine:'ti',
+  cedarshore:'en',inlandseas:'en',thornwood:'ru',turquoise:'ar',cypressbayou:'fr',rumcays:'en',jaguarhighlands:'tu',acaciaplains:'sea',condorheights:'tu',
+  redoutback:'west',windward:'tu',australice:'en'};
 /* name patterns: % is the root; a leading - glues a suffix to it */
 const RV_PAT={
   en:{r:['the River %','the %','the %','the % Water'],l:['Lake %','% Mere','% Water'],x:['the Saltwater','the Blackwater','the Stillwater','the Whitewater','the Swale','the Coldwater']},
@@ -528,7 +530,7 @@ function rvAssemble(X,R){const it=rvAssembleIt(X,R);for(;;){const r=it.next();if
 function* rvGenIt(G,R,opt){
   opt=opt||{};const t0=performance.now();
   const {nbr}=G,T=G.T,seed=hash('rivers:'+R.id),geo=R.geo;
-  const wn=clamp((geo.wet+0.9)/1.85,0,1),lat0=geo.lat[0],cold=26-(lat0-22)*0.42<6;
+  const wn=clamp((geo.wet+0.9)/1.85,0,1),lat0=Math.max(Math.abs(geo.lat[0]),Math.abs(geo.lat[1])),cold=26-(lat0-22)*0.42<6;
   const VV=rvVerts(G),hb=new Float32Array(G.N),Q=8192;for(let i=0;i<G.N;i+=Q){rvHeights(G,T,seed,hb,i,Math.min(G.N,i+Q));yield;}
   const Cn=rvCorners0(G),{V,kind,VN}=Cn;VV.VN=VN;for(let v=0;v<V;v+=2*Q){rvCorners1(G,T,hb,Cn,v,Math.min(V,v+2*Q));yield;}
   for(let v=0;v<V;v+=2*Q){rvCorners2(G,T,Cn,v,Math.min(V,v+2*Q));yield;}

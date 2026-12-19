@@ -72,6 +72,9 @@ reached its ceiling, and the page itself on 19 December, about 3 KB more; the mo
 the admin portal's Diplomatic relations (`game/lazy/faadmin.js`) and Online players (`game/lazy/onlineadmin.js`)
 pages, 19 December, about 8.4 KB brotli out of game.js together after the staff roles had used up the room (the game
 keeps the Diplomatic relations state and menu count, and the Doing column's report every player's tab sends).
+`game/lazy/citynames.js` (19 December 2026) holds the city name lists, in the flavour of each region and type of state:
+the game fetches it the first time a player is offered a name for a new city, and the old roots and endings stand in
+until it has arrived (`game/parts/js/2026-12-19-city-names.js`).
 `game/lazy/cabattle.js` is the battle formula (#788),
 written from the referee's own `functions/ca-battle.js` by `node tools/ca-battle-lazy.mjs`: never edit it by hand
 (docs/ca-battle.md).
@@ -114,6 +117,98 @@ VIEWS_EXT.atlas=()=>{const m=lzMod('atlas');if(m)return m.view();return lzWait('
   takes from `G` is one the game lends. A page's own behaviour is tested from the file alone, with a stand-in `G`.
 - A drawing (a picture, a big table of data) that only the page needs goes in the same file, or in `src/` as its own
   asset, as the Office's pictures do.
+
+## Lazy regions: a region's details loaded only in that region
+
+A region's details (its description and alliances, the names of its lands, frontier and Southern Reaches, and its
+computer nations with their flags, laws, quirks, letters and cities) are about 3 KB brotli each, and only a page in
+that region uses them, or the World page when it opens that region. The twelve regions
+of 19 December 2026 (the Cedar Shore to the Austral Ice), added when the start-up total stood at its ceiling, are
+**lazy regions**: every page downloads only what every page shows of a region it is not in (about 0.1 KB brotli
+each), and a page in one of them downloads the rest before play, from a file of its own.
+
+```
+game/parts/js/0010-known-world.js   REGIONS_EXTRA ends with /*REGX*/[ …the lazy regions, whole… ]/*REGX_END*/
+  → build.py → scripts/split-regions.mjs
+      game.js                       each lazy region with its id, name, the, short, geo, soon and cap, and its
+                                    computer nations' names (nn), marked lz:1
+      /assets/regx-<id>.<hash>.js   the rest: desc, blocs, lands, frontier, south and the computer nations in full
+game/parts/js/0020-forbidden-reach.js   regxFill(REG): merges the region's file in as the page decides its region
+                                        regxLoad(R): loads another lazy region's file, for the World page
+```
+
+- **The source holds every lazy region whole**, inside the marks. Tools, tests and the server's data
+  (`tools/build-civic.mjs`, `jobs/fx/world.mjs`, `scripts/bake-maps.mjs`) read them as any other region, and a debug
+  build (`--no-minify`) leaves them whole in `game.js`.
+- **The page loader** (`game_loader` in build.py, entries marked `'@regx'`) adds a region's file before the game only
+  in a tab that shows that region, decided as it decides the map (`'@map'`): the nation's region, the one chosen for
+  founding, a recruiting link's, the region observed or visited, an admin's player view. The file is needed: should it
+  fail to download, the loader says so. A page whose region the loader did not foresee fetches it at once
+  (`REGX_URLS`, written by the build), and without it says the files could not be downloaded.
+- **What other pages read of a lazy region** is in the slim entry: the World page's cards (name, summary, climate,
+  how many computer nations: `regNpcNames`), a name check against its computer nations (`npcNamesOf`), the Council
+  chamber, the front page's region browser (its map comes from the region's baked map file). The World page's detail
+  of a lazy region shows its summary and "Loading its computer-run nations…" until `regxLoad` has its file, then
+  draws it again with the description, alliances and nations. `regGrid` reads `lz` as "has a frontier and Southern
+  Reaches", which `split-regions.mjs` requires of every lazy region. A field it does not know stops the build, so add
+  a new region field to its `LEAN` or `LAZY` list.
+- **The Moon's landmarks** are those of the first `REGX_AT` (27) regions' computer nations only, so the Moon looks the
+  same from every region.
+- **A new region** goes inside the marks too (they stay last in `REGIONS_EXTRA`: the Council's back row and the Moon's
+  landmarks count on the first 27 regions keeping their places).
+- **Tests**: `test/lazy-regions.test.mjs` (the split, the fill and the load, the loader's choice, map sizes, the
+  rules, the chamber) and `test/lazy-regions-page.mjs` (a browser on the built site: which files each page downloads,
+  every list of regions, the World page's load).
+
+## Story text after the first page
+
+Since 19 December 2026 the edicts' text and the stories' letters no longer load before play (start-up ideas 1 and 2).
+`scripts/split-content.mjs` takes every long text (80 characters or more) out of the content catalogues (its `CATALOGS`
+list) and puts it in one of three kinds of file:
+
+| File | What | When it loads |
+|---|---|---|
+| `texts.<hash>.js` | the regions' and computer nations' texts (`CORE`: `REGIONS_EXTRA`, `NPCS_MER`, `NPC_VOICE`, `NPC_CULTURE`, `NPC_CITY_DEF`), about 14 KB | before the game, as all text did until then |
+| `content.<hash>.js` | every other catalogue: the edicts, about 1.1 MB | as soon as the game runs |
+| `story-ws`, `story-mc`, `story-xm.<hash>.js` | Willow Street, Mission Control, the Christmas letters (`STORIES`) | the first time one of the story's texts reaches the page |
+
+Until its file is in, a text is a placeholder: U+2063, the text's number in eight zero-width digits, U+2063. It shows as
+nothing, and a copy of it is still a placeholder. `game/parts/js/0005-late-texts.js` loads the files and, when one
+arrives, swaps every placeholder for its text. It does this in the places the build lists (`__edictumRoots`: the
+catalogues, every top-level binding their start-up code puts values into, and `S`), on the page and in values held back
+from storage. Then it draws the page again. While the page waits for a file, a small "Loading text…" note shows, and an
+open edict says its text is loading instead of offering motions with nothing written on them.
+
+What this means for new code:
+
+- **A new catalogue:** add it to `CATALOGS` as before. It loads after start unless it is also in `CORE`. Put it in `CORE`
+  only if the front page or the game's set-up reads its text, because `CORE` is start-up weight. A new story with letters
+  of its own can get a file of its own in `STORIES`.
+- **Read a catalogue's text when you draw, not while the game sets itself up.** Code that copies a text into another
+  top-level value at start-up is fine: the build lists that value, and the swap fixes the copy. Code that works on the
+  text at start-up (a test of it such as `NB_RE.test(is.q)`, a template filled from it with `fill`, `.length`, a key
+  made from it) sees the placeholder, not the text, and the swap cannot mend its answer. Run such code again once the
+  text is in, with `lteAfter('main', f)`: it calls `f` at once if the text is already in, and otherwise when it
+  arrives, before the page is drawn again. Or have the code wait for it with `lteReady('main')`. For example, the edicts
+  that need a neighbour (`nbx`) are marked again, the computer nations take no law, and the desk deals no new edict
+  until the text is in. A function that tests lift out of the game on its own should use
+  `typeof lteReady==='function'&&…`.
+- `npm run test:late-texts` loads the same nation twice: once with the text in before the game, and once with it held
+  back while every page is visited. Once all text is in, it checks that no top-level value holds a placeholder, that no
+  template is left unfilled, and that the edicts and the computer nations are the same both ways. It uses an audit build
+  (`LATE_AUDIT=1 python build.py`), which lists every top-level binding and logs, when the text arrives, how many
+  placeholders each held (`late texts: swapped in …` in the console). It also names any text the page had to mend
+  in place (`late texts: healed on the page …`).
+- **Nothing with a placeholder is stored.** A save of the nation that would carry one (`flushRemote`) and a
+  localStorage or sessionStorage value that holds one wait until the text is in. Text numbers change from build to
+  build, so a stored placeholder could come back as another text. The computer nations' laws kept in IndexedDB are the
+  exception: they are kept under the build's own key, so a placeholder there names the same text.
+- **A browser test that reads text straight from the game** (`EDICTUM_PROBE`) should first wait for
+  `window.__edictum.lateAll()`. A test that reads the page can wait for the text as it would for anything else.
+- **A debug build** (`--no-minify`) does not split the text, so it has no placeholders.
+
+`scripts/bundle-size.mjs` counts `texts.js` in the start-up total, not `content.js` or the stories. It still watches
+`content.js`, because every player downloads it soon after play starts.
 
 ## Reading the game from a script or a test
 
