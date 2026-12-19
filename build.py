@@ -722,11 +722,12 @@ def main():
         fr_url = hashed(out, 'fr', 'js', esbuild('window.__edictum.fr=%s;' % m.group(1), 'js', True))
         script = (script[:m.start()] + "const FR_MORE=typeof window!=='undefined'&&window.__edictum&&window.__edictum.fr||{d:{},p:[]};" +
                   script[m.end():])
-    # the lazy regions: each one's details (the names of its lands, its computer nations in full) in a long-cached file of
-    # its own, regx-<region>.<hash>.js, which only a tab showing that region loads, before the game (game_loader's
-    # '@regx'), so the rest of the world does not download them with the game. The game learns the addresses where it
-    # marks them (/*REGX_URLS*/{}), for a page whose region the loader did not foresee (regxFill). The maps below bake
-    # from the whole script, as every tool reads it; a debug build keeps the regions whole.
+    # the lazy regions: each one's details (its description and alliances, the names of its lands, its computer nations
+    # in full) in a long-cached file of its own, regx-<region>.<hash>.js, which only a tab showing that region loads,
+    # before the game (game_loader's '@regx'), so the rest of the world does not download them with the game. The game
+    # learns the addresses where it marks them (/*REGX_URLS*/{}), for a page whose region the loader did not foresee
+    # (regxFill) and for the World page opening another lazy region (regxLoad). The maps below bake from the whole
+    # script, as every tool reads it; a debug build keeps the regions whole.
     if script.count('/*REGX_URLS*/{}') != 1:
         fail("the game no longer marks once where the lazy regions' addresses go (/*REGX_URLS*/{})")
     code_script, regx_urls = script, {}
