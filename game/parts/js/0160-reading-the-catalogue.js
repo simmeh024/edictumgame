@@ -1257,12 +1257,13 @@ function czArm(f,v){
 }
 /* the flag designer lives here: it edits a draft (S.czFlag, flag scope 'c'), and Save flies it. While the Flag Studio
    designs an alliance's banner (fsAl: the alliance, its level, the banner as saved and the nation's draft put aside),
-   the draft is the banner's and dirty means changed from the banner. */
-let fsAl=null;
-const czFlagDirty=()=>fsAl?!!(S.czFlag&&JSON.stringify(S.czFlag)!==fsAl.base):!!(S.nation&&S.czFlag&&fgKey(S.czFlag)!==fgKey(S.nation.flag));
+   the draft is the banner's and dirty means changed from the banner. A division's flag the same way (fsPv: the division,
+   its name, its flag as saved and the nation's draft put aside; 2026-12-19-province-flags.js). */
+let fsAl=null,fsPv=null;
+const czFlagDirty=()=>fsAl?!!(S.czFlag&&JSON.stringify(S.czFlag)!==fsAl.base):fsPv?!!(S.czFlag&&JSON.stringify(S.czFlag)!==fsPv.base):!!(S.nation&&S.czFlag&&fgKey(S.czFlag)!==fgKey(S.nation.flag));
 function czFlagBody(n){
   /* a draft follows the saved flag, which another tab or device may have changed (czFlagFollow) */
-  if(!fsAl){czFlagFollow();if(!S.czFlag){S.czFlag=clone(n.flag);S.czFlagBase=JSON.stringify(n.flag);}}
+  if(!fsAl&&!fsPv){czFlagFollow();if(!S.czFlag){S.czFlag=clone(n.flag);S.czFlagBase=JSON.stringify(n.flag);}}
   const dirty=czFlagDirty();
   /* the flag is designed only in the Flag Studio; a draft left there unsaved can still be flown or dropped here */
   return `<div class="cu-st-open cz-st-top"><button type="button" class="btn" data-fst="open">Design in the Flag Studio</button><span class="hint">Your flag is designed in the Studio: every part on one screen, layers, a canton, borders, proportions, traditions, a vexillology check and your flag in use.</span></div>

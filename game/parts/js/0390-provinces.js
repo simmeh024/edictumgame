@@ -223,7 +223,7 @@ NAV_WORDS.provinces='provinces states counties cantons prefectures departments o
 const PRV_NAV=Object.defineProperty(['provinces','Provinces'],1,{get(){try{return prvT2(S.nation);}catch(e){return 'Provinces';}},enumerable:true});
 navGroups=(f=>function(){const g=f.apply(this,arguments);let on=false;try{on=prvOnRec(S.nation);}catch(e){}if(on)return g;for(const x of g)x.items=x.items.filter(it=>it[0]!=='provinces');return g.filter(x=>x.items.length);})(navGroups);
 extView=(f=>function(v){let h=f.apply(this,arguments);if(v==='customise')try{h=prvCzInject(h);}catch(e){}return h;})(extView);
-go=(f=>function(v){S.cxSeat=null;if(v!=='provinces')PRV.ui.edit=false;PRV.fd=null;PRV.ui.msg='';PRV.ui.pick='';PRV.ui.cur=-1;return f.apply(this,arguments);})(go);
+go=(f=>function(v){S.cxSeat=null;if(v!=='provinces')PRV.ui.edit=false;PRV.ui.msg='';PRV.ui.pick='';PRV.ui.cur=-1;return f.apply(this,arguments);})(go);
 NATION_SECTIONS.push(nvTag('land',(x,now)=>prvNationSec(x,now)));
 vsAdd('prv',(x,now)=>prvVisitSec(x,now));
 factbook=(f=>function(n){const h=f.apply(this,arguments);let r='';try{r=prvFactRow(n);}catch(e){}return r?h.replace(/(<div><dt>Cities<\/dt><dd>[\s\S]*?<\/dd><\/div>)/,'$1'+r):h;})(factbook);
