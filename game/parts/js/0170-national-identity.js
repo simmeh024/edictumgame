@@ -170,7 +170,7 @@ function idSealSVG(n,o){
 }
 function idFoil(n){
   const c=cz(n),a=c.a&&c.a.on?c.a:null,hv=!ID.still&&ID.src&&ID.hv?ID.hv:null;
-  return `<div class="id-foil${a?' id-wa':''}" aria-hidden="true"${hv?` style="--id-x:${hv[0]};--id-y:${hv[1]};--id-o:${hv[2]}"`:''}><span class="id-fs"><i class="id-fh"></i><i class="id-fl"></i><i class="id-fg"></i></span><span class="id-seal"><i class="id-sc"></i>${a?czArmsSVG(a,{cls:'id-arms'}):idSealSVG(n)}<i class="id-sg"></i></span></div>${idTiltNeed()&&!ID.still?'<button type="button" class="id-tilt" data-act="id-tilt" data-fr="Penchez" aria-label="Tilt your phone to light the foil">Tilt</button>':''}`;
+  return `<div class="id-foil${a?' id-wa':''}" aria-hidden="true"${hv?` style="--id-x:${hv[0]};--id-y:${hv[1]};--id-o:${hv[2]}"`:''}><span class="id-fs"><i class="id-fh"></i><i class="id-fl"></i><i class="id-fg"></i></span><span class="id-seal"><i class="id-sc"></i>${a?czArmsSVG(a,{cls:'id-arms'}):idSealSVG(n)}<i class="id-sg"></i></span></div>${idTiltNeed()&&!ID.still?'<button type="button" class="id-tilt" data-act="id-tilt" data-fr="Penchez" data-es="Inclina" aria-label="Tilt your phone to light the foil">Tilt</button>':''}`;
 }
 function idActs(n){return n===S.nation&&S.view==='nation'?'<div class="id-acts"><button type="button" class="btn ghost" data-act="go" data-v="passport">Passport</button><button type="button" class="btn ghost id-pbtn" data-act="id-passport">Identity card</button><button type="button" class="btn ghost" data-act="vl-preview">As others see it</button></div>':'';}
 

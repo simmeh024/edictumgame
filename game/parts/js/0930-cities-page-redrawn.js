@@ -286,7 +286,7 @@ const SG_SCOPE={'set-name':'pub','set-leader':'pub','set-particulars':'pub','set
 /* words the search knows a card by, besides what it says */
 const SG_WORDS={'set-name':'name rename change name nation name formerly known as title new name',
   'set-appearance':'theme dark mode light night accent colour color text size font large density compact motion animation',
-  'set-lang':'language langue french francais english anglais','set-gloss':'glossary game words explain definitions meaning underline dotted tooltip','set-access':'accessibility contrast colour blind color blind colorblind bigger buttons tap targets touch',
+  'set-lang':'language langue idioma french francais spanish espanol español english anglais ingles','set-gloss':'glossary game words explain definitions meaning underline dotted tooltip','set-access':'accessibility contrast colour blind color blind colorblind bigger buttons tap targets touch',
   'set-fmt':'numbers format million thousand short full clock time 24 hour 12 hour am pm','set-saver':'data saver slow connection 3g 2g mobile data bandwidth battery',
   'set-sound':'sound audio volume mute','set-sound-kinds':'sound seal dice letter mention','set-haptics':'vibration vibrate haptics buzz phone',
   'set-ntf-grid':'notifications alerts pop-ups popups bell email push phone sound','set-notif':'pop-ups bell badge count news dots',
@@ -497,7 +497,7 @@ rgcNamed=(f=>function(){const t0=RGC.toastAt,r=f.apply(this,arguments);if(RGC.to
 
 /* ── the language, from the foot of the menu ── */
 function langChip(){
-  return `<button type="button" class="side-lang linkish small" data-act="sg-jump" data-to="#set-lang" data-no-tr><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c2 2 2.6 4.3 2.6 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.4 5.8 5.4 8S6 12.5 8 14.5"/></svg>${uiLang()==='fr'?'Langue · Language':'Language · Langue'}</button>`;
+  return `<button type="button" class="side-lang linkish small" data-act="sg-jump" data-to="#set-lang" data-no-tr><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c2 2 2.6 4.3 2.6 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.4 5.8 5.4 8S6 12.5 8 14.5"/></svg>${({fr:'Langue · Language',es:'Idioma · Language'})[uiLang()]||'Language · Langue · Idioma'}</button>`;
 }
 
 /* ── the page put together: cards moved to their tabs, badges, the grouped list, the search ── */
@@ -716,7 +716,7 @@ document.addEventListener('change',e=>{if(S.view!=='settings')return;const t=e.t
 
 /* the search knows the new parts of Settings */
 UX_SETTINGS.push(
-  {v:'focus:set-lang',l:'Language',g:'Settings',words:'language langue french français francais english anglais translate',view:'settings',target:'#set-lang'},
+  {v:'focus:set-lang',l:'Language',g:'Settings',words:'language langue idioma french français francais spanish español espanol english anglais translate traducir',view:'settings',target:'#set-lang'},
   {v:'focus:set-access',l:'Accessibility: contrast, bigger buttons, colour-blind map',g:'Settings',words:'accessibility high contrast bigger buttons colour blind color blind colorblind',view:'settings',target:'#set-access'},
   {v:'focus:set-fmt',l:'Numbers and time',g:'Settings',words:'numbers million short full clock 12 hour 24 hour am pm',view:'settings',target:'#set-fmt'},
   {v:'focus:set-saver',l:'Data saver',g:'Settings',words:'data saver slow connection 3g mobile data',view:'settings',target:'#set-saver'},

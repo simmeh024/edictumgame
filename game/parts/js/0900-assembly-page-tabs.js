@@ -365,7 +365,7 @@ function rgcHead(){
 const rgcDay=t=>{const d=new Date(t);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();};
 function rgcDayWords(t){const now=Date.now();if(rgcDay(t)===rgcDay(now))return 'Today';if(rgcDay(t)===rgcDay(now-DAY))return 'Yesterday';
   /* within the week, the day's name (Monday); older, the date (2026-12-18) */
-  if(now-t<6*DAY)try{return new Intl.DateTimeFormat(uiLang()==='fr'?'fr-FR':'en-GB',{weekday:'long'}).format(new Date(t));}catch(e){}
+  if(now-t<6*DAY)try{return new Intl.DateTimeFormat(uiLocale(),{weekday:'long'}).format(new Date(t));}catch(e){}
   return fmtDate(t);}
 function rgcAsk(m,nm,mine){
   if(RGC.ask.k==='wlb')return `<div class="rgc-ask">${wlbPicker(m.a,nm,'rgc')}</div>`;
@@ -1091,7 +1091,7 @@ function rgwBadges(m){
 function rgwFlagOf(fl){let f=NW_FLAGS.get(fl);if(f===undefined){f=null;try{const o=JSON.parse(fl);if(o&&typeof o==='object'&&!Array.isArray(o))f=o;}catch(e){}NW_FLAGS.set(fl,f);}return f;}
 function rgwFlag(fl,nm){const f=rgwFlagOf(fl);if(!f)return '';try{return rgcFlagSVG(fl,'Flag of '+nm);}catch(e){return '';}}
 /* "of Meridian", quietly after the name (rgcLine leaves it out for the reader's own region) */
-function rgwFrom(rg){const R=REG_BY_ID[rg];return R?`<span class="rgc-from" title="${esc('A nation of '+(R.the||R.name))}"><span data-no-tr>${uiLang()==='fr'?'de':'of'}</span> ${esc(R.name)}</span>`:'';}
+function rgwFrom(rg){const R=REG_BY_ID[rg];return R?`<span class="rgc-from" title="${esc('A nation of '+(R.the||R.name))}"><span data-no-tr>${uiLang()==='en'?'of':'de'}</span> ${esc(R.name)}</span>`:'';}
 function rgwRank(){try{return Math.max(0,achRankOf(S.nation).i|0);}catch(e){return 0;}}
 /* who @ offers: the region's nations, and on a shared chat's tab the nations that wrote there lately as well */
 function rgcMnPool(A){
