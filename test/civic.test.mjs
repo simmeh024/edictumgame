@@ -2349,7 +2349,54 @@ test('French chat: a second chat every region shares, its lines marked as the wo
   const s=await civic(o,{op:'rcMute',uid:f.uid,hours:1,why:'Cris',reg:'fr',wipe:true});assert.equal(s.removed,1);
   await assert.rejects(civic(f,{op:'rcPost',reg:'fr',x:'Laissez-moi parler'}),e=>e.code==='rc_silenced'&&/silenced in the chats/.test(e.message));
   // no other name is a chat
-  await assert.rejects(civic(m,{op:'rcReact',reg:'es',id:t.id,k:'hear'}),e=>e.status==='INVALID_ARGUMENT');
+  await assert.rejects(civic(m,{op:'rcReact',reg:'de',id:t.id,k:'hear'}),e=>e.status==='INVALID_ARGUMENT');
+});
+
+test('Spanish chat (19 Dec 2026): the French chat’s twin, paced on its own; mentions push to #chat/es unless the Español tab is off (dmx.rs 0); help questions, removal and the Reports queue reach it',async()=>{
+  const m=await player(true),f=await player(true,false,'frostmarch'),o=await player(true),q=await player(true);
+  const sleep=ms=>new Promise(res=>setTimeout(res,ms));
+  const a=await civic(m,{op:'rcPost',reg:'es',x:'¡Hola a todas las regiones!',rk:2});
+  assert.equal(a.reg,'es');
+  const L=(await db.doc('rchat/es/chat/'+a.id).get()).data();
+  assert.equal(L.a,m.uid);assert.equal(L.rg,'meridian');assert.equal(L.rk,2);
+  assert.equal((await db.doc('rchat/fr/chat/'+a.id).get()).exists,false,'not in the French chat');
+  // paced on its own: the French chat takes a line at once, the Spanish chat holds a second for four seconds
+  await sleep(1600);
+  assert.equal((await civic(m,{op:'rcPost',reg:'fr',x:'Bonjour !'})).reg,'fr');
+  await sleep(1600);
+  await assert.rejects(civic(m,{op:'rcPost',reg:'es',x:'¿Otra vez?'}),e=>e.code==='rc_paced');
+  const pace=(await db.doc('rcPace/'+m.uid).get()).data();assert.equal(pace.s,L.t);assert.ok(pace.sh&&pace.f);
+  // from the Frostmarch: a mention told in the bell and by a push to #chat/es
+  await db.doc('pushSubs/'+o.uid).set({s:[{e:'https://push.example/es',k:{p256dh:'p',auth:'a'},at:Date.now()}]});
+  const c=await civic(f,{op:'rcPost',reg:'es',re:a.id,mn:[o.uid],x:`@${o.uid} ven a ver`});
+  const told=async u=>(await db.collection('mentions/'+u+'/m').get()).docs.map(d=>d.data());
+  const to=await told(o.uid);assert.equal(to.length,1);assert.equal(to[0].reg,'es');assert.equal(to[0].rc,c.id);
+  const out=(await db.collection('pushOutbox').where('to','==',o.uid).get()).docs.map(d=>d.data());
+  assert.equal(out.length,1);assert.match(out[0].payload.title,/mentioned you in the Spanish chat/);assert.equal(out[0].payload.url,'/#chat/es');
+  // a player who turned the Español tab off is told in the bell, but gets no push; turning the French tab off changes nothing here
+  await db.doc('nationp/'+q.uid).set({j:JSON.stringify({dmx:{rs:0,rf:1}})});
+  await db.doc('pushSubs/'+q.uid).set({s:[{e:'https://push.example/es-off',k:{p256dh:'p',auth:'a'},at:Date.now()}]});
+  await sleep(4100);
+  await civic(f,{op:'rcPost',reg:'es',mn:[q.uid],x:`@${q.uid} hola`});
+  assert.equal((await told(q.uid)).length,1);
+  assert.equal((await db.collection('pushOutbox').where('to','==',q.uid).get()).size,0);
+  // a line asking for help in Spanish is a help question for the Mentor Desk
+  await sleep(4100);
+  const h=await civic(o,{op:'rcPost',reg:'es',x:'¿Alguien me puede ayudar con el hierro?'});
+  assert.equal(h.hq,true);assert.equal((await db.doc('rchat/es/chat/'+h.id).get()).get('hq'),true);
+  // deleting: staff anyone's, audited as the Spanish chat's
+  await auth.setCustomUserClaims(o.uid,{mod:true});
+  await civic(o,{op:'rcDelete',reg:'es',id:c.id});assert.equal((await db.doc('rchat/es/chat/'+c.id).get()).exists,false);
+  const au=(await db.collection('adminAudit').where('line','==',c.id).get()).docs[0];
+  assert.equal(au.get('reg'),'es');assert.equal(au.get('reason'),'Removed from the Spanish chat');
+  // the Reports queue removes a Spanish line (rc:es:<line>)
+  const admin=await player(true);await auth.setCustomUserClaims(admin.uid,{admin:true});
+  const console2=await sign('signInWithCustomToken',{token:await auth.createCustomToken(admin.uid,{admin:true})});
+  await call(console2,'adminConsole',{op:'moderate',action:'delete_post',target:'rc:es:'+a.id,reg:'meridian',reason:'Spam or advertising'});
+  assert.equal((await db.doc('rchat/es/chat/'+a.id).get()).exists,false);
+  // the team writes there
+  const t=await civic(admin,{op:'rcPost',team:true,reg:'es',x:'Bienvenidos.'});
+  assert.equal((await db.doc('rchat/es/chat/'+t.id).get()).get('tm'),true);
 });
 
 test('Ambassadors’ chat: only ambassadors and staff write and react there; marked and paced as a shared chat; a mention names only ambassadors and staff and pushes to #chat/amb; stood down, refused at once; removal reaches it',async()=>{

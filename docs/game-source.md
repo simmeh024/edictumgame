@@ -115,6 +115,48 @@ VIEWS_EXT.atlas=()=>{const m=lzMod('atlas');if(m)return m.view();return lzWait('
 - A drawing (a picture, a big table of data) that only the page needs goes in the same file, or in `src/` as its own
   asset, as the Office's pictures do.
 
+## Lazy regions: a region's details loaded only in that region
+
+A region's details (its description and alliances, the names of its lands, frontier and Southern Reaches, and its
+computer nations with their flags, laws, quirks, letters and cities) are about 3 KB brotli each, and only a page in
+that region uses them, or the World page when it opens that region. The twelve regions
+of 19 December 2026 (the Cedar Shore to the Austral Ice), added when the start-up total stood at its ceiling, are
+**lazy regions**: every page downloads only what every page shows of a region it is not in (about 0.1 KB brotli
+each), and a page in one of them downloads the rest before play, from a file of its own.
+
+```
+game/parts/js/0010-known-world.js   REGIONS_EXTRA ends with /*REGX*/[ …the lazy regions, whole… ]/*REGX_END*/
+  → build.py → scripts/split-regions.mjs
+      game.js                       each lazy region with its id, name, the, short, geo, soon and cap, and its
+                                    computer nations' names (nn), marked lz:1
+      /assets/regx-<id>.<hash>.js   the rest: desc, blocs, lands, frontier, south and the computer nations in full
+game/parts/js/0020-forbidden-reach.js   regxFill(REG): merges the region's file in as the page decides its region
+                                        regxLoad(R): loads another lazy region's file, for the World page
+```
+
+- **The source holds every lazy region whole**, inside the marks. Tools, tests and the server's data
+  (`tools/build-civic.mjs`, `jobs/fx/world.mjs`, `scripts/bake-maps.mjs`) read them as any other region, and a debug
+  build (`--no-minify`) leaves them whole in `game.js`.
+- **The page loader** (`game_loader` in build.py, entries marked `'@regx'`) adds a region's file before the game only
+  in a tab that shows that region, decided as it decides the map (`'@map'`): the nation's region, the one chosen for
+  founding, a recruiting link's, the region observed or visited, an admin's player view. The file is needed: should it
+  fail to download, the loader says so. A page whose region the loader did not foresee fetches it at once
+  (`REGX_URLS`, written by the build), and without it says the files could not be downloaded.
+- **What other pages read of a lazy region** is in the slim entry: the World page's cards (name, summary, climate,
+  how many computer nations: `regNpcNames`), a name check against its computer nations (`npcNamesOf`), the Council
+  chamber, the front page's region browser (its map comes from the region's baked map file). The World page's detail
+  of a lazy region shows its summary and "Loading its computer-run nations…" until `regxLoad` has its file, then
+  draws it again with the description, alliances and nations. `regGrid` reads `lz` as "has a frontier and Southern
+  Reaches", which `split-regions.mjs` requires of every lazy region. A field it does not know stops the build, so add
+  a new region field to its `LEAN` or `LAZY` list.
+- **The Moon's landmarks** are those of the first `REGX_AT` (27) regions' computer nations only, so the Moon looks the
+  same from every region.
+- **A new region** goes inside the marks too (they stay last in `REGIONS_EXTRA`: the Council's back row and the Moon's
+  landmarks count on the first 27 regions keeping their places).
+- **Tests**: `test/lazy-regions.test.mjs` (the split, the fill and the load, the loader's choice, map sizes, the
+  rules, the chamber) and `test/lazy-regions-page.mjs` (a browser on the built site: which files each page downloads,
+  every list of regions, the World page's load).
+
 ## Story text after the first page
 
 Since 19 December 2026 the edicts' text and the stories' letters no longer load before play (start-up ideas 1 and 2).

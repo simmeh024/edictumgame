@@ -1384,6 +1384,14 @@
   "group": 2
  },
  {
+  "suite": "lazy-regions-page",
+  "name": "Lazy regions: files only where shown, the World page's load",
+  "script": "test:lazy-regions-page",
+  "functions": false,
+  "fx": false,
+  "group": 13
+ },
+ {
   "suite": "city-sites",
   "name": "City sites on the map and what a city would add",
   "script": "test:city-sites",
@@ -1646,5 +1654,13 @@
   "functions": false,
   "fx": false,
   "group": 5
+ },
+ {
+  "suite": "spanish-chat",
+  "name": "Spanish chat: the Español tab, Settings, another region, the admin portal",
+  "script": "test:spanish-chat",
+  "functions": true,
+  "fx": false,
+  "group": 3
  }
 ]

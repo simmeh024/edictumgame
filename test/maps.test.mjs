@@ -68,8 +68,10 @@ test('a damaged table is worked out instead, and the map still comes from the ba
 /* the tables roughly double the file (≈ 56 KB to ≈ 98 KB); it is cached for good and downloads beside the much larger
    game script, so it does not lengthen a first visit, and every visit then skips over half a second on a phone */
 /* the frontier (19 Nov 2026) put about a third more map in every region but Terra, and the budget with it; the Southern
-   Reaches (4 Dec 2026) some 20,000 more land hexes a region, about 25 KB more in all (157 KB) */
+   Reaches (4 Dec 2026) some 20,000 more land hexes a region, about 25 KB more in all (157 KB); the twelve regions of
+   19 Dec 2026 some 70 KB more (224 KB). A page downloads only its own region's map (maps-<region>.js, 6 to 9 KB:
+   test/region-maps.test.mjs), so this is the size of every region's map, not of a visit */
 test('all the regions together stay a small download',()=>{
   const js=Buffer.from(mapsScript(data)),br=brotliCompressSync(js,{params:{[constants.BROTLI_PARAM_QUALITY]:11}}).length;
-  assert.ok(br<175*1024,`${br} bytes with brotli`);
+  assert.ok(br<240*1024,`${br} bytes with brotli`);
 });

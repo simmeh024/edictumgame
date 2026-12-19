@@ -227,10 +227,12 @@ service cloud.firestore {
         && nextRevision(request.resource.data)
         && summarised(uid, request.resource.data) && paced(1) && !banned(uid));
       allow delete: if frIn() && (isSelf(uid) || isAdmin());
-      // A region marked soon in the game (Terra) is closed until an admin opens it: with no status document it
-      // reads as closed (functions/eligibility.js keeps the same list, from the game).
+      // A region marked soon in the game (Terra and the twelve of 19 Dec 2026) is closed until an admin opens it: with no
+      // status document it reads as closed (functions/eligibility.js keeps the same list, from the game).
       function regionEnabled(r) {
-        return isAdmin() || (!exists(/databases/$(database)/documents/regionStatus/$(r)) ? !(r in ['terra'])
+        return isAdmin() || (!exists(/databases/$(database)/documents/regionStatus/$(r)) ? !(r in ['terra', 'cedarshore',
+          'inlandseas', 'thornwood', 'turquoise', 'cypressbayou', 'rumcays', 'jaguarhighlands', 'acaciaplains', 'condorheights',
+          'redoutback', 'windward', 'australice'])
           : get(/databases/$(database)/documents/regionStatus/$(r)).data.enabled != false);
       }
       // The nation's JSON text is capped well below Firestore's 1 MiB document limit;
@@ -755,8 +757,9 @@ service cloud.firestore {
     }
     match /alPace/{uid} { allow read, write: if frIn() && (false); }
     // region chat (functions/regionchat.js): written only by the server; a region's own nations read its lines (a nation
-    // whose saved record is in that region), and admins any region's. The world chat (rchat/world) and the French chat
-    // (rchat/fr) are read by every player with a saved nation, of any region. The ambassadors' chat (rchat/amb) is read
+    // whose saved record is in that region), and admins any region's. The world chat (rchat/world), the French chat
+    // (rchat/fr) and the Spanish chat (rchat/es) are read by every player with a saved nation, of any region. The
+    // ambassadors' chat (rchat/amb) is read
     // by staff and by the Edictum Ambassadors (an ambassadors/{uid} record, which setAmb writes and takes away with the
     // claim). The Council chat (rchat/wac) by staff and the Delegates holding a seat at the World Assembly Council (a
     // councilSeats/{uid} record, which functions/council.js writes and takes away with the seat). The mentors' chat
@@ -769,7 +772,7 @@ service cloud.firestore {
         || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid))));
     }
     match /rchat/{reg}/chat/{id} {
-      allow read: if frIn() && (isStaff() || signedIn() && (reg in ['world', 'fr'] && exists(/databases/$(database)/documents/nations/$(request.auth.uid))
+      allow read: if frIn() && (isStaff() || signedIn() && (reg in ['world', 'fr', 'es'] && exists(/databases/$(database)/documents/nations/$(request.auth.uid))
         || reg == 'amb' && exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid))
         || reg == 'wac' && exists(/databases/$(database)/documents/councilSeats/$(request.auth.uid))
         || reg == 'mentors' && (exists(/databases/$(database)/documents/mentors/$(request.auth.uid)) || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid)))
@@ -779,7 +782,7 @@ service cloud.firestore {
     // the picture an admin's line carries (rcimg/{reg}/chat/{line} {a, d, k, t, exp}): read as its line is, written only by
     // the server
     match /rcimg/{reg}/chat/{id} {
-      allow read: if frIn() && (isStaff() || signedIn() && (reg in ['world', 'fr'] && exists(/databases/$(database)/documents/nations/$(request.auth.uid))
+      allow read: if frIn() && (isStaff() || signedIn() && (reg in ['world', 'fr', 'es'] && exists(/databases/$(database)/documents/nations/$(request.auth.uid))
         || reg == 'amb' && exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid))
         || reg == 'wac' && exists(/databases/$(database)/documents/councilSeats/$(request.auth.uid))
         || reg == 'mentors' && (exists(/databases/$(database)/documents/mentors/$(request.auth.uid)) || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid)))

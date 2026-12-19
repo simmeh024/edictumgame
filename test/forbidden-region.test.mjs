@@ -56,7 +56,7 @@ test('the lists of the real world are exactly what they were before the region w
     boards: lists.boards, maps: mapKit(game, 'meridian').ids, loadWorld: loadWorld(game).regions.map(r => r.id), civicData: DATA.regions.map(r => r.id) };
   assert.deepEqual(Object.keys(now).sort(), Object.keys(SNAP).sort(), 'the snapshot covers the same lists');
   for (const k of Object.keys(SNAP)) assert.deepEqual(now[k], SNAP[k], k + ' is unchanged (test/region-ids.json, taken from main)');
-  assert.equal(SNAP.regions.length, 27, 'the 27 real regions');
+  assert.equal(SNAP.regions.length, 39, 'the 39 real regions (27, and the twelve of 19 Dec 2026)');
   for (const k of Object.keys(SNAP)) assert.ok(!SNAP[k].includes(FR) && !now[k].includes(FR), k + ' never names the Forbidden Reach');
 });
 

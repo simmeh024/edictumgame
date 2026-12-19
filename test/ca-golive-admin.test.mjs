@@ -231,7 +231,7 @@ test('as deployed: the dry run writes nothing, and a press is refused and writes
   const meridian = (await real.collection('nations').where('reg', '==', 'meridian').count().get()).data().count;
   assert.equal(D.nations.regions.meridian, meridian, 'the nations of each region, counted');
   assert.ok(D.nations.total >= 3 && D.nations.npcs > 100);
-  assert.equal(Object.keys(D.nations.regions).length, 27, 'the real regions, and not the Reach');
+  assert.equal(Object.keys(D.nations.regions).length, 39, 'the real regions, and not the Reach');
   assert.match(D.digest, /^[0-9a-f]{16}$/);
   assert.match(D.server.build, /^[0-9a-f]{10}$/);
   await refused(call(admin, 'adminConsole', { op: 'caGoPress', parts: ['ca1', 'pa1'], at: 0, digest: D.digest }), /ca_not_ready/);

@@ -282,8 +282,10 @@ test('the capacity warning, and that nothing opens without a dormant region', ()
   /* Terra is dormant, so this run prepares it rather than warning that the world is full */
   assert.deepEqual(out.prepare, ['terra']);
   assert.equal(out.warn, '', 'the warning waits until nothing can be prepared');
-  /* with Terra open and full there is nothing left, and the warning is raised */
-  const nothing = evaluate({ now: NOW, cfg: CFG, prev: { mode: 'surge' }, regions: regionsOf({ ...allFull, terra: { active: 300, soon: false, enabled: true } }), found: found(40, 5), h24: 1000 });
+  /* with Terra and the twelve regions of 19 Dec 2026 open and full there is nothing left, and the warning is raised */
+  const opened = Object.fromEntries(DATA.regions.filter(R => R.soon).map(R => [R.id, { active: Number(R.cap) || 250, soon: false, enabled: true }]));
+  assert.equal(Object.keys(opened).length, 13, 'Terra and the twelve');
+  const nothing = evaluate({ now: NOW, cfg: CFG, prev: { mode: 'surge' }, regions: regionsOf({ ...allFull, ...opened }), found: found(40, 5), h24: 1000 });
   assert.equal(nothing.warn, 'critical');
   assert.ok(nothing.log.some(l => l.k === 'CAPACITY_WARNING'));
   assert.deepEqual(nothing.prepare, []);
