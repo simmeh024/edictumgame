@@ -1,0 +1,25 @@
+/* the chat: a pinned line and duels (19 December 2026; 2026-12-19-chat-duel-pin.js, game/lazy/chatduel.js) */
+.rgp{display:flex;align-items:center;gap:6px;margin:6px 10px 0;padding:5px 4px 5px 9px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:6px;background:var(--sheet-2);font-size:12.5px}
+.rgp[hidden]{display:none}
+.rgp-ic{display:flex;flex:none;color:var(--accent)}
+.rgp-go{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.rgp-by{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2)}
+.rgp-x{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rgp-go:hover .rgp-x,.rgp-go:focus-visible .rgp-x{text-decoration:underline}
+html.rgc-full .rgp{max-width:880px;margin-inline:auto}
+.rgd-wait{display:flex;align-items:center;gap:6px;margin:2px 0;font-size:13px;color:var(--ink-2)}
+.rgd{max-width:340px;margin:2px 0;padding:8px 10px;border:1px solid var(--line);border-left:3px solid var(--stamp);border-radius:6px;background:var(--paper-2,var(--paper))}
+.rgd-t{display:flex;align-items:center;gap:6px;margin:0;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.rgd-t svg{flex:none;color:var(--stamp)}.rgd-t b{color:var(--ink)}.rgd-t span{letter-spacing:0;text-transform:none}
+.rgd-vs{display:flex;align-items:center;gap:8px;margin:6px 0 4px;font-weight:600}
+.rgd-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rgd-n:last-child{text-align:right}.rgd-n.win{color:var(--accent)}.rgd-n.none{font-weight:400;color:var(--ink-2)}
+.rgd-sc{font-size:18px;font-variant-numeric:tabular-nums}
+.rgd-rs{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 4px;padding:0;list-style:none}
+.rgd-rs li{display:flex;align-items:center;gap:3px;padding:1px 7px;border:1px solid var(--line);border-radius:999px;font-size:13px}
+.rgd-rs li.tie{opacity:.7}.rgd-vv{font-size:12px;color:var(--ink-2)}
+.rgd-st{margin:2px 0;font-size:13px}.rgd-done .rgd-st b{color:var(--accent)}
+.rgd-clk{font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.rgd-bs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 2px}
+.rgd-b span{margin-right:4px}
+.rgd-rule{margin:4px 0 0;font-size:11px;color:var(--ink-2)}

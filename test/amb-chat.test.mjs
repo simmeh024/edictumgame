@@ -65,5 +65,5 @@ test('the drawer, the bell, the push link, the Reports queue and the admin porta
   assert.match(html, /Only Edictum Ambassadors and staff read the ambassadors’ chat\./, 'an old mention of it says why it does not open');
   assert.match(letters, /amb: 'the ambassadors’ chat'/);
   assert.match(rules, /\|\| reg == 'amb' && exists\(\/databases\/\$\(database\)\/documents\/ambassadors\/\$\(request\.auth\.uid\)\)/);
-  assert.equal(rules.match(/reg == 'amb' && exists/g).length, 2, 'its lines and its pictures');
+  assert.equal(rules.match(/reg == 'amb' && exists/g).length, 3, 'its lines, its pictures and its pinned line');
 });
