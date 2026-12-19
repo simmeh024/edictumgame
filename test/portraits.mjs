@@ -278,10 +278,11 @@ try {
        section's heading, above the editor, once the change has been drawn, with the browser's own scroll anchoring off */
     await go('customise/portraits');
     const keep = async (sel, act) => {
-      /* room to scroll both ways, below the page (outside #app, which the observer below watches): a page shorter than the
-         window cannot be scrolled to keep anything still, and CI's page can be (19 Dec 2026: the skin row, the first, sat at
-         the top with 30 px to scroll, so the swatch slid 77 of the 107 px) */
-      await page.evaluate(() => { const h = document.querySelector('#cz-sec-r > h2'); if (h) h.style.marginTop = ''; document.body.style.paddingBottom = '1200px'; });
+      /* the change before still holds its control for 900 ms after its click (ptStay), and this one starts 700 ms in: once
+         its last fix had scrolled the page back 143 px, the skin swatch sat under the sticky #cz-dock and the click went to
+         the preview (19 Dec 2026, CI: {"t0":277,"t1":354}; the 77 px is the heading's growth over its own margin) */
+      await until(() => page.evaluate(() => !window.__game.PT().PT.keep), 3000);
+      await page.evaluate(() => { const h = document.querySelector('#cz-sec-r > h2'); if (h) h.style.marginTop = ''; });
       await page.evaluate(s => { const e = document.querySelector(s), d = document.getElementById('cz-dock'); scrollBy(0, e.getBoundingClientRect().top - 420); const b = d ? d.getBoundingClientRect().bottom : 0; if (b > 380) scrollBy(0, -(b - 380)); }, sel);
       await sleep(300);
       const t0 = await page.evaluate(s => {
@@ -297,8 +298,7 @@ try {
       }, sel);
       await act(sel); await sleep(700);
       const t1 = await page.evaluate(s => { document.documentElement.style.overflowAnchor = ''; return document.querySelector(s).getBoundingClientRect().top; }, sel);
-      const room = await page.evaluate(() => { const r = { y: Math.round(scrollY), doc: document.documentElement.scrollHeight, win: innerHeight }; document.body.style.paddingBottom = ''; return r; });
-      return { t0: Math.round(t0), t1: Math.round(t1), grew: await page.evaluate(() => (document.querySelector('#cz-sec-r > h2') || {}).style?.marginTop), ...room };
+      return { t0: Math.round(t0), t1: Math.round(t1), grew: await page.evaluate(() => (document.querySelector('#cz-sec-r > h2') || {}).style?.marginTop) };
     };
     const at = async s => page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, s);
     const h0 = await page.evaluate(() => document.getElementById('pt-h-s').value);
