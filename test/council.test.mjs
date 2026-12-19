@@ -330,7 +330,7 @@ test('the civic function, the admin console and the rules know the Council', () 
   assert.match(admin, /export const MOD_CONSOLE_OPS = \[\.\.\.AMB_CONSOLE_OPS,[^\]]*'wacMod'/);
   assert.match(rules, /match \/council\/\{id\} \{\s*allow read: if id == 'state' && signedIn\(\);/);
   for (const c of ['councilVotes', 'councilMotions', 'councilAgenda', 'councilSeats', 'councilPace']) assert.match(rules, new RegExp(`match /${c}/\\{\\w+\\} \\{ allow read, write: if false; \\}`), c);
-  assert.equal(rules.match(/reg == 'wac' && exists\(\/databases\/\$\(database\)\/documents\/councilSeats\/\$\(request\.auth\.uid\)\)/g).length, 2, 'rchat and rcimg');
+  assert.equal(rules.match(/reg == 'wac' && exists\(\/databases\/\$\(database\)\/documents\/councilSeats\/\$\(request\.auth\.uid\)\)/g).length, 3, 'rchat, rcimg and rcpin');
   // the Council chat: seats and staff only
   assert.equal(RC_WAC, 'wac'); assert.equal(rcShared('wac'), true);
   assert.equal(rcMayUse('wac', { uid: 'p' }), false); assert.equal(rcMayUse('wac', { wac: true }), true);

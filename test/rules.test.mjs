@@ -1638,6 +1638,21 @@ test('a region chat is read by the nations of that region and by admins, and wri
   // when a new nation was welcomed in the chat (functions/regionchat.js, rcHello): the server's alone
   await assertFails(as('bob').doc('rcHello/bob').get());
   await assertFails(as('bob').doc('rcHello/bob').set({ g: 1, t: 1 }));
+  // a chat's pinned line (functions/regionchat.js, rcPin; 19 Dec 2026): read as the chat's lines are, written only by the
+  // server; a duel's picks while one duellist waits for the other (rcDuel): nobody's to read, not even an admin's
+  await env.withSecurityRulesDisabled(async ctx => {
+    await ctx.firestore().doc('rcpin/meridian/chat/now').set({ id: 'l1', a: 'bob', nm: 'Bobland', x: 'Hello', t: 1 });
+    await ctx.firestore().doc('rcduel/meridian/chat/l1').set({ a: 'bob', pa: 'e' });
+  });
+  await assertSucceeds(as('bob').doc('rcpin/meridian/chat/now').get());
+  await assertSucceeds(as('admin', { admin: true }).doc('rcpin/meridian/chat/now').get());
+  await assertFails(as('carol').doc('rcpin/meridian/chat/now').get());
+  await assertFails(anon().doc('rcpin/meridian/chat/now').get());
+  await assertFails(as('bob').doc('rcpin/meridian/chat/now').set({ id: 'l2', a: 'bob', x: 'Mine now', t: 2 }));
+  await assertFails(as('bob').doc('rcpin/meridian/chat/now').delete());
+  await assertFails(as('bob').doc('rcduel/meridian/chat/l1').get());
+  await assertFails(as('admin', { admin: true }).doc('rcduel/meridian/chat/l1').get());
+  await assertFails(as('bob').doc('rcduel/meridian/chat/l1').set({ a: 'bob', pb: 'g' }));
   await assertFails(as('bob').doc('rcHello/~meridian').get());
   await assertFails(as('bob').doc('rchat/meridian/chat/l3').set({ a: 'bob', nm: 'Bobland', x: 'Bobland has been founded', t: 3, sys: 'found' }));
   // GIFs (functions/gifs.js): the GIPHY key, the shared cache of searches and each player's searches and GIFs shown are
