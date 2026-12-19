@@ -65,6 +65,9 @@ import { almCardIn } from './almanac-core.js';
    the same lines, marks and ops as the world chat, which the game shows on its own tab when the interface is in French
    or the player turned it on in Settings › Chat (dmx.rf). Its pacing is its own (rcPace f, fh), and staff read it in the
    admin portal whatever their language.
+   The Spanish chat (RC_ES, rchat/es/chat/{id}; 2026-12-19) is the same again for the nations that play in Spanish: its
+   own tab when the interface is in Spanish or the player turned it on in Settings › Chat (dmx.rs), paced on its own
+   (rcPace s, sh), read by staff whatever their language.
    The ambassadors' chat (RC_AMB, rchat/amb/chat/{id}; 2026-11-23) is a third, closed one: only Edictum Ambassadors
    (claim amb) and staff (admin or mod) write in it, react in it or read it (firestore.rules: staff, or a player with an
    ambassadors/{uid} record), so they can talk over help questions and players to look after away from the players. Its
@@ -92,8 +95,8 @@ import { almCardIn } from './almanac-core.js';
 /* RC_RANKS bounds the rank index a game may send with a line, a rank card or a nation card: a sanity bound, not the
    ladder's length, and well clear of it (the ladder was 72 ranks on 14 November 2026 and 103 on the 25th, so the top
    index is 102). A card above the bound is refused outright, so this must stay ahead of every ladder the game ships. */
-export const RC_WORLD = 'world', RC_FR = 'fr', RC_AMB = 'amb', RC_WAC = 'wac', RC_MENTORS = 'mentors', RC_SHARED = [RC_WORLD, RC_FR, RC_AMB, RC_WAC, RC_MENTORS], RC_WORLD_GAP = 4000, RC_RANKS = 299;
-/* a chat that is no one region's: the world chat, the French chat or the ambassadors' chat */
+export const RC_WORLD = 'world', RC_FR = 'fr', RC_ES = 'es', RC_AMB = 'amb', RC_WAC = 'wac', RC_MENTORS = 'mentors', RC_SHARED = [RC_WORLD, RC_FR, RC_ES, RC_AMB, RC_WAC, RC_MENTORS], RC_WORLD_GAP = 4000, RC_RANKS = 299;
+/* a chat that is no one region's: the world chat, the French or Spanish chat, or a closed one (ambassadors, Council, mentors) */
 export const rcShared = reg => RC_SHARED.includes(reg);
 /* each region's chat keeps how lively it is, for the list of regions mentors, ambassadors and staff read (2026-12-05):
    rchat/{reg} {t: its newest line, h: {hour: lines}}, the hours (since 1970, UTC) of the last day only */
@@ -138,9 +141,9 @@ async function withSeat(db, who, d) {
 /* a closed chat's readers: the records that let a nation read it, so a mention there names only them */
 const CLOSED_READERS = { [RC_AMB]: ['ambassadors/', 'staff/'], [RC_WAC]: ['councilSeats/', 'staff/'], [RC_MENTORS]: ['mentors/', 'ambassadors/', 'staff/'] };
 /* each shared chat's own pacing fields in rcPace: the time and the words of the player's last line there */
-const RC_SHARED_PACE = { [RC_WORLD]: ['w', 'wh'], [RC_FR]: ['f', 'fh'], [RC_AMB]: ['b', 'bh'], [RC_WAC]: ['c', 'ch'], [RC_MENTORS]: ['m', 'mh'] };
+const RC_SHARED_PACE = { [RC_WORLD]: ['w', 'wh'], [RC_FR]: ['f', 'fh'], [RC_ES]: ['s', 'sh'], [RC_AMB]: ['b', 'bh'], [RC_WAC]: ['c', 'ch'], [RC_MENTORS]: ['m', 'mh'] };
 /* a shared chat's name, as messages and the audit log say it */
-const RC_SHARED_NAME = { [RC_WORLD]: 'the world chat', [RC_FR]: 'the French chat', [RC_AMB]: 'the ambassadors’ chat', [RC_WAC]: 'the Council chat', [RC_MENTORS]: 'the mentors’ chat' };
+const RC_SHARED_NAME = { [RC_WORLD]: 'the world chat', [RC_FR]: 'the French chat', [RC_ES]: 'the Spanish chat', [RC_AMB]: 'the ambassadors’ chat', [RC_WAC]: 'the Council chat', [RC_MENTORS]: 'the mentors’ chat' };
 /* a chat the browser names: a region of the game or a shared chat, or '' */
 const chatOf = (d, regions) => typeof d.reg === 'string' && (regions.has(d.reg) || rcShared(d.reg)) ? d.reg : '';
 export const RC_TEXT = 300, RC_GAP = 1500, RC_MINUTE = 12, RC_HOUR = 150, RC_GUEST_HOUR = 10, RC_SAME = 120000, RC_KEEP = 30 * 86400000;
@@ -257,7 +260,7 @@ export function rcCardIn(c) {
 }
 
 async function rcPost(db, who, d, regions) {
-  /* world: the line goes to a chat every region shares (the world chat or the French chat), named by shared */
+  /* world: the line goes to a chat every region shares (the world chat, the French or the Spanish chat), named by shared */
   const x = line(d.x, RC_TEXT), team = d.team === true, re = d.re ? id20(d.re) : '', world = rcShared(d.reg), shared = world ? d.reg : '';
   /* a picture: an admin's alone, with or without words */
   if (d.pic != null && !who.admin) throw new HttpsError('permission-denied', 'Only Edictum admins can post pictures in the chat.');

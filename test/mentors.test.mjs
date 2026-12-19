@@ -1,5 +1,5 @@
 // Mentors (5 December 2026, docs/mentors.md): players ask for help, Edictum Mentors answer them, ambassadors are mentors
-// and more. These are the server's pure parts (functions/mentors.js): the words that ask for help in English and French,
+// and more. These are the server's pure parts (functions/mentors.js): the words that ask for help in English, French and Spanish,
 // a request's life and its sweep, the limits, Mentor of the Month, the idle check, the application gate, the ticket text
 // and who may use which op. The flows themselves run on the emulators in test/civic.test.mjs (the ops on civic) and
 // test/admin.test.mjs (the admin portal's), the rules in test/rules.test.mjs.
@@ -34,6 +34,17 @@ test('the words that ask for help, in English and in French', () => {
   for (const s of yes) assert.ok(MT_HELP_RE.test(s), `asks for help: ${s}`);
   for (const s of no) assert.ok(!MT_HELP_RE.test(s), `does not ask for help: ${s}`);
   assert.equal(MT_HELP_RE.global, false, 'never global: test() keeps no lastIndex between lines');
+});
+
+test('the words that ask for help, in Spanish (the Spanish chat, 19 Dec 2026)', () => {
+  const yes = ['¿Alguien me puede ayudar?', 'alguien puede ayudarme', '¿Me puedes ayudar?', '¿pueden ayudarme?', 'ayúdenme', 'ayudame porfa',
+    'Necesito ayuda', 'necesito un poco de ayuda', 'necesitamos consejo', '¿Cómo hago una alianza?', 'como consigo hierro', '¿Cómo se construye un puerto?',
+    'Estoy atascado', 'estoy un poco perdida', 'estoy confundido', 'No entiendo', 'no lo entiendo', 'no sé cómo', 'No sé qué hacer',
+    '¿Dónde encuentro hierro?', '¿Por qué no puedo atacar?', 'ayuda por favor', 'por favor ayúdenme'];
+  const no = ['Hola a todos', 'Te ayudé ayer', '¿Cómo estás?', 'Como siempre', 'gracias por la ayuda', 'ayudamos a nuestros aliados', 'Ayuda a Valdor',
+    'necesito hierro', '¿Alguien quiere comerciar?', 'Me gusta tu bandera', 'perdimos la guerra', 'donde vivo hace frío', 'Entiendo, gracias', 'como decía'];
+  for (const s of yes) assert.ok(MT_HELP_RE.test(s), `asks for help: ${s}`);
+  for (const s of no) assert.ok(!MT_HELP_RE.test(s), `does not ask for help: ${s}`);
   assert.equal(mtHelpish('help me'), true);assert.equal(mtHelpish(null), false);assert.equal(mtHelpish(42), false);
 });
 
