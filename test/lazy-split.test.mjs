@@ -1,4 +1,4 @@
-// Lazy regions (scripts/lazy-split.mjs, build.py lazy_regions; docs/game-source.md › Lazy regions): code the parts mark
+// Lazy sections (scripts/lazy-split.mjs, build.py lazy_sections; docs/game-source.md › Lazy sections): code the parts mark
 // /*@lazy <name>*/ … /*@lazy-end*/ leaves the game for a lazy page of its own. These tests run the split on a small
 // game and on the real one: what moves, what stays, the stand-ins, and that the file and the game still fit together.
 // Run with: npm run test:fx
@@ -9,7 +9,7 @@ import { parse } from 'acorn';
 import { lazySplit } from '../scripts/lazy-split.mjs';
 import { gameSource } from '../game/source.mjs';
 
-/* a small game: the loader's three names, a page that stays, and a region with a page of its own */
+/* a small game: the loader's three names, a page that stays, and a section with a page of its own */
 const game = body => `const NORM_HOOKS=[];
 (function(){
 'use strict';
@@ -24,7 +24,7 @@ let ROUND=1;function nextRound(){ROUND++;}
 ${body}
 window.T={S,VIEWS,LZ,LZ_API,out,nextRound,get drawn(){return drawn;}};
 })();`;
-const REGION = `/*@lazy staff*/
+const SECTION = `/*@lazy staff*/
 const DESK={rows:[1,2,3]};
 const DK_COLS=['a'];
 DK_COLS.push('b');
@@ -48,14 +48,14 @@ function run(code, mods = {}) {
   return { T: ctx.T, load, click, on };
 }
 
-test('a region\'s page moves to its file, and the game keeps a stand-in that draws it once the file is in', () => {
-  const src = game(REGION), whole = run(src), r = lazySplit(src), split = run(r.code, r.modules);
+test('a section\'s page moves to its file, and the game keeps a stand-in that draws it once the file is in', () => {
+  const src = game(SECTION), whole = run(src), r = lazySplit(src), split = run(r.code, r.modules);
   assert.deepEqual(Object.keys(r.modules), ['staff']);
   assert.equal(whole.T.VIEWS.desk(), '[<ul><li>1</li><li>2</li><li>3</li></ul>ab round 1]');
   assert.equal(split.T.VIEWS.desk(), 'Loading this page', 'before the file is in');
   split.load('staff');
-  assert.equal(split.T.VIEWS.desk(), whole.T.VIEWS.desk(), 'the same page, wrapper and the region\'s own push included');
-  // the region's listener comes with the file, and works on the region's own state
+  assert.equal(split.T.VIEWS.desk(), whole.T.VIEWS.desk(), 'the same page, wrapper and the section\'s own push included');
+  // the section's listener comes with the file, and works on the section's own state
   split.click('dk-add');
   assert.equal(split.T.VIEWS.desk(), '[<ul><li>1</li><li>2</li><li>3</li><li>4</li></ul>ab round 1]');
   assert.equal(split.T.drawn, 1);
@@ -67,8 +67,8 @@ test('a region\'s page moves to its file, and the game keeps a stand-in that dra
 });
 
 test('what the rest of the game uses stays in the game, with what it needs', () => {
-  const src = game(REGION), r = lazySplit(src), rep = r.report.staff;
-  // menu() (outside the region) reads dkCount, which reads DESK: both stay, and the page's code reads DESK from G
+  const src = game(SECTION), r = lazySplit(src), rep = r.report.staff;
+  // menu() (outside the section) reads dkCount, which reads DESK: both stay, and the page's code reads DESK from what it is lent
   assert.match(r.code, /function dkCount\(\)/);
   assert.match(r.code, /const DESK=/);
   assert.ok(rep.kept.some(k => /^dkCount \(menu uses it\)/.test(k)), rep.kept.join(' | '));
@@ -102,20 +102,20 @@ function useMode(){return MODE;}`);
 
 test('markers are checked', () => {
   assert.throws(() => lazySplit(game('/*@lazy staff*/\nconst A=1;')), /does not end/);
-  assert.throws(() => lazySplit(game('const A=1;\n/*@lazy-end*/')), /without a region/);
+  assert.throws(() => lazySplit(game('const A=1;\n/*@lazy-end*/')), /without a section/);
   assert.throws(() => lazySplit(game('function f(){/*@lazy staff*/return 1;}\n/*@lazy-end*/')), /inside a statement/);
   assert.throws(() => lazySplit(game('/*@lazy staff*/\n/*@lazy-view*/const v=()=>1;\n/*@lazy-end*/')), /just before a function declaration/);
-  assert.throws(() => lazySplit(game('/*@lazy-view*/function v(){return 1;}')), /not in a region/);
+  assert.throws(() => lazySplit(game('/*@lazy-view*/function v(){return 1;}')), /not in a section/);
   assert.throws(() => lazySplit(game('/*@lazy Staff*/\n/*@lazy-end*/')), /unknown marker/);
   // a page that must stay (the game writes to it) cannot be a stand-in
   assert.throws(() => lazySplit(game('/*@lazy staff*/\n/*@lazy-view*/function v(){return 1;}\n/*@lazy-end*/\nv=null;')), /stays in the game, since/);
 });
 
-/* the real game: the staff region splits, both halves parse, and the players' own buttons stay in the game */
-test('the game\'s staff region: what moves, what stays, and that the file only takes what the game lends', () => {
+/* the real game: the staff section splits, both halves parse, and the players' own buttons stay in the game */
+test('the game\'s staff section: what moves, what stays, and that the file only takes what the game lends', () => {
   const script = gameSource().match(/<script>([\s\S]*)<\/script>\s*$/)[1];
   const r = lazySplit(script), mod = r.modules.staff, rep = r.report.staff;
-  assert.ok(mod, 'there is a staff region');
+  assert.ok(mod, 'there is a staff section');
   parse(r.code, { ecmaVersion: 'latest' }); parse(mod, { ecmaVersion: 'latest' });
   assert.ok(rep.moved > 300, 'most of the staff pages move (' + rep.moved + ' statements)');
   for (const v of ['adminView', 'adminStatsView', 'bgaView', 'adminHelpView', 'nwAdminView', 'ambView'])

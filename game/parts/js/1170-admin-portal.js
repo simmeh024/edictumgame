@@ -21,7 +21,7 @@ function ccaView(){
   /* a moderator or an ambassador reads the sessions; preparing, announcing and answering are an admin's (18 Dec 2026) */
   if(portalRole()!=='admin')return ccaReadView();
   const head=`<p class="eyebrow">Admin portal · Events</p><h1 class="display">Colloquium Conditorum</h1>
-    <p class="lede">The official developer AMA. Prepare a session, announce it or open it, and every ruler in every region hears of it: a SYSTEM proclamation in each region’s chat, the world chat and the French chat, and a notice pinned in every player’s bell until they read it. Sessions are numbered by the server, in order.</p>
+    <p class="lede">The official developer AMA. Prepare a session, announce it or open it, and every ruler in every region hears of it: a SYSTEM proclamation in each region’s chat, the world, French and Spanish chats, and a notice pinned in every player’s bell until they read it. Sessions are numbered by the server, in order.</p>
     <div class="row"><button type="button" class="btn ghost" data-act="go" data-v="colloquium">Open the Colloquium page</button></div>`;
   if(!S.db)return admShell('admin-colloquium',head+'<div class="info">This page needs a connection.</div>');
   const L=CC.adm;

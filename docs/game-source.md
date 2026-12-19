@@ -115,9 +115,9 @@ VIEWS_EXT.atlas=()=>{const m=lzMod('atlas');if(m)return m.view();return lzWait('
 - A drawing (a picture, a big table of data) that only the page needs goes in the same file, or in `src/` as its own
   asset, as the Office's pictures do.
 
-## Lazy regions: code the build moves into a lazy page
+## Lazy sections: code the build moves into a lazy page
 
-A lazy page is written as a file of its own. A **lazy region** stays in its part, as written, where its tests read it,
+A lazy page is written as a file of its own. A **lazy section** stays in its part, as written, where its tests read it,
 and the build moves it out of `game.js` (since 19 December 2026: the staff pages, about 97 KB brotli of the start-up
 total). Mark it with two comments, each between two statements of the game:
 
@@ -131,11 +131,11 @@ document.addEventListener('click',e=>{ … });  // the page's own buttons
 ```
 
 and, in a part's styles, `/*@lazy staff*/ … /*@lazy-end*/` around rules only those pages use. `scripts/lazy-split.mjs`
-(run by `build.py`, `lazy_regions`) then works out the rest:
+(run by `build.py`, `lazy_sections`) then works out the rest:
 
-- **What moves**: the region's declarations, its listeners (`addEventListener`, `setInterval`) and any other statement
-  that, as the game starts, touches only the region's own names (`DK_VIEWS.splice(…)`, `bgaView=(f=>…)(bgaView)`).
-- **What stays**: anything the rest of the game uses, with everything it needs, so a region marked too widely costs only
+- **What moves**: the section's declarations, its listeners (`addEventListener`, `setInterval`) and any other statement
+  that, as the game starts, touches only the section's own names (`DK_VIEWS.splice(…)`, `bgaView=(f=>…)(bgaView)`).
+- **What stays**: anything the rest of the game uses, with everything it needs, so a section marked too widely costs only
   bytes; and any statement that does its work on the game's own lists as the game starts (`VIEWS_EXT.x=…`,
   `ADM_VIEWS.push(…)`, `shell=(f=>…)(shell)`, a probe). A function marked `/*@lazy-view*/` is the one exception: the game
   keeps a stand-in of the same name that draws the page from the file once it is in, and "Loading…" (`lzWait`) until
@@ -143,19 +143,61 @@ and, in a part's styles, `/*@lazy staff*/ … /*@lazy-end*/` around rules only t
 - **The file**, `assets/lazy-<name>.<hash>.js`: the moved statements as written, given the game's names they use as one
   object read when it arrives (the lend, `LZ_API.<name>`, which the build writes at the end of the game); a name the
   game assigns again as it runs is read through that object every time. Its styles go in with it, added to the page as
-  it arrives. The build prints what moved: `build.py: lazy region staff: … statements …`.
-- **When it loads**: when a page draws one of its stand-ins, like any lazy page. The staff region also loads as soon as a
+  it arrives. The build prints what moved: `build.py: lazy section staff: … statements …`.
+- **When it loads**: when a page draws one of its stand-ins, like any lazy page. The staff section also loads as soon as a
   tab knows it is a staff member's (`2026-12-19-staff-lazy.js`, as each page is drawn), so the portal's own buttons that the rest of the game
   draws (the menu's folds and pins, a Take it in the chat) work from the start.
 
 Put `/*@lazy-view*/` on a line of its own: tests find a function by `\nfunction name(`.
 
-**A listener moves with no check**: nothing refers to it, so nothing keeps it. Keep a player's button out of a region:
+**A listener moves with no check**: nothing refers to it, so nothing keeps it. Keep a player's button out of a section:
 a handler that serves players and staff alike (Support's tickets, a link in a development post, the board's Reply as,
 the Doing column's activity, a closed region's Check again) stays outside the markers, or is split in two, as 0500's
 click handler was. `test/lazy-split.test.mjs` checks the split on a small game and on the real one, and that those
 handlers stay in the game. `LZ_API.staff` exists only in a built game, so the parts as written (the unit tests) keep
 every page in the game.
+
+## Lazy regions: a region's details loaded only in that region
+
+A region's details (its description and alliances, the names of its lands, frontier and Southern Reaches, and its
+computer nations with their flags, laws, quirks, letters and cities) are about 3 KB brotli each, and only a page in
+that region uses them, or the World page when it opens that region. The twelve regions
+of 19 December 2026 (the Cedar Shore to the Austral Ice), added when the start-up total stood at its ceiling, are
+**lazy regions**: every page downloads only what every page shows of a region it is not in (about 0.1 KB brotli
+each), and a page in one of them downloads the rest before play, from a file of its own.
+
+```
+game/parts/js/0010-known-world.js   REGIONS_EXTRA ends with /*REGX*/[ …the lazy regions, whole… ]/*REGX_END*/
+  → build.py → scripts/split-regions.mjs
+      game.js                       each lazy region with its id, name, the, short, geo, soon and cap, and its
+                                    computer nations' names (nn), marked lz:1
+      /assets/regx-<id>.<hash>.js   the rest: desc, blocs, lands, frontier, south and the computer nations in full
+game/parts/js/0020-forbidden-reach.js   regxFill(REG): merges the region's file in as the page decides its region
+                                        regxLoad(R): loads another lazy region's file, for the World page
+```
+
+- **The source holds every lazy region whole**, inside the marks. Tools, tests and the server's data
+  (`tools/build-civic.mjs`, `jobs/fx/world.mjs`, `scripts/bake-maps.mjs`) read them as any other region, and a debug
+  build (`--no-minify`) leaves them whole in `game.js`.
+- **The page loader** (`game_loader` in build.py, entries marked `'@regx'`) adds a region's file before the game only
+  in a tab that shows that region, decided as it decides the map (`'@map'`): the nation's region, the one chosen for
+  founding, a recruiting link's, the region observed or visited, an admin's player view. The file is needed: should it
+  fail to download, the loader says so. A page whose region the loader did not foresee fetches it at once
+  (`REGX_URLS`, written by the build), and without it says the files could not be downloaded.
+- **What other pages read of a lazy region** is in the slim entry: the World page's cards (name, summary, climate,
+  how many computer nations: `regNpcNames`), a name check against its computer nations (`npcNamesOf`), the Council
+  chamber, the front page's region browser (its map comes from the region's baked map file). The World page's detail
+  of a lazy region shows its summary and "Loading its computer-run nations…" until `regxLoad` has its file, then
+  draws it again with the description, alliances and nations. `regGrid` reads `lz` as "has a frontier and Southern
+  Reaches", which `split-regions.mjs` requires of every lazy region. A field it does not know stops the build, so add
+  a new region field to its `LEAN` or `LAZY` list.
+- **The Moon's landmarks** are those of the first `REGX_AT` (27) regions' computer nations only, so the Moon looks the
+  same from every region.
+- **A new region** goes inside the marks too (they stay last in `REGIONS_EXTRA`: the Council's back row and the Moon's
+  landmarks count on the first 27 regions keeping their places).
+- **Tests**: `test/lazy-regions.test.mjs` (the split, the fill and the load, the loader's choice, map sizes, the
+  rules, the chamber) and `test/lazy-regions-page.mjs` (a browser on the built site: which files each page downloads,
+  every list of regions, the World page's load).
 
 ## Reading the game from a script or a test
 

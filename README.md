@@ -149,9 +149,15 @@ a larger grid than a continental one. Founding switches region by reloading the 
 filled in is kept (in the tab's session storage) until the nation is founded.
 
 **Adding a region.** When the regions fill, add more rather than enlarging these: a new entry in
-`REGIONS_EXTRA` in the game (name, description, `geo`, lands, computer nations, alliances) and its id
-in the `region()` list in `firestore.rules`, then `node tools/forbidden-rules.mjs` (the Forbidden Reach's rules keep
-their own list). The map, its size and the player counts follow from that.
+`REGIONS_EXTRA` in the game (name, description, `geo`, lands, computer nations, alliances), inside the lazy regions'
+marks (`/*REGX*/ … /*REGX_END*/`: only a page in the region downloads its details, docs/game-source.md › Lazy regions),
+its id in the `region()` list in `firestore.rules` (and in `regionEnabled`'s list if it opens as `soon`), then
+`node tools/forbidden-rules.mjs` (the Forbidden Reach's rules keep their own list) and `node tools/build-civic.mjs`.
+Give it a colour in `CHAT_DEL_COLORS` (its Council seat and Delegate pill) and a word in `GAMES_WORD`. The map, its size
+and the player counts follow from that. Twelve regions came on 19 December 2026 (39 in all), all `soon` until an admin
+opens them: the Cedar Shore, the Inland Seas, the Thornwood Marches, the Turquoise Plateau, the Cypress Bayou, the Rum
+Cays, the Jaguar Highlands, the Acacia Plains, the Condor Heights, the Red Outback, the Windward Pampas and the Austral
+Ice, most of them south of the equator, where the world had almost nothing.
 
 **Moderation.** Players report a nation (its page) or a post (the region board), choosing a reason
 and adding a note; one report every 30 seconds. Each report is a ticket in the admin portal's queue,

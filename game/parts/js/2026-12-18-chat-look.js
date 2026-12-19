@@ -204,9 +204,10 @@ document.addEventListener('input',e=>{const t=e.target;if(!t||(t.id!=='rgc-x'&&t
    player cannot write, and not in the staff's own channels ── */
 const RGC_QUIET=3*3600000;
 function rgcStarters(tab){
-  const fr=clFr()||tab==='fr',es=!fr&&uiLang()==='es';let home='';try{home=fr||es?String(REGION||'').replace(/^The /,''):rgcHomeIn();}catch(e){}
+  /* the French and Spanish chats start in their own language, whatever the interface's */
+  const fr=tab==='fr'||tab!=='es'&&clFr(),es=!fr&&(tab==='es'||uiLang()==='es');let home='';try{home=fr||es?String(REGION||'').replace(/^The /,''):rgcHomeIn();}catch(e){}
   if(tab==='region')return fr?['👋 Bonjour, voisins !','Quelqu’un veut échanger ?','Que construisez-vous cette semaine ?']:es?['👋 ¡Hola, vecinos!','¿Alguien quiere comerciar?','¿Qué están construyendo esta semana?']:['👋 Hello, neighbours!','Anyone up for a trade?','What is everyone building this week?'];
-  if(tab==='world'||tab==='fr')return fr?[`👋 Bonjour depuis ${home} !`,'Quoi de neuf dans votre région ?','Des alliances cherchent des membres ?']:es?[`👋 ¡Hola desde ${home}!`,'¿Qué hay de nuevo en tu región?','¿Alguna alianza busca miembros?']:[`👋 Hello from ${home}!`,'What is new in your region?','Any alliances looking for members?'];
+  if(tab==='world'||tab==='fr'||tab==='es')return fr?[`👋 Bonjour depuis ${home} !`,'Quoi de neuf dans votre région ?','Des alliances cherchent des membres ?']:es?[`👋 ¡Hola desde ${home}!`,'¿Qué hay de nuevo en tu región?','¿Alguna alianza busca miembros?']:[`👋 Hello from ${home}!`,'What is new in your region?','Any alliances looking for members?'];
   if(rgcIsAl(tab))return fr?['👋 Bonjour, alliés !','Quel est notre plan cette semaine ?','Quelqu’un a besoin d’aide ?']:es?['👋 ¡Hola, aliados!','¿Cuál es nuestro plan esta semana?','¿Alguien necesita ayuda?']:['👋 Hello, allies!','What is our plan this week?','Does anyone need a hand?'];
   return [];
 }
@@ -218,12 +219,12 @@ function rgcLookQuiet(list,tab){
   else{if(rgcWrite())return;const C=rgcCh();ready=!!C.ready&&!C.err;lines=(C.list||[]).filter(m=>!m.sys&&!m.tm);pend=C.pend.length;}
   if(!ready||pend)return;
   const now=Date.now(),last=lines.length?lines[lines.length-1].t:0,gap=last?now-last:Infinity;if(gap<RGC_QUIET)return;
-  const fr=clFr()||tab==='fr',chips=`<div class="rgc-chips" data-no-tr="">${L.map(t=>`<button type="button" class="rgc-chip" data-rgc="starter" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
+  const fr=tab==='fr'||tab!=='es'&&clFr(),chips=`<div class="rgc-chips" data-no-tr="">${L.map(t=>`<button type="button" class="rgc-chip" data-rgc="starter" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
   const empty=list.querySelector('.rgc-empty:not(.err)');
   if(empty){if(!empty.querySelector('.rgc-chips')){empty.classList.add('rgc-quiet');empty.insertAdjacentHTML('beforeend',chips);}return;}
   /* only notices so far (a new nation's welcome): nobody has written yet */
   const hrs=Math.floor(gap/3600000),days=Math.floor(gap/86400000);
-  const es=!fr&&uiLang()==='es',how=fr?(days>=2?`${days} jours`:`${hrs} heures`):es?(days>=2?`${days} días`:`${hrs} horas`):(days>=2?`${days} days`:`${hrs} hours`);
+  const es=!fr&&(tab==='es'||uiLang()==='es'),how=fr?(days>=2?`${days} jours`:`${hrs} heures`):es?(days>=2?`${days} días`:`${hrs} horas`):(days>=2?`${days} days`:`${hrs} hours`);
   const say=!last?(fr?'Personne n’a encore écrit ici.':es?'Nadie ha escrito aquí todavía.':'Nobody has written here yet.'):fr?`C’est calme ici depuis ${how}.`:es?`Todo tranquilo aquí desde hace ${how}.`:`It has been quiet here for ${how}.`;
   const li=document.createElement('li');li.className='rgc-quiet';li.setAttribute('role','note');
   li.innerHTML=`<p data-no-tr=""><b>${say}</b> ${fr?'Lancez la conversation :':es?'Empieza la conversación:':'Start the talk:'}</p>${chips}`;

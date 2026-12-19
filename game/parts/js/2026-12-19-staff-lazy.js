@@ -1,7 +1,7 @@
-/* ───────── the staff pages, a lazy region (19 December 2026) ─────────
+/* ───────── the staff pages, a lazy section (19 December 2026) ─────────
    The admin portal, the bug desk, the Ambassador's Desk, the portal's statistics and the other pages only staff open
    sit between "@lazy staff" and "@lazy-end" comments in their parts, and the build moves them, with their styles, into
-   a file of their own, assets/lazy-staff.<hash>.js (scripts/lazy-split.mjs; docs/game-source.md › Lazy regions), so
+   a file of their own, assets/lazy-staff.<hash>.js (scripts/lazy-split.mjs; docs/game-source.md › Lazy sections), so
    no player downloads them before they can play. The game keeps what it needs before a page is opened (the menus and
    their counts, the checks of who may see what), and a stand-in for each page marked "@lazy-view" that shows
    "Loading…" until the file is in.

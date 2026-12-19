@@ -1,15 +1,15 @@
-// Lazy regions (docs/game-source.md › Lazy regions): code the game keeps in its parts, between /*@lazy <name>*/ and
+// Lazy sections (docs/game-source.md › Lazy sections): code the game keeps in its parts, between /*@lazy <name>*/ and
 // /*@lazy-end*/, that the build moves into a lazy page of its own (assets/lazy-<name>.<hash>.js), so a player who never
 // opens those pages never downloads it. The parts stay the source, as written and as their tests read them; the build
-// works out what the file needs from the game (the lend, LZ_API.<name>) and what the game still needs from the region.
+// works out what the file needs from the game (the lend, LZ_API.<name>) and what the game still needs from the section.
 //
-// What moves: the region's declarations (functions, constants, classes), its listeners (addEventListener on the
+// What moves: the section's declarations (functions, constants, classes), its listeners (addEventListener on the
 // document or the window, and setInterval, at the top level) and any other statement that, as it runs, touches only the
-// region's own names (f=(g=>…)(f), LIST.push(…) for the region's LIST), unless the rest of the game uses them. A
-// declaration that code outside the regions refers to stays in the game, and so does everything it needs, so marking
+// section's own names (f=(g=>…)(f), LIST.push(…) for the section's LIST), unless the rest of the game uses them. A
+// declaration that code outside the sections refers to stays in the game, and so does everything it needs, so marking
 // too much costs only bytes. The one exception is a function marked /*@lazy-view*/: it draws a page, so the game keeps a stand-in of the
 // same name that draws the page from the file once it has arrived, and "Loading…" (lzWait) until then. Any other
-// statement in a region (a registration such as VIEWS_EXT.x=… or a wrapper such as render=…) runs where it is, in the
+// statement in a section (a registration such as VIEWS_EXT.x=… or a wrapper such as render=…) runs where it is, in the
 // game: it must, since it does its work as the game starts.
 //
 // The file gets the game's names it uses as one object (__lz), read when it arrives (as hand-written lazy pages do with
@@ -107,7 +107,7 @@ function references(stmt, top) {
       case 'LabeledStatement': walk(n.body, scope, depth); return;
       case 'BreakStatement': case 'ContinueStatement': return;
       case 'MetaProperty': return;
-      case 'ExportNamedDeclaration': case 'ImportDeclaration': throw new Error('lazy regions: no modules in the game');
+      case 'ExportNamedDeclaration': case 'ImportDeclaration': throw new Error('lazy sections: no modules in the game');
     }
     for (const [k, v] of Object.entries(n)) {
       if (k === 'type' || k === 'start' || k === 'end') continue;
@@ -130,7 +130,7 @@ function gameBody(tree) {
     const e = s.type === 'ExpressionStatement' && s.expression.type === 'CallExpression' ? s.expression.callee : null;
     if (e && (e.type === 'FunctionExpression' || e.type === 'ArrowFunctionExpression') && e.body.type === 'BlockStatement' && (!best || e.body.body.length > best.body.length)) best = e.body;
   }
-  if (!best) throw new Error('lazy regions: the game\'s function was not found');
+  if (!best) throw new Error('lazy sections: the game\'s function was not found');
   return best;
 }
 
@@ -138,12 +138,12 @@ export function lazySplit(script) {
   const comments = [];
   const tree = parse(script, { ecmaVersion: 'latest', onComment: (block, text, start, end) => { if (block && /^@lazy/.test(text.trim())) comments.push({ text: text.trim(), start, end }); } });
   const body = gameBody(tree), stmts = body.body;
-  const fail = m => { throw new Error('lazy regions: ' + m); };
+  const fail = m => { throw new Error('lazy sections: ' + m); };
   if (/\b__lz\b/.test(script)) fail('the name __lz is the lazy files\' own (what the game lends them): the game must not use it');
   const lineOf = pos => script.slice(0, pos).split('\n').length;
-  // regions: each marker sits between two of the game function's statements
+  // sections: each marker sits between two of the game function's statements
   const at = pos => { let lo = 0, hi = stmts.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (stmts[m].end <= pos) lo = m + 1; else if (stmts[m].start >= pos) hi = m - 1; else return m; } return -1; };
-  const region = new Array(stmts.length).fill(null), views = new Set();
+  const section = new Array(stmts.length).fill(null), views = new Set();
   let open = null;
   const markers = comments.filter(c => c.start > body.start && c.end < body.end);
   if (markers.length !== comments.length) fail('a marker outside the game\'s function (line ' + lineOf(comments.find(c => !markers.includes(c)).start) + ')');
@@ -157,15 +157,15 @@ export function lazySplit(script) {
     }
     if (inside >= 0) fail('/*' + c.text + '*/ is inside a statement, which starts ' + JSON.stringify(script.slice(stmts[inside].start, stmts[inside].start + 80)) + ': put it between statements');
     let m;
-    if ((m = OPEN.exec(c.text))) { if (open) fail('/*@' + c.text + '*/ inside another region (line ' + lineOf(c.start) + ')'); open = { name: m[1], start: c.end, line: lineOf(c.start) }; }
+    if ((m = OPEN.exec(c.text))) { if (open) fail('/*@' + c.text + '*/ inside another section (line ' + lineOf(c.start) + ')'); open = { name: m[1], start: c.end, line: lineOf(c.start) }; }
     else if (END.test(c.text)) {
-      if (!open) fail('/*@lazy-end*/ without a region (line ' + lineOf(c.start) + ')');
-      for (; k < stmts.length && stmts[k].start < c.start; k++) if (stmts[k].start >= open.start) region[k] = open.name;
+      if (!open) fail('/*@lazy-end*/ without a section (line ' + lineOf(c.start) + ')');
+      for (; k < stmts.length && stmts[k].start < c.start; k++) if (stmts[k].start >= open.start) section[k] = open.name;
       open = null;
     } else fail('unknown marker /*' + c.text + '*/ (line ' + lineOf(c.start) + ')');
   }
-  if (open) fail('a region opened on line ' + open.line + ' does not end');
-  for (const s of views) if (!region[stmts.indexOf(s)]) fail('/*@lazy-view*/ ' + s.id.name + ' is not in a region');
+  if (open) fail('a section opened on line ' + open.line + ' does not end');
+  for (const s of views) if (!section[stmts.indexOf(s)]) fail('/*@lazy-view*/ ' + s.id.name + ' is not in a section');
   // the game's own names, and what each statement reads and writes of them
   const top = new Scope(null);
   vars(body, top); lexical(stmts, top);
@@ -178,14 +178,14 @@ export function lazySplit(script) {
   const lateSet = new Set(); // names the game assigns again inside a function, as it runs
   for (const x of info) for (const r of x.refs) if (r.assign && r.inFn) lateSet.add(r.name);
   const listener = s => s.type === 'ExpressionStatement' && s.expression.type === 'CallExpression' && LISTENER.test(script.slice(s.expression.callee.start, s.expression.callee.end));
-  // what moves: the regions' declarations and listeners, less what the rest of the game needs (a fixed point)
-  const moved = new Map(); // index → region name
+  // what moves: the sections' declarations and listeners, less what the rest of the game needs (a fixed point)
+  const moved = new Map(); // index → section name
   const stays = [], why = new Map();
   // any other statement (x=(f=>…)(x), LIST.push(…), Object.assign(MAP,…)) moves only while all it touches as the game
-  // starts is the region's own: what it does inside functions is the file's business
+  // starts is the section's own: what it does inside functions is the file's business
   const initRefs = x => x.refs.filter(r => !r.inFn && declAt.has(r.name));
   const other = x => !x.decl && !listener(x.s) && initRefs(x).length > 0;
-  info.forEach((x, i) => { if (region[i] && (x.decl || listener(x.s) || other(x))) moved.set(i, region[i]); else if (region[i]) stays.push(i); });
+  info.forEach((x, i) => { if (section[i] && (x.decl || listener(x.s) || other(x))) moved.set(i, section[i]); else if (section[i]) stays.push(i); });
   for (let changed = true; changed;) {
     changed = false;
     info.forEach((x, i) => {
@@ -199,7 +199,7 @@ export function lazySplit(script) {
       }
     });
   }
-  // per region: the file, the lend, the game's stand-ins
+  // per section: the file, the lend, the game's stand-ins
   const names = [...new Set(moved.values())].sort(), modules = {}, report = {};
   const edits = [];
   for (const name of names) {
@@ -212,7 +212,7 @@ export function lazySplit(script) {
       (lateSet.has(r.name) ? late : lend).add(r.name);
     }
     info.forEach((x, i) => { if (moved.get(i) === name) return; for (const r of x.refs) if (own.has(r.name)) entries.add(r.name); });
-    for (const e of entries) if (!views.has(stmts[declAt.get(e)])) fail('internal: ' + e + ' is used outside its region');
+    for (const e of entries) if (!views.has(stmts[declAt.get(e)])) fail('internal: ' + e + ' is used outside its section');
     // the file: the moved statements as written, with the late names read through G
     const parts = [];
     for (const i of idx) {
@@ -239,8 +239,8 @@ export function lazySplit(script) {
     }
     edits.push({ start: body.end - 1, end: body.end - 1, text: '\nLZ_API' + key + '=()=>({' + lendList.concat(lateList.map(n => 'get ' + n + '(){return ' + n + '}')).join(',') + '});\n' });
     report[name] = { moved: idx.length, chars: idx.reduce((a, i) => a + stmts[i].end - stmts[i].start, 0), lend: lendList.length, late: lateList, views: entryList,
-      stayed: stays.filter(i => region[i] === name).map(i => script.slice(stmts[i].start, Math.min(stmts[i].end, stmts[i].start + 70)).replace(/\s+/g, ' ')),
-      kept: info.map((x, i) => i).filter(i => region[i] === name && !moved.has(i) && !stays.includes(i)).map(i => (info[i].names.join(',') || script.slice(stmts[i].start, stmts[i].start + 60).replace(/\s+/g, ' ')) + ' (' + why.get(i) + ')') };
+      stayed: stays.filter(i => section[i] === name).map(i => script.slice(stmts[i].start, Math.min(stmts[i].end, stmts[i].start + 70)).replace(/\s+/g, ' ')),
+      kept: info.map((x, i) => i).filter(i => section[i] === name && !moved.has(i) && !stays.includes(i)).map(i => (info[i].names.join(',') || script.slice(stmts[i].start, stmts[i].start + 60).replace(/\s+/g, ' ')) + ' (' + why.get(i) + ')') };
   }
   for (const v of views) if (!moved.has(stmts.indexOf(v))) fail('/*@lazy-view*/ ' + v.id.name + ' stays in the game, since ' + why.get(stmts.indexOf(v)) + ': take the marker off or move less');
   const out = [];

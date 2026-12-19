@@ -238,7 +238,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.NSP={SI_KEE
    machinery (cbOpenTopic, cbArticle, the reply form, follows, reactions, reports, staff controls) drawn on this page,
    with the support (votes) and the developer's RESPONSUM OFFICIALE beside it.
    The whole world hears of each step of a session twice: a proclamation from the SYSTEM in every region's chat, the
-   world chat and the French chat (written by the server under the event's id; drawn here as a card in the reader's own
+   world chat, the French and the Spanish chat (written by the server under the event's id; drawn here as a card in the reader's own
    time zone), and a notice pinned in the bell from colloquiumMeta/now, which every game listens to, until the player has
    read it (their nation's ccs). Nothing is written per player for that. Answers to a player's own question come to
    their bell as notices (mentions/, k cca and ccc), under their own switch in Settings › Notifications. */

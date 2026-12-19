@@ -1,7 +1,7 @@
 // The region itself, hidden (docs/forbidden-reach.md › The pull requests of part 0, 5. The region itself, hidden), in a
 // real game page on the emulators. The Forbidden Reach is in no list of regions, so no real player meets it; the one
 // door into it is Admin › Forbidden Reach, and it leads to the observer's read-only view of the region:
-//   - a player's game has the 27 regions it always had, nothing in it names the Forbidden Reach, the World page offers
+//   - a player's game has the 39 real regions, nothing in it names the Forbidden Reach, the World page offers
 //     neither a move to it nor a visit, and the door is not on their page;
 //   - the admin's Forbidden Reach page says what the region is, and offers the way in;
 //   - observing, the page is the Reach's: its map comes from its own baked file (maps-reach, which only a tab in the Reach
@@ -55,9 +55,9 @@ const reg = p => p.evaluate(() => { const R = G.WAKE().REG; return { id: R.id, n
 const nations = p => p.evaluate(() => G.allNations().map(x => ({ id: x.id, name: x.n.name, npc: !!x.npc })));
 const says = (p, sel = '.main') => text(p, sel);
 
-/* ── 1. a real player’s game: the 27 regions, and nothing of the Reach ── */
+/* ── 1. a real player’s game: the 39 regions, and nothing of the Reach ── */
 const list = await regions(P);
-check('a player’s game has the 27 regions it always had', list.length === 27 && !list.includes(FR), list.length + ' ' + list.filter(x => x === FR));
+check('a player’s game has the 39 real regions', list.length === 39 && !list.includes(FR), list.length + ' ' + list.filter(x => x === FR));
 check('and nothing drawn in it names the Forbidden Reach', !(await P.evaluate(() => document.body.innerHTML.includes('Forbidden Reach'))));
 await nav(P, 'world');
 check('the World page lists the regions it always listed', await until(async () => /Meridian/.test(await says(P)), 15000), (await says(P)).slice(0, 200));
@@ -87,7 +87,7 @@ check('ticked, it can be run', await until(async () => O.$eval('[data-act="cag-d
 await O.click('[data-act="cag-dry"]');
 check('the dry run says what it found, and that it changed nothing', await until(async () => /Nothing was changed/.test(await says(O, '.cag-dry')), 20000), await says(O, '#cag'));
 const dry = await says(O, '.cag-dry');
-check('the nations of the 27 real regions are counted, and the computer nations', /nations in the 27 real regions, and \d+ computer nations/.test(dry), dry);
+check('the nations of the 39 real regions are counted, and the computer nations', /nations in the 39 real regions, and \d+ computer nations/.test(dry), dry);
 check('and the Forbidden Reach afterwards: it stays open, its test nations and would-be Veterans counted (#780)', /The Forbidden Reach afterwards/.test(dry) && /It stays open/.test(dry)
   && /0 test nations in it now/.test(dry) && /0 testers with a nation of their own would become Forbidden Reach Veterans/.test(dry) && !(await O.$('#cag-fr')), dry);
 check('ca1 is not ready yet, so it cannot go live: no press, no time', /Not ready/.test(dry) && /These parts cannot go live/.test(dry) && !(await O.$('[data-act="cag-press"]')) && !(await O.$('[data-cag="when"]')), dry);
@@ -171,7 +171,7 @@ const fsSet = (db, path, fields) => fetch(fsUrl(db, path), { method: 'PATCH', he
 const fsDel = (db, path) => fetch(fsUrl(db, path), { method: 'DELETE', headers: { authorization: 'Bearer owner' } }).then(r => r.ok);
 const sv = v => ({ stringValue: v }), iv = v => ({ integerValue: String(v) });
 await O.click('.ca-adm-by summary');
-check('the switches region by region: the Reach and the 27 real regions', await until(async () => (await O.$$('.ca-adm-m tr[data-ca-reg]')).length === 28, 10000), String((await O.$$('.ca-adm-m tr[data-ca-reg]')).length));
+check('the switches region by region: the Reach and the 39 real regions', await until(async () => (await O.$$('.ca-adm-m tr[data-ca-reg]')).length === 40, 10000), String((await O.$$('.ca-adm-m tr[data-ca-reg]')).length));
 check('every part on in the Reach, which stays open until the last part ships', (await O.$$('.ca-adm-m tr[data-ca-reg="forbidden"] td.ca-m.on')).length === 14 && /stays open until the last part ships/.test(await says(O, '.ca-adm-by')));
 check('and none in a real region yet', (await O.$$('.ca-adm-m tr[data-ca-reg="meridian"] td.ca-m.on')).length === 0 && (await O.$$('.ca-adm-m tbody td.ca-m.on')).length === 14);
 await O.locator('.ca-adm-by').scrollIntoViewIfNeeded();
@@ -253,7 +253,7 @@ const obsDoc = doc.O; /* the document that is observing: not the nation page it 
 check('the tab reloads into the Reach', await until(async () => (await reg(O)).id === FR, 25000), JSON.stringify(await reg(O)));
 check('under its name', (await reg(O)).name === FR_NAME, (await reg(O)).name);
 check('read-only, with the way home in the banner', await until(async () => /Observing the Forbidden Reach/.test(await says(O, '.obs-bar')) && !!(await O.$('.obs-bar [data-act="obs-exit"]')), 20000), await says(O, '.obs-bar'));
-check('and the region is still in no list of regions', (await regions(O)).length === 27 && !(await regions(O)).includes(FR));
+check('and the region is still in no list of regions', (await regions(O)).length === 39 && !(await regions(O)).includes(FR));
 
 /* the map: baked into a file of its own (scripts/bake-maps.mjs reachScript, build.py maps-reach), which only a tab in the
    Reach loads. Each real region's map is a file of its own too (14 Dec 2026, '@map' in build.py's loader): a tab in the
@@ -267,7 +267,7 @@ const map = await O.evaluate(async () => {
     reachLoaded: !!reach, realLoaded: real.length, files: texts.length, withReach: texts.filter(s => s.includes('"forbidden"')).length };
 });
 check('the tab loads no real region’s map file', map.realLoaded === 0 && map.keys === 'forbidden', JSON.stringify(map));
-check('and no real region’s file holds the Reach, whose map comes from its own file', map.files >= 27 && map.withReach === 0, JSON.stringify(map));
+check('and no real region’s file holds the Reach, whose map comes from its own file', map.files >= 39 && map.withReach === 0, JSON.stringify(map));
 check('which the observing tab loaded, so its map is decoded, not generated', map.reachLoaded && map.baked);
 check('with land enough for a region', map.land > 40000, String(map.land));
 check('and the map is drawn', await until(() => O.evaluate(() => {

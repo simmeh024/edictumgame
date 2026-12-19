@@ -82,7 +82,9 @@ const FK_NAMES={
 };
 const FK_REG_FAM={frostmarch:'nor',stormwrack:'nor',northernpale:'sla',driftlands:'cel',scatteredcrown:'cel',silentmoors:'en',sunkenkingdoms:'en',longvalley:'en',greywater:'en',
   wildwood:'ger',highcrags:'ger',saffron:'ara',hollow:'wst',ashen:'wst',ironsteppe:'stp',gilded:'ita',mistral:'ita',verdantbasin:'por',coralreach:'pol',emberisles:'fre',
-  lanterncoast:'sea',jadeterraces:'jpn',cloudspine:'him',obsidianrim:'gre',ambershallows:'dut'};
+  lanterncoast:'sea',jadeterraces:'jpn',cloudspine:'him',obsidianrim:'gre',ambershallows:'dut',
+  cedarshore:'en',inlandseas:'en',thornwood:'sla',turquoise:'ara',cypressbayou:'fre',rumcays:'en',jaguarhighlands:'por',condorheights:'por',redoutback:'en',
+  windward:'por'};
 const FK_LANG=[[/ital/i,'ita'],[/dutch|flem|friesian|frisian/i,'dut'],[/fren|creol/i,'fre'],[/germ|swiss|alem|austr/i,'ger'],[/gree|hellen/i,'gre'],[/norw|swed|dan|norse|icel|nordic|faroe/i,'nor'],
   [/russ|finn|polish|ukrain|slav|czech|serb/i,'sla'],[/arab|pers|farsi/i,'ara'],[/portug|brazil/i,'por'],[/japan/i,'jpn'],[/irish|gael|corn|welsh|scot|celt/i,'cel'],[/mongol|kazakh|kyrg|turkm/i,'stp'],
   [/maori|hawai|samoa|tongan|polynes/i,'pol'],[/thai|malay|viet|indones/i,'sea'],[/tibet|nepal|sherpa/i,'him'],[/english|british/i,'en']];
