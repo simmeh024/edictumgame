@@ -321,9 +321,9 @@ test('stored records are checked: damage is dropped, a letter that is not next l
 test('the letters are cached with the other stories, and read the same after extraction',()=>{
   const story=MC.slice(MC.indexOf('const MC_STORY='),MC.indexOf('}};',MC.indexOf('const MC_STORY='))+3);
   const split=splitContent(story+'\nthis.out=MC_STORY;');
-  assert.ok(split.count>300,'the letters’ long texts move to the content file ('+split.count+')');assert.ok(split.content.includes('Ministry of Fisheries'));
+  assert.ok(split.count>300,'the letters’ long texts move to the content file ('+split.count+')');assert.ok(split.late.mc.includes('Ministry of Fisheries'),'in the story’s own file');
   const a=vm.createContext({}),b=vm.createContext({});vm.runInContext(story+'\nthis.out=MC_STORY;',a);
-  vm.runInContext('var window=this;window.__edictum={};',b);vm.runInContext(split.content,b);vm.runInContext(split.code,b);
+  vm.runInContext('var window=this;window.__edictum={};',b);vm.runInContext(split.full,b);vm.runInContext(split.code,b);
   assert.deepEqual(J(b.out),J(a.out));
   assert.match(readFileSync(new URL('../scripts/split-content.mjs',import.meta.url),'utf8'),/'MC_STORY'/);
 });
