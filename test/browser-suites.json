@@ -1654,5 +1654,13 @@
   "functions": false,
   "fx": false,
   "group": 5
+ },
+ {
+  "suite": "spanish-chat",
+  "name": "Spanish chat: the Español tab, Settings, another region, the admin portal",
+  "script": "test:spanish-chat",
+  "functions": true,
+  "fx": false,
+  "group": 3
  }
 ]

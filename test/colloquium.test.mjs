@@ -71,12 +71,12 @@ test('each lifecycle event has one stable id, which is also its chat line’s: a
   assert.equal(T.s.ev.open.cl, T0 + CC_DUR);
 });
 
-test('a proclamation reaches every region’s chat, the world chat and the French chat, and never a closed channel', () => {
+test('a proclamation reaches every region’s chat, the world chat, the French and the Spanish chat, and never a closed channel', () => {
   const chats = ccChats(REGIONS);
   for (const r of REGIONS) assert.ok(chats.includes(r), r);
-  assert.ok(chats.includes('world') && chats.includes('fr'));
+  assert.ok(chats.includes('world') && chats.includes('fr') && chats.includes('es'));
   assert.ok(!chats.includes('amb') && !chats.includes('wac'), 'not the ambassadors’ or the Council’s chat');
-  assert.equal(chats.length, REGIONS.size + 2);
+  assert.equal(chats.length, REGIONS.size + 3);
   const L = ccLine(sess(), 'open', { t: T0, op: T0, cl: T0 + CC_DUR });
   assert.equal(L.a, 'system', 'from the system, which no player’s uid can be');
   assert.equal(L.nm, 'SYSTEM');

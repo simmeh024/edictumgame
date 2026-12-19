@@ -8,6 +8,7 @@
 .rgc-dock{--rgc-c:var(--accent);--rgc-ci:var(--accent-ink)}
 .rgc-dock[data-ch="world"]{--rgc-c:#2f5fb3;--rgc-ci:#fff}
 .rgc-dock[data-ch="fr"]{--rgc-c:#c1272d;--rgc-ci:#fff}
+.rgc-dock[data-ch="es"]{--rgc-c:#a8326e;--rgc-ci:#fff}
 .rgc-dock[data-ch="wac"]{--rgc-c:#8a5a00;--rgc-ci:#fff}
 .rgc-dock[data-ch="amb"]{--rgc-c:#1d5fa8;--rgc-ci:#fff}
 .rgc-dock[data-ch="mentors"]{--rgc-c:#1f6fa8;--rgc-ci:#fff}
@@ -15,6 +16,7 @@
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]) .rgc-dock[data-ch="world"]{--rgc-c:#8fb2f0;--rgc-ci:#0b1a33}
   :root:not([data-theme="light"]) .rgc-dock[data-ch="fr"]{--rgc-c:#ff9197;--rgc-ci:#2a0a0c}
+  :root:not([data-theme="light"]) .rgc-dock[data-ch="es"]{--rgc-c:#f08cbc;--rgc-ci:#2a0a1a}
   :root:not([data-theme="light"]) .rgc-dock[data-ch="wac"]{--rgc-c:#e3b860;--rgc-ci:#2a1c00}
   :root:not([data-theme="light"]) .rgc-dock[data-ch="amb"]{--rgc-c:#8cb8ee;--rgc-ci:#0b1a33}
   :root:not([data-theme="light"]) .rgc-dock[data-ch="mentors"]{--rgc-c:#86c1ee;--rgc-ci:#0b1a33}
@@ -22,6 +24,7 @@
 }
 :root[data-theme="dark"] .rgc-dock[data-ch="world"]{--rgc-c:#8fb2f0;--rgc-ci:#0b1a33}
 :root[data-theme="dark"] .rgc-dock[data-ch="fr"]{--rgc-c:#ff9197;--rgc-ci:#2a0a0c}
+:root[data-theme="dark"] .rgc-dock[data-ch="es"]{--rgc-c:#f08cbc;--rgc-ci:#2a0a1a}
 :root[data-theme="dark"] .rgc-dock[data-ch="wac"]{--rgc-c:#e3b860;--rgc-ci:#2a1c00}
 :root[data-theme="dark"] .rgc-dock[data-ch="amb"]{--rgc-c:#8cb8ee;--rgc-ci:#0b1a33}
 :root[data-theme="dark"] .rgc-dock[data-ch="mentors"]{--rgc-c:#86c1ee;--rgc-ci:#0b1a33}
