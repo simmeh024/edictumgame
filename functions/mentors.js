@@ -86,13 +86,13 @@ export const MT_BOARD_AGE = 14 * DAY, MT_CHAT_AGE = DAY, MT_LIST = 40;
 export const MT_NOTE_TEXT = 600, MT_ENDORSE_TEXT = 300, MT_REASON_MIN = 10, MT_REASON_TEXT = 600;
 export const MT_LETTERS = ['accepted', 'declined', 'removed', 'reminder', 'lapsed', 'motm', 'nudge', 'coach'];
 export const MT_BELLS = ['new', 'assigned', 'reply', 'answer', 'thanks', 'returned', 'amb', 'team'];
-/* the chats whose help questions the desk lists (the region chats and the two open shared ones; never a closed one) */
-export const MT_CHAT_SHARED = ['world', 'fr'];
+/* the chats whose help questions the desk lists (the region chats and the open shared ones; never a closed one) */
+export const MT_CHAT_SHARED = ['world', 'fr', 'es'];
 /* the boards that are no region's whose help topics count (the Chancery is closed to most mentors, the Colloquium is
    the developer's): General discussion and the Help board (functions/board.js CB_HELPB) */
 export const MT_BOARD_SHARED = ['general', 'help'];
 
-/* Words that ask for help, in English and in French (functions/regionchat.js marks such a chat line hq; functions/board.js
+/* Words that ask for help, in English, French and Spanish (functions/regionchat.js marks such a chat line hq; functions/board.js
    tags such a General topic help). Built with letter-aware edges, as \b knows nothing of é or à. Better to miss a
    question than to flag every "how are you": each phrase asks for something. */
 const B = '(?<![\\p{L}\\p{N}_])', E = '(?![\\p{L}\\p{N}_])', AP = "\\s*['’`]\\s*";
@@ -123,7 +123,22 @@ export const MT_HELP_RE = new RegExp([
   `${B}je\\s+(?:ne\\s+)?sais\\s+pas\\s+(?:comment|quoi\\s+faire|où)`,
   `${B}(?:à|a)\\s+l${AP}aide${E}`,
   `${B}où\\s+(?:est[\\s-]ce\\s+que\\s+)?(?:je|j${AP}|on)\\s+(?:peux|peut|trouve|vois|dois)${E}`,
-  `${B}(?:aide|help)\\s+(?:svp|stp|s${AP}il\\s+(?:te|vous)\\s+pla[iî]t)`
+  `${B}(?:aide|help)\\s+(?:svp|stp|s${AP}il\\s+(?:te|vous)\\s+pla[iî]t)`,
+  // Spanish (2026-12-19, for the Spanish chat)
+  `${B}alguien\\s+(?:me\\s+)?(?:puede|podr[ií]a|quiere)\\s+ayudar${E}`,
+  `${B}alguien\\s+(?:puede|podr[ií]a|quiere)\\s+ayudarme${E}`,
+  `${B}me\\s+(?:puedes|puede|pueden|podr[ií]as|podr[ií]a|podr[ií]an)\\s+ayudar${E}`,
+  `${B}(?:puedes|puede|pueden|podr[ií]as|podr[ií]a|podr[ií]an)\\s+ayudarme${E}`,
+  `${B}ay[uú]d(?:a|e|en)me${E}`,
+  `${B}(?:necesito|necesitamos)\\s+(?:un\\s+poco\\s+de\\s+|algo\\s+de\\s+|tu\\s+|su\\s+)?(?:ayuda|consejo)${E}`,
+  `${B}c[oó]mo\\s+(?:hago|hacemos|puedo|podemos|consigo|obtengo|construyo|debo|funciona|se\\s+(?:hace|puede|consigue|obtiene|construye|juega|gana))${E}`,
+  `${B}estoy\\s+(?:muy\\s+|un\\s+poco\\s+|bastante\\s+|totalmente\\s+|completamente\\s+)?(?:atascad|perdid|confundid|trabad|bloquead)[oa]s?${E}`,
+  `${B}no\\s+(?:lo\\s+)?entiendo${E}`,
+  `${B}no\\s+s[eé]\\s+(?:c[oó]mo|qu[eé]\\s+hacer|d[oó]nde)${E}`,
+  `${B}d[oó]nde\\s+(?:encuentro|consigo|puedo|se\\s+(?:encuentra|consigue|compra))${E}`,
+  `${B}por\\s*qu[eé]\\s+no\\s+(?:puedo|me\\s+deja)${E}`,
+  `${B}(?:ayuda|help)\\s+(?:por\\s+favor|porfa|porfavor|pls|plz)${E}`,
+  `${B}(?:por\\s+favor|porfa|porfavor)\\s+ay[uú]d`
 ].join('|'), 'iu');
 export const mtHelpish = x => typeof x === 'string' && MT_HELP_RE.test(x);
 

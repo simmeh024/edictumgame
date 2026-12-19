@@ -2527,7 +2527,16 @@ const FR_UI={};
 "Nothing left for today.":"Plus rien pour aujourd’hui.",
 "Nothing running this week.":"Rien en cours cette semaine.",
 "Alliances · this week":"Alliances · cette semaine",
-"1 share waiting for you":"1 part vous attend"
+"1 share waiting for you":"1 part vous attend",
+"Spanish chat":"Discussion hispanophone",
+"Show the Español tab, where the nations that play in Spanish talk, from every region":"Afficher l’onglet Español, où parlent les nations hispanophones de toutes les régions",
+"It shows by itself when the game is in Spanish (Settings › Display › Language).":"Il s’affiche de lui-même quand le jeu est en espagnol (Paramètres › Affichage › Langue).",
+"In Spanish":"En espagnol",
+"Write to the Spanish chat":"Écrire dans la discussion hispanophone",
+"Write in Spanish…":"Écrire en espagnol…",
+"The nations of every region, in Spanish":"Les nations de toutes les régions, en espagnol",
+"No lines yet. Say hola to every region.":"Aucune ligne pour l’instant. Dites hola à toutes les régions.",
+"The nations that play in Spanish talk here, from every region. Write in Spanish, and be kind. Type @ to mention a nation; a line’s menu answers it, reacts to it, reports it or blocks its nation. Words between [[ and ]] are written in your nation’s own script.":"Les nations hispanophones de toutes les régions discutent ici. Écrivez en espagnol et restez courtois. Tapez @ pour mentionner une nation ; le menu d’une ligne permet d’y répondre, d’y réagir, de la signaler ou de bloquer sa nation. Les mots placés entre [[ et ]] s’écrivent dans l’écriture de votre nation."
 },p:[
 ["Earning this takes you up {n} ranks, to","Ce succès vous fait monter de {n} rangs, jusqu’au rang"],
 ["Recorded at your next decision, this takes you up {n} ranks, to","Enregistré à votre prochaine décision, ce succès vous fait monter de {n} rangs, jusqu’au rang"],
