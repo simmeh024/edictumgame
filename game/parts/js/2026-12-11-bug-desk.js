@@ -204,7 +204,7 @@ function dkCannedLoad(){
 function dkTimeline(b){
   const th=BUG_THREAD.threads[b.id],err=BUG_THREAD.errors[b.id],log=(b.staff&&Array.isArray(b.staff.log))?b.staff.log:[];
   if(!th&&!BUG_THREAD.busy[b.id]&&!err)setTimeout(()=>{if(!BUG_THREAD.threads[b.id]&&!BUG_THREAD.busy[b.id])btAction('bt-open',b.id,true);},0);
-  const who=id=>id&&id!=='train'?dkWho(id):'The release train';
+  const who=id=>id==='github'?'GitHub':id&&id!=='train'?dkWho(id):'The release train';
   const items=[{t:b.t||0,h:`<b>${esc(b.name||'The player')}</b> sent the report`,c:'ev'}];
   for(const m of th||[]){
     const st=m.a==='s'&&/^Status: /.test(m.x)?m.x.slice(8):'';

@@ -242,6 +242,39 @@ first asks GitHub (`api.github.com/repos/simmeh024/edictumgame/pulls/<n>`, publi
 Without a pull request linked, Resolve is Resolved at once, as before. The team cannot set On train or Reopened by
 hand. The status Fixed is shown as **Resolved** everywhere (the stored value is still `fixed`).
 
+### Tickets named in a pull request's title
+
+Asked by the owner on 19 December 2026. A pull request whose title names a ticket, such as *Claim a discovery's hex on
+its own (VIT-VAF17)*, moves that ticket by itself, so nobody has to fill Fixed by or press Resolve:
+
+| The pull request | The ticket | The player |
+| --- | --- | --- |
+| opened, or its title edited to name the ticket | **In progress**, Fixed by = the pull request | a letter: work on a fix is under way |
+| merged | **On train**, with the time the fix reaches the game (the next slot, or ~15 minutes for a hotfix or `[deploy now]`) | a letter with that time, in their own zone |
+| merged when its fix is already live | **Resolved** | the fixed letter |
+| the deploy went live (*After each deploy*, below) | **Resolved** | the fixed letter: "The fix is now in the game: the problem you reported has been fixed. Thank you for helping improve Edictum!…" |
+| closed without merging | stays as it is; the staff log says so | nothing |
+
+- **Where**: `.github/workflows/bug-pr.yml` runs `scripts/bug-pr.mjs` on `pull_request_target` (opened, edited,
+  reopened, closed) for pull requests to main. That is main's own copy of the workflow and the script, with the
+  secrets; the pull request's code is never checked out, and its title is read from the event file as data. *Run
+  workflow* with a pull request's number does the same for one pull request, from its state (open, merged or closed):
+  for one merged before this existed, or a run that failed.
+- **Which tickets**: `VIT-XXXXX` and `FR-VIT-XXXX`, any capitals, each once (`ticketsIn`). An FR-VIT- ticket is looked
+  for in the Reach's database; a VIT- one in (default) first, then the Reach's (older Reach tickets have plain numbers).
+  A number no ticket has is reported in the run's summary. The rest of a ticket's known bug group moves with it, as the
+  desk's Resolve moves it.
+- **Left alone**: a ticket On train, Resolved or Closed. A ticket already In progress only gets Fixed by (the staff log
+  names the pull request it replaced). Re-running, or editing the title again, moves nothing twice.
+- **Who**: opening a pull request moves a ticket only from a branch of this repository or a member's pull request
+  (`OWNER`, `MEMBER`, `COLLABORATOR`), so a stranger's fork names no ticket. A merge is always the team's.
+- **The timeline**: the changes are by `github`, which the desk shows as **GitHub**; the status lines are in the
+  conversation (`Status: In progress. Work on a fix has started.`, `Status: On train. The fix reaches the game at …`).
+  The staff fields set: `pr`, and at the merge `res: 'fixed'`, `dep: ''`.
+- The deploy then resolves the ticket exactly as one the team put on the train by hand (`trainPlan`, `pm` ≤ the
+  deployed commit's time). When the merge and an immediate deploy race, the tidying (`housePlan`, after the next deploy
+  and from the alerts job) resolves it.
+
 ### After each deploy
 
 `.github/workflows/deploy.yml` › *Move the bug desk's tickets on the train* runs `scripts/bug-train.mjs` after the

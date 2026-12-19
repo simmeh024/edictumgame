@@ -7,7 +7,7 @@ const load=(more)=>{let b=block;if(more){const a=b.indexOf('/*FR_MORE*/'),e=b.in
   return new Function(b+';return {uiLang,setUiLang,frText,frTr,frWalk,FR_UI,FR_MORE,frPats};')();};
 test('French interface: setting, dictionary and text swap',()=>{
   assert.match(src,/data-act="ui-lang" data-v="\$\{v\}"/,'Settings › Display has the language buttons');
-  assert.match(src,/\[\['en','English'\],\['fr','Français'\]\]/);
+  assert.match(src,/\[\['en','English'\],\['fr','Français'\],\['es','Español'\]\]/);
   const f=load();
   assert.equal(f.uiLang(),'en');f.setUiLang('fr');assert.equal(f.uiLang(),'fr');
   const n={nodeValue:'  Settings ',parentNode:null};f.frText(n);assert.equal(n.nodeValue,'  Paramètres ');
