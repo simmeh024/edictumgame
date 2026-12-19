@@ -1400,6 +1400,14 @@
   "group": 12
  },
  {
+  "suite": "city-names",
+  "name": "City names fitting the region and type of state",
+  "script": "test:city-names",
+  "functions": false,
+  "fx": false,
+  "group": 14
+ },
+ {
   "suite": "colony-end",
   "name": "Giving up a colony",
   "script": "test:colony-end",
