@@ -195,7 +195,9 @@ const edStart=e=>GAMES_EPOCH+e*GAMES_WEEK;
 const ordinal=k=>k+((k%100>=11&&k%100<=13)?'th':(['th','st','nd','rd'][k%10]||'th'));
 /* each region holds its own Games, named after it (the Meridian Games in the Meridian Reach). Texts written
    with "Meridian Games" (edicts, help, achievements, the Museum) are shown with this region's name by gamesLocal */
-const GAMES_WORD={meridian:'Meridian',frostmarch:'Frostmarch',northernpale:'Pale',driftlands:'Driftland',silentmoors:'Moorland',wildwood:'Wildwood',saffron:'Saffron',hollow:'Plateau',ashen:'Ashen',ironsteppe:'Steppe',gilded:'Gilded',verdantbasin:'Verdant',coralreach:'Coral',emberisles:'Ember',lanterncoast:'Lantern',jadeterraces:'Jade',highcrags:'Highcrag',cloudspine:'Cloudspine',obsidianrim:'Obsidian',ambershallows:'Amber',sunkenkingdoms:'Sunken Kingdoms',mistral:'Mistral',stormwrack:'Stormwrack',longvalley:'Valley',greywater:'Greywater',scatteredcrown:'Crown',terra:'Terra'};
+const GAMES_WORD={meridian:'Meridian',frostmarch:'Frostmarch',northernpale:'Pale',driftlands:'Driftland',silentmoors:'Moorland',wildwood:'Wildwood',saffron:'Saffron',hollow:'Plateau',ashen:'Ashen',ironsteppe:'Steppe',gilded:'Gilded',verdantbasin:'Verdant',coralreach:'Coral',emberisles:'Ember',lanterncoast:'Lantern',jadeterraces:'Jade',highcrags:'Highcrag',cloudspine:'Cloudspine',obsidianrim:'Obsidian',ambershallows:'Amber',sunkenkingdoms:'Sunken Kingdoms',mistral:'Mistral',stormwrack:'Stormwrack',longvalley:'Valley',greywater:'Greywater',scatteredcrown:'Crown',terra:'Terra',
+  cedarshore:'Cedar',inlandseas:'Inland',thornwood:'Thornwood',turquoise:'Turquoise',cypressbayou:'Bayou',rumcays:'Cays',jaguarhighlands:'Jaguar',
+  acaciaplains:'Acacia',condorheights:'Condor',redoutback:'Outback',windward:'Pampas',australice:'Austral'};
 function gamesWord(){const r=typeof REG!=='undefined'&&REG?REG:null;if(!r)return 'Meridian';return GAMES_WORD[r.id]||String(r.name||'Meridian').replace(/^The\s+/i,'').split(/\s+/)[0]||'Meridian';}
 function gamesLocal(t){const w=gamesWord();return w==='Meridian'||typeof t!=='string'?t:t.replace(/Meridian Games/g,w+' Games');}
 const edName=e=>'the '+ordinal(e+1)+' '+gamesWord()+' Games';

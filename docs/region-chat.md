@@ -488,3 +488,47 @@ and the weekday names in `rgcDayWords` (0900).
 
 Tests: `test/chat-look.test.mjs` (in `test:fx`) and `test/chat-look-e2e.mjs` (`npm run test:chat-look`, CI suite "Chat
 look and feel"), with screenshots `chat-look-*.png`.
+
+## A pinned line and duels (19 Dec 2026)
+
+The owner's picks 9 and 11 of that day's 23 chat ideas. The server: `rcPin` and `rcDuel` in `functions/regionchat.js`
+(the Delegate comes from the civic callable, `councilDelegate`). The game: `game/parts/js/2026-12-19-chat-duel-pin.js`
+keeps what works before anything is fetched; the duel's card, the pin's bar, the card's buttons and clocks are a lazy
+page, `game/lazy/chatduel.js`, fetched the first time a duel or a pin is drawn. Styles:
+`game/parts/css/2026-12-19-chat-duel-pin.css`.
+
+**A pinned line.** Each chat has at most one, kept in `rcpin/<chat>/chat/now` (read as the chat's lines are, written only
+by the server). A bar above the lines shows it, with who pinned it; a tap goes to the line.
+
+- Who pins: Edictum staff (admins and moderators) in any chat; a region's Delegate in its own region's chat only. **Pin
+  to the top** is in a line's menu, and **Unpin** on the pinned line and as an × on the bar.
+- A pin set by staff stays theirs: the Delegate can neither replace it nor take it down (`rc_pin_staff`).
+- The pin is a copy of the line (author `a`, name, the words up to 200 characters, the GIF, picture, card or duel mark)
+  with the line's own `exp`, so the chat's TTL and an account's deletion take it with the line's other chat records.
+- It goes with its line: a delete by its author or staff, a silence's wipe, a line held for a moderator (a held line is
+  never pinned, `rc_held`) and a broadcast removed from every region.
+- The game listens to the shown chat's pin while the drawer is open (`chat.pin` in
+  [listeners.md](initium-maxima/listeners.md)).
+
+**Duels.** Edict, Army, Gold, best of three: an Edict commands an Army, an Army seizes Gold and Gold buys an Edict; the
+same pick is played again.
+
+- Called from the writing box's + menu (**Duel**) or with **/duel**, in the region chat, the World chat and the French
+  chat (not the closed chats, and not with a picture, GIF, card or question). Words that @mention exactly one nation make
+  the duel that nation's alone (`to`); it hears of it as of any mention. One duel a minute per nation (`rc_duel_pace`).
+- The line carries the duel as `du {s, to?, tn?, b?, bn?, r, sc, pk, dl, w?, why?}`: `s` open → on → done (or off), the
+  rounds `r` as pairs of picks (`'ea'`: the challenger's Edict against the other's Army), the score, who has chosen this
+  round (`pk`), and the deadline `dl`.
+- Open for 10 minutes; any nation that may write in that chat (or the one named) takes it up, never the challenger, and
+  not across a block. Each round has 90 seconds. Picks wait in `rcduel/<chat>/chat/<line>` (nobody reads it, not even an
+  admin) until both have chosen, then the round goes on the line. Two round wins take it; after seven rounds the one
+  ahead wins, or it is a draw.
+- Deadlines are settled when a duellist's game asks (`act: 'tick'`, once per deadline): an open duel nobody took up is
+  off; a round in which one duellist chose is theirs, the duel with it; neither chose, no winner. The challenger may
+  withdraw an open duel; a duellist may yield.
+- A held line stops its duel and drops the picks. A challenger with the drawer shut is told by a toast when the duel is
+  taken up.
+
+Tests: `test/chat-duel-pin.test.mjs` (in `test:fx`: the rules of a duel, the card and the bar drawn, the buttons, the
+deadline ticks, `/duel`, the + menu); `test/civic.test.mjs`, "Region chat pins" and "Region chat duels" (the ops on the
+emulators); `test/rules.test.mjs` (who reads a pin; nobody reads the picks).

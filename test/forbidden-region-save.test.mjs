@@ -77,7 +77,7 @@ const refused = e => e.status === 'INVALID_ARGUMENT';
 const recordOf = s => JSON.parse(typeof s.get('j') === 'string' ? s.get('j') : inflateRawSync(Buffer.from(s.get('z'))).toString('utf8'));
 
 test('the region a save may name is not a list the server publishes: the Reach is known by id alone', () => {
-  assert.equal(REGIONS.length, 27);
+  assert.equal(REGIONS.length, 39);
   assert.ok(!REGIONS.some(R => R.id === FR_REG), 'the Frontier Orchestrator’s regions are the real world’s');
   assert.equal(DATA.hidden.id, FR_REG);
   assert.ok(!DATA.regions.some(r => r.id === FR_REG), 'and so are the server’s');

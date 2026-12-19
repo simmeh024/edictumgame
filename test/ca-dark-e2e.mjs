@@ -1,7 +1,7 @@
 // The ship-dark gate in the browser (docs/forbidden-reach.md › The ship-dark gate; part 0, PR 2), on the emulators: a
 // nation of a real region, with no switch document, walks every page of its menu, and nothing of Operation Citadel Ares,
 // Pax Aeterna or Doctrina Imperii shows or happens: no element marked data-ca, no field of CA_FIELDS in its record (in
-// this browser or on the server), no op of CA_OPS sent. Every part is dark in all 27 real regions and on in the Forbidden
+// this browser or on the server), no op of CA_OPS sent. Every part is dark in all 39 real regions and on in the Forbidden
 // Reach. One switch turned on in regionStatus/_ca reaches the open page at once, with the regions' status, and turns on
 // that part only; turned off, it is dark again. The admin portal lists the switches. Then the Pax switches (#931): with
 // Pax's four parts on and every Pax switch off, the nation walks every page again and nothing of Pax shows, is offered or
@@ -52,7 +52,7 @@ check('the page has the registry: 14 parts, the resolver’s, the bases’ and t
 /* ── 1. every part, every region, with no switch document ── */
 const grid = await P.evaluate(regs => { const C = window.EDICTUM_PROBE.ca, K = Object.keys(C.CA_PARTS);
   return { real: regs.flatMap(r => K.filter(k => C.caOn(r, k)).map(k => r + ':' + k)), reach: K.filter(k => !C.caOn('forbidden', k)), mine: K.filter(k => C.caHere(k)) }; }, REAL);
-check('every part is dark in all 27 real regions', REAL.length === 27 && grid.real.length === 0, grid.real.join());
+check('every part is dark in all 39 real regions', REAL.length === 39 && grid.real.length === 0, grid.real.join());
 check('and on in the Forbidden Reach', grid.reach.length === 0, grid.reach.join());
 check('and dark for this nation', grid.mine.length === 0 && REAL.includes(await P.evaluate(() => G.S.nation.reg)), grid.mine.join());
 

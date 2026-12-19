@@ -4,7 +4,7 @@
 // switch are both on: the game (the ca-core block, game/parts/js/2026-12-18-pax-gate.js), the server (functions/ca-gate.js)
 // and the rules (paxOn and paxParts in firestore.rules) hold one registry and answer the same. Here:
 //   - one registry, its parts Pax's own, and the rules' copy;
-//   - with no switch document every Pax feature is dark in the 27 real regions and on in the Forbidden Reach, and the
+//   - with no switch document every Pax feature is dark in the 39 real regions and on in the Forbidden Reach, and the
 //     game and the server answer the same for every region, switch, part and switch document;
 //   - the server reads the switches with the part switches (one read every 30 seconds) and refuses a Pax op (pax_off);
 //   - missions and their realm: the Reach's carry realm 'reach', its own computer nations host them, and nobody outside
@@ -91,8 +91,8 @@ test('the docs name every switch, and say how to gate a Pax feature', () => {
   assert.ok(cfg.includes("## Pax Aeterna's numbers"), "docs/ca-config.md › Pax Aeterna's numbers");
 });
 
-test('with no switch document, every Pax feature is dark in all 27 real regions and on in the Forbidden Reach', () => {
-  assert.equal(REAL.length, 27);
+test('with no switch document, every Pax feature is dark in all 39 real regions and on in the Forbidden Reach', () => {
+  assert.equal(REAL.length, 39);
   for (const d of [undefined, null, {}]) {
     assert.deepEqual(J(G.paxOf(d)), Object.fromEntries(SW.map(s => [s, false])));
     assert.deepEqual(J(SV.paxOf(d)), J(G.paxOf(d)));

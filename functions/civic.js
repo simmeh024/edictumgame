@@ -53,7 +53,7 @@ const regions = new Set(DATA.regions.map(r => r.id));
    Forbidden Reach alone for one of its test accounts, whose every call reads and writes the forbidden database
    (functions/db.js: isTestCaller picks it from the caller's verified token, never from what the request sends). So a
    real account's save naming forbidden is refused, and a test account's save naming a real region is refused. The
-   rules say the same thing in each database: region() in firestore.rules lists the 27 real regions and never
+   rules say the same thing in each database: region() in firestore.rules lists every real region and never
    forbidden, and firestore.forbidden.rules lists forbidden alone. */
 const FR_REG = (DATA.hidden && DATA.hidden.id) || '';
 // Chat must validate against the caller's own world, without adding the private region to the real world's list.
@@ -1456,7 +1456,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isBorderOp(d.op)) return border(db, who, d);
   if (isCertamenOp(d.op)) return certamenOp(db, who, d);
   if (isFlagUpOp(d.op)) return flagUpOp(db, who, d);
-  if (isRegionChatOp(d.op)) return regionChat(db, who, d, dbName(db) === FR_DB ? reachRegions : regions);
+  if (isRegionChatOp(d.op)) return regionChat(db, who, d, dbName(db) === FR_DB ? reachRegions : regions, { delegateOf: reg => councilDelegate(db, reg) });
   if (isGifOp(d.op)) return gifs(db, who, d);
   if (isAmbOp(d.op)) return ambassador(db, who, d, regions);
   if (isMtOp(d.op)) return mentors(db, who, d, regions);
