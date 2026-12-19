@@ -73,7 +73,8 @@ test('only an admin: a player, a moderator, a test account and the moderator pre
     await refused(call(player, 'adminConsole', d), /permission|Only Edictum admins/i);
     await refused(call(mod, 'adminConsole', d), /permission|Only Edictum admins/i);
     await refused(call(tester, 'adminConsole', d), /permission|Only Edictum admins/i);
-    await refused(call(admin, 'adminConsole', { ...d, previewRole: 'moderator' }), /read-only/);
+    /* the preview runs as a moderator (functions/admin.js staffConsole, 18 Dec 2026): refused as a moderator is */
+    await refused(call(admin, 'adminConsole', { ...d, previewRole: 'moderator' }), /read-only|Only Edictum admins/);
   }
   assert.equal(await data(real, G.CA_DOC), null);
   assert.deepEqual(await logOf(), []);
