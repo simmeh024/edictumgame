@@ -89,13 +89,14 @@ await sleep(1700);
 await openChat(B);
 await B.fill('#rgc-x', 'The old greeting: fair winds');
 await B.evaluate(() => { const t = document.getElementById('rgc-x'); t.focus(); t.setSelectionRange(18, 28); });
-const scrb = '#rgc-foot .rgc-f .rgc-scrb';
-check('the writing box has a script button', !!(await B.$(scrb)) && /between \[\[ and \]\]/.test(await B.getAttribute(scrb, 'aria-label')));
-await B.click(scrb);
+/* the script marks are In your script in the writing box's + menu, beside a duel (2026-12-19-chat-duel-pin.js) */
+const scrb = '#rgc-addm-rgc [data-rgc="scr"]', scr = async () => { await B.click('#rgc-addb-rgc'); await B.click(scrb); };
+check('the writing box’s + menu has In your script', !!(await B.$(scrb)) && /script/.test(await B.getAttribute('#rgc-addb-rgc', 'aria-label')) && /between \[\[ and \]\]/.test(await text(B, scrb)), await B.getAttribute('#rgc-addb-rgc', 'aria-label'));
+await scr();
 check('it puts the chosen words between [[ and ]]', await B.inputValue('#rgc-x') === 'The old greeting: [[fair winds]]', await B.inputValue('#rgc-x'));
-await B.click(scrb);
+await scr();
 check('pressing it on them again takes the marks off', await B.inputValue('#rgc-x') === 'The old greeting: fair winds', await B.inputValue('#rgc-x'));
-await B.click(scrb);
+await scr();
 await B.press('#rgc-x', 'Enter');
 check('the line is kept and sent with the marks, so it reads plainly everywhere else',
   await until(async () => (await lines()).some(l => l.x === 'The old greeting: [[fair winds]]')));

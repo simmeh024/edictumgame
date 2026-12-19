@@ -187,7 +187,7 @@ test('a chat line and an alliance message take a GIF the server showed, and keep
   const rc = read('../functions/regionchat.js'), al = read('../functions/alliances.js');
   assert.match(rc, /const gf = d\.gf != null \? gifIn\(d\.gf\) : null;/);
   assert.match(rc, /if \(gf && \(pic \|\| cd\)\) throw/);
-  assert.match(rc, /if \(!x && !pic && !gf\) throw/);
+  assert.match(rc, /if \(!x && !pic && !gf && !du\) throw/, 'a duel (test/chat-duel-pin.test.mjs) may stand alone too');
   assert.match(rc, /if \(isQ && \(team \|\| world \|\| pic \|\| cd \|\| gf \|\| d\.re\)\)/, 'a newcomer\'s question is words alone');
   assert.match(rc, /if \(gf\) await gifShown\(tx, db, who\.uid, gf\);/);
   assert.match(rc, /\.\.\.\(gf \? \{ gf \} : \{\}\)/);
@@ -220,7 +220,7 @@ test('the game sends a chosen GIF with the words in the box, and draws one where
   assert.match(src, /<\/textarea>\$\{rgcAddHTML\('rgc',pk\)\}<button class="btn" type="submit" id="rgc-send">/, "the region's writing box: one + menu beside Send");
   assert.match(src, /<\/textarea>\$\{rgcAddHTML\('ally',false\)\}<button class="btn" type="submit" id="rgc-asend">/, "and the alliance's");
   assert.match(src, /async function rgcSend\(\)\{\n  \/\*[^\n]*\*\/\n  const G=RGC\.gfOut\|\|null;RGC\.gfOut=null;/);
-  assert.match(src, /if\(!x&&!P&&!G\)return;/);
+  assert.match(src, /if\(!x&&!P&&!G&&!D\)return;/);
   assert.match(src, /\.\.\.\(P\?\{pic:rgcPicOut\(P\)\}:\{\}\),\.\.\.\(G\?\{gf:G\}:\{\}\)/);
   assert.match(src, /async function rgcAllySend\(\)\{\n  const G=RGC\.gfOut\|\|null;RGC\.gfOut=null;/);
   assert.match(src, /\{op:'alPost',aid:A\.id,x,mn:rgcMnIds\(x,A\),\.\.\.\(G\?\{gf:G\}:\{\}\)\}/);

@@ -86,6 +86,7 @@ Operation Initium Maxima, idea 10 (11 December 2026). Each listener the game kee
 | certamen.plan | certamen | The Certamen plan | engage | when the edition changes |
 | chat.region | chat | The region's chat: its newest 20 lines, then 60 (rgcFeed) | as soon as connect knows the region (or engage), unless battery saver keeps it for the open dock | when the region or setting changes |
 | chat.tab | chat | The other chat tabs (world, French, ambassadors, WAC, mentors), one per tab the player can open: each its newest 20 lines, then 60 (rgcFeed) | with the region's chat, per tab | when the player can no longer open that tab |
+| chat.pin | chat | The shown chat's pinned line, rcpin/<chat>/chat/now (rgpSync, 19 Dec 2026) | when the drawer opens on a region, World or other chat tab | when the drawer closes or shows another tab |
 | colloquium.now | colloquium | The Colloquium's current session, for the menu badge | load | never |
 | colloquium.admin | colloquium | Every session, for the owner | role (owner) | never |
 | colloquium.posts | colloquium | A live session's questions | page, while the session is live | leave |

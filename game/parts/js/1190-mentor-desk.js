@@ -477,12 +477,15 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GIF=()=>({G
 const RGC_ADD_SVG='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
 function rgcAddHTML(to,pic){
   const box=to==='ally'?'rgc-ax':'rgc-x',gif=!!gifBtnHTML(to),file=pic?`<input type="file" class="rgc-file" id="rgc-file" data-box="rgc" accept="${RGC_PIC_ACCEPT}" tabindex="-1" aria-hidden="true" hidden>`:'';
-  if(!gif&&!pic)return rgcScrBtn(box);
+  /* a duel (2026-12-19-chat-duel-pin.js), where one may be called */
+  const du=to==='rgc'&&typeof rgdCan==='function'&&rgdCan();
+  if(!gif&&!pic&&!du)return rgcScrBtn(box);
   const item=(attrs,ic,b,hint)=>`<button type="button" role="menuitem" class="rgc-ci rgc-addi" ${attrs} tabindex="-1"><span class="rgc-addic${ic==='GIF'?' gif-mk':''}" aria-hidden="true">${ic}</span><span class="rgc-ci-l"><b>${b}</b><span class="hint">${hint}</span></span></button>`;
   const items=[item(`data-rgc="scr" data-for="${box}"`,RGC_SCR_SVG,'In your script','The chosen words, or the line, between [[ and ]]')];
   if(gif)items.push(item(`data-gif="open" data-for="${to}"`,'GIF','GIF','Search GIPHY and send one'));
   if(pic)items.push(item('data-pic="pick" data-box="rgc"',RGC_PIC_SVG,'Picture','PNG, JPEG, WebP or GIF; or paste one'));
-  const lbl=pic&&gif?'Add script, a GIF or a picture':gif?'Add script or a GIF':'Add script or a picture',open=RGC.add===to;
+  if(du)items.push(item('data-rgc="duel"',RGD_SVG,'Duel','Edict, Army, Gold, best of three. @ a nation to challenge it alone'));
+  const say=['script',gif&&'a GIF',pic&&'a picture',du&&'a duel'].filter(Boolean),lbl='Add '+say.slice(0,-1).join(', ')+' or '+say[say.length-1],open=RGC.add===to;
   return `<span class="rgc-addw"><button type="button" class="rgc-hb rgc-addb" id="rgc-addb-${to}" data-rgc="add" data-for="${to}" aria-haspopup="menu" aria-expanded="${open}" aria-controls="rgc-addm-${to}" aria-label="${lbl}" title="${lbl}">${RGC_ADD_SVG}</button><div class="rgc-addm" id="rgc-addm-${to}" role="menu" aria-label="Add to your line"${open?'':' hidden'}>${items.join('')}</div></span>${file}`;
 }
 /* where the menu opens: above the +, right edges together, or below it when the room above is too small */

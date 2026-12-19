@@ -80,7 +80,7 @@ try {
     check('the form has four sections: the region is no longer section V', await page.$$eval('.found-form .fs-l', l => l.map(x => x.textContent.replace(/Optional/, '').trim().replace(/^[IVX]+/, '')).join('|')) === 'Name|Particulars|Flag|Founding principles');
     check('one region box, with the first edict’s line', await page.$$eval('.fr-box', b => b.length) === 1 && /your first edict/.test(await page.textContent('.fr-box .fr-first')));
     await page.click('.fr-box [data-act="found-browse"]');
-    check('the region maps open inside the box: every region', await until(() => page.$$eval('.fr-box .fr-grid .wr-card', c => c.length === 27)));
+    check('the region maps open inside the box: every region', await until(() => page.$$eval('.fr-box .fr-grid .wr-card', c => c.length === 39)));
     await page.locator('.fr-box').screenshot({ path: path.join(OUT, 'uxp2-region-box.png') });
     await page.click('.fr-box [data-act="found-browse"]');
     check('and close again', await until(() => page.$$eval('.fr-grid', g => g.length === 0)));

@@ -118,7 +118,9 @@ service cloud.firestore {
       return r in ['meridian', 'frostmarch', 'northernpale', 'driftlands', 'silentmoors', 'wildwood',
         'saffron', 'hollow', 'ashen', 'ironsteppe', 'gilded', 'verdantbasin', 'coralreach', 'emberisles',
         'lanterncoast', 'jadeterraces', 'highcrags', 'cloudspine', 'obsidianrim', 'ambershallows',
-        'sunkenkingdoms', 'mistral', 'stormwrack', 'longvalley', 'greywater', 'scatteredcrown', 'terra'];
+        'sunkenkingdoms', 'mistral', 'stormwrack', 'longvalley', 'greywater', 'scatteredcrown', 'terra',
+        'cedarshore', 'inlandseas', 'thornwood', 'turquoise', 'cypressbayou', 'rumcays', 'jaguarhighlands',
+        'acaciaplains', 'condorheights', 'redoutback', 'windward', 'australice'];
     }
     function chanceryMember() {
       return isAdmin() || signedIn() && exists(/databases/$(database)/documents/shop/$(request.auth.uid))
@@ -214,10 +216,12 @@ service cloud.firestore {
         && nextRevision(request.resource.data)
         && summarised(uid, request.resource.data) && paced(1) && !banned(uid);
       allow delete: if isSelf(uid) || isAdmin();
-      // A region marked soon in the game (Terra) is closed until an admin opens it: with no status document it
-      // reads as closed (functions/eligibility.js keeps the same list, from the game).
+      // A region marked soon in the game (Terra and the twelve of 19 Dec 2026) is closed until an admin opens it: with no
+      // status document it reads as closed (functions/eligibility.js keeps the same list, from the game).
       function regionEnabled(r) {
-        return isAdmin() || (!exists(/databases/$(database)/documents/regionStatus/$(r)) ? !(r in ['terra'])
+        return isAdmin() || (!exists(/databases/$(database)/documents/regionStatus/$(r)) ? !(r in ['terra', 'cedarshore',
+          'inlandseas', 'thornwood', 'turquoise', 'cypressbayou', 'rumcays', 'jaguarhighlands', 'acaciaplains', 'condorheights',
+          'redoutback', 'windward', 'australice'])
           : get(/databases/$(database)/documents/regionStatus/$(r)).data.enabled != false);
       }
       // The nation's JSON text is capped well below Firestore's 1 MiB document limit;
@@ -774,6 +778,19 @@ service cloud.firestore {
         || region(reg) && (get(/databases/$(database)/documents/nations/$(request.auth.uid)).data.reg == reg
           || exists(/databases/$(database)/documents/mentors/$(request.auth.uid)) || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid))));
     }
+    // a chat's pinned line (rcpin/{reg}/chat/now, functions/regionchat.js rcPin; 19 Dec 2026): read as the chat's lines
+    // are, written only by the server
+    match /rcpin/{reg}/chat/{id} {
+      allow read: if isStaff() || signedIn() && (reg in ['world', 'fr'] && exists(/databases/$(database)/documents/nations/$(request.auth.uid))
+        || reg == 'amb' && exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid))
+        || reg == 'wac' && exists(/databases/$(database)/documents/councilSeats/$(request.auth.uid))
+        || reg == 'mentors' && (exists(/databases/$(database)/documents/mentors/$(request.auth.uid)) || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid)))
+        || region(reg) && (get(/databases/$(database)/documents/nations/$(request.auth.uid)).data.reg == reg
+          || exists(/databases/$(database)/documents/mentors/$(request.auth.uid)) || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid))));
+    }
+    // a duel's picks while one duellist has chosen and the other has not (rcduel/{reg}/chat/{line}, rcDuel): the
+    // server's alone, so no game reads a pick before the round is drawn
+    match /rcduel/{reg}/chat/{id} { allow read, write: if false; }
     // the flags chat lines name by key (chatFlags/{fk} {f}: a nation's flag as JSON, functions/regionchat.js rcFlagKey):
     // public like the lines that name them, written only by the server
     match /chatFlags/{fk} { allow read: if signedIn(); allow write: if false; }

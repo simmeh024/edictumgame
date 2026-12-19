@@ -292,7 +292,7 @@ test('the rules and the indexes know the new collections and the mentors’ chat
   const rules = read('../firestore.rules'), idx = JSON.parse(read('../firestore.indexes.json'));
   for (const c of ['mentors/{uid}', 'mentorDuty/{uid}', 'helpReq/{id}', 'mentorApps/{uid}', 'mentorStats/{uid}', 'mentorMail/{uid}/items/{id}', 'mentorMonth/{id}', 'mentorSweep/{id}'])
     assert.ok(rules.includes('match /' + c + ' {'), c);
-  assert.equal((rules.match(/reg == 'mentors' && \(exists\(\/databases\/\$\(database\)\/documents\/mentors\/\$\(request\.auth\.uid\)\)/g) || []).length, 2, 'rchat and rcimg');
+  assert.equal((rules.match(/reg == 'mentors' && \(exists\(\/databases\/\$\(database\)\/documents\/mentors\/\$\(request\.auth\.uid\)\)/g) || []).length, 3, 'rchat, rcimg and rcpin');
   const has = (c, f) => idx.indexes.some(i => i.collectionGroup === c && JSON.stringify(i.fields.map(x => [x.fieldPath, x.order || x.arrayConfig])) === JSON.stringify(f));
   assert.ok(has('chat', [['hq', 'ASCENDING'], ['t', 'DESCENDING']]), 'the desk’s chat questions');
   const accounts = read('../functions/accounts.js');
