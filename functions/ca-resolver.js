@@ -26,6 +26,7 @@
    Every run is refused (ca_off) outside the Forbidden Reach while ca1 is off. */
 import { HttpsError } from 'firebase-functions/v2/https';
 import { caOn, caParts } from './ca-gate.js';
+import { BASE_UP_DUE } from './ca-base-levels.js';
 
 export const CA_DUE = 'caDue';
 export const CA_RES = 'caRes';
@@ -40,6 +41,7 @@ export const RES_KINDS = Object.freeze({
   arrive: Object.freeze({ n: 'a march arrives' }),     /* 1d-01, 1d-04 */
   siege: Object.freeze({ n: 'a siege ends' }),         /* 1d-08 */
   warn: Object.freeze({ n: 'a warning' }),             /* 1d-02, 1d-03 */
+  baseUp: BASE_UP_DUE,                                 /* 1b-03: a base's upgrade is done (functions/ca-base-levels.js) */
 });
 
 const has = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);

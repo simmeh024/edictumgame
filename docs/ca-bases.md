@@ -1,7 +1,8 @@
 # Military bases
 
-Operation Citadel Ares, part 1b (#797; ideas 38, 40, 51, 438 and 477 in the private design document). Code:
-`functions/ca-bases.js` (the server) and `game/parts/js/2026-12-18-ca-bases.js` (the page).
+Operation Citadel Ares, part 1b (#797 and #798; ideas 38 to 42, 51, 438 and 477 in the private design document). Code:
+`functions/ca-bases.js` (the server's ops), `functions/ca-base-levels.js` (how many, the levels, and the resolver's
+handler) and `game/parts/js/2026-12-18-ca-bases.js` (the page).
 
 A Military Base is a new kind of city. A nation founds it on its own land, from the Cities page or from the map. It is
 not one of the nation's cities:
@@ -11,8 +12,8 @@ not one of the nation's cities:
 - it does not trade, pay taxes or grow.
 
 It is not in the nation's record (`n.cities` or any other field), so nothing of the economy ever sees it. Only the price
-set aside for a founding is, for the moment the founding takes (`n.cbe`, below). Its levels and how many a nation may
-hold come with #798, its buildings with #799. A city or a gold town may not be founded on a base's hex.
+set aside for a founding or an upgrade is, for the moment it takes (`n.cbe`, below). How many a nation may hold and
+the levels are below (#798); its buildings come with #799. A city or a gold town may not be founded on a base's hex.
 
 ## Where it may stand
 
@@ -25,7 +26,7 @@ The page checks these in this order and says the first that fails (`cabSpotWhy`,
 5. The hex is no gold deposit, river or wonder site (the Great Statue, the Lighthouse, the Dam, the Hall of Edicts).
 6. Every base of the region, foreign ones too, is at least `bases.gap` hexes away (3), across the map's east–west seam
    as well.
-7. The nation holds fewer bases than it may: 12 until #798 (`MAX_BASES`, the most the public summary shows).
+7. The nation holds fewer bases than it may (How many, below).
 
 The server checks again, in the transaction that founds the base, what it can read for itself:
 
@@ -35,7 +36,8 @@ The server checks again, in the transaction that founds the base, what it can re
   as the game counts it.
 - part of rule 4: no free city or settlement stands on the hex (`freeCities/{reg}_{c}` with `st` `free` or `settle`,
   which only the server writes).
-- rule 6, and the count (rule 7). The server holds every base of the region. Two nations founding side by side at the
+- rule 6, and the count (rule 7), from the people and the General Staff of the nation's saved record. The server holds
+  every base of the region. Two nations founding side by side at the
   same moment get one base: the region's founding lock (`caBaseReg/{reg}`) makes their transactions follow each other,
   and the second sees the first.
 
@@ -63,10 +65,69 @@ inside. It is in the theme's own colours (CSS variables: `--sheet-2`, `--ink`, `
 no colour), so it works in the light theme and the dark. On the map's canvas it is drawn with the same colours, read
 from the same variables. A Camp (level 2) adds towers, a Garrison (level 4) a third row of barracks (#798 raises them).
 
+## How many
+
+`bases.popFor` in `functions/ca-config.json`: a nation may hold one base from 10 million people, two from 25 million,
+three from 50 million and four from 100 million, and one more each for a General Staff and for its retool, High
+Command: six at most (idea 39). The base Muster Day gives (#807 marks it `mu: true`) counts neither here nor in the
+price's number (idea 438).
+
+- **The page** reads them live: `popNow` and `gsOwn` (a General Staff counts while the nation holds its city). The
+  Cities page says how many the nation may hold, and when it holds them all, what brings the next: "One more comes at
+  50 million people, or with a General Staff."
+- **The server** reads them from the saved record, in the founding transaction: the people with `popOf`
+  (`functions/people-rules.js`) and the General Staff with `gsTier` (`functions/war-rules.js`). The record leaves out the
+  people still being counted in, so the server allows 2% more than it holds (`BASE_POP_SLACK`): never stricter than the
+  game. Refused, it says how many the nation may hold (`ca_base_max`, with `may` and `next`).
+- Never more than `MAX_BASES` (12), the most the public summary shows: six thresholds and two for the staff at most.
+
+## Levels
+
+| Level | `lv` | Divisions | Building slots |
+| --- | ---: | ---: | ---: |
+| Outpost | 1 | 1 | 5 |
+| Camp | 2 | 2 | 6 |
+| Fort | 3 | 3 | 7 |
+| Garrison | 4 | 4 | 8 |
+| Command Base | 5 | 6 | 9 |
+
+`bases.level.divisions` and `bases.level.slots`, one value a level. A base is founded an Outpost; an Outpost's first
+factory is free (idea 477: #799 builds the factories, and the airstrip and the naval base bring slots of their own in
+part 2). The slots above the Outpost's are proposed and wait for the owner's OK: one more a level.
+
+**Raising a base** one level costs materials (`bases.up.timber`, `.iron`, `.goods`), gold bars from Fort on
+(`bases.up.gold`, as a building's tier III takes them) and hours of the region's own time (`bases.up.hours`): one value
+for each of Camp, Fort, Garrison and Command Base. The economy sheet (`docs/ca-economy.md`, section 8) holds each price to
+the hours of income of the size likely to raise a base that far, and to its stockpile room. In the Forbidden Reach the
+hours run four times as fast; the quote still gives the region's own hours, and the countdown the real time left.
+
+| To | Timber | Iron | Goods | Gold bars | Hours |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Camp | 300 | 195 | 35 | 0 | 4 |
+| Fort | 650 | 395 | 100 | 2 | 8 |
+| Garrison | 1,350 | 860 | 250 | 4 | 12 |
+| Command Base | 2,450 | 1,500 | 600 | 8 | 18 |
+
+These are proposed and wait for the owner's OK.
+
+- The base's card (the Cities page and the map's panel) shows its level, its divisions and slots, and for the nation's
+  own: the next level with its price and hours and a **Raise to Camp** button, or the upgrade under way with the time
+  left. Another nation's base shows its level alone.
+- The price is set aside as a founding's is (below), gold bars and all: the page takes them from the treasury (`n.au`)
+  into `n.cbe` and saves, then asks.
+- The server starts the upgrade (op `caBaseUp`, below): it writes it on the base, `up: {lv, at, end, p, pay, cv}`, and
+  adds a due event of kind `baseUp` at its end (`functions/ca-resolver.js`). The base keeps its level until then.
+- At the end the region's resolver raises the level (`BASE_UP_DUE`, `functions/ca-base-levels.js`): the base gets its
+  new level and keeps the upgrade in its history (`ups`, the last 8), the level is sealed in the army ledger (a `base`
+  entry, `o: 'baseUp'`), and the public summary is written again. The tick finds it within five minutes (75 seconds in
+  the Reach), and a page that sees the hours are up asks at once (op `caResolve`), each base once every 30 seconds at
+  most. An upgrade called off has no `up` left, and its event is dropped (`ca_base_stale`).
+- One upgrade at a time for a base; several bases may be raised at once.
+
 ## The price
 
 `bases.price.timber`, `bases.price.iron` and `bases.price.goods` in `functions/ca-config.json`: one value for each base by
-its number (the first, the second…), the last for any after it. The economy sheet (`docs/ca-economy.md`, section 7)
+its number (the first, the second…, not counting Muster Day's), the last for any after it. The economy sheet (`docs/ca-economy.md`, section 7)
 holds each to about 12 hours of what the nation size that may first hold that many bases banks a day, in its slowest
 material, and to that size's stockpile room.
 
@@ -80,7 +141,9 @@ material, and to that size's stockpile room.
 
 These are proposed and wait for the owner's OK. The first base of a nation that is playing on Muster Day is free (#807).
 
-The price is set aside first, as a land deal's payment is (`functions/land.js`):
+The price is set aside first, as a land deal's payment is (`functions/land.js`). An upgrade's is set aside the same way,
+with its gold bars; a payment pays once, whether for a founding or an upgrade (each base keeps the ids of what paid
+for it: `pay`, `up.pay`, `ups[].pay`).
 
 1. The page takes the price of the nation's next base from its stock into its saved record, `n.cbe` `{id, r, t}` (one
    at a time; `id` is `cb` and ten letters or digits), and saves.
@@ -114,8 +177,8 @@ Through the civic callable: `civic({op: 'caBase', c, k, w, pay})`
 | `ca_base_taken` | a base stands on the hex |
 | `ca_base_near` | a base stands closer than `bases.gap` |
 | `ca_base_name` | one of the nation's bases has the name |
-| `ca_base_max` | the nation holds `MAX_BASES` |
-| `ca_base_spent` | the payment has founded a base already |
+| `ca_base_max` | the nation holds as many bases as its people and its General Staff allow (`may`, `next`) |
+| `ca_base_spent` | the payment has paid for a base or an upgrade already |
 | `ca_base_unpaid` | the saved record holds no payment with that id that covers the price |
 
 Paced per player (`cab:`): ten at once, then one every five seconds.
@@ -129,14 +192,37 @@ In one transaction the server:
 - writes the nation's public summary again, `caPublic/{uid}`: its bases `{id, hex, lv, nm}` and the title it had;
 - counts the founding in `caBaseReg/{reg}` `{n, t}` (no rule: no client reads or writes it).
 
+### Raising a base: `caBaseUp`
+
+Through the civic callable too, and paced with the founding: `civic({op: 'caBaseUp', id, pay})`
+
+- `id` the base, `pay` the id of the payment set aside.
+- → `{ok: true, base: {id, …, up: {lv, at, end, p, pay, cv}}, level}` (the level it is becoming), or refused:
+
+| Code | Why |
+| --- | --- |
+| `ca_base_bad` | not a base's id and a payment's id |
+| `ca_base_nation` | the caller has no nation in the region |
+| `ca_base_none` | no such base of the caller's, in its region |
+| `ca_base_busy` | the base is being raised already (`end`) |
+| `ca_base_top` | the base is a Command Base |
+| `ca_base_spent` | the payment has paid for a base or an upgrade already |
+| `ca_base_unpaid` | the saved record holds no payment with that id that covers the next level's price |
+
+In one transaction the server reads the nation's saved record (its region and the payment), the base and the nation's
+other bases (for the payments they took); writes the upgrade on the base; and adds the due event `baseUp` at its end,
+`{u, x: the base, d: {lv}}`. The resolver's run that handles it reads the nation's ledger head, bases and summary once a
+run, so two upgrades of a nation due together are both raised; it writes the base, the ledger and the summary.
+
 ## Where it lives
 
 | Document | Holds | Read by | Written by |
 |---|---|---|---|
-| `caForces/{uid}/bas/{id}` | the base: `{c, k, w, nm, lv, at, p, n, pay, cv, v, t, reg}` | that nation alone | the server |
-| `nations/{uid}`, field `cbe` | the price set aside for a founding, `{id, r, t}`, while it is under way | as the record | the page |
+| `caForces/{uid}/bas/{id}` | the base: `{c, k, w, nm, lv, at, p, n, pay, cv, v, t, reg}`, an upgrade under way `up: {lv, at, end, p, pay, cv}`, the past ones `ups: [{…, done}]`, Muster Day's `mu` (#807) | that nation alone | the server |
+| `nations/{uid}`, field `cbe` | the price set aside for a founding or an upgrade, `{id, r, t}` (`r` may hold `gold`), while it is under way | as the record | the page |
 | `caPublic/{uid}` | `bases: [{id, hex, lv, nm}]`, with the rest of the summary | anyone | the server |
-| `caLedger/{uid}` | the founding, sealed | that nation alone | the server |
+| `caLedger/{uid}` | each level, sealed: the founding at 1, each upgrade at its end | that nation alone | the server |
+| `caDue/{id}` | an upgrade's end, kind `baseUp` (`functions/ca-resolver.js`) | nobody (the server) | the server |
 | `caBaseReg/{reg}` | the region's founding count, `{n, t}` | nobody (the server) | the server |
 
 All in the database of whoever calls: a Forbidden Reach test nation's bases are in the Reach's own database.
@@ -148,26 +234,31 @@ All in the database of whoever calls: a Forbidden Reach test nation's bases are 
 - **The map** draws every base of the region with its name, has it in the legend and the tooltip, and its side panel
   shows a base's card, or on a hex of the nation's own land the form: the name with "Another name", the kind, the price
   and the button.
-- **The Cities page** has a Military bases section under the cities: the nation's bases, the price of the next, and up
-  to three places one could stand, nearest the capital, each with its button and a way to the map.
+- **The Cities page** has a Military bases section under the cities: how many the nation may hold, its bases with their
+  levels and upgrades, the price of the next, and up to three places one could stand, nearest the capital, each with its
+  button and a way to the map.
+- **An upgrade's end**: a timer waits for the next upgrade due; when its hours are up the page asks the resolver
+  (`caResolve`, referee callable), and the bases read bring the new level.
 
 ## The gate
 
 Everything ships dark (`docs/forbidden-reach.md` › The ship-dark gate):
 
-- `caBase` is a `ca1` op (`CA_OPS`, server and page alike), so the civic callable refuses it (`ca_off`) outside the
-  Forbidden Reach while `ca1` is off, before anything is read. The writes are gated again (`forcesSet`, `publicSet`,
-  `ledgerSeal`).
+- `caBase` and `caBaseUp` are `ca1` ops (`CA_OPS`, server and page alike), so the civic callable refuses them (`ca_off`)
+  outside the Forbidden Reach while `ca1` is off, before anything is read. The writes are gated again (`forcesSet`,
+  `publicSet`, `ledgerSeal`, `dueAdd`), and so is every resolver run.
 - The page draws, follows and offers nothing unless `caHere('ca1')`. Its sections carry `data-ca="ca1"`.
 - One field of the nation's record, `cbe` (the price set aside), registered under `ca1` in `CA_FIELDS` (server and page
-  alike). Only a founding writes it, so a real region's record never holds it while `ca1` is off (the suite `ca-dark`
-  checks).
+  alike). Only a founding or an upgrade writes it, so a real region's record never holds it while `ca1` is off (the suite
+  `ca-dark` checks).
 
 ## Reads and writes
 
 | What | Reads | Writes |
 |---|---|---|
 | A base founded | ledger head, nation, lock, free city, the nation's bases (≤ 12), and one per nation of the region with a summary | 5: base, ledger head, ledger page, summary, lock; and the nation's two saves (set aside, let go) |
+| An upgrade started | nation, the base, the nation's bases (≤ 6) | 2: base, due event; and the nation's two saves |
+| An upgrade's end (a resolver run) | run record, the due events, and once a run for each nation: ledger head, its bases, its summary | 5: base, ledger head, ledger page, summary, the event deleted; and the run record and its log |
 | A page of the region open | the nation's bases, and one per nation of the region with a summary, then their changes | 0 |
 
 Both grow with the number of nations of the region that have a summary. In the Reach that is a handful. Before `ca1`
@@ -188,13 +279,30 @@ one read: issue #1200.
   - no city or gold town on a base's hex where `ca1` is on, and nothing changed where it is off;
   - the Cities page and the map's panel, each in a `data-ca="ca1"` section;
   - dark: nothing followed, drawn, offered or sent in a real region;
-  - the op registered under `ca1`, gated before it is dispatched, and paced;
-  - the drawing in the theme's own colours, each set for light and dark.
+  - the ops registered under `ca1`, gated before they are dispatched, and paced;
+  - the drawing in the theme's own colours, each set for light and dark;
+  - how many (#798), one test a threshold: 10, 25, 50 and 100 million people, a General Staff and High Command, Muster
+    Day's base not counted, the summary's most, and not ready without the numbers;
+  - the game and the server agreeing on the limit, the levels' names, each upgrade's price and hours, the payments a base
+    took and the bases that count; the config's entries (an Outpost's 5 slots, gold bars from Fort);
+  - the card: level, divisions and slots, the next upgrade with its price and hours, the upgrade under way and
+    finishing, short of gold, a Command Base, another nation's base;
+  - an upgrade's price set aside with its gold bars, saved, sent and let go; refused, all of it back; nothing sent when
+    short, busy, at the top, still reading or not its own; the resolver asked once the hours are up, and not again at once;
+  - the server's span on the region's clock, its due event and the handler registered.
+- `test/ca-economy.test.mjs`: each level's price held to its target and its size's room, gold bars from Fort.
 - `test/ca-bases-store.test.mjs` (in `test:admin`), on the emulators: the founding sealed and written, the price, the
   payment (none, another, short, spent, deflated record), land and sea (and land the nation made), free cities, the
   gap (own and foreign, exactly the gap, three nations at once), every refusal, a real region's nation refused, and a
-  test account's base in the Reach's own database alone.
+  test account's base in the Reach's own database alone; how many, threshold by threshold from the saved record (with
+  the 2% to spare) and Muster Day's base not counted; each upgrade, Outpost to Command Base (its price and gold bars, the
+  Reach's quarter of the hours, busy until its end, raised by the resolver at its end and not a moment before, the
+  ledger, the summary, its history), the top, every refusal, two due in one run, one called off, a real region's
+  nation refused through the callable, and a test account's base raised through the civic and referee callables in the
+  Reach's own database alone.
 - `test/ca-base-e2e.mjs` (`npm run test:ca-base`): an admin's own test nation founds a base from the map, and the suite
   checks the documents, the price set aside and let go, no city on the base's hex, the drawing in light and dark, a
-  foreign base's gap, a payment the server does not find, and Show on the map.
+  foreign base's gap, a payment the server does not find, and Show on the map; then raises the Outpost to a Camp from
+  its card, moves its end to now, waits for the page to ask the resolver and checks the Camp's level, divisions and
+  slots, the ledger and the summary.
 - `test/ca-dark-e2e.mjs`: a real-region nation follows and draws no base.

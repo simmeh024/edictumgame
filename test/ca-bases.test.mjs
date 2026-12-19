@@ -8,7 +8,11 @@
 //   - the price, by the base's number, from the config's numbers (part ca1, #797), and the page pays what the server
 //     answers with;
 //   - the drawing is in the theme's own colours, light and dark alike;
-//   - dark: in a real region the page follows no base, draws none and offers none; caBase is a ca1 op of the gate's.
+//   - dark: in a real region the page follows no base, draws none and offers none; caBase is a ca1 op of the gate's;
+//   - how many and the levels (#798; functions/ca-base-levels.js): the game and the server agree on the limit, the
+//     levels' names, prices and hours; the card shows a base's level, divisions and slots and its next upgrade; the page
+//     sets an upgrade's price aside with its gold bars, gives it all back when refused, and asks the resolver once the
+//     hours are up.
 // The op itself (ledger, documents, the gap in the transaction) is tried on the emulators in
 // test/ca-bases-store.test.mjs, and a base founded from the map in the browser suite ca-base.   npm run test:fx
 import { test } from 'node:test';
@@ -17,6 +21,7 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import * as B from '../functions/ca-bases.js';
 import * as F from '../functions/ca-forces.js';
+import * as V from '../functions/ca-base-levels.js';
 import { CA_OPS, caPartOf } from '../functions/ca-gate.js';
 import SCHEMA from '../functions/ca-config.json' with { type: 'json' };
 import DATA from '../functions/civic-data.json' with { type: 'json' };
@@ -33,11 +38,13 @@ const HEX = fnLine('hexDist') + '\n' + fnLine('hexDistIn');
 /* a small map: 20 × 12 hexes, all land. The nation (index 0) holds every column below 15, another nation (1) the rest */
 const COLS = 20, ROWS = 12, N = COLS * ROWS, at = (r, q) => r * COLS + q, SPOT = at(5, 5);
 const PRICE = { 'bases.price.timber': [225, 325, 450, 725, 1050, 1050], 'bases.price.iron': [145, 195, 285, 450, 560, 560], 'bases.price.goods': [25, 50, 80, 180, 340, 340] };
+/* how many bases, and the levels (#798): the config's defaults */
+const LEVELS = Object.fromEntries(Object.entries(SCHEMA.entries).filter(([k]) => k === 'bases.popFor' || k.startsWith('bases.level.') || k.startsWith('bases.up.')).map(([k, e]) => [k, e.def]));
 function world(o = {}) {
   const W = {
     me: 'me', here: true, reg: 'forbidden', T: new Array(N).fill(2), owner: Array.from({ length: N }, (_, c) => c % COLS < 15 ? 0 : 1),
     lakes: new Set(), cities: [], free: new Set(), towns: new Map(), gold: new Set(), rivers: new Map(), wonders: [-1, -1, -1, -1],
-    cfg: { 'bases.gap': 3, ...PRICE }, settled: true, calls: [], sent: [], answer: null, stock: { food: 5000, timber: 5000, iron: 5000, oil: 0, goods: 5000 }, ...o,
+    cfg: { 'bases.gap': 3, ...PRICE, ...LEVELS }, pop: 120, gs: 0, bars: 0, settled: true, calls: [], sent: [], answer: null, stock: { food: 5000, timber: 5000, iron: 5000, oil: 0, goods: 5000 }, ...o,
   };
   return W;
 }
@@ -55,7 +62,7 @@ function game(W = world()) {
   };
   const commitHooks = [], normHooks = [];
   const ctx = vm.createContext({
-    Object, Array, Number, String, Math, Map, Set, JSON, Date, Promise, console, Uint32Array, crypto: globalThis.crypto, setTimeout: f => { W.timers = (W.timers || 0) + 1; return 0; },
+    Object, Array, Number, String, Math, Map, Set, JSON, Date, Promise, console, Uint32Array, crypto: globalThis.crypto, setTimeout: f => { W.timers = (W.timers || 0) + 1; return 0; }, clearTimeout: () => {},
     MAP: { COLS, ROWS, N, T: W.T }, HEX_W: 24, MAP_FONT: 'serif', NEAR_Z: 4, RES: ['food', 'timber', 'iron', 'oil', 'goods'],
     REG: { get id() { return W.reg; } },
     S: { uid: 'me', db: fakeDb, nation: { name: 'Testland', loc: { c: at(5, 2) } }, view: 'cities' },
@@ -69,18 +76,23 @@ function game(W = world()) {
     esc, cap1: s => s.charAt(0).toUpperCase() + s.slice(1), placePhrase: c => 'at hex ' + c, fmtDate: () => '18 Dec',
     stockNow: n => ({ ...(n && n.stock ? n.stock : W.stock) }), roundStock: s => s, clone: x => JSON.parse(JSON.stringify(x)),
     num0: v => (Number.isFinite(+v) ? +v : 0), stockLimit: (n, k, v) => v, COMMIT_HOOKS: commitHooks, NORM_HOOKS: normHooks,
+    popNow: () => W.pop, gsOwn: () => ({ l: W.gs }), rareNow: () => W.bars, GD_MAX_V: 1e6, fmtWait: ms => Math.round(ms / 60000) + ' min',
+    fmtPopShort: p => p >= 1000 ? p / 1000 + ' billion' : p + ' million',
     saveSoon: () => {}, flushNow: async () => { W.calls.push(['save', JSON.parse(JSON.stringify(ctx.S.nation))]); }, remoteDirty: false, remoteBusy: false, saveFailed: false,
     citySpotProblem: () => W.citySpot || '', gtFoundWhy: () => W.townSpot || '',
-    lacking: (p, st) => Object.keys(p).filter(k => (st[k] || 0) < p[k]), costText: p => Object.entries(p).map(([k, v]) => v + ' ' + k).join(', '), list: a => a.join(', '),
+    /* the game's own two look at its materials alone (RES), never at gold bars */
+    lacking: (p, st) => ctx.RES.filter(k => p[k] && (st[k] || 0) < p[k]), costText: p => ctx.RES.filter(k => p[k]).map(k => p[k] + ' ' + k).join(', '), list: a => a.join(', '),
     commit: n => { for (const h of commitHooks) h(n, ctx.S.nation, W.now || Date.now()); ctx.S.nation = n; W.calls.push(['commit', n]); }, toast: m => W.calls.push(['toast', m]), render: () => W.calls.push(['render']),
     updateMapPanel: () => W.calls.push(['panel']), redrawMaps: () => W.calls.push(['redraw']), go: v => W.calls.push(['go', v]), centerMain: c => W.calls.push(['center', c]),
     mapTerrCol: (T, i) => T.list[i].col, clamp: (x, a, b) => Math.max(a, Math.min(b, x)), mapTW: (g, s) => s.length * 6, mfxLabel: (...a) => W.calls.push(['label', a[1]]),
     shell: () => 'shell', citiesView: () => '<p>cities</p>',
     MAP_LAYERS: hooks.layers, MAP_LEGEND: hooks.legend, MAP_TIP: hooks.tip, MAP_PANEL: hooks.panel,
     document: { addEventListener: (t, f) => (t === 'click' ? hooks.click : hooks.change).push(f) },
-    window: { claude: { use: async n => ({ request: async d => { W.sent.push([n, d]); W.calls.push(['send']); if (W.answer instanceof Error) throw W.answer; return typeof W.answer === 'function' ? W.answer(d) : W.answer; } }) } },
+    /* as src/shim.js gives them: civic's request(data), and the referee's named methods alone (no request) */
+    window: { claude: { use: async n => { const send = async d => { W.sent.push([n, d]); W.calls.push(['send']); if (W.answer instanceof Error) throw W.answer; return typeof W.answer === 'function' ? W.answer(d) : W.answer; };
+      return n === 'referee' ? { caResolve: () => send({ op: 'caResolve' }) } : { request: send }; } } },
   });
-  vm.runInContext(HEX + '\n' + PART + '\n;this.X={CAB,CAB_WORDS,CAB_KINDS,CAB_LAND,CAB_RES,CAB_MAX,cabName,cabAll,cabAt,cabMine,cabSpotWhy,cabProblem,cabLimitWhy,cabPrice,cabIdea,cabPick,cabSelect,cabSites,cabSVG,cabFollow,cabStop,cabFound,cabCitiesHTML,cabSettle,cabEsc,cabPayId,hexDist,hexDistIn};', ctx);
+  vm.runInContext(HEX + '\n' + PART + '\n;this.X={CAB,CAB_WORDS,CAB_KINDS,CAB_LAND,CAB_RES,CAB_MAX,cabName,cabAll,cabAt,cabMine,cabSpotWhy,cabProblem,cabLimitWhy,cabPrice,cabIdea,cabPick,cabSelect,cabSites,cabSVG,cabFollow,cabStop,cabFound,cabCitiesHTML,cabSettle,cabEsc,cabPayId,hexDist,hexDistIn,CAB_LV,CAB_PAYRES,cabAllowed,cabCounted,cabPays,cabLvText,cabUpPrice,cabUpHours,cabUpHTML,cabUp,cabDue,cabLeft,cabCardHTML};', ctx);
   return { X: ctx.X, ctx, hooks, listen, T: Tof, W, commitHooks, normHooks };
 }
 const why = (W, c = SPOT) => { const G = game(W); return G.X.cabSpotWhy(c, G.T(), 0); };
@@ -172,15 +184,44 @@ test('rule: no gap configured, no base', () => {
   for (const g of [null, 0, -1]) assert.equal(why(world({ cfg: { 'bases.gap': g, ...PRICE } })), 'Military bases are not ready yet.', String(g));
 });
 
-test('rule: a nation holds fewer bases than it may (12 until #798)', () => {
-  const G = game(), far = [];
+test('rule: a nation holds fewer bases than its people and its General Staff allow (#798), and never more than the summary shows', () => {
+  const far = [];
   for (let r = 0; r < 12 && far.length < 12; r += 3) for (let q = 0; q < 15 && far.length < 12; q += 4) far.push(at(r, q));
-  mine(G, ...far.slice(0, 11));
-  const free = at(11, 13);
-  assert.equal(G.X.cabProblem(free, G.T(), 0), '');
-  mine(G, ...far);
-  assert.equal(G.X.CAB_MAX, F.MAX_BASES);
-  assert.equal(G.X.cabProblem(free, G.T(), 0), 'Testland holds as many bases as it may.');
+  const free = at(11, 13), with_ = (o, n) => { const G = game(world(o)); mine(G, ...far.slice(0, n)); return G.X.cabProblem(free, G.T(), 0); };
+  /* one from 10 million people, two from 25 million, three from 50 million, four from 100 million */
+  assert.equal(with_({ pop: 9.99 }, 0), 'A nation needs 10 million people for its first military base.');
+  assert.equal(with_({ pop: 10 }, 0), '');
+  assert.equal(with_({ pop: 24 }, 1), 'Testland holds as many military bases as it may: 1. One more comes at 25 million people, or with a General Staff.');
+  assert.equal(with_({ pop: 25 }, 1), '');
+  assert.equal(with_({ pop: 49 }, 2), 'Testland holds as many military bases as it may: 2. One more comes at 50 million people, or with a General Staff.');
+  assert.equal(with_({ pop: 50 }, 2), '');
+  assert.equal(with_({ pop: 99 }, 3), 'Testland holds as many military bases as it may: 3. One more comes at 100 million people, or with a General Staff.');
+  assert.equal(with_({ pop: 100 }, 3), '');
+  assert.equal(with_({ pop: 100 }, 4), 'Testland holds as many military bases as it may: 4. One more comes with a General Staff.');
+  /* one each for a General Staff and High Command: six at most */
+  assert.equal(with_({ pop: 100, gs: 1 }, 4), '');
+  assert.equal(with_({ pop: 100, gs: 1 }, 5), 'Testland holds as many military bases as it may: 5. One more comes when its General Staff becomes High Command.');
+  assert.equal(with_({ pop: 400, gs: 2 }, 5), '');
+  assert.equal(with_({ pop: 400, gs: 2 }, 6), 'Testland holds as many military bases as it may: 6.');
+  assert.equal(with_({ pop: 30, gs: 2 }, 3), '', 'a General Staff at 25 million people: two by size and two for it');
+  assert.equal(with_({ pop: 30, gs: 2 }, 4), 'Testland holds as many military bases as it may: 4. One more comes at 50 million people.');
+  /* the base Muster Day gave does not count (#807 marks it mu) */
+  const G = game(world({ pop: 10 })); mine(G, far[0], far[1]); G.X.CAB.mine[0].mu = true;
+  assert.equal(G.X.cabCounted(), 1);
+  assert.equal(G.X.cabProblem(free, G.T(), 0), 'Testland holds as many military bases as it may: 1. One more comes at 25 million people, or with a General Staff.');
+  G.X.CAB.mine[1].mu = true;
+  assert.equal(G.X.cabProblem(free, G.T(), 0), '', 'both from Muster Day: none counted');
+  /* the config allows six by size at most (bases.popFor), so eight in all: within the most the public summary shows */
+  const big = game(world({ pop: 1e5, gs: 2, cfg: { 'bases.gap': 3, ...PRICE, ...LEVELS, 'bases.popFor': [1e6, 2e6, 3e6, 4e6, 5e6, 6e6] } }));
+  mine(big, ...far.slice(0, 7));
+  assert.equal(big.X.cabProblem(free, big.T(), 0), '');
+  mine(big, ...far.slice(0, 8));
+  assert.equal(big.X.cabProblem(free, big.T(), 0), 'Testland holds as many military bases as it may: 8.');
+  assert.equal(SCHEMA.entries['bases.popFor'].len[1] + 2 <= F.MAX_BASES, true);
+  assert.equal(big.X.CAB_MAX, F.MAX_BASES);
+  /* no numbers yet: not ready */
+  const none = game(world({ cfg: { 'bases.gap': 3, ...PRICE } }));
+  assert.equal(none.X.cabProblem(free, none.T(), 0), 'Military bases are not ready yet.');
 });
 
 test('the rules come in their order: what stands on the hex before what the hex is', () => {
@@ -409,7 +450,7 @@ test('a payment that founded nothing goes to the next base, or back to the stock
   const W = world(), G = game(W); mine(G);
   G.ctx.S.nation = { ...G.ctx.S.nation, stock: { ...W.stock }, cbe: { id: 'cbAbCdE12345', r: FIRST, t: 1 } };
   const page = G.ctx.citiesView();
-  assert.match(page, /225 timber, 145 iron, 25 goods are set aside for a base not founded\. It goes to your next base, or <button type="button" class="linkish" data-act="cab-back">give it back<\/button>/);
+  assert.match(page, /225 timber, 145 iron, 25 goods are set aside for a base or an upgrade that did not go through\. It goes to the next, or <button type="button" class="linkish" data-act="cab-back">give it back<\/button>/);
   const btn = { dataset: { act: 'cab-back' } };
   for (const f of G.hooks.click) f({ target: { closest: () => btn }, preventDefault() {} });
   assert.equal(G.ctx.S.nation.cbe, undefined);
@@ -443,7 +484,7 @@ test('nothing is sent while the bases are being read, on a hex the rules refuse,
 
 test('a payment is kept in the record only whole: its id, what it holds and when', () => {
   const G = game(), norm = d => { const n = {}; for (const h of G.normHooks) h(n, d); return n.cbe; };
-  assert.deepEqual(plain(norm({ cbe: { id: 'cbAbCdE12345', r: { timber: 225, iron: 145.4, goods: 25, food: 0, gold: 9 }, t: 7 } })), { id: 'cbAbCdE12345', r: { timber: 225, iron: 145, goods: 25 }, t: 7 });
+  assert.deepEqual(plain(norm({ cbe: { id: 'cbAbCdE12345', r: { timber: 225, iron: 145.4, goods: 25, food: 0, gold: 9 }, t: 7 } })), { id: 'cbAbCdE12345', r: { timber: 225, iron: 145, goods: 25, gold: 9 }, t: 7 }, 'gold bars too (an upgrade’s), never food');
   for (const e of [undefined, null, 'x', { id: 'bad', r: FIRST, t: 7 }, { id: 'cbAbCdE12345', r: {}, t: 7 }, { id: 'cbAbCdE12345', r: FIRST }, { id: 'cbAbCdE12345', r: FIRST, t: -1 }])
     assert.equal(norm({ cbe: e }), undefined, JSON.stringify(e));
   /* set aside only once, and only what the stock holds */
@@ -523,15 +564,14 @@ test('dark: in a real region the page follows no base, draws none and offers non
   assert.equal(G.X.CAB.mine, null);
 });
 
-test('caBase is an op of ca1’s: the gate refuses it before the civic callable dispatches it', () => {
-  assert.ok(CA_OPS.ca1.includes('caBase'));
-  assert.equal(caPartOf('caBase'), 'ca1');
-  assert.deepEqual([...B.BASE_OPS], ['caBase']);
-  const civic = read('functions/civic.js'), gate = civic.indexOf('await caGateOp(getFirestore(), req.auth, op);'), op = civic.indexOf('if (isBaseOp(d.op)) return caBaseOp(db, req.auth, d);');
+test('caBase and caBaseUp are ops of ca1’s: the gate refuses them before the civic callable dispatches them', () => {
+  for (const o of ['caBase', 'caBaseUp']) { assert.ok(CA_OPS.ca1.includes(o)); assert.equal(caPartOf(o), 'ca1'); }
+  assert.deepEqual([...B.BASE_OPS], ['caBase', 'caBaseUp']);
+  const civic = read('functions/civic.js'), gate = civic.indexOf('await caGateOp(getFirestore(), req.auth, op);'), op = civic.indexOf("if (isBaseOp(d.op)) return d.op === 'caBaseUp' ? caBaseUpOp(db, req.auth, d) : caBaseOp(db, req.auth, d);");
   assert.ok(gate > 0 && op > gate, 'the gate comes first');
   assert.match(civic, /^  if \(!CIVIC_OPS\.has\(op\).* && !isBaseOp\(op\) .*\) throw new HttpsError\('invalid-argument', 'Unknown request\.'\);$/m, 'an op the callable takes');
   assert.match(civic, /\[\['cab:' \+ uid, 10, 1 \/ 5\]\]/, 'paced');
-  assert.match(read('game/parts/js/0190-regions-after-load.js'), /const CA_OPS=caEach\(k=>k==='ca1'\?\['caResolve','caBase'\]:\[\]\)/);
+  assert.match(read('game/parts/js/0190-regions-after-load.js'), /const CA_OPS=caEach\(k=>k==='ca1'\?\['caResolve','caBase','caBaseUp'\]:\[\]\)/);
   assert.equal(F.FORCE_KINDS[B.BASE_KIND_COL], 'bases', 'a kind of the nation’s private forces');
   const rules = read('firestore.rules');
   assert.ok(!rules.includes(B.BASE_REG), 'the region’s founding count has no rule: no client reads or writes it');
@@ -570,3 +610,154 @@ test('the drawing: walls, barracks and a flag mast, in the theme’s own colours
   assert.ok(vars.size >= 3);
   for (const v of vars) for (const [n, block] of [['light', light], ['dark', dark], ['the system’s dark', media]]) assert.ok(block.includes(v + ':'), `${v} is set for ${n}`);
 });
+
+/* ── how many, and the levels (#798) ── */
+const VALS = { ...PRICE, ...LEVELS, 'bases.gap': 3 };
+const HQ = tr => ({ c: 0, b: [{ k: 'staffhq', d: 1, ...(tr >= 2 ? { tr: 2 } : {}) }] });
+test('the game and the server agree: the levels’ names, each upgrade’s price and hours, how many a nation may hold', () => {
+  const G = game();
+  assert.deepEqual([...G.X.CAB_LV], [...V.BASE_LEVELS]);
+  assert.deepEqual([...G.X.CAB_PAYRES], [...V.UP_RES]);
+  for (let to = 0; to <= 6; to++) {
+    assert.deepEqual(plain(G.X.cabUpPrice(to)), V.baseUpPrice(VALS, to), 'price to ' + to);
+    assert.equal(G.X.cabUpHours(to) || null, V.baseUpHours(VALS, to) || null, 'hours to ' + to);
+  }
+  const now = Date.UTC(2027, 1, 1);
+  /* away from the thresholds: within 2% below one the server allows what the game does not yet (BASE_POP_SLACK) */
+  for (const pop of [5, 9, 10, 12, 24, 25, 30, 48, 50, 75, 97, 100, 400]) for (const gs of [0, 1, 2]) {
+    const W = world({ pop, gs }), H = game(W), A = H.X.cabAllowed(now), S = V.basesAllowed(VALS, { pop, popAt: now, pk: pop, cities: gs ? [HQ(gs)] : [] }, now);
+    assert.equal(A.may, S.may, `${pop} million, General Staff tier ${gs}`);
+    assert.equal(A.next, S.next);
+  }
+  /* the server allows a little more than its record holds, never less than the game */
+  assert.equal(V.basesAllowed(VALS, { pop: 9.85, popAt: now, pk: 9.85 }, now).may, 1);
+  assert.equal(V.basesAllowed(VALS, { pop: 9.7, popAt: now, pk: 9.7 }, now).may, 0);
+  /* the payments a base took, and the bases that count */
+  const b = { pay: 'cbAAAAAAAAAA', up: { pay: 'cbBBBBBBBBBB' }, ups: [{ pay: 'cbCCCCCCCCCC' }, null, {}] };
+  assert.deepEqual(plain(G.X.cabPays(b)), V.basePays(b));
+  assert.deepEqual(V.basePays(b), ['cbAAAAAAAAAA', 'cbBBBBBBBBBB', 'cbCCCCCCCCCC']);
+  mine(G, at(0, 0), at(0, 4), at(0, 8)); G.X.CAB.mine[1].mu = true;
+  assert.equal(G.X.cabCounted(), V.basesCounted(G.X.CAB.mine));
+  assert.equal(G.X.cabCounted(), 2);
+});
+
+test('the config: how many and the levels are numbers of ca1’s (#798): an Outpost’s 5 slots, gold bars from Fort, everything rising', () => {
+  const E = SCHEMA.entries;
+  for (const k of ['bases.popFor', 'bases.level.divisions', 'bases.level.slots', ...V.UP_RES.map(r => 'bases.up.' + r), 'bases.up.hours']) {
+    assert.equal(E[k].part, 'ca1', k); assert.equal(E[k].issue, 798, k); assert.equal(E[k].rising, true, k); assert.ok(Array.isArray(E[k].def), k);
+    assert.ok(!E[k].secret, k + ' is one players see');
+  }
+  assert.deepEqual(E['bases.popFor'].def, [1e7, 2.5e7, 5e7, 1e8], 'one from 10 million people, two from 25, three from 50, four from 100');
+  assert.deepEqual(E['bases.level.divisions'].def, [1, 2, 3, 4, 6], 'the divisions of idea 42');
+  assert.equal(E['bases.level.slots'].def[0], 5, 'an Outpost has 5 slots (idea 477)');
+  for (const k of ['bases.level.divisions', 'bases.level.slots']) assert.deepEqual(E[k].len, [5, 5], k + ': one for each level');
+  for (const k of [...V.UP_RES.map(r => 'bases.up.' + r), 'bases.up.hours']) assert.deepEqual(E[k].len, [4, 4], k + ': one for each level above the Outpost');
+  assert.equal(E['bases.up.gold'].def[0], 0, 'a Camp costs no gold');
+  assert.ok(E['bases.up.gold'].def.slice(1).every(g => g > 0), 'gold bars from Fort on');
+  for (let to = 2; to <= 5; to++) assert.ok(V.baseUpPrice(VALS, to).timber > 0 && V.baseUpPrice(VALS, to).iron > 0, 'materials at every level');
+});
+
+test('a base’s card shows its level, divisions and building slots, and its next upgrade with the price and the hours', () => {
+  const W = world({ bars: 50 }), G = game(W); mine(G, at(0, 0));
+  const card = () => G.X.cabCitiesHTML();
+  let h = card();
+  assert.match(h, /<span class="chip">Outpost<\/span>/);
+  assert.match(h, /<p class="hint cab-lv">Outpost: 1 division, 5 building slots, the first factory free<\/p>/);
+  assert.match(h, /Next, Camp: 2 divisions, 6 building slots\. Raising it costs 300 timber, 195 iron, 35 goods and takes 4 hours\./);
+  assert.match(h, /<button type="button" class="btn sm" data-act="cab-up" data-id="m0">Raise to Camp<\/button>/);
+  G.X.CAB.mine[0].lv = 2;
+  assert.match(card(), /Next, Fort: 3 divisions, 7 building slots\. Raising it costs 650 timber, 395 iron, 100 goods, 2 gold bars and takes 8 hours\./);
+  G.X.CAB.mine[0].lv = 5;
+  h = card();
+  assert.match(h, /Command Base: 6 divisions, 9 building slots/);
+  assert.ok(!/data-act="cab-up"/.test(h), 'a Command Base has no higher level');
+  /* under way: the real time left, then finishing */
+  G.X.CAB.mine[0].lv = 1; G.X.CAB.mine[0].up = { lv: 2, at: 0, end: Date.now() + 90 * 60000 };
+  h = card();
+  assert.match(h, /Becoming a Camp: ready in 9\d min/);
+  assert.ok(!/data-act="cab-up"/.test(h));
+  G.X.CAB.mine[0].up.end = Date.now() - 1000;
+  assert.match(card(), /Becoming a Camp: finishing…/);
+  /* short of gold: the button is off and the page says what is missing */
+  const P = game(world({ bars: 1 })); mine(P, at(0, 0)); P.X.CAB.mine[0].lv = 2;
+  h = P.X.cabCitiesHTML();
+  assert.match(h, /data-act="cab-up" data-id="m0" disabled>Raise to Fort/);
+  assert.match(h, /You need 1 gold bars more\./);
+  /* another nation's base, on the map: its level, never a button */
+  const M = game(); theirs(M, SPOT);
+  const panel = M.hooks.panel.map(f => f({ cell: SPOT })).join('');
+  assert.match(panel, /Outpost: 1 division, 5 building slots/);
+  assert.ok(!/cab-up/.test(panel));
+});
+
+const UPPED = d => ({ ok: true, base: { id: 'm0', c: at(0, 0), lv: 2, up: { lv: 3, at: 5, end: Date.now() + 3600000, p: { timber: 650, iron: 395, goods: 100, gold: 2 }, pay: d.pay } }, level: 'Fort' });
+test('raising a base: the price set aside with its gold bars and saved, then asked with the base’s id; let go once started', async () => {
+  const W = world({ bars: 10 }), G = game(W); mine(G, at(0, 0)); G.X.CAB.mine[0].lv = 2; G.ctx.S.nation.au = { v: 10, t: 0 };
+  W.answer = UPPED;
+  await G.X.cabUp('m0');
+  assert.equal(W.sent.length, 1);
+  const d = plain(W.sent[0][1]);
+  assert.match(d.pay, B.BASE_PAY);
+  assert.deepEqual(d, { op: 'caBaseUp', id: 'm0', pay: d.pay });
+  assert.deepEqual(W.calls.filter(x => ['commit', 'save', 'send'].includes(x[0])).map(x => x[0]), ['commit', 'save', 'send', 'commit']);
+  const [aside, saved] = W.calls.filter(x => x[0] === 'commit' || x[0] === 'save').map(x => x[1]);
+  assert.deepEqual(plain(aside.cbe.r), { timber: 650, iron: 395, goods: 100, gold: 2 });
+  assert.equal(aside.au.v, 8, 'the gold bars taken from the treasury');
+  assert.deepEqual(left(aside), { timber: 4350, iron: 4605, goods: 4900, food: 5000 });
+  assert.deepEqual(plain(saved.cbe), plain(aside.cbe), 'the save holds it when the server is asked');
+  const n = G.ctx.S.nation;
+  assert.equal(n.cbe, undefined, 'let go once started'); assert.equal(n.au.v, 8, 'and not given back');
+  assert.equal(G.X.cabMine()[0].up.lv, 3, 'the card shows it under way at once');
+  assert.ok(W.calls.some(x => x[0] === 'toast' && /is being raised to a Fort/.test(x[1])));
+});
+
+test('raising a base refused: the payment goes back, gold bars too; nothing sent when short, busy, at the top or still reading', async () => {
+  const W = world({ bars: 10 }), G = game(W); mine(G, at(0, 0)); G.X.CAB.mine[0].lv = 2; G.ctx.S.nation.au = { v: 10, t: 0 };
+  W.answer = Object.assign(new Error('That base is being raised a level already.'), { details: { code: 'ca_base_busy' } });
+  await G.X.cabUp('m0');
+  const n = G.ctx.S.nation;
+  assert.equal(n.cbe, undefined); assert.equal(n.au.v, 10, 'the gold back');
+  assert.deepEqual(left(n), { timber: 5000, iron: 5000, goods: 5000, food: 5000 }, 'the materials back');
+  assert.equal(G.X.CAB.msg, 'That base is being raised a level already.');
+  /* short of gold bars, under way, a Command Base, bases still being read, no such base */
+  const none = async (setup, re) => { const X = world({ bars: 1 }), H = game(X); mine(H, at(0, 0)); H.X.CAB.mine[0].lv = 2; H.ctx.S.nation.au = { v: 1, t: 0 }; setup(H); await H.X.cabUp('m0'); assert.deepEqual(X.sent, []); assert.match(H.X.CAB.msg, re); };
+  await none(() => {}, /^You need 1 gold bars more\.$/);
+  await none(H => { H.X.CAB.mine[0].up = { lv: 3, end: 9 }; }, /being raised a level already/);
+  await none(H => { H.X.CAB.mine[0].lv = 5; }, /A Command Base has no higher level/);
+  await none(H => { H.X.CAB.mine = null; }, /still being read/);
+  await none(H => { H.X.CAB.mine[0].id = 'other'; }, /No such base of yours/);
+});
+
+test('an upgrade whose hours are up: the page asks the region’s resolver, once a base every 30 seconds', async () => {
+  const W = world(), G = game(W); mine(G, at(0, 0), at(0, 4));
+  G.X.CAB.mine[0].up = { lv: 2, end: Date.now() - 1000 }; G.X.CAB.mine[1].up = { lv: 2, end: Date.now() + 3600000 };
+  G.X.cabDue(); await new Promise(r => setImmediate(r));
+  assert.deepEqual(W.sent.map(x => [x[0], x[1].op]), [['referee', 'caResolve']]);
+  G.X.cabDue(); await new Promise(r => setImmediate(r));
+  assert.equal(W.sent.length, 1, 'not again at once');
+  assert.ok(W.timers >= 2, 'a timer waits for the next');
+  /* nothing due: nothing asked; dark: nothing at all */
+  const Q = world(), H = game(Q); mine(H, at(0, 0)); H.X.CAB.mine[0].up = { lv: 2, end: Date.now() + 60000 };
+  H.X.cabDue(); await new Promise(r => setImmediate(r));
+  assert.deepEqual(Q.sent, []);
+  const D = world({ here: false }), K = game(D); mine(K, at(0, 0)); K.X.CAB.mine[0].up = { lv: 2, end: 1 };
+  K.X.cabDue(); await new Promise(r => setImmediate(r));
+  assert.deepEqual(D.sent, []); assert.equal(D.timers || 0, 0);
+});
+
+test('the server raises a level only through the resolver: the hours on the region’s clock, the due event, its handler registered', () => {
+  const src = read('functions/ca-bases.js'), lv = read('functions/ca-base-levels.js'), res = read('functions/ca-resolver.js');
+  assert.match(src, /end: now \+ regionMs\(reg, Math\.round\(hours \* 3600000\)\)/, 'a span of the region’s own time, the stamp real');
+  assert.match(src, /dueAdd\(tx, db, \{ reg, parts, k: BASE_UP_KIND, at: up\.end, dep: now, u: uid, x: id, d: \{ lv: to \}, now \}\)/);
+  assert.match(res, /baseUp: BASE_UP_DUE,/);
+  assert.equal(V.BASE_UP_KIND, 'baseUp');
+  assert.ok(!/Date\.now\(\)/.test(lv), 'the handler keeps the run’s clock');
+  for (const x of [{}, { id: 'a/b', pay: 'cbAAAAAAAAAA' }, { id: 'abc', pay: 'x' }, { id: 'abc' }, null]) assert.throws(() => B.baseUpInput(x), e => e.details && e.details.code === 'ca_base_bad', JSON.stringify(x));
+  assert.deepEqual(B.baseUpInput({ id: 'abc', pay: 'cbAAAAAAAAAA', more: 1 }), { id: 'abc', pay: 'cbAAAAAAAAAA' });
+  for (const k of ['ca_base_none', 'ca_base_busy', 'ca_base_top']) assert.ok(B.BASE_WHY[k], k + ' says why');
+  /* the page asks through the referee's own method, which the shim gives (it has no request of its own) */
+  const shim = read('src/shim.js');
+  assert.match(shim, /caResolve: function \(\) \{ return A\.frozen \? hang\(\) : call\('referee', \{ op: 'caResolve' \}\); \}/);
+  assert.match(read('game/parts/js/2026-12-18-ca-bases.js'), /window\.claude\.use\('referee'\)\.then\(a=>a&&a\.caResolve&&a\.caResolve\(\)\)/);
+});
+

@@ -696,6 +696,18 @@ const FG_G5=(()=>{
   let cmp='';for(let col=0;col<15;col++)for(let row=0;row<10;row++)if((row===0||row===9||col===0||col===14)&&(col+row)%2)cmp+=`M${col*20},${row*20}h20v20h-20Z`;
   return {bendy,dance:top.concat(bot).join(' '),rays,cmp};
 })();
+/* the five free patterns of 19 December 2026, worked out once: the meander's running key (one 32-wide turn, over and
+   over), ermine spots in staggered rows with the middle left clear for the emblem, the portico's two columns and their
+   fluting, and the constellation's seven stars with six faint ones round them */
+const FG_G6=(()=>{
+  const f=v=>Math.round(v*10)/10,key=y=>`M-10,${y+32}`+'v-32h24v24h-8v-16h-8v24h24'.repeat(11);
+  let erm='',stars='';[17,51,85,119,153,187].forEach((y,i)=>{for(let x=i%2?0:21;x<=300;x+=42)if(Math.abs(x-150)>61||Math.abs(y-100)>39)
+    erm+=[[0,-9],[-5,-4],[5,-4]].map(([u,v])=>`M${f(x+u-2.6)},${y+v}a2.6,2.6 0 1,0 5.2,0a2.6,2.6 0 1,0 -5.2,0Z`).join('')+`M${x},${y-2}Q${x+4},${y+6} ${x+7},${y+13}L${f(x+2.5)},${y+10}L${x},${y+15}L${f(x-2.5)},${y+10}L${x-7},${y+13}Q${x-4},${y+6} ${x},${y-2}Z`;});
+  for(const [cx,cy,r] of [[172,62,7],[206,42,9],[244,60,7],[266,96,11],[236,124,8],[254,162,7],[200,150,9],[120,28,2],[140,178,2],[286,28,2],[118,142,2],[290,186,2],[184,98,2]])
+    for(let i=0;i<10;i++){const t=(i*36-90)*Math.PI/180,k=i%2?r*.42:r;stars+=(i?'L':'M')+f(cx+k*Math.cos(t))+','+f(cy+k*Math.sin(t))+(i>8?'Z':'');}
+  return {key:key(6)+key(162),erm,stars,col:[58,242].map(x=>`M${x-22},24h44v12h-44ZM${x-17},36h34l-4,10h-26ZM${x-12},46h24v108h-24ZM${x-16},154h32v8h-32ZM${x-22},162h44v14h-44Z`).join(''),
+    flute:[52,58,64,236,242,248].map(x=>`M${x},52V150`).join('')};
+})();
 const FG_PAT=Object.assign(Object.create(null),{
   'tri-w':(a,b,c,d,R)=>[R(0,0,300,200,a)+R(0,50,300,100.5,b)+R(0,150,300,50,c),150,100,.95],
   'pall':(a,b,c,d,R)=>{const y='M-20,-17L118,100H320M-20,217L118,100';return [R(0,0,300,200,a)+R(0,100,300,100,c)+`<polygon points="0,0 118,100 0,200" fill="${a}"/><path d="${y}" fill="none" stroke="${d}" stroke-width="60"/><path d="${y}" fill="none" stroke="${b}" stroke-width="34"/>`,27,100,.58];},
@@ -737,7 +749,15 @@ const FG_PAT=Object.assign(Object.create(null),{
   'dancetty':(a,b,c,d,R)=>[R(0,0,300,200,a)+R(0,100,300,100,c)+`<polygon points="${FG_G5.dance}" fill="${b}"/>`,150,100,.45],
   'orle':(a,b,c,d,R)=>[R(0,0,300,200,a)+`<rect x="30" y="30" width="240" height="140" fill="none" stroke="${b}" stroke-width="14"/>`,150,100,.75],
   'hsun':(a,b,c,d,R)=>[R(0,0,300,200,a)+`<path d="${FG_G5.rays}" fill="${b}"/><path d="M0,46A54,54 0 0 1 0,154Z" fill="${c}"/>`,195,100,.62],
-  'compony':(a,b,c,d,R)=>[R(0,0,300,200,b)+R(20,20,260,160,a)+`<path d="${FG_G5.cmp}" fill="${c}"/>`,150,100,.8]
+  'compony':(a,b,c,d,R)=>[R(0,0,300,200,b)+R(20,20,260,160,a)+`<path d="${FG_G5.cmp}" fill="${c}"/>`,150,100,.8],
+  /* 19 December 2026, free for every nation: meander bands (a Greek key along the top and the bottom), ermine (the
+     heraldic fur), a hoist bar (an upright bar at the pole beside two bands, so Separate into layers reads it), a portico
+     (two columns under a lintel, the emblem between them) and a constellation (stars joined by fine lines on the fly) */
+  'meander':(a,b,c,d,R)=>[R(0,0,300,200,a)+R(0,0,300,44,c)+R(0,156,300,44,c)+`<path d="${FG_G6.key}" fill="none" stroke="${b}" stroke-width="4"/>`,150,100,.6],
+  'ermine':(a,b,c,d,R)=>[R(0,0,300,200,a)+`<path d="${FG_G6.erm}" fill="${b}"/>`,150,100,.6],
+  'hoistbar':(a,b,c,d,R)=>[R(0,0,300,200,b)+R(0,100,300,100,c)+R(0,0,100,200,a),50,100,.55],
+  'portico':(a,b,c,d,R)=>[R(0,0,300,200,a)+R(0,0,300,24,c)+R(0,176,300,24,c)+`<path d="${FG_G6.col}" fill="${b}"/><path d="${FG_G6.flute}" stroke="${a}" stroke-width="2"/>`,150,100,.6],
+  'constellation':(a,b,c,d,R)=>[R(0,0,300,200,a)+`<path d="M172,62L206,42L244,60L266,96L236,124L200,150M236,124L254,162" fill="none" stroke="${c}" stroke-width="2"/><path d="${FG_G6.stars}" fill="${b}"/>`,75,100,.55]
 });
 Object.assign(PATTERNS,{'tri-w':['Wide-centre triband',3],'pall':['Pall',3],'hoist':['Hoist triangle',2],'hoist-s':['Triangle over stripes',3],'str7':['Seven stripes',2],
   'str5t':['Five bands',3],'checky':['Checky',2],'sunburst':['Sunburst',3],'wavy':['Wavy fess',3],'serrated':['Serrated hoist',2],'bord-canton':['Bordure and canton',3],
@@ -746,11 +766,12 @@ Object.assign(PATTERNS,{'tri-w':['Wide-centre triband',3],'pall':['Pall',3],'hoi
   'gyronny':['Gyronny',2],'lozenge':['Lozenge',3],'pile':['Pile',2],'wave2':['Twin waves',3],'chev3':['Triple chevron',3],
   'embattled':['Embattled',3],'peaks':['Three peaks',3],
   'bendy':['Bendy',2],'dancetty':['Dancetty fess',3],'orle':['Orle',2],'hsun':['Hoist sun',3],'compony':['Bordure compony',3],
+  'meander':['Meander bands',3],'ermine':['Ermine',2],'hoistbar':['Hoist bar',3],'portico':['Portico',3],'constellation':['Constellation',3],
   'serpent':['Serpent',3],'fdawn':['Founder’s Dawn',3],'fcharter':['Charter Bordure',3],'camo':['Camouflage',3]});
 const FG_C4P=new Set(['pall','quart-cross']);
 /* the colour under the emblem (index into c, -1 where two meet), for Surprise me */
 const FG_UNDER={'tri-h':1,'tri-v':1,'bi-h':-1,'bi-v':-1,cross:2,canton:2,chevron:2,diag:-1,saltire:2,border:0,quarters:-1,stripes:0,pale:1,centre:1,band:1,plain:0,
-  'tri-w':1,pall:0,hoist:1,'hoist-s':2,str7:1,str5t:2,checky:-1,sunburst:2,wavy:0,serrated:1,'bord-canton':2,'quart-cross':0,diag3:1,chief:0,'saltire-b':1,'disc-band':2,'str-canton':2,'per-saltire':-1,gyronny:-1,lozenge:2,pile:1,wave2:0,chev3:0,embattled:0,peaks:0,bendy:0,dancetty:1,orle:0,hsun:0,compony:0,serpent:0,fdawn:1,fcharter:0,camo:0};
+  'tri-w':1,pall:0,hoist:1,'hoist-s':2,str7:1,str5t:2,checky:-1,sunburst:2,wavy:0,serrated:1,'bord-canton':2,'quart-cross':0,diag3:1,chief:0,'saltire-b':1,'disc-band':2,'str-canton':2,'per-saltire':-1,gyronny:-1,lozenge:2,pile:1,wave2:0,chev3:0,embattled:0,peaks:0,bendy:0,dancetty:1,orle:0,hsun:0,compony:0,meander:0,ermine:0,hoistbar:0,portico:0,constellation:0,serpent:0,fdawn:1,fcharter:0,camo:0};
 /* the new emblems, drawn in a 100 × 100 box round the origin */
 const FG_EMB=Object.create(null);
 (()=>{

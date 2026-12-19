@@ -183,8 +183,12 @@ await F('[data-fst="tab"][data-v="style"]');
 check('Bendy, Dancetty fess and Orle are there for everyone', await page.locator('#c-p-bendy').count() === 1 && await page.locator('#c-p-dancetty').count() === 1 && await page.locator('#c-p-orle').count() === 1);
 { const lk = await page.evaluate(() => ['fp-hsun', 'fp-compony'].map(u => document.querySelector(`#fg-st [data-ux-unlock="${u}"]`)?.getAttribute('aria-label') || ''));
   check('Hoist sun and Bordure compony are locked, naming the achievements that earn them', /Seasoned Judge/.test(lk[0]) && /Agenda Setter/.test(lk[1]), JSON.stringify(lk)); }
+// the five patterns of 19 December, free for everyone: Meander bands, Ermine, Hoist bar, Portico and Constellation
+{ const fr = await page.evaluate(() => ['meander', 'ermine', 'hoistbar', 'portico', 'constellation'].map(p => document.querySelector(`#fg-st #c-p-${p}`)?.getAttribute('aria-label') || ''));
+  check('Meander bands, Ermine, Hoist bar, Portico and Constellation are there for everyone', fr.join('|') === 'Meander bands|Ermine|Hoist bar|Portico|Constellation', JSON.stringify(fr)); }
+await F('#c-p-constellation'); check('Constellation draws its stars and the lines between them', (await fdraft()).p === 'constellation' && /M172,62L206,42/.test(await flagNow()));
 await F('#c-p-bendy'); check('Bendy draws diagonal bands', (await fdraft()).p === 'bendy' && /stroke-width="52"/.test(await flagNow()));
-for (const [p, n, k] of [['bendy', 4, 'stripe'], ['orle', 1, 'border']]) {
+for (const [p, n, k] of [['bendy', 4, 'stripe'], ['orle', 1, 'border'], ['hoistbar', 2, 'stripe']]) {
   await setDraft({ p, c: ['#152450', '#FFFFFF', '#C8102E'], e: 'none', ec: '#F2C230' }); const before = await flagNow(); await page.click('#fs-split');
   const d = await fdraft(), diff = await same(before, await flagNow());
   check(`${p}: Separate into layers keeps its look`, d.p === 'plain' && (d.layers || []).length === n && d.layers.every(l => l.k === k) && diff < 0.02, JSON.stringify({ n: (d.layers || []).length, k: (d.layers || []).map(l => l.k), diff })); }

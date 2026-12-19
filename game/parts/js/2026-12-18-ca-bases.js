@@ -15,6 +15,13 @@
    the saved record and saved, so that the server founds the base only when the record holds it. A city or a gold town
    may not then be founded on a base's hex.
 
+   How many bases a nation may hold, and their levels (#798; functions/ca-base-levels.js): one from 10 million people,
+   two from 25 million, three from 50 million and four from 100 million (bases.popFor), and one each for a General
+   Staff and High Command; the base Muster Day gives does not count. A base is founded an Outpost and raised a level at a
+   time (Camp, Fort, Garrison, Command Base), for materials, gold bars from Fort and hours of the region's own time: the
+   price is set aside as a founding's is, and the region's resolver raises the level when the hours are up (the page
+   asks it at once, op caResolve). Each level has its divisions and building slots (bases.level.*).
+
    Dark: everything here is drawn, followed and sent only where Citadel Ares 1 is on (caHere('ca1')): the Forbidden
    Reach while the switch is off. Its outermost elements carry data-ca="ca1" (docs/forbidden-reach.md › The ship-dark
    gate). A real region follows no base, draws none and offers none. */
@@ -32,13 +39,17 @@ const CAB_WORDS=Object.freeze([
   'Jasper','Keystone','Lantern','Nettle','Onyx','Palisade','Talon','Upland',
   'Vesper','Whitcombe','Wyvern','Bramble','Cairn','Dauntless','Ensign','Foxley'
 ]);
-/* what founding costs, by material (bases.price.<material>); the levels' names (#798 raises them); the most bases a
-   nation holds until #798's limits come, as the server's MAX_BASES */
-const CAB_RES=Object.freeze(['timber','iron','goods']),CAB_LV=Object.freeze(['','Outpost','Camp','Fort','Garrison','Command Base']),CAB_MAX=12;
+/* what founding costs, by material (bases.price.<material>); what a payment set aside may hold (an upgrade's gold bars
+   too); the levels' names (the server's BASE_LEVELS); the most bases the public summary shows (the server's MAX_BASES) */
+const CAB_RES=Object.freeze(['timber','iron','goods']),CAB_PAYRES=Object.freeze(['timber','iron','goods','gold']),CAB_LV=Object.freeze(['','Outpost','Camp','Fort','Garrison','Command Base']),CAB_MAX=12;
 /* the bases this page knows: its own (mine, from caForces/{uid}/bas) and the region's (pub, uid → bases, from caPublic) */
 const CAB={mine:null,pub:new Map(),off:[],key:'',ver:0,reads:0,busy:false,msg:'',mc:-1,err:''};
 function cabName(k,w){return Object.prototype.hasOwnProperty.call(CAB_KINDS,k)&&CAB_WORDS.includes(w)?CAB_KINDS[k]+' '+w:'';}
 function cabMine(){return Array.isArray(CAB.mine)?CAB.mine:[];}
+/* the bases that count against the limit and the price's number: all but the one Muster Day gave (#807 marks it mu) */
+function cabCounted(){return cabMine().filter(b=>b&&b.mu!==true).length;}
+/* every payment a base took: its founding's and each upgrade's (the server's basePays) */
+function cabPays(b){const out=[];if(b&&typeof b.pay==='string')out.push(b.pay);if(b&&b.up&&typeof b.up.pay==='string')out.push(b.up.pay);for(const u of b&&Array.isArray(b.ups)?b.ups:[])if(u&&typeof u.pay==='string')out.push(u.pay);return out;}
 /* every base of the region, once: {id, hex, lv, nm, uid, mine} (this nation's from its own documents) */
 function cabAll(){
   const me=myId(),out=cabMine().map(b=>({id:b.id,hex:b.c,lv:b.lv||1,nm:b.nm||'',uid:me,mine:true}));
@@ -71,9 +82,21 @@ function cabSpotWhy(c,T,now){
   for(const x of cabAll()){if(hexDist(c,x.hex)<gap)return `That is too close to ${x.nm||'another base'}. Bases stand at least ${gap} hexes apart, foreign ones too.`;}
   return '';
 }
-/* and how many: until #798, the most the public summary shows */
-function cabLimitWhy(){return cabMine().length>=CAB_MAX?`${S.nation.name} holds as many bases as it may.`:'';}
-function cabProblem(c,T,now){return cabSpotWhy(c,T,now)||cabLimitWhy();}
+/* and how many (the server's basesAllowed): one from bases.popFor's first value of people, two from its second…, and one
+   each for a General Staff and its High Command. → {may, gs, next, need} or null while the config has none */
+function cabAllowed(now){
+  const need=caCfg('bases.popFor');if(!Array.isArray(need)||!need.length||!S.nation)return null;
+  const pop=popNow(S.nation,now)*1e6;let gs=0;try{gs=Math.min(2,gsOwn(S.nation,now).l|0);}catch(e){gs=0;}
+  return {may:need.filter(p=>pop>=p).length+gs,gs,next:need.find(p=>pop<p)||0,need};
+}
+function cabLimitWhy(now){
+  const A=cabAllowed(now||Date.now());if(!A)return 'Military bases are not ready yet.';
+  if(cabCounted()<A.may&&cabMine().length<CAB_MAX)return '';
+  if(!A.may)return `A nation needs ${fmtPopShort(A.need[0]/1e6)} people for its first military base.`;
+  const more=[A.next?'at '+fmtPopShort(A.next/1e6)+' people':'',A.gs<1?'with a General Staff':A.gs<2?'when its General Staff becomes High Command':''].filter(Boolean);
+  return `${S.nation.name} holds as many military bases as it may: ${A.may}.${more.length?' One more comes '+more.join(', or ')+'.':''}`;
+}
+function cabProblem(c,T,now){return cabSpotWhy(c,T,now)||cabLimitWhy(now);}
 /* cab-rules end */
 
 /* follow the nation's own bases and the region's public summaries while ca1 is on here, and stop when it is off. Checked
@@ -85,7 +108,7 @@ function cabFollow(){
   cabStop();if(!on)return;
   CAB.key=key;const uid=S.uid,reg=REG.id,drawn=()=>{CAB.ver++;CAB.err='';if(S.view==='map'){try{updateMapPanel();redrawMaps();}catch(e){render();}}else render();};
   CAB.off.push(S.db.collection('caForces/'+uid+'/bas').as('ca.bases').onSnapshot(qs=>{CAB.reads++;if(CAB.key!==key)return;
-    CAB.mine=qs.docs.map(d=>Object.assign({},d.data(),{id:d.id})).filter(b=>Number.isInteger(b.c)).sort((a,b)=>(a.at||0)-(b.at||0));drawn();cabSettleSoon();},
+    CAB.mine=qs.docs.map(d=>Object.assign({},d.data(),{id:d.id})).filter(b=>Number.isInteger(b.c)).sort((a,b)=>(a.at||0)-(b.at||0));drawn();cabSettleSoon();cabDue();},
     ()=>{CAB.err='Your bases could not be read just now.';}));
   CAB.off.push(S.db.collection('caPublic').where('reg','==',reg).as('ca.base-map').onSnapshot(qs=>{CAB.reads++;if(CAB.key!==key)return;
     CAB.pub=new Map(qs.docs.map(d=>{const x=d.data()||{};return [d.id,Array.isArray(x.bases)?x.bases:[]];}));drawn();},
@@ -164,11 +187,34 @@ function cabCardHTML(b,T,where){
   return `<div class="cab-card${where==='mp'?' cab-mp':''}" data-id="${esc(b.id)}">${cabSVG(b.lv,cabFlag(T,b.uid),b.nm,'cab-pic')}<div class="cab-tx">`+
     `<p class="eyebrow">${own?'Your military base':'Military base'+(who?' of '+esc(who):'')}</p><p class="cab-nm"><b>${esc(b.nm||'A military base')}</b> <span class="chip">${esc(CAB_LV[b.lv]||CAB_LV[1])}</span></p>`+
     `<p class="hint">${esc(cap1(placePhrase(b.hex)))}${p&&p.at?` · founded ${esc(fmtDate(p.at))}`:''}</p>`+
+    (cabLvText(b.lv||1)?`<p class="hint cab-lv">${esc(cabLvText(b.lv||1))}</p>`:'')+(p?cabUpHTML(p,Date.now()):'')+
     (where!=='mp'?`<p><button type="button" class="linkish small" data-act="cab-show" data-c="${b.hex}">Show on the map</button></p>`:'')+`</div></div>`;
+}
+/* a level's divisions and building slots (bases.level.*), as a phrase; '' while the config has none */
+function cabLvText(lv){const d=caCfg('bases.level.divisions'),s=caCfg('bases.level.slots'),D=Array.isArray(d)?d[lv-1]:0,N=Array.isArray(s)?s[lv-1]:0;
+  return D>0&&N>0?`${CAB_LV[lv]}: ${D} division${D===1?'':'s'}, ${N} building slots${lv===1?', the first factory free':''}`:'';}
+/* raising a base to level `to` (2 to 5): its price (materials, and gold bars from Fort) and hours of the region's own
+   time, as the server's baseUpPrice and baseUpHours; null or 0 while the config has none */
+function cabUpPrice(to){if(!(to>=2&&to<=5))return null;const out={};for(const r of CAB_PAYRES){const v=caCfg('bases.up.'+r);if(!Array.isArray(v)||!(v[to-2]>=0))return null;if(v[to-2]>0)out[r]=v[to-2];}return out;}
+function cabUpHours(to){const v=caCfg('bases.up.hours');return Array.isArray(v)&&v[to-2]>0?v[to-2]:0;}
+const cabCost=P=>[costText(P),P.gold?P.gold+' gold bar'+(P.gold===1?'':'s'):''].filter(Boolean).join(', ');
+const cabHrs=h=>h<1?Math.max(1,Math.round(h*60))+' minutes':h+(h===1?' hour':' hours');
+/* what the nation lacks of a price, gold bars included */
+function cabLack(P,now){const st=cabHave(now),out=lacking(P,st);if(P.gold>0&&num0(st.gold)+1e-6<P.gold)out.push(Math.ceil(P.gold-num0(st.gold))+' gold bars');return out;}
+/* the upgrade on a base's card (the nation's own): under way with the real time left (the quote is in the region's own
+   hours, as every quote is), or the next level with its price and the button */
+function cabUpHTML(p,now){
+  if(!cabActs())return '';const lv=p.lv||1,up=p.up,msg=CAB.msg&&CAB.mc===p.id?`<p class="war-msg" role="alert">${esc(CAB.msg)}</p>`:'';
+  if(up&&up.lv>lv){const left=up.end-now;return `<p class="hint cab-up">Becoming a ${esc(CAB_LV[up.lv]||'')}: ${left>0?'ready in '+esc(fmtWait(left)):'finishing…'}</p>`;}
+  const to=lv+1,P=cabUpPrice(to),h=cabUpHours(to);if(lv>=5||!P||!h)return msg;
+  const miss=cabLack(P,now);
+  return `<div class="cab-up"><p class="hint">Next, ${esc(cabLvText(to))}. Raising it costs ${esc(cabCost(P))} and takes ${esc(cabHrs(h))}.</p>`+
+    `<button type="button" class="btn sm" data-act="cab-up" data-id="${esc(p.id)}"${miss.length||CAB.busy?' disabled':''}>${CAB.busy&&CAB.mc===p.id?'Raising…':'Raise to '+esc(CAB_LV[to])}</button>`+
+    (miss.length?`<p class="hint">You need ${esc(list(miss))} more.</p>`:'')+msg+`</div>`;
 }
 /* the form for a hex: its name (Another name), its kind, the price, and the button; or why a base cannot stand there */
 function cabFormHTML(c,T,now){
-  const why=cabProblem(c,T,now),nth=cabMine().length+1,price=cabPrice(nth);
+  const why=cabProblem(c,T,now),nth=cabCounted()+1,price=cabPrice(nth);
   const msg=CAB.msg&&CAB.mc===c?`<p class="war-msg" role="alert">${esc(CAB.msg)}</p>`:'';
   if(why)return `<p class="hint cab-why">${esc(why)}</p>${msg}`;
   if(!price)return `<p class="hint cab-why">Military bases are not ready yet.</p>`;
@@ -177,7 +223,7 @@ function cabFormHTML(c,T,now){
     `<button type="button" class="linkish small" data-act="cab-name" data-c="${c}">Another name</button></div></div>`+
     `<fieldset class="cab-kinds"><legend class="lbl">Its kind</legend>${CAB_LAND.map(k=>`<label><input type="radio" name="cab-k-${c}" data-act="cab-kind" data-c="${c}" value="${k}"${P.k===k?' checked':''}> ${CAB_KINDS[k]}</label>`).join(' ')}</fieldset>`+
     `<p class="hint">Your ${cabOrd(nth)} base costs ${esc(costText(price))}. It does not count as one of your cities.</p>`+
-    `<button type="button" class="btn" data-act="cab-found" data-c="${c}"${miss.length||busy?' disabled':''}>${busy?'Founding…':'Found '+esc(P.nm)}</button>`+
+    `<button type="button" class="btn" data-act="cab-found" data-c="${c}"${miss.length||busy?' disabled':''}>${busy&&CAB.mc===c?'Founding…':'Found '+esc(P.nm)}</button>`+
     (miss.length?`<p class="hint">You need ${esc(list(miss))} more.</p>`:'')+msg+`</div>`;
 }
 function cabOrd(n){return ['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth'][n-1]||n+'th';}
@@ -193,16 +239,17 @@ MAP_PANEL.push(ctx=>{
 /* the Cities page: the nation's bases under its cities, and where the next could stand */
 function cabCitiesHTML(){
   if(!caHere('ca1')||!S.nation||cellOf(S.nation.loc)<0)return '';
-  const T=territory(),now=Date.now(),me=myId(),mine=cabAll().filter(b=>b.mine),nth=mine.length+1,price=cabPrice(nth);
+  const T=territory(),now=Date.now(),mine=cabAll().filter(b=>b.mine),nth=cabCounted()+1,price=cabPrice(nth),A=cabAllowed(now);
   let h=`<section class="section cab-sec" id="cab-sec" data-ca="ca1" aria-labelledby="cab-h"><h2 class="h2" id="cab-h">Military bases</h2>`+
     `<p class="hint">A military base houses your soldiers. It stands on your own land, on an empty hex at least ${esc(String(caCfg('bases.gap')||''))} hexes from any other base, never on a gold deposit, a river or a wonder’s site. It is not one of your cities: it has no shops or houses, and it does not trade, pay taxes or grow.</p>`;
+  if(A&&A.may)h+=`<p class="hint">${esc(S.nation.name)} may hold ${A.may} military base${A.may===1?'':'s'}: one from ${esc(fmtPopShort(A.need[0]/1e6))} people, more as it grows, and one each for a General Staff and High Command.</p>`;
   if(CAB.mine===null)h+=`<p class="muted">Looking for your bases…</p>`;
   else if(mine.length)h+=`<div class="cab-list">${mine.map(b=>cabCardHTML(b,T,'cx')).join('')}</div>`;
   else h+=`<p class="muted">${esc(S.nation.name)} has no military base yet.</p>`;
   if(CAB.err)h+=`<p class="err">${esc(CAB.err)}</p>`;
   const left=CAB.busy?null:cabLeft();
-  if(left&&cabActs())h+=`<p class="hint cab-left">${esc(costText(left.r))} ${Object.keys(left.r).length===1?'is':'are'} set aside for a base not founded. It goes to your next base, or <button type="button" class="linkish" data-act="cab-back">give it back</button>.</p>`;
-  const lim=cabLimitWhy();
+  if(left&&cabActs())h+=`<p class="hint cab-left">${esc(cabCost(left.r))} ${Object.keys(left.r).length===1?'is':'are'} set aside for a base or an upgrade that did not go through. It goes to the next, or <button type="button" class="linkish" data-act="cab-back">give it back</button>.</p>`;
+  const lim=cabLimitWhy(now);
   if(!cabActs()){}
   else if(lim)h+=`<p class="hint">${esc(lim)}</p>`;
   else if(price&&CAB.mine!==null){
@@ -223,14 +270,18 @@ citiesView=(f=>function(){const h=f.apply(this,arguments);let x='';try{x=cabCiti
    and has founded no base before (the base keeps its id: pay) ── */
 const CAB_PAY=/^cb[A-Za-z0-9]{10}$/;
 function cabPayId(){const a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',r=new Uint32Array(10);crypto.getRandomValues(r);let s='cb';for(const x of r)s+=a[x%a.length];return s;}
-function cabPayClean(r){if(!r||typeof r!=='object')return null;const out={};for(const k of CAB_RES){const v=Number(r[k]);if(Number.isFinite(v)&&v>0&&v<=1e6)out[k]=Math.round(v);}return Object.keys(out).length?out:null;}
+function cabPayClean(r){if(!r||typeof r!=='object')return null;const out={};for(const k of CAB_PAYRES){const v=Number(r[k]);if(Number.isFinite(v)&&v>0&&v<=1e6)out[k]=Math.round(v);}return Object.keys(out).length?out:null;}
 function cabEsc(n){const e=n&&n.cbe;return e&&typeof e==='object'&&typeof e.id==='string'&&CAB_PAY.test(e.id)&&e.r&&typeof e.r==='object'?e:null;}
 COMMIT_HOOKS.push((n,old,now)=>{
   if(!n||n.npc||!n.name)return [];const J=n._cb;delete n._cb;if(!J||typeof J!=='object')return [];now=now||Date.now();
-  let st=null;const S0=()=>st||(st=stockNow(n,now)),e=cabEsc(n);
+  /* gold bars (an upgrade's, from Fort on) are held in n.au, which the gold's own hook (earlier in the script) has
+     brought up to now in this commit */
+  let st=null;const S0=()=>st||(st=stockNow(n,now)),e=cabEsc(n),au=()=>n.au&&Number.isFinite(n.au.v)?n.au.v:0;
   if(J.pk&&!e&&typeof J.pk.id==='string'&&CAB_PAY.test(J.pk.id)){const r=cabPayClean(J.pk.r),s=S0();
-    if(r&&CAB_RES.every(k=>num0(s[k])+1e-6>=(r[k]||0))){for(const k of CAB_RES)if(r[k])s[k]=num0(s[k])-r[k];n.cbe={id:J.pk.id,r,t:now};}}
-  if(J.rel&&e&&e.id===J.rel){const s=S0();for(const k of CAB_RES)if(e.r[k]>0)s[k]=stockLimit(n,k,num0(s[k])+e.r[k],s[k]);delete n.cbe;}
+    if(r&&CAB_RES.every(k=>num0(s[k])+1e-6>=(r[k]||0))&&au()+1e-6>=(r.gold||0)){for(const k of CAB_RES)if(r[k])s[k]=num0(s[k])-r[k];
+      if(r.gold)n.au={v:Math.round((au()-r.gold)*1e4)/1e4,t:n.au.t};n.cbe={id:J.pk.id,r,t:now};}}
+  if(J.rel&&e&&e.id===J.rel){const s=S0();for(const k of CAB_RES)if(e.r[k]>0)s[k]=stockLimit(n,k,num0(s[k])+e.r[k],s[k]);
+    if(e.r.gold>0)n.au={v:Math.min(GD_MAX_V,au()+e.r.gold),t:n.au&&n.au.t||now};delete n.cbe;}
   if(J.drop&&e&&e.id===J.drop)delete n.cbe;
   if(st){n.stock=roundStock(st);n.stockAt=now;}
   return [];
@@ -250,14 +301,14 @@ function cabPayDo(k,id){const e=cabEsc(S.nation);if(!e||e.id!==id)return;const n
    back to the stock when the player asks (the Cities page). Nothing here waits on a clock */
 function cabSettle(){
   const e=cabEsc(S.nation);if(!e||CAB.busy||CAB.mine===null||!caHere('ca1'))return;
-  if(CAB.mine.some(b=>b.pay===e.id))cabPayDo('drop',e.id);
+  if(CAB.mine.some(b=>cabPays(b).includes(e.id)))cabPayDo('drop',e.id);
 }
 let cabSettleQ=false;
 function cabSettleSoon(){if(cabSettleQ||!cabEsc(S.nation))return;cabSettleQ=true;setTimeout(()=>{cabSettleQ=false;try{cabSettle();}catch(e){}},0);}
 /* the payment set aside that founded no base yet, or null */
-function cabLeft(){const e=cabEsc(S.nation);return e&&Array.isArray(CAB.mine)&&!CAB.mine.some(b=>b.pay===e.id)?e:null;}
-/* what the nation has towards a base: its stock, and what it has set aside already */
-function cabHave(now){const st=stockNow(S.nation,now),e=cabLeft();if(e)for(const k of CAB_RES)if(e.r[k]>0)st[k]=num0(st[k])+e.r[k];return st;}
+function cabLeft(){const e=cabEsc(S.nation);return e&&Array.isArray(CAB.mine)&&!CAB.mine.some(b=>cabPays(b).includes(e.id))?e:null;}
+/* what the nation has towards a base or an upgrade: its stock and gold bars, and what it has set aside already */
+function cabHave(now){const st=stockNow(S.nation,now),e=cabLeft();st.gold=rareNow(S.nation,'gold',now);if(e)for(const k of CAB_PAYRES)if(e.r[k]>0)st[k]=num0(st[k])+e.r[k];return st;}
 /* a payment that covers the price: each material at least the price's */
 const cabCovers=(r,p)=>Object.entries(p).every(([k,v])=>(r[k]||0)>=v);
 
@@ -269,38 +320,75 @@ async function cabFound(c){
   /* the price goes by the base's number, so the nation's bases must have been read */
   if(CAB.mine===null)return say('Your bases are still being read. Try again in a moment.');
   cabSettle();
-  const T=territory(),now=Date.now(),why=cabProblem(c,T,now),price=cabPrice(cabMine().length+1);
+  const T=territory(),now=Date.now(),why=cabProblem(c,T,now),price=cabPrice(cabCounted()+1);
   if(why)return say(why);
   if(!price)return say('Military bases are not ready yet.');
   const miss=lacking(price,cabHave(now));if(miss.length)return say('You need '+list(miss)+' more.');
   const P=cabPick(c);CAB.busy=true;say('');
-  /* a payment set aside before that founded nothing goes to this base when it covers the price; one that does not goes
-     back to the stock first, and the price is set aside anew */
+  const r=await cabPaid(price,op=>op({op:'caBase',c,k:P.k,w:P.w}),say,'The base could not be founded just now.');
+  if(!r)return;
+  const b=r.base;
+  if(Array.isArray(CAB.mine)&&!CAB.mine.some(x=>x.id===b.id)){CAB.mine=CAB.mine.concat([b]);CAB.ver++;}
+  S.cabSel=null;CAB.msg='';CAB.mc=-1;
+  if(S.view==='map'){try{updateMapPanel();redrawMaps();}catch(e){render();}}else render();
+  toast(`${b.nm} has been founded ${placePhrase(b.c)}.`);
+}
+/* a price set aside and saved, then the server asked for what it pays (ask(send) sends one civic request, with the
+   payment's id). A payment set aside before that paid for nothing goes to this price when it covers it; one that does not
+   goes back to the stock first, and the price is set aside anew. Refused: the payment goes back. With no answer it may
+   have paid: the bases read settle it (cabSettle), and if none has its id it stays set aside for the next price.
+   → the server's answer, or null once say() has said why. CAB.busy is set by the caller and cleared here */
+async function cabPaid(price,ask,say,fail){
   let was=cabLeft();if(was&&!cabCovers(was.r,price)){cabPayDo('rel',was.id);was=null;}
   const pay=was?was.id:cabPayId();
   let held=false;try{held=was?await cabSaved():await cabSetAside(pay,price);}catch(e){held=false;}
-  if(!held){CAB.busy=false;if(!was)cabPayDo('rel',pay);return say('The price could not be set aside just now. Try again in a moment.');}
+  if(!held){CAB.busy=false;if(!was)cabPayDo('rel',pay);say('The price could not be set aside just now. Try again in a moment.');return null;}
   let r=null;
-  try{const api=await window.claude.use('civic');r=await api.request({op:'caBase',c,k:P.k,w:P.w,pay});}
-  catch(e){CAB.busy=false;
-    /* refused: nothing was founded, and the payment goes back. With no answer it may have been: the bases read settle it
-       (cabSettle), and if none has its id it stays set aside for the next base */
-    if(e&&e.details&&e.details.code)cabPayDo('rel',pay);else cabSettleSoon();
-    return say((e&&e.message)||'The base could not be founded just now.');}
+  try{const api=await window.claude.use('civic');r=await ask(d=>api.request(Object.assign(d,{pay})));}
+  catch(e){CAB.busy=false;if(e&&e.details&&e.details.code)cabPayDo('rel',pay);else cabSettleSoon();say((e&&e.message)||fail);return null;}
   CAB.busy=false;
-  if(!r||!r.ok||!r.base){cabSettleSoon();return say('The base could not be founded just now.');}
-  const b=r.base;
-  if(Array.isArray(CAB.mine)&&!CAB.mine.some(x=>x.id===b.id)){CAB.mine=CAB.mine.concat([b]);CAB.ver++;}
-  S.cabSel=null;CAB.msg='';CAB.mc=-1;cabPayDo('drop',pay);
-  if(S.view==='map'){try{updateMapPanel();redrawMaps();}catch(e){render();}}else render();
-  toast(`${b.nm} has been founded ${placePhrase(b.c)}.`);
+  if(!r||!r.ok||!r.base){cabSettleSoon();say(fail);return null;}
+  cabPayDo('drop',pay);return r;
+}
+/* raising a base a level: its price set aside and saved, then the server starts the upgrade (op caBaseUp), and the
+   region's resolver ends it when its hours are up */
+async function cabUp(id){
+  if(CAB.busy||!caHere('ca1')||!S.nation||!cabActs())return;
+  CAB.mc=id;const say=m=>{CAB.msg=m;if(S.view==='map'){try{updateMapPanel();}catch(e){render();}}else render();};
+  if(CAB.mine===null)return say('Your bases are still being read. Try again in a moment.');
+  cabSettle();
+  const b=cabMine().find(x=>x.id===id),now=Date.now();if(!b)return say('No such base of yours.');
+  if(b.up)return say(`${b.nm||'This base'} is being raised a level already.`);
+  const to=(b.lv||1)+1,P=cabUpPrice(to);if(to>5||!P||!cabUpHours(to))return say(to>5?'A Command Base has no higher level.':'Base upgrades are not ready yet.');
+  const miss=cabLack(P,now);if(miss.length)return say('You need '+list(miss)+' more.');
+  CAB.busy=true;say('');
+  const r=await cabPaid(P,op=>op({op:'caBaseUp',id}),say,'The base could not be raised just now.');
+  if(!r)return;
+  if(Array.isArray(CAB.mine)){CAB.mine=CAB.mine.map(x=>x.id===id?Object.assign({},x,{up:r.base.up}):x);CAB.ver++;}
+  CAB.msg='';CAB.mc=-1;cabDue();
+  if(S.view==='map'){try{updateMapPanel();}catch(e){render();}}else render();
+  toast(`${b.nm} is being raised to a ${CAB_LV[to]}.`);
+}
+/* an upgrade whose hours are up is the region's resolver's to end (functions/ca-base-levels.js): its tick finds it within
+   minutes, and the page asks at once (op caResolve), for each base once every 30 seconds at most. A timer waits for the
+   next one due; the bases read bring the new level */
+const cabAsked=new Map();let cabDueT=0;
+function cabDue(){
+  clearTimeout(cabDueT);if(!caHere('ca1')||!Array.isArray(CAB.mine))return;
+  const now=Date.now();let soon=Infinity,ask=false;
+  for(const b of CAB.mine){const u=b&&b.up;if(!u||!(u.end>0))continue;
+    if(u.end<=now){if(!((cabAsked.get(b.id)||0)>now)){cabAsked.set(b.id,now+30000);ask=true;}}else soon=Math.min(soon,u.end);}
+  if(ask)window.claude.use('referee').then(a=>a&&a.caResolve&&a.caResolve()).catch(()=>{});
+  const wait=(soon<Infinity?soon:now+30000)-now;
+  if(soon<Infinity||ask)cabDueT=setTimeout(()=>{try{cabDue();if(S.view==='map')updateMapPanel();else if(S.view==='cities')render();}catch(e){}},Math.min(Math.max(1000,wait+1500),6*3600000));
 }
 /* a city or a gold town is not founded on a base's hex (where Citadel Ares 1 is on, as the bases are) */
 citySpotProblem=(f=>function(cell){const w=f.apply(this,arguments);if(w||!caHere('ca1'))return w;const b=cabAt(cell);return b?`${b.nm||'A military base'} stands on this hex.`:'';})(citySpotProblem);
 gtFoundWhy=(f=>function(n,cell){const w=f.apply(this,arguments);if(w||!caHere('ca1'))return w;const b=cabAt(cell);return b?`${b.nm||'A military base'} stands on this hex.`:'';})(gtFoundWhy);
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act^="cab-"]');if(!el||!S.nation||!caHere('ca1'))return;const a=el.dataset.act,c=+el.dataset.c;
-  if(a==='cab-back'){e.preventDefault();const x=CAB.busy?null:cabLeft();if(x&&cabActs()){cabPayDo('rel',x.id);render();toast(`${costText(x.r)} went back to your stock.`);}return;}
+  if(a==='cab-back'){e.preventDefault();const x=CAB.busy?null:cabLeft();if(x&&cabActs()){cabPayDo('rel',x.id);render();toast(`${cabCost(x.r)} went back to your stock.`);}return;}
+  if(a==='cab-up'){e.preventDefault();cabUp(el.dataset.id);return;}
   if(!Number.isSafeInteger(c)||c<0||c>=MAP.N)return;
   if(a==='cab-found'){e.preventDefault();cabFound(c);}
   else if(a==='cab-name'){e.preventDefault();cabSelect(c).t++;if(S.view==='map'){try{updateMapPanel();}catch(err){render();}}else render();}
@@ -311,7 +399,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset||el.dataset.act!=='cab-kind'||!S.nation||!caHere('ca1'))return;const c=+el.dataset.c;
   if(!CAB_LAND.includes(el.value)||!Number.isSafeInteger(c))return;cabSelect(c).k=el.value;if(S.view==='map'){try{updateMapPanel();}catch(err){render();}}else render();});
 /* for the tests (test/ca-base-e2e.mjs): the state, the rules, and a click on a hex of the main map as a player's */
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.caBases={CAB,CAB_WORDS,CAB_KINDS,cabAll,cabMine,cabAt,cabSites,cabProblem,cabSpotWhy,cabPrice,cabPick,cabSVG,cabFound,drawn:()=>cabDrawn,
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.caBases={CAB,CAB_WORDS,CAB_KINDS,CAB_LV,cabAll,cabMine,cabAt,cabSites,cabProblem,cabSpotWhy,cabPrice,cabPick,cabSVG,cabFound,cabUp,cabUpPrice,cabUpHours,cabLvText,cabAllowed,cabLimitWhy,cabCounted,drawn:()=>cabDrawn,
   sites:()=>cabSites(territory(),Date.now()),why:c=>cabProblem(c,territory(),Date.now()),cityWhy:c=>citySpotProblem(c,territory()),dist:(a,b)=>hexDist(a,b),stock:()=>stockNow(S.nation,Date.now()),
   click:c=>{const cv=document.querySelector('canvas.map-cv[data-map="main"]');if(!cv)return false;centerMain(c,NEAR_Z);mapClick(cv,c,null);redrawMaps();return true;},
   paint:()=>{try{updateMapPanel();redrawMaps();}catch(e){render();}}};}catch(e){}
