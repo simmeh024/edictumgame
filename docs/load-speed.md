@@ -177,7 +177,10 @@ players who open Get help or the desk. On 18 December 2026 main's start-up total
 statistics page's look moved to `game/lazy/shopstats.js` (12.9 KB minified, 4.6 KB brotli, fetched only by an admin
 who opens the page), taking 2.8 KB brotli out of game.js (start-up total 4,797.9 KB to 4,795.1 KB). On 19 December
 the rest of that page followed into the same file (its sections, the funnel, the founders' gift, the packs given, the
-latest purchases), about 3 KB brotli more, for the staff roles' portal (#1208).
+latest purchases), about 3 KB brotli more, for the staff roles' portal (#1208). With the staff roles merged, the total
+stood at 4,799.5 KB, 0.5 KB under the ceiling, so two more admin pages followed the same day: Diplomatic relations
+(`game/lazy/faadmin.js`, 17.0 KB minified) and Online players (`game/lazy/onlineadmin.js`, 12.5 KB minified), taking
+8.4 KB brotli out of game.js (start-up total 4,799.5 KB to 4,791.1 KB, game.js 2,996.7 KB to 2,988.3 KB).
 
 ## Tests
 
