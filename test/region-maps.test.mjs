@@ -121,7 +121,7 @@ test('the game’s own script waits for the stub’s early reads, at most EARLY_
   assert.deepEqual(names(load({ local, js: LOADER_W, timers: [], early: f => f() })), ['firebase', 'maps-frostmarch', 'content', 'game', 'shim']);
   assert.deepEqual(names(load({ local, js: LOADER_W, timers: [] })), ['firebase', 'maps-frostmarch', 'content', 'game', 'shim']);
   /* the build waits from the game's script */
-  assert.match(fs.readFileSync(path.join(ROOT, 'build.py'), 'utf8'), /\[\(js_url, True\), \(shim_url, False\)\], wait_from=js_url\)/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'build.py'), 'utf8'), /\[\(js_url, True\), \(shim_url, False\)\], wait_from=js_url, late=late_urls\)/);
 });
 
 test('each region’s file adds its map to whatever is there, in any order', () => {
