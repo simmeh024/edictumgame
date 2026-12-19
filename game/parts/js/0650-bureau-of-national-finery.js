@@ -282,7 +282,7 @@ function bgEtaWords(eta,from){
 }
 function bgLetterWords(l){
   if(l.kind==='reply')return 'The team has replied to your report. The full conversation awaits on the Report a bug page.';
-  if(l.kind==='live')return 'The fix is now in the game. If the game was open, your browser has refreshed itself. If the problem is still there, let us know by replying to this letter within five days; after that, please send a new report.';
+  if(l.kind==='live')return 'The fix is now in the game: the problem you reported has been fixed. Thank you for helping improve Edictum! If the game was open, your browser has refreshed itself. If the problem is still there, let us know by replying to this letter within five days; after that, please send a new report.';
   if(l.kind==='eta')return `The update that carries the fix was delayed. The fix now moves to the game ${bgEtaWords(l.eta,l.t)}. You do not need to do anything.`;
   if(l.st==='train')return `The fix is finished. It moves to the game ${bgEtaWords(l.eta,l.t)}. You do not need to do anything: if the game is open, your browser refreshes itself. If it is still not fixed after that, let us know by replying to this letter.`;
   return BUG_LETTER_WORDS[l.st]||'The problem has been fixed. Thank you for bringing it to our attention.';

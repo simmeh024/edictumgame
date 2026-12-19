@@ -760,6 +760,14 @@
   "group": 11
  },
  {
+  "suite": "moon-build-phone",
+  "name": "Building on a Moon colony tile on a phone and a tablet",
+  "script": "test:moon-build-phone",
+  "functions": false,
+  "fx": false,
+  "group": 3
+ },
+ {
   "suite": "once",
   "name": "One-time sign-in links, from the admin to the player",
   "script": "test:once",

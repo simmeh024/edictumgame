@@ -1308,7 +1308,7 @@ rgcBadge=(f=>function(){try{rgcFab();}catch(e){}return f.apply(this,arguments);}
 /* the lowest the button sits (above the phone's tab bar), and the room it leaves at the top (under the phone's top bar) */
 function rgcFabFloor(H){const t=document.querySelector('.tabbar');if(t){const r=t.getBoundingClientRect();if(r.height&&r.bottom>=H-2)return Math.round(H-r.top)+12;}return 22;}
 function rgcFabRoof(){const s=navNarrow()&&document.querySelector('.side');if(s){const r=s.getBoundingClientRect();if(r.bottom>0)return Math.round(r.bottom)+10;}return 12;}
-const RGCF_AVOID='.save-bar.is-dirty,.shop-bagbar';
+const RGCF_AVOID='.save-bar.is-dirty,.shop-bagbar,.sp-selbar';
 function rgcFabPlace(){
   const b=RGCF.el;if(!b||RGCF.drag&&RGCF.drag.on)return;
   const p=rgcFabPos(),W=document.documentElement.clientWidth||window.innerWidth||1280,H=window.innerHeight||800,sz=b.offsetWidth||52;
@@ -1318,7 +1318,7 @@ function rgcFabPlace(){
   const x=p.s==='l'?16:Math.max(16,W-16-sz-(d&&d<W-sz-32?d:0));
   let y=p.b==null?lo:Math.min(hi,Math.max(lo,Math.round(p.b*H)));
   /* a bar at the foot of the page under the button: it stands above it */
-  const av=[...document.querySelectorAll(RGCF_AVOID)];if(navNarrow())av.push(...document.querySelectorAll('.map-layout:not(.ml-full)>.map-panel'));
+  const av=[...document.querySelectorAll(RGCF_AVOID)];if(navNarrow())av.push(...document.querySelectorAll('.map-layout:not(.ml-full):not(.sp-layout)>.map-panel'));
   for(const el of av){const r=el.getBoundingClientRect();
     if(!r.width||!r.height||r.right<=x||r.left>=x+sz||r.bottom<=H-y-sz-8||r.top>=H-y+8)continue;
     const ny=Math.round(H-r.top)+10;if(ny>y&&ny<=hi)y=ny;}

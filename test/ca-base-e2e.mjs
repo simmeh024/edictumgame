@@ -7,12 +7,16 @@
 //     the base is drawn on the map, has its card in the panel and on the Cities page, in the light theme and the dark;
 //     no city may then be founded on its hex; Show on the map goes to it (a nation still placing its first land too);
 //   - a foreign base keeps the gap too: a hex beside it is refused on the page, and by the server when asked anyway;
-//   - the server founds nothing for a payment the saved record does not hold.
+//   - the server founds nothing for a payment the saved record does not hold;
+//   - raised a level (#798): the card shows the Outpost's level and slots and what a Camp costs; Raise to Camp sets the
+//     price aside, the server starts it (a quarter of the hours in the Reach) with its due event, and once the hours are
+//     up (the test moves its end to now) the page asks the region's resolver, which makes it a Camp: the card, the
+//     base, its ledger and its public summary say so.
 // That nothing of it shows in a real region while ca1 is off is the suite ca-dark's; the rules for each hex are
 // test/ca-bases.test.mjs's, the server's transaction test/ca-bases-store.test.mjs's.
 //   npm run test:ca-base
 import { readFileSync } from 'node:fs';
-import { player, open, ready, found, until, check, finish, setClaims, text, clearEmulators, settle, establish, sleep, OUT, FS_HOST, PROJECT } from './lib.mjs';
+import { player, open, ready, found, until, check, finish, setClaims, text, clearEmulators, settle, establish, sleep, fieldsText, OUT, FS_HOST, PROJECT } from './lib.mjs';
 import { OUT as WALL } from '../tools/forbidden-rules.mjs';
 
 const OWNER = { 'content-type': 'application/json', authorization: 'Bearer owner' };
@@ -62,12 +66,27 @@ const frUid = await O.evaluate(() => G.S.uid);
 await settle(O); await establish(O);
 check('the test nation is settled on the map', await O.evaluate(() => !!G.S.nation.loc));
 check('with the Reach’s tools, as an admin’s own test account', await until(async () => (await who(O)).adm, 30000), JSON.stringify(await who(O)));
-await goTo(O, 'nation');
-await until(async () => (await view(O)) === 'nation' && !!(await O.$('.fr-bar [data-act="frt-go"]')), 15000);
-await O.click('.fr-bar [data-act="frt-go"]');
-await until(async () => (await view(O)) === 'frtools' && !!(await O.$('#frt-timber')), 15000);
-for (const r of ['timber', 'iron', 'goods']) await O.fill('#frt-' + r, '1500');
-await O.click('[data-act="frt-mat"]');
+/* materials from the tester tools, up to the stockpile's room */
+async function grant() {
+  await goTo(O, 'nation');
+  await until(async () => (await view(O)) === 'nation' && !!(await O.$('.fr-bar [data-act="frt-go"]')), 15000);
+  await O.click('.fr-bar [data-act="frt-go"]');
+  await until(async () => (await view(O)) === 'frtools' && !!(await O.$('#frt-timber')), 15000);
+  for (const r of ['timber', 'iron', 'goods']) await O.fill('#frt-' + r, '1500');
+  await O.click('[data-act="frt-mat"]');
+}
+await grant();
+/* a base needs 10 million people (#798): more than a new nation has. The rules let a save grow 1.35 times a day from the
+   last saved figure, so the test raises that figure first, as the alliance suites do, and then the game saves 20 */
+const savedPop = async () => { const d = await frGet('nations/' + frUid); const t = d && fieldsText(d.fields); return t ? JSON.parse(t).pop : null; };
+let grown = false;
+for (let i = 0; i < 5 && !grown; i++) {
+  await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/${FR}/documents/nations/${frUid}?updateMask.fieldPaths=pop`, { method: 'PATCH', headers: OWNER, body: JSON.stringify({ fields: { pop: { doubleValue: 20 } } }) });
+  await O.evaluate(() => { const n = G.clone(G.S.nation); n.pop = 20; n.popAt = Date.now(); G.commit(n); G.PG.saveSoon(); });
+  grown = await until(async () => (await savedPop()) >= 19.9, 8000);
+}
+check('20 million people, saved', grown, String(await savedPop()));
+check('with them the nation may hold one base', await until(() => O.evaluate(() => window.EDICTUM_PROBE.caBases.cabAllowed(Date.now()).may === 1), 10000), JSON.stringify(await O.evaluate(() => window.EDICTUM_PROBE.caBases.cabAllowed(Date.now()))));
 const PRICE = await probe(O, 'cabPrice', 1);
 check('the first base’s price is the config’s', JSON.stringify(PRICE) === JSON.stringify({ timber: 225, iron: 145, goods: 25 }), JSON.stringify(PRICE));
 check('the tester tools grant the materials for it', await until(async () => { const s = await probe(O, 'stock'); return Object.keys(PRICE).every(r => s[r] >= PRICE[r] + 50); }, 25000), JSON.stringify(await probe(O, 'stock')));
@@ -76,6 +95,7 @@ check('the tester tools grant the materials for it', await until(async () => { c
 check('the page follows the nation’s own bases and the region’s, with none yet', await until(async () => { const s = await state(O); return s.mine === 0 && s.off === 2 && s.reads >= 2 && !s.err; }, 20000), JSON.stringify(await state(O)));
 await goTo(O, 'cities');
 check('the Cities page has a Military bases section, marked as Citadel Ares 1’s', await until(async () => !!(await O.$('#cab-sec[data-ca="ca1"]')), 15000), (await text(O, 'main')).slice(0, 300));
+check('which says how many the nation may hold', /Ownerland may hold 1 military base: one from 10 million people/.test(await text(O, '#cab-sec')), await text(O, '#cab-sec'));
 check('which says the nation has none yet, what one costs, and where it could stand', /Ownerland has no military base yet/.test(await text(O, '#cab-sec'))
   && /first base costs 225 timber, 145 iron, 25 goods/i.test((await text(O, '#cab-sec')).replace(/Timber|Iron|Goods/g, s => s.toLowerCase())) && (await O.$$('#cab-sec [data-act="cab-found"]')).length >= 1, await text(O, '#cab-sec'));
 const sites = await probe(O, 'sites');
@@ -153,11 +173,58 @@ check('and in the dark theme’s', dark === await sheet2() && dark !== light, `$
 await O.screenshot({ path: OUT + '/ca-base-map-dark.png' });
 await goTo(O, 'cities');
 check('the Cities page lists it', await until(async () => (await O.$$('#cab-sec .cab-card')).length === 1 && (await text(O, '#cab-sec .cab-card')).includes(fortName), 15000), await text(O, '#cab-sec'));
-check('and prices the second', /second base costs 325 timber, 195 iron, 50 goods/i.test((await text(O, '#cab-sec')).replace(/Timber|Iron|Goods/g, s => s.toLowerCase())), await text(O, '#cab-sec'));
+check('and, holding as many as 20 million people allow, says what brings the next (#798)', /Ownerland holds as many military bases as it may: 1\. One more comes at 25 million people, or with a General Staff\./.test(await text(O, '#cab-sec')) && !(await O.$('#cab-sec [data-act="cab-found"]')), await text(O, '#cab-sec'));
 await O.locator('#cab-sec').scrollIntoViewIfNeeded();
 await O.screenshot({ path: OUT + '/ca-base-cities-dark.png' });
 await O.evaluate(() => document.documentElement.removeAttribute('data-theme'));
 await O.click(`#cab-sec .cab-card [data-act="cab-show"][data-c="${site}"]`);
 check('Show on the map goes to it', await until(async () => (await view(O)) === 'map' && (await O.evaluate(() => G.S.mapCell)) === site, 10000), JSON.stringify({ site, ...(await O.evaluate(() => ({ view: G.S.view, mapCell: G.S.mapCell, mapSel: G.S.mapSel, mapInspect: G.S.mapInspect, mapClaim: G.S.mapClaim, cabSel: G.S.cabSel, hash: location.hash }))) }));
+
+/* ── 7. raised a level: an Outpost to a Camp (#798) ── */
+const low = t => t.replace(/Timber|Iron|Goods/g, x => x.toLowerCase());
+const cardSel = `#cab-sec .cab-card[data-id="${base.id}"]`;
+await goTo(O, 'cities');
+check('the card shows the Outpost’s level, divisions and slots', await until(async () => /Outpost: 1 division, 5 building slots, the first factory free/.test(await text(O, cardSel)), 15000), await text(O, cardSel));
+check('and what a Camp holds, costs and takes', /Next, Camp: 2 divisions, 6 building slots\. Raising it costs 300 timber, 195 iron, 35 goods and takes 4 hours\./.test(low(await text(O, cardSel))), await text(O, cardSel));
+const UP = { timber: 300, iron: 195, goods: 35 };
+await grant();
+check('the tester tools grant the materials for it', await until(async () => { const s = await probe(O, 'stock'); return Object.keys(UP).every(r => s[r] >= UP[r] + 20); }, 25000), JSON.stringify(await probe(O, 'stock')));
+await goTo(O, 'cities');
+await until(async () => !!(await O.$(`${cardSel} [data-act="cab-up"]:not([disabled])`)), 15000);
+const before2 = await probe(O, 'stock');
+await O.click(`${cardSel} [data-act="cab-up"]`);
+check('Raise to Camp starts it: the card says it is becoming a Camp', await until(async () => /Becoming a Camp: ready in/.test(await text(O, cardSel)), 20000), await text(O, cardSel) + ' ' + JSON.stringify(await state(O)));
+const upDoc = await until(async () => { const d = await frGet(`caForces/${frUid}/bas/${base.id}`); return d && d.fields.up ? d : null; }, 15000);
+const up = upDoc && upDoc.fields.up.mapValue.fields;
+check('on the base: to level 2, paid with a payment of its own, a quarter of 4 hours in the Reach', !!up && up.lv.integerValue === '2' && /^cb[A-Za-z0-9]{10}$/.test(up.pay.stringValue) && up.pay.stringValue !== base.pay
+  && Number(up.end.integerValue) - Number(up.at.integerValue) === 3600000, JSON.stringify(up || null).slice(0, 400));
+const after2 = await probe(O, 'stock');
+check('the page paid its price', Object.entries(UP).every(([r, x]) => before2[r] - after2[r] >= x - 2 && before2[r] - after2[r] <= x + 0.5), JSON.stringify({ before2, after2 }));
+check('set aside and let go once started', await until(() => O.evaluate(() => G.S.nation.cbe === undefined), 10000));
+const dueOf = async () => { const r = await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/${FR}/documents/caDue?pageSize=100`, { headers: OWNER }).then(r => r.json()); return (r.documents || []).find(d => d.fields.k && d.fields.k.stringValue === 'baseUp' && d.fields.x && d.fields.x.stringValue === base.id) || null; };
+const due = await dueOf();
+check('its due event waits for the end, in the Reach’s database alone', !!due && due.fields.at.integerValue === up.end.integerValue && due.fields.u.stringValue === frUid && due.fields.reg.stringValue === FR, JSON.stringify(due || null).slice(0, 300));
+check('and the base is still an Outpost', (await frGet('caLedger/' + frUid)).fields.lv.mapValue.fields.base.mapValue.fields[base.id].integerValue === '1');
+/* the hours pass: the upgrade's event and its end moved to now, the event first, as the page asks as soon as it sees the
+   end (a page that asks before the event is due asks again 30 seconds later) */
+const end = Date.now() - 1000;
+const patch = (path, mask, fields) => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/${FR}/documents/${path}?updateMask.fieldPaths=${mask}`, { method: 'PATCH', headers: OWNER, body: JSON.stringify({ fields }) }).then(r => r.status);
+check('time moved on: its end now', await patch(due.name.split('/documents/')[1], 'at', { at: { integerValue: String(end) } }) === 200
+  && await patch(`caForces/${frUid}/bas/${base.id}`, 'up.end', { up: { mapValue: { fields: { end: { integerValue: String(end) } } } } }) === 200);
+const lvOf = () => O.evaluate(id => (window.EDICTUM_PROBE.caBases.cabMine().find(b => b.id === id) || {}).lv, base.id);
+const raised = await until(async () => (await lvOf()) === 2, 60000);
+const askedRes = raised ? '' : await O.evaluate(() => window.claude.use('referee').then(a => a.caResolve()).then(r => JSON.stringify(r), e => 'refused: ' + ((e && e.message) || e)));
+check('the page asks the region’s resolver, which makes it a Camp', raised, JSON.stringify({ lv: await lvOf(), state: await state(O), asked: askedRes, run: await frGet('caRes/' + FR) }));
+check('the card says so, with what a Fort would cost', await until(async () => /Camp: 2 divisions, 6 building slots/.test(await text(O, cardSel)) && /Next, Fort/.test(await text(O, cardSel)), 10000), await text(O, cardSel));
+const done = await frGet(`caForces/${frUid}/bas/${base.id}`);
+check('the base: level 2, the upgrade in its history, none under way', done.fields.lv.integerValue === '2' && !done.fields.up && done.fields.ups.arrayValue.values.length === 1
+  && done.fields.ups.arrayValue.values[0].mapValue.fields.pay.stringValue === up.pay.stringValue, JSON.stringify(done.fields).slice(0, 400));
+const head2 = await frGet('caLedger/' + frUid);
+check('sealed in its ledger at level 2', head2.fields.lv.mapValue.fields.base.mapValue.fields[base.id].integerValue === '2' && head2.fields.n.integerValue === '2', JSON.stringify(head2.fields).slice(0, 300));
+const pub2 = await frGet('caPublic/' + frUid);
+check('its public summary says Camp’s level too', pub2.fields.bases.arrayValue.values.some(v => v.mapValue.fields.id.stringValue === base.id && v.mapValue.fields.lv.integerValue === '2'), JSON.stringify(pub2.fields).slice(0, 300));
+check('its due event is gone', !(await dueOf()));
+await O.locator(cardSel).scrollIntoViewIfNeeded();
+await O.screenshot({ path: OUT + '/ca-base-camp.png' });
 
 await finish();

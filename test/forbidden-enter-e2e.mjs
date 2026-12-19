@@ -321,7 +321,7 @@ check('to the test nation that is already there, not a new one', await until(asy
 /* the Citadel Ares numbers (#785; docs/ca-config.md): the Reach's page follows its part's numbers, and an admin changes
    them in the portal (Numbers › Citadel Ares numbers, a lazy page), which reaches the open page at once */
 const cfgOf = p => p.evaluate(() => { const C = window.EDICTUM_PROBE.caCfg; return { drill: C.caCfg('drill.minutes'), bases: C.caCfg('bases.popFor'), spread: C.caCfg('battle.spread'), v: C.caCfgV('ca1'), on: Object.keys(C.CACFG.off), reads: C.CACFG.reads, err: C.CACFG.err }; });
-check('in the Reach the page follows Citadel Ares 1’s numbers, with the defaults it was built with', await until(async () => { const c = await cfgOf(P); return c.on.join() === 'ca1' && c.reads >= 1 && c.drill === 10 && c.bases === undefined && !c.err; }, 20000), JSON.stringify(await cfgOf(P)));
+check('in the Reach the page follows Citadel Ares 1’s numbers, with the defaults it was built with', await until(async () => { const c = await cfgOf(P); return c.on.join() === 'ca1' && c.reads >= 1 && c.drill === 10 && JSON.stringify(c.bases) === '[10000000,25000000,50000000,100000000]' && !c.err; }, 20000), JSON.stringify(await cfgOf(P)));
 await goTo(O, 'admin-cacfg');
 check('Numbers › Citadel Ares numbers lists every number, the one players must not see marked so', await until(async () => !!(await O.$('tr[data-cfga-row="drill.minutes"]')) && !!(await O.$('tr[data-cfga-row="battle.spread"] .cfga-sec')), 20000), await text(O, 'main'));
 check('from a long-cached file of its own', await O.evaluate(() => [...document.scripts].some(s => /\/assets\/lazy-cacfg\.[0-9a-f]{10}\.js$/.test(s.src))));
@@ -339,7 +339,7 @@ await O.screenshot({ path: OUT + '/ca-config-portal.png', fullPage: true });
 /* back to the defaults, through the portal's own op, so the suite goes on as it was built */
 const vNow = await O.evaluate(() => { const m = /Version (\d+)/.exec(document.querySelector('#cfga-ver')?.textContent || ''); return m ? +m[1] : 0; });
 await O.evaluate(base => window.claude.use('admin').then(a => a.request({ op: 'caCfgSet', base, set: { 'drill.minutes': null, 'bases.popFor': null, 'battle.spread': null }, note: 'Back after the test' })), vNow);
-check('and back to the defaults, which the page hears too', await until(async () => { const c = await cfgOf(P); return c.drill === 10 && c.bases === undefined; }, 20000), JSON.stringify(await cfgOf(P)));
+check('and back to the defaults, which the page hears too', await until(async () => { const c = await cfgOf(P); return c.drill === 10 && JSON.stringify(c.bases) === '[10000000,25000000,50000000,100000000]'; }, 20000), JSON.stringify(await cfgOf(P)));
 check('where the admin’s grant waiting for it is taken at once, with a line in its record', await until(() => P.evaluate(() => (G.S.nation.log || []).some(l => l.k === 'frgift' && /5 gold bars/.test(l.a))), 25000));
 check('and a tester’s banner has no tester tools', !(await P.$('.fr-bar [data-act="frt-go"]')));
 await goTo(P, 'region');

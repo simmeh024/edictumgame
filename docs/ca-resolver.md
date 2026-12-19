@@ -50,6 +50,8 @@ waits for the next call, still in order.
   - It resolves the caller's region (`caRegionOf`): a Forbidden Reach test account's, or its nation's.
   - Answer: `{ok: true, n, runs, more}`, or `{ok: false, why: 'nation'}` for a caller with no nation.
   - It is paced: 20 at once, then one every 5 seconds.
+  - The page asks through the shim's referee client, `window.claude.use('referee')` › `caResolve()` (`src/shim.js`, added
+    with #798: the referee client has named methods, no `request`). A base's card asks once its upgrade's hours are up.
 - **The tick:** every five minutes in the real regions and every 75 seconds in the Forbidden Reach, it calls the
   same `resolveRegion` for each region with something due (#793, below).
 
@@ -103,8 +105,10 @@ The emulator runs no schedules, so the tests call `resTick` and `frTick` directl
 | `arrive` | a march arrives | 1d-01, 1d-04 (the battle at arrival) |
 | `siege` | a siege ends | 1d-08 |
 | `warn` | a warning (a march on its way) | 1d-02, 1d-03 |
+| `baseUp` | a military base's upgrade ends: the base gets its new level | #798, `BASE_UP_DUE` in `functions/ca-base-levels.js` (`docs/ca-bases.md` › Levels) |
 
-None has a handler yet, so `dueAdd` refuses each of them (`ca_due_kind`) until its feature comes. A handler is
+`baseUp` is the first with a handler. The others have none yet, so `dueAdd` refuses each of them (`ca_due_kind`) until
+its feature comes. A handler is
 `{n, load?(tx, ev, ctx), run(tx, ev, loaded, ctx)}`, added to `RES_KINDS`. A kind is added, never renamed, because its
 key is stored in every event.
 

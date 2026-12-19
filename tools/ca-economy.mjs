@@ -232,6 +232,24 @@ export function baseHours(P, nth, I) {
   return { ...worst, room: BASE_RES.every(r => at(r) <= I.cap) };
 }
 
+/* raising a military base a level (#798, idea 477): bases.up.<material>, a list for Camp, Fort, Garrison and Command
+   Base. Each is held to what the size likely to raise a base that far banks a day: at most UP_TARGETS' hours of its
+   income in its slowest material, and within its stockpile room. Gold bars from Fort on are not banked by the day, so
+   they are left out of the hours and shown against what the regions' mines dig (section 6) */
+export const UP_RES = Object.freeze(['timber', 'iron', 'goods']);
+export const UP_LEVELS = Object.freeze(['Camp', 'Fort', 'Garrison', 'Command Base']);
+export const UP_TARGETS = Object.freeze([{ band: 0, hours: 16 }, { band: 1, hours: 24 }, { band: 2, hours: 36 }, { band: 3, hours: 40 }]);
+export function upPrices(entries) {
+  const out = {}; let n = 0;
+  for (const r of [...UP_RES, 'gold']) { const v = val(entries, 'bases.up.' + r); if (Array.isArray(v)) { out[r] = v; n = Math.max(n, v.length); } }
+  return { ...out, hours: val(entries, 'bases.up.hours'), n };
+}
+export function upHours(P, i, I) {
+  let worst = { h: 0, r: '' };
+  for (const r of UP_RES) { const c = (P[r] || [])[i] || 0; if (!c) continue; const h = I.day[r] > 0 ? c / I.day[r] * 24 : Infinity; if (h > worst.h) worst = { h, r }; }
+  return { ...worst, room: UP_RES.every(r => ((P[r] || [])[i] || 0) <= I.cap) };
+}
+
 /* ── the sheet ── */
 const fmt = v => v == null ? '—' : v >= 1000 ? Math.round(v).toLocaleString('en-GB') : String(v < 1 ? r2(v) : r1(v));
 const hrs = h => h === Infinity ? 'never' : h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : `${r1(h)} h`;
@@ -370,11 +388,42 @@ export function sheet(F, entries, G) {
     L.push('');
   }
 
-  L.push(`## ${BP.n ? 8 : 7}. For the owner to review`, '',
+  const UP = upPrices(entries);
+  let sec = BP.n ? 8 : 7;
+  if (UP.n) {
+    const lv = (k, i) => { const v = val(entries, k); return Array.isArray(v) ? v[i] : null; };
+    L.push(`## ${sec}. Raising a military base`, '',
+      'From `functions/ca-config.json` (`bases.up.*`, `bases.level.*`, #798): what raising a base from one level to the next costs,',
+      'and what each level holds. Each price is held to some hours of what the size likely to raise a base that far banks a',
+      'day, in its slowest material, and to that size\'s stockpile room; the hours are the region\'s own (a quarter as long in',
+      'the Forbidden Reach). Gold bars come from Fort on, as tier III buildings take them, and are left out of the hours: they',
+      'are not banked by the day (section 6).', '');
+    row(['Level', 'Divisions', 'Building slots', ...UP_RES.map(r => r[0].toUpperCase() + r.slice(1)), 'Gold bars', 'Hours', 'Held to', 'Hours of its income', 'Fits its room']);
+    row(['---', '---:', '---:', ...UP_RES.map(() => '---:'), '---:', '---:', '---', '---:', '---']);
+    row(['Outpost (founded)', fmt(lv('bases.level.divisions', 0)), fmt(lv('bases.level.slots', 0)), ...UP_RES.map(() => '—'), '—', '—', '—', '—', '—']);
+    for (let i = 0; i < UP.n; i++) {
+      const T = UP_TARGETS[i], b = T && bands[T.band], h = b && b.I ? upHours(UP, i, b.I) : null;
+      row([UP_LEVELS[i] || `Level ${i + 2}`, fmt(lv('bases.level.divisions', i + 1)), fmt(lv('bases.level.slots', i + 1)), ...UP_RES.map(r => fmt((UP[r] || [])[i] || 0)),
+        fmt((UP.gold || [])[i] || 0), fmt((UP.hours || [])[i]), b ? b.name : '—', h ? `${hrs(h.h)} ${h.r}` : '—', h ? (h.room ? 'yes' : 'no') : '—']);
+    }
+    L.push('');
+    for (let i = 0; i < UP.n; i++) {
+      const T = UP_TARGETS[i], b = T && bands[T.band];
+      if (!b || !b.I) { L.push(`- ${ok(false)} ${UP_LEVELS[i]}: no figures for its size`); continue; }
+      const h = upHours(UP, i, b.I);
+      L.push(`- ${ok(h.h <= T.hours && h.room)} ${UP_LEVELS[i]}: at most ${T.hours} h of ${/^[AEIOU]/.test(b.name) ? 'an' : 'a'} ${b.name} nation's income and fits its room: ${hrs(h.h)} (${h.r || 'nothing'})${h.room ? '' : ', more than its room'}`);
+    }
+    const g = (UP.gold || []).reduce((a, x) => a + (x || 0), 0);
+    if (g) L.push(`- Gold: ${fmt(g)} bars take one base from Outpost to Command Base; today's mines dig about ${fmt(Object.values(F.regions).reduce((s, x) => s + x.mines.reduce((t, c, l) => t + c * G.GD_RATE * (1 + l), 0), 0))} bars a day in all.`);
+    L.push('');
+    sec++;
+  }
+  L.push(`## ${sec}. For the owner to review`, '',
     '- [ ] The five sizes and the income model are a fair picture of the game today.',
     '- [ ] The targets in section 5, and the first prices for tanks and small arms, tiers I–III.',
     '- [ ] Gold as the brake on tier III, and when the computer trader of idea 490 should come.',
-    ...(BP.n ? ['- [ ] The price of founding a military base in section 7, and its target of half a day.'] : []), '');
+    ...(BP.n ? ['- [ ] The price of founding a military base in section 7, and its target of half a day.'] : []),
+    ...(UP.n ? [`- [ ] Raising a base in section ${sec - 1}: the prices, their targets (16 to 40 h), the gold bars, the hours, and the building slots (an Outpost's 5, one more a level).`] : []), '');
   return L.join('\n');
 }
 
