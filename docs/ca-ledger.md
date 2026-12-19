@@ -26,10 +26,11 @@ Players cannot write it.
 | `phase` | `x`, `v` | a division's phase |
 | `course` | `x`, `v` | a course a division took |
 | `edict` | `x`, `v` | an edict's outcome |
+| `div` | `x`, `v`, `m` | a change to a division (`x` the division; `v` is `form`, `move` or `disband`; `m` the model moved), [docs/ca-divisions.md](ca-divisions.md) |
 
 - **Units** are counted per model and mark, never one entry per soldier. `c` is 1 to 1,000,000, and a mark is 1 to 999.
 - **Levels** (base, post, mine, charge): the head keeps the latest value of each.
-- **Records** (upgrade, phase, course, edict): they stay in the pages alone.
+- **Records** (upgrade, phase, course, edict, div): they stay in the pages alone.
 - **Names.** Models and subjects are short names: letters, digits, `-` and `_`, at most 40.
 - **New kinds.** A kind's key is stored in every entry of it, so a kind is added to `LEDGER_KINDS`, never renamed.
   Each feature that needs a kind of its own adds it in its own PR.
@@ -127,7 +128,9 @@ are unchanged. The features that seal entries register their own ops.
 **A nation's day, as the update is planned.** About 10 builds, drills and refits, 5 upgrades or base levels, and up to
 10 battles, each sealing both sides' losses in the resolver's own transaction. That comes to about **25 seals: about
 25 reads and 50 writes a day**, and about 5 KB of entries, so a page lasts a few weeks. A quiet nation seals nothing
-and costs nothing. Today nothing seals entries at all: each feature that does says so in its own PR.
+and costs nothing. Each feature that seals entries says so in its own doc: military bases and their levels
+([docs/ca-bases.md](ca-bases.md)), divisions ([docs/ca-divisions.md](ca-divisions.md)), and the Forbidden Reach's
+tester tools, which build tier I units for a test nation (`o: 'frTool'`).
 
 ## Tests
 

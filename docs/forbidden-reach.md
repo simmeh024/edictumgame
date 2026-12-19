@@ -1313,6 +1313,11 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
     told so.
   - **Reset:** the test nation is dissolved and the Ministry founds it again at once from the same particulars, as
     Settings › Dissolve nation does in the Reach (PR 7).
+  - **Units** (19 December 2026, #800): up to 500 each of the tier I models the blueprints have (`FR_UNIT_MODELS`:
+    bolt-action rifle squads and landships), Mk 1. The server seals them in the test nation's army ledger in the Reach
+    (`build` entries, `o: 'frTool'`) before it writes the grant, so they are there at once: they wait in the reserve of
+    the nation's first military base, ready to form divisions ([docs/ca-divisions.md](ca-divisions.md)). The game
+    marks the grant taken with a line in its record and changes nothing else.
   - An optional note goes in the audit log and in the tester's record.
 - **How a tool reaches the game.** The test nation's record is its own game's to save, so the server never writes
   it. A tool writes a grant: `frGrant/{test account}` `{g: [{id, k, …, t, by, why}]}` in the Reach's database, the last
@@ -1329,7 +1334,7 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
   admin's (the console's own check); the Reach's is a test account with the claim `fra` whose holder is still an admin.
   Every tool is written to the audit log (`adminAudit`, action `fr_tool`, with the tool, the way in, the holder and a
   line saying what was given).
-- **The hook for later grants.** A later part adds its own kind of grant (a design tier, units) as an entry of
+- **The hook for later grants.** A later part adds its own kind of grant (a design tier; units, #800, are the first) as an entry of
   `FR_TOOLS` on the server (what it takes, and its line in the audit log) and of `FRG_APPLY` in the game
   (`game/parts/js/2026-12-11-reach-tester-tools.js`: how it changes the record, or `null` while it cannot yet be
   applied), and, if the save permit would take it back, lets it in there as the research era is. A game that does not
