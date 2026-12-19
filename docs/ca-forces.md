@@ -97,6 +97,8 @@ The summary changes only when a base or a title does: a few writes per nation pe
 
 - founding a military base (`functions/ca-bases.js`, #797): the base's own document in `bas` and the summary, in the
   transaction that seals it in the ledger.
+- a base's buildings (`functions/ca-base-bld.js`, #799, `docs/ca-base-buildings.md`): the build under way (`bu`) and
+  what stands (`bb`), in the base's own document in `bas`. The summary does not show them.
 
 ## Tests
 

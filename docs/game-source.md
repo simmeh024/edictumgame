@@ -74,7 +74,9 @@ pages, 19 December, about 8.4 KB brotli out of game.js together after the staff 
 keeps the Diplomatic relations state and menu count, and the Doing column's report every player's tab sends).
 `game/lazy/cabattle.js` is the battle formula (#788),
 written from the referee's own `functions/ca-battle.js` by `node tools/ca-battle-lazy.mjs`: never edit it by hand
-(docs/ca-battle.md).
+(docs/ca-battle.md). `game/lazy/cabldcore.js` is the base buildings' rules (#799), written the same way from
+`functions/ca-bld-core.js` by `node tools/ca-bld-lazy.mjs`, and `game/lazy/cablds.js` their Cities page section
+(docs/ca-base-buildings.md).
 
 ```
 game/lazy/<name>.js                       the page's own code (a lowercase name, digits and single dashes)

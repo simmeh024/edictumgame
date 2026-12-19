@@ -192,6 +192,18 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `battle.terrain.planes` | Planes' strength on lowland, hills and mountains, and in forest, in that order | *set in the portal* | #788 |
 | `battle.terrain.tanks` | Tanks' strength on lowland, hills and mountains, and in forest, in that order | *set in the portal* | #788 |
 | `battle.tier.base` | A fresh model's base rating, tier I to X (a fully upgraded model must stay below the next tier's) | *set in the portal* | #788 |
+| `bb.army` | Army strength the nation's Staff HQ adds, level I to V | 2.5%, 3%, 3.5%, 4%, 5% | #799 |
+| `bb.cost.goods` | Goods for a base building at level I, II, III, IV and V | 10, 25, 50, 110, 220 goods | #799 |
+| `bb.cost.iron` | Iron for a base building at level I, II, III, IV and V | 40, 80, 160, 300, 520 iron | #799 |
+| `bb.cost.timber` | Timber for a base building at level I, II, III, IV and V | 60, 120, 240, 450, 800 timber | #799 |
+| `bb.fast` | Share sooner readiness comes back at a base with a Drill Ground, level I to V | 20%, 22%, 24%, 27%, 30% | #799 |
+| `bb.gold` | Gold bars for a base building at level I to V (gold from level III) | 0, 0, 1, 1, 2 gold bars | #799 |
+| `bb.hold` | Loads of fuel, and of ammunition, a Depot stores, level I to V | 100, 200, 350, 550, 800 loads | #799 |
+| `bb.hours` | Hours of the region's own time to build a base building's level I to V | 2, 3, 5, 8, 12 hours | #799 |
+| `bb.lines` | Production lines of a Motor Pool or an Armoury, level I to V | 1, 1, 2, 2, 3 lines | #799 |
+| `bb.room` | Soldiers the Barracks blocks of a base house, level I to V | 20,000, 40,000, 70,000, 110,000, 160,000 soldiers | #799 |
+| `bb.save` | Share fewer dead in battle for divisions of a base with a Field Hospital, level I to V | 20%, 22%, 24%, 27%, 30% | #799 |
+| `bb.xp` | Share more experience from drills at a base with a Training Range, level I to V | 10%, 15%, 20%, 25%, 30% | #799 |
 | `drill.minutes` | How long a drill takes | 10 minutes | #805 |
 | `guard.share` | The Home Guard's strength, as a share of a nation's army by today's formula, worked out live | 50% | #829 |
 | `muster.divisions` | Muster Day: divisions the units are dealt out between (each nation gets at least one unit for each) | 2 divisions | #807 |

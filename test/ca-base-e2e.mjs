@@ -11,7 +11,11 @@
 //   - raised a level (#798): the card shows the Outpost's level and slots and what a Camp costs; Raise to Camp sets the
 //     price aside, the server starts it (a quarter of the hours in the Reach) with its due event, and once the hours are
 //     up (the test moves its end to now) the page asks the region's resolver, which makes it a Camp: the card, the
-//     base, its ledger and its public summary say so.
+//     base, its ledger and its public summary say so;
+//   - the base's own buildings (#799): the Cities page's Base buildings section shows the Camp's six slots and offers the
+//     Motor Pool free, as the base's first factory; Build Motor Pool starts it with no payment (a quarter of the hours),
+//     and once its end is moved to now the page asks the resolver, which puts Motor Pool I in the base and seals it in
+//     the ledger, in the Reach's database alone; then the Armoury, a second factory, is paid: set aside and let go.
 // That nothing of it shows in a real region while ca1 is off is the suite ca-dark's; the rules for each hex are
 // test/ca-bases.test.mjs's, the server's transaction test/ca-bases-store.test.mjs's.
 //   npm run test:ca-base
@@ -226,5 +230,45 @@ check('its public summary says Camp’s level too', pub2.fields.bases.arrayValue
 check('its due event is gone', !(await dueOf()));
 await O.locator(cardSel).scrollIntoViewIfNeeded();
 await O.screenshot({ path: OUT + '/ca-base-camp.png' });
+
+/* ── 8. the base's own buildings (#799): a Motor Pool, the base's first factory, free; then a paid one ── */
+const bldSel = `#cbb-sec .cbb-base[data-id="${base.id}"]`, bldState = () => O.evaluate(id => { const b = window.EDICTUM_PROBE.caBases.cabMine().find(x => x.id === id) || {}; return { bb: b.bb || null, bu: b.bu || null }; }, base.id);
+await goTo(O, 'cities');
+check('the Cities page has a Base buildings section, marked as Citadel Ares 1’s', await until(async () => !!(await O.$('#cbb-sec[data-ca="ca1"]')), 20000), (await text(O, 'main')).slice(-400));
+check('the Camp’s six slots, none taken, and the Motor Pool free', await until(async () => /0 of 6 building slots taken/.test(await text(O, bldSel)) && /Free, the base’s first factory; 2 hours/.test(await text(O, bldSel)), 15000), await text(O, bldSel));
+const stock8 = await probe(O, 'stock');
+await O.click(`${bldSel} [data-cbb="go"][data-k="motor"]`);
+check('Build Motor Pool starts it: the section says it is being built', await until(async () => /Building Motor Pool I: ready in/.test(await text(O, bldSel)), 20000), await text(O, bldSel) + ' ' + JSON.stringify(await O.evaluate(() => window.EDICTUM_PROBE.caBld.CBB)));
+const buDoc = await until(async () => { const d = await frGet(`caForces/${frUid}/bas/${base.id}`); return d && d.fields.bu ? d : null; }, 15000);
+const bu = buDoc && buDoc.fields.bu.mapValue.fields;
+check('on the base: a Motor Pool I, free, a quarter of 2 hours in the Reach', !!bu && bu.k.stringValue === 'motor' && bu.lv.integerValue === '1' && bu.free.booleanValue === true && !bu.pay
+  && Number(bu.end.integerValue) - Number(bu.at.integerValue) === 1800000, JSON.stringify(bu || null).slice(0, 400));
+const stock8b = await probe(O, 'stock');
+check('nothing paid for it', ['timber', 'iron', 'goods'].every(r => stock8b[r] >= stock8[r] - 1), JSON.stringify({ stock8, stock8b }));
+const bldDue = async () => { const r = await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/${FR}/documents/caDue?pageSize=100`, { headers: OWNER }).then(r => r.json()); return (r.documents || []).find(d => d.fields.k && d.fields.k.stringValue === 'bldUp' && d.fields.x && d.fields.x.stringValue === base.id) || null; };
+const due8 = await bldDue();
+check('its due event waits for the end, in the Reach’s database alone', !!due8 && due8.fields.at.integerValue === bu.end.integerValue && due8.fields.d.mapValue.fields.k.stringValue === 'motor', JSON.stringify(due8 || null).slice(0, 300));
+const end8 = Date.now() - 1000;
+check('time moved on: its end now', await patch(due8.name.split('/documents/')[1], 'at', { at: { integerValue: String(end8) } }) === 200
+  && await patch(`caForces/${frUid}/bas/${base.id}`, 'bu.end', { bu: { mapValue: { fields: { end: { integerValue: String(end8) } } } } }) === 200);
+const built = await until(async () => { const s = await bldState(); return !!(s.bb && s.bb.motor && s.bb.motor.lv === 1 && !s.bu); }, 75000);
+check('the page asks the region’s resolver, which finishes it', built, JSON.stringify({ s: await bldState(), run: await frGet('caRes/' + FR) }).slice(0, 500));
+check('the section shows the Motor Pool I and what it does', await until(async () => /Motor Pool\s*I\b/.test(await text(O, bldSel)) && /1 production line for tanks/.test(await text(O, bldSel)) && /1 of 6 building slots taken/.test(await text(O, bldSel)), 10000), await text(O, bldSel));
+const head3 = await frGet('caLedger/' + frUid), lvs = head3.fields.lv.mapValue.fields;
+check('sealed in its ledger: the Motor Pool at level 1', lvs.bld && lvs.bld.mapValue.fields[base.id + '_motor'].integerValue === '1' && head3.fields.n.integerValue === '3', JSON.stringify(head3.fields).slice(0, 400));
+check('its due event is gone', !(await bldDue()));
+check('nothing of it in the real world’s database', !(await realGet(`caForces/${frUid}/bas/${base.id}`)) && !(await realGet('caLedger/' + frUid)));
+/* a paid one: the price set aside first and let go once started (the Armoury, now a second factory) */
+await grant();
+await goTo(O, 'cities');
+check('the Armoury is paid: level I’s price', await until(async () => /Build Armoury\s*60 timber, 40 iron, 10 goods; 2 hours/i.test(await text(O, bldSel)), 15000), await text(O, bldSel));
+await until(async () => !!(await O.$(`${bldSel} [data-cbb="go"][data-k="armoury"]:not([disabled])`)), 15000);
+await O.click(`${bldSel} [data-cbb="go"][data-k="armoury"]`);
+check('Build Armoury starts it', await until(async () => /Building Armoury I: ready in/.test(await text(O, bldSel)), 20000), await text(O, bldSel));
+const buDoc2 = await until(async () => { const d = await frGet(`caForces/${frUid}/bas/${base.id}`); return d && d.fields.bu && d.fields.bu.mapValue.fields.k.stringValue === 'armoury' ? d : null; }, 15000);
+const bu2 = buDoc2 && buDoc2.fields.bu.mapValue.fields;
+check('paid with a payment of its own, set aside and let go', !!bu2 && /^cb[A-Za-z0-9]{10}$/.test(bu2.pay.stringValue) && bu2.pay.stringValue !== up.pay.stringValue && await until(() => O.evaluate(() => G.S.nation.cbe === undefined), 10000), JSON.stringify(bu2 || null).slice(0, 300));
+await O.locator(bldSel).scrollIntoViewIfNeeded();
+await O.screenshot({ path: OUT + '/ca-base-buildings.png' });
 
 await finish();

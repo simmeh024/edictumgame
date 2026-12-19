@@ -19,6 +19,7 @@ Players cannot write it.
 | `disband` | `m`, `mk`, `c` | disbanded |
 | `refit` | `m`, `mk`, `to`, `c` | `c` units refitted from mark `mk` to mark `to` |
 | `base` | `x`, `v` | a base's level (`x` the base, `v` its level; 0 when it is gone) |
+| `bld` | `x`, `v` | a base building's level (`x` is `<base id>_<key>`, `v` its level; #799, `docs/ca-base-buildings.md`) |
 | `post` | `x`, `v` | a post's level on a hex |
 | `mine` | `x`, `v` | the mines on a hex (0 when cleared) |
 | `charge` | `x`, `v` | the charges on a hex |
@@ -28,7 +29,7 @@ Players cannot write it.
 | `edict` | `x`, `v` | an edict's outcome |
 
 - **Units** are counted per model and mark, never one entry per soldier. `c` is 1 to 1,000,000, and a mark is 1 to 999.
-- **Levels** (base, post, mine, charge): the head keeps the latest value of each.
+- **Levels** (base, bld, post, mine, charge): the head keeps the latest value of each.
 - **Records** (upgrade, phase, course, edict): they stay in the pages alone.
 - **Names.** Models and subjects are short names: letters, digits, `-` and `_`, at most 40.
 - **New kinds.** A kind's key is stored in every entry of it, so a kind is added to `LEDGER_KINDS`, never renamed.

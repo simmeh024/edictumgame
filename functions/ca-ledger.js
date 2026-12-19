@@ -61,6 +61,7 @@ export const LEDGER_KINDS = Object.freeze({
   disband: Object.freeze({ type: 'unit', ctr: 'd', n: 'disbanded' }),
   refit: Object.freeze({ type: 'refit', n: 'refitted' }),
   base: Object.freeze({ type: 'level', n: 'base level' }),
+  bld: Object.freeze({ type: 'level', n: 'base building level' }),
   post: Object.freeze({ type: 'level', n: 'post level' }),
   mine: Object.freeze({ type: 'level', n: 'minefield' }),
   charge: Object.freeze({ type: 'level', n: 'charge' }),

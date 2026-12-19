@@ -48,8 +48,9 @@ function cabName(k,w){return Object.prototype.hasOwnProperty.call(CAB_KINDS,k)&&
 function cabMine(){return Array.isArray(CAB.mine)?CAB.mine:[];}
 /* the bases that count against the limit and the price's number: all but the one Muster Day gave (#807 marks it mu) */
 function cabCounted(){return cabMine().filter(b=>b&&b.mu!==true).length;}
-/* every payment a base took: its founding's and each upgrade's (the server's basePays) */
-function cabPays(b){const out=[];if(b&&typeof b.pay==='string')out.push(b.pay);if(b&&b.up&&typeof b.up.pay==='string')out.push(b.up.pay);for(const u of b&&Array.isArray(b.ups)?b.ups:[])if(u&&typeof u.pay==='string')out.push(u.pay);return out;}
+/* every payment a base took: its founding's, each upgrade's and its buildings' (the server's basePays; #799) */
+function cabPays(b){const out=[];if(b&&typeof b.pay==='string')out.push(b.pay);if(b&&b.up&&typeof b.up.pay==='string')out.push(b.up.pay);for(const u of b&&Array.isArray(b.ups)?b.ups:[])if(u&&typeof u.pay==='string')out.push(u.pay);
+  for(const x of Object.values(b&&b.bb||{}))if(x&&x.lv>=1&&x.lv<=5)for(const y of Array.isArray(x.pays)?x.pays:[])if(typeof y==='string')out.push(y);if(b&&b.bu&&typeof b.bu.pay==='string')out.push(b.bu.pay);return out;}
 /* every base of the region, once: {id, hex, lv, nm, uid, mine} (this nation's from its own documents) */
 function cabAll(){
   const me=myId(),out=cabMine().map(b=>({id:b.id,hex:b.c,lv:b.lv||1,nm:b.nm||'',uid:me,mine:true}));
@@ -369,15 +370,16 @@ async function cabUp(id){
   if(S.view==='map'){try{updateMapPanel();}catch(e){render();}}else render();
   toast(`${b.nm} is being raised to a ${CAB_LV[to]}.`);
 }
-/* an upgrade whose hours are up is the region's resolver's to end (functions/ca-base-levels.js): its tick finds it within
-   minutes, and the page asks at once (op caResolve), for each base once every 30 seconds at most. A timer waits for the
-   next one due; the bases read bring the new level */
+/* an upgrade or a building (#799) whose hours are up is the region's resolver's to end (functions/ca-base-levels.js,
+   functions/ca-base-bld.js): its tick finds it within minutes, and the page asks at once (op caResolve), for each base
+   once every 30 seconds at most (one asked within them is asked again when they are over). A timer waits for the next
+   one due; the bases read bring the new level */
 const cabAsked=new Map();let cabDueT=0;
 function cabDue(){
   clearTimeout(cabDueT);if(!caHere('ca1')||!Array.isArray(CAB.mine))return;
   const now=Date.now();let soon=Infinity,ask=false;
-  for(const b of CAB.mine){const u=b&&b.up;if(!u||!(u.end>0))continue;
-    if(u.end<=now){if(!((cabAsked.get(b.id)||0)>now)){cabAsked.set(b.id,now+30000);ask=true;}}else soon=Math.min(soon,u.end);}
+  for(const b of CAB.mine)for(const u of [b&&b.up,b&&b.bu]){if(!u||!(u.end>0))continue;
+    if(u.end<=now){const a=cabAsked.get(b.id)||0;if(a>now)soon=Math.min(soon,a);else{cabAsked.set(b.id,now+30000);ask=true;}}else soon=Math.min(soon,u.end);}
   if(ask)window.claude.use('referee').then(a=>a&&a.caResolve&&a.caResolve()).catch(()=>{});
   const wait=(soon<Infinity?soon:now+30000)-now;
   if(soon<Infinity||ask)cabDueT=setTimeout(()=>{try{cabDue();if(S.view==='map')updateMapPanel();else if(S.view==='cities')render();}catch(e){}},Math.min(Math.max(1000,wait+1500),6*3600000));
