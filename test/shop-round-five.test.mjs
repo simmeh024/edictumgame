@@ -150,7 +150,7 @@ test('22: the funnel: once a day per player and step, counted with the checkouts
   assert.ok(rules.includes('match /shopFunnel/{day} { allow read, write: if false; }'));
   assert.ok(admin.includes('out.funnel = funnelSummary('));
   for(const s of ["if(SHOP.cfg.on)shopSeen('view');","shopSeen('drawer',p);","shopSeen('spot',p);"])assert.ok(game.includes(s),s);
-  assert.ok(game.includes('${d.funnel?shFunnel(d.funnel):\'\'}'));
+  assert.ok(read('../game/lazy/shopstats.js').includes('${d.funnel?shFunnel(d.funnel):\'\'}'),'the admin page draws it (a lazy page since 19 Dec 2026)');
   const now=Date.parse('2026-12-04T12:00:00Z'),H=3600000;
   const f=funnelSummary({days:[{d:'2026-12-03',view:10,drawer:4,drawerP:{orpack:3,cbpack:1},spot:1,spotP:{orpack:1}},{d:'2026-10-01',view:99}],
     cks:[{id:'txn_a',uid:'u1',product:'orpack',at:now-24*H},{id:'txn_b',uid:'u2',product:'basket',products:['orpack','cbpack'],at:now-2*H},{id:'txn_c',uid:'u3',product:'cbpack',at:now-60000},
