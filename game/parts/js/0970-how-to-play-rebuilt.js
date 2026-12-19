@@ -547,14 +547,29 @@ function wrNorm(id,d){
   if(x.st==='fell'&&typeof d.ni==='string'&&d.ni){x.ni=d.ni.slice(0,16);x.nn=String(d.nn||'').slice(0,40);x.ci=String(d.ci||'').slice(0,16);x.cb=Array.isArray(d.cb)?d.cb.filter(k=>typeof k==='string').slice(0,25):[];}
   return x;
 }
+/* The region's falls kept in this browser (19 Dec 2026). A fall is never undone, so the list last read from the server
+   stands for its region from the start, before the sieges are in: territory() no longer draws a fallen nation standing,
+   with claims that cancel other nations' own (land credits briefly read 105 where Eternia had 18). The listener's first
+   answer replaces it whole. Without a monument (m), which the fallen nation's record gives while it stands (monInfo). */
+const WR_FALLS_LS='edictum.falls.';
+function wrKept(reg){
+  const m=new Map();try{const L=JSON.parse(localStorage.getItem(WR_FALLS_LS+reg+LS_SUF)||'[]');
+    for(const d of Array.isArray(L)?L:[]){const x=d&&d.st==='fell'&&typeof d.id==='string'?wrNorm(d.id,d):null;if(x&&x.ft>0)m.set(x.id,x);}}catch(e){}
+  return m;
+}
+function wrKeep(reg,m){
+  try{const L=[...m.values()].filter(x=>x.st==='fell'&&x.ft>0).sort((a,b)=>a.ft-b.ft).slice(-300).map(x=>{const o={...x};delete o.m;return o;}),k=WR_FALLS_LS+reg+LS_SUF,s=JSON.stringify(L);
+    if(localStorage.getItem(k)!==s)localStorage.setItem(k,s);}catch(e){}
+}
 function wrConnect(){if(hmQuiet())return;
   if(!S.db||S.mode!=='world'&&!(OBS&&S.obsOn))return;
   const reg=REG.id;if(WR.reg===reg&&WR.unsub)return;
   if(WR.unsub)try{WR.unsub();}catch(e){}
+  if(WR.reg!==reg){WR.docs=wrKept(reg);WR.rev++;}
   WR.reg=reg;WR.ready=false;WR.live=false;WR.at=0;
   try{WR.unsub=S.db.collection('sieges').where('reg','==',reg).as('war.sieges').onSnapshot(qs=>{
     const m=new Map();for(const d of qs.docs){try{const x=wrNorm(d.id,d.data()||{});if(x)m.set(d.id,x);}catch(e){}}
-    WR.docs=m;WR.rev++;WR.ready=true;WR.err='';if(!WR.at)WR.at=Date.now();if(!(qs.metadata&&qs.metadata.fromCache))WR.live=true;
+    WR.docs=m;WR.rev++;WR.ready=true;WR.err='';if(!WR.at)WR.at=Date.now();if(!(qs.metadata&&qs.metadata.fromCache)){WR.live=true;wrKeep(reg,m);}
     /* a capital moved: the records as every page reads them, and this nation's own (the capital moves, below) */
     try{wrWorldSync();wrMoveSync();}catch(e){console.warn('capital moves',e);}
     try{if(S.view==='map'){updateMapPanel();redrawMaps();}else if(!alTyping())quietRender();}catch(e){}
