@@ -43,6 +43,7 @@
     "test:unlock-links": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/unlock-links-e2e.mjs\"",
     "test:edict-inbox": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/edict-inbox-e2e.mjs\"",
     "test:mission-control": "python3 build.py && node test/mission-control.mjs",
+    "test:moon-build-phone": "python3 build.py && node test/moon-build-phone.mjs",
     "test:poster": "python3 build.py && node test/poster.mjs",
     "test:income-forecast": "python3 build.py && node test/income-forecast.mjs",
     "test:cut-off-land": "python3 build.py && node test/cut-off-land-page.mjs",
