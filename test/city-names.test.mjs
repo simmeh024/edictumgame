@@ -173,3 +173,11 @@ test('the game hands the generator the nation, its family and type of state, the
   assert.deepEqual([...a.taken].sort(), ['grimstad', 'lundhavn', 'skerrvik']);
   assert.equal(G.ctnArgs(5).high, false);
 });
+
+test('the game hands the tests its probe once: a part adds its own as a property, never by calling it', () => {
+  /* the browser suites' hook (test/lib.mjs) sets window.G to what EDICTUM_PROBE is called with, so a second call would
+     put a part's object in place of the game's, and every suite would stop at its first step (19 Dec 2026, CTN) */
+  const src = gameSource(), calls = src.match(/window\.EDICTUM_PROBE\(/g) || [];
+  assert.equal(calls.length, 1, 'one call, the game’s own (0790)');
+  assert.match(src, /window\.EDICTUM_PROBE\.CTN=\(\)=>\(\{cityNameIdea,ctnArgs,ctnStale,ctnTaken\}\)/);
+});

@@ -49,7 +49,7 @@ const go = async v => { await page.evaluate(v => { location.hash = '#' + v; }, v
 const val = sel => page.evaluate(sel => document.querySelector(sel)?.value ?? null, sel);
 const state = () => page.evaluate(() => { const G = window.__game; return { name: G.S.cityName, old: G.S.ctnOld, k: G.S.ctnK | 0, site: G.S.citySite, mod: !!(window.EdictumLazy && window.EdictumLazy.citynames) }; });
 /* what the file itself draws for the page's own arguments: the name the form should show */
-const fromFile = c => page.evaluate(c => window.__game.CTN().cityNameIdea(c), c);
+const fromFile = c => page.evaluate(c => window.EDICTUM_PROBE.CTN().cityNameIdea(c), c);
 const NORSE = /(by|heim|dal|stad|berg|rud|mark|land|voll|aker|set|lia|vang|mo|bo|vik|sund|havn|nes|strand|fjord|holm|vag|oy|sjo|fjell|tind|li|haug)( Regis)?$/;
 
 try {
@@ -102,7 +102,7 @@ try {
   const nor = [await val('#city-name')];
   for (let i = 0; i < 14; i++) { await page.click('#city-form [data-act="ct-suggest"]'); await sleep(100); nor.push(await val('#city-name')); }
   check('a nation speaking Norwegian gets Norse names', nor.every(s => NORSE.test(s)), JSON.stringify(nor));
-  const args = await page.evaluate(c => { const a = window.__game.CTN().ctnArgs(c); return { fam: a.fam, gov: a.gov, pt: a.pt, n: a.taken.size }; }, s2.site);
+  const args = await page.evaluate(c => { const a = window.EDICTUM_PROBE.CTN().ctnArgs(c); return { fam: a.fam, gov: a.gov, pt: a.pt, n: a.taken.size }; }, s2.site);
   check('the generator is told the family, the type of state and the names already taken', args.fam === 'nor' && args.gov === 'crn' && args.pt === 'Kingdom' && args.n >= 1, JSON.stringify(args));
   await page.locator('#city-form').screenshot({ path: path.join(OUT, 'city-names-form.png') });
 
@@ -112,7 +112,7 @@ try {
   await until(() => page.evaluate(c => (window.__game.S.nation.cities || []).some(x => x.c === c), site));
   await sleep(300);
   check('the city is founded under the suggested name', await page.evaluate(([c, nm]) => (window.__game.S.nation.cities || []).some(x => x.c === c && x.nm === nm), [site, chosen]), chosen);
-  check('and that name is now taken for the next suggestions', await page.evaluate(nm => window.__game.CTN().ctnTaken().has(nm.toLowerCase()), chosen));
+  check('and that name is now taken for the next suggestions', await page.evaluate(nm => window.EDICTUM_PROBE.CTN().ctnTaken().has(nm.toLowerCase()), chosen));
 
   /* ── the map panel: a free hex offers a name and Suggest ── */
   const other = await page.evaluate(() => { const X = window.__game.CSITE(), T = X.territory(); return X.citySites(T)[0]; });

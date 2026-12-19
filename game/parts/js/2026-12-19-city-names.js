@@ -36,4 +36,5 @@ document.addEventListener('click',e=>{
   if(el.closest('#map-panel')&&typeof updateMapPanel==='function')updateMapPanel();else render();
   if(id)document.querySelector(`#${id} [data-act="ct-suggest"]`)?.focus({preventScroll:true});
 });
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE({CTN:()=>({cityNameIdea,ctnArgs,ctnStale,ctnTaken})});}catch(e){}
+/* a property of the probe, as every part's is: calling EDICTUM_PROBE would hand the tests this object in place of the game's */
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CTN=()=>({cityNameIdea,ctnArgs,ctnStale,ctnTaken});}catch(e){}
