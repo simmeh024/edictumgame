@@ -600,7 +600,8 @@ function nextEntry(m){
   const at=m.issueClock,due=(m.chain||[]).filter(c=>c.at<=at).sort((a,b)=>a.at-b.at);
   for(const c of due){
     m.chain=m.chain.filter(x=>x!==c);
-    const is=ISSUE_BY_ID[c.id];if(!is||m.inbox.some(x=>x.id===c.id)||!safeReq(is,m))continue;
+    /* a follow-up comes up only where its edict may (regionIssueOk: an edict of the update only where its part and lever are on) */
+    const is=ISSUE_BY_ID[c.id];if(!is||m.inbox.some(x=>x.id===c.id)||!regionIssueOk(is)||!safeReq(is,m))continue;
     const e={id:c.id,at,ch:1};if(c.nb){e.nb=c.nb;e.nbn=c.nbn||'';}if(c.si!=null)e.si=c.si;const prior=edictPriorNorm(c.prior);if(prior)e.prior=prior;return e;
   }
   const id=pickIssue(m),e={id,at},is=ISSUE_BY_ID[id];
@@ -615,7 +616,8 @@ function incomingShared(n){
   for(const id of Object.keys(S.world)){
     if(id===S.uid)continue;const d=S.world[id];if(!d||!Array.isArray(d.sent))continue;
     for(const e of d.sent){
-      if(e.to!==me||!(e.t>(n.founded||0))||!ISSUE_BY_ID[e.id])continue;
+      /* the sender's list is their page's to write: an edict that may not come up here is not taken from it */
+      if(e.to!==me||!(e.t>(n.founded||0))||!ISSUE_BY_ID[e.id]||!regionIssueOk(ISSUE_BY_ID[e.id]))continue;
       const k=id+':'+e.t;if(done.has(k)||n.inbox.some(x=>x.sh===k))continue;
       out.push({id:e.id,at:e.t,nb:id,nbn:d.name,sh:k});
     }

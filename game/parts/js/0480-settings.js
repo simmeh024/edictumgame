@@ -143,7 +143,7 @@ function settingsView(){
   const theme=themePref();
   let cuNm=n.currency;try{cuNm=cuOf(n).nm||cuNm;}catch(e){}
   const tn=sgTopicsN(n);
-  const topicRows=ISSUE_TOPICS.map(([k,l])=>{const cur=(n.topics||{})[k]||0,cnt=ISSUES.filter(i=>i.c===k).length;
+  const topicRows=ISSUE_TOPICS.map(([k,l])=>{const cur=(n.topics||{})[k]||0,cnt=ISSUES.filter(i=>i.c===k&&(!i.ca||caIssueOn(i))).length;
     return `<div class="topic-row"><span class="topic-n" id="tp-${k}">${l}<span class="topic-c">${cnt} edicts</span></span><div class="seg" role="group" aria-labelledby="tp-${k}">${[[-1,'Fewer'],[0,'Normal'],[1,'More']].map(([v,l2])=>`<button type="button" class="seg-b${cur===v?' on':''}" data-act="topic" data-k="${k}" data-v="${v}" aria-pressed="${cur===v}">${l2}</button>`).join('')}</div></div>`;}).join('');
   const rail=`<div class="sg-rail" role="tablist" aria-label="Settings">${SG_TABS.map(([k,l])=>`<button type="button" role="tab" id="sg-tab-${k}" class="sg-tab${k===t?' on':''}${k==='nation'&&dirty?' dirty':''}" data-act="sg-tab" data-v="${k}" aria-selected="${k===t}" aria-controls="sg-p-${k}" tabindex="${k===t?0:-1}"><span class="sg-tl">${l}</span><span class="sg-ts" data-sg-sub="${k}">${esc(sgTabSub(k,n))}</span></button>`).join('')}</div>`;
   const pane=(k,body)=>`<div class="sg-pane" id="sg-p-${k}" data-sg="${k}" role="tabpanel" aria-labelledby="sg-tab-${k}">${body}</div>`;

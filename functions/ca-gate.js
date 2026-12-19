@@ -15,7 +15,8 @@
      - a callable op of the update goes into CA_OPS under its part. The callables (civic, accounts, adminConsole and the
        referee) call caGateOp before they dispatch, which refuses it (ca_off) outside the Forbidden Reach while the part
        is off. An op that is not registered costs nothing here: no read at all.
-     - a field the update adds to a nation's record goes into CA_FIELDS under its part.
+     - a field the update adds to a nation's record goes into CA_FIELDS under its part. A save keeps it as the saved
+       record had it wherever the part is off (caHold, below): it reaches a real region's record only once the switch is on.
      - a scheduled job, or any code that has the region at hand, asks caOn(reg, part, await caParts(db)).
 
    The levers (#794): beside the part switches, one switch per feature group (casus belli, campaigns, the market and aid,
@@ -71,8 +72,10 @@ const each = f => Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k =
    (functions/ca-bases.js, #797) */
 const OPS_OF = { ca1: ['caResolve', 'caBase'] };
 export const CA_OPS = each(k => OPS_OF[k] || []);
-/* the fields by part: the price set aside for a military base's founding (n.cbe, #797) */
-const FIELDS_OF = { ca1: ['cbe'] };
+/* the fields by part: the price set aside for a military base's founding (n.cbe, #797), and Doctrina Imperii's (#960,
+   docs/doctrina-gate.md), all in the shared half of the record. R1, the identity layer: gv, the settled government; ih, the institutions' history; inm, the institution names the player built.
+   R2: dc, the doctrine; dct, the days held per doctrine */
+const FIELDS_OF = { ca1: ['cbe'], di1: ['gv', 'ih', 'inm'], di2: ['dc', 'dct'] };
 export const CA_FIELDS = each(k => FIELDS_OF[k] || []);
 
 /* the feature groups, one lever each (#794): its name, the parts its features ship in, and the callable ops it adds (each
@@ -85,6 +88,10 @@ export const CA_GROUPS = Object.freeze({
   spy: Object.freeze({ n: 'Spies, leaks and bombing', parts: Object.freeze(['ca3', 'ca2']), ops: Object.freeze([]) }),
   dmg: Object.freeze({ n: 'Demolitions, floods and mines', parts: Object.freeze(['ca6']), ops: Object.freeze([]) }),
   fake: Object.freeze({ n: 'Forgery and interception', parts: Object.freeze(['ca3']), ops: Object.freeze([]) }),
+  /* Doctrina Imperii's two (#960): the identity layer, which goes live with the update (di1), and doctrines and
+     modifiers, which go live with their own part (di2) */
+  gov: Object.freeze({ n: 'Doctrina: names, the settled government and its edicts', parts: Object.freeze(['di1']), ops: Object.freeze([]) }),
+  doc: Object.freeze({ n: 'Doctrina: doctrines and modifiers', parts: Object.freeze(['di2']), ops: Object.freeze([]) }),
 });
 /* a lever's three states: on (no key in the document), on in the Forbidden Reach alone, off everywhere */
 export const CA_LV_STATES = Object.freeze(['on', 'reach', 'off']);
@@ -119,6 +126,14 @@ export const caGroupOf = op => OP_GROUP.get(op) || '';
 const OP_PAX = new Map(Object.entries(PAX_SW).flatMap(([s, x]) => x.ops.map(op => [op, s])));
 export const caPaxOf = op => OP_PAX.get(op) || '';
 
+/* the part a record's field belongs to, or '' for every field that is not part of the update */
+const FIELD_PART = new Map(Object.entries(CA_FIELDS).flatMap(([part, f]) => f.map(k => [k, part])));
+export const caFieldPart = k => FIELD_PART.get(k) || '';
+/* the lever a part's fields answer to besides their part (Doctrina's two, #960): gov for the identity layer's, doc for the
+   doctrines'. A field of a part with no lever here answers to its part alone */
+const FIELD_LV = Object.freeze({ di1: 'gov', di2: 'doc' });
+export const caFieldLever = k => FIELD_LV[FIELD_PART.get(k)] || '';
+
 /* the switches from the document's data: only parts.<key> === true is on, anything else is off */
 export function caPartsOf(data) {
   const p = data && typeof data === 'object' && data.parts && typeof data.parts === 'object' && !Array.isArray(data.parts) ? data.parts : null;
@@ -129,6 +144,15 @@ export function caPartsOf(data) {
 export function caOn(reg, part, parts) {
   if (!has(CA_PARTS, part)) return false;
   return reg === CA_REG || (!!parts && typeof parts === 'object' && has(parts, part) && parts[part] === true);
+}
+/* when each part went live in the real regions: since.<key>, which the go-live switch writes with the part's switch
+   (functions/ca-golive.js); 0 for a part with no time. The game's caSinceOf answers the same */
+export function caSinceOf(data) {
+  const s = data && typeof data === 'object' && data.since && typeof data.since === 'object' && !Array.isArray(data.since) ? data.since : null;
+  return Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k => {
+    const t = s && has(s, k) ? s[k] : 0;
+    return [k, typeof t === 'number' && Number.isFinite(t) && t > 0 ? t : 0];
+  })));
 }
 /* the levers from the document's data: 'reach' and 'off' as written, anything else (no key) on */
 export function caLvOf(data) {
@@ -168,10 +192,12 @@ let kept = null;
 async function switches(db, now) {
   if (kept && now - kept.at < TTL) return kept;
   const s = await (dbName(db) === DEFAULT_DB ? db : defaultDb()).doc(CA_DOC).get(), d = s.exists ? s.data() : null;
-  kept = { at: now, parts: caPartsOf(d), lv: caLvOf(d), pax: paxOf(d) };
+  kept = { at: now, parts: caPartsOf(d), lv: caLvOf(d), pax: paxOf(d), since: caSinceOf(d) };
   return kept;
 }
 export async function caParts(db, now = Date.now()) { return (await switches(db, now)).parts; }
+/* when each part went live, from the same read of the same document */
+export async function caSince(db, now = Date.now()) { return (await switches(db, now)).since; }
 /* the levers, from the same read of the same document as the switches (default's, whoever calls: the Reach's copy is
    for its pages) */
 export async function caLevers(db, now = Date.now()) { return (await switches(db, now)).lv; }
@@ -198,6 +224,38 @@ export async function paxGate(db, reg, sw, part) {
   if (reg === CA_REG) return; /* always open there: no switch to read */
   await caGate(db, reg, part);
   if (!paxOpen(reg, sw, await caPax(db))) throw new HttpsError('failed-precondition', 'That is not open yet.', { code: 'pax_off', sw });
+}
+
+/* A nation's save (functions/civic.js, settleSave): a field the update adds to the record (CA_FIELDS) is saved only where
+   its part is on. Where it is off, the field stays as the saved record had it: never added, changed or taken away. So a
+   record of a real region gains none of them before the switch, whatever a page sends, and one that has them (saved
+   while a part was on, before it was turned back) keeps them, for the part to find again. The rules cannot read the
+   record's text: they take only what the server permitted (firestore.rules, permitted), and this is what it permits.
+   caTouched: the fields of the update this save adds, changes or takes away (a cheap look, with no read) */
+const same = (a, b) => a === b || (a !== undefined && b !== undefined && JSON.stringify(a) === JSON.stringify(b));
+const ownVal = (o, k) => o && typeof o === 'object' && has(o, k) ? o[k] : undefined;
+export function caTouched(n, before) {
+  return [...FIELD_PART.keys()].filter(k => !same(ownVal(n, k), ownVal(before, k)));
+}
+/* puts back each touched field whose part is off in the region, or whose lever is (lv: the levers, as caLvOf reads them;
+   none given is every lever on), as the saved record had it (or takes it away again), and names them. In the Forbidden
+   Reach every part is on, so there only a lever turned off everywhere holds one */
+export function caHold(n, before, reg, parts, lv) {
+  const held = [];
+  for (const k of caTouched(n, before)) {
+    const g = caFieldLever(k);
+    if (caOn(reg, FIELD_PART.get(k), parts) && (!g || caLvOpen(reg, g, lv))) continue;
+    const was = ownVal(before, k);
+    if (was === undefined) delete n[k]; else n[k] = JSON.parse(JSON.stringify(was));
+    held.push(k);
+  }
+  return held;
+}
+/* the same, reading the switches and levers (at most every 30 seconds) only when a save touches such a field */
+export async function caHoldSave(db, n, before, reg) {
+  if (!caTouched(n, before).length) return [];
+  const s = await switches(db, Date.now());
+  return caHold(n, before, reg, s.parts, s.lv);
 }
 
 /* the caller's region: a Forbidden Reach test account's is the Forbidden Reach (its claim frt, part 0, PR 6), anyone
