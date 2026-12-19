@@ -37,6 +37,8 @@ function fn(s, name) {
 const WHOLE = structuredClone(extra(src)), SPLIT = splitRegions(src), SLIM = structuredClone(extra(SPLIT.code));
 const whole = id => WHOLE.find(R => R.id === id), slim = id => SLIM.find(R => R.id === id);
 const OUTSIDE = src.slice(0, src.indexOf('/*REGX*/')) + src.slice(src.indexOf('/*REGX_END*/'));
+/* game.js as built: without the French (FR_MORE, a file only a page in French downloads) */
+const NOFR = SPLIT.code.slice(0, SPLIT.code.indexOf('/*FR_MORE*/')) + SPLIT.code.slice(SPLIT.code.indexOf('/*FR_MORE_END*/'));
 const detail = id => { const t = SPLIT.files[id]; return JSON.parse(t.slice(t.indexOf(']=') + 2, t.lastIndexOf(';'))); };
 
 test('the twelve are whole in the source, last of the regions, and the only ones the build splits', () => {
@@ -60,7 +62,7 @@ test('game.js keeps what any page shows of a lazy region; its own file holds the
     assert.equal(L.lz, 1);
     assert.deepEqual(L.nn, R.npcs.map(n => n.name), id + ': its computer nations’ names, for counts and name checks');
     assert.deepEqual(Object.keys(D).sort(), ['blocs', 'desc', 'frontier', 'lands', 'npcs', 'south']);
-    assert.ok(!SPLIT.code.includes(R.desc), id + ': the description is in its own file');
+    assert.ok(!NOFR.includes(R.desc), id + ': the description is in its own file (and in French, in fr.js)');
     assert.ok(SPLIT.files[id].startsWith(`(window.__edictum.regx||(window.__edictum.regx={}))["${id}"]=`), id + ' adds itself beside the others');
     /* the long texts are in the region's file and not in the game */
     for (const n of R.npcs) for (const t of [n.motto, n.fx[0], n.voice.open, n.voice.lines[2]]) {
@@ -71,6 +73,13 @@ test('game.js keeps what any page shows of a lazy region; its own file holds the
   }
   assert.ok(SPLIT.code.length < src.length - 100000, 'the game is lighter by the twelve regions’ details');
   assert.ok(JSON.stringify(SLIM.slice(-12)).length < 4800, 'and keeps about a third of a KB of each');
+});
+
+test('the game counts a region’s computer nations from regNpcNames, never from a list a lazy region lacks', () => {
+  /* the front page, the founding page and the World page once counted R.npcs, which a slim entry has not */
+  const game = src.slice(0, src.indexOf('/*FR_MORE*/')) + src.slice(src.indexOf('/*FR_MORE_END*/'));
+  assert.doesNotMatch(game, /NPCS_MER:R\.npcs\)\.length/);
+  assert.equal((game.match(/regNpcNames\(R\)\.length/g) || []).length, 4, 'the front page, the founding page (twice) and the World page’s cards');
 });
 
 test('merging a region’s file into its slim entry gives the region back exactly as written', () => {

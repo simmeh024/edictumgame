@@ -258,7 +258,9 @@ test('the list of raw clock reads left in the timers only shrinks', () => {
     if (n < was) assert.fail(`${f} is down to ${n} raw reads from ${was}: take the figure down in test/region-clock.json.`);
   }
   assert.deepEqual(held, {}, 'every file in the list is scanned');
-  assert.equal(Object.values(LIST.files).reduce((a, b) => a + b, 0), 297, 'the whole list, which PR 9c takes down further');
+  /* 299 since 19 Dec 2026: two reads of the pause before a lazy region's file is asked for again (regxLoad), pacing and
+     not a timer of a region's time */
+  assert.equal(Object.values(LIST.files).reduce((a, b) => a + b, 0), 299, 'the whole list, which PR 9c takes down further');
   /* the families already across keep their scaler, and the list of those still waiting only shrinks */
   for (const [family, proofs] of Object.entries(LIST.done))
     for (const [file, needle] of proofs)

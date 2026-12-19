@@ -153,6 +153,9 @@ game/parts/js/0020-forbidden-reach.js   regxFill(REG): merges the region's file 
   same from every region.
 - **A new region** goes inside the marks too (they stay last in `REGIONS_EXTRA`: the Council's back row and the Moon's
   landmarks count on the first 27 regions keeping their places).
+- **Tests**: `test/lazy-regions.test.mjs` (the split, the fill and the load, the loader's choice, map sizes, the
+  rules, the chamber) and `test/lazy-regions-page.mjs` (a browser on the built site: which files each page downloads,
+  every list of regions, the World page's load).
 
 ## Reading the game from a script or a test
 

@@ -61,6 +61,7 @@
     "test:research-stats": "python3 build.py && node test/research-stats.mjs",
     "test:research-badge": "python3 build.py && node test/research-badge.mjs",
     "test:council-page": "python3 build.py && node test/council-page.mjs",
+    "test:lazy-regions-page": "python3 build.py && node test/lazy-regions-page.mjs",
     "test:office-page": "python3 build.py && node test/office-page.mjs",
     "test:anthem-page": "python3 build.py && node test/anthem-page.mjs",
     "test:anthem-recorded-page": "python3 build.py && node test/anthem-recorded-page.mjs",
