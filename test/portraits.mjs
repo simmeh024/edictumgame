@@ -98,6 +98,43 @@ try {
     });
     check('the 25 pieces of 15 November draw in the medallion, on a banknote and as a silhouette, and are open to all', p25.n === 25 && p25.bad.length === 0, p25);
 
+    /* ten more of everything (19 December 2026): the drawings are a lazy page (/lazy/ptmore.js); once it is in, each new
+       piece changes the bust and draws in the medallion (engraved, with a skin, facing left, grey), on a banknote and
+       as a silhouette; the rings, the inks and the nicknames are there; all open to all; and the Office's leader wears
+       them, in the new inks' own clothes */
+    const p10 = await page.evaluate(async () => {
+      const T = window.EDICTUM_PROBE.pt10(), X = window.__game.PT(), n = window.__game.S.nation, bad = [], P = T.PT10, N = T.PT10_N;
+      T.pt10Mod(); for (let i = 0; i < 100 && !T.ptHook(); i++) await new Promise(r => setTimeout(r, 100));
+      if (!T.ptHook()) return { bad: ['the drawings never arrived'] };
+      const rows = Object.fromEntries(T.PT_ROWS.map(r => [r[0], r[2]]));
+      for (const k of ['h', 'e', 'w', 'd', 'x', 's']) if (rows[k].length !== P[k] + 10 || rows[k].slice(P[k]).join() !== N[k].join()) bad.push(k + ': ten new names after the older ' + P[k]);
+      const seed = 'Ottoline Varga', b0 = T.ptBust(seed, { h: 0 }, false), b0s = T.ptBust(seed, { h: 0, s: 3 }, false);
+      for (const k of ['h', 'e', 'w', 'd', 'x', 's']) for (let v = P[k]; v < P[k] + 10; v++) {
+        const L = k === 's' ? { h: 0, s: v } : k === 'h' ? { [k]: v } : { h: 0, [k]: v }, b = T.ptBust(seed, L, false);
+        if (b.lay === (k === 's' ? b0s.lay : b0.lay)) bad.push(k + v + ' draws nothing');
+        for (const look of [L, Object.assign({ s: 5 }, L), Object.assign({ f: 1 }, L)]) { const m = T.cvMed({ seed, look, old: true }); if (/NaN|undefined/.test(m) || !m.includes('<svg')) bad.push(k + v + ' medallion'); }
+        if (/NaN|undefined/.test(X.ptBustArt('t' + k + v, b, '#333', 50, 20, 1, 1, false))) bad.push(k + v + ' banknote');
+        if (/NaN|undefined/.test(T.ptSilhouette({ seed, look: L }, '#000'))) bad.push(k + v + ' silhouette');
+        if (k !== 's' && !X.ptHas(n, k + v)) bad.push(k + v + ' not open');
+      }
+      for (let r = P.r; r < P.r + 10; r++) { if (!T.PT_RING_N[r]) bad.push('ring ' + r); if (!T.cvMed({ seed, look: { h: 0 }, ring: r }).includes('cv-rg' + r)) bad.push('ring ' + r + ' on the medallion'); }
+      const mk = document.getElementById('pt-masks-10'); for (let r = P.r; r < P.r + 10; r++) if (!mk || !mk.textContent.includes('.cv-rg' + r + '::after')) bad.push('ring ' + r + ' mask');
+      const inks = ['vermilion', 'rose', 'saffron', 'olive', 'turquoise', 'cobalt', 'indigo', 'sepia', 'irongall', 'silver'];
+      for (const i of inks) { const x = T.PT_INKS.find(q => q[0] === i); if (!x || !/^var\(--pti-/.test(x[2]) || !getComputedStyle(document.documentElement).getPropertyValue('--pti-' + i).trim()) bad.push('ink ' + i); }
+      if (T.PT_INKS[T.PT_INKS.length - 1][0] !== 'flag') bad.push('the flag ink stays last');
+      const nk = T.PT_NICKS.map(q => q[0]); if (nk.length !== new Set(nk).size || nk.length < 20) bad.push('nicknames ' + nk.length);
+      /* the Office: the leader's look and ink as they are, and a picture for each in the leader's files */
+      const look = { s: P.s + 4, h: P.h + 3, e: P.e + 5, w: P.w + 7, d: P.d + 9, x: P.x + 8 }, m = JSON.parse(JSON.stringify(n));
+      m.rpt = Object.assign({}, m.rpt || {}, { l: look, i: 'turquoise' });
+      const K = T.ofcLook(m); for (const k of Object.keys(look)) if (K[k] !== look[k]) bad.push('office ' + k + ' ' + K[k]);
+      if (K.ink !== 'turquoise') bad.push('office ink ' + K.ink);
+      const core = await (await fetch('/office/leader-core.json')).json(), tq = await (await fetch('/office/leader-turquoise.json')).json();
+      if (!core.s[look.s] || !core.h.dark[look.h] || !core.e.grey[look.e] || !core.w[look.w] || !core.x[look.x] || !tq.d[look.d]) bad.push('office pictures');
+      if ([core.s.length, core.h.early.length, core.e.dark.length, core.w.length, core.x.length, tq.d.length].join() !== [P.s + 10, P.h + 10, P.e + 10, P.w + 10, P.x + 10, P.d + 10].join()) bad.push('office rows');
+      return { n: 60, bad };
+    });
+    check('ten more of everything (19 Dec): each piece draws once its drawings arrive, with the rings, inks and nicknames, open to all and worn in the Office', p10.bad.length === 0, p10);
+
     /* Make the nation your own: Customise your leader, with its reward, opening Portraits on the head of government */
     await go('help');
     await page.evaluate(() => { const b = document.querySelector('[data-act="help-tg"][data-k="tut"]'); if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); }); // How to play folds its sections (2026-11-20)
@@ -214,7 +251,7 @@ try {
     await page.click('#pt-p-lead');
     const open = await page.evaluate(() => ({ h: document.querySelectorAll('#pt-h-s option').length, d: document.querySelectorAll('#pt-d-s option').length, s: document.querySelectorAll('#cz-sec-r .pt-skin').length,
       shut: [...document.querySelectorAll('#pt-h-s option, #pt-d-s option')].filter(o => +o.value >= (o.parentNode.id === 'pt-h-s' ? 10 : 9) && /earned/.test(o.textContent)).length }));
-    check('twenty-four kinds of hair, nineteen of dress and nine skins (the engraving and eight colours), the new ones open', open.h === 24 && open.d === 19 && open.s === 9 && open.shut === 0, open);
+    check('thirty-four kinds of hair, twenty-nine of dress and nineteen skins (the engraving and eighteen colours; ten of each since 19 Dec), the new ones open', open.h === 34 && open.d === 29 && open.s === 19 && open.shut === 0, open);
     await page.selectOption('#pt-h-s', '11');
     check('picking from the list sets the part', await until(() => page.evaluate(() => /^Curly/.test(document.querySelector('#pt-h-s').closest('.pt-o').querySelector('output').textContent))));
     await page.click('#pt-s-3');
@@ -241,6 +278,10 @@ try {
        section's heading, above the editor, once the change has been drawn, with the browser's own scroll anchoring off */
     await go('customise/portraits');
     const keep = async (sel, act) => {
+      /* the change before still holds its control for 900 ms after its click (ptStay), and this one starts 700 ms in: once
+         its last fix had scrolled the page back 143 px, the skin swatch sat under the sticky #cz-dock and the click went to
+         the preview (19 Dec 2026, CI: {"t0":277,"t1":354}; the 77 px is the heading's growth over its own margin) */
+      await until(() => page.evaluate(() => !window.__game.PT().PT.keep), 3000);
       await page.evaluate(() => { const h = document.querySelector('#cz-sec-r > h2'); if (h) h.style.marginTop = ''; });
       await page.evaluate(s => { const e = document.querySelector(s), d = document.getElementById('cz-dock'); scrollBy(0, e.getBoundingClientRect().top - 420); const b = d ? d.getBoundingClientRect().bottom : 0; if (b > 380) scrollBy(0, -(b - 380)); }, sel);
       await sleep(300);

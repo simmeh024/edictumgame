@@ -36,7 +36,9 @@ test('the tally no longer reads is.nb, which no edict has', () => {
   assert.doesNotMatch(fn('tallyScan'), /if\(is\.nb\b/);
   assert.match(fn('tallyScan'), /if\(nbIssue\(is\)\)bump\('iss:nb'/);
   assert.equal(html.match(/\{id:'[a-z0-9-]+'[^\n]{0,300}?(?=q:'|o:\[)/g).filter(h => /(^|,)nb:/.test(h)).length, 0, 'no edict carries a top-level nb');
-  assert.match(html, /is\.nbx=!is\.mx&&/, 'the edicts that need a neighbour are marked nbx');
+  /* since 19 December 2026 marked again once the edicts' text is in (0005-late-texts.js), by the same test */
+  assert.match(html, /const nbx=is=>!is\.mx&&/, 'the edicts that need a neighbour are marked nbx');
+  assert.match(html, /is\.nbx=nbx\(is\)/);
 });
 
 test('a neighbour edict counts, and a migration edict still does; an ordinary one does not', () => {

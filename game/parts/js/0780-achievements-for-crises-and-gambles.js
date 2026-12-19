@@ -1044,6 +1044,7 @@ const NBR_ISSUES=[
  {t:'“The alphabet is full,” says schools inspector Mildred Crabtree-Isaacs. “Our letters were enough for every poet in our history. They can be enough for a toe.”',e:{cons:2,edu:1,culture:-1},fx:'the {D} alphabet stays closed to new letters, and stubbed toes are still spelt with a long row of vowels'}]}
 ];
 for(const is of NBR_ISSUES){ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;
-  is.nbx=!!(is.req&&/hasNb\(/.test(reqText(is)))||NB_RE.test(is.q+is.t)||is.o.some(o=>NB_RE.test(o.t+o.fx)||o.co||(o.e&&'nb' in o.e));
   if(!is.fo)ISSUES_RANDOM.push(is);}
+/* from the text: again once the edicts' text is in (0005-late-texts.js) */
+{const set=()=>{for(const is of NBR_ISSUES)is.nbx=!!(is.req&&/hasNb\(/.test(reqText(is)))||NB_RE.test(is.q+is.t)||is.o.some(o=>NB_RE.test(o.t+o.fx)||o.co||(o.e&&'nb' in o.e));};set();if(typeof lteAfter==='function')lteAfter('main',set);}
 

@@ -1,0 +1,249 @@
+#!/usr/bin/env node
+/* The Office's leader from above (/office/leader-core.json, /office/leader-<ink>.json; ofcLeadBody in
+   game/parts/js/1130-economic-sanctions.js): the portrait pieces the first drawings (4 December 2026) did not have.
+   - the five headwear and the two details added since (paper crown, ushanka, Corinthian helmet, pilos cap,
+     forget-me-not crown; knitted scarf, pinned cloak) and the ten of each row of 19 December 2026 (portraits: ten more
+     of everything, game/parts/js/2026-12-19-portrait-ten.js): skin colours s9-18, hair h26-35 and facial hair e10-19
+     in each of the three hair colours, headwear w26-40, details x19-30 and dress d26-35 in every ink;
+   - the clothes of the ten new inks (vermilion ... silver): every clothes colour of the older ink files is a straight
+     line of the ink's own colour (OFC_INKS) in each of red, green and blue, so the older dress of a new ink is the gold
+     file's with each of its colours worked out from the ten older inks; the skin colours are worked out the same way
+     from the nine older ones.
+   Run it again after a change: each list is cut back to its first drawings' length before the new pieces go on.
+     node scripts/office-leader-pieces.mjs            (writes src/office/leader-*.json)
+     node scripts/office-leader-pieces.mjs --check    (fails if the files are not what it would write) */
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+const DIR = new URL('../src/office/', import.meta.url);
+const CHECK = process.argv.includes('--check');
+/* the ink's clothes colour: the older ten as in OFC_INKS, the new ten as their ink (--pti-*) */
+const OLD_INKS = { gold: '#2b4a85', claret: '#8a2d3b', navy: '#24396b', forest: '#2f6b4a', violet: '#5b3f8e', slate: '#46505c', copper: '#9a4e22', jade: '#2e7d6b', tyrian: '#6e2350', holo: '#3c7fa8' };
+const NEW_INKS = { vermilion: '#b0381f', rose: '#a63862', saffron: '#9f5f08', olive: '#5d681a', turquoise: '#0d708c', cobalt: '#2450b0', indigo: '#3a2f8c', sepia: '#6a4527', irongall: '#2d2834', silver: '#67717c' };
+/* the portrait's skin colours (PT_SKIN), the office's own default first; and the ten of 19 December (PT10_SKIN) */
+const OLD_SKIN = ['#dcb48e', '#f3dccb', '#eac4a4', '#deae88', '#d29b6a', '#bf9a6b', '#a77349', '#87532f', '#5c3722'];
+const NEW_SKIN = ['#f7e6dc', '#f0c9bd', '#f2e2c6', '#f0c39b', '#dcc0a0', '#d9a35c', '#b98351', '#9a6a3c', '#6e3b26', '#452a1e'];
+const BASE = { s: 9, h: 26, e: 10, w: 26, x: 19, d: 26 };
+
+const read = f => readFileSync(new URL(f, DIR), 'utf8');
+const RE = /#[0-9a-fA-F]{6}\b/g;
+const rgb = h => [1, 3, 5].map(j => parseInt(h.slice(j, j + 2), 16));
+const hex = c => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const mix = (a, b, t) => { const A = rgb(a), B = rgb(b); return hex(A.map((v, i) => v + (B[i] - v) * t)); };
+const shade = (a, k) => hex(rgb(a).map(v => v * k));
+const f1 = v => String(Math.round(v * 10) / 10);
+/* a colour of a family worked out as a straight line of the family's own colour, from examples [[own, colour]] */
+function line(ex) {
+  const out = [0, 1, 2].map(ch => { const X = ex.map(e => rgb(e[0])[ch]), Y = ex.map(e => rgb(e[1])[ch]), mx = X.reduce((a, b) => a + b) / X.length, my = Y.reduce((a, b) => a + b) / Y.length;
+    let sxy = 0, sxx = 0; X.forEach((x, q) => { sxy += (x - mx) * (Y[q] - my); sxx += (x - mx) ** 2; }); const a = sxx ? sxy / sxx : 0; return [a, my - a * mx]; });
+  return own => hex(rgb(own).map((v, ch) => out[ch][0] * v + out[ch][1]));
+}
+/* a family's drawings (one per own colour, alike but for their colours) as one drawing for any own colour */
+function family(strs, owns) {
+  const norm = s => s.replace(RE, '#C').replace(/\bol\d+\b/g, 'ID');
+  if (new Set(strs.map(norm)).size > 1) throw new Error('the drawings differ in more than their colours');
+  const cols = strs.map(s => s.match(RE) || []), n = cols[0].length;
+  const fns = []; for (let j = 0; j < n; j++) { const v = cols.map(c => c[j].toLowerCase()); fns.push(new Set(v).size === 1 ? () => v[0] : line(owns.map((o, q) => [o, v[q]]))); }
+  return own => { let j = 0; return strs[0].replace(RE, () => fns[j++](own)); };
+}
+
+/* ── the pieces' helpers ── */
+let gid = 0; const id = () => 'olp' + (++gid);
+const rad = (stops, o) => { const k = id(); return [k, `<defs><radialGradient id="${k}" cx="${(o && o.cx) || 0.42}" cy="${(o && o.cy) || 0.38}" r="${(o && o.r) || 0.7}">${stops.map(([t, c]) => `<stop offset="${t}" stop-color="${c}"/>`).join('')}</radialGradient></defs>`]; };
+const sh = s => `<g filter="url(#sh2)"><g transform="translate(0 0)">${s}</g></g>`;
+const str = (d, c, w, o) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"${o != null ? ` opacity="${o}"` : ''}/>`;
+const P = (d, c, extra) => `<path d="${d}" fill="${c}"${extra || ''}/>`;
+const C = (x, y, r, c, extra) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="${c}"${extra || ''}/>`;
+const E = (x, y, rx, ry, c, extra) => `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${rx}" ry="${ry}" fill="${c}"${extra || ''}/>`;
+const rng = seed => { let s = seed >>> 0 || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) ^ Math.imul(s ^ (s >>> 13), 3266489909), s ^= s >>> 16) >>> 0) / 4294967296; };
+const inE = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1;
+const spiral = (x, y, r0, t) => { let d = ''; const N = Math.round(t * 12); for (let i = 0; i <= N; i++) { const u = i / N, a = u * t * 6.2832, r = r0 * (1 - u * .8); d += (i ? 'L' : 'M') + f1(x + r * Math.cos(a)) + ' ' + f1(y + r * Math.sin(a)); } return d; };
+
+/* hair colours as the first drawings have them */
+const HC = {
+  dark: { m: '#30241a', lo: '#261c14', hi: '#5d544c', st: '#7e7771', ol: '#211912' },
+  early: { m: '#706860', lo: '#59534c', hi: '#8f8982', st: '#a6a19c', ol: '#4e4843' },
+  grey: { m: '#c2beb6', lo: '#9b9891', hi: '#cfccc6', st: '#d9d6d1', ol: '#87857f' },
+};
+const dome = (c, cx, cy, rx, ry) => { const [k, d] = rad([[0, c.hi], [0.7, c.m], [1, c.lo]]); return d + E(cx, cy, rx, ry, `url(#${k})`); };
+const sheen = c => E(-3, -3, 5, 3, c.st, ' opacity=".35"');
+const dots = (seed, n, test, r, c, o) => { const R = rng(seed); let s = ''; for (let i = 0; i < n; i++) { const x = -14 + R() * 28, y = -14 + R() * 28; if (test(x, y)) s += C(x, y, r, c, ` opacity="${o}"`); } return s; };
+
+/* ── hair, h26-35, from above (the face toward +y) ── */
+function hair(i, c) {
+  if (i === 26) return E(0, 0.8, 10.9, 10.2, c.m, ' opacity=".78"') + dots(26, 260, (x, y) => inE(x, y, 0, 0.8, 10.4, 9.7), 0.32, c.lo, .55) + E(-2.6, -2.6, 4, 2.6, c.st, ' opacity=".18"');
+  if (i === 27) return dome(c, 0, -0.2, 11.8, 10.8) + P('M-9.6 3.4Q-8.4 9.6 -4.2 10.8Q-5.4 7.6 -4.8 5.2Q-2.6 10.4 1.4 11.2Q0 8 0.4 5.6Q3 9.6 6.6 9.8Q4.6 7.4 4.6 4.6Q7 6.4 9.6 5.6Q8 3 8.6 1Z', c.m)
+    + str('M-7 -6Q-6 1 -5.2 8.6', c.st, .7, .5) + str('M-1 -8Q-1 1 -0.6 9.4', c.st, .7, .5) + str('M5 -7Q5 1 5.4 8', c.st, .7, .5) + sheen(c);
+  if (i === 28) { let s = E(0, 0.6, 11, 10.4, c.m) + str('M-11 0.4H11M0 -9.8V10.8M-8.6 -6.4L8.6 6.6M-8.6 6.6L8.6 -6.4', c.lo, .5, .7);
+    for (const [x, y] of [[-5.4, -5], [0.4, -7.2], [6, -4.4], [-6.4, 2.4], [0, -0.4], [6.4, 2.6], [-2.6, 6.8], [3.6, 6.8]]) { const [k, d] = rad([[0, c.hi], [0.75, c.m], [1, c.lo]]); s += d + C(x, y, 2.6, `url(#${k})`, ` stroke="${c.ol}" stroke-width=".4"`) + str(spiral(x, y, 2, 1.6), c.st, .45, .6); }
+    return s; }
+  if (i === 29) { let s = ''; const coil = (x, y, r) => { const [k, d] = rad([[0, c.hi], [0.7, c.m], [1, c.lo]]); return d + C(x, y, r, `url(#${k})`, ` stroke="${c.ol}" stroke-width=".35"`) + str(spiral(x, y, r * .78, 1.5), c.st, .4, .6); };
+    for (let a = 130; a <= 410; a += 20) { const t = a * Math.PI / 180; s += coil(14.4 * Math.cos(t), -2 + 13.6 * Math.sin(t) - 2.4, 2.4); }
+    s += dome(c, 0, 0, 12.2, 11); for (let a = 150; a <= 390; a += 24) { const t = a * Math.PI / 180; s += coil(12 * Math.cos(t), 11 * Math.sin(t) - .4, 2.1); }
+    return s + str('M-6 -7Q-3 -1 -4 6M2 -9Q1 -2 2 6', c.st, .7, .45) + sheen(c); }
+  if (i === 30) { let s = dome(c, 0, -0.6, 11.6, 10.8); for (const x of [-8.4, -5.2, -2, 1.2, 4.4, 7.6]) s += str(`M${f1(x * .74)} 9.2Q${f1(x * 1.06)} 0 ${f1(x * .92)} -10.6`, c.st, .55, .55);
+    return s + E(-2.2, -1.4, 2.4, 7.4, '#ffffff', ' opacity=".2"'); }
+  if (i === 31) return E(0, 0.6, 11, 10.4, c.m, ' opacity=".5"') + dots(31, 220, (x, y) => inE(x, y, 0, 0.6, 10.6, 10) && !inE(x, y, 0, -0.8, 6.8, 10.4), .3, c.lo, .5)
+    + dome(c, 0, -0.8, 6.6, 10.4) + P('M-6 6Q-2 12.4 3.6 11.4Q1.6 10 1.2 7.4Z', c.m) + str('M-3.6 -8Q-3.8 0 -3 8M0 -10Q0 0 0.4 9.6M3.6 -8Q3.8 0 3.4 7', c.st, .6, .5);
+  if (i === 32) { const [k, d] = rad([[0, c.hi], [0.6, c.m], [1, c.lo]], { cx: 0.44, cy: 0.42, r: 0.68 }); return d + C(0, -1.6, 13, `url(#${k})`) + C(0, -1.6, 13, 'none', ` stroke="${c.ol}" stroke-width=".5"`) + str(spiral(0, -1.6, 11.2, 2.6), c.st, .6, .5) + E(-3.6, -5.2, 4.4, 2.8, '#ffffff', ' opacity=".16"'); }
+  if (i === 33) { const [k, d] = rad([[0, c.hi], [0.7, c.m], [1, c.lo]]); return d + P('M-12.6 1C-12.6 -7.2 -7 -11.8 0 -11.8C7 -11.8 12.6 -7.2 12.6 1L12.2 10.6L9.8 10.6L9.4 8.2L-9.4 8.2L-9.8 10.6L-12.2 10.6Z', `url(#${k})`)
+    + str('M-9.4 8.2L9.4 8.2', c.lo, .8, .8) + str('M-9 7.4Q-9.4 -2 -6 -9M-4.4 7.6Q-4.6 -3 -2.6 -10.6M0 7.6V-11.2M4.4 7.6Q4.6 -3 2.6 -10.6M9 7.4Q9.4 -2 6 -9', c.st, .6, .5) + sheen(c); }
+  if (i === 34) { let s = dome(c, 0, -0.4, 11.8, 10.8); for (const y of [-7, -3, 1, 5]) s += str(`M-10 ${y}Q-5 ${y - 2.6} 0 ${y}T10 ${y}`, c.st, .8, .55) + str(`M-10 ${y + .9}Q-5 ${y - 1.7} 0 ${y + .9}T10 ${y + .9}`, c.lo, .6, .6); return s; }
+  if (i === 35) { const [k, d] = rad([[0, c.hi], [0.7, c.m], [1, c.lo]], { cx: 0.5, cy: 0.2, r: 0.8 }); const [k2, d2] = rad([[0, c.hi], [0.6, c.m], [1, c.lo]], { cx: 0.35, cy: 0.5, r: 0.8 });
+    return d + P('M-12 0.6A12 10.9 0 0 1 12 0.6L11.6 6.4Q10.4 3.8 8.8 2Q7.6 -6.4 0 -7.4Q-7.6 -6.4 -8.8 2Q-10.4 3.8 -11.6 6.4Z', `url(#${k})`) + str('M-9.6 1.6Q-8 -5.6 0 -6.6Q8 -5.6 9.6 1.6', c.st, .5, .45)
+      + d2 + P('M-1.6 -11.6Q0 -12.6 1.6 -11.6L1.8 1.4Q0 3.4 -1.8 1.4Z', `url(#${k2})`, ` stroke="${c.ol}" stroke-width=".35"`) + P('M-1.9 -8.4H1.9V-6.8H-1.9Z', '#f4f1ea') + str('M0 -6.4V0.8', c.st, .45, .5); }
+  return '';
+}
+/* ── facial hair, e10-19 ── */
+function beard(i, c) {
+  const sx = (d, o) => str(d, c.st, .6, o == null ? .55 : o);
+  if (i === 10) return P('M-7.2 13.2Q0 10.8 7.2 13.2Q7.4 16.8 5.2 17.8Q2.4 16.2 0 16.6Q-2.4 16.2 -5.2 17.8Q-7.4 16.8 -7.2 13.2Z', c.m) + sx('M-4.6 13.2L-4.4 16.2M-2 12.8L-1.8 15.8M2 12.8L1.8 15.8M4.6 13.2L4.4 16.2');
+  if (i === 11) return P('M-4.4 14.8Q0 13.6 4.4 14.8Q0 14.6 -4.4 14.8Z', c.m, ` stroke="${c.m}" stroke-width=".55" stroke-linejoin="round"`);
+  if (i === 12) return P('M-4.8 14.2Q0 12.8 4.8 14.2L5.2 19.2Q4.6 19.7 4 19.2L3.6 15.4Q0 14.6 -3.6 15.4L-4 19.2Q-4.6 19.7 -5.2 19.2Z', c.m) + sx('M-4.4 15L-4.6 18.6M4.4 15L4.6 18.6');
+  if (i === 13) return P('M-1.2 16.3Q0 15.9 1.2 16.3L0 18.8Z', c.m);
+  if (i === 14) return P('M-10.2 6Q-11 15 -5 18Q0 19.8 5 18Q11 15 10.2 6Q9.2 7 8.8 8Q9 14.4 4.4 16.4Q0 17.6 -4.4 16.4Q-9 14.4 -8.8 8Q-9.2 7 -10.2 6Z', c.m) + sx('M-9.4 10Q-8.4 15.6 -3 17.6M9.4 10Q8.4 15.6 3 17.6', .45);
+  if (i === 15) return P('M-9.6 7Q-12.2 18 -6.4 24Q-4.6 27 -3.4 31Q-1.6 26.4 0 25Q1.6 26.4 3.4 31Q4.6 27 6.4 24Q12.2 18 9.6 7Q6 12.8 0 13Q-6 12.8 -9.6 7Z', c.m)
+    + sx('M-6 12Q-8 20 -4.2 27M-2.6 13.4Q-3.6 21 -3 29M2.6 13.4Q3.6 21 3 29M6 12Q8 20 4.2 27', .5) + P('M-5.4 15Q0 13.2 5.4 15Q2 16.6 0 15.8Q-2 16.6 -5.4 15Z', c.lo);
+  if (i === 16) { let s = P('M-9.6 7Q-11.2 14 -8 18L-8 27.2Q0 28.8 8 27.2L8 18Q11.2 14 9.6 7Q6 12.8 0 13Q-6 12.8 -9.6 7Z', c.m);
+    for (const y of [18.6, 21.4, 24.2]) for (let x = -6; x <= 6.1; x += 2.4) s += str(spiral(x + (y === 21.4 ? 1.2 : 0), y, .9, 1.3), c.st, .4, .6);
+    return s + P('M-5.4 15Q0 13.2 5.4 15Q7.6 14.4 8.4 12.6Q8.8 15.8 6.4 16.4Q2.4 16.6 0 15.8Q-2.4 16.6 -6.4 16.4Q-8.8 15.8 -8.4 12.6Q-7.6 14.4 -5.4 15Z', c.lo); }
+  if (i === 17) return P('M-10 6.4Q-10.6 13.6 -5.4 16.8Q0 18.6 5.4 16.8Q10.6 13.6 10 6.4Q6.6 11.8 0 12.4Q-6.6 11.8 -10 6.4Z', c.m) + sx('M-6.4 11.4Q-6 14.6 -3.6 16.4M0 13.4V17.4M6.4 11.4Q6 14.6 3.6 16.4', .4) + P('M-5.2 14.8Q0 13.2 5.2 14.8Q2 16.2 0 15.6Q-2 16.2 -5.2 14.8Z', c.lo);
+  if (i === 18) { let s = P('M-10.2 6Q-11 15 -5 18Q0 20 5 18Q11 15 10.2 6Q7 12 0 12.6Q-7 12 -10.2 6Z', c.m) + sx('M-7 11Q-6 15 -3 17M7 11Q6 15 3 17');
+    for (let k = 0; k < 5; k++) s += E(0, 19.4 + k * 1.9, 1.7, 1.2, c.m, ` stroke="${c.ol}" stroke-width=".35" transform="rotate(${k % 2 ? 28 : -28} 0 ${f1(19.4 + k * 1.9)})"`);
+    return s + C(0, 28.8, 1.2, '#d9b13c', ' stroke="#8a6618" stroke-width=".35"') + P('M-1 29.8L0 32.6L1 29.8Z', c.m); }
+  if (i === 19) return str('M-10 7Q-6 13 -1.6 15.6M10 7Q6 13 1.6 15.6', c.lo, .5, .7) + P('M-1.6 15.2L1.6 15.2L1.9 24.6Q0 25.8 -1.9 24.6Z', c.m, ` stroke="${c.ol}" stroke-width=".35"`) + str('M-1.6 17.4H1.6M-1.7 19.6H1.7M-1.8 21.8H1.8M-1.8 23.8H1.8', c.st, .45, .7);
+  return '';
+}
+/* ── headwear, w26-40 ── */
+function hat(i) {
+  if (i === 26) { let pts = ''; for (let k = 0; k < 24; k++) { const a = k / 24 * 6.2832, r = k % 2 ? 11.8 : 14.6; pts += (k ? 'L' : 'M') + f1(r * Math.cos(a)) + ' ' + f1(1 + r * Math.sin(a)); }
+    return sh(`<path d="${pts}ZM0 -9.6A10.6 10.6 0 1 0 0 11.6A10.6 10.6 0 1 0 0 -9.6Z" fill="#e8c84a" fill-rule="evenodd" stroke="#b08a1e" stroke-width=".4"/>` + C(0, 1, 11.2, 'none', ' stroke="#c9a227" stroke-width=".5"')); }
+  if (i === 27) { const [k, d] = rad([[0, '#8a7058'], [0.7, '#5a4634'], [1, '#3e3024']]); let fz = ''; for (let q = 0; q < 40; q++) { const a = q / 40 * 6.2832, r = 13.6 + (q % 2 ? .9 : 0); fz += (q ? 'L' : 'M') + f1(r * Math.cos(a)) + ' ' + f1(1 + r * Math.sin(a)); }
+    const [k2, d2] = rad([[0, '#5a4636'], [1, '#2e2219']]);
+    return sh(d + `<path d="${fz}Z" fill="url(#${k})"/>` + d2 + C(0, -0.6, 9.2, `url(#${k2})`) + str('M0 -9.6V8.4M-9 -1H9', '#1e1610', .5, .6) + E(-12.6, 4, 3, 5.4, '#6b5440') + E(12.6, 4, 3, 5.4, '#6b5440') + str('M-12 -1Q0 -6 12 -1', '#3e3024', .4, .5)); }
+  if (i === 28) { const [k, d] = rad([[0, '#e0b469'], [0.65, '#b07a32'], [1, '#7a4e1c']]);
+    return sh(d + C(0, 0.6, 12.4, `url(#${k})`) + E(-6.4, 10.8, 3.2, 3.6, '#9a6a2a') + E(6.4, 10.8, 3.2, 3.6, '#9a6a2a') + P('M-2.4 -16.4Q0 -17.6 2.4 -16.4L2.4 10Q0 11.2 -2.4 10Z', '#a8322a')
+      + str('M-1.4 -15.6V9.4M0 -16.6V10.4M1.4 -15.6V9.4', '#6e1a14', .35, .7) + C(0, 0.6, 12.4, 'none', ' stroke="#6a4216" stroke-width=".7"')); }
+  if (i === 29) { const [k, d] = rad([[0, '#d0a86c'], [0.6, '#a07a44'], [1, '#6e5028']], { cx: 0.5, cy: 0.48, r: 0.55 }); let ln = ''; for (let q = 0; q < 12; q++) { const a = q / 12 * 6.2832; ln += `M0 0.6L${f1(11 * Math.cos(a))} ${f1(0.6 + 11 * Math.sin(a))}`; }
+    return sh(d + C(0, 0.6, 11.6, `url(#${k})`) + str(ln, '#5a4020', .3, .35) + C(0, 0.6, 1, '#e4c48a') + C(0, 0.6, 11.6, 'none', ' stroke="#5a4020" stroke-width=".6"')); }
+  if (i === 30) { let s = ''; for (let q = 0; q < 14; q++) { const a = q / 14 * 6.2832, x = 11.8 * Math.cos(a), y = 1 + 11.8 * Math.sin(a), b = a + 3.1416 / 14; s += E(11.8 * Math.cos(b), 1 + 11.8 * Math.sin(b), 1.6, .7, '#4f8a3c', ` transform="rotate(${f1(b * 180 / Math.PI + 90)} ${f1(11.8 * Math.cos(b))} ${f1(1 + 11.8 * Math.sin(b))})"`);
+      for (let p = 0; p < 5; p++) { const c = p / 5 * 6.2832 + a; s += C(x + 0.95 * Math.cos(c), y + 0.95 * Math.sin(c), .75, '#6d9ee0'); } s += C(x, y, .5, '#f2d23c'); }
+    return sh(s); }
+  if (i === 31) { const [k, d] = rad([[0, '#c8463c'], [0.7, '#a8322a'], [1, '#7a1e18']]);
+    return sh(C(0, 0.4, 11.8, '#24396b') + d + C(0, 0.2, 10.4, `url(#${k})`) + str('M0 -7.6Q2.6 -4.6 0 -1.6Q-2.6 -4.6 0 -7.6ZM-3.4 0.6Q0 -2 3.4 0.6Q0 3.2 -3.4 0.6Z', '#e2b13c', .5, .9)
+      + P('M-8.6 8.6Q0 18 8.6 8.6Q0 12 -8.6 8.6Z', '#111113') + str('M-6 10.6Q0 14.6 6 10.6', '#ffffff', .5, .25) + C(0, 0.4, 11.8, 'none', ' stroke="#162344" stroke-width=".5"')); }
+  if (i === 32) { const [k, d] = rad([[0, '#4a4a4e'], [0.65, '#1c1c1f'], [1, '#101012']]);
+    return sh(P('M-8.6 9Q0 17.2 8.6 9Q0 11.6 -8.6 9Z', '#141416') + P('M-6.4 -9Q0 -14.6 6.4 -9Q0 -11 -6.4 -9Z', '#141416') + d + C(0, 0.4, 12.2, `url(#${k})`)
+      + E(0, 7.6, 3.2, 2.6, '#d9b13c', ' stroke="#8a6618" stroke-width=".4"') + P('M0 6.2L1.6 8.6L0 8L-1.6 8.6Z', '#8a6618') + str('M0 -2.6V3.4M-3 0.4H3', '#b8902a', 1, .9)
+      + C(0, 0.4, 2.2, '#d9b13c', ' stroke="#8a6618" stroke-width=".4"') + C(0, 0.4, .9, '#f6e3a0') + str('M-4 -6Q0 -9 4 -7', '#ffffff', .8, .15)); }
+  if (i === 33) { const [k, d] = rad([[0, '#f0dca0'], [1, '#c8a45c']], { cx: 0.45, cy: 0.42, r: 0.6 }); let rings = ''; for (const r of [12.6, 14, 15.4, 16.6]) rings += C(0, 1, r, 'none', ' stroke="#a8843e" stroke-width=".3" opacity=".5"');
+    let hatch = ''; for (let x = -8; x <= 8; x += 2) hatch += `M${x} -8.6L${x + 2.4} 10.6`;
+    return sh(d + C(0, 1, 17.4, `url(#${k})`) + rings + C(0, 1, 17.4, 'none', ' stroke="#9a7634" stroke-width=".6"') + C(0, 1, 10.2, '#ecd393') + `<clipPath id="olpc33"><circle cx="0" cy="1" r="10.2"/></clipPath><path d="${hatch}" fill="none" stroke="#b89448" stroke-width=".3" opacity=".6" clip-path="url(#olpc33)"/>`
+      + C(0, 1, 10.9, 'none', ' stroke="#24396b" stroke-width="1.4"') + C(0, 1, 10.9, 'none', ' stroke="#b3302a" stroke-width=".4"')); }
+  if (i === 34) { const [k, d] = rad([[0, '#b8687c'], [0.65, '#8a4458'], [1, '#5e2a3a']]);
+    return sh(C(0, 1.6, 14.2, '#6e3446') + d + C(0, 0.8, 12.8, `url(#${k})`) + C(0, 0.8, 10.6, 'none', ' stroke="#3e1a26" stroke-width="1.3"') + E(10.4, -1.6, 2, 1.3, '#3e1a26', ' transform="rotate(-50 10.4 -1.6)"') + E(11.6, 0.6, 2, 1.3, '#3e1a26', ' transform="rotate(30 11.6 0.6)"') + C(10.8, -0.4, .8, '#5e2a3a') + E(-3.4, -3.6, 4.6, 2.8, '#ffffff', ' opacity=".12"')); }
+  if (i === 35) { let zz = ''; for (let q = 0; q <= 32; q++) { const a = q / 32 * 6.2832, r = q % 2 ? 6 : 7.4; zz += (q ? 'L' : 'M') + f1(r * Math.cos(a)) + ' ' + f1(0.6 + r * Math.sin(a)); } let dt = ''; for (let q = 0; q < 12; q++) { const a = q / 12 * 6.2832; dt += C(9.6 * Math.cos(a), 0.6 + 9.6 * Math.sin(a), .5, '#b8862e'); }
+    const [k, d] = rad([[0, '#fbf6ea'], [0.7, '#efe6d2'], [1, '#c9bea6']]);
+    return sh(d + C(0, 0.6, 11.4, `url(#${k})`) + str(zz, '#b8862e', .5, .9) + C(0, 0.6, 3.6, 'none', ' stroke="#b8862e" stroke-width=".6"') + C(0, 0.6, 8.4, 'none', ' stroke="#b8862e" stroke-width=".4"') + dt + C(0, 0.6, 11.4, 'none', ' stroke="#a8986e" stroke-width=".5"')); }
+  if (i === 36) { const [k, d] = rad([[0, '#d4d9dc'], [0.65, '#a7adb1'], [1, '#6f777b']]); let rv = ''; for (const [x, y] of [[0, -9], [0, -4.6], [0, 5.4], [0, 9.6], [-9.6, .6], [-4.8, .6], [4.8, .6], [9.6, .6]]) rv += C(x, y, .55, '#e4e8ea', ' stroke="#4a5156" stroke-width=".25"');
+    return sh(d + C(0, 0.6, 12.6, `url(#${k})`) + P('M-1.2 -11.8H1.2V12.6H-1.2Z', '#7b8286') + P('M-12.4 -0.6H12.4V1.8H-12.4Z', '#7b8286') + rv + C(0, 0.6, 12.6, 'none', ' stroke="#5d666b" stroke-width="1.2"')
+      + P('M-1.2 11.6H1.2L1 16Q0 16.6 -1 16Z', '#8b9295', ' stroke="#4a5156" stroke-width=".35"') + E(-4, -4, 4, 2.4, '#ffffff', ' opacity=".22"')); }
+  if (i === 37) { const [k, d] = rad([[0, '#ecd496'], [0.6, '#d0b06a'], [1, '#a8843e']], { cx: 0.5, cy: 0.5, r: 0.5 }); let ln = ''; for (let q = 0; q < 28; q++) { const a = q / 28 * 6.2832; ln += `M${f1(1.2 * Math.cos(a))} ${f1(1 + 1.2 * Math.sin(a))}L${f1(20.4 * Math.cos(a))} ${f1(1 + 20.4 * Math.sin(a))}`; }
+    let rings = ''; for (const r of [6.4, 12, 17]) rings += C(0, 1, r, 'none', ' stroke="#8a6a2e" stroke-width=".35" opacity=".45"');
+    return sh(d + C(0, 1, 20.6, `url(#${k})`) + str(ln, '#8a6a2e', .3, .4) + rings + C(0, 1, 20.6, 'none', ' stroke="#7a5a24" stroke-width=".7"') + C(0, 1, 1.4, '#7a5a24')); }
+  if (i === 38) { const [k, d] = rad([[0, '#45454a'], [0.6, '#1a1a1d'], [1, '#0c0c0e']]); let fz = ''; const R = rng(38); for (let q = 0; q < 64; q++) { const a = q / 64 * 6.2832, r = 14.6 + (q % 2 ? 1.4 : 0) + R() * .6; fz += (q ? 'L' : 'M') + f1(r * Math.cos(a)) + ' ' + f1(-0.6 + r * Math.sin(a)); }
+    let st = ''; for (let q = 0; q < 70; q++) { const x = -12 + R() * 24, y = -13 + R() * 24; if (!inE(x, y, 0, -0.6, 13, 13)) continue; st += `M${f1(x)} ${f1(y)}l${f1((R() - .5) * 1.2)} ${f1(1 + R())}`; }
+    return sh(str('M-10.6 5Q-8 13.8 0 15.2Q8 13.8 10.6 5', '#d9b13c', .9, .95) + d + `<path d="${fz}Z" fill="url(#${k})"/>` + str(st, '#5a5a60', .35, .55) + E(-4.4, -5.6, 4.6, 3, '#ffffff', ' opacity=".08"')); }
+  if (i === 39) { const [k, d] = rad([[0, '#b07c4a'], [0.7, '#8a5a32'], [1, '#62401f']], { cx: 0.5, cy: 0.45, r: 0.6 }); const [k2, d2] = rad([[0, '#9a6a3c'], [0.7, '#7a4c28'], [1, '#56331a']]);
+    return sh(d + E(0, 1, 19.6, 16, `url(#${k})`) + E(-16, 1, 3.6, 11.4, '#a87344', ' opacity=".9"') + E(16, 1, 3.6, 11.4, '#a87344', ' opacity=".9"') + E(0, 1, 19.6, 16, 'none', ' stroke="#4e3018" stroke-width=".6"')
+      + d2 + E(0, 0.4, 9, 11, `url(#${k2})`) + E(0, 0.4, 9.5, 11.5, 'none', ' stroke="#2e1c10" stroke-width="1"') + str('M0 -9.6Q0.8 0 0 9.6', '#3e2414', .8, .75) + E(-3.2, 6.4, 1.4, 2.4, '#4e3018', ' opacity=".7"') + E(3.2, 6.4, 1.4, 2.4, '#4e3018', ' opacity=".7"')); }
+  if (i === 40) { const [k, d] = rad([[0, '#9a8a6e'], [0.7, '#7a6a52'], [1, '#54483a']]); const R = rng(40); let tw = ''; for (let q = 0; q < 90; q++) { const x = -12 + R() * 24, y = -12 + R() * 22; if (!inE(x, y, 0, 0, 12, 12)) continue; tw += `M${f1(x)} ${f1(y)}l.6 .3`; }
+    return sh(P('M-8 10.2Q0 17.6 8 10.2Q0 12.4 -8 10.2Z', '#5c4f3c') + d + P('M-12.6 2C-12.6 -7.6 -6.6 -12.6 0 -12.6C6.6 -12.6 12.6 -7.6 12.6 2C12.6 7 10 10 6 11.4L-6 11.4C-10 10 -12.6 7 -12.6 2Z', `url(#${k})`)
+      + str(tw, '#c8b896', .35, .5) + str('M0 -1.6Q-6 4 -6 11.2M0 -1.6Q6 4 6 11.2M0 -1.6L0 11.4', '#463b2e', .4, .6) + C(0, -1.6, 1.1, '#5c4f3c', ' stroke="#3a3026" stroke-width=".3"')); }
+  return '';
+}
+/* ── details, x19-30 ── */
+function detail(i) {
+  if (i === 19) return sh(str('M-11.4 8Q-9.6 17.4 0 17.8Q9.6 17.4 11.4 8', '#b3302a', 3.2) + str('M-11.4 8Q-9.6 17.4 0 17.8Q9.6 17.4 11.4 8', '#f4f1ea', .5, .8) + P('M5.4 16.4L9.4 15.4L11.6 24.4L7.6 25.4Z', '#b3302a') + str('M6.4 19L10.2 18M7 21.6L10.8 20.6', '#f4f1ea', .6, .85) + str('M7.8 25.4L7.9 26.8M9 25.1L9.1 26.5M10.2 24.8L10.3 26.2M11.3 24.5L11.4 25.9', '#b3302a', .5));
+  if (i === 20) { const [k, d] = rad([[0, '#8e3b4a'], [1, '#5a1e2a']]);
+    return sh(d + P('M-13.2 -2Q-14 -12.6 -6 -15.4Q0 -17.2 6 -15.4Q14 -12.6 13.2 -2Q17 -1 22 2Q29.6 6 29.6 14Q24 18.6 19.6 12Q16.2 7 12.4 6.6Q12.6 3 11.8 0Q8.4 -11.6 0 -12Q-8.4 -11.6 -11.8 0Q-12.6 3 -12.4 6.6Q-16.2 7 -19.6 12Q-24 18.6 -29.6 14Q-29.6 6 -22 2Q-17 -1 -13.2 -2Z', `url(#${k})`)
+      + str('M-22 2Q-26 7 -27.6 13M22 2Q26 7 27.6 13', '#3e1218', .4, .6) + C(12.8, 8.6, 2, '#d9b13c', ' stroke="#8a6618" stroke-width=".4"') + C(12.8, 8.6, .8, '#b3302a')); }
+  if (i === 21) return C(-2.6, 12.8, 1.7, '#dbeef6', ' stroke="#2b2b2b" stroke-width=".6" opacity=".95"') + C(2.6, 12.8, 1.7, '#dbeef6', ' stroke="#2b2b2b" stroke-width=".6" opacity=".95"') + str('M-0.9 12.4Q0 11.6 0.9 12.4', '#2b2b2b', .5) + str('M4.3 12.8Q8 17.8 11 15Q12.4 13 12.4 10.4', '#d9b13c', .35);
+  if (i === 22) return str('M-10.4 5L-5.8 12.2M10.4 5L5.8 12.2', '#1a1a1a', .8) + E(-3.5, 12.6, 2.6, 1.5, '#151515', ' stroke="#000" stroke-width=".6"') + E(3.5, 12.6, 2.6, 1.5, '#151515', ' stroke="#000" stroke-width=".6"') + `<line x1="-0.9" y1="12.4" x2="0.9" y2="12.4" stroke="#000" stroke-width=".7"/>` + str('M-4.6 12.2L-3.4 11.6M2.4 12.2L3.6 11.6', '#ffffff', .4, .5);
+  if (i === 23) return sh(P('M0 16.6L-3.4 14.8L-3.4 18.4Z', '#8e1b28') + P('M0 16.6L3.4 14.8L3.4 18.4Z', '#8e1b28') + E(0, 16.6, 1, .9, '#6e1420') + str('M-2.6 15.6L-2.6 17.6M2.6 15.6L2.6 17.6', '#c8404e', .3, .6));
+  if (i === 24) return C(-4.4, 11.3, .55, '#2a1a12', ' opacity=".9"');
+  if (i === 25) { let co = ''; for (let k = 0; k <= 28; k++) { const t = k / 28, y = 6.4 + t * 8, x = 11.4 + t * 1.6 + .6 * Math.sin(t * 6.2832 * 5); co += (k ? 'L' : 'M') + f1(x) + ' ' + f1(y); } return str(co, '#d8d8d8', .35, .9) + C(10.8, 5.2, 1, '#1a1a1a') + C(10.6, 5, .35, '#5a5a5a'); }
+  if (i === 26) return `<g transform="translate(-6.4 10.4)">` + P('M-2.4 -0.7H2.4Q2.9 0 2.4 0.7H-2.4Q-2.9 0 -2.4 -0.7Z', '#e8c29a', ' transform="rotate(35)" stroke="#b8926a" stroke-width=".2"') + P('M-2.4 -0.7H2.4Q2.9 0 2.4 0.7H-2.4Q-2.9 0 -2.4 -0.7Z', '#e8c29a', ' transform="rotate(-35)" stroke="#b8926a" stroke-width=".2"') + C(0, 0, .5, '#f2dcc0') + `</g>`;
+  if (i === 27) { let st = ''; for (let k = 0; k < 10; k++) { const a = k / 10 * 6.2832 - 1.5708, r = k % 2 ? .5 : 1.2; st += (k ? 'L' : 'M') + f1(-13.4 + r * Math.cos(a)) + ' ' + f1(10.4 + r * Math.sin(a)); }
+    return C(-13.4, 10.4, 2.5, '#f4f1ea', ' stroke="#2457a6" stroke-width=".7"') + C(-13.4, 10.4, 1.8, '#b3302a') + P(st + 'Z', '#f4f1ea'); }
+  if (i === 28) return E(-6.2, 10.4, 2.2, 1.4, '#e0606c', ' opacity=".38"') + E(6.2, 10.4, 2.2, 1.4, '#e0606c', ' opacity=".38"');
+  if (i === 29) return sh(P('M-20.6 -1L-22.2 -12L-20.2 -11.6L-19.2 -1Z', '#2457a6') + P('M-19.8 -1L-19.6 -10.6L-18.2 -10L-18.6 -1Z', '#c8302a') + E(-20, 2.4, 2.8, 4.4, '#c8302a')
+    + E(-22.2, 1.4, 1.3, 3.4, '#2457a6', ' transform="rotate(10 -22.2 1.4)"') + E(-17.8, 1.4, 1.3, 3.4, '#2457a6', ' transform="rotate(-10 -17.8 1.4)"') + E(-22, 3.4, .9, 1.6, '#e8c23a') + E(-18, 3.4, .9, 1.6, '#e8c23a')
+    + C(-20, 6.6, 2.1, '#c8302a') + P('M-21 8.2Q-20 10.6 -19 8.2Z', '#e8e0c8') + C(-21.2, 6.6, .55, '#f4f1ea') + C(-18.8, 6.6, .55, '#f4f1ea') + C(-21.2, 6.6, .25, '#111') + C(-18.8, 6.6, .25, '#111'));
+  if (i === 30) return str('M-9.2 9.4Q-7 18.6 0 18.6Q7 18.6 9.2 9.4', '#d9b13c', .45, .95) + `<path d="M-9.2 9.4Q-7 18.6 0 18.6Q7 18.6 9.2 9.4" fill="none" stroke="#8a6618" stroke-width=".45" stroke-dasharray=".5 .7"/>`
+    + E(0, 20.2, 1.7, 2.1, '#d9b13c', ' stroke="#8a6618" stroke-width=".4"') + P('M0 21.2C-1 20.4 -1 19.4 -0.4 19.2C-0.1 19.1 0 19.4 0 19.6C0 19.4 0.1 19.1 0.4 19.2C1 19.4 1 20.4 0 21.2Z', '#8a6618');
+  return '';
+}
+/* ── dress, d26-35, in an ink's clothes colours (the plain suit's, d0) ── */
+function dressBase(p, o) {
+  o = o || {}; const [k, d] = rad([[0, o.ahi || p.hi], [1, o.alo || p.lo]], { cx: 0.4, cy: 0.3, r: 0.8 }), [k2, d2] = rad([[0, o.thi || p.hi2], [0.65, o.tm || p.m], [1, o.tlo || p.ed]], { cx: 0.5, cy: 0.3, r: 0.7 });
+  return d + E(-21, 7, 7.5, 10.5, `url(#${k})`) + E(21, 7, 7.5, 10.5, `url(#${k})`) + d2 + E(0, 0, 24, 13.5, `url(#${k2})`) + E(0, 0, 24, 13.5, 'none', ` stroke="${o.st || p.st}" stroke-width=".5"`);
+}
+const clip = (body, inner) => { const k = id(); return `<clipPath id="${k}">${body}</clipPath><g clip-path="url(#${k})">${inner}</g>`; };
+const TORSO = '<ellipse cx="0" cy="0" rx="24" ry="13.5"/>', ARMS = '<ellipse cx="-21" cy="7" rx="7.5" ry="10.5"/><ellipse cx="21" cy="7" rx="7.5" ry="10.5"/>';
+function dress(i, p) {
+  if (i === 26) { const W = { ahi: '#fbfaf6', alo: '#cfccc2', thi: '#ffffff', tm: '#efece4', tlo: '#d2cec4', st: '#b4b0a6' };
+    return sh(dressBase(p, W) + P('M-12.4 -14.6L12.4 -14.6L12.8 -4Q12 6 6.4 12.6L0 16.4L-6.4 12.6Q-12 6 -12.8 -4Z', p.m, ` stroke="${p.st}" stroke-width=".4"`)
+      + str('M-11 -13.2L11 -13.2L11.4 -4Q10.6 5.4 5.6 11.4L0 14.8L-5.6 11.4Q-10.6 5.4 -11.4 -4Z', '#f4f1ea', .45) + str('M-10 -12.2L10 -12.2L10.4 -4Q9.6 4.8 5 10.6L0 13.8L-5 10.6Q-9.6 4.8 -10.4 -4Z', '#f4f1ea', .3, .8) + P('M-1.4 16.2L1.4 16.2L2.2 19.4L0 18.6L-2.2 19.4Z', p.lo)); }
+  if (i === 27) { let s = dressBase(p); for (const sx of [-1, 1]) { for (let q = 0; q < 4; q++) s += str(`M${f1(sx * 15)} ${f1(-1 + q * 3.4)}Q${f1(sx * 21)} ${f1(-3 + q * 3.4)} ${f1(sx * 27.4)} ${f1(1 + q * 3.4)}`, p.hi, 1.4, .55); for (let q = 0; q < 3; q++) s += E(sx * (19 + q * 2.4), 2.6 + q * 3.6, 1.2, .5, '#f4f1ea', ` transform="rotate(${sx * 20} ${f1(sx * (19 + q * 2.4))} ${f1(2.6 + q * 3.6)})"`); }
+    return sh(s + str('M-10.4 8Q0 17.6 10.4 8', p.lo, 1.6) + str('M-10.6 8.6Q0 18.6 10.6 8.6', '#d9b13c', .4, .9) + str('M-15 9.4L-10.6 3M15 9.4L10.6 3', '#d9b13c', .4, .7) + C(0, 14.2, .55, '#d9b13c') + C(-13, 10.4, .55, '#d9b13c') + C(13, 10.4, .55, '#d9b13c')); }
+  if (i === 28) { const S = { ahi: '#b8bdc0', alo: '#5d666b', thi: '#c4c9cc', tm: '#8b9295', tlo: '#5d666b', st: '#4a5156' }; let rg = '';
+    for (let y = -13.6, row = 0; y < 18; y += 1.25, row++) for (let x = -29 + (row % 2) * .7; x < 29; x += 1.4) if (inE(x, y, 0, 0, 23.6, 13.1) || inE(x, y, -21, 7, 7.2, 10.2) || inE(x, y, 21, 7, 7.2, 10.2)) rg += `M${f1(x - .5)} ${f1(y)}a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0`;
+    return sh(dressBase(p, S) + str(rg, '#4a5156', .22, .7) + str('M-10.8 8.4Q0 17 10.8 8.4', p.m, 1.4) + str('M-10.8 8.4Q0 17 10.8 8.4', '#d9b13c', .3, .8)); }
+  if (i === 29) { const W = { ahi: '#ffffff', alo: '#c8c8c4', thi: '#ffffff', tm: '#f0f0ec', tlo: '#cfcfca', st: '#a8a8a4' };
+    return sh(dressBase(p, W) + P('M-6.6 9L0 15.4L6.6 9Z', p.m) + str('M-6.6 9L0 15.4L6.6 9M-10.8 5.4L-5.4 12.6M10.8 5.4L5.4 12.6', '#9a9a96', .5) + P('M-17.6 3.6H-12.2V8.6H-17.6Z', '#f6f6f2', ' stroke="#a8a8a4" stroke-width=".35"')
+      + P('M-16.6 2.2H-15.8V5H-16.6Z', '#2457a6') + P('M-15 1.8H-14.2V5H-15Z', '#b3302a') + P('M-13.4 2.6H-12.8V5H-13.4Z', '#2b2b2b')); }
+  if (i === 30) { const R = rng(30); let fl = ''; for (let q = 0; q < 64; q++) { const x = -29 + R() * 58, y = -14 + R() * 32; if (!(inE(x, y, 0, 0, 22.6, 12.2) || inE(x, y, -21, 7, 6.6, 9.6) || inE(x, y, 21, 7, 6.6, 9.6))) continue; const col = ['#f4f1ea', '#f2c94c', '#f29ab0'][q % 3]; for (let k = 0; k < 5; k++) { const a = k / 5 * 6.2832 + R(); fl += C(x + 1 * Math.cos(a), y + 1 * Math.sin(a), .75, col); } fl += C(x, y, .45, '#d9822b'); }
+    return sh(dressBase(p) + fl + P('M-5.2 9.4L0 14.8L5.2 9.4Z', p.lo) + P('M-9.6 6.6L-5 9.2L-6.8 12.6Z', p.hi2) + P('M9.6 6.6L5 9.2L6.8 12.6Z', p.hi2)); }
+  if (i === 31) { const cols = ['#b3302a', '#e8b23a', '#2f6b4a', '#f4f1ea', p.m, '#1e1e1e', '#e8b23a', '#b3302a', '#2457a6', '#f4f1ea']; let st = ''; for (let x = -24, q = 0; x < 24; x += 2.4, q++) st += `<rect x="${f1(x)}" y="-14" width="2.4" height="28" fill="${cols[q % cols.length]}"/>`;
+    let fr = ''; for (let y = -4; y <= 12; y += 1.4) fr += `M${f1(-23.2 + Math.abs(y - 2) * .3)} ${f1(y)}l-1.4 0M${f1(23.2 - Math.abs(y - 2) * .3)} ${f1(y)}l1.4 0`;
+    return sh(dressBase(p) + clip(TORSO, st + E(0, 0, 24, 13.5, '#000', ' opacity=".12"')) + str(fr, '#e8b23a', .5, .85) + E(0, 0, 24, 13.5, 'none', ` stroke="${p.st}" stroke-width=".5"`)); }
+  if (i === 32) { let zz = ''; for (let k = 0; k <= 22; k++) { const t = k / 22, x = -10.4 + t * 20.8, y = 8 + 9.2 * Math.sin(t * Math.PI) + (k % 2 ? .7 : -.7); zz += (k ? 'L' : 'M') + f1(x) + ' ' + f1(y); }
+    return sh(dressBase(p) + str('M-11 7.4Q0 19 11 7.4', '#d9b13c', 2.6) + str(zz, '#1e1e1e', .35, .9) + str('M-11 7.4Q0 19 11 7.4', '#8a6618', .3, .7) + str('M-24.4 12.6Q-21 16.4 -16.6 13.6M24.4 12.6Q21 16.4 16.6 13.6', '#d9b13c', 1.2, .95)); }
+  if (i === 33) { const band = 'M12.6 12.6Q-2 4 -14.4 -6L-20.4 -11.6L-15.2 -13.4Q-4 -4 14.8 8.8Z';
+    return sh(dressBase(p, { ahi: p.hi2, alo: p.lo }) + P(band, p.m, ` stroke="${p.st}" stroke-width=".4"`) + str('M12.2 11.6Q-2 3 -14 -6.6L-19.4 -11.4', '#d9b13c', .6, .95) + str('M14.2 9.4Q-4 -3 -15.4 -12.6', '#d9b13c', .6, .95)
+      + str('M6 7.4L5.8 7.6M0 3.2L-0.2 3.4M-6 -0.8L-6.2 -0.6M-11.6 -5L-11.8 -4.8', '#e8c23a', 1, .9) + str('M-10.6 8Q0 16.4 10.6 8', '#d9b13c', .5, .8)); }
+  if (i === 34) { let cab = ''; for (const x of [-17, -9, 9, 17]) for (let y = -12; y < 12; y += 3) { if (!inE(x, y + 1.5, 0, 0, 23, 12.6)) continue; cab += `M${x - 1.2} ${y}C${x - 1.2} ${y + 1.5} ${x + 1.2} ${y + 1.5} ${x + 1.2} ${y + 3}M${x + 1.2} ${y}C${x + 1.2} ${y + 1} ${x} ${y + 1.4} ${x} ${y + 1.5}`; }
+    let rib = ''; for (let k = 0; k <= 16; k++) { const t = k / 16, x = -10.4 + t * 20.8, y = 8 + 9 * Math.sin(t * Math.PI); rib += `M${f1(x)} ${f1(y - .8)}L${f1(x * 1.04)} ${f1(y + .9)}`; }
+    return sh(dressBase(p) + str(cab, p.hi, .55, .8) + str('M-21 -3.4V14M21 -3.4V14', p.lo, .5, .5) + str('M-10.4 8Q0 17.6 10.4 8', p.lo, 1.8) + str(rib, p.hi, .3, .7) + str('M-26.6 11.6Q-21 15 -15.6 11.6M26.6 11.6Q21 15 15.6 11.6', p.hi, .5, .7)); }
+  if (i === 35) { const G = { ahi: '#3a3a40', alo: '#0e0e10', thi: '#3a3a40', tm: '#18181b', tlo: '#0b0b0c', st: '#000000' };
+    return sh(dressBase(p, G) + P('M-12.6 -6Q-10 -18.4 0 -19.4Q10 -18.4 12.6 -6Q6 -11.6 0 -12Q-6 -11.6 -12.6 -6Z', p.m, ` stroke="${p.hi}" stroke-width=".8"`) + P('M-6 -11.4Q0 -15.6 6 -11.4Q0 -12.4 -6 -11.4Z', p.lo)
+      + str('M-12.8 3.6L-6.4 13.4M12.8 3.6L6.4 13.4', p.m, 2.4) + str('M-12.8 3.6L-6.4 13.4M12.8 3.6L6.4 13.4', p.hi, .3, .6) + str('M-25.4 10Q-21 13 -16.6 10M25.4 10Q21 13 16.6 10', '#2a2a2e', .6, .8)); }
+  return '';
+}
+
+/* ── putting them in ── */
+const core = JSON.parse(read('leader-core.json')), inks = {};
+for (const k of Object.keys(OLD_INKS)) inks[k] = JSON.parse(read(`leader-${k}.json`));
+core.s.length = BASE.s; for (const hc of Object.keys(HC)) { core.h[hc].length = BASE.h; core.e[hc].length = BASE.e; } core.w.length = BASE.w; core.x.length = BASE.x;
+for (const k of Object.keys(OLD_INKS)) inks[k].d.length = BASE.d;
+/* the skin colours: the nine older as one family of the skin's own colour */
+const skin = family(core.s.slice(0, BASE.s), OLD_SKIN);
+NEW_SKIN.forEach((c, q) => core.s.push(skin(c).replace(/\bol\d+\b/g, m => 'olq' + (BASE.s + q) + '_' + m.slice(2))));
+for (const [hc, c] of Object.entries(HC)) { for (let i = 26; i < 36; i++) core.h[hc].push(hair(i, c)); for (let i = 10; i < 20; i++) core.e[hc].push(beard(i, c)); }
+for (let i = 26; i < 41; i++) core.w.push(hat(i));
+for (let i = 19; i < 31; i++) core.x.push(detail(i));
+/* the older dress in a new ink, dress by dress; the plain suit's colours (d0) for the new dress */
+const owns = Object.values(OLD_INKS), oldD = [];
+for (let i = 0; i < BASE.d; i++) oldD.push(family(Object.keys(OLD_INKS).map(k => inks[k].d[i]), owns));
+const d0 = Object.keys(OLD_INKS).map(k => inks[k].d[0].match(RE)), slot = j => line(owns.map((o, q) => [o, d0[q][j]]));
+const PAL = { hi: slot(0), lo: slot(1), hi2: slot(2), m: slot(3), ed: slot(4), st: slot(5), ln: slot(7) };
+const pal = own => Object.fromEntries(Object.entries(PAL).map(([k, f]) => [k, f(own)]));
+for (const [k, own] of Object.entries(NEW_INKS)) inks[k] = { d: oldD.map(f => f(own)) };
+for (const [k, own] of Object.entries({ ...OLD_INKS, ...NEW_INKS })) { const p = pal(own); for (let i = 26; i < 36; i++) inks[k].d.push(dress(i, p)); }
+
+/* ── written as the first drawings were: one line of JSON ── */
+let stale = 0;
+const put = (f, j) => { const s = JSON.stringify(j), p = new URL(f, DIR), was = existsSync(p) ? readFileSync(p, 'utf8') : null; if (was === s) return; stale++; if (CHECK) console.error(`${f} is not what the script writes`); else writeFileSync(p, s); };
+put('leader-core.json', core);
+for (const k of Object.keys(inks)) put(`leader-${k}.json`, inks[k]);
+if (CHECK && stale) process.exit(1);
+console.log(CHECK ? 'the leader\'s pieces are up to date' : `the leader's pieces: ${stale} file(s) written; skin ${core.s.length}, hair ${core.h.dark.length}, facial hair ${core.e.dark.length}, headwear ${core.w.length}, details ${core.x.length}, dress ${inks.gold.d.length} in ${Object.keys(inks).length} inks`);

@@ -746,8 +746,9 @@ service cloud.firestore {
     }
     match /alPace/{uid} { allow read, write: if false; }
     // region chat (functions/regionchat.js): written only by the server; a region's own nations read its lines (a nation
-    // whose saved record is in that region), and admins any region's. The world chat (rchat/world) and the French chat
-    // (rchat/fr) are read by every player with a saved nation, of any region. The ambassadors' chat (rchat/amb) is read
+    // whose saved record is in that region), and admins any region's. The world chat (rchat/world), the French chat
+    // (rchat/fr) and the Spanish chat (rchat/es) are read by every player with a saved nation, of any region. The
+    // ambassadors' chat (rchat/amb) is read
     // by staff and by the Edictum Ambassadors (an ambassadors/{uid} record, which setAmb writes and takes away with the
     // claim). The Council chat (rchat/wac) by staff and the Delegates holding a seat at the World Assembly Council (a
     // councilSeats/{uid} record, which functions/council.js writes and takes away with the seat). The mentors' chat
@@ -760,7 +761,7 @@ service cloud.firestore {
         || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid)));
     }
     match /rchat/{reg}/chat/{id} {
-      allow read: if isStaff() || signedIn() && (reg in ['world', 'fr'] && exists(/databases/$(database)/documents/nations/$(request.auth.uid))
+      allow read: if isStaff() || signedIn() && (reg in ['world', 'fr', 'es'] && exists(/databases/$(database)/documents/nations/$(request.auth.uid))
         || reg == 'amb' && exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid))
         || reg == 'wac' && exists(/databases/$(database)/documents/councilSeats/$(request.auth.uid))
         || reg == 'mentors' && (exists(/databases/$(database)/documents/mentors/$(request.auth.uid)) || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid)))
@@ -770,7 +771,7 @@ service cloud.firestore {
     // the picture an admin's line carries (rcimg/{reg}/chat/{line} {a, d, k, t, exp}): read as its line is, written only by
     // the server
     match /rcimg/{reg}/chat/{id} {
-      allow read: if isStaff() || signedIn() && (reg in ['world', 'fr'] && exists(/databases/$(database)/documents/nations/$(request.auth.uid))
+      allow read: if isStaff() || signedIn() && (reg in ['world', 'fr', 'es'] && exists(/databases/$(database)/documents/nations/$(request.auth.uid))
         || reg == 'amb' && exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid))
         || reg == 'wac' && exists(/databases/$(database)/documents/councilSeats/$(request.auth.uid))
         || reg == 'mentors' && (exists(/databases/$(database)/documents/mentors/$(request.auth.uid)) || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid)))

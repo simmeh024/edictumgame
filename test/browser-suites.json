@@ -264,6 +264,14 @@
   "group": 9
  },
  {
+  "suite": "late-texts",
+  "name": "Story text after the first page: once it is in, the game is as if it had come first",
+  "script": "test:late-texts",
+  "functions": true,
+  "fx": false,
+  "group": 3
+ },
+ {
   "suite": "analytics",
   "name": "Visit statistics consent",
   "script": "test:analytics",
@@ -1392,6 +1400,14 @@
   "group": 12
  },
  {
+  "suite": "city-names",
+  "name": "City names fitting the region and type of state",
+  "script": "test:city-names",
+  "functions": false,
+  "fx": false,
+  "group": 14
+ },
+ {
   "suite": "colony-end",
   "name": "Giving up a colony",
   "script": "test:colony-end",
@@ -1646,5 +1662,13 @@
   "functions": false,
   "fx": false,
   "group": 5
+ },
+ {
+  "suite": "spanish-chat",
+  "name": "Spanish chat: the Español tab, Settings, another region, the admin portal",
+  "script": "test:spanish-chat",
+  "functions": true,
+  "fx": false,
+  "group": 3
  }
 ]
