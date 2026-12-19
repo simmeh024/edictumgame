@@ -545,7 +545,7 @@ const CXU={n:null,t:0,rows:null};
 function cxUpRows(n,now){
   if(CXU.n===n&&CXU.t===Math.floor(now/30000)&&CXU.rows)return CXU.rows;
   const rows=[];let T;try{T=territory();}catch(e){return [];}
-  const {mine}=myCityStates(),own=cpSorted(mine,T),st=stockNow(n,now);
+  const {mine}=myCityStates(),own=cxJoinSorted(mine),st=stockNow(n,now);
   own.forEach((ct,ci)=>{if(!cxOk(ct,T)||!ct.rec)return;const busy=!!cxUpBusy(ct.rec,now);
     for(const k of ct.done){if(!cxUpgradable(k))continue;const b=ct.rec.b.find(x=>x.k===k);if(!b||!(b.d<=now))continue;const e=cxBldExtras(b,now),g=cxUps(b,now),tq=cxTier(b,now);
       if(e.tu&&e.tu.d>now)continue;
