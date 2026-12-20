@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
-import {splitContent,mark,CORE,STORIES} from '../scripts/split-content.mjs';
+import {splitContent,mark,CORE,STORIES,TEXT_TABLES,movable} from '../scripts/split-content.mjs';
 import {spawn} from 'node:child_process';
 import {setTimeout as delay} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
@@ -89,10 +89,11 @@ test('a file from another build is not taken: its texts would not match the numb
   assert.equal(run(split.code,split.content+'\n'+wrong).result.q,mark(1));
   assert.equal(other.ranges.main[0],1);
 });
-test('the real game: about 400 core texts, the edicts’ and every story’s late, and the places placeholders are copied to listed',()=>{
+test('the real game: about 2,000 core texts, the edicts’ and every story’s late, and the places placeholders are copied to listed',()=>{
   const html=gameSource(),source=html.match(/<script>([\s\S]*)<\/script>\s*$/)[1],split=splitContent(source);
   const {core,main,ws,mc,xm}=split.ranges;
-  assert.ok(core[1]>200&&core[1]<1500,'core texts: '+core[1]);
+  /* since 20 December 2026 prose of 30 characters or more goes too (movable), which took the core from about 400 to 2,000 */
+  assert.ok(core[1]>1000&&core[1]<3000,'core texts: '+core[1]);
   assert.ok(main[1]-main[0]>15000&&ws[1]-ws[0]>1000&&mc[1]-mc[0]>500&&xm[1]-xm[0]>100,JSON.stringify(split.ranges));
   assert.ok(split.content.length<200e3,'what loads before play stays small: '+split.content.length);
   /* where the game's start-up copies late text: found with an audit build (LATE_AUDIT=1), 19 December 2026 */
@@ -101,3 +102,17 @@ test('the real game: about 400 core texts, the edicts’ and every story’s lat
   assert.match(split.code,/\nfunction __edictumRoots\(\)\{return \[/);
 });
 
+test('prose of 30 characters or more leaves the game, a one-word value of any length stays, and the word tables join',()=>{
+  assert.equal(movable('The Assembly sits again at dawn.'),true);           // 32 characters, words
+  assert.equal(movable('Short words only here'),false);                    // under 30
+  assert.equal(movable('rgc-assembly-notice-board-second-row'),false);     // one word: code may match it
+  assert.equal(movable('x'.repeat(80)),true);                              // 80 and over goes as before 20 December
+  for(const t of ['POLICIES','GV_BRIEF','RS_DATA','COL_SETS','CX_EVENTS','TUT_LISTS','HELP_SUM'])assert.ok(TEXT_TABLES.includes(t),t);
+  /* COL_G's glyphs are filled and kept in a memo, FKW's "key|text" lines are split and cached: both stay in the game */
+  for(const t of ['COL_G','FKW'])assert.ok(!TEXT_TABLES.includes(t),t);
+  const r=splitContent("const POLICIES={tax:['Flat tax','A single rate for every citizen, rich or poor.','fin']};const k='policy-flat-tax-for-every-citizen-rich';");
+  assert.match(r.code,/'Flat tax'/);
+  assert.match(r.code,/'fin'/);
+  assert.doesNotMatch(r.code,/A single rate/);
+  assert.match(r.code,/policy-flat-tax-for-every-citizen-rich/);
+});
