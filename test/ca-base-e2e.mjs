@@ -367,7 +367,7 @@ const over = Math.max(1, Math.floor((pool.pool - 72000) / 800) + 1);
 check('an order that would take the army past the pool is warned of, and still may go', /^This order needs [\d,]+ soldiers, and your manpower pool holds [\d,]+: .* It is only a warning: the order can still go\.$/.test(await crew('warn', { boltRifle: over })), await crew('warn', { boltRifle: over }));
 if (over > 1) check('one squad fewer is within it: no warning', (await crew('warn', { boltRifle: over - 1 })) === '', await crew('warn', { boltRifle: over - 1 }));
 /* the units come (from the tester tools, as an order's would): the people are as many as before */
-const T0 = Date.now() + 10 * 60000, people = () => O.evaluate(T => G.popNow(G.S.nation, T) * 1e6, T0);
+const T0 = Date.now() + 10 * 60000, people = () => O.evaluate(T => G.NPX().popNow(G.S.nation, T) * 1e6, T0);
 const pop0 = await people(), n0 = (await divs()).n, added = Math.max(over, 10);
 await goTo(O, 'nation');
 await until(async () => (await view(O)) === 'nation' && !!(await O.$('.fr-bar [data-act="frt-go"]')), 15000);
