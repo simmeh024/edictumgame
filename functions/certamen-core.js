@@ -175,8 +175,12 @@ function part(k, v) {
 const ALIAS = { cities: '_nc', sp: '_moon' };
 /* the copy: the listed parts of a nation (n, its saved record's JSON) that it has, plus a choice the category takes
    (opt: which character for Persona, which note for Moneta, which office for Sedes, kept as the office entered), as JSON text; null if there is nothing to enter or it is
-   too large. A large wardrobe of unlocks (cz) is cut to the arms and the holdings first. */
-export function ctSnap(cat, n, opt) {
+   too large. A large wardrobe of unlocks (cz) is cut to the arms and the holdings first.
+   fin: the Shop pieces the player holds, by the server's own word (finery/{uid} c). The record's cz.u is written by the
+   player's game and cannot vouch for a Shop piece, and a game drawing the entry has no player to look up (the gallery is
+   anonymous, and from every region), so a copy with cz carries the Shop pieces of cz.u that fin confirms as _sh (an empty
+   list when none), and the game draws an entry's Shop pieces only from that (game/edictum.html CT_SH). */
+export function ctSnap(cat, n, opt, fin) {
   const keys = CT_KEYS[cat];
   if (!keys || !n || typeof n !== 'object') return null;
   if (!ctHas(cat, n)) return null;
@@ -188,10 +192,17 @@ export function ctSnap(cat, n, opt) {
     if (raw === undefined || raw === null) continue; const v = part(k, raw); if (v !== undefined) out[ALIAS[k] || k] = v;
   }
   if (opt !== undefined && opt !== null && opt !== '') out._o = opt;
+  if (Array.isArray(fin) && out.cz) out._sh = ctShop(out.cz, fin);
   const text = o => { try { const t = JSON.stringify(o); return typeof t === 'string' && t.length <= CT.SNAP_MAX && !/<\/?script/i.test(t) ? t : null; } catch { return null; } };
   let t = text(out);
   if (!t && out.cz && typeof out.cz === 'object') { out.cz = { a: out.cz.a, u: out.cz.u }; t = text(out); }
   return t;
+}
+/* the Shop pieces a copy may show: those of the record's holdings (cz.u) that the server's list (fin) confirms, sorted */
+export function ctShop(cz, fin) {
+  if (!cz || typeof cz !== 'object' || !Array.isArray(cz.u) || !Array.isArray(fin)) return [];
+  const ok = new Set(fin.filter(id => typeof id === 'string'));
+  return [...new Set(cz.u.filter(id => typeof id === 'string' && ok.has(id)))].sort();
 }
 /* the gallery's copy: the same design under neutral words, so the names a banknote, a passport or a portrait's ring
    would print do not say whose it is while the voting runs. What the names seed is kept as it was: the leader's face

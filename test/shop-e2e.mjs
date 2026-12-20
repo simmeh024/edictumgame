@@ -334,6 +334,12 @@ await db.doc('authConfig/paddle').update({ skew: 0 });
 /* ── the Chancery Club ── */
 await go(A, 'shop');await openDr(A, 'vip');
 check('a desk of five before joining', (await A.evaluate(() => G.SHOP.cap(Date.now()))) === 5);
+/* Club ideas 15 and 18 (20 December 2026): a preview on the player's own nation, and a line by Join */
+check('the line by Join: cancel or pause, and what you choose stays yours', /Cancel or pause it any time/.test(await txt(A, '.cr4-trust')));
+await click(A, '[data-act="cr4-pv"]');
+check('a preview of the Club on the player’s own nation', /nothing changes until you join/.test(await txt(A, '.cr4-pv')) && !!(await A.$('.cr4-pv .cr4-pv-seal svg')) && !!(await A.$('.cr4-pv .dm-wax.ls-gold')));
+await shot(A, '.cr4-pv', 'shop-vip-preview.png');
+await click(A, '[data-act="cr4-pv"]');
 check('the Club can be paid yearly, two months free', !!(await A.$('[data-act="shop-plan"][data-v="year"]')) && /two months free/.test(await txt(A, '.shop-plan')));
 await click(A, '[data-act="shop-plan"][data-v="year"]');
 await shot(A, '.shop-vip', 'shop-vip-yearly.png');
@@ -345,6 +351,10 @@ const vTxn = await payFor(A, { sub: vSub, period: { s: t0, e: t0 + 30 * DAY } })
 check('a member once the payment is confirmed', !!(await until(() => A.evaluate(() => G.SHOP.cap(Date.now()) === 10), 10000)));
 /* the renewal date comes with Paddle's subscription report, a moment after the payment's */
 check('paid-until and renewal shown, with Manage subscription', !!(await until(async () => { const v = await txt(A, '.shop-vip'); return /Paid until/.test(v) && /Renews on/.test(v) && !!(await A.$('[data-act="shop-portal"]')); }, 8000)), (await txt(A, '.shop-vip')).slice(0, 160));
+/* Club idea 2: a pause offered instead of cancelling */
+await click(A, '[data-act="cr4-pause-open"]');
+check('a member may pause for a month or two', /Pause your membership/.test(await txt(A, '.cr4-pz-box')) && !!(await A.$('[data-act="cr4-pause"][data-m="2"]')));
+await click(A, '[data-act="cr4-pause-open"]');
 await A.evaluate(() => { const n = G.clone(G.S.nation); n.freq = 60; n.issueClock = Date.now() - 12 * 36e5 - 60000; const v = G.syncInbox(n, Date.now()); G.commit(v); G.PG.saveSoon(); G.render(); });
 check('ten edicts wait on a member’s desk', (await A.evaluate(() => G.S.nation.inbox.length)) === 10);
 await until(async () => { const r = await restGet('nations/' + aUid); return r.status === 200 && r.body.fields.iq && r.body.fields.iq.integerValue === '1'; }, 10000);
@@ -394,6 +404,49 @@ await A.evaluate(() => { Object.assign(G.SHOP.PRE, { doc: null, uid: '', failAt:
 check('presets that could not be read cannot be saved over', await A.evaluate(() => !!document.getElementById('pre-wait') && !document.querySelector('[data-act="pre-save"]')));
 await A.evaluate(() => { G.SHOP.PRE.failAt = 0; G.render(); });
 check('and they load again', !!(await until(() => A.evaluate(() => !!document.querySelector('[data-act="pre-load"][data-k="2"]') && !!G.SHOP.PRE.doc && Object.keys(G.SHOP.PRE.doc).length === 4), 8000)));
+/* Club idea 4: the first week, on the main page; idea 7: Chancery Cases (while a month's case is open) */
+await go(A, 'nation');await A.evaluate(() => scrollTo(0, 0));
+check('a new member’s first week on the main page, the pick and the preset ticked off', !!(await until(async () => /Your first week in the Chancery Club/.test(await txt(A, '.cr4-week')) && /[2-5] of 5/.test(await txt(A, '.cr4-week-hd .chip')), 6000)), await txt(A, '.cr4-week'));
+await A.evaluate(() => { location.hash = 'cases'; });
+check('the Chancery Cases page', !!(await until(() => A.evaluate(() => !!document.querySelector('.cr4-cases')), 8000)));
+if (await until(() => A.evaluate(() => !!document.querySelector('[data-act="cr4-ans"][data-ch="0"]')), 4000)) {
+  await click(A, '[data-act="cr4-ans"][data-ch="0"][data-o="1"]');
+  check('a chapter decided by the server, the decision and what followed shown', !!(await until(async () => /You chose/.test(await txt(A, '.cr4-case')), 8000)), await txt(A, '.cr4-case'));
+  await shot(A, '.cr4-case', 'shop-cases.png');
+}
+/* the Club's comfort extras (comfort list 5, 6, 12): templates, pinned letters, own labels; the Overview's order, a compact layout */
+{ const peer = await A.evaluate(() => { const P = window.EDICTUM_PROBE.ccd, y = P.allNations().find(y => y.npc); P.dmSetPeer(y.id); return { id: y.id, name: y.n.name, me: G.S.nation.name }; });
+  await A.evaluate(() => { location.hash = 'messages'; });
+  check('a letter’s tools offer templates to a member', !!(await until(() => A.evaluate(() => !!document.querySelector('[data-act="ccd-tp"]')), 8000)));
+  await A.fill('#dm-text', `Dear ${peer.name}, the people of ${peer.me} send their greetings.`);
+  await click(A, '[data-act="ccd-tp"]');await A.fill('#ccd-tp-name', 'Greeting');await click(A, '[data-act="ccd-tp-save"]');
+  check('a letter saved as a template, the names kept as {THEM} and {ME}', !!(await until(() => A.evaluate(() => { const t = (G.S.nation.dmx || {}).tp; return !!t && t[0][0] === 'Greeting' && t[0][2] === 'Dear {THEM}, the people of {ME} send their greetings.'; }), 6000)), JSON.stringify(await A.evaluate(() => (G.S.nation.dmx || {}).tp)));
+  await A.fill('#dm-text', '');await A.evaluate(() => { G.S.msgDraft = ''; });
+  if (!(await A.evaluate(() => !!document.querySelector('[data-act="ccd-tp-use"]')))) await click(A, '[data-act="ccd-tp"]');
+  await click(A, '[data-act="ccd-tp-use"][data-i="0"]');
+  check('and used: the names of this letter filled in', (await A.inputValue('#dm-text')) === `Dear ${peer.name}, the people of ${peer.me} send their greetings.`, await A.inputValue('#dm-text'));
+  await click(A, '#dm-form button[type="submit"]');
+  check('a letter of one’s own can be pinned', !!(await until(() => A.evaluate(() => !!document.querySelector('.bub.mine [data-act="ccd-pin"]')), 6000)));
+  await A.hover('.bub.mine');await click(A, '.bub.mine [data-act="ccd-pin"]'); /* a letter's tools show on hover, as Reply's do */
+  check('pinned: marked, and listed above the conversation', !!(await until(() => A.evaluate(() => !!document.querySelector('.bub.mine.ccd-pinned') && /Pinned in this conversation/.test(document.querySelector('.ccd-pins')?.textContent || '')), 6000)));
+  await click(A, '[data-act="ccd-lbe"]');await A.fill('#ccd-lb-new', 'Grain');await click(A, '#ccd-lb-add button[type="submit"]');
+  check('a label of one’s own beside the five', !!(await until(() => A.evaluate(() => !!document.querySelector('[data-act="dm-lfilter"][data-v="1"].dm-lc-0')), 6000)));
+  await click(A, '[data-act="dm-menu"]');await click(A, '[data-act="dm-label"][data-v="1"]');
+  check('and put on the conversation', !!(await until(() => A.evaluate(id => ((G.S.nation.dmx || {}).lb || {})[id] === '1', peer.id), 6000)));
+  await A.evaluate(() => { document.querySelector('[data-act="dm-menu"]')?.click(); });await sleep(300);
+  await shot(A, '.msg-layout', 'club-letter-desk.png');
+  await A.evaluate(() => { location.hash = 'settings/display'; });
+  check('Settings › Display: your layout', !!(await until(() => A.evaluate(() => !!document.getElementById('set-layout') && !document.getElementById('ccd-eye-print').disabled), 8000)));
+  await click(A, '#ccd-eye-print');await click(A, '#ccd-up-news');
+  check('the Overview’s own order, saved with the nation', !!(await until(() => A.evaluate(() => { const v = G.S.nation.nvo; return !!v && v.x.includes('print') && v.o.indexOf('news') < v.o.indexOf('print'); }), 6000)), JSON.stringify(await A.evaluate(() => G.S.nation.nvo)));
+  await A.check('#ccd-compact');
+  check('a compact layout on this device', !!(await until(() => A.evaluate(() => document.documentElement.classList.contains('ccd-compact') && localStorage.getItem('edictum.compact') === '1'), 4000)));
+  await shot(A, '#set-layout', 'club-layout.png');
+  await go(A, 'nation');await A.evaluate(() => scrollTo(0, 0));
+  check('a hidden section is gone from the Overview', !!(await until(() => A.evaluate(() => !!document.querySelector('.nv-notes') && !document.querySelector('.fp-sec')), 6000)));
+  await A.evaluate(() => { location.hash = 'settings/display'; });await until(() => A.evaluate(() => !!document.getElementById('ccd-nvo-reset')), 6000);
+  await click(A, '#ccd-nvo-reset');await A.uncheck('#ccd-compact');
+  check('and back to the usual Overview and spacing', !!(await until(() => A.evaluate(() => !G.S.nation.nvo && !document.documentElement.classList.contains('ccd-compact')), 6000))); }
 /* the Chronicle */
 await A.evaluate(() => { const x = G.S.nation.inbox.find(e => !e.ws && e.id !== 'fd-settle'); G.answer(x.id, 0); });
 await sleep(600);await A.evaluate(() => G.SHOP.chrFlush());

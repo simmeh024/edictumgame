@@ -24,6 +24,7 @@ import { treaty, isTreatyOp } from './treaties.js';
 import { frScenario, isFrScenarioOp } from './fr-scenario.js';
 import { border, isBorderOp } from './borders.js';
 import { certamenOp, isCertamenOp } from './certamen.js';
+import { parPariOp, isParPariOp } from './parpari.js';
 import { flagUpOp, isFlagUpOp } from './flagup.js';
 import { pace, ipRule, ipOf } from './pace.js';
 import { regionOnline } from './presence.js';
@@ -1337,7 +1338,7 @@ const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', '
 export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxInstances: 10, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 60 }, inCaller(async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(getFirestore(), req.auth, op);
@@ -1351,6 +1352,9 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     // Certamen (certamen.js): the page asks for its state when opened, a ballot is saved a vote at a time as entries are
     // chosen, entering is a press or two; reports are rarer still
     ...(isCertamenOp(op) ? [['ct:' + uid, 20, 1 / 2]] : []), ...(op === 'ctReport' ? [['ctp:' + uid, 5, 1 / 10]] : []),
+    // Par Pari (parpari.js): the page asks for its state when opened, a defence hand is a press or two; a match reads a
+    // group of the ladder, so ten at once and then one every three seconds (the day holds ten anyway)
+    ...(isParPariOp(op) ? [['pp:' + uid, 20, 1 / 2]] : []), ...(op === 'ppPlay' ? [['ppp:' + uid, 10, 1 / 3]] : []),
     // a page of the Book of Resolutions: ten at once, then one every five seconds
     ...(op === 'book' ? [['cbk:' + uid, 10, 1 / 5]] : []),
     // a line in the region chat: the transaction paces it exactly (regionchat.js); this only stops a flood before it reads
@@ -1466,6 +1470,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isMusterOp(d.op)) return caBaseMoveOp(db, req.auth, d);
   if (isBorderOp(d.op)) return border(db, who, d);
   if (isCertamenOp(d.op)) return certamenOp(db, who, d);
+  if (isParPariOp(d.op)) return parPariOp(db, who, d);
   if (isFlagUpOp(d.op)) return flagUpOp(db, who, d);
   if (isRegionChatOp(d.op)) return regionChat(db, who, d, dbName(db) === FR_DB ? reachRegions : regions, { delegateOf: reg => councilDelegate(db, reg) });
   if (isGifOp(d.op)) return gifs(db, who, d);

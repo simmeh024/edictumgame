@@ -47,7 +47,7 @@ test('every piece is registered with the other packs’ pieces, of its kind, fro
     Passport: ['ppshape', 'inscription'], Currency: ['cunote', 'cumetal'], Colour: ['accent'] };
   const mine = new Set(Object.values(KINDS));
   for (const [part, ks] of Object.entries(parts)) assert.ok(ks.some(k => mine.has(k)), part + ' gets a piece');
-  for (const w of ["sparpack:[],valpack:[]};", "if(shopOwns('sparpack'))out.push(...SHOP_IDS.sparpack);", "'beastpack','winterpack','sparpack','valpack'];",
+  for (const w of ["sparpack:[],valpack:[]};", "if(shopOwns('sparpack'))out.push(...SHOP_IDS.sparpack);", "'beastpack','winterpack','sparpack','valpack'",
     "sparpack:'Spartan Pack',valpack:'Valentine’s Pack'};", "sparpack:'the Spartan Pack',valpack:'the Valentine’s Pack'};", "if(p==='sparpack')return shopSpPack(n,t);", "p==='sparpack'?shopSpWorn(n,c):",
     ":u.src==='sparpack'?'Part of the Spartan Pack in the Shop.'"])
     assert.ok(src.includes(w), w);

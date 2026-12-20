@@ -23,8 +23,9 @@ import { jvDrop } from './ventures.js';
 import { rdForget } from './riddles.js';
 import { fcForget } from './flagcomp-forget.js';
 import { ctForget } from './certamen.js';
+import { ppForget } from './parpari.js';
 import { flagUpAdmin, FU_ADMIN_OPS, fuStrike } from './flagup.js';
-import { shopSummary, founderGiftSummary, grantSummary, funnelSummary, parseEcb, ECB_URL } from './shop-stats.js';
+import { shopSummary, founderGiftSummary, grantSummary, funnelSummary, perkSummary, parseEcb, ECB_URL } from './shop-stats.js';
 import { gatherMore, moreSummary, buyerTiming } from './stats-more.js';
 import { supportAdmin, supportStaffList } from './support.js';
 import { supportMail, supportBlock, mailInAdmin, mailAttachments } from './mail-in.js';
@@ -474,9 +475,13 @@ async function balance(db, data) {
 /* The Shop statistics page (functions/shop-stats.js): the shop's billing records are few, so they are read whole
    each time; the latest sales name their nations. */
 async function shopStats(db) {
+  const since31 = new Date(Date.now() - 31 * 86400000).toISOString().slice(0, 10);
   const [cfg, tx, sub, adj, ck, fg, fw, fx, gr, fn] = await Promise.all([db.doc('authConfig/paddle').get(), db.collection('shopTx').get(), db.collection('shopSubs').get(),
     db.collection('shopAdj').get(), db.collection('shopCheckouts').get(), db.collection('shopFGift').get(), db.collection('founders').select().get(), euroRates(db),
-    db.collection('shopGrant').get(), db.collection('shopFunnel').where('d', '>=', new Date(Date.now() - 31 * 86400000).toISOString().slice(0, 10)).get()]);
+    db.collection('shopGrant').get(), db.collection('shopFunnel').where('d', '>=', since31).get()]);
+  /* which Club perks members use (Club idea 17): small collections, one document per member and per day */
+  const [pu, pd, pm] = await Promise.all([db.collection('shopPerkUse').get(), db.collection('shopPerks').where('d', '>=', since31).get(),
+    db.collection('shop').where('vip.until', '>', Date.now()).select().get()]);
   const all = q => q.docs.map(d => ({ id: d.id, ...d.data() }));
   const env = cfg.exists ? (cfg.get('env') === 'live' ? 'live' : cfg.get('env') || 'sandbox') : '';
   const out = shopSummary({ txs: all(tx), subs: all(sub), adjs: all(adj), cks: all(ck) }, Date.now(), env);
@@ -486,6 +491,7 @@ async function shopStats(db) {
   out.funnel = funnelSummary({ days: fn.docs.map(d => d.data()), cks: all(ck), txs: all(tx) }, Date.now(), env);
   /* the packs admins gave for free */
   out.given = grantSummary(gr.docs.map(d => ({ uid: d.id, p: d.get('p') })));
+  out.perks = perkSummary({ uses: pu.docs.map(d => ({ uid: d.id, ...d.data() })), days: pd.docs.map(d => d.data()), members: pm.docs.map(d => d.id) }, Date.now());
   const uids = [...new Set([...out.recent.flatMap(r => [r.uid, r.payer]), ...out.fgift.recent.map(r => r.uid), ...out.given.recent.map(r => r.uid)].filter(Boolean))];
   const names = {};
   if (uids.length) for (const n of await db.getAll(...uids.map(u => db.doc('nations/' + u)), { fieldMask: ['name'] })) if (n.exists) names[n.id] = text(n.get('name'), 80);
@@ -768,6 +774,7 @@ async function mutate(db, actor, data, role = '') {
     await rcForget(db, target, REGIONS);
       await fcForget(db, target);
       await ctForget(db, target).catch(() => {});
+      await ppForget(db, target).catch(() => {});
       // the pictures it uploaded for its flag (functions/flagup.js): removed, so they cannot come back on another account
       await fuStrike(db, target, actor, reason).catch(e => console.error('flag uploads of', target, e.message));
     }

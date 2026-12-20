@@ -888,6 +888,14 @@
   "group": 1
  },
  {
+  "suite": "certamen-shop-pieces",
+  "name": "Certamen draws an entry's Shop pieces: those the shop vouches for, and no others",
+  "script": "test:certamen-shop-pieces",
+  "functions": false,
+  "fx": false,
+  "group": 1
+ },
+ {
   "suite": "script-studio",
   "name": "The Script Studio, a nation's own letters on its page, papers and letters",
   "script": "test:script-studio",
@@ -1006,6 +1014,22 @@
   "functions": true,
   "fx": false,
   "group": 1
+ },
+ {
+  "suite": "par-pari",
+  "name": "Par Pari: before it opens, the week's hand, a defence hand, two cards played and the match",
+  "script": "test:parpari-e2e",
+  "functions": true,
+  "fx": false,
+  "group": 8
+ },
+ {
+  "suite": "par-pari-chat",
+  "name": "Par Pari chat: the tab for everyone, a result card, react and answer, Settings, the admin portal",
+  "script": "test:par-pari-chat",
+  "functions": true,
+  "fx": false,
+  "group": 7
  },
  {
   "suite": "government",
