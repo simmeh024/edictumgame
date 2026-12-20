@@ -213,6 +213,11 @@ test('the go-live step: registered for ca1, which stays unready; the real region
   assert.deepEqual(M.MUSTER_PARTS, { ca1: true });
   assert.deepEqual(M.musterRegions('reach'), ['forbidden']);
   assert.ok(M.musterRegions('world').length >= 27 && !M.musterRegions('world').includes('forbidden'));
+  /* the dry runs read the numbers read only (a first load after a deploy writes the new version: not in a dry run) */
+  const dry = read('functions/ca-muster-day.js').slice(read('functions/ca-muster-day.js').indexOf('export async function musterDry'));
+  assert.match(dry.slice(0, 400), /await musterCfgLoad\(\{ read: true \}\)/);
+  assert.match(read('functions/ca-config.js'), /export async function caCfgPeek\(now = Date\.now\(\)\) \{\n {2}if \(kept && now - kept\.at < TTL\) return kept\.cfg;\n {2}const s = await defaultDb\(\)\.doc\(CFG_SRV\)\.get\(\)/);
+  assert.doesNotMatch(read('functions/ca-config.js').split('export async function caCfgPeek')[1].split('\n}\n')[0], /\.set\(|runTransaction|mirror/);
   /* the step's run names live; the portal musters the Reach alone */
   const src = read('functions/ca-muster-day.js');
   assert.match(src, /run: async ctx => \{\n {4}const r = await musterRun\(ctx\.db, \{ where: 'world', live: true, now: Date\.now\(\) \}\);/);

@@ -46,7 +46,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { FieldValue } from 'firebase-admin/firestore';
 import { defaultDb, frDb } from './db.js';
 import { CA_REG, caParts, caRegionOf } from './ca-gate.js';
-import { caCfgLoad, caCfgGet } from './ca-config.js';
+import { caCfgLoad, caCfgGet, caCfgPeek } from './ca-config.js';
 import { ledgerLoad, ledgerSeal } from './ca-ledger.js';
 import { CA_PUBLIC, TITLE_CFG, forcesGate, forcesRef, forcesSet, publicRef, publicSet } from './ca-forces.js';
 import { publicBase } from './ca-base-levels.js';
@@ -266,8 +266,10 @@ export async function musterNation(db, uid, { reg, row, vals, cv, now = Date.now
 /* ── many regions: the dry run and the run ── */
 
 /* the config's values the muster needs, all set: the formula's, readiness's and the base gap. → {cfg, missing} */
-export async function musterCfgLoad() {
-  const cfg = await caCfgLoad(), missing = [];
+/* the numbers the muster needs, and those with no value yet. read: read only (the dry runs: caCfgPeek), else loaded as
+   every op loads them (caCfgLoad, which writes the new version once after a deploy that changed the file) */
+export async function musterCfgLoad({ read = false } = {}) {
+  const cfg = await (read ? caCfgPeek() : caCfgLoad()), missing = [];
   for (const k of [...MUSTER_KEYS, BASE_CFG.gap, 'ready.extra']) { try { caCfgGet(cfg, k); } catch { missing.push(k); } }
   return { cfg, missing };
 }
@@ -279,7 +281,7 @@ async function lanes(items, n, f) {
 }
 /* what the muster would do in the regions, nation by nation, and its totals. Reads only */
 export async function musterDry(db, { where = 'world', now = Date.now() } = {}) {
-  const { cfg, missing } = await musterCfgLoad();
+  const { cfg, missing } = await musterCfgLoad({ read: true });
   const regs = musterRegions(where), out = { at: now, where, regions: {}, rows: [], missing, totals: null };
   if (missing.length) return { ...out, totals: totalsOf([]) };
   await lanes(regs, LANES, async reg => { const rows = await musterRegionPlan(db, reg, cfg.vals, now); out.regions[reg] = rows.length; for (const r of rows) out.rows.push({ reg, ...r }); });
