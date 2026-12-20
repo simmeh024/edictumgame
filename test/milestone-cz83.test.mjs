@@ -96,7 +96,7 @@ test('the five-minute tick runs it beside the Certamen, and its failure never st
 });
 
 test('the chat reads the line only from the server, and draws it as a system line with the gift’s button', () => {
-  has("!w&&v.sys==='mile'&&v.tm===true&&v.k==='cz83'?'mile':''", 'a team line (only the server writes tm) of the region chat');
+  has("!w&&v.sys==='mile'&&v.tm===true&&(v.k==='cz83'||v.k==='n1000')?'mile':''", 'a team line (only the server writes tm) of the region chat (or the 1,000 nations line, test/milestone-1000-plus.test.mjs)');
   has("if(m.sys==='all'||m.sys==='wac'||m.sys==='ct'||m.sys==='mile')return rgcCastLine(m,me,mod);");
   has("mi?'System · Milestone'");
   has('data-act="cz83-gift">Get a free gift here</button>');
