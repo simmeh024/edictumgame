@@ -102,6 +102,17 @@ export async function caCfgLoad(now = Date.now()) {
   kept = { at: now, cfg: cfgOf(d) };
   return kept.cfg;
 }
+/* the numbers as caCfgLoad gives them, read only: where the file changed since the last load, what that load would make
+   of the overrides kept (the version one up), without writing it. For the dry runs, which promise to write nothing
+   (functions/ca-muster-day.js musterDry, in ca1's go-live plan) */
+export async function caCfgPeek(now = Date.now()) {
+  if (kept && now - kept.at < TTL) return kept.cfg;
+  const s = await defaultDb().doc(CFG_SRV).get(), cur = s.exists ? s.data() : null;
+  if (cur && cur.h === HASH) return cfgOf(cur);
+  const old = cur && cur.over && typeof cur.over === 'object' ? cur.over : {}, over = {};
+  for (const [k, x] of Object.entries(old)) if (has(ENTRIES, k) && valueError(ENTRIES[k], x) === '') over[k] = x;
+  return cfgOf({ v: (cur && Number.isInteger(cur.v) ? cur.v : 0) + 1, h: HASH, over, t: now, by: '' });
+}
 /* for the tests, and after a change here: read them again next time */
 export function caCfgForget() { kept = null; }
 
