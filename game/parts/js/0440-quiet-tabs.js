@@ -219,6 +219,9 @@ async function connect(){
   const sharedTimed=()=>{const t0=performance.now();sharedNow();try{const E=window.__edictum;if(E&&typeof E.regionTrace==='function')E.regionTrace(t0,performance.now()-t0,regQS&&regQS.docs?regQS.docs.length:0,FR_IN?'test':'real');}catch(e){}};
   reshare=shared;
   const none={docs:[]};
+  /* the region's sieges first (a few dozen small records): its falls decide which nations stand on its map, and they came
+     seconds after the nations, which meanwhile showed the fallen standing (19 Dec 2026; wrKept has the last list till then) */
+  try{wrConnect();}catch(e){}
   listen(db.collection('nations').where('reg','==',REG.id).as('region.nations'),qs=>{regQS=qs;if(!qs.fromCache)regionHeardAt=Date.now();shared();},()=>{regQS=regQS||none;shared();});
   /* The space feed (Operation Initium Maxima, 11 December 2026). The Moon, Mars and the belt are one world for every
      region, so a tab that plays there listens to every space record, as before. Any other tab (no colony, outpost or
@@ -324,8 +327,11 @@ function landWait(){
   if(landWaitFrom>0){landWaitFrom=-1;console.warn('[edictum] The region did not load; settling and claiming go ahead without it.');}
   return '';
 }
+/* The region's falls as well as its nations (19 Dec 2026): until the sieges are in (wrHeard), territory() leaves every
+   nation whose capital fell on the map with its old capital and claims, and those earlier claims cancel the player's own.
+   Eternia's map offered 105 land credits for a few seconds where it had 18. */
 function landWaitWhy(){
-  if(S.mode==='world')return mapPeerStale()?'stale':worldHeardAt?'':'wait';
+  if(S.mode==='world')return mapPeerStale()?'stale':worldHeardAt&&wrHeard()?'':'wait';
   if(S.mode!=='local')return '';
   const E=window.__edictum;if(!E||typeof E!=='object')return '';
   if(E.off)return E.why===LAND_LOCAL||LAND_DEV?'':'off';
@@ -367,10 +373,12 @@ function landQueued(){
    off already). Its game takes the nation off the map for good, so the land is free again for everyone (cities,
    claims and conquests go; the capital's buildings are packed to go up again, half the materials of any other
    building come back, and every land credit spent is free to spend again), and asks the player, in plain words,
-   to settle again: free, as settling always is. n.rsx keeps who and when until the capital stands again. */
+   to settle again: free, as settling always is. n.rsx keeps who and when until the capital stands again.
+   Only once the region's falls are in as well (wrHeard, 19 Dec 2026): before, a nation whose capital fell still stands
+   on the map with its claims, and a capital since moved onto land it had claimed would read as standing on it. */
 let capLiftAt=0;
 function capLift(){
-  const n0=S.nation;if(!n0||n0.npc||OBS||PV||tabPassive||S.moving||S.mode!=='world'||!worldHeardAt||regBlocked())return false;
+  const n0=S.nation;if(!n0||n0.npc||OBS||PV||tabPassive||S.moving||S.mode!=='world'||!worldHeardAt||!wrHeard()||regBlocked())return false;
   if(cellOf(n0.loc)<0)return false;
   const T=territory(),y=T.wrong&&T.wrong.get(myId());if(!y)return false;
   const now=Date.now();if(now-capLiftAt<10000)return false;capLiftAt=now;

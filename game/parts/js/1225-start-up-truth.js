@@ -79,3 +79,41 @@ shell=(f=>function(){
   return h.slice(0,b+9)+BOOT_PILLS[BOOT.keep.p]+h.slice(b+9);
 })(shell);
 start=(f=>function(){bootNavWrap();bootBegin();return f.apply(this,arguments);})(start);
+
+/* ───────── land credits while the region loads (19 December 2026) ─────────
+   The owner: the Map badge, for a brief second, always showed more land credits than the player had to spend. Land
+   credits are what the nation earned less the claims that hold land (territory), and which claims hold land depends on
+   the region's nations and on its falls (the sieges, wrConnect). The falls came seconds after the nations, and in
+   between every nation whose capital fell stood on the map with its claims, cancelling the player's own: Eternia's
+   badge went +17, +105, +18. The falls are now kept in this browser and read first (wrKept), and settling and claiming
+   wait for them (landWaitWhy), but a first visit, or a fall made since the last one, still has that moment.
+   So until the map has both (lcSure), the player's own count is the one last known for sure, kept here (LC_KEEP), moved
+   on by the credits earned and the claims made since, and never more than the map now reads (the falls still to come
+   only ever take credits away). With none kept: the count from before the region came (no other nation's land yet),
+   or none at all. Such a figure is dimmed (html.ed-lcguess), as the start-up's are. */
+const LC_KEEP='edictum.lcKeep'+LS_SUF;
+var LCST={k:null,at:0,pre:null,on:false};
+function lcSure(){return S.mode!=='world'||!!OBS||!!PV||!!worldHeardAt&&!!WR.ready;}
+function lcKept(){
+  if(!LCST.k)try{const k=JSON.parse(localStorage.getItem(LC_KEEP)||'null');if(k&&typeof k.u==='string'&&[k.v,k.e,k.c].every(Number.isFinite))LCST.k=k;}catch(e){}
+  return LCST.k&&LCST.k.u===myId()?LCST.k:null;
+}
+/* the count now known for sure, kept: looked at again when it or the claims change, else every few seconds */
+function lcKeep(n,v){
+  const k=lcKept(),c=n.claims.length,now=Date.now();if(k&&k.v===v&&k.c===c&&now-LCST.at<5000)return;
+  LCST.at=now;const e=landEarned(n);if(k&&k.v===v&&k.c===c&&k.e===e)return;
+  LCST.k={u:myId(),v,e,c};try{localStorage.setItem(LC_KEEP,JSON.stringify(LCST.k));}catch(e){}
+}
+function lcGuess(n,v){
+  const k=lcKept(),g=k?Math.max(0,Math.round(k.v+landEarned(n)-k.e-(n.claims.length-k.c))):null;
+  if(!worldHeardAt){LCST.pre=v;return g==null?v:g;}
+  return Math.min(v,g!=null?g:LCST.pre!=null?LCST.pre:0);
+}
+landCredits=(f=>function(n){
+  const v=f.apply(this,arguments);
+  if(!n||n!==S.nation||n.npc||!Array.isArray(n.claims)||cellOf(n.loc)<0||lcPaused(n))return v;
+  const sure=lcSure();let r=v;
+  try{if(!sure)r=lcGuess(n,v);else if(S.mode==='world'&&!OBS&&!PV)lcKeep(n,v);}catch(e){r=v;}
+  if(LCST.on!==!sure){LCST.on=!sure;try{document.documentElement.classList.toggle('ed-lcguess',LCST.on);}catch(e){}}
+  return r;
+})(landCredits);

@@ -89,10 +89,10 @@ const sdrBase={flag:n=>SDR_FB+fgKey(n.flag,1),arms:n=>JSON.stringify(cz(n).a||nu
 /* a draft on this device only counts while the design it started from is still the saved one */
 function sdrValid(k){const n=S.nation,s=n&&sdrLoad(k);if(!s)return null;try{if(s.b===sdrBase[k](n))return s;}catch(e){}sdrDrop(k);return null;}
 function sdrWaiting(k){
-  try{if(k==='flag')return !!(!fsAl&&S.czFlag&&czFlagDirty())||!!sdrValid('flag');if(k==='arms')return !!sdrValid('arms');if(k==='script')return !!sdrValid('script');if(k==='notes')return czCuDirty()||!!sdrValid('notes');}catch(e){}return false;
+  try{if(k==='flag')return !!(!fsAl&&!fsPv&&S.czFlag&&czFlagDirty())||!!sdrValid('flag');if(k==='arms')return !!sdrValid('arms');if(k==='script')return !!sdrValid('script');if(k==='notes')return czCuDirty()||!!sdrValid('notes');}catch(e){}return false;
 }
 function sdrFlagRestore(){const n=S.nation;if(!n)return;czFlagFollow();if(S.czFlag)return;const s=sdrValid('flag');if(s&&s.d&&typeof s.d==='object'){S.czFlag=s.d;S.czFlagBase=JSON.stringify(n.flag);czFlagFollow();}}
-function sdrFlagSync(){const n=S.nation;if(!n||fsAl)return;try{if(S.czFlag&&czFlagDirty()){let b=n.flag;try{if(S.czFlagBase)b=JSON.parse(S.czFlagBase);}catch(e){}sdrKeep('flag',S.czFlag,SDR_FB+fgKey(b,1));}else sdrDrop('flag');}catch(e){}}
+function sdrFlagSync(){const n=S.nation;if(!n||fsAl||fsPv)return;try{if(S.czFlag&&czFlagDirty()){let b=n.flag;try{if(S.czFlagBase)b=JSON.parse(S.czFlagBase);}catch(e){}sdrKeep('flag',S.czFlag,SDR_FB+fgKey(b,1));}else sdrDrop('flag');}catch(e){}}
 function czStudios(n,club){
   let note='',arms='',scr='',pt='',pp='';
   try{note=cuNoteSVG(n,cuOf(n),{mini:1});}catch(e){}

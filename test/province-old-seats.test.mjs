@@ -29,7 +29,7 @@ function game(prov) {
   const n = { name: 'Wildach', seed: 's', reg: 'r', cities: [], infra: [], log: [], prov: JSON.parse(JSON.stringify(prov)) };
   const terr = { owner, byId: { me: 0 }, list: [{ id: 'me', n, cap: SA, me: true }] };
   const ctx = vm.createContext({
-    MAP: { N, COLS, ROWS, nbr, T, cx, cy }, RECL: { sig: 'x' }, REG: { id: 'r' }, NORM_HOOKS: [], myId: () => 'me', cityList: n => n.cities || [],
+    MAP: { N, COLS, ROWS, nbr, T, cx, cy }, RECL: { sig: 'x' }, REG: { id: 'r' }, NORM_HOOKS: [], COMMIT_HOOKS: [], myId: () => 'me', cityList: n => n.cities || [],
     S: { nation: n }, territory: () => terr, clone: o => JSON.parse(JSON.stringify(o)), render: () => {}, toast: () => {},
     commit: m => { ctx.S.nation = m; terr.list[0].n = m; }, cityState: () => ({ byCell: new Map() }), czText: (s, k) => String(s || '').slice(0, k),
     prvNameIdea: () => 'Gamma', prvLtOf: () => 'Governor', prvNew: (n, P, s, nm) => ({ id: ++P.q, nm, s, g: { nm: 'Gov', tr: [] } }),
