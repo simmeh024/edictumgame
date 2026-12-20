@@ -68,7 +68,8 @@ import { nationText } from './nationtext.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
 export const BASE_PART = 'ca1';
-export const BASE_OPS = Object.freeze(['caBase', 'caBaseUp']);
+/* caBld: a base's buildings (functions/ca-base-bld.js, #799) */
+export const BASE_OPS = Object.freeze(['caBase', 'caBaseUp', 'caBld']);
 export const isBaseOp = op => BASE_OPS.includes(op);
 /* the private collection of a nation's bases, under caForces/{uid} (functions/ca-forces.js FORCE_KINDS) */
 export const BASE_KIND_COL = 'bas';

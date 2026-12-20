@@ -1,0 +1,6 @@
+/* Citadel Ares: the base's own buildings on the Cities page (#799; game/lazy/cablds.js), in the theme's own colours */
+.cbb-base{border-top:1px solid var(--rule);padding-top:12px;margin-top:14px}
+.cbb-list{list-style:none;margin:6px 0;padding:0}
+.cbb-row{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--rule-2)}
+.cbb-act{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;margin-left:auto}
+.cbb-new{margin:10px 0 0}

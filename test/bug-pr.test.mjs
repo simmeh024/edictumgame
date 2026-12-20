@@ -179,7 +179,9 @@ test('closed without merging: the staff are told, the ticket stays; another pull
 
 test('the workflow runs main’s copy for pull requests to main, and never the pull request’s code', () => {
   const wf = read('.github/workflows/bug-pr.yml');
-  assert.match(wf, /pull_request_target:\n\s+types: \[opened, edited, reopened, closed\]\n\s+branches: \[main\]/);
+  assert.match(wf, /\n  pull_request:\n\s+types: \[opened, edited, reopened, closed\]\n\s+branches: \[main\]/);
+  /* GitHub blocks pull_request_target on public repositories by default: every run of it ended in startup_failure */
+  assert.doesNotMatch(wf.replace(/^\s*#.*$/gm, ''), /pull_request_target/, 'no pull_request_target trigger');
   assert.match(wf, /workflow_dispatch:/);
   assert.match(wf, /ref: main\n/);
   assert.doesNotMatch(wf, /pull_request\.head|head_ref|head\.sha/, 'nothing of the pull request is checked out');

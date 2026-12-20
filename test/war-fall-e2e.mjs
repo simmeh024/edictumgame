@@ -8,7 +8,7 @@
 // takes that one too, and D falls.
 // The sieges are laid through the referee from A's page, as wrSiegeStart does once a capital stands alone, and a day
 // is skipped by moving the siege's start back (the Firestore emulator takes "Bearer owner" past the rules).
-import { check, finish, until, player, open, found, register, nationDoc, errors, clearEmulators, restListAdmin, OUT, sleep, FS_HOST, PROJECT } from './lib.mjs';
+import { check, finish, until, player, open, ready, found, register, nationDoc, errors, clearEmulators, restListAdmin, OUT, sleep, FS_HOST, PROJECT } from './lib.mjs';
 await clearEmulators();
 const H = 3600000, DAY = 864e5, vp = { width: 1366, height: 900 };
 const A = await player('wr-a', { vp }), B = await player('wr-b', { vp }), C = await player('wr-c', { vp });
@@ -283,5 +283,21 @@ const wf = await fight(ud, cBrill, { cap: 1, occ: await A.evaluate(id => window.
 check('the last capital falls, and Dornia with it', !!(wf && wf.win && wf.fell && wf.doc && !wf.doc.ni && wf.doc.m), wf && wf.doc);
 check('Dornia leaves A’s map', await until(() => A.evaluate(id => G.WR2().territory().byId[id] === undefined, ud), 20000));
 check('D sees the fallen screen', await until(async () => /Dornia has fallen/.test(plain(await D.evaluate(() => G.WR2().nationView()))), 20000));
+
+/* 19 Dec 2026: the region's falls came seconds after its nations, and meanwhile every nation whose capital fell stood on
+   the map with its claims, cancelling the players' own (Eternia's land credits read 105 where it had 18). The falls are
+   kept in the browser and read first, and the sieges listener starts before the nations' */
+check('A’s browser keeps the region’s falls, Dornia’s among them', await until(() => A.evaluate(id => Object.keys(localStorage).some(k => k.startsWith('edictum.falls.') && (JSON.parse(localStorage.getItem(k)) || []).some(F => F.d === id && !F.ni)), ud), 15000));
+await A.addInitScript(id => {
+  const seen = window.__wfSeen = [], t0 = Date.now();
+  const tick = () => { try { const g = window.G; if (g && g.S && g.S.world && g.S.world[id]) { const W = g.WR2(), T = W.territory(); seen.push({ stood: T.byId[id] !== undefined, ready: !!W.WR.ready }); } } catch (e) {} if (Date.now() - t0 < 30000) setTimeout(tick, 20); };
+  tick();
+}, ud);
+await A.reload(); await ready(A);
+await until(() => A.evaluate(() => !!(window.G && G.WR2().WR.ready && Object.keys(G.S.world || {}).length)), 20000); await sleep(500);
+const wfSeen = await A.evaluate(() => window.__wfSeen || []);
+check('A reloads: the sieges listener starts before the region’s nations', await A.evaluate(() => { const L = window.__edictum.listeners, v = typeof L === 'function' ? L() : L, at = k => (v.list.find(x => x.name === k) || {}).since; return at('war.sieges') > 0 && at('war.sieges') <= at('region.nations'); }));
+check('and Dornia never stands on A’s map, not even before the sieges are in', wfSeen.length > 0 && !wfSeen.some(x => x.stood),
+  JSON.stringify({ samples: wfSeen.length, beforeSieges: wfSeen.filter(x => !x.ready).length, stood: wfSeen.filter(x => x.stood).length }));
 check('no page errors', !errors.length, errors.slice(0, 5).join(' | '));
 await finish();

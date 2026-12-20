@@ -1,0 +1,8 @@
+/* a division's flag on its page: the flag as it flies, and the way into the Flag Studio (2026-12-19-province-flags.js) */
+.prv-fs{display:flex;gap:14px;align-items:flex-start;margin-top:10px}
+.prv-fl.prv-fs-pv{width:96px}
+.prv-fs-w{display:flex;flex-direction:column;gap:6px;min-width:0}
+.prv-fs-w .hint{margin:0}
+/* the Studio's choice of whose flag it designs */
+.fs-whose select{max-width:220px}
+@media (max-width:600px){.prv-fs{flex-direction:column}.fs-whose select{max-width:52vw}}
