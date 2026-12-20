@@ -183,7 +183,9 @@ function cr4CaseCard(now){
   const c=cr4CaseWaiting(now);if(!c)return '';const a=cr4CaseAns(c);
   return `<section class="card cr4-case-card" aria-label="Chancery Cases"><p class="eyebrow">Chancery Cases · ${esc(cr4Month(c))}</p><p>${a.length?`Chapter ${a.length+1} of ${c.ch} is waiting for your decision.`:'A new case has opened at the Chancery: four chapters, one each week, decided by you.'}</p><div class="row"><button type="button" class="btn ghost sm" data-act="go" data-v="cases">${a.length?'Read the next chapter':'Open the case'}</button></div></section>`;
 }
-EXT_PAGES.push('cases');NAV_LABELS.cases='Chancery Cases';VIEWS_EXT.cases=now=>cr4CasesView(now||Date.now());
+EXT_PAGES.push('cases');NAV_LABELS.cases='Chancery Cases';
+/* its icon in the menu: a case file closed with a seal */
+NAV_ICONS.cases=NAV_SVG('<path d="M3.5 7v11a1.5 1.5 0 0 0 1.5 1.5h14a1.5 1.5 0 0 0 1.5-1.5V9.5A1.5 1.5 0 0 0 19 8h-7.2L9.9 5.5H5A1.5 1.5 0 0 0 3.5 7Z"/><circle cx="12" cy="14" r="2.6"/><path d="m10.6 16.2-.9 2.3M13.4 16.2l.9 2.3"/>');VIEWS_EXT.cases=now=>cr4CasesView(now||Date.now());
 /*@lazy-view*/
 function cr4CasesView(now){
   const t=shopNow(),member=shopMember(t),open=cr4Cases().filter(c=>cr4CaseOpens(c,0)<=t&&CASE_TEXT[c.m]).reverse();
