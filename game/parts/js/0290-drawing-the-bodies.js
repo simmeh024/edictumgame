@@ -237,6 +237,13 @@ function spIcon(g,ic,x,y,u){
     case 'headframe':g.moveTo(x-u*0.35,y+u*0.4);g.lineTo(x-u*0.1,y-u*0.45);g.lineTo(x+u*0.1,y-u*0.45);g.lineTo(x+u*0.35,y+u*0.4);g.moveTo(x,y-u*0.3);g.arc(x,y-u*0.45,u*0.12,0,Math.PI*2);break;
     case 'turbine':g.moveTo(x,y+u*0.45);g.lineTo(x,y-u*0.1);for(let k=0;k<3;k++){const a=-Math.PI/2+k*2.094;g.moveTo(x,y-u*0.1);g.lineTo(x+Math.cos(a)*u*0.45,y-u*0.1+Math.sin(a)*u*0.45);}break;
     case 'engine':g.rect(x-u*0.3,y-u*0.15,u*0.6,u*0.55);g.moveTo(x-u*0.15,y-u*0.15);g.lineTo(x-u*0.15,y-u*0.45);g.moveTo(x+u*0.15,y-u*0.15);g.lineTo(x+u*0.15,y-u*0.5);g.moveTo(x+u*0.32,y-u*0.62);g.arc(x+u*0.2,y-u*0.62,u*0.12,0,Math.PI*2);break;
+    /* 20 Dec 2026: the Oxygen Plant (a tank and its bubbles), the Regolith Printer (a gantry over a wall), the Earthrise Hotel
+       (a block of windows under the Earth), the Fusion Reactor (a torus), a crate */
+    case 'oxy':g.rect(x-u*0.2,y-u*0.1,u*0.4,u*0.5);g.moveTo(x+u*0.5,y-u*0.35);g.arc(x+u*0.4,y-u*0.35,u*0.1,0,Math.PI*2);g.moveTo(x+u*0.37,y-u*0.05);g.arc(x+u*0.3,y-u*0.05,u*0.07,0,Math.PI*2);break;
+    case 'printer':g.moveTo(x-u*0.45,y+u*0.4);g.lineTo(x-u*0.45,y-u*0.4);g.lineTo(x+u*0.45,y-u*0.4);g.lineTo(x+u*0.45,y+u*0.4);g.moveTo(x-u*0.05,y-u*0.4);g.lineTo(x-u*0.05,y-u*0.1);g.rect(x-u*0.3,y+u*0.1,u*0.6,u*0.3);break;
+    case 'hotel':g.rect(x-u*0.3,y-u*0.1,u*0.6,u*0.5);for(const dx of [-0.15,0.15])for(const dy of [0.05,0.25])g.rect(x+u*dx-u*0.05,y+u*dy-u*0.05,u*0.1,u*0.08);g.moveTo(x+u*0.17,y-u*0.4);g.arc(x,y-u*0.4,u*0.17,0,Math.PI*2);break;
+    case 'reactor':g.ellipse(x,y,u*0.5,u*0.25,0,0,Math.PI*2);g.moveTo(x+u*0.2,y);g.ellipse(x,y,u*0.2,u*0.09,0,0,Math.PI*2);break;
+    case 'crate':g.rect(x-u*0.4,y-u*0.3,u*0.8,u*0.6);g.moveTo(x-u*0.4,y-u*0.3);g.lineTo(x+u*0.4,y+u*0.3);g.moveTo(x+u*0.4,y-u*0.3);g.lineTo(x-u*0.4,y+u*0.3);break;
     default:g.arc(x,y,u*0.3,0,Math.PI*2);
   }
 }
@@ -254,7 +261,7 @@ function spMarks(cv,g,B,W,P,s,lod,x0,y0,x1,y1){
     for(const C of W.cols){if(!C.ok)continue;const c0=C.c,cx=spX(B,c0),cy=spY(B,c0);if(cx<x0-400||cx>x1+400||cy<y0-400||cy>y1+400)continue;
       for(const b of C.colony.blds){if(!inV(b.c)||W.own[b.c]!==C.i)continue;const x=spX(B,b.c),y=spY(B,b.c),done=b.d<=Date.now();
         g.globalAlpha=0.9;g.beginPath();g.arc(x,y,u*0.78,0,Math.PI*2);g.fillStyle=P.sheet;g.fill();g.globalAlpha=1;
-        spIcon(g,SP_BLDS[B.id][b.k].ic,x,y,u*0.95);g.strokeStyle=P.ink;g.stroke();
+        spIcon(g,SP_BLDS[B.id][b.k].ic,x,y,u*0.95);g.strokeStyle=P.ink;g.stroke();if(b.u)spPips(g,x,y,u,spLvAt(b,Date.now()),P);
         if(!done){g.beginPath();for(let k=-2;k<=2;k++){g.moveTo(x+k*u*0.3-u*0.3,y+u*0.6);g.lineTo(x+k*u*0.3+u*0.3,y-u*0.6);}g.save();g.beginPath();g.arc(x,y,u*0.78,0,Math.PI*2);g.clip();g.beginPath();for(let k=-2;k<=2;k++){g.moveTo(x+k*u*0.3-u*0.3,y+u*0.6);g.lineTo(x+k*u*0.3+u*0.3,y-u*0.6);}g.strokeStyle=P.stamp;g.lineWidth=0.9/s;g.globalAlpha=0.6;g.stroke();g.restore();g.globalAlpha=1;g.lineWidth=1.15/s;}
       }}}
   /* landmarks of the computer nations */
@@ -262,6 +269,8 @@ function spMarks(cv,g,B,W,P,s,lod,x0,y0,x1,y1){
     g.beginPath();g.moveTo(x-u*0.35,y+u*0.55);g.lineTo(x-u*0.35,y-u*0.65);g.strokeStyle=P.ink;g.lineWidth=1.1/s;g.stroke();
     const fl=L.fl;for(let k=0;k<Math.min(3,fl.length);k++){g.fillStyle=safeColor(fl[k],'#888888');g.fillRect(x-u*0.35,y-u*0.65+k*u*0.4/Math.min(3,fl.length),u*0.75,u*0.4/Math.min(3,fl.length));}
     g.strokeRect(x-u*0.35,y-u*0.65,u*0.75,u*0.4);}}
+  /* colonies and outposts on the move: the road from where they left and the convoy on it */
+  spMvMarks(g,B,W,P,s,x0,y0,x1,y1);
   if(hv>=0&&hv!==sel){g.beginPath();spHex(B,g,hv,HEX_R);g.closePath();g.strokeStyle=P.ink;g.lineWidth=1.6/s;g.stroke();}
   if(sel>=0){g.beginPath();spHex(B,g,sel,HEX_R-0.6);g.closePath();g.strokeStyle=P.stamp;g.lineWidth=2.8/s;g.stroke();
     if(s*HEX_W<6){g.beginPath();g.arc(spX(B,sel),spY(B,sel),9/s,0,Math.PI*2);g.lineWidth=2/s;g.stroke();}}
@@ -346,7 +355,7 @@ function spLunarDone(n,now){now=now||Date.now();for(const c of (n&&n.cities)||[]
 function spAccess(n,id,now){
   if(!n||n.npc)return false;if(n.sp&&n.sp[id])return true;
   if(id==='moon')return !!spLunarDone(n,now);
-  const C=spColony(SPB.moon,n.sp&&n.sp.moon);return !!C&&C.blds.some(b=>b.k==='sp'&&b.d<=(now||Date.now()));
+  const C=spColony(SPB.moon,n.sp&&n.sp.moon);return !!C&&(C.blds.some(b=>b.k==='sp'&&(b.d<=(now||Date.now())||spUnpk(b)))||C.cr.some(x=>x.k==='sp'));
 }
 const spMyCol=B=>{const n=S.nation;return n&&n.sp&&n.sp[B.id]?spColony(B,n.sp[B.id],n.sp.tf):null;};
 function spLandProblem(B,c){
@@ -354,7 +363,8 @@ function spLandProblem(B,c){
   if(n.sp&&n.sp[B.id])return `You already have a colony on ${B.nm}.`;
   if(!spAccess(n,B.id))return B.id==='moon'?'Complete the Lunar Colony wonder in one of your cities first.':'Build a Starport in your lunar colony first.';
   if(!(c>=0&&c<B.N))return 'Choose a landing site on the map.';
-  const op=B.id==='moon'&&n.sp&&n.sp.op;if(op&&c!==op.c)return `Your colony opens at your outpost, ${spWhere(B,op.c)}. Select it on the map.`;
+  const op=B.id==='moon'&&n.sp&&n.sp.op,now=Date.now();if(op&&op.mv&&op.mv.a>now)return `Your outpost is on the move. Your colony can open there when it arrives, in ${fmtDur(op.mv.a-now)}.`;
+  if(op&&c!==op.c)return `Your colony opens at your outpost, ${spWhere(B,op.c)}. Select it on the map.`;
   const t=spT(B,c),W=spWorld(B),o=W.own[c],me=W.byId[myId()],mi=me&&me.ok?me.i:-2;
   if(spNoLand(B,t))return B.id==='moon'?(t===3?'A crater rim is no place to land. Try the floor, or the plains beyond.':'The mountains are too steep for a lander.'):(t===3?'A canyon wall is a cliff. Land on the floor or the rim of the plateau.':t===8?'A crater rim is no place to land.':'The slopes of a volcano are no place to land. You may claim them later.');
   /* a colony that opens at its outpost keeps the outpost's time, so it holds the tile exactly as the outpost does in the
@@ -375,7 +385,7 @@ function spLand(B,c){
   let bo=null;try{bo=spLandBonus(S.nation,B,now);}catch(e){}const p0=bo&&bo.p>SP_POP0?bo.p:SP_POP0,e0=SP_E0+(bo&&bo.e>0?bo.e:0);
   n.sp=n.sp||{};const op=B.id==='moon'&&n.sp.op&&n.sp.op.c===c?n.sp.op:null,lp=Math.round(popNow(S.nation,now)*1000)/1000;
   /* at an outpost the colony keeps the outpost's time (its claim to the tile) and its building, and notes when the crew landed */
-  n.sp[B.id]=op?{t:op.t,c,k:'',b:op.b||'',p:p0,pa:now,e:e0,ld:now,lp,ml:SP_MILES.map(()=>0),nm:(n.capital||n.name)+' Base'}:{t:now,c,k:'',b:'',p:p0,pa:now,e:e0,lp,ml:SP_MILES.map(()=>0),nm:(n.capital||n.name)+(B.id==='moon'?' Base':' Township')};
+  n.sp[B.id]=op?Object.assign({t:op.t,c,k:'',b:op.b||'',p:p0,pa:now,e:e0,ld:now,lp,ml:SP_MILES.map(()=>0),nm:(n.capital||n.name)+' Base'},op.mv?{mv:op.mv}:{}):{t:now,c,k:'',b:'',p:p0,pa:now,e:e0,lp,ml:SP_MILES.map(()=>0),nm:(n.capital||n.name)+(B.id==='moon'?' Base':' Township')};
   if(B.id==='moon')delete n.sp.op;
   S.spMsg='';commit(n);render();toast(`${fmt0(Math.round(p0*1e6))} settlers of ${n.name} have landed on ${B.nm}, ${spWhere(B,c)}${op?', at your outpost':''}.${bo?' Mission Control’s prepared crew brought more settlers and '+bo.e+' more expansion points.':''} Spend expansion points to claim the tiles around them.`);return true;
 }
@@ -389,13 +399,14 @@ function spAppendK(B,o,cells,now){
 }
 function spClaim(B,cells){
   const n0=S.nation,col=spMyCol(B),W=spWorld(B),C=W.byId[myId()];if(!col||!C||!C.ok){S.spMsg='Land a colony first.';spRefreshPanel();return 0;}
+  if(spMoving(col)){S.spMsg='Your colony is on the move. Claim land when it arrives.';spRefreshPanel();return 0;}
   let pts=spPoints(col,0,spNbBonus(B,C));const held=new Set(C.held),take=[];
   for(const c of cells){if(pts<=0||C.held.length+take.length>=SP_TILES)break;if(W.own[c]>=0||held.has(c))continue;let adj=false;for(let d=0;d<6;d++){const nb=spNb(B,c,d);if(nb>=0&&held.has(nb)){adj=true;break;}}if(!adj)continue;take.push(c);held.add(c);pts--;}
   if(!take.length){S.spMsg=pts<=0?'You have no expansion points to spend yet.':'Claim free tiles next to your colony.';spRefreshPanel();return 0;}
   const n=clone(n0),now=Date.now(),o=n.sp[B.id];Object.assign(o,spAppendK(B,o,take,now));S.spMsg='';commit(n);return take.length;
 }
 function spAutoClaim(B){
-  const col=spMyCol(B),W=spWorld(B),C=W.byId[myId()];if(!col||!C||!C.ok)return 0;let pts=spPoints(col,0,spNbBonus(B,C));if(pts<=0){S.spMsg='You have no expansion points to spend yet.';spRefreshPanel();return 0;}
+  const col=spMyCol(B),W=spWorld(B),C=W.byId[myId()];if(!col||!C||!C.ok||spMoving(col))return 0;let pts=spPoints(col,0,spNbBonus(B,C));if(pts<=0){S.spMsg='You have no expansion points to spend yet.';spRefreshPanel();return 0;}
   const held=new Set(C.held),take=[];
   while(pts>0&&held.size<SP_TILES){let best=-1,bv=-1;for(const c of held)for(let d=0;d<6;d++){const nb=spNb(B,c,d);if(nb<0||held.has(nb)||W.own[nb]>=0)continue;let v=SP_CAP[B.id][spT(B,nb)]||0.1,k=0;for(let e=0;e<6;e++){const m=spNb(B,nb,e);if(m>=0&&held.has(m))k++;}v+=0.08*k+(B.id==='moon'&&spT(B,nb)===6?0.2:0);if(v>bv||(v===bv&&nb<best)){bv=v;best=nb;}}
     if(best<0)break;take.push(best);held.add(best);pts--;}
@@ -404,27 +415,45 @@ function spAutoClaim(B){
 }
 /* building on a tile */
 function spShip(B,col){const half=col&&col.blds.some(b=>b.k===(B.id==='moon'?'md':'os')&&b.d<=Date.now());const s=SP_SHIP[B.id];return {oil:Math.round(s.oil*(half?0.5:1)),h:s.h*(half?0.5:1),half};}
-function spCost(B,key,col){const D=SP_BLDS[B.id][key],sh=spShip(B,col),o=Object.assign({},D.cost);o.oil=(o.oil||0)+sh.oil;return bMaterialCost(o);}
-function spHours(B,key,col){return SP_BLDS[B.id][key].h+spShip(B,col).h;}
+/* a finished Regolith Printer: a quarter less iron and a quarter less building time (not the shipping) */
+const spPrinter=(B,col,now)=>{now=now||Date.now();return B.id==='moon'&&!!col&&col.blds.some(b=>b.k==='rp'&&b.d<=now);};
+/* the price of a building, or of raising it to level L (SP_UPF times the building's own price), shipping included */
+function spCost(B,key,col,L){const D=SP_BLDS[B.id][key],sh=spShip(B,col),f=L>1?SP_UPF[L]||1:1,pr=spPrinter(B,col),o={};
+  for(const r in D.cost)o[r]=Math.round(D.cost[r]*f*(r==='iron'&&pr?0.75:1));o.oil=(o.oil||0)+sh.oil;return bMaterialCost(o);}
+function spHours(B,key,col){return Math.round(SP_BLDS[B.id][key].h*(spPrinter(B,col)?0.75:1)*10)/10+spShip(B,col).h;}
 function spBuildProblem(B,c,key,col,now){
   const D=SP_BLDS[B.id][key],W=spWorld(B),C=W.byId[myId()];now=now||Date.now();if(!D)return 'Unknown building.';
   if(!col||!C||!C.ok)return 'Land a colony first.';
+  if(spMoving(col,now))return 'Your colony is on the move. Build when it arrives.';
   if(W.own[c]!==C.i)return 'Build on a tile your colony holds.';
   if(col.blds.some(b=>b.c===c))return 'This tile already has a building.';
-  if(col.blds.length>=SP_BLD)return `A colony may have at most ${SP_BLD} buildings.`;
+  if(col.blds.length+col.cr.length>=SP_BLD)return `A colony may have at most ${SP_BLD} buildings, crates included.`;
   const t=spT(B,c);if(D.on&&!D.on.includes(t))return 'Needs '+list(D.on.map(x=>(B.id==='moon'?SP_MOON_T:SP_MARS_T)[x].toLowerCase()))+'.';if(D.no&&D.no.includes(t))return 'Not on '+(B.id==='moon'?SP_MOON_T:SP_MARS_T)[t].toLowerCase()+'.';
-  const same=col.blds.filter(b=>b.k===key).length;if(D.one&&same)return 'One per colony.';if(D.max&&same>=D.max)return `At most ${D.max} per colony.`;
+  const same=col.blds.filter(b=>b.k===key).length+col.cr.filter(x=>x.k===key).length;if(D.one&&same)return 'One per colony.';if(D.max&&same>=D.max)return `At most ${D.max} per colony.`;
   if(D.req&&spPop(col,now)<D.req)return `Needs ${D.req} million people in the colony.`;
-  if(col.blds.filter(b=>b.d>now).length>=2)return 'Two buildings are already under way. Wait for one to finish.';
+  if(D.need)for(const k in D.need){const run=col.blds.filter(b=>b.k===k&&b.d<=now).length;if(run<D.need[k])return `Needs ${D.need[k]} ${SP_BLDS[B.id][k].n}s running (you have ${run}).`;}
+  if(spJobs(col,now).length>=SP_QUEUE)return `${SP_QUEUE} jobs are ordered already. Wait for one to finish.`;
   const miss=lacking(spCost(B,key,col),stockNow(S.nation,now));if(miss.length)return 'You need '+list(miss)+' more at home.';
   return '';
 }
 function spBuild(B,c,key){
   const col=spMyCol(B),p=spBuildProblem(B,c,key,col);if(p){S.spMsg=p;spRefreshPanel();return false;}
   const n=clone(S.nation),now=Date.now(),st=stockNow(S.nation,now),cost=spCost(B,key,col);for(const r of RES)st[r]-=cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
-  const o=n.sp[B.id],list0=spDecB(B,o.t,o.b).map(b=>({k:b.k,c:b.c,sm:b.sm,dm:b.dm}));list0.push({k:key,c,sm:Math.max(0,Math.floor((regNow(now)-regNow(o.t))/SP_MIN)),dm:Math.max(1,Math.ceil(spHours(B,key,col)*60))});o.b=spEncB(list0);
-  S.spMsg='';commit(n);toast(`${SP_BLDS[B.id][key].n} ordered on ${B.nm}. Ready in ${fmtDur(regMs(spHours(B,key,col)*3600e3))}.`);return true;
+  const o=n.sp[B.id],list0=spDecB(B,o.t,o.b).map(b=>({k:b.k,c:b.c,sm:b.sm,dm:b.dm})),st0=spSlotAt(col,now),sm=spMinAt(o,st0);list0.push({k:key,c,sm,dm:Math.max(1,Math.ceil(spHours(B,key,col)*60))});o.b=spEncB(list0);
+  const wait=st0>now+SP_MIN;S.spMsg='';commit(n);toast(wait?`${SP_BLDS[B.id][key].n} ordered on ${B.nm}. It starts in ${fmtDur(st0-now)}, when a building crew is free, and takes ${fmtDur(regMs(spHours(B,key,col)*3600e3))}.`:`${SP_BLDS[B.id][key].n} ordered on ${B.nm}. Ready in ${fmtDur(regMs(spHours(B,key,col)*3600e3))}.`);return true;
 }
+/* building work in hand: new buildings and upgrades not finished by now (unpacking is not building work) →
+   [{u (an upgrade), c, k, s, d, sm, dm}] by start */
+function spJobs(col,now){
+  const out=[];if(!col)return out;
+  for(const b of col.blds){if(b.d>now&&!spUnpk(b))out.push({u:0,c:b.c,k:b.k,s:b.s,d:b.d,sm:b.sm,dm:b.dm});
+    if(b.u)for(const x of b.u)if(x.d>now&&x.dm>SP_UNPACK)out.push({u:1,c:b.c,k:b.k,s:x.s,d:x.d,sm:x.sm,dm:x.dm});}
+  return out.sort((a,b)=>a.s-b.s||a.d-b.d);
+}
+/* when the next job can start: SP_SLOTS crews, each taking the next job as it finishes one */
+function spSlotAt(col,now,jobs){const sl=new Array(SP_SLOTS).fill(now);for(const j of jobs||spJobs(col,now)){let i=0;for(let q=1;q<sl.length;q++)if(sl[q]<sl[i])i=q;sl[i]=Math.max(sl[i],j.d);}return Math.min(...sl);}
+/* a time as minutes after the colony's landing (as b and u count them): now rounds down, a later start up */
+const spMinAt=(o,T,now=Date.now())=>{const v=(regNow(T)-regNow(o.t))/SP_MIN;return Math.max(0,T<=now+1000?Math.floor(v):Math.ceil(v-1e-9));};
 function spRename(B,nm){const n=clone(S.nation);if(!n.sp||!n.sp[B.id])return;const v=String(nm||'').replace(/\s+/g,' ').trim().slice(0,32);if(v)n.sp[B.id].nm=v;else delete n.sp[B.id].nm;commit(n);}
 
 /* ───────── every save: lost races, the population snapshot, milestones and one-off effects ───────── */
@@ -432,9 +461,16 @@ COMMIT_HOOKS.push((n,old,now)=>{
   const out=[];if(!n||!n.sp)return out;
   for(const id of ['moon','mars']){const B=SPB[id],o=n.sp[id];if(!o)continue;
     let W=null;try{W=spWorld(B);}catch(e){}const C=W&&W.byId[myId()];
-    if(C&&C.done&&!C.ok&&C.o&&C.o.t===o.t){const by=C.why>=0&&W.cols[C.why]?W.cols[C.why].name:'another colony';delete n.sp[id];const st=n.stock||{};for(const r of RES)st[r]=stockLimit(n,r,(st[r]||0)+(SP_LANDC[id][r]||0),st[r]);n.stock=st;
+    /* a colony that set down on another tile than the one chosen (spDetour): the record follows it. Claims are tiles, not
+       steps from the landing, so any made since are kept, written again from the new tile */
+    if(C&&C.ok&&C.dv!==undefined&&C.o&&C.o.t===o.t&&o.mv){if(o.c!==C.dv){out.push(`Another colony took the ground your convoy was heading for on ${B.nm}. It set down ${spWhere(B,C.dv)} instead, the nearest free tile.`);
+      const K=spDecK(B,o.c,o.k);let k='';if(K&&K.cells.length){const groups=[];let cur=null,pm=0;for(let j=0;j<K.cells.length;j++){if(!cur||cur.m!==K.mins[j]){cur={m:K.mins[j],cells:[]};groups.push(cur);}cur.cells.push(K.cells[j]);}
+        let prev=C.dv;const parts=[];for(const g of groups){parts.push(spEncK(B,prev,[{m:g.m-pm,cells:g.cells}]));pm=g.m;prev=g.cells[g.cells.length-1];}k=parts.join('.');}
+      o.c=C.dv;o.k=k;}}
+    else if(C&&C.done&&!C.ok&&C.o&&C.o.t===o.t&&o.mv){/* nowhere free within 40 tiles: it waits where it is, no harm done */}
+    else if(C&&C.done&&!C.ok&&C.o&&C.o.t===o.t){const by=C.why>=0&&W.cols[C.why]?W.cols[C.why].name:'another colony';delete n.sp[id];const st=n.stock||{};for(const r of RES)st[r]=stockLimit(n,r,(st[r]||0)+(SP_LANDC[id][r]||0),st[r]);n.stock=st;
       out.push(`${by} landed beside your chosen site on ${B.nm} moments before you did. Your lander has been recovered and its cargo returned: choose another site.`);continue;}
-    if(C&&C.lost.length&&C.o&&C.o.t===o.t){const K=spDecK(B,o.c,o.k),lost=new Set(C.lost),groups=[];let cur=null;
+    if(C&&C.lost.length&&C.dv===undefined&&C.o&&C.o.t===o.t&&C.o.c===o.c){const K=spDecK(B,o.c,o.k),lost=new Set(C.lost),groups=[];let cur=null;
       for(let j=0;j<K.cells.length;j++){if(lost.has(K.cells[j]))continue;if(!cur||cur.m!==K.mins[j]){cur={m:K.mins[j],cells:[]};groups.push(cur);}cur.cells.push(K.cells[j]);}
       let pm=0;for(const g of groups){const m=g.m;g.m=m-pm;pm=m;}
       /* re-encode against the landing tile and the kept tiles */
@@ -446,12 +482,15 @@ COMMIT_HOOKS.push((n,old,now)=>{
        the space record is not rewritten for this), and rounding to whole people at every save would drift apart */
     o.p=Math.round(r.P*1e12)/1e12;o.e=Math.round(r.E*1000)/1000;o.pa=now;
     /* one-off effects at home, once per nation */
-    for(const b of col.blds){const D=SP_BLDS[id][b.k];if(!D.once||b.d>now)continue;const key='sp:'+id+':'+b.k;n.bonce=n.bonce||[];if(n.bonce.includes(key))continue;applyEffects(n,D.once);n.bonce=n.bonce.concat(key).slice(-200);out.push(`The ${D.n} on ${B.nm} is open: Science and Culture rise at home.`);}
+    for(const b of col.blds){const D=SP_BLDS[id][b.k];if(!D.once||b.d>now)continue;const key='sp:'+id+':'+b.k;n.bonce=n.bonce||[];if(n.bonce.includes(key))continue;applyEffects(n,D.once);n.bonce=n.bonce.concat(key).slice(-200);
+      let fig='Science and Culture';try{fig=list(Object.keys(D.once).map(k=>COL_STAT_NM[k]||k));}catch(e){}out.push(`The ${D.n} on ${B.nm} is open: ${fig} rise${Object.keys(D.once).length===1?'s':''} at home.`);}
   }
   if(n.sp.mars||n.sp.tf){try{const L=spTf(now);if(SP.tfTest==null)n.sp.tf=Math.round(L*1e4)/1e4;}catch(e){}}
   /* an outpost that lost the race for its tile (another beacon or colony was there first) is packed up */
   if(n.sp.op){const op=n.sp.op;if(n.sp.moon)delete n.sp.op;else{let W=null;try{W=spWorld(SPB.moon);}catch(e){}const C=W&&W.byId[myId()];
-    if(C&&C.op&&C.done&&!C.ok&&C.o&&C.o.t===op.t){const by=C.why>=0&&W.cols[C.why]?W.cols[C.why].name:'another nation',st=n.stock||{};
+    if(C&&C.op&&C.ok&&C.dv!==undefined&&C.o&&C.o.t===op.t&&op.mv){if(op.c!==C.dv){op.c=C.dv;if(op.b){const bl=spDecB(SPB.moon,op.t,op.b)||[];op.b=bl.length?spEncB([{k:bl[0].k,c:C.dv,sm:bl[0].sm,dm:bl[0].dm}]):'';}out.push(`Another nation took the ground your outpost was heading for. It set down ${spWhere(SPB.moon,C.dv)} instead.`);}}
+    else if(C&&C.op&&C.done&&!C.ok&&C.o&&C.o.t===op.t&&op.mv){}
+    else if(C&&C.op&&C.done&&!C.ok&&C.o&&C.o.t===op.t){const by=C.why>=0&&W.cols[C.why]?W.cols[C.why].name:'another nation',st=n.stock||{};
       for(const b of spDecB(SPB.moon,op.t,op.b||'')||[]){const cost=spCost(SPB.moon,b.k,null);for(const r of RES)st[r]=stockLimit(n,r,(st[r]||0)+(cost[r]||0),st[r]);}
       n.stock=st;delete n.sp.op;out.push(`${by} set down beside your beacon on the Moon moments before you did. Your outpost has been packed up${op.b?' and its building’s cost returned':''}: choose another site.`);}}}
   if(!n.sp.moon&&!n.sp.mars&&!n.sp.tf&&!n.sp.op)delete n.sp;
@@ -463,7 +502,8 @@ function spIncome(n,now){
   const o={};if(!n||!n.sp)return o;now=now||Date.now();
   for(const id of ['moon','mars']){const B=SPB[id],col=spColony(B,n.sp[id],n.sp.tf);if(!col)continue;
     /* exporters count up to their limit per colony (eight smelters, extractors or mines; one Mass Driver or spaceport) */
-    const P=spPop(col,now),f=spIncF(P),seen={};for(const b of col.blds){const D=SP_BLDS[id][b.k];if(!D.inc||b.d>now)continue;seen[b.k]=(seen[b.k]||0)+1;if(seen[b.k]>(D.one?1:D.max||Infinity))continue;for(const r in D.inc)o[r]=(o[r]||0)+D.inc[r]*f;}
+    if(spMoving(col,now))continue;
+    const P=spPop(col,now),f=spIncF(P),seen={};for(const b of col.blds){const D=SP_BLDS[id][b.k];if(!D.inc||b.d>now)continue;seen[b.k]=(seen[b.k]||0)+1;if(seen[b.k]>(D.one?1:D.max||Infinity))continue;const m=b.u?spLvM(spLvAt(b,now)):1;for(const r in D.inc)o[r]=(o[r]||0)+D.inc[r]*f*m;}
     o.goods=(o.goods||0)+Math.min(8,Math.floor(P/25));}
   /* an outpost's one building, at the smallest share */
   if(n.sp.op&&!n.sp.moon){const col=spColony(SPB.moon,spOpCol(n.sp.op));if(col)for(const b of col.blds.slice(0,1)){const D=SP_BLDS.moon[b.k];if(!D||!D.inc||b.d>now||!SP_OP_K.includes(b.k))continue;for(const r in D.inc)o[r]=(o[r]||0)+D.inc[r]*SP_INC_MIN;}}
@@ -542,24 +582,27 @@ function spPanel(B,now){
   }
   const nbr=spNbrs(B,C),eb=Math.min(0.5,0.1*nbr.length),r=spRun(col,now,eb),P=r.P,st=spState(col,now),pts=Math.max(0,Math.floor(r.E+1e-9)-(col.cells.length-1)),rate=st.ep+eb+SP_EPP*Math.log2(1+P/0.01),frac=r.E-Math.floor(r.E),eta=(1-frac)/Math.max(0.01,rate)*DAY;
   const gr=spGrowth(col,now),inc=spIncome({sp:{[B.id]:col.o}},now),mine=C.held.length;
-  const prog=col.blds.filter(b=>b.d>now);
   const top=`<p class="eyebrow">Your colony on ${esc(B.nm)}</p>${S.spRen===B.id?`<form class="sp-ren" data-act="sp-ren-save"><input id="sp-ren-in" maxlength="32" value="${esc(col.nm)}" aria-label="Colony name"><button class="btn" type="submit">Save</button></form>`:`<h3 class="sp-ph">${esc(col.nm||'Unnamed colony')} <button class="linkish small" data-act="sp-ren">Rename</button></h3>`}
-    <p class="hint">Landed ${fmtDate(col.t)}, ${esc(spWhere(B,col.c))}.</p>
-    <dl class="sp-stats"><div><dt>People</dt><dd data-live="sp-pop" data-b="${B.id}">${spPeople(P)}</dd></div><div><dt>Growth</dt><dd>${gr>=0?'+':'−'}${Math.abs(gr)<1?fmt0(Math.abs(gr)*1e6)+' people':popAmt(Math.abs(gr))} a day</dd></div>
+    <p class="hint">Landed ${fmtDate(col.o.ld||col.t)}${col.mv?`, moved ${col.mv.n===1?'once':col.mv.n+' times'}`:''}; ${esc(spWhere(B,col.c))}.</p>${spMvStatus(B,col,now)}
+    <dl class="sp-stats"><div><dt>People</dt><dd data-live="sp-pop" data-b="${B.id}">${spPeople(P)}</dd></div><div><dt>Growth</dt><dd>${spMoving(col,now)?'none on the road':`${gr>=0?'+':'−'}${Math.abs(gr)<1?fmt0(Math.abs(gr)*1e6)+' people':popAmt(Math.abs(gr))} a day`}</dd></div>
       <div><dt>Room for</dt><dd>${fmtPop(st.K)}</dd></div><div><dt>Tiles</dt><dd>${mine} of ${SP_TILES}</dd></div>
-      <div><dt>Expansion points</dt><dd>${pts}${mine<SP_TILES?` <span class="hint">· next in ${fmtWait(eta)}</span>`:''}</dd></div><div><dt>Points a day</dt><dd>${rate.toFixed(1)}</dd></div></dl>${nbr.length?`<p class="hint">Trading with ${esc(list(nbr.slice(0,3).map(x=>x.name)))}${nbr.length>3?` and ${nbr.length-3} more`:''} across your border: +${eb.toFixed(1)} points a day.</p>`:''}
-    ${pts>0&&mine<SP_TILES?`<div class="row sp-row"><button class="btn" data-act="sp-auto">Claim ${Math.min(pts,SP_TILES-mine)===1?'the best free tile':'the best '+Math.min(pts,SP_TILES-mine)+' tiles'}</button></div><p class="hint">Or select a highlighted tile beside your colony to claim it.</p>`:''}${msg}`;
-  const tile=sel>=0?`<div class="sp-tile" id="sp-tile">${spTileInfo(B,sel,W,C,now)}${spTileActions(B,sel,W,C,col,pts,now)}</div>`:`<p class="hint sp-pick">Select one of your tiles to build on it.</p>`;
-  const pr=prog.length?`<h4 class="lbl-h">Under construction</h4><ul class="sp-prog">${prog.map(b=>`<li><span>${esc(SP_BLDS[B.id][b.k].n)}</span><span class="hint">${fmtDur(b.d-now)}</span><span class="bar"><i data-live="sp-bar" data-s="${b.s}" data-d="${b.d}" style="width:${clamp((now-b.s)/(b.d-b.s)*100,0,100).toFixed(1)}%"></i></span></li>`).join('')}</ul>`:'';
-  const built={};for(const b of col.blds)if(b.d<=now)built[b.k]=(built[b.k]||0)+1;
-  const bl=Object.keys(built).length?`<h4 class="lbl-h">Buildings</h4><p class="sp-bl">${Object.entries(built).map(([k,v])=>`${esc(SP_BLDS[B.id][k].n)}${v>1?' × '+v:''}`).join(' · ')}</p>`:'';
+      <div><dt>Expansion points</dt><dd>${pts}${mine<SP_TILES&&!spMoving(col,now)?` <span class="hint">· next in ${fmtWait(eta)}</span>`:''}</dd></div><div><dt>Points a day</dt><dd>${spMoving(col,now)?'none on the road':rate.toFixed(1)}</dd></div></dl>${nbr.length?`<p class="hint">Trading with ${esc(list(nbr.slice(0,3).map(x=>x.name)))}${nbr.length>3?` and ${nbr.length-3} more`:''} across your border: +${eb.toFixed(1)} points a day.</p>`:''}
+    ${pts>0&&mine<SP_TILES&&!spMoving(col,now)?`<div class="row sp-row"><button class="btn" data-act="sp-auto">Claim ${Math.min(pts,SP_TILES-mine)===1?'the best free tile':'the best '+Math.min(pts,SP_TILES-mine)+' tiles'}</button></div><p class="hint">Or select a highlighted tile beside your colony to claim it.</p>`:''}`;
+  /* the tile (what it is, claim it, its building and its level, unpack, move here), what to build on it, and the colony:
+     one after the other on a computer, three tabs on a phone (spPtabs) */
+  const own=sel>=0&&W.own[sel]===C.i,emp=own&&!col.blds.some(b=>b.c===sel);
+  const tile=sel>=0?`<div class="sp-tile" id="sp-tile">${spTileInfo(B,sel,W,C,now)}${spTileActions(B,sel,W,C,col,pts,now)}</div>`:`<p class="hint sp-pick">Select a tile on the map: one of yours to build on it, a free one to claim it or to move your colony there.</p>`;
+  const build=emp&&!spMoving(col,now)?`<div class="sp-tile" id="sp-build">${spBuildList(B,sel,col,now)}</div>`:`<p class="hint sp-pick${spMoving(col,now)?'':' sp-pt-only'}">${spMoving(col,now)?'Build when your colony arrives.':sel>=0&&own?'This tile has a building. Select an empty tile of your colony to build there.':'Select an empty tile of your colony to build there.'}</p>`;
+  const pr=spQueueHTML(B,col,now,true)+spCrateHTML(B,col,W,C,now,true);
+  const lv={};for(const b of col.blds)if(b.d<=now){const L=b.u?spLvAt(b,now):1,k=b.k+(L>1?L:'');lv[k]=(lv[k]||0)+1;}
+  const bl=Object.keys(lv).length?`<h4 class="lbl-h">Buildings</h4><p class="sp-bl">${Object.entries(lv).map(([k,v])=>`${esc(SP_BLDS[B.id][k.slice(0,2)].n)}${k.length>2?' '+spRom(+k[2]):''}${v>1?' × '+v:''}`).join(' · ')}</p><p class="hint"><button type="button" class="linkish small" data-act="sp-sub" data-s="col">All buildings, levels and the queue</button></p>`:'';
   const ex=RES.filter(r=>inc[r]).map(r=>`${fmt1(inc[r])} ${resName(r)}`),share=Math.round(spIncF(P)*100);
   const exp=`<h4 class="lbl-h">Sent home</h4><p class="hint">${ex.length?esc(list(ex))+' a day':'Nothing yet. Smelters, extractors, mines and a Mass Driver ship goods home; every 25 million colonists add a crate of goods a day.'}${share<100?` Your buildings send ${share}% of their output while the colony is small: all of it from ${SP_INC_FULL} million people.`:''}</p>`;
   let extra='';
   if(B.id==='moon'){const sp=col.blds.find(b=>b.k==='sp');extra=`<h4 class="lbl-h">Starport</h4><p class="hint">${sp?(sp.d<=now?'Your Starport is ready: Mars is open.':`Under construction: ready in ${fmtDur(sp.d-now)}.`):P>=SP_BLDS.moon.sp.req?`Your colony has ${SP_BLDS.moon.sp.req} million people. Build a Starport on a flat tile to open Mars.`:`Needs ${SP_BLDS.moon.sp.req} million people. You have ${(P).toFixed(P<1?2:1)} million: ${clamp(P/SP_BLDS.moon.sp.req*100,0,100).toFixed(1)}%.`}</p>${!sp&&P<SP_BLDS.moon.sp.req?`<span class="bar sp-bar"><i style="width:${clamp(P/SP_BLDS.moon.sp.req*100,0,100).toFixed(1)}%"></i></span>`:''}`;}
   else{const L=spTf(now),eng=spEngines(),mineE=col.blds.filter(b=>b.k==='te'&&b.d<=now).length,nx=SP_TF_ST.find(s=>s[0]>L);
     extra=`<h4 class="lbl-h">Terraforming</h4><p class="hint">Mars is ${Math.round(L*100)}% terraformed${spTfStage(L)?': '+esc(spTfStage(L)):''}. ${(k=>k===1?'One engine is':k+' engines are')(eng.filter(d=>d<=now).length)} running${mineE?(mineE===eng.filter(d=>d<=now).length?(mineE===1?', and it is yours':', all of them yours'):`, ${mineE} of them yours`):''}.${nx?` Next: ${esc(nx[1])} at ${Math.round(nx[0]*100)}%.`:''}</p><span class="bar sp-bar tf"><i style="width:${(L*100).toFixed(1)}%"></i></span>`;}
-  return top+tile+pr+bl+exp+extra;
+  return spPtabs(B,sel,msg,top,tile,build,pr+bl+exp+extra);
 }
 function spTileInfo(B,c,W,C,now){
   const t=spT(B,c),o=W.own[c],O=o>=0?W.cols[o]:null,lm=(spLandmarks(B),B.lmAt.get(c)),notes=[];
@@ -571,17 +614,22 @@ function spTileInfo(B,c,W,C,now){
 function spTileActions(B,c,W,C,col,pts,now){
   const o=W.own[c];
   if(o<0){let adj=false;for(let d=0;d<6;d++){const nb=spNb(B,c,d);if(nb>=0&&W.own[nb]===C.i)adj=true;}
-    if(!adj)return '<p class="hint">Claim tiles that touch your colony.</p>';
-    return pts>0?`<button class="btn" data-act="sp-claim">Claim this tile (1 point)</button>`:'<p class="hint">You need an expansion point to claim this tile.</p>';}
+    const mv=spMoving(col,now)?'':spMvBox(B,c,W,C,col,now,!adj);
+    if(!adj)return '<p class="hint">Claim tiles that touch your colony.</p>'+mv;
+    return (pts>0&&!spMoving(col,now)?`<button class="btn" data-act="sp-claim">Claim this tile (1 point)</button>`:spMoving(col,now)?'<p class="hint">Claim land when your colony arrives.</p>':'<p class="hint">You need an expansion point to claim this tile.</p>')+mv;}
   if(o!==C.i)return '';
   const b=col.blds.find(x=>x.c===c);
-  if(b){const D=SP_BLDS[B.id][b.k];return b.d<=now?`<p><b>${esc(D.n)}</b> <span class="hint">· since ${fmtDate(b.d)}</span></p><p class="hint">${esc(D.d)}</p>`:`<p><b>${esc(D.n)}</b> <span class="hint">· ready in ${fmtDur(b.d-now)}</span></p>`;}
-  const st=stockNow(S.nation,now),sh=spShip(B,col);
+  if(b)return spBldInfo(B,b,col,now);
+  return spCrateFor(B,c,col,W,C,now);
+}
+/* what can go up on an empty tile of the colony */
+function spBuildList(B,c,col,now){
+  const st=stockNow(S.nation,now),sh=spShip(B,col),jobs=spJobs(col,now),busy=jobs.length>=SP_SLOTS?spSlotAt(col,now,jobs):0;
   const ok=[],no=[];
   for(const k of SP_CODES[B.id]){const D=SP_BLDS[B.id][k],p=spBuildProblem(B,c,k,col,now),cost=spCost(B,k,col),ct=RES.filter(r=>cost[r]).map(r=>`<span class="cost${st[r]+1e-6<cost[r]?' short':''}">${cost[r]} ${resName(r)}</span>`).join('');
-    if(p&&!/^You need|^Two buildings/.test(p)){no.push(`<li><b>${esc(D.n)}</b> <span class="hint">${esc(p)}</span></li>`);continue;}
-    ok.push(`<li class="sp-bi"><div class="opt-h"><b>${esc(D.n)}</b><span class="opt-t">${spHours(B,k,col)} h</span></div><p class="opt-d">${esc(D.d)}</p><div class="sp-bf"><span class="opt-c">${ct}</span><button class="btn small-btn${p?' ghost':''}" data-act="sp-build" data-k="${k}"${p?' disabled':''}>Build</button></div>${p?`<p class="opt-why">${esc(p)}</p>`:''}</li>`);}
-  return `<h4 class="lbl-h">Build here</h4><p class="hint">Costs include ${sh.oil} oil of fuel and ${sh.h} hours in transit${sh.half?' (halved by your '+(B.id==='moon'?'Mass Driver':'Olympus Spaceport')+')':''}.</p><ul class="sp-bls">${ok.join('')}</ul>${no.length?`<details class="sp-no"><summary>Not on this tile (${no.length})</summary><ul>${no.join('')}</ul></details>`:''}`;
+    if(p&&!/^You need|jobs are ordered/.test(p)){no.push(`<li><b>${esc(D.n)}</b> <span class="hint">${esc(p)}</span></li>`);continue;}
+    ok.push(`<li class="sp-bi"><div class="opt-h"><b>${esc(D.n)}</b><span class="opt-t">${spHours(B,k,col)} h</span></div><p class="opt-d">${esc(D.d)}</p><div class="sp-bf"><span class="opt-c">${ct}</span><button class="btn small-btn${p?' ghost':''}" data-act="sp-build" data-k="${k}"${p?' disabled':''}>${busy?'Order':'Build'}</button></div>${p?`<p class="opt-why">${esc(p)}</p>`:''}</li>`);}
+  return `<h4 class="lbl-h">Build here</h4><p class="hint">Costs include ${sh.oil} oil of fuel and ${sh.h} hours in transit${sh.half?' (halved by your '+(B.id==='moon'?'Mass Driver':'Olympus Spaceport')+')':''}${spPrinter(B,col)?'; your Regolith Printer takes a quarter off the iron and the building time':''}.${busy>now?` Both building crews are busy: a new order starts in ${fmtDur(busy-now)}.`:''}</p><ul class="sp-bls">${ok.join('')}</ul>${no.length?`<details class="sp-no"><summary>Not on this tile (${no.length})</summary><ul>${no.join('')}</ul></details>`:''}`;
 }
 function spLegend(B,now){
   const P=spPal(),pal=SP_PAL[B.id][P.dk?'d':'l'],T=B.id==='moon'?SP_MOON_T:SP_MARS_T,show=B.id==='moon'?[1,0,2,3,5,6]:[0,1,10,2,4,7,6];

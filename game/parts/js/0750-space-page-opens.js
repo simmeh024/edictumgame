@@ -194,6 +194,7 @@ function spOpBld(n){const op=n&&n.sp&&n.sp.op;if(!op)return null;const bl=spDecB
 function spOpBuildProblem(n,k,now){
   now=now||Date.now();const B=SPB.moon,op=n&&n.sp&&n.sp.op,D=SP_BLDS.moon[k];
   if(!op)return 'Set up the outpost first.';if(!D||!SP_OP_K.includes(k))return 'An outpost runs a smelter or an extractor.';
+  if(op.mv&&op.mv.a>now)return 'Your outpost is on the move. Build when it arrives.';
   if(spOpBld(n))return 'The outpost has room for one building.';
   const t=spT(B,op.c);if(D.on&&!D.on.includes(t))return 'Needs '+list(D.on.map(x=>SP_MOON_T[x].toLowerCase()))+'.';if(D.no&&D.no.includes(t))return 'Not on '+SP_MOON_T[t].toLowerCase()+'.';
   const miss=lacking(spCost(B,k,null),stockNow(n,now));if(miss.length)return 'You need '+list(miss)+' more at home.';
@@ -209,6 +210,9 @@ const spOpInc=k=>Object.entries(SP_BLDS.moon[k].inc).map(([r,v])=>`${fmt1(v*SP_I
 function spOpBody(n,now){
   const B=SPB.moon,op=n.sp.op,b=spOpBld(n),st=stockNow(n,now);
   let h=`<p><b>${esc(cap1(spWhere(B,op.c)))}</b> <span class="hint">· ${esc(spTName(B,op.c))} · since ${fmtDate(op.t)}</span></p>`;
+  /* on the move (20 Dec 2026): where to, how long, Turn back */
+  const m=op.mv;if(m&&m.a>now)h+=`<p class="hint">${m.r?'Turning back':'On the move'}: ${spDist(B,m.f,op.c)} tiles, arriving in ${fmtDur(m.a-now)}.${m.r?'':' <button type="button" class="linkish small" data-act="sp-mv-back">Turn back</button>'}</p>`;
+  else if(m&&spMvWait(m,now)>0)h+=`<p class="hint">It can move again in ${fmtDur(spMvWait(m,now))}.</p>`;
   if(b){const D=SP_BLDS.moon[b.k];
     h+=b.d<=now?`<p>${esc(D.n)} <span class="hint">· sends ${esc(spOpInc(b.k))} a day home: ${Math.round(SP_INC_MIN*100)}% of its output, all of it once a colony of ${SP_INC_FULL} million people stands behind it.</span></p>`
       :`<p>${esc(D.n)} <span class="hint">· ready in <span data-live="mc-left" data-d="${b.d}">${fmtDur(b.d-now)}</span></span></p>${mcLive(b.s,b.d)}`;}
@@ -227,7 +231,9 @@ function mcOutpostHTML(n,now){
   return `<div class="mc-op"><p>The cargo lander’s beacon is still sending. Make it an outpost of ${esc(n.name)}: one tile of the Moon that every nation shares, held for you until the Lunar Colony is ready, with room for a Regolith Smelter or a Helium-3 Extractor. Other colonies must land more than ${SP_GAP} tiles away.</p>
     ${c>=0?`<p class="hint">Site: ${esc(spWhere(B,c))}, ${esc(spTName(B,c).toLowerCase())}${c!==pf?' (the nearest free tile to the preferred site that a smelter or an extractor can work)':''}.</p><div class="row"><button type="button" class="btn small-btn" data-act="sp-op-place">Set up the outpost</button></div>`:`<p class="hint">${esc(spOpWhy(n,now))}</p>`}</div>`;
 }
-function spOpPanel(B,now){const n=S.nation;return `<p class="eyebrow">Your outpost on the Moon</p><h3 class="sp-ph">The outpost of ${esc(n.name)}</h3>${spOpBody(n,now)}`;}
+function spOpPanel(B,now){const n=S.nation,sel=S.spSel&&S.spSel.b==='moon'?S.spSel.c:-1,op=n.sp.op;let mv='';
+  if(sel>=0&&sel!==op.c&&!(op.mv&&op.mv.a>now)){let o=0;try{o=spWorld(B).own[sel];}catch(e){}if(o<0)mv=spTileInfo(B,sel,spWorld(B),null,now)+spOpMvBox(sel,now);}
+  return `<p class="eyebrow">Your outpost on the Moon</p><h3 class="sp-ph">The outpost of ${esc(n.name)}</h3>${spOpBody(n,now)}${mv?`<div class="sp-tile" id="sp-tile">${mv}</div>`:'<p class="hint">Select a free tile on the map to move the outpost there.</p>'}`;}
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
   if(a==='sp-op-place'){spOpPlace();return;}
@@ -310,7 +316,7 @@ function spUi(){
   return SPUI.v;
 }
 function spUiSave(){try{localStorage.setItem(SPUI.k,JSON.stringify(SPUI.v));}catch(e){}}
-const SP_SUBS={moon:[['mc','Mission Control'],['map','Map'],['oth','Others']],mars:[['map','Map'],['oth','Others']]};
+const SP_SUBS={moon:[['mc','Mission Control'],['map','Map'],['col','Colony'],['oth','Others']],mars:[['map','Map'],['col','Colony'],['oth','Others']]};
 const spBodyKey=()=>S.spBody==='mars'?'mars':'moon';
 /* the tab is remembered apart before and after the landing, so a new colony opens on its map */
 const spSubKey=(b,n)=>b+(n&&n.sp&&n.sp[b]?'1':'0');
@@ -454,7 +460,7 @@ function spSelBar(n,now,b){
   if(!col||!C||!C.ok){if(!(b==='moon'&&n.sp&&n.sp.op&&!n.sp.moon)){const p=spLandProblem(B,sel);act=p?`<span class="sp-sb-w">${esc(p)}</span>`:'<button type="button" class="btn small-btn" data-act="sp-land">Land here</button>';}}
   else if(o<0){let adj=false;for(let d=0;d<6;d++){const nb=spNb(B,sel,d);if(nb>=0&&W.own[nb]===C.i)adj=true;}
     if(adj){let pts=0;try{pts=spPoints(col,now,spNbBonus(B,C));}catch(e){}act=pts>0?'<button type="button" class="btn small-btn" data-act="sp-claim">Claim it · 1 point</button>':'<span class="sp-sb-w">No expansion point to spend yet.</span>';}}
-  else if(o===C.i){const bl=col.blds.find(x=>x.c===sel);act=bl?`<span class="sp-sb-w">${esc(SP_BLDS[b][bl.k].n)}${bl.d>now?' · ready in '+fmtDur(bl.d-now):''}</span>`:'<button type="button" class="btn small-btn" data-act="sp-sb-go" data-to="sp-tile">Build here</button>';}
+  else if(o===C.i){const bl=col.blds.find(x=>x.c===sel);act=bl?`<span class="sp-sb-w">${esc(SP_BLDS[b][bl.k].n)}${bl.d>now?' · ready in '+fmtDur(bl.d-now):''}</span>`:'<button type="button" class="btn small-btn" data-act="sp-sb-go" data-to="sp-panel" data-pt="build">Build here</button>';}
   else if(O)hint=(O.op?'The outpost of ':'The colony of ')+O.name;
   return bar(spTName(B,sel),hint,act,'sp-tile');
 }
@@ -467,7 +473,7 @@ spRefreshPanel=(f=>function(){const r=f.apply(this,arguments);try{spSbRefresh();
 /* ── the page ── */
 function spPage(n,now){
   const b=spBodyKey(),sub=spSub(b,n);
-  const pane=b==='moon'?(sub==='mc'?mcAgencyHTML(n,now):sub==='map'?spMoonMap(n,now):spOthers(SPB.moon,now)):(sub==='map'?spMarsMap(n,now):spOthers(SPB.mars,now));
+  const pane=sub==='col'?spColTab(SPB[b],now):b==='moon'?(sub==='mc'?mcAgencyHTML(n,now):sub==='map'?spMoonMap(n,now):spOthers(SPB.moon,now)):(sub==='map'?spMarsMap(n,now):spOthers(SPB.mars,now));
   const sb=sub==='map'?spSelBar(n,now,b):'';
   return spHeadHTML(b)+spRoadHTML(n,now)+spStatHTML(n,now,b)+spBodyTabs(b,n,now)+spSubTabs(b,sub)
     +`<div class="sp-pane${sb?' sp-has-sb':''}" id="sp-pane" role="tabpanel" aria-labelledby="sp-sub-${sub}">${pane}</div><div id="sp-sb">${sb}</div>`;
