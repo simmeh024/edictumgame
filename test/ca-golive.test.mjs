@@ -27,11 +27,11 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const src = gameSource(), KEYS = Object.keys(SV.CA_PARTS);
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, 'the game has ' + a); return src.slice(i, j); };
 
-test('no part is ready and none has a step: this turns nothing on', () => {
+test('no part is ready, and only ca1 has a step (Muster Day, #807): this turns nothing on', () => {
   assert.deepEqual(Object.keys(C.CA_GOLIVE), KEYS, 'one entry a part, in the gate’s order');
   for (const k of KEYS) {
     assert.equal(C.CA_GOLIVE[k].ready, false, k + ' is not ready');
-    assert.deepEqual([...C.CA_GOLIVE[k].steps], [], k + ' has no step yet');
+    assert.deepEqual(C.CA_GOLIVE[k].steps.map(s => s.id), k === 'ca1' ? ['muster'] : [], k + '’s steps');
     assert.deepEqual([...C.CA_GOLIVE[k].back], [], k + ' has no turn-back step yet');
     assert.ok(Object.isFrozen(C.CA_GOLIVE[k]) && Object.isFrozen(C.CA_GOLIVE[k].steps) && Object.isFrozen(C.CA_GOLIVE[k].back));
   }
