@@ -243,7 +243,8 @@ test('the ops: the free move is ca1’s, paced and dispatched; the portal’s ar
   const civic = read('functions/civic.js');
   assert.match(civic, /import \{ caBaseMoveOp, isMusterOp \} from '\.\/ca-muster-day\.js';/);
   assert.match(civic, /^ {2}if \(!CIVIC_OPS\.has\(op\).* && !isMusterOp\(op\).*\) throw new HttpsError\('invalid-argument', 'Unknown request\.'\);$/m);
-  assert.match(civic, /\.\.\.\(isMusterOp\(op\) \? \[\['cmv:' \+ uid, 5, 1 \/ 5\]\] : \[\]\)\]\);/);
+  /* its pace entry, wherever it stands in the list (the commanders' of #801 may follow it) */
+  assert.match(civic, /\.\.\.\(isMusterOp\(op\) \? \[\['cmv:' \+ uid, 5, 1 \/ 5\]\] : \[\]\)(,|\]\);)/);
   const gate = civic.indexOf('await caGateOp(getFirestore(), req.auth, op);'), op = civic.indexOf('if (isMusterOp(d.op)) return caBaseMoveOp(db, req.auth, d);');
   assert.ok(gate > 0 && op > gate, 'behind the gate');
   assert.match(read('game/parts/js/0190-regions-after-load.js'), /const CA_OPS=caEach\(k=>k==='ca1'\?\[[^\]]*'caBaseMove'[^\]]*\]:\[\]\)/);
