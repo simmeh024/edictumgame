@@ -5,14 +5,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { RC_SHARED, RC_FR, RC_ES, RC_WORLD, RC_AMB, RC_WAC, RC_MENTORS, rcShared } from '../functions/regionchat.js';
+import { RC_SHARED, RC_FR, RC_ES, RC_PP, RC_WORLD, RC_AMB, RC_WAC, RC_MENTORS, rcShared } from '../functions/regionchat.js';
 import { gameSource } from '../game/source.mjs';
 
 const html = gameSource();
 const between = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert.ok(i >= 0 && j > i, a + ' is in the game'); return html.slice(i, j); };
 
 test('the server knows the shared chats: the world chat, the French and Spanish chats (and the closed ones), and no other name', () => {
-  assert.deepEqual(RC_SHARED, [RC_WORLD, RC_FR, RC_ES, RC_AMB, RC_WAC, RC_MENTORS]);
+  assert.deepEqual(RC_SHARED, [RC_WORLD, RC_FR, RC_ES, RC_PP, RC_AMB, RC_WAC, RC_MENTORS]);
   assert.equal(RC_FR, 'fr');
   assert.ok(rcShared('world') && rcShared('fr'));
   for (const x of ['de', 'meridian', '', undefined, 'FR']) assert.equal(rcShared(x), false, String(x));
@@ -39,7 +39,7 @@ test('the Français tab follows the language until the player chooses, then keep
 
 test('each shared chat says the same things, the French chat in French when the interface is', () => {
   const en = game('en'), fr = game('fr');
-  assert.equal(JSON.stringify(en.RGS.map(C => C.reg)), '["world","fr","es","amb","wac","mentors"]');
+  assert.equal(JSON.stringify(en.RGS.map(C => C.reg)), '["world","fr","es","pp","amb","wac","mentors"]');
   assert.equal(en.rgsOf('fr'), en.RGF);assert.equal(en.rgsOf('region'), null);assert.equal(en.rgsOf('ally'), null);
   const keys = Object.keys(en.RGW.tx()).sort();
   for (const g of [en, fr]) for (const C of g.RGS) assert.deepEqual(Object.keys(C.tx()).sort(), keys, C.reg);
@@ -59,7 +59,7 @@ test('the drawer, the settings, the bell and the admin portal all know the Frenc
   assert.match(html, /const ACX_FR=\{id:'fr',name:'French chat'/);
   assert.match(html, /\/\^rc:fr:\/\.test\(p\)\?'French chat'/, 'the Reports queue names a French chat line');
   assert.match(html, /'set-chat-fr':'nat'/);
-  assert.match(fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'), /reg in \['world', 'fr', 'es'\]/);
+  assert.match(fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'), /reg in \['world', 'fr', 'es', 'pp'\]/);
 });
 
 test('the tab row scrolls with arrows at its ends when its tabs do not fit', () => {

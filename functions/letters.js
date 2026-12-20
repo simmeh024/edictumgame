@@ -60,14 +60,14 @@ async function choices(db, uid) {
   let o = null;
   try { o = s.exists && typeof s.get('j') === 'string' ? JSON.parse(s.get('j')) : null; } catch (e) { o = null; }
   const x = o && typeof o.dmx === 'object' && o.dmx ? o.dmx : {};
-  return { bl: new Set(Array.isArray(x.bl) ? x.bl.filter(isId) : []), mu: x.mu && typeof x.mu === 'object' ? x.mu : {}, news: x.np !== 0, rc: x.rc, rcn: x.rcn, rw: x.rw, rf: x.rf, rs: x.rs };
+  return { bl: new Set(Array.isArray(x.bl) ? x.bl.filter(isId) : []), mu: x.mu && typeof x.mu === 'object' ? x.mu : {}, news: x.np !== 0, rc: x.rc, rcn: x.rcn, rw: x.rw, rf: x.rf, rs: x.rs, pp: x.pp };
 }
-/* a region chat line (or a line of a shared chat: the world chat, the French or Spanish chat) that mentions or answers a player who
+/* a region chat line (or a line of a shared chat: the world chat, the French or Spanish chat, the Par Pari chat) that mentions or answers a player who
    is not in the game (functions/regionchat.js): a push notification, at most one every 10 minutes for each player
    (rcNote/{uid}, server-only), unless they blocked the writer or turned the chat, or its mention notices, off (dmx.rc,
-   dmx.rcn; the World tab, dmx.rw, for a world chat line; the French tab, dmx.rf 0, for a French chat line; the Spanish tab, dmx.rs 0, for a Spanish one). It never
-   says what the line says. ch: the shared chat's id ('world', 'fr', 'es', 'amb', 'wac'; true is the world chat), or nothing for a region's */
-const CHAT_WHERE = { world: 'the world chat', fr: 'the French chat', es: 'the Spanish chat', amb: 'the ambassadors’ chat', wac: 'the Council chat', mentors: 'the mentors’ chat' };
+   dmx.rcn; the World tab, dmx.rw, for a world chat line; the French tab, dmx.rf 0, for a French chat line; the Spanish tab, dmx.rs 0, for a Spanish one; the Par Pari tab, dmx.pp 0, for a Par Pari one). It never
+   says what the line says. ch: the shared chat's id ('world', 'fr', 'es', 'pp', 'amb', 'wac'; true is the world chat), or nothing for a region's */
+const CHAT_WHERE = { world: 'the world chat', fr: 'the French chat', es: 'the Spanish chat', pp: 'the Par Pari chat', amb: 'the ambassadors’ chat', wac: 'the Council chat', mentors: 'the mentors’ chat' };
 export async function pushChatMention(db, to, by, name, reply, ch = '') {
   const chan = ch === true ? 'world' : CHAT_WHERE[ch] || /^(alliance|fa)\/[\w-]{1,128}$/.test(ch) ? ch : '';
   const now = Date.now(), ref = db.doc('rcNote/' + to), s = await ref.get();
@@ -75,7 +75,7 @@ export async function pushChatMention(db, to, by, name, reply, ch = '') {
   const pres = await db.doc('presence/' + to).get();
   if (pres.exists && now - ms(pres.get('t')) < ONLINE) return 0;
   const c = await choices(db, to);
-  if (c.bl.has(by) || c.rc === 0 || c.rcn === 0 || (chan === 'world' && c.rw === 0) || (chan === 'fr' && c.rf === 0) || (chan === 'es' && c.rs === 0)) return 0;
+  if (c.bl.has(by) || c.rc === 0 || c.rcn === 0 || (chan === 'world' && c.rw === 0) || (chan === 'fr' && c.rf === 0) || (chan === 'es' && c.rs === 0) || (chan === 'pp' && c.pp === 0)) return 0;
   await ref.set({ t: now });
   const where = chan.startsWith('alliance/') ? 'the alliance chat' : chan.startsWith('fa/') ? 'a diplomatic channel' : CHAT_WHERE[chan] || 'the region chat';
   return pushTo(db, to, { title: reply ? `${name} answered you in ${where}` : `${name} mentioned you in ${where}`, body: 'Open the chat to read it.', tag: 'chat', url: chan ? '/#chat/' + chan : '/#chat' });

@@ -1746,6 +1746,24 @@ test('the French chat is read as the world chat is: by every player with a natio
   await assertFails(as('bob').doc('rchat/fr/chat/f1').delete());
 });
 
+test('the Par Pari chat is read as the world chat is: by every player with a nation, of any region, and by staff, and written only by the server', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    await ctx.firestore().doc('rchat/pp/chat/p1').set({ a: 'parpari', nm: 'Par Pari', x: 'Bobland beat Carolia 3–2 in Par Pari.', t: 1, sys: 'pp', tm: true });
+    await ctx.firestore().doc('rcimg/pp/chat/p1').set({ a: 'admin', d: 'data:image/png;base64,iVBORw0KGgo=', k: 'png', t: 1 });
+  });
+  await assertSucceeds(as('bob').collection('rchat/pp/chat').orderBy('t', 'desc').limit(60).get());
+  await assertSucceeds(as('carol').collection('rchat/pp/chat').orderBy('t', 'desc').limit(60).get());
+  await assertSucceeds(as('carol').doc('rcimg/pp/chat/p1').get());
+  await assertFails(as('nobody').collection('rchat/pp/chat').limit(1).get());
+  await assertFails(anon().collection('rchat/pp/chat').limit(1).get());
+  await assertSucceeds(as('admin', { admin: true }).collection('rchat/pp/chat').orderBy('t', 'desc').limit(60).get());
+  await assertSucceeds(as('moddy', { mod: true }).collection('rchat/pp/chat').orderBy('t', 'desc').limit(60).get());
+  await assertFails(as('bob').doc('rchat/pp/chat/p2').set({ a: 'bob', nm: 'Bobland', x: 'Forged', t: 2 }));
+  await assertFails(as('bob').doc('rchat/pp/chat/p3').set({ a: 'parpari', nm: 'Par Pari', x: 'A forged result', t: 3, sys: 'pp', tm: true }));
+  await assertFails(as('carol').doc('rchat/pp/chat/p1').update({ rv: { carol: 'hear' } }));
+  await assertFails(as('bob').doc('rchat/pp/chat/p1').delete());
+});
+
 test('the Spanish chat is read as the French chat is: by every player with a nation, of any region, and by staff, and written only by the server', async () => {
   await env.withSecurityRulesDisabled(async ctx => {
     await ctx.firestore().doc('rchat/es/chat/e1').set({ a: 'bob', nm: 'Bobland', x: '¡Hola a todas las regiones!', t: 1, rg: 'meridian' });

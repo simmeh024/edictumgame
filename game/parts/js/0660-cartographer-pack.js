@@ -651,7 +651,7 @@ function spotTryK(id){const u=czU(id);if(!u)return '';if(u.k==='charge')return '
 function spotHTML(x){
   const n=x&&x.n;if(!n||x.npc||x.me||x.prev||S.mode!=='world')return '';
   let w=[];try{w=spotWorn(n);}catch(e){w=[];}if(!w.length)return '';
-  const row=({id,p})=>{const u=UNLOCKS[id],mine=!czLocked(id),k=mine?'':spotTryK(id),sold=p==='vip'?shopSells('vip')||shopSells('vipyear'):shopSells(p)&&(p!=='founder'||shopNow()<shopUntil());
+  const row=({id,p})=>{const u=UNLOCKS[id],mine=!czLocked(id),k=mine?'':spotTryK(id),sold=p==='vip'?shopSells('vip')||shopSells('vipyear')||shopSells('vipq'):shopSells(p)&&(p!=='founder'||shopNow()<shopUntil());
     let art='';try{art=shopArt(id,n);}catch(e){art='';}
     return `<li class="spot-r"><span class="spot-v" aria-hidden="true">${art}</span><span class="spot-n"><b>${esc(cap1(u.n))}</b><span class="hint">from ${esc(SHOP_FROM[p]||'the Shop')}${sold?'':' · no longer sold'}${mine?' · in your wardrobe too':''}</span></span>
       <span class="spot-a">${k?`<button type="button" class="linkish small" data-act="shop-spot-try" data-id="${esc(id)}" data-k="${k}">Try it on</button>`:''}${sold&&!mine?`<button type="button" class="linkish small" data-act="shop-spot-pack" data-p="${p}">${p==='vip'?'See the Club':'See the pack'}</button>`:''}</span></li>`;};
@@ -771,7 +771,7 @@ function clubCompare(){
   const rows=[['Waiting edicts on your desk','5','10'],['Works waiting in the construction queue','5','8'],['How often edicts arrive','The pace you choose','The same pace'],
     ['The Club’s collection','Try it on in Customise','One piece a month, kept for good'],['A Chancery seal beside your name',no,'Wax, then brass, silver, gold and Grand'],
     ['Design presets',no,'5'],['Bureau of Statistics','Region trends, budget and flows','Also your own dashboard, records and weekly report'],
-    ['National Chronicle',no,'12 months, to read, export or print'],['Club stationery for letters',no,'Crest paper and a gold seal'],
+    ['National Chronicle',no,'12 months, to read, export or print'],['Chancery Cases',no,'A story each month, decided by you, and an epithet to keep'],['Club stationery for letters',no,'Crest paper and a gold seal'],['Your letter desk','Pins and five labels on conversations','Also your own labels, pinned letters and 12 templates'],['Your layout','Your own menu','Also your own order of the Overview, and a compact layout'],
     ['Posters of your nation','Atlas, Antique and Night, screen size','Also Chancery, Engraved and Watercolour, and a print size'],
     ['Prestige, rank, resources, strength','Earned in play','The same: nothing here adds any']];
   return `<div class="shop-cmp-w"><table class="shop-cmp"><caption class="sr">Playing free, and as a member of the Chancery Club</caption><thead><tr><th scope="col"><span class="sr">What</span></th><th scope="col">Free</th><th scope="col">Chancery Club</th></tr></thead><tbody>${rows.map(([a,b,c])=>`<tr><th scope="row">${esc(a)}</th><td>${b===no?b:esc(b)}</td><td>${c===no?c:esc(c)}</td></tr>`).join('')}</tbody></table></div>`;

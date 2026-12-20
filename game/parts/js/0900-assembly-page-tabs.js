@@ -65,6 +65,11 @@ const RGF={reg:'fr',on:'',list:[],top:0,unsub:null,err:'',retry:0,fails:0,seen:0
    Spanish, unless the player turned it off, and for anyone who turned it on in Settings › Chat (dmx.rs: 1 on, 0 off,
    unset follows the language). Staff read it in the admin portal whatever their language. */
 const RGE={reg:'es',on:'',list:[],top:0,unsub:null,err:'',retry:0,fails:0,seen:0,mark:0,markTop:0,looked:false,ready:false,pend:[],draft:'',re:null};
+/* the Par Pari chat (functions/regionchat.js, RC_PP; 2026-12-20, docs/par-pari.md): the chat of Par Pari, the ranked
+   head-to-head of every region, rchat/pp/chat (RGPP; localStorage edictum.rgc.pp). Its tab, Par Pari, shows for every
+   player as the World tab does, unless they turned it off in Settings › Chat (dmx.pp 0). The server writes every ranked
+   match there (sys 'pp', drawn by game/parts/js/2026-12-20-par-pari-chat.js); players answer and react to them. */
+const RGPP={reg:'pp',on:'',list:[],top:0,unsub:null,err:'',retry:0,fails:0,seen:0,mark:0,markTop:0,looked:false,ready:false,pend:[],draft:'',re:null};
 /* the ambassadors' chat (functions/regionchat.js, RC_AMB; 2026-11-23): a closed chat, rchat/amb/chat, for the Edictum
    Ambassadors and staff (moderators and admins) alone, kept as the world chat is (RGA; localStorage edictum.rgc.amb). Its
    tab, Ambassadors, shows only to them (rgaMay), and the Chat button counts every new line there, not only those naming
@@ -79,7 +84,7 @@ const RGK={reg:'wac',on:'',list:[],top:0,unsub:null,err:'',retry:0,fails:0,seen:
    Mentors, ambassadors and staff, kept as the ambassadors' chat is (RGM; localStorage edictum.rgc.mentors). Its tab,
    Mentors, shows only to them (rgmMay, the Mentor Desk below), and the Chat button counts every new line there. */
 const RGM={reg:'mentors',on:'',list:[],top:0,unsub:null,err:'',retry:0,fails:0,seen:0,mark:0,markTop:0,looked:false,ready:false,pend:[],draft:'',re:null};
-const RGS=[RGW,RGF,RGE,RGA,RGK,RGM];
+const RGS=[RGW,RGF,RGE,RGPP,RGA,RGK,RGM];
 RGM.tx=()=>uiLang()==='fr'
   ?{tab:'Mentors',eye:'Discussion des mentors',head:'Mentors et ambassadeurs',the:'the mentors’ chat',The:'The mentors’ chat',lbl:'Écrire aux mentors',ph:'Écrire aux mentors…',
     intro:'Seuls les mentors, les ambassadeurs et l’équipe d’Edictum lisent cette discussion. Parlez des demandes d’aide, des réponses qui marchent et des joueurs à suivre. Tapez @ pour mentionner un mentor.',
@@ -104,6 +109,9 @@ RGE.tx=()=>uiLang()==='es'
   :{tab:'Español',eye:'Spanish chat',head:'En español',the:'the Spanish chat',The:'The Spanish chat',lbl:'Write to the Spanish chat',ph:'Write in Spanish…',
     intro:'The nations that play in Spanish talk here, from every region. Write in Spanish, and be kind. Type @ to mention a nation; a line’s menu answers it, reacts to it, reports it or blocks its nation. Words between [[ and ]] are written in your nation’s own script.',
     empty:'No lines yet. Say hola to every region.',sub:'The nations of every region, in Spanish',subN:k=>`${k} regions talking today`};
+RGPP.tx=()=>({tab:'Par Pari',eye:'Par Pari chat',head:'Par Pari',the:'the Par Pari chat',The:'The Par Pari chat',lbl:'Write to the Par Pari chat',ph:'Write to the Par Pari chat…',
+  intro:'The chat of Par Pari, for every region. Every ranked match lands here as it is played: cheer the winners, answer a result, react to it, and talk about this week’s hand. Be kind. Type @ to mention a nation; a line’s menu answers it, reacts to it, reports it or blocks its nation.',
+  empty:'No matches yet. Play one, or say hello to every region.',sub:'Every region’s ranked matches, as they are played',subN:k=>`${k} regions talking today`});
 RGK.tx=()=>({tab:'Council',eye:'Council chat',head:'The World Assembly Council',the:'the Council chat',The:'The Council chat',lbl:'Write to the Council',ph:'Write to the Council…',
   intro:'Only the Delegates who hold a seat at the World Assembly Council, and the Edictum team, read this chat. Talk over the matters between the regions. Type @ to mention another Delegate; a line’s menu answers it or reacts to it.',
   empty:'No lines yet. Greet the other Delegates.',sub:'The Delegates of every region',subN:()=>'The Delegates of every region'});
@@ -218,7 +226,7 @@ function rgcHear(reg,qs,wide){
 }
 /* the world chat's listener, beside the region's: on while the chat is and the player has not turned the World tab off
    (Settings › Chat, dmx.rw 0); a refused or lost listener tries again as the region's does. The French chat's is the
-   same (rgfOn: see RGF), and the Spanish chat's (rgeOn: see RGE). Each function below takes the shared chat it works on, the world chat's when none is given */
+   same (rgfOn: see RGF), and the Spanish chat's (rgeOn: see RGE), and the Par Pari chat's (rgppOn: see RGPP). Each function below takes the shared chat it works on, the world chat's when none is given */
 function rgwOn(){return rgcOn()&&(OBS||!S.nation||dmx(S.nation).rw!==0);}
 /* the Français tab wanted: turned on in Settings › Chat (dmx.rf 1), or the interface in French and not turned off */
 function rgfWant(n){const v=n&&!OBS?dmx(n).rf:undefined;return v===1||v!==0&&uiLang()==='fr';}
@@ -226,6 +234,9 @@ function rgfOn(){return rgcOn()&&rgfWant(S.nation);}
 /* the Español tab wanted: turned on in Settings › Chat (dmx.rs 1), or the interface in Spanish and not turned off */
 function rgeWant(n){const v=n&&!OBS?dmx(n).rs:undefined;return v===1||v!==0&&uiLang()==='es';}
 function rgeOn(){return rgcOn()&&rgeWant(S.nation);}
+/* the Par Pari tab wanted: on for everyone, as the World tab is, unless turned off in Settings › Chat (dmx.pp 0) */
+function rgppWant(n){return OBS||!n||dmx(n).pp!==0;}
+function rgppOn(){return rgcOn()&&rgppWant(S.nation);}
 /* the Ambassadors tab: an ambassador (the live ambassadors list once it is heard, so one appointed or stood down a moment
    ago is right at once, as the rules read that list) or staff */
 function rgaMay(){if(PV)return false;if(S.isOwner||S.isMod)return true;const me=myId();return !!me&&(S.ambs instanceof Set?S.ambs.has(me):!!S.isAmb);}
@@ -233,7 +244,7 @@ function rgaOn(){return rgcOn()&&rgaMay();}
 /* the Council tab: a seat at the World Assembly Council (wacSeatReg, from its public record) or staff */
 function rgkMay(){if(PV)return false;if(S.isOwner||S.isMod)return true;try{return !!wacSeatReg()||!!(typeof wacEnvoyReg==='function'&&wacEnvoyReg());}catch(e){return false;}}
 function rgkOn(){return rgcOn()&&rgkMay();}
-const rgsOn=C=>C===RGF?rgfOn():C===RGE?rgeOn():C===RGA?rgaOn():C===RGK?rgkOn():C===RGM?rgcOn()&&typeof mtrMay==='function'&&mtrMay():rgwOn();
+const rgsOn=C=>C===RGF?rgfOn():C===RGE?rgeOn():C===RGPP?rgppOn():C===RGA?rgaOn():C===RGK?rgkOn():C===RGM?rgcOn()&&typeof mtrMay==='function'&&mtrMay():rgwOn();
 function rgwConnect(C){
   C=C||RGW;const k=C.reg,on=rgsOn(C)&&!(sgSaverOn()&&!RGC.open)?k:'',now=Date.now();
   if(C.on===on&&(C.unsub||!on||now<C.retry))return;
@@ -792,6 +803,8 @@ document.addEventListener('change',e=>{
   else if(a==='set-fr'){const on=el.checked;dmSet(x=>{x.rf=on?1:0;});rgcConnect();rgcBadge();}
   /* the Español tab, the same */
   else if(a==='set-es'){const on=el.checked;dmSet(x=>{x.rs=on?1:0;});rgcConnect();rgcBadge();}
+  /* the Par Pari tab: on unless turned off, as the World tab */
+  else if(a==='set-pp'){const on=el.checked;dmSet(x=>{if(on)delete x.pp;else x.pp=0;});rgcConnect();rgcBadge();}
 });
 document.addEventListener('input',e=>{const el=e.target;if(!el||el.id!=='rgc-x')return;if(/\n/.test(el.value))el.value=el.value.replace(/\n+/g,' ');rgcCh().draft=el.value;rgcGrow(el);if(RGC.msg&&!RGC.busy)RGC.msg='';rgcFoot();});
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='rgc-form'){e.preventDefault();rgcSend();}});
@@ -870,14 +883,15 @@ function rgcAllyLines(){const C=AL.chat;return (C&&C.list||[]).map(m=>({id:m.id,
 /* the alliance channel's listener (alChatConnect) calls this with every snapshot */
 function rgcAllyHeard(){if(RGC.open&&rgcTab()==='ally'){if(!document.hidden)try{alChatSeen();}catch(e){}rgcPaint();}rgcBadge();}
 /* the channels in categories (2026-12-05): Region; World (the world chat, Français, the Council); Staff (the
-   ambassadors' chat, the mentors'); Alliance (each alliance channel); Happenings. A category with one channel is that
+   ambassadors' chat, the mentors'); Alliance (each alliance channel); Par Pari (20 Dec 2026: its own category, so
+   World stays a plain tab for a player and every older tab keeps its Alt number); Happenings. A category with one channel is that
    channel's own tab, as before. One with more is a tab that opens the channel last read in it, with a ▾ beside it that
    lists them all, with what is new in each (rgcCatMenu). Mentors, ambassadors and staff have a ▾ on Region too: their
    own region, then every region whose chat spoke in the last three days, the busiest first (rgcActLoad: each region's
    rchat/{reg} {t, h}, functions/regionchat.js). They read and write in any of them; a line there shows their region. */
-const RGC_CATS=[['region','Region'],['world','World'],['staff','Staff'],['ally','Alliance'],['haps','Happenings']];
-const RGC_CH_ORDER=['region','world','fr','es','wac','amb','mentors'];
-function rgcCatOf(k){return k==='region'?'region':k==='haps'?'haps':rgcIsAl(k)?'ally':k==='amb'||k==='mentors'?'staff':'world';}
+const RGC_CATS=[['region','Region'],['world','World'],['staff','Staff'],['ally','Alliance'],['pp','Par Pari'],['haps','Happenings']];
+const RGC_CH_ORDER=['region','world','fr','es','wac','amb','mentors','pp'];
+function rgcCatOf(k){return k==='region'?'region':k==='haps'?'haps':k==='pp'?'pp':rgcIsAl(k)?'ally':k==='amb'||k==='mentors'?'staff':'world';}
 /* [category, its name, its channels as rgcTabs gives them], in order; a category with no channel is left out */
 function rgcCats(){
   const rank=k=>{const i=RGC_CH_ORDER.indexOf(k);return i>=0?i:k==='haps'?99:10;};
@@ -1243,7 +1257,7 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
     if(!rgsOf(r)&&REG_BY_ID[r]&&r!==(RGC.reg||REG.id)){if(r===REG.id)rgcHome();else if(rgcRoam())rgcPickReg(r);}
     rgcGoto(g[2],rgsOf(r)?r:'region');},0);},true);
 NOTIF_SOURCES.push((n,now)=>(CB.mnAll||[]).filter(m=>m.k==='chat'&&typeof m.rc==='string'&&/^[A-Za-z0-9]{20}$/.test(m.rc)&&now-m.t<30*DAY).map(m=>({t:m.t,k:'mention',kl:'Mention',go:S.view||'nation',rc:m.reg+'/'+m.rc,
-  txt:`${String(m.nm||'A nation').slice(0,80)} ${m.rp?'answered you':'mentioned you'} in ${m.reg==='amb'?'the ambassadors’ chat':m.reg==='mentors'?'the mentors’ chat':m.reg==='wac'?'the Council chat':m.reg==='fr'?'the French chat':m.reg==='es'?'the Spanish chat':m.reg==='world'?'the world chat':'the region chat'}: ${String(m.x||'').slice(0,120)}`})));
+  txt:`${String(m.nm||'A nation').slice(0,80)} ${m.rp?'answered you':'mentioned you'} in ${m.reg==='amb'?'the ambassadors’ chat':m.reg==='mentors'?'the mentors’ chat':m.reg==='wac'?'the Council chat':m.reg==='fr'?'the French chat':m.reg==='es'?'the Spanish chat':m.reg==='pp'?'the Par Pari chat':m.reg==='world'?'the world chat':'the region chat'}: ${String(m.x||'').slice(0,120)}`})));
 NOTIF_SOURCES.push((n,now)=>(CB.mnAll||[]).filter(m=>m.k==='allianceChat'&&typeof m.aid==='string'&&typeof m.rc==='string'&&now-m.t<30*DAY).map(m=>({t:m.t,k:'mention',kl:'Mention',go:S.view||'nation',rc:'alliance-'+m.aid+'/'+m.rc,txt:`${String(m.nm||'A nation').slice(0,80)} mentioned you in the alliance chat: ${String(m.x||'').slice(0,120)}`})));
 document.addEventListener('mousedown',e=>{const li=e.target.closest&&e.target.closest('#rgc-mn li,#rgc-amn li,#al-chat-mn li');if(!li)return;e.preventDefault();const ta=document.querySelector('[aria-controls="'+li.parentElement.id+'"]');if(ta)rgcMnPick(ta,Number(li.dataset.k));});
 document.addEventListener('focusout',e=>{const ta=e.target;if(ta&&['rgc-x','rgc-ax','al-chat-x'].includes(ta.id))setTimeout(()=>{if(document.activeElement!==ta)rgcMnShow(ta);},0);});
@@ -1266,14 +1280,14 @@ document.addEventListener('keydown',e=>{
 },true);
 function rgcAllianceGoto(aid,id){const A=rgcAllyAll().find(a=>a.id===aid);if(!A){toast('That alliance channel is no longer available.');return;}AL.cty=A.ty;alChatConnect();RGC.goto=id||'';RGC.tab='ally';if(!RGC.open)rgcOpen(true,true);else rgcPaint();}
 /* #chat (a push notification's link) opens the drawer once the game is in the region */
-uxHashView=(f=>function(h){if(/^chat\/alliance\/[\w-]{1,128}$/.test(h)){RGC.wantAlliance=h.slice(14);return S.view&&S.view!=='chat'?S.view:'nation';}if(h==='chat'||h==='chat/world'||h==='chat/fr'||h==='chat/es'||h==='chat/amb'||h==='chat/wac'){RGC.want=h==='chat'?true:h.slice(5);return S.view&&S.view!=='chat'?S.view:'nation';}return f.apply(this,arguments);})(uxHashView);
-if(/^#chat\/alliance\/[\w-]{1,128}$/.test(location.hash))RGC.wantAlliance=location.hash.slice(15);else if(location.hash==='#chat')RGC.want=true;else if(location.hash==='#chat/world'||location.hash==='#chat/fr'||location.hash==='#chat/es'||location.hash==='#chat/amb'||location.hash==='#chat/wac')RGC.want=location.hash.slice(6);
+uxHashView=(f=>function(h){if(/^chat\/alliance\/[\w-]{1,128}$/.test(h)){RGC.wantAlliance=h.slice(14);return S.view&&S.view!=='chat'?S.view:'nation';}if(h==='chat'||h==='chat/world'||h==='chat/fr'||h==='chat/es'||h==='chat/pp'||h==='chat/amb'||h==='chat/wac'){RGC.want=h==='chat'?true:h.slice(5);return S.view&&S.view!=='chat'?S.view:'nation';}return f.apply(this,arguments);})(uxHashView);
+if(/^#chat\/alliance\/[\w-]{1,128}$/.test(location.hash))RGC.wantAlliance=location.hash.slice(15);else if(location.hash==='#chat')RGC.want=true;else if(location.hash==='#chat/world'||location.hash==='#chat/fr'||location.hash==='#chat/es'||location.hash==='#chat/pp'||location.hash==='#chat/amb'||location.hash==='#chat/wac')RGC.want=location.hash.slice(6);
 setInterval(()=>{try{
     if(RGC.wantAlliance&&rgcAllyAll().some(a=>a.id===RGC.wantAlliance)){const aid=RGC.wantAlliance;RGC.wantAlliance='';rgcAllianceGoto(aid,'');}
   if(RGC.want&&rgcOn()){const w=RGC.want,W=rgsOf(w);RGC.want=false;if(W&&rgsOn(W)){RGC.tab=w;rgcLS('edictum.rgc.tab',w);}rgcOpen(true);}
   if(RGC.open&&!document.hidden){if(rgcTab()==='haps'){if(Date.now()-RGC.hapMemo.at>30000)rgcPaint();}else if(rgcWhoSig()!==RGC.whoSig)rgcPaint();else rgcTabsPaint();}
 }catch(e){}},5000);
-dmxClean=(f=>function(x){const o=f.apply(this,arguments);if(!x||typeof x!=='object')return o;const r=o||{};if(x.rc===0)r.rc=0;if(x.rcn===0)r.rcn=0;if(x.rw===0)r.rw=0;if(x.rf===0||x.rf===1)r.rf=x.rf;if(x.rs===0||x.rs===1)r.rs=x.rs;return Object.keys(r).length?r:null;})(dmxClean);
+dmxClean=(f=>function(x){const o=f.apply(this,arguments);if(!x||typeof x!=='object')return o;const r=o||{};if(x.rc===0)r.rc=0;if(x.rcn===0)r.rcn=0;if(x.rw===0)r.rw=0;if(x.rf===0||x.rf===1)r.rf=x.rf;if(x.rs===0||x.rs===1)r.rs=x.rs;if(x.pp===0)r.pp=0;return Object.keys(r).length?r:null;})(dmxClean);
 /* ── Settings › Chat, and the floating Chat button ──
    Settings › Chat (after Letters) holds where the Chat button sits on this device, and the two switches kept with the
    nation (dmx.rc, dmx.rcn; until 14 November 2026 in Settings › Letters). The button sits beside the bell (the
@@ -1392,7 +1406,10 @@ function rgcSetPane(n){
     <p class="hint"><span>${x.rf===0||x.rf===1?'You chose this here, so it stays as it is whatever the language.':uiLang()==='fr'?'It is on because the game is in French (Settings › Display › Language).':'It shows by itself when the game is in French (Settings › Display › Language).'}</span> <span>Like the World tab, it counts its new lines; the Chat button counts only those that mention ${esc(n.name)} or answer it.</span></p></section>
   <section class="sg-card" id="set-chat-es"><h3 class="sg-ch">Spanish chat</h3>
     <label class="tog"><input type="checkbox" data-rgc="set-es"${rgeWant(n)?' checked':''}${off?' disabled':''}> Show the Español tab, where the nations that play in Spanish talk, from every region</label>
-    <p class="hint"><span>${x.rs===0||x.rs===1?'You chose this here, so it stays as it is whatever the language.':uiLang()==='es'?'It is on because the game is in Spanish (Settings › Display › Language).':'It shows by itself when the game is in Spanish (Settings › Display › Language).'}</span> <span>Like the World tab, it counts its new lines; the Chat button counts only those that mention ${esc(n.name)} or answer it.</span></p></section>`;
+    <p class="hint"><span>${x.rs===0||x.rs===1?'You chose this here, so it stays as it is whatever the language.':uiLang()==='es'?'It is on because the game is in Spanish (Settings › Display › Language).':'It shows by itself when the game is in Spanish (Settings › Display › Language).'}</span> <span>Like the World tab, it counts its new lines; the Chat button counts only those that mention ${esc(n.name)} or answer it.</span></p></section>
+  <section class="sg-card" id="set-chat-pp"><h3 class="sg-ch">Par Pari chat</h3>
+    <label class="tog"><input type="checkbox" data-rgc="set-pp"${x.pp===0?'':' checked'}${off?' disabled':''}> Show the Par Pari tab, where every ranked match of every region lands and players talk about them</label>
+    <p class="hint">Like the World tab, it counts its new lines; the Chat button counts only those that mention ${esc(n.name)} or answer it.</p></section>`;
 }
 settingsView=(f=>function(){const h=f.apply(this,arguments),i=h.indexOf('<div class="sg-pane" id="sg-p-display"');if(i<0||!S.nation)return h;
   return h.slice(0,i)+`<div class="sg-pane" id="sg-p-chat" data-sg="chat" role="tabpanel" aria-labelledby="sg-tab-chat">${rgcSetPane(S.nation)}</div>`+h.slice(i);})(settingsView);
@@ -1406,6 +1423,7 @@ UX_SETTINGS.push({v:'focus:set-chat-on',l:'Region chat',g:'Settings',words:'chat
   {v:'focus:set-chat-world',l:'World chat',g:'Settings',words:'chat world global every region all regions talk tab turn off',view:'settings',target:'#set-chat-world'},
   {v:'focus:set-chat-fr',l:'French chat',g:'Settings',words:'chat french français francais francophone langue language tab turn on off',view:'settings',target:'#set-chat-fr'},
   {v:'focus:set-chat-es',l:'Spanish chat',g:'Settings',words:'chat spanish español espanol hispano idioma language tab turn on off',view:'settings',target:'#set-chat-es'},
+  {v:'focus:set-chat-pp',l:'Par Pari chat',g:'Settings',words:'chat par pari ranked match results head to head seals tab turn on off',view:'settings',target:'#set-chat-pp'},
   {v:'focus:set-chat-btn',l:'Chat button',g:'Settings',words:'chat button floating float bubble move drag corner bell top bar where place',view:'settings',target:'#set-chat-btn'});
 
 /* ── the tutorial's designs (Version 27), each drawn where its kind is drawn: the frame (czFrameArt), the Signpost
@@ -1616,11 +1634,13 @@ const ACX_WORLD={id:'world',name:'World chat',the:'the world chat',chip:'Every r
 const ACX_FR={id:'fr',name:'French chat',the:'the French chat',chip:'In French'};
 /* the Spanish chat (RC_ES), the same */
 const ACX_ES={id:'es',name:'Spanish chat',the:'the Spanish chat',chip:'In Spanish'};
+/* the Par Pari chat (RC_PP): every player's, with the server's match results */
+const ACX_PP={id:'pp',name:'Par Pari chat',the:'the Par Pari chat',chip:'Ranked matches'};
 /* the ambassadors' chat (RC_AMB): the Edictum Ambassadors and staff alone */
 const ACX_AMB={id:'amb',name:'Ambassadors’ chat',the:'the ambassadors’ chat',chip:'Ambassadors and staff'};
 /* the Council chat (RC_WAC): the seats of the World Assembly Council and staff */
 const ACX_WAC={id:'wac',name:'Council chat',the:'the Council chat',chip:'Council seats and staff'};
-const ACX_SHARED=[ACX_WORLD,ACX_FR,ACX_ES,ACX_AMB,ACX_WAC],acxShared=id=>ACX_SHARED.find(R=>R.id===id)||null;
+const ACX_SHARED=[ACX_WORLD,ACX_FR,ACX_ES,ACX_PP,ACX_AMB,ACX_WAC],acxShared=id=>ACX_SHARED.find(R=>R.id===id)||null;
 /* the shared chats this reader may open: an ambassador reads the portal's chats too (18 Dec 2026), all but the Council's,
    which is its seats' and staff's (firestore.rules, rchat). An ambassador reads here and lifts only their own silences */
 const acxRooms=()=>portalRole()==='amb'?ACX_SHARED.filter(R=>R.id!=='wac'):ACX_SHARED;
@@ -1630,7 +1650,7 @@ const ACX={reg:'',last:null,lbusy:false,lerr:'',lseq:0,list:[],ready:false,unsub
   cx:'',cask:false,cbusy:false,cmsg:''};
 ADM_ICONS['admin-chat']=NAV_SVG('<path d="M4.5 5.8A2.3 2.3 0 0 1 6.8 3.5h10.4a2.3 2.3 0 0 1 2.3 2.3v7.4a2.3 2.3 0 0 1-2.3 2.3h-6.6l-4 3.4c-.5.4-1.1 0-1.1-.5v-2.9a2.3 2.3 0 0 1-1-1.9Z"/><path d="M8.3 8.4h7.4M8.3 11.4h4.6"/>');
 const rgcHours=h=>h===1?'an hour':h===24?'24 hours':h===168?'7 days':h===720?'30 days':h+' hours';
-function acxLine(d){const v=d.data()||{};return {hd:!!(v.hd&&typeof v.hd==='object'),id:d.id,a:String(v.a||''),nm:String(v.nm||'A nation').slice(0,80),rg:typeof v.rg==='string'?v.rg:'',x:String(v.x||'').slice(0,RGC_TEXT),t:Number(v.t)||0,st:v.st==='admin'||v.st==='mod'?v.st:'',tm:v.tm===true,wn:typeof v.wn==='string'?v.wn.slice(0,80):'',sys:v.sys==='found'?'found':v.sys==='all'&&v.tm===true?'all':v.sys==='wac'&&v.tm===true?'wac':v.sys==='ct'&&v.tm===true?'ct':v.sys==='mile'&&v.tm===true?'mile':'',im:rgcImOf(v.im)};}
+function acxLine(d){const v=d.data()||{};return {hd:!!(v.hd&&typeof v.hd==='object'),id:d.id,a:String(v.a||''),nm:String(v.nm||'A nation').slice(0,80),rg:typeof v.rg==='string'?v.rg:'',x:String(v.x||'').slice(0,RGC_TEXT),t:Number(v.t)||0,st:v.st==='admin'||v.st==='mod'?v.st:'',tm:v.tm===true,wn:typeof v.wn==='string'?v.wn.slice(0,80):'',sys:v.sys==='found'?'found':v.sys==='all'&&v.tm===true?'all':v.sys==='wac'&&v.tm===true?'wac':v.sys==='ct'&&v.tm===true?'ct':v.sys==='mile'&&v.tm===true?'mile':v.sys==='pp'&&v.tm===true?'pp':'',im:rgcImOf(v.im)};}
 /* the newest line of every region: one small query a region, when the page opens and on Fetch again */
 async function acxRegsLoad(){
   if(!S.db)return;const n=++ACX.lseq;ACX.lbusy=true;ACX.lerr='';
@@ -1678,7 +1698,7 @@ function acxLogHTML(){
   const sil=new Set((ACX.mutes||[]).map(x=>x.uid));let day='';
   return ACX.list.map(m=>{
     const k=rgcDay(m.t),d=k!==day?(day=k,`<li class="acx-day" role="separator">${esc(rgcDayWords(m.t))}</li>`):'',staff=m.tm||!!m.st,ask=ACX.ask&&ACX.ask.id===m.id,all=m.sys==='all';
-    const pill=m.sys==='found'?' <span class="chip acx-sys">Welcome line</span>':m.sys==='ws3'?' <span class="chip acx-sys acx-cast-chip">System · Willow Street</span>':m.sys==='wac'?' <span class="chip acx-sys acx-cast-chip">System · Council</span>':m.sys==='ct'?' <span class="chip acx-sys acx-cast-chip">System · Certamen</span>':m.sys==='mile'?' <span class="chip acx-sys acx-cast-chip">System · Milestone</span>':all?' <span class="chip acx-sys acx-cast-chip">System · To every region</span>':m.tm?` <span class="staff-pill rgc-pill${m.st==='mod'?' mod':''}" title="${esc(m.wn?'Posted by '+m.wn:'Edictum team')}">${m.st==='mod'?'MOD':m.st==='admin'?'DEV':'TEAM'}</span>${m.wn?` <span class="hint">by ${esc(m.wn)}</span>`:''}`:m.st==='mod'?' '+MOD_PILL:m.st==='admin'?' <span class="staff-pill rgc-pill">Staff</span>':'';
+    const pill=m.sys==='found'?' <span class="chip acx-sys">Welcome line</span>':m.sys==='ws3'?' <span class="chip acx-sys acx-cast-chip">System · Willow Street</span>':m.sys==='wac'?' <span class="chip acx-sys acx-cast-chip">System · Council</span>':m.sys==='ct'?' <span class="chip acx-sys acx-cast-chip">System · Certamen</span>':m.sys==='mile'?' <span class="chip acx-sys acx-cast-chip">System · Milestone</span>':m.sys==='pp'?' <span class="chip acx-sys acx-cast-chip">System · Par Pari result</span>':all?' <span class="chip acx-sys acx-cast-chip">System · To every region</span>':m.tm?` <span class="staff-pill rgc-pill${m.st==='mod'?' mod':''}" title="${esc(m.wn?'Posted by '+m.wn:'Edictum team')}">${m.st==='mod'?'MOD':m.st==='admin'?'DEV':'TEAM'}</span>${m.wn?` <span class="hint">by ${esc(m.wn)}</span>`:''}`:m.st==='mod'?' '+MOD_PILL:m.st==='admin'?' <span class="staff-pill rgc-pill">Staff</span>':'';
     /* a system message is removed from this region alone or, with its own question, from every region */
     const acts=acxRead()?(staff?'':`<button type="button" class="linkish small" data-act="admin-inspect" data-id="${esc(m.a)}">Inspect</button>`):ask&&ACX.ask.all?`<button type="button" class="btn danger small" data-act="acx-uncast-yes" data-id="${esc(m.id)}">Remove everywhere</button><button type="button" class="btn ghost small" data-act="acx-ask-no">Keep</button>`
       :ask?`<button type="button" class="btn danger small" data-act="acx-del-yes" data-id="${esc(m.id)}">Remove it</button><button type="button" class="btn ghost small" data-act="acx-ask-no">Keep</button>`

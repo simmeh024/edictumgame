@@ -662,6 +662,13 @@ service cloud.firestore {
       match /reps/{rid} { allow read, write: if false; }
     }
     match /ctTest/{id} { allow read, write: if false; }
+    // Par Pari (functions/parpari.js, docs/par-pari.md): written only by the server. Every signed-in player reads the world
+    // ladder (groups and Seals) and the matches, as every result is shown in the Par Pari chat; a nation's defence hand
+    // for the week is the server's alone, so nobody sees what another nation will lay.
+    match /ppLadder/{uid} { allow read: if signedIn(); allow write: if false; }
+    match /ppMatch/{id} { allow read: if signedIn(); allow write: if false; }
+    match /ppHand/{uid} { allow read, write: if false; }
+    match /ppTest/{id} { allow read, write: if false; }
     // @mentions in Community Board posts (functions/board.js): written only by the server; the player reads and clears their own
     match /mentions/{uid}/m/{id} {
       allow read, delete: if isSelf(uid);
@@ -751,7 +758,8 @@ service cloud.firestore {
     match /alPace/{uid} { allow read, write: if false; }
     // region chat (functions/regionchat.js): written only by the server; a region's own nations read its lines (a nation
     // whose saved record is in that region), and admins any region's. The world chat (rchat/world), the French chat
-    // (rchat/fr) and the Spanish chat (rchat/es) are read by every player with a saved nation, of any region. The
+    // (rchat/fr), the Spanish chat (rchat/es) and the Par Pari chat (rchat/pp) are read by every player with a saved
+    // nation, of any region. The
     // ambassadors' chat (rchat/amb) is read
     // by staff and by the Edictum Ambassadors (an ambassadors/{uid} record, which setAmb writes and takes away with the
     // claim). The Council chat (rchat/wac) by staff and the Delegates holding a seat at the World Assembly Council (a
@@ -765,7 +773,7 @@ service cloud.firestore {
         || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid)));
     }
     match /rchat/{reg}/chat/{id} {
-      allow read: if isStaff() || signedIn() && (reg in ['world', 'fr', 'es'] && exists(/databases/$(database)/documents/nations/$(request.auth.uid))
+      allow read: if isStaff() || signedIn() && (reg in ['world', 'fr', 'es', 'pp'] && exists(/databases/$(database)/documents/nations/$(request.auth.uid))
         || reg == 'amb' && exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid))
         || reg == 'wac' && exists(/databases/$(database)/documents/councilSeats/$(request.auth.uid))
         || reg == 'mentors' && (exists(/databases/$(database)/documents/mentors/$(request.auth.uid)) || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid)))
@@ -775,7 +783,7 @@ service cloud.firestore {
     // the picture an admin's line carries (rcimg/{reg}/chat/{line} {a, d, k, t, exp}): read as its line is, written only by
     // the server
     match /rcimg/{reg}/chat/{id} {
-      allow read: if isStaff() || signedIn() && (reg in ['world', 'fr', 'es'] && exists(/databases/$(database)/documents/nations/$(request.auth.uid))
+      allow read: if isStaff() || signedIn() && (reg in ['world', 'fr', 'es', 'pp'] && exists(/databases/$(database)/documents/nations/$(request.auth.uid))
         || reg == 'amb' && exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid))
         || reg == 'wac' && exists(/databases/$(database)/documents/councilSeats/$(request.auth.uid))
         || reg == 'mentors' && (exists(/databases/$(database)/documents/mentors/$(request.auth.uid)) || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid)))
@@ -785,7 +793,7 @@ service cloud.firestore {
     // a chat's pinned line (rcpin/{reg}/chat/now, functions/regionchat.js rcPin; 19 Dec 2026): read as the chat's lines
     // are, written only by the server
     match /rcpin/{reg}/chat/{id} {
-      allow read: if isStaff() || signedIn() && (reg in ['world', 'fr'] && exists(/databases/$(database)/documents/nations/$(request.auth.uid))
+      allow read: if isStaff() || signedIn() && (reg in ['world', 'fr', 'es', 'pp'] && exists(/databases/$(database)/documents/nations/$(request.auth.uid))
         || reg == 'amb' && exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid))
         || reg == 'wac' && exists(/databases/$(database)/documents/councilSeats/$(request.auth.uid))
         || reg == 'mentors' && (exists(/databases/$(database)/documents/mentors/$(request.auth.uid)) || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid)))
@@ -1586,6 +1594,8 @@ service cloud.firestore {
     match /shopLimits/{uid} { allow read, write: if false; }
     match /shopSeen/{uid} { allow read, write: if false; }
     match /shopFunnel/{day} { allow read, write: if false; }
+    match /shopPerkUse/{uid} { allow read, write: if false; }
+    match /shopPerks/{day} { allow read, write: if false; }
     // a member of the Chancery Club, by the paid-through time functions/shop.js keeps
     function member(uid) {
       let s = get(/databases/$(database)/documents/shop/$(uid));

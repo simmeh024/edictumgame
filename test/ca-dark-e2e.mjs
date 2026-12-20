@@ -47,7 +47,7 @@ const R = await reg(P);
    (functions/ca-bases.js, #797) and raise it a level (#798), and its three for divisions (functions/ca-divisions.js,
    #800), which this page never sends in a real region; the bases' one field (the price set aside) and Doctrina's five
    fields (#960), which its record never gains here */
-check('the page has the registry: 14 parts, the resolver’s, the bases’, their buildings’, the divisions’, readiness’s and commanders’ ops, the bases’ field and Doctrina’s five', R.parts.length === 14 && R.ops.join() === 'caResolve,caBase,caBaseUp,caBld,caDivNew,caDivMove,caDivDisband,caReadyUp,caCmdUp' && R.fields.join() === 'cbe,gv,ih,inm,dc,dct', JSON.stringify(R));
+check('the page has the registry: 14 parts, the resolver’s, the bases’, their buildings’, the divisions’, readiness’s, Muster Day’s and commanders’ ops, the bases’ field and Doctrina’s five', R.parts.length === 14 && R.ops.join() === 'caResolve,caBase,caBaseUp,caBld,caDivNew,caDivMove,caDivDisband,caReadyUp,caBaseMove,caCmdUp' && R.fields.join() === 'cbe,gv,ih,inm,dc,dct', JSON.stringify(R));
 
 /* ── 1. every part, every region, with no switch document ── */
 const grid = await P.evaluate(regs => { const C = window.EDICTUM_PROBE.ca, K = Object.keys(C.CA_PARTS);
@@ -109,6 +109,20 @@ check('nor drew a base building, or fetched their pages', !bld0.sec && !bld0.fil
 const divsRead = p => p.evaluate(() => { const D = window.EDICTUM_PROBE.caDivs.CDV, Z = window.EdictumLazy || {}; return { reads: D.reads, on: D.off.length, army: D.army, head: D.head, sec: !!document.getElementById('cdv-sec') || !!document.querySelector('section[aria-label="Divisions"]'), files: [...document.scripts].filter(s => /\/lazy-ca(div|ready|cmd)/.test(s.src)).length, mods: !!(Z.cadivs || Z.cadivcore || Z.careadycore || Z.cacmdcore) }; });
 const div0 = await divsRead(P);
 check('nor followed or drew a division', div0.reads === 0 && div0.on === 0 && div0.army === null && div0.head === null && !div0.sec && !div0.files && !div0.mods, JSON.stringify(div0));
+/* the Design Bureau (#812; game/parts/js/2026-12-20-ca-bureau.js): no menu entry, its address opens the nation's page,
+   and its records are never read nor its lazy pages fetched */
+const bureauRead = p => p.evaluate(() => { const B = window.EDICTUM_PROBE.caBureau.CDB, Z = window.EdictumLazy || {}; return { view: G.S.view, reads: B.reads, on: B.off.length, des: B.des,
+  menu: !!document.querySelector('[data-act="go"][data-v="designbureau"]'), files: [...document.scripts].filter(s => /\/lazy-cabureau/.test(s.src)).length, mods: !!(Z.cabureau || Z.cabureaucore) }; });
+await P.evaluate(() => { location.hash = '#designbureau/arms'; });
+await sleep(500);
+const bur0 = await bureauRead(P);
+check('nor has the Design Bureau: no menu entry, its address opens the nation’s page, nothing read or fetched', bur0.view === 'nation' && !bur0.menu && bur0.reads === 0 && bur0.on === 0 && bur0.des === null && !bur0.files && !bur0.mods, JSON.stringify(bur0));
+/* soldiers, manpower and crews (#803; game/parts/js/2026-12-20-ca-manpower.js): no section, no soldiers on a card, and
+   their lazy pages never asked for */
+const crewRead = p => p.evaluate(() => { const Z = window.EdictumLazy || {}; return { sec: !!document.getElementById('cmp-sec') || !!document.querySelector('section[aria-label="Soldiers and manpower"], .cab-men'),
+  files: [...document.scripts].filter(s => /\/lazy-cacrew/.test(s.src)).length, mods: !!(Z.cacrewcore || Z.cacrews), warn: window.EDICTUM_PROBE.caCrews.cmpOrderWarn({ boltRifle: 500 }) }; });
+const crew0 = await crewRead(P);
+check('nor counted a soldier, or fetched their pages', !crew0.sec && !crew0.files && !crew0.mods && crew0.warn === '', JSON.stringify(crew0));
 /* the battle formula (#788; game/parts/js/2026-12-13-ca-battle.js): a real region never fetches it */
 const battleRead = p => p.evaluate(() => ({ mod: !!window.EDICTUM_PROBE.caBattle.caBattle(), file: [...document.scripts].some(s => /\/lazy-cabattle\./.test(s.src)), fetched: !!(window.EdictumLazy && window.EdictumLazy.cabattle) }));
 const bat0 = await battleRead(P);

@@ -233,7 +233,7 @@ function settingsView(){
       <label class="tog"><input type="checkbox" data-act="sg-tut"${tutHid(n)?'':' checked'}> Show What’s next on the Nation page</label>
       <p class="hint">Your tasks while any are left, what is under way, and what comes next, even once every task is done. The card’s own Hide button turns it off too.</p>
       <label class="tog sg-tuthon"><input type="checkbox" data-act="sg-tuthon"${tutHonHid(n)?'':' checked'}> Show what you earned in the tutorial</label>
-      <p class="hint">The titles and designs the tutorial gave you, listed on What’s next once every task is done. Its own Hide button turns it off too.</p></section>`}`;
+      <p class="hint">The titles and designs the tutorial gave you, listed on What’s next once every task is done. Its own Hide button turns it off too.</p></section>`}${OBS?'':ccdLayoutCard(n)}`;
   const sound=`${sgHead('sound','This device only','Applies at once. Nobody else hears it.')}${sfxSection()}`;
   const account=`${sgHead('account','','')}
     ${frSetCard()}

@@ -3323,7 +3323,22 @@
 "Write to every region…":"Escribe a todas las regiones…",
 "No lines yet. Say hello to every region.":"Todavía no hay líneas. Saluda a todas las regiones.",
 "The nations of every region, in one chat":"Las naciones de todas las regiones, en un solo chat",
-"The nations of every region read this chat. Be kind. Type @ to mention a nation; a line’s menu answers it, reacts to it, reports it or blocks its nation. Words between [[ and ]] are written in your nation’s own script.":"Las naciones de todas las regiones leen este chat. Sé amable. Escribe @ para mencionar a una nación; el menú de una línea permite responderla, reaccionar, reportarla o bloquear a su nación. Las palabras entre [[ y ]] se escriben en la escritura de tu nación."
+"The nations of every region read this chat. Be kind. Type @ to mention a nation; a line’s menu answers it, reacts to it, reports it or blocks its nation. Words between [[ and ]] are written in your nation’s own script.":"Las naciones de todas las regiones leen este chat. Sé amable. Escribe @ para mencionar a una nación; el menú de una línea permite responderla, reaccionar, reportarla o bloquear a su nación. Las palabras entre [[ y ]] se escriben en la escritura de tu nación.",
+"Par Pari chat":"Chat de Par Pari",
+"Show the Par Pari tab, where every ranked match of every region lands and players talk about them":"Mostrar la pestaña Par Pari, donde llegan todas las partidas clasificatorias de todas las regiones y los jugadores hablan de ellas",
+"Write to the Par Pari chat":"Escribir en el chat de Par Pari",
+"Write to the Par Pari chat…":"Escribe en el chat de Par Pari…",
+"The chat of Par Pari, for every region. Every ranked match lands here as it is played: cheer the winners, answer a result, react to it, and talk about this week’s hand. Be kind. Type @ to mention a nation; a line’s menu answers it, reacts to it, reports it or blocks its nation.":"El chat de Par Pari, para todas las regiones. Cada partida clasificatoria llega aquí en cuanto se juega: aplaude a los ganadores, responde a un resultado, reacciona y habla de la mano de esta semana. Sé amable. Escribe @ para mencionar a una nación; el menú de una línea permite responderla, reaccionar, reportarla o bloquear a su nación.",
+"No matches yet. Play one, or say hello to every region.":"Todavía no hay partidas. Juega una o saluda a todas las regiones.",
+"Every region’s ranked matches, as they are played":"Las partidas clasificatorias de todas las regiones, en cuanto se juegan",
+"Ranked match":"Partida clasificatoria",
+"A draw":"Empate",
+"Open Par Pari":"Abrir Par Pari",
+"Seals":"Sellos",
+"moves up to":"sube a",
+"A computer nation":"Una nación de la computadora",
+"The cards in play":"Las cartas en juego",
+"Options for this Par Pari result":"Opciones para este resultado de Par Pari"
 },p:[
 ["{n} regions talking today", "{n} {n?región conversa|regiones conversan} hoy"],
 ["Earning this takes you up {n} ranks, to","Lograrlo te sube {n} rangos, hasta"],

@@ -15,7 +15,8 @@
    What's next, a tutorial step, a link) opens that tab first (nvFind). */
 const NV_TABS=[['overview','Overview'],['land','Land'],['people','People'],['laws','Laws'],['honours','Honours'],['war','War']];
 const NV={tab:'overview'};
-function nvTag(t,f){f.nvt=t;return f;}
+/* k: the section's name for a Club member's own order of the Overview (2026-12-20-club-comfort.js, nvArrange) */
+function nvTag(t,f,k){f.nvt=t;if(k)f.nvk=k;return f;}
 /* has this nation a war to show (wr3WarsSection draws nothing without one): at war, a war's report or past wars, a
    memorial, veterans */
 function nvWarShown(x){try{const n=x.n;return wrWarsOf(x.id).length>0||(Array.isArray(n.wrp)&&n.wrp.length>0)||(Array.isArray(n.wh)&&n.wh.length>0)||(Array.isArray(n.mem)&&n.mem.length>0)||!!n.vet;}catch(e){return false;}}
@@ -23,14 +24,17 @@ function nvTabs(x){return NV_TABS.filter(([k])=>k!=='war'||nvWarShown(x));}
 /* one tab's sections */
 function nvBody(T,v,now){
   const n=S.nation,id=S.uid||'me',x={id,n,me:true};let h='';
-  if(T==='overview')h=`<div class="nv-notes">${nationNotes(n,v.inbox.length,now)}</div>
-  ${firstStepsCard(n)}${hero(n,{potentia:{id:myId(),n,me:true}})}
-  ${freedoms(n.s)}
-  <div class="nation-grid">
+  /* the Overview in named blocks, each section a hook adds after them, so a Club member's own order and hidden
+     sections apply (nvArrange); without one it is drawn as it always was */
+  if(T==='overview'){
+    const B=[['notes',`<div class="nv-notes">${nationNotes(n,v.inbox.length,now)}</div>`],['steps',firstStepsCard(n)],['hero',hero(n,{potentia:{id:myId(),n,me:true}})],['freedoms',freedoms(n.s)],
+      ['grid',`<div class="nation-grid">
     <article class="overview"><h2 class="h2">Overview</h2>${describe(n).map(p=>`<p>${p}</p>`).join('')}${scrCard(x)}</article>
     ${vlFactbook(x,factbook(n,now,true,id),now)}
-  </div>
-  ${territorySection(id,n)}`;
+  </div>`],['territory',territorySection(id,n)]];
+    for(const f of NATION_SECTIONS)if((f.nvt||'overview')==='overview')B.push([f.nvk||'',runHooks([f],x,now).join('')]);
+    return nvArrange(B,n);
+  }
   else if(T==='land')h=nbSection(x,now)+citiesSection(id,n);
   else if(T==='people')h=growthSection(n);
   else if(T==='laws')h=legislation(n);
