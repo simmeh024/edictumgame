@@ -2,7 +2,7 @@
    Under the military bases, each base's divisions and reserve: every division's type, its battalions (model, units of
    the battalion's most, experience band and rank, marks) and its strengths and weaknesses; the battalions waiting in the
    reserve; and the three changes: form a division from reserve battalions, move units between a battalion and another
-   at the same base, and disband a division. The rules are the server's own (lazy page cadivcore, written from
+   at the same base, and disband a division. Each division's commander (#801): name, rank and merit, and Promote. The rules are the server's own (lazy page cadivcore, written from
    functions/ca-div-core.js), so the page refuses with the server's words before it asks, and draws what the server
    will hold: every count held to the army ledger.
    G is what the game lends this file (LZ_API.cadivs, game/parts/js/2026-12-19-ca-divisions.js). */
@@ -12,6 +12,8 @@
   const K = () => lzMod('cadivcore');
   /* the readiness rules (#802; game/lazy/careadycore.js, written from functions/ca-ready-core.js) */
   const R = () => lzMod('careadycore');
+  /* the commander rules (#801; game/lazy/cacmdcore.js, written from functions/ca-cmd-core.js) */
+  const Q = () => lzMod('cacmdcore');
   /* the ledger's counters, and how each moves a count (functions/ca-ledger.js LEDGER_COUNTERS) */
   const COUNTERS = { b: 1, y: 1, g: 1, ri: 1, l: -1, s: -1, a: -1, d: -1, ro: -1 };
   const has = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
@@ -27,8 +29,9 @@
     return out;
   }
   const bases = () => cabMine().map(b => ({ id: b.id, at: b.at, lv: b.lv || 1, nm: b.nm || 'A military base' }));
-  /* the layout the server holds: the army record and the ledger, as functions/ca-div-core.js layoutOf reads them */
-  const layout = () => K().layoutOf(counts(CDV.head), CDV.army || {}, bases());
+  /* the layout the server holds: the army record and the ledger, as functions/ca-div-core.js layoutOf reads them, and
+     the slot rule (#801: divFit, battalions beyond a division's slots wait in its base's reserve) */
+  const layout = () => K().divFit(K().layoutOf(counts(CDV.head), CDV.army || {}, bases()), limits());
   /* the limits, from the config's numbers (part ca1) and each base's level */
   function limits() {
     const C = K(), cap = caCfg('battalion.max'), per = caCfg('bases.level.divisions'), divs = {};
@@ -100,10 +103,50 @@
     CDV.busy = false; CAB.busy = false;
     if (!r || !r.ok || !r.rd) { if (r) CDV.msg = `The ${name} could not be raised just now.`; render(); return; }
     const A = CDV.army || {}, div = { ...(A.div || {}) };
-    if (div[id]) div[id] = { ...div[id], rd: r.rd };
+    if (div[id]) div[id] = { ...div[id], rd: r.rd, ...(r.c ? { c: r.c } : {}) };
     CDV.army = { ...A, div, rv: r.rv }; CDV.ui = {};
     render();
     toast(`The ${name} is at readiness grade ${r.grade} now.`);
+  }
+
+  /* ── the commander (#801; docs/ca-commanders.md) ── */
+  const cmdVals = () => Object.fromEntries(Q().CMD_KEYS.map(k => [k, caCfg(k)]));
+  /* a day of service in real time: the region's own (a quarter of a day in the Forbidden Reach) */
+  const cmdDay = () => regMs(Q().CMD_DAY);
+  /* a division's commander: name, rank and the battalions it allows; its merit and what the next rank needs, when it is
+     due by time alone; and Promote, or why not yet */
+  function cmdHTML(L, lim, d) {
+    const X = Q();
+    if (!X) return '';
+    const C = K(), now = Date.now(), v = X.cmdView(cmdVals(), d, d.id, now, cmdDay()), allow = C.RANK_SLOTS[v.c.r], own = Number.isInteger(lim.slots) ? lim.slots : 0;
+    let h = `<p class="cdv-cmd"><b>Commander</b> <span class="cdv-cmd-nm">${esc(X.cmdTitle(v.c))}</span> <span class="chip">${esc(v.rank.code)}</span>`
+      + ` <span class="hint">commands up to ${esc(plural(allow, 'battalion', 'battalions'))}${own && own < allow ? `; the division has ${own} slots` : ''}</span></p>`;
+    if (!v.next) return h;
+    if (v.need === null) return h;
+    const due = v.why === 'ca_cmd_merit' && v.due ? ` · the next rank in ${esc(fmtWait(Math.max(0, v.due - now)))} of service` : '';
+    h += `<p class="cdv-cmd-up"><span class="hint">Merit ${Math.min(v.merit, v.need)} of ${esc(plural(v.need, 'day', 'days'))} for ${esc(v.next.name)}${due}</span>`;
+    if (cabActs()) h += ` <button type="button" class="btn small" data-cdv="cmd-up" data-id="${esc(d.id)}"${v.why || CDV.busy ? ' disabled' : ''}>Promote to ${esc(v.next.name)}</button>`;
+    return h + `</p>`;
+  }
+  /* a promotion: checked by the same rules, then the server promotes (op caCmdUp) with the record's revision */
+  async function promote(id) {
+    const X = Q();
+    if (!X || CDV.busy || !cabActs() || !S.nation) return;
+    const L = layout(), d = L.divs[id];
+    if (!d) { CDV.msg = X.CMD_WHY.ca_cmd_none; render(); return; }
+    const why = X.cmdWhy(cmdVals(), X.cmdOf(d, id), Date.now(), cmdDay());
+    if (why) { CDV.msg = X.CMD_WHY[why]; render(); return; }
+    const name = K().divName(d);
+    CDV.busy = true; CDV.msg = ''; render();
+    try {
+      const api = await window.claude.use('civic'), r = await api.request({ op: 'caCmdUp', rv: rv(), d: id });
+      if (!r || !r.ok || !r.c) throw new Error(`The ${name}’s commander could not be promoted just now.`);
+      const A = CDV.army || {}, div = { ...(A.div || {}) };
+      if (div[id]) div[id] = { ...div[id], c: r.c };
+      CDV.army = { ...A, div, rv: r.rv }; CDV.ui = {};
+      toast(`${r.c.nm} is a ${r.rank} now, and commands up to ${plural(K().RANK_SLOTS[r.c.r], 'battalion', 'battalions')}.`);
+    } catch (e) { CDV.msg = (e && e.message) || `The ${name}’s commander could not be promoted just now.`; }
+    CDV.busy = false; render();
   }
 
   /* ── a battalion's line ── */
@@ -119,7 +162,7 @@
   function targets(L, lim, pos) {
     const C = K(), from = pos.d !== undefined ? L.divs[pos.d] : null, b = from ? from.b : pos.b, src = from ? from.s[pos.i] : (L.rs[pos.b] || [])[pos.i];
     if (!src) return [];
-    const out = [], cap = C.capOf(lim, src.m), slots = Number.isInteger(lim.slots) ? lim.slots : 0;
+    const out = [], cap = C.capOf(lim, src.m);
     if (from) out.push({ to: { b }, t: 'Back to the reserve', room: Infinity });
     for (const d of C.divsAt(L, b)) {
       d.s.forEach((t, i) => {
@@ -127,7 +170,7 @@
         const room = cap - C.slotCount(t);
         if (room > 0) out.push({ to: { d: d.id, i }, t: `Join the ${C.divName(d)}’s ${model(t.m).name} battalion (${C.slotCount(t)} of ${cap})`, room });
       });
-      if (cap && d.s.length < slots) out.push({ to: { d: d.id }, t: `Into the ${C.divName(d)}, as a new battalion`, room: cap });
+      if (cap && d.s.length < C.divSlots(lim, d)) out.push({ to: { d: d.id }, t: `Into the ${C.divName(d)}, as a new battalion`, room: cap });
     }
     return out;
   }
@@ -148,7 +191,7 @@
   /* ── a division's card ── */
   function divHTML(L, lim, d) {
     const C = K(), type = C.divType(d.s, C.CAT, { tierBase: caCfg('battle.tier.base') }), tr = C.divTraits(d.s, C.CAT, tables());
-    const slots = Number.isInteger(lim.slots) ? lim.slots : 0, ask = CDV.ui.dis === d.id;
+    const slots = C.divSlots(lim, d), ask = CDV.ui.dis === d.id;
     const words = l => l.map(x => esc(x.t)).join(', ');
     const dis = !cabActs() ? '' : ask
       ? `<span class="cdv-ask">Its battalions go back to the reserve. <button type="button" class="btn small danger" data-cdv="dis-go" data-id="${esc(d.id)}"${CDV.busy ? ' disabled' : ''}>Disband the ${esc(C.divName(d))}</button> <button type="button" class="btn ghost small" data-cdv="cancel">Keep it</button></span>`
@@ -156,11 +199,11 @@
     return `<article class="cdv-div" data-id="${esc(d.id)}"><header class="cdv-hd"><b>${esc(C.divName(d))}</b> <span class="chip">${esc(C.DIV_TYPES[type])}</span> <span class="hint">${d.s.length} of ${slots} battalion slots</span> ${dis}</header>`
       + (d.s.length ? `<ul class="cdv-bats">${d.s.map((sl, i) => batHTML(sl, { d: d.id, i }, C.capOf(lim, sl.m))).join('')}</ul>` : '<p class="hint">No battalions yet: move some in from the reserve.</p>')
       + (tr.strong.length ? `<p class="cdv-tr"><b>Strong:</b> ${words(tr.strong)}</p>` : '') + (tr.weak.length ? `<p class="cdv-tr"><b>Weak:</b> ${words(tr.weak)}</p>` : '')
-      + rdHTML(d) + `</article>`;
+      + cmdHTML(L, lim, d) + rdHTML(d) + `</article>`;
   }
   /* the form for a new division: each reserve battalion with how many of it to take (at most a battalion's limit) */
   function formHTML(L, lim, b) {
-    const C = K(), r = L.rs[b] || [], pick = CDV.ui.take || {}, slots = Number.isInteger(lim.slots) ? lim.slots : 0;
+    const C = K(), r = L.rs[b] || [], pick = CDV.ui.take || {}, slots = C.divSlots(lim, null);
     return `<div class="cdv-form" role="group" aria-label="Form a division"><p class="hint">Choose up to ${plural(slots, 'battalion', 'battalions')} from the reserve. Each becomes one battalion of the new division.</p>
       <ul class="cdv-take">${r.map((sl, i) => { const n = C.slotCount(sl), cap = C.capOf(lim, sl.m), most = Math.min(n, cap || n), on = has(pick, i), v = on ? pick[i] : most;
         return `<li><label><input type="checkbox" data-cdv="take" data-i="${i}"${on ? ' checked' : ''}> ${esc(model(sl.m).name)}, ${esc(band(sl.x))}</label> <input class="input cdv-num" type="number" inputmode="numeric" min="1" max="${most}" step="1" value="${v}" data-cdv="take-n" data-i="${i}" aria-label="${esc(model(sl.m).name + ': how many')}"> <span class="hint">of ${n}${cap && n > cap ? `, at most ${cap} a battalion` : ''}</span></li>`; }).join('')}</ul>
@@ -171,6 +214,9 @@
     let h = `<div class="cdv-base" data-b="${esc(b.id)}"><h3 class="h3">${esc(b.nm)} <span class="chip">${esc(CAB_LV[b.lv] || CAB_LV[1])}</span> <span class="hint">${divs.length} of ${plural(room, 'division', 'divisions')}</span></h3>`;
     h += divs.length ? divs.map(d => divHTML(L, lim, d)).join('') : '<p class="muted">No division at this base yet.</p>';
     h += `<h4 class="lbl-h">Reserve</h4>` + (r.length ? `<ul class="cdv-bats cdv-rs">${r.map((sl, i) => batHTML(sl, { b: b.id, i }, 0)).join('')}</ul>` : '<p class="hint">No battalions in the reserve.</p>');
+    /* the battalions the slot rule sent here (#801): more than their division's commander's rank allows */
+    const fit = (L.fit || []).filter(f => f.b === b.id);
+    if (fit.length) h += `<p class="hint cdv-fit">Waiting for a slot: ${esc(andList(fit.map(f => `${plural(f.c, word(f.m, 1), word(f.m, 2))} (${model(f.m).name}) of the ${L.divs[f.d] ? C.divName(L.divs[f.d]) : 'a division'}`)))}, beyond what ${fit.length === 1 ? 'its' : 'their'} division’s commander may command.</p>`;
     if (acts && CDV.ui.form === b.id) h += formHTML(L, lim, b.id);
     else if (acts && r.length) h += divs.length < room ? `<p><button type="button" class="btn small" data-cdv="form" data-b="${esc(b.id)}"${CDV.busy ? ' disabled' : ''}>Form a division</button></p>`
       : `<p class="hint">${esc(b.nm)} holds as many divisions as a${/^[AEIOU]/.test(CAB_LV[b.lv] || '') ? 'n' : ''} ${esc(CAB_LV[b.lv] || 'base')} may. Raise the base a level for more.</p>`;
@@ -181,7 +227,7 @@
   function section() {
     let h = `<section class="section cdv-sec" id="cdv-sec" data-ca="ca1" aria-labelledby="cdv-h"><h2 class="h2" id="cdv-h">Divisions</h2>`;
     const slots = caCfg('div.slots');
-    h += `<p class="hint">A division is a set of battalions at a military base${slots ? `, up to ${esc(String(slots))}` : ''}: each battalion is one model, with its experience. Its type follows what is inside. Battalions in no division wait in their base’s reserve; units move between a division and the reserve of the same base.</p>`;
+    h += `<p class="hint">A division is a set of battalions at a military base${slots ? `, up to ${esc(String(slots))}` : ''}: each battalion is one model, with its experience. Its type follows what is inside. Battalions in no division wait in their base’s reserve; units move between a division and the reserve of the same base. Its commander’s rank caps its battalions too: a Colonel commands four, a General eight.</p>`;
     if (CDV.army === null || CDV.head === null) return h + '<p class="muted">Looking for your divisions…</p></section>';
     const L = layout(), lim = limits(), list = bases();
     if (CDV.err) h += `<p class="err">${esc(CDV.err)}</p>`;
@@ -223,6 +269,7 @@
     const C = K();
     if (a === 'cancel') { CDV.ui = {}; CDV.msg = ''; render(); return; }
     if (a === 'rd-up') { raise(el.dataset.id || ''); return; }
+    if (a === 'cmd-up') { promote(el.dataset.id || ''); return; }
     if (a === 'mv') { const p = pos(el); CDV.ui = CDV.ui.mv && same(CDV.ui.mv, p) ? {} : { mv: p }; CDV.msg = ''; render(); return; }
     if (a === 'form') { CDV.ui = { form: el.dataset.b, take: {} }; CDV.msg = ''; render(); return; }
     if (a === 'dis') { CDV.ui = { dis: el.dataset.id }; CDV.msg = ''; render(); return; }
@@ -248,5 +295,5 @@
     }
   }
 
-  return { section, on, counts, layout, limits, targets, rdHTML, rdModsNow, raise };
+  return { section, on, counts, layout, limits, targets, rdHTML, rdModsNow, raise, cmdHTML, promote };
 };

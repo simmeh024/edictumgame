@@ -22,6 +22,13 @@
 //   - the division raised to readiness grade II (#802; docs/ca-readiness.md): its card shows grade I's points and what
 //     grade II costs; Raise to grade II sets the price aside and the server keeps the grade in the army record, the
 //     payment on the base, and seals the raise in the ledger (kind ready); grade III then waits for a Drill Ground.
+//   - soldiers, manpower and crews (#803; docs/ca-manpower.md): the Camp's card says how many soldiers it houses and that
+//     it has no Barracks blocks for them; the Soldiers and manpower section counts the army; an order that would pass
+//     the manpower pool is warned of; more units leave the nation's people as many as before, and once the army has
+//     passed the pool the section warns of it.
+//   - the division's commander (#801; docs/ca-commanders.md): a Colonel with a generated name, four battalions, the raise
+//     banked as training merit; once the days are there, Promote to Brigadier, kept in the army record and sealed in the
+//     ledger (kind cmd), in the Reach's database alone.
 // That nothing of it shows in a real region while ca1 is off is the suite ca-dark's; the rules for each hex are
 // test/ca-bases.test.mjs's, the server's transaction test/ca-bases-store.test.mjs's.
 //   npm run test:ca-base
@@ -345,5 +352,69 @@ check('paid with a payment of its own, kept on the base, set aside and let go', 
 check('nothing of it in the real world’s', !(await realGet('caForces/' + frUid)) && !(await realGet(`caForces/${frUid}/bas/${base.id}`)));
 await O.locator(divSel).scrollIntoViewIfNeeded();
 await O.screenshot({ path: OUT + '/ca-div-ready.png' });
+/* ── 11. the division's commander (#801; docs/ca-commanders.md): a Colonel with a generated name, who commands four
+   battalions; the raise to grade II was training, banked as merit; once the days of service are there (the test moves
+   the rank's start back two of the Reach's days), Promote to Brigadier: the server keeps the rank and seals it ── */
+const cmdOf = r => { const c = r && r.fields.div.mapValue.fields[formed].mapValue.fields.c; return c ? Object.fromEntries(Object.entries(c.mapValue.fields).map(([k, v]) => [k, v.stringValue ?? Number(v.integerValue ?? v.doubleValue)])) : null; };
+const c10 = cmdOf(rec10);
+check('the server gave the division a commander at its forming: a Colonel, named from the word lists, with the raise’s training banked', !!c10 && c10.r === 5 && /^\S+ \S+$/.test(c10.nm) && c10.m === 3, JSON.stringify(c10));
+const cmdBtn = `${divSel} [data-cdv="cmd-up"]`;
+check('the card shows the commander, the battalions the rank allows, and the merit: 3 of 5 days for Brigadier', await until(async () => { const t = await text(O, divSel); return t.includes('Colonel ' + c10.nm) && /OF-5/.test(t) && /commands up to 4 battalions/.test(t) && /Merit 3 of 5 days for Brigadier/.test(t); }, 15000), await text(O, divSel));
+check('Promote to Brigadier waits for the merit', !!(await O.$(`${cmdBtn}[disabled]`)));
+/* two of the Reach's days of service (half a real day): the rank's start moved back, in the Reach's database */
+const back = Date.now() - 2 * 86400000 / 4 - 60000;
+const moved = await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/${FR}/documents/caForces/${frUid}?updateMask.fieldPaths=${encodeURIComponent('div.`' + formed + '`.c.t')}`, {
+  method: 'PATCH', headers: OWNER, body: JSON.stringify({ fields: { div: { mapValue: { fields: { [formed]: { mapValue: { fields: { c: { mapValue: { fields: { t: { integerValue: String(back) } } } } } } } } } } } }),
+});
+check('the test moves the rank’s start back two of the Reach’s days', moved.status === 200, String(moved.status));
+check('the card offers Promote to Brigadier: 5 of 5 days', await until(async () => /Merit 5 of 5 days for Brigadier/.test(await text(O, divSel)) && !!(await O.$(`${cmdBtn}:not([disabled])`)), 15000), await text(O, divSel));
+await O.click(cmdBtn);
+const promoted = await until(async () => { const d = await divs(); const x = d.army && d.army.div && d.army.div[formed]; return x && x.c && x.c.r === 6 && d.army.rv === 3 && !d.busy ? x.c : null; }, 25000);
+check('promoted: the page has it, the record’s revision one up', !!promoted && promoted.nm === c10.nm, JSON.stringify(await divs()));
+check('the card says Brigadier, five battalions (the division’s own four slots for now), and what Major General needs', await until(async () => { const t = await text(O, divSel); return t.includes('Brigadier ' + c10.nm) && /OF-6/.test(t) && /commands up to 5 battalions; the division has 4 slots/.test(t) && /Merit 0 of 10 days for Major General/.test(t); }, 10000), await text(O, divSel));
+const rec11 = await frGet('caForces/' + frUid), c11 = cmdOf(rec11);
+check('the server kept the rank in the army record, from now, nothing left over', !!c11 && c11.r === 6 && c11.nm === c10.nm && c11.m === 0 && c11.t > back && rec11.fields.rv.integerValue === '3', JSON.stringify(c11));
+const page11 = await frGet(`caLedger/${frUid}/p/0`), last11 = page11 && page11.fields.e.arrayValue.values.at(-1).mapValue.fields;
+check('and sealed it in its ledger: kind cmd, the division, OF-6', !!last11 && last11.k.stringValue === 'cmd' && last11.x.stringValue === formed && last11.v.integerValue === '6' && last11.o.stringValue === 'caCmdUp', JSON.stringify(last11 || null).slice(0, 300));
+check('nothing of it in the real world’s', !(await realGet('caForces/' + frUid)) && !(await realGet('caLedger/' + frUid)));
+await O.locator(divSel).scrollIntoViewIfNeeded();
+await O.screenshot({ path: OUT + '/ca-div-commander.png' });
+
+/* ── 12. soldiers, manpower and crews (#803; docs/ca-manpower.md): counted from the ledger, shown on the base's card and
+   in a section of their own; nobody moves, and the manpower pool is only ever a warning ── */
+const rv11 = (await frGet('caForces/' + frUid)).fields.rv.integerValue;
+const crew = (f, a) => O.evaluate(([f, a]) => { const C = window.EDICTUM_PROBE.caCrews; if (f === 'warn') return C.cmpOrderWarn(a); const u = C.mods().ui; return u ? JSON.parse(JSON.stringify(u[f]() || null)) : null; }, [f, a]);
+await goTo(O, 'cities');
+const cmpSel = '#cmp-sec[data-ca="ca1"]';
+check('the Camp’s card says how many soldiers it houses, as a city’s says its people: 80 rifle squads × 800 and 40 landships × 200', await until(async () => /· 72,000 soldiers/.test(await text(O, cardSel)), 20000), await text(O, cardSel));
+check('and that it has no Barracks blocks to house them yet', /No Barracks blocks to house them yet\./.test(await text(O, cardSel)), await text(O, cardSel));
+check('the Soldiers and manpower section counts the army, and says they still count among the people of their home cities', await until(async () => { const t = await text(O, cmpSel); return /72,000 soldiers in 120 units/.test(t) && /still count among the people of their home cities/.test(t); }, 15000), await text(O, cmpSel) || (await text(O, 'main')).slice(-400));
+const pool = await until(() => crew('pool'), 10000);
+check('the manpower pool: the people of fighting age × the mobilisation rate', !!pool && pool.pool > 0 && pool.people === Math.round(pool.people) && pool.fight > 0.2 && pool.fight < 0.5 && pool.rate === (pool.consc ? 0.03 : 0.01) && pool.pool === Math.floor(pool.people * pool.fight * pool.rate + 1e-9), JSON.stringify(pool));
+check('shown only as a warning, and only once the army passes it', (72000 > pool.pool) === /Your army has passed your manpower pool/.test(await text(O, cmpSel)), await text(O, cmpSel));
+/* an order: within the pool no word of it; one more squad past it, the warning */
+const over = Math.max(1, Math.floor((pool.pool - 72000) / 800) + 1);
+check('an order that would take the army past the pool is warned of, and still may go', /^This order needs [\d,]+ soldiers, and your manpower pool holds [\d,]+: .* It is only a warning: the order can still go\.$/.test(await crew('warn', { boltRifle: over })), await crew('warn', { boltRifle: over }));
+if (over > 1) check('one squad fewer is within it: no warning', (await crew('warn', { boltRifle: over - 1 })) === '', await crew('warn', { boltRifle: over - 1 }));
+/* the units come (from the tester tools, as an order's would): the people are as many as before */
+const T0 = Date.now() + 10 * 60000, people = () => O.evaluate(T => G.NPX().popNow(G.S.nation, T) * 1e6, T0);
+const pop0 = await people(), n0 = (await divs()).n, added = Math.max(over, 10);
+await goTo(O, 'nation');
+await until(async () => (await view(O)) === 'nation' && !!(await O.$('.fr-bar [data-act="frt-go"]')), 15000);
+await O.click('.fr-bar [data-act="frt-go"]');
+await until(async () => (await view(O)) === 'frtools' && !!(await O.$('#frt-u-boltRifle')), 15000);
+await O.fill('#frt-u-boltRifle', String(added));
+await O.fill('#frt-u-landship', '0');
+await O.click('[data-act="frt-units"]');
+check(`the tester tools build ${added} rifle squads more`, await until(async () => /They are in its army ledger now/.test(await text(O, 'main')) && (await divs()).n === n0 + 1, 20000), (await text(O, 'main')).slice(0, 300));
+const soldiers = 72000 + added * 800, shown = soldiers.toLocaleString('en-GB');
+await goTo(O, 'cities');
+check(`the card and the section count them: ${shown} soldiers`, await until(async () => new RegExp(`· ${shown} soldiers`).test(await text(O, cardSel)) && new RegExp(`${shown} soldiers in ${120 + added} units`).test(await text(O, cmpSel)), 15000), await text(O, cardSel) + ' | ' + await text(O, cmpSel));
+const pop1 = await people();
+check(`the nation’s people are as many as before: none of the ${(added * 800).toLocaleString('en-GB')} new soldiers left them`, Math.abs(pop1 - pop0) < Math.min(1000, added * 200), `${pop0} → ${pop1}`);
+check('the army has passed the manpower pool now, and the section warns of it, with the pool and why it is so large', await until(async () => { const t = await text(O, cmpSel); return /Your army has passed your manpower pool\. It has [\d,]+ soldiers; the pool holds [\d,]+: \d+% of your .* people of fighting age \(18 to 40\)/.test(t) && /It is only a warning: nothing is refused for it\./.test(t); }, 15000), await text(O, cmpSel));
+check('nothing of it was written: the army record is as it was', (await frGet('caForces/' + frUid)).fields.rv.integerValue === rv11, JSON.stringify((await frGet('caForces/' + frUid)).fields.rv));
+await O.locator(cmpSel).scrollIntoViewIfNeeded();
+await O.screenshot({ path: OUT + '/ca-manpower.png' });
 
 await finish();

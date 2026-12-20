@@ -27,6 +27,7 @@ const F = await import('../functions/ca-forces.js');
 const L = await import('../functions/ca-ledger.js');
 const G = await import('../functions/ca-gate.js');
 const C = await import('../functions/ca-config.js');
+const Q = await import('../functions/ca-cmd-core.js');
 const db = DB.defaultDb(), reach = DB.frDb();
 
 const post = (url, body, h = { 'content-type': 'application/json' }) => fetch(url, { method: 'POST', headers: h, body: JSON.stringify(body) });
@@ -86,9 +87,13 @@ test('grade I to II: paid once, the points counted up and kept, the record one r
   const step = 30 * MIN / 4, now = 1000 + 2.5 * step;
   const pay = await setAside(db, 'crdA', P), n0 = (await entries(db, 'crdA')).length;
   const r = await O.caReadyOp(db, { uid: 'crdA' }, { rv: 5, d: 'D1', pay }, now);
-  assert.deepEqual({ ...r, sealed: undefined }, { ok: true, rv: 6, id: 'D1', rd: { gr: 2, p: 2, t: 1000 + 2 * step }, grade: 'II', price: P, sealed: undefined });
+  /* a raise is training: the division's commander (#801; none kept, so a Colonel named from its id, in the rank from its
+     forming) banks cmd.train days of merit */
+  const c = { nm: Q.cmdName('D1', []), r: 5, t: 1000, m: cfg.vals['cmd.train'] };
+  assert.ok(c.m > 0);
+  assert.deepEqual({ ...r, sealed: undefined }, { ok: true, rv: 6, id: 'D1', rd: { gr: 2, p: 2, t: 1000 + 2 * step }, c, grade: 'II', price: P, sealed: undefined });
   const a = await armyOf(db, 'crdA');
-  assert.deepEqual(a.div.D1, { b: 'B1', n: 1, at: 1000, rd: { gr: 2, p: 2, t: 1000 + 2 * step }, s: [slot('boltRifle', 60)] });
+  assert.deepEqual(a.div.D1, { b: 'B1', n: 1, at: 1000, rd: { gr: 2, p: 2, t: 1000 + 2 * step }, c, s: [slot('boltRifle', 60)] });
   assert.equal(a.rv, 6); assert.deepEqual(a.bm, { B1: 60 }, 'its other fields kept'); assert.equal(a.reg, 'forbidden');
   const b = await baseOf(db, 'crdA', 'B1');
   assert.deepEqual(b.rdp, [pay], 'the payment kept on its base'); assert.equal(b.lv, 1); assert.equal(b.nm, 'Fort B1');

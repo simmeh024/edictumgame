@@ -1,0 +1,5 @@
+/* Citadel Ares: soldiers, manpower and crews (#803; game/lazy/cacrews.js), in the theme's own colours */
+.cab-men{font-weight:400;white-space:nowrap}
+.cab-room{margin:2px 0}
+.cmp-all{margin:8px 0;font-size:15px}
+.cmp-warn{margin:10px 0;padding:10px 12px;border-left:3px solid var(--stamp);border-radius:3px;background:var(--stamp-soft);font-size:14px;line-height:1.45}

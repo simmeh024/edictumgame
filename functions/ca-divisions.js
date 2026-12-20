@@ -7,8 +7,11 @@
        record's region;
      - holds every count to the ledger (layoutOf: no division can claim a unit the ledger does not hold), and refuses a
        request drawn from an older revision of the record (ca_div_stale);
-     - keeps the limits: the divisions each base's level holds (bases.level.divisions), a division's slots (div.slots)
-       and the units a battalion holds (battalion.max, by branch);
+     - keeps the limits: the divisions each base's level holds (bases.level.divisions), a division's slots (div.slots,
+       and no more than its commander's rank allows: the slot rule, #801) and the units a battalion holds (battalion.max,
+       by branch); battalions beyond a division's slots wait in its base's reserve (divFit);
+     - gives a new division its commander (#801, functions/ca-cmd-core.js cmdNew): a Colonel, named from the division's
+       id and never as another of the nation's commanders;
      - writes the record again, its revision one up (caForces/{uid} {div, rs, rv, …}, read by the nation alone);
      - seals the change in the nation's army ledger: an entry of kind div {x: the division, v: form, move or disband,
        m: the model moved}.
@@ -28,7 +31,8 @@ import { ledgerLoad, ledgerSeal, ledgerCounts } from './ca-ledger.js';
 import { forcesGate, forcesRef, forcesSet } from './ca-forces.js';
 import { baseLevelOf, LEVEL_CFG } from './ca-base-levels.js';
 import { MODELS } from './ca-models.js';
-import { DIV_WHY, DIV_BRANCHES, divInput, layoutOf, layoutRecord, divForm, divMove, divDisband } from './ca-div-core.js';
+import { DIV_WHY, DIV_BRANCHES, divInput, layoutOf, layoutRecord, divForm, divMove, divDisband, divFit } from './ca-div-core.js';
+import { cmdNew, cmdNames } from './ca-cmd-core.js';
 
 export const DIV_PART = 'ca1';
 export const DIV_OPS = Object.freeze(['caDivNew', 'caDivMove', 'caDivDisband']);
@@ -76,12 +80,12 @@ export async function caDivOp(db, auth, op, d, now = Date.now()) {
     const army = armySnap.exists ? armySnap.data() : {}, rv = Number.isInteger(army.rv) ? army.rv : 0;
     if (req.rv !== rv) throw refuse('ca_div_stale', { rv });
     const bases = mine.docs.map(s => ({ id: s.id, ...s.data() })).filter(b => b.reg === reg);
-    const lim = divLimits(cfg.vals, bases), was = layoutOf(ledgerCounts(L.head), army, bases);
+    const lim = divLimits(cfg.vals, bases), was = divFit(layoutOf(ledgerCounts(L.head), army, bases), lim);
     let next, id, m = '';
     try {
       if (op === 'caDivNew') {
         id = db.collection('caForces').doc().id;
-        next = divForm(was, { b: req.b, take: req.take, id, at: now }, lim);
+        next = divForm(was, { b: req.b, take: req.take, id, at: now, c: cmdNew(id, now, cmdNames(was.divs)) }, lim);
       } else if (op === 'caDivMove') {
         const src = req.from.d !== undefined ? (was.divs[req.from.d] || { s: [] }).s[req.from.i] : (was.rs[req.from.b] || [])[req.from.i];
         m = src ? src.m : '';
