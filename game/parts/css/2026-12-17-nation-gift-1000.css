@@ -12,3 +12,23 @@
 .m1000 .m1000-ep{background:linear-gradient(135deg,#ffffff,#e4dcf2);color:#4a3d63;border-color:#8a6fc0;font-family:Georgia,'Times New Roman',serif;letter-spacing:0}
 @media (max-width:480px){.m1000-reg{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:420px){.m1000-gold .m1000-au{width:104px}}
+/* 20 December 2026: six gifts. The Club week (8), the achievement (16) and the time capsule (32) */
+.m1000-b8 .m50-body{background:#1f4d3a}.m1000-b8 .m50-lid{background:linear-gradient(135deg,#2e6b52,#1f4d3a)}.m1000-b8 .m50-rib{background:#e2b13c}.m1000-b8 .m50-bow{border-color:#e2b13c}
+.m1000-b16 .m50-body{background:linear-gradient(135deg,#2a2533,#1c1a22)}.m1000-b16 .m50-lid{background:linear-gradient(120deg,#4b3d63,#1c1a22 60%,#2a2533)}.m1000-b16 .m50-rib{background:#c9c3d6}.m1000-b16 .m50-bow{border-color:#c9c3d6}
+.m1000-b32 .m50-body{background:linear-gradient(135deg,#7a4a1e,#b87333 50%,#5b3716)}.m1000-b32 .m50-lid{background:linear-gradient(120deg,#e0a96d,#b87333 55%,#7a4a1e)}.m1000-b32 .m50-rib{background:#f3d5a8}.m1000-b32 .m50-bow{border-color:#f3d5a8}
+.m1000-err:empty{display:none}.m1000-err{margin:2px 0 0;text-align:center}
+.m1000-medal{display:grid;place-items:center;width:52px;height:52px;margin:4px auto 6px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4b3d63,#1c1a22 70%);color:#e4dcf2;border:2px solid #8a6fc0;font:700 22px/1 Georgia,'Times New Roman',serif;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.m1000 .m1000-pt{width:46px}
+.m1000-po{width:28px;height:39px;border-radius:3px}
+.m1000-dbl{display:flex;align-items:center;gap:8px;margin:4px 0 8px;padding:6px 10px;border:1px solid #b08d3c;border-radius:6px;background:#fdf0c4;color:#3d2c0c;font-size:13px}
+.m1000-dbl span{font:700 14px/1 Georgia,'Times New Roman',serif;color:#7a5510}
+:root[data-theme="dark"] .m1000-dbl{background:#33290f;color:#f6e7bd;border-color:#8a6d2a}:root[data-theme="dark"] .m1000-dbl span{color:#e2b13c}
+.m1000-cap{text-align:left;padding:8px;border:1px solid rgba(176,141,60,.45);border-radius:6px}
+.m1000-cap-h{margin:0 0 6px;font-size:13px}
+.m1000-cap-lb{display:block;font-size:12px;font-weight:600;margin:0 0 3px}
+.m1000-cap textarea{width:100%;box-sizing:border-box;min-height:52px;resize:vertical;font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet);color:var(--ink)}
+.m1000-cap-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}.m1000-cap-row .hint{margin-right:auto}
+.m1000-cap-line{margin:0 0 4px;font:italic 15px/1.45 Georgia,'Times New Roman',serif}
+/* String of pearls: a light running round the pearls of the passport cover; still under Reduce motion and No flashing */
+.pp-plg{animation:ppPlg 6s linear infinite}@keyframes ppPlg{from{stroke-dashoffset:0}to{stroke-dashoffset:-1000}}
+@media (prefers-reduced-motion:reduce){.pp-plg{animation:none;stroke-opacity:0}}:root[data-motion="reduce"] .pp-plg,:root[data-noflash] .pp-plg{animation:none!important;stroke-opacity:0}
