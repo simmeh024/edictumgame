@@ -110,7 +110,7 @@ which materials are short.
   readiness; `ca_off` in a real region, directly and through the callable; a test account in the Reach's database alone.
 - `test/ca-base-e2e.mjs` (`npm run test:ca-base`), section 10: the formed division raised to grade II from the Cities page.
 
-## Choices awaiting the owner's sign-off
+## Design choices (signed off by the owner, 20 December 2026)
 
 - A new division starts at grade I with no points (so disbanding and forming again refills nothing).
 - A raise takes no time and keeps the points held.
