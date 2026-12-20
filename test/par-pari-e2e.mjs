@@ -41,12 +41,14 @@ check(K ? 'the server says it is open, in season ' + K : 'the server says it is 
 check(K ? 'the page says when the season ends' : 'the page says when Season I starts', (K ? /Season [IVXLC]+ ends on/ : /Season I starts on Thursday 28 January 2027/).test(await text(A, '.prp-season')), await text(A, '.prp-season'));
 check('everyone starts in Paper III with ten matches today', st.me && st.me.s === 0 && /Paper III/.test(await text(A, '.prp-me .prp-badge')) && /10 of 10 left/.test(await text(A, '.prp-kpis')), await text(A, '.prp-me'));
 check('five cards are dealt', await until(async () => (await A.$$('.prp-hand:not(.prp-down) .prp-card')).length === PP.HAND, 10000));
-const art = await A.$$eval('.prp-hand .prp-card .prp-art', l => l.map(el => ({ h: Math.round(el.getBoundingClientRect().height), w: Math.round(el.getBoundingClientRect().width), m: !!el.querySelector('svg.prp-art-m g'), dir: (el.querySelector('.prp-dir') || {}).textContent })));
+/* offsetWidth, not the bounding box: a card still turning over in the deal is narrower on screen */
+const art = await A.$$eval('.prp-hand .prp-card .prp-art', l => l.map(el => ({ h: el.offsetHeight, w: el.offsetWidth, m: !!el.querySelector('svg.prp-art-m g'), dir: (el.querySelector('.prp-dir') || {}).textContent })));
 check('each face wears its painted window, the motif drawn and the direction on its foot', art.length === PP.HAND && art.every(a => a.m && a.h >= 50 && a.w >= 80 && /^(Higher|Lower) wins$/.test(a.dir || '')), JSON.stringify(art));
 const hand = await cards(A);
 check('each with its title, the nation’s own number and its place in its region', hand.every(c => c.t && /^\d+\.\d$/.test(c.v) && /^\d+(st|nd|rd|th) of \d+ in /.test(c.pl)), JSON.stringify(hand));
 check('the defence hand was chosen for it', (await A.$$('.prp-card.def')).length === 2 && /chosen for you/.test(await text(A, '.prp-defnote')), await text(A, '.prp-acts'));
 check('Play waits for two cards', await A.$eval('#prp-play', b => b.disabled));
+await A.waitForTimeout(2600); /* the deal: every card turned over before the picture */
 await shot(A, 'hand');
 
 /* the tutorial: offered to a nation that has not played; three practice games against Ludus Magnus, nothing counted */
