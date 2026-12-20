@@ -5,7 +5,9 @@
    racing up and a wax seal stamped on the winner's side; the player's group, Seals and day; and every match played
    by or against the nation, newest first (ppState), marked seen once shown (ppSeen); and the Card Studio, where the
    nation designs its cards from the pieces its groups have unlocked (ppDesign; open to look at for everyone, to keep a
-   design from Vellum); and the tutorial, three practice games against Ludus Magnus played here alone (ppTutor).
+   design from Vellum); the tutorial, three practice games against Ludus Magnus played here alone (ppTutor); and the
+   Season I crates of Colosseum pieces, one for each group reached in Season I (G.ppc, lent by 2026-12-21-colosseum.js,
+   which keeps the pieces; the crate opened is the nation's record, n.ppc, which the save holds to the ladder's c1).
    The game fetches it when the page is first drawn (VIEWS_EXT.parpari, 2026-12-20-par-pari.js), with the rules
    (ppcore, generated from functions/parpari-core.js). G is what the game lends (LZ_API.parpari); PRP is the page's
    state, kept in the game. The page's clicks come through on(e, el) (data-prp). CSS prefix prp-
@@ -26,11 +28,17 @@
   const BACK0 = '<svg viewBox="0 0 60 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="60" height="84" fill="#4a1d45"/><path d="M0 0l60 84M60 0 0 84" stroke="#6b2a5e" stroke-width="7"/><rect x="5" y="5" width="50" height="74" rx="4" fill="none" stroke="#d9b75f" stroke-width="1.2"/><circle cx="30" cy="42" r="13" fill="#4a1d45" stroke="#d9b75f" stroke-width="1.4"/><text x="30" y="46.5" text-anchor="middle" font-family="Georgia,serif" font-size="12" font-weight="700" fill="#e9cf86">PP</text></svg>';
 
   /* a nation's design (the Card Studio): its seal, its card back with the sheen of its finish, its face's classes */
-  const sealOf = (P, cd) => P ? `<span class="prp-seal" aria-hidden="true">${P.ppSealSvg(P.ppCd(cd, 6).s, 30)}</span>` : SEAL0;
-  const backOf = (P, cd, nm) => P ? P.ppBackSvg(P.ppCd(cd, 6), nm) + '<span class="prp-sheen"></span>' : BACK0;
-  const faceCls = (P, cd) => { const c = P ? P.ppCd(cd, 6) : { f: 'plain', x: 'matte' }; return ` prp-fr-${c.f} prp-fx-${c.x}`; };
-  const myCd = (P, st) => P && st && st.me ? P.ppCd(st.me.cd, st.me.top) : null;
-  const miniOf = (P, cd, nm) => P ? `<span class="prp-mini prp-fx-${P.ppCd(cd, 6).x}">${backOf(P, cd, nm)}</span>` : '';
+  const sealOf = (P, cd) => P ? `<span class="prp-seal" aria-hidden="true">${P.ppSealSvg(P.ppCd(cd, P.PP_VICTOR).s, 30)}</span>` : SEAL0;
+  const backOf = (P, cd, nm) => P ? P.ppBackSvg(P.ppCd(cd, P.PP_VICTOR), nm) + '<span class="prp-sheen"></span>' : BACK0;
+  const faceCls = (P, cd) => { const c = P ? P.ppCd(cd, P.PP_VICTOR) : { f: 'plain', x: 'matte' }; return ` prp-fr-${c.f} prp-fx-${c.x}`; };
+  const myCd = (P, st) => P && st && st.me ? P.ppCd(st.me.cd, P.ppStudioLv(st.me)) : null;
+  const miniOf = (P, cd, nm) => P ? `<span class="prp-mini prp-fx-${P.ppCd(cd, P.PP_VICTOR).x}">${backOf(P, cd, nm)}</span>` : '';
+  /* the Victor's laurel (a side with v: it reached Porphyry in Season I, the server's word), beside its name */
+  const q1 = v => Math.round(v * 10) / 10;
+  /* the laurel: the Par Pari chat's own (PP_CHAT_LAUREL), two stems and three leaves a side, in currentColor */
+  const WREATH = '<path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M12 21c-4.5-1.5-7.5-5.5-7.5-11M12 21c4.5-1.5 7.5-5.5 7.5-11"/>'
+    + '<path fill="currentColor" d="M5 7.5c1.6.2 2.6 1.3 2.6 2.9C6 10.2 5 9.1 5 7.5zM4.5 12c1.6.1 2.7 1.1 2.8 2.7-1.6-.1-2.7-1.1-2.8-2.7zM6.4 16.2c1.6-.2 2.8.6 3.2 2.1-1.6.2-2.8-.6-3.2-2.1zM19 7.5c-1.6.2-2.6 1.3-2.6 2.9 1.6-.2 2.6-1.3 2.6-2.9zM19.5 12c-1.6.1-2.7 1.1-2.8 2.7 1.6-.1 2.7-1.1 2.8-2.7zM17.6 16.2c-1.6-.2-2.8.6-3.2 2.1 1.6.2 2.8-.6 3.2-2.1z"/>';
+  const LAUREL = `<span class="prc-laurel" role="img" aria-label="Victor of the First Games" title="Victor of the First Games"><svg viewBox="0 0 24 24">${WREATH}</svg></span>`;
 
   /* ── the page's words in French and Spanish, added to the game's dictionary (UI_D) when the page arrives ── */
   let worded = false;
@@ -213,9 +221,9 @@
   }
   /* ── the Card Studio: a preview of the design, a row of pieces of each kind, the unlocks by group ── */
   function studioHtml(P, st) {
-    const me = st.me || {}, top = Math.floor(+me.top || 0), open = top >= P.PP_STUDIO_AT, nm = S.nation.name;
-    const saved = P.ppCd(me.cd, top), draft = { ...saved, ...(PRP.cdd || {}) }, gName = g => P.PP_GROUP_NAME[P.PP_GROUPS[g]];
-    const check = P.ppCdCheck(P.ppCdClean(draft) || {}, top), changed = JSON.stringify(P.ppCd(draft, 6)) !== JSON.stringify(saved);
+    const me = st.me || {}, top = Math.floor(+me.top || 0), lv = P.ppStudioLv(me), open = top >= P.PP_STUDIO_AT, nm = S.nation.name;
+    const saved = P.ppCd(me.cd, lv), draft = { ...saved, ...(PRP.cdd || {}) }, gName = g => g >= P.PP_VICTOR ? 'Season I Victor' : P.PP_GROUP_NAME[P.PP_GROUPS[g]];
+    const check = P.ppCdCheck(P.ppCdClean(draft) || {}, lv), changed = JSON.stringify(P.ppCd(draft, P.PP_VICTOR)) !== JSON.stringify(saved);
     const hand = Array.isArray(st.hand) ? st.hand : [], c = P.ppCard(hand[0]) || P.ppCard('wealth+'), v = P.ppVal(S.nation.s, c.s);
     const face = `<div class="prp-card prp-k-${c.kind}${faceCls(P, draft)} prp-st-face" aria-hidden="true"><span class="prp-in"><span class="prp-face"><span class="prp-orn"></span>${artSvg(c, c.up ? 'Higher wins' : 'Lower wins')}<span class="prp-t">${esc(c.t)}</span><span class="prp-n">${esc(c.n)}</span><span class="prp-v num">${num(v)}</span><span class="prp-sheen"></span></span></span></div>`;
     const thumb = (k, id) => {
@@ -226,16 +234,17 @@
       return miniOf(P, k === 'e' ? { ...d, b: 'classic' } : d, nm);
     };
     const rows = P.PP_STUDIO_KINDS.map(([k, label]) => `<fieldset class="prp-st-k"><legend>${label}</legend><div class="prp-st-row">${P.PP_STUDIO[k].map(p => {
-      const on = draft[k] === p.id, lock = p.g > top;
-      return `<button type="button" class="prp-opt${on ? ' on' : ''}${lock ? ' lock' : ''}" data-prp="cd" data-k="${k}" data-v="${p.id}" aria-pressed="${on}" title="${esc(p.n + (p.g ? ' · ' + gName(p.g) : ''))}">${thumb(k, p.id)}<span class="prp-opt-n">${esc(p.n)}</span>${lock ? `<span class="prp-opt-g prp-g-${P.PP_GROUPS[p.g]}">${esc(gName(p.g))}</span>` : ''}</button>`;
+      const on = draft[k] === p.id, lock = p.g > lv;
+      return `<button type="button" class="prp-opt${on ? ' on' : ''}${lock ? ' lock' : ''}" data-prp="cd" data-k="${k}" data-v="${p.id}" aria-pressed="${on}" title="${esc(p.n + (p.g ? ' · ' + gName(p.g) : ''))}">${thumb(k, p.id)}<span class="prp-opt-n">${esc(p.n)}</span>${lock ? `<span class="prp-opt-g prp-g-${P.PP_GROUPS[Math.min(p.g, P.PP_TOP)]}">${esc(gName(p.g))}</span>` : ''}</button>`;
     }).join('')}</div></fieldset>`).join('');
     const ladder = [2, 3, 4, 5, 6].map(g => { const n = P.ppUnlocksAt(g).length, got = top >= g;
-      return `<li class="${got ? 'got' : ''}">${groupBadge(P, g * 300, true, gName(g))} <span>${g === P.PP_STUDIO_AT ? 'opens the studio: ' : ''}${n} pieces${g === 4 ? ', gloss' : g === 5 ? ', a moving gold foil' : g === 6 ? ', holographic' : ''}</span>${got ? ' <b class="prp-got">✓ yours</b>' : ''}</li>`; }).join('');
+      return `<li class="${got ? 'got' : ''}">${groupBadge(P, g * 300, true, gName(g))} <span>${g === P.PP_STUDIO_AT ? 'opens the studio: ' : ''}${n} pieces${g === 4 ? ', gloss' : g === 5 ? ', a moving gold foil' : g === 6 ? ', holographic' : ''}</span>${got ? ' <b class="prp-got">✓ yours</b>' : ''}</li>`; }).join('')
+      + `<li class="prc-lad${lv >= P.PP_VICTOR ? ' got' : ''}">${groupBadge(P, P.PP_TOP * 300, true, 'Porphyry')} <span>in Season I: the Victor’s ${P.ppUnlocksAt(P.PP_VICTOR).length} pieces, the Colosseum and the palm among them${LAUREL}</span>${lv >= P.PP_VICTOR ? ' <b class="prp-got">✓ yours</b>' : ''}</li>`;
     const toVellum = Math.max(0, P.PP_STUDIO_AT * 300 - (+me.s || 0));
     const note = open
       ? `<p>Your design shows on your cards, and to every nation you meet: beside your name in a match and in the Par Pari chat, with your seal on the cards you win. Pieces stay yours for good: a new season never takes them back.</p>`
       : `<p class="prp-st-lock">The Card Studio opens when your nation reaches <b>${esc(gName(P.PP_STUDIO_AT))}</b>${toVellum ? `: ${toVellum} Seals to go` : ''}. Try any piece here now; you can keep a design once you have reached the group that unlocks its pieces.</p>`;
-    const why = check.code === 'pp_locked' ? `Reach ${esc(gName(check.need))} to keep this design.` : '';
+    const why = check.code === 'pp_locked' ? (check.need >= P.PP_VICTOR ? 'Only a Season I Victor keeps the Victor’s pieces.' : `Reach ${esc(gName(check.need))} to keep this design.`) : '';
     return `<section class="prp-studio" aria-label="Card Studio"><div class="prp-st-head"><h2>Card Studio</h2><button type="button" class="btn ghost small" data-prp="studio">Back to the hand</button></div>${note}
       <div class="prp-st-grid"><div class="prp-st-pv" aria-label="Your cards with this design" role="img"><div class="prp-st-back prp-fx-${draft.x}">${backOf(P, draft, nm)}</div>${face}<span class="prp-st-seal">${P.ppSealSvg(draft.s, 40)}</span></div>
       <div class="prp-st-opts">${rows}</div></div>
@@ -246,8 +255,8 @@
   async function saveCd() {
     const P = core(), st = PRP.st;
     if (!P || !st || !st.me || PRP.busy) return;
-    const top = Math.floor(+st.me.top || 0), draft = { ...P.ppCd(st.me.cd, top), ...(PRP.cdd || {}) }, chk = P.ppCdCheck(P.ppCdClean(draft) || {}, top);
-    if (chk.code === 'pp_locked') { PRP.msg = `Reach ${P.PP_GROUP_NAME[P.PP_GROUPS[chk.need]]} to keep this design: the pieces marked with a group unlock there.`; render(); return; }
+    const lv = P.ppStudioLv(st.me), draft = { ...P.ppCd(st.me.cd, lv), ...(PRP.cdd || {}) }, chk = P.ppCdCheck(P.ppCdClean(draft) || {}, lv);
+    if (chk.code === 'pp_locked') { PRP.msg = chk.need >= P.PP_VICTOR ? 'The Victor’s pieces are kept by the nations that reached Porphyry in Season I.' : `Reach ${P.PP_GROUP_NAME[P.PP_GROUPS[chk.need]]} to keep this design: the pieces marked with a group unlock there.`; render(); return; }
     PRP.busy = 'design'; PRP.msg = ''; render();
     try {
       const r = await cbCall({ op: 'ppDesign', cd: P.ppCdClean(draft) || {} });
@@ -487,7 +496,7 @@
       const s = +x.s || 0, after = s + (+x.d || 0);
       return `<div class="prp-side${isMe ? ' me' : ''}${fin && won ? ' win' : ''}">${miniOf(P, x.cd, x.nm || '')}
         <span class="prp-fl">${sideFlag(x) || '<span class="prp-fl0" aria-hidden="true"></span>'}</span>
-        <b class="prp-nm">${esc(x.nm || 'A nation')}</b>
+        <b class="prp-nm">${esc(x.nm || 'A nation')}${x.v ? LAUREL : ''}</b>
         <span class="prp-rg">${x.tu ? 'A training school' : `${x.npc ? 'A computer nation, ' : ''}${esc(regName(x.rg))}`}</span>
         ${x.tu ? '' : groupBadge(P, fin ? after : s, true, fin ? x.gn : '')}
         ${fin && won ? sealOf(P, x.cd) : ''}</div>`;
@@ -508,6 +517,7 @@
         ${m.tu ? '<p class="prp-prac">Practice: no Seals, none of your matches</p>' : `<p><b class="num">${signed(d)}</b> Seals · ${esc(gn)}</p>`}
         ${Me.up ? `<p class="prp-up">Promoted to ${esc(gn)}</p>` : ''}
         ${PRP.newTop && mine === 'a' && !PRP.past ? `<p class="prp-unl">New in the Card Studio: <b>${P.ppUnlocksAt(PRP.newTop).length} pieces</b> for reaching ${esc(P.PP_GROUP_NAME[P.PP_GROUPS[PRP.newTop]])}. <button type="button" class="btn small" data-prp="studio">Open the Card Studio</button></p>` : ''}
+        ${!m.tu && !PRP.past ? crateWait() : ''}
         <p class="prp-motto2"><i lang="la">Par pari refertur</i></p>${m.tu ? magister(P, tuAfter(P, m)) : ''}</div>` : '';
     const tickets = PRP.st && PRP.st.me ? +PRP.st.me.tickets || 0 : 0;
     const btns = fin && m.tu
@@ -578,8 +588,102 @@
       ? `<section class="prp-match${PRP.match.tu ? ' prp-tu-match' : ''}" id="prp-match" aria-label="${PRP.match.tu ? 'The practice match' : 'The match'}" aria-live="polite">${matchInner()}</section>`
       : PRP.tu ? tuHtml(P, st)
       : tuInvite(P, st) + `<section class="prp-week" aria-label="This week’s hand"><h2 class="lbl-h">This week’s hand <span class="prp-wk">until ${esc(utcDay(+st.next || 0))}, 00:00 UTC</span></h2>${handHtml(P, st, true)}${actsHtml(P, st)}</section>`;
-    return head + seasonHtml(P, st) + mePanel(P, st) + msg + body + listHtml(st) + howHtml(P);
+    return head + seasonHtml(P, st) + mePanel(P, st) + msg + body + (PRP.match || PRP.studio || PRP.tu ? '' : cratesHtml(P, st)) + listHtml(st) + howHtml(P);
   }
+
+  /* ── the Season I crates (docs/par-pari.md › The Season I crates): six crates of Colosseum pieces, one for each group
+     from Parchment up, opened once the ladder record says the nation stood in that group in a match of Season I (c1,
+     the crates below it with it). X (G.ppc) holds the crates and their pieces, draws each piece and keeps a crate opened
+     in the nation's record. A crate is shut (not reached), ready (reached, not opened) or open. ── */
+  const GEM = { parchment: '#e6d7a8', vellum: '#f1e6c6', bronze: '#c88a57', marble: '#e4e6ea', gold: '#e2b53a', porphyry: '#7a2d6e' };
+  const NUM = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
+  let crN = 0;
+  /* a crate: oak planks bound in bronze, its group's gem and number on a travertine plate, the lid sealed with red
+     wax across the join; the light inside, for an open one */
+  function crateArt(g, gk) {
+    const id = 'ppcw' + (++crN), gem = GEM[gk] || '#c9a227';
+    let rays = '';
+    for (let i = 0; i < 9; i++) { const a = (-160 + i * 17.5) * Math.PI / 180; rays += `M60 44L${q1(60 + 76 * Math.cos(a - .07))} ${q1(44 + 76 * Math.sin(a - .07))}L${q1(60 + 76 * Math.cos(a + .07))} ${q1(44 + 76 * Math.sin(a + .07))}Z`; }
+    return `<svg class="prc-svg" viewBox="0 -24 120 122" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6a36"/><stop offset="1" stop-color="#6b4220"/></linearGradient>`
+      + `<radialGradient id="${id}g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6c8" stop-opacity=".95"/><stop offset="1" stop-color="#f6d365" stop-opacity="0"/></radialGradient></defs>`
+      + `<g class="prc-rays"><path d="${rays}" fill="#f6d365" opacity=".5"/><circle cx="60" cy="44" r="32" fill="url(#${id}g)"/></g>`
+      + `<ellipse cx="60" cy="93" rx="50" ry="4.6" fill="#000" opacity=".2"/>`
+      + `<g class="prc-body"><rect x="12" y="44" width="96" height="47" rx="3" fill="url(#${id})" stroke="#3e2612" stroke-width="1.2"/><path d="M14 59.5H106M14 75.5H106" stroke="#3e2612" stroke-width=".9" opacity=".5"/>`
+      + `<path d="M21 44V91M99 44V91" stroke="#b5873f" stroke-width="6"/><path d="M21 47V91M99 47V91" stroke="#6b4a14" stroke-width="2" stroke-dasharray="1.6 6.4" opacity=".7"/>`
+      + `<rect x="41" y="55" width="38" height="25" rx="2.5" fill="#efe6d2" stroke="#8a7350"/><circle cx="51.5" cy="67.5" r="6.2" fill="${gem}" stroke="#3e2612" stroke-width=".8"/><circle cx="49.8" cy="65.6" r="1.8" fill="#fff" opacity=".6"/>`
+      + `<text x="68.6" y="72" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="700" font-size="${g > 3 ? 9.6 : 11}" fill="#5b4630">${NUM[g]}</text></g>`
+      + `<g class="prc-lid"><rect x="8" y="31" width="104" height="15" rx="3" fill="url(#${id})" stroke="#3e2612" stroke-width="1.2"/><path d="M21 31V46M99 31V46" stroke="#b5873f" stroke-width="6"/><path d="M10 36.5H110" stroke="#3e2612" stroke-width=".8" opacity=".45"/></g>`
+      + `<g class="prc-wax"><circle cx="60" cy="45.6" r="6.6" fill="#8e1b22" stroke="#5c1015" stroke-width=".8"/><g transform="translate(53.6 39.2) scale(.53)" color="#f3c9c0" opacity=".9">${WREATH}</g></g></svg>`;
+  }
+  const crOpen = (X, g) => !!((X.bits() >> (g - 1)) & 1);
+  const crC1 = () => { const st = PRP.st, me = PRP.after || (st && st.me) || {}; return Math.floor(+me.c1 || 0); };
+  function crateWait() {
+    const X = G.ppc; if (!X || !PRP.st) return '';
+    const c1 = crC1(), left = X.crates.filter(c => c[0] <= c1 && !crOpen(X, c[0]));
+    if (!left.length) return '';
+    return `<p class="prc-wait">${left.length > 1 ? `${left.length} Season I crates are waiting for you` : `A Season I crate is waiting for you: <b>${esc(left[0][2])}</b>`}. <button type="button" class="btn small" data-prp="crate" data-g="${left[0][0]}">Open ${left.length > 1 ? 'the first' : 'it'}</button></p>`;
+  }
+  function cratesHtml(P, st) {
+    const X = G.ppc; if (!X) return '';
+    const k = Math.max(0, +st.season || 0), c1 = crC1(), S1 = P.PP_CRATE_SEASON, before = k < S1, after = k > S1;
+    const intro = before ? `<p>From <b>${esc(utcDay(+st.s1 || P.PP.S1))}</b>, every group you reach in Season I opens a crate of Colosseum pieces for Customise, the crates of the groups below it with it. Porphyry’s is the Victor’s. Only in Season I.</p>`
+      : after ? '<p>Season I is over and its crates are closed: the ones you earned are yours to open, for good.</p>'
+      : '<p>Every group you reach this season opens a crate of Colosseum pieces for Customise, the crates of the groups below it with it. Porphyry’s is the Victor’s. Only in Season I.</p>';
+    const items = X.crates.map(([g, gk, name, ids]) => {
+      const o = crOpen(X, g), ready = !o && c1 >= g && k >= S1, gn = X.gn[gk], state = o ? 'open' : ready ? 'ready' : 'shut';
+      const say = o ? `${ids.length} pieces · yours` : ready ? 'Ready to open' : after ? 'Not reached' : `Reach ${gn}`;
+      return `<li class="prc-cr prc-${state}"><button type="button" class="prc-box" data-prp="crate" data-g="${g}"${state === 'shut' ? ' disabled' : ''} aria-label="${esc(`${name}, the ${gn} crate: ${say}`)}">${crateArt(g, gk)}</button>
+        <p class="prc-cn">${esc(name)}</p>${groupBadge(P, g * 300, true, gn)}<p class="hint">${esc(say)}</p></li>`;
+    }).join('');
+    return `<section class="prc-crates${before ? ' prc-soon' : ''}" aria-label="Season I crates"><h2>Season I crates <span>· the Colosseum</span></h2>${intro}<ol class="prc-row">${items}</ol></section>`;
+  }
+  function crateClose() {
+    const o = document.getElementById('prc-dlg'); if (o) o.remove();
+    const g = PRP.crFocus; PRP.crFocus = 0;
+    if (g) try { const b = document.querySelector(`.prc-box[data-g="${g}"]`); if (b) b.focus(); } catch (e) {}
+  }
+  function crateBits(o, gk) {
+    const box = o.querySelector('.prc-big'), fr = o.querySelector('.prc-dlg'); if (!box || !fr) return;
+    const x = box.offsetLeft + box.offsetWidth / 2, y = box.offsetTop + box.offsetHeight * .45, pal = ['#5f8a32', '#86a845', '#c9a227', '#e3c27e', '#f6d365', GEM[gk] || '#c9a227'];
+    for (let i = 0; i < 32; i++) { const c = document.createElement('i'); c.className = 'prc-cf' + (i % 3 ? ' leaf' : '');
+      c.style.cssText = `left:${x}px;top:${y}px;--x:${Math.round(Math.random() * 320 - 160)}px;--y:${Math.round(-70 - Math.random() * 170)}px;--r:${Math.round(Math.random() * 560)}deg;background:${pal[i % pal.length]}`; fr.appendChild(c); }
+  }
+  function crateShow(P, g, fresh) {
+    const X = G.ppc; if (!X) return;
+    const C = X.crates.find(c => c[0] === g); if (!C) return;
+    crateClose();
+    const [, gk, name, ids] = C, gn = X.gn[gk], nm = S.nation.name, play = fresh && !reduced();
+    let i = 0;
+    const li = (pic, b, sm) => `<li style="--i:${i++}"><span class="prc-pic">${pic}</span><span><b>${esc(b)}</b><small>${esc(sm)}</small></span></li>`;
+    const got = ids.map(id => li(X.fig(id), X.name(id), X.txt[id] || '')).join('');
+    let vic = '';
+    if (g === P.PP_TOP) {
+      const a = X.ach();
+      vic = `<div class="prc-victor"><h3>And the Victor’s own</h3><ul class="prc-got">`
+        + li(`<span class="prc-vback prp-fx-holo">${backOf(P, { b: 'arena', e: 'palm', t: 'porphyry', f: 'victor', s: 'victor', x: 'holo' }, nm)}</span>`, 'The Victor’s cards', 'the Colosseum, the Palm of victory, Victor’s laurel and Victor’s gold, in the Card Studio')
+        + li(LAUREL, 'The laurel', 'beside your name in every match and in the Par Pari chat')
+        + li(`<span class="prc-medal at-o" aria-hidden="true">${LAUREL}</span>`, 'Victor of the First Games', `${a.n || 'Obsidian'} achievement · ${a.p || 500} prestige`) + '</ul></div>';
+    }
+    const o = document.createElement('div'); o.id = 'prc-dlg'; o.className = 'prc-bg';
+    o.innerHTML = `<div class="prc-dlg prc-g-${gk}${play ? ' fresh' : ''}" role="dialog" aria-modal="true" aria-labelledby="prc-h" aria-describedby="prc-d"><p class="eyebrow">Par Pari · Season I · ${esc(gn)}</p>
+      <h2 class="h2" id="prc-h">${esc(name)}</h2><p id="prc-d">${fresh ? `${esc(nm)} reached ${esc(gn)} in Season I, and the crate is yours` : `Yours for reaching ${esc(gn)} in Season I`}: ${ids.length} pieces of the Colosseum for Customise${g === P.PP_TOP ? ', and the Victor’s own' : ''}.</p>
+      <div class="prc-big ${play ? 'opening' : 'open'}">${crateArt(g, gk)}</div>
+      <ul class="prc-got">${got}</ul>${vic}
+      <div class="prc-foot"><button type="button" class="btn" data-prp="crate-go">Try them on in Customise</button>${g === P.PP_TOP ? '<button type="button" class="btn ghost" data-prp="crate-studio">Open the Card Studio</button>' : ''}<button type="button" class="btn ghost" data-prp="crate-x">Close</button></div></div>`;
+    o.addEventListener('click', e => { if (e.target === o) crateClose(); });
+    document.body.appendChild(o); PRP.crFocus = g;
+    if (play) crateBits(o, gk);
+    const b = o.querySelector('[data-prp="crate-go"]'); setTimeout(() => { try { if (b && b.isConnected) b.focus(); } catch (e) {} }, play ? 1500 : 0);
+  }
+  /* a crate pressed: an open one shows its pieces again; a ready one is opened, its bit kept in the nation's record */
+  function crateOpen(P, g) {
+    const X = G.ppc, st = PRP.st; if (!X || !st || !st.me || !(g >= 1 && g <= P.PP_TOP)) return;
+    const was = crOpen(X, g);
+    if (!was && (crC1() < g || Math.max(0, +st.season || 0) < P.PP_CRATE_SEASON)) return;
+    if (!was && !X.open(g)) return;
+    crateShow(P, g, !was); render();
+  }
+  if (typeof document.addEventListener === 'function') document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('prc-dlg')) crateClose(); });
 
   /* ── the page's buttons (data-prp; 2026-12-20-par-pari.js sends them here) ── */
   function on(e, el) {
@@ -616,6 +720,10 @@
       render(); return;
     }
     if (k === 'tu-off') { const R = tuRead(); R.off = true; tuWrite(R); render(); return; }
+    if (k === 'crate') { crateOpen(P, Math.floor(+el.dataset.g || 0)); return; }
+    if (k === 'crate-x') { crateClose(); return; }
+    if (k === 'crate-go') { crateClose(); if (G.ppc) G.ppc.customise(); return; }
+    if (k === 'crate-studio') { crateClose(); if (PRP.tick) clearTimeout(PRP.tick); PRP.tick = 0; PRP.match = null; PRP.past = ''; PRP.tu = null; PRP.studio = true; render(); try { window.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' }); } catch (e2) {} return; }
     if (k === 'cd-reset') { PRP.cdd = { ...P.PP_CD0 }; PRP.msg = ''; render(); return; }
     if (k === 'cd-save') { saveCd(); return; }
     if (k === 'see') { PRP.past = el.dataset.id || ''; see(el.dataset.id || '', el.dataset.r); return; }

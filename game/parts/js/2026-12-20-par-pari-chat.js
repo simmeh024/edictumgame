@@ -22,7 +22,7 @@ function ppChatSideIn(o){
   const u=typeof o.u==='string'?o.u.slice(0,128):'',nm=typeof o.nm==='string'&&o.nm?o.nm.slice(0,80):'';
   if(!u||!nm)return null;
   return {u,nm,rg:typeof o.rg==='string'?o.rg.slice(0,40):'',fk:typeof o.fk==='string'&&RGC_FK_ID.test(o.fk)?o.fk:'',
-    g:Number.isInteger(o.g)&&o.g>=0&&o.g<=6?o.g:0,gn:typeof o.gn==='string'?o.gn.slice(0,40):'',d:Number.isFinite(+o.d)?Math.round(+o.d):0,up:o.up===1,npc:o.npc===1,
+    g:Number.isInteger(o.g)&&o.g>=0&&o.g<=6?o.g:0,gn:typeof o.gn==='string'?o.gn.slice(0,40):'',d:Number.isFinite(+o.d)?Math.round(+o.d):0,up:o.up===1,npc:o.npc===1,v:o.v===1,
     /* its Card Studio design: piece names only, each checked against the studio's own list when it is drawn (ppCd) */
     cd:o.cd&&typeof o.cd==='object'&&!Array.isArray(o.cd)?Object.fromEntries(['b','t','e','f','s','x'].filter(k=>typeof o.cd[k]==='string').map(k=>[k,o.cd[k].slice(0,20)])):null};
 }
@@ -54,9 +54,9 @@ function ppChatSide(S,k,win){
   let can=false,here=false;try{here=!S.rg||S.rg===REG.id;can=!S.npc&&(here||natCan(S.rg));}catch(e){}
   const nm=can?`<button type="button" class="linkish ppc-nm" data-act="visit" data-id="${esc(S.u)}"${here?'':` data-reg="${esc(S.rg)}"`} title="${esc(here?'Open its page':'Open its page in '+(R?R.name:S.rg)+', read-only')}" data-no-tr="">${esc(S.nm)}</button>`:`<b class="ppc-nm" data-no-tr="">${esc(S.nm)}</b>`;
   /* its card back, as its Card Studio design draws it (once the rules are here) */
-  let back='';try{const P=ppChatCore();if(P&&P.ppBackSvg){const c=P.ppCd(S.cd,6);back=`<span class="prp-mini ppc-mini prp-fx-${c.x}" title="${esc(S.nm)}’s cards">${P.ppBackSvg(c,S.nm)}<span class="prp-sheen"></span></span>`;}}catch(e){back='';}
+  let back='';try{const P=ppChatCore();if(P&&P.ppBackSvg){const c=P.ppCd(S.cd,P.PP_VICTOR||7);back=`<span class="prp-mini ppc-mini prp-fx-${c.x}" title="${esc(S.nm)}’s cards">${P.ppBackSvg(c,S.nm)}<span class="prp-sheen"></span></span>`;}}catch(e){back='';}
   return `<div class="ppc-side ppc-side-${k}${win===k?' win':win?' lost':''}"><span class="mflag sm${flag?'':' rgc-nofl'}">${flag}</span>${back}`
-    +`<span class="ppc-who">${nm}${R?`<span class="ppc-rg" data-no-tr="">${esc(R.name)}</span>`:S.npc?'<span class="ppc-rg">A computer nation</span>':''}`
+    +`<span class="ppc-who">${nm}${S.v?`<span class="prc-vic" role="img" aria-label="Victor of the First Games" title="Victor of the First Games">${PP_CHAT_LAUREL}</span>`:''}${R?`<span class="ppc-rg" data-no-tr="">${esc(R.name)}</span>`:S.npc?'<span class="ppc-rg">A computer nation</span>':''}`
     +`<span class="ppc-gd"><span class="ppc-gn">${esc(S.gn)}</span> · <span class="ppc-d${S.d>0?' up':S.d<0?' down':''}">${ppChatSeals(S.d)}</span> <span class="ppc-sl">Seals</span></span></span></div>`;
 }
 /* the cards in play, each coloured by the edge of its kind (gold, red, purple) and marked toward the side that took it */

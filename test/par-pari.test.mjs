@@ -229,7 +229,7 @@ test('the Card Studio: six kinds of piece, a classic one of each for everyone, m
     assert.ok(ids.every(id => /^[a-z0-9]{2,12}$/.test(id)), k + ': plain ids');
     assert.equal(list[0].g, 0, k + ': the first is everyone’s'); assert.equal(list[0].id, PP_CD0[k], k + ': and the classic look');
     assert.ok(list.filter(p => p.g === 0).length === 1, k + ': the rest are won');
-    assert.ok(list.every(p => p.g === 0 || (p.g >= PP_STUDIO_AT && p.g <= 6)), k + ': unlocked at Vellum or above');
+    assert.ok(list.every(p => p.g === 0 || (p.g >= PP_STUDIO_AT && p.g <= P.PP_VICTOR)), k + ': unlocked at Vellum or above (the Victor’s one above Porphyry)');
     assert.ok(list.every(p => typeof p.n === 'string' && p.n.length > 1 && p.n.length <= 20), k + ': named');
   }
   for (const t of PP_STUDIO.t) assert.ok(PP_TONES[t.id] && PP_TONES[t.id].every(c => /^#[0-9a-f]{6}$/i.test(c)), 'colours of ' + t.id);
@@ -240,7 +240,8 @@ test('the Card Studio: six kinds of piece, a classic one of each for everyone, m
   assert.equal(ppUnlocksAt(0).length, 0, 'the classic pieces are no unlock'); assert.equal(ppUnlocksAt(1).length, 0, 'Parchment brings none: the studio is not open yet');
   assert.deepEqual(['gloss', 'foil', 'holo'].map(x => PP_STUDIO.x.find(p => p.id === x).g), [4, 5, 6]);
   for (let g = 1; g <= 6; g++) assert.ok(ppUnlocked(g) >= ppUnlocked(g - 1), 'more at each group');
-  assert.equal(ppUnlocked(6), Object.values(PP_STUDIO).reduce((n, l) => n + l.length - 1, 0), 'Porphyry has them all');
+  assert.equal(ppUnlocked(P.PP_VICTOR), Object.values(PP_STUDIO).reduce((n, l) => n + l.length - 1, 0), 'a Season I Victor has them all');
+  assert.equal(ppUnlocked(6), ppUnlocked(P.PP_VICTOR) - ppUnlocksAt(P.PP_VICTOR).length, 'Porphyry has all but the Victor’s');
 });
 
 test('a design: only pieces of the studio, only those the nation has unlocked, the classic look for anything else', () => {
@@ -340,6 +341,6 @@ test('the server takes the ops, paces them and forgets a closed account', () => 
   assert.ok(idx.some(i => i.collectionGroup === 'ppMatch' && i.fields.map(f => f.fieldPath).join() === 'pl,t'));  /* the Card Studio: an op of its own, paced as the others, and the design on both sides of a match and its chat line */
   const pp = readFileSync(new URL('../functions/parpari.js', import.meta.url), 'utf8');
   assert.match(pp, /const OPS = \{[^}]*\bppDesign\b/);
-  assert.match(pp, /ppCdCheck\(d\.cd, R\.top\)/, 'checked against the highest group reached');
+  assert.match(pp, /lv = ppStudioLv\(R\), why = ppCdCheck\(d\.cd, lv\)/, 'checked against the nation’s studio level (the highest group reached; the Victor’s above it)');
   assert.match(pp, /A: \{[^\n]*\.\.\.\(A\.cd \? \{ cd: A\.cd \} : \{\}\)/); assert.match(pp, /B: \{[^\n]*\.\.\.\(Bside\.cd \? \{ cd: Bside\.cd \} : \{\}\)/);
 });

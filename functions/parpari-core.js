@@ -33,6 +33,8 @@ export const PP = Object.freeze({
 export const PP_GROUPS = Object.freeze(['paper', 'parchment', 'vellum', 'bronze', 'marble', 'gold', 'porphyry']);
 export const PP_GROUP_NAME = Object.freeze({ paper: 'Paper', parchment: 'Parchment', vellum: 'Vellum', bronze: 'Bronze', marble: 'Marble', gold: 'Gold', porphyry: 'Porphyry' });
 export const PP_TOP = PP_GROUPS.length - 1;
+/* the Card Studio's level above the top group: a nation that reached Porphyry in Season I (ppStudioLv) */
+export const PP_VICTOR = PP_TOP + 1;
 export const PP_GROUP_SEALS = PP.DIV * PP.DIVS;
 /* the stats, in the game's STAT_KEYS order, and which way each is good (STATS g: 1 good, -1 bad, 0 a stance) */
 export const PP_STATS = Object.freeze(['civil', 'econ', 'pol', 'wealth', 'equal', 'health', 'edu', 'safety', 'crime', 'env', 'relig', 'cons', 'happy', 'mil', 'corrupt', 'tax', 'culture', 'tour', 'sci', 'weird']);
@@ -184,13 +186,15 @@ export const ppGain = (me, opp) => clamp(PP.WIN + Math.round((opp - me) / PP.STE
 export const ppLoss = (me, opp) => clamp(PP.LOSS + Math.round((me - opp) / PP.STEP), PP.LOSS_MIN, PP.LOSS_MAX);
 
 /* a ladder record as the rules read it, every field there (a missing record is a new nation in Paper). top is the
-   highest group it has ever reached (the Card Studio's unlocks; no season takes it back), cd its studio design */
+   highest group it has ever reached (the Card Studio's unlocks; no season takes it back), cd its studio design, c1 the
+   highest group it reached in a match of Season I (its crates, PP_CRATES; kept for good) */
 export function ppRecord(L) {
   const o = L && typeof L === 'object' ? L : {}, n = v => Number.isFinite(+v) && +v >= 0 ? Math.floor(+v) : 0;
   const ls = o.ls && typeof o.ls === 'object' ? { k: n(o.ls.k), g: Math.min(PP_TOP, n(o.ls.g)), s: n(o.ls.s), w: n(o.ls.w), l: n(o.ls.l), d: n(o.ls.d) } : null;
   const s = n(o.s), top = Math.min(PP_TOP, Math.max(n(o.top), ppGroup(s).g));
   return { s, w: n(o.w), l: n(o.l), d: n(o.d), st: n(o.st), sh: n(o.sh), hi: n(o.hi), ss: n(o.ss), at: n(o.at),
-    dd: n(o.dd), dn: n(o.dn), df: n(o.df), mt: Array.isArray(o.mt) ? o.mt.filter(x => typeof x === 'string').slice(0, 40) : [], ls, top, cd: ppCdClean(o.cd) };
+    dd: n(o.dd), dn: n(o.dn), df: n(o.df), mt: Array.isArray(o.mt) ? o.mt.filter(x => typeof x === 'string').slice(0, 40) : [], ls, top, cd: ppCdClean(o.cd),
+    c1: Math.min(PP_TOP, n(o.c1)) };
 }
 /* A record carried into season k (ss is the season it was last in). Each season turned places the nation again
    (ppPlace), so one that sat a season out slides on down; the season's counts start again, and ls keeps how the last
@@ -214,7 +218,9 @@ export const ppTickets = (L, now) => Math.max(0, PP.TICKETS - ppToday(L, now).dn
 /* A result on one side's record. ev {role: 'a' attacker | 'b' defender, res: 'w' | 'l' | 'd', opp: the other side's
    Seals, npc: the other side is a computer nation, guest: this side is a guest nation, foe: the other side's id, now}.
    Returns {L: the record after, d: the Seals it gained or lost, up: moved up a group, down: moved down a group}. Only
-   the nation's own match moves at (its last Par Pari): a nation that only defends falls asleep after PP.ASLEEP. */
+   the nation's own match moves at (its last Par Pari): a nation that only defends falls asleep after PP.ASLEEP. A
+   match of Season I, either side, notes the highest group the nation has stood in this season (c1: the group the
+   season placed it in, and the one the match leaves it in), which opens its crates (PP_CRATES). */
 export function ppSettle(L0, ev) {
   const now = ev.now || 0, R = ppToday(L0, now), s = R.s, G = ppGroup(s);
   let d = 0;
@@ -228,7 +234,8 @@ export function ppSettle(L0, ev) {
   if (ev.guest) s2 = Math.min(s2, Math.max(PP.GUEST_CAP, s));
   const G2 = ppGroup(s2), up = G2.g > G.g, down = G2.g < G.g;
   const sh = up ? PP.SHIELD : ev.role === 'a' && R.sh > 0 ? R.sh - 1 : R.sh;
-  const out = { ...R, s: s2, st, sh, hi: Math.max(R.hi, s2), top: Math.max(R.top, G2.g), at: ev.role === 'a' ? now : R.at,
+  const c1 = ppSeason(now) === PP_CRATE_SEASON ? Math.max(R.c1, G.g, G2.g) : R.c1;
+  const out = { ...R, s: s2, st, sh, hi: Math.max(R.hi, s2), top: Math.max(R.top, G2.g), c1, at: ev.role === 'a' ? now : R.at,
     w: R.w + (ev.res === 'w' ? 1 : 0), l: R.l + (ev.res === 'l' ? 1 : 0), d: R.d + (ev.res === 'd' ? 1 : 0),
     dn: R.dn + (ev.role === 'a' ? 1 : 0), df: R.df + (ev.role === 'b' ? 1 : 0),
     mt: ev.foe && !R.mt.includes(ev.foe) ? [...R.mt, ev.foe].slice(-40) : R.mt };
@@ -254,24 +261,25 @@ export const ppLineId = id => ('pp' + String(id).replace(/[^A-Za-z0-9]/g, '')).s
    it wins, and a finish. Each piece is unlocked for good by a group (g): the highest group the nation has ever reached
    (top, the preseason included) keeps it through every season's reset. The studio opens at Vellum; every group above
    it adds more pieces, and better ones (gloss at Marble, a moving foil at Gold, holographic at Porphyry). The first
-   piece of each kind is the classic one every nation has. */
+   piece of each kind is the classic one every nation has. Four more (g PP_VICTOR) are the Victor's: they need Porphyry
+   reached in Season I (c1), not just top, so every check reads the nation's studio level (ppStudioLv), not top. */
 export const PP_STUDIO_AT = 2;
 export const PP_STUDIO_KINDS = Object.freeze([['b', 'Back'], ['t', 'Colours'], ['e', 'Emblem'], ['f', 'Frame'], ['s', 'Seal'], ['x', 'Finish']]);
 const piece = (id, g, n) => Object.freeze({ id, g, n });
 export const PP_STUDIO = Object.freeze({
   b: Object.freeze([piece('classic', 0, 'Classic'), piece('lattice', 2, 'Lattice'), piece('stripes', 2, 'Stripes'), piece('checker', 2, 'Chequer'), piece('dots', 2, 'Dots'),
     piece('meander', 3, 'Meander'), piece('scales', 3, 'Scales'), piece('marble', 4, 'Marble veins'), piece('laurel', 4, 'Laurel'),
-    piece('sunburst', 5, 'Sunburst'), piece('mosaic', 5, 'Mosaic'), piece('imperial', 6, 'Imperial stone')]),
+    piece('sunburst', 5, 'Sunburst'), piece('mosaic', 5, 'Mosaic'), piece('imperial', 6, 'Imperial stone'), piece('arena', PP_VICTOR, 'The Colosseum')]),
   t: Object.freeze([piece('aubergine', 0, 'Aubergine'), piece('navy', 2, 'Navy'), piece('forest', 2, 'Forest'), piece('crimson', 2, 'Crimson'), piece('slate', 2, 'Slate'), piece('teal', 2, 'Teal'),
     piece('bronze', 3, 'Bronze'), piece('copper', 3, 'Copper'), piece('marble', 4, 'Marble'), piece('onyx', 4, 'Onyx'),
     piece('gold', 5, 'Gold'), piece('ivory', 5, 'Ivory and gold'), piece('porphyry', 6, 'Porphyry'), piece('imperial', 6, 'Imperial')]),
   e: Object.freeze([piece('pp', 0, 'PP'), piece('initials', 2, 'Your initials'), piece('star', 2, 'Star'), piece('moon', 2, 'Moon'),
     piece('tower', 3, 'Tower'), piece('shield', 3, 'Shield'), piece('column', 4, 'Column'), piece('scales', 4, 'Scales'),
-    piece('crown', 5, 'Crown'), piece('wreath', 5, 'Wreath'), piece('sol', 6, 'Sol')]),
+    piece('crown', 5, 'Crown'), piece('wreath', 5, 'Wreath'), piece('sol', 6, 'Sol'), piece('palm', PP_VICTOR, 'Palm of victory')]),
   f: Object.freeze([piece('plain', 0, 'Plain'), piece('double', 2, 'Double rule'), piece('corners', 2, 'Corners'), piece('rope', 3, 'Rope'),
-    piece('columns', 4, 'Columns'), piece('filigree', 5, 'Filigree'), piece('imperial', 6, 'Imperial')]),
+    piece('columns', 4, 'Columns'), piece('filigree', 5, 'Filigree'), piece('imperial', 6, 'Imperial'), piece('victor', PP_VICTOR, 'Victor’s laurel')]),
   s: Object.freeze([piece('red', 0, 'Red wax'), piece('blue', 2, 'Blue wax'), piece('green', 2, 'Green wax'), piece('black', 3, 'Black wax'), piece('bronze', 3, 'Bronze'),
-    piece('silver', 4, 'Silver'), piece('gold', 5, 'Gold'), piece('porphyry', 6, 'Porphyry')]),
+    piece('silver', 4, 'Silver'), piece('gold', 5, 'Gold'), piece('porphyry', 6, 'Porphyry'), piece('victor', PP_VICTOR, 'Victor’s gold')]),
   x: Object.freeze([piece('matte', 0, 'Matte'), piece('gloss', 4, 'Gloss'), piece('foil', 5, 'Gold foil'), piece('holo', 6, 'Holographic')])
 });
 /* a back's colours: [ground, pattern, gilt] */
@@ -282,7 +290,7 @@ export const PP_TONES = Object.freeze({ aubergine: ['#4a1d45', '#6b2a5e', '#d9b7
   porphyry: ['#5b1f52', '#7a2d6e', '#f0c6e6'], imperial: ['#2a0a28', '#4a1d45', '#f6d365'] });
 /* a seal's colours: [wax, letters] */
 export const PP_SEAL_TONES = Object.freeze({ red: ['#9b1c1c', '#f8e7da'], blue: ['#1e3a8a', '#dbe5ff'], green: ['#166534', '#dcfce7'], black: ['#1f2937', '#e5e7eb'],
-  bronze: ['#8f5524', '#fde6c8'], silver: ['#9ca3af', '#1f2937'], gold: ['#b8860b', '#fff4cc'], porphyry: ['#6b2a5e', '#f6d365'] });
+  bronze: ['#8f5524', '#fde6c8'], silver: ['#9ca3af', '#1f2937'], gold: ['#b8860b', '#fff4cc'], porphyry: ['#6b2a5e', '#f6d365'], victor: ['#c9a227', '#4a1442'] });
 const PIECES = Object.fromEntries(Object.keys(PP_STUDIO).map(k => [k, Object.fromEntries(PP_STUDIO[k].map(p => [p.id, p]))]));
 export const PP_CD0 = Object.freeze(Object.fromEntries(Object.keys(PP_STUDIO).map(k => [k, PP_STUDIO[k][0].id])));
 /* a design as it is kept: known pieces other than the classic ones, or null */
@@ -315,6 +323,52 @@ export function ppCdCheck(o, top) {
 /* the pieces a group unlocks, and how many a nation has unlocked */
 export const ppUnlocksAt = g => Object.keys(PP_STUDIO).flatMap(k => PP_STUDIO[k].filter(p => p.g === g && g > 0).map(p => ({ k, ...p })));
 export const ppUnlocked = top => Object.keys(PP_STUDIO).reduce((n, k) => n + PP_STUDIO[k].filter(p => p.g > 0 && p.g <= Math.floor(+top || 0)).length, 0);
+/* a nation's studio level, what its pieces are checked against: the highest group it has reached (top), or PP_VICTOR
+   once it reached Porphyry in Season I (c1) */
+export const ppStudioLv = R => R && Math.floor(+R.c1 || 0) >= PP_TOP ? PP_VICTOR : Math.max(0, Math.min(PP_TOP, Math.floor(+(R && R.top) || 0)));
+
+/* ───────── The Season I crates (docs/par-pari.md › The Season I crates) ─────────
+   For Season I only, for now: every group a nation stands in during a match of Season I, from Parchment up, opens its
+   crate of Colosseum pieces for Customise, and every crate below it with it (a nation the season placed in Vellum, or
+   one that skips a group, misses none). c1 on the ladder record is that highest group (ppSettle), kept for good.
+   Porphyry's crate is the Victor's: its pieces, and with c1 at Porphyry the Victor's pieces in the Card Studio and the
+   laurel beside the nation's name. The game draws the pieces (game/parts/js/2026-12-21-colosseum.js, which keeps the
+   same ids) and keeps the crates opened in the nation's record (n.ppc: bit g - 1 for the crate of group g). The ids are
+   here too, so the save keeps a crate and its pieces to the nations whose ladder record has earned it (ppCrateKeep). */
+export const PP_CRATE_SEASON = 1;
+const crate = (g, n, x, ids) => Object.freeze({ g, n, x, ids: Object.freeze(ids) });
+export const PP_CRATES = Object.freeze([
+  crate(1, 'The Tessera', 'the ticket in', ['t-spectator', 'ps-tessera', 'lp-i-libellus', 'a-sand']),
+  crate(2, 'The Procession', 'the parade before the games', ['s-ludi', 'ls-s-laurel', 'lm-lion', 'lg-s-ave']),
+  crate(3, 'The Gladiators', 'the fighters and their arms', ['sh-parmula', 'c-murmillo', 'e-murmillo', 'p-retiarius', 'tb-podium']),
+  crate(4, 'The Arena', 'the sand, the walls and the arcades', ['te-sand', 'f-arcade', 'p-arcades', 'hx-travertine', 'in-ludi']),
+  crate(5, 'The Emperor’s Games', 'the awning, the box and the gold', ['fp-velarium', 'cd-colosseum', 'cn-arcade', 'cm-aureus', 'lp-i-marmor', 't-favourite']),
+  crate(6, 'The Victor', 'the palm, the laurel and the Colosseum itself', ['pn-colosseum', 'c-palm', 'e-palm', 'a-laurel', 'hx-porphyry', 't-victor'])]);
+export const PP_CRATE_ALL = (1 << PP_CRATES.length) - 1;
+export const PP_CRATE_IDS = Object.freeze(PP_CRATES.flatMap(c => c.ids));
+/* the crates a ladder record has earned, as bits (c1 3: the crates of Parchment, Vellum and Bronze) */
+export const ppCrateBits = c1 => (1 << Math.max(0, Math.min(PP_TOP, Math.floor(+c1 || 0)))) - 1;
+/* the pieces of the crates opened (bits) */
+export const ppCrateIds = bits => PP_CRATES.filter(c => (Math.floor(+bits || 0) >> (c.g - 1)) & 1).flatMap(c => c.ids);
+/* Does a save need the ladder record read? Only when it opens a crate, or holds a crate piece, the saved record did not */
+export function ppCrateNew(n, before) {
+  const b = Math.floor(+(n && n.ppc) || 0) & PP_CRATE_ALL, b0 = Math.floor(+(before && before.ppc) || 0) & PP_CRATE_ALL;
+  if (b & ~b0) return true;
+  const u = n && n.cz && Array.isArray(n.cz.u) ? n.cz.u : [], u0 = new Set(before && before.cz && Array.isArray(before.cz.u) ? before.cz.u : []);
+  return u.some(id => PP_CRATE_IDS.includes(id) && !u0.has(id));
+}
+/* the save: n (changed in place) keeps the crates opened, and the crate pieces it holds, only as far as c1 (its ladder
+   record's) has earned them, and only pieces of crates it has opened. Returns the crates kept, as bits */
+export function ppCrateKeep(n, c1) {
+  if (!n || typeof n !== 'object') return 0;
+  const bits = Math.floor(+n.ppc || 0) & ppCrateBits(c1);
+  if (bits) n.ppc = bits; else delete n.ppc;
+  if (n.cz && typeof n.cz === 'object' && Array.isArray(n.cz.u)) {
+    const ok = new Set(ppCrateIds(bits));
+    n.cz.u = n.cz.u.filter(id => !PP_CRATE_IDS.includes(id) || ok.has(id));
+  }
+  return bits;
+}
 /* a nation's initials for its emblem: the first letter or number of its first and last words */
 export function ppInitials(name) {
   const w = String(name || '').normalize('NFC').split(/\s+/).map(x => (x.match(/[\p{L}\p{N}]/u) || [''])[0]).filter(Boolean);
@@ -341,6 +395,18 @@ function ppPattern(b, L, G) {
   if (b === 'laurel') {
     for (let y = 14; y <= 70; y += 7) for (const [x, a] of [[11, -35], [49, 35]]) d += `<ellipse cx="${x}" cy="${y}" rx="3.4" ry="1.4" transform="rotate(${a} ${x} ${y})"/><ellipse cx="${x + (a < 0 ? 3 : -3)}" cy="${y + 3}" rx="3.4" ry="1.4" transform="rotate(${-a} ${x + (a < 0 ? 3 : -3)} ${y + 3})"/>`;
     return `<g fill="${G}" opacity=".75">${d}</g><path d="M12.5 10v66M47.5 10v66" stroke="${G}" stroke-width=".7" opacity=".6"/>`;
+  }
+  if (b === 'arena') {
+    /* the Colosseum's outer wall from top to foot: the attic with its small windows, then three storeys of arches, each
+       arch dark (the shade inside) with a lit keystone, the cornices in gilt between the storeys */
+    let a = '', k = '', w = '', c = '';
+    for (let x = 3.75; x < 60; x += 7.5) w += `M${r1(x - 1.1)} 11.5h2.2v4.4h-2.2z`;
+    for (let t = 1; t < 4; t++) {
+      const y0 = 4 + t * 19.5, foot = y0 + 18.5, top = y0 + 7.4;
+      for (let i = 0; i < 8; i++) { const x = i * 7.5 + 1.7; a += `M${r1(x)} ${r1(foot)}V${r1(top)}a2.05 2.05 0 0 1 4.1 0V${r1(foot)}z`; k += `M${r1(x + 1.55)} ${r1(top - 2.6)}h1l-.15 1.1h-.7z`; }
+    }
+    for (let t = 0; t < 5; t++) c += `M0 ${r1(4 + t * 19.5)}h60`;
+    return `<path d="${w}" fill="${L}"/><path d="${a}" fill="${L}"/><path d="${a}" fill="#000" opacity=".18"/><path d="${k}" fill="${G}" opacity=".7"/><path d="${c}" stroke="${G}" stroke-width=".9" opacity=".8"/>`;
   }
   if (b === 'sunburst') { for (let i = 0; i < 24; i += 2) { const a = i * Math.PI / 12, z = (i + 1) * Math.PI / 12; d += `M30 42L${r1(30 + 70 * Math.cos(a))} ${r1(42 + 70 * Math.sin(a))}L${r1(30 + 70 * Math.cos(z))} ${r1(42 + 70 * Math.sin(z))}z`; } return `<path d="${d}" fill="${L}"/>`; }
   if (b === 'mosaic') {
@@ -375,19 +441,36 @@ function ppEmblem(e, G, B, ini) {
     }
     return `<g fill="${G}">${d}</g>`;
   }
+  if (e === 'palm') {
+    let d = '';
+    for (let i = 0; i < 8; i++) {
+      const y = r1(50.5 - i * 2.4), x = r1(30.1 + i * .22), L0 = 4.6 - i * .42, a = 34 + i * 3;
+      d += `<ellipse cx="${r1(x - L0 * .55)}" cy="${r1(y - 1)}" rx="${r1(L0)}" ry=".95" transform="rotate(${a} ${r1(x - L0 * .55)} ${r1(y - 1)})"/><ellipse cx="${r1(x + L0 * .55)}" cy="${r1(y - 1)}" rx="${r1(L0)}" ry=".95" transform="rotate(${-a} ${r1(x + L0 * .55)} ${r1(y - 1)})"/>`;
+    }
+    return `<path d="M29.4 54C29.8 47 30.4 40.4 32.2 32" stroke="${G}" stroke-width="1.1" fill="none" stroke-linecap="round"/><g fill="${G}">${d}</g>`;
+  }
   if (e === 'sol') { let d = ''; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, b1 = a - .16, b2 = a + .16; d += `M${r1(30 + 5.6 * Math.cos(b1))} ${r1(42 + 5.6 * Math.sin(b1))}L${r1(30 + 9.6 * Math.cos(a))} ${r1(42 + 9.6 * Math.sin(a))}L${r1(30 + 5.6 * Math.cos(b2))} ${r1(42 + 5.6 * Math.sin(b2))}z`; } return `<path d="${d}" fill="${G}"/><circle cx="30" cy="42" r="4.6" fill="${G}"/>`; }
   return text('PP', 12);
 }
 /* the back of a nation's card (cd: its design as ppCd gives it; ini: its name, for the initials) */
 export function ppBackSvg(cd, ini) {
-  const c = ppCd(cd, PP_TOP), [B, L, G] = PP_TONES[c.t] || PP_TONES.aubergine;
+  const c = ppCd(cd, PP_VICTOR), [B, L, G] = PP_TONES[c.t] || PP_TONES.aubergine;
   return `<svg viewBox="0 0 60 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="60" height="84" fill="${B}"/>${ppPattern(c.b, L, G)}`
     + `<rect x="5" y="5" width="50" height="74" rx="4" fill="none" stroke="${G}" stroke-width="1.2"/><circle cx="30" cy="42" r="13" fill="${B}" stroke="${G}" stroke-width="1.4"/>${ppEmblem(c.e, G, B, ini)}</svg>`;
 }
 /* the wax seal stamped on a card won (s: the seal's piece) */
 export function ppSealSvg(s, size) {
   const [W, T] = PP_SEAL_TONES[s] || PP_SEAL_TONES.red, z = Math.max(10, Math.min(60, Math.floor(+size || 30)));
-  return `<svg viewBox="0 0 40 40" width="${z}" height="${z}"><path d="M20 2.5l3.2 3 4.3-.9 1.6 4.1 4.2 1.4-.4 4.4 3.3 2.9-2.2 3.8 1.6 4.1-3.7 2.4-.3 4.4-4.4.3-2.4 3.7-4.1-1.6L20 37.5l-3-3.3-4.3.9-1.6-4.1-4.2-1.4.4-4.4L4 22.3l2.2-3.8-1.6-4.1 3.7-2.4.3-4.4 4.4-.3 2.4-3.7 4.1 1.6z" fill="${W}"/><circle cx="20" cy="20" r="10.5" fill="none" stroke="${T}" stroke-width="1.3" opacity=".75"/><text x="20" y="24.3" text-anchor="middle" font-family="Georgia,serif" font-size="11.5" font-weight="700" fill="${T}">PP</text></svg>`;
+  let ring = `<circle cx="20" cy="20" r="10.5" fill="none" stroke="${T}" stroke-width="1.3" opacity=".75"/>`;
+  if (s === 'victor') {
+    ring = '';
+    for (let i = 0; i < 9; i++) {
+      const th = (118 + i * 17) * Math.PI / 180, x = r1(20 + 10.6 * Math.cos(th)), y = r1(20 + 10.6 * Math.sin(th)), a = r1(118 + i * 17 + 70);
+      ring += `<ellipse cx="${x}" cy="${y}" rx="2.3" ry="1" transform="rotate(${a} ${x} ${y})"/><ellipse cx="${r1(40 - x)}" cy="${y}" rx="2.3" ry="1" transform="rotate(${-a} ${r1(40 - x)} ${y})"/>`;
+    }
+    ring = `<g fill="${T}" opacity=".85">${ring}</g>`;
+  }
+  return `<svg viewBox="0 0 40 40" width="${z}" height="${z}"><path d="M20 2.5l3.2 3 4.3-.9 1.6 4.1 4.2 1.4-.4 4.4 3.3 2.9-2.2 3.8 1.6 4.1-3.7 2.4-.3 4.4-4.4.3-2.4 3.7-4.1-1.6L20 37.5l-3-3.3-4.3.9-1.6-4.1-4.2-1.4.4-4.4L4 22.3l2.2-3.8-1.6-4.1 3.7-2.4.3-4.4 4.4-.3 2.4-3.7 4.1 1.6z" fill="${W}"/>${ring}<text x="20" y="24.3" text-anchor="middle" font-family="Georgia,serif" font-size="11.5" font-weight="700" fill="${T}">PP</text></svg>`;
 }
 
 /* ── the tutorial: three practice games against Ludus Magnus, a computer nation that only teaches ──

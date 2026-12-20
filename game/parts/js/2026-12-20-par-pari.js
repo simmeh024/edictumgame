@@ -16,7 +16,7 @@ LZ_API.ppcore=()=>({});
 LZ_API.parpari=()=>({S,PRP,REG,UI_D,lang:()=>uiLang(),esc,ordinal,regName,rel,fmtDate,
   render:(...a)=>render(...a),toast:(...a)=>toast(...a),cbCall:(...a)=>cbCall(...a),alErrText,lzMod,
   nations:()=>allNations(),findNation:(...a)=>findNation(...a),obs:()=>!!OBS,
-  flagOf:(f,nm)=>flagSVG(f,'Flag of '+nm),flagOfKey:(...a)=>prpFlagKey(...a)});
+  flagOf:(f,nm)=>flagSVG(f,'Flag of '+nm),flagOfKey:(...a)=>prpFlagKey(...a),ppc:typeof ppcLend==='function'?ppcLend():null});
 /* a nation's flag by its chatFlags key, the way the chat draws them (fetched once, then drawn again: rgcFkHeard below) */
 function prpFlagKey(fk,nm){const fl=fk?rgcFl({fk}):'';return fl?rgwFlag(fl,nm):'';}
 EXT_PAGES.push('parpari');NAV_LABELS.parpari='Par Pari';

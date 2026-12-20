@@ -184,7 +184,9 @@ nation wins, and the **finish** (a sheen over back and face). The first piece of
 (`PP_CD0`: the aubergine classic back with PP, plain frame, red wax, matte).
 
 Pieces are unlocked by `top`, the **highest group the nation has ever reached**. A promotion raises it; losses and the
-placement at a new season never lower it, so a Gold nation placed in Vellum keeps what Gold unlocked.
+placement at a new season never lower it, so a Gold nation placed in Vellum keeps what Gold unlocked. The studio's
+level is `ppStudioLv(record)`: `top`, or `PP_VICTOR` (7, one above Porphyry) for a Season I Victor, whose four pieces
+nobody else can keep (`ppDesign` refuses them, and `ppCd` draws anyone else's as the classic piece).
 
 | Group | Pieces | In all | What |
 | --- | --- | --- | --- |
@@ -193,6 +195,7 @@ placement at a new season never lower it, so a Gold nation placed in Vellum keep
 | Marble | 9 | 34 | backs Marble veins, Laurel; colours Marble, Onyx; emblems Column, Scales; frame Columns; Silver; finish **Gloss** |
 | Gold | 9 | 43 | backs Sunburst, Mosaic; colours Gold, Ivory and gold; emblems Crown, Wreath; frame Filigree; Gold seal; finish **Gold foil** (moving) |
 | Porphyry | 7 | 50 | back Imperial stone; colours Porphyry, Imperial; emblem Sol; frame Imperial; Porphyry seal; finish **Holographic** (moving) |
+| Season I Victor | 4 | 54 | back **The Colosseum**; emblem **Palm of victory**; frame **Victor’s laurel**; seal **Victor’s gold** (a wreath of laurel round the letters). Only for Porphyry reached in Season I (below) |
 
 Where it shows: on the nation's own hand (the back as the cards are dealt, the frame and finish on the faces), on the
 page before Par Pari opens, beside each nation's name in a match (a small back) with its seal on the cards it took, and
@@ -203,6 +206,42 @@ The back is an SVG drawn by `ppBackSvg(cd, name)` from the pieces' own numbers a
 player's in it is the initials (`ppInitials`: the first letter or number of the name's first and last words). The seal
 is `ppSealSvg(id, size)`. Both are in the rules, so the page, the chat and the server draw and check the same thing.
 After a match that raises `top` to Vellum or above, the result says how many pieces are new, with a way to the studio.
+
+## The Season I crates
+
+Season I only, for now (`PP_CRATE_SEASON`). Each group from **Parchment** up has a crate of pieces for Customise, on
+the theme of the Colosseum: 30 pieces in six crates (`PP_CRATES` in the rules; the game's copy, with the pieces' names
+and art, is `game/parts/js/2026-12-21-colosseum.js`, and `test/colosseum.test.mjs` keeps the two the same).
+
+| Crate | Group | Pieces |
+| --- | --- | --- |
+| I The Tessera | Parchment | epithet *the Spectator*; Tessera entry stamp (the bone token at the gate); Notice of the Games paper; Arena Sand colour |
+| II The Procession | Vellum | Let the Games Begin edict stamp; Laurel Seal (gold wax); Venatio Post (a lion); Ave sign-off ("Ave! Those about to govern salute you.") |
+| III The Gladiators | Bronze | Parmula shield; Murmillo Helmet (charge and flag emblem); Retiarius Net banner; Podium Wall border |
+| IV The Arena | Marble | Raked Sand territory; Travertine Arcade flag frame; Arcades banner; Travertine map colour; Bread and Games passport inscription |
+| V The Emperor’s Games | Gold | Velarium flag pattern; Flavian Amphitheatre nation card; Colosseum Arcades banknote; Aureus gold coin; Emperor’s Box paper; epithet *the Crowd’s Favourite* |
+| VI The Victor | Porphyry | the Colosseum on the map beside the capital; Palm of Victory (charge and emblem); Victor’s Laurel colour; Imperial Porphyry map colour; epithet *of the First Games* |
+
+**Earned:** `c1`, a field of the ladder record: the highest group the nation stood in during a match of Season I,
+before or after it (the placement counts once the nation has played there, attacking or defending). `ppSettle` raises
+it in Season I only; nothing lowers it, and later seasons keep it. A nation whose `c1` is a group may open that
+group's crate and every crate below it. A crate earned and not opened stays openable after Season I.
+
+**Opened:** on the Par Pari page, the **Season I crates** row (six crates: shut, ready with a glow, or open). A ready
+crate opens in a dialog: the lid lifts, the wax cracks, light and laurel leaves, then each piece with what it is for,
+and **Try them on in Customise**. After a match, a line says when a crate is waiting. The crate's bit is kept in the
+nation's record (`n.ppc`, six bits); the pieces are the nation's from then on (`UNLOCK_SOURCES`, src `ppcrate`), in
+Customise and Settings like any other, saying which crate gives them while locked.
+
+**Checked:** the save (`settleSave` in `functions/civic.js`) holds a crate bit or crate piece that the saved record did
+not have to the crates `c1` has earned (`ppCrateNew`, `ppCrateKeep`), reading `ppLadder/{uid}` only then.
+
+**The Victor** (Porphyry in Season I, `c1` 6): the sixth crate, the Victor's four pieces in the Card Studio, a laurel
+beside its name in every match and on the Par Pari chat's result lines (`v: 1` on the side, the server's word), and the
+Obsidian achievement **Victor of the First Games** (`odd-ppvictor`, secret, earned with the Victor's crate).
+
+The pieces are in game.js (the part is `@eager`), as every other piece is: the cleaners drop a piece they do not know,
+and the first save must know them. The crates' page and dialog are in the lazy Par Pari page.
 
 ## The tutorial
 
@@ -246,15 +285,16 @@ the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another dev
 
 | Path | Who reads | What |
 | --- | --- | --- |
-| `ppLadder/{uid}` | signed-in players | `{u, nm, rg, s, g, w, l, d, st, sh, hi, ss, ls, top, cd?, at, k, al, gu?, fk?, dd, dn, df, sn}` |
+| `ppLadder/{uid}` | signed-in players | `{u, nm, rg, s, g, w, l, d, st, sh, hi, ss, ls, top, c1?, cd?, at, k, al, gu?, fk?, dd, dn, df, sn}` |
 | `ppHand/{uid}` | server | the defence hand `{w, p: [i, j], t}` |
 | `ppMatch/{id}` | signed-in players | `{w, t, pl: [a, b], A: side, B: side, c: [card], sa, sb, win, npc?}` |
 | `rchat/pp/chat/{id}` | every saved nation | chat lines; results are `{a 'parpari', nm 'Par Pari', sys 'pp', m, ...}` |
 
-A side is `{u, nm, rg, fk?, s: Seals before, d: Seals change, g: group after, cd?: its design}`. A card is `{c: card id, by: 'a' | 'b' |
+A side is `{u, nm, rg, fk?, s: Seals before, d: Seals change, g: group after, cd?: its design, v?: 1 for a Season I Victor}`. A card is `{c: card id, by: 'a' | 'b' |
 'ab' | 'lot' | 'sd', va, vb, w: 'a' | 'b' | ''}`. `ppLadder` fields: `s` Seals, `g` group index (for matching), `w l d`
 wins, losses, draws, `st` the current run of wins, `sh` shield matches left, `hi` highest Seals this season, `ss` the
-season the record is in, `ls` how the last season played ended, `top` the highest group ever reached, `cd` the Card
+season the record is in, `ls` how the last season played ended, `top` the highest group ever reached, `c1` the highest
+group stood in during a match of Season I (the crates), `cd` the Card
 Studio design (only the pieces that differ from the classic look; none for the classic look), `at` the last match, `k` a random number for matching, `al` the alliance, `gu` 1 for a guest, `fk` the flag's key
 (chatFlags), `dd` the UTC day the counts are for, `dn` ranked matches played that day, `df` defences that day, `sn` when
 the matches were last seen.

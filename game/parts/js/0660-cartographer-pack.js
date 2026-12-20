@@ -304,6 +304,11 @@ function ctgLandSVG(n,o){
     let tr='',ol='';own.forEach(c=>{for(const [ax,ay,bx,by] of SP_TER)tr+=`M${q(c.x+ax*R)},${q(c.y+ay*R)}L${q(c.x+bx*R)},${q(c.y+by*R)}`;
       for(const [a,v] of SP_OLIVE)ol+=`M${q(c.x+a*R-R*.07)},${q(c.y+v*R)}a${q(R*.07)},${q(R*.07)} 0 1 0 ${q(R*.14)},0a${q(R*.07)},${q(R*.07)} 0 1 0 ${q(-R*.14)},0`;});
     f=`<path d="${ownD}" fill="#d9d08a" fill-opacity=".16"/>`+S2(tr,ctgMix(col,-0.5),Math.max(0.8*u,R*.09),' stroke-opacity=".3" stroke-linecap="round"')+S2(tr,'#8d7a46',Math.max(0.8*u,R*.09),' stroke-opacity=".75" stroke-linecap="round"')+`<path d="${ol}" fill="#5f7544" fill-opacity=".8"/>`;}
+  else if(te==='te-sand'){/* Par Pari's Raked Sand (2026-12-21-colosseum.js, which draws it on the map): the arena's sand, raked in three
+       arcs a hex, a trapdoor of the hypogeum in one hex of seven */
+    let rk='',td='';own.forEach((c,i)=>{for(const k of [-.4,0,.4])rk+=`M${q(c.x-.62*R)},${q(c.y+k*R)}Q${q(c.x)},${q(c.y+k*R-.2*R)} ${q(c.x+.62*R)},${q(c.y+k*R)}`;
+      if(i%7===3){const z=R*.26,x=c.x+R*.18,y=c.y-R*.18;td+=`M${q(x-z/2)},${q(y-z/2)}h${q(z)}v${q(z)}h${q(-z)}ZM${q(x-z/2)},${q(y)}h${q(z)}`;}});
+    f=`<path d="${ownD}" fill="#e3c27e" fill-opacity=".5"/>`+S2(rk,'#a8834a',Math.max(0.8*u,R*.05),' stroke-opacity=".55" stroke-linecap="round"')+(td?S2(td,'#5b4630',Math.max(0.7*u,R*.04),' stroke-opacity=".7"'):'');}
   if(f)b+=`<defs><clipPath id="${id}"><path d="${ownD}"/></clipPath></defs><g clip-path="url(#${id})">${f}</g>`;
   /* the line round it */
   const rnd=' stroke-linecap="round" stroke-linejoin="round"';
@@ -318,6 +323,9 @@ function ctgLandSVG(n,o){
   else if(tb==='tb-sparkler')b+=S2(edge,'var(--sheet)',4.6*u,rnd+' stroke-opacity=".8"')+S2(edge,'#7a5718',Math.max(R*.16,2.2*u),rnd)+S2(edge,'#f3d27a',Math.max(R*.08,1.1*u),rnd)
     +S2(edge,'#ffd45a',Math.max(R*.34,3.6*u),` stroke-linecap="round" stroke-opacity=".55" stroke-dasharray="0.01 ${q(R/3)}"`)+S2(edge,'#fffbe6',Math.max(R*.15,1.6*u),` stroke-linecap="round" stroke-dasharray="0.01 ${q(R/3)}"`)
     +['#ff3fa4','#3cc4c8'].map((cl,j)=>S2(edge,cl,Math.max(R*.1,1.2*u),` stroke-linecap="round" stroke-dasharray="0.01 ${q(R*2/3)}" stroke-dashoffset="${q(-R/6-j*R/3)}"`)).join('');
+  /* Par Pari's Podium Wall (2026-12-21-colosseum.js): the arena wall's marble face, its coping in the nation's colour, the net's posts */
+  else if(tb==='tb-podium')b+=S2(edge,'var(--sheet)',5.4*u,rnd+' stroke-opacity=".85"')+S2(edge,'#efe6d2',Math.max(R*.36,4*u),' stroke-linejoin="round"')+S2(edge,ctgMix(col,-0.35),Math.max(R*.1,1.1*u),rnd)
+    +S2(edge,'#5b4a3a',Math.max(R*.44,4.6*u),` stroke-dasharray="${q(Math.max(R*.05,.8*u))} ${q(Math.max(R*.26,3.6*u))}"`);
   else b+=S2(edge,col,1.4*u,rnd);
   /* the capital, at the middle of the player's own land */
   if(real&&o.cap!==0)b+=`<circle r="${q(2.6*u+1.2)}" fill="var(--ink)" stroke="var(--sheet)" stroke-width="${q(1.4*u)}"/>`;
