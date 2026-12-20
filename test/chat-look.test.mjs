@@ -155,7 +155,7 @@ test('the looks: own lines, plain names, channel colours, slim rows, folds and c
   assert.match(css, /\.rgc-l\.me:not\(\.rgc-sys\)\{[^}]*background:color-mix\(in srgb,var\(--rgc-c\) 7%,transparent\);box-shadow:inset -3px 0 0/, 'your own line: a tint and an edge');
   assert.match(css, /\.rgc-lh \.rgc-nm\.linkish,\.rgc-sx \.rgc-nm\.linkish\{text-decoration:none\}/, 'names ununderlined');
   assert.match(css, /\.rgc-nm\.linkish:hover,[^{]*\.rgc-nm\.linkish:focus-visible[^{]*\{text-decoration:underline/, 'underlined when pointed at or reached by keyboard');
-  for (const ch of ['world', 'fr', 'es', 'wac', 'amb', 'mentors', 'ally']) assert.match(css, new RegExp(`\\.rgc-dock\\[data-ch="${ch}"\\]\\{--rgc-c:`), ch + ' has its colour');
+  for (const ch of ['world', 'fr', 'es', 'pp', 'wac', 'amb', 'mentors', 'ally']) assert.match(css, new RegExp(`\\.rgc-dock\\[data-ch="${ch}"\\]\\{--rgc-c:`), ch + ' has its colour');
   assert.match(css, /\.rgc-dock #rgc-send,\.rgc-dock #rgc-asend\{border-color:var\(--rgc-c\);background:var\(--rgc-c\);color:var\(--rgc-ci\)\}/);
   assert.match(css, /\.rgc-dock \.rgc-tab\.on,\.rgc-dock \.rgc-catw\.on \.rgc-catc\{border-bottom-color:var\(--rgc-c\)\}/);
   assert.match(css, /\.rgc-cmp>\.rgc-sh,\.rgc-cmp>\.rgc-sw\{display:contents\}/, 'a slim row lays its parts out in one grid');

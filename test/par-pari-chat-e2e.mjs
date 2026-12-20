@@ -1,0 +1,100 @@
+// Par Pari chat (functions/regionchat.js, RC_PP; 20 Dec 2026, docs/par-pari.md › The Par Pari chat), on the emulators:
+// the chat of Par Pari for every player of every region. Its tab, Par Pari, shows for everyone right after World and goes
+// when a player turns it off in Settings › Chat (dmx.pp 0). A ranked match's result (written here as functions/parpari.js
+// writes it, docs/par-pari.md › The result line) is drawn as a card with both nations, their flags, regions and groups,
+// the score, the Seals, a laurel for a promotion, the cards in play and a link to the Par Pari page; players react to it
+// and answer it, and the answer quotes Par Pari. A line written in one region reaches a nation of another, and never the
+// world chat. The admin portal's Region chats lists it after the Spanish chat and marks a result.
+//   npm run test:par-pari-chat
+import { player, open, ready, found, register, until, check, finish, setClaims, text, restListAdmin, clearEmulators, sleep, nav, chatTab, OUT, FS_HOST, PROJECT } from './lib.mjs';
+await clearEmulators();
+const A = await player('admin'), B = await player('valoria'), F = await player('north');
+const uidA = await open(A); await found(A, 'Adminland');
+const uidB = await open(B); await found(B, 'Valoria');
+const uidF = await open(F); await F.evaluate(() => localStorage.setItem('statehood.region', 'frostmarch')); await F.reload(); await ready(F);
+await found(F, 'Svoboda');
+await register(A); await register(B); await register(F);
+await setClaims(uidA, { admin: true }); await A.reload(); await ready(A);
+const regB = await B.evaluate(() => G.S.nation.reg), regF = await F.evaluate(() => G.S.nation.reg);
+check('the two nations live in two regions', regF === 'frostmarch' && regB !== regF, regB + ' / ' + regF);
+
+const lines = async ch => (await restListAdmin('rchat/' + ch + '/chat')).map(d => ({ id: d.id, a: d.fields.a?.stringValue, x: d.fields.x?.stringValue, rg: d.fields.rg?.stringValue,
+  tm: d.fields.tm?.booleanValue, rv: d.fields.rv?.mapValue?.fields || {}, r: d.fields.r?.mapValue?.fields || null }));
+const openChat = async p => { if (!(await p.$('#rgc-dock:not([hidden])'))) await p.click('.rgc-btn'); await p.waitForSelector('#rgc-dock:not([hidden])'); };
+const closeChat = async p => { await p.evaluate(() => { const b = document.querySelector('#rgc-dock:not([hidden]) [data-rgc="close"]'); if (b) b.click(); }); await sleep(200); };
+const tabs = p => p.evaluate(() => G.CHAT().flat);
+const tabsNow = async p => { await openChat(p); const t = await tabs(p); await closeChat(p); return t; };
+const shown = p => p.$$eval('#rgc-list .rgc-l:not(.pend) .rgc-x', l => l.map(x => x.textContent));
+const chat = p => p.evaluate(() => { const c = G.CHAT(); return { ppOn: c.ppOn, pp: c.pp, ppNamed: c.ppNamed, count: c.count, tab: c.tab, news: c.news }; });
+/* a document written past the rules, as the server writes it (the Firestore emulator takes "Bearer owner" as an admin) */
+const val = v => v === null ? { nullValue: null } : typeof v === 'boolean' ? { booleanValue: v } : Number.isInteger(v) ? { integerValue: String(v) } : typeof v === 'number' ? { doubleValue: v }
+  : v instanceof Date ? { timestampValue: v.toISOString() } : Array.isArray(v) ? { arrayValue: { values: v.map(val) } } : typeof v === 'object' ? { mapValue: { fields: fieldsOf(v) } } : { stringValue: String(v) };
+const fieldsOf = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, val(v)]));
+const put = (path, o) => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: fieldsOf(o) }) }).then(r => r.status);
+
+/* ── 1. the tab: on for everyone, its own category before Happenings, in porphyry ── */
+check('a nation has the Par Pari tab of its own, before Happenings, with nothing chosen', await until(async () => JSON.stringify(await tabsNow(B)) === JSON.stringify(['region', 'world', 'pp', 'haps'])), JSON.stringify(await tabsNow(B)));
+check('so does a nation of another region', await until(async () => (await tabsNow(F)).includes('pp')));
+check('nothing was written for it', await B.evaluate(() => G.S.nation.dmx?.pp === undefined));
+await openChat(B);
+await chatTab(B, 'pp');
+check('the channel is its own tab, Par Pari, with its header and intro, and World stays a plain tab', await until(async () => /Par Pari/.test(await text(B, '#rgc-tab-pp')) && !!(await B.$('#rgc-tab-world')) && (await text(B, '.rgc-ht .eyebrow')) === 'Par Pari chat'
+  && /ranked match lands here/.test(await text(B, '.rgc-intro')) && /Be kind/.test(await text(B, '.rgc-intro'))), await text(B, '#rgc-dock'));
+check('an empty Par Pari chat says so and offers first lines of its own', await until(async () => /No matches yet/.test(await text(B, '#rgc-list')) && /Good luck this week/.test(await text(B, '#rgc-list .rgc-chips'))), await text(B, '#rgc-list'));
+const dock = await B.evaluate(() => { const d = document.getElementById('rgc-dock'); return { ch: d.dataset.ch, c: getComputedStyle(d).getPropertyValue('--rgc-c').trim().toLowerCase() }; });
+check('the drawer wears porphyry (light or dark)', dock.ch === 'pp' && ['#6a2c8e', '#c9a3f0'].includes(dock.c), JSON.stringify(dock));
+check('the box asks for a line to the Par Pari chat', await B.getAttribute('#rgc-x', 'placeholder') === 'Write to the Par Pari chat…');
+
+/* ── 2. a ranked match's result, drawn as a card ── */
+const MID = 'A1b2C3d4E5f6G7h8I9J0', RID = ('pp' + MID).slice(0, 20), now = Date.now();
+const st = await put('rchat/pp/chat/' + RID, { a: 'parpari', nm: 'Par Pari', x: `Valoria (${regB}) beat Svoboda (Frostmarch) 3–2 in Par Pari.`, t: now, exp: new Date(now + 86400000), st: 'admin', tm: true, sys: 'pp',
+  m: MID, w: 0, A: { u: uidB, nm: 'Valoria', rg: regB, g: 1, gn: 'Parchment I', d: 24, up: 1 }, B: { u: uidF, nm: 'Svoboda', rg: 'frostmarch', g: 0, gn: 'Paper III', d: -18 },
+  c: [{ c: 'wealth+', w: 'a' }, { c: 'civil-', w: 'b' }, { c: 'pol+', w: 'a' }, { c: 'health+', w: '' }, { c: 'edu+', w: 'a' }], sc: [3, 2], win: 'a' });
+check('the result line is in the Par Pari chat', st === 200, String(st));
+const card = `#rgc-list .ppc-res[data-id="${RID}"]`;
+check('it shows as a card: both nations, their groups and Seals, the score, and the winner', await until(async () => { const t = await text(B, card);
+  return /Valoria/.test(t) && /Svoboda/.test(t) && /Parchment I/.test(t) && /Paper III/.test(t) && /\+24/.test(t) && /−18/.test(t) && /Frostmarch/.test(t); }, 15000), await text(B, card));
+check('the score reads 3–2 and Valoria is marked the winner', (await text(B, card + ' .ppc-sc')) === '3–2' && !!(await B.$(card + ' .ppc-side-a.win')) && !!(await B.$(card + ' .ppc-side-b.lost')));
+check('a laurel for the promotion', /moves up to Parchment I/.test(await text(B, card + ' .ppc-up')) && !!(await B.$(card + ' .ppc-laurel')));
+check('once the rules are in, the five cards in play, coloured by who took them', await until(async () => (await B.$$(card + ' .ppc-chip')).length === 5 && (await B.$$(card + ' .ppc-chip.ppc-w-a')).length === 3
+  && (await B.$$(card + ' .ppc-chip.ppc-w-b')).length === 1, 15000), String((await B.$$(card + ' .ppc-chip')).length));
+check('it is the reader’s own result', !!(await B.$(card + '.me')));
+await B.screenshot({ path: OUT + '/par-pari-chat-card.png' });
+
+/* ── 3. a reaction and an answer, from another region ── */
+await openChat(F); await chatTab(F, 'pp');
+check('the result reaches the Frostmarch', await until(async () => !!(await F.$(card)), 15000));
+await F.click(`.rgc-more[data-id="${RID}"]`); await F.click(`${card} [data-rgc="react"][data-k="hear"]`);
+check('a reaction to it is kept by the server', await until(async () => (await lines('pp')).find(l => l.id === RID)?.rv?.[uidF]?.stringValue === 'hear', 15000));
+await F.click(`.rgc-more[data-id="${RID}"]`); await F.click(`${card} [data-rgc="reply"]`);
+check('answering it names Par Pari above the box', await until(async () => /Answering Par Pari/.test(await text(F, '#rgc-rebar'))), await text(F, '#rgc-rebar'));
+await F.fill('#rgc-x', 'Well played, Valoria!'); await F.press('#rgc-x', 'Enter');
+const ans = await until(async () => (await lines('pp')).find(l => /Well played/.test(l.x || '')), 15000);
+check('the answer reaches the Par Pari chat from the Frostmarch, quoting Par Pari', !!ans && ans.rg === 'frostmarch' && ans.r?.nm?.stringValue === 'Par Pari' && ans.r?.pp?.booleanValue === true && !ans.r?.tm, JSON.stringify(ans));
+check('and it is not in the world chat', !(await lines('world')).some(l => /Well played/.test(l.x || '')));
+check('Valoria reads it, with the quote', await until(async () => (await shown(B)).includes('Well played, Valoria!'), 15000));
+await closeChat(F);
+
+/* ── 4. the way to the Par Pari page ── */
+await B.click(`${card} [data-act="go"][data-v="parpari"]`);
+check('Open Par Pari opens its page', await until(() => B.evaluate(() => [...document.querySelectorAll('h1')].some(h => /Par Pari/.test(h.textContent))), 15000), await text(B, 'h1'));
+await closeChat(B);
+
+/* ── 5. a player turns it off, and on again ── */
+await nav(F, 'settings'); await F.click('#sg-tab-chat');
+check('Settings › Chat has a Par Pari chat card, on with nothing chosen', await until(async () => !!(await F.$('#set-chat-pp')) && await F.isChecked('#set-chat-pp [data-rgc="set-pp"]')));
+await F.uncheck('#set-chat-pp [data-rgc="set-pp"]');
+check('turned off, it is kept with the nation (dmx.pp 0), and the tab goes', await until(async () => await F.evaluate(() => G.S.nation.dmx?.pp === 0) && !(await tabsNow(F)).includes('pp')));
+check('and the chat no longer listens to it', await until(async () => !(await chat(F)).ppOn));
+await F.check('#set-chat-pp [data-rgc="set-pp"]');
+check('turned on, the choice is gone and the tab is back', await until(async () => await F.evaluate(() => G.S.nation.dmx?.pp === undefined) && (await tabsNow(F)).includes('pp')));
+
+/* ── 6. staff read it in the admin portal ── */
+await A.click('.side-who .adm-pill'); await A.click('.adm-nav [data-v="admin-chat"]');
+check('Region chats lists the Par Pari chat after the Spanish chat', await until(async () => JSON.stringify((await A.$$eval('#acx-regs .acx-reg', l => l.map(b => b.dataset.v))).slice(0, 4)) === '["world","fr","es","pp"]'
+  && /Ranked matches/.test(await text(A, '#acx-regs [data-v="pp"]')), 15000), JSON.stringify(await A.$$eval('#acx-regs .acx-reg', l => l.map(b => b.dataset.v))));
+await A.click('#acx-regs [data-v="pp"]');
+check('chosen, it shows the result marked as one, and the answer', await until(async () => /System · Par Pari result/.test(await text(A, '#acx-log')) && /Well played/.test(await text(A, '#acx-log')), 15000), await text(A, '#acx-log'));
+await A.click('.adm-return'); await ready(A);
+
+await finish();

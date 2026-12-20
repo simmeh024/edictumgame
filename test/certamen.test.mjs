@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { CT, CT_KEYS, CT_ANON, CT_ANN, ctAnnId, ctAnnText, CT_ROOMS, ctOffice, ctHas, CT_OFC_ACH, CT_SUS, ctOk, ctEd, ctTimes, ctClock, ctPhase, roman, ctSeasonOrder, ctSeasonOk, ctPlanFill, ctWhere, ctPlanCheck, ctSnap, ctMask, ctOpt, ctAllow, ctBallot, ctRank, ctPrize, ctSuspect } from '../functions/certamen-core.js';
+import { CT, CT_KEYS, CT_ANON, CT_ANN, ctAnnId, ctAnnText, CT_ROOMS, ctOffice, ctHas, CT_OFC_ACH, CT_SUS, ctOk, ctEd, ctTimes, ctClock, ctPhase, roman, ctSeasonOrder, ctSeasonOk, ctPlanFill, ctWhere, ctPlanCheck, ctSnap, ctShop, ctMask, ctOpt, ctAllow, ctBallot, ctRank, ctPrize, ctSuspect } from '../functions/certamen-core.js';
 import { entitlement } from '../functions/shop-core.js';
 import { gameSource } from '../game/source.mjs';
 
@@ -124,6 +124,25 @@ test('an entry keeps only the parts that draw its design, and voters see it unde
   assert.equal(ctOpt('vexillum', 'x'), null);
 });
 
+/* 20 Dec 2026: the dragons on a coat of arms were missing from a Scutum entry. The record's cz.u cannot vouch for a Shop
+   piece, so the copy carries those the shop's own list (finery/{uid} c) confirms, and the game shows only those */
+test('an entry carries the Shop pieces the shop vouches for, and no others', () => {
+  const n = { name: 'Svoboda', seed: 's', motto: 'Hic sunt dracones', cz: { a: { s: 'heater', c: 'c-dragon', su: 'dragon' }, u: ['c-dragon', 'e-kraken', 'c-earned', 'e-tulip'] } };
+  const o = JSON.parse(ctSnap('scutum', n, null, ['c-dragon', 'e-kraken', 'e-aquila']));
+  assert.deepEqual(o._sh, ['c-dragon', 'e-kraken'], 'held by the shop’s word and listed in the record');
+  assert.deepEqual(o.cz, n.cz, 'the record itself is copied as it was');
+  assert.deepEqual(JSON.parse(ctSnap('scutum', n, null, []))._sh, [], 'no Shop pieces held: an empty list, so the game trusts nothing else');
+  assert.ok(!('_sh' in JSON.parse(ctSnap('scutum', n))), 'no list given: none in the copy');
+  assert.ok(!('_sh' in JSON.parse(ctSnap('vexillum', { flag: { p: 'tri-v' } }, null, ['c-dragon']))), 'nothing of cz in the copy, no list');
+  for (const cat of ['sedes', 'moneta', 'persona', 'diploma'])
+    assert.deepEqual(JSON.parse(ctSnap(cat, { ...n, ofc: { r: 'forum' } }, ctOpt(cat), ['c-dragon']))._sh, ['c-dragon'], cat + ' draws the arms too');
+  assert.deepEqual(JSON.parse(ctMask(ctSnap('scutum', n, null, ['c-dragon'])))._sh, ['c-dragon'], 'the gallery’s copy keeps the list');
+  const huge = JSON.parse(ctSnap('scutum', { ...n, cz: { ...n.cz, w: 'x'.repeat(CT.SNAP_MAX) } }, null, ['c-dragon']));
+  assert.deepEqual(huge._sh, ['c-dragon'], 'a wardrobe cut for size keeps the list'); assert.ok(!('w' in huge.cz));
+  assert.deepEqual(ctShop({ u: ['b', 'a', 'a', 7, null] }, ['a', 'b', 7]), ['a', 'b'], 'sorted, once each, text only');
+  assert.deepEqual(ctShop(null, ['a']), []); assert.deepEqual(ctShop({ u: 'a' }, ['a']), []); assert.deepEqual(ctShop({ u: ['a'] }, null), []);
+});
+
 test('a ballot is up to three different entries, never one’s own; the most votes win and equal votes share a place', () => {
   assert.equal(ctAllow(10, true), 3); assert.equal(ctAllow(3, true), 2); assert.equal(ctAllow(1, true), 0); assert.equal(ctAllow(2, false), 2); assert.equal(ctAllow(0, false), 0);
   assert.deepEqual(ctBallot([id(1), id(2)], 3, id(9)), [id(1), id(2)]);
@@ -235,6 +254,18 @@ test('the game’s page repeats the server’s calendar, numbers and copies', ()
     assert.ok(X.ctSame(mine, theirs), cat + ': ' + mine + ' vs ' + theirs);
     assert.ok(X.ctSame(X.ctMaskLocal(mine), ctMask(theirs)), cat + ' masked');
   }
+  /* the Shop pieces: the preview vouches with the player's own shop (ctShLocal) as the server does with finery/, and an
+     entry is the same design whatever the list says */
+  const FIN = ['c-dragon', 'e-kraken'], nz = { ...n, cz: { a: { c: 'c-dragon' }, u: ['e-kraken', 'c-dragon', 'c-earned'] } };
+  ctx.ctShLocal = c => [...new Set((c && Array.isArray(c.u) ? c.u : []).filter(id => FIN.includes(id)))].sort();
+  for (const cat of CT.CATS) {
+    const o = ctOpt(cat), mine = X.ctSnapLocal(cat, nz, o), theirs = ctSnap(cat, nz, o, FIN);
+    assert.deepEqual(JSON.parse(mine)._sh, JSON.parse(theirs)._sh, cat + ' Shop pieces: ' + mine + ' vs ' + theirs);
+    assert.ok(X.ctSame(mine, theirs), cat + ' with Shop pieces');
+  }
+  assert.ok(X.ctSame(JSON.stringify({ cz: { u: ['c-dragon'] }, _sh: ['c-dragon'] }), JSON.stringify({ cz: { u: ['c-dragon'] } })), 'the list is not the design');
+  assert.ok(!X.ctSame(JSON.stringify({ cz: { u: ['c-dragon'] }, _sh: [] }), JSON.stringify({ cz: { u: [] } })), 'the design still counts');
+  delete ctx.ctShLocal;
   const bare = { ...n }; delete bare.ofc;
   for (const [nn, o] of [[{ ...n, cto: room }, 'ct'], [{ ...n, cto: room }, 'own'], [{ ...bare, cto: room }, 'own'], [bare, 'ct']]) {
     const mine = X.ctSnapLocal('sedes', nn, o), theirs = ctSnap('sedes', nn, o);

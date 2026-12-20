@@ -68,6 +68,12 @@ import { almCardIn } from './almanac-core.js';
    The Spanish chat (RC_ES, rchat/es/chat/{id}; 2026-12-19) is the same again for the nations that play in Spanish: its
    own tab when the interface is in Spanish or the player turned it on in Settings › Chat (dmx.rs), paced on its own
    (rcPace s, sh), read by staff whatever their language.
+   The Par Pari chat (RC_PP, rchat/pp/chat/{id}; 2026-12-20, docs/par-pari.md) is the chat of Par Pari, the ranked
+   head-to-head of every region: the same lines, marks and ops as the world chat, on its own tab (Par Pari) for every
+   player unless they turned it off in Settings › Chat (dmx.pp 0), paced on its own (rcPace pp, pph; p is the hour's
+   lines). The server writes every ranked match there as a line of its own (functions/parpari.js: a 'parpari', sys
+   'pp', tm), which players answer and react to like any line; an answer quotes it as Par Pari. No Colloquium
+   proclamation goes there, so it stays on Par Pari.
    The ambassadors' chat (RC_AMB, rchat/amb/chat/{id}; 2026-11-23) is a third, closed one: only Edictum Ambassadors
    (claim amb) and staff (admin or mod) write in it, react in it or read it (firestore.rules: staff, or a player with an
    ambassadors/{uid} record), so they can talk over help questions and players to look after away from the players. Its
@@ -95,8 +101,8 @@ import { almCardIn } from './almanac-core.js';
 /* RC_RANKS bounds the rank index a game may send with a line, a rank card or a nation card: a sanity bound, not the
    ladder's length, and well clear of it (the ladder was 72 ranks on 14 November 2026 and 103 on the 25th, so the top
    index is 102). A card above the bound is refused outright, so this must stay ahead of every ladder the game ships. */
-export const RC_WORLD = 'world', RC_FR = 'fr', RC_ES = 'es', RC_AMB = 'amb', RC_WAC = 'wac', RC_MENTORS = 'mentors', RC_SHARED = [RC_WORLD, RC_FR, RC_ES, RC_AMB, RC_WAC, RC_MENTORS], RC_WORLD_GAP = 4000, RC_RANKS = 299;
-/* a chat that is no one region's: the world chat, the French or Spanish chat, or a closed one (ambassadors, Council, mentors) */
+export const RC_WORLD = 'world', RC_FR = 'fr', RC_ES = 'es', RC_PP = 'pp', RC_AMB = 'amb', RC_WAC = 'wac', RC_MENTORS = 'mentors', RC_SHARED = [RC_WORLD, RC_FR, RC_ES, RC_PP, RC_AMB, RC_WAC, RC_MENTORS], RC_WORLD_GAP = 4000, RC_RANKS = 299;
+/* a chat that is no one region's: the world chat, the French or Spanish chat, the Par Pari chat, or a closed one (ambassadors, Council, mentors) */
 export const rcShared = reg => RC_SHARED.includes(reg);
 /* each region's chat keeps how lively it is, for the list of regions mentors, ambassadors and staff read (2026-12-05):
    rchat/{reg} {t: its newest line, h: {hour: lines}}, the hours (since 1970, UTC) of the last day only */
@@ -141,9 +147,9 @@ async function withSeat(db, who, d) {
 /* a closed chat's readers: the records that let a nation read it, so a mention there names only them */
 const CLOSED_READERS = { [RC_AMB]: ['ambassadors/', 'staff/'], [RC_WAC]: ['councilSeats/', 'staff/'], [RC_MENTORS]: ['mentors/', 'ambassadors/', 'staff/'] };
 /* each shared chat's own pacing fields in rcPace: the time and the words of the player's last line there */
-const RC_SHARED_PACE = { [RC_WORLD]: ['w', 'wh'], [RC_FR]: ['f', 'fh'], [RC_ES]: ['s', 'sh'], [RC_AMB]: ['b', 'bh'], [RC_WAC]: ['c', 'ch'], [RC_MENTORS]: ['m', 'mh'] };
+const RC_SHARED_PACE = { [RC_WORLD]: ['w', 'wh'], [RC_FR]: ['f', 'fh'], [RC_ES]: ['s', 'sh'], [RC_PP]: ['pp', 'pph'], [RC_AMB]: ['b', 'bh'], [RC_WAC]: ['c', 'ch'], [RC_MENTORS]: ['m', 'mh'] };
 /* a shared chat's name, as messages and the audit log say it */
-const RC_SHARED_NAME = { [RC_WORLD]: 'the world chat', [RC_FR]: 'the French chat', [RC_ES]: 'the Spanish chat', [RC_AMB]: 'the ambassadors’ chat', [RC_WAC]: 'the Council chat', [RC_MENTORS]: 'the mentors’ chat' };
+const RC_SHARED_NAME = { [RC_WORLD]: 'the world chat', [RC_FR]: 'the French chat', [RC_ES]: 'the Spanish chat', [RC_PP]: 'the Par Pari chat', [RC_AMB]: 'the ambassadors’ chat', [RC_WAC]: 'the Council chat', [RC_MENTORS]: 'the mentors’ chat' };
 /* a chat the browser names: a region of the game or a shared chat, or '' */
 const chatOf = (d, regions) => typeof d.reg === 'string' && (regions.has(d.reg) || rcShared(d.reg)) ? d.reg : '';
 export const RC_TEXT = 300, RC_GAP = 1500, RC_MINUTE = 12, RC_HOUR = 150, RC_GUEST_HOUR = 10, RC_SAME = 120000, RC_KEEP = 30 * 86400000;
@@ -350,8 +356,10 @@ async function rcPost(db, who, d, regions) {
     if (re) {
       rs = await tx.get(db.doc('rchat/' + reg + '/chat/' + re));
       if (!rs.exists) refuse('rc_gone', 'That line is no longer in the chat.');
-      r = { id: re, a: line(rs.get('a'), 128), nm: rs.get('tm') === true ? 'Edictum team' : line(rs.get('nm'), 80) || 'A nation', x: line(rs.get('x'), 90),
-        ...(rs.get('tm') === true ? { tm: true } : {}), ...(rs.get('im') ? { im: true } : {}), ...(rs.get('gf') ? { gf: true } : {}) };
+      /* a Par Pari result (sys 'pp', functions/parpari.js) is quoted as Par Pari, not as the Edictum team */
+      const ppR = rs.get('sys') === 'pp' && rs.get('a') === 'parpari';
+      r = { id: re, a: line(rs.get('a'), 128), nm: ppR ? 'Par Pari' : rs.get('tm') === true ? 'Edictum team' : line(rs.get('nm'), 80) || 'A nation', x: line(rs.get('x'), 90),
+        ...(rs.get('tm') === true && !ppR ? { tm: true } : {}), ...(ppR ? { pp: true } : {}), ...(rs.get('im') ? { im: true } : {}), ...(rs.get('gf') ? { gf: true } : {}) };
       if (rcAsks(rs) && r.a !== who.uid && rcFirstAnswer(rs, who.uid)) {
         qUp.push([rs.ref, !rs.get('qb'), rs]);
         /* its other copy: the region's line a World chat copy came from (qr), or the World chat copy of a region's line (uw) */
@@ -383,7 +391,7 @@ async function rcPost(db, who, d, regions) {
        the author answered. In a closed chat, only those who read it (CLOSED_READERS) */
     const readers = CLOSED_READERS[shared] || [], closed = readers.length > 0, k = 2 + readers.length;
     const low = x.toLowerCase(), mn = {}, toTell = new Map();
-    const ask = asked.concat(r && !r.tm && r.a !== who.uid && !asked.includes(r.a) ? [r.a] : []);
+    const ask = asked.concat(r && !r.tm && !r.pp && r.a !== who.uid && !asked.includes(r.a) ? [r.a] : []);
     const got = ask.length ? await tx.getAll(...ask.flatMap(u => [db.doc('nations/' + u), db.doc('lblock/' + u + '~' + who.uid), ...readers.map(c => db.doc(c + u))])) : [];
     ask.forEach((u, i) => {
       const n = got[k * i], block = got[k * i + 1], nm = n.exists ? line(n.get('name'), 80) : '';

@@ -23,6 +23,7 @@ import { jvDrop } from './ventures.js';
 import { rdForget } from './riddles.js';
 import { fcForget } from './flagcomp-forget.js';
 import { ctForget } from './certamen.js';
+import { ppForget } from './parpari.js';
 import { flagUpAdmin, FU_ADMIN_OPS, fuStrike } from './flagup.js';
 import { shopSummary, founderGiftSummary, grantSummary, funnelSummary, perkSummary, parseEcb, ECB_URL } from './shop-stats.js';
 import { gatherMore, moreSummary, buyerTiming } from './stats-more.js';
@@ -772,6 +773,7 @@ async function mutate(db, actor, data, role = '') {
     await rcForget(db, target, REGIONS);
       await fcForget(db, target);
       await ctForget(db, target).catch(() => {});
+      await ppForget(db, target).catch(() => {});
       // the pictures it uploaded for its flag (functions/flagup.js): removed, so they cannot come back on another account
       await fuStrike(db, target, actor, reason).catch(e => console.error('flag uploads of', target, e.message));
     }

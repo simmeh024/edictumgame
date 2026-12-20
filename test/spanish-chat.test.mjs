@@ -27,13 +27,13 @@ test('the server: a shared chat named es, after the French one, open to help que
   const L = read('functions/letters.js');
   assert.match(L, /es: 'the Spanish chat'/);
   assert.match(L, /\(chan === 'es' && c\.rs === 0\)/, 'no push for a player who turned the Español tab off');
-  assert.match(L, /rf: x\.rf, rs: x\.rs \}/);
+  assert.match(L, /rf: x\.rf, rs: x\.rs[, }]/);
 });
 
 test('the rules: every player with a nation reads it, as the world and French chats', () => {
   for (const f of ['firestore.rules', 'firestore.forbidden.rules']) {
     const r = read(f);
-    assert.equal((r.match(/reg in \['world', 'fr', 'es'\]/g) || []).length, 2, f + ': its lines and their pictures');
+    assert.equal((r.match(/reg in \['world', 'fr', 'es', 'pp'\]/g) || []).length, 3, f + ': its lines, their pictures and its pinned line');
   }
 });
 
@@ -59,7 +59,7 @@ test('the Español tab follows the language until the player chooses, then keeps
 test('the Spanish chat says the same things as the others, in Spanish when the interface is', () => {
   const en = game('en'), es = game('es');
   assert.equal(en.rgsOf('es'), en.RGE);
-  assert.equal(JSON.stringify(en.RGS.map(C => C.reg)), '["world","fr","es","amb","wac","mentors"]');
+  assert.equal(JSON.stringify(en.RGS.map(C => C.reg)), '["world","fr","es","pp","amb","wac","mentors"]');
   const keys = Object.keys(en.RGW.tx()).sort();
   for (const g of [en, es]) assert.deepEqual(Object.keys(g.RGE.tx()).sort(), keys);
   assert.equal(en.RGE.tx().tab, 'Español'); assert.equal(es.RGE.tx().tab, 'Español');
@@ -114,8 +114,8 @@ test('the words of its card and drawer are in both dictionaries', () => {
 });
 
 test('privacy and terms name the Spanish chat, in English and in Spanish', () => {
-  assert.match(read('src/privacy.html'), /French chat and Spanish chat\.<\/strong>/);
-  assert.match(read('src/privacidad.html'), /chat francés y chat en español\.<\/strong>/);
-  assert.match(read('src/terms.html'), /region, world, French and Spanish chats/);
-  assert.match(read('src/terminos.html'), /mundial, francés y en español/);
+  assert.match(read('src/privacy.html'), /French chat, Spanish chat and Par Pari chat\.<\/strong>/);
+  assert.match(read('src/privacidad.html'), /chat francés, chat en español y chat de Par Pari\.<\/strong>/);
+  assert.match(read('src/terms.html'), /region, world, French, Spanish and Par Pari chats/);
+  assert.match(read('src/terminos.html'), /mundial, francés, en español y de Par Pari/);
 });
