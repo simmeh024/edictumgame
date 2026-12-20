@@ -21,6 +21,7 @@ import { ccTick } from './colloquium.js';
 import { ctTick } from './certamen.js';
 import { efoRun } from './efo.js';
 import { citizensTick } from './citizens.js';
+import { milestoneTick } from './m1000.js';
 import { edictPushTick } from './edict-push.js';
 import { onlineLogTick } from './online-log.js';
 import { almanacTick } from './almanac.js';
@@ -56,6 +57,10 @@ export const homeLive = !SCHEDULES_ON ? undefined : onSchedule({
      with its line in every region's chat, marked once, the first run that finds it passed */
   try { const cz = await citizensTick(getFirestore(), { regions: homeRegions().map(R => R.id) }); if (cz.m83) logger.info('citizens milestone', cz); }
   catch (err) { logger.error('citizens tick', err); }
+  /* the nation milestones (functions/m1000.js): at 1,000 nations the 48-hour Double and its line in every region's chat,
+     at 10,000 the time capsule opened, each marked once, the first run that finds it passed */
+  try { const ms = await milestoneTick(getFirestore(), { regions: homeRegions().map(R => R.id) }); if (ms.n1000 || ms.n10000 || ms.opened != null) logger.info('nation milestone', ms); }
+  catch (err) { logger.error('milestone tick', err); }
   /* the admin portal's Online players chart (functions/online-log.js): who is online now, kept for a day, so the chart
      has the whole day whether or not anyone had the page open */
   try { await onlineLogTick(getFirestore()); }
