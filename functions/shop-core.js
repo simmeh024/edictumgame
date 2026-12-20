@@ -64,7 +64,7 @@ export const caseDone = (c, a) => caseAnswers(c, a).length === c.ch;
    the monthly pick, the seal, presets, the Bureau's own dashboard, the Chronicle, a Club poster look, Club letter paper,
    an anthem draft past the free ones, the Chancery board, boxed advertisements, a desk holding more than five edicts, a
    construction queue holding more than five works, a Chancery Case, and (anyone) the Club's preview on the Shop page */
-export const PERKS = ['pick', 'seal', 'preset', 'bureau', 'chronicle', 'poster', 'paper', 'anthem', 'board', 'adbox', 'desk', 'queue', 'case', 'preview'];
+export const PERKS = ['pick', 'seal', 'preset', 'bureau', 'chronicle', 'poster', 'paper', 'anthem', 'board', 'adbox', 'desk', 'queue', 'case', 'preview', 'letters', 'layout'];
 /* the epithets a member's decided cases keep */
 export const caseKeeps = cases => CASES.filter(c => cases && caseDone(c, cases[c.m])).map(c => c.keep);
 /* The packs an admin may give a player for free (the admin portal's player page; functions/admin.js, pack): every one-off

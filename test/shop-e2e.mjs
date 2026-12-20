@@ -414,6 +414,39 @@ if (await until(() => A.evaluate(() => !!document.querySelector('[data-act="cr4-
   check('a chapter decided by the server, the decision and what followed shown', !!(await until(async () => /You chose/.test(await txt(A, '.cr4-case')), 8000)), await txt(A, '.cr4-case'));
   await shot(A, '.cr4-case', 'shop-cases.png');
 }
+/* the Club's comfort extras (comfort list 5, 6, 12): templates, pinned letters, own labels; the Overview's order, a compact layout */
+{ const peer = await A.evaluate(() => { const P = window.EDICTUM_PROBE.ccd, y = P.allNations().find(y => y.npc); P.dmSetPeer(y.id); return { id: y.id, name: y.n.name, me: G.S.nation.name }; });
+  await A.evaluate(() => { location.hash = 'messages'; });
+  check('a letter’s tools offer templates to a member', !!(await until(() => A.evaluate(() => !!document.querySelector('[data-act="ccd-tp"]')), 8000)));
+  await A.fill('#dm-text', `Dear ${peer.name}, the people of ${peer.me} send their greetings.`);
+  await click(A, '[data-act="ccd-tp"]');await A.fill('#ccd-tp-name', 'Greeting');await click(A, '[data-act="ccd-tp-save"]');
+  check('a letter saved as a template, the names kept as {THEM} and {ME}', !!(await until(() => A.evaluate(() => { const t = (G.S.nation.dmx || {}).tp; return !!t && t[0][0] === 'Greeting' && t[0][2] === 'Dear {THEM}, the people of {ME} send their greetings.'; }), 6000)), JSON.stringify(await A.evaluate(() => (G.S.nation.dmx || {}).tp)));
+  await A.fill('#dm-text', '');await A.evaluate(() => { G.S.msgDraft = ''; });
+  if (!(await A.evaluate(() => !!document.querySelector('[data-act="ccd-tp-use"]')))) await click(A, '[data-act="ccd-tp"]');
+  await click(A, '[data-act="ccd-tp-use"][data-i="0"]');
+  check('and used: the names of this letter filled in', (await A.inputValue('#dm-text')) === `Dear ${peer.name}, the people of ${peer.me} send their greetings.`, await A.inputValue('#dm-text'));
+  await click(A, '#dm-form button[type="submit"]');
+  check('a letter of one’s own can be pinned', !!(await until(() => A.evaluate(() => !!document.querySelector('.bub.mine [data-act="ccd-pin"]')), 6000)));
+  await A.hover('.bub.mine');await click(A, '.bub.mine [data-act="ccd-pin"]'); /* a letter's tools show on hover, as Reply's do */
+  check('pinned: marked, and listed above the conversation', !!(await until(() => A.evaluate(() => !!document.querySelector('.bub.mine.ccd-pinned') && /Pinned in this conversation/.test(document.querySelector('.ccd-pins')?.textContent || '')), 6000)));
+  await click(A, '[data-act="ccd-lbe"]');await A.fill('#ccd-lb-new', 'Grain');await click(A, '#ccd-lb-add button[type="submit"]');
+  check('a label of one’s own beside the five', !!(await until(() => A.evaluate(() => !!document.querySelector('[data-act="dm-lfilter"][data-v="1"].dm-lc-0')), 6000)));
+  await click(A, '[data-act="dm-menu"]');await click(A, '[data-act="dm-label"][data-v="1"]');
+  check('and put on the conversation', !!(await until(() => A.evaluate(id => ((G.S.nation.dmx || {}).lb || {})[id] === '1', peer.id), 6000)));
+  await A.evaluate(() => { document.querySelector('[data-act="dm-menu"]')?.click(); });await sleep(300);
+  await shot(A, '.msg-layout', 'club-letter-desk.png');
+  await A.evaluate(() => { location.hash = 'settings/display'; });
+  check('Settings › Display: your layout', !!(await until(() => A.evaluate(() => !!document.getElementById('set-layout') && !document.getElementById('ccd-eye-print').disabled), 8000)));
+  await click(A, '#ccd-eye-print');await click(A, '#ccd-up-news');
+  check('the Overview’s own order, saved with the nation', !!(await until(() => A.evaluate(() => { const v = G.S.nation.nvo; return !!v && v.x.includes('print') && v.o.indexOf('news') < v.o.indexOf('print'); }), 6000)), JSON.stringify(await A.evaluate(() => G.S.nation.nvo)));
+  await A.check('#ccd-compact');
+  check('a compact layout on this device', !!(await until(() => A.evaluate(() => document.documentElement.classList.contains('ccd-compact') && localStorage.getItem('edictum.compact') === '1'), 4000)));
+  await shot(A, '#set-layout', 'club-layout.png');
+  await go(A, 'nation');await A.evaluate(() => scrollTo(0, 0));
+  check('a hidden section is gone from the Overview', !!(await until(() => A.evaluate(() => !!document.querySelector('.nv-notes') && !document.querySelector('.fp-sec')), 6000)));
+  await A.evaluate(() => { location.hash = 'settings/display'; });await until(() => A.evaluate(() => !!document.getElementById('ccd-nvo-reset')), 6000);
+  await click(A, '#ccd-nvo-reset');await A.uncheck('#ccd-compact');
+  check('and back to the usual Overview and spacing', !!(await until(() => A.evaluate(() => !G.S.nation.nvo && !document.documentElement.classList.contains('ccd-compact')), 6000))); }
 /* the Chronicle */
 await A.evaluate(() => { const x = G.S.nation.inbox.find(e => !e.ws && e.id !== 'fd-settle'); G.answer(x.id, 0); });
 await sleep(600);await A.evaluate(() => G.SHOP.chrFlush());

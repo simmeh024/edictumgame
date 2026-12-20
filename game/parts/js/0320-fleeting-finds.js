@@ -641,7 +641,7 @@ function flFadeHTML(id,n,t,mine){
     ${rows?`<ul class="fl-bars">${rows}</ul>`:''}${capped.length?`<p class="hint">At a cap: ${esc(list(capped.map(k=>flFxText(k,FL_CAP[k]))))}.</p>`:''}
     ${s0?`<p class="hint">A party is on its way to ${esc(flKindOf(s0).a)}, arriving in ${fmtDur(out.a-t)}.</p>`:''}${mine?'<p style="margin-top:10px"><button class="linkish small" data-act="go" data-v="explore">Fleeting finds on the Expeditions page →</button></p>':''}</section>`;
 }
-NATION_SECTIONS.push(nvTag('overview',(x,now)=>x&&x.me?flFadeHTML(myId(),S.nation,flNow(),true):''));
+NATION_SECTIONS.push(nvTag('overview',(x,now)=>x&&x.me?flFadeHTML(myId(),S.nation,flNow(),true):'','fading'));
 vsAdd('fl',(x,now)=>{if(!x||x.npc||!x.n)return '';const tot=flTotals(flBonusList(x.id,x.n,flNow())),k=Object.keys(tot);if(!k.length)return '';
   return `<section class="fl-visit"><p class="eyebrow">Fading bonuses</p><p>${esc(list(k.map(q=>flFxText(q,tot[q]))))}, from fleeting finds.</p></section>`;});
 /* the bars drain while the page is open */
