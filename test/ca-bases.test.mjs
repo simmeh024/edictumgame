@@ -566,8 +566,8 @@ test('dark: in a real region the page follows no base, draws none and offers non
 
 test('caBase and caBaseUp are ops of ca1’s: the gate refuses them before the civic callable dispatches them', () => {
   for (const o of ['caBase', 'caBaseUp']) { assert.ok(CA_OPS.ca1.includes(o)); assert.equal(caPartOf(o), 'ca1'); }
-  assert.deepEqual([...B.BASE_OPS], ['caBase', 'caBaseUp']);
-  const civic = read('functions/civic.js'), gate = civic.indexOf('await caGateOp(getFirestore(), req.auth, op);'), op = civic.indexOf("if (isBaseOp(d.op)) return d.op === 'caBaseUp' ? caBaseUpOp(db, req.auth, d) : caBaseOp(db, req.auth, d);");
+  assert.deepEqual([...B.BASE_OPS], ['caBase', 'caBaseUp', 'caBld']);
+  const civic = read('functions/civic.js'), gate = civic.indexOf('await caGateOp(getFirestore(), req.auth, op);'), op = civic.indexOf("if (isBaseOp(d.op)) return d.op === 'caBld' ? caBldOp(db, req.auth, d) : d.op === 'caBaseUp' ? caBaseUpOp(db, req.auth, d) : caBaseOp(db, req.auth, d);");
   assert.ok(gate > 0 && op > gate, 'the gate comes first');
   assert.match(civic, /^  if \(!CIVIC_OPS\.has\(op\).* && !isBaseOp\(op\) .*\) throw new HttpsError\('invalid-argument', 'Unknown request\.'\);$/m, 'an op the callable takes');
   assert.match(civic, /\[\['cab:' \+ uid, 10, 1 \/ 5\]\]/, 'paced');
@@ -743,6 +743,16 @@ test('an upgrade whose hours are up: the page asks the region’s resolver, once
   const D = world({ here: false }), K = game(D); mine(K, at(0, 0)); K.X.CAB.mine[0].up = { lv: 2, end: 1 };
   K.X.cabDue(); await new Promise(r => setImmediate(r));
   assert.deepEqual(D.sent, []); assert.equal(D.timers || 0, 0);
+  /* a base building's end (#799) is asked for the same way; one that falls due within the 30 seconds after the last ask
+     is asked again when they are over, not forgotten */
+  const Bw = world(), Bg = game(Bw); mine(Bg, at(0, 0));
+  Bg.X.CAB.mine[0].bu = { k: 'motor', lv: 1, end: Date.now() - 1000 };
+  Bg.X.cabDue(); await new Promise(r => setImmediate(r));
+  assert.deepEqual(Bw.sent.map(x => [x[0], x[1].op]), [['referee', 'caResolve']]);
+  const t0 = Bw.timers || 0;
+  Bg.X.cabDue(); await new Promise(r => setImmediate(r));
+  assert.equal(Bw.sent.length, 1, 'not again at once');
+  assert.equal(Bw.timers, t0 + 1, 'but a timer asks again once the 30 seconds are over');
 });
 
 test('the server raises a level only through the resolver: the hours on the region’s clock, the due event, its handler registered', () => {

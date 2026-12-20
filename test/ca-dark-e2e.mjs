@@ -47,7 +47,7 @@ const R = await reg(P);
    (functions/ca-bases.js, #797) and raise it a level (#798), and its three for divisions (functions/ca-divisions.js,
    #800), which this page never sends in a real region; the bases' one field (the price set aside) and Doctrina's five
    fields (#960), which its record never gains here */
-check('the page has the registry: 14 parts, the resolver’s, the bases’ and the divisions’ ops, the bases’ field and Doctrina’s five', R.parts.length === 14 && R.ops.join() === 'caResolve,caBase,caBaseUp,caDivNew,caDivMove,caDivDisband' && R.fields.join() === 'cbe,gv,ih,inm,dc,dct', JSON.stringify(R));
+check('the page has the registry: 14 parts, the resolver’s, the bases’, their buildings’ and the divisions’ ops, the bases’ field and Doctrina’s five', R.parts.length === 14 && R.ops.join() === 'caResolve,caBase,caBaseUp,caBld,caDivNew,caDivMove,caDivDisband' && R.fields.join() === 'cbe,gv,ih,inm,dc,dct', JSON.stringify(R));
 
 /* ── 1. every part, every region, with no switch document ── */
 const grid = await P.evaluate(regs => { const C = window.EDICTUM_PROBE.ca, K = Object.keys(C.CA_PARTS);
@@ -97,6 +97,12 @@ check('and no page read or followed a Citadel Ares number', cfg0.reads === 0 && 
 const basesRead = p => p.evaluate(() => { const B = window.EDICTUM_PROBE.caBases; return { reads: B.CAB.reads, on: B.CAB.off.length, mine: B.CAB.mine, drawn: B.drawn(), sec: !!document.getElementById('cab-sec') }; });
 const bas0 = await basesRead(P);
 check('nor followed or drew a military base', bas0.reads === 0 && bas0.on === 0 && bas0.mine === null && bas0.drawn === 0 && !bas0.sec, JSON.stringify(bas0));
+/* the base's own buildings (#799; game/parts/js/2026-12-19-ca-base-buildings.js): no section, and their lazy pages never
+   asked for. Read from window.EdictumLazy, as the divisions' below: the probe's mods() asks lzMod, which fetches them */
+const bldRead = p => p.evaluate(() => { const Z = window.EdictumLazy || {}; return { sec: !!document.getElementById('cbb-sec') || !!document.querySelector('section[aria-label="Base buildings"]'),
+  files: [...document.scripts].filter(s => /\/lazy-cabld(core|s)\./.test(s.src)).length, mods: !!(Z.cabldcore || Z.cablds) }; });
+const bld0 = await bldRead(P);
+check('nor drew a base building, or fetched their pages', !bld0.sec && !bld0.files && !bld0.mods, JSON.stringify(bld0));
 /* divisions (#800; game/parts/js/2026-12-19-ca-divisions.js): a real region follows neither the army record nor the
    ledger, draws no section and fetches neither of its lazy pages */
 const divsRead = p => p.evaluate(() => { const D = window.EDICTUM_PROBE.caDivs.CDV, Z = window.EdictumLazy || {}; return { reads: D.reads, on: D.off.length, army: D.army, head: D.head, sec: !!document.getElementById('cdv-sec') || !!document.querySelector('section[aria-label="Divisions"]'), files: [...document.scripts].filter(s => /\/lazy-cadiv/.test(s.src)).length, mods: !!(Z.cadivs || Z.cadivcore) }; });
