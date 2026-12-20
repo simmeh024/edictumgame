@@ -121,6 +121,48 @@ VIEWS_EXT.atlas=()=>{const m=lzMod('atlas');if(m)return m.view();return lzWait('
 - A drawing (a picture, a big table of data) that only the page needs goes in the same file, or in `src/` as its own
   asset, as the Office's pictures do.
 
+## Lazy sections: code the build moves into a lazy page
+
+A lazy page is written as a file of its own. A **lazy section** stays in its part, as written, where its tests read it,
+and the build moves it out of `game.js` (since 19 December 2026: the staff pages, about 97 KB brotli of the start-up
+total). Mark it with two comments, each between two statements of the game:
+
+```js
+/*@lazy staff*/
+const DESK={…};
+/*@lazy-view*/                                // the next function draws a page the rest of the game asks for
+function bgaView(){ … }
+document.addEventListener('click',e=>{ … });  // the page's own buttons
+/*@lazy-end*/
+```
+
+and, in a part's styles, `/*@lazy staff*/ … /*@lazy-end*/` around rules only those pages use. `scripts/lazy-split.mjs`
+(run by `build.py`, `lazy_sections`) then works out the rest:
+
+- **What moves**: the section's declarations, its listeners (`addEventListener`, `setInterval`) and any other statement
+  that, as the game starts, touches only the section's own names (`DK_VIEWS.splice(…)`, `bgaView=(f=>…)(bgaView)`).
+- **What stays**: anything the rest of the game uses, with everything it needs, so a section marked too widely costs only
+  bytes; and any statement that does its work on the game's own lists as the game starts (`VIEWS_EXT.x=…`,
+  `ADM_VIEWS.push(…)`, `shell=(f=>…)(shell)`, a probe). A function marked `/*@lazy-view*/` is the one exception: the game
+  keeps a stand-in of the same name that draws the page from the file once it is in, and "Loading…" (`lzWait`) until
+  then. A page marked so that something else in the game needs (or writes) fails the build, saying what.
+- **The file**, `assets/lazy-<name>.<hash>.js`: the moved statements as written, given the game's names they use as one
+  object read when it arrives (the lend, `LZ_API.<name>`, which the build writes at the end of the game); a name the
+  game assigns again as it runs is read through that object every time. Its styles go in with it, added to the page as
+  it arrives. The build prints what moved: `build.py: lazy section staff: … statements …`.
+- **When it loads**: when a page draws one of its stand-ins, like any lazy page. The staff section also loads as soon as a
+  tab knows it is a staff member's (`2026-12-19-staff-lazy.js`, as each page is drawn), so the portal's own buttons that the rest of the game
+  draws (the menu's folds and pins, a Take it in the chat) work from the start.
+
+Put `/*@lazy-view*/` on a line of its own: tests find a function by `\nfunction name(`.
+
+**A listener moves with no check**: nothing refers to it, so nothing keeps it. Keep a player's button out of a section:
+a handler that serves players and staff alike (Support's tickets, a link in a development post, the board's Reply as,
+the Doing column's activity, a closed region's Check again) stays outside the markers, or is split in two, as 0500's
+click handler was. `test/lazy-split.test.mjs` checks the split on a small game and on the real one, and that those
+handlers stay in the game. `LZ_API.staff` exists only in a built game, so the parts as written (the unit tests) keep
+every page in the game.
+
 ## Lazy regions: a region's details loaded only in that region
 
 A region's details (its description and alliances, the names of its lands, frontier and Southern Reaches, and its

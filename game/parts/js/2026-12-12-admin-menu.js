@@ -1,3 +1,4 @@
+/*@lazy staff*/
 /* ───────── the admin portal's menu, sorted by job (12 December 2026) ─────────
    Every page of the portal in one table, ADM_NAV: ten groups that each hold one kind of work, read by every role, so a
    moderator sees the admins' groups in the admins' order, only fewer of them. admShell (0500-portal-clock.js) draws the
@@ -267,3 +268,4 @@ navQjOpen=(f=>function(){
   return f.apply(this,arguments);})(navQjOpen);
 
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ADMNAV={ADM_NAV,ADMNAV,ADMPIN,views:()=>ADM_VIEWS.slice(),can:k=>admNavCan(ADM_NAV_HOME.get(k)),openAt:admOpenAt};}catch(e){}
+/*@lazy-end*/

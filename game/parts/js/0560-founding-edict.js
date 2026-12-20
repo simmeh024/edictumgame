@@ -967,6 +967,7 @@ async function nwIndex(){
   await S.db.doc('devnewsMeta/archive').set({p:all.map(p=>({i:p.id,t:p.t,ti:p.ti,ex:p.ex.slice(0,140),...(p.tg?{tg:p.tg}:{})}))});
 }
 
+/*@lazy staff*/
 /* ── the editor, in the admin portal ──
    A contenteditable with the browser's own editing commands. Its element lives across redraws (the page is
    redrawn from markup, which would lose the text and the caret): render() moves it into #nwe-host each time. */
@@ -1097,11 +1098,13 @@ function nweTableCmd(){
   document.execCommand('insertHTML',false,nweTable());
 }
 /* a game link in a post opens its page, counted once (nwClick); in the editor and its preview it stays put */
+/*@lazy-end*/
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('.nw-body a.nw-go[data-go]');if(!a)return;e.preventDefault();
   if(a.closest('#nwe-body,.nwe-prev'))return;e.stopPropagation();
   const v=a.dataset.go,art=a.closest('article.nw-post'),m=art&&/^nw-([A-Za-z0-9]{20})$/.exec(art.id);
   if(!nwGoOk(v)){toast('That page is no longer in the game.');return;}
   if(m)nwClick(m[1],v);go(v);try{window.scrollTo(0,0);}catch(err){}},true);
+/*@lazy staff*/
 /* run a toolbar command where the caret is */
 function nweCmd(c){
   const ed=NWE.node;if(!ed)return;
@@ -1284,6 +1287,7 @@ function nwSentCell(st){
   if(st.pt)a.push(`<span title="${st.pn.toLocaleString('en-US')} ${st.pn===1?'player':'players'}">${st.ps.toLocaleString('en-US')} ${st.ps===1?'notification':'notifications'}</span>`);
   return a.join('<br>');
 }
+/*@lazy-view*/
 function nwAdminView(){
   if(NWE.node)return admShell('admin-news',nweView());
   if(!NWE.list&&!NWE.lbusy&&!NWE.lerr)nweList();
@@ -1303,6 +1307,7 @@ function nwAdminView(){
     </tbody></table></div>`}`);
 }
 
+/*@lazy-end*/
 /* ── hooks ── */
 EXT_PAGES.push('devnews');NAV_LABELS.devnews='Development news';
 (()=>{const g=NAV_GROUPS.find(x=>x.k==='other');if(g){g.l='Other';if(!g.v.includes('devnews'))g.v.unshift('devnews');}})();

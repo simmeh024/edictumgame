@@ -1,3 +1,4 @@
+/*@lazy staff*/
 /* the bug desk (2026-12-11-bug-desk.js): views, a compact table, and the open ticket beside it */
 .dk-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px}
 .dk-head-b{display:flex;gap:8px;flex-wrap:wrap}
@@ -43,6 +44,7 @@
 .dk-id{font:12px var(--f-mono);color:var(--ink-2);white-space:nowrap}
 .dk-none{padding:18px 12px}
 .dk-tag{display:inline-block;margin-left:4px;padding:0 7px;border-radius:999px;background:var(--stamp-soft);color:var(--stamp);font-size:11.5px;font-weight:600;white-space:nowrap}
+/*@lazy-end*/
 /* one colour for each status and priority, here and wherever a report's status shows */
 .dk-pill,.chip.bg-new,.chip.bg-investigating,.chip.bg-waiting,.chip.bg-seen,.chip.bg-progress,.chip.bg-fixed,.chip.bg-closed{border-color:var(--pc,var(--rule-2));background:color-mix(in srgb,var(--pc,var(--rule-2)) 14%,transparent)}
 .dk-pill{display:inline-flex;align-items:center;gap:6px;padding:1px 9px;border:1px solid var(--pc,var(--rule-2));border-radius:999px;color:var(--ink);font-size:12px;font-weight:600;line-height:1.6;white-space:nowrap}
@@ -54,6 +56,7 @@
 .dk-st-progress,.chip.bg-progress{--pc:#3d8bd9}
 .dk-st-fixed,.chip.bg-fixed{--pc:#1b8a4b}
 .dk-st-closed,.chip.bg-closed{--pc:#7a8580}
+/*@lazy staff*/
 .dk-pr-urgent{--pc:#d0352b}
 .dk-pr-high{--pc:#dd7a16}
 .dk-pr-normal{--pc:#2f6fd6}
@@ -199,3 +202,4 @@ html:has(.dk-win){overflow:hidden}
 .dk-pick:focus-visible,.dk-pick-all:focus-visible,.dk-colck:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dk-pick-all:disabled{opacity:.4;cursor:default}
 @media (prefers-reduced-motion:reduce){.dk-pick,.dk-pick-all,.dk-colck,.dk-pick::before,.dk-pick-all::before,.dk-colck::before{transition:none}}
+/*@lazy-end*/
