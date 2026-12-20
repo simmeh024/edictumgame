@@ -1,0 +1,87 @@
+/* Par Pari's boards, the Hall of Champions, the Regional Cup, the record page, the report of the defences while away,
+   the first win of the day, why a match ended, and the shout-outs in a region's chat (game/lazy/parpari.js, prefix
+   prb-; game/parts/js/2026-12-20-par-pari-chat.js, ppc-shout; docs/par-pari.md › Boards) */
+.prb-btn{display:inline-flex;align-items:center;gap:6px}
+.prb-ic{width:16px;height:16px;flex:none}
+.prb-pos{margin:4px 0 0;font-size:12.5px;line-height:1.35;color:var(--ink-2)}
+.prp-kpis .prb-fw dd{color:var(--accent);font-weight:700}
+.prp-kpis .prb-fw.done dd{color:var(--ink-2);font-weight:600}
+.prp-pl.prb-gpl{font-weight:700;color:var(--ink)}
+
+.prb-away{margin:0 0 16px;padding:12px 16px;border:1px solid var(--rule);border-left:4px solid #7a4bb5;border-radius:14px;background:var(--sheet)}
+.prb-away h2{margin:0 0 4px;font-size:17px}
+.prb-away p{margin:4px 0}
+
+.prb-fwon{margin:4px 0;font-size:14px;color:var(--accent)}
+.prb-why{margin:6px auto 0;max-width:46ch;font-size:14px;line-height:1.45}
+.prb-why.prb-near{color:var(--ink-2)}
+
+.prb-boards,.prb-rec{margin:0 0 18px;padding:14px 16px;border:1px solid var(--rule);border-radius:14px;background:var(--sheet)}
+.prb-boards h2,.prb-rec h2{margin:0}
+.prb-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 10px;padding:0 0 8px;border-bottom:1px solid var(--rule)}
+.prb-tab{padding:6px 12px;border:1px solid var(--rule);border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer}
+.prb-tab:hover{border-color:var(--ink-3)}
+.prb-tab.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.prb-tab:focus-visible,.prb-gb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.prb-panel>.hint:first-child{margin-top:0}
+.prb-gs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.prb-gb{padding:0;border:0;border-radius:999px;background:none;cursor:pointer;opacity:.62}
+.prb-gb.on,.prb-gb:hover{opacity:1}
+.prb-gb.on .prp-badge{box-shadow:0 0 0 2px var(--accent)}
+.prb-mine{margin:8px 0;font-size:14px}
+.prb-rows{margin:0;padding:0;list-style:none}
+.prb-r{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid var(--rule)}
+.prb-r:last-child{border-bottom:0}
+.prb-r.me{margin:0 -6px;padding:7px 10px;border-radius:10px;background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.prb-r.out{opacity:.62}
+.prb-n{flex:none;width:2.2em;text-align:right;font-weight:700;color:var(--ink-2)}
+.prb-fl{flex:none;width:30px}
+.prb-fl svg{display:block;width:30px;height:auto;border-radius:3px}
+.prb-who{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.prb-who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.prb-who .prc-laurel{width:15px;height:15px}
+.prb-rg{font-size:12px;color:var(--ink-2)}
+.prb-you{padding:0 6px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700}
+.prb-s{flex:none;min-width:4.5em;text-align:right;white-space:nowrap}
+.prb-s span{font-size:12px;color:var(--ink-2)}
+.prb-wl{flex:none;min-width:3.6em;text-align:right;font-size:12.5px;color:var(--ink-2)}
+.prb-r .prp-badge{flex:none}
+.prb-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.prb-card{padding:10px 12px;border:1px solid var(--rule);border-top:4px solid var(--prp-edge);border-radius:12px}
+.prb-card h3{display:flex;align-items:baseline;gap:6px;margin:0 0 4px;font-size:15px}
+.prb-card h3 small{font-weight:400;color:var(--ink-2)}
+.prb-card .prb-r{gap:8px;padding:5px 2px}
+.prb-card .prb-wl{display:none}
+.prb-dot{display:inline-block;flex:none;width:9px;height:9px;margin-right:6px;border-radius:50%;background:var(--prp-edge);vertical-align:.08em}
+.prb-cupwin{display:flex;align-items:center;gap:8px;margin:8px 0;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,#c9a227 16%,transparent)}
+.prb-cupic{width:18px;height:18px;flex:none;color:#a8841a}
+.prb-n .prb-cupic{display:inline-block;vertical-align:-3px}
+.prb-hall{margin:0 0 14px}
+.prb-hall h3{margin:6px 0;font-size:16px}
+.prb-champs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 16px;margin:4px 0 10px;padding:0;list-style:none;font-size:13.5px}
+.prb-champs li{display:flex;align-items:baseline;gap:6px;padding:4px 0;border-bottom:1px dotted var(--rule)}
+.prb-champs li span:first-child{color:var(--ink-2)}
+.prb-champs li b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prb-champs li.me b{color:var(--accent)}
+
+.prb-kp{margin:6px 0}
+.prb-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:10px 0}
+.prb-tile{padding:10px 12px;border:1px solid var(--rule);border-radius:12px}
+.prb-tile p{margin:2px 0}
+.prb-th{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.prb-tc{font-size:16px;font-weight:700}
+.prb-nem{border-left:4px solid #b3261e}
+.prb-tbl tbody th[scope=row]{font-family:inherit;font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;white-space:nowrap;color:var(--ink)}
+.prb-tbl td.num{text-align:right}
+
+/* a shout-out in a region's chat */
+.ppc-shout .ppc-shout-ic{display:grid;place-items:center;color:#a8841a;background:color-mix(in srgb,#c9a227 18%,var(--sheet))}
+.ppc-shout .ppc-shout-ic svg{width:18px;height:18px}
+.ppc-shout-upset .ppc-shout-ic{color:#7a4bb5;background:color-mix(in srgb,#7a4bb5 14%,var(--sheet))}
+
+@media (max-width:560px){
+  .prb-r{gap:6px}
+  .prb-r .prp-badge{display:none}
+  .prb-wl{min-width:2.8em}
+  .prb-cards{grid-template-columns:1fr}
+}

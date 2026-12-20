@@ -60,3 +60,23 @@ test('a pinned line in the Par Pari chat (and the Spanish one) is read by every 
     await assertFails(as('bob').doc(`rcpin/${reg}/chat/now`).set({ id: 'l2', x: 'Mine', t: 2 }));
   }
 });
+
+test('the boards and the Hall of Champions are read by every signed-in player; the Regional Cup’s shards by nobody; the server writes them all', async () => {
+  await seed(async db => {
+    await db.doc('ppBoard/world').set({ k: 0, w: 0, t: 1, rows: [] });
+    await db.doc('ppHall/s0').set({ k: 0, top: [], rg: {}, us: [] });
+    await db.doc('ppCup/0-1').set({ w: 0, r: { meridian: { p: 1, w: 1 } } });
+  });
+  for (const db of [as('bob'), as('owner', { admin: true })]) {
+    await assertSucceeds(db.doc('ppBoard/world').get());
+    await assertSucceeds(db.doc('ppHall/s0').get());
+    await assertFails(db.doc('ppCup/0-1').get());
+    await assertFails(db.collection('ppCup').where('w', '==', 0).get());
+  }
+  for (const db of [anon()]) { await assertFails(db.doc('ppBoard/world').get()); await assertFails(db.doc('ppHall/s0').get()); }
+  for (const db of [as('alice'), as('owner', { admin: true }), as('mod', { mod: true })]) {
+    await assertFails(db.doc('ppBoard/world').set({ rows: [{ nm: 'Me', s: 9999 }] }));
+    await assertFails(db.doc('ppHall/s0').set({ top: [] }));
+    await assertFails(db.doc('ppCup/0-1').set({ w: 0, r: { meridian: { p: 99, w: 99 } } }));
+  }
+});

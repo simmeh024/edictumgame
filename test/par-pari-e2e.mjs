@@ -2,11 +2,18 @@
 // first hand face down), then the week's hand of five cards with each nation's own number and its place in its
 // region, a defence hand kept, two cards picked and played, the match drawn to its end, and the match in both
 // nations' lists, the tutorial's first practice game, the Card Studio: looked at from Paper, a design saved from Vellum and worn by the hand,
+// the why of a match and the day's first win, the defences while away told in the bell, the boards and the record page,
 // and the Season I crates: ready once reached, the Tessera and the Victor's opened and kept by the save. Par Pari's clock is moved by ppTest/clock (emulators only; functions/parpari.js, ppClockNow).
 //   npm run test:parpari-e2e        PP_SHOTS=<folder> keeps a picture of the hand and of the match
 import { player, open, ready, found, register, until, check, finish, text, nav, clearEmulators, sleep, FS_HOST, PROJECT } from './lib.mjs';
 import { PP, ppSeason } from '../functions/parpari-core.js';
 import { inflateRawSync } from 'node:zlib';
+import { createRequire } from 'node:module';
+const require = createRequire(new URL('../functions/package.json', import.meta.url));
+const { initializeApp } = require('firebase-admin/app');
+const { getFirestore } = require('firebase-admin/firestore');
+initializeApp({ projectId: PROJECT });
+const db = getFirestore();
 await clearEmulators();
 const doc = path => `http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`;
 const clockTo = t => fetch(doc('ppTest/clock'), { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { skew: { integerValue: String(t - Date.now()) } } }) });
@@ -95,6 +102,8 @@ check('to the end: the score, the Seals and the motto', await until(async () => 
 const score = await text(A, '#prp-match .prp-score');
 check('the score is the cards each side took', score.replace(/\s/g, '') === `${m.c.filter(c => c.w === 'a').length}–${m.c.filter(c => c.w === 'b').length}`, score);
 check('a seal on the winner’s side (or none, in a draw)', m.win ? !!(await A.$(`#prp-match .prp-side${m.win === 'a' ? '.me' : ':not(.me)'}.win .prp-seal`)) : !(await A.$('#prp-match .prp-side.win')));
+check('why it ended so: the card that decided it, or level after every card', m.win ? /decided it|won it/.test(await text(A, '#prp-match .prb-why')) : /nobody took the match/.test(await text(A, '#prp-match .prb-why')), await text(A, '#prp-match .prp-res'));
+check('the day’s first win, if it won', m.win === 'a' ? /First win of the day: \+10 Seals/.test(await text(A, '#prp-match .prb-fwon')) && m.A.fw === 1 : !(await A.$('#prp-match .prb-fwon')), JSON.stringify({ win: m.win, fw: m.A.fw }));
 await shot(A, 'match');
 check('a ticket is used', await until(async () => /9 of 10 left/.test(await text(A, '.prp-kpis')), 10000), await text(A, '.prp-kpis'));
 await A.click('[data-prp="close"]');
@@ -102,12 +111,55 @@ check('the match is in Aland’s list', await until(async () => /You beat|beat y
 
 /* if Bland was the nation met, its list says it defended, marked new until seen */
 if (m.B && m.B.u === uids[1]) {
+  await B.evaluate(() => { window.EDICTUM_PROBE.parpari().PP_AWAY.at = 0; G.RGNX().notifItems(Date.now()); });
+  check('the bell tells Bland what its defence hand did', await until(async () => B.evaluate(() => G.RGNX().notifItems(Date.now()).ev.some(x => x.k === 'parpari' && /^While you were away, your Par Pari defence hand played a match: (held|lost|drew) 1\./.test(x.txt))), 15000),
+    await B.evaluate(() => JSON.stringify(window.EDICTUM_PROBE.parpari().PP_AWAY)));
   await page(B);
+  check('and the page, above the hand', await until(async () => /Your defence hand played a match/.test(await text(B, '.prb-away')), 10000), await text(B, '.prb-away'));
   check('Bland’s list: defended against Aland, new', await until(async () => /Defended against Aland/.test(await text(B, '.prp-ms li:first-child')) && !!(await B.$('.prp-ms li.new')), 15000), await text(B, '.prp-list'));
   check('and told seen once shown', await until(async () => ((await prp(B)).st || {}).unseen === 0, 10000));
+  check('which clears the bell’s entry', await until(async () => B.evaluate(() => !G.RGNX().notifItems(Date.now()).ev.some(x => x.k === 'parpari')), 10000));
   await B.click('.prp-ms li:first-child [data-prp="see"]');
   check('Bland sees the match from its own side', await until(async () => /Bland/.test(await text(B, '#prp-match .prp-side.me')), 15000), await text(B, '#prp-match .prp-vs'));
 } else console.log(`  (Aland met ${m.B && m.B.nm}, a computer nation: Bland's list is not checked)`);
+
+/* Bland plays too, so the ladder has two nations; if it meets Aland, Aland's bell and page tell what its defence did */
+await page(B);
+await B.click('.prp-card[data-i="0"]'); await B.click('.prp-card[data-i="1"]'); await B.click('#prp-play');
+check('Bland plays a match', await until(async () => /Par pari refertur/.test(await text(B, '#prp-match .prp-res')) || !!(await B.evaluate(() => window.EDICTUM_PROBE.parpari().PRP.match?.c)), 20000), (await prp(B)).msg);
+const mb = (await prp(B)).match;
+if (mb && mb.B && mb.B.u === uids[0]) {
+  await A.evaluate(() => { window.EDICTUM_PROBE.parpari().PP_AWAY.at = 0; G.RGNX().notifItems(Date.now()); });
+  check('the bell tells Aland what its defence hand did', await until(async () => A.evaluate(() => G.RGNX().notifItems(Date.now()).ev.some(x => x.k === 'parpari' && /^While you were away, your Par Pari defence hand played a match: (held|lost|drew) 1\./.test(x.txt))), 15000),
+    await A.evaluate(() => JSON.stringify(window.EDICTUM_PROBE.parpari().PP_AWAY)));
+  await fresh(A);
+  check('and its page, above the hand', await until(async () => /Your defence hand played a match/.test(await text(A, '.prb-away')), 10000), await text(A, '.prp-me'));
+  await shot(A, 'away');
+} else console.log(`  (Bland met ${mb && mb.B && mb.B.nm}: Aland's report is not checked)`);
+
+/* the boards, as homeLive builds them every five minutes, and the record page */
+const { ppBoardTick } = await import('../functions/parpari.js');
+const built = await ppBoardTick(db, { now: T + 30 * 60000 });
+check('homeLive’s tick builds the boards', built.world === 2, JSON.stringify(built));
+await fresh(A);
+await A.click('[data-prp="boards"]');
+check('the boards open with the world’s, and Aland’s places', await until(async () => !!(await A.$('.prb-boards .prb-tab.on[data-v="world"]')) && /of 2 in the world/.test(await text(A, '.prb-boards .prb-pos')), 15000), await text(A, '.prb-boards'));
+check('the world board: both nations, the most Seals first, Aland marked', await until(async () => (await A.$$('.prb-panel .prb-r')).length === 2 && (await A.$$('.prb-panel .prb-r.me')).length === 1, 10000), await text(A, '.prb-panel'));
+await A.click('.prb-tab[data-v="cards"]');
+check('the week’s cards: the best of Paper on each card', await until(async () => (await A.$$('.prb-card')).length === PP.HAND && (await A.$$('.prb-card .prb-r')).length === 2 * PP.HAND, 10000), await text(A, '.prb-panel'));
+await shot(A, 'boards-cards');
+await A.click('.prb-tab[data-v="world"]');
+await until(async () => (await A.$$('.prb-panel .prb-r')).length === 2, 5000);
+await A.click('.prb-tab[data-v="cup"]');
+check('the Regional Cup explains itself', await until(async () => /the region with the best share of wins takes the Cup/.test(await text(A, '.prb-panel')), 10000), await text(A, '.prb-panel'));
+await A.click('.prb-tab[data-v="hall"]');
+check('the Hall waits for the preseason’s end', K ? true : await until(async () => /The Hall’s first names go in when the preseason ends/.test(await text(A, '.prb-panel')), 10000), await text(A, '.prb-panel'));
+await shot(A, 'boards');
+await A.click('[data-prp="rec"]');
+check('the record page: the matches counted, every card played', await until(async () => /<dt>Played<\/dt><dd>[12]<\/dd>/.test(await A.$eval('.prb-rec', e => e.innerHTML)) && (await A.$$('.prb-tbl tbody tr')).length >= 3, 10000), await text(A, '.prb-rec'));
+await shot(A, 'record');
+await A.click('.prb-rec [data-prp="rec"]');
+check('back to the hand', await until(async () => !(await A.$('.prb-rec')) && (await A.$$('.prp-hand .prp-card')).length === PP.HAND, 5000));
 
 /* the Card Studio: open to look at from Paper, kept from Vellum */
 await fresh(A);

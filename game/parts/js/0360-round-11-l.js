@@ -2552,7 +2552,7 @@ const FR_UI={};
 "Seals":"Sceaux",
 "moves up to":"monte en",
 "A computer nation":"Une nation de l’ordinateur",
-"The cards in play":"Les cartes en jeu",
+"The cards in play":"Les cartes en jeu","Promotion":"Montée","An upset":"Une surprise","Champions":"Les champions","Regional Cup":"Coupe régionale",
 "Options for this Par Pari result":"Options pour ce résultat de Par Pari"
 },p:[
 ["Earning this takes you up {n} ranks, to","Ce succès vous fait monter de {n} rangs, jusqu’au rang"],

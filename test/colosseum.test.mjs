@@ -116,7 +116,7 @@ test('the game keeps the same crates as the server, with a name and a word for e
   assert.match(js, /NORM_HOOKS\.push\(\(n,d\)=>\{const v=d&&Number\.isInteger\(d\.ppc\)\?d\.ppc&PPC_ALL:0;if\(v\)n\.ppc=v;else delete n\.ppc;\}\);/);
   assert.match(js, /UNLOCK_SOURCES\.push\(\{earned:n=>ppcIds\(ppcBits\(n\)\)/);
   assert.ok(!/LZ_API\.parpari\s*=/.test(js), 'the page is lent the crates through its own lend, not a second one');
-  assert.match(read('game/parts/js/2026-12-20-par-pari.js'), /ppc:typeof ppcLend==='function'\?ppcLend\(\):null\}\);/);
+  assert.match(read('game/parts/js/2026-12-20-par-pari.js'), /ppc:typeof ppcLend==='function'\?ppcLend\(\):null[,}]/);
   assert.match(js, /achDef\('odd','odd-ppvictor','o','Victor of the First Games',[^\n]+achYes\(\(ppcBits\(x\.n\)&32\)===32\)/, 'obsidian, earned with the Victor’s crate');
   assert.match(js, /\{fm:'bool',sec:'[^']+'\}\);/, 'and secret, as every obsidian is');
   /* every kind of piece is drawn by a hook of its own */

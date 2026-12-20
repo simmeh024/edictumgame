@@ -452,3 +452,133 @@ test('the game puts Par Pari under Abroad after Certamen, in How to play, and le
   /* the groups and the next division, as the header says them */
   assert.equal(ppGroup(140 + 60).name, 'Paper I');
 });
+
+/* ── part 2 and the record (docs/par-pari.md › Boards, Places, Your record, While you were away) ── */
+const pos = (o = {}) => ({ wd: [1203, 9800], gp: [12, 340], rg: [3, 31], cards: [[2, 40], [1, 40], [40, 40], [7, 40], [12, 40]], ...o });
+test('the places: asked for with the state, the group place on every card and in the standing; asked again after a match', async () => {
+  const hand = ppHand(0), match = aWins(hand);
+  const P = page({ answers: { ppState: state({ pos: pos() }), ppPlay: () => ({ match, me: { ...state().me, s: 314 } }) } });
+  P.m.view(); await tick();
+  assert.equal(P.calls[0].pos, true, 'the first state asks for the places');
+  const h = P.m.view();
+  assert.match(h, /<p class="prb-pos">12th of 340 in Paper · 1,203rd of 9,800 in the world · 3rd of 31 in Meridian<\/p>/);
+  assert.match(h, /<span class="prp-pl prb-gpl">2nd of 40 in Paper<\/span>/); assert.match(h, /40th of 40 in Paper/);
+  assert.match(h, /aria-label="[^"]*2nd of 40 in Paper, 2nd of 3 in Meridian/, 'both places are read out');
+  /* within POS_MS the places are not asked again; after a match they are */
+  P.PRP.at = 0; await P.m.load(false);
+  assert.equal(P.calls[1].pos, undefined);
+  P.click('pick', { i: '1' }); P.click('pick', { i: '3' }); P.click('play'); await tick();
+  P.m.skip(); await new Promise(r => setTimeout(r, 450));
+  assert.equal(P.calls.filter(c => c.op === 'ppState').pop().pos, true, 'a match moves the places: counted again');
+  /* a week turned: last week's places are not shown */
+  P.PRP.posW = -5;
+  assert.doesNotMatch(P.m.view(), /prb-gpl/);
+});
+
+test('the first win of the day: waiting, then won; its Seals told in the result', async () => {
+  const hand = ppHand(0), match = aWins(hand);
+  match.A.fw = 1; match.A.d = 34;
+  const P = page({ answers: { ppState: state(), ppPlay: () => ({ match, me: { ...state().me, s: 324, fw: 1 } }) } });
+  P.m.view(); await tick();
+  assert.match(P.m.view(), /<div class="prb-fw"><dt>First win<\/dt><dd>\+10 Seals waiting<\/dd><\/div>/);
+  P.click('pick', { i: '1' }); P.click('pick', { i: '3' }); P.click('play'); await tick(); P.m.skip();
+  const h = P.m.view();
+  assert.match(h, /First win of the day: <b>\+10<\/b> Seals in that/);
+  assert.match(h, /<div class="prb-fw done"><dt>First win<\/dt><dd>✓ won today<\/dd><\/div>/);
+});
+
+test('why a match ended: the card that decided it, its numbers and the gap; for a loss, the nearest card; a draw', async () => {
+  const hand = ppHand(0), match = aWins(hand);
+  const P = page({ answers: { ppState: state() } });
+  P.m.view(); await tick();
+  P.m.start(match, 'a'); P.m.skip();
+  let h = P.m.view();
+  assert.match(h, /<p class="prb-why"><b>The Lot decided it:<\/b> [^<]+, (70\.0 against 40\.0|40\.0 against 70\.0), 30\.0 apart\.<\/p>/, '3–2: the third point was the Lot');
+  /* the same match from Bland's side: lost; its nearest card */
+  const near = JSON.parse(JSON.stringify(match)), c0 = ppCard(near.c[0].c);
+  near.c[0].va = c0.up ? 50.5 : 50; near.c[0].vb = c0.up ? 50 : 50.5;
+  P.m.start(near, 'b'); P.m.skip(); h = P.m.view();
+  assert.match(h, /<b>The Lot decided it:<\/b>/, 'Bland’s side: the same card');
+  assert.match(h, /<p class="prb-why prb-near">So close: [^<]+, (50\.0 against 50\.5|50\.5 against 50\.0), only 0\.5 in it\.<\/p>/);
+  const draw = { ...match, win: '', sa: 2, sb: 2, c: match.c.slice(0, 4).map(x => ({ ...x })) };
+  P.m.start(draw, 'a'); P.m.skip();
+  assert.match(P.m.view(), /Level after all 4 cards: nobody took the match\./);
+});
+
+test('while you were away: the defences on the page; once the matches are seen, the bell’s report is cleared', async () => {
+  const matches = [{ id: 'm0000000000000000002', t: PP.START + 9e6, role: 'b', them: { nm: 'Cland', rg: 'frostmarch' }, res: 'l', sc: [2, 3], d: -9, seen: false }];
+  const P = page({ answers: { ppState: state({ matches, unseen: 1, me: { ...state().me, ay: { n: 3, w: 2, l: 1, d: 0, s: 1, f: PP.START, t: PP.START + 9e6 } } }), ppSeen: { ok: true } } });
+  let cleared = 0; P.G.awayClear = () => { cleared++; };
+  P.m.view(); await tick();
+  const h = P.m.view();
+  assert.match(h, /<section class="prb-away" aria-label="While you were away"><h2>While you were away<\/h2>/);
+  assert.match(h, /Your defence hand played <b>3 matches<\/b>: held <b>2<\/b>, lost <b>1<\/b>\. <b class="num">\+1 Seals<\/b>/);
+  await tick();
+  assert.equal(cleared, 1, 'the bell forgets the report once the server is told');
+});
+
+test('the boards: the world, a group, the region, the alliance, the week’s cards, the Cup and the Hall, each record read once it is shown', async () => {
+  const hand = ppHand(0), row = (u, nm, s, o = {}) => ({ u, nm, rg: 'meridian', s, g: ppGroup(s).g, w: 5, l: 2, d: 0, ...o });
+  const docs = {
+    'ppBoard/world': { k: 0, w: 0, t: PP.START, rows: [row('x1', 'Top', 2210, { v: 1, fk: 'abcdefgh12345678' }), row('x2', 'Second', 2100)] },
+    'ppBoard/groups': { k: 0, w: 0, t: PP.START, g: { 0: [row('u1', 'Aland', 140), row('x3', 'Papery', 120)], 2: [row('x4', 'Vel', 700)] } },
+    'ppBoard/r-meridian': { k: 0, w: 0, t: PP.START, rows: [row('x5', 'Merid', 400)] },
+    'ppBoard/c-0': { w: 0, t: PP.START, hand, cards: { 0: [row('x6', 'Strong', 100, { h: 91.5 })], 1: [], 2: [], 3: [], 4: [] } },
+    'ppBoard/cup': { w: 0, t: PP.START, rows: [{ rg: 'frostmarch', p: 20, w: 15, q: true }, { rg: 'meridian', p: 12, w: 6, q: true }, { rg: 'x', p: 3, w: 3, q: false }], last: { w: -1, rows: [{ rg: 'meridian', p: 30, w: 20, q: true }] } }
+  };
+  const P = page({ answers: { ppState: state({ pos: pos({ al: [row('u1', 'Aland', 140, { me: 1 }), row('x7', 'Ally', 90)] }) }) }, doc: p => docs[p] ? { exists: true, data: () => docs[p] } : { exists: false } });
+  P.m.view(); await tick();
+  P.click('boards'); let h = P.m.view();
+  assert.match(h, /<section class="prb-boards" aria-label="Boards">/); assert.match(h, /Reading the board…/);
+  await tick(); h = P.m.view();
+  assert.deepEqual(P.reads, ['ppBoard/world'], 'only the board shown is read');
+  assert.match(h, /<b data-no-tr="">Top<\/b><span class="prc-laurel"/, 'the Victor’s laurel'); assert.match(h, /data-fk="abcdefgh12345678"/);
+  assert.match(h, /You: <b>1,203rd of 9,800 in the world<\/b>/);
+  assert.match(h, /role="tab" class="prb-tab on" data-prp="bv" data-v="world" aria-selected="true">The world</);
+  /* my group, then another */
+  const see = async () => { P.m.view(); await tick(); return P.m.view(); };
+  P.click('bv', { v: 'group' }); h = await see();
+  assert.match(h, /class="prb-r me"><span class="prb-n num">1<\/span>/); assert.match(h, /prb-you">you</);
+  P.click('bg', { g: '2' }); h = await see();
+  assert.match(h, /<b data-no-tr="">Vel<\/b>/); assert.doesNotMatch(h, /You: <b>12th/, 'another group: no place of mine');
+  P.click('bg', { g: '0' });
+  P.click('bv', { v: 'region' });
+  assert.match(await see(), /<b data-no-tr="">Merid<\/b>/);
+  P.click('bv', { v: 'alliance' });
+  h = P.m.view(); assert.match(h, /Allies never meet/); assert.match(h, /<b data-no-tr="">Ally<\/b>/);
+  P.click('bv', { v: 'cards' }); h = await see();
+  const c0 = ppCard(hand[0]);
+  assert.ok(h.includes(`>${esc(c0.t)} <small>`), 'each of the week’s cards');
+  assert.ok(h.includes(`<b class="num">${(c0.up ? 91.5 : 8.5).toFixed(1)}</b>`), 'the number, not the strength');
+  assert.match(h, /You: <b>2nd of 40 in Paper<\/b>, with /);
+  P.click('bv', { v: 'cup' }); h = await see();
+  assert.match(h, /Last week’s Cup: <b>Meridian<\/b>, 20 of 30 won\./);
+  assert.match(h, /class="prb-r me"><span class="prb-n num">2<\/span><span class="prb-who"><b>Meridian<\/b><span class="prb-rg">6 won of 12<\/span><\/span><span class="prb-s"><b class="num">50%<\/b>/);
+  assert.match(h, /class="prb-r out"><span class="prb-n num">–<\/span>/, 'under ten matches: not in the Cup');
+  P.click('bv', { v: 'hall' }); h = P.m.view();
+  assert.match(h, /The Hall’s first names go in when the preseason ends, on Thursday 28 January 2027/);
+  /* Season II: the preseason's and Season I's halls */
+  P.PRP.st.season = 2; docs['ppHall/s1'] = { k: 1, top: [row('x8', 'Champ', 2500)], rg: { meridian: row('x8', 'Champ', 2500) } };
+  h = await see();
+  assert.match(h, /<h3>Season I<\/h3>/); assert.match(h, /Champions of each region/); assert.ok(P.reads.includes('ppHall/s0') && P.reads.includes('ppHall/s1'));
+  P.click('boards');
+  assert.doesNotMatch(P.m.view(), /prb-boards/, 'Back to the hand');
+});
+
+test('the record page: all seasons, attacks and defences, the longest run, the best and worst cards, the nemesis, every card', async () => {
+  const hand = ppHand(0);
+  const me = { ...state().me, xa: [10, 4, 1], xd: [6, 3, 0], bs: 7, cs: { [hand[0]]: [5, 1, 0, 4], [hand[1]]: [1, 4, 1, 3], [hand[2]]: [2, 2, 0, 0] }, nb: { u9: { n: 'Nemo', w: 1, l: 3, d: 0, t: 5 }, u8: { n: 'Pal', w: 2, l: 0, d: 0, t: 6 } } };
+  const P = page({ answers: { ppState: state({ me }) } });
+  P.m.view(); await tick();
+  P.click('rec'); const h = P.m.view();
+  assert.match(h, /<section class="prb-rec" aria-label="Your record">/);
+  assert.match(h, /<dt>Played<\/dt><dd>24<\/dd>/); assert.match(h, /<dt>Win rate<\/dt><dd>70%<\/dd>/);
+  assert.match(h, /<dt>Attacks<\/dt><dd>10 won of 15<\/dd>/); assert.match(h, /<dt>Defences<\/dt><dd>6 held of 9<\/dd>/); assert.match(h, /<dt>Longest run<\/dt><dd>7 won in a row<\/dd>/);
+  assert.ok(h.includes(`Best card</p><p class="prb-tc"><span class="prb-dot prp-k-${ppCard(hand[0]).kind}" aria-hidden="true"></span>${esc(ppCard(hand[0]).t)}`));
+  assert.ok(h.includes(`Worst card</p><p class="prb-tc"><span class="prb-dot prp-k-${ppCard(hand[1]).kind}" aria-hidden="true"></span>${esc(ppCard(hand[1]).t)}`));
+  assert.match(h, /Nemesis<\/p><p class="prb-tc" data-no-tr="">Nemo<\/p><p class="hint">has beaten you 3 times; you beat it once/);
+  assert.equal((h.match(/<tr><th scope="row">/g) || []).length, 3, 'every card played');
+  /* nothing yet */
+  P.PRP.st.me = { ...state().me };
+  assert.match(P.m.view(), /Nothing yet\. Every match you play/);
+});
