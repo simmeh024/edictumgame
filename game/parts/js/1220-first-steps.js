@@ -510,14 +510,20 @@ function ecSayAhead(o){
 /* ── the age pyramid, year by year (ideas 1 and 7) ── */
 /* the year group last chosen, so a redraw (a save, the clock) keeps it lit: {id: the nation, i: its number less one} */
 let EC_PICK={id:null,i:-1};
-function ecPyramid(x,E,now){
-  const N=ecNotches(x,now),v=N.v;if(!v)return popPyramid(E);
-  /* the expected shape: the census's sixteen bands, a year each, smoothed */
+/* the pyramid's people, year by year (ages 0 to 79): base, the expected shape (the census's sixteen bands, a year each,
+   smoothed), and act, each year's cohort factor on it (none without cohorts v), scaled back to the same whole. The
+   manpower pool reads its fighting ages from act (#803, game/parts/js/2026-12-20-ca-manpower.js) */
+function ecShape(v,E){
   const groups=[[0,3,E.kids],[3,13,E.work],[13,16,E.old]],bands=[];
   for(const [a,b,share] of groups){const w=[];for(let j=a;j<b;j++)w.push(Math.exp(-((j-a)/(b-a))*(b-a>4?0.9:0.6)));const s=w.reduce((p,q)=>p+q,0);w.forEach((q,j)=>bands[a+j]=share*q/s);}
   let base=[];for(let a=0;a<80;a++)base.push(bands[Math.min(15,Math.floor(a/5))]/5);
   for(let k=0;k<2;k++)base=base.map((q,a)=>(base[Math.max(0,a-1)]+q+base[Math.min(79,a+1)])/3);
-  const act0=base.map((q,a)=>q*ecC(v,v.sN-a)),sb=base.reduce((p,q)=>p+q,0),sa=act0.reduce((p,q)=>p+q,0)||1,act=act0.map(q=>q*sb/sa);
+  const act0=base.map((q,a)=>v?q*ecC(v,v.sN-a):q),sb=base.reduce((p,q)=>p+q,0),sa=act0.reduce((p,q)=>p+q,0)||1;
+  return {base,act:act0.map(q=>q*sb/sa)};
+}
+function ecPyramid(x,E,now){
+  const N=ecNotches(x,now),v=N.v;if(!v)return popPyramid(E);
+  const {base,act}=ecShape(v,E);
   const max=Math.max(...act,...base),W=360,R=3,T=8,H=T+80*R+20,half=W/2-40,y=a=>T+(79-a)*R;
   const bars=act.map((q,a)=>{const w=q/max*half,m=w*0.49,f=w*0.51;return `<rect class="pp-m" x="${(W/2-m).toFixed(1)}" y="${y(a)}" width="${m.toFixed(1)}" height="${R-0.4}"/><rect class="pp-f" x="${W/2}" y="${y(a)}" width="${f.toFixed(1)}" height="${R-0.4}"/>`;}).join('');
   const side=sg=>'M'+base.map((q,a)=>{const w=q/max*half*(sg<0?0.49:0.51),X=(W/2+sg*w).toFixed(1);return `${X},${y(a)+R} ${X},${y(a)}`;}).join(' L');

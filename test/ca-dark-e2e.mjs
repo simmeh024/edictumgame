@@ -108,6 +108,12 @@ check('nor drew a base building, or fetched their pages', !bld0.sec && !bld0.fil
 const divsRead = p => p.evaluate(() => { const D = window.EDICTUM_PROBE.caDivs.CDV, Z = window.EdictumLazy || {}; return { reads: D.reads, on: D.off.length, army: D.army, head: D.head, sec: !!document.getElementById('cdv-sec') || !!document.querySelector('section[aria-label="Divisions"]'), files: [...document.scripts].filter(s => /\/lazy-ca(div|ready)/.test(s.src)).length, mods: !!(Z.cadivs || Z.cadivcore || Z.careadycore) }; });
 const div0 = await divsRead(P);
 check('nor followed or drew a division', div0.reads === 0 && div0.on === 0 && div0.army === null && div0.head === null && !div0.sec && !div0.files && !div0.mods, JSON.stringify(div0));
+/* soldiers, manpower and crews (#803; game/parts/js/2026-12-20-ca-manpower.js): no section, no soldiers on a card, and
+   their lazy pages never asked for */
+const crewRead = p => p.evaluate(() => { const Z = window.EdictumLazy || {}; return { sec: !!document.getElementById('cmp-sec') || !!document.querySelector('section[aria-label="Soldiers and manpower"], .cab-men'),
+  files: [...document.scripts].filter(s => /\/lazy-cacrew/.test(s.src)).length, mods: !!(Z.cacrewcore || Z.cacrews), warn: window.EDICTUM_PROBE.caCrews.cmpOrderWarn({ boltRifle: 500 }) }; });
+const crew0 = await crewRead(P);
+check('nor counted a soldier, or fetched their pages', !crew0.sec && !crew0.files && !crew0.mods && crew0.warn === '', JSON.stringify(crew0));
 /* the battle formula (#788; game/parts/js/2026-12-13-ca-battle.js): a real region never fetches it */
 const battleRead = p => p.evaluate(() => ({ mod: !!window.EDICTUM_PROBE.caBattle.caBattle(), file: [...document.scripts].some(s => /\/lazy-cabattle\./.test(s.src)), fetched: !!(window.EdictumLazy && window.EdictumLazy.cabattle) }));
 const bat0 = await battleRead(P);
