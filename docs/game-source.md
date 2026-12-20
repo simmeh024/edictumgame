@@ -102,6 +102,9 @@ the section on the Cities page. Their readiness (#802, docs/ca-readiness.md) add
 written from `functions/ca-ready-core.js` by `node tools/ca-ready-lazy.mjs`. Soldiers, manpower and crews (#803,
 docs/ca-manpower.md) are two more: `game/lazy/cacrewcore.js`, written from `functions/ca-crew-core.js` by
 `node tools/ca-crew-lazy.mjs`, and `game/lazy/cacrews.js`, the soldiers on a base's card and their section.
+The Design Bureau (#812, docs/ca-bureau.md) is a page of its own from two: `game/lazy/cabureaucore.js`, its catalogue,
+written from `functions/ca-models.json` and `functions/ca-designs.js` by `node tools/ca-bureau-lazy.mjs`, and
+`game/lazy/cabureau.js`, the page.
 
 ```
 game/lazy/<name>.js                       the page's own code (a lowercase name, digits and single dashes)
