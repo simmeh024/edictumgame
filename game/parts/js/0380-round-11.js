@@ -543,14 +543,14 @@ function prvNorm(d,n){
 NORM_HOOKS.push((n,d)=>{if(n.npc){delete n.prov;return;}const v=prvNorm(d&&d.prov,n);if(v)n.prov=v;else delete n.prov;});
 /* a division's flag or arms using something earned or bought records what the nation holds, as the national flag does,
    so the record keeps it at the next load (prvHolds) */
-function prvUses(n){
+function prvFlagUses(n){
   const out=[];for(const q of (n&&n.prov&&Array.isArray(n.prov.l)?n.prov.l:[])){const f=q&&q.f;if(!f)continue;
     if(f.k==='a'){out.push(f.c,...[f.ct,...(Array.isArray(f.t)?f.t:[])].map(t=>CZ_TN_U[t]));continue;}
     out.push(f.e,f.ce,typeof FG_PU==='object'?FG_PU[f.p]:'');for(const l of Array.isArray(f.layers)?f.layers:[])if(l&&l.k==='emblem')out.push(l.e);}
   return out.filter(id=>id&&czU(id)&&UNLOCKS[id].src!=='free');
 }
 COMMIT_HOOKS.push(n=>{
-  if(!n||n.npc||!n.prov||!prvUses(n).length)return;
+  if(!n||n.npc||!n.prov||!prvFlagUses(n).length)return;
   if(!n.cz||typeof n.cz!=='object')n.cz={};
   n.cz.u=[...unlocksOf(n)].filter(id=>czU(id)&&UNLOCKS[id].src!=='free').sort();
 });

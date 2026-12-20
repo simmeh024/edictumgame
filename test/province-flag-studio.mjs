@@ -66,7 +66,7 @@ check('a division’s Dragon layers and Dragon emblem are saved by an owner of t
 check('and come back when the record is read again', LOAD.back === 'e-dragon,e-dragon,e-horse' && LOAD.backE === 'e-dragon', JSON.stringify(LOAD));
 check('a record that does not hold the Dragon still loses it', LOAD.lost === 'e-horse' && LOAD.lostE === 'none', JSON.stringify(LOAD));
 /* the record notes what the divisions use even when the nation's own flag uses nothing earned */
-const USES = await G(() => { const g = window.__game, n = g.clone(g.S.nation); delete n.cz; g.commit(n); return { u: (g.S.nation.cz && g.S.nation.cz.u || []).includes('e-dragon'), uses: window.EDICTUM_PROBE.PFS.prvUses(g.S.nation) }; });
+const USES = await G(() => { const g = window.__game, n = g.clone(g.S.nation); delete n.cz; g.commit(n); return { u: (g.S.nation.cz && g.S.nation.cz.u || []).includes('e-dragon'), uses: window.EDICTUM_PROBE.PFS.prvFlagUses(g.S.nation) }; });
 check('a save records the Dragon a division flies, with nothing else asking it to', USES.u && USES.uses.includes('e-dragon'), JSON.stringify(USES));
 
 /* ── 2: the divisions page sends a flag to the Flag Studio ── */

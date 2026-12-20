@@ -61,4 +61,4 @@ document.addEventListener('click',e=>{
   const el=e.target&&e.target.closest&&e.target.closest('[data-act="prv-fs"]');if(!el)return;e.preventDefault();prvFsOpen(+el.dataset.id);
 });
 /* the browser tests' window */
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.PFS={prvFsOpen,prvFsSave,prvFsNation,prvFsStart,prvHolds,prvUses,state:()=>({pv:fsPv&&{id:fsPv.id,name:fsPv.name,arms:fsPv.arms},on:FS.on,dirty:czFlagDirty(),draft:S.czFlag})};}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.PFS={prvFsOpen,prvFsSave,prvFsNation,prvFsStart,prvHolds,prvFlagUses,state:()=>({pv:fsPv&&{id:fsPv.id,name:fsPv.name,arms:fsPv.arms},on:FS.on,dirty:czFlagDirty(),draft:S.czFlag})};}catch(e){}
