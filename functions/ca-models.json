@@ -6,13 +6,26 @@
     "three, offensive, balanced and defensive (design idea 216). The id is the catalogue's, kept for good once a nation",
     "holds a design of it; the name is the default a nation sees, and a nation may rename its own models (#867).",
     "Later tiers are added here as their waves ship (part 7). The server and the specification read this file, and the",
-    "game will with the Design Bureau (#812); nothing types a model's name a second time."
+    "game will with the Design Bureau (#812); nothing types a model's name a second time. An office the Design Bureau",
+    "opens also names its five design phases and the finale that ends a build (ideas 65 and 494), and its five combat",
+    "sections with what each improves (ideas 67 and 495). selfDefence is every design's sixth section (ideas 124 and",
+    "495), the same in every office."
   ],
+  "selfDefence": { "name": "Self-defence", "aim": "fewer losses and weaknesses" },
   "workshops": {
     "arms": {
       "name": "Small Arms Design Office",
       "branch": "infantry",
       "issue": 812,
+      "phases": ["Barrel", "Action", "Stock", "Sight", "Magazine"],
+      "finale": "Test firing",
+      "sections": [
+        { "name": "Barrel", "aim": "range and accuracy" },
+        { "name": "Action", "aim": "rate of fire" },
+        { "name": "Stock", "aim": "handling and recoil" },
+        { "name": "Sight", "aim": "aim at a distance" },
+        { "name": "Magazine", "aim": "sustained fire" }
+      ],
       "tiers": [
         [{ "id": "boltRifle", "name": "Bolt-action rifle", "role": "balanced" }],
         [
@@ -30,6 +43,15 @@
       "name": "Tank Design Office",
       "branch": "tanks",
       "issue": 812,
+      "phases": ["Chassis", "Tracks and wheels", "Engine", "Armoured hull", "Turret, cannon and crew"],
+      "finale": "Rollout",
+      "sections": [
+        { "name": "Tracks and wheels", "aim": "mobility" },
+        { "name": "Cannon", "aim": "firepower" },
+        { "name": "Engine", "aim": "range and fuel" },
+        { "name": "Armour", "aim": "protection and fewer losses" },
+        { "name": "Cockpit", "aim": "crew skill and survival" }
+      ],
       "tiers": [
         [{ "id": "landship", "name": "Landship", "role": "balanced" }],
         [

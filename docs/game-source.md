@@ -100,6 +100,9 @@ Divisions (#800, docs/ca-divisions.md) come as two: `game/lazy/cadivcore.js`, th
 `functions/ca-div-core.js` by `node tools/ca-div-lazy.mjs` (never edit it by hand either), and `game/lazy/cadivs.js`,
 the section on the Cities page. Their readiness (#802, docs/ca-readiness.md) adds a third, `game/lazy/careadycore.js`,
 written from `functions/ca-ready-core.js` by `node tools/ca-ready-lazy.mjs`.
+The Design Bureau (#812, docs/ca-bureau.md) is a page of its own from two: `game/lazy/cabureaucore.js`, its catalogue,
+written from `functions/ca-models.json` and `functions/ca-designs.js` by `node tools/ca-bureau-lazy.mjs`, and
+`game/lazy/cabureau.js`, the page.
 
 ```
 game/lazy/<name>.js                       the page's own code (a lowercase name, digits and single dashes)
