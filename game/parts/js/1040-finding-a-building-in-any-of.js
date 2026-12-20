@@ -187,7 +187,7 @@ function cxfPaint(){
   if(!out||S.view!=='cities'){render();return;}
   const pop=document.getElementById('cxf-pop'),qi=document.getElementById('cxf-q');if(pop)pop.hidden=!S.cxfOpen;if(qi)qi.setAttribute('aria-expanded',String(!!S.cxfOpen));
   if(S.cxfOpen){let T;try{T=territory();}catch(e){render();return;}
-    const {mine,held}=myCityStates(),all=cpSorted(mine,T).concat(cpSorted(held,T));
+    const {mine,held}=myCityStates(),all=cxJoinSorted(mine).concat(cpSorted(held,T));
     out.innerHTML=cxfOut(T,all,Date.now());}
   const bar=document.getElementById('cxf-bar');
   if(bar)for(const b of bar.querySelectorAll('[data-act="cxf-f"]')){const on=b.dataset.k===(S.cxF||'');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);}
