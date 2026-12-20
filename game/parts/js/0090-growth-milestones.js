@@ -396,7 +396,8 @@ function dmxClean(x){
   for(const k of ['mu','pin','off','ur']){const m=map(x[k],v=>v===1);if(Object.keys(m).length)o[k]=m;}
   for(const k of ['arc','del','cut']){const m=map(x[k],v=>typeof v==='number'&&isFinite(v));if(Object.keys(m).length)o[k]=m;}
   for(const k of ['nl','nw'])if(typeof x[k]==='number'&&isFinite(x[k]))o[k]=x[k];
-  const lb=map(x.lb,v=>typeof v==='string'&&v.length<=8);for(const k of Object.keys(lb)){const v=DM_LABELS.map(l=>l[0]).filter(c=>lb[k].includes(c)).join('');if(v)lb[k]=v;else delete lb[k];}
+  /* the Club's letter desk (2026-12-20-club-comfort.js): own labels (cl), pinned letters (pl), templates (tp) */
+  const LK=DM_LABELS.map(l=>l[0]).concat(typeof ccdDmxKeep==='function'?ccdDmxKeep(x,o,map):[]),lb=map(x.lb,v=>typeof v==='string'&&v.length<=Math.max(8,LK.length));for(const k of Object.keys(lb)){const v=LK.filter(c=>lb[k].includes(c)).join('');if(v)lb[k]=v;else delete lb[k];}
   if(Object.keys(lb).length)o.lb=lb;
   return Object.keys(o).length?o:null;
 }
@@ -911,7 +912,7 @@ function dmBlock(id,on){
 /* delete a conversation for us: our copy, the letters to us on the server, and anything older than now */
 function dmDelete(peer){
   const me=myId(),ids=LT.list.filter(l=>(l.g?l.g.id:l.by)===peer).map(l=>l.id).concat((LT.older[peer]||[]).filter(l=>l.by!==me).map(l=>l.id));
-  dmSet((x,n)=>{const d=x.del||(x.del={});d[peer]=Date.now();n.dm=(n.dm||[]).filter(m=>m.w!==peer||m.q);if(x.pin)delete x.pin[peer];if(x.arc)delete x.arc[peer];if(x.lb)delete x.lb[peer];},false);
+  dmSet((x,n)=>{const d=x.del||(x.del={});d[peer]=Date.now();n.dm=(n.dm||[]).filter(m=>m.w!==peer||m.q);if(x.pin)delete x.pin[peer];if(x.arc)delete x.arc[peer];if(x.lb)delete x.lb[peer];if(x.pl)delete x.pl[peer];},false);
   ltForget(l=>(l.g?l.g.id:l.by)===peer);delete LT.older[peer];
   if(ids.length&&S.mode==='world')ltApi().then(api=>api&&typeof api.remove==='function'&&api.remove(ids)).catch(()=>{});
   const d=dmDrafts();delete d[peer];S.msgPeer=null;S.msgDraft='';S.dmCompose={};S.dmConfirm=null;dmDraftKeep();render();toast('The conversation is deleted.');
@@ -971,11 +972,11 @@ function dmAttOptions(peer){
 }
 /* a conversation's labels, and the marks that show them */
 const dmLabels=id=>String((dmx(S.nation).lb||{})[id]||'');
-const dmLabelName=k=>(DM_LABELS.find(l=>l[0]===k)||[k,k])[1];
+const dmLabelName=k=>(dmAllLabels().find(l=>l[0]===k)||[k,k])[1];
 function dmLabel(id,k){dmSet(x=>{const m=x.lb||(x.lb={}),cur=String(m[id]||'');m[id]=cur.includes(k)?cur.replace(k,''):cur+k;if(!m[id])delete m[id];});}
 function dmLabelDots(id){const c=dmLabels(id);if(!c)return '';const names=[...c].map(dmLabelName);
-  return `<span class="dm-lbds" title="${esc(names.join(', '))}">${[...c].map(k=>`<i class="dm-dot dm-lb-${k}" aria-hidden="true"></i>`).join('')}<span class="sr">Labels: ${esc(names.join(', '))}</span></span>`;}
-const dmLabelPills=id=>[...dmLabels(id)].map(k=>`<span class="dm-lbp dm-lb-${k}">${esc(dmLabelName(k))}</span>`).join('');
+  return `<span class="dm-lbds" title="${esc(names.join(', '))}">${[...c].map(k=>`<i class="dm-dot ${dmLbCls(k)}" aria-hidden="true"></i>`).join('')}<span class="sr">Labels: ${esc(names.join(', '))}</span></span>`;}
+const dmLabelPills=id=>[...dmLabels(id)].map(k=>`<span class="dm-lbp ${dmLbCls(k)}">${esc(dmLabelName(k))}</span>`).join('');
 /* a letter's attachment still waiting on someone: a trade offer not yet answered, a war a peace offer could still end,
    an invitation not yet taken up. A city or an achievement always counts */
 function dmAttOpen(a,m,peer,E){
@@ -1025,11 +1026,12 @@ function messagesView(){
   if(S.view==='messages'&&typeof cuLoad==='function')try{cuLoad();}catch(e){}
   /* the alliance's own conversation is always listed, even before its first letter */
   const al=dmAlliance();if(al&&!th.has(al.id)&&!(x.del&&x.del[al.id]))th.set(al.id,[]);
-  const F=S.dmF||'all',q=String(S.dmS||'').trim().toLowerCase(),pin=x.pin||{},LF=DM_LABELS.some(l=>l[0]===S.dmL)?S.dmL:'',AF=DM_AF.some(o=>o[0]===S.dmA)?S.dmA:'',E=AF==='deal'?economy():null;
+  const F=S.dmF||'all',q=String(S.dmS||'').trim().toLowerCase(),pin=x.pin||{},LF=dmLbOk(S.dmL)?S.dmL:'',AF=DM_AF.some(o=>o[0]===S.dmA)?S.dmA:'',E=AF==='deal'?economy():null;
   for(const id of th.keys())xnLoad(id);
   const peers=[...th.keys()].filter(dmListed).filter(id=>{
     const a=th.get(id),arc=dmArchived(id,a);
     if(LF&&!dmLabels(id).includes(LF))return false;
+    if(S.dmP&&!ccdPins(id).length)return false;
     if(AF&&!a.some(m=>m.a&&m.a.k===AF&&dmAttOpen(m.a,m,id,E)))return false;
     if(F==='archived')return arc;if(arc)return false;
     if(F==='unread')return dmUnreadIn(id,a,seen)>0;if(F!=='all'&&dmKind(id)!==F)return false;
@@ -1052,15 +1054,15 @@ function messagesView(){
     const note=m.k&&DM_NOTES[m.k]?`<p class="dm-note-h">${esc(DM_NOTES[m.k][0])}</p>`:'';
     const quote=m.r?`<blockquote class="dm-q">${esc(dmPlain(m.r.x))}</blockquote>`:'';
     const who=grp&&!m.mine?`<span class="bub-who">${esc(nameOf(m.from))}${dmFounder(m.from)}</span>`:!m.npc&&!isOffice(m.from)?chatDelegateBadge(m.mine?me:m.from):'';
-    const tools=po?'':`<span class="bub-tools">${m.q&&m.mine?`<button type="button" class="linkish small" data-act="dm-withdraw" data-t="${m.t}">Withdraw</button>`:`<button type="button" class="linkish small" data-act="dm-reply" data-t="${m.t}" data-from="${esc(m.from)}">Reply</button>`}${!m.mine&&!m.npc&&!isOffice(m.from)&&S.mode==='world'?`<button type="button" class="linkish small" data-act="dm-report" data-t="${m.t}" data-from="${esc(m.from)}">Report</button>`:''}</span>`;
-    return `${sep}<li class="bub${m.mine?' mine':''}${st?' staff':''}${P.lp?' '+lpClass(P.lp):''}${m.k?' note':''}${P.lm?' has-pm':''}"${lpGlyph(P.lp)}>${P.lm?dmStamp(m.mine?me:m.from,P.lm,m.t):''}${st?'<span class="bub-staff">Edictum staff</span>':''}${who}<div class="dm-letter-from"><span class="mflag">${dmFace(m.mine?me:m.from)}</span><span>From the office of ${esc(nameOf(m.mine?me:m.from))}</span></div>${m.sub?`<p class="dm-subject">${esc(m.sub)}</p>`:''}${note}${quote}${m.npc||isOffice(m.from)?`<p>${esc(m.x)}</p>${m.bug?`<p class="dm-bug-re"><button type="button" class="btn ghost small" data-act="bg-letter-reply" data-id="${esc(m.bug)}">Reply about this report</button></p>`:''}`:`<div class="dm-x">${scrDmWith(m.mine?me:m.from,()=>dmRich(m.x))}</div>`}${dmImageOK(m.img)?`<a href="${esc(m.img)}" download="letter-image.jpg"><img class="dm-image" src="${esc(m.img)}" alt="Image attached to letter"></a>`:''}${m.a?dmAttCard(m.a,m.from,m.mine,peer):''}${dmSign(m.mine?me:m.from,m.npc?'':P.lg)}${m.npc?'':scrSig(m.mine?me:m.from)}${dmWax(m.mine?me:m.from,P.ls)}<span class="bub-t" title="${esc(dmClock(m.t))}">${rel(m.t)}${status}</span>${tools}</li>`;
+    const tools=po?'':`<span class="bub-tools">${m.q&&m.mine?`<button type="button" class="linkish small" data-act="dm-withdraw" data-t="${m.t}">Withdraw</button>`:`<button type="button" class="linkish small" data-act="dm-reply" data-t="${m.t}" data-from="${esc(m.from)}">Reply</button>`}${!m.mine&&!m.npc&&!isOffice(m.from)&&S.mode==='world'?`<button type="button" class="linkish small" data-act="dm-report" data-t="${m.t}" data-from="${esc(m.from)}">Report</button>`:''}${ccdPinTool(peer,m)}</span>`;
+    return `${sep}<li class="bub${m.mine?' mine':''}${st?' staff':''}${P.lp?' '+lpClass(P.lp):''}${m.k?' note':''}${P.lm?' has-pm':''}${ccdPinned(peer,m)?' ccd-pinned':''}"${lpGlyph(P.lp)} data-t="${m.t}">${dmSealSpan(m,P)}${P.lm?dmStamp(m.mine?me:m.from,P.lm,m.t):''}${st?'<span class="bub-staff">Edictum staff</span>':''}${who}<div class="dm-letter-from"><span class="mflag">${dmFace(m.mine?me:m.from)}</span><span>From the office of ${esc(nameOf(m.mine?me:m.from))}</span></div>${m.sub?`<p class="dm-subject">${esc(m.sub)}</p>`:''}${note}${quote}${m.npc||isOffice(m.from)?`<p>${esc(m.x)}</p>${m.bug?`<p class="dm-bug-re"><button type="button" class="btn ghost small" data-act="bg-letter-reply" data-id="${esc(m.bug)}">Reply about this report</button></p>`:''}`:`<div class="dm-x">${scrDmWith(m.mine?me:m.from,()=>dmRich(m.x))}</div>`}${dmImageOK(m.img)?`<a href="${esc(m.img)}" download="letter-image.jpg"><img class="dm-image" src="${esc(m.img)}" alt="Image attached to letter"></a>`:''}${m.a?dmAttCard(m.a,m.from,m.mine,peer):''}${dmSign(m.mine?me:m.from,m.npc?'':P.lg)}${m.npc?'':scrSig(m.mine?me:m.from)}${dmWax(m.mine?me:m.from,P.ls)}<span class="bub-t" title="${esc(dmClock(m.t))}">${rel(m.t)}${status}</span>${tools}</li>`;
   }).join('');
   const more=hidden>0||(px&&!px.npc&&S.mode==='world'&&!LT.olderEnd[peer]&&all.length>=Math.min(DM_SHOW,8))?`<li class="dm-more"><button type="button" class="linkish small" data-act="dm-older"${S.dmBusy?' disabled':''}>${S.dmBusy?'Fetching earlier letters…':'Show earlier letters'}</button></li>`:'';
   /* the conversation's own menu: pin, mute, archive, delete, block */
   const mOpen=S.dmMenu===peer,mBtn=`<button type="button" class="linkish small dm-menu-b" data-act="dm-menu" aria-expanded="${mOpen}" aria-label="Conversation options">Options</button>`;
   const lbHave=peer?dmLabels(peer):'';
   const menu=peer&&!po?`<div class="dm-menu">${mBtn}${mOpen?`<div class="dm-menu-p">
-      <div class="dm-menu-lb" role="group" aria-label="Labels"><span class="hint">Labels, only for you</span><div class="dm-menu-lbs">${DM_LABELS.map(([k,l])=>`<button type="button" class="chip-btn dm-lbc dm-lb-${k}${lbHave.includes(k)?' on':''}" data-act="dm-label" data-id="${esc(peer)}" data-v="${k}" aria-pressed="${lbHave.includes(k)}"><i class="dm-dot dm-lb-${k}" aria-hidden="true"></i>${l}</button>`).join('')}</div></div>
+      <div class="dm-menu-lb" role="group" aria-label="Labels"><span class="hint">Labels, only for you</span><div class="dm-menu-lbs">${dmAllLabels().map(([k,l])=>`<button type="button" class="chip-btn dm-lbc ${dmLbCls(k)}${lbHave.includes(k)?' on':''}" data-act="dm-label" data-id="${esc(peer)}" data-v="${k}" aria-pressed="${lbHave.includes(k)}"><i class="dm-dot ${dmLbCls(k)}" aria-hidden="true"></i>${l}</button>`).join('')}</div></div>
       <button type="button" class="linkish small" data-act="dm-unread" data-id="${esc(peer)}">Mark unread</button>
       <button type="button" class="linkish small" data-act="dm-pin" data-id="${esc(peer)}">${pin[peer]?'Unpin':'Pin to the top'}</button>
       <button type="button" class="linkish small" data-act="dm-mute" data-id="${esc(peer)}">${dmMuted(peer)?'Unmute':'Mute: no notices, no badge'}</button>
@@ -1075,7 +1077,7 @@ function messagesView(){
       ${c.r?`<div class="dm-quoting"><blockquote class="dm-q">${esc(dmPlain(c.r.x))}</blockquote><button type="button" class="linkish small" data-act="dm-unquote" aria-label="Stop answering that letter">×</button></div>`:''}
       <div class="dm-tools"><label class="cz-sr" for="dm-kind">Kind of letter</label><select class="input dm-kind" id="dm-kind" data-bind="dmkind"><option value="">A letter</option>${Object.entries(DM_NOTES).map(([k,v])=>`<option value="${k}"${c.k===k?' selected':''}>${esc(v[0])}</option>`).join('')}</select>
         ${opts.length?`<div class="dm-att"><button type="button" class="btn ghost small dm-att-b" data-act="dm-attmenu" aria-expanded="${!!S.dmAttOpen}">Attach</button>${S.dmAttOpen?`<div class="dm-att-p">${opts.map(([a,l],i)=>`<button type="button" class="linkish small" data-act="dm-attach" data-i="${i}">${esc(l)}</button>`).join('')}</div>`:''}</div>`:''}
-        ${!grp&&px&&!px.npc&&!px.far?`<button type="button" class="linkish small" data-act="go" data-v="trade" data-t="floor" data-dm-trade="${esc(peer)}">Propose a deal</button>`:''}</div>
+        ${ccdTplBtn(peer)}${!grp&&px&&!px.npc&&!px.far?`<button type="button" class="linkish small" data-act="go" data-v="trade" data-t="floor" data-dm-trade="${esc(peer)}">Propose a deal</button>`:''}</div>
       ${c.a?`<div class="dm-att-chip"><span>${esc(DM_ATT[c.a.k]||'Attachment')}: ${esc((opts.find(o=>JSON.stringify(o[0])===JSON.stringify(c.a))||[0,c.a.nm||''])[1])}</span><button type="button" class="linkish small" data-act="dm-unattach" aria-label="Remove the attachment">×</button></div>`:''}
       <label class="lbl" for="dm-subject">Subject (optional)</label><input class="input" id="dm-subject" maxlength="100" value="${esc(c.sub||'')}">
       <div class="dm-lblrow"><label class="lbl" for="dm-text">${grp?`Letter to ${esc(nameOf(peer))}`:`Message to ${esc(px.n.name)}`}</label>${dmFmtBar()}</div><textarea class="input" id="dm-text" data-bind="dm" maxlength="${DM_MAX}" rows="4" placeholder="${grp?'Dear friends…':'Your Excellency…'}" aria-describedby="dm-fmt-h">${esc(S.msgDraft||'')}</textarea>${S.msgErr?`<p class="err">${esc(S.msgErr)}</p>`:''}
@@ -1089,7 +1091,7 @@ function messagesView(){
   const head=grp?`<div class="thread-h"><button class="linkish small dm-back" data-act="dm-back">← All conversations</button><span class="mflag">${dmFace(peer)}</span><b>${esc(nameOf(peer))}</b><span class="chip">${/^al:/.test(peer)?'Alliance':'Group'}</span>${dmLabelPills(peer)}<span class="hint dm-members">${esc(list(gm.m.filter(id=>id!==me).map(id=>nameOf(id))))} and you</span>${menu}</div>`
     :px?`<div class="thread-h"><button class="linkish small dm-back" data-act="dm-back">← All conversations</button><span class="mflag">${flagSVG(px.n.flag,'Flag of '+px.n.name)}</span><b>${esc(px.n.name)}</b>${chatDelegateBadge(peer)}${px.far?`<span class="chip">${esc(xnRegName(px.id))}</span>`:''}${px.npc?'<span class="chip">Computer-run</span>':''}${pst?STAFF_PILL:''}${dmLabelPills(peer)}<button class="linkish small" data-act="visit" data-id="${esc(px.id)}">View nation</button>${menu}</div>`:'';
   const filters=`<div class="dm-filters" role="group" aria-label="Show">${DM_FILTERS.map(([k,l])=>`<button type="button" class="chip-btn${F===k?' on':''}" data-act="dm-filter" data-v="${k}" aria-pressed="${F===k}">${l}</button>`).join('')}</div>`
-    +`<div class="dm-lbf"><div class="dm-filters dm-lbs" role="group" aria-label="Labels">${DM_LABELS.map(([k,l])=>{const c=[...th.keys()].filter(id=>dmLabels(id).includes(k)).length;return `<button type="button" class="chip-btn dm-lbc dm-lb-${k}${LF===k?' on':''}" data-act="dm-lfilter" data-v="${k}" aria-pressed="${LF===k}"><i class="dm-dot dm-lb-${k}" aria-hidden="true"></i>${l}${c?`<span class="dm-lbn">${c}</span>`:''}</button>`;}).join('')}</div>`
+    +`<div class="dm-lbf"><div class="dm-filters dm-lbs" role="group" aria-label="Labels">${dmAllLabels().map(([k,l])=>{const c=[...th.keys()].filter(id=>dmLabels(id).includes(k)).length;return `<button type="button" class="chip-btn dm-lbc ${dmLbCls(k)}${LF===k?' on':''}" data-act="dm-lfilter" data-v="${k}" aria-pressed="${LF===k}"><i class="dm-dot ${dmLbCls(k)}" aria-hidden="true"></i>${l}${c?`<span class="dm-lbn">${c}</span>`:''}</button>`;}).join('')}${ccdLbTools(th)}</div>${ccdLbPanel()}`
     +`<label class="dm-af"><span class="hint">With</span><select class="input" id="dm-af" aria-label="Show the conversations whose letters carry">${DM_AF.map(([k,l])=>`<option value="${k}"${AF===k?' selected':''}>${l}</option>`).join('')}</select></label></div>`;
   const pick=S.dmGroupPick?`<div class="dm-gpick"><p class="lbl">A letter to several nations (up to ${DM_GROUP_MAX})</p><input class="input" id="dm-gname" maxlength="60" placeholder="A name for the conversation (optional)" value="${esc(S.dmGName||'')}" data-bind="dmgname"><div class="dm-gl">${others.filter(y=>!y.npc&&!dmBlocked(y.id)).map(y=>`<label><input type="checkbox" data-act="dm-gsel" value="${esc(y.id)}"${(S.dmGSel||[]).includes(y.id)?' checked':''}> ${esc(y.n.name)}</label>`).join('')||'<p class="hint">No other player nations in the region yet.</p>'}</div><div class="row"><button type="button" class="btn small" data-act="dm-gstart"${(S.dmGSel||[]).length<2?' disabled':''}>Start writing</button><button type="button" class="btn ghost small" data-act="dm-gcancel">Cancel</button></div></div>`:'';
   return `<header class="vh dm-head"><div><p class="eyebrow">Diplomatic bag</p><h1>Messages</h1><p>Write to any nation in ${REGION}. Letters to players arrive at once, wherever they are; computer-run nations answer within a minute or two, and sometimes write first.</p></div>
@@ -1101,7 +1103,7 @@ function messagesView(){
       <input type="search" class="input dm-s" id="dm-s" placeholder="Search letters…" aria-label="Search your letters" autocomplete="off" value="${esc(S.dmS||'')}">${filters}
       ${peers.length?`<ul class="conv-list">${conv}</ul>`:`<p class="hint" style="margin-top:14px">${q?'No letters match.':LF||AF?`No conversation ${LF?`labelled ${esc(dmLabelName(LF))}`:''}${LF&&AF?' and ':''}${AF?`with ${esc(DM_AF.find(o=>o[0]===AF)[1].toLowerCase())}`:''}${F!=='all'?' here':''}.${LF||AF?` <button type="button" class="linkish small" data-act="dm-fclear">Show all</button>`:''}`:F==='all'?'No conversations yet.':F==='archived'?'Nothing archived.':'None here.'}</p>`}</aside>
     <section class="thread">${office||(head?`${head}${confirm}
-      ${pst?`<p class="staff-note">${esc(px.n.name)} is played by a member of the Edictum team, so its messages come from the game’s staff.</p>`:''}<ol class="bubs" data-stick="dm:${esc(peer)}">${more}${bubbles||`<li class="hint">${grp?'No letters yet. What you write here goes to every member.':'No messages yet. Say hello.'}</li>`}${dmPending(peer,now)?`<li class="bub typing"><p>${esc(nameOf(peer))} is drafting a reply…</p></li>`:''}</ol>
+      ${pst?`<p class="staff-note">${esc(px.n.name)} is played by a member of the Edictum team, so its messages come from the game’s staff.</p>`:''}${ccdPinStrip(peer,all)}<ol class="bubs" data-stick="dm:${esc(peer)}">${more}${bubbles||`<li class="hint">${grp?'No letters yet. What you write here goes to every member.':'No messages yet. Say hello.'}</li>`}${dmPending(peer,now)?`<li class="bub typing"><p>${esc(nameOf(peer))} is drafting a reply…</p></li>`:''}</ol>
       ${dmBlocked(peer)?`<p class="hint">You have blocked ${esc(nameOf(peer))}. <button type="button" class="linkish small" data-act="dm-block" data-id="${esc(peer)}" data-off="1">Unblock</button></p>`:comp}`:`<div class="empty"><p class="empty-h">No conversation open</p><p>Pick a conversation, or choose a nation to write to.</p>${dmSuggestHTML(others)}</div>`)}
       ${po?'':'<p class="hint dm-note">Letters are private: only you, the nations you write to and the game’s team can read them. Letters are kept for a year.</p>'}</section>
   </div>`;
@@ -1113,8 +1115,8 @@ document.addEventListener('click',e=>{
   if(!/^dm-/.test(a))return;
   if(a==='dm-filter'){S.dmF=el.dataset.v;render();}
   else if(a==='dm-lfilter'){S.dmL=S.dmL===el.dataset.v?'':el.dataset.v;render();const b=document.querySelector(`[data-act="dm-lfilter"][data-v="${CSS.escape(el.dataset.v)}"]`);if(b)b.focus({preventScroll:true});}
-  else if(a==='dm-fclear'){S.dmL='';S.dmA='';render();}
-  else if(a==='dm-label'){const k=el.dataset.v;if(!DM_LABELS.some(l=>l[0]===k))return;dmLabel(id,k);const b=document.querySelector(`[data-act="dm-label"][data-v="${CSS.escape(k)}"]`);if(b)b.focus({preventScroll:true});}
+  else if(a==='dm-fclear'){S.dmL='';S.dmA='';S.dmP=false;render();}
+  else if(a==='dm-label'){const k=el.dataset.v;if(!dmLbOk(k))return;dmLabel(id,k);const b=document.querySelector(`[data-act="dm-label"][data-v="${CSS.escape(k)}"]`);if(b)b.focus({preventScroll:true});}
   else if(a==='dm-fmt'){const ta=document.getElementById('dm-text');if(ta)dmFmtApply(ta,el.dataset.k);}
   else if(a==='dm-prev'){S.dmPrev=!S.dmPrev;el.setAttribute('aria-pressed',String(S.dmPrev));dmPrevPaint();}
   else if(a==='dm-menu'){S.dmMenu=S.dmMenu===S.msgPeer?null:S.msgPeer;S.dmAttOpen=false;render();const b=document.querySelector('.dm-menu-p button');if(b)b.focus();}
