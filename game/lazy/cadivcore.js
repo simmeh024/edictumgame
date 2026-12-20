@@ -21,8 +21,9 @@ const {} = G;
    There is no damaged state: losses are whole units.
 
    A nation's army record (caForces/{uid}, functions/ca-forces.js) holds:
-     div  {[id]: {b, n, at, s: [slot…]}}: each division's base, its number (its name: 1st Division), when it was formed
-          and its battalions, in slot order
+     div  {[id]: {b, n, at, rd?, s: [slot…]}}: each division's base, its number (its name: 1st Division), when it was
+          formed, its readiness (#802: {gr, p, t}, functions/ca-ready-core.js; none until its grade is first raised) and
+          its battalions, in slot order
      rs   {[base]: [slot…]}: each base's reserve, the battalions in no division (idea 478)
      rv   the record's revision, one up with every change: an op names the revision it was drawn from, so a page that
           has not seen the last change is refused rather than moving the wrong battalion
@@ -113,6 +114,9 @@ const divName = d => `${ordinal(d && d.n)} Division${d && d.g === true ? ' (Guar
    with only units the ledger holds, battalions left with none dropped, and the units no battalion names at home (the
    first base founded), in its Green battalion of their model (a new one after the others when it has none). With no
    base they stay loose. */
+/* a division's readiness (#802; functions/ca-ready-core.js reads and writes it): its grade, the points it held and since
+   when, kept as they are while well formed; anything else is dropped, and the division reads as grade I from its forming */
+const rdKept = r => (plain(r) && Number.isInteger(r.gr) && r.gr >= 1 && r.gr <= 5 && Number.isInteger(r.p) && r.p >= 0 && r.p <= 40 && fin(r.t) ? { gr: r.gr, p: r.p, t: r.t } : null);
 function layoutOf(counts, army, bases) {
   const left = new Map(), key = (m, mk) => m + '\n' + mk;
   for (const [m, a] of Object.entries(plain(counts) ? counts : {})) if (idOk(m) && plain(a)) for (const [mk, c] of Object.entries(a)) if (markOk(mk) && countOk(c)) left.set(key(m, Number(mk)), c);
@@ -129,9 +133,9 @@ function layoutOf(counts, army, bases) {
   const ids = list.map(b => b.id), home = ids[0] || '';
   const divs = {};
   for (const id of Object.keys(D).filter(idOk).sort().slice(0, DIVS_MAX)) {
-    const d = plain(D[id]) ? D[id] : {};
+    const d = plain(D[id]) ? D[id] : {}, rd = rdKept(d.rd);
     divs[id] = {
-      b: idOk(d.b) ? d.b : '', n: Number.isInteger(d.n) && d.n > 0 ? d.n : 1, at: fin(d.at) ? d.at : 0, ...(d.g === true ? { g: true } : {}),
+      b: idOk(d.b) ? d.b : '', n: Number.isInteger(d.n) && d.n > 0 ? d.n : 1, at: fin(d.at) ? d.at : 0, ...(d.g === true ? { g: true } : {}), ...(rd ? { rd } : {}),
       s: (Array.isArray(d.s) ? d.s : []).slice(0, 40).map(hold).filter(Boolean),
     };
   }
@@ -154,11 +158,11 @@ function layoutOf(counts, army, bases) {
 /* the record's fields a layout writes back: div and rs, as Firestore keeps them (maps, no nested arrays) */
 function layoutRecord(L) {
   const div = {}, rs = {};
-  for (const [id, d] of Object.entries(L.divs)) div[id] = { b: d.b, n: d.n, at: d.at, ...(d.g ? { g: true } : {}), s: d.s.map(s => ({ m: s.m, x: s.x, pk: s.pk, u: { ...s.u }, wc: s.wc })) };
+  for (const [id, d] of Object.entries(L.divs)) div[id] = { b: d.b, n: d.n, at: d.at, ...(d.g ? { g: true } : {}), ...(d.rd ? { rd: { ...d.rd } } : {}), s: d.s.map(s => ({ m: s.m, x: s.x, pk: s.pk, u: { ...s.u }, wc: s.wc })) };
   for (const [b, list] of Object.entries(L.rs)) if (list.length) rs[b] = list.map(s => ({ m: s.m, x: s.x, pk: s.pk, u: { ...s.u }, wc: s.wc }));
   return { div, rs };
 }
-const copy = L => ({ divs: Object.fromEntries(Object.entries(L.divs).map(([id, d]) => [id, { ...d, s: d.s.map(s => ({ ...s, u: { ...s.u } })) }])),
+const copy = L => ({ divs: Object.fromEntries(Object.entries(L.divs).map(([id, d]) => [id, { ...d, ...(d.rd ? { rd: { ...d.rd } } : {}), s: d.s.map(s => ({ ...s, u: { ...s.u } })) }])),
   rs: Object.fromEntries(Object.entries(L.rs).map(([b, l]) => [b, l.map(s => ({ ...s, u: { ...s.u } }))])), loose: L.loose, home: L.home, bases: L.bases.slice() });
 /* the divisions at a base, in number order */
 const divsAt = (L, b) => Object.entries(L.divs).filter(([, d]) => d.b === b).sort((x, y) => x[1].n - y[1].n || (x[0] < y[0] ? -1 : 1)).map(([id, d]) => ({ id, ...d }));
@@ -395,5 +399,5 @@ function unitsTake(sl, n) {
 }
 /* the model catalogue (functions/ca-models.json) */
 const CAT = {"boltRifle":{"branch":"infantry","tier":1,"role":"balanced","name":"Bolt-action rifle"},"subMachineGun":{"branch":"infantry","tier":2,"role":"offensive","name":"Submachine gun"},"lightMachineGun":{"branch":"infantry","tier":2,"role":"defensive","name":"Light machine gun"},"assaultRifle":{"branch":"infantry","tier":3,"role":"offensive","name":"Assault rifle"},"semiAutoRifle":{"branch":"infantry","tier":3,"role":"balanced","name":"Semi-automatic rifle"},"gpMachineGun":{"branch":"infantry","tier":3,"role":"defensive","name":"General-purpose machine gun"},"landship":{"branch":"tanks","tier":1,"role":"balanced","name":"Landship"},"cavalryTank":{"branch":"tanks","tier":2,"role":"offensive","name":"Cavalry tank"},"infantryTank":{"branch":"tanks","tier":2,"role":"defensive","name":"Infantry tank"},"assaultGun":{"branch":"tanks","tier":3,"role":"offensive","name":"Assault gun"},"mediumTank":{"branch":"tanks","tier":3,"role":"balanced","name":"Medium tank"},"tankDestroyer":{"branch":"tanks","tier":3,"role":"defensive","name":"Tank destroyer"},"fieldGun":{"branch":"artillery","tier":1,"role":"balanced","name":"Field gun"},"lightHowitzer":{"branch":"artillery","tier":2,"role":"offensive","name":"Light howitzer"},"antiTankGun":{"branch":"artillery","tier":2,"role":"defensive","name":"Anti-tank gun"},"rocketArtillery":{"branch":"artillery","tier":3,"role":"offensive","name":"Rocket artillery"},"spHowitzer":{"branch":"artillery","tier":3,"role":"balanced","name":"Self-propelled howitzer"},"antiAircraftGun":{"branch":"artillery","tier":3,"role":"defensive","name":"Anti-aircraft gun"}};
-return Object.freeze({EXP_BANDS, EXP_RANKS, DIV_BRANCHES, UNIT_WORDS, DIV_TYPES, TYPE_AT, TRAIT_AT, MARKS_BEHIND, DIVS_MAX, DIV_WHY, divNo, slotCount, slotOf, ordinal, divName, layoutOf, layoutRecord, divsAt, capOf, joinExp, divForm, divMove, divDisband, divType, divTraits, divInput, unitsTake, CAT});
+return Object.freeze({EXP_BANDS, EXP_RANKS, DIV_BRANCHES, UNIT_WORDS, DIV_TYPES, TYPE_AT, TRAIT_AT, MARKS_BEHIND, DIVS_MAX, DIV_WHY, divNo, slotCount, slotOf, ordinal, divName, rdKept, layoutOf, layoutRecord, divsAt, capOf, joinExp, divForm, divMove, divDisband, divType, divTraits, divInput, unitsTake, CAT});
 };

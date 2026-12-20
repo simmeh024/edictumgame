@@ -394,6 +394,64 @@
       "label": "How much shorter Rapid Mobilisation makes the wait for a readiness point",
       "issue": 802
     },
+    "ready.extra": {
+      "part": "ca1",
+      "type": "int",
+      "min": 0,
+      "max": 5,
+      "unit": "points",
+      "def": 1,
+      "label": "Readiness points the +3 bonus adds to every division: an Arsenal, veterans in the reserve or research that holds more",
+      "issue": 802
+    },
+    "ready.cost.timber": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 0,
+      "max": 100000,
+      "len": [4, 4],
+      "rising": true,
+      "unit": "timber",
+      "def": [100, 200, 380, 650],
+      "label": "Raising a division's readiness grade: timber, to grade II, III, IV and V",
+      "issue": 802
+    },
+    "ready.cost.iron": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 0,
+      "max": 100000,
+      "len": [4, 4],
+      "rising": true,
+      "unit": "iron",
+      "def": [70, 140, 270, 460],
+      "label": "Raising a division's readiness grade: iron, to grade II, III, IV and V",
+      "issue": 802
+    },
+    "ready.cost.goods": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 0,
+      "max": 100000,
+      "len": [4, 4],
+      "rising": true,
+      "unit": "goods",
+      "def": [20, 45, 90, 170],
+      "label": "Raising a division's readiness grade: goods, to grade II, III, IV and V",
+      "issue": 802
+    },
+    "ready.gold": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 0,
+      "max": 100,
+      "len": [4, 4],
+      "rising": true,
+      "unit": "gold bars",
+      "def": [0, 0, 0, 2],
+      "label": "Raising a division's readiness grade: gold bars, to grade II, III, IV and V (grade V needs a Staff HQ)",
+      "issue": 802
+    },
     "drill.minutes": {
       "part": "ca1",
       "type": "int",

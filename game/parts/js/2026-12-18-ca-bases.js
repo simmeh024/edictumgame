@@ -48,9 +48,11 @@ function cabName(k,w){return Object.prototype.hasOwnProperty.call(CAB_KINDS,k)&&
 function cabMine(){return Array.isArray(CAB.mine)?CAB.mine:[];}
 /* the bases that count against the limit and the price's number: all but the one Muster Day gave (#807 marks it mu) */
 function cabCounted(){return cabMine().filter(b=>b&&b.mu!==true).length;}
-/* every payment a base took: its founding's, each upgrade's and its buildings' (the server's basePays; #799) */
+/* every payment a base took: its founding's, each upgrade's, its buildings' and its divisions' readiness raises (rdp)
+   (the server's basePays; #799, #802) */
 function cabPays(b){const out=[];if(b&&typeof b.pay==='string')out.push(b.pay);if(b&&b.up&&typeof b.up.pay==='string')out.push(b.up.pay);for(const u of b&&Array.isArray(b.ups)?b.ups:[])if(u&&typeof u.pay==='string')out.push(u.pay);
-  for(const x of Object.values(b&&b.bb||{}))if(x&&x.lv>=1&&x.lv<=5)for(const y of Array.isArray(x.pays)?x.pays:[])if(typeof y==='string')out.push(y);if(b&&b.bu&&typeof b.bu.pay==='string')out.push(b.bu.pay);return out;}
+  for(const x of Object.values(b&&b.bb||{}))if(x&&x.lv>=1&&x.lv<=5)for(const y of Array.isArray(x.pays)?x.pays:[])if(typeof y==='string')out.push(y);if(b&&b.bu&&typeof b.bu.pay==='string')out.push(b.bu.pay);
+  for(const y of (Array.isArray(b&&b.rdp)?b.rdp:[]).filter(y=>typeof y==='string'&&/^cb[A-Za-z0-9]{10}$/.test(y)).slice(-20))out.push(y);return out;}
 /* every base of the region, once: {id, hex, lv, nm, uid, mine} (this nation's from its own documents) */
 function cabAll(){
   const me=myId(),out=cabMine().map(b=>({id:b.id,hex:b.c,lv:b.lv||1,nm:b.nm||'',uid:me,mine:true}));
@@ -338,7 +340,8 @@ async function cabFound(c){
    payment's id). A payment set aside before that paid for nothing goes to this price when it covers it; one that does not
    goes back to the stock first, and the price is set aside anew. Refused: the payment goes back. With no answer it may
    have paid: the bases read settle it (cabSettle), and if none has its id it stays set aside for the next price.
-   → the server's answer, or null once say() has said why. CAB.busy is set by the caller and cleared here */
+   → the server's answer (with base, or a readiness raise's rd, #802), or null once say() has said why. CAB.busy is set
+   by the caller and cleared here */
 async function cabPaid(price,ask,say,fail){
   let was=cabLeft();if(was&&!cabCovers(was.r,price)){cabPayDo('rel',was.id);was=null;}
   const pay=was?was.id:cabPayId();
@@ -348,7 +351,7 @@ async function cabPaid(price,ask,say,fail){
   try{const api=await window.claude.use('civic');r=await ask(d=>api.request(Object.assign(d,{pay})));}
   catch(e){CAB.busy=false;if(e&&e.details&&e.details.code)cabPayDo('rel',pay);else cabSettleSoon();say((e&&e.message)||fail);return null;}
   CAB.busy=false;
-  if(!r||!r.ok||!r.base){cabSettleSoon();say(fail);return null;}
+  if(!r||!r.ok||!(r.base||r.rd)){cabSettleSoon();say(fail);return null;}
   cabPayDo('drop',pay);return r;
 }
 /* raising a base a level: its price set aside and saved, then the server starts the upgrade (op caBaseUp), and the
