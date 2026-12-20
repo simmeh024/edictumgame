@@ -381,8 +381,8 @@ function adminView(v='admin'){
 }
 /* What a reported thing is called, for the chip above a ticket and the words in its confirmation */
 const admRepKind=r=>{const p=r.post||'';return r.kind!=='post'?(r.kind==='letter'?'Letter':'Nation')
-  :/^news:/.test(p)?'News comment':/^cb:/.test(p)?'Community Board':/^ad:/.test(p)?'Classified ad':/^flk:/.test(p)?'Flock peep':/^rc:world:/.test(p)?'World chat':/^rc:fr:/.test(p)?'French chat':/^rc:es:/.test(p)?'Spanish chat':/^rc:amb:/.test(p)?'Ambassadors’ chat':/^rc:wac:/.test(p)?'Council chat':/^rc:/.test(p)?'Region chat':'Post';};
-const admRepThing=r=>{const p=r.post||'';return /^news:/.test(p)?'news comment':/^cb:/.test(p)?'Community Board message':/^ad:/.test(p)?'classified advertisement':/^flk:/.test(p)?'Flock peep':/^rc:world:/.test(p)?'world chat line':/^rc:fr:/.test(p)?'French chat line':/^rc:es:/.test(p)?'Spanish chat line':/^rc:/.test(p)?'region chat line':'post';};
+  :/^news:/.test(p)?'News comment':/^cb:/.test(p)?'Community Board':/^ad:/.test(p)?'Classified ad':/^flk:/.test(p)?'Flock peep':/^rc:world:/.test(p)?'World chat':/^rc:fr:/.test(p)?'French chat':/^rc:es:/.test(p)?'Spanish chat':/^rc:pp:/.test(p)?'Par Pari chat':/^rc:amb:/.test(p)?'Ambassadors’ chat':/^rc:wac:/.test(p)?'Council chat':/^rc:/.test(p)?'Region chat':'Post';};
+const admRepThing=r=>{const p=r.post||'';return /^news:/.test(p)?'news comment':/^cb:/.test(p)?'Community Board message':/^ad:/.test(p)?'classified advertisement':/^flk:/.test(p)?'Flock peep':/^rc:world:/.test(p)?'world chat line':/^rc:fr:/.test(p)?'French chat line':/^rc:es:/.test(p)?'Spanish chat line':/^rc:pp:/.test(p)?'Par Pari chat line':/^rc:/.test(p)?'region chat line':'post';};
 /* The report queue, one case per nation. Several players reporting the same nation is one decision, not five, so the
    tickets about it stand together and the nation's actions are taken once; closing the case closes all of them. The
    keys below work the open case (admKeys), and every action still asks first — one stray click used to remove a post

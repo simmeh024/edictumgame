@@ -17,7 +17,7 @@ const between = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); a
 test('the server knows the ambassadors’ chat as a shared chat that only ambassadors and staff use', () => {
   assert.equal(RC_AMB, 'amb');
   assert.ok(RC_SHARED.includes('amb') && rcShared('amb'));
-  for (const reg of ['world', 'fr', 'es']) assert.equal(rcMayUse(reg, { uid: 'p' }), true, reg + ' is everyone’s');
+  for (const reg of ['world', 'fr', 'es', 'pp']) assert.equal(rcMayUse(reg, { uid: 'p' }), true, reg + ' is everyone’s');
   assert.equal(rcMayUse('amb', { uid: 'p' }), false, 'a player');
   assert.equal(rcMayUse('amb', null), false);
   assert.equal(rcMayUse('amb', { amb: true }), true, 'an ambassador');
@@ -54,14 +54,14 @@ test('the ambassadors’ chat says what every shared chat says', () => {
 });
 
 test('the drawer, the bell, the push link, the Reports queue and the admin portal know the ambassadors’ chat', () => {
-  assert.match(html, /const rgsOn=C=>C===RGF\?rgfOn\(\):C===RGE\?rgeOn\(\):C===RGA\?rgaOn\(\):C===RGK\?rgkOn\(\):C===RGM\?rgcOn\(\)&&typeof mtrMay==='function'&&mtrMay\(\):rgwOn\(\);/);
+  assert.match(html, /const rgsOn=C=>C===RGF\?rgfOn\(\):C===RGE\?rgeOn\(\):C===RGPP\?rgppOn\(\):C===RGA\?rgaOn\(\):C===RGK\?rgkOn\(\):C===RGM\?rgcOn\(\)&&typeof mtrMay==='function'&&mtrMay\(\):rgwOn\(\);/);
   assert.match(html, /function rgcCount\(\)\{return rgcUnread\(\)\+rgcAllyAllUnread\(\)\+RGS\.reduce\(\(k,C\)=>k\+\(C===RGA\|\|C===RGK\|\|C===RGM\?rgwUnread\(C\):rgwNamedUnread\(C\)\),0\);\}/, 'the Chat button counts every new line there');
   assert.match(html, /if\(W===RGA\)return out\.filter\(o=>isAmbId\(o\.id\)\|\|isStaff\(o\.id\)\);/, '@ offers only ambassadors and staff');
   assert.match(html, /if\(k==='amb'\)\{const g=\/<svg/, 'the tab carries the ambassador’s globe');
   assert.match(html, /m\.reg==='amb'\?'the ambassadors’ chat'/, 'the bell names it');
   assert.match(html, /h==='chat\/amb'/); assert.match(html, /location\.hash==='#chat\/amb'/);
   assert.match(html, /\/\^rc:amb:\/\.test\(p\)\?'Ambassadors’ chat'/);
-  assert.match(html, /const ACX_SHARED=\[ACX_WORLD,ACX_FR,ACX_ES,ACX_AMB,ACX_WAC\]/);
+  assert.match(html, /const ACX_SHARED=\[ACX_WORLD,ACX_FR,ACX_ES,ACX_PP,ACX_AMB,ACX_WAC\]/);
   assert.match(html, /Only Edictum Ambassadors and staff read the ambassadors’ chat\./, 'an old mention of it says why it does not open');
   assert.match(letters, /amb: 'the ambassadors’ chat'/);
   assert.match(rules, /\|\| reg == 'amb' && exists\(\/databases\/\$\(database\)\/documents\/ambassadors\/\$\(request\.auth\.uid\)\)/);

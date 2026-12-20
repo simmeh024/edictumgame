@@ -63,8 +63,8 @@ vm.runInContext([
 ].join('\n'), ctx);
 
 test('each channel has its category: Region, World, Staff, Alliance, Happenings', () => {
-  const C = Object.fromEntries(['region', 'world', 'fr', 'es', 'wac', 'amb', 'mentors', 'ally', 'ally-trade', 'haps'].map(k => [k, ctx.rgcCatOf(k)]));
-  assert.deepEqual(C, { region: 'region', world: 'world', fr: 'world', es: 'world', wac: 'world', amb: 'staff', mentors: 'staff', ally: 'ally', 'ally-trade': 'ally', haps: 'haps' });
+  const C = Object.fromEntries(['region', 'world', 'pp', 'fr', 'es', 'wac', 'amb', 'mentors', 'ally', 'ally-trade', 'haps'].map(k => [k, ctx.rgcCatOf(k)]));
+  assert.deepEqual(C, { region: 'region', world: 'world', pp: 'world', fr: 'world', es: 'world', wac: 'world', amb: 'staff', mentors: 'staff', ally: 'ally', 'ally-trade': 'ally', haps: 'haps' });
   assert.deepEqual(j(ctx.RGC_CATS.map(c => c[0])), ['region', 'world', 'staff', 'ally', 'haps']);
 });
 
@@ -85,6 +85,9 @@ test('the categories in order, each with its channels, the empty ones left out, 
   assert.deepEqual(j(ctx.rgcCats()[1][2].map(t => t[0])), ['world', 'es']);
   ctx.set([['region', 'Region'], ['es', 'Español'], ['fr', 'Français'], ['world', 'World'], ['wac', 'Council'], ['haps', 'Happenings']]);
   assert.deepEqual(j(ctx.rgcCats()[1][2].map(t => t[0])), ['world', 'fr', 'es', 'wac']);
+  /* the Par Pari chat (20 Dec 2026): every player's, right after the World chat */
+  ctx.set([['region', 'Region'], ['world', 'World'], ['es', 'Español'], ['pp', 'Par Pari'], ['fr', 'Français'], ['wac', 'Council'], ['haps', 'Happenings']]);
+  assert.deepEqual(j(ctx.rgcCats()[1][2].map(t => t[0])), ['world', 'pp', 'fr', 'es', 'wac']);
 });
 
 test('a category’s tab opens the channel last read in it, while it is still there', () => {

@@ -159,6 +159,26 @@ A live chat for each region: the nations of a region talk to each other in short
 - **Tests**: `test/wiki-admin.test.mjs` (in `test:fx`), `test/admin.test.mjs` (the server), `test/wiki-admin-e2e.mjs`
   (`npm run test:wiki-admin`, browser group 8).
 
+## Par Pari chat (20 Dec 2026)
+
+- **The Par Pari tab**, right after World, with a star on porphyry: `rchat/pp/chat`, the chat of Par Pari
+  (docs/par-pari.md), for every player of every region. It shows for everyone, as the World tab does, unless the
+  player turned it off in **Settings › Chat › Par Pari chat** (`dmx.pp`: 0 off, anything else on). Every nation of
+  every region reads it (firestore.rules, as `world`, `fr` and `es`).
+- The server writes every ranked match there as a line of its own (`a` 'parpari', `sys` 'pp', `tm`; docs/par-pari.md
+  › The result line), drawn as a card by game/parts/js/2026-12-20-par-pari-chat.js: both nations with their flags,
+  regions and groups after the match, the score, the Seals each won or lost (+24 / −18), a laurel for a promotion, the
+  cards in play coloured by who took them, and a link to the Par Pari page. The cards' titles come from the rules
+  module (lazy `ppcore`); until it has arrived the card shows the line's words. A result takes reactions and answers
+  as any line; an answer quotes it as "Par Pari" and notifies no one; staff remove it. A result counts on the tab's
+  own badge as any new line; on the Chat button only for the two nations it names (its words name them).
+- Players talk there as in the world chat, paced on its own (`rcPace` `pp`, `pph`; `p` is the hour's lines); staff
+  removal is audited as "Removed from the Par Pari chat". A mention is told in the bell and by a push to `/#chat/pp`
+  (none when `dmx.pp` is 0). Help questions there reach the Mentor Desk (`MT_CHAT_SHARED`). **Admin portal › Region
+  chats** lists **Par Pari chat** after the Spanish chat, a result marked "System · Par Pari result"; a reported line
+  reads "Par Pari chat" (`rc:pp:<line>`). No Colloquium proclamation goes there (`ccChats`), so it stays on its topic.
+- Colour: porphyry (`#6a2c8e`, white ink; dark theme `#c9a3f0` on `#1e0b2a`).
+
 ## Spanish chat (19 Dec 2026)
 
 - **The Español tab**, after Français: `rchat/es/chat`, the French chat's twin for the nations that play in Spanish.
@@ -199,8 +219,8 @@ The owner asked for categories in place of one long row of tabs, each with a lis
   whose chat spoke in the last three days. The busiest chats come first, then the quiet regions by their nations. Each
   row shows how many lines it had in the last day, when it last spoke, its nations, a dot for lines they have not read
   and a (!) for questions waiting there.
-- **World**: the World chat, Français (for French players, or when turned on), Español (for Spanish players, or when
-  turned on), and the Council (for its seats).
+- **World**: the World chat, Par Pari (for everyone, unless turned off), Français (for French players, or when turned
+  on), Español (for Spanish players, or when turned on), and the Council (for its seats).
 - **Staff**: the ambassadors' chat and the mentors' chat.
 - **Alliance**: one channel for each alliance.
 - **Happenings**: unchanged.
@@ -454,7 +474,7 @@ region in the world chat), named as saved. `/help` and an unknown command show w
 
 ## GIFs (7 Dec 2026)
 
-**GIF** in the writing box's + menu (region, World, Français, Español and the alliance channel) searches GIPHY through the
+**GIF** in the writing box's + menu (region, World, Par Pari, Français, Español and the alliance channel) searches GIPHY through the
 server (functions/gifs.js, gifFind, cached) and sends the chosen GIF at once with the words in the box; rcPost and alPost
 keep it as `gf {id, w, h}`, only if the server showed it to the writer. An admin sets the GIPHY key on Admin portal ›
 Region chats. Everything else: [docs/gifs.md](gifs.md).
@@ -481,7 +501,7 @@ and the weekday names in `rgcDayWords` (0900).
   Say hello waits there. A fold holding the line a link or the bell points to opens by itself. Welcome all writes one
   welcome naming them all into the box; it is not sent.
 - **Channel colours** (`data-ch` on the drawer) on the open tab's rule, the writing box's edge and Send: Region uses the
-  game's accent, World blue, Français red with a tricolour tab rule, Español rose, the Council gold, Ambassadors and Mentors blue, and
+  game's accent, World blue, Français red with a tricolour tab rule, Español rose, Par Pari porphyry, the Council gold, Ambassadors and Mentors blue, and
   an alliance its banner colour. A dark or mid banner colour is darkened until white words reach 4.5:1 on Send, and a
   light one takes dark words. Each colour has a dark-theme variant.
 - **The head** (`data-motif`): the Region tab draws a faint landscape along the foot of the header, read from the
