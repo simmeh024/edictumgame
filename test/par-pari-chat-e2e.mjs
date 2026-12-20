@@ -32,13 +32,13 @@ const val = v => v === null ? { nullValue: null } : typeof v === 'boolean' ? { b
 const fieldsOf = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, val(v)]));
 const put = (path, o) => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: fieldsOf(o) }) }).then(r => r.status);
 
-/* ── 1. the tab: on for everyone, right after World, in porphyry ── */
-check('a nation has the Par Pari tab right after the World chat, with nothing chosen', await until(async () => JSON.stringify(await tabsNow(B)) === JSON.stringify(['region', 'world', 'pp', 'haps'])), JSON.stringify(await tabsNow(B)));
+/* ── 1. the tab: on for everyone, its own category before Happenings, in porphyry ── */
+check('a nation has the Par Pari tab of its own, before Happenings, with nothing chosen', await until(async () => JSON.stringify(await tabsNow(B)) === JSON.stringify(['region', 'world', 'pp', 'haps'])), JSON.stringify(await tabsNow(B)));
 check('so does a nation of another region', await until(async () => (await tabsNow(F)).includes('pp')));
 check('nothing was written for it', await B.evaluate(() => G.S.nation.dmx?.pp === undefined));
 await openChat(B);
 await chatTab(B, 'pp');
-check('the channel is named Par Pari in the World category, with its header and intro', await until(async () => /Par Pari/.test(await text(B, '#rgc-cat-world')) && (await text(B, '.rgc-ht .eyebrow')) === 'Par Pari chat'
+check('the channel is its own tab, Par Pari, with its header and intro, and World stays a plain tab', await until(async () => /Par Pari/.test(await text(B, '#rgc-tab-pp')) && !!(await B.$('#rgc-tab-world')) && (await text(B, '.rgc-ht .eyebrow')) === 'Par Pari chat'
   && /ranked match lands here/.test(await text(B, '.rgc-intro')) && /Be kind/.test(await text(B, '.rgc-intro'))), await text(B, '#rgc-dock'));
 check('an empty Par Pari chat says so and offers first lines of its own', await until(async () => /No matches yet/.test(await text(B, '#rgc-list')) && /Good luck this week/.test(await text(B, '#rgc-list .rgc-chips'))), await text(B, '#rgc-list'));
 const dock = await B.evaluate(() => { const d = document.getElementById('rgc-dock'); return { ch: d.dataset.ch, c: getComputedStyle(d).getPropertyValue('--rgc-c').trim().toLowerCase() }; });

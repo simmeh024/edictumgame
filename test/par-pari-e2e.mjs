@@ -1,7 +1,7 @@
 // Par Pari in the browser, against the emulators: the page under Abroad and at #parpari, the days before it opens (the
 // first hand face down), then the week's hand of five cards with each nation's own number and its place in its
 // region, a defence hand kept, two cards picked and played, the match drawn to its end, and the match in both
-// nations' lists, and the Card Studio: looked at from Paper, a design saved from Vellum and worn by the hand. Par Pari's clock is moved by ppTest/clock (emulators only; functions/parpari.js, ppClockNow).
+// nations' lists, the tutorial's first practice game, and the Card Studio: looked at from Paper, a design saved from Vellum and worn by the hand. Par Pari's clock is moved by ppTest/clock (emulators only; functions/parpari.js, ppClockNow).
 //   npm run test:parpari-e2e        PP_SHOTS=<folder> keeps a picture of the hand and of the match
 import { player, open, ready, found, register, until, check, finish, text, nav, clearEmulators, sleep, FS_HOST, PROJECT } from './lib.mjs';
 import { PP, ppSeason } from '../functions/parpari-core.js';
@@ -41,11 +41,29 @@ check(K ? 'the server says it is open, in season ' + K : 'the server says it is 
 check(K ? 'the page says when the season ends' : 'the page says when Season I starts', (K ? /Season [IVXLC]+ ends on/ : /Season I starts on Thursday 28 January 2027/).test(await text(A, '.prp-season')), await text(A, '.prp-season'));
 check('everyone starts in Paper III with ten matches today', st.me && st.me.s === 0 && /Paper III/.test(await text(A, '.prp-me .prp-badge')) && /10 of 10 left/.test(await text(A, '.prp-kpis')), await text(A, '.prp-me'));
 check('five cards are dealt', await until(async () => (await A.$$('.prp-hand:not(.prp-down) .prp-card')).length === PP.HAND, 10000));
+const art = await A.$$eval('.prp-hand .prp-card .prp-art', l => l.map(el => ({ h: Math.round(el.getBoundingClientRect().height), w: Math.round(el.getBoundingClientRect().width), m: !!el.querySelector('svg.prp-art-m g'), dir: (el.querySelector('.prp-dir') || {}).textContent })));
+check('each face wears its painted window, the motif drawn and the direction on its foot', art.length === PP.HAND && art.every(a => a.m && a.h >= 50 && a.w >= 80 && /^(Higher|Lower) wins$/.test(a.dir || '')), JSON.stringify(art));
 const hand = await cards(A);
 check('each with its title, the nation’s own number and its place in its region', hand.every(c => c.t && /^\d+\.\d$/.test(c.v) && /^\d+(st|nd|rd|th) of \d+ in /.test(c.pl)), JSON.stringify(hand));
 check('the defence hand was chosen for it', (await A.$$('.prp-card.def')).length === 2 && /chosen for you/.test(await text(A, '.prp-defnote')), await text(A, '.prp-acts'));
 check('Play waits for two cards', await A.$eval('#prp-play', b => b.disabled));
 await shot(A, 'hand');
+
+/* the tutorial: offered to a nation that has not played; three practice games against Ludus Magnus, nothing counted */
+check('a new nation is offered the tutorial', /New to Par Pari\?/.test(await text(A, '.prp-tu-inv')), await text(A, '.prp-tu-inv'));
+await A.click('.prp-tu-inv [data-prp="tu"]');
+check('practice 1: the Magister marks the two strongest cards', await until(async () => (await A.$$('.prp-tu .prp-card.hint')).length === 2, 10000) && /Lay your strengths/.test(await text(A, '.prp-tu')), await text(A, '.prp-tu'));
+for (const i of await A.$$eval('.prp-tu .prp-card.hint', l => l.map(el => el.dataset.i))) await A.click(`.prp-tu .prp-card[data-i="${i}"]`);
+await A.click('#prp-tu-play');
+if (await A.$('[data-prp="skip"]')) await A.click('[data-prp="skip"]');
+check('the marked cards win the practice match, and nothing is counted', await until(async () => /Practice: no Seals/.test(await text(A, '#prp-match')), 15000)
+  && /3\s*–\s*2/.test(await text(A, '#prp-match .prp-score')) && /Ludus Magnus/.test(await text(A, '#prp-match .prp-vs')) && /10 of 10 left/.test(await text(A, '.prp-kpis')), await text(A, '#prp-match'));
+await shot(A, 'tutorial');
+await A.click('[data-prp="tu-next"]');
+check('practice 2 shows Ludus Magnus’s two cards', await until(async () => (await A.$$('.prp-tu .prp-card.their')).length === 2, 10000), await text(A, '.prp-tu'));
+check('the tutorial remembers practice 1', /1 of 3/.test(await text(A, '.prp-tub')), await text(A, '.prp-tub'));
+await A.click('.prp-tu-head [data-prp="tu-end"]');
+check('leaving the tutorial goes back to the week’s hand', await until(async () => (await A.$$('.prp-hand:not(.prp-down) .prp-card')).length === PP.HAND && !(await A.$('.prp-tu')), 10000));
 
 /* Bland keeps a defence hand of its own: cards 1 and 3 */
 await page(B);

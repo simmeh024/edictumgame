@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { PP, ppHand, ppCard, ppVal, ppTake, ppGroup, PP_TONES, PP_SEAL_TONES, ppUnlocksAt } from '../functions/parpari-core.js';
+import { PP, PP_STATS, ppHand, ppCard, ppVal, ppTake, ppGroup, PP_TONES, PP_SEAL_TONES, ppUnlocksAt } from '../functions/parpari-core.js';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const esc = v => { const s = String(v == null ? '' : v); return /[&<>"']/.test(s) ? s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) : s; };
@@ -17,7 +17,8 @@ const STATS = { civil: 61, econ: 44, pol: 72, wealth: 58.25, equal: 47, health: 
 const shift = d => Object.fromEntries(Object.entries(STATS).map(([k, v]) => [k, Math.max(0, Math.min(100, v + d))]));
 
 function page(opt = {}) {
-  const win = { EdictumLazy: {}, matchMedia: () => ({ matches: false }) };
+  const store = opt.store || {};
+  const win = { EdictumLazy: {}, matchMedia: () => ({ matches: false }), scrollTo() {}, localStorage: { getItem: k => k in store ? store[k] : null, setItem: (k, v) => { store[k] = String(v); } } };
   const doc = { documentElement: { dataset: { motion: opt.motion ?? 'reduce' } }, getElementById: () => null, querySelectorAll: () => [] };
   const ctx = vm.createContext({ window: win, document: doc, setTimeout, clearTimeout, performance });
   vm.runInContext(read('game/lazy/ppcore.js'), ctx);
@@ -41,7 +42,7 @@ function page(opt = {}) {
   };
   const m = win.EdictumLazy.parpari(G);
   const click = (prp, data = {}) => m.on({ type: 'click', preventDefault() {} }, { dataset: { prp, ...data } });
-  return { m, G, S, PRP, core, calls, toasts, reads, UI_D, click, nation };
+  return { m, G, S, PRP, core, calls, toasts, reads, UI_D, click, nation, store };
 }
 const state = (o = {}) => ({ now: PP.START + 3600000, w: 0, open: true, start: PP.START, s1: PP.S1, season: 0, ends: PP.S1, next: PP.START + PP.WEEK, hand: ppHand(0),
   me: { s: 140, g: 0, gn: 'Paper II', w: 6, l: 3, d: 1, st: 2, sh: 0, hi: 160, tickets: 7, toNext: 60, pl: 0 }, def: { p: [0, 2], auto: true }, matches: [], unseen: 0, reg: true, ...o });
@@ -287,6 +288,127 @@ test('the Card Studio’s refusals in the player’s words', () => {
   assert.equal(P.m.errText(no('pp_design')), 'That is not a piece of the Card Studio.');
 });
 
+test('the tutorial: an invitation for a new nation, three practice games against Ludus Magnus, nothing sent, nothing counted', async () => {
+  const P = page({ answers: { ppState: state({ me: { ...state().me, s: 0, w: 0, l: 0, d: 0, tickets: 10 } }) } });
+  P.m.view(); await tick();
+  let h = P.m.view();
+  assert.match(h, /<section class="prp-tu-inv"[\s\S]*New to Par Pari\?[\s\S]*data-prp="tu" data-k="0">Start the tutorial/);
+  assert.match(h, /data-prp="tu" data-k="0" aria-pressed="false"><span>Tutorial <small>0 of 3<\/small>/, 'and a button beside the Card Studio');
+  assert.match(h, /class="prp-hand/, 'the week’s hand is still there');
+  const hand = ppHand(0), sa = P.nation.s;
+  /* practice 1: the two strongest marked */
+  P.click('tu', { k: '0' });
+  h = P.m.view();
+  assert.doesNotMatch(h, /prp-tu-inv/); assert.match(h, /Practice 1 of 3 · nothing counts/); assert.match(h, /<h2>Lay your strengths<\/h2>/);
+  assert.match(h, /<b>The Magister<\/b>/);
+  const hint = P.core.ppAuto(hand, sa);
+  assert.equal((h.match(/class="prp-card [^"]* hint"/g) || []).length, 2, 'two cards marked');
+  for (const i of hint) assert.match(h, new RegExp(`hint" data-prp="pick" data-i="${i}"`));
+  assert.doesNotMatch(h, />Your defence</, 'no defence hand in practice');
+  assert.match(h, /id="prp-tu-play" data-prp="tu-play" disabled/);
+  P.click('pick', { i: String(hint[0]) }); P.click('pick', { i: String(hint[1]) });
+  assert.match(P.m.view(), /id="prp-tu-play" data-prp="tu-play">Play the practice match/);
+  P.click('tu-play'); await tick();
+  assert.equal(P.PRP.match.tu, 1); assert.equal(P.PRP.match.win, 'a'); assert.equal(P.PRP.match.B.nm, 'Ludus Magnus');
+  h = P.m.view();
+  assert.match(h, /class="prp-match prp-tu-match"/); assert.match(h, /aria-label="3 to 2"/);
+  assert.match(h, /Practice: no Seals, none of your matches/); assert.doesNotMatch(h, /<b class="num">[+−±]/, 'no Seals shown');
+  assert.match(h, /A training school/); assert.match(h, /class="prp-tu-fl"><svg/);
+  assert.match(h, /That is the heart of it/);
+  assert.match(h, /data-prp="tu-again">Play it again[\s\S]*data-prp="tu-next">Next practice game/);
+  assert.doesNotMatch(h, /data-prp="again"|data-prp="close"/);
+  /* practice 2: the tutor's two cards shown */
+  P.click('tu-next');
+  assert.deepEqual(JSON.parse(P.store['edictum.prp.tu.u1']), { n: 1 }, 'progress kept in this browser');
+  h = P.m.view();
+  assert.match(h, /Practice 2 of 3/); assert.equal((h.match(/class="prp-card [^"]* their"/g) || []).length, 2);
+  assert.match(h, /<li class="done"><span class="num">1<\/span>/);
+  P.click('pick', { i: String(hint[0]) }); P.click('pick', { i: String(hint[1]) }); P.click('tu-play'); await tick();
+  assert.ok(P.PRP.match.c.some(c => c.by === 'sd'), 'level after the Lot: sudden death');
+  assert.match(P.m.view(), /sudden death turned more cards/);
+  /* played again: a new match from the same lesson */
+  P.click('tu-again');
+  assert.equal(P.PRP.match, null); assert.equal(P.PRP.tu.k, 1); assert.equal(P.PRP.tu.n, 1);
+  P.click('pick', { i: '0' }); P.click('pick', { i: '1' }); P.click('tu-play'); await tick(); P.click('tu-next');
+  /* practice 3: on its own */
+  h = P.m.view();
+  assert.match(h, /Practice 3 of 3/); assert.match(h, /<h2>On your own<\/h2>/); assert.doesNotMatch(h, / hint"| their"/);
+  P.click('pick', { i: '2' }); P.click('pick', { i: '4' }); P.click('tu-play'); await tick();
+  assert.match(P.m.view(), new RegExp(`${PP.WIN} Seals[\\s\\S]*${PP.LOSS}`));
+  assert.match(P.m.view(), /data-prp="tu-next">Finish the tutorial/);
+  P.click('tu-next');
+  h = P.m.view();
+  assert.match(h, /<h2>You know the ropes<\/h2>/); assert.match(h, /Tutorial <small>done<\/small>/);
+  assert.deepEqual(JSON.parse(P.store['edictum.prp.tu.u1']), { n: 3 });
+  assert.deepEqual(P.calls.map(c => c.op), ['ppState'], 'nothing sent: no ranked match, no Seals');
+  assert.equal(P.PRP.st.me.tickets, 10);
+  P.click('tu-end');
+  h = P.m.view();
+  assert.equal(P.PRP.tu, null); assert.match(h, /class="prp-hand/); assert.doesNotMatch(h, /prp-tu-inv/, 'no invitation once done');
+});
+
+test('the tutorial’s invitation: only for a nation that has not played, until it says Not now; the button always', async () => {
+  const P = page({ answers: { ppState: state() } });
+  P.m.view(); await tick();
+  assert.doesNotMatch(P.m.view(), /prp-tu-inv/, 'it has played');
+  assert.match(P.m.view(), /data-prp="tu" data-k="0"[^>]*><span>Tutorial <small>0 of 3/);
+  const Q = page({ store: { 'edictum.prp.tu.u1': '{"n":1}' }, answers: { ppState: state({ me: { ...state().me, w: 0, l: 0, d: 0 } }) } });
+  Q.m.view(); await tick();
+  assert.match(Q.m.view(), /data-prp="tu" data-k="1">Go on with the tutorial/);
+  assert.match(Q.m.view(), /Tutorial <small>1 of 3/);
+  Q.click('tu-off');
+  assert.deepEqual(JSON.parse(Q.store['edictum.prp.tu.u1']), { n: 1, off: 1 });
+  assert.doesNotMatch(Q.m.view(), /prp-tu-inv/);
+  Q.click('tu', { k: '1' });
+  assert.match(Q.m.view(), /Practice 2 of 3/, 'the button goes on where it stopped');
+  Q.click('tu-end'); Q.click('tu', { k: '7' });
+  assert.equal(Q.PRP.tu.k, 0, 'past the end: from the start');
+  /* a broken store: from the start, nothing thrown */
+  const R = page({ store: { 'edictum.prp.tu.u1': '{not json' }, answers: { ppState: state({ me: { ...state().me, w: 0, l: 0, d: 0 } }) } });
+  R.m.view(); await tick();
+  assert.match(R.m.view(), /Start the tutorial/);
+});
+
+test('the card art: every face of the twenty stats has its own painted window, ids never repeat, nothing of a player’s in it', async () => {
+  const P = page({ answers: { ppState: state() } });
+  P.nation.name = '<script>alert(1)</script> "Valoria"';
+  P.m.view(); await tick();
+  assert.equal(P.PRP.st.open, true);
+  const ids = PP_STATS.flatMap(s => [s + '+', s + '-']), motifs = new Map();
+  for (let i = 0; i < ids.length; i += 5) {
+    P.PRP.st = { ...P.PRP.st, hand: ids.slice(i, i + 5), def: { p: [], auto: true } };
+    const h = P.m.view(), arts = h.match(/<span class="prp-art" aria-hidden="true">[\s\S]*?<\/svg><span class="prp-dir">[^<]*<\/span><\/span>/g) || [];
+    assert.equal(arts.length, 5, 'a window on each face');
+    arts.forEach((a, k) => {
+      const c = ppCard(ids[i + k]);
+      assert.match(a, /<svg class="prp-art-bg" viewBox="0 0 120 72" preserveAspectRatio="xMidYMid slice"/, 'the landscape fills the window');
+      assert.match(a, /<svg class="prp-art-m" viewBox="[^"]+" preserveAspectRatio="xMidYMid meet"/, 'the motif is always whole');
+      assert.ok(a.includes(`<span class="prp-dir">${c.up ? 'Higher wins' : 'Lower wins'}</span>`), c.t);
+      assert.doesNotMatch(a, /script|Valoria|alert/, 'fixed shapes only');
+      const motif = (a.match(/<g fill="url\(#prpA\d+m\)">([\s\S]*?)<\/g><\/g><\/svg>/) || [])[1];
+      assert.ok(motif && motif.length > 200, c.t + ': a motif of its own');
+      motifs.set(ids[i + k], motif.replace(/prpA\d+/g, ''));
+    });
+    const svgIds = [...h.matchAll(/ id="(prpA\d+[a-z])"/g)].map(x => x[1]);
+    assert.equal(new Set(svgIds).size, svgIds.length, 'no two gradients share an id');
+  }
+  const tone = id => motifs.get(id);
+  assert.notEqual(tone('happy+'), tone('happy-'), 'comedy for the cheerful, tragedy for the gloomy');
+  assert.notEqual(tone('mil+'), tone('mil-'), 'a helmet for the militarist, a dove for the pacifist');
+  assert.notEqual(tone('civil+'), tone('civil-'), 'a broken chain for the liberal, shackles for the fewest rights');
+  assert.equal(new Set(PP_STATS.map(s => motifs.get(s + '+'))).size, PP_STATS.length, 'twenty stats, twenty motifs');
+  /* each kind paints its own sky: gold a dawn, red a dusk, purple a twilight */
+  P.PRP.st = { ...P.PRP.st, hand: ['wealth+', 'crime+', 'relig+', 'env-', 'happy-'], def: { p: [0, 2], auto: true } };
+  const h = P.m.view();
+  assert.match(h, /#fff3c4/, 'gold: a dawn'); assert.match(h, /#ffd9c8/, 'red: a dusk'); assert.match(h, /#f1e9ff/, 'purple: twilight');
+  assert.equal((h.match(/<span class="prp-tags"><span class="prp-tag">Your defence<\/span><\/span><\/span>/g) || []).length, 2, 'the defence tag lies on the painting');
+  /* a match's rows wear the motif as a medallion */
+  P.PRP.match = aWins(P.PRP.st.hand); P.PRP.show = 5;
+  const mv = P.m.view(), rows = mv.match(/<li class="prp-pc[\s\S]*?<\/li>/g) || [];
+  assert.equal(rows.length, 5);
+  rows.forEach(r => assert.match(r, /<span class="prp-ct"><svg class="prp-md" viewBox="-10 -9 68 68" aria-hidden="true"/));
+});
+
 test('the defence hand is kept with the server, and said back', async () => {
   const P = page({ answers: { ppState: state(), ppDefend: d => ({ ok: true, def: { p: d.p, auto: false } }) } });
   P.m.view(); await tick();
@@ -307,10 +429,10 @@ test('in French, the page’s words and the cards’ titles go into the dictiona
   assert.equal(UI_D['Richest Citizens'], 'Les citoyens les plus riches');
   assert.equal(UI_D['Cleanest Governments'], 'Les gouvernements les plus intègres');
   assert.equal(UI_D.Porphyry, 'Porphyre');
-  assert.equal(UI_D['Card Studio'], 'Atelier des cartes');
+  assert.equal(UI_D['Card Studio'], 'Atelier des cartes'); assert.equal(UI_D['Start the tutorial'], 'Commencer le tutoriel');
   const E = page({ lang: 'es', answers: { ppState: state() } });
   E.m.view();
-  assert.equal(E.UI_D['Sudden death'], 'Muerte súbita'); assert.equal(E.UI_D['Card Studio'], 'Taller de cartas');
+  assert.equal(E.UI_D['Sudden death'], 'Muerte súbita'); assert.equal(E.UI_D['Card Studio'], 'Taller de cartas'); assert.equal(E.UI_D['Leave the tutorial'], 'Salir del tutorial');
   const N = page({ answers: { ppState: state() } });
   N.m.view();
   assert.deepEqual(Object.keys(N.UI_D), [], 'nothing added in English');

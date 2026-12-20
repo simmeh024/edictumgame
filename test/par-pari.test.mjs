@@ -289,6 +289,42 @@ test('the card back and the seal are drawn from the design alone: no name gets i
   assert.equal(ppBackSvg({ b: 'nope', t: 'nope' }, 'x'), ppBackSvg(null, 'x'), 'unknown pieces: the classic back');
 });
 
+test('the tutorial’s three lessons, built from the player’s own numbers on the week’s hand', () => {
+  const { ppTutor, PP_TUTOR, PP_STATS, ppStrength, PP_TONES } = P;
+  assert.equal(PP_TUTOR.N, 3); assert.equal(PP_TUTOR.NAME, 'Ludus Magnus');
+  assert.deepEqual(P.ppCd(PP_TUTOR.CD, 6), { ...PP_TUTOR.CD }, 'its cards are studio pieces');
+  const nations = [];
+  for (let t = 0; t < 300; t++) { const r = ppRng(t + 11), s = {}; for (const st of PP_STATS) s[st] = Math.round(r() * 1000) / 10; nations.push(s); }
+  let sd = 0, n = 0;
+  for (const sa of nations) for (let w = 0; w < 6; w++) {
+    const hand = ppHand(w), byStr = hand.map((id, i) => [i, ppStrength(id, sa)]).sort((x, y) => y[1] - x[1] || x[0] - y[0]).map(x => x[0]);
+    /* 0: the two strongest are marked; the tutor lays the two weakest; the marked two win 3–2 */
+    const A = ppTutor(0, hand, sa, n);
+    assert.deepEqual(A.hint, ppAuto(hand, sa)); assert.deepEqual(A.pb, [byStr[3], byStr[4]].sort((x, y) => x - y)); assert.equal(A.show, false);
+    const a = ppResolve({ hand, pa: A.hint, pb: A.pb, sa, sb: A.sb, rnd: ppRng(n) });
+    assert.equal(a.win, 'a', 'the marked cards win'); assert.deepEqual([a.sa, a.sb], [3, 2]);
+    /* 1: the tutor's two are shown; each side ahead on its own two, the Lot's card level, so sudden death decides */
+    const B = ppTutor(1, hand, sa, n);
+    assert.equal(B.show, true); assert.deepEqual(B.pb, A.pb); assert.deepEqual(B.hint, []);
+    const b = ppResolve({ hand, pa: ppAuto(hand, sa), pb: B.pb, sa, sb: B.sb, rnd: ppRng(n) });
+    if (b.c.some(c => c.by === 'sd')) sd++;
+    /* 2: a nation like any other, near the player's numbers, its own two strongest */
+    const C = ppTutor(2, hand, sa, n);
+    assert.deepEqual(C.pb, ppAuto(hand, C.sb));
+    assert.ok(PP_STATS.every(st => Math.abs(C.sb[st] - ppVal(sa, st)) <= 12.05), 'within 12 of the player');
+    for (const L of [A, B, C]) assert.ok(PP_STATS.every(st => Number.isFinite(L.sb[st]) && L.sb[st] >= 0 && L.sb[st] <= 100));
+    n++;
+  }
+  assert.ok(sd / n > 0.95, 'the second lesson shows sudden death: ' + sd + ' of ' + n);
+  /* the same seed, the same lesson; a nation at the edge (every stat 0) still gets a lesson */
+  const hand = ppHand(0);
+  assert.deepEqual(ppTutor(2, hand, nations[0], 5), ppTutor(2, hand, nations[0], 5));
+  assert.notDeepEqual(ppTutor(2, hand, nations[0], 5).sb, ppTutor(2, hand, nations[0], 6).sb);
+  const zero = Object.fromEntries(PP_STATS.map(st => [st, 0]));
+  assert.equal(ppTutor(0, hand, zero, 1).pb.length, 2); assert.equal(ppTutor(9, hand, zero, 1).pb.length, 2, 'a lesson out of range is the last');
+  assert.ok(PP_TONES[PP_TUTOR.CD.t]);
+});
+
 test('the server takes the ops, paces them and forgets a closed account', () => {
   const civic = readFileSync(new URL('../functions/civic.js', import.meta.url), 'utf8');
   assert.match(civic, /!isParPariOp\(op\)/);

@@ -55,6 +55,36 @@ Each card's edge says what winning it means: **gold** a good thing (Richest Citi
 thing (Most Corrupt Governments, Poorest Citizens), **purple** a stance that is neither (Most Devout, Lowest Taxes). A
 hand always holds at least one gold, one or two red and at least one purple card, and never both faces of one stat.
 
+**The art.** Every face has a painted window above its title: a motif in gilded relief (metal, an ink line, a
+highlight, its shadow) standing on a small landscape lit by the card's colour: gold a dawn with rays, red a smoky dusk,
+purple a starry twilight. The words *Higher wins* or *Lower wins* lie across its foot as a pill, and the *Your defence*
+and tutorial tags in its top corner. A match's rows wear the same motif as a round medallion. The landscape fills the
+window whatever its shape; the motif is always whole (two SVG layers, `artSvg` in `game/lazy/parpari.js`). They are
+fixed shapes: nothing a player writes goes into them. A stat whose faces mean opposite things has two motifs:
+
+| Stat | Most | Least |
+| --- | --- | --- |
+| Civil Rights | a broken chain | shackles |
+| Economic Freedom | a merchant ship | the fasces |
+| Political Freedom | a ballot urn | the same |
+| Prosperity | a cornucopia | the same |
+| Income Equality | scales | the same |
+| Public Health | the rod of Asclepius | the same |
+| Education | a scroll and stylus | the same |
+| Safety | city walls | the same |
+| Crime | a dagger and a forced padlock | a key |
+| Eco-Friendliness | an olive tree | the same |
+| Religiousness | a temple | an owl |
+| Social Conservatism | a column | a torch |
+| Happiness | the mask of comedy | the mask of tragedy |
+| Militarism | a helmet and crossed spears | a dove with an olive sprig |
+| Corruption | a purse of coins | an oil lamp |
+| Income Tax | stacks of coins | a feather |
+| Culture | a lyre | the same |
+| Tourism | the Colosseum | the same |
+| Science & Technology | an armillary sphere | the same |
+| Weirdness | the all-seeing eye | a plain urn |
+
 ### The week and the season
 
 The week turns on **Monday at 00:00 UTC**. Week 0 starts on Monday 14 December 2026 (`PP.START`), so Par Pari is open
@@ -134,7 +164,7 @@ and marks those since you last looked. The Par Pari chat says them too.
 
 ## The Par Pari chat
 
-A chat every nation reads and writes, of every region: the **Par Pari** tab, in the World group of the chat drawer,
+A chat every nation reads and writes, of every region: the **Par Pari** tab, a group of its own in the chat drawer (before Happenings, so World stays a plain tab),
 beside World (rchat/pp, `RC_PP`). It works as the world chat does: lines, answers, mentions, reactions, reports,
 staff removal, a pinned line, its own pacing (`rcPace` pp, pph: `p` already holds the hour's lines). A player can hide the tab in Settings › Chat (`dmx.pp` 0).
 
@@ -173,6 +203,26 @@ The back is an SVG drawn by `ppBackSvg(cd, name)` from the pieces' own numbers a
 player's in it is the initials (`ppInitials`: the first letter or number of the name's first and last words). The seal
 is `ppSealSvg(id, size)`. Both are in the rules, so the page, the chat and the server draw and check the same thing.
 After a match that raises `top` to Vellum or above, the result says how many pieces are new, with a way to the studio.
+
+## The tutorial
+
+Three practice games against **Ludus Magnus**, a computer nation that only teaches, with the Magister speaking for it.
+A nation that has never played is offered it above the week's hand (**New to Par Pari?**, with **Not now**), and a
+**Tutorial** button beside the Card Studio's opens it at any time, showing how far the player got (`0 of 3`, `done`).
+
+The practice games are played on the page alone, with the same rules (`ppResolve`) and this week's hand, against a
+tutor built from the player's own numbers by `ppTutor(k, hand, stats, seed)`. Nothing is sent: no Seals, none of the
+day's ten matches, no record, no chat line. The result says "Practice: no Seals" and the Magister says what happened.
+
+| Practice | The Magister teaches | Ludus Magnus |
+| --- | --- | --- |
+| 1 Lay your strengths | the cards, Most and Least, the edges; marks the nation's two strongest cards | 12 behind on the nation's three strongest cards, 12 ahead on its two weakest, which it lays: the marked two win 3–2, the Lot drawing the third |
+| 2 Their defence hand | the defence hand, the Face-off, the Lot, sudden death; its two cards are shown before the match | 10 behind on the two strongest, 10 ahead on the two weakest (which it lays), level on the middle card: laying the two strongest leaves it to the Lot, and then sudden death |
+| 3 On your own | red and purple cards; nothing marked | any nation: each stat within 12 of the player's, its own two strongest cards |
+
+After the third, **You know the ropes** sums up the real thing (two cards each and the Lot, Seals, the defence hand,
+the Card Studio). Each practice can be played again (a new seed). How far the player got, and a Not now, are kept in
+the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another device offers it again.
 
 ## Where things live
 

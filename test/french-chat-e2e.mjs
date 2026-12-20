@@ -28,9 +28,9 @@ const shown = p => p.$$eval('#rgc-list .rgc-l:not(.pend) .rgc-x', l => l.map(x =
 const chat = p => p.evaluate(() => { const c = G.CHAT(); return { frOn: c.frOn, fr: c.fr, frNamed: c.frNamed, count: c.count, tab: c.tab, news: c.news }; });
 
 /* ── 1. in English, no Français tab; in French, it shows by itself ── */
-check('a nation playing in English has no Français tab', JSON.stringify(await tabsNow(B)) === JSON.stringify(['region', 'world', 'haps']), JSON.stringify(await tabsNow(B)));
+check('a nation playing in English has no Français tab', JSON.stringify(await tabsNow(B)) === JSON.stringify(['region', 'world', 'pp', 'haps']), JSON.stringify(await tabsNow(B)));
 await B.evaluate(() => localStorage.setItem('statehood.lang.v1', 'fr')); await B.reload(); await ready(B);
-check('with the game in French, the Français chat shows after the World chat', await until(async () => JSON.stringify(await tabsNow(B)) === JSON.stringify(['region', 'world', 'fr', 'haps'])), JSON.stringify(await tabsNow(B)));
+check('with the game in French, the Français chat shows after the World chat', await until(async () => JSON.stringify(await tabsNow(B)) === JSON.stringify(['region', 'world', 'fr', 'pp', 'haps'])), JSON.stringify(await tabsNow(B)));
 check('nothing was written for it: the tab follows the language', await B.evaluate(() => G.S.nation.dmx?.rf === undefined));
 await openChat(B);
 check('the World tab has a list, with Français in it', !!(await B.$('#rgc-catc-world')) && !(await B.$('#rgc-tabs #rgc-tab-fr')));

@@ -84,7 +84,7 @@ test('the drawer, the settings, the bell, reports and the admin portal all know 
   assert.match(html, /\/\^rc:es:\/\.test\(p\)\?'Spanish chat'/, 'the Reports queue names a Spanish chat line');
   assert.match(html, /'set-chat-es':'nat'/);
   assert.match(html, /\{v:'focus:set-chat-es',l:'Spanish chat'/, 'the settings search finds it');
-  assert.match(html, /const RGC_CH_ORDER=\['region','world','pp','fr','es',/);
+  assert.match(html, /const RGC_CH_ORDER=\['region','world','fr','es',/);
   assert.match(read('game/lazy/mentor.js'), /q\.rc==='es'\?'the Spanish chat'/);
 });
 

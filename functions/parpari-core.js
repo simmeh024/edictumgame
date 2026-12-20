@@ -389,3 +389,39 @@ export function ppSealSvg(s, size) {
   const [W, T] = PP_SEAL_TONES[s] || PP_SEAL_TONES.red, z = Math.max(10, Math.min(60, Math.floor(+size || 30)));
   return `<svg viewBox="0 0 40 40" width="${z}" height="${z}"><path d="M20 2.5l3.2 3 4.3-.9 1.6 4.1 4.2 1.4-.4 4.4 3.3 2.9-2.2 3.8 1.6 4.1-3.7 2.4-.3 4.4-4.4.3-2.4 3.7-4.1-1.6L20 37.5l-3-3.3-4.3.9-1.6-4.1-4.2-1.4.4-4.4L4 22.3l2.2-3.8-1.6-4.1 3.7-2.4.3-4.4 4.4-.3 2.4-3.7 4.1 1.6z" fill="${W}"/><circle cx="20" cy="20" r="10.5" fill="none" stroke="${T}" stroke-width="1.3" opacity=".75"/><text x="20" y="24.3" text-anchor="middle" font-family="Georgia,serif" font-size="11.5" font-weight="700" fill="${T}">PP</text></svg>`;
 }
+
+/* ── the tutorial: three practice games against Ludus Magnus, a computer nation that only teaches ──
+   Played on the page alone with these same rules (ppResolve): no Seals, no matches of the day, nothing on the server or
+   in the chat. Each lesson builds the tutor from the player's own numbers on this week's hand, so it teaches whatever
+   the player's nation is like:
+     0  Lay your strengths: the two cards the nation is strongest on are marked. Ludus Magnus is behind on those and on
+        the third strongest, ahead on the two weakest, which it lays. The marked two win 3–2: the Lot draws the third.
+     1  Their defence hand: Ludus Magnus's two cards are shown before the match. Each side is ahead on its own two, the
+        card left for the Lot is level, so sudden death decides from the rest of the deck.
+     2  On your own: Ludus Magnus plays as any nation would: its numbers near the player's, its two strongest cards. */
+export const PP_TUTOR = Object.freeze({ N: 3, NAME: 'Ludus Magnus', CD: Object.freeze({ b: 'laurel', t: 'onyx', e: 'wreath', f: 'filigree', s: 'gold', x: 'gloss' }) });
+const ppClamp = v => Math.round(Math.max(0, Math.min(100, v)) * 10) / 10;
+/* lesson k with the week's hand, the player's stats sa and a seed: {sb: the tutor's stats, pb: its two cards,
+   hint: the cards marked for the player (lesson 0), show: whether its cards are shown before the match (lesson 1)} */
+export function ppTutor(k, hand, sa, seed) {
+  const rnd = ppRng((Math.floor(+seed || 0) >>> 0) || 1), sb = {};
+  for (const st of PP_STATS) sb[st] = ppVal(sa, st);
+  /* the cards by the player's strength, strongest first (the first of equals first, as ppAuto) */
+  const r = hand.map((id, i) => [i, ppStrength(id, sa)]).sort((x, y) => y[1] - x[1] || x[0] - y[0]).map(x => x[0]);
+  /* the tutor d ahead of the player on card i (behind when d < 0); at 0 or 100 it can only be level */
+  const ahead = (i, d) => { const c = ppCard(hand[i]); sb[c.s] = ppClamp(ppVal(sa, c.s) + (c.up ? d : -d)); };
+  const kk = Math.max(0, Math.min(PP_TUTOR.N - 1, Math.floor(+k || 0)));
+  if (kk === 0) {
+    ahead(r[0], -12); ahead(r[1], -12); ahead(r[2], -12); ahead(r[3], 12); ahead(r[4], 12);
+    /* the rest of the deck, should a Face-off leave it level: the player a little ahead */
+    for (const st of PP_STATS) if (!hand.some(id => ppCard(id).s === st)) sb[st] = ppClamp(ppVal(sa, st) - 3);
+    return { sb, pb: [r[3], r[4]].sort((x, y) => x - y), hint: [r[0], r[1]].sort((x, y) => x - y), show: false };
+  }
+  if (kk === 1) {
+    ahead(r[0], -10); ahead(r[1], -10); ahead(r[3], 10); ahead(r[4], 10);
+    for (const st of PP_STATS) if (!hand.some(id => ppCard(id).s === st)) { const d = (rnd() < .5 ? -1 : 1) * (4 + Math.floor(rnd() * 8)); sb[st] = ppClamp(ppVal(sa, st) + d); }
+    return { sb, pb: [r[3], r[4]].sort((x, y) => x - y), hint: [], show: true };
+  }
+  for (const st of PP_STATS) sb[st] = ppClamp(ppVal(sa, st) + Math.round((rnd() * 24 - 12) * 10) / 10);
+  return { sb, pb: ppAuto(hand, sb), hint: [], show: false };
+}

@@ -60,7 +60,7 @@ test('the Par Pari tab is on for everyone, as the World tab is, until the player
   assert.equal(tabs('fr').rgppWant({}), true, 'whatever the language');
 });
 
-test('it says the same things as the other shared chats, and right after the World chat in its category', () => {
+test('it says the same things as the other shared chats, and has a category of its own before Happenings', () => {
   const g = tabs();
   assert.equal(g.rgsOf('pp'), g.RGPP);
   assert.equal(JSON.stringify(g.RGS.map(C => C.reg)), '["world","fr","es","pp","amb","wac","mentors"]');
@@ -69,7 +69,8 @@ test('it says the same things as the other shared chats, and right after the Wor
   assert.equal(t.tab, 'Par Pari'); assert.equal(t.the, 'the Par Pari chat'); assert.equal(t.eye, 'Par Pari chat');
   assert.match(t.intro, /for every region/); assert.match(t.intro, /ranked match lands here/); assert.match(t.intro, /react/); assert.match(t.intro, /Be kind/);
   assert.equal(t.subN(3), '3 regions talking today');
-  assert.match(html, /const RGC_CH_ORDER=\['region','world','pp','fr','es',/);
+  assert.match(html, /const RGC_CATS=\[[^\n]*\['ally','Alliance'\],\['pp','Par Pari'\],\['haps','Happenings'\]\];/);
+  assert.match(html, /function rgcCatOf\(k\)\{return k==='region'\?'region':k==='haps'\?'haps':k==='pp'\?'pp':/);
 });
 
 test('the drawer, the settings, the bell, the push link, reports and the admin portal all know the Par Pari chat', () => {

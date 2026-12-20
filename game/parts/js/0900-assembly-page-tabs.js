@@ -883,14 +883,15 @@ function rgcAllyLines(){const C=AL.chat;return (C&&C.list||[]).map(m=>({id:m.id,
 /* the alliance channel's listener (alChatConnect) calls this with every snapshot */
 function rgcAllyHeard(){if(RGC.open&&rgcTab()==='ally'){if(!document.hidden)try{alChatSeen();}catch(e){}rgcPaint();}rgcBadge();}
 /* the channels in categories (2026-12-05): Region; World (the world chat, Français, the Council); Staff (the
-   ambassadors' chat, the mentors'); Alliance (each alliance channel); Happenings. A category with one channel is that
+   ambassadors' chat, the mentors'); Alliance (each alliance channel); Par Pari (20 Dec 2026: its own category, so
+   World stays a plain tab for a player and every older tab keeps its Alt number); Happenings. A category with one channel is that
    channel's own tab, as before. One with more is a tab that opens the channel last read in it, with a ▾ beside it that
    lists them all, with what is new in each (rgcCatMenu). Mentors, ambassadors and staff have a ▾ on Region too: their
    own region, then every region whose chat spoke in the last three days, the busiest first (rgcActLoad: each region's
    rchat/{reg} {t, h}, functions/regionchat.js). They read and write in any of them; a line there shows their region. */
-const RGC_CATS=[['region','Region'],['world','World'],['staff','Staff'],['ally','Alliance'],['haps','Happenings']];
-const RGC_CH_ORDER=['region','world','pp','fr','es','wac','amb','mentors'];
-function rgcCatOf(k){return k==='region'?'region':k==='haps'?'haps':rgcIsAl(k)?'ally':k==='amb'||k==='mentors'?'staff':'world';}
+const RGC_CATS=[['region','Region'],['world','World'],['staff','Staff'],['ally','Alliance'],['pp','Par Pari'],['haps','Happenings']];
+const RGC_CH_ORDER=['region','world','fr','es','wac','amb','mentors','pp'];
+function rgcCatOf(k){return k==='region'?'region':k==='haps'?'haps':k==='pp'?'pp':rgcIsAl(k)?'ally':k==='amb'||k==='mentors'?'staff':'world';}
 /* [category, its name, its channels as rgcTabs gives them], in order; a category with no channel is left out */
 function rgcCats(){
   const rank=k=>{const i=RGC_CH_ORDER.indexOf(k);return i>=0?i:k==='haps'?99:10;};

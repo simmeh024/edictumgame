@@ -10,8 +10,8 @@
    PRP: the server's state (st, from ppState), when it came (at), a load running (loading) or failed (err), the press
    being sent (busy), the two cards picked (pick), the match drawn (match, from ppPlay or a past match; mine: 'a' or
    'b'), how many of its cards are turned (show), the hand dealt this visit (dealt), ppSeen asked for (seen), the Card Studio open (studio), the design being tried
-   (cdd) and a group reached that unlocked new pieces (newTop). */
-const PRP={st:null,at:0,err:'',loading:false,busy:'',msg:'',pick:[],match:null,mine:'a',show:0,tick:0,after:null,dealt:-1,dealtAt:0,peek:false,peekAt:0,seen:false,past:'',how:false,studio:false,cdd:null,newTop:0};
+   (cdd) a group reached that unlocked new pieces (newTop), and the tutorial's game (tu: {k, n, fin}). */
+const PRP={st:null,at:0,err:'',loading:false,busy:'',msg:'',pick:[],match:null,mine:'a',show:0,tick:0,after:null,dealt:-1,dealtAt:0,peek:false,peekAt:0,seen:false,past:'',how:false,studio:false,cdd:null,newTop:0,tu:null};
 LZ_API.ppcore=()=>({});
 LZ_API.parpari=()=>({S,PRP,REG,UI_D,lang:()=>uiLang(),esc,ordinal,regName,rel,fmtDate,
   render:(...a)=>render(...a),toast:(...a)=>toast(...a),cbCall:(...a)=>cbCall(...a),alErrText,lzMod,
