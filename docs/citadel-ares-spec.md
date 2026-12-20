@@ -226,6 +226,11 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `price.tanks.goods` | Goods for one tank, tier I, II, III and on (a batch costs order.batch times as much) | 1.5, 12, 56 goods | #786 |
 | `price.tanks.iron` | Iron for one tank, tier I, II, III and on (a batch costs order.batch times as much) | 6, 45, 210 iron | #786 |
 | `price.tanks.oil` | Oil for one tank, tier I, II, III and on (a batch costs order.batch times as much) | 2, 15, 70 oil | #786 |
+| `ready.cost.goods` | Raising a division's readiness grade: goods, to grade II, III, IV and V | 20, 45, 90, 170 goods | #802 |
+| `ready.cost.iron` | Raising a division's readiness grade: iron, to grade II, III, IV and V | 70, 140, 270, 460 iron | #802 |
+| `ready.cost.timber` | Raising a division's readiness grade: timber, to grade II, III, IV and V | 100, 200, 380, 650 timber | #802 |
+| `ready.extra` | Readiness points the +3 bonus adds to every division: an Arsenal, veterans in the reserve or research that holds more | 1 point | #802 |
+| `ready.gold` | Raising a division's readiness grade: gold bars, to grade II, III, IV and V (grade V needs a Staff HQ) | 0, 0, 0, 2 gold bars | #802 |
 | `ready.minutes` | Minutes until one readiness point comes back, at grade I, II, III, IV and V | 30, 25, 20, 15, 12 minutes | #802 |
 | `ready.points` | Readiness points a division holds at grade I, II, III, IV and V | 3, 4, 5, 6, 8 points | #802 |
 | `ready.rapid` | How much shorter Rapid Mobilisation makes the wait for a readiness point | 20% | #802 |
