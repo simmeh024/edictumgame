@@ -1,6 +1,30 @@
 {
   "indexes": [
     {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "k", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "k", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppMatch",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "pl", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "t", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "caDue",
       "queryScope": "COLLECTION",
       "fields": [

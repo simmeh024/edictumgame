@@ -195,9 +195,11 @@ async function ctEnter(db, who, d) {
   const o = ctOpt(cat, d.o);
   return db.runTransaction(async tx => {
     const el = await eligibility(tx, who, { linked: false, age: CT.ENTER_AGE }), mineRef = db.doc(root(e) + '/mine/' + who.uid), mine = await tx.get(mineRef);
+    /* the Shop pieces the player holds, by the shop's own list: the entry shows only those (certamen-core.js ctSnap) */
+    const finery = await tx.get(db.doc('finery/' + who.uid)), fin = finery.exists && Array.isArray(finery.get('c')) ? finery.get('c') : [];
     if (!ctHas(cat, el.n)) refuse('ct_empty', cat === 'sedes' ? 'Choose a room for Certamen first: any of the thirteen, decorated as you like.' : 'Your nation has no flag yet: design one first.');
     const oo = cat === 'sedes' ? ctOffice(el.n, o).o : o;   // the office entered: the one chosen, or the only one the nation has
-    const snap = ctSnap(cat, el.n, oo), anon = snap && ctMask(snap);
+    const snap = ctSnap(cat, el.n, oo, fin), anon = snap && ctMask(snap);
     if (!snap || !anon) refuse('ct_empty', 'Your nation’s design could not be entered. Change it a little and try again.');
     const headRef = db.doc(root(e)), head = await tx.get(headRef);
     const ref = mine.exists ? db.doc(root(e) + '/entries/' + mine.get('e')) : db.collection(root(e) + '/entries').doc();
