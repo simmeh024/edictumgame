@@ -22,6 +22,9 @@
 //   - the division raised to readiness grade II (#802; docs/ca-readiness.md): its card shows grade I's points and what
 //     grade II costs; Raise to grade II sets the price aside and the server keeps the grade in the army record, the
 //     payment on the base, and seals the raise in the ledger (kind ready); grade III then waits for a Drill Ground.
+//   - the division's commander (#801; docs/ca-commanders.md): a Colonel with a generated name, four battalions, the raise
+//     banked as training merit; once the days are there, Promote to Brigadier, kept in the army record and sealed in the
+//     ledger (kind cmd), in the Reach's database alone.
 // That nothing of it shows in a real region while ca1 is off is the suite ca-dark's; the rules for each hex are
 // test/ca-bases.test.mjs's, the server's transaction test/ca-bases-store.test.mjs's.
 //   npm run test:ca-base
@@ -345,5 +348,32 @@ check('paid with a payment of its own, kept on the base, set aside and let go', 
 check('nothing of it in the real world’s', !(await realGet('caForces/' + frUid)) && !(await realGet(`caForces/${frUid}/bas/${base.id}`)));
 await O.locator(divSel).scrollIntoViewIfNeeded();
 await O.screenshot({ path: OUT + '/ca-div-ready.png' });
+/* ── 11. the division's commander (#801; docs/ca-commanders.md): a Colonel with a generated name, who commands four
+   battalions; the raise to grade II was training, banked as merit; once the days of service are there (the test moves
+   the rank's start back two of the Reach's days), Promote to Brigadier: the server keeps the rank and seals it ── */
+const cmdOf = r => { const c = r && r.fields.div.mapValue.fields[formed].mapValue.fields.c; return c ? Object.fromEntries(Object.entries(c.mapValue.fields).map(([k, v]) => [k, v.stringValue ?? Number(v.integerValue ?? v.doubleValue)])) : null; };
+const c10 = cmdOf(rec10);
+check('the server gave the division a commander at its forming: a Colonel, named from the word lists, with the raise’s training banked', !!c10 && c10.r === 5 && /^\S+ \S+$/.test(c10.nm) && c10.m === 3, JSON.stringify(c10));
+const cmdBtn = `${divSel} [data-cdv="cmd-up"]`;
+check('the card shows the commander, the battalions the rank allows, and the merit: 3 of 5 days for Brigadier', await until(async () => { const t = await text(O, divSel); return t.includes('Colonel ' + c10.nm) && /OF-5/.test(t) && /commands up to 4 battalions/.test(t) && /Merit 3 of 5 days for Brigadier/.test(t); }, 15000), await text(O, divSel));
+check('Promote to Brigadier waits for the merit', !!(await O.$(`${cmdBtn}[disabled]`)));
+/* two of the Reach's days of service (half a real day): the rank's start moved back, in the Reach's database */
+const back = Date.now() - 2 * 86400000 / 4 - 60000;
+const moved = await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/${FR}/documents/caForces/${frUid}?updateMask.fieldPaths=${encodeURIComponent('div.`' + formed + '`.c.t')}`, {
+  method: 'PATCH', headers: OWNER, body: JSON.stringify({ fields: { div: { mapValue: { fields: { [formed]: { mapValue: { fields: { c: { mapValue: { fields: { t: { integerValue: String(back) } } } } } } } } } } } }),
+});
+check('the test moves the rank’s start back two of the Reach’s days', moved.status === 200, String(moved.status));
+check('the card offers Promote to Brigadier: 5 of 5 days', await until(async () => /Merit 5 of 5 days for Brigadier/.test(await text(O, divSel)) && !!(await O.$(`${cmdBtn}:not([disabled])`)), 15000), await text(O, divSel));
+await O.click(cmdBtn);
+const promoted = await until(async () => { const d = await divs(); const x = d.army && d.army.div && d.army.div[formed]; return x && x.c && x.c.r === 6 && d.army.rv === 3 && !d.busy ? x.c : null; }, 25000);
+check('promoted: the page has it, the record’s revision one up', !!promoted && promoted.nm === c10.nm, JSON.stringify(await divs()));
+check('the card says Brigadier, five battalions (the division’s own four slots for now), and what Major General needs', await until(async () => { const t = await text(O, divSel); return t.includes('Brigadier ' + c10.nm) && /OF-6/.test(t) && /commands up to 5 battalions; the division has 4 slots/.test(t) && /Merit 0 of 10 days for Major General/.test(t); }, 10000), await text(O, divSel));
+const rec11 = await frGet('caForces/' + frUid), c11 = cmdOf(rec11);
+check('the server kept the rank in the army record, from now, nothing left over', !!c11 && c11.r === 6 && c11.nm === c10.nm && c11.m === 0 && c11.t > back && rec11.fields.rv.integerValue === '3', JSON.stringify(c11));
+const page11 = await frGet(`caLedger/${frUid}/p/0`), last11 = page11 && page11.fields.e.arrayValue.values.at(-1).mapValue.fields;
+check('and sealed it in its ledger: kind cmd, the division, OF-6', !!last11 && last11.k.stringValue === 'cmd' && last11.x.stringValue === formed && last11.v.integerValue === '6' && last11.o.stringValue === 'caCmdUp', JSON.stringify(last11 || null).slice(0, 300));
+check('nothing of it in the real world’s', !(await realGet('caForces/' + frUid)) && !(await realGet('caLedger/' + frUid)));
+await O.locator(divSel).scrollIntoViewIfNeeded();
+await O.screenshot({ path: OUT + '/ca-div-commander.png' });
 
 await finish();

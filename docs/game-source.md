@@ -99,7 +99,9 @@ written from the referee's own `functions/ca-battle.js` by `node tools/ca-battle
 Divisions (#800, docs/ca-divisions.md) come as two: `game/lazy/cadivcore.js`, the rules, written from the server's
 `functions/ca-div-core.js` by `node tools/ca-div-lazy.mjs` (never edit it by hand either), and `game/lazy/cadivs.js`,
 the section on the Cities page. Their readiness (#802, docs/ca-readiness.md) adds a third, `game/lazy/careadycore.js`,
-written from `functions/ca-ready-core.js` by `node tools/ca-ready-lazy.mjs`.
+written from `functions/ca-ready-core.js` by `node tools/ca-ready-lazy.mjs`, and their commanders (#801,
+docs/ca-commanders.md) a fourth, `game/lazy/cacmdcore.js`, written from `functions/ca-cmd-core.js` by
+`node tools/ca-cmd-lazy.mjs`.
 
 ```
 game/lazy/<name>.js                       the page's own code (a lowercase name, digits and single dashes)

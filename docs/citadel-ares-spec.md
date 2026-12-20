@@ -205,6 +205,9 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `bb.room` | Soldiers the Barracks blocks of a base house, level I to V | 20,000, 40,000, 70,000, 110,000, 160,000 soldiers | #799 |
 | `bb.save` | Share fewer dead in battle for divisions of a base with a Field Hospital, level I to V | 20%, 22%, 24%, 27%, 30% | #799 |
 | `bb.xp` | Share more experience from drills at a base with a Training Range, level I to V | 10%, 15%, 20%, 25%, 30% | #799 |
+| `cmd.need` | Merit (days of service in the rank) a commander needs to become Brigadier, Major General, Lt. General, General | 5, 10, 20, 40 days | #801 |
+| `cmd.train` | Merit, in days, a division's commander earns when the division is raised a readiness grade (training) | 3 days | #801 |
+| `cmd.win` | Merit, in days, a division's commander earns for each victory (battles come in part 1d) | 2 days | #801 |
 | `div.slots` | Battalion slots a new division has (division upgrades take it further, up to 8) | 4 slots | #800 |
 | `drill.minutes` | How long a drill takes | 10 minutes | #805 |
 | `guard.share` | The Home Guard's strength, as a share of a nation's army by today's formula, worked out live | 50% | #829 |
