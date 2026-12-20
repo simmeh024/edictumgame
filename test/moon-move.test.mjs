@@ -150,6 +150,12 @@ test('the queue: two crews, an order waits for the first to finish; unpacking is
 
 test('the game wires it up: the Colony tab, the honours, the bell, the help', () => {
   assert.match(html, /const SP_SUBS=\{moon:\[\['mc','Mission Control'\],\['map','Map'\],\['col','Colony'\],\['oth','Others'\]\],mars:\[\['map','Map'\],\['col','Colony'\],\['oth','Others'\]\]\};/);
+  /* the Colony tab only once there is a colony on that body, or an outpost on the Moon (before: Mission Control, Map, Others) */
+  const subs = new Function(html.match(/const SP_SUBS=[^\n]*/)[0] + html.match(/const spSubsOf=[^\n]*/)[0] + 'return spSubsOf;')();
+  assert.deepEqual(subs('moon', { sp: {} }).map(x => x[0]), ['mc', 'map', 'oth']);
+  assert.deepEqual(subs('moon', { sp: { op: { c: 1 } } }).map(x => x[0]), ['mc', 'map', 'col', 'oth']);
+  assert.deepEqual(subs('mars', { sp: { moon: {} } }).map(x => x[0]), ['map', 'oth']);
+  assert.deepEqual(subs('mars', { sp: { mars: {} } }).map(x => x[0]), ['map', 'col', 'oth']);
   assert.match(html, /achDef\('exp','sp-moon-move','b','Nomads of the Moon'/);assert.match(html, /achDef\('exp','sp-moon-haul','s','The Long Haul','Move a colony or an outpost 300 tiles or more/);
   assert.match(html, /<p><b>Moving\.<\/b> A colony can pack up/);assert.match(html, /<p><b>Levels\.<\/b>/);
   assert.match(html, /out\.push\(\.\.\.spPointBell\(n,now,since\)\)/);

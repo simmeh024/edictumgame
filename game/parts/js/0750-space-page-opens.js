@@ -317,10 +317,12 @@ function spUi(){
 }
 function spUiSave(){try{localStorage.setItem(SPUI.k,JSON.stringify(SPUI.v));}catch(e){}}
 const SP_SUBS={moon:[['mc','Mission Control'],['map','Map'],['col','Colony'],['oth','Others']],mars:[['map','Map'],['col','Colony'],['oth','Others']]};
+/* the tabs a nation sees on a body: Colony only once it has a colony there (or, on the Moon, an outpost) */
+const spSubsOf=(b,n)=>(SP_SUBS[b]||SP_SUBS.moon).filter(x=>x[0]!=='col'||!!(n&&n.sp&&(n.sp[b]||(b==='moon'&&n.sp.op))));
 const spBodyKey=()=>S.spBody==='mars'?'mars':'moon';
 /* the tab is remembered apart before and after the landing, so a new colony opens on its map */
 const spSubKey=(b,n)=>b+(n&&n.sp&&n.sp[b]?'1':'0');
-function spSub(b,n){n=n||S.nation;const L=SP_SUBS[b]||SP_SUBS.moon,v=spUi().s[spSubKey(b,n)];if(L.some(x=>x[0]===v))return v;return b==='moon'&&!(n&&n.sp&&n.sp.moon)?'mc':'map';}
+function spSub(b,n){n=n||S.nation;const L=spSubsOf(b,n),v=spUi().s[spSubKey(b,n)];if(L.some(x=>x[0]===v))return v;return b==='moon'&&!(n&&n.sp&&n.sp.moon)?'mc':'map';}
 function spSubSet(b,v,n){n=n||S.nation;if(!(SP_SUBS[b]||[]).some(x=>x[0]===v))return;spUi().s[spSubKey(b,n)]=v;spUiSave();}
 /* the Moon's one map: the colonies, or the agency's survey (remembered apart before and after the Lunar Colony) */
 const spHasSurvey=(n,now)=>!spAccess(n,'moon',now)||!!(mcOf(n)&&mcOf(n).a);
@@ -429,7 +431,7 @@ function spBodyTabs(cur,n,now){
   return `<div class="stabs sp-tabs sp-bodies" role="tablist" aria-label="Bodies">${L.map(([k,l,x])=>`<button role="tab" class="stab${cur===k?' on':''}" aria-selected="${cur===k}" data-act="sp-tab" data-b="${k}">${l}${x}</button>`).join('')}</div>`;
 }
 function spSubTabs(b,cur){
-  return `<div class="sp-sub" id="sp-sub" role="tablist" aria-label="${b==='mars'?'Mars':'The Moon'}">${SP_SUBS[b].map(([k,l])=>`<button type="button" role="tab" class="sp-sub-t${k===cur?' on':''}" id="sp-sub-${k}" aria-selected="${k===cur}" aria-controls="sp-pane" data-act="sp-sub" data-s="${k}">${l}</button>`).join('')}</div>`;
+  return `<div class="sp-sub" id="sp-sub" role="tablist" aria-label="${b==='mars'?'Mars':'The Moon'}">${spSubsOf(b,S.nation).map(([k,l])=>`<button type="button" role="tab" class="sp-sub-t${k===cur?' on':''}" id="sp-sub-${k}" aria-selected="${k===cur}" aria-controls="sp-pane" data-act="sp-sub" data-s="${k}">${l}</button>`).join('')}</div>`;
 }
 
 /* ── the parts ── */
