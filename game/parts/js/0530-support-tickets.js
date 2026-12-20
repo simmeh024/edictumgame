@@ -118,6 +118,7 @@ go=(f=>function(v){const r=f.apply(this,arguments);
 
 /* the admin portal's Help queries page: the tickets waiting for the team, oldest wait first, each with a box for the
    reply (kept in ADMH.dr while the page redraws); those waiting for the player; and the latest closed ones */
+/*@lazy staff*/
 const ADMH={busy:false,err:'',d:null,act:'',ask:null,dr:{},em:{},seen:0,busyId:''};
 function admhNeeds(d){return d?d.open.filter(t=>t.w!=='p').length:0;}
 /* who may press which button on a help query (18 Dec 2026): an ambassador replies and leaves the ticket open; a
@@ -131,6 +132,7 @@ function admhLoad(){
   (portalRole()!=='admin'?adminRequest({op:'helpList'}):supApi().then(a=>{if(!a)throw new Error('offline');return a.list();})).then(d=>{ADMH.d=d;ADMH.busy=false;if(ADM.d)ADM.d.help=admhNeeds(d);if(mine())render();},
     ()=>{ADMH.busy=false;ADMH.err='The help queries could not be loaded. Try again in a moment.';if(mine())render();});
 }
+/*@lazy-view*/
 function adminHelpView(){
   const now0=Date.now();if(now0-ADMH.seen>1e4)admhLoad();ADMH.seen=now0;
   const d=ADMH.d,need=d?d.open.filter(t=>t.w!=='p').sort((a,b)=>a.lt-b.lt):[],wait=d?d.open.filter(t=>t.w==='p').sort((a,b)=>b.lt-a.lt):[];
@@ -199,6 +201,7 @@ async function admhAct(a,id){
   }catch(e){ADMH.act='That did not work: '+((e&&e.message)||(e&&e.code)||'unknown error');}
   ADMH.busyId='';admhLoad();render();
 }
+/*@lazy-end*/
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.classList)return;if(t.classList.contains('admh-in')&&t.dataset.id)ADMH.dr[t.dataset.id]=t.value;else if(t.classList.contains('sup-in'))SUP.dr[t.dataset.id]=t.value;});
 /* Ctrl+Enter (or ⌘+Enter) in a reply box sends it */
 document.addEventListener('keydown',e=>{
@@ -223,6 +226,7 @@ document.addEventListener('click',e=>{
   if(/^admh-(reply|answer|close|reopen|del|del-yes)$/.test(a)){if(admhMay(a)&&!rolePreview())admhAct(a,id);return;}
 });
 
+/*@lazy staff*/
 /* ───────── the admin portal's Inbox: email to support@, privacy@ and management@ (functions/mail-in.js) ─────────
    Each email opens a ticket in support/ (src 'mail', no player). Send reply emails the answer from the address the
    sender wrote to, with the ticket's reference in the subject, and their answer by email joins the same ticket. A
@@ -279,6 +283,7 @@ function admiClosed(t){
     <details class="sup-more"><summary>The conversation (${n} ${n===1?'message':'messages'})${t.msgs.some(x=>x.a==='s')?'':' · no written reply'}</summary>${supThread(t,'s',0,0)}</details>
     <div class="row"><button class="btn ghost small" data-act="admi-reopen" data-id="${id}"${busy?' disabled':''}>${busy?'Reopening…':'Reopen'}</button></div></li>`;
 }
+/*@lazy-view*/
 function adminInboxView(){
   const now0=Date.now();if(now0-ADMH.seen>1e4)admhLoad();ADMH.seen=now0;
   if(!ADMI.st&&!ADMI.stBusy)setTimeout(admiStLoad,0);
@@ -353,6 +358,7 @@ document.addEventListener('click',e=>{
   if(/^admi-(reply|answer|close|reopen|del|del-yes|block-yes)$/.test(a)){if(S.isOwner)admiAct(a,id);return;}
 });
 
+/*@lazy-end*/
 /* ───────── the passport ─────────
    Every nation carries a passport: a cover, an identity page and twenty visa pages of ten entry stamps.
    Opening another nation's page stamps that nation's entry stamp into yours, up to 200 (a full book).

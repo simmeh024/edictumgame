@@ -59,6 +59,25 @@ test('gold is reserved from the gold balance, never from the stockpile, and only
   assert.equal(n._rare.gold,-4); assert.equal(n.stock.food,100); assert.equal(n.mkr.length,1);
   const restored={}; c.NORM_HOOKS[0](restored,n); assert.equal(restored.mkr[0].resource,'gold');
 });
+test('the game has no upper limit on an amount either, only what the nation holds (19 Dec 2026; it was 300)', () => {
+  const c=game(), terms={ giveResource:'gold', giveAmount:1200, wantResource:'food', wantAmount:90000 };
+  assert.ok(vm.runInContext('mkTerms',c)(terms));
+  assert.ok(!vm.runInContext('mkTerms',c)({ ...terms, giveAmount:2**53 }));
+  const e={ id:'goldbig123', role:'maker', resource:'gold', amount:1200, t:1, terms };
+  assert.ok(vm.runInContext('mkEntry',c)(e));
+  const poor={ stock:{ food:100 }, au:{ v:1199, t:1 }, _mkReserve:structuredClone(e) };
+  c.COMMIT_HOOKS[0](poor,null,10); assert.equal(poor.mkr, undefined); assert.equal(poor._rare, undefined);
+  const rich={ stock:{ food:100 }, au:{ v:1500, t:1 }, _mkReserve:structuredClone(e) };
+  c.COMMIT_HOOKS[0](rich,null,10); assert.equal(rich._rare.gold,-1200); assert.equal(rich.mkr.length,1);
+  const restored={}; c.NORM_HOOKS[0](restored,rich); assert.equal(restored.mkr[0].amount,1200);
+  const iron={ id:'ironbig123', role:'maker', resource:'iron', amount:350, t:1, terms:{ giveResource:'iron', giveAmount:350, wantResource:'gold', wantAmount:7 } };
+  const n={ stock:{ iron:390 }, _mkReserve:structuredClone(iron) }; c.COMMIT_HOOKS[0](n,null,10);
+  assert.equal(n.stock.iron,40); assert.equal(n.mkr.length,1);
+  assert.doesNotMatch(vm.runInContext('mkView',c).toString(), /max="300"/);
+  /* but never more of a material than the whole stockpile could hold, or the delivery would wait for ever (cap 400 here) */
+  c.S={ nation:{ stock:{} } }; const big=vm.runInContext('mkTooBig',c);
+  assert.equal(big('food',400),false); assert.equal(big('food',401),true); assert.equal(big('gold',90000),false);
+});
 test('gold delivered by the market needs no stockpile room and is credited once', () => {
   const c=game(), full={ stock:{ food:400 }, mkr:[{ id:'take12345', role:'taker', resource:'food', amount:200, t:1, offer:'someone_gold12345' }] };
   full._mkDone={ id:'take12345', resource:'gold', amount:4 }; c.COMMIT_HOOKS[0](full,null,10);

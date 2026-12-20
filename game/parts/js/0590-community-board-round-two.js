@@ -249,6 +249,7 @@ document.addEventListener('click',e=>{
   if(a==='cb-jump'){const n=document.getElementById('cb-newl');if(n)try{n.scrollIntoView({block:'center',behavior:'smooth'});}catch(err){}return;}
   if(a==='cb-deal'){if(!S.nation)return;const R=k=>RES.includes(k)?k:RES[0];S.trade={...(S.trade||{}),w:el.dataset.w,gr:R(el.dataset.gr),ga:String(+el.dataset.ga||10),rr:R(el.dataset.rr),ra:String(+el.dataset.ra||10),touched:true};S.tradeMsg='';go('trade');return;}
 });
+/*@lazy staff*/
 /* ───────── Community boards in the admin portal ─────────
    Moderation › Community boards: an admin opens a topic on any region's board, or the same topic on every board at
    once (civic op cbPost, functions/board.js). It is signed as the Edictum team (a name and a role kept in this
@@ -349,6 +350,7 @@ document.addEventListener('input',e=>{
   if(id==='cba-x'){CBA.x=t.value.slice(0,CB_TEXT);const c=document.getElementById('cba-c');if(c)c.textContent=CBA.x.length+' / '+CB_TEXT;return;}
   if(id==='cba-nm'||id==='cba-rl'){cbaSign();CBA.sign[id==='cba-nm'?'nm':'rl']=t.value.slice(0,id==='cba-nm'?80:60);cbaKeepSign();const b=document.getElementById('cba-sig');if(b)b.textContent=cbaSign().nm;return;}
 });
+/*@lazy-end*/
 document.addEventListener('change',e=>{
   const t=e.target,id=t&&t.id||'';
   if(t.name==='cb-r-as'){CB.ras=t.value==='team'?'team':'nation';render();return;}
@@ -359,6 +361,7 @@ document.addEventListener('change',e=>{
   if(id==='cba-tg'&&CB_TAG[t.value]){CBA.tg=t.value;return;}
   if(id==='cba-pn'||id==='cba-lk'){CBA[id.slice(4)]=t.checked;CBA.ask=false;render();return;}
 });
+/*@lazy staff*/
 document.addEventListener('submit',e=>{if(!e.target||e.target.id!=='cba-f')return;e.preventDefault();
   if(CBA.busy)return;CBA.err=cbaCheck();CBA.done=null;CBA.ask=!CBA.err;render();
   const f=document.getElementById(CBA.err?'cba-go':'cba-yes');if(f)try{f.focus({preventScroll:!CBA.ask});}catch(err){}});
@@ -371,6 +374,7 @@ document.addEventListener('click',e=>{
   if(a==='cba-reload'){CBA.list=null;CBA.lerr='';cbaLoad();render();return;}
 });
 
+/*@lazy-end*/
 /* ───────── Report a bug ─────────
    A page under Other, after Development news, where a player tells the team about something broken: what
    went wrong in a few words, what happened, where in the game and how often, and a screenshot if they like
@@ -527,6 +531,7 @@ function kbAside(){
   </aside>`;
 }
 /* the admin side: on the Bug reports page, add entries and move them along (KBA.ti/x hold the add form) */
+/*@lazy staff*/
 const KBA={ti:'',x:'',st:'new',act:'',ask:''};
 function kbaSection(){
   const L=KB.list||[];
@@ -654,6 +659,7 @@ function bgaShot(id){
     BGA.img[id]=URL.createObjectURL(new Blob([u],{type:x.m||'image/webp'}));},()=>{BGA.img[id]=0;}).then(()=>{if(S.view==='admin-bugs')render();});
 }
 
+/*@lazy-end*/
 /* ── hooks ── */
 EXT_PAGES.push('bugs');NAV_LABELS.bugs='Report a bug';
 (()=>{const g=NAV_GROUPS.find(x=>x.k==='other');if(g&&!g.v.includes('bugs'))g.v.push('bugs');})();

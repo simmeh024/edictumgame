@@ -571,7 +571,7 @@ test('caBase and caBaseUp are ops of ca1’s: the gate refuses them before the c
   assert.ok(gate > 0 && op > gate, 'the gate comes first');
   assert.match(civic, /^  if \(!CIVIC_OPS\.has\(op\).* && !isBaseOp\(op\) .*\) throw new HttpsError\('invalid-argument', 'Unknown request\.'\);$/m, 'an op the callable takes');
   assert.match(civic, /\[\['cab:' \+ uid, 10, 1 \/ 5\]\]/, 'paced');
-  assert.match(read('game/parts/js/0190-regions-after-load.js'), /const CA_OPS=caEach\(k=>k==='ca1'\?\['caResolve','caBase','caBaseUp'\]:\[\]\)/);
+  assert.match(read('game/parts/js/0190-regions-after-load.js'), /const CA_OPS=caEach\(k=>k==='ca1'\?\['caResolve','caBase','caBaseUp'(,'[A-Za-z]+')*\]:\[\]\)/);
   assert.equal(F.FORCE_KINDS[B.BASE_KIND_COL], 'bases', 'a kind of the nation’s private forces');
   const rules = read('firestore.rules');
   assert.ok(!rules.includes(B.BASE_REG), 'the region’s founding count has no rule: no client reads or writes it');

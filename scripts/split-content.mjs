@@ -14,6 +14,18 @@
 import {parse} from 'acorn';
 import {fileURLToPath} from 'node:url';
 const CATALOGS=new Set(['ISSUES','PLT_ISSUES','NB_ISSUES','EV_ISSUES','MIX_ISSUES','WND_ISSUES','MUS_ISSUES','WRK_ISSUES','SPT_ISSUES','NS_ISSUES','DEP_ISSUES','SHOW_ISSUES','BRD_ISSUES','CHN_ISSUES','CRS_ISSUES','GMB_ISSUES','PT_ISSUES','PRD_ISSUES','NBR_ISSUES','HX_ISSUES','DRL_ISSUES','ISL_ISSUES','ISD_ISSUES','MN_ISSUES','WAR2_ISSUES','WAR3_ISSUES','CQ_ISSUES','CC_ISSUES','RSV_ISSUES','LND_ISSUES','SK_ISSUES','SK_GEN','WAC_ISSUES','GS_ISSUES','PP_ISSUES','PTY_ISSUES','SK_TX','WS_STORY','XM_STORY','MC_STORY','REGIONS_EXTRA','NPCS_MER','NPC_VOICE','NPC_CULTURE','NPC_CITY_DEF','TX_CRS','TB_ISSUES','GR_ISSUES','AN_ISSUES','SN_ISSUES','BH_ISSUES','EC_ISSUES','CSG_ISSUES','GRU_ISSUES','MNY_ISSUES','ALY_ISSUES','LNU_ISSUES','JVE_ISSUES','SYS_ISSUES']);
+/* tables that are mostly words, not edicts (start-up ideas round two, 20 December 2026): their texts leave the game as
+   the catalogues' do. Kept apart from the CATALOGS line, which tests read */
+export const TEXT_TABLES=['GV_BRIEF','RS_DATA','COL_SETS','CX_EVENTS','TUT_LISTS','POLICIES','SCR_GEN','GWS_PH','FL_KINDS','RS_LETTERS',
+  'DIG_POOL','STA_DRAW','FD_TEXT','CX_NATION_EVENTS','HELP_SUM','TUT_GUIDES'];
+/* not these, though they are big: COL_G is the collections' glyphs, SVG that colGlyph() fills with colours and keeps,
+   so a placeholder kept there came back with fill="$b"; FKW's lines are "key|text" that code splits and caches
+   (fkBankHas), so they must be readable from the first frame */
+for(const t of TEXT_TABLES)CATALOGS.add(t);
+/* which strings leave: every one of LONG characters or more, as until 20 December 2026; and from SHORT characters, one
+   with a space in it, so prose goes and an id, a key, a colour or an address (one word) stays where code can match it */
+export const LONG=80,SHORT=30;
+export const movable=v=>v.length>=LONG||v.length>=SHORT&&/\s/.test(v);
 /* read while the game sets itself up and by the front page: loaded before the game (texts.<hash>.js) */
 export const CORE=new Set(['REGIONS_EXTRA','NPCS_MER','NPC_VOICE','NPC_CULTURE','NPC_CITY_DEF']);
 /* a story's letters: a file each, loaded when one of its texts is first shown */
@@ -46,7 +58,7 @@ export function splitContent(source,opts={}){
     if(node.type==='TemplateLiteral'&&(node.expressions.length||parent?.type==='TaggedTemplateExpression'))return;
     const value=node.type==='Literal'&&typeof node.value==='string'?node.value:
       node.type==='TemplateLiteral'&&node.expressions.length===0?node.quasis[0].value.cooked:null;
-    if(typeof value==='string'&&value.length>=80&&!(parent?.type==='Property'&&parent.key===node)){
+    if(typeof value==='string'&&movable(value)&&!(parent?.type==='Property'&&parent.key===node)){
       const e={start:node.start,end:node.end,text:null,value};edits.push(e);occ.push({e,group});return;
     }
     children(node,collect);

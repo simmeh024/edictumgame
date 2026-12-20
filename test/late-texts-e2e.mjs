@@ -77,7 +77,8 @@ const E = snaps.early, L = snaps.late;
 check('both pages list the same bindings', Object.keys(E).join() === Object.keys(L).join() && Object.keys(E).length > 2000, Object.keys(E).length + ' / ' + Object.keys(L).length);
 const holding = Object.keys(L).filter(k => (L[k] || '').includes('\u2063'));
 check('once the text is in, no binding holds a placeholder', !holding.length, holding.join());
-const TOK = /\{(?:N|D|L|CAP|NB|NBD|NBL|NBCAP|LDR|CUR|A|As|DISH)\}/g, toks = o => Object.values(o).reduce((s, v) => s + ((v || '').match(TOK) || []).length, 0);
+/* {N}-style words, and the colours a glyph is filled with (fill="$b": a memo that kept a placeholder, 20 December 2026) */
+const TOK = /\{(?:N|D|L|CAP|NB|NBD|NBL|NBCAP|LDR|CUR|A|As|DISH)\}|=\\?"\$[a-z]{1,2}\\?"/g, toks = o => Object.values(o).reduce((s, v) => s + ((v || '').match(TOK) || []).length, 0);
 check('no template is left unfilled that the text in before the game had filled', toks(L) <= toks(E), toks(E) + ' / ' + toks(L));
 /* the edicts' own flags (nbx, read from the text) and the computer nations' laws (their pool and their filled-in text) */
 const norm = x => (x || '').replace(/"@\d+"/g, '"@"').replace(/\b1[78]\d{11}\b/g, 'T').replace(/-?\d+\.\d{4,}/g, 'F');

@@ -1375,16 +1375,37 @@ function prvTplId(t){
   if(!PRV.tpl||PRV.tplN!==ISSUES.length){PRV.tpl=new Map();PRV.tplN=ISSUES.length;for(const is of ISSUES){const add=s=>{if(typeof s==='string'&&PRV_KEYS.test(s))PRV.tpl.set(s,is.id);};add(is.t);add(is.q);for(const o of is.o||[]){add(o.t);add(o.fx);}}}
   return PRV.tpl.get(t)||null;
 }
-/* the issue's division: chosen from the nation's seed and the issue, a non-capital one when there is one */
-function prvIssueP(n,iss){
+/* A follow-up stays with the division of the edict it continues (VIT-A1F3T, 19 December 2026: “Leave, Probably” called
+   a referendum in one province, and its count, “Fifty-Point-Four”, came in from another, because every edict drew its
+   own division). Answering an edict that leads on pins its division on the follow-up (pv, on the chain entry and then
+   the desk entry); a follow-up without a pin, or whose division has gone, draws as the first edict of its chain did. */
+const prvPvOk=v=>Number.isInteger(v)&&v>0&&v<1e6;
+/* the first edict of a chain: back along the one edict that leads on to it (one with two ways in keeps its own draw) */
+function prvChainRoot(iss){
+  if(!PRV.up||PRV.upN!==ISSUES.length){const by=new Map();for(const is of ISSUES)for(const o of is.o||[])if(o&&o.nx&&o.nx!==is.id){const s=by.get(o.nx)||new Set();s.add(is.id);by.set(o.nx,s);}
+    PRV.up=new Map();PRV.upN=ISSUES.length;for(const [k,s] of by)if(s.size===1)PRV.up.set(k,s.values().next().value);}
+  let id=iss;for(let k=0;k<12&&PRV.up.has(id);k++)id=PRV.up.get(id);
+  return id;
+}
+/* the edicts that name a division or act on one: only their follow-ups carry a pin */
+function prvUses(id){
+  if(!PRV.uses||PRV.usesN!==ISSUES.length){PRV.uses=new Set();PRV.usesN=ISSUES.length;const k=s=>typeof s==='string'&&PRV_KEYS.test(s),e=x=>!!(x&&(x.prov||typeof x.plt==='string'));
+    for(const is of ISSUES)if(k(is.t)||k(is.q)||(is.o||[]).some(o=>o&&(k(o.t)||k(o.fx)||e(o.e)||(o.g&&(k(o.g.fx)||e(o.g.e))))))PRV.uses.add(is.id);}
+  return PRV.uses.has(id);
+}
+/* the issue's division: chosen from the nation's seed and the issue, a non-capital one when there is one; a follow-up's
+   is its pin (pv given, or on its desk entry) or its chain's first edict's */
+function prvIssueP(n,iss,pv){
   if(!prvOnRec(n))return null;let L=null;
   try{const T=territory(),i=prvIdx(T,n);if(i!==undefined){const N=prvPops(T,prvNatWith(T,i,n.prov));L=N.prov.filter(p=>p.cells.length);}}catch(e){}
   if(!L||!L.length){const cap=cellOf(n.loc);L=n.prov.l.map(q=>({id:q.id,q,nm:q.nm,cap:q.s===cap,seat:q.s,cells:[],cities:[],capCity:null}));}
+  if(pv==null&&iss&&Array.isArray(n.inbox)){const e=n.inbox.find(x=>x&&x.id===iss);if(e)pv=e.pv;}
+  const pin=prvPvOk(pv)&&L.find(p=>p.id===pv);if(pin)return pin;
   const nc=L.filter(p=>!p.cap),pool=(nc.length?nc:L).slice().sort((a,b)=>a.id-b.id);
-  return pool[hash(String(n.seed||n.name||'')+':prov:'+(iss||''))%pool.length]||null;
+  return pool[hash(String(n.seed||n.name||'')+':prov:'+prvChainRoot(iss||''))%pool.length]||null;
 }
 function prvFill(t,n,x){
-  const id=x&&typeof x.id==='string'&&ISSUE_BY_ID[x.id]?x.id:prvTplId(t)||PRV.iss||'',p=n?prvIssueP(n,id):null;
+  const id=x&&typeof x.id==='string'&&ISSUE_BY_ID[x.id]?x.id:prvTplId(t)||PRV.iss||'',p=n?prvIssueP(n,id,x&&x.id===id?x.pv:undefined):null;
   /* the leader's title (11 December 2026): GT that division's (Duchess), GTP all of them (Dukes and Duchesses), GTO the office, GTXPL an abolished title */
   const q=p&&p.q,gt=q&&q.g?prvLtOf(n,q,q.g):prvLtAny(n,q),lto=n&&n.prov&&n.prov.lto&&PRV_LT[n.prov.lto];
   const v={PROV:p?p.nm:'the '+prvLow(prvT2(n)),GOV:q&&q.g?q.g.nm:'the '+prvLow(gt),PCAP:p?prvCapName(n,p):(n&&n.capital)||'the capital',PTERM:prvLow(prvT1(n)),
@@ -1394,5 +1415,8 @@ function prvFill(t,n,x){
 fill=(f=>function(t,n,x){if(typeof t==='string'&&PRV_KEYS.test(t))t=prvFill(t,n,x);return f.call(this,t,n,x);})(fill);
 applyEffects=(f=>function(n,e){const r=f.apply(this,arguments);if(e&&e.prov&&n&&!n.npc)try{prvEffect(n,e.prov,PRV.iss);}catch(err){}return r;})(applyEffects);
 answer=(f=>function(id){const was=PRV.iss;PRV.iss=id;PRV.notes=[];try{return f.apply(this,arguments);}finally{PRV.iss=was;PRV.notes=[];}})(answer);
-geoAfter=(f=>function(){const r=f.apply(this,arguments);if(PRV.notes.length){r.push(...PRV.notes);PRV.notes=[];}return r;})(geoAfter);
+geoAfter=(f=>function(n,opt,ent){const r=f.apply(this,arguments);if(PRV.notes.length){r.push(...PRV.notes);PRV.notes=[];}
+  /* the follow-up this answer sets up keeps this edict's division (VIT-A1F3T) */
+  try{if(opt&&opt.nx&&ent&&n&&!n.npc&&prvUses(opt.nx)){const c=(n.chain||[]).find(c=>c&&c.id===opt.nx),p=c&&prvIssueP(n,ent.id,ent.pv);if(p)c.pv=p.id;}}catch(err){}
+  return r;})(geoAfter);
 
