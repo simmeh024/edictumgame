@@ -1,0 +1,47 @@
+/* the Moon, round two (20 December 2026): moving a colony, levels, the queue, crates, Space › Colony, the panel's tabs on
+   phones (Tile · Build · Colony: on a computer the three follow one another and the tabs are hidden) */
+.sp-ptabs{display:none}
+.sp-pt-only{display:none}
+@media (max-width:959px){
+  .sp-ptabs{display:flex;gap:6px;margin:0 0 12px;position:sticky;top:0;z-index:2;background:var(--sheet);padding:4px 0}
+  .sp-ptab{flex:1;min-height:40px;padding:6px 10px;border:1px solid var(--rule-2);border-radius:999px;background:var(--sheet);color:var(--ink-2);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+  .sp-ptab.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+  .sp-pt:not(.on){display:none}
+  .sp-pt .sp-tile{margin-top:4px;padding-top:0;border-top:0}
+  .sp-pt-only{display:block}
+}
+.sp-lv{display:inline-block;min-width:22px;padding:0 5px;border:1px solid var(--rule-2);border-radius:4px;font:600 11px/18px var(--f-mono);text-align:center;color:var(--ink-2);vertical-align:1px}
+.sp-up{margin-top:10px;padding:10px 12px;border:1px solid var(--rule);border-radius:4px}
+.sp-up .opt-d{margin:0 0 6px}
+.sp-q li{grid-template-columns:1fr auto auto}
+.sp-q .linkish{justify-self:end}
+.sp-crl{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.sp-crl li{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px}
+.sp-crl .btn{margin-top:0;padding:5px 12px}
+.sp-mv{margin-top:12px;padding:10px 12px;border:1px solid var(--rule);border-radius:4px}
+.sp-mv summary{cursor:pointer;font-weight:600}
+.sp-mvd{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:10px 0}
+.sp-mvd div{min-width:0}
+.sp-mvd dt{font:500 10.5px/1.2 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.sp-mvd dd{margin:3px 0 0;font-size:13.5px;overflow-wrap:anywhere}
+.sp-mvs{margin:10px 0;padding:10px 12px;border:1px solid var(--rule-2);border-radius:4px}
+.sp-mvs p{margin:0 0 8px}
+.sp-mvs .bar{height:6px}
+.sp-col{max-width:960px}
+.sp-colh{margin-bottom:6px}
+.sp-col .lbl-h{margin:24px 0 8px}
+.sp-col .tbl-wrap+.hint{margin-top:8px}
+.sp-ctbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.sp-ctbl th{text-align:left;font:500 10.5px/1.2 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);padding:6px 8px;border-bottom:1px solid var(--rule)}
+.sp-ctbl td{padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:middle}
+.sp-ctbl td:last-child{text-align:right}
+.sp-ctbl .btn{padding:5px 10px;white-space:nowrap}
+.sp-sf{flex-wrap:wrap;gap:8px}
+@media (max-width:640px){
+  .sp-ctbl thead{display:none}
+  .sp-ctbl tr{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:8px 0;border-bottom:1px solid var(--rule)}
+  .sp-ctbl td{padding:0;border:0}
+  .sp-ctbl td:nth-child(4){grid-column:1/-1}
+  .sp-ctbl td:last-child{grid-column:1/-1;text-align:left}
+  .sp-mvd{grid-template-columns:1fr}
+}

@@ -55,7 +55,9 @@ test('the landing, the shipping and every colony building on the Moon cost five 
   assert.deepEqual(R.SP_LANDC, { moon: { iron: 750, oil: 600, goods: 750 }, mars: { iron: 250, oil: 250, goods: 250 } });
   assert.deepEqual(Object.fromEntries(Object.entries(R.SP_BLDS.moon).map(([k, v]) => [k, v.cost])), {
     hd: { iron: 450, goods: 300 }, rs: { goods: 250, food: 150 }, he: { iron: 350, goods: 200 }, im: { iron: 500, goods: 300 },
-    sa: { iron: 300, goods: 200 }, md: { iron: 1000, goods: 600 }, ob: { goods: 600, iron: 300 }, sp: { iron: 1500, oil: 750, goods: 1500 } });
+    sa: { iron: 300, goods: 200 }, md: { iron: 1000, goods: 600 }, ob: { goods: 600, iron: 300 }, sp: { iron: 1500, oil: 750, goods: 1500 },
+    /* 20 Dec 2026: priced among the others from the start */
+    ox: { iron: 400, goods: 250 }, hf: { iron: 300, goods: 200 }, rp: { iron: 800, goods: 500 }, eh: { goods: 700, iron: 350 }, fr: { iron: 2000, oil: 500, goods: 1500 } });
   assert.deepEqual(R.SP_BLDS.mars.pt.cost, { iron: 100, goods: 70 }, 'Mars is left alone');
   assert.deepEqual(R.SP_BLDS.mars.te.cost, { iron: 300, goods: 300, oil: 150 });
 });

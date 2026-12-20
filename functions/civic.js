@@ -40,6 +40,8 @@ import { caBaseOp, caBaseUpOp, isBaseOp } from './ca-bases.js';
 import { caBldOp } from './ca-base-bld.js';
 import { caDivOp, isDivOp } from './ca-divisions.js';
 import { caReadyOp, isReadyOp } from './ca-ready.js';
+import { caBaseMoveOp, isMusterOp } from './ca-muster-day.js';
+import { caCmdOp, isCmdOp } from './ca-cmd.js';
 import { market, isMarketOp } from './market.js';
 import { riddle, isRiddleOp } from './riddles.js';
 import { colloquium, isColloquiumOp } from './colloquium.js';
@@ -1341,7 +1343,7 @@ const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', '
 export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxInstances: 10, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 60 }, inCaller(async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(getFirestore(), req.auth, op);
@@ -1405,7 +1407,11 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     // a change to divisions (ca-divisions.js, #800): a player sorting battalions presses often; twenty at once, then one a second
     ...(isDivOp(op) ? [['cdv:' + uid, 20, 1]] : []),
     // a division raised a readiness grade (ca-ready.js, #802): a paid press now and then; ten at once, then one every five seconds
-    ...(isReadyOp(op) ? [['crd:' + uid, 10, 1 / 5]] : [])]);
+    ...(isReadyOp(op) ? [['crd:' + uid, 10, 1 / 5]] : []),
+    // Muster Day's base moved, free, once (ca-muster-day.js, #807): five at once, then one every five seconds
+    ...(isMusterOp(op) ? [['cmv:' + uid, 5, 1 / 5]] : []),
+    // a division's commander promoted (ca-cmd.js, #801): a press now and then; ten at once, then one every five seconds
+    ...(isCmdOp(op) ? [['ccm:' + uid, 10, 1 / 5]] : [])]);
   /* the server's time, for the Christmas calendar's countdown and its answers (game/edictum.html, xmSync) */
   if (op === 'xmClock') return { now: xmNowMs() };
   /* read-only and public (the green dot on the Region page), so asked before the account is looked up */
@@ -1467,6 +1473,10 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isDivOp(d.op)) return caDivOp(db, req.auth, d.op, d);
   /* Citadel Ares: a division raised a readiness grade (ca-ready.js, #802), gated the same */
   if (isReadyOp(d.op)) return caReadyOp(db, req.auth, d);
+  /* Citadel Ares: Muster Day's base moved, free, once (ca-muster-day.js, #807), gated the same */
+  if (isMusterOp(d.op)) return caBaseMoveOp(db, req.auth, d);
+  /* Citadel Ares: a division's commander promoted (ca-cmd.js, #801), gated the same */
+  if (isCmdOp(d.op)) return caCmdOp(db, req.auth, d);
   if (isBorderOp(d.op)) return border(db, who, d);
   if (isCertamenOp(d.op)) return certamenOp(db, who, d);
   if (isParPariOp(d.op)) return parPariOp(db, who, d);

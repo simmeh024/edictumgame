@@ -452,6 +452,94 @@
       "label": "Raising a division's readiness grade: gold bars, to grade II, III, IV and V (grade V needs a Staff HQ)",
       "issue": 802
     },
+    "crew.infantry": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 150,
+      "max": 800,
+      "len": [3, 10],
+      "unit": "soldiers",
+      "def": [800, 700, 600],
+      "label": "Soldiers one unit of small arms (an infantry squad) stands for, its crew, tier I, II, III and on (idea 479: 150 to 800)",
+      "issue": 803
+    },
+    "crew.tanks": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 150,
+      "max": 800,
+      "len": [3, 10],
+      "unit": "soldiers",
+      "def": [200, 175, 150],
+      "label": "Soldiers one tank stands for, its crew, tier I, II, III and on (idea 479: 150 to 800)",
+      "issue": 803
+    },
+    "crew.artillery": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 150,
+      "max": 800,
+      "len": [3, 10],
+      "unit": "soldiers",
+      "def": [400, 350, 300],
+      "label": "Soldiers one artillery gun stands for, its crew, tier I, II, III and on (idea 479: 150 to 800)",
+      "issue": 803
+    },
+    "manpower.ages": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 14,
+      "max": 79,
+      "len": [2, 2],
+      "rising": true,
+      "unit": "years",
+      "def": [18, 40],
+      "label": "The fighting age the manpower pool counts: its youngest and its oldest year",
+      "issue": 803
+    },
+    "manpower.rate": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0,
+      "max": 1,
+      "len": [2, 2],
+      "rising": true,
+      "unit": "share",
+      "def": [0.01, 0.03],
+      "label": "The mobilisation rate: the share of the fighting-age people the manpower pool holds, without and with Conscription",
+      "issue": 803
+    },
+    "cmd.need": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 1,
+      "max": 1000,
+      "len": [4, 4],
+      "unit": "days",
+      "def": [5, 10, 20, 40],
+      "label": "Merit (days of service in the rank) a commander needs to become Brigadier, Major General, Lt. General, General",
+      "issue": 801
+    },
+    "cmd.train": {
+      "part": "ca1",
+      "type": "int",
+      "min": 0,
+      "max": 100,
+      "unit": "days",
+      "def": 3,
+      "label": "Merit, in days, a division's commander earns when the division is raised a readiness grade (training)",
+      "issue": 801
+    },
+    "cmd.win": {
+      "part": "ca1",
+      "type": "int",
+      "min": 0,
+      "max": 100,
+      "unit": "days",
+      "def": 2,
+      "label": "Merit, in days, a division's commander earns for each victory (battles come in part 1d)",
+      "issue": 801
+    },
     "drill.minutes": {
       "part": "ca1",
       "type": "int",
