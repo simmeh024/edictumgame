@@ -25,7 +25,7 @@ import { frScenario, isFrScenarioOp } from './fr-scenario.js';
 import { border, isBorderOp } from './borders.js';
 import { certamenOp, isCertamenOp } from './certamen.js';
 import { parPariOp, isParPariOp } from './parpari.js';
-import { ppCrateNew, ppCrateKeep, ppRecord } from './parpari-core.js';
+import { ppCrateNew, ppCrateKeep, ppRecord, ppThemeNew, ppThemeKeep } from './parpari-core.js';
 import { flagUpOp, isFlagUpOp } from './flagup.js';
 import { pace, ipRule, ipOf } from './pace.js';
 import { regionOnline } from './presence.js';
@@ -244,8 +244,10 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   /* the Christmas answers (functions/xmas-rules.js): each new one held to its letter's date and order by this clock */
   const xmKept = xmSettle(n, before, xmNowMs());
   /* Par Pari's Season I crates (functions/parpari-core.js): a crate opened (n.ppc), or a crate's piece held (cz.u), that
-     the saved record did not have is held to the crates the nation's ladder record has earned. Read only then */
-  if (ppCrateNew(n, before)) { const L = await read('ppLadder/' + who.uid); ppCrateKeep(n, L && L.exists ? ppRecord(L.data()).c1 : 0); }
+     the saved record did not have is held to the crates the nation's ladder record has earned; and a theme won (n.ppw)
+     or mastered (n.ppm) to the themes' results on it (tr). Read only then */
+  const ppC = ppCrateNew(n, before), ppT = ppThemeNew(n, before);
+  if (ppC || ppT) { const L = await read('ppLadder/' + who.uid), PR = ppRecord(L && L.exists ? L.data() : {}); if (ppC) ppCrateKeep(n, PR.c1); if (ppT) ppThemeKeep(n, PR.tr); }
   const now = Date.now();
   /* a Forbidden Reach tester's grants (functions/forbidden-tools.js; part 0, PR 12): what an admin's research era grant
      gives is let in. Read for a test account alone, and only when its research has changed */

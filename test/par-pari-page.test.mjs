@@ -1,5 +1,6 @@
 // Par Pari's page (game/lazy/parpari.js) on its own, with a stand-in G and the rules' own lazy page (game/lazy/ppcore.js):
-// the week's hand with the nation's own numbers and its place in its region, picking two, a match drawn from the
+// the three themes turned over at Find a match, the chosen theme's hand with the nation's own numbers and its place in
+// its region, picking two, a match drawn from the
 // server's answer, a past match seen from the defending side, the matches marked seen once, the days before Par Pari
 // opens, refusals in the player's words, and the page's words in French. Also that the game's part puts the page in
 // the menu under Abroad and in How to play. Run with: npm run test:fx
@@ -7,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { PP, PP_STATS, ppHand, ppCard, ppVal, ppTake, ppGroup, PP_TONES, PP_SEAL_TONES, ppUnlocksAt } from '../functions/parpari-core.js';
+import { PP, PP_STATS, ppCard, ppVal, ppTake, ppGroup, PP_TONES, PP_SEAL_TONES, ppUnlocksAt, ppThemeCards, ppThemeCard, PP_THEME } from '../functions/parpari-core.js';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const esc = v => { const s = String(v == null ? '' : v); return /[&<>"']/.test(s) ? s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) : s; };
@@ -24,7 +25,9 @@ function page(opt = {}) {
   vm.runInContext(read('game/lazy/ppcore.js'), ctx);
   vm.runInContext(read('game/lazy/parpari.js'), ctx);
   const core = win.EdictumLazy.ppcore({});
-  const PRP = { st: null, at: 0, err: '', loading: false, busy: '', msg: '', pick: [], match: null, mine: 'a', show: 0, tick: 0, dealt: -1, dealtAt: 0, peek: false, seen: false, past: '' };
+  let coreOver = null; /* the rules with something stood in for (over) */
+  const PRP = { st: null, at: 0, err: '', loading: false, busy: '', msg: '', pick: [], match: null, mine: 'a', show: 0, tick: 0, dealt: -1, dealtAt: 0, peek: false, seen: false, past: '',
+    th: '', found: false, defTh: '', flip: 0, defs: false, bt: '' };
   const nation = { name: 'Aland', reg: 'meridian', s: { ...STATS }, flag: { p: 'tri-v' } };
   const calls = [], toasts = [], reads = [];
   const S = { nation, uid: 'u1', view: 'parpari', db: { doc: p => ({ get: async () => { reads.push(p); return opt.doc ? opt.doc(p) : { exists: false }; } }) } };
@@ -36,66 +39,105 @@ function page(opt = {}) {
     regName: id => ({ meridian: 'Meridian', frostmarch: 'Frostmarch' }[id] || 'a distant region'), rel: () => 'just now', fmtDate: () => '1 Jan 2027',
     render: () => { G.renders++; }, renders: 0, toast: x => toasts.push(x),
     cbCall: async d => { calls.push(JSON.parse(JSON.stringify(d))); const a = answers[d.op]; if (a instanceof Error) throw a; return typeof a === 'function' ? a(d) : a; },
-    alErrText: e => (e && e.message) || 'That did not work.', lzMod: n => n === 'ppcore' ? core : null,
+    alErrText: e => (e && e.message) || 'That did not work.', lzMod: n => n === 'ppcore' ? coreOver || core : null,
     nations: () => [...others, { id: 'u1', n: nation, me: true }], findNation: () => null, obs: () => false,
     flagOf: (f, nm) => `<svg data-flag="${esc(nm)}"></svg>`, flagOfKey: (fk, nm) => fk ? `<svg data-fk="${esc(fk)}" data-nm="${esc(nm)}"></svg>` : ''
   };
   const m = win.EdictumLazy.parpari(G);
   const click = (prp, data = {}) => m.on({ type: 'click', preventDefault() {} }, { dataset: { prp, ...data } });
-  return { m, G, S, PRP, core, calls, toasts, reads, UI_D, click, nation, store };
+  const over = o => { coreOver = o ? Object.assign({}, core, o) : null; };
+  return { m, G, S, PRP, core, calls, toasts, reads, UI_D, click, nation, store, over };
 }
-const state = (o = {}) => ({ now: PP.START + 3600000, w: 0, open: true, start: PP.START, s1: PP.S1, season: 0, ends: PP.S1, next: PP.START + PP.WEEK, hand: ppHand(0),
-  me: { s: 140, g: 0, gn: 'Paper II', w: 6, l: 3, d: 1, st: 2, sh: 0, hi: 160, tickets: 7, toNext: 60, pl: 0 }, def: { p: [0, 2], auto: true }, matches: [], unseen: 0, reg: true, ...o });
+/* the themes offered: the Legion (the theme of the day), the Forum (Meridian's home ground), the Treasury (the Lot's) */
+const TH = 'legion', OFFER = [{ k: 'legion', why: 'day' }, { k: 'forum', why: 'home' }, { k: 'treasury', why: 'lot' }];
+const ppHand = () => ppThemeCards(TH);
+const state = (o = {}) => ({ now: PP.START + 3600000, w: 0, open: true, start: PP.START, s1: PP.S1, season: 0, ends: PP.S1, next: PP.START + PP.WEEK,
+  day: TH, cup: 'court', offer: OFFER,
+  me: { s: 140, g: 0, gn: 'Paper II', w: 6, l: 3, d: 1, st: 2, sh: 0, hi: 160, tickets: 7, toNext: 60, pl: 0 }, def: { f: {} }, matches: [], unseen: 0, reg: true, ...o });
+/* Find a match, then a theme: its five cards are dealt */
+const deal = (P, k = TH) => { P.click('find'); P.click('th', { k }); };
 /* a match Aland (A) wins 3–2: its two picks and the Lot, Bland's two picks */
 function aWins(hand, picks = [1, 3]) {
   const by = i => picks.includes(i) ? 'a' : i === 4 ? 'lot' : 'b', take = (id, a) => { const c = ppCard(id); return a === c.up ? [70, 40] : [40, 70]; };
   const order = [...picks, ...[0, 1, 2, 3].filter(i => !picks.includes(i)), 4];
   const c = order.map(i => { const [va, vb] = take(hand[i], by(i) !== 'b'); return { c: hand[i], by: by(i), va, vb, w: ppTake(hand[i], va, vb) }; });
-  return { id: 'm0000000000000000001', w: 0, t: PP.START + 7200000, pl: ['u1', 'u2'], c, sa: 3, sb: 2, win: 'a',
+  return { id: 'm0000000000000000001', w: 0, t: PP.START + 7200000, th: TH, pl: ['u1', 'u2'], c, sa: 3, sb: 2, win: 'a',
     A: { u: 'u1', nm: 'Aland', rg: 'meridian', s: 290, d: 24, g: 1, gn: 'Parchment III', up: 1 },
     B: { u: 'u2', nm: 'Bland', rg: 'frostmarch', fk: 'abcdefgh12345678', s: 300, d: -9, g: 0, gn: 'Paper I' } };
 }
 
-test('the week’s hand: five cards that open like cards, with the nation’s own numbers and its place in its region', async () => {
+test('the next match: three themes face down, turned over at Find a match; the theme chosen deals its five cards', async () => {
   const P = page({ motion: '', answers: { ppState: state() } });
   assert.match(P.m.view(), /Dealing the cards/);
   assert.equal(P.calls[0].op, 'ppState');
   await tick();
   assert.ok(P.G.renders >= 1, 'drawn again when the state came');
-  const h = P.m.view(), hand = ppHand(0);
+  let h = P.m.view();
+  assert.match(h, /<h2 class="lbl-h">Your next match<\/h2>/);
+  assert.match(h, /Theme of the day: <b>The Legion<\/b> · The Cup’s theme this week: <b>The Emperor’s Court<\/b>/);
+  assert.match(h, /class="prt-offer prt-down"/, 'face down');
+  assert.equal((h.match(/class="prt-tc[^"]*" data-prp="th"[^>]*aria-label="A theme, face down" disabled/g) || []).length, 3);
+  assert.match(h, /id="prp-find" data-prp="find">Find a match</);
+  assert.doesNotMatch(h, /class="prp-card /, 'no cards before a theme');
+  P.click('pick', { i: '0' }); assert.equal(P.PRP.pick.length, 0, 'nothing to pick yet');
+  P.click('th', { k: 'forum' }); assert.equal(P.PRP.th, '', 'nor a theme while face down');
+  P.click('find');
+  h = P.m.view();
+  assert.match(h, /class="prt-offer prt-turn"/, 'they turn over, one after another');
+  assert.doesNotMatch(h, /id="prp-find"/);
+  for (const o of OFFER) assert.ok(h.includes(`data-k="${o.k}"`) && h.includes(`<b class="prt-n">${esc(PP_THEME[o.k].n)}</b>`), o.k);
+  assert.match(h, /<span class="prt-why">Theme of the day<\/span>[\s\S]*<span class="prt-why">Your home ground<\/span>[\s\S]*<span class="prt-why">Drawn by the Lot<\/span>/);
+  assert.match(h, /<i class="prt-line">Shields up\.<\/i>/, 'each its opening line');
+  assert.ok(h.includes('<span>Largest Legions</span>'), 'and its cards’ names');
+  P.click('th', { k: 'court' }); assert.equal(P.PRP.th, '', 'a theme not offered is not taken');
+  P.click('th', { k: TH });
+  h = P.m.view();
+  const hand = ppHand(0);
+  assert.match(h, /<div class="prt-band"[^>]*><span class="prt-bi"><svg[\s\S]*<p class="prt-why">Theme of the day<\/p><h2 class="prt-n">The Legion<\/h2><p class="prt-line"><i>Shields up\.<\/i>/);
+  assert.match(h, /data-prp="th-back">Other themes</);
   assert.equal((h.match(/class="prp-card /g) || []).length, 5);
-  assert.match(h, /class="prp-hand prp-deal"/, 'the hand is dealt: each card turns over in its turn');
+  assert.match(h, /class="prp-hand prp-deal" style="--prt-a:#7a1f1f;--prt-b:#f2c9b8"/, 'the hand is dealt in the theme’s colours: each card turns over in its turn');
+  assert.equal((h.match(/<span class="prt-cb" aria-hidden="true"><svg/g) || []).length, 5, 'the theme’s emblem on every card');
   hand.forEach((id, i) => {
     const c = ppCard(id);
-    assert.ok(h.includes(`>${esc(c.t)}<`), c.t);
+    assert.ok(h.includes(`<span class="prp-t">${esc(ppThemeCard(TH, id))}</span><span class="prp-n prt-st">${esc(c.t)} <span class="prt-ar" aria-hidden="true">${c.up ? '▲' : '▼'}</span>`), 'the theme’s name, the stat and ▲/▼ in small print: ' + c.t);
     assert.ok(h.includes(`prp-k-${c.kind}`), c.kind);
     assert.ok(h.includes(`>${ppVal(STATS, c.s).toFixed(1)}<`), 'its own number on ' + c.t);
     /* the place: Nb is 5 higher, Cl 5 lower: 2nd on a Most card, 2nd on a Least card too (Cl is lower) */
     assert.ok(h.includes(`2nd of 3 in Meridian`), 'its place in the region');
   });
-  assert.equal((h.match(/>Your defence</g) || []).length, 2, 'the defence hand marked');
-  assert.match(h, /chosen for you: your two strongest cards/);
+  assert.equal((h.match(/>Your defence</g) || []).length, 2, 'the defence in the theme marked');
+  assert.match(h, /Your defence in the Legion: <b>[^<]+<\/b> and <b>[^<]+<\/b>, your two strongest cards in it, chosen for you/);
   assert.match(h, /<p class="eyebrow">Preseason · every region together/);
   assert.match(h, />140</); assert.match(h, /Paper/); assert.match(h, /60 to Paper I\b/); assert.match(h, /7 of 10 left/);
   assert.match(h, /id="prp-play" data-prp="play" disabled/, 'Play waits for two cards');
-  /* a second drawing deals nothing again */
+  /* a second drawing deals nothing again; another theme deals its own */
   P.PRP.dealtAt = 0;
   assert.doesNotMatch(P.m.view(), /prp-deal/);
+  P.click('th-back');
+  h = P.m.view();
+  assert.match(h, /class="prt-offer"/, 'the three themes, still face up'); assert.doesNotMatch(h, /class="prp-card /);
+  P.click('th', { k: 'forum' });
+  h = P.m.view();
+  assert.match(h, /class="prp-hand prp-deal"/); assert.match(h, /<p class="prt-why">Your home ground<\/p><h2 class="prt-n">The Forum<\/h2>/);
+  assert.ok(h.includes('>Freest Speech<'));
 });
 
 test('two cards picked (a third replaces the first), Play sends them, and the match the server decided is drawn', async () => {
-  const hand = ppHand(0), match = aWins(hand);
-  const P = page({ answers: { ppState: state(), ppPlay: () => ({ match, me: { ...state().me, s: 290 + 24, gn: 'Parchment III', tickets: 6 } }) } });
-  P.m.view(); await tick();
+  const hand = ppHand(0), match = aWins(hand), next = [{ k: 'forum', why: 'day' }, { k: 'tour', why: 'home' }, { k: 'dark', why: 'lot' }];
+  const P = page({ answers: { ppState: state(), ppPlay: () => ({ match, me: { ...state().me, s: 290 + 24, gn: 'Parchment III', tickets: 6 }, offer: next }) } });
+  P.m.view(); await tick(); deal(P);
   P.click('pick', { i: '1' }); P.click('pick', { i: '4' }); P.click('pick', { i: '3' });
   assert.deepEqual([...P.PRP.pick], [4, 3]);
   P.click('pick', { i: '4' }); P.click('pick', { i: '1' });
   assert.deepEqual([...P.PRP.pick], [3, 1]);
   let h = P.m.view();
   assert.match(h, /id="prp-play" data-prp="play">Play</);
-  assert.match(h, new RegExp(`Play with <b>${esc(ppCard(hand[3]).t)}</b> and <b>${esc(ppCard(hand[1]).t)}</b>`));
+  assert.ok(h.includes(`Play in the Legion with <b>${esc(ppThemeCard(TH, hand[3]))}</b> and <b>${esc(ppThemeCard(TH, hand[1]))}</b>`));
   P.click('play'); await tick();
-  assert.deepEqual(P.calls.find(c => c.op === 'ppPlay').p, [1, 3], 'the picks, in order');
+  assert.deepEqual(P.calls.find(c => c.op === 'ppPlay'), { op: 'ppPlay', th: TH, p: [1, 3] }, 'the theme and the picks, in order');
+  assert.deepEqual(P.PRP.st.offer, next, 'the next match’s three themes, from the answer');
+  assert.equal(P.PRP.th, '', 'the next match chooses again');
   assert.equal(P.PRP.mine, 'a');
   assert.equal(P.PRP.show, 5, 'with motion reduced, every card at once');
   assert.equal(P.PRP.st.me.s, 314, 'the standing changes once the cards are shown');
@@ -104,22 +146,29 @@ test('two cards picked (a third replaces the first), Play sends them, and the ma
   assert.equal((h.match(/class="prp-pc /g) || []).length, 5);
   assert.deepEqual([...h.matchAll(/class="prp-by">([^<]+)</g)].map(x => x[1]), ['Your pick', 'Your pick', 'Their pick', 'Their pick', 'The Lot']);
   assert.match(h, /aria-label="3 to 2"/);
-  assert.match(h, /Aland wins/); assert.match(h, /\+24<\/b> Seals · Parchment III/); assert.match(h, /Promoted to Parchment III/);
+  assert.match(h, /<p class="prt-mband" style="--prt-a:#7a1f1f;--prt-b:#f2c9b8"><span class="prt-bi"><svg[\s\S]*<b>The Legion<\/b><i>Shields up\.<\/i><\/p>/, 'the theme over the match');
+  assert.ok(h.includes(`<span class="prp-t">${esc(ppThemeCard(TH, match.c[0].c))}</span><span class="prp-n">${esc(ppCard(match.c[0].c).t)} · `), 'its cards by the theme’s names');
+  assert.match(h, /Aland wins in the Legion/); assert.match(h, /\+24<\/b> Seals · Parchment III/); assert.match(h, /Promoted to Parchment III/);
   assert.match(h, /class="prp-motto2"><i lang="la">Par pari refertur/);
   assert.match(h, /data-fk="abcdefgh12345678"/, 'their flag by its key');
   assert.match(h, /data-flag="Aland"/, 'and the player’s own');
   assert.match(h, /A computer nation|Frostmarch/);
   assert.equal((h.match(/class="prp-seal"/g) || []).length, 3 + 2 + 1, 'a seal on each card won (three theirs, two the other’s), and on the winner');
-  assert.match(h, /data-prp="again">Play again with these/);
+  assert.match(h, /data-prp="next">Next match/);
   P.click('close');
   assert.equal(P.PRP.match, null);
-  assert.match(P.m.view(), /class="prp-hand/);
+  h = P.m.view();
+  assert.match(h, /class="prt-offer"/, 'back to the three themes, already turned over'); assert.ok(h.includes('data-k="dark"'), 'the new ones');
+  assert.match(h, /<span class="prt-flag">A rare draw<\/span>/, 'a Dark Age is rare');
+  /* Next match: the same */
+  P.m.start(match, 'a'); P.m.skip(); P.click('next');
+  assert.equal(P.PRP.match, null); assert.equal(P.PRP.found, true); assert.match(P.m.view(), /class="prt-offer"/);
 });
 
 test('a match turns card by card, and Skip shows the rest at once', async () => {
   const hand = ppHand(0), match = aWins(hand);
   const P = page({ motion: '', answers: { ppState: state(), ppPlay: { match, me: state().me } } });
-  P.m.view(); await tick();
+  P.m.view(); await tick(); deal(P);
   P.click('pick', { i: '1' }); P.click('pick', { i: '3' }); P.click('play'); await tick();
   assert.ok(P.PRP.tick, 'turning');
   assert.equal(P.PRP.show, 1);
@@ -138,13 +187,14 @@ test('the matches, attacks and defences, marked new and told seen once; a past m
   const hand = ppHand(0), match = aWins(hand);
   const matches = [
     { id: 'm0000000000000000002', t: PP.START + 9e6, role: 'b', them: { nm: 'Cland', rg: 'frostmarch' }, res: 'l', sc: [2, 3], d: -9, seen: false },
-    { id: 'm0000000000000000001', t: PP.START + 8e6, role: 'a', them: { nm: 'Bland', rg: 'frostmarch' }, res: 'w', sc: [3, 2], d: 24, up: 1, seen: true }];
+    { id: 'm0000000000000000001', t: PP.START + 8e6, role: 'a', them: { nm: 'Bland', rg: 'frostmarch' }, res: 'w', sc: [3, 2], d: 24, up: 1, th: 'legion', seen: true }];
   const P = page({ answers: { ppState: state({ matches, unseen: 1 }), ppSeen: { ok: true } }, doc: p => ({ exists: true, data: () => match }) });
   P.m.view(); await tick();
   let h = P.m.view(); P.m.view();
   assert.match(h, /Defended against <b>Cland<\/b>: lost/); assert.match(h, /You beat <b>Bland<\/b>/);
   assert.equal((h.match(/>New</g) || []).length, 1);
   assert.match(h, />−9</); assert.match(h, />\+24 ▲</);
+  assert.equal((h.match(/<span class="prt-mth"[^>]*><svg[\s\S]*?<\/svg>The Legion<\/span>/g) || []).length, 1, 'the theme it was played in');
   await tick();
   assert.equal(P.calls.filter(c => c.op === 'ppSeen').length, 1, 'told once');
   assert.equal(P.PRP.st.unseen, 0);
@@ -156,7 +206,7 @@ test('the matches, attacks and defences, marked new and told seen once; a past m
   assert.deepEqual([...h.matchAll(/class="prp-by">([^<]+)</g)].map(x => x[1]), ['Their pick', 'Their pick', 'Your pick', 'Your pick', 'The Lot']);
   assert.match(h, /Aland wins/, 'the side that won');
   assert.match(h, /−9<\/b> Seals · Paper I/);
-  assert.doesNotMatch(h, /Play again/, 'a past match is not played again from here');
+  assert.doesNotMatch(h, /data-prp="next"/, 'a past match leads to no match from here');
   /* the numbers: the defender's own first */
   const first = match.c[0];
   assert.ok(h.indexOf(`data-to="${first.vb.toFixed(1)}"`) < h.indexOf(`data-to="${first.va.toFixed(1)}"`));
@@ -167,6 +217,8 @@ test('before Par Pari opens: a card back, the day it opens, the first hand face 
   P.m.view(); await tick();
   let h = P.m.view();
   assert.match(h, /Par Pari opens on Monday 14 December 2026 at 00:00 UTC/);
+  assert.match(h, /The first day’s theme, The Legion, is dealt below/);
+  assert.match(h, /<p class="prt-why">The first theme of the day<\/p><h2 class="prt-n">The Legion<\/h2>/);
   assert.match(h, /class="prp-hand prp-down"/);
   assert.equal((h.match(/data-prp="pick"[^>]*disabled/g) || []).length, 5, 'nothing to pick yet');
   assert.doesNotMatch(h, /id="prp-play"/);
@@ -203,19 +255,30 @@ test('the preseason says when Season I starts and where the player would start i
 test('refusals in the player’s words; a day’s matches all played', async () => {
   const no = code => Object.assign(new Error('refused'), { code: 'failed-precondition', details: { code } });
   const P = page({ answers: { ppState: state(), ppPlay: no('pp_tickets'), ppDefend: no('pp_picks') } });
+  assert.match(P.m.errText(no('pp_theme')), /That theme is no longer offered/);
   assert.match(P.m.errText(no('pp_closed')), /opens on Monday 14 December 2026/);
   assert.match(P.m.errText(Object.assign(no('nation_too_young'), { details: { code: 'nation_too_young', readyAt: Date.now() + 3600000 } })), /once it is a day old: from 1 Jan 2027, \d\d:\d\d UTC/);
   assert.equal(P.m.errText(new Error('Something else')), 'Something else');
-  P.m.view(); await tick();
+  P.m.view(); await tick(); deal(P);
   P.click('pick', { i: '0' }); P.click('pick', { i: '2' });
   P.click('play'); await tick();
   assert.match(P.PRP.msg, /ten ranked matches today/);
   assert.equal(P.PRP.st.me.tickets, 0);
   const h = P.m.view();
   assert.match(h, /id="prp-play" data-prp="play" disabled/);
-  assert.match(h, /your defence hand still plays/);
+  assert.match(h, /your defence still plays/);
   P.click('defend'); await tick();
-  assert.match(P.PRP.msg, /Pick two cards of this week/);
+  assert.match(P.PRP.msg, /Pick two cards of the theme/);
+  /* a theme no longer offered (the day turned, a match played elsewhere): put back, and the state read again */
+  const ans = { ppState: state(), ppPlay: no('pp_theme') }, Q = page({ answers: ans });
+  Q.m.view(); await tick(); deal(Q);
+  Q.click('pick', { i: '0' }); Q.click('pick', { i: '2' }); Q.click('play'); await tick();
+  assert.match(Q.PRP.msg, /no longer offered/); assert.equal(Q.PRP.th, ''); assert.equal(Q.calls.filter(c => c.op === 'ppState').length, 2);
+  /* and a state whose offer no longer has the theme chosen puts it back */
+  Q.click('th', { k: 'forum' }); assert.equal(Q.PRP.th, 'forum');
+  ans.ppState = state({ offer: [{ k: 'tour', why: 'day' }, { k: 'law', why: 'home' }, { k: 'green', why: 'lot' }] });
+  await Q.m.load(true);
+  assert.equal(Q.PRP.th, '');
 });
 
 test('the Card Studio before Vellum: open to look at, every piece to try, kept only once its group is reached', async () => {
@@ -243,7 +306,7 @@ test('the Card Studio before Vellum: open to look at, every piece to try, kept o
   P.click('cd-reset');
   assert.match(P.m.view(), /This is your design/);
   P.click('studio');
-  assert.match(P.m.view(), /class="prp-hand/, 'back to the hand');
+  assert.match(P.m.view(), /class="prt-offer/, 'back to the next match');
 });
 
 test('the Card Studio from Vellum: a design saved with the server, worn by the hand, the match and its seals', async () => {
@@ -264,7 +327,7 @@ test('the Card Studio from Vellum: a design saved with the server, worn by the h
   assert.match(P.toasts.at(-1), /Your cards are saved/);
   assert.equal(P.PRP.cdd, null); assert.equal(P.PRP.st.me.cd.b, 'meander');
   /* the hand wears it: the frame on every face, the back in its colours */
-  P.click('studio');
+  P.click('studio'); deal(P);
   h = P.m.view();
   assert.equal((h.match(/class="prp-card prp-k-\w+ prp-fr-rope prp-fx-matte/g) || []).length, 5);
   assert.ok(h.includes(PP_TONES.bronze[0]), 'the back in bronze');
@@ -294,12 +357,15 @@ test('the tutorial: an invitation for a new nation, three practice games against
   let h = P.m.view();
   assert.match(h, /<section class="prp-tu-inv"[\s\S]*New to Par Pari\?[\s\S]*data-prp="tu" data-k="0">Start the tutorial/);
   assert.match(h, /data-prp="tu" data-k="0" aria-pressed="false"><span>Tutorial <small>0 of 3<\/small>/, 'and a button beside the Card Studio');
-  assert.match(h, /class="prp-hand/, 'the week’s hand is still there');
-  const hand = ppHand(0), sa = P.nation.s;
+  assert.match(h, /class="prt-offer/, 'the next match is still there');
+  const hand = ppThemeCards(P.core.PP_TUTOR.TH[0]), sa = P.nation.s;
+  assert.deepEqual([...P.core.PP_TUTOR.TH], ['treasury', 'legion', 'games'], 'a theme for each practice game');
   /* practice 1: the two strongest marked */
   P.click('tu', { k: '0' });
   h = P.m.view();
   assert.doesNotMatch(h, /prp-tu-inv/); assert.match(h, /Practice 1 of 3 · nothing counts/); assert.match(h, /<h2>Lay your strengths<\/h2>/);
+  assert.match(h, /this one is played <b>in the Treasury<\/b>/); assert.match(h, /<h2 class="prt-n">The Treasury<\/h2>/);
+  assert.ok(h.includes('>Fullest Coffers<'), 'the theme’s names on the practice cards');
   assert.match(h, /<b>The Magister<\/b>/);
   const hint = P.core.ppAuto(hand, sa);
   assert.equal((h.match(/class="prp-card [^"]* hint"/g) || []).length, 2, 'two cards marked');
@@ -309,7 +375,7 @@ test('the tutorial: an invitation for a new nation, three practice games against
   P.click('pick', { i: String(hint[0]) }); P.click('pick', { i: String(hint[1]) });
   assert.match(P.m.view(), /id="prp-tu-play" data-prp="tu-play">Play the practice match/);
   P.click('tu-play'); await tick();
-  assert.equal(P.PRP.match.tu, 1); assert.equal(P.PRP.match.win, 'a'); assert.equal(P.PRP.match.B.nm, 'Ludus Magnus');
+  assert.equal(P.PRP.match.tu, 1); assert.equal(P.PRP.match.win, 'a'); assert.equal(P.PRP.match.B.nm, 'Ludus Magnus'); assert.equal(P.PRP.match.th, 'treasury');
   h = P.m.view();
   assert.match(h, /class="prp-match prp-tu-match"/); assert.match(h, /aria-label="3 to 2"/);
   assert.match(h, /Practice: no Seals, none of your matches/); assert.doesNotMatch(h, /<b class="num">[+−±]/, 'no Seals shown');
@@ -322,8 +388,10 @@ test('the tutorial: an invitation for a new nation, three practice games against
   assert.deepEqual(JSON.parse(P.store['edictum.prp.tu.u1']), { n: 1 }, 'progress kept in this browser');
   h = P.m.view();
   assert.match(h, /Practice 2 of 3/); assert.equal((h.match(/class="prp-card [^"]* their"/g) || []).length, 2);
+  assert.match(h, /<h2 class="prt-n">The Legion<\/h2>/);
   assert.match(h, /<li class="done"><span class="num">1<\/span>/);
-  P.click('pick', { i: String(hint[0]) }); P.click('pick', { i: String(hint[1]) }); P.click('tu-play'); await tick();
+  const hint2 = P.core.ppAuto(ppThemeCards('legion'), sa);
+  P.click('pick', { i: String(hint2[0]) }); P.click('pick', { i: String(hint2[1]) }); P.click('tu-play'); await tick();
   assert.ok(P.PRP.match.c.some(c => c.by === 'sd'), 'level after the Lot: sudden death');
   assert.match(P.m.view(), /sudden death turned more cards/);
   /* played again: a new match from the same lesson */
@@ -333,8 +401,9 @@ test('the tutorial: an invitation for a new nation, three practice games against
   /* practice 3: on its own */
   h = P.m.view();
   assert.match(h, /Practice 3 of 3/); assert.match(h, /<h2>On your own<\/h2>/); assert.doesNotMatch(h, / hint"| their"/);
+  assert.match(h, /<h2 class="prt-n">Bread and Games<\/h2>/);
   P.click('pick', { i: '2' }); P.click('pick', { i: '4' }); P.click('tu-play'); await tick();
-  assert.match(P.m.view(), new RegExp(`${PP.WIN} Seals[\\s\\S]*${PP.LOSS}`));
+  assert.match(P.m.view(), new RegExp(`${PP.WIN} Seals[\\s\\S]*${PP.LOSS}|${PP.LOSS} Seals[\\s\\S]*${PP.WIN}`), 'what a ranked match would have cost or earned');
   assert.match(P.m.view(), /data-prp="tu-next">Finish the tutorial/);
   P.click('tu-next');
   h = P.m.view();
@@ -344,7 +413,7 @@ test('the tutorial: an invitation for a new nation, three practice games against
   assert.equal(P.PRP.st.me.tickets, 10);
   P.click('tu-end');
   h = P.m.view();
-  assert.equal(P.PRP.tu, null); assert.match(h, /class="prp-hand/); assert.doesNotMatch(h, /prp-tu-inv/, 'no invitation once done');
+  assert.equal(P.PRP.tu, null); assert.match(h, /class="prt-offer/); assert.doesNotMatch(h, /prp-tu-inv/, 'no invitation once done');
 });
 
 test('the tutorial’s invitation: only for a nation that has not played, until it says Not now; the button always', async () => {
@@ -375,9 +444,13 @@ test('the card art: every face of the twenty stats has its own painted window, i
   P.m.view(); await tick();
   assert.equal(P.PRP.st.open, true);
   const ids = PP_STATS.flatMap(s => [s + '+', s + '-']), motifs = new Map();
+  /* the theme's five cards stood in for by any five, so that every face is drawn */
+  let five = ids.slice(0, 5);
+  P.over({ ppThemeCards: () => five.slice() });
+  P.PRP.th = TH;
   for (let i = 0; i < ids.length; i += 5) {
-    P.PRP.st = { ...P.PRP.st, hand: ids.slice(i, i + 5), def: { p: [], auto: true } };
-    const h = P.m.view(), arts = h.match(/<span class="prp-art" aria-hidden="true">[\s\S]*?<\/svg><span class="prp-dir">[^<]*<\/span><\/span>/g) || [];
+    five = ids.slice(i, i + 5);
+    const h = P.m.view(), arts = h.match(/<span class="prp-art" aria-hidden="true">[\s\S]*?<\/svg><span class="prp-dir">[^<]*<\/span>/g) || [];
     assert.equal(arts.length, 5, 'a window on each face');
     arts.forEach((a, k) => {
       const c = ppCard(ids[i + k]);
@@ -398,26 +471,54 @@ test('the card art: every face of the twenty stats has its own painted window, i
   assert.notEqual(tone('civil+'), tone('civil-'), 'a broken chain for the liberal, shackles for the fewest rights');
   assert.equal(new Set(PP_STATS.map(s => motifs.get(s + '+'))).size, PP_STATS.length, 'twenty stats, twenty motifs');
   /* each kind paints its own sky: gold a dawn, red a dusk, purple a twilight */
-  P.PRP.st = { ...P.PRP.st, hand: ['wealth+', 'crime+', 'relig+', 'env-', 'happy-'], def: { p: [0, 2], auto: true } };
+  five = ['wealth+', 'crime+', 'relig+', 'env-', 'happy-'];
+  P.PRP.st = { ...P.PRP.st, def: { f: { [TH]: [0, 2] } } };
   const h = P.m.view();
   assert.match(h, /#fff3c4/, 'gold: a dawn'); assert.match(h, /#ffd9c8/, 'red: a dusk'); assert.match(h, /#f1e9ff/, 'purple: twilight');
   assert.equal((h.match(/<span class="prp-tags"><span class="prp-tag">Your defence<\/span><\/span><\/span>/g) || []).length, 2, 'the defence tag lies on the painting');
   /* a match's rows wear the motif as a medallion */
-  P.PRP.match = aWins(P.PRP.st.hand); P.PRP.show = 5;
+  P.PRP.match = aWins(five); P.PRP.show = 5;
   const mv = P.m.view(), rows = mv.match(/<li class="prp-pc[\s\S]*?<\/li>/g) || [];
   assert.equal(rows.length, 5);
   rows.forEach(r => assert.match(r, /<span class="prp-ct"><svg class="prp-md" viewBox="-10 -9 68 68" aria-hidden="true"/));
 });
 
-test('the defence hand is kept with the server, and said back', async () => {
-  const P = page({ answers: { ppState: state(), ppDefend: d => ({ ok: true, def: { p: d.p, auto: false } }) } });
-  P.m.view(); await tick();
+test('the defence in each theme is kept with the server, and said back; every theme’s in one list', async () => {
+  let f = {};
+  const P = page({ answers: { ppState: state(), ppDefend: d => { if (d.p) f[d.th] = d.p; else delete f[d.th]; return { ok: true, def: { f: { ...f } } }; } } });
+  P.m.view(); await tick(); deal(P);
   P.click('pick', { i: '4' }); P.click('pick', { i: '1' }); P.click('defend'); await tick();
-  assert.deepEqual(P.calls.find(c => c.op === 'ppDefend').p, [1, 4]);
-  assert.deepEqual([...P.PRP.st.def.p], [1, 4]);
-  assert.match(P.toasts[0], /It plays for you while you are away/);
-  const h = P.m.view();
-  assert.match(h, /It plays for you while you are away/); assert.doesNotMatch(h, /chosen for you/);
+  assert.deepEqual(P.calls.find(c => c.op === 'ppDefend'), { op: 'ppDefend', th: TH, p: [1, 4] });
+  assert.deepEqual([...P.PRP.st.def.f[TH]], [1, 4]);
+  const hand = ppHand(0);
+  assert.equal(P.toasts[0], `Your defence in the Legion: ${ppThemeCard(TH, hand[1])} and ${ppThemeCard(TH, hand[4])}. They play for you while you are away.`);
+  let h = P.m.view();
+  assert.match(h, /They play for you while you are away/); assert.doesNotMatch(h, /chosen for you/);
+  assert.match(h, /data-prp="def-auto">Back to your strongest/);
+  /* the list: every theme, the Legion's chosen, the rest the two strongest */
+  assert.match(h, /<details class="prt-defs"><summary data-prp="defs">Your defence in every theme<\/summary>/);
+  P.click('th-back'); h = P.m.view();
+  assert.equal((h.match(/data-prp="def-th" data-k="/g) || []).length, P.core.PP_THEMES.length, 'each theme');
+  assert.equal((h.match(/<span class="prt-dk">Chosen<\/span>/g) || []).length, 1);
+  assert.ok(h.includes(`<b>The Legion</b><span>${esc(ppThemeCard(TH, hand[1]))} and ${esc(ppThemeCard(TH, hand[4]))}</span>`));
+  P.click('defs'); assert.match(P.m.view(), /<details class="prt-defs" open>/);
+  /* choosing the Forum's from the list: its cards, Defend with these, Done */
+  P.click('def-th', { k: 'forum' });
+  h = P.m.view();
+  assert.equal(P.PRP.defTh, 'forum');
+  assert.match(h, /<p class="prt-why">Your defence<\/p><h2 class="prt-n">The Forum<\/h2>/);
+  assert.doesNotMatch(h, /id="prp-play"/, 'nothing to play from here'); assert.match(h, /data-prp="def-x">Done/);
+  assert.match(h, /Pick the two cards that defend for you in the Forum\./);
+  P.click('pick', { i: '0' }); P.click('pick', { i: '3' }); P.click('defend'); await tick();
+  assert.deepEqual(P.calls.filter(c => c.op === 'ppDefend').pop(), { op: 'ppDefend', th: 'forum', p: [0, 3] });
+  assert.equal(P.PRP.defTh, '', 'saved: back to the next match');
+  /* the Legion back to its two strongest */
+  P.click('def-th', { k: TH }); assert.deepEqual([...P.PRP.pick], [1, 4], 'the cards chosen, picked already');
+  P.click('def-auto'); await tick();
+  assert.deepEqual(P.calls.filter(c => c.op === 'ppDefend').pop(), { op: 'ppDefend', th: TH, p: null });
+  assert.match(P.toasts.at(-1), /Your defence in the Legion: your two strongest cards play for you\./);
+  assert.equal(P.PRP.st.def.f[TH], undefined);
+  P.click('def-th', { k: 'nope' }); assert.equal(P.PRP.defTh, '', 'no such theme');
 });
 
 test('in French, the page’s words and the cards’ titles go into the dictionary, without changing what it has', async () => {
@@ -430,9 +531,14 @@ test('in French, the page’s words and the cards’ titles go into the dictiona
   assert.equal(UI_D['Cleanest Governments'], 'Les gouvernements les plus intègres');
   assert.equal(UI_D.Porphyry, 'Porphyre');
   assert.equal(UI_D['Card Studio'], 'Atelier des cartes'); assert.equal(UI_D['Start the tutorial'], 'Commencer le tutoriel');
+  assert.equal(UI_D['The Legion'], 'La Légion'); assert.equal(UI_D['Shields up.'], 'Levez les boucliers.'); assert.equal(UI_D['Largest Legions'], 'Les plus grandes légions');
+  assert.equal(UI_D['Find a match'], 'Trouver un match');
+  for (const T of P.core.PP_THEMES) for (const x of [T.n, T.line, ...T.cn]) assert.ok(UI_D[x] && UI_D[x] !== x, 'in French: ' + x);
   const E = page({ lang: 'es', answers: { ppState: state() } });
   E.m.view();
   assert.equal(E.UI_D['Sudden death'], 'Muerte súbita'); assert.equal(E.UI_D['Card Studio'], 'Taller de cartas'); assert.equal(E.UI_D['Leave the tutorial'], 'Salir del tutorial');
+  assert.equal(E.UI_D['Bread and Games'], 'Pan y circo');
+  for (const T of E.core.PP_THEMES) for (const x of [T.n, T.line, ...T.cn]) assert.ok(E.UI_D[x] && E.UI_D[x] !== x, 'in Spanish: ' + x);
   const N = page({ answers: { ppState: state() } });
   N.m.view();
   assert.deepEqual(Object.keys(N.UI_D), [], 'nothing added in English');
@@ -454,11 +560,13 @@ test('the game puts Par Pari under Abroad after Certamen, in How to play, and le
 });
 
 /* ── part 2 and the record (docs/par-pari.md › Boards, Places, Your record, While you were away) ── */
-const pos = (o = {}) => ({ wd: [1203, 9800], gp: [12, 340], rg: [3, 31], cards: [[2, 40], [1, 40], [40, 40], [7, 40], [12, 40]], ...o });
+/* the places on each card of the themes offered: the Legion's, then the others' */
+const pos = (o = {}) => ({ wd: [1203, 9800], gp: [12, 340], rg: [3, 31],
+  cards: { ...Object.fromEntries(OFFER.flatMap(x => ppThemeCards(x.k)).map(id => [id, [5, 40]])), ...Object.fromEntries(ppThemeCards(TH).map((id, i) => [id, [[2, 40], [1, 40], [40, 40], [7, 40], [12, 40]][i]])) }, ...o });
 test('the places: asked for with the state, the group place on every card and in the standing; asked again after a match', async () => {
   const hand = ppHand(0), match = aWins(hand);
   const P = page({ answers: { ppState: state({ pos: pos() }), ppPlay: () => ({ match, me: { ...state().me, s: 314 } }) } });
-  P.m.view(); await tick();
+  P.m.view(); await tick(); deal(P);
   assert.equal(P.calls[0].pos, true, 'the first state asks for the places');
   const h = P.m.view();
   assert.match(h, /<p class="prb-pos">12th of 340 in Paper · 1,203rd of 9,800 in the world · 3rd of 31 in Meridian<\/p>/);
@@ -473,13 +581,18 @@ test('the places: asked for with the state, the group place on every card and in
   /* a week turned: last week's places are not shown */
   P.PRP.posW = -5;
   assert.doesNotMatch(P.m.view(), /prb-gpl/);
+  /* themes offered whose cards were not counted: counted again */
+  const Q = page({ answers: { ppState: state({ pos: pos({ cards: {} }) }) } });
+  Q.m.view(); await tick();
+  Q.PRP.at = 0; Q.PRP.boards = true; Q.PRP.at = Date.now() - 20000; await Q.m.load(false);
+  assert.equal(Q.calls.filter(c => c.op === 'ppState').pop().pos, true);
 });
 
 test('the first win of the day: waiting, then won; its Seals told in the result', async () => {
   const hand = ppHand(0), match = aWins(hand);
   match.A.fw = 1; match.A.d = 34;
   const P = page({ answers: { ppState: state(), ppPlay: () => ({ match, me: { ...state().me, s: 324, fw: 1 } }) } });
-  P.m.view(); await tick();
+  P.m.view(); await tick(); deal(P);
   assert.match(P.m.view(), /<div class="prb-fw"><dt>First win<\/dt><dd>\+10 Seals waiting<\/dd><\/div>/);
   P.click('pick', { i: '1' }); P.click('pick', { i: '3' }); P.click('play'); await tick(); P.m.skip();
   const h = P.m.view();
@@ -494,6 +607,7 @@ test('why a match ended: the card that decided it, its numbers and the gap; for 
   P.m.start(match, 'a'); P.m.skip();
   let h = P.m.view();
   assert.match(h, /<p class="prb-why"><b>The Lot decided it:<\/b> [^<]+, (70\.0 against 40\.0|40\.0 against 70\.0), 30\.0 apart\.<\/p>/, '3–2: the third point was the Lot');
+  assert.ok(h.includes(`<b>The Lot decided it:</b> ${esc(ppThemeCard(TH, match.c[4].c))},`), 'by the theme’s name');
   /* the same match from Bland's side: lost; its nearest card */
   const near = JSON.parse(JSON.stringify(match)), c0 = ppCard(near.c[0].c);
   near.c[0].va = c0.up ? 50.5 : 50; near.c[0].vb = c0.up ? 50 : 50.5;
@@ -512,18 +626,19 @@ test('while you were away: the defences on the page; once the matches are seen, 
   P.m.view(); await tick();
   const h = P.m.view();
   assert.match(h, /<section class="prb-away" aria-label="While you were away"><h2>While you were away<\/h2>/);
-  assert.match(h, /Your defence hand played <b>3 matches<\/b>: held <b>2<\/b>, lost <b>1<\/b>\. <b class="num">\+1 Seals<\/b>/);
+  assert.match(h, /Your defence played <b>3 matches<\/b>: held <b>2<\/b>, lost <b>1<\/b>\. <b class="num">\+1 Seals<\/b>/);
   await tick();
   assert.equal(cleared, 1, 'the bell forgets the report once the server is told');
 });
 
-test('the boards: the world, a group, the region, the alliance, the week’s cards, the Cup and the Hall, each record read once it is shown', async () => {
+test('the boards: the world, a group, the region, the alliance, the theme of the day, the themes, the Cup and the Hall, each record read once it is shown', async () => {
   const hand = ppHand(0), row = (u, nm, s, o = {}) => ({ u, nm, rg: 'meridian', s, g: ppGroup(s).g, w: 5, l: 2, d: 0, ...o });
   const docs = {
     'ppBoard/world': { k: 0, w: 0, t: PP.START, rows: [row('x1', 'Top', 2210, { v: 1, fk: 'abcdefgh12345678' }), row('x2', 'Second', 2100)] },
     'ppBoard/groups': { k: 0, w: 0, t: PP.START, g: { 0: [row('u1', 'Aland', 140), row('x3', 'Papery', 120)], 2: [row('x4', 'Vel', 700)] } },
     'ppBoard/r-meridian': { k: 0, w: 0, t: PP.START, rows: [row('x5', 'Merid', 400)] },
-    'ppBoard/c-0': { w: 0, t: PP.START, hand, cards: { 0: [row('x6', 'Strong', 100, { h: 91.5 })], 1: [], 2: [], 3: [], 4: [] } },
+    'ppBoard/c-0': { w: 0, d: 0, th: TH, t: PP.START, hand, cards: { 0: [row('x6', 'Strong', 100, { h: 91.5 })], 1: [], 2: [], 3: [], 4: [] } },
+    'ppBoard/themes': { w: 0, t: PP.START, cup: 'court', th: { legion: [row('x9', 'Legate', 300, { tw: [4, 1, 0] }), row('x10', 'Tribune', 280, { tw: [2, 0, 0] })] } },
     'ppBoard/cup': { w: 0, t: PP.START, rows: [{ rg: 'frostmarch', p: 20, w: 15, q: true }, { rg: 'meridian', p: 12, w: 6, q: true }, { rg: 'x', p: 3, w: 3, q: false }], last: { w: -1, rows: [{ rg: 'meridian', p: 30, w: 20, q: true }] } }
   };
   const P = page({ answers: { ppState: state({ pos: pos({ al: [row('u1', 'Aland', 140, { me: 1 }), row('x7', 'Ally', 90)] }) }) }, doc: p => docs[p] ? { exists: true, data: () => docs[p] } : { exists: false } });
@@ -548,11 +663,23 @@ test('the boards: the world, a group, the region, the alliance, the week’s car
   h = P.m.view(); assert.match(h, /Allies never meet/); assert.match(h, /<b data-no-tr="">Ally<\/b>/);
   P.click('bv', { v: 'cards' }); h = await see();
   const c0 = ppCard(hand[0]);
-  assert.ok(h.includes(`>${esc(c0.t)} <small>`), 'each of the week’s cards');
-  assert.ok(h.includes(`<b class="num">${(c0.up ? 91.5 : 8.5).toFixed(1)}</b>`), 'the number, not the strength');
+  assert.match(h, /role="tab" class="prb-tab on" data-prp="bv" data-v="cards" aria-selected="true">Today’s theme</);
+  assert.match(h, /<p class="prt-why">Theme of the day<\/p><h2 class="prt-n">The Legion<\/h2>/);
+  assert.ok(h.includes(`>${esc(ppThemeCard(TH, hand[0]))} <small>${esc(c0.t)} ${c0.up ? '▲' : '▼'}`), 'each card of the theme of the day');
+  assert.ok(h.includes('<b class="num">91.5</b>'), 'the number');
   assert.match(h, /You: <b>2nd of 40 in Paper<\/b>, with /);
+  /* the themes: the most wins in each this week */
+  P.click('bv', { v: 'themes' }); h = await see();
+  assert.ok(P.reads.includes('ppBoard/themes'));
+  assert.equal((h.match(/class="prt-chip[^"]*" data-prp="bt"/g) || []).length, P.core.PP_THEMES.length);
+  assert.match(h, /class="prt-chip on" data-prp="bt" data-k="legion" aria-pressed="true"/, 'the theme of the day first');
+  assert.match(h, /<b data-no-tr="">Legate<\/b>[\s\S]*<b class="num">4<\/b> <span>won<\/span>/);
+  P.click('bt', { k: 'forum' }); h = P.m.view();
+  assert.match(h, /Nobody has won in the Forum this week yet\./);
+  P.click('bt', { k: 'nope' }); assert.equal(P.PRP.bt, 'forum');
   P.click('bv', { v: 'cup' }); h = await see();
   assert.match(h, /Last week’s Cup: <b>Meridian<\/b>, 20 of 30 won\./);
+  assert.match(h, /This week’s Cup theme: <b>The Emperor’s Court<\/b>\. A match in it counts 2 times, and on Sunday, Cup day, it is the theme of the day\./);
   assert.match(h, /class="prb-r me"><span class="prb-n num">2<\/span><span class="prb-who"><b>Meridian<\/b><span class="prb-rg">6 won of 12<\/span><\/span><span class="prb-s"><b class="num">50%<\/b>/);
   assert.match(h, /class="prb-r out"><span class="prb-n num">–<\/span>/, 'under ten matches: not in the Cup');
   P.click('bv', { v: 'hall' }); h = P.m.view();
@@ -562,12 +689,13 @@ test('the boards: the world, a group, the region, the alliance, the week’s car
   h = await see();
   assert.match(h, /<h3>Season I<\/h3>/); assert.match(h, /Champions of each region/); assert.ok(P.reads.includes('ppHall/s0') && P.reads.includes('ppHall/s1'));
   P.click('boards');
-  assert.doesNotMatch(P.m.view(), /prb-boards/, 'Back to the hand');
+  assert.doesNotMatch(P.m.view(), /prb-boards/, 'Back to Par Pari');
 });
 
 test('the record page: all seasons, attacks and defences, the longest run, the best and worst cards, the nemesis, every card', async () => {
   const hand = ppHand(0);
-  const me = { ...state().me, xa: [10, 4, 1], xd: [6, 3, 0], bs: 7, cs: { [hand[0]]: [5, 1, 0, 4], [hand[1]]: [1, 4, 1, 3], [hand[2]]: [2, 2, 0, 0] }, nb: { u9: { n: 'Nemo', w: 1, l: 3, d: 0, t: 5 }, u8: { n: 'Pal', w: 2, l: 0, d: 0, t: 6 } } };
+  const me = { ...state().me, xa: [10, 4, 1], xd: [6, 3, 0], bs: 7, cs: { [hand[0]]: [5, 1, 0, 4], [hand[1]]: [1, 4, 1, 3], [hand[2]]: [2, 2, 0, 0] }, nb: { u9: { n: 'Nemo', w: 1, l: 3, d: 0, t: 5 }, u8: { n: 'Pal', w: 2, l: 0, d: 0, t: 6 } },
+    tr: { legion: [12, 3, 1], forum: [2, 5, 0], treasury: [50, 10, 2], dark: [1, 0, 0] } };
   const P = page({ answers: { ppState: state({ me }) } });
   P.m.view(); await tick();
   P.click('rec'); const h = P.m.view();
@@ -577,7 +705,15 @@ test('the record page: all seasons, attacks and defences, the longest run, the b
   assert.ok(h.includes(`Best card</p><p class="prb-tc"><span class="prb-dot prp-k-${ppCard(hand[0]).kind}" aria-hidden="true"></span>${esc(ppCard(hand[0]).t)}`));
   assert.ok(h.includes(`Worst card</p><p class="prb-tc"><span class="prb-dot prp-k-${ppCard(hand[1]).kind}" aria-hidden="true"></span>${esc(ppCard(hand[1]).t)}`));
   assert.match(h, /Nemesis<\/p><p class="prb-tc" data-no-tr="">Nemo<\/p><p class="hint">has beaten you 3 times; you beat it once/);
-  assert.equal((h.match(/<tr><th scope="row">/g) || []).length, 3, 'every card played');
+  assert.equal((h.match(/<tr><th scope="row"><span class="prb-dot/g) || []).length, 3, 'every card played');
+  /* the themes: best and worst, the laurels, the Polymath, each one's results */
+  assert.match(h, /Best theme<\/p><p class="prb-tc"><span class="prt-dot"[^>]*><svg[\s\S]*?<\/svg><\/span>The Treasury<\/p><p class="hint">83% won: 50 of 60/);
+  assert.match(h, /Worst theme<\/p><p class="prb-tc"><span class="prt-dot"[^>]*><svg[\s\S]*?<\/svg><\/span>The Forum<\/p>/);
+  assert.match(h, /<p class="prb-tc">3 of 12 themes won<\/p>/, 'the Dark Age is not one of the twelve');
+  assert.match(h, /<b>The Treasury<\/b><span>Master of the Treasury<\/span><\/span><span class="prt-lau prt-l3"/, 'fifty wins: the gold laurel and the title');
+  assert.match(h, /<b>The Legion<\/b><span>12 won · 13 to silver<\/span><\/span><span class="prt-lau prt-l1"/);
+  assert.match(h, /<b>The Forum<\/b><span>2 won · 8 to bronze<\/span><\/span><\/li>/);
+  assert.equal((h.match(/<tr><th scope="row"><span class="prt-dot/g) || []).length, 4, 'every theme played');
   /* nothing yet */
   P.PRP.st.me = { ...state().me };
   assert.match(P.m.view(), /Nothing yet\. Every match you play/);

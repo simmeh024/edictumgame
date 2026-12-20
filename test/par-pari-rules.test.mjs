@@ -19,7 +19,7 @@ beforeEach(async () => {
   await seed(async db => {
     await db.doc('ppLadder/alice').set({ s: 120, g: 0, nm: 'Alice', rg: 'meridian', k: 0.5 });
     await db.doc('ppMatch/m1').set({ w: 0, t: 1, pl: ['alice', 'bob'], A: { u: 'alice' }, B: { u: 'bob' }, c: [], sa: 3, sb: 2, win: 'a' });
-    await db.doc('ppHand/alice').set({ w: 0, p: [1, 3], t: 1 });
+    await db.doc('ppHand/alice').set({ f: { legion: [1, 3] }, t: 1 });
   });
 });
 
@@ -43,7 +43,7 @@ test('no browser writes Par Pari, admins included', async () => {
     await assertFails(db.doc('ppLadder/alice').set({ s: 9999 }, { merge: true }));
     await assertFails(db.doc('ppLadder/new').set({ s: 0 }));
     await assertFails(db.doc('ppMatch/m2').set({ pl: ['alice'] }));
-    await assertFails(db.doc('ppHand/alice').set({ w: 0, p: [0, 1] }));
+    await assertFails(db.doc('ppHand/alice').set({ f: { legion: [0, 1] } }));
     await assertFails(db.doc('ppTest/clock').set({ skew: 1 }));
   }
 });

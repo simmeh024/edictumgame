@@ -12,15 +12,17 @@
    'b'), how many of its cards are turned (show), the hand dealt this visit (dealt), ppSeen asked for (seen), the Card Studio open (studio), the design being tried
    (cdd) a group reached that unlocked new pieces (newTop), and the tutorial's game (tu: {k, n, fin}); the boards open
    (boards) and which (bv; bg: the group shown), the boards' records read (bd: {path: {t, v}}), the places the server
-   counted (pos, when: posAt) and the record page open (rec). */
+   counted (pos, when: posAt) and the record page open (rec); the theme chosen for the next match (th), the three themes
+   turned over (found, when: flip), the theme whose defence is being chosen (defTh), the defences' list open (defs) and
+   the theme on the themes' board (bt). */
 const PRP={st:null,at:0,err:'',loading:false,busy:'',msg:'',pick:[],match:null,mine:'a',show:0,tick:0,after:null,dealt:-1,dealtAt:0,peek:false,peekAt:0,seen:false,past:'',how:false,studio:false,cdd:null,newTop:0,tu:null,
-  boards:false,bv:'world',bg:-1,bd:{},pos:null,posAt:0,posW:-1,rec:false};
+  boards:false,bv:'world',bg:-1,bd:{},pos:null,posAt:0,posW:-1,rec:false,th:'',found:false,defTh:'',flip:0,defs:false,bt:''};
 LZ_API.ppcore=()=>({});
 LZ_API.parpari=()=>({S,PRP,REG,UI_D,lang:()=>uiLang(),esc,ordinal,regName,rel,fmtDate,
   render:(...a)=>render(...a),toast:(...a)=>toast(...a),cbCall:(...a)=>cbCall(...a),alErrText,lzMod,
   nations:()=>allNations(),findNation:(...a)=>findNation(...a),obs:()=>!!OBS,
   flagOf:(f,nm)=>flagSVG(f,'Flag of '+nm),flagOfKey:(...a)=>prpFlagKey(...a),ppc:typeof ppcLend==='function'?ppcLend():null,
-  awayClear:()=>ppAwayClear(),myAlly:()=>prpMyAlly()});
+  awayClear:()=>ppAwayClear(),myAlly:()=>prpMyAlly(),themes:tr=>pptSync(tr)});
 /* a nation's flag by its chatFlags key, the way the chat draws them (fetched once, then drawn again: rgcFkHeard below) */
 function prpFlagKey(fk,nm){const fl=fk?rgcFl({fk}):'';return fl?rgwFlag(fl,nm):'';}
 EXT_PAGES.push('parpari');NAV_LABELS.parpari='Par Pari';
