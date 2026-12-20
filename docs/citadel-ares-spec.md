@@ -169,6 +169,7 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `bases.up.hours` | Hours of the region's own time to raise a military base to Camp, Fort, Garrison and Command Base | 4, 8, 12, 18 hours | #798 |
 | `bases.up.iron` | Iron to raise a military base to Camp, Fort, Garrison and Command Base | 195, 395, 860, 1,500 iron | #798 |
 | `bases.up.timber` | Timber to raise a military base to Camp, Fort, Garrison and Command Base | 300, 650, 1,350, 2,450 timber | #798 |
+| `battalion.max` | Units a battalion holds at most: infantry squads, tanks, artillery guns (mustered battalions may hold more) | 60, 40, 18 units | #800 |
 | `battle.air.at` | The share of the air that counts as air superiority | *set in the portal* | #788 |
 | `battle.air.bonus` | What air superiority adds to a land attack (support bucket) | *set in the portal* | #788 |
 | `battle.bomb.max` | How much bombing lowers a defence at full effect | *set in the portal* | #788 |
@@ -204,6 +205,7 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `bb.room` | Soldiers the Barracks blocks of a base house, level I to V | 20,000, 40,000, 70,000, 110,000, 160,000 soldiers | #799 |
 | `bb.save` | Share fewer dead in battle for divisions of a base with a Field Hospital, level I to V | 20%, 22%, 24%, 27%, 30% | #799 |
 | `bb.xp` | Share more experience from drills at a base with a Training Range, level I to V | 10%, 15%, 20%, 25%, 30% | #799 |
+| `div.slots` | Battalion slots a new division has (division upgrades take it further, up to 8) | 4 slots | #800 |
 | `drill.minutes` | How long a drill takes | 10 minutes | #805 |
 | `guard.share` | The Home Guard's strength, as a share of a nation's army by today's formula, worked out live | 50% | #829 |
 | `muster.divisions` | Muster Day: divisions the units are dealt out between (each nation gets at least one unit for each) | 2 divisions | #807 |

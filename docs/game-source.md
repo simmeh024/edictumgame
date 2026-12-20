@@ -37,6 +37,22 @@ Joined in that order, with nothing added between them. `game/source.mjs` (`gameS
     the outermost, so a new hook of one of them goes in a numbered part before 0960.
   - Its styles come after all the existing rules.
   - Two branches adding two new files never conflict.
+  - **It is lazy by default** (since 19 December 2026, when `game.js` stood at 2,905 of its 3,000 KB and grew by about
+    30 KB a day). A script part that is not on `game/eager-parts.txt`, the list of the parts from before, is in the
+    lazy section `after`: what nothing at start-up uses leaves `game.js` for a file every page
+    fetches as soon as the game runs. You need do nothing: what the rest of the game uses (a page you register in
+    `VIEWS_EXT`, a hook you wrap, a list you add to, a probe for the browser tests) stays in the game with all it
+    needs, and the part's own functions, constants and listeners move. Mark a page function `/*@lazy-view*/` to move
+    it too: until the file is in (a moment after the first page), it shows "Loading…".
+  - **To keep a part with the game**, say why on its first line: `/*@eager: the first page draws it*/`. Opt out when
+    the part must act before the file arrives: a listener for something the first page shows (a pop-up at start-up, a
+    button a player may press at once), an interval that must not miss its first round, or a listener that must run
+    before an older one on the same event (a moved listener is added later, so it runs after the game's own). A
+    marker without a reason fails the build. Its styles are not affected: a part's stylesheet always stays in
+    `app.css`.
+  - Never add a name to `game/eager-parts.txt`; take one off to move an older part into the section.
+    `test/lazy-default.test.mjs` fails when the list grows or names a part that is gone, or when an `@eager` marker
+    has no reason.
 - **New code that must run earlier:** give it a number between two parts, such as `0425-…` between `0420-…` and
   `0430-…`.
 - **A new function needs a name of its own.** Every part shares the game's one function, so a second
@@ -72,11 +88,17 @@ reached its ceiling, and the page itself on 19 December, about 3 KB more; the mo
 the admin portal's Diplomatic relations (`game/lazy/faadmin.js`) and Online players (`game/lazy/onlineadmin.js`)
 pages, 19 December, about 8.4 KB brotli out of game.js together after the staff roles had used up the room (the game
 keeps the Diplomatic relations state and menu count, and the Doing column's report every player's tab sends).
+`game/lazy/citynames.js` (19 December 2026) holds the city name lists, in the flavour of each region and type of state:
+the game fetches it the first time a player is offered a name for a new city, and the old roots and endings stand in
+until it has arrived (`game/parts/js/2026-12-19-city-names.js`).
 `game/lazy/cabattle.js` is the battle formula (#788),
 written from the referee's own `functions/ca-battle.js` by `node tools/ca-battle-lazy.mjs`: never edit it by hand
 (docs/ca-battle.md). `game/lazy/cabldcore.js` is the base buildings' rules (#799), written the same way from
 `functions/ca-bld-core.js` by `node tools/ca-bld-lazy.mjs`, and `game/lazy/cablds.js` their Cities page section
 (docs/ca-base-buildings.md).
+Divisions (#800, docs/ca-divisions.md) come as two: `game/lazy/cadivcore.js`, the rules, written from the server's
+`functions/ca-div-core.js` by `node tools/ca-div-lazy.mjs` (never edit it by hand either), and `game/lazy/cadivs.js`,
+the section on the Cities page.
 
 ```
 game/lazy/<name>.js                       the page's own code (a lowercase name, digits and single dashes)
@@ -116,6 +138,55 @@ VIEWS_EXT.atlas=()=>{const m=lzMod('atlas');if(m)return m.view();return lzWait('
   takes from `G` is one the game lends. A page's own behaviour is tested from the file alone, with a stand-in `G`.
 - A drawing (a picture, a big table of data) that only the page needs goes in the same file, or in `src/` as its own
   asset, as the Office's pictures do.
+
+## Lazy sections: code the build moves into a lazy page
+
+A lazy page is written as a file of its own. A **lazy section** stays in its part, as written, where its tests read it,
+and the build moves it out of `game.js` (since 19 December 2026: the staff pages, about 97 KB brotli of the start-up
+total). Mark it with two comments, each between two statements of the game:
+
+```js
+/*@lazy staff*/
+const DESK={…};
+/*@lazy-view*/                                // the next function draws a page the rest of the game asks for
+function bgaView(){ … }
+document.addEventListener('click',e=>{ … });  // the page's own buttons
+/*@lazy-end*/
+```
+
+and, in a part's styles, `/*@lazy staff*/ … /*@lazy-end*/` around rules only those pages use. `scripts/lazy-split.mjs`
+(run by `build.py`, `lazy_sections`) then works out the rest:
+
+- **What moves**: the section's declarations, its listeners (`addEventListener`, `setInterval`) and any other statement
+  that, as the game starts, touches only the section's own names (`DK_VIEWS.splice(…)`, `bgaView=(f=>…)(bgaView)`).
+- **What stays**: anything the rest of the game uses, with everything it needs, so a section marked too widely costs only
+  bytes; and any statement that does its work on the game's own lists as the game starts (`VIEWS_EXT.x=…`,
+  `ADM_VIEWS.push(…)`, `shell=(f=>…)(shell)`, a probe: a statement that names `EDICTUM_PROBE` never moves, since
+  a browser test reads it as soon as the page is up). A function marked `/*@lazy-view*/` is the one exception: the game
+  keeps a stand-in of the same name that draws the page from the file once it is in, and "Loading…" (`lzWait`) until
+  then. A page marked so that something else in the game needs (or writes) fails the build, saying what.
+- **The file**, `assets/lazy-<name>.<hash>.js`: the moved statements as written, given the game's names they use as one
+  object read when it arrives (the lend, `LZ_API.<name>`, which the build writes at the end of the game); a name the
+  game assigns again as it runs is read through that object every time. Its styles go in with it, added to the page as
+  it arrives. The build prints what moved: `build.py: lazy section staff: … statements …`.
+- **When it loads**: when a page draws one of its stand-ins, like any lazy page. The staff section also loads as soon as a
+  tab knows it is a staff member's (`2026-12-19-staff-lazy.js`, as each page is drawn), so the portal's own buttons
+  that the rest of the game draws (the menu's folds and pins, a Take it in the chat) work from the start. The section
+  `after` loads for every player as soon as the game runs (`AT_START` in `scripts/lazy-split.mjs`: the build adds
+  `lzLoad("after")` at the end of the game), and the page is drawn again when it arrives.
+- **The default section, `after`**: the build marks it itself (`scripts/lazy-default.mjs`, which `build.py` reads the
+  game through): every script part not on `game/eager-parts.txt` and without `/*@eager: <why>*/` is put between
+  `/*@lazy after*/` and `/*@lazy-end*/`, all of it but the sections it marks itself. The parts as written have no such
+  markers; the build checks that the markers are all it adds. Where a change goes (above) says when to opt out.
+
+Put `/*@lazy-view*/` on a line of its own: tests find a function by `\nfunction name(`.
+
+**A listener moves with no check**: nothing refers to it, so nothing keeps it. Keep a player's button out of a section:
+a handler that serves players and staff alike (Support's tickets, a link in a development post, the board's Reply as,
+the Doing column's activity, a closed region's Check again) stays outside the markers, or is split in two, as 0500's
+click handler was. `test/lazy-split.test.mjs` checks the split on a small game and on the real one, and that those
+handlers stay in the game. `LZ_API.staff` exists only in a built game, so the parts as written (the unit tests) keep
+every page in the game.
 
 ## Lazy regions: a region's details loaded only in that region
 
@@ -162,8 +233,12 @@ game/parts/js/0020-forbidden-reach.js   regxFill(REG): merges the region's file 
 ## Story text after the first page
 
 Since 19 December 2026 the edicts' text and the stories' letters no longer load before play (start-up ideas 1 and 2).
-`scripts/split-content.mjs` takes every long text (80 characters or more) out of the content catalogues (its `CATALOGS`
-list) and puts it in one of three kinds of file:
+`scripts/split-content.mjs` takes text out of the content catalogues (its `CATALOGS` list) and puts it in one of three
+kinds of file. Since 20 December 2026 (start-up ideas, round two) a text goes if it has 80 characters or more, or 30 or
+more with a space in it (`movable`): prose goes, and a one-word value such as an id, a key, a colour or an address stays
+where code can match it. The same round added 16 tables that are mostly words rather than edicts (`TEXT_TABLES`:
+`POLICIES`, `GV_BRIEF`, `RS_DATA`, `COL_SETS`, `CX_EVENTS`, `TUT_LISTS`, the help and tutorial summaries and others),
+which took about 144 KB off `game.js`.
 
 | File | What | When it loads |
 |---|---|---|
@@ -183,6 +258,11 @@ What this means for new code:
 - **A new catalogue:** add it to `CATALOGS` as before. It loads after start unless it is also in `CORE`. Put it in `CORE`
   only if the front page or the game's set-up reads its text, because `CORE` is start-up weight. A new story with letters
   of its own can get a file of its own in `STORIES`.
+- **Not every big table of strings is text.** `TEXT_TABLES` leaves out `COL_G` (the collections' SVG glyphs, which
+  `colGlyph()` fills with colours and keeps in a memo: a placeholder kept there came back as `fill="$b"`) and `FKW`
+  (lines of the form `key|text` that code splits on `|` and caches). Leave out a table whose strings code takes apart,
+  fills and keeps, or matches before drawing; `npm run test:late-texts` counts unfilled `{N}`-style words and `="$b"`
+  colours, so a memo like that fails it.
 - **Read a catalogue's text when you draw, not while the game sets itself up.** Code that copies a text into another
   top-level value at start-up is fine: the build lists that value, and the swap fixes the copy. Code that works on the
   text at start-up (a test of it such as `NB_RE.test(is.q)`, a template filled from it with `fill`, `.length`, a key

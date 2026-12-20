@@ -1,3 +1,4 @@
+/*@lazy staff*/
 /* ───────── Ambassadors in the portal, and a moderator a little above them (18 December 2026) ─────────
    The portal had two roles below an admin: a moderator, with a handful of pages, and an ambassador, with none (their
    desk lived in the Mentor Desk). Now an ambassador opens the portal too (0440 portalRole, AMB_PORTAL), with the
@@ -129,3 +130,4 @@ bgaItem=(f=>function(b){const h=f.apply(this,arguments);if(!dkRO())return h;
 dkPrefsLoad=(f=>function(){if(dkRO())return;return f.apply(this,arguments);})(dkPrefsLoad);
 dkPrefsSave=(f=>function(){if(dkRO()){DESK.touched=true;return;}return f.apply(this,arguments);})(dkPrefsSave);
 dkPeersListen=(f=>function(){if(dkRO())return;return f.apply(this,arguments);})(dkPeersListen);
+/*@lazy-end*/

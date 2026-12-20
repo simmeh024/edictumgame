@@ -1,3 +1,4 @@
+/*@lazy staff*/
 /* ───────── The bug desk, part 3 of 5: the team (docs/bug-desk.md) ─────────
    Who may work the desk: the admins, and moderators an admin has given it (the claim desk beside mod, functions/admin.js
    setDesk; firestore.rules isDesk), who see Bug reports in their portal and nothing more of the admin's. A desk
@@ -206,3 +207,4 @@ document.addEventListener('change',e=>{
   if(t.classList.contains('dk-pick-all')){for(const b of DESK.rows||[])if(t.checked)DKT.pick.add(b.id);else DKT.pick.delete(b.id);DKT.bulkAsk=false;render();document.querySelector('.dk-pick-all')?.focus();return;}
   if(t.classList.contains('dk-b')){DKT.bulk[t.dataset.k]=t.value;DKT.bulkAsk=false;render();document.getElementById(t.id)?.focus();return;}
 });
+/*@lazy-end*/

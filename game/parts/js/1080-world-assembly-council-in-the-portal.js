@@ -1,3 +1,4 @@
+/*@lazy staff*/
 /* ───────── the World Assembly Council, in the portal (functions/council.js, councilAdmin) ─────────
    The edict ideas the Council passed wait here for the Edictum team: accept one (the team will write it), decline it with
    a word back, or mark it built once it is in the game; the Council page and the proposer's bell say which. Staff also
@@ -18,6 +19,7 @@ function wcaAct(data,ok){
   if(WCA.acting)return;WCA.acting=data.op+(data.id||data.reg||'');render();
   adminRequest(data).then(()=>{toast(ok);wcaLoad(true);},e=>{WCA.err=e.message||'That could not be saved.';}).then(()=>{WCA.acting='';render();});
 }
+/*@lazy-view*/
 function adminCouncilView(){
   if(!WCA.d&&!WCA.busy&&!WCA.err)setTimeout(()=>wcaLoad(false),0);
   const d=WCA.d,adm=portalRole()==='admin',dis=WCA.acting?' disabled':'';
@@ -61,6 +63,7 @@ document.addEventListener('click',e=>{
   if(a==='wca-mod'&&!wcaRead()){if(!confirm('Clear these words? This cannot be undone.'))return;wcaAct({op:'wacMod',what:v,id,reg:el.dataset.reg,m:el.dataset.m,k:el.dataset.k},'Cleared.');return;}
 });
 
+/*@lazy-end*/
 /* ───────── the World map page, redesigned (27 November 2026) ─────────
    The map leads: one slim header (the title, the Cartographer's other pages as a second row of tabs beside it, a Go to
    search and the help), then the map as tall as the window allows beside a docked panel, with nothing in between: the

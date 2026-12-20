@@ -43,10 +43,11 @@ async function savedRec(id) {
   return sh ? Object.assign({}, ex || {}, sh) : null;
 }
 const R = await reg(P);
-/* registered so far: ca1's resolver op (functions/ca-resolver.js, #792) and its ops that found a military base
-   (functions/ca-bases.js, #797) and raise it a level (#798), which this page never sends in a real region; the bases'
-   one field (the price set aside) and Doctrina's five fields (#960), which its record never gains here */
-check('the page has the registry: 14 parts, the resolver’s and the bases’ ops, the bases’ field and Doctrina’s five', R.parts.length === 14 && R.ops.join() === 'caResolve,caBase,caBaseUp' && R.fields.join() === 'cbe,gv,ih,inm,dc,dct', JSON.stringify(R));
+/* registered so far: ca1's resolver op (functions/ca-resolver.js, #792), its ops that found a military base
+   (functions/ca-bases.js, #797) and raise it a level (#798), and its three for divisions (functions/ca-divisions.js,
+   #800), which this page never sends in a real region; the bases' one field (the price set aside) and Doctrina's five
+   fields (#960), which its record never gains here */
+check('the page has the registry: 14 parts, the resolver’s, the bases’, their buildings’ and the divisions’ ops, the bases’ field and Doctrina’s five', R.parts.length === 14 && R.ops.join() === 'caResolve,caBase,caBaseUp,caBld,caDivNew,caDivMove,caDivDisband' && R.fields.join() === 'cbe,gv,ih,inm,dc,dct', JSON.stringify(R));
 
 /* ── 1. every part, every region, with no switch document ── */
 const grid = await P.evaluate(regs => { const C = window.EDICTUM_PROBE.ca, K = Object.keys(C.CA_PARTS);
@@ -101,6 +102,11 @@ const bldRead = p => p.evaluate(() => { const B = window.EDICTUM_PROBE.caBld, m 
   files: [...document.scripts].filter(s => /\/lazy-cabld(core|s)\./.test(s.src)).length, fetched: !!(window.EdictumLazy && (window.EdictumLazy.cabldcore || window.EdictumLazy.cablds)) }; });
 const bld0 = await bldRead(P);
 check('nor drew a base building, or fetched their pages', !bld0.sec && !bld0.core && !bld0.ui && !bld0.files && !bld0.fetched, JSON.stringify(bld0));
+/* divisions (#800; game/parts/js/2026-12-19-ca-divisions.js): a real region follows neither the army record nor the
+   ledger, draws no section and fetches neither of its lazy pages */
+const divsRead = p => p.evaluate(() => { const D = window.EDICTUM_PROBE.caDivs.CDV, Z = window.EdictumLazy || {}; return { reads: D.reads, on: D.off.length, army: D.army, head: D.head, sec: !!document.getElementById('cdv-sec') || !!document.querySelector('section[aria-label="Divisions"]'), files: [...document.scripts].filter(s => /\/lazy-cadiv/.test(s.src)).length, mods: !!(Z.cadivs || Z.cadivcore) }; });
+const div0 = await divsRead(P);
+check('nor followed or drew a division', div0.reads === 0 && div0.on === 0 && div0.army === null && div0.head === null && !div0.sec && !div0.files && !div0.mods, JSON.stringify(div0));
 /* the battle formula (#788; game/parts/js/2026-12-13-ca-battle.js): a real region never fetches it */
 const battleRead = p => p.evaluate(() => ({ mod: !!window.EDICTUM_PROBE.caBattle.caBattle(), file: [...document.scripts].some(s => /\/lazy-cabattle\./.test(s.src)), fetched: !!(window.EdictumLazy && window.EdictumLazy.cabattle) }));
 const bat0 = await battleRead(P);

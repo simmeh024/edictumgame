@@ -1,3 +1,4 @@
+/*@lazy staff*/
 /* Deployment Operations (game/parts/js/2026-12-12-deploy-ops.js): the release train's control room, prefix dop- */
 .dop-sync b{color:var(--down)}
 .dop-sync .linkish{font-size:12.5px}
@@ -148,3 +149,4 @@
   .dop-dl dt{margin-top:6px}
 }
 @media (prefers-reduced-motion:reduce){.dop-chip.dop-run::before,.dop-stn.now .dop-dot{animation:none}.dop-prog i{transition:none}}
+/*@lazy-end*/
