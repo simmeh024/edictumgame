@@ -23,7 +23,7 @@
          Flavian Amphitheatre card; cn-arcade, the arcades as a banknote engraving; cm-aureus, gold for the coin;
          lp-i-marmor, the emperor's box in white marble and porphyry, as letter paper; t-favourite, "the Crowd's
          Favourite"
-     VI  Porphyry, the Victor: pn-colosseum, the Colosseum itself beside the capital on the map; c-palm and e-palm, the
+     VI  Porphyry, the Victor: pn-colosseum, the Colosseum itself beside the capital on the map; c-vpalm and e-vpalm, the
          palm given to the winner on the sand; a-laurel, Victor's Laurel; hx-porphyry, a map colour; t-victor, "of the
          First Games". With it the Victor's pieces in the Card Studio, the laurel beside the nation's name in Par Pari
          (both the server's, from c1) and the obsidian achievement Victor of the First Games (odd-ppvictor). */
@@ -33,7 +33,7 @@ const PPC_CRATES=[
   [3,'bronze','The Gladiators',['sh-parmula','c-murmillo','e-murmillo','p-retiarius','tb-podium']],
   [4,'marble','The Arena',['te-sand','f-arcade','p-arcades','hx-travertine','in-ludi']],
   [5,'gold','The Emperor’s Games',['fp-velarium','cd-colosseum','cn-arcade','cm-aureus','lp-i-marmor','t-favourite']],
-  [6,'porphyry','The Victor',['pn-colosseum','c-palm','e-palm','a-laurel','hx-porphyry','t-victor']]];
+  [6,'porphyry','The Victor',['pn-colosseum','c-vpalm','e-vpalm','a-laurel','hx-porphyry','t-victor']]];
 const PPC_ALL=63,PPC_GN={parchment:'Parchment',vellum:'Vellum',bronze:'Bronze',marble:'Marble',gold:'Gold',porphyry:'Porphyry'};
 const PPC_IDS=PPC_CRATES.flatMap(c=>c[3]);
 NORM_HOOKS.push((n,d)=>{const v=d&&Number.isInteger(d.ppc)?d.ppc&PPC_ALL:0;if(v)n.ppc=v;else delete n.ppc;});
@@ -46,7 +46,9 @@ Object.assign(UNLOCKS,{
   'sh-parmula':{k:'shield',n:'Parmula shield',src:'ppcrate'},'c-murmillo':{k:'charge',n:'Murmillo Helmet',src:'ppcrate'},'e-murmillo':{k:'emblem',n:'Murmillo Helmet',src:'ppcrate'},'p-retiarius':{k:'pattern',n:'Retiarius Net',src:'ppcrate'},'tb-podium':{k:'boundary',n:'Podium Wall',src:'ppcrate'},
   'te-sand':{k:'territory',n:'Raked Sand',src:'ppcrate'},'f-arcade':{k:'frame',n:'Travertine Arcade',src:'ppcrate'},'p-arcades':{k:'pattern',n:'Arcades',src:'ppcrate'},'hx-travertine':{k:'mapcol',n:'Travertine',src:'ppcrate'},'in-ludi':{k:'inscription',n:'Bread and Games inscription',src:'ppcrate'},
   'fp-velarium':{k:'fpat',n:'Velarium',src:'ppcrate'},'cd-colosseum':{k:'card',n:'Flavian Amphitheatre',src:'ppcrate'},'cn-arcade':{k:'cunote',n:'Colosseum Arcades',src:'ppcrate'},'cm-aureus':{k:'cumetal',n:'Aureus gold',src:'ppcrate'},'lp-i-marmor':{k:'paper',n:'Emperor’s Box',src:'ppcrate'},'t-favourite':{k:'title',n:'the Crowd’s Favourite',src:'ppcrate'},
-  'pn-colosseum':{k:'pin',n:'the Colosseum',src:'ppcrate'},'c-palm':{k:'charge',n:'Palm of Victory',src:'ppcrate'},'e-palm':{k:'emblem',n:'Palm of Victory',src:'ppcrate'},'a-laurel':{k:'accent',n:'Victor’s Laurel',src:'ppcrate'},'hx-porphyry':{k:'mapcol',n:'Imperial Porphyry',src:'ppcrate'},'t-victor':{k:'title',n:'of the First Games',src:'ppcrate'}});
+  'pn-colosseum':{k:'pin',n:'the Colosseum',src:'ppcrate'},'c-vpalm':{k:'charge',n:'Palm of Victory',src:'ppcrate'},'e-vpalm':{k:'emblem',n:'Palm of Victory',src:'ppcrate'},'a-laurel':{k:'accent',n:'Victor’s Laurel',src:'ppcrate'},'hx-porphyry':{k:'mapcol',n:'Imperial Porphyry',src:'ppcrate'},'t-victor':{k:'title',n:'of the First Games',src:'ppcrate'}});
+/* the finery Customise has no other row for: worn from Finery's own rows (0670, shopFineryHTML) */
+FINERY_MORE.push('te-sand','tb-podium','cd-colosseum','in-ludi');
 UNLOCK_SOURCES.push({earned:n=>ppcIds(ppcBits(n)),
   how:id=>{const c=ppcOf(id);return c?`From ${c[2]} crate of Par Pari’s Season I, for reaching ${PPC_GN[c[1]]} in it.`.replace('From The ','From the '):null;}});
 achDef('odd','odd-ppvictor','o','Victor of the First Games','Reach Porphyry in Season I of Par Pari, and open the Victor’s crate.',1,x=>achYes((ppcBits(x.n)&32)===32),
@@ -80,19 +82,19 @@ const PPC_PALM=(()=>{
       rib+=`M${PPC_Q(x)},${PPC_Q(y)}L${PPC_Q(x+vx*L*.86)},${PPC_Q(y+vy*L*.86)}`;}}
   return {leaves:d,stem:'M42.6,99C39.6,74 39.6,40 62.4,4.6L64.2,5.6C42.4,40 42.6,74 45.4,99Z',rib};})();
 czCharge=(f=>function(k,c,d,flat){
-  if(k!=='murmillo'&&k!=='palm')return f.apply(this,arguments);
-  if(k==='palm')return czSil([[PPC_PALM.leaves+PPC_PALM.stem,0]],c,d,flat)+`<path d="${PPC_PALM.rib}" fill="none" stroke="${d}" stroke-width=".7" stroke-linecap="round" stroke-opacity=".75"/>`;
+  if(k!=='murmillo'&&k!=='vpalm')return f.apply(this,arguments);
+  if(k==='vpalm')return czSil([[PPC_PALM.leaves+PPC_PALM.stem,0]],c,d,flat)+`<path d="${PPC_PALM.rib}" fill="none" stroke="${d}" stroke-width=".7" stroke-linecap="round" stroke-opacity=".75"/>`;
   const M=PPC_MUR;
   return czSil([[M.crest,0],[M.neck,0],[M.dome,0],[M.brim,0],[M.visor,0,'fill-rule="evenodd"']],c,d,flat)
     +`<path d="M45,26C49,18 57,12 67,11M52,25C55,19 61,15 69,14" fill="none" stroke="${d}" stroke-width="1" stroke-linecap="round" stroke-opacity=".8"/>`
     +`<path d="M14,58.4H94M33,46H80" fill="none" stroke="${d}" stroke-width="1.1" stroke-linecap="round" stroke-opacity=".7"/><circle cx="60" cy="39" r="2" fill="${d}" fill-opacity=".7"/>`;
 })(czCharge);
-CZ_CHB.murmillo='a murmillo’s helmet';CZ_CHB.palm='a palm of victory';
-for(const [e,n] of [['e-murmillo','Murmillo Helmet'],['e-palm','Palm of Victory']]){EMBLEMS[e]=n;if(!CZ_EMBS.includes(e))CZ_EMBS.push(e);FG_EU.add(e);}
+CZ_CHB.murmillo='a murmillo’s helmet';CZ_CHB.vpalm='a palm of victory';
+for(const [e,n] of [['e-murmillo','Murmillo Helmet'],['e-vpalm','Palm of Victory']]){EMBLEMS[e]=n;if(!CZ_EMBS.includes(e))CZ_EMBS.push(e);FG_EU.add(e);}
 czEmblemSVG=(f=>function(e,x,y,r,col){
-  if(e!=='e-murmillo'&&e!=='e-palm')return f.apply(this,arguments);
-  const s=r/(e==='e-palm'?52:50);
-  return `<g transform="translate(${(x-50*s).toFixed(2)},${(y-(e==='e-palm'?52:56)*s).toFixed(2)}) scale(${s.toFixed(4)})">${czCharge(e.slice(2),col,'rgba(0,0,0,.28)',1)}</g>`;})(czEmblemSVG);
+  if(e!=='e-murmillo'&&e!=='e-vpalm')return f.apply(this,arguments);
+  const s=r/(e==='e-vpalm'?52:50);
+  return `<g transform="translate(${(x-50*s).toFixed(2)},${(y-(e==='e-vpalm'?52:56)*s).toFixed(2)}) scale(${s.toFixed(4)})">${czCharge(e.slice(2),col,'rgba(0,0,0,.28)',1)}</g>`;})(czEmblemSVG);
 
 /* ── the Velarium, a flag pattern: the awning over the stands seen from the sand, its canvas in bands round the open sky
    in the middle, the ropes running out to the masts, in the flag's own colours (the emblem sits in the sky) ── */
@@ -265,7 +267,7 @@ const PPC_TXT={'t-spectator':'an epithet after your nation’s name','ps-tessera
   'sh-parmula':'the thraex’s small shield, for your arms','c-murmillo':'a charge for your arms: the fin crest, the brim and the grille','e-murmillo':'the same helmet as a flag emblem','p-retiarius':'a banner pattern: the net, with the trident over it','tb-podium':'your border as the marble wall of the arena',
   'te-sand':'raked sand over all your land on the map','f-arcade':'travertine arches round your flag','p-arcades':'a banner pattern of the Colosseum’s storeys','hx-travertine':'your territory in travertine on the world map','in-ludi':'“Bread and games” on the last page of your passport',
   'fp-velarium':'a flag pattern: the awning seen from the sand, the sky open in the middle','cd-colosseum':'a nation card in travertine, the Colosseum along its foot','cn-arcade':'a banknote engraving of the arcades','cm-aureus':'gold for your coin, as the emperors struck it','lp-i-marmor':'letter paper in white marble under a band of porphyry','t-favourite':'an epithet after your nation’s name',
-  'pn-colosseum':'the Colosseum itself, beside your capital on the map, a porphyry pennant over it','c-palm':'the palm given to the winner, as a charge for your arms','e-palm':'the same palm as a flag emblem','a-laurel':'an accent colour for the whole game','hx-porphyry':'your territory in imperial porphyry on the world map','t-victor':'an epithet after your nation’s name'};
+  'pn-colosseum':'the Colosseum itself, beside your capital on the map, a porphyry pennant over it','c-vpalm':'the palm given to the winner, as a charge for your arms','e-vpalm':'the same palm as a flag emblem','a-laurel':'an accent colour for the whole game','hx-porphyry':'your territory in imperial porphyry on the world map','t-victor':'an epithet after your nation’s name'};
 function ppcFig(id,n){
   const u=UNLOCKS[id];if(!u||!n)return '';const k=u.k;
   try{

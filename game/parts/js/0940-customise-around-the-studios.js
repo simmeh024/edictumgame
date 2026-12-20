@@ -41,11 +41,15 @@ function czFineryRows(body){
 }
 function czMapColRow(n){
   const mc=safeColor(n.mapc,'')&&ctgMcOk(n,safeColor(n.mapc,''))?safeColor(n.mapc,''):'',col=nationColor(n);
-  const sw=(x,nm,how)=>`<button type="button" class="sw${mc===x?' on':''}" style="--sw:${x}" data-act="mlk-mc" data-val="${x}" aria-pressed="${mc===x}" aria-label="Map colour: ${esc(nm)}${how?', '+esc(how):''}" title="${esc(nm)}${how?', '+esc(how):''}"></button>`;
+  const sw=(x,nm,how)=>`<button type="button" class="sw${mc===x?' on':''}" style="--sw:${x}" data-act="mlk-mc" data-val="${x}"${CTG_MC[x]?` data-czid="${esc(CTG_MC[x][0])}"`:''} aria-pressed="${mc===x}" aria-label="Map colour: ${esc(nm)}${how?', '+esc(how):''}" title="${esc(nm)}${how?', '+esc(how):''}"></button>`;
   let s=`<button type="button" class="chip-btn${!mc?' on':''}" data-act="mlk-mc" data-val="" aria-pressed="${!mc}">Match my flag</button>`+Object.keys(MAP_COLORS).map(x=>sw(x,MAP_COLORS[x],'')).join('');
   for(const t of tutMapcs()){if(tutMapcOk(n,t.mapc)){s+=sw(t.mapc,t.mapcN,'earned in the tutorial');continue;}const how=mapcHow(n,t);
     s+=`<button type="button" class="sw sw-lock" style="--sw:${t.mapc}" data-act="mlk-mc-lock" data-k="${esc(t.k)}" aria-label="Map colour: ${esc(t.mapcN)}, locked. ${esc(how)}" title="${esc(t.mapcN)}: ${esc(how)}">${CZ_LOCK}</button>`;}
-  for(const x of Object.keys(CTG_MC)){const nm=CTG_MC[x][1],mp=mcPackOf(x),pk=mlkPack(mp);if(ctgMcOk(n,x)){s+=sw(x,nm,'from the '+pk);continue;}
+  for(const x of Object.keys(CTG_MC)){const nm=CTG_MC[x][1],mp=mcPackOf(x),pk=mlkPack(mp),earned=typeof SHOP_FROM==='undefined'||!SHOP_FROM[mp];
+    /* a colour earned outside the Shop (Par Pari's crates) says where it comes from, and shows locked until it is held */
+    const how=earned&&typeof unlockHow==='function'?unlockHow(CTG_MC[x][0]):'';
+    if(ctgMcOk(n,x)){s+=sw(x,nm,earned&&how?how.replace(/\.$/,'').replace(/^From /,'from '):'from the '+pk);continue;}
+    if(earned&&how){s+=`<button type="button" class="sw sw-lock" style="--sw:${x}" data-act="cz-show" data-id="${esc(CTG_MC[x][0])}" data-czid="${esc(CTG_MC[x][0])}" aria-label="Map colour: ${esc(nm)}, locked. ${esc(how)}" title="${esc(nm)}: ${esc(how)}">${CZ_LOCK}</button>`;continue;}
     if(typeof shopSells==='function'&&shopSells(mp))s+=`<button type="button" class="sw sw-lock" style="--sw:${x}" data-act="mlk-shop" data-p="${esc(mp)}" data-mc="${x}" aria-label="Map colour: ${esc(nm)}, locked: in the ${esc(pk)}" title="${esc(nm)}: in the ${esc(pk)}">${CZ_LOCK}</button>`;}
   if(ctgMcOk(n,NY27_MC))s+=sw(NY27_MC,NY27_MCN,'a New Year gift');
   if(ctgMcOk(n,M100_MC))s+=sw(M100_MC,M100_MCN,'a gift for 100 nations');

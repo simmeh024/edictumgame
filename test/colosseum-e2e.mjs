@@ -57,8 +57,8 @@ for (const [theme, viewport, tag] of [['light', { width: 1280, height: 900 }, 'd
     const X = window.EDICTUM_PROBE.ppc, n = window.__game.S.nation, safe = f => { try { return f(); } catch (e) { return 'ERR ' + e.message; } }, o = {};
     for (const id of X.PPC_IDS) o[id] = safe(() => X.ppcFig(id, n));
     const a = { s: 'heater', d: 'plain', t: ['gules', 'argent'], c: '', ct: 'argent', m: 0, on: 1 };
-    o.$parmula = safe(() => X.arms({ ...a, s: 'parmula' })); o.$murmillo = safe(() => X.arms({ ...a, c: 'c-murmillo', ct: 'or' })); o.$palm = safe(() => X.arms({ ...a, c: 'c-palm', ct: 'vert' }));
-    o.$velarium = safe(() => X.flag({ ...(n.flag || {}), p: 'velarium' })); o.$eflag = safe(() => X.flag({ ...(n.flag || {}), e: 'e-palm' }));
+    o.$parmula = safe(() => X.arms({ ...a, s: 'parmula' })); o.$murmillo = safe(() => X.arms({ ...a, c: 'c-murmillo', ct: 'or' })); o.$palm = safe(() => X.arms({ ...a, c: 'c-vpalm', ct: 'vert' }));
+    o.$velarium = safe(() => X.flag({ ...(n.flag || {}), p: 'velarium' })); o.$eflag = safe(() => X.flag({ ...(n.flag || {}), e: 'e-vpalm' }));
     o.$arcade = safe(() => X.framed('f-arcade', X.flag(n.flag || {}))); o.$arcades = safe(() => X.pat('p-arcades', 7)); o.$net = safe(() => X.pat('p-retiarius', 7));
     o.$ludi = safe(() => X.stamp('s-ludi', n)); o.$sand = safe(() => X.land(n, { big: 1, te: 'te-sand', tb: 'tb-podium' }));
     o.$plain = safe(() => X.land(n, { big: 1 })); o.$te = safe(() => X.land(n, { big: 1, te: 'te-sand' })); o.$tb = safe(() => X.land(n, { big: 1, tb: 'tb-podium' }));
@@ -107,12 +107,12 @@ for (const [theme, viewport, tag] of [['light', { width: 1280, height: 900 }, 'd
   const worn = await page.evaluate(() => {
     const G = window.__game, X = window.EDICTUM_PROBE.ppc, n = G.clone(G.S.nation);
     n.cz = Object.assign({}, n.cz || {}, { te: 'te-sand', tb: 'tb-podium', pn: 'pn-colosseum', cd: 'cd-colosseum', t: 't-victor', p: 'p-arcades', f: 'f-arcade', st: 's-ludi', ins: 'in-ludi',
-      a: Object.assign({ s: 'heater', d: 'plain', t: ['gules', 'or'], c: '', ct: 'or', m: 0, on: 1 }, (n.cz || {}).a || {}, { s: 'parmula', c: 'c-palm' }) });
+      a: Object.assign({ s: 'heater', d: 'plain', t: ['gules', 'or'], c: '', ct: 'or', m: 0, on: 1 }, (n.cz || {}).a || {}, { s: 'parmula', c: 'c-vpalm' }) });
     n.flag = Object.assign({}, n.flag, { p: 'velarium', e: 'e-murmillo' }); G.commit(n); G.render();
     const c = X.cz(G.S.nation); return { te: c.te, tb: c.tb, pn: c.pn, cd: c.cd, t: c.t, p: c.p, f: c.f, st: c.st, ins: c.ins, s: c.a && c.a.s, ch: c.a && c.a.c, fp: G.S.nation.flag.p, e: G.S.nation.flag.e };
   });
   check(`${tag}: every slot keeps its Colosseum piece`, worn.te === 'te-sand' && worn.tb === 'tb-podium' && worn.pn === 'pn-colosseum' && worn.cd === 'cd-colosseum' && worn.t === 't-victor' && worn.p === 'p-arcades'
-    && worn.f === 'f-arcade' && worn.st === 's-ludi' && worn.ins === 'in-ludi' && worn.s === 'parmula' && worn.ch === 'c-palm' && worn.fp === 'velarium' && worn.e === 'e-murmillo', worn);
+    && worn.f === 'f-arcade' && worn.st === 's-ludi' && worn.ins === 'in-ludi' && worn.s === 'parmula' && worn.ch === 'c-vpalm' && worn.fp === 'velarium' && worn.e === 'e-murmillo', worn);
   await page.evaluate(() => { const G = window.__game; G.S.view = 'nation'; G.render(); scrollTo(0, 0); }); await sleep(800);
   const card = await page.evaluate(() => { const h = document.querySelector('.hero.cd-colosseum'); return h ? getComputedStyle(h).backgroundImage : ''; });
   check(`${tag}: the nation’s card in travertine, the Colosseum along its foot`, /data:image\/svg\+xml/.test(card), card.slice(0, 80));

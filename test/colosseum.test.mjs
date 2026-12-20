@@ -52,7 +52,7 @@ test('c1: the highest group a nation stands in during a match of Season I, the p
 });
 
 test('the save keeps a crate and its pieces to what the ladder record has earned, and reads the record only when it must', () => {
-  const n = { ppc: 63, cz: { u: ['t-spectator', 'sh-parmula', 'pn-colosseum', 'sh-hoplon', 'c-palm'] } };
+  const n = { ppc: 63, cz: { u: ['t-spectator', 'sh-parmula', 'pn-colosseum', 'sh-hoplon', 'c-vpalm'] } };
   assert.equal(ppCrateKeep(n, 3), 7);
   assert.equal(n.ppc, 7);
   assert.deepEqual(n.cz.u, ['t-spectator', 'sh-parmula', 'sh-hoplon'], 'the Victor’s pieces go, a Shop piece stays');

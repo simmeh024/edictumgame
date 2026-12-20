@@ -756,13 +756,17 @@ function preHTML(n){
     ${member?`<div class="field pre-name"><label for="pre-name">Name for the next save</label><input class="input" id="pre-name" maxlength="40" value="${esc(PRE.name)}" placeholder="e.g. State occasions" autocomplete="off"></div>`:''}
     <ul class="pre-slots">${[1,2,3,4,5].map(slot).join('')}</ul>`;
 }
+/* finery earned outside the Shop, listed in its rows all the same (pushed by the parts that add it) */
+const FINERY_MORE=[];
 function shopFineryHTML(n){
   shopEnum();
   const c=cz(n),mine=czMine(),rows=[['bg','badge','Badge','Shown beside your nation’s name: on its page, the region board and in the Assembly.'],['cd','card','Card design','The look of your nation card. Your rank’s border stays.'],
     ['ins','inscription','Passport inscription','On the last page of your passport.'],['te','territory','Land','How your land looks on the world map to every player in the region.'],['tb','boundary','Border on the map','The line round your land on the world map, as every player in the region sees it.']];
   let body='';
   const anyHeld=Object.values(SHOP_IDS).flat().some(id=>mine.has(id));
-  for(const [k,kind,title,hint] of rows){const ids=Object.values(SHOP_IDS).flat().filter(id=>UNLOCKS[id].k===kind);if(!ids.length)continue;
+  /* the Shop's pieces, and those earned elsewhere that have no other place to be worn (FINERY_MORE: Par Pari's crates) */
+  const more=typeof FINERY_MORE!=='undefined'?FINERY_MORE.filter(id=>UNLOCKS[id]):[];
+  for(const [k,kind,title,hint] of rows){const ids=[...new Set([...Object.values(SHOP_IDS).flat(),...more])].filter(id=>UNLOCKS[id].k===kind);if(!ids.length)continue;
     /* the founder's badge is always worn (cz): nothing to choose, so it says so */
     if(k==='bg'&&mine.has('bg-founder')){body+=`<h3 class="sub-h">${title}</h3><p class="cz-fixed">${FOUNDER_PILL}<span class="hint">Always shown beside your nation’s name, as a thank-you for founding Edictum: on its card, in the map’s hover card, in Messages, on the region board and in the Assembly.</span></p>`;continue;}
     const none=k==='cd'?shopCardMini(n,''):k==='te'||k==='tb'?ctgLandSVG(n,{mini:1}):'<span class="cz-none">None</span>';

@@ -349,7 +349,7 @@ const PP_CRATES = Object.freeze([
   crate(3, 'The Gladiators', 'the fighters and their arms', ['sh-parmula', 'c-murmillo', 'e-murmillo', 'p-retiarius', 'tb-podium']),
   crate(4, 'The Arena', 'the sand, the walls and the arcades', ['te-sand', 'f-arcade', 'p-arcades', 'hx-travertine', 'in-ludi']),
   crate(5, 'The Emperor’s Games', 'the awning, the box and the gold', ['fp-velarium', 'cd-colosseum', 'cn-arcade', 'cm-aureus', 'lp-i-marmor', 't-favourite']),
-  crate(6, 'The Victor', 'the palm, the laurel and the Colosseum itself', ['pn-colosseum', 'c-palm', 'e-palm', 'a-laurel', 'hx-porphyry', 't-victor'])]);
+  crate(6, 'The Victor', 'the palm, the laurel and the Colosseum itself', ['pn-colosseum', 'c-vpalm', 'e-vpalm', 'a-laurel', 'hx-porphyry', 't-victor'])]);
 const PP_CRATE_ALL = (1 << PP_CRATES.length) - 1;
 const PP_CRATE_IDS = Object.freeze(PP_CRATES.flatMap(c => c.ids));
 /* the crates a ladder record has earned, as bits (c1 3: the crates of Parchment, Vellum and Bronze) */
