@@ -611,9 +611,10 @@ const M750_N=300,M750_AU=7,M750_MC='#FFE23B',M750_MCN='Canary',M750_MC2='#7FDBE6
 const m750Bits=n=>n&&Number.isInteger(n.m750)?n.m750&7:0;
 const m750Got=n=>!!n&&!n.npc&&(m750Bits(n)&4)===4;
 /* and the 1,000-nation gift (game/parts/js/2026-12-17-nation-gift-1000.js): n.m1000 bits, 1 the supplies (M1000_N of
-   every material), 2 the gold (M1000_AU bars), 4 the Pearl regalia, whose map colour is M1000_MC (Pearl Orchid) */
+   every material), 2 the gold (M1000_AU bars), 4 the Pearl regalia, whose map colour is M1000_MC (Pearl Orchid), and since
+   20 December 2026 8 the Club week, 16 the achievement One of the Thousand and 32 the time capsule */
 const M1000_N=400,M1000_AU=10,M1000_MC='#F2A1EF',M1000_MCN='Pearl Orchid';
-const m1000Bits=n=>n&&Number.isInteger(n.m1000)?n.m1000&7:0;
+const m1000Bits=n=>n&&Number.isInteger(n.m1000)?n.m1000&63:0;
 const m1000Got=n=>!!n&&!n.npc&&(m1000Bits(n)&4)===4;
 /* and the 8.3 billion citizens gift: n.cz83 1 once its box is opened (the obsidian achievement and the Multitudo card
    pattern); CZ83_P is the milestone in millions of people, as the summaries keep them */
