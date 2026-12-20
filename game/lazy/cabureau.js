@@ -24,6 +24,7 @@
   /* the page's own styles, once: a lazy page keeps them out of app.css */
   if (typeof document !== 'undefined' && document.head && !document.getElementById('cdb-css')) document.head.insertAdjacentHTML('beforeend', `<style id="cdb-css">
 .cdb-fig svg{display:block;width:100%;height:auto;border-radius:6px}
+.cdb .bar{display:block;margin:6px 0 0}
 .cdb-prog{margin:12px 0 0}.cdb-prog .lbl{margin:0 0 4px}.cdb-prog .hint{margin:4px 0 0}
 .cdb-mk{color:var(--ink-2);font-variant-numeric:tabular-nums}
 .cdb-pill{display:inline-block;margin:0 0 8px;padding:2px 9px;border:1px solid var(--rule);border-radius:999px;background:var(--sheet-2);font-size:12.5px}

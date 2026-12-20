@@ -77,6 +77,8 @@ const head = () => text(O, '.cdb-head'), page = () => text(O, '#cdb');
 check('the Landship: its drawing, its blueprint at Mk 1, the progress under it',
   /Tank Design Office · Tier I · Balanced/.test(await head()) && /Landship Mk 1/.test(await head()) && /Blueprint/.test(await head()) && /0 of 30 levels · Mk 1 of 31/.test(await head())
   && await O.$eval('.cdb-fig svg', s => s.getAttribute('aria-label')) === 'Landship, Mk 1: 5 of 5 phases drawn', await head());
+check('the progress bars are drawn, under the drawing and under the phases', await O.evaluate(() => [...document.querySelectorAll('#cdb .bar')].map(b => b.getBoundingClientRect().height).join()) === '10,10',
+  await O.evaluate(() => [...document.querySelectorAll('#cdb .bar')].map(b => b.getBoundingClientRect().height).join()));
 check('its five phases drawn and the Rollout, as the Research Lab’s stages', (await O.$$('.rs-steps li.done')).length === 6 && /Turret, cannon and crew[\s\S]*Rollout/.test(await text(O, '.rs-steps')) && /All 5 phases drawn/.test(await page()));
 check('its six sections, as drawn', (await O.$$('.cdb-sec')).length === 6 && (await O.$$('.cdb-pip.l1')).length === 0 && /Cockpit[\s\S]*Self-defence/.test(await text(O, '.cdb-secs')));
 check('the models by tier: the Landship held, the tiers II and III not designed yet', (await O.$$('.cdb-model')).length === 6 && (await O.$$('.cdb-model.later')).length === 5);
