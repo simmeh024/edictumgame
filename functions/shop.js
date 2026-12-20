@@ -19,7 +19,13 @@
      refresh               asks Paddle about the caller's open checkouts and subscriptions, for anything its
                              notifications have not yet brought, and works out what the caller owns again
      portal                → {url, cancel, payment}: links into Paddle's customer portal (they expire; never stored)
-     resume                takes back a cancellation the caller scheduled, while the paid month still runs
+     resume                takes back a cancellation or a pause the caller scheduled, while the paid month still runs, or
+                             ends a pause under way (Paddle bills at once) → {done: 'kept' | 'unpaused' | 'back'}
+     pause {months}        pauses the caller's paid membership from the end of the paid month for 1 or 2 months
+                             (Club idea 2), taking back a cancellation set for then; Paddle bills again when it ends
+     case {m, ch, o}       a Chancery Cases answer (Club idea 7): month m, chapter ch (in order, once open), answer 0–2,
+                             while a member; a month decided in full keeps its epithet (shop-core.js, CASES)
+     perk {k}              a member used a Club perk today (Club idea 17, PERKS), counted once a day each
      pick {key}            the Chancery Club's monthly pick: one cosmetic from its collection per paid month, from the
                              pieces released by then; a month's choice stays open until PICK_GRACE after it ends
      seal {id}             the Chancery seal the player shows beside the nation's name ('' for none, 'auto' for the
@@ -39,7 +45,8 @@
      authConfig/paddle      {env, apiKey, webhookSecret, clientToken, prices: {founder, idpack, vip}}
                             (tools/admin/set-paddle.mjs). Nobody reads it but this code.
      shop/{uid}             what the player owns, which only they read: {owns: {founder?, idpack?}, vip?: {until,
-                            from, runs, per, status, cancelAt, renews, n, m, f}, picks: {periodStart: id}, seal?, sv, adbox?, fg?, ag?, agl?, pend, notes, reg}
+                            from, runs, per, status, cancelAt, renews, n, m, f, pauseAt?, resumeAt?}, picks: {periodStart: id},
+                            cases?: {'YYYY-MM': [answers]}, seal?, sv, adbox?, fg?, ag?, agl?, pend, notes, reg}
                             (seal: the player's own choice, '' for none, absent until chosen; sv: SEAL_V when worked out)
                             (fg: the pack chosen as the founders' thank-you gift, whether or not it counts now; ag {p: when}:
                             the packs an admin gave that count now, which the Shop calls a gift from the Edictum team;
@@ -62,6 +69,8 @@
      shopLimits/{uid}       {n, at, r, s, l, i}: pacing of checkouts, refreshes, changes, purchase lists and invoices
      shopSeen/{uid}         {d: day (UTC), k: [what it saw that day]}: the shop's funnel counts each player once a day per
                             step (step seen); overwritten the next day, deleted with the account
+     shopPerkUse/{uid}      {perk: when last used}: a member's Club perks (step perk; pick, seal, adbox and case counted
+                            here), deleted with the account; shopPerks/{day} {d, perk: n}: members who used each that day
      shopFunnel/{day}       {d, view, drawer, spot, drawerP: {product: n}, spotP: {product: n}}: how many players that day
                             opened the Shop, a product's drawer, or a pack from another nation's page (admin Shop statistics)
      shopComp/{uid}         {at, until, by, why}: a Club membership an admin granted for free (functions/admin.js, setComp)
@@ -85,7 +94,7 @@ import { joinPath, joinPage } from './join.js';
 import { fuPath, fuServe } from './flagup.js';
 import { almCalPath, almCalServe } from './almanac.js';
 import { MAIL_IN_PATH, mailInHook } from './mail-in.js';
-import { CATALOGUE, PRODUCTS, CLUB, GIFTABLE, GRANTABLE, REQUIRED, FOUNDER_CUTOFF, FOUNDER_DAYS, RENEWING, FOUNDER_GIFT, CLUB_IDS, SEALS, BASKET, BASKET_MAX, BASKETABLE, clubReleased, sealHeld, sealBest, SEAL_V, saleKey, saleDiscount, checkoutDiscount, verifySignature, txFacts, txUnits, subFacts, adjFacts, refundState, entitlement, pickPeriod } from './shop-core.js';
+import { CATALOGUE, PRODUCTS, CLUB, GIFTABLE, GRANTABLE, REQUIRED, FOUNDER_CUTOFF, FOUNDER_DAYS, RENEWING, FOUNDER_GIFT, CLUB_IDS, SEALS, BASKET, BASKET_MAX, BASKETABLE, clubReleased, sealHeld, sealBest, SEAL_V, saleKey, saleDiscount, checkoutDiscount, verifySignature, txFacts, txUnits, subFacts, adjFacts, refundState, entitlement, pickPeriod, addMonths, CASES, caseOpens, caseCloses, caseAnswers, caseDone, PERKS } from './shop-core.js';
 /* the version of what each product grants (the catalogue's grantsV): an account settled under an older one is settled again */
 const P0until = p => { const u = CATALOGUE.products[p] && CATALOGUE.products[p].until; const t = u ? Date.parse(u) : NaN; return isFinite(t) ? t : 0; };
 /* a product sold from a day on (the catalogue's from, as the Winter Pack from 1 December): no checkout opens before it */
@@ -268,7 +277,7 @@ async function settle(cfg, uid) {
     const weekPrizes = prizeDoc.exists ? Object.values(prizeDoc.get('d7') || {}).map(Number) : [];
     const fgift = fgDoc.exists ? { p: fgDoc.get('p'), at: Number(fgDoc.get('at')) || 0 } : null;
     const grants = grantDoc.exists ? Object.fromEntries(Object.entries(grantDoc.get('p') || {}).map(([p, g]) => [p, Number(g && g.at) || 0])) : {};
-    const now = clock(cfg), picks = shop.get('picks') || {}, facts = { txs, adjs, subs: subMap, picks, now, comp, prizes, shortPrizes, weekPrizes, fgift, grants };
+    const now = clock(cfg), picks = shop.get('picks') || {}, cases = shop.get('cases') || {}, facts = { txs, adjs, subs: subMap, picks, cases, now, comp, prizes, shortPrizes, weekPrizes, fgift, grants };
     /* One Month at the Chancery: the Founder's Package's thirty days, given once per founder (shopPrize fd: when; fdr: 1 for
        a founder who bought before they were part of it) once an admin has switched them on (shopMeta/fdays on, Admin ›
        Shop: functions/admin.js founderDays, with its dry run). Kept by the key, so a webhook retried or a settle run twice
@@ -286,6 +295,8 @@ async function settle(cfg, uid) {
     /* a checkout opened in the last two hours and not yet paid: "awaiting confirmation" on every device */
     const pend = Object.fromEntries(Object.entries(shop.get('pend') || {}).filter(([p, t]) => now - t < 2 * 3600000 && !(CLUB.includes(p) ? e.vip && e.vip.until > now : e.owns[p])));
     const doc = { v: 1, owns: e.owns, picks, pend, notes: e.notes.slice(-10), reg, at: now, gv: GRANTS_V };
+    /* Chancery Cases decided (step case): kept like the picks */
+    if (cases && typeof cases === 'object' && Object.keys(cases).length) doc.cases = cases;
     if (fno) doc.fno = fno;
     if (fgift && FOUNDER_GIFT.packs.includes(fgift.p)) doc.fg = fgift.p;
     if (e.fdays) doc.fd = { ...e.fdays, ...(fdr ? { r: 1 } : {}) };
@@ -411,8 +422,11 @@ async function checkout(cfg, who, d) {
     if (!club && includedIn(product, owns)) refuse('owned', 'Your Founder’s Package already includes it.');
     if (club && liveSub(vip)) vip.status === 'past_due'
       ? refuse('vip_past_due', 'Your last membership payment did not go through. Update the payment method under Manage subscription to carry on.')
+      : vip.status === 'paused' ? refuse('vip_paused', 'Your membership is paused. Come back from the Shop, under The Chancery Club, rather than joining again.')
       : refuse('vip_active', 'You are already a member of The Chancery Club. Manage your membership from the Shop.');
-    if (club && vip && vip.until > now) refuse('vip_paid', 'Your membership is paid until ' + new Date(vip.until).toUTCString() + '. You can join again once it ends.');
+    /* the founder's days running (Club idea 1, Stay a member): joining now banks only the days left, which then move the
+       next payment on (step fduse), so no day is paid for twice */
+    if (club && vip && vip.until > now && vip.plan !== 'founder') refuse('vip_paid', 'Your membership is paid until ' + new Date(vip.until).toUTCString() + '. You can join again once it ends.');
   }
   /* the same checkout again (for the same nation), while Paddle still holds it open */
   const mine = open.docs.filter(s => s.get('product') === product && (s.get('to') || '') === to && s.get('env') === cfg.env && (s.get('sale') || '') === sk && now - s.get('at') < 20 * 3600000).sort((a, b) => b.get('at') - a.get('at'))[0];
@@ -534,14 +548,71 @@ async function portal(cfg, uid) {
   return { url: https(r?.urls?.general?.overview), cancel: https(sub?.cancel_subscription), payment: https(sub?.update_subscription_payment_method) };
 }
 
+/* takes back what the member set for the end of the paid month: a cancellation or a pause (Club idea 2), or ends a pause
+   under way, which Paddle bills at once (a new month begins). Each subscription is asked of Paddle first: a pause begins
+   without a notification this server is sent (subscription.paused is not among its events), so the stored record may be
+   behind. */
 async function resume(cfg, uid) {
-  const db = getFirestore();
-  const s = (await db.collection('shopSubs').where('uid', '==', uid).get()).docs.find(s => s.get('cancelAt') > clock(cfg) && s.get('status') !== 'canceled');
-  if (!s) refuse('nothing_to_resume', 'Your membership is not set to end.');
-  const sub = await asked(() => api(cfg, 'PATCH', '/subscriptions/' + s.id, { scheduled_change: null }));
-  if (sub) await ingestSub(cfg, sub, Date.now());
+  const db = getFirestore(), now = clock(cfg);
+  const docs = (await db.collection('shopSubs').where('uid', '==', uid).get()).docs.filter(s => s.get('status') !== 'canceled' && !s.get('dup')
+    && (s.get('cancelAt') > now || s.get('pauseAt') || s.get('status') === 'paused'));
+  if (!docs.length) refuse('nothing_to_resume', 'Your membership is not set to end or pause.');
+  let done = '';
+  await asked(async () => {
+    for (const s of docs) {
+      const fresh = await api(cfg, 'GET', '/subscriptions/' + s.id);
+      if (fresh) await ingestSub(cfg, fresh, Date.now());
+      const f = fresh ? subFacts(fresh) : null;
+      if (!f || f.status === 'canceled') continue;
+      if (f.status === 'paused') {
+        const sub = await api(cfg, 'POST', '/subscriptions/' + s.id + '/resume', { effective_from: 'immediately' });
+        if (sub) await ingestSub(cfg, sub, Date.now() + 1);
+        done = 'back';
+      } else if (f.cancelAt || f.pauseAt) {
+        const sub = await api(cfg, 'PATCH', '/subscriptions/' + s.id, { scheduled_change: null });
+        if (sub) await ingestSub(cfg, sub, Date.now() + 1);
+        done = done || (f.cancelAt ? 'kept' : 'unpaused');
+      }
+    }
+  });
+  if (!done) refuse('nothing_to_resume', 'Your membership is not set to end or pause.');
+  /* a pause ended: Paddle's payment arrives as transaction.completed, and refresh fetches it if it is late */
   await settle(cfg, uid);
-  return { ok: true };
+  return { ok: true, done };
+}
+
+/* Pause instead of cancel (Club idea 2 of 20 December 2026): a member whose subscription renews by itself (or is set to
+   end) asks Paddle to pause it from the end of the paid month for one or two months, after which Paddle bills again and
+   the membership carries on. Nothing is charged meanwhile; the months already counted, the seals and the picks stay. A
+   cancellation set for the same day is taken back first, and put back if Paddle refuses the pause. */
+export const PAUSE_MONTHS = [1, 2];
+async function pause(cfg, uid, d) {
+  const months = PAUSE_MONTHS.includes(d.months) ? d.months : 0;
+  if (!months) throw new HttpsError('invalid-argument', 'Choose a pause of one or two months.');
+  await pace(uid, 's', 2000);
+  const db = getFirestore(), now = clock(cfg);
+  const s = (await db.collection('shopSubs').where('uid', '==', uid).get()).docs
+    .filter(x => ['active', 'past_due'].includes(x.get('status') || 'active') && !x.get('dup') && !x.get('closed'))
+    .sort((a, b) => (Number(b.get('next')) || Number(b.get('cancelAt')) || 0) - (Number(a.get('next')) || Number(a.get('cancelAt')) || 0))[0];
+  if (!s) refuse('nothing_to_pause', 'You have no paid membership to pause.');
+  if (s.get('status') === 'past_due') refuse('vip_past_due', 'Your last membership payment did not go through. Update the payment method under Manage subscription first.');
+  if (s.get('pauseAt')) refuse('pause_set', 'Your membership is already set to pause.');
+  const per = s.get('period'), end = per && per.e > now ? per.e : Number(s.get('next')) || Number(s.get('cancelAt')) || 0;
+  if (!(end > now)) refuse('pause_wait', 'Paddle has not said yet when your paid month ends. Try again in a minute.');
+  const back = addMonths(end, months), cancelled = Number(s.get('cancelAt')) > now;
+  try {
+    if (cancelled) { const u = await api(cfg, 'PATCH', '/subscriptions/' + s.id, { scheduled_change: null }); if (u) await ingestSub(cfg, u, Date.now()); }
+    const sub = await api(cfg, 'POST', '/subscriptions/' + s.id + '/pause', { effective_from: 'next_billing_period', resume_at: new Date(back).toISOString() });
+    if (sub) await ingestSub(cfg, sub, Date.now() + 1);
+  } catch (e) {
+    if (cancelled) await api(cfg, 'POST', '/subscriptions/' + s.id + '/cancel', { effective_from: 'next_billing_period' }).then(u => u && ingestSub(cfg, u, Date.now() + 2)).catch(x => console.error('paddle re-cancel', x.message));
+    if (!e.paddle) throw e;
+    console.error('paddle pause', e.message);
+    refuse('shop_unavailable', 'The payment service did not set the pause, so nothing changed. Try again in a minute.');
+  }
+  await s.ref.set({ pauseAsked: now, pauseMonths: months }, { merge: true });
+  const e = await settle(cfg, uid);
+  return { ok: true, pauseAt: end, resumeAt: back, vip: e.vip };
 }
 
 async function pick(cfg, uid, d) {
@@ -559,6 +630,7 @@ async function pick(cfg, uid, d) {
     if (Object.values(picks).includes(key)) refuse('held', 'You already hold that one. Choose another.');
     picks[per.s] = key;
     tx.update(ref, { picks, at: now });
+    perkTx(tx, uid, 'pick', now);
     /* merged: the seal's figures (cl) stay as they are */
     tx.set(fin, { c: [...new Set([...(f.get('c') || []), key])], reg: s.get('reg') || '' }, { merge: true });
     return { ok: true, key, period: per };
@@ -581,6 +653,7 @@ async function seal(cfg, uid, d) {
   }
   await ref.set({ seal: auto ? FieldValue.delete() : id }, { merge: true });
   await settle(cfg, uid);
+  await perkUse(uid, 'seal').catch(() => {});
   return { ok: true, seal: auto ? 'auto' : id };
 }
 
@@ -591,6 +664,7 @@ async function adbox(cfg, uid, d) {
   await pace(uid, 's', 2000);
   await getFirestore().doc('shop/' + uid).set({ adbox: d.on }, { merge: true });
   const e = await settle(cfg, uid);
+  if (d.on) await perkUse(uid, 'adbox').catch(() => {});
   return { ok: true, adbox: d.on, until: e.vip ? e.vip.until : 0 };
 }
 
@@ -695,6 +769,7 @@ export async function forgetShop(uid) {
   if ((await db.collection('shopSubs').where('uid', '==', uid).get()).docs.some(s => s.get('status') !== 'canceled' && !s.get('closed')))
     { const cfg = await settings(false); if (cfg.on) await closing(cfg, uid); }
   await Promise.all(['shop/', 'finery/', 'presets/', 'shopComp/', 'shopPrize/', 'shopFGift/', 'shopGrant/', 'shopSeen/'].map(c => db.doc(c + uid).delete()));
+  await db.doc('shopPerkUse/' + uid).delete();
   await db.recursiveDelete(db.doc('chron/' + uid));
 }
 
@@ -782,7 +857,7 @@ export async function founderDays(mode, by, max = 25) {
       fd: p.exists ? Number(p.get('fd')) || 0 : 0, retro: !!(p.exists && p.get('fdr')), used: !!(fdu && fdu.st === 'ok'), member: !!(vip && vip.until > now),
       renews: !!(vip && vip.renews > 0), bank: !!(vip && vip.fd && vip.fd.bank),
       /* paid for the Club after the thirty days ended: a founder the month won over */
-      converted: !!(vip && vip.fd && vip.fd.e && vip.fd.e < now && (vip.plan === 'month' || vip.plan === 'year') && vip.until > vip.fd.e), run: r.exists ? { at: Number(r.get('at')) || 0, ok: r.get('ok') === true, err: String(r.get('err') || '') } : null };
+      converted: !!(vip && vip.fd && vip.fd.e && vip.fd.e < now && (vip.plan === 'month' || vip.plan === 'quarter' || vip.plan === 'year') && vip.until > vip.fd.e), run: r.exists ? { at: Number(r.get('at')) || 0, ok: r.get('ok') === true, err: String(r.get('err') || '') } : null };
   });
   const sum = { founders: rows.filter(r => r.owns).length, granted: rows.filter(r => r.fd).length, banked: rows.filter(r => r.fd && r.bank).length, used: rows.filter(r => r.used).length,
     pending: rows.filter(r => r.owns && !r.fd).length, wouldBank: rows.filter(r => r.owns && !r.fd && r.renews).length, failed: rows.filter(r => !r.fd && r.run && !r.run.ok).length,
@@ -811,7 +886,7 @@ async function founderUse(cfg, uid) {
   const sub = subs.sort((a, b) => (Number(b.get('next')) || 0) - (Number(a.get('next')) || 0))[0], next = sub ? Number(sub.get('next')) || 0 : 0;
   if (!sub) refuse('fd_nosub', 'Your membership does not renew by itself, so your thirty days begin when it ends. There is nothing to move.');
   if (!(next > now)) refuse('fd_next', 'Paddle has not said yet when your next payment is due. Try again in a minute.');
-  const to = next + FOUNDER_DAYS * DAY;
+  const days = Math.max(1, Math.min(FOUNDER_DAYS, Number(fd.bank) || FOUNDER_DAYS)), to = next + days * DAY;
   await db.runTransaction(async tx => {
     const p = await tx.get(ref);
     if (!p.exists || !p.get('fd')) refuse('fd_none', 'You have no banked days at the Chancery to use.');
@@ -831,7 +906,7 @@ async function founderUse(cfg, uid) {
   /* until Paddle's own word arrives (subscription.updated) */
   await db.doc('shopSubs/' + sub.id).set({ next: to }, { merge: true });
   const e = await settle(cfg, uid);
-  return { ok: true, vip: e.vip, from: next, to };
+  return { ok: true, vip: e.vip, from: next, to, days };
 }
 
 /* The first-month present is recorded before settlement, so a failed response is safe to retry. */
@@ -850,6 +925,61 @@ async function anniversaryClub(uid) {
   });
   const e = await settle(cfg, uid);
   return { ok: true, at, vip: e.vip };
+}
+
+/* ───────── which Club perks members use (Club idea 17 of 20 December 2026) ─────────
+   A member's game says once a day which perk it used (step perk, PERKS); the server counts the picks, seals, boxed
+   advertisements and Chancery Cases itself. shopPerkUse/{uid} {perk: when last used}: one document per member, deleted
+   with the account, from which the admin portal's Shop statistics counts the members who used each perk in the last 30
+   days; shopPerks/{day} {d, perk: n}: how many members used each perk that day. Only members are counted. */
+const dayOf = t => new Date(t).toISOString().slice(0, 10);
+function perkTx(tx, uid, k, now, had) {
+  const db = getFirestore(), day = dayOf(now);
+  if (had && dayOf(had) === day) return;
+  tx.set(db.doc('shopPerkUse/' + uid), { [k]: now }, { merge: true });
+  tx.set(db.doc('shopPerks/' + day), { d: day, [k]: FieldValue.increment(1) }, { merge: true });
+}
+async function perkUse(uid, k, now = Date.now()) {
+  const db = getFirestore();
+  await db.runTransaction(async tx => {
+    const s = await tx.get(db.doc('shopPerkUse/' + uid)), had = s.exists ? Number(s.get(k)) || 0 : 0;
+    if (had && dayOf(had) === dayOf(now)) return;
+    perkTx(tx, uid, k, now);
+  });
+}
+async function perk(cfg, uid, d) {
+  const k = PERKS.includes(d.k) && !['pick', 'seal', 'adbox', 'case'].includes(d.k) ? d.k : '';
+  if (!k) throw new HttpsError('invalid-argument', 'Unknown perk.');
+  const db = getFirestore(), now = clock(cfg), vip = (await db.doc('shop/' + uid).get()).get('vip');
+  /* a preview of the Club (idea 15) is counted for anyone; the perks only for members */
+  if (k !== 'preview' && !(vip && vip.until > now)) return { ok: true };
+  await perkUse(uid, k, now);
+  return { ok: true };
+}
+
+/* ───────── Chancery Cases (Club idea 7): one answer per chapter, in order, while a member ───────── */
+async function chanceryCase(cfg, uid, d) {
+  const c = CASES.find(x => x.m === d.m), ch = d.ch, o = d.o;
+  if (!c || !Number.isInteger(ch) || ch < 0 || ch >= c.ch || ![0, 1, 2].includes(o)) throw new HttpsError('invalid-argument', 'Unknown chapter or answer.');
+  const now = clock(cfg);
+  if (now < caseOpens(c, ch)) refuse('not_yet', `That chapter opens on ${new Date(caseOpens(c, ch)).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })}.`);
+  if (now >= caseCloses(c)) refuse('case_closed', 'That case is closed.');
+  await pace(uid, 's', 1500);
+  const db = getFirestore(), ref = db.doc('shop/' + uid);
+  const r = await db.runTransaction(async tx => {
+    const [s, use] = await tx.getAll(ref, db.doc('shopPerkUse/' + uid)), vip = s.get('vip');
+    if (!(vip && vip.until > now)) refuse('vip_required', 'Chancery Cases are for members of The Chancery Club.');
+    const cases = { ...(s.get('cases') || {}) }, a = caseAnswers(c, cases[c.m]);
+    if (a.length > ch) refuse('answered', 'You have already decided that chapter.');
+    if (a.length < ch) refuse('in_order', 'Decide the chapters in order: an earlier one is waiting.');
+    a.push(o); cases[c.m] = a;
+    tx.update(ref, { cases, at: now });
+    perkTx(tx, uid, 'case', now, use.exists ? Number(use.get('case')) || 0 : 0);
+    return { cases, done: caseDone(c, a) };
+  });
+  /* the month decided in full: its epithet joins the finery others see */
+  if (r.done) await settle(cfg, uid);
+  return { ok: true, m: c.m, ch, o, done: r.done, answers: r.cases[c.m] };
 }
 
 export async function shopStep(uid, d) {
@@ -872,11 +1002,14 @@ export async function shopStep(uid, d) {
   const cfg = await settings(d.step !== 'closing');
   if (!cfg.on) return { ok: true };
   if (d.step === 'seen') return seen(uid, d);
+  if (d.step === 'perk') return perk(cfg, uid, d);
   const who = await identity(uid);
   if (d.step === 'checkout') return Array.isArray(d.products) ? basket(cfg, who, d) : checkout(cfg, who, d);
   if (d.step === 'refresh') return refresh(cfg, uid);
   if (d.step === 'portal') return portal(cfg, uid);
   if (d.step === 'resume') return resume(cfg, uid);
+  if (d.step === 'pause') return pause(cfg, uid, d);
+  if (d.step === 'case') return chanceryCase(cfg, uid, d);
   if (d.step === 'pick') return pick(cfg, uid, d);
   if (d.step === 'seal') return seal(cfg, uid, d);
   if (d.step === 'adbox') return adbox(cfg, uid, d);

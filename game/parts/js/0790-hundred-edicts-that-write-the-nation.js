@@ -538,7 +538,7 @@ const PST_LOOKS={
 };
 /* a look sold in the Shop: anyone may try it in the dialog, and saving it needs the piece; offered while held or on
    sale. A Club look: saved while a member, offered to members and while the Club is on sale */
-function pstClubSold(){try{return shopSells('vip')||shopSells('vipyear');}catch(e){return false;}}
+function pstClubSold(){try{return shopSells('vip')||shopSells('vipyear')||shopSells('vipq');}catch(e){return false;}}
 function pstMember(){try{return shopMember();}catch(e){return false;}}
 function pstLocked(k){const L=PST_LOOKS[k];if(!L)return false;if(L.club)return !pstMember();if(!L.lock)return false;try{return !(S.nation&&czHolds(S.nation,L.lock,S.nation.cz));}catch(e){return true;}}
 function pstOffered(k){const L=PST_LOOKS[k];return !!L&&(L.club?pstMember()||pstClubSold():!L.lock||!pstLocked(k)||shopSells('cartopack'));}
