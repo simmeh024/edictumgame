@@ -888,6 +888,14 @@
   "group": 1
  },
  {
+  "suite": "certamen-shop-pieces",
+  "name": "Certamen draws an entry's Shop pieces: those the shop vouches for, and no others",
+  "script": "test:certamen-shop-pieces",
+  "functions": false,
+  "fx": false,
+  "group": 1
+ },
+ {
   "suite": "script-studio",
   "name": "The Script Studio, a nation's own letters on its page, papers and letters",
   "script": "test:script-studio",

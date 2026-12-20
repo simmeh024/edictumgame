@@ -117,6 +117,7 @@ function ctSnapLocal(cat,n,opt){
     else if(k==='pp'){const p={};for(const f of ['c','g','s','ds','hs','cr'])if(v[f]!==undefined)p[f]=v[f];o.pp=p;}
     else o[k]=v;}
   if(opt!==undefined&&opt!==null&&opt!=='')o._o=opt;
+  if(o.cz&&typeof ctShLocal==='function')o._sh=ctShLocal(o.cz);   /* the Shop pieces, as the server will vouch for them */
   return JSON.stringify(o);
 }
 /* the gallery's copy, as the server masks it (certamen-core.js ctMask), for the preview of what voters see */
@@ -129,7 +130,8 @@ function ctMaskLocal(text){
   return JSON.stringify(o);
 }
 const ctStable=v=>{if(Array.isArray(v))return '['+v.map(ctStable).join(',')+']';if(v&&typeof v==='object')return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+ctStable(v[k])).join(',')+'}';return JSON.stringify(v);};
-const ctSame=(a,b)=>{try{return ctStable(JSON.parse(a))===ctStable(JSON.parse(b));}catch(e){return a===b;}};
+/* the same design: the Shop pieces vouched for (_sh) are the server's word on what is held, not part of the design */
+const ctSame=(a,b)=>{try{const x=JSON.parse(a),y=JSON.parse(b);for(const o of [x,y])if(o&&typeof o==='object')delete o._sh;return ctStable(x)===ctStable(y);}catch(e){return a===b;}};
 
 const CT={st:null,at:0,skew:0,busy:'',loading:false,ver:0,err:'',tab:'now',sum:{},off:[],watch:'',plan:null,gal:null,ballot:null,saved:null,saving:false,again:false,
   art:new Map(),hall:{},rep:null,repWhy:'',repNote:'',reported:{},opt:{},room:'',big:null,asked:{},past:{},pastAt:0};
@@ -233,12 +235,29 @@ const CT_LAUREL='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.5c-3
 function ctLaurel(L,sm){const tip=`Laureate of Certamen, Edition ${ctRoman(L.e)}${L.c&&CT_CAT[L.c]?' ('+CT_CAT[L.c].l+')':''}`;return `<span class="ct-lau${sm?' sm':''}" title="${esc(tip)}">${CT_LAUREL}<span class="${sm?'founder-sr':'ct-lau-l'}">${esc(sm?tip:'Laureate')}</span></span>`;}
 shopBadge=(f=>function(n,sm){const b=f.apply(this,arguments);try{const L=ctLaureates();if(L&&L.u.size&&n&&typeof n==='object'&&!n.npc&&L.u.has(shopMine(n)?myId():flIdOf(n)))return b+ctLaurel(L,sm);}catch(e){}return b;})(shopBadge);
 
+/* an entry's Shop pieces. The stand-in nation is nobody's on this page, so 0650's check (another player's Shop pieces
+   only from the region's finery list) dropped every one of them, the dragons on a coat of arms among them (20 Dec 2026).
+   The server writes into each copy the Shop pieces it found in the player's finery (_sh, certamen-core.js ctSnap): an
+   entry shows those and no others. A copy taken before then has no _sh and shows the Shop pieces its record listed
+   (cz.u). The preview of the player's own design vouches with the player's own shop (ctShLocal), as the server will. */
+const CT_SH=new WeakMap();
+function ctShLocal(c){
+  const u=c&&typeof c==='object'&&Array.isArray(c.u)?c.u:[];let held;
+  try{held=new Set(S.nation?shopHeld(S.nation):[]);}catch(e){return [];}
+  return [...new Set(u.filter(id=>typeof id==='string'&&held.has(id)))].sort();
+}
+czHolds=(f=>function(n,id,raw){
+  const sh=n&&typeof n==='object'?CT_SH.get(n):undefined;
+  if(sh!==undefined){const u=czU(id);if(u&&SHOP_IDS[u.src])return sh?sh.has(id):!!(n.cz&&Array.isArray(n.cz.u)&&n.cz.u.includes(id));}
+  return f.apply(this,arguments);
+})(czHolds);
 /* ── drawing an entry ── from its copy, as a stand-in nation (the copy holds the parts that draw it), with the same
    functions that draw the nation's own design. Drawn once per entry and kept (CT.art), since the page redraws often. */
 function ctStub(d){
   try{const o=typeof d==='string'?JSON.parse(d):d;if(!o||typeof o!=='object')return null;const n=Object.assign({},o);
     if(Number.isInteger(n._nc))n.cities=Array.from({length:Math.min(400,n._nc)},()=>({}));
-    if(n._moon)n.sp={moon:{}};if(typeof n.name!=='string')n.name=CT_ANON.name;return n;}catch(e){return null;}
+    if(n._moon)n.sp={moon:{}};if(typeof n.name!=='string')n.name=CT_ANON.name;
+    CT_SH.set(n,Array.isArray(o._sh)?new Set(o._sh.filter(x=>typeof x==='string')):null);return n;}catch(e){return null;}
 }
 function ctArtOf(cat,d,e,key,big){
   const k=key+(big?':b':'');if(CT.art.has(k))return CT.art.get(k);
@@ -640,5 +659,5 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='cta-ed'){CTA.e=+t.value||0;CTA.d=null;CTA.msg='';ctaLoad();}});
 document.addEventListener('input',e=>{const t=e.target;if(t&&(t.id==='cta-why'||t.id==='cta-cx'))CTA.why=String(t.value||'');});
 
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ct=()=>({CT,CT_RULES,CT_KEYS,CT_CAT,CTA,ctEd,ctTimes,ctClock,ctPhaseOf,ctRoman,ctWhere,ctSnapLocal,ctMaskLocal,ctSame,ctStub,ctDraw,ctArtOf,ctLoad,ctView,ctTodo,ctLaureates,ctClaims,ctaLoad,commit,render,clone,stockNow,go});}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ct=()=>({CT,CT_RULES,CT_KEYS,CT_CAT,CTA,ctEd,ctTimes,ctClock,ctPhaseOf,ctRoman,ctWhere,ctSnapLocal,ctMaskLocal,ctSame,ctStub,ctDraw,ctArtOf,ctShLocal,cz:n=>cz(n),czHolds:(n,id,raw)=>czHolds(n,id,raw),ctLoad,ctView,ctTodo,ctLaureates,ctClaims,ctaLoad,commit,render,clone,stockNow,go});}catch(e){}
 
