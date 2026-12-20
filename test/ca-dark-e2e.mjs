@@ -47,7 +47,7 @@ const R = await reg(P);
    (functions/ca-bases.js, #797) and raise it a level (#798), and its three for divisions (functions/ca-divisions.js,
    #800), which this page never sends in a real region; the bases' one field (the price set aside) and Doctrina's five
    fields (#960), which its record never gains here */
-check('the page has the registry: 14 parts, the resolver’s, the bases’, their buildings’ and the divisions’ ops, the bases’ field and Doctrina’s five', R.parts.length === 14 && R.ops.join() === 'caResolve,caBase,caBaseUp,caBld,caDivNew,caDivMove,caDivDisband' && R.fields.join() === 'cbe,gv,ih,inm,dc,dct', JSON.stringify(R));
+check('the page has the registry: 14 parts, the resolver’s, the bases’, their buildings’, the divisions’ and readiness’s ops, the bases’ field and Doctrina’s five', R.parts.length === 14 && R.ops.join() === 'caResolve,caBase,caBaseUp,caBld,caDivNew,caDivMove,caDivDisband,caReadyUp' && R.fields.join() === 'cbe,gv,ih,inm,dc,dct', JSON.stringify(R));
 
 /* ── 1. every part, every region, with no switch document ── */
 const grid = await P.evaluate(regs => { const C = window.EDICTUM_PROBE.ca, K = Object.keys(C.CA_PARTS);
@@ -104,8 +104,8 @@ const bldRead = p => p.evaluate(() => { const Z = window.EdictumLazy || {}; retu
 const bld0 = await bldRead(P);
 check('nor drew a base building, or fetched their pages', !bld0.sec && !bld0.files && !bld0.mods, JSON.stringify(bld0));
 /* divisions (#800; game/parts/js/2026-12-19-ca-divisions.js): a real region follows neither the army record nor the
-   ledger, draws no section and fetches neither of its lazy pages */
-const divsRead = p => p.evaluate(() => { const D = window.EDICTUM_PROBE.caDivs.CDV, Z = window.EdictumLazy || {}; return { reads: D.reads, on: D.off.length, army: D.army, head: D.head, sec: !!document.getElementById('cdv-sec') || !!document.querySelector('section[aria-label="Divisions"]'), files: [...document.scripts].filter(s => /\/lazy-cadiv/.test(s.src)).length, mods: !!(Z.cadivs || Z.cadivcore) }; });
+   ledger, draws no section and fetches none of its lazy pages (readiness's careadycore too, #802) */
+const divsRead = p => p.evaluate(() => { const D = window.EDICTUM_PROBE.caDivs.CDV, Z = window.EdictumLazy || {}; return { reads: D.reads, on: D.off.length, army: D.army, head: D.head, sec: !!document.getElementById('cdv-sec') || !!document.querySelector('section[aria-label="Divisions"]'), files: [...document.scripts].filter(s => /\/lazy-ca(div|ready)/.test(s.src)).length, mods: !!(Z.cadivs || Z.cadivcore || Z.careadycore) }; });
 const div0 = await divsRead(P);
 check('nor followed or drew a division', div0.reads === 0 && div0.on === 0 && div0.army === null && div0.head === null && !div0.sec && !div0.files && !div0.mods, JSON.stringify(div0));
 /* the battle formula (#788; game/parts/js/2026-12-13-ca-battle.js): a real region never fetches it */

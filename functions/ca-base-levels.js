@@ -24,6 +24,7 @@ import { forcesSet, publicSet, publicRef, TITLE_CFG } from './ca-forces.js';
 import { popOf } from './people-rules.js';
 import { gsTier } from './war-rules.js';
 import { bldPays } from './ca-bld-core.js';
+import { rdPays } from './ca-ready-core.js';
 
 /* the levels' names, by lv (1 to 5); the game's CAB_LV is the same (test/ca-base-levels.test.mjs) */
 export const BASE_LEVELS = Object.freeze(['', 'Outpost', 'Camp', 'Fort', 'Garrison', 'Command Base']);
@@ -77,13 +78,14 @@ export function basesAllowed(vals, n, now) {
   const by = need.filter(p => seen >= p).length;
   return { may: by + gs, pop, gs, next: need.find(p => seen < p) || 0 };
 }
-/* every payment a base took: its founding's, each upgrade's and its buildings' (#799; a payment pays once) */
+/* every payment a base took: its founding's, each upgrade's, its buildings' (#799) and the readiness raises of its
+   divisions (rdp, #802; a payment pays once) */
 export function basePays(b) {
   const out = [];
   if (b && typeof b.pay === 'string') out.push(b.pay);
   if (b && b.up && typeof b.up.pay === 'string') out.push(b.up.pay);
   for (const u of b && Array.isArray(b.ups) ? b.ups : []) if (u && typeof u.pay === 'string') out.push(u.pay);
-  return out.concat(bldPays(b));
+  return out.concat(bldPays(b), rdPays(b));
 }
 /* a base's public face from its private document: where it is, its level and its name (functions/ca-forces.js baseOf
    keeps to these) */

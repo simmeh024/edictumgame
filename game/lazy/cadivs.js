@@ -8,8 +8,10 @@
    G is what the game lends this file (LZ_API.cadivs, game/parts/js/2026-12-19-ca-divisions.js). */
 (window.EdictumLazy || (window.EdictumLazy = {})).cadivs = function (G) {
   'use strict';
-  const { S, CDV, CAB_LV, esc, render, toast, caCfg, cabMine, cabActs, lzMod } = G;
+  const { S, CDV, CAB, CAB_LV, esc, render, toast, caCfg, cabMine, cabActs, cabPaid, cabLack, cabCost, fmtWait, pol, maxReady, READY_BASE, RESERVE_READY, rsFxN, regMs, lzMod } = G;
   const K = () => lzMod('cadivcore');
+  /* the readiness rules (#802; game/lazy/careadycore.js, written from functions/ca-ready-core.js) */
+  const R = () => lzMod('careadycore');
   /* the ledger's counters, and how each moves a count (functions/ca-ledger.js LEDGER_COUNTERS) */
   const COUNTERS = { b: 1, y: 1, g: 1, ri: 1, l: -1, s: -1, a: -1, d: -1, ro: -1 };
   const has = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
@@ -46,6 +48,63 @@
   const marks = sl => { const k = Object.keys(sl.u).map(Number).sort((a, b) => a - b); return k.length ? (k.length === 1 ? 'Mk ' + k[0] : `Mk ${k[0]}–${k[k.length - 1]}`) : ''; };
   const band = x => { const C = K(), i = Math.min(C.EXP_BANDS.length - 1, Math.floor(fin(x) ? x + 1e-9 : 0)); return `${C.EXP_BANDS[i]} (${C.EXP_RANKS[i]})`; };
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const andList = l => (l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0] || '');
+
+  /* ── readiness (#802; docs/ca-readiness.md) ── */
+  /* the config's numbers the readiness rules read (part ca1), as the server's cfg.vals */
+  const rdVals = () => Object.fromEntries(R().RD_KEYS.map(k => [k, caCfg(k)]));
+  /* what the nation gives every division, as the server reads it from the saved record (functions/ca-ready.js
+     rdModsOf): the Army Reserve and Rapid Mobilisation, research that brings readiness back sooner, and the "+3 bonus"
+     (any readiness today's pool holds beyond its base and the Army Reserve) */
+  function rdModsNow() {
+    const n = S.nation || {}, p = pol(n), base = READY_BASE + (p.reservists ? RESERVE_READY : 0);
+    let extra = false, cut = 0;
+    try { extra = maxReady(n) > base; } catch (e) { extra = false; }
+    try { cut = (rsFxN(n) || {}).rcut || 0; } catch (e) { cut = 0; }
+    return R().rdMods({ reserve: !!p.reservists, rapid: !!p.rapidMobilisation, extra, cut });
+  }
+  const baseOf = d => cabMine().find(b => b.id === d.b) || null;
+  /* a division's readiness: its grade, its points and the next one's time, and the next grade's button with its price,
+     what it holds and how fast, or why it cannot be raised yet */
+  function rdHTML(d) {
+    const Q = R();
+    if (!Q) return '';
+    const V = rdVals(), all = cabMine(), base = baseOf(d), m = rdModsNow(), now = Date.now();
+    const v = Q.rdView(V, d, m, Q.rdFast(V, base), ms => regMs(ms), now);
+    if (v.max === null) return '';
+    let h = `<p class="cdv-rd"><b>Readiness</b> <span class="chip">Grade ${Q.RD_ROMAN[v.gr]}</span> ${v.p} of ${esc(plural(v.max, 'point', 'points'))}`
+      + ` <span class="hint">${v.next ? `· the next in ${esc(fmtWait(v.next - now))}` : '· full'}</span></p>`;
+    if (!cabActs() || v.gr >= Q.RD_TOP) return h;
+    const to = v.gr + 1, why = Q.rdWhy(V, d, base, all), price = Q.rdPrice(V, to);
+    if (why === 'ca_rd_cfg' || !price) return h;
+    const miss = why ? [] : cabLack(price, now), st = Q.rdStep(V, to, m, Q.rdFast(V, base));
+    return h + `<p class="cdv-rd-up"><button type="button" class="btn small" data-cdv="rd-up" data-id="${esc(d.id)}"${why || miss.length || CDV.busy || CAB.busy ? ' disabled' : ''}>Raise to grade ${Q.RD_ROMAN[to]}</button>`
+      + ` <span class="hint">${esc(cabCost(price))}; ${esc(plural(Q.rdMax(V, to, m), 'point', 'points'))}, one back every ${esc(fmtWait(regMs(st)))}</span>`
+      + (why ? ` <span class="hint">${esc(Q.RD_WHY[why])}</span>` : miss.length ? ` <span class="hint">You need ${esc(andList(miss))} more.</span>` : '') + `</p>`;
+  }
+  /* a raise: the price set aside and saved first (cabPaid, as a base's upgrade's), then the server raises it (op
+     caReadyUp) with the record's revision */
+  async function raise(id) {
+    const Q = R();
+    if (!Q || CDV.busy || CAB.busy || !cabActs() || !S.nation) return;
+    const say = msg => { CDV.msg = msg; render(); };
+    const L = layout(), d = L.divs[id];
+    if (!d) return say(Q.RD_WHY.ca_rd_none);
+    const V = rdVals(), all = cabMine(), why = Q.rdWhy(V, d, baseOf(d), all);
+    if (why) return say(Q.RD_WHY[why]);
+    const to = Q.rdOf(d).gr + 1, price = Q.rdPrice(V, to), miss = cabLack(price, Date.now());
+    if (miss.length) return say('You need ' + andList(miss) + ' more.');
+    const name = K().divName(d);
+    CDV.busy = true; CAB.busy = true; CDV.msg = ''; render();
+    const r = await cabPaid(price, op => op({ op: 'caReadyUp', rv: rv(), d: id }), say, `The ${name} could not be raised just now.`);
+    CDV.busy = false; CAB.busy = false;
+    if (!r || !r.ok || !r.rd) { if (r) CDV.msg = `The ${name} could not be raised just now.`; render(); return; }
+    const A = CDV.army || {}, div = { ...(A.div || {}) };
+    if (div[id]) div[id] = { ...div[id], rd: r.rd };
+    CDV.army = { ...A, div, rv: r.rv }; CDV.ui = {};
+    render();
+    toast(`The ${name} is at readiness grade ${r.grade} now.`);
+  }
 
   /* ── a battalion's line ── */
   function batHTML(sl, pos, cap) {
@@ -97,7 +156,7 @@
     return `<article class="cdv-div" data-id="${esc(d.id)}"><header class="cdv-hd"><b>${esc(C.divName(d))}</b> <span class="chip">${esc(C.DIV_TYPES[type])}</span> <span class="hint">${d.s.length} of ${slots} battalion slots</span> ${dis}</header>`
       + (d.s.length ? `<ul class="cdv-bats">${d.s.map((sl, i) => batHTML(sl, { d: d.id, i }, C.capOf(lim, sl.m))).join('')}</ul>` : '<p class="hint">No battalions yet: move some in from the reserve.</p>')
       + (tr.strong.length ? `<p class="cdv-tr"><b>Strong:</b> ${words(tr.strong)}</p>` : '') + (tr.weak.length ? `<p class="cdv-tr"><b>Weak:</b> ${words(tr.weak)}</p>` : '')
-      + `</article>`;
+      + rdHTML(d) + `</article>`;
   }
   /* the form for a new division: each reserve battalion with how many of it to take (at most a battalion's limit) */
   function formHTML(L, lim, b) {
@@ -163,6 +222,7 @@
     e.preventDefault();
     const C = K();
     if (a === 'cancel') { CDV.ui = {}; CDV.msg = ''; render(); return; }
+    if (a === 'rd-up') { raise(el.dataset.id || ''); return; }
     if (a === 'mv') { const p = pos(el); CDV.ui = CDV.ui.mv && same(CDV.ui.mv, p) ? {} : { mv: p }; CDV.msg = ''; render(); return; }
     if (a === 'form') { CDV.ui = { form: el.dataset.b, take: {} }; CDV.msg = ''; render(); return; }
     if (a === 'dis') { CDV.ui = { dis: el.dataset.id }; CDV.msg = ''; render(); return; }
@@ -188,5 +248,5 @@
     }
   }
 
-  return { section, on, counts, layout, limits, targets };
+  return { section, on, counts, layout, limits, targets, rdHTML, rdModsNow, raise };
 };
