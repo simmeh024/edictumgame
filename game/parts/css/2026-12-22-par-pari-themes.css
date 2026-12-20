@@ -57,7 +57,18 @@
 .prt-dl li,.prt-lau-l li{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;background:color-mix(in srgb,var(--prt-b) 30%,transparent)}
 .prt-dn{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;font-size:13px;line-height:1.25}
 .prt-dn span{color:var(--ink-2);font-size:12px}
-.prt-dk{font-size:11px;color:var(--ink-3);white-space:nowrap}
+.prt-dk{font-size:11px;color:var(--ink-3);white-space:nowrap;flex:none}
+/* the defence list: wider rows than the laurels', and the Choose button never squeezed */
+.prt-dl{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.prt-dl li .btn{flex:none;white-space:nowrap}
+/* on a phone the state goes under the theme's name, so the name and its cards keep the width */
+@media (max-width:560px){
+  .prt-dl li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:8px;row-gap:2px}
+  .prt-dl li .prt-dot{grid-row:1/span 2;margin-right:0}
+  .prt-dl li .prt-dn{grid-column:2;grid-row:1}
+  .prt-dl li .prt-dk{grid-column:2;grid-row:2}
+  .prt-dl li .btn{grid-column:3;grid-row:1/span 2;align-self:center}
+}
 /* the match list, the boards' theme chips */
 .prt-mth{display:inline-flex;align-items:center;gap:4px;margin-left:4px;padding:0 7px 0 2px;border-radius:999px;background:color-mix(in srgb,var(--prt-b) 70%,transparent);color:var(--prt-a);font-size:11.5px;white-space:nowrap}
 .prt-mth .prt-ic{width:16px;height:16px;padding:2px;border-radius:50%;background:var(--prt-a);color:var(--prt-b)}
