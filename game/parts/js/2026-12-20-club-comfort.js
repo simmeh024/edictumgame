@@ -81,7 +81,8 @@ function ccdPinStrip(peer,all){
 }
 function ccdPin(t){
   const peer=S.msgPeer;if(!peer||!Number.isSafeInteger(t))return;
-  if(ccdPins(peer).includes(t)){dmSet(x=>{const m=x.pl||{};m[peer]=(m[peer]||[]).filter(v=>v!==t);x.pl=m;});return;}
+  /* the last pin gone: the Pinned letters filter would show nothing, so it lets go too */
+  if(ccdPins(peer).includes(t)){if(ccdPinCount()<=1)S.dmP=false;dmSet(x=>{const m=x.pl||{};m[peer]=(m[peer]||[]).filter(v=>v!==t);x.pl=m;});return;}
   if(!shopMember()){toast('Pinning letters is part of the Chancery Club.');return;}
   if(ccdPins(peer).length>=CCD_PIN_PEER){toast(`Up to ${CCD_PIN_PEER} letters can be pinned in a conversation. Unpin one first.`);return;}
   if(ccdPinCount()>=CCD_PIN_ALL){toast(`Up to ${CCD_PIN_ALL} pinned letters in all. Unpin one first.`);return;}

@@ -427,7 +427,7 @@ if (await until(() => A.evaluate(() => !!document.querySelector('[data-act="cr4-
   check('and used: the names of this letter filled in', (await A.inputValue('#dm-text')) === `Dear ${peer.name}, the people of ${peer.me} send their greetings.`, await A.inputValue('#dm-text'));
   await click(A, '#dm-form button[type="submit"]');
   check('a letter of one’s own can be pinned', !!(await until(() => A.evaluate(() => !!document.querySelector('.bub.mine [data-act="ccd-pin"]')), 6000)));
-  await click(A, '.bub.mine [data-act="ccd-pin"]');
+  await A.hover('.bub.mine');await click(A, '.bub.mine [data-act="ccd-pin"]'); /* a letter's tools show on hover, as Reply's do */
   check('pinned: marked, and listed above the conversation', !!(await until(() => A.evaluate(() => !!document.querySelector('.bub.mine.ccd-pinned') && /Pinned in this conversation/.test(document.querySelector('.ccd-pins')?.textContent || '')), 6000)));
   await click(A, '[data-act="ccd-lbe"]');await A.fill('#ccd-lb-new', 'Grain');await click(A, '#ccd-lb-add button[type="submit"]');
   check('a label of one’s own beside the five', !!(await until(() => A.evaluate(() => !!document.querySelector('[data-act="dm-lfilter"][data-v="1"].dm-lc-0')), 6000)));
