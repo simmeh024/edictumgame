@@ -69,9 +69,9 @@ const each = f => Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k =
    (refused outside the Forbidden Reach while the part is off), and the fields it adds to a nation's record. Its page
    markers are data-ca="<part>" on its UI, in the game */
 /* the ops by part: ca1's resolver (functions/ca-resolver.js, #792), the founding and raising of a military base
-   (functions/ca-bases.js, #797, #798), its buildings (functions/ca-base-bld.js, #799) and the changes to divisions
-   (functions/ca-divisions.js, #800) */
-const OPS_OF = { ca1: ['caResolve', 'caBase', 'caBaseUp', 'caBld', 'caDivNew', 'caDivMove', 'caDivDisband'] };
+   (functions/ca-bases.js, #797, #798), its buildings (functions/ca-base-bld.js, #799), the changes to divisions
+   (functions/ca-divisions.js, #800) and their readiness grades (functions/ca-ready.js, #802) */
+const OPS_OF = { ca1: ['caResolve', 'caBase', 'caBaseUp', 'caBld', 'caDivNew', 'caDivMove', 'caDivDisband', 'caReadyUp'] };
 export const CA_OPS = each(k => OPS_OF[k] || []);
 /* the fields by part: the price set aside for a military base's founding (n.cbe, #797), and Doctrina Imperii's (#960,
    docs/doctrina-gate.md), all in the shared half of the record. R1, the identity layer: gv, the settled government; ih, the institutions' history; inm, the institution names the player built.

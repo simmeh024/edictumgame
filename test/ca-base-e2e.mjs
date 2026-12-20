@@ -19,6 +19,9 @@
 //   - a division formed from the base's reserve (#800; docs/ca-divisions.md): the tester tools build tier I units, which
 //     wait in the Camp's reserve on the Cities page; two of its battalions chosen, Form the division sends it, and the
 //     server writes the army record and seals the change in the ledger, in the Reach's database and nowhere else.
+//   - the division raised to readiness grade II (#802; docs/ca-readiness.md): its card shows grade I's points and what
+//     grade II costs; Raise to grade II sets the price aside and the server keeps the grade in the army record, the
+//     payment on the base, and seals the raise in the ledger (kind ready); grade III then waits for a Drill Ground.
 // That nothing of it shows in a real region while ca1 is off is the suite ca-dark's; the rules for each hex are
 // test/ca-bases.test.mjs's, the server's transaction test/ca-bases-store.test.mjs's.
 //   npm run test:ca-base
@@ -321,5 +324,26 @@ check('and sealed the change in its ledger, its counts as they were', !!head4 &&
 check('nothing of it in the real world’s', !(await realGet('caForces/' + frUid)) && !(await realGet('caLedger/' + frUid)));
 await O.locator(baseSel).scrollIntoViewIfNeeded();
 await O.screenshot({ path: OUT + '/ca-div-formed.png' });
+/* ── 10. the division raised to readiness grade II (#802; docs/ca-readiness.md): paid as a building is, the raise kept in
+   the army record and sealed in the ledger, the payment kept on its base ── */
+await grant();
+await goTo(O, 'cities');
+const divSel = `${baseSel} .cdv-div[data-id="${formed}"]`, rdBtn = `${divSel} [data-cdv="rd-up"]`;
+check('the division’s card shows its readiness: grade I, and what grade II costs and holds', await until(async () => { const t = await text(O, divSel); return /Readiness\s*Grade I\b/.test(t) && /of 3 points/.test(t) && /Raise to grade II/.test(t) && /100 timber, 70 iron, 20 goods; 4 points, one back every/.test(t); }, 15000), await text(O, divSel).catch(() => '') || await secOf());
+await until(async () => !!(await O.$(`${rdBtn}:not([disabled])`)), 15000);
+await O.click(rdBtn);
+const rdRaised = await until(async () => { const d = await divs(); const x = d.army && d.army.div && d.army.div[formed]; return x && x.rd && x.rd.gr === 2 && d.army.rv === 2 && !d.busy ? x.rd : null; }, 25000);
+check('raised: the page has it, the record’s revision one up', !!rdRaised, JSON.stringify(await divs()));
+check('the card says grade II, and offers III only with a Drill Ground', await until(async () => { const t = await text(O, divSel); return /Grade II\b/.test(t) && /of 4 points/.test(t) && /Grade III needs a Drill Ground at the division’s base/.test(t); }, 10000), await text(O, divSel));
+const rec10 = await frGet('caForces/' + frUid), dv10 = rec10 && rec10.fields.div.mapValue.fields[formed].mapValue.fields;
+check('the server kept it in the army record, its battalions as they were', !!dv10 && dv10.rd.mapValue.fields.gr.integerValue === '2' && slotsOf(dv10.s) === 'boltRifle:60,landship:40' && rec10.fields.rv.integerValue === '2', JSON.stringify(dv10 || null).slice(0, 400));
+const head5 = await frGet('caLedger/' + frUid), page5 = await frGet(`caLedger/${frUid}/p/0`);
+const last5 = page5 && page5.fields.e.arrayValue.values.at(-1).mapValue.fields;
+check('and sealed it in its ledger: kind ready, the division, grade 2', head5.fields.n.integerValue === '7' && last5.k.stringValue === 'ready' && last5.x.stringValue === formed && last5.v.integerValue === '2' && last5.o.stringValue === 'caReadyUp', JSON.stringify(last5 || null).slice(0, 300));
+const bas10 = await frGet(`caForces/${frUid}/bas/${base.id}`), rdp = bas10 && bas10.fields.rdp ? bas10.fields.rdp.arrayValue.values.map(v => v.stringValue) : [];
+check('paid with a payment of its own, kept on the base, set aside and let go', rdp.length === 1 && /^cb[A-Za-z0-9]{10}$/.test(rdp[0]) && rdp[0] !== bu2.pay.stringValue && await until(() => O.evaluate(() => G.S.nation.cbe === undefined), 10000), JSON.stringify(rdp));
+check('nothing of it in the real world’s', !(await realGet('caForces/' + frUid)) && !(await realGet(`caForces/${frUid}/bas/${base.id}`)));
+await O.locator(divSel).scrollIntoViewIfNeeded();
+await O.screenshot({ path: OUT + '/ca-div-ready.png' });
 
 await finish();
