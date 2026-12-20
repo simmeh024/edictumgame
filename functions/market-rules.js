@@ -4,13 +4,15 @@
    paid into the nation's own balance of it rather than its stockpile, and has no storage limit. */
 export const MARKET_RESOURCES = Object.freeze(['food', 'timber', 'iron', 'oil', 'goods', 'gold']);
 export const MARKET_LIFETIME = 7 * 24 * 60 * 60 * 1000;
-export const MARKET_MAX_AMOUNT = 300;
+/* No upper limit on an amount (19 December 2026; it was 300): an offer is bounded only by what the nation holds,
+   and a material delivery by the recipient's stockpile room. Safe integers keep the arithmetic exact. */
+const amountOk = n => Number.isSafeInteger(n) && n > 0;
 
 export function marketTerms(terms) {
   if (!terms || typeof terms !== 'object' || Array.isArray(terms)) return null;
   const { giveResource, giveAmount, wantResource, wantAmount } = terms;
   if (!MARKET_RESOURCES.includes(giveResource) || !MARKET_RESOURCES.includes(wantResource) || giveResource === wantResource) return null;
-  if (![giveAmount, wantAmount].every(n => Number.isInteger(n) && n > 0 && n <= MARKET_MAX_AMOUNT)) return null;
+  if (![giveAmount, wantAmount].every(amountOk)) return null;
   return { giveResource, giveAmount, wantResource, wantAmount };
 }
 
@@ -51,8 +53,7 @@ export function marketResolution(offer, reservation, now) {
   if (!reservation || typeof reservation.id !== 'string' || !reservation.id || !['maker', 'taker'].includes(reservation.role) ||
       typeof reservation.actor !== 'string' || !reservation.actor ||
       !MARKET_RESOURCES.includes(reservation.resource) ||
-      !Number.isInteger(reservation.amount) || reservation.amount < 1 ||
-      reservation.amount > MARKET_MAX_AMOUNT || !Number.isFinite(now)) return null;
+      !amountOk(reservation.amount) || !Number.isFinite(now)) return null;
   if (!offer || !marketTerms(offer)) return { action: 'wait' };
   const maker = reservation.role === 'maker';
   const expectedResource = maker ? offer.giveResource : offer.wantResource;
