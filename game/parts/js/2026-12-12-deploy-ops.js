@@ -1,3 +1,4 @@
+/*@lazy staff*/
 /* ───────── Deployment Operations (12 December 2026) ─────────
    The portal's control room for the release train, under Health: what is live, what is deploying, what waits, and
    whether all is well (docs/deploy-ops.md). Everything on it comes from deployOps/, which the watcher
@@ -49,3 +50,4 @@ shell=(f=>function(){if(S.view==='admin-deploy'&&portalOk('admin-deploy')){dopSt
   return f.apply(this,arguments);})(shell);
 /* what the page's file may use (game/lazy/deployops.js) */
 LZ_API.deployops=()=>({S,DOP,esc,rel,fmtDur,stN,stDay,stCols,admShell,admSkel,adminRequest,render,toast,dopRead,dopDet,dopAdmin,dopSee:()=>portalOk('admin-deploy')});
+/*@lazy-end*/

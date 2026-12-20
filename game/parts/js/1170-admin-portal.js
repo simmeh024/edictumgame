@@ -1,3 +1,4 @@
+/*@lazy staff*/
 /* ───────── the admin portal: Events › Colloquium (AMA) ─────────
    Create a session (the next numeral is the server's), prepare it, preview its proclamations and its notice, announce
    it for a time or open it now, extend or close it, archive it with a concluding statement; check every chat has each
@@ -14,6 +15,7 @@ async function ccaCall(d,ok){
   catch(e){CCA.err=e&&e.message?e.message:'That did not work. Try again in a moment.';return null;}
   finally{CCA.busy='';render();}
 }
+/*@lazy-view*/
 function ccaView(){
   ccListen();
   /* a moderator or an ambassador reads the sessions; preparing, announcing and answering are an admin's (18 Dec 2026) */
@@ -143,6 +145,7 @@ document.addEventListener('submit',e=>{if(!e.target||e.target.id!=='cca-f')retur
 /* the tests' window */
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.cc=()=>({go:v=>go(v),open:(n,q,r)=>ccOpenQ(n,q,r),chat:on=>rgcOpen(on),CC,CCA,ccPhase,ccSess,ccBriefOf,ccProcWords,ccProcHTML,ccNavState,ccBellPin,ccHash,ccSorted,ccHit,ccRemindAt,ccOrd,ccIn});}catch(e){}
 
+/*@lazy-end*/
 /* Nation market: reservations stay in the nation's saved record until the
    referee's terminal result has been applied in the same save as the credit. */
 /* The Post an offer form keeps what the player chose and typed in MK: the offer type, the amounts as typed (ga, wa) and

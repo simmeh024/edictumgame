@@ -217,6 +217,7 @@ function svSaidOpen(){
   return true;
 }
 
+/*@lazy staff*/
 /* ── Admin › Player survey (functions/survey.js, adminConsole op 'survey') ──
    The switch (open or paused), the share of eligible players drawn each day and how many extra questions each gets;
    the counts (invited, answered, put off, said no) and each question's answers, which can be narrowed by engagement,
@@ -271,6 +272,7 @@ function asvQ(d,q,rows){
   return `<section class="asv-q">${head}${body}</section>`;
 }
 function asvWord(r,x){const nm=r.x&&r.x.name||'A nation';return `<li><q>${esc(x)}</q> <span class="hint">${esc(nm)}${r.x&&r.x.reg?', '+esc(regName(r.x.reg)):''} · ${esc(rel(r.d))}</span> <button type="button" class="linkish small" data-act="admin-inspect" data-id="${esc(r.uid)}">Inspect</button></li>`;}
+/*@lazy-view*/
 function asvView(){
   const d=ASV.d;if(!d&&!ASV.busy&&!ASV.err)setTimeout(asvLoad,0);
   const head=`<p class="eyebrow">Admin portal</p><h1 class="display">Player survey</h1>
@@ -408,6 +410,7 @@ function svXlsx(d){
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.sv={SV,svCheck,svCalm,svTick,svOpen,svMayAsk,svSheets,svXlsx,svZip,svCrc,svCsv,svSaidOpen,ASV,asvLoad,asvAsked,
   charge:()=>czCharge('ballot','#d4a62a','#222',1),emblem:()=>czEmblemSVG('e-ballot',50,50,30,'#fff'),unlocked:()=>unlocksOf(S.nation).has('c-ballot')&&unlocksOf(S.nation).has('e-ballot')};}catch(e){}
 
+/*@lazy-end*/
 /* ───────── the National Research Programme (22 November 2026) ─────────
    A long programme for the middle and the end of the game, tying the rest of Edictum together (docs/research.md).
    - The unlock: after 60 enacted edicts (mcEdicts) the nation's scientists petition the government (the gold-bordered

@@ -1069,7 +1069,9 @@ const SYS_ISSUES=[
  {t:'“We have holidays enough, and work to do,” says factory owner Tobit Crickmay-Horák.',e:{happy:-1,nb:-2,inc:['goods',0.1,4]},fx:'{N} has declined the shared holiday, its offices stay open, and the pond still has a well-respected line down the middle'}]}
 ];
 for(const is of SYS_ISSUES){ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nr=true;
-  is.nbx=NB_RE.test(is.q+is.t)||is.o.some(o=>NB_RE.test(o.t+o.fx)||!!(o.e&&'nb' in o.e));if(!is.w)is.w=JVE.w;ISSUES_RANDOM.push(is);}
+  if(!is.w)is.w=JVE.w;ISSUES_RANDOM.push(is);}
+/* from the text: again once the edicts' text is in (0005-late-texts.js) */
+{const set=()=>{for(const is of SYS_ISSUES)is.nbx=NB_RE.test(is.q+is.t)||is.o.some(o=>NB_RE.test(o.t+o.fx)||!!(o.e&&'nb' in o.e));};set();if(typeof lteAfter==='function')lteAfter('main',set);}
 
 /* ── on the answer, before the vote: what it does beyond the figures ── */
 function jveSysWords(n,e){

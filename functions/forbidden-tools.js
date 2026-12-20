@@ -21,12 +21,17 @@ import { getAuth } from 'firebase-admin/auth';
 import { randomBytes } from 'node:crypto';
 import { defaultDb, frDb, isTestCaller } from './db.js';
 import { RS_TRACKS, RS_TIERS, RS_PER, rsIdx, rsPut, rsLevelMax } from './research-rules.js';
+import { BLUEPRINTS } from './ca-designs.js';
+import { ledgerAppend } from './ca-ledger.js';
 
 const FR_REGION = 'forbidden';
 /* the grants a test account's document keeps, newest last */
 export const FR_GRANT_KEEP = 40;
 /* the five materials of the stockpile (the game's RES), and the most of each, or of gold, one grant gives */
 export const FR_MAT = ['food', 'timber', 'iron', 'oil', 'goods'], FR_MAT_MAX = 100000, FR_GOLD_MAX = 1000;
+/* tier I units of Citadel Ares (#800): the blueprints' models (every nation holds them, functions/ca-designs.js), Mk 1,
+   and the most of each one grant gives */
+export const FR_UNIT_MODELS = Object.freeze(Object.keys(BLUEPRINTS)), FR_UNIT_MAX = 500;
 /* the research eras (the game's RS_ERAS): four tiers each, Foundations to Golden Age */
 export const FR_ERAS = 6, FR_ERA_TIERS = 4;
 
@@ -73,6 +78,25 @@ export const FR_TOOLS = Object.freeze({
   /* the nation dissolved and founded again at once from the same particulars, as Settings › Dissolve nation does in
      the Reach */
   reset: Object.freeze({ take: () => ({}), line: () => 'Reset the test nation' }),
+  /* tier I units (#800), built at once: the server seals them in the test nation's army ledger (functions/ca-ledger.js,
+     kind build, Mk 1), and they wait in its first base's reserve until it forms them into divisions (functions/
+     ca-div-core.js layoutOf). The grant is only the record of it: the game has nothing to apply */
+  units: Object.freeze({
+    take(d) {
+      const src = d && d.u && typeof d.u === 'object' ? d.u : {}, u = {};
+      for (const m of FR_UNIT_MODELS) {
+        const v = src[m];
+        if (v === undefined || v === null || v === 0) continue;
+        if (!Number.isInteger(v) || v < 0 || v > FR_UNIT_MAX) bad(`Give between 0 and ${FR_UNIT_MAX} units of each model.`);
+        u[m] = v;
+      }
+      if (!Object.keys(u).length) bad('Give a number of units of at least one model.');
+      return { u };
+    },
+    line: x => 'Units: ' + FR_UNIT_MODELS.filter(m => x.u[m]).map(m => x.u[m] + ' ' + m).join(', '),
+    /* sealed in the Reach's own database before the grant is written, so a grant never names units the ledger lacks */
+    seal: (uid, x, now) => ledgerAppend(frDb(), { uid, reg: FR_REGION, parts: {}, o: 'frTool', entries: FR_UNIT_MODELS.filter(m => x.u[m]).map(m => ({ k: 'build', m, mk: 1, c: x.u[m] })), now }),
+  }),
 });
 
 /* the technologies an era grant gives, and the institution's level they allow */
@@ -118,6 +142,7 @@ export async function frTool(who, data) {
   if (!nat.exists || nat.get('reg') !== FR_REGION) no('fr_no_nation', 'That tester has no test nation just now: it is founded the next time they enter the Forbidden Reach.');
   const name = text(nat.get('name'), 80), now = Date.now(), id = newId();
   const entry = { id, k: kind, ...x, t: now, by: text(who.name, 80) || 'An admin', ...(why ? { why } : {}) };
+  if (tool.seal) await tool.seal(uid, x, now);
   await frDb().runTransaction(async tx => {
     const s = await tx.get(grantRef(uid)), g = s.exists && Array.isArray(s.get('g')) ? s.get('g') : [];
     tx.set(grantRef(uid), { g: g.concat([entry]).slice(-FR_GRANT_KEEP), at: now });
