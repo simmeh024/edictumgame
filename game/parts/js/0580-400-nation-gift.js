@@ -178,8 +178,8 @@ function cz83Tell(){
 }
 /* the line from the chat: its time is the milestone's, and a line just arrived offers the gift */
 rgcCastNote=(f=>function(fresh){
-  try{const m=RGC.list.find(x=>x&&x.sys==='mile');if(m&&!(CZ83.at>0))CZ83.at=m.t;
-    if(Array.isArray(fresh)&&fresh.some(x=>x&&x.sys==='mile'))cz83Tell();}catch(e){}
+  try{const m=RGC.list.find(x=>x&&x.sys==='mile'&&x.mk!=='n1000');if(m&&!(CZ83.at>0))CZ83.at=m.t;
+    if(Array.isArray(fresh)&&fresh.some(x=>x&&x.sys==='mile'&&x.mk!=='n1000'))cz83Tell();}catch(e){}
   return f.apply(this,arguments);})(rgcCastNote);
 /* a nation that may still open the gift keeps the line in its region's chat, where it was written, whatever came after */
 function cz83ChatMix(list){

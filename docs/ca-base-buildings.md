@@ -26,7 +26,7 @@ so a key is added, never renamed.
 | `depot` | Depot | stores loads of fuel and of ammunition for war: 100 / 200 / 350 / 550 / 800 | `bb.hold` | supply (#805) |
 | `range` | Training Range | more experience from drills: 10 / 15 / 20 / 25 / 30 %; at a Fort, readiness grade IV | `bb.xp` | drills (1c-08) |
 | `hospital` | Field Hospital | fewer dead in battle: 20 / 22 / 24 / 27 / 30 % | `bb.save` | battle losses (part 2) |
-| `drill` | Drill Ground | readiness back sooner: 20 / 22 / 24 / 27 / 30 %; readiness grade III | `bb.fast` | readiness (1c-08) |
+| `drill` | Drill Ground | readiness back sooner: 20 / 22 / 24 / 27 / 30 %; readiness grade III | `bb.fast` | readiness (#802, docs/ca-readiness.md) |
 | `staff` | Staff HQ | army strength +2.5 / 3 / 3.5 / 4 / 5 %; readiness grade V; the General Staff moves here | `bb.army` | Muster Day (#808) |
 
 The Gun Foundry, the Radar Station and Air Defence come in later parts. The page names them but never offers them.
