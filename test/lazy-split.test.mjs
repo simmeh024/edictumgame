@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { parse } from 'acorn';
 import { lazySplit } from '../scripts/lazy-split.mjs';
-import { gameSource } from '../game/source.mjs';
+import { buildSource } from '../scripts/lazy-default.mjs';
 
 /* a small game: the loader's three names, a page that stays, and a section with a page of its own */
 const game = body => `const NORM_HOOKS=[];
@@ -24,6 +24,7 @@ let ROUND=1;function nextRound(){ROUND++;}
 ${body}
 window.T={S,VIEWS,LZ,LZ_API,out,nextRound,get drawn(){return drawn;}};
 })();`;
+const REGION_ONLY = `/*@lazy staff*/\nfunction dkOnly(){return 1;}\n/*@lazy-end*/`;
 const SECTION = `/*@lazy staff*/
 const DESK={rows:[1,2,3]};
 const DK_COLS=['a'];
@@ -100,6 +101,21 @@ function useMode(){return MODE;}`);
   assert.doesNotMatch(r.code, /function helper/);
 });
 
+test('a section the game fetches at start ("after") is asked for as the game ends; the tests\' probes stay', () => {
+  const src = game(`/*@lazy after*/
+const NOTES=['a'];
+function noteCount(){return NOTES.length;}
+if(typeof window.EDICTUM_PROBE==='function')window.EDICTUM_PROBE.notes=noteCount;
+document.addEventListener('click',e=>{if(e.act==='note')NOTES.push('b');});
+/*@lazy-end*/`);
+  const r = lazySplit(src);
+  assert.match(r.code, /\nLZ_API\.after=\(\)=>\(\{[^\n]*\}\);\nlzLoad\("after"\)\.catch\(\(\)=>\{\}\);\n\}\)\(\);$/);
+  assert.match(r.code, /EDICTUM_PROBE\.notes=noteCount/, 'the probe stays');
+  assert.match(r.code, /function noteCount/, 'and what it reads');
+  assert.match(r.modules.after, /addEventListener\('click'/, 'the listener goes');
+  assert.doesNotMatch(lazySplit(game(REGION_ONLY)).code, /lzLoad\(/, 'any other section waits until a page asks');
+});
+
 test('markers are checked', () => {
   assert.throws(() => lazySplit(game('/*@lazy staff*/\nconst A=1;')), /does not end/);
   assert.throws(() => lazySplit(game('const A=1;\n/*@lazy-end*/')), /without a section/);
@@ -113,7 +129,7 @@ test('markers are checked', () => {
 
 /* the real game: the staff section splits, both halves parse, and the players' own buttons stay in the game */
 test('the game\'s staff section: what moves, what stays, and that the file only takes what the game lends', () => {
-  const script = gameSource().match(/<script>([\s\S]*)<\/script>\s*$/)[1];
+  const script = buildSource().match(/<script>([\s\S]*)<\/script>\s*$/)[1];
   const r = lazySplit(script), mod = r.modules.staff, rep = r.report.staff;
   assert.ok(mod, 'there is a staff section');
   parse(r.code, { ecmaVersion: 'latest' }); parse(mod, { ecmaVersion: 'latest' });
@@ -126,12 +142,14 @@ test('the game\'s staff section: what moves, what stays, and that the file only 
   const taken = /const \{([^}]*)\}=__lz;/.exec(mod)[1].split(',');
   for (const n of taken) assert.ok(given.has(n), n + ' is lent');
   for (const m of mod.matchAll(/\b__lz\.(\w+)/g)) assert.ok(given.has(m[1]), m[1] + ' is lent');
-  // a player's buttons whose clicks once sat beside the staff's stay in the game
-  assert.match(r.code, /a==='sup-new'/, 'Support: New ticket');
-  assert.match(r.code, /\.nw-body a\.nw-go\[data-go\]/, 'a game link in a development post');
-  assert.match(r.code, /data-act="region-recheck"\]'\)\;if\(el\)regionControls\(\)/, 'Check again on a closed region');
-  assert.match(r.code, /AON_ACT\.t=AON_ACT\.k=Date\.now\(\)/, 'the Doing column\'s keyboard activity');
-  assert.match(r.code, /t\.name==='cb-r-as'/, 'the board\'s Reply as');
+  // a player's buttons whose clicks once sat beside the staff's stay with every player: in the game, or in the file
+  // every page fetches as the game runs ("after", the parts that are lazy by default)
+  const players = r.code + (r.modules.after || '');
+  assert.match(players, /a==='sup-new'/, 'Support: New ticket');
+  assert.match(players, /\.nw-body a\.nw-go\[data-go\]/, 'a game link in a development post');
+  assert.match(players, /data-act="region-recheck"\]'\)\;if\(el\)regionControls\(\)/, 'Check again on a closed region');
+  assert.match(players, /AON_ACT\.t=AON_ACT\.k=Date\.now\(\)/, 'the Doing column\'s keyboard activity');
+  assert.match(players, /t\.name==='cb-r-as'/, 'the board\'s Reply as');
   assert.doesNotMatch(mod, /a==='sup-new'|region-recheck|AON_ACT\.t=|cb-r-as/);
   // the staff's tab asks for the file as soon as it knows who they are
   assert.match(r.code, /\nshell=\(f=>function\(\)\{if\(LZ_API\.staff&&\(portalRole\(\)\|\|S\.isDesk\)\)lzMod\('staff'\);return f\.apply\(this,arguments\);\}\)\(shell\);/);

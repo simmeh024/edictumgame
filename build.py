@@ -356,6 +356,22 @@ def game_source(root=PARTS):
     return ''.join(read(os.path.join(root, f)) for f in game_parts(root))
 
 
+def build_source():
+    """The game as the build reads it: game_source() with the parts added after 19 December 2026 marked as the lazy
+    section "after", unless they opt out (scripts/lazy-default.mjs; docs/game-source.md › Where a change goes). Only
+    the markers are added, so it is game_source() again once they are taken out, which this checks."""
+    try:
+        r = subprocess.run(['node', os.path.join(ROOT, 'scripts', 'lazy-default.mjs')], capture_output=True, cwd=ROOT)
+    except FileNotFoundError:
+        fail('Node.js is needed to read the game. Run npm ci first.')
+    if r.returncode:
+        fail('could not read the game\'s parts:\n' + r.stderr.decode('utf-8', 'replace')[-2000:])
+    src = r.stdout.decode('utf-8')
+    if re.sub(r'/\*@lazy after\*/\n|\n/\*@lazy-end\*/', '', src) != re.sub(r'/\*@lazy after\*/\n|\n/\*@lazy-end\*/', '', game_source()):
+        fail('scripts/lazy-default.mjs read the parts differently from game_source()')
+    return src
+
+
 def write(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'wb' if isinstance(data, bytes) else 'w', **({} if isinstance(data, bytes) else {'encoding': 'utf-8'})) as f:
@@ -683,7 +699,8 @@ def main():
     out = os.path.abspath(args.out)
 
     ver = firebase_version()
-    game = read(args.game) if args.game else game_source()
+    # new parts are lazy by default: build_source() marks them (scripts/lazy-default.mjs)
+    game = read(args.game) if args.game else build_source()
     # The first-month event lives separately so the temporary celebration can be retired independently.
     anniversary_marker = "if(hot&&typeof hot.snapshot"
     if game.count(anniversary_marker) != 1:
@@ -764,7 +781,8 @@ def main():
         fail("the game no longer marks once where the lazy pages' addresses go (/*LAZY_URLS*/{})")
     # the lazy sections: the code the parts mark /*@lazy <name>*/ becomes a lazy page of its own (lazy_sections)
     script, sections = lazy_sections(script, lazy_css, minify)
-    script = script.replace('/*LAZY_URLS*/{}', json.dumps(lazy_pages(out, minify, sections), separators=(',', ':')), 1)
+    lazy_urls = lazy_pages(out, minify, sections)
+    script = script.replace('/*LAZY_URLS*/{}', json.dumps(lazy_urls, separators=(',', ':')), 1)
     # The Citadel Ares numbers players may see (functions/ca-config.json, docs/ca-config.md; #785): their entries and
     # defaults, as functions/ca-config-core.js gives them, so the game and the server read one list. Never an entry
     # marked secret: the core leaves those out, and this checks it did.
@@ -922,6 +940,7 @@ def main():
     # installs it anew.
     write(os.path.join(out, 'push-sw.js'), service_worker(out, build, sw_cache,
           [fb_url] + ([content_url] if content_url else []) + ([late_urls['main']] if 'main' in late_urls else []) +
+          ([lazy_urls['after']] if 'after' in lazy_urls else []) +
           [js_url, shim_url, css_url] + preload))
     write(os.path.join(out, '404.html'), with_csp(NOT_FOUND))
     size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(out) for f in fs)
