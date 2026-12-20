@@ -519,7 +519,8 @@ button.rgc-nm{text-align:left}
 .rgc-tarr:hover:not(:disabled){color:var(--ink);background:var(--sheet-2)}
 .rgc-tarr:disabled{color:var(--rule-2);cursor:default}
 @media (prefers-reduced-motion:no-preference){.rgc-tabw .rgc-tabs{scroll-behavior:smooth}}
-.rgc-tab{position:relative;display:inline-flex;align-items:center;gap:6px;padding:9px 10px 8px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;color:var(--ink-2);font-size:13.5px;font-weight:500;cursor:pointer}
+/* 8 px a side (10 until 20 Dec 2026): Par Pari's tab makes a fifth, and five still fit the 400 px drawer */
+.rgc-tab{position:relative;display:inline-flex;align-items:center;gap:6px;padding:9px 8px 8px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;color:var(--ink-2);font-size:13.5px;font-weight:500;cursor:pointer}
 .rgc-tab:hover{color:var(--ink)}
 .rgc-tab.on{color:var(--ink);border-bottom-color:var(--accent)}
 .rgc-tab-al{min-width:0}.rgc-tab .al-tym{width:15px;height:15px;margin:0 -2px 0 0;vertical-align:0}

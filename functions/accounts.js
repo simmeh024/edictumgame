@@ -28,6 +28,7 @@ import { rcForget, rcHeldForget } from './regionchat.js';
 import { mtForget } from './mentors.js';
 import { fcForget } from './flagcomp-forget.js';
 import { ctForget } from './certamen.js';
+import { ppForget } from './parpari.js';
 import { fuForget } from './flagup.js';
 import DATA from './civic-data.json' with { type: 'json' };
 import { pace, ipRule } from './pace.js';
@@ -220,6 +221,7 @@ export const accounts = onCall({ region: 'europe-west1', minInstances: WARM, max
     // the retired flag competition's records: its scores, reports and draft, and its name in the halls (functions/flagcomp-forget.js)
     await fcForget(db, uid);
     await ctForget(db, uid).catch(() => {});
+    await ppForget(db, uid).catch(() => {});
     // the pictures it uploaded for its flag, and their pacing (functions/flagup.js)
     await fuForget(db, uid);
     // the region newspapers: a Delegate's signature on a paper's name (functions/civic.js, paper) and the account

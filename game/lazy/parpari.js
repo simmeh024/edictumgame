@@ -1,0 +1,627 @@
+/* ───────── Par Pari, the page (20 December 2026; a lazy page; docs/par-pari.md) ─────────
+   The week's hand of five cards, each opening like a card as the page is dealt, with the player's own number and their
+   place in their region on it; two picked and sent to the server to Play (ppPlay) or kept as the defence hand
+   (ppDefend); a match drawn card by card (the player's picks, theirs, a Face-off, the Lot, sudden death), the numbers
+   racing up and a wax seal stamped on the winner's side; the player's group, Seals and day; and every match played
+   by or against the nation, newest first (ppState), marked seen once shown (ppSeen); and the Card Studio, where the
+   nation designs its cards from the pieces its groups have unlocked (ppDesign; open to look at for everyone, to keep a
+   design from Vellum); and the tutorial, three practice games against Ludus Magnus played here alone (ppTutor).
+   The game fetches it when the page is first drawn (VIEWS_EXT.parpari, 2026-12-20-par-pari.js), with the rules
+   (ppcore, generated from functions/parpari-core.js). G is what the game lends (LZ_API.parpari); PRP is the page's
+   state, kept in the game. The page's clicks come through on(e, el) (data-prp). CSS prefix prp-
+   (game/parts/css/2026-12-20-par-pari.css). */
+(window.EdictumLazy || (window.EdictumLazy = {})).parpari = function (G) {
+  'use strict';
+  const { S, PRP, REG, UI_D, lang, esc, ordinal, regName, rel, fmtDate, render, toast, cbCall, alErrText, lzMod, nations, findNation, obs, flagOf, flagOfKey } = G;
+  const core = () => lzMod('ppcore');
+  const STALE = 60000, STEP_MS = 1150, RACE_MS = 650;
+  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const utcDay = t => { const d = new Date(t); return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+  const roman = k => { let n = Math.max(0, Math.floor(k) || 0), out = ''; for (const [v, r] of [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]) while (n >= v) { out += r; n -= v; } return out; };
+  const num = v => (Math.round((+v || 0) * 10) / 10).toFixed(1);
+  const signed = d => (d > 0 ? '+' : d < 0 ? '−' : '±') + Math.abs(d);
+  const reduced = () => { try { const d = document.documentElement; return (!!d && !!d.dataset && d.dataset.motion === 'reduce') || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
+  const SEAL0 = '<span class="prp-seal" aria-hidden="true"><svg viewBox="0 0 40 40" width="30" height="30"><path d="M20 2.5l3.2 3 4.3-.9 1.6 4.1 4.2 1.4-.4 4.4 3.3 2.9-2.2 3.8 1.6 4.1-3.7 2.4-.3 4.4-4.4.3-2.4 3.7-4.1-1.6L20 37.5l-3-3.3-4.3.9-1.6-4.1-4.2-1.4.4-4.4L4 22.3l2.2-3.8-1.6-4.1 3.7-2.4.3-4.4 4.4-.3 2.4-3.7 4.1 1.6z" fill="#9b1c1c"/><circle cx="20" cy="20" r="10.5" fill="none" stroke="#f4d9c6" stroke-width="1.3" opacity=".75"/><text x="20" y="24.3" text-anchor="middle" font-family="Georgia,serif" font-size="11.5" font-weight="700" fill="#f8e7da">PP</text></svg></span>';
+  const BACK0 = '<svg viewBox="0 0 60 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="60" height="84" fill="#4a1d45"/><path d="M0 0l60 84M60 0 0 84" stroke="#6b2a5e" stroke-width="7"/><rect x="5" y="5" width="50" height="74" rx="4" fill="none" stroke="#d9b75f" stroke-width="1.2"/><circle cx="30" cy="42" r="13" fill="#4a1d45" stroke="#d9b75f" stroke-width="1.4"/><text x="30" y="46.5" text-anchor="middle" font-family="Georgia,serif" font-size="12" font-weight="700" fill="#e9cf86">PP</text></svg>';
+
+  /* a nation's design (the Card Studio): its seal, its card back with the sheen of its finish, its face's classes */
+  const sealOf = (P, cd) => P ? `<span class="prp-seal" aria-hidden="true">${P.ppSealSvg(P.ppCd(cd, 6).s, 30)}</span>` : SEAL0;
+  const backOf = (P, cd, nm) => P ? P.ppBackSvg(P.ppCd(cd, 6), nm) + '<span class="prp-sheen"></span>' : BACK0;
+  const faceCls = (P, cd) => { const c = P ? P.ppCd(cd, 6) : { f: 'plain', x: 'matte' }; return ` prp-fr-${c.f} prp-fx-${c.x}`; };
+  const myCd = (P, st) => P && st && st.me ? P.ppCd(st.me.cd, st.me.top) : null;
+  const miniOf = (P, cd, nm) => P ? `<span class="prp-mini prp-fx-${P.ppCd(cd, 6).x}">${backOf(P, cd, nm)}</span>` : '';
+
+  /* ── the page's words in French and Spanish, added to the game's dictionary (UI_D) when the page arrives ── */
+  let worded = false;
+  function words(P) {
+    if (worded || !UI_D) return; worded = true;
+    const l = lang(); if (l !== 'fr' && l !== 'es') return;
+    const fr = l === 'fr', D = {};
+    const MOST = fr
+      ? { civil: 'Les plus libéraux', econ: 'Les plus libre-échangistes', pol: 'Les plus démocratiques', wealth: 'Les citoyens les plus riches', equal: 'Les revenus les plus égaux', health: 'Les citoyens en meilleure santé', edu: 'Les citoyens les plus instruits', safety: 'Les rues les plus sûres', crime: 'La criminalité la plus forte', env: 'Les nations les plus vertes', relig: 'Les plus pieux', cons: 'Les plus conservateurs', happy: 'Les citoyens les plus joyeux', mil: 'Les plus militaristes', corrupt: 'Les gouvernements les plus corrompus', tax: 'Les impôts les plus élevés', culture: 'Les plus cultivés', tour: 'Les destinations les plus touristiques', sci: 'Les plus avancés', weird: 'Les plus étranges' }
+      : { civil: 'Los más liberales', econ: 'Los más librecambistas', pol: 'Los más democráticos', wealth: 'Los ciudadanos más ricos', equal: 'Los ingresos más igualitarios', health: 'Los ciudadanos más sanos', edu: 'Los ciudadanos más instruidos', safety: 'Las calles más seguras', crime: 'La delincuencia más alta', env: 'Las naciones más verdes', relig: 'Los más devotos', cons: 'Los más conservadores', happy: 'Los ciudadanos más alegres', mil: 'Los más militaristas', corrupt: 'Los gobiernos más corruptos', tax: 'Los impuestos más altos', culture: 'Los más cultos', tour: 'Los destinos más turísticos', sci: 'Los más avanzados', weird: 'Los más raros' };
+    const LEAST = fr
+      ? { civil: 'Le moins de libertés civiles', econ: 'Les plus étatisés', pol: 'Les moins démocratiques', wealth: 'Les citoyens les plus pauvres', equal: 'Les revenus les plus inégaux', health: 'Les citoyens les plus malades', edu: 'Les moins instruits', safety: 'Les rues les plus dangereuses', crime: 'La criminalité la plus faible', env: 'Les plus pollueurs', relig: 'Les plus laïques', cons: 'Les plus progressistes', happy: 'Les citoyens les plus moroses', mil: 'Les plus pacifistes', corrupt: 'Les gouvernements les plus intègres', tax: 'Les impôts les plus bas', culture: 'Les moins cultivés', tour: 'Le moins de touristes', sci: 'Les moins avancés', weird: 'Les plus ordinaires' }
+      : { civil: 'Menos derechos civiles', econ: 'Los más estatistas', pol: 'Los menos democráticos', wealth: 'Los ciudadanos más pobres', equal: 'Los ingresos más desiguales', health: 'Los ciudadanos más enfermos', edu: 'Los menos instruidos', safety: 'Las calles más peligrosas', crime: 'La delincuencia más baja', env: 'Los más contaminantes', relig: 'Los más laicos', cons: 'Los más progresistas', happy: 'Los ciudadanos más tristes', mil: 'Los más pacifistas', corrupt: 'Los gobiernos más limpios', tax: 'Los impuestos más bajos', culture: 'Los menos cultos', tour: 'Los menos turísticos', sci: 'Los menos avanzados', weird: 'Los más corrientes' };
+    for (const s of P.PP_STATS) { D[P.PP_MOST[s]] = MOST[s]; D[P.PP_LEAST[s]] = LEAST[s]; }
+    const GR = fr ? ['Papier', 'Parchemin', 'Vélin', 'Bronze', 'Marbre', 'Or', 'Porphyre'] : ['Papel', 'Pergamino', 'Vitela', 'Bronce', 'Mármol', 'Oro', 'Pórfido'];
+    P.PP_GROUPS.forEach((k, i) => { D[P.PP_GROUP_NAME[k]] = GR[i]; });
+    const UI = fr
+      ? { 'Tutorial': 'Tutoriel', 'Start the tutorial': 'Commencer le tutoriel', 'Go on with the tutorial': 'Reprendre le tutoriel', 'Not now': 'Pas maintenant', 'New to Par Pari?': 'Nouveau à Par Pari ?', 'Leave the tutorial': 'Quitter le tutoriel', 'Play the practice match': 'Jouer le match d’entraînement', 'Play it again': 'Rejouer', 'Next practice game': 'Entraînement suivant', 'Finish the tutorial': 'Terminer le tutoriel', 'Play a ranked match': 'Jouer un match classé', 'Practice again': 'S’entraîner encore', 'Lay your strengths': 'Jouez vos forces', 'Their defence hand': 'Leur main de défense', 'On your own': 'Seul', 'You know the ropes': 'Vous connaissez les ficelles', 'The Magister': 'Le Magister', 'A training school': 'Une école d’entraînement', 'Marked by the Magister': 'Marquée par le Magister', 'Ludus Magnus lays this': 'Ludus Magnus la joue', 'Pick two cards.': 'Choisissez deux cartes.', 'Card Studio': 'Atelier des cartes', 'Back': 'Dos', 'Colours': 'Couleurs', 'Emblem': 'Emblème', 'Frame': 'Cadre', 'Seal': 'Sceau', 'Finish': 'Finition', 'Save my cards': 'Enregistrer mes cartes', 'Back to the hand': 'Retour à la main', 'Classic look': 'Aspect classique', 'Unlocks by group': 'Déblocages par groupe', 'Preseason': 'Présaison', 'Play': 'Jouer', 'Defend with these': 'Défendre avec celles-ci', 'Skip': 'Passer', 'Your pick': 'Votre carte', 'Their pick': 'Leur carte', 'Face-off': 'Face-à-face', 'The Lot': 'Le Sort', 'Sudden death': 'Mort subite', 'Yours': 'À vous', 'Theirs': 'À eux', 'Level: nobody': 'Égalité : personne', 'How it works': 'Comment ça marche', 'Your matches': 'Vos parties', 'See the cards': 'Voir les cartes', 'Back to the hand': 'Retour à la main', 'Won': 'Gagnées', 'Lost': 'Perdues', 'Drawn': 'Nulles', 'Run': 'Série', 'Shield': 'Bouclier', 'Today': 'Aujourd’hui', 'Seals': 'Sceaux', 'This week’s hand': 'La main de la semaine', 'Your defence': 'Votre défense', 'Higher wins': 'Le plus haut gagne', 'Lower wins': 'Le plus bas gagne', 'New': 'Nouveau', 'A draw': 'Match nul', 'Every region together': 'Toutes les régions ensemble', 'Dealing the cards…': 'Distribution des cartes…', 'Finding a nation…': 'Recherche d’une nation…', 'Saving…': 'Enregistrement…', 'You': 'Vous', 'Them': 'Eux', 'Try again': 'Réessayer', 'Show the first hand': 'Voir la première main', 'Play again with these': 'Rejouer avec celles-ci' }
+      : { 'Tutorial': 'Tutorial', 'Start the tutorial': 'Empezar el tutorial', 'Go on with the tutorial': 'Seguir con el tutorial', 'Not now': 'Ahora no', 'New to Par Pari?': '¿Nuevo en Par Pari?', 'Leave the tutorial': 'Salir del tutorial', 'Play the practice match': 'Jugar la partida de práctica', 'Play it again': 'Jugarla otra vez', 'Next practice game': 'Siguiente práctica', 'Finish the tutorial': 'Terminar el tutorial', 'Play a ranked match': 'Jugar una partida clasificatoria', 'Practice again': 'Practicar de nuevo', 'Lay your strengths': 'Juega tus fortalezas', 'Their defence hand': 'Su mano de defensa', 'On your own': 'Por tu cuenta', 'You know the ropes': 'Ya sabes cómo va', 'The Magister': 'El Magister', 'A training school': 'Una escuela de entrenamiento', 'Marked by the Magister': 'Marcada por el Magister', 'Ludus Magnus lays this': 'Ludus Magnus la juega', 'Pick two cards.': 'Elige dos cartas.', 'Card Studio': 'Taller de cartas', 'Back': 'Reverso', 'Colours': 'Colores', 'Emblem': 'Emblema', 'Frame': 'Marco', 'Seal': 'Sello', 'Finish': 'Acabado', 'Save my cards': 'Guardar mis cartas', 'Back to the hand': 'Volver a la mano', 'Classic look': 'Aspecto clásico', 'Unlocks by group': 'Desbloqueos por grupo', 'Preseason': 'Pretemporada', 'Play': 'Jugar', 'Defend with these': 'Defender con estas', 'Skip': 'Saltar', 'Your pick': 'Tu carta', 'Their pick': 'Su carta', 'Face-off': 'Cara a cara', 'The Lot': 'La Suerte', 'Sudden death': 'Muerte súbita', 'Yours': 'Tuya', 'Theirs': 'Suya', 'Level: nobody': 'Empate: nadie', 'How it works': 'Cómo funciona', 'Your matches': 'Tus partidas', 'See the cards': 'Ver las cartas', 'Back to the hand': 'Volver a la mano', 'Won': 'Ganadas', 'Lost': 'Perdidas', 'Drawn': 'Empatadas', 'Run': 'Racha', 'Shield': 'Escudo', 'Today': 'Hoy', 'Seals': 'Sellos', 'This week’s hand': 'La mano de esta semana', 'Your defence': 'Tu defensa', 'Higher wins': 'Gana el más alto', 'Lower wins': 'Gana el más bajo', 'New': 'Nueva', 'A draw': 'Empate', 'Every region together': 'Todas las regiones juntas', 'Dealing the cards…': 'Repartiendo las cartas…', 'Finding a nation…': 'Buscando una nación…', 'Saving…': 'Guardando…', 'You': 'Tú', 'Them': 'Ellos', 'Try again': 'Intentar de nuevo', 'Show the first hand': 'Ver la primera mano', 'Play again with these': 'Jugar otra vez con estas' };
+    Object.assign(D, UI);
+    for (const k of Object.keys(D)) if (D[k] && !(k in UI_D)) UI_D[k] = D[k];
+  }
+
+  /* ── the server ── */
+  function errText(e) {
+    const d = e && e.details && typeof e.details === 'object' ? e.details : {}, c = typeof d.code === 'string' ? d.code : '';
+    if (c === 'pp_tickets') return 'You have played your ten ranked matches today. More at 00:00 UTC.';
+    if (c === 'pp_closed') { const P = core(); return P ? `Par Pari opens on ${utcDay(P.PP.START)} at 00:00 UTC.` : 'Par Pari is not open yet.'; }
+    if (c === 'pp_picks') return 'Pick two cards of this week’s hand.';
+    if (c === 'pp_locked') { const P = core(), g = Math.floor(+d.need || 0); return P && g >= P.PP_STUDIO_AT && P.PP_GROUPS[g] ? `That piece is unlocked by reaching ${P.PP_GROUP_NAME[P.PP_GROUPS[g]]}.` : 'That piece is not unlocked yet.'; }
+    if (c === 'pp_design') return 'That is not a piece of the Card Studio.';
+    if (c === 'nation_too_young') { const at = Number(d.readyAt) || 0; return 'A nation plays Par Pari once it is a day old' + (at > Date.now() ? `: from ${fmtDate(at)}, ${new Date(at).toISOString().slice(11, 16)} UTC.` : '.'); }
+    return alErrText(e);
+  }
+  async function load(force) {
+    if (!S.nation || S.nation.npc || obs() || PRP.loading) return;
+    const now = Date.now();
+    if (!force && PRP.st && now - PRP.at < STALE) return;
+    if (!force && !PRP.st && PRP.err && now - PRP.at < 15000) return;
+    PRP.loading = true;
+    try {
+      const r = await cbCall({ op: 'ppState' });
+      if (r && typeof r === 'object') {
+        if (!PRP.st || PRP.st.w !== r.w) { PRP.pick = []; PRP.dealt = -1; }
+        PRP.st = r; PRP.err = ''; PRP.seen = false;
+      }
+      PRP.at = Date.now();
+    } catch (e) { PRP.at = Date.now(); PRP.err = errText(e); }
+    PRP.loading = false;
+    if (S.view === 'parpari' && !PRP.tick) render();
+  }
+  async function defend() {
+    const P = core();
+    if (PRP.busy || !P || !PRP.st || PRP.pick.length !== P.PP.PICKS) return;
+    PRP.busy = 'defend'; PRP.msg = ''; render();
+    try {
+      const r = await cbCall({ op: 'ppDefend', p: PRP.pick.slice().sort((a, b) => a - b) });
+      if (r && r.def && PRP.st) PRP.st.def = r.def;
+      const h = PRP.st.hand || [];
+      toast(`Your defence hand: ${PRP.pick.map(i => (P.ppCard(h[i]) || {}).t || '').join(' and ')}. It plays for you while you are away.`);
+    } catch (e) { PRP.msg = errText(e); }
+    PRP.busy = ''; render();
+  }
+  async function play() {
+    const P = core();
+    if (PRP.busy || !P || !PRP.st || PRP.pick.length !== P.PP.PICKS) return;
+    PRP.busy = 'play'; PRP.msg = ''; render();
+    try {
+      const r = await cbCall({ op: 'ppPlay', p: PRP.pick.slice().sort((a, b) => a - b) });
+      PRP.busy = '';
+      if (!r || !r.match || !Array.isArray(r.match.c)) throw new Error('The match could not be read. Look for it in your matches.');
+      PRP.after = r.me || null;
+      const was = PRP.st && PRP.st.me ? Math.floor(+PRP.st.me.top || 0) : 0, now = r.me ? Math.floor(+r.me.top || 0) : 0;
+      PRP.newTop = now > was && now >= P.PP_STUDIO_AT ? now : 0;
+      start(r.match, 'a');
+      return;
+    } catch (e) { PRP.msg = errText(e); if (e && e.details && e.details.code === 'pp_tickets' && PRP.st && PRP.st.me) PRP.st.me.tickets = 0; }
+    PRP.busy = ''; render();
+  }
+  /* a past match, from its record (ppMatch/{id}, readable by every signed-in player), seen from the player's side */
+  async function see(id, role) {
+    if (!/^[A-Za-z0-9]{1,40}$/.test(id) || PRP.busy || !S.db) return;
+    PRP.busy = 'see'; PRP.msg = ''; render();
+    try {
+      const s = await S.db.doc('ppMatch/' + id).get();
+      if (!s || !s.exists) throw new Error('That match is no longer kept.');
+      PRP.busy = '';
+      start({ ...(s.data() || {}), id }, role === 'b' ? 'b' : 'a');
+      return;
+    } catch (e) { PRP.msg = e && e.code ? errText(e) : String(e && e.message || 'That match could not be read.'); }
+    PRP.busy = ''; render();
+  }
+
+  /* ── a match turning: one card every STEP_MS, then the result ── */
+  function start(m, mine) {
+    if (PRP.tick) clearTimeout(PRP.tick);
+    PRP.tick = 0; PRP.match = m; PRP.mine = mine; PRP.show = 0;
+    if (reduced() || !m.c.length) { PRP.show = m.c.length; done(); render(); top(); return; }
+    render(); top(); step();
+  }
+  function step() {
+    const m = PRP.match; PRP.tick = 0;
+    if (!m) return;
+    if (PRP.show < m.c.length) { PRP.show++; PRP.tick = setTimeout(step, PRP.show < m.c.length ? STEP_MS : STEP_MS * .8); paint(); race(); return; }
+    done(); paint();
+  }
+  function done() {
+    if (PRP.tick) clearTimeout(PRP.tick);
+    PRP.tick = 0;
+    if (PRP.after && PRP.st) { PRP.st.me = PRP.after; PRP.after = null; setTimeout(() => load(true), 400); }
+  }
+  function skip() { const m = PRP.match; if (!m) return; PRP.show = m.c.length; done(); render(); }
+  function paint() {
+    let el = null;
+    try { el = document.getElementById('prp-match'); } catch (e) { el = null; }
+    if (!el) { render(); return; }
+    el.innerHTML = matchInner();
+    if (!PRP.tick) { try { render(); } catch (e) {} }
+  }
+  function top() { try { const el = document.getElementById('prp-match'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e) {} }
+  /* the newest card's two numbers race up from nothing */
+  function race() {
+    let els = [];
+    try { els = [...document.querySelectorAll('#prp-match .prp-pc.new .prp-num')]; } catch (e) { return; }
+    if (!els.length || typeof requestAnimationFrame !== 'function') return;
+    const t0 = performance.now();
+    const f = t => { const k = Math.min(1, (t - t0) / RACE_MS), e = 1 - Math.pow(1 - k, 3);
+      for (const el of els) el.textContent = num((+el.dataset.to || 0) * e);
+      if (k < 1) requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  }
+
+  /* ── drawing ── */
+  const groupBadge = (P, seals, small, nameOver) => {
+    const g = P.ppGroup(seals), parts = String(nameOver || g.name).split(' ');
+    return `<span class="prp-badge prp-g-${g.k}${small ? ' sm' : ''}"><span class="prp-gem" aria-hidden="true"></span><b>${esc(parts[0])}</b>${parts[1] ? ` <span>${esc(parts[1])}</span>` : ''}</span>`;
+  };
+  const sideFlag = x => {
+    if (!x) return '';
+    if (x.tu) { const P = core(); return P ? `<span class="prp-tu-fl">${P.ppSealSvg(P.PP_TUTOR.CD.s, 44)}</span>` : ''; }
+    if (x.u && S.uid && x.u === S.uid && S.nation) return flagOf(S.nation.flag, S.nation.name);
+    try { const f = x.u ? findNation(x.u) : null; if (f && f.n && f.n.flag) return flagOf(f.n.flag, f.n.name || x.nm); } catch (e) {}
+    return x.fk ? flagOfKey(x.fk, x.nm) : '';
+  };
+  function mePanel(P, st) {
+    const me = st.me || {}, s = +me.s || 0, g = P.ppGroup(s), toNext = Math.max(0, +me.toNext || 0);
+    const pct = g.g === P.PP_TOP ? 100 : Math.max(0, Math.min(100, Math.round((P.PP.DIV - toNext) / P.PP.DIV * 100)));
+    const next = g.g === P.PP_TOP ? '' : P.ppGroup(s + toNext).name, tickets = Math.max(0, +me.tickets || 0);
+    const kv = (k, v, cls) => `<div${cls ? ` class="${cls}"` : ''}><dt>${k}</dt><dd>${v}</dd></div>`;
+    return `<section class="prp-me" aria-label="Your standing">
+      ${groupBadge(P, s, false, me.gn)}
+      <div class="prp-seals"><p><b class="num">${s}</b> <span>Seals</span></p>
+        <div class="prp-bar" role="progressbar" aria-label="${esc(next ? 'Seals to ' + next : 'The top group')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>
+        <p class="hint">${next ? `${toNext} to ${esc(next)}` : 'Porphyry: the top group'}</p></div>
+      <div class="prp-mebtns"><button type="button" class="btn ghost small prp-stb" data-prp="studio" aria-pressed="${!!PRP.studio}">${miniOf(P, myCd(P, st), S.nation.name)}<span>Card Studio${(+me.top || 0) < P.PP_STUDIO_AT ? ` <small>opens at ${esc(P.PP_GROUP_NAME[P.PP_GROUPS[P.PP_STUDIO_AT]])}</small>` : ''}</span></button>
+      ${(() => { const R = tuRead(), N = P.PP_TUTOR.N; return `<button type="button" class="btn ghost small prp-tub" data-prp="tu" data-k="${R.n >= N ? 0 : R.n}" aria-pressed="${!!PRP.tu}"><span>Tutorial <small>${R.n >= N ? 'done' : `${R.n} of ${N}`}</small></span></button>`; })()}</div>
+      <dl class="prp-kpis">${kv('Won', +me.w || 0)}${kv('Lost', +me.l || 0)}${kv('Drawn', +me.d || 0)}${kv('Run', me.st ? `${me.st} won in a row` : '—')}${me.sh ? kv('Shield', `${me.sh} match${me.sh === 1 ? '' : 'es'}`) : ''}${kv('Today', `${tickets} of ${P.PP.TICKETS} left`, tickets ? '' : 'out')}</dl>
+    </section>`;
+  }
+  /* the season: the preseason until Season I, then a month each; where the player would start the next one, and how
+     the last one they played ended */
+  const seasonName = k => k > 0 ? `Season ${roman(k)}` : 'the preseason';
+  function placeRule(P) {
+    const by = {};
+    for (const k of P.PP_GROUPS) (by[P.PP_PLACE[k]] = by[P.PP_PLACE[k]] || []).push(P.PP_GROUP_NAME[k]);
+    const and = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0];
+    return Object.keys(by).map(k => `${and(by[k])} start in <b>${esc(P.PP_GROUP_NAME[k])}</b>`).join('; ');
+  }
+  function seasonHtml(P, st) {
+    const k = Math.max(0, +st.season || 0), me = st.me || {}, ends = +st.ends || P.ppSeasonEnd(k);
+    const place = P.PP_GROUP_NAME[P.PP_GROUPS[Math.max(0, Math.min(P.PP_TOP, +me.pl || 0))]] || P.PP_GROUP_NAME.paper;
+    const ls = me.ls && typeof me.ls === 'object' ? me.ls : null, lg = ls ? P.PP_GROUP_NAME[P.PP_GROUPS[Math.max(0, Math.min(P.PP_TOP, +ls.g || 0))]] : '';
+    const last = ls ? `<p class="prp-last">Your last season, ${esc(seasonName(+ls.k || 0))}: ended in <b>${esc(lg)}</b> with ${+ls.s || 0} Seals, ${+ls.w || 0} won, ${+ls.l || 0} lost${+ls.d ? `, ${+ls.d} drawn` : ''}.</p>` : '';
+    const top = k
+      ? `<h2>Season ${roman(k)}</h2><p>Season ${roman(k)} ends on <b>${esc(utcDay(ends))}</b> at 00:00 UTC, and Season ${roman(k + 1)} starts then. A season lasts a month.</p>`
+      : `<h2>Preseason</h2><p>Play, rank up and get to know the cards: every match and every Seal counts. <b>Season I starts on ${esc(utcDay(+st.s1 || P.PP.S1))}</b> at 00:00 UTC, and from then on a season lasts a month.</p>`;
+    return `<section class="prp-season${k ? '' : ' prp-pre'}" aria-label="${esc(k ? 'Season ' + roman(k) : 'Preseason')}">${top}
+      <p>When a season starts, every nation is placed again by the group it ended the last one in: ${placeRule(P)}. A strong nation skips the groups below.</p>
+      <p class="prp-place">If ${k ? 'the season' : 'the preseason'} ended now, you would start Season ${roman(k + 1)} in <b>${esc(place)}</b>.</p>${last}</section>`;
+  }
+  /* ── the Card Studio: a preview of the design, a row of pieces of each kind, the unlocks by group ── */
+  function studioHtml(P, st) {
+    const me = st.me || {}, top = Math.floor(+me.top || 0), open = top >= P.PP_STUDIO_AT, nm = S.nation.name;
+    const saved = P.ppCd(me.cd, top), draft = { ...saved, ...(PRP.cdd || {}) }, gName = g => P.PP_GROUP_NAME[P.PP_GROUPS[g]];
+    const check = P.ppCdCheck(P.ppCdClean(draft) || {}, top), changed = JSON.stringify(P.ppCd(draft, 6)) !== JSON.stringify(saved);
+    const hand = Array.isArray(st.hand) ? st.hand : [], c = P.ppCard(hand[0]) || P.ppCard('wealth+'), v = P.ppVal(S.nation.s, c.s);
+    const face = `<div class="prp-card prp-k-${c.kind}${faceCls(P, draft)} prp-st-face" aria-hidden="true"><span class="prp-in"><span class="prp-face"><span class="prp-orn"></span>${artSvg(c, c.up ? 'Higher wins' : 'Lower wins')}<span class="prp-t">${esc(c.t)}</span><span class="prp-n">${esc(c.n)}</span><span class="prp-v num">${num(v)}</span><span class="prp-sheen"></span></span></span></div>`;
+    const thumb = (k, id) => {
+      const d = { ...draft, [k]: id };
+      if (k === 's') return P.ppSealSvg(id, 26);
+      if (k === 'f') return `<span class="prp-card prp-k-good prp-fr-${id} prp-fx-matte prp-st-fr" aria-hidden="true"><span class="prp-in"><span class="prp-face"><span class="prp-orn"></span></span></span></span>`;
+      if (k === 't') { const [B, L, G] = P.PP_TONES[id] || []; return `<span class="prp-sw" aria-hidden="true"><i style="background:${B}"></i><i style="background:${L}"></i><i style="background:${G}"></i></span>`; }
+      return miniOf(P, k === 'e' ? { ...d, b: 'classic' } : d, nm);
+    };
+    const rows = P.PP_STUDIO_KINDS.map(([k, label]) => `<fieldset class="prp-st-k"><legend>${label}</legend><div class="prp-st-row">${P.PP_STUDIO[k].map(p => {
+      const on = draft[k] === p.id, lock = p.g > top;
+      return `<button type="button" class="prp-opt${on ? ' on' : ''}${lock ? ' lock' : ''}" data-prp="cd" data-k="${k}" data-v="${p.id}" aria-pressed="${on}" title="${esc(p.n + (p.g ? ' · ' + gName(p.g) : ''))}">${thumb(k, p.id)}<span class="prp-opt-n">${esc(p.n)}</span>${lock ? `<span class="prp-opt-g prp-g-${P.PP_GROUPS[p.g]}">${esc(gName(p.g))}</span>` : ''}</button>`;
+    }).join('')}</div></fieldset>`).join('');
+    const ladder = [2, 3, 4, 5, 6].map(g => { const n = P.ppUnlocksAt(g).length, got = top >= g;
+      return `<li class="${got ? 'got' : ''}">${groupBadge(P, g * 300, true, gName(g))} <span>${g === P.PP_STUDIO_AT ? 'opens the studio: ' : ''}${n} pieces${g === 4 ? ', gloss' : g === 5 ? ', a moving gold foil' : g === 6 ? ', holographic' : ''}</span>${got ? ' <b class="prp-got">✓ yours</b>' : ''}</li>`; }).join('');
+    const toVellum = Math.max(0, P.PP_STUDIO_AT * 300 - (+me.s || 0));
+    const note = open
+      ? `<p>Your design shows on your cards, and to every nation you meet: beside your name in a match and in the Par Pari chat, with your seal on the cards you win. Pieces stay yours for good: a new season never takes them back.</p>`
+      : `<p class="prp-st-lock">The Card Studio opens when your nation reaches <b>${esc(gName(P.PP_STUDIO_AT))}</b>${toVellum ? `: ${toVellum} Seals to go` : ''}. Try any piece here now; you can keep a design once you have reached the group that unlocks its pieces.</p>`;
+    const why = check.code === 'pp_locked' ? `Reach ${esc(gName(check.need))} to keep this design.` : '';
+    return `<section class="prp-studio" aria-label="Card Studio"><div class="prp-st-head"><h2>Card Studio</h2><button type="button" class="btn ghost small" data-prp="studio">Back to the hand</button></div>${note}
+      <div class="prp-st-grid"><div class="prp-st-pv" aria-label="Your cards with this design" role="img"><div class="prp-st-back prp-fx-${draft.x}">${backOf(P, draft, nm)}</div>${face}<span class="prp-st-seal">${P.ppSealSvg(draft.s, 40)}</span></div>
+      <div class="prp-st-opts">${rows}</div></div>
+      <div class="prp-st-acts"><button type="button" class="btn" data-prp="cd-save"${PRP.busy ? ' aria-busy="true"' : ''}>Save my cards</button><button type="button" class="btn ghost" data-prp="cd-reset">Classic look</button>
+        <p class="hint" aria-live="polite">${why || (changed ? 'Not saved yet.' : 'This is your design.')}</p></div>
+      <h3 class="lbl-h">Unlocks by group</h3><ul class="prp-st-lad">${ladder}</ul></section>`;
+  }
+  async function saveCd() {
+    const P = core(), st = PRP.st;
+    if (!P || !st || !st.me || PRP.busy) return;
+    const top = Math.floor(+st.me.top || 0), draft = { ...P.ppCd(st.me.cd, top), ...(PRP.cdd || {}) }, chk = P.ppCdCheck(P.ppCdClean(draft) || {}, top);
+    if (chk.code === 'pp_locked') { PRP.msg = `Reach ${P.PP_GROUP_NAME[P.PP_GROUPS[chk.need]]} to keep this design: the pieces marked with a group unlock there.`; render(); return; }
+    PRP.busy = 'design'; PRP.msg = ''; render();
+    try {
+      const r = await cbCall({ op: 'ppDesign', cd: P.ppCdClean(draft) || {} });
+      if (r && r.cd && PRP.st && PRP.st.me) PRP.st.me.cd = r.cd;
+      PRP.cdd = null;
+      toast('Your cards are saved. Every nation you meet sees them.');
+    } catch (e) { PRP.msg = errText(e); }
+    PRP.busy = ''; render();
+  }
+
+  /* ── the tutorial: three practice games against Ludus Magnus (PP_TUTOR, ppTutor), played here alone with the same
+     rules: no Seals, none of the day's matches, nothing sent to the server or the chat. How far the player got, and a
+     "Not now" to the invitation, are kept in this browser (edictum.prp.tu.<uid>). ── */
+  const TU_H = ['Lay your strengths', 'Their defence hand', 'On your own'];
+  const tuKey = () => 'edictum.prp.tu.' + (S.uid || 'x');
+  function tuRead() {
+    try { const o = JSON.parse(window.localStorage.getItem(tuKey()) || '{}') || {}; return { n: Math.max(0, Math.min(3, Math.floor(+o.n || 0))), off: o.off === 1 }; }
+    catch (e) { return { n: 0, off: false }; }
+  }
+  function tuWrite(o) { try { window.localStorage.setItem(tuKey(), JSON.stringify({ n: o.n, ...(o.off ? { off: 1 } : {}) })); } catch (e) {} }
+  /* a lesson's seed: the same for a player all week (n: the times it was played again) */
+  const tuSeed = (st, k, n) => { let h = 0; for (const ch of String(S.uid || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return (h ^ ((+st.w + 1) * 1000003 + k * 7919 + n * 104729)) >>> 0; };
+  const tuLesson = (P, st) => P.ppTutor(PRP.tu.k, st.hand || [], S.nation.s, tuSeed(st, PRP.tu.k, PRP.tu.n));
+  function tuStart(k) { PRP.tu = { k: Math.max(0, Math.min(2, k)), n: 0, fin: false }; PRP.pick = []; PRP.match = null; PRP.studio = false; PRP.msg = ''; }
+  function tuPlay() {
+    const P = core(), st = PRP.st, T = PRP.tu;
+    if (!P || !st || !T || T.fin || PRP.match || PRP.pick.length !== P.PP.PICKS) return;
+    const hand = st.hand || [], L = tuLesson(P, st), me = st.me || {}, s = Math.max(0, Math.floor(+me.s || 0)), G = P.ppGroup(s);
+    const r = P.ppResolve({ hand, pa: PRP.pick.slice().sort((a, b) => a - b), pb: L.pb, sa: S.nation.s, sb: L.sb, rnd: P.ppRng(((tuSeed(st, T.k, T.n) ^ 0x5bd1e995) >>> 0) || 1) });
+    PRP.past = ''; PRP.newTop = 0; PRP.after = null;
+    start({ id: '', tu: T.k + 1, w: st.w, t: Date.now(), c: r.c, sa: r.sa, sb: r.sb, win: r.win, npc: 1,
+      A: { u: S.uid, nm: S.nation.name, rg: S.nation.reg || '', s, d: 0, g: G.g, gn: G.name, cd: P.ppCdClean(myCd(P, st)) },
+      B: { u: '', nm: P.PP_TUTOR.NAME, rg: '', s, d: 0, npc: 1, tu: 1, cd: P.PP_TUTOR.CD } }, 'a');
+  }
+  const magister = (P, html) => `<div class="prp-tu-say"><span class="prp-tu-who">${miniOf(P, P.PP_TUTOR.CD, P.PP_TUTOR.NAME)}<span><b>The Magister</b><span>Ludus Magnus</span></span></span><div class="prp-tu-words">${html}</div></div>`;
+  function tuIntro(P, st, L) {
+    const hand = st.hand || [], t = i => `<b>${esc((P.ppCard(hand[i]) || {}).t || '')}</b>`, k = PRP.tu.k;
+    if (k === 0) return `<p>Welcome to Ludus Magnus. I am the Magister, and these three practice games cost you nothing: no Seals, none of your ${P.PP.TICKETS} matches of the day.</p>
+      <p>Each card is one of your nation’s stats, with your number and your place in your region. On a <b>Most</b> card the higher number wins; on a <b>Least</b> card, the lower. A <span class="prp-ink prp-k-good">gold</span> edge means a good thing to lead in.</p>
+      <p>I have marked your two strongest cards, ${t(L.hint[0])} and ${t(L.hint[1])}. Pick them and press Play.</p>`;
+    if (k === 1) return `<p>In a ranked match the nation you meet is often away. Its <b>defence hand</b> plays for it: the two cards it chose, or else its two strongest.</p>
+      <p>Today you may see mine before you choose, which you never can in a ranked match: I lay ${t(L.pb[0])} and ${t(L.pb[1])}. Lay your strengths, or take one of mine on: a card we both lay is a Face-off, played once.</p>
+      <p>When the score is level, the Lot draws a card nobody laid; still level, and <b>sudden death</b> turns more cards until one of us leads.</p>`;
+    return `<p>A <span class="prp-ink prp-k-bad">red</span> edge is a thing nobody wants to lead in, such as the sickest citizens: winning it means your nation has the worst of it, so a weakness can take a card. A <span class="prp-ink prp-k-stance">purple</span> edge is a stance, neither good nor bad.</p>
+      <p>This time I play as any nation would, with my two strongest cards, and nothing is marked. Choose alone.</p>`;
+  }
+  /* the Magister's word after a practice match */
+  function tuAfter(P, m) {
+    const k = Math.max(1, Math.min(3, +m.tu || 1)) - 1, res = m.win === 'a' ? 'w' : m.win === 'b' ? 'l' : 'd', st = PRP.st || {}, hand = st.hand || [];
+    const t = id => `<b>${esc((P.ppCard(id) || {}).t || '')}</b>`, lot = (m.c || []).find(c => c.by === 'lot'), sd = (m.c || []).some(c => c.by === 'sd');
+    if (k === 0) {
+      if (res === 'w') return `<p>That is the heart of it. Your two strongest cards took their points, I took mine, and the Lot drew ${lot ? t(lot.c) : 'a card'}, which was yours too. Lay your strengths.</p>`;
+      const L = PRP.tu && PRP.tu.k === 0 ? tuLesson(P, st) : null;
+      return `<p>Not this time.${L ? ` The marked cards were your two strongest, ${t(hand[L.hint[0]])} and ${t(hand[L.hint[1]])}.` : ''} Laying your strengths is the surest way, though the Lot can always surprise you. Play it again, or go on.</p>`;
+    }
+    if (k === 1) return `${sd ? `<p>Level after the Lot, so sudden death turned more cards until ${res === 'w' ? 'you led' : res === 'l' ? 'I led' : 'the cards ran out'}.</p>` : ''}
+      <p>In a ranked match you never see the other hand. Choose your own defence hand with <b>Defend with these</b>: it plays for you while you are away, and a defence lost costs only half the Seals.</p>`;
+    return res === 'w'
+      ? `<p>Well played, and on your own. Against a nation level with you, that win would have earned ${P.PP.WIN} Seals in a ranked match; a loss costs ${P.PP.LOSS}. Three wins in a row earn a bonus, and a promotion shields you for three matches.</p>`
+      : `<p>${res === 'l' ? 'I took this one.' : 'A draw.'} Against a nation level with you, a loss costs ${P.PP.LOSS} Seals in a ranked match and a win earns ${P.PP.WIN}. Every nation loses some: the Seals come back.</p>`;
+  }
+  function tuDoneHtml(P) {
+    return `<section class="prp-tu" aria-label="Tutorial"><div class="prp-tu-head"><div><p class="eyebrow">Tutorial · done</p><h2>You know the ropes</h2></div></div>
+      ${magister(P, `<p>That is all there is to it. Now the real thing:</p><ul>
+        <li>A ranked match: you lay two cards, the other nation two, the Lot one more. ${P.PP.TICKETS} a day.</li>
+        <li>A win earns Seals, a loss costs some. Everyone starts in Paper III and climbs to Porphyry.</li>
+        <li>Choose a defence hand: it plays for you while you are away.</li>
+        <li>From ${esc(P.PP_GROUP_NAME[P.PP_GROUPS[P.PP_STUDIO_AT]])}, design your own cards in the Card Studio.</li></ul>`)}
+      <div class="prp-btns"><button type="button" class="btn" data-prp="tu-end">Play a ranked match</button><button type="button" class="btn ghost" data-prp="tu" data-k="0">Practice again</button></div></section>`;
+  }
+  function tuHtml(P, st) {
+    const T = PRP.tu;
+    if (T.fin) return tuDoneHtml(P);
+    const L = tuLesson(P, st), hand = st.hand || [], got = tuRead().n, n = PRP.pick.length, t = i => esc((P.ppCard(hand[i]) || {}).t || '');
+    const steps = [0, 1, 2].map(i => `<li class="${i < got ? 'done' : ''}${i === T.k ? ' on' : ''}"${i === T.k ? ' aria-current="step"' : ''}><span class="num">${i + 1}</span> <span>${TU_H[i]}</span></li>`).join('');
+    const say = n === P.PP.PICKS ? `Play with <b>${t(PRP.pick[0])}</b> and <b>${t(PRP.pick[1])}</b>?` : n === 1 ? `<b>${t(PRP.pick[0])}</b> and one more card.` : 'Pick two cards.';
+    const cards = hand.map((id, i) => cardHtml(P, id, i, { def: [], hint: L.hint, their: L.show ? L.pb : [], dis: false })).join('');
+    return `<section class="prp-tu" aria-label="Tutorial"><div class="prp-tu-head"><div><p class="eyebrow">Practice ${T.k + 1} of ${P.PP_TUTOR.N} · nothing counts</p><h2>${TU_H[T.k]}</h2></div>
+        <button type="button" class="btn ghost small" data-prp="tu-end">Leave the tutorial</button></div>
+      <ol class="prp-tu-steps" aria-label="The tutorial’s three games">${steps}</ol>
+      ${magister(P, tuIntro(P, st, L))}
+      <div class="prp-hand" role="group" aria-label="This week’s hand, for practice">${cards}</div>
+      <div class="prp-acts"><p class="prp-say" aria-live="polite">${say}</p><div class="prp-btns"><button type="button" class="btn" id="prp-tu-play" data-prp="tu-play"${n === P.PP.PICKS ? '' : ' disabled'}>Play the practice match</button></div></div></section>`;
+  }
+  /* for a nation that has never played: the way in */
+  function tuInvite(P, st) {
+    const me = st.me || {}, R = tuRead();
+    if (PRP.tu || R.n >= P.PP_TUTOR.N || R.off || (+me.w || 0) + (+me.l || 0) + (+me.d || 0) > 0) return '';
+    return `<section class="prp-tu-inv" aria-label="Tutorial">${miniOf(P, P.PP_TUTOR.CD, P.PP_TUTOR.NAME)}<div><h2>New to Par Pari?</h2>
+      <p>Learn the ropes in three practice games against Ludus Magnus, a training school. Nothing counts: no Seals, none of your ${P.PP.TICKETS} matches of the day.</p>
+      <div class="prp-btns"><button type="button" class="btn" data-prp="tu" data-k="${R.n}">${R.n ? 'Go on with the tutorial' : 'Start the tutorial'}</button><button type="button" class="btn ghost" data-prp="tu-off">Not now</button></div></div></section>`;
+  }
+
+  /* the player's place in their own region on a card: 1st is the best number (the lowest on a Least card) */
+  function placeOf(P, c, mine) {
+    let all = [];
+    try { all = nations() || []; } catch (e) { all = []; }
+    if (!all.length) return '';
+    let better = 0;
+    for (const x of all) { if (x.me) continue; const v = P.ppVal(x.n && x.n.s, c.s); if (c.up ? v > mine : v < mine) better++; }
+    return `${ordinal(better + 1)} of ${all.length} in ${regName(REG && REG.id || S.nation.reg)}`;
+  }
+  /* ── the card art: a vignette on every face, one motif for each face of the twenty stats, drawn as a gilded relief
+     (metal, a shadow, a highlight) on a small landscape lit by the card's kind: gold, a dawn with rays; red, a smoky
+     dusk; purple, a starry twilight. Fixed shapes only: nothing of a player's goes into it. A stat whose two faces
+     mean opposite things has two motifs (the masks of comedy and tragedy, a helmet and a dove...). ── */
+  const ART_TONE = {
+    good: { sky: ['#fffaef', '#f7dfa6'], glow: '#fff3c4', hill: ['#e9d39d', '#cfae66'], tree: '#6e7a3a', m: ['#fff7cf', '#e2b94c', '#865d12'], k: '#4a3205', l: '#fffbea' },
+    bad: { sky: ['#fbf0eb', '#eab7a6'], glow: '#ffd9c8', hill: ['#dba89a', '#a75f50'], tree: '#56261f', m: ['#ffe3d6', '#c9664c', '#6b2316'], k: '#3c0e07', l: '#fff3ed' },
+    stance: { sky: ['#f7f3ff', '#d6c8f3'], glow: '#f1e9ff', hill: ['#cbbcea', '#9581c7'], tree: '#38295c', m: ['#f8f2ff', '#aa8cda', '#4b3088'], k: '#241549', l: '#fcfaff' }
+  };
+  const ART_OF = { civil: ['chain', 'shackles'], econ: ['ship', 'fasces'], pol: ['urn'], wealth: ['horn'], equal: ['scales'], health: ['rod'], edu: ['scroll'], safety: ['walls'],
+    crime: ['dagger', 'key'], env: ['olive'], relig: ['temple', 'owl'], cons: ['column', 'torch'], happy: ['comedy', 'tragedy'], mil: ['helmet', 'dove'],
+    corrupt: ['purse', 'lamp'], tax: ['coins', 'feather'], culture: ['lyre'], tour: ['arena'], sci: ['sphere'], weird: ['eye', 'pot'] };
+  const artName = c => { const a = ART_OF[c.s] || ['scroll']; return c.up ? a[0] : a[a.length - 1]; };
+  const r1 = v => Math.round(v * 10) / 10;
+  /* a stroke drawn as metal: the ink around it, the metal inside */
+  const metalLine = (d, K, M, w) => `<path d="${d}" fill="none" stroke="${K}" stroke-width="${w + 1.6}"/><path d="${d}" fill="none" stroke="${M}" stroke-width="${w}"/>`;
+  const ell = (cx, cy, rx, ry, rot, a0 = 0, a1 = 360) => {
+    const t = rot * Math.PI / 180, n = Math.max(6, Math.round(Math.abs(a1 - a0) / 15)), P = [];
+    for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180, x = rx * Math.cos(a), y = ry * Math.sin(a); P.push(r1(cx + x * Math.cos(t) - y * Math.sin(t)) + ' ' + r1(cy + x * Math.sin(t) + y * Math.cos(t))); }
+    return 'M' + P.join('L') + (a1 - a0 >= 360 ? 'Z' : '');
+  };
+  const MASK = '<path d="M8 8C16 4 32 4 40 8C41.5 22 37 36 24 44.5C11 36 6.5 22 8 8Z"/>';
+  const MASK_TIES = '<path d="M8 10C3.5 14 2.5 21 5.5 26M40 10c4.5 4 5.5 11 2.5 16" fill="none" stroke-width="1.6"/>';
+  /* each motif in a 48 × 48 box: K the ink, L the light, M the metal */
+  const ART = {
+    chain: (K, L, M) => `${metalLine(ell(9, 39, 6.4, 3.4, -45), K, M, 2.6)}<rect x="9.4" y="31.7" width="11.6" height="2.8" rx="1.4" transform="rotate(-45 15.2 33.1)"/>${metalLine(ell(21.2, 26.8, 6.4, 3.4, -45, 40, 320), K, M, 2.6)}${metalLine(ell(27.2, 20.8, 6.4, 3.4, -45, 220, 500), K, M, 2.6)}<rect x="27" y="13.7" width="11.6" height="2.8" rx="1.4" transform="rotate(-45 32.8 15.1)"/>${metalLine(ell(39, 9, 6.4, 3.4, -45), K, M, 2.6)}<path d="M24.2 23.8l-5.4-7.6M24.2 23.8l7.6 5.4M24.2 23.8l-2.6-9.6M24.2 23.8l9.6 2.6M24.2 23.8l-6.8-3.4M24.2 23.8l3.4 6.8" fill="none" stroke="${L}" stroke-width="1.1" opacity=".95"/><circle cx="24.2" cy="23.8" r="1.6" fill="${L}"/>`,
+    ship: (K, L) => `<rect x="23" y="5" width="2.2" height="26" rx="1"/><path d="M24.1 4.5l8 2.4-8 2.4z"/><path d="M11.5 9.5Q24 6.5 36.5 9.5Q34.5 17.5 36.5 26Q24 23 11.5 26Q13.5 17.5 11.5 9.5Z"/><path d="M17.5 8.6Q16.6 17 17.5 25M30.7 8.6Q31.6 17 30.7 25" fill="none" stroke="${L}" stroke-width="1" opacity=".8"/><path d="M2.5 29.5Q24 34 45.5 29.5L40.5 38.5Q24 41.5 7.5 38.5Z"/><path d="M2.5 29.5Q.5 25 3.5 23M45.5 29.5Q47.5 25 44.5 22.5" fill="none" stroke-width="2"/><path d="M11 39.5l-2.5 5.5M17 40.3l-1.5 5.7M24 40.7v5.8M31 40.3l1.5 5.7M37 39.5l2.5 5.5" fill="none" stroke-width="1.3"/><path d="M8 33.5h32" fill="none" stroke="${L}" stroke-width="1" opacity=".7"/><path d="M1 47.5q3.5-2.5 7 0t7 0t7 0t7 0t7 0t7 0" fill="none" stroke-width="1.2"/>`,
+    shackles: (K, L, M) => `${metalLine('M18 23.5C19 18 22 16 24 16C26 16 29 18 30 23.5', K, M, 2)}<path d="M16.4 20.5l3.4 1.2-.9 3-3.4-1.2zM31.6 20.5l-3.4 1.2.9 3 3.4-1.2z"/>${metalLine(ell(13, 32.5, 8, 8, 0), K, M, 3.6)}${metalLine(ell(35, 32.5, 8, 8, 0), K, M, 3.6)}<rect x="10.2" y="21.6" width="5.6" height="4" rx="1.2"/><rect x="32.2" y="21.6" width="5.6" height="4" rx="1.2"/><path d="M9.2 27.6a6 6 0 0 1 3.4-2.6M31.2 27.6a6 6 0 0 1 3.4-2.6" fill="none" stroke="${L}" stroke-width="1.1" opacity=".9"/><circle cx="13" cy="40.5" r="1.2" fill="${K}"/><circle cx="35" cy="40.5" r="1.2" fill="${K}"/>`,
+    fasces: (K, L) => `<path d="M30.5 12.2h3.4c1.8-4.6 6.8-6.9 11-5.3c-1.9 3.4-1.9 7.4 0 10.8c-4.2 1.6-9.2-.7-11-5.3"/><path d="M36.8 8.8c1.8-.9 3.8-1.2 5.6-.8" fill="none" stroke="${L}" stroke-width="1" opacity=".85"/><rect x="22.9" y="1.5" width="2.2" height="6" rx="1"/><circle cx="24" cy="1.8" r="1.7"/>${[[16.6, 6.4], [19.6, 5], [22.6, 4.2], [25.6, 4.2], [28.6, 5], [31.6, 6.4]].map(([x, y]) => `<rect x="${x - 1.4}" y="${y}" width="3" height="${45 - y}" rx="1.4"/>`).join('')}<path d="M16 15.5l16.8 6.2M16 21.7l16.8-6.2M16 28l16.8 6.2M16 34.2l16.8-6.2" fill="none" stroke-width="1.6"/><rect x="14.2" y="11" width="20.6" height="3.4" rx="1.2"/><rect x="14.2" y="38.6" width="20.6" height="3.4" rx="1.2"/><path d="M16.2 8v34" fill="none" stroke="${L}" stroke-width=".9" opacity=".8"/>`,
+    urn: (K, L) => `<g transform="rotate(14 25 11)"><rect x="19.5" y="2" width="11" height="15" rx="1.6"/><path d="M22 6.2l3 6.5 3-6.5" fill="none" stroke-width="1.3"/></g><rect x="8" y="18.5" width="32" height="4.5" rx="1.8"/><path d="M10 23H38L35 44.5H13Z"/><path d="M11 30.5h26M12 38h24" fill="none" stroke-width="1.1"/><path d="M14 25.5l1.5 17" fill="none" stroke="${L}" stroke-width="1.1" opacity=".8"/><rect x="19" y="19.6" width="10" height="2.2" rx="1" fill="${K}"/>`,
+    horn: (K, L) => `<path d="M6.5 6C3 13 6.5 24 15 31.5C21 36.5 29 39.5 35.5 38.5L41 27C34 27.5 27.5 24.5 22 19.5C15 13.5 11 8.5 6.5 6Z"/><ellipse cx="38.2" cy="32.8" rx="3.6" ry="6.6" transform="rotate(24 38.2 32.8)"/><path d="M10.5 12.5l4-2.6M14.6 18.4l5-2.8M19.6 24l5.2-2.6M25.8 28.8l4.6-3.4M31.6 32.4l3.2-4" fill="none" stroke-width="1"/><path d="M8.5 10C9.5 17 13.5 24 20 29" fill="none" stroke="${L}" stroke-width="1.2" opacity=".8"/><path d="M36 21.5c-2-3-1-6.5 2-8" fill="none" stroke-width="1.2"/><circle cx="41" cy="20.5" r="3.6"/><circle cx="41" cy="20.5" r="2" fill="none" stroke-width=".8"/><circle cx="45" cy="28.5" r="2.6"/><circle cx="44" cy="40" r="3.2"/><circle cx="44" cy="40" r="1.7" fill="none" stroke-width=".8"/><circle cx="37.5" cy="44.5" r="2.8"/>`,
+    scales: (K, L) => `<circle cx="24" cy="6.5" r="2.8"/><rect x="5" y="9.5" width="38" height="2.6" rx="1.3"/><rect x="22.6" y="10" width="2.8" height="30" rx="1"/><path d="M14.5 45.5h19l-3.5-5h-12z"/><path d="M8 12L3 27M8 12L13 27M40 12L35 27M40 12L45 27" fill="none" stroke-width=".9"/><path d="M1 27h14a7 4.6 0 0 1-14 0z"/><path d="M33 27h14a7 4.6 0 0 1-14 0z"/><path d="M23.6 13v26" fill="none" stroke="${L}" stroke-width=".9" opacity=".8"/>`,
+    rod: (K, L, M) => `<rect x="22.4" y="5" width="3.2" height="40" rx="1.4"/><circle cx="24" cy="5" r="2.8"/>${metalLine('M29.5 9.5C33.5 13 30 16.5 24 17.5C16.5 18.8 16 23.8 24 25.5C32 27.2 32 32.5 24 33.8C17 35 17 40 23 42', K, M, 3.2)}<ellipse cx="30" cy="8.4" rx="3.4" ry="2.4" transform="rotate(-20 30 8.4)"/><circle cx="30.8" cy="7.6" r=".7" fill="${K}"/><path d="M33.2 7.2l2.6-1.2M33.4 8l2.8.6" fill="none" stroke-width=".8"/>`,
+    scroll: (K, L) => `<path d="M7 11.5h34v26H7z"/><path d="M12.5 17.5h23M12.5 22h21M12.5 26.5h23M12.5 31h15" fill="none" stroke-width=".9" opacity=".75"/><rect x="3" y="8.5" width="6.5" height="32" rx="3.2"/><rect x="38.5" y="8.5" width="6.5" height="32" rx="3.2"/><path d="M5 11v27M40.5 11v27" fill="none" stroke="${L}" stroke-width="1" opacity=".85"/><path d="M29 46L45 33.5l1.5 1.7L31 47.3Z"/><path d="M45 33.5l2.4-1.6-.9 3.3z" fill="${K}"/>`,
+    walls: (K, L) => `<path d="M3 46V12h2.4V9h2.6v3h2.4V9h2.6v3h2V46ZM33 46V12h2V9h2.6v3h2.4V9h2.6v3h2.4V46Z"/><path d="M15 46V22h2.2v-3h2.6v3h2.6v-3h2.6v3h2.6v-3h2.6v3h2.6V46Z"/><path d="M19 46V36.5a5 5 0 0 1 10 0V46Z" fill="${K}"/><rect x="7.2" y="18" width="3.6" height="6" rx="1.8" fill="${K}"/><rect x="37.2" y="18" width="3.6" height="6" rx="1.8" fill="${K}"/><path d="M3 30h12M33 30h12M15 29.5h18M3 38h12M33 38h12" fill="none" stroke-width=".8" opacity=".7"/><path d="M4.6 13v31M34.6 13v31" fill="none" stroke="${L}" stroke-width="1" opacity=".8"/>`,
+    dagger: (K, L, M) => `${metalLine('M28.6 27.6V20.6a6 6 0 0 1 12 0v-1.8', K, M, 2.6)}<rect x="23.4" y="27" width="23" height="17.6" rx="2.6"/><circle cx="34.9" cy="33.6" r="2.1" fill="${K}"/><rect x="34.1" y="34.6" width="1.6" height="4.6" rx=".6" fill="${K}"/><path d="M25.6 29.6v12.6" fill="none" stroke="${L}" stroke-width="1" opacity=".8"/><path d="M27 31.4h-3.5M46.4 37.4h-3" fill="none" stroke-width="1"/><path d="M37.5 3.5L24.5 26.5L19.5 21.5Z"/><path d="M36 6.5L22.6 24" fill="none" stroke="${L}" stroke-width=".9" opacity=".85"/><rect x="13" y="24" width="16" height="3.4" rx="1.5" transform="rotate(45 21 25.7)"/><path d="M19.2 28.2L11 36.4l2.6 2.6 8.2-8.2Z"/><circle cx="10.4" cy="39.6" r="3"/>`,
+    key: (K, L) => `<path d="M14 4a10 10 0 1 1 0 20a10 10 0 1 1 0-20zM14 9.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9z" fill-rule="evenodd"/><path d="M20.5 19.5L43.5 42.5L40.5 45.5L17.5 22.5Z"/><path d="M36.5 35.5l-5 5 3 3 5-5zM30.5 29.5l-4 4 3 3 4-4z"/><path d="M7.2 9.5a8 8 0 0 1 6-3.4M22 22l19 19" fill="none" stroke="${L}" stroke-width="1" opacity=".85"/>`,
+    olive: (K, L) => `<path d="M21.5 46C22.6 40 20.6 35 22.6 29.5C20.6 26.5 17.6 25.5 15 23.5L16.6 22C19.6 23.8 22 25 23.5 27C24.6 23.6 27.6 20.6 31 19.2L32 21C29 22.6 26.4 25.6 26.4 29.8C27.4 35 25.4 40 27.6 46Z"/><path d="M24 3.5c5 0 9 2.6 10.4 6.2c4.2.6 7.6 4 7.6 8.2c0 4.6-4 8.2-8.8 8.2c-1.6 2.6-4.8 4.2-9.2 4.2s-7.6-1.6-9.2-4.2C10 26.1 6 22.5 6 17.9c0-4.2 3.4-7.6 7.6-8.2C15 6.1 19 3.5 24 3.5Z"/><path d="M11 17c3-4 7-5 10-4M27 10c4 0 7 2 8 5M17 25c3 1 6 1 9-1M30 22c2 0 5-1 6-3" fill="none" stroke-width=".9" opacity=".7"/><path d="M12 13c2-3 5-5 9-5.5" fill="none" stroke="${L}" stroke-width="1.2" opacity=".85"/><g fill="${K}" stroke="none"><ellipse cx="17" cy="20" rx="1.3" ry="1.7"/><ellipse cx="29" cy="15" rx="1.3" ry="1.7"/><ellipse cx="33.5" cy="22" rx="1.3" ry="1.7"/><ellipse cx="22.5" cy="11.5" rx="1.3" ry="1.7"/></g><path d="M8 46h32" fill="none" stroke-width="1.4"/>`,
+    temple: (K, L) => `<path d="M3.5 15.5L24 4L44.5 15.5Z"/><path d="M10 14L24 6.6L38 14Z" fill="none" stroke-width=".8" opacity=".8"/><circle cx="24" cy="11.2" r="1.6" fill="${K}"/><rect x="4" y="15.5" width="40" height="4.4" rx=".8"/>${[7, 13.2, 19.4, 25.6, 31.8, 38].map(x => `<rect x="${x}" y="20" width="3.2" height="18" rx=".6"/>`).join('')}<rect x="3" y="38" width="42" height="3.2" rx=".6"/><rect x="1" y="41.2" width="46" height="3.6" rx=".6"/><path d="M5 17.6h38M8 21v16" fill="none" stroke="${L}" stroke-width=".9" opacity=".8"/>`,
+    owl: (K, L) => `<path d="M7 44h34" fill="none" stroke-width="2.2"/><path d="M12.5 16C12 8.5 18 5.5 24 8.6C30 5.5 36 8.5 35.5 16C38 24.5 36 34.5 30 41H18C12 34.5 10 24.5 12.5 16Z"/><path d="M13.6 11L11.6 3.8L18.4 8ZM34.4 11L36.4 3.8L29.6 8Z"/><circle cx="18.8" cy="17" r="5.2" fill="${L}"/><circle cx="29.2" cy="17" r="5.2" fill="${L}"/><circle cx="18.8" cy="17.4" r="2.4" fill="${K}"/><circle cx="29.2" cy="17.4" r="2.4" fill="${K}"/><path d="M24 21l-2.2 3.4h4.4z" fill="${K}"/><path d="M18 28.5q2 2 4 0q2 2 4 0q2 2 4 0M20 33q2 2 4 0q2 2 4 0" fill="none" stroke-width=".9"/><path d="M13.5 24c0 7 2 12 6 16M34.5 24c0 7-2 12-6 16" fill="none" stroke-width=".9" opacity=".8"/><path d="M19 41l-1.5 3.5M22 41v3.5M26 41v3.5M29 41l1.5 3.5" fill="none" stroke-width="1.2"/>`,
+    column: (K, L) => `<rect x="9" y="7" width="30" height="4.4" rx="1"/><circle cx="10.5" cy="13" r="4.4"/><circle cx="37.5" cy="13" r="4.4"/><circle cx="10.5" cy="13" r="1.6" fill="${K}"/><circle cx="37.5" cy="13" r="1.6" fill="${K}"/><rect x="13" y="11.4" width="22" height="3.6" rx="1.4"/><rect x="15" y="15" width="18" height="25"/><path d="M18.6 16v23M22.2 16v23M25.8 16v23M29.4 16v23" fill="none" stroke-width=".9" opacity=".8"/><path d="M16.6 16v23" fill="none" stroke="${L}" stroke-width="1.1" opacity=".85"/><rect x="12.5" y="40" width="23" height="3" rx="1"/><rect x="10" y="43" width="28" height="3.2" rx=".6"/>`,
+    torch: (K, L) => `<path d="M21 27h6l-1.6 18.5h-2.8z"/><path d="M15.5 20.5h17l-3.2 7h-10.6z"/><path d="M16.5 23h15" fill="none" stroke-width=".9" opacity=".8"/><path d="M24 1.5c3 5 9 7.5 7.2 13.2C30.2 18 27.4 20 24 20c-4 0-7.6-2.2-7.6-6.2c0-4 3.8-5.2 3.6-9.2c2.2 2 3.2 4 4 6.4c1.2-3 .8-6 0-9.5Z"/><path d="M24 9.5c1.6 2.6 3.6 4 2.8 6.8c-.5 1.6-1.6 2.4-2.8 2.4s-2.6-.9-2.6-2.6c0-1.8 1.6-2.6 1.6-4.4c.6.8 1 1.4 1 2.2Z" fill="${L}"/>`,
+    comedy: (K, L) => `${MASK}<path d="M12.5 19.5q5.5-7.5 11 0q-5.5-3.4-11 0zM24.5 19.5q5.5-7.5 11 0q-5.5-3.4-11 0z" fill="${K}"/><path d="M14 27.5q10 12 20 0q-10 5-20 0z" fill="${K}"/><path d="M12.5 14q5-4 9-2M26.5 12q4-2 9 2" fill="none" stroke-width="1.1"/><path d="M11 10.5c-.5 10 2 19 8 26" fill="none" stroke="${L}" stroke-width="1.2" opacity=".85"/>${MASK_TIES}`,
+    tragedy: (K, L) => `${MASK}<path d="M13 17.2q5.5 4.6 10.5 1q-5.5-.6-10.5-1zM25 18.2q5 3.6 10.5-1q-5 .4-10.5 1z" fill="${K}"/><path d="M12.5 15q5-1 9.5 1.2M26 16.2q4.5-2.2 9.5-1.2" fill="none" stroke-width="1.1"/><path d="M16 35.5q8-9.5 16 0q-8-3.6-16 0z" fill="${K}"/><path d="M18 21.5c-.4 2-.4 3.6.4 5" fill="none" stroke="${L}" stroke-width="1"/><path d="M11 10.5c-.5 10 2 19 8 26" fill="none" stroke="${L}" stroke-width="1.2" opacity=".85"/>${MASK_TIES}`,
+    helmet: (K, L, M) => `${metalLine('M5 46L41 6', K, M, 1.8)}${metalLine('M43 46L7 6', K, M, 1.8)}<path d="M41 6l4.2-3.6-1.2 5.4zM7 6L2.8 2.4 4 7.8z"/><path d="M12.5 13.5Q24-1.5 35.5 13.5Q30 9.5 24 9.5Q18 9.5 12.5 13.5Z"/><path d="M14 12.5l2.4 2M18 10.4l1.4 2.4M22 9.4l.6 2.6M26 9.4l-.6 2.6M30 10.4l-1.4 2.4M34 12.5l-2.4 2" fill="none" stroke-width=".8"/><path d="M10.5 28C10.5 17 16.5 11 24 11C31.5 11 37.5 17 37.5 28Z"/><path d="M8.5 27.5h31l-2.6 4.4H11.1Z"/><path d="M13.4 31.6C13.2 37 14.8 41.6 19.8 44.2C20.8 39.6 20.8 35.4 19.6 31.6ZM34.6 31.6C34.8 37 33.2 41.6 28.2 44.2C27.2 39.6 27.2 35.4 28.4 31.6Z"/><path d="M15.4 33.6c0 3 .8 5.6 2.6 7.6" fill="none" stroke="${L}" stroke-width=".9" opacity=".8"/><path d="M14.5 25c0-6 4-10.5 9.5-11.5" fill="none" stroke="${L}" stroke-width="1.2" opacity=".85"/>`,
+    dove: (K, L) => `<path d="M19.5 27C15.5 20 13 12 12.5 4.5C17 7.5 21.5 12 24 17C25.5 20.5 26 23.5 25.5 26Z"/><path d="M16 9C18 15 21 20 23.5 24" fill="none" stroke-width=".8" opacity=".8"/><path d="M13.6 29.2L3 26.5L2 30.5L3.4 34.5L13.6 32.8Z"/><path d="M4 28.5L13 30.4M3.6 32.6L13 31.6" fill="none" stroke-width=".8"/><path d="M13 29C18 25.5 25 24.5 31 24.5C33 21 37 19 40.5 19.5C43 20 44.2 22 43.6 23.6C43 28 38.5 33.5 29 35C22 36 16 34.5 13 32.5Z"/><path d="M16 32.2c5 1.6 11 1.6 16-.6" fill="none" stroke="${L}" stroke-width="1.1" opacity=".85"/><path d="M24.5 27.5C25 18.5 27.5 10.5 32 3C34 8 35.6 13.5 35 19C34.6 22.5 33 25.5 30.5 27.8C28.5 29 26.2 29 24.5 27.5Z"/><path d="M27 25.5C27.6 19 29.4 13 32 7.5M30 26C31 21 32.6 16.5 34.2 12.6" fill="none" stroke-width=".8" opacity=".8"/><path d="M27.4 21.5C28 15.5 29.6 10.5 31.6 6.5" fill="none" stroke="${L}" stroke-width="1" opacity=".8"/><circle cx="40.4" cy="22.3" r=".9" fill="${K}"/><path d="M43.2 22.6L47 24.2L43.1 25.4Z" fill="${K}"/><path d="M45 24.8C46.4 28 46.8 31 46 35" fill="none" stroke-width="1.1"/><ellipse cx="47.2" cy="28.6" rx="2.2" ry="1" transform="rotate(50 47.2 28.6)"/><ellipse cx="44.2" cy="31.2" rx="2.2" ry="1" transform="rotate(-40 44.2 31.2)"/><ellipse cx="46.9" cy="33.6" rx="2" ry=".9" transform="rotate(40 46.9 33.6)"/>`,
+    purse: (K, L) => `<path d="M15 19C8.5 25 6.5 37 12.5 42.5C18.5 46.5 29.5 46.5 35.5 42.5C41.5 37 39.5 25 33 19Z"/><path d="M14 19.5C13 13 19 10.5 21.5 14.5ZM34 19.5C35 13 29 10.5 26.5 14.5Z"/><rect x="14" y="16.5" width="20" height="3.6" rx="1.6"/><path d="M13.5 28c-1 6 .5 11 4 13.5" fill="none" stroke="${L}" stroke-width="1.2" opacity=".85"/><circle cx="24" cy="33.4" r="4.4" fill="none" stroke-width="1.1"/><path d="M24 30.4l.9 1.9 2.1.3-1.5 1.4.4 2.1-1.9-1-1.9 1 .4-2.1-1.5-1.4 2.1-.3z" fill="${K}"/><circle cx="40" cy="9" r="3.4"/><circle cx="40" cy="9" r="1.8" fill="none" stroke-width=".8"/><circle cx="44" cy="17" r="2.8"/><circle cx="7" cy="12" r="2.6"/>`,
+    lamp: (K, L) => `<path d="M4 33C4 27 12 25 20 25H30C36 25 40 28.5 42 32C38 36.5 32 38.5 20 38.5C12 38.5 4 38 4 33Z"/><path d="M38.5 29.5l6.2-3.2v5.4z"/><path d="M43 25.5C40.5 21.5 42 15 45 10.5C46.3 15 47.5 19.5 44.5 24Z"/><path d="M43.6 23.4c-.8-2.4 0-5 1.4-7c.6 2.4.8 4.6-.4 6.8Z" fill="${L}"/><ellipse cx="21.5" cy="28.5" rx="5" ry="1.8" fill="${K}"/><path d="M4 32C0 31.5-.5 24.5 5 25.5" fill="none" stroke-width="2.2"/><rect x="13.5" y="38" width="16" height="3.2" rx="1"/><path d="M7.5 35c6 1.6 16 1.6 26 0" fill="none" stroke="${L}" stroke-width="1" opacity=".8"/>`,
+    coins: (K, L) => `${[[4, 24], [18.5, 12], [33, 30]].map(([x, y]) => `<path d="M${x} ${y}v${44 - y}a5.5 2 0 0 0 11 0V${y}Z"/><ellipse cx="${x + 5.5}" cy="${y}" rx="5.5" ry="2"/>${Array.from({ length: Math.floor((44 - y) / 3.2) }, (_, i) => `<path d="M${x} ${r1(y + 3.2 * (i + 1))}a5.5 2 0 0 0 11 0" fill="none" stroke-width=".7"/>`).join('')}<path d="M${x + 1.4} ${y + 2}v${42 - y - 2}" fill="none" stroke="${L}" stroke-width="1" opacity=".8"/>`).join('')}`,
+    feather: (K, L) => `<path d="M9 45C13 31 21.5 16.5 39 3.5C41.5 12 37 23 28.5 31C22.5 36.5 16 40.5 9 45Z"/><path d="M9 45Q25.5 25 39 3.5" fill="none" stroke-width="1.2"/><path d="M17 34l-4-3M21 29l-4.5-4M25.5 23.5l-4-5M30 17.5l-3.5-5.5M34 11.5l-2.5-5M20 33l5 .5M24.5 28.5h6M29 23l5.5-1M33 17l4.5-2" fill="none" stroke-width=".8" opacity=".75"/><path d="M11 41c6-11 13-22 24-32" fill="none" stroke="${L}" stroke-width="1" opacity=".7"/><path d="M30 44q4-2.5 8 0t8 0" fill="none" stroke-width="1.1"/>`,
+    lyre: (K, L) => `<path d="M16.8 31.2C10.2 27 6.6 20 8 13.2C9 8.6 12 5.6 15.6 6C14.6 8 14.4 10 15.3 11.6C12.8 16 14.2 23 19.8 29.4ZM31.2 31.2C37.8 27 41.4 20 40 13.2C39 8.6 36 5.6 32.4 6C33.4 8 33.6 10 32.7 11.6C35.2 16 33.8 23 28.2 29.4Z"/><path d="M10.4 15c-.4 4 .6 8 3 11.4" fill="none" stroke="${L}" stroke-width="1" opacity=".85"/><rect x="9.6" y="9.6" width="28.8" height="3" rx="1.5"/><circle cx="9.6" cy="11.1" r="2"/><circle cx="38.4" cy="11.1" r="2"/><path d="M19.5 12.6V38.6M22.5 12.6V38.6M25.5 12.6V38.6M28.5 12.6V38.6" fill="none" stroke-width=".7"/><path d="M13 37C13 31 18 28.6 24 28.6S35 31 35 37S30 45.6 24 45.6S13 43 13 37Z"/><circle cx="24" cy="36.4" r="3.4" fill="${K}" opacity=".8"/><path d="M19.5 38.6h9" fill="none" stroke-width="1.6"/><rect x="18.6" y="41.2" width="10.8" height="2.2" rx="1"/><path d="M15.4 34.4c.6-2.4 2.6-4 5.2-4.6" fill="none" stroke="${L}" stroke-width="1" opacity=".85"/><path d="M19.5 12.6V28.8M22.5 12.6V28.8M25.5 12.6V28.8M28.5 12.6V28.8" fill="none" stroke="${L}" stroke-width=".35" opacity=".9"/>`,
+    arena: (K, L) => `<path d="M2.5 16C10 12 38 12 45.5 16V45H2.5Z"/><path d="M2.5 23.5h43M2.5 33.5h43" fill="none" stroke-width="1"/><g fill="${K}" stroke="none">${Array.from({ length: 8 }, (_, i) => { const x = r1(4.2 + i * 5.3); return `<path d="M${x} 45v-6.2a1.7 1.7 0 0 1 3.4 0V45z"/><path d="M${x} 33v-5.4a1.7 1.7 0 0 1 3.4 0V33z"/><rect x="${r1(x + .7)}" y="17.6" width="2" height="3.4" rx=".6"/>`; }).join('')}</g><path d="M4 17.5c8-3 32-3 40 0" fill="none" stroke="${L}" stroke-width="1" opacity=".85"/>`,
+    sphere: (K, L, M) => `<path d="M24 37v5.5" fill="none" stroke-width="2.4"/><path d="M15 46.5h18l-3-4.4h-12z"/>${metalLine('M8 21a16 16 0 1 0 32 0a16 16 0 1 0-32 0', K, M, 2)}<g transform="rotate(-22 24 21)">${metalLine('M8 21a16 5.6 0 1 0 32 0a16 5.6 0 1 0-32 0', K, M, 2)}</g><g transform="rotate(18 24 21)">${metalLine('M18.4 21a5.6 16 0 1 0 11.2 0a5.6 16 0 1 0-11.2 0', K, M, 2)}</g><path d="M17.5 3.5l13 35" fill="none" stroke-width="1.4"/><circle cx="24" cy="21" r="4.4"/><path d="M21.5 19.5a3 3 0 0 1 3-1.6" fill="none" stroke="${L}" stroke-width="1"/>`,
+    eye: (K, L) => `<path d="${Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8, b = i % 2 ? 19.5 : 23; return `M${r1(24 + 14.5 * Math.cos(a))} ${r1(24 + 14.5 * Math.sin(a))}L${r1(24 + b * Math.cos(a))} ${r1(24 + b * Math.sin(a))}`; }).join('')}" fill="none" stroke-width="1.5"/><path d="M5 24C11 13 37 13 43 24C37 35 11 35 5 24Z"/><circle cx="24" cy="24" r="7.4" fill="${L}"/><circle cx="24" cy="24" r="5.6"/><path d="M24 22.8a1.2 1.2 0 1 1-1.2 1.2a2.4 2.4 0 0 1 2.4-2.4a3.6 3.6 0 0 1 3.6 3.6" fill="none" stroke-width=".8"/><circle cx="24" cy="24" r="2" fill="${K}"/><circle cx="26" cy="22" r="1" fill="${L}" stroke="none"/><circle cx="41.5" cy="5.5" r="2.4"/><path d="M39.6 7.4l-6 6M41 8.6l-4.4 4.4M38.4 6.2l-4.4 4.4" fill="none" stroke-width=".9"/>`,
+    pot: (K, L) => `<rect x="14" y="7" width="20" height="4.4" rx="1.6"/><path d="M16 11h16v2.6c6.4 3 10.4 9 10.4 16C42.4 38.5 35 45 24 45S5.6 38.5 5.6 29.6c0-7 4-13 10.4-16Z"/><path d="M8.6 24.5h30.8M7.4 32h33.2" fill="none" stroke-width=".9"/><path d="M10.5 28.3q3.4-2.6 6.8 0t6.8 0t6.8 0t6.8 0" fill="none" stroke-width=".9" opacity=".8"/><path d="M10 20c-2.5 4-3 9-1.6 13" fill="none" stroke="${L}" stroke-width="1.2" opacity=".85"/>`
+  };
+  const STARS = [[12, 30, 1], [24, 10, .8], [33, 24, .7], [46, 6, 1.1], [78, 8, .8], [88, 22, 1], [99, 12, .7], [108, 28, .9], [70, 4, .6], [52, 18, .6], [114, 8, .8], [6, 14, .7]];
+  let artN = 0;
+  /* the window of a card (c: ppCard's; dir: the words on its foot; tags: pills for its top corner) */
+  function artSvg(c, dir, tags) {
+    if (!c) return '';
+    const T = ART_TONE[c.kind] || ART_TONE.stance, id = 'prpA' + (++artN), M = `url(#${id}m)`, draw = ART[artName(c)] || ART.scroll, motif = draw(T.k, T.l, M);
+    let air = '';
+    if (c.kind === 'good') {
+      const rays = Array.from({ length: 18 }, (_, i) => { const a = i / 18 * 2 * Math.PI, b = a + Math.PI / 36; return `M60 34L${r1(60 + 90 * Math.cos(a))} ${r1(34 + 90 * Math.sin(a))}L${r1(60 + 90 * Math.cos(b))} ${r1(34 + 90 * Math.sin(b))}Z`; }).join('');
+      air = `<path d="${rays}" fill="#fff" opacity=".38"/><circle cx="60" cy="34" r="19" fill="#fff" opacity=".4"/><path d="M17 15q2.4-2 4.8 0q2.4-2 4.8 0M93 11q2-1.6 4 0q2-1.6 4 0M101 18q1.6-1.3 3.2 0q1.6-1.3 3.2 0" fill="none" stroke="${T.k}" stroke-width=".8" opacity=".45"/>`;
+    } else if (c.kind === 'bad') {
+      air = `<circle cx="92" cy="46" r="10" fill="#f39a78" opacity=".55"/><g fill="none" stroke="${T.k}" stroke-linecap="round" opacity=".13"><path d="M12 56C6 46 18 40 12 30C8 24 14 17 21 15" stroke-width="6"/><path d="M106 56C112 47 101 41 107 31C110 25 105 19 99 17" stroke-width="5"/><path d="M30 58C27 52 33 48 30 43" stroke-width="4"/></g><g fill="#ff7a45" opacity=".75"><circle cx="20" cy="40" r=".9"/><circle cx="27" cy="31" r=".7"/><circle cx="96" cy="34" r=".8"/><circle cx="103" cy="24" r=".6"/><circle cx="88" cy="28" r=".6"/></g>`;
+    } else {
+      air = `<g fill="#fff">${STARS.map(([x, y, s]) => `<path d="M${x} ${r1(y - 2.4 * s)}l${r1(.6 * s)} ${r1(1.8 * s)} ${r1(1.8 * s)} ${r1(.6 * s)}-${r1(1.8 * s)} ${r1(.6 * s)}-${r1(.6 * s)} ${r1(1.8 * s)}-${r1(.6 * s)}-${r1(1.8 * s)}-${r1(1.8 * s)}-${r1(.6 * s)} ${r1(1.8 * s)}-${r1(.6 * s)}z"/>`).join('')}</g><path d="M104 5a7.5 7.5 0 1 0 7 10.4a6 6 0 1 1-7-10.4z" fill="#fff" opacity=".9"/>`;
+    }
+    const tree = (x, y, h) => `<path d="M${x} ${y}C${r1(x - 2.6)} ${r1(y - h * .45)} ${r1(x - 1.4)} ${r1(y - h * .8)} ${x} ${y - h}C${r1(x + 1.4)} ${r1(y - h * .8)} ${r1(x + 2.6)} ${r1(y - h * .45)} ${x} ${y}Z"/>`;
+    /* two layers: the landscape fills the window whatever its shape (slice); the motif is always whole (meet) */
+    return `<span class="prp-art" aria-hidden="true"><svg class="prp-art-bg" viewBox="0 0 120 72" preserveAspectRatio="xMidYMid slice" focusable="false"><defs>`
+      + `<linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${T.sky[0]}"/><stop offset="1" stop-color="${T.sky[1]}"/></linearGradient>`
+      + `<radialGradient id="${id}g" cx=".5" cy=".47" r=".5"><stop offset="0" stop-color="${T.glow}"/><stop offset="1" stop-color="${T.glow}" stop-opacity="0"/></radialGradient></defs>`
+      + `<rect width="120" height="72" fill="url(#${id}s)"/><ellipse cx="60" cy="34" rx="58" ry="40" fill="url(#${id}g)"/>${air}`
+      + `<path d="M0 55Q22 45 46 51T92 48T120 50V72H0Z" fill="${T.hill[0]}"/><path d="M86 49.6h11l-5.5-3zM87 50.4h9v.9h-9zM87.6 51.3h.9v3.2h-.9zM90 51.3h.9v3.2h-.9zM92.4 51.3h.9v3.2h-.9zM94.8 51.3h.9v3.2h-.9z" fill="${T.hill[1]}" opacity=".7"/>`
+      + `<path d="M0 63Q30 54 62 60T120 58V72H0Z" fill="${T.hill[1]}"/><g fill="${T.tree}">${tree(13, 60, 21)}${tree(19.5, 61.5, 15)}${tree(106, 59, 20)}${tree(100, 60.5, 13)}</g></svg>`
+      + `<svg class="prp-art-m" viewBox="-6 -4 60 58" preserveAspectRatio="xMidYMid meet" focusable="false"><defs>`
+      + `<linearGradient id="${id}m" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="${T.m[0]}"/><stop offset=".5" stop-color="${T.m[1]}"/><stop offset="1" stop-color="${T.m[2]}"/></linearGradient></defs>`
+      + `<ellipse cx="24" cy="49.5" rx="20" ry="3" fill="${T.k}" opacity=".26"/>`
+      + `<g stroke="${T.k}" stroke-width="1.05" stroke-linejoin="round" stroke-linecap="round">`
+      + `<g transform="translate(.9 1.3)" fill="${T.k}" opacity=".3">${motif}</g><g fill="${M}">${motif}</g></g></svg>${dir ? `<span class="prp-dir">${dir}</span>` : ''}${tags ? `<span class="prp-tags">${tags}</span>` : ''}</span>`;
+  }
+
+  /* the medallion of a match row: the motif alone, on a disc of its kind's sky */
+  function artMedal(c) {
+    if (!c) return '';
+    const T = ART_TONE[c.kind] || ART_TONE.stance, id = 'prpA' + (++artN), M = `url(#${id}m)`, motif = (ART[artName(c)] || ART.scroll)(T.k, T.l, M);
+    return `<svg class="prp-md" viewBox="-10 -9 68 68" aria-hidden="true" focusable="false"><defs><radialGradient id="${id}r" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="${T.glow}"/><stop offset="1" stop-color="${T.sky[1]}"/></radialGradient>`
+      + `<linearGradient id="${id}m" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="${T.m[0]}"/><stop offset=".5" stop-color="${T.m[1]}"/><stop offset="1" stop-color="${T.m[2]}"/></linearGradient></defs>`
+      + `<circle cx="24" cy="25" r="33" fill="url(#${id}r)" stroke="${T.m[1]}" stroke-width="2.4"/><g stroke="${T.k}" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round">`
+      + `<g transform="translate(.9 1.3)" fill="${T.k}" opacity=".3">${motif}</g><g fill="${M}">${motif}</g></g></svg>`;
+  }
+  function cardHtml(P, id, i, o) {
+    const c = P.ppCard(id); if (!c) return '';
+    const v = P.ppVal(S.nation.s, c.s), on = PRP.pick.includes(i), def = o.def.includes(i), hint = (o.hint || []).includes(i), their = (o.their || []).includes(i);
+    const pl = o.down ? '' : placeOf(P, c, v);
+    const cd = myCd(P, PRP.st);
+    const tags = `${def && !o.down ? '<span class="prp-tag">Your defence</span>' : ''}${hint ? '<span class="prp-tag prp-tag-hint">Marked by the Magister</span>' : ''}${their ? '<span class="prp-tag prp-tag-their">Ludus Magnus lays this</span>' : ''}`;
+    const face = `<span class="prp-face"><span class="prp-orn"></span>${artSvg(c, c.up ? 'Higher wins' : 'Lower wins', tags)}<span class="prp-t">${esc(c.t)}</span><span class="prp-n">${esc(c.n)}</span><span class="prp-v num">${num(v)}</span>${pl ? `<span class="prp-pl">${esc(pl)}</span>` : ''}<span class="prp-sheen"></span></span>`;
+    const label = o.down ? 'A card, face down' : `${c.t}: ${c.up ? 'the higher number wins' : 'the lower number wins'}. ${S.nation.name}: ${num(v)}${pl ? ', ' + pl : ''}${def ? '. In your defence hand' : ''}${hint ? '. Marked by the Magister' : ''}${their ? '. Ludus Magnus lays this' : ''}`;
+    return `<button type="button" class="prp-card prp-k-${c.kind}${faceCls(P, cd)}${on ? ' on' : ''}${def && !o.down ? ' def' : ''}${hint ? ' hint' : ''}${their ? ' their' : ''}" data-prp="pick" data-i="${i}" aria-pressed="${on}" aria-label="${esc(label)}" style="--prp-d:${i}"${o.dis ? ' disabled' : ''}><span class="prp-in">${face}<span class="prp-back">${backOf(P, cd, S.nation.name)}</span></span></button>`;
+  }
+  function handHtml(P, st, open) {
+    const hand = Array.isArray(st.hand) ? st.hand : [], def = st.def && Array.isArray(st.def.p) ? st.def.p : [];
+    const down = !open && !PRP.peek, now = Date.now();
+    if (open && PRP.dealt !== st.w) { PRP.dealt = st.w; PRP.dealtAt = now; }
+    const dealing = open && now - PRP.dealtAt < 2200 && !PRP.pick.length && !reduced(); /* dealt once: a pick does not deal again */
+    const cards = hand.map((id, i) => cardHtml(P, id, i, { def, down, dis: !open || !!PRP.busy })).join('');
+    const cls = `prp-hand${down ? ' prp-down' : ''}${dealing || (!open && PRP.peek && now - PRP.peekAt < 2200) ? ' prp-deal' : ''}`;
+    return `<div class="${cls}" role="group" aria-label="This week’s hand">${cards}</div>`;
+  }
+  function actsHtml(P, st) {
+    const hand = st.hand || [], n = PRP.pick.length, me = st.me || {}, tickets = Math.max(0, +me.tickets || 0);
+    const t = i => esc((P.ppCard(hand[i]) || {}).t || '');
+    const say = n === P.PP.PICKS ? `Play with <b>${t(PRP.pick[0])}</b> and <b>${t(PRP.pick[1])}</b>?` : n === 1 ? `<b>${t(PRP.pick[0])}</b> and one more card.` : `Pick the two cards you think ${esc(S.nation.name)} wins with.`;
+    const def = st.def && Array.isArray(st.def.p) && st.def.p.length === 2 ? st.def : null;
+    const ok = n === P.PP.PICKS && !PRP.busy;
+    return `<div class="prp-acts"><p class="prp-say" aria-live="polite">${say}</p>
+      <div class="prp-btns"><button type="button" class="btn" id="prp-play" data-prp="play"${ok && tickets ? '' : ' disabled'}>${PRP.busy === 'play' ? 'Finding a nation…' : 'Play'}</button>
+      <button type="button" class="btn ghost" id="prp-defend" data-prp="defend"${ok ? '' : ' disabled'}>${PRP.busy === 'defend' ? 'Saving…' : 'Defend with these'}</button></div>
+      ${tickets ? '' : '<p class="hint prp-out-of">You have played your ten ranked matches today. More at 00:00 UTC; your defence hand still plays.</p>'}
+      ${def ? `<p class="hint prp-defnote">Your defence hand: <b>${t(def.p[0])}</b> and <b>${t(def.p[1])}</b>${def.auto ? ', chosen for you: your two strongest cards this week. Pick two and press Defend with these to choose your own.' : '. It plays for you while you are away.'}</p>` : ''}</div>`;
+  }
+  function matchInner() {
+    const P = core(), m = PRP.match; if (!P || !m) return '';
+    const mine = PRP.mine === 'b' ? 'b' : 'a', them = mine === 'a' ? 'b' : 'a';
+    const Me = m[mine.toUpperCase()] || {}, Th = m[them.toUpperCase()] || {}, cards = Array.isArray(m.c) ? m.c : [];
+    const shown = cards.slice(0, PRP.show), fin = PRP.show >= cards.length && !PRP.tick;
+    let a = 0, b = 0; for (const c of shown) { if (c.w === mine) a++; else if (c.w === them) b++; }
+    const res = m.win === mine ? 'w' : m.win === them ? 'l' : 'd';
+    const side = (x, isMe, won) => {
+      const s = +x.s || 0, after = s + (+x.d || 0);
+      return `<div class="prp-side${isMe ? ' me' : ''}${fin && won ? ' win' : ''}">${miniOf(P, x.cd, x.nm || '')}
+        <span class="prp-fl">${sideFlag(x) || '<span class="prp-fl0" aria-hidden="true"></span>'}</span>
+        <b class="prp-nm">${esc(x.nm || 'A nation')}</b>
+        <span class="prp-rg">${x.tu ? 'A training school' : `${x.npc ? 'A computer nation, ' : ''}${esc(regName(x.rg))}`}</span>
+        ${x.tu ? '' : groupBadge(P, fin ? after : s, true, fin ? x.gn : '')}
+        ${fin && won ? sealOf(P, x.cd) : ''}</div>`;
+    };
+    const byLabel = by => by === 'ab' ? 'Face-off' : by === 'lot' ? 'The Lot' : by === 'sd' ? 'Sudden death' : by === mine ? 'Your pick' : 'Their pick';
+    const rows = shown.map((x, i) => {
+      const c = P.ppCard(x.c) || { t: x.c, n: '', up: true, kind: 'stance' }, isNew = !!PRP.tick && i === shown.length - 1;
+      const vm = mine === 'a' ? x.va : x.vb, vt = mine === 'a' ? x.vb : x.va;
+      const val = (v, won, cd) => `<span class="prp-val${won ? ' won' : ''}"><span class="prp-num num" data-to="${num(v)}">${isNew ? '0.0' : num(v)}</span>${won ? sealOf(P, cd) : ''}</span>`;
+      return `<li class="prp-pc prp-k-${c.kind}${isNew ? ' new' : ''}"><span class="prp-by">${byLabel(x.by)}</span>
+        <span class="prp-ct">${artMedal(P.ppCard(x.c))}<span class="prp-t">${esc(c.t)}</span><span class="prp-n">${esc(c.n)} · ${c.up ? 'higher wins' : 'lower wins'}</span></span>
+        <span class="prp-vals">${val(vm, x.w === mine, Me.cd)}${val(vt, x.w === them, Th.cd)}</span>
+        <span class="prp-cw">${x.w === mine ? 'Yours' : x.w === them ? 'Theirs' : 'Level: nobody'}</span></li>`;
+    }).join('');
+    const d = +Me.d || 0, gn = Me.gn || P.ppGroup((+Me.s || 0) + d).name;
+    const out = fin ? `<div class="prp-res prp-${res}" role="status">
+        <p class="prp-res-h">${res === 'w' ? `${esc(Me.nm || S.nation.name)} wins` : res === 'l' ? `${esc(Th.nm || 'They')} win${Th.nm ? 's' : ''}` : 'A draw'}</p>
+        ${m.tu ? '<p class="prp-prac">Practice: no Seals, none of your matches</p>' : `<p><b class="num">${signed(d)}</b> Seals · ${esc(gn)}</p>`}
+        ${Me.up ? `<p class="prp-up">Promoted to ${esc(gn)}</p>` : ''}
+        ${PRP.newTop && mine === 'a' && !PRP.past ? `<p class="prp-unl">New in the Card Studio: <b>${P.ppUnlocksAt(PRP.newTop).length} pieces</b> for reaching ${esc(P.PP_GROUP_NAME[P.PP_GROUPS[PRP.newTop]])}. <button type="button" class="btn small" data-prp="studio">Open the Card Studio</button></p>` : ''}
+        <p class="prp-motto2"><i lang="la">Par pari refertur</i></p>${m.tu ? magister(P, tuAfter(P, m)) : ''}</div>` : '';
+    const tickets = PRP.st && PRP.st.me ? +PRP.st.me.tickets || 0 : 0;
+    const btns = fin && m.tu
+      ? `<button type="button" class="btn ghost" data-prp="tu-again">Play it again</button><button type="button" class="btn" data-prp="tu-next">${m.tu < P.PP_TUTOR.N ? 'Next practice game' : 'Finish the tutorial'}</button>`
+      : fin
+      ? `<button type="button" class="btn ghost" data-prp="close">Back to the hand</button>${mine === 'a' && PRP.pick.length === 2 && tickets && !PRP.past ? '<button type="button" class="btn" data-prp="again">Play again with these</button>' : ''}`
+      : '<button type="button" class="btn ghost small" data-prp="skip">Skip</button>';
+    return `<div class="prp-vs">${side(Me, true, res === 'w')}<span class="prp-x" aria-hidden="true">vs</span>${side(Th, false, res === 'l')}</div>
+      <p class="prp-score" aria-label="${a} to ${b}"><span class="num">${a}</span><span class="prp-dash">–</span><span class="num">${b}</span></p>
+      <div class="prp-cols" aria-hidden="true"><span>You</span><span>Them</span></div>
+      <ol class="prp-play">${rows}</ol>${out}<div class="prp-btns">${btns}</div>`;
+  }
+  function listHtml(st) {
+    const ms = Array.isArray(st.matches) ? st.matches : [];
+    if (!ms.length) return `<section class="prp-list" aria-label="Your matches"><h2 class="lbl-h">Your matches</h2><p class="hint">No matches yet. Every match you play, and every one played against your defence hand, is listed here.</p></section>`;
+    const rows = ms.map(m => {
+      const th = m.them || {}, nm = `<b>${esc(th.nm || 'A nation')}</b>`, sc = Array.isArray(m.sc) ? m.sc : [0, 0], d = +m.d || 0;
+      const what = m.role === 'b'
+        ? `Defended against ${nm}: ${m.res === 'w' ? 'held' : m.res === 'l' ? 'lost' : 'a draw'}`
+        : m.res === 'w' ? `You beat ${nm}` : m.res === 'l' ? `${nm} beat you` : `You drew with ${nm}`;
+      return `<li class="prp-m prp-${m.res === 'w' ? 'w' : m.res === 'l' ? 'l' : 'd'}${m.seen === false ? ' new' : ''}">
+        ${m.seen === false ? '<span class="prp-newtag">New</span>' : ''}
+        <span class="prp-mw">${what} <span class="prp-mr">${th.npc ? 'a computer nation, ' : ''}${esc(regName(th.rg))}</span></span>
+        <span class="prp-msc num">${+sc[0] || 0}–${+sc[1] || 0}</span>
+        <span class="prp-md num${d > 0 ? ' up' : d < 0 ? ' down' : ''}">${signed(d)}${m.up ? ' ▲' : ''}</span>
+        <span class="prp-mt">${esc(rel(+m.t || Date.now()))}</span>
+        <button type="button" class="btn ghost small" data-prp="see" data-id="${esc(m.id || '')}" data-r="${m.role === 'b' ? 'b' : 'a'}">See the cards</button></li>`;
+    }).join('');
+    /* shown: the server is told once a visit, and the marks stay until the page is next loaded */
+    if (st.unseen > 0 && !PRP.seen) { PRP.seen = true; cbCall({ op: 'ppSeen' }).then(() => { if (PRP.st) PRP.st.unseen = 0; }, () => { PRP.seen = false; }); }
+    return `<section class="prp-list" aria-label="Your matches"><h2 class="lbl-h">Your matches</h2><ol class="prp-ms">${rows}</ol></section>`;
+  }
+  function howHtml(P) {
+    return `<details class="prp-how"${PRP.how ? ' open' : ''}><summary data-prp="how">How it works</summary>
+      <ol>
+        <li>Every week has one hand of five cards, the same for every nation in every region. Each card is one of your stats: on a <b>Most</b> card the higher number wins, on a <b>Least</b> card the lower. A gold edge is a good thing to win, a red edge a bad thing, a purple edge a stance.</li>
+        <li>Pick the two cards you think your nation wins with, and press Play. You meet a nation of your own group from any region: never one of your own alliance, and never the same one twice in a day.</li>
+        <li>Their two cards are their defence hand. The Lot draws one more card from the rest. Each card is a point for the better number; level after that, the Lot turns more cards until one nation leads.</li>
+        <li>A win earns Seals (more against a nation above you), a loss costs some. Everyone starts in Paper III and climbs through ${P.PP_GROUPS.slice(1, -1).map(k => P.PP_GROUP_NAME[k]).join(', ')} to Porphyry. For three matches after you move up, a loss cannot take you back down.</li>
+        <li>Par Pari opened with a preseason, and Season I starts on ${esc(utcDay(P.PP.S1))}. From then on a season lasts a month, and when one starts every nation is placed again by the group it ended the last one in: ${placeRule(P)}.</li>
+        <li>While you are away your defence hand plays for you, and a defence lost costs only half. You can play ${P.PP.TICKETS} ranked matches a day (UTC), and every result is shown in the Par Pari chat.</li>
+        <li>New to it? The <b>Tutorial</b> is three practice games against Ludus Magnus, a training school. Nothing counts in them: no Seals, none of your matches.</li>
+        <li>From ${esc(P.PP_GROUP_NAME[P.PP_GROUPS[P.PP_STUDIO_AT]])} on, design your own cards in the <b>Card Studio</b>: the back, its colours and emblem, the frame, your seal and a finish. Every group you reach unlocks more and better pieces, and they stay yours: a new season never takes them back. Every nation you meet sees your design.</li>
+      </ol></details>`;
+  }
+  function view() {
+    const P = core();
+    if (!P) return '';
+    words(P);
+    const st = PRP.st, open = !!(st && st.open);
+    const eyebrow = st && open ? (+st.season > 0 ? `Season ${roman(st.season)}` : 'Preseason') + ' · every region together' : 'Every region together';
+    const head = `<header class="vh prp-head"><p class="eyebrow">${esc(eyebrow)}</p><h1>Par Pari</h1><p class="prp-motto"><i lang="la">Par pari refertur</i> · like for like</p>
+      <p>Lay the two stats you think your nation wins with against a nation of your own group, from any region. The Lot draws one more card, and the better number takes each card.</p></header>`;
+    if (!S.nation || S.nation.npc) return head + '<div class="empty"><p class="empty-h">Found a nation first</p><p>Par Pari is played by nations.</p></div>';
+    if (obs()) return head + '<div class="empty"><p class="empty-h">Par Pari is played from home</p><p>Go back to your own region to play.</p></div>';
+    if (!S.db) return head + '<div class="empty"><p class="empty-h">Par Pari needs a connection</p><p>Every match is decided on the server. Reconnect to play.</p></div>';
+    load(false);
+    if (!st) return head + (PRP.err ? `<div class="info" role="alert">${esc(PRP.err)} <button type="button" class="btn ghost small" data-prp="reload">Try again</button></div>` : '<p class="hint prp-loading" role="status">Dealing the cards…</p>');
+    const msg = PRP.msg ? `<div class="info prp-msg" role="alert">${esc(PRP.msg)}</div>` : '';
+    if (!open) {
+      const opens = `${utcDay(+st.start || P.PP.START)} at 00:00 UTC`;
+      return head + `<section class="prp-soon"><div class="prp-soon-back prp-fx-${(myCd(P, st) || {}).x || 'matte'}" aria-hidden="true">${backOf(P, myCd(P, st), S.nation.name)}</div><div><h2>Par Pari opens on ${esc(opens)}</h2>
+          <p>Every nation starts in Paper III. The first week’s hand is dealt below, face down: look now, and come back on the day to play it.</p>
+          <button type="button" class="btn ghost small" data-prp="peek" aria-pressed="${!!PRP.peek}">${PRP.peek ? 'Turn them back' : 'Show the first hand'}</button></div></section>
+        ${handHtml(P, st, false)}${howHtml(P)}`;
+    }
+    const body = PRP.studio && !PRP.match ? studioHtml(P, st) : PRP.match
+      ? `<section class="prp-match${PRP.match.tu ? ' prp-tu-match' : ''}" id="prp-match" aria-label="${PRP.match.tu ? 'The practice match' : 'The match'}" aria-live="polite">${matchInner()}</section>`
+      : PRP.tu ? tuHtml(P, st)
+      : tuInvite(P, st) + `<section class="prp-week" aria-label="This week’s hand"><h2 class="lbl-h">This week’s hand <span class="prp-wk">until ${esc(utcDay(+st.next || 0))}, 00:00 UTC</span></h2>${handHtml(P, st, true)}${actsHtml(P, st)}</section>`;
+    return head + seasonHtml(P, st) + mePanel(P, st) + msg + body + listHtml(st) + howHtml(P);
+  }
+
+  /* ── the page's buttons (data-prp; 2026-12-20-par-pari.js sends them here) ── */
+  function on(e, el) {
+    if (e.type !== 'click') return;
+    const P = core(), k = el.dataset.prp;
+    if (k === 'how') { if (e.preventDefault) e.preventDefault(); PRP.how = !PRP.how; render(); return; }
+    if (!P) return;
+    if (k === 'pick') {
+      if (!PRP.st || !PRP.st.open || PRP.busy || PRP.match) return;
+      const i = Number(el.dataset.i); if (!Number.isInteger(i) || i < 0 || i >= P.PP.HAND) return;
+      const at = PRP.pick.indexOf(i);
+      if (at >= 0) PRP.pick.splice(at, 1); else { PRP.pick.push(i); while (PRP.pick.length > P.PP.PICKS) PRP.pick.shift(); }
+      PRP.msg = ''; render(); return;
+    }
+    if (k === 'play' || k === 'again') { if (k === 'again') { PRP.match = null; PRP.past = ''; } play(); return; }
+    if (k === 'defend') { defend(); return; }
+    if (k === 'skip') { skip(); return; }
+    if (k === 'close') { if (PRP.tick) clearTimeout(PRP.tick); PRP.tick = 0; PRP.match = null; PRP.past = ''; PRP.newTop = 0; render(); return; }
+    if (k === 'studio') { if (PRP.match) { if (PRP.tick) clearTimeout(PRP.tick); PRP.tick = 0; PRP.match = null; PRP.past = ''; PRP.newTop = 0; PRP.studio = true; } else PRP.studio = !PRP.studio; PRP.msg = ''; render(); try { window.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' }); } catch (e2) {} return; }
+    if (k === 'cd') {
+      const kind = el.dataset.k, id = el.dataset.v;
+      if (!Object.prototype.hasOwnProperty.call(P.PP_STUDIO, kind) || !P.PP_STUDIO[kind].some(p => p.id === id)) return;
+      PRP.cdd = { ...(PRP.cdd || {}), [kind]: id }; PRP.msg = ''; render(); return;
+    }
+    if (k === 'tu') { const n = Math.floor(+el.dataset.k || 0); tuStart(n >= P.PP_TUTOR.N ? 0 : n); render(); try { window.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' }); } catch (e2) {} return; }
+    if (k === 'tu-play') { tuPlay(); return; }
+    if (k === 'tu-again' || k === 'tu-next' || k === 'tu-end') {
+      if (PRP.tick) clearTimeout(PRP.tick);
+      PRP.tick = 0; PRP.match = null; PRP.pick = [];
+      const T = PRP.tu;
+      if (k === 'tu-end' || !T) PRP.tu = null;
+      else if (k === 'tu-again') T.n++;
+      else { const R = tuRead(); R.n = Math.max(R.n, T.k + 1); tuWrite(R); if (T.k + 1 >= P.PP_TUTOR.N) T.fin = true; else { T.k++; T.n = 0; } }
+      render(); return;
+    }
+    if (k === 'tu-off') { const R = tuRead(); R.off = true; tuWrite(R); render(); return; }
+    if (k === 'cd-reset') { PRP.cdd = { ...P.PP_CD0 }; PRP.msg = ''; render(); return; }
+    if (k === 'cd-save') { saveCd(); return; }
+    if (k === 'see') { PRP.past = el.dataset.id || ''; see(el.dataset.id || '', el.dataset.r); return; }
+    if (k === 'reload') { PRP.err = ''; load(true); render(); return; }
+    if (k === 'peek') { PRP.peek = !PRP.peek; PRP.peekAt = Date.now(); render(); }
+  }
+
+  return { view, on, load, start, skip, errText };
+};
