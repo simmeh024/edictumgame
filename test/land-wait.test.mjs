@@ -11,10 +11,10 @@ import { gameSource } from '../game/source.mjs';
 const src = gameSource();
 const i = src.indexOf("const LAND_LOCAL='there is no Firebase configuration'"), j = src.indexOf('function landWaitMsg(', i);
 assert.ok(i > 0 && j > i, 'LAND_LOCAL … landWait sit together');
-function kit({ host = 'edictumgame.com', mode = 'world', heard = 0, E } = {}) {
+function kit({ host = 'edictumgame.com', mode = 'world', heard = 0, falls = true, E } = {}) {
   let now = 1e12;
   const warned = [];
-  const ctx = vm.createContext({ OBS: null, PV: null, S: { mode }, worldHeardAt: heard, location: { hostname: host },
+  const ctx = vm.createContext({ OBS: null, PV: null, S: { mode }, worldHeardAt: heard, wrHeard: () => ctx.falls, falls, location: { hostname: host },
     window: { __edictum: E, EDICTUM_LAND_STRICT: false }, console: { warn: m => warned.push(m) }, Date: { now: () => now }, Number, Math });
   vm.runInContext(src.slice(i, j).replace(/\bconst (LAND_LOCAL|LAND_KICK_MS)/g, 'var $1').replace('let landKick', 'var landKick'), ctx);
   return { ctx, wait: () => ctx.landWait(), later: ms => { now += ms; }, warned };
@@ -23,6 +23,18 @@ function kit({ host = 'edictumgame.com', mode = 'world', heard = 0, E } = {}) {
 test('online: waits until the region is in, then nothing', () => {
   const k = kit(); assert.equal(k.wait(), 'wait');
   k.ctx.worldHeardAt = 1; assert.equal(k.wait(), '');
+});
+/* 19 Dec 2026: the region's nations came seconds before its falls (the sieges), and meanwhile every nation whose capital
+   fell stood on the map with its claims: Eternia's map offered 105 land credits where it had 18 */
+test('online: the region\'s nations in but not its falls: still waits, and not for good', () => {
+  const k = kit({ heard: 1, falls: false }); assert.equal(k.wait(), 'wait');
+  k.ctx.falls = true; assert.equal(k.wait(), '');
+  const b = kit({ heard: 1, falls: false }); assert.equal(b.wait(), 'wait');
+  b.later(b.ctx.LAND_WAIT_MS); assert.equal(b.wait(), '', 'sieges that never come hold nobody up for good');
+});
+test('a capital is lifted off the map only once the falls are in', () => {
+  const i = src.indexOf('function capLift('), g = src.slice(i, src.indexOf('\n', src.indexOf('\n', i) + 1));
+  assert.match(g, /!worldHeardAt\|\|!wrHeard\(\)\|\|/, 'capLift waits for wrHeard: a fallen nation still standing would read as owning the land under a capital moved onto its old claims');
 });
 test('online: never for good — after LAND_WAIT_MS it goes ahead, once warned', () => {
   const k = kit(); assert.equal(k.wait(), 'wait');

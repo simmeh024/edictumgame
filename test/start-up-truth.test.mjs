@@ -24,6 +24,8 @@ function page({ local = true, uid = 'u1', keep = null, obs = false, nav = [['hom
     localStorage: { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)) },
     performance: { now: () => now }, Date: { now: () => now }, setTimeout: (f, ms) => timers.push({ f, at: now + ms }), CustomEvent: class { constructor(t, o) { this.detail = o.detail; } },
     isMentorId: () => false, myId: () => 'u1', quietRender: () => { renders++; }, JSON, Array, String, Set, Map,
+    /* the land credits while the region loads (test/land-at-start.test.mjs) wrap it here */
+    landCredits: () => 0,
     navGroups: () => JSON.parse(JSON.stringify(nav)).map(([k, l, items]) => ({ k, l, items })),
     shell: () => `<aside><div class="side-who"><button class="side-nation">The Land</button>${pills}</div></aside>`,
     start: () => 'started'
