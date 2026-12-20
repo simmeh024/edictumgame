@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
-import { signature, FOUNDER_CUTOFF, FOUNDER_GRACE, FOUNDER_GIFT, CATALOGUE, SEAL_V, saleOff } from '../functions/shop-core.js';
+import { signature, FOUNDER_CUTOFF, FOUNDER_GRACE, FOUNDER_GIFT, CATALOGUE, SEAL_V, saleOff, addMonths, CASES, FD_LEFT_FROM } from '../functions/shop-core.js';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
@@ -14,7 +14,7 @@ const { getAuth } = require('firebase-admin/auth');
 const PROJECT = process.env.GCLOUD_PROJECT || 'demo-edictum', AUTH = process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099', FN = process.env.FUNCTIONS_EMULATOR_HOST || '127.0.0.1:5001';
 initializeApp({ projectId: PROJECT });
 const db = getFirestore(), auth = getAuth(), DAY = 864e5, H = 36e5, SECRET = 'pdl_ntfset_test_secret';
-const PRICES = { founder: 'pri_founder0000001', idpack: 'pri_idpack00000001', vip: 'pri_vip00000000001', vipyear: 'pri_vipyear0000001', giftvip: 'pri_giftvip0000001', bfpack: 'pri_bfpack00000001', orpack: 'pri_orpack00000001', sailpack: 'pri_sailpack000001', cbpack: 'pri_cbpack00000001', tulippack: 'pri_tulippack00001', cartopack: 'pri_cartopack0001', embpack: 'pri_embpack000001', mayapack: 'pri_mayapack00001', afripack: 'pri_afripack00001', beastpack: 'pri_beastpack0001', winterpack: 'pri_winterpack0001', sparpack: 'pri_sparpack00001' };
+const PRICES = { founder: 'pri_founder0000001', idpack: 'pri_idpack00000001', vip: 'pri_vip00000000001', vipyear: 'pri_vipyear0000001', vipq: 'pri_vipq0000000001', giftvip: 'pri_giftvip0000001', bfpack: 'pri_bfpack00000001', orpack: 'pri_orpack00000001', sailpack: 'pri_sailpack000001', cbpack: 'pri_cbpack00000001', tulippack: 'pri_tulippack00001', cartopack: 'pri_cartopack0001', embpack: 'pri_embpack000001', mayapack: 'pri_mayapack00001', afripack: 'pri_afripack00001', beastpack: 'pri_beastpack0001', winterpack: 'pri_winterpack0001', sparpack: 'pri_sparpack00001' };
 const rid = p => p + '_' + crypto.randomBytes(13).toString('hex');
 
 /* ── the stand-in for Paddle ── */
@@ -41,6 +41,13 @@ const server = http.createServer(async (req, res) => {
   if ((m = /^\/subscriptions\/(sub_\w+)\/cancel$/.exec(u.pathname)) && req.method === 'POST') {
     const s = P.subs.get(m[1]);if (!s) return send(404, { error: { code: 'not_found' } });
     s.status = 'canceled'; s.canceled_at = new Date().toISOString(); s.updated_at = s.canceled_at; return send(200, { data: s });
+  }
+  /* a pause from the end of the billing period, until resume_at; a paused subscription resumed at once starts a new period */
+  if ((m = /^\/subscriptions\/(sub_\w+)\/(pause|resume)$/.exec(u.pathname)) && req.method === 'POST') {
+    const s = P.subs.get(m[1]);if (!s) return send(404, { error: { code: 'not_found' } });
+    if (m[2] === 'pause') { if (P.refusePause) return send(400, { error: { code: 'subscription_locked_pending_changes' } }); s.scheduled_change = { action: 'pause', effective_at: s.current_billing_period.ends_at, resume_at: b.resume_at || null }; s.next_billed_at = null; }
+    else { if (s.status !== 'paused') return send(400, { error: { code: 'subscription_not_paused' } }); const n = new Date(); Object.assign(s, { status: 'active', paused_at: null, scheduled_change: null, current_billing_period: { starts_at: n.toISOString(), ends_at: new Date(addMonths(n.getTime(), 3)).toISOString() }, next_billed_at: new Date(addMonths(n.getTime(), 3)).toISOString() }); }
+    s.updated_at = new Date().toISOString(); return send(200, { data: s });
   }
   if (req.method === 'POST' && u.pathname === '/adjustments') { const a = { id: rid('adj'), action: b.action, type: b.type || 'partial', transaction_id: b.transaction_id, status: 'pending_approval', reason: b.reason, items: b.items || [], updated_at: new Date().toISOString() }; P.adj.push(a); return send(201, { data: a }); }
   if (req.method === 'GET' && u.pathname === '/adjustments') { const ids = (u.searchParams.get('transaction_id') || '').split(','); return send(200, { data: P.adj.filter(a => ids.includes(a.transaction_id)) }); }
@@ -923,4 +930,115 @@ test('round five: a basket of packs costs less, the checkout carries a saved-car
   assert.deepEqual((await db.doc('shopSeen/' + p.uid).get()).get('k'), ['view', 'drawer.orpack', 'drawer.cbpack', 'spot.orpack']);
   for (const bad of [{ what: 'buy' }, { what: 'drawer' }, { what: 'drawer', p: 'gold-bars' }, { what: 'view', p: 'orpack' }])
     await assert.rejects(call(p, { step: 'seen', ...bad }), e => e.status === 'INVALID_ARGUMENT', JSON.stringify(bad));
+});
+
+test('Club round four: the plan every three months, a pause instead of a cancellation, Don’t pause, and coming back', async () => {
+  await config();
+  const p = await player(), q1 = Date.now() + 2 * H, t0 = addMonths(q1, -3), sub = rid('sub');
+  const c = await call(p, { step: 'checkout', product: 'vipq' });
+  assert.deepEqual(P.calls.find(x => x.m === 'POST' && x.p === '/transactions' && x.b.custom_data.uid === p.uid && x.b.custom_data.product === 'vipq').b.items, [{ price_id: PRICES.vipq, quantity: 1 }]);
+  await hook('transaction.completed', pay(c.txn, { sub, period: { s: t0, e: q1 } }));
+  const ps = P.subs.get(sub);ps.items = [{ price: { id: PRICES.vipq } }];
+  await hook('subscription.created', ps);
+  let v = (await shop(p.uid)).vip;
+  assert.equal(v.plan, 'quarter'); assert.equal(v.until, q1); assert.equal(v.n, 3, 'three months counted (the ones older than five weeks are past their pick)');
+  /* cancelled in the portal, then paused instead: the cancellation is taken back and the pause set for the end of the paid time */
+  Object.assign(ps, { scheduled_change: { action: 'cancel', effective_at: new Date(q1).toISOString() }, updated_at: new Date().toISOString() });
+  await hook('subscription.updated', ps);
+  await assert.rejects(call(p, { step: 'pause', months: 3 }), e => e.status === 'INVALID_ARGUMENT');
+  const r = await call(p, { step: 'pause', months: 1 });
+  assert.equal(r.pauseAt, q1); assert.equal(r.resumeAt, addMonths(q1, 1));
+  const mine = P.calls.filter(x => x.p.startsWith('/subscriptions/' + sub)), pz = mine.findIndex(x => x.m === 'POST' && x.p.endsWith('/pause'));
+  assert.ok(mine.findIndex(x => x.m === 'PATCH' && x.b && x.b.scheduled_change === null) < pz, 'the cancellation taken back first');
+  assert.equal(mine[pz].b.effective_from, 'next_billing_period'); assert.equal(Date.parse(mine[pz].b.resume_at), addMonths(q1, 1));
+  v = (await shop(p.uid)).vip;
+  assert.equal(v.pauseAt, q1); assert.equal(v.resumeAt, addMonths(q1, 1)); assert.ok(!v.cancelAt); assert.equal(v.renews, 0); assert.equal(v.until, q1, 'the paid time runs to its end');
+  await new Promise(res => setTimeout(res, 2100));
+  await rejects(call(p, { step: 'pause', months: 1 }), 'pause_set');
+  /* Don't pause */
+  assert.equal((await call(p, { step: 'resume' })).done, 'unpaused');
+  assert.ok(!(await shop(p.uid)).vip.pauseAt);
+  /* Paddle refuses a pause: nothing changes */
+  await new Promise(res => setTimeout(res, 2100));
+  P.refusePause = true;await rejects(call(p, { step: 'pause', months: 2 }), 'shop_unavailable');P.refusePause = false;
+  assert.ok(!(await shop(p.uid)).vip.pauseAt, 'no pause when Paddle refuses');
+  /* paused for two months, and the pause begins: no member, the months kept; joining again is refused, coming back starts a new paid time */
+  await new Promise(res => setTimeout(res, 2100));
+  await call(p, { step: 'pause', months: 2 });
+  Object.assign(ps, { status: 'paused', paused_at: new Date(q1).toISOString(), scheduled_change: { action: 'resume', effective_at: new Date(addMonths(q1, 2)).toISOString() }, next_billed_at: null, updated_at: new Date().toISOString() });
+  await config({ skew: 3 * H });
+  await hook('subscription.updated', ps);
+  v = (await shop(p.uid)).vip;
+  assert.equal(v.status, 'paused'); assert.equal(v.until, q1); assert.equal(v.pauseAt, q1); assert.equal(v.resumeAt, addMonths(q1, 2)); assert.equal(v.m, 3, 'three months counted, kept');
+  await rejects(call(p, { step: 'checkout', product: 'vip' }), 'vip_paused');
+  assert.equal((await call(p, { step: 'resume' })).done, 'back');
+  assert.ok(P.calls.some(x => x.m === 'POST' && x.p === '/subscriptions/' + sub + '/resume' && x.b.effective_from === 'immediately'));
+  const n0 = Date.parse(ps.current_billing_period.starts_at), n1 = Date.parse(ps.current_billing_period.ends_at);
+  const rt = { id: rid('txn'), status: 'completed', origin: 'subscription_recurring', subscription_id: sub, customer_id: ps.customer_id, items: [{ price: { id: PRICES.vipq }, quantity: 1 }], billing_period: { starts_at: new Date(n0).toISOString(), ends_at: new Date(n1).toISOString() }, payments: [{ captured_at: new Date(n0).toISOString() }] };
+  P.tx.set(rt.id, rt);await hook('transaction.completed', rt);
+  v = (await shop(p.uid)).vip;
+  assert.equal(v.status, 'active'); assert.equal(v.until, n1); assert.ok(!v.pauseAt); assert.equal(v.n, 6);
+  await config();
+});
+
+test('Club round four: Chancery Cases decided in order by members, the epithet kept and published; perks counted once a day', async () => {
+  const dec = CASES.find(c => c.m === '2026-12'), at = Date.UTC(2026, 11, 23, 12);
+  await config({ skew: at - Date.now() });
+  const p = await player(), sub = rid('sub'), c = await call(p, { step: 'checkout', product: 'vip' });
+  await rejects(call(p, { step: 'case', m: '2026-12', ch: 0, o: 1 }), 'vip_required');
+  await hook('transaction.completed', pay(c.txn, { sub, period: { s: at - DAY, e: at + 30 * DAY } }));
+  await new Promise(res => setTimeout(res, 1600));
+  await rejects(call(p, { step: 'case', m: '2026-12', ch: 1, o: 0 }), 'in_order');
+  await assert.rejects(call(p, { step: 'case', m: '2026-12', ch: 0, o: 3 }), e => e.status === 'INVALID_ARGUMENT');
+  await assert.rejects(call(p, { step: 'case', m: '2027-01', ch: 0, o: 0 }), e => e.code === 'not_yet' || e.status === 'FAILED_PRECONDITION');
+  for (const [ch, o] of [[0, 1], [1, 0], [2, 2]]) { await new Promise(res => setTimeout(res, 1600)); const r = await call(p, { step: 'case', m: '2026-12', ch, o }); assert.equal(r.done, false); }
+  await new Promise(res => setTimeout(res, 1600));
+  await rejects(call(p, { step: 'case', m: '2026-12', ch: 1, o: 2 }), 'answered');
+  await new Promise(res => setTimeout(res, 1600));
+  assert.deepEqual((await shop(p.uid)).cases, { '2026-12': [1, 0, 2] });
+  assert.ok(!((await finery(p.uid)) || { c: [] }).c.includes(dec.keep));
+  const r = await call(p, { step: 'case', m: '2026-12', ch: 3, o: 0 });
+  assert.equal(r.done, true); assert.deepEqual(r.answers, [1, 0, 2, 0]);
+  assert.ok((await finery(p.uid)).c.includes(dec.keep), 'the epithet joins the finery others see');
+  assert.deepEqual((await shop(p.uid)).cases, { '2026-12': [1, 0, 2, 0] }, 'kept through settle');
+  /* the perks: once a day per player, members only but for the preview */
+  await call(p, { step: 'perk', k: 'bureau' });await call(p, { step: 'perk', k: 'bureau' });
+  await assert.rejects(call(p, { step: 'perk', k: 'pick' }), e => e.status === 'INVALID_ARGUMENT');
+  const day = new Date(at).toISOString().slice(0, 10);
+  assert.equal((await db.doc('shopPerks/' + day).get()).get('bureau') >= 1, true);
+  const use = (await db.doc('shopPerkUse/' + p.uid).get()).data();
+  assert.ok(use.bureau > 0 && use.case > 0, 'the case counted by the server itself');
+  const guest = await player();
+  await call(guest, { step: 'perk', k: 'preview' });
+  await call(guest, { step: 'perk', k: 'bureau' });
+  const g = (await db.doc('shopPerkUse/' + guest.uid).get()).data();
+  assert.ok(g.preview > 0, 'the preview counts anyone'); assert.ok(!g.bureau, 'a perk only a member’s');
+  await config();
+});
+
+test('Club round four: a founder who stays a member while the days run: joining is allowed, only the days left are banked, and they move the next payment on', async () => {
+  const T = Math.max(Date.now(), FD_LEFT_FROM + DAY);
+  await config({ skew: T - Date.now() });
+  await db.doc('shopMeta/fdays').set({ on: true, at: T - 40 * DAY });
+  const p = await player(), f = await call(p, { step: 'checkout', product: 'founder' });
+  await hook('transaction.completed', pay(f.txn, { at: T - 30 * DAY }));
+  /* the days were given 25 days ago: five are left */
+  await db.doc('shopPrize/' + p.uid).set({ fd: T - 25 * DAY }, { merge: true });
+  await call(p, { step: 'refresh' });
+  let s = await shop(p.uid);
+  assert.equal(s.vip.plan, 'founder'); assert.equal(s.vip.until, T + 5 * DAY);
+  const c = await call(p, { step: 'checkout', product: 'vip' });
+  const sub = rid('sub'), m1 = addMonths(T, 1);
+  await hook('transaction.completed', pay(c.txn, { at: T, sub, period: { s: T, e: m1 } }));
+  await hook('subscription.created', P.subs.get(sub));
+  s = await shop(p.uid);
+  assert.equal(s.fd.bank, 5, 'the five days left'); assert.equal(s.fd.days, 5); assert.equal(s.fd.se, T, 'spent up to the payment');
+  assert.equal(s.vip.until, m1); assert.equal(s.vip.runs.length, 1, 'one membership, unbroken');
+  const r = await call(p, { step: 'fduse' });
+  assert.equal(r.from, m1); assert.equal(r.to, m1 + 5 * DAY); assert.equal(r.days, 5);
+  assert.equal(Date.parse(P.calls.filter(x => x.m === 'PATCH' && x.p === '/subscriptions/' + sub && x.b && x.b.next_billed_at).at(-1).b.next_billed_at), m1 + 5 * DAY);
+  s = await shop(p.uid);
+  assert.equal(s.vip.until, m1 + 5 * DAY, 'the paid month, then the days left'); assert.equal(s.fd.bank, 0);
+  await db.doc('shopMeta/fdays').delete();
+  await config();
 });

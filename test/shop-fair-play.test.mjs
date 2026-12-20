@@ -44,12 +44,12 @@ const LOOKS = {
 const FIELDS = {
   name: 'terms', kind: 'terms', added: 'terms', amount: 'terms', from: 'terms', until: 'terms', graceMinutes: 'terms', optional: 'terms',
   giftable: 'terms', giftOnly: 'terms', includes: 'terms', grantsV: 'terms', pickGraceDays: 'terms',
-  grants: 'looks', collection: 'looks', drops: 'looks', seals: 'looks', certificate: 'looks',
+  grants: 'looks', collection: 'looks', drops: 'looks', seals: 'looks', certificate: 'looks', cases: 'looks',
   edicts: 'convenience', presets: 'convenience', chronicleMonths: 'convenience', queue: 'convenience',
   club: 'club', clubDays: 'club',
 };
-/* a product's kinds: a one-off, the Club paid monthly or yearly, or a month of it given */
-const KINDS = ['once', 'monthly', 'yearly', 'giftmonth'];
+/* a product's kinds: a one-off, the Club paid monthly, every three months or yearly, or a month of it given */
+const KINDS = ['once', 'monthly', 'quarterly', 'yearly', 'giftmonth'];
 /* a field's name that sounds like one of the six things: allowed only with a reason here */
 const SIX = /food|timber|iron|oil|goods|material|resource|stock|gold|bars?\b|rare|timer|hour|minute|speed|fast|rush|skip|boost|instant|slot|queue|room|unit|troop|army|brigade|division|battalion|soldier|ship|plane|tank|force|militar/i;
 const SOUNDS_LIKE = {
@@ -58,8 +58,10 @@ const SOUNDS_LIKE = {
 };
 /* finding C1, waiting for the owner (docs/shop.md › Fair play): the products that give the Club, and how. Each of them
    gives the construction queue's eight places (BQ_CLUB). The server finds them by club: true (CLUB), kind giftmonth
-   (GIFT_MONTH) and the Founder's clubDays (FOUNDER_DAYS, which falls back to 30 days if the field is taken out) */
-const CLUB_ROUTES = { founder: 'clubDays', vip: 'club', vipyear: 'club', giftvip: 'giftmonth' };
+   (GIFT_MONTH) and the Founder's clubDays (FOUNDER_DAYS, which falls back to 30 days if the field is taken out). The plan
+   every three months (vipq) was added on the owner's own pick (Club idea 13, 20 December 2026), C1 still open: it gives
+   the same Club, so the same finding */
+const CLUB_ROUTES = { founder: 'clubDays', vip: 'club', vipyear: 'club', vipq: 'club', giftvip: 'giftmonth' };
 const routeOf = (p, X) => [X.club ? 'club' : '', X.kind === 'giftmonth' ? 'giftmonth' : '', 'clubDays' in X || p === 'founder' ? 'clubDays' : ''].filter(Boolean).join('+');
 
 /* each piece's kind, as the game registers it */
@@ -137,8 +139,8 @@ test('waiting for the owner: the Club’s construction queue breaks the rule, pi
   assert.ok(IDS.filter(p => 'queue' in P[p]).join() === 'vip', 'and only the Club’s entry carries it');
   const routes = Object.fromEntries(IDS.map(p => [p, routeOf(p, P[p])]).filter(([, r]) => r));
   assert.deepEqual(routes, CLUB_ROUTES, 'the products that give the Club, and with it eight places in the construction queue: a new one waits for the owner’s decision on C1');
-  for (const p of IDS) if (['monthly', 'yearly'].includes(P[p].kind)) assert.ok(P[p].club, `${p}: a subscription is the Club`);
-  assert.deepEqual([...CLUB].sort(), ['vip', 'vipyear'], 'the server’s Club products'); assert.deepEqual(GIFT_MONTH, ['giftvip'], 'and its gifted month');
+  for (const p of IDS) if (['monthly', 'quarterly', 'yearly'].includes(P[p].kind)) assert.ok(P[p].club, `${p}: a subscription is the Club`);
+  assert.deepEqual([...CLUB].sort(), ['vip', 'vipq', 'vipyear'], 'the server’s Club products'); assert.deepEqual(GIFT_MONTH, ['giftvip'], 'and its gifted month');
   assert.equal(FOUNDER_DAYS, 30, 'the Founder’s Package’s days of the Club');
   /* each of them says so in the audit */
   for (const p of Object.keys(CLUB_ROUTES)) {
@@ -155,7 +157,7 @@ test('the rule and the audit are in docs/shop.md, with a row for every product a
   const sec = SEC;
   assert.match(sec, /never touch materials, gold, rare materials, timers, queue slots or units/, 'the rule, in its words');
   for (const p of IDS) assert.ok(sec.includes('`' + p + '`'), 'the audit has a row for ' + p);
-  for (const k of ['edicts', 'queue', 'presets', 'chronicleMonths', 'collection', 'drops', 'seals', 'clubDays']) assert.ok(sec.includes('`' + k + '`'), 'the audit reads the Club’s `' + k + '`');
+  for (const k of ['edicts', 'queue', 'presets', 'chronicleMonths', 'collection', 'drops', 'seals', 'cases', 'clubDays']) assert.ok(sec.includes('`' + k + '`'), 'the audit reads the Club’s `' + k + '`');
   assert.match(sec, /owner’s sign-off/i, 'it waits for the owner’s sign-off');
 });
 

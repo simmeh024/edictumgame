@@ -1,0 +1,42 @@
+/* ───────── Par Pari: the ranked head-to-head of every region (20 December 2026; docs/par-pari.md) ─────────
+   Two nations from anywhere in the world each lay the two stats of the week's hand they think they win with, the Lot
+   draws one more, and each card goes to the better number. Seals move Paper to Porphyry. The server decides every
+   match (functions/parpari.js, civic ops ppState, ppDefend, ppPlay, ppSeen and ppDesign) from both nations' saved records, so a
+   nation defends with its defence hand while its player is away.
+   The page (view parpari, under Abroad) is two lazy pages (docs/game-source.md › Lazy pages): ppcore, the rules
+   (written from functions/parpari-core.js, which the server runs, by node tools/pp-lazy.mjs) and parpari, the drawing
+   and the buttons. This part keeps what must work before they arrive: the menu entry, How to play, the page's clicks
+   and the redraw when a flag the page asked for comes in.
+   PRP: the server's state (st, from ppState), when it came (at), a load running (loading) or failed (err), the press
+   being sent (busy), the two cards picked (pick), the match drawn (match, from ppPlay or a past match; mine: 'a' or
+   'b'), how many of its cards are turned (show), the hand dealt this visit (dealt), ppSeen asked for (seen), the Card Studio open (studio), the design being tried
+   (cdd) a group reached that unlocked new pieces (newTop), and the tutorial's game (tu: {k, n, fin}). */
+const PRP={st:null,at:0,err:'',loading:false,busy:'',msg:'',pick:[],match:null,mine:'a',show:0,tick:0,after:null,dealt:-1,dealtAt:0,peek:false,peekAt:0,seen:false,past:'',how:false,studio:false,cdd:null,newTop:0,tu:null};
+LZ_API.ppcore=()=>({});
+LZ_API.parpari=()=>({S,PRP,REG,UI_D,lang:()=>uiLang(),esc,ordinal,regName,rel,fmtDate,
+  render:(...a)=>render(...a),toast:(...a)=>toast(...a),cbCall:(...a)=>cbCall(...a),alErrText,lzMod,
+  nations:()=>allNations(),findNation:(...a)=>findNation(...a),obs:()=>!!OBS,
+  flagOf:(f,nm)=>flagSVG(f,'Flag of '+nm),flagOfKey:(...a)=>prpFlagKey(...a)});
+/* a nation's flag by its chatFlags key, the way the chat draws them (fetched once, then drawn again: rgcFkHeard below) */
+function prpFlagKey(fk,nm){const fl=fk?rgcFl({fk}):'';return fl?rgwFlag(fl,nm):'';}
+EXT_PAGES.push('parpari');NAV_LABELS.parpari='Par Pari';
+(()=>{const g=NAV_GROUPS.find(x=>x.k==='abroad');if(g&&!g.v.includes('parpari')){const i=g.v.indexOf('certamen');g.v.splice(i<0?g.v.length:i+1,0,'parpari');}})();
+NAV_WORDS.parpari='par pari ranked head to head versus match duel cards hand seals paper parchment vellum bronze marble gold porphyry ladder league compete every region';
+NAV_ICONS.parpari=NAV_SVG('<rect x="3.2" y="5.2" width="9.6" height="13.6" rx="1.6" transform="rotate(-9 8 12)"/><rect x="11.2" y="5.2" width="9.6" height="13.6" rx="1.6" transform="rotate(9 16 12)"/><circle cx="16" cy="12" r="2.2"/>');
+VIEWS_EXT.parpari=()=>{const c=lzMod('ppcore'),m=lzMod('parpari');
+  return c&&m?m.view():`<header class="vh"><p class="eyebrow">Every region together</p><h1>Par Pari</h1></header>${lzWait(c?'parpari':'ppcore','Par Pari')}`;};
+/* leaving the page puts a match being shown away; coming back asks the server again */
+go=(f=>function(v){if(v!=='parpari'&&S.view==='parpari'){if(PRP.tick)clearTimeout(PRP.tick);PRP.tick=0;PRP.match=null;PRP.past='';PRP.msg='';}
+  if(v==='parpari'&&S.view!=='parpari'){PRP.at=0;PRP.err='';PRP.peek=false;}return f.apply(this,arguments);})(go);
+for(const ev of ['click','change'])document.addEventListener(ev,e=>{const el=e.target.closest&&e.target.closest('[data-prp]');if(!el||S.view!=='parpari')return;const m=lzMod('parpari');if(m)m.on(e,el);});
+/* a flag the page asked for by its key (chatFlags) has come: drawn again, unless a match's cards are turning */
+rgcFkHeard=(f=>function(){const r=f.apply(this,arguments);try{if(S.view==='parpari'&&!PRP.tick)render();}catch(e){}return r;})(rgcFkHeard);
+/* How to play › Your region › Par Pari */
+{const c=HELP_CH.find(x=>x[0]==='reg');if(c&&!c[2].includes('parpari')){const i=c[2].indexOf('certamen');c[2].splice(i<0?c[2].length:i+1,0,'parpari');}}
+HELP_SUM.parpari='The ranked head-to-head of every region: the week’s hand, picking two cards, Seals and the groups from Paper to Porphyry.';
+HELP_FOR.parpari='parpari';
+HELP_EXT.push({k:'parpari',t:'Par Pari',body:()=>`<p><b>Par Pari</b> (<i>par pari refertur</i>: like for like) puts your nation head to head with another, from any region. Every week has one hand of five cards, the same for every nation. Each card is one of your stats, with a face: <b>Most</b> (the higher number wins) or <b>Least</b> (the lower number wins). A gold edge means winning it is a good thing, a red edge a bad thing, a purple edge a stance that is neither.</p>
+  <p>Pick the two cards you think your nation wins with and press Play. The server finds a nation of your own group, never one of your own alliance or one you met today. Its two cards are its defence hand, which plays for it while its player is away. The Lot draws one more card from the rest. Each card is a point for the better number; a level match goes to sudden death.</p>
+  <p>A win earns Seals, more against a nation above you; a loss costs Seals. Everyone starts in Paper and climbs through Parchment, Vellum, Bronze, Marble and Gold to Porphyry, three divisions to each group but the last. You can play ten ranked matches a day (UTC). Every result is shown in the Par Pari chat.</p>
+  <p>The week turns on Monday at 00:00 UTC. Par Pari plays a preseason until Season I starts on Thursday 28 January 2027; from then on a season lasts a month, and each one starts every nation again in Paper, Parchment or Vellum by the group it ended the last one in.</p>`});
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.parpari=()=>({PRP,mods:()=>({core:lzMod('ppcore'),ui:lzMod('parpari')})});}catch(e){}

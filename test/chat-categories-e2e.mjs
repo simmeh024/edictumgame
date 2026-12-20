@@ -35,13 +35,13 @@ const lineOf = (p, x) => p.$$eval('#rgc-list .rgc-l', (l, x) => { const li = l.f
 /* ── 1. a player: plain tabs, and "Need a mentor?" small under the Discord button ── */
 await openChat(P);
 const rp = await row(P);
-check('a player has Region, World and Happenings as plain tabs, no lists', JSON.stringify(rp.map(r => r.id)) === JSON.stringify(['rgc-tab-region', 'rgc-tab-world', 'rgc-tab-haps']) && !rp.some(r => r.caret), JSON.stringify(rp));
+check('a player has Region, World, Par Pari and Happenings as plain tabs, no lists', JSON.stringify(rp.map(r => r.id)) === JSON.stringify(['rgc-tab-region', 'rgc-tab-world', 'rgc-tab-pp', 'rgc-tab-haps']) && !rp.some(r => r.caret), JSON.stringify(rp));
 check('“Need a mentor?” sits under the Discord button', !!(await P.$('.rgc-hside .rgc-dc + .rgc-mtr[data-mtr="need"]')) && !(await P.$('.rgc-ht .rgc-mtr')));
 
 /* ── 2. an admin: World ▾ and Staff ▾ ── */
 await openChat(A);
 const ra = await row(A);
-check('an admin has Region ▾, World ▾, Staff ▾ and Happenings', JSON.stringify(ra.map(r => r.id)) === JSON.stringify(['rgc-tab-region', 'rgc-cat-world', 'rgc-cat-staff', 'rgc-tab-haps']) && ra.filter(r => r.caret).length === 3, JSON.stringify(ra));
+check('an admin has Region ▾, World ▾, Staff ▾, Par Pari and Happenings', JSON.stringify(ra.map(r => r.id)) === JSON.stringify(['rgc-tab-region', 'rgc-cat-world', 'rgc-cat-staff', 'rgc-tab-pp', 'rgc-tab-haps']) && ra.filter(r => r.caret).length === 3, JSON.stringify(ra));
 await A.click('#rgc-catc-world');
 check('World lists the World chat and the Council', await until(async () => { const m = await menu(A); return m.length === 2 && /World chat/.test(m[0].t) && /Council/.test(m[1].t); }, 5000), JSON.stringify(await menu(A)));
 await A.click('#rgc-cmenu [data-v="wac"]');

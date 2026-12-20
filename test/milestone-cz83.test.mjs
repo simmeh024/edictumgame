@@ -101,7 +101,7 @@ test('the chat reads the line only from the server, and draws it as a system lin
   has("mi?'System · Milestone'");
   has('data-act="cz83-gift">Get a free gift here</button>');
   has("const items=m.mix?'':(!OBS?", 'a line kept by the game has no menu: there may be nothing on the server to react to');
-  has("v.sys==='mile'&&v.tm===true?'mile':'',im:rgcImOf(v.im)};}", 'the admin portal’s region chats know it');
+  has("v.sys==='mile'&&v.tm===true?'mile':", 'the admin portal’s region chats know it');
   has("gmChatMix=(f=>function(list){return cz83ChatMix(f.apply(this,arguments));})(gmChatMix);", 'kept in the region’s list until opened');
 });
 
