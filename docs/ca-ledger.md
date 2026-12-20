@@ -28,6 +28,7 @@ Players cannot write it.
 | `course` | `x`, `v` | a course a division took |
 | `edict` | `x`, `v` | an edict's outcome |
 | `div` | `x`, `v`, `m` | a change to a division (`x` the division; `v` is `form`, `move` or `disband`; `m` the model moved), [docs/ca-divisions.md](ca-divisions.md) |
+| `ready` | `x`, `v` | a division raised a readiness grade (`x` the division, `v` the new grade, 2 to 5), [docs/ca-readiness.md](ca-readiness.md) |
 
 - **Units** are counted per model and mark, never one entry per soldier. `c` is 1 to 1,000,000, and a mark is 1 to 999.
 - **Levels** (base, bld, post, mine, charge): the head keeps the latest value of each.
