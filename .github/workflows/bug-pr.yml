@@ -3,16 +3,20 @@
 # On train, its player told when the fix reaches the game; the deploy then makes it Resolved (scripts/bug-train.mjs, in
 # deploy.yml), with the player's letter.
 #
-# pull_request_target runs main's own copy of this workflow and of the script, with the secrets, for every pull request
-# to main. It never checks out the pull request's code: the title is read from the event, as data. Opening a pull
-# request moves a ticket only for a branch of this repository or a member's pull request; a merge is always the team's.
+# It runs on pull_request, not pull_request_target: GitHub blocks pull_request_target on public repositories by default,
+# and every run of it here ended in "startup_failure" (19-20 Dec 2026). With pull_request the secrets reach only a
+# branch of this repository, as in preview.yml; a fork's pull request gets none, so the job says so and stays green, and
+# its tickets move with Run workflow and its number. Whatever copy of this file runs, the script is main's own (the
+# checkout below is ref: main), never the pull request's code, and the title is read from the event file, as data.
+# Opening a pull request moves a ticket only for a branch of this repository or a member's pull request; a merge is
+# always the team's.
 #
 # Needs, as deploy.yml does: the secret FIREBASE_SERVICE_ACCOUNT and the variable FIREBASE_PROJECT_ID (without them the
 # job says so and stays green); the variable DEPLOY_SLOTS, when set, gives the train's hours.
 name: Bug tickets from pull requests
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened, closed]
     branches: [main]
   workflow_dispatch:
@@ -44,7 +48,7 @@ jobs:
         id: settings
         run: |
           if [ -n "$PROJECT_ID" ] && [ "$HAS_SERVICE_ACCOUNT" = "true" ]; then echo "ready=true" >> "$GITHUB_OUTPUT";
-          else echo "::warning::The secret FIREBASE_SERVICE_ACCOUNT or the variable FIREBASE_PROJECT_ID is missing, so no ticket moves."; fi
+          else echo "::warning::No ticket moves: the secret FIREBASE_SERVICE_ACCOUNT or the variable FIREBASE_PROJECT_ID is missing, or this is a fork's pull request, which GitHub gives no secrets. Run this workflow by hand with the pull request's number."; fi
 
       # main, never the pull request's head
       - name: Check out main

@@ -8,9 +8,9 @@
 // ticket the team put on the train by hand. A ticket On train, Resolved or Closed is left alone, and so is the rest of a
 // known bug's group, which moves with the ticket the title names, as the desk moves it.
 //
-// The workflow .github/workflows/bug-pr.yml runs it on each pull request to main (pull_request_target: main's own copy
-// of this script, never the pull request's), and from Actions > Bug tickets from pull requests > Run workflow for one
-// pull request by number.
+// The workflow .github/workflows/bug-pr.yml runs it on each pull request to main (pull_request, with main's own copy of
+// this script checked out, never the pull request's; pull_request_target is blocked on public repositories), and from
+// Actions > Bug tickets from pull requests > Run workflow for one pull request by number.
 //
 //   GOOGLE_APPLICATION_CREDENTIALS=/path/outside/the/repo/key.json node scripts/bug-pr.mjs --project <id> --event <payload.json>
 //   GOOGLE_APPLICATION_CREDENTIALS=... GITHUB_TOKEN=... node scripts/bug-pr.mjs --project <id> --pr 1202
