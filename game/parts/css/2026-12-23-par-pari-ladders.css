@@ -1,0 +1,33 @@
+/* Par Pari's ladders (docs/par-pari.md › Ladders): a ladder's ranking, opened at your own row, a Challenge on each row
+   of your own ladder with what a win and a loss would do; the challenge on its way, over the themes and the cards */
+.prl-how{margin:4px 0 8px}
+.prl-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin:4px 0 6px}
+.prl-n{margin:0;font-size:14px}
+.prl-more{display:block;margin:8px auto}
+.prl-rows .prb-r{min-height:46px}
+.prl-act{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:8.2em;text-align:right}
+.prl-act .btn{white-space:nowrap}
+.prl-pay{font-size:12px;white-space:nowrap;color:var(--ink-2)}
+.prl-pay .up{color:var(--up);font-weight:700}
+.prl-pay .down{color:var(--down)}
+.prl-or{font-size:11px;color:var(--ink-3)}
+.prl-tag{font-size:11px;white-space:nowrap;padding:0 6px;border-radius:999px}
+.prl-tag.up{background:color-mix(in srgb,#c9a227 24%,transparent);color:var(--ink)}
+.prl-tag.down{color:var(--ink-3)}
+.prl-no{align-self:center;font-size:12px;color:var(--ink-3);white-space:nowrap}
+.prl-off .prb-who,.prl-off .prb-s{opacity:.75}
+.prl-out{color:var(--down)}
+.prl-chb{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--rule));border-radius:14px;background:color-mix(in srgb,var(--accent) 8%,var(--sheet))}
+.prl-cht{flex:1;min-width:0}
+.prl-cht p{margin:0;font-size:13.5px}
+.prl-cht .prl-chh{margin-bottom:2px;font-size:15px}
+.prl-chh .prb-ic,.prl-mch .prb-ic{width:16px;height:16px;margin-right:5px;vertical-align:-3px}
+.prl-chh .prc-laurel{width:15px;height:15px;vertical-align:-2px}
+.prl-mch{margin:0 0 6px;text-align:center;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.prl-cx{font-size:13px;color:var(--ink-2)}
+@media (max-width:560px){
+  .prl-rows .prb-r{flex-wrap:wrap;row-gap:4px}
+  .prl-act{flex-basis:100%;flex-direction:row;justify-content:flex-end;align-items:center;gap:8px;min-width:0}
+  .prl-chb{flex-wrap:wrap}
+  .prl-chb .btn{margin-left:auto}
+}

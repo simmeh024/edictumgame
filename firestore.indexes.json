@@ -38,6 +38,15 @@
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "s", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
         { "fieldPath": "rg", "order": "ASCENDING" },
         { "fieldPath": "s", "order": "DESCENDING" }
       ]

@@ -14,9 +14,10 @@
    (boards) and which (bv; bg: the group shown), the boards' records read (bd: {path: {t, v}}), the places the server
    counted (pos, when: posAt) and the record page open (rec); the theme chosen for the next match (th), the three themes
    turned over (found, when: flip), the theme whose defence is being chosen (defTh), the defences' list open (defs) and
-   the theme on the themes' board (bt). */
+   the theme on the themes' board (bt); the ladders read (lad: {group: {rows, up, down, n, own, at, t, busy, err}}), the
+   ladder to open at the player's row (ladTo: its group + 1) and the challenge on its way (ch: the row challenged). */
 const PRP={st:null,at:0,err:'',loading:false,busy:'',msg:'',pick:[],match:null,mine:'a',show:0,tick:0,after:null,dealt:-1,dealtAt:0,peek:false,peekAt:0,seen:false,past:'',how:false,studio:false,cdd:null,newTop:0,tu:null,
-  boards:false,bv:'world',bg:-1,bd:{},pos:null,posAt:0,posW:-1,rec:false,th:'',found:false,defTh:'',flip:0,defs:false,bt:''};
+  boards:false,bv:'world',bg:-1,bd:{},pos:null,posAt:0,posW:-1,rec:false,th:'',found:false,defTh:'',flip:0,defs:false,bt:'',lad:{},ladTo:0,ch:null};
 LZ_API.ppcore=()=>({});
 LZ_API.parpari=()=>({S,PRP,REG,UI_D,lang:()=>uiLang(),esc,ordinal,regName,rel,fmtDate,
   render:(...a)=>render(...a),toast:(...a)=>toast(...a),cbCall:(...a)=>cbCall(...a),alErrText,lzMod,
