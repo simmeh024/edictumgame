@@ -49,6 +49,7 @@ Operation Initium Maxima, idea 10 (11 December 2026). Each listener the game kee
 | event.dhaluun | event | Dhaluun's world event | load, in its region, quiet | quiet |
 | event.haalesh | event | Haalesh's world event | load, in Cloudspine, quiet | quiet |
 | event.dhc | event | The Cloudspine event | load, in Cloudspine, quiet | quiet |
+| event.dbl | event | The Double's windows (worldEvents/double) | load, quiet | quiet |
 | news.latest | news | The newest dev news post | load | never |
 | news.posts | news | One dev news page's posts | page | leave |
 | board.counts | board | Topic counts per board | page (Community, Region) | never |
