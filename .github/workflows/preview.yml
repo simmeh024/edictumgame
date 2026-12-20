@@ -77,6 +77,8 @@ jobs:
         run: npm run test:civic
       - name: Certamen on the emulators
         run: npm run test:certamen
+      - name: Par Pari on the emulators
+        run: npm run test:parpari
       - name: Flag Studio uploads on the emulators
         run: npm run test:flagup
       - name: Admin operations, region controls and the statistics job

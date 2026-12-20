@@ -6,7 +6,7 @@
    are kept apart per currency. "At list price" adds each sale's catalogue euro price instead, for one comparable sum.
    A basket counts as one sale per product in it, each with its own line's total and its own refunds (shop-core.js,
    txUnits); the latest sales list it once, with its products. */
-import { CATALOGUE, FOUNDER_GIFT, GRANTABLE, refundState, voided, txUnits, addMonths } from './shop-core.js';
+import { CATALOGUE, FOUNDER_GIFT, GRANTABLE, refundState, voided, txUnits, addMonths, PLAN_MONTHS, PERKS } from './shop-core.js';
 
 export const DAY = 86400000;
 const dayKey = t => new Date(t).toISOString().slice(0, 10);
@@ -63,10 +63,10 @@ export function shopSummary({ txs = [], subs = [], adjs = [], cks = [] }, now = 
     if (['active', 'trialing', 'past_due'].includes(st)) {
       if (s.uid) clubNow.add(s.uid);
       if (s.cancelAt > now) canceling++;
-      /* what the live subscriptions bring in a month at list price; a yearly one counts a twelfth */
+      /* what the live subscriptions bring in a month at list price; a yearly one counts a twelfth, one every three months a third */
       const firstTx = txs.find(t => t.id === s.firstTxn) || txs.find(t => t.sub === s.id);
       const k = firstTx?.product || 'vip';
-      monthlyList += P[k]?.kind === 'yearly' ? Math.round(list(k) / 12) : list(k);
+      monthlyList += Math.round(list(k) / (PLAN_MONTHS[P[k]?.kind] || 1));
     }
   }
 
@@ -108,7 +108,7 @@ export function mixPart(t, p) {
   if (t.gift) return 'gifts';
   if (p === 'founder') return 'founder';
   const k = CATALOGUE.products[p]?.kind;
-  return k === 'monthly' || k === 'yearly' ? 'club' : k ? 'packs' : '';
+  return PLAN_MONTHS[k] ? 'club' : k ? 'packs' : '';
 }
 export function mixSummary(txs = [], adjs = []) {
   const P = CATALOGUE.products, out = Object.fromEntries(MIX.map(k => [k, { n: 0, list: 0 }]));
@@ -136,9 +136,9 @@ export function clubCohorts(txs = [], adjs = [], now = Date.now()) {
     if (!t.sub || (t.status && t.status !== 'completed') || t.gift) continue;
     for (const u of txUnits(t)) {
       const kind = P[u.p]?.kind;
-      if ((kind !== 'monthly' && kind !== 'yearly') || voided(t.id, adjs, u)) continue;
+      if (!PLAN_MONTHS[kind] || voided(t.id, adjs, u)) continue;
       const s = subs.get(t.sub) || { start: Infinity, months: 0 };
-      s.start = Math.min(s.start, Number(t.paid) || Infinity); s.months += kind === 'yearly' ? 12 : 1;
+      s.start = Math.min(s.start, Number(t.paid) || Infinity); s.months += PLAN_MONTHS[kind];
       subs.set(t.sub, s);
     }
   }
@@ -226,4 +226,14 @@ export function grantSummary(docs = []) {
   }
   return { total: all.length, players: new Set(all.map(r => r.uid)).size, packs: GRANTABLE.map(k => ({ k, name: CATALOGUE.products[k].name, n: packs[k] })).filter(p => p.n),
     recent: all.sort((a, b) => b.at - a.at).slice(0, 100) };
+}
+
+/* Which Club perks members use (Club idea 17, 20 December 2026): of the members now (shop vip.until after now), how many
+   used each perk in the last 30 days (shopPerkUse/{uid}: when each was last used), how many member-days in those days
+   (shopPerks/{day}), and how many players ever used it. The preview of the Club on the Shop page counts anyone. */
+export function perkSummary({ uses = [], days = [], members = [] }, now = Date.now()) {
+  const M = new Set(members), since = now - 30 * 864e5, from = new Date(since).toISOString().slice(0, 10);
+  const rows = PERKS.map(k => ({ k, members: uses.filter(u => (k === 'preview' || M.has(u.uid)) && Number(u[k]) >= since).length,
+    days: days.filter(d => String(d.d || '') >= from).reduce((s, d) => s + (Number(d[k]) || 0), 0), ever: uses.filter(u => Number(u[k]) > 0).length }));
+  return { members: M.size, since, rows: rows.sort((a, b) => b.members - a.members || b.days - a.days || PERKS.indexOf(a.k) - PERKS.indexOf(b.k)) };
 }

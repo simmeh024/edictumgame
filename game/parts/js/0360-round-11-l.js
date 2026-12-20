@@ -2538,7 +2538,22 @@ const FR_UI={};
 "Write in Spanish…":"Écrire en espagnol…",
 "The nations of every region, in Spanish":"Les nations de toutes les régions, en espagnol",
 "No lines yet. Say hola to every region.":"Aucune ligne pour l’instant. Dites hola à toutes les régions.",
-"The nations that play in Spanish talk here, from every region. Write in Spanish, and be kind. Type @ to mention a nation; a line’s menu answers it, reacts to it, reports it or blocks its nation. Words between [[ and ]] are written in your nation’s own script.":"Les nations hispanophones de toutes les régions discutent ici. Écrivez en espagnol et restez courtois. Tapez @ pour mentionner une nation ; le menu d’une ligne permet d’y répondre, d’y réagir, de la signaler ou de bloquer sa nation. Les mots placés entre [[ et ]] s’écrivent dans l’écriture de votre nation."
+"The nations that play in Spanish talk here, from every region. Write in Spanish, and be kind. Type @ to mention a nation; a line’s menu answers it, reacts to it, reports it or blocks its nation. Words between [[ and ]] are written in your nation’s own script.":"Les nations hispanophones de toutes les régions discutent ici. Écrivez en espagnol et restez courtois. Tapez @ pour mentionner une nation ; le menu d’une ligne permet d’y répondre, d’y réagir, de la signaler ou de bloquer sa nation. Les mots placés entre [[ et ]] s’écrivent dans l’écriture de votre nation.",
+"Par Pari chat":"Discussion Par Pari",
+"Show the Par Pari tab, where every ranked match of every region lands and players talk about them":"Afficher l’onglet Par Pari, où arrivent tous les matchs classés de toutes les régions et où les joueurs en parlent",
+"Write to the Par Pari chat":"Écrire dans la discussion Par Pari",
+"Write to the Par Pari chat…":"Écrire dans la discussion Par Pari…",
+"The chat of Par Pari, for every region. Every ranked match lands here as it is played: cheer the winners, answer a result, react to it, and talk about this week’s hand. Be kind. Type @ to mention a nation; a line’s menu answers it, reacts to it, reports it or blocks its nation.":"La discussion de Par Pari, pour toutes les régions. Chaque match classé arrive ici dès qu’il est joué : applaudissez les vainqueurs, répondez à un résultat, réagissez-y et parlez de la main de la semaine. Restez courtois. Tapez @ pour mentionner une nation ; le menu d’une ligne permet d’y répondre, d’y réagir, de la signaler ou de bloquer sa nation.",
+"No matches yet. Play one, or say hello to every region.":"Aucun match pour l’instant. Jouez-en un, ou dites bonjour à toutes les régions.",
+"Every region’s ranked matches, as they are played":"Les matchs classés de toutes les régions, dès qu’ils sont joués",
+"Ranked match":"Match classé",
+"A draw":"Match nul",
+"Open Par Pari":"Ouvrir Par Pari",
+"Seals":"Sceaux",
+"moves up to":"monte en",
+"A computer nation":"Une nation de l’ordinateur",
+"The cards in play":"Les cartes en jeu",
+"Options for this Par Pari result":"Options pour ce résultat de Par Pari"
 },p:[
 ["Earning this takes you up {n} ranks, to","Ce succès vous fait monter de {n} rangs, jusqu’au rang"],
 ["Recorded at your next decision, this takes you up {n} ranks, to","Enregistré à votre prochaine décision, ce succès vous fait monter de {n} rangs, jusqu’au rang"],

@@ -68,6 +68,11 @@ Any nation enters with `ctEnter`, during entries only: a guest nation too (owner
 - **Persona:** the player chooses the head of government (`l`) or a minister (`m:<portfolio>`).
 - **Diploma:** keeps the passport's design (`c g s ds hs cr`), never the stamps collected or anything from the account.
 
+**Shop pieces** (20 Dec 2026). A copy that holds `cz` also carries `_sh`: the Shop pieces of the save's `cz.u` that the shop's own list confirms (`finery/{uid}` `c`, read in the same transaction; `ctShop`). The save's `cz.u` is written by the player's game, so it cannot vouch for a Shop piece. A game drawing an entry has no player to look up either: the gallery is anonymous and from every region.
+- The game draws an entry's Shop pieces from `_sh` alone (`CT_SH`, a wrapper on `czHolds` for the stand-in nations `ctStub` makes). Before this, the Shop check found no player for a stand-in and dropped every Shop piece, the Bestiary dragons on a coat of arms among them, in the preview and in the gallery.
+- A copy taken before 20 Dec has no `_sh` and shows the Shop pieces its save listed (`cz.u`), so Scutum's entries from Edition III kept their pieces without re-entering.
+- The preview of one's own design vouches with the player's own shop (`ctShLocal`, `shopHeld`), as the server will. `ctSame` leaves `_sh` out: it is the server's word on what is held, not part of the design.
+
 The gallery copy is masked (`ctMask`): the name, ruler, leader, capital, demonym and pretitle become neutral words (Civitas, Civis, Caput, Civitan). A design that is itself recognisable, such as one's own flag in Vexillum, cannot be hidden. Masking keeps what the names seed: the leader's face (`rpt.s`) and the passport's default look (`_pph`, the hash of the real name, read by `ppDefault`).
 
 ## Voting

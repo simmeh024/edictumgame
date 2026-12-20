@@ -35,7 +35,7 @@
   const SHL_GO=AO_GO;
 
   /* a section's way in: its id on the page and its name in the bar (in the page's order) */
-  const SHL_SECS=[['takings','Takings'],['mix','Money mix'],['days','Day by day'],['products','Products'],['club','The Club'],['timing','Buyers'],
+  const SHL_SECS=[['takings','Takings'],['mix','Money mix'],['days','Day by day'],['products','Products'],['club','The Club'],['perks','Club perks'],['timing','Buyers'],
     ['funnel','Shop to payment'],['fgift','Founders’ gift'],['fdays','Club days'],['given','Given'],['latest','Latest']];
   const shlId=k=>'adsh-'+k;
 
@@ -196,6 +196,15 @@
         ${f.products.map(p=>`<tr><td>${esc(p.name)}</td><td class="num">${stN(p.drawer)}</td><td class="num">${stN(p.spot)}</td><td class="num">${stN(p.opened)}</td><td class="num">${stN(p.paid)}</td><td class="num">${stN(p.left)}</td><td class="num">${p.drawer?stPc(p.paid,p.drawer):'–'}</td></tr>`).join('')}</tbody></table></div>`:''}
       <p class="hint">Visits and products opened are counted from 4 December 2026. A basket’s checkout counts for each product in it. Paddle sends no reminder for a checkout the game opened, so an unpaid one is not followed up.</p></section>`;
   }
+  /* which Club perks members use (functions/shop-stats.js, perkSummary; Club idea 17, 20 December 2026) */
+  const SH_PERK={pick:'The monthly pick',seal:'Chose a seal',preset:'Design presets',bureau:'The Bureau of Statistics',chronicle:'The National Chronicle',poster:'A Club poster look',paper:'Club stationery',anthem:'More anthem drafts',board:'The Chancery board',adbox:'Boxed advertisements',desk:'More than five edicts waiting',queue:'More than five works queued',case:'Chancery Cases',letters:'The letter desk (own labels, pins, templates)',layout:'Your layout (Overview order, compact)',preview:'Previewed the Club (any player)'};
+  function shPerks(p){
+    const top=Math.max(p.members,1),nm=k=>esc(SH_PERK[k]||k);
+    return `<section class="adst-sec" id="adsh-perks"><h2 class="h2" tabindex="-1">Which perks members use</h2><p class="hint">Of the ${stN(p.members)} ${p.members===1?'member':'members'} now, how many used each perk in the last 30 days, and on how many member-days (each perk counts once a day per player). Counted from 21 December 2026; the preview counts any player.</p>
+      ${p.rows.some(r=>r.ever)?`<div class="adst-rows">${p.rows.filter(r=>r.k!=='preview').map(r=>stBar(nm(r.k),r.members,top,` of ${stN(p.members)} · ${stN(r.days)} ${r.days===1?'day':'days'}`)).join('')}</div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Perk</th><th class="num">Members, 30 days</th><th class="num">Days used, 30 days</th><th class="num">Players ever</th></tr></thead><tbody>${p.rows.map(r=>`<tr><td>${nm(r.k)}</td><td class="num">${stN(r.members)}</td><td class="num">${stN(r.days)}</td><td class="num">${stN(r.ever)}</td></tr>`).join('')}</tbody></table></div>`
+      :shlEmpty('No perk used yet','Each perk a member uses is counted here, once a day, from the day the count began.','wait')}</section>`;
+  }
   /* the founders' thank-you gift (November 2026): which pack each founder chose (functions/shop-stats.js, founderGiftSummary) */
   function shFgift(g,nm){
     let end='';try{end=new Date(g.until-1).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});}catch(e){}
@@ -227,7 +236,7 @@
     if(d){
       const C=d.club,days=d.days,cur=d.currency,fx=d.fx,subsAll=Object.values(C.status).reduce((a,b)=>a+b,0);
       const two=(v,c)=>shTwo(v,c||cur,fx,true),mx=v=>{const x=shTo(Math.round(v*100),'EUR','MXN',fx);return x==null?'':shMoney(x,'MXN');};
-      const have=['takings','mix','days','products','club'].concat(d.timing&&d.timing.buyers?['timing']:[],d.funnel?['funnel']:[],d.fgift?['fgift']:[],typeof fdAdminHTML==='function'?['fdays']:[],d.given?['given']:[],['latest']);
+      const have=['takings','mix','days','products','club'].concat(d.perks?['perks']:[],d.timing&&d.timing.buyers?['timing']:[],d.funnel?['funnel']:[],d.fgift?['fgift']:[],typeof fdAdminHTML==='function'?['fdays']:[],d.given?['given']:[],['latest']);
       body=`${d.on||d.sold?'':'<p class="err" role="status">The shop is not set up in this project (no authConfig/paddle), so there is nothing to count.</p>'}
       ${shlNav(have)}
       ${shlCards(d,two)}
@@ -246,6 +255,7 @@
         ${d.products.map(p=>`<tr><td>${esc(p.name)}</td><td class="num">${two(p.amount)}</td><td class="num">${stN(p.sold)}</td><td class="num">${stN(p.kept)}</td><td class="num">${stN(p.refunded)}</td><td class="num">${stN(p.gifts)}</td><td class="num">${p.list?two(p.list):'–'}</td><td>${shSumTwo(p.money,fx,'–',true)}${shAsPaid(p.money)}</td><td class="num">${stN(p.opened30)}</td><td class="num">${stN(p.paid30)}</td></tr>`).join('')}</tbody></table></div>
         <p class="hint">A Club subscription counts once per paid month or year: renewals are purchases too.</p>`)}
       ${sec('club','The Chancery Club',`${stN(C.members)} ${C.members===1?'member':'members'} with a live subscription; ${stN(C.canceling)} of them cancelled, ending with the paid period.`,`${shlHealth(d)}${shlCohorts(d)}`)}
+      ${d.perks?shPerks(d.perks):''}
       ${d.timing&&d.timing.buyers?sec('timing','Who buys, and when',`${stN(d.timing.buyers)} buyers. They first paid after ${stN(Math.round(d.timing.medianDays))} days of play, the median, having decided ${stN(d.timing.medianDecided)} edicts by now (the median). ${subsAll?`Club churn: ${stPc(C.status.canceled||0,subsAll)} of subscriptions ever started have ended.`:''}`,`<div class="adst-grid"><div class="adst-fig"><h3>Time to first purchase</h3><div class="adst-rows">${Object.entries(d.timing.bands).map(([k,v])=>stBar(esc(cap1(k)),v,d.timing.buyers)).join('')}</div></div>
         <div class="adst-fig"><h3>First thing bought</h3><div class="adst-rows">${Object.entries(d.timing.firstProduct).sort((a,b)=>b[1]-a[1]).map(([k,v])=>stBar(esc((d.products.find(p=>p.k===k)||{}).name||k||'–'),v,d.timing.buyers)).join('')}</div></div></div>
         <h3 class="help-h3">Checkout to payment, by product (30 days)</h3><div class="adst-rows">${d.products.filter(p=>p.opened30).map(p=>stBar(esc(p.name),p.paid30,p.opened30,` paid of ${stN(p.opened30)} checkouts`)).join('')||'<p class="hint">No checkouts opened in the last 30 days.</p>'}</div>`):''}
