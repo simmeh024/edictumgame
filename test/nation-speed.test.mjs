@@ -240,6 +240,6 @@ test('the wiring: hash, jumps, tutorial, no jump bar, the script key drawn when 
   assert.match(html, /<summary>\$\{me\?'The key to our letters':'The key to their letters'\}<\/summary>\$\{S\.scrKey\?scrKey\(sp\):''\}<\/details>/);
   assert.match(html, /contains\('scr-keyd'\)\)\{S\.scrKey=d\.open;if\(d\.open&&!d\.querySelector\('\.scr-k'\)\)render\(\);\}/);
   const pushes = [...html.matchAll(/\nNATION_SECTIONS\.(?:push|unshift)\(([^\n]{0,40})/g)].map(m => m[1]);
-  assert.equal(pushes.length, 19, 'the Almanac’s Coming up card (2026-12-14-almanac.js) is the 19th');
+  assert.equal(pushes.length, 20, 'the Club’s first week and Chancery Cases (2026-12-20-club-round-four.js) are the 20th');
   for (const p of pushes) assert.match(p, /^nvTag\('(overview|land|people|laws|honours|war)',/, p);
 });

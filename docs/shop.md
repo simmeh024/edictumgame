@@ -23,6 +23,7 @@ adds prestige, rank, resources or strength.
 | Valentine’s Pack | `valpack` | €0.99 | one payment, sold from 1 February 2027 00:00 UTC until 14 February 2027 23:59:59 UTC (the catalogue's `from` and `until`, kept by the server and by `shopWin` as the Winter Pack's are), optional (offered once its Paddle price is set) | twelve pieces: the Sweetheart shield (`sh-heart`, CZ_SH_SHOP), the Lovebirds as charge and emblem (`c-lovebirds`, `e-lovebirds`: two doves beak to beak under a heart), the Paper Lace flag frame (`f-lace`), the Hearts banner pattern (`p-hearts`), the Sealed with a Kiss stamp (`s-swak`), the Lovers’ Bridge beside the capital (`pn-lovebridge`, map and Shop), the Valentine card (`cd-valentine`), Love Letter paper (`lp-i-love`), the Heart Seal (`ls-v-heart`), the epithet “the Beloved” (`t-beloved`) and the Rose Red accent (`a-rosered`). Drawn in `game/parts/js/2026-12-17-valentine-pack.js`; the card sits on the Limited shelf while on sale and for good once owned; giftable |
 | The Chancery Club | `vip` | €4.99 a month | subscription | ten waiting edicts instead of five, one cosmetic each paid month from its collection (kept; two new pieces join it each month), a Chancery seal beside the nation's name if the player chooses, five design presets, the Expanded National Chronicle |
 | The Chancery Club, yearly | `vipyear` | €49.99 a year | subscription, optional | the same membership, paid for a year (two months free); one cosmetic pick each calendar month of the paid year |
+| The Chancery Club, every three months | `vipq` | €12.99 every three months | subscription, optional (offered once its Paddle price is set; added 20 December 2026) | the same membership, paid three months at a time; one cosmetic pick each of its three calendar months |
 | A month of the Club, as a gift | `giftvip` | €4.99 | one payment, gift only, optional | a month of membership for another nation, from when it is paid or from where its paid membership ends |
 
 **Portrait pieces in every pack (14 November 2026).** Each pack besides the Mayan Pack also grants two portrait pieces
@@ -37,7 +38,7 @@ x12); Embassy Stationery `rp-courtcoat` (Embroidered court coat, d19) and `rp-la
 nation's own flag). Those nine products went to `grantsV` 6 (one above the highest before, the Black Friday Pack’s 5), so owners who bought before are settled again and other
 players see the new pieces on their portraits.
 
-**Optional products.** The shop opens with the first three. `vipyear` and `giftvip` are offered only once their Paddle price is
+**Optional products.** The shop opens with the first three. `vipyear`, `vipq` and `giftvip` are offered only once their Paddle price is
 set (`set-paddle.mjs` asks for them and accepts an empty answer), so adding them never closes the shop.
 
 **Gifts.** The Founder's Package, the card pack and a month of the Club can be given to another player's nation: the
@@ -124,12 +125,13 @@ catalogue and from every place the game or the server asks whether a player is a
 | Valentine's Pack | `valpack` | looks: twelve pieces | Fine |
 | The Chancery Club | `vip` | the Club perks C1 to C10 below | C1 breaks the rule; C2 nearly does |
 | The Chancery Club, yearly | `vipyear` | the same Club, paid for a year | As `vip`: C1 breaks the rule; C2 nearly does |
+| The Chancery Club, every three months | `vipq` | the same Club, paid for three months at a time (added on the owner's pick, 20 December 2026, with C1 still open) | As `vip`: C1 breaks the rule; C2 nearly does |
 | A month of the Club, as a gift | `giftvip` | the same Club, for a month, for another nation | As `vip`: C1 breaks the rule; C2 nearly does |
 
 Elsewhere in the catalogue: `sale` and `bundle` are prices, and `founderGift` names three of the packs above.
 
 **The Club's perks.** The catalogue's `vip` carries `edicts`, `queue`, `presets`, `chronicleMonths`, `collection`,
-`drops`, `seals` and `pickGraceDays`; the rest come from the game's checks of membership.
+`drops`, `seals`, `cases` and `pickGraceDays`; the rest come from the game's checks of membership.
 
 | | Perk | Where | Touches | Verdict |
 |---|---|---|---|---|
@@ -143,6 +145,7 @@ Elsewhere in the catalogue: `sale` and `bundle` are prices, and `founderGift` na
 | C8 | The Bureau of Statistics: charts, projections and exports of the player's own nation, and its honours (the epithet "the Well-Informed") | Statistics | none: figures of the player's own nation only | Fine |
 | C9 | The Anthem Studio's Club styles, instruments, longer anthems and five drafts | the Anthem Studio | none | Fine |
 | C10 | Club stationery (a letter paper and a seal); three Club poster looks and a print size (a picture six times the sheet, at 300 dots to the inch); the boxed classified ad; the Chancery board and badge, and a board title of the member's own choosing (`ct`, `functions/board.js`) | letters, the nation's poster, the Press Office, the Community Board | none (the boxed ad costs the same as any other; the board title replaces the one posts earn, with no rank or power) | Fine |
+| C11 | Chancery Cases (`cases`, 20 December 2026): a members' story each month, four chapters of three answers; the answers change only words, and a month decided in full keeps an epithet | the Shop's Club drawer and the main page | none: the answers are words, the keepsake a look | Fine |
 
 **For the owner to decide** (and then sign off this audit, here, with the date):
 
@@ -261,6 +264,7 @@ The game itself is played in the player's browser, as before, so:
 | Nation Identity Card Pack | 2.99 EUR | one-time |
 | The Chancery Club | 4.99 EUR | recurring, every 1 month, no trial |
 | The Chancery Club, yearly (optional) | 49.99 EUR | recurring, every 1 year, no trial |
+| The Chancery Club, every three months (optional) | 12.99 EUR | recurring, every 3 months, no trial |
 | A month of the Chancery Club, as a gift (optional) | 4.99 EUR | one-time |
 
 Make every price include tax (the price's own tax setting, or the account's sales tax setting that prices follow by
@@ -475,6 +479,57 @@ unchanged):
 Tests: `test/shop-basket-deal.test.mjs` (in `test:fx`) runs the page's functions against the real catalogue, the sale
 included; `test/shop-e2e.mjs` checks the banner, the card and drawer lines, the toast, the bar, the struck line prices
 and the tiers in a browser.
+
+## The Chancery Club, round four (20 December 2026)
+
+Eleven of the Club ideas of 20 December 2026, picked by the owner (1, 2, 3, 4, 7, 12, 13, 15, 16, 17, 18). The game's side
+is `game/parts/js/2026-12-20-club-round-four.js` (and its stylesheet), the stories `2026-12-20-chancery-cases-text.js`;
+the tests `test/club-round-four.test.mjs`, the Club round four tests in `test/shop-backend.test.mjs` and the checks in
+`test/shop-e2e.mjs`. None of it touches materials, gold, rare materials, timers, queue slots or units.
+
+- **The founder's days ending (1).** Five days before a founder's days of the Club end, a letter from the Chancery says
+  what stays (picks, presets, the Chronicle, the desk's edicts) and what rests, with Stay a member; the bell says it again
+  the day before (`n.fde` keeps that the letter was read, for that end). A founder whose first subscription payment falls
+  while the days run (from `FD_LEFT_FROM`, 21 December 2026, in `shop-core.js`) has spent the days before it: only the
+  days left are banked (`fd.bank`, `fd.days`, `fd.ss`/`fd.se` the days spent), and the game asks Paddle at once to bill the
+  next payment that many days later (step `fduse`, as the Use them now button did), so no day is paid for twice. Founders
+  who subscribed before then keep all thirty, as before.
+- **Pause instead of cancel (2).** Step `pause` (`months` 1 or 2): the server asks Paddle to pause the subscription from
+  the end of the billing period (`POST /subscriptions/{id}/pause`, `effective_from: next_billing_period`, `resume_at` one or
+  two months after it), taking a cancellation for the same day back first and putting it back if Paddle refuses.
+  Nothing is charged while paused; months counted, seals and picks stay. The membership shows `vip.pauseAt` and
+  `vip.resumeAt` (from Paddle's `scheduled_change`, or `status: paused` with `paused_at`). Step `resume` now reads the
+  subscription fresh from Paddle and then takes back a cancellation or a pause set (`PATCH scheduled_change: null`), or
+  resumes a paused one at once (`POST /subscriptions/{id}/resume`, `effective_from: immediately`, which starts a new paid
+  period). A checkout for the Club while paused is refused (`vip_paused`). The notification handler takes every
+  `subscription.*` event, so adding `subscription.paused` and `subscription.resumed` to the live notification (it has
+  `subscription.updated`, which Paddle sends with every change) is safe; the Shop's Check again and step `resume` read the
+  subscription from Paddle in any case.
+- **A letter a month after a membership ends (3)**, once per end (`n.wbl`): what was kept, what joined the collection
+  since, this month's Chancery Case, and the way to the Club. For a paid membership or the founder's days only: not for
+  a short prize or a gifted month, a paused membership or a failed payment.
+- **The first week (4):** a checklist on the main page for the first seven days of a membership (pick, seal, preset,
+  the Bureau's dashboard, the Chronicle), ticked off as each is used, and hidden by the player.
+- **Chancery Cases (7):** each month, a members' story in four chapters (chapter `ch` opens `ch` weeks after the 1st,
+  00:00 UTC), three answers each, open until five weeks after the month (`pickGraceDays`). Step `case` (`m`, `ch`, `o`)
+  keeps the answers in order in `shop/{uid}.cases` (members only; settle keeps them). A month decided in full keeps its
+  epithet (the catalogue's `vip.cases[].keep`), which joins `finery/{uid}.c` like any Shop piece. The answers change only
+  words. The page is `#cases`, a card on the main page says when a chapter waits, and the Club card links it.
+- **Sealed letters (12):** a letter on the Club's crest paper or with its gold seal opens with the wax breaking, once per
+  letter on each device (letters of the last week), never with reduced motion.
+- **The Club card (13, 15, 16, 18):** the plan every three months (`vipq`, €12.99) beside Monthly and Yearly once its price
+  is set; three perks first and the full table behind a fold; a preview of the Club on the player's own nation (name with
+  the seal, a letter on crest paper, the desk and queue room, this month's pieces); and a line by Join: cancel or pause any
+  time from the Shop, and what you choose from the collection stays yours.
+- **Which perks members use (17):** step `perk` (`k`) counts a perk once a day per player, for members only but for the
+  preview: `shopPerkUse/{uid}` (when each was last used) and `shopPerks/{day}` (how many that day), both server-only.
+  The server counts the monthly pick, the seal, boxed advertisements and cases itself. The admin portal's Shop statistics
+  show, of the members now, how many used each perk in the last 30 days (`perkSummary` in `shop-stats.js`).
+
+**For the owner (live Paddle):** the plan every three months needs its price, made in the live account and then stored:
+a recurring price of 12.99 EUR every 3 months on the Chancery Club product, tax included, with the same country prices as
+the monthly plan scaled up (proposed: 12.99 USD, 10.49 GBP, 19.49 CAD, 20.99 AUD, 259 MXN), then
+`node tools/admin/set-paddle.mjs --add-price vipq=pri_…`. Until then the Club card offers Monthly and Yearly as before.
 
 ## Founders
 

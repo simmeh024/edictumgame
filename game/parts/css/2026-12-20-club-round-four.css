@@ -1,0 +1,53 @@
+/* The Chancery Club, round four (2026-12-20-club-round-four.js) */
+/* 16: three lead perks; the full table behind a fold */
+.cr4-lead{list-style:none;margin:10px 0 6px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.cr4-lead li{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--sheet)}
+.cr4-lead b{font-family:var(--display,inherit);font-size:15px}
+.cr4-lead span{font-size:13px;color:var(--muted)}
+.cr4-all summary{cursor:pointer;font-weight:600}
+/* 18: the line by Join */
+.cr4-trust{margin:4px 0 10px}
+/* 2: pausing */
+.cr4-pz-box{margin:8px 0;padding:10px 12px;border:1px dashed var(--line);border-radius:10px}
+.cr4-pz-box p{margin:0 0 6px}
+/* 15: the preview */
+.cr4-pv{margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,rgba(181,69,95,.06),transparent)}
+.cr4-pv-name{display:flex;align-items:center;gap:8px;font-size:17px;margin:4px 0 10px}
+.cr4-pv-flag svg{width:36px;height:24px;display:block;border-radius:2px;box-shadow:0 0 0 1px var(--line)}
+.cr4-pv-seal svg{width:22px;height:22px;display:block}
+.cr4-pv-letter{position:relative;list-style:none;max-width:420px;margin:0 0 12px}
+.cr4-pv-letter p{margin:6px 0 0}
+.cr4-pv-l{margin:0 0 6px;padding-left:18px}
+/* 4: the first week */
+.cr4-week-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cr4-week-l{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
+.cr4-week-l li{display:flex;align-items:center;gap:8px}
+.cr4-week-l li.done{color:var(--muted)}
+.cr4-tick{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;line-height:1}
+.cr4-week-l li.done .cr4-tick{background:var(--ok,#2f7d4f);border-color:var(--ok,#2f7d4f);color:#fff}
+/* 7: Chancery Cases */
+.cr4-cases{max-width:760px}
+.cr4-case{margin:12px 0}
+.cr4-case>summary{cursor:pointer}
+.cr4-chs{list-style:none;margin:10px 0;padding:0;display:grid;gap:14px}
+.cr4-ch h3{margin:0 0 4px}
+.cr4-ch p{margin:0 0 6px}
+.cr4-ch.done{padding-left:12px;border-left:3px solid var(--line)}
+.cr4-chose{font-weight:600}
+.cr4-out{font-style:italic}
+.cr4-opts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.cr4-opts .btn{white-space:normal;text-align:left}
+.cr4-locked{list-style:none;padding:0;opacity:.7}
+.cr4-locked li{padding:6px 10px;border:1px dashed var(--line);border-radius:8px}
+.cr4-close{font-family:var(--display,inherit);font-size:16px}
+/* 12: the Club's wax breaking as a sealed letter is first shown */
+.bub .cr4-wax{position:absolute;left:50%;top:50%;z-index:2;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 35% 30%,#d9677f,#6e1f33);box-shadow:inset 0 0 0 4px rgba(255,255,255,.16),0 2px 6px rgba(0,0,0,.35);pointer-events:none;animation:cr4Break 1.5s ease-in forwards}
+.bub .cr4-wax.gold{background:radial-gradient(circle at 35% 30%,#f1d27a,#a87a1c)}
+.bub .cr4-wax i{font:700 24px/1 var(--display,serif);font-style:normal;color:#f6dfe6}
+.bub .cr4-wax.gold i{color:#5a3d06}
+.bub:has(>.cr4-wax)>:not(.cr4-wax){animation:cr4Open .6s ease .75s both}
+@keyframes cr4Break{0%{transform:scale(1) rotate(-8deg);opacity:1}45%{transform:scale(1.06) rotate(-8deg);opacity:1;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+  60%{transform:scale(1.02) rotate(-4deg);clip-path:polygon(0 0,52% 0,44% 48%,58% 100%,0 100%)}100%{transform:scale(.7) rotate(14deg) translateY(18px);opacity:0;clip-path:polygon(0 0,52% 0,44% 48%,58% 100%,0 100%)}}
+@keyframes cr4Open{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.bub .cr4-wax{display:none}.bub:has(>.cr4-wax)>:not(.cr4-wax){animation:none}}
