@@ -334,6 +334,9 @@ test('a closed account leaves the ladder, and its name leaves the matches and th
 
 /* the theme of the day's cards decided for one side: every stat of the theme at 95 on a Most card, 5 on a Least one */
 const strongIn = t => ({ ...STATS(50), ...Object.fromEntries(hand(t).map(id => [id.slice(0, -1), id.endsWith('+') ? 95 : 5])) });
+/* the worst numbers on the theme of the day's cards: a nation that never wins a card of it (a computer nation met
+   included), so it wins nothing */
+const weakIn = t => ({ ...STATS(50), ...Object.fromEntries(hand(t).map(id => [id.slice(0, -1), id.endsWith('+') ? 0 : 100])) });
 const stats = async (p, s) => { const rec = await db.doc('nations/' + p.uid).get(); await rec.ref.update({ j: JSON.stringify({ ...JSON.parse(rec.get('j')), s }) }); };
 const setLadder = (p, o) => db.doc('ppLadder/' + p.uid).set(o, { merge: true });
 const lines = async (rg, k) => (await db.collection(`rchat/${rg}/chat`).where('sys', '==', 'pps').where('k', '==', k).get()).docs.map(d => ({ id: d.id, ...d.data() }));
@@ -409,7 +412,7 @@ test('the boards, the Regional Cup and its winner, the Hall of Champions: built 
   await wipe(); await clearChats('meridian', 'frostmarch', 'pp');
   const { ppBoardTick } = await import('../functions/parpari.js');
   const w = ppWeek(PP.S1) - 1, now = ppWeekStart(w) + 2 * H; await clockTo(now);
-  const A = await player('Aurum'), B = await player('Brine', { reg: 'frostmarch', s: strongIn(now) }), C = await player('Cinder', { s: strongIn(now) });
+  const A = await player('Aurum', { s: weakIn(now) }), B = await player('Brine', { reg: 'frostmarch', s: strongIn(now) }), C = await player('Cinder', { s: strongIn(now) });
   await civic(A, { op: 'ppPlay', p: [0, 1] }); await civic(B, { op: 'ppPlay', p: [0, 1] }); await civic(C, { op: 'ppPlay', p: [0, 1] });
   await civic(A, { op: 'ppState' }); await civic(B, { op: 'ppState' }); await civic(C, { op: 'ppState' });
   const regions = ['meridian', 'frostmarch'];
@@ -425,7 +428,7 @@ test('the boards, the Regional Cup and its winner, the Hall of Champions: built 
   const c0 = (await db.doc('ppBoard/c-0').get()).data();
   assert.equal(c0.th, dayTh(now)); assert.equal(c0.d, ppDay(now)); assert.deepEqual(c0.hand, hand(now), 'the theme of the day’s cards');
   assert.ok(['0', '1', '2', '3', '4'].every(i => c0.cards[i].length === 3 && c0.cards[i].every(r => typeof r.h === 'number')));
-  /* each card: the best number first, the highest on a Most card, the lowest on a Least one; Aurum (all 50) last */
+  /* each card: the best number first, the highest on a Most card, the lowest on a Least one; Aurum (the worst) last */
   hand(now).forEach((id, i) => { const rows = c0.cards[String(i)]; assert.equal(rows[2].nm, 'Aurum', id); assert.equal(rows[0].h, id.endsWith('+') ? 95 : 5, id); });
   /* the themes: the most wins in each this week */
   const th = (await db.doc('ppBoard/themes').get()).data();
