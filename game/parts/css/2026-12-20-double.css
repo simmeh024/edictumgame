@@ -1,0 +1,7 @@
+/* the Double: a strip over every page while a window runs (game/parts/js/2026-12-20-double.js) */
+.dbl-strip{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:10px 14px;border:1px solid #b08d3c;border-radius:6px;background:linear-gradient(100deg,#fff6d8,#fdf0c4 45%,#f6e6b0);color:#3d2c0c}
+.dbl-strip p{margin:0;font-size:14px;line-height:1.4}
+.dbl-x{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a3,#d9a92b 60%,#a87a17);color:#3d2a06;font:700 17px/1 Georgia,'Times New Roman',serif;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.2)}
+.dbl-left{white-space:nowrap;font-weight:600}
+:root[data-theme="dark"] .dbl-strip{background:linear-gradient(100deg,#3a2f14,#33290f 45%,#2c230c);color:#f6e7bd;border-color:#8a6d2a}
+@media (max-width:480px){.dbl-strip{gap:9px;padding:8px 10px}.dbl-strip p{font-size:13px}.dbl-x{width:34px;height:34px;font-size:14px}}
