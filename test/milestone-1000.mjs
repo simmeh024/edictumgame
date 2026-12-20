@@ -25,10 +25,13 @@ const check = (name, ok, info) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function until(f, ms = 8000) { const t = Date.now(); for (;;) { let v; try { v = await f(); } catch (e) { v = false; } if (v || Date.now() - t > ms) return v; await sleep(150); } }
 
-// The 1,000-nation gift: once Edictum has 1,000 nations, each of the first thousand sees a pop-up with three boxes: 400
-// of every material; 10 gold bars; and the Pearl regalia (the Baroque shield, the Nacre tincture, the Pearl as a charge
-// and a flag emblem, the Pearl Orchid map colour and the epithet "of the Thousand"). The counts are set by hand here (no
-// Firestore in this test): M1000.tot all nations, M1000.after those founded after this one.
+// The 1,000-nation gift: once Edictum has 1,000 nations, each of the first thousand sees a pop-up with six boxes: 400
+// of every material; 10 gold bars; a week of the Chancery Club; the obsidian achievement One of the Thousand; the Pearl
+// regalia (the Baroque shield, the Nacre tincture, the Pearl as a charge and a flag emblem, the Pearl Orchid map colour,
+// the epithet "of the Thousand", the animated Thousand Pearls card pattern and String of pearls passport ornament); and
+// the time capsule, one line sealed until 10,000 nations. The counts are set by hand here (no Firestore in this test):
+// M1000.tot all nations, M1000.after those founded after this one. The server's two steps (the Club week and the line)
+// first fail as they do offline, then answer from a stand-in for the shop's server.
 //   python3 build.py && node test/milestone-1000.mjs
 const RES = ['food', 'timber', 'iron', 'oil', 'goods'];
 const ORCHID = '#F2A1EF';
@@ -67,9 +70,9 @@ for (const [theme, viewport, tag] of [['light', { width: 1280, height: 900 }, 'd
     names: [...document.querySelectorAll('#m1000 .m100-n')].map(p => p.textContent), regN: [...document.querySelectorAll('#m1000-g4 .m1000-reg li b')].map(b => b.textContent),
     bars: document.querySelectorAll('#m1000-g2 .m1000-au path[fill="url(#m1000au)"]').length, sup: document.querySelectorAll('#m1000-g1 .m100-list li').length,
     over: (() => { const d = document.querySelector('#m1000 .m50').getBoundingClientRect(); return d.left >= 0 && d.right <= innerWidth + 0.5; })() }));
-  check(`${tag}: three boxes, a heading and the first box focused`, ui.boxes.join() === 'm1000-box1,m1000-box2,m1000-box4' && /1,000 nations milestone reached/.test(ui.h) && ui.focus === 'm1000-box1', ui);
-  check(`${tag}: supplies, gold bars and the Pearl regalia`, ui.names.join('|') === 'Supplies|Gold bars|Pearl regalia', ui);
-  check(`${tag}: five materials, ten bars drawn, five rows of regalia`, ui.sup === 5 && ui.bars === 10 && ui.regN.join('|') === 'Baroque|Nacre|Pearl|Pearl Orchid|of the Thousand', ui);
+  check(`${tag}: six boxes, a heading and the first box focused`, ui.boxes.join() === 'm1000-box1,m1000-box2,m1000-box8,m1000-box16,m1000-box4,m1000-box32' && /1,000 nations milestone reached/.test(ui.h) && ui.focus === 'm1000-box1', ui);
+  check(`${tag}: supplies, gold bars, the Club, the achievement, the Pearl regalia and the time capsule`, ui.names.join('|') === 'Supplies|Gold bars|A week of the Club|One of the Thousand|Pearl regalia|The time capsule', ui);
+  check(`${tag}: five materials, ten bars drawn, seven rows of regalia`, ui.sup === 5 && ui.bars === 10 && ui.regN.join('|') === 'Baroque|Nacre|Pearl|Pearl Orchid|of the Thousand|Thousand Pearls|String of pearls', ui);
   check(`${tag}: Collect waits until all are open`, ui.ok === true && /Click a box/.test(ui.say), ui);
   check(`${tag}: the dialog fits the screen`, ui.over, ui);
   await sleep(300); await page.screenshot({ path: path.join(OUT, `m1000-${tag}-closed.png`) });
@@ -80,30 +83,69 @@ for (const [theme, viewport, tag] of [['light', { width: 1280, height: 900 }, 'd
     say: document.getElementById('m1000-say').textContent, focus: document.activeElement && document.activeElement.id }; });
   check(`${tag}: box 1 sets bit 1 and gives +400 of each material, no gold`, a.m === 1 && RES.every(r => Math.floor(a.st[r]) >= 410 && a.st[r] < 560) && a.gold === 0, a);
   check(`${tag}: the stock may stay over the limit by 400`, a.xs >= 400, a.xs);
-  check(`${tag}: two boxes to go, focus on the next`, /2 more boxes/.test(a.say) && a.focus === 'm1000-box2', a);
+  check(`${tag}: five boxes to go, focus on the next`, /5 more boxes/.test(a.say) && a.focus === 'm1000-box2', a);
   await page.click('#m1000-later'); await sleep(300);
   check(`${tag}: Later closes it`, !(await shown()));
   await page.evaluate(() => { window.EDICTUM_PROBE.M1000P().M1000.later = false; });
-  check(`${tag}: it comes back with two boxes still to open`, await until(shown, 6000));
+  check(`${tag}: it comes back with five boxes still to open`, await until(shown, 6000));
   const before = await page.evaluate(() => window.__game.S.nation.stock);
   await page.click('#m1000-box2'); await sleep(900);
   const c2 = await page.evaluate(() => { const n = window.__game.S.nation; return { m: n.m1000, st: n.stock, go: document.getElementById('m1000-go').hidden }; });
   const h2 = await held();
   check(`${tag}: box 2 sets bit 2 and gives ten gold bars, no materials, no regalia`, c2.m === 3 && Math.round(h2.gold) === 10 && RES.every(r => c2.st[r] - before[r] < 50) && h2.u.length === 0 && !h2.sh && c2.go, { c2, h2 });
   await page.click('#m1000-box4'); await sleep(900);
-  await page.screenshot({ path: path.join(OUT, `m1000-${tag}-open.png`) });
-  await page.locator('#m1000 .m50').screenshot({ path: path.join(OUT, `m1000-dialog-${tag}.png`) }).catch(() => {});
   const d = await page.evaluate(() => ({ m: window.__game.S.nation.m1000, ok: document.getElementById('m1000-ok').hidden, go: document.getElementById('m1000-go').hidden, say: document.getElementById('m1000-say').textContent }));
   const h4 = await held();
-  check(`${tag}: box 3 sets bit 4 and holds the regalia: four unlocks, the shield, Nacre and the map colour`, d.m === 7 && h4.u.length === 4 && h4.sh && h4.tn && h4.mc, { d, h4 });
-  check(`${tag}: Collect and the Customise link show`, !d.ok && !d.go && /All three gifts/.test(d.say), d);
+  check(`${tag}: the regalia box sets bit 4 and holds the regalia: six unlocks, the shield, Nacre and the map colour`, d.m === 7 && h4.u.length === 6 && h4.sh && h4.tn && h4.mc, { d, h4 });
+  check(`${tag}: the Customise link shows, Collect waits for the rest`, d.ok && !d.go && /3 more boxes/.test(d.say), d);
+  const anim = await page.evaluate(() => ({ pat: !!document.querySelector('#m1000-g4 .m1000-pt svg linearGradient animateTransform'), pp: !!document.querySelector('#m1000-g4 .m1000-po .pp-plg'),
+    ppRun: (() => { const e = document.querySelector('#m1000-g4 .m1000-po .pp-plg'); return e ? getComputedStyle(e).animationName : ''; })() }));
+  check(`${tag}: the two animated pieces move in the box`, anim.pat && anim.pp && anim.ppRun === 'ppPlg', anim);
+  const still = await page.evaluate(() => { document.documentElement.dataset.motion = 'reduce'; const P = window.EDICTUM_PROBE.M1000P(), e = document.querySelector('#m1000-g4 .m1000-po .pp-plg'), r = { pat: P.czPatSVG('p-mille', 1, 0).includes('<animate'), pp: e ? getComputedStyle(e).animationName : '' }; delete document.documentElement.dataset.motion; return r; });
+  check(`${tag}: and stand still under Reduce motion`, !still.pat && still.pp === 'none', still);
+
+  /* the achievement: bit 16 */
+  await page.click('#m1000-box16'); await sleep(900);
+  const ach = await page.evaluate(() => ({ m: window.__game.S.nation.m1000, open: document.getElementById('m1000-g16').classList.contains('open'), txt: document.querySelector('#m1000-g16 .m100-got').textContent }));
+  check(`${tag}: the achievement box sets bit 16`, ach.m === 23 && ach.open && /One of the Thousand/.test(ach.txt) && /Obsidian|500/.test(ach.txt), ach);
+
+  /* the Club week and the capsule's line are the server's: offline, the box says so and stays shut */
+  await page.click('#m1000-box8'); await sleep(900);
+  const off = await page.evaluate(() => ({ m: window.__game.S.nation.m1000, open: document.getElementById('m1000-g8').classList.contains('open'), err: document.getElementById('m1000-err8').textContent }));
+  check(`${tag}: offline, the Club box stays shut and says why`, off.m === 23 && !off.open && /could not be reached/.test(off.err), off);
+  /* a stand-in for the shop's server from here on */
+  await page.evaluate(() => { window.__shop = []; window.EDICTUM_PROBE.M1000P().stubReq(async d => { window.__shop.push(d);
+      if (d.step === 'm1000club') return { ok: true, at: Date.now(), vip: { until: Date.now() + 7 * 864e5 } };
+      if (d.step === 'm1000line') { if (/fuck/i.test(d.t)) throw Object.assign(new Error('Please choose other words: this line will be read by every nation.'), { code: 'invalid-argument' }); return { ok: true, t: d.t }; }
+      throw new Error('no such step'); }); });
+  await page.click('#m1000-box8'); await sleep(900);
+  const club = await page.evaluate(() => ({ m: window.__game.S.nation.m1000, open: document.getElementById('m1000-g8').classList.contains('open'), err: document.getElementById('m1000-err8').textContent, txt: document.getElementById('m1000-club').textContent, asked: window.__shop.map(d => d.step) }));
+  check(`${tag}: the Club box asks the server once and opens on its answer, with the membership's new end`, club.m === 31 && club.open && club.err === '' && /runs until/.test(club.txt) && club.asked.join() === 'm1000club', club);
+
+  /* the capsule: the box opens on a line to write; a rude line is sent back; a good one is sealed */
+  await page.click('#m1000-box32'); await sleep(900);
+  const cap = await page.evaluate(() => ({ m: window.__game.S.nation.m1000, field: !!document.getElementById('m1000-cap-t'), focus: document.activeElement && document.activeElement.id, ok: document.getElementById('m1000-ok').hidden, say: document.getElementById('m1000-say').textContent }));
+  check(`${tag}: the capsule box opens on a line to write, focused; its bit waits for the line`, cap.m === 31 && cap.field && cap.focus === 'm1000-cap-t' && cap.ok && /Seal a line/.test(cap.say), cap);
+  await page.fill('#m1000-cap-t', 'What the fuck'); await page.click('#m1000-cap-seal'); await sleep(700);
+  const rude = await page.evaluate(() => ({ m: window.__game.S.nation.m1000, err: document.getElementById('m1000-cap-say').textContent, field: !!document.getElementById('m1000-cap-t') }));
+  check(`${tag}: a line the server refuses is sent back with its reason`, rude.m === 31 && rude.field && /other words/.test(rude.err), rude);
+  await page.fill('#m1000-cap-t', 'Greetings to the ten thousand from Millennia, one of the first.');
+  const cnt = await page.evaluate(() => document.getElementById('m1000-cap-n').textContent);
+  check(`${tag}: the count of characters follows the line`, cnt === '63 of 140', cnt);
+  await page.click('#m1000-cap-seal'); await sleep(900);
+  await page.screenshot({ path: path.join(OUT, `m1000-${tag}-open.png`) });
+  await page.locator('#m1000 .m50').screenshot({ path: path.join(OUT, `m1000-dialog-${tag}.png`) }).catch(() => {});
+  const sealed = await page.evaluate(() => ({ m: window.__game.S.nation.m1000, line: (document.querySelector('#m1000-cap .m1000-cap-line') || {}).textContent, ok: document.getElementById('m1000-ok').hidden, say: document.getElementById('m1000-say').textContent, sent: window.__shop.filter(d => d.step === 'm1000line').map(d => d.t) }));
+  check(`${tag}: sealed: bit 32, the line shown in quotes, Collect shows`, sealed.m === 63 && /Greetings to the ten thousand/.test(sealed.line) && !sealed.ok && /All six gifts/.test(sealed.say) && sealed.sent.length === 2, sealed);
   const c0 = await page.evaluate(() => window.__game.S.nation.stock);
-  await page.evaluate(() => { const P = window.EDICTUM_PROBE.M1000P(); for (const k of [1, 2, 4]) P.m1000Open(k); }); await sleep(300);
+  await page.evaluate(() => { const P = window.EDICTUM_PROBE.M1000P(); for (const k of [1, 2, 4, 8, 16, 32]) P.m1000Open(k); }); await sleep(300);
   const c = await page.evaluate(() => ({ st: window.__game.S.nation.stock, gold: window.EDICTUM_PROBE.M1000P().rareNow(window.__game.S.nation, 'gold') }));
-  check(`${tag}: opening again gives nothing more`, RES.every(r => c.st[r] - c0[r] < 50) && Math.round(c.gold) === 10, { c0, c });
+  check(`${tag}: opening again gives nothing more, and asks the server nothing more`, RES.every(r => c.st[r] - c0[r] < 50) && Math.round(c.gold) === 10 && await page.evaluate(() => window.__shop.length === 3), { c0, c });
   await page.click('#m1000-ok'); await sleep(400);
   check(`${tag}: Collect closes it, and not again`, !(await shown()) && (await sleep(2600), !(await shown())));
-  check(`${tag}: m1000 kept when the record is normalised`, await page.evaluate(() => window.__game.S.nation.m1000 === 7));
+  check(`${tag}: m1000 kept when the record is normalised`, await page.evaluate(() => window.__game.S.nation.m1000 === 63));
+  const won = await until(() => page.evaluate(() => { const n = window.__game.S.nation, A = window.EDICTUM_PROBE.M1000P().ACH_BY_ID['odd-here1000']; return n.ach && n.ach['odd-here1000'] ? { t: A.t, n: A.n } : null; }), 8000);
+  check(`${tag}: One of the Thousand is held, an obsidian achievement`, !!won && won.t === 'o' && won.n === 'One of the Thousand', won);
 
   /* Customise: the epithet, and the map colour in the Map section, worn */
   await page.evaluate(() => { location.hash = '#customise'; }); await sleep(900);

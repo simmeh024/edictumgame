@@ -530,8 +530,21 @@ function stRcAdmin(){
   return `<h4 class="help-h3">Held for a check</h4><p class="hint">A claim from the address the recruiter last played from, or from a browser that has played as the recruiter, pays neither side until it is released here. Families, schools and offices share addresses: look at both players first (Inspect). Refused, it never pays.</p>${held}
     <h4 class="help-h3">Double-rewards weekend</h4><p class="hint">While it runs, the founding gift of every recruit filed and every step reached pays both sides twice (materials and land credits). Every game shows it on the Invite tab and the invitation.</p>
     ${ev?`<p><b>Running until ${esc(adminTime(ev.until))}.</b></p><div class="row"><button class="btn ghost small" data-act="st-rc-ev" data-h="0">End it now</button></div>`:`<div class="row"><button class="btn small" data-act="st-rc-ev" data-h="48">Start for 48 hours</button><button class="btn ghost small" data-act="st-rc-ev" data-h="72">72 hours</button><button class="btn ghost small" data-act="st-rc-ev" data-h="24">24 hours</button></div>`}
-    ${ADRC.msg?`<p class="hint" aria-live="polite">${esc(ADRC.msg)}</p>`:''}`;
+    ${ADRC.msg?`<p class="hint" aria-live="polite">${esc(ADRC.msg)}</p>`:''}
+    ${stDblAdmin()}`;
 }
+/* the Double (functions/m1000.js, game/parts/js/2026-12-20-double.js): every gain twice over, for every nation; the tick
+   starts one by itself at 1,000 nations. The window running is the one the game reads (dblWin) */
+const ADDB={busy:false,msg:''};
+function stDblAdmin(){
+  const w=typeof dblWin==='function'?dblWin():null;
+  return `<h4 class="help-h3">The Double</h4><p class="hint">While it runs, everything every nation gains is doubled: materials, land credits, population growth (up to the usual top rate), gold, expedition finds and the desk’s rewards. Every game shows a strip over its pages. It starts by itself for 48 hours when Edictum reaches 1,000 nations.</p>
+    ${w?`<p><b>Running until ${esc(adminTime(w.e))}.</b></p><div class="row"><button class="btn ghost small" data-act="st-dbl" data-h="0"${ADDB.busy?' disabled':''}>End it now</button></div>`:`<div class="row"><button class="btn small" data-act="st-dbl" data-h="48"${ADDB.busy?' disabled':''}>Start for 48 hours</button><button class="btn ghost small" data-act="st-dbl" data-h="24"${ADDB.busy?' disabled':''}>24 hours</button><button class="btn ghost small" data-act="st-dbl" data-h="72"${ADDB.busy?' disabled':''}>72 hours</button></div>`}
+    ${ADDB.msg?`<p class="hint" aria-live="polite">${esc(ADDB.msg)}</p>`:''}`;
+}
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="st-dbl"]');if(!el||!S.isOwner||ADDB.busy)return;
+  const h=Number(el.dataset.h);if(!(h>=0&&h<=96))return;if(!confirm(h?`Start the Double for ${h} hours, from now? Every nation gains twice as much while it runs.`:'End the Double now?'))return;
+  ADDB.busy=true;ADDB.msg='';render();adminRequest({op:'double',hours:h}).then(r=>{ADDB.busy=false;ADDB.msg=h?`Started: the Double for ${h} hours. Games pick it up within a few seconds.`:'Ended.';render();},e2=>{ADDB.busy=false;ADDB.msg='That did not work: '+(e2.message||'unknown error');render();});});
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="st-rc-rule"],[data-act="st-rc-ev"]');if(!el||!S.isOwner||ADRC.busy)return;
   if(el.dataset.act==='st-rc-rule'){const ok=el.dataset.ok==='1',x=(ADRC.held||[]).find(h=>h.id===el.dataset.id);if(!x)return;
     if(!confirm(ok?`Release ${x.name||'this recruit'}’s claim? Both sides are then paid.`:`Refuse ${x.name||'this recruit'}’s claim? Neither side is ever paid for it.`))return;
