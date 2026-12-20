@@ -73,7 +73,7 @@ await A.screenshot({ path: OUT + '/shop-stats-top.png' });
 /* 23: the bar of sections */
 const navTo = () => A.$eval('.shl-nav', n => (n.querySelector('[aria-current="true"]') || {}).dataset?.to || '');
 const links = await A.$$eval('.shl-nav a', a => a.map(x => x.dataset.to));
-check('the bar lists the page’s sections in order', /^takings,mix,days,products,club,(timing,)?funnel,fgift,fdays,given,latest$/.test(links.join()), links.join());
+check('the bar lists the page’s sections in order', /^takings,mix,days,products,club,(perks,)?(timing,)?funnel,fgift,fdays,given,latest$/.test(links.join()), links.join());
 check('every link has its section on the page', await A.$$eval('.shl-nav a', a => a.every(x => !!document.getElementById('adsh-' + x.dataset.to))));
 await A.click('.shl-cards a.shl-club:not(.shl-cash)');
 check('a card takes you to its section, under the bar, and the bar marks it', await until(async () => await navTo() === 'club' && await A.evaluate(() => {

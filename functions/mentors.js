@@ -87,7 +87,7 @@ export const MT_NOTE_TEXT = 600, MT_ENDORSE_TEXT = 300, MT_REASON_MIN = 10, MT_R
 export const MT_LETTERS = ['accepted', 'declined', 'removed', 'reminder', 'lapsed', 'motm', 'nudge', 'coach'];
 export const MT_BELLS = ['new', 'assigned', 'reply', 'answer', 'thanks', 'returned', 'amb', 'team'];
 /* the chats whose help questions the desk lists (the region chats and the open shared ones; never a closed one) */
-export const MT_CHAT_SHARED = ['world', 'fr', 'es'];
+export const MT_CHAT_SHARED = ['world', 'fr', 'es', 'pp'];
 /* the boards that are no region's whose help topics count (the Chancery is closed to most mentors, the Colloquium is
    the developer's): General discussion and the Help board (functions/board.js CB_HELPB) */
 export const MT_BOARD_SHARED = ['general', 'help'];

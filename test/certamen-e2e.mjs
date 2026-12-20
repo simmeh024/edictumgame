@@ -3,7 +3,7 @@
 // votes in the anonymous gallery; then the podium, the goods, the winner's Club weeks and laurel, the achievements,
 // the Hall of Champions, the calendar and the staff's page. Certamen's clock is moved by ctTest/clock (emulators only).
 //   npm run test:certamen-e2e        CT_SHOTS=<folder> keeps a picture of every category's entry and gallery
-import { player, open, ready, found, register, until, check, finish, text, nav, chatTab, clearEmulators, sleep, restListAdmin, setClaims, FS_HOST, PROJECT } from './lib.mjs';
+import { player, open, ready, found, register, until, check, finish, text, nav, chatTab, clearEmulators, sleep, restListAdmin, setClaims, nationDoc, FS_HOST, PROJECT } from './lib.mjs';
 import { CT, ctTimes } from '../functions/certamen-core.js';
 await clearEmulators();
 const doc = path => `http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`;
@@ -18,6 +18,9 @@ const shot = async (p, name) => { if (process.env.CT_SHOTS) { await p.evaluate((
 const openChat = async p => { if (!(await p.$('#rgc-dock:not([hidden])'))) await p.click('.rgc-btn'); await p.waitForSelector('#rgc-dock:not([hidden])'); };
 const closeChat = async p => { if (await p.$('#rgc-dock:not([hidden])')) { await p.click('#rgc-dock [data-rgc="close"]'); await p.waitForSelector('#rgc-dock', { state: 'hidden' }); } };
 const icons = new Set();
+/* the Shop pieces a player holds, as the shop's server writes them (finery/{uid} c), past the rules */
+const finery = (uid, c) => fetch(doc('finery/' + uid), { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { c: { arrayValue: { values: c.map(x => ({ stringValue: x })) } }, reg: { stringValue: '' } } }) });
+const DRAGONS = { s: 'heater', d: 'plain', t: ['azure', 'or'], c: 'c-dragon', ct: 'or', su: 'dragon', sut: 'or', m: 0, on: 1 };
 const civic = (p, data) => p.evaluate(async d => { try { return await (await window.claude.use('civic')).request(d); } catch (e) { return { err: e.code || e.message }; } }, data);
 
 await clockTo(ctTimes(1).open + 2 * H);
@@ -93,8 +96,21 @@ for (let e = 1; e <= 7; e++) {
     check('the room for Certamen is kept in the save', await B.evaluate(() => !!(G.S.nation.cto && G.S.nation.cto.r === 'board' && G.S.nation.cto.d)) && /your room for Certamen/.test(await text(B, '#ct-room')));
     check('Aland’s own office is the one it entered', JSON.parse((await ct(A)).st.mine.d).ofc.r === 'throne' && (await ct(A)).st.mine.o === 'own');
   } else {
+    if (cat === 'scutum') {
+      /* 20 Dec 2026: Bland's arms carry the Bestiary Pack's dragon (charge and supporters). Its save lists the pack (cz.u),
+         the shop's list vouches for two pieces of it and one it does not hold, and the copy carries the two */
+      await B.evaluate(a => { G.SHOP.SHOP.doc = Object.assign({}, G.SHOP.SHOP.doc || {}, { owns: { beastpack: true } }); const n = G.clone(G.S.nation); n.cz = Object.assign({}, n.cz || {}, { a }); G.commit(n); G.PG.saveSoon(); }, DRAGONS);
+      check('Bland’s save lists the dragons it holds', await until(async () => (((await nationDoc(uids[1])) || {}).rec?.cz?.u || []).includes('c-dragon'), 15000));
+      await finery(uids[1], ['c-dragon', 'e-griffin', 'c-nowhere']);
+    }
     const r = await civic(B, { op: 'ctEnter' });
     check(`Edition ${e}: Bland enters too`, r && r.ok && r.first === false, JSON.stringify(r));
+    if (cat === 'scutum') {
+      const d = JSON.parse(r.d || '{}');
+      check('the copy carries the Shop pieces the shop vouches for, and only those', JSON.stringify(d._sh) === JSON.stringify(['c-dragon', 'e-griffin']), JSON.stringify(d._sh));
+      const a = JSON.parse((await ct(A)).st.mine.d);
+      check('and Aland’s copy vouches for none (no Shop pieces held)', !a.cz || (Array.isArray(a._sh) && a._sh.length === 0), JSON.stringify(a).slice(0, 200));
+    }
   }
   const entries = await restListAdmin(`certamen/${e}/entries`), mine = new Map(entries.map(x => [x.fields.u.stringValue, x.id]));
   check(`Edition ${e}: the server keeps a copy of each design`, entries.length === 2 && Object.keys(JSON.parse(entries.find(x => x.fields.u.stringValue === uids[0]).fields.d.stringValue)).length > 0);
@@ -109,6 +125,14 @@ for (let e = 1; e <= 7; e++) {
   const want = 2;
   check(`Edition ${e}: the gallery opens with every entry`, await until(async () => await C.locator('.ct-gal .ct-card').count() === want, 20000) && await drawn(C, '.ct-gal .ct-art'), await text(C, '.ct-box'));
   check(`Edition ${e}: without a name`, !/Aland|Bland/.test(await text(C, '.ct-gal')) && !/Aland|Bland/.test(await C.evaluate(() => document.querySelector('.ct-gal').innerHTML)));
+  if (cat === 'scutum') {
+    /* Cland, in another nation's game, draws Bland's dragons from the gallery's copy */
+    const gal = (await restListAdmin(`certamen/${e}/gallery`)).find(x => x.id === mine.get(uids[1]));
+    const arms = gal && await C.evaluate(d => { const X = window.EDICTUM_PROBE.ct(), a = X.cz(X.ctStub(d)).a; return { c: a.c, su: a.su || '' }; }, gal.fields.d.stringValue);
+    check('the gallery draws Bland’s dragons for another player', !!arms && arms.c === 'c-dragon' && arms.su === 'dragon', JSON.stringify(arms));
+    const card = await C.evaluate(id => document.querySelector(`.ct-card[data-e="${id}"] .ct-art`)?.innerHTML.length || 0, mine.get(uids[1]));
+    check('and its card is drawn', card > 200, String(card));
+  }
   await shot(C, `ct-${e}-${cat}-vote`);
   await C.click(`.ct-card[data-e="${mine.get(uids[0])}"] [data-act="ct-vote"]`);
   check(`Edition ${e}: Cland votes for Aland’s entry`, await until(async () => { const s = await ct(C); return !s.saving && JSON.stringify(s.saved) === JSON.stringify([mine.get(uids[0])]); }, 15000));

@@ -145,7 +145,13 @@
         "csl-silver": 6,
         "csl-gold": 12,
         "csl-grand": 24
-      }
+      },
+      "cases": [
+        { "m": "2026-12", "ch": 4, "keep": "t-cc-merciful" },
+        { "m": "2027-01", "ch": 4, "keep": "t-cc-punctual" },
+        { "m": "2027-02", "ch": 4, "keep": "t-cc-courteous" },
+        { "m": "2027-03", "ch": 4, "keep": "t-cc-observant" }
+      ]
     },
     "vipyear": {
       "name": "The Chancery Club, yearly",
@@ -153,6 +159,14 @@
       "added": "2026-11-02",
       "club": true,
       "amount": 4999,
+      "optional": true
+    },
+    "vipq": {
+      "name": "The Chancery Club, every three months",
+      "kind": "quarterly",
+      "added": "2026-12-21",
+      "club": true,
+      "amount": 1299,
       "optional": true
     },
     "giftvip": {

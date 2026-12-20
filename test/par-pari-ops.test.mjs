@@ -1,0 +1,243 @@
+// Par Pari on the server (functions/parpari.js), against the emulators: matches across regions, computer nations when
+// nobody fits, defence hands, the day's limits, alliances, the Par Pari chat's result lines, the preseason and the
+// turn of a season, and a closed account, with
+// Par Pari's clock moved by ppTest/clock (honoured in the emulators only).
+//   npm run test:parpari
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { PP, ppHand, ppLineId, ppDay, ppGain, ppLoss } from '../functions/parpari-core.js';
+const require = createRequire(new URL('../functions/package.json', import.meta.url));
+const { initializeApp } = require('firebase-admin/app');
+const { getFirestore } = require('firebase-admin/firestore');
+const { getAuth } = require('firebase-admin/auth');
+const PROJECT = process.env.GCLOUD_PROJECT || 'demo-edictum', AUTH = process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099', FN = process.env.FUNCTIONS_EMULATOR_HOST || '127.0.0.1:5001';
+initializeApp({ projectId: PROJECT });
+const db = getFirestore(), auth = getAuth(), DAY = 86400000, H = 3600000;
+
+async function sign(method, data) {
+  const r = await fetch(`http://${AUTH}/identitytoolkit.googleapis.com/v1/accounts:${method}?key=fake-api-key`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...data, returnSecureToken: true }) });
+  const b = await r.json(); assert.ok(r.ok, JSON.stringify(b)); return { uid: b.localId, token: b.idToken };
+}
+const STATS = v => Object.fromEntries(['civil', 'econ', 'pol', 'wealth', 'equal', 'health', 'edu', 'safety', 'crime', 'env', 'relig', 'cons', 'happy', 'mil', 'corrupt', 'tax', 'culture', 'tour', 'sci', 'weird'].map(k => [k, v]));
+async function player(name, { linked = true, old = true, reg = 'meridian', s = STATS(50), extra = {} } = {}) {
+  let p;
+  if (linked) { const email = `pp-${crypto.randomUUID()}@example.test`, password = 'test-only-password'; await auth.createUser({ email, password, emailVerified: true }); p = await sign('signInWithPassword', { email, password }); }
+  else p = await sign('signUp', {});
+  const j = { reg, name, ruler: 'Ruler of ' + name, seed: name.toLowerCase(), pop: 10, s, founded: Date.now() - 9 * DAY, ...extra };
+  await db.doc('nations/' + p.uid).set({ v: 1, j: JSON.stringify(j), reg, name, pop: 10, army: 1, cl: 0, updatedAt: Date.now(), rev: 1, ts: new Date() });
+  if (old) { const sn = await db.doc('nations/' + p.uid).get(); await db.doc('accountIdentity/' + p.uid).set({ nationAt: Math.min(Date.now(), PP.START) - 20 * DAY, nationGeneration: sn.createTime.toMillis() }, { merge: true }); }
+  return { ...p, name };
+}
+async function civic(p, data, tries = 12) {
+  try { return await civic1(p, data); }
+  catch (e) { if (e.code !== 'paced' || tries <= 0) throw e; await new Promise(r => setTimeout(r, 1100)); return civic(p, data, tries - 1); }
+}
+async function civic1(p, data) {
+  const r = await fetch(`http://${FN}/${PROJECT}/europe-west1/civic`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + p.token }, body: JSON.stringify({ data }) });
+  const b = await r.json(); if (b.error) throw Object.assign(new Error(b.error.message), { code: b.error.details?.code, status: b.error.status }); return b.result;
+}
+const rejects = (p, code) => assert.rejects(p, e => e.code === code || e.status === code, code);
+const clockTo = t => db.doc('ppTest/clock').set({ skew: t - Date.now() });
+/* each test starts with an empty ladder, so the matching meets only the nations it makes */
+async function wipe() {
+  for (const c of ['ppLadder', 'ppHand', 'ppMatch']) { const qs = await db.collection(c).get(); await Promise.all(qs.docs.map(d => d.ref.delete())); }
+}
+const ladder = async p => (await db.doc('ppLadder/' + p.uid).get()).data();
+/* a hand's index of a stat, whichever face it has this week */
+const at = (w, stat) => ppHand(w).findIndex(id => id.startsWith(stat));
+
+test('before Par Pari opens: the page shows the first hand, a match is refused', async () => {
+  await wipe(); await clockTo(PP.START - DAY);
+  const A = await player('Earlybird');
+  const st = await civic(A, { op: 'ppState' });
+  assert.equal(st.open, false); assert.equal(st.w, -1); assert.deepEqual(st.hand, ppHand(0)); assert.equal(st.start, PP.START); assert.equal(st.season, 0);
+  assert.equal(st.me.gn, 'Paper III'); assert.equal(st.me.tickets, PP.TICKETS); assert.equal(st.def.auto, true); assert.deepEqual(st.matches, []);
+  await rejects(civic(A, { op: 'ppPlay', p: [0, 1] }), 'pp_closed');
+});
+
+test('the first match: nobody else plays yet, so a computer nation stands in at half the Seals; the result is a line in the Par Pari chat', async () => {
+  await wipe(); const now = PP.START + 2 * H; await clockTo(now);
+  const A = await player('Valoria', { reg: 'mistral', s: STATS(90), extra: { flag: { p: 'tri-v', c: ['#0F6E67', '#FFFFFF', '#152451'] } } });
+  await rejects(civic(A, { op: 'ppPlay', p: [1, 1] }), 'pp_picks');
+  const r = await civic(A, { op: 'ppPlay', p: [0, 1] });
+  assert.equal(r.match.npc, 1); assert.equal(r.match.B.npc, 1); assert.match(r.match.B.u, /^npc-/);
+  assert.deepEqual(r.match.pl, [A.uid]); assert.equal(r.match.A.nm, 'Valoria'); assert.equal(r.match.A.rg, 'mistral'); assert.ok(r.match.A.fk, 'the flag’s key');
+  const mine = r.match.c.filter(c => c.by === 'a' || c.by === 'ab').map(c => c.c);
+  assert.ok([ppHand(0)[0], ppHand(0)[1]].every(id => mine.includes(id)), 'its two picks are played');
+  const L = await ladder(A);
+  assert.equal(L.s, r.me.s); assert.equal(L.g, 0); assert.equal(L.dn, 1); assert.equal(L.dd, ppDay(now)); assert.ok(L.at >= now && L.at < now + 60000, 'its last Par Pari'); assert.equal(L.nm, 'Valoria'); assert.equal(L.gu, 0);
+  assert.ok(Math.abs(r.match.A.d) <= 16, 'half Seals against a computer nation: ' + r.match.A.d);
+  const ln = (await db.doc('rchat/pp/chat/' + ppLineId(r.match.id)).get()).data();
+  assert.equal(ln.sys, 'pp'); assert.equal(ln.a, 'parpari'); assert.equal(ln.tm, true); assert.equal(ln.m, r.match.id);
+  assert.equal(ln.A.nm, 'Valoria'); assert.equal(ln.B.npc, 1); assert.deepEqual(ln.sc, [r.match.sa, r.match.sb]);
+  assert.match(ln.x, /in Par Pari\.$/); assert.ok(ln.exp, 'it expires as a chat line does');
+  assert.ok((await db.doc('chatFlags/' + r.match.A.fk).get()).exists, 'the flag kept once, as the chat keeps flags');
+  assert.equal((await db.doc('ppMatch/' + r.match.id).get()).get('A').u, A.uid);
+});
+
+test('one world ladder: a nation of another region meets the first, whose defence hand plays for it while it is away', async () => {
+  await wipe(); const now = PP.START + DAY + 2 * H; await clockTo(now);
+  const w = 0, h = ppHand(w);
+  const A = await player('Svoboda', { reg: 'frostmarch' }), B = await player('Lumen', { reg: 'gilded' });
+  await civic(A, { op: 'ppPlay', p: [0, 1] });   // A is now on the ladder
+  const pick = [h.length - 2, h.length - 1];
+  assert.deepEqual((await civic(A, { op: 'ppDefend', p: pick })).def, { p: pick, auto: false });
+  const r = await civic(B, { op: 'ppPlay', p: [0, 1] });
+  assert.equal(r.match.B.u, A.uid, 'met the nation of the other region'); assert.equal(r.match.npc, undefined);
+  assert.deepEqual(r.match.pl, [B.uid, A.uid]);
+  assert.deepEqual(r.match.c.filter(c => c.by === 'b').map(c => c.c), pick.map(i => h[i]), 'A’s defence hand');
+  assert.ok(r.match.c.every(c => c.va === 50 && c.vb === 50), 'equal nations: every card is level');
+  assert.equal(r.match.win, '', 'a draw'); assert.equal(r.match.A.d, 0);
+  const LA = await ladder(A);
+  assert.equal(LA.df, 1, 'one defence today'); assert.equal(LA.d, 1); assert.equal(LA.dn, 1, 'its own match only');
+  /* A sees the defence, unseen until it looks */
+  const st = await civic(A, { op: 'ppState' });
+  assert.equal(st.unseen, 1); assert.equal(st.matches[0].role, 'b'); assert.equal(st.matches[0].them.nm, 'Lumen'); assert.equal(st.matches[0].seen, false);
+  assert.deepEqual(st.def, { p: pick, auto: false });
+  await civic(A, { op: 'ppSeen' });
+  assert.equal((await civic(A, { op: 'ppState' })).unseen, 0);
+  /* met today: B's next match is a computer nation, as A is the only other nation on the ladder */
+  assert.equal((await civic(B, { op: 'ppPlay', p: [0, 1] })).match.npc, 1);
+  /* the next day they may meet again */
+  await clockTo(now + DAY);
+  assert.equal((await civic(B, { op: 'ppPlay', p: [2, 3] })).match.B.u, A.uid);
+});
+
+test('the better nation takes the Seals; the defender loses half', async () => {
+  await wipe(); const now = PP.START + 3 * DAY + H; await clockTo(now);
+  const w = 0, h = ppHand(w);
+  const strong = Object.fromEntries(h.map(id => [id.slice(0, -1), id.endsWith('+') ? 95 : 5]));
+  const A = await player('Weakling'), B = await player('Paragon', { s: { ...STATS(50), ...strong } });
+  await civic(A, { op: 'ppPlay', p: [0, 1] });
+  const before = (await ladder(A)).s;
+  const r = await civic(B, { op: 'ppPlay', p: [0, 1] });
+  assert.equal(r.match.win, 'a'); assert.equal(r.match.sa, 3); assert.equal(r.match.sb, 0);
+  assert.equal(r.match.A.d, ppGain(0, before), 'a win by the gap');
+  assert.equal(r.me.s, r.match.A.d);
+  const LA = await ladder(A);
+  assert.equal(LA.s, Math.max(0, before - Math.round(ppLoss(before, 0) / 2)), 'half the loss');
+  assert.equal(r.match.B.d, LA.s - before);
+  const ln = (await db.doc('rchat/pp/chat/' + ppLineId(r.match.id)).get()).data();
+  assert.equal(ln.x, 'Paragon (Meridian Reach) beat Weakling (Meridian Reach) 3–0 in Par Pari.');
+  assert.deepEqual(ln.c.map(c => c.w), ['a', 'a', 'a']);
+});
+
+test('the limits: a day old, ten a day, five defences a day, never an ally', async () => {
+  await wipe(); const now = PP.START + 5 * DAY + H; await clockTo(now);
+  const young = await player('Newborn', { old: false });
+  await db.doc('accountIdentity/' + young.uid).set({ nationAt: now - H, nationGeneration: (await db.doc('nations/' + young.uid).get()).createTime.toMillis() }, { merge: true });
+  await rejects(civic(young, { op: 'ppPlay', p: [0, 1] }), 'nation_too_young');
+  const A = await player('Ally One'), B = await player('Ally Two'), C = await player('Stranger');
+  await Promise.all([A, B].map(p => db.doc('allyOf/' + p.uid).set({ a: 'al-test-1' })));
+  await civic(A, { op: 'ppPlay', p: [0, 1] });
+  assert.equal((await civic(B, { op: 'ppPlay', p: [0, 1] })).match.npc, 1, 'never its own ally');
+  assert.equal((await civic(C, { op: 'ppPlay', p: [0, 1] })).match.npc, undefined, 'a stranger meets one of them');
+  /* five defences a day */
+  await db.doc('ppLadder/' + A.uid).set({ df: PP.ATTACKS, dd: ppDay(now) }, { merge: true });
+  await db.doc('ppLadder/' + B.uid).set({ df: PP.ATTACKS, dd: ppDay(now) }, { merge: true });
+  const D = await player('Fourth');
+  assert.equal((await civic(D, { op: 'ppPlay', p: [0, 1] })).match.B.u, C.uid, 'the one with defences left today');
+  const E = await player('Fifth');
+  await db.doc('ppLadder/' + C.uid).set({ df: PP.ATTACKS, dd: ppDay(now) }, { merge: true });
+  await db.doc('ppLadder/' + D.uid).set({ df: PP.ATTACKS, dd: ppDay(now) }, { merge: true });
+  assert.equal((await civic(E, { op: 'ppPlay', p: [0, 1] })).match.npc, 1, 'everyone has defended five times today');
+  /* ten a day */
+  await db.doc('ppLadder/' + E.uid).set({ dn: PP.TICKETS, dd: ppDay(now) }, { merge: true });
+  await rejects(civic(E, { op: 'ppPlay', p: [0, 1] }), 'pp_tickets');
+  assert.equal((await civic(E, { op: 'ppState' })).me.tickets, 0);
+  await clockTo(now + DAY);
+  assert.equal((await civic(E, { op: 'ppState' })).me.tickets, PP.TICKETS, 'a new day');
+});
+
+test('groups: nations meet only their own group; a guest stops at the top of Vellum', async () => {
+  await wipe(); const now = PP.START + 8 * DAY + H; await clockTo(now);
+  const A = await player('Parchmenter'), B = await player('Papyrus');
+  await civic(A, { op: 'ppPlay', p: [0, 1] });
+  await db.doc('ppLadder/' + A.uid).set({ s: 450, g: 1 }, { merge: true });
+  assert.equal((await civic(B, { op: 'ppPlay', p: [0, 1] })).match.npc, 1, 'Paper never meets Parchment');
+  const G = await player('Guesty', { linked: false });
+  await civic(G, { op: 'ppPlay', p: [0, 1] });
+  assert.equal((await ladder(G)).gu, 1);
+  await db.doc('ppLadder/' + G.uid).set({ s: 898, g: 2 }, { merge: true });
+  const strong = Object.fromEntries(ppHand(1).map(id => [id.slice(0, -1), id.endsWith('+') ? 99 : 1]));
+  await db.doc('nations/' + G.uid).update({ j: JSON.stringify({ reg: 'meridian', name: 'Guesty', s: { ...STATS(50), ...strong } }) });
+  for (let i = 0; i < 3; i++) { const r = await civic(G, { op: 'ppPlay', p: [0, 1] }); assert.ok(r.me.s <= PP.GUEST_CAP, 'capped: ' + r.me.s); }
+});
+
+test('the preseason, then Season I: every nation is placed again by the group it ended in, and the matching finds one not seen since', async () => {
+  await wipe(); await clockTo(PP.S1 - 2 * DAY);
+  const A = await player('Vellumia'), B = await player('Bronzeholm', { reg: 'frostmarch' }), C = await player('Parchmont');
+  let st = await civic(A, { op: 'ppState' });
+  assert.equal(st.open, true); assert.equal(st.season, 0, 'the preseason'); assert.equal(st.s1, PP.S1); assert.equal(st.ends, PP.S1);
+  for (const p of [A, B, C]) await civic(p, { op: 'ppPlay', p: [0, 1] });
+  await db.doc('ppLadder/' + A.uid).set({ s: 700, g: 2, w: 9, l: 3, d: 1 }, { merge: true });
+  await db.doc('ppLadder/' + B.uid).set({ s: 1000, g: 3 }, { merge: true });
+  await db.doc('ppLadder/' + C.uid).set({ s: 450, g: 1 }, { merge: true });
+  st = await civic(A, { op: 'ppState' });
+  assert.equal(st.me.gn, 'Vellum II'); assert.equal(st.me.pl, 1, 'Vellum would start Season I in Parchment');
+  await clockTo(PP.S1 + 2 * H);
+  st = await civic(A, { op: 'ppState' });
+  assert.equal(st.season, 1); assert.equal(st.ends, Date.UTC(2027, 1, 28), 'a month');
+  assert.equal(st.me.s, 300); assert.equal(st.me.gn, 'Parchment III'); assert.equal(st.me.w, 0); assert.equal(st.me.pl, 0);
+  assert.deepEqual(st.me.ls, { k: 0, g: 2, s: 700, w: 9, l: 3, d: 1 }, 'how the preseason ended');
+  const L = await ladder(A); assert.equal(L.ss, 1); assert.equal(L.g, 1); assert.equal(L.s, 300);
+  /* B is still filed under Bronze from the preseason, and starts Season I in Parchment: the matching finds it there. C ended
+     the preseason in Parchment, so it starts in Paper and is not met. */
+  const r = await civic(A, { op: 'ppPlay', p: [0, 1] });
+  assert.equal(r.match.B.u, B.uid, 'met the nation not seen since the season turned'); assert.equal(r.match.B.s, 300, 'at its Season I place');
+  const LB = await ladder(B); assert.equal(LB.ss, 1); assert.equal(LB.ls.s, 1000); assert.equal(LB.ls.g, 3);
+  const r2 = await civic(A, { op: 'ppPlay', p: [0, 1] });
+  assert.equal(r2.match.npc, 1, 'B met today and C in Paper: a computer nation');
+  const sc = await civic(C, { op: 'ppState' });
+  assert.equal(sc.me.gn, 'Paper III'); assert.equal(sc.me.ls.g, 1);
+});
+
+test('the Card Studio: a design kept from Vellum, by the highest group ever reached, and shown to the other side and the chat', async () => {
+  await wipe(); const now = PP.START + 3 * DAY + 2 * H; await clockTo(now);
+  const A = await player('Studiolo', { reg: 'meridian' }), B = await player('Visitor', { reg: 'gilded' });
+  await rejects(civic(A, { op: 'ppDesign', cd: { b: 'lattice' } }), 'pp_locked');
+  await rejects(civic(A, { op: 'ppDesign', cd: { b: 'nope' } }), 'pp_design');
+  await rejects(civic(A, { op: 'ppDesign', cd: 'lattice' }), 'pp_design');
+  assert.deepEqual((await civic(A, { op: 'ppDesign', cd: {} })).cd.b, 'classic', 'the classic look: always');
+  await civic(A, { op: 'ppPlay', p: [0, 1] });
+  /* A once reached Vellum and has fallen back to Paper: what Vellum unlocked stays its own */
+  await db.doc('ppLadder/' + A.uid).set({ s: 120, g: 0, top: 2 }, { merge: true });
+  let st = await civic(A, { op: 'ppState' });
+  assert.equal(st.me.top, 2); assert.equal(st.me.cd.b, 'classic');
+  const r = await civic(A, { op: 'ppDesign', cd: { b: 'lattice', t: 'navy', s: 'blue', zz: 'x' } }).catch(e => e);
+  assert.equal(r.code, 'pp_design', 'an unknown kind refuses the whole design');
+  const ok = await civic(A, { op: 'ppDesign', cd: { b: 'lattice', t: 'navy', s: 'blue' } });
+  assert.equal(ok.cd.b, 'lattice'); assert.equal(ok.top, 2);
+  assert.deepEqual((await ladder(A)).cd, { b: 'lattice', t: 'navy', s: 'blue' }, 'only the pieces that differ from the classic look');
+  await rejects(civic(A, { op: 'ppDesign', cd: { b: 'marble' } }), 'pp_locked');
+  assert.deepEqual((await ladder(A)).cd, { b: 'lattice', t: 'navy', s: 'blue' }, 'a refused design changes nothing');
+  st = await civic(A, { op: 'ppState' });
+  assert.deepEqual(st.me.cd, { b: 'lattice', t: 'navy', e: 'pp', f: 'plain', s: 'blue', x: 'matte' });
+  /* B of another region meets A: A's design is on its side of the match and the chat line; B has none */
+  const m = await civic(B, { op: 'ppPlay', p: [0, 1] });
+  assert.equal(m.match.B.u, A.uid);
+  assert.deepEqual(m.match.B.cd, { b: 'lattice', t: 'navy', s: 'blue' }); assert.equal(m.match.A.cd, undefined);
+  const ln = (await db.doc('rchat/pp/chat/' + ppLineId(m.match.id)).get()).data();
+  assert.deepEqual(ln.B.cd, { b: 'lattice', t: 'navy', s: 'blue' }); assert.equal(ln.A.cd, undefined);
+  const LA = await ladder(A);
+  assert.deepEqual(LA.cd, { b: 'lattice', t: 'navy', s: 'blue' }, 'the match keeps the design'); assert.equal(LA.top, 2, 'and the highest group');
+  /* back to the classic look */
+  assert.equal((await civic(A, { op: 'ppDesign', cd: {} })).cd.b, 'classic');
+  assert.equal((await ladder(A)).cd, undefined);
+});
+
+test('a closed account leaves the ladder, and its name leaves the matches and the chat', async () => {
+  await wipe(); const now = PP.START + 10 * DAY + H; await clockTo(now);
+  const A = await player('Leaver'), B = await player('Stayer');
+  await civic(A, { op: 'ppPlay', p: [0, 1] });
+  const r = await civic(B, { op: 'ppPlay', p: [0, 1] });
+  assert.equal(r.match.B.u, A.uid);
+  const { ppForget } = await import('../functions/parpari.js');
+  await ppForget(db, A.uid);
+  assert.equal((await db.doc('ppLadder/' + A.uid).get()).exists, false);
+  const m = (await db.doc('ppMatch/' + r.match.id).get()).data();
+  assert.equal(m.B.nm, 'A former nation'); assert.equal(m.B.u, ''); assert.deepEqual(m.pl, [B.uid]);
+  const ln = (await db.doc('rchat/pp/chat/' + ppLineId(r.match.id)).get()).data();
+  assert.equal(ln.B.nm, 'A former nation'); assert.ok(!ln.x.includes('Leaver'));
+});

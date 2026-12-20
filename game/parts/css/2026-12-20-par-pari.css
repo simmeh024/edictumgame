@@ -1,0 +1,224 @@
+/* Par Pari, the page (20 December 2026; 2026-12-20-par-pari.js, game/lazy/parpari.js). A card's edge says what winning
+   it means: gold a good thing, red a bad thing, purple a stance. The groups have colours of their own. */
+.prp-k-good{--prp-edge:#c9a227}.prp-k-bad{--prp-edge:#b3261e}.prp-k-stance{--prp-edge:#7a4bb5}
+.prp-head .prp-motto{margin:-2px 0 8px;font-family:var(--f-display);color:var(--ink-2);letter-spacing:.02em}
+.prp-head .prp-motto i{font-style:italic;color:var(--ink)}
+/* the group: Paper to Porphyry */
+.prp-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border:1px solid rgba(0,0,0,.18);border-radius:999px;font-size:15px;line-height:1.2;white-space:nowrap;background:#f3efe6;color:#4a4438}
+.prp-badge.sm{padding:2px 9px;font-size:12px}
+.prp-badge span{font-weight:600;opacity:.85}
+.prp-gem{width:10px;height:10px;border-radius:50%;background:currentColor;opacity:.55}
+.prp-g-paper{background:#f3efe6;color:#4a4438;border-color:#cfc6b2}
+.prp-g-parchment{background:#e8d5a9;color:#4b3a12;border-color:#c4a76a}
+.prp-g-vellum{background:#f1dfcf;color:#5a3b22;border-color:#d3b08e}
+.prp-g-bronze{background:linear-gradient(135deg,#c48345,#8f5524);color:#fff;border-color:#7a461c}
+.prp-g-marble{background:linear-gradient(135deg,#f6f6f4,#d9dcdf 45%,#f6f6f4 55%,#c8ccd0);color:#2f3640;border-color:#aab0b6}
+.prp-g-gold{background:linear-gradient(135deg,#f6d365,#d4a017);color:#3b2a00;border-color:#a77d05}
+.prp-g-porphyry{background:linear-gradient(135deg,#8a3a7d,#4a1d45);color:#fff;border-color:#3a1336}
+/* the player's standing */
+.prp-me{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin:0 0 16px;padding:14px 16px;border:1px solid var(--rule);border-radius:14px;background:var(--sheet)}
+.prp-seals{flex:1 1 180px;min-width:160px}
+.prp-seals p{margin:0}.prp-seals b{font-size:22px}
+.prp-seals .hint{margin-top:3px;font-size:12px}
+.prp-bar{height:8px;margin-top:6px;border-radius:999px;background:var(--rule-2);overflow:hidden}
+.prp-bar span{display:block;height:100%;border-radius:inherit;background:var(--accent)}
+.prp-kpis{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0}
+.prp-kpis div{min-width:54px}
+.prp-kpis dt{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2)}
+.prp-kpis dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+.prp-kpis .out dd{color:var(--down)}
+.prp-msg{margin:0 0 12px}
+.prp-wk{margin-left:6px;font-size:12px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--ink-3)}
+/* the hand: five cards that open like cards */
+.prp-hand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:10px 0 14px;perspective:1400px}
+@media (max-width:760px){.prp-hand{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:420px){.prp-hand{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.prp-card{position:relative;display:block;width:100%;aspect-ratio:5/7;min-height:176px;padding:0;border:0;border-radius:12px;background:none;color:inherit;font:inherit;text-align:center;cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.2,1)}
+.prp-card:disabled{cursor:default}
+.prp-card:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.prp-card.on{transform:translateY(-8px)}
+.prp-in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.prp-face,.prp-back{position:absolute;inset:0;border-radius:12px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.prp-face{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px 10px;border:3px solid var(--prp-edge);background:var(--sheet);box-shadow:0 1px 2px rgba(0,0,0,.12),0 8px 18px -12px rgba(0,0,0,.45)}
+.prp-face::before{content:'';position:absolute;inset:0 0 auto;height:5px;background:var(--prp-edge)}
+.prp-back{transform:rotateY(180deg);border:2px solid #d9b75f;background:#4a1d45}
+.prp-back svg{display:block;width:100%;height:100%}
+.prp-down .prp-in{transform:rotateY(180deg)}
+.prp-deal .prp-in{animation:prp-open .8s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--prp-d,0)*170ms)}
+@keyframes prp-open{0%{transform:translateY(16px) rotateY(180deg);opacity:0}20%{opacity:1}100%{transform:none;opacity:1}}
+.prp-dir{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.prp-face .prp-t{display:flex;align-items:center;justify-content:center;min-height:2.4em;font-family:var(--f-display);font-size:15px;font-weight:700;line-height:1.15}
+.prp-face .prp-n{font-size:11.5px;color:var(--ink-2)}
+.prp-v{margin-top:auto;font-family:var(--f-mono);font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.prp-pl{font-size:11px;line-height:1.25;color:var(--ink-2)}
+.prp-tag{margin-top:2px;padding:1px 8px;border-radius:999px;background:var(--sheet-2);border:1px solid var(--rule);font-size:10.5px;color:var(--ink-2)}
+.prp-card.on .prp-face{box-shadow:0 0 0 3px var(--accent),0 12px 22px -12px rgba(0,0,0,.5)}
+.prp-card.on .prp-face::after{content:'✓';position:absolute;top:9px;right:8px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:13px;font-weight:700;line-height:22px}
+.prp-acts{display:flex;flex-direction:column;gap:8px;margin:4px 0 20px}
+.prp-say{margin:0}
+.prp-btns{display:flex;flex-wrap:wrap;gap:8px}
+.prp-defnote,.prp-out-of{margin:0;font-size:13px}
+/* before Par Pari opens */
+.prp-season{margin:0 0 14px;padding:12px 16px;border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:14px;background:var(--sheet)}
+.prp-season h2{margin:0 0 4px;font-size:17px}.prp-season p{margin:0 0 6px}.prp-season p:last-child{margin-bottom:0}
+.prp-season.prp-pre{border-left-color:#8a5a2b}
+.prp-place b,.prp-last b{white-space:nowrap}
+.prp-soon{display:flex;align-items:center;gap:18px;margin:0 0 14px;padding:16px;border:1px solid var(--rule);border-radius:14px;background:var(--sheet)}
+.prp-soon h2{margin:0 0 4px;font-size:19px}.prp-soon p{margin:0 0 8px}
+.prp-soon-back{flex:none;width:84px;aspect-ratio:5/7;border-radius:10px;overflow:hidden;transform:rotate(-6deg);box-shadow:0 8px 18px -8px rgba(0,0,0,.55)}
+.prp-soon-back{position:relative}.prp-soon-back svg{display:block;width:100%;height:100%}
+/* a match, card by card */
+.prp-match{margin:0 0 20px;padding:16px;border:1px solid var(--rule);border-radius:14px;background:var(--sheet);scroll-margin-top:72px}
+.prp-vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
+.prp-side{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:12px 8px;border:1px solid var(--rule);border-radius:12px;background:var(--sheet-2);text-align:center}
+.prp-side.win{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.prp-side .prp-seal{position:absolute;top:-12px;right:-8px}
+.prp-fl{display:block;width:72px;height:48px}
+.prp-fl svg{display:block;width:100%;height:100%;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.prp-fl0{display:block;width:100%;height:100%;border:1px solid var(--rule);border-radius:3px;background:repeating-linear-gradient(45deg,var(--rule-2) 0 6px,transparent 6px 12px)}
+.prp-nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prp-rg{font-size:12px;color:var(--ink-2)}
+.prp-x{font-family:var(--f-display);font-style:italic;font-size:18px;color:var(--ink-3)}
+.prp-score{display:flex;justify-content:center;align-items:baseline;gap:12px;margin:12px 0 4px;font-family:var(--f-display);font-size:34px;font-weight:800}
+.prp-dash{color:var(--ink-3)}
+.prp-cols{display:flex;justify-content:flex-end;padding-right:104px;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2)}
+.prp-cols span{width:75px;text-align:center}
+.prp-play{margin:0;padding:0;list-style:none}
+.prp-pc{display:grid;grid-template-columns:92px minmax(0,1fr) 150px 84px;align-items:center;gap:10px;margin:6px 0;padding:9px 10px;border-left:5px solid var(--prp-edge);border-radius:8px;background:var(--sheet-2)}
+.prp-by{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.prp-ct{display:flex;flex-direction:column;min-width:0}
+.prp-ct .prp-t{font-family:var(--f-display);font-size:15px;font-weight:700}
+.prp-ct .prp-n{font-size:12px;color:var(--ink-2)}
+.prp-vals{display:grid;grid-template-columns:1fr 1fr}
+.prp-val{position:relative;text-align:center;font-family:var(--f-mono);font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.prp-val.won{color:var(--accent)}
+.prp-val .prp-seal{position:absolute;top:-14px;right:-2px;transform:scale(.8)}
+.prp-cw{font-size:12px;text-align:right;color:var(--ink-2)}
+.prp-seal{display:inline-block;line-height:0;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+.prp-pc.new{animation:prp-turn .55s cubic-bezier(.2,.7,.2,1) both}
+@keyframes prp-turn{from{transform:perspective(800px) rotateX(-85deg);opacity:0}to{transform:none;opacity:1}}
+.prp-pc.new .prp-seal{animation:prp-stamp .45s .62s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes prp-stamp{from{transform:scale(2.4) rotate(-25deg);opacity:0}to{transform:scale(.8);opacity:1}}
+.prp-res{margin:14px 0 4px;text-align:center}
+.prp-res p{margin:2px 0}
+.prp-res-h{font-family:var(--f-display);font-size:24px;font-weight:800}
+.prp-w .prp-res-h{color:var(--up)}.prp-l .prp-res-h{color:var(--down)}
+.prp-up{display:inline-block;padding:4px 14px;border-radius:999px;background:linear-gradient(135deg,#f6d365,#d4a017);color:#3b2a00;font-weight:700;animation:prp-laurel .9s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes prp-laurel{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+.prp-motto2{font-family:var(--f-display);font-style:italic;letter-spacing:.04em;color:var(--ink-2)}
+.prp-match .prp-btns{justify-content:center;margin-top:12px}
+@media (max-width:560px){
+  .prp-pc{grid-template-columns:minmax(0,1fr) 120px}
+  .prp-by,.prp-cw{grid-column:1/-1}
+  .prp-cw{text-align:left}
+  .prp-cols{padding-right:0}.prp-cols span{width:60px}
+  .prp-fl{width:56px;height:38px}
+  .prp-score{font-size:28px}
+}
+/* the matches */
+.prp-ms{margin:0;padding:0;list-style:none}
+.prp-m{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:9px 2px;border-bottom:1px solid var(--rule)}
+.prp-m.new{background:linear-gradient(90deg,var(--accent-soft),transparent 60%)}
+.prp-mw{flex:1 1 220px;min-width:0}
+.prp-mr{font-size:12.5px;color:var(--ink-2)}
+.prp-newtag{padding:1px 8px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700}
+.prp-msc{font-weight:700}
+.prp-md.up{color:var(--up)}.prp-md.down{color:var(--down)}
+.prp-mt{font-size:12px;color:var(--ink-3)}
+.prp-how{margin:20px 0;padding:10px 14px;border:1px solid var(--rule);border-radius:12px;background:var(--sheet)}
+.prp-how summary{font-weight:700;cursor:pointer}
+.prp-how ol{margin:8px 0 2px;padding-left:20px}
+.prp-how li{margin:6px 0}
+@media (prefers-reduced-motion:reduce){
+  .prp-card,.prp-in{transition:none}
+  .prp-deal .prp-in,.prp-pc.new,.prp-pc.new .prp-seal,.prp-up{animation:none}
+}
+:root[data-motion="reduce"] .prp-card,:root[data-motion="reduce"] .prp-in{transition:none}
+:root[data-motion="reduce"] .prp-deal .prp-in,:root[data-motion="reduce"] .prp-pc.new,:root[data-motion="reduce"] .prp-pc.new .prp-seal,:root[data-motion="reduce"] .prp-up{animation:none}
+/* the Card Studio (docs/par-pari.md › The Card Studio): a card's frame (.prp-fr-*) and finish (.prp-fx-*); the edge
+   colour keeps its meaning whatever the frame */
+.prp-orn,.prp-sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+.prp-orn{inset:5px;border-radius:7px}
+.prp-face>:not(.prp-orn):not(.prp-sheen){position:relative;z-index:1}
+.prp-card:not(.prp-fr-plain)[class*="prp-fr-"] .prp-face{padding:16px 13px 13px}
+.prp-card:not(.prp-fr-plain)[class*="prp-fr-"] .prp-face .prp-t{font-size:14px}
+.prp-fr-double .prp-orn{border:1px solid var(--prp-edge);box-shadow:inset 0 0 0 2px var(--sheet),inset 0 0 0 3px var(--prp-edge)}
+.prp-fr-corners .prp-orn{--c:var(--prp-edge);background:linear-gradient(var(--c),var(--c)) 0 0/14px 2px,linear-gradient(var(--c),var(--c)) 0 0/2px 14px,linear-gradient(var(--c),var(--c)) 100% 0/14px 2px,linear-gradient(var(--c),var(--c)) 100% 0/2px 14px,linear-gradient(var(--c),var(--c)) 0 100%/14px 2px,linear-gradient(var(--c),var(--c)) 0 100%/2px 14px,linear-gradient(var(--c),var(--c)) 100% 100%/14px 2px,linear-gradient(var(--c),var(--c)) 100% 100%/2px 14px;background-repeat:no-repeat}
+.prp-fr-rope .prp-orn{border:2px dashed var(--prp-edge);opacity:.65}
+.prp-fr-columns .prp-orn{inset:9px 5px;border-radius:2px;background:repeating-linear-gradient(90deg,var(--prp-edge) 0 1px,transparent 1px 3px) left/7px 100% no-repeat,repeating-linear-gradient(90deg,var(--prp-edge) 0 1px,transparent 1px 3px) right/7px 100% no-repeat;opacity:.5}
+.prp-fr-filigree .prp-orn{--g:#c9a227;border:1px solid var(--g);box-shadow:inset 0 0 0 3px var(--sheet),inset 0 0 0 4px var(--g);background:radial-gradient(circle,var(--g) 0 2.4px,transparent 2.9px) 3px 3px/10px 10px,radial-gradient(circle,var(--g) 0 2.4px,transparent 2.9px) calc(100% - 3px) 3px/10px 10px,radial-gradient(circle,var(--g) 0 2.4px,transparent 2.9px) 3px calc(100% - 3px)/10px 10px,radial-gradient(circle,var(--g) 0 2.4px,transparent 2.9px) calc(100% - 3px) calc(100% - 3px)/10px 10px;background-repeat:no-repeat}
+.prp-fr-imperial .prp-orn{border:2px solid #c9a227;box-shadow:inset 0 0 0 3px #6b2a5e,inset 0 0 0 4px #c9a227}
+.prp-fx-gloss .prp-sheen{background:linear-gradient(135deg,transparent 30%,rgba(255,255,255,.34) 45%,transparent 58%)}
+.prp-fx-foil .prp-sheen{background:linear-gradient(115deg,transparent 22%,rgba(255,226,140,.5) 40%,rgba(255,255,255,.7) 48%,rgba(255,226,140,.45) 56%,transparent 74%) 0 0/260% 100%;mix-blend-mode:screen;animation:prp-foil 3.4s linear infinite}
+.prp-fx-holo .prp-sheen{background:linear-gradient(115deg,rgba(255,40,140,.32),rgba(255,200,40,.32),rgba(40,240,170,.32),rgba(40,160,255,.32),rgba(190,60,255,.32),rgba(255,40,140,.32)) 0 0/300% 100%;mix-blend-mode:overlay;animation:prp-foil 5s linear infinite}
+.prp-face .prp-sheen{opacity:.55}
+@keyframes prp-foil{from{background-position:120% 0}to{background-position:-160% 0}}
+/* a nation's card back beside its name: in a match, the Par Pari chat and the studio */
+.prp-mini{position:relative;display:inline-block;flex:none;width:30px;aspect-ratio:5/7;border-radius:4px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.prp-mini svg{display:block;width:100%;height:100%}
+.prp-side .prp-mini{position:absolute;top:8px;left:8px}
+@media (prefers-reduced-motion:reduce){.prp-fx-foil .prp-sheen,.prp-fx-holo .prp-sheen{animation:none}}
+:root[data-motion="reduce"] .prp-fx-foil .prp-sheen,:root[data-motion="reduce"] .prp-fx-holo .prp-sheen{animation:none}
+/* the Card Studio's page: a preview of the design beside its pieces, the unlocks by group below */
+.prp-stb{display:inline-flex;align-items:center;gap:8px}.prp-stb .prp-mini{width:18px;border-radius:3px}.prp-stb small{font-weight:400;color:var(--ink-3)}
+.prp-studio{margin:0 0 16px;padding:14px 16px 16px;border:1px solid var(--rule);border-radius:14px;background:var(--sheet)}
+.prp-st-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.prp-st-head h2{margin:0}
+.prp-st-lock{padding:8px 12px;border-radius:10px;background:var(--sheet-2)}
+.prp-st-grid{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:18px;align-items:start}
+.prp-st-pv{position:sticky;top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.prp-st-back{position:relative;aspect-ratio:5/7;border-radius:10px;overflow:hidden;box-shadow:0 8px 18px -8px rgba(0,0,0,.55)}.prp-st-back svg{display:block;width:100%;height:100%}
+.prp-st-face{min-height:0;cursor:default}.prp-st-face:hover{transform:none}
+.prp-st-seal{grid-column:1/-1;justify-self:center}
+.prp-st-k{margin:0 0 10px;padding:0;border:0;min-width:0}.prp-st-k legend{padding:0;margin:0 0 4px;font-weight:600;font-size:13px}
+.prp-st-row{display:flex;flex-wrap:wrap;gap:6px}
+.prp-opt{display:inline-flex;flex-direction:column;align-items:center;gap:3px;min-width:58px;padding:6px 5px 5px;border:1px solid var(--rule);border-radius:10px;background:var(--sheet);color:inherit;font:inherit;font-size:11.5px;line-height:1.2;cursor:pointer}
+.prp-opt:hover{border-color:var(--ink-3)}.prp-opt.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.prp-opt.lock>:not(.prp-opt-g){opacity:.5}.prp-opt .prp-mini{width:30px}
+.prp-opt-g{padding:0 6px;border-radius:999px;font-size:10px;font-weight:600;background:var(--sheet-2)}
+.prp-opt-g.prp-g-vellum{background:#efe3c4;color:#4a3a14}.prp-opt-g.prp-g-bronze{background:#e7c39d;color:#4a2a0c}.prp-opt-g.prp-g-marble{background:#e4e6ea;color:#2c3038}.prp-opt-g.prp-g-gold{background:#f4d77a;color:#3b2a00}.prp-opt-g.prp-g-porphyry{background:#6b2a5e;color:#fff}
+.prp-sw{display:inline-flex;width:26px;height:26px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.2)}.prp-sw i{flex:1}
+.prp-st-fr{display:inline-block;width:26px;min-height:0;border-radius:5px;cursor:inherit}.prp-st-fr .prp-orn{inset:3px;border-radius:3px}
+.prp-st-acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0 4px}.prp-st-acts .hint{margin:0}
+.prp-st-lad{display:grid;gap:6px;margin:6px 0 0;padding:0;list-style:none}.prp-st-lad li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
+.prp-st-lad li.got{color:var(--ink)}.prp-got{color:#2f7d32}
+.prp-unl{margin:10px auto 0;max-width:420px;padding:8px 12px;border-radius:12px;background:var(--sheet-2)}
+@media (max-width:640px){.prp-st-grid{grid-template-columns:1fr}.prp-st-pv{position:static;max-width:260px;margin:0 auto}}
+/* the tutorial: three practice games against Ludus Magnus, the Magister speaking; the invitation for a new nation */
+.prp-mebtns{display:flex;flex-wrap:wrap;gap:8px}
+.prp-tub small{font-weight:400;color:var(--ink-3)}
+.prp-tu-inv{display:flex;align-items:center;gap:16px;margin:0 0 16px;padding:14px 16px;border:1px solid var(--rule);border-left:4px solid #c9a227;border-radius:14px;background:var(--sheet)}
+.prp-tu-inv>.prp-mini{width:54px;border-radius:7px}.prp-tu-inv h2{margin:0 0 2px;font-size:18px}.prp-tu-inv p{margin:0 0 8px}
+.prp-tu{margin:0 0 16px;padding:14px 16px 16px;border:1px solid var(--rule);border-radius:14px;background:var(--sheet)}
+.prp-tu-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.prp-tu-head h2{margin:0}.prp-tu-head .eyebrow{margin:0 0 2px}
+.prp-tu-steps{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px;padding:0;list-style:none}
+.prp-tu-steps li{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 4px;border:1px solid var(--rule);border-radius:999px;font-size:12.5px;color:var(--ink-2)}
+.prp-tu-steps li .num{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--sheet-2);font-size:11px}
+.prp-tu-steps li.on{border-color:var(--accent);color:var(--ink)}.prp-tu-steps li.on .num{background:var(--accent);color:var(--accent-ink,#fff)}
+.prp-tu-steps li.done .num{background:#2f7d32;color:#fff}
+.prp-tu-say{display:flex;gap:12px;align-items:flex-start;margin:8px 0 12px;padding:10px 12px;border-radius:12px;background:var(--sheet-2);text-align:left}
+.prp-tu-who{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none;width:76px;text-align:center;font-size:12px;line-height:1.2}
+.prp-tu-who .prp-mini{width:40px;border-radius:5px}.prp-tu-who>span{display:flex;flex-direction:column}.prp-tu-who>span>span{color:var(--ink-3);font-size:11px}
+.prp-tu-words{min-width:0}.prp-tu-words p{margin:0 0 6px}.prp-tu-words p:last-child{margin-bottom:0}.prp-tu-words ul{margin:0;padding-left:18px}
+.prp-ink{font-weight:600;color:var(--prp-edge)}
+.prp-card.hint .prp-face{box-shadow:0 0 0 3px #c9a227,0 10px 20px -12px rgba(0,0,0,.5)}
+.prp-tag-hint{background:#f4d77a;border-color:#c9a227;color:#3b2a00}
+.prp-card.their .prp-face{outline:2px dashed var(--ink-3);outline-offset:3px}
+.prp-tag-their{background:#2a2a32;border-color:#2a2a32;color:#fff}
+.prp-tu-fl{display:inline-grid;place-items:center;width:64px;height:44px}
+.prp-prac{display:inline-block;margin:0 0 4px;padding:2px 12px;border-radius:999px;background:var(--sheet-2);color:var(--ink-2)}
+.prp-tu-match .prp-res .prp-tu-say{max-width:560px;margin:10px auto 0}
+@media (max-width:640px){.prp-tu-say{flex-direction:column;align-items:stretch}.prp-tu-who{flex-direction:row;width:auto;text-align:left}.prp-tu-inv{align-items:flex-start}}
+/* the card art (20 Dec 2026): a painted window on every face, the direction as a pill across its foot (artSvg) */
+.prp-art{position:relative;display:block;flex:1 1 0;width:100%;min-height:62px;margin:0 0 3px;border-radius:7px;overflow:hidden;background:var(--sheet-2);box-shadow:0 0 0 1px var(--prp-edge),0 0 0 3px var(--sheet),0 0 0 4px color-mix(in srgb,var(--prp-edge) 40%,transparent)}
+.prp-art svg{position:absolute;display:block;pointer-events:none}
+.prp-art-bg{inset:0;width:100%;height:100%}
+.prp-art-m{left:0;top:5%;width:100%;height:72%}
+.prp-art::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 16px rgba(0,0,0,.2),inset 0 0 0 1px rgba(255,255,255,.4);pointer-events:none}
+.prp-art .prp-dir{position:absolute;left:50%;bottom:5px;z-index:1;transform:translateX(-50%);padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.88);color:#3a3226;font-size:9.5px;font-weight:700;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.prp-face .prp-v{margin-top:0}
+.prp-st-face .prp-art{min-height:84px}
+.prp-ct{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:9px;align-items:center}
+.prp-ct .prp-md{grid-row:span 2;width:38px;height:38px}
+.prp-art .prp-tags{position:absolute;top:5px;left:5px;right:28px;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.prp-art .prp-tag{margin:0;padding:0 7px;font-size:9.5px;font-weight:600;line-height:1.5;box-shadow:0 1px 2px rgba(0,0,0,.18)}
+@media (max-width:420px){.prp-art .prp-dir{bottom:3px;padding:0 6px;font-size:9px}}

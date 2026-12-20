@@ -9,20 +9,22 @@
    bell keeps it for a fortnight. */
 const FDL={later:false};
 function fdOf(){const d=SHOP.doc,f=d&&d.fd;return f&&typeof f==='object'&&Number.isFinite(f.at)?f:null;}
+/* the founder's days in words: thirty, or the days left to a founder who subscribed while they ran (fd.days) */
+function fdN(f){const d=f&&Number(f.days);return d>0&&d<30?(d===1?'one day':d+' days'):'thirty days';}
 function fdLine(f,now){
   if(!f)return '';
-  if(f.bank)return 'Your thirty days at the Chancery are banked: your membership renews by itself, so they begin when it stops, and no day is paid for twice.';
-  if(f.used&&f.s)return `Your thirty days at the Chancery run from ${shopDate(f.s)} to ${shopDate(f.e)}: Paddle bills your next payment then, thirty days later than it would have.`;
+  if(f.bank)return f.ss?`Your ${fdN(f)} left at the Chancery are added to your first paid month: your next payment moves on by them, so no day is paid for twice.`:`Your ${fdN(f)} at the Chancery are banked: your membership renews by itself, so they begin when it stops, and no day is paid for twice.`;
+  if(f.used&&f.s)return `Your ${fdN(f)} at the Chancery run from ${shopDate(f.s)} to ${shopDate(f.e)}: Paddle bills your next payment then, ${fdN(f)} later than it would have.`;
   if(f.s&&f.e)return f.e<=now?`Your thirty days at the Chancery ran from ${shopDate(f.s)} to ${shopDate(f.e)}.`:f.s>now?`Your thirty days at the Chancery begin on ${shopDate(f.s)}, when your membership so far ends, and run to ${shopDate(f.e)}.`:`Your thirty days at the Chancery run until ${shopDate(f.e)}.`;
   return '';
 }
 function fdUseHTML(f){
   if(!f||!f.bank||SHOP.cached)return '';
-  return `<div class="row shop-row"><button type="button" class="btn ghost" data-act="fd-use"${SHOP.busy||S.mode!=='world'?' disabled':''}>${SHOP.busy==='fduse'?'Moving your next payment…':'Use them now: move my next payment thirty days on'}</button></div><p class="hint">Paddle then bills your next payment thirty days later than planned, with nothing charged for the days between. Nothing else about your subscription changes, and you can still cancel it at any time.</p>`;
+  return `<div class="row shop-row"><button type="button" class="btn ghost" data-act="fd-use"${SHOP.busy||S.mode!=='world'?' disabled':''}>${SHOP.busy==='fduse'?'Moving your next payment…':`Use them now: move my next payment ${fdN(f)} on`}</button></div><p class="hint">Paddle then bills your next payment ${fdN(f)} later than planned, with nothing charged for the days between. Nothing else about your subscription changes, and you can still cancel it at any time.</p>`;
 }
 async function fdUse(){
   if(SHOP.busy)return;SHOP.busy='fduse';SHOP.err='';render();
-  try{const r=await shopReq({step:'fduse'});toast(`Your thirty days at the Chancery are in use. Your next payment is now due on ${shopDate(r&&r.to||Date.now())}.`);}
+  try{const r=await shopReq({step:'fduse'});toast(`Your ${fdN({days:r&&r.days})} at the Chancery are in use. Your next payment is now due on ${shopDate(r&&r.to||Date.now())}.`);}
   catch(e){SHOP.err=shopErr(e);}finally{SHOP.busy='';render();}
 }
 /* in the Founder's Package card, for a founder: how the thirty days stand */
@@ -122,17 +124,19 @@ HELP_EXT.push({k:'construction-queue',t:'The construction queue',body:()=>`<p>Ev
   <p class="hint">The construction queue was suggested by Loose Rock in the player survey.</p>`});
 function shopVipSec(n,t){
   const v=shopVip(),member=shopMember(),cfg=SHOP.cfg,on=!!(cfg&&cfg.on),st=v&&v.status;
-  /* monthly or, when it is on sale, yearly (two months free) */
-  const yr=shopSells('vipyear')&&SHOP.plan==='year',cp=yr?'vipyear':'vip',cper=yr?' a year':' a month',fdp=!!(v&&v.plan==='founder'),gift=!!(v&&(v.plan==='gift'||fdp)),comp=!!(v&&v.plan==='comp');
-  const planSeg=!member&&shopSells('vipyear')?`<div class="seg shop-plan" role="group" aria-label="Billing"><button type="button" class="seg-b${yr?'':' on'}" data-act="shop-plan" data-v="month" aria-pressed="${!yr}">Monthly · ${esc(shopPay('vip'))}</button><button type="button" class="seg-b${yr?' on':''}" data-act="shop-plan" data-v="year" aria-pressed="${yr}">Yearly · ${esc(shopPay('vipyear'))} <span class="shop-save">two months free</span></button></div>`:'';
+  /* monthly or, when they are on sale, every three months or yearly (two months free): 2026-12-20-club-round-four.js */
+  const pk=cr4Plan(),PL=CR4_PLAN[pk],yr=pk==='year',cp=PL.p,cper=' '+PL.per,paused=!member&&st==='paused',fdp=!!(v&&v.plan==='founder'),gift=!!(v&&(v.plan==='gift'||fdp)),comp=!!(v&&v.plan==='comp');
+  const planSeg=(!member||fdp)&&!paused?cr4PlanSeg():'';
   let state='';
   if(member){
-    state=`<p class="shop-owned"><span class="chip ok">Member</span> ${comp?'Granted by the Edictum team until':fdp?'One Month at the Chancery, with your Founder’s Package, until':'Paid until'} ${esc(shopDate(v.until))}.${comp?' It does not renew.':fdp?' It does not renew, and nothing is charged: you can join yourself once it ends.':gift?` A gift${shopGiftFrom('giftvip')?' from '+esc(shopGiftFrom('giftvip')):''}: it does not renew, and you can join yourself once it ends.`:v.cancelAt?` Your membership ends then: you cancelled it.`:v.renews?` Renews on ${esc(shopDate(v.renews))} at ${esc(shopPay(v.plan==='year'?'vipyear':'vip'))}${v.plan==='year'?' a year':''}.`:''}${st==='past_due'?' <b>Your last payment did not go through.</b> Update the payment method to carry on.':''}${SHOP.cached?' <span class="hint">(as this device last saw it)</span>':''}</p>
-      <div class="row shop-row">${gift?'':`<button type="button" class="btn ghost" data-act="shop-portal"${!on||S.mode!=='world'?' disabled':''}>Manage subscription</button>`}${v.cancelAt&&on?`<button type="button" class="btn ghost" data-act="shop-resume"${SHOP.busy?' disabled':''}>Keep my membership</button>`:''}</div>${typeof fdOf==='function'&&fdOf()&&fdOf().bank?`<p class="hint">${esc(fdLine(fdOf(),t))}</p>${fdUseHTML(fdOf())}`:''}`;
-  }else if(v){
+    state=`<p class="shop-owned"><span class="chip ok">Member</span> ${comp?'Granted by the Edictum team until':fdp?'One Month at the Chancery, with your Founder’s Package, until':'Paid until'} ${esc(shopDate(v.until))}.${comp?' It does not renew.':fdp?' It does not renew, and nothing is charged.':gift?` A gift${shopGiftFrom('giftvip')?' from '+esc(shopGiftFrom('giftvip')):''}: it does not renew, and you can join yourself once it ends.`:v.pauseAt?` It pauses then${v.resumeAt?' until '+esc(shopDate(v.resumeAt)):''}, with nothing charged meanwhile.`:v.cancelAt?` Your membership ends then: you cancelled it.`:v.renews?` Renews on ${esc(shopDate(v.renews))} at ${esc(shopPay(v.plan==='year'?'vipyear':'vip'))}${v.plan==='year'?' a year':''}.`:''}${st==='past_due'?' <b>Your last payment did not go through.</b> Update the payment method to carry on.':''}${SHOP.cached?' <span class="hint">(as this device last saw it)</span>':''}</p>
+      ${fdp?`<div class="row shop-row">${shopCta(cp,'Stay a member · '+shopPay(cp)+cper)}</div><p class="hint">Join while your days run and the days you have left are added to your first paid month, so no day is paid for twice.</p>`:''}
+      <div class="row shop-row">${gift?'':`<button type="button" class="btn ghost" data-act="shop-portal"${!on||S.mode!=='world'?' disabled':''}>Manage subscription</button>`}${v.cancelAt&&on?`<button type="button" class="btn ghost" data-act="shop-resume"${SHOP.busy?' disabled':''}>Keep my membership</button>`:''}</div>${cr4PauseHTML(v,on)}${typeof fdOf==='function'&&fdOf()&&fdOf().bank?`<p class="hint">${esc(fdLine(fdOf(),t))}</p>${fdUseHTML(fdOf())}`:''}`;
+  }else if(paused)state=cr4PausedHTML(v,on);
+  else if(v){
     state=`<p class="shop-owned"><span class="chip">Ended</span> Your membership ended on ${esc(shopDate(v.until))}. Your monthly picks are yours to keep, saved presets still load, your Chronicle stays, read-only, and seals you earned with the months are kept.${st==='past_due'?' Your last payment did not go through: update the payment method to rejoin without a gap.':''}</p>
-      <div class="row shop-row">${st==='past_due'?`<button type="button" class="btn" data-act="shop-portal"${!on?' disabled':''}>Update payment method</button>`:shopCta(cp,'Join again · '+shopPay(cp)+cper)}</div>`;
-  }else state=`<div class="row shop-row">${shopCta(cp,'Join the Chancery Club · '+shopPay(cp)+cper)}</div>`;
+      <div class="row shop-row">${st==='past_due'?`<button type="button" class="btn" data-act="shop-portal"${!on?' disabled':''}>Update payment method</button>`:shopCta(cp,'Join again · '+shopPay(cp)+cper)}</div>${st==='past_due'?'':cr4TrustHTML(cp)}`;
+  }else state=`<div class="row shop-row">${shopCta(cp,'Join the Chancery Club · '+shopPay(cp)+cper)}</div>${cr4TrustHTML(cp)}`;
   /* the collection as it stands, its newest pieces first; the months a choice can still be made for */
   const picks=SHOP.doc&&SHOP.doc.picks||{},held=new Set(Object.values(picks)),open=v?clubPerOpen(v,picks,t):[],cur=member&&v&&Array.isArray(v.per)?v.per.find(p=>p.s<=t&&t<p.e):null,used=cur&&picks[cur.s];
   const avail=clubOpenIds(t),left=avail.filter(id=>!held.has(id)),drops=clubDrops(),last=drops.filter(d=>d.from<=t).pop(),next=drops.find(d=>d.from>t);
@@ -149,10 +153,10 @@ function shopVipSec(n,t){
   else if(member)pickNote=(used?`This month’s choice: ${esc(cap1(UNLOCKS[used]?UNLOCKS[used].n:used))}. The next comes with your next paid month${v.renews?' ('+esc(shopDate(v.renews))+')':''}.`:'Your choice for this month opens once the payment is confirmed.')+nextTxt;
   else pickNote=(v?'Your picks are yours to keep. Rejoin to choose again.':'Members choose one each paid month and keep it for good.')+nextTxt;
   return `<section class="shop-item shop-vip" aria-labelledby="shop-v-h">
-    <div class="shop-head"><div><p class="eyebrow">Recurring · billed ${yr?'yearly':'monthly'} until you cancel</p><h2 class="h2" id="shop-v-h">The Chancery Club</h2></div><p class="shop-price" id="shop-vip-price">${esc(shopPrice(cp))}<span>${yr?'a year':'a month'}</span>${shopLocalTag(cp,yr?'a year':'a month')}</p></div>
+    <div class="shop-head"><div><p class="eyebrow">Recurring · billed ${PL.billed} until you cancel</p><h2 class="h2" id="shop-v-h">The Chancery Club</h2></div><p class="shop-price" id="shop-vip-price">${esc(shopPrice(cp))}<span>${PL.per}</span>${shopLocalTag(cp,PL.per)}</p></div>
     <p>A little convenience for those who govern often, and a collection that grows every month. Edicts arrive at the same pace for everyone; members simply have room for more of them.</p>
-    ${clubCompare()}
-    ${planSeg}${state}${shopGiftHTML('giftvip')}
+    ${cr4LeadHTML()}
+    ${planSeg}${state}${cr4PreviewHTML(n,t)}${shopGiftHTML('giftvip')}
     <details class="shop-more"><summary>More about each</summary><ul class="shop-list">
       <li><b>Ten waiting edicts instead of five.</b> The same pace of arrival: your desk just holds more while you are away.</li>
       <li><b>The Extended Construction Ledger:</b> schedule up to eight building and upgrade tasks instead of five. The same crews, build times and prices as everyone: members can simply plan further ahead.</li>
@@ -161,11 +165,14 @@ function shopVipSec(n,t){
       <li><b>Five design presets</b> in Customise: save whole looks and switch between them. Presets only hold cosmetics you own.</li>
       <li><b>The Bureau of Statistics:</b> a dashboard of your own, charts over a year, records and streaks, a weekly report card, where you stand in the region, projections and an export of every figure. Its three honours bring the epithet “the Well-Informed”.</li>
       <li><b>The Expanded National Chronicle:</b> twelve months of your decisions and a daily snapshot of your nation, private to you, to read, export or print.</li>
-      <li><b>Club stationery for your letters:</b> Chancery crest paper and a gold seal.</li>
+      <li><b>Chancery Cases:</b> a members’ story each month in four chapters, one a week, each decided by you. Your decisions change the story, not your nation. Decide a month in full to keep its epithet.</li>
+      <li><b>Your letter desk:</b> up to eight labels of your own beside the five everyone has, letters pinned in a conversation, and twelve templates for the letters you write often. What you make stays yours to use after a membership ends.</li>
+      <li><b>Your layout:</b> the Overview of your nation in your own order, with the sections you never read hidden, and a compact layout that fits more on the screen. In Settings › Display.</li>
+      <li><b>Club stationery for your letters:</b> Chancery crest paper and a gold seal; your letters open with the seal breaking.</li>
       <li><b>Three Club looks for the poster of your nation</b> (World map › Poster): Chancery, in claret and gold leaf with your Chancery seal; Engraved, like a banknote; and Watercolour. And a print size: a picture six times the sheet, at 300 dots to the inch, about 30 × 41 cm for a portrait. Anyone may try them in the poster first.</li></ul></details>
     ${clubSealHTML(n,t)}
     <h3 class="sub-h">The Club’s collection</h3><p class="hint">${pickNote}</p><ul class="shop-picks">${pickHTML}</ul>
-    <div class="row shop-row"><button type="button" class="linkish" data-act="go" data-v="customise">Try the collection on in Customise</button><button type="button" class="linkish" data-act="go" data-v="chronicle">The National Chronicle</button></div>
+    <div class="row shop-row"><button type="button" class="linkish" data-act="go" data-v="customise">Try the collection on in Customise</button><button type="button" class="linkish" data-act="go" data-v="chronicle">The National Chronicle</button><button type="button" class="linkish" data-act="go" data-v="cases">Chancery Cases</button></div>
   </section>`;
 }
 function shopSmall(){
@@ -174,7 +181,7 @@ function shopSmall(){
     <li>Packs can go in your basket and be paid for together, in one checkout and one payment${shopBundleText()?', and several cost less together: '+esc(shopBundleText())+' (the Founder’s Package keeps its own price; with a pack on sale, the basket gets whichever saves more)':''}. Each is yours for good, and if one is refunded the others stay yours. Gifts and the Chancery Club are bought on their own.</li>
     <li>Purchases belong to your account (a linked sign-in), not to this device: they follow you to every device and to any nation you found later.</li>
     <li>The Founder’s Package is sold until 1 February 2027, 23:59:59 UTC, by the server’s clock. A checkout opened before then and paid within two hours of the end counts; a payment made later than that is refunded in full, and if the refund cannot be made the package is delivered. Nobody is charged without receiving it.</li>
-    <li>The Chancery Club renews every month until you cancel. Cancel any time under Manage subscription: you keep the benefits until the end of the month you paid for. When a membership ends, every waiting edict stays on your desk and new ones arrive once fewer than five are waiting; your picks stay yours, presets still load, and the Chronicle becomes read-only.</li>
+    <li>The Chancery Club renews every month (or every three months, or every year, as you chose) until you cancel. Cancel any time under Manage subscription: you keep the benefits until the end of the time you paid for. Or pause it for one or two months from the Shop: nothing is charged meanwhile, and it carries on by itself afterwards. When a membership ends, every waiting edict stays on your desk and new ones arrive once fewer than five are waiting; your picks stay yours, presets still load, and the Chronicle becomes read-only.</li>
     <li>If a payment is refunded or charged back, what it paid for ends. How to ask for a refund is in the <a href="/refunds" target="_blank" rel="noopener">refund policy</a>. Nothing here adds prestige, rank, resources or strength.</li></ul></section>`;
 }
 /* ── the Shop's front: the Club banner, filter chips, sections of compact cards, and a drawer with each item's full

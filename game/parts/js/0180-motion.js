@@ -349,7 +349,7 @@ function fpSection(x,mine){
     <p class="hint">Twenty census scores as petals, from 0 at the centre to 100 at the rim. The faint ring marks 50. Hover over or tap a petal for its score.</p>${fpKeys(false)}
     <div class="row fp-sec-a"><button class="btn ghost" data-act="fp-replay" data-id="${esc(x.id)}">${x.npc?'Fingerprint and map':'Replay its history'}</button>${mine?`<button class="btn ghost" data-act="go" data-v="census">Compare in the Census</button>`:S.nation&&!OBS?`<button class="btn ghost" data-act="fp-cmp" data-id="${esc(x.id)}">Compare with yours</button>`:''}</div></div></div></section>`;
 }
-NATION_SECTIONS.push(nvTag('overview',(x,now)=>fpSection(x,true)));
+NATION_SECTIONS.push(nvTag('overview',(x,now)=>fpSection(x,true),'print'));
 vsAdd('fp',(x,now)=>fpSection(x,false));
 /* ── the Region table: a small glyph beside each nation's category ── */
 function fpRowGlyph(x){return x&&x.n&&x.n.s&&window.innerWidth>=1300?`<span class="fp-row" aria-hidden="true">${fingerprintSVG(x.n,{size:30,tips:false})}</span>`:'';}

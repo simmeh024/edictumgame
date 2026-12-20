@@ -24,7 +24,8 @@ const openChat = async p => { if (!(await p.$('#rgc-dock:not([hidden])'))) await
 const closeChat = async p => { await p.evaluate(() => { const b = document.querySelector('#rgc-dock:not([hidden]) [data-rgc="close"]'); if (b) b.click(); }); await sleep(200); };
 /* the chat's own counts (EDICTUM_PROBE CHAT): the Region tab's, the World tab's and the world lines naming the player */
 const chat = p => p.evaluate(() => { const c = G.CHAT(); return { count: c.count, region: c.region, world: c.world, named: c.named, tab: c.tab, open: c.RGC.open, unread: c.RGC.list.filter(m => m.t > c.RGC.seen).map(m => m.nm + ': ' + m.x) }; });
-const tabs = p => p.$$eval('#rgc-tabs [role="tab"]', l => l.map(b => b.childNodes[0].textContent));
+/* each tab's name: its first piece of text, past a mark drawn for the eye alone (the Par Pari tab's star) */
+const tabs = p => p.$$eval('#rgc-tabs [role="tab"]', l => l.map(b => ([...b.childNodes].find(n => !(n.nodeType === 1 && n.getAttribute('aria-hidden') === 'true')) || {}).textContent));
 const shown = p => p.$$eval('#rgc-list .rgc-l:not(.pend) .rgc-x', l => l.map(x => x.textContent));
 const record = p => p.evaluate(() => { window.__toasts = []; new MutationObserver(() => { const t = document.getElementById('toast'); if (t && !t.hidden && !window.__toasts.includes(t.textContent)) window.__toasts.push(t.textContent); }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] }); });
 const told = p => p.evaluate(() => (window.__toasts || []).join(' | '));
@@ -33,7 +34,7 @@ await record(B);
 
 /* ── 1. the World tab ── */
 await openChat(B);
-check('the drawer has a World tab after Region', JSON.stringify(await tabs(B)) === JSON.stringify(['Region', 'World', 'Happenings']), JSON.stringify(await tabs(B)));
+check('the drawer has a World tab after Region', JSON.stringify(await tabs(B)) === JSON.stringify(['Region', 'World', 'Par Pari', 'Happenings']), JSON.stringify(await tabs(B)));
 await B.click('#rgc-tab-world');
 check('the World tab names itself and says who reads it', await until(async () => (await text(B, '.rgc-ht .eyebrow')) === 'World chat' && (await text(B, '#rgc-h')) === 'Every region'
   && /The nations of every region read this chat/.test(await text(B, '.rgc-intro'))), await text(B, '#rgc-dock'));
@@ -132,7 +133,7 @@ await A.click('.adm-return'); await ready(A);
 await closeChat(B);
 await nav(B, 'settings'); await B.click('#sg-tab-chat');
 await B.uncheck('#set-chat-world [data-rgc="set-world"]');
-check('turned off, the World tab goes', await until(async () => { await openChat(B); const t = await tabs(B); await closeChat(B); return JSON.stringify(t) === JSON.stringify(['Region', 'Happenings']); }));
+check('turned off, the World tab goes', await until(async () => { await openChat(B); const t = await tabs(B); await closeChat(B); return JSON.stringify(t) === JSON.stringify(['Region', 'Par Pari', 'Happenings']); }));
 check('the setting is kept with the nation', await until(() => B.evaluate(() => G.S.nation.dmx?.rw === 0)));
 await B.check('#set-chat-world [data-rgc="set-world"]');
 check('turned on, it is back', await until(async () => { await openChat(B); const t = await tabs(B); await closeChat(B); return t.includes('World'); }));

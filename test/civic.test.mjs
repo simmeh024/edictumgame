@@ -2399,6 +2399,59 @@ test('Spanish chat (19 Dec 2026): the French chat’s twin, paced on its own; me
   assert.equal((await db.doc('rchat/es/chat/'+t.id).get()).get('tm'),true);
 });
 
+test('Par Pari chat (20 Dec 2026): every player’s, paced on its own (pp, pph); mentions push to #chat/pp unless the tab is off (dmx.pp 0); a result line takes reactions and answers, quoted as Par Pari and told to no one; removal and the Reports queue reach it',async()=>{
+  const m=await player(true),f=await player(true,false,'frostmarch'),o=await player(true),q=await player(true);
+  const sleep=ms=>new Promise(res=>setTimeout(res,ms));
+  const a=await civic(m,{op:'rcPost',reg:'pp',x:'Good luck this week, everyone!',rk:2});
+  assert.equal(a.reg,'pp');
+  const L=(await db.doc('rchat/pp/chat/'+a.id).get()).data();
+  assert.equal(L.a,m.uid);assert.equal(L.rg,'meridian');assert.equal(L.rk,2);
+  assert.equal((await db.doc('rchat/world/chat/'+a.id).get()).exists,false,'not in the world chat');
+  // paced on its own: the world chat takes a line at once, the Par Pari chat holds a second for four seconds
+  await sleep(1600);
+  assert.equal((await civic(m,{op:'rcPost',reg:'world',x:'Hello world'})).reg,'world');
+  await sleep(1600);
+  await assert.rejects(civic(m,{op:'rcPost',reg:'pp',x:'Again?'}),e=>e.code==='rc_paced');
+  const pace=(await db.doc('rcPace/'+m.uid).get()).data();assert.equal(pace.pp,L.t);assert.ok(pace.pph&&pace.w);
+  // from the Frostmarch: a mention told in the bell and by a push to #chat/pp
+  await db.doc('pushSubs/'+o.uid).set({s:[{e:'https://push.example/pp',k:{p256dh:'p',auth:'a'},at:Date.now()}]});
+  const c=await civic(f,{op:'rcPost',reg:'pp',re:a.id,mn:[o.uid],x:`@${o.uid} come and see`});
+  const told=async u=>(await db.collection('mentions/'+u+'/m').get()).docs.map(d=>d.data());
+  const to=await told(o.uid);assert.equal(to.length,1);assert.equal(to[0].reg,'pp');assert.equal(to[0].rc,c.id);
+  const out=(await db.collection('pushOutbox').where('to','==',o.uid).get()).docs.map(d=>d.data());
+  assert.equal(out.length,1);assert.match(out[0].payload.title,/mentioned you in the Par Pari chat/);assert.equal(out[0].payload.url,'/#chat/pp');
+  // a player who turned the Par Pari tab off is told in the bell, but gets no push; the world tab's choice changes nothing here
+  await db.doc('nationp/'+q.uid).set({j:JSON.stringify({dmx:{pp:0,rw:1}})});
+  await db.doc('pushSubs/'+q.uid).set({s:[{e:'https://push.example/pp-off',k:{p256dh:'p',auth:'a'},at:Date.now()}]});
+  await sleep(4100);
+  await civic(f,{op:'rcPost',reg:'pp',mn:[q.uid],x:`@${q.uid} hi`});
+  assert.equal((await told(q.uid)).length,1);
+  assert.equal((await db.collection('pushOutbox').where('to','==',q.uid).get()).size,0);
+  // a result, as functions/parpari.js writes it (docs/par-pari.md › The result line): reacted to and answered like any line
+  const rid='pp'+'A1b2C3d4E5f6G7h8I9'.slice(0,18);
+  await db.doc('rchat/pp/chat/'+rid).set({a:'parpari',nm:'Par Pari',x:'Valoria (Mistral Sea) beat Svoboda (Frostmarch) 3–2 in Par Pari.',t:Date.now(),exp:new Date(Date.now()+86400000),st:'admin',tm:true,sys:'pp',
+    m:'A1b2C3d4E5f6G7h8I9J0',w:1,A:{u:m.uid,nm:'Valoria',rg:'meridian',g:0,gn:'Paper II',d:24},B:{u:f.uid,nm:'Svoboda',rg:'frostmarch',g:0,gn:'Paper III',d:-18},
+    c:[{c:'wealth+',w:'a'},{c:'civil-',w:'b'},{c:'pol+',w:'a'},{c:'health+',w:''},{c:'edu+',w:'a'}],sc:[3,2],win:'a'});
+  assert.equal((await civic(o,{op:'rcReact',reg:'pp',id:rid,k:'hear'})).k,'hear');
+  assert.equal((await db.doc('rchat/pp/chat/'+rid).get()).get('rv')[o.uid],'hear');
+  await sleep(4100);
+  const ans=await civic(o,{op:'rcPost',reg:'pp',re:rid,x:'Well played, Valoria!'});
+  const A=(await db.doc('rchat/pp/chat/'+ans.id).get()).data();
+  assert.equal(A.r.id,rid);assert.equal(A.r.nm,'Par Pari','quoted as Par Pari, not the Edictum team');assert.equal(A.r.pp,true);assert.equal(A.r.tm,undefined);
+  assert.equal((await told('parpari')).length,0,'an answer to a result tells no one');
+  // deleting: staff anyone's, audited as the Par Pari chat's
+  await auth.setCustomUserClaims(o.uid,{mod:true});
+  await civic(o,{op:'rcDelete',reg:'pp',id:c.id});assert.equal((await db.doc('rchat/pp/chat/'+c.id).get()).exists,false);
+  const au=(await db.collection('adminAudit').where('line','==',c.id).get()).docs[0];
+  assert.equal(au.get('reg'),'pp');assert.equal(au.get('reason'),'Removed from the Par Pari chat');
+  await civic(o,{op:'rcDelete',reg:'pp',id:rid});assert.equal((await db.doc('rchat/pp/chat/'+rid).get()).exists,false,'staff remove a result');
+  // the Reports queue removes a Par Pari line (rc:pp:<line>)
+  const admin=await player(true);await auth.setCustomUserClaims(admin.uid,{admin:true});
+  const console2=await sign('signInWithCustomToken',{token:await auth.createCustomToken(admin.uid,{admin:true})});
+  await call(console2,'adminConsole',{op:'moderate',action:'delete_post',target:'rc:pp:'+a.id,reg:'meridian',reason:'Spam or advertising'});
+  assert.equal((await db.doc('rchat/pp/chat/'+a.id).get()).exists,false);
+});
+
 test('Ambassadors’ chat: only ambassadors and staff write and react there; marked and paced as a shared chat; a mention names only ambassadors and staff and pushes to #chat/amb; stood down, refused at once; removal reaches it',async()=>{
   const amb=await player(true),amb2=await player(true,false,'frostmarch'),mod=await player(true),r=await player(true);
   const sleep=ms=>new Promise(res=>setTimeout(res,ms));
