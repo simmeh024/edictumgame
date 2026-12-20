@@ -428,9 +428,13 @@ function citySites(T){
   const out=[];for(const i of siteSpots(T)){if(out.some(o=>hexDist(o,i)<3))continue;out.push(i);if(out.length>=3)break;}
   return out;
 }
+/* a name for a new city on this hex, in the flavour of the region and the type of state: game/lazy/citynames.js draws it
+   (2026-12-19-city-names.js). Until that file has arrived the old roots and endings stand in, remembered in S.ctnOld so
+   a suggestion the player has not touched is drawn again when it comes (ctnStale). Suggest's draws (S.ctnK) vary both. */
 function cityNameIdea(cell){
-  const h=hash((S.nation&&S.nation.seed||'')+':city:'+cell),root=CITY_ROOTS[h%CITY_ROOTS.length],end=CITY_ENDS[(h>>>5)%CITY_ENDS.length];
-  const base=root+end;return isCoastal(cell)&&(h>>>9)%3===0?'Port '+root:base;
+  try{const m=lzMod('citynames');if(m)return m.idea(ctnArgs(cell));}catch(e){}
+  const k=S.ctnK|0,h=hash((S.nation&&S.nation.seed||'')+':city:'+cell+(k?':'+k:'')),root=CITY_ROOTS[h%CITY_ROOTS.length],end=CITY_ENDS[(h>>>5)%CITY_ENDS.length];
+  const nm=isCoastal(cell)&&(h>>>9)%3===0?'Port '+root:root+end;S.ctnOld=nm;return nm;
 }
 function siteFacts(cell,T,mi){
   const ct=cityState(T).byCell.get(cell),cells=ct?ct.dist:ringCells(cell,CITY_DISTRICT).map(x=>x[0]).filter(c=>T.owner[c]===mi&&MAP.T[c]>=2),f=[];
@@ -606,12 +610,12 @@ function foundCityForm(T,st){
   const sites=citySites(T);
   if(S.citySite==null||cityProblem(S.citySite,T))S.citySite=sites.length?sites[0]:null;
   if(S.citySite==null)return `<div class="empty"><p class="empty-h">No site is free</p><p>Every hex you hold is within ${CITY_MIN_DIST-1} hexes of a city. Grow your territory to make room.</p></div>`;
-  if(!S.cityName)S.cityName=cityNameIdea(S.citySite);
+  if(!S.cityName||ctnStale())S.cityName=cityNameIdea(S.citySite);
   const miss=lacking(CITY_COST,st);
   return `<form class="found-city" id="city-form" novalidate>
     <p class="muted">You can found ${lim-have} more ${lim-have===1?'city':'cities'}. Each costs ${costText(CITY_COST)} and earns ${CITY_CREDITS} land credits. Pick one of the best sites below, numbered as on the map, or select any hex of your land on the map. The land a city works yields to your nation already; a city adds what its buildings make of it.</p>
     <div class="sites" role="radiogroup" aria-label="City site">${sites.concat(sites.includes(S.citySite)?[]:[S.citySite]).map(c=>{const k=sites.indexOf(c),sc=siteCard(c,T,mi);return `<div class="site-w"><button type="button" class="site${c===S.citySite?' on':''}" role="radio" aria-checked="${c===S.citySite}" data-act="ct-site" data-c="${c}"><b>${k>=0?`<span class="site-k" aria-label="Site ${k+1}:">${k+1}</span>`:'<span class="site-k site-k-own" aria-label="Chosen on the map:">✓</span>'}${esc(cap1(placePhrase(c).replace(/^in the |^on /,'')))}</b><span>${esc(sc.facts)}</span>${sc.gain?`<span class="site-g">Buildings would add ${esc(sc.gain)}</span>`:''}</button><button type="button" class="linkish small site-map" data-act="ct-site-map" data-c="${c}">Show on the map</button></div>`;}).join('')}</div>
-    <div class="field" style="margin-top:14px"><label for="city-name">Name of the new city</label><div class="name-row"><input class="input" id="city-name" data-bind="ctname" value="${esc(S.cityName)}" maxlength="30" autocomplete="off"><button class="btn" type="submit"${miss.length?' disabled':''}>Found city</button></div>${miss.length?`<p class="hint" style="margin-top:6px">You need ${esc(list(miss))} more. Surplus collects in your stockpile every day.</p>`:''}</div>
+    <div class="field" style="margin-top:14px"><label for="city-name">Name of the new city</label><div class="name-row"><input class="input" id="city-name" data-bind="ctname" value="${esc(S.cityName)}" maxlength="30" autocomplete="off">${ctnSuggestBtn()}<button class="btn" type="submit"${miss.length?' disabled':''}>Found city</button></div>${miss.length?`<p class="hint" style="margin-top:6px">You need ${esc(list(miss))} more. Surplus collects in your stockpile every day.</p>`:''}</div>
   </form>`;
 }
 function citiesView(){
@@ -619,7 +623,7 @@ function citiesView(){
   if(cellOf(n.loc)<0)return cxHead('','')+`<div class="empty"><p class="empty-h">No cities yet</p><p>Settle ${esc(n.name)} on the map. Your capital becomes your first city.</p><div style="margin-top:14px"><button class="btn" data-act="go" data-v="map">Choose a location</button></div></div>`;
   const {T,CS,mine,held}=myCityStates(),mi=T.byId[myId()],a=CS.agg[mi],st=stockNow(n,now);
   const msg=S.cityMsg?`<p class="war-msg">${esc(S.cityMsg)}</p>`:'';
-  const page=cxPage(T,CS,mine,held,a,n,st,now),all=cpSorted(mine,T).concat(cpSorted(held,T)),v=S.cxvNow,cur=v==='city'?all.find(c=>c.id===S.cxSel):null;
+  const page=cxPage(T,CS,mine,held,a,n,st,now),all=cxJoinSorted(mine).concat(cpSorted(held,T)),v=S.cxvNow,cur=v==='city'?all.find(c=>c.id===S.cxSel):null;
   const sub=v==='up'?'Upgrades':v==='city'?(S.cxSel==='new'?'A new city':cur?cur.nm:''):all.length>1?'All cities':'';
   return `${cxHead(sub,`${cxFindHTML(T,all,now)}${cxUpBlock(cxUpRows(n,now))}`)}${msg}${page}`;
 }
@@ -641,10 +645,10 @@ function hexPanel(T,cell){
       ${warGiveHex(cell,T)}<div class="row" style="margin-top:16px"><button class="btn" data-act="ct-goto" data-id="${esc(ct.id)}">${ct.fid===myId()?'Open in Cities':'View in Cities'}</button>${back}</div>`;
   }
   const prob=cityProblem(cell,T);
-  if(!S.cityName||S.citySite!==cell){S.citySite=cell;S.cityName=cityNameIdea(cell);}
+  if(!S.cityName||S.citySite!==cell||ctnStale()){S.citySite=cell;S.cityName=cityNameIdea(cell);}
   const st=stockNow(n,Date.now()),miss=lacking(CITY_COST,st);
   return headEl+svcHexHTML(cell)+c3Strip(n,Date.now(),{compact:true,need:prob?null:CITY_COST})+`<dl class="mp-dl"><div><dt>Yields a day</dt><dd>${yields.length?esc(list(yields)):lake?'Nothing':'Little'}</dd></div>${siteRows(cell,T,mi)}${hexFromCap(cell,T)}</dl>${siteMore(cell,T)}${releaseHex(cell,T)}${swapHex(cell,T)}${warGiveHex(cell,T)}
-    ${prob?`<p class="hint" style="margin-top:12px">${esc(prob)}</p><div class="row" style="margin-top:12px">${back}</div>`:`<form id="mc-form" novalidate style="margin-top:14px"><label class="lbl" for="mc-name">Found a city here</label><div class="name-row" style="margin-top:6px"><input class="input" id="mc-name" data-bind="ctname" value="${esc(S.cityName)}" maxlength="30" autocomplete="off"><button class="btn" type="submit"${miss.length?' disabled':''}>Found</button></div><p class="hint" style="margin-top:6px">${miss.length?'You need '+esc(list(miss))+' more.':'Costs '+costText(CITY_COST)+'.'}</p></form><div class="row" style="margin-top:12px">${back}</div>`}`;
+    ${prob?`<p class="hint" style="margin-top:12px">${esc(prob)}</p><div class="row" style="margin-top:12px">${back}</div>`:`<form id="mc-form" novalidate style="margin-top:14px"><label class="lbl" for="mc-name">Found a city here</label><div class="name-row" style="margin-top:6px"><input class="input" id="mc-name" data-bind="ctname" value="${esc(S.cityName)}" maxlength="30" autocomplete="off">${ctnSuggestBtn()}<button class="btn" type="submit"${miss.length?' disabled':''}>Found</button></div><p class="hint" style="margin-top:6px">${miss.length?'You need '+esc(list(miss))+' more.':'Costs '+costText(CITY_COST)+'.'}</p></form><div class="row" style="margin-top:12px">${back}</div>`}`;
 }
 /* a city on this hex, in the panel: the land it would work, what that yields (the nation's already), what its first
    buildings would add, and how the hex ranks among those where a city could stand; a hex too close to a city keeps the

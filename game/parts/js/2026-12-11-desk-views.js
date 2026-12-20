@@ -1,3 +1,4 @@
+/*@lazy staff*/
 /* The bug desk, part 5 of 5: context and overview (docs/bug-desk.md, Part 5). The owner's ideas of 11 Dec 2026:
    23 the reporter: their nation's size, how long they had played, their other bug reports and help queries;
    24 an old build: the game version a report was sent from against this tab's (every deploy reloads open tabs), with a
@@ -283,3 +284,4 @@ document.addEventListener('pointerover',e=>{const h=e.target&&e.target.closest&&
 document.addEventListener('pointerout',e=>{const box=e.target&&e.target.closest&&e.target.closest('.dk-ch');if(box&&!box.contains(e.relatedTarget))dkTipHide(box);});
 document.addEventListener('focusin',e=>{const h=e.target&&e.target.closest&&e.target.closest('.dk-ch-hit');if(h)dkTipShow(h);});
 document.addEventListener('focusout',e=>{const h=e.target&&e.target.closest&&e.target.closest('.dk-ch-hit');if(h)dkTipHide(h.closest('.dk-ch'));});
+/*@lazy-end*/

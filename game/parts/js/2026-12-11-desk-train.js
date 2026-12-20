@@ -1,3 +1,4 @@
+/*@lazy staff*/
 /* ════ Bug desk, part 4: the clocks and the train (docs/bug-desk.md) ════
    The clocks: each priority has a target for the first reply and for the fix (deskConfig/sla, which the admins set in
    the Playbook; the owner's defaults below). The table's Due column and the Overdue view show the nearer one.
@@ -129,6 +130,7 @@ async function dkSlaSave(def){
 }
 function dkSlaMsg(m){DKX.slaErr=m;render();}
 
+/*@lazy-end*/
 /* ── the player's page: On train, "Did this fix it?", and a new report after Closed ── */
 function bgTrainHtml(b){
   const id=esc(b.id);
@@ -148,6 +150,7 @@ function bgAgain(id){
 }
 
 /* ── hooks ── */
+/*@lazy staff*/
 DK_ST_ORDER.splice(DK_ST_ORDER.indexOf('fixed'),0,'train');DK_ST_ORDER.push('reopened');
 Object.assign(DK_IS,{train:'train',ontrain:'train',resolved:'fixed',reopened:'reopened'});
 {const i=DK_VIEWS.findIndex(v=>v.k==='reply');DK_VIEWS.splice(i+1,0,{k:'overdue',l:'Overdue',f:(b,c)=>dkLate(b,c.now),warn:true});}
@@ -155,6 +158,7 @@ Object.assign(DK_IS,{train:'train',ontrain:'train',resolved:'fixed',reopened:'re
 DK_COLS.splice(DK_COLS.findIndex(c=>c.k==='age'),0,{k:'due',l:'Due',on:true,v:(b,c)=>dkDueHtml(b,c.now)});
 dkPlaybook=(f=>function(){dkSlaLoad();return f.apply(this,arguments)+dkSlaCard();})(dkPlaybook);
 bgaView=(f=>function(){if(dkSee())dkSlaLoad();return f.apply(this,arguments);})(bgaView);
+/*@lazy-end*/
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,id=el.dataset.id;
   if(a==='bg-ok'){bgOk(id);return;}
@@ -167,8 +171,10 @@ document.addEventListener('click',e=>{
   if(a==='dk-sla-save'&&S.isOwner){dkSlaSave(false);return;}
   if(a==='dk-sla-def'&&S.isOwner){dkSlaSave(true);return;}
 });
+/*@lazy staff*/
 document.addEventListener('change',e=>{
   const t=e.target;if(!t||!t.classList||S.view!=='admin-bugs'||!dkCan())return;
   if(t.classList.contains('dk-iu'))dkIuSet(t.dataset.id,t.dataset.k,t.value);
 });
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('dk-pr-in'))DESK.sel[t.id]=t.value;});
+/*@lazy-end*/

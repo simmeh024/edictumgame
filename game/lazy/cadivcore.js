@@ -1,0 +1,399 @@
+// GENERATED from functions/ca-div-core.js and functions/ca-models.json by tools/ca-div-lazy.mjs: do not edit. After changing either, run
+//   node tools/ca-div-lazy.mjs
+// The division rules of Operation Citadel Ares as a lazy page (docs/ca-divisions.md): the very module the server runs.
+(window.EdictumLazy||(window.EdictumLazy={})).cadivcore=function(G){
+'use strict';
+const {} = G;
+/* Divisions, slots and battalions: the rules (#800; docs/ca-divisions.md; ideas 53, 54, 58, 473 and 478 in the private
+   design document). One pure module, with no import, no clock and no Firebase: the server's ops (functions/
+   ca-divisions.js) run it, and so does the game (game/lazy/cadivcore.js, written from this file by node
+   tools/ca-div-lazy.mjs), so a page never shows a division the server would make differently.
+
+   A battalion is a slot record (idea 473), the same in a division and in a base's reserve:
+     {m, x, pk, u, wc}
+       m   the model, by its catalogue id (functions/ca-models.json)
+       x   its experience band, 0 Green to 4 Legendary (the enlisted ranks OR-1, OR-3, OR-5, OR-7 and OR-9); between two
+           bands once units join it, because experience is averaged by count
+       pk  its peak count: the most units it has held, so a loss can be judged against it (idea 8: losing half drops a
+           band)
+       u   {[mark]: count}: its units by the mark each was built at (idea 129)
+       wc  its wounded crew (#803 counts them; 0 until then)
+   There is no damaged state: losses are whole units.
+
+   A nation's army record (caForces/{uid}, functions/ca-forces.js) holds:
+     div  {[id]: {b, n, at, s: [slot…]}}: each division's base, its number (its name: 1st Division), when it was formed
+          and its battalions, in slot order
+     rs   {[base]: [slot…]}: each base's reserve, the battalions in no division (idea 478)
+     rv   the record's revision, one up with every change: an op names the revision it was drawn from, so a page that
+          has not seen the last change is refused rather than moving the wrong battalion
+   Every count is held to the army ledger (layoutOf): the divisions first (in id order, as the referee's heldOf takes
+   them, functions/ca-strength.js), then the reserves, base by base. Units the ledger holds that neither names (units
+   built, granted or mustered) wait at the nation's first base, in its Green battalion of their model.
+
+   A division's type follows what is inside (idea 54), and its card names its strengths and weaknesses (idea 58),
+   worked out from its battalions, their models and experience, and the battle formula's own tables (functions/
+   ca-battle.js: the counters between branches and each branch on each ground). */
+
+/* the five experience bands, and the enlisted rank each wears (idea 165) */
+const EXP_BANDS = Object.freeze(['Green', 'Trained', 'Veteran', 'Elite', 'Legendary']);
+const EXP_RANKS = Object.freeze(['OR-1', 'OR-3', 'OR-5', 'OR-7', 'OR-9']);
+/* the branches a division holds, and what their units are called. Air wings and fleets are not divisions (part 2) */
+const DIV_BRANCHES = Object.freeze(['infantry', 'tanks', 'artillery']);
+const UNIT_WORDS = Object.freeze({ infantry: Object.freeze(['squad', 'squads']), tanks: Object.freeze(['tank', 'tanks']), artillery: Object.freeze(['gun', 'guns']) });
+/* a division's types, by what is inside (idea 54) */
+const DIV_TYPES = Object.freeze({ forming: 'Forming', infantry: 'Infantry', armoured: 'Armoured', artillery: 'Artillery', mechanised: 'Mechanised', mixed: 'Mixed' });
+/* the share of a division's weight that names its type: one branch with this much of it, or infantry and tanks
+   together with this much (and both there) for Mechanised */
+const TYPE_AT = 0.75;
+/* how far from even a counter or a ground must be to count as a strength or a weakness: ±8% */
+const TRAIT_AT = 0.08;
+/* units this many marks behind their model's are named on the card (idea 483) */
+const MARKS_BEHIND = 5;
+/* the most read or kept: divisions a nation, battalions in a base's reserve, marks a battalion. A division's slots are
+   the config's (div.slots, at most DIV_SLOTS_MAX) */
+const DIVS_MAX = 60, RESERVE_MAX = 40, DIV_SLOTS_MAX = 8, MARKS_MAX = 31;
+/* why a change is refused, by its code. The server sends the line; the page says the same before it asks */
+const DIV_WHY = Object.freeze({
+  ca_div_bad: 'That is not a change to your divisions.',
+  ca_div_nation: 'Found your nation first.',
+  ca_div_stale: 'Your divisions changed meanwhile. Look again, and try once more.',
+  ca_div_base: 'No such base of yours.',
+  ca_div_none: 'No such division of yours.',
+  ca_div_slot: 'No such battalion there.',
+  ca_div_short: 'There are not that many units there.',
+  ca_div_far: 'Units move between a division and the reserve of the same base.',
+  ca_div_same: 'That battalion is already there.',
+  ca_div_model: 'A battalion holds one model: those units need a battalion of their own.',
+  ca_div_full: 'That battalion is full.',
+  ca_div_slots: 'That division has no free battalion slot.',
+  ca_div_room: 'That base holds as many divisions as its level allows.',
+  ca_div_many: 'Your nation has as many divisions as it may keep.',
+  ca_div_reserve: 'That base’s reserve is full: put some battalions into a division first.',
+  ca_div_empty: 'A division is formed from at least one battalion of the base’s reserve.',
+});
+
+const has = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
+const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
+const fin = x => typeof x === 'number' && Number.isFinite(x);
+const ID = /^[A-Za-z0-9_-]{1,40}$/;
+const idOk = v => typeof v === 'string' && ID.test(v) && v !== '__proto__';
+const markOk = k => /^[1-9][0-9]{0,2}$/.test(String(k));
+const countOk = c => Number.isInteger(c) && c > 0 && c <= 1e6;
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+const r3 = x => Math.round(x * 1000) / 1000;
+/* a refusal: an Error with its code (the server makes it an HttpsError, the page shows DIV_WHY's line) */
+function no(code, extra) { const e = new Error(DIV_WHY[code] || code); e.code = code; if (extra) e.extra = extra; throw e; }
+const divNo = no;
+
+/* the units a battalion holds, all marks together */
+const slotCount = sl => (sl && plain(sl.u) ? Object.values(sl.u).reduce((t, c) => t + (countOk(c) ? c : 0), 0) : 0);
+/* units by mark, well formed only, in mark order: {mark: count} */
+function unitsOf(u) {
+  const out = {};
+  if (plain(u)) for (const k of Object.keys(u).filter(markOk).sort((a, b) => a - b).slice(0, MARKS_MAX)) if (countOk(u[k])) out[k] = u[k];
+  return out;
+}
+/* a battalion made whole: what is missing or wrong is read as nothing (an empty u, Green, no wounded); null when it is
+   not a battalion of a model at all */
+function slotOf(sl) {
+  if (!plain(sl) || !idOk(sl.m)) return null;
+  const u = unitsOf(sl.u), n = slotCount({ u });
+  return { m: sl.m, x: r3(clamp(fin(sl.x) ? sl.x : 0, 0, EXP_BANDS.length - 1)), pk: Math.max(n, Number.isInteger(sl.pk) && sl.pk > 0 ? sl.pk : 0), u, wc: Number.isInteger(sl.wc) && sl.wc > 0 ? sl.wc : 0 };
+}
+/* a division's name: 1st Division, 2nd Division… (the Guard, which Muster Day makes, says so) */
+function ordinal(n) {
+  const k = Math.max(1, Math.floor(fin(n) ? n : 1)), t = k % 100;
+  return k + (t >= 11 && t <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][k % 10] || 'th');
+}
+const divName = d => `${ordinal(d && d.n)} Division${d && d.g === true ? ' (Guard)' : ''}`;
+
+/* ── the layout: the army record held to the ledger ── */
+/* counts: the ledger's {m: {mk: count}} (functions/ca-ledger.js ledgerCounts); army: the record; bases: the nation's
+   bases [{id, at}]. → {divs: {id: {b, n, at, g?, s: [slot]}}, rs: {base: [slot]}, loose: {m: {mk: c}}, home, bases: [id]}
+   with only units the ledger holds, battalions left with none dropped, and the units no battalion names at home (the
+   first base founded), in its Green battalion of their model (a new one after the others when it has none). With no
+   base they stay loose. */
+function layoutOf(counts, army, bases) {
+  const left = new Map(), key = (m, mk) => m + '\n' + mk;
+  for (const [m, a] of Object.entries(plain(counts) ? counts : {})) if (idOk(m) && plain(a)) for (const [mk, c] of Object.entries(a)) if (markOk(mk) && countOk(c)) left.set(key(m, Number(mk)), c);
+  const take = (m, mk, want) => { const k = key(m, mk), have = left.get(k) || 0, got = Math.min(want, have); left.set(k, have - got); return got; };
+  const hold = sl => {
+    const s = slotOf(sl);
+    if (!s) return null;
+    const u = {};
+    for (const [mk, c] of Object.entries(s.u)) { const got = take(s.m, Number(mk), c); if (got) u[mk] = got; }
+    return Object.keys(u).length ? { ...s, u } : null;
+  };
+  const A = plain(army) ? army : {}, D = plain(A.div) ? A.div : {}, R = plain(A.rs) ? A.rs : {};
+  const list = (Array.isArray(bases) ? bases : []).filter(b => b && idOk(b.id)).sort((a, b) => (fin(a.at) ? a.at : 0) - (fin(b.at) ? b.at : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const ids = list.map(b => b.id), home = ids[0] || '';
+  const divs = {};
+  for (const id of Object.keys(D).filter(idOk).sort().slice(0, DIVS_MAX)) {
+    const d = plain(D[id]) ? D[id] : {};
+    divs[id] = {
+      b: idOk(d.b) ? d.b : '', n: Number.isInteger(d.n) && d.n > 0 ? d.n : 1, at: fin(d.at) ? d.at : 0, ...(d.g === true ? { g: true } : {}),
+      s: (Array.isArray(d.s) ? d.s : []).slice(0, 40).map(hold).filter(Boolean),
+    };
+  }
+  const rs = {};
+  for (const b of Object.keys(R).filter(idOk).sort()) {
+    const s = (Array.isArray(R[b]) ? R[b] : []).slice(0, RESERVE_MAX).map(hold).filter(Boolean);
+    if (s.length) rs[b] = s;
+  }
+  const loose = {};
+  for (const [k, c] of left) if (c > 0) { const [m, mk] = k.split('\n'); (loose[m] = loose[m] || {})[mk] = c; }
+  if (home) for (const m of Object.keys(loose).sort()) {
+    const r = rs[home] || (rs[home] = []), green = r.find(s => s.m === m && s.x === 0);
+    if (green) { for (const [mk, c] of Object.entries(loose[m])) green.u[mk] = (green.u[mk] || 0) + c; green.u = unitsOf(green.u); green.pk = Math.max(green.pk, slotCount(green)); }
+    else if (r.length < RESERVE_MAX) r.push({ m, x: 0, pk: Object.values(loose[m]).reduce((t, c) => t + c, 0), u: unitsOf(loose[m]), wc: 0 });
+    else continue;
+    delete loose[m];
+  }
+  return { divs, rs, loose, home, bases: ids };
+}
+/* the record's fields a layout writes back: div and rs, as Firestore keeps them (maps, no nested arrays) */
+function layoutRecord(L) {
+  const div = {}, rs = {};
+  for (const [id, d] of Object.entries(L.divs)) div[id] = { b: d.b, n: d.n, at: d.at, ...(d.g ? { g: true } : {}), s: d.s.map(s => ({ m: s.m, x: s.x, pk: s.pk, u: { ...s.u }, wc: s.wc })) };
+  for (const [b, list] of Object.entries(L.rs)) if (list.length) rs[b] = list.map(s => ({ m: s.m, x: s.x, pk: s.pk, u: { ...s.u }, wc: s.wc }));
+  return { div, rs };
+}
+const copy = L => ({ divs: Object.fromEntries(Object.entries(L.divs).map(([id, d]) => [id, { ...d, s: d.s.map(s => ({ ...s, u: { ...s.u } })) }])),
+  rs: Object.fromEntries(Object.entries(L.rs).map(([b, l]) => [b, l.map(s => ({ ...s, u: { ...s.u } }))])), loose: L.loose, home: L.home, bases: L.bases.slice() });
+/* the divisions at a base, in number order */
+const divsAt = (L, b) => Object.entries(L.divs).filter(([, d]) => d.b === b).sort((x, y) => x[1].n - y[1].n || (x[0] < y[0] ? -1 : 1)).map(([id, d]) => ({ id, ...d }));
+
+/* ── the limits a change keeps ── */
+/* lim: {cat: {model: {branch, tier, role, name}}, slots: the config's div.slots, cap: {infantry, tanks, artillery} (the
+   config's battalion.max), divs: {base: divisions its level holds} (bases.level.divisions)} */
+const branchOf = (lim, m) => { const M = lim.cat && has(lim.cat, m) ? lim.cat[m] : null; return M && DIV_BRANCHES.includes(M.branch) ? M.branch : ''; };
+const capOf = (lim, m) => { const b = branchOf(lim, m), c = b && lim.cap ? lim.cap[b] : 0; return Number.isInteger(c) && c > 0 ? c : 0; };
+const slotsOf = lim => clamp(Number.isInteger(lim.slots) ? lim.slots : 0, 0, DIV_SLOTS_MAX);
+/* experience after c units of band x join a battalion of n units of band y: averaged by count (idea 473) */
+const joinExp = (n, y, c, x) => (n + c > 0 ? r3((n * y + c * x) / (n + c)) : 0);
+/* units by mark taken from a battalion: u {mark: count}, each at most what it holds, at least one unit in all */
+function takeFrom(s, u) {
+  const want = unitsOf(u), keys = Object.keys(want);
+  if (!keys.length) no('ca_div_bad');
+  for (const mk of keys) if (!((s.u[mk] || 0) >= want[mk])) no('ca_div_short', { mk: Number(mk), have: s.u[mk] || 0 });
+  for (const mk of keys) { s.u[mk] -= want[mk]; if (!s.u[mk]) delete s.u[mk]; }
+  return want;
+}
+/* units joining a battalion: their experience averaged in, the peak raised, any wounded who came with them added */
+function join(t, u, x, wc) {
+  const n = slotCount(t), c = Object.values(u).reduce((a, b) => a + b, 0);
+  t.x = joinExp(n, t.x, c, x);
+  for (const [mk, k] of Object.entries(u)) t.u[mk] = (t.u[mk] || 0) + k;
+  t.u = unitsOf(t.u); t.pk = Math.max(t.pk, n + c); t.wc += wc || 0;
+}
+/* a battalion going into a base's reserve: into one of the same model and experience there, or a new one */
+function toReserve(L, b, s) {
+  const r = L.rs[b] || (L.rs[b] = []), same = r.find(x => x.m === s.m && Math.abs(x.x - s.x) < 1e-9);
+  if (same) join(same, s.u, s.x, s.wc);
+  else { if (r.length >= RESERVE_MAX) no('ca_div_reserve'); r.push({ ...s, u: { ...s.u } }); }
+}
+/* where a battalion is: {d, i} a division's slot, {b, i} a base's reserve → {list, s, b} */
+function at(L, p) {
+  if (p && has(p, 'd')) {
+    const d = has(L.divs, p.d) ? L.divs[p.d] : null;
+    if (!d) no('ca_div_none');
+    if (!Number.isInteger(p.i) || !d.s[p.i]) no('ca_div_slot');
+    return { list: d.s, s: d.s[p.i], b: d.b };
+  }
+  const list = p && idOk(p.b) && has(L.rs, p.b) ? L.rs[p.b] : null;
+  if (!L.bases.includes(p && p.b)) no('ca_div_base');
+  if (!list || !Number.isInteger(p.i) || !list[p.i]) no('ca_div_slot');
+  return { list, s: list[p.i], b: p.b };
+}
+
+/* ── the three changes, on a layout: each returns a new layout and changes nothing it was given ── */
+/* form a division at base b from battalions of its reserve: take [{i, u}], each reserve battalion i once, the units u of
+   it becoming one slot. id, n (one above the nation's highest), at: the server's */
+function divForm(L0, { b, take, id, at: when }, lim) {
+  const L = copy(L0);
+  if (!L.bases.includes(b)) no('ca_div_base');
+  if (Object.keys(L.divs).length >= DIVS_MAX) no('ca_div_many');
+  if (divsAt(L, b).length >= (Number.isInteger(lim.divs && lim.divs[b]) ? lim.divs[b] : 0)) no('ca_div_room');
+  const list = Array.isArray(take) ? take : [];
+  if (!list.length) no('ca_div_empty');
+  if (list.length > slotsOf(lim)) no('ca_div_slots');
+  if (new Set(list.map(t => t && t.i)).size !== list.length) no('ca_div_bad');
+  const r = L.rs[b] || [], s = [];
+  for (const t of list) {
+    const src = Number.isInteger(t && t.i) ? r[t.i] : null;
+    if (!src) no('ca_div_slot');
+    const u = takeFrom(src, t.u), c = Object.values(u).reduce((a, k) => a + k, 0), cap = capOf(lim, src.m);
+    if (!cap) no('ca_div_model');
+    if (c > cap) no('ca_div_full', { cap });
+    /* the wounded stay with what is left of the reserve battalion, or come along when all of it does */
+    const all = !slotCount(src);
+    s.push({ m: src.m, x: src.x, pk: c, u, wc: all ? src.wc : 0 });
+    if (all) src.wc = 0;
+    src.pk = Math.max(slotCount(src), src.pk - c);
+  }
+  L.rs[b] = r.filter(x => slotCount(x) > 0);
+  if (!L.rs[b].length) delete L.rs[b];
+  const n = Object.values(L.divs).reduce((m, d) => Math.max(m, d.n), 0) + 1;
+  if (!idOk(id) || has(L.divs, id)) no('ca_div_bad');
+  L.divs[id] = { b, n, at: fin(when) ? when : 0, s };
+  return L;
+}
+/* move units between a battalion and another, at the same base: from {d, i} or {b, i}; to {d, i} (a battalion of the
+   same model), {d} (a new slot of that division) or {b} (the base's reserve); u {mark: count} */
+function divMove(L0, { from, to, u }, lim) {
+  const L = copy(L0), F = at(L, from);
+  const toRes = to && !has(to, 'd'), tb = toRes ? to.b : (has(L.divs, to && to.d) ? L.divs[to.d].b : null);
+  if (!toRes && tb === null) no('ca_div_none');
+  if (toRes && !L.bases.includes(tb)) no('ca_div_base');
+  if (tb !== F.b) no('ca_div_far');
+  if (toRes && !has(from, 'd')) no('ca_div_same');
+  if (!toRes && has(from, 'd') && from.d === to.d && from.i === to.i) no('ca_div_same');
+  const s = F.s, moved = takeFrom(s, u), c = Object.values(moved).reduce((a, k) => a + k, 0), all = !slotCount(s);
+  const wc = all ? s.wc : 0;
+  if (all) s.wc = 0;
+  /* what is left keeps its band; its peak drops by what went, never below what it still holds */
+  s.pk = Math.max(slotCount(s), s.pk - c);
+  if (toRes) toReserve(L, tb, { m: s.m, x: s.x, pk: c, u: moved, wc });
+  else {
+    const d = L.divs[to.d], cap = capOf(lim, s.m);
+    if (!cap) no('ca_div_model');
+    if (Number.isInteger(to.i)) {
+      const t = d.s[to.i];
+      if (!t) no('ca_div_slot');
+      if (t.m !== s.m) no('ca_div_model');
+      if (slotCount(t) + c > cap) no('ca_div_full', { cap, room: Math.max(0, cap - slotCount(t)) });
+      join(t, moved, s.x, wc);
+    } else {
+      /* a new slot: the battalion that units left counts as gone if it is now empty, in the same division */
+      const used = d.s.filter(x => x === s ? slotCount(x) > 0 : true).length;
+      if (used >= slotsOf(lim)) no('ca_div_slots');
+      if (c > cap) no('ca_div_full', { cap });
+      d.s.push({ m: s.m, x: s.x, pk: c, u: moved, wc });
+    }
+  }
+  /* battalions left with no unit go */
+  for (const d of Object.values(L.divs)) d.s = d.s.filter(x => slotCount(x) > 0);
+  for (const b of Object.keys(L.rs)) { L.rs[b] = L.rs[b].filter(x => slotCount(x) > 0); if (!L.rs[b].length) delete L.rs[b]; }
+  return L;
+}
+/* disband a division: every battalion of it goes to its base's reserve, with its experience */
+function divDisband(L0, { d }) {
+  const L = copy(L0), D = has(L.divs, d) ? L.divs[d] : null;
+  if (!D) no('ca_div_none');
+  if (!L.bases.includes(D.b)) no('ca_div_base');
+  for (const s of D.s) toReserve(L, D.b, s);
+  delete L.divs[d];
+  return L;
+}
+
+/* ── what is inside: type, strengths and weaknesses ── */
+/* each battalion's weight: its units at its tier's base rating (cfg.tierBase, the battle formula's; the tier itself
+   while it has none), as the battle formula weighs a side's mix */
+function weights(slots, cat, cfg) {
+  const T = cfg && Array.isArray(cfg.tierBase) ? cfg.tierBase : null;
+  return (Array.isArray(slots) ? slots : []).map(sl => {
+    const M = cat && sl && has(cat, sl.m) ? cat[sl.m] : null, n = slotCount(sl);
+    if (!M || !DIV_BRANCHES.includes(M.branch) || !n) return null;
+    const r = T && fin(T[M.tier - 1]) && T[M.tier - 1] > 0 ? T[M.tier - 1] : M.tier || 1;
+    return { sl, M, n, w: n * r };
+  }).filter(Boolean);
+}
+/* a division's type (a key of DIV_TYPES) from its battalions (idea 54): Forming with none; Infantry, Armoured or
+   Artillery when one branch has TYPE_AT of its weight; Mechanised when infantry and tanks together have it, with both
+   there; Mixed otherwise */
+function divType(slots, cat, cfg) {
+  const W = weights(slots, cat, cfg), all = W.reduce((t, x) => t + x.w, 0);
+  if (!(all > 0)) return 'forming';
+  const sh = b => W.filter(x => x.M.branch === b).reduce((t, x) => t + x.w, 0) / all;
+  const inf = sh('infantry'), tank = sh('tanks'), art = sh('artillery');
+  if (inf >= TYPE_AT - 1e-9) return 'infantry';
+  if (tank >= TYPE_AT - 1e-9) return 'armoured';
+  if (art >= TYPE_AT - 1e-9) return 'artillery';
+  if (inf > 0 && tank > 0 && inf + tank >= TYPE_AT - 1e-9) return 'mechanised';
+  return 'mixed';
+}
+/* the enemy branches a land division meets, and the grounds, as the card names them */
+const FOES = Object.freeze([['infantry', 0, 'against infantry'], ['tanks', 1, 'against armour'], ['artillery', 2, 'against artillery'], ['planes', 4, 'against aircraft']]);
+const GROUNDS = Object.freeze([[0, 'on open ground'], [1, 'in the hills'], [2, 'in the mountains'], [3, 'in forest']]);
+/* a division's strengths and weaknesses (idea 58), from its battalions: their models' counters against each branch and
+   their strength on each ground (cfg.counter, cfg.terrain: the battle formula's tables, functions/ca-battle.js cfgFrom),
+   weighed by each battalion's share; their experience; their models' roles; units MARKS_BEHIND marks or more behind
+   their model's latest (opt.marks: {model: its latest mark}); battalions below half their peak. Without the tables yet,
+   only what needs none. → {strong: [{k, t, v}], weak: [{k, t, v}]}: k a key, t the words, v how much (most first) */
+function divTraits(slots, cat, cfg = {}, opt = {}) {
+  const W = weights(slots, cat, cfg), all = W.reduce((t, x) => t + x.w, 0), strong = [], weak = [];
+  if (!(all > 0)) return { strong, weak };
+  const avg = f => W.reduce((t, x) => t + x.w * f(x), 0) / all;
+  const C = cfg && plain(cfg.counter) ? cfg.counter : null, G = cfg && plain(cfg.terrain) ? cfg.terrain : null;
+  const row = (tab, b, n) => (tab && Array.isArray(tab[b]) && tab[b].length === n && tab[b].every(fin) ? tab[b] : null);
+  if (C && W.every(x => row(C, x.M.branch, 5))) for (const [b, j, t] of FOES) {
+    const v = avg(x => row(C, x.M.branch, 5)[j]);
+    if (v >= TRAIT_AT - 1e-9) strong.push({ k: 'vs-' + b, t, v }); else if (v <= -TRAIT_AT + 1e-9) weak.push({ k: 'vs-' + b, t, v });
+  }
+  if (G && W.every(x => row(G, x.M.branch, 4))) for (const [j, t] of GROUNDS) {
+    const v = avg(x => row(G, x.M.branch, 4)[j]) - 1;
+    if (v >= TRAIT_AT - 1e-9) strong.push({ k: 'on-' + j, t, v }); else if (v <= -TRAIT_AT + 1e-9) weak.push({ k: 'on-' + j, t, v });
+  }
+  /* experience, by count: Veteran or better on average is a strength, all but untried a weakness */
+  const units = W.reduce((t, x) => t + x.n, 0), xp = W.reduce((t, x) => t + x.n * x.sl.x, 0) / units;
+  if (xp >= 2 - 1e-9) strong.push({ k: 'exp', t: `${EXP_BANDS[Math.min(EXP_BANDS.length - 1, Math.floor(xp + 1e-9))]} troops`, v: xp / 10 });
+  else if (xp < 0.5) weak.push({ k: 'exp', t: 'untried: no battle experience yet', v: -0.05 });
+  /* the models' roles, by weight: built to attack or to hold */
+  const role = r => W.filter(x => x.M.role === r).reduce((t, x) => t + x.w, 0) / all;
+  if (role('offensive') >= 0.6 - 1e-9) strong.push({ k: 'role', t: 'built to attack', v: 0.06 });
+  else if (role('defensive') >= 0.6 - 1e-9) strong.push({ k: 'role', t: 'built to hold ground', v: 0.06 });
+  /* marks behind, per model, all its battalions together */
+  const latest = opt && plain(opt.marks) ? opt.marks : {}, behind = new Map();
+  for (const x of W) {
+    const top = Number.isInteger(latest[x.sl.m]) ? latest[x.sl.m] : 0;
+    if (!top) continue;
+    const old = Object.entries(x.sl.u).filter(([mk]) => top - Number(mk) >= MARKS_BEHIND).reduce((t, [, c]) => t + c, 0);
+    const e = behind.get(x.sl.m) || { m: x.M, old: 0, n: 0 };
+    e.old += old; e.n += x.n; behind.set(x.sl.m, e);
+  }
+  for (const [m, e] of behind) if (e.old) weak.push({ k: 'marks-' + m, t: `${e.old} of ${e.n} ${e.m.name || m} ${e.old === 1 ? 'is' : 'are'} ${MARKS_BEHIND} marks or more behind`, v: -0.04 });
+  const low = W.filter(x => x.n * 2 < x.sl.pk).length;
+  if (low) weak.push({ k: 'low', t: `${low === 1 ? 'a battalion' : low + ' battalions'} below half strength`, v: -0.03 });
+  strong.sort((a, b) => b.v - a.v);
+  weak.sort((a, b) => a.v - b.v);
+  return { strong: strong.slice(0, 4), weak: weak.slice(0, 4) };
+}
+
+/* ── the requests, checked before anything is read ── */
+const posOk = p => plain(p) && ((idOk(p.d) && !has(p, 'b')) || (idOk(p.b) && !has(p, 'd')));
+const unitsReq = u => { if (!plain(u)) return null; const k = Object.keys(u); return k.length && k.length <= MARKS_MAX && k.every(x => markOk(x) && countOk(u[x])) ? unitsOf(u) : null; };
+/* op caDivNew {rv, b, take: [{i, u}]}, caDivMove {rv, from, to, u}, caDivDisband {rv, d} → the request, cleaned, or
+   refused (ca_div_bad) */
+function divInput(op, d) {
+  const rv = d && d.rv;
+  if (!Number.isInteger(rv) || rv < 0 || rv > 1e12) no('ca_div_bad');
+  if (op === 'caDivNew') {
+    const take = d.take;
+    if (!idOk(d.b) || !Array.isArray(take) || take.length > DIV_SLOTS_MAX) no('ca_div_bad');
+    const list = take.map(t => ({ i: t && t.i, u: unitsReq(t && t.u) }));
+    if (list.some(t => !Number.isInteger(t.i) || t.i < 0 || t.i >= RESERVE_MAX || !t.u)) no('ca_div_bad');
+    return { rv, b: d.b, take: list };
+  }
+  if (op === 'caDivMove') {
+    const { from, to } = d, u = unitsReq(d.u);
+    if (!posOk(from) || !Number.isInteger(from.i) || from.i < 0 || from.i >= 40 || !posOk(to) || !u) no('ca_div_bad');
+    if (has(to, 'i') && (!has(to, 'd') || !Number.isInteger(to.i) || to.i < 0 || to.i >= DIV_SLOTS_MAX)) no('ca_div_bad');
+    return { rv, from: has(from, 'd') ? { d: from.d, i: from.i } : { b: from.b, i: from.i }, to: has(to, 'd') ? { d: to.d, ...(has(to, 'i') ? { i: to.i } : {}) } : { b: to.b }, u };
+  }
+  if (op === 'caDivDisband') {
+    if (!idOk(d.d)) no('ca_div_bad');
+    return { rv, d: d.d };
+  }
+  return no('ca_div_bad');
+}
+/* the units of a battalion to send, newest marks first: n of them (all when n is more) → {mark: count} */
+function unitsTake(sl, n) {
+  const out = {};
+  let k = Math.max(0, Math.floor(fin(n) ? n : 0));
+  for (const mk of Object.keys(sl && plain(sl.u) ? sl.u : {}).sort((a, b) => b - a)) { if (!k) break; const c = Math.min(k, sl.u[mk]); if (c > 0) { out[mk] = c; k -= c; } }
+  return out;
+}
+/* the model catalogue (functions/ca-models.json) */
+const CAT = {"boltRifle":{"branch":"infantry","tier":1,"role":"balanced","name":"Bolt-action rifle"},"subMachineGun":{"branch":"infantry","tier":2,"role":"offensive","name":"Submachine gun"},"lightMachineGun":{"branch":"infantry","tier":2,"role":"defensive","name":"Light machine gun"},"assaultRifle":{"branch":"infantry","tier":3,"role":"offensive","name":"Assault rifle"},"semiAutoRifle":{"branch":"infantry","tier":3,"role":"balanced","name":"Semi-automatic rifle"},"gpMachineGun":{"branch":"infantry","tier":3,"role":"defensive","name":"General-purpose machine gun"},"landship":{"branch":"tanks","tier":1,"role":"balanced","name":"Landship"},"cavalryTank":{"branch":"tanks","tier":2,"role":"offensive","name":"Cavalry tank"},"infantryTank":{"branch":"tanks","tier":2,"role":"defensive","name":"Infantry tank"},"assaultGun":{"branch":"tanks","tier":3,"role":"offensive","name":"Assault gun"},"mediumTank":{"branch":"tanks","tier":3,"role":"balanced","name":"Medium tank"},"tankDestroyer":{"branch":"tanks","tier":3,"role":"defensive","name":"Tank destroyer"},"fieldGun":{"branch":"artillery","tier":1,"role":"balanced","name":"Field gun"},"lightHowitzer":{"branch":"artillery","tier":2,"role":"offensive","name":"Light howitzer"},"antiTankGun":{"branch":"artillery","tier":2,"role":"defensive","name":"Anti-tank gun"},"rocketArtillery":{"branch":"artillery","tier":3,"role":"offensive","name":"Rocket artillery"},"spHowitzer":{"branch":"artillery","tier":3,"role":"balanced","name":"Self-propelled howitzer"},"antiAircraftGun":{"branch":"artillery","tier":3,"role":"defensive","name":"Anti-aircraft gun"}};
+return Object.freeze({EXP_BANDS, EXP_RANKS, DIV_BRANCHES, UNIT_WORDS, DIV_TYPES, TYPE_AT, TRAIT_AT, MARKS_BEHIND, DIVS_MAX, DIV_WHY, divNo, slotCount, slotOf, ordinal, divName, layoutOf, layoutRecord, divsAt, capOf, joinExp, divForm, divMove, divDisband, divType, divTraits, divInput, unitsTake, CAT});
+};

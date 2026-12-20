@@ -656,6 +656,7 @@ HELP_EXT.push({k:'mentors',t:'Mentors',body:()=>`<p><b>Mentors</b> are players w
 {const c=HELP_CH.find(x=>x[0]==='reg');if(c&&!c[2].includes('mentors')){const i=c[2].indexOf('chat');c[2].splice(i<0?c[2].length:i+1,0,'mentors');}}
 for(const [k,v] of Object.entries({'Get help':'Obtenir de l’aide','Mentor Desk':'Bureau des mentors','Need a mentor?':'Besoin d’un mentor ?','Questions waiting':'Questions en attente','Take it':'Je m’en charge','On duty':'De service','Off duty':'Hors service','Mentors':'Mentors'}))if(!(k in FR_UI))FR_UI[k]=v;
 
+/*@lazy staff*/
 /* ── the admin portal: Support › Mentors (functions/admin.js mtApps, mtDecide, mtList, setMentor) ── */
 function mtaLoad(force){
   const A=MTR.adm;if(A.busy||!S.isOwner)return;if(!force&&A.apps&&mtrNow()-(A.at||0)<60e3)return;
@@ -700,3 +701,4 @@ function adminMentorRole(p){
 
 /* the browser tests' window into the desk (test/mentors-e2e.mjs: EDICTUM_PROBE.mtr) */
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.mtr={MTR,may:mtrMay,amb:mtrAmb,online:()=>mtrOnline(),qs:()=>mtrChatQs().map(q=>({id:q.m.id,rc:q.rc,x:q.m.x})),isMentor:isMentorId,duty:mtrOnDuty};}catch(e){}
+/*@lazy-end*/

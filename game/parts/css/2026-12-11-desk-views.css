@@ -1,3 +1,4 @@
+/*@lazy staff*/
 /* the bug desk, part 5: the reporter, an old build, similar tickets, the dashboard, the board and one queue */
 .dk-old{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0 0 8px;font-size:13.5px;color:var(--ink-2)}
 .dk-old code{font-size:12px}
@@ -64,3 +65,4 @@ button.dk-tile{cursor:pointer}button.dk-tile:hover{border-color:var(--rule-2);ba
 .dk-q-mail{background:var(--sea-2);color:var(--ink)}
 .dk-q-rep{background:var(--down-soft);color:var(--ink)}
 @media (forced-colors:active){.dk-ch-n{fill:CanvasText}.dk-ch-r{fill:GrayText}.dk-rank-bar i{background:CanvasText}}
+/*@lazy-end*/

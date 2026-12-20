@@ -1,3 +1,4 @@
+/*@lazy staff*/
 /* the Shop statistics page's new look (game/parts/js/2026-12-12-shop-stats-look.js): cards, the bar of sections, the
    money's split, the Club's health and members by month, grey shapes while counting, and empty states. Prefix shl-.
    The four parts of the money are the dataviz palette's first four categorical hues (validated on this page's sheet in
@@ -97,3 +98,4 @@
   .shl-empty{padding:14px}
 }
 @media (prefers-reduced-motion:reduce){.shl-sk-l,.shl-sk-cols i{animation:none}.shl-nav a{transition:none}}
+/*@lazy-end*/

@@ -13,7 +13,7 @@ database.
 
 | Document | Holds | Read by | Written by |
 |---|---|---|---|
-| `caForces/{uid}` | the army: its divisions and their slots (filled by 1b-05) | that nation alone | the server |
+| `caForces/{uid}` | the army record: `{div, rs, rv, …}`, its divisions with their battalion slots and each base's reserve ([docs/ca-divisions.md](ca-divisions.md), #800) | that nation alone | the server |
 | `caForces/{uid}/{kind}/{id}` | the rest of its forces, one collection per kind | that nation alone | the server |
 | `caPublic/{uid}` | the public summary: `{v, t, reg, bases, title?}` | anyone | the server |
 
@@ -25,8 +25,10 @@ database.
 - **Nobody else reads it.** That means no other nation, no moderator, and no admin's page. Admins' tools read forces on
   the server, which the rules don't govern.
 - **No client writes either document**, the nation itself and admins included.
-- **No arrays inside arrays.** Firestore can't store them, so a division slot (idea 108's model, count and experience)
-  is a map such as `{m, c, x}`, not `[model, count, experience]`.
+- **No arrays inside arrays.** Firestore can't store them, so a battalion slot (idea 473's model, experience, peak, units
+  by mark and wounded crew) is a map `{m, x, pk, u: {mark: count}, wc}`, not `[model, count, experience]`.
+- **The army record's other fields** (each base's morale, when its part comes) are kept by every division change: the
+  ops write `div`, `rs` and `rv` and leave the rest as they found it.
 
 ## One writer for what others see
 
