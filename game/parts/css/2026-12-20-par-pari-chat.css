@@ -39,3 +39,5 @@
 :root[data-theme="dark"] .rgc-amk.ppc-tabk{background:#c9a3f0;color:#1e0b2a}
 @media (max-width:420px){.ppc-vs{grid-template-columns:1fr;gap:4px}.ppc-side-b{flex-direction:row;text-align:left}.ppc-sc{justify-content:flex-start}}
 @media (prefers-reduced-motion:no-preference){.ppc-res.flash .ppc-sc{animation:ppc-pop .6s ease-out}@keyframes ppc-pop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:scale(1)}}}
+/* a side's card back (its Card Studio design), between its flag and its name */
+.ppc-mini{width:19px;border-radius:3px}

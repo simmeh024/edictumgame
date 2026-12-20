@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { PP, ppHand, ppCard, ppVal, ppTake, ppGroup } from '../functions/parpari-core.js';
+import { PP, ppHand, ppCard, ppVal, ppTake, ppGroup, PP_TONES, PP_SEAL_TONES, ppUnlocksAt } from '../functions/parpari-core.js';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const esc = v => { const s = String(v == null ? '' : v); return /[&<>"']/.test(s) ? s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) : s; };
@@ -217,6 +217,76 @@ test('refusals in the player’s words; a day’s matches all played', async () 
   assert.match(P.PRP.msg, /Pick two cards of this week/);
 });
 
+test('the Card Studio before Vellum: open to look at, every piece to try, kept only once its group is reached', async () => {
+  const P = page({ answers: { ppState: state() } });
+  P.m.view(); await tick();
+  let h = P.m.view();
+  assert.match(h, /data-prp="studio" aria-pressed="false">.*Card Studio <small>opens at Vellum<\/small>/s, 'the button for everyone, with where it opens');
+  assert.match(h, /class="prp-mini prp-fx-matte"><svg/, 'with the nation’s card back');
+  P.click('studio');
+  h = P.m.view();
+  assert.match(h, /<section class="prp-studio"/); assert.doesNotMatch(h, /class="prp-hand/, 'the studio in place of the hand');
+  assert.match(h, /opens when your nation reaches <b>Vellum<\/b>: 460 Seals to go/);
+  for (const k of ['Back', 'Colours', 'Emblem', 'Frame', 'Seal', 'Finish']) assert.match(h, new RegExp(`<legend>${k}</legend>`));
+  assert.equal((h.match(/class="prp-opt on"/g) || []).length, 6, 'the classic piece of each kind chosen');
+  assert.ok((h.match(/class="prp-opt lock"/g) || []).length >= 40, 'the rest marked with the group that unlocks them');
+  assert.match(h, /data-v="lattice"[^>]*title="Lattice · Vellum"/);
+  /* trying a piece shows it; an unknown one is ignored */
+  P.click('cd', { k: 'b', v: 'sunburst' }); P.click('cd', { k: 'x', v: 'foil' }); P.click('cd', { k: 'b', v: 'nope' }); P.click('cd', { k: 'zz', v: 'lattice' }); P.click('cd', { k: '__proto__', v: 'x' });
+  assert.deepEqual({ ...P.PRP.cdd }, { b: 'sunburst', x: 'foil' });
+  h = P.m.view();
+  assert.match(h, /class="prp-st-back prp-fx-foil"/); assert.match(h, /Reach Gold to keep this design/);
+  P.click('cd-save'); await tick();
+  assert.ok(!P.calls.some(c => c.op === 'ppDesign'), 'nothing sent: it would be refused');
+  assert.match(P.PRP.msg, /Reach Gold to keep this design/);
+  P.click('cd-reset');
+  assert.match(P.m.view(), /This is your design/);
+  P.click('studio');
+  assert.match(P.m.view(), /class="prp-hand/, 'back to the hand');
+});
+
+test('the Card Studio from Vellum: a design saved with the server, worn by the hand, the match and its seals', async () => {
+  const me = { ...state().me, s: 1020, g: 3, gn: 'Bronze II', top: 3, cd: { b: 'classic', t: 'aubergine', e: 'pp', f: 'plain', s: 'red', x: 'matte' } };
+  const hand = ppHand(0), match = aWins(hand);
+  match.A.cd = { b: 'meander', t: 'bronze', s: 'black' }; match.B.cd = { b: 'imperial', t: 'imperial', s: 'porphyry', x: 'holo' };
+  const P = page({ answers: { ppState: state({ me }), ppDesign: d => ({ ok: true, cd: { ...me.cd, ...d.cd }, top: 3 }),
+    ppPlay: () => ({ match, me: { ...me, s: 1210, top: 4 } }) } });
+  P.m.view(); await tick();
+  P.click('studio');
+  let h = P.m.view();
+  assert.doesNotMatch(h, /opens when your nation reaches/); assert.match(h, /to every nation you meet/);
+  assert.match(h, /✓ yours<\/b><\/li>\s*<li class="">/, 'Vellum and Bronze won, Marble not yet');
+  P.click('cd', { k: 'b', v: 'meander' }); P.click('cd', { k: 't', v: 'bronze' }); P.click('cd', { k: 'f', v: 'rope' }); P.click('cd', { k: 's', v: 'black' });
+  assert.match(P.m.view(), /Not saved yet/);
+  P.click('cd-save'); await tick();
+  assert.deepEqual(P.calls.find(c => c.op === 'ppDesign').cd, { b: 'meander', t: 'bronze', f: 'rope', s: 'black' }, 'only what differs from the classic look');
+  assert.match(P.toasts.at(-1), /Your cards are saved/);
+  assert.equal(P.PRP.cdd, null); assert.equal(P.PRP.st.me.cd.b, 'meander');
+  /* the hand wears it: the frame on every face, the back in its colours */
+  P.click('studio');
+  h = P.m.view();
+  assert.equal((h.match(/class="prp-card prp-k-\w+ prp-fr-rope prp-fx-matte/g) || []).length, 5);
+  assert.ok(h.includes(PP_TONES.bronze[0]), 'the back in bronze');
+  /* a match: each side's back beside its name, its own seal on the cards it took; reaching Marble tells of new pieces */
+  P.click('pick', { i: '1' }); P.click('pick', { i: '3' }); P.click('play'); await tick();
+  h = P.m.view();
+  assert.equal((h.match(/class="prp-side[^"]*">\s*<span class="prp-mini/g) || []).length, 2, 'both sides show their card back');
+  assert.match(h, /class="prp-mini prp-fx-holo"/, 'theirs with its holographic finish');
+  assert.equal((h.match(new RegExp(PP_SEAL_TONES.black[0], 'g')) || []).length, 3 + 1, 'black wax on its three cards and the winner');
+  assert.equal((h.match(new RegExp(PP_SEAL_TONES.porphyry[0], 'g')) || []).length, 2, 'porphyry wax on the other’s two');
+  assert.match(h, new RegExp(`New in the Card Studio: <b>${ppUnlocksAt(4).length} pieces</b> for reaching Marble`));
+  P.click('studio');
+  assert.equal(P.PRP.match, null); assert.ok(P.PRP.studio, 'the notice opens the studio');
+});
+
+test('the Card Studio’s refusals in the player’s words', () => {
+  const no = (code, x = {}) => Object.assign(new Error('refused'), { code: 'failed-precondition', details: { code, ...x } });
+  const P = page({ answers: { ppState: state() } });
+  assert.equal(P.m.errText(no('pp_locked', { need: 5 })), 'That piece is unlocked by reaching Gold.');
+  assert.equal(P.m.errText(no('pp_locked', { need: 'x' })), 'That piece is not unlocked yet.');
+  assert.equal(P.m.errText(no('pp_design')), 'That is not a piece of the Card Studio.');
+});
+
 test('the defence hand is kept with the server, and said back', async () => {
   const P = page({ answers: { ppState: state(), ppDefend: d => ({ ok: true, def: { p: d.p, auto: false } }) } });
   P.m.view(); await tick();
@@ -237,9 +307,10 @@ test('in French, the page’s words and the cards’ titles go into the dictiona
   assert.equal(UI_D['Richest Citizens'], 'Les citoyens les plus riches');
   assert.equal(UI_D['Cleanest Governments'], 'Les gouvernements les plus intègres');
   assert.equal(UI_D.Porphyry, 'Porphyre');
+  assert.equal(UI_D['Card Studio'], 'Atelier des cartes');
   const E = page({ lang: 'es', answers: { ppState: state() } });
   E.m.view();
-  assert.equal(E.UI_D['Sudden death'], 'Muerte súbita');
+  assert.equal(E.UI_D['Sudden death'], 'Muerte súbita'); assert.equal(E.UI_D['Card Studio'], 'Taller de cartas');
   const N = page({ answers: { ppState: state() } });
   N.m.view();
   assert.deepEqual(Object.keys(N.UI_D), [], 'nothing added in English');

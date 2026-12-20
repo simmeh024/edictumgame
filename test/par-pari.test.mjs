@@ -219,6 +219,76 @@ test('the chat line id and words', async () => {
   assert.equal(ppLineText(A, B, 2, 2, ''), 'Valoria (Mistral Sea) drew with Svoboda (Frostmarch) 2–2 in Par Pari.');
 });
 
+test('the Card Studio: six kinds of piece, a classic one of each for everyone, more and better ones at each group from Vellum', () => {
+  const { PP_STUDIO, PP_STUDIO_KINDS, PP_STUDIO_AT, PP_CD0, PP_GROUPS, PP_TONES, PP_SEAL_TONES, ppUnlocksAt, ppUnlocked } = P;
+  assert.equal(PP_GROUPS[PP_STUDIO_AT], 'vellum', 'the studio opens at Vellum');
+  assert.deepEqual(PP_STUDIO_KINDS.map(k => k[0]), ['b', 't', 'e', 'f', 's', 'x']);
+  for (const [k] of PP_STUDIO_KINDS) {
+    const list = PP_STUDIO[k], ids = list.map(p => p.id);
+    assert.equal(new Set(ids).size, ids.length, k + ': each piece once');
+    assert.ok(ids.every(id => /^[a-z0-9]{2,12}$/.test(id)), k + ': plain ids');
+    assert.equal(list[0].g, 0, k + ': the first is everyone’s'); assert.equal(list[0].id, PP_CD0[k], k + ': and the classic look');
+    assert.ok(list.filter(p => p.g === 0).length === 1, k + ': the rest are won');
+    assert.ok(list.every(p => p.g === 0 || (p.g >= PP_STUDIO_AT && p.g <= 6)), k + ': unlocked at Vellum or above');
+    assert.ok(list.every(p => typeof p.n === 'string' && p.n.length > 1 && p.n.length <= 20), k + ': named');
+  }
+  for (const t of PP_STUDIO.t) assert.ok(PP_TONES[t.id] && PP_TONES[t.id].every(c => /^#[0-9a-f]{6}$/i.test(c)), 'colours of ' + t.id);
+  for (const t of PP_STUDIO.s) assert.ok(PP_SEAL_TONES[t.id] && PP_SEAL_TONES[t.id].every(c => /^#[0-9a-f]{6}$/i.test(c)), 'wax of ' + t.id);
+  /* each group from Vellum unlocks pieces; the finishes get better: gloss at Marble, foil at Gold, holographic at Porphyry */
+  const per = [2, 3, 4, 5, 6].map(g => ppUnlocksAt(g).length);
+  assert.ok(per.every(n => n >= 7), 'every group brings at least seven pieces: ' + per);
+  assert.equal(ppUnlocksAt(0).length, 0, 'the classic pieces are no unlock'); assert.equal(ppUnlocksAt(1).length, 0, 'Parchment brings none: the studio is not open yet');
+  assert.deepEqual(['gloss', 'foil', 'holo'].map(x => PP_STUDIO.x.find(p => p.id === x).g), [4, 5, 6]);
+  for (let g = 1; g <= 6; g++) assert.ok(ppUnlocked(g) >= ppUnlocked(g - 1), 'more at each group');
+  assert.equal(ppUnlocked(6), Object.values(PP_STUDIO).reduce((n, l) => n + l.length - 1, 0), 'Porphyry has them all');
+});
+
+test('a design: only pieces of the studio, only those the nation has unlocked, the classic look for anything else', () => {
+  const { ppCd, ppCdClean, ppCdCheck, PP_CD0 } = P;
+  assert.deepEqual(ppCd(null, 0), PP_CD0);
+  assert.equal(ppCdClean(PP_CD0), null, 'the classic look is no design at all');
+  assert.deepEqual(ppCdClean({ b: 'lattice', t: 'aubergine', zz: 'x', e: 'nope', f: 5 }), { b: 'lattice' }, 'unknown kinds and pieces dropped');
+  assert.equal(ppCdClean('lattice'), null); assert.equal(ppCdClean([['b', 'lattice']]), null);
+  /* a locked piece shows as the classic one, so a design read later never shows more than was won */
+  assert.equal(ppCd({ b: 'imperial', t: 'navy' }, 2).b, 'classic'); assert.equal(ppCd({ b: 'imperial', t: 'navy' }, 2).t, 'navy');
+  assert.equal(ppCd({ b: 'imperial' }, 6).b, 'imperial');
+  assert.deepEqual(ppCdCheck({ b: 'lattice' }, 2), { code: '' });
+  assert.deepEqual(ppCdCheck({ b: 'lattice' }, 1), { code: 'pp_locked', need: 2 });
+  assert.deepEqual(ppCdCheck({ b: 'lattice', x: 'holo' }, 4), { code: 'pp_locked', need: 6 }, 'the highest group it needs');
+  assert.equal(ppCdCheck({ b: 'nothing' }, 6).code, 'pp_design');
+  assert.equal(ppCdCheck({ q: 'lattice' }, 6).code, 'pp_design');
+  assert.equal(ppCdCheck('x', 6).code, 'pp_design');
+  assert.deepEqual(ppCdCheck({}, 0), { code: '' }, 'back to the classic look: always allowed');
+});
+
+test('the highest group reached is kept: a promotion raises it, a new season never lowers it', () => {
+  const { ppRecord, ppRoll, ppSettle } = P;
+  assert.equal(ppRecord({}).top, 0); assert.equal(ppRecord({ s: 950 }).top, 3, 'at least the group of its Seals'); assert.equal(ppRecord({ s: 10, top: 5 }).top, 5);
+  assert.equal(ppRecord({ top: 99 }).top, 6); assert.equal(ppRecord({ top: -3 }).top, 0);
+  const x = ppSettle({ s: 590, top: 1 }, { role: 'a', res: 'w', opp: 600, now: T0 });
+  assert.ok(x.up); assert.equal(x.L.top, 2, 'promoted to Vellum: the studio opens');
+  const y = ppSettle({ s: 610, top: 2 }, { role: 'a', res: 'l', opp: 600, now: T0 });
+  assert.equal(y.L.top, 2, 'a loss never lowers it');
+  const r = ppRoll({ s: 1550, ss: 0, cd: { b: 'sunburst', x: 'foil' } }, 1);
+  assert.equal(r.s, 600, 'Gold starts Season I in Vellum'); assert.equal(r.top, 5, 'but keeps what Gold unlocked');
+  assert.deepEqual(r.cd, { b: 'sunburst', x: 'foil' }, 'and its design');
+  assert.equal(P.ppCd(r.cd, r.top).x, 'foil');
+});
+
+test('the card back and the seal are drawn from the design alone: no name gets into them but two letters', () => {
+  const { ppBackSvg, ppSealSvg, ppInitials, PP_STUDIO } = P;
+  assert.equal(ppInitials('Republic of Valoria'), 'RV'); assert.equal(ppInitials('Aland'), 'A'); assert.equal(ppInitials(''), 'PP');
+  assert.equal(ppInitials('<script>alert(1)</script>'), 'S'); assert.equal(ppInitials('"><img src=x>'), 'IS'); assert.equal(ppInitials('république d’Élan'), 'RD', 'the first letter of each word');
+  for (const b of PP_STUDIO.b) for (const t of PP_STUDIO.t) for (const e of PP_STUDIO.e) {
+    const svg = ppBackSvg({ b: b.id, t: t.id, e: e.id }, '<b>"&\'');
+    assert.ok(svg.startsWith('<svg ') && svg.endsWith('</svg>'), b.id);
+    assert.ok(!/NaN|undefined|<script|on\w+=|&(?!amp;|lt;|gt;|quot;)/.test(svg), `${b.id}/${t.id}/${e.id}`);
+    assert.ok(!/<b>|"&'/.test(svg), 'the name never drawn as it is');
+  }
+  for (const s of PP_STUDIO.s) { const svg = ppSealSvg(s.id, 30); assert.match(svg, /^<svg [^>]*width="30"/); assert.ok(!/NaN|undefined/.test(svg), s.id); }
+  assert.equal(ppBackSvg({ b: 'nope', t: 'nope' }, 'x'), ppBackSvg(null, 'x'), 'unknown pieces: the classic back');
+});
+
 test('the server takes the ops, paces them and forgets a closed account', () => {
   const civic = readFileSync(new URL('../functions/civic.js', import.meta.url), 'utf8');
   assert.match(civic, /!isParPariOp\(op\)/);
@@ -231,5 +301,9 @@ test('the server takes the ops, paces them and forgets a closed account', () => 
   const idx = JSON.parse(readFileSync(new URL('../firestore.indexes.json', import.meta.url), 'utf8')).indexes;
   assert.ok(idx.some(i => i.collectionGroup === 'ppLadder' && i.fields.map(f => f.fieldPath).join() === 'g,k'));
   assert.ok(idx.some(i => i.collectionGroup === 'ppLadder' && i.fields.map(f => f.fieldPath).join() === 'ss,k'), 'a season’s first two weeks');
-  assert.ok(idx.some(i => i.collectionGroup === 'ppMatch' && i.fields.map(f => f.fieldPath).join() === 'pl,t'));
+  assert.ok(idx.some(i => i.collectionGroup === 'ppMatch' && i.fields.map(f => f.fieldPath).join() === 'pl,t'));  /* the Card Studio: an op of its own, paced as the others, and the design on both sides of a match and its chat line */
+  const pp = readFileSync(new URL('../functions/parpari.js', import.meta.url), 'utf8');
+  assert.match(pp, /const OPS = \{[^}]*\bppDesign\b/);
+  assert.match(pp, /ppCdCheck\(d\.cd, R\.top\)/, 'checked against the highest group reached');
+  assert.match(pp, /A: \{[^\n]*\.\.\.\(A\.cd \? \{ cd: A\.cd \} : \{\}\)/); assert.match(pp, /B: \{[^\n]*\.\.\.\(Bside\.cd \? \{ cd: Bside\.cd \} : \{\}\)/);
 });

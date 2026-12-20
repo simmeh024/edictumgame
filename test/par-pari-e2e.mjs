@@ -1,7 +1,7 @@
 // Par Pari in the browser, against the emulators: the page under Abroad and at #parpari, the days before it opens (the
 // first hand face down), then the week's hand of five cards with each nation's own number and its place in its
 // region, a defence hand kept, two cards picked and played, the match drawn to its end, and the match in both
-// nations' lists. Par Pari's clock is moved by ppTest/clock (emulators only; functions/parpari.js, ppClockNow).
+// nations' lists, and the Card Studio: looked at from Paper, a design saved from Vellum and worn by the hand. Par Pari's clock is moved by ppTest/clock (emulators only; functions/parpari.js, ppClockNow).
 //   npm run test:parpari-e2e        PP_SHOTS=<folder> keeps a picture of the hand and of the match
 import { player, open, ready, found, register, until, check, finish, text, nav, clearEmulators, sleep, FS_HOST, PROJECT } from './lib.mjs';
 import { PP, ppSeason } from '../functions/parpari-core.js';
@@ -86,5 +86,26 @@ if (m.B && m.B.u === uids[1]) {
   await B.click('.prp-ms li:first-child [data-prp="see"]');
   check('Bland sees the match from its own side', await until(async () => /Bland/.test(await text(B, '#prp-match .prp-side.me')), 15000), await text(B, '#prp-match .prp-vs'));
 } else console.log(`  (Aland met ${m.B && m.B.nm}, a computer nation: Bland's list is not checked)`);
+
+/* the Card Studio: open to look at from Paper, kept from Vellum */
+await fresh(A);
+await A.click('[data-prp="studio"]');
+check('the Card Studio opens for a look, and says it is kept from Vellum', await until(async () => /opens when your nation reaches Vellum/.test(await text(A, '.prp-studio')), 10000), await text(A, '.prp-studio'));
+check('six kinds of piece, the classic ones chosen', (await A.$$('.prp-studio fieldset')).length === 6 && (await A.$$('.prp-opt.on')).length === 6 && (await A.$$('.prp-opt.lock')).length > 40);
+/* Aland once reached Vellum */
+await fetch(doc('ppLadder/' + uids[0]) + '?updateMask.fieldPaths=top', { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { top: { integerValue: '2' } } }) });
+await fresh(A);
+await A.click('[data-prp="studio"]');
+await until(async () => !!(await A.$('.prp-studio')), 10000);
+check('from Vellum, nothing locked at Vellum', !(await A.$('.prp-opt.lock[data-v="lattice"]')) && !!(await A.$('.prp-opt.lock[data-v="meander"]')));
+await A.click('[data-prp="cd"][data-k="b"][data-v="lattice"]'); await A.click('[data-prp="cd"][data-k="t"][data-v="navy"]'); await A.click('[data-prp="cd"][data-k="f"][data-v="corners"]');
+check('a design being tried says it is not saved', /Not saved yet/.test(await text(A, '.prp-st-acts')), await text(A, '.prp-st-acts'));
+await A.click('[data-prp="cd-save"]');
+check('saved with the server', await until(async () => (((await prp(A)).st || {}).me || {}).cd?.b === 'lattice' && /This is your design/.test(await text(A, '.prp-st-acts')), 10000), (await prp(A)).msg);
+await shot(A, 'studio');
+await A.click('.prp-st-head [data-prp="studio"]');
+check('the hand wears it', await until(async () => (await A.$$('.prp-hand .prp-card.prp-fr-corners')).length === PP.HAND, 10000));
+await fresh(A);
+check('and keeps it after a reload', (((await prp(A)).st || {}).me || {}).cd?.f === 'corners');
 await sleep(200);
 await finish();

@@ -142,6 +142,38 @@ Every ranked match is a line there, written by the server (`sys 'pp'`): both nat
 groups, the score, the cards in play with their winners, and the Seals. A promotion gets a laurel. People answer and
 react to results like any line. A game from before Par Pari draws the line's words.
 
+## The Card Studio
+
+Every nation designs its own cards from pieces its groups unlock. The studio is on the Par Pari page for everyone
+(the **Card Studio** button beside the standing), so a player can try any piece and see where it is won. A design is
+kept only from **Vellum** (`PP_STUDIO_AT`), and only with pieces the nation has unlocked.
+
+A design has six kinds of piece (`PP_STUDIO`, `PP_STUDIO_KINDS`): the **back** (the pattern), its **colours**, the
+**emblem** in the middle of the back, the **frame** inside the edge of each face, the **seal** stamped on the cards the
+nation wins, and the **finish** (a sheen over back and face). The first piece of each kind is the classic one, everyone's
+(`PP_CD0`: the aubergine classic back with PP, plain frame, red wax, matte).
+
+Pieces are unlocked by `top`, the **highest group the nation has ever reached**. A promotion raises it; losses and the
+placement at a new season never lower it, so a Gold nation placed in Vellum keeps what Gold unlocked.
+
+| Group | Pieces | In all | What |
+| --- | --- | --- | --- |
+| Vellum | 16 | 16 | opens the studio. Backs Lattice, Stripes, Chequer, Dots; colours Navy, Forest, Crimson, Slate, Teal; emblems Your initials, Star, Moon; frames Double rule, Corners; Blue and Green wax |
+| Bronze | 9 | 25 | backs Meander, Scales; colours Bronze, Copper; emblems Tower, Shield; frame Rope; Black wax, Bronze |
+| Marble | 9 | 34 | backs Marble veins, Laurel; colours Marble, Onyx; emblems Column, Scales; frame Columns; Silver; finish **Gloss** |
+| Gold | 9 | 43 | backs Sunburst, Mosaic; colours Gold, Ivory and gold; emblems Crown, Wreath; frame Filigree; Gold seal; finish **Gold foil** (moving) |
+| Porphyry | 7 | 50 | back Imperial stone; colours Porphyry, Imperial; emblem Sol; frame Imperial; Porphyry seal; finish **Holographic** (moving) |
+
+Where it shows: on the nation's own hand (the back as the cards are dealt, the frame and finish on the faces), on the
+page before Par Pari opens, beside each nation's name in a match (a small back) with its seal on the cards it took, and
+on each side of the result line in the Par Pari chat. The edge colours of the cards (gold, red, purple) never change:
+they say what winning a card means. Moving finishes stand still when the player asks for less motion.
+
+The back is an SVG drawn by `ppBackSvg(cd, name)` from the pieces' own numbers and colours; the only thing of the
+player's in it is the initials (`ppInitials`: the first letter or number of the name's first and last words). The seal
+is `ppSealSvg(id, size)`. Both are in the rules, so the page, the chat and the server draw and check the same thing.
+After a match that raises `top` to Vellum or above, the result says how many pieces are new, with a way to the studio.
+
 ## Where things live
 
 - `functions/parpari-core.js`: the rules, no Firebase: the deck, the week's hand, a match, Seals and groups.
@@ -158,20 +190,22 @@ react to results like any line. A game from before Par Pari draws the line's wor
 | `ppDefend {p: [i, j]}` | sets this week's defence hand |
 | `ppPlay {p: [i, j]}` | finds an opponent, plays the match, writes everything, returns the match |
 | `ppSeen` | marks the matches as seen |
+| `ppDesign {cd}` | keeps the nation's Card Studio design |
 
 ### Firestore
 
 | Path | Who reads | What |
 | --- | --- | --- |
-| `ppLadder/{uid}` | signed-in players | `{u, nm, rg, s, g, w, l, d, st, sh, hi, ss, ls, at, k, al, gu?, fk?, dd, dn, df, sn}` |
+| `ppLadder/{uid}` | signed-in players | `{u, nm, rg, s, g, w, l, d, st, sh, hi, ss, ls, top, cd?, at, k, al, gu?, fk?, dd, dn, df, sn}` |
 | `ppHand/{uid}` | server | the defence hand `{w, p: [i, j], t}` |
 | `ppMatch/{id}` | signed-in players | `{w, t, pl: [a, b], A: side, B: side, c: [card], sa, sb, win, npc?}` |
 | `rchat/pp/chat/{id}` | every saved nation | chat lines; results are `{a 'parpari', nm 'Par Pari', sys 'pp', m, ...}` |
 
-A side is `{u, nm, rg, fk?, s: Seals before, d: Seals change, g: group after}`. A card is `{c: card id, by: 'a' | 'b' |
+A side is `{u, nm, rg, fk?, s: Seals before, d: Seals change, g: group after, cd?: its design}`. A card is `{c: card id, by: 'a' | 'b' |
 'ab' | 'lot' | 'sd', va, vb, w: 'a' | 'b' | ''}`. `ppLadder` fields: `s` Seals, `g` group index (for matching), `w l d`
 wins, losses, draws, `st` the current run of wins, `sh` shield matches left, `hi` highest Seals this season, `ss` the
-season the record is in, `ls` how the last season played ended, `at` the last match, `k` a random number for matching, `al` the alliance, `gu` 1 for a guest, `fk` the flag's key
+season the record is in, `ls` how the last season played ended, `top` the highest group ever reached, `cd` the Card
+Studio design (only the pieces that differ from the classic look; none for the classic look), `at` the last match, `k` a random number for matching, `al` the alliance, `gu` 1 for a guest, `fk` the flag's key
 (chatFlags), `dd` the UTC day the counts are for, `dn` ranked matches played that day, `df` defences that day, `sn` when
 the matches were last seen.
 
@@ -186,23 +220,25 @@ The server writes one line in `rchat/pp/chat/{id}` for every ranked match, in th
 ```
 
 `A` is the nation that pressed Play, `B` the one it met. A side here is `{u, nm, rg, fk?, g: group index after,
-gn: group name after ('Paper II'), d: Seals change, up?: 1 promoted, npc?: 1}`. The words (`x`), for a game that draws
+gn: group name after ('Paper II'), d: Seals change, up?: 1 promoted, npc?: 1, cd?: its design}`. The words (`x`), for a game that draws
 the line as plain text: "Valoria (Mistral Sea) beat Svoboda (Frostmarch) 3–2 in Par Pari." or "… drew with …".
 
 ### What the ops answer
 
 - `ppState` → `{now, w, open, start, s1, season, ends, next, hand: [card ids], me, def: {p: [i, j], auto}, matches,
   unseen, reg, readyAt}`. `season` is 0 in the preseason; `ends` is when this season (or the preseason) ends; `next`
-  when the week's hand changes. `me` is `{s, g, gn, w, l, d, st, sh, hi, tickets, toNext, pl, ls?}`, already carried into
-  this season: `pl` the group index it would start the next season in, `ls` how the last season it played ended. `matches` are the last 20, newest first, each
+  when the week's hand changes. `me` is `{s, g, gn, w, l, d, st, sh, hi, tickets, toNext, pl, ls?, top, cd}`, already carried into
+  this season (`cd` the whole design, every kind, as `ppCd` gives it): `pl` the group index it would start the next season in, `ls` how the last season it played ended. `matches` are the last 20, newest first, each
   `{id, t, role: 'a' | 'b', them: {nm, rg, fk?, npc?}, res: 'w' | 'l' | 'd', sc: [mine, theirs], d: my Seals change,
   up?: 1, seen: true | false}`. `open` is false before `PP.START`; `hand` is then the first week's.
 - `ppDefend {p}` → `{ok: true, def: {p, auto: false}}`.
 - `ppPlay {p}` → `{match, me}`: `match` is the stored match (the player is always `A`) with its id; `me` as in `ppState`.
 - `ppSeen` → `{ok: true}`.
+- `ppDesign {cd}` → `{ok: true, cd, top}`: `cd` the whole design as kept. An empty `cd` is the classic look.
 
 Refusals (`failed-precondition`, `details.code`): `pp_closed` before Par Pari opens, `nation_too_young` (with
-`readyAt`), `pp_tickets` when the day's ten matches are played, `pp_picks` for picks that are not two cards of the hand.
+`readyAt`), `pp_tickets` when the day's ten matches are played, `pp_picks` for picks that are not two cards of the hand, `pp_design` for a design with a kind or a piece the studio
+has not, `pp_locked` (with `need`, the group index that unlocks it) for a piece not unlocked yet.
 
 ## Part 2 and part 3
 

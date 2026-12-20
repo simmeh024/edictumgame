@@ -183,12 +183,14 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export const ppGain = (me, opp) => clamp(PP.WIN + Math.round((opp - me) / PP.STEP), PP.WIN_MIN, PP.WIN_MAX);
 export const ppLoss = (me, opp) => clamp(PP.LOSS + Math.round((me - opp) / PP.STEP), PP.LOSS_MIN, PP.LOSS_MAX);
 
-/* a ladder record as the rules read it, every field there (a missing record is a new nation in Paper) */
+/* a ladder record as the rules read it, every field there (a missing record is a new nation in Paper). top is the
+   highest group it has ever reached (the Card Studio's unlocks; no season takes it back), cd its studio design */
 export function ppRecord(L) {
   const o = L && typeof L === 'object' ? L : {}, n = v => Number.isFinite(+v) && +v >= 0 ? Math.floor(+v) : 0;
   const ls = o.ls && typeof o.ls === 'object' ? { k: n(o.ls.k), g: Math.min(PP_TOP, n(o.ls.g)), s: n(o.ls.s), w: n(o.ls.w), l: n(o.ls.l), d: n(o.ls.d) } : null;
-  return { s: n(o.s), w: n(o.w), l: n(o.l), d: n(o.d), st: n(o.st), sh: n(o.sh), hi: n(o.hi), ss: n(o.ss), at: n(o.at),
-    dd: n(o.dd), dn: n(o.dn), df: n(o.df), mt: Array.isArray(o.mt) ? o.mt.filter(x => typeof x === 'string').slice(0, 40) : [], ls };
+  const s = n(o.s), top = Math.min(PP_TOP, Math.max(n(o.top), ppGroup(s).g));
+  return { s, w: n(o.w), l: n(o.l), d: n(o.d), st: n(o.st), sh: n(o.sh), hi: n(o.hi), ss: n(o.ss), at: n(o.at),
+    dd: n(o.dd), dn: n(o.dn), df: n(o.df), mt: Array.isArray(o.mt) ? o.mt.filter(x => typeof x === 'string').slice(0, 40) : [], ls, top, cd: ppCdClean(o.cd) };
 }
 /* A record carried into season k (ss is the season it was last in). Each season turned places the nation again
    (ppPlace), so one that sat a season out slides on down; the season's counts start again, and ls keeps how the last
@@ -226,7 +228,7 @@ export function ppSettle(L0, ev) {
   if (ev.guest) s2 = Math.min(s2, Math.max(PP.GUEST_CAP, s));
   const G2 = ppGroup(s2), up = G2.g > G.g, down = G2.g < G.g;
   const sh = up ? PP.SHIELD : ev.role === 'a' && R.sh > 0 ? R.sh - 1 : R.sh;
-  const out = { ...R, s: s2, st, sh, hi: Math.max(R.hi, s2), at: ev.role === 'a' ? now : R.at,
+  const out = { ...R, s: s2, st, sh, hi: Math.max(R.hi, s2), top: Math.max(R.top, G2.g), at: ev.role === 'a' ? now : R.at,
     w: R.w + (ev.res === 'w' ? 1 : 0), l: R.l + (ev.res === 'l' ? 1 : 0), d: R.d + (ev.res === 'd' ? 1 : 0),
     dn: R.dn + (ev.role === 'a' ? 1 : 0), df: R.df + (ev.role === 'b' ? 1 : 0),
     mt: ev.foe && !R.mt.includes(ev.foe) ? [...R.mt, ev.foe].slice(-40) : R.mt };
@@ -246,3 +248,144 @@ export function ppCanMeet(me, them, now) {
 
 /* the Par Pari chat's line for a match: 'pp' and the start of the match's id, 20 characters as every chat line id */
 export const ppLineId = id => ('pp' + String(id).replace(/[^A-Za-z0-9]/g, '')).slice(0, 20).padEnd(20, '0');
+
+/* ───────── The Card Studio (docs/par-pari.md › The Card Studio) ─────────
+   How a nation's cards look: the back (pattern, colours, emblem), the face's frame, the wax seal it stamps on a card
+   it wins, and a finish. Each piece is unlocked for good by a group (g): the highest group the nation has ever reached
+   (top, the preseason included) keeps it through every season's reset. The studio opens at Vellum; every group above
+   it adds more pieces, and better ones (gloss at Marble, a moving foil at Gold, holographic at Porphyry). The first
+   piece of each kind is the classic one every nation has. */
+export const PP_STUDIO_AT = 2;
+export const PP_STUDIO_KINDS = Object.freeze([['b', 'Back'], ['t', 'Colours'], ['e', 'Emblem'], ['f', 'Frame'], ['s', 'Seal'], ['x', 'Finish']]);
+const piece = (id, g, n) => Object.freeze({ id, g, n });
+export const PP_STUDIO = Object.freeze({
+  b: Object.freeze([piece('classic', 0, 'Classic'), piece('lattice', 2, 'Lattice'), piece('stripes', 2, 'Stripes'), piece('checker', 2, 'Chequer'), piece('dots', 2, 'Dots'),
+    piece('meander', 3, 'Meander'), piece('scales', 3, 'Scales'), piece('marble', 4, 'Marble veins'), piece('laurel', 4, 'Laurel'),
+    piece('sunburst', 5, 'Sunburst'), piece('mosaic', 5, 'Mosaic'), piece('imperial', 6, 'Imperial stone')]),
+  t: Object.freeze([piece('aubergine', 0, 'Aubergine'), piece('navy', 2, 'Navy'), piece('forest', 2, 'Forest'), piece('crimson', 2, 'Crimson'), piece('slate', 2, 'Slate'), piece('teal', 2, 'Teal'),
+    piece('bronze', 3, 'Bronze'), piece('copper', 3, 'Copper'), piece('marble', 4, 'Marble'), piece('onyx', 4, 'Onyx'),
+    piece('gold', 5, 'Gold'), piece('ivory', 5, 'Ivory and gold'), piece('porphyry', 6, 'Porphyry'), piece('imperial', 6, 'Imperial')]),
+  e: Object.freeze([piece('pp', 0, 'PP'), piece('initials', 2, 'Your initials'), piece('star', 2, 'Star'), piece('moon', 2, 'Moon'),
+    piece('tower', 3, 'Tower'), piece('shield', 3, 'Shield'), piece('column', 4, 'Column'), piece('scales', 4, 'Scales'),
+    piece('crown', 5, 'Crown'), piece('wreath', 5, 'Wreath'), piece('sol', 6, 'Sol')]),
+  f: Object.freeze([piece('plain', 0, 'Plain'), piece('double', 2, 'Double rule'), piece('corners', 2, 'Corners'), piece('rope', 3, 'Rope'),
+    piece('columns', 4, 'Columns'), piece('filigree', 5, 'Filigree'), piece('imperial', 6, 'Imperial')]),
+  s: Object.freeze([piece('red', 0, 'Red wax'), piece('blue', 2, 'Blue wax'), piece('green', 2, 'Green wax'), piece('black', 3, 'Black wax'), piece('bronze', 3, 'Bronze'),
+    piece('silver', 4, 'Silver'), piece('gold', 5, 'Gold'), piece('porphyry', 6, 'Porphyry')]),
+  x: Object.freeze([piece('matte', 0, 'Matte'), piece('gloss', 4, 'Gloss'), piece('foil', 5, 'Gold foil'), piece('holo', 6, 'Holographic')])
+});
+/* a back's colours: [ground, pattern, gilt] */
+export const PP_TONES = Object.freeze({ aubergine: ['#4a1d45', '#6b2a5e', '#d9b75f'], navy: ['#1f2f5c', '#2e437d', '#c9d6f0'], forest: ['#1f4d3a', '#2c6a50', '#d8c98f'],
+  crimson: ['#6e1a20', '#8c2a31', '#f0d2a8'], slate: ['#3a4250', '#4b5565', '#e5e7eb'], teal: ['#0f5257', '#17706f', '#f2e2b5'],
+  bronze: ['#5e3a1c', '#7a4d26', '#e8b37a'], copper: ['#6f3418', '#8f4722', '#f3c09a'], marble: ['#ecebe7', '#c9ccd1', '#5b6472'],
+  onyx: ['#18181b', '#2c2c31', '#d1d5db'], gold: ['#3b2a00', '#5a4100', '#f6d365'], ivory: ['#f5ecd7', '#e3d3ac', '#a77d05'],
+  porphyry: ['#5b1f52', '#7a2d6e', '#f0c6e6'], imperial: ['#2a0a28', '#4a1d45', '#f6d365'] });
+/* a seal's colours: [wax, letters] */
+export const PP_SEAL_TONES = Object.freeze({ red: ['#9b1c1c', '#f8e7da'], blue: ['#1e3a8a', '#dbe5ff'], green: ['#166534', '#dcfce7'], black: ['#1f2937', '#e5e7eb'],
+  bronze: ['#8f5524', '#fde6c8'], silver: ['#9ca3af', '#1f2937'], gold: ['#b8860b', '#fff4cc'], porphyry: ['#6b2a5e', '#f6d365'] });
+const PIECES = Object.fromEntries(Object.keys(PP_STUDIO).map(k => [k, Object.fromEntries(PP_STUDIO[k].map(p => [p.id, p]))]));
+export const PP_CD0 = Object.freeze(Object.fromEntries(Object.keys(PP_STUDIO).map(k => [k, PP_STUDIO[k][0].id])));
+/* a design as it is kept: known pieces other than the classic ones, or null */
+export function ppCdClean(o) {
+  if (!o || typeof o !== 'object') return null;
+  const out = {};
+  for (const k of Object.keys(PP_CD0)) if (typeof o[k] === 'string' && PIECES[k][o[k]] && o[k] !== PP_CD0[k]) out[k] = o[k];
+  return Object.keys(out).length ? out : null;
+}
+/* the design a nation's cards show: every piece of it the nation has unlocked (top), the classic one otherwise */
+export function ppCd(o, top) {
+  const t = Math.floor(+top || 0), out = { ...PP_CD0 };
+  if (o && typeof o === 'object') for (const k of Object.keys(PP_CD0)) { const p = typeof o[k] === 'string' ? PIECES[k][o[k]] : null; if (p && p.g <= t) out[k] = p.id; }
+  return out;
+}
+/* why a design may not be kept: '' when it may, 'pp_design' for a piece that does not exist, 'pp_locked' for one the
+   nation has not unlocked (need: the group that unlocks it) */
+export function ppCdCheck(o, top) {
+  const t = Math.floor(+top || 0);
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return { code: 'pp_design' };
+  /* every piece but the classic ones is won at Vellum or above, so the classic look is always allowed */
+  let need = 0;
+  for (const k of Object.keys(o)) {
+    const p = Object.prototype.hasOwnProperty.call(PIECES, k) && typeof o[k] === 'string' ? PIECES[k][o[k]] : null;
+    if (!p) return { code: 'pp_design' };
+    if (p.g > t) need = Math.max(need, p.g);
+  }
+  return need ? { code: 'pp_locked', need } : { code: '' };
+}
+/* the pieces a group unlocks, and how many a nation has unlocked */
+export const ppUnlocksAt = g => Object.keys(PP_STUDIO).flatMap(k => PP_STUDIO[k].filter(p => p.g === g && g > 0).map(p => ({ k, ...p })));
+export const ppUnlocked = top => Object.keys(PP_STUDIO).reduce((n, k) => n + PP_STUDIO[k].filter(p => p.g > 0 && p.g <= Math.floor(+top || 0)).length, 0);
+/* a nation's initials for its emblem: the first letter or number of its first and last words */
+export function ppInitials(name) {
+  const w = String(name || '').normalize('NFC').split(/\s+/).map(x => (x.match(/[\p{L}\p{N}]/u) || [''])[0]).filter(Boolean);
+  return (w.length > 1 ? w[0] + w[w.length - 1] : w[0] || 'PP').toUpperCase().slice(0, 2);
+}
+
+/* the card's back as an SVG (60 × 84), drawn only from the pieces' own numbers and colours: nothing a player writes
+   goes in it but the letters of the initials */
+const r1 = v => Math.round(v * 10) / 10;
+function ppRand(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function ppPattern(b, L, G) {
+  let d = '';
+  if (b === 'classic') return `<path d="M0 0l60 84M60 0 0 84" stroke="${L}" stroke-width="7"/>`;
+  if (b === 'lattice') { for (let i = -84; i <= 60; i += 10) d += `M${i} 0l84 84M${i + 84} 0l-84 84`; return `<path d="${d}" stroke="${L}" stroke-width="1.6" fill="none"/>`; }
+  if (b === 'stripes') { for (let i = -84; i <= 60; i += 9) d += `M${i} 0l84 84`; return `<path d="${d}" stroke="${L}" stroke-width="3.4" fill="none"/>`; }
+  if (b === 'checker') { for (let y = 0; y < 84; y += 6) for (let x = 0; x < 60; x += 6) if (((x + y) / 6) % 2) d += `M${x} ${y}h6v6h-6z`; return `<path d="${d}" fill="${L}"/>`; }
+  if (b === 'dots') { for (let y = 3, r = 0; y < 84; y += 7, r++) for (let x = r % 2 ? 7 : 3.5; x < 60; x += 7) d += `M${x - 1.5} ${y}a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0`; return `<path d="${d}" fill="${L}"/>`; }
+  if (b === 'meander') {
+    for (let x = 8; x <= 46; x += 8) d += `M${x} 15v-6h6v4h-3v-2M${x + 6} 69v6h-6v-4h3v2`;
+    return `<path d="M8 17h44M8 67h44" stroke="${G}" stroke-width=".8" opacity=".7"/><path d="${d}" stroke="${G}" stroke-width="1.2" fill="none" opacity=".85"/>`;
+  }
+  if (b === 'scales') { for (let y = 2, r = 0; y < 90; y += 6, r++) for (let x = r % 2 ? -4 : 0; x < 64; x += 8) d += `M${x} ${y}a4 4 0 0 0 8 0`; return `<path d="${d}" stroke="${L}" stroke-width="1.3" fill="none"/>`; }
+  if (b === 'marble') return `<path d="M-4 18C12 8 22 34 64 24M-4 52C16 40 30 66 64 50M8 -4C14 22 40 30 34 88M-4 76C20 70 30 80 64 72" stroke="${L}" stroke-width="1.8" fill="none"/><path d="M-4 36C18 30 26 44 64 38M20 -4C26 30 50 40 46 88" stroke="${G}" stroke-width=".7" fill="none" opacity=".45"/>`;
+  if (b === 'laurel') {
+    for (let y = 14; y <= 70; y += 7) for (const [x, a] of [[11, -35], [49, 35]]) d += `<ellipse cx="${x}" cy="${y}" rx="3.4" ry="1.4" transform="rotate(${a} ${x} ${y})"/><ellipse cx="${x + (a < 0 ? 3 : -3)}" cy="${y + 3}" rx="3.4" ry="1.4" transform="rotate(${-a} ${x + (a < 0 ? 3 : -3)} ${y + 3})"/>`;
+    return `<g fill="${G}" opacity=".75">${d}</g><path d="M12.5 10v66M47.5 10v66" stroke="${G}" stroke-width=".7" opacity=".6"/>`;
+  }
+  if (b === 'sunburst') { for (let i = 0; i < 24; i += 2) { const a = i * Math.PI / 12, z = (i + 1) * Math.PI / 12; d += `M30 42L${r1(30 + 70 * Math.cos(a))} ${r1(42 + 70 * Math.sin(a))}L${r1(30 + 70 * Math.cos(z))} ${r1(42 + 70 * Math.sin(z))}z`; } return `<path d="${d}" fill="${L}"/>`; }
+  if (b === 'mosaic') {
+    const R = ppRand(7), p = ['', '', ''];
+    for (let y = 0; y < 84; y += 5) for (let x = (y / 5) % 2 ? -2.5 : 0; x < 60; x += 5) p[Math.floor(R() * 3)] += `M${x + .5} ${y + .5}h4v4h-4z`;
+    return `<path d="${p[0]}" fill="${L}"/><path d="${p[1]}" fill="${G}" opacity=".35"/><path d="${p[2]}" fill="${L}" opacity=".5"/>`;
+  }
+  if (b === 'imperial') {
+    const R = ppRand(11), q = ['', ''];
+    for (let i = 0; i < 150; i++) { const x = r1(R() * 60), y = r1(R() * 84), r = r1(.3 + R() * .9); q[i % 5 ? 0 : 1] += `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`; }
+    return `<path d="${q[0]}" fill="${L}"/><path d="${q[1]}" fill="${G}" opacity=".7"/><rect x="8" y="8" width="44" height="68" rx="3" fill="none" stroke="${G}" stroke-width=".7" opacity=".8"/>`;
+  }
+  return '';
+}
+function ppEmblem(e, G, B, ini) {
+  const star = (cx, cy, R, r) => Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; return `${r1(cx + q * Math.cos(a))},${r1(cy + q * Math.sin(a))}`; }).join(' ');
+  const text = (t, size) => `<text x="30" y="${r1(42 + size * .36)}" text-anchor="middle" font-family="Georgia,serif" font-size="${size}" font-weight="700" fill="${G}">${t}</text>`;
+  if (e === 'initials') { const t = ppInitials(ini); return text(t, t.length > 1 ? 11.5 : 14); }
+  if (e === 'star') return `<polygon points="${star(30, 42.6, 8.6, 3.6)}" fill="${G}"/>`;
+  if (e === 'moon') return `<circle cx="30" cy="42" r="8" fill="${G}"/><circle cx="33.4" cy="39.8" r="6.8" fill="${B}"/>`;
+  if (e === 'tower') return `<path d="M24 51V38h-1.2v-4.4h3.2v2h2.4v-2h3.2v2h2.4v-2h3.2v4.4H36v13z" fill="${G}"/><path d="M28.5 51v-4.2a1.5 1.5 0 0 1 3 0V51z" fill="${B}"/>`;
+  if (e === 'shield') return `<path d="M22.5 34h15v7.5c0 5.8-3.6 8.8-7.5 10.8-3.9-2-7.5-5-7.5-10.8z" fill="${G}"/><path d="M24.6 44.5l5.4-4.6 5.4 4.6" stroke="${B}" stroke-width="1.6" fill="none"/>`;
+  if (e === 'column') return `<path d="M22.5 33h15v2.6h-15zM24.8 35.6h10.4v12.6H24.8zM22.5 48.2h15V51h-15z" fill="${G}"/><path d="M27.4 36.5v11M30 36.5v11M32.6 36.5v11" stroke="${B}" stroke-width=".8"/>`;
+  if (e === 'scales') return `<path d="M29.3 35h1.4v15h-1.4zM25 50h10v1.6H25zM21.5 36.6h17v1.2h-17z" fill="${G}"/><path d="M22.5 37.8l-2.8 6.2M22.5 37.8l2.8 6.2M37.5 37.8l-2.8 6.2M37.5 37.8l2.8 6.2" stroke="${G}" stroke-width=".7"/><path d="M19 44a3.5 2 0 0 0 7 0zM34 44a3.5 2 0 0 0 7 0z" fill="${G}"/>`;
+  if (e === 'crown') return `<path d="M22 48l-1.2-12 5 4.8 4.2-7.4 4.2 7.4 5-4.8L38 48z" fill="${G}"/><path d="M22 49h16v2.4H22z" fill="${G}"/><circle cx="30" cy="44.5" r="1.4" fill="${B}"/>`;
+  if (e === 'wreath') {
+    /* two branches from the bottom up the sides, each leaf along its branch */
+    let d = '';
+    for (let i = 0; i < 6; i++) {
+      const th = 108 + i * 26, t = th * Math.PI / 180, x = r1(30 + 8.4 * Math.cos(t)), y = r1(42.5 + 8.4 * Math.sin(t)), a = th + 65;
+      d += `<ellipse cx="${x}" cy="${y}" rx="3.2" ry="1.5" transform="rotate(${a} ${x} ${y})"/><ellipse cx="${r1(60 - x)}" cy="${y}" rx="3.2" ry="1.5" transform="rotate(${-a} ${r1(60 - x)} ${y})"/>`;
+    }
+    return `<g fill="${G}">${d}</g>`;
+  }
+  if (e === 'sol') { let d = ''; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, b1 = a - .16, b2 = a + .16; d += `M${r1(30 + 5.6 * Math.cos(b1))} ${r1(42 + 5.6 * Math.sin(b1))}L${r1(30 + 9.6 * Math.cos(a))} ${r1(42 + 9.6 * Math.sin(a))}L${r1(30 + 5.6 * Math.cos(b2))} ${r1(42 + 5.6 * Math.sin(b2))}z`; } return `<path d="${d}" fill="${G}"/><circle cx="30" cy="42" r="4.6" fill="${G}"/>`; }
+  return text('PP', 12);
+}
+/* the back of a nation's card (cd: its design as ppCd gives it; ini: its name, for the initials) */
+export function ppBackSvg(cd, ini) {
+  const c = ppCd(cd, PP_TOP), [B, L, G] = PP_TONES[c.t] || PP_TONES.aubergine;
+  return `<svg viewBox="0 0 60 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="60" height="84" fill="${B}"/>${ppPattern(c.b, L, G)}`
+    + `<rect x="5" y="5" width="50" height="74" rx="4" fill="none" stroke="${G}" stroke-width="1.2"/><circle cx="30" cy="42" r="13" fill="${B}" stroke="${G}" stroke-width="1.4"/>${ppEmblem(c.e, G, B, ini)}</svg>`;
+}
+/* the wax seal stamped on a card won (s: the seal's piece) */
+export function ppSealSvg(s, size) {
+  const [W, T] = PP_SEAL_TONES[s] || PP_SEAL_TONES.red, z = Math.max(10, Math.min(60, Math.floor(+size || 30)));
+  return `<svg viewBox="0 0 40 40" width="${z}" height="${z}"><path d="M20 2.5l3.2 3 4.3-.9 1.6 4.1 4.2 1.4-.4 4.4 3.3 2.9-2.2 3.8 1.6 4.1-3.7 2.4-.3 4.4-4.4.3-2.4 3.7-4.1-1.6L20 37.5l-3-3.3-4.3.9-1.6-4.1-4.2-1.4.4-4.4L4 22.3l2.2-3.8-1.6-4.1 3.7-2.4.3-4.4 4.4-.3 2.4-3.7 4.1 1.6z" fill="${W}"/><circle cx="20" cy="20" r="10.5" fill="none" stroke="${T}" stroke-width="1.3" opacity=".75"/><text x="20" y="24.3" text-anchor="middle" font-family="Georgia,serif" font-size="11.5" font-weight="700" fill="${T}">PP</text></svg>`;
+}

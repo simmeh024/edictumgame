@@ -1,7 +1,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
-import { Timestamp } from 'firebase-admin/firestore';
+import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { eligibility, refuse, nationJSON, regionClosed } from './eligibility.js';
-import { PP, PP_PLACE, PP_GROUPS, ppWeek, ppWeekStart, ppSeason, ppSeasonStart, ppSeasonEnd, ppRoll, ppHand, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, ppRecord, ppToday, ppTickets, ppSettle, ppCanMeet, ppLineId } from './parpari-core.js';
+import { PP, PP_PLACE, PP_GROUPS, ppWeek, ppWeekStart, ppSeason, ppSeasonStart, ppSeasonEnd, ppRoll, ppCd, ppCdClean, ppCdCheck, PP_GROUP_NAME, ppHand, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, ppRecord, ppToday, ppTickets, ppSettle, ppCanMeet, ppLineId } from './parpari-core.js';
 import { RC_KEEP, rcFlagOf, rcFlagKey, rcFlagPut, rcFlagSeen } from './regionchat.js';
 import { inFr } from './db.js';
 import DATA from './civic-data.json' with { type: 'json' };
@@ -10,7 +10,8 @@ import DATA from './civic-data.json' with { type: 'json' };
    rules are functions/parpari-core.js. The server finds the opponent, reads both nations' saved stats and decides the
    match, so the page sends nothing but the two cards it picks.
      ppLadder/{uid}   signed-in players read: the nation's place on the world ladder (Seals, group, results, the day's
-                      counts, its alliance for the matching, a random k for the matching)
+                      counts, its alliance for the matching, a random k for the matching; top, the highest group
+                      it has reached, and cd, its Card Studio design, set by ppDesign)
      ppHand/{uid}     server only: the defence hand {w, p, t} the nation set for a week
      ppMatch/{id}     signed-in players read: a match {w, t, pl, A, B, c, sa, sb, win, npc?}
      rchat/pp/chat/…  the Par Pari chat: every ranked match is a line there (sys 'pp'), in the match's own transaction
@@ -47,8 +48,10 @@ const notOpen = now => refuse('pp_closed', `Par Pari opens on ${new Date(PP.STAR
 function mineOf(L, now) {
   const R = ppToday(L, now), G = ppGroup(R.s);
   return { s: R.s, g: G.g, gn: G.name, w: R.w, l: R.l, d: R.d, st: R.st, sh: R.sh, hi: R.hi, tickets: ppTickets(R, now), toNext: ppToNext(R.s),
-    pl: PP_GROUPS.indexOf(PP_PLACE[G.k]), ...(R.ls ? { ls: R.ls } : {}) };
+    pl: PP_GROUPS.indexOf(PP_PLACE[G.k]), ...(R.ls ? { ls: R.ls } : {}), top: R.top, cd: ppCd(R.cd, R.top) };
 }
+/* a side's design as a match and its chat line keep it: the pieces its nation has unlocked, the classic ones left out */
+const cdOf = R => ppCdClean(ppCd(R.cd, R.top));
 /* another nation's ladder record as the matching reads it in season k: carried into it, with its group then */
 const asOf = (t, k) => { const R = ppRoll(t, k); return { ...t, ...R, g: ppGroup(R.s).g }; };
 /* a match from one side's view, for the list */
@@ -66,9 +69,9 @@ export function ppLineText(A, B, sa, sb, win) {
   return `${who(W)} beat ${who(L)} ${ws}–${ls} in Par Pari.`;
 }
 /* a side of a match as it is stored */
-const sideOf = (u, nm, rg, fk, before, x, npc) => {
+const sideOf = (u, nm, rg, fk, before, x, npc, cd) => {
   const G = ppGroup(before + x.d);
-  return { u, nm: line(nm, 80), rg, ...(fk ? { fk } : {}), s: before, d: x.d, g: G.g, gn: G.name, ...(x.up ? { up: 1 } : {}), ...(npc ? { npc: 1 } : {}) };
+  return { u, nm: line(nm, 80), rg, ...(fk ? { fk } : {}), s: before, d: x.d, g: G.g, gn: G.name, ...(x.up ? { up: 1 } : {}), ...(npc ? { npc: 1 } : {}), ...(cd ? { cd } : {}) };
 };
 
 async function ppState(db, who) {
@@ -95,6 +98,21 @@ async function ppDefend(db, who, d) {
     tx.set(db.doc('ppHand/' + who.uid), { w, p, t: now });
   });
   return { ok: true, def: { p, auto: false } };
+}
+
+/* the Card Studio: the nation's design, each piece one it has unlocked (the highest group it has reached) */
+async function ppDesign(db, who, d) {
+  const now = await ppClockNow(db), ref = db.doc('ppLadder/' + who.uid);
+  return db.runTransaction(async tx => {
+    await eligibility(tx, who, { linked: false });
+    const s = await tx.get(ref), R = ppRoll(s.exists ? s.data() : {}, ppSeason(now)), why = ppCdCheck(d.cd, R.top);
+    if (why.code === 'pp_design') refuse('pp_design', 'That is not a piece of the Card Studio.');
+    if (why.code === 'pp_locked') throw new HttpsError('failed-precondition', `That piece is unlocked by reaching ${PP_GROUP_NAME[PP_GROUPS[why.need]]}.`, { code: 'pp_locked', need: why.need });
+    const cd = ppCdClean(d.cd);
+    /* a nation not on the ladder can only keep the classic look, which needs no record */
+    if (cd || s.exists) tx.set(ref, { cd: cd || FieldValue.delete() }, { merge: true });
+    return { ok: true, cd: ppCd(cd, R.top), top: R.top };
+  });
 }
 
 async function ppSeen(db, who) {
@@ -180,15 +198,15 @@ async function match(db, who, { now, w, p, foe = '', npc = null }) {
     const xb = fB ? ppSettle(F0, { role: 'b', res: resB, opp: me.s, guest: Fraw.gu === 1, foe: who.uid, now }) : null;
     /* the records */
     const fl = rcFlagOf(el.n), fk = rcFlagKey(fl), nm = line(el.saved.get('name') || el.n.name, 80), rg = el.n.reg || el.saved.get('reg') || '';
-    const A = sideOf(who.uid, nm, rg, fk, me.s, xa, false);
-    const Bside = sideOf(foe || npc.id, bn, brg, bfk, oppS, xb || { d: 0 }, !foe);
+    const A = sideOf(who.uid, nm, rg, fk, me.s, xa, false, cdOf(xa.L));
+    const Bside = sideOf(foe || npc.id, bn, brg, bfk, oppS, xb || { d: 0 }, !foe, xb ? cdOf(xb.L) : null);
     const ref = db.collection('ppMatch').doc(), m = { w, t: now, pl: foe ? [who.uid, foe] : [who.uid], A, B: Bside, c: r.c, sa: r.sa, sb: r.sb, win: r.win, ...(foe ? {} : { npc: 1 }) };
     tx.set(meRef, { ...xa.L, nm, rg, g: ppGroup(xa.L.s).g, al, ...(who.registered ? { gu: 0 } : { gu: 1 }), ...(fk ? { fk } : {}), k: Math.random(), ss: k, sn: +Lraw.sn || 0 });
     if (xb) tx.set(fRef, { ...xb.L, g: ppGroup(xb.L.s).g }, { merge: true });
     tx.set(ref, m);
     rcFlagPut(tx, db, fl, flagsPut);
-    const ln = { A: { u: A.u, nm: A.nm, rg: A.rg, ...(A.fk ? { fk: A.fk } : {}), g: A.g, gn: A.gn, d: A.d, ...(A.up ? { up: 1 } : {}) },
-      B: { u: Bside.u, nm: Bside.nm, rg: Bside.rg, ...(Bside.fk ? { fk: Bside.fk } : {}), g: Bside.g, gn: Bside.gn, d: Bside.d, ...(Bside.up ? { up: 1 } : {}), ...(Bside.npc ? { npc: 1 } : {}) } };
+    const ln = { A: { u: A.u, nm: A.nm, rg: A.rg, ...(A.fk ? { fk: A.fk } : {}), g: A.g, gn: A.gn, d: A.d, ...(A.up ? { up: 1 } : {}), ...(A.cd ? { cd: A.cd } : {}) },
+      B: { u: Bside.u, nm: Bside.nm, rg: Bside.rg, ...(Bside.fk ? { fk: Bside.fk } : {}), g: Bside.g, gn: Bside.gn, d: Bside.d, ...(Bside.up ? { up: 1 } : {}), ...(Bside.npc ? { npc: 1 } : {}), ...(Bside.cd ? { cd: Bside.cd } : {}) } };
     tx.set(db.doc('rchat/pp/chat/' + ppLineId(ref.id)), { a: 'parpari', nm: 'Par Pari', x: ppLineText(A, Bside, r.sa, r.sb, r.win), t: now,
       exp: Timestamp.fromMillis(now + RC_KEEP), st: 'admin', tm: true, sys: 'pp', m: ref.id, w, ...ln, c: r.c.map(x => ({ c: x.c, w: x.w })), sc: [r.sa, r.sb], win: r.win });
     return { match: { id: ref.id, ...m }, me: mineOf(xa.L, now) };
@@ -211,6 +229,6 @@ export async function ppForget(db, uid) {
   }
 }
 
-const OPS = { ppState, ppDefend, ppPlay, ppSeen };
+const OPS = { ppState, ppDefend, ppPlay, ppSeen, ppDesign };
 export const isParPariOp = op => Object.prototype.hasOwnProperty.call(OPS, op);
 export function parPariOp(db, who, d) { return OPS[d.op](db, who, d); }

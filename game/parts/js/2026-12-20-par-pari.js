@@ -1,7 +1,7 @@
 /* ───────── Par Pari: the ranked head-to-head of every region (20 December 2026; docs/par-pari.md) ─────────
    Two nations from anywhere in the world each lay the two stats of the week's hand they think they win with, the Lot
    draws one more, and each card goes to the better number. Seals move Paper to Porphyry. The server decides every
-   match (functions/parpari.js, civic ops ppState, ppDefend, ppPlay and ppSeen) from both nations' saved records, so a
+   match (functions/parpari.js, civic ops ppState, ppDefend, ppPlay, ppSeen and ppDesign) from both nations' saved records, so a
    nation defends with its defence hand while its player is away.
    The page (view parpari, under Abroad) is two lazy pages (docs/game-source.md › Lazy pages): ppcore, the rules
    (written from functions/parpari-core.js, which the server runs, by node tools/pp-lazy.mjs) and parpari, the drawing
@@ -9,8 +9,9 @@
    and the redraw when a flag the page asked for comes in.
    PRP: the server's state (st, from ppState), when it came (at), a load running (loading) or failed (err), the press
    being sent (busy), the two cards picked (pick), the match drawn (match, from ppPlay or a past match; mine: 'a' or
-   'b'), how many of its cards are turned (show), the hand dealt this visit (dealt), and ppSeen asked for (seen). */
-const PRP={st:null,at:0,err:'',loading:false,busy:'',msg:'',pick:[],match:null,mine:'a',show:0,tick:0,after:null,dealt:-1,dealtAt:0,peek:false,peekAt:0,seen:false,past:'',how:false};
+   'b'), how many of its cards are turned (show), the hand dealt this visit (dealt), ppSeen asked for (seen), the Card Studio open (studio), the design being tried
+   (cdd) and a group reached that unlocked new pieces (newTop). */
+const PRP={st:null,at:0,err:'',loading:false,busy:'',msg:'',pick:[],match:null,mine:'a',show:0,tick:0,after:null,dealt:-1,dealtAt:0,peek:false,peekAt:0,seen:false,past:'',how:false,studio:false,cdd:null,newTop:0};
 LZ_API.ppcore=()=>({});
 LZ_API.parpari=()=>({S,PRP,REG,UI_D,lang:()=>uiLang(),esc,ordinal,regName,rel,fmtDate,
   render:(...a)=>render(...a),toast:(...a)=>toast(...a),cbCall:(...a)=>cbCall(...a),alErrText,lzMod,

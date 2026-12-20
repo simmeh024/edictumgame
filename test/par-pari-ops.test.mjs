@@ -193,6 +193,40 @@ test('the preseason, then Season I: every nation is placed again by the group it
   assert.equal(sc.me.gn, 'Paper III'); assert.equal(sc.me.ls.g, 1);
 });
 
+test('the Card Studio: a design kept from Vellum, by the highest group ever reached, and shown to the other side and the chat', async () => {
+  await wipe(); const now = PP.START + 3 * DAY + 2 * H; await clockTo(now);
+  const A = await player('Studiolo', { reg: 'meridian' }), B = await player('Visitor', { reg: 'gilded' });
+  await rejects(civic(A, { op: 'ppDesign', cd: { b: 'lattice' } }), 'pp_locked');
+  await rejects(civic(A, { op: 'ppDesign', cd: { b: 'nope' } }), 'pp_design');
+  await rejects(civic(A, { op: 'ppDesign', cd: 'lattice' }), 'pp_design');
+  assert.deepEqual((await civic(A, { op: 'ppDesign', cd: {} })).cd.b, 'classic', 'the classic look: always');
+  await civic(A, { op: 'ppPlay', p: [0, 1] });
+  /* A once reached Vellum and has fallen back to Paper: what Vellum unlocked stays its own */
+  await db.doc('ppLadder/' + A.uid).set({ s: 120, g: 0, top: 2 }, { merge: true });
+  let st = await civic(A, { op: 'ppState' });
+  assert.equal(st.me.top, 2); assert.equal(st.me.cd.b, 'classic');
+  const r = await civic(A, { op: 'ppDesign', cd: { b: 'lattice', t: 'navy', s: 'blue', zz: 'x' } }).catch(e => e);
+  assert.equal(r.code, 'pp_design', 'an unknown kind refuses the whole design');
+  const ok = await civic(A, { op: 'ppDesign', cd: { b: 'lattice', t: 'navy', s: 'blue' } });
+  assert.equal(ok.cd.b, 'lattice'); assert.equal(ok.top, 2);
+  assert.deepEqual((await ladder(A)).cd, { b: 'lattice', t: 'navy', s: 'blue' }, 'only the pieces that differ from the classic look');
+  await rejects(civic(A, { op: 'ppDesign', cd: { b: 'marble' } }), 'pp_locked');
+  assert.deepEqual((await ladder(A)).cd, { b: 'lattice', t: 'navy', s: 'blue' }, 'a refused design changes nothing');
+  st = await civic(A, { op: 'ppState' });
+  assert.deepEqual(st.me.cd, { b: 'lattice', t: 'navy', e: 'pp', f: 'plain', s: 'blue', x: 'matte' });
+  /* B of another region meets A: A's design is on its side of the match and the chat line; B has none */
+  const m = await civic(B, { op: 'ppPlay', p: [0, 1] });
+  assert.equal(m.match.B.u, A.uid);
+  assert.deepEqual(m.match.B.cd, { b: 'lattice', t: 'navy', s: 'blue' }); assert.equal(m.match.A.cd, undefined);
+  const ln = (await db.doc('rchat/pp/chat/' + ppLineId(m.match.id)).get()).data();
+  assert.deepEqual(ln.B.cd, { b: 'lattice', t: 'navy', s: 'blue' }); assert.equal(ln.A.cd, undefined);
+  const LA = await ladder(A);
+  assert.deepEqual(LA.cd, { b: 'lattice', t: 'navy', s: 'blue' }, 'the match keeps the design'); assert.equal(LA.top, 2, 'and the highest group');
+  /* back to the classic look */
+  assert.equal((await civic(A, { op: 'ppDesign', cd: {} })).cd.b, 'classic');
+  assert.equal((await ladder(A)).cd, undefined);
+});
+
 test('a closed account leaves the ladder, and its name leaves the matches and the chat', async () => {
   await wipe(); const now = PP.START + 10 * DAY + H; await clockTo(now);
   const A = await player('Leaver'), B = await player('Stayer');

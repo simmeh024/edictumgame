@@ -12,7 +12,8 @@ import vm from 'node:vm';
 import { RC_SHARED, RC_PP, RC_ES, RC_AMB, rcShared, rcMayUse } from '../functions/regionchat.js';
 import { MT_CHAT_SHARED } from '../functions/mentors.js';
 import { ccChats } from '../functions/colloquium.js';
-import { ppCard, ppLineId } from '../functions/parpari-core.js';
+import * as CORE from '../functions/parpari-core.js';
+const { ppCard, ppLineId } = CORE;
 import { gameSource } from '../game/source.mjs';
 
 const html = gameSource();
@@ -196,6 +197,24 @@ test('the card: both nations with flags, regions and groups, the score, the Seal
   const n = P.rgcLineOf(doc(result({ B: { u: 'npc-17', nm: 'Ostrava', rg: '', g: 0, gn: 'Paper I', d: -10, npc: 1 } })), 'pp');
   h = P.rgcLine(n, false, null, 'x', false);
   assert.match(h, /<b class="ppc-nm" data-no-tr="">Ostrava<\/b>/); assert.match(h, /A computer nation/);
+});
+
+test('each side’s card back, as its Card Studio design draws it, once the rules are here', () => {
+  const P = part();
+  const m = P.rgcLineOf(doc(result({ A: { ...result().A, cd: { b: 'sunburst', t: 'gold', x: 'foil', zz: 'x', e: 7 } }, B: { ...result().B, cd: 'imperial' } })), 'pp');
+  assert.deepEqual({ ...m.pp.A.cd }, { b: 'sunburst', t: 'gold', x: 'foil' }, 'piece names only');
+  assert.equal(m.pp.B.cd, null, 'not a design');
+  assert.ok(!/prp-mini/.test(P.rgcLine(m, false, null, 'x', false)), 'no backs before the rules');
+  P.ctx.LZ.mods.ppcore = CORE;
+  const h = P.rgcLine(m, false, null, 'x', false);
+  assert.equal((h.match(/class="prp-mini ppc-mini /g) || []).length, 2, 'a back on each side');
+  assert.match(h, /class="prp-mini ppc-mini prp-fx-foil" title="Valoria’s cards"><svg/);
+  assert.ok(h.includes(CORE.PP_TONES.gold[0]), 'in its colours');
+  assert.ok(h.includes(CORE.ppBackSvg(null, 'Svoboda')), 'the classic back for a side with no design');
+  /* a piece the server never sends draws the classic piece */
+  const odd = P.rgcLineOf(doc(result({ A: { ...result().A, cd: { b: '<img src=x onerror=1>' } } })), 'pp');
+  const o = P.rgcLine(odd, false, null, 'x', false);
+  assert.ok(!/<img|onerror/.test(o)); assert.ok(o.includes(CORE.ppBackSvg(null, 'Valoria')));
 });
 
 test('it takes reactions and answers like any line; staff remove it; an answer quotes Par Pari', () => {
