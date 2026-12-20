@@ -938,6 +938,7 @@ async function fuTake(file){
   if(typeof OBS!=='undefined'&&OBS||typeof PV!=='undefined'&&PV){toast('Nothing can be changed while looking on.');return;}
   const fail=t=>{FUP.err=t;fsPaint();};
   if(fsAl)return fail('An alliance’s banner takes no uploaded picture. Upload one on your nation’s flag.');
+  if(fsPv)return fail('A division’s flag takes no uploaded picture. Upload one on your nation’s flag.');
   if(S.mode!=='world'&&typeof FUP.send!=='function')return fail('Uploading a picture needs the online game.');
   if(!file||!/^image\//.test(file.type||'')||/svg/i.test(file.type))return fail('Choose a picture: a PNG, JPEG, WebP or GIF.');
   if(file.size>FU_FILE_MAX)return fail(`That picture is ${fuKB(file.size)}. Choose one of at most ${fuKB(FU_FILE_MAX)}.`);

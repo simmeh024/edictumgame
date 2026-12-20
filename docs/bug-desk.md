@@ -255,11 +255,13 @@ its own (VIT-VAF17)*, moves that ticket by itself, so nobody has to fill Fixed b
 | the deploy went live (*After each deploy*, below) | **Resolved** | the fixed letter: "The fix is now in the game: the problem you reported has been fixed. Thank you for helping improve Edictum!…" |
 | closed without merging | stays as it is; the staff log says so | nothing |
 
-- **Where**: `.github/workflows/bug-pr.yml` runs `scripts/bug-pr.mjs` on `pull_request_target` (opened, edited,
-  reopened, closed) for pull requests to main. That is main's own copy of the workflow and the script, with the
-  secrets; the pull request's code is never checked out, and its title is read from the event file as data. *Run
-  workflow* with a pull request's number does the same for one pull request, from its state (open, merged or closed):
-  for one merged before this existed, or a run that failed.
+- **Where**: `.github/workflows/bug-pr.yml` runs `scripts/bug-pr.mjs` on `pull_request` (opened, edited, reopened,
+  closed) for pull requests to main. The script is main's own copy (the checkout is `ref: main`); the pull request's
+  code is never checked out, and its title is read from the event file as data. It is not `pull_request_target`:
+  GitHub blocks that event on public repositories by default, and every run of it ended in *startup_failure*
+  (19-20 Dec 2026). The secrets reach only a branch of this repository, as for the preview; a fork's pull request gets
+  none, so its run says so and moves nothing. *Run workflow* with a pull request's number does the same for one pull
+  request, from its state (open, merged or closed): for a fork's, one merged before this worked, or a run that failed.
 - **Which tickets**: `VIT-XXXXX` and `FR-VIT-XXXX`, any capitals, each once (`ticketsIn`). An FR-VIT- ticket is looked
   for in the Reach's database; a VIT- one in (default) first, then the Reach's (older Reach tickets have plain numbers).
   A number no ticket has is reported in the run's summary. The rest of a ticket's known bug group moves with it, as the
