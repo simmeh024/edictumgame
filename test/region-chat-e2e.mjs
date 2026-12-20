@@ -350,8 +350,10 @@ await A.keyboard.press('Escape');
 /* ── 12. tabs, Happenings and Welcome, @mentions, answers, reactions, badges, the Alliance tab, docking, the tutorial ── */
 const docUrl = p => `http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${p}`, owner = { 'content-type': 'application/json', authorization: 'Bearer owner' };
 const bell = async p => { await p.evaluate(() => document.querySelector('.bell').click()); await sleep(300); const t = await p.evaluate(() => [...document.querySelectorAll('.nt-item')].map(e => e.textContent).join(' | ')); await p.evaluate(() => document.querySelector('.bell').click()); return t; };
+/* each tab's name: its first piece of text, past a mark drawn for the eye alone (the Par Pari tab's star) */
+const tabNames = p => p.$$eval('#rgc-tabs [role="tab"]', l => l.map(b => ([...b.childNodes].find(n => !(n.nodeType === 1 && n.getAttribute('aria-hidden') === 'true')) || {}).textContent));
 await openChat(B);
-check('the drawer has a Region, a World and a Happenings tab, and no Alliance tab outside an alliance', JSON.stringify(await B.$$eval('#rgc-tabs [role="tab"]', l => l.map(b => b.childNodes[0].textContent))) === JSON.stringify(['Region', 'World', 'Happenings']));
+check('the drawer has a Region, a World, a Par Pari and a Happenings tab, and no Alliance tab outside an alliance', JSON.stringify(await tabNames(B)) === JSON.stringify(['Region', 'World', 'Par Pari', 'Happenings']), JSON.stringify(await tabNames(B)));
 await B.click('#rgc-tab-haps');
 check('Happenings lists what the region’s nations did, and hides the writing box', await until(async () => /Pocketland was founded in/.test(await text(B, '#rgc-list'))) && await B.$eval('#rgc-foot', f => f.hidden) && await B.getAttribute('#rgc-tab-haps', 'aria-selected') === 'true');
 check('a nation founded this week has a Welcome button', !!(await B.$(`#rgc-list [data-rgc="welcome"][data-id="${uidP}"]`)));
@@ -407,7 +409,7 @@ const aid = made.ok ? (made.r.aid || made.r.id || made.r.data?.aid) : '';
 check('an alliance is founded for the next checks', made.ok, JSON.stringify(made));
 const joined = await civic(C, { op: 'alRequest', aid: aid || await B.evaluate(() => G.ALX().alMine()?.id) });
 check('and the other nation joins it', joined.ok, JSON.stringify(joined));
-check('a member gets the Alliance tab, named after the alliance', await until(async () => JSON.stringify(await C.$$eval('#rgc-tabs [role="tab"]', l => l.map(b => b.childNodes[0].textContent))) === JSON.stringify(['Region', 'World', 'The Chat Pact', 'Happenings']), 20000));
+check('a member gets the Alliance tab, named after the alliance', await until(async () => JSON.stringify(await tabNames(C)) === JSON.stringify(['Region', 'World', 'The Chat Pact', 'Par Pari', 'Happenings']), 20000), JSON.stringify(await tabNames(C)));
 check('the alliance’s initials show beside a member’s name', await until(async () => /CP/.test(await text(C, `#rgc-list .rgc-lh:has(button[data-id="${uidB}"]) .rgc-al`)), 20000));
 await C.click('#rgc-tab-ally');
 check('the Alliance tab is the alliance’s channel, for its members only', await until(async () => /Only the members of The Chat Pact read this channel/.test(await text(C, '#rgc-list')) && !!(await C.$('#rgc-ax'))));
