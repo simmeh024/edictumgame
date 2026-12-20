@@ -47,7 +47,11 @@ check('the chat opens with its lines', await until(async () => /Lovely, I will s
 const bun = '#rgc-list .rgc-bun.rgc-bun-found';
 /* folded, none of the four is drawn on its own (the Games' and the season's own notices are there too) */
 const alone = () => C.$$eval('#rgc-list .rgc-l.rgc-sys:not(.rgc-bun)', (l, N) => l.filter(li => N.some(nm => li.textContent.includes(nm + ' has been founded'))).length, NEW);
-check('four new nations in a row are one line that names them', /4 new nations: Vellmora, Ostrakia, Brindlemark and Saltmere/.test(await text(C, bun)) && (await alone()) === 0, await text(C, '#rgc-list'));
+/* waited for, not read once: the lines written above reach the page's listener a while after their writes are answered,
+   not all in one answer, so the newest line on screen (the check before) does not mean the others are. From about
+   14:10 UTC on 20 Dec 2026 every CI run read the chat in between: three of the four new nations, two older lines
+   not in yet, the setup's welcomes not yet gone; the checks below, which wait, then found the fold of four */
+check('four new nations in a row are one line that names them', await until(async () => /4 new nations: Vellmora, Ostrakia, Brindlemark and Saltmere/.test(await text(C, bun)) && (await alone()) === 0, 15000), await text(C, '#rgc-list'));
 check('it offers to welcome them all, and to show them', /Welcome all/.test(await text(C, bun + ' [data-rgc="welcome-all"]')) && (await C.getAttribute(bun + ' [data-rgc="bun"]', 'aria-expanded')) === 'false' && /Show all 4/.test(await text(C, bun + ' [data-rgc="bun"]')));
 const slimOf = () => C.evaluate(sel => { const li = document.querySelector(sel); if (!li) return { d: 'none found' }; const s = getComputedStyle(li); return { d: s.display, b: s.borderTopWidth, f: li.querySelectorAll('.rgc-bfl .mflag').length }; }, bun).catch(e => ({ err: String(e.message || e).slice(0, 200) }));
 let slim = {};

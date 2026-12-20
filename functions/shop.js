@@ -80,6 +80,7 @@ import { onRequest, HttpsError } from 'firebase-functions/v2/https';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getFirestore } from './db.js';
 import { refuse, eligibility, identity, DAY } from './eligibility.js';
+import { m1kIn, m1000Line } from './m1000.js';
 import { nationText } from './nationtext.js';
 import { joinPath, joinPage } from './join.js';
 import { fuPath, fuServe } from './flagup.js';
@@ -852,9 +853,35 @@ async function anniversaryClub(uid) {
   return { ok: true, at, vip: e.vip };
 }
 
+/* The 1,000-nation gift's Club box (functions/m1000.js): a week of the Club for each of the first thousand, once,
+   queued after any membership the nation has (a d7 week, like a Certamen prize). Recorded before settlement, so a
+   failed response is safe to retry; a second call only settles again. */
+async function m1000Club(uid) {
+  const db = getFirestore(), cfg = await settings(false), now = clock(cfg), who = await identity(uid);
+  const ref = db.doc('shopPrize/' + uid), key = 'm1000';
+  let at = Number(((await ref.get()).get('d7') || {})[key]) || 0;
+  if (!at) {
+    const e = await db.runTransaction(tx => eligibility(tx, who, { linked: false }));
+    if (!(await m1kIn(db, uid, e.born))) refuse('m1000_not_eligible', 'This gift is for the first 1,000 nations of Edictum.');
+    at = await db.runTransaction(async tx => {
+      const [prize] = await tx.getAll(ref);
+      await eligibility(tx, who, { linked: false });
+      const previous = Number((prize.get('d7') || {})[key]) || 0;
+      if (previous) return previous;
+      tx.set(ref, { d7: { [key]: now } }, { merge: true });
+      return now;
+    });
+  }
+  const e = await settle(cfg, uid);
+  return { ok: true, at, vip: e.vip };
+}
+
 export async function shopStep(uid, d) {
   const db = getFirestore();
   if (d.step === 'anniversary') return anniversaryClub(uid);
+  /* the 1,000-nation gift (functions/m1000.js): its Club week and its time capsule line, shop or no shop */
+  if (d.step === 'm1000club') return m1000Club(uid);
+  if (d.step === 'm1000line') return m1000Line(uid, await identity(uid), d);
   if (d.step === 'status') {
     const cfg = await settings(false), [shop, nation] = await db.getAll(db.doc('shop/' + uid), db.doc('nations/' + uid));
     /* a nation founded in another region since: the projection follows it; a membership kept before its months were
