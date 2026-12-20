@@ -101,7 +101,7 @@ test('Chancery Cases: the calendar, answers in order, and the epithet a decided 
 test('17: perks counted once a day per player, members only but for the preview, and on the admin Shop page', () => {
   assert.ok(server.includes("export async function shopStep") && /if \(d\.step === 'perk'\) return perk\(cfg, uid, d\);/.test(server), 'a step of its own');
   assert.match(server, /\['pick', 'seal', 'adbox', 'case'\]\.includes\(d\.k\)/, 'what the server counts itself is not taken from the page');
-  for (const k of ['preset', 'bureau', 'chronicle', 'poster', 'paper', 'anthem', 'board', 'desk', 'queue', 'preview']) {
+  for (const k of ['preset', 'bureau', 'chronicle', 'poster', 'paper', 'anthem', 'board', 'desk', 'queue', 'preview']) { /* letters and layout: test/club-comfort.test.mjs */
     assert.ok(PERKS.includes(k), k + ' is a perk the server knows'); assert.ok(part.includes(`cr4Perk('${k}')`), k + ' is told by the page');
   }
   assert.ok(read('firestore.rules').includes('match /shopPerkUse/{uid} { allow read, write: if false; }') && read('firestore.rules').includes('match /shopPerks/{day} { allow read, write: if false; }'));
@@ -167,7 +167,7 @@ test('7: Chancery Cases: every month written, the epithets registered and held, 
 });
 
 test('12: a letter on the Club’s paper or with its seal opens with the wax breaking, once, and never with reduced motion', () => {
-  assert.ok(src.includes('${lpGlyph(P.lp)}>${dmSealSpan(m,P)}'), 'in each letter');
+  assert.ok(src.includes('${lpGlyph(P.lp)} data-t="${m.t}">${dmSealSpan(m,P)}'), 'in each letter');
   assert.ok(part.includes("!(P.lp==='lp-crest'||P.ls==='ls-gold')"));
   assert.ok(part.includes("matchMedia('(prefers-reduced-motion: reduce)')"));
   assert.match(read('game/parts/css/2026-12-20-club-round-four.css'), /@media \(prefers-reduced-motion:reduce\)\{\.bub \.cr4-wax\{display:none\}/);

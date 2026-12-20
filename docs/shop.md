@@ -146,6 +146,8 @@ Elsewhere in the catalogue: `sale` and `bundle` are prices, and `founderGift` na
 | C9 | The Anthem Studio's Club styles, instruments, longer anthems and five drafts | the Anthem Studio | none | Fine |
 | C10 | Club stationery (a letter paper and a seal); three Club poster looks and a print size (a picture six times the sheet, at 300 dots to the inch); the boxed classified ad; the Chancery board and badge, and a board title of the member's own choosing (`ct`, `functions/board.js`) | letters, the nation's poster, the Press Office, the Community Board | none (the boxed ad costs the same as any other; the board title replaces the one posts earn, with no rank or power) | Fine |
 | C11 | Chancery Cases (`cases`, 20 December 2026): a members' story each month, four chapters of three answers; the answers change only words, and a month decided in full keeps an epithet | the Shop's Club drawer and the main page | none: the answers are words, the keepsake a look | Fine |
+| C12 | The letter desk (`letters`, 20 December 2026): up to eight labels of one's own beside the five everyone has, letters pinned in a conversation (ten each, forty in all), twelve letter templates; kept in the letters' private settings | the Messages page | none: how a player files and writes letters; what anyone can send or receive is the same | Fine |
+| C13 | Your layout (`layout`, 20 December 2026): the Overview's sections in one's own order or hidden, and a compact layout on the device | Settings › Display | none: the same page arranged, nothing more on it | Fine |
 
 **For the owner to decide** (and then sign off this audit, here, with the date):
 
@@ -530,6 +532,31 @@ the tests `test/club-round-four.test.mjs`, the Club round four tests in `test/sh
 a recurring price of 12.99 EUR every 3 months on the Chancery Club product, tax included, with the same country prices as
 the monthly plan scaled up (proposed: 12.99 USD, 10.49 GBP, 19.49 CAD, 20.99 AUD, 259 MXN), then
 `node tools/admin/set-paddle.mjs --add-price vipq=pri_…`. Until then the Club card offers Monthly and Yearly as before.
+
+## The Chancery Club's comfort extras (20 December 2026)
+
+Three of the comfort-only ideas of 20 December 2026, picked by the owner (5, 6 and 12). The test for each: a member and a
+player who is not, making the same choices, end with the same nation; the member only has it filed, saved or arranged.
+The game's side is `game/parts/js/2026-12-20-club-comfort.js` (prefix `ccd`) and its stylesheet; the tests
+`test/club-comfort.test.mjs` and the comfort checks in `test/shop-e2e.mjs`. Audit rows C12 and C13.
+
+- **The letter desk (5).** Everyone keeps pinned conversations and the five labels (Trade, War, Alliance, Friends,
+  Important). A member also makes up to eight labels of their own, each with a name and one of eight colours, which work
+  wherever the five do (the conversation's Options, the filter chips, the marks in the list); and pins letters inside a
+  conversation (ten in each, forty in all), listed above its letters and found with a filter, Pinned letters. Both live
+  in the letters' settings (`dmx.cl`, `dmx.pl`), in the half of the record only its player reads (`src/shim.js`
+  `OWN_KEYS`), so they follow the player to every device; deleting a conversation unpins its letters.
+- **Letter templates (6).** Up to twelve (`dmx.tp`: name, subject, text), saved from the letter being written. The other
+  nation's name becomes `{THEM}` and the player's `{ME}`, filled in again in the next letter a template is used in.
+- **Your layout (12).** In Settings › Display: the Overview's sections (the nation's card, freedoms, overview and
+  factbook, territory map, fingerprint, In the news, fading bonuses, Coming up, the Club's card) in one's own order, any
+  of them but the card and the territory map (which holds the way onto the map for a nation not yet placed) hidden (`n.nvo`, saved with the nation; `nvBody` draws the Overview in named blocks and `nvArrange` orders
+  them, so the notices, What's next and any section without a name keep their place), and a compact layout on that
+  device (`edictum.compact`, the class `ccd-compact`, set as each page is drawn).
+- **After a membership ends**, what a member made stays theirs: labels, pins and templates still show and can be used or
+  taken away, and the layout stays as it was (Back to the usual Overview always works). Making new ones, or changing the
+  layout, waits for the Club.
+- The perk counts (step `perk`) gain `letters` and `layout`, shown on the admin Shop page.
 
 ## Founders
 

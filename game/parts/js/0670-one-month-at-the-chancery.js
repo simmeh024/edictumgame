@@ -166,6 +166,8 @@ function shopVipSec(n,t){
       <li><b>The Bureau of Statistics:</b> a dashboard of your own, charts over a year, records and streaks, a weekly report card, where you stand in the region, projections and an export of every figure. Its three honours bring the epithet “the Well-Informed”.</li>
       <li><b>The Expanded National Chronicle:</b> twelve months of your decisions and a daily snapshot of your nation, private to you, to read, export or print.</li>
       <li><b>Chancery Cases:</b> a members’ story each month in four chapters, one a week, each decided by you. Your decisions change the story, not your nation. Decide a month in full to keep its epithet.</li>
+      <li><b>Your letter desk:</b> up to eight labels of your own beside the five everyone has, letters pinned in a conversation, and twelve templates for the letters you write often. What you make stays yours to use after a membership ends.</li>
+      <li><b>Your layout:</b> the Overview of your nation in your own order, with the sections you never read hidden, and a compact layout that fits more on the screen. In Settings › Display.</li>
       <li><b>Club stationery for your letters:</b> Chancery crest paper and a gold seal; your letters open with the seal breaking.</li>
       <li><b>Three Club looks for the poster of your nation</b> (World map › Poster): Chancery, in claret and gold leaf with your Chancery seal; Engraved, like a banknote; and Watercolour. And a print size: a picture six times the sheet, at 300 dots to the inch, about 30 × 41 cm for a portrait. Anyone may try them in the poster first.</li></ul></details>
     ${clubSealHTML(n,t)}

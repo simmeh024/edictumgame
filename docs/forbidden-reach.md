@@ -480,6 +480,8 @@ For the builder of a part's go-live issue (1f-18 for `ca1`, pa-20, pa-29, di-16 
    ] },
    ```
 
+   ca1's first step is registered already: Muster Day (`MUSTER_STEP` in `functions/ca-muster-day.js`, docs/ca-muster.md).
+
    - `ctx` is `{ db, part, now, nations, press }`. In the dry run, `nations` is
      `{ total, regions: { <region>: n }, npcs }` and `press` is null. In `run()`, `nations` is null and `press` is the
      press being run.

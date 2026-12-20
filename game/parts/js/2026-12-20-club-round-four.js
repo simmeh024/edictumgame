@@ -152,7 +152,7 @@ setInterval(()=>{try{const f=fdOf();if(!f||!f.bank||!f.ss||CR4.fdAuto||SHOP.busy
 
 /* ── 4: the first week, and 7: a chapter waiting, on the main page ── */
 function cr4HomeHTML(now){if(OBS||PV||!S.nation||!shopMember(now))return '';return cr4WeekHTML(now)+cr4CaseCard(now);}
-NATION_SECTIONS.push(nvTag('overview',(x,now)=>{try{return cr4HomeHTML(shopNow());}catch(e){return '';}}));
+NATION_SECTIONS.push(nvTag('overview',(x,now)=>{try{return cr4HomeHTML(shopNow());}catch(e){return '';}},'club'));
 function cr4WeekHTML(now){
   const v=shopVip();if(!v||!v.from||now-v.from>=7*DAY)return '';
   const w=cr4Ls('week',{});if(w.hide)return '';
