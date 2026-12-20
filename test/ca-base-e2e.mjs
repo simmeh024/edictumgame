@@ -11,7 +11,10 @@
 //   - raised a level (#798): the card shows the Outpost's level and slots and what a Camp costs; Raise to Camp sets the
 //     price aside, the server starts it (a quarter of the hours in the Reach) with its due event, and once the hours are
 //     up (the test moves its end to now) the page asks the region's resolver, which makes it a Camp: the card, the
-//     base, its ledger and its public summary say so.
+//     base, its ledger and its public summary say so;
+//   - a division formed from the base's reserve (#800; docs/ca-divisions.md): the tester tools build tier I units, which
+//     wait in the Camp's reserve on the Cities page; two of its battalions chosen, Form the division sends it, and the
+//     server writes the army record and seals the change in the ledger, in the Reach's database and nowhere else.
 // That nothing of it shows in a real region while ca1 is off is the suite ca-dark's; the rules for each hex are
 // test/ca-bases.test.mjs's, the server's transaction test/ca-bases-store.test.mjs's.
 //   npm run test:ca-base
@@ -226,5 +229,54 @@ check('its public summary says Camp’s level too', pub2.fields.bases.arrayValue
 check('its due event is gone', !(await dueOf()));
 await O.locator(cardSel).scrollIntoViewIfNeeded();
 await O.screenshot({ path: OUT + '/ca-base-camp.png' });
+
+/* ── 8. a division formed from the base's reserve (#800) ── */
+const divs = () => O.evaluate(() => { const D = window.EDICTUM_PROBE.caDivs.CDV; return { army: D.army, n: D.head && D.head.n, reads: D.reads, on: D.off.length, err: D.err, msg: D.msg, busy: D.busy }; });
+check('the page follows the army record and the ledger head', await until(async () => { const d = await divs(); return d.on === 2 && d.reads >= 2 && d.n === 2 && !d.err; }, 20000), JSON.stringify(await divs()));
+await goTo(O, 'nation');
+await until(async () => (await view(O)) === 'nation' && !!(await O.$('.fr-bar [data-act="frt-go"]')), 15000);
+await O.click('.fr-bar [data-act="frt-go"]');
+await until(async () => (await view(O)) === 'frtools' && !!(await O.$('#frt-u-boltRifle')), 15000);
+await O.fill('#frt-u-boltRifle', '80');
+await O.fill('#frt-u-landship', '40');
+await O.click('[data-act="frt-units"]');
+check('the tester tools build 80 rifle squads and 40 landships', await until(async () => /They are in its army ledger now/.test(await text(O, 'main')), 20000), (await text(O, 'main')).slice(0, 400));
+const unitsOf = h => { const u = h && h.fields.u && h.fields.u.mapValue.fields, b = m => u && u[m] ? u[m].mapValue.fields['1'].mapValue.fields.b.integerValue : null; return [b('boltRifle'), b('landship')].join(); };
+const head3 = await frGet('caLedger/' + frUid);
+check('built in its army ledger, Mk 1', unitsOf(head3) === '80,40' && head3.fields.n.integerValue === '4', JSON.stringify(head3 && head3.fields).slice(0, 400));
+check('and the page has them', await until(async () => (await divs()).n === 4, 15000), JSON.stringify(await divs()));
+check('the game marks the grant taken, in the nation’s log', await until(() => O.evaluate(() => (G.S.nation.log || []).some(l => l.k === 'frgift' && /120 Citadel Ares units/.test(l.a))), 15000));
+await goTo(O, 'cities');
+const secOf = () => text(O, '#cdv-sec');
+check('the Cities page has a Divisions section, marked as Citadel Ares 1’s', await until(async () => !!(await O.$('#cdv-sec[data-ca="ca1"]')), 20000), (await text(O, 'main')).slice(-400));
+const baseSel = `#cdv-sec .cdv-base[data-b="${base.id}"]`;
+check('the units wait in the Camp’s reserve, a Green battalion a model', await until(async () => { const t = await text(O, baseSel); return /No division at this base yet/.test(t) && /80 squads/.test(t) && /40 tanks/.test(t) && /Green \(OR-1\)/.test(t); }, 15000), await secOf());
+await O.click(`${baseSel} [data-cdv="form"]`);
+check('Form a division offers the reserve’s battalions', await until(async () => (await O.$$(`${baseSel} .cdv-take li`)).length === 2, 10000), await secOf());
+/* ticking a battalion re-draws the page, so each box is found again */
+const picked = () => O.evaluate(() => Object.values(window.EDICTUM_PROBE.caDivs.CDV.ui.take || {}).sort((a, b) => a - b).join());
+for (const [m, n] of [['Bolt-action rifle', '60'], ['Landship', '40,60']]) {
+  await O.locator(`${baseSel} .cdv-take li`, { hasText: m }).locator('input[data-cdv="take"]').click();
+  await until(async () => (await picked()) === n, 5000);
+}
+check('each at a battalion’s limit at most: 60 squads, 40 tanks', (await picked()) === '40,60', JSON.stringify(await O.evaluate(() => window.EDICTUM_PROBE.caDivs.CDV.ui)));
+await O.locator(`${baseSel} .cdv-form`).scrollIntoViewIfNeeded();
+await O.screenshot({ path: OUT + '/ca-div-form.png' });
+await O.click(`${baseSel} [data-cdv="form-go"]:not([disabled])`);
+const formed = await until(async () => { const d = await divs(); const ids = Object.keys((d.army && d.army.div) || {}); return ids.length === 1 && d.army.rv === 1 && !d.busy ? ids[0] : null; }, 25000);
+check('formed', !!formed, JSON.stringify(await divs()));
+check('the 1st Division, mechanised, with its battalions, and 20 squads left in the reserve', await until(async () => { const t = await text(O, baseSel); return /1st Division/.test(t) && /Mechanised/.test(t) && /60 of 60 squads/.test(t) && /40 of 40 tanks/.test(t) && /20 squads/.test(t); }, 15000), await secOf());
+const rec = await frGet('caForces/' + frUid);
+const slotsOf = v => v.arrayValue.values.map(x => { const f = x.mapValue.fields; return f.m.stringValue + ':' + f.u.mapValue.fields['1'].integerValue; }).join();
+const dv = rec && rec.fields.div && rec.fields.div.mapValue.fields[formed];
+check('the server wrote the army record, in the Reach’s database: the division at the base, the rest in its reserve', !!dv && dv.mapValue.fields.b.stringValue === base.id && dv.mapValue.fields.n.integerValue === '1'
+  && slotsOf(dv.mapValue.fields.s) === 'boltRifle:60,landship:40' && slotsOf(rec.fields.rs.mapValue.fields[base.id]) === 'boltRifle:20' && rec.fields.rv.integerValue === '1' && rec.fields.reg.stringValue === FR, JSON.stringify(rec && rec.fields).slice(0, 500));
+const head4 = await frGet('caLedger/' + frUid), page0 = await frGet(`caLedger/${frUid}/p/0`);
+const last = page0 && page0.fields.e.arrayValue.values.at(-1).mapValue.fields;
+check('and sealed the change in its ledger, its counts as they were', !!head4 && head4.fields.n.integerValue === '5' && unitsOf(head4) === '80,40' && !!last && last.k.stringValue === 'div' && last.x.stringValue === formed && last.v.stringValue === 'form' && last.o.stringValue === 'caDivNew',
+  JSON.stringify({ head: head4 && head4.fields.n, last }).slice(0, 400));
+check('nothing of it in the real world’s', !(await realGet('caForces/' + frUid)) && !(await realGet('caLedger/' + frUid)));
+await O.locator(baseSel).scrollIntoViewIfNeeded();
+await O.screenshot({ path: OUT + '/ca-div-formed.png' });
 
 await finish();

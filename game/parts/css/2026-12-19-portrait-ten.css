@@ -1,0 +1,4 @@
+/* portraits: the ten inks of 19 December 2026 (PT10_INKS), light and dark, as the older inks' (--pti-*) */
+:root{--pti-vermilion:#b0381f;--pti-rose:#a63862;--pti-saffron:#9f5f08;--pti-olive:#5d681a;--pti-turquoise:#0d708c;--pti-cobalt:#2450b0;--pti-indigo:#3a2f8c;--pti-sepia:#6a4527;--pti-irongall:#2d2834;--pti-silver:#67717c}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--pti-vermilion:#f29a82;--pti-rose:#f2a0c0;--pti-saffron:#f0c070;--pti-olive:#c3cf7c;--pti-turquoise:#7fd3e6;--pti-cobalt:#9cb8f7;--pti-indigo:#aaa2ef;--pti-sepia:#d6b28c;--pti-irongall:#b9aac6;--pti-silver:#dfe6ee}}
+:root[data-theme="dark"]{--pti-vermilion:#f29a82;--pti-rose:#f2a0c0;--pti-saffron:#f0c070;--pti-olive:#c3cf7c;--pti-turquoise:#7fd3e6;--pti-cobalt:#9cb8f7;--pti-indigo:#aaa2ef;--pti-sepia:#d6b28c;--pti-irongall:#b9aac6;--pti-silver:#dfe6ee}

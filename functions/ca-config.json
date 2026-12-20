@@ -186,6 +186,27 @@
       "label": "Morale's factor at a base with morale 0 and at one with morale 100",
       "issue": 791
     },
+    "div.slots": {
+      "part": "ca1",
+      "type": "int",
+      "min": 1,
+      "max": 8,
+      "unit": "slots",
+      "def": 4,
+      "label": "Battalion slots a new division has (division upgrades take it further, up to 8)",
+      "issue": 800
+    },
+    "battalion.max": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 1,
+      "max": 500,
+      "len": [3, 3],
+      "unit": "units",
+      "def": [60, 40, 18],
+      "label": "Units a battalion holds at most: infantry squads, tanks, artillery guns (mustered battalions may hold more)",
+      "issue": 800
+    },
     "ready.points": {
       "part": "ca1",
       "type": "ints",
