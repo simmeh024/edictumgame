@@ -76,7 +76,12 @@ before(async () => {
 });
 
 test('the tools: what each takes, and what a research era gives', () => {
-  assert.deepEqual(Object.keys(T.FR_TOOLS).sort(), ['era', 'gold', 'mat', 'reset']);
+  assert.deepEqual(Object.keys(T.FR_TOOLS).sort(), ['era', 'gold', 'mat', 'reset', 'units']);
+  /* tier I units (#800): the blueprints' models only, each up to FR_UNIT_MAX */
+  assert.deepEqual(T.FR_UNIT_MODELS, ['boltRifle', 'landship']);
+  assert.deepEqual(T.FR_TOOLS.units.take({ u: { boltRifle: 120, landship: 0, fieldGun: 9 } }), { u: { boltRifle: 120 } });
+  for (const u of [{}, { boltRifle: -1 }, { landship: 2.5 }, { boltRifle: T.FR_UNIT_MAX + 1 }, { boltRifle: '9' }]) assert.throws(() => T.FR_TOOLS.units.take({ u }), /units/);
+  assert.equal(T.FR_TOOLS.units.line({ u: { boltRifle: 120, landship: 40 } }), 'Units: 120 boltRifle, 40 landship');
   assert.ok(FR_ADMIN_OPS.includes('frTool'));
   assert.deepEqual(T.FR_TOOLS.mat.take({ g: { food: 500, iron: 20, oil: 0, gems: 9 } }), { g: { food: 500, iron: 20 } });
   for (const g of [{}, { food: -1 }, { food: 1.5 }, { food: T.FR_MAT_MAX + 1 }, { food: '9' }]) assert.throws(() => T.FR_TOOLS.mat.take({ g }), /material/);
@@ -124,7 +129,8 @@ test('on the emulators: refused outside the Reach, given inside it, and every on
   await refused(ask({ uid: player.uid, kind: 'gold', n: 5 }), /fr_not_test|not a Forbidden Reach test nation/);
   await refused(ask({ uid: lonely.uid, kind: 'gold', n: 5 }), /fr_no_nation|no test nation/);
   await refused(ask({ uid: tAcct.uid, kind: 'gold', n: 0 }), /gold/);
-  await refused(ask({ uid: tAcct.uid, kind: 'units', n: 5 }), /Choose a tool/);
+  await refused(ask({ uid: tAcct.uid, kind: 'tanks', n: 5 }), /Choose a tool/);
+  await refused(ask({ uid: player.uid, kind: 'units', u: { landship: 5 } }), /fr_not_test|not a Forbidden Reach test nation/);
   await refused(ask({ uid: 'a/b', kind: 'gold', n: 1 }), /test nation/);
   assert.deepEqual(changed(r0, await snapshot(real)), [], 'nothing in (default)');
   assert.deepEqual(changed(f0, await snapshot(reach)), [], 'nothing in the Reach');
@@ -153,6 +159,20 @@ test('on the emulators: refused outside the Reach, given inside it, and every on
   assert.ok(realChanged.length === 4 && realChanged.every(p => p.startsWith('adminAudit/')), JSON.stringify(realChanged));
   assert.deepEqual(reachChanged, ['frGrant/' + tAcct.uid]);
   assert.equal((await real.doc('frGrant/' + tAcct.uid).get()).exists, false, 'no grant in the real world');
+
+  /* tier I units (#800): sealed at once in the test nation's ledger, in the Reach's database alone, with the grant as
+     its record and a line in the audit log */
+  const r1 = await snapshot(real), f1 = await snapshot(reach);
+  const un = await ask({ uid: tAcct.uid, kind: 'units', u: { boltRifle: 30, landship: 10 } });
+  assert.ok(un.ok, JSON.stringify(un));
+  const led = (await reach.doc('caLedger/' + tAcct.uid).get()).data();
+  assert.deepEqual(led.u, { boltRifle: { 1: { b: 30 } }, landship: { 1: { b: 10 } } }, 'built, Mk 1');
+  const pg = (await reach.doc('caLedger/' + tAcct.uid + '/p/0').get()).get('e');
+  assert.deepEqual(pg.map(e => [e.k, e.m, e.mk, e.c, e.o]), [['build', 'boltRifle', 1, 30, 'frTool'], ['build', 'landship', 1, 10, 'frTool']]);
+  assert.equal((await real.doc('caLedger/' + tAcct.uid).get()).exists, false, 'no ledger in the real world');
+  assert.deepEqual(changed(f1, await snapshot(reach)).sort(), ['caLedger/' + tAcct.uid, 'caLedger/' + tAcct.uid + '/p/0', 'frGrant/' + tAcct.uid].sort());
+  assert.ok(changed(r1, await snapshot(real)).every(p => p.startsWith('adminAudit/')));
+  assert.equal((await reach.doc('frGrant/' + tAcct.uid).get()).get('g').at(-1).k, 'units');
 
   /* the last forty are kept */
   for (let i = 0; i < 40; i++) await ask({ uid: tAcct.uid, kind: 'gold', n: 1 + i });

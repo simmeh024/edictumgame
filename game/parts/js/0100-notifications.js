@@ -604,7 +604,7 @@ function nextEntry(m){
     m.chain=m.chain.filter(x=>x!==c);
     /* a follow-up comes up only where its edict may (regionIssueOk: an edict of the update only where its part and lever are on) */
     const is=ISSUE_BY_ID[c.id];if(!is||m.inbox.some(x=>x.id===c.id)||!regionIssueOk(is)||!safeReq(is,m))continue;
-    const e={id:c.id,at,ch:1};if(c.nb){e.nb=c.nb;e.nbn=c.nbn||'';}if(c.si!=null)e.si=c.si;const prior=edictPriorNorm(c.prior);if(prior)e.prior=prior;return e;
+    const e={id:c.id,at,ch:1};if(c.nb){e.nb=c.nb;e.nbn=c.nbn||'';}if(c.si!=null)e.si=c.si;if(c.pv!=null)e.pv=c.pv;const prior=edictPriorNorm(c.prior);if(prior)e.prior=prior;return e;
   }
   const id=pickIssue(m),e={id,at},is=ISSUE_BY_ID[id];
   if(is&&is.mx){const id=m.mig&&(is.mx==='in'?m.mig.src:m.mig.dst),x=id&&findNation(id);if(x){e.nb=id;e.nbn=x.n.name;}}
@@ -695,8 +695,8 @@ function normalizeGeo(d){
   const n=normalizeBase(d);if(!n)return n;
   const now=Date.now(),num=(v,f)=>typeof v==='number'&&isFinite(v)?v:f,str=(v,m)=>typeof v==='string'?v.slice(0,m):'',idOk=v=>typeof v==='string'&&v.length>0&&v.length<=60;
   const sameMap=d.cv===undefined||d.cv===MAP_VER,cellOk=c=>Number.isInteger(c)&&c>=0&&c<MAP.N;
-  n.inbox=Array.isArray(d.inbox)?d.inbox.filter(x=>x&&ISSUE_BY_ID[x.id]&&x.cr!==1).slice(0,EDICT_KEEP).concat(d.inbox.filter(x=>x&&x.cr===1&&ISSUE_BY_ID[x.id]&&ISSUE_BY_ID[x.id].crs).slice(0,CRS_KEEP)).map(x=>{const o={id:x.id,at:num(x.at,now)};if(x.cr===1)o.cr=1;if(idOk(x.nb)){o.nb=x.nb;o.nbn=str(x.nbn,40);}if(x.read===1)o.read=1;if(x.pin===1)o.pin=1;if(x.ch){o.ch=1;const prior=edictPriorNorm(x.prior);if(prior)o.prior=prior;}if(typeof x.sh==='string'&&x.sh.length<=80)o.sh=x.sh;if(typeof x.pk==='string'&&/^[a-z]{2,4}$/.test(x.pk))o.pk=x.pk;if(typeof x.pn==='string'&&x.pn.length<=40)o.pn=x.pn;if(typeof x.jv==='string'&&x.jv.length>0&&x.jv.length<=160)o.jv=x.jv;return o;}):[];
-  n.chain=Array.isArray(d.chain)?d.chain.filter(c=>c&&ISSUE_BY_ID[c.id]).slice(-12).map(c=>{const o={id:c.id,at:num(c.at,now)};if(idOk(c.nb)){o.nb=c.nb;o.nbn=str(c.nbn,40);}const prior=edictPriorNorm(c.prior);if(prior)o.prior=prior;return o;}):[];
+  n.inbox=Array.isArray(d.inbox)?d.inbox.filter(x=>x&&ISSUE_BY_ID[x.id]&&x.cr!==1).slice(0,EDICT_KEEP).concat(d.inbox.filter(x=>x&&x.cr===1&&ISSUE_BY_ID[x.id]&&ISSUE_BY_ID[x.id].crs).slice(0,CRS_KEEP)).map(x=>{const o={id:x.id,at:num(x.at,now)};if(x.cr===1)o.cr=1;if(idOk(x.nb)){o.nb=x.nb;o.nbn=str(x.nbn,40);}if(x.read===1)o.read=1;if(x.pin===1)o.pin=1;if(x.ch){o.ch=1;const prior=edictPriorNorm(x.prior);if(prior)o.prior=prior;}if(typeof x.sh==='string'&&x.sh.length<=80)o.sh=x.sh;if(typeof x.pk==='string'&&/^[a-z]{2,4}$/.test(x.pk))o.pk=x.pk;if(typeof x.pn==='string'&&x.pn.length<=40)o.pn=x.pn;if(typeof x.jv==='string'&&x.jv.length>0&&x.jv.length<=160)o.jv=x.jv;if(Number.isInteger(x.pv)&&x.pv>0&&x.pv<1e6)o.pv=x.pv;return o;}):[];
+  n.chain=Array.isArray(d.chain)?d.chain.filter(c=>c&&ISSUE_BY_ID[c.id]).slice(-12).map(c=>{const o={id:c.id,at:num(c.at,now)};if(idOk(c.nb)){o.nb=c.nb;o.nbn=str(c.nbn,40);}if(Number.isInteger(c.pv)&&c.pv>0&&c.pv<1e6)o.pv=c.pv;const prior=edictPriorNorm(c.prior);if(prior)o.prior=prior;return o;}):[];
   const g=d.geo;
   if(g&&typeof g==='object'&&Array.isArray(g.b)&&Array.isArray(g.nb))n.geo={h:clamp(Math.round(num(g.h,0)),0,MAP.N),b:BIOME_KEY.slice(1).map((k,j)=>clamp(Math.round(num(g.b[j],0)),0,MAP.N)),co:clamp(Math.round(num(g.co,0)),0,MAP.N),is:g.is?1:0,nb:g.nb.filter(idOk).slice(0,6)};
   n.gw={};if(d.gw&&typeof d.gw==='object')for(const k of Object.keys(d.gw).slice(0,40))if(idOk(k))n.gw[k]=clamp(Math.round(num(d.gw[k],0)),-GW_MAX,GW_MAX);

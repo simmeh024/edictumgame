@@ -547,7 +547,7 @@ function cxBlks(ct,n,up){
 function cxPage(T,CS,mine,held,a,n,st,now){
   cxvInit();
   const mi=T.byId[myId()],lim=maxCities(T,mi),have=cityList(n).filter(c=>!c.cq).length,room=have<lim&&have<MAX_CITIES,canFound=room&&nvxCitySite(T,mi);
-  const own=cpSorted(mine,T),cap=cpSorted(held,T),all=own.concat(cap);
+  const own=cxJoinSorted(mine),cap=cpSorted(held,T),all=own.concat(cap);
   let sel=S.cityOpen||S.cxSel;if(sel!=='new'&&!all.some(c=>c.id===sel))sel=all[0]?all[0].id:'new';S.cxSel=sel;S.cxTab=cxvTab(S.cxTab);
   let v=S.cxv==='up'||S.cxv==='city'?S.cxv:'all';if(S.cityOpen||S.cxBp)v='city';if(v==='all'&&all.length<2)v='city';S.cxvNow=v;
   const stock=cxStockSlim(n,now),ql=cxQLine(n,now);
