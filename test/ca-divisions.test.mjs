@@ -256,7 +256,8 @@ test('the requests are checked before anything is read', () => {
 test('the ops: ca1’s in the gate, behind it in the callable, paced, and sealed with a kind of their own', () => {
   assert.deepEqual([...D.DIV_OPS], ['caDivNew', 'caDivMove', 'caDivDisband']);
   for (const op of D.DIV_OPS) { assert.ok(CA_OPS.ca1.includes(op), op); assert.equal(caPartOf(op), 'ca1'); }
-  assert.match(read('game/parts/js/0190-regions-after-load.js'), /const CA_OPS=caEach\(k=>k==='ca1'\?\['caResolve','caBase','caBaseUp','caDivNew','caDivMove','caDivDisband'\]:\[\]\)/);
+  /* the page's list holds the three, beside the other ca1 ops (the bases' and their buildings', #797-#799) */
+  assert.match(read('game/parts/js/0190-regions-after-load.js'), /const CA_OPS=caEach\(k=>k==='ca1'\?\['caResolve'(,'[A-Za-z]+')*,'caDivNew','caDivMove','caDivDisband'(,'[A-Za-z]+')*\]:\[\]\)/);
   const civic = read('functions/civic.js'), gate = civic.indexOf('await caGateOp(getFirestore(), req.auth, op);'), op = civic.indexOf('if (isDivOp(d.op)) return caDivOp(db, req.auth, d.op, d);');
   assert.ok(gate > 0 && op > gate, 'the gate comes first');
   assert.match(civic, /^  if \(!CIVIC_OPS\.has\(op\).* && !isDivOp\(op\) .*\) throw new HttpsError\('invalid-argument', 'Unknown request\.'\);$/m);

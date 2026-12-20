@@ -106,8 +106,9 @@ The emulator runs no schedules, so the tests call `resTick` and `frTick` directl
 | `siege` | a siege ends | 1d-08 |
 | `warn` | a warning (a march on its way) | 1d-02, 1d-03 |
 | `baseUp` | a military base's upgrade ends: the base gets its new level | #798, `BASE_UP_DUE` in `functions/ca-base-levels.js` (`docs/ca-bases.md` › Levels) |
+| `bldUp` | a base building's build ends: the building stands at its new level | #799, `BLD_UP_DUE` in `functions/ca-base-bld.js` (`docs/ca-base-buildings.md`); it shares `baseUp`'s load |
 
-`baseUp` is the first with a handler. The others have none yet, so `dueAdd` refuses each of them (`ca_due_kind`) until
+`baseUp` was the first with a handler, and `bldUp` the second. The others have none yet, so `dueAdd` refuses each of them (`ca_due_kind`) until
 its feature comes. A handler is
 `{n, load?(tx, ev, ctx), run(tx, ev, loaded, ctx)}`, added to `RES_KINDS`. A kind is added, never renamed, because its
 key is stored in every event.

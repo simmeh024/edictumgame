@@ -35,6 +35,7 @@ import { supply, isSupplyOp } from './supply.js';
 import { land, isLandOp } from './land.js';
 import { venture, isVentureOp } from './ventures.js';
 import { caBaseOp, caBaseUpOp, isBaseOp } from './ca-bases.js';
+import { caBldOp } from './ca-base-bld.js';
 import { caDivOp, isDivOp } from './ca-divisions.js';
 import { market, isMarketOp } from './market.js';
 import { riddle, isRiddleOp } from './riddles.js';
@@ -1450,7 +1451,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isFrScenarioOp(d.op)) return frScenario(db, uid, d);
   /* Citadel Ares: a military base founded (ca-bases.js, #797); the gate above refuses it outside the Forbidden Reach
      while ca1 is off */
-  if (isBaseOp(d.op)) return d.op === 'caBaseUp' ? caBaseUpOp(db, req.auth, d) : caBaseOp(db, req.auth, d);
+  if (isBaseOp(d.op)) return d.op === 'caBld' ? caBldOp(db, req.auth, d) : d.op === 'caBaseUp' ? caBaseUpOp(db, req.auth, d) : caBaseOp(db, req.auth, d);
   /* Citadel Ares: a division formed, its units moved or the division disbanded (ca-divisions.js, #800), gated the same */
   if (isDivOp(d.op)) return caDivOp(db, req.auth, d.op, d);
   if (isBorderOp(d.op)) return border(db, who, d);

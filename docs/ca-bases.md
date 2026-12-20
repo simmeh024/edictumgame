@@ -13,7 +13,7 @@ not one of the nation's cities:
 
 It is not in the nation's record (`n.cities` or any other field), so nothing of the economy ever sees it. Only the price
 set aside for a founding or an upgrade is, for the moment it takes (`n.cbe`, below). How many a nation may hold and
-the levels are below (#798); its buildings come with #799. A city or a gold town may not be founded on a base's hex.
+the levels are below (#798); its buildings (#799) are in `docs/ca-base-buildings.md`. A city or a gold town may not be founded on a base's hex.
 
 ## Where it may stand
 
@@ -218,11 +218,11 @@ run, so two upgrades of a nation due together are both raised; it writes the bas
 
 | Document | Holds | Read by | Written by |
 |---|---|---|---|
-| `caForces/{uid}/bas/{id}` | the base: `{c, k, w, nm, lv, at, p, n, pay, cv, v, t, reg}`, an upgrade under way `up: {lv, at, end, p, pay, cv}`, the past ones `ups: [{…, done}]`, Muster Day's `mu` (#807) | that nation alone | the server |
-| `nations/{uid}`, field `cbe` | the price set aside for a founding or an upgrade, `{id, r, t}` (`r` may hold `gold`), while it is under way | as the record | the page |
+| `caForces/{uid}/bas/{id}` | the base: `{c, k, w, nm, lv, at, p, n, pay, cv, v, t, reg}`, an upgrade under way `up: {lv, at, end, p, pay, cv}`, the past ones `ups: [{…, done}]`, Muster Day's `mu` (#807); its buildings `bb` and the build under way `bu` (#799, `docs/ca-base-buildings.md`) | that nation alone | the server |
+| `nations/{uid}`, field `cbe` | the price set aside for a founding, an upgrade or a building, `{id, r, t}` (`r` may hold `gold`), while it is under way | as the record | the page |
 | `caPublic/{uid}` | `bases: [{id, hex, lv, nm}]`, with the rest of the summary | anyone | the server |
 | `caLedger/{uid}` | each level, sealed: the founding at 1, each upgrade at its end | that nation alone | the server |
-| `caDue/{id}` | an upgrade's end, kind `baseUp` (`functions/ca-resolver.js`) | nobody (the server) | the server |
+| `caDue/{id}` | an upgrade's end, kind `baseUp`, and a building's, kind `bldUp` (`functions/ca-resolver.js`) | nobody (the server) | the server |
 | `caBaseReg/{reg}` | the region's founding count, `{n, t}` | nobody (the server) | the server |
 
 All in the database of whoever calls: a Forbidden Reach test nation's bases are in the Reach's own database.
@@ -244,7 +244,7 @@ All in the database of whoever calls: a Forbidden Reach test nation's bases are 
 
 Everything ships dark (`docs/forbidden-reach.md` › The ship-dark gate):
 
-- `caBase` and `caBaseUp` are `ca1` ops (`CA_OPS`, server and page alike), so the civic callable refuses them (`ca_off`)
+- `caBase`, `caBaseUp` and `caBld` (#799) are `ca1` ops (`CA_OPS`, server and page alike), so the civic callable refuses them (`ca_off`)
   outside the Forbidden Reach while `ca1` is off, before anything is read. The writes are gated again (`forcesSet`,
   `publicSet`, `ledgerSeal`, `dueAdd`), and so is every resolver run.
 - The page draws, follows and offers nothing unless `caHere('ca1')`. Its sections carry `data-ca="ca1"`.
@@ -288,7 +288,8 @@ one read: issue #1200.
   - the card: level, divisions and slots, the next upgrade with its price and hours, the upgrade under way and
     finishing, short of gold, a Command Base, another nation's base;
   - an upgrade's price set aside with its gold bars, saved, sent and let go; refused, all of it back; nothing sent when
-    short, busy, at the top, still reading or not its own; the resolver asked once the hours are up, and not again at once;
+    short, busy, at the top, still reading or not its own; the resolver asked once the hours are up, not again at once,
+    and again once the 30 seconds are over (a building's end too, #799);
   - the server's span on the region's clock, its due event and the handler registered.
 - `test/ca-economy.test.mjs`: each level's price held to its target and its size's room, gold bars from Fort.
 - `test/ca-bases-store.test.mjs` (in `test:admin`), on the emulators: the founding sealed and written, the price, the

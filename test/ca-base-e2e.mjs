@@ -12,6 +12,10 @@
 //     price aside, the server starts it (a quarter of the hours in the Reach) with its due event, and once the hours are
 //     up (the test moves its end to now) the page asks the region's resolver, which makes it a Camp: the card, the
 //     base, its ledger and its public summary say so;
+//   - the base's own buildings (#799): the Cities page's Base buildings section shows the Camp's six slots and offers the
+//     Motor Pool free, as the base's first factory; Build Motor Pool starts it with no payment (a quarter of the hours),
+//     and once its end is moved to now the page asks the resolver, which puts Motor Pool I in the base and seals it in
+//     the ledger, in the Reach's database alone; then the Armoury, a second factory, is paid: set aside and let go.
 //   - a division formed from the base's reserve (#800; docs/ca-divisions.md): the tester tools build tier I units, which
 //     wait in the Camp's reserve on the Cities page; two of its battalions chosen, Form the division sends it, and the
 //     server writes the army record and seals the change in the ledger, in the Reach's database and nowhere else.
@@ -230,9 +234,48 @@ check('its due event is gone', !(await dueOf()));
 await O.locator(cardSel).scrollIntoViewIfNeeded();
 await O.screenshot({ path: OUT + '/ca-base-camp.png' });
 
-/* ── 8. a division formed from the base's reserve (#800) ── */
+/* ── 8. the base's own buildings (#799): a Motor Pool, the base's first factory, free; then a paid one ── */
+const bldSel = `#cbb-sec .cbb-base[data-id="${base.id}"]`, bldState = () => O.evaluate(id => { const b = window.EDICTUM_PROBE.caBases.cabMine().find(x => x.id === id) || {}; return { bb: b.bb || null, bu: b.bu || null }; }, base.id);
+await goTo(O, 'cities');
+check('the Cities page has a Base buildings section, marked as Citadel Ares 1’s', await until(async () => !!(await O.$('#cbb-sec[data-ca="ca1"]')), 20000), (await text(O, 'main')).slice(-400));
+check('the Camp’s six slots, none taken, and the Motor Pool free', await until(async () => /0 of 6 building slots taken/.test(await text(O, bldSel)) && /Free, the base’s first factory; 2 hours/.test(await text(O, bldSel)), 15000), await text(O, bldSel));
+const stock8 = await probe(O, 'stock');
+await O.click(`${bldSel} [data-cbb="go"][data-k="motor"]`);
+check('Build Motor Pool starts it: the section says it is being built', await until(async () => /Building Motor Pool I: ready in/.test(await text(O, bldSel)), 20000), await text(O, bldSel) + ' ' + JSON.stringify(await O.evaluate(() => window.EDICTUM_PROBE.caBld.CBB)));
+const buDoc = await until(async () => { const d = await frGet(`caForces/${frUid}/bas/${base.id}`); return d && d.fields.bu ? d : null; }, 15000);
+const bu = buDoc && buDoc.fields.bu.mapValue.fields;
+check('on the base: a Motor Pool I, free, a quarter of 2 hours in the Reach', !!bu && bu.k.stringValue === 'motor' && bu.lv.integerValue === '1' && bu.free.booleanValue === true && !bu.pay
+  && Number(bu.end.integerValue) - Number(bu.at.integerValue) === 1800000, JSON.stringify(bu || null).slice(0, 400));
+const stock8b = await probe(O, 'stock');
+check('nothing paid for it', ['timber', 'iron', 'goods'].every(r => stock8b[r] >= stock8[r] - 1), JSON.stringify({ stock8, stock8b }));
+const bldDue = async () => { const r = await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/${FR}/documents/caDue?pageSize=100`, { headers: OWNER }).then(r => r.json()); return (r.documents || []).find(d => d.fields.k && d.fields.k.stringValue === 'bldUp' && d.fields.x && d.fields.x.stringValue === base.id) || null; };
+const due8 = await bldDue();
+check('its due event waits for the end, in the Reach’s database alone', !!due8 && due8.fields.at.integerValue === bu.end.integerValue && due8.fields.d.mapValue.fields.k.stringValue === 'motor', JSON.stringify(due8 || null).slice(0, 300));
+const end8 = Date.now() - 1000;
+check('time moved on: its end now', await patch(due8.name.split('/documents/')[1], 'at', { at: { integerValue: String(end8) } }) === 200
+  && await patch(`caForces/${frUid}/bas/${base.id}`, 'bu.end', { bu: { mapValue: { fields: { end: { integerValue: String(end8) } } } } }) === 200);
+const built = await until(async () => { const s = await bldState(); return !!(s.bb && s.bb.motor && s.bb.motor.lv === 1 && !s.bu); }, 75000);
+check('the page asks the region’s resolver, which finishes it', built, JSON.stringify({ s: await bldState(), run: await frGet('caRes/' + FR) }).slice(0, 500));
+check('the section shows the Motor Pool I and what it does', await until(async () => /Motor Pool\s*I\b/.test(await text(O, bldSel)) && /1 production line for tanks/.test(await text(O, bldSel)) && /1 of 6 building slots taken/.test(await text(O, bldSel)), 10000), await text(O, bldSel));
+const headB = await frGet('caLedger/' + frUid), lvs = headB.fields.lv.mapValue.fields;
+check('sealed in its ledger: the Motor Pool at level 1', lvs.bld && lvs.bld.mapValue.fields[base.id + '_motor'].integerValue === '1' && headB.fields.n.integerValue === '3', JSON.stringify(headB.fields).slice(0, 400));
+check('its due event is gone', !(await bldDue()));
+check('nothing of it in the real world’s database', !(await realGet(`caForces/${frUid}/bas/${base.id}`)) && !(await realGet('caLedger/' + frUid)));
+/* a paid one: the price set aside first and let go once started (the Armoury, now a second factory) */
+await grant();
+await goTo(O, 'cities');
+check('the Armoury is paid: level I’s price', await until(async () => /Build Armoury\s*60 timber, 40 iron, 10 goods; 2 hours/i.test(await text(O, bldSel)), 15000), await text(O, bldSel));
+await until(async () => !!(await O.$(`${bldSel} [data-cbb="go"][data-k="armoury"]:not([disabled])`)), 15000);
+await O.click(`${bldSel} [data-cbb="go"][data-k="armoury"]`);
+check('Build Armoury starts it', await until(async () => /Building Armoury I: ready in/.test(await text(O, bldSel)), 20000), await text(O, bldSel));
+const buDoc2 = await until(async () => { const d = await frGet(`caForces/${frUid}/bas/${base.id}`); return d && d.fields.bu && d.fields.bu.mapValue.fields.k.stringValue === 'armoury' ? d : null; }, 15000);
+const bu2 = buDoc2 && buDoc2.fields.bu.mapValue.fields;
+check('paid with a payment of its own, set aside and let go', !!bu2 && /^cb[A-Za-z0-9]{10}$/.test(bu2.pay.stringValue) && bu2.pay.stringValue !== up.pay.stringValue && await until(() => O.evaluate(() => G.S.nation.cbe === undefined), 10000), JSON.stringify(bu2 || null).slice(0, 300));
+await O.locator(bldSel).scrollIntoViewIfNeeded();
+await O.screenshot({ path: OUT + '/ca-base-buildings.png' });
+/* ── 9. a division formed from the base's reserve (#800): one entry more in the ledger, the Motor Pool's (8.) ── */
 const divs = () => O.evaluate(() => { const D = window.EDICTUM_PROBE.caDivs.CDV; return { army: D.army, n: D.head && D.head.n, reads: D.reads, on: D.off.length, err: D.err, msg: D.msg, busy: D.busy }; });
-check('the page follows the army record and the ledger head', await until(async () => { const d = await divs(); return d.on === 2 && d.reads >= 2 && d.n === 2 && !d.err; }, 20000), JSON.stringify(await divs()));
+check('the page follows the army record and the ledger head', await until(async () => { const d = await divs(); return d.on === 2 && d.reads >= 2 && d.n === 3 && !d.err; }, 20000), JSON.stringify(await divs()));
 await goTo(O, 'nation');
 await until(async () => (await view(O)) === 'nation' && !!(await O.$('.fr-bar [data-act="frt-go"]')), 15000);
 await O.click('.fr-bar [data-act="frt-go"]');
@@ -243,8 +286,8 @@ await O.click('[data-act="frt-units"]');
 check('the tester tools build 80 rifle squads and 40 landships', await until(async () => /They are in its army ledger now/.test(await text(O, 'main')), 20000), (await text(O, 'main')).slice(0, 400));
 const unitsOf = h => { const u = h && h.fields.u && h.fields.u.mapValue.fields, b = m => u && u[m] ? u[m].mapValue.fields['1'].mapValue.fields.b.integerValue : null; return [b('boltRifle'), b('landship')].join(); };
 const head3 = await frGet('caLedger/' + frUid);
-check('built in its army ledger, Mk 1', unitsOf(head3) === '80,40' && head3.fields.n.integerValue === '4', JSON.stringify(head3 && head3.fields).slice(0, 400));
-check('and the page has them', await until(async () => (await divs()).n === 4, 15000), JSON.stringify(await divs()));
+check('built in its army ledger, Mk 1', unitsOf(head3) === '80,40' && head3.fields.n.integerValue === '5', JSON.stringify(head3 && head3.fields).slice(0, 400));
+check('and the page has them', await until(async () => (await divs()).n === 5, 15000), JSON.stringify(await divs()));
 check('the game marks the grant taken, in the nation’s log', await until(() => O.evaluate(() => (G.S.nation.log || []).some(l => l.k === 'frgift' && /120 Citadel Ares units/.test(l.a))), 15000));
 await goTo(O, 'cities');
 const secOf = () => text(O, '#cdv-sec');
@@ -273,7 +316,7 @@ check('the server wrote the army record, in the Reach’s database: the division
   && slotsOf(dv.mapValue.fields.s) === 'boltRifle:60,landship:40' && slotsOf(rec.fields.rs.mapValue.fields[base.id]) === 'boltRifle:20' && rec.fields.rv.integerValue === '1' && rec.fields.reg.stringValue === FR, JSON.stringify(rec && rec.fields).slice(0, 500));
 const head4 = await frGet('caLedger/' + frUid), page0 = await frGet(`caLedger/${frUid}/p/0`);
 const last = page0 && page0.fields.e.arrayValue.values.at(-1).mapValue.fields;
-check('and sealed the change in its ledger, its counts as they were', !!head4 && head4.fields.n.integerValue === '5' && unitsOf(head4) === '80,40' && !!last && last.k.stringValue === 'div' && last.x.stringValue === formed && last.v.stringValue === 'form' && last.o.stringValue === 'caDivNew',
+check('and sealed the change in its ledger, its counts as they were', !!head4 && head4.fields.n.integerValue === '6' && unitsOf(head4) === '80,40' && !!last && last.k.stringValue === 'div' && last.x.stringValue === formed && last.v.stringValue === 'form' && last.o.stringValue === 'caDivNew',
   JSON.stringify({ head: head4 && head4.fields.n, last }).slice(0, 400));
 check('nothing of it in the real world’s', !(await realGet('caForces/' + frUid)) && !(await realGet('caLedger/' + frUid)));
 await O.locator(baseSel).scrollIntoViewIfNeeded();
