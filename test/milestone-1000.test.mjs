@@ -1,8 +1,10 @@
 // The 1,000-nation gift (2026-12-17): once Edictum has 1,000 nations, each of the first thousand gets a pop-up with three
 // boxes: 400 of every material; 10 gold bars; and the Pearl regalia for the arms, the flag and the map (the Baroque
 // shield, the Nacre tincture, the Pearl as a charge and a flag emblem, the Pearl Orchid map colour and the epithet "of the
-// Thousand"). These checks keep the pieces wired where the game asks for them, hold the map colour apart from every
-// other, and draw the new art; the browser test (test/milestone-1000.mjs) opens the boxes and wears the regalia.
+// Thousand"). On 20 December 2026 it grew to six boxes (the Club week, the achievement and the time capsule, with two
+// animated pieces in the regalia: test/milestone-1000-plus.test.mjs). These checks keep the pieces wired where the game
+// asks for them, hold the map colour apart from every other, and draw the new art; the browser test
+// (test/milestone-1000.mjs) opens the boxes and wears the regalia.
 // Run with: node --test test/milestone-1000.test.mjs
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
@@ -17,13 +19,13 @@ const cut=(from,to)=>{const i=game.indexOf(from);assert.ok(i>=0,from);const j=ga
 const ORCHID='#F2A1EF';
 
 test('the first thousand: all nations less those founded after this one, 1,000 or fewer, once 1,000 are there',()=>{
-  has('const M1000_AT=1000,M1000_EVERY=10*60e3,M1000_ALL=7;');
+  has('const M1000_AT=1000,M1000_EVERY=10*60e3,M1000_ALL=63;');
   has("const M1000_N=400,M1000_AU=10,M1000_MC='#F2A1EF',M1000_MCN='Pearl Orchid';");
   has('M1000.tot>=M1000_AT&&M1000.after!=null&&M1000.tot-M1000.after<=M1000_AT');
   has("const now=Date.now();if(M1000.f===f&&(M1000.after!=null||now-M1000.at<M1000_EVERY))return;",'pacing, not a game timer (region-clock)');
   has("if(!(tot>=M1000_AT)){M1000.tot=tot;M1000.after=null;M1000.f=f;return;}");
   has("navigator.webdriver&&!window.EDICTUM_M1000");
-  has("const m1000Bits=n=>n&&Number.isInteger(n.m1000)?n.m1000&7:0;");
+  has("const m1000Bits=n=>n&&Number.isInteger(n.m1000)?n.m1000&63:0;");
   has("const m1000Got=n=>!!n&&!n.npc&&(m1000Bits(n)&4)===4;",'the regalia come with the third box');
   /* who is in, run: the counts this visit made, for this nation */
   const ctx=vm.createContext({});
@@ -37,19 +39,19 @@ test('the first thousand: all nations less those founded after this one, 1,000 o
   assert.equal(at(null,null,0,{m1000:1}),true,'a box once open settles it');
 });
 
-test('three boxes: bits 1, 2 and 4 of n.m1000, kept by the record; 400 of each above the limit, then 10 gold bars',()=>{
+test('the boxes: bits 1, 2, 4, 8, 16 and 32 of n.m1000, kept by the record; 400 of each above the limit, then 10 gold bars',()=>{
   has("NORM_HOOKS.push((n,d)=>{const v=d&&Number.isInteger(d.m1000)?d.m1000&M1000_ALL:0;if(v)n.m1000=v;else delete n.m1000;});");
   has("(typeof m1000Bits==='function'&&m1000Bits(n)&1?M1000_N:0)",'xsMax allows the supplies above the limit');
   has("if(k===1){const st=stockNow(m,now);for(const r of RES)st[r]=num0(st[r])+M1000_N;xsMark(m,st,now);m.stock=roundStock(st);m.stockAt=now;m._stockSet=true;}");
   has("if(k===2)rareAdd(m,'gold',M1000_AU);",'the gold in a box of its own');
-  has("const n=S.nation,b=m1000Bits(n);if(!m1000Due(n)||![1,2,4].includes(k)||(b&k))return;",'a box gives once');
+  has("const n=S.nation,b=m1000Bits(n);if(!m1000Due(n)||!M1000_KS.includes(k)||(b&k))return;",'a box gives once');
   has('m.m1000=b|k;');
   has('id="m1000-box${k}"','each box has its own id');
-  has("closest('#m1000-box1,#m1000-box2,#m1000-box4,#m1000-ok,#m1000-go,#m1000-later')",'and its own click');
+  has("closest('#m1000-box1,#m1000-box2,#m1000-box4,#m1000-box8,#m1000-box16,#m1000-box32,#m1000-ok,#m1000-go,#m1000-later,#m1000-cap-seal,#m1000-cap-skip')",'and its own click');
   assert.ok(!/['"]m1000['"]/.test(readFileSync(new URL('../src/shim.js',import.meta.url),'utf8')),'m1000 stays in the public half, for other players to see the regalia');
   const ctx=vm.createContext({});
   vm.runInContext(cut('const m1000Bits=','\n')+cut('const m1000Got=','\n')+'this.b=m1000Bits;this.g=m1000Got;',ctx);
-  assert.deepEqual([undefined,0,1,3,7,15,'7',1.5].map(v=>ctx.b({m1000:v})),[0,0,1,3,7,7,0,0]);
+  assert.deepEqual([undefined,0,1,3,7,15,63,64,'7',1.5].map(v=>ctx.b({m1000:v})),[0,0,1,3,7,15,63,0,0,0]);
   assert.deepEqual([3,4,7].map(v=>ctx.g({m1000:v})),[false,true,true]);
   assert.equal(ctx.g({m1000:7,npc:1}),false,'never a computer nation');
 });
@@ -61,11 +63,11 @@ test('one pop-up at a time: after every gift before it, and the 750 gift and the
   assert.ok(game.indexOf('/* ───────── 1,000-nation gift')>game.indexOf('/* ───────── 750-nation gift'),'the part comes after the 750-nation gift');
 });
 
-test('the regalia: four unlocks from the gift alone, the shield and the map colour read from n.m1000',()=>{
-  has("const M1000_U=['tn-nacre','c-pearl','e-pearl','t-mille'];");
-  for(const [id,k] of [['tn-nacre','tinct'],['c-pearl','charge'],['e-pearl','emblem'],['t-mille','title']])has(`'${id}':{k:'${k}',`);
+test('the regalia: six unlocks from the gift alone, the shield and the map colour read from n.m1000',()=>{
+  has("const M1000_U=['tn-nacre','c-pearl','e-pearl','t-mille','p-mille','po-pearls'];");
+  for(const [id,k] of [['tn-nacre','tinct'],['c-pearl','charge'],['e-pearl','emblem'],['t-mille','title'],['p-mille','pattern'],['po-pearls','pporn']])has(`'${id}':{k:'${k}',`);
   has("'t-mille':{k:'title',n:'of the Thousand',src:'m1000'}");
-  assert.equal(count("src:'m1000'"),4,'they come from the gift alone');
+  assert.equal(count("src:'m1000'"),6,'they come from the gift alone');
   has("UNLOCK_SOURCES.push({earned:n=>m1000Got(n)?M1000_U.slice():[],");
   has("how:id=>M1000_U.includes(id)?'A gift to the nations that were here when Edictum reached 1,000 nations.':null});");
   has("EMBLEMS['e-pearl']='Pearl';if(!CZ_EMBS.includes('e-pearl'))CZ_EMBS.push('e-pearl');CZ_CHB.pearl='a pearl in its shell';");
@@ -127,9 +129,9 @@ test('the Pearl draws clean SVG, an open shell with the pearl between its valves
   assert.match(ctx.em('e-pearl',150,100,40,'#ff0'),/^<g transform="translate\(100\.00,48\.00\) scale\(1\.0000\)">/,'the emblem centred on the shell');
 });
 
-test('the pop-up: three boxes, the regalia across the bottom, ten bars in a stack, a link to Customise once open',()=>{
-  has("const M1000_BOX={1:['supplies','Supplies'],2:['gold bars','Gold bars'],4:['the Pearl regalia','Pearl regalia']};");
-  has("${gift(4,`<ul class=\"m100-list m100-reg m200-reg m1000-reg\">${reg}</ul>`,'6 new things for your arms, flag and map','m1000-wide')}");
+test('the pop-up: six boxes, the regalia and the capsule across, ten bars in a stack, a link to Customise once open',()=>{
+  has("const M1000_BOX={1:['supplies','Supplies'],2:['gold bars','Gold bars'],8:['a week of the Chancery Club','A week of the Club'],16:['an achievement','One of the Thousand'],4:['the Pearl regalia','Pearl regalia'],32:['the time capsule','The time capsule']};");
+  has("${gift(4,`<ul class=\"m100-list m100-reg m200-reg m1000-reg\">${reg}</ul>`,'8 new things for your arms, flag, card, passport and map','m1000-wide')}");
   has("if(ok)ok.hidden=!!left;if(go)go.hidden=!(b&4);if(lt)lt.hidden=!left;");
   const ctx=vm.createContext({});vm.runInContext(cut('function m1000Bars(){','\n}')+'this.b=m1000Bars();',ctx);
   assert.equal((ctx.b.match(/fill="url\(#m1000au\)"/g)||[]).length,10,'ten bars: four, three, two and one');

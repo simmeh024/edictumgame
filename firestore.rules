@@ -314,6 +314,10 @@ service cloud.firestore {
     // the front page's live figures and region maps (jobs/home, functions/home.js): public, read once by every visitor
     // (never listened to); only the job writes them. homeState is the job's own memory, which nobody else reads.
     match /home/{doc} { allow read: if true; allow write: if false; }
+    // the 1,000-nation time capsule (functions/m1000.js): one line per nation of the first thousand, written by the server
+    // (accounts, shop step m1000line) and sealed: only its writer and staff read it, until Edictum reaches 10,000 nations
+    // and the server copies every line into the public home/capsule
+    match /capsule/{uid} { allow read: if isSelf(uid) || isStaff(); allow write: if false; }
     match /homeState/{doc} { allow read, write: if false; }
     // the admin portal's online counts over the last day (functions/online-log.js): written by the front page's tick,
     // read by the admin console's Online players page; nobody reads them directly

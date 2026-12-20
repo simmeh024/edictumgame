@@ -143,7 +143,8 @@ These are proposed and wait for the owner's OK. The first base of a nation that 
 
 The price is set aside first, as a land deal's payment is (`functions/land.js`). An upgrade's is set aside the same way,
 with its gold bars; a payment pays once, whether for a founding or an upgrade (each base keeps the ids of what paid
-for it: `pay`, `up.pay`, `ups[].pay`).
+for it: `pay`, `up.pay`, `ups[].pay`; its buildings' `bb.*.pays` and `bu.pay`, docs/ca-base-buildings.md; and its
+divisions' readiness raises, `rdp`, docs/ca-readiness.md).
 
 1. The page takes the price of the nation's next base from its stock into its saved record, `n.cbe` `{id, r, t}` (one
    at a time; `id` is `cb` and ten letters or digits), and saves.

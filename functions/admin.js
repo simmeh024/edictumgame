@@ -35,6 +35,7 @@ import { letterStats } from './letter-stats.js';
 import { researchBrief } from './stats-research.js';
 import { onceAdmin, onceStatus } from './once.js';
 import { recruitHeld, recruitRule, recruitNoteClear, rcEventSet, recruitInfo } from './recruit.js';
+import { m1000LineClear, dblSet, DBL_DOC } from './m1000.js';
 import { councilAdmin, WAC_ADMIN_OPS } from './council.js';
 import { mentorAdmin, MT_ADMIN_OPS } from './mentors.js';
 import { surveyAdmin } from './survey.js';
@@ -1068,6 +1069,11 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
   if (d.op === 'recruitRule') return recruitRule(db, actor, d);
   if (d.op === 'recruitNoteClear') return recruitNoteClear(db, actor, d);
   if (d.op === 'rcEvent') return rcEventSet(db, actor, d);
+  // a line in the 1,000-nation time capsule (functions/m1000.js), taken out before the capsule opens
+  if (d.op === 'capsuleClear') return m1000LineClear(db, actor, d);
+  // the Double (functions/m1000.js): every gain twice over, for every nation, from now for so many hours, or ended now
+  if (d.op === 'double') return dblSet(db, actor, d);
+  if (d.op === 'doubleGet') { const s = await db.doc(DBL_DOC).get(), now = Date.now(), run = (s.exists ? s.get('w') || [] : []).find(x => x && x.s <= now && now < x.e); return { ev: run ? { s: run.s, e: run.e, k: run.k || '' } : null }; }
   if (d.op === 'health') return health(db);
   if (d.op === 'online') return onlinePlayers(db);
   if (d.op === 'onlineRange') return onlineSpan(db, d);
