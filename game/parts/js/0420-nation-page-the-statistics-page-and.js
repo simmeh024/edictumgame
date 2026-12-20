@@ -690,7 +690,7 @@ function fgKey(f,noArm){const g=fgCanon(clone(f&&typeof f==='object'?f:{}));if(n
    flag, so it came back at every opening. Not while the Studio is open, whose draft is being worked on, nor for an
    alliance's banner. A draft kept carries the nation's arms as they are now. */
 function czFlagFollow(){
-  const n=S.nation;if(!n||fsAl||FS.on||!S.czFlag)return;
+  const n=S.nation;if(!n||fsAl||fsPv||FS.on||!S.czFlag)return;
   let b=null;try{b=S.czFlagBase?JSON.parse(S.czFlagBase):null;}catch(e){}
   if(!b||fgKey(b,1)!==fgKey(n.flag,1)){S.czFlag=null;S.czFlagBase=null;return;}
   if(S.czFlag.ar&&typeof czCleanArms==='function'){const a=czCleanArms((n.cz&&n.cz.a)||czDefaultArms(n,1));if(a)S.czFlag.arm=a;}
@@ -704,7 +704,7 @@ function fsOpen(){
   let el=document.getElementById('fg-st');if(!el){el=document.createElement('div');el.id='fg-st';el.className='cst fst';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Flag Studio');document.body.appendChild(el);}
   el.hidden=false;document.documentElement.classList.add('cst-on');fsPaint();requestAnimationFrame(()=>{const b=document.getElementById('fs-close');if(b)b.focus({preventScroll:true});});
 }
-function fsClose(){FS.on=false;const el=document.getElementById('fg-st');if(el){el.hidden=true;el.innerHTML='';}if(fsAl){S.czFlag=fsAl.stash.f;S.czFlagBase=fsAl.stash.b;fsAl=null;}document.documentElement.classList.remove('cst-on');render();const o=FS.opener;if(o&&o.isConnected)o.focus({preventScroll:true});}
+function fsClose(){FS.on=false;const el=document.getElementById('fg-st');if(el){el.hidden=true;el.innerHTML='';}if(fsAl){S.czFlag=fsAl.stash.f;S.czFlagBase=fsAl.stash.b;fsAl=null;}if(fsPv){S.czFlag=fsPv.stash.f;S.czFlagBase=fsPv.stash.b;fsPv=null;}document.documentElement.classList.remove('cst-on');render();const o=FS.opener;if(o&&o.isConnected)o.focus({preventScroll:true});}
 const fsLay=()=>!!fsAl||!!(S.nation&&pgAvailable(S.nation,'charter'));
 /* an emblem the designer may use: held by the nation, or open at the alliance's level for its banner */
 const fsEmbOk=e=>fsAl?alEmbOk(e,fsAl.lv):(!czU(e)||fgHeld(e));
@@ -737,7 +737,7 @@ function fsCheck(f){
   if(f.tx)out.push({t:'Words are hard to read from afar',fx:'words',fl:'Remove them'});
   const tiny=f.e!=='none'&&(f.es==='s'||(f.esc||1)<.6||(f.ea&&(f.ek||6)>12));out.push(tiny?{t:'The emblem is lost at 16 pixels',fx:'tiny',fl:'Make it bigger'}:{ok:1,t:'Reads at 16 pixels'});
   const A=FS.alike;if(A&&A.k===fsAlikeKey(f))out.push({t:`Looks a lot like the flag of ${A.nm}`,fx:'alike',fl:FS.cmpN&&FS.cmpN.id===A.id?'Stop comparing':'Compare'});
-  if(!fsAl&&fsMeanAsk(true))out.push({t:'Nobody knows yet what your colours stand for',fx:'mean',fl:'Say what they mean'});
+  if(!fsAl&&!fsPv&&fsMeanAsk(true))out.push({t:'Nobody knows yet what your colours stand for',fx:'mean',fl:'Say what they mean'});
   return out;
 }
 /* ── the flag in the world, and its variants ── */
@@ -763,15 +763,15 @@ function fsBar(n,f){
   const b=(k,l,on,t,v)=>`<button type="button" class="cst-b${on?' on':''}" data-fst="${k}"${v!=null?` data-v="${esc(String(v))}"`:''}${on!=null?` aria-pressed="${!!on}"`:''}${t?` title="${esc(t)}"`:''}>${l}</button>`,V=Array.isArray(n.fgV)?n.fgV:[],rem=fsRemixList();
   /* on a phone (max 600 px) Undo/Redo and Discard/Save sit in a bar at the foot of the screen and the rest folds
      behind More, so the flag comes first */
-  return `<div class="cst-bar fs-bar"><h2 class="cst-h">Flag Studio${fsAl?` <span class="fs-alh">· the banner of ${esc(fsAl.name)}</span>`:''}</h2>
+  return `<div class="cst-bar fs-bar"><h2 class="cst-h">Flag Studio${fsAl?` <span class="fs-alh">· the banner of ${esc(fsAl.name)}</span>`:fsPv?` <span class="fs-alh">· the flag of ${esc(fsPv.name)}</span>`:''}</h2>${fsAl?'':prvFsWhose()}
   <div class="cst-g fs-ess">${b('undo','↶ Undo',null,'Undo (Ctrl+Z)').replace('<button',FS.hist.length?'<button':'<button disabled')}${b('redo','↷ Redo',null,'Redo (Ctrl+Y)').replace('<button',FS.fut.length?'<button':'<button disabled')}</div>
   <button type="button" class="cst-b fs-morebtn" data-fst="more" aria-expanded="${FS.more}" aria-controls="fs-more">${FS.more?'Less ▴':'More ▾'}</button>
   <div class="fs-more${FS.more?' on':''}" id="fs-more">
   <div class="cst-g">${b('guides','Guides',FS.guides)}${b('check','Vexillology check',FS.check)}</div>
   <label class="cst-g cst-sel"><span>See it</span><select data-fst-sel="see">${Object.entries(FS_SEE).map(([k,l])=>`<option value="${k}"${FS.see===k?' selected':''}>${l}</option>`).join('')}</select></label>
   <span class="cst-sp"></span>
-  <div class="cst-g">${fsAl?'':`${b('tab','Versions'+(V.length?` (${V.length})`:''),null,'Saved versions, and the flags flown before','hist')}
-  <label class="cst-sel"><span class="u-sr">Remix</span><select data-fst-sel="remix"${rem.length?'':' disabled'}><option value="">${rem.length?'Remix a neighbour’s flag…':'No flags to remix yet'}</option>${rem.map(x=>`<option value="${esc(x.id)}">${esc(x.n.name)}</option>`).join('')}</select></label>`}${b('surprise','🎲 Surprise me',null,fsAl?'A new banner; locked parts stay':'A new flag from your nation’s seed; locked parts stay')}${fsAl?'':b('guide','✦ Guide me',FS.guide>=0,'Design a flag in five steps')}</div>
+  <div class="cst-g">${fsAl||fsPv?'':`${b('tab','Versions'+(V.length?` (${V.length})`:''),null,'Saved versions, and the flags flown before','hist')}
+  <label class="cst-sel"><span class="u-sr">Remix</span><select data-fst-sel="remix"${rem.length?'':' disabled'}><option value="">${rem.length?'Remix a neighbour’s flag…':'No flags to remix yet'}</option>${rem.map(x=>`<option value="${esc(x.id)}">${esc(x.n.name)}</option>`).join('')}</select></label>`}${b('surprise','🎲 Surprise me',null,fsAl?'A new banner; locked parts stay':'A new flag from your nation’s seed; locked parts stay')}${fsAl||fsPv?'':b('guide','✦ Guide me',FS.guide>=0,'Design a flag in five steps')}</div>
   <div class="cst-g">${b('svg','Export SVG')}${b('png','PNG')}${b('keys','⌨ Keys',FS.keys,'Keyboard shortcuts (?)')}</div>
   </div>
   <div class="cst-g fs-save"><button type="button" class="cst-b" data-fst="discard"${czFlagDirty()?'':' disabled'}>Discard</button><button type="button" class="cst-b cst-pri" id="c-flag-save" data-fst="save">${fsAl?'Save banner':'Save flag'}</button></div><button type="button" class="cst-b" id="fs-close" data-fst="close" aria-label="Close the Flag Studio">✕</button></div>`;
@@ -848,7 +848,7 @@ function fsStage(n,f){
   ${pole?`<div class="fs-tools" role="group" aria-label="View"><button type="button" class="cst-b" id="fs-zout" data-fst="zout" aria-label="Zoom out"${z<=1?' disabled':''}>−</button><button type="button" class="cst-b fs-zv" id="fs-z0" data-fst="z0" title="Back to 100%">${Math.round(z*100)}%</button><button type="button" class="cst-b" id="fs-zin" data-fst="zin" aria-label="Zoom in"${z>=4?' disabled':''}>+</button><span class="fs-tsep"></span><button type="button" class="cst-b${FS.drop?' on':''}" id="fs-drop" data-fst="drop" aria-pressed="${FS.drop}" title="Click a part of the flag to pick its colour (I)">⌖ Pick a colour</button>${FS.drop?'<span class="hint">Click the flag where the colour is.</span>':''}</div>`:''}
   <div class="cst-hist" aria-label="History"><span class="hint">History</span>${FS.hist.length?FS.hist.map((h,i)=>`<button type="button" class="cst-b" data-fst="jump" data-i="${i}">${esc(h.l)}</button>`).join(''):'<span class="hint">Your changes will be listed here; click one to go back to before it.</span>'}</div>${FS.keys?fsKeysHTML():''}`;
 }
-function fsFilm(n,f){const U=fsUses(f);return `<span class="cst-film-l">In use</span>${Object.entries(FS_SEE).map(([k,l])=>`<button type="button" class="cst-card fs-use${FS.see===k?' on':''}" data-fst="see" data-v="${k}" aria-pressed="${FS.see===k}">${U[k]}<span>${esc(l)}</span></button>`).join('')}${fsAl?'':`<span class="cst-film-l">Variants</span>${fsVariants(f,n).map(([k,l,,s])=>`<button type="button" class="cst-card fs-var" data-fst="tab" data-v="var">${s.replace('<svg','<svg class="fs-vsvg"')}<span>${esc(l)}</span></button>`).join('')}`}`;}
+function fsFilm(n,f){const U=fsUses(f);return `<span class="cst-film-l">In use</span>${Object.entries(FS_SEE).map(([k,l])=>`<button type="button" class="cst-card fs-use${FS.see===k?' on':''}" data-fst="see" data-v="${k}" aria-pressed="${FS.see===k}">${U[k]}<span>${esc(l)}</span></button>`).join('')}${fsAl||fsPv?'':`<span class="cst-film-l">Variants</span>${fsVariants(f,n).map(([k,l,,s])=>`<button type="button" class="cst-card fs-var" data-fst="tab" data-v="var">${s.replace('<svg','<svg class="fs-vsvg"')}<span>${esc(l)}</span></button>`).join('')}`}`;}
 const FS_TABS={style:'Style',stripes:'Stripes',colour:'Colour',charges:'Charges',words:'Words',up:'Upload',mean:'Meaning',var:'Variants',hist:'Versions',share:'Share'};
 /* the tabs an alliance's banner takes (meaning, variants, versions and sharing are a nation's flag's) */
 const FS_AL_TABS=['style','stripes','colour','charges','words'];
@@ -888,7 +888,7 @@ function fsRight(n,f){
     <p class="hint">${fsAl?'The swatches are the alliance’s colours on the map.':'The swatches come from your coat of arms and your banknotes.'}</p>
     ${fsAl?'':`<div class="cst-row"><span class="cst-lab">Palettes</span><div class="cst-seg">${(n.cuP||[]).map((P,i)=>`<button type="button" class="cst-b cst-out" data-fst="pal" data-v="${i}"><i class="cst-dot" style="background:${P.c1}"></i><i class="cst-dot" style="background:${P.c2}"></i>${esc(P.nm)}</button>`).join('')}<button type="button" class="cst-b cst-out" data-fst="palsave">Save the first two</button></div><span class="hint">Shared with the Note Studio.</span></div>`}
     <div class="cst-row"><span class="cst-lab">Surprise me keeps</span><div class="cst-seg">${[['p','The pattern'],['c','The colours'],['e','The emblem']].map(([k,l])=>`<button type="button" class="cst-b cst-out${FS.locks[k]?' on':''}" data-fst="slock" data-v="${k}" aria-pressed="${FS.locks[k]}">${FS.locks[k]?'🔒':'🔓'} ${l}</button>`).join('')}</div></div>`;}
-  else if(tab==='charges')b=`${fsAl?'':fsSeg('Your coat of arms on the flag','ar',[['','No'],['shield','The shield'],['full','The full arms']],f.ar||'')}${f.ar&&!fsAl?'<p class="hint">The arms take the emblem’s place and follow when you change them in the Arms Studio or on Customise.</p>':''}
+  else if(tab==='charges')b=`${fsAl||fsPv?'':fsSeg('Your coat of arms on the flag','ar',[['','No'],['shield','The shield'],['full','The full arms']],f.ar||'')}${f.ar&&!fsAl&&!fsPv?'<p class="hint">The arms take the emblem’s place and follow when you change them in the Arms Studio or on Customise.</p>':''}
     ${cstRange('Turn the emblem','er',f.er||0,-180,180,5,(f.er||0)+'°').replace(/data-cst-in/g,'data-fst-in').replace(/cst-r-/g,'fs-r-').replace(/cst-v-/g,'fs-v-')}${fsSeg('Shadow','esh',[['','None'],['1','A soft shadow']],f.esh?'1':'')}
     ${fsEmbTiles(f)}
     ${f.e!=='none'?fsSeg('Arrangement','arr',[['one','One'],['ring','A ring'],['row','A row'],['cons','Constellation'],['scat','Scattered']],f.ea||(f.en>1?'ring':'one'))
@@ -916,12 +916,12 @@ function fsRight(n,f){
     <div class="cst-row"><span class="cst-lab">One look</span><button type="button" class="cst-b cst-out" data-fst="look">Give the banknotes and coins this flag’s colours</button><span class="hint">The notes take the first two colours, and the coins carry the flag.</span></div>
     <div class="cst-row"><span class="cst-lab">Export</span><div class="cst-seg"><button type="button" class="cst-b cst-out" data-fst="svg">SVG</button><button type="button" class="cst-b cst-out" data-fst="png">PNG</button></div></div>
     ${fsShareRow()}`;
-  if(FS.guide>=0&&!fsAl)return fsGuideHTML(n,f);
-  return `<div class="cst-tabs" role="tablist">${Object.entries(FS_TABS).filter(([k])=>!fsAl||FS_AL_TABS.includes(k)).map(([k,l])=>`<button type="button" role="tab" class="cst-tab${k===tab?' on':''}" data-fst="tab" data-v="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}</div><div class="cst-tp">${fsAl?`<p class="hint fs-alnote">Level ${fsAl.lv} of the alliance: patterns and emblems open as it grows. Any colour, stripes of your own, a canton, a border, layers and words are open now.</p>`:fsGuideOffer(n)}${b}</div>`;
+  if(FS.guide>=0&&!fsAl&&!fsPv)return fsGuideHTML(n,f);
+  return `<div class="cst-tabs" role="tablist">${Object.entries(FS_TABS).filter(([k])=>!(fsAl||fsPv)||FS_AL_TABS.includes(k)).map(([k,l])=>`<button type="button" role="tab" class="cst-tab${k===tab?' on':''}" data-fst="tab" data-v="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}</div><div class="cst-tp">${fsAl?`<p class="hint fs-alnote">Level ${fsAl.lv} of the alliance: patterns and emblems open as it grows. Any colour, stripes of your own, a canton, a border, layers and words are open now.</p>`:fsPv?prvFsNote():fsGuideOffer(n)}${b}</div>`;
 }
 function fsPaint(only){
   const el=document.getElementById('fg-st');if(!el||!FS.on)return;const n=fsN();if(!n){fsClose();return;}const f=fsDraft();fgCanon(f);
-  const live=()=>{if(fsAl)return;try{FLAG_SCOPES.c.live(f);}catch(e){}};
+  const live=()=>{if(fsAl||fsPv)return;try{FLAG_SCOPES.c.live(f);}catch(e){}};
   if(only==='stage'){const s=document.getElementById('fs-stage'),fm=document.getElementById('fs-film'),l=document.getElementById('fs-left'),bar=document.getElementById('fs-bar');const cv0=document.getElementById('fs-cv'),sl=cv0?[cv0.scrollLeft,cv0.scrollTop]:null;if(s)s.innerHTML=fsStage(n,f);const cv1=document.getElementById('fs-cv');if(cv1&&sl){cv1.scrollLeft=sl[0];cv1.scrollTop=sl[1];}if(fm)fm.innerHTML=fsFilm(n,f);if(l&&!l.contains(document.activeElement))l.innerHTML=fsLeft(n,f);if(bar&&!bar.contains(document.activeElement))bar.innerHTML=fsBar(n,f);live();fsAlikeSoon();return;}
   const foc=document.activeElement&&el.contains(document.activeElement)?document.activeElement.id:'';
   const cv0=document.getElementById('fs-cv'),sl=cv0?[cv0.scrollLeft,cv0.scrollTop]:null;
@@ -965,7 +965,7 @@ function fsRemixList(){let T;try{T=territory();}catch(e){return [];}const me=S.n
 function fsRemix(id){const x=fsRemixList().find(r=>r.id===id);if(!x)return;const g=flagNorm(clone(x.n.flag),S.nation);fsDo('Remixed the flag of '+x.n.name,f=>{for(const k of Object.keys(f))delete f[k];Object.assign(f,g,{rx:x.n.name});});toast(`The flag of ${x.n.name} is your starting point, without the parts your nation has not unlocked. Its name stays as credit until you drop it.`);fsPaint();}
 function fsVersions(fn){const n=fsN(),m=clone(n);m.fgV=fn(Array.isArray(n.fgV)?n.fgV.slice():[]).slice(-FSV_MAX);if(!m.fgV.length)delete m.fgV;commit(m);}
 async function fsExport(kind){
-  const f=S.czFlag,n=fsN(),nm=fsAl?fsAl.name:n.name,svg=await fuReady(flagSVG(f,(fsAl?'Banner of ':'Flag of ')+nm).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ')),base=String(nm||'flag').toLowerCase().replace(/[^a-z0-9]+/g,'-');
+  const f=S.czFlag,n=fsN(),nm=fsAl?fsAl.name:fsPv?fsPv.name:n.name,svg=await fuReady(flagSVG(f,(fsAl?'Banner of ':'Flag of ')+nm).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ')),base=String(nm||'flag').toLowerCase().replace(/[^a-z0-9]+/g,'-');
   if(kind==='svg'){cstDown(new Blob([svg],{type:'image/svg+xml'}),base+'-flag.svg');toast('The flag is saved as an SVG.');return;}
   const vb=(svg.match(/viewBox="[\d.]+ [\d.]+ ([\d.]+) ([\d.]+)"/)||[0,300,200]).slice(1).map(Number),k=1200/Math.max(vb[0],vb[1]),img=new Image(),u=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
   img.onload=()=>{const cv=document.createElement('canvas');cv.width=Math.round(vb[0]*k);cv.height=Math.round(vb[1]*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);cv.toBlob(b=>{if(b){cstDown(b,base+'-flag.png');toast('The flag is saved as a picture.');}},'image/png');};
@@ -1050,12 +1050,14 @@ document.addEventListener('click',e=>{
   const L=()=>S.czFlag.layers||(S.czFlag.layers=[]);
   /* a banner keeps none of a nation's flag's own things: versions, the competition, palettes, the guide */
   if(fsAl&&['look','vsave','vload','vcmp','vdel','hload','pal','palsave','guide','gpal'].includes(a))return;
+  /* nor a division's: those are the national flag's (its palettes it may use) */
+  if(fsPv&&['look','vsave','vload','vcmp','vdel','hload','guide','gpal'].includes(a))return;
   switch(a){
     case 'close':fsClose();break;case 'undo':fsUndo();break;case 'redo':fsRedo();break;case 'jump':while(FS.hist.length>+el.dataset.i)fsUndo();break;
     case 'guides':case 'check':FS[a]=!FS[a];fsPaint();break;
     case 'see':FS.see=v;fsPaint('stage');break;
     case 'tab':FS.tab=v;FS.guide=-1;fsPaint();break;
-    case 'save':if(fsAl){alFsSave();break;}if(czFlagSave()){S.czFlag=clone(S.nation.flag);S.czFlagBase=JSON.stringify(S.nation.flag);FS.hist=[];FS.fut=[];if(FS.guide>=0)fsGuideDone();fsPaint();}break;
+    case 'save':if(fsAl){alFsSave();break;}if(fsPv){prvFsSave();break;}if(czFlagSave()){S.czFlag=clone(S.nation.flag);S.czFlagBase=JSON.stringify(S.nation.flag);FS.hist=[];FS.fut=[];if(FS.guide>=0)fsGuideDone();fsPaint();}break;
     case 'svg':fsExport('svg');break;case 'png':fsExport('png');break;case 'xs':fsShareSize(v);break;
     case 'surprise':fsSurprise();break;case 'slock':FS.locks[v]=!FS.locks[v];fsPaint();break;
     case 'ct':fsClose();go('certamen');break;case 'look':fsLook();break;
@@ -1099,7 +1101,7 @@ document.addEventListener('click',e=>{
     case 'up':case 'down':{FS.multi.clear();const i=+k,j=a==='up'?i-1:i+1;fsDo('Reordered the layers',f=>{const a2=f.layers;if(!a2||j<0||j>=a2.length)return;[a2[i],a2[j]]=[a2[j],a2[i]];});FS.sel='l'+j;fsPaint();break;}
     case 'dup':{FS.multi.clear();const i=+FS.sel.slice(1);if((S.czFlag.layers||[]).length>=FGL_MAX)break;fsDo('Duplicated layer '+(i+1),f=>{const c=clone(f.layers[i]);delete c.g;f.layers.splice(i+1,0,c);});FS.sel='l'+(i+1);fsPaint();break;}
     case 'alx':case 'aly':{const i=+FS.sel.slice(1);fsDo('Centred layer '+(i+1),f=>{const l=f.layers[i];if(a==='alx')l.x=50;else l.y=50;});fsPaint();break;}
-    case 'discard':if(!czFlagDirty())break;if(fsAl){S.czFlag=JSON.parse(fsAl.base);FS.hist=[];FS.fut=[];fsPaint();toast('Back to the banner as it flies.');break;}S.czFlag=clone(S.nation.flag);S.czFlagBase=JSON.stringify(S.nation.flag);FS.hist=[];FS.fut=[];fsPaint();toast('Back to the flag you fly.');break;
+    case 'discard':if(!czFlagDirty())break;if(fsPv){S.czFlag=JSON.parse(fsPv.base);FS.hist=[];FS.fut=[];fsPaint();toast(`Back to the flag of ${fsPv.name} as it flies.`);break;}if(fsAl){S.czFlag=JSON.parse(fsAl.base);FS.hist=[];FS.fut=[];fsPaint();toast('Back to the banner as it flies.');break;}S.czFlag=clone(S.nation.flag);S.czFlagBase=JSON.stringify(S.nation.flag);FS.hist=[];FS.fut=[];fsPaint();toast('Back to the flag you fly.');break;
     case 'hide':{const i=+k;fsDo((S.czFlag.layers[i].hd?'Showed':'Hid')+' layer '+(i+1),f=>{const l=f.layers[i];if(l.hd)delete l.hd;else l.hd=1;});fsPaint();break;}
     case 'split':{if(!fsLay())break;let moved=[];fsDo('Separated into layers',f=>{moved=fgSplit(f);});const FU={field:'the field',canton:'the canton',border:'the border',emblem:'the emblem'};
       if(moved.length){FS.sel='l'+(S.czFlag.layers.length-1);toast(`${cap1(list(moved.map(x=>FU[x])))} ${moved.length===1?'is':'are'} now layers of ${moved.length===1?'its':'their'} own.`);}else{FS.hist.pop();toast(`Nothing more to separate: a flag holds at most ${FGL_MAX} layers.`);}fsPaint();break;}
@@ -1147,6 +1149,7 @@ document.addEventListener('change',e=>{
   if(!s)return;const v=t.value;
   if(s==='see'){FS.see=cuHas(FS_SEE,v)?v:'pole';fsPaint('stage');return;}
   if(s==='remix'){if(v)fsRemix(v);return;}
+  if(s==='whose'){prvFsWhoseSet(v,t);return;}
 });
 /* ── Flag Studio round four (2026-11-27): every colour, the fixes, the look-alike, the guide, zoom, picking a colour
    off the flag, copy and paste, groups and lining up ── */
