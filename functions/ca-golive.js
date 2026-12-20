@@ -53,6 +53,7 @@ import { CA_PARTS, CA_DOC, caPartsOf, caForget } from './ca-gate.js';
 import { serverBuild } from './build-id.js';
 import { CA_X_LIVE, caExportMake, caExportsDue, caExportDelete, caExportList, caRestoreDry, caRestore } from './ca-export.js';
 import { frResetDry, frAfterGoLive, frStartOf } from './fr-reset.js';
+import { MUSTER_STEP } from './ca-muster-day.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
 /* the presses, one document each, and the queue of those still to come; server only (no rule lets a client in) */
@@ -69,9 +70,11 @@ export const CA_GO_STALE = 15 * 60e3;
 const CA_GO_LIST = 20;
 
 /* each part's go-live: whether its go-live pull request has marked it ready, its steps, and what turning it back does
-   (back). None is ready yet */
-const plan = () => Object.freeze({ ready: false, steps: Object.freeze([]), back: Object.freeze([]) });
-export const CA_GOLIVE = Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k => [k, plan()])));
+   (back). None is ready yet. Steps registered so far: ca1's Muster Day (functions/ca-muster-day.js, #807), which stays
+   unready until ca1's go-live pull request (1f-18) marks it */
+const STEPS = Object.freeze({ ca1: Object.freeze([MUSTER_STEP]) });
+const plan = k => Object.freeze({ ready: false, steps: STEPS[k] || Object.freeze([]), back: Object.freeze([]) });
+export const CA_GOLIVE = Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k => [k, plan(k)])));
 
 const KEYS = Object.keys(CA_PARTS);
 const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
