@@ -43,6 +43,7 @@ import { caReadyOp, isReadyOp } from './ca-ready.js';
 import { caBaseMoveOp, isMusterOp } from './ca-muster-day.js';
 import { caCmdOp, isCmdOp } from './ca-cmd.js';
 import { caMarchOp, isMarchOp } from './ca-march.js';
+import { caPhaseAny, isPhaseOp } from './ca-phase.js';
 import { market, isMarketOp } from './market.js';
 import { riddle, isRiddleOp } from './riddles.js';
 import { colloquium, isColloquiumOp } from './colloquium.js';
@@ -1346,7 +1347,7 @@ const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', '
 export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxInstances: 10, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 60 }, inCaller(async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(getFirestore(), req.auth, op);
@@ -1416,7 +1417,9 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     // a division's commander promoted (ca-cmd.js, #801): a press now and then; ten at once, then one every five seconds
     ...(isCmdOp(op) ? [['ccm:' + uid, 10, 1 / 5]] : []),
     // a march set out or called back (ca-march.js, #827): ten at once, then one every five seconds
-    ...(isMarchOp(op) ? [['cmr:' + uid, 10, 1 / 5]] : [])]);
+    ...(isMarchOp(op) ? [['cmr:' + uid, 10, 1 / 5]] : []),
+    // a design phase started, or a model named at its finale (ca-phase.js, #814): ten at once, then one every five seconds
+    ...(isPhaseOp(op) ? [['cph:' + uid, 10, 1 / 5]] : [])]);
   /* the server's time, for the Christmas calendar's countdown and its answers (game/edictum.html, xmSync) */
   if (op === 'xmClock') return { now: xmNowMs() };
   /* read-only and public (the green dot on the Region page), so asked before the account is looked up */
@@ -1484,6 +1487,8 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isCmdOp(d.op)) return caCmdOp(db, req.auth, d);
   /* Citadel Ares: a march set out, or called back (ca-march.js, #827), gated the same */
   if (isMarchOp(d.op)) return caMarchOp(db, req.auth, d);
+  /* Citadel Ares: a design phase started, or a model named at its finale (ca-phase.js, #814), gated the same */
+  if (isPhaseOp(d.op)) return caPhaseAny(db, req.auth, d);
   if (isBorderOp(d.op)) return border(db, who, d);
   if (isCertamenOp(d.op)) return certamenOp(db, who, d);
   if (isParPariOp(d.op)) return parPariOp(db, who, d);

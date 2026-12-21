@@ -414,7 +414,7 @@ test('a sea tunnel counts for a nation while it stands, and only its water', asy
 });
 
 test('the resolver’s kinds: arrive and ground have handlers now; siege and warn wait for theirs', () => {
-  assert.deepEqual(Object.keys(R.RES_KINDS), ['arrive', 'siege', 'warn', 'baseUp', 'bldUp', 'ground']);
+  assert.deepEqual(Object.keys(R.RES_KINDS), ['arrive', 'siege', 'warn', 'baseUp', 'bldUp', 'ground', 'phaseUp']);
   assert.equal(R.RES_KINDS.arrive, MD.MARCH_ARRIVE_DUE); assert.equal(R.RES_KINDS.ground, MD.MARCH_GROUND_DUE);
   const w = { create() {} }, db = { collection: () => ({ doc: () => ({ id: 'z' }) }), doc: p => ({ id: p }) };
   for (const k of ['arrive', 'ground']) assert.equal(R.dueAdd(w, db, { reg: REG, parts: OFF, k, at: 500, now: 200 }), 'z');

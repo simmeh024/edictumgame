@@ -198,11 +198,11 @@ const CA_PARTS=Object.freeze({
 const caEach=f=>Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k=>[k,Object.freeze(f(k))])));
 /* what each part adds: the callable ops (the server refuses them outside the Forbidden Reach while the part is off) and the
    fields of a nation's record */
-const CA_OPS=caEach(k=>k==='ca1'?['caResolve','caBase','caBaseUp','caBld','caDivNew','caDivMove','caDivDisband','caReadyUp','caBaseMove','caCmdUp','caMarch','caMarchBack']:[]);
-/* ca1's field: cbe, the price set aside for a military base's founding (#797). Doctrina Imperii's fields (#960; game/parts/js/2026-12-18-doctrina-gate.js), all in the shared half of the record: R1
+const CA_OPS=caEach(k=>k==='ca1'?['caResolve','caBase','caBaseUp','caBld','caDivNew','caDivMove','caDivDisband','caReadyUp','caBaseMove','caCmdUp','caMarch','caMarchBack','caPhase','caPhaseFin']:[]);
+/* ca1's fields: cbe, the price set aside for a military base's founding (#797), and cde, for a design phase (#814). Doctrina Imperii's fields (#960; game/parts/js/2026-12-18-doctrina-gate.js), all in the shared half of the record: R1
    gv (the settled government), ih (the institutions' history), inm (institution names the player built); R2 dc (the
    doctrine), dct (days held per doctrine). The server saves them only where their part is on (caHold) */
-const CA_FIELDS=caEach(k=>k==='ca1'?['cbe']:k==='di1'?['gv','ih','inm']:k==='di2'?['dc','dct']:[]);
+const CA_FIELDS=caEach(k=>k==='ca1'?['cbe','cde']:k==='di1'?['gv','ih','inm']:k==='di2'?['dc','dct']:[]);
 /* the feature groups, one lever each (#794): its name, the parts its features ship in, its callable ops. The keys are
    stored in the switches' document (lv), so they never change */
 const CA_GROUPS=Object.freeze({

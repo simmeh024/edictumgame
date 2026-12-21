@@ -392,7 +392,7 @@ test('the ops: ca1’s, sent through civic, and the page’s list the same', () 
   assert.match(civic, /^  if \(!CIVIC_OPS\.has\(op\).* && !isMarchOp\(op\) .*\) throw new HttpsError\('invalid-argument', 'Unknown request\.'\);$/m);
   assert.match(civic, /\.\.\.\(isMarchOp\(op\) \? \[\['cmr:' \+ uid, 10, 1 \/ 5\]\] : \[\]\)/);
   assert.match(civic, /if \(isMarchOp\(d\.op\)\) return caMarchOp\(db, req\.auth, d\);/);
-  assert.match(read('game/parts/js/0190-regions-after-load.js'), /'caCmdUp','caMarch','caMarchBack'\]:\[\]\);/);
+  assert.match(read('game/parts/js/0190-regions-after-load.js'), /'caCmdUp','caMarch','caMarchBack',/);
   /* the readiness spent and given back is the readiness rules' own */
   assert.match(read('functions/ca-march.js'), /rdNow\(cur, max, step, now\)/);
 });
