@@ -16,6 +16,8 @@
        cv    the config's version it set out with; rt how many times the ground has retimed it
        k     'at' an attack, 'mv' a move (MARCH_KIND); to its target, fo the target's nation (an attack's)
        pt    the readiness points it spent; cs: it holds a place in the conquest cap; gv: the points a recall gave back
+       bt    its battle at arrival (#828, caBattles/{bt}); w: it won; p: its chance; cw: when it won (a conquest in the cap
+             for 21 hours)
 
    The march rules (#827; docs/ca-marches.md › The march rules; ideas 144, 145, 458, 466, 467 and 470), two ops:
 
@@ -27,8 +29,8 @@
        a division away already (ca_mar_away), a route the rules refuse (marchRules: where it may pass, an attack's last
        step from a hex it holds), one the map refuses (marchCheck), a nation it is not at war with (ca_mar_war), and a
        target still in its days of grace (ca_mar_grace). An attack also spends a readiness point (ca_mar_ready without
-       one) and reserves a place in the conquest cap (ca_mar_cap when it is full: the hexes taken in the last 21 hours and
-       the attacks on their way together). Then it writes the march and its arrival (marchStart), and the division,
+       one) and reserves a place in the conquest cap (ca_mar_cap when it is full: the hexes taken in the last 21 hours, the
+       battles won in them and the attacks on their way together). Then it writes the march and its arrival (marchStart), and the division,
        away (mr) and with its point spent, in the army record, its revision one up.
 
      civic({op: 'caMarchBack', m}) → {ok, id, hm, gv, rv?}
@@ -37,7 +39,8 @@
        in the conquest cap is released. Its arrival is called off, and its coming home is due instead.
 
    The resolver handles the rest (functions/ca-march-due.js): at arrival, an attack whose target is now the nation's
-   becomes a move, one whose target passed to a nation it is not at war with stops; a march home frees its division.
+   becomes a move, one whose target passed to a nation it is not at war with stops, any other fights its battle
+   (functions/ca-fight.js, #828); a march home frees its division.
 
    Both ops are ca1's (functions/ca-gate.js CA_OPS): the callable refuses them (ca_off) outside the Forbidden Reach while
    Citadel Ares 1 is off, and every write is gated again (forcesSet, dueAdd). Picking a division for a hex is #826, and the
@@ -187,11 +190,13 @@ export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.
   if (R.why) throw refuse(R.why);
   if (R.foes.some(f => f.startsWith('npc-'))) throw refuse('ca_mar_npc');
   const attack = R.k === 'at';
-  const [[nat, ...foeSnaps], armySnap, mine, held, tunnels] = await Promise.all([
+  const [[nat, ...foeSnaps], armySnap, mine, held, won, tunnels] = await Promise.all([
     tx.getAll(db.doc('nations/' + uid), ...R.foes.map(f => db.doc('nations/' + f)), { fieldMask: NATION_FIELDS }),
     tx.get(forcesRef(db, uid)),
     tx.get(db.collection(`${CA_FORCES}/${uid}/bas`)),
     tx.get(db.collection(`${CA_FORCES}/${uid}/${MARCH_COL}`).where('cs', '==', true)),
+    /* the battles it won in the last 21 hours (#828): each one a conquest in the cap */
+    tx.get(db.collection(`${CA_FORCES}/${uid}/${MARCH_COL}`).where('cw', '>', now - CONQ_WIN)),
     marchTunnels(tx, db, uid, now),
   ]);
   if (!nat.exists || nat.get('reg') !== reg) throw refuse('ca_mar_nation');
@@ -216,7 +221,8 @@ export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.
     const r = rdNow(cur, max, step, now);
     if (!(r.p >= 1)) throw refuse('ca_mar_ready', { next: r.next });
     rd = { gr: cur.gr, p: r.p - 1, t: r.t };
-    const cap = conqCapOf(rec, now), on = held.docs.filter(s => s.get('reg') === reg).length;
+    const cap = conqCapOf(rec, now), mine2 = s => s.get('reg') === reg;
+    const on = held.docs.filter(mine2).length + won.docs.filter(s => mine2(s) && s.get('cs') !== true).length;
     if (conqIn(rec, now) + on >= cap) throw refuse('ca_mar_cap', { cap });
   }
   const pol = plain(rec.policies) ? rec.policies : {};
