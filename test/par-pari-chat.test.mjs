@@ -38,7 +38,7 @@ test('the server: a shared chat named pp, after the Spanish one, open to every p
   const L = read('functions/letters.js');
   assert.match(L, /pp: 'the Par Pari chat'/);
   assert.match(L, /\(chan === 'pp' && c\.pp === 0\)/, 'no push for a player who turned the Par Pari tab off');
-  assert.match(L, /rs: x\.rs, pp: x\.pp \}/);
+  assert.match(L, /rs: x\.rs, pp: x\.pp[, }]/);
   assert.equal(ppLineId('A1b2C3d4E5f6G7h8I9J0').length, 20, 'a result’s line id is a chat line id');
 });
 
