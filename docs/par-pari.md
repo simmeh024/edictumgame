@@ -27,8 +27,8 @@ Nothing else decides a match: you pick two stats and hope for the best.
 
 ### The deck
 
-Twenty stats, two faces each: forty cards. A Most card is called by the game's own ranking title, a Least card by its
-opposite (`PP_MOST`, `PP_LEAST`):
+Twenty stats and six figures (› The figures), two faces each: fifty-two cards (`PP_DECK`). A Most card of a stat is
+called by the game's own ranking title, a Least card by its opposite (`PP_MOST`, `PP_LEAST`):
 
 | Stat | Most | Least |
 | --- | --- | --- |
@@ -52,10 +52,49 @@ opposite (`PP_MOST`, `PP_LEAST`):
 | Tourism | Top Tourist Destinations | Fewest Tourists |
 | Science & Technology | Most Advanced | Least Advanced |
 | Weirdness | Weirdest | Most Ordinary |
+| Government Approval | Most Popular Governments | Least Popular Governments |
+| Public Debt | Deepest in Debt | Least Indebted |
+| Inflation | Highest Inflation | Most Stable Prices |
+| Unemployment | Most Jobless | Fullest Employment |
+| Rule of Law | Strongest Rule of Law | Most Lawless |
+| Currency Prestige | Strongest Currencies | Weakest Currencies |
 
 Each card's edge says what winning it means: **gold** a good thing (Richest Citizens, Lowest Crime Rates), **red** a bad
 thing (Most Corrupt Governments, Poorest Citizens), **purple** a stance that is neither (Most Devout, Lowest Taxes). A
 hand always holds at least one gold, one or two red and at least one purple card, and never both faces of one stat.
+
+### The figures
+
+The owner, 21 December 2026: new stats for the nations that Par Pari can play, then "route 1 and create new cards for
+these": six figures the game already works out from a nation's stats, laws and budget, played as cards beside the
+twenty stats, with no new edicts. Each is the very number the nation's Statistics page shows (`ppFigs`, `ppNums`: the
+game's own formulas, as `jobs/fx/engine.mjs` keeps them; `test/par-pari-figures.test.mjs` checks they agree):
+
+| Figure | Its number | Good is |
+| --- | --- | --- |
+| Government Approval (`appr`) | 3 to 97%, mostly Happiness and clean government | higher (gold on Most) |
+| Public Debt (`debt`) | 2 to 240% of the economy: taxes, corruption and the welfare budget against Prosperity; an Oil Fund lowers it; the debt a tax raise still leaves (`n.txb`) adds to it | lower |
+| Inflation (`infl`) | 0.2 to 25%: an economy far from the middle, and corruption; price caps and a cashless economy lower it | lower |
+| Unemployment (`unemp`) | 1 to 30% (the census estimate): a state-run or poor economy; a minimum wage raises it, a tax above 70 lowers it | lower |
+| Rule of Law (`law`) | 0 to 100: clean government, safety, political freedom | higher |
+| Currency Prestige (`prest`) | 0 to 100: the Bureau of Exchange's daily rating (`fx/{region}`); a member of a currency union has its issuer's; 50 until a currency is rated | higher |
+
+A figure's number keeps to its range (`ppMax`; the stats 0 to 100) and the page writes a % after Approval, Debt,
+Inflation and Unemployment (`PP_UNIT`). The server works out both sides' numbers for every match (`numsOf`: the save,
+and the region's `fx` record, kept an hour), and the page shows the player's own as the server read them (`ppState`
+`fig`). Computer nations have their own budget (the game's `npcBudget`) and their currencies' ratings. A figure the
+server did not give (an older record) is worked out from the stats alone. The automatic defence weighs a figure by its
+share of its range (`ppStrength`), and sudden death draws from the whole deck.
+
+Each figure took the place of one card in one theme, the card it overlapped most or a card several themes shared:
+Soundest Coin (Strongest Currencies) for the Treasury's Deepest Pockets, Most Popular Consuls (Most Popular
+Governments) for the Forum's Honest Senators, Games on Credit (Deepest in Debt) for Bread and Games' Rowdiest Streets,
+Fairest Courts (Strongest Rule of Law) for Law and Order's Honest Magistrates, Shuttered Workshops (Most Jobless) for the
+Plague Year's Gloomiest Streets and Dearest Prices (Highest Inflation) for the Market's Richest Merchants. Every hand
+still keeps its rule (a gold card, one or two red, a purple), and Saturnalia (the Emperor's Court on its other faces) is
+untouched. Those six themes are at version 2 (`v`): a defence chosen for them before (› Defence in every theme) is set
+aside. The replay (› The replay) after the change: Bread and Games and the Plague Year sort nations less sharply, and
+the ten best of each standard theme are 88 nations, against 83 before.
 
 **The art.** Every face has a painted window above its title: a motif in gilded relief (metal, an ink line, a
 highlight, its shadow) standing on a small landscape lit by the card's colour: gold a dawn with rays, red a smoky dusk,
@@ -96,18 +135,18 @@ small print with ▲ (the higher number wins) or ▼ (the lower), so nobody has 
 
 | Theme | Its line | Its cards (the stat) |
 | --- | --- | --- |
-| The Treasury | Count your coin. | Fullest Coffers (Richest Citizens), Freest Markets (Most Free-Market), Lightest Taxes (Lowest Taxes), Widest Gap (Most Unequal Incomes), Deepest Pockets (Most Corrupt Governments) |
-| The Forum | Speak, and be counted. | Freest Speech (Most Liberal), Boldest Reformers (Most Progressive), Honest Senators (Cleanest Governments), Secular Senate (Most Secular), Fewest Votes (Least Democratic) |
+| The Treasury | Count your coin. | Fullest Coffers (Richest Citizens), Freest Markets (Most Free-Market), Lightest Taxes (Lowest Taxes), Widest Gap (Most Unequal Incomes), Soundest Coin (Strongest Currencies) |
+| The Forum | Speak, and be counted. | Freest Speech (Most Liberal), Boldest Reformers (Most Progressive), Most Popular Consuls (Most Popular Governments), Secular Senate (Most Secular), Fewest Votes (Least Democratic) |
 | The Legion | Shields up. | Largest Legions (Most Militaristic), Best Siege Engines (Most Advanced), Fullest War Chest (Highest Taxes), Fittest Recruits (Healthiest Citizens), Bandits on the Roads (Most Dangerous Streets) |
 | The Academy | Mind your sums. | Best Engineers (Most Advanced), Finest Poets (Most Cultured), Strangest Philosophers (Weirdest), Freest Thinkers (Most Secular), The Dunce’s Bench (Least Schooled) |
 | The Grand Tour | Pack light. | Most Visited (Top Tourist Destinations), Grandest Monuments (Most Cultured), Safest Roads (Safest Streets), Oddest Customs (Weirdest), Smokiest Cities (Most Polluting) |
 | The Temple | Light the incense. | Most Devout (Most Devout), Oldest Ways (Most Conservative), Merriest Feasts (Most Cheerful Citizens), Finest Temples (Most Cultured), Fewest Freedoms (Fewest Civil Rights) |
-| Bread and Games | The crowd is watching. | Loudest Crowds (Most Cheerful Citizens), Biggest Games (Top Tourist Destinations), Cheapest Bread (Lowest Taxes), Rowdiest Streets (Highest Crime Rates), Caesar’s Word Is Law (Least Democratic) |
+| Bread and Games | The crowd is watching. | Loudest Crowds (Most Cheerful Citizens), Biggest Games (Top Tourist Destinations), Cheapest Bread (Lowest Taxes), Games on Credit (Deepest in Debt), Caesar’s Word Is Law (Least Democratic) |
 | The Green Earth | Mind the olive groves. | Greenest Land (Greenest Nations), Healthiest People (Healthiest Citizens), Cleverest Inventions (Most Advanced), Common Lands (Most State-Run), Simplest Living (Poorest Citizens) |
-| Law and Order | All rise. | Fewest Thieves (Lowest Crime Rates), Safest Streets (Safest Streets), Honest Magistrates (Cleanest Governments), Strongest Watch (Most Militaristic), Iron Rule (Fewest Civil Rights) |
-| The Plague Year | Wash your hands. | Best Physicians (Most Advanced), Wisest Scholars (Smartest Citizens), Most Prayers (Most Devout), Sickest Citizens (Sickest Citizens), Gloomiest Streets (Gloomiest Citizens) |
+| Law and Order | All rise. | Fewest Thieves (Lowest Crime Rates), Safest Streets (Safest Streets), Fairest Courts (Strongest Rule of Law), Strongest Watch (Most Militaristic), Iron Rule (Fewest Civil Rights) |
+| The Plague Year | Wash your hands. | Best Physicians (Most Advanced), Wisest Scholars (Smartest Citizens), Most Prayers (Most Devout), Sickest Citizens (Sickest Citizens), Shuttered Workshops (Most Jobless) |
 | The Emperor’s Court | Bow low. | Richest Court (Richest Citizens), Grandest Army (Most Militaristic), Oldest Traditions (Most Conservative), No Elections (Least Democratic), Most Bribes (Most Corrupt Governments) |
-| The Market | Everything has a price. | Busiest Ports (Top Tourist Destinations), Freest Trade (Most Free-Market), Richest Merchants (Richest Citizens), Strangest Wares (Weirdest), Smugglers’ Coves (Highest Crime Rates) |
+| The Market | Everything has a price. | Busiest Ports (Top Tourist Destinations), Freest Trade (Most Free-Market), Dearest Prices (Highest Inflation), Strangest Wares (Weirdest), Smugglers’ Coves (Highest Crime Rates) |
 | Saturnalia (17–23 Dec) | Io Saturnalia! The world is upside down. | Everyone Votes (Most Democratic), Honest Courtiers (Cleanest Governments), Swords Laid Down (Most Pacifist), Newest Customs (Most Progressive), Masters Serve at Table (Poorest Citizens) |
 | A Golden Age (rare) | Everything shines. | Fullest Granaries (Richest Citizens), Longest Lives (Healthiest Citizens), Greatest Minds (Smartest Citizens), Finest Arts (Most Cultured), Happiest Days (Most Cheerful Citizens) |
 | A Dark Age (rare) | Win the worst of it. | Lawless Roads (Highest Crime Rates), Rotten Rulers (Most Corrupt Governments), Plague in the Streets (Sickest Citizens), Lost Learning (Least Schooled), Burning Forests (Most Polluting) |
@@ -149,7 +188,10 @@ no theme (an older game) plays the first, the theme of the day. A theme not offe
 
 ### Defence in every theme
 
-A nation sets its defence per theme (`ppDefend {th, p}`), kept in `ppHand/{uid}` `{f: {theme: [i, j]}, t}`. A theme
+A nation sets its defence per theme (`ppDefend {th, p}`), kept in `ppHand/{uid}` `{f: {theme: [i, j]}, fz: {theme: the
+version of its cards it was chosen for}, t}`. A defence chosen for an older version of a theme's cards (`PP_THEME` `v`;
+none kept: 1) is set aside: its two strongest play, `ppState` names it in `def.old`, and the page says "The cards of
+this theme have changed" until it is chosen again (› The figures). A theme
 without a choice defends with its two strongest cards there (`ppAuto`), so a nation is never without a defence. The
 page lists the fifteen themes (**Your defence in every theme**), each with its two cards and **Choose**; **Back to your
 strongest** removes a choice (`p: null`).
@@ -334,7 +376,7 @@ read) and answers `pos: {wd, gp, rg, cards, al?}`, each `[place, of how many]`:
 
 - `wd`: in the world, this season; `gp`: in the nation's group; `rg`: in its region;
 - `cards`: on each card of the three themes offered, in its group, among the nations of the group this season, by the
-  numbers their record holds (`v`: the twenty stats, `vd` the UTC day they are of, written by every match and by
+  numbers their record holds (`v`: the twenty stats and the six figures, `vd` the UTC day they are of, written by every match and by
   `ppState` once a day);
 - `al`: its alliance's members on the ladder (up to 50), when it is in one.
 
@@ -568,7 +610,7 @@ the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another dev
 | Path | Who reads | What |
 | --- | --- | --- |
 | `ppLadder/{uid}` | signed-in players | `{u, nm, rg, s, g, w, l, d, st, sh, hi, ss, ls, top, c1?, cd?, at, k, al, gu?, fk?, dd, dn, df, sn}` |
-| `ppHand/{uid}` | server | the defence in each theme `{f: {theme: [i, j]}, t}`; `dr`, the draw of the next match `{d: UTC day, n: matches played that day, p: [{u, npc?}] × 5, i: [places turned over], t}` |
+| `ppHand/{uid}` | server | the defence in each theme `{f: {theme: [i, j]}, fz: {theme: version}, t}`; `dr`, the draw of the next match `{d: UTC day, n: matches played that day, p: [{u, npc?}] × 5, i: [places turned over], t}` |
 | `ppMatch/{id}` | signed-in players | `{w, t, th, pl: [a, b], A: side, B: side, c: [card], sa, sb, win, npc?, ch?, cb?, cx?}` (a challenge: its bonus, or the share of a win it paid) |
 | `rchat/pp/chat/{id}` | every saved nation | chat lines; results are `{a 'parpari', nm 'Par Pari', sys 'pp', m, ...}` |
 | `rchat/{region}/chat/{id}` | its region | shout-outs `{a 'parpari', sys 'pps', k, ...}` (› Shout-outs) |
@@ -584,8 +626,8 @@ group stood in during a match of Season I (the crates), `cd` the Card
 Studio design (only the pieces that differ from the classic look; none for the classic look), `at` the last match, `k` a random number for matching, `al` the alliance, `gu` 1 for a guest, `fk` the flag's key
 (chatFlags), `dd` the UTC day the counts are for, `dn` ranked matches played that day, `df` defences that day, `sn` when
 the matches were last seen, `fw` the UTC day of the last first-win bonus, `bs xa xd cs nb` the record of every season
-(› Your record), `ay` the defences since the matches were last seen (› While you were away), `v` the nation's twenty
-numbers and `vd` the UTC day they are of (› Places), `tr tq lt tk` the record by theme (› Themes). `v`, `tr` and `tq`
+(› Your record), `ay` the defences since the matches were last seen (› While you were away), `v` the nation's numbers
+on the whole deck (the twenty stats and the six figures) and `vd` the UTC day they are of (› Places), `tr tq lt tk` the record by theme (› Themes). `v`, `tr` and `tq`
 are exempt from single-field indexes (`firestore.indexes.json`); today's theme reads `(ss, g, v.{stat})`.
 
 ### The result line
