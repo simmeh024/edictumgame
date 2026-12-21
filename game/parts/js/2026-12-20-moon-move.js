@@ -235,10 +235,10 @@ function spCrateFor(B,c,col,W,C,now){
 /* the building work in hand, with Call off for what has not started */
 function spQueueHTML(B,col,now,short){
   const jobs=spJobs(col,now),un=col.blds.filter(b=>spUnpk(b)&&b.d>now);if(!jobs.length&&!un.length)return '';
-  const row=(nm,s,d,act)=>`<li><span>${nm}</span><span class="hint">${s>now?'starts in '+fmtDur(s-now):fmtDur(d-now)}</span><span class="bar"><i data-live="sp-bar" data-s="${s}" data-d="${d}" style="width:${clamp((now-s)/(d-s)*100,0,100).toFixed(1)}%"></i></span>${act}</li>`;
+  const row=(nm,s,d,act)=>`<li${act?' class="sp-jw"':''}><span>${nm}</span><span class="hint">${s>now?'starts in '+fmtDur(s-now):fmtDur(d-now)}</span><span class="bar"><i data-live="sp-bar" data-s="${s}" data-d="${d}" style="width:${clamp((now-s)/(d-s)*100,0,100).toFixed(1)}%"></i></span>${act}</li>`;
   const li=jobs.map(j=>{const D=SP_BLDS[B.id][j.k],b=col.blds.find(x=>x.c===j.c),L=j.u&&b&&b.u?1+b.u.filter(x=>x.d<=j.d).length:0;
     return row(esc(D.n)+(j.u?' → '+spRom(L):''),j.s,j.d,j.s>now?`<button type="button" class="linkish small" data-act="sp-cancel" data-c="${j.c}" data-u="${j.u}">Call off</button>`:'');}).concat(un.map(b=>row('Unpacking: '+esc(SP_BLDS[B.id][b.k].n),b.s,b.d,'')));
-  return `<h4 class="lbl-h">Under way</h4><ul class="sp-prog sp-q">${li.join('')}</ul>${short?'':`<p class="hint">${SP_SLOTS} building crews work at once; further orders wait their turn, up to ${SP_QUEUE} in all. An order that has not started can be called off for its price back.</p>`}`;
+  return `<h4 class="lbl-h">Under way</h4><ul class="sp-prog sp-jobs">${li.join('')}</ul>${short?'':`<p class="hint">${SP_SLOTS} building crews work at once; further orders wait their turn, up to ${SP_QUEUE} in all. An order that has not started can be called off for its price back.</p>`}`;
 }
 function spCrateHTML(B,col,W,C,now,short){
   if(!col.cr.length)return '';const k={};for(const x of col.cr){const key=x.k+x.l;k[key]=(k[key]||0)+1;}

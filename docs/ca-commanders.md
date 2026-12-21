@@ -85,7 +85,8 @@ rank, in the region's own time (the Forbidden Reach's days are a quarter of a re
 
 - **time**: every whole day in the rank counts one;
 - **training**: each readiness grade the division is raised (docs/ca-readiness.md) banks `cmd.train` (3) days;
-- **victories**: each victory will bank `cmd.win` (2) days, when battles come (part 1d; `cmdWin` is ready for it).
+- **victories**: each battle won banks `cmd.win` (2) days: the attacking division's commander on a win, the defending
+  division's on a defence held (#828, the battle at arrival, `cmdWin`).
 
 The next rank needs `cmd.need` days (5, 10, 20 and 40): a General in 75 days by time alone. The player presses
 **Promote to …** on the division's card once the merit is there; a promotion costs nothing else. Merit beyond what the

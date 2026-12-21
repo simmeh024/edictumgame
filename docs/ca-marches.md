@@ -1,21 +1,23 @@
 # Marches
 
-Operation Citadel Ares, part 1d (#825 and #827; ideas 139, 140, 141, 144, 145, 435, 458, 466, 467, 470 and 493 in the
-private design document). Code:
-`functions/ca-march-core.js` (the rules, which the game runs too), `functions/ca-march.js` (the server) and
-`functions/ca-march-due.js` (the resolver's handlers).
+Operation Citadel Ares, part 1d (#825, #827 and #828; ideas 107, 139, 140, 141, 144, 145, 150, 431, 435, 458, 463, 466,
+467, 470, 476 and 493 in the private design document). Code: `functions/ca-march-core.js` (the rules, which the game runs
+too), `functions/ca-march.js` (the server), `functions/ca-march-due.js` (the resolver's handlers) and
+`functions/ca-fight.js` (the battle at arrival).
 
 An attack is a march. A division leaves its base, travels along a route hex by hex, and the battle is fought when it
 arrives. #825 built the march itself: its route, its speed, the time it reaches each hex, and the time left worked out
 again when the ground changes on the way. #827 added the rules: departure, with its readiness point and its place in the
-conquest cap, where a march may pass, moves, recall, and what happens at arrival (see "The march rules" below). The rest
-comes with the parts after it:
+conquest cap, where a march may pass, moves, recall, and what happens at arrival (see "The march rules" below). #828 fights
+the battle at arrival (see "The battle at arrival"). The rest comes with the parts after it:
 
 | What | Issue |
 |---|---|
 | Picking a division for a hex, with its travel time | #826 (1d-02) |
-| The battle at arrival | #828 (1d-04) |
+| Who defends: the best division in range, or the Home Guard; one battle a tick | #829 (1d-05) |
+| How many units a battle costs, wounded and experience | #830 (1d-06) |
 | Holding the hex, and supply by range | #831 (1d-07) |
+| The battle popup, and while you were away | #834, #835 |
 | The march on the map | #836 (1d-12) |
 | Friendly land and granted passage | #925 (1d-15) |
 
@@ -157,11 +159,11 @@ nation's land until computer nations get armies (#810).
 | A move | It arrives (`st: in`). |
 | An attack whose target is now yours | It becomes a move: it arrives, its place is released and its point comes back. |
 | An attack whose target passed to a nation you are not at war with, or whose war is over | It stops on the last hex of its way that you hold (`st: stop`, `sc`), its place released and its point back. |
-| Any other attack | It arrives (`st: in`), and the battle (#828) settles it. A loss releases its place in the cap. |
+| Any other attack | It fights its battle there and then (#828, below). |
 | A march on its way home | It is home (`st: home`), and its division is free again. |
 
 **Interception.** A defending division that reaches the target before the attacker defends it dug in (`marchDugIn`).
-The battle reads it (#828).
+The battle reads it (#828, below).
 
 **Left for later:**
 
@@ -169,6 +171,52 @@ The battle reads it (#828).
 - A hex on the way passing to a nation you are not at war with: the march goes on through it (only the target decides).
 - Combined attacks (each division pays its point; the march arrives with its slowest unit) come with the campaign planner
   (part 2).
+
+## The battle at arrival
+
+From #828 (ideas 107, 150, 431, 463 and 476). When an attack arrives at war, the resolver fights its battle in the same
+transaction (`functions/ca-fight.js`, called by the `arrive` handler), whoever is online:
+
+1. **Strength** comes from the server's army ledger and designs alone (`armyNow`, [docs/ca-strength.md](ca-strength.md)):
+   the attacking division's battalions, and the defender's.
+2. **Who defends**, until #829 picks the best division in range or the Home Guard:
+   - the defender's division whose move reached the target before the attack, dug in (interception);
+   - else its strongest division at home (not away on a march);
+   - else nobody: the attack meets no division and has the highest chance (95%).
+   Defending spends no readiness.
+3. **The chance** is the battle formula's ([docs/ca-battle.md](ca-battle.md)), on the target's own ground:
+   - the terrain (lowland, hills, mountains) and forest of the hex, from the game's own map (`ca-battle-ground.json`);
+   - Mountain Troops halve the defender's terrain advantage, as today;
+   - an attack that crossed water fights with 25% less strength, today's sea crossing until the navy comes (`SEA_SLOW`);
+   - a defender dug in adds `battle.dig` to its ground bucket (*set in the portal*; nothing while it is unset).
+4. **The dice** are rolled on the server, as the referee rolls today. The attacker wins when the roll is below its chance.
+5. **The losses**, until #830 writes the loss curve: the winner loses 3% of each battalion at even odds, falling to 1% at
+   a 90% chance and above; the loser loses 10%. Whole units, battalion by battalion (`LOSS_STANDIN`).
+   - Both sides' losses are sealed at once in their ledgers, naming the battle, and cut from their divisions
+     (`lossesSeal`), the defender's while it is offline too. Both games show them as they show anything the server
+     writes to their army.
+   - Each army record goes one revision up.
+6. **The winner's commander** banks a victory's merit (`cmd.win`, [docs/ca-commanders.md](ca-commanders.md)): the
+   attacker's division on a win, the defender's on a defence held.
+7. **The battle is kept** in `caBattles/{id}`, read by nobody but the admins: who fought where, the ground, the chance,
+   the roll, each side's battalions and losses, and the config's version it was fought with (`cv`).
+
+**After the battle:**
+
+| | The march |
+|---|---|
+| Won | It holds the hex (`st: in`, `w: true`). Its place in the cap becomes its conquest's: counted for 21 hours from the battle (`cw`), like a hex taken. Called back, it comes home the whole way. Holding the hex and taking it (the conquest on the map) come with #831. |
+| Lost | It turns home the whole way, in the time it took (`st: back`, `w: false`), its place in the cap released. Its division is away until it is home. |
+
+**Numbers not set.** A battle whose numbers are not all set yet (`fightCfg(…).missing`) is put off an hour: the march
+waits on its target and cannot be called back. `battle.spread` and `battle.dig` never hold a battle up.
+
+**Fought once.** The arrival's event is deleted in the battle's own transaction, so two runs of the resolver at once
+fight it exactly once.
+
+**Left for later:** one battle a tick for a defending division and the Home Guard (#829); the loss curve, wounded and
+experience (#830); holding the hex, the conquest and supply (#831); a base's siege (#832); the popup and the report of
+battles while away (#834, #835).
 
 ## Where it lives
 
@@ -180,6 +228,7 @@ In the database of whoever calls (`functions/db.js`). A Forbidden Reach test nat
 | `caDue/{id}`, kind `arrive` | its arrival: `{reg, k, at, dep, t, u, x, d: {h}}` | nobody (admins) | the server |
 | `caDue/{id}`, kind `ground` | a change of the ground: `{…, d: {g?: {hex: letter}, w?: {hex: nation}}}` | nobody (admins) | the server |
 | `caForces/{uid}`, `div.{id}.mr` | the march a division is away on | that nation alone | the server |
+| `caBattles/{id}` | a battle at arrival: `{reg, t, c, a, d, x, ad, dd, dug, p, roll, win, sa, sd, g, sea, mt, cv, ua, ud, lost: {a, d}}` | nobody (admins) | the server |
 
 A march's fields:
 
@@ -193,9 +242,10 @@ A march's fields:
 | `rp`, `rd`, `rl` | it had Rapid Mobilisation; the road and rail values it set out with, so a change of the config never retimes a march on its way |
 | `sea` | it crosses water (the sea-crossing penalty, #828) |
 | `due` | its arrival's due event |
-| `st` | `go` on its way, `in` arrived (`ar`: when), `stop` stopped on `h[sc]`, `back` on its way home (`bk`: when it turned, `hm`: when it is home), `home` home again |
+| `st` | `go` on its way, `in` arrived (`ar`: when; after a battle won, holding the hex), `stop` stopped on `h[sc]`, `back` on its way home (`bk`: when it turned, `hm`: when it is home; after a recall or a battle lost), `home` home again |
 | `k`, `to`, `fo` | `at` an attack or `mv` a move; its target; the target's nation (an attack's) |
 | `pt`, `cs`, `gv` | the readiness points it spent; it holds a place in the conquest cap; the points given back |
+| `bt`, `w`, `p`, `cw` | its battle (`caBattles/{bt}`); it won; its chance; when it won (its conquest in the cap for 21 hours) |
 | `cv`, `rt` | the config's version it set out with; how many times the ground has retimed it |
 | `v`, `t`, `reg` | the forces' own (`functions/ca-forces.js`) |
 
@@ -227,8 +277,10 @@ says where); for an attack, `last: MARCH_HOLD`.
 **The ground changing**, in your transaction or batch: `groundAdd(w, db, { reg, parts, g: { [hex]: letter }, now })`, and
 for hexes changing hands `groundAdd(w, db, { reg, parts, own: { [hex]: nation }, now })`.
 
-**The battle** (#828) settles an attack that arrived (`st: in`, `k: at`): a loss sets `cs: false`, which frees its place in
-the conquest cap; `marchDugIn` says whether a defender got there first.
+**The battle** (#828) is fought in the `arrive` handler (`fightAt`). Who defends is `defenderOf` and the losses
+`lossesOf` with `lossRates` in `functions/ca-fight.js`: #829 and #830 replace them there. A handler adds a due event of its
+own through `ctx.add(tx, {k, at, dep, u, x})`. In a test, `resolveRun` and `resolveRegion` take the config (`conf`) and
+the dice (`dice`); the callable and the tick never pass them.
 
 **The game's copy.** The game has the same rules: `game/lazy/camarchcore.js`, written from `functions/ca-march-core.js`
 with each model's branch and tier. After changing either file, run `node tools/ca-march-lazy.mjs`. The game lends it
@@ -241,6 +293,7 @@ nothing (`LZ_API.camarchcore`, `game/parts/js/2026-12-21-ca-marches.js`), and no
 | A march set out | the nation's record, its army, its bases, its marches holding a place in the cap (1 query), its tunnels (1 query), and the record of each nation it crosses (at most 6) | 3: the march, its arrival and the army record |
 | A march recalled | the march and the army record | 3 or 4: the march, its arrival called off, its coming home, and the army record when readiness comes back |
 | A march arriving | the march and the army record, and for an attack both nations' records, beside the run's own | 1 or 2: the march, and the army record when readiness comes back or the division is home |
+| A battle at arrival | beside the above: both nations' ledger heads, army records and designs held (once a run), and the defender's marches to the target (1 query, at most 20) | the march, both ledgers (head and page), both army records, the battle, and for a loss the way home |
 | A change of the ground | 1 query, plus 1 for each march whose route crosses it (at most 200) | 2 for each march retimed: the march and its arrival |
 
 ## Tests
@@ -273,10 +326,21 @@ nothing (`LZ_API.camarchcore`, `game/parts/js/2026-12-21-ca-marches.js`), and no
   - arrival: at war, the war over (a stop), the target yours (a move), the target another's;
   - a division away left as it is by the division changes;
   - the gate, and the ops' registration.
+- `test/ca-battles.test.mjs` (in `test:fx`), the battle at arrival (#828):
+  - the ground of a battle against the game's own map, every region;
+  - the numbers, and digging in optional;
+  - who defends until #829; the losses until #830;
+  - the battle: the sea crossing, digging in, Mountain Troops, the ground, nobody defending;
+  - in the resolver with real ledgers: a won and a lost battle, both sides' losses sealed at once (the defender
+    offline), merit, the march told, the battle kept with its numbers' version, fought once, put off while numbers are
+    missing, two battles against one defender in one run, interception dug in;
+  - the gate, and no client reading the battles.
 - `test/ca-march-store.test.mjs` (in `test:admin`), on the emulators:
   - in the Reach's own database: a march set out, the ground changed ahead of it, the march retimed through the index's
     question, the other march untouched, and both arriving at their times;
   - an arrival left over refused;
   - a real region refused while `ca1` is off and taken once it is on, in `(default)` alone;
+  - a battle at arrival: two runs at once fight it exactly once, the offline defender's losses sealed in its ledger and
+    division, nothing in `(default)`;
   - through the civic callable for a Reach test account: an attack and a move set out, a recall with its point back, the
     march home and its division free, all in the Reach's database; a real region's nation refused.
