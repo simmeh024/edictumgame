@@ -25,6 +25,7 @@ import { milestoneTick } from './m1000.js';
 import { edictPushTick } from './edict-push.js';
 import { onlineLogTick } from './online-log.js';
 import { almanacTick } from './almanac.js';
+import { ppBoardTick } from './parpari.js';
 
 export const HOME_SCHEDULE = '*/5 * * * *';
 
@@ -71,6 +72,10 @@ export const homeLive = !SCHEDULES_ON ? undefined : onSchedule({
   /* the Almanac's reminders (functions/almanac.js): a notification for each one due, to players not in the game */
   try { const al = await almanacTick(getFirestore()); if (al.seen) logger.info('almanac reminders', al); }
   catch (err) { logger.error('almanac reminders', err); }
+  /* Par Pari's boards, its Regional Cup and its Hall of Champions (functions/parpari.js, ppBoardTick): rebuilt for the
+     open regions, a week's Cup winner and a season's champions written once */
+  try { const pb = await ppBoardTick(getFirestore(), { regions: homeRegions().map(R => R.id) }); if (pb.cup || pb.hall != null) logger.info('par pari boards', pb); }
+  catch (err) { logger.error('par pari boards', err); }
   /* the Frontier Orchestrator (functions/efo.js) runs on this same tick, over the counts runHome has just made: it
      measures the foundings, scores the regions, sets the frontier and, where its flags allow, prepares and opens one.
      With monitor off it returns at once, and whatever it does the front page's figures are still written. */

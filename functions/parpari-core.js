@@ -6,7 +6,9 @@
    rest, and each card in play is a point to the nation with the better number (ppResolve). Seals move with the result
    (ppSettle) and say the group, Paper to Porphyry (ppGroup). The preseason runs from PP.START to Season I (PP.S1);
    a season then runs a month, from the 28th to the 28th, and each one starts every nation again in Paper, Parchment
-   or Vellum by the group it ended the last one in (ppPlace, ppRoll). */
+   or Vellum by the group it ended the last one in (ppPlace, ppRoll). Each nation's record also keeps its first win of
+   the day (a bonus), its all-time results, every card it has played and the nations it has met (its record page, and
+   its nemesis), and what its defence hand did while its player was away (ppSettle). */
 
 export const PP = Object.freeze({
   START: Date.UTC(2026, 11, 14),   // Monday 14 December 2026 00:00 UTC: week 0; the preseason is open from here
@@ -26,7 +28,13 @@ export const PP = Object.freeze({
   WIN: 24, WIN_MIN: 16, WIN_MAX: 32,
   LOSS: 18, LOSS_MIN: 10, LOSS_MAX: 26,
   STEP: 25,                        // one Seal more or less for every 25 between the two nations
-  MOST: 0.65                       // the chance a card of the week's hand comes up Most
+  MOST: 0.65,                      // the chance a card of the week's hand comes up Most
+  FIRST_WIN: 10,                   // Seals more for the first match a nation wins in a day (UTC), as the attacker
+  FOES: 30,                        // the nations a record remembers having met (its nemesis among them)
+  SHOUT_G: 2,                      // a promotion to this group (Vellum) or above is told in the region's chat
+  UPSET: 150,                      // a win against a nation this many Seals above is an upset, told in both regions' chats
+  CUP_MIN: 10,                     // matches against other regions a region needs in a week to stand in the Regional Cup
+  BOARD: 100, BOARD_G: 25, BOARD_R: 25, BOARD_C: 10, HALL: 10  // the boards' lengths: world, group, region, card; the Hall
 });
 
 /* the groups, lowest first; each but the last has three divisions of PP.DIV Seals (III, II, I) */
@@ -187,14 +195,29 @@ export const ppLoss = (me, opp) => clamp(PP.LOSS + Math.round((me - opp) / PP.ST
 
 /* a ladder record as the rules read it, every field there (a missing record is a new nation in Paper). top is the
    highest group it has ever reached (the Card Studio's unlocks; no season takes it back), cd its studio design, c1 the
-   highest group it reached in a match of Season I (its crates, PP_CRATES; kept for good) */
+   highest group it reached in a match of Season I (its crates, PP_CRATES; kept for good). Kept for good too, across
+   seasons: fw the UTC day of its last first-win bonus, bs its longest run of wins, xa and xd its attacks and defences
+   [won, lost, drawn], cs every card it has played {card: [taken, lost, level, its own pick]}, nb the nations it has
+   met {id: {n: name, w, l, d, t: last}} (PP.FOES of them), and ay what its defence hand did since the player last
+   looked: {n matches, w, l, d, s: Seals, f: the first, t: the last}, or null */
+const PP_CARD_ID = /^[a-z]+[+-]$/;
 export function ppRecord(L) {
   const o = L && typeof L === 'object' ? L : {}, n = v => Number.isFinite(+v) && +v >= 0 ? Math.floor(+v) : 0;
   const ls = o.ls && typeof o.ls === 'object' ? { k: n(o.ls.k), g: Math.min(PP_TOP, n(o.ls.g)), s: n(o.ls.s), w: n(o.ls.w), l: n(o.ls.l), d: n(o.ls.d) } : null;
   const s = n(o.s), top = Math.min(PP_TOP, Math.max(n(o.top), ppGroup(s).g));
+  const three = a => Array.isArray(a) ? [n(a[0]), n(a[1]), n(a[2])] : [0, 0, 0];
+  const cs = {};
+  if (o.cs && typeof o.cs === 'object' && !Array.isArray(o.cs)) for (const k of Object.keys(o.cs)) if (PP_CARD_ID.test(k) && ppCard(k) && Array.isArray(o.cs[k])) cs[k] = [0, 1, 2, 3].map(i => n(o.cs[k][i]));
+  const nb = {};
+  if (o.nb && typeof o.nb === 'object' && !Array.isArray(o.nb)) for (const k of Object.keys(o.nb).slice(0, PP.FOES * 2)) {
+    const f = o.nb[k];
+    if (/^[\w-]{1,128}$/.test(k) && f && typeof f === 'object') nb[k] = { n: String(f.n || '').slice(0, 80), w: n(f.w), l: n(f.l), d: n(f.d), t: n(f.t) };
+  }
+  const ay = o.ay && typeof o.ay === 'object' && n(o.ay.n) > 0
+    ? { n: n(o.ay.n), w: n(o.ay.w), l: n(o.ay.l), d: n(o.ay.d), s: Number.isFinite(+o.ay.s) ? Math.round(+o.ay.s) : 0, f: n(o.ay.f), t: n(o.ay.t) } : null;
   return { s, w: n(o.w), l: n(o.l), d: n(o.d), st: n(o.st), sh: n(o.sh), hi: n(o.hi), ss: n(o.ss), at: n(o.at),
     dd: n(o.dd), dn: n(o.dn), df: n(o.df), mt: Array.isArray(o.mt) ? o.mt.filter(x => typeof x === 'string').slice(0, 40) : [], ls, top, cd: ppCdClean(o.cd),
-    c1: Math.min(PP_TOP, n(o.c1)) };
+    c1: Math.min(PP_TOP, n(o.c1)), fw: n(o.fw), bs: Math.max(n(o.bs), n(o.st)), xa: three(o.xa), xd: three(o.xd), cs, nb, ay };
 }
 /* A record carried into season k (ss is the season it was last in). Each season turned places the nation again
    (ppPlace), so one that sat a season out slides on down; the season's counts start again, and ls keeps how the last
@@ -216,30 +239,112 @@ export function ppToday(L, now) {
 export const ppTickets = (L, now) => Math.max(0, PP.TICKETS - ppToday(L, now).dn);
 
 /* A result on one side's record. ev {role: 'a' attacker | 'b' defender, res: 'w' | 'l' | 'd', opp: the other side's
-   Seals, npc: the other side is a computer nation, guest: this side is a guest nation, foe: the other side's id, now}.
-   Returns {L: the record after, d: the Seals it gained or lost, up: moved up a group, down: moved down a group}. Only
-   the nation's own match moves at (its last Par Pari): a nation that only defends falls asleep after PP.ASLEEP. A
-   match of Season I, either side, notes the highest group the nation has stood in this season (c1: the group the
-   season placed it in, and the one the match leaves it in), which opens its crates (PP_CRATES). */
+   Seals, npc: the other side is a computer nation, guest: this side is a guest nation, foe: the other side's id, fnm:
+   its name, c: the match's cards ({c, by, w}, as ppResolve gives them), now}.
+   Returns {L: the record after, d: the Seals it gained or lost, up: moved up a group, down: moved down a group, fw: the
+   first-win bonus was in d}. Only the nation's own match moves at (its last Par Pari): a nation that only defends falls
+   asleep after PP.ASLEEP. A match of Season I, either side, notes the highest group the nation has stood in this
+   season (c1: the group the season placed it in, and the one the match leaves it in), which opens its crates
+   (PP_CRATES). The first match a nation wins as the attacker on a UTC day pays PP.FIRST_WIN more (fw: that day). */
 export function ppSettle(L0, ev) {
-  const now = ev.now || 0, R = ppToday(L0, now), s = R.s, G = ppGroup(s);
+  const now = ev.now || 0, R = ppToday(L0, now), s = R.s, G = ppGroup(s), day = ppDay(now);
   let d = 0;
   if (ev.res === 'w') d = ev.role === 'a' ? ppGain(s, ev.opp) : PP.DEF_WIN;
   else if (ev.res === 'l') d = -(ev.role === 'a' ? ppLoss(s, ev.opp) : Math.round(ppLoss(s, ev.opp) / 2));
   if (ev.npc) d = d > 0 ? Math.round(d / 2) : -Math.round(-d / 2);
   const st = ev.role === 'a' ? (ev.res === 'w' ? R.st + 1 : ev.res === 'l' ? 0 : R.st) : R.st;
   if (ev.role === 'a' && ev.res === 'w' && st >= PP.STREAK_FROM && G.g < PP_GROUPS.indexOf('gold')) d += PP.STREAK_BONUS;
+  const fb = ev.role === 'a' && ev.res === 'w' && R.fw !== day ? PP.FIRST_WIN : 0;
+  d += fb;
   let s2 = Math.max(0, s + d);
   if (d < 0 && R.sh > 0) s2 = Math.max(s2, G.lo);
   if (ev.guest) s2 = Math.min(s2, Math.max(PP.GUEST_CAP, s));
   const G2 = ppGroup(s2), up = G2.g > G.g, down = G2.g < G.g;
   const sh = up ? PP.SHIELD : ev.role === 'a' && R.sh > 0 ? R.sh - 1 : R.sh;
   const c1 = ppSeason(now) === PP_CRATE_SEASON ? Math.max(R.c1, G.g, G2.g) : R.c1;
+  const ri = ev.res === 'w' ? 0 : ev.res === 'l' ? 1 : 2, bump = (a, on) => on ? a.map((v, i) => i === ri ? v + 1 : v) : a;
   const out = { ...R, s: s2, st, sh, hi: Math.max(R.hi, s2), top: Math.max(R.top, G2.g), c1, at: ev.role === 'a' ? now : R.at,
     w: R.w + (ev.res === 'w' ? 1 : 0), l: R.l + (ev.res === 'l' ? 1 : 0), d: R.d + (ev.res === 'd' ? 1 : 0),
     dn: R.dn + (ev.role === 'a' ? 1 : 0), df: R.df + (ev.role === 'b' ? 1 : 0),
-    mt: ev.foe && !R.mt.includes(ev.foe) ? [...R.mt, ev.foe].slice(-40) : R.mt };
-  return { L: out, d: s2 - s, up, down };
+    mt: ev.foe && !R.mt.includes(ev.foe) ? [...R.mt, ev.foe].slice(-40) : R.mt,
+    fw: fb ? day : R.fw, bs: Math.max(R.bs, st), xa: bump(R.xa, ev.role === 'a'), xd: bump(R.xd, ev.role === 'b'),
+    cs: ppCardTally(R.cs, ev.c, ev.role), nb: ppFoeTally(R.nb, ev.foe, ev.fnm, ev.res, now),
+    ay: ev.role === 'b' ? { n: (R.ay ? R.ay.n : 0) + 1, w: (R.ay ? R.ay.w : 0) + (ev.res === 'w' ? 1 : 0), l: (R.ay ? R.ay.l : 0) + (ev.res === 'l' ? 1 : 0),
+      d: (R.ay ? R.ay.d : 0) + (ev.res === 'd' ? 1 : 0), s: (R.ay ? R.ay.s : 0) + (s2 - s), f: R.ay && R.ay.f ? R.ay.f : now, t: now } : R.ay };
+  return { L: out, d: s2 - s, up, down, fw: fb > 0 };
+}
+/* a match's cards on one side's record: each card in play taken, lost or level, and whether it was the side's own pick
+   (a Face-off is both sides' own) */
+export function ppCardTally(cs0, c, role) {
+  const cs = { ...(cs0 || {}) };
+  if (!Array.isArray(c) || (role !== 'a' && role !== 'b')) return cs;
+  for (const x of c) {
+    if (!x || typeof x.c !== 'string' || !ppCard(x.c)) continue;
+    const v = (cs[x.c] || [0, 0, 0, 0]).slice();
+    if (x.w === role) v[0]++; else if (x.w) v[1]++; else v[2]++;
+    if (x.by === role || x.by === 'ab') v[3]++;
+    cs[x.c] = v;
+  }
+  return cs;
+}
+/* a match on the record of the nations met: the other side's name, its wins, losses and draws against it; the PP.FOES
+   met most (the latest first among equals) are kept */
+export function ppFoeTally(nb0, foe, fnm, res, now) {
+  const nb = { ...(nb0 || {}) };
+  if (typeof foe !== 'string' || !/^[\w-]{1,128}$/.test(foe) || !fnm) return nb;
+  const f = nb[foe] || { n: '', w: 0, l: 0, d: 0, t: 0 };
+  nb[foe] = { n: String(fnm).slice(0, 80), w: f.w + (res === 'w' ? 1 : 0), l: f.l + (res === 'l' ? 1 : 0), d: f.d + (res === 'd' ? 1 : 0), t: now || f.t };
+  const ids = Object.keys(nb);
+  if (ids.length > PP.FOES) {
+    const keep = new Set(ids.sort((x, y) => (nb[y].w + nb[y].l + nb[y].d) - (nb[x].w + nb[x].l + nb[x].d) || nb[y].t - nb[x].t).slice(0, PP.FOES));
+    for (const k of ids) if (!keep.has(k)) delete nb[k];
+  }
+  return nb;
+}
+
+/* ───────── Why a match ended as it did, and a nation's record (docs/par-pari.md › Your record) ───────── */
+/* the card that won the match: the winner's point that put it out of reach (one more than the loser's points); -1
+   for a draw */
+export function ppWhy(c, win) {
+  if (!Array.isArray(c) || (win !== 'a' && win !== 'b')) return -1;
+  const lose = win === 'a' ? 'b' : 'a', need = c.filter(x => x && x.w === lose).length + 1;
+  let n = 0;
+  for (let i = 0; i < c.length; i++) if (c[i] && c[i].w === win && ++n === need) return i;
+  return -1;
+}
+/* the card a side lost by the least: the one that came nearest to turning the match; -1 when it lost none */
+export function ppNearest(c, side) {
+  if (!Array.isArray(c) || (side !== 'a' && side !== 'b')) return -1;
+  let best = -1, gap = Infinity;
+  c.forEach((x, i) => { if (x && x.w && x.w !== side) { const g = Math.abs((+x.va || 0) - (+x.vb || 0)); if (g < gap) { gap = g; best = i; } } });
+  return best;
+}
+/* a record's cards, the most played first: {c: card, t: taken, l: lost, e: level, p: its own pick, n: played, r: the
+   share taken of those decided, or -1 } */
+export function ppCardRates(cs) {
+  return Object.keys(cs || {}).filter(k => ppCard(k)).map(k => { const [t, l, e, p] = cs[k]; return { c: k, t, l, e, p, n: t + l + e, r: t + l ? t / (t + l) : -1 }; })
+    .sort((x, y) => y.n - x.n || y.r - x.r || (x.c < y.c ? -1 : 1));
+}
+/* the best and the worst card, among those decided at least min times; null where none qualifies */
+export function ppBestWorst(cs, min = 3) {
+  const ok = ppCardRates(cs).filter(x => x.t + x.l >= min);
+  if (!ok.length) return { best: null, worst: null };
+  const by = ok.slice().sort((x, y) => y.r - x.r || (y.t + y.l) - (x.t + x.l) || (x.c < y.c ? -1 : 1));
+  return { best: by[0], worst: by.length > 1 ? by[by.length - 1] : null };
+}
+/* the nemesis: the nation that has beaten this one most, at least twice and more often than it lost to it */
+export function ppNemesis(nb) {
+  const list = Object.keys(nb || {}).map(u => ({ u, ...nb[u] })).filter(f => f.l >= 2 && f.l > f.w);
+  list.sort((x, y) => y.l - x.l || x.w - y.w || y.t - x.t);
+  return list[0] || null;
+}
+/* how strong a nation is on each card of a hand (ppStrength): what the boards and the places in a group compare */
+export const ppStrengths = (hand, s) => (Array.isArray(hand) ? hand : []).map(id => Math.round(ppStrength(id, s) * 10) / 10);
+/* the Regional Cup's table for a week, from {region: {p: matches against other regions, w: won}}: the regions with
+   PP.CUP_MIN matches by the share won (then wins, then matches), then the rest by wins. q: it stands in the Cup */
+export function ppCupTable(r) {
+  const rows = Object.keys(r && typeof r === 'object' ? r : {}).map(rg => { const p = Math.max(0, Math.floor(+r[rg].p || 0)), w = Math.max(0, Math.min(p, Math.floor(+r[rg].w || 0))); return { rg, p, w, q: p >= PP.CUP_MIN }; }).filter(x => x.p > 0);
+  return rows.sort((x, y) => (y.q - x.q) || (x.q ? y.w / y.p - x.w / x.p : 0) || y.w - x.w || y.p - x.p || (x.rg < y.rg ? -1 : 1));
 }
 
 /* May the matching put them (a ladder record of another nation, with u its id, g its group, al its alliance, at its

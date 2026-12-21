@@ -17,6 +17,94 @@
       ]
     },
     {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "s", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "s", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "rg", "order": "ASCENDING" },
+        { "fieldPath": "s", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "hw", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "h0", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "hw", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "h1", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "hw", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "h2", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "hw", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "h3", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "hw", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "h4", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ls.k", "order": "ASCENDING" },
+        { "fieldPath": "ls.s", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ls.k", "order": "ASCENDING" },
+        { "fieldPath": "rg", "order": "ASCENDING" },
+        { "fieldPath": "ls.s", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "ppMatch",
       "queryScope": "COLLECTION",
       "fields": [
@@ -516,6 +604,7 @@
       ]
     },
     { "collectionGroup": "topics", "fieldPath": "x", "indexes": [] },
+    { "collectionGroup": "ppLadder", "fieldPath": "cs", "indexes": [] },
     { "collectionGroup": "replies", "fieldPath": "x", "indexes": [] },
     { "collectionGroup": "cq", "fieldPath": "x", "indexes": [] },
     { "collectionGroup": "faCq", "fieldPath": "x", "indexes": [] },

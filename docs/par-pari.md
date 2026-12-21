@@ -132,6 +132,9 @@ Every nation starts in Paper III with 0 Seals (`ppGroup`).
 - **A loss** costs 18 Seals, one more for every 25 you have above the opponent, one less for every 25 below (10 to 26).
 - **A draw** changes nothing.
 - **Win streak:** from the third win in a row, +5 more, below Gold.
+- **First win of the day:** the first match a nation wins by attacking each UTC day pays `PP.FIRST_WIN` (10) Seals more,
+  against a computer nation too (the half is taken before the bonus). A defence held is not one. The record keeps the day
+  (`fw`); the page shows it waiting or won, and the result says it.
 - **Paper floor:** Seals never go below 0.
 - **Promotion shield:** for three matches after moving up a group, a loss cannot take you back below it.
 - **Away cushion:** a nation that loses a defence loses half; a defence won pays 5.
@@ -157,10 +160,107 @@ its own stats, at half the Seals.
 - **10 ranked matches a day** (UTC); defences do not count.
 - The server decides every match from both nations' saved records. Nothing the page sends but the two picks counts.
 
-## While you are away
+## While you were away
 
 Your defence hand plays for you. The page lists every match you played and every one played against you, newest first,
 and marks those since you last looked. The Par Pari chat says them too.
+
+The record also keeps a report of the defences since the player last looked (`ay: {n, w, l, d, s, f, t}`: matches,
+held, lost, drawn, the Seals they moved, the first and the last). The bell tells it as one entry, wherever the player
+is ("While you were away, your Par Pari defence hand played 3 matches: held 2, lost 1. +1 Seals."), from a read of the
+nation's own `ppLadder` record every ten minutes (`PP_AWAY_EVERY`) and never for a computer nation or staff observing;
+the page shows it above the hand. Once the page has told the server the matches are seen (`ppSeen`), the report is gone
+from the record and from the bell.
+
+## Why it ended so
+
+Under a match's result, one line says what decided it: the card that put the match out of reach (the winner's point
+that came after as many points as the loser took, `ppWhy`), whose pick it was (your own, theirs, the Face-off, the Lot or
+sudden death), both numbers and the gap. A loss adds the nearest card it lost (`ppNearest`) when that was within 5. A
+draw says nobody took the match.
+
+## Places
+
+The page asks `ppState` for the places (`pos: true`) when it opens, at most every ten minutes after, after each ranked
+match and when the week has turned. The server counts them on the ladder (Firestore `count()`, 13 queries, no documents
+read) and answers `pos: {wd, gp, rg, cards, al?}`, each `[place, of how many]`:
+
+- `wd`: in the world, this season; `gp`: in the nation's group; `rg`: in its region;
+- `cards`: on each of the week's five cards, in its group, among the nations whose record holds this week's strengths
+  (`hw`, `h0`…`h4`, written by every match and by `ppState` once a week or when the record was last written over an
+  hour ago), so a nation that has not played or looked this week is not counted;
+- `al`: its alliance's members on the ladder (up to 50), when it is in one.
+
+Equal Seals (or strengths) share the better place. The nation itself is counted once, whether or not it has a record
+yet. A place of one ("1st of 1") is not shown. The standing shows "12th of 340 in Bronze · 1,203rd of 9,800 in the world ·
+3rd of 31 in Meridian Reach"; each card shows its place in the group above its place in the region.
+
+## Boards
+
+The **Boards** button on the page opens seven boards:
+
+| Board | What | Record |
+| --- | --- | --- |
+| The world | the 100 nations with the most Seals this season (`PP.BOARD`) | `ppBoard/world` |
+| A group | the top 25 of any group (`PP.BOARD_G`), the nation's own first | `ppBoard/groups` |
+| The region | the region's best 25 (`PP.BOARD_R`) | `ppBoard/r-{region}` |
+| Your alliance | its members on the ladder (from the places) | none: `pos.al` |
+| The week's cards | the best 10 of a group on each of the week's cards (`PP.BOARD_C`), by its number | `ppBoard/c-{group}` |
+| Regional Cup | this week's table and last week's winner | `ppBoard/cup` |
+| Hall of Champions | the last six seasons' champions and the weekly Cup winners | `ppHall/s{season}`, `ppHall/cups` |
+
+The boards are records of their own, rebuilt by `ppBoardTick` on `homeLive`'s five-minute tick (`functions/home-live.js`):
+the world and the groups every run; the regions and the week's cards every quarter of an hour, or when the week or the
+season has turned (`ppBoard/meta`); the Cup every run. A player opening a board reads one document, not the ladder; the
+page keeps it two minutes. A row is `{u, nm, rg, fk?, s, g, w, l, d, v?}` (`v`: a Season I Victor, who wears the
+laurel), plus `h` (the strength, 0 to 100, higher is better) on the week's cards; the page shows the number itself. A
+nation that has not played this season is on no board. The Forbidden Reach and the regions still coming soon have
+none.
+
+### The Hall of Champions
+
+When a season ends (the preseason too, at Season I), the next run keeps its champions in `ppHall/s{season}`:
+`{k, t, top: the 10 with the most Seals (PP.HALL), rg: {region: its best}, us: [uids]}`, from the records still in that
+season and those carried on (`ls`). It tells the champion in the Par Pari chat and each region's best in its region's
+chat. Once only (`ppBoard/meta.hd`).
+
+## The Regional Cup
+
+Every week the regions play for a Cup. Each ranked match between nations of two different regions counts for both
+(computer nations do not): one played, and one won for the winner's region. The count is kept in eight shards,
+`ppCup/{week}-{0…7}` `{w, r: {region: {p, w}}}`, written outside the match's transaction (`PP_CUP_SHARDS`), so a busy
+week never waits on one document. The table (`ppCupTable`) ranks the regions with at least 10 such matches (`PP.CUP_MIN`)
+by the share won, then the matches won, then the matches played; the others follow, out of the Cup.
+
+When the week has turned, the next run names last week's winner once (`ppBoard/meta.cd`): it is kept in
+`ppHall/cups` `{list: [{w, rg, p, ww}]}` (the last 52) and told in the Par Pari chat and the winning region's chat.
+
+## Shout-outs
+
+The server tells a region's own chat what is worth its while, as lines from Par Pari (`sys: 'pps'`), written in the
+match's transaction:
+
+- **a promotion** to Vellum or above (`PP.SHOUT_G`), in the nation's region: "Valoria moved up to Vellum in Par Pari.";
+- **an upset**: a win over a nation 150 Seals or more above (`PP.UPSET`), in both nations' regions;
+- **the champions** of a season and **the Regional Cup**'s winner, from `ppBoardTick`, also in the Par Pari chat.
+
+A line is `{a: 'parpari', nm: 'Par Pari', x, t, exp, st: 'admin', tm: true, sys: 'pps', k: 'up' | 'upset' | 'champ' |
+'cup', u?: the nation, m?: the match}`, with the id `pps` + the kind + the match (or season, or week) and region, 20
+characters (`shoutId`), so a line is written once. The game draws it as a line of its own with a laurel (a promotion,
+the champions) or a star, and a way to Par Pari; it takes reactions and answers, and staff may remove it
+(`game/parts/js/2026-12-20-par-pari-chat.js`, `ppShoutLine`). A closed account's shout-outs are removed with it.
+
+## Your record
+
+The **Your record** button opens the nation's record of every season: matches played, won, lost and drawn, the win
+rate, attacks won and defences held, its longest run, its best and worst card (of those decided at least three times),
+its nemesis (the nation that has beaten it at least twice and more often than it beat it), the five nations it met
+most, and every card it has played with how often it took, lost and drew it and how often it was its own pick. The
+ladder record keeps them for good (they do not start again with a season):
+
+- `xa`, `xd`: attacks and defences as `[won, lost, drawn]`; `bs`: the longest run of wins;
+- `cs: {card id: [taken, lost, level, own pick]}`, every card in the matches, sudden death's included;
+- `nb: {uid: {n: name, w, l, d, t}}`: the 30 nations met most (`PP.FOES`; a computer nation's id is `npc-…`).
 
 ## The Par Pari chat
 
@@ -275,10 +375,10 @@ the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another dev
 
 | Op | What |
 | --- | --- |
-| `ppState` | the week, the hand, the player's record, their defence hand and their last 20 matches |
+| `ppState {pos?}` | the week, the hand, the player's record, their defence hand and their last 20 matches; with `pos: true` the places |
 | `ppDefend {p: [i, j]}` | sets this week's defence hand |
 | `ppPlay {p: [i, j]}` | finds an opponent, plays the match, writes everything, returns the match |
-| `ppSeen` | marks the matches as seen |
+| `ppSeen` | marks the matches as seen, and clears the report of the defences while away |
 | `ppDesign {cd}` | keeps the nation's Card Studio design |
 
 ### Firestore
@@ -289,15 +389,21 @@ the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another dev
 | `ppHand/{uid}` | server | the defence hand `{w, p: [i, j], t}` |
 | `ppMatch/{id}` | signed-in players | `{w, t, pl: [a, b], A: side, B: side, c: [card], sa, sb, win, npc?}` |
 | `rchat/pp/chat/{id}` | every saved nation | chat lines; results are `{a 'parpari', nm 'Par Pari', sys 'pp', m, ...}` |
+| `rchat/{region}/chat/{id}` | its region | shout-outs `{a 'parpari', sys 'pps', k, ...}` (› Shout-outs) |
+| `ppBoard/{id}` | signed-in players | the boards: `world`, `groups`, `r-{region}`, `c-{group}`, `cup`, `meta` (› Boards) |
+| `ppHall/{id}` | signed-in players | `s{season}` the champions, `cups` the weekly Cup winners |
+| `ppCup/{week}-{n}` | server | the Regional Cup's shards |
 
-A side is `{u, nm, rg, fk?, s: Seals before, d: Seals change, g: group after, cd?: its design, v?: 1 for a Season I Victor}`. A card is `{c: card id, by: 'a' | 'b' |
+A side is `{u, nm, rg, fk?, s: Seals before, d: Seals change, g: group after, cd?: its design, v?: 1 for a Season I Victor, fw?: 1 when its Seals hold the day's first win}`. A card is `{c: card id, by: 'a' | 'b' |
 'ab' | 'lot' | 'sd', va, vb, w: 'a' | 'b' | ''}`. `ppLadder` fields: `s` Seals, `g` group index (for matching), `w l d`
-wins, losses, draws, `st` the current run of wins, `sh` shield matches left, `hi` highest Seals this season, `ss` the
+wins, losses, draws (this season), `st` the current run of wins, `sh` shield matches left, `hi` highest Seals this season, `ss` the
 season the record is in, `ls` how the last season played ended, `top` the highest group ever reached, `c1` the highest
 group stood in during a match of Season I (the crates), `cd` the Card
 Studio design (only the pieces that differ from the classic look; none for the classic look), `at` the last match, `k` a random number for matching, `al` the alliance, `gu` 1 for a guest, `fk` the flag's key
 (chatFlags), `dd` the UTC day the counts are for, `dn` ranked matches played that day, `df` defences that day, `sn` when
-the matches were last seen.
+the matches were last seen, `fw` the UTC day of the last first-win bonus, `bs xa xd cs nb` the record of every season
+(› Your record), `ay` the defences since the matches were last seen (› While you were away), `hw h0`…`h4` the week the
+strengths are of and the nation's strength on each of its cards (› Places).
 
 ### The result line
 
@@ -320,7 +426,9 @@ the line as plain text: "Valoria (Mistral Sea) beat Svoboda (Frostmarch) 3–2 i
   when the week's hand changes. `me` is `{s, g, gn, w, l, d, st, sh, hi, tickets, toNext, pl, ls?, top, cd}`, already carried into
   this season (`cd` the whole design, every kind, as `ppCd` gives it): `pl` the group index it would start the next season in, `ls` how the last season it played ended. `matches` are the last 20, newest first, each
   `{id, t, role: 'a' | 'b', them: {nm, rg, fk?, npc?}, res: 'w' | 'l' | 'd', sc: [mine, theirs], d: my Seals change,
-  up?: 1, seen: true | false}`. `open` is false before `PP.START`; `hand` is then the first week's.
+  up?: 1, seen: true | false}`. `open` is false before `PP.START`; `hand` is then the first week's. `me` also holds `fw`
+  (1 once today's first win is taken), `bs`, `xa`, `xd`, `cs`, `nb` and `ay?` (› Your record, › While you were away);
+  with `pos: true` the answer holds `pos` (› Places).
 - `ppDefend {p}` → `{ok: true, def: {p, auto: false}}`.
 - `ppPlay {p}` → `{match, me}`: `match` is the stored match (the player is always `A`) with its id; `me` as in `ppState`.
 - `ppSeen` → `{ok: true}`.
@@ -332,9 +440,11 @@ has not, `pp_locked` (with `need`, the group index that unlocks it) for a piece 
 
 ## Part 2 and part 3
 
-- **Part 2:** seasons (rewards by the highest group, the Favoured card, the final week at 1.5×; placing every nation
-  again at a season's start is already part 1, and replaces ideas 19 (soft reset one group) and 21 (placement), boards (world, region, alliance, friends, one per card; rebuilt by `homeLive`), Porphyry for
-  the top 50, the Hall of Champions, the Regional Cup and the rival region of the week, shout-outs in region chats.
+- **Part 2:** the boards (world, group, region, alliance, the week's cards), the Hall of Champions, the Regional Cup and
+  the shout-outs are built (20–21 December 2026, with the places, the report while away, why a match ended, the first
+  win of the day and the record page). Still to come: seasons' rewards by the highest group, the Favoured card, the
+  final week at 1.5× (placing every nation again at a season's start is already part 1, and replaces ideas 19 and 21),
+  a friends board, Porphyry for the top 50, the rival region of the week.
 - **Part 3:** achievements (with Globetrotter and a passport stamp per region beaten), unlocks (card backs designed in
   the Flag Studio, shiny cards, trophies, epithets, ribbons, rank badges), live duels, rival challenges, revenge,
-  replays, the "while you were away" notice, scouting hints, edict hints.
+  replays, scouting hints, edict hints.

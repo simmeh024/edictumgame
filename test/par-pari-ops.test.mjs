@@ -1,12 +1,14 @@
 // Par Pari on the server (functions/parpari.js), against the emulators: matches across regions, computer nations when
 // nobody fits, defence hands, the day's limits, alliances, the Par Pari chat's result lines, the preseason and the
-// turn of a season, the Season I crates a save may keep, and a closed account, with
+// turn of a season, the Season I crates a save may keep, the first win of the day, the places, the record and the
+// report of the defences while away, the shout-outs in the regions' chats, the boards, the Regional Cup and the Hall of
+// Champions (ppBoardTick, run here as homeLive runs it), and a closed account, with
 // Par Pari's clock moved by ppTest/clock (honoured in the emulators only).
 //   npm run test:parpari
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { PP, ppHand, ppLineId, ppDay, ppGain, ppLoss, PP_CRATES } from '../functions/parpari-core.js';
+import { PP, ppHand, ppLineId, ppDay, ppGain, ppLoss, PP_CRATES, ppWeek, ppWeekStart, ppSeason } from '../functions/parpari-core.js';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
@@ -41,7 +43,7 @@ const rejects = (p, code) => assert.rejects(p, e => e.code === code || e.status 
 const clockTo = t => db.doc('ppTest/clock').set({ skew: t - Date.now() });
 /* each test starts with an empty ladder, so the matching meets only the nations it makes */
 async function wipe() {
-  for (const c of ['ppLadder', 'ppHand', 'ppMatch']) { const qs = await db.collection(c).get(); await Promise.all(qs.docs.map(d => d.ref.delete())); }
+  for (const c of ['ppLadder', 'ppHand', 'ppMatch', 'ppBoard', 'ppHall', 'ppCup']) { const qs = await db.collection(c).get(); await Promise.all(qs.docs.map(d => d.ref.delete())); }
 }
 const ladder = async p => (await db.doc('ppLadder/' + p.uid).get()).data();
 /* a hand's index of a stat, whichever face it has this week */
@@ -67,7 +69,8 @@ test('the first match: nobody else plays yet, so a computer nation stands in at 
   assert.ok([ppHand(0)[0], ppHand(0)[1]].every(id => mine.includes(id)), 'its two picks are played');
   const L = await ladder(A);
   assert.equal(L.s, r.me.s); assert.equal(L.g, 0); assert.equal(L.dn, 1); assert.equal(L.dd, ppDay(now)); assert.ok(L.at >= now && L.at < now + 60000, 'its last Par Pari'); assert.equal(L.nm, 'Valoria'); assert.equal(L.gu, 0);
-  assert.ok(Math.abs(r.match.A.d) <= 16, 'half Seals against a computer nation: ' + r.match.A.d);
+  assert.ok(Math.abs(r.match.A.d) <= 16 + PP.FIRST_WIN, 'half Seals against a computer nation: ' + r.match.A.d);
+  assert.equal(L.fw === ppDay(now), r.match.win === 'a', 'a first win of the day, if it won');
   const ln = (await db.doc('rchat/pp/chat/' + ppLineId(r.match.id)).get()).data();
   assert.equal(ln.sys, 'pp'); assert.equal(ln.a, 'parpari'); assert.equal(ln.tm, true); assert.equal(ln.m, r.match.id);
   assert.equal(ln.A.nm, 'Valoria'); assert.equal(ln.B.npc, 1); assert.deepEqual(ln.sc, [r.match.sa, r.match.sb]);
@@ -113,7 +116,8 @@ test('the better nation takes the Seals; the defender loses half', async () => {
   const before = (await ladder(A)).s;
   const r = await civic(B, { op: 'ppPlay', p: [0, 1] });
   assert.equal(r.match.win, 'a'); assert.equal(r.match.sa, 3); assert.equal(r.match.sb, 0);
-  assert.equal(r.match.A.d, ppGain(0, before), 'a win by the gap');
+  assert.equal(r.match.A.d, ppGain(0, before) + PP.FIRST_WIN, 'a win by the gap, and the day’s first win');
+  assert.equal(r.match.A.fw, 1); assert.equal(r.me.fw, 1);
   assert.equal(r.me.s, r.match.A.d);
   const LA = await ladder(A);
   assert.equal(LA.s, Math.max(0, before - Math.round(ppLoss(before, 0) / 2)), 'half the loss');
@@ -269,4 +273,126 @@ test('a closed account leaves the ladder, and its name leaves the matches and th
   assert.equal(m.B.nm, 'A former nation'); assert.equal(m.B.u, ''); assert.deepEqual(m.pl, [B.uid]);
   const ln = (await db.doc('rchat/pp/chat/' + ppLineId(r.match.id)).get()).data();
   assert.equal(ln.B.nm, 'A former nation'); assert.ok(!ln.x.includes('Leaver'));
+});
+
+/* a week's hand, its cards decided for one side: every stat of the week at 95 on a Most card, 5 on a Least one */
+const strongIn = w => ({ ...STATS(50), ...Object.fromEntries(ppHand(w).map(id => [id.slice(0, -1), id.endsWith('+') ? 95 : 5])) });
+const setLadder = (p, o) => db.doc('ppLadder/' + p.uid).set(o, { merge: true });
+const lines = async (rg, k) => (await db.collection(`rchat/${rg}/chat`).where('sys', '==', 'pps').where('k', '==', k).get()).docs.map(d => ({ id: d.id, ...d.data() }));
+async function clearChats(...rgs) { for (const rg of rgs) { const qs = await db.collection(`rchat/${rg}/chat`).where('sys', '==', 'pps').get(); await Promise.all(qs.docs.map(d => d.ref.delete())); } }
+
+test('the places, the record and the report of the defences while away: counted when asked, cleared once seen', async () => {
+  await wipe(); const w = ppWeek(PP.START + 15 * DAY), now = ppWeekStart(w) + 2 * H; await clockTo(now);
+  const A = await player('Ardent'), B = await player('Borea', { reg: 'frostmarch', s: strongIn(w) }), C = await player('Calyx', { s: strongIn(w) });
+  await civic(A, { op: 'ppPlay', p: [0, 1] });
+  const rb = await civic(B, { op: 'ppPlay', p: [0, 1] }), rc = await civic(C, { op: 'ppPlay', p: [2, 3] });
+  assert.equal(rb.match.B.u, A.uid); assert.equal(rc.match.B.u === A.uid || rc.match.B.u === B.uid, true);
+  const LA = await ladder(A), def = rc.match.B.u === A.uid ? 2 : 1;
+  assert.equal(LA.ay.n, def, 'its defences while away'); assert.equal(LA.ay.l, def); assert.ok(LA.ay.s <= 0);
+  assert.deepEqual(LA.xd, [0, def, 0]); assert.equal(LA.xa.reduce((a, b) => a + b, 0), 1);
+  assert.equal(LA.nb[B.uid].n, 'Borea'); assert.equal(LA.nb[B.uid].l, 1);
+  assert.ok(Object.values(LA.cs).every(c => Array.isArray(c) && c.length === 4), 'every card it played');
+  assert.equal(LA.hw, w); assert.ok([0, 1, 2, 3, 4].every(i => typeof LA['h' + i] === 'number'), 'its strengths on the week’s cards');
+  /* the state with the places */
+  const st = await civic(A, { op: 'ppState', pos: true });
+  assert.equal(st.me.ay.n, def, 'the report on the page'); assert.ok(st.me.xa && st.me.cs && st.me.nb);
+  const all = (await db.collection('ppLadder').where('ss', '==', ppSeason(now)).get()).size;
+  assert.equal(all, 3);
+  assert.equal(st.pos.wd[1], 3); assert.equal(st.pos.gp[1], 3); assert.equal(st.pos.rg[1], 2, 'Ardent and Calyx are of Meridian Reach');
+  if (rc.match.B.u === A.uid) assert.equal(st.pos.wd[0], 3, 'the two that beat it have more Seals');
+  assert.equal(st.pos.cards.length, 5); assert.ok(st.pos.cards.every(c => c[1] === 3 && c[0] >= 1 && c[0] <= 3));
+  assert.equal((await civic(A, { op: 'ppState' })).pos, undefined, 'only when asked');
+  /* seen: the report goes */
+  await civic(A, { op: 'ppSeen' });
+  assert.equal((await ladder(A)).ay, undefined); assert.equal((await civic(A, { op: 'ppState' })).me.ay, undefined);
+  /* the Regional Cup counts the match between two regions, not the one inside Meridian Reach */
+  const cup = {}; for (const d of (await db.collection('ppCup').where('w', '==', w).get()).docs) for (const [rg, v] of Object.entries(d.get('r'))) { cup[rg] = cup[rg] || { p: 0, w: 0 }; cup[rg].p += v.p; cup[rg].w += v.w; }
+  const inside = rc.match.B.u === A.uid;
+  assert.deepEqual(cup.frostmarch, { p: inside ? 1 : 2, w: inside ? 1 : 1 + (rc.match.win === 'b' ? 1 : 0) });
+  assert.equal(cup.meridian.p, inside ? 1 : 2);
+});
+
+test('shout-outs in the regions’ chats: an upset of 150 Seals in both regions, a promotion to Vellum in the nation’s own', async () => {
+  await wipe(); await clearChats('meridian', 'frostmarch', 'pp');
+  const w = ppWeek(PP.START + 22 * DAY), now = ppWeekStart(w) + 2 * H; await clockTo(now);
+  const A = await player('Hightower'), B = await player('Underdog', { reg: 'frostmarch', s: strongIn(w) });
+  await civic(A, { op: 'ppPlay', p: [0, 1] }); await setLadder(A, { s: 560, g: 1 });
+  await civic(B, { op: 'ppPlay', p: [0, 1] }); await setLadder(B, { s: 300, g: 1 });
+  await clockTo(now + DAY);
+  const r = await civic(B, { op: 'ppPlay', p: [0, 1] });
+  assert.equal(r.match.B.u, A.uid); assert.equal(r.match.win, 'a');
+  const [um] = await lines('meridian', 'upset'), [uf] = await lines('frostmarch', 'upset');
+  assert.ok(um && uf, 'told in both regions');
+  assert.match(uf.x, /^An upset in Par Pari: Underdog \(Frostmarch\) beat Hightower \(Meridian Reach\), \d+ Seals above it, 3–0\.$/);
+  assert.equal(uf.a, 'parpari'); assert.equal(uf.tm, true); assert.equal(uf.m, r.match.id); assert.equal(uf.u, B.uid); assert.ok(uf.exp);
+  assert.equal((await lines('frostmarch', 'up')).length, 0, 'no promotion yet');
+  /* the next day: Underdog moves up to Vellum */
+  await setLadder(B, { s: 590 }); await clockTo(now + 2 * DAY);
+  const r2 = await civic(B, { op: 'ppPlay', p: [0, 1] });
+  assert.equal(r2.match.A.up, 1); assert.equal(r2.match.A.g, 2);
+  const [up] = await lines('frostmarch', 'up');
+  assert.equal(up.x, 'Underdog moved up to Vellum in Par Pari.'); assert.equal(up.u, B.uid); assert.equal(up.m, r2.match.id);
+  assert.equal((await lines('meridian', 'up')).length, 0, 'only in its own region');
+  assert.equal((await lines('meridian', 'upset')).length, 1, 'no upset the second time: Hightower was not 150 above');
+  /* a closed account takes its shout-outs with it */
+  const { ppForget } = await import('../functions/parpari.js');
+  await ppForget(db, B.uid);
+  assert.equal((await lines('frostmarch', 'up')).length + (await lines('frostmarch', 'upset')).length + (await lines('meridian', 'upset')).length, 0);
+  assert.equal((await ladder(A)).nb[B.uid], undefined, 'and leaves the record of the nations Hightower met');
+});
+
+test('the boards, the Regional Cup and its winner, the Hall of Champions: built on homeLive’s tick, each once', async () => {
+  await wipe(); await clearChats('meridian', 'frostmarch', 'pp');
+  const { ppBoardTick } = await import('../functions/parpari.js');
+  const w = ppWeek(PP.S1) - 1, now = ppWeekStart(w) + 2 * H; await clockTo(now);
+  const A = await player('Aurum'), B = await player('Brine', { reg: 'frostmarch', s: strongIn(w) }), C = await player('Cinder', { s: strongIn(w) });
+  await civic(A, { op: 'ppPlay', p: [0, 1] }); await civic(B, { op: 'ppPlay', p: [0, 1] }); await civic(C, { op: 'ppPlay', p: [0, 1] });
+  await civic(A, { op: 'ppState' }); await civic(B, { op: 'ppState' }); await civic(C, { op: 'ppState' });
+  const regions = ['meridian', 'frostmarch'];
+  let out = await ppBoardTick(db, { now, regions });
+  assert.equal(out.world, 3); assert.equal(out.regions, 2);
+  const world = (await db.doc('ppBoard/world').get()).data();
+  assert.equal(world.k, 0); assert.equal(world.w, w); assert.equal(world.rows.length, 3);
+  assert.deepEqual(world.rows.map(r => r.s), [...world.rows.map(r => r.s)].sort((a, b) => b - a), 'the most Seals first');
+  assert.deepEqual(Object.keys(world.rows[0]).filter(k => !['fk', 'v'].includes(k)).sort(), ['d', 'g', 'l', 'nm', 'rg', 's', 'u', 'w']);
+  assert.equal((await db.doc('ppBoard/groups').get()).data().g['0'].length, 3);
+  const rm = (await db.doc('ppBoard/r-meridian').get()).data();
+  assert.deepEqual(rm.rows.map(r => r.nm).sort(), ['Aurum', 'Cinder']);
+  const c0 = (await db.doc('ppBoard/c-0').get()).data();
+  assert.deepEqual(c0.hand, ppHand(w)); assert.ok(['0', '1', '2', '3', '4'].every(i => c0.cards[i].length === 3 && c0.cards[i].every(r => typeof r.h === 'number')));
+  const cup = (await db.doc('ppBoard/cup').get()).data();
+  assert.equal(cup.w, w); assert.ok(cup.rows.some(r => r.rg === 'frostmarch' && r.q === false), 'under ten matches: not in the Cup yet');
+  /* the regions are not counted again inside a quarter of an hour */
+  out = await ppBoardTick(db, { now: now + 5 * 60000, regions });
+  assert.equal(out.regions, undefined);
+  /* the week turns: its Cup is won once, kept in the Hall and told */
+  await db.doc(`ppCup/${w}-x`).set({ w, r: { meridian: { p: 12, w: 9 }, frostmarch: { p: 12, w: 3 } } });
+  const next = ppWeekStart(w + 1) + H;
+  out = await ppBoardTick(db, { now: next, regions });
+  assert.equal(out.cup, 'meridian');
+  const cups = (await db.doc('ppHall/cups').get()).data().list;
+  assert.equal(cups.length, 1); assert.equal(cups[0].w, w); assert.equal(cups[0].rg, 'meridian'); assert.ok(cups[0].p >= 12);
+  assert.equal((await lines('pp', 'cup')).length, 1); assert.equal((await lines('meridian', 'cup')).length, 1); assert.equal((await lines('frostmarch', 'cup')).length, 0);
+  assert.equal((await db.doc('ppBoard/cup').get()).get('last.w'), w);
+  out = await ppBoardTick(db, { now: next + 10 * 60000, regions });
+  assert.equal(out.cup, undefined, 'once'); assert.equal((await db.doc('ppHall/cups').get()).data().list.length, 1);
+  assert.equal((await db.doc('ppBoard/cup').get()).get('last.w'), w, 'last week’s table stays');
+  /* the preseason ends: its champions in the Hall, the champion and each region's best told */
+  const s1 = PP.S1 + H;
+  out = await ppBoardTick(db, { now: s1, regions });
+  assert.equal(out.hall, 0);
+  const hall = (await db.doc('ppHall/s0').get()).data();
+  assert.equal(hall.top.length, 3); assert.ok([A.uid, B.uid, C.uid].includes(hall.top[0].u));
+  assert.deepEqual(Object.keys(hall.rg).sort(), ['frostmarch', 'meridian']); assert.equal(hall.rg.frostmarch.nm, 'Brine');
+  assert.deepEqual(hall.us.sort(), [A.uid, B.uid, C.uid].sort());
+  const champ = await lines('pp', 'champ');
+  assert.equal(champ.length, 1); assert.match(champ[0].x, /^The preseason of Par Pari has ended\. Its champion is /);
+  assert.equal((await lines('frostmarch', 'champ')).length, 1);
+  assert.equal((await ppBoardTick(db, { now: s1 + 6 * 60000, regions })).hall, undefined, 'once');
+  /* a closed account leaves the Hall and its lines */
+  const { ppForget } = await import('../functions/parpari.js');
+  await ppForget(db, B.uid);
+  const h2 = (await db.doc('ppHall/s0').get()).data();
+  assert.equal(h2.rg.frostmarch.nm, 'A former nation'); assert.ok(!h2.us.includes(B.uid));
+  assert.equal((await lines('frostmarch', 'champ')).length, 0);
 });
