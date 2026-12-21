@@ -6,7 +6,7 @@
 // portal's Region chats reads the world chat and writes in it as the Edictum team; a writer's name opens its page in its
 // own region, read-only (its flag opens its card); #chat/world opens the tab.
 //   npm run test:world-chat
-import { player, open, ready, found, register, until, check, finish, setClaims, text, restListAdmin, clearEmulators, sleep, nav, BASE, OUT } from './lib.mjs';
+import { player, open, ready, found, register, until, check, finish, setClaims, text, restListAdmin, clearEmulators, sleep, nav, chatTab, BASE, OUT } from './lib.mjs';
 await clearEmulators();
 const A = await player('admin'), B = await player('south'), F = await player('north'), P = await player('phone', { vp: { width: 390, height: 800 } });
 const uidA = await open(A); await found(A, 'Adminland');
@@ -34,8 +34,9 @@ await record(B);
 
 /* ── 1. the World tab ── */
 await openChat(B);
-check('the drawer has a World tab after Region', JSON.stringify(await tabs(B)) === JSON.stringify(['Region', 'World', 'Par Pari', 'Happenings']), JSON.stringify(await tabs(B)));
-await B.click('#rgc-tab-world');
+/* the World tab is a list since 21 Dec 2026: the World chat and the Par Pari chat */
+check('the drawer has a World tab after Region', JSON.stringify(await tabs(B)) === JSON.stringify(['Region', 'World', 'Happenings']), JSON.stringify(await tabs(B)));
+await chatTab(B, 'world');
 check('the World tab names itself and says who reads it', await until(async () => (await text(B, '.rgc-ht .eyebrow')) === 'World chat' && (await text(B, '#rgc-h')) === 'Every region'
   && /The nations of every region read this chat/.test(await text(B, '.rgc-intro'))), await text(B, '#rgc-dock'));
 check('an empty world chat says so, and the box writes to every region', await until(async () => /No lines yet\. Say hello to every region\./.test(await text(B, '#rgc-list')))
@@ -49,17 +50,17 @@ check('the server keeps it in the world chat with its author, region and flag (i
 check('in the writer’s own region the line names no region', await until(async () => !!(await B.$(`#rgc-list .rgc-l[data-id="${w1?.id}"] .rgc-lh`))) && !(await B.$(`#rgc-list .rgc-l[data-id="${w1?.id}"] .rgc-from`)));
 await B.click('#rgc-tab-region');
 check('it is not in the region chat', await until(async () => await B.getAttribute('#rgc-tab-region', 'aria-selected') === 'true' && !(await shown(B)).some(x => /trading furs/.test(x))));
-await B.click('#rgc-tab-world');
-check('the box keeps a draft for each chat', await (async () => { await B.fill('#rgc-x', 'a world draft'); await B.click('#rgc-tab-region'); const r = await B.inputValue('#rgc-x'); await B.click('#rgc-tab-world'); const w = await B.inputValue('#rgc-x'); return r === '' && w === 'a world draft'; })());
+await chatTab(B, 'world');
+check('the box keeps a draft for each chat', await (async () => { await B.fill('#rgc-x', 'a world draft'); await B.click('#rgc-tab-region'); const r = await B.inputValue('#rgc-x'); await chatTab(B, 'world'); const w = await B.inputValue('#rgc-x'); return r === '' && w === 'a world draft'; })());
 await B.fill('#rgc-x', '');
 await closeChat(B);
 
 /* ── 3. a nation of another region reads it ── */
 await openChat(F);
-check('in another region, the World tab counts it', await until(async () => (await text(F, '#rgc-tab-world .rgc-tn')) === '1', 15000), await text(F, '#rgc-tabs'));
+check('in another region, the World tab counts it', await until(async () => (await text(F, '#rgc-cat-world .rgc-tn')) === '1', 15000), await text(F, '#rgc-tabs'));
 await closeChat(F);
 check('the Chat button does not count a world line that does not name the nation', await until(async () => { const c = await chat(F); return c.world === 1 && c.named === 0 && c.count === c.region; }), JSON.stringify(await chat(F)));
-await openChat(F); await F.click('#rgc-tab-world');
+await openChat(F); await chatTab(F, 'world');
 const li1 = `#rgc-list .rgc-l[data-id="${w1?.id}"]`;
 /* the flag comes by its key (chatFlags), read once the line was heard */
 check('it reads there with the writer’s flag, name and region', await until(async () => (await shown(F)).includes('Hello from the south! Anyone trading furs?')
@@ -74,7 +75,7 @@ check('its flag opens a card naming its region, its page a visit away', await un
   && /opens \S.* read-only/.test(await text(F, li1 + ' .rgc-nc-far')), await text(F, li1 + ' .rgc-nc'));
 await F.click(li1 + ' .rgc-nc [data-rgc="nc"]');
 check('its Close button puts the card away', await until(async () => !(await F.$(li1 + ' .rgc-nc'))));
-check('looking at the tab clears its count', await until(async () => !(await F.$('#rgc-tab-world .rgc-tn'))));
+check('looking at the tab clears its count', await until(async () => !(await F.$('#rgc-cat-world .rgc-tn'))));
 
 /* ── 4. @ and answers across regions ── */
 /* the notices of B's founding and first line (achievements, settling) play out first: the notice queue keeps five, so a
@@ -90,7 +91,7 @@ check('the nation named is told in a notice, and its Chat button counts it', awa
 check('and finds it in its bell', await until(async () => /Frostia mentioned you in the world chat: @Chatterly the north has furs aplenty\./.test(await bellText(B)), 15000));
 await B.evaluate(() => document.querySelector('.bell').click()); await sleep(300);
 await B.click(`[data-act="nt-go"][data-rc="world/${w2?.id}"]`);
-check('the bell opens the World tab at the line', await until(async () => !!(await B.$('#rgc-dock:not([hidden])')) && await B.getAttribute('#rgc-tab-world', 'aria-selected') === 'true'
+check('the bell opens the World tab at the line', await until(async () => !!(await B.$('#rgc-dock:not([hidden])')) && await B.evaluate(() => G.CHAT().tab) === 'world' && await B.getAttribute('#rgc-cat-world', 'aria-selected') === 'true'
   && !!(await B.$(`#rgc-list .rgc-l[data-id="${w2?.id}"]`)), 10000));
 check('read, the Chat button no longer counts it', await until(async () => { const c = await chat(B); return c.named === 0 && c.count === c.region && (c.count ? (await text(B, '.rgc-btn .rgc-n')) === String(c.count) : await B.$eval('.rgc-btn .rgc-n', n => n.hidden)); }), JSON.stringify(await chat(B)));
 await sleep(4200);
@@ -139,7 +140,7 @@ await B.check('#set-chat-world [data-rgc="set-world"]');
 check('turned on, it is back', await until(async () => { await openChat(B); const t = await tabs(B); await closeChat(B); return t.includes('World'); }));
 
 /* ── 7b. a nation's name opens its page: one of another region's opens that region read-only, on its page ── */
-await closeChat(F); await openChat(F); await F.click('#rgc-tab-world');
+await closeChat(F); await openChat(F); await chatTab(F, 'world');
 const nmB = `#rgc-list button.rgc-nm[data-act="visit"][data-id="${uidB}"][data-reg="${regB}"]`;
 check('a line of Chatterly’s is there to click', await until(async () => !!(await F.$(nmB)), 15000), await text(F, '#rgc-list'));
 await Promise.all([F.waitForEvent('load'), F.click(nmB)]); await ready(F);
@@ -152,7 +153,7 @@ check('Return to my nation brings Frostia home', await until(async () => await t
 /* ── 8. #chat/world, a world mention's push link, opens the tab; on a phone it fits ── */
 await open(P); await found(P, 'Pocketland');
 await P.goto('about:blank'); await P.goto(BASE + '/#chat/world'); await ready(P);
-check('#chat/world opens the drawer on the World tab', await until(async () => !!(await P.$('#rgc-dock:not([hidden])')) && await P.getAttribute('#rgc-tab-world', 'aria-selected') === 'true', 20000));
+check('#chat/world opens the drawer on the World tab', await until(async () => !!(await P.$('#rgc-dock:not([hidden])')) && await P.evaluate(() => G.CHAT().tab) === 'world', 20000));
 check('a guest reads the world chat too', await until(async () => (await shown(P)).includes('Welcome to the world chat, everyone.'), 15000));
 check('on a phone the line’s heading fits the drawer', await P.$$eval('#rgc-list .rgc-lh', l => l.every(h => h.scrollWidth <= h.clientWidth + 1)));
 /* the screenshots: the guest's recovery-code dialog put away first, and the World tab in view */
@@ -160,7 +161,7 @@ for (let i = 0; i < 20 && !(await P.$('dialog[open] [data-ed="recovery-saved"]')
 /* the page's own handler may put it away first, so a click that finds no dialog is fine */
 if (await P.$('dialog[open] [data-ed="recovery-saved"]')) { await P.click('dialog[open] [data-ed="recovery-saved"]', { timeout: 3000 }).catch(() => {}); await sleep(400); }
 await P.screenshot({ path: OUT + '/world-chat-phone.png' });
-await openChat(B); await B.click('#rgc-tab-world'); await sleep(400);
+await openChat(B); await chatTab(B, 'world'); await sleep(400);
 await B.screenshot({ path: OUT + '/world-chat.png' });
 
 await finish();

@@ -32,18 +32,24 @@ const menu = p => p.$$eval('#rgc-cmenu .rgc-ci', l => l.map(b => ({ v: b.dataset
 const say = async (p, x) => { await p.fill('#rgc-x', x); await p.press('#rgc-x', 'Enter'); };
 const lineOf = (p, x) => p.$$eval('#rgc-list .rgc-l', (l, x) => { const li = l.find(li => li.querySelector('.rgc-x')?.textContent === x); return li ? { id: li.dataset.id, from: li.querySelector('.rgc-from')?.textContent || '', hq: li.querySelector('.rgc-hq')?.textContent || '', done: !!li.querySelector('.rgc-hqw.done'), take: !!li.querySelector('[data-mtr="take-chat"]'), st: li.querySelector('.rgc-nqs')?.textContent || '' } : null; }, x);
 
-/* ── 1. a player: plain tabs, and "Need a mentor?" small under the Discord button ── */
+/* ── 1. a player: Region, World ▾ (the World chat and, since 21 Dec 2026, the Par Pari chat) and Happenings, and "Need a
+   mentor?" small under the Discord button ── */
 await openChat(P);
 const rp = await row(P);
-check('a player has Region, World, Par Pari and Happenings as plain tabs, no lists', JSON.stringify(rp.map(r => r.id)) === JSON.stringify(['rgc-tab-region', 'rgc-tab-world', 'rgc-tab-pp', 'rgc-tab-haps']) && !rp.some(r => r.caret), JSON.stringify(rp));
+check('a player has Region, World ▾ and Happenings, the Par Pari chat in the World list', JSON.stringify(rp.map(r => r.id)) === JSON.stringify(['rgc-tab-region', 'rgc-cat-world', 'rgc-tab-haps']) && rp.filter(r => r.caret).length === 1, JSON.stringify(rp));
+await P.click('#rgc-catc-world');
+check('a player’s World lists the World chat, then Par Pari', await until(async () => { const m = await menu(P); return m.length === 2 && m[0].v === 'world' && m[1].v === 'pp' && /Par Pari/.test(m[1].t); }, 5000), JSON.stringify(await menu(P)));
+await P.keyboard.press('Escape');
+check('a player’s World tab opens the World chat', await (async () => { await P.click('#rgc-cat-world'); return until(async () => (await P.evaluate(() => G.CHAT().tab)) === 'world', 5000); })());
+await P.click('#rgc-tab-region');
 check('“Need a mentor?” sits under the Discord button', !!(await P.$('.rgc-hside .rgc-dc + .rgc-mtr[data-mtr="need"]')) && !(await P.$('.rgc-ht .rgc-mtr')));
 
 /* ── 2. an admin: World ▾ and Staff ▾ ── */
 await openChat(A);
 const ra = await row(A);
-check('an admin has Region ▾, World ▾, Staff ▾, Par Pari and Happenings', JSON.stringify(ra.map(r => r.id)) === JSON.stringify(['rgc-tab-region', 'rgc-cat-world', 'rgc-cat-staff', 'rgc-tab-pp', 'rgc-tab-haps']) && ra.filter(r => r.caret).length === 3, JSON.stringify(ra));
+check('an admin has Region ▾, World ▾, Staff ▾ and Happenings', JSON.stringify(ra.map(r => r.id)) === JSON.stringify(['rgc-tab-region', 'rgc-cat-world', 'rgc-cat-staff', 'rgc-tab-haps']) && ra.filter(r => r.caret).length === 3, JSON.stringify(ra));
 await A.click('#rgc-catc-world');
-check('World lists the World chat and the Council', await until(async () => { const m = await menu(A); return m.length === 2 && /World chat/.test(m[0].t) && /Council/.test(m[1].t); }, 5000), JSON.stringify(await menu(A)));
+check('World lists the World chat, the Council and Par Pari', await until(async () => { const m = await menu(A); return m.length === 3 && /World chat/.test(m[0].t) && /Council/.test(m[1].t) && /Par Pari/.test(m[2].t); }, 5000), JSON.stringify(await menu(A)));
 await A.click('#rgc-cmenu [data-v="wac"]');
 check('choosing the Council reads it, and the list closes', await until(async () => /Council chat/.test(await text(A, '.rgc-ht .eyebrow')) && !(await A.$('#rgc-cmenu')), 5000), await text(A, '.rgc-ht'));
 check('the World tab says which channel it is on', /World.*Council/.test(await text(A, '#rgc-cat-world')), await text(A, '#rgc-cat-world'));

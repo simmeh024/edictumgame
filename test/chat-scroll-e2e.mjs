@@ -3,7 +3,7 @@
 // under the lines (a long draft, the answer bar, a taller writing box) keeps the newest line in sight; only the reader's
 // own scrolling lets go of the bottom, a new line then waits behind Latest lines, and writing goes back down.
 //   npm run test:chat-scroll
-import { player, open, found, register, until, check, finish, text, clearEmulators, sleep, nav, nationDoc, FS_HOST, PROJECT, dpTab } from './lib.mjs';
+import { player, open, found, register, until, check, finish, text, clearEmulators, sleep, nav, nationDoc, FS_HOST, PROJECT, dpTab, chatTab } from './lib.mjs';
 await clearEmulators();
 const B = await player('writer'), C = await player('reader');
 /* Mobile browsers can resize the visual viewport without resizing the layout viewport. Keep a controllable
@@ -52,7 +52,7 @@ const wheelUp = async (p, sel, dy = -900) => { const b = await p.$eval(sel, el =
 await C.click('.rgc-btn'); await C.waitForSelector('#rgc-dock:not([hidden])');
 check('the region chat opens with its lines', await until(async () => (await lines(C)) >= 60, 20000), String(await lines(C)));
 check('it opens on the newest line', await until(() => atEnd(C, '#rgc-body')) && await newestSeen(C), String(await gap(C, '#rgc-body')));
-await C.click('#rgc-tab-world');
+await chatTab(C, 'world');
 check('the World tab opens on its newest line', await until(async () => (await lines(C)) >= 60 && /World Line 59/.test(await text(C, '#rgc-list')) && await atEnd(C, '#rgc-body'), 20000), String(await gap(C, '#rgc-body')));
 await C.click('#rgc-tab-region');
 check('and back on Region, its newest line again', await until(() => atEnd(C, '#rgc-body')) && /Line 59/.test(await text(C, '#rgc-list')));

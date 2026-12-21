@@ -66,8 +66,9 @@ const RGF={reg:'fr',on:'',list:[],top:0,unsub:null,err:'',retry:0,fails:0,seen:0
    unset follows the language). Staff read it in the admin portal whatever their language. */
 const RGE={reg:'es',on:'',list:[],top:0,unsub:null,err:'',retry:0,fails:0,seen:0,mark:0,markTop:0,looked:false,ready:false,pend:[],draft:'',re:null};
 /* the Par Pari chat (functions/regionchat.js, RC_PP; 2026-12-20, docs/par-pari.md): the chat of Par Pari, the ranked
-   head-to-head of every region, rchat/pp/chat (RGPP; localStorage edictum.rgc.pp). Its tab, Par Pari, shows for every
-   player as the World tab does, unless they turned it off in Settings › Chat (dmx.pp 0). The server writes every ranked
+   head-to-head of every region, rchat/pp/chat (RGPP; localStorage edictum.rgc.pp). Its tab, Par Pari, in the World list
+   (21 Dec 2026), shows for every player unless they turned it off in Settings › Chat (dmx.pp 0); it counts only the lines
+   that mention the player's nation or answer it (rgcTabNew). The server writes every ranked
    match there (sys 'pp', drawn by game/parts/js/2026-12-20-par-pari-chat.js); players answer and react to them. */
 const RGPP={reg:'pp',on:'',list:[],top:0,unsub:null,err:'',retry:0,fails:0,seen:0,mark:0,markTop:0,looked:false,ready:false,pend:[],draft:'',re:null};
 /* the ambassadors' chat (functions/regionchat.js, RC_AMB; 2026-11-23): a closed chat, rchat/amb/chat, for the Edictum
@@ -274,8 +275,9 @@ function rgwHear(qs,C,wide){
   rgcBadge();rgcPaint();
 }
 function rgwUnread(C){C=C||RGW;if(!C.on)return 0;const me=myId();let k=0;for(const m of C.list)if(m.t>C.seen&&m.a!==me&&!dmBlocked(m.a))k++;return k;}
-/* a shared chat's new lines that @mention the player's nation, name it or answer it: these the Chat button counts */
-function rgwNamedUnread(C){C=C||RGW;if(!C.on||OBS)return 0;const me=myId();let k=0;for(const m of C.list)if(m.t>C.seen&&m.a!==me&&!dmBlocked(m.a)&&(m.mn&&m.mn[me]||m.r&&m.r.a===me||rgcNames(m.x)))k++;return k;}
+/* a shared chat's new lines that @mention the player's nation, name it or answer it: these the Chat button counts (a
+   line Par Pari's server wrote, a result or a shout-out, names nations but mentions no one, so it never counts) */
+function rgwNamedUnread(C){C=C||RGW;if(!C.on||OBS)return 0;const me=myId();let k=0;for(const m of C.list)if(m.t>C.seen&&m.a!==me&&m.a!=='parpari'&&!dmBlocked(m.a)&&(m.mn&&m.mn[me]||m.r&&m.r.a===me||rgcNames(m.x)))k++;return k;}
 function rgwSeen(C){C=C||RGW;const t=C.top;if(t>C.seen){C.seen=t;rgcLS('edictum.rgc.'+C.reg,t);}}
 /* a shared chat's tab looked at: its divider stands before the first line not yet read, until the drawer closes */
 function rgwLook(C){C=C||RGW;if(!C.looked){C.mark=C.seen;C.markTop=C.top;C.looked=true;}if(!document.hidden)rgwSeen(C);}
@@ -882,16 +884,16 @@ function rgcCount(){return rgcUnread()+rgcAllyAllUnread()+RGS.reduce((k,C)=>k+(C
 function rgcAllyLines(){const C=AL.chat;return (C&&C.list||[]).map(m=>({id:m.id,a:m.a,nm:m.nm,x:m.x,mn:m.mn,rv:m.rv,gf:m.gf||null,cd:m.cd||null,t:m.t,st:'',ally:true}));}
 /* the alliance channel's listener (alChatConnect) calls this with every snapshot */
 function rgcAllyHeard(){if(RGC.open&&rgcTab()==='ally'){if(!document.hidden)try{alChatSeen();}catch(e){}rgcPaint();}rgcBadge();}
-/* the channels in categories (2026-12-05): Region; World (the world chat, Français, the Council); Staff (the
-   ambassadors' chat, the mentors'); Alliance (each alliance channel); Par Pari (20 Dec 2026: its own category, so
-   World stays a plain tab for a player and every older tab keeps its Alt number); Happenings. A category with one channel is that
+/* the channels in categories (2026-12-05): Region; World (the world chat, Français, Español, the Council and, since
+   21 Dec 2026, the Par Pari chat, so World is a list for every player who has it); Staff (the ambassadors' chat, the
+   mentors'); Alliance (each alliance channel); Happenings. A category with one channel is that
    channel's own tab, as before. One with more is a tab that opens the channel last read in it, with a ▾ beside it that
    lists them all, with what is new in each (rgcCatMenu). Mentors, ambassadors and staff have a ▾ on Region too: their
    own region, then every region whose chat spoke in the last three days, the busiest first (rgcActLoad: each region's
    rchat/{reg} {t, h}, functions/regionchat.js). They read and write in any of them; a line there shows their region. */
-const RGC_CATS=[['region','Region'],['world','World'],['staff','Staff'],['ally','Alliance'],['pp','Par Pari'],['haps','Happenings']];
+const RGC_CATS=[['region','Region'],['world','World'],['staff','Staff'],['ally','Alliance'],['haps','Happenings']];
 const RGC_CH_ORDER=['region','world','fr','es','wac','amb','mentors','pp'];
-function rgcCatOf(k){return k==='region'?'region':k==='haps'?'haps':k==='pp'?'pp':rgcIsAl(k)?'ally':k==='amb'||k==='mentors'?'staff':'world';}
+function rgcCatOf(k){return k==='region'?'region':k==='haps'?'haps':rgcIsAl(k)?'ally':k==='amb'||k==='mentors'?'staff':'world';}
 /* [category, its name, its channels as rgcTabs gives them], in order; a category with no channel is left out */
 function rgcCats(){
   const rank=k=>{const i=RGC_CH_ORDER.indexOf(k);return i>=0?i:k==='haps'?99:10;};
@@ -930,9 +932,10 @@ function rgcPickReg(r){
   rgcConnect();if(rgcTab()!=='region')rgcSetTab('region',false);else rgcPaint();
   const b=document.getElementById('rgc-tab-region');if(b)b.focus({preventScroll:true});
 }
-/* what is new in each channel, the one being read counting nothing */
+/* what is new in each channel, the one being read counting nothing; the Par Pari chat, busy with every region's
+   matches, counts only the lines that mention the player's nation or answer it (21 Dec 2026) */
 function rgcTabNew(cur){
-  const n={region:cur==='region'?0:rgcUnread(),ally:cur==='ally'?0:rgcAllyUnread(),haps:cur==='haps'?0:rgcHapNew()};for(const C of RGS)n[C.reg]=cur===C.reg?0:rgwUnread(C);
+  const n={region:cur==='region'?0:rgcUnread(),ally:cur==='ally'?0:rgcAllyUnread(),haps:cur==='haps'?0:rgcHapNew()};for(const C of RGS)n[C.reg]=cur===C.reg?0:C===RGPP?rgwNamedUnread(C):rgwUnread(C);
   for(const B of rgcAllyAll())if(B.id!==AL.chat.aid)n['ally-'+B.ty]=alChatUnreadOf(B);
   return n;
 }
@@ -1287,7 +1290,7 @@ setInterval(()=>{try{
   if(RGC.want&&rgcOn()){const w=RGC.want,W=rgsOf(w);RGC.want=false;if(W&&rgsOn(W)){RGC.tab=w;rgcLS('edictum.rgc.tab',w);}rgcOpen(true);}
   if(RGC.open&&!document.hidden){if(rgcTab()==='haps'){if(Date.now()-RGC.hapMemo.at>30000)rgcPaint();}else if(rgcWhoSig()!==RGC.whoSig)rgcPaint();else rgcTabsPaint();}
 }catch(e){}},5000);
-dmxClean=(f=>function(x){const o=f.apply(this,arguments);if(!x||typeof x!=='object')return o;const r=o||{};if(x.rc===0)r.rc=0;if(x.rcn===0)r.rcn=0;if(x.rw===0)r.rw=0;if(x.rf===0||x.rf===1)r.rf=x.rf;if(x.rs===0||x.rs===1)r.rs=x.rs;if(x.pp===0)r.pp=0;return Object.keys(r).length?r:null;})(dmxClean);
+dmxClean=(f=>function(x){const o=f.apply(this,arguments);if(!x||typeof x!=='object')return o;const r=o||{};if(x.rc===0)r.rc=0;if(x.rcn===0)r.rcn=0;if(x.rw===0)r.rw=0;if(x.rf===0||x.rf===1)r.rf=x.rf;if(x.rs===0||x.rs===1)r.rs=x.rs;if(x.pp===0)r.pp=0;if(x.ppn===0||x.ppn===1)r.ppn=x.ppn;return Object.keys(r).length?r:null;})(dmxClean);
 /* ── Settings › Chat, and the floating Chat button ──
    Settings › Chat (after Letters) holds where the Chat button sits on this device, and the two switches kept with the
    nation (dmx.rc, dmx.rcn; until 14 November 2026 in Settings › Letters). The button sits beside the bell (the
@@ -1409,7 +1412,7 @@ function rgcSetPane(n){
     <p class="hint"><span>${x.rs===0||x.rs===1?'You chose this here, so it stays as it is whatever the language.':uiLang()==='es'?'It is on because the game is in Spanish (Settings › Display › Language).':'It shows by itself when the game is in Spanish (Settings › Display › Language).'}</span> <span>Like the World tab, it counts its new lines; the Chat button counts only those that mention ${esc(n.name)} or answer it.</span></p></section>
   <section class="sg-card" id="set-chat-pp"><h3 class="sg-ch">Par Pari chat</h3>
     <label class="tog"><input type="checkbox" data-rgc="set-pp"${x.pp===0?'':' checked'}${off?' disabled':''}> Show the Par Pari tab, where every ranked match of every region lands and players talk about them</label>
-    <p class="hint">Like the World tab, it counts its new lines; the Chat button counts only those that mention ${esc(n.name)} or answer it.</p></section>`;
+    <p class="hint">It is in the World list. Its tab and the Chat button count only the lines that mention ${esc(n.name)} or answer it.</p></section>`;
 }
 settingsView=(f=>function(){const h=f.apply(this,arguments),i=h.indexOf('<div class="sg-pane" id="sg-p-display"');if(i<0||!S.nation)return h;
   return h.slice(0,i)+`<div class="sg-pane" id="sg-p-chat" data-sg="chat" role="tabpanel" aria-labelledby="sg-tab-chat">${rgcSetPane(S.nation)}</div>`+h.slice(i);})(settingsView);

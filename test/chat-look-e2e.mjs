@@ -6,7 +6,7 @@
 // quiet chat offers first lines that fill the writing box; reduced motion keeps every line still; and Settings › Sound
 // has the quiet chat's own note, off until chosen.
 //   npm run test:chat-look
-import { player, open, found, register, until, check, finish, text, clearEmulators, sleep, nav, FS_HOST, PROJECT, OUT, restListAdmin } from './lib.mjs';
+import { player, open, found, register, until, check, finish, text, clearEmulators, sleep, nav, FS_HOST, PROJECT, OUT, restListAdmin, chatTab } from './lib.mjs';
 await clearEmulators();
 const B = await player('writer'), C = await player('reader');
 const uidB = await open(B); await found(B, 'Chatterly');
@@ -93,9 +93,9 @@ const accent = await C.evaluate(() => { const d = document.createElement('i'); d
 check('the Region chat’s Send is in the game’s own colour', (await C.getAttribute('#rgc-dock', 'data-ch')) === 'region' && (await send()) === accent, (await send()) + ' vs ' + accent);
 const motif = await C.getAttribute('#rgc-dock', 'data-motif');
 check('the Region tab’s head draws the region’s landscape', ['isles', 'peaks', 'forest', 'dunes', 'hills'].includes(motif) && (await C.$eval('.rgc-head', el => getComputedStyle(el, '::before').maskImage || getComputedStyle(el, '::before').webkitMaskImage)) !== 'none', motif);
-await C.click('#rgc-tab-world');
+await chatTab(C, 'world');
 check('the World chat has its own colour and a globe', await until(async () => (await C.getAttribute('#rgc-dock', 'data-ch')) === 'world' && (await send()) === 'rgb(47, 95, 179)' && (await C.getAttribute('#rgc-dock', 'data-motif')) === 'globe'), await send());
-check('its open tab is underlined in it', (await css(C, '#rgc-tab-world', 'borderBottomColor')) === 'rgb(47, 95, 179)', await css(C, '#rgc-tab-world', 'borderBottomColor'));
+check('its open tab is underlined in it', (await css(C, '#rgc-cat-world', 'borderBottomColor')) === 'rgb(47, 95, 179)', await css(C, '#rgc-cat-world', 'borderBottomColor'));
 
 /* ── 4. a quiet chat: the empty World chat keeps its words and offers first lines ── */
 check('an empty chat keeps its words and offers first lines', await until(async () => /No lines yet\. Say hello to every region\./.test(await text(C, '#rgc-list .rgc-empty')) && (await C.$$('#rgc-list .rgc-empty .rgc-chip')).length === 3), await text(C, '#rgc-list'));
@@ -134,7 +134,7 @@ await C.emulateMedia({ reducedMotion: 'no-preference' });
 /* ── 7. dark, and on a phone ── */
 await C.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
 await sleep(200);
-check('in the dark theme the World colour is a lighter blue', await (async () => { await C.click('#rgc-tab-world'); const ok = await until(async () => (await send()) === 'rgb(143, 178, 240)'); await C.click('#rgc-tab-region'); return ok; })(), await send());
+check('in the dark theme the World colour is a lighter blue', await (async () => { await chatTab(C, 'world'); const ok = await until(async () => (await send()) === 'rgb(143, 178, 240)'); await C.click('#rgc-tab-region'); return ok; })(), await send());
 await until(async () => (await C.getAttribute('#rgc-dock', 'data-ch')) === 'region');
 await C.locator('#rgc-dock').screenshot({ path: OUT + '/chat-look-dark.png' });
 await C.evaluate(() => { delete document.documentElement.dataset.theme; });

@@ -5,6 +5,8 @@
 // the score, the Seals, a laurel for a promotion, the cards in play and a link to the Par Pari page; players react to it
 // and answer it, and the answer quotes Par Pari. A line written in one region reaches a nation of another, and never the
 // world chat. The admin portal's Region chats lists it after the Spanish chat and marks a result.
+// Settings › Notifications › Par Pari mutes Par Pari's notices or turns them off (dmx.ppn): the counts, the bell's
+// report and the shout-out in the region chat, and the Par Pari page's gear opens the card.
 //   npm run test:par-pari-chat
 import { player, open, ready, found, register, until, check, finish, setClaims, text, restListAdmin, clearEmulators, sleep, nav, chatTab, OUT, FS_HOST, PROJECT } from './lib.mjs';
 await clearEmulators();
@@ -32,13 +34,14 @@ const val = v => v === null ? { nullValue: null } : typeof v === 'boolean' ? { b
 const fieldsOf = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, val(v)]));
 const put = (path, o) => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: fieldsOf(o) }) }).then(r => r.status);
 
-/* ── 1. the tab: on for everyone, its own category before Happenings, in porphyry ── */
-check('a nation has the Par Pari tab of its own, before Happenings, with nothing chosen', await until(async () => JSON.stringify(await tabsNow(B)) === JSON.stringify(['region', 'world', 'pp', 'haps'])), JSON.stringify(await tabsNow(B)));
+/* ── 1. the tab: on for everyone, in the World list after the World chat (21 Dec 2026, the owner), in porphyry ── */
+check('a nation has the Par Pari chat after the World chat, before Happenings, with nothing chosen', await until(async () => JSON.stringify(await tabsNow(B)) === JSON.stringify(['region', 'world', 'pp', 'haps'])), JSON.stringify(await tabsNow(B)));
+check('in the World list, not a category of its own', JSON.stringify(await B.evaluate(() => G.CHAT().cats)) === JSON.stringify([['region', ['region']], ['world', ['world', 'pp']], ['haps', ['haps']]]), JSON.stringify(await B.evaluate(() => G.CHAT().cats)));
 check('so does a nation of another region', await until(async () => (await tabsNow(F)).includes('pp')));
 check('nothing was written for it', await B.evaluate(() => G.S.nation.dmx?.pp === undefined));
 await openChat(B);
 await chatTab(B, 'pp');
-check('the channel is its own tab, Par Pari, with its header and intro, and World stays a plain tab', await until(async () => /Par Pari/.test(await text(B, '#rgc-tab-pp')) && !!(await B.$('#rgc-tab-world')) && (await text(B, '.rgc-ht .eyebrow')) === 'Par Pari chat'
+check('chosen from the World list, the World tab says Par Pari, with its header and intro', await until(async () => /^World\s*Par Pari/.test(await text(B, '#rgc-cat-world')) && !(await B.$('#rgc-tabs > #rgc-tab-pp')) && (await text(B, '.rgc-ht .eyebrow')) === 'Par Pari chat'
   && /ranked match lands here/.test(await text(B, '.rgc-intro')) && /Be kind/.test(await text(B, '.rgc-intro'))), await text(B, '#rgc-dock'));
 check('an empty Par Pari chat says so and offers first lines of its own', await until(async () => /No matches yet/.test(await text(B, '#rgc-list')) && /Good luck this week/.test(await text(B, '#rgc-list .rgc-chips'))), await text(B, '#rgc-list'));
 const dock = await B.evaluate(() => { const d = document.getElementById('rgc-dock'); return { ch: d.dataset.ch, c: getComputedStyle(d).getPropertyValue('--rgc-c').trim().toLowerCase() }; });
@@ -91,6 +94,64 @@ check('turned off, it is kept with the nation (dmx.pp 0), and the tab goes', awa
 check('and the chat no longer listens to it', await until(async () => !(await chat(F)).ppOn));
 await F.check('#set-chat-pp [data-rgc="set-pp"]');
 check('turned on, the choice is gone and the tab is back', await until(async () => await F.evaluate(() => G.S.nation.dmx?.pp === undefined) && (await tabsNow(F)).includes('pp')));
+
+/* ── 5b. Par Pari's notices: muted, then off, then on again (Settings › Notifications › Par Pari, dmx.ppn;
+   docs/par-pari.md › Notices). Valoria writes to Svoboda in the Par Pari chat, Par Pari shouts in Svoboda's region,
+   and Svoboda's defence hand has a report in the bell ── */
+const NOTE = ('ppnote' + MID).slice(0, 20), SHOUT = ('ppshout' + MID).slice(0, 20), t5 = Date.now();
+check('a line to Svoboda in the Par Pari chat', await put('rchat/pp/chat/' + NOTE, { a: uidB, nm: 'Valoria', x: 'Good luck this week, Svoboda!', t: t5, rg: regB, exp: new Date(t5 + 86400000) }) === 200);
+check('a Par Pari shout-out in the Frostmarch’s chat', await put('rchat/frostmarch/chat/' + SHOUT, { a: 'parpari', nm: 'Par Pari', x: 'Svoboda moved up to Vellum in Par Pari.', t: t5, exp: new Date(t5 + 86400000), st: 'admin', tm: true, sys: 'pps', k: 'up' }) === 200);
+const ppAway = p => p.evaluate(() => { const P = window.EDICTUM_PROBE.parpari().PP_AWAY; P.ay = { n: 2, w: 1, l: 1, d: 0, s: 3, f: 0, t: Date.now() }; P.at = Date.now(); });
+const ppBell = p => p.evaluate(() => G.RGNX().notifItems(Date.now()).ev.filter(x => x.k === 'parpari').map(x => !!x.read));
+const counts = p => p.evaluate(() => { const c = G.CHAT(); return { pp: c.pp, ppNamed: c.ppNamed, region: c.region, count: c.count, shout: c.mix(c.RGC.list).some(m => m.sys === 'pps') }; });
+await F.click('#sg-tab-notif');
+check('Settings › Notifications has a Par Pari card, on, kept on all the player’s devices', await until(async () => !!(await F.$('#set-notif-pp')) && await F.getAttribute('#ntf-pp-on', 'aria-pressed') === 'true'
+  && /All your devices/.test(await text(F, '#set-notif-pp .sg-ch'))), await text(F, '#set-notif-pp'));
+check('on, the line counts on the Par Pari tab and on the Chat button, and the shout-out on the Region tab', await until(async () => { const c = await counts(F); return c.pp >= 1 && c.ppNamed >= 1 && c.shout; }, 15000), JSON.stringify(await counts(F)));
+const on5 = await counts(F);
+await ppAway(F);
+check('and the defence hand’s report is new in the bell', JSON.stringify(await ppBell(F)) === '[false]', JSON.stringify(await ppBell(F)));
+await F.click('#ntf-pp-mute');
+check('muted, it is kept with the nation (dmx.ppn 1), and the card says what that does', await until(async () => await F.evaluate(() => G.S.nation.dmx?.ppn === 1) && await F.getAttribute('#ntf-pp-mute', 'aria-pressed') === 'true'
+  && /nothing counts them/.test(await text(F, '#ntf-pp-h'))));
+const mute5 = await counts(F);
+check('muted, the Par Pari tab and the Chat button count none of its lines, nor the Region tab the shout-out', mute5.pp === 0 && mute5.ppNamed === 0 && mute5.region === on5.region - 1 && mute5.count === on5.count - on5.ppNamed - 1, JSON.stringify([on5, mute5]));
+check('but the shout-out is still in the region chat, and the report in the bell, as read', mute5.shout && JSON.stringify(await ppBell(F)) === '[true]', JSON.stringify(await ppBell(F)));
+await F.click('#ntf-pp-off');
+check('off, it is kept as dmx.ppn 0', await until(async () => await F.evaluate(() => G.S.nation.dmx?.ppn === 0) && /tells you nothing/.test(await text(F, '#ntf-pp-h'))));
+const off5 = await counts(F);
+check('off, nothing counts, the region chat leaves the shout-out out, and the bell has no report', off5.pp === 0 && off5.ppNamed === 0 && !off5.shout && off5.region === mute5.region && JSON.stringify(await ppBell(F)) === '[]', JSON.stringify(off5));
+await F.reload(); await ready(F);
+check('the choice outlives a reload', await until(() => F.evaluate(() => G.S.nation.dmx?.ppn === 0 && window.EDICTUM_PROBE.ppNtf.ppNtf() === 'off')));
+await nav(F, 'parpari');
+check('the Par Pari page has a gear to the card', await until(async () => !!(await F.$('.prp-head .sg-gear[data-to="#set-notif-pp"]')), 15000));
+await F.click('.prp-head .sg-gear');
+check('which opens it, showing Off', await until(async () => await F.isVisible('#set-notif-pp') && await F.getAttribute('#ntf-pp-off', 'aria-pressed') === 'true', 15000));
+await F.click('#ntf-pp-on');
+check('on again, the choice is gone and the counts are back', await until(async () => { const c = await counts(F); return await F.evaluate(() => G.S.nation.dmx?.ppn === undefined) && c.pp >= 1 && c.ppNamed >= 1 && c.shout; }, 15000), JSON.stringify(await counts(F)));
+await F.screenshot({ path: OUT + '/par-pari-notices.png' });
+
+/* ── 5c. its place in the World list counts only what mentions the reader, and wears its star only then (21 Dec 2026,
+   the owner: no mark on it unless someone is mentioned). Svoboda reads the Region chat (the drawer opens on the
+   channel last read, Par Pari, which reads what waited there); then Valoria writes to her, and a line to no one comes ── */
+const ppItem = '#rgc-cmenu #rgc-tab-pp';
+const ppMenu = async p => { if (!(await p.$('#rgc-catc-world[aria-expanded="true"]'))) await p.click('#rgc-catc-world'); await p.waitForSelector(ppItem, { timeout: 5000 });
+  const r = { star: !!(await p.$(ppItem + ' .ppc-tabk')), n: await text(p, ppItem + ' .rgc-tn') }; await p.keyboard.press('Escape'); return r; };
+await openChat(F); await F.click('#rgc-tab-region');
+await until(async () => (await chat(F)).tab === 'region' && (await chat(F)).pp === 0, 10000);
+const NOTE2 = ('ppnote2' + MID).slice(0, 20), ANY = ('ppany' + MID).slice(0, 20), ANY2 = ('ppany2' + MID).slice(0, 20), t6 = Date.now();
+check('a line to Svoboda and a line to no one in the Par Pari chat', await put('rchat/pp/chat/' + NOTE2, { a: uidB, nm: 'Valoria', x: 'Rematch tomorrow, Svoboda?', t: t6, rg: regB, exp: new Date(t6 + 86400000) }) === 200
+  && await put('rchat/pp/chat/' + ANY, { a: uidB, nm: 'Valoria', x: 'Anyone up for a match tonight?', t: t6 + 1, rg: regB, exp: new Date(t6 + 86400000) }) === 200);
+check('both lines wait, but the Par Pari chat counts only the one that mentions Svoboda', await until(async () => { const c = await chat(F); return c.pp >= 2 && c.ppNamed >= 1 && c.news.pp === c.ppNamed; }, 15000), JSON.stringify(await chat(F)));
+const named6 = (await chat(F)).ppNamed, m6 = await ppMenu(F);
+check('in the World list, Par Pari wears its star and that count', m6.star && m6.n === String(named6), JSON.stringify(m6));
+await F.click('#rgc-catc-world'); await F.waitForSelector(ppItem, { timeout: 5000 });
+await F.screenshot({ path: OUT + '/par-pari-world-list.png' });
+await F.click(ppItem);
+check('read, its star and its count are gone', await until(async () => (await chat(F)).tab === 'pp' && (await chat(F)).ppNamed === 0, 10000) && await (async () => { await F.click('#rgc-tab-region'); const m = await ppMenu(F); return !m.star && !m.n; })());
+check('a new line that mentions no one', await put('rchat/pp/chat/' + ANY2, { a: uidB, nm: 'Valoria', x: 'Who else is still in Paper?', t: Date.now(), rg: regB, exp: new Date(Date.now() + 86400000) }) === 200);
+check('brings no star and no count', await until(async () => (await chat(F)).pp >= 1, 15000) && await (async () => { const m = await ppMenu(F); return !m.star && !m.n && (await chat(F)).news.pp === 0; })(), JSON.stringify(await chat(F)));
+await closeChat(F);
 
 /* ── 6. staff read it in the admin portal ── */
 await A.click('.side-who .adm-pill'); await A.click('.adm-nav [data-v="admin-chat"]');

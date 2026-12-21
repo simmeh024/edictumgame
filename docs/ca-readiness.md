@@ -10,7 +10,8 @@ Operation Citadel Ares, part 1b (#802; ideas 55, 56 and 466 in the private desig
 - `game/parts/js/2026-12-19-ca-divisions.js`: the divisions stub, which loads the three lazy pages.
 
 Every division has a readiness of its own. It has a grade, I to V, and points. A higher grade holds more points, and they
-come back sooner. War will spend them (part 2); for now a division only fills up.
+come back sooner. An attack spends one when it sets out, and a recall before half the way gives it back (#827,
+[docs/ca-marches.md](ca-marches.md) › The march rules).
 
 ## Grades
 

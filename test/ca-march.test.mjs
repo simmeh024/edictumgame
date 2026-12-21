@@ -90,7 +90,7 @@ test('times run on the region clock: the Forbidden Reach four times as fast, the
   assert.equal(K.marchTimes(g, tanks, 0, reach).at(-1), 1 * H);
   assert.equal(K.marchTimes(g, tanks, 0, ms => regionMs('meridian', ms)).at(-1), 4 * H);
   assert.match(read('functions/ca-march.js'), /marchTimes\(g, p, now, ms => regionMs\(reg, ms\)\)/);
-  assert.match(read('functions/ca-march-due.js'), /marchAgain\(m, ev\.at, L\.G, ms => regionMs\(ctx\.reg, ms\)\)/);
+  assert.match(read('functions/ca-march-due.js'), /marchAgain\(m, ev\.at, \{ \.\.\.L\.G, \.\.\.own\.change \}, ms => regionMs\(ctx\.reg, ms\)\)/);
 });
 
 /* the game's grid, cut from its source with stand-in sizes */

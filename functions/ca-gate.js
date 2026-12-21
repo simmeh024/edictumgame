@@ -72,7 +72,7 @@ const each = f => Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k =
    (functions/ca-bases.js, #797, #798), its buildings (functions/ca-base-bld.js, #799), the changes to divisions
    (functions/ca-divisions.js, #800), their readiness grades (functions/ca-ready.js, #802), their commanders'
    promotions (functions/ca-cmd.js, #801), and the free move of Muster Day's base (functions/ca-muster-day.js, #807) */
-const OPS_OF = { ca1: ['caResolve', 'caBase', 'caBaseUp', 'caBld', 'caDivNew', 'caDivMove', 'caDivDisband', 'caReadyUp', 'caBaseMove', 'caCmdUp'] };
+const OPS_OF = { ca1: ['caResolve', 'caBase', 'caBaseUp', 'caBld', 'caDivNew', 'caDivMove', 'caDivDisband', 'caReadyUp', 'caBaseMove', 'caCmdUp', 'caMarch', 'caMarchBack'] };
 export const CA_OPS = each(k => OPS_OF[k] || []);
 /* the fields by part: the price set aside for a military base's founding (n.cbe, #797), and Doctrina Imperii's (#960,
    docs/doctrina-gate.md), all in the shared half of the record. R1, the identity layer: gv, the settled government; ih, the institutions' history; inm, the institution names the player built.
