@@ -608,10 +608,15 @@ const SP_BLDS={
     rs:{n:'Regolith Smelter',d:'Iron +4 a day at home once the colony has 20 million people (1.6 at first). Up to eight per colony.',cost:{goods:250,food:150},h:12,inc:{iron:4},no:[6],max:8,ic:'chimney'},
     he:{n:'Helium-3 Extractor',d:'Oil +5 a day at home once the colony has 20 million people (2 at first): a clean fuel, mined from the maria. Up to eight per colony.',cost:{iron:350,goods:200},h:16,inc:{oil:5},on:[1,5],max:8,ic:'derrick'},
     im:{n:'Ice Mine',d:'Water from a crater that never sees the Sun: growth +0.1 a day and room for 0.4 million.',cost:{iron:500,goods:300},h:24,gr:0.1,cap:0.4,on:[6],ic:'ice'},
+    ox:{n:'Oxygen Plant',d:'Bakes oxygen out of the basalt of the maria: growth +0.08 a day and room for 0.3 million. Up to four per colony.',cost:{iron:400,goods:250},h:20,gr:0.08,cap:0.3,on:[1,5],max:4,ic:'oxy'},
+    hf:{n:'Hydroponic Farm',d:'Food +4 a day at home once the colony has 20 million people (1.6 at first), grown under lamps. Up to eight per colony.',cost:{iron:300,goods:200},h:14,inc:{food:4},no:[6],max:8,ic:'greenhouse'},
     sa:{n:'Solar Array',d:'Expansion points +0.5 a day (+1 on the polar uplands, where the Sun never sets).',cost:{iron:300,goods:200},h:10,ep:0.5,epT:{7:1},ic:'solar'},
+    rp:{n:'Regolith Printer',d:'Prints walls out of moon dust: every building and upgrade in this colony costs a quarter less iron and goes up a quarter faster.',cost:{iron:800,goods:500},h:30,one:1,no:[6],nu:1,ic:'printer'},
     md:{n:'Mass Driver',d:'Halves the shipping cost and time of everything you build here, and ships goods home: +3 a day once the colony has 20 million people.',cost:{iron:1000,goods:600},h:36,inc:{goods:3},one:1,ic:'rail'},
-    ob:{n:'Observatory',d:'Science +3 and Culture +1 at home when completed. The far side is wonderfully quiet.',cost:{goods:600,iron:300},h:24,once:{sci:3,culture:1},one:1,ic:'dish'},
-    sp:{n:'Starport',d:'Opens Mars when completed. Needs 75 million people on the Moon.',cost:{iron:1500,oil:750,goods:1500},h:48,one:1,req:75,on:[0,1,2],ic:'rocket'}
+    ob:{n:'Observatory',d:'Science +3 and Culture +1 at home when completed. The far side is wonderfully quiet.',cost:{goods:600,iron:300},h:24,once:{sci:3,culture:1},one:1,nu:1,ic:'dish'},
+    eh:{n:'Earthrise Hotel',d:'Tourism +2 and Happiness +1 at home when completed. Every room looks out on the Earth rising.',cost:{goods:700,iron:350},h:24,once:{tour:2,happy:1},one:1,no:[6],nu:1,ic:'hotel'},
+    fr:{n:'Fusion Reactor',d:'Burns the colony’s Helium-3: expansion points +1.5 a day and room for 1 million more. Needs three Helium-3 Extractors running and 50 million people.',cost:{iron:2000,oil:500,goods:1500},h:48,ep:1.5,cap:1,one:1,req:50,need:{he:3},no:[6],ic:'reactor'},
+    sp:{n:'Starport',d:'Opens Mars when completed. Needs 75 million people on the Moon.',cost:{iron:1500,oil:750,goods:1500},h:48,one:1,req:75,on:[0,1,2],nu:1,ic:'rocket'}
   },
   mars:{
     pt:{n:'Pressurised Township',d:'Room for 1.2 million more people (1.6 million on a canyon floor, out of the wind).',cost:{iron:100,goods:70},h:22,cap:1.2,capT:{2:1.6},ic:'dome'},
@@ -619,13 +624,26 @@ const SP_BLDS={
     cm:{n:'Canyon Mine',d:'Iron +6 a day at home once the colony has 20 million people (2.4 at first), from the walls of the great canyons. Up to eight per colony.',cost:{goods:60,food:30},h:18,inc:{iron:6},on:[2,3],max:8,ic:'headframe'},
     iq:{n:'Polar Ice Quarry',d:'Growth +0.08 a day and room for 0.3 million, cut from the polar cap.',cost:{iron:90,goods:50},h:24,gr:0.08,cap:0.3,on:[7],ic:'ice'},
     dt:{n:'Dust Turbines',d:'Expansion points +0.5 a day. The storms have to be good for something.',cost:{iron:60,goods:40},h:12,ep:0.5,ic:'turbine'},
-    te:{n:'Terraforming Engine',d:'Warms and wets the whole planet, for every nation, and its workers’ quarters make room for 0.5 million more in your colony. Up to four per colony.',cost:{iron:300,goods:300,oil:150},h:72,tf:1,cap:0.5,max:4,ic:'engine'},
+    te:{n:'Terraforming Engine',d:'Warms and wets the whole planet, for every nation, and its workers’ quarters make room for 0.5 million more in your colony. Up to four per colony.',cost:{iron:300,goods:300,oil:150},h:72,tf:1,cap:0.5,max:4,nu:1,ic:'engine'},
     os:{n:'Olympus Spaceport',d:'Halves the shipping cost and time of everything you build on Mars, and goods +5 a day at home once the colony has 20 million people.',cost:{iron:250,goods:250,oil:100},h:60,inc:{goods:5},one:1,on:[4],ic:'rocket'}
   }
 };
 const SP_CAP={moon:[0.2,0.32,0.26,0.1,0.06,0.45,0.12,0.14],mars:[0.22,0.25,0.28,0.08,0.1,0.05,0.3,0.1,0.1,0.22,0.16]};
 const SP_R0={moon:0.5,mars:0.4},SP_GRMAX=2,SP_EP0=0.3,SP_EPP=0.17,SP_EPB=8,SP_TF_DAYS=360,SP_TF_MAX=4,SP_MILES=[1,10,100];
 const SP_CODES={moon:Object.keys(SP_BLDS.moon),mars:Object.keys(SP_BLDS.mars)};
+/* moving, levels and the build queue (20 Dec 2026): a colony packs up and moves at SP_MV_HEX minutes a tile (region
+   time), SP_MV_OIL oil a tile from the home stockpile (half with a Mass Driver or the Olympus Spaceport), once in
+   SP_MV_CD; its buildings travel as crates and unpack in SP_UNPACK minutes on a tile they fit. A building rises to level
+   III (SP_LV_MAX); each level adds half of its first level's effect (spLvM) and costs SP_UPF times the building's price.
+   Building work (new buildings and upgrades, not unpacking) runs two at a time (SP_SLOTS) from a queue of SP_QUEUE. */
+const SP_MV_HEX=5,SP_MV_OIL=10,SP_MV_CD=7*DAY,SP_UNPACK=20,SP_LV_MAX=3,SP_UPF=[0,1,1.5,2],SP_SLOTS=2,SP_QUEUE=8;
+const spLvM=L=>1+0.5*((L||1)-1);
+/* the level of a building at time t: one more for each of its upgrades finished by then */
+const spLvAt=(b,t)=>Math.min(SP_LV_MAX,1+(b&&b.u?b.u.filter(x=>x.d<=t).length:0));
+/* a building that was unpacked from a crate (its "construction" is the unpacking, never shorter for a real build) */
+const spUnpk=b=>!!b&&b.dm<=SP_UNPACK;
+/* when a colony (or an outpost) takes its tile in the shared replay: at landing, or when it left for its new site */
+const spLandT=o=>o&&o.mv&&o.mv.t>0?o.mv.t:o.t;
 
 /* ── the claims string ── groups "<minutes since the previous group, base 36>:<tiles>" joined by '.'; each tile
    is one character for a step of up to 3 in axial q and r from the previous tile (the landing tile first), or
@@ -664,6 +682,27 @@ function spDecB(B,t,s){
     const c=parseInt(m[2],36),sm=parseInt(m[3],36),dm=parseInt(m[4],36);if(!(c<B.N)||dm<1){res=null;break;}res.push({k:m[1],c,sm,dm,s:t+regMs(sm*SP_MIN),d:t+regMs((sm+dm)*SP_MIN)});if(res.length>SP_BLD){res=null;break;}}
   if(SP_DB.size>8000)SP_DB.clear();SP_DB.set(key,res);return res;
 }
+/* upgrades (field u, apart from b so that a page built before levels still reads b): "<tile>.<start>.<minutes>" in base
+   36, joined by ','; each entry raises the building on that tile by one level when it ends. Start in minutes after
+   landing, as in b. → [{c,sm,dm,s,d}] or null when malformed */
+function spEncU(list){return list.map(x=>x.c.toString(36)+'.'+x.sm.toString(36)+'.'+x.dm.toString(36)).join(',');}
+const SP_DU=new Map();
+function spDecU(B,t,s){
+  const key=B.id+t+'|'+s,hit=SP_DU.get(key);if(hit!==undefined)return hit;let res=[];
+  if(s)for(const e of s.split(',')){const m=/^([0-9a-z]{1,5})\.([0-9a-z]{1,5})\.([0-9a-z]{1,4})$/.exec(e);if(!m){res=null;break;}
+    const c=parseInt(m[1],36),sm=parseInt(m[2],36),dm=parseInt(m[3],36);if(!(c<B.N)||dm<1){res=null;break;}res.push({c,sm,dm,s:t+regMs(sm*SP_MIN),d:t+regMs((sm+dm)*SP_MIN)});if(res.length>SP_BLD*(SP_LV_MAX-1)){res=null;break;}}
+  if(SP_DU.size>8000)SP_DU.clear();SP_DU.set(key,res);return res;
+}
+/* crates (field cr): the buildings of a colony that moved, packed, "<code><level>" joined by ',' → [{k,l}] or null */
+const spEncCr=list=>list.map(x=>x.k+x.l).join(',');
+function spDecCr(B,s){if(!s)return [];const out=[];for(const e of s.split(',')){const m=/^([a-z]{2})([1-3])$/.exec(e);if(!m||!SP_BLDS[B.id][m[1]])return null;out.push({k:m[1],l:+m[2]});}return out.length>SP_BLD?null:out;}
+/* a move (field mv): t left (ms), a arrives (ms), f the tile it left from (for the route on the map), s when the trip
+   began (t, or the first leg when it turned back), n moves so far, x the longest in tiles, r 1 when it turned back */
+function spNormMv(m,B,o,now){
+  const fin=v=>typeof v==='number'&&isFinite(v);if(!m||typeof m!=='object'||Array.isArray(m))return null;
+  if(!fin(m.t)||!fin(m.a)||m.t<o.t||m.t>now+DAY||m.a<m.t||m.a>m.t+400*DAY||!Number.isInteger(m.f)||m.f<0||m.f>=B.N)return null;
+  const r={t:m.t,a:m.a,f:m.f,s:fin(m.s)&&m.s>=o.t&&m.s<=m.t?m.s:m.t,n:Number.isInteger(m.n)&&m.n>0?Math.min(m.n,1e4):1,x:Number.isInteger(m.x)&&m.x>=0?Math.min(m.x,4000):0};if(m.r===1)r.r=1;return r;
+}
 /* the outpost's building kinds; a colony's buildings send home a share of their output that grows with its people:
    SP_INC_MIN at first (and always at an outpost), all of it from SP_INC_FULL million */
 const SP_OP_K=['rs','he'],SP_INC_MIN=0.4,SP_INC_FULL=20;
@@ -681,10 +720,15 @@ function spNorm(d){
     if(Array.isArray(o.ml))r.ml=o.ml.slice(0,SP_MILES.length).map(v=>fin(v)&&v>=o.t&&v<=now+DAY?v:0);
     /* ld: when the crew landed, for a colony that opened at its outpost (t stays the outpost's); lp: the people at home then */
     if(fin(o.ld)&&o.ld>=o.t&&o.ld<=now+DAY)r.ld=o.ld;if(fin(o.lp)&&o.lp>0)r.lp=Math.min(1e7,o.lp);
+    /* levels, crates and the latest move: each dropped alone when malformed, never the colony */
+    if(typeof o.u==='string'&&o.u&&o.u.length<=2400&&/^[0-9a-z.,]*$/.test(o.u)&&spDecU(B,o.t,o.u))r.u=o.u;
+    if(typeof o.cr==='string'&&o.cr&&o.cr.length<=200&&spDecCr(B,o.cr))r.cr=o.cr;
+    {const m=spNormMv(o.mv,B,o,now);if(m)r.mv=m;}
     out[id]=r;}
   if(fin(d.tf))out.tf=clamp(d.tf,0,1);
   {const op=d.op,B=SPB.moon;if(!out.moon&&op&&typeof op==='object'&&!Array.isArray(op)&&fin(op.t)&&op.t>=1.75e12&&op.t<=now+DAY&&Number.isInteger(op.c)&&op.c>=0&&op.c<B.N){
-    const b=typeof op.b==='string'&&op.b.length<=40&&/^[0-9a-z.,]*$/.test(op.b)?op.b:'',bl=b?spDecB(B,op.t,b):[];out.op={t:op.t,c:op.c,b:bl&&bl.length<=1&&bl.every(x=>SP_OP_K.includes(x.k))?b:''};}}
+    const b=typeof op.b==='string'&&op.b.length<=40&&/^[0-9a-z.,]*$/.test(op.b)?op.b:'',bl=b?spDecB(B,op.t,b):[];out.op={t:op.t,c:op.c,b:bl&&bl.length<=1&&bl.every(x=>SP_OP_K.includes(x.k))?b:''};
+    const m=spNormMv(op.mv,B,op,now);if(m)out.op.mv=m;}}
   return out.moon||out.mars||out.tf||out.op?out:null;
 }
 NORM_HOOKS.push((n,d)=>{const v=spNorm(d&&d.sp);if(v)n.sp=v;else delete n.sp;});
@@ -699,25 +743,32 @@ function spKeep(a,raw){
 /* ── one colony ── decoded from a record's body data, memoised */
 const SP_CM=new Map();
 function spColony(B,o,tf){
-  if(!o)return null;tf=B.id==='mars'&&tf>0?tf:0;const key=B.id+o.t+'|'+o.c+'|'+o.k+'|'+o.b+'|'+o.p+'|'+o.pa+'|'+o.e+'|'+tf+(o.op?'|op':''),hit=SP_CM.get(key);if(hit)return hit;
-  const K=spDecK(B,o.c,o.k),bl=spDecB(B,o.t,o.b);if(!K||!bl)return null;
-  const col={B,o,t:o.t,c:o.c,cells:[o.c].concat(K.cells),ct:[o.t].concat(K.mins.map(m=>o.t+regMs(m*SP_MIN))),blds:bl,p:o.p,pa:o.pa,e:o.e,tf,nm:o.nm||'',op:!!o.op};
+  if(!o)return null;tf=B.id==='mars'&&tf>0?tf:0;const mv=o.mv||null,key=B.id+o.t+'|'+o.c+'|'+o.k+'|'+o.b+'|'+o.p+'|'+o.pa+'|'+o.e+'|'+tf+(o.op?'|op':'')+'|'+(o.u||'')+'|'+(o.cr||'')+(mv?'|'+mv.t+'|'+mv.a+'|'+mv.f+'|'+mv.n+'|'+mv.x:''),hit=SP_CM.get(key);if(hit)return hit;
+  const K=spDecK(B,o.c,o.k),bl0=spDecB(B,o.t,o.b);if(!K||!bl0)return null;
+  /* each building with its own upgrades (by tile), oldest first */
+  const ups=(o.u&&spDecU(B,o.t,o.u))||[],cr=(o.cr&&spDecCr(B,o.cr))||[];
+  const bl=ups.length?bl0.map(b=>{const u=ups.filter(x=>x.c===b.c).sort((a,c)=>a.d-c.d).slice(0,SP_LV_MAX-1);return u.length?Object.assign({},b,{u}):b;}):bl0;
+  const col={B,o,t:o.t,c:o.c,cells:[o.c].concat(K.cells),ct:[spLandT(o)].concat(K.mins.map(m=>o.t+regMs(m*SP_MIN))),blds:bl,p:o.p,pa:o.pa,e:o.e,tf,nm:o.nm||'',op:!!o.op,cr,mv};
   if(SP_CM.size>6000)SP_CM.clear();SP_CM.set(key,col);return col;
 }
+/* a colony (or an outpost) on its way to a new site at time t */
+const spMoving=(col,t)=>!!(col&&col.mv&&col.mv.a>(t||Date.now()));
 /* capacity, growth and expansion-point rate at time t, from the record alone (every viewer agrees) */
 function spState(col,t){
   const B=col.B,D=SP_BLDS[B.id],cap=SP_CAP[B.id],tfm=B.id==='mars'?1+1.5*col.tf:1;let K=0.05,gr=0,ep=SP_EP0,eb=0;
   if(!col.cv)col.cv=col.cells.map(c=>cap[spT(B,c)]||0.1);
   for(let i=0;i<col.cells.length;i++)if(col.ct[i]<=t)K+=col.cv[i]*tfm;
-  for(const b of col.blds){if(b.d>t)continue;const d=D[b.k],tt=spT(B,b.c);if(d.cap)K+=(d.capT&&d.capT[tt])||d.cap;if(d.gr)gr+=d.gr;if(d.ep&&eb<SP_EPB){ep+=(d.epT&&d.epT[tt])||d.ep;eb++;}}
+  for(const b of col.blds){if(b.d>t)continue;const d=D[b.k],tt=spT(B,b.c),m=b.u?spLvM(spLvAt(b,t)):1;if(d.cap)K+=((d.capT&&d.capT[tt])||d.cap)*m;if(d.gr)gr+=d.gr*m;if(d.ep&&eb<SP_EPB){ep+=((d.epT&&d.epT[tt])||d.ep)*m;eb++;}}
   return {K,r:SP_R0[B.id]+Math.min(gr,SP_GRMAX*0.1),ep};
 }
-/* the times after pa at which capacity or growth change */
-function spSteps(col,t1){const s=new Set();for(const t of col.ct)if(t>col.pa&&t<t1)s.add(t);for(const b of col.blds)if(b.d>col.pa&&b.d<t1)s.add(b.d);return [...s].sort((a,b)=>a-b);}
-/* people (millions) at time t, and expansion points earned by t */
+/* the times after pa at which capacity or growth change (claims, buildings and upgrades finishing) */
+function spSteps(col,t1){const s=new Set();for(const t of col.ct)if(t>col.pa&&t<t1)s.add(t);for(const b of col.blds){if(b.d>col.pa&&b.d<t1)s.add(b.d);if(b.u)for(const x of b.u)if(x.d>col.pa&&x.d<t1)s.add(x.d);}return [...s].sort((a,b)=>a-b);}
+/* people (millions) at time t, and expansion points earned by t. On the road to a new site (mv) a colony stands still:
+   its people neither grow nor earn points until it arrives (the move saved them as they were when it left) */
 function spRun(col,t,eb){
   if(col.op)return {P:0,E:0};
-  t=Math.max(t,col.pa);let P=Math.max(0.0001,col.p),E=col.e,a=col.pa;
+  let a=col.pa;if(col.mv&&col.mv.a>a){if(t<=col.mv.a)return {P:Math.max(0.0001,col.p),E:col.e};a=col.mv.a;}
+  t=Math.max(t,a);let P=Math.max(0.0001,col.p),E=col.e;
   for(const b of spSteps(col,t).concat([t])){if(b<=a)continue;const st=spState(col,a),dt=(b-a)/DAY,n=Math.max(1,Math.ceil(dt*4)),h=dt/n;
     for(let i=0;i<n;i++){const Pm=logistic(P,st.K,st.r,h/2);E+=(st.ep+(eb||0)+SP_EPP*Math.log2(1+Pm/0.01))*h;P=logistic(P,st.K,st.r,h);}a=b;}
   return {P,E};
@@ -744,10 +795,10 @@ function spRecs(){
   return out.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
 }
 const SP_EP=Date.UTC(2026,0,1)-1048576*SP_MIN;
-const spHead=o=>o?o.t+'|'+o.c+'|'+o.k.length+'|'+o.k.slice(-12)+(o.op?'|op':''):'';
+const spHead=o=>o?o.t+'|'+o.c+'|'+o.k.length+'|'+o.k.slice(-12)+(o.op?'|op':'')+(o.mv?'|m'+o.mv.t:''):'';
 /* an outpost (sp.op, on the Moon only) takes part in the replay as a colony of one tile with no people; a nation has
    an outpost or a lunar colony, never both */
-const spOpCol=op=>op?{t:op.t,c:op.c,k:'',b:op.b||'',p:0,pa:op.t,e:0,op:1,nm:''}:null;
+const spOpCol=op=>op?Object.assign({t:op.t,c:op.c,k:'',b:op.b||'',p:0,pa:op.t,e:0,op:1,nm:''},op.mv?{mv:op.mv}:{}):null;
 const spBodyO=(r,id)=>r&&r.sp?(id==='moon'?r.sp.moon||spOpCol(r.sp.op):r.sp[id]):null;
 /* the shared result for a body: tile owners and colonies. Landings and claims are replayed in time order
    (minutes; ties by nation id). A landing needs a free tile with no other colony within 4 tiles; a claim
@@ -769,7 +820,7 @@ function spReplay(B,recs){
   const t0=performance.now(),own=new Int32Array(B.N).fill(-1),cols=[],ev=[];
   for(const r of recs){const C=spMkCol(B,r,cols.length);if(!C.colony)continue;cols.push(C);}
   /* event groups: [minute, colony, from, to]; from = -1 is the landing */
-  for(const C of cols){const K=C.colony;ev.push([Math.floor((K.t-SP_EP)/SP_MIN),C.i,-1,0]);let a=1;
+  for(const C of cols){const K=C.colony;ev.push([Math.floor((spLandT(C.o)-SP_EP)/SP_MIN),C.i,-1,0]);let a=1;
     while(a<K.cells.length){let b=a;while(b<K.cells.length&&K.ct[b]===K.ct[a])b++;ev.push([Math.floor((K.ct[a]-SP_EP)/SP_MIN),C.i,a,b]);a=b;}}
   const keys=new Float64Array(ev.length);for(let i=0;i<ev.length;i++)keys[i]=ev[i][0]*4194304+i;keys.sort();
   const W={B,own,cols,byId:Object.fromEntries(cols.map(C=>[C.id,C])),lastM:-1e9,lastId:'',ver:++SP.ver2||(SP.ver2=1),dirty:null,ms:0};
@@ -778,21 +829,31 @@ function spReplay(B,recs){
 }
 function spApply(W,e){
   const B=W.B,C=W.cols[e[1]],K=C.colony,own=W.own;if(e[0]>W.lastM||(e[0]===W.lastM&&C.id>W.lastId)){W.lastM=e[0];W.lastId=C.id;}
-  if(e[2]<0){const c=K.c;let ok=own[c]<0;if(ok)for(const x of spRing(B,c,SP_GAP))if(own[x]>=0&&own[x]!==C.i){ok=false;break;}
+  if(e[2]<0){let c=K.c,ok=spLandFree(B,own,c,C.i);
+    /* a colony on the move whose site was taken while it was being chosen (a record that arrived late) sets down on the
+       nearest free tile instead: every viewer finds the same one (spDetour) */
+    if(!ok&&C.o&&C.o.mv){const x=spDetour(B,own,c,C.i);if(x>=0){c=x;ok=true;C.dv=x;C.c=x;}}
     C.done=1;if(!ok){C.ok=false;C.why=own[c]>=0?own[c]:-2;return;}C.ok=true;own[c]=C.i;C.held.push(c);if(W.dirty)W.dirty.push(c);return;}
   for(let j=e[2];j<e[3];j++){const c=K.cells[j];C.done=j+1;
     let ok=C.ok&&own[c]<0&&C.held.length<SP_TILES;if(ok){ok=false;for(let d=0;d<6;d++){const nb=spNb(B,c,d);if(nb>=0&&own[nb]===C.i){ok=true;break;}}}
     if(ok){own[c]=C.i;C.held.push(c);if(W.dirty)W.dirty.push(c);}else C.lost.push(c);}
+}
+/* a landing tile is free: nobody holds it and no other colony holds anything within SP_GAP tiles */
+function spLandFree(B,own,c,i){if(!(c>=0&&c<B.N)||own[c]>=0)return false;for(const x of spRing(B,c,SP_GAP))if(own[x]>=0&&own[x]!==i)return false;return true;}
+/* the nearest free tile to c that a lander may use, ring by ring out to 40 tiles (spRing's own order breaks ties), or -1 */
+function spDetour(B,own,c,i){
+  for(let R=1;R<=40;R++)for(const x of spRing(B,c,R)){if(spDist(B,c,x)!==R||spNoLand(B,spT(B,x)))continue;if(spLandFree(B,own,x,i))return x;}
+  return -1;
 }
 /* only appended claims (and new landings) at or after the last replayed minute: apply them in order */
 function spIncr(B,M,recs,heads){
   const W=M.W,ev=[];if(recs.length<W.cols.length)return false;for(const C of W.cols)if(!heads.has(C.id))return false;
   for(const r of recs){const C=W.byId[r.id],o=spBodyO(r,B.id);
     const after=(m,id)=>m>W.lastM||(m===W.lastM&&id>W.lastId);
-    if(!C){const C2=spMkCol(B,r,W.cols.length);if(!C2.colony||!after(Math.floor((o.t-SP_EP)/SP_MIN),r.id))return false;W.cols.push(C2);W.byId[r.id]=C2;const K=C2.colony;ev.push([Math.floor((K.t-SP_EP)/SP_MIN),C2.i,-1,0]);
+    if(!C){const C2=spMkCol(B,r,W.cols.length);if(!C2.colony||!after(Math.floor((spLandT(o)-SP_EP)/SP_MIN),r.id))return false;W.cols.push(C2);W.byId[r.id]=C2;const K=C2.colony;ev.push([Math.floor((spLandT(o)-SP_EP)/SP_MIN),C2.i,-1,0]);
       let a=1;while(a<K.cells.length){let b=a;while(b<K.cells.length&&K.ct[b]===K.ct[a])b++;ev.push([Math.floor((K.ct[a]-SP_EP)/SP_MIN),C2.i,a,b]);a=b;}continue;}
     if(M.heads.get(r.id)===heads.get(r.id)){C.rec=r;C.name=r.name;C.me=!!r.me;C.o=o;const K2=spColony(B,o,r.sp.tf);if(K2)C.colony=K2;continue;}
-    const old=C.colony,K=spColony(B,o,r.sp.tf);if(!K||K.t!==old.t||K.c!==old.c||!!K.op!==!!old.op||!o.k.startsWith(C.o.k)||K.cells.length<old.cells.length)return false;
+    const old=C.colony,K=spColony(B,o,r.sp.tf);if(!K||K.t!==old.t||K.c!==old.c||!!K.op!==!!old.op||spLandT(o)!==spLandT(C.o)||C.dv!==undefined||!o.k.startsWith(C.o.k)||K.cells.length<old.cells.length)return false;
     for(let j=0;j<old.cells.length;j++)if(K.cells[j]!==old.cells[j])return false;
     let a=old.cells.length;while(a<K.cells.length){let b=a;while(b<K.cells.length&&K.ct[b]===K.ct[a])b++;const m=Math.floor((K.ct[a]-SP_EP)/SP_MIN);if(!after(m,r.id))return false;ev.push([m,C.i,a,b]);a=b;}
     C.rec=r;C.o=o;C.colony=K;C.name=r.name;C.me=!!r.me;}

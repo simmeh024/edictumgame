@@ -47,7 +47,7 @@ test('smelters, extractors and mines: at most eight of each per colony, only eig
   for (const [body, k] of [['moon', 'rs'], ['moon', 'he'], ['mars', 'cm']]) { assert.equal(B[body][k].max, 8, k);assert.match(B[body][k].d, /Up to eight per colony/);assert.match(B[body][k].d, /once the colony has 20 million people/); }
   const st = { P: 20 }, ctx = vm.createContext({ SP_BLDS: B, SPB: { moon: { id: 'moon' }, mars: { id: 'mars' } }, DAY, Date, Math,
     spColony: (b, o) => o ? { blds: o.blds } : null, spPop: () => st.P, spOpCol: op => op ? { blds: op.blds } : null });
-  vm.runInContext(line('const SP_OP_K=') + '\n' + line('const spIncF=') + '\n' + fn('spIncome') + '\nthis.spIncome=spIncome;', ctx);
+  vm.runInContext([line('const SP_MV_HEX='), line('const spLvM='), line('const spLvAt='), line('const spMoving='), line('const SP_OP_K='), line('const spIncF='), fn('spIncome'), 'this.spIncome=spIncome;'].join('\n'), ctx);
   const now = Date.now(), done = k => ({ k, d: now - DAY });
   const n = { sp: { moon: { blds: [...Array(12)].map(() => done('he')).concat([done('rs'), done('md'), done('md')]) }, mars: { blds: [...Array(10)].map(() => done('cm')) } } };
   let o = ctx.spIncome(n, now);

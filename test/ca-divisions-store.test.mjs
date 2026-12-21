@@ -26,6 +26,7 @@ const F = await import('../functions/ca-forces.js');
 const L = await import('../functions/ca-ledger.js');
 const G = await import('../functions/ca-gate.js');
 const C = await import('../functions/ca-config.js');
+const Q = await import('../functions/ca-cmd-core.js');
 const db = DB.defaultDb(), reach = DB.frDb();
 
 const post = (url, body, h = { 'content-type': 'application/json' }) => fetch(url, { method: 'POST', headers: h, body: JSON.stringify(body) });
@@ -78,7 +79,8 @@ test('forming: the record written with its revision, the change sealed in the le
   assert.equal(r.ok, true); assert.equal(r.rv, 1); assert.match(r.id, /^[A-Za-z0-9]{20}$/);
   const a = await army(db, 'cdvA');
   assert.equal(a.rv, 1); assert.equal(a.reg, 'forbidden'); assert.equal(a.v, 1);
-  assert.deepEqual(a.div, { [r.id]: { b: 'B1', n: 1, at: 1000, s: [slot('boltRifle', 60), slot('landship', 40)] } });
+  /* with its commander (#801): a Colonel named from the division's id, in the rank from its forming */
+  assert.deepEqual(a.div, { [r.id]: { b: 'B1', n: 1, at: 1000, c: { nm: Q.cmdName(r.id, []), r: 5, t: 1000, m: 0 }, s: [slot('boltRifle', 60), slot('landship', 40)] } });
   assert.deepEqual(a.rs, { B1: [slot('boltRifle', 70), slot('landship', 5)] }, 'the rest waits in the reserve, held there now');
   assert.deepEqual(r.army, { div: a.div, rs: a.rs }, 'the answer is the record');
   const after = await ledger(db, 'cdvA');

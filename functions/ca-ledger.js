@@ -74,6 +74,8 @@ export const LEDGER_KINDS = Object.freeze({
   div: Object.freeze({ type: 'record', n: 'division change' }),
   /* a division raised a readiness grade (functions/ca-ready.js, #802): {x: the division, v: its new grade, 2 to 5} */
   ready: Object.freeze({ type: 'record', n: 'readiness grade' }),
+  /* a division's commander promoted (functions/ca-cmd.js, #801): {x: the division, v: the new rank's officer code, 6 to 9} */
+  cmd: Object.freeze({ type: 'record', n: 'commander promoted' }),
 });
 
 const has = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);

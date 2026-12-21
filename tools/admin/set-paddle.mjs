@@ -13,8 +13,8 @@
 // Paddle's live API (keys pdl_live_…, tokens live_…); sandbox is the default. --off removes the set-up: the Shop then
 // says it is not open, and what players own stays theirs. Prices may be given as --prices founder=pri_…,idpack=pri_…,
 // vip=pri_…[,vipyear=pri_…,giftvip=pri_…]; a product may keep older prices after the first (vip=pri_new+pri_old) so
-// renewals at an old price count. vipyear (the Club, yearly) and giftvip (a month of it, as a gift) are optional: the
-// shop opens without them and offers each once its price is set.
+// renewals at an old price count. vipyear (the Club, yearly), vipq (the Club, every three months) and giftvip (a month of
+// it, as a gift) are optional: the shop opens without them and offers each once its price is set.
 // Changing one thing in a set-up that already works, with nothing else asked again:
 //   node set-paddle.mjs --add-price bfpack=pri_…   adds (or replaces) one product's price, e.g. a new product such as the
 //                                                  Black Friday Pack; nothing secret is asked
@@ -56,8 +56,8 @@ async function check(cfg) {
     say(pr.status === 'active', `${p}: price ${id} is ${pr.status}`);
     say(pr.unit_price?.currency_code === CAT.currency, `${p}: in ${pr.unit_price?.currency_code} (want ${CAT.currency})`);
     say(String(pr.unit_price?.amount) === String(want.amount), `${p}: ${pr.unit_price?.amount} cents (the catalogue says ${want.amount})`);
-    const every = { monthly: 'month', yearly: 'year' }[want.kind], bc = pr.billing_cycle;
-    say(every ? !!bc && bc.interval === every && bc.frequency === 1 : !bc, `${p}: ${bc ? 'every ' + bc.frequency + ' ' + bc.interval : 'one payment'} (want ${every ? 'every 1 ' + every : 'one payment'})`);
+    const [every, freq] = { monthly: ['month', 1], quarterly: ['month', 3], yearly: ['year', 1] }[want.kind] || [], bc = pr.billing_cycle;
+    say(every ? !!bc && bc.interval === every && bc.frequency === freq : !bc, `${p}: ${bc ? 'every ' + bc.frequency + ' ' + bc.interval : 'one payment'} (want ${every ? 'every ' + freq + ' ' + every : 'one payment'})`);
     say(pr.tax_mode !== 'external', `${p}: tax mode ${pr.tax_mode} (the shop shows prices with tax included: account setting or internal)`);
   }
   try {
@@ -134,7 +134,7 @@ try {
   const given = Object.fromEntries((arg('--prices') || '').split(',').filter(Boolean).map(s => s.split('=')).map(([k, v]) => [k.trim(), String(v || '').split('+').map(x => x.trim())]));
   /* an optional product (the yearly Club, a gifted month) is left out with an empty answer: the shop opens without it */
   for (const p of PRODUCTS) {
-    const w = CAT.products[p], per = { monthly: ' a month', yearly: ' a year' }[w.kind] || '';
+    const w = CAT.products[p], per = { monthly: ' a month', quarterly: ' every three months', yearly: ' a year' }[w.kind] || '';
     const v = given[p] || [await ask(`Price ID for ${w.name} (${(w.amount / 100).toFixed(2)} ${CAT.currency}${per})${w.optional ? ', optional: Enter to leave it out' : ''}: `, false)].filter(Boolean);
     if (!v.length && w.optional) continue;
     if (!v.length || !v.every(priceOk)) { rl.close(); console.error(`${p}: price IDs look like pri_…`); process.exit(2); }
