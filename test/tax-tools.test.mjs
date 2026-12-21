@@ -197,7 +197,7 @@ test('the tax revolt: two crises above 70%, before any other unless one came in 
 });
 
 test('the Treasury: one per nation, after a Market Hall, at 6 million people; the Exchequer in two lines', () => {
-  assert.match(sec, /treasury:\{n:'Treasury',c:'soc',one:1,ugx:1,icon:'treasury',needB:\['market'\]/);
+  assert.match(sec, /treasury:\{n:'Treasury',c:'wealth',one:1,ugx:1,icon:'treasury',needB:\['market'\]/);
   assert.match(sec, /BTIER\.treasury=\{2:\{n:'Exchequer'/);assert.match(sec, /audit:\{n:'Audit Office'/);assert.match(sec, /bank:\{n:'State Bank'[^}]*prosper:0\.02/);
   assert.match(sec, /MILESTONES\.find\(m=>m\.p===6\);if\(m\)m\.b=\(m\.b\|\|\[\]\)\.concat\(TX_TRS\)/);
   assert.match(sec, /DC_GLYPH,\{\n  treasury:/);assert.match(sec, /BLD_ICO\.treasury=/);
