@@ -1,7 +1,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { Timestamp, FieldValue, FieldPath } from 'firebase-admin/firestore';
 import { eligibility, refuse, nationJSON, regionClosed } from './eligibility.js';
-import { PP, PP_PLACE, PP_GROUPS, ppWeek, ppWeekStart, ppSeason, ppSeasonStart, ppSeasonEnd, ppRoll, ppCd, ppCdClean, ppCdCheck, PP_GROUP_NAME, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, ppRecord, ppToday, ppTickets, ppSettle, ppCanMeet, ppMeetWhy, PP_MEET_WHY, ppRankPlaces, ppChallenge, ppLineId, ppStudioLv, PP_VICTOR, PP_TOP, ppDay, ppCupTable, ppShuffle, ppDrawTurn, ppSwapsLeft,
+import { PP, PP_PLACE, PP_GROUPS, ppWeek, ppWeekStart, ppSeason, ppSeasonStart, ppSeasonEnd, ppRoll, ppCd, ppCdClean, ppCdCheck, PP_GROUP_NAME, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, ppRecord, ppToday, ppTickets, ppSettle, ppHonours, ppCanMeet, ppMeetWhy, PP_MEET_WHY, ppRankPlaces, ppChallenge, ppLineId, ppStudioLv, PP_VICTOR, PP_TOP, ppDay, ppCupTable, ppShuffle, ppDrawTurn, ppSwapsLeft,
   PP_THEME, PP_THEMES, ppCard, ppVal, ppStats, ppNums, PP_FIGS, ppOffer, ppDayTheme, ppCupTheme, ppThemeCards, ppThemeTk, ppThemeIn } from './parpari-core.js';
 import { RC_KEEP, rcFlagOf, rcFlagKey, rcFlagPut, rcFlagSeen } from './regionchat.js';
 import { inFr } from './db.js';
@@ -73,7 +73,9 @@ function mineOf(L, now) {
     /* the first win of the day taken (fw: 1) or still to win; the record page's figures; the defences since last seen */
     fw: R.fw === ppDay(now) ? 1 : 0, bs: R.bs, xa: R.xa, xd: R.xd, cs: R.cs, nb: R.nb, ...(R.ay ? { ay: R.ay } : {}),
     /* the themes: each one's results (tr), this week's (tq) and the last attack's (lt) */
-    tr: R.tr, tq: R.tq, lt: R.lt || '' };
+    tr: R.tr, tq: R.tq, lt: R.lt || '',
+    /* the achievements: the feats, the regions beaten, and the figures the nation keeps (ppHonours, n.ppo) */
+    fx: R.fx, rb: R.rb, ho: ppHonours(R) };
 }
 /* the numbers a ladder record keeps for the places and the cards' boards (v, on the day vd): ppNums' (the stats and the
    figures) */
@@ -482,8 +484,8 @@ async function match(db, who, { now, w, p, th = '', foe = '', npc = null, ch = f
     const resA = r.win === 'a' ? 'w' : r.win === 'b' ? 'l' : 'd', resB = { w: 'l', l: 'w', d: 'd' }[resA];
     const fB = F0 ? ppRecord(F0) : null, oppS = fB ? fB.s : me.s, CH = ch && foe ? ppChallenge(me.s, oppS) : null;
     const fl = rcFlagOf(el.n), fk = rcFlagKey(fl), nm = line(el.saved.get('name') || el.n.name, 80);
-    const xa = ppSettle(L0, { role: 'a', res: resA, opp: oppS, npc: !foe, guest: !who.registered, ch: !!(ch && foe), foe: foe || npc.id, fnm: bn, c: r.c, th: T.k, now });
-    const xb = fB ? ppSettle(F0, { role: 'b', res: resB, opp: me.s, guest: Fraw.gu === 1, foe: who.uid, fnm: nm, c: r.c, th: T.k, now }) : null;
+    const xa = ppSettle(L0, { role: 'a', res: resA, opp: oppS, npc: !foe, guest: !who.registered, ch: !!(ch && foe), foe: foe || npc.id, fnm: bn, c: r.c, th: T.k, org: brg, now });
+    const xb = fB ? ppSettle(F0, { role: 'b', res: resB, opp: me.s, guest: Fraw.gu === 1, foe: who.uid, fnm: nm, c: r.c, th: T.k, org: rg, now }) : null;
     /* the records */
     const A = sideOf(who.uid, nm, rg, fk, me.s, xa, false, cdOf(xa.L));
     const Bside = sideOf(foe || npc.id, bn, brg, bfk, oppS, xb || { d: 0 }, !foe, xb ? cdOf(xb.L) : null);
