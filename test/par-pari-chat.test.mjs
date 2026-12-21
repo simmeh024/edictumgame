@@ -69,8 +69,17 @@ test('it says the same things as the other shared chats, and has a category of i
   assert.equal(t.tab, 'Par Pari'); assert.equal(t.the, 'the Par Pari chat'); assert.equal(t.eye, 'Par Pari chat');
   assert.match(t.intro, /for every region/); assert.match(t.intro, /ranked match lands here/); assert.match(t.intro, /react/); assert.match(t.intro, /Be kind/);
   assert.equal(t.subN(3), '3 regions talking today');
-  assert.match(html, /const RGC_CATS=\[[^\n]*\['ally','Alliance'\],\['pp','Par Pari'\],\['haps','Happenings'\]\];/);
-  assert.match(html, /function rgcCatOf\(k\)\{return k==='region'\?'region':k==='haps'\?'haps':k==='pp'\?'pp':/);
+  /* in the World list since 21 Dec 2026 (the owner): no category of its own, and rgcCatOf's last case takes it */
+  assert.match(html, /const RGC_CATS=\[[^\n]*\['ally','Alliance'\],\['haps','Happenings'\]\];/);
+  assert.doesNotMatch(html, /\['pp','Par Pari'\]\]/);
+  assert.match(html, /function rgcCatOf\(k\)\{return k==='region'\?'region':k==='haps'\?'haps':rgcIsAl\(k\)\?'ally':/);
+  assert.match(html, /const RGC_CH_ORDER=\['region','world','fr','es','wac','amb','mentors','pp'\];/);
+  /* its tab counts only what mentions the player or answers it, and Par Pari's own lines never count as a mention */
+  assert.match(html, /n\[C\.reg\]=cur===C\.reg\?0:C===RGPP\?rgwNamedUnread\(C\):rgwUnread\(C\);/);
+  assert.match(html, /function rgwNamedUnread\(C\)\{[^\n]*m\.a!==me&&m\.a!=='parpari'&&/);
+  /* the star on its tab only while such a line waits unread */
+  assert.match(html, /function ppChatMentioned\(\)\{try\{return rgcTab\(\)!=='pp'&&rgwNamedUnread\(RGPP\)>0;\}catch\(e\)\{return false;\}\}/);
+  assert.match(html, /if\(k==='pp'\)return `\$\{ppChatMentioned\(\)\?`<span class="rgc-amk ppc-tabk"/);
 });
 
 test('the drawer, the settings, the bell, the push link, reports and the admin portal all know the Par Pari chat', () => {
@@ -259,9 +268,18 @@ test('it takes reactions and answers like any line; staff remove it; an answer q
   assert.equal(P.rgcLine({ id: 'x', x: 'hello', sys: '' }), '<li class="plain">hello</li>', 'any other line as before');
 });
 
-test('the tab wears a star, and a quiet Par Pari chat suggests its own first lines', () => {
+test('the tab wears a star only while a mention waits unread there, and a quiet Par Pari chat suggests its own first lines', () => {
   const P = part();
-  assert.match(P.rgcTabLabel('pp', 'Par Pari'), /^<span class="rgc-amk ppc-tabk" aria-hidden="true"><svg[\s\S]*<\/span>Par Pari$/);
+  /* 21 Dec 2026 (the owner): no mark on the tab unless someone is mentioned */
+  let named = 0, tab = 'world';
+  Object.assign(P.ctx, { RGPP: { reg: 'pp' }, rgwNamedUnread: C => C === P.ctx.RGPP ? named : 0, rgcTab: () => tab });
+  assert.equal(P.rgcTabLabel('pp', 'Par Pari'), 'Par Pari');
+  named = 2;
+  assert.match(P.rgcTabLabel('pp', 'Par Pari'), /^<span class="rgc-amk ppc-tabk" title="Someone mentioned you" aria-hidden="true"><svg[\s\S]*<\/span>Par Pari$/);
+  tab = 'pp';
+  assert.equal(P.rgcTabLabel('pp', 'Par Pari'), 'Par Pari', 'not while the Par Pari chat is being read');
+  tab = 'world'; P.ctx.rgwNamedUnread = () => { throw new Error('not loaded'); };
+  assert.equal(P.rgcTabLabel('pp', 'Par Pari'), 'Par Pari');
   assert.equal(P.rgcTabLabel('world', 'World'), 'World');
   assert.deepEqual([...P.rgcStarters('pp')], ['👋 Good luck this week, everyone!', 'Who else is still in Paper?', 'Which two cards did you pick this week?']);
   assert.deepEqual([...P.rgcStarters('world')], ['base world']);

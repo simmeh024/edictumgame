@@ -16,7 +16,7 @@
 // Deploy does with firebase.forbidden.json.
 //   npm run test:forbidden-enter
 import { readFileSync } from 'node:fs';
-import { player, open, ready, found, nav, until, check, finish, setClaims, text, clearEmulators, nationDoc, localNation, restGet, sleep, dpTab, settle, OUT, FS_HOST, PROJECT } from './lib.mjs';
+import { player, open, ready, found, nav, until, check, finish, setClaims, text, clearEmulators, nationDoc, localNation, restGet, sleep, dpTab, settle, OUT, FS_HOST, PROJECT, chatTab } from './lib.mjs';
 import { OUT as WALL } from '../tools/forbidden-rules.mjs';
 import { fileURLToPath } from 'node:url';
 import { serverBuildOf } from '../functions/build-id.js';
@@ -154,7 +154,7 @@ check('the test nation can send a line in the Reach region chat', await until(as
 const reachChatId = await P.$$eval('#rgc-list .rgc-l', list => list.find(li => li.querySelector('.rgc-x')?.textContent === 'Greetings from the test region.')?.dataset.id || '');
 check('the line is stored only in the Reach database', !!reachChatId && !!(await frGet('rchat/forbidden/chat/' + reachChatId))
   && (await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/rchat/forbidden/chat/${reachChatId}`, { headers: OWNER })).status === 404);
-await P.click('#rgc-tab-world');
+await chatTab(P, 'world');
 await sleep(1700);
 await P.fill('#rgc-x', 'Greetings to the test world.');
 await P.press('#rgc-x', 'Enter');

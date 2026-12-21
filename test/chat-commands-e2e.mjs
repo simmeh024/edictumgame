@@ -5,7 +5,7 @@
 // taken up and played to the end by two nations, and a line pinned by staff above the chat (19 Dec 2026;
 // 2026-12-19-chat-duel-pin.js, game/lazy/chatduel.js; the server's rules: test/civic.test.mjs).
 //   npm run test:chat-commands
-import { player, open, ready, found, register, until, check, finish, text, restListAdmin, clearEmulators, sleep, setClaims, OUT } from './lib.mjs';
+import { player, open, ready, found, register, until, check, finish, text, restListAdmin, clearEmulators, sleep, setClaims, OUT, chatTab } from './lib.mjs';
 await clearEmulators();
 const A = await player('writer'), B = await player('reader');
 const uidA = await open(A); await found(A, 'Cardonia');
@@ -75,7 +75,7 @@ const ex = await until(async () => (await lines(reg)).find(l => l.id === extra.i
 check('only the card’s own fields are kept', !!ex && !('evil' in ex.cd) && Number(ex.cd.p.integerValue) === 50, JSON.stringify(ex));
 
 /* ── 6. the world chat ── */
-await A.click('#rgc-tab-world'); await sleep(1800);
+await chatTab(A, 'world'); await sleep(1800);
 await say(A, '/stock');
 const ws = await until(async () => (await lines('world')).find(l => l.x === '/stock' && l.cd), 15000);
 check('a card works in the world chat too', ws?.cd?.k?.stringValue === 'stock', JSON.stringify(ws) + ' ' + await text(A, '#rgc-dock'));

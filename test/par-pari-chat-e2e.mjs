@@ -34,13 +34,14 @@ const val = v => v === null ? { nullValue: null } : typeof v === 'boolean' ? { b
 const fieldsOf = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, val(v)]));
 const put = (path, o) => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: fieldsOf(o) }) }).then(r => r.status);
 
-/* ── 1. the tab: on for everyone, its own category before Happenings, in porphyry ── */
-check('a nation has the Par Pari tab of its own, before Happenings, with nothing chosen', await until(async () => JSON.stringify(await tabsNow(B)) === JSON.stringify(['region', 'world', 'pp', 'haps'])), JSON.stringify(await tabsNow(B)));
+/* ── 1. the tab: on for everyone, in the World list after the World chat (21 Dec 2026, the owner), in porphyry ── */
+check('a nation has the Par Pari chat after the World chat, before Happenings, with nothing chosen', await until(async () => JSON.stringify(await tabsNow(B)) === JSON.stringify(['region', 'world', 'pp', 'haps'])), JSON.stringify(await tabsNow(B)));
+check('in the World list, not a category of its own', JSON.stringify(await B.evaluate(() => G.CHAT().cats)) === JSON.stringify([['region', ['region']], ['world', ['world', 'pp']], ['haps', ['haps']]]), JSON.stringify(await B.evaluate(() => G.CHAT().cats)));
 check('so does a nation of another region', await until(async () => (await tabsNow(F)).includes('pp')));
 check('nothing was written for it', await B.evaluate(() => G.S.nation.dmx?.pp === undefined));
 await openChat(B);
 await chatTab(B, 'pp');
-check('the channel is its own tab, Par Pari, with its header and intro, and World stays a plain tab', await until(async () => /Par Pari/.test(await text(B, '#rgc-tab-pp')) && !!(await B.$('#rgc-tab-world')) && (await text(B, '.rgc-ht .eyebrow')) === 'Par Pari chat'
+check('chosen from the World list, the World tab says Par Pari, with its header and intro', await until(async () => /^World\s*Par Pari/.test(await text(B, '#rgc-cat-world')) && !(await B.$('#rgc-tabs > #rgc-tab-pp')) && (await text(B, '.rgc-ht .eyebrow')) === 'Par Pari chat'
   && /ranked match lands here/.test(await text(B, '.rgc-intro')) && /Be kind/.test(await text(B, '.rgc-intro'))), await text(B, '#rgc-dock'));
 check('an empty Par Pari chat says so and offers first lines of its own', await until(async () => /No matches yet/.test(await text(B, '#rgc-list')) && /Good luck this week/.test(await text(B, '#rgc-list .rgc-chips'))), await text(B, '#rgc-list'));
 const dock = await B.evaluate(() => { const d = document.getElementById('rgc-dock'); return { ch: d.dataset.ch, c: getComputedStyle(d).getPropertyValue('--rgc-c').trim().toLowerCase() }; });
@@ -129,6 +130,28 @@ check('which opens it, showing Off', await until(async () => await F.isVisible('
 await F.click('#ntf-pp-on');
 check('on again, the choice is gone and the counts are back', await until(async () => { const c = await counts(F); return await F.evaluate(() => G.S.nation.dmx?.ppn === undefined) && c.pp >= 1 && c.ppNamed >= 1 && c.shout; }, 15000), JSON.stringify(await counts(F)));
 await F.screenshot({ path: OUT + '/par-pari-notices.png' });
+
+/* ── 5c. its place in the World list counts only what mentions the reader, and wears its star only then (21 Dec 2026,
+   the owner: no mark on it unless someone is mentioned). Svoboda reads the Region chat (the drawer opens on the
+   channel last read, Par Pari, which reads what waited there); then Valoria writes to her, and a line to no one comes ── */
+const ppItem = '#rgc-cmenu #rgc-tab-pp';
+const ppMenu = async p => { if (!(await p.$('#rgc-catc-world[aria-expanded="true"]'))) await p.click('#rgc-catc-world'); await p.waitForSelector(ppItem, { timeout: 5000 });
+  const r = { star: !!(await p.$(ppItem + ' .ppc-tabk')), n: await text(p, ppItem + ' .rgc-tn') }; await p.keyboard.press('Escape'); return r; };
+await openChat(F); await F.click('#rgc-tab-region');
+await until(async () => (await chat(F)).tab === 'region' && (await chat(F)).pp === 0, 10000);
+const NOTE2 = ('ppnote2' + MID).slice(0, 20), ANY = ('ppany' + MID).slice(0, 20), ANY2 = ('ppany2' + MID).slice(0, 20), t6 = Date.now();
+check('a line to Svoboda and a line to no one in the Par Pari chat', await put('rchat/pp/chat/' + NOTE2, { a: uidB, nm: 'Valoria', x: 'Rematch tomorrow, Svoboda?', t: t6, rg: regB, exp: new Date(t6 + 86400000) }) === 200
+  && await put('rchat/pp/chat/' + ANY, { a: uidB, nm: 'Valoria', x: 'Anyone up for a match tonight?', t: t6 + 1, rg: regB, exp: new Date(t6 + 86400000) }) === 200);
+check('both lines wait, but the Par Pari chat counts only the one that mentions Svoboda', await until(async () => { const c = await chat(F); return c.pp >= 2 && c.ppNamed >= 1 && c.news.pp === c.ppNamed; }, 15000), JSON.stringify(await chat(F)));
+const named6 = (await chat(F)).ppNamed, m6 = await ppMenu(F);
+check('in the World list, Par Pari wears its star and that count', m6.star && m6.n === String(named6), JSON.stringify(m6));
+await F.click('#rgc-catc-world'); await F.waitForSelector(ppItem, { timeout: 5000 });
+await F.screenshot({ path: OUT + '/par-pari-world-list.png' });
+await F.click(ppItem);
+check('read, its star and its count are gone', await until(async () => (await chat(F)).tab === 'pp' && (await chat(F)).ppNamed === 0, 10000) && await (async () => { await F.click('#rgc-tab-region'); const m = await ppMenu(F); return !m.star && !m.n; })());
+check('a new line that mentions no one', await put('rchat/pp/chat/' + ANY2, { a: uidB, nm: 'Valoria', x: 'Who else is still in Paper?', t: Date.now(), rg: regB, exp: new Date(Date.now() + 86400000) }) === 200);
+check('brings no star and no count', await until(async () => (await chat(F)).pp >= 1, 15000) && await (async () => { const m = await ppMenu(F); return !m.star && !m.n && (await chat(F)).news.pp === 0; })(), JSON.stringify(await chat(F)));
+await closeChat(F);
 
 /* ── 6. staff read it in the admin portal ── */
 await A.click('.side-who .adm-pill'); await A.click('.adm-nav [data-v="admin-chat"]');

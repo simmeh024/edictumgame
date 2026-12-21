@@ -5,7 +5,7 @@
 // ambassadors); and civic honours (the panel on the Achievements page, the civic table, the line on a nation's page and
 // the wreath beside a name in the chat).
 //   npm run test:neighbours
-import { player, open, found, register, until, check, finish, text, restListAdmin, clearEmulators, sleep, nav, nationDoc, FS_HOST, PROJECT, OUT } from './lib.mjs';
+import { player, open, found, register, until, check, finish, text, restListAdmin, clearEmulators, sleep, nav, nationDoc, FS_HOST, PROJECT, OUT, chatTab } from './lib.mjs';
 await clearEmulators();
 const sysLi = `#rgc-list .rgc-l.rgc-sys:not(.gm-chat):not(.xm-chat)`;
 const V = await player('veteran'), H = await player('helper'), N = await player('newcomer');
@@ -107,7 +107,7 @@ check('a copy in the World chat, under the asker’s name, marked as a question 
 check('a pointer for the ambassadors', (await lines('amb')).some(l => l.a === uidN && l.tm && /has had no answer for 15 minutes/.test(l.x)));
 check('the asker is told', await until(async () => /gone to the World chat as well/.test(await told(N)), 45000), await told(N));
 check('its line in the region says so', await until(async () => /in the World chat too/.test(await text(N, `#rgc-list .rgc-l.rgc-nq[data-id="${q2?.id}"]`)), 15000));
-await V.click('#rgc-tab-world').catch(() => {});
+await chatTab(V, 'world').catch(() => {});
 check('in the World chat it stands out as a newcomer’s question from the region', await until(async () => /A newcomer’s question, from/.test(await text(V, `#rgc-list .rgc-l.rgc-nq[data-id="${up?.uw}"]`)), 20000), await text(V, '#rgc-list'));
 await V.click('#rgc-tab-region').catch(() => {});
 
