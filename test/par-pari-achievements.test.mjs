@@ -148,6 +148,8 @@ test('the game: a Par Pari category before Odd and secret, every group, wins, lo
   for (const k of ['win', 'loss', 'draw', 'hold', 'run', 'reg']) assert.ok(pp.some(a => a.id.startsWith('pp-' + k)), k);
   /* the very hard ones */
   assert.deepEqual(pp.filter(a => a.t === 'o').map(a => a.id).sort(), ['odd-ppvictor', 'pp-master12', 'pp-run50']);
+  /* the game's rule (test/rank-borders-e2e.mjs): every Obsidian is secret until earned, with its hint */
+  assert.ok(pp.filter(a => a.t === 'o').every(a => typeof a.sec === 'string' && a.sec.length > 0));
   for (const id of ['pp-draw1', 'pp-draw3', 'pp-giant', 'pp-back', 'pp-day', 'pp-reg20', 'pp-win1000', 'pp-run30']) assert.ok(['g', 'p', 'x', 'o'].includes(G.ACH_BY_ID[id].t), id);
   /* names: one each, and none the game already has */
   const names = pp.map(a => a.n);

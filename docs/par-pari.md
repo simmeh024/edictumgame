@@ -476,11 +476,14 @@ and defences alike, unless it says otherwise.
 | Lost | **Pollice Verso** (Bronze, 1), **Dust Yourself Off** (Bronze, 10), **Sand in the Teeth** (Silver, 50), **Gracious in Defeat** (Silver, 100), **Morituri Te Salutant** (Gold, 250) |
 | Drawn | **Par Pari Refertur** (Gold, 1), **Twice Alike** (Platinum, 2), **Mirror Image** (Prismatic, 3) |
 | Defences held | **Hold the Gate** (Bronze, 1), **The Wall Holds** (Silver, 25), **Unbreached** (Gold, 100), **Keeper of the Gate** (Platinum, 250) |
-| Runs (attacks won in a row, `bs`) | **Three in a Row** (Bronze, 3), **On a Roll** (Silver, 5), **Ten Without a Fall** (Gold, 10), **Twenty Unbeaten** (Platinum, 20), **The Crowd on Its Feet** (Prismatic, 30), **Invictus** (Obsidian, 50) |
+| Runs (attacks won in a row, `bs`) | **Three in a Row** (Bronze, 3), **On a Roll** (Silver, 5), **Ten Without a Fall** (Gold, 10), **Twenty Unbeaten** (Platinum, 20), **The Crowd on Its Feet** (Prismatic, 30), **Invictus** (Obsidian, secret, 50) |
 | Feats | **Sudden Death** (Bronze: a win in sudden death), **Five for Five** (Gold: 5–0), **The Underdog** (Gold: beat a nation `PP.UPSET`, 150, Seals above), **Giant Killer** (Platinum: `PP.GIANT`, 250, above), **From Behind** (Platinum: lose both your own picks and still win), **Dawn to Dusk** (Prismatic: all 25 of a day's matches won) |
 | The world | **Far and Wide** (Silver, 5 regions), **Across the Seas** (Gold, 12), **Orbis Terrarum** (Prismatic, 20): regions a nation has beaten a nation of, a computer nation's too |
-| The themes | **Master of the Twelve** (Obsidian: the gold laurel, 50 wins, in all twelve), **Polymath of the Arena** (Gold, a win in all twelve; › Themes) |
+| The themes | **Master of the Twelve** (Obsidian, secret: the gold laurel, 50 wins, in all twelve), **Polymath of the Arena** (Gold, a win in all twelve; › Themes) |
 | Season I | **Victor of the First Games** (Obsidian, secret; › The Season I crates) |
+
+Like every Obsidian in the game, Invictus and Master of the Twelve stay secret until earned: the register and the
+record show a hint, not the name.
 
 **Draws are rare.** A match is drawn only when twenty cards have turned and every one was level, so two nations need
 the same numbers on nearly the whole deck: the replay (`docs/par-pari-balance.md`) shows 0% drawn in every theme, over its 742,590 matches.

@@ -72,7 +72,7 @@ const ppoPlayed=n=>ppo(n,'w')+ppo(n,'l')+ppo(n,'d');
  ['pp-run20','p','Twenty Unbeaten',20,'Win twenty Par Pari attacks in a row.'],
  ['pp-run30','x','The Crowd on Its Feet',30,'Win thirty Par Pari attacks in a row.'],
  ['pp-run50','o','Invictus',50,'Win fifty Par Pari attacks in a row. Unconquered.']]
-  .forEach(([id,t,nm,g,d])=>achDef('pp',id,t,nm,d,g,x=>ppo(x.n,'r')));
+  .forEach(([id,t,nm,g,d])=>achDef('pp',id,t,nm,d,g,x=>ppo(x.n,'r'),t==='o'?{sec:'The arena gives one title rarely: to the nation that comes back from every attack with the laurel, again and again and again.'}:{}));
 /* the feats, seen by the server in the match itself */
 [['pp-sudden','b','Sudden Death','sd','Win a Par Pari match in sudden death.'],
  ['pp-sweep','g','Five for Five','sweep','Win a Par Pari match 5–0: every card to you.'],
@@ -87,7 +87,8 @@ const ppoPlayed=n=>ppo(n,'w')+ppo(n,'l')+ppo(n,'d');
  ['pp-reg20','x','Orbis Terrarum',20,'Beat nations from 20 regions in Par Pari: the whole world, near enough.']]
   .forEach(([id,t,nm,g,d])=>achDef('pp',id,t,nm,d,g,x=>ppo(x.n,'b')));
 /* the twelve themes, each mastered: fifty wins and its gold laurel in every one */
-achDef('pp','pp-master12','o','Master of the Twelve',`Win ${PPO_N.GOLD} Par Pari matches in every one of the twelve themes: all twelve gold laurels.`,PPO_N.THEMES,x=>ppo(x.n,'m'));
+achDef('pp','pp-master12','o','Master of the Twelve',`Win ${PPO_N.GOLD} Par Pari matches in every one of the twelve themes: all twelve gold laurels.`,PPO_N.THEMES,x=>ppo(x.n,'m'),
+  {sec:'Every theme in the arena has its master. One nation, one day, may be master of them all.'});
 /* the two made before, in the category with the rest (their ids, and so every record of them, stay) */
 for(const id of ['odd-pppolymath','odd-ppvictor'])if(ACH_BY_ID[id])ACH_BY_ID[id].c='pp';
 
