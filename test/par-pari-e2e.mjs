@@ -9,7 +9,7 @@
 // once reached, the Tessera and the Victor's opened and kept by the save. Par Pari's clock is moved by ppTest/clock
 // (emulators only; functions/parpari.js, ppClockNow).
 //   npm run test:parpari-e2e        PP_SHOTS=<folder> keeps a picture of the themes, the hand and the match
-import { player, open, ready, found, register, until, check, finish, text, nav, clearEmulators, sleep, FS_HOST, PROJECT } from './lib.mjs';
+import { player, open, ready, found, register, until, check, finish, text, nav, clearEmulators, sleep, setClaims, FS_HOST, PROJECT } from './lib.mjs';
 import { PP, ppSeason, PP_THEME, ppThemeCards, ppThemeCard, ppThemeIn } from '../functions/parpari-core.js';
 import { inflateRawSync } from 'node:zlib';
 import { createRequire } from 'node:module';
@@ -208,6 +208,10 @@ check('the Regional Cup explains itself, and its theme this week', await until(a
 await A.click('.prb-tab[data-v="hall"]');
 check('the Hall waits for the preseason’s end', K ? true : await until(async () => /The Hall’s first names go in when the preseason ends/.test(await text(A, '.prb-panel')), 10000), await text(A, '.prb-panel'));
 await shot(A, 'boards');
+await A.click('.prb-tab[data-v="records"]');
+check('the records: the longest runs, the best days and the biggest upsets, kept for good', await until(async () => (await A.$$('.prb-panel .prr-sec')).length === 3
+  && !/Reading the board/.test(await text(A, '.prb-panel')) && /Longest run of wins/.test(await text(A, '.prb-panel')) && /Biggest upset/.test(await text(A, '.prb-panel')), 10000), await text(A, '.prb-panel'));
+await shot(A, 'boards-records');
 await A.click('[data-prp="rec"]');
 check('the record page: the matches counted, every card played', await until(async () => /<dt>Played<\/dt><dd>[12]<\/dd>/.test(await A.$eval('.prb-rec', e => e.innerHTML)) && (await A.$$('.prb-tbl tbody tr')).length >= 3, 10000), await text(A, '.prb-rec'));
 check('and its themes: the Polymath’s count, the laurels to come', /of 12 themes won/.test(await text(A, '.prb-rec .prt-poly')) && !!(await A.$('.prb-rec .prt-lau-l')), await text(A, '.prb-rec'));
@@ -336,5 +340,17 @@ await A.click('[data-prp="crate-studio"]');
 check('the Card Studio keeps the Colosseum for the Victor', await until(async () => !!(await A.$('.prp-opt[data-k="b"][data-v="arena"]')) && !(await A.$('.prp-opt.lock[data-k="b"][data-v="arena"]')), 10000));
 check('the save keeps the Victor’s crate too, its pieces and the first crate’s', await until(async () => { const n = await saved(uids[0]); return n.ppc === 33 && ['pn-colosseum', 't-victor', 't-spectator'].every(id => (n.cz?.u || []).includes(id)); }, 30000),
   JSON.stringify((({ ppc, cz }) => ({ ppc, u: (cz?.u || []).length }))(await saved(uids[0]))));
+/* the staff portal's Par Pari page (docs/par-pari.md › Par Pari in the staff portal): an admin opens Numbers › Par Pari;
+   the matches played so far are counted, today's among them */
+await setClaims(uids[0], { admin: true });
+await A.reload(); await ready(A);
+await A.evaluate(() => { location.hash = '#admin-parpari'; });
+check('the staff portal’s Par Pari page: today, the pace, the days, the groups, the themes', await until(async () => !!(await A.$('.adm-nav [data-v="admin-parpari"][aria-current="page"]'))
+  && /The pace of the Seals/.test(await text(A, '.adm')) && (await A.$$('.pphe-days tbody tr')).length >= 1 && (await A.$$('.pphe-groups tbody tr')).length === 7, 30000), await text(A, '.adm'));
+/* the clock stands in Season I by now, weeks after the matches: the counting has begun with them, and the matches
+   read once (bf) include them */
+check('and it counts the matches played', await until(async () => await A.evaluate(() => { const D = window.EDICTUM_PROBE.ppHealth.PPHA.d; return !!D && D.from > 0 && D.bf && D.bf.n >= 1 && D.days.length === 14; }), 10000),
+  JSON.stringify(await A.evaluate(() => { const D = window.EDICTUM_PROBE.ppHealth.PPHA.d; return D && { from: D.from, bf: D.bf, days: D.days.length }; })));
+await shot(A, 'admin-parpari');
 await sleep(200);
 await finish();

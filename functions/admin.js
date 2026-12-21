@@ -23,7 +23,7 @@ import { jvDrop } from './ventures.js';
 import { rdForget } from './riddles.js';
 import { fcForget } from './flagcomp-forget.js';
 import { ctForget } from './certamen.js';
-import { ppForget } from './parpari.js';
+import { ppForget, ppHealth } from './parpari.js';
 import { flagUpAdmin, FU_ADMIN_OPS, fuStrike } from './flagup.js';
 import { shopSummary, founderGiftSummary, grantSummary, funnelSummary, perkSummary, parseEcb, ECB_URL } from './shop-stats.js';
 import { gatherMore, moreSummary, buyerTiming } from './stats-more.js';
@@ -1086,6 +1086,7 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
   if (d.op === 'balance') return balance(db, d);
   if (d.op === 'stats') return stats(db, d);
   if (d.op === 'shopStats') return shopStats(db);
+  if (d.op === 'ppHealth') return ppHealth(db);
   if (d.op === 'statsExport') return statsExport(db);
   if (d.op === 'statsNation') return statsNation(db, d);
   // the player survey (functions/survey.js): its switch, its results, the note for those who answered

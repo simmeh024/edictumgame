@@ -1,8 +1,8 @@
 import { HttpsError } from 'firebase-functions/v2/https';
-import { Timestamp, FieldValue, FieldPath } from 'firebase-admin/firestore';
+import { Timestamp, FieldValue, FieldPath, AggregateField } from 'firebase-admin/firestore';
 import { eligibility, refuse, nationJSON, regionClosed } from './eligibility.js';
 import { PP, PP_PLACE, PP_GROUPS, ppWeek, ppWeekStart, ppSeason, ppSeasonStart, ppSeasonEnd, ppRoll, ppCd, ppCdClean, ppCdCheck, PP_GROUP_NAME, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, ppRecord, ppToday, ppTickets, ppSettle, ppCanMeet, ppMeetWhy, PP_MEET_WHY, ppRankPlaces, ppChallenge, ppLineId, ppStudioLv, PP_VICTOR, PP_TOP, ppDay, ppCupTable, ppShuffle, ppDrawTurn, ppSwapsLeft,
-  PP_THEME, PP_THEMES, ppCard, ppVal, ppStats, ppOffer, ppDayTheme, ppCupTheme, ppThemeCards, ppThemeTk, ppThemeIn } from './parpari-core.js';
+  PP_THEME, PP_THEMES, ppCard, ppVal, ppStats, ppOffer, ppDayTheme, ppCupTheme, ppThemeCards, ppThemeTk, ppThemeIn, ppDayStat, ppStatAdd, PP_GROUP_SEALS } from './parpari-core.js';
 import { RC_KEEP, rcFlagOf, rcFlagKey, rcFlagPut, rcFlagSeen } from './regionchat.js';
 import { inFr } from './db.js';
 import DATA from './civic-data.json' with { type: 'json' };
@@ -32,6 +32,9 @@ import DATA from './civic-data.json' with { type: 'json' };
      ppCup/{w}-{n}    server only: the Regional Cup's counts for week w, in eight shards (a match against a nation of
                       another region adds to both regions' p, and to the winner's w; PP.CUP_X times in the week's
                       Cup theme)
+     ppStat/{day}-{n} server only: the day's counters for the staff portal's Par Pari page (ppDayStat), in eight shards
+                      written after each match (n 0-7), and {day}-bf, the matches played before the counters began,
+                      counted once (ppHealth); ppStat/meta {from: when the counting began, bf: that count done}
    Every match is played in a theme (docs/par-pari.md › Themes): the attacker chooses one of the three ppOffer gives
    (the same three the page shows) and lays two of its cards. A nation is in the matching once it has played; a defence
    plays the two cards it chose for the theme, or its two strongest (ppAuto). Nobody in the group, or nobody who may be
@@ -72,6 +75,8 @@ function mineOf(L, now) {
     pl: PP_GROUPS.indexOf(PP_PLACE[G.k]), ...(R.ls ? { ls: R.ls } : {}), top: R.top, c1: R.c1, lv: ppStudioLv(R), cd: ppCd(R.cd, ppStudioLv(R)),
     /* the first win of the day taken (fw: 1) or still to win; the record page's figures; the defences since last seen */
     fw: R.fw === ppDay(now) ? 1 : 0, bs: R.bs, xa: R.xa, xd: R.xd, cs: R.cs, nb: R.nb, ...(R.ay ? { ay: R.ay } : {}),
+    /* the records (docs/par-pari.md › Records): the day its longest run was reached, its best day, its biggest upset */
+    bsd: R.bsd, bd: R.bd, bdd: R.bdd, bu: R.bu, ...(R.bux ? { bux: { n: R.bux.n, t: R.bux.t } } : {}),
     /* the themes: each one's results (tr), this week's (tq) and the last attack's (lt) */
     tr: R.tr, tq: R.tq, lt: R.lt || '' };
 }
@@ -364,8 +369,7 @@ async function ppPlay(db, who, d) {
     if (why) throw new HttpsError('failed-precondition', PP_MEET_WHY[why][1], { code: 'pp_foe', why });
     const out = await match(db, who, { now, w, p, th, foe, ch: true });
     if (!out) throw new HttpsError('failed-precondition', 'That nation cannot be challenged just now. Choose another one on the ladder.', { code: 'pp_foe', why: 'now' });
-    await cupAdd(db, out.match);
-    return out;
+    return done(db, out, {});
   }
   /* the nation of the draw turned over (ppFind); when it can no longer be met (it has defended enough today, say),
      another nation of the draw, a player's first, then the matching as ever */
@@ -376,15 +380,43 @@ async function ppPlay(db, who, d) {
       const t = dr.p[j], N = t.npc ? npcOf(t.u) : null;
       if (t.npc && !N) continue;
       const out = await match(db, who, t.npc ? { now, w, p, th, npc: N } : { now, w, p, th, foe: t.u });
-      if (out) { await cupAdd(db, out.match); return out; }
+      if (out) return done(db, out, { sw: dr.i.length > 1, si: j !== cur });
     }
   }
+  const x = dr ? { sw: dr.i.length > 1, si: true } : {};
   for (const t of (await candidates(db, me, now)).slice(0, TRIES)) {
     const out = await match(db, who, { now, w, p, th, foe: t.u });
-    if (out) { await cupAdd(db, out.match); return out; }
+    if (out) return done(db, out, x);
   }
   const list = ppNpcs(), npc = list[Math.floor(Math.random() * list.length)];
-  return match(db, who, { now, w, p, th, npc });
+  return done(db, await match(db, who, { now, w, p, th, npc }), x);
+}
+/* a match played: the Regional Cup and the day's counters (both after its transaction), and its answer to the page
+   without the counters' own flags (sx) */
+async function done(db, out, x) {
+  if (!out) return out;
+  const { sx, ...res } = out;
+  await Promise.all([cupAdd(db, out.match), statAdd(db, out.match, { ...(sx || {}), sw: !!x.sw, si: !!x.si })]);
+  return res;
+}
+/* ── the staff portal's Par Pari page (docs/par-pari.md › Par Pari in the staff portal): every match adds to its UTC
+   day's counters (ppDayStat), in one of eight shards so no one record is written by every match in the world. The
+   first match counted notes when the counting began (ppStat/meta from); the matches before it are counted once, the
+   first time an admin opens the page (ppHealth). A match counted here carries sc: 1. ── */
+export const PP_STAT_SHARDS = 8;
+let statBegun = false;
+const incOf = o => {
+  const out = {};
+  for (const [k, v] of Object.entries(o)) {
+    if (v && typeof v === 'object') { const sub = incOf(v); if (Object.keys(sub).length) out[k] = sub; } else if (+v) out[k] = FieldValue.increment(+v);
+  }
+  return out;
+};
+async function statAdd(db, m, x) {
+  if (!m || !Number.isFinite(+m.t)) return;
+  const day = ppDay(m.t);
+  await db.doc(`ppStat/${day}-${Math.floor(Math.random() * PP_STAT_SHARDS)}`).set({ d: day, c: incOf(ppDayStat(m, x)) }, { merge: true }).catch(() => {});
+  if (!statBegun) { statBegun = true; await db.doc('ppStat/meta').create({ from: +m.t }).catch(() => {}); }
 }
 /* the Regional Cup (docs/par-pari.md › The Regional Cup): a match between two nations of different regions counts for
    both, and the winner's region takes the point; added after the match, outside its transaction, to one of eight
@@ -443,7 +475,7 @@ async function match(db, who, { now, w, p, th = '', foe = '', npc = null, ch = f
     /* the records */
     const A = sideOf(who.uid, nm, rg, fk, me.s, xa, false, cdOf(xa.L));
     const Bside = sideOf(foe || npc.id, bn, brg, bfk, oppS, xb || { d: 0 }, !foe, xb ? cdOf(xb.L) : null);
-    const ref = db.collection('ppMatch').doc(), m = { w, t: now, th: T.k, pl: foe ? [who.uid, foe] : [who.uid], A, B: Bside, c: r.c, sa: r.sa, sb: r.sb, win: r.win, ...(foe ? {} : { npc: 1 }), ...(CH ? { ch: 1, ...(CH.b ? { cb: CH.b } : {}), ...(CH.x < 1 ? { cx: CH.x } : {}) } : {}) };
+    const ref = db.collection('ppMatch').doc(), m = { w, t: now, th: T.k, pl: foe ? [who.uid, foe] : [who.uid], A, B: Bside, c: r.c, sa: r.sa, sb: r.sb, win: r.win, ...(foe ? {} : { npc: 1 }), ...(CH ? { ch: 1, ...(CH.b ? { cb: CH.b } : {}), ...(CH.x < 1 ? { cx: CH.x } : {}) } : {}), sc: 1 };
     tx.set(meRef, { ...xa.L, nm, rg, g: ppGroup(xa.L.s).g, al, ...(who.registered ? { gu: 0 } : { gu: 1 }), ...(fk ? { fk } : {}), k: Math.random(), ss: k, sn: +Lraw.sn || 0,
       ...snapOf(el.n.s || {}, day), tk: ppThemeTk(xa.L.tq, ppWeek(now)) });
     if (xb) tx.set(fRef, { ...xb.L, g: ppGroup(xb.L.s).g, ...snapOf(bs, day), tk: ppThemeTk(xb.L.tq, ppWeek(now)) }, { merge: true });
@@ -455,7 +487,9 @@ async function match(db, who, { now, w, p, th = '', foe = '', npc = null, ch = f
       exp: Timestamp.fromMillis(now + RC_KEEP), st: 'admin', tm: true, sys: 'pp', m: ref.id, w, th: T.k, ...ln, ...(m.ch ? { ch: 1 } : {}), c: r.c.map(x => ({ c: x.c, w: x.w })), sc: [r.sa, r.sb], win: r.win });
     for (const o of ppShouts({ A, B: Bside, sa: r.sa, sb: r.sb, win: r.win, foe: !!foe })) tx.set(db.doc(`rchat/${o.rg}/chat/` + shoutId(o.k + o.side, ref.id)), shoutLine(o, now, ref.id));
     /* and the three themes of the next attack, which the page shows once the match is played */
-    return { match: { id: ref.id, ...m }, me: mineOf(xa.L, now), offer: ppOffer({ uid: who.uid, day, n: ppToday(xa.L, now).dn, last: T.k, rg }) };
+    const x0 = ppToday(L0, now), att = R => R.xa[0] + R.xa[1] + R.xa[2];
+    return { match: { id: ref.id, ...m }, me: mineOf(xa.L, now), offer: ppOffer({ uid: who.uid, day, n: ppToday(xa.L, now).dn, last: T.k, rg }),
+      sx: { p1: x0.dn === 0, nw: att(x0) === 0, cap: ppToday(xa.L, now).dn === PP.TICKETS } };
   });
   if (out) rcFlagSeen(flagsPut);
   return out;
@@ -525,6 +559,7 @@ export async function ppBoardTick(db, { now: now0 = 0, regions = null } = {}) {
       return col.where(f, '>', w * 1000).orderBy(f, 'desc').limit(PP.BOARD_T).get()
         .then(qs => qs.docs.map(x => { const q = (x.get('tq') || {})[t.k] || []; return { ...rowOf(x.data(), x.id), tw: [1, 2, 3].map(i => Math.max(0, Math.floor(+q[i] || 0))) }; }), () => []); }));
     b.set(db.doc('ppBoard/themes'), { w, t: now, cup: ppCupTheme(w), th: Object.fromEntries(PP_THEMES.map((t, i) => [t.k, per2[i]])) });
+    b.set(db.doc('ppBoard/records'), { t: now, ...await ppRecords(col) });
     Object.assign(meta, { rt: now, rk: k, rw: w, rd: day });
     out.regions = regs.length;
   }
@@ -572,11 +607,24 @@ export async function ppBoardTick(db, { now: now0 = 0, regions = null } = {}) {
   await b.commit();
   return out;
 }
+/* the records (docs/par-pari.md › Records): of every nation on the ladder, for good, the longest runs of wins (bs), the
+   most attacks won in a UTC day (bd) and the biggest upsets (bu), PP.REC of each from PP.REC_MIN; r is the record, dy
+   the UTC day it was set, fo the nation beaten in an upset */
+export async function ppRecords(col) {
+  const top = async (f, min, more) => (await col.orderBy(f, 'desc').limit(PP.REC * 2).get().catch(() => ({ docs: [] }))).docs
+    .map(x => { const t = x.data(); return { ...rowOf(t, x.id), r: Math.max(0, Math.floor(+t[f] || 0)), ...more(t) }; }).filter(r => r.r >= min).slice(0, PP.REC);
+  const day = v => Number.isFinite(+v) && +v > 0 ? { dy: Math.floor(+v) } : {};
+  const [run, best, upset] = await Promise.all([
+    top('bs', PP.REC_MIN.run, t => day(t.bsd)),
+    top('bd', PP.REC_MIN.day, t => day(t.bdd)),
+    top('bu', PP.REC_MIN.upset, t => { const x = t.bux && typeof t.bux === 'object' ? t.bux : {}; return { fo: line(x.n, 80) || 'A nation', ...day(+x.t > 0 ? ppDay(+x.t) : 0) }; })]);
+  return { run, day: best, upset };
+}
 function roman(k) { let n = Math.max(0, Math.floor(k) || 0), o = ''; for (const [v, r] of [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]) while (n >= v) { o += r; n -= v; } return o; }
 
 /* a closed account, or a nation an admin removes: its place on the ladder and its defence hand go, and its name leaves
    the matches it played and their lines in the Par Pari chat, the Hall of Champions and the other nations' records of
-   the nations they met; the shout-outs that name it (its promotions, the upsets it was in, its champion's lines) are
+   the nations they met, and the upsets other nations keep of it (bux); the shout-outs that name it (its promotions, the upsets it was in, its champion's lines) are
    removed from the chats (the boards forget it at their next run) */
 export async function ppForget(db, uid) {
   await db.doc('ppLadder/' + uid).delete().catch(() => {});
@@ -592,6 +640,8 @@ export async function ppForget(db, uid) {
       await Promise.all(gone.map(x => db.doc(x).delete().catch(() => {})));
     }
   }
+  const beat = await db.collection('ppLadder').where('bux.u', '==', uid).limit(500).get().catch(() => ({ docs: [] }));
+  for (const x of beat.docs) await x.ref.update({ 'bux.u': '', 'bux.n': 'A former nation' }).catch(() => {});
   const met = await db.collection('ppLadder').where(new FieldPath('nb', uid, 't'), '>', 0).limit(500).get().catch(() => ({ docs: [] }));
   for (const x of met.docs) await x.ref.update(new FieldPath('nb', uid), FieldValue.delete()).catch(() => {});
   const ms = await db.collection('ppMatch').where('pl', 'array-contains', uid).limit(500).get().catch(() => ({ docs: [] }));
@@ -604,6 +654,81 @@ export async function ppForget(db, uid) {
     const gone = [...(own ? ['rchat/' + own + '/chat/' + shoutId('up' + side.toLowerCase(), s.id)] : []), ...rgs.flatMap(rg => ['w', 'l'].map(x => `rchat/${rg}/chat/` + shoutId('upset' + x, s.id)))];
     await Promise.all(gone.map(x => db.doc(x).delete().catch(() => {})));
   }
+}
+
+/* ── the staff portal's Par Pari page (admin op ppHealth; docs/par-pari.md › Par Pari in the staff portal): the last
+   PP_HEALTH_DAYS UTC days' counters, the season's nations in each group with their average Seals, and how many nations
+   have a ladder record. The first time it is asked (ppStat/meta has no bf), the matches played before the counters
+   began are counted once, from ppMatch (ppBackfill). now: a test's own clock (the admin op passes none). ── */
+export const PP_HEALTH_DAYS = 14;
+export async function ppHealth(db, { now: now0 = 0 } = {}) {
+  const now = now0 || await ppClockNow(db), day = ppDay(now), k = ppSeason(now), metaRef = db.doc('ppStat/meta');
+  let M = (await metaRef.get()).data();
+  /* nothing counted yet: the counting begins now (a match after this carries sc and is counted as it is played) */
+  if (!M) { await metaRef.create({ from: now }).catch(() => {}); M = (await metaRef.get()).data() || { from: now }; }
+  const bf = M.bf || await ppBackfill(db, M, now);
+  const qs = await db.collection('ppStat').where('d', '>', day - PP_HEALTH_DAYS).get();
+  const per = {};
+  for (const s of qs.docs) { const d = Math.floor(+s.get('d')); if (Number.isFinite(d)) per[d] = ppStatAdd(per[d] || {}, s.get('c') || {}); }
+  const days = [];
+  for (let d = day; d > day - PP_HEALTH_DAYS && d >= ppDay(PP.START); d--) days.push({ d, c: per[d] || {} });
+  const col = db.collection('ppLadder'), season = col.where('ss', '==', k), cnt = q => q.count().get().then(a => a.data().count, () => null);
+  const groups = await Promise.all(PP_GROUPS.map((_, g) => season.where('g', '==', g).aggregate({ n: AggregateField.count(), s: AggregateField.average('s') }).get()
+    .then(a => ({ g, n: a.data().n, s: Math.round(+a.data().s || 0) }), () => ({ g, n: null, s: null }))));
+  const [all, inSeason] = await Promise.all([cnt(col), cnt(season)]);
+  return { now, day, k, from: +M.from || 0, bf, days, groups, nations: { all, season: inSeason }, tickets: PP.TICKETS, attacks: PP.ATTACKS,
+    /* what the page names: the groups, the themes, the Seals a group and where the top group begins */
+    names: { g: PP_GROUPS.map(x => PP_GROUP_NAME[x]), th: Object.fromEntries(PP_THEMES.map(t => [t.k, t.n])) }, gs: PP_GROUP_SEALS, top: PP_TOP * PP_GROUP_SEALS };
+}
+/* The matches played before the counters began (they carry no sc), counted once into ppStat/{day}-bf; and every
+   nation's best day and biggest upset from all the matches so far, which ppSettle keeps only from now on (bd, bdd,
+   bu, bux; today's dw too). Read in time order, PP_BF_PAGE at a time, at most PP_BF_MAX; the first hour after the
+   counting began is read as well, for a match an older build still played during the deploy. */
+export const PP_BF_MAX = 60000, PP_BF_PAGE = 1000;
+async function ppBackfill(db, M, now) {
+  const end = (+M.from || now) + 3600000, per = {}, seen = new Set(), dayN = {}, wins = {}, ups = {}, today = ppDay(now);
+  let n = 0, cur = null, more = false;
+  for (;;) {
+    let q = db.collection('ppMatch').where('t', '<', end).orderBy('t').limit(PP_BF_PAGE);
+    if (cur) q = q.startAfter(cur);
+    const qs = await q.get();
+    for (const s of qs.docs) {
+      const m = s.data(), A = m.A || {}, B = m.B || {}, day = ppDay(+m.t || 0), npc = !!(m.npc || B.npc);
+      n++;
+      if (A.u && m.win === 'a') { const kd = A.u + '|' + day; wins[kd] = (wins[kd] || 0) + 1; }
+      if (!npc && m.win && A.u && B.u) {
+        const [W, L] = m.win === 'a' ? [A, B] : [B, A], gap = Math.round((+L.s || 0) - (+W.s || 0));
+        if (gap > 0 && !(ups[W.u] && ups[W.u].v >= gap)) ups[W.u] = { v: gap, u: L.u, n: line(L.nm, 80), t: +m.t || 0 };
+      }
+      if (m.sc) { if (A.u) seen.add(A.u); continue; }
+      const kd = (A.u || '-') + '|' + day, c = dayN[kd] = (dayN[kd] || 0) + 1;
+      per[day] = ppStatAdd(per[day] || {}, ppDayStat(m, { p1: !!A.u && c === 1, nw: !!A.u && !seen.has(A.u), cap: !!A.u && c === PP.TICKETS }));
+      if (A.u) seen.add(A.u);
+    }
+    if (qs.size < PP_BF_PAGE) break;
+    cur = qs.docs[qs.size - 1];
+    if (n >= PP_BF_MAX) { more = true; break; }
+  }
+  const b = db.batch();
+  for (const [d, c] of Object.entries(per)) b.set(db.doc(`ppStat/${d}-bf`), { d: +d, c, bf: 1 });
+  await b.commit();
+  /* the nations' bests: written only where they beat what the record holds */
+  const best = {};
+  for (const [kd, v] of Object.entries(wins)) { const [u, d] = kd.split('|'), o = best[u] || (best[u] = {}); if (!o.d || v > o.d.v) o.d = { v, d: +d }; if (+d === today) o.dw = v; }
+  for (const [u, x] of Object.entries(ups)) (best[u] || (best[u] = {})).u = x;
+  const us = Object.keys(best);
+  for (let i = 0; i < us.length; i += 20) await Promise.all(us.slice(i, i + 20).map(u => db.runTransaction(async tx => {
+    const ref = db.doc('ppLadder/' + u), L = await tx.get(ref);
+    if (!L.exists) return;
+    const R = ppRecord(L.data()), o = best[u], patch = {};
+    if (o.d && o.d.v > R.bd) Object.assign(patch, { bd: o.d.v, bdd: o.d.d });
+    if (o.dw && R.dd === today && o.dw > R.dw) patch.dw = o.dw;
+    if (o.u && o.u.v > R.bu) Object.assign(patch, { bu: o.u.v, bux: { u: o.u.u, n: o.u.n, t: o.u.t } });
+    if (Object.keys(patch).length) tx.update(ref, patch);
+  }).catch(() => {})));
+  const bf = { n, t: now, ...(more ? { more: 1 } : {}) };
+  await db.doc('ppStat/meta').set({ bf }, { merge: true });
+  return bf;
 }
 
 const OPS = { ppState, ppDefend, ppPlay, ppSeen, ppDesign, ppRank, ppFind, ppSwap };

@@ -792,3 +792,28 @@ test('the draw: Find a match fans five nations face down and turns one over, its
   assert.match(Q.m.view(), /aria-label="Your opponent: Bland"/);
   assert.doesNotMatch(Q.m.view(), /class="prd-card[^"]* prd-in/, 'and not dealt again');
 });
+
+test('the records: the longest runs, the most wins in a day and the biggest upsets, kept for good; my own best under a board I am not on; my record page shows them too', async () => {
+  const row = (u, nm, r, o = {}) => ({ u, nm, rg: 'meridian', s: 500, g: 1, w: 9, l: 2, d: 0, r, ...o });
+  const dy = Math.floor((PP.START + 2 * PP.DAY) / PP.DAY);
+  const docs = { 'ppBoard/records': { t: PP.START, run: [row('x1', 'Streaker', 14, { dy }), row('u1', 'Aland', 9)], day: [row('x2', 'Busy', 21, { dy })], upset: [row('x3', 'Giantslayer', 640, { fo: 'Goliath', dy })] } };
+  const P = page({ answers: { ppState: state({ me: { s: 140, g: 0, gn: 'Paper II', w: 6, l: 3, d: 1, st: 2, sh: 0, hi: 160, tickets: 7, toNext: 60, pl: 0, xa: [6, 3, 1], xd: [0, 0, 0], bs: 9, bd: 6, bdd: dy, bu: 180, bux: { n: 'Brimvik', t: PP.START } } }) },
+    doc: p => docs[p] ? { exists: true, data: () => docs[p] } : { exists: false } });
+  P.m.view(); await tick();
+  P.click('boards'); P.click('bv', { v: 'records' }); P.m.view(); await tick();
+  const h = P.m.view();
+  assert.ok(P.reads.includes('ppBoard/records'));
+  assert.match(h, /data-prp="bv" data-v="records" aria-selected="true">Records</);
+  assert.match(h, /<h3>Longest run of wins<\/h3>/); assert.match(h, /<h3>Most wins in a day<\/h3>/); assert.match(h, /<h3>Biggest upset<\/h3>/);
+  assert.match(h, /<b data-no-tr="">Streaker<\/b>[\s\S]*?<b class="num">14<\/b> <span>in a row<\/span><\/span><span class="prr-x">Wednesday 16 December 2026<\/span>/);
+  assert.match(h, /<b data-no-tr="">Busy<\/b>[\s\S]*?<b class="num">21<\/b> <span>won<\/span>/);
+  assert.match(h, /<b class="num">640<\/b> <span>Seals above<\/span><\/span><span class="prr-x">beat <b data-no-tr="">Goliath<\/b>, Wednesday 16 December 2026<\/span>/);
+  assert.doesNotMatch(h.slice(h.indexOf('Longest run'), h.indexOf('Most wins in a day')), /prb-mine/, 'on the board: no line of my own under it');
+  assert.match(h, /You: <b>6 won, Wednesday 16 December 2026<\/b>/, 'my best day under a board I am not on');
+  assert.match(h, /You: <b>180 Seals above, against <span data-no-tr="">Brimvik<\/span><\/b>/);
+  assert.doesNotMatch(h.slice(h.indexOf('prr-sec')), /class="prb-wl/, 'no season’s won–lost beside a record');
+  P.click('boards'); P.click('rec');
+  const r = P.m.view();
+  assert.match(r, /<dt>Best day<\/dt><dd>6 won, Wednesday 16 December 2026<\/dd>/);
+  assert.match(r, /<dt>Biggest upset<\/dt><dd>beat a nation 180 Seals above: <span data-no-tr="">Brimvik<\/span><\/dd>/);
+});
