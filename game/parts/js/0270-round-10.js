@@ -112,7 +112,7 @@ Object.assign(BUILDINGS,{
   lunar:{n:'Lunar Colony',c:'won',w:1,d:'Opens the Moon to your settlers. Science +6 and Weirdness +4 when completed.',q:'Low gravity, high rents, and an excellent view of home.',cost:{food:2000,iron:2000,oil:2000,goods:2000},h:96,once:{sci:6,weird:4},need:'sci',late:1,icon:'rocket'},
   /* leadership: each works only while the city's holder belongs to its group */
   palace:{n:'Royal Palace',c:'lead',lead:'crown',one:1,d:'Computer nations’ affinity with you +8.',q:'Seven hundred rooms, one working radiator and a balcony built for waving.',cost:{timber:30,goods:30,iron:10},h:8,fx:{aff:8},icon:'palace'},
-  mint:{n:'Royal Mint',c:'lead',lead:'crown',one:1,d:'Every building costs 10% less.',q:'Makes money the old-fashioned way: by making money.',cost:{iron:25,goods:30},h:6,fx:{cost:-0.1},icon:'coin'},
+  mint:{n:'Royal Mint',c:'wealth',lead:'crown',one:1,d:'Every building costs 10% less.',q:'Makes money the old-fashioned way: by making money.',cost:{iron:25,goods:30},h:6,fx:{cost:-0.1},icon:'coin'},
   monastery:{n:'Grand Monastery',c:'lead',lead:'faith',d:'Population growth +6%, and food +2 a day.',q:'The brothers brew, bake, pray and keep bees, in an order that varies with the season.',cost:{timber:20,food:15,goods:10},h:4,growth:0.06,res:{food:[0,2]},icon:'spire'},
   oracle:{n:'Oracle',c:'lead',lead:'faith',one:1,d:'Your expeditions +3 on the roll.',q:'Answers every question with a riddle, and every riddle with an invoice.',cost:{timber:20,goods:25,oil:5},h:6,exp:3,icon:'temple'},
   parliament:{n:'Parliament House',c:'lead',lead:'rep',one:1,d:'Every building goes up 12% faster.',q:'Debates each plan for weeks, which somehow makes the builders hurry.',cost:{timber:25,goods:25},h:6,fx:{build:-0.12},icon:'dome'},
@@ -121,7 +121,7 @@ Object.assign(BUILDINGS,{
   culture:{n:'Palace of Culture',c:'lead',lead:'peop',one:1,d:'Games scores +6.',q:'Ballet, chess and gymnastics: all compulsory, all excellent.',cost:{timber:25,iron:15,goods:30},h:6,fx:{games:6},icon:'column'},
   secpol:{n:'Secret Police Headquarters',c:'lead',lead:'iron',one:1,d:'Covert operations against you are 12 points less likely to succeed.',q:'A grey building with no sign, no windows and a remarkably full diary.',cost:{iron:30,goods:20},h:6,spy:[-12,0],icon:'obelisk'},
   parade:{n:'Parade Square',c:'lead',lead:'iron',one:1,d:'Your attacks are 10% stronger.',q:'The tanks roll past every Sunday, slowly, so the cameras can keep up.',cost:{iron:25,timber:15},h:4,att:0.1,icon:'flag'},
-  exchange:{n:'Stock Exchange',c:'lead',lead:'free',one:1,d:'Your economy +6%, on top of the usual limit on buildings.',q:'Up on rumours, down on facts, and closed for lunch.',cost:{timber:20,iron:15,goods:45},h:8,xp:0.06,icon:'skyscraper'},
+  exchange:{n:'Stock Exchange',c:'wealth',lead:'free',one:1,d:'Your economy +6%, on top of the usual limit on buildings.',q:'Up on rumours, down on facts, and closed for lunch.',cost:{timber:20,iron:15,goods:45},h:8,xp:0.06,icon:'skyscraper'},
   freeport:{n:'Free Port',c:'lead',lead:'free',d:'Goods +3 and oil +2 a day from tax-free shipping.',q:'No duties, no questions, and a warehouse of watches nobody admits to ordering.',cost:{timber:25,iron:10},h:4,res:{goods:[0,3],oil:[0,2]},need:'coast',icon:'crane'}
 });
 BLD_CATS.splice(3,0,['lead','Leadership']);
