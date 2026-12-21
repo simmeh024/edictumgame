@@ -108,6 +108,9 @@ docs/ca-manpower.md) are two more: `game/lazy/cacrewcore.js`, written from `func
 The Design Bureau (#812, docs/ca-bureau.md) is a page of its own from two: `game/lazy/cabureaucore.js`, its catalogue,
 written from `functions/ca-models.json` and `functions/ca-designs.js` by `node tools/ca-bureau-lazy.mjs`, and
 `game/lazy/cabureau.js`, the page.
+Marches (#825, docs/ca-marches.md) have their rules as `game/lazy/camarchcore.js`, written from the server's
+`functions/ca-march-core.js` by `node tools/ca-march-lazy.mjs`. No page asks for it yet: picking a division for a hex
+(#826) and the march on the map (#836) will.
 
 ```
 game/lazy/<name>.js                       the page's own code (a lowercase name, digits and single dashes)

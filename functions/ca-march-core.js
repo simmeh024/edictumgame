@@ -1,0 +1,248 @@
+/* Marches: the rules (#825; docs/ca-marches.md; ideas 139, 140, 141, 435, 470 and 493 in the private design document).
+   One pure module, with no import, no clock and no Firebase: the server runs it (functions/ca-march.js sets a march out,
+   functions/ca-march-due.js handles it on the way), and so does the game (game/lazy/camarchcore.js, written from this file
+   by node tools/ca-march-lazy.mjs), so a page never shows a march time the server would work out differently.
+
+   An attack is a march (idea 139). A division leaves its base, travels along a route hex by hex, and the battle is fought
+   when it arrives (#828). The route is stored with the time it reaches each hex:
+     h   [hex…]    the route, from the base's hex to the target. Each hex is next to the one before on the game's grid: odd
+                   rows shifted half a hex, and no step from the east edge to the west (the game's MAP.nbr, marchNbrs)
+     g   'oeest…'  the ground of each hex, one letter each (MARCH_GROUND)
+     at  [ms…]     when it reaches each hex: at[0] is when it set out, the last when it arrives
+
+   Speed (idea 140). Hexes an hour by branch and tier: the config's march.speed.<branch>, given for tiers I, V and X and on
+   a straight line between them. A division marches at the pace of its slowest unit. (The tracks and the engine add 5% a
+   level once the Design Bureau's sections raise them, #815; readiness grades add nothing to speed yet.)
+
+   The ground (ideas 141, 470, 493). Each leg takes the time of the hex it enters:
+     o  your own land: its roads make land units march.road (1.5×) faster, and Rapid Mobilisation, the rail, march.rail (2×)
+     f  a friendly nation's land, passed through on its roads (#925): march.road
+     t  a sea tunnel of yours, under the water: march.road, and no sea crossing
+     e  enemy land, and h, a hex held in the field (#831): as it is
+     s  shallow sea: as it is, at most march.sea hexes in a row, and never deep sea. Until the navy comes (part 2) a march
+        that crossed water fights with today's sea-crossing penalty (#828: 25% less, none with a navy)
+   Whose land a hex is, the game works out from every nation's record (territory()); the server knows no such map, so it
+   checks what it can read for itself (marchCheck: the grid, land and sea, the tunnels) and takes the rest from the game,
+   as it does for a military base (functions/ca-bases.js).
+
+   When the ground changes on the way (a post, a crater, a flood, a hex changing hands), the resolver works out the time
+   left again (idea 435, marchAgain): what is behind stays as it was, the leg under way keeps the share already done, and
+   the rest is timed on the new ground.
+
+   Times run on the region clock: scale(ms) is the region's (functions/forbidden.js regionMs: the Forbidden Reach runs at
+   four times the speed). */
+
+const has = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
+const fin = x => typeof x === 'number' && Number.isFinite(x);
+
+/* the ground a route crosses, one letter a hex. A letter is added, never renamed: every march stores them */
+export const MARCH_GROUND = Object.freeze({ o: 'your own land', f: 'friendly land', t: 'a sea tunnel', e: 'enemy land', h: 'a hex held in the field', s: 'shallow sea' });
+/* the letters a hex of land may have (made land, reclaimed from shallow sea, included) */
+export const GROUND_LAND = 'ofeh';
+/* the branches a division marches with, and the tiers march.speed.* gives a speed for */
+export const MARCH_BRANCHES = Object.freeze(['infantry', 'artillery', 'tanks']);
+export const MARCH_TIER_AT = Object.freeze([1, 5, 10]);
+/* the config's entries (functions/ca-config.json, part ca1), and the values a march takes where one is missing */
+export const MARCH_KEYS = Object.freeze({
+  speed: Object.freeze({ infantry: 'march.speed.infantry', artillery: 'march.speed.artillery', tanks: 'march.speed.tanks' }),
+  road: 'march.road', rail: 'march.rail', sea: 'march.sea', max: 'march.max',
+});
+export const MARCH_DEF = Object.freeze({
+  speed: Object.freeze({ infantry: Object.freeze([2, 4, 8]), artillery: Object.freeze([2, 5, 10]), tanks: Object.freeze([3, 6, 12]) }),
+  road: 1.5, rail: 2, sea: 3, max: 120,
+});
+export const HOUR_MS = 3600000;
+/* the most hexes one change of the ground names */
+export const GROUND_MAX = 30;
+/* why a route is refused, by its code. The server sends the line; the page says the same before it asks */
+export const MARCH_WHY = Object.freeze({
+  ca_mar_route: 'That route is not a line of hexes, each next to the one before.',
+  ca_mar_map: 'That route leaves the map.',
+  ca_mar_from: 'A march sets out from its division’s base.',
+  ca_mar_long: 'That route is longer than a march may go.',
+  ca_mar_ground: 'That route’s ground does not match the map.',
+  ca_mar_deep: 'A march cannot cross deep sea until the navy comes.',
+  ca_mar_sea: 'A march may cross only a few hexes of shallow sea in a row.',
+  ca_mar_tunnel: 'That is not a sea tunnel of yours.',
+  ca_mar_to: 'A march ends on land.',
+  ca_mar_slow: 'That division has no units to march with.',
+});
+
+/* the march values out of the config: get(key) gives an entry's value (undefined for none) */
+export function marchCfg(get) {
+  const v = k => (typeof get === 'function' ? get(k) : undefined);
+  const speed = {};
+  for (const b of MARCH_BRANCHES) {
+    const x = v(MARCH_KEYS.speed[b]);
+    speed[b] = Array.isArray(x) && x.length === 3 && x.every(n => fin(n) && n > 0) ? x.slice() : MARCH_DEF.speed[b].slice();
+  }
+  const pos = (k, d) => { const x = v(k); return fin(x) && x > 0 ? x : d; };
+  const whole = (k, d, lo) => { const x = v(k); return Number.isInteger(x) && x >= lo ? x : d; };
+  return { speed, road: pos(MARCH_KEYS.road, MARCH_DEF.road), rail: pos(MARCH_KEYS.rail, MARCH_DEF.rail), sea: whole(MARCH_KEYS.sea, MARCH_DEF.sea, 0), max: whole(MARCH_KEYS.max, MARCH_DEF.max, 1) };
+}
+
+/* hexes an hour at a tier, from the speeds for tiers I, V and X: on a straight line between them */
+export function tierSpeed(s, tier) {
+  const t = Math.min(10, Math.max(1, Math.round(Number(tier)) || 1)), [a, b, c] = s;
+  return t <= 5 ? a + (b - a) * (t - 1) / 4 : b + (c - b) * (t - 5) / 5;
+}
+
+/* units in a battalion (a slot record, functions/ca-div-core.js: u = {[mark]: count}) */
+const unitsIn = s => Object.values(s && s.u && typeof s.u === 'object' ? s.u : {}).reduce((a, n) => a + (Number.isInteger(n) && n > 0 ? n : 0), 0);
+
+/* a division's pace: its slowest unit's speed. slots: its battalions; cat: the models, {id: {branch, tier}}; cfg: marchCfg's;
+   rapid: the nation has Rapid Mobilisation. → {sp, m, branch, tier, road, rail, rapid}: sp 0 when it has no unit that can
+   march */
+export function marchPace(slots, cat, cfg, rapid = false) {
+  let best = null;
+  for (const s of Array.isArray(slots) ? slots : []) {
+    if (!s || !unitsIn(s) || typeof s.m !== 'string' || !has(cat, s.m)) continue;
+    const M = cat[s.m];
+    if (!M || !has(cfg.speed, M.branch)) continue;
+    const sp = tierSpeed(cfg.speed[M.branch], M.tier);
+    if (!best || sp < best.sp || (sp === best.sp && s.m < best.m)) best = { sp, m: s.m, branch: M.branch, tier: M.tier };
+  }
+  return { ...(best || { sp: 0, m: '', branch: '', tier: 0 }), road: cfg.road, rail: Math.max(cfg.rail, cfg.road), rapid: !!rapid };
+}
+
+/* how much faster a hex's ground lets a march go (0: it cannot go there). p: {road, rail, rapid} */
+export function groundMult(g, p) {
+  if (g === 'o') return p.rapid ? p.rail : p.road;
+  if (g === 'f' || g === 't') return p.road;
+  if (g === 'e' || g === 'h' || g === 's') return 1;
+  return 0;
+}
+/* the time of one leg, into a hex of ground g, on the region's clock (scale). p: marchPace's. Infinity where it cannot go */
+export function legMs(g, p, scale) {
+  const k = groundMult(g, p);
+  if (!(k > 0) || !(p && p.sp > 0)) return Infinity;
+  const ms = HOUR_MS / (p.sp * k);
+  return Math.max(1, Math.round(typeof scale === 'function' ? scale(ms) : ms));
+}
+/* when a march reaches each hex of its route, setting out at dep */
+export function marchTimes(g, p, dep, scale) {
+  const at = [dep];
+  for (let i = 1; i < g.length; i++) at.push(at[i - 1] + legMs(g[i], p, scale));
+  return at;
+}
+/* the route crosses water: today's sea-crossing penalty in battle until the navy comes (#828) */
+export const marchSea = g => typeof g === 'string' && g.includes('s');
+
+/* the hexes next to c on a grid cols wide and rows high, in the game's order (east, then round clockwise): odd rows shifted
+   half a hex, and no step over the edge of the map. The same as the game's MAP.nbr (test/ca-march.test.mjs) */
+const NB_EVEN = Object.freeze([[1, 0], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1]]), NB_ODD = Object.freeze([[1, 0], [1, 1], [0, 1], [-1, 0], [0, -1], [1, -1]]);
+export function marchNbrs(c, cols, rows) {
+  const out = [];
+  if (!Number.isInteger(c) || c < 0 || c >= cols * rows) return out;
+  const r = Math.floor(c / cols), q = c % cols;
+  for (const [dc, dr] of (r & 1) ? NB_ODD : NB_EVEN) {
+    const nc = q + dc, nr = r + dr;
+    if (nc >= 0 && nc < cols && nr >= 0 && nr < rows) out.push(nr * cols + nc);
+  }
+  return out;
+}
+
+/* what is wrong with a route, by its code, or '' for nothing. h, g: the route and its ground; from: the base's hex;
+   cols, rows: the region's grid; land, shallow: the map hex by hex (truthy for land, and for shallow sea); made: the hexes
+   the nation made into land (functions/ca-bases.js madeLand); tunnels: the water hexes under the nation's sea tunnels;
+   cfg: marchCfg's. Land reclaimed by any nation stands on shallow sea, so a land letter is taken there; on deep sea only
+   the nation's own made land, or a tunnel */
+export function marchCheck({ h, g, from, cols, rows, land, shallow, made, tunnels, cfg }) {
+  const N = cols * rows;
+  if (!Array.isArray(h) || typeof g !== 'string' || h.length < 2 || g.length !== h.length) return 'ca_mar_route';
+  if (h.length - 1 > cfg.max) return 'ca_mar_long';
+  if (h.some(c => !Number.isInteger(c) || c < 0 || c >= N)) return 'ca_mar_map';
+  if (h[0] !== from || g[0] !== 'o') return 'ca_mar_from';
+  if (new Set(h).size !== h.length) return 'ca_mar_route';
+  const set = x => (x instanceof Set ? x : new Set(Array.isArray(x) ? x : [])), T = set(tunnels), M = set(made);
+  let run = 0;
+  for (let i = 0; i < h.length; i++) {
+    const c = h[i], k = g[i], L = !!(land && land[c]), S = !L && !!(shallow && shallow[c]), own = !L && !S && M.has(c);
+    if (i && !marchNbrs(h[i - 1], cols, rows).includes(c)) return 'ca_mar_route';
+    if (!has(MARCH_GROUND, k)) return 'ca_mar_ground';
+    if (k === 't') { if (L || !T.has(c)) return 'ca_mar_tunnel'; }
+    else if (!L && !S && !(own && GROUND_LAND.includes(k))) return 'ca_mar_deep';
+    else if (k === 's' && L) return 'ca_mar_ground';
+    run = k === 's' ? run + 1 : 0;
+    if (run > cfg.sea) return 'ca_mar_sea';
+  }
+  if (!GROUND_LAND.includes(g[g.length - 1])) return 'ca_mar_to';
+  return '';
+}
+
+/* the fastest route from a base's hex to a target, for a page to offer (#826). groundOf(c) gives a hex's letter, or '' where
+   a march may not go (the game knows whose land is whose: #827 says where a march may pass); the base's own hex is your own
+   land. At most cfg.sea hexes of shallow sea in a row and cfg.max legs. p: marchPace's; scale: the region's clock.
+   → {h, g, ms}: the route, its ground and its time, or null when there is none. Ties go to the lower hexes, so it is the
+   same route every time */
+export function marchRoute({ from, to, cols, rows, groundOf, p, cfg, scale }) {
+  const N = cols * rows, S = cfg.sea + 1;
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < 0 || from >= N || to >= N || from === to || !(p && p.sp > 0)) return null;
+  const memo = new Map(), gOf = c => { if (c === from) return 'o'; if (!memo.has(c)) { const k = groundOf(c); memo.set(c, typeof k === 'string' && has(MARCH_GROUND, k) ? k : ''); } return memo.get(c); };
+  if (!GROUND_LAND.includes(gOf(to) || '-')) return null;
+  const dist = new Float64Array(N * S).fill(Infinity), steps = new Int32Array(N * S), prev = new Int32Array(N * S).fill(-1);
+  /* a binary heap of [time, state] (a state is a hex × the shallow sea crossed in a row), by time, then state */
+  const heap = [], less = (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
+  const push = x => { heap.push(x); let i = heap.length - 1; while (i) { const j = (i - 1) >> 1; if (!less(heap[i], heap[j])) break; [heap[i], heap[j]] = [heap[j], heap[i]]; i = j; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && less(heap[l], heap[m])) m = l; if (r < heap.length && less(heap[r], heap[m])) m = r; if (m === i) break; [heap[i], heap[m]] = [heap[m], heap[i]]; i = m; } } return top; };
+  const s0 = from * S;
+  dist[s0] = 0; push([0, s0]);
+  const done = new Uint8Array(N * S);
+  let end = -1;
+  while (heap.length) {
+    const [d0, st] = pop();
+    if (done[st] || d0 > dist[st]) continue;
+    done[st] = 1;
+    const c = Math.floor(st / S), run = st % S;
+    if (c === to) { end = st; break; }
+    if (steps[st] >= cfg.max) continue;
+    for (const nb of marchNbrs(c, cols, rows)) {
+      const k = gOf(nb);
+      if (!k) continue;
+      const r2 = k === 's' ? run + 1 : 0;
+      if (r2 >= S) continue;
+      const ns = nb * S + r2, d = dist[st] + legMs(k, p, scale);
+      if (d < dist[ns] || (d === dist[ns] && !done[ns] && st < prev[ns])) { dist[ns] = d; steps[ns] = steps[st] + 1; prev[ns] = st; push([d, ns]); }
+    }
+  }
+  if (end < 0) return null;
+  const h = [];
+  for (let st = end; st >= 0; st = prev[st]) h.push(Math.floor(st / S));
+  h.reverse();
+  return { h, g: h.map(gOf).join(''), ms: dist[end] };
+}
+
+/* a change of the ground, as the resolver takes it: {[hex]: letter}, from 1 to GROUND_MAX hexes, or null */
+export function groundChange(g) {
+  if (!g || typeof g !== 'object' || Array.isArray(g)) return null;
+  const out = {};
+  let n = 0;
+  for (const [k, v] of Object.entries(g)) {
+    if (!/^(0|[1-9]\d{0,6})$/.test(k) || typeof v !== 'string' || !has(MARCH_GROUND, v)) return null;
+    out[k] = v; n++;
+  }
+  return n >= 1 && n <= GROUND_MAX ? out : null;
+}
+
+/* the time left worked out again once the ground has changed (idea 435). m: the march ({h, g, at, sp, rd, rl, rp}); T: when
+   the ground changed; change: groundChange's. The hexes behind keep their times, the leg under way keeps the share of it
+   already done, and the rest is timed on the new ground. → {g, at, end}, or null when nothing ahead of the march changed
+   (or it has arrived) */
+export function marchAgain(m, T, change, scale) {
+  const h = m && Array.isArray(m.h) ? m.h : [], at = m && Array.isArray(m.at) ? m.at : [], n = h.length;
+  if (n < 2 || at.length !== n || typeof m.g !== 'string' || m.g.length !== n || !fin(T) || !(at[n - 1] > T) || !change) return null;
+  let k = 1;
+  while (k < n && at[k] <= T) k++;
+  const g = m.g.split('');
+  let hit = false;
+  for (let i = k; i < n; i++) {
+    const c = has(change, String(h[i])) ? change[String(h[i])] : undefined;
+    if (typeof c === 'string' && has(MARCH_GROUND, c) && c !== g[i]) { g[i] = c; hit = true; }
+  }
+  if (!hit) return null;
+  const p = { sp: m.sp, road: m.rd, rail: m.rl, rapid: !!m.rp };
+  const out = at.slice(0, k), L0 = at[k] - at[k - 1], done = L0 > 0 ? Math.min(1, Math.max(0, (T - at[k - 1]) / L0)) : 1;
+  out.push(Math.max(T, Math.round(T + (1 - done) * legMs(g[k], p, scale))));
+  for (let i = k + 1; i < n; i++) out.push(out[i - 1] + legMs(g[i], p, scale));
+  return { g: g.join(''), at: out, end: out[n - 1] };
+}

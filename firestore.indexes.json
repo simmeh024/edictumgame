@@ -34,6 +34,14 @@
       ]
     },
     {
+      "collectionGroup": "caDue",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "d.h", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "reg", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "faReq",
       "queryScope": "COLLECTION",
       "fields": [

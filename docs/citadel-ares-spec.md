@@ -216,6 +216,13 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `guard.share` | The Home Guard's strength, as a share of a nation's army by today's formula, worked out live | 50% | #829 |
 | `manpower.ages` | The fighting age the manpower pool counts: its youngest and its oldest year | 18, 40 years | #803 |
 | `manpower.rate` | The mobilisation rate: the share of the fighting-age people the manpower pool holds, without and with Conscription | 1%, 3% | #803 |
+| `march.max` | Hexes a march's route may have at most, from its base to its target | 120 hexes | #825 |
+| `march.rail` | How much faster land units march on their own land with Rapid Mobilisation, by rail (never less than by road) | 2 times | #825 |
+| `march.road` | How much faster land units march on their own land, by its roads (and on friendly land and through a sea tunnel) | 1.5 times | #825 |
+| `march.sea` | Hexes of shallow sea a march may cross in a row until the navy comes (deep sea never) | 3 hexes | #825 |
+| `march.speed.artillery` | Hexes an hour artillery marches at tier I, V and X (the tiers between on a straight line) | 2, 5, 10 hexes an hour | #825 |
+| `march.speed.infantry` | Hexes an hour infantry marches at tier I, V and X (tiers between on a line); a division goes at its slowest unit's pace | 2, 4, 8 hexes an hour | #825 |
+| `march.speed.tanks` | Hexes an hour tanks march at tier I, V and X (the tiers between on a straight line) | 3, 6, 12 hexes an hour | #825 |
 | `muster.divisions` | Muster Day: divisions the units are dealt out between (each nation gets at least one unit for each) | 2 divisions | #807 |
 | `muster.exp` | Muster Day: the experience band mustered units start in (0 Green to 4 Legendary) | Green | #807 |
 | `muster.grade` | Muster Day: the readiness grade each mustered division starts at (1 to 5, grade I to V) | grade V | #807 |
