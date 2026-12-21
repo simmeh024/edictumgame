@@ -205,9 +205,14 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `bb.room` | Soldiers the Barracks blocks of a base house, level I to V | 20,000, 40,000, 70,000, 110,000, 160,000 soldiers | #799 |
 | `bb.save` | Share fewer dead in battle for divisions of a base with a Field Hospital, level I to V | 20%, 22%, 24%, 27%, 30% | #799 |
 | `bb.xp` | Share more experience from drills at a base with a Training Range, level I to V | 10%, 15%, 20%, 25%, 30% | #799 |
+| `crew.artillery` | Soldiers one artillery gun stands for, its crew, tier I, II, III and on (idea 479: 150 to 800) | 400, 350, 300 soldiers | #803 |
+| `crew.infantry` | Soldiers one unit of small arms (an infantry squad) stands for, its crew, tier I, II, III and on (idea 479: 150 to 800) | 800, 700, 600 soldiers | #803 |
+| `crew.tanks` | Soldiers one tank stands for, its crew, tier I, II, III and on (idea 479: 150 to 800) | 200, 175, 150 soldiers | #803 |
 | `div.slots` | Battalion slots a new division has (division upgrades take it further, up to 8) | 4 slots | #800 |
 | `drill.minutes` | How long a drill takes | 10 minutes | #805 |
 | `guard.share` | The Home Guard's strength, as a share of a nation's army by today's formula, worked out live | 50% | #829 |
+| `manpower.ages` | The fighting age the manpower pool counts: its youngest and its oldest year | 18, 40 years | #803 |
+| `manpower.rate` | The mobilisation rate: the share of the fighting-age people the manpower pool holds, without and with Conscription | 1%, 3% | #803 |
 | `muster.divisions` | Muster Day: divisions the units are dealt out between (each nation gets at least one unit for each) | 2 divisions | #807 |
 | `muster.exp` | Muster Day: the experience band mustered units start in (0 Green to 4 Legendary) | Green | #807 |
 | `muster.grade` | Muster Day: the readiness grade each mustered division starts at (1 to 5, grade I to V) | grade V | #807 |
