@@ -164,7 +164,7 @@ test('the march rules through the civic callable: an attack and a move set out, 
     assert.deepEqual({ st: back.st, cs: back.cs }, { st: 'back', cs: false });
     assert.equal((await F.forcesRef(reach, t.uid).get()).get('div.d1.rd.p'), 3);
     const home = await R.resolveRegion(reach, 'forbidden', { now: back.hm, parts: OFF });
-    assert.ok(home.ev.some(e => e.k === 'arrive' && e.ok && e.u === t.uid && e.x === a.id), JSON.stringify(home.ev));
+    assert.ok(home.ev.some(e => e.k === 'arrive' && e.ok && e.u === t.uid && e.id === back.due && e.r && e.r.home === 'b1'), JSON.stringify(home.ev));
     assert.equal((await F.forceRef(reach, t.uid, 'mar', a.id).get()).get('st'), 'home');
     assert.equal((await F.forcesRef(reach, t.uid).get()).get('div.d1.mr'), undefined, 'the division home and free');
     for (const p of ['caForces/' + t.uid, `caForces/${t.uid}/mar/${a.id}`]) assert.equal((await db.doc(p).get()).exists, false, p + ' is not in the real world');
