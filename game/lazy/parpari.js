@@ -158,7 +158,7 @@
   /* ── the server ── */
   function errText(e) {
     const d = e && e.details && typeof e.details === 'object' ? e.details : {}, c = typeof d.code === 'string' ? d.code : '';
-    if (c === 'pp_tickets') { const P = core(); return `You have played your ${P ? P.PP.TICKETS : 'ranked'} ranked matches today. More at 00:00 UTC.`; }
+    if (c === 'pp_tickets') { const P = core(); return `You have no ranked matches left just now.${P ? ` ${P.ppMoreText(0, Date.now())}.` : ''}`; }
     if (c === 'pp_swap') return 'You have used the free swap of this match.';
     if (c === 'pp_draw') return 'Find a match first: the swap turns over another of the nations drawn.';
     if (c === 'pp_closed') { const P = core(); return P ? `Par Pari opens on ${utcDay(P.PP.START)} at 00:00 UTC.` : 'Par Pari is not open yet.'; }
@@ -180,8 +180,10 @@
   };
   async function load(force) {
     if (!S.nation || S.nation.npc || obs() || PRP.loading) return;
-    const now = Date.now();
-    if (!force && PRP.st && now - PRP.at < STALE && !(PRP.boards && posStale() && now - PRP.at > 15000)) return;
+    const now = Date.now(), P0 = core();
+    /* more matches came at 12:00 or 00:00 UTC since the state was read (ppMoreAt): read it again */
+    const more = !!PRP.st && !!P0 && P0.ppMoreAt(0, PRP.at).at <= now;
+    if (!force && PRP.st && now - PRP.at < STALE && !more && !(PRP.boards && posStale() && now - PRP.at > 15000)) return;
     if (!force && !PRP.st && PRP.err && now - PRP.at < 15000) return;
     PRP.loading = true;
     try {
@@ -356,6 +358,20 @@
     if ((x.npc || /^npc-/.test(x.u || '')) && typeof G.npcFlag === 'function') { try { const fl = G.npcFlag(x.u); if (fl) return fl; } catch (e) {} }
     return x.fk ? flagOfKey(x.fk, x.nm) : '';
   };
+  /* when more ranked matches come (ppMoreAt): "+10 at 12:00 UTC", nothing when none would */
+  function moreHtml(P, tickets) {
+    const m = P.ppMoreAt(tickets, Date.now());
+    return m.n > 0 ? ` <small class="prp-more">+${m.n} at ${new Date(m.at).toISOString().slice(11, 16)} UTC</small>` : '';
+  }
+  /* the page open at 12:00 or 00:00 UTC: the state read again then, so the matches that came show (load) */
+  function moreTimer(P) {
+    const at = P.ppMoreAt(0, Date.now()).at;
+    if (PRP.moreAt === at) return;
+    if (PRP.moreT) clearTimeout(PRP.moreT);
+    PRP.moreAt = at;
+    PRP.moreT = setTimeout(() => { PRP.moreT = 0; if (S.view === 'parpari') load(false); }, Math.max(1000, at - Date.now() + 1500));
+    if (PRP.moreT && typeof PRP.moreT.unref === 'function') PRP.moreT.unref();
+  }
   function mePanel(P, st) {
     const me = st.me || {}, s = +me.s || 0, g = P.ppGroup(s), toNext = Math.max(0, +me.toNext || 0);
     const pct = g.g === P.PP_TOP ? 100 : Math.max(0, Math.min(100, Math.round((P.PP.DIV - toNext) / P.PP.DIV * 100)));
@@ -371,7 +387,7 @@
       <button type="button" class="btn ghost small prb-btn" data-prp="ladder" aria-pressed="${!!(PRP.boards && PRP.bv === 'group')}">${ICON_LADDER}<span>Your ladder</span></button>
       <button type="button" class="btn ghost small prb-btn" data-prp="boards" aria-pressed="${!!(PRP.boards && PRP.bv !== 'group')}">${ICON_BOARD}<span>Boards</span></button>
       <button type="button" class="btn ghost small prb-btn" data-prp="rec" aria-pressed="${!!PRP.rec}">${ICON_REC}<span>Your record</span></button></div>
-      <dl class="prp-kpis">${kv('Won', +me.w || 0)}${kv('Lost', +me.l || 0)}${kv('Drawn', +me.d || 0)}${kv('Run', me.st ? `${me.st} won in a row` : '—')}${me.sh ? kv('Shield', `${me.sh} match${me.sh === 1 ? '' : 'es'}`) : ''}${kv('Today', `${tickets} of ${P.PP.TICKETS} left`, tickets ? '' : 'out')}${kv('First win', me.fw ? '✓ won today' : `+${P.PP.FIRST_WIN} Seals waiting`, me.fw ? 'prb-fw done' : 'prb-fw')}</dl>
+      <dl class="prp-kpis">${kv('Won', +me.w || 0)}${kv('Lost', +me.l || 0)}${kv('Drawn', +me.d || 0)}${kv('Run', me.st ? `${me.st} won in a row` : '—')}${me.sh ? kv('Shield', `${me.sh} match${me.sh === 1 ? '' : 'es'}`) : ''}${kv('Today', `${tickets} of ${P.PP.TICKETS} left${moreHtml(P, tickets)}`, tickets ? '' : 'out')}${kv('First win', me.fw ? '✓ won today' : `+${P.PP.FIRST_WIN} Seals waiting`, me.fw ? 'prb-fw done' : 'prb-fw')}</dl>
     </section>`;
   }
   /* the season: the preseason until Season I, then a month each; where the player would start the next one, and how
@@ -500,7 +516,7 @@
   function tuDoneHtml(P) {
     return `<section class="prp-tu" aria-label="Tutorial"><div class="prp-tu-head"><div><p class="eyebrow">Tutorial · done</p><h2>You know the ropes</h2></div></div>
       ${magister(P, `<p>That is all there is to it. Now the real thing:</p><ul>
-        <li>A ranked match: Find a match draws ${P.PP.DRAW} nations of your group and the Lot turns one over (${P.PP.SWAPS} free swap), with three themes; choose one, and lay two of its cards. The other nation lays two, the Lot one more. ${P.PP.TICKETS} a day.</li>
+        <li>A ranked match: Find a match draws ${P.PP.DRAW} nations of your group and the Lot turns one over (${P.PP.SWAPS} free swap), with three themes; choose one, and lay two of its cards. The other nation lays two, the Lot one more. ${P.PP.TICKETS} a day from 00:00 UTC, and ${P.PP.TOPUP} more at 12:00 UTC (never more than ${P.PP.TICKETS} at once).</li>
         <li>A win earns Seals, a loss costs some. Everyone starts in Paper III and climbs to Porphyry.</li>
         <li>Your defence plays for you while you are away: your two strongest cards in each theme, or the two you choose.</li>
         <li>Win 10, 25 and 50 matches in a theme for its bronze, silver and gold laurel; the gold one makes you its Master. Win in all twelve themes for the Polymath of the Arena.</li>
@@ -706,7 +722,7 @@
     return `<div class="prp-acts"><p class="prp-say" aria-live="polite">${say}</p>
       <div class="prp-btns"><button type="button" class="btn" id="prp-play" data-prp="play"${ok && tickets ? '' : ' disabled'}>${PRP.busy === 'play' ? (ch ? 'Challenging…' : cur ? 'Playing…' : 'Finding a nation…') : ch ? 'Challenge' : 'Play'}</button>
       <button type="button" class="btn ghost" id="prp-defend" data-prp="defend"${ok ? '' : ' disabled'}>${PRP.busy === 'defend' ? 'Saving…' : 'Defend with these'}</button>${autoBtn}</div>
-      ${tickets ? '' : `<p class="hint prp-out-of">You have played your ${P.PP.TICKETS} ranked matches today. More at 00:00 UTC; your defence still plays.</p>`}
+      ${tickets ? '' : `<p class="hint prp-out-of">You have no ranked matches left just now. ${P.ppMoreText(0, Date.now())}; your defence still plays.</p>`}
       ${defNote}</div>`;
   }
   /* ── the draw (docs/par-pari.md › Who you meet): five nations of the group, face down in a fan; the Lot's turned over
@@ -890,7 +906,7 @@
         <li>Their two cards are their defence in that theme. The Lot draws one more card from the rest. Each card is a point for the better number; level after that, the Lot turns more cards until one nation leads.</li>
         <li>A win earns Seals (more against a nation above you), a loss costs some. Everyone starts in Paper III and climbs through ${P.PP_GROUPS.slice(1, -1).map(k => P.PP_GROUP_NAME[k]).join(', ')} to Porphyry. For three matches after you move up, a loss cannot take you back down. Your first win of the day pays ${P.PP.FIRST_WIN} Seals more.</li>
         <li>Par Pari opened with a preseason, and Season I starts on ${esc(utcDay(P.PP.S1))}. From then on a season lasts a month, and when one starts every nation is placed again by the group it ended the last one in: ${placeRule(P)}.</li>
-        <li>While you are away your defence plays for you: in each theme your two strongest cards, or the two you chose. A defence lost costs only half. You can play ${P.PP.TICKETS} ranked matches a day (UTC), and every result is shown in the Par Pari chat. The bell tells you what your defence did.</li>
+        <li>While you are away your defence plays for you: in each theme your two strongest cards, or the two you chose. A defence lost costs only half. You can play ${P.PP.TICKETS} ranked matches a day (UTC), and ${P.PP.TOPUP} more come at 12:00 UTC, never more than ${P.PP.TICKETS} waiting at once. Every result is shown in the Par Pari chat. The bell tells you what your defence did.</li>
         <li><b>Boards</b> show the best of the world, every group, your region and your alliance, of each card of the theme of the day, and the most wins in each theme this week. Every week the regions play for the <b>Regional Cup</b>: each match against a nation of another region counts for yours, twice in the Cup’s theme of the week. Each season’s champions go into the <b>Hall of Champions</b>. <b>Your record</b> keeps every season: your best and worst cards and themes, your longest run and your nemesis.</li>
         <li>Win 10, 25 and 50 matches in a theme, attacking or defending, for its bronze, silver and gold <b>laurel</b>. The gold one gives you a title for Customise: the Master of that theme. Win in all twelve themes for the <b>Polymath of the Arena</b>.</li>
         <li>New to it? The <b>Tutorial</b> is three practice games against Ludus Magnus, a training school. Nothing counts in them: no Seals, none of your matches.</li>
@@ -1038,7 +1054,7 @@
       PRP.ladTo = 0;
       setTimeout(() => { try { const el = document.querySelector('.prl-r.me'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (e) {} }, 30);
     }
-    return intro + head + (own && !tickets ? `<p class="hint prl-out">You have played your ${P.PP.TICKETS} ranked matches today: challenge again from 00:00 UTC.</p>` : '')
+    return intro + head + (own && !tickets ? `<p class="hint prl-out">You have no ranked matches left just now: challenge again from ${new Date(P.ppMoreAt(0, Date.now()).at).toISOString().slice(11, 16)} UTC.</p>` : '')
       + (L.up ? more('up', 'Show the nations above') : '') + `<ol class="prb-rows prl-rows">${L.rows.map(r => ladRow(P, r, own, !tickets)).join('')}</ol>`
       + (L.down ? more('down', 'Show more') : '') + (L.err ? `<p class="hint" role="alert">${esc(L.err)}</p>` : '');
   }
@@ -1177,7 +1193,7 @@
     if (!S.nation || S.nation.npc) return head + '<div class="empty"><p class="empty-h">Found a nation first</p><p>Par Pari is played by nations.</p></div>';
     if (obs()) return head + '<div class="empty"><p class="empty-h">Par Pari is played from home</p><p>Go back to your own region to play.</p></div>';
     if (!S.db) return head + '<div class="empty"><p class="empty-h">Par Pari needs a connection</p><p>Every match is decided on the server. Reconnect to play.</p></div>';
-    load(false);
+    load(false); moreTimer(P);
     if (!st) return head + (PRP.err ? `<div class="info" role="alert">${esc(PRP.err)} <button type="button" class="btn ghost small" data-prp="reload">Try again</button></div>` : '<p class="hint prp-loading" role="status">Dealing the cards…</p>');
     const msg = PRP.msg ? `<div class="info prp-msg" role="alert">${esc(PRP.msg)}</div>` : '';
     if (!open) {
