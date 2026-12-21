@@ -60,7 +60,7 @@ test('retools and city walls agree with the caps used to preserve paid costs',()
 test('space buildings include the surcharge on their displayed material and shipping quote',()=>{
   const c=prices();
   c.SP_BLDS={moon:{farm:{cost:{food:80,goods:40}}}};
-  c.spShip=()=>({oil:20});
+  c.spShip=()=>({oil:20});c.spPrinter=()=>false;
   vm.runInContext(fns.get('spCost'),c);
   eq(c.spCost({id:'moon'},'farm',null),{food:96,goods:40,oil:24});
 });

@@ -776,6 +776,14 @@
   "group": 3
  },
  {
+  "suite": "moon-move",
+  "name": "The Moon, round two: the build queue, levels, Space › Colony, moving a colony and unpacking its crates, the panel's tabs on a phone",
+  "script": "test:moon-move",
+  "functions": false,
+  "fx": false,
+  "group": 8
+ },
+ {
   "suite": "once",
   "name": "One-time sign-in links, from the admin to the player",
   "script": "test:once",
@@ -1710,5 +1718,13 @@
   "functions": true,
   "fx": false,
   "group": 3
+ },
+ {
+  "suite": "ca-bureau",
+  "name": "The Design Bureau: an admin's own test nation in the Forbidden Reach opens it from the menu, both design offices and their addresses, a design record shown as it arrives, at phone width",
+  "script": "test:ca-bureau",
+  "functions": true,
+  "fx": false,
+  "group": 8
  }
 ]

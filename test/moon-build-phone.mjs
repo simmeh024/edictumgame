@@ -89,7 +89,7 @@ for (const [vp, tag] of [[{ width: 375, height: 812 }, 'phone'], [{ width: 1024,
   const info = await p.evaluate(() => {
     const pn = document.getElementById('sp-panel'), s = getComputedStyle(pn);
     const bar = document.querySelector('.sp-selbar'), go = bar && bar.querySelector('[data-act="sp-sb-go"]');
-    return { pos: s.position, tf: s.transform, bar: !!bar && getComputedStyle(bar).display !== 'none', go: go ? go.textContent : '', list: !!pn.querySelector('#sp-tile [data-act="sp-build"]') };
+    return { pos: s.position, tf: s.transform, bar: !!bar && getComputedStyle(bar).display !== 'none', go: go ? go.textContent : '', list: !!pn.querySelector('#sp-build [data-act="sp-build"]') };
   });
   check(`${tag}: the panel sits in the page, not in a sheet tucked away at the foot of the screen`, info.pos !== 'fixed' && (info.tf === 'none' || info.tf === 'matrix(1, 0, 0, 1, 0, 0)'), info);
   check(`${tag}: the panel lists the buildings for the selected tile`, info.list, info);

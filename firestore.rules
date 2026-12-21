@@ -1599,6 +1599,8 @@ service cloud.firestore {
     match /shopLimits/{uid} { allow read, write: if false; }
     match /shopSeen/{uid} { allow read, write: if false; }
     match /shopFunnel/{day} { allow read, write: if false; }
+    match /shopPerkUse/{uid} { allow read, write: if false; }
+    match /shopPerks/{day} { allow read, write: if false; }
     // a member of the Chancery Club, by the paid-through time functions/shop.js keeps
     function member(uid) {
       let s = get(/databases/$(database)/documents/shop/$(uid));

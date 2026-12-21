@@ -417,7 +417,7 @@ navBadges=(f=>function(){const b=f.apply(this,arguments);try{const now=Date.now(
 navSigOf=(f=>function(){const s=f.apply(this,arguments);let x='';try{x=almUnseen(Date.now())+':'+(ALM.seen?1:0);}catch(e){}return s+'|alm'+x;})(navSigOf);
 /* the strip at the top of other pages, and the Nation page's card */
 mainView=(f=>function(v,now){const h=f.apply(this,arguments);let s='';try{s=almStrip(S.view,now||Date.now());}catch(e){s='';}return s+h;})(mainView);
-NATION_SECTIONS.push(nvTag('overview',(x,now)=>almComing(now||Date.now())));
+NATION_SECTIONS.push(nvTag('overview',(x,now)=>almComing(now||Date.now()),'coming'));
 /* the bell: reminders are a kind of their own (Settings › Notifications), and they count as needing you */
 NTF_GROUPS.push(['alm','Almanac reminders',['alm']]);BELL_ACT.add('alm');
 try{const d=JSON.parse(localStorage.getItem(NTF_KEY)||'{}');if(d&&Array.isArray(d.mute)&&d.mute.includes('alm')&&!NTF.mute.includes('alm'))NTF.mute.push('alm');}catch(e){}
