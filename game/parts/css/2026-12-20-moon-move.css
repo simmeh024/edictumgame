@@ -13,8 +13,13 @@
 .sp-lv{display:inline-block;min-width:22px;padding:0 5px;border:1px solid var(--rule-2);border-radius:4px;font:600 11px/18px var(--f-mono);text-align:center;color:var(--ink-2);vertical-align:1px}
 .sp-up{margin-top:10px;padding:10px 12px;border:1px solid var(--rule);border-radius:4px}
 .sp-up .opt-d{margin:0 0 6px}
-.sp-q li{grid-template-columns:1fr auto auto}
-.sp-q .linkish{justify-self:end}
+/* the work under way: its own class, as .sp-q is the map's Find a colony box (a flex row, which squeezed these rows
+   side by side into columns a letter wide, 21 December). Name and time on top, the bar below, and Call off beside the
+   bar of an order still waiting */
+.sp-jobs li{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.sp-jobs li>.hint{white-space:nowrap}
+.sp-jobs .sp-jw .bar{grid-column:1}
+.sp-jobs .linkish{justify-self:end}
 .sp-crl{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
 .sp-crl li{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px}
 .sp-crl .btn{margin-top:0;padding:5px 12px}
