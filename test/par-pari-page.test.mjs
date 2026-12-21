@@ -635,13 +635,15 @@ test('the boards: the world, a group, the region, the alliance, the theme of the
   const hand = ppHand(0), row = (u, nm, s, o = {}) => ({ u, nm, rg: 'meridian', s, g: ppGroup(s).g, w: 5, l: 2, d: 0, ...o });
   const docs = {
     'ppBoard/world': { k: 0, w: 0, t: PP.START, rows: [row('x1', 'Top', 2210, { v: 1, fk: 'abcdefgh12345678' }), row('x2', 'Second', 2100)] },
-    'ppBoard/groups': { k: 0, w: 0, t: PP.START, g: { 0: [row('u1', 'Aland', 140), row('x3', 'Papery', 120)], 2: [row('x4', 'Vel', 700)] } },
     'ppBoard/r-meridian': { k: 0, w: 0, t: PP.START, rows: [row('x5', 'Merid', 400)] },
     'ppBoard/c-0': { w: 0, d: 0, th: TH, t: PP.START, hand, cards: { 0: [row('x6', 'Strong', 100, { h: 91.5 })], 1: [], 2: [], 3: [], 4: [] } },
     'ppBoard/themes': { w: 0, t: PP.START, cup: 'court', th: { legion: [row('x9', 'Legate', 300, { tw: [4, 1, 0] }), row('x10', 'Tribune', 280, { tw: [2, 0, 0] })] } },
     'ppBoard/cup': { w: 0, t: PP.START, rows: [{ rg: 'frostmarch', p: 20, w: 15, q: true }, { rg: 'meridian', p: 12, w: 6, q: true }, { rg: 'x', p: 3, w: 3, q: false }], last: { w: -1, rows: [{ rg: 'meridian', p: 30, w: 20, q: true }] } }
   };
-  const P = page({ answers: { ppState: state({ pos: pos({ al: [row('u1', 'Aland', 140, { me: 1 }), row('x7', 'Ally', 90)] }) }) }, doc: p => docs[p] ? { exists: true, data: () => docs[p] } : { exists: false } });
+  /* the ladders: read from the server (ppRank), my own at my place, another at its top */
+  const rank = d => d.g === 2 ? { g: 2, at: 'top', own: false, rows: [row('x4', 'Vel', 700, { p: 1 })], up: false, down: false, n: 1 }
+    : { g: 0, at: 'me', own: true, rows: [row('u1', 'Aland', 140, { p: 1, me: 1 }), row('x3', 'Papery', 120, { p: 2, win: 20, loss: -18 })], up: false, down: false, n: 2 };
+  const P = page({ answers: { ppState: state({ pos: pos({ al: [row('u1', 'Aland', 140, { me: 1 }), row('x7', 'Ally', 90)] }) }), ppRank: rank }, doc: p => docs[p] ? { exists: true, data: () => docs[p] } : { exists: false } });
   P.m.view(); await tick();
   P.click('boards'); let h = P.m.view();
   assert.match(h, /<section class="prb-boards" aria-label="Boards">/); assert.match(h, /Reading the board…/);
@@ -653,9 +655,10 @@ test('the boards: the world, a group, the region, the alliance, the theme of the
   /* my group, then another */
   const see = async () => { P.m.view(); await tick(); return P.m.view(); };
   P.click('bv', { v: 'group' }); h = await see();
-  assert.match(h, /class="prb-r me"><span class="prb-n num">1<\/span>/); assert.match(h, /prb-you">you</);
+  assert.match(h, /class="prb-r prl-r me"><span class="prb-n num">1<\/span>/); assert.match(h, /prb-you">you</);
+  assert.match(h, /data-prp="bv" data-v="group" aria-selected="true">Ladders</);
   P.click('bg', { g: '2' }); h = await see();
-  assert.match(h, /<b data-no-tr="">Vel<\/b>/); assert.doesNotMatch(h, /You: <b>12th/, 'another group: no place of mine');
+  assert.match(h, /<b data-no-tr="">Vel<\/b>/); assert.doesNotMatch(h, /data-prp="ch"/, 'another ladder: nobody to challenge');
   P.click('bg', { g: '0' });
   P.click('bv', { v: 'region' });
   assert.match(await see(), /<b data-no-tr="">Merid<\/b>/);

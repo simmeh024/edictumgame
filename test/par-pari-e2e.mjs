@@ -4,7 +4,8 @@
 // region, a defence kept in a theme, two cards picked and played, the match drawn to its end in its theme, and the
 // match in both nations' lists, the tutorial's first practice game, the Card Studio: looked at from Paper, a design
 // saved from Vellum and worn by the hand, the why of a match and the day's first win, the defences while away told in
-// the bell, the boards (today's theme, the themes) and the record page with its themes, and the Season I crates: ready
+// the bell, the boards (today's theme, the themes) and the record page with its themes, the ladder opened at Aland's row
+// and a challenge of Bland from it, and the Season I crates: ready
 // once reached, the Tessera and the Victor's opened and kept by the save. Par Pari's clock is moved by ppTest/clock
 // (emulators only; functions/parpari.js, ppClockNow).
 //   npm run test:parpari-e2e        PP_SHOTS=<folder> keeps a picture of the themes, the hand and the match
@@ -210,6 +211,36 @@ check('and its themes: the Polymath’s count, the laurels to come', /of 12 them
 await shot(A, 'record');
 await A.click('.prb-rec [data-prp="rec"]');
 check('back to Par Pari', await until(async () => !(await A.$('.prb-rec')) && !!(await A.$('.prp-week')), 5000));
+
+/* the ladders: Aland's own, opened at its row, another to look at; a challenge of Bland from it (whom Aland may have
+   met today: forgotten here, so the row has its Challenge) */
+await db.doc('ppLadder/' + uids[0]).set({ mt: [] }, { merge: true });
+await fresh(A);
+await A.click('[data-prp="ladder"]');
+check('Your ladder opens Paper at Aland’s row', await until(async () => !!(await A.$('.prb-tab.on[data-v="group"]')) && (await A.$$('.prl-rows .prl-r')).length === 2 && !!(await A.$('.prl-rows .prl-r.me')), 15000)
+  && /2 nations in Paper/.test(await text(A, '.prl-n')), await text(A, '.prb-panel'));
+check('every row its place and Seals; Bland’s a Challenge with what a win and a loss would do', await until(async () => !!(await A.$('.prl-r:not(.me) [data-prp="ch"]')), 5000)
+  && /^[+±]\d+ or [−±]\d+$/.test(await text(A, '.prl-r:not(.me) .prl-pay')) && (await A.$$eval('.prl-r .prb-n', l => l.map(e => e.textContent).join())).match(/^[12],[12]$/), await text(A, '.prl-rows'));
+await shot(A, 'ladder');
+await A.click('.prb-gb[data-g="2"]');
+check('another ladder, to look at: nobody in Vellum yet', await until(async () => /Nobody is in Vellum yet this season/.test(await text(A, '.prb-panel')), 10000) && !(await A.$('[data-prp="ch"]')), await text(A, '.prb-panel'));
+await A.click('.prb-gb[data-g="0"]');
+await until(async () => !!(await A.$('.prl-r:not(.me) [data-prp="ch"]')), 10000);
+await A.click('.prl-r:not(.me) [data-prp="ch"]');
+check('the challenge over the three themes, face up', await until(async () => /Your challenge: Bland/.test(await text(A, '.prl-chb')) && (await A.$$('.prt-offer:not(.prt-down) .prt-tc:not([disabled])')).length === 3, 10000), await text(A, '.prp-week'));
+const k2 = (await prp(A)).st.offer[0].k;
+await A.click(`.prt-tc[data-k="${k2}"]`); await dealt(A);
+check('and over its cards', /Your challenge: Bland/.test(await text(A, '.prl-chb')));
+await A.click('.prp-card[data-i="0"]'); await A.click('.prp-card[data-i="1"]');
+check('Challenge Bland with the two picked', /^Challenge Bland /.test(await text(A, '.prp-say')) && (await text(A, '#prp-play')) === 'Challenge', await text(A, '.prp-acts'));
+await shot(A, 'challenge');
+await A.click('#prp-play');
+check('the challenge is played against Bland', await until(async () => { const mm = (await prp(A)).match; return !!mm && mm.ch === 1 && mm.B.u === uids[1]; }, 20000), (await prp(A)).msg);
+if (await A.$('[data-prp="skip"]')) await A.click('[data-prp="skip"]');
+check('the match says it was a challenge, and leads back to the ladder', await until(async () => /Your challenge/.test(await text(A, '#prp-match .prl-mch')) && !!(await A.$('#prp-match [data-prp="ladder"]')), 15000), await text(A, '#prp-match'));
+await A.click('#prp-match [data-prp="ladder"]');
+check('back on the ladder: Bland met today', await until(async () => /Met today/.test(await text(A, '.prl-rows')), 15000), await text(A, '.prl-rows'));
+check('and in Aland’s list', await until(async () => /You challenged Bland/.test(await text(A, '.prp-ms')), 15000), await text(A, '.prp-list'));
 
 /* the Card Studio: open to look at from Paper, kept from Vellum */
 await fresh(A);

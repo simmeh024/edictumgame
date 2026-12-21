@@ -38,7 +38,11 @@ export const PP = Object.freeze({
   BOARD_T: 10,                     // a theme's board: the nations with the most wins in it this week
   AGES: 0.04,                      // the chance the Lot's theme is a Golden Age, and again a Dark Age (ppOffer)
   MASTER: Object.freeze([10, 25, 50]), // wins in a theme for its bronze, silver and gold laurel; the gold one gives its title
-  CUP_X: 2                         // a match in the week's Cup theme counts this many times for the Regional Cup
+  CUP_X: 2,                        // a match in the week's Cup theme counts this many times for the Regional Cup
+  /* a challenge (ppChallenge): a Seal more for every CH_STEP Seals the nation challenged stands above, at most CH_MAX;
+     a tenth less for every CH_STEP Seals it stands below, and nothing from CH_STEP * 10 below */
+  CH_STEP: 10, CH_MAX: 10,
+  RANK: 25, RANK_UP: 10            // a page of a ladder's ranking (ppRank); opened at a nation's place, the nations above it
 });
 
 /* the groups, lowest first; each but the last has three divisions of PP.DIV Seals (III, II, I) */
@@ -196,6 +200,14 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 /* a win pays more against a nation above, a loss costs more against one below */
 export const ppGain = (me, opp) => clamp(PP.WIN + Math.round((opp - me) / PP.STEP), PP.WIN_MIN, PP.WIN_MAX);
 export const ppLoss = (me, opp) => clamp(PP.LOSS + Math.round((me - opp) / PP.STEP), PP.LOSS_MIN, PP.LOSS_MAX);
+/* A challenge (docs/par-pari.md › Ladders): a nation picked from its ladder's ranking, not found by the matching. A
+   challenge won against a nation above pays a bonus (b): a Seal for every PP.CH_STEP Seals it stands above, at most
+   PP.CH_MAX; one won against a nation below pays less (x, the share of the win it pays): a tenth less for every
+   PP.CH_STEP Seals it stands below, nothing from ten times that. A loss costs what it always does. */
+export function ppChallenge(me, opp) {
+  const gap = Math.round((+opp || 0) - (+me || 0)), k = Math.floor(Math.abs(gap) / PP.CH_STEP);
+  return gap >= 0 ? { b: Math.min(PP.CH_MAX, k), x: 1 } : { b: 0, x: Math.max(0, 10 - k) / 10 };
+}
 
 /* a ladder record as the rules read it, every field there (a missing record is a new nation in Paper). top is the
    highest group it has ever reached (the Card Studio's unlocks; no season takes it back), cd its studio design, c1 the
@@ -250,7 +262,8 @@ export function ppToday(L, now) {
 export const ppTickets = (L, now) => Math.max(0, PP.TICKETS - ppToday(L, now).dn);
 
 /* A result on one side's record. ev {role: 'a' attacker | 'b' defender, res: 'w' | 'l' | 'd', opp: the other side's
-   Seals, npc: the other side is a computer nation, guest: this side is a guest nation, foe: the other side's id, fnm:
+   Seals, npc: the other side is a computer nation, guest: this side is a guest nation, ch: the attack is a challenge
+   (ppChallenge), foe: the other side's id, fnm:
    its name, c: the match's cards ({c, by, w}, as ppResolve gives them), th: the match's theme, now}.
    Returns {L: the record after, d: the Seals it gained or lost, up: moved up a group, down: moved down a group, fw: the
    first-win bonus was in d}. Only the nation's own match moves at (its last Par Pari): a nation that only defends falls
@@ -266,8 +279,10 @@ export function ppSettle(L0, ev) {
   if (ev.npc) d = d > 0 ? Math.round(d / 2) : -Math.round(-d / 2);
   const st = ev.role === 'a' ? (ev.res === 'w' ? R.st + 1 : ev.res === 'l' ? 0 : R.st) : R.st;
   if (ev.role === 'a' && ev.res === 'w' && st >= PP.STREAK_FROM && G.g < PP_GROUPS.indexOf('gold')) d += PP.STREAK_BONUS;
-  const fb = ev.role === 'a' && ev.res === 'w' && R.fw !== day ? PP.FIRST_WIN : 0;
+  let fb = ev.role === 'a' && ev.res === 'w' && R.fw !== day ? PP.FIRST_WIN : 0;
   d += fb;
+  /* a challenge won: its bonus, or its share of the whole win (one that pays nothing leaves the first win to come) */
+  if (ev.ch && ev.role === 'a' && ev.res === 'w') { const C = ppChallenge(s, ev.opp); d = Math.round((d + C.b) * C.x); if (!C.x) fb = 0; }
   let s2 = Math.max(0, s + d);
   if (d < 0 && R.sh > 0) s2 = Math.max(s2, G.lo);
   if (ev.guest) s2 = Math.min(s2, Math.max(PP.GUEST_CAP, s));
@@ -501,15 +516,39 @@ export function ppThemeTk(tq, wk) {
 /* a nation's numbers on the twenty stats, as its ladder record keeps them for the places and the boards (v) */
 export const ppStats = s => Object.fromEntries(PP_STATS.map(st => [st, ppVal(s, st)]));
 
-/* May the matching put them (a ladder record of another nation, with u its id, g its group, al its alliance, at its
-   last Par Pari) against me? Never myself, another group, my own alliance, one I met today, one asleep, or one that
-   has already defended PP.ATTACKS times today. */
-export function ppCanMeet(me, them, now) {
-  if (!them || !me || them.u === me.u || them.g !== me.g) return false;
-  if (me.al && them.al === me.al) return false;
-  if (ppToday(me, now).mt.includes(them.u)) return false;
-  if (!(+them.at > 0) || now - them.at > PP.ASLEEP) return false;
-  return ppToday(them, now).df < PP.ATTACKS;
+/* May the matching, or a challenge, put them (a ladder record of another nation, with u its id, g its group, al its
+   alliance, at its last Par Pari) against me? Never myself, another group, my own alliance, one I met today, one
+   asleep, or one that has already defended PP.ATTACKS times today. ppMeetWhy says why not ('' when they may meet). */
+export function ppMeetWhy(me, them, now) {
+  if (!them || !me) return 'gone';
+  if (them.u === me.u) return 'self';
+  if (them.g !== me.g) return 'group';
+  if (me.al && them.al === me.al) return 'ally';
+  if (ppToday(me, now).mt.includes(them.u)) return 'met';
+  if (!(+them.at > 0) || now - them.at > PP.ASLEEP) return 'asleep';
+  return ppToday(them, now).df < PP.ATTACKS ? '' : 'busy';
+}
+export const ppCanMeet = (me, them, now) => !ppMeetWhy(me, them, now);
+/* why a nation of the ladder cannot be challenged, in a few words for its row (and the whole sentence, refused) */
+export const PP_MEET_WHY = Object.freeze({
+  self: ['You', 'You cannot challenge your own nation.'],
+  group: ['Another ladder', 'You can only challenge a nation of your own ladder.'],
+  ally: ['Your ally', 'Allies never meet in a ranked match.'],
+  met: ['Met today', 'You have already met that nation today. Challenge it again tomorrow.'],
+  asleep: ['Away', 'That nation has not played Par Pari for two weeks: it is out of the matching until it plays again.'],
+  busy: ['Defended enough today', `That nation has already defended ${PP.ATTACKS} times today. Challenge it again tomorrow.`],
+  gone: ['Not on the ladder', 'That nation is no longer on the ladder.']
+});
+
+/* The places of a page of a ladder's ranking (its rows' Seals, the most first): equal Seals share a place (1, 1, 3),
+   counted on the whole ladder. gt: the nations with more Seals than the page's first row; eq: the nations with as many.
+   A row level with the first stands at gt + 1; one below it after all of those, and after every row of the page in
+   between with more. Null for every row when a count is missing. */
+export function ppRankPlaces(ss, gt, eq) {
+  const list = Array.isArray(ss) ? ss.map(v => +v || 0) : [];
+  if (!list.length || !(Number.isFinite(gt) && gt >= 0) || !(Number.isFinite(eq) && eq >= 0)) return list.map(() => null);
+  const s0 = list[0], level = Math.max(eq, list.filter(v => v === s0).length);
+  return list.map(v => v === s0 ? gt + 1 : gt + level + 1 + list.filter(x => x < s0 && x > v).length);
 }
 
 /* the Par Pari chat's line for a match: 'pp' and the start of the match's id, 20 characters as every chat line id */

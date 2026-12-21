@@ -1,7 +1,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { Timestamp, FieldValue, FieldPath } from 'firebase-admin/firestore';
 import { eligibility, refuse, nationJSON, regionClosed } from './eligibility.js';
-import { PP, PP_PLACE, PP_GROUPS, ppWeek, ppWeekStart, ppSeason, ppSeasonStart, ppSeasonEnd, ppRoll, ppCd, ppCdClean, ppCdCheck, PP_GROUP_NAME, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, ppRecord, ppToday, ppTickets, ppSettle, ppCanMeet, ppLineId, ppStudioLv, PP_VICTOR, PP_TOP, ppDay, ppCupTable,
+import { PP, PP_PLACE, PP_GROUPS, ppWeek, ppWeekStart, ppSeason, ppSeasonStart, ppSeasonEnd, ppRoll, ppCd, ppCdClean, ppCdCheck, PP_GROUP_NAME, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, ppRecord, ppToday, ppTickets, ppSettle, ppCanMeet, ppMeetWhy, PP_MEET_WHY, ppRankPlaces, ppChallenge, ppLineId, ppStudioLv, PP_VICTOR, PP_TOP, ppDay, ppCupTable,
   PP_THEME, PP_THEMES, ppCard, ppVal, ppStats, ppOffer, ppDayTheme, ppCupTheme, ppThemeCards, ppThemeTk, ppThemeIn } from './parpari-core.js';
 import { RC_KEEP, rcFlagOf, rcFlagKey, rcFlagPut, rcFlagSeen } from './regionchat.js';
 import { inFr } from './db.js';
@@ -15,7 +15,9 @@ import DATA from './civic-data.json' with { type: 'json' };
                       it has reached, and cd, its Card Studio design, set by ppDesign)
      ppHand/{uid}     server only: the defence the nation chose for each theme {f: {theme: [two cards]}, t}; a theme
                       it chose nothing for plays its two strongest cards (ppAuto)
-     ppMatch/{id}     signed-in players read: a match {w, t, th: its theme, pl, A, B, c, sa, sb, win, npc?}
+     ppMatch/{id}     signed-in players read: a match {w, t, th: its theme, pl, A, B, c, sa, sb, win, npc?, ch?: a
+                      challenge, the defender picked from the ladder's ranking (ppRank), with cb its bonus above or cx
+                      the share of a win it paid below (ppChallenge)}
      rchat/pp/chat/…  the Par Pari chat: every ranked match is a line there (sys 'pp'), in the match's own transaction
      rchat/{reg}/chat/…  a promotion to Vellum or above, an upset, a season's champion and the Regional Cup's winner are
                       told in the region's own chat too (sys 'pps', k: up, upset, champ, cup)
@@ -95,11 +97,12 @@ function seenAs(id, m, uid, sn) {
   const a = m.A && m.A.u === uid, me = a ? m.A : m.B, them = a ? m.B : m.A, mine = a ? m.sa : m.sb, theirs = a ? m.sb : m.sa;
   const res = !m.win ? 'd' : (m.win === 'a') === a ? 'w' : 'l';
   return { id, t: m.t, role: a ? 'a' : 'b', them: { nm: them.nm || '', rg: them.rg || '', ...(them.fk ? { fk: them.fk } : {}), ...(them.npc ? { npc: 1 } : {}) },
-    res, sc: [mine, theirs], d: me.d || 0, ...(me.up ? { up: 1 } : {}), ...(m.th && PP_THEME[m.th] ? { th: m.th } : {}), seen: a || m.t <= sn };
+    res, sc: [mine, theirs], d: me.d || 0, ...(me.up ? { up: 1 } : {}), ...(m.th && PP_THEME[m.th] ? { th: m.th } : {}), ...(m.ch ? { ch: 1 } : {}), seen: a || m.t <= sn };
 }
 /* the words of a result line, for a game that draws it as plain text (th: the match's theme) */
-export function ppLineText(A, B, sa, sb, win, th) {
+export function ppLineText(A, B, sa, sb, win, th, ch) {
   const who = S => `${S.nm || 'A nation'} (${ppRegName(S.rg)})`, inT = th && PP_THEME[th] ? `, ${ppThemeIn(th)}` : '';
+  if (ch) return `${who(A)} challenged ${who(B)} in Par Pari${inT}: ${!win ? `a draw, ${sa}–${sb}` : win === 'a' ? `won ${sa}–${sb}` : `lost ${sa}–${sb}`}.`;
   if (!win) return `${who(A)} drew with ${who(B)} ${sa}–${sb} in Par Pari${inT}.`;
   const [W, L, ws, ls] = win === 'a' ? [A, B, sa, sb] : [B, A, sb, sa];
   return `${who(W)} beat ${who(L)} ${ws}–${ls} in Par Pari${inT}.`;
@@ -197,6 +200,51 @@ async function ppSeen(db, who) {
   return { ok: true };
 }
 
+/* A page of a ladder's ranking (docs/par-pari.md › Ladders): the nations of group g this season, the most Seals first
+   (equal Seals by id, the last first). at 'me' opens at the player's own place, PP.RANK_UP nations above it (its own
+   ladder only); otherwise at the top; after / before [Seals, id] the page below or above a row already shown. Each row
+   has its place (p, ppRankPlaces; null when a count fails); on the player's own ladder, why the nation cannot be
+   challenged (no: a key of PP_MEET_WHY), or else what a challenge would do: win and loss, the Seals the player would
+   gain or lose (ppSettle with ch), b the bonus above, x the share of the win below. up / down: more rows that way; n
+   the nations on the ladder (opened at the top or at the player's place). */
+async function ppRank(db, who, d) {
+  const now = await ppClockNow(db);
+  if (ppWeek(now) < 0) notOpen(now);
+  const k = ppSeason(now), id = FieldPath.documentId();
+  const [Ls, As] = await Promise.all([db.doc('ppLadder/' + who.uid).get(), db.doc('allyOf/' + who.uid).get()]);
+  const L = ppRoll(Ls.exists ? Ls.data() : {}, k), me = { ...L, u: who.uid, al: aidOf(As), g: ppGroup(L.s).g };
+  const G = Number.isInteger(d.g) && d.g >= 0 && d.g <= PP_TOP ? d.g : me.g, own = G === me.g;
+  const cur = x => Array.isArray(x) && x.length === 2 && Number.isFinite(+x[0]) && +x[0] >= 0 && typeof x[1] === 'string' && /^[\w-]{1,128}$/.test(x[1]) ? [Math.floor(+x[0]), x[1]] : null;
+  const after = cur(d.after), before = cur(d.before), at = after ? 'after' : before ? 'before' : d.at === 'me' && own ? 'me' : 'top';
+  const q = db.collection('ppLadder').where('ss', '==', k).where('g', '==', G);
+  const most = () => q.orderBy('s', 'desc').orderBy(id, 'desc'), least = () => q.orderBy('s', 'asc').orderBy(id, 'asc');
+  const docs = async qq => (await qq.get()).docs;
+  let list, up, down;
+  if (at === 'after') { list = await docs(most().startAfter(after[0], after[1]).limit(PP.RANK)); up = true; down = list.length === PP.RANK; }
+  else if (at === 'before') { const a = await docs(least().startAfter(before[0], before[1]).limit(PP.RANK)); list = a.reverse(); up = a.length === PP.RANK; down = true; }
+  else if (at === 'me') {
+    const [a, b] = await Promise.all([docs(least().startAfter(L.s, who.uid).limit(PP.RANK_UP)), docs(most().startAt(L.s, who.uid).limit(PP.RANK - PP.RANK_UP))]);
+    list = [...a.reverse(), ...b]; up = a.length === PP.RANK_UP; down = b.length === PP.RANK - PP.RANK_UP;
+  } else { list = await docs(most().limit(PP.RANK)); up = false; down = list.length === PP.RANK; }
+  /* the places: counted on the ladder above the page's first row, and level with it */
+  const cnt = qq => qq.count().get().then(r => r.data().count, () => null), s0 = list.length ? Math.max(0, Math.floor(+list[0].get('s') || 0)) : 0;
+  const [gt, eq, n] = await Promise.all([list.length ? cnt(q.where('s', '>', s0).orderBy('s', 'desc')) : 0, list.length ? cnt(q.where('s', '==', s0)) : 0,
+    at === 'me' || at === 'top' ? cnt(q) : null]);
+  const places = ppRankPlaces(list.map(x => Math.max(0, Math.floor(+x.get('s') || 0))), gt, eq);
+  const guest = !who.registered;
+  const rows = list.map((x, i) => {
+    const t = asOf(x.data(), k), o = { ...rowOf(t, x.id), p: places[i] };
+    if (x.id === who.uid) o.me = 1;
+    if (!own) return o;
+    const why = ppMeetWhy(me, { ...t, u: x.id }, now);
+    if (why) return { ...o, no: why };
+    const C = ppChallenge(me.s, o.s);
+    return { ...o, win: ppSettle(L, { role: 'a', res: 'w', opp: o.s, guest, ch: true, now }).d, loss: ppSettle(L, { role: 'a', res: 'l', opp: o.s, guest, ch: true, now }).d,
+      ...(C.b ? { b: C.b } : {}), ...(C.x < 1 ? { x: C.x } : {}) };
+  });
+  return { g: G, k, at, own, rows, up, down, ...(n != null ? { n } : {}), me: { s: me.s, g: me.g, tickets: ppTickets(me, now) } };
+}
+
 /* the nations the matching may put against me, from a random point in my group onwards (wrapping round); one that has
    not been seen since the season turned counts in the group it starts this season in */
 async function candidates(db, me, now) {
@@ -221,10 +269,21 @@ async function ppPlay(db, who, d) {
   if (w < 0) notOpen(now);
   const p = ppPicks(d.p), th = typeof d.th === 'string' ? d.th : '';
   if (!p) refuse('pp_picks', 'Choose two of the theme’s cards.');
+  const foe = d.foe == null ? '' : typeof d.foe === 'string' && /^[\w-]{1,128}$/.test(d.foe) ? d.foe : null;
+  if (foe === null) refuse('pp_foe', PP_MEET_WHY.gone[1]);
   const [Ls, As] = await Promise.all([db.doc('ppLadder/' + who.uid).get(), db.doc('allyOf/' + who.uid).get()]);
   const me = { ...ppRoll(Ls.exists ? Ls.data() : {}, ppSeason(now)), u: who.uid, al: aidOf(As) };
   me.g = ppGroup(me.s).g;
   if (ppTickets(me, now) <= 0) refuse('pp_tickets', 'You have played your ten Par Pari matches today. More at 00:00 UTC.');
+  /* a challenge: the nation picked from the ladder, or nobody (never a computer nation in its place) */
+  if (foe) {
+    const Fs = await db.doc('ppLadder/' + foe).get(), why = Fs.exists ? ppMeetWhy(me, { ...asOf(Fs.data(), ppSeason(now)), u: foe }, now) : 'gone';
+    if (why) throw new HttpsError('failed-precondition', PP_MEET_WHY[why][1], { code: 'pp_foe', why });
+    const out = await match(db, who, { now, w, p, th, foe, ch: true });
+    if (!out) throw new HttpsError('failed-precondition', 'That nation cannot be challenged just now. Choose another one on the ladder.', { code: 'pp_foe', why: 'now' });
+    await cupAdd(db, out.match);
+    return out;
+  }
   for (const t of (await candidates(db, me, now)).slice(0, TRIES)) {
     const out = await match(db, who, { now, w, p, th, foe: t.u });
     if (out) { await cupAdd(db, out.match); return out; }
@@ -247,7 +306,7 @@ async function cupAdd(db, m) {
    stats), the theme (th, one of the three offered; none: the first of them) and its cards, the result, both records,
    the match and its line in the Par Pari chat. Null when the opponent may no longer be met (another match took its
    last defence of the day, it was moderated, its region closed …): the caller tries the next one. */
-async function match(db, who, { now, w, p, th = '', foe = '', npc = null }) {
+async function match(db, who, { now, w, p, th = '', foe = '', npc = null, ch = false }) {
   const k = ppSeason(now), day = ppDay(now), flagsPut = [];
   const out = await db.runTransaction(async tx => {
     flagsPut.length = 0;
@@ -282,14 +341,14 @@ async function match(db, who, { now, w, p, th = '', foe = '', npc = null }) {
     /* the match */
     const r = ppResolve({ hand, pa: p, pb, sa: el.n.s || {}, sb: bs, rnd: Math.random });
     const resA = r.win === 'a' ? 'w' : r.win === 'b' ? 'l' : 'd', resB = { w: 'l', l: 'w', d: 'd' }[resA];
-    const fB = F0 ? ppRecord(F0) : null, oppS = fB ? fB.s : me.s;
+    const fB = F0 ? ppRecord(F0) : null, oppS = fB ? fB.s : me.s, CH = ch && foe ? ppChallenge(me.s, oppS) : null;
     const fl = rcFlagOf(el.n), fk = rcFlagKey(fl), nm = line(el.saved.get('name') || el.n.name, 80);
-    const xa = ppSettle(L0, { role: 'a', res: resA, opp: oppS, npc: !foe, guest: !who.registered, foe: foe || npc.id, fnm: bn, c: r.c, th: T.k, now });
+    const xa = ppSettle(L0, { role: 'a', res: resA, opp: oppS, npc: !foe, guest: !who.registered, ch: !!(ch && foe), foe: foe || npc.id, fnm: bn, c: r.c, th: T.k, now });
     const xb = fB ? ppSettle(F0, { role: 'b', res: resB, opp: me.s, guest: Fraw.gu === 1, foe: who.uid, fnm: nm, c: r.c, th: T.k, now }) : null;
     /* the records */
     const A = sideOf(who.uid, nm, rg, fk, me.s, xa, false, cdOf(xa.L));
     const Bside = sideOf(foe || npc.id, bn, brg, bfk, oppS, xb || { d: 0 }, !foe, xb ? cdOf(xb.L) : null);
-    const ref = db.collection('ppMatch').doc(), m = { w, t: now, th: T.k, pl: foe ? [who.uid, foe] : [who.uid], A, B: Bside, c: r.c, sa: r.sa, sb: r.sb, win: r.win, ...(foe ? {} : { npc: 1 }) };
+    const ref = db.collection('ppMatch').doc(), m = { w, t: now, th: T.k, pl: foe ? [who.uid, foe] : [who.uid], A, B: Bside, c: r.c, sa: r.sa, sb: r.sb, win: r.win, ...(foe ? {} : { npc: 1 }), ...(CH ? { ch: 1, ...(CH.b ? { cb: CH.b } : {}), ...(CH.x < 1 ? { cx: CH.x } : {}) } : {}) };
     tx.set(meRef, { ...xa.L, nm, rg, g: ppGroup(xa.L.s).g, al, ...(who.registered ? { gu: 0 } : { gu: 1 }), ...(fk ? { fk } : {}), k: Math.random(), ss: k, sn: +Lraw.sn || 0,
       ...snapOf(el.n.s || {}, day), tk: ppThemeTk(xa.L.tq, ppWeek(now)) });
     if (xb) tx.set(fRef, { ...xb.L, g: ppGroup(xb.L.s).g, ...snapOf(bs, day), tk: ppThemeTk(xb.L.tq, ppWeek(now)) }, { merge: true });
@@ -297,8 +356,8 @@ async function match(db, who, { now, w, p, th = '', foe = '', npc = null }) {
     rcFlagPut(tx, db, fl, flagsPut);
     const ln = { A: { u: A.u, nm: A.nm, rg: A.rg, ...(A.fk ? { fk: A.fk } : {}), g: A.g, gn: A.gn, d: A.d, ...(A.up ? { up: 1 } : {}), ...(A.cd ? { cd: A.cd } : {}), ...(A.v ? { v: 1 } : {}) },
       B: { u: Bside.u, nm: Bside.nm, rg: Bside.rg, ...(Bside.fk ? { fk: Bside.fk } : {}), g: Bside.g, gn: Bside.gn, d: Bside.d, ...(Bside.up ? { up: 1 } : {}), ...(Bside.npc ? { npc: 1 } : {}), ...(Bside.cd ? { cd: Bside.cd } : {}), ...(Bside.v ? { v: 1 } : {}) } };
-    tx.set(db.doc('rchat/pp/chat/' + ppLineId(ref.id)), { a: 'parpari', nm: 'Par Pari', x: ppLineText(A, Bside, r.sa, r.sb, r.win, T.k), t: now,
-      exp: Timestamp.fromMillis(now + RC_KEEP), st: 'admin', tm: true, sys: 'pp', m: ref.id, w, th: T.k, ...ln, c: r.c.map(x => ({ c: x.c, w: x.w })), sc: [r.sa, r.sb], win: r.win });
+    tx.set(db.doc('rchat/pp/chat/' + ppLineId(ref.id)), { a: 'parpari', nm: 'Par Pari', x: ppLineText(A, Bside, r.sa, r.sb, r.win, T.k, !!m.ch), t: now,
+      exp: Timestamp.fromMillis(now + RC_KEEP), st: 'admin', tm: true, sys: 'pp', m: ref.id, w, th: T.k, ...ln, ...(m.ch ? { ch: 1 } : {}), c: r.c.map(x => ({ c: x.c, w: x.w })), sc: [r.sa, r.sb], win: r.win });
     for (const o of ppShouts({ A, B: Bside, sa: r.sa, sb: r.sb, win: r.win, foe: !!foe })) tx.set(db.doc(`rchat/${o.rg}/chat/` + shoutId(o.k + o.side, ref.id)), shoutLine(o, now, ref.id));
     /* and the three themes of the next attack, which the page shows once the match is played */
     return { match: { id: ref.id, ...m }, me: mineOf(xa.L, now), offer: ppOffer({ uid: who.uid, day, n: ppToday(xa.L, now).dn, last: T.k, rg }) };
@@ -445,13 +504,13 @@ export async function ppForget(db, uid) {
     const m = s.data(), side = m.A && m.A.u === uid ? 'A' : 'B', blank = { [side]: { ...m[side], u: '', nm: 'A former nation', fk: '' } };
     await s.ref.set({ ...blank, pl: (m.pl || []).filter(x => x !== uid) }, { merge: true }).catch(() => {});
     const A = side === 'A' ? blank.A : m.A, B = side === 'B' ? blank.B : m.B;
-    await db.doc('rchat/pp/chat/' + ppLineId(s.id)).update({ [side + '.nm']: 'A former nation', [side + '.u']: '', [side + '.fk']: '', x: ppLineText(A, B, m.sa, m.sb, m.win, m.th) }).catch(() => {});
+    await db.doc('rchat/pp/chat/' + ppLineId(s.id)).update({ [side + '.nm']: 'A former nation', [side + '.u']: '', [side + '.fk']: '', x: ppLineText(A, B, m.sa, m.sb, m.win, m.th, !!m.ch) }).catch(() => {});
     const own = m[side] && m[side].rg, rgs = [...new Set([m.A && m.A.rg, m.B && m.B.rg].filter(Boolean))];
     const gone = [...(own ? ['rchat/' + own + '/chat/' + shoutId('up' + side.toLowerCase(), s.id)] : []), ...rgs.flatMap(rg => ['w', 'l'].map(x => `rchat/${rg}/chat/` + shoutId('upset' + x, s.id)))];
     await Promise.all(gone.map(x => db.doc(x).delete().catch(() => {})));
   }
 }
 
-const OPS = { ppState, ppDefend, ppPlay, ppSeen, ppDesign };
+const OPS = { ppState, ppDefend, ppPlay, ppSeen, ppDesign, ppRank };
 export const isParPariOp = op => Object.prototype.hasOwnProperty.call(OPS, op);
 export function parPariOp(db, who, d) { return OPS[d.op](db, who, d); }
