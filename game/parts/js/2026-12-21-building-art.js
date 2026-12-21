@@ -14,17 +14,18 @@
 const BLD_ART=new Set(('airport aqueduct arcology armoury barracks baths brewery cannery caravan cathedral cbank collfarm colossus '+
   'conserv court culture diplo dockyard drillyard elevator exchange factory factory-t2-asm factory-t2-clean '+
   'factory-t2-steel farm farm-t2-fertiliser farm-t2-grain farm-t2-orchard farm-t2-ranch farm-t2-stores fortress '+
-  'freeport fusion goldmine granary harbour harbour-t2-fleet harbour-t2-merchant harbour-t2-salvage '+
+  'freeport fusion gardens goldmine granary harbour harbour-t2-fleet harbour-t2-merchant harbour-t2-salvage '+
   'harbour-t3-abyssal harbour-t3-admiralty hospital hospital-t2-institute hospital-t2-military hospital-t2-spa '+
   'hospital-t2-teaching housing housing-t2-company housing-t2-coop housing-t2-garden housing-t2-tower '+
-  'housing-t2-welcome hyperloop market market-t2-covered market-t2-trading milhosp mine mint monastery oilwell '+
-  'oracle orbital orepit palace parade parliament power press rail recycle reserve residence residence-tier2 '+
-  'residence-tier3 sawmill sawmill-t2-charcoal sawmill-t2-lumber sawmill-t2-paper secpol shorebat signals stadium '+
-  'staffhq temple theatre theatre-t2-cinema theatre-t2-festival theatre-t2-opera theatre-t2-people treasury '+
-  'treasury-t2-audit treasury-t2-bank tsbeacon tsbeacon-t2-fishery tsbeacon-t2-harbour tsgrain tsgrain-t2-harvest '+
-  'tsgrain-t2-market tslodge tslodge-t2-managed tslodge-t2-sanctuary tsmason tsmason-t2-masons tsmason-t2-workshops '+
-  'tsoasis tsoasis-t2-garden tsoasis-t2-solar university vfarm wall warehouse warehouse-tier2 warehouse-tier3 '+
-  'warehouse-tier4 warehouse-tier5 windfarm').split(' '));
+  'housing-t2-welcome hyperloop maproom market market-t2-covered market-t2-trading milhosp mine mint monastery '+
+  'oilwell oracle orbital orepit palace parade parliament power press rail recycle reserve residence '+
+  'residence-tier2 residence-tier3 sawmill sawmill-t2-charcoal sawmill-t2-lumber sawmill-t2-paper secpol shorebat '+
+  'signals stadium staffhq temple theatre theatre-t2-cinema theatre-t2-festival theatre-t2-opera theatre-t2-people '+
+  'treasury treasury-t2-audit treasury-t2-bank tsbeacon tsbeacon-t2-fishery tsbeacon-t2-harbour tsgrain '+
+  'tsgrain-t2-harvest tsgrain-t2-market tslodge tslodge-t2-managed tslodge-t2-sanctuary tsmason tsmason-t2-masons '+
+  'tsmason-t2-workshops tsoasis tsoasis-t2-garden tsoasis-t2-solar tsobserv tsobserv-t2-institute '+
+  'tsobserv-t2-redoubt university vfarm wall warehouse warehouse-tier2 warehouse-tier3 warehouse-tier4 '+
+  'warehouse-tier5 windfarm').split(' '));
 /* the picture for building k at tier tq ({t, ln}; l2: the tier II line of a tier III building; lv: the tier, 1 to 5,
    of a building with tiers of its own, bldArtLv), or '' */
 function bldArtKey(k,tq,l2,lv){
