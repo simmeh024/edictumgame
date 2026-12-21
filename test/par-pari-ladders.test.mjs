@@ -175,7 +175,7 @@ test('the ladder opens at my place: every row with its place, division and Seals
   assert.match(h, /data-prp="lad-me">Your place</, 'back to my place once the ladder has moved');
   /* out of matches today: no challenges */
   P.PRP.st.me.tickets = 0; h = P.m.view();
-  assert.match(h, /You have played your ten ranked matches today: challenge again from 00:00 UTC\./);
+  assert.match(h, /You have played your 25 ranked matches today: challenge again from 00:00 UTC\./);
   assert.match(h, /data-prp="ch" data-u="x1"[^>]*disabled>Challenge/);
 });
 
@@ -248,11 +248,12 @@ test('a challenge below: the share a win pays; cancelled; refused by the server 
   assert.match(P.m.view(), /50 Seals below you\. A win gains <b>\+16<\/b> Seals, 50% of a win, the nation being below you; a loss costs <b>20<\/b>\./);
   P.click('th', { k: TH }); P.click('pick', { i: '0' }); P.click('pick', { i: '2' }); P.click('play'); await tick();
   assert.equal(P.calls.find(x => x.op === 'ppPlay').foe, 'x4');
-  assert.equal(P.PRP.ch, null); assert.equal(P.PRP.th, ''); assert.deepEqual(plain(P.PRP.pick), []); assert.equal(P.PRP.found, true);
+  assert.equal(P.PRP.ch, null); assert.equal(P.PRP.th, ''); assert.deepEqual(plain(P.PRP.pick), []);
+  assert.equal(P.PRP.found, false, 'no draw yet: the themes wait for Find a match');
   assert.deepEqual(plain(P.PRP.lad), {});
   h = P.m.view();
   assert.match(h, /You have already met that nation today\. Challenge it again tomorrow\./);
-  assert.match(h, /Choose the theme of your next match/);
+  assert.match(h, /id="prp-find" data-prp="find">Find a match</);
   /* a nation with no Seals to lose: a loss costs nothing, in the row and over the themes */
   P.PRP.lad = {}; P.click('ladder'); P.m.view(); await tick(); P.m.view();
   P.PRP.lad[0].rows = [row('z0', 'Zero', 175, { p: 2, win: 34, loss: 0, b: 3 }), ...P.PRP.lad[0].rows.filter(r => r.me)];

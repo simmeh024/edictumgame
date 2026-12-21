@@ -16,7 +16,9 @@ export const PP = Object.freeze({
   WEEK: 7 * 86400000, DAY: 86400000,
   HAND: 5, PICKS: 2,
   DIV: 100, DIVS: 3,               // Seals a division, divisions a group (Porphyry has none)
-  TICKETS: 10,                     // ranked matches a nation plays a day (UTC)
+  TICKETS: 25,                     // ranked matches a nation plays a day (UTC); the owner, 21 Dec 2026: 25 (was 10)
+  DRAW: 5,                         // the nations Find a match draws, face down; the Lot turns one over (ppDrawTurn)
+  SWAPS: 1,                        // the free swaps of a match: another of the nations drawn turned over in its place
   ATTACKS: 5,                      // ranked matches a nation defends a day
   AGE: 86400000,                   // a nation plays once it is a day old
   GUEST_CAP: 899,                  // a guest nation stops at the top of Vellum
@@ -260,6 +262,19 @@ export function ppToday(L, now) {
 }
 /* ranked matches left today */
 export const ppTickets = (L, now) => Math.max(0, PP.TICKETS - ppToday(L, now).dn);
+/* The draw (docs/par-pari.md › Who you meet): Find a match draws PP.DRAW nations the matching may put against the
+   player, face down, and the Lot turns one over: the nation the match is played against. One free swap a match
+   (PP.SWAPS) turns over another of them in its place. pool: the nations drawn [{u, npc?: 1}] (computer nations only
+   fill the places the player's group cannot); shown: the places already turned over. The Lot turns a nation of a
+   player before a computer nation. The place it turns, or -1 when none is left. */
+export function ppDrawTurn(pool, shown, rnd) {
+  const list = Array.isArray(pool) ? pool : [], had = new Set(Array.isArray(shown) ? shown : []), r = typeof rnd === 'function' ? rnd : Math.random;
+  const left = list.map((t, i) => i).filter(i => list[i] && !had.has(i));
+  const real = left.filter(i => !list[i].npc), from = real.length ? real : left;
+  return from.length ? from[Math.floor(r() * from.length) % from.length] : -1;
+}
+/* the free swaps a draw has left: one turned over is the match's own, every other one a swap */
+export const ppSwapsLeft = shown => Math.max(0, PP.SWAPS - Math.max(0, (Array.isArray(shown) ? shown.length : 0) - 1));
 
 /* A result on one side's record. ev {role: 'a' attacker | 'b' defender, res: 'w' | 'l' | 'd', opp: the other side's
    Seals, npc: the other side is a computer nation, guest: this side is a guest nation, ch: the attack is a challenge

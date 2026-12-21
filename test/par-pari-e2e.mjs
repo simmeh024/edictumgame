@@ -63,12 +63,15 @@ await until(async () => { const s = (await prp(A)).st; return !!s && s.open; }, 
 const st = (await prp(A)).st;
 check(K ? 'the server says it is open, in season ' + K : 'the server says it is open, in the preseason', st.open === true && st.season === K && st.s1 === PP.S1, JSON.stringify({ open: st.open, season: st.season, s1: st.s1 }));
 check(K ? 'the page says when the season ends' : 'the page says when Season I starts', (K ? /Season [IVXLC]+ ends on/ : /Season I starts on Thursday 28 January 2027/).test(await text(A, '.prp-season')), await text(A, '.prp-season'));
-check('everyone starts in Paper III with ten matches today', st.me && st.me.s === 0 && /Paper III/.test(await text(A, '.prp-me .prp-badge')) && /10 of 10 left/.test(await text(A, '.prp-kpis')), await text(A, '.prp-me'));
+check('everyone starts in Paper III with 25 matches today', st.me && st.me.s === 0 && /Paper III/.test(await text(A, '.prp-me .prp-badge')) && /25 of 25 left/.test(await text(A, '.prp-kpis')), await text(A, '.prp-me'));
 check('three themes are drawn, face down, with Find a match', await until(async () => (await A.$$('.prt-offer.prt-down .prt-tc[disabled]')).length === 3 && !!(await A.$('#prp-find')), 10000) && !(await A.$('.prp-hand')), await text(A, '.prp-week'));
 check('the theme of the day and the Cup’s are named', (await text(A, '.prt-day')).includes('Theme of the day: ' + PP_THEME[st.day].n) && (await text(A, '.prt-day')).includes(PP_THEME[st.cup].n), await text(A, '.prt-day'));
 check('the server offers three: the day’s first, then the home ground and the Lot’s', Array.isArray(st.offer) && st.offer.length === 3 && st.offer[0].k === st.day && st.offer[0].why === 'day'
   && new Set(st.offer.map(o => o.k)).size === 3 && st.offer.slice(1).every(o => o.why === 'home' || o.why === 'lot') && st.offer[2].why === 'lot', JSON.stringify(st.offer));
+check('five nations face down, before Find a match', (await A.$$('.prd-wait .prd-f.prp-down')).length === PP.DRAW && /Who you meet/.test(await text(A, '.prd-wait')), await text(A, '.prp-week'));
 await A.click('#prp-find');
+check('Find a match turns one of the five over: the nation met, its card before the theme', await until(async () => !!(await A.$('.prd-card .prd-nm')) && (await A.$$('.prd-fan .prd-f.prp-down')).length === PP.DRAW - 1, 15000)
+  && /Win [+−]\d+/.test(await text(A, '.prd-card .prd-stk')) && !!(await A.$('.prd-card [data-prp="swap"]')), await text(A, '.prp-week'));
 check('Find a match turns them over, in the server’s order', await until(async () => (await A.$$('.prt-offer:not(.prt-down) .prt-tc:not([disabled])')).length === 3, 10000)
   && (await A.$$eval('.prt-tc', l => l.map(e => e.dataset.k))).join() === st.offer.map(o => o.k).join(), await text(A, '.prt-offer'));
 const faces = await A.$$eval('.prt-tc', l => l.map(e => ({ why: e.querySelector('.prt-why')?.textContent.trim(), n: e.querySelector('.prt-n')?.textContent.trim(), cn: e.querySelectorAll('.prt-cn span').length })));
@@ -97,7 +100,7 @@ for (const i of await A.$$eval('.prp-tu .prp-card.hint', l => l.map(el => el.dat
 await A.click('#prp-tu-play');
 if (await A.$('[data-prp="skip"]')) await A.click('[data-prp="skip"]');
 check('the marked cards win the practice match, and nothing is counted', await until(async () => /Practice: no Seals/.test(await text(A, '#prp-match')), 15000)
-  && /3\s*–\s*2/.test(await text(A, '#prp-match .prp-score')) && /Ludus Magnus/.test(await text(A, '#prp-match .prp-vs')) && /10 of 10 left/.test(await text(A, '.prp-kpis')), await text(A, '#prp-match'));
+  && /3\s*–\s*2/.test(await text(A, '#prp-match .prp-score')) && /Ludus Magnus/.test(await text(A, '#prp-match .prp-vs')) && /25 of 25 left/.test(await text(A, '.prp-kpis')), await text(A, '#prp-match'));
 await shot(A, 'tutorial');
 await A.click('[data-prp="tu-next"]');
 check('practice 2 shows Ludus Magnus’s two cards', await until(async () => (await A.$$('.prp-tu .prp-card.their')).length === 2, 10000), await text(A, '.prp-tu'));
@@ -125,7 +128,7 @@ if ((await A.$$('.prp-hand:not(.prp-down) .prp-card')).length !== PP.HAND || (aw
 await A.click('.prp-card[data-i="0"]'); await A.click('.prp-card[data-i="2"]'); await A.click('.prp-card[data-i="4"]');
 check('a third card replaces the first', JSON.stringify((await prp(A)).pick) === '[2,4]' && (await cards(A)).filter(c => c.on).map(c => c.i).join() === '2,4', JSON.stringify((await prp(A)).pick));
 await A.click('.prp-card[data-i="2"]'); await A.click('.prp-card[data-i="0"]');
-check('Play with the two picked', !(await A.$eval('#prp-play', b => b.disabled)) && new RegExp('^Play ' + ppThemeIn(TH) + ' with ').test(await text(A, '.prp-say')), await text(A, '.prp-say'));
+check('Play with the two picked', !(await A.$eval('#prp-play', b => b.disabled)) && new RegExp('^Play ' + ppThemeIn(TH) + ' against .+ with ').test(await text(A, '.prp-say')), await text(A, '.prp-say'));
 await A.click('#prp-play');
 check('the match is drawn', await until(async () => !!(await A.$('#prp-match .prp-vs')), 20000), (await prp(A)).msg);
 const m = (await prp(A)).match;
@@ -144,11 +147,11 @@ check('a seal on the winner’s side (or none, in a draw)', m.win ? !!(await A.$
 check('why it ended so: the card that decided it, or level after every card', m.win ? /decided it|won it/.test(await text(A, '#prp-match .prb-why')) : /nobody took the match/.test(await text(A, '#prp-match .prb-why')), await text(A, '#prp-match .prp-res'));
 check('the day’s first win, if it won', m.win === 'a' ? /First win of the day: \+10 Seals/.test(await text(A, '#prp-match .prb-fwon')) && m.A.fw === 1 : !(await A.$('#prp-match .prb-fwon')), JSON.stringify({ win: m.win, fw: m.A.fw }));
 await shot(A, 'match');
-check('a ticket is used', await until(async () => /9 of 10 left/.test(await text(A, '.prp-kpis')), 10000), await text(A, '.prp-kpis'));
+check('a ticket is used', await until(async () => /24 of 25 left/.test(await text(A, '.prp-kpis')), 10000), await text(A, '.prp-kpis'));
 await A.click('[data-prp="close"]');
 check('the match is in Aland’s list, with its theme', await until(async () => /You beat|beat you|You drew with/.test(await text(A, '.prp-ms li:first-child')), 15000)
   && (await text(A, '.prp-ms li:first-child .prt-mth')) === PP_THEME[TH].n, await text(A, '.prp-list'));
-check('and the themes offered again, without the last one', await until(async () => (await A.$$('.prt-offer:not(.prt-down) .prt-tc')).length === 3, 10000) && !(await A.$(`.prt-tc[data-k="${TH}"]`)), await text(A, '.prt-offer'));
+check('and the themes offered again, face down for the next draw, without the last one', await until(async () => (await A.$$('.prt-offer.prt-down .prt-tc')).length === 3 && !!(await A.$('#prp-find')), 10000) && !(await A.$(`.prt-tc[data-k="${TH}"]`)), await text(A, '.prt-offer'));
 
 /* if Bland was the nation met, its list says it defended, marked new until seen */
 if (m.B && m.B.u === uids[1]) {
@@ -241,6 +244,38 @@ check('the match says it was a challenge, and leads back to the ladder', await u
 await A.click('#prp-match [data-prp="ladder"]');
 check('back on the ladder: Bland met today', await until(async () => /Met today/.test(await text(A, '.prl-rows')), 15000), await text(A, '.prl-rows'));
 check('and in Aland’s list', await until(async () => /You challenged Bland/.test(await text(A, '.prp-ms')), 15000), await text(A, '.prp-list'));
+
+/* the draw: five nations of Paper, face down; the Lot turns one over (Bland, met today, is not among them: computer
+   nations fill the five); one free swap turns another one over in its place, and a reload keeps them */
+await fresh(A);
+check('a new match: five face down again', await until(async () => (await A.$$('.prd-wait .prd-f.prp-down')).length === PP.DRAW, 10000), await text(A, '.prp-week'));
+await A.click('#prp-find');
+check('one turned over, a computer nation (Bland met today), with its flag', await until(async () => !!(await A.$('.prd-card.prd-npc .prd-nm')), 15000)
+  && /A computer nation of/.test(await text(A, '.prd-card .prd-rg')) && !!(await A.$('.prd-card .prd-ban svg')), await text(A, '.prd'));
+const nm1 = await text(A, '.prd-card .prd-nm');
+await A.waitForTimeout(2800);
+await shot(A, 'draw');
+await A.click('.prd-card [data-prp="swap"]');
+check('the free swap: another one turned over, the first one greyed in the fan', await until(async () => !!(await A.$('.prd-f.out .prd-sw')) && (await text(A, '.prd-card .prd-nm')) !== nm1, 15000)
+  && !(await A.$('[data-prp="swap"]')) && /Your free swap is used/.test(await text(A, '.prd-card')), await text(A, '.prd'));
+const nm2 = await text(A, '.prd-card .prd-nm');
+await A.waitForTimeout(2200);
+await shot(A, 'swap');
+await fresh(A);
+check('a reload keeps the draw: the same nation, the swap used', await until(async () => (await text(A, '.prd-card .prd-nm').catch(() => '')) === nm2, 15000) && !!(await A.$('.prd-f.out')) && !(await A.$('[data-prp="swap"]')), await text(A, '.prp-week'));
+await A.click(`.prt-tc[data-k="${(await prp(A)).st.offer[0].k}"]`); await dealt(A);
+check('over the hand: the nation met', /Against\s+/.test(await text(A, '.prd-strip')) && (await text(A, '.prd-strip')).includes(nm2), await text(A, '.prd-strip'));
+await shot(A, 'strip');
+await A.click('.prp-card[data-i="0"]'); await A.click('.prp-card[data-i="1"]');
+check('Play against it', (await text(A, '.prp-say')).includes('against ' + nm2), await text(A, '.prp-say'));
+await A.click('#prp-play');
+check('the match is played against the nation turned over', await until(async () => { const mm = (await prp(A)).match; return !!mm && !!mm.B && mm.B.nm === nm2 && mm.npc === 1; }, 20000), (await prp(A)).msg);
+await A.waitForTimeout(2500);
+await shot(A, 'match-turning');
+if (await A.$('[data-prp="skip"]')) await A.click('[data-prp="skip"]');
+check('to the end: the medallion between the two, a pip for every card', await until(async () => /Par pari refertur/.test(await text(A, '#prp-match .prp-res')), 15000)
+  && !!(await A.$('#prp-match .prp-x span')) && (await A.$$('#prp-match .prd-pip')).length === (await prp(A)).match.c.length, await text(A, '#prp-match'));
+await shot(A, 'match2');
 
 /* the Card Studio: open to look at from Paper, kept from Vellum */
 await fresh(A);

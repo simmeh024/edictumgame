@@ -22,7 +22,9 @@ const PP = Object.freeze({
   WEEK: 7 * 86400000, DAY: 86400000,
   HAND: 5, PICKS: 2,
   DIV: 100, DIVS: 3,               // Seals a division, divisions a group (Porphyry has none)
-  TICKETS: 10,                     // ranked matches a nation plays a day (UTC)
+  TICKETS: 25,                     // ranked matches a nation plays a day (UTC); the owner, 21 Dec 2026: 25 (was 10)
+  DRAW: 5,                         // the nations Find a match draws, face down; the Lot turns one over (ppDrawTurn)
+  SWAPS: 1,                        // the free swaps of a match: another of the nations drawn turned over in its place
   ATTACKS: 5,                      // ranked matches a nation defends a day
   AGE: 86400000,                   // a nation plays once it is a day old
   GUEST_CAP: 899,                  // a guest nation stops at the top of Vellum
@@ -266,6 +268,19 @@ function ppToday(L, now) {
 }
 /* ranked matches left today */
 const ppTickets = (L, now) => Math.max(0, PP.TICKETS - ppToday(L, now).dn);
+/* The draw (docs/par-pari.md › Who you meet): Find a match draws PP.DRAW nations the matching may put against the
+   player, face down, and the Lot turns one over: the nation the match is played against. One free swap a match
+   (PP.SWAPS) turns over another of them in its place. pool: the nations drawn [{u, npc?: 1}] (computer nations only
+   fill the places the player's group cannot); shown: the places already turned over. The Lot turns a nation of a
+   player before a computer nation. The place it turns, or -1 when none is left. */
+function ppDrawTurn(pool, shown, rnd) {
+  const list = Array.isArray(pool) ? pool : [], had = new Set(Array.isArray(shown) ? shown : []), r = typeof rnd === 'function' ? rnd : Math.random;
+  const left = list.map((t, i) => i).filter(i => list[i] && !had.has(i));
+  const real = left.filter(i => !list[i].npc), from = real.length ? real : left;
+  return from.length ? from[Math.floor(r() * from.length) % from.length] : -1;
+}
+/* the free swaps a draw has left: one turned over is the match's own, every other one a swap */
+const ppSwapsLeft = shown => Math.max(0, PP.SWAPS - Math.max(0, (Array.isArray(shown) ? shown.length : 0) - 1));
 
 /* A result on one side's record. ev {role: 'a' attacker | 'b' defender, res: 'w' | 'l' | 'd', opp: the other side's
    Seals, npc: the other side is a computer nation, guest: this side is a guest nation, ch: the attack is a challenge
@@ -812,5 +827,5 @@ function ppTutor(k, hand, sa, seed) {
   for (const st of PP_STATS) sb[st] = ppClamp(ppVal(sa, st) + Math.round((rnd() * 24 - 12) * 10) / 10);
   return { sb, pb: ppAuto(hand, sb), hint: [], show: false };
 }
-return Object.freeze({PP, PP_GROUPS, PP_GROUP_NAME, PP_TOP, PP_VICTOR, PP_GROUP_SEALS, PP_STATS, PP_G, PP_MOST, PP_LEAST, PP_STAT_NAME, ppWeek, ppWeekStart, ppSeasonStart, ppSeasonEnd, ppSeason, ppDay, ppOpen, ppCard, ppKind, ppRng, ppShuffle, ppHand, ppVal, ppTake, ppStrength, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, PP_PLACE, ppPlace, ppGain, ppLoss, ppChallenge, ppRecord, ppRoll, ppToday, ppTickets, ppSettle, ppCardTally, ppFoeTally, ppWhy, ppNearest, ppCardRates, ppBestWorst, ppNemesis, ppStrengths, ppCupTable, PP_THEMES, PP_THEME, PP_STD, PP_STD_ALL, ppThemeCard, ppThemeIn, PP_HOME, ppHome, ppSaturnalia, ppCupTheme, ppDayTheme, ppOffer, ppThemeCards, ppMastery, ppThemeBits, ppThemeNew, ppThemeKeep, ppThemeRates, ppBestWorstTheme, ppThemeTk, ppStats, ppMeetWhy, ppCanMeet, PP_MEET_WHY, ppRankPlaces, ppLineId, PP_STUDIO_AT, PP_STUDIO_KINDS, PP_STUDIO, PP_TONES, PP_SEAL_TONES, PP_CD0, ppCdClean, ppCd, ppCdCheck, ppUnlocksAt, ppUnlocked, ppStudioLv, PP_CRATE_SEASON, PP_CRATES, PP_CRATE_ALL, PP_CRATE_IDS, ppCrateBits, ppCrateIds, ppCrateNew, ppCrateKeep, ppInitials, ppBackSvg, ppSealSvg, PP_TUTOR, ppTutor});
+return Object.freeze({PP, PP_GROUPS, PP_GROUP_NAME, PP_TOP, PP_VICTOR, PP_GROUP_SEALS, PP_STATS, PP_G, PP_MOST, PP_LEAST, PP_STAT_NAME, ppWeek, ppWeekStart, ppSeasonStart, ppSeasonEnd, ppSeason, ppDay, ppOpen, ppCard, ppKind, ppRng, ppShuffle, ppHand, ppVal, ppTake, ppStrength, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, PP_PLACE, ppPlace, ppGain, ppLoss, ppChallenge, ppRecord, ppRoll, ppToday, ppTickets, ppDrawTurn, ppSwapsLeft, ppSettle, ppCardTally, ppFoeTally, ppWhy, ppNearest, ppCardRates, ppBestWorst, ppNemesis, ppStrengths, ppCupTable, PP_THEMES, PP_THEME, PP_STD, PP_STD_ALL, ppThemeCard, ppThemeIn, PP_HOME, ppHome, ppSaturnalia, ppCupTheme, ppDayTheme, ppOffer, ppThemeCards, ppMastery, ppThemeBits, ppThemeNew, ppThemeKeep, ppThemeRates, ppBestWorstTheme, ppThemeTk, ppStats, ppMeetWhy, ppCanMeet, PP_MEET_WHY, ppRankPlaces, ppLineId, PP_STUDIO_AT, PP_STUDIO_KINDS, PP_STUDIO, PP_TONES, PP_SEAL_TONES, PP_CD0, ppCdClean, ppCd, ppCdCheck, ppUnlocksAt, ppUnlocked, ppStudioLv, PP_CRATE_SEASON, PP_CRATES, PP_CRATE_ALL, PP_CRATE_IDS, ppCrateBits, ppCrateIds, ppCrateNew, ppCrateKeep, ppInitials, ppBackSvg, ppSealSvg, PP_TUTOR, ppTutor});
 };

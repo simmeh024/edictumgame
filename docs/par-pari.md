@@ -8,7 +8,8 @@ yes"); this file is part 1 plus the Par Pari chat, the themes (› Themes) and p
 ## The match
 
 Every match is played in a **theme**: a hand of five cards that belong together (The Legion, The Market, The Plague
-Year, …; › Themes). **Find a match** turns over three themes, the player chooses one, and its five cards are dealt.
+Year, …; › Themes). **Find a match** draws the nation the player meets (› Who you meet: five face down, the Lot turns
+one over, one free swap) and turns over three themes; the player chooses one, and its five cards are dealt.
 Each card is a nation stat with a face: **Most** (the higher number wins) or **Least** (the lower number wins). A
 nation's numbers are its saved stats (`n.s`, 0 to 100, one decimal), so size, age and population never count.
 
@@ -231,7 +232,7 @@ Every nation starts in Paper III with 0 Seals (`ppGroup`).
 ## Who you meet
 
 One world ladder: every nation of every open region, in one pool (`ppLadder`). The Forbidden Reach and the regions still
-coming soon are not in it. The server finds the opponent when you press Play:
+coming soon are not in it. The server draws the opponent when you press **Find a match**:
 
 - a nation in **your own group** (par pari), from any region;
 - never one in **your own alliance**, never one you already met today (UTC), never one asleep (no match for 14 days);
@@ -241,13 +242,34 @@ coming soon are not in it. The server finds the opponent when you press Play:
 When nobody fits, a **computer nation** from any open region stands in (the 208 of `functions/civic-data.json`), with
 its own stats, at half the Seals.
 
+### The draw and the free swap
+
+The owner, 21 December 2026: "allow one free swap of the nations card, randomly choose 1 between 5 randomly drawn
+ones". **Find a match** draws `PP.DRAW` (5) nations the matching may put against the player, from a random point in
+their group, and deals them face down in a fan. The Lot turns one over (`ppDrawTurn`): the nation the next match is
+played against. Its card rises beside the fan before the theme is chosen: its flag, name, region, group and Seals, its
+season (won, lost, drawn), its own card back, and what a win and a loss would do to the player (`ppSettle`, the first
+win of the day and a run of wins in it). Its numbers stay hidden until the cards turn.
+
+- **One free swap** a match (`PP.SWAPS`): the Lot turns over another of the five in its place. The first stays in the
+  fan face up, greyed and stamped *Swapped*. There is no paid swap (the Club and the Shop sell no Par Pari advantage).
+- **Computer nations** fill only the places the group cannot: with three nations to meet, two of the five are computer
+  nations. The Lot turns over a player's nation before a computer nation, at the draw and at the swap.
+- **Kept** (`ppHand/{uid}.dr`) for the UTC day and the match it was drawn for (`dn`): reloading the page, or pressing
+  Find a match again, shows the same draw and the swap as it was; so does saving a defence (`ppDefend` writes only `f`
+  and `t`). Playing a match, a challenge included, lets it lapse.
+- **Play** sends only the theme and the two cards: the server plays the nation turned over. If it can no longer be met
+  when Play is pressed (it has defended five times since, say), another player's nation of the draw stands in, then the
+  matching as ever, and the result says so ("Brimvik could no longer be met …: Bland stood in.").
+- A **challenge** (› Ladders) picks its nation from the ladder and needs no draw.
+
 Or the player picks the nation: a **challenge** from their ladder's ranking (› Ladders), under the same rules
 (`ppMeetWhy` says which one a nation breaks), and never a computer nation in its place.
 
 ### Limits
 
 - A nation a day old may play (`PP.AGE`), a guest nation too.
-- **10 ranked matches a day** (UTC); defences do not count.
+- **25 ranked matches a day** (UTC, `PP.TICKETS`; the owner, 21 December 2026, was 10); defences do not count.
 - The server decides every match from both nations' saved records. Nothing the page sends but the two picks counts.
 
 ## Ladders
@@ -267,7 +289,7 @@ top, a ladder does not.
 **Challenges.** On their own ladder every other nation has a **Challenge** button, with what a win and a loss would
 change: "+35 or −17". It sends the player to the three themes with the challenge over them ("Your challenge: Tops,
 2nd in Paper, 35 Seals above you…"); they choose a theme and two cards and press **Challenge**, and the match is played
-against that nation (`ppPlay` with `foe`). A challenge is a ranked match like any other: one of the day's ten, never
+against that nation (`ppPlay` with `foe`). A challenge is a ranked match like any other: one of the day's 25, never
 against a nation the matching could not put against them (› Who you meet: their alliance, one met today, one asleep,
 one that has defended five times today), and the row says why instead of a button ("Your ally", "Met today", "Away",
 "Defended enough today"). What a challenge **won** pays (`ppChallenge`, in `ppSettle` with `ch`):
@@ -484,7 +506,7 @@ A nation that has never played is offered it above the themes (**New to Par Pari
 The practice games are played on the page alone, with the same rules (`ppResolve`), one theme each (`PP_TUTOR.TH`:
 the Treasury, the Legion, Bread and Games, so the player meets three), against a
 tutor built from the player's own numbers by `ppTutor(k, hand, stats, seed)`. Nothing is sent: no Seals, none of the
-day's ten matches, no record, no chat line. The result says "Practice: no Seals" and the Magister says what happened.
+day's 25 matches, no record, no chat line. The result says "Practice: no Seals" and the Magister says what happened.
 
 | Practice | The Magister teaches | Ludus Magnus |
 | --- | --- | --- |
@@ -515,13 +537,15 @@ the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another dev
 | `ppSeen` | marks the matches as seen, and clears the report of the defences while away |
 | `ppRank {g?, at?: 'me', after?: [s, id], before?: [s, id]}` | a page of a ladder's ranking (› Ladders) |
 | `ppDesign {cd}` | keeps the nation's Card Studio design |
+| `ppFind` | draws five nations for the next match and turns one over (› The draw and the free swap), or gives back the draw kept |
+| `ppSwap` | the free swap: turns over another of the five |
 
 ### Firestore
 
 | Path | Who reads | What |
 | --- | --- | --- |
 | `ppLadder/{uid}` | signed-in players | `{u, nm, rg, s, g, w, l, d, st, sh, hi, ss, ls, top, c1?, cd?, at, k, al, gu?, fk?, dd, dn, df, sn}` |
-| `ppHand/{uid}` | server | the defence in each theme `{f: {theme: [i, j]}, t}` |
+| `ppHand/{uid}` | server | the defence in each theme `{f: {theme: [i, j]}, t}`; `dr`, the draw of the next match `{d: UTC day, n: matches played that day, p: [{u, npc?}] × 5, i: [places turned over], t}` |
 | `ppMatch/{id}` | signed-in players | `{w, t, th, pl: [a, b], A: side, B: side, c: [card], sa, sb, win, npc?, ch?, cb?, cx?}` (a challenge: its bonus, or the share of a win it paid) |
 | `rchat/pp/chat/{id}` | every saved nation | chat lines; results are `{a 'parpari', nm 'Par Pari', sys 'pp', m, ...}` |
 | `rchat/{region}/chat/{id}` | its region | shout-outs `{a 'parpari', sys 'pps', k, ...}` (› Shout-outs) |
@@ -580,12 +604,17 @@ with …". A challenge (`ch`): "Valoria (Mistral Sea) challenged Svoboda (Frostm
   row), and one more when it opens.
 - `ppSeen` → `{ok: true}`.
 - `ppDesign {cd}` → `{ok: true, cd, top}`: `cd` the whole design as kept. An empty `cd` is the classic look.
+- `ppFind` and `ppSwap` → `{draw: {n, sw, cards}}`: `n` the nations drawn, `sw` the free swaps left, `cards` those turned
+  over in order, the last the nation met, each `{at: its place, u, nm, rg, fk?, s, g, gn, w, l, d, cd?, v?, win, loss,
+  fw?}` (`win` / `loss` the Seals the match would move, `fw` the first win of the day in `win`), or for a computer
+  nation `{at, u, npc: 1, nm, rg, win, loss}`. `ppState` holds the same `draw` while one is kept.
 
 Refusals (`failed-precondition`, `details.code`): `pp_closed` before Par Pari opens, `nation_too_young` (with
-`readyAt`), `pp_tickets` when the day's ten matches are played, `pp_picks` for picks that are not two cards of the hand,
+`readyAt`), `pp_tickets` when the day's 25 matches are played, `pp_picks` for picks that are not two cards of the hand,
 `pp_theme` for a theme that is not offered (or, to `ppDefend`, not one), `pp_design` for a design with a kind or a piece the studio
 has not, `pp_locked` (with `need`, the group index that unlocks it) for a piece not unlocked yet, `pp_foe` (with `why`,
-a key of `PP_MEET_WHY`, or `now` when the match found it could no longer be met) for a nation that cannot be challenged.
+a key of `PP_MEET_WHY`, or `now` when the match found it could no longer be met) for a nation that cannot be challenged,
+`pp_draw` for a swap before Find a match, `pp_swap` for a second swap (or none left to turn).
 
 ## Part 2 and part 3
 

@@ -254,7 +254,7 @@ test('the strengths a record keeps for the week’s cards, and the Regional Cup�
   assert.deepEqual(P.ppCupTable({ x: { p: 5, w: 9 } })[0], { rg: 'x', p: 5, w: 5, q: false }, 'never more won than played');
 });
 
-test('the day: ten matches, five defences, the counts start again at 00:00 UTC', () => {
+test('the day: 25 matches, five defences, the counts start again at 00:00 UTC', () => {
   let L = {};
   for (let i = 0; i < PP.TICKETS; i++) L = ppSettle(L, { role: 'a', res: 'w', opp: 0, foe: 'f' + i, now: T0 }).L;
   assert.equal(ppTickets(L, T0), 0);
@@ -412,4 +412,24 @@ test('the server takes the ops, paces them and forgets a closed account', () => 
   assert.match(pp, /const OPS = \{[^}]*\bppDesign\b/);
   assert.match(pp, /lv = ppStudioLv\(R\), why = ppCdCheck\(d\.cd, lv\)/, 'checked against the nation’s studio level (the highest group reached; the Victor’s above it)');
   assert.match(pp, /A: \{[^\n]*\.\.\.\(A\.cd \? \{ cd: A\.cd \} : \{\}\)/); assert.match(pp, /B: \{[^\n]*\.\.\.\(Bside\.cd \? \{ cd: Bside\.cd \} : \{\}\)/);
+});
+
+test('the draw: 25 matches a day; five nations drawn, a player’s turned over before a computer nation, one free swap', async () => {
+  const { ppDrawTurn, ppSwapsLeft } = await import('../functions/parpari-core.js');
+  assert.equal(PP.TICKETS, 25, 'the owner, 21 December 2026'); assert.equal(PP.DRAW, 5); assert.equal(PP.SWAPS, 1);
+  const pool = [{ u: 'npc-a', npc: 1 }, { u: 'p1' }, { u: 'npc-b', npc: 1 }, { u: 'p2' }, { u: 'npc-c', npc: 1 }];
+  const seen = new Set();
+  for (let i = 0; i < 200; i++) seen.add(ppDrawTurn(pool, [], ppRng('d' + i)));
+  assert.deepEqual([...seen].sort(), [1, 3], 'the Lot turns a player’s nation over while there is one, either of them');
+  assert.equal(ppDrawTurn(pool, [1], ppRng('x')), 3, 'the swap: the other player’s');
+  const npcs = new Set();
+  for (let i = 0; i < 200; i++) npcs.add(ppDrawTurn(pool, [1, 3], ppRng('n' + i)));
+  assert.deepEqual([...npcs].sort(), [0, 2, 4], 'then a computer nation, any of them');
+  assert.equal(ppDrawTurn(pool, [0, 1, 2, 3, 4], ppRng('y')), -1, 'none left');
+  assert.equal(ppDrawTurn([], [], ppRng('z')), -1);
+  assert.equal(ppDrawTurn([{ u: 'p' }], [], () => 0.9999999), 0, 'the last place too');
+  assert.equal(ppSwapsLeft([2]), 1, 'one turned over: the swap is still there');
+  assert.equal(ppSwapsLeft([2, 4]), 0, 'swapped once: none left');
+  assert.equal(ppSwapsLeft([]), 1);
+  assert.equal(ppTickets({}, Date.UTC(2027, 0, 5)), 25);
 });

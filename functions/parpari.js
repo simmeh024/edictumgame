@@ -1,7 +1,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { Timestamp, FieldValue, FieldPath } from 'firebase-admin/firestore';
 import { eligibility, refuse, nationJSON, regionClosed } from './eligibility.js';
-import { PP, PP_PLACE, PP_GROUPS, ppWeek, ppWeekStart, ppSeason, ppSeasonStart, ppSeasonEnd, ppRoll, ppCd, ppCdClean, ppCdCheck, PP_GROUP_NAME, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, ppRecord, ppToday, ppTickets, ppSettle, ppCanMeet, ppMeetWhy, PP_MEET_WHY, ppRankPlaces, ppChallenge, ppLineId, ppStudioLv, PP_VICTOR, PP_TOP, ppDay, ppCupTable,
+import { PP, PP_PLACE, PP_GROUPS, ppWeek, ppWeekStart, ppSeason, ppSeasonStart, ppSeasonEnd, ppRoll, ppCd, ppCdClean, ppCdCheck, PP_GROUP_NAME, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, ppRecord, ppToday, ppTickets, ppSettle, ppCanMeet, ppMeetWhy, PP_MEET_WHY, ppRankPlaces, ppChallenge, ppLineId, ppStudioLv, PP_VICTOR, PP_TOP, ppDay, ppCupTable, ppShuffle, ppDrawTurn, ppSwapsLeft,
   PP_THEME, PP_THEMES, ppCard, ppVal, ppStats, ppOffer, ppDayTheme, ppCupTheme, ppThemeCards, ppThemeTk, ppThemeIn } from './parpari-core.js';
 import { RC_KEEP, rcFlagOf, rcFlagKey, rcFlagPut, rcFlagSeen } from './regionchat.js';
 import { inFr } from './db.js';
@@ -14,7 +14,9 @@ import DATA from './civic-data.json' with { type: 'json' };
                       counts, its alliance for the matching, a random k for the matching; top, the highest group
                       it has reached, and cd, its Card Studio design, set by ppDesign)
      ppHand/{uid}     server only: the defence the nation chose for each theme {f: {theme: [two cards]}, t}; a theme
-                      it chose nothing for plays its two strongest cards (ppAuto)
+                      it chose nothing for plays its two strongest cards (ppAuto); and dr, the draw of its next match
+                      (ppFind): {d: the UTC day, n: the matches it had played that day, p: the PP.DRAW nations drawn
+                      [{u, npc?: 1}], i: the places turned over, the last the one it meets, t}, good until it plays
      ppMatch/{id}     signed-in players read: a match {w, t, th: its theme, pl, A, B, c, sa, sb, win, npc?, ch?: a
                       challenge, the defender picked from the ladder's ranking (ppRank), with cb its bonus above or cx
                       the share of a win it paid below (ppChallenge)}
@@ -131,8 +133,11 @@ async function ppState(db, who, d = {}) {
      offered, in its group, and its alliance's board */
   const ids = [...new Set(offer.flatMap(o => ppThemeCards(o.k)))];
   const pos = d && d.pos === true && w0 >= 0 ? await positions(db, who, { L, on: Ls.exists, k, ids, s: el.n.s, rg }) : null;
+  /* the draw of the next match, once Find a match has drawn it (ppFind) */
+  const dn = ppToday(L, now).dn, dr = w0 >= 0 && ppTickets(L, now) > 0 ? drawOf(Hs, day, dn) : null;
+  const draw = dr ? await drawOut(db, { ...L, u: who.uid }, dr, now, !who.registered) : null;
   return { now, w: w0, open: w0 >= 0, start: PP.START, s1: PP.S1, season: k, ends: ppSeasonEnd(k), next: ppWeekStart(w0 + 1),
-    day: ppDayTheme(day), cup: ppCupTheme(w), offer, me: mineOf(L, now), def: { f },
+    day: ppDayTheme(day), cup: ppCupTheme(w), offer, me: mineOf(L, now), def: { f }, ...(draw ? { draw } : {}),
     matches, unseen: matches.filter(m => !m.seen).length, reg: !!who.registered, readyAt: (el.born || 0) + PP.AGE, ...(pos ? { pos } : {}) };
 }
 /* [place, of how many]: counted on the ladder (records of this season), the nation itself counted once whether or not
@@ -171,7 +176,7 @@ async function ppDefend(db, who, d) {
     await eligibility(tx, who, { linked: false });
     const Hs = await tx.get(ref), f0 = favOf(Hs);
     if (p) f0[th] = p; else delete f0[th];
-    tx.set(ref, { f: f0, t: now });
+    tx.set(ref, { f: f0, t: now }, { mergeFields: ['f', 't'] }); // the day's draw (dr) stays: saving a defence does not deal again
     return f0;
   });
   return { ok: true, def: { f } };
@@ -264,6 +269,84 @@ async function candidates(db, me, now) {
   return list.filter(t => ppCanMeet(me, asOf(t, k), now));
 }
 
+/* ── the draw (docs/par-pari.md › Who you meet): Find a match draws PP.DRAW nations of the player's group that may be
+   met, face down, and the Lot turns one over: the nation of its next match, shown before it chooses the theme. One free
+   swap (PP.SWAPS) turns another of them over in its place. Computer nations fill only the places nobody of the group
+   can; the Lot turns a player's nation first. The draw is kept (ppHand dr) for the day and the match it was drawn
+   for, so reloading the page draws nothing new; it lapses once a match is played. ── */
+const drawKey = t => t && typeof t === 'object' && typeof t.u === 'string' && /^[\w:-]{1,140}$/.test(t.u) ? { u: t.u, ...(t.npc ? { npc: 1 } : {}) } : null;
+/* the draw kept for this day's next match, or null */
+function drawOf(Hs, day, n) {
+  const x = Hs && Hs.exists ? Hs.get('dr') : null;
+  if (!x || typeof x !== 'object' || +x.d !== day || +x.n !== n || !Array.isArray(x.p) || !Array.isArray(x.i)) return null;
+  const p = x.p.map(drawKey);
+  const i = x.i.map(v => Math.floor(+v)).filter(v => Number.isInteger(v) && v >= 0 && v < p.length && p[v]);
+  return p.every(Boolean) && i.length ? { d: day, n, p, i, t: +x.t || 0 } : null;
+}
+const npcOf = id => ppNpcs().find(t => t.id === id) || null;
+/* a nation of the draw as its card shows it: who, where, its group and record this season, its Card Studio design, and
+   what a win and a loss would do to the player (ppSettle: the first win of the day and a run of wins with it) */
+function cardOf(me, t, Fs, now, guest) {
+  const k = ppSeason(now), N = t.npc ? npcOf(t.u) : null, R = !t.npc && Fs && Fs.exists ? asOf(Fs.data(), k) : null;
+  const opp = R ? R.s : me.s, ev = res => ppSettle(me, { role: 'a', res, opp, npc: !!t.npc, guest, now });
+  const W = ev('w'), L = ev('l'), stakes = { win: W.d, loss: L.d, ...(W.fw ? { fw: 1 } : {}) };
+  if (t.npc) return { u: t.u, npc: 1, nm: N ? line(N.nm, 80) : 'A computer nation', rg: N ? N.rg : '', ...stakes };
+  if (!R) return { u: t.u, nm: 'A nation', rg: '', gone: 1, ...stakes };
+  const G = ppGroup(R.s), cd = cdOf(R);
+  return { u: t.u, nm: line(R.nm, 80) || 'A nation', rg: typeof R.rg === 'string' ? R.rg : '', ...(typeof R.fk === 'string' && R.fk ? { fk: R.fk } : {}),
+    s: R.s, g: G.g, gn: G.name, w: R.w, l: R.l, d: R.d, ...(cd ? { cd } : {}), ...(vOf(R) ? { v: 1 } : {}), ...stakes };
+}
+/* what the page is told of a draw: how many were drawn (n), the free swaps left (sw) and the cards turned over, each with
+   its place (at), the last the nation the match is played against */
+async function drawOut(db, me, dr, now, guest) {
+  const ts = dr.i.map(j => dr.p[j]);
+  const Fs = await Promise.all(ts.map(t => t.npc ? null : db.doc('ppLadder/' + t.u).get()));
+  return { n: dr.p.length, sw: ppSwapsLeft(dr.i), cards: ts.map((t, x) => ({ at: dr.i[x], ...cardOf(me, t, Fs[x], now, guest) })) };
+}
+/* the player's own record for the draw, and whether a ticket is left */
+async function drawMe(db, who, now) {
+  const [Ls, As] = await Promise.all([db.doc('ppLadder/' + who.uid).get(), db.doc('allyOf/' + who.uid).get()]);
+  const me = { ...ppRoll(Ls.exists ? Ls.data() : {}, ppSeason(now)), u: who.uid, al: aidOf(As) };
+  me.g = ppGroup(me.s).g;
+  if (ppTickets(me, now) <= 0) refuse('pp_tickets', `You have played your ${PP.TICKETS} Par Pari matches today. More at 00:00 UTC.`);
+  return me;
+}
+async function ppFind(db, who) {
+  const now = await ppClockNow(db);
+  if (ppWeek(now) < 0) notOpen(now);
+  const me = await drawMe(db, who, now), day = ppDay(now), n = ppToday(me, now).dn, ref = db.doc('ppHand/' + who.uid);
+  let dr = drawOf(await ref.get(), day, n);
+  if (!dr) {
+    const real = ppShuffle(await candidates(db, me, now), Math.random).slice(0, PP.DRAW).map(t => ({ u: t.u }));
+    const npcs = ppShuffle(ppNpcs(), Math.random).slice(0, Math.max(0, PP.DRAW - real.length)).map(t => ({ u: t.id, npc: 1 }));
+    const p = ppShuffle([...real, ...npcs], Math.random), fresh = { d: day, n, p, i: [ppDrawTurn(p, [], Math.random)], t: now };
+    /* kept once: two Finds at the same moment both show the draw that was kept */
+    dr = await db.runTransaction(async tx => {
+      const had = drawOf(await tx.get(ref), day, n);
+      if (had) return had;
+      tx.set(ref, { dr: fresh }, { merge: true });
+      return fresh;
+    });
+  }
+  return { draw: await drawOut(db, me, dr, now, !who.registered) };
+}
+async function ppSwap(db, who) {
+  const now = await ppClockNow(db);
+  if (ppWeek(now) < 0) notOpen(now);
+  const me = await drawMe(db, who, now), day = ppDay(now), n = ppToday(me, now).dn, ref = db.doc('ppHand/' + who.uid);
+  const dr = await db.runTransaction(async tx => {
+    const x = drawOf(await tx.get(ref), day, n);
+    if (!x) refuse('pp_draw', 'Find a match first: the swap turns over another of the nations drawn.');
+    if (ppSwapsLeft(x.i) <= 0) refuse('pp_swap', 'You have used the free swap of this match.');
+    const j = ppDrawTurn(x.p, x.i, Math.random);
+    if (j < 0) refuse('pp_swap', 'No other nation was drawn for this match.');
+    const out = { ...x, i: [...x.i, j] };
+    tx.set(ref, { dr: out }, { merge: true });
+    return out;
+  });
+  return { draw: await drawOut(db, me, dr, now, !who.registered) };
+}
+
 async function ppPlay(db, who, d) {
   const now = await ppClockNow(db), w = ppWeek(now);
   if (w < 0) notOpen(now);
@@ -274,7 +357,7 @@ async function ppPlay(db, who, d) {
   const [Ls, As] = await Promise.all([db.doc('ppLadder/' + who.uid).get(), db.doc('allyOf/' + who.uid).get()]);
   const me = { ...ppRoll(Ls.exists ? Ls.data() : {}, ppSeason(now)), u: who.uid, al: aidOf(As) };
   me.g = ppGroup(me.s).g;
-  if (ppTickets(me, now) <= 0) refuse('pp_tickets', 'You have played your ten Par Pari matches today. More at 00:00 UTC.');
+  if (ppTickets(me, now) <= 0) refuse('pp_tickets', `You have played your ${PP.TICKETS} Par Pari matches today. More at 00:00 UTC.`);
   /* a challenge: the nation picked from the ladder, or nobody (never a computer nation in its place) */
   if (foe) {
     const Fs = await db.doc('ppLadder/' + foe).get(), why = Fs.exists ? ppMeetWhy(me, { ...asOf(Fs.data(), ppSeason(now)), u: foe }, now) : 'gone';
@@ -283,6 +366,18 @@ async function ppPlay(db, who, d) {
     if (!out) throw new HttpsError('failed-precondition', 'That nation cannot be challenged just now. Choose another one on the ladder.', { code: 'pp_foe', why: 'now' });
     await cupAdd(db, out.match);
     return out;
+  }
+  /* the nation of the draw turned over (ppFind); when it can no longer be met (it has defended enough today, say),
+     another nation of the draw, a player's first, then the matching as ever */
+  const dr = drawOf(await db.doc('ppHand/' + who.uid).get(), ppDay(now), ppToday(me, now).dn);
+  if (dr) {
+    const cur = dr.i[dr.i.length - 1], rest = ppShuffle(dr.p.map((t, j) => j).filter(j => j !== cur), Math.random);
+    for (const j of [cur, ...rest.filter(j => !dr.p[j].npc)]) {
+      const t = dr.p[j], N = t.npc ? npcOf(t.u) : null;
+      if (t.npc && !N) continue;
+      const out = await match(db, who, t.npc ? { now, w, p, th, npc: N } : { now, w, p, th, foe: t.u });
+      if (out) { await cupAdd(db, out.match); return out; }
+    }
   }
   for (const t of (await candidates(db, me, now)).slice(0, TRIES)) {
     const out = await match(db, who, { now, w, p, th, foe: t.u });
@@ -315,7 +410,7 @@ async function match(db, who, { now, w, p, th = '', foe = '', npc = null, ch = f
     const meRef = db.doc('ppLadder/' + who.uid), [Ls, As] = await tx.getAll(meRef, db.doc('allyOf/' + who.uid));
     const Lraw = Ls.exists ? Ls.data() : {}, L0 = ppRoll(Lraw, k), al = aidOf(As), me = { ...L0, u: who.uid, al };
     me.g = ppGroup(me.s).g;
-    if (ppTickets(me, now) <= 0) refuse('pp_tickets', 'You have played your ten Par Pari matches today. More at 00:00 UTC.');
+    if (ppTickets(me, now) <= 0) refuse('pp_tickets', `You have played your ${PP.TICKETS} Par Pari matches today. More at 00:00 UTC.`);
     /* the theme: one of the three offered for this attack */
     const rg = regOf(el), offer = ppOffer({ uid: who.uid, day, n: ppToday(me, now).dn, last: me.lt, rg }), T = th ? offer.find(o => o.k === th) : offer[0];
     if (!T) refuse('pp_theme', 'That theme is no longer offered: choose one of the three themes for your next match.');
@@ -511,6 +606,6 @@ export async function ppForget(db, uid) {
   }
 }
 
-const OPS = { ppState, ppDefend, ppPlay, ppSeen, ppDesign, ppRank };
+const OPS = { ppState, ppDefend, ppPlay, ppSeen, ppDesign, ppRank, ppFind, ppSwap };
 export const isParPariOp = op => Object.prototype.hasOwnProperty.call(OPS, op);
 export function parPariOp(db, who, d) { return OPS[d.op](db, who, d); }

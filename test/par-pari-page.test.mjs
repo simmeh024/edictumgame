@@ -55,7 +55,7 @@ const state = (o = {}) => ({ now: PP.START + 3600000, w: 0, open: true, start: P
   day: TH, cup: 'court', offer: OFFER,
   me: { s: 140, g: 0, gn: 'Paper II', w: 6, l: 3, d: 1, st: 2, sh: 0, hi: 160, tickets: 7, toNext: 60, pl: 0 }, def: { f: {} }, matches: [], unseen: 0, reg: true, ...o });
 /* Find a match, then a theme: its five cards are dealt */
-const deal = (P, k = TH) => { P.click('find'); P.click('th', { k }); };
+const deal = async (P, k = TH) => { P.click('find'); await tick(); P.click('th', { k }); };
 /* a match Aland (A) wins 3–2: its two picks and the Lot, Bland's two picks */
 function aWins(hand, picks = [1, 3]) {
   const by = i => picks.includes(i) ? 'a' : i === 4 ? 'lot' : 'b', take = (id, a) => { const c = ppCard(id); return a === c.up ? [70, 40] : [40, 70]; };
@@ -81,7 +81,7 @@ test('the next match: three themes face down, turned over at Find a match; the t
   assert.doesNotMatch(h, /class="prp-card /, 'no cards before a theme');
   P.click('pick', { i: '0' }); assert.equal(P.PRP.pick.length, 0, 'nothing to pick yet');
   P.click('th', { k: 'forum' }); assert.equal(P.PRP.th, '', 'nor a theme while face down');
-  P.click('find');
+  P.click('find'); await tick();
   h = P.m.view();
   assert.match(h, /class="prt-offer prt-turn"/, 'they turn over, one after another');
   assert.doesNotMatch(h, /id="prp-find"/);
@@ -109,7 +109,7 @@ test('the next match: three themes face down, turned over at Find a match; the t
   assert.equal((h.match(/>Your defence</g) || []).length, 2, 'the defence in the theme marked');
   assert.match(h, /Your defence in the Legion: <b>[^<]+<\/b> and <b>[^<]+<\/b>, your two strongest cards in it, chosen for you/);
   assert.match(h, /<p class="eyebrow">Preseason · every region together/);
-  assert.match(h, />140</); assert.match(h, /Paper/); assert.match(h, /60 to Paper I\b/); assert.match(h, /7 of 10 left/);
+  assert.match(h, />140</); assert.match(h, /Paper/); assert.match(h, /60 to Paper I\b/); assert.match(h, /7 of 25 left/);
   assert.match(h, /id="prp-play" data-prp="play" disabled/, 'Play waits for two cards');
   /* a second drawing deals nothing again; another theme deals its own */
   P.PRP.dealtAt = 0;
@@ -126,7 +126,7 @@ test('the next match: three themes face down, turned over at Find a match; the t
 test('two cards picked (a third replaces the first), Play sends them, and the match the server decided is drawn', async () => {
   const hand = ppHand(0), match = aWins(hand), next = [{ k: 'forum', why: 'day' }, { k: 'tour', why: 'home' }, { k: 'dark', why: 'lot' }];
   const P = page({ answers: { ppState: state(), ppPlay: () => ({ match, me: { ...state().me, s: 290 + 24, gn: 'Parchment III', tickets: 6 }, offer: next }) } });
-  P.m.view(); await tick(); deal(P);
+  P.m.view(); await tick(); await deal(P);
   P.click('pick', { i: '1' }); P.click('pick', { i: '4' }); P.click('pick', { i: '3' });
   assert.deepEqual([...P.PRP.pick], [4, 3]);
   P.click('pick', { i: '4' }); P.click('pick', { i: '1' });
@@ -158,17 +158,20 @@ test('two cards picked (a third replaces the first), Play sends them, and the ma
   P.click('close');
   assert.equal(P.PRP.match, null);
   h = P.m.view();
-  assert.match(h, /class="prt-offer"/, 'back to the three themes, already turned over'); assert.ok(h.includes('data-k="dark"'), 'the new ones');
+  assert.match(h, /class="prt-offer prt-down"/, 'back to the three new themes, face down: the draw lapsed with the match'); assert.ok(h.includes('data-k="dark"'), 'the new ones');
+  assert.match(h, /id="prp-find" data-prp="find">Find a match</, 'Find a match draws again');
   assert.match(h, /<span class="prt-flag">A rare draw<\/span>/, 'a Dark Age is rare');
-  /* Next match: the same */
-  P.m.start(match, 'a'); P.m.skip(); P.click('next');
+  /* Next match: draws at once */
+  const finds = P.calls.filter(c => c.op === 'ppFind').length;
+  P.m.start(match, 'a'); P.m.skip(); P.click('next'); await tick();
   assert.equal(P.PRP.match, null); assert.equal(P.PRP.found, true); assert.match(P.m.view(), /class="prt-offer"/);
+  assert.equal(P.calls.filter(c => c.op === 'ppFind').length, finds + 1, 'Next match is Find a match');
 });
 
 test('a match turns card by card, and Skip shows the rest at once', async () => {
   const hand = ppHand(0), match = aWins(hand);
   const P = page({ motion: '', answers: { ppState: state(), ppPlay: { match, me: state().me } } });
-  P.m.view(); await tick(); deal(P);
+  P.m.view(); await tick(); await deal(P);
   P.click('pick', { i: '1' }); P.click('pick', { i: '3' }); P.click('play'); await tick();
   assert.ok(P.PRP.tick, 'turning');
   assert.equal(P.PRP.show, 1);
@@ -259,10 +262,10 @@ test('refusals in the player’s words; a day’s matches all played', async () 
   assert.match(P.m.errText(no('pp_closed')), /opens on Monday 14 December 2026/);
   assert.match(P.m.errText(Object.assign(no('nation_too_young'), { details: { code: 'nation_too_young', readyAt: Date.now() + 3600000 } })), /once it is a day old: from 1 Jan 2027, \d\d:\d\d UTC/);
   assert.equal(P.m.errText(new Error('Something else')), 'Something else');
-  P.m.view(); await tick(); deal(P);
+  P.m.view(); await tick(); await deal(P);
   P.click('pick', { i: '0' }); P.click('pick', { i: '2' });
   P.click('play'); await tick();
-  assert.match(P.PRP.msg, /ten ranked matches today/);
+  assert.match(P.PRP.msg, /25 ranked matches today/);
   assert.equal(P.PRP.st.me.tickets, 0);
   const h = P.m.view();
   assert.match(h, /id="prp-play" data-prp="play" disabled/);
@@ -271,7 +274,7 @@ test('refusals in the player’s words; a day’s matches all played', async () 
   assert.match(P.PRP.msg, /Pick two cards of the theme/);
   /* a theme no longer offered (the day turned, a match played elsewhere): put back, and the state read again */
   const ans = { ppState: state(), ppPlay: no('pp_theme') }, Q = page({ answers: ans });
-  Q.m.view(); await tick(); deal(Q);
+  Q.m.view(); await tick(); await deal(Q);
   Q.click('pick', { i: '0' }); Q.click('pick', { i: '2' }); Q.click('play'); await tick();
   assert.match(Q.PRP.msg, /no longer offered/); assert.equal(Q.PRP.th, ''); assert.equal(Q.calls.filter(c => c.op === 'ppState').length, 2);
   /* and a state whose offer no longer has the theme chosen puts it back */
@@ -327,7 +330,7 @@ test('the Card Studio from Vellum: a design saved with the server, worn by the h
   assert.match(P.toasts.at(-1), /Your cards are saved/);
   assert.equal(P.PRP.cdd, null); assert.equal(P.PRP.st.me.cd.b, 'meander');
   /* the hand wears it: the frame on every face, the back in its colours */
-  P.click('studio'); deal(P);
+  P.click('studio'); await deal(P);
   h = P.m.view();
   assert.equal((h.match(/class="prp-card prp-k-\w+ prp-fr-rope prp-fx-matte/g) || []).length, 5);
   assert.ok(h.includes(PP_TONES.bronze[0]), 'the back in bronze');
@@ -486,7 +489,7 @@ test('the card art: every face of the twenty stats has its own painted window, i
 test('the defence in each theme is kept with the server, and said back; every theme’s in one list', async () => {
   let f = {};
   const P = page({ answers: { ppState: state(), ppDefend: d => { if (d.p) f[d.th] = d.p; else delete f[d.th]; return { ok: true, def: { f: { ...f } } }; } } });
-  P.m.view(); await tick(); deal(P);
+  P.m.view(); await tick(); await deal(P);
   P.click('pick', { i: '4' }); P.click('pick', { i: '1' }); P.click('defend'); await tick();
   assert.deepEqual(P.calls.find(c => c.op === 'ppDefend'), { op: 'ppDefend', th: TH, p: [1, 4] });
   assert.deepEqual([...P.PRP.st.def.f[TH]], [1, 4]);
@@ -566,7 +569,7 @@ const pos = (o = {}) => ({ wd: [1203, 9800], gp: [12, 340], rg: [3, 31],
 test('the places: asked for with the state, the group place on every card and in the standing; asked again after a match', async () => {
   const hand = ppHand(0), match = aWins(hand);
   const P = page({ answers: { ppState: state({ pos: pos() }), ppPlay: () => ({ match, me: { ...state().me, s: 314 } }) } });
-  P.m.view(); await tick(); deal(P);
+  P.m.view(); await tick(); await deal(P);
   assert.equal(P.calls[0].pos, true, 'the first state asks for the places');
   const h = P.m.view();
   assert.match(h, /<p class="prb-pos">12th of 340 in Paper · 1,203rd of 9,800 in the world · 3rd of 31 in Meridian<\/p>/);
@@ -592,7 +595,7 @@ test('the first win of the day: waiting, then won; its Seals told in the result'
   const hand = ppHand(0), match = aWins(hand);
   match.A.fw = 1; match.A.d = 34;
   const P = page({ answers: { ppState: state(), ppPlay: () => ({ match, me: { ...state().me, s: 324, fw: 1 } }) } });
-  P.m.view(); await tick(); deal(P);
+  P.m.view(); await tick(); await deal(P);
   assert.match(P.m.view(), /<div class="prb-fw"><dt>First win<\/dt><dd>\+10 Seals waiting<\/dd><\/div>/);
   P.click('pick', { i: '1' }); P.click('pick', { i: '3' }); P.click('play'); await tick(); P.m.skip();
   const h = P.m.view();
@@ -720,4 +723,72 @@ test('the record page: all seasons, attacks and defences, the longest run, the b
   /* nothing yet */
   P.PRP.st.me = { ...state().me };
   assert.match(P.m.view(), /Nothing yet\. Every match you play/);
+});
+
+test('the draw: Find a match fans five nations face down and turns one over, its card before the theme; one free swap; Play against it; the result says when another stood in', async () => {
+  const card = (u, nm, o = {}) => ({ at: 0, u, nm, rg: 'frostmarch', fk: 'abcdefgh12345678', s: 180, g: 0, gn: 'Paper II', w: 4, l: 2, d: 0, win: 33, loss: -19, fw: 1, ...o });
+  const c1 = card('u2', 'Bland', { at: 3 }), c2 = card('npc-frostmarch-brimvik', 'Brimvik', { at: 0, npc: 1, s: undefined, gn: undefined, fk: undefined, win: 17, loss: -9, fw: undefined });
+  const d1 = { n: 5, sw: 1, cards: [c1] }, d2 = { n: 5, sw: 0, cards: [c1, c2] };
+  const match = aWins(ppHand());
+  const P = page({ motion: '', answers: { ppState: state(), ppFind: { draw: d1 }, ppSwap: { draw: d2 }, ppPlay: () => ({ match, me: { ...state().me, tickets: 6 }, offer: OFFER }) } });
+  P.G.npcFlag = id => `<svg data-npc="${esc(id)}"></svg>`;
+  P.m.view(); await tick();
+  let h = P.m.view();
+  assert.match(h, /class="prd prd-wait"/, 'before Find a match: five face down, and what the draw is');
+  assert.equal((h.match(/class="prd-f prp-down"/g) || []).length, PP.DRAW);
+  assert.match(h, /Find a match draws 5 nations of your group from every region, face down, and the Lot turns one over/);
+  P.click('find'); assert.equal(P.PRP.busy, 'find'); assert.match(P.m.view(), />Drawing the nations…</);
+  await tick();
+  assert.deepEqual(P.calls.map(c => c.op), ['ppState', 'ppFind']);
+  h = P.m.view();
+  assert.match(h, /class="prd-fan prd-deal"/, 'dealt into the fan');
+  assert.equal((h.match(/class="prd-f prp-down"/g) || []).length, PP.DRAW - 1, 'four still face down');
+  assert.match(h, /class="prd-f on prd-turn" style="--prd-i:1\.0;--prp-d:3" role="img" aria-label="Bland, turned over by the Lot"/, 'the Lot’s, in its place, turning over');
+  assert.match(h, /<article class="prd-card prd-in" aria-label="Your opponent: Bland"/);
+  assert.match(h, /<p class="prd-eye">Your opponent<\/p>/); assert.match(h, /<p class="prd-cap">5 drawn of Paper · the Lot turned one over<\/p>/);
+  assert.match(h, /<h3 class="prd-nm" data-no-tr="">Bland<\/h3>/); assert.match(h, /data-fk="abcdefgh12345678"/, 'its flag');
+  assert.match(h, /<b>Paper<\/b> <span>II<\/span>/); assert.match(h, /<b class="num">180<\/b> Seals/); assert.match(h, /4 won · 2 lost/);
+  assert.match(h, /Win <b class="num">\+33<\/b>/); assert.match(h, /Loss <b class="num">−19<\/b>/); assert.match(h, /40 above you/);
+  assert.match(h, /Your first win of the day: <b>\+10<\/b> in that/);
+  assert.match(h, /Their cards/, 'its own card back');
+  assert.match(h, /data-prp="swap"><svg[^>]*>[\s\S]*?<span>Swap <small>1 free<\/small><\/span>/);
+  assert.match(h, /class="prt-offer prt-turn"/, 'the three themes turn with it');
+  /* the swap: another one turned over, the first greyed in the fan */
+  P.click('swap'); assert.match(P.m.view(), /<span>Swapping… <small>1 free<\/small>/); await tick();
+  assert.equal(P.calls.at(-1).op, 'ppSwap');
+  h = P.m.view();
+  assert.match(h, /class="prd-f out"[^>]*aria-label="Bland, swapped"/); assert.match(h, /<span class="prd-sw">Swapped<\/span>/);
+  assert.match(h, /class="prd-f on prd-turn" style="--prd-i:-2\.0;--prp-d:0"[^>]*aria-label="Brimvik, turned over by the Lot"/);
+  assert.match(h, /<article class="prd-card prd-npc prd-in prd-in-sw"/);
+  assert.match(h, /Your opponent · swapped in/); assert.match(h, /5 drawn of Paper · the Lot turned another over · swap used/);
+  assert.match(h, /A computer nation of Frostmarch: half the Seals, won or lost/);
+  assert.match(h, /data-npc="npc-frostmarch-brimvik"/, 'a computer nation’s flag from the game’s own list');
+  assert.doesNotMatch(h, /data-prp="swap"/); assert.match(h, /Your free swap is used: this is the nation you meet\./);
+  assert.match(P.toasts.at(-1), /Swapped: your next match is against Brimvik\./);
+  P.click('swap'); await tick(); assert.equal(P.calls.filter(c => c.op === 'ppSwap').length, 1, 'no second swap');
+  /* the theme: the nation over the hand, and Play against it */
+  P.click('th', { k: TH });
+  h = P.m.view();
+  assert.match(h, /<div class="prd-strip" role="note">[\s\S]*<span class="prd-eye">Against<\/span> <b data-no-tr="">Brimvik<\/b>/);
+  assert.match(h, /Pick the two cards you think Aland beats <b data-no-tr="">Brimvik<\/b> with\./);
+  P.click('pick', { i: '1' }); P.click('pick', { i: '3' });
+  assert.match(P.m.view(), /Play in the Legion against <b data-no-tr="">Brimvik<\/b> with /);
+  P.click('play'); assert.match(P.m.view(), /data-prp="play" disabled>Playing…</); await tick();
+  assert.deepEqual(P.calls.find(c => c.op === 'ppPlay'), { op: 'ppPlay', th: TH, p: [1, 3] }, 'no nation sent: the server plays the one it turned over');
+  assert.equal(P.PRP.dr, null, 'the draw lapsed with the match'); assert.equal(P.PRP.found, false);
+  P.m.skip();
+  h = P.m.view();
+  assert.match(h, /Brimvik could no longer be met \(it had defended enough today, or left the matching\): Bland stood in\./, 'Bland, not Brimvik, was met');
+  assert.match(h, /class="prp-x" aria-hidden="true"><span>vs<\/span><\/span>/, 'the medallion between the two');
+  assert.equal((h.match(/class="prd-pip (me|th|lv)"/g) || []).length, match.c.length, 'a pip for every card');
+  assert.match(h, /class="prp-side win"|class="prp-side me win"/); assert.match(h, /class="prp-side lose"/, 'the loser dimmed');
+  /* a refused swap in the player's words; a page reloaded keeps the draw */
+  const no = code => Object.assign(new Error('refused'), { code: 'failed-precondition', details: { code } });
+  assert.match(P.m.errText(no('pp_swap')), /You have used the free swap of this match/);
+  assert.match(P.m.errText(no('pp_draw')), /Find a match first/);
+  const Q = page({ answers: { ppState: state({ draw: d1 }) } });
+  Q.m.view(); await tick();
+  assert.equal(Q.PRP.found, true, 'a draw kept: the themes are up');
+  assert.match(Q.m.view(), /aria-label="Your opponent: Bland"/);
+  assert.doesNotMatch(Q.m.view(), /class="prd-card[^"]* prd-in/, 'and not dealt again');
 });
