@@ -174,7 +174,7 @@ rbdParts=(f=>function(n,r){
     }
     if(r==='goods'){const cn=E.can?E.can[i]:0;if(cn>=0.05){const g=cn*CAN_RATE,o=P.made.find(x=>x[0]==='Other sources');if(o){o[1]-=g;if(Math.abs(o[1])<0.05)P.made.splice(P.made.indexOf(o),1);}P.made.push([`Canneries (${fmtAmt(cn)} spare food canned)`,g]);}}
     if(r==='iron'){const a=cityState(E.T).agg[i];if(a&&a.railUp>=0.05){const b=P.used.find(x=>x[0]==='Building upkeep');if(b){b[1]+=a.railUp;if(Math.abs(b[1])<0.05)P.used.splice(P.used.indexOf(b),1);}
-      P.used.push([`Railway upkeep (${fmt0(a.railHx)} ${a.railHx===1?'hex':'hexes'} of track, ${fmtAmt(MP_RAIL_IRON)} each)`,-a.railUp]);}}
+      P.used.push([`Railway upkeep (${fmt0(a.railHx)} ${a.railHx===1?'hex':'hexes'} of track, ${fmtAmt(MP_RAIL_IRON)} each${a.railHalf?`, ${fmt0(a.railHalf)} of ${a.railHalf===1?'it':'them'} on lines between two Railway Stations at half`:''})`,-a.railUp]);}}
   }catch(e){}
   return P;
 })(rbdParts);
@@ -500,7 +500,9 @@ function mpRailUpPlan(r,T,CS){
   if(!st(a)){if(!st(b))return {why:'A Railway Station in either city it joins would let you relay it as a railway.'};[a,b]=[b,a];path.reverse();}
   if((S.nation.infra||[]).some(x=>x&&x.k==='rail'&&((x.a===a&&x.b===b)||(x.a===b&&x.b===a))))return {why:'A railway already joins these two places.'};
   const steps=path.length-1,cost=Object.fromEntries(Object.entries(MP_RAIL_UP).map(([k,v])=>[k,v*steps]));
-  return {a,b,path,steps,cost,ms:steps*MP_TYPES.rail.mins*60000};
+  /* under the Public Works Act the rails go down MP_PW_FAST sooner, and the railway carries pw */
+  const pw=!!(S.nation.policies&&S.nation.policies.publicWorks);
+  return {a,b,path,steps,cost,ms:steps*MP_TYPES.rail.mins*60000*(pw?1-MP_PW_FAST:1),...(pw?{pw:1}:{})};
 }
 function mpRailUpHTML(r,status,T,CS,stock){
   if(!r||r.k!=='road'||status!=='Active')return '';const p=mpRailUpPlan(r,T,CS);if(!p||p.why)return '';
@@ -514,7 +516,7 @@ function mpRailUp(id){
   if(mpRouteStatus(r,T,T.byId[myId()],CS.byCell,now)!=='Active'){S.mpMsg='Only a finished road that is not cut can be relaid.';updateMapPanel();return;}
   const st=stockNow(n0,now),short=lacking(p.cost,st);if(short.length){S.mpMsg='You need '+list(short)+'.';updateMapPanel();return;}
   const n=clone(n0);for(const k of RES)st[k]-=p.cost[k]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
-  n.infra=(n.infra||[]).map(x=>x&&x.id===id?{...x,k:'rail',a:p.a,b:p.b,path:p.path,t:now,d:now+regMs(p.ms)}:x);
+  n.infra=(n.infra||[]).map(x=>{if(!x||x.id!==id)return x;const y={...x,k:'rail',a:p.a,b:p.b,path:p.path,t:now,d:now+regMs(p.ms)};delete y.pw;delete y.rx;return Object.assign(y,mpRecX(p));});
   commit(n);saveSoon();const A=CS.byCell.get(p.a),B=CS.byCell.get(p.b);
   S.mpMsg=`The road from ${A?A.nm:'the city'} to ${B?B.nm:terrName(p.b)} is being relaid as a railway, ready in ${fmtDur(p.ms)}.`;render();
 }

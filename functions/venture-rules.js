@@ -37,6 +37,12 @@ export const JV_NPC_MIN = 45, JV_LEAVE_GW = 10;
 export const JV_PATH = 16;
 /* a sea tunnel runs under at most this many hexes of water, so its route is 3 to JV_TUNNEL + 2 hexes, shore to shore */
 export const JV_TUNNEL = 10;
+/* a Tunnelling Works (21 Dec 2026, the game's 2026-12-21-infra-reach.js): a joint sea tunnel may run JV_BORE hexes further
+   when either nation's saved record holds a finished one (jvBores) */
+export const JV_BORE = 2;
+export function jvBores(rec, now = Date.now()) {
+  return !!rec && Array.isArray(rec.cities) && rec.cities.some(c => c && Array.isArray(c.b) && c.b.some(b => b && b.k === 'tunnelwk' && typeof b.d === 'number' && b.d <= now));
+}
 /* what each gives both sides while it is open: a share more output in the city at each end, deals between the two flowing
    a share more, and a bridge's or a sea tunnel's tolls a day */
 export const JV_FX = { road: { city: 0.04, flow: 0.05 }, rail: { city: 0.08, flow: 0.05 }, bridge: { toll: { goods: 8, timber: 4 } }, tunnel: { city: 0.12, flow: 0.08, toll: { goods: 20, iron: 8 } } };
@@ -60,12 +66,13 @@ export function jvVoid(V, recs) {
   return false;
 }
 /* a proposal's route as the record holds it: [ca, ..., cb] of whole hex numbers, two for a bridge, 3 to JV_TUNNEL + 2 for a
-   sea tunnel, 2 to JV_PATH + 1 for a road or railway, no hex twice; null when malformed */
-export function jvRoute(k, ca, cb, path) {
+   sea tunnel (JV_TUNNEL + 2 + more: JV_BORE with a Tunnelling Works), 2 to JV_PATH + 1 for a road or railway, no hex twice;
+   null when malformed */
+export function jvRoute(k, ca, cb, path, more = 0) {
   const cell = v => Number.isInteger(v) && v >= 0 && v < 1e7;
   if (!JV_KINDS.includes(k) || !cell(ca) || !cell(cb) || ca === cb || !Array.isArray(path) || !path.every(cell)) return null;
   if (path[0] !== ca || path[path.length - 1] !== cb || new Set(path).size !== path.length) return null;
-  if (k === 'bridge' ? path.length !== 2 : k === 'tunnel' ? path.length < 3 || path.length > JV_TUNNEL + 2 : path.length < 2 || path.length > JV_PATH + 1) return null;
+  if (k === 'bridge' ? path.length !== 2 : k === 'tunnel' ? path.length < 3 || path.length > JV_TUNNEL + 2 + Math.max(0, Math.min(JV_BORE, more | 0)) : path.length < 2 || path.length > JV_PATH + 1) return null;
   return path.slice();
 }
 
