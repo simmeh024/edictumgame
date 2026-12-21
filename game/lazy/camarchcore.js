@@ -48,7 +48,12 @@ const {} = G;
      - at arrival, an attack whose target is now yours becomes a move, and one whose target passed to a nation you are not
        at war with stops on the last hex it holds (marchStopAt), with its readiness back;
      - a defending division that reaches the target first defends dug in (marchDugIn, for the battle, #828);
-     - a change of hands is seen from each march's own side (marchOwned): its own land, or another's. */
+     - a change of hands is seen from each march's own side (marchOwned): its own land, or another's.
+
+   Range (#829; idea 468: "a range table stands beside the speeds"). Hexes from its base a division reaches, by branch and
+   tier: the config's march.range.<branch>, given for tiers I, V and X like the speeds. A division reaches as far as its
+   shortest-ranged unit (marchRange), counted in hexes on the grid without crossing the map's east edge, as a march goes
+   (marchDist). It defends the hexes in range of its base (#829); supply by range comes with #831. */
 
 const has = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
 const fin = x => typeof x === 'number' && Number.isFinite(x);
@@ -63,10 +68,12 @@ const MARCH_TIER_AT = Object.freeze([1, 5, 10]);
 /* the config's entries (functions/ca-config.json, part ca1), and the values a march takes where one is missing */
 const MARCH_KEYS = Object.freeze({
   speed: Object.freeze({ infantry: 'march.speed.infantry', artillery: 'march.speed.artillery', tanks: 'march.speed.tanks' }),
+  range: Object.freeze({ infantry: 'march.range.infantry', artillery: 'march.range.artillery', tanks: 'march.range.tanks' }),
   road: 'march.road', rail: 'march.rail', sea: 'march.sea', max: 'march.max',
 });
 const MARCH_DEF = Object.freeze({
   speed: Object.freeze({ infantry: Object.freeze([2, 4, 8]), artillery: Object.freeze([2, 5, 10]), tanks: Object.freeze([3, 6, 12]) }),
+  range: Object.freeze({ infantry: Object.freeze([12, 24, 48]), artillery: Object.freeze([12, 30, 60]), tanks: Object.freeze([18, 36, 72]) }),
   road: 1.5, rail: 2, sea: 3, max: 120,
 });
 const HOUR_MS = 3600000;
@@ -105,14 +112,15 @@ const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
 /* the march values out of the config: get(key) gives an entry's value (undefined for none) */
 function marchCfg(get) {
   const v = k => (typeof get === 'function' ? get(k) : undefined);
-  const speed = {};
+  const speed = {}, range = {};
   for (const b of MARCH_BRANCHES) {
-    const x = v(MARCH_KEYS.speed[b]);
+    const x = v(MARCH_KEYS.speed[b]), y = v(MARCH_KEYS.range[b]);
     speed[b] = Array.isArray(x) && x.length === 3 && x.every(n => fin(n) && n > 0) ? x.slice() : MARCH_DEF.speed[b].slice();
+    range[b] = Array.isArray(y) && y.length === 3 && y.every(n => fin(n) && n > 0) ? y.slice() : MARCH_DEF.range[b].slice();
   }
   const pos = (k, d) => { const x = v(k); return fin(x) && x > 0 ? x : d; };
   const whole = (k, d, lo) => { const x = v(k); return Number.isInteger(x) && x >= lo ? x : d; };
-  return { speed, road: pos(MARCH_KEYS.road, MARCH_DEF.road), rail: pos(MARCH_KEYS.rail, MARCH_DEF.rail), sea: whole(MARCH_KEYS.sea, MARCH_DEF.sea, 0), max: whole(MARCH_KEYS.max, MARCH_DEF.max, 1) };
+  return { speed, range, road: pos(MARCH_KEYS.road, MARCH_DEF.road), rail: pos(MARCH_KEYS.rail, MARCH_DEF.rail), sea: whole(MARCH_KEYS.sea, MARCH_DEF.sea, 0), max: whole(MARCH_KEYS.max, MARCH_DEF.max, 1) };
 }
 
 /* hexes an hour at a tier, from the speeds for tiers I, V and X: on a straight line between them */
@@ -137,6 +145,26 @@ function marchPace(slots, cat, cfg, rapid = false) {
     if (!best || sp < best.sp || (sp === best.sp && s.m < best.m)) best = { sp, m: s.m, branch: M.branch, tier: M.tier };
   }
   return { ...(best || { sp: 0, m: '', branch: '', tier: 0 }), road: cfg.road, rail: Math.max(cfg.rail, cfg.road), rapid: !!rapid };
+}
+
+/* a division's range in hexes from its base (#829): its shortest-ranged unit's, by branch and tier, from the ranges for tiers
+   I, V and X (on a straight line between them, as the speeds). units: [{branch, tier, count}]; cfg: marchCfg's. 0 when it has
+   no unit with a range */
+function marchRange(units, cfg) {
+  let r = Infinity;
+  for (const u of Array.isArray(units) ? units : []) {
+    if (!u || !(fin(u.count) && u.count > 0) || !has(cfg.range, u.branch)) continue;
+    r = Math.min(r, tierSpeed(cfg.range[u.branch], u.tier));
+  }
+  return r === Infinity ? 0 : r;
+}
+/* the hexes between two cells of a grid cols wide, as a march goes: odd rows shifted half a hex, and never over the east
+   edge to the west (functions/ca-bases.js hexDistIn wraps; a march does not) */
+function marchDist(a, b, cols) {
+  if (!Number.isInteger(a) || !Number.isInteger(b) || !(cols > 0)) return Infinity;
+  const ar = Math.floor(a / cols), ac = a % cols, br = Math.floor(b / cols), bc = b % cols;
+  const dq = (ac - (ar - (ar & 1)) / 2) - (bc - (br - (br & 1)) / 2), dr = ar - br;
+  return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
 }
 
 /* how much faster a hex's ground lets a march go (0: it cannot go there). p: {road, rail, rapid} */
@@ -374,5 +402,5 @@ function marchOwned(m, uid, w) {
 }
 /* the model catalogue (functions/ca-models.json) */
 const CAT = {"boltRifle":{"branch":"infantry","tier":1},"subMachineGun":{"branch":"infantry","tier":2},"lightMachineGun":{"branch":"infantry","tier":2},"assaultRifle":{"branch":"infantry","tier":3},"semiAutoRifle":{"branch":"infantry","tier":3},"gpMachineGun":{"branch":"infantry","tier":3},"landship":{"branch":"tanks","tier":1},"cavalryTank":{"branch":"tanks","tier":2},"infantryTank":{"branch":"tanks","tier":2},"assaultGun":{"branch":"tanks","tier":3},"mediumTank":{"branch":"tanks","tier":3},"tankDestroyer":{"branch":"tanks","tier":3},"fieldGun":{"branch":"artillery","tier":1},"lightHowitzer":{"branch":"artillery","tier":2},"antiTankGun":{"branch":"artillery","tier":2},"rocketArtillery":{"branch":"artillery","tier":3},"spHowitzer":{"branch":"artillery","tier":3},"antiAircraftGun":{"branch":"artillery","tier":3}};
-return Object.freeze({MARCH_GROUND, GROUND_LAND, MARCH_BRANCHES, MARCH_TIER_AT, MARCH_KEYS, MARCH_DEF, HOUR_MS, GROUND_MAX, MARCH_WHY, MARCH_KIND, MARCH_PASS, MARCH_HOLD, MARCH_FOES_MAX, MARCH_HALF, marchCfg, tierSpeed, marchPace, groundMult, legMs, marchTimes, marchSea, marchNbrs, marchCheck, marchRoute, groundChange, marchAgain, marchRules, marchShare, marchRefund, marchHome, marchStopAt, marchDugIn, groundOwners, marchOwned, CAT});
+return Object.freeze({MARCH_GROUND, GROUND_LAND, MARCH_BRANCHES, MARCH_TIER_AT, MARCH_KEYS, MARCH_DEF, HOUR_MS, GROUND_MAX, MARCH_WHY, MARCH_KIND, MARCH_PASS, MARCH_HOLD, MARCH_FOES_MAX, MARCH_HALF, marchCfg, tierSpeed, marchPace, marchRange, marchDist, groundMult, legMs, marchTimes, marchSea, marchNbrs, marchCheck, marchRoute, groundChange, marchAgain, marchRules, marchShare, marchRefund, marchHome, marchStopAt, marchDugIn, groundOwners, marchOwned, CAT});
 };
