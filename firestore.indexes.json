@@ -17,6 +17,373 @@
       ]
     },
     {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "s", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "s", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "s", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "rg", "order": "ASCENDING" },
+        { "fieldPath": "s", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.civil", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.civil", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.cons", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.cons", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.corrupt", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.corrupt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.crime", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.crime", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.culture", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.econ", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.econ", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.edu", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.edu", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.env", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.env", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.equal", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.happy", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.happy", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.health", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.health", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.mil", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.mil", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.pol", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.pol", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.relig", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.relig", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.safety", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.safety", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.sci", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.tax", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.tax", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.tour", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.wealth", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.wealth", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.weird", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ls.k", "order": "ASCENDING" },
+        { "fieldPath": "ls.s", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ls.k", "order": "ASCENDING" },
+        { "fieldPath": "rg", "order": "ASCENDING" },
+        { "fieldPath": "ls.s", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "ppMatch",
       "queryScope": "COLLECTION",
       "fields": [
@@ -524,6 +891,10 @@
       ]
     },
     { "collectionGroup": "topics", "fieldPath": "x", "indexes": [] },
+    { "collectionGroup": "ppLadder", "fieldPath": "cs", "indexes": [] },
+    { "collectionGroup": "ppLadder", "fieldPath": "v", "indexes": [] },
+    { "collectionGroup": "ppLadder", "fieldPath": "tr", "indexes": [] },
+    { "collectionGroup": "ppLadder", "fieldPath": "tq", "indexes": [] },
     { "collectionGroup": "replies", "fieldPath": "x", "indexes": [] },
     { "collectionGroup": "cq", "fieldPath": "x", "indexes": [] },
     { "collectionGroup": "faCq", "fieldPath": "x", "indexes": [] },

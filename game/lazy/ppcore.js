@@ -12,7 +12,9 @@ const {} = G;
    rest, and each card in play is a point to the nation with the better number (ppResolve). Seals move with the result
    (ppSettle) and say the group, Paper to Porphyry (ppGroup). The preseason runs from PP.START to Season I (PP.S1);
    a season then runs a month, from the 28th to the 28th, and each one starts every nation again in Paper, Parchment
-   or Vellum by the group it ended the last one in (ppPlace, ppRoll). */
+   or Vellum by the group it ended the last one in (ppPlace, ppRoll). Each nation's record also keeps its first win of
+   the day (a bonus), its all-time results, every card it has played and the nations it has met (its record page, and
+   its nemesis), and what its defence hand did while its player was away (ppSettle). */
 
 const PP = Object.freeze({
   START: Date.UTC(2026, 11, 14),   // Monday 14 December 2026 00:00 UTC: week 0; the preseason is open from here
@@ -20,7 +22,9 @@ const PP = Object.freeze({
   WEEK: 7 * 86400000, DAY: 86400000,
   HAND: 5, PICKS: 2,
   DIV: 100, DIVS: 3,               // Seals a division, divisions a group (Porphyry has none)
-  TICKETS: 10,                     // ranked matches a nation plays a day (UTC)
+  TICKETS: 25,                     // ranked matches a nation plays a day (UTC); the owner, 21 Dec 2026: 25 (was 10)
+  DRAW: 5,                         // the nations Find a match draws, face down; the Lot turns one over (ppDrawTurn)
+  SWAPS: 1,                        // the free swaps of a match: another of the nations drawn turned over in its place
   ATTACKS: 5,                      // ranked matches a nation defends a day
   AGE: 86400000,                   // a nation plays once it is a day old
   GUEST_CAP: 899,                  // a guest nation stops at the top of Vellum
@@ -32,7 +36,21 @@ const PP = Object.freeze({
   WIN: 24, WIN_MIN: 16, WIN_MAX: 32,
   LOSS: 18, LOSS_MIN: 10, LOSS_MAX: 26,
   STEP: 25,                        // one Seal more or less for every 25 between the two nations
-  MOST: 0.65                       // the chance a card of the week's hand comes up Most
+  MOST: 0.65,                      // the chance a card of the week's hand comes up Most
+  FIRST_WIN: 10,                   // Seals more for the first match a nation wins in a day (UTC), as the attacker
+  FOES: 30,                        // the nations a record remembers having met (its nemesis among them)
+  SHOUT_G: 2,                      // a promotion to this group (Vellum) or above is told in the region's chat
+  UPSET: 150,                      // a win against a nation this many Seals above is an upset, told in both regions' chats
+  CUP_MIN: 10,                     // matches against other regions a region needs in a week to stand in the Regional Cup
+  BOARD: 100, BOARD_G: 25, BOARD_R: 25, BOARD_C: 10, HALL: 10, // the boards' lengths: world, group, region, card; the Hall
+  BOARD_T: 10,                     // a theme's board: the nations with the most wins in it this week
+  AGES: 0.04,                      // the chance the Lot's theme is a Golden Age, and again a Dark Age (ppOffer)
+  MASTER: Object.freeze([10, 25, 50]), // wins in a theme for its bronze, silver and gold laurel; the gold one gives its title
+  CUP_X: 2,                        // a match in the week's Cup theme counts this many times for the Regional Cup
+  /* a challenge (ppChallenge): a Seal more for every CH_STEP Seals the nation challenged stands above, at most CH_MAX;
+     a tenth less for every CH_STEP Seals it stands below, and nothing from CH_STEP * 10 below */
+  CH_STEP: 10, CH_MAX: 10,
+  RANK: 25, RANK_UP: 10            // a page of a ladder's ranking (ppRank); opened at a nation's place, the nations above it
 });
 
 /* the groups, lowest first; each but the last has three divisions of PP.DIV Seals (III, II, I) */
@@ -190,17 +208,47 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 /* a win pays more against a nation above, a loss costs more against one below */
 const ppGain = (me, opp) => clamp(PP.WIN + Math.round((opp - me) / PP.STEP), PP.WIN_MIN, PP.WIN_MAX);
 const ppLoss = (me, opp) => clamp(PP.LOSS + Math.round((me - opp) / PP.STEP), PP.LOSS_MIN, PP.LOSS_MAX);
+/* A challenge (docs/par-pari.md › Ladders): a nation picked from its ladder's ranking, not found by the matching. A
+   challenge won against a nation above pays a bonus (b): a Seal for every PP.CH_STEP Seals it stands above, at most
+   PP.CH_MAX; one won against a nation below pays less (x, the share of the win it pays): a tenth less for every
+   PP.CH_STEP Seals it stands below, nothing from ten times that. A loss costs what it always does. */
+function ppChallenge(me, opp) {
+  const gap = Math.round((+opp || 0) - (+me || 0)), k = Math.floor(Math.abs(gap) / PP.CH_STEP);
+  return gap >= 0 ? { b: Math.min(PP.CH_MAX, k), x: 1 } : { b: 0, x: Math.max(0, 10 - k) / 10 };
+}
 
 /* a ladder record as the rules read it, every field there (a missing record is a new nation in Paper). top is the
    highest group it has ever reached (the Card Studio's unlocks; no season takes it back), cd its studio design, c1 the
-   highest group it reached in a match of Season I (its crates, PP_CRATES; kept for good) */
+   highest group it reached in a match of Season I (its crates, PP_CRATES; kept for good). Kept for good too, across
+   seasons: fw the UTC day of its last first-win bonus, bs its longest run of wins, xa and xd its attacks and defences
+   [won, lost, drawn], cs every card it has played {card: [taken, lost, level, its own pick]}, nb the nations it has
+   met {id: {n: name, w, l, d, t: last}} (PP.FOES of them), and ay what its defence hand did since the player last
+   looked: {n matches, w, l, d, s: Seals, f: the first, t: the last}, or null. The themes (docs/par-pari.md › Themes):
+   tr every theme's results for good {theme: [won, lost, drawn]}, attacks and defences; tq this week's {theme: [week,
+   won, lost, drawn]} (the themes' boards; an older week is dropped); lt the theme of its last attack, which it is not
+   offered again at once (ppOffer) */
+const PP_CARD_ID = /^[a-z]+[+-]$/;
 function ppRecord(L) {
   const o = L && typeof L === 'object' ? L : {}, n = v => Number.isFinite(+v) && +v >= 0 ? Math.floor(+v) : 0;
   const ls = o.ls && typeof o.ls === 'object' ? { k: n(o.ls.k), g: Math.min(PP_TOP, n(o.ls.g)), s: n(o.ls.s), w: n(o.ls.w), l: n(o.ls.l), d: n(o.ls.d) } : null;
   const s = n(o.s), top = Math.min(PP_TOP, Math.max(n(o.top), ppGroup(s).g));
+  const three = a => Array.isArray(a) ? [n(a[0]), n(a[1]), n(a[2])] : [0, 0, 0];
+  const cs = {};
+  if (o.cs && typeof o.cs === 'object' && !Array.isArray(o.cs)) for (const k of Object.keys(o.cs)) if (PP_CARD_ID.test(k) && ppCard(k) && Array.isArray(o.cs[k])) cs[k] = [0, 1, 2, 3].map(i => n(o.cs[k][i]));
+  const nb = {};
+  if (o.nb && typeof o.nb === 'object' && !Array.isArray(o.nb)) for (const k of Object.keys(o.nb).slice(0, PP.FOES * 2)) {
+    const f = o.nb[k];
+    if (/^[\w-]{1,128}$/.test(k) && f && typeof f === 'object') nb[k] = { n: String(f.n || '').slice(0, 80), w: n(f.w), l: n(f.l), d: n(f.d), t: n(f.t) };
+  }
+  const tr = {}, tq = {}, obj = x => x && typeof x === 'object' && !Array.isArray(x);
+  if (obj(o.tr)) for (const k of Object.keys(o.tr)) if (PP_THEME[k] && Array.isArray(o.tr[k])) tr[k] = three(o.tr[k]);
+  if (obj(o.tq)) for (const k of Object.keys(o.tq)) if (PP_THEME[k] && Array.isArray(o.tq[k])) tq[k] = [0, 1, 2, 3].map(i => n(o.tq[k][i]));
+  const ay = o.ay && typeof o.ay === 'object' && n(o.ay.n) > 0
+    ? { n: n(o.ay.n), w: n(o.ay.w), l: n(o.ay.l), d: n(o.ay.d), s: Number.isFinite(+o.ay.s) ? Math.round(+o.ay.s) : 0, f: n(o.ay.f), t: n(o.ay.t) } : null;
   return { s, w: n(o.w), l: n(o.l), d: n(o.d), st: n(o.st), sh: n(o.sh), hi: n(o.hi), ss: n(o.ss), at: n(o.at),
     dd: n(o.dd), dn: n(o.dn), df: n(o.df), mt: Array.isArray(o.mt) ? o.mt.filter(x => typeof x === 'string').slice(0, 40) : [], ls, top, cd: ppCdClean(o.cd),
-    c1: Math.min(PP_TOP, n(o.c1)) };
+    c1: Math.min(PP_TOP, n(o.c1)), fw: n(o.fw), bs: Math.max(n(o.bs), n(o.st)), xa: three(o.xa), xd: three(o.xd), cs, nb, ay,
+    tr, tq, lt: typeof o.lt === 'string' && PP_THEME[o.lt] ? o.lt : '' };
 }
 /* A record carried into season k (ss is the season it was last in). Each season turned places the nation again
    (ppPlace), so one that sat a season out slides on down; the season's counts start again, and ls keeps how the last
@@ -220,43 +268,308 @@ function ppToday(L, now) {
 }
 /* ranked matches left today */
 const ppTickets = (L, now) => Math.max(0, PP.TICKETS - ppToday(L, now).dn);
+/* The draw (docs/par-pari.md › Who you meet): Find a match draws PP.DRAW nations the matching may put against the
+   player, face down, and the Lot turns one over: the nation the match is played against. One free swap a match
+   (PP.SWAPS) turns over another of them in its place. pool: the nations drawn [{u, npc?: 1}] (computer nations only
+   fill the places the player's group cannot); shown: the places already turned over. The Lot turns a nation of a
+   player before a computer nation. The place it turns, or -1 when none is left. */
+function ppDrawTurn(pool, shown, rnd) {
+  const list = Array.isArray(pool) ? pool : [], had = new Set(Array.isArray(shown) ? shown : []), r = typeof rnd === 'function' ? rnd : Math.random;
+  const left = list.map((t, i) => i).filter(i => list[i] && !had.has(i));
+  const real = left.filter(i => !list[i].npc), from = real.length ? real : left;
+  return from.length ? from[Math.floor(r() * from.length) % from.length] : -1;
+}
+/* the free swaps a draw has left: one turned over is the match's own, every other one a swap */
+const ppSwapsLeft = shown => Math.max(0, PP.SWAPS - Math.max(0, (Array.isArray(shown) ? shown.length : 0) - 1));
 
 /* A result on one side's record. ev {role: 'a' attacker | 'b' defender, res: 'w' | 'l' | 'd', opp: the other side's
-   Seals, npc: the other side is a computer nation, guest: this side is a guest nation, foe: the other side's id, now}.
-   Returns {L: the record after, d: the Seals it gained or lost, up: moved up a group, down: moved down a group}. Only
-   the nation's own match moves at (its last Par Pari): a nation that only defends falls asleep after PP.ASLEEP. A
-   match of Season I, either side, notes the highest group the nation has stood in this season (c1: the group the
-   season placed it in, and the one the match leaves it in), which opens its crates (PP_CRATES). */
+   Seals, npc: the other side is a computer nation, guest: this side is a guest nation, ch: the attack is a challenge
+   (ppChallenge), foe: the other side's id, fnm:
+   its name, c: the match's cards ({c, by, w}, as ppResolve gives them), th: the match's theme, now}.
+   Returns {L: the record after, d: the Seals it gained or lost, up: moved up a group, down: moved down a group, fw: the
+   first-win bonus was in d}. Only the nation's own match moves at (its last Par Pari): a nation that only defends falls
+   asleep after PP.ASLEEP. A match of Season I, either side, notes the highest group the nation has stood in this
+   season (c1: the group the season placed it in, and the one the match leaves it in), which opens its crates
+   (PP_CRATES). The first match a nation wins as the attacker on a UTC day pays PP.FIRST_WIN more (fw: that day). The
+   theme's results go on the record (tr, and this week's tq), and an attack's theme is its last (lt). */
 function ppSettle(L0, ev) {
-  const now = ev.now || 0, R = ppToday(L0, now), s = R.s, G = ppGroup(s);
+  const now = ev.now || 0, R = ppToday(L0, now), s = R.s, G = ppGroup(s), day = ppDay(now);
   let d = 0;
   if (ev.res === 'w') d = ev.role === 'a' ? ppGain(s, ev.opp) : PP.DEF_WIN;
   else if (ev.res === 'l') d = -(ev.role === 'a' ? ppLoss(s, ev.opp) : Math.round(ppLoss(s, ev.opp) / 2));
   if (ev.npc) d = d > 0 ? Math.round(d / 2) : -Math.round(-d / 2);
   const st = ev.role === 'a' ? (ev.res === 'w' ? R.st + 1 : ev.res === 'l' ? 0 : R.st) : R.st;
   if (ev.role === 'a' && ev.res === 'w' && st >= PP.STREAK_FROM && G.g < PP_GROUPS.indexOf('gold')) d += PP.STREAK_BONUS;
+  let fb = ev.role === 'a' && ev.res === 'w' && R.fw !== day ? PP.FIRST_WIN : 0;
+  d += fb;
+  /* a challenge won: its bonus, or its share of the whole win (one that pays nothing leaves the first win to come) */
+  if (ev.ch && ev.role === 'a' && ev.res === 'w') { const C = ppChallenge(s, ev.opp); d = Math.round((d + C.b) * C.x); if (!C.x) fb = 0; }
   let s2 = Math.max(0, s + d);
   if (d < 0 && R.sh > 0) s2 = Math.max(s2, G.lo);
   if (ev.guest) s2 = Math.min(s2, Math.max(PP.GUEST_CAP, s));
   const G2 = ppGroup(s2), up = G2.g > G.g, down = G2.g < G.g;
   const sh = up ? PP.SHIELD : ev.role === 'a' && R.sh > 0 ? R.sh - 1 : R.sh;
   const c1 = ppSeason(now) === PP_CRATE_SEASON ? Math.max(R.c1, G.g, G2.g) : R.c1;
+  const ri = ev.res === 'w' ? 0 : ev.res === 'l' ? 1 : 2, bump = (a, on) => on ? a.map((v, i) => i === ri ? v + 1 : v) : a;
+  const th = typeof ev.th === 'string' && PP_THEME[ev.th] ? ev.th : '', wk = ppWeek(now), tq = {};
+  for (const k of Object.keys(R.tq)) if (R.tq[k][0] === wk) tq[k] = R.tq[k];
+  if (th) { const q = tq[th] || [wk, 0, 0, 0]; tq[th] = q.map((v, i) => i === ri + 1 ? v + 1 : v); }
   const out = { ...R, s: s2, st, sh, hi: Math.max(R.hi, s2), top: Math.max(R.top, G2.g), c1, at: ev.role === 'a' ? now : R.at,
     w: R.w + (ev.res === 'w' ? 1 : 0), l: R.l + (ev.res === 'l' ? 1 : 0), d: R.d + (ev.res === 'd' ? 1 : 0),
     dn: R.dn + (ev.role === 'a' ? 1 : 0), df: R.df + (ev.role === 'b' ? 1 : 0),
-    mt: ev.foe && !R.mt.includes(ev.foe) ? [...R.mt, ev.foe].slice(-40) : R.mt };
-  return { L: out, d: s2 - s, up, down };
+    mt: ev.foe && !R.mt.includes(ev.foe) ? [...R.mt, ev.foe].slice(-40) : R.mt,
+    fw: fb ? day : R.fw, bs: Math.max(R.bs, st), xa: bump(R.xa, ev.role === 'a'), xd: bump(R.xd, ev.role === 'b'),
+    cs: ppCardTally(R.cs, ev.c, ev.role), nb: ppFoeTally(R.nb, ev.foe, ev.fnm, ev.res, now),
+    ay: ev.role === 'b' ? { n: (R.ay ? R.ay.n : 0) + 1, w: (R.ay ? R.ay.w : 0) + (ev.res === 'w' ? 1 : 0), l: (R.ay ? R.ay.l : 0) + (ev.res === 'l' ? 1 : 0),
+      d: (R.ay ? R.ay.d : 0) + (ev.res === 'd' ? 1 : 0), s: (R.ay ? R.ay.s : 0) + (s2 - s), f: R.ay && R.ay.f ? R.ay.f : now, t: now } : R.ay,
+    tr: th ? { ...R.tr, [th]: bump(R.tr[th] || [0, 0, 0], true) } : R.tr, tq, lt: ev.role === 'a' && th ? th : R.lt };
+  return { L: out, d: s2 - s, up, down, fw: fb > 0 };
+}
+/* a match's cards on one side's record: each card in play taken, lost or level, and whether it was the side's own pick
+   (a Face-off is both sides' own) */
+function ppCardTally(cs0, c, role) {
+  const cs = { ...(cs0 || {}) };
+  if (!Array.isArray(c) || (role !== 'a' && role !== 'b')) return cs;
+  for (const x of c) {
+    if (!x || typeof x.c !== 'string' || !ppCard(x.c)) continue;
+    const v = (cs[x.c] || [0, 0, 0, 0]).slice();
+    if (x.w === role) v[0]++; else if (x.w) v[1]++; else v[2]++;
+    if (x.by === role || x.by === 'ab') v[3]++;
+    cs[x.c] = v;
+  }
+  return cs;
+}
+/* a match on the record of the nations met: the other side's name, its wins, losses and draws against it; the PP.FOES
+   met most (the latest first among equals) are kept */
+function ppFoeTally(nb0, foe, fnm, res, now) {
+  const nb = { ...(nb0 || {}) };
+  if (typeof foe !== 'string' || !/^[\w-]{1,128}$/.test(foe) || !fnm) return nb;
+  const f = nb[foe] || { n: '', w: 0, l: 0, d: 0, t: 0 };
+  nb[foe] = { n: String(fnm).slice(0, 80), w: f.w + (res === 'w' ? 1 : 0), l: f.l + (res === 'l' ? 1 : 0), d: f.d + (res === 'd' ? 1 : 0), t: now || f.t };
+  const ids = Object.keys(nb);
+  if (ids.length > PP.FOES) {
+    const keep = new Set(ids.sort((x, y) => (nb[y].w + nb[y].l + nb[y].d) - (nb[x].w + nb[x].l + nb[x].d) || nb[y].t - nb[x].t).slice(0, PP.FOES));
+    for (const k of ids) if (!keep.has(k)) delete nb[k];
+  }
+  return nb;
 }
 
-/* May the matching put them (a ladder record of another nation, with u its id, g its group, al its alliance, at its
-   last Par Pari) against me? Never myself, another group, my own alliance, one I met today, one asleep, or one that
-   has already defended PP.ATTACKS times today. */
-function ppCanMeet(me, them, now) {
-  if (!them || !me || them.u === me.u || them.g !== me.g) return false;
-  if (me.al && them.al === me.al) return false;
-  if (ppToday(me, now).mt.includes(them.u)) return false;
-  if (!(+them.at > 0) || now - them.at > PP.ASLEEP) return false;
-  return ppToday(them, now).df < PP.ATTACKS;
+/* ───────── Why a match ended as it did, and a nation's record (docs/par-pari.md › Your record) ───────── */
+/* the card that won the match: the winner's point that put it out of reach (one more than the loser's points); -1
+   for a draw */
+function ppWhy(c, win) {
+  if (!Array.isArray(c) || (win !== 'a' && win !== 'b')) return -1;
+  const lose = win === 'a' ? 'b' : 'a', need = c.filter(x => x && x.w === lose).length + 1;
+  let n = 0;
+  for (let i = 0; i < c.length; i++) if (c[i] && c[i].w === win && ++n === need) return i;
+  return -1;
+}
+/* the card a side lost by the least: the one that came nearest to turning the match; -1 when it lost none */
+function ppNearest(c, side) {
+  if (!Array.isArray(c) || (side !== 'a' && side !== 'b')) return -1;
+  let best = -1, gap = Infinity;
+  c.forEach((x, i) => { if (x && x.w && x.w !== side) { const g = Math.abs((+x.va || 0) - (+x.vb || 0)); if (g < gap) { gap = g; best = i; } } });
+  return best;
+}
+/* a record's cards, the most played first: {c: card, t: taken, l: lost, e: level, p: its own pick, n: played, r: the
+   share taken of those decided, or -1 } */
+function ppCardRates(cs) {
+  return Object.keys(cs || {}).filter(k => ppCard(k)).map(k => { const [t, l, e, p] = cs[k]; return { c: k, t, l, e, p, n: t + l + e, r: t + l ? t / (t + l) : -1 }; })
+    .sort((x, y) => y.n - x.n || y.r - x.r || (x.c < y.c ? -1 : 1));
+}
+/* the best and the worst card, among those decided at least min times; null where none qualifies */
+function ppBestWorst(cs, min = 3) {
+  const ok = ppCardRates(cs).filter(x => x.t + x.l >= min);
+  if (!ok.length) return { best: null, worst: null };
+  const by = ok.slice().sort((x, y) => y.r - x.r || (y.t + y.l) - (x.t + x.l) || (x.c < y.c ? -1 : 1));
+  return { best: by[0], worst: by.length > 1 ? by[by.length - 1] : null };
+}
+/* the nemesis: the nation that has beaten this one most, at least twice and more often than it lost to it */
+function ppNemesis(nb) {
+  const list = Object.keys(nb || {}).map(u => ({ u, ...nb[u] })).filter(f => f.l >= 2 && f.l > f.w);
+  list.sort((x, y) => y.l - x.l || x.w - y.w || y.t - x.t);
+  return list[0] || null;
+}
+/* how strong a nation is on each card of a hand (ppStrength): what the boards and the places in a group compare */
+const ppStrengths = (hand, s) => (Array.isArray(hand) ? hand : []).map(id => Math.round(ppStrength(id, s) * 10) / 10);
+/* the Regional Cup's table for a week, from {region: {p: matches against other regions, w: won}}: the regions with
+   PP.CUP_MIN matches by the share won (then wins, then matches), then the rest by wins. q: it stands in the Cup */
+function ppCupTable(r) {
+  const rows = Object.keys(r && typeof r === 'object' ? r : {}).map(rg => { const p = Math.max(0, Math.floor(+r[rg].p || 0)), w = Math.max(0, Math.min(p, Math.floor(+r[rg].w || 0))); return { rg, p, w, q: p >= PP.CUP_MIN }; }).filter(x => x.p > 0);
+  return rows.sort((x, y) => (y.q - x.q) || (x.q ? y.w / y.p - x.w / x.p : 0) || y.w - x.w || y.p - x.p || (x.rg < y.rg ? -1 : 1));
+}
+
+/* ───────── Themes (docs/par-pari.md › Themes) ─────────
+   Every match is played in a theme: five cards of the twenty stats that belong together, each with a name of the
+   theme's own (the stat and its face stay in the small print). Twelve themes are played all year; three more come as
+   events: Saturnalia (17 to 23 December, the world upside down: the Emperor's Court with every card on its other face),
+   and a Golden Age (five good cards) or a Dark Age (five bad ones), which the Lot draws now and then. Each of the twelve
+   and Saturnalia keeps the week's hand's rule (a good card, one or two bad ones and a stance; test/par-pari.test.mjs).
+   Before each attack three themes are offered (ppOffer): the theme of the day (the same for every nation), the home
+   theme of the player's region, and one the Lot draws, never the theme the nation attacked in last. The attacker
+   chooses one and lays two of its cards; the defender plays the two it chose for that theme, or its two strongest
+   (ppAuto). tone: the theme's two colours [deep, light]; line: its opening line. */
+const theme = (k, n, line, ev, tone, cards) => Object.freeze({ k, n, line, ev, tone: Object.freeze(tone), c: Object.freeze(cards.map(x => x[0])), cn: Object.freeze(cards.map(x => x[1])) });
+const PP_THEMES = Object.freeze([
+  theme('treasury', 'The Treasury', 'Count your coin.', '', ['#7a5a12', '#f3dc8c'],
+    [['wealth+', 'Fullest Coffers'], ['econ+', 'Freest Markets'], ['tax-', 'Lightest Taxes'], ['equal-', 'Widest Gap'], ['corrupt+', 'Deepest Pockets']]),
+  theme('forum', 'The Forum', 'Speak, and be counted.', '', ['#3b4a6b', '#d3dcee'],
+    [['civil+', 'Freest Speech'], ['cons-', 'Boldest Reformers'], ['corrupt-', 'Honest Senators'], ['relig-', 'Secular Senate'], ['pol-', 'Fewest Votes']]),
+  theme('legion', 'The Legion', 'Shields up.', '', ['#7a1f1f', '#f2c9b8'],
+    [['mil+', 'Largest Legions'], ['sci+', 'Best Siege Engines'], ['tax+', 'Fullest War Chest'], ['health+', 'Fittest Recruits'], ['safety-', 'Bandits on the Roads']]),
+  theme('academy', 'The Academy', 'Mind your sums.', '', ['#24476b', '#cfe0f0'],
+    [['sci+', 'Best Engineers'], ['culture+', 'Finest Poets'], ['weird+', 'Strangest Philosophers'], ['relig-', 'Freest Thinkers'], ['edu-', 'The Dunce’s Bench']]),
+  theme('tour', 'The Grand Tour', 'Pack light.', '', ['#0f5f6b', '#c7ecef'],
+    [['tour+', 'Most Visited'], ['culture+', 'Grandest Monuments'], ['safety+', 'Safest Roads'], ['weird+', 'Oddest Customs'], ['env-', 'Smokiest Cities']]),
+  theme('temple', 'The Temple', 'Light the incense.', '', ['#5b3f86', '#e2d6f5'],
+    [['relig+', 'Most Devout'], ['cons+', 'Oldest Ways'], ['happy+', 'Merriest Feasts'], ['culture+', 'Finest Temples'], ['civil-', 'Fewest Freedoms']]),
+  theme('games', 'Bread and Games', 'The crowd is watching.', '', ['#8a4b14', '#f6d9b0'],
+    [['happy+', 'Loudest Crowds'], ['tour+', 'Biggest Games'], ['tax-', 'Cheapest Bread'], ['crime+', 'Rowdiest Streets'], ['pol-', 'Caesar’s Word Is Law']]),
+  theme('green', 'The Green Earth', 'Mind the olive groves.', '', ['#2f6b2f', '#d4ecc9'],
+    [['env+', 'Greenest Land'], ['health+', 'Healthiest People'], ['sci+', 'Cleverest Inventions'], ['econ-', 'Common Lands'], ['wealth-', 'Simplest Living']]),
+  theme('law', 'Law and Order', 'All rise.', '', ['#3a3a3a', '#e2e2e2'],
+    [['crime-', 'Fewest Thieves'], ['safety+', 'Safest Streets'], ['corrupt-', 'Honest Magistrates'], ['mil+', 'Strongest Watch'], ['civil-', 'Iron Rule']]),
+  theme('plague', 'The Plague Year', 'Wash your hands.', '', ['#4d5a2a', '#e3e8c6'],
+    [['sci+', 'Best Physicians'], ['edu+', 'Wisest Scholars'], ['relig+', 'Most Prayers'], ['health-', 'Sickest Citizens'], ['happy-', 'Gloomiest Streets']]),
+  theme('court', 'The Emperor’s Court', 'Bow low.', '', ['#5b1f52', '#f0c6e6'],
+    [['wealth+', 'Richest Court'], ['mil+', 'Grandest Army'], ['cons+', 'Oldest Traditions'], ['pol-', 'No Elections'], ['corrupt+', 'Most Bribes']]),
+  theme('market', 'The Market', 'Everything has a price.', '', ['#8a3b12', '#f8d6bd'],
+    [['tour+', 'Busiest Ports'], ['econ+', 'Freest Trade'], ['wealth+', 'Richest Merchants'], ['weird+', 'Strangest Wares'], ['crime+', 'Smugglers’ Coves']]),
+  theme('saturnalia', 'Saturnalia', 'Io Saturnalia! The world is upside down.', 'sat', ['#1f4d3a', '#f2e2b5'],
+    [['pol+', 'Everyone Votes'], ['corrupt-', 'Honest Courtiers'], ['mil-', 'Swords Laid Down'], ['cons-', 'Newest Customs'], ['wealth-', 'Masters Serve at Table']]),
+  theme('golden', 'A Golden Age', 'Everything shines.', 'age', ['#a77d05', '#fff4cc'],
+    [['wealth+', 'Fullest Granaries'], ['health+', 'Longest Lives'], ['edu+', 'Greatest Minds'], ['culture+', 'Finest Arts'], ['happy+', 'Happiest Days']]),
+  theme('dark', 'A Dark Age', 'Win the worst of it.', 'age', ['#18181b', '#b8bcc6'],
+    [['crime+', 'Lawless Roads'], ['corrupt+', 'Rotten Rulers'], ['health-', 'Plague in the Streets'], ['edu-', 'Lost Learning'], ['env-', 'Burning Forests']])
+]);
+const PP_THEME = Object.freeze(Object.fromEntries(PP_THEMES.map(t => [t.k, t])));
+/* the twelve played all year, in this order on the records' bits (ppThemeBits) */
+const PP_STD = Object.freeze(PP_THEMES.filter(t => !t.ev).map(t => t.k));
+const PP_STD_ALL = (1 << PP_STD.length) - 1;
+/* a card's name in a theme (its own title, out of one) */
+function ppThemeCard(k, id) {
+  const t = PP_THEME[k], i = t ? t.c.indexOf(id) : -1, c = ppCard(id);
+  return i >= 0 ? t.cn[i] : c ? c.t : String(id || '');
+}
+/* the theme in a sentence: "in the Legion", "in Bread and Games", "in a Golden Age" */
+const ppThemeIn = k => PP_THEME[k] ? 'in ' + PP_THEME[k].n.replace(/^The /, 'the ').replace(/^A /, 'a ') : '';
+/* each region's home theme, after its name and its land; a region not listed has one by its id */
+const PP_HOME = Object.freeze({ meridian: 'forum', terra: 'forum', windward: 'forum', frostmarch: 'legion', ironsteppe: 'legion', stormwrack: 'legion', jaguarhighlands: 'legion',
+  northernpale: 'law', highcrags: 'law', thornwood: 'law', forbidden: 'law', driftlands: 'tour', coralreach: 'tour', mistral: 'tour', redoutback: 'tour',
+  silentmoors: 'temple', jadeterraces: 'temple', cedarshore: 'temple', wildwood: 'green', verdantbasin: 'green', longvalley: 'green', acaciaplains: 'green',
+  saffron: 'market', lanterncoast: 'market', ambershallows: 'market', inlandseas: 'market', cloudspine: 'academy', condorheights: 'academy', australice: 'academy',
+  ashen: 'plague', greywater: 'plague', gilded: 'treasury', hollow: 'treasury', turquoise: 'treasury', emberisles: 'games', cypressbayou: 'games', rumcays: 'games',
+  obsidianrim: 'court', sunkenkingdoms: 'court', scatteredcrown: 'court' });
+function ppHome(rg) {
+  if (typeof rg !== 'string' || !rg) return '';
+  if (PP_HOME[rg]) return PP_HOME[rg];
+  let h = 0;
+  for (const ch of rg) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return PP_STD[h % PP_STD.length];
+}
+/* the days: d0 the first day of Par Pari (a Monday); a week's last day (Sunday) is Cup day */
+const D0 = Math.floor(PP.START / PP.DAY);
+const ppSaturnalia = day => { const d = new Date(day * PP.DAY); return d.getUTCMonth() === 11 && d.getUTCDate() >= 17 && d.getUTCDate() <= 23; };
+/* the Regional Cup's theme for week w: a match against a nation of another region in it counts PP.CUP_X times */
+const ppCupTheme = w => PP_STD[(((Math.floor(+w || 0) * 7 + 5) % PP_STD.length) + PP_STD.length) % PP_STD.length];
+const cyc = day => (((day * 5 + 3) % PP_STD.length) + PP_STD.length) % PP_STD.length;
+/* the theme of the day (a UTC day number, ppDay): Saturnalia in its week of December; the Cup's theme on Sundays; the
+   twelve in turn otherwise, never the same two days running */
+function ppDayTheme(day) {
+  const d = Math.floor(+day || 0);
+  if (ppSaturnalia(d)) return 'saturnalia';
+  const i = d - D0, dow = ((i % 7) + 7) % 7, w = Math.floor(i / 7);
+  if (dow === 6) return ppCupTheme(w);
+  const x = cyc(d), t = PP_STD[x];
+  if ((dow === 5 && t === ppCupTheme(w)) || (dow === 0 && t === ppCupTheme(w - 1))) return PP_STD[(x + 1) % PP_STD.length];
+  return t;
+}
+/* the three themes offered before a nation's next attack: [{k, why: 'day' | 'home' | 'lot'}]. uid: the nation, day,
+   n: the attacks it has made that day, last: the theme of its last attack, rg: its region. The Lot's draw is seeded by
+   these alone, so the page and the server offer the same three and pressing again draws nothing new. The theme of
+   the last attack is never offered; a theme already offered is not offered twice; what they leave out the Lot draws. */
+function ppOffer({ uid, day, n, last, rg }) {
+  const out = [], add = (k, why) => { if (k && PP_THEME[k] && k !== last && !out.some(o => o.k === k) && out.length < 3) out.push({ k, why }); };
+  add(ppDayTheme(day), 'day');
+  add(ppHome(rg), 'home');
+  const rnd = ppRng(`pp-offer:${uid || ''}:${Math.floor(+day || 0)}:${Math.max(0, Math.floor(+n || 0))}`), r = rnd();
+  if (r < PP.AGES) add('golden', 'lot'); else if (r < 2 * PP.AGES) add('dark', 'lot');
+  for (const k of ppShuffle(PP_STD, rnd)) add(k, 'lot');
+  return out;
+}
+/* a theme's cards, or null */
+const ppThemeCards = k => PP_THEME[k] ? PP_THEME[k].c.slice() : null;
+/* the laurel a theme's wins have earned: 0 none, 1 bronze, 2 silver, 3 gold (its title) */
+const ppMastery = won => PP.MASTER.filter(m => Math.floor(+won || 0) >= m).length;
+/* the twelve themes as bits (PP_STD's order) with at least min wins on the record */
+function ppThemeBits(tr, min) {
+  let b = 0;
+  PP_STD.forEach((k, i) => { if (tr && Array.isArray(tr[k]) && Math.floor(+tr[k][0] || 0) >= min) b |= 1 << i; });
+  return b;
+}
+/* The nation's own record of its themes, for Customise and the achievements: n.ppw, the twelve won at least once (all
+   twelve: the Polymath), and n.ppm, those mastered (the gold laurel: the theme's title). The page sets them; the save
+   holds them to the ladder record's tr (ppThemeKeep, functions/civic.js), read only when a bit is new (ppThemeNew). */
+const bitsOf = (x, f) => Math.floor(+(x && x[f]) || 0) & PP_STD_ALL;
+const ppThemeNew = (n, before) => !!((bitsOf(n, 'ppw') & ~bitsOf(before, 'ppw')) || (bitsOf(n, 'ppm') & ~bitsOf(before, 'ppm')));
+function ppThemeKeep(n, tr) {
+  if (!n || typeof n !== 'object') return;
+  const w = bitsOf(n, 'ppw') & ppThemeBits(tr, 1), m = bitsOf(n, 'ppm') & ppThemeBits(tr, PP.MASTER[PP.MASTER.length - 1]);
+  if (w) n.ppw = w; else delete n.ppw;
+  if (m) n.ppm = m; else delete n.ppm;
+}
+/* the record's themes, the most played first: {k, w, l, d, n: played, r: the share won of those decided, or -1, m: the
+   laurel}; the best and worst, among those decided at least min times */
+function ppThemeRates(tr) {
+  return Object.keys(tr || {}).filter(k => PP_THEME[k]).map(k => { const [w, l, d] = tr[k]; return { k, w, l, d, n: w + l + d, r: w + l ? w / (w + l) : -1, m: ppMastery(w) }; })
+    .sort((x, y) => y.n - x.n || y.r - x.r || (x.k < y.k ? -1 : 1));
+}
+function ppBestWorstTheme(tr, min = 3) {
+  const ok = ppThemeRates(tr).filter(x => x.w + x.l >= min).sort((x, y) => y.r - x.r || (y.w + y.l) - (x.w + x.l) || (x.k < y.k ? -1 : 1));
+  return { best: ok[0] || null, worst: ok.length > 1 ? ok[ok.length - 1] : null };
+}
+/* this week's wins in each theme as the themes' boards order them: week * 1000 + wins (tq of other weeks left out) */
+function ppThemeTk(tq, wk) {
+  const out = {};
+  for (const k of Object.keys(tq || {})) if (PP_THEME[k] && Array.isArray(tq[k]) && tq[k][0] === wk && tq[k][1] > 0) out[k] = wk * 1000 + tq[k][1];
+  return out;
+}
+/* a nation's numbers on the twenty stats, as its ladder record keeps them for the places and the boards (v) */
+const ppStats = s => Object.fromEntries(PP_STATS.map(st => [st, ppVal(s, st)]));
+
+/* May the matching, or a challenge, put them (a ladder record of another nation, with u its id, g its group, al its
+   alliance, at its last Par Pari) against me? Never myself, another group, my own alliance, one I met today, one
+   asleep, or one that has already defended PP.ATTACKS times today. ppMeetWhy says why not ('' when they may meet). */
+function ppMeetWhy(me, them, now) {
+  if (!them || !me) return 'gone';
+  if (them.u === me.u) return 'self';
+  if (them.g !== me.g) return 'group';
+  if (me.al && them.al === me.al) return 'ally';
+  if (ppToday(me, now).mt.includes(them.u)) return 'met';
+  if (!(+them.at > 0) || now - them.at > PP.ASLEEP) return 'asleep';
+  return ppToday(them, now).df < PP.ATTACKS ? '' : 'busy';
+}
+const ppCanMeet = (me, them, now) => !ppMeetWhy(me, them, now);
+/* why a nation of the ladder cannot be challenged, in a few words for its row (and the whole sentence, refused) */
+const PP_MEET_WHY = Object.freeze({
+  self: ['You', 'You cannot challenge your own nation.'],
+  group: ['Another ladder', 'You can only challenge a nation of your own ladder.'],
+  ally: ['Your ally', 'Allies never meet in a ranked match.'],
+  met: ['Met today', 'You have already met that nation today. Challenge it again tomorrow.'],
+  asleep: ['Away', 'That nation has not played Par Pari for two weeks: it is out of the matching until it plays again.'],
+  busy: ['Defended enough today', `That nation has already defended ${PP.ATTACKS} times today. Challenge it again tomorrow.`],
+  gone: ['Not on the ladder', 'That nation is no longer on the ladder.']
+});
+
+/* The places of a page of a ladder's ranking (its rows' Seals, the most first): equal Seals share a place (1, 1, 3),
+   counted on the whole ladder. gt: the nations with more Seals than the page's first row; eq: the nations with as many.
+   A row level with the first stands at gt + 1; one below it after all of those, and after every row of the page in
+   between with more. Null for every row when a count is missing. */
+function ppRankPlaces(ss, gt, eq) {
+  const list = Array.isArray(ss) ? ss.map(v => +v || 0) : [];
+  if (!list.length || !(Number.isFinite(gt) && gt >= 0) || !(Number.isFinite(eq) && eq >= 0)) return list.map(() => null);
+  const s0 = list[0], level = Math.max(eq, list.filter(v => v === s0).length);
+  return list.map(v => v === s0 ? gt + 1 : gt + level + 1 + list.filter(x => x < s0 && x > v).length);
 }
 
 /* the Par Pari chat's line for a match: 'pp' and the start of the match's id, 20 characters as every chat line id */
@@ -481,16 +794,16 @@ function ppSealSvg(s, size) {
 
 /* ── the tutorial: three practice games against Ludus Magnus, a computer nation that only teaches ──
    Played on the page alone with these same rules (ppResolve): no Seals, no matches of the day, nothing on the server or
-   in the chat. Each lesson builds the tutor from the player's own numbers on this week's hand, so it teaches whatever
-   the player's nation is like:
+   in the chat. Each lesson is played in a theme of its own (PP_TUTOR.TH) and builds the tutor from the player's own
+   numbers on its cards, so it teaches whatever the player's nation is like:
      0  Lay your strengths: the two cards the nation is strongest on are marked. Ludus Magnus is behind on those and on
         the third strongest, ahead on the two weakest, which it lays. The marked two win 3–2: the Lot draws the third.
      1  Their defence hand: Ludus Magnus's two cards are shown before the match. Each side is ahead on its own two, the
         card left for the Lot is level, so sudden death decides from the rest of the deck.
      2  On your own: Ludus Magnus plays as any nation would: its numbers near the player's, its two strongest cards. */
-const PP_TUTOR = Object.freeze({ N: 3, NAME: 'Ludus Magnus', CD: Object.freeze({ b: 'laurel', t: 'onyx', e: 'wreath', f: 'filigree', s: 'gold', x: 'gloss' }) });
+const PP_TUTOR = Object.freeze({ N: 3, NAME: 'Ludus Magnus', CD: Object.freeze({ b: 'laurel', t: 'onyx', e: 'wreath', f: 'filigree', s: 'gold', x: 'gloss' }), TH: Object.freeze(['treasury', 'legion', 'games']) });
 const ppClamp = v => Math.round(Math.max(0, Math.min(100, v)) * 10) / 10;
-/* lesson k with the week's hand, the player's stats sa and a seed: {sb: the tutor's stats, pb: its two cards,
+/* lesson k with its theme's cards (hand), the player's stats sa and a seed: {sb: the tutor's stats, pb: its two cards,
    hint: the cards marked for the player (lesson 0), show: whether its cards are shown before the match (lesson 1)} */
 function ppTutor(k, hand, sa, seed) {
   const rnd = ppRng((Math.floor(+seed || 0) >>> 0) || 1), sb = {};
@@ -514,5 +827,5 @@ function ppTutor(k, hand, sa, seed) {
   for (const st of PP_STATS) sb[st] = ppClamp(ppVal(sa, st) + Math.round((rnd() * 24 - 12) * 10) / 10);
   return { sb, pb: ppAuto(hand, sb), hint: [], show: false };
 }
-return Object.freeze({PP, PP_GROUPS, PP_GROUP_NAME, PP_TOP, PP_VICTOR, PP_GROUP_SEALS, PP_STATS, PP_G, PP_MOST, PP_LEAST, PP_STAT_NAME, ppWeek, ppWeekStart, ppSeasonStart, ppSeasonEnd, ppSeason, ppDay, ppOpen, ppCard, ppKind, ppRng, ppShuffle, ppHand, ppVal, ppTake, ppStrength, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, PP_PLACE, ppPlace, ppGain, ppLoss, ppRecord, ppRoll, ppToday, ppTickets, ppSettle, ppCanMeet, ppLineId, PP_STUDIO_AT, PP_STUDIO_KINDS, PP_STUDIO, PP_TONES, PP_SEAL_TONES, PP_CD0, ppCdClean, ppCd, ppCdCheck, ppUnlocksAt, ppUnlocked, ppStudioLv, PP_CRATE_SEASON, PP_CRATES, PP_CRATE_ALL, PP_CRATE_IDS, ppCrateBits, ppCrateIds, ppCrateNew, ppCrateKeep, ppInitials, ppBackSvg, ppSealSvg, PP_TUTOR, ppTutor});
+return Object.freeze({PP, PP_GROUPS, PP_GROUP_NAME, PP_TOP, PP_VICTOR, PP_GROUP_SEALS, PP_STATS, PP_G, PP_MOST, PP_LEAST, PP_STAT_NAME, ppWeek, ppWeekStart, ppSeasonStart, ppSeasonEnd, ppSeason, ppDay, ppOpen, ppCard, ppKind, ppRng, ppShuffle, ppHand, ppVal, ppTake, ppStrength, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, PP_PLACE, ppPlace, ppGain, ppLoss, ppChallenge, ppRecord, ppRoll, ppToday, ppTickets, ppDrawTurn, ppSwapsLeft, ppSettle, ppCardTally, ppFoeTally, ppWhy, ppNearest, ppCardRates, ppBestWorst, ppNemesis, ppStrengths, ppCupTable, PP_THEMES, PP_THEME, PP_STD, PP_STD_ALL, ppThemeCard, ppThemeIn, PP_HOME, ppHome, ppSaturnalia, ppCupTheme, ppDayTheme, ppOffer, ppThemeCards, ppMastery, ppThemeBits, ppThemeNew, ppThemeKeep, ppThemeRates, ppBestWorstTheme, ppThemeTk, ppStats, ppMeetWhy, ppCanMeet, PP_MEET_WHY, ppRankPlaces, ppLineId, PP_STUDIO_AT, PP_STUDIO_KINDS, PP_STUDIO, PP_TONES, PP_SEAL_TONES, PP_CD0, ppCdClean, ppCd, ppCdCheck, ppUnlocksAt, ppUnlocked, ppStudioLv, PP_CRATE_SEASON, PP_CRATES, PP_CRATE_ALL, PP_CRATE_IDS, ppCrateBits, ppCrateIds, ppCrateNew, ppCrateKeep, ppInitials, ppBackSvg, ppSealSvg, PP_TUTOR, ppTutor});
 };

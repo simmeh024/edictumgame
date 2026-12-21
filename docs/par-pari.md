@@ -3,18 +3,20 @@
 *Par pari refertur*: like for like. Par Pari is Edictum's ranked head-to-head: two nations from anywhere in the world
 lay their strongest stats on the table, the cards turn over, and the better nation takes the Seals. Everyone starts in
 the Paper group and works up to Porphyry. Designed with the owner on 20 December 2026 (ideas 1-63, the owner said "all
-yes"); this file is part 1 plus the Par Pari chat. Parts 2 and 3 are at the end.
+yes"); this file is part 1 plus the Par Pari chat, the themes (› Themes) and part 2. Parts 2 and 3 are at the end.
 
 ## The match
 
-Every week has **one hand of five cards**, the same for every nation in every region (`ppHand(week)`). Each card is a
-nation stat with a face: **Most** (the higher number wins) or **Least** (the lower number wins). A nation's numbers are
-its saved stats (`n.s`, 0 to 100, one decimal), so size, age and population never count.
+Every match is played in a **theme**: a hand of five cards that belong together (The Legion, The Market, The Plague
+Year, …; › Themes). **Find a match** draws the nation the player meets (› Who you meet: five face down, the Lot turns
+one over, one free swap) and turns over three themes; the player chooses one, and its five cards are dealt.
+Each card is a nation stat with a face: **Most** (the higher number wins) or **Least** (the lower number wins). A
+nation's numbers are its saved stats (`n.s`, 0 to 100, one decimal), so size, age and population never count.
 
-1. The player sees the five cards with their own numbers, and where they stand in their own region on each card
+1. The player sees the theme's five cards with their own numbers, and where they stand in their own region on each card
    ("4th of 31"). They never see the other nation's numbers before the cards turn.
-2. They pick **two** cards they think they can win with. The other nation's two picks are its **defence hand** for the
-   week (set on the page), or, when it set none, its two strongest cards in the hand (`ppAuto`).
+2. They pick **two** cards they think they can win with. The other nation's two picks are its **defence** in that
+   theme (set on the page), or, when it set none, its two strongest cards in the theme (`ppAuto`).
 3. **The Lot** draws one more card at random from the cards nobody picked.
 4. The cards turn over one at a time: the player's picks, the opponent's picks, a **Face-off** (a card both picked,
    played once), then the Lot. Each card is one point to the nation with the better number. Equal numbers: nobody.
@@ -85,6 +87,92 @@ fixed shapes: nothing a player writes goes into them. A stat whose faces mean op
 | Science & Technology | an armillary sphere | the same |
 | Weirdness | the all-seeing eye | a plain urn |
 
+## Themes
+
+The owner, 20 December 2026: "Give each battle a theme, the cards closely match that theme", then "Build all" (ideas 1
+to 31). A theme is five cards of the deck under names of the theme's own; the card keeps its stat, which is shown in
+small print with ▲ (the higher number wins) or ▼ (the lower), so nobody has to learn a second set of rules
+(`PP_THEMES`, `ppThemeCard`, `ppThemeCards`). Twelve standard themes (`PP_STD`), Saturnalia, and two rare draws:
+
+| Theme | Its line | Its cards (the stat) |
+| --- | --- | --- |
+| The Treasury | Count your coin. | Fullest Coffers (Richest Citizens), Freest Markets (Most Free-Market), Lightest Taxes (Lowest Taxes), Widest Gap (Most Unequal Incomes), Deepest Pockets (Most Corrupt Governments) |
+| The Forum | Speak, and be counted. | Freest Speech (Most Liberal), Boldest Reformers (Most Progressive), Honest Senators (Cleanest Governments), Secular Senate (Most Secular), Fewest Votes (Least Democratic) |
+| The Legion | Shields up. | Largest Legions (Most Militaristic), Best Siege Engines (Most Advanced), Fullest War Chest (Highest Taxes), Fittest Recruits (Healthiest Citizens), Bandits on the Roads (Most Dangerous Streets) |
+| The Academy | Mind your sums. | Best Engineers (Most Advanced), Finest Poets (Most Cultured), Strangest Philosophers (Weirdest), Freest Thinkers (Most Secular), The Dunce’s Bench (Least Schooled) |
+| The Grand Tour | Pack light. | Most Visited (Top Tourist Destinations), Grandest Monuments (Most Cultured), Safest Roads (Safest Streets), Oddest Customs (Weirdest), Smokiest Cities (Most Polluting) |
+| The Temple | Light the incense. | Most Devout (Most Devout), Oldest Ways (Most Conservative), Merriest Feasts (Most Cheerful Citizens), Finest Temples (Most Cultured), Fewest Freedoms (Fewest Civil Rights) |
+| Bread and Games | The crowd is watching. | Loudest Crowds (Most Cheerful Citizens), Biggest Games (Top Tourist Destinations), Cheapest Bread (Lowest Taxes), Rowdiest Streets (Highest Crime Rates), Caesar’s Word Is Law (Least Democratic) |
+| The Green Earth | Mind the olive groves. | Greenest Land (Greenest Nations), Healthiest People (Healthiest Citizens), Cleverest Inventions (Most Advanced), Common Lands (Most State-Run), Simplest Living (Poorest Citizens) |
+| Law and Order | All rise. | Fewest Thieves (Lowest Crime Rates), Safest Streets (Safest Streets), Honest Magistrates (Cleanest Governments), Strongest Watch (Most Militaristic), Iron Rule (Fewest Civil Rights) |
+| The Plague Year | Wash your hands. | Best Physicians (Most Advanced), Wisest Scholars (Smartest Citizens), Most Prayers (Most Devout), Sickest Citizens (Sickest Citizens), Gloomiest Streets (Gloomiest Citizens) |
+| The Emperor’s Court | Bow low. | Richest Court (Richest Citizens), Grandest Army (Most Militaristic), Oldest Traditions (Most Conservative), No Elections (Least Democratic), Most Bribes (Most Corrupt Governments) |
+| The Market | Everything has a price. | Busiest Ports (Top Tourist Destinations), Freest Trade (Most Free-Market), Richest Merchants (Richest Citizens), Strangest Wares (Weirdest), Smugglers’ Coves (Highest Crime Rates) |
+| Saturnalia (17–23 Dec) | Io Saturnalia! The world is upside down. | Everyone Votes (Most Democratic), Honest Courtiers (Cleanest Governments), Swords Laid Down (Most Pacifist), Newest Customs (Most Progressive), Masters Serve at Table (Poorest Citizens) |
+| A Golden Age (rare) | Everything shines. | Fullest Granaries (Richest Citizens), Longest Lives (Healthiest Citizens), Greatest Minds (Smartest Citizens), Finest Arts (Most Cultured), Happiest Days (Most Cheerful Citizens) |
+| A Dark Age (rare) | Win the worst of it. | Lawless Roads (Highest Crime Rates), Rotten Rulers (Most Corrupt Governments), Plague in the Streets (Sickest Citizens), Lost Learning (Least Schooled), Burning Forests (Most Polluting) |
+
+Every theme has its own emblem, two colours (`tone`) for its band, frame and cards, and an opening line said when its
+hand is dealt. Each mixes Most and Least cards and gold, red and purple edges, so no single kind of nation wins them all
+(› The replay).
+
+### The three themes offered
+
+**Find a match** turns over three themes (`ppOffer`), drawn when the page asks (`ppState`) and again after each match,
+the same for a nation the whole day until it plays (seeded by the nation, the UTC day and its matches that day):
+
+1. **The theme of the day** (`ppDayTheme`), the same for everyone: twelve days in a cycle, never the Cup's theme on the
+   day before or after Sunday. **On Sunday it is the Cup's theme** (› The Regional Cup), and from 17 to 23 December it
+   is **Saturnalia** (`ppSaturnalia`).
+2. **The nation's home ground** (`ppHome`): each region has a theme of its own, as it is played there:
+
+| Theme | Home ground of |
+| --- | --- |
+| The Treasury | gilded, hollow, turquoise |
+| The Forum | meridian, terra, windward |
+| The Legion | frostmarch, ironsteppe, jaguarhighlands, stormwrack |
+| The Academy | australice, cloudspine, condorheights |
+| The Grand Tour | coralreach, driftlands, mistral, redoutback |
+| The Temple | cedarshore, jadeterraces, silentmoors |
+| Bread and Games | cypressbayou, emberisles, rumcays |
+| The Green Earth | acaciaplains, longvalley, verdantbasin, wildwood |
+| Law and Order | forbidden, highcrags, northernpale, thornwood |
+| The Plague Year | ashen, greywater |
+| The Emperor’s Court | obsidianrim, scatteredcrown, sunkenkingdoms |
+| The Market | ambershallows, inlandseas, lanterncoast, saffron |
+
+3. **One the Lot draws** from the twelve, or, one time in 25 each (`PP.AGES`, 4%), **A Golden Age** or **A Dark Age**.
+
+The theme of the nation's last match (`lt`) is never offered again, and no theme twice: when the theme of the day or the
+home ground is the last one played, or the home ground is the theme of the day, the Lot draws one more instead. The player chooses one of the three; the nation it meets defends in it. A page that sends
+no theme (an older game) plays the first, the theme of the day. A theme not offered is refused (`pp_theme`).
+
+### Defence in every theme
+
+A nation sets its defence per theme (`ppDefend {th, p}`), kept in `ppHand/{uid}` `{f: {theme: [i, j]}, t}`. A theme
+without a choice defends with its two strongest cards there (`ppAuto`), so a nation is never without a defence. The
+page lists the fifteen themes (**Your defence in every theme**), each with its two cards and **Choose**; **Back to your
+strongest** removes a choice (`p: null`).
+
+### Laurels, masters and the Polymath of the Arena
+
+The ladder record counts every match by theme (`tr: {theme: [won, lost, drawn]}`, attacks and defences, kept for good)
+and this week's (`tq: {theme: [week, won, lost, drawn]}`). **Laurels** at 10, 25 and 50 wins in a theme (`PP.MASTER`,
+`ppMastery`): bronze, silver and gold. Gold makes the nation **Master of the theme**, a title for Customise (`t-ppm-{theme}`,
+"the Master of the Legion"; the twelve standard themes). **Polymath of the Arena** (achievement `odd-pppolymath`; the game's other Polymath is a Rules at Work achievement) is a win in each of
+the twelve. The game keeps them on the nation as bits in `PP_STD`'s order (`n.ppw`: themes won, `n.ppm`: themes
+mastered; `game/parts/js/2026-12-22-par-pari-themes.js`): the page passes the record's `tr` after each read
+(`pptSync`), and a save keeps only the bits the ladder record has earned (`ppThemeKeep` in `functions/civic.js`), as the
+crates are kept. The record page shows the best and worst theme (of those decided at least three times,
+`ppBestWorstTheme`), the laurels, the Polymath of the Arena's count and a table of every theme played.
+
+### The replay
+
+`node tools/pp-theme-balance.mjs` plays every computer nation of every region (223 in 39 regions) against every other
+in every theme, both sides laying their two strongest cards, and writes `docs/par-pari-balance.md`: how often the
+attacker wins, how lopsided each theme is, the kind of nation each favours, what choosing the theme is worth, and the
+home grounds. Run it after changing a theme's cards and before a season.
+
 ### The week and the season
 
 The week turns on **Monday at 00:00 UTC**. Week 0 starts on Monday 14 December 2026 (`PP.START`), so Par Pari is open
@@ -132,6 +220,9 @@ Every nation starts in Paper III with 0 Seals (`ppGroup`).
 - **A loss** costs 18 Seals, one more for every 25 you have above the opponent, one less for every 25 below (10 to 26).
 - **A draw** changes nothing.
 - **Win streak:** from the third win in a row, +5 more, below Gold.
+- **First win of the day:** the first match a nation wins by attacking each UTC day pays `PP.FIRST_WIN` (10) Seals more,
+  against a computer nation too (the half is taken before the bonus). A defence held is not one. The record keeps the day
+  (`fw`); the page shows it waiting or won, and the result says it.
 - **Paper floor:** Seals never go below 0.
 - **Promotion shield:** for three matches after moving up a group, a loss cannot take you back below it.
 - **Away cushion:** a nation that loses a defence loses half; a defence won pays 5.
@@ -141,7 +232,7 @@ Every nation starts in Paper III with 0 Seals (`ppGroup`).
 ## Who you meet
 
 One world ladder: every nation of every open region, in one pool (`ppLadder`). The Forbidden Reach and the regions still
-coming soon are not in it. The server finds the opponent when you press Play:
+coming soon are not in it. The server draws the opponent when you press **Find a match**:
 
 - a nation in **your own group** (par pari), from any region;
 - never one in **your own alliance**, never one you already met today (UTC), never one asleep (no match for 14 days);
@@ -151,16 +242,178 @@ coming soon are not in it. The server finds the opponent when you press Play:
 When nobody fits, a **computer nation** from any open region stands in (the 208 of `functions/civic-data.json`), with
 its own stats, at half the Seals.
 
+### The draw and the free swap
+
+The owner, 21 December 2026: "allow one free swap of the nations card, randomly choose 1 between 5 randomly drawn
+ones". **Find a match** draws `PP.DRAW` (5) nations the matching may put against the player, from a random point in
+their group, and deals them face down in a fan. The Lot turns one over (`ppDrawTurn`): the nation the next match is
+played against. Its card rises beside the fan before the theme is chosen: its flag, name, region, group and Seals, its
+season (won, lost, drawn), its own card back, and what a win and a loss would do to the player (`ppSettle`, the first
+win of the day and a run of wins in it). Its numbers stay hidden until the cards turn.
+
+- **One free swap** a match (`PP.SWAPS`): the Lot turns over another of the five in its place. The first stays in the
+  fan face up, greyed and stamped *Swapped*. There is no paid swap (the Club and the Shop sell no Par Pari advantage).
+- **Computer nations** fill only the places the group cannot: with three nations to meet, two of the five are computer
+  nations. The Lot turns over a player's nation before a computer nation, at the draw and at the swap.
+- **Kept** (`ppHand/{uid}.dr`) for the UTC day and the match it was drawn for (`dn`): reloading the page, or pressing
+  Find a match again, shows the same draw and the swap as it was; so does saving a defence (`ppDefend` writes only `f`
+  and `t`). Playing a match, a challenge included, lets it lapse.
+- **Play** sends only the theme and the two cards: the server plays the nation turned over. If it can no longer be met
+  when Play is pressed (it has defended five times since, say), another player's nation of the draw stands in, then the
+  matching as ever, and the result says so ("Brimvik could no longer be met …: Bland stood in.").
+- A **challenge** (› Ladders) picks its nation from the ladder and needs no draw.
+
+Or the player picks the nation: a **challenge** from their ladder's ranking (› Ladders), under the same rules
+(`ppMeetWhy` says which one a nation breaks), and never a computer nation in its place.
+
 ### Limits
 
 - A nation a day old may play (`PP.AGE`), a guest nation too.
-- **10 ranked matches a day** (UTC); defences do not count.
+- **25 ranked matches a day** (UTC, `PP.TICKETS`; the owner, 21 December 2026, was 10); defences do not count.
 - The server decides every match from both nations' saved records. Nothing the page sends but the two picks counts.
 
-## While you are away
+## Ladders
+
+The owner, 20 December 2026: "add a ranking per ladder, you open your place but you can move between ladders to see,
+challenging players above you gives a bonus in seals, lower than you gives less to even zero". A ladder is a group
+(Paper to Porphyry).
+
+**The ranking.** The **Your ladder** button, and the Boards' **Ladders** tab, show every nation of a group this season,
+the most Seals first, with its place, flag, region, division, Seals and results. The player's own ladder opens at
+their own row, in the middle of the screen, with the `PP.RANK_UP` (10) nations above it; a row of the seven groups moves
+to any other ladder, which opens at its top. **Show the nations above** and **Show more** read a page of `PP.RANK` (25)
+more at a time; **Your place** goes back. Equal Seals share a place (`ppRankPlaces`). A ladder read is kept a minute,
+and read again after a match. The ranking comes from the server (`ppRank`), not from a board: the boards stop at their
+top, a ladder does not.
+
+**Challenges.** On their own ladder every other nation has a **Challenge** button, with what a win and a loss would
+change: "+35 or −17". It sends the player to the three themes with the challenge over them ("Your challenge: Tops,
+2nd in Paper, 35 Seals above you…"); they choose a theme and two cards and press **Challenge**, and the match is played
+against that nation (`ppPlay` with `foe`). A challenge is a ranked match like any other: one of the day's 25, never
+against a nation the matching could not put against them (› Who you meet: their alliance, one met today, one asleep,
+one that has defended five times today), and the row says why instead of a button ("Your ally", "Met today", "Away",
+"Defended enough today"). What a challenge **won** pays (`ppChallenge`, in `ppSettle` with `ch`):
+
+| The nation challenged | A win pays |
+| --- | --- |
+| above the player | the win, plus **a Seal for every `PP.CH_STEP` (10) Seals it stands above**, at most `PP.CH_MAX` (10): the challenge bonus |
+| level, or under 10 Seals below | the win |
+| 10 or more Seals below | **a tenth less for every 10 Seals** below: 50 below pays half |
+| 100 or more Seals below | **nothing** |
+
+The share is taken on the whole win, the first win of the day with it; a challenge that pays nothing leaves the first
+win of the day still to come. A win far below still counts as a win (results, a run of wins). A loss costs what it
+always does, and the nation challenged gains or loses what any defence does. The match, the player's list ("You
+challenged Tops: won", "Boss challenged you: held"), the result ("Challenge bonus: +3 Seals in that") and the Par Pari
+chat ("A challenge") say it was one.
+
+## While you were away
 
 Your defence hand plays for you. The page lists every match you played and every one played against you, newest first,
 and marks those since you last looked. The Par Pari chat says them too.
+
+The record also keeps a report of the defences since the player last looked (`ay: {n, w, l, d, s, f, t}`: matches,
+held, lost, drawn, the Seals they moved, the first and the last). The bell tells it as one entry, wherever the player
+is ("While you were away, your Par Pari defence hand played 3 matches: held 2, lost 1. +1 Seals."), from a read of the
+nation's own `ppLadder` record every ten minutes (`PP_AWAY_EVERY`) and never for a computer nation or staff observing;
+the page shows it above the hand. Once the page has told the server the matches are seen (`ppSeen`), the report is gone
+from the record and from the bell.
+
+## Why it ended so
+
+Under a match's result, one line says what decided it: the card that put the match out of reach (the winner's point
+that came after as many points as the loser took, `ppWhy`), whose pick it was (your own, theirs, the Face-off, the Lot or
+sudden death), both numbers and the gap. A loss adds the nearest card it lost (`ppNearest`) when that was within 5. A
+draw says nobody took the match.
+
+## Places
+
+The page asks `ppState` for the places (`pos: true`) when it opens, at most every ten minutes after, after each ranked
+match and when the week has turned. The server counts them on the ladder (Firestore `count()`, 13 queries, no documents
+read) and answers `pos: {wd, gp, rg, cards, al?}`, each `[place, of how many]`:
+
+- `wd`: in the world, this season; `gp`: in the nation's group; `rg`: in its region;
+- `cards`: on each card of the three themes offered, in its group, among the nations of the group this season, by the
+  numbers their record holds (`v`: the twenty stats, `vd` the UTC day they are of, written by every match and by
+  `ppState` once a day);
+- `al`: its alliance's members on the ladder (up to 50), when it is in one.
+
+Equal Seals (or strengths) share the better place. The nation itself is counted once, whether or not it has a record
+yet. A place of one ("1st of 1") is not shown. The standing shows "12th of 340 in Bronze · 1,203rd of 9,800 in the world ·
+3rd of 31 in Meridian Reach"; each card shows its place in the group above its place in the region.
+
+## Boards
+
+The **Boards** button on the page opens eight boards:
+
+| Board | What | Record |
+| --- | --- | --- |
+| The world | the 100 nations with the most Seals this season (`PP.BOARD`) | `ppBoard/world` |
+| Ladders | the whole of any group, the nation's own opened at its own row, with challenges (› Ladders) | none: `ppRank` |
+| The region | the region's best 25 (`PP.BOARD_R`) | `ppBoard/r-{region}` |
+| Your alliance | its members on the ladder (from the places) | none: `pos.al` |
+| Today's theme | the best 10 of a group this season on each card of the theme of the day (`PP.BOARD_C`), by its number | `ppBoard/c-{group}` `{w, d, th, t, g, hand, cards}` |
+| Themes | the 10 nations with the most wins in a theme this week (`PP.BOARD_T`), any theme chosen by its chip | `ppBoard/themes` `{w, t, cup, th: {theme: rows with tw}}` |
+| Regional Cup | this week's table and last week's winner | `ppBoard/cup` |
+| Hall of Champions | the last six seasons' champions and the weekly Cup winners | `ppHall/s{season}`, `ppHall/cups` |
+
+The boards (all but the ladders) are records of their own, rebuilt by `ppBoardTick` on `homeLive`'s five-minute tick (`functions/home-live.js`):
+the world and the groups' tops (`ppBoard/groups`, the top `PP.BOARD_G` of each, kept for the server's own use) every run; the regions, today's theme and the themes every quarter of an hour, or when the
+day, the week or the season has turned (`ppBoard/meta`); the Cup every run. The themes' board reads `tk.{theme}` (this
+week's wins as `week × 1000 + wins`, `ppThemeTk`), so last week's wins never count. A player opening a board reads one document, not the ladder; the
+page keeps it two minutes. A row is `{u, nm, rg, fk?, s, g, w, l, d, v?}` (`v`: a Season I Victor, who wears the
+laurel), plus `h` (the nation's number on the card) on today's theme, and `tw: [won, lost, drawn]` this week on the
+themes' board. A
+nation that has not played this season is on no board. The Forbidden Reach and the regions still coming soon have
+none.
+
+### The Hall of Champions
+
+When a season ends (the preseason too, at Season I), the next run keeps its champions in `ppHall/s{season}`:
+`{k, t, top: the 10 with the most Seals (PP.HALL), rg: {region: its best}, us: [uids]}`, from the records still in that
+season and those carried on (`ls`). It tells the champion in the Par Pari chat and each region's best in its region's
+chat. Once only (`ppBoard/meta.hd`).
+
+## The Regional Cup
+
+Every week the regions play for a Cup. Each ranked match between nations of two different regions counts for both
+(computer nations do not): one played, and one won for the winner's region. The count is kept in eight shards,
+`ppCup/{week}-{0…7}` `{w, r: {region: {p, w}}}`, written outside the match's transaction (`PP_CUP_SHARDS`), so a busy
+week never waits on one document. **The Cup's theme** (`ppCupTheme(week)`, one of the twelve, shown on the page and
+in `ppBoard/cup` `th`): a match between two regions in it counts `PP.CUP_X` (2) times, played and won, and on Sunday,
+Cup day, it is everyone's theme of the day. The table (`ppCupTable`) ranks the regions with at least 10 such matches (`PP.CUP_MIN`)
+by the share won, then the matches won, then the matches played; the others follow, out of the Cup.
+
+When the week has turned, the next run names last week's winner once (`ppBoard/meta.cd`): it is kept in
+`ppHall/cups` `{list: [{w, rg, p, ww}]}` (the last 52) and told in the Par Pari chat and the winning region's chat.
+
+## Shout-outs
+
+The server tells a region's own chat what is worth its while, as lines from Par Pari (`sys: 'pps'`), written in the
+match's transaction:
+
+- **a promotion** to Vellum or above (`PP.SHOUT_G`), in the nation's region: "Valoria moved up to Vellum in Par Pari.";
+- **an upset**: a win over a nation 150 Seals or more above (`PP.UPSET`), in both nations' regions;
+- **the champions** of a season and **the Regional Cup**'s winner, from `ppBoardTick`, also in the Par Pari chat.
+
+A line is `{a: 'parpari', nm: 'Par Pari', x, t, exp, st: 'admin', tm: true, sys: 'pps', k: 'up' | 'upset' | 'champ' |
+'cup', u?: the nation, m?: the match}`, with the id `pps` + the kind + the match (or season, or week) and region, 20
+characters (`shoutId`), so a line is written once. The game draws it as a line of its own with a laurel (a promotion,
+the champions) or a star, and a way to Par Pari; it takes reactions and answers, and staff may remove it
+(`game/parts/js/2026-12-20-par-pari-chat.js`, `ppShoutLine`). A closed account's shout-outs are removed with it.
+
+## Your record
+
+The **Your record** button opens the nation's record of every season: matches played, won, lost and drawn, the win
+rate, attacks won and defences held, its longest run, its best and worst card (of those decided at least three times),
+its nemesis (the nation that has beaten it at least twice and more often than it beat it), the five nations it met
+most, and every card it has played with how often it took, lost and drew it and how often it was its own pick. The
+ladder record keeps them for good (they do not start again with a season):
+
+- `xa`, `xd`: attacks and defences as `[won, lost, drawn]`; `bs`: the longest run of wins;
+- `cs: {card id: [taken, lost, level, own pick]}`, every card in the matches, sudden death's included;
+- `nb: {uid: {n: name, w, l, d, t}}`: the 30 nations met most (`PP.FOES`; a computer nation's id is `npc-…`);
+- `tr`, `tq`, `lt`, `tk`: the record by theme, this week's, the last theme played and the themes' board key (› Themes).
 
 ## The Par Pari chat
 
@@ -169,7 +422,8 @@ beside World (rchat/pp, `RC_PP`). It works as the world chat does: lines, answer
 staff removal, a pinned line, its own pacing (`rcPace` pp, pph: `p` already holds the hour's lines). A player can hide the tab in Settings › Chat (`dmx.pp` 0).
 
 Every ranked match is a line there, written by the server (`sys 'pp'`): both nations with their flags, regions and
-groups, the score, the cards in play with their winners, and the Seals. A promotion gets a laurel. People answer and
+groups, the score, the cards in play with their winners (by their themed names, the stat in the title), the theme in
+the theme's colours in its header, and the Seals. A promotion gets a laurel. People answer and
 react to results like any line. A game from before Par Pari draws the line's words.
 
 ## The Card Studio
@@ -246,12 +500,13 @@ and the first save must know them. The crates' page and dialog are in the lazy P
 ## The tutorial
 
 Three practice games against **Ludus Magnus**, a computer nation that only teaches, with the Magister speaking for it.
-A nation that has never played is offered it above the week's hand (**New to Par Pari?**, with **Not now**), and a
+A nation that has never played is offered it above the themes (**New to Par Pari?**, with **Not now**), and a
 **Tutorial** button beside the Card Studio's opens it at any time, showing how far the player got (`0 of 3`, `done`).
 
-The practice games are played on the page alone, with the same rules (`ppResolve`) and this week's hand, against a
+The practice games are played on the page alone, with the same rules (`ppResolve`), one theme each (`PP_TUTOR.TH`:
+the Treasury, the Legion, Bread and Games, so the player meets three), against a
 tutor built from the player's own numbers by `ppTutor(k, hand, stats, seed)`. Nothing is sent: no Seals, none of the
-day's ten matches, no record, no chat line. The result says "Practice: no Seals" and the Magister says what happened.
+day's 25 matches, no record, no chat line. The result says "Practice: no Seals" and the Magister says what happened.
 
 | Practice | The Magister teaches | Ludus Magnus |
 | --- | --- | --- |
@@ -265,39 +520,50 @@ the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another dev
 
 ## Where things live
 
-- `functions/parpari-core.js`: the rules, no Firebase: the deck, the week's hand, a match, Seals and groups.
+- `functions/parpari-core.js`: the rules, no Firebase: the deck, the themes, a match, Seals and groups.
   `game/lazy/ppcore.js` is written from it by `node tools/pp-lazy.mjs` (never edit it by hand).
 - `functions/parpari.js`: the civic ops `pp*` and the records.
 - `game/lazy/parpari.js`: the page (view `parpari`, under Abroad). `game/parts/js/2026-12-20-par-pari.js`: the menu
-  entry, the lend, the chat's result line.
+  entry, the lend, the chat's result line. `game/parts/js/2026-12-22-par-pari-themes.js`: the masters' titles, the
+  Polymath of the Arena and the bits a save keeps (› Themes). `tools/pp-theme-balance.mjs`: the replay.
 
 ### Ops
 
 | Op | What |
 | --- | --- |
-| `ppState` | the week, the hand, the player's record, their defence hand and their last 20 matches |
-| `ppDefend {p: [i, j]}` | sets this week's defence hand |
-| `ppPlay {p: [i, j]}` | finds an opponent, plays the match, writes everything, returns the match |
-| `ppSeen` | marks the matches as seen |
+| `ppState {pos?}` | the week, the theme of the day, the three themes offered, the player's record, their defence in every theme and their last 20 matches; with `pos: true` the places |
+| `ppDefend {th, p: [i, j] \| null}` | sets (or, with null, removes) the defence in a theme |
+| `ppPlay {th?, p: [i, j], foe?}` | plays in theme `th` (one of the three offered; the first if none), against `foe` (a challenge) or an opponent it finds, plays the match, writes everything, returns the match |
+| `ppSeen` | marks the matches as seen, and clears the report of the defences while away |
+| `ppRank {g?, at?: 'me', after?: [s, id], before?: [s, id]}` | a page of a ladder's ranking (› Ladders) |
 | `ppDesign {cd}` | keeps the nation's Card Studio design |
+| `ppFind` | draws five nations for the next match and turns one over (› The draw and the free swap), or gives back the draw kept |
+| `ppSwap` | the free swap: turns over another of the five |
 
 ### Firestore
 
 | Path | Who reads | What |
 | --- | --- | --- |
 | `ppLadder/{uid}` | signed-in players | `{u, nm, rg, s, g, w, l, d, st, sh, hi, ss, ls, top, c1?, cd?, at, k, al, gu?, fk?, dd, dn, df, sn}` |
-| `ppHand/{uid}` | server | the defence hand `{w, p: [i, j], t}` |
-| `ppMatch/{id}` | signed-in players | `{w, t, pl: [a, b], A: side, B: side, c: [card], sa, sb, win, npc?}` |
+| `ppHand/{uid}` | server | the defence in each theme `{f: {theme: [i, j]}, t}`; `dr`, the draw of the next match `{d: UTC day, n: matches played that day, p: [{u, npc?}] × 5, i: [places turned over], t}` |
+| `ppMatch/{id}` | signed-in players | `{w, t, th, pl: [a, b], A: side, B: side, c: [card], sa, sb, win, npc?, ch?, cb?, cx?}` (a challenge: its bonus, or the share of a win it paid) |
 | `rchat/pp/chat/{id}` | every saved nation | chat lines; results are `{a 'parpari', nm 'Par Pari', sys 'pp', m, ...}` |
+| `rchat/{region}/chat/{id}` | its region | shout-outs `{a 'parpari', sys 'pps', k, ...}` (› Shout-outs) |
+| `ppBoard/{id}` | signed-in players | the boards: `world`, `groups`, `r-{region}`, `c-{group}`, `themes`, `cup`, `meta` (› Boards) |
+| `ppHall/{id}` | signed-in players | `s{season}` the champions, `cups` the weekly Cup winners |
+| `ppCup/{week}-{n}` | server | the Regional Cup's shards |
 
-A side is `{u, nm, rg, fk?, s: Seals before, d: Seals change, g: group after, cd?: its design, v?: 1 for a Season I Victor}`. A card is `{c: card id, by: 'a' | 'b' |
+A side is `{u, nm, rg, fk?, s: Seals before, d: Seals change, g: group after, cd?: its design, v?: 1 for a Season I Victor, fw?: 1 when its Seals hold the day's first win}`. A card is `{c: card id, by: 'a' | 'b' |
 'ab' | 'lot' | 'sd', va, vb, w: 'a' | 'b' | ''}`. `ppLadder` fields: `s` Seals, `g` group index (for matching), `w l d`
-wins, losses, draws, `st` the current run of wins, `sh` shield matches left, `hi` highest Seals this season, `ss` the
+wins, losses, draws (this season), `st` the current run of wins, `sh` shield matches left, `hi` highest Seals this season, `ss` the
 season the record is in, `ls` how the last season played ended, `top` the highest group ever reached, `c1` the highest
 group stood in during a match of Season I (the crates), `cd` the Card
 Studio design (only the pieces that differ from the classic look; none for the classic look), `at` the last match, `k` a random number for matching, `al` the alliance, `gu` 1 for a guest, `fk` the flag's key
 (chatFlags), `dd` the UTC day the counts are for, `dn` ranked matches played that day, `df` defences that day, `sn` when
-the matches were last seen.
+the matches were last seen, `fw` the UTC day of the last first-win bonus, `bs xa xd cs nb` the record of every season
+(› Your record), `ay` the defences since the matches were last seen (› While you were away), `v` the nation's twenty
+numbers and `vd` the UTC day they are of (› Places), `tr tq lt tk` the record by theme (› Themes). `v`, `tr` and `tq`
+are exempt from single-field indexes (`firestore.indexes.json`); today's theme reads `(ss, g, v.{stat})`.
 
 ### The result line
 
@@ -306,35 +572,57 @@ The server writes one line in `rchat/pp/chat/{id}` for every ranked match, in th
 
 ```
 {a: 'parpari', nm: 'Par Pari', x: the words, t, exp (RC_KEEP), st: 'admin', tm: true, sys: 'pp',
- m: match id, w: week, A: side, B: side, c: [{c: card id, w: winner 'a' | 'b' | ''}, ...], sc: [sa, sb], win: 'a' | 'b' | ''}
+ m: match id, w: week, th: theme, A: side, B: side, c: [{c: card id, w: winner 'a' | 'b' | ''}, ...], sc: [sa, sb], win: 'a' | 'b' | '', ch?: 1}
 ```
 
 `A` is the nation that pressed Play, `B` the one it met. A side here is `{u, nm, rg, fk?, g: group index after,
 gn: group name after ('Paper II'), d: Seals change, up?: 1 promoted, npc?: 1, cd?: its design}`. The words (`x`), for a game that draws
-the line as plain text: "Valoria (Mistral Sea) beat Svoboda (Frostmarch) 3–2 in Par Pari." or "… drew with …".
+the line as plain text: "Valoria (Mistral Sea) beat Svoboda (Frostmarch) 3–2 in Par Pari, in the Legion." or "… drew
+with …". A challenge (`ch`): "Valoria (Mistral Sea) challenged Svoboda (Frostmarch) in Par Pari, in the Legion: won 3–2."
 
 ### What the ops answer
 
-- `ppState` → `{now, w, open, start, s1, season, ends, next, hand: [card ids], me, def: {p: [i, j], auto}, matches,
-  unseen, reg, readyAt}`. `season` is 0 in the preseason; `ends` is when this season (or the preseason) ends; `next`
-  when the week's hand changes. `me` is `{s, g, gn, w, l, d, st, sh, hi, tickets, toNext, pl, ls?, top, cd}`, already carried into
+- `ppState` → `{now, w, open, start, s1, season, ends, next, day, cup, offer: [{k, why: 'day' | 'home' | 'lot'}] × 3, me,
+  def: {f: {theme: [i, j]}}, matches, unseen, reg, readyAt}`. `day` is the theme of the day, `cup` the Cup's theme this
+  week. `season` is 0 in the preseason; `ends` is when this season (or the preseason) ends; `next` when the week turns. `me` is `{s, g, gn, w, l, d, st, sh, hi, tickets, toNext, pl, ls?, top, cd}`, already carried into
   this season (`cd` the whole design, every kind, as `ppCd` gives it): `pl` the group index it would start the next season in, `ls` how the last season it played ended. `matches` are the last 20, newest first, each
   `{id, t, role: 'a' | 'b', them: {nm, rg, fk?, npc?}, res: 'w' | 'l' | 'd', sc: [mine, theirs], d: my Seals change,
-  up?: 1, seen: true | false}`. `open` is false before `PP.START`; `hand` is then the first week's.
-- `ppDefend {p}` → `{ok: true, def: {p, auto: false}}`.
-- `ppPlay {p}` → `{match, me}`: `match` is the stored match (the player is always `A`) with its id; `me` as in `ppState`.
+  up?: 1, th?: theme, seen: true | false}`. `open` is false before `PP.START`; `day` is then the first day's theme. `me`
+  also holds `fw` (1 once today's first win is taken), `bs`, `xa`, `xd`, `cs`, `nb`, `ay?`, `tr`, `tq` and `lt` (› Your
+  record, › While you were away, › Themes);
+  with `pos: true` the answer holds `pos` (› Places).
+- `ppDefend {th, p}` → `{ok: true, def: {f}}`.
+- `ppPlay {th?, p, foe?}` → `{match, me, offer}`: `match` is the stored match (the player is always `A`) with its id; `me` as in
+  `ppState`; `offer` the next three themes. With `foe` (a nation's id) the match is a challenge of that nation.
+- `ppRank {g?, at?, after?, before?}` → `{g, k, at: 'me' | 'top' | 'after' | 'before', own, rows, up, down, n?, me: {s, g, tickets}}`:
+  `g` the group (the player's own if none), opened at the player's own place (`at: 'me'`, their own ladder only) or at
+  the top; `after` / `before` the row (`[Seals, id]`) a page goes on from. `rows` most Seals first (equal Seals by id),
+  each a board's row with `p` its place (null when a count failed) and `me: 1` for the player; on their own ladder `no`
+  (why it cannot be challenged, a key of `PP_MEET_WHY`) or `win` and `loss` (the Seals a challenge won or lost would
+  move) with `b` (the bonus above) or `x` (the share below). `up` / `down`: more rows that way; `n`: the nations on the
+  ladder, opened at the top or at the player's place. Two `count()` queries a page (above and level with its first
+  row), and one more when it opens.
 - `ppSeen` → `{ok: true}`.
 - `ppDesign {cd}` → `{ok: true, cd, top}`: `cd` the whole design as kept. An empty `cd` is the classic look.
+- `ppFind` and `ppSwap` → `{draw: {n, sw, cards}}`: `n` the nations drawn, `sw` the free swaps left, `cards` those turned
+  over in order, the last the nation met, each `{at: its place, u, nm, rg, fk?, s, g, gn, w, l, d, cd?, v?, win, loss,
+  fw?}` (`win` / `loss` the Seals the match would move, `fw` the first win of the day in `win`), or for a computer
+  nation `{at, u, npc: 1, nm, rg, win, loss}`. `ppState` holds the same `draw` while one is kept.
 
 Refusals (`failed-precondition`, `details.code`): `pp_closed` before Par Pari opens, `nation_too_young` (with
-`readyAt`), `pp_tickets` when the day's ten matches are played, `pp_picks` for picks that are not two cards of the hand, `pp_design` for a design with a kind or a piece the studio
-has not, `pp_locked` (with `need`, the group index that unlocks it) for a piece not unlocked yet.
+`readyAt`), `pp_tickets` when the day's 25 matches are played, `pp_picks` for picks that are not two cards of the hand,
+`pp_theme` for a theme that is not offered (or, to `ppDefend`, not one), `pp_design` for a design with a kind or a piece the studio
+has not, `pp_locked` (with `need`, the group index that unlocks it) for a piece not unlocked yet, `pp_foe` (with `why`,
+a key of `PP_MEET_WHY`, or `now` when the match found it could no longer be met) for a nation that cannot be challenged,
+`pp_draw` for a swap before Find a match, `pp_swap` for a second swap (or none left to turn).
 
 ## Part 2 and part 3
 
-- **Part 2:** seasons (rewards by the highest group, the Favoured card, the final week at 1.5×; placing every nation
-  again at a season's start is already part 1, and replaces ideas 19 (soft reset one group) and 21 (placement), boards (world, region, alliance, friends, one per card; rebuilt by `homeLive`), Porphyry for
-  the top 50, the Hall of Champions, the Regional Cup and the rival region of the week, shout-outs in region chats.
+- **Part 2:** the boards (world, group, region, alliance, today's theme, the themes), the Hall of Champions, the Regional Cup and
+  the shout-outs are built (20–21 December 2026, with the places, the report while away, why a match ended, the first
+  win of the day and the record page). Still to come: seasons' rewards by the highest group, the Favoured card, the
+  final week at 1.5× (placing every nation again at a season's start is already part 1, and replaces ideas 19 and 21),
+  a friends board, Porphyry for the top 50, the rival region of the week.
 - **Part 3:** achievements (with Globetrotter and a passport stamp per region beaten), unlocks (card backs designed in
   the Flag Studio, shiny cards, trophies, epithets, ribbons, rank badges), live duels, rival challenges, revenge,
-  replays, the "while you were away" notice, scouting hints, edict hints.
+  replays, scouting hints, edict hints.

@@ -1,0 +1,110 @@
+/* Par Pari, the draw (21 December 2026; game/lazy/parpari.js › the draw; docs/par-pari.md › Who you meet). Find a match
+   deals five nations of the group face down in a fan; the Lot's one flips and lifts out of it, and its nation card, a
+   parchment card in a gilded frame, rises beside the fan: the flag, the name, the group, the Seals, its own card back,
+   and what a win and a loss would do. A swapped card stays in the fan, face up and greyed. */
+.prd{display:grid;grid-template-columns:minmax(0,400px) minmax(0,280px);align-items:center;justify-content:center;gap:10px 36px;margin:4px 0 16px;padding:16px 18px 18px;border:1px solid var(--rule);border-radius:18px;
+  background:radial-gradient(120% 120% at 0% 0%,rgba(122,45,110,.13),transparent 58%),radial-gradient(90% 90% at 100% 100%,rgba(217,183,95,.16),transparent 60%),var(--sheet)}
+.prd.prd-wait{grid-template-columns:minmax(220px,340px) minmax(0,1fr)}
+@media (max-width:640px){.prd,.prd.prd-wait{grid-template-columns:minmax(0,1fr);justify-items:center;padding:12px}}
+.prd-tx .prd-h{margin:0 0 4px;font-family:var(--f-display);font-size:18px;font-weight:800}
+.prd-tx .hint{margin:0}
+/* the fan */
+.prd-fanw{display:flex;flex-direction:column;align-items:center;width:100%;min-width:0}
+.prd-fan{position:relative;width:100%;max-width:380px;height:206px;perspective:1100px}
+.prd-f{position:absolute;left:50%;bottom:10px;width:94px;aspect-ratio:5/7;margin-left:-47px;transform-origin:50% 150%;
+  transform:translateX(calc(var(--prd-i)*46px)) rotate(calc(var(--prd-i)*8deg));transition:transform .55s cubic-bezier(.2,.7,.2,1),filter .3s}
+.prd-cap{margin:2px 0 0;font-size:12px;letter-spacing:.04em;color:var(--ink-2);text-align:center}
+@media (max-width:640px){.prd-fan{height:170px}.prd-f{width:76px;margin-left:-38px;transform:translateX(calc(var(--prd-i)*36px)) rotate(calc(var(--prd-i)*8deg))}
+  .prd-f.on{transform:translateX(calc(var(--prd-i)*36px)) translateY(-22px) rotate(calc(var(--prd-i)*3deg)) scale(1.12)}}
+.prd-f .prp-in{border-radius:9px}
+.prd-f .prp-back,.prd-ff{border-radius:9px}
+.prd-f .prp-back{border-width:1.5px;box-shadow:0 6px 14px -8px rgba(0,0,0,.6)}
+.prd-ff{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:7px 5px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  border:1.5px solid #d9b75f;background:linear-gradient(165deg,#fffaf0,#efe2c4);color:#2b2418;box-shadow:0 6px 14px -8px rgba(0,0,0,.6)}
+.prd-ffl{display:block;width:100%;aspect-ratio:3/2;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.prd-ffl svg,.prd-ffl .prp-fl0{display:block;width:100%;height:100%}
+.prd-fn{display:block;max-width:100%;overflow:hidden;font-family:var(--f-display);font-size:11px;font-weight:700;line-height:1.15;text-overflow:ellipsis;white-space:nowrap}
+.prd-f.on{z-index:3;transform:translateX(calc(var(--prd-i)*46px)) translateY(-30px) rotate(calc(var(--prd-i)*3deg)) scale(1.14)}
+.prd-f.on .prd-ff{box-shadow:0 0 0 2px #d9b75f,0 14px 26px -10px rgba(74,29,69,.7),0 0 26px rgba(217,183,95,.6)}
+.prd-f.out{filter:grayscale(1) brightness(.95);opacity:.8}
+.prd-sw{position:absolute;top:44%;left:50%;padding:1px 5px;border:2px solid #b3261e;border-radius:3px;background:rgba(255,250,240,.92);color:#b3261e;font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;transform:translate(-50%,-50%) rotate(-16deg)}
+/* dealt in, one after another; the Lot's card flips once they lie */
+/* each delay less the time the dealing has run (--prd-el), so a page drawn again carries on rather than starting over */
+.prd-deal .prd-f{animation:prd-deal .55s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--prp-d,0)*110ms - var(--prd-el,0s))}
+@keyframes prd-deal{from{opacity:0;transform:translateY(60px) rotate(0deg) scale(.9)}}
+.prd-turn .prp-in{animation:prd-flip .75s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(.15s - var(--prd-el,0s))}
+.prd-deal .prd-turn .prp-in{animation-delay:calc(.85s - var(--prd-el,0s))}
+@keyframes prd-flip{from{transform:rotateY(180deg)}to{transform:none}}
+/* the nation card */
+.prd-card{position:relative;width:100%;max-width:280px;justify-self:center;padding:10px 10px 12px;border:2px solid #d9b75f;border-radius:18px;color:#2b2418;text-align:center;
+  background:linear-gradient(165deg,#fffaf0 0%,#f4e9d0 55%,#ead9b3 100%);box-shadow:0 18px 36px -22px rgba(40,20,40,.75),0 2px 0 rgba(255,255,255,.6) inset}
+.prd-card::before{content:"";position:absolute;inset:5px;border:1px solid rgba(185,150,70,.7);border-radius:13px;pointer-events:none}
+.prd-ban{position:relative;display:block;aspect-ratio:3/2;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.2),0 6px 14px -8px rgba(0,0,0,.6)}
+.prd-ban svg,.prd-ban .prp-fl0{display:block;width:100%;height:100%}
+.prd-shade{position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.28),transparent 38%,transparent 62%,rgba(0,0,0,.16));pointer-events:none}
+.prd-body{position:relative;padding:8px 4px 0}
+.prd-eye{margin:0;font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#7a5a1e}
+.prd-nm{margin:2px 0 0;font-family:var(--f-display);font-size:22px;font-weight:800;line-height:1.15;overflow-wrap:anywhere;color:#2b2418}
+.prd-rg{margin:1px 0 8px;font-size:12.5px;color:#5c5140}
+.prd-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;margin:0 0 8px;font-size:12.5px;color:#4a4438}
+.prd-s b{font-size:15px;color:#2b2418}
+.prd-rec{color:#6b604c}
+.prd-stk{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}
+.prd-stk>span{padding:3px 10px;border-radius:999px;font-size:12.5px;white-space:nowrap}
+.prd-stk .prd-w{background:#dff0e2;color:#1d5f30;box-shadow:inset 0 0 0 1px rgba(29,95,48,.25)}
+.prd-stk .prd-l{background:#f6dfdc;color:#8f1d18;box-shadow:inset 0 0 0 1px rgba(143,29,24,.22)}
+.prd-stk .prd-gap{padding:3px 4px;color:#6b604c}
+.prd-stk.sm{display:inline-flex;margin-left:4px;vertical-align:middle}
+.prd-stk.sm>span{padding:1px 8px;font-size:11.5px}
+.prd-fw{margin:6px 0 0;font-size:12px;color:#7a5a1e}
+.prd-side{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px}
+.prd-their{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#6b604c}
+.prd-their .prp-mini{width:26px;transform:rotate(-6deg)}
+.prd-swb{display:inline-flex;align-items:center;gap:6px;border-color:#b9964a;background:rgba(255,255,255,.55);color:#4a1d45}
+.prd-swb small{padding:0 6px;border-radius:999px;background:#4a1d45;color:#f6e7b8;font-size:10.5px;font-weight:700}
+.prd-swb:not(:disabled):hover{background:#fff}
+.prd-ic{width:18px;height:18px}
+.prd-used{margin:0;font-size:12px;color:#6b604c}
+.prd-npc .prd-ban{filter:saturate(.85)}
+.prd-in{animation:prd-rise .6s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(1.25s - var(--prd-el,0s))}
+.prd-in-sw{animation-delay:calc(.55s - var(--prd-el,0s))}
+@keyframes prd-rise{from{opacity:0;transform:translateY(14px) scale(.97)}}
+/* over the hand, once a theme is chosen */
+.prd-strip{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px;padding:8px 12px;border:1px solid var(--rule);border-left:4px solid #d9b75f;border-radius:12px;background:var(--sheet)}
+.prd-strip p{flex:1 1 240px;margin:0}
+.prd-strip .prd-eye{margin-right:2px;color:var(--ink-2)}
+.prd-sfl{flex:none;display:block;width:42px;height:28px}
+.prd-sfl svg,.prd-sfl .prp-fl0{display:block;width:100%;height:100%;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.prd-sm{font-size:12.5px;color:var(--ink-2)}
+.prd-stood{margin:6px auto;max-width:520px;font-size:13px;color:var(--ink-2)}
+@media (prefers-reduced-motion:reduce){.prd-f{transition:none}.prd-deal .prd-f,.prd-turn .prp-in,.prd-in{animation:none}}
+html[data-motion=reduce] .prd-f{transition:none}
+html[data-motion=reduce] .prd-deal .prd-f,html[data-motion=reduce] .prd-turn .prp-in,html[data-motion=reduce] .prd-in{animation:none}
+/* the match, face to face: bigger flags, a gilded medallion between the two nations, the winner in gold and the loser
+   dimmed once the last card has turned; the score in Roman capitals with a pip for every card turned */
+.prp-vs{gap:14px}
+.prp-side{padding:14px 10px 12px;background:linear-gradient(180deg,var(--sheet-2),var(--sheet));transition:opacity .4s,filter .4s}
+.prp-side .prp-fl{width:96px;height:64px}
+.prp-side .prp-fl svg{border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.15),0 8px 16px -10px rgba(0,0,0,.6)}
+.prp-side .prp-nm{font-family:var(--f-display);font-size:18px;font-weight:800}
+.prp-side.win{border-color:#c9a227;box-shadow:inset 0 0 0 2px #c9a227,0 0 0 4px rgba(217,183,95,.22),0 14px 28px -18px rgba(122,90,30,.8);background:linear-gradient(180deg,rgba(246,231,184,.55),var(--sheet))}
+.prp-side.lose{opacity:.72;filter:saturate(.6)}
+.prp-x{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7a2d6e,#4a1d45 70%);box-shadow:0 0 0 2px #d9b75f,0 0 0 5px rgba(217,183,95,.25),0 8px 18px -8px rgba(0,0,0,.6)}
+.prp-x span{font-family:var(--f-roman);font-style:normal;font-size:16px;font-weight:700;letter-spacing:.06em;color:#f6e7b8;text-transform:uppercase}
+.prp-score{font-family:var(--f-roman);font-weight:700;font-size:40px;gap:16px;margin:14px 0 2px}
+.prp-score .num{font-variant-numeric:lining-nums tabular-nums}
+.prp-dash{color:var(--ink-2)}
+.prd-pips{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.prd-pip{width:12px;height:12px;border-radius:50%;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.prd-pip.me{background:radial-gradient(circle at 35% 30%,#f6d365,#c9a227 70%)}
+.prd-pip.th{background:radial-gradient(circle at 35% 30%,#e06a5f,#9b1c1c 70%)}
+.prd-pip.lv{background:transparent;box-shadow:inset 0 0 0 2px var(--rule)}
+.prd-pip:last-child{animation:prd-pop .45s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes prd-pop{from{transform:scale(0)}}
+.prd-fin .prd-pip:last-child{animation:none}
+.prp-res-h{display:inline-block;margin:4px 0 6px;padding:7px 34px;clip-path:polygon(0 0,100% 0,95% 50%,100% 100%,0 100%,5% 50%);background:#ece7dc;color:#3a3427}
+.prp-w .prp-res-h{background:linear-gradient(180deg,#f8e9b9,#e2c16b);color:#3b2a00}
+.prp-l .prp-res-h{background:linear-gradient(180deg,#f7e2de,#e9c2bc);color:#7d1712}
+@media (max-width:560px){.prp-side .prp-fl{width:64px;height:43px}.prp-side .prp-nm{font-size:15px}.prp-x{width:40px;height:40px}.prp-x span{font-size:13px}.prp-score{font-size:32px}.prp-res-h{padding:6px 22px}}
+@media (prefers-reduced-motion:reduce){.prd-pip:last-child{animation:none}}
+html[data-motion=reduce] .prd-pip:last-child{animation:none}

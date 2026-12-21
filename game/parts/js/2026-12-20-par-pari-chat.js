@@ -33,14 +33,23 @@ function ppChatLineIn(v){
   /* the cards in play: {c: card, w: who took it}, as the server writes them (an older pair [card, w] is read too) */
   const c=(Array.isArray(v.c)?v.c:[]).map(x=>Array.isArray(x)?[x[0],x[1]]:x&&typeof x==='object'?[x.c,x.w]:[]).filter(x=>typeof x[0]==='string'&&/^[a-z]+[+-]$/.test(x[0])).slice(0,20).map(x=>[x[0],x[1]==='a'||x[1]==='b'?x[1]:'']);
   const sc=Array.isArray(v.sc)?v.sc.slice(0,2).map(n=>Math.max(0,Math.floor(+n||0))):[0,0];
-  return {m:typeof v.m==='string'?v.m.slice(0,40):'',w:Number.isInteger(v.w)?v.w:0,A,B,c,sc:[sc[0]||0,sc[1]||0],win:v.win==='a'||v.win==='b'?v.win:''};
+  /* the match's theme (docs/par-pari.md › Themes): a name of letters only, drawn only if the rules know it */
+  return {m:typeof v.m==='string'?v.m.slice(0,40):'',w:Number.isInteger(v.w)?v.w:0,th:typeof v.th==='string'&&/^[a-z]{2,16}$/.test(v.th)?v.th:'',A,B,c,sc:[sc[0]||0,sc[1]||0],win:v.win==='a'||v.win==='b'?v.win:'',...(v.ch===1?{ch:1}:{})};
 }
 /* the Par Pari chat's lines: a result is kept as sys 'pp', with its own fields (pp); its flags are asked for at once */
 rgcLineOf=(f=>function(d,w){const o=f.apply(this,arguments);
   try{if(w==='pp'&&o){const P=ppChatLineIn(d.data()||{});if(P){o.sys='pp';o.pp=P;for(const S of [P.A,P.B])if(S.fk)rgcFl({fk:S.fk});}}}catch(e){}
   return o;})(rgcLineOf);
-/* an answer to a result names Par Pari, never the Edictum team */
-rgcName=(f=>function(m){return m&&m.sys==='pp'?'Par Pari':f.apply(this,arguments);})(rgcName);
+/* Par Pari's shout-outs (docs/par-pari.md › Shout-outs; functions/parpari.js ppShouts and ppBoardTick): a promotion to
+   Vellum or above and an upset, told in the nation's region's chat, and a season's champions and the Regional Cup's
+   winner, told there and in the Par Pari chat: {a 'parpari', nm 'Par Pari', x: the words, sys 'pps', tm, k: up, upset,
+   champ or cup}. Drawn as a system line of Par Pari's, with a link to the page. */
+const PP_SHOUT_K={up:'Promotion',upset:'An upset',champ:'Champions',cup:'Regional Cup'};
+rgcLineOf=(f=>function(d,w){const o=f.apply(this,arguments);
+  try{const v=o&&!o.sys?d.data()||{}:null;if(v&&v.sys==='pps'&&v.tm===true&&v.a==='parpari'&&PP_SHOUT_K[v.k]&&(!w||w==='pp')){o.sys='pps';o.ppk=v.k;}}catch(e){}
+  return o;})(rgcLineOf);
+/* an answer to a result or a shout-out names Par Pari, never the Edictum team */
+rgcName=(f=>function(m){return m&&(m.sys==='pp'||m.sys==='pps')?'Par Pari':f.apply(this,arguments);})(rgcName);
 const PP_CHAT_LAUREL='<svg class="ppc-laurel" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M12 21c-4.5-1.5-7.5-5.5-7.5-11M12 21c4.5-1.5 7.5-5.5 7.5-11"/><path fill="currentColor" d="M5 7.5c1.6.2 2.6 1.3 2.6 2.9C6 10.2 5 9.1 5 7.5zM4.5 12c1.6.1 2.7 1.1 2.8 2.7-1.6-.1-2.7-1.1-2.8-2.7zM6.4 16.2c1.6-.2 2.8.6 3.2 2.1-1.6.2-2.8-.6-3.2-2.1zM19 7.5c-1.6.2-2.6 1.3-2.6 2.9 1.6-.2 2.6-1.3 2.6-2.9zM19.5 12c-1.6.1-2.7 1.1-2.8 2.7 1.6-.1 2.7-1.1 2.8-2.7zM17.6 16.2c-1.6-.2-2.8.6-3.2 2.1 1.6.2 2.8-.6 3.2-2.1z"/></svg>';
 /* the tab's mark: a star on porphyry, as the Seals' own */
 const PP_CHAT_STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.5l-5.3 2.8 1.1-5.8-4.3-4.1 5.9-.8z" fill="currentColor"/></svg>';
@@ -64,7 +73,8 @@ function ppChatChips(P,L){
   if(!P||!L.c.length)return '';
   return `<ul class="ppc-chips" aria-label="The cards in play">${L.c.map(([id,w])=>{const c=P.ppCard(id);if(!c)return '';
     const who=w==='a'?L.A.nm:w==='b'?L.B.nm:'';
-    return `<li class="ppc-chip ppc-k-${c.kind} ppc-w-${w||'0'}" title="${esc(c.n)}">${w==='a'?'<span class="ppc-ar" aria-hidden="true">◂</span>':''}<span class="ppc-ct">${esc(c.t)}</span>${w==='b'?'<span class="ppc-ar" aria-hidden="true">▸</span>':''}<span class="u-sr">: ${who?esc(who):'level'}</span></li>`;}).join('')}</ul>`;
+    const t=L.th&&P.ppThemeCard?P.ppThemeCard(L.th,id):c.t;
+    return `<li class="ppc-chip ppc-k-${c.kind} ppc-w-${w||'0'}" title="${esc(t===c.t?c.n:c.t+' · '+c.n)}">${w==='a'?'<span class="ppc-ar" aria-hidden="true">◂</span>':''}<span class="ppc-ct">${esc(t)}</span>${w==='b'?'<span class="ppc-ar" aria-hidden="true">▸</span>':''}<span class="u-sr">: ${who?esc(who):'level'}</span></li>`;}).join('')}</ul>`;
 }
 function ppChatLine(m,me,mod){
   const L=m.pp,P=ppChatCore(),i=esc(m.id),when=`${fmtDate(m.t)}, ${fmtTime(m.t)}`,open=RGC.menu===m.id,myRx=m.rv&&m.rv[me]||'';
@@ -76,15 +86,26 @@ function ppChatLine(m,me,mod){
   const ups=[L.A,L.B].filter(S=>S.up);
   const up=ups.length?`<p class="ppc-up">${PP_CHAT_LAUREL}${ups.map(S=>`<span><b data-no-tr="">${esc(S.nm)}</b> moves up to <b data-no-tr="">${esc(S.gn)}</b></span>`).join(' ')}</p>`:'';
   const score=`<span class="ppc-sc" aria-hidden="true"><b>${L.sc[0]}</b><span>–</span><b>${L.sc[1]}</b></span>`;
-  return `<li class="rgc-l rgc-sys ppc-res${mine?' me':''}${L.win?'':' ppc-draw'}${RGC.goto===m.id?' flash':''}" data-id="${i}"><p class="rgc-sh"><span>Par Pari · <span>${L.win?'Ranked match':'A draw'}</span></span><time datetime="${new Date(m.t).toISOString()}" title="${esc(when)}">${esc(fmtTime(m.t))}</time></p>`
+  const T=L.th&&P&&P.PP_THEME?P.PP_THEME[L.th]:null,thm=T?` · <span class="ppc-th" style="--prt-a:${T.tone[0]};--prt-b:${T.tone[1]}">${esc(T.n)}</span>`:'';
+  return `<li class="rgc-l rgc-sys ppc-res${mine?' me':''}${L.win?'':' ppc-draw'}${RGC.goto===m.id?' flash':''}" data-id="${i}"><p class="rgc-sh"><span>Par Pari · <span>${L.ch?(L.win?'A challenge':'A challenge, drawn'):L.win?'Ranked match':'A draw'}</span>${thm}</span><time datetime="${new Date(m.t).toISOString()}" title="${esc(when)}">${esc(fmtTime(m.t))}</time></p>`
     +`<div class="rgc-sw ppc-sw"><div class="ppc-body"><p class="${P?'u-sr':'ppc-x'}" data-no-tr="">${esc(m.x)}</p><div class="ppc-vs">${ppChatSide(L.A,'a',L.win)}${score}${ppChatSide(L.B,'b',L.win)}</div>${ppChatChips(P,L)}${up}`
     +`<p class="ppc-ft"><a href="#parpari" data-act="go" data-v="parpari">Open Par Pari</a></p></div>${menu}</div>`
     +`${rgcRxs(m,me)}${RGC.ask&&RGC.ask.id===m.id?rgcAsk(m,'Par Pari',false):''}</li>`;
 }
-rgcLine=(f=>function(m,run,by,me,mod){if(m&&m.sys==='pp'&&m.pp)return ppChatLine(m,me,mod);return f.apply(this,arguments);})(rgcLine);
+function ppShoutLine(m,me,mod){
+  const i=esc(m.id),when=`${fmtDate(m.t)}, ${fmtTime(m.t)}`,open=RGC.menu===m.id,myRx=m.rv&&m.rv[me]||'';
+  const items=(!OBS?`<div class="rgc-rxp" role="group" aria-label="React">${RGC_RX.map(([k,e,l])=>`<button type="button" role="menuitem" data-rgc="react" data-id="${i}" data-k="${k}" aria-pressed="${myRx===k}" aria-label="${esc(l)}" title="${esc(l)}">${e}</button>`).join('')}</div>`:'')
+    +(!OBS&&!rgcWrite()?`<button type="button" role="menuitem" data-rgc="reply" data-id="${i}">Answer</button>`:'')
+    +(mod?`<button type="button" role="menuitem" class="rgc-danger" data-rgc="del-ask" data-id="${i}">Remove the line</button>`:'');
+  const menu=items?`<div class="rgc-mw"><button type="button" class="rgc-more" data-rgc="menu" data-id="${i}" aria-expanded="${open}" aria-haspopup="menu" aria-label="Options for this Par Pari message"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor"/></svg></button>${open?`<div class="rgc-menu" role="menu">${items}</div>`:''}</div>`:'';
+  return `<li class="rgc-l rgc-sys rgc-cast ppc-shout ppc-shout-${esc(m.ppk)}${RGC.goto===m.id?' flash':''}" data-id="${i}"><p class="rgc-sh"><span>Par Pari · <span>${esc(PP_SHOUT_K[m.ppk]||'Par Pari')}</span></span><time datetime="${new Date(m.t).toISOString()}" title="${esc(when)}">${esc(fmtTime(m.t))}</time></p>`
+    +`<div class="rgc-sw"><span class="mflag sm rgc-gearfl ppc-shout-ic" aria-hidden="true">${m.ppk==='up'||m.ppk==='champ'?PP_CHAT_LAUREL:PP_CHAT_STAR}</span><p class="rgc-x rgc-sx">${rgcText(m.x,null)} <a href="#parpari" data-act="go" data-v="parpari">Open Par Pari</a></p>${menu}</div>`
+    +`${rgcRxs(m,me)}${RGC.ask&&RGC.ask.id===m.id?rgcAsk(m,'Par Pari',false):''}</li>`;
+}
+rgcLine=(f=>function(m,run,by,me,mod){if(m&&m.sys==='pp'&&m.pp)return ppChatLine(m,me,mod);if(m&&m.sys==='pps'&&m.ppk)return ppShoutLine(m,me,mod);return f.apply(this,arguments);})(rgcLine);
 /* the talk the Par Pari chat starts with when it is quiet */
 rgcStarters=(f=>function(tab){if(tab!=='pp')return f.apply(this,arguments);let fr=false,es=false;try{fr=clFr();es=!fr&&uiLang()==='es';}catch(e){}
   return fr?['👋 Bonne chance à tous cette semaine !','Qui est encore en Papier ?','Quelles deux cartes avez-vous choisies ?']
     :es?['👋 ¡Suerte a todos esta semana!','¿Quién sigue en Papel?','¿Qué dos cartas eligieron esta semana?']
     :['👋 Good luck this week, everyone!','Who else is still in Paper?','Which two cards did you pick this week?'];})(rgcStarters);
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.PPCHAT=()=>({PP_CHAT,ppChatLineIn,ppChatLine,ppChatSide,ppChatChips,ppChatCore});}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.PPCHAT=()=>({PP_CHAT,ppChatLineIn,ppChatLine,ppChatSide,ppChatChips,ppChatCore,ppShoutLine,PP_SHOUT_K});}catch(e){}

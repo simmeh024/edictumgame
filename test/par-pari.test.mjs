@@ -156,13 +156,13 @@ test('Seals: gains and losses by the gap, the streak, the floor, the shield, the
   let L = {};
   const ds = [];
   for (let i = 0; i < 4; i++) { const x = ppSettle(L, { role: 'a', res: 'w', opp: L.s || 0, now }); ds.push(x.d); L = x.L; }
-  assert.deepEqual(ds, [24, 24, 29, 29], 'from the third win in a row, five more');
+  assert.deepEqual(ds, [24 + PP.FIRST_WIN, 24, 29, 29], 'the day’s first win pays PP.FIRST_WIN more; from the third win in a row, five more');
   assert.equal(L.st, 4); assert.equal(L.w, 4); assert.equal(L.dn, 4);
   const lost = ppSettle(L, { role: 'a', res: 'l', opp: L.s, now });
   assert.equal(lost.d, -18); assert.equal(lost.L.st, 0);
   assert.equal(ppSettle({ s: 5 }, { role: 'a', res: 'l', opp: 5, now }).L.s, 0, 'never below 0');
   /* the shield: three matches after a promotion, a loss keeps the group */
-  const up = ppSettle({ s: 290 }, { role: 'a', res: 'w', opp: 290, now });
+  const fw = P.ppDay(now), up = ppSettle({ s: 290, fw }, { role: 'a', res: 'w', opp: 290, now });
   assert.equal(up.up, true); assert.equal(up.L.s, 314); assert.equal(up.L.sh, PP.SHIELD);
   let S = up.L;
   for (let i = 0; i < 3; i++) { const x = ppSettle(S, { role: 'a', res: 'l', opp: S.s, now }); S = x.L; assert.ok(S.s >= 300, 'shielded ' + i); }
@@ -175,17 +175,86 @@ test('Seals: gains and losses by the gap, the streak, the floor, the shield, the
   assert.equal(dl.d, -9); assert.equal(dl.L.st, 2); assert.equal(dl.L.dn, 3); assert.equal(dl.L.df, 1);
   assert.equal(dl.L.at, 7, 'a defence does not keep a nation awake');
   /* computer nations: half */
-  assert.equal(ppSettle({}, { role: 'a', res: 'w', opp: 0, npc: true, now }).d, 12);
+  assert.equal(ppSettle({ fw }, { role: 'a', res: 'w', opp: 0, npc: true, now }).d, 12);
   assert.equal(ppSettle({ s: 50 }, { role: 'a', res: 'l', opp: 50, npc: true, now }).d, -9);
   /* guests stop at the top of Vellum */
-  assert.equal(ppSettle({ s: 890 }, { role: 'a', res: 'w', opp: 890, guest: true, now }).L.s, 899);
-  assert.equal(ppSettle({ s: 890 }, { role: 'a', res: 'w', opp: 890, now }).L.s, 914);
+  assert.equal(ppSettle({ s: 890, fw }, { role: 'a', res: 'w', opp: 890, guest: true, now }).L.s, 899);
+  assert.equal(ppSettle({ s: 890, fw }, { role: 'a', res: 'w', opp: 890, now }).L.s, 914);
   /* a draw changes nothing but the count */
   const dr = ppSettle({ s: 120, st: 2 }, { role: 'a', res: 'd', opp: 120, now });
   assert.equal(dr.d, 0); assert.equal(dr.L.d, 1); assert.equal(dr.L.st, 2);
 });
 
-test('the day: ten matches, five defences, the counts start again at 00:00 UTC', () => {
+test('the first win of the day: PP.FIRST_WIN more, once a UTC day, for an attack only, also against a computer nation', () => {
+  const now = T0, day = P.ppDay(now);
+  const a = ppSettle({}, { role: 'a', res: 'w', opp: 0, now });
+  assert.equal(a.d, 24 + PP.FIRST_WIN); assert.equal(a.fw, true); assert.equal(a.L.fw, day);
+  const b = ppSettle(a.L, { role: 'a', res: 'w', opp: a.L.s, now: now + 3600000 });
+  assert.equal(b.fw, false); assert.equal(b.L.fw, day, 'the same day: no more');
+  const c = ppSettle(b.L, { role: 'a', res: 'w', opp: b.L.s, now: now + P.PP.DAY });
+  assert.equal(c.fw, true, 'the next day: again'); assert.equal(c.L.fw, day + 1);
+  assert.equal(ppSettle({}, { role: 'b', res: 'w', opp: 0, now }).fw, false, 'a defence held is not a first win');
+  assert.equal(ppSettle({}, { role: 'a', res: 'l', opp: 0, now }).L.fw, 0);
+  assert.equal(ppSettle({}, { role: 'a', res: 'w', opp: 0, npc: true, now }).d, 12 + PP.FIRST_WIN, 'the computer nation halves the win, not the bonus');
+});
+
+test('the record: all-time attacks and defences, the longest run, every card played, the nations met and the nemesis, the defences while away', () => {
+  const now = T0;
+  const cards = [{ c: 'wealth+', by: 'a', w: 'a' }, { c: 'edu-', by: 'a', w: 'b' }, { c: 'sci+', by: 'b', w: 'b' }, { c: 'happy+', by: 'ab', w: '' }, { c: 'tour+', by: 'lot', w: 'b' }];
+  const x = ppSettle({}, { role: 'a', res: 'l', opp: 0, foe: 'u2', fnm: 'Bland', c: cards, now });
+  assert.deepEqual(x.L.xa, [0, 1, 0]); assert.deepEqual(x.L.xd, [0, 0, 0]);
+  assert.deepEqual(x.L.cs, { 'wealth+': [1, 0, 0, 1], 'edu-': [0, 1, 0, 1], 'sci+': [0, 1, 0, 0], 'happy+': [0, 0, 1, 1], 'tour+': [0, 1, 0, 0] });
+  assert.deepEqual(x.L.nb, { u2: { n: 'Bland', w: 0, l: 1, d: 0, t: now } });
+  const y = ppSettle({}, { role: 'b', res: 'w', opp: 0, foe: 'u1', fnm: 'Aland', c: cards, now });
+  assert.deepEqual(y.L.cs['sci+'], [1, 0, 0, 1], 'the defender took its own pick'); assert.deepEqual(y.L.xd, [1, 0, 0]);
+  assert.deepEqual(y.L.ay, { n: 1, w: 1, l: 0, d: 0, s: PP.DEF_WIN, f: now, t: now }, 'a defence goes into the report for the player');
+  const y2 = ppSettle(y.L, { role: 'b', res: 'l', opp: 0, now: now + 60000 });
+  assert.equal(y2.L.ay.n, 2); assert.equal(y2.L.ay.f, now); assert.equal(y2.L.ay.t, now + 60000); assert.equal(y2.L.ay.s, PP.DEF_WIN + y2.d);
+  assert.equal(ppSettle(y.L, { role: 'a', res: 'w', opp: 0, now }).L.ay.n, 1, 'an attack leaves the report alone');
+  /* the longest run outlives the run and the season */
+  let L = {}; for (let i = 0; i < 5; i++) L = ppSettle(L, { role: 'a', res: 'w', opp: L.s || 0, now }).L;
+  L = ppSettle(L, { role: 'a', res: 'l', opp: L.s, now }).L;
+  assert.equal(L.st, 0); assert.equal(L.bs, 5); assert.equal(P.ppRoll(L, 3).bs, 5);
+  /* it reads back the same as it is kept (a round trip through the database) */
+  const back = P.ppRecord(JSON.parse(JSON.stringify(y2.L)));
+  assert.deepEqual({ cs: back.cs, nb: back.nb, ay: back.ay, xd: back.xd }, { cs: y2.L.cs, nb: y2.L.nb, ay: y2.L.ay, xd: y2.L.xd });
+  assert.deepEqual(P.ppRecord({ cs: { 'nope+': [1], 'wealth+': 'x', 'edu-': [2, 1, 0, 3, 9] }, nb: { 'bad id!': { n: 'x' } }, ay: { n: 0 } }), { ...P.ppRecord({}), cs: { 'edu-': [2, 1, 0, 3] } });
+  /* the nations met: PP.FOES kept, the most met first */
+  let nb = {};
+  for (const [u, res] of [['n0', 'l'], ['n0', 'l'], ['n0', 'l'], ['n1', 'l'], ['n1', 'l'], ['n2', 'w'], ['n2', 'l']]) nb = P.ppFoeTally(nb, u, u.toUpperCase(), res, now);
+  for (let i = 0; i < PP.FOES + 5; i++) nb = P.ppFoeTally(nb, 'x' + i, 'X' + i, 'w', now + 1 + i);
+  assert.equal(Object.keys(nb).length, PP.FOES); assert.ok(nb.n0 && nb.n1 && nb.n2, 'the most met stay'); assert.ok(!nb.x0 && nb['x' + (PP.FOES + 4)], 'then the latest');
+  assert.deepEqual(P.ppNemesis(nb), { u: 'n0', n: 'N0', w: 0, l: 3, d: 0, t: now });
+  assert.equal(P.ppNemesis({ a: { n: 'A', w: 2, l: 2, d: 0, t: 1 } }), null, 'beaten as often as it beat them: no nemesis');
+  /* the cards' rates, the best and the worst of those decided three times */
+  const cs = { 'wealth+': [3, 0, 1, 2], 'edu-': [1, 3, 0, 4], 'sci+': [2, 2, 0, 0], 'tour+': [1, 0, 0, 1] };
+  assert.deepEqual(P.ppCardRates(cs).map(r => r.c), ['wealth+', 'sci+', 'edu-', 'tour+'], 'the most played first, then the best taken');
+  const bw = P.ppBestWorst(cs, 3); assert.equal(bw.best.c, 'wealth+'); assert.equal(bw.worst.c, 'edu-');
+  assert.deepEqual(P.ppBestWorst({ 'tour+': [1, 0, 0, 1] }, 3), { best: null, worst: null });
+});
+
+test('why a match ended: the card that put it out of reach, the nearest card lost, a draw has none', () => {
+  const c = [{ c: 'a+', w: 'a', va: 60, vb: 50 }, { c: 'b+', w: 'a', va: 70, vb: 69.5 }, { c: 'c+', w: 'b', va: 40, vb: 80 }, { c: 'd+', w: 'b', va: 30, vb: 31 }, { c: 'e+', w: 'a', va: 55, vb: 54 }];
+  assert.equal(P.ppWhy(c, 'a'), 4, '3–2: the third point, the Lot'); assert.equal(P.ppWhy(c.slice(0, 2), 'a'), 0, '2–0: the first point');
+  assert.equal(P.ppWhy(c, ''), -1); assert.equal(P.ppWhy([], 'a'), -1);
+  assert.equal(P.ppNearest(c, 'b'), 1, 'b lost b+ by half a point'); assert.equal(P.ppNearest(c, 'a'), 3); assert.equal(P.ppNearest([{ w: '' }], 'a'), -1);
+  /* with real matches: the card it names was taken by the winner */
+  for (let w = 0; w < 30; w++) {
+    const hand = ppHand(w), r = ppResolve({ hand, pa: [0, 1], pb: [2, 3], sa: { wealth: 30 + w, edu: 70 - w, sci: 55 }, sb: { wealth: 50, edu: 50, sci: 50 + (w % 7) }, rnd: ppRng('why' + w) });
+    const i = P.ppWhy(r.c, r.win);
+    if (r.win) { assert.equal(r.c[i].w, r.win); const lose = r.win === 'a' ? 'b' : 'a'; assert.equal(r.c.slice(0, i + 1).filter(x => x.w === r.win).length, r.c.filter(x => x.w === lose).length + 1); }
+    else assert.equal(i, -1);
+  }
+});
+
+test('the strengths a record keeps for the week’s cards, and the Regional Cup’s table', () => {
+  assert.deepEqual(P.ppStrengths(['wealth+', 'corrupt-'], { wealth: 61.25, corrupt: 20 }), [61.3, 80]);
+  const t = P.ppCupTable({ m: { p: 12, w: 9 }, f: { p: 30, w: 15 }, z: { p: 3, w: 3 }, e: { p: 0, w: 0 }, q: { p: 12, w: 9 } });
+  assert.deepEqual(t.map(r => [r.rg, r.q]), [['m', true], ['q', true], ['f', true], ['z', false]], 'the share won, then the name; under PP.CUP_MIN after; none played left out');
+  assert.deepEqual(P.ppCupTable({ x: { p: 5, w: 9 } })[0], { rg: 'x', p: 5, w: 5, q: false }, 'never more won than played');
+});
+
+test('the day: 25 matches, five defences, the counts start again at 00:00 UTC', () => {
   let L = {};
   for (let i = 0; i < PP.TICKETS; i++) L = ppSettle(L, { role: 'a', res: 'w', opp: 0, foe: 'f' + i, now: T0 }).L;
   assert.equal(ppTickets(L, T0), 0);
@@ -343,4 +412,24 @@ test('the server takes the ops, paces them and forgets a closed account', () => 
   assert.match(pp, /const OPS = \{[^}]*\bppDesign\b/);
   assert.match(pp, /lv = ppStudioLv\(R\), why = ppCdCheck\(d\.cd, lv\)/, 'checked against the nation’s studio level (the highest group reached; the Victor’s above it)');
   assert.match(pp, /A: \{[^\n]*\.\.\.\(A\.cd \? \{ cd: A\.cd \} : \{\}\)/); assert.match(pp, /B: \{[^\n]*\.\.\.\(Bside\.cd \? \{ cd: Bside\.cd \} : \{\}\)/);
+});
+
+test('the draw: 25 matches a day; five nations drawn, a player’s turned over before a computer nation, one free swap', async () => {
+  const { ppDrawTurn, ppSwapsLeft } = await import('../functions/parpari-core.js');
+  assert.equal(PP.TICKETS, 25, 'the owner, 21 December 2026'); assert.equal(PP.DRAW, 5); assert.equal(PP.SWAPS, 1);
+  const pool = [{ u: 'npc-a', npc: 1 }, { u: 'p1' }, { u: 'npc-b', npc: 1 }, { u: 'p2' }, { u: 'npc-c', npc: 1 }];
+  const seen = new Set();
+  for (let i = 0; i < 200; i++) seen.add(ppDrawTurn(pool, [], ppRng('d' + i)));
+  assert.deepEqual([...seen].sort(), [1, 3], 'the Lot turns a player’s nation over while there is one, either of them');
+  assert.equal(ppDrawTurn(pool, [1], ppRng('x')), 3, 'the swap: the other player’s');
+  const npcs = new Set();
+  for (let i = 0; i < 200; i++) npcs.add(ppDrawTurn(pool, [1, 3], ppRng('n' + i)));
+  assert.deepEqual([...npcs].sort(), [0, 2, 4], 'then a computer nation, any of them');
+  assert.equal(ppDrawTurn(pool, [0, 1, 2, 3, 4], ppRng('y')), -1, 'none left');
+  assert.equal(ppDrawTurn([], [], ppRng('z')), -1);
+  assert.equal(ppDrawTurn([{ u: 'p' }], [], () => 0.9999999), 0, 'the last place too');
+  assert.equal(ppSwapsLeft([2]), 1, 'one turned over: the swap is still there');
+  assert.equal(ppSwapsLeft([2, 4]), 0, 'swapped once: none left');
+  assert.equal(ppSwapsLeft([]), 1);
+  assert.equal(ppTickets({}, Date.UTC(2027, 0, 5)), 25);
 });

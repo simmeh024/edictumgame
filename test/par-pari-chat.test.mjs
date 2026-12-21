@@ -125,7 +125,7 @@ function part() {
     REG_BY_ID: { meridian: { name: 'Meridian Reach' }, frostmarch: { name: 'Frostmarch' } }, REG: { id: 'meridian' }, natCan: () => true,
     esc: s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
     fmtDate: () => '20 Dec', fmtTime: () => '12:00', RGC_RX: [['hear', '👍', 'Hear, hear'], ['bravo', '👏', 'Bravo']],
-    rgcWrite: () => '', rgcRxs: m => m.rv ? '<ul class="rgc-rxs"></ul>' : '', rgcAsk: (m, nm) => `<p class="rgc-ask">${nm}</p>`,
+    rgcWrite: () => '', rgcText: (x) => String(x).replace(/</g, '&lt;'), rgcRxs: m => m.rv ? '<ul class="rgc-rxs"></ul>' : '', rgcAsk: (m, nm) => `<p class="rgc-ask">${nm}</p>`,
     clFr: () => false, uiLang: () => 'en',
   });
   vm.runInContext(`
@@ -200,6 +200,27 @@ test('the card: both nations with flags, regions and groups, the score, the Seal
   assert.match(h, /<b class="ppc-nm" data-no-tr="">Ostrava<\/b>/); assert.match(h, /A computer nation/);
 });
 
+test('a result in a theme: its name in the theme’s colours in the header, its cards by their themed names, the stat in the title', () => {
+  const P = part(), hand = CORE.ppThemeCards('legion'), T = CORE.PP_THEME.legion;
+  const m = P.rgcLineOf(doc(result({ th: 'legion', x: 'Valoria (Meridian Reach) beat Svoboda (Frostmarch) 3–2 in Par Pari, in the Legion.', c: hand.map((c, i) => ({ c, w: i % 2 ? 'b' : 'a' })) })), 'pp');
+  assert.equal(m.pp.th, 'legion');
+  let h = P.rgcLine(m, false, null, 'x', false);
+  assert.ok(!/ppc-th/.test(h), 'no theme before the rules are here'); assert.match(h, /in Par Pari, in the Legion\.<\/p>/, 'the words say it');
+  P.ctx.LZ.mods.ppcore = CORE;
+  h = P.rgcLine(m, false, null, 'x', false);
+  assert.ok(h.includes(`Ranked match</span> · <span class="ppc-th" style="--prt-a:${T.tone[0]};--prt-b:${T.tone[1]}">The Legion</span>`));
+  const esc = x => x.replace(/&/g, '&amp;');
+  for (const id of hand) {
+    const c = CORE.ppCard(id), t = CORE.ppThemeCard('legion', id);
+    assert.notEqual(t, c.t, id); assert.ok(h.includes(`<span class="ppc-ct">${esc(t)}</span>`), t); assert.ok(h.includes(`title="${esc(c.t + ' · ' + c.n)}"`), id + ': the stat in the title');
+  }
+  /* no theme, or a theme that is not one: the standard names, no header */
+  for (const th of [undefined, 'Nope!', 'atlantis']) {
+    const x = P.rgcLine(P.rgcLineOf(doc(result({ th })), 'pp'), false, null, 'x', false);
+    assert.ok(!/ppc-th/.test(x), String(th)); assert.ok(x.includes(`<span class="ppc-ct">${esc(CORE.ppCard('wealth+').t)}</span>`), String(th));
+  }
+});
+
 test('each side’s card back, as its Card Studio design draws it, once the rules are here', () => {
   const P = part();
   const m = P.rgcLineOf(doc(result({ A: { ...result().A, cd: { b: 'sunburst', t: 'gold', x: 'foil', zz: 'x', e: 7 } }, B: { ...result().B, cd: 'imperial' } })), 'pp');
@@ -253,4 +274,28 @@ test('the part is in the game, after the chat it wraps', () => {
   assert.ok(i > 0 && j > 0 && j < i, 'the chat look’s starters come first, so the Par Pari ones wrap them');
   assert.ok(html.indexOf('LZ_API.ppcore=') > 0, 'the page’s part lends the rules');
   assert.ok(!/\/\*@eager/.test(read(PART)), 'lazy by default: its wrappers stay in the game by themselves');
+});
+
+test('Par Pari’s shout-outs: a promotion, an upset, the champions and the Cup, read only from the server, in a region’s chat or the Par Pari chat, drawn as its own', () => {
+  const P = part();
+  const shout = (o = {}) => ({ a: 'parpari', nm: 'Par Pari', x: 'Valoria moved up to Bronze in Par Pari.', t: 1_800_000_000_000, st: 'admin', tm: true, sys: 'pps', k: 'up', u: 'uidValoria', ...o });
+  const m = P.rgcLineOf(doc(shout(), 'ppsupa000000000000000'), false);
+  assert.equal(m.sys, 'pps'); assert.equal(m.ppk, 'up');
+  let h = P.rgcLine(m, false, null, 'uidX', false);
+  assert.match(h, /^<li class="rgc-l rgc-sys rgc-cast ppc-shout ppc-shout-up"/);
+  assert.match(h, /<span>Par Pari · <span>Promotion<\/span><\/span>/);
+  assert.match(h, /Valoria moved up to Bronze in Par Pari\. <a href="#parpari" data-act="go" data-v="parpari">Open Par Pari<\/a>/);
+  assert.match(h, /class="ppc-laurel"/, 'a laurel for a promotion');
+  assert.match(h, /data-rgc="menu" data-id="[^"]+" aria-expanded="false"/);
+  P.ctx.RGC.menu = m.id; h = P.rgcLine(m, false, null, 'uidX', false);
+  assert.match(h, /data-rgc="react"/, 'it takes reactions'); assert.match(h, /data-rgc="reply"[^>]*>Answer</, 'and answers');
+  assert.doesNotMatch(h, /Remove the line/, 'only staff remove it');
+  assert.match(P.rgcLine(m, false, null, 'uidX', true), /Remove the line/);
+  assert.equal(P.rgcName(m), 'Par Pari', 'an answer quotes Par Pari');
+  const u = P.rgcLineOf(doc(shout({ k: 'upset', x: 'An upset in Par Pari: …' })), false);
+  assert.match(P.rgcLine(u, false, null, 'uidX', false), /ppc-shout-upset[\s\S]*<span>An upset<\/span>/);
+  assert.equal(P.rgcLineOf(doc(shout({ k: 'champ' })), 'pp').ppk, 'champ', 'the champions and the Cup are told in the Par Pari chat too');
+  assert.equal(P.rgcLineOf(doc(shout({ k: 'cup' })), 'pp').ppk, 'cup');
+  for (const bad of [{ a: 'bob' }, { tm: false }, { k: 'what' }]) assert.equal(P.rgcLineOf(doc(shout(bad)), false).sys, '', JSON.stringify(bad));
+  assert.equal(P.rgcLineOf(doc(shout()), 'world').sys, '', 'never in the World chat');
 });

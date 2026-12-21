@@ -3337,7 +3337,7 @@
 "Seals":"Sellos",
 "moves up to":"sube a",
 "A computer nation":"Una nación de la computadora",
-"The cards in play":"Las cartas en juego",
+"The cards in play":"Las cartas en juego","Promotion":"Ascenso","An upset":"Una sorpresa","Champions":"Campeones","Regional Cup":"Copa regional",
 "Options for this Par Pari result":"Opciones para este resultado de Par Pari"
 },p:[
 ["{n} regions talking today", "{n} {n?región conversa|regiones conversan} hoy"],
