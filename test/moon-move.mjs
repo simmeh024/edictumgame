@@ -87,8 +87,9 @@ const shown = (p, sel) => p.evaluate(sel => { const e = document.querySelector(s
     const b3 = (await moon(p)).b.split(',').filter(Boolean).length;
     check('laptop: three Solar Arrays ordered', b3 === 3, b3);
     await p.evaluate(() => { const G = window.__game; G.S.spSel = null; G.render(); });
-    const q = await p.evaluate(() => { const ul = document.querySelector('#sp-panel .sp-q'); return ul ? { rows: ul.children.length, wait: /starts in/.test(ul.textContent), off: ul.querySelectorAll('[data-act="sp-cancel"]').length } : null; });
+    const q = await p.evaluate(() => { const ul = document.querySelector('#sp-panel .sp-jobs'); const li = ul ? [...ul.children] : [], r = li.map(x => x.getBoundingClientRect()); return ul ? { rows: ul.children.length, stacked: r.every((x, i) => !i || x.top >= r[i - 1].bottom - 1), wide: r.every(x => x.width >= ul.getBoundingClientRect().width - 1), wait: /starts in/.test(ul.textContent), off: ul.querySelectorAll('[data-act="sp-cancel"]').length } : null; });
     check('laptop: the panel lists the work under way, the third order waiting with Call off', !!q && q.rows === 3 && q.wait && q.off === 1, q);
+    check('laptop: the orders are rows one under another, each the list\'s full width (not squeezed side by side)', !!q && q.stacked && q.wide, q);
     /* below the warehouse's cap, so the refund fits */
     await t.edit((n, now) => { n.stock.iron = 0; n.stockAt = now; n._stockSet = true; });
     const iron0 = await stock(p, 'iron');
