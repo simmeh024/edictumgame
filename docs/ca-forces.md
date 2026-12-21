@@ -101,10 +101,12 @@ The summary changes only when a base or a title does: a few writes per nation pe
   transaction that seals it in the ledger.
 - a base's buildings (`functions/ca-base-bld.js`, #799, `docs/ca-base-buildings.md`): the build under way (`bu`) and
   what stands (`bb`), in the base's own document in `bas`. The summary does not show them.
-- a march (`functions/ca-march.js`, #825 and #827, `docs/ca-marches.md`): its route, ground and the time of each hex,
-  its kind, its readiness spent and its place in the conquest cap, in `mar`, when it sets out (`caMarch`) or is called
-  back (`caMarchBack`); the resolver marks it arrived, stopped or home, and works its times out again when the ground
-  changes on the way. Its division is away meanwhile (`div.{id}.mr`). The summary does not show it.
+- a march (`functions/ca-march.js`, #825, #827 and #828, `docs/ca-marches.md`): its route, ground and the time of each
+  hex, its kind, its readiness spent and its place in the conquest cap, in `mar`, when it sets out (`caMarch`) or is
+  called back (`caMarchBack`); the resolver marks it arrived, stopped or home, works its times out again when the ground
+  changes on the way, and fights an attack's battle at arrival: both sides' losses in their ledgers and divisions, the
+  winner's commander's merit, and the battle's outcome on the march (`bt`, `w`). Its division is away meanwhile
+  (`div.{id}.mr`). The summary does not show it.
 
 ## Tests
 

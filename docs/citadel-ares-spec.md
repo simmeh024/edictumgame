@@ -182,6 +182,7 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `battle.counter.planes` | Planes' counter against infantry, tanks, artillery, ships and planes, in that order | *set in the portal* | #788 |
 | `battle.counter.ships` | Ships' counter against infantry, tanks, artillery, ships and planes, in that order | *set in the portal* | #788 |
 | `battle.counter.tanks` | Tanks' counter against infantry, tanks, artillery, ships and planes, in that order | *set in the portal* | #788 |
+| `battle.dig` | What digging in adds to a defence (ground bucket): a division that reached the hex first; nothing while unset | *set in the portal* | #828 |
 | `battle.odds.max` | The highest chance an attack can have | 95% | #788 |
 | `battle.odds.min` | The lowest chance an attack can have | 5% | #788 |
 | `battle.sections.cap` | What a model's sections add to its base rating at most, Gold-Plated Specifications included | *set in the portal* | #788 |
@@ -207,7 +208,7 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `bb.xp` | Share more experience from drills at a base with a Training Range, level I to V | 10%, 15%, 20%, 25%, 30% | #799 |
 | `cmd.need` | Merit (days of service in the rank) a commander needs to become Brigadier, Major General, Lt. General, General | 5, 10, 20, 40 days | #801 |
 | `cmd.train` | Merit, in days, a division's commander earns when the division is raised a readiness grade (training) | 3 days | #801 |
-| `cmd.win` | Merit, in days, a division's commander earns for each victory (battles come in part 1d) | 2 days | #801 |
+| `cmd.win` | Merit, in days, a division's commander earns for each victory in battle | 2 days | #801 |
 | `crew.artillery` | Soldiers one artillery gun stands for, its crew, tier I, II, III and on (idea 479: 150 to 800) | 400, 350, 300 soldiers | #803 |
 | `crew.infantry` | Soldiers one unit of small arms (an infantry squad) stands for, its crew, tier I, II, III and on (idea 479: 150 to 800) | 800, 700, 600 soldiers | #803 |
 | `crew.tanks` | Soldiers one tank stands for, its crew, tier I, II, III and on (idea 479: 150 to 800) | 200, 175, 150 soldiers | #803 |

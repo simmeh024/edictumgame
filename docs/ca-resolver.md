@@ -29,6 +29,10 @@ earlier than one it has already handled, and the order holds across runs.
      army).
    - `ctx.run` holds the ids of the run's own events, so a handler can leave alone one the run is about to handle (a
      change of the ground leaves a march arriving in the same run as it was timed).
+   - `ctx.add(tx, {k, at, dep, u, x, d})` adds a due event in the run's transaction (a march turning home after a battle
+     lost, #828). It falls due in a later run.
+   - `ctx.conf` and `ctx.dice` are set only in tests (`resolveRun`'s and `resolveRegion`'s `conf` and `dice`): the config a
+     battle is fought with, and its dice. Otherwise a battle reads the config (`caCfgLoad`) and rolls on the server.
 4. It deletes the events it handled.
 5. It moves the run record on (`n`, `t`, `c`, `by`, and `last`, the key of the last event) and writes the run's log
    (`caRes/{reg}/log/{n}`).
@@ -104,7 +108,7 @@ The emulator runs no schedules, so the tests call `resTick` and `frTick` directl
 
 | Kind | What | Its handler comes with |
 |---|---|---|
-| `arrive` | a march arrives: a move arrives, an attack arrives, becomes a move or stops; a march home frees its division | #825 and #827, `MARCH_ARRIVE_DUE` in `functions/ca-march-due.js` (`docs/ca-marches.md` › The march rules); 1d-04 adds the battle at arrival |
+| `arrive` | a march arrives: a move arrives, an attack fights its battle (or becomes a move, or stops); a march home frees its division | #825, #827 and #828, `MARCH_ARRIVE_DUE` in `functions/ca-march-due.js` (`docs/ca-marches.md` › The march rules, The battle at arrival) |
 | `siege` | a siege ends | 1d-08 |
 | `warn` | a warning (a march on its way) | 1d-02, 1d-03 |
 | `baseUp` | a military base's upgrade ends: the base gets its new level | #798, `BASE_UP_DUE` in `functions/ca-base-levels.js` (`docs/ca-bases.md` › Levels) |
