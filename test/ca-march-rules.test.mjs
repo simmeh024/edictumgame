@@ -314,7 +314,7 @@ test('recall: before half the way half the readiness back, rounded up; after it 
 test('arrival: an attack at war fights and arrives; one whose war is over stops on the last hex it holds with its point back', async () => {
   const db = world(), r = await depart(db, ATT), m0 = marchOf(db, r.id);
   const a = await run(db, m0.end), bt = a.ev[0].r.bt;
-  assert.deepEqual(a.ev.map(e => [e.k, e.ok, e.r]), [['arrive', true, { to: H8[8], k: 'at', bt, win: true, p: 0.5 }]], 'no unit in either ledger: even odds (test/ca-battles.test.mjs fights real ones)');
+  assert.deepEqual(a.ev.map(e => [e.k, e.ok, e.r]), [['arrive', true, { to: H8[8], k: 'at', bt, win: true, p: 0.05 }]], 'no unit in the attacker’s ledger against the Home Guard: its lowest chance (test/ca-battles.test.mjs fights real ones)');
   assert.deepEqual({ st: marchOf(db, r.id).st, cs: marchOf(db, r.id).cs, cw: marchOf(db, r.id).cw }, { st: 'in', cs: false, cw: m0.end }, 'won: its conquest counts by cw (#828)');
   /* peace made on the way: it stops on H8[7], the last hex it holds, its place released and its point back */
   const db2 = world(), r2 = await depart(db2, ATT), n0 = marchOf(db2, r2.id);

@@ -23,7 +23,9 @@ LZ_API.parpari=()=>({S,PRP,REG,UI_D,lang:()=>uiLang(),esc,ordinal,regName,rel,fm
   render:(...a)=>render(...a),toast:(...a)=>toast(...a),cbCall:(...a)=>cbCall(...a),alErrText,lzMod,
   nations:()=>allNations(),findNation:(...a)=>findNation(...a),obs:()=>!!OBS,
   flagOf:(f,nm)=>flagSVG(f,'Flag of '+nm),flagOfKey:(...a)=>prpFlagKey(...a),ppc:typeof ppcLend==='function'?ppcLend():null,
-  awayClear:()=>ppAwayClear(),myAlly:()=>prpMyAlly(),themes:tr=>pptSync(tr),npcFlag:id=>prpNpcFlag(id)});
+  awayClear:()=>ppAwayClear(),myAlly:()=>prpMyAlly(),themes:tr=>pptSync(tr),npcFlag:id=>prpNpcFlag(id),prest:id=>prpPrest(id)});
+/* a nation's Currency Prestige as the region's Bureau of Exchange rates it (its union's, cuE), for the places on the Currency Prestige card; null until rated */
+function prpPrest(id){try{if(typeof cuLoad==='function')cuLoad();const e=typeof cuE==='function'&&id?cuE(id):null;return e&&Number.isFinite(+e.p)?+e.p:null;}catch(e){return null;}}
 /* a computer nation's flag, from any region's (Par Pari meets them from every open region, the draw and the match) */
 let prpNpcs=null;
 function prpNpcFlag(id){

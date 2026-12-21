@@ -131,6 +131,8 @@ export const cmdKept = c => (plain(c) && typeof c.nm === 'string' && /^[\p{L}][\
 /* the march a division is away on (#827; functions/ca-march.js): its id, kept while well formed. A division away cannot be
    changed, disbanded or sent on another march until it is home */
 export const mrKept = x => (idOk(x) ? x : null);
+/* when a division last defended (#829: one battle a tick), kept as the resolver wrote it */
+export const dfKept = x => (fin(x) && x > 0 ? x : null);
 /* the rank of a division's commander: its record's, or RANK_FIRST without one */
 export const rankOf = d => { const c = plain(d) ? cmdKept(d.c) : null; return c ? c.r : RANK_FIRST; };
 export function layoutOf(counts, army, bases) {
@@ -149,9 +151,9 @@ export function layoutOf(counts, army, bases) {
   const ids = list.map(b => b.id), home = ids[0] || '';
   const divs = {};
   for (const id of Object.keys(D).filter(idOk).sort().slice(0, DIVS_MAX)) {
-    const d = plain(D[id]) ? D[id] : {}, rd = rdKept(d.rd), c = cmdKept(d.c), mr = mrKept(d.mr);
+    const d = plain(D[id]) ? D[id] : {}, rd = rdKept(d.rd), c = cmdKept(d.c), mr = mrKept(d.mr), df = dfKept(d.df);
     divs[id] = {
-      b: idOk(d.b) ? d.b : '', n: Number.isInteger(d.n) && d.n > 0 ? d.n : 1, at: fin(d.at) ? d.at : 0, ...(d.g === true ? { g: true } : {}), ...(rd ? { rd } : {}), ...(c ? { c } : {}), ...(mr ? { mr } : {}),
+      b: idOk(d.b) ? d.b : '', n: Number.isInteger(d.n) && d.n > 0 ? d.n : 1, at: fin(d.at) ? d.at : 0, ...(d.g === true ? { g: true } : {}), ...(rd ? { rd } : {}), ...(c ? { c } : {}), ...(mr ? { mr } : {}), ...(df ? { df } : {}),
       s: (Array.isArray(d.s) ? d.s : []).slice(0, 40).map(hold).filter(Boolean),
     };
   }
@@ -174,7 +176,7 @@ export function layoutOf(counts, army, bases) {
 /* the record's fields a layout writes back: div and rs, as Firestore keeps them (maps, no nested arrays) */
 export function layoutRecord(L) {
   const div = {}, rs = {};
-  for (const [id, d] of Object.entries(L.divs)) div[id] = { b: d.b, n: d.n, at: d.at, ...(d.g ? { g: true } : {}), ...(d.rd ? { rd: { ...d.rd } } : {}), ...(d.c ? { c: { ...d.c } } : {}), ...(d.mr ? { mr: d.mr } : {}), s: d.s.map(s => ({ m: s.m, x: s.x, pk: s.pk, u: { ...s.u }, wc: s.wc })) };
+  for (const [id, d] of Object.entries(L.divs)) div[id] = { b: d.b, n: d.n, at: d.at, ...(d.g ? { g: true } : {}), ...(d.rd ? { rd: { ...d.rd } } : {}), ...(d.c ? { c: { ...d.c } } : {}), ...(d.mr ? { mr: d.mr } : {}), ...(d.df ? { df: d.df } : {}), s: d.s.map(s => ({ m: s.m, x: s.x, pk: s.pk, u: { ...s.u }, wc: s.wc })) };
   for (const [b, list] of Object.entries(L.rs)) if (list.length) rs[b] = list.map(s => ({ m: s.m, x: s.x, pk: s.pk, u: { ...s.u }, wc: s.wc }));
   return { div, rs };
 }

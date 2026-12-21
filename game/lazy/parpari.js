@@ -27,7 +27,7 @@
    prd- for the draw (2026-12-24-par-pari-draw.css). */
 (window.EdictumLazy || (window.EdictumLazy = {})).parpari = function (G) {
   'use strict';
-  const { S, PRP, REG, UI_D, lang, esc, ordinal, regName, rel, fmtDate, render, toast, cbCall, alErrText, lzMod, nations, findNation, obs, flagOf, flagOfKey } = G;
+  const { S, PRP, REG, UI_D, lang, esc, ordinal, regName, rel, fmtDate, render, toast, cbCall, alErrText, lzMod, nations, findNation, obs, flagOf, flagOfKey, prest } = G;
   const core = () => lzMod('ppcore');
   /* ── the themes (docs/par-pari.md › Themes): each one's emblem, drawn in lines of currentColor ── */
   const TH_ICON = {
@@ -57,7 +57,9 @@
   /* a theme's defence: the two cards chosen for it, or the two strongest (auto) */
   function defOf(P, st, k) {
     const f = st && st.def && st.def.f && typeof st.def.f === 'object' ? st.def.f[k] : null;
-    return Array.isArray(f) && f.length === 2 ? { p: f, auto: false } : { p: P.ppAuto(handOf(P, k), S.nation.s), auto: true };
+    /* old: a defence chosen before the theme's cards changed, set aside by the server (functions/parpari.js favOf) */
+    const old = !!(st && st.def && Array.isArray(st.def.old) && st.def.old.includes(k));
+    return Array.isArray(f) && f.length === 2 ? { p: f, auto: false } : { p: P.ppAuto(handOf(P, k), myNums(P)), auto: true, old };
   }
   /* the laurel a theme's wins have earned (1 bronze, 2 silver, 3 gold) */
   const LAU_N = ['', 'bronze', 'silver', 'gold'];
@@ -71,6 +73,15 @@
   const utcDay = t => { const d = new Date(t); return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
   const roman = k => { let n = Math.max(0, Math.floor(k) || 0), out = ''; for (const [v, r] of [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]) while (n >= v) { out += r; n -= v; } return out; };
   const num = v => (Math.round((+v || 0) * 10) / 10).toFixed(1);
+  /* a card's number with its unit: a figure's % (docs/par-pari.md › The figures); the stats have none */
+  const unitOf = (P, st) => (P && P.PP_UNIT && P.PP_UNIT[st]) || '';
+  const numU = (P, st, v) => num(v) + unitOf(P, st);
+  /* the player's own numbers on the whole deck: the stats, and the figures as the server reads them (st.fig), or as
+     worked out here until it has said */
+  function myNums(P) {
+    const st = PRP.st, base = P.ppNums ? P.ppNums(S.nation, null, Date.now()) : S.nation.s;
+    return st && st.fig && typeof st.fig === 'object' ? { ...base, ...st.fig } : base;
+  }
   const signed = d => (d > 0 ? '+' : d < 0 ? '−' : '±') + Math.abs(d);
   const reduced = () => { try { const d = document.documentElement; return (!!d && !!d.dataset && d.dataset.motion === 'reduce') || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
   const SEAL0 = '<span class="prp-seal" aria-hidden="true"><svg viewBox="0 0 40 40" width="30" height="30"><path d="M20 2.5l3.2 3 4.3-.9 1.6 4.1 4.2 1.4-.4 4.4 3.3 2.9-2.2 3.8 1.6 4.1-3.7 2.4-.3 4.4-4.4.3-2.4 3.7-4.1-1.6L20 37.5l-3-3.3-4.3.9-1.6-4.1-4.2-1.4.4-4.4L4 22.3l2.2-3.8-1.6-4.1 3.7-2.4.3-4.4 4.4-.3 2.4-3.7 4.1 1.6z" fill="#9b1c1c"/><circle cx="20" cy="20" r="10.5" fill="none" stroke="#f4d9c6" stroke-width="1.3" opacity=".75"/><text x="20" y="24.3" text-anchor="middle" font-family="Georgia,serif" font-size="11.5" font-weight="700" fill="#f8e7da">PP</text></svg></span>';
@@ -102,6 +113,22 @@
       ? { civil: 'Le moins de libertés civiles', econ: 'Les plus étatisés', pol: 'Les moins démocratiques', wealth: 'Les citoyens les plus pauvres', equal: 'Les revenus les plus inégaux', health: 'Les citoyens les plus malades', edu: 'Les moins instruits', safety: 'Les rues les plus dangereuses', crime: 'La criminalité la plus faible', env: 'Les plus pollueurs', relig: 'Les plus laïques', cons: 'Les plus progressistes', happy: 'Les citoyens les plus moroses', mil: 'Les plus pacifistes', corrupt: 'Les gouvernements les plus intègres', tax: 'Les impôts les plus bas', culture: 'Les moins cultivés', tour: 'Le moins de touristes', sci: 'Les moins avancés', weird: 'Les plus ordinaires' }
       : { civil: 'Menos derechos civiles', econ: 'Los más estatistas', pol: 'Los menos democráticos', wealth: 'Los ciudadanos más pobres', equal: 'Los ingresos más desiguales', health: 'Los ciudadanos más enfermos', edu: 'Los menos instruidos', safety: 'Las calles más peligrosas', crime: 'La delincuencia más baja', env: 'Los más contaminantes', relig: 'Los más laicos', cons: 'Los más progresistas', happy: 'Los ciudadanos más tristes', mil: 'Los más pacifistas', corrupt: 'Los gobiernos más limpios', tax: 'Los impuestos más bajos', culture: 'Los menos cultos', tour: 'Los menos turísticos', sci: 'Los menos avanzados', weird: 'Los más corrientes' };
     for (const s of P.PP_STATS) { D[P.PP_MOST[s]] = MOST[s]; D[P.PP_LEAST[s]] = LEAST[s]; }
+    /* the figures' cards (docs/par-pari.md › The figures): their names, faces and names in the themes */
+    Object.assign(D, fr
+      ? { 'Government Approval': 'Popularité du gouvernement', 'Public Debt': 'Dette publique', 'Inflation': 'Inflation', 'Unemployment': 'Chômage', 'Rule of Law': 'État de droit', 'Currency Prestige': 'Prestige de la monnaie',
+        'Most Popular Governments': 'Les gouvernements les plus populaires', 'Least Popular Governments': 'Les gouvernements les moins populaires', 'Deepest in Debt': 'Les plus endettés', 'Least Indebted': 'Les moins endettés',
+        'Highest Inflation': 'L’inflation la plus forte', 'Most Stable Prices': 'Les prix les plus stables', 'Most Jobless': 'Le plus de chômeurs', 'Fullest Employment': 'Le plein emploi',
+        'Strongest Rule of Law': 'L’État de droit le plus solide', 'Most Lawless': 'Les plus anarchiques', 'Strongest Currencies': 'Les monnaies les plus fortes', 'Weakest Currencies': 'Les monnaies les plus faibles',
+        'Soundest Coin': 'La monnaie la plus sûre', 'Most Popular Consuls': 'Les consuls les plus populaires', 'Games on Credit': 'Des jeux à crédit', 'Fairest Courts': 'Les tribunaux les plus justes',
+        'Shuttered Workshops': 'Des ateliers fermés', 'Dearest Prices': 'Les prix les plus chers', 'Cards changed: choose again': 'Cartes changées : à choisir de nouveau',
+        'The cards of this theme have changed: your defence plays its two strongest until you choose it again.': 'Les cartes de ce thème ont changé : votre défense joue ses deux plus fortes jusqu’à ce que vous la choisissiez de nouveau.' }
+      : { 'Government Approval': 'Aprobación del gobierno', 'Public Debt': 'Deuda pública', 'Inflation': 'Inflación', 'Unemployment': 'Desempleo', 'Rule of Law': 'Estado de derecho', 'Currency Prestige': 'Prestigio de la moneda',
+        'Most Popular Governments': 'Los gobiernos más populares', 'Least Popular Governments': 'Los gobiernos menos populares', 'Deepest in Debt': 'Los más endeudados', 'Least Indebted': 'Los menos endeudados',
+        'Highest Inflation': 'La inflación más alta', 'Most Stable Prices': 'Los precios más estables', 'Most Jobless': 'Más desempleados', 'Fullest Employment': 'El pleno empleo',
+        'Strongest Rule of Law': 'El Estado de derecho más sólido', 'Most Lawless': 'Los más sin ley', 'Strongest Currencies': 'Las monedas más fuertes', 'Weakest Currencies': 'Las monedas más débiles',
+        'Soundest Coin': 'La moneda más sólida', 'Most Popular Consuls': 'Los cónsules más populares', 'Games on Credit': 'Juegos a crédito', 'Fairest Courts': 'Los tribunales más justos',
+        'Shuttered Workshops': 'Talleres cerrados', 'Dearest Prices': 'Los precios más caros', 'Cards changed: choose again': 'Cartas cambiadas: elige de nuevo',
+        'The cards of this theme have changed: your defence plays its two strongest until you choose it again.': 'Las cartas de este tema han cambiado: tu defensa juega sus dos más fuertes hasta que la elijas de nuevo.' });
     const GR = fr ? ['Papier', 'Parchemin', 'Vélin', 'Bronze', 'Marbre', 'Or', 'Porphyre'] : ['Papel', 'Pergamino', 'Vitela', 'Bronce', 'Mármol', 'Oro', 'Pórfido'];
     P.PP_GROUPS.forEach((k, i) => { D[P.PP_GROUP_NAME[k]] = GR[i]; });
     const UI = fr
@@ -373,8 +400,8 @@
     const me = st.me || {}, top = Math.floor(+me.top || 0), lv = P.ppStudioLv(me), open = top >= P.PP_STUDIO_AT, nm = S.nation.name;
     const saved = P.ppCd(me.cd, lv), draft = { ...saved, ...(PRP.cdd || {}) }, gName = g => g >= P.PP_VICTOR ? 'Season I Victor' : P.PP_GROUP_NAME[P.PP_GROUPS[g]];
     const check = P.ppCdCheck(P.ppCdClean(draft) || {}, lv), changed = JSON.stringify(P.ppCd(draft, P.PP_VICTOR)) !== JSON.stringify(saved);
-    const hand = handOf(P, st.day), c = P.ppCard(hand[0]) || P.ppCard('wealth+'), v = P.ppVal(S.nation.s, c.s);
-    const face = `<div class="prp-card prp-k-${c.kind}${faceCls(P, draft)} prp-st-face" aria-hidden="true"><span class="prp-in"><span class="prp-face"><span class="prp-orn"></span>${artSvg(c, c.up ? 'Higher wins' : 'Lower wins')}<span class="prp-t">${esc(c.t)}</span><span class="prp-n">${esc(c.n)}</span><span class="prp-v num">${num(v)}</span><span class="prp-sheen"></span></span></span></div>`;
+    const hand = handOf(P, st.day), c = P.ppCard(hand[0]) || P.ppCard('wealth+'), v = P.ppVal(myNums(P), c.s);
+    const face = `<div class="prp-card prp-k-${c.kind}${faceCls(P, draft)} prp-st-face" aria-hidden="true"><span class="prp-in"><span class="prp-face"><span class="prp-orn"></span>${artSvg(c, c.up ? 'Higher wins' : 'Lower wins')}<span class="prp-t">${esc(c.t)}</span><span class="prp-n">${esc(c.n)}</span><span class="prp-v num">${numU(P, c.s, v)}</span><span class="prp-sheen"></span></span></span></div>`;
     const thumb = (k, id) => {
       const d = { ...draft, [k]: id };
       if (k === 's') return P.ppSealSvg(id, 26);
@@ -430,13 +457,13 @@
   const tuSeed = (st, k, n) => { let h = 0; for (const ch of String(S.uid || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return (h ^ ((+st.w + 1) * 1000003 + k * 7919 + n * 104729)) >>> 0; };
   const tuTh = (P, k) => P.PP_TUTOR.TH[Math.max(0, Math.min(P.PP_TUTOR.TH.length - 1, k))];
   const tuHand = (P, k) => handOf(P, tuTh(P, k));
-  const tuLesson = (P, st) => P.ppTutor(PRP.tu.k, tuHand(P, PRP.tu.k), S.nation.s, tuSeed(st, PRP.tu.k, PRP.tu.n));
+  const tuLesson = (P, st) => P.ppTutor(PRP.tu.k, tuHand(P, PRP.tu.k), myNums(P), tuSeed(st, PRP.tu.k, PRP.tu.n));
   function tuStart(k) { PRP.tu = { k: Math.max(0, Math.min(2, k)), n: 0, fin: false }; PRP.pick = []; PRP.match = null; PRP.studio = false; PRP.msg = ''; }
   function tuPlay() {
     const P = core(), st = PRP.st, T = PRP.tu;
     if (!P || !st || !T || T.fin || PRP.match || PRP.pick.length !== P.PP.PICKS) return;
     const hand = tuHand(P, T.k), L = tuLesson(P, st), me = st.me || {}, s = Math.max(0, Math.floor(+me.s || 0)), G = P.ppGroup(s);
-    const r = P.ppResolve({ hand, pa: PRP.pick.slice().sort((a, b) => a - b), pb: L.pb, sa: S.nation.s, sb: L.sb, rnd: P.ppRng(((tuSeed(st, T.k, T.n) ^ 0x5bd1e995) >>> 0) || 1) });
+    const r = P.ppResolve({ hand, pa: PRP.pick.slice().sort((a, b) => a - b), pb: L.pb, sa: myNums(P), sb: L.sb, rnd: P.ppRng(((tuSeed(st, T.k, T.n) ^ 0x5bd1e995) >>> 0) || 1) });
     PRP.past = ''; PRP.newTop = 0; PRP.after = null;
     start({ id: '', tu: T.k + 1, w: st.w, t: Date.now(), th: tuTh(P, T.k), c: r.c, sa: r.sa, sb: r.sb, win: r.win, npc: 1,
       A: { u: S.uid, nm: S.nation.name, rg: S.nation.reg || '', s, d: 0, g: G.g, gn: G.name, cd: P.ppCdClean(myCd(P, st)) },
@@ -509,7 +536,8 @@
     try { all = nations() || []; } catch (e) { all = []; }
     if (!all.length) return '';
     let better = 0;
-    for (const x of all) { if (x.me) continue; const v = P.ppVal(x.n && x.n.s, c.s); if (c.up ? v > mine : v < mine) better++; }
+    const fig = P.PP_FIGS && P.PP_FIGS.includes(c.s), now = Date.now();
+    for (const x of all) { if (x.me) continue; const v = P.ppVal(fig ? P.ppNums(x.n, prest ? prest(x.id) : null, now) : x.n && x.n.s, c.s); if (c.up ? v > mine : v < mine) better++; }
     return `${ordinal(better + 1)} of ${all.length} in ${regName(REG && REG.id || S.nation.reg)}`;
   }
   /* ── the card art: a vignette on every face, one motif for each face of the twenty stats, drawn as a gilded relief
@@ -523,7 +551,10 @@
   };
   const ART_OF = { civil: ['chain', 'shackles'], econ: ['ship', 'fasces'], pol: ['urn'], wealth: ['horn'], equal: ['scales'], health: ['rod'], edu: ['scroll'], safety: ['walls'],
     crime: ['dagger', 'key'], env: ['olive'], relig: ['temple', 'owl'], cons: ['column', 'torch'], happy: ['comedy', 'tragedy'], mil: ['helmet', 'dove'],
-    corrupt: ['purse', 'lamp'], tax: ['coins', 'feather'], culture: ['lyre'], tour: ['arena'], sci: ['sphere'], weird: ['eye', 'pot'] };
+    corrupt: ['purse', 'lamp'], tax: ['coins', 'feather'], culture: ['lyre'], tour: ['arena'], sci: ['sphere'], weird: ['eye', 'pot'],
+    /* the figures' cards (docs/par-pari.md › The figures): the civic wreath, a wax tablet of debts, an amphora whose price
+       rises, an idle anvil, the Twelve Tables and a gold coin with the eagle */
+    appr: ['wreath'], debt: ['tablet'], infl: ['amphora'], unemp: ['anvil'], law: ['tables'], prest: ['aureus'] };
   const artName = c => { const a = ART_OF[c.s] || ['scroll']; return c.up ? a[0] : a[a.length - 1]; };
   const r1 = v => Math.round(v * 10) / 10;
   /* a stroke drawn as metal: the ink around it, the metal inside */
@@ -566,7 +597,30 @@
     arena: (K, L) => `<path d="M2.5 16C10 12 38 12 45.5 16V45H2.5Z"/><path d="M2.5 23.5h43M2.5 33.5h43" fill="none" stroke-width="1"/><g fill="${K}" stroke="none">${Array.from({ length: 8 }, (_, i) => { const x = r1(4.2 + i * 5.3); return `<path d="M${x} 45v-6.2a1.7 1.7 0 0 1 3.4 0V45z"/><path d="M${x} 33v-5.4a1.7 1.7 0 0 1 3.4 0V33z"/><rect x="${r1(x + .7)}" y="17.6" width="2" height="3.4" rx=".6"/>`; }).join('')}</g><path d="M4 17.5c8-3 32-3 40 0" fill="none" stroke="${L}" stroke-width="1" opacity=".85"/>`,
     sphere: (K, L, M) => `<path d="M24 37v5.5" fill="none" stroke-width="2.4"/><path d="M15 46.5h18l-3-4.4h-12z"/>${metalLine('M8 21a16 16 0 1 0 32 0a16 16 0 1 0-32 0', K, M, 2)}<g transform="rotate(-22 24 21)">${metalLine('M8 21a16 5.6 0 1 0 32 0a16 5.6 0 1 0-32 0', K, M, 2)}</g><g transform="rotate(18 24 21)">${metalLine('M18.4 21a5.6 16 0 1 0 11.2 0a5.6 16 0 1 0-11.2 0', K, M, 2)}</g><path d="M17.5 3.5l13 35" fill="none" stroke-width="1.4"/><circle cx="24" cy="21" r="4.4"/><path d="M21.5 19.5a3 3 0 0 1 3-1.6" fill="none" stroke="${L}" stroke-width="1"/>`,
     eye: (K, L) => `<path d="${Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8, b = i % 2 ? 19.5 : 23; return `M${r1(24 + 14.5 * Math.cos(a))} ${r1(24 + 14.5 * Math.sin(a))}L${r1(24 + b * Math.cos(a))} ${r1(24 + b * Math.sin(a))}`; }).join('')}" fill="none" stroke-width="1.5"/><path d="M5 24C11 13 37 13 43 24C37 35 11 35 5 24Z"/><circle cx="24" cy="24" r="7.4" fill="${L}"/><circle cx="24" cy="24" r="5.6"/><path d="M24 22.8a1.2 1.2 0 1 1-1.2 1.2a2.4 2.4 0 0 1 2.4-2.4a3.6 3.6 0 0 1 3.6 3.6" fill="none" stroke-width=".8"/><circle cx="24" cy="24" r="2" fill="${K}"/><circle cx="26" cy="22" r="1" fill="${L}" stroke="none"/><circle cx="41.5" cy="5.5" r="2.4"/><path d="M39.6 7.4l-6 6M41 8.6l-4.4 4.4M38.4 6.2l-4.4 4.4" fill="none" stroke-width=".9"/>`,
-    pot: (K, L) => `<rect x="14" y="7" width="20" height="4.4" rx="1.6"/><path d="M16 11h16v2.6c6.4 3 10.4 9 10.4 16C42.4 38.5 35 45 24 45S5.6 38.5 5.6 29.6c0-7 4-13 10.4-16Z"/><path d="M8.6 24.5h30.8M7.4 32h33.2" fill="none" stroke-width=".9"/><path d="M10.5 28.3q3.4-2.6 6.8 0t6.8 0t6.8 0t6.8 0" fill="none" stroke-width=".9" opacity=".8"/><path d="M10 20c-2.5 4-3 9-1.6 13" fill="none" stroke="${L}" stroke-width="1.2" opacity=".85"/>`
+    pot: (K, L) => `<rect x="14" y="7" width="20" height="4.4" rx="1.6"/><path d="M16 11h16v2.6c6.4 3 10.4 9 10.4 16C42.4 38.5 35 45 24 45S5.6 38.5 5.6 29.6c0-7 4-13 10.4-16Z"/><path d="M8.6 24.5h30.8M7.4 32h33.2" fill="none" stroke-width=".9"/><path d="M10.5 28.3q3.4-2.6 6.8 0t6.8 0t6.8 0t6.8 0" fill="none" stroke-width=".9" opacity=".8"/><path d="M10 20c-2.5 4-3 9-1.6 13" fill="none" stroke="${L}" stroke-width="1.2" opacity=".85"/>`,
+    /* the figures' motifs */
+    wreath: (K, L) => {
+      const leaf = (a, i, side) => { const t = a * Math.PI / 180, r = 15.5 + (i % 2 ? 2 : -2), x = 24 + r * Math.cos(t), y = 25 + r * Math.sin(t); return `<path d="${ell(x, y, 4.4, 1.9, a + 90 + side * 30)}Z"/>`; };
+      let lv = '';
+      for (let i = 0; i < 7; i++) lv += leaf(116 + i * 21, i, -1) + leaf(64 - i * 21, i, 1);
+      return `<path d="${ell(24, 25, 15.5, 15.5, 0, 112, 252)}" fill="none" stroke-width="1.7"/><path d="${ell(24, 25, 15.5, 15.5, 0, -72, 68)}" fill="none" stroke-width="1.7"/>${lv}`
+        + `<path d="M24 39.5l-6 7.5 3.2-.6 1.2 2.6 1.6-6.2 1.6 6.2 1.2-2.6 3.2.6z"/><circle cx="24" cy="39.5" r="2.6"/><path d="M11.5 19c-1.4 3.4-1.6 7-.6 10.5" fill="none" stroke="${L}" stroke-width="1" opacity=".85"/>`;
+    },
+    tablet: (K, L) => `<g transform="rotate(-7 14 25)"><rect x="4" y="8" width="19" height="31" rx="1.6"/><rect x="7" y="11" width="13" height="25" rx=".8" fill="${K}" opacity=".35"/><path d="M9 16h9M9 20.5h7M9 25h9M9 29.5h6" fill="none" stroke="${L}" stroke-width=".9" opacity=".9"/></g>`
+      + `<g transform="rotate(7 34 25)"><rect x="25" y="8" width="19" height="31" rx="1.6"/><rect x="28" y="11" width="13" height="25" rx=".8" fill="${K}" opacity=".35"/><path d="M30 16h9M30 20.5h8M30 25h5" fill="none" stroke="${L}" stroke-width=".9" opacity=".9"/></g>`
+      + `<path d="M22.2 14c1.2.9 2.4.9 3.6 0M22.2 33c1.2.9 2.4.9 3.6 0" fill="none" stroke-width="1.5"/><path d="M31.5 47.5L45.5 30.5l1.6 1.3L33.2 48.6Z"/><path d="M45.5 30.5l1.9-2.1-.3 3.4z" fill="${K}"/>`,
+    amphora: (K, L, M) => `<rect x="15.5" y="3" width="11" height="3.2" rx="1"/><path d="M17.6 6h6.8v5.6c6.6 2.2 10.4 8 10.4 15.4c0 7-4.6 12.4-8.8 15.4l-1 4.6h-7l-1-4.6C12.8 39.4 8 34 8 27c0-7.4 3.8-13.2 9.6-15.4Z"/>`
+      + `<path d="M17.4 9.4C11.6 9.4 10.2 14 12.6 17.4M24.6 9.4c5.8 0 7.2 4.6 4.8 8" fill="none" stroke-width="2.4"/><path d="M10.6 25h20.8M11 30.6h20" fill="none" stroke-width=".9" opacity=".75"/>`
+      + `<path d="M12.6 22c-1 5 0 10 3.4 13.4" fill="none" stroke="${L}" stroke-width="1.2" opacity=".85"/>${metalLine('M40.5 25V9.6M35.8 14.2L40.5 8.8l4.7 5.4', K, M, 2.4)}`,
+    anvil: (K, L) => `<path d="M3 15.5h31c4.6 0 9.2 1.6 11.2 4.2c-3.6 1.4-7.6 2.3-11.2 2.6c-2 .2-3 1.4-3 3.2V29c0 2.4 1.6 4 4 4.5V37H13v-3.5c2.4-.5 4-2.1 4-4.5v-3.5c0-1.8-1-3-3-3.2C9.4 23.9 5.4 20.4 3 18Z"/>`
+      + `<rect x="9" y="37" width="28" height="4" rx="1"/><rect x="6" y="41" width="34" height="4.4" rx="1"/><path d="M5 17.2h28" fill="none" stroke="${L}" stroke-width="1.1" opacity=".85"/>`
+      + `<g transform="rotate(-24 30 8)"><rect x="15" y="6.6" width="22" height="2.8" rx="1.2"/><rect x="33.5" y="2" width="7.5" height="12" rx="1.2"/><path d="M35 3.6v8.8" fill="none" stroke="${L}" stroke-width=".9" opacity=".8"/></g>`,
+    tables: (K, L) => [[4.5, -4], [24.5, 4]].map(([x, r]) => `<g transform="rotate(${r} ${x + 9.5} 28)"><path d="M${x} 46V14.5a9.5 9.5 0 0 1 19 0V46Z"/>`
+      + `<path d="M${x + 4} 20h11M${x + 4} 25h11M${x + 4} 30h11M${x + 4} 35h11M${x + 4} 40h7" fill="none" stroke-width=".9" opacity=".75"/><path d="M${x + 2} 15.5v28.5" fill="none" stroke="${L}" stroke-width="1" opacity=".85"/></g>`).join(''),
+    aureus: (K, L) => `<circle cx="24" cy="24" r="20.5"/><circle cx="24" cy="24" r="16.6" fill="none" stroke-width="1.1"/>`
+      + Array.from({ length: 24 }, (_, i) => { const a = i * 15 * Math.PI / 180; return `<circle cx="${r1(24 + 18.6 * Math.cos(a))}" cy="${r1(24 + 18.6 * Math.sin(a))}" r=".75" fill="${K}"/>`; }).join('')
+      + `<path d="M24 13.6c1.7 0 2.8 1.3 2.8 2.8l-1 .9 1.4 1.8c3.6-2.6 8-3.4 12-2.2c-2.2 1.5-3.6 3.1-4.4 5.3c-2.3.2-4.1 1-5.5 2.4l1.6 6.6l-3-2.3l-1.9 4.5l-1.9-4.5l-3 2.3l1.6-6.6c-1.4-1.4-3.2-2.2-5.5-2.4c-.8-2.2-2.2-3.8-4.4-5.3c4-1.2 8.4-.4 12 2.2l1.4-1.8l-1-.9c0-1.5 1.1-2.8 2.8-2.8Z" fill="${K}"/>`
+      + `<path d="M9.6 16.5a16.8 16.8 0 0 1 8.8-8.4" fill="none" stroke="${L}" stroke-width="1.2" opacity=".85"/>`
   };
   const STARS = [[12, 30, 1], [24, 10, .8], [33, 24, .7], [46, 6, 1.1], [78, 8, .8], [88, 22, 1], [99, 12, .7], [108, 28, .9], [70, 4, .6], [52, 18, .6], [114, 8, .8], [6, 14, .7]];
   let artN = 0;
@@ -610,14 +664,14 @@
   function cardHtml(P, id, i, o) {
     const c = P.ppCard(id); if (!c) return '';
     const T = thOf(P, o.th), nm = T ? P.ppThemeCard(o.th, id) : c.t, arrow = c.up ? '▲' : '▼';
-    const v = P.ppVal(S.nation.s, c.s), on = PRP.pick.includes(i), def = o.def.includes(i), hint = (o.hint || []).includes(i), their = (o.their || []).includes(i);
+    const v = P.ppVal(myNums(P), c.s), on = PRP.pick.includes(i), def = o.def.includes(i), hint = (o.hint || []).includes(i), their = (o.their || []).includes(i);
     const pl = o.down ? '' : placeOf(P, c, v), gp = o.down || o.tu ? '' : cardPlace(P, id);
     const cd = myCd(P, PRP.st);
     const tags = `${def && !o.down ? '<span class="prp-tag">Your defence</span>' : ''}${hint ? '<span class="prp-tag prp-tag-hint">Marked by the Magister</span>' : ''}${their ? '<span class="prp-tag prp-tag-their">Ludus Magnus lays this</span>' : ''}`;
     /* themed: the theme's name for the card, big; the stat it stands for and which number wins, small */
     const small = T ? `<span class="prp-n prt-st">${esc(c.t)} <span class="prt-ar" aria-hidden="true">${arrow}</span></span>` : `<span class="prp-n">${esc(c.n)}</span>`;
-    const face = `<span class="prp-face${T ? ' prt-face' : ''}"${thStyle(T)}><span class="prp-orn"></span>${T ? `<span class="prt-cb" aria-hidden="true">${thIcon(o.th)}</span>` : ''}${artSvg(c, c.up ? 'Higher wins' : 'Lower wins', tags)}<span class="prp-t">${esc(nm)}</span>${small}<span class="prp-v num">${num(v)}</span>${gp ? `<span class="prp-pl prb-gpl">${esc(gp)}</span>` : ''}${pl ? `<span class="prp-pl">${esc(pl)}</span>` : ''}<span class="prp-sheen"></span></span>`;
-    const label = o.down ? 'A card, face down' : `${nm}${T ? ' (' + c.t + ')' : ''}: ${c.up ? 'the higher number wins' : 'the lower number wins'}. ${S.nation.name}: ${num(v)}${gp ? ', ' + gp : ''}${pl ? ', ' + pl : ''}${def ? '. In your defence' : ''}${hint ? '. Marked by the Magister' : ''}${their ? '. Ludus Magnus lays this' : ''}`;
+    const face = `<span class="prp-face${T ? ' prt-face' : ''}"${thStyle(T)}><span class="prp-orn"></span>${T ? `<span class="prt-cb" aria-hidden="true">${thIcon(o.th)}</span>` : ''}${artSvg(c, c.up ? 'Higher wins' : 'Lower wins', tags)}<span class="prp-t">${esc(nm)}</span>${small}<span class="prp-v num">${numU(P, c.s, v)}</span>${gp ? `<span class="prp-pl prb-gpl">${esc(gp)}</span>` : ''}${pl ? `<span class="prp-pl">${esc(pl)}</span>` : ''}<span class="prp-sheen"></span></span>`;
+    const label = o.down ? 'A card, face down' : `${nm}${T ? ' (' + c.t + ')' : ''}: ${c.up ? 'the higher number wins' : 'the lower number wins'}. ${S.nation.name}: ${numU(P, c.s, v)}${gp ? ', ' + gp : ''}${pl ? ', ' + pl : ''}${def ? '. In your defence' : ''}${hint ? '. Marked by the Magister' : ''}${their ? '. Ludus Magnus lays this' : ''}`;
     return `<button type="button" class="prp-card prp-k-${c.kind}${faceCls(P, cd)}${on ? ' on' : ''}${def && !o.down ? ' def' : ''}${hint ? ' hint' : ''}${their ? ' their' : ''}" data-prp="pick" data-i="${i}" aria-pressed="${on}" aria-label="${esc(label)}" style="--prp-d:${i}"${o.dis ? ' disabled' : ''}><span class="prp-in">${face}<span class="prp-back">${backOf(P, cd, S.nation.name)}</span></span></button>`;
   }
   /* the theme's five cards: dealt again each time another theme is chosen */
@@ -641,7 +695,7 @@
     const t = i => esc(P.ppThemeCard(th, hand[i]));
     const d = defOf(P, st, th), ok = n === P.PP.PICKS && !PRP.busy;
     const autoBtn = d.auto ? '' : `<button type="button" class="btn ghost small" data-prp="def-auto"${PRP.busy ? ' disabled' : ''}>Back to your strongest</button>`;
-    const defNote = `<p class="hint prp-defnote">Your defence ${inT}: <b>${t(d.p[0])}</b> and <b>${t(d.p[1])}</b>${d.auto ? ', your two strongest cards in it, chosen for you. Pick two and press Defend with these to choose your own.' : '. They play for you while you are away.'}</p>`;
+    const defNote = `<p class="hint prp-defnote">Your defence ${inT}: <b>${t(d.p[0])}</b> and <b>${t(d.p[1])}</b>${d.auto ? ', your two strongest cards in it, chosen for you. Pick two and press Defend with these to choose your own.' : '. They play for you while you are away.'}</p>${d.old ? '<p class="hint prp-defnote prp-defold">The cards of this theme have changed: your defence plays its two strongest until you choose it again.</p>' : ''}`;
     if (PRP.defTh) {
       const say = n === P.PP.PICKS ? `Defend ${inT} with <b>${t(PRP.pick[0])}</b> and <b>${t(PRP.pick[1])}</b>?` : n === 1 ? `<b>${t(PRP.pick[0])}</b> and one more card.` : `Pick the two cards that defend for you ${inT}.`;
       return `<div class="prp-acts"><p class="prp-say" aria-live="polite">${say}</p>
@@ -738,7 +792,7 @@
   function defsHtml(P, st) {
     const rows = P.PP_THEMES.map(T => {
       const d = defOf(P, st, T.k), nm = d.p.map(i => esc(P.ppThemeCard(T.k, T.c[i]))).join(' and ');
-      return `<li${thStyle(T)}><span class="prt-dot">${thIcon(T.k)}</span><span class="prt-dn"><b>${esc(T.n)}</b><span>${nm}</span></span><span class="prt-dk">${d.auto ? 'Your two strongest' : 'Chosen'}</span><button type="button" class="btn ghost small" data-prp="def-th" data-k="${T.k}">Choose</button></li>`;
+      return `<li${thStyle(T)}><span class="prt-dot">${thIcon(T.k)}</span><span class="prt-dn"><b>${esc(T.n)}</b><span>${nm}</span></span><span class="prt-dk">${d.old ? 'Cards changed: choose again' : d.auto ? 'Your two strongest' : 'Chosen'}</span><button type="button" class="btn ghost small" data-prp="def-th" data-k="${T.k}">Choose</button></li>`;
     }).join('');
     return `<details class="prt-defs"${PRP.defs ? ' open' : ''}><summary data-prp="defs">Your defence in every theme</summary>
       <p class="hint">A nation that meets you chooses the theme. In each one your two strongest cards defend for you, unless you choose two.</p><ul class="prt-dl">${rows}</ul></details>`;
@@ -771,7 +825,7 @@
     const rows = shown.map((x, i) => {
       const c = P.ppCard(x.c) || { t: x.c, n: '', up: true, kind: 'stance' }, isNew = !!PRP.tick && i === shown.length - 1;
       const vm = mine === 'a' ? x.va : x.vb, vt = mine === 'a' ? x.vb : x.va;
-      const val = (v, won, cd) => `<span class="prp-val${won ? ' won' : ''}"><span class="prp-num num" data-to="${num(v)}">${isNew ? '0.0' : num(v)}</span>${won ? sealOf(P, cd) : ''}</span>`;
+      const u = unitOf(P, c.s), val = (v, won, cd) => `<span class="prp-val${won ? ' won' : ''}"><span class="prp-num num" data-to="${num(v)}">${isNew ? '0.0' : num(v)}</span>${u ? `<span class="prp-u">${esc(u)}</span>` : ''}${won ? sealOf(P, cd) : ''}</span>`;
       return `<li class="prp-pc prp-k-${c.kind}${isNew ? ' new' : ''}"><span class="prp-by">${byLabel(x.by)}</span>
         <span class="prp-ct">${artMedal(P.ppCard(x.c))}<span class="prp-t">${esc(cnm(x.c, c))}</span><span class="prp-n">${MT ? esc(c.t) : esc(c.n)} · ${c.up ? '▲ higher wins' : '▼ lower wins'}</span></span>
         <span class="prp-vals">${val(vm, x.w === mine, Me.cd)}${val(vt, x.w === them, Th.cd)}</span>
@@ -878,7 +932,7 @@
     const i = P.ppWhy(cards, win);
     if (i < 0) return `<p class="prb-why">Level after all ${cards.length} cards: nobody took the match.</p>`;
     const tn = id => thOf(P, m.th) ? P.ppThemeCard(m.th, id) : (P.ppCard(id) || { t: id }).t;
-    const x = cards[i], c = { t: tn(x.c) }, [a, b, gap] = vals(x), won = win === mine;
+    const x = cards[i], u = unitOf(P, (P.ppCard(x.c) || {}).s), c = { t: tn(x.c) }, [a, b, gap] = vals(x).map((v, j) => j < 2 ? v + u : v), won = win === mine;
     const how = x.by === 'sd' ? 'Sudden death decided it' : x.by === 'lot' ? 'The Lot decided it' : x.by === 'ab' ? 'The Face-off decided it'
       : x.by === win ? (won ? 'Your own pick won it' : 'Their own pick won it') : (won ? 'You won it on their pick' : 'They won it on your pick');
     let out = `<p class="prb-why"><b>${how}:</b> ${esc(c.t)}, ${a} against ${b}, ${gap} apart.</p>`;
@@ -1032,8 +1086,8 @@
           const c = P.ppCard(id); if (!c) return '';
           const pl = bg === myG ? cardPlace(P, id) : '', nm = P.ppThemeCard(th, id);
           const rows = d.cards[String(i)] || [];
-          return `<section class="prb-card prp-k-${c.kind}" aria-label="${esc(nm)}"><h3><span class="prb-dot prp-k-${c.kind}" aria-hidden="true"></span>${esc(nm)} <small>${esc(c.t)} ${c.up ? '▲ higher wins' : '▼ lower wins'}</small></h3>${pl ? `<p class="prb-mine">You: <b>${esc(pl)}</b>, with ${num(P.ppVal(S.nation.s, c.s))}</p>` : ''}
-            ${boardRows(P, rows, { empty: 'Nobody yet.', key: r => +r.h || 0, val: r => `<span class="prb-s"><b class="num">${num(+r.h || 0)}</b></span>` })}</section>`;
+          return `<section class="prb-card prp-k-${c.kind}" aria-label="${esc(nm)}"><h3><span class="prb-dot prp-k-${c.kind}" aria-hidden="true"></span>${esc(nm)} <small>${esc(c.t)} ${c.up ? '▲ higher wins' : '▼ lower wins'}</small></h3>${pl ? `<p class="prb-mine">You: <b>${esc(pl)}</b>, with ${numU(P, c.s, P.ppVal(myNums(P), c.s))}</p>` : ''}
+            ${boardRows(P, rows, { empty: 'Nobody yet.', key: r => +r.h || 0, val: r => `<span class="prb-s"><b class="num">${numU(P, c.s, +r.h || 0)}</b></span>` })}</section>`;
         }).join('')}</div>`);
     } else if (v === 'themes') {
       const d = bdGet('ppBoard/themes'), bt = thOf(P, PRP.bt) ? PRP.bt : thOf(P, st.day) ? st.day : P.PP_STD[0], T = thOf(P, bt);

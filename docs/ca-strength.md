@@ -112,8 +112,9 @@ designs are read at most.
 ## Where it is used
 
 In the resolver's battles at arrival (#828, [docs/ca-marches.md](ca-marches.md) › The battle at arrival): both sides'
-strengths, and both sides' losses sealed with `lossesSeal`, the defender's while offline. The defence (1d-05, #829) will
-pick a hex's best division by them. The referee's own battles (`referee({op: 'battle'})`) keep today's army formula in
+strengths, and both sides' losses sealed with `lossesSeal`, the defender's while offline. The defence (#829) picks a hex's
+best division by them, weighed against the attack, and the Home Guard is measured the same way (fresh tier I units at a
+new base's morale). The referee's own battles (`referee({op: 'battle'})`) keep today's army formula in
 every region. Nothing here is a callable op or a field of a nation's record, so the gate's registries are
 unchanged.
 

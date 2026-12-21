@@ -146,7 +146,7 @@ test('laurels at 10, 25 and 50 wins; the twelve won and mastered as bits; best a
   assert.equal(bw.best.k, 'dark'); assert.equal(bw.worst.k, 'forum');
   assert.deepEqual(ppBestWorstTheme({ legion: [1, 1, 0] }, 3), { best: null, worst: null });
   assert.deepEqual(ppStats({}).civil, P.ppVal({}, 'civil'));
-  assert.equal(Object.keys(ppStats({})).length, 20);
+  assert.equal(Object.keys(ppStats({})).length, 26, 'the twenty stats and the six figures');
 });
 
 test('the save holds the themes won and mastered to the ladder record, and reads it only when a bit is new', () => {

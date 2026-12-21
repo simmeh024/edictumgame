@@ -1017,6 +1017,42 @@
       "label": "Hexes an hour tanks march at tier I, V and X (the tiers between on a straight line)",
       "issue": 825
     },
+    "march.range.infantry": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 1,
+      "max": 1000,
+      "len": [3, 3],
+      "rising": true,
+      "unit": "hexes",
+      "def": [12,  24,  48],
+      "label": "Hexes from its base infantry reach and defend at tier I, V and X; a division goes by its shortest-ranged unit",
+      "issue": 829
+    },
+    "march.range.artillery": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 1,
+      "max": 1000,
+      "len": [3, 3],
+      "rising": true,
+      "unit": "hexes",
+      "def": [12,  30,  60],
+      "label": "Hexes from its base artillery reaches and defends at tier I, V and X (the tiers between on a straight line)",
+      "issue": 829
+    },
+    "march.range.tanks": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 1,
+      "max": 1000,
+      "len": [3, 3],
+      "rising": true,
+      "unit": "hexes",
+      "def": [18,  36,  72],
+      "label": "Hexes from its base tanks reach and defend at tier I, V and X (the tiers between on a straight line)",
+      "issue": 829
+    },
     "march.road": {
       "part": "ca1",
       "type": "num",

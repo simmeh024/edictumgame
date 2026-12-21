@@ -1,7 +1,9 @@
 /* Par Pari (docs/par-pari.md): the rules, with no Firebase and no import, so the game runs the very same module
    (game/lazy/ppcore.js, written from this file by `node tools/pp-lazy.mjs`; test/par-pari.test.mjs fails while that
    copy is not current). Only plain `export const` and `export function` here.
-   The deck is the nation's twenty stats, each with two faces: Most (the higher number wins) and Least (the lower).
+   The deck is the nation's twenty stats and six figures the game works out from them (PP_FIGS: Government Approval,
+   Public Debt, Inflation, Unemployment, Rule of Law, Currency Prestige), each with two faces: Most (the higher number
+   wins) and Least (the lower).
    Every week has one hand of five, the same everywhere (ppHand). Each nation lays two cards, the Lot draws one of the
    rest, and each card in play is a point to the nation with the better number (ppResolve). Seals move with the result
    (ppSettle) and say the group, Paper to Porphyry (ppGroup). The preseason runs from PP.START to Season I (PP.S1);
@@ -56,12 +58,59 @@ export const PP_VICTOR = PP_TOP + 1;
 export const PP_GROUP_SEALS = PP.DIV * PP.DIVS;
 /* the stats, in the game's STAT_KEYS order, and which way each is good (STATS g: 1 good, -1 bad, 0 a stance) */
 export const PP_STATS = Object.freeze(['civil', 'econ', 'pol', 'wealth', 'equal', 'health', 'edu', 'safety', 'crime', 'env', 'relig', 'cons', 'happy', 'mil', 'corrupt', 'tax', 'culture', 'tour', 'sci', 'weird']);
-export const PP_G = Object.freeze({ civil: 1, econ: 0, pol: 1, wealth: 1, equal: 1, health: 1, edu: 1, safety: 1, crime: -1, env: 1, relig: 0, cons: 0, happy: 1, mil: 0, corrupt: -1, tax: 0, culture: 1, tour: 1, sci: 1, weird: 0 });
+export const PP_G = Object.freeze({ civil: 1, econ: 0, pol: 1, wealth: 1, equal: 1, health: 1, edu: 1, safety: 1, crime: -1, env: 1, relig: 0, cons: 0, happy: 1, mil: 0, corrupt: -1, tax: 0, culture: 1, tour: 1, sci: 1, weird: 0,
+  appr: 1, debt: -1, infl: -1, unemp: -1, law: 1, prest: 1 });
 /* the Most face is the game's own ranking title (STATS r); the Least face its opposite */
-export const PP_MOST = Object.freeze({ civil: 'Most Liberal', econ: 'Most Free-Market', pol: 'Most Democratic', wealth: 'Richest Citizens', equal: 'Most Equal Incomes', health: 'Healthiest Citizens', edu: 'Smartest Citizens', safety: 'Safest Streets', crime: 'Highest Crime Rates', env: 'Greenest Nations', relig: 'Most Devout', cons: 'Most Conservative', happy: 'Most Cheerful Citizens', mil: 'Most Militaristic', corrupt: 'Most Corrupt Governments', tax: 'Highest Taxes', culture: 'Most Cultured', tour: 'Top Tourist Destinations', sci: 'Most Advanced', weird: 'Weirdest' });
-export const PP_LEAST = Object.freeze({ civil: 'Fewest Civil Rights', econ: 'Most State-Run', pol: 'Least Democratic', wealth: 'Poorest Citizens', equal: 'Most Unequal Incomes', health: 'Sickest Citizens', edu: 'Least Schooled', safety: 'Most Dangerous Streets', crime: 'Lowest Crime Rates', env: 'Most Polluting', relig: 'Most Secular', cons: 'Most Progressive', happy: 'Gloomiest Citizens', mil: 'Most Pacifist', corrupt: 'Cleanest Governments', tax: 'Lowest Taxes', culture: 'Least Cultured', tour: 'Fewest Tourists', sci: 'Least Advanced', weird: 'Most Ordinary' });
+export const PP_MOST = Object.freeze({ civil: 'Most Liberal', econ: 'Most Free-Market', pol: 'Most Democratic', wealth: 'Richest Citizens', equal: 'Most Equal Incomes', health: 'Healthiest Citizens', edu: 'Smartest Citizens', safety: 'Safest Streets', crime: 'Highest Crime Rates', env: 'Greenest Nations', relig: 'Most Devout', cons: 'Most Conservative', happy: 'Most Cheerful Citizens', mil: 'Most Militaristic', corrupt: 'Most Corrupt Governments', tax: 'Highest Taxes', culture: 'Most Cultured', tour: 'Top Tourist Destinations', sci: 'Most Advanced', weird: 'Weirdest',
+  appr: 'Most Popular Governments', debt: 'Deepest in Debt', infl: 'Highest Inflation', unemp: 'Most Jobless', law: 'Strongest Rule of Law', prest: 'Strongest Currencies' });
+export const PP_LEAST = Object.freeze({ civil: 'Fewest Civil Rights', econ: 'Most State-Run', pol: 'Least Democratic', wealth: 'Poorest Citizens', equal: 'Most Unequal Incomes', health: 'Sickest Citizens', edu: 'Least Schooled', safety: 'Most Dangerous Streets', crime: 'Lowest Crime Rates', env: 'Most Polluting', relig: 'Most Secular', cons: 'Most Progressive', happy: 'Gloomiest Citizens', mil: 'Most Pacifist', corrupt: 'Cleanest Governments', tax: 'Lowest Taxes', culture: 'Least Cultured', tour: 'Fewest Tourists', sci: 'Least Advanced', weird: 'Most Ordinary',
+  appr: 'Least Popular Governments', debt: 'Least Indebted', infl: 'Most Stable Prices', unemp: 'Fullest Employment', law: 'Most Lawless', prest: 'Weakest Currencies' });
 /* the stat's own name, for the card's small print */
-export const PP_STAT_NAME = Object.freeze({ civil: 'Civil Rights', econ: 'Economic Freedom', pol: 'Political Freedom', wealth: 'Prosperity', equal: 'Income Equality', health: 'Public Health', edu: 'Education', safety: 'Safety', crime: 'Crime', env: 'Eco-Friendliness', relig: 'Religiousness', cons: 'Social Conservatism', happy: 'Happiness', mil: 'Militarism', corrupt: 'Corruption', tax: 'Income Tax', culture: 'Culture', tour: 'Tourism', sci: 'Science & Technology', weird: 'Weirdness' });
+export const PP_STAT_NAME = Object.freeze({ civil: 'Civil Rights', econ: 'Economic Freedom', pol: 'Political Freedom', wealth: 'Prosperity', equal: 'Income Equality', health: 'Public Health', edu: 'Education', safety: 'Safety', crime: 'Crime', env: 'Eco-Friendliness', relig: 'Religiousness', cons: 'Social Conservatism', happy: 'Happiness', mil: 'Militarism', corrupt: 'Corruption', tax: 'Income Tax', culture: 'Culture', tour: 'Tourism', sci: 'Science & Technology', weird: 'Weirdness',
+  appr: 'Government Approval', debt: 'Public Debt', infl: 'Inflation', unemp: 'Unemployment', law: 'Rule of Law', prest: 'Currency Prestige' });
+
+/* ── the figures (docs/par-pari.md › The figures): six numbers the game works out from a nation's stats, its laws and
+   its budget, the very ones its Statistics page shows (the game's own formulas, as jobs/fx/engine.mjs keeps them;
+   test/par-pari-figures.test.mjs checks they agree), and Currency Prestige, which the Bureau of Exchange rates each
+   day (fx/{region}). They are cards beside the twenty stats. Each runs from 0 to ppMax: Inflation and Unemployment are
+   percentages, Public Debt a percentage of the economy, the other three out of 100 (Approval in percent). ── */
+export const PP_FIGS = Object.freeze(['appr', 'debt', 'infl', 'unemp', 'law', 'prest']);
+/* the whole deck: the twenty stats, then the figures */
+export const PP_DECK = Object.freeze([...PP_STATS, ...PP_FIGS]);
+export const PP_MAX = Object.freeze({ debt: 240, infl: 25, unemp: 30 });
+export const ppMax = st => PP_MAX[st] || 100;
+/* what follows a figure's number on the page (none on the stats): Public Debt too is a percentage, of the economy */
+export const PP_UNIT = Object.freeze({ appr: '%', debt: '%', infl: '%', unemp: '%' });
+/* the budget's lines (the game's BUDGET) and a computer nation's budget (jobs/fx/engine.mjs npcBudget) */
+const PP_BUDGET = ['admin', 'defence', 'edu', 'env', 'health', 'commerce', 'aid', 'law', 'transport', 'equality', 'spirit', 'welfare'];
+const npcBudgetOf = s => ({ admin: 4 + s.corrupt / 12, defence: 2 + s.mil / 6, edu: 2 + s.edu / 8, env: 1 + s.env / 10, health: 2 + s.health / 8, commerce: 2 + s.econ / 12,
+  aid: 1 + (100 - s.mil) / 30, law: 2 + s.safety / 12, transport: 2 + s.env / 20 + s.equal / 20, equality: 1 + s.equal / 10, spirit: 0.5 + s.relig / 10, welfare: 1 + s.equal / 10 + s.tax / 20 });
+const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+/* a stat as the formulas read it: the saved number, 0 to 100, or 50 */
+const st0 = (s, k) => s && Number.isFinite(+s[k]) ? cl(+s[k], 0, 100) : 50;
+/* the six figures of a nation's stats s; p its laws (n.policies), budget its budget (n.budget; null: a computer nation's),
+   txd the debt its tax raises still leave (the game's txDebt), prest its Currency Prestige (null: not rated yet, 50) */
+export function ppFigs(s0, { p = {}, budget = null, txd = 0, prest = null } = {}) {
+  const s = Object.fromEntries(PP_STATS.map(k => [k, st0(s0, k)])), P = p && typeof p === 'object' ? p : {};
+  const b = budget && typeof budget === 'object' ? budget : npcBudgetOf(s), tot = PP_BUDGET.reduce((a, k) => a + (+b[k] || 0), 0) || 1;
+  const welfare = (+b.welfare || 0) / tot * 100;
+  return {
+    appr: cl(s.happy * 0.45 + (100 - s.corrupt) * 0.25 + s.pol * 0.1 + s.civil * 0.05 + (s.wealth - 50) * 0.15 + 10, 3, 97),
+    debt: cl(25 + s.tax * 0.35 - s.wealth * 0.25 + s.corrupt * 0.4 - (P.oilFund ? 15 : 0) + welfare * 0.8 + (Number.isFinite(+txd) ? +txd : 0), 2, 240),
+    infl: cl(1.2 + Math.abs(s.econ - 55) * 0.05 + s.corrupt * 0.03 - (P.priceCaps ? 0.6 : 0) + (P.cashless ? -0.3 : 0), 0.2, 25),
+    unemp: cl(2 + (100 - s.econ) * 0.06 + (100 - s.wealth) * 0.05 + (P.minimumWage ? 0.8 : 0) - (s.tax > 70 ? 1 : 0), 1, 30),
+    law: cl((100 - s.corrupt) * 0.6 + s.safety * 0.25 + s.pol * 0.15, 0, 100),
+    prest: prest !== null && prest !== undefined && prest !== '' && Number.isFinite(+prest) ? cl(+prest, 0, 100) : 50
+  };
+}
+/* a nation's numbers on the whole deck: its saved stats and its figures. n: the nation's save (n.s, n.policies,
+   n.budget, n.txb) or a computer nation {s, npc: 1}; prest: its Currency Prestige, or null */
+export function ppNums(n, prest = null, now = Date.now()) {
+  const s = (n && n.s) || {}, tb = n && n.txb;
+  const txd = Array.isArray(tb) && +tb[0] > 0 ? +tb[0] * Math.pow(0.985, Math.max(0, now - (+tb[1] || 0)) / PP.DAY) : 0;
+  const f = ppFigs(s, { p: n && n.policies, budget: n && !n.npc ? (n.budget || {}) : null, txd, prest });
+  return { ...Object.fromEntries(PP_STATS.map(k => [k, st0(s, k)])), ...f };
+}
 
 /* time: the week (0 from PP.START, negative before it), its first moment, the season and the UTC day. The season is 0
    in the preseason (before PP.S1), then 1, 2 …, each from the day of the month PP.S1 is on (the 28th, in every month)
@@ -125,11 +174,13 @@ export function ppHand(w) {
   return ['wealth+', 'corrupt+', 'relig+', 'edu+', 'happy-'];
 }
 
-/* a nation's number on a stat: its saved value, 0 to 100, one decimal (50 when it has none, as the server's
-   savedStats reads a save) */
+/* a nation's number on a card's stat: its value, 0 to 100 (to ppMax on a figure), one decimal; 50 when a stat has none,
+   as the server's savedStats reads a save; a figure it has not been given is worked out from its stats alone (ppFigs,
+   no laws, a computer nation's budget, prestige 50) */
 export function ppVal(s, stat) {
-  const v = s && Number.isFinite(+s[stat]) ? +s[stat] : 50;
-  return Math.round(Math.max(0, Math.min(100, v)) * 10) / 10;
+  let v = s && Number.isFinite(+s[stat]) ? +s[stat] : NaN;
+  if (!Number.isFinite(v)) v = PP_FIGS.includes(stat) ? ppFigs(s)[stat] : 50;
+  return Math.round(Math.max(0, Math.min(ppMax(stat), v)) * 10) / 10;
 }
 /* who takes a card: 'a', 'b' or '' when the numbers are equal */
 export function ppTake(id, va, vb) {
@@ -137,8 +188,9 @@ export function ppTake(id, va, vb) {
   if (!c || va === vb) return '';
   return (va > vb) === c.up ? 'a' : 'b';
 }
-/* how strong a nation is on a card, for its automatic defence hand: its number, or 100 less it on a Least card */
-export const ppStrength = (id, s) => { const c = ppCard(id); return c ? (c.up ? ppVal(s, c.s) : 100 - ppVal(s, c.s)) : 0; };
+/* how strong a nation is on a card, for its automatic defence hand: its number, or 100 less it on a Least card (a
+   figure's number as a share of its range, ppMax) */
+export const ppStrength = (id, s) => { const c = ppCard(id); if (!c) return 0; const v = ppVal(s, c.s) * 100 / ppMax(c.s); return c.up ? v : 100 - v; };
 /* the defence hand of a nation that set none: its two strongest cards (the first of equals) */
 export function ppAuto(hand, s) {
   return hand.map((id, i) => [i, ppStrength(id, s)]).sort((x, y) => y[1] - x[1] || x[0] - y[0]).slice(0, PP.PICKS).map(x => x[0]).sort((x, y) => x - y);
@@ -173,7 +225,7 @@ export function ppResolve({ hand, pa, pb, sa, sb, rnd }) {
   if (A === B) {
     const left = ppShuffle(rest.filter(i => i !== lot), rnd).map(i => hand[i]);
     const used = new Set(hand.map(id => ppCard(id).s));
-    const deck = ppShuffle(PP_STATS.filter(s => !used.has(s)), rnd).map(s => s + (rnd() < PP.MOST ? '+' : '-'));
+    const deck = ppShuffle(PP_DECK.filter(s => !used.has(s)), rnd).map(s => s + (rnd() < PP.MOST ? '+' : '-'));
     for (const id of [...left, ...deck]) {
       if (A !== B || c.length >= PP.MAX_CARDS) break;
       play(id, 'sd');
@@ -394,7 +446,7 @@ export function ppCupTable(r) {
 }
 
 /* ───────── Themes (docs/par-pari.md › Themes) ─────────
-   Every match is played in a theme: five cards of the twenty stats that belong together, each with a name of the
+   Every match is played in a theme: five cards of the deck that belong together, each with a name of the
    theme's own (the stat and its face stay in the small print). Twelve themes are played all year; three more come as
    events: Saturnalia (17 to 23 December, the world upside down: the Emperor's Court with every card on its other face),
    and a Golden Age (five good cards) or a Dark Age (five bad ones), which the Lot draws now and then. Each of the twelve
@@ -403,12 +455,17 @@ export function ppCupTable(r) {
    theme of the player's region, and one the Lot draws, never the theme the nation attacked in last. The attacker
    chooses one and lays two of its cards; the defender plays the two it chose for that theme, or its two strongest
    (ppAuto). tone: the theme's two colours [deep, light]; line: its opening line. */
-const theme = (k, n, line, ev, tone, cards) => Object.freeze({ k, n, line, ev, tone: Object.freeze(tone), c: Object.freeze(cards.map(x => x[0])), cn: Object.freeze(cards.map(x => x[1])) });
+const theme = (k, n, line, ev, tone, cards, v = 1) => Object.freeze({ k, n, line, ev, tone: Object.freeze(tone), c: Object.freeze(cards.map(x => x[0])), cn: Object.freeze(cards.map(x => x[1])), v });
+/* v: the theme's cards' version. The owner, 21 December 2026: the figures' cards (› The figures) each took the place of a
+   card in one theme (v 2): the Treasury's Deepest Pockets, the Market's Richest Merchants, the Forum's Honest Senators,
+   Law and Order's Honest Magistrates, Bread and Games' Rowdiest Streets and the Plague Year's Gloomiest Streets. A
+   defence chosen for an older version of a theme is set aside (its two strongest play) until it is chosen again
+   (functions/parpari.js favOf). */
 export const PP_THEMES = Object.freeze([
   theme('treasury', 'The Treasury', 'Count your coin.', '', ['#7a5a12', '#f3dc8c'],
-    [['wealth+', 'Fullest Coffers'], ['econ+', 'Freest Markets'], ['tax-', 'Lightest Taxes'], ['equal-', 'Widest Gap'], ['corrupt+', 'Deepest Pockets']]),
+    [['wealth+', 'Fullest Coffers'], ['econ+', 'Freest Markets'], ['tax-', 'Lightest Taxes'], ['equal-', 'Widest Gap'], ['prest+', 'Soundest Coin']], 2),
   theme('forum', 'The Forum', 'Speak, and be counted.', '', ['#3b4a6b', '#d3dcee'],
-    [['civil+', 'Freest Speech'], ['cons-', 'Boldest Reformers'], ['corrupt-', 'Honest Senators'], ['relig-', 'Secular Senate'], ['pol-', 'Fewest Votes']]),
+    [['civil+', 'Freest Speech'], ['cons-', 'Boldest Reformers'], ['appr+', 'Most Popular Consuls'], ['relig-', 'Secular Senate'], ['pol-', 'Fewest Votes']], 2),
   theme('legion', 'The Legion', 'Shields up.', '', ['#7a1f1f', '#f2c9b8'],
     [['mil+', 'Largest Legions'], ['sci+', 'Best Siege Engines'], ['tax+', 'Fullest War Chest'], ['health+', 'Fittest Recruits'], ['safety-', 'Bandits on the Roads']]),
   theme('academy', 'The Academy', 'Mind your sums.', '', ['#24476b', '#cfe0f0'],
@@ -418,17 +475,17 @@ export const PP_THEMES = Object.freeze([
   theme('temple', 'The Temple', 'Light the incense.', '', ['#5b3f86', '#e2d6f5'],
     [['relig+', 'Most Devout'], ['cons+', 'Oldest Ways'], ['happy+', 'Merriest Feasts'], ['culture+', 'Finest Temples'], ['civil-', 'Fewest Freedoms']]),
   theme('games', 'Bread and Games', 'The crowd is watching.', '', ['#8a4b14', '#f6d9b0'],
-    [['happy+', 'Loudest Crowds'], ['tour+', 'Biggest Games'], ['tax-', 'Cheapest Bread'], ['crime+', 'Rowdiest Streets'], ['pol-', 'Caesar’s Word Is Law']]),
+    [['happy+', 'Loudest Crowds'], ['tour+', 'Biggest Games'], ['tax-', 'Cheapest Bread'], ['debt+', 'Games on Credit'], ['pol-', 'Caesar’s Word Is Law']], 2),
   theme('green', 'The Green Earth', 'Mind the olive groves.', '', ['#2f6b2f', '#d4ecc9'],
     [['env+', 'Greenest Land'], ['health+', 'Healthiest People'], ['sci+', 'Cleverest Inventions'], ['econ-', 'Common Lands'], ['wealth-', 'Simplest Living']]),
   theme('law', 'Law and Order', 'All rise.', '', ['#3a3a3a', '#e2e2e2'],
-    [['crime-', 'Fewest Thieves'], ['safety+', 'Safest Streets'], ['corrupt-', 'Honest Magistrates'], ['mil+', 'Strongest Watch'], ['civil-', 'Iron Rule']]),
+    [['crime-', 'Fewest Thieves'], ['safety+', 'Safest Streets'], ['law+', 'Fairest Courts'], ['mil+', 'Strongest Watch'], ['civil-', 'Iron Rule']], 2),
   theme('plague', 'The Plague Year', 'Wash your hands.', '', ['#4d5a2a', '#e3e8c6'],
-    [['sci+', 'Best Physicians'], ['edu+', 'Wisest Scholars'], ['relig+', 'Most Prayers'], ['health-', 'Sickest Citizens'], ['happy-', 'Gloomiest Streets']]),
+    [['sci+', 'Best Physicians'], ['edu+', 'Wisest Scholars'], ['relig+', 'Most Prayers'], ['health-', 'Sickest Citizens'], ['unemp+', 'Shuttered Workshops']], 2),
   theme('court', 'The Emperor’s Court', 'Bow low.', '', ['#5b1f52', '#f0c6e6'],
     [['wealth+', 'Richest Court'], ['mil+', 'Grandest Army'], ['cons+', 'Oldest Traditions'], ['pol-', 'No Elections'], ['corrupt+', 'Most Bribes']]),
   theme('market', 'The Market', 'Everything has a price.', '', ['#8a3b12', '#f8d6bd'],
-    [['tour+', 'Busiest Ports'], ['econ+', 'Freest Trade'], ['wealth+', 'Richest Merchants'], ['weird+', 'Strangest Wares'], ['crime+', 'Smugglers’ Coves']]),
+    [['tour+', 'Busiest Ports'], ['econ+', 'Freest Trade'], ['infl+', 'Dearest Prices'], ['weird+', 'Strangest Wares'], ['crime+', 'Smugglers’ Coves']], 2),
   theme('saturnalia', 'Saturnalia', 'Io Saturnalia! The world is upside down.', 'sat', ['#1f4d3a', '#f2e2b5'],
     [['pol+', 'Everyone Votes'], ['corrupt-', 'Honest Courtiers'], ['mil-', 'Swords Laid Down'], ['cons-', 'Newest Customs'], ['wealth-', 'Masters Serve at Table']]),
   theme('golden', 'A Golden Age', 'Everything shines.', 'age', ['#a77d05', '#fff4cc'],
@@ -528,8 +585,9 @@ export function ppThemeTk(tq, wk) {
   for (const k of Object.keys(tq || {})) if (PP_THEME[k] && Array.isArray(tq[k]) && tq[k][0] === wk && tq[k][1] > 0) out[k] = wk * 1000 + tq[k][1];
   return out;
 }
-/* a nation's numbers on the twenty stats, as its ladder record keeps them for the places and the boards (v) */
-export const ppStats = s => Object.fromEntries(PP_STATS.map(st => [st, ppVal(s, st)]));
+/* a nation's numbers on the whole deck (the twenty stats and the figures), as its ladder record keeps them for the
+   places and the boards (v) */
+export const ppStats = s => Object.fromEntries(PP_DECK.map(st => [st, ppVal(s, st)]));
 
 /* May the matching, or a challenge, put them (a ladder record of another nation, with u its id, g its group, al its
    alliance, at its last Par Pari) against me? Never myself, another group, my own alliance, one I met today, one
@@ -796,28 +854,30 @@ export function ppSealSvg(s, size) {
         card left for the Lot is level, so sudden death decides from the rest of the deck.
      2  On your own: Ludus Magnus plays as any nation would: its numbers near the player's, its two strongest cards. */
 export const PP_TUTOR = Object.freeze({ N: 3, NAME: 'Ludus Magnus', CD: Object.freeze({ b: 'laurel', t: 'onyx', e: 'wreath', f: 'filigree', s: 'gold', x: 'gloss' }), TH: Object.freeze(['treasury', 'legion', 'games']) });
-const ppClamp = v => Math.round(Math.max(0, Math.min(100, v)) * 10) / 10;
+/* a number of stat st kept to its range, one decimal; d: a difference of points on a stat, as much of a figure's range */
+const ppClamp = (v, st) => Math.round(Math.max(0, Math.min(ppMax(st), v)) * 10) / 10;
+const ppStep = (d, st) => d * ppMax(st) / 100;
 /* lesson k with its theme's cards (hand), the player's stats sa and a seed: {sb: the tutor's stats, pb: its two cards,
    hint: the cards marked for the player (lesson 0), show: whether its cards are shown before the match (lesson 1)} */
 export function ppTutor(k, hand, sa, seed) {
   const rnd = ppRng((Math.floor(+seed || 0) >>> 0) || 1), sb = {};
-  for (const st of PP_STATS) sb[st] = ppVal(sa, st);
+  for (const st of PP_DECK) sb[st] = ppVal(sa, st);
   /* the cards by the player's strength, strongest first (the first of equals first, as ppAuto) */
   const r = hand.map((id, i) => [i, ppStrength(id, sa)]).sort((x, y) => y[1] - x[1] || x[0] - y[0]).map(x => x[0]);
   /* the tutor d ahead of the player on card i (behind when d < 0); at 0 or 100 it can only be level */
-  const ahead = (i, d) => { const c = ppCard(hand[i]); sb[c.s] = ppClamp(ppVal(sa, c.s) + (c.up ? d : -d)); };
+  const ahead = (i, d) => { const c = ppCard(hand[i]); sb[c.s] = ppClamp(ppVal(sa, c.s) + ppStep(c.up ? d : -d, c.s), c.s); };
   const kk = Math.max(0, Math.min(PP_TUTOR.N - 1, Math.floor(+k || 0)));
   if (kk === 0) {
     ahead(r[0], -12); ahead(r[1], -12); ahead(r[2], -12); ahead(r[3], 12); ahead(r[4], 12);
     /* the rest of the deck, should a Face-off leave it level: the player a little ahead */
-    for (const st of PP_STATS) if (!hand.some(id => ppCard(id).s === st)) sb[st] = ppClamp(ppVal(sa, st) - 3);
+    for (const st of PP_DECK) if (!hand.some(id => ppCard(id).s === st)) sb[st] = ppClamp(ppVal(sa, st) - ppStep(3, st), st);
     return { sb, pb: [r[3], r[4]].sort((x, y) => x - y), hint: [r[0], r[1]].sort((x, y) => x - y), show: false };
   }
   if (kk === 1) {
     ahead(r[0], -10); ahead(r[1], -10); ahead(r[3], 10); ahead(r[4], 10);
-    for (const st of PP_STATS) if (!hand.some(id => ppCard(id).s === st)) { const d = (rnd() < .5 ? -1 : 1) * (4 + Math.floor(rnd() * 8)); sb[st] = ppClamp(ppVal(sa, st) + d); }
+    for (const st of PP_DECK) if (!hand.some(id => ppCard(id).s === st)) { const d = (rnd() < .5 ? -1 : 1) * (4 + Math.floor(rnd() * 8)); sb[st] = ppClamp(ppVal(sa, st) + ppStep(d, st), st); }
     return { sb, pb: [r[3], r[4]].sort((x, y) => x - y), hint: [], show: true };
   }
-  for (const st of PP_STATS) sb[st] = ppClamp(ppVal(sa, st) + Math.round((rnd() * 24 - 12) * 10) / 10);
+  for (const st of PP_DECK) sb[st] = ppClamp(ppVal(sa, st) + ppStep(Math.round((rnd() * 24 - 12) * 10) / 10, st), st);
   return { sb, pb: ppAuto(hand, sb), hint: [], show: false };
 }
