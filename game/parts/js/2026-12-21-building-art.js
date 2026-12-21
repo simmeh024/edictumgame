@@ -6,7 +6,8 @@
    /bld/<name>-dark.webp and /bld/<name>-light.webp (640 px WebP at quality 60, about 12 KB each:
    faint as they are, more would not show). A retooled building shows its line's picture, <k>-t2-<line>
    or <k>-t3-<line>, where there is one (a tier III line without one falls back on the tier II line it grew from, b.l2),
-   and otherwise its own. BLD_ART lists the pictures there are; test/building-art.test.mjs holds it to src/bld.
+   and otherwise its own; a building that rises through tiers of its own, the Warehouse (Tier I to V), shows
+   <k>-tier<N> for its tier, or the nearest lower one there is a picture of. BLD_ART lists the pictures there are; test/building-art.test.mjs holds it to src/bld.
    The pictures load only as a card nears the screen (the browser's own lazy loading, which a page patched in place
    keeps: a script setting src later would be undone by renderPatch), and only the theme's own (the other is
    display:none, so it never comes into view); none with Save-Data on, and the styles hide them at high and maximum contrast. */
@@ -19,19 +20,24 @@ const BLD_ART=new Set(('airport aqueduct arcology armoury barracks brewery canne
   'milhosp mine oilwell orbital orepit parade power rail sawmill sawmill-t2-charcoal sawmill-t2-lumber '+
   'sawmill-t2-paper secpol shorebat signals staffhq tsbeacon tsbeacon-t2-fishery tsbeacon-t2-harbour tsgrain '+
   'tsgrain-t2-harvest tsgrain-t2-market tslodge tslodge-t2-managed tslodge-t2-sanctuary tsmason tsmason-t2-masons '+
-  'tsmason-t2-workshops tsoasis tsoasis-t2-garden tsoasis-t2-solar university vfarm wall windfarm').split(' '));
-/* the picture for building k at tier tq ({t, ln}; l2: the tier II line of a tier III building), or '' */
-function bldArtKey(k,tq,l2){
+  'tsmason-t2-workshops tsoasis tsoasis-t2-garden tsoasis-t2-solar university vfarm wall warehouse warehouse-tier2 '+
+  'warehouse-tier3 warehouse-tier4 warehouse-tier5 windfarm').split(' '));
+/* the picture for building k at tier tq ({t, ln}; l2: the tier II line of a tier III building; lv: the tier, 1 to 5,
+   of a building with tiers of its own, bldArtLv), or '' */
+function bldArtKey(k,tq,l2,lv){
+  for(let i=Math.floor(+lv)||0;i>=2;i--)if(BLD_ART.has(k+'-tier'+i))return k+'-tier'+i;
   if(tq&&tq.t>=2){
     if(tq.ln&&BLD_ART.has(k+'-t'+tq.t+'-'+tq.ln))return k+'-t'+tq.t+'-'+tq.ln;
     if(tq.t>=3&&l2&&BLD_ART.has(k+'-t2-'+l2))return k+'-t2-'+l2;
   }
   return BLD_ART.has(k)?k:'';
 }
+/* the tier of a building with tiers of its own, 1 to 5, from its city record (a Warehouse's level 0 to 4 is Tier I to V), else 0 */
+function bldArtLv(k,rec,now){try{return k==='warehouse'&&rec&&typeof whLevel==='function'?whLevel(rec,now)+1:0;}catch(e){return 0;}}
 function bldArtOff(){try{const c=navigator.connection;return !!(c&&c.saveData);}catch(e){return false;}}
 /* the picture's markup, put last inside the card or tile (which then takes the class has-art) */
-function bldArt(k,tq,l2){
-  const a=bldArtKey(k,tq,l2);if(!a||bldArtOff())return '';
+function bldArt(k,tq,l2,lv){
+  const a=bldArtKey(k,tq,l2,lv);if(!a||bldArtOff())return '';
   const img=t=>`<img class="bart-${t[0]}" src="/bld/${a}-${t}.webp" alt="" loading="lazy" decoding="async" width="640" height="427">`;
   return `<span class="bart" aria-hidden="true">${img('dark')}${img('light')}</span>`;
 }
