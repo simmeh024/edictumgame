@@ -5,6 +5,8 @@
 // the score, the Seals, a laurel for a promotion, the cards in play and a link to the Par Pari page; players react to it
 // and answer it, and the answer quotes Par Pari. A line written in one region reaches a nation of another, and never the
 // world chat. The admin portal's Region chats lists it after the Spanish chat and marks a result.
+// Settings › Notifications › Par Pari mutes Par Pari's notices or turns them off (dmx.ppn): the counts, the bell's
+// report and the shout-out in the region chat, and the Par Pari page's gear opens the card.
 //   npm run test:par-pari-chat
 import { player, open, ready, found, register, until, check, finish, setClaims, text, restListAdmin, clearEmulators, sleep, nav, chatTab, OUT, FS_HOST, PROJECT } from './lib.mjs';
 await clearEmulators();
@@ -91,6 +93,42 @@ check('turned off, it is kept with the nation (dmx.pp 0), and the tab goes', awa
 check('and the chat no longer listens to it', await until(async () => !(await chat(F)).ppOn));
 await F.check('#set-chat-pp [data-rgc="set-pp"]');
 check('turned on, the choice is gone and the tab is back', await until(async () => await F.evaluate(() => G.S.nation.dmx?.pp === undefined) && (await tabsNow(F)).includes('pp')));
+
+/* ── 5b. Par Pari's notices: muted, then off, then on again (Settings › Notifications › Par Pari, dmx.ppn;
+   docs/par-pari.md › Notices). Valoria writes to Svoboda in the Par Pari chat, Par Pari shouts in Svoboda's region,
+   and Svoboda's defence hand has a report in the bell ── */
+const NOTE = ('ppnote' + MID).slice(0, 20), SHOUT = ('ppshout' + MID).slice(0, 20), t5 = Date.now();
+check('a line to Svoboda in the Par Pari chat', await put('rchat/pp/chat/' + NOTE, { a: uidB, nm: 'Valoria', x: 'Good luck this week, Svoboda!', t: t5, rg: regB, exp: new Date(t5 + 86400000) }) === 200);
+check('a Par Pari shout-out in the Frostmarch’s chat', await put('rchat/frostmarch/chat/' + SHOUT, { a: 'parpari', nm: 'Par Pari', x: 'Svoboda moved up to Vellum in Par Pari.', t: t5, exp: new Date(t5 + 86400000), st: 'admin', tm: true, sys: 'pps', k: 'up' }) === 200);
+const ppAway = p => p.evaluate(() => { const P = window.EDICTUM_PROBE.parpari().PP_AWAY; P.ay = { n: 2, w: 1, l: 1, d: 0, s: 3, f: 0, t: Date.now() }; P.at = Date.now(); });
+const ppBell = p => p.evaluate(() => G.RGNX().notifItems(Date.now()).ev.filter(x => x.k === 'parpari').map(x => !!x.read));
+const counts = p => p.evaluate(() => { const c = G.CHAT(); return { pp: c.pp, ppNamed: c.ppNamed, region: c.region, count: c.count, shout: c.mix(c.RGC.list).some(m => m.sys === 'pps') }; });
+await F.click('#sg-tab-notif');
+check('Settings › Notifications has a Par Pari card, on, kept on all the player’s devices', await until(async () => !!(await F.$('#set-notif-pp')) && await F.getAttribute('#ntf-pp-on', 'aria-pressed') === 'true'
+  && /All your devices/.test(await text(F, '#set-notif-pp .sg-ch'))), await text(F, '#set-notif-pp'));
+check('on, the line counts on the Par Pari tab and on the Chat button, and the shout-out on the Region tab', await until(async () => { const c = await counts(F); return c.pp >= 1 && c.ppNamed >= 1 && c.shout; }, 15000), JSON.stringify(await counts(F)));
+const on5 = await counts(F);
+await ppAway(F);
+check('and the defence hand’s report is new in the bell', JSON.stringify(await ppBell(F)) === '[false]', JSON.stringify(await ppBell(F)));
+await F.click('#ntf-pp-mute');
+check('muted, it is kept with the nation (dmx.ppn 1), and the card says what that does', await until(async () => await F.evaluate(() => G.S.nation.dmx?.ppn === 1) && await F.getAttribute('#ntf-pp-mute', 'aria-pressed') === 'true'
+  && /nothing counts them/.test(await text(F, '#ntf-pp-h'))));
+const mute5 = await counts(F);
+check('muted, the Par Pari tab and the Chat button count none of its lines, nor the Region tab the shout-out', mute5.pp === 0 && mute5.ppNamed === 0 && mute5.region === on5.region - 1 && mute5.count === on5.count - on5.ppNamed - 1, JSON.stringify([on5, mute5]));
+check('but the shout-out is still in the region chat, and the report in the bell, as read', mute5.shout && JSON.stringify(await ppBell(F)) === '[true]', JSON.stringify(await ppBell(F)));
+await F.click('#ntf-pp-off');
+check('off, it is kept as dmx.ppn 0', await until(async () => await F.evaluate(() => G.S.nation.dmx?.ppn === 0) && /tells you nothing/.test(await text(F, '#ntf-pp-h'))));
+const off5 = await counts(F);
+check('off, nothing counts, the region chat leaves the shout-out out, and the bell has no report', off5.pp === 0 && off5.ppNamed === 0 && !off5.shout && off5.region === mute5.region && JSON.stringify(await ppBell(F)) === '[]', JSON.stringify(off5));
+await F.reload(); await ready(F);
+check('the choice outlives a reload', await until(() => F.evaluate(() => G.S.nation.dmx?.ppn === 0 && window.EDICTUM_PROBE.ppNtf.ppNtf() === 'off')));
+await nav(F, 'parpari');
+check('the Par Pari page has a gear to the card', await until(async () => !!(await F.$('.prp-head .sg-gear[data-to="#set-notif-pp"]')), 15000));
+await F.click('.prp-head .sg-gear');
+check('which opens it, showing Off', await until(async () => await F.isVisible('#set-notif-pp') && await F.getAttribute('#ntf-pp-off', 'aria-pressed') === 'true', 15000));
+await F.click('#ntf-pp-on');
+check('on again, the choice is gone and the counts are back', await until(async () => { const c = await counts(F); return await F.evaluate(() => G.S.nation.dmx?.ppn === undefined) && c.pp >= 1 && c.ppNamed >= 1 && c.shout; }, 15000), JSON.stringify(await counts(F)));
+await F.screenshot({ path: OUT + '/par-pari-notices.png' });
 
 /* ── 6. staff read it in the admin portal ── */
 await A.click('.side-who .adm-pill'); await A.click('.adm-nav [data-v="admin-chat"]');
