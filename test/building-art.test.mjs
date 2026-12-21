@@ -48,9 +48,14 @@ test('every picture is of a building, a tier line or a Warehouse tier the game h
       const most={warehouse:wh[1].split(',').length,residence:res[1].split(',').length}[b];
       assert(most,`${k}: only the Warehouse and the Delegate's Residence have tiers of their own`);assert(+tier<=most,`${k}: ${b} has a tier ${tier}`);continue;}
     if(!t)continue;
-    const at=[`${b}:{${t}:{n:'`,`BTIER.${b},{${t}:{n:'`,`BTIER.${b}={${t}:{n:'`].map(s=>source.indexOf(s)).filter(i=>i>=0);
+    // the building's tier table, then the tier in it: a tier may start on a line of its own and share the table with
+    // the other (the Map Room's: maproom:{\n  2:{n:'...},\n  3:{n:'...)
+    const at=[...source.matchAll(new RegExp(`(?:${b}:|BTIER\\.${b},|BTIER\\.${b}=)\\{\\s*[23]:\\{n:'`,'g'))].map(m=>{
+      const r=new RegExp(`[\\s{,]${t}:\\{n:'`).exec(source.slice(m.index,m.index+8000));return r?m.index+r.index:-1;}).filter(i=>i>=0);
     assert(at.length,`${k}: the game has a tier ${t} for ${b}`);
-    assert(at.some(i=>source.slice(i,i+8000).includes(`${ln}:{n:'`)),`${k}: ${b}'s tier ${t} has a line ${ln}`);
+    // the line in that tier only, up to where the next tier starts
+    const tierText=i=>{const s=source.slice(i,i+8000),nx=/[\s{,][23]:\{n:'/.exec(s.slice(5));return nx?s.slice(0,5+nx.index):s;};
+    assert(at.some(i=>tierText(i).includes(`${ln}:{n:'`)),`${k}: ${b}'s tier ${t} has a line ${ln}`);
   }
 });
 
