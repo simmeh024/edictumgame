@@ -69,8 +69,9 @@ test('the save keeps a crate and its pieces to what the ladder record has earned
   assert.equal(ppCrateNew({ ppc: 1, cz: { u: ['t-spectator'] } }, { ppc: 1, cz: { u: ['t-spectator'] } }), false);
   assert.equal(ppCrateNew({ ppc: 1 }, null), true, 'a new nation that claims one');
   const civic = read('functions/civic.js');
-  assert.match(civic, /import \{ ppCrateNew, ppCrateKeep, ppRecord \} from '\.\/parpari-core\.js';/);
-  assert.match(civic, /if \(ppCrateNew\(n, before\)\) \{ const L = await read\('ppLadder\/' \+ who\.uid\); ppCrateKeep\(n, L && L\.exists \? ppRecord\(L\.data\(\)\)\.c1 : 0\); \}/, 'read in the save’s own transaction, only then');
+  assert.match(civic, /import \{ ppCrateNew, ppCrateKeep, ppRecord, ppThemeNew, ppThemeKeep \} from '\.\/parpari-core\.js';/);
+  /* the ladder record is read in the save's own transaction, only when a crate or a theme (test/par-pari-themes.test.mjs) is new */
+  assert.match(civic, /const ppC = ppCrateNew\(n, before\), ppT = ppThemeNew\(n, before\);\s+if \(ppC \|\| ppT\) \{ const L = await read\('ppLadder\/' \+ who\.uid\), PR = ppRecord\(L && L\.exists \? L\.data\(\) : \{\}\); if \(ppC\) ppCrateKeep\(n, PR\.c1\);/, 'read in the save’s own transaction, only then');
 });
 
 test('the Victor: Porphyry in Season I; its four pieces in the Card Studio, and the laurel beside its name', () => {

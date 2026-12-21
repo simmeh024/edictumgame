@@ -46,10 +46,12 @@ check('the drawer wears porphyry (light or dark)', dock.ch === 'pp' && ['#6a2c8e
 check('the box asks for a line to the Par Pari chat', await B.getAttribute('#rgc-x', 'placeholder') === 'Write to the Par Pari chat…');
 
 /* ── 2. a ranked match's result, drawn as a card ── */
+/* played in the Legion: its five cards (functions/parpari-core.js, PP_THEMES) */
+const LEGION = ['mil+', 'sci+', 'tax+', 'health+', 'safety-'];
 const MID = 'A1b2C3d4E5f6G7h8I9J0', RID = ('pp' + MID).slice(0, 20), now = Date.now();
-const st = await put('rchat/pp/chat/' + RID, { a: 'parpari', nm: 'Par Pari', x: `Valoria (${regB}) beat Svoboda (Frostmarch) 3–2 in Par Pari.`, t: now, exp: new Date(now + 86400000), st: 'admin', tm: true, sys: 'pp',
+const st = await put('rchat/pp/chat/' + RID, { a: 'parpari', nm: 'Par Pari', x: `Valoria (${regB}) beat Svoboda (Frostmarch) 3–2 in Par Pari, in the Legion.`, t: now, th: 'legion', exp: new Date(now + 86400000), st: 'admin', tm: true, sys: 'pp',
   m: MID, w: 0, A: { u: uidB, nm: 'Valoria', rg: regB, g: 1, gn: 'Parchment I', d: 24, up: 1 }, B: { u: uidF, nm: 'Svoboda', rg: 'frostmarch', g: 0, gn: 'Paper III', d: -18 },
-  c: [{ c: 'wealth+', w: 'a' }, { c: 'civil-', w: 'b' }, { c: 'pol+', w: 'a' }, { c: 'health+', w: '' }, { c: 'edu+', w: 'a' }], sc: [3, 2], win: 'a' });
+  c: LEGION.map((c, i) => ({ c, w: ['a', 'b', 'a', '', 'a'][i] })), sc: [3, 2], win: 'a' });
 check('the result line is in the Par Pari chat', st === 200, String(st));
 const card = `#rgc-list .ppc-res[data-id="${RID}"]`;
 check('it shows as a card: both nations, their groups and Seals, the score, and the winner', await until(async () => { const t = await text(B, card);
@@ -58,6 +60,7 @@ check('the score reads 3–2 and Valoria is marked the winner', (await text(B, c
 check('a laurel for the promotion', /moves up to Parchment I/.test(await text(B, card + ' .ppc-up')) && !!(await B.$(card + ' .ppc-laurel')));
 check('once the rules are in, the five cards in play, coloured by who took them', await until(async () => (await B.$$(card + ' .ppc-chip')).length === 5 && (await B.$$(card + ' .ppc-chip.ppc-w-a')).length === 3
   && (await B.$$(card + ' .ppc-chip.ppc-w-b')).length === 1, 15000), String((await B.$$(card + ' .ppc-chip')).length));
+check('the theme in its header, and its cards by their themed names', (await text(B, card + ' .ppc-th')) === 'The Legion' && /Largest Legions/.test(await text(B, card + ' .ppc-chips')) && /Bandits on the Roads/.test(await text(B, card + ' .ppc-chips')), await text(B, card + ' .rgc-sh') + ' | ' + await text(B, card + ' .ppc-chips'));
 check('it is the reader’s own result', !!(await B.$(card + '.me')));
 await B.screenshot({ path: OUT + '/par-pari-chat-card.png' });
 

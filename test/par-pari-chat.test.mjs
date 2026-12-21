@@ -200,6 +200,27 @@ test('the card: both nations with flags, regions and groups, the score, the Seal
   assert.match(h, /<b class="ppc-nm" data-no-tr="">Ostrava<\/b>/); assert.match(h, /A computer nation/);
 });
 
+test('a result in a theme: its name in the theme’s colours in the header, its cards by their themed names, the stat in the title', () => {
+  const P = part(), hand = CORE.ppThemeCards('legion'), T = CORE.PP_THEME.legion;
+  const m = P.rgcLineOf(doc(result({ th: 'legion', x: 'Valoria (Meridian Reach) beat Svoboda (Frostmarch) 3–2 in Par Pari, in the Legion.', c: hand.map((c, i) => ({ c, w: i % 2 ? 'b' : 'a' })) })), 'pp');
+  assert.equal(m.pp.th, 'legion');
+  let h = P.rgcLine(m, false, null, 'x', false);
+  assert.ok(!/ppc-th/.test(h), 'no theme before the rules are here'); assert.match(h, /in Par Pari, in the Legion\.<\/p>/, 'the words say it');
+  P.ctx.LZ.mods.ppcore = CORE;
+  h = P.rgcLine(m, false, null, 'x', false);
+  assert.ok(h.includes(`Ranked match</span> · <span class="ppc-th" style="--prt-a:${T.tone[0]};--prt-b:${T.tone[1]}">The Legion</span>`));
+  const esc = x => x.replace(/&/g, '&amp;');
+  for (const id of hand) {
+    const c = CORE.ppCard(id), t = CORE.ppThemeCard('legion', id);
+    assert.notEqual(t, c.t, id); assert.ok(h.includes(`<span class="ppc-ct">${esc(t)}</span>`), t); assert.ok(h.includes(`title="${esc(c.t + ' · ' + c.n)}"`), id + ': the stat in the title');
+  }
+  /* no theme, or a theme that is not one: the standard names, no header */
+  for (const th of [undefined, 'Nope!', 'atlantis']) {
+    const x = P.rgcLine(P.rgcLineOf(doc(result({ th })), 'pp'), false, null, 'x', false);
+    assert.ok(!/ppc-th/.test(x), String(th)); assert.ok(x.includes(`<span class="ppc-ct">${esc(CORE.ppCard('wealth+').t)}</span>`), String(th));
+  }
+});
+
 test('each side’s card back, as its Card Studio design draws it, once the rules are here', () => {
   const P = part();
   const m = P.rgcLineOf(doc(result({ A: { ...result().A, cd: { b: 'sunburst', t: 'gold', x: 'foil', zz: 'x', e: 7 } }, B: { ...result().B, cd: 'imperial' } })), 'pp');
