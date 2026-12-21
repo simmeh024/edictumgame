@@ -121,7 +121,7 @@ Object.assign(BUILDINGS,{
   culture:{n:'Palace of Culture',c:'lead',lead:'peop',one:1,d:'Games scores +6.',q:'Ballet, chess and gymnastics: all compulsory, all excellent.',cost:{timber:25,iron:15,goods:30},h:6,fx:{games:6},icon:'column'},
   secpol:{n:'Secret Police Headquarters',c:'lead',lead:'iron',one:1,d:'Covert operations against you are 12 points less likely to succeed.',q:'A grey building with no sign, no windows and a remarkably full diary.',cost:{iron:30,goods:20},h:6,spy:[-12,0],icon:'obelisk'},
   parade:{n:'Parade Square',c:'lead',lead:'iron',one:1,d:'Your attacks are 10% stronger.',q:'The tanks roll past every Sunday, slowly, so the cameras can keep up.',cost:{iron:25,timber:15},h:4,att:0.1,icon:'flag'},
-  exchange:{n:'Stock Exchange',c:'lead',lead:'free',one:1,d:'Your economy +6%, on top of the usual limit on buildings.',q:'Up on rumours, down on facts, and closed for lunch.',cost:{timber:20,iron:15,goods:45},h:8,xp:0.06,icon:'skyscraper'},
+  exchange:{n:'Stock Exchange',c:'wealth',lead:'free',one:1,d:'Your economy +6%, on top of the usual limit on buildings.',q:'Up on rumours, down on facts, and closed for lunch.',cost:{timber:20,iron:15,goods:45},h:8,xp:0.06,icon:'skyscraper'},
   freeport:{n:'Free Port',c:'lead',lead:'free',d:'Goods +3 and oil +2 a day from tax-free shipping.',q:'No duties, no questions, and a warehouse of watches nobody admits to ordering.',cost:{timber:25,iron:10},h:4,res:{goods:[0,3],oil:[0,2]},need:'coast',icon:'crane'}
 });
 BLD_CATS.splice(3,0,['lead','Leadership']);

@@ -39,11 +39,14 @@ test('the game lists exactly the pictures there are', ()=>{
 
 test('every picture is of a building, a tier line or a Warehouse tier the game has', ()=>{
   const wh=/const WH_BONUS=\[([\d,]+)\]/.exec(source);assert(wh,'the game has the Warehouse\'s tiers (WH_BONUS)');
+  const res=/DL_RES_LV=\[([\d,]+)\]/.exec(source);assert(res,'the game has the Residence\'s levels (DL_RES_LV)');
   for(const k of keys()){
     const m=/^([a-z0-9]+)(?:-t([23])-([a-z0-9]+)|-tier([2-9]))?$/.exec(k);assert(m,k);
     const [,b,t,ln,tier]=m;
     assert(new RegExp(`[\\s{,.]${b}(:|=)\\{n:'`).test(source),`${k}: the game has a building ${b}`);
-    if(tier){assert.equal(b,'warehouse',`${k}: only the Warehouse has tiers of its own`);assert(+tier<=wh[1].split(',').length,`${k}: the Warehouse has a Tier ${tier}`);continue;}
+    if(tier){
+      const most={warehouse:wh[1].split(',').length,residence:res[1].split(',').length}[b];
+      assert(most,`${k}: only the Warehouse and the Delegate's Residence have tiers of their own`);assert(+tier<=most,`${k}: ${b} has a tier ${tier}`);continue;}
     if(!t)continue;
     const at=[`${b}:{${t}:{n:'`,`BTIER.${b},{${t}:{n:'`,`BTIER.${b}={${t}:{n:'`].map(s=>source.indexOf(s)).filter(i=>i>=0);
     assert(at.length,`${k}: the game has a tier ${t} for ${b}`);
@@ -64,6 +67,10 @@ test('a building shows its own picture, a retooled one its line\'s where there i
   assert.equal(bldArtKey('warehouse',{t:1,ln:''},'',3),'warehouse-tier3','a Warehouse at Tier III');
   assert.equal(bldArtKey('warehouse',undefined,undefined,5),'warehouse-tier5');
   assert.equal(bldArtKey('farm',undefined,undefined,3),'farm','tiers of its own only where there are pictures of them');
+  assert.equal(bldArtKey('residence',undefined,undefined,1),'residence','a Residence at level I');
+  assert.equal(bldArtKey('residence',undefined,undefined,2),'residence-tier2','at level II');
+  assert.equal(bldArtKey('residence',undefined,undefined,3),'residence-tier3','at level III');
+  assert.equal(bldArtKey('residence',undefined,undefined,0),'residence','built as the sitting Delegate, before a term is counted');
 });
 
 test('a Warehouse\'s tier comes from its level, 0 to 4', ()=>{
@@ -71,6 +78,15 @@ test('a Warehouse\'s tier comes from its level, 0 to 4', ()=>{
   c.whLevel=(b)=>b.wl;
   assert.equal(c.bldArtLv('warehouse',{wl:0},0),1);assert.equal(c.bldArtLv('warehouse',{wl:4},0),5);
   assert.equal(c.bldArtLv('farm',{wl:2},0),0,'other buildings have none');assert.equal(c.bldArtLv('warehouse',null,0),0);
+});
+
+test('a Delegate\'s Residence\'s level comes from its nation\'s terms in the chair', ()=>{
+  const c=load();assert.equal(c.bldArtLv('residence',{},0),0,'no nation yet: none');
+  c.S={nation:{terms:3}};assert.equal(c.bldArtLv('residence',{},0),0,'no dlResLevel yet: none');
+  c.dlResLevel=n=>n.terms>=6?3:n.terms>=3?2:n.terms>=1?1:0;
+  assert.equal(c.bldArtLv('residence',{},0),2);c.S.nation.terms=6;assert.equal(c.bldArtLv('residence',null,0),3);
+  c.S.nation.terms=0;assert.equal(c.bldArtLv('residence',{},0),0);
+  assert.match(source,/function dlResLevel\(n\)\{const k=dlTerms\(n\)\.length;return k>=DL_RES_LV\[2\]\?3:k>=DL_RES_LV\[1\]\?2:k>=DL_RES_LV\[0\]\?1:0;\}/,'the game\'s levels are 1 to 3, 0 before a term');
 });
 
 test('the picture loads lazily, for one theme, and never with Save-Data', ()=>{

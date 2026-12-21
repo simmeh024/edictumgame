@@ -47,9 +47,10 @@ test('the Treasury and the Central Bank are Wealth buildings, and keep the mood 
   }
 });
 
-test('the Royal Mint is a Wealth building and still the crown\'s alone', ()=>{
+test('the Royal Mint and the Stock Exchange are Wealth buildings and still their leadership\'s alone', ()=>{
   assert.match(source,/mint:\{n:'Royal Mint',c:'wealth',lead:'crown',one:1,/);
-  assert.doesNotMatch(source,/mint:\{n:'Royal Mint'[^\n]*\bmood:/,'a Leadership building had no mood by default, nor has it now');
+  assert.match(source,/exchange:\{n:'Stock Exchange',c:'wealth',lead:'free',one:1,/);
+  for(const k of ['mint','exchange'])assert.doesNotMatch(source,new RegExp(k+":\\{n:'[^']*'[^\\n]*\\bmood:"),'a Leadership building had no mood by default, nor has it now');
 });
 
 test('Wealth lists a leadership building as Leadership does', ()=>{
