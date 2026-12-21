@@ -9,7 +9,7 @@
 .prd-tx .prd-h{margin:0 0 4px;font-family:var(--f-display);font-size:18px;font-weight:800}
 .prd-tx .hint{margin:0}
 /* the fan */
-.prd-fw{display:flex;flex-direction:column;align-items:center;width:100%;min-width:0}
+.prd-fanw{display:flex;flex-direction:column;align-items:center;width:100%;min-width:0}
 .prd-fan{position:relative;width:100%;max-width:380px;height:206px;perspective:1100px}
 .prd-f{position:absolute;left:50%;bottom:10px;width:94px;aspect-ratio:5/7;margin-left:-47px;transform-origin:50% 150%;
   transform:translateX(calc(var(--prd-i)*46px)) rotate(calc(var(--prd-i)*8deg));transition:transform .55s cubic-bezier(.2,.7,.2,1),filter .3s}

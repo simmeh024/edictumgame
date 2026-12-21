@@ -671,7 +671,7 @@
     }).join('');
     const me = PRP.st && PRP.st.me ? P.ppGroup(+PRP.st.me.s || 0) : null, of = me ? ` of ${esc(me.n)}` : '';
     const cap = !d ? '' : d.cards.length > 1 ? `${n} drawn${of} · the Lot turned another over · swap used` : `${n} drawn${of} · the Lot turned one over`;
-    return `<div class="prd-fw"><div class="prd-fan${d && fresh && PRP.drHow === 'find' ? ' prd-deal' : ''}" aria-label="${esc(d ? `The ${n} nations drawn` : `${n} nations are drawn when you press Find a match`)}">${fan}</div>${cap ? `<p class="prd-cap">${cap}</p>` : ''}</div>`;
+    return `<div class="prd-fanw"><div class="prd-fan${d && fresh && PRP.drHow === 'find' ? ' prd-deal' : ''}" aria-label="${esc(d ? `The ${n} nations drawn` : `${n} nations are drawn when you press Find a match`)}">${fan}</div>${cap ? `<p class="prd-cap">${cap}</p>` : ''}</div>`;
   }
   function drCard(P, st, c, fresh) {
     const me = st.me || {}, npc = !!c.npc, s = +c.s || 0, rec = `${+c.w || 0} won · ${+c.l || 0} lost${+c.d ? ` · ${+c.d} drawn` : ''}`;
