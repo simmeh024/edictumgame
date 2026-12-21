@@ -101,6 +101,9 @@ The summary changes only when a base or a title does: a few writes per nation pe
   transaction that seals it in the ledger.
 - a base's buildings (`functions/ca-base-bld.js`, #799, `docs/ca-base-buildings.md`): the build under way (`bu`) and
   what stands (`bb`), in the base's own document in `bas`. The summary does not show them.
+- a march (`functions/ca-march.js`, #825, `docs/ca-marches.md`): its route, ground and the time of each hex, in `mar`,
+  when it sets out; the resolver marks it arrived, and works its times out again when the ground changes on the way. The
+  summary does not show it.
 
 ## Tests
 
