@@ -10,8 +10,9 @@
 //     readiness point and takes a place in the conquest cap, a move neither; a recall before half the way gives the
 //     point back and frees the place; the march comes home and frees its division; all in the Reach's own database, and
 //     a real region's nation refused (ca_off);
-//   - a battle at arrival (#828) in the Reach: two runs of the resolver at once fight it exactly once, the offline
-//     defender's losses sealed in its ledger (naming the battle) and division, the battle kept, none in (default).
+//   - a battle at arrival (#828, #829) in the Reach: two runs of the resolver at once fight it exactly once, the offline
+//     defender's division in range of its base defends, its losses sealed in its ledger (naming the battle) and
+//     division, its battle of this tick noted (df), the battle kept, none in (default).
 // Run with the Auth, Firestore and Functions emulators (npm run test:admin).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -190,7 +191,7 @@ test('the march rules through the civic callable: an attack and a move set out, 
 });
 
 test('a battle at arrival in the Reach: two runs at once fight it exactly once, the offline defender’s losses sealed', async () => {
-  const a = 'cmrX', b = 'cmrY', now = Date.now(), end = now - 1000, to = landRoute('forbidden', 2).h[2], h = [to + 1, to];
+  const a = 'cmrX', b = 'cmrY', now = Date.now(), end = now - 1000, R2 = landRoute('forbidden', 2), to = R2.h[2], h = [to + 1, to];
   const conf = { v: 9, vals: { ...Object.fromEntries(Object.entries(SCHEMA.entries).map(([k, e]) => [k, e.def])), ...STAND_IN } };
   const slot = (m, c) => ({ m, x: 0, pk: c, u: { 1: c }, wc: 0 });
   await reach.doc('nations/' + a).set({ reg: 'forbidden', name: 'Battle A', j: JSON.stringify({ name: 'Battle A', wars: { [b]: { t: now - 86400000, g: 'c' } } }) });
@@ -199,6 +200,8 @@ test('a battle at arrival in the Reach: two runs at once fight it exactly once, 
   await L.ledgerAppend(reach, { uid: b, reg: 'forbidden', parts: OFF, o: 'test', entries: [{ k: 'build', m: 'boltRifle', mk: 1, c: 300 }] });
   await F.forcesRef(reach, a).set({ div: { d1: { b: 'b1', n: 1, at: 0, rd: { gr: 1, p: 3, t: 0 }, mr: 'mX', s: [slot('landship', 60)] } }, rs: {}, rv: 4, reg: 'forbidden', v: 1, t: 1 });
   await F.forcesRef(reach, b).set({ div: { d1: { b: 'b1', n: 1, at: 0, rd: { gr: 1, p: 3, t: 0 }, s: [slot('boltRifle', 200)] } }, rs: {}, rv: 7, reg: 'forbidden', v: 1, t: 1 });
+  /* B's division at a base two hexes from the target: in range (#829) */
+  await F.forceRef(reach, b, 'bas', 'b1').set({ reg: 'forbidden', c: R2.h[0], k: 'fort', w: 'Secret', lv: 1, at: 0 });
   await F.forceRef(reach, a, 'mar', 'mX').set({ reg: 'forbidden', div: 'd1', b: 'b1', h, g: 'oe', at: [end - 600000, end], end, st: 'go', k: 'at', to, fo: b, pt: 1, cs: true, due: 'dueBattleX', sea: false, cv: 9, v: 1, t: now });
   await reach.doc('caDue/dueBattleX').set({ reg: 'forbidden', k: 'arrive', at: end, dep: end - 600000, t: now, u: a, x: 'mX', d: { h } });
   let bt = '';
@@ -208,13 +211,13 @@ test('a battle at arrival in the Reach: two runs at once fight it exactly once, 
     assert.equal(mine.length, 1, JSON.stringify(mine)); assert.equal(mine[0].ok, true); assert.equal(mine[0].r.win, true);
     bt = mine[0].r.bt;
     const B = (await reach.doc('caBattles/' + bt).get()).data();
-    assert.deepEqual({ a: B.a, d: B.d, dd: B.dd, win: B.win, cv: B.cv, lost: B.lost.d }, { a, d: b, dd: 'd1', win: true, cv: 9, lost: [{ div: 'd1', m: 'boltRifle', mk: 1, c: 20 }] });
+    assert.deepEqual({ a: B.a, d: B.d, dd: B.dd, hg: B.hg, win: B.win, cv: B.cv, lost: B.lost.d }, { a, d: b, dd: 'd1', hg: false, win: true, cv: 9, lost: [{ div: 'd1', m: 'boltRifle', mk: 1, c: 20 }] });
     assert.equal((await reach.collection('caBattles').where('a', '==', a).get()).size, 1, 'one battle');
     /* the defender never signed in: its losses are in its ledger, once, and its division */
     const lose = (await L.ledgerEntries(reach, b)).entries.filter(e => e.k === 'lose');
     assert.deepEqual(lose.map(e => [e.m, e.c, e.r]), [['boltRifle', 20, bt]]);
     const army = (await F.forcesRef(reach, b).get()).data();
-    assert.deepEqual([army.div.d1.s[0].u, army.rv], [{ 1: 180 }, 8]);
+    assert.deepEqual([army.div.d1.s[0].u, army.rv, army.div.d1.df], [{ 1: 180 }, 8, end]);
     assert.equal((await F.forceRef(reach, a, 'mar', 'mX').get()).get('w'), true);
     assert.equal((await db.doc('caBattles/' + bt).get()).exists, false, 'nothing in the real world');
   } finally {
