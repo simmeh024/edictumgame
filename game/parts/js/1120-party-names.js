@@ -644,7 +644,7 @@ function cxTile(ct,k,b,ok,now,st,T){
       if(ok&&!u&&q){const why=whUpgradeProblem(S.nation,ct,st,now),sx=typeof whSurText==='function'?whSurText(q):'',say=`Tier ${lv+2}: ${costText(q.cost)}, ${q.hours} h${sx?'. '+sx:''}${why?'. '+why:''}`;act=`<button type="button" class="cx-ta" data-act="wh-upgrade" data-id="${esc(ct.id)}"${why?' disabled':''} title="${esc(say)}" aria-label="${esc(say)}">↑ Tier ${lv+2}</button>`;}}}
   else stt=B.w?'A wonder':tq.t>=2?`Retooled · tier ${TIER_ROMAN[tq.t]}`:'Takes no upgrades';
   if(!gain)gain=`<span class="cx-td">${esc(String(BN.d||'').replace(/\.\s.*$/,'.'))}</span>`;
-  const art=typeof bldArt==='function'?bldArt(k,tq,rec&&rec.l2):'';
+  const art=typeof bldArt==='function'?bldArt(k,tq,rec&&rec.l2,bldArtLv(k,rec,now)):'';
   return `<li class="cx-tile${on?' on':''}${wip||tu?' up':''}${art?' has-art':''}" id="${id}"><button type="button" class="cx-tl" ${open}><span class="cx-th">${bldIco(k,'b-ic-s')}<b>${esc(BN.n)}</b>${tq.t>=2?tierBadge(k,tq):''}</span>${upg?cxUgBar(g,wip):''}<span class="cx-tg">${gain}</span><span class="cx-ts">${stt}</span></button>${act}${art}</li>`;
 }
 /* a drawer: the building's panel, or the plans; a sheet from the bottom on a phone */
