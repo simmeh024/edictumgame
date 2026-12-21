@@ -971,6 +971,82 @@
       "def": 1,
       "label": "Muster Day: the share of the tier I prices refunded to a nation that stands its army down",
       "issue": 809
+    },
+    "march.speed.infantry": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0.1,
+      "max": 1000,
+      "len": [3, 3],
+      "rising": true,
+      "unit": "hexes an hour",
+      "def": [2, 4, 8],
+      "label": "Hexes an hour infantry marches at tier I, V and X (tiers between on a line); a division goes at its slowest unit's pace",
+      "issue": 825
+    },
+    "march.speed.artillery": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0.1,
+      "max": 1000,
+      "len": [3, 3],
+      "rising": true,
+      "unit": "hexes an hour",
+      "def": [2, 5, 10],
+      "label": "Hexes an hour artillery marches at tier I, V and X (the tiers between on a straight line)",
+      "issue": 825
+    },
+    "march.speed.tanks": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0.1,
+      "max": 1000,
+      "len": [3, 3],
+      "rising": true,
+      "unit": "hexes an hour",
+      "def": [3, 6, 12],
+      "label": "Hexes an hour tanks march at tier I, V and X (the tiers between on a straight line)",
+      "issue": 825
+    },
+    "march.road": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1,
+      "max": 5,
+      "unit": "times",
+      "def": 1.5,
+      "label": "How much faster land units march on their own land, by its roads (and on friendly land and through a sea tunnel)",
+      "issue": 825
+    },
+    "march.rail": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1,
+      "max": 5,
+      "unit": "times",
+      "def": 2,
+      "label": "How much faster land units march on their own land with Rapid Mobilisation, by rail (never less than by road)",
+      "issue": 825
+    },
+    "march.sea": {
+      "part": "ca1",
+      "type": "int",
+      "min": 0,
+      "max": 6,
+      "unit": "hexes",
+      "def": 3,
+      "label": "Hexes of shallow sea a march may cross in a row until the navy comes (deep sea never)",
+      "issue": 825
+    },
+    "march.max": {
+      "part": "ca1",
+      "type": "int",
+      "min": 10,
+      "max": 400,
+      "unit": "hexes",
+      "def": 120,
+      "label": "Hexes a march's route may have at most, from its base to its target",
+      "issue": 825
     }
   }
 }

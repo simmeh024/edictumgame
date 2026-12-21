@@ -27,6 +27,8 @@ earlier than one it has already handled, and the order holds across runs.
 3. It runs every handler's `run`, in the same order.
    - `ctx.state` is shared by the run's handlers, so a later event sees what an earlier one changed (a ledger head, an
      army).
+   - `ctx.run` holds the ids of the run's own events, so a handler can leave alone one the run is about to handle (a
+     change of the ground leaves a march arriving in the same run as it was timed).
 4. It deletes the events it handled.
 5. It moves the run record on (`n`, `t`, `c`, `by`, and `last`, the key of the last event) and writes the run's log
    (`caRes/{reg}/log/{n}`).
@@ -102,14 +104,15 @@ The emulator runs no schedules, so the tests call `resTick` and `frTick` directl
 
 | Kind | What | Its handler comes with |
 |---|---|---|
-| `arrive` | a march arrives | 1d-01, 1d-04 (the battle at arrival) |
+| `arrive` | a march arrives: it is marked arrived | #825, `MARCH_ARRIVE_DUE` in `functions/ca-march-due.js` (`docs/ca-marches.md`); 1d-04 adds the battle at arrival |
 | `siege` | a siege ends | 1d-08 |
 | `warn` | a warning (a march on its way) | 1d-02, 1d-03 |
 | `baseUp` | a military base's upgrade ends: the base gets its new level | #798, `BASE_UP_DUE` in `functions/ca-base-levels.js` (`docs/ca-bases.md` › Levels) |
 | `bldUp` | a base building's build ends: the building stands at its new level | #799, `BLD_UP_DUE` in `functions/ca-base-bld.js` (`docs/ca-base-buildings.md`); it shares `baseUp`'s load |
+| `ground` | the ground changed on some hexes: every march on its way through them is timed again | #825, `MARCH_GROUND_DUE` in `functions/ca-march-due.js` (`docs/ca-marches.md` › When the ground changes) |
 
-`baseUp` was the first with a handler, and `bldUp` the second. The others have none yet, so `dueAdd` refuses each of them (`ca_due_kind`) until
-its feature comes. A handler is
+`baseUp` was the first with a handler, then `bldUp`, `arrive` and `ground`. `siege` and `warn` have none yet, so
+`dueAdd` refuses each of them (`ca_due_kind`) until its feature comes. A handler is
 `{n, load?(tx, ev, ctx), run(tx, ev, loaded, ctx)}`, added to `RES_KINDS`. A kind is added, never renamed, because its
 key is stored in every event.
 
@@ -133,7 +136,8 @@ The fields of a due event:
   characters).
 
 **The index** is `caDue` by `reg`, `at` and `dep`, ascending (`DUE_INDEX`, in `firestore.indexes.json`). Both
-databases get it; deploy sends the same indexes to the Forbidden Reach's.
+databases get it; deploy sends the same indexes to the Forbidden Reach's. A second one, by the hexes of an arrival's
+route (`d.h`) and `reg` (`MARCH_INDEX`, #825), serves a change of the ground's question (`docs/ca-marches.md`).
 
 **The rules:** no client reads or writes any of them. Admins read them.
 

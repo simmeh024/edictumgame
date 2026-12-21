@@ -20,7 +20,8 @@
 
    A kind's handler (RES_KINDS, or kinds handed in): {n, load?(tx, ev, ctx), run(tx, ev, loaded, ctx)}. Every load of a
    run comes before every run (Firestore wants a transaction's reads before its writes), in the events' order; ctx.state
-   is shared by the run's handlers, so a later event sees what an earlier one changed (a ledger head, an army). A handler
+   is shared by the run's handlers, so a later event sees what an earlier one changed (a ledger head, an army), and
+   ctx.run holds the ids of the run's own events (a change of the ground leaves alone a march arriving in it). A handler
    refuses by throwing before it writes: the event is then dropped and its reason logged, and the run goes on.
 
    Every run is refused (ca_off) outside the Forbidden Reach while ca1 is off. */
@@ -28,6 +29,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { caOn, caParts } from './ca-gate.js';
 import { BASE_UP_DUE } from './ca-base-levels.js';
 import { BLD_UP_DUE } from './ca-base-bld.js';
+import { MARCH_ARRIVE_DUE, MARCH_GROUND_DUE } from './ca-march-due.js';
 
 export const CA_DUE = 'caDue';
 export const CA_RES = 'caRes';
@@ -39,11 +41,12 @@ export const DUE_INDEX = Object.freeze({ collectionGroup: CA_DUE, queryScope: 'C
   Object.freeze({ fieldPath: 'reg', order: 'ASCENDING' }), Object.freeze({ fieldPath: 'at', order: 'ASCENDING' }), Object.freeze({ fieldPath: 'dep', order: 'ASCENDING' })]) });
 /* the kinds of due event. Their handlers come with their features: a kind with none yet cannot be added (dueAdd) */
 export const RES_KINDS = Object.freeze({
-  arrive: Object.freeze({ n: 'a march arrives' }),     /* 1d-01, 1d-04 */
+  arrive: MARCH_ARRIVE_DUE,                            /* 1d-01: a march arrives (functions/ca-march-due.js); 1d-04 adds the battle */
   siege: Object.freeze({ n: 'a siege ends' }),         /* 1d-08 */
   warn: Object.freeze({ n: 'a warning' }),             /* 1d-02, 1d-03 */
   baseUp: BASE_UP_DUE,                                 /* 1b-03: a base's upgrade is done (functions/ca-base-levels.js) */
   bldUp: BLD_UP_DUE,                                   /* 1b-04: a base building is done (functions/ca-base-bld.js) */
+  ground: MARCH_GROUND_DUE,                            /* 1d-01: the ground changed, so marches on the way are timed again */
 });
 
 const has = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
@@ -100,7 +103,8 @@ export async function resolveRun(db, reg, { now = Date.now(), by = 'tick', parts
     const q = await tx.get(db.collection(CA_DUE).where('reg', '==', reg).where('at', '<=', now).orderBy('at').orderBy('dep').limit(batch));
     if (q.empty) return { n: 0, more: false, ev: [], run: rs.exists ? rs.get('n') || 0 : 0 };
     const evs = q.docs.map(s => ({ ...s.data(), id: s.id, ref: s.ref })).sort(dueCmp);
-    const ctx = { db, reg, now, parts, by, state: new Map() }, loaded = new Map();
+    /* ctx.run: the ids of this run's events, so a handler can leave alone an event the run is about to handle */
+    const ctx = { db, reg, now, parts, by, state: new Map(), run: new Set(evs.map(e => e.id)) }, loaded = new Map();
     /* every load first, in order */
     for (const e of evs) {
       const h = handler(kinds, e.k);
