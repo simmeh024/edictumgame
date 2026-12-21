@@ -41,6 +41,7 @@ await P.click('#rgc-catc-world');
 check('a player’s World lists the World chat, then Par Pari', await until(async () => { const m = await menu(P); return m.length === 2 && m[0].v === 'world' && m[1].v === 'pp' && /Par Pari/.test(m[1].t); }, 5000), JSON.stringify(await menu(P)));
 await P.keyboard.press('Escape');
 check('a player’s World tab opens the World chat', await (async () => { await P.click('#rgc-cat-world'); return until(async () => (await P.evaluate(() => G.CHAT().tab)) === 'world', 5000); })());
+await P.click('#rgc-tab-region');
 check('“Need a mentor?” sits under the Discord button', !!(await P.$('.rgc-hside .rgc-dc + .rgc-mtr[data-mtr="need"]')) && !(await P.$('.rgc-ht .rgc-mtr')));
 
 /* ── 2. an admin: World ▾ and Staff ▾ ── */
