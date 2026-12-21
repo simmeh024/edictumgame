@@ -735,6 +735,12 @@ def main():
         if f.endswith('.webp'):
             write(os.path.join(out, 'logo', f), read(os.path.join(SRC, 'logo', f), 'rb'))
 
+    # the faint pictures of the buildings behind the Build tab's cards and a city's tiles (bldArt), /bld/<name>-dark.webp
+    # and /bld/<name>-light.webp, fetched only for a card in view and only for the theme shown
+    for f in sorted(os.listdir(os.path.join(SRC, 'bld'))):
+        if f.endswith('.webp'):
+            write(os.path.join(out, 'bld', f), read(os.path.join(SRC, 'bld', f), 'rb'))
+
     # the nations' offices (The Office, ofcPic): /office/<room>.webp, the light of the hour /office/fx_<room>_<k>.svg
     # and the leader from above /office/leader-core.json, /office/leader-<ink>.json, fetched only when a room is shown;
     # Redecorate's rooms in layers and pieces, /office/decor.json with /office/<room>_<layer>.webp, p_<piece>.webp,

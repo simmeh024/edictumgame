@@ -624,7 +624,8 @@ function cxGlance(ct,T,ok,now){
 function cxTile(ct,k,b,ok,now,st,T){
   const B=BUILDINGS[k],id='bld-'+ct.id+'-'+k,on=S.cxBp===ct.id+':'+k,open=`data-act="cx-bp" data-id="${esc(ct.id)}" data-k="${k}" aria-haspopup="dialog" aria-expanded="${on}"`;
   if(b&&b.d>now){const q=b.s>now,pct=q?0:clamp((now-b.s)/Math.max(1,b.d-b.s)*100,0,100);
-    return `<li class="cx-tile ${q?'q':'wip'}${on?' on':''}" id="${id}"><button type="button" class="cx-tl" ${open}><span class="cx-th">${bldIco(k,'b-ic-s')}<b>${esc(B.n)}</b></span><span class="cx-ts">${q?`Queued · starts ${esc(c3When(b.s))}`:`Going up · <span data-live="build" data-d="${b.d}">${fmtDur(b.d-now)}</span> left`}</span>${q?'':`<span class="bar cx-tbar"><i data-live="buildbar" data-s="${b.s}" data-d="${b.d}" style="width:${pct.toFixed(1)}%"></i></span>`}</button></li>`;}
+    const art0=typeof bldArt==='function'?bldArt(k):'';
+    return `<li class="cx-tile ${q?'q':'wip'}${on?' on':''}${art0?' has-art':''}" id="${id}"><button type="button" class="cx-tl" ${open}><span class="cx-th">${bldIco(k,'b-ic-s')}<b>${esc(B.n)}</b></span><span class="cx-ts">${q?`Queued · starts ${esc(c3When(b.s))}`:`Going up · <span data-live="build" data-d="${b.d}">${fmtDur(b.d-now)}</span> left`}</span>${q?'':`<span class="bar cx-tbar"><i data-live="buildbar" data-s="${b.s}" data-d="${b.d}" style="width:${pct.toFixed(1)}%"></i></span>`}</button>${art0}</li>`;}
   const rec=ct.rec&&(ct.rec.b||[]).find(x=>x.k===k),e=rec?cxBldExtras(rec,now):{},upg=cxUpgradable(k)&&!ct.npc&&!!rec,g=upg?cxUps(rec,now):0,tq=rec?cxTier(rec,now):(ct.npc&&ct.ntr&&ct.ntr[k])||{t:1,ln:''},BN=tq.t>=2?bEff(k,tq.t,tq.ln):B;
   const wip=e.uu&&e.uu.d>now?e.uu.u:0,tu=e.tu&&e.tu.d>now?e.tu:null;let gain='';try{const G=bldGain(ct,k,T);if(G&&!G.dorm){const o={};for(const q of G.res||[])if(q.v>0)o[q.r]=(o[q.r]||0)+q.v;gain=cxGainIco(o,'Makes ');}}catch(err){}
   let stt='',act='';
@@ -643,7 +644,8 @@ function cxTile(ct,k,b,ok,now,st,T){
       if(ok&&!u&&q){const why=whUpgradeProblem(S.nation,ct,st,now),sx=typeof whSurText==='function'?whSurText(q):'',say=`Tier ${lv+2}: ${costText(q.cost)}, ${q.hours} h${sx?'. '+sx:''}${why?'. '+why:''}`;act=`<button type="button" class="cx-ta" data-act="wh-upgrade" data-id="${esc(ct.id)}"${why?' disabled':''} title="${esc(say)}" aria-label="${esc(say)}">↑ Tier ${lv+2}</button>`;}}}
   else stt=B.w?'A wonder':tq.t>=2?`Retooled · tier ${TIER_ROMAN[tq.t]}`:'Takes no upgrades';
   if(!gain)gain=`<span class="cx-td">${esc(String(BN.d||'').replace(/\.\s.*$/,'.'))}</span>`;
-  return `<li class="cx-tile${on?' on':''}${wip||tu?' up':''}" id="${id}"><button type="button" class="cx-tl" ${open}><span class="cx-th">${bldIco(k,'b-ic-s')}<b>${esc(BN.n)}</b>${tq.t>=2?tierBadge(k,tq):''}</span>${upg?cxUgBar(g,wip):''}<span class="cx-tg">${gain}</span><span class="cx-ts">${stt}</span></button>${act}</li>`;
+  const art=typeof bldArt==='function'?bldArt(k,tq,rec&&rec.l2):'';
+  return `<li class="cx-tile${on?' on':''}${wip||tu?' up':''}${art?' has-art':''}" id="${id}"><button type="button" class="cx-tl" ${open}><span class="cx-th">${bldIco(k,'b-ic-s')}<b>${esc(BN.n)}</b>${tq.t>=2?tierBadge(k,tq):''}</span>${upg?cxUgBar(g,wip):''}<span class="cx-tg">${gain}</span><span class="cx-ts">${stt}</span></button>${act}${art}</li>`;
 }
 /* a drawer: the building's panel, or the plans; a sheet from the bottom on a phone */
 function cxDrawer(kind,head,sub,body){

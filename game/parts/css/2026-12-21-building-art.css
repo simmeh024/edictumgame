@@ -1,0 +1,25 @@
+/* ── faint pictures of the buildings (21 December 2026; js/2026-12-21-building-art.js): behind the words of the Build
+   tab's cards and of a city's tiles, 27% in the dark theme and 37% in the light, the drawing on the right and its left
+   side fading into the card. The words over them get a stronger ink and a soft halo of the card's own colour. ── */
+.opt.has-art{position:relative;isolation:isolate;--art-bg:var(--paper)}
+.cx-tile.has-art{isolation:isolate;--art-bg:var(--sheet)}
+.bart{position:absolute;inset:0;z-index:-1;border-radius:inherit;overflow:hidden;pointer-events:none}
+.bart img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:right center;opacity:.37}
+.bart-d{display:none}
+:root[data-theme="dark"] .bart-d{display:block;opacity:.27}
+:root[data-theme="dark"] .bart-l{display:none}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .bart-d{display:block;opacity:.27}
+  :root:not([data-theme="light"]) .bart-l{display:none}
+}
+:root[data-cmax] .bart,:root[data-contrast="high"] .bart{display:none}
+
+/* the words over a picture: a halo of the card's colour (none on the buttons), and a stronger ink */
+.has-art{--art-ink:#22403c;--art-ink-2:#3e5955;text-shadow:0 0 2px var(--art-bg),0 0 5px var(--art-bg),0 0 9px var(--art-bg)}
+:root[data-theme="dark"] .has-art{--art-ink:#c9d8d3;--art-ink-2:#a9beb8}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .has-art{--art-ink:#c9d8d3;--art-ink-2:#a9beb8}}
+.has-art .btn,.has-art .cx-ta,.has-art button.linkish{text-shadow:none}
+.opt.has-art .opt-d,.cx-tile.has-art .cx-tg{color:var(--art-ink)}
+.opt.has-art .bld-gw,.opt.has-art .opt-why,.opt.has-art .opt-t,.cx-tile.has-art .cx-ts{color:var(--art-ink-2)}
+:root:not([data-size="large"]) .opt.has-art .opt-d{font-size:14px;line-height:1.5}
+:root[data-cmax] .has-art{text-shadow:none;--art-ink:var(--ink);--art-ink-2:var(--ink-2)}
