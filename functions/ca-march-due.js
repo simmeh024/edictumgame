@@ -6,7 +6,11 @@
                  released and its readiness point back;
                - an attack whose target passed to a nation it is not at war with (the war over, or the hex another's)
                  stops on the last hex it holds (st 'stop', sc), its place released and its point back;
-               - any other attack arrives (st 'in'). The battle at arrival comes with #828, in this same handler;
+               - any other attack fights its battle there and then (#828, functions/ca-fight.js): won, it holds the hex
+                 (st 'in', w true; its conquest counts in the cap for 21 hours, cw); lost, it turns home the whole way
+                 (st 'back', w false), its place in the cap released. Both sides' losses are sealed at once, the
+                 defender's while offline too, and the battle kept (caBattles/{id}). A battle whose numbers are not all
+                 set yet is put off an hour;
                - a march on its way home is home (st 'home'), and its division with it: the army record's mr cleared.
      ground  the ground changed on some hexes of the region (a post, a crater, a flood, a hex changing hands: their features
              add it, functions/ca-march.js groundAdd). Every march on its way through them has the time left worked out
@@ -27,7 +31,10 @@
      - what one handler changed, a later one sees (ctx.state, by march), so two changes in one run both count. */
 import { HttpsError } from 'firebase-functions/v2/https';
 import { forceRef, forcesRef, forcesSet } from './ca-forces.js';
-import { GROUND_MAX, groundChange, groundOwners, marchAgain, marchOwned, marchStopAt, MARCH_WHY } from './ca-march-core.js';
+import { GROUND_MAX, groundChange, groundOwners, marchAgain, marchHome, marchOwned, marchStopAt, MARCH_WHY } from './ca-march-core.js';
+import { armyNow, forcesLoad, lossesSeal } from './ca-strength.js';
+import { caCfgLoad } from './ca-config.js';
+import { BATTLE_COL, DUG_READ_MAX, FIGHT_LATER, defenderOf, dice, fightCfg, fightOut, groundAt, victory } from './ca-fight.js';
 import { regionMs } from './forbidden.js';
 import { nationText } from './nationtext.js';
 import { warOf } from './war-rules.js';
@@ -65,7 +72,21 @@ function armyChange(tx, ctx, u, div, f) {
   if (!D) return;
   const { v: _v, t: _t, reg: _r, rv: _rv, ...keep } = A, next = { ...keep, div: { ...A.div, [div]: f(D) }, rv: (Number.isInteger(A.rv) ? A.rv : 0) + 1 };
   forcesSet(tx, ctx.db, u, { reg: ctx.reg, parts: ctx.parts, data: next, now: ctx.now });
-  ctx.state.set(armyKey(u), { ...next, reg: ctx.reg });
+  ctx.state.set(armyKey(u), { ...next, v: 1, t: ctx.now, reg: ctx.reg });
+}
+/* a nation's ledger, army record and designs for a battle (functions/ca-strength.js forcesLoad), read once in a run and
+   kept for every battle of it, so a second battle meets the first one's losses */
+const forcesKey = u => 'forces:' + u;
+async function forcesFor(tx, ctx, uids) {
+  const want = uids.filter(u => !ctx.state.has(forcesKey(u)));
+  if (want.length) for (const [u, F] of await forcesLoad(tx, ctx.db, want)) ctx.state.set(forcesKey(u), F);
+  for (const u of uids) await armyLoad(tx, ctx, u);
+}
+/* a loaded nation as it stands now in the run: its army record the latest one written */
+function forcesNow(ctx, u) {
+  const F = ctx.state.get(forcesKey(u)), A = ctx.state.get(armyKey(u));
+  if (A !== undefined) F.army = A;
+  return F;
 }
 /* readiness points back to a division: kept from the time it counts from, so a full division stays full */
 const giveBack = n => D => {
@@ -74,21 +95,65 @@ const giveBack = n => D => {
 };
 const homeFrom = x => D => { if (D.mr !== x) return D; const { mr: _, ...rest } = D; return rest; };
 
-/* a march arrives (above). The battle at arrival is #828's */
+/* a battle at arrival (#828; functions/ca-fight.js): fought, its losses sealed on both sides, kept, and the march told.
+   → {next: the march's change, out: what the run reports} */
+function fightAt(tx, ev, m, L, ctx) {
+  const to = m.h[m.h.length - 1], F = L.fight, C = fightCfg(F.conf.vals);
+  if (C.missing.length) {
+    /* its numbers are not all set yet: put off an hour, beyond the ground's reach (no route on the event) */
+    const due = ctx.add(tx, { k: 'arrive', at: ctx.now + FIGHT_LATER, dep: Number(m.at && m.at[0]) || ev.dep, u: ev.u, x: ev.x });
+    return { next: { due }, out: { to, k: 'at', later: C.missing } };
+  }
+  const FA = forcesNow(ctx, ev.u), FD = forcesNow(ctx, m.fo), A = armyNow(FA, C.str), D = armyNow(FD, C.str);
+  const moves = F.moves.map(x => ctx.state.get(keyOf(m.fo, x.id)) || x).filter(x => x.reg === ctx.reg);
+  const def = defenderOf(D, FD.army, { h: m.h, end: ev.at }, moves), where = groundAt(ctx.reg, to);
+  const r = fightOut({ A, D, div: m.div, def, where, sea: m.sea === true, mountainTroops: F.mt, C, roll: ctx.dice ? ctx.dice() : dice() });
+  const id = ctx.db.collection(BATTLE_COL).doc().id, seal = (u, Fx, lost) => {
+    if (!lost.length) return [];
+    const out = lossesSeal(tx, Fx, { reg: ctx.reg, parts: ctx.parts, o: 'resolver', r: id, lost, now: ctx.now }).lost;
+    ctx.state.set(armyKey(u), Fx.army);
+    return out;
+  };
+  /* the losses, sealed at once on both sides: the defender's whether it is online or not */
+  const ld = seal(m.fo, FD, r.lost.def), la = seal(ev.u, FA, r.lost.att);
+  /* each army record one revision up; the winner's commander banks the victory's merit */
+  const keep = D0 => D0;
+  armyChange(tx, ctx, ev.u, m.div, r.win ? victory(F.conf.vals, m.div) : keep);
+  if (def) armyChange(tx, ctx, m.fo, def.div, r.win ? keep : victory(F.conf.vals, def.div));
+  FA.army = ctx.state.get(armyKey(ev.u)); FD.army = ctx.state.get(armyKey(m.fo));
+  const brief = us => us.map(u => ({ m: u.m, mk: u.mk, c: u.count }));
+  tx.create(ctx.db.collection(BATTLE_COL).doc(id), {
+    reg: ctx.reg, t: ev.at, at: ctx.now, by: ctx.by, c: to, a: ev.u, d: m.fo, x: ev.x, ad: m.div, dd: def ? def.div : '', dug: !!(def && def.dug),
+    p: r.p, roll: r.roll, win: r.win, sa: r.att, sd: r.def, g: where, sea: m.sea === true, mt: F.mt === true, cv: F.conf.v ?? null,
+    ua: brief(r.units.att), ud: brief(r.units.def), lost: { a: la, d: ld },
+  });
+  if (r.win) return { next: { st: 'in', ar: ev.at, bt: id, w: true, p: r.p, cs: false, cw: ev.at }, out: { to, k: 'at', bt: id, win: true, p: r.p } };
+  /* lost: home the whole way, in the time it took (functions/ca-march-core.js marchHome); away until then */
+  const hm = ev.at + marchHome({ ...m, st: 'in' }, ev.at), due = ctx.add(tx, { k: 'arrive', at: hm, dep: ev.at, u: ev.u, x: ev.x });
+  return { next: { st: 'back', ar: ev.at, bk: ev.at, hm, due, bt: id, w: false, p: r.p, cs: false, gv: 0 }, out: { to, k: 'at', bt: id, win: false, p: r.p } };
+}
+
+/* a march arrives (above) */
 export const MARCH_ARRIVE_DUE = Object.freeze({
   n: 'a march arrives',
   async load(tx, ev, ctx) {
     if (!ev.u || !ev.x) throw refuse('ca_mar_gone');
     const s = await tx.get(marchRefOf(ctx.db, ev.u, ev.x)), m = s.exists ? s.data() : null;
     await armyLoad(tx, ctx, ev.u);
-    /* an attack's two nations, for the war between them */
-    let war = null;
+    /* an attack's two nations, for the war between them; at war, what its battle reads */
+    let war = null, fight = null;
     if (m && m.st === 'go' && m.k === 'at' && typeof m.fo === 'string' && m.fo && m.fo !== ev.u) {
       const [a, b] = await tx.getAll(ctx.db.doc('nations/' + ev.u), ctx.db.doc('nations/' + m.fo), { fieldMask: NATION_FIELDS });
       const mine = savedOf(a), them = b.exists && b.get('reg') === ctx.reg ? savedOf(b) : null, w = them ? warOf(mine, ev.u, them, m.fo, ctx.now) : null;
       war = !!w && !w.surr;
+      if (war && Array.isArray(m.h) && m.h.length > 1) {
+        const conf = ctx.conf || await caCfgLoad(ctx.now);
+        await forcesFor(tx, ctx, [ev.u, m.fo]);
+        const q = await tx.get(forcesRef(ctx.db, m.fo).collection(MARCH_COL).where('to', '==', m.h[m.h.length - 1]).limit(DUG_READ_MAX));
+        fight = { conf, mt: plain(mine.policies) && mine.policies.mountainTroops === true, moves: q.docs.map(x => ({ ...x.data(), id: x.id })) };
+      }
     }
-    return { m, war };
+    return { m, war, fight };
   },
   run(tx, ev, L, ctx) {
     const k = keyOf(ev.u, ev.x), m = ctx.state.get(k) || L.m;
@@ -113,6 +178,9 @@ export const MARCH_ARRIVE_DUE = Object.freeze({
       next = { st: 'stop', ar: ev.at, sc, cs: false, ...(pt ? { gv: pt } : {}) };
       if (pt) armyChange(tx, ctx, ev.u, m.div, giveBack(pt));
       out = { to: m.h[sc], stop: true };
+    } else if (L.fight) {
+      /* at war: the battle */
+      ({ next, out } = fightAt(tx, ev, m, L, ctx));
     } else {
       next = { st: 'in', ar: ev.at };
       out = { to, k: 'at' };

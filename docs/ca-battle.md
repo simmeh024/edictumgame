@@ -4,7 +4,8 @@
 one pure module: it imports nothing and reads no clock and no dice, so the same battle with the same numbers gives the
 same odds wherever it runs. The referee imports it; the game runs the very same file as its lazy page `cabattle`.
 
-Nothing fights a real battle with it yet. The resolver will (part 1d), and the odds panel will show its buckets.
+The resolver fights every battle at arrival with it (#828, [docs/ca-marches.md](ca-marches.md) › The battle at arrival),
+in the Forbidden Reach until the go-live switch. The odds panel will show its buckets.
 
 ## How a battle is scored
 

@@ -24,6 +24,7 @@ import { caPartsOf, CA_OPS, caPartOf } from '../functions/ca-gate.js';
 import { regionMs } from '../functions/forbidden.js';
 import { CONQ_WIN } from '../functions/war-rules.js';
 import SCHEMA from '../functions/ca-config.json' with { type: 'json' };
+import { STAND_IN } from '../tools/ca-balance.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 const read = p => readFileSync(new URL(p, ROOT), 'utf8');
@@ -31,6 +32,8 @@ const code = e => (e && e.details && e.details.code) || (e && e.code);
 const OFF = caPartsOf(null), ON = caPartsOf({ parts: { ca1: true } });
 const VALS = Object.fromEntries(Object.keys(SCHEMA.entries).map(k => [k, SCHEMA.entries[k].def]));
 const CFG = { v: 7, vals: VALS };
+/* the numbers a battle at arrival is fought with (#828): CI's stand-in set, never the game's */
+const CONF = { v: 7, vals: { ...VALS, ...STAND_IN } };
 const REG = 'forbidden', MIN = 60000;
 const reach = ms => regionMs(REG, ms);
 const tank1 = { m: 'landship', u: { 1: 3 } };
@@ -53,6 +56,7 @@ function fakeDb(docs = {}) {
           const x = s.get(k);
           if (op === '==') return x === v;
           if (op === '<=') return x <= v;
+          if (op === '>') return x > v;
           if (op === 'array-contains') return Array.isArray(x) && x.includes(v);
           if (op === 'array-contains-any') return Array.isArray(x) && v.some(y => x.includes(y));
           throw new Error('op ' + op);
@@ -126,7 +130,8 @@ const recall = (db, m, now, { parts = OFF, reg = REG } = {}) => db.runTransactio
 const marchOf = (db, id) => db.store.get('caForces/nA/mar/' + id);
 const armyOf = db => db.store.get('caForces/nA');
 const dues = db => [...db.store.entries()].filter(([p]) => p.startsWith('caDue/')).map(([p, d]) => ({ id: p.slice(6), ...d }));
-const run = (db, now, parts = OFF, reg = REG) => R.resolveRun(db, reg, { now, by: 'test', parts });
+/* a run of the resolver; an attack's battle at arrival (#828) won by the dice (0 is below every chance) */
+const run = (db, now, parts = OFF, reg = REG) => R.resolveRun(db, reg, { now, by: 'test', parts, conf: CONF, dice: () => 0 });
 
 test('where a march may pass, and what it is: an attack on enemy land from a hex held, or a move', () => {
   const h = [0, 1, 2, 3];
@@ -266,6 +271,15 @@ test('the conquest cap: the hexes taken in 21 hours and the attacks on their way
   assert.ok(a2.id);
 });
 
+test('the conquest cap counts a battle won in the last 21 hours (#828), once, and no longer after', async () => {
+  const conq = n => Array.from({ length: n }, (_, i) => ({ c: 1000 + i, t: NOW - 3600000 - i, d: 'nB' }));
+  const won = (t, cs = false) => ({ 'caForces/nA/mar/w1': { reg: REG, st: 'in', w: true, cs, cw: t } });
+  await assert.rejects(depart(world({ a: recA({ conq: conq(27) }), more: won(NOW - 1000) }), ATT), e => code(e) === 'ca_mar_cap', '27 taken and one won: full');
+  assert.equal((await depart(world({ a: recA({ conq: conq(27) }), more: won(NOW - CONQ_WIN - 1) }), ATT)).k, 'at', 'won more than 21 hours ago');
+  assert.equal((await depart(world({ a: recA({ conq: conq(26) }), more: won(NOW - 1000, true) }), ATT)).k, 'at', 'won and still holding its place: counted once');
+  assert.equal((await depart(world({ a: recA({ conq: conq(27) }), more: { 'caForces/nA/mar/w1': { reg: 'meridian', st: 'in', w: true, cs: false, cw: NOW - 1000 } } }), ATT)).k, 'at', 'another region’s');
+});
+
 test('recall: before half the way half the readiness back, rounded up; after it none; home the way it came', async () => {
   const db = world(), r = await depart(db, ATT), m0 = marchOf(db, r.id), T = Math.round(m0.at[0] + (m0.end - m0.at[0]) * 0.3);
   const b = await recall(db, r.id, T), m = marchOf(db, r.id);
@@ -297,11 +311,11 @@ test('recall: before half the way half the readiness back, rounded up; after it 
   await assert.rejects(recall(db3, 'nope', e3), e => code(e) === 'ca_mar_none');
 });
 
-test('arrival: an attack at war arrives; one whose war is over stops on the last hex it holds with its point back', async () => {
+test('arrival: an attack at war fights and arrives; one whose war is over stops on the last hex it holds with its point back', async () => {
   const db = world(), r = await depart(db, ATT), m0 = marchOf(db, r.id);
-  const a = await run(db, m0.end);
-  assert.deepEqual(a.ev.map(e => [e.k, e.ok, e.r]), [['arrive', true, { to: H8[8], k: 'at' }]]);
-  assert.deepEqual({ st: marchOf(db, r.id).st, cs: marchOf(db, r.id).cs }, { st: 'in', cs: true }, 'the battle (#828) settles its place');
+  const a = await run(db, m0.end), bt = a.ev[0].r.bt;
+  assert.deepEqual(a.ev.map(e => [e.k, e.ok, e.r]), [['arrive', true, { to: H8[8], k: 'at', bt, win: true, p: 0.5 }]], 'no unit in either ledger: even odds (test/ca-battles.test.mjs fights real ones)');
+  assert.deepEqual({ st: marchOf(db, r.id).st, cs: marchOf(db, r.id).cs, cw: marchOf(db, r.id).cw }, { st: 'in', cs: false, cw: m0.end }, 'won: its conquest counts by cw (#828)');
   /* peace made on the way: it stops on H8[7], the last hex it holds, its place released and its point back */
   const db2 = world(), r2 = await depart(db2, ATT), n0 = marchOf(db2, r2.id);
   db2.store.set('nations/nA', nation(recA({ peace: { nB: NOW + 10 } }))); db2.store.set('nations/nB', nation(recB({ peace: { nA: NOW + 20 } })));

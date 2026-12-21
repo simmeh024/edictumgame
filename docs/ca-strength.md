@@ -111,9 +111,10 @@ designs are read at most.
 
 ## Where it is used
 
-Nowhere yet. The referee's battles keep today's army formula, in every region and in the Forbidden Reach, until battles
-become marches. The resolver (#792, 1d-04) fights them with these strengths, and the defence (1d-05) picks a hex's
-best division by them. Nothing here is a callable op or a field of a nation's record, so the gate's registries are
+In the resolver's battles at arrival (#828, [docs/ca-marches.md](ca-marches.md) › The battle at arrival): both sides'
+strengths, and both sides' losses sealed with `lossesSeal`, the defender's while offline. The defence (1d-05, #829) will
+pick a hex's best division by them. The referee's own battles (`referee({op: 'battle'})`) keep today's army formula in
+every region. Nothing here is a callable op or a field of a nation's record, so the gate's registries are
 unchanged.
 
 ## Reads and writes
