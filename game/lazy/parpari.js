@@ -17,11 +17,14 @@
    of the day's board and each theme's, and each theme's results and laurels on the record page; and the ladders
    (docs/par-pari.md › Ladders): each group's whole ranking this season, read a page at a time (ppRank), opened at the
    player's own row, with a Challenge on every nation of its own ladder that may be met, which sends that nation to
-   ppPlay (foe) once a theme and two cards are chosen.
+   ppPlay (foe) once a theme and two cards are chosen; and the draw (docs/par-pari.md › Who you meet): Find a match
+   draws five nations of the player's group, face down (ppFind), and the Lot turns one over, the nation of the next
+   match, its card shown before the theme is chosen; one free swap turns another one over in its place (ppSwap).
    The game fetches it when the page is first drawn (VIEWS_EXT.parpari, 2026-12-20-par-pari.js), with the rules
    (ppcore, generated from functions/parpari-core.js). G is what the game lends (LZ_API.parpari); PRP is the page's
    state, kept in the game. The page's clicks come through on(e, el) (data-prp). CSS prefix prp-
-   (game/parts/css/2026-12-20-par-pari.css), prt- for the themes (2026-12-22-par-pari-themes.css), prl- for the ladders (2026-12-23-par-pari-ladders.css). */
+   (game/parts/css/2026-12-20-par-pari.css), prt- for the themes (2026-12-22-par-pari-themes.css), prl- for the ladders (2026-12-23-par-pari-ladders.css),
+   prd- for the draw (2026-12-24-par-pari-draw.css). */
 (window.EdictumLazy || (window.EdictumLazy = {})).parpari = function (G) {
   'use strict';
   const { S, PRP, REG, UI_D, lang, esc, ordinal, regName, rel, fmtDate, render, toast, cbCall, alErrText, lzMod, nations, findNation, obs, flagOf, flagOfKey } = G;
@@ -108,6 +111,16 @@
     Object.assign(D, fr
       ? { 'Boards': 'Classements', 'Your record': 'Votre bilan', 'Your ladder': 'Votre échelle', 'Ladders': 'Échelles', 'Challenge': 'Défier', 'Challenging…': 'Défi en cours…', 'Show the nations above': 'Voir les nations au-dessus', 'Show more': 'Voir plus', 'Your place': 'Votre place', 'Cancel the challenge': 'Annuler le défi', 'Back to the ladder': 'Retour à l’échelle', 'Reading the ladder…': 'Lecture de l’échelle…', 'Your challenge': 'Votre défi', 'Your ally': 'Votre allié', 'Met today': 'Déjà rencontrée aujourd’hui', 'Away': 'Absente', 'Defended enough today': 'Assez défendu aujourd’hui', 'Not on the ladder': 'Hors de l’échelle', 'Another ladder': 'Une autre échelle', 'The world': 'Le monde', 'Your alliance': 'Votre alliance', 'The week’s cards': 'Les cartes de la semaine', 'Regional Cup': 'Coupe régionale', 'Hall of Champions': 'Panthéon des champions', 'While you were away': 'Pendant votre absence', 'First win': 'Première victoire', 'Nemesis': 'Némésis', 'Best card': 'Meilleure carte', 'Worst card': 'Pire carte', 'Longest run': 'Plus longue série', 'Attacks': 'Attaques', 'Defences': 'Défenses', 'Played': 'Jouées', 'Win rate': 'Taux de victoire', 'Every card you have played': 'Toutes les cartes jouées', 'The nations you met most': 'Les nations les plus rencontrées', 'All seasons': 'Toutes les saisons', 'This season': 'Cette saison', 'Card': 'Carte', 'Taken': 'Prises', 'Level': 'Égalité', 'Your picks': 'Vos choix', 'Region': 'Région', 'Won': 'Gagnées', 'Share': 'Part', 'Last week': 'La semaine dernière', 'Champions of each region': 'Champions de chaque région', 'Weekly Cup winners': 'Vainqueurs de la Coupe', 'Reading the board…': 'Lecture du classement…' }
       : { 'Boards': 'Clasificaciones', 'Your record': 'Tu historial', 'Your ladder': 'Tu escalafón', 'Ladders': 'Escalafones', 'Challenge': 'Desafiar', 'Challenging…': 'Desafiando…', 'Show the nations above': 'Ver las naciones de arriba', 'Show more': 'Ver más', 'Your place': 'Tu puesto', 'Cancel the challenge': 'Cancelar el desafío', 'Back to the ladder': 'Volver al escalafón', 'Reading the ladder…': 'Leyendo el escalafón…', 'Your challenge': 'Tu desafío', 'Your ally': 'Tu aliado', 'Met today': 'Ya enfrentada hoy', 'Away': 'Ausente', 'Defended enough today': 'Ya defendió bastante hoy', 'Not on the ladder': 'Fuera del escalafón', 'Another ladder': 'Otro escalafón', 'The world': 'El mundo', 'Your alliance': 'Tu alianza', 'The week’s cards': 'Las cartas de la semana', 'Regional Cup': 'Copa regional', 'Hall of Champions': 'Salón de los campeones', 'While you were away': 'Mientras no estabas', 'First win': 'Primera victoria', 'Nemesis': 'Némesis', 'Best card': 'Mejor carta', 'Worst card': 'Peor carta', 'Longest run': 'Racha más larga', 'Attacks': 'Ataques', 'Defences': 'Defensas', 'Played': 'Jugadas', 'Win rate': 'Porcentaje de victorias', 'Every card you have played': 'Todas las cartas jugadas', 'The nations you met most': 'Las naciones más enfrentadas', 'All seasons': 'Todas las temporadas', 'This season': 'Esta temporada', 'Card': 'Carta', 'Taken': 'Ganadas', 'Level': 'Empate', 'Your picks': 'Tus elecciones', 'Region': 'Región', 'Won': 'Ganadas', 'Share': 'Porcentaje', 'Last week': 'La semana pasada', 'Champions of each region': 'Campeones de cada región', 'Weekly Cup winners': 'Ganadores de la Copa', 'Reading the board…': 'Leyendo la clasificación…' });
+    /* the draw (docs/par-pari.md › Who you meet) */
+    Object.assign(D, fr
+      ? { 'Who you meet': 'Qui vous affrontez', 'Swap': 'Échanger', 'Swapped': 'Échangée', 'Swapping…': 'Échange…', 'Their cards': 'Leurs cartes', 'Against': 'Contre',
+        'Drawing the nations…': 'Tirage des nations…', 'Playing…': 'Partie en cours…', 'Win': 'Victoire', 'Loss': 'Défaite',
+        'Turned over by the Lot · your opponent': 'Retournée par le Sort · votre adversaire', 'Swapped in · your opponent': 'Venue par l’échange · votre adversaire',
+        'Your free swap is used: this is the nation you meet.': 'Votre échange gratuit est utilisé : voici la nation que vous affrontez.' }
+      : { 'Who you meet': 'A quién te enfrentas', 'Swap': 'Cambiar', 'Swapped': 'Cambiada', 'Swapping…': 'Cambiando…', 'Their cards': 'Sus cartas', 'Against': 'Contra',
+        'Drawing the nations…': 'Sorteando las naciones…', 'Playing…': 'Jugando…', 'Win': 'Victoria', 'Loss': 'Derrota',
+        'Turned over by the Lot · your opponent': 'Destapada por la Suerte · tu rival', 'Swapped in · your opponent': 'Entró por el cambio · tu rival',
+        'Your free swap is used: this is the nation you meet.': 'Has usado tu cambio gratis: esta es la nación a la que te enfrentas.' });
     /* the themes (docs/par-pari.md › Themes): their names, opening lines and cards, and the page's words for them */
     Object.assign(D, fr
       ? { 'The Treasury': 'Le Trésor', 'Count your coin.': 'Comptez vos pièces.', 'The Forum': 'Le Forum', 'Speak, and be counted.': 'Parlez, et soyez comptés.', 'The Legion': 'La Légion', 'Shields up.': 'Levez les boucliers.', 'The Academy': 'L’Académie', 'Mind your sums.': 'Attention à vos calculs.', 'The Grand Tour': 'Le Grand Tour', 'Pack light.': 'Voyagez léger.', 'The Temple': 'Le Temple', 'Light the incense.': 'Allumez l’encens.', 'Bread and Games': 'Du pain et des jeux', 'The crowd is watching.': 'La foule regarde.', 'The Green Earth': 'La Terre verte', 'Mind the olive groves.': 'Prenez soin des oliveraies.', 'Law and Order': 'La Loi et l’Ordre', 'All rise.': 'Levez-vous.', 'The Plague Year': 'L’Année de la peste', 'Wash your hands.': 'Lavez-vous les mains.', 'The Emperor’s Court': 'La Cour de l’empereur', 'Bow low.': 'Inclinez-vous bien bas.', 'The Market': 'Le Marché', 'Everything has a price.': 'Tout a un prix.', 'Saturnalia': 'Saturnales', 'Io Saturnalia! The world is upside down.': 'Io Saturnalia ! Le monde est à l’envers.', 'A Golden Age': 'Un âge d’or', 'Everything shines.': 'Tout brille.', 'A Dark Age': 'Un âge sombre', 'Win the worst of it.': 'Gagnez le pire.', 'Fullest Coffers': 'Les coffres les plus pleins', 'Freest Markets': 'Les marchés les plus libres', 'Lightest Taxes': 'Les impôts les plus légers', 'Widest Gap': 'Le plus grand écart', 'Deepest Pockets': 'Les poches les plus profondes', 'Freest Speech': 'La parole la plus libre', 'Boldest Reformers': 'Les réformateurs les plus audacieux', 'Honest Senators': 'Des sénateurs honnêtes', 'Secular Senate': 'Un Sénat laïque', 'Fewest Votes': 'Le moins de votes', 'Largest Legions': 'Les plus grandes légions', 'Best Siege Engines': 'Les meilleures machines de siège', 'Fullest War Chest': 'Le trésor de guerre le plus plein', 'Fittest Recruits': 'Les recrues les plus robustes', 'Bandits on the Roads': 'Des brigands sur les routes', 'Best Engineers': 'Les meilleurs ingénieurs', 'Finest Poets': 'Les plus grands poètes', 'Strangest Philosophers': 'Les philosophes les plus étranges', 'Freest Thinkers': 'Les esprits les plus libres', 'The Dunce’s Bench': 'Le banc des cancres', 'Most Visited': 'Les plus visités', 'Grandest Monuments': 'Les plus grands monuments', 'Safest Roads': 'Les routes les plus sûres', 'Oddest Customs': 'Les coutumes les plus curieuses', 'Smokiest Cities': 'Les villes les plus enfumées', 'Most Devout': 'Les plus dévots', 'Oldest Ways': 'Les usages les plus anciens', 'Merriest Feasts': 'Les fêtes les plus joyeuses', 'Finest Temples': 'Les plus beaux temples', 'Fewest Freedoms': 'Le moins de libertés', 'Loudest Crowds': 'Les foules les plus bruyantes', 'Biggest Games': 'Les plus grands jeux', 'Cheapest Bread': 'Le pain le moins cher', 'Rowdiest Streets': 'Les rues les plus agitées', 'Caesar’s Word Is Law': 'La parole de César fait loi', 'Greenest Land': 'La terre la plus verte', 'Healthiest People': 'Le peuple le plus sain', 'Cleverest Inventions': 'Les inventions les plus ingénieuses', 'Common Lands': 'Les terres communes', 'Simplest Living': 'La vie la plus simple', 'Fewest Thieves': 'Le moins de voleurs', 'Safest Streets': 'Les rues les plus sûres', 'Honest Magistrates': 'Des magistrats honnêtes', 'Strongest Watch': 'La garde la plus forte', 'Iron Rule': 'Une main de fer', 'Best Physicians': 'Les meilleurs médecins', 'Wisest Scholars': 'Les savants les plus sages', 'Most Prayers': 'Le plus de prières', 'Sickest Citizens': 'Les citoyens les plus malades', 'Gloomiest Streets': 'Les rues les plus mornes', 'Richest Court': 'La cour la plus riche', 'Grandest Army': 'La plus grande armée', 'Oldest Traditions': 'Les plus vieilles traditions', 'No Elections': 'Pas d’élections', 'Most Bribes': 'Le plus de pots-de-vin', 'Busiest Ports': 'Les ports les plus animés', 'Freest Trade': 'Le commerce le plus libre', 'Richest Merchants': 'Les marchands les plus riches', 'Strangest Wares': 'Les marchandises les plus étranges', 'Smugglers’ Coves': 'Les criques des contrebandiers', 'Everyone Votes': 'Tout le monde vote', 'Honest Courtiers': 'Des courtisans honnêtes', 'Swords Laid Down': 'Les épées déposées', 'Newest Customs': 'Les coutumes les plus neuves', 'Masters Serve at Table': 'Les maîtres servent à table', 'Fullest Granaries': 'Les greniers les plus pleins', 'Longest Lives': 'Les vies les plus longues', 'Greatest Minds': 'Les plus grands esprits', 'Finest Arts': 'Les plus beaux arts', 'Happiest Days': 'Les jours les plus heureux', 'Lawless Roads': 'Des routes sans loi', 'Rotten Rulers': 'Des dirigeants pourris', 'Plague in the Streets': 'La peste dans les rues', 'Lost Learning': 'Le savoir perdu', 'Burning Forests': 'Les forêts en feu', 'Find a match': 'Trouver un match', 'Your next match': 'Votre prochain match', 'Theme of the day': 'Thème du jour', 'Your home ground': 'Votre terrain', 'Drawn by the Lot': 'Tiré par le Sort', 'Other themes': 'Autres thèmes', 'Next match': 'Match suivant', 'Your defence in every theme': 'Votre défense dans chaque thème', 'Choose': 'Choisir', 'Back to your strongest': 'Revenir aux plus fortes', 'Done': 'Terminé', 'Your two strongest': 'Vos deux plus fortes', 'Chosen': 'Choisies', 'Today’s theme': 'Le thème du jour', 'Themes': 'Thèmes', 'Best theme': 'Meilleur thème', 'Worst theme': 'Pire thème', 'Theme': 'Thème', 'Your laurels': 'Vos lauriers', 'Cup theme · counts twice': 'Thème de la Coupe · compte double', 'A rare draw': 'Un tirage rare', 'Polymath of the Arena': 'Polymathe de l’Arène', 'The first theme of the day': 'Le premier thème du jour', 'Your defence': 'Votre défense' }
@@ -118,7 +131,9 @@
   /* ── the server ── */
   function errText(e) {
     const d = e && e.details && typeof e.details === 'object' ? e.details : {}, c = typeof d.code === 'string' ? d.code : '';
-    if (c === 'pp_tickets') return 'You have played your ten ranked matches today. More at 00:00 UTC.';
+    if (c === 'pp_tickets') { const P = core(); return `You have played your ${P ? P.PP.TICKETS : 'ranked'} ranked matches today. More at 00:00 UTC.`; }
+    if (c === 'pp_swap') return 'You have used the free swap of this match.';
+    if (c === 'pp_draw') return 'Find a match first: the swap turns over another of the nations drawn.';
     if (c === 'pp_closed') { const P = core(); return P ? `Par Pari opens on ${utcDay(P.PP.START)} at 00:00 UTC.` : 'Par Pari is not open yet.'; }
     if (c === 'pp_picks') return 'Pick two cards of the theme.';
     if (c === 'pp_theme') return 'That theme is no longer offered. Choose one of the three themes for your next match.';
@@ -149,6 +164,10 @@
         /* a theme chosen that is no longer offered (a match played elsewhere, the day turned) is put back */
         if (PRP.th && !(Array.isArray(r.offer) && r.offer.some(o => o && o.k === PRP.th))) { PRP.th = ''; if (!PRP.defTh) PRP.pick = []; }
         PRP.st = r; PRP.err = ''; PRP.seen = false;
+        /* the draw of the next match, kept by the server once Find a match has drawn it */
+        drawSet(r.draw);
+        if (PRP.dr && !PRP.ch) PRP.found = true;
+        else if (!PRP.dr && !PRP.ch && PRP.found && PRP.drawn) { PRP.found = false; PRP.drawn = false; }
         try { if (r.me && r.me.tr && typeof G.themes === 'function') G.themes(r.me.tr); } catch (e) {}
         if (r.pos && typeof r.pos === 'object') { PRP.pos = r.pos; PRP.posAt = Date.now(); PRP.posW = r.w; }
       }
@@ -175,13 +194,16 @@
     const P = core();
     if (PRP.busy || !P || !PRP.st || !thOf(P, PRP.th) || PRP.pick.length !== P.PP.PICKS) return;
     PRP.busy = 'play'; PRP.msg = ''; render();
-    const ch = PRP.ch;
+    const ch = PRP.ch, cur = ch ? null : drCur();
+    PRP.drFoe = cur ? { u: cur.u, nm: cur.nm } : null;
     try {
       const r = await cbCall({ op: 'ppPlay', th: PRP.th, p: PRP.pick.slice().sort((a, b) => a - b), ...(ch ? { foe: ch.u } : {}) });
       PRP.busy = ''; PRP.ch = null; PRP.lad = {};
       if (!r || !r.match || !Array.isArray(r.match.c)) throw new Error('The match could not be read. Look for it in your matches.');
       /* the next match is offered three new themes: the one played is put back */
-      PRP.after = r.me || null; PRP.posAt = 0; PRP.th = ''; PRP.pick = []; PRP.found = true; PRP.flip = 0;
+      PRP.after = r.me || null; PRP.posAt = 0; PRP.th = ''; PRP.pick = []; PRP.flip = 0;
+      /* the draw lapses with the match: the next one is drawn at Find a match (Next match) */
+      PRP.dr = null; PRP.found = false; PRP.drawn = false;
       if (Array.isArray(r.offer) && PRP.st) PRP.st.offer = r.offer;
       const was = PRP.st && PRP.st.me ? Math.floor(+PRP.st.me.top || 0) : 0, now = r.me ? Math.floor(+r.me.top || 0) : 0;
       PRP.newTop = now > was && now >= P.PP_STUDIO_AT ? now : 0;
@@ -192,9 +214,53 @@
       if (e && e.details && e.details.code === 'pp_tickets' && PRP.st && PRP.st.me) PRP.st.me.tickets = 0;
       if (e && e.details && e.details.code === 'pp_theme') { PRP.th = ''; PRP.pick = []; PRP.busy = ''; load(true); }
       /* the nation challenged can no longer be met: back to the three themes, and the ladder read again */
-      if (e && e.details && e.details.code === 'pp_foe') { PRP.ch = null; PRP.th = ''; PRP.pick = []; PRP.found = true; PRP.flip = 0; PRP.lad = {}; }
+      if (e && e.details && e.details.code === 'pp_foe') { PRP.ch = null; PRP.th = ''; PRP.pick = []; PRP.found = !!PRP.dr; PRP.flip = 0; PRP.lad = {}; }
     }
     PRP.busy = ''; render();
+  }
+  /* ── the draw (docs/par-pari.md › Who you meet) ── */
+  /* the nation turned over last: the one the next match is played against */
+  function drCur() { const d = PRP.dr; return d && Array.isArray(d.cards) && d.cards.length ? d.cards[d.cards.length - 1] : null; }
+  function drawSet(d) {
+    PRP.dr = d && typeof d === 'object' && Array.isArray(d.cards) && d.cards.length && d.cards.every(c => c && typeof c.u === 'string') ? d : null;
+    if (PRP.dr) PRP.drawn = true;
+  }
+  /* Find a match: the server draws five nations of the group and turns one over (ppFind); the three themes turn with it.
+     A draw already kept (the page reloaded) comes back as it was. */
+  async function find() {
+    const P = core();
+    if (PRP.busy || !P || !PRP.st || PRP.match) return;
+    PRP.busy = 'find'; PRP.msg = ''; render();
+    try {
+      const r = await cbCall({ op: 'ppFind' });
+      drawSet(r && r.draw);
+    } catch (e) {
+      const c = e && e.details && e.details.code;
+      PRP.msg = errText(e); PRP.busy = '';
+      if (c === 'pp_tickets' && PRP.st && PRP.st.me) PRP.st.me.tickets = 0;
+      /* the themes turn over all the same: the server then finds the nation when the match is played */
+      if (c !== 'pp_tickets' && c !== 'pp_closed') { PRP.found = true; PRP.flip = Date.now(); }
+      render(); return;
+    }
+    PRP.busy = ''; PRP.found = true; PRP.flip = Date.now(); PRP.drAt = Date.now(); PRP.drHow = 'find';
+    render(); setTimeout(() => { if (S.view === 'parpari' && !PRP.match) render(); }, 2600);
+  }
+  /* the free swap: another of the nations drawn turned over in its place (ppSwap) */
+  async function swap() {
+    const d = PRP.dr;
+    if (PRP.busy || !d || !(+d.sw > 0) || PRP.match) return;
+    PRP.busy = 'swap'; PRP.msg = ''; render();
+    try {
+      const r = await cbCall({ op: 'ppSwap' });
+      drawSet(r && r.draw); PRP.drAt = Date.now(); PRP.drHow = 'swap';
+      const c = drCur(); if (c) toast(`Swapped: your next match is against ${c.nm || 'another nation'}.`);
+    } catch (e) {
+      const c = e && e.details && e.details.code;
+      PRP.msg = errText(e);
+      if (c === 'pp_swap' && PRP.dr) PRP.dr = { ...PRP.dr, sw: 0 };
+      if (c === 'pp_draw') { PRP.dr = null; PRP.found = false; }
+    }
+    PRP.busy = ''; render(); setTimeout(() => { if (S.view === 'parpari' && !PRP.match) render(); }, 2000);
   }
   /* a past match, from its record (ppMatch/{id}, readable by every signed-in player), seen from the player's side */
   async function see(id, role) {
@@ -259,6 +325,8 @@
     if (x.tu) { const P = core(); return P ? `<span class="prp-tu-fl">${P.ppSealSvg(P.PP_TUTOR.CD.s, 44)}</span>` : ''; }
     if (x.u && S.uid && x.u === S.uid && S.nation) return flagOf(S.nation.flag, S.nation.name);
     try { const f = x.u ? findNation(x.u) : null; if (f && f.n && f.n.flag) return flagOf(f.n.flag, f.n.name || x.nm); } catch (e) {}
+    /* a computer nation of another region: its flag from the game's own list */
+    if ((x.npc || /^npc-/.test(x.u || '')) && typeof G.npcFlag === 'function') { try { const fl = G.npcFlag(x.u); if (fl) return fl; } catch (e) {} }
     return x.fk ? flagOfKey(x.fk, x.nm) : '';
   };
   function mePanel(P, st) {
@@ -405,7 +473,7 @@
   function tuDoneHtml(P) {
     return `<section class="prp-tu" aria-label="Tutorial"><div class="prp-tu-head"><div><p class="eyebrow">Tutorial · done</p><h2>You know the ropes</h2></div></div>
       ${magister(P, `<p>That is all there is to it. Now the real thing:</p><ul>
-        <li>A ranked match: Find a match turns three themes over; choose one, and lay two of its cards. The other nation lays two, the Lot one more. ${P.PP.TICKETS} a day.</li>
+        <li>A ranked match: Find a match draws ${P.PP.DRAW} nations of your group and the Lot turns one over (${P.PP.SWAPS} free swap), with three themes; choose one, and lay two of its cards. The other nation lays two, the Lot one more. ${P.PP.TICKETS} a day.</li>
         <li>A win earns Seals, a loss costs some. Everyone starts in Paper III and climbs to Porphyry.</li>
         <li>Your defence plays for you while you are away: your two strongest cards in each theme, or the two you choose.</li>
         <li>Win 10, 25 and 50 matches in a theme for its bronze, silver and gold laurel; the gold one makes you its Master. Win in all twelve themes for the Polymath of the Arena.</li>
@@ -579,13 +647,73 @@
       return `<div class="prp-acts"><p class="prp-say" aria-live="polite">${say}</p>
         <div class="prp-btns"><button type="button" class="btn" id="prp-defend" data-prp="defend"${ok ? '' : ' disabled'}>${PRP.busy === 'defend' ? 'Saving…' : 'Defend with these'}</button>${autoBtn}<button type="button" class="btn ghost" data-prp="def-x">Done</button></div>${defNote}</div>`;
     }
-    const ch = PRP.ch, chNm = ch ? `<b data-no-tr="">${esc(ch.nm)}</b>` : '';
-    const say = n === P.PP.PICKS ? `${ch ? `Challenge ${chNm}` : 'Play'} ${inT} with <b>${t(PRP.pick[0])}</b> and <b>${t(PRP.pick[1])}</b>?` : n === 1 ? `<b>${t(PRP.pick[0])}</b> and one more card.` : ch ? `Pick the two cards you think ${esc(S.nation.name)} beats ${chNm} with.` : `Pick the two cards you think ${esc(S.nation.name)} wins with.`;
+    const ch = PRP.ch, cur = ch ? null : drCur(), chNm = ch ? `<b data-no-tr="">${esc(ch.nm)}</b>` : '', drNm = cur ? `<b data-no-tr="">${esc(cur.nm || 'A nation')}</b>` : '';
+    const say = n === P.PP.PICKS ? `${ch ? `Challenge ${chNm}` : 'Play'} ${inT}${cur ? ` against ${drNm}` : ''} with <b>${t(PRP.pick[0])}</b> and <b>${t(PRP.pick[1])}</b>?` : n === 1 ? `<b>${t(PRP.pick[0])}</b> and one more card.` : ch ? `Pick the two cards you think ${esc(S.nation.name)} beats ${chNm} with.` : cur ? `Pick the two cards you think ${esc(S.nation.name)} beats ${drNm} with.` : `Pick the two cards you think ${esc(S.nation.name)} wins with.`;
     return `<div class="prp-acts"><p class="prp-say" aria-live="polite">${say}</p>
-      <div class="prp-btns"><button type="button" class="btn" id="prp-play" data-prp="play"${ok && tickets ? '' : ' disabled'}>${PRP.busy === 'play' ? (ch ? 'Challenging…' : 'Finding a nation…') : ch ? 'Challenge' : 'Play'}</button>
+      <div class="prp-btns"><button type="button" class="btn" id="prp-play" data-prp="play"${ok && tickets ? '' : ' disabled'}>${PRP.busy === 'play' ? (ch ? 'Challenging…' : cur ? 'Playing…' : 'Finding a nation…') : ch ? 'Challenge' : 'Play'}</button>
       <button type="button" class="btn ghost" id="prp-defend" data-prp="defend"${ok ? '' : ' disabled'}>${PRP.busy === 'defend' ? 'Saving…' : 'Defend with these'}</button>${autoBtn}</div>
-      ${tickets ? '' : '<p class="hint prp-out-of">You have played your ten ranked matches today. More at 00:00 UTC; your defence still plays.</p>'}
+      ${tickets ? '' : `<p class="hint prp-out-of">You have played your ${P.PP.TICKETS} ranked matches today. More at 00:00 UTC; your defence still plays.</p>`}
       ${defNote}</div>`;
+  }
+  /* ── the draw (docs/par-pari.md › Who you meet): five nations of the group, face down in a fan; the Lot's turned over
+     and lifted out of it, a swapped one left face up and greyed; and the nation's card: its flag, name, region, group,
+     Seals and season, its own card back, and what a win and a loss would do ── */
+  const DRAW_BACK = '<svg viewBox="0 0 60 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern id="prd-pt" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 5h10" stroke="#6b2a5e" stroke-width="3"/></pattern></defs><rect width="60" height="84" fill="#4a1d45"/><rect width="60" height="84" fill="url(#prd-pt)"/><rect x="4" y="4" width="52" height="76" rx="5" fill="none" stroke="#d9b75f" stroke-width="1.4"/><circle cx="30" cy="42" r="12.5" fill="#4a1d45" stroke="#d9b75f" stroke-width="1.4"/><text x="30" y="47" text-anchor="middle" font-family="Georgia,serif" font-size="14" font-weight="700" fill="#d9b75f">PP</text></svg>';
+  const stakeOf = v => { const d = Math.round(+v || 0); return `<b class="num">${d ? signed(d) : '0'}</b>`; };
+  function drFan(P, d, fresh) {
+    const cur = drCur(), n = Math.max(P.PP.DRAW, d ? +d.n || 0 : 0, ...(d ? d.cards.map(c => (+c.at || 0) + 1) : [0]));
+    const byAt = new Map((d ? d.cards : []).map(c => [+c.at, c]));
+    const fan = Array.from({ length: n }, (_, i) => {
+      const c = byAt.get(i), on = !!c && c === cur, out = !!c && !on;
+      const turn = on && fresh, lbl = !c ? 'A nation, face down' : on ? `${c.nm}, turned over by the Lot` : `${c.nm}, swapped`;
+      return `<span class="prd-f${on ? ' on' : ''}${out ? ' out' : ''}${c ? '' : ' prp-down'}${turn ? ' prd-turn' : ''}" style="--prd-i:${(i - (n - 1) / 2).toFixed(1)};--prp-d:${i}" role="img" aria-label="${esc(lbl)}">
+        <span class="prp-in"><span class="prd-ff">${c ? `<span class="prd-ffl">${sideFlag(c) || '<span class="prp-fl0"></span>'}</span><span class="prd-fn">${esc(c.nm || '')}</span>` : ''}${out ? '<span class="prd-sw">Swapped</span>' : ''}</span><span class="prp-back">${DRAW_BACK}</span></span></span>`;
+    }).join('');
+    const me = PRP.st && PRP.st.me ? P.ppGroup(+PRP.st.me.s || 0) : null, of = me ? ` of ${esc(me.n)}` : '';
+    const cap = !d ? '' : d.cards.length > 1 ? `${n} drawn${of} · the Lot turned another over · swap used` : `${n} drawn${of} · the Lot turned one over`;
+    return `<div class="prd-fw"><div class="prd-fan${d && fresh && PRP.drHow === 'find' ? ' prd-deal' : ''}" aria-label="${esc(d ? `The ${n} nations drawn` : `${n} nations are drawn when you press Find a match`)}">${fan}</div>${cap ? `<p class="prd-cap">${cap}</p>` : ''}</div>`;
+  }
+  function drCard(P, st, c, fresh) {
+    const me = st.me || {}, npc = !!c.npc, s = +c.s || 0, rec = `${+c.w || 0} won · ${+c.l || 0} lost${+c.d ? ` · ${+c.d} drawn` : ''}`;
+    const d = PRP.dr, sw = d ? Math.max(0, +d.sw || 0) : 0, used = d && d.cards.length > 1;
+    const swapBtn = sw > 0
+      ? `<button type="button" class="btn ghost prd-swb" data-prp="swap"${PRP.busy ? ' disabled' : ''}><svg class="prd-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${PRP.busy === 'swap' ? 'Swapping…' : 'Swap'} <small>${sw} free</small></span></button>`
+      : `<p class="prd-used">${used ? 'Your free swap is used: this is the nation you meet.' : 'No swap left for this match.'}</p>`;
+    const fw = c.fw && +c.win > 0 ? `<p class="prd-fw">Your first win of the day: <b>+${P.PP.FIRST_WIN}</b> in that</p>` : '';
+    const who = npc ? `A computer nation of ${esc(regName(c.rg))}: half the Seals, won or lost` : esc(regName(c.rg));
+    const fresh2 = fresh ? (PRP.drHow === 'swap' ? ' prd-in prd-in-sw' : ' prd-in') : '';
+    return `<article class="prd-card${npc ? ' prd-npc' : ''}${fresh2}" aria-label="${esc(`Your opponent: ${c.nm || 'A nation'}`)}" aria-live="polite">
+      <div class="prd-ban" aria-hidden="true">${sideFlag(c) || '<span class="prp-fl0"></span>'}<span class="prd-shade"></span></div>
+      <div class="prd-body">
+        <p class="prd-eye">${used ? 'Your opponent · swapped in' : 'Your opponent'}</p>
+        <h3 class="prd-nm" data-no-tr="">${esc(c.nm || 'A nation')}${c.v ? LAUREL : ''}</h3>
+        <p class="prd-rg">${who}</p>
+        ${npc ? '' : `<div class="prd-row">${groupBadge(P, s, true, c.gn)}<span class="prd-s"><b class="num">${big(s)}</b> Seals</span><span class="prd-rec">${rec}</span></div>`}
+        <div class="prd-stk" aria-label="${esc(`A win ${signed(Math.round(+c.win || 0))} Seals, a loss ${signed(Math.round(+c.loss || 0))}`)}"><span class="prd-w">Win ${stakeOf(c.win)}</span><span class="prd-l">Loss ${stakeOf(c.loss)}</span>${npc ? '' : `<span class="prd-gap">${(() => { const gap = s - (+me.s || 0); return gap > 0 ? `${big(gap)} above you` : gap < 0 ? `${big(-gap)} below you` : 'level with you'; })()}</span>`}</div>
+        ${fw}
+      </div>
+      <div class="prd-side">${npc ? '' : `<span class="prd-their" title="Their cards">${miniOf(P, c.cd, c.nm || '')}<small>Their cards</small></span>`}${swapBtn}</div>
+    </article>`;
+  }
+  function drawHtml(P, st) {
+    if (PRP.ch) return '';
+    const d = PRP.dr, cur = drCur(), fresh = !!d && Date.now() - (PRP.drAt || 0) < 2600 && !reduced();
+    const n = P.PP.DRAW;
+    if (!d || !cur) return PRP.found ? '' : `<div class="prd prd-wait">${drFan(P, null, false)}<div class="prd-tx"><p class="prd-h">Who you meet</p><p class="hint">Find a match draws ${n} nations of your group from every region, face down, and the Lot turns one over: the nation you play. You see it before you choose the theme, and you have <b>${P.PP.SWAPS} free swap</b> a match for another of the ${n}.</p></div></div>`;
+    /* how far the dealing has gone (--prd-el): a page drawn again meanwhile carries the animations on from there instead
+       of starting them again */
+    const el = fresh ? Math.max(0, (Date.now() - (PRP.drAt || 0)) / 1000) : 0;
+    return `<div class="prd"${fresh ? ` style="--prd-el:${el.toFixed(2)}s"` : ''}>${drFan(P, d, fresh)}${drCard(P, st, cur, fresh)}</div>`;
+  }
+  /* the nation of the draw over the hand, once a theme is chosen */
+  function drStrip(P, st) {
+    if (PRP.ch || PRP.defTh) return '';
+    const c = drCur(), d = PRP.dr; if (!c) return '';
+    const sw = d ? Math.max(0, +d.sw || 0) : 0;
+    return `<div class="prd-strip" role="note"><span class="prd-sfl">${sideFlag(c) || '<span class="prp-fl0" aria-hidden="true"></span>'}</span>
+      <p><span class="prd-eye">Against</span> <b data-no-tr="">${esc(c.nm || 'A nation')}</b>${c.v ? LAUREL : ''} <span class="prd-sm">${c.npc ? 'a computer nation, ' : c.gn ? esc(c.gn) + ' · ' : ''}${esc(regName(c.rg))}</span>
+        <span class="prd-stk sm"><span class="prd-w">Win ${stakeOf(c.win)}</span><span class="prd-l">Loss ${stakeOf(c.loss)}</span></span></p>
+      ${sw > 0 ? `<button type="button" class="btn ghost small" data-prp="swap"${PRP.busy ? ' disabled' : ''}>${PRP.busy === 'swap' ? 'Swapping…' : `Swap · ${sw} free`}</button>` : ''}</div>`;
   }
   /* ── the next match (docs/par-pari.md › Themes): Find a match turns over the three themes offered; choosing one deals
      its five cards ── */
@@ -601,10 +729,10 @@
         <span class="prp-back">${backOf(P, cd, S.nation.name)}</span></span></button>`;
     }).join('');
     const day = D ? `<p class="prt-day"><span class="prt-dot"${thStyle(D)}>${thIcon(st.day)}</span><span class="prt-dt">Theme of the day: <b>${esc(D.n)}</b>${C ? ` · The Cup’s theme this week: <b>${esc(C.n)}</b>, where a match against a nation of another region counts twice for your region. On Sundays it is the theme of the day.` : ''}</span></p>` : '';
-    return `<h2 class="lbl-h">Your next match</h2>${day}
+    return `<h2 class="lbl-h">Your next match</h2>${drawHtml(P, st)}${day}
       <p class="prt-how">${up ? (PRP.ch ? 'Choose the theme of your challenge: you lay two of its five cards.' : 'Choose the theme of your next match: you lay two of its five cards.') : 'Three themes are drawn for every match: the theme of the day, your region’s home ground and one the Lot draws. Never the theme of your last match.'}</p>
       <div class="prt-offer${up ? '' : ' prt-down'}${turning ? ' prt-turn' : ''}" role="group" aria-label="The three themes">${cards}</div>
-      ${up ? '' : `<div class="prp-btns"><button type="button" class="btn" id="prp-find" data-prp="find"${PRP.busy ? ' disabled' : ''}>Find a match</button></div>`}`;
+      ${up ? '' : `<div class="prp-btns"><button type="button" class="btn" id="prp-find" data-prp="find"${PRP.busy ? ' disabled' : ''}>${PRP.busy === 'find' ? 'Drawing the nations…' : 'Find a match'}</button></div>`}`;
   }
   /* your defence in every theme: the two cards chosen for it, or the two strongest */
   function defsHtml(P, st) {
@@ -620,7 +748,7 @@
     if (!T) return `<section class="prp-week" aria-label="${PRP.ch ? 'Your challenge' : 'Your next match'}">${chHtml(P, st)}${offerHtml(P, st)}</section>` + defsHtml(P, st);
     const o = (st.offer || []).find(x => x && x.k === k), why = PRP.defTh ? 'Your defence' : o ? WHY[o.why] || '' : '';
     const btn = PRP.defTh ? '' : '<button type="button" class="btn ghost small" data-prp="th-back">Other themes</button>';
-    return `<section class="prp-week prt-on" aria-label="${esc(T.n)}">${PRP.defTh ? '' : chHtml(P, st)}${bandHtml(P, k, why, btn)}${handHtml(P, st, true, k)}${actsHtml(P, st, k)}</section>` + (PRP.defTh ? '' : defsHtml(P, st));
+    return `<section class="prp-week prt-on" aria-label="${esc(T.n)}">${PRP.defTh ? '' : chHtml(P, st) + drStrip(P, st)}${bandHtml(P, k, why, btn)}${handHtml(P, st, true, k)}${actsHtml(P, st, k)}</section>` + (PRP.defTh ? '' : defsHtml(P, st));
   }
   function matchInner() {
     const P = core(), m = PRP.match; if (!P || !m) return '';
@@ -632,7 +760,7 @@
     const res = m.win === mine ? 'w' : m.win === them ? 'l' : 'd';
     const side = (x, isMe, won) => {
       const s = +x.s || 0, after = s + (+x.d || 0);
-      return `<div class="prp-side${isMe ? ' me' : ''}${fin && won ? ' win' : ''}">${miniOf(P, x.cd, x.nm || '')}
+      return `<div class="prp-side${isMe ? ' me' : ''}${fin && won ? ' win' : ''}${fin && !won && res !== 'd' ? ' lose' : ''}">${miniOf(P, x.cd, x.nm || '')}
         <span class="prp-fl">${sideFlag(x) || '<span class="prp-fl0" aria-hidden="true"></span>'}</span>
         <b class="prp-nm">${esc(x.nm || 'A nation')}${x.v ? LAUREL : ''}</b>
         <span class="prp-rg">${x.tu ? 'A training school' : `${x.npc ? 'A computer nation, ' : ''}${esc(regName(x.rg))}`}</span>
@@ -657,6 +785,7 @@
         ${m.ch && mine === 'a' && res === 'w' && !m.tu ? (m.cb ? `<p class="prb-fwon prl-cb">Challenge bonus: <b>+${+m.cb}</b> Seals in that, for a nation above you</p>`
           : m.cx != null ? `<p class="prl-cx">A challenge below you: ${+m.cx > 0 ? `the win paid ${Math.round(+m.cx * 100)}%` : 'the win paid nothing'}${Me.fw ? ', the first win of the day with it' : ''}</p>` : '') : ''}
         ${whyHtml(P, m, mine)}
+        ${PRP.drFoe && mine === 'a' && !PRP.past && !m.tu && !m.ch && Th.u && Th.u !== PRP.drFoe.u ? `<p class="prd-stood">${esc(PRP.drFoe.nm || 'The nation drawn')} could no longer be met (it had defended enough today, or left the matching): ${esc(Th.nm || 'another nation')} stood in.</p>` : ''}
         ${Me.up ? `<p class="prp-up">Promoted to ${esc(gn)}</p>` : ''}
         ${PRP.newTop && mine === 'a' && !PRP.past ? `<p class="prp-unl">New in the Card Studio: <b>${P.ppUnlocksAt(PRP.newTop).length} pieces</b> for reaching ${esc(P.PP_GROUP_NAME[P.PP_GROUPS[PRP.newTop]])}. <button type="button" class="btn small" data-prp="studio">Open the Card Studio</button></p>` : ''}
         ${!m.tu && !PRP.past ? crateWait() : ''}
@@ -669,8 +798,11 @@
       : '<button type="button" class="btn ghost small" data-prp="skip">Skip</button>';
     const band = MT ? `<p class="prt-mband${MT.ev ? ' prt-ev-' + MT.ev : ''}"${thStyle(MT)}><span class="prt-bi">${thIcon(m.th)}</span><b>${esc(MT.n)}</b><i>${esc(MT.line)}</i></p>` : '';
     const chTag = m.ch ? `<p class="prl-mch">${ICON_LADDER}${mine === 'a' ? 'Your challenge' : `${esc(Th.nm || 'A nation')} challenged you`}</p>` : '';
-    return `${band}${chTag}<div class="prp-vs">${side(Me, true, res === 'w')}<span class="prp-x" aria-hidden="true">vs</span>${side(Th, false, res === 'l')}</div>
+    /* a pip for every card turned: gold yours, red theirs, hollow level */
+    const pips = shown.map(x => `<span class="prd-pip ${x.w === mine ? 'me' : x.w === them ? 'th' : 'lv'}"></span>`).join('');
+    return `${band}${chTag}<div class="prp-vs${fin ? ' prd-fin' : ''}">${side(Me, true, res === 'w')}<span class="prp-x" aria-hidden="true"><span>vs</span></span>${side(Th, false, res === 'l')}</div>
       <p class="prp-score" aria-label="${a} to ${b}"><span class="num">${a}</span><span class="prp-dash">–</span><span class="num">${b}</span></p>
+      ${pips ? `<p class="prd-pips" aria-hidden="true">${pips}</p>` : ''}
       <div class="prp-cols" aria-hidden="true"><span>You</span><span>Them</span></div>
       <ol class="prp-play">${rows}</ol>${out}<div class="prp-btns">${btns}</div>`;
   }
@@ -699,7 +831,8 @@
     return `<details class="prp-how"${PRP.how ? ' open' : ''}><summary data-prp="how">How it works</summary>
       <ol>
         <li>Every match is played in a <b>theme</b>: the Treasury, the Forum, the Legion and nine more, Saturnalia in its week of December, and now and then a Golden or a Dark Age. A theme has five cards, the same for every nation in every region. Each card is one of your stats under the theme’s own name, with the stat in small print: ▲ the higher number wins, ▼ the lower. A gold edge is a good thing to win, a red edge a bad thing, a purple edge a stance.</li>
-        <li>Press <b>Find a match</b> and three themes turn over: the theme of the day, your region’s home ground and one the Lot draws, never the theme of your last match. Choose one, pick the two cards you think your nation wins with, and press Play. You meet a nation of your own group from any region: never one of your own alliance, and never the same one twice in a day.</li>
+        <li>Press <b>Find a match</b>: ${P.PP.DRAW} nations of your own group from any region are drawn face down, and the Lot turns one over. That is the nation you meet: never one of your own alliance, and never the same one twice in a day. Don’t fancy it? You have <b>${P.PP.SWAPS} free swap</b> a match, and the Lot turns over another of the ${P.PP.DRAW}.</li>
+        <li>Three themes turn over with it: the theme of the day, your region’s home ground and one the Lot draws, never the theme of your last match. Choose one, pick the two cards you think your nation beats theirs with, and press Play.</li>
         <li>Their two cards are their defence in that theme. The Lot draws one more card from the rest. Each card is a point for the better number; level after that, the Lot turns more cards until one nation leads.</li>
         <li>A win earns Seals (more against a nation above you), a loss costs some. Everyone starts in Paper III and climbs through ${P.PP_GROUPS.slice(1, -1).map(k => P.PP_GROUP_NAME[k]).join(', ')} to Porphyry. For three matches after you move up, a loss cannot take you back down. Your first win of the day pays ${P.PP.FIRST_WIN} Seals more.</li>
         <li>Par Pari opened with a preseason, and Season I starts on ${esc(utcDay(P.PP.S1))}. From then on a season lasts a month, and when one starts every nation is placed again by the group it ended the last one in: ${placeRule(P)}.</li>
@@ -851,7 +984,7 @@
       PRP.ladTo = 0;
       setTimeout(() => { try { const el = document.querySelector('.prl-r.me'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (e) {} }, 30);
     }
-    return intro + head + (own && !tickets ? '<p class="hint prl-out">You have played your ten ranked matches today: challenge again from 00:00 UTC.</p>' : '')
+    return intro + head + (own && !tickets ? `<p class="hint prl-out">You have played your ${P.PP.TICKETS} ranked matches today: challenge again from 00:00 UTC.</p>` : '')
       + (L.up ? more('up', 'Show the nations above') : '') + `<ol class="prb-rows prl-rows">${L.rows.map(r => ladRow(P, r, own, !tickets)).join('')}</ol>`
       + (L.down ? more('down', 'Show more') : '') + (L.err ? `<p class="hint" role="alert">${esc(L.err)}</p>` : '');
   }
@@ -1121,14 +1254,15 @@
     if (k === 'defend') { defend(false); return; }
     if (k === 'def-auto') { defend(true); return; }
     /* the next match: Find a match turns the three themes over; choosing one deals its cards */
-    if (k === 'find') { PRP.found = true; PRP.flip = Date.now(); PRP.msg = ''; render(); setTimeout(() => { if (S.view === 'parpari' && !PRP.match) render(); }, 1900); return; }
+    if (k === 'find') { find(); return; }
+    if (k === 'swap') { swap(); return; }
     if (k === 'th') {
       const t = el.dataset.k, st = PRP.st;
       if (!st || PRP.busy || !PRP.found || !thOf(P, t) || !(st.offer || []).some(o => o && o.k === t)) return;
       PRP.th = t; PRP.defTh = ''; PRP.pick = []; PRP.msg = ''; render(); return;
     }
     if (k === 'th-back') { PRP.th = ''; PRP.defTh = ''; PRP.pick = []; PRP.found = true; PRP.flip = 0; PRP.msg = ''; render(); return; }
-    if (k === 'next') { if (PRP.tick) clearTimeout(PRP.tick); PRP.tick = 0; PRP.match = null; PRP.past = ''; PRP.newTop = 0; PRP.th = ''; PRP.pick = []; PRP.found = true; PRP.flip = Date.now(); render(); try { window.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' }); } catch (e2) {} return; }
+    if (k === 'next') { if (PRP.tick) clearTimeout(PRP.tick); PRP.tick = 0; PRP.match = null; PRP.past = ''; PRP.newTop = 0; PRP.th = ''; PRP.pick = []; PRP.found = false; PRP.dr = null; render(); find(); try { window.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' }); } catch (e2) {} return; }
     if (k === 'defs') { if (e.preventDefault) e.preventDefault(); PRP.defs = !PRP.defs; render(); return; }
     if (k === 'def-th') {
       const t = el.dataset.k, st = PRP.st; if (!st || PRP.busy || !thOf(P, t)) return;

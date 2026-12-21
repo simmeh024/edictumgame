@@ -23,7 +23,13 @@ LZ_API.parpari=()=>({S,PRP,REG,UI_D,lang:()=>uiLang(),esc,ordinal,regName,rel,fm
   render:(...a)=>render(...a),toast:(...a)=>toast(...a),cbCall:(...a)=>cbCall(...a),alErrText,lzMod,
   nations:()=>allNations(),findNation:(...a)=>findNation(...a),obs:()=>!!OBS,
   flagOf:(f,nm)=>flagSVG(f,'Flag of '+nm),flagOfKey:(...a)=>prpFlagKey(...a),ppc:typeof ppcLend==='function'?ppcLend():null,
-  awayClear:()=>ppAwayClear(),myAlly:()=>prpMyAlly(),themes:tr=>pptSync(tr)});
+  awayClear:()=>ppAwayClear(),myAlly:()=>prpMyAlly(),themes:tr=>pptSync(tr),npcFlag:id=>prpNpcFlag(id)});
+/* a computer nation's flag, from any region's (Par Pari meets them from every open region, the draw and the match) */
+let prpNpcs=null;
+function prpNpcFlag(id){
+  if(!prpNpcs){prpNpcs=new Map();for(const x of [].concat(typeof NPCS!=='undefined'?NPCS:[],...REGIONS.map(r=>r.npcs||[])))if(x&&x.id&&x.flag&&!prpNpcs.has(x.id))prpNpcs.set(x.id,x);}
+  const x=prpNpcs.get(id);return x?flagSVG(x.flag,'Flag of '+x.name):'';
+}
 /* a nation's flag by its chatFlags key, the way the chat draws them (fetched once, then drawn again: rgcFkHeard below) */
 function prpFlagKey(fk,nm){const fl=fk?rgcFl({fk}):'';return fl?rgwFlag(fl,nm):'';}
 EXT_PAGES.push('parpari');NAV_LABELS.parpari='Par Pari';
