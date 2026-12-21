@@ -500,7 +500,7 @@ function trLog(n){
 function trSlotsLine(){
   const used=dealSlots(),max=maxDeals(),al=alFx(myId()).slots||0,mk=mktSlots(),free=Math.max(0,max-used);
   const rx=trXSlots(S.nation);
-  const src=[`${MAX_DEALS} base`];if(mk)src.push(`${mk} from Market Hall${mk>1?'s':''}`);if(al)src.push(`${al} from your alliance`);if(rx.length)src.push(`${rx.length} rented until ${fmtDate(Math.min(...rx))}`);
+  const src=[`${MAX_DEALS} base`];if(mk)src.push(`${mk} from Market Hall${mk>1?'s':''}`);if(typeof wlSlots==='function'&&wlSlots())src.push('1 from your Bonded Warehouse');if(al)src.push(`${al} from your alliance`);if(rx.length)src.push(`${rx.length} rented until ${fmtDate(Math.min(...rx))}`);
   const tip=mk?'':' Build a Market Hall for one more.';
   return `<div class="tr-slots${free?'':' full'}"><p><b>${used} of ${max}</b> deal slots used <span class="hint">(${esc(src.join(', '))})</span></p><span class="sbar${free?'':' down'}" role="img" aria-label="${used} of ${max} deal slots used"><i style="width:${max?Math.min(100,used/max*100):0}%"></i></span><p class="hint">${free?`${free} free. Offers you send count until they are answered or withdrawn.`:'All slots in use. End a deal or withdraw an offer to propose another.'}${tip}</p>${rx.length<TR_X_MAX?`<p><button type="button" class="linkish small" data-act="tr-rent">Rent one more slot for ${TR_X_DAYS} days (${TR_X_COST} goods from your stockpile)</button></p>`:''}</div>`;
 }
