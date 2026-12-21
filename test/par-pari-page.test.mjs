@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { PP, PP_STATS, ppCard, ppVal, ppTake, ppGroup, PP_TONES, PP_SEAL_TONES, ppUnlocksAt, ppThemeCards, ppThemeCard, PP_THEME } from '../functions/parpari-core.js';
+import { PP, PP_STATS, PP_DECK, ppCard, ppVal, ppTake, ppGroup, PP_TONES, PP_SEAL_TONES, ppUnlocksAt, ppThemeCards, ppThemeCard, PP_THEME } from '../functions/parpari-core.js';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const esc = v => { const s = String(v == null ? '' : v); return /[&<>"']/.test(s) ? s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) : s; };
@@ -441,29 +441,30 @@ test('the tutorial’s invitation: only for a nation that has not played, until 
   assert.match(R.m.view(), /Start the tutorial/);
 });
 
-test('the card art: every face of the twenty stats has its own painted window, ids never repeat, nothing of a player’s in it', async () => {
+test('the card art: every face of the deck (the twenty stats and the six figures) has its own painted window, ids never repeat, nothing of a player’s in it', async () => {
   const P = page({ answers: { ppState: state() } });
   P.nation.name = '<script>alert(1)</script> "Valoria"';
   P.m.view(); await tick();
   assert.equal(P.PRP.st.open, true);
-  const ids = PP_STATS.flatMap(s => [s + '+', s + '-']), motifs = new Map();
+  const ids = PP_DECK.flatMap(s => [s + '+', s + '-']), motifs = new Map();
   /* the theme's five cards stood in for by any five, so that every face is drawn */
   let five = ids.slice(0, 5);
   P.over({ ppThemeCards: () => five.slice() });
   P.PRP.th = TH;
   for (let i = 0; i < ids.length; i += 5) {
     five = ids.slice(i, i + 5);
+    while (five.length < 5) five.push(ids[five.length]); /* the last five filled up with the first faces */
     const h = P.m.view(), arts = h.match(/<span class="prp-art" aria-hidden="true">[\s\S]*?<\/svg><span class="prp-dir">[^<]*<\/span>/g) || [];
     assert.equal(arts.length, 5, 'a window on each face');
     arts.forEach((a, k) => {
-      const c = ppCard(ids[i + k]);
+      const c = ppCard(five[k]);
       assert.match(a, /<svg class="prp-art-bg" viewBox="0 0 120 72" preserveAspectRatio="xMidYMid slice"/, 'the landscape fills the window');
       assert.match(a, /<svg class="prp-art-m" viewBox="[^"]+" preserveAspectRatio="xMidYMid meet"/, 'the motif is always whole');
       assert.ok(a.includes(`<span class="prp-dir">${c.up ? 'Higher wins' : 'Lower wins'}</span>`), c.t);
       assert.doesNotMatch(a, /script|Valoria|alert/, 'fixed shapes only');
       const motif = (a.match(/<g fill="url\(#prpA\d+m\)">([\s\S]*?)<\/g><\/g><\/svg>/) || [])[1];
       assert.ok(motif && motif.length > 200, c.t + ': a motif of its own');
-      motifs.set(ids[i + k], motif.replace(/prpA\d+/g, ''));
+      motifs.set(five[k], motif.replace(/prpA\d+/g, ''));
     });
     const svgIds = [...h.matchAll(/ id="(prpA\d+[a-z])"/g)].map(x => x[1]);
     assert.equal(new Set(svgIds).size, svgIds.length, 'no two gradients share an id');
@@ -472,7 +473,7 @@ test('the card art: every face of the twenty stats has its own painted window, i
   assert.notEqual(tone('happy+'), tone('happy-'), 'comedy for the cheerful, tragedy for the gloomy');
   assert.notEqual(tone('mil+'), tone('mil-'), 'a helmet for the militarist, a dove for the pacifist');
   assert.notEqual(tone('civil+'), tone('civil-'), 'a broken chain for the liberal, shackles for the fewest rights');
-  assert.equal(new Set(PP_STATS.map(s => motifs.get(s + '+'))).size, PP_STATS.length, 'twenty stats, twenty motifs');
+  assert.equal(new Set(PP_DECK.map(s => motifs.get(s + '+'))).size, PP_DECK.length, 'twenty-six stats and figures, as many motifs');
   /* each kind paints its own sky: gold a dawn, red a dusk, purple a twilight */
   five = ['wealth+', 'crime+', 'relig+', 'env-', 'happy-'];
   P.PRP.st = { ...P.PRP.st, def: { f: { [TH]: [0, 2] } } };

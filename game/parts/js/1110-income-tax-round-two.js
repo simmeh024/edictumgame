@@ -368,7 +368,7 @@ gvBriefState=(f=>function(n,now){const st=f.apply(this,arguments);try{const b=n&
 
 /* ── the Treasury ── */
 Object.assign(BUILDINGS,{
-  treasury:{n:'Treasury',c:'soc',one:1,ugx:1,icon:'treasury',needB:['market'],
+  treasury:{n:'Treasury',c:'wealth',one:1,ugx:1,icon:'treasury',needB:['market'],
     d:`Tax rises from edicts, crises and briefings are ${Math.round(TX_TRS_F[0]*100)}% smaller, up to ${Math.round((TX_TRS_F[0]+TX_TRS_UG*5)*100)}% with all five upgrades. Retooled to the Exchequer: ${Math.round(TX_TRS_F[1]*100)}%. Uses 1 goods a day. Needs a Market Hall. One per nation.`,
     q:'Ledgers to the ceiling, a vault nobody has opened since the coronation, and a clerk who adds up in three currencies at once.',cost:{timber:25,goods:20,iron:5},h:6,up:{goods:1}}
 });

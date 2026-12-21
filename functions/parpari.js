@@ -2,7 +2,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { Timestamp, FieldValue, FieldPath, AggregateField } from 'firebase-admin/firestore';
 import { eligibility, refuse, nationJSON, regionClosed } from './eligibility.js';
 import { PP, PP_PLACE, PP_GROUPS, ppWeek, ppWeekStart, ppSeason, ppSeasonStart, ppSeasonEnd, ppRoll, ppCd, ppCdClean, ppCdCheck, PP_GROUP_NAME, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, ppRecord, ppToday, ppTickets, ppSettle, ppCanMeet, ppMeetWhy, PP_MEET_WHY, ppRankPlaces, ppChallenge, ppLineId, ppStudioLv, PP_VICTOR, PP_TOP, ppDay, ppCupTable, ppShuffle, ppDrawTurn, ppSwapsLeft,
-  PP_THEME, PP_THEMES, ppCard, ppVal, ppStats, ppOffer, ppDayTheme, ppCupTheme, ppThemeCards, ppThemeTk, ppThemeIn, ppDayStat, ppStatAdd, PP_GROUP_SEALS } from './parpari-core.js';
+  PP_THEME, PP_THEMES, ppCard, ppVal, ppStats, ppNums, PP_FIGS, ppOffer, ppDayTheme, ppCupTheme, ppThemeCards, ppThemeTk, ppThemeIn, ppDayStat, ppStatAdd, PP_GROUP_SEALS } from './parpari-core.js';
 import { RC_KEEP, rcFlagOf, rcFlagKey, rcFlagPut, rcFlagSeen } from './regionchat.js';
 import { inFr } from './db.js';
 import DATA from './civic-data.json' with { type: 'json' };
@@ -39,7 +39,7 @@ import DATA from './civic-data.json' with { type: 'json' };
    (the same three the page shows) and lays two of its cards. A nation is in the matching once it has played; a defence
    plays the two cards it chose for the theme, or its two strongest (ppAuto). Nobody in the group, or nobody who may be
    met: a computer nation of an open region stands in, at half the Seals. A ladder record also keeps v and vd: the
-   nation's twenty numbers and the day they were written, as it plays, is met or opens the page, which the places in a
+   nation's numbers on the deck (its twenty stats and six figures, ppNums) and the day they were written, as it plays, is met or opens the page, which the places in a
    group and the cards' boards compare; and tk, its wins in each theme this week (ppThemeTk), for the themes' boards. */
 const line = (v, k) => String(v || '').slice(0, k);
 const FR_REG = (DATA.hidden && DATA.hidden.id) || '';
@@ -80,14 +80,53 @@ function mineOf(L, now) {
     /* the themes: each one's results (tr), this week's (tq) and the last attack's (lt) */
     tr: R.tr, tq: R.tq, lt: R.lt || '' };
 }
-/* the numbers a ladder record keeps for the places and the cards' boards (v, on the day vd) */
+/* the numbers a ladder record keeps for the places and the cards' boards (v, on the day vd): ppNums' (the stats and the
+   figures) */
 const snapOf = (s, day) => ({ v: ppStats(s), vd: day });
-/* the defence a nation chose for each theme, from its ppHand record: {theme: [two cards]} */
-function favOf(Hs) {
-  const f = Hs && Hs.exists ? Hs.get('f') : null, out = {};
-  if (f && typeof f === 'object') for (const k of Object.keys(f)) { const p = PP_THEME[k] ? ppPicks(f[k]) : null; if (p) out[k] = p; }
+/* the defence a nation chose for each theme, from its ppHand record: {theme: [two cards]}. fz: the version of each
+   theme's cards it was chosen for (none: 1); one chosen for an older version than the theme's (PP_THEME v) is set aside
+   (old), and its two strongest play until it is chosen again */
+function favOf(Hs, old = null) {
+  const x = Hs && Hs.exists ? Hs.data() : {}, f = x.f, fz = x.fz && typeof x.fz === 'object' ? x.fz : {}, out = {};
+  if (f && typeof f === 'object') for (const k of Object.keys(f)) {
+    const T = PP_THEME[k], p = T ? ppPicks(f[k]) : null;
+    if (!p) continue;
+    if ((Math.floor(+fz[k]) || 1) < T.v) { if (old) old.push(k); continue; }
+    out[k] = p;
+  }
   return out;
 }
+const fzOf = f => Object.fromEntries(Object.keys(f).map(k => [k, PP_THEME[k].v]));
+/* Currency Prestige (a figure's card, docs/par-pari.md › The figures), as the Bureau of Exchange publishes it each day in
+   fx/{region} (j: {n: {nation or computer nation id: {p, ...}}}), kept an hour in each instance: {id: prestige} */
+const FX_KEEP = process.env.FUNCTIONS_EMULATOR === 'true' ? 0 : 3600000, fxKept = new Map(); // the emulators read it afresh, for the tests
+async function prestOf(db, rg) {
+  if (typeof rg !== 'string' || !rg) return {};
+  const c = fxKept.get(rg), t = Date.now();
+  if (c && t - c.t < FX_KEEP) return c.m;
+  let m = {};
+  try {
+    const d = await db.doc('fx/' + rg).get(), j = d.exists && typeof d.get('j') === 'string' ? JSON.parse(d.get('j')) : {};
+    for (const [id, e] of Object.entries((j && j.n) || {})) if (e && Number.isFinite(+e.p)) m[id] = +e.p;
+  } catch (e) { m = c ? c.m : {}; }
+  fxKept.set(rg, { t, m });
+  return m;
+}
+/* the nation whose currency a nation uses: the issuer of the currency union it has joined (its cuu, once the issuer's
+   cuo has taken it in, as the game's cuIssuerOf reads it), or '' */
+async function issuerOf(db, n, id) {
+  const u = n && n.cuu && typeof n.cuu === 'object' && typeof n.cuu.a === 'string' && /^[\w-]{1,128}$/.test(n.cuu.a) && n.cuu.a !== id ? n.cuu : null;
+  if (!u) return '';
+  try {
+    const As = await db.doc('nations/' + u.a).get(), A = As.exists ? nationJSON(As) : null, at = A && A.cuo && typeof A.cuo === 'object' ? +A.cuo[id] : NaN;
+    return Number.isFinite(at) && +u.t >= at ? u.a : '';
+  } catch (e) { return ''; }
+}
+/* a nation's numbers on the whole deck (ppNums): its stats, laws, budget and its currency's prestige (its union's) */
+const numsOf = async (db, n, id, rg, now) => {
+  const P = await prestOf(db, rg), has = k => !!k && Object.prototype.hasOwnProperty.call(P, k), u = await issuerOf(db, n, id), k = has(u) ? u : id;
+  return ppNums(n, has(k) ? P[k] : null, now);
+};
 const regOf = el => el.n.reg || el.saved.get('reg') || '';
 /* a board's row: what a board shows of a ladder record (v: the Victor's laurel) */
 const rowOf = (t, u) => ({ u, nm: line(t.nm, 80) || 'A nation', rg: typeof t.rg === 'string' ? t.rg : '', ...(typeof t.fk === 'string' && t.fk ? { fk: t.fk } : {}),
@@ -126,23 +165,26 @@ async function ppState(db, who, d = {}) {
   const el = await db.runTransaction(tx => eligibility(tx, who, { linked: false, hidden: true }));
   const [Ls, Hs, Ms] = await Promise.all([db.doc('ppLadder/' + who.uid).get(), db.doc('ppHand/' + who.uid).get(),
     db.collection('ppMatch').where('pl', 'array-contains', who.uid).orderBy('t', 'desc').limit(20).get()]);
-  const k = ppSeason(now), L0 = Ls.exists ? Ls.data() : {}, sn = +L0.sn || 0, f = favOf(Hs), rg = regOf(el);
+  const old = [], k = ppSeason(now), L0 = Ls.exists ? Ls.data() : {}, sn = +L0.sn || 0, f = favOf(Hs, old), rg = regOf(el);
+  const nums = await numsOf(db, el.n, who.uid, rg, now);
   const matches = Ms.docs.map(d => seenAs(d.id, d.data(), who.uid, sn)), L = ppRoll(L0, k);
   /* a new season places the nation again (written once), and opening the page keeps it in the matching (its last Par
      Pari) and its numbers current (v, vd), written at most once an hour or when the day has turned */
   const turned = Ls.exists && ppRecord(L0).ss < k, stale = Ls.exists && now - (+L0.at || 0) > 3600000, snap = Ls.exists && w0 >= 0 && (stale || +L0.vd !== day);
-  if (turned || stale || snap) await Ls.ref.set({ ...(turned ? { ...L, g: ppGroup(L.s).g } : {}), ...(stale ? { at: now } : {}), ...(snap ? snapOf(el.n.s, day) : {}) }, { merge: true });
+  if (turned || stale || snap) await Ls.ref.set({ ...(turned ? { ...L, g: ppGroup(L.s).g } : {}), ...(stale ? { at: now } : {}), ...(snap ? snapOf(nums, day) : {}) }, { merge: true });
   /* the three themes of the next attack (the page shows the same; ppPlay checks the one chosen against them) */
   const offer = ppOffer({ uid: who.uid, day, n: ppToday(L, now).dn, last: L.lt, rg });
   /* asked for (pos): where the nation stands, in the world, its group and its region, on each card of the themes
      offered, in its group, and its alliance's board */
   const ids = [...new Set(offer.flatMap(o => ppThemeCards(o.k)))];
-  const pos = d && d.pos === true && w0 >= 0 ? await positions(db, who, { L, on: Ls.exists, k, ids, s: el.n.s, rg }) : null;
+  const pos = d && d.pos === true && w0 >= 0 ? await positions(db, who, { L, on: Ls.exists, k, ids, s: nums, rg }) : null;
   /* the draw of the next match, once Find a match has drawn it (ppFind) */
   const dn = ppToday(L, now).dn, dr = w0 >= 0 && ppTickets(L, now) > 0 ? drawOf(Hs, day, dn) : null;
   const draw = dr ? await drawOut(db, { ...L, u: who.uid }, dr, now, !who.registered) : null;
   return { now, w: w0, open: w0 >= 0, start: PP.START, s1: PP.S1, season: k, ends: ppSeasonEnd(k), next: ppWeekStart(w0 + 1),
-    day: ppDayTheme(day), cup: ppCupTheme(w), offer, me: mineOf(L, now), def: { f }, ...(draw ? { draw } : {}),
+    day: ppDayTheme(day), cup: ppCupTheme(w), offer, me: mineOf(L, now), def: { f, ...(old.length ? { old } : {}) }, ...(draw ? { draw } : {}),
+    /* the nation's figures, as the server reads them (the page shows these on its own cards) */
+    fig: Object.fromEntries(PP_FIGS.map(x => [x, ppVal(nums, x)])),
     matches, unseen: matches.filter(m => !m.seen).length, reg: !!who.registered, readyAt: (el.born || 0) + PP.AGE, ...(pos ? { pos } : {}) };
 }
 /* [place, of how many]: counted on the ladder (records of this season), the nation itself counted once whether or not
@@ -181,7 +223,8 @@ async function ppDefend(db, who, d) {
     await eligibility(tx, who, { linked: false });
     const Hs = await tx.get(ref), f0 = favOf(Hs);
     if (p) f0[th] = p; else delete f0[th];
-    tx.set(ref, { f: f0, t: now }, { mergeFields: ['f', 't'] }); // the day's draw (dr) stays: saving a defence does not deal again
+    /* a defence set aside for an older version of its theme goes (favOf left it out) */
+    tx.set(ref, { f: f0, fz: fzOf(f0), t: now }, { mergeFields: ['f', 'fz', 't'] }); // the day's draw (dr) stays: saving a defence does not deal again
     return f0;
   });
   return { ok: true, def: { f } };
@@ -460,13 +503,14 @@ async function match(db, who, { now, w, p, th = '', foe = '', npc = null, ch = f
       const n = nationJSON(Ns);
       brg = n.reg || Ns.get('reg') || '';
       if (!realRegion(brg) || regionClosed(await tx.get(db.doc('regionStatus/' + brg)), brg)) return null;
-      bs = n.s || {}; bn = line(Ns.get('name') || n.name, 80); bfk = rcFlagKey(rcFlagOf(n)) || (typeof Fraw.fk === 'string' ? Fraw.fk : '');
+      bs = await numsOf(db, n, foe, brg, now); bn = line(Ns.get('name') || n.name, 80); bfk = rcFlagKey(rcFlagOf(n)) || (typeof Fraw.fk === 'string' ? Fraw.fk : '');
       pb = favOf(Hs)[T.k] || ppAuto(hand, bs);
     } else {
-      bs = npc.s; bn = npc.nm; brg = npc.rg; pb = ppAuto(hand, bs);
+      bs = await numsOf(db, { s: npc.s, npc: 1 }, npc.id, npc.rg, now); bn = npc.nm; brg = npc.rg; pb = ppAuto(hand, bs);
     }
     /* the match */
-    const r = ppResolve({ hand, pa: p, pb, sa: el.n.s || {}, sb: bs, rnd: Math.random });
+    const sa = await numsOf(db, el.n, who.uid, rg, now);
+    const r = ppResolve({ hand, pa: p, pb, sa, sb: bs, rnd: Math.random });
     const resA = r.win === 'a' ? 'w' : r.win === 'b' ? 'l' : 'd', resB = { w: 'l', l: 'w', d: 'd' }[resA];
     const fB = F0 ? ppRecord(F0) : null, oppS = fB ? fB.s : me.s, CH = ch && foe ? ppChallenge(me.s, oppS) : null;
     const fl = rcFlagOf(el.n), fk = rcFlagKey(fl), nm = line(el.saved.get('name') || el.n.name, 80);
@@ -477,7 +521,7 @@ async function match(db, who, { now, w, p, th = '', foe = '', npc = null, ch = f
     const Bside = sideOf(foe || npc.id, bn, brg, bfk, oppS, xb || { d: 0 }, !foe, xb ? cdOf(xb.L) : null);
     const ref = db.collection('ppMatch').doc(), m = { w, t: now, th: T.k, pl: foe ? [who.uid, foe] : [who.uid], A, B: Bside, c: r.c, sa: r.sa, sb: r.sb, win: r.win, ...(foe ? {} : { npc: 1 }), ...(CH ? { ch: 1, ...(CH.b ? { cb: CH.b } : {}), ...(CH.x < 1 ? { cx: CH.x } : {}) } : {}), sc: 1 };
     tx.set(meRef, { ...xa.L, nm, rg, g: ppGroup(xa.L.s).g, al, ...(who.registered ? { gu: 0 } : { gu: 1 }), ...(fk ? { fk } : {}), k: Math.random(), ss: k, sn: +Lraw.sn || 0,
-      ...snapOf(el.n.s || {}, day), tk: ppThemeTk(xa.L.tq, ppWeek(now)) });
+      ...snapOf(sa, day), tk: ppThemeTk(xa.L.tq, ppWeek(now)) });
     if (xb) tx.set(fRef, { ...xb.L, g: ppGroup(xb.L.s).g, ...snapOf(bs, day), tk: ppThemeTk(xb.L.tq, ppWeek(now)) }, { merge: true });
     tx.set(ref, m);
     rcFlagPut(tx, db, fl, flagsPut);

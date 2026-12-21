@@ -10,7 +10,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { PP, ppLineId, ppDay, ppGain, ppLoss, ppSettle, PP_CRATES, ppWeek, ppWeekStart, ppSeason, PP_STD, ppDayTheme, ppCupTheme, ppOffer, ppThemeCards, ppThemeIn, ppThemeBits, PP_MEET_WHY } from '../functions/parpari-core.js';
+import { PP, ppLineId, ppDay, ppGain, ppLoss, ppSettle, PP_CRATES, ppWeek, ppWeekStart, ppSeason, PP_STD, ppDayTheme, ppCupTheme, ppOffer, ppThemeCards, ppThemeIn, ppThemeBits, PP_MEET_WHY, PP_DECK, ppNums, ppVal, PP_FIGS } from '../functions/parpari-core.js';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
@@ -94,7 +94,7 @@ test('one world ladder: a nation of another region meets the first, whose defenc
   assert.equal(r.match.B.u, A.uid, 'met the nation of the other region'); assert.equal(r.match.npc, undefined);
   assert.deepEqual(r.match.pl, [B.uid, A.uid]);
   assert.deepEqual(r.match.c.filter(c => c.by === 'b').map(c => c.c), pick.map(i => h[i]), 'A’s defence in the theme');
-  assert.ok(r.match.c.every(c => c.va === 50 && c.vb === 50), 'equal nations: every card is level');
+  assert.ok(r.match.c.every(c => c.va === c.vb), 'equal nations: every card is level');
   assert.equal(r.match.win, '', 'a draw'); assert.equal(r.match.A.d, 0);
   const LA = await ladder(A);
   assert.equal(LA.df, 1, 'one defence today'); assert.equal(LA.d, 1); assert.equal(LA.dn, 1, 'its own match only');
@@ -334,10 +334,20 @@ test('a closed account leaves the ladder, and its name leaves the matches and th
 });
 
 /* the theme of the day's cards decided for one side: every stat of the theme at 95 on a Most card, 5 on a Least one */
-const strongIn = t => ({ ...STATS(50), ...Object.fromEntries(hand(t).map(id => [id.slice(0, -1), id.endsWith('+') ? 95 : 5])) });
+/* a figure's card (docs/par-pari.md › The figures) is won through the stats it is worked out from: those the hand does
+   not hold already are set to the side's end (Currency Prestige is the Bureau's, 50 for every nation here) */
+const FIG_BY = { appr: { happy: 1, corrupt: -1, wealth: 1, pol: 1, civil: 1 }, debt: { tax: 1, wealth: -1, corrupt: 1 }, infl: { corrupt: 1 },
+  unemp: { econ: -1, wealth: -1 }, law: { corrupt: -1, safety: 1, pol: 1 }, prest: {} };
+const handStats = (cards, strong) => {
+  const s = { ...STATS(50), ...Object.fromEntries(cards.map(id => [id.slice(0, -1), id.endsWith('+') === strong ? (strong ? 95 : 100) : (strong ? 5 : 0)])) };
+  for (const id of cards) { const f = id.slice(0, -1); if (!FIG_BY[f]) continue;
+    for (const [k, dir] of Object.entries(FIG_BY[f])) if (!cards.some(c => c.slice(0, -1) === k)) s[k] = (id.endsWith('+') === strong) === (dir > 0) ? 100 : 0; }
+  return s;
+};
+const strongIn = t => handStats(hand(t), true);
 /* the worst numbers on the theme of the day's cards: a nation that never wins a card of it (a computer nation met
    included), so it wins nothing */
-const weakIn = t => ({ ...STATS(50), ...Object.fromEntries(hand(t).map(id => [id.slice(0, -1), id.endsWith('+') ? 0 : 100])) });
+const weakIn = t => handStats(hand(t), false);
 const stats = async (p, s) => { const rec = await db.doc('nations/' + p.uid).get(); await rec.ref.update({ j: JSON.stringify({ ...JSON.parse(rec.get('j')), s }) }); };
 const setLadder = (p, o) => db.doc('ppLadder/' + p.uid).set(o, { merge: true });
 const lines = async (rg, k) => (await db.collection(`rchat/${rg}/chat`).where('sys', '==', 'pps').where('k', '==', k).get()).docs.map(d => ({ id: d.id, ...d.data() }));
@@ -354,7 +364,7 @@ test('the places, the record and the report of the defences while away: counted 
   assert.deepEqual(LA.xd, [0, def, 0]); assert.equal(LA.xa.reduce((a, b) => a + b, 0), 1);
   assert.equal(LA.nb[B.uid].n, 'Borea'); assert.equal(LA.nb[B.uid].l, 1);
   assert.ok(Object.values(LA.cs).every(c => Array.isArray(c) && c.length === 4), 'every card it played');
-  assert.equal(LA.vd, ppDay(now)); assert.equal(Object.keys(LA.v).length, 20); assert.equal(LA.v.civil, 50, 'its numbers, for the places and the boards');
+  assert.equal(LA.vd, ppDay(now)); assert.equal(Object.keys(LA.v).length, PP_DECK.length, 'the twenty stats and the six figures'); assert.equal(LA.v.civil, 50, 'its numbers, for the places and the boards');
   assert.equal(LA.hw, undefined, 'no weekly hand any more');
   /* the state with the places */
   const st = await civic(A, { op: 'ppState', pos: true });
@@ -430,7 +440,8 @@ test('the boards, the Regional Cup and its winner, the Hall of Champions: built 
   assert.equal(c0.th, dayTh(now)); assert.equal(c0.d, ppDay(now)); assert.deepEqual(c0.hand, hand(now), 'the theme of the day’s cards');
   assert.ok(['0', '1', '2', '3', '4'].every(i => c0.cards[i].length === 3 && c0.cards[i].every(r => typeof r.h === 'number')));
   /* each card: the best number first, the highest on a Most card, the lowest on a Least one; Aurum (the worst) last */
-  hand(now).forEach((id, i) => { const rows = c0.cards[String(i)]; assert.equal(rows[2].nm, 'Aurum', id); assert.equal(rows[0].h, id.endsWith('+') ? 95 : 5, id); });
+  hand(now).forEach((id, i) => { const rows = c0.cards[String(i)], st = id.slice(0, -1); assert.equal(rows[2].nm, 'Aurum', id);
+    assert.equal(rows[0].h, PP_FIGS.includes(st) ? ppVal(ppNums({ s: strongIn(now) }, null, now), st) : id.endsWith('+') ? 95 : 5, id); });
   /* the themes: the most wins in each this week */
   const th = (await db.doc('ppBoard/themes').get()).data();
   assert.equal(th.w, w); assert.equal(th.cup, ppCupTheme(w)); assert.deepEqual(Object.keys(th.th).sort(), [...PP_STD, 'saturnalia', 'golden', 'dark'].sort());
@@ -478,7 +489,7 @@ test('the boards, the Regional Cup and its winner, the Hall of Champions: built 
 test('ladders: the ranking opened at my place, paged both ways with shared places, another ladder to look at; challenges pay a bonus above, less below, nothing far below, and are refused where the matching would not meet', async () => {
   await wipe(); const now = PP.START + 9 * DAY + H; await clockTo(now);
   const day = ppDay(now), base = { ss: 0, at: now - H, rg: 'meridian', w: 1, l: 0, d: 0, k: 0.5 };
-  const strongIn = th => ({ ...STATS(50), ...Object.fromEntries(ppThemeCards(th).map(id => [id.slice(0, -1), id.endsWith('+') ? 95 : 5])) });
+  const strongIn = th => handStats(ppThemeCards(th), true);
   const A = await player('Climber', { s: strongIn(dayTh(now)) });
   const [B, D, E, F, V] = await Promise.all(['Summit', 'Lowly', 'Floor', 'Friend', 'Vellumite'].map(n => player(n)));
   const put = (p, s, o = {}) => setLadder(p, { ...base, s, g: Math.floor(s / 300), nm: p.name, ...o });
@@ -655,4 +666,40 @@ test('the staff portal’s counters and the records: every match counted as it i
   await ppForget(db, B.uid);
   L = await ladder(A);
   assert.deepEqual([L.bux.n, L.bux.u, L.bu], ['A former nation', '', 210]);
+});
+
+test('the figures’ cards: the page’s figures from the save and the Bureau’s rating (a union’s, its issuer’s), a match on one, a defence chosen for a theme’s older cards set aside', async () => {
+  await wipe(); const now = PP.START + 5 * DAY + 2 * H; await clockTo(now);
+  const { ppNums, ppVal, PP_FIGS, PP_DECK, PP_THEME } = await import('../functions/parpari-core.js');
+  const extra = { policies: { priceCaps: true, minimumWage: true }, budget: { welfare: 30, admin: 10, edu: 10 } };
+  const A = await player('Figland', { s: STATS(60), extra }), I = await player('Issuerland'), M = await player('Memberland', { extra: { cuu: { a: I.uid, t: now - DAY } } });
+  /* the issuer has taken Memberland into its union (cuo); the Bureau rates Figland 61.5, the issuer 88, the member's old currency 12 */
+  const Is = await db.doc('nations/' + I.uid).get(), Ij = JSON.parse(Is.get('j'));
+  await Is.ref.update({ j: JSON.stringify({ ...Ij, cuo: { [M.uid]: now - 2 * DAY } }) });
+  await db.doc('fx/meridian').set({ v: 1, day: '2026-12-19', t: now, j: JSON.stringify({ u: 'Meridian', n: { [A.uid]: { p: 61.5 }, [I.uid]: { p: 88 }, [M.uid]: { p: 12 } } }) });
+  try {
+    /* a defence chosen for the Treasury before its cards changed (no fz) is set aside; the Legion's stands */
+    await db.doc('ppHand/' + A.uid).set({ f: { treasury: [0, 1], legion: [0, 1] }, t: now - DAY });
+    const st = await civic(A, { op: 'ppState' }), want = ppNums({ s: STATS(60), ...extra }, 61.5, now);
+    for (const k of PP_FIGS) assert.equal(st.fig[k], ppVal(want, k), 'the page’s ' + k);
+    assert.equal(st.fig.prest, 61.5, 'the Bureau’s rating');
+    assert.deepEqual(st.def.f, { legion: [0, 1] }); assert.deepEqual(st.def.old, ['treasury']);
+    const sm = await civic(M, { op: 'ppState' });
+    assert.equal(sm.fig.prest, 88, 'a union’s member: its issuer’s rating');
+    assert.equal((await civic(I, { op: 'ppState' })).fig.prest, 88);
+    /* chosen again: kept for the Treasury's cards as they are now (fz) */
+    const d = await civic(A, { op: 'ppDefend', th: 'treasury', p: [0, 4] });
+    assert.deepEqual(d.def.f, { legion: [0, 1], treasury: [0, 4] });
+    const H1 = (await db.doc('ppHand/' + A.uid).get()).data();
+    assert.deepEqual(H1.fz, { legion: 1, treasury: PP_THEME.treasury.v });
+    assert.equal((await civic(A, { op: 'ppState' })).def.old, undefined);
+    /* a match in the Forum (Meridian's home theme): Most Popular Consuls is played on Figland's approval */
+    const fh = ppThemeCards('forum'), i = fh.indexOf('appr+');
+    const r = await civic(A, { op: 'ppPlay', th: 'forum', p: [i, i === 0 ? 1 : 0].sort((x, y) => x - y) });
+    const c = r.match.c.find(x => x.c === 'appr+');
+    assert.equal(c.va, ppVal(want, 'appr'), 'the attacker’s approval');
+    const L = await ladder(A);
+    assert.equal(Object.keys(L.v).join(), PP_DECK.join(), 'the ladder record keeps the whole deck');
+    assert.equal(L.v.prest, 61.5); assert.equal(L.v.infl, ppVal(want, 'infl'));
+  } finally { await db.doc('fx/meridian').delete(); }
 });

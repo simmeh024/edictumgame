@@ -431,13 +431,14 @@ test('the resolver’s kinds: arrive and ground have handlers now; siege and war
   assert.match(read('functions/ca-forces.js'), /mar: 'marches'/);
 });
 
-test('the config: march.* entries under ca1 for #825, their defaults the rules’ own', () => {
+test('the config: march.* entries under ca1 for #825 (the ranges #829’s), their defaults the rules’ own', () => {
   const E = CFG.entries, keys = Object.keys(E).filter(k => k.startsWith('march.'));
-  assert.deepEqual(keys, ['march.speed.infantry', 'march.speed.artillery', 'march.speed.tanks', 'march.road', 'march.rail', 'march.sea', 'march.max']);
-  for (const k of keys) { assert.equal(E[k].part, 'ca1', k); assert.equal(E[k].issue, 825, k); }
+  assert.deepEqual(keys, ['march.speed.infantry', 'march.speed.artillery', 'march.speed.tanks', 'march.range.infantry', 'march.range.artillery', 'march.range.tanks', 'march.road', 'march.rail', 'march.sea', 'march.max']);
+  for (const k of keys) { assert.equal(E[k].part, 'ca1', k); assert.equal(E[k].issue, k.startsWith('march.range.') ? 829 : 825, k); }
   const cfg = K.marchCfg(k => (Object.prototype.hasOwnProperty.call(E, k) ? E[k].def : undefined));
   assert.deepEqual(cfg, CFG0, 'the config’s defaults are the rules’ own');
   for (const b of K.MARCH_BRANCHES) assert.equal(E[K.MARCH_KEYS.speed[b]].rising, true, b + ': a higher tier is never slower');
+  for (const b of K.MARCH_BRANCHES) assert.equal(E[K.MARCH_KEYS.range[b]].rising, true, b + ': a higher tier never reaches less far');
 });
 
 test('the game has the server’s very rules (game/lazy/camarchcore.js), lent like every lazy page, and asks for nothing more', () => {
