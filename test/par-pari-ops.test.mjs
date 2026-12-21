@@ -1,12 +1,12 @@
 // Par Pari on the server (functions/parpari.js), against the emulators: matches across regions, computer nations when
 // nobody fits, defence hands, the day's limits, alliances, the Par Pari chat's result lines, the preseason and the
-// turn of a season, and a closed account, with
+// turn of a season, the Season I crates a save may keep, and a closed account, with
 // Par Pari's clock moved by ppTest/clock (honoured in the emulators only).
 //   npm run test:parpari
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { PP, ppHand, ppLineId, ppDay, ppGain, ppLoss } from '../functions/parpari-core.js';
+import { PP, ppHand, ppLineId, ppDay, ppGain, ppLoss, PP_CRATES } from '../functions/parpari-core.js';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
@@ -225,6 +225,35 @@ test('the Card Studio: a design kept from Vellum, by the highest group ever reac
   /* back to the classic look */
   assert.equal((await civic(A, { op: 'ppDesign', cd: {} })).cd.b, 'classic');
   assert.equal((await ladder(A)).cd, undefined);
+});
+
+/* a save, as the game sends one: the nation's record with what it holds */
+const sidOf = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), v => v.toString(16).padStart(2, '0')).join('');
+async function saveAs(p, rev, j) {
+  await new Promise(r => setTimeout(r, 1100)); /* one save a second */
+  const rec = await db.doc('nations/' + p.uid).get(), n = { ...JSON.parse(rec.get('j')), ...j }; delete n.asm; /* the server's to add */
+  return civic(p, { op: 'save', sid: sidOf(), rev, zip: 0, cap: 1, x: JSON.stringify({ inbox: [] }), o: '{}', s: '', sum: {}, rk: [],
+    record: { j: JSON.stringify(n), reg: rec.get('reg'), name: rec.get('name'), pop: 10, army: 1, cl: 0, updatedAt: Date.now() } });
+}
+test('the Season I crates: a save keeps a crate opened, and its pieces, only as far as the ladder record has earned', async () => {
+  await wipe(); const now = PP.S1 + 2 * DAY; await clockTo(now);
+  const A = await player('Arenaria', { reg: 'meridian' }), B = await player('Spectatrix', { reg: 'meridian' });
+  const ALL = PP_CRATES.flatMap(c => c.ids), held = async p => JSON.parse((await db.doc('nations/' + p.uid).get()).get('j'));
+  /* A stood in Bronze in a Season I match: its first three crates, and nothing of the rest */
+  await db.doc('ppLadder/' + A.uid).set({ s: 950, g: 3, top: 3, c1: 3, ss: 1 });
+  await saveAs(A, 1, { ppc: 63, cz: { u: ['sh-hoplon', ...ALL] } });
+  let n = await held(A);
+  assert.equal(n.ppc, 7, 'Parchment, Vellum and Bronze');
+  assert.deepEqual(n.cz.u, ['sh-hoplon', ...PP_CRATES.slice(0, 3).flatMap(c => c.ids)], 'their pieces, and a Shop piece as it was');
+  /* then Gold, in a match: two crates more, to open */
+  await db.doc('ppLadder/' + A.uid).set({ c1: 5, g: 5, s: 1550, top: 5 }, { merge: true });
+  await saveAs(A, 2, { ppc: 31, cz: { u: ['sh-hoplon', ...ALL] } });
+  n = await held(A);
+  assert.equal(n.ppc, 31); assert.equal(n.cz.u.length, 1 + PP_CRATES.slice(0, 5).reduce((k, c) => k + c.ids.length, 0)); assert.ok(!n.cz.u.includes('pn-colosseum'), 'not the Victor’s');
+  /* B has no ladder record at all: none */
+  await saveAs(B, 1, { ppc: 1, cz: { u: ['t-spectator'] } });
+  n = await held(B);
+  assert.equal(n.ppc, undefined); assert.deepEqual(n.cz?.u || [], []);
 });
 
 test('a closed account leaves the ladder, and its name leaves the matches and the chat', async () => {

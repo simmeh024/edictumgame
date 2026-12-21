@@ -1,10 +1,12 @@
 // Par Pari in the browser, against the emulators: the page under Abroad and at #parpari, the days before it opens (the
 // first hand face down), then the week's hand of five cards with each nation's own number and its place in its
 // region, a defence hand kept, two cards picked and played, the match drawn to its end, and the match in both
-// nations' lists, the tutorial's first practice game, and the Card Studio: looked at from Paper, a design saved from Vellum and worn by the hand. Par Pari's clock is moved by ppTest/clock (emulators only; functions/parpari.js, ppClockNow).
+// nations' lists, the tutorial's first practice game, the Card Studio: looked at from Paper, a design saved from Vellum and worn by the hand,
+// and the Season I crates: ready once reached, the Tessera and the Victor's opened and kept by the save. Par Pari's clock is moved by ppTest/clock (emulators only; functions/parpari.js, ppClockNow).
 //   npm run test:parpari-e2e        PP_SHOTS=<folder> keeps a picture of the hand and of the match
 import { player, open, ready, found, register, until, check, finish, text, nav, clearEmulators, sleep, FS_HOST, PROJECT } from './lib.mjs';
 import { PP, ppSeason } from '../functions/parpari-core.js';
+import { inflateRawSync } from 'node:zlib';
 await clearEmulators();
 const doc = path => `http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`;
 const clockTo = t => fetch(doc('ppTest/clock'), { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { skew: { integerValue: String(t - Date.now()) } } }) });
@@ -127,5 +129,41 @@ await A.click('.prp-st-head [data-prp="studio"]');
 check('the hand wears it', await until(async () => (await A.$$('.prp-hand .prp-card.prp-fr-corners')).length === PP.HAND, 10000));
 await fresh(A);
 check('and keeps it after a reload', (((await prp(A)).st || {}).me || {}).cd?.f === 'corners');
+
+/* the Season I crates: Season I has begun, and Aland stood in Bronze in a match of it (c1 3). The crates of
+   Parchment, Vellum and Bronze are ready; the Tessera opened shows its pieces, and the save keeps it */
+await clockTo(Math.max(PP.S1 + 2 * H, Date.now()));
+const ladderSet = (uid, f) => fetch(doc('ppLadder/' + uid) + '?' + Object.keys(f).map(k => 'updateMask.fieldPaths=' + k).join('&'), { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' },
+  body: JSON.stringify({ fields: Object.fromEntries(Object.entries(f).map(([k, v]) => [k, { integerValue: String(v) }])) }) });
+/* the nation as saved: its text, or the text deflated (z), as the game saves it */
+const saved = async uid => { const r = await (await fetch(doc('nations/' + uid), { headers: { authorization: 'Bearer owner' } })).json(), f = r.fields || {};
+  try { return JSON.parse(f.j ? f.j.stringValue : inflateRawSync(Buffer.from(f.z.bytesValue, 'base64')).toString('utf8')); } catch (e) { return {}; } };
+const crates = p => p.$$eval('.prc-row .prc-cr', l => l.map(e => /prc-open/.test(e.className) ? 'open' : /prc-ready/.test(e.className) ? 'ready' : 'shut').join());
+await fresh(A);
+await ladderSet(uids[0], { c1: 3, top: 3 });
+await fresh(A);
+check('Season I: the crates of the three groups reached are ready, the rest shut', await until(async () => await crates(A) === 'ready,ready,ready,shut,shut,shut', 15000), await crates(A));
+await A.click('.prc-box[data-g="1"]');
+check('the Tessera opens, with its four pieces', await until(async () => /The Tessera/.test(await text(A, '#prc-h')) && (await A.$$('#prc-dlg .prc-got li')).length === 4, 10000), await text(A, '#prc-dlg'));
+await A.waitForTimeout(2600); /* the lid, the light and the pieces coming out */
+await shot(A, 'crate');
+await A.click('[data-prp="crate-x"]');
+check('opened, it shows open on the page', await until(async () => await crates(A) === 'open,ready,ready,shut,shut,shut', 5000), await crates(A));
+/* Aland wears one of the pieces (the epithet), so its record lists what it holds (cz.u, written once a nation customises) */
+await A.evaluate(() => { const n = G.clone(G.S.nation); n.cz = Object.assign({}, n.cz || {}, { t: 't-spectator' }); G.commit(n); });
+check('and the save keeps it, with its pieces', await until(async () => { const n = await saved(uids[0]); return n.ppc === 1 && n.cz?.t === 't-spectator' && ['t-spectator', 'ps-tessera', 'lp-i-libellus', 'a-sand'].every(id => (n.cz?.u || []).includes(id)); }, 30000),
+  JSON.stringify((({ ppc, cz }) => ({ ppc, t: cz?.t, u: (cz?.u || []).filter(id => /^(t-spectator|ps-tessera|lp-i-libellus|a-sand)$/.test(id)) }))(await saved(uids[0]))));
+/* Porphyry in Season I: the Victor's crate, its pieces, the laurel and the Victor's pieces in the Card Studio */
+await ladderSet(uids[0], { c1: 6, top: 6 });
+await fresh(A);
+await until(async () => await crates(A) === 'open,ready,ready,ready,ready,ready', 15000);
+await A.click('.prc-box[data-g="6"]');
+check('the Victor’s crate: its six pieces, and the Victor’s own', await until(async () => /The Victor/.test(await text(A, '#prc-h')) && /And the Victor’s own/.test(await text(A, '#prc-dlg')) && /Victor of the First Games/.test(await text(A, '#prc-dlg .prc-victor')), 10000), await text(A, '#prc-dlg'));
+await A.waitForTimeout(2600);
+await shot(A, 'victor');
+await A.click('[data-prp="crate-studio"]');
+check('the Card Studio keeps the Colosseum for the Victor', await until(async () => !!(await A.$('.prp-opt[data-k="b"][data-v="arena"]')) && !(await A.$('.prp-opt.lock[data-k="b"][data-v="arena"]')), 10000));
+check('the save keeps the Victor’s crate too, its pieces and the first crate’s', await until(async () => { const n = await saved(uids[0]); return n.ppc === 33 && ['pn-colosseum', 't-victor', 't-spectator'].every(id => (n.cz?.u || []).includes(id)); }, 30000),
+  JSON.stringify((({ ppc, cz }) => ({ ppc, u: (cz?.u || []).length }))(await saved(uids[0]))));
 await sleep(200);
 await finish();

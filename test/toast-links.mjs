@@ -59,6 +59,14 @@ for (const [k, id] of Object.entries(sample)) {
   if (r.view !== r.want || !r.seen || (!r.exact && k !== 'emblem')) missed.push(k + ':' + id + ' ' + JSON.stringify(r));
 }
 check(`a link of each of the ${Object.keys(sample).length} kinds lands on the thing in Customise, the passport designer or Settings`, missed.length === 0, missed);
+/* Par Pari's Season I crate pieces, none held: each still has its own place in Customise (a locked tile or swatch) */
+const crateMissed = [];
+for (const id of await page.evaluate(() => { const U = window.__game.UX.UNLOCKS; return Object.keys(U).filter(id => U[id].src === 'ppcrate'); })) {
+  const r = await page.evaluate(async id => { const X = window.__game.UX, T = X.unlockTarget(id); if (!T) return { none: 1 }; X.unlockShow(id); await new Promise(r => setTimeout(r, 650));
+    return { k: X.UNLOCKS[id].k, exact: !!document.querySelector(T.target) }; }, id);
+  if (!r.exact && r.k !== 'emblem') crateMissed.push(id + ' ' + JSON.stringify(r));
+}
+check('every piece of Par Pari’s Season I crates has its place in Customise, held or not', crateMissed.length === 0, crateMissed);
 
 /* 2. a save that unlocks something toasts a link to it, and the link lands on it, pulsing */
 await page.evaluate(() => { location.hash = '#nation'; }); await sleep(700); await clearToasts();

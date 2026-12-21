@@ -1208,6 +1208,14 @@
   "group": 4
  },
  {
+  "suite": "colosseum",
+  "name": "Par Pari's Season I crates: thirty Colosseum pieces drawn, locked until their crate, then worn",
+  "script": "test:colosseum",
+  "functions": false,
+  "fx": false,
+  "group": 9
+ },
+ {
   "suite": "xmas",
   "name": "Christmas on Willow Street",
   "script": "test:xmas",
