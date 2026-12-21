@@ -30,7 +30,19 @@
    the rest is timed on the new ground.
 
    Times run on the region clock: scale(ms) is the region's (functions/forbidden.js regionMs: the Forbidden Reach runs at
-   four times the speed). */
+   four times the speed).
+
+   The march rules (#827; ideas 144, 145, 458, 466, 467 and 470):
+     - a march passes only through your own land, hexes you hold, the land of a nation you are at war with, your sea
+       tunnels and shallow sea (marchRules; friendly land and granted passage come with #925);
+     - a march to a hex you hold is a move; one to enemy land is an attack, whose last step starts from a hex you hold (the
+       target borders it). An attack spends one readiness point and reserves a place in the conquest cap when it sets out;
+     - a recall before half the way gives back half the readiness spent, rounded up, and nothing after (marchShare,
+       marchRefund); a march comes home the way it came, in the time it took (marchHome);
+     - at arrival, an attack whose target is now yours becomes a move, and one whose target passed to a nation you are not
+       at war with stops on the last hex it holds (marchStopAt), with its readiness back;
+     - a defending division that reaches the target first defends dug in (marchDugIn, for the battle, #828);
+     - a change of hands is seen from each march's own side (marchOwned): its own land, or another's. */
 
 const has = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
 const fin = x => typeof x === 'number' && Number.isFinite(x);
@@ -66,7 +78,23 @@ export const MARCH_WHY = Object.freeze({
   ca_mar_tunnel: 'That is not a sea tunnel of yours.',
   ca_mar_to: 'A march ends on land.',
   ca_mar_slow: 'That division has no units to march with.',
+  ca_mar_pass: 'A march passes only through your own land, hexes you hold, and the land of a nation you are at war with.',
+  ca_mar_border: 'An attack starts from a hex you hold: its target must border your land.',
+  ca_mar_owner: 'Every enemy hex on the way needs the nation it belongs to.',
+  ca_mar_foes: 'That route crosses the land of too many nations.',
 });
+/* the two kinds of march (idea 470): an attack, on enemy land, and a move, to a hex you hold. A kind is added, never
+   renamed: every march stores it */
+export const MARCH_KIND = Object.freeze({ at: 'an attack', mv: 'a move' });
+/* the ground a march may set out over (friendly land, f, opens with granted passage, #925), and the ground you hold */
+export const MARCH_PASS = 'otehs';
+export const MARCH_HOLD = 'oh';
+/* the most nations whose land one route crosses */
+export const MARCH_FOES_MAX = 6;
+/* a recall gives readiness back only before this share of the way (idea 458) */
+export const MARCH_HALF = 0.5;
+const uidOk = u => typeof u === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(u);
+const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
 
 /* the march values out of the config: get(key) gives an entry's value (undefined for none) */
 export function marchCfg(get) {
@@ -171,11 +199,12 @@ export function marchCheck({ h, g, from, cols, rows, land, shallow, made, tunnel
 }
 
 /* the fastest route from a base's hex to a target, for a page to offer (#826). groundOf(c) gives a hex's letter, or '' where
-   a march may not go (the game knows whose land is whose: #827 says where a march may pass); the base's own hex is your own
-   land. At most cfg.sea hexes of shallow sea in a row and cfg.max legs. p: marchPace's; scale: the region's clock.
-   → {h, g, ms}: the route, its ground and its time, or null when there is none. Ties go to the lower hexes, so it is the
-   same route every time */
-export function marchRoute({ from, to, cols, rows, groundOf, p, cfg, scale }) {
+   a march may not go (the game knows whose land is whose: marchRules says where a march may pass); the base's own hex is
+   your own land. At most cfg.sea hexes of shallow sea in a row and cfg.max legs. p: marchPace's; scale: the region's clock.
+   last: the letters the hex before the target may have (an attack's: MARCH_HOLD, its last step from a hex you hold), or
+   any. → {h, g, ms}: the route, its ground and its time, or null when there is none. Ties go to the lower hexes, so it is
+   the same route every time */
+export function marchRoute({ from, to, cols, rows, groundOf, p, cfg, scale, last }) {
   const N = cols * rows, S = cfg.sea + 1;
   if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < 0 || from >= N || to >= N || from === to || !(p && p.sp > 0)) return null;
   const memo = new Map(), gOf = c => { if (c === from) return 'o'; if (!memo.has(c)) { const k = groundOf(c); memo.set(c, typeof k === 'string' && has(MARCH_GROUND, k) ? k : ''); } return memo.get(c); };
@@ -199,6 +228,7 @@ export function marchRoute({ from, to, cols, rows, groundOf, p, cfg, scale }) {
     for (const nb of marchNbrs(c, cols, rows)) {
       const k = gOf(nb);
       if (!k) continue;
+      if (nb === to && typeof last === 'string' && !last.includes(gOf(c))) continue;
       const r2 = k === 's' ? run + 1 : 0;
       if (r2 >= S) continue;
       const ns = nb * S + r2, d = dist[st] + legMs(k, p, scale);
@@ -245,4 +275,94 @@ export function marchAgain(m, T, change, scale) {
   out.push(Math.max(T, Math.round(T + (1 - done) * legMs(g[k], p, scale))));
   for (let i = k + 1; i < n; i++) out.push(out[i - 1] + legMs(g[i], p, scale));
   return { g: g.join(''), at: out, end: out[n - 1] };
+}
+
+/* ── the march rules (#827) ── */
+
+/* where a march may go and what it is, from the route the page sends: h, g the route and its ground; e: {[hex]: nation}, the
+   nation each enemy hex on it belongs to (whose land is whose is the game's word, as the ground is); uid: the marcher.
+   → {k, to, fo, foes} (the kind, the target, the target's nation for an attack, every nation whose land it crosses), or
+   {why} */
+export function marchRules({ h, g, e, uid }) {
+  const n = Array.isArray(h) ? h.length : 0;
+  if (n < 2 || typeof g !== 'string' || g.length !== n) return { why: 'ca_mar_route' };
+  for (const c of g) if (!MARCH_PASS.includes(c)) return { why: 'ca_mar_pass' };
+  const to = h[n - 1], last = g[n - 1];
+  const k = MARCH_HOLD.includes(last) ? 'mv' : last === 'e' ? 'at' : '';
+  if (!k) return { why: 'ca_mar_to' };
+  if (k === 'at' && !MARCH_HOLD.includes(g[n - 2])) return { why: 'ca_mar_border' };
+  if (e != null && !plain(e)) return { why: 'ca_mar_owner' };
+  const need = new Set(), foes = new Set(), E = e || {};
+  for (let i = 0; i < n; i++) if (g[i] === 'e') need.add(String(h[i]));
+  const keys = Object.keys(E);
+  if (keys.length !== need.size) return { why: 'ca_mar_owner' };
+  for (const key of keys) {
+    const w = E[key];
+    if (!need.has(key) || !uidOk(w) || w === uid) return { why: 'ca_mar_owner' };
+    foes.add(w);
+  }
+  if (foes.size > MARCH_FOES_MAX) return { why: 'ca_mar_foes' };
+  return { k, to, fo: k === 'at' ? E[String(to)] : '', foes: [...foes].sort() };
+}
+
+/* the share of its way a march has gone at T: the legs behind it and the share of the leg under way, over all its legs */
+export function marchShare(m, T) {
+  const at = m && Array.isArray(m.at) ? m.at : [], n = at.length;
+  if (n < 2 || !fin(T) || T <= at[0]) return 0;
+  if (T >= at[n - 1]) return 1;
+  let k = 1;
+  while (k < n && at[k] <= T) k++;
+  const L = at[k] - at[k - 1], f = L > 0 ? (T - at[k - 1]) / L : 1;
+  return (k - 1 + f) / (n - 1);
+}
+/* the readiness a recall gives back (ideas 145, 458, 466): half the points spent, rounded up, before half the way, and
+   nothing after */
+export const marchRefund = (pt, share) => (Number.isInteger(pt) && pt > 0 && fin(share) && share < MARCH_HALF ? Math.ceil(pt / 2) : 0);
+/* how long a march takes to come home from where it is at T, the way it came: as long as it took to get there. On its way
+   ('go'): since it set out; arrived ('in'): its whole way; stopped ('stop'): to the hex it stopped on (sc). → ms, or null */
+export function marchHome(m, T) {
+  const at = m && Array.isArray(m.at) ? m.at : [], n = at.length;
+  if (n < 2) return null;
+  if (m.st === 'go') return fin(T) ? Math.max(0, Math.min(T, at[n - 1]) - at[0]) : null;
+  if (m.st === 'in') return Math.max(0, at[n - 1] - at[0]);
+  if (m.st === 'stop') { const i = Number.isInteger(m.sc) && m.sc >= 0 && m.sc < n ? m.sc : 0; return Math.max(0, at[i] - at[0]); }
+  return null;
+}
+/* where an attack stops when its target passed to a nation it is not at war with (idea 470): the last hex of its way before
+   the target that it holds (its base's at least). → an index into h */
+export function marchStopAt(m) {
+  const g = m && typeof m.g === 'string' ? m.g : '';
+  for (let i = g.length - 2; i > 0; i--) if (MARCH_HOLD.includes(g[i])) return i;
+  return 0;
+}
+/* interception (idea 144): a defending division that reaches the target hex before the attacker defends it dug in. atk: the
+   attack ({h, end}); moves: the defender's marches ({k, to, st, end}). → true when a move to that hex got there, or gets
+   there, first (one called back does not count) */
+export function marchDugIn(atk, moves) {
+  const to = atk && Array.isArray(atk.h) ? atk.h[atk.h.length - 1] : null, end = atk && fin(atk.end) ? atk.end : null;
+  if (to === null || end === null || !Array.isArray(moves)) return false;
+  return moves.some(m => plain(m) && m.k === 'mv' && m.to === to && (m.st === 'go' || m.st === 'in') && fin(m.end) && m.end < end);
+}
+/* a change of hands, as the resolver takes it: {[hex]: the nation it passed to}, from 1 to GROUND_MAX hexes, or null */
+export function groundOwners(w) {
+  if (!plain(w)) return null;
+  const out = {};
+  let n = 0;
+  for (const [k, v] of Object.entries(w)) {
+    if (!/^(0|[1-9]\d{0,6})$/.test(k) || !uidOk(v)) return null;
+    out[k] = v; n++;
+  }
+  return n >= 1 && n <= GROUND_MAX ? out : null;
+}
+/* a change of hands seen from one nation's march (uid's): the land of its route its own ('o') or another's ('e'), and the
+   target's nation now (fo, when the target changed hands). → {change: {[hex]: letter}, fo?} */
+export function marchOwned(m, uid, w) {
+  const h = m && Array.isArray(m.h) ? m.h : [], g = m && typeof m.g === 'string' ? m.g : '', change = {};
+  if (!plain(w)) return { change };
+  for (let i = 1; i < h.length; i++) {
+    const key = String(h[i]);
+    if (has(w, key) && GROUND_LAND.includes(g[i])) change[key] = w[key] === uid ? 'o' : 'e';
+  }
+  const to = String(h[h.length - 1]);
+  return h.length && has(w, to) ? { change, fo: w[to] } : { change };
 }
