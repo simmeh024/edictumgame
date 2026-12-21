@@ -104,7 +104,7 @@ The emulator runs no schedules, so the tests call `resTick` and `frTick` directl
 
 | Kind | What | Its handler comes with |
 |---|---|---|
-| `arrive` | a march arrives: it is marked arrived | #825, `MARCH_ARRIVE_DUE` in `functions/ca-march-due.js` (`docs/ca-marches.md`); 1d-04 adds the battle at arrival |
+| `arrive` | a march arrives: a move arrives, an attack arrives, becomes a move or stops; a march home frees its division | #825 and #827, `MARCH_ARRIVE_DUE` in `functions/ca-march-due.js` (`docs/ca-marches.md` › The march rules); 1d-04 adds the battle at arrival |
 | `siege` | a siege ends | 1d-08 |
 | `warn` | a warning (a march on its way) | 1d-02, 1d-03 |
 | `baseUp` | a military base's upgrade ends: the base gets its new level | #798, `BASE_UP_DUE` in `functions/ca-base-levels.js` (`docs/ca-bases.md` › Levels) |

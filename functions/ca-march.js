@@ -11,33 +11,83 @@
              rail values it set out with, so a change of the config never retimes a march on its way
        sea   it crosses water: today's sea-crossing penalty in battle (#828)
        due   its arrival's due event (caDue/{due}, kind arrive, d.h its route)
-       st    'go' on its way, 'in' arrived (ar: when)
+       st    'go' on its way, 'in' arrived (ar: when), 'stop' stopped on hex h[sc] (its target passed to a nation it is not at
+             war with), 'back' on its way home (bk: when it turned, hm: when it is home), 'home' home again
        cv    the config's version it set out with; rt how many times the ground has retimed it
+       k     'at' an attack, 'mv' a move (MARCH_KIND); to its target, fo the target's nation (an attack's)
+       pt    the readiness points it spent; cs: it holds a place in the conquest cap; gv: the points a recall gave back
 
-   Nothing on a page sets a march out yet: departure, with its readiness point and its place in the conquest cap, is #827's
-   op, which calls marchStart in its transaction after its reads. Picking a division for a hex is #826, and the march on the
-   map #836.
+   The march rules (#827; docs/ca-marches.md › The march rules; ideas 144, 145, 458, 466, 467 and 470), two ops:
 
-   Everything is refused (ca_off) outside the Forbidden Reach while Citadel Ares 1 is off: marchStart writes through the
-   forces (forcesSet) and the resolver (dueAdd), and groundAdd through the resolver, which both refuse it. */
+     civic({op: 'caMarch', rv, d, h, g, e}) → {ok, rv, id, k, at, end, rd?, sea}
+       Division d sets out along route h, over ground g; e names the nation of each enemy hex. In one transaction the
+       server reads the nation's saved record (its region, its wars, its policies, its made land, its conquests), the
+       army record, its bases, its marches holding a place in the conquest cap, its sea tunnels and the records of every
+       nation whose land the route crosses. It refuses a request drawn from an older revision of the army (ca_mar_stale),
+       a division away already (ca_mar_away), a route the rules refuse (marchRules: where it may pass, an attack's last
+       step from a hex it holds), one the map refuses (marchCheck), a nation it is not at war with (ca_mar_war), and a
+       target still in its days of grace (ca_mar_grace). An attack also spends a readiness point (ca_mar_ready without
+       one) and reserves a place in the conquest cap (ca_mar_cap when it is full: the hexes taken in the last 21 hours and
+       the attacks on their way together). Then it writes the march and its arrival (marchStart), and the division,
+       away (mr) and with its point spent, in the army record, its revision one up.
+
+     civic({op: 'caMarchBack', m}) → {ok, id, hm, gv, rv?}
+       A march on its way turns back; one arrived or stopped comes home. It goes back the way it came, in the time it
+       took (marchHome). Before half the way, half the readiness spent comes back, rounded up (marchRefund); the place
+       in the conquest cap is released. Its arrival is called off, and its coming home is due instead.
+
+   The resolver handles the rest (functions/ca-march-due.js): at arrival, an attack whose target is now the nation's
+   becomes a move, one whose target passed to a nation it is not at war with stops; a march home frees its division.
+
+   Both ops are ca1's (functions/ca-gate.js CA_OPS): the callable refuses them (ca_off) outside the Forbidden Reach while
+   Citadel Ares 1 is off, and every write is gated again (forcesSet, dueAdd). Picking a division for a hex is #826, and the
+   march on the map #836. */
 import { readFileSync } from 'node:fs';
 import { HttpsError } from 'firebase-functions/v2/https';
-import { forcesGate, forcesSet, forceRef, CA_FORCES } from './ca-forces.js';
-import { dueAdd } from './ca-resolver.js';
-import { regionGrid, regionLand, landRuns } from './ca-bases.js';
+import { forcesGate, forcesSet, forceRef, forcesRef, CA_FORCES } from './ca-forces.js';
+import { dueAdd, dueDrop } from './ca-resolver.js';
+import { regionGrid, regionLand, landRuns, madeLand } from './ca-bases.js';
 import { regionMs } from './forbidden.js';
 import { MODELS } from './ca-models.js';
 import { jvLive } from './venture-rules.js';
-import { MARCH_WHY, groundChange, marchCheck, marchPace, marchTimes, marchSea } from './ca-march-core.js';
-import { MARCH_COL, MARCH_DUE_WHY } from './ca-march-due.js';
+import { caParts, caRegionOf } from './ca-gate.js';
+import { caCfgLoad, caCfgGet } from './ca-config.js';
+import { warOf, shielded, conqCapOf, CONQ_WIN } from './war-rules.js';
+import { rdModsOf } from './ca-ready.js';
+import { RD_KEYS, rdFast, rdMax, rdNow, rdOf, rdStep } from './ca-ready-core.js';
+import { GROUND_MAX, MARCH_WHY, groundChange, groundOwners, marchCfg, marchCheck, marchHome, marchPace, marchRefund, marchRules, marchShare, marchTimes, marchSea } from './ca-march-core.js';
+import { MARCH_COL, MARCH_DUE_WHY, NATION_FIELDS, savedOf } from './ca-march-due.js';
 
 export const MARCH_PART = 'ca1';
 /* the models as the march rules read them: {id: {branch, tier}} */
 export const MARCH_CAT = Object.freeze(Object.fromEntries(Object.entries(MODELS).map(([id, m]) => [id, Object.freeze({ branch: m.branch, tier: m.tier })])));
-export const MARCH_START_WHY = Object.freeze({ ...MARCH_DUE_WHY, ca_mar_div: 'No such division of yours.' });
+export const MARCH_START_WHY = Object.freeze({
+  ...MARCH_DUE_WHY,
+  ca_mar_div: 'No such division of yours.',
+  ca_mar_bad: 'That is not a march.',
+  ca_mar_nation: 'Found your nation first.',
+  ca_mar_stale: 'Your divisions changed meanwhile: look again.',
+  ca_mar_away: 'That division is away on a march already.',
+  ca_mar_ready: 'That division has no readiness point to spend: the next one comes soon.',
+  ca_mar_cap: 'Your army has as many hexes taken and attacks on their way as the conquest cap allows in 21 hours.',
+  ca_mar_war: 'You are not at war with the nation that land belongs to.',
+  ca_mar_grace: 'That nation cannot be attacked yet: it is in its days of grace.',
+  ca_mar_npc: 'Marches against computer nations come with their armies.',
+  ca_mar_none: 'No such march of yours.',
+  ca_mar_home: 'That march is on its way home already.',
+  ca_mar_late: 'That march has arrived: it can be called home once its battle is over.',
+});
+/* the ops (functions/ca-gate.js CA_OPS ca1, and the page's list in game/parts/js/0190-regions-after-load.js) */
+export const MARCH_OP = 'caMarch', MARCH_BACK_OP = 'caMarchBack';
+export const MARCH_OPS = Object.freeze([MARCH_OP, MARCH_BACK_OP]);
+export const isMarchOp = op => MARCH_OPS.includes(op);
 
 const has = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
-const refuse = code => new HttpsError('failed-precondition', MARCH_START_WHY[code] || MARCH_WHY.ca_mar_route, { code });
+const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
+const fin = x => typeof x === 'number' && Number.isFinite(x);
+const uidOk = uid => typeof uid === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(uid);
+const idOk = x => typeof x === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x) && x !== '__proto__';
+const refuse = (code, extra = {}) => new HttpsError(code === 'ca_mar_bad' ? 'invalid-argument' : 'failed-precondition', MARCH_START_WHY[code] || MARCH_WHY.ca_mar_route, { code, ...extra });
 
 /* a region's shallow sea, hex by hex (1 shallow, 0 not), from ca-march-sea.json: the runs along the grid as for the land
    (tools/build-civic.mjs). Read on the first march only, and each region's once; null for a region it does not hold */
@@ -79,7 +129,7 @@ export async function marchTunnels(tx, db, uid, now = Date.now()) {
      cfg               marchCfg's values; map: regionMap's; made: the nation's made land (madeLand); tunnels: marchTunnels's
      now, cv, id       the server's time, the config's version, and the march's id if the caller chose one
    → {id, due, at, end, sp, m, sea}, or refused with a code (MARCH_START_WHY) */
-export function marchStart(w, db, { uid, reg, parts, div, army, base, h, g, rapid = false, cfg, map, made, tunnels, now = Date.now(), cv = 0, id }) {
+export function marchStart(w, db, { uid, reg, parts, div, army, base, h, g, rapid = false, cfg, map, made, tunnels, now = Date.now(), cv = 0, id, extra }) {
   forcesGate(reg, parts);
   const D = army && army.div && typeof div === 'string' && has(army.div, div) ? army.div[div] : null;
   if (!D) throw refuse('ca_mar_div');
@@ -92,16 +142,130 @@ export function marchStart(w, db, { uid, reg, parts, div, army, base, h, g, rapi
   const at = marchTimes(g, p, now, ms => regionMs(reg, ms)), end = at[at.length - 1];
   const ref = id ? forceRef(db, uid, MARCH_COL, id) : db.collection(`${CA_FORCES}/${uid}/${MARCH_COL}`).doc();
   const due = dueAdd(w, db, { reg, parts, k: 'arrive', at: end, dep: now, u: uid, x: ref.id, d: { h: h.slice() }, now });
-  const data = { div, b: D.b, h: h.slice(), g, at, dep: now, end, sp: p.sp, m: p.m, rp: !!rapid, rd: p.road, rl: p.rail, sea: marchSea(g), due, st: 'go', cv: Number.isInteger(cv) ? cv : 0 };
+  const data = { div, b: D.b, h: h.slice(), g, at, dep: now, end, sp: p.sp, m: p.m, rp: !!rapid, rd: p.road, rl: p.rail, sea: marchSea(g), due, st: 'go', cv: Number.isInteger(cv) ? cv : 0, ...(plain(extra) ? extra : {}) };
   forcesSet(w, db, uid, { reg, parts, kind: MARCH_COL, id: ref.id, data, now });
   return { id: ref.id, due, at, end, sp: p.sp, m: p.m, sea: data.sea };
 }
 
 /* the ground changed on some hexes of a region (a post, a crater, a flood, a hex changing hands: their features call it),
    in the caller's transaction or batch: a due event now, which the resolver handles in its turn, working out again the
-   time left of every march on its way through them. g: {[hex]: ground letter}, 1 to GROUND_MAX hexes. → the event's id */
-export function groundAdd(w, db, { reg, parts, g, now = Date.now() }) {
-  const G = groundChange(g);
-  if (!G) throw new HttpsError('invalid-argument', MARCH_WHY.ca_mar_ground, { code: 'ca_mar_ground' });
-  return dueAdd(w, db, { reg, parts, k: 'ground', at: now, dep: now, d: { g: G }, now });
+   time left of every march on its way through them. g: {[hex]: ground letter}, the same for every march; own: {[hex]:
+   nation}, hexes that changed hands, which each march sees from its own side (its own land or another's: #827). From 1 to
+   GROUND_MAX hexes in all. → the event's id */
+export function groundAdd(w, db, { reg, parts, g, own, now = Date.now() }) {
+  const G = g === undefined ? {} : groundChange(g), W = own === undefined ? {} : groundOwners(own);
+  const n = G && W ? new Set([...Object.keys(G), ...Object.keys(W)]).size : 0;
+  if (!G || !W || n < 1 || n > GROUND_MAX) throw new HttpsError('invalid-argument', MARCH_WHY.ca_mar_ground, { code: 'ca_mar_ground' });
+  return dueAdd(w, db, { reg, parts, k: 'ground', at: now, dep: now, d: { ...(Object.keys(G).length ? { g: G } : {}), ...(Object.keys(W).length ? { w: W } : {}) }, now });
+}
+
+/* ── the march rules: departure and recall (#827) ── */
+
+/* a march as asked for: {rv, d, h, g, e}, or null */
+export function marchInput(q) {
+  if (!plain(q)) return null;
+  const { rv, d, h, g, e } = q;
+  if (!Number.isInteger(rv) || rv < 0 || rv > 1e9 || !idOk(d)) return null;
+  if (!Array.isArray(h) || h.length < 2 || h.length > 401 || !h.every(c => Number.isInteger(c) && c >= 0 && c < 1e7)) return null;
+  if (typeof g !== 'string' || g.length !== h.length) return null;
+  if (e !== undefined && (!plain(e) || Object.keys(e).length > h.length)) return null;
+  return { rv, d, h: h.slice(), g, e: e ? { ...e } : {} };
+}
+/* a recall as asked for: {m}, or null */
+export const backInput = q => (plain(q) && idOk(q.m) ? { m: q.m } : null);
+/* the hexes a nation's record says it took in the last CONQ_WIN (the game's conqCap: a conquest of a hex, not a landing's
+   note) */
+export function conqIn(rec, now) {
+  return (plain(rec) && Array.isArray(rec.conq) ? rec.conq : []).filter(e => plain(e) && !e.n && fin(e.t) && e.t >= now - CONQ_WIN && e.t <= now).length;
+}
+
+/* a march sets out (caMarch, above), in the caller's transaction: every read, then the checks, then the writes. cfg: the
+   config as caCfgLoad gives it; q: marchInput's. → the op's answer */
+export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.now() }) {
+  forcesGate(reg, parts);
+  const R = marchRules({ h: q.h, g: q.g, e: q.e, uid });
+  if (R.why) throw refuse(R.why);
+  if (R.foes.some(f => f.startsWith('npc-'))) throw refuse('ca_mar_npc');
+  const attack = R.k === 'at';
+  const [[nat, ...foeSnaps], armySnap, mine, held, tunnels] = await Promise.all([
+    tx.getAll(db.doc('nations/' + uid), ...R.foes.map(f => db.doc('nations/' + f)), { fieldMask: NATION_FIELDS }),
+    tx.get(forcesRef(db, uid)),
+    tx.get(db.collection(`${CA_FORCES}/${uid}/bas`)),
+    tx.get(db.collection(`${CA_FORCES}/${uid}/${MARCH_COL}`).where('cs', '==', true)),
+    marchTunnels(tx, db, uid, now),
+  ]);
+  if (!nat.exists || nat.get('reg') !== reg) throw refuse('ca_mar_nation');
+  const army = armySnap.exists ? armySnap.data() : {}, rv = Number.isInteger(army.rv) ? army.rv : 0;
+  if (q.rv !== rv) throw refuse('ca_mar_stale', { rv });
+  const D = plain(army.div) && has(army.div, q.d) && plain(army.div[q.d]) ? army.div[q.d] : null;
+  if (!D) throw refuse('ca_mar_div');
+  if (D.mr) throw refuse('ca_mar_away');
+  const base = mine.docs.map(s => ({ id: s.id, ...s.data() })).find(b => b.id === D.b && b.reg === reg) || null;
+  const rec = savedOf(nat);
+  /* at war with every nation whose land it crosses, and its target out of its days of grace */
+  R.foes.forEach((f, i) => {
+    const s = foeSnaps[i], them = s && s.exists && s.get('reg') === reg ? savedOf(s) : null, w = them ? warOf(rec, uid, them, f, now) : null;
+    if (!w || w.surr) throw refuse('ca_mar_war', { d: f });
+    if (f === R.fo && shielded(them, now)) throw refuse('ca_mar_grace', { d: f });
+  });
+  /* an attack spends a readiness point, at its base's speed on the region's clock, and takes a place in the conquest cap */
+  let rd = null;
+  if (attack) {
+    for (const k of RD_KEYS) caCfgGet(cfg, k);
+    const cur = rdOf(D), mods = rdModsOf(rec, now), max = rdMax(cfg.vals, cur.gr, mods), step = regionMs(reg, rdStep(cfg.vals, cur.gr, mods, rdFast(cfg.vals, base)));
+    const r = rdNow(cur, max, step, now);
+    if (!(r.p >= 1)) throw refuse('ca_mar_ready', { next: r.next });
+    rd = { gr: cur.gr, p: r.p - 1, t: r.t };
+    const cap = conqCapOf(rec, now), on = held.docs.filter(s => s.get('reg') === reg).length;
+    if (conqIn(rec, now) + on >= cap) throw refuse('ca_mar_cap', { cap });
+  }
+  const pol = plain(rec.policies) ? rec.policies : {};
+  const M = marchStart(tx, db, {
+    uid, reg, parts, div: q.d, army, base, h: q.h, g: q.g, rapid: !!pol.rapidMobilisation, cfg: marchCfg(k => cfg.vals[k]), map: regionMap(reg),
+    made: madeLand(rec), tunnels, now, cv: cfg.v, extra: { k: R.k, to: R.to, fo: R.fo, pt: attack ? 1 : 0, cs: attack },
+  });
+  const { v: _v, t: _t, reg: _r, rv: _rv, ...keep } = army;
+  forcesSet(tx, db, uid, { reg, parts, data: { ...keep, div: { ...army.div, [q.d]: { ...D, ...(rd ? { rd } : {}), mr: M.id } }, rv: rv + 1 }, now });
+  return { ok: true, rv: rv + 1, id: M.id, k: R.k, at: M.at, end: M.end, ...(rd ? { rd } : {}), sea: M.sea };
+}
+
+/* a march turns back, or comes home from where it stands (caMarchBack, above), in the caller's transaction */
+export async function marchRecall(tx, db, { uid, reg, parts, m: id, now = Date.now() }) {
+  forcesGate(reg, parts);
+  const [armySnap, ms] = await Promise.all([tx.get(forcesRef(db, uid)), tx.get(forceRef(db, uid, MARCH_COL, id))]);
+  const M = ms.exists ? ms.data() : null;
+  if (!M || M.reg !== reg) throw refuse('ca_mar_none');
+  if (M.st === 'back' || M.st === 'home') throw refuse('ca_mar_home');
+  if (M.st === 'go' && !(now < M.end)) throw refuse('ca_mar_late');
+  const back = marchHome(M, now);
+  if (back === null) throw refuse('ca_mar_none');
+  const gv = M.st === 'go' ? marchRefund(M.pt, marchShare(M, now)) : 0, hm = now + back;
+  if (M.st === 'go' && idOk(M.due)) dueDrop(tx, db, M.due);
+  const due = dueAdd(tx, db, { reg, parts, k: 'arrive', at: hm, dep: now, u: uid, x: id, now });
+  const { v: _v, t: _t, reg: _r, ...rest } = M;
+  forcesSet(tx, db, uid, { reg, parts, kind: MARCH_COL, id, data: { ...rest, st: 'back', bk: now, hm, due, cs: false, gv }, now });
+  const out = { ok: true, id, hm, gv };
+  /* the readiness given back, to the division (it stays away until it is home) */
+  const army = armySnap.exists ? armySnap.data() : null, D = army && plain(army.div) && plain(army.div[M.div]) ? army.div[M.div] : null;
+  if (gv > 0 && D) {
+    const cur = rdOf(D), rv = (Number.isInteger(army.rv) ? army.rv : 0) + 1, { v: _av, t: _at, reg: _ar, rv: _rv, ...keep } = army;
+    forcesSet(tx, db, uid, { reg, parts, data: { ...keep, div: { ...army.div, [M.div]: { ...D, rd: { gr: cur.gr, p: Math.min(40, cur.p + gv), t: cur.t } } }, rv }, now });
+    out.rv = rv;
+  }
+  return out;
+}
+
+/* civic({op: 'caMarch' | 'caMarchBack', …}): auth is the caller's (a test account's region is the Reach) */
+export async function caMarchOp(db, auth, d, now = Date.now()) {
+  const uid = auth && auth.uid;
+  if (!uidOk(uid)) throw new HttpsError('unauthenticated', 'Sign in first.');
+  const back = d && d.op === MARCH_BACK_OP, q = back ? backInput(d) : marchInput(d);
+  if (!q) throw refuse('ca_mar_bad');
+  const reg = await caRegionOf(db, auth);
+  if (!reg) throw refuse('ca_mar_nation');
+  const parts = await caParts(db);
+  forcesGate(reg, parts);
+  if (back) return db.runTransaction(tx => marchRecall(tx, db, { uid, reg, parts, m: q.m, now }));
+  const cfg = await caCfgLoad();
+  return db.runTransaction(tx => marchDepart(tx, db, { uid, reg, parts, cfg, q, now }));
 }

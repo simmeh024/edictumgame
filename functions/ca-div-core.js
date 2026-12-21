@@ -76,6 +76,7 @@ export const DIV_WHY = Object.freeze({
   ca_div_many: 'Your nation has as many divisions as it may keep.',
   ca_div_reserve: 'That base’s reserve is full: put some battalions into a division first.',
   ca_div_empty: 'A division is formed from at least one battalion of the base’s reserve.',
+  ca_div_away: 'That division is away on a march: it can be changed once it is home.',
 });
 
 const has = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
@@ -127,6 +128,9 @@ export const rdKept = r => (plain(r) && Number.isInteger(r.gr) && r.gr >= 1 && r
    anything else is dropped, and the division reads as commanded by a Colonel named from its id */
 export const cmdKept = c => (plain(c) && typeof c.nm === 'string' && /^[\p{L}][\p{L}' .-]{0,59}$/u.test(c.nm) && has(RANK_SLOTS, c.r) && Number.isInteger(c.r)
   && fin(c.t) && Number.isInteger(c.m) && c.m >= 0 && c.m <= 1e6 ? { nm: c.nm, r: c.r, t: c.t, m: c.m } : null);
+/* the march a division is away on (#827; functions/ca-march.js): its id, kept while well formed. A division away cannot be
+   changed, disbanded or sent on another march until it is home */
+export const mrKept = x => (idOk(x) ? x : null);
 /* the rank of a division's commander: its record's, or RANK_FIRST without one */
 export const rankOf = d => { const c = plain(d) ? cmdKept(d.c) : null; return c ? c.r : RANK_FIRST; };
 export function layoutOf(counts, army, bases) {
@@ -145,9 +149,9 @@ export function layoutOf(counts, army, bases) {
   const ids = list.map(b => b.id), home = ids[0] || '';
   const divs = {};
   for (const id of Object.keys(D).filter(idOk).sort().slice(0, DIVS_MAX)) {
-    const d = plain(D[id]) ? D[id] : {}, rd = rdKept(d.rd), c = cmdKept(d.c);
+    const d = plain(D[id]) ? D[id] : {}, rd = rdKept(d.rd), c = cmdKept(d.c), mr = mrKept(d.mr);
     divs[id] = {
-      b: idOk(d.b) ? d.b : '', n: Number.isInteger(d.n) && d.n > 0 ? d.n : 1, at: fin(d.at) ? d.at : 0, ...(d.g === true ? { g: true } : {}), ...(rd ? { rd } : {}), ...(c ? { c } : {}),
+      b: idOk(d.b) ? d.b : '', n: Number.isInteger(d.n) && d.n > 0 ? d.n : 1, at: fin(d.at) ? d.at : 0, ...(d.g === true ? { g: true } : {}), ...(rd ? { rd } : {}), ...(c ? { c } : {}), ...(mr ? { mr } : {}),
       s: (Array.isArray(d.s) ? d.s : []).slice(0, 40).map(hold).filter(Boolean),
     };
   }
@@ -170,7 +174,7 @@ export function layoutOf(counts, army, bases) {
 /* the record's fields a layout writes back: div and rs, as Firestore keeps them (maps, no nested arrays) */
 export function layoutRecord(L) {
   const div = {}, rs = {};
-  for (const [id, d] of Object.entries(L.divs)) div[id] = { b: d.b, n: d.n, at: d.at, ...(d.g ? { g: true } : {}), ...(d.rd ? { rd: { ...d.rd } } : {}), ...(d.c ? { c: { ...d.c } } : {}), s: d.s.map(s => ({ m: s.m, x: s.x, pk: s.pk, u: { ...s.u }, wc: s.wc })) };
+  for (const [id, d] of Object.entries(L.divs)) div[id] = { b: d.b, n: d.n, at: d.at, ...(d.g ? { g: true } : {}), ...(d.rd ? { rd: { ...d.rd } } : {}), ...(d.c ? { c: { ...d.c } } : {}), ...(d.mr ? { mr: d.mr } : {}), s: d.s.map(s => ({ m: s.m, x: s.x, pk: s.pk, u: { ...s.u }, wc: s.wc })) };
   for (const [b, list] of Object.entries(L.rs)) if (list.length) rs[b] = list.map(s => ({ m: s.m, x: s.x, pk: s.pk, u: { ...s.u }, wc: s.wc }));
   return { div, rs };
 }
@@ -218,6 +222,7 @@ function at(L, p) {
   if (p && has(p, 'd')) {
     const d = has(L.divs, p.d) ? L.divs[p.d] : null;
     if (!d) no('ca_div_none');
+    if (d.mr) no('ca_div_away');
     if (!Number.isInteger(p.i) || !d.s[p.i]) no('ca_div_slot');
     return { list: d.s, s: d.s[p.i], b: d.b };
   }
@@ -266,6 +271,7 @@ export function divMove(L0, { from, to, u }, lim) {
   const L = copy(L0), F = at(L, from);
   const toRes = to && !has(to, 'd'), tb = toRes ? to.b : (has(L.divs, to && to.d) ? L.divs[to.d].b : null);
   if (!toRes && tb === null) no('ca_div_none');
+  if (!toRes && L.divs[to.d].mr) no('ca_div_away');
   if (toRes && !L.bases.includes(tb)) no('ca_div_base');
   if (tb !== F.b) no('ca_div_far');
   if (toRes && !has(from, 'd')) no('ca_div_same');
@@ -302,6 +308,7 @@ export function divMove(L0, { from, to, u }, lim) {
 export function divDisband(L0, { d }) {
   const L = copy(L0), D = has(L.divs, d) ? L.divs[d] : null;
   if (!D) no('ca_div_none');
+  if (D.mr) no('ca_div_away');
   if (!L.bases.includes(D.b)) no('ca_div_base');
   for (const s of D.s) toReserve(L, D.b, s);
   delete L.divs[d];
@@ -316,7 +323,8 @@ export function divFit(L0, lim) {
   const L = copy(L0), fit = [];
   for (const id of Object.keys(L.divs).sort()) {
     const d = L.divs[id], room = divSlots(lim, d);
-    if (d.s.length <= room || !L.bases.includes(d.b)) continue;
+    /* a division away keeps its battalions with it until it is home */
+    if (d.s.length <= room || !L.bases.includes(d.b) || d.mr) continue;
     const keep = d.s.slice(0, room);
     for (const s of d.s.slice(room)) {
       const r = L.rs[d.b] || [], same = r.find(x => x.m === s.m && Math.abs(x.x - s.x) < 1e-9);

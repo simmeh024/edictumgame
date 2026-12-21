@@ -40,7 +40,7 @@ Each battalion, in a division or a reserve, is a map (Firestore keeps no array i
 
 | Field | What it is |
 |---|---|
-| `div` | `{[id]: {b, n, at, g?, rd?, c?, s: [slot]}}`: each division's base, its number (1st, 2nd…), when it was formed, whether it is a Guard (Muster Day, #807), its readiness `{gr, p, t}` (#802, [docs/ca-readiness.md](ca-readiness.md); none is grade I, empty from its forming), its commander `{nm, r, t, m}` (#801, [docs/ca-commanders.md](ca-commanders.md); none is a Colonel named from its id), its slots |
+| `div` | `{[id]: {b, n, at, g?, rd?, c?, mr?, s: [slot]}}`: each division's base, its number (1st, 2nd…), when it was formed, whether it is a Guard (Muster Day, #807), its readiness `{gr, p, t}` (#802, [docs/ca-readiness.md](ca-readiness.md); none is grade I, empty from its forming), its commander `{nm, r, t, m}` (#801, [docs/ca-commanders.md](ca-commanders.md); none is a Colonel named from its id), the march it is away on (#827, [docs/ca-marches.md](ca-marches.md); none when it is home), its slots |
 | `rs` | `{[base]: [slot]}`: each base's reserve |
 | `rv` | the revision, one up at every change |
 
@@ -82,6 +82,9 @@ The server, in one transaction:
 4. lays out the record held to the ledger and applies the change by the rules below;
 5. writes the record, its revision one up;
 6. seals the change in the ledger: `{k: 'div', x: the division, v: 'form' | 'move' | 'disband', m: the model moved}`.
+
+A division away on a march (`mr`, #827) is left as it is until it is home: no units move into or out of it, it is not
+disbanded (`ca_div_away`), and the slot rule does not send its battalions to the reserve while they are in the field.
    No unit is made or lost, so the counts never change.
 
 It answers `{ok, rv, id, army: {div, rs}}`. The page uses the answer until the record is read again. Paced per

@@ -5,7 +5,11 @@
 //     index's question (the region's arrivals by the hexes of their routes), and leaves alone a march elsewhere;
 //   - it arrives at the new time and not before; an arrival left over is refused and logged;
 //   - a real region refuses a march and a change of the ground while ca1 is off, and takes them once it is on, in
-//     (default) alone.
+//     (default) alone;
+//   - the march rules (#827), through the civic callable for a Forbidden Reach test account: an attack spends a
+//     readiness point and takes a place in the conquest cap, a move neither; a recall before half the way gives the
+//     point back and frees the place; the march comes home and frees its division; all in the Reach's own database, and
+//     a real region's nation refused (ca_off).
 // Run with the Auth, Firestore and Functions emulators (npm run test:admin).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,7 +22,29 @@ const R = await import('../functions/ca-resolver.js');
 const G = await import('../functions/ca-gate.js');
 const F = await import('../functions/ca-forces.js');
 const { hexDistIn } = await import('../functions/ca-bases.js');
+const C = await import('../functions/ca-config.js');
 const db = DB.defaultDb(), reach = DB.frDb();
+
+const PROJECT = process.env.GCLOUD_PROJECT || 'demo-edictum';
+const AUTH = 'http://' + (process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099');
+const FN = `http://${process.env.FUNCTIONS_EMULATOR_HOST || '127.0.0.1:5001'}/${PROJECT}/europe-west1/`;
+const post = (url, body, h = { 'content-type': 'application/json' }) => fetch(url, { method: 'POST', headers: h, body: JSON.stringify(body) });
+async function user(claims = null) {
+  const u = await (await post(AUTH + '/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake', { returnSecureToken: true })).json();
+  const me = { uid: u.localId, token: u.idToken };
+  if (claims) {
+    assert.equal((await post(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:update`, { localId: me.uid, customAttributes: JSON.stringify(claims) }, { 'content-type': 'application/json', authorization: 'Bearer owner' })).status, 200);
+    const r = await fetch(AUTH + '/securetoken.googleapis.com/v1/token?key=fake', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: u.refreshToken }) });
+    me.token = (await r.json()).id_token;
+  }
+  return me;
+}
+async function call(u, name, data) {
+  const r = await fetch(FN + name, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + u.token }, body: JSON.stringify({ data }) });
+  const b = await r.json();
+  if (b.error) throw Object.assign(new Error(b.error.message), { status: b.error.status, code: b.error.details?.code });
+  return b.result;
+}
 
 const code = e => (e && e.details && e.details.code) || (e && e.code);
 const OFF = G.caPartsOf(null), ON = G.caPartsOf({ parts: { ca1: true } });
@@ -111,4 +137,49 @@ test('a real region: refused while ca1 is off, taken once it is on, and the Reac
   assert.deepEqual(r.ev.map(e => [e.k, e.ok, e.r]), [['ground', true, { n: 1 }]]);
   assert.ok((await marchOf(db, 'cmrM', m.id)).end < doc.end);
   assert.equal((await reach.collection('caDue').where('reg', '==', 'meridian').get()).size, 0, 'nothing in the Reach’s database');
+});
+
+test('the march rules through the civic callable: an attack and a move set out, a recall, home again, in the Reach alone', async () => {
+  const holder = await user(), t = await user({ frt: holder.uid }), foe = 'cmrF', now = Date.now();
+  const A = landRoute('forbidden', 6), att = { h: A.h, g: 'o'.repeat(6) + 'e', e: { [A.h[6]]: foe } }, mv = { h: A.h, g: 'o'.repeat(7) };
+  const unit = { m: 'landship', x: 0, pk: 3, u: { 1: 3 }, wc: 0 }, dv = n => ({ b: 'b1', n, at: 0, rd: { gr: 1, p: 3, t: 0 }, s: [unit] });
+  await reach.doc('nations/' + t.uid).set({ reg: 'forbidden', name: 'Reach march', j: JSON.stringify({ name: 'Reach march', wars: { [foe]: { t: now - 60000, g: 'c' } } }) });
+  await reach.doc('nations/' + foe).set({ reg: 'forbidden', name: 'Reach foe', j: JSON.stringify({ name: 'Reach foe' }) });
+  await reach.doc(`caForces/${t.uid}/bas/b1`).set({ reg: 'forbidden', c: A.h[0], lv: 1, at: 1, nm: 'Fort March', v: 1, t: 1 });
+  await F.forcesRef(reach, t.uid).set({ div: { d1: dv(1), d2: dv(2) }, rs: {}, rv: 3, v: 1, t: 1, reg: 'forbidden' });
+  try {
+    const a = await call(t, 'civic', { op: 'caMarch', rv: 3, d: 'd1', ...att });
+    assert.deepEqual({ ok: a.ok, k: a.k, rv: a.rv, p: a.rd.p }, { ok: true, k: 'at', rv: 4, p: 2 });
+    const m = (await F.forceRef(reach, t.uid, 'mar', a.id).get()).data();
+    assert.deepEqual({ k: m.k, fo: m.fo, pt: m.pt, cs: m.cs, st: m.st, cv: m.cv }, { k: 'at', fo: foe, pt: 1, cs: true, st: 'go', cv: (await C.caCfgLoad()).v });
+    assert.equal((await F.forcesRef(reach, t.uid).get()).get('div.d1.mr'), a.id);
+    await assert.rejects(call(t, 'civic', { op: 'caMarch', rv: 4, d: 'd1', ...att }), e => e.code === 'ca_mar_away');
+    const b = await call(t, 'civic', { op: 'caMarch', rv: 4, d: 'd2', ...mv });
+    assert.deepEqual({ k: b.k, rd: b.rd }, { k: 'mv', rd: undefined });
+    assert.equal((await reach.collection(`caForces/${t.uid}/mar`).where('cs', '==', true).get()).size, 1, 'one place in the cap: the attack’s');
+    /* called back at once: its point back, its place freed, home in the time it took */
+    const r = await call(t, 'civic', { op: 'caMarchBack', m: a.id });
+    assert.equal(r.gv, 1); assert.equal(r.rv, 6);
+    const back = (await F.forceRef(reach, t.uid, 'mar', a.id).get()).data();
+    assert.deepEqual({ st: back.st, cs: back.cs }, { st: 'back', cs: false });
+    assert.equal((await F.forcesRef(reach, t.uid).get()).get('div.d1.rd.p'), 3);
+    const home = await R.resolveRegion(reach, 'forbidden', { now: back.hm, parts: OFF });
+    assert.ok(home.ev.some(e => e.k === 'arrive' && e.ok && e.u === t.uid && e.x === a.id), JSON.stringify(home.ev));
+    assert.equal((await F.forceRef(reach, t.uid, 'mar', a.id).get()).get('st'), 'home');
+    assert.equal((await F.forcesRef(reach, t.uid).get()).get('div.d1.mr'), undefined, 'the division home and free');
+    for (const p of ['caForces/' + t.uid, `caForces/${t.uid}/mar/${a.id}`]) assert.equal((await db.doc(p).get()).exists, false, p + ' is not in the real world');
+    assert.equal((await db.collection('caDue').where('u', '==', t.uid).get()).size, 0);
+  } finally {
+    await reach.recursiveDelete(F.forcesRef(reach, t.uid));
+    for (const u of [t.uid, foe]) await reach.doc('nations/' + u).delete();
+    for (const s of (await reach.collection('caDue').where('u', '==', t.uid).get()).docs) await s.ref.delete();
+  }
+  /* a real region's nation: refused through the callable while ca1 is off */
+  const u = await user();
+  await db.doc('nations/' + u.uid).set({ reg: 'meridian', name: 'Callable march' });
+  try {
+    await assert.rejects(call(u, 'civic', { op: 'caMarch', rv: 0, d: 'd1', ...att }), e => e.code === 'ca_off');
+    await assert.rejects(call(u, 'civic', { op: 'caMarchBack', m: 'x1' }), e => e.code === 'ca_off');
+    assert.equal((await F.forcesRef(db, u.uid).get()).exists, false);
+  } finally { await db.doc('nations/' + u.uid).delete(); }
 });
