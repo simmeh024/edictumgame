@@ -101,7 +101,9 @@ const SHOP_NONE=new Set();
     /* joining the collection two at a time, at the start of each month (the catalogue's drops) */
     ['t-steadfast','title','the Steadfast'],['a-petrol','accent','Petrol'],['s-approved','stamp','Read and approved'],['p-herringbone','pattern','Herringbone'],
     ['t-farsighted','title','the Far-Sighted'],['f-marquetry','frame','Marquetry'],['a-plum','accent','Plum'],['pn-inkwell','pin','Inkwell'],
-    ['s-dispatch','stamp','By dispatch'],['t-unhurried','title','the Unhurried'],['p-trellis','pattern','Trellis'],['a-sage','accent','Sage']])add(id,k,n,'vip');
+    ['s-dispatch','stamp','By dispatch'],['t-unhurried','title','the Unhurried'],['p-trellis','pattern','Trellis'],['a-sage','accent','Sage'],
+    /* kept by a member who decides every chapter of a month's Chancery Case (Club idea 7, 20 December 2026; the catalogue's vip.cases) */
+    ['t-cc-merciful','title','the Merciful'],['t-cc-punctual','title','the Punctual'],['t-cc-courteous','title','the Courteous'],['t-cc-observant','title','the Observant']])add(id,k,n,'vip');
 }
 /* the new places a cosmetic can go: a badge beside the name, the card's design, the passport's inscription, the land */
 Object.assign(CZ_KIND,{bg:'badge',cd:'card',ins:'inscription',te:'territory',tb:'boundary'});
@@ -178,6 +180,8 @@ function shopHeld(n){
   if(!d){const u=n&&n.cz&&Array.isArray(n.cz.u)?n.cz.u:[];return u.filter(shopIs);}
   const out=[];if(shopOwns('founder'))out.push(...SHOP_IDS.founder,...SHOP_IDS.idpack);if(shopOwns('idpack'))out.push(...SHOP_IDS.idpack);if(shopOwns('bfpack'))out.push(...SHOP_IDS.bfpack);if(shopOwns('orpack'))out.push(...SHOP_IDS.orpack);if(shopOwns('sailpack'))out.push(...SHOP_IDS.sailpack);if(shopOwns('cbpack'))out.push(...SHOP_IDS.cbpack);if(shopOwns('tulippack'))out.push(...SHOP_IDS.tulippack);if(shopOwns('cartopack'))out.push(...SHOP_IDS.cartopack);if(shopOwns('embpack'))out.push(...SHOP_IDS.embpack);if(shopOwns('mayapack'))out.push(...SHOP_IDS.mayapack);if(shopOwns('afripack'))out.push(...SHOP_IDS.afripack);if(shopOwns('beastpack'))out.push(...SHOP_IDS.beastpack);if(shopOwns('winterpack'))out.push(...SHOP_IDS.winterpack);if(shopOwns('sparpack'))out.push(...SHOP_IDS.sparpack);if(shopOwns('valpack'))out.push(...SHOP_IDS.valpack);
   for(const k of Object.values(d.picks||{}))if(SHOP_IDS.vip.includes(k))out.push(k);
+  /* the epithets of Chancery Cases decided in full (2026-12-20-club-round-four.js) */
+  out.push(...cr4Keeps(d));
   return out;
 }
 /* the player's own nation: the one on screen, or the copy of it a commit is saving (the same seed) */
@@ -422,7 +426,8 @@ async function shopBuy(p,to){
   }catch(e){SHOP.open=null;SHOP.err=shopErr(e);}
   finally{SHOP.busy='';render();}
 }
-const SHOP_PRODUCTS=['founder','idpack','vip','vipyear','giftvip','bfpack','orpack','sailpack','cbpack','tulippack','cartopack','embpack','mayapack','afripack','beastpack','winterpack','sparpack','valpack'];
+/* in the order they joined: Google Analytics counts a product by its place here (shopSeen, shopEvent), so a new one goes at the end */
+const SHOP_PRODUCTS=['founder','idpack','vip','vipyear','giftvip','bfpack','orpack','sailpack','cbpack','tulippack','cartopack','embpack','mayapack','afripack','beastpack','winterpack','sparpack','valpack','vipq'];
 /* an optional product (the Club yearly, a month of it as a gift) is offered once the server has its price */
 function shopSells(p){const c=SHOP.cfg;return !!(c&&c.on&&c.prices&&c.prices[p])&&shopWin(p);}
 /* a product's sale window, the catalogue's from and until (UTC, by the server's clock): the Winter Pack from 1 December
@@ -431,7 +436,7 @@ function shopSells(p){const c=SHOP.cfg;return !!(c&&c.on&&c.prices&&c.prices[p])
 function shopWin(p,t){const c=shopCat(),P=c&&c.products&&c.products[p];if(!P||p==='founder')return true;const now=t==null?shopNow():t,f=Date.parse(P.from),u=Date.parse(P.until);return !(isFinite(f)&&now<f)&&!(isFinite(u)&&now>=u);}
 function shopWpFrom(){const c=shopCat(),v=c&&c.products&&c.products.winterpack&&Date.parse(c.products.winterpack.from);return isFinite(v)?v:Date.UTC(2026,11,1);}
 function shopWpUntil(){const c=shopCat(),v=c&&c.products&&c.products.winterpack&&Date.parse(c.products.winterpack.until);return isFinite(v)?v:Date.UTC(2026,11,31);}
-const shopClub=p=>p==='vip'||p==='vipyear';
+const shopClub=p=>p==='vip'||p==='vipyear'||p==='vipq';
 const SHOP_WHAT={founder:'the Founder’s Package',idpack:'the Nation Identity Card Pack',giftvip:'a month of The Chancery Club'};
 /* the nation a purchase came from as a gift, if it did */
 function shopGiftFrom(p){if(shopAg().some(([k])=>k===p))return 'the Edictum team';const g=(SHOP.doc&&Array.isArray(SHOP.doc.gifts)?SHOP.doc.gifts:[]).filter(x=>x&&x.p===p);return g.length?g[g.length-1].name||'another nation':'';}
@@ -505,7 +510,7 @@ document.addEventListener('click',e=>{
   else if(a==='shop-bag-clear'){SHOP.bag=[];shopBagSave();render();const d=document.querySelector('.shop-dr');if(d)d.focus({preventScroll:true});}
   else if(a==='shop-gift-open'){SHOP.gift=SHOP.gift&&SHOP.gift.p===el.dataset.p?null:{p:el.dataset.p,to:''};SHOP.sent=null;render();}
   else if(a==='shop-gift-buy'){const to=SHOP.gift&&SHOP.gift.to;if(!to){SHOP.err='Choose the nation the gift is for.';render();}else shopBuy(el.dataset.p,to);}
-  else if(a==='shop-plan'){SHOP.plan=el.dataset.v==='year'?'year':'month';render();}
+  else if(a==='shop-plan'){SHOP.plan=['year','quarter'].includes(el.dataset.v)?el.dataset.v:'month';render();}
   else if(a==='shop-sent-ok'){SHOP.sent=null;render();}
   else if(a==='shop-check')shopCheck(false);
   else if(a==='shop-portal')shopPortal();

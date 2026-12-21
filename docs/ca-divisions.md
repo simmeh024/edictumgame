@@ -40,7 +40,7 @@ Each battalion, in a division or a reserve, is a map (Firestore keeps no array i
 
 | Field | What it is |
 |---|---|
-| `div` | `{[id]: {b, n, at, g?, rd?, s: [slot]}}`: each division's base, its number (1st, 2nd…), when it was formed, whether it is a Guard (Muster Day, #807), its readiness `{gr, p, t}` (#802, [docs/ca-readiness.md](ca-readiness.md); none is grade I, empty from its forming), its slots |
+| `div` | `{[id]: {b, n, at, g?, rd?, c?, s: [slot]}}`: each division's base, its number (1st, 2nd…), when it was formed, whether it is a Guard (Muster Day, #807), its readiness `{gr, p, t}` (#802, [docs/ca-readiness.md](ca-readiness.md); none is grade I, empty from its forming), its commander `{nm, r, t, m}` (#801, [docs/ca-commanders.md](ca-commanders.md); none is a Colonel named from its id), its slots |
 | `rs` | `{[base]: [slot]}`: each base's reserve |
 | `rv` | the revision, one up at every change |
 
@@ -90,7 +90,9 @@ nation (`cdv:`): twenty at once, then one a second.
 **The limits:**
 
 - divisions a base holds, by its level: `bases.level.divisions` (1, 2, 3, 4, 6; docs/ca-bases.md › Levels);
-- a division's slots: `div.slots` (4). Division upgrades will raise it, up to 8 (idea 53);
+- a division's slots: `div.slots` (4), and no more than its commander's rank allows (the slot rule, #801: a Colonel 4
+  to a General 8; docs/ca-commanders.md). Division upgrades will raise `div.slots`, up to 8 (idea 53). Battalions
+  beyond a division's slots wait in its base's reserve (`divFit`, on every read);
 - units a battalion holds: `battalion.max` (60 infantry squads, 40 tanks, 18 artillery guns; idea 53). A battalion
   mustered over it (idea 438, #807) may give units away but takes none;
 - at most 60 divisions a nation, 40 battalions in a base's reserve.
@@ -98,7 +100,7 @@ nation (`cdv:`): twenty at once, then one a second.
 **Refused, with the same words on the page and from the server** (`DIV_WHY`): not a change (`ca_div_bad`), no nation,
 changed meanwhile, no such base, division or battalion, not that many units, another base, already there, another
 model, full, no free slot, the base holds as many divisions as its level allows, the nation as many as it may keep, the
-reserve full, nothing chosen.
+reserve full, nothing chosen; the commander's rank allows no more battalions (`ca_div_rank`, #801).
 
 ## Type, strengths and weaknesses (ideas 54 and 58)
 

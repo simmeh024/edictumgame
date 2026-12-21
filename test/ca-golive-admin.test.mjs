@@ -227,7 +227,9 @@ test('as deployed: the dry run writes nothing, and a press is refused and writes
   assert.deepEqual(D.parts, ['ca1', 'pa1'], 'in the gate’s order');
   assert.equal(D.ok, false);
   assert.equal(D.problems.filter(p => /not ready/.test(p)).length, 2, 'neither is ready');
-  assert.deepEqual(D.plan.map(P => [P.part, P.on, P.ready, P.steps.length]), [['ca1', false, false, 0], ['pa1', false, false, 0]]);
+  /* ca1's one step, Muster Day (functions/ca-muster-day.js, #807), dry-runs too: it reads, and says what it would do */
+  assert.deepEqual(D.plan.map(P => [P.part, P.on, P.ready, P.steps.map(s => s.id)]), [['ca1', false, false, ['muster']], ['pa1', false, false, []]]);
+  assert.match(D.plan[0].steps[0].lines.join(' '), /would be mustered/);
   const meridian = (await real.collection('nations').where('reg', '==', 'meridian').count().get()).data().count;
   assert.equal(D.nations.regions.meridian, meridian, 'the nations of each region, counted');
   assert.ok(D.nations.total >= 3 && D.nations.npcs > 100);

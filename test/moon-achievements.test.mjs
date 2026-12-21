@@ -53,7 +53,8 @@ test('the goals match the game: fourteen letters, half the chart, every kind of 
   assert.equal(A['mc-letters'].g, +/const MC_N=(\d+),/.exec(html)[1]);
   const [, sx, sy] = /const MC_SX=(\d+),MC_SY=(\d+),/.exec(html);assert.equal(A['mc-chart'].g * 2, sx * sy);
   assert.equal(A['sp-moon-ground'].g, 8);assert.equal(SP_MOON_T.length, 8);
-  assert.equal(A['sp-moon-all'].g, Object.keys(SP.SP_BLDS.moon).length);assert.equal(A['sp-moon-he8'].g, SP.SP_BLDS.moon.he.max);
+  /* One of Everything keeps the eight kinds it began with: the five of 20 Dec 2026 (Oxygen Plant and the rest) are not asked for */
+  assert.equal(A['sp-moon-all'].g, 8);assert.match(A['sp-moon-all'].d, /eight first kinds/);assert.equal(A['sp-moon-he8'].g, SP.SP_BLDS.moon.he.max);
   assert.equal(A['sp-moon-t300'].g, SP_TILES);assert.match(A['sp-moon-t300'].d, /Hold 300 tiles/);
   /* the polar-uplands Solar Array: terrain 7 is the uplands */
   assert.equal(SP_MOON_T[7], 'Polar uplands');assert.equal(SP_MOON_T[6], 'Polar ice');
@@ -109,7 +110,8 @@ test('buildings count once they are finished, and the Solar Array only on the po
   assert.ok(!met('sp-moon-sun', n([b('sa', 1)])), 'a Solar Array on a mare');assert.ok(met('sp-moon-sun', n([b('sa', 7)])), 'on the polar uplands (terrain 7)');
   assert.equal(val('sp-moon-he8', n([...Array(7)].map((_, i) => b('he', 1 + i * 8)))), 7);assert.ok(met('sp-moon-he8', n([...Array(8)].map((_, i) => b('he', 1 + i * 8)))));
   assert.ok(met('sp-moon-obs', n([b('ob', 0)])));assert.ok(met('sp-moon-md', n([b('md', 0)])));assert.ok(met('sp-moon-port', n([b('sp', 0)])));
-  const all = Object.keys(SP.SP_BLDS.moon);assert.equal(val('sp-moon-all', n(all.slice(1).map(k => b(k, 0)))), all.length - 1);assert.ok(met('sp-moon-all', n(all.map(k => b(k, 0)))));
+  const all = ['hd', 'rs', 'he', 'im', 'sa', 'md', 'ob', 'sp'];assert.equal(val('sp-moon-all', n(all.slice(1).map(k => b(k, 0)))), all.length - 1);assert.ok(met('sp-moon-all', n(all.map(k => b(k, 0)))));
+  assert.equal(val('sp-moon-all', n(['ox', 'hf', 'rp', 'eh', 'fr'].map(k => b(k, 0)))), 0, 'the newer kinds are not asked for');
 });
 
 test('twelve lunar days on the Moon, nearly a year at home', () => {
