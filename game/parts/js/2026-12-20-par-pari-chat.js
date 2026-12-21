@@ -51,9 +51,12 @@ rgcLineOf=(f=>function(d,w){const o=f.apply(this,arguments);
 /* an answer to a result or a shout-out names Par Pari, never the Edictum team */
 rgcName=(f=>function(m){return m&&(m.sys==='pp'||m.sys==='pps')?'Par Pari':f.apply(this,arguments);})(rgcName);
 const PP_CHAT_LAUREL='<svg class="ppc-laurel" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M12 21c-4.5-1.5-7.5-5.5-7.5-11M12 21c4.5-1.5 7.5-5.5 7.5-11"/><path fill="currentColor" d="M5 7.5c1.6.2 2.6 1.3 2.6 2.9C6 10.2 5 9.1 5 7.5zM4.5 12c1.6.1 2.7 1.1 2.8 2.7-1.6-.1-2.7-1.1-2.8-2.7zM6.4 16.2c1.6-.2 2.8.6 3.2 2.1-1.6.2-2.8-.6-3.2-2.1zM19 7.5c-1.6.2-2.6 1.3-2.6 2.9 1.6-.2 2.6-1.3 2.6-2.9zM19.5 12c-1.6.1-2.7 1.1-2.8 2.7 1.6-.1 2.7-1.1 2.8-2.7zM17.6 16.2c-1.6-.2-2.8.6-3.2 2.1 1.6.2 2.8-.6 3.2-2.1z"/></svg>';
-/* the tab's mark: a star on porphyry, as the Seals' own */
+/* the tab's mark: a star on porphyry, as the Seals' own. Since 21 Dec 2026 (the owner: no bell on the tab unless
+   someone is mentioned) it shows only while a line that mentions the player's nation or answers it waits unread there
+   (rgwNamedUnread, which also counts nothing while Par Pari's notices are muted or off), and not while it is read */
 const PP_CHAT_STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.5l-5.3 2.8 1.1-5.8-4.3-4.1 5.9-.8z" fill="currentColor"/></svg>';
-rgcTabLabel=(f=>function(k,l){if(k==='pp')return `<span class="rgc-amk ppc-tabk" aria-hidden="true">${PP_CHAT_STAR}</span>${l}`;return f.apply(this,arguments);})(rgcTabLabel);
+function ppChatMentioned(){try{return rgcTab()!=='pp'&&rgwNamedUnread(RGPP)>0;}catch(e){return false;}}
+rgcTabLabel=(f=>function(k,l){if(k==='pp')return `${ppChatMentioned()?`<span class="rgc-amk ppc-tabk" title="Someone mentioned you" aria-hidden="true">${PP_CHAT_STAR}</span>`:''}${l}`;return f.apply(this,arguments);})(rgcTabLabel);
 /* Seals gained or lost, with a true minus */
 const ppChatSeals=d=>d>0?`+${d}`:d<0?`−${-d}`:'±0';
 /* one side of a result: its flag, its name (its page, read-only from another region), its region, its group and Seals */

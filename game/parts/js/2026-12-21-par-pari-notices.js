@@ -4,7 +4,8 @@
    does the server's phone notification (functions/letters.js, pushChatMention). What Par Pari tells:
    - the defence hand's report in the bell (PP_AWAY, game/parts/js/2026-12-20-par-pari.js);
    - a mention or an answer in the Par Pari chat: in the bell, as a pop-up with its sound, and on the phone;
-   - the new lines the Par Pari tab counts, and those naming the nation, which the Chat button counts;
+   - the lines of the Par Pari chat that mention the nation or answer it, which its tab (in the World list) and the Chat
+     button count;
    - its shout-outs in the region chat (sys 'pps': a promotion, an upset, champions, the Regional Cup).
    Muted: all of it still comes, quietly. The bell lists it, but as read, so nothing counts it or marks it new; the Par
    Pari tab and the Chat button count none of its lines, nor the Region tab its shout-outs; a mention there neither pops
@@ -42,7 +43,7 @@ const PPN_SAY={
 function ppNtfCard(n){
   const v=ppNtf(n);
   return `<section class="sg-card" id="set-notif-pp"><h3 class="sg-ch">Par Pari</h3>
-    <p class="hint fs-hint">What Par Pari tells you: what your defence hand did while you were away, a mention in the Par Pari chat, the new lines its tab counts, and its shout-outs in your region chat.</p>
+    <p class="hint fs-hint">What Par Pari tells you: what your defence hand did while you were away, a mention or an answer in the Par Pari chat, which its tab and the Chat button count, and its shout-outs in your region chat.</p>
     <div class="cz-disp"><div class="cz-drow"><span class="cz-dl" id="ntf-pp-l">Par Pari notifications</span><div class="seg cz-seg" role="group" aria-labelledby="ntf-pp-l">${PPN_OPTS.map(([k,l])=>`<button type="button" id="ntf-pp-${k}" class="seg-b${v===k?' on':''}" data-act="ppn" data-v="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div></div></div>
     <p class="hint" id="ntf-pp-h">${PPN_SAY[v]}</p>
     <p class="hint"><span>The Par Pari chat has a switch of its own:</span> <button type="button" class="linkish small" data-act="sg-jump" data-to="#set-chat-pp">Settings › Chat</button></p></section>`;
@@ -66,16 +67,16 @@ SG_GEAR.parpari=['#set-notif-pp','Par Pari notifications'];
 UX_SETTINGS.push({v:'focus:set-notif-pp',l:'Par Pari notifications',g:'Settings',words:'par pari notifications notices mute muted quiet silence off disable bell count away defence report chat mention shout-outs phone',view:'settings',target:'#set-notif-pp'});
 /* the card's words in French and Spanish */
 {const fr=uiLang()==='fr',es=uiLang()==='es',D=fr?{
-    'What Par Pari tells you: what your defence hand did while you were away, a mention in the Par Pari chat, the new lines its tab counts, and its shout-outs in your region chat.':'Ce que Par Pari vous signale : ce que votre main de défense a fait pendant votre absence, une mention dans la discussion Par Pari, les nouvelles lignes que compte son onglet et ses annonces dans la discussion régionale.',
-    'Par Pari notifications':'Notifications de Par Pari','Muted':'En sourdine',
+    'What Par Pari tells you: what your defence hand did while you were away, a mention or an answer in the Par Pari chat, which its tab and the Chat button count, and its shout-outs in your region chat.':'Ce que Par Pari vous signale : ce que votre main de défense a fait pendant votre absence, une mention ou une réponse dans la discussion Par Pari, que comptent son onglet et le bouton de discussion, et ses annonces dans la discussion régionale.',
+    'Par Pari notifications':'Notifications de Par Pari','Muted':'En sourdine','Someone mentioned you':'Quelqu’un vous a mentionné',
     [PPN_SAY.on]:'Activé : les notifications de Par Pari comptent dans la cloche et la discussion, comme le reste du jeu, et une mention dans sa discussion s’affiche.',
     [PPN_SAY.mute]:'En sourdine : les notifications de Par Pari attendent toujours dans la cloche et la discussion, mais rien ne les compte, ne s’affiche, ne sonne ni n’arrive sur votre téléphone. Regardez quand vous voulez.',
     [PPN_SAY.off]:'Désactivé : Par Pari ne vous signale rien. Rien dans la cloche, ni compteur, ni fenêtre, ni son, ni notification sur le téléphone, et plus d’annonces de Par Pari dans la discussion régionale. La page Par Pari et sa discussion restent comme elles sont.',
     'The Par Pari chat has a switch of its own:':'La discussion Par Pari a son propre réglage :','Settings › Chat':'Paramètres › Discussion',
     'To mute Par Pari’s notices or turn them off:':'Pour mettre Par Pari en sourdine ou le faire taire :','Settings › Notifications':'Paramètres › Notifications'}
   :es?{
-    'What Par Pari tells you: what your defence hand did while you were away, a mention in the Par Pari chat, the new lines its tab counts, and its shout-outs in your region chat.':'Lo que Par Pari te avisa: lo que hizo tu mano de defensa mientras no estabas, una mención en el chat de Par Pari, las líneas nuevas que cuenta su pestaña y sus anuncios en el chat de tu región.',
-    'Par Pari notifications':'Notificaciones de Par Pari','Muted':'Silenciado',
+    'What Par Pari tells you: what your defence hand did while you were away, a mention or an answer in the Par Pari chat, which its tab and the Chat button count, and its shout-outs in your region chat.':'Lo que Par Pari te avisa: lo que hizo tu mano de defensa mientras no estabas, una mención o una respuesta en el chat de Par Pari, que cuentan su pestaña y el botón de Chat, y sus anuncios en el chat de tu región.',
+    'Par Pari notifications':'Notificaciones de Par Pari','Muted':'Silenciado','Someone mentioned you':'Alguien te ha mencionado',
     [PPN_SAY.on]:'Activado: los avisos de Par Pari cuentan en la campana y en el chat, como los del resto del juego, y una mención en su chat aparece en pantalla.',
     [PPN_SAY.mute]:'Silenciado: los avisos de Par Pari siguen esperando en la campana y en el chat, pero nada los cuenta, aparece en pantalla, suena ni llega a tu teléfono. Míralos cuando quieras.',
     [PPN_SAY.off]:'Desactivado: Par Pari no te avisa de nada. Nada en la campana, ni contadores, ni ventanas, ni sonidos, ni notificaciones en el teléfono, y ningún anuncio de Par Pari en el chat de tu región. La página de Par Pari y su chat siguen como están.',

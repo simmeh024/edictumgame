@@ -417,8 +417,11 @@ ladder record keeps them for good (they do not start again with a season):
 
 ## The Par Pari chat
 
-A chat every nation reads and writes, of every region: the **Par Pari** tab, a group of its own in the chat drawer (before Happenings, so World stays a plain tab),
-beside World (rchat/pp, `RC_PP`). It works as the world chat does: lines, answers, mentions, reactions, reports,
+A chat every nation reads and writes, of every region: **Par Pari**, in the chat drawer's World list after the World
+chat (since 21 December 2026; it was a tab of its own before) (rchat/pp, `RC_PP`). Busy with every region's matches,
+it counts only the lines that mention the nation or answer it, on its place in the list, on the World tab and on the
+Chat button, and its star on porphyry shows only while such a line waits unread (`ppChatMentioned`); Par Pari's own
+lines (results, shout-outs) name nations but never count as a mention. It works as the world chat does: lines, answers, mentions, reactions, reports,
 staff removal, a pinned line, its own pacing (`rcPace` pp, pph: `p` already holds the hour's lines). A player can hide the tab in Settings › Chat (`dmx.pp` 0).
 
 Every ranked match is a line there, written by the server (`sys 'pp'`): both nations with their flags, regions and
@@ -432,8 +435,8 @@ Settings › Notifications › **Par Pari** (21 December 2026) chooses what Par 
 **Off**. It is kept with the nation, `dmx.ppn` (unset on, 1 muted, 0 off), so every device follows it, and so does the
 server's phone notification. The Par Pari page's header has a gear to the card, and Settings › Chat's Par Pari card
 links to it. What Par Pari tells: the defence hand's report in the bell (› While you were away), a mention or an
-answer in the Par Pari chat (in the bell, as a pop-up with its sound, and on the phone), the new lines the Par Pari tab
-counts and those naming the nation that the Chat button counts, and its shout-outs in the region chat (› Shout-outs).
+answer in the Par Pari chat (in the bell, as a pop-up with its sound, and on the phone), which its place in the World
+list and the Chat button count, and its shout-outs in the region chat (› Shout-outs).
 
 - **Muted**: all of it still comes, quietly. The bell lists it as read, so nothing counts it or marks it new; the Par
   Pari tab and the Chat button count none of its lines, nor the Region tab its shout-outs; a mention there neither

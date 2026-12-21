@@ -161,8 +161,10 @@ A live chat for each region: the nations of a region talk to each other in short
 
 ## Par Pari chat (20 Dec 2026)
 
-- **The Par Pari tab**, right after World, with a star on porphyry: `rchat/pp/chat`, the chat of Par Pari
-  (docs/par-pari.md), for every player of every region. It shows for everyone, as the World tab does, unless the
+- **Par Pari**, in the World list after the World chat (21 Dec 2026; a tab of its own before): `rchat/pp/chat`, the
+  chat of Par Pari (docs/par-pari.md), for every player of every region. It counts only the lines that mention the
+  player's nation or answer it (`rgcTabNew`), and its star on porphyry shows only while one waits unread. It shows for
+  everyone, as the World chat does, unless the
   player turned it off in **Settings › Chat › Par Pari chat** (`dmx.pp`: 0 off, anything else on). Every nation of
   every region reads it (firestore.rules, as `world`, `fr` and `es`).
 - The server writes every ranked match there as a line of its own (`a` 'parpari', `sys` 'pp', `tm`; docs/par-pari.md
@@ -219,14 +221,14 @@ The owner asked for categories in place of one long row of tabs, each with a lis
   whose chat spoke in the last three days. The busiest chats come first, then the quiet regions by their nations. Each
   row shows how many lines it had in the last day, when it last spoke, its nations, a dot for lines they have not read
   and a (!) for questions waiting there.
-- **World**: the World chat, Par Pari (for everyone, unless turned off), Français (for French players, or when turned
-  on), Español (for Spanish players, or when turned on), and the Council (for its seats).
+- **World**: the World chat, Français (for French players, or when turned on), Español (for Spanish players, or when
+  turned on), the Council (for its seats) and Par Pari (for everyone, unless turned off; here since 21 Dec 2026).
 - **Staff**: the ambassadors' chat and the mentors' chat.
 - **Alliance**: one channel for each alliance.
 - **Happenings**: unchanged.
 
-A category with only one channel is that channel's own tab (`#rgc-tab-<k>`), as before, so a player still sees Region,
-World and Happenings as three plain tabs. A category with more than one is a tab (`#rgc-cat-<c>`) that opens the channel
+A category with only one channel is that channel's own tab (`#rgc-tab-<k>`), as before. Since 21 Dec 2026 a player's
+World holds the World chat and Par Pari, so a player sees Region, World ▾ and Happenings. A category with more than one is a tab (`#rgc-cat-<c>`) that opens the channel
 last read in it (`edictum.rgc.cat.<c>`). Its ▾ (`#rgc-catc-<c>`) opens `#rgc-cmenu`, and the items there carry the
 channels' ids while the list is open. The tab shows the sum of its channels' counts and a (!) when any has a question.
 Alt+1…9 follow the channels in category order (`rgcFlat`). In the list, the arrow keys, Home and End move, Escape closes
