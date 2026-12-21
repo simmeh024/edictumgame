@@ -49,6 +49,12 @@ const baseLand={};
 /* and its shallow sea, the same way, for the server's check of a march's route (functions/ca-march.js, #825): the water a
    march may cross until the navy comes. Deep sea is the rest of the water */
 const marchSea={};
+/* and its ground for a battle (functions/ca-fight.js, #828): each hex's terrain as the game's battles read it (MAP.T: 2
+   lowland, 3 hills, 4 mountains; TERR_DEF), and whether it is forest (the biome), one letter a hex: w water, l lowland,
+   h hills, m mountains, upper case in forest. Runs of one letter, each the letter and its length in base 36 */
+const battleGround={};
+const FOREST=BIOME_KEY.indexOf('forest');
+if(FOREST<1)throw new Error('build-civic: the forest biome is missing from game/edictum.html');
 for(const region of everyRegion){
   const kit=mapKit(src,region.id,{},true);
   if(kit.REG.id!==region.id)throw new Error('build-civic: could not set up region '+region.id);
@@ -61,6 +67,10 @@ for(const region of everyRegion){
   if(T.length!==region.cols*region.rows)throw new Error('build-civic: the map of '+region.id+' is not cols × rows');
   {const runs=[];let cur=0,k=0;for(let i=0;i<T.length;i++){const v=T[i]>=2?1:0;if(v===cur)k++;else{runs.push(k);k=1;cur=v;}}runs.push(k);baseLand[region.id]=runs.map(x=>x.toString(36)).join(',');}
   {const runs=[];let cur=0,k=0;for(let i=0;i<T.length;i++){const v=T[i]===1?1:0;if(v===cur)k++;else{runs.push(k);k=1;cur=v;}}runs.push(k);marchSea[region.id]=runs.map(x=>x.toString(36)).join(',');}
+  {const B=kit.BIOME;if(!B||B.length!==T.length)throw new Error('build-civic: no biomes for '+region.id);
+   const at=i=>{const t=T[i]<2?'w':T[i]===3?'h':T[i]===4?'m':'l';return t!=='w'&&B[i]===FOREST?t.toUpperCase():t;};
+   const runs=[];let cur=at(0),k=0;for(let i=0;i<T.length;i++){const v=at(i);if(v===cur)k++;else{runs.push(cur+k.toString(36));k=1;cur=v;}}runs.push(cur+k.toString(36));
+   battleGround[region.id]=runs.join(',');}
   region.tribes=TRIBES.tribeDraw(M,kit.BIOME,BIOME_KEY,region.id,TRIBES.hash,kit.FRONT_N).map(t=>[t.c,t.k,t.x,TRIBES.tribePpOf(region.id,t.c,t.k,TRIBES.hash)]);
 }
 for(const region of everyRegion)for(const npc of region.npcs)npc.s=Object.fromEntries(statKeys.map((key,i)=>[key,npc.s[i]]));
@@ -73,3 +83,4 @@ if(!(Number.isInteger(mapVer)&&mapVer>0))throw new Error('build-civic: MAP_VER i
 save('functions/civic-data.json',JSON.stringify({...world,conflicts,dhaluun,exile,mapVer}));
 save('functions/ca-base-land.json',JSON.stringify({v:mapVer,regions:baseLand}));
 save('functions/ca-march-sea.json',JSON.stringify({v:mapVer,regions:marchSea}));
+save('functions/ca-battle-ground.json',JSON.stringify({v:mapVer,regions:battleGround}));

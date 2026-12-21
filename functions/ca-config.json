@@ -537,7 +537,7 @@
       "max": 100,
       "unit": "days",
       "def": 2,
-      "label": "Merit, in days, a division's commander earns for each victory (battles come in part 1d)",
+      "label": "Merit, in days, a division's commander earns for each victory in battle",
       "issue": 801
     },
     "drill.minutes": {
@@ -763,6 +763,15 @@
       "unit": "ratio",
       "label": "What being out of supply costs, counted once whatever the cause",
       "issue": 788
+    },
+    "battle.dig": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "ratio",
+      "label": "What digging in adds to a defence (ground bucket): a division that reached the hex first; nothing while unset",
+      "issue": 828
     },
     "battle.sections.cap": {
       "part": "ca1",

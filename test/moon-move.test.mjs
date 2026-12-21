@@ -7,6 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { gameSource } from '../game/source.mjs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const html = gameSource();
 function fn(name) {
@@ -146,6 +147,20 @@ test('the queue: two crews, an order waits for the first to finish; unpacking is
   assert.equal(E.spSlotAt(col, now, jobs.slice(0, 1)), now, 'one crew free now');
   assert.equal(E.spSlotAt(col, now, []), now);
   assert.equal(E.spMinAt({ t }, now + 90 * 1000), Math.ceil((now + 90 * 1000 - t) / MIN), 'a later start rounds up');
+});
+
+test('the work under way is a list of its own: no other part styles its class (the map\'s .sp-q box made it a squeezed row)', () => {
+  const q = fn('spQueueHTML');
+  assert.match(q, /<ul class="sp-prog sp-jobs">/);
+  assert.match(q, /<li\$\{act\?' class="sp-jw"':''\}>/, 'a waiting order (with Call off) is marked');
+  for (const f of readdirSync(new URL('../game/parts/css/', import.meta.url))) {
+    if (f === '2026-12-20-moon-move.css') continue;
+    const css = readFileSync(new URL('../game/parts/css/' + f, import.meta.url), 'utf8');
+    assert.doesNotMatch(css, /\.sp-jobs?\b|\.sp-jw\b/, f + ' leaves the queue alone');
+  }
+  const own = readFileSync(new URL('../game/parts/css/2026-12-20-moon-move.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(own, /^\s*\.sp-q\b/m, 'the moon queue no longer borrows .sp-q');
+  assert.match(own, /\.sp-jobs li\{grid-template-columns:minmax\(0,1fr\) auto;/);
 });
 
 test('the game wires it up: the Colony tab, the honours, the bell, the help', () => {
