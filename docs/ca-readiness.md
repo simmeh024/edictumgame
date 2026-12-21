@@ -72,7 +72,8 @@ nothing. A division keeps its readiness when battalions move in or out.
    - writes the division's new `rd` into the army record, its revision one up, every other field kept;
    - keeps the payment's id on the division's base (`rdp`, the last 20), so it founds, raises and builds nothing else
      (`basePays`, `functions/ca-base-levels.js`; the page's `cabPays` counts it too);
-   - seals the raise in the army ledger: kind `ready`, `x` the division, `v` the new grade (docs/ca-ledger.md).
+   - seals the raise in the army ledger: kind `ready`, `x` the division, `v` the new grade (docs/ca-ledger.md);
+   - banks the raise as training in the division's commander's merit: `cmd.train` days (#801, docs/ca-commanders.md).
 3. The page lets the payment go once the base shows it, and shows the new grade.
 
 The nation's bonuses are read from its saved record (`rdModsOf`), the same way the page reads them from the nation it

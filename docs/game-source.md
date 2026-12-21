@@ -99,7 +99,10 @@ written from the referee's own `functions/ca-battle.js` by `node tools/ca-battle
 Divisions (#800, docs/ca-divisions.md) come as two: `game/lazy/cadivcore.js`, the rules, written from the server's
 `functions/ca-div-core.js` by `node tools/ca-div-lazy.mjs` (never edit it by hand either), and `game/lazy/cadivs.js`,
 the section on the Cities page. Their readiness (#802, docs/ca-readiness.md) adds a third, `game/lazy/careadycore.js`,
-written from `functions/ca-ready-core.js` by `node tools/ca-ready-lazy.mjs`. Soldiers, manpower and crews (#803,
+written from `functions/ca-ready-core.js` by `node tools/ca-ready-lazy.mjs`, and their commanders (#801,
+docs/ca-commanders.md) a fourth, `game/lazy/cacmdcore.js`, written from `functions/ca-cmd-core.js` by
+`node tools/ca-cmd-lazy.mjs`.
+Soldiers, manpower and crews (#803,
 docs/ca-manpower.md) are two more: `game/lazy/cacrewcore.js`, written from `functions/ca-crew-core.js` by
 `node tools/ca-crew-lazy.mjs`, and `game/lazy/cacrews.js`, the soldiers on a base's card and their section.
 The Design Bureau (#812, docs/ca-bureau.md) is a page of its own from two: `game/lazy/cabureaucore.js`, its catalogue,

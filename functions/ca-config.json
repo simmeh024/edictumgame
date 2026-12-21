@@ -509,6 +509,37 @@
       "label": "The mobilisation rate: the share of the fighting-age people the manpower pool holds, without and with Conscription",
       "issue": 803
     },
+    "cmd.need": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 1,
+      "max": 1000,
+      "len": [4, 4],
+      "unit": "days",
+      "def": [5, 10, 20, 40],
+      "label": "Merit (days of service in the rank) a commander needs to become Brigadier, Major General, Lt. General, General",
+      "issue": 801
+    },
+    "cmd.train": {
+      "part": "ca1",
+      "type": "int",
+      "min": 0,
+      "max": 100,
+      "unit": "days",
+      "def": 3,
+      "label": "Merit, in days, a division's commander earns when the division is raised a readiness grade (training)",
+      "issue": 801
+    },
+    "cmd.win": {
+      "part": "ca1",
+      "type": "int",
+      "min": 0,
+      "max": 100,
+      "unit": "days",
+      "def": 2,
+      "label": "Merit, in days, a division's commander earns for each victory (battles come in part 1d)",
+      "issue": 801
+    },
     "drill.minutes": {
       "part": "ca1",
       "type": "int",

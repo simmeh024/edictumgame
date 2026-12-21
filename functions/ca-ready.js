@@ -13,6 +13,7 @@
      - counts the points the division has now at the grade it had, at the speed of its base (rdNow), and keeps them at
        the new grade (rdRaise), in the army record, its revision one up;
      - keeps the payment on the division's base (rdp), so it pays for nothing else;
+     - banks the training in the division's commander's merit (#801: cmd.train days, functions/ca-cmd-core.js cmdTrain);
      - seals the raise in the army ledger: an entry of kind ready {x: the division, v: the new grade}.
    It is a ca1 op (functions/ca-gate.js CA_OPS), so the callable refuses it (ca_off) outside the Forbidden Reach while
    Citadel Ares 1 is off; the writes are gated again (forcesSet, ledgerSeal). */
@@ -27,6 +28,7 @@ import { regionMs } from './forbidden.js';
 import { nationText } from './nationtext.js';
 import { milReady } from './war-rules.js';
 import { rsWar } from './research-rules.js';
+import { cmdOf, cmdTrain } from './ca-cmd-core.js';
 import { RD_KEYS, RD_PAYS_MAX, RD_ROMAN, RD_WHY, rdFast, rdInput, rdMax, rdMods, rdOf, rdPays, rdPrice, rdRaise, rdStep, rdWhy } from './ca-ready-core.js';
 
 export const RD_OP = 'caReadyUp';
@@ -87,12 +89,14 @@ export async function caReadyOp(db, auth, d, now = Date.now()) {
        Forbidden Reach), kept at the new grade */
     const mods = rdModsOf(rec, now), max = rdMax(cfg.vals, cur.gr, mods), step = regionMs(reg, rdStep(cfg.vals, cur.gr, mods, rdFast(cfg.vals, base)));
     const rd = rdRaise(D, max, step, now);
+    /* a raise is training: its commander banks merit for a promotion (#801) */
+    const c = cmdTrain(cfg.vals, cmdOf(D, q.d));
     /* the army record written whole, its other fields kept; the payment kept on the division's base */
     const { v: _v, t: _t, reg: _r, rv: _rv, ...keep } = army;
-    forcesSet(tx, db, uid, { reg, parts, data: { ...keep, div: { ...army.div, [q.d]: { ...D, rd } }, rv: rv + 1 }, now });
+    forcesSet(tx, db, uid, { reg, parts, data: { ...keep, div: { ...army.div, [q.d]: { ...D, rd, c } }, rv: rv + 1 }, now });
     const { id: bid, v: _bv, t: _bt, reg: _br, ...bkeep } = base;
     forcesSet(tx, db, uid, { reg, parts, kind: 'bas', id: bid, data: { ...bkeep, rdp: [...rdPays(base), q.pay].slice(-RD_PAYS_MAX) }, now });
     ledgerSeal(tx, L, { reg, parts, o: RD_OP, entries: [{ k: 'ready', x: q.d, v: to }], now });
-    return { ok: true, rv: rv + 1, id: q.d, rd, grade: RD_ROMAN[to], price, sealed: L.head.n };
+    return { ok: true, rv: rv + 1, id: q.d, rd, c, grade: RD_ROMAN[to], price, sealed: L.head.n };
   });
 }

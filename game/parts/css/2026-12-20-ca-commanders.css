@@ -1,0 +1,4 @@
+/* Citadel Ares: a division's commander on its card (#801; game/lazy/cadivs.js cmdHTML) */
+.cdv-cmd{margin:6px 0 2px;font-size:13px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.cdv-cmd-up{margin:2px 0 4px;font-size:13px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.cdv-fit{margin:4px 0}
