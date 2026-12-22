@@ -32,12 +32,13 @@ test('founding stocks give 60 goods and keep the other four resources',()=>{
 });
 test('actual building quotes increase food, timber and oil, leaving iron and goods alone',()=>{
   const c=prices();
-  eq(c.bCost({},'farm'),{timber:12,goods:8});
-  eq(c.bCost({},'sawmill'),{food:15,goods:8});
+  eq(c.bCost({},'farm'),{timber:15,goods:6});
+  eq(c.bCost({},'sawmill'),{food:24,goods:8});
   eq(c.bCost({},'factory'),{timber:18,iron:6});
   eq(c.bCost({},'spaceport'),{iron:300,oil:180,goods:300});
   eq(prices(.7).bCost({},'factory'),{timber:14,iron:4});
 });
+/* the rule every building without step prices of its own follows; the Factory's own (UP_PRICE) are test/upgrade-prices */
 test('upgrades raise the final timber price once, after its existing iron split',()=>{
   const c=prices();
   eq(c.cxUpQuote({},{},'factory',1).cost,{timber:8,iron:5});

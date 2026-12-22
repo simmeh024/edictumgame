@@ -426,7 +426,7 @@ function ppEmb(id){return typeof id==='string'&&!!czU(id)&&(UNLOCKS[id].k==='ppe
 
 Object.assign(BUILDINGS,{
   diplo:{n:'Diplomata',c:'soc',one:1,ugx:1,d:'A passport office. Unlocks the Diplomata passport designs: five typefaces, eight devices, five page prints and five watermarks. Immigration +3%, up to +6% with its upgrades. One per nation.',
-    q:'Issues passports in eleven languages, stamps them in seven inks, and serves the queue complimentary tea.',cost:{timber:20,iron:10,goods:30},h:6,mig:0.03,icon:'diplo'}
+    q:'Issues passports in eleven languages, stamps them in seven inks, and serves the queue complimentary tea.',cost:{timber:46,iron:25,goods:30},h:6,mig:0.03,icon:'diplo'}
 });
 DC_GLYPH.diplo={w:5.2,h:5.4,f:(q,x)=>{q.box('face',x,1.5,2.4,{win:1});q.box('face',x+3.7,1.5,2.4,{win:1});q.rect('back',x+1.4,-3.2,2.4,3.2);q.rect('back',x+1.25,-0.38,2.7,0.38,{ol:1});
   for(let i=0;i<3;i++)q.rect('face',x+1.55+i*0.8,-3.2,0.36,2.82,{ol:1});q.rect('face',x+1.3,-3.58,2.6,0.38,{ol:1});q.poly('roof',[[x+1.22,-3.58],[x+2.6,-4.4],[x+3.98,-3.58]],{ol:1});q.rect('flag',x+2.33,-4.12,0.54,0.38,{ol:1});dcFlag(q,x+2.6,-4.5,0);}};

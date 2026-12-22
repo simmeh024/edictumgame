@@ -1,7 +1,8 @@
 // The Moon at five times the price (14 December 2026, the owner's call): every resource price on the road to the Moon and
 // on it, the city buildings of the space agency, the Observatory, the Space Port and the Lunar Colony, the agency's
 // teams, missions and surveys, the second dish, the landing, the colony buildings and their shipping. The mandate
-// shortcuts keep their price, and Mars keeps its own. Run with: node --test test/moon-prices.test.mjs
+// shortcuts keep their price, and Mars keeps its own. On 22 December 2026 the owner changed five colony buildings (the
+// Habitat Dome, the Ice Mine, the Solar Array, the Oxygen Plant and the Hydroponic Farm). Run with: node --test test/moon-prices.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -54,10 +55,10 @@ test('the landing, the shipping and every colony building on the Moon cost five 
   assert.deepEqual(R.SP_SHIP, { moon: { oil: 200, h: 6 }, mars: { oil: 90, h: 18 } });
   assert.deepEqual(R.SP_LANDC, { moon: { iron: 750, oil: 600, goods: 750 }, mars: { iron: 250, oil: 250, goods: 250 } });
   assert.deepEqual(Object.fromEntries(Object.entries(R.SP_BLDS.moon).map(([k, v]) => [k, v.cost])), {
-    hd: { iron: 450, goods: 300 }, rs: { goods: 250, food: 150 }, he: { iron: 350, goods: 200 }, im: { iron: 500, goods: 300 },
-    sa: { iron: 300, goods: 200 }, md: { iron: 1000, goods: 600 }, ob: { goods: 600, iron: 300 }, sp: { iron: 1500, oil: 750, goods: 1500 },
+    hd: { food: 208, iron: 640, goods: 300 }, rs: { goods: 250, food: 150 }, he: { iron: 350, goods: 200 }, im: { iron: 500, oil: 250, goods: 300 },
+    sa: { iron: 800, goods: 200 }, md: { iron: 1000, goods: 600 }, ob: { goods: 600, iron: 300 }, sp: { iron: 1500, oil: 750, goods: 1500 },
     /* 20 Dec 2026: priced among the others from the start */
-    ox: { iron: 400, goods: 250 }, hf: { iron: 300, goods: 200 }, rp: { iron: 800, goods: 500 }, eh: { goods: 700, iron: 350 }, fr: { iron: 2000, oil: 500, goods: 1500 } });
+    ox: { food: 66, iron: 400, oil: 87, goods: 250 }, hf: { food: 41, iron: 300, goods: 200 }, rp: { iron: 800, goods: 500 }, eh: { goods: 700, iron: 350 }, fr: { iron: 2000, oil: 500, goods: 1500 } });
   assert.deepEqual(R.SP_BLDS.mars.pt.cost, { iron: 100, goods: 70 }, 'Mars is left alone');
   assert.deepEqual(R.SP_BLDS.mars.te.cost, { iron: 300, goods: 300, oil: 150 });
 });

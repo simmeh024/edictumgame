@@ -19,7 +19,7 @@ function fn(name) {
 const line = re => { const m = html.match(re); if (!m) throw new Error('no line ' + re); return m[0]; };
 const copy = v => JSON.parse(JSON.stringify(v));
 
-/* a nation with one city: a Farm (list price 10 timber, 8 goods) under way, a Sawmill queued behind it */
+/* a nation with one city: a Farm (list price 12 timber, 6 goods) under way, a Sawmill queued behind it */
 function city({ costK = 1, farmP, millP } = {}) {
   const ctx = vm.createContext({ toasts: [], commits: [] });
   vm.runInContext(`
@@ -84,11 +84,11 @@ test('an upgrade being fitted and walls going up keep their price, capped at the
   const t = Date.now();
   const uu = C.cxBldExtras({ k: 'farm', ug: 2, uu: { u: 3, s: t, d: t + 3600e3, p: { timber: 5, goods: 999 } } }).uu;
   assert.equal(uu.p.timber, 5);
-  assert.equal(uu.p.goods, 9, 'goods capped at the blue block’s list price (1.08 of 8, rounded up)');
+  assert.equal(uu.p.goods, 7, 'goods capped at the blue block’s list price (1.08 of 6, rounded up; the Farm’s own step prices, UP_PRICE, are test/upgrade-prices)');
   assert.equal(C.cxBldExtras({ k: 'farm', uu: { u: 1, s: t, d: t + 3600e3 } }).uu.p, undefined, 'none kept, none made up');
   // a raise to the old level 2 still under way keeps its price, capped at that level's list (1.5 times the farm's)
   const old = C.cxBldExtras({ k: 'farm', lu: { l: 2, s: t, d: t + 3600e3, p: { timber: 11, goods: 999 } } }).uu;
-  assert.deepEqual(copy(old), { u: 4, s: t, d: t + 3600e3, p: { timber: 11, goods: 12 } }, 'the timber surcharge raises the cap to 12; the 11 actually paid is preserved');
+  assert.deepEqual(copy(old), { u: 4, s: t, d: t + 3600e3, p: { timber: 11, goods: 9 } }, 'the 11 timber actually paid is under the cap and preserved; the goods are capped at 1.5 times 6');
   const wu = C.cxCityExtras({ wu: { l: 1, s: t, d: t + 3600e3, p: { timber: 15, iron: 7 } } }).wu;
   assert.deepEqual(copy(wu.p), { timber: 15, iron: 7 });
 });

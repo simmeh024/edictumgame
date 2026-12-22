@@ -51,7 +51,7 @@ test('Farm Estates, the Hospital, Housing Estates and the Theatre each have tier
     housing:['New Town',['tower','garden','company','coop','welcome']],theatre:['Theatre District',['opera','people','cinema','festival']]};
   let lines=0;
   for(const [k,[nm,ls]] of Object.entries(want)){const T=G.BTIER[k][2];assert.equal(T.n,nm);deq(Object.keys(T.lines),ls);lines+=ls.length;
-    assert.equal(T.ug,2);assert.equal(T.uh,1.5);assert.equal(T.h,24);assert.ok(Object.values(T.cost).every(v=>v<=400),'the retool fits a stockpile of 400');
+    assert.equal(T.ug,2);assert.equal(T.uh,1.5);assert.equal(T.h,{farm:12,housing:16}[k]||24);assert.ok(Object.values(T.cost).every(v=>v<=400),'the retool fits a stockpile of 400');
     for(const L of Object.values(T.lines)){assert.ok(L.n&&L.s&&L.d,L.n);assert.match(L.d,/\.$/);if(L.once)assert.ok(L.ow,L.n+' says what it gives when it opens');}}
   assert.equal(lines,18);
   assert.equal(G.BUILDINGS.theatre.ugx,1,'the Theatre takes the five upgrades');assert.ok(G.cxUpgradable('theatre'));

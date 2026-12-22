@@ -297,7 +297,7 @@ function describe(n){
   const leg=recentFx(n,3);
   const cult=[];if(n.lang)cult.push('the national language is '+esc(n.lang));if(n.faith)cult.push('most people follow '+esc(n.faith));if(n.sport)cult.push('the national sport is '+esc(n.sport));if(n.dish)cult.push('the national dish is '+esc(n.dish));
   const cs=(cult.length?' '+list(cult).replace(/^./,c=>c.toUpperCase())+'.':'')+(n.anthem?` Its national anthem is “${esc(n.anthem)}”.`:'');
-  const p3=`${crime}${s.crime<35&&lawPct>11?', thanks to a well-funded police force':''}. ${leg.length?(n.npc&&!(n.laws&&n.laws.length)?'Long-standing laws mean that ':'Recent government decisions mean that ')+list(leg.map(esc))+'.':'The government has yet to pass any memorable legislation.'} ${esc(poss(n.name))} national animal is the ${esc(n.animal)}, ${animal}.${cs}`;
+  const p3=`${crime}${s.crime<35&&lawPct>11?', thanks to a well-funded police force':''}. ${leg.length?(n.npc&&!(n.laws&&n.laws.length)?'Long-standing laws mean that ':'Recent government decisions mean that ')+'<span class="no-gl">'+list(leg.map(esc))+'</span>.':'The government has yet to pass any memorable legislation.'} ${esc(poss(n.name))} national animal is the ${esc(n.animal)}, ${animal}.${cs}`;
   const p4=prvOverview(n);
   if(p4)return [p1,p2,p3,p4,cuOverview(n)];
   return [p1,p2,p3,cuOverview(n)];

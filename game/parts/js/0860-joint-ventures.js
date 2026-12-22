@@ -1164,26 +1164,64 @@ function cuAlbHTML(x,now,vis){
    nation, paid by the commit hook (n._cuFg) and shown on a lottery ticket of the reader's own currency ── */
 const CU_FG_BASE={food:30,timber:25,iron:15,oil:15,goods:15},CU_FG_RES=['timber','iron','oil','goods','food'],CU_FG_SHARE=.5,CU_FG_KEEP=30;
 const CU_FG_PATS=['guilloche','waves','lattice','laurel','sunburst'],CU_FG_PORS=['leader','capital','animal','mountains','harbour'];
+/* how far apart two colours look (CIELAB): an eye sees a difference from about 2 with the two side by side; on two
+   small notes it takes more. CU_FG_SEE is the least a forger's colour may be off: the ground of the note (c1), and the
+   second colour (c2), which is only a strip and thin lines */
+const CU_FG_SEE={c1:16,c2:26};
+function cuFgFar(a,b){
+  const L=h=>{const [r,g,u]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)),f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116,
+    x=f((.4124*r+.3576*g+.1805*u)/.9505),y=f(.2126*r+.7152*g+.0722*u),z=f((.0193*r+.1192*g+.9505*u)/1.089);return [116*y-16,500*(x-y),200*(y-z)];};
+  const p=L(a),q=L(b);return Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);
+}
+/* is a layer of the note printed so that a change in it can be seen (the designer may have faded it, or left it to UV
+   light); for a colour, also in its own ink and not in foil or metal */
+const cuFgOn=(N,y,col)=>{const a=N.lop&&N.lop[y]!=null?+N.lop[y]:1,f=N.fx&&N.fx[y];return a>=.4&&f!=='uv'&&!(col&&['foil','silver','bronze','copper','holo'].includes(f));};
+/* where the second colour is printed: on a plain security strip, and as the line round the note and its picture. An Art
+   Deco note draws that line in gold; a Futurist one draws it in cyan and turns the strip towards cyan too */
+const cuFgC2=(N,n)=>{const e=cuEraOf(n,N.era);return {strip:e!=='future'&&N.strip===1&&cuFgOn(N,'security',1),line:e!=='future'&&e!=='deco'&&cuFgOn(N,'frame',1)};};
+/* the forger's ink for a note's main (k 'c1') or second ('c2') colour: the genuine one turned round the colour wheel.
+   Black, white, the greys and the colours close to them have next to no hue to turn (cuDenInk keeps a grey grey), so
+   where the turned colour would not show on the printed note the forger mixes in a classic banknote ink instead, as
+   much as it takes to see it */
+function cuFgInk(N,n,c,k,r){
+  const own=N.ov&&N.ov[N.den],h=cuHex(own&&own[k])||cuHex(N[k])||(k==='c1'?'#1D6A5C':'#6A3DB3'),P=cuFgC2(N,n);
+  const put=v=>{const o={[k]:v};if(own&&own[k])o.ov=Object.assign({},N.ov,{[N.den]:Object.assign({},own,{[k]:v})});return o;};
+  const tok=o=>cuTok(n,Object.assign({},c,{note:Object.assign({},N,o)}),N.den,N.den),T=tok({});
+  const far=v=>{const t=tok(put(v));return k==='c1'?cuFgFar(T.c1,t.c1):Math.max(P.line?cuFgFar(T.rule,t.rule):0,P.strip?.6*cuFgFar(T.c2,t.c2):0);};
+  const see=CU_FG_SEE[k];let best=cuDenInk(h,k==='c1'?20:50,10),d=far(best);const inks=Object.keys(CU_SWATCH),i0=Math.floor(r()*inks.length);
+  for(let i=0;d<see&&i<inks.length;i++)for(let t=.1;d<see&&t<=1;t+=.05){const v=cuMix(h,inks[(i0+i)%inks.length],t),e=far(v);if(e>d){best=v;d=e;}}
+  return put(cuHex(best));
+}
+/* what a forger gets wrong: k the detail, l its words, y the layer it is printed in, col a detail that is told by its
+   colour alone, line one drawn in the colour of the note's line, ok whether a note has it, fx the forged design */
 const CU_FG_DIFF=[
-  {k:'c2',l:'the second colour',fx:N=>{const o={c2:cuDenInk(cuHex(N.c2)||'#6A3DB3',50,10)};if(N.ov&&N.ov[N.den]&&N.ov[N.den].c2)o.ov=Object.assign({},N.ov,{[N.den]:Object.assign({},N.ov[N.den],{c2:cuDenInk(N.ov[N.den].c2,50,10)})});return o;}},
-  {k:'c1',l:'the main colour',fx:N=>{const o={c1:cuDenInk(cuHex(N.c1)||'#1D6A5C',20,10)};if(N.ov&&N.ov[N.den]&&N.ov[N.den].c1)o.ov=Object.assign({},N.ov,{[N.den]:Object.assign({},N.ov[N.den],{c1:cuDenInk(N.ov[N.den].c1,20,10)})});return o;}},
+  {k:'c2',l:'the second colour',col:1,ok:(N,n)=>{const P=cuFgC2(N,n);return P.strip||P.line;},fx:(N,r,n,c)=>cuFgInk(N,n,c,'c2',r)},
+  {k:'c1',l:'the main colour',y:'paper',col:1,fx:(N,r,n,c)=>cuFgInk(N,n,c,'c1',r)},
   {k:'fl',l:'the side the flag is printed on',ok:N=>N.fl!=='n'&&N.lay!=='minimal',fx:N=>({fl:N.fl==='r'?'l':'r'})},
-  {k:'ros',l:'the corner ornaments',ok:N=>N.lay!=='minimal',fx:N=>({ros:N.ros?CU_ROS[(CU_ROS.indexOf(N.ros)+2)%CU_ROS.length]:'star'})},
-  {k:'strip',l:'the security strip',fx:N=>({strip:N.strip?0:1})},
-  {k:'pat',l:'the engraving behind the picture',ok:N=>N.lay!=='minimal',fx:(N,r)=>{const L=CU_FG_PATS.filter(p=>p!==N.pat);return {pat:L[Math.floor(r()*L.length)]};}},
-  {k:'emb',l:'the emblem',ok:N=>N.emb!=='none',fx:N=>({emb:N.emb==='arms'?'seal':'arms'})},
-  {k:'por',l:'the picture on the front',fx:(N,r)=>{const cur=N.ov&&N.ov[N.den]&&N.ov[N.den].por||N.por,L=CU_FG_PORS.filter(p=>p!==cur),o={por:L[Math.floor(r()*L.length)]};if(N.ov&&N.ov[N.den]&&N.ov[N.den].por){o.ov=Object.assign({},N.ov,{[N.den]:Object.assign({},N.ov[N.den])});delete o.ov[N.den].por;}return o;}},
-  {k:'bd',l:'the border',ok:N=>N.lay!=='minimal',fx:N=>N.bd?{bd:undefined}:{bd:'rope'}},
-  {k:'cs',l:'the capitals of the lettering',fx:N=>({cs:N.cs?undefined:'t'})},
-  {k:'ink',l:'the ink of the value',fx:N=>({ink:N.ink?undefined:'gold'})}];
+  {k:'ros',l:'the corner ornaments',y:'frame',line:1,ok:N=>N.lay!=='minimal',fx:N=>({ros:N.ros?CU_ROS[(CU_ROS.indexOf(N.ros)+2)%CU_ROS.length]:'star'})},
+  {k:'strip',l:'the security strip',y:'security',fx:N=>({strip:N.strip?0:1})},
+  {k:'pat',l:'the engraving behind the picture',y:'paper',ok:N=>N.lay!=='minimal',fx:(N,r)=>{const L=CU_FG_PATS.filter(p=>p!==N.pat);return {pat:L[Math.floor(r()*L.length)]};}},
+  {k:'emb',l:'the emblem',y:'emblem',ok:N=>N.emb!=='none',fx:N=>({emb:N.emb==='arms'?'seal':'arms'})},
+  {k:'por',l:'the picture on the front',y:'vignette',ok:(N,n)=>!(N.den===50&&n&&n.cuF),fx:(N,r)=>{const cur=N.ov&&N.ov[N.den]&&N.ov[N.den].por||N.por,L=CU_FG_PORS.filter(p=>p!==cur),o={por:L[Math.floor(r()*L.length)]};if(N.ov&&N.ov[N.den]&&N.ov[N.den].por){o.ov=Object.assign({},N.ov,{[N.den]:Object.assign({},N.ov[N.den])});delete o.ov[N.den].por;}return o;}},
+  {k:'bd',l:'the border',y:'frame',line:1,ok:N=>N.lay!=='minimal',fx:N=>N.bd?{bd:undefined}:{bd:'rope'}},
+  {k:'cs',l:'the capitals of the lettering',y:'text',fx:N=>({cs:N.cs?undefined:'t'})},
+  {k:'ink',l:'the ink of the value',y:'text',col:1,fx:N=>({ink:N.ink?undefined:'gold'})}];
 const CU_FG_BY=Object.fromEntries(CU_FG_DIFF.map(d=>[d.k,d]));
 const cuFgDay=t=>new Date(t).toISOString().slice(0,10);
 /* the nations a puzzle may come from: every other nation of the region, in a fixed order */
 function cuFgPool(){const me=myId();let L=[];try{L=allNations().filter(x=>x&&x.n&&!x.me&&x.id!==me&&!x.n.hid);}catch(e){}return L.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);}
-function cuFgPuzzle(now,who){
+/* the details that can be forged on a note: those it has and shows, and none told by colour alone for a reader who set
+   Colour blindness (Settings › Accessibility). The note's line is thin: a border or corners in it show by being lighter
+   or darker than the ground, or by a colour far from it, for those who see that */
+function cuFgDetails(N,n){
+  const cb=typeof axCb==='function'&&axCb(),T=cuTok(n,{note:N},N.den,N.den),faint=cuContrast(T.rule,T.c1)<1.4&&(cb||cuFgFar(T.rule,T.c1)<CU_FG_SEE.c2);
+  const L=CU_FG_DIFF.filter(d=>(!d.ok||d.ok(N,n))&&(!d.y||cuFgOn(N,d.y,d.col))&&!(cb&&d.col)&&!(faint&&d.line));return L.length?L:[CU_FG_BY.strip];
+}
+/* dk: the detail of a puzzle already answered, so its notes stay as they were when the setting or the game changes */
+function cuFgPuzzle(now,who,dk){
   const day=cuFgDay(now),r=rng(hash(String(who||myId())+':fg:'+day)),L=cuFgPool();if(!L.length)return null;
-  const x=L[Math.floor(r()*L.length)],c=cuOf(x.n),N=c.note,ds=CU_FG_DIFF.filter(d=>!d.ok||d.ok(N)),d=ds[Math.floor(r()*ds.length)],k=Math.floor(r()*3),res=CU_FG_RES[Math.floor(r()*CU_FG_RES.length)];
-  const q=Object.assign({},N,d.fx(N,r));for(const f of Object.keys(q))if(q[f]===undefined)delete q[f];
+  const x=L[Math.floor(r()*L.length)],c=cuOf(x.n),N=c.note,ds=cuFgDetails(N,x.n),d0=ds[Math.floor(r()*ds.length)],d=dk&&CU_FG_BY[dk]||d0,k=Math.floor(r()*3),res=CU_FG_RES[Math.floor(r()*CU_FG_RES.length)];
+  const q=Object.assign({},N,d.fx(N,r,x.n,c));for(const f of Object.keys(q))if(q[f]===undefined)delete q[f];
   return {day,x,c,fake:Object.assign({},c,{note:q}),d,k,res};
 }
 const cuFgAmt=(n,r)=>ddAmt(n,r,CU_FG_BASE[r]||15,CU_FG_SHARE);
@@ -1194,8 +1232,8 @@ function cuFgNotes(P,mark,pick){
   return `<ol class="fg-pick">${[0,1,2].map(i=>`<li class="${mark&&i===P.k?'fg-fake':''}${mark&&i===pick&&i!==P.k?' fg-wrong':''}">${mark?'':`<button type="button" class="fg-zoom" data-act="fg-zoom" data-i="${i}" aria-label="Look closer at note ${'ABC'[i]}, beside a genuine one">`}<div class="fg-n">${cuNoteSVG(P.x.n,i===P.k?P.fake:P.c,{lite:1,cls:'fg-note',hz:1})}</div>${mark?'':'</button>'}${mark?`<p class="fg-tag">${'ABC'[i]}${i===P.k?': forged':''}</p>`:`<button type="button" class="btn sm" data-act="fg-pick" data-i="${i}">${'ABC'[i]}: this one is forged</button>`}</li>`).join('')}</ol>`;
 }
 function cuFgBox(now){
-  const n=S.nation;if(!n||n.npc||OBS||S.mode==='readonly')return '';now=now||Date.now();const P=cuFgPuzzle(now);if(!P)return '';
-  const H=cuFgHist(n),done=H.find(e=>e.d===P.day),nm=P.x.n.name,c=P.c,st=cuFgStreak(n,now),tot=H.filter(e=>e.ok).length;
+  const n=S.nation;if(!n||n.npc||OBS||S.mode==='readonly')return '';now=now||Date.now();const H=cuFgHist(n),done=H.find(e=>e.d===cuFgDay(now)),P=cuFgPuzzle(now,'',done&&done.dk);if(!P)return '';
+  const nm=P.x.n.name,c=P.c,st=cuFgStreak(n,now),tot=H.filter(e=>e.ok).length;
   const ref=`<figure class="fg-ref"><div class="fg-n">${cuNoteSVG(P.x.n,c,{lite:1,cls:'fg-note',hz:1})}</div><figcaption>Genuine: a ${c.note.den.toLocaleString('en-US')} from the Bank of ${esc(nm)}</figcaption></figure>`;
   const foot=`<p class="dsp-small">${tot?`Spotted so far: ${tot}${st>1?`, ${st} days in a row`:''}. `:''}A new seizure every day, and every reader has a different one.</p>`;
   if(!done){const amt=cuFgAmt(n,P.res);
@@ -1261,6 +1299,6 @@ HELP_EXT.push({k:'banknotes',t:'Banknotes, the bank and forgeries',body:()=>`<p>
   <li><b>Security</b>: hide a few words that only UV light shows. Others find them with the UV lamp when they look at your note up close.</li>
   <li><b>Coin › Set</b>: strike each value in the metal and size its place gives it.</li></ul>
   <p>The museum’s <b>Currency Gallery</b> shows every currency of your region; the <b>Banknote Album</b> collects a note from every nation you trade with, send a gift to, visit or open an embassy with.</p>
-  <p><b>Spot the forgery</b>, in the Daily Dispatch: three seized notes, one forged. One guess a day; a right one pays a material, more as your nation grows.</p>`});
-function cuShowProbe(){return {cuCoinAt,cuCoinScale,cuBkAt,cuSgnOk,cuSgnParse,cuSgnCode,cuSgnSVG,cuAmtH,cuSctMark,cuSheenOn,cuChqSVG,cuBondSVG,cuTktSVG,cuChqWords,cuHueFam,cuGalRows,cuAlbFrom,cuAlbOf,cuFgPuzzle,cuFgAmt,cuFgBox,cuFgStreak,CU_FG_DIFF,cuLpKey,CST,CST_SG,cstSerCheck,cstSgnTap,stockNow};}
+  <p><b>Spot the forgery</b>, in the Daily Dispatch: three seized notes, one forged. One guess a day; a right one pays a material, more as your nation grows. With Colour blindness set in Settings › Accessibility, a colour is never what gives a forgery away.</p>`});
+function cuShowProbe(){return {cuCoinAt,cuCoinScale,cuBkAt,cuSgnOk,cuSgnParse,cuSgnCode,cuSgnSVG,cuAmtH,cuSctMark,cuSheenOn,cuChqSVG,cuBondSVG,cuTktSVG,cuChqWords,cuHueFam,cuGalRows,cuAlbFrom,cuAlbOf,cuFgPuzzle,cuFgDetails,cuFgAmt,cuFgBox,cuFgStreak,CU_FG_DIFF,cuLpKey,CST,CST_SG,cstSerCheck,cstSgnTap,stockNow};}
 
