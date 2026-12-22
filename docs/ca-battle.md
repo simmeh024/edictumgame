@@ -18,7 +18,8 @@ Each side is scored battalion by battalion, and the battalions' scores are added
 - **Forces:** experience × morale × role, at most the forces cap.
 - **Counter:** the battalion's row of the counter table (against infantry, tanks, artillery, ships and planes), weighed by
   the other side's strength by branch on the base rating. A tank battalion against a defence that is half infantry and
-  half artillery gets half of each counter.
+  half artillery gets half of each counter. A counter below 0 is a weakness, and the model's self-defence level shrinks
+  it (`counterOf`; `section.weak`, #815, [docs/ca-sections.md](ca-sections.md)). A counter above 0 is not touched.
 - **Terrain by branch:** the battalion's own factor on lowland, hills or mountains, times its factor in forest. A factor
   above 1 (artillery on hills) counts as it is; one below 1 is a slowdown.
 - **Slowdowns:** terrain below 1, being out of supply (counted once, whatever the cause), the battalion's own (battered)
@@ -49,7 +50,8 @@ enough of the air) and `bombCut(effect, cfg)` (the slowdown bombing puts on a de
 Every number the formula uses is an entry of the server config (`functions/ca-config.json`, part `ca1`, issue 788;
 [docs/ca-config.md](ca-config.md)): the odds' limits, the four caps, the slowdown floor, the supply penalty, the sections'
 cap, the tier table, air superiority, bombing, the counter table (one row per branch) and terrain by branch (one row per
-branch that fights on land). `CFG_KEYS` lists them.
+branch that fights on land). `CFG_KEYS` lists them. One more is optional: `section.weak` (`WEAK_KEY`), without which
+self-defence shrinks no weakness.
 
 This repository is public, so only the numbers already public have a default here: the odds' 5% and 95%. Every other value
 is set in the portal (**Numbers › Citadel Ares numbers**). Until all of them have a value, the formula refuses to run
@@ -74,8 +76,9 @@ r.sides.att.units;   // each battalion: its score s, base rating r, forces f, co
 r.sides.def.ground;  // a bucket: its sum, what was used (at most the cap), and the cap
 ```
 
-A side is `{ units: [{ branch, tier, count, sections, exp, morale, role, slow }], situation, support, ground, outOfSupply,
-slow, mountainTroops }`. `sections` is the sum of the model's section bonuses; `exp`, `morale` and `role` are factors
+A side is `{ units: [{ branch, tier, count, sections, sd, exp, morale, role, slow }], situation, support, ground,
+outOfSupply, slow, mountainTroops }`. `sections` is the sum of the model's section bonuses and `sd` its self-defence
+level (0 to 5, none: 0); `exp`, `morale` and `role` are factors
 around 1; `slow` lists slowdowns, each a factor below 1.
 
 In the game, `caBattle()` is the module once its file has arrived, or `null`: always `null` where Citadel Ares 1 is off,
@@ -84,7 +87,8 @@ and then nothing is fetched. `caBattleCfg()` is `{ cfg, missing }` from the numb
 ## The balance simulation
 
 `functions/ca-balance.js` (#795, ideas 112, 320 and 463) fights 1,000 battles between the economy sheet's five typical
-nations with this formula, and then the tier ladder of every branch: one on one, equal numbers, open ground. Every
+nations with this formula, and then the tier ladder of every branch: one on one, equal numbers, open ground. Its fully
+upgraded model is what the Design Bureau's upgrades make of one (#815): every section at gold, self-defence too. Every
 battle must keep the promises the specification lists (docs/citadel-ares-spec.md › 7): the odds' limits, each cap and
 the slowdown floor, no side above what full buckets give, more units and a higher tier never hurting, the tier promise,
 and each step of the ladder between its thresholds (`BALANCE`). A seeded generator fights the same battles wherever it
@@ -100,8 +104,9 @@ runs.
 
 The typical nations (`functions/ca-typical.json`) are written by `node tools/ca-balance.mjs` from the economy sheet's
 figures and the game's own army formula (`armyRaw`, read from the game's source), at middle settings. Each brings one
-division as Muster Day deals it. `--check` fails while the file is not current. Losses and sieges come later: #837
-extends the simulation to whole battles.
+division as Muster Day deals it. `--check` fails while the file is not current. It also fights a full-cap campaign
+against a quit nation's Home Guard (#830, [docs/ca-losses.md](ca-losses.md)): 10% of the division's units at most on
+average, never more than 15%. Sieges and battles between divisions come later: #837 extends the simulation to whole battles.
 
 ## One file for the game and the referee
 

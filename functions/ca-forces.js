@@ -132,9 +132,13 @@ export async function publicWrite(db, { uid, reg, src, parts, titles, now }) {
   return doc;
 }
 
-/* a nation that is gone, or a test nation founded again: its forces and its summary go with it */
+/* who holds a hex in the field (#831, functions/ca-fight.js holdRef) */
+export const HOLD_COL = 'caHex';
+/* a nation that is gone, or a test nation founded again: its forces, its summary and the hexes its divisions held go with it */
 export async function forcesForget(db, uid) {
   if (!uidOk(uid)) return;
+  const held = await db.collection(HOLD_COL).where('u', '==', uid).get();
+  for (let i = 0; i < held.docs.length; i += 400) { const b = db.batch(); for (const d of held.docs.slice(i, i + 400)) b.delete(d.ref); await b.commit(); }
   await db.recursiveDelete(forcesRef(db, uid));
   await publicRef(db, uid).delete();
 }
