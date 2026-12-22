@@ -35,7 +35,7 @@ beforeEach(async () => {
 test('a nation reads its design records and lists them; nobody else does', async () => {
   const got = (await assertSucceeds(as('me').doc('caForces/me/des/landship').get())).data();
   assert.deepEqual(got, JSON.parse(JSON.stringify(stored(UP))), 'the record as the server wrote it');
-  assert.deepEqual(Object.keys(got).filter(k => !['v', 't', 'reg'].includes(k)).sort(), [...DESIGN_FIELDS].sort());
+  assert.deepEqual(Object.keys(got).filter(k => !['v', 't', 'reg'].includes(k)).sort(), DESIGN_FIELDS.filter(f => f !== 'nm').sort(), 'an upgraded blueprint has no name of its own (nm, #814)');
   /* a blueprint has no record: the nation may still ask for it, and finds none (the server reads it as the blueprint) */
   assert.equal((await assertSucceeds(as('me').doc('caForces/me/des/boltRifle').get())).exists, false);
   assert.equal((await assertSucceeds(as('me').collection('caForces/me/des').get())).size, 1, 'the Design Bureau lists its own');

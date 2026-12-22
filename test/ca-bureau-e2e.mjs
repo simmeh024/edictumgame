@@ -1,7 +1,7 @@
 // The Design Bureau (#812; docs/ca-bureau.md), in a real game page on the emulators:
 //   - an admin's own test nation in the Forbidden Reach finds the Design Bureau in its menu, after the Research Lab's
 //     place, and opens it: the page and its catalogue arrive as two lazy pages, and the nation's design records are
-//     followed (ca.designs) while it is open;
+//     and its builds of new models followed (ca.designs, ca.design-builds) while it is open;
 //   - the Tank Design Office first, laid out like the Research Lab: the Landship's drawing, its blueprint at Mk 1, its
 //     five phases drawn and the Rollout, and six sections as drawn; then the Small Arms Design Office (the Bolt-action
 //     rifle) from its tab and by keyboard, each with its address (#designbureau, #designbureau/arms), which also opens
@@ -71,8 +71,8 @@ await O.evaluate(() => document.querySelector('.nav [data-act="go"][data-v="desi
 check('it opens the page: its two lazy pages arrive and the Tank Design Office is drawn', await until(async () => { const b = await bureau(O); return b.drawn && b.office === 'tanks'; }, 20000)
   && (await lazyFiles(O)).join() === 'cabureau,cabureaucore', JSON.stringify([await bureau(O), await lazyFiles(O)]));
 check('at its address, #designbureau', (await bureau(O)).hash === '#designbureau', (await bureau(O)).hash);
-check('the nation’s design records are followed while it is open, by name', await until(async () => { const b = await bureau(O); return b.reads >= 1 && b.off === 1 && Array.isArray(b.des) && b.des.length === 0 && !b.err; }, 15000)
-  && await O.evaluate(() => window.__edictum.listeners().list.some(l => l.name === 'ca.designs')), JSON.stringify(await bureau(O)));
+check('the nation’s design records are followed while it is open, by name', await until(async () => { const b = await bureau(O); return b.reads >= 2 && b.off === 2 && Array.isArray(b.des) && b.des.length === 0 && !b.err; }, 15000)
+  && await O.evaluate(() => ['ca.designs', 'ca.design-builds'].every(n => window.__edictum.listeners().list.some(l => l.name === n))), JSON.stringify(await bureau(O)));
 const head = () => text(O, '.cdb-head'), page = () => text(O, '#cdb');
 check('the Landship: its drawing, its blueprint at Mk 1, the progress under it',
   /Tank Design Office · Tier I · Balanced/.test(await head()) && /Landship Mk 1/.test(await head()) && /Blueprint/.test(await head()) && /0 of 30 levels · Mk 1 of 31/.test(await head())
@@ -102,7 +102,7 @@ check('End goes to the last office', await until(async () => (await bureau(O)).o
 /* ── 4. a model not designed yet ── */
 await O.click('[data-cdb="model"][data-m="subMachineGun"]');
 check('the Submachine gun: not designed yet, its phases still to come', await until(async () => (await bureau(O)).model === 'subMachineGun', 5000)
-  && /Not designed yet/.test(await head()) && /Tier II opens once a tier I model of this office is upgraded in full/.test(await head())
+  && /Not designed yet/.test(await head()) && /It is built in 5 design phases, each paid in materials, and the test firing names it/.test(await head())
   && (await O.$$('.rs-steps li.done')).length === 0 && (await O.$$('.cdb-fig .cdb-pt.todo')).length === 5, await head());
 
 /* ── 5. a design record arrives (the server writes them; here the test, in the Reach's own database) ── */

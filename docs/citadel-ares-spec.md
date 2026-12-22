@@ -74,7 +74,7 @@ promise, only the reason: more divisions would make the first day's attacks hard
 Each design office builds one branch of the battle formula. Tier I has one model, the tutorial's; tier II has two,
 offensive and defensive; tier III has three, offensive, balanced and defensive (idea 216). An offensive model attacks
 harder and defends less well, a defensive one the other way round, and a balanced one neither; their sizes join the
-config with the Design Bureau (#815). The names are the defaults: a nation may rename its own models (#867). The id
+config with the tier gate (#816). The names are the defaults: a nation may rename its own models (#867). The id
 in brackets is the catalogue's, which a nation's designs are kept by.
 
 ### Small Arms Design Office
@@ -117,6 +117,17 @@ units keep the mark they were built at (idea 129).
 Every nation holds, from the start, the tier I models of the Small Arms Design Office and the Tank Design Office as
 blueprints at Mk 1: the Bolt-action rifle and the Landship. So units can be slotted before the Design Bureau opens,
 and the tutorial becomes the first upgrade (idea 438).
+
+Any other model is built in five design phases, the office's own, each paid in materials and sealed by the server
+with its time (#814): a whole build takes 32 minutes at tier I, 3 hours at tier II and 6 hours at tier III, on the
+region's clock (`phase.minutes.t1` to `phase.minutes.t3`), and costs `phase.units` units of the model,
+a fifth for each phase. Every model builds side by side, and the finale (the Rollout, the Test firing) names the model.
+
+A model the nation holds is upgraded one section level at a time, at once, and paid (#815). Each of its 30 levels
+costs 12% more than the one before it, whichever section takes it (`section.step`), and the 30 together
+`section.units` units of the model, with gold bars from tier III. The five combat sections at gold add
+`battle.sections.cap` to the base rating, each level the same share of it. Self-defence spares a unit a share of
+its losses (`section.losses`) and of its weaknesses (`section.weak`), and adds nothing to the rating.
 
 ## 3. Readiness grades
 
@@ -236,6 +247,10 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `order.arms.minutes` | Minutes a production line takes for one batch of small arms, tier I, II, III and on | 10, 20, 30 minutes | #786 |
 | `order.batch` | Units a production line builds in one batch’s time | 10 units | #786 |
 | `order.tanks.minutes` | Minutes a production line takes for one batch of tanks, tier I, II, III and on | 15, 30, 45 minutes | #786 |
+| `phase.minutes.t1` | Minutes each of the five design phases of a tier I model takes (a whole build: 32 minutes, the region's own time) | *set in the portal* | #814 |
+| `phase.minutes.t2` | Minutes each of the five design phases of a tier II model takes (a whole build: 3 hours, the region's own time) | *set in the portal* | #814 |
+| `phase.minutes.t3` | Minutes each of the five design phases of a tier III model takes (a whole build: 6 hours, the region's own time) | *set in the portal* | #814 |
+| `phase.units` | A whole build's price: that many units of the model at their price, tier I, II, III and on; a fifth per phase | *set in the portal* | #814 |
 | `power.titles` | Military Power Index where each title after Militia begins: Standing Army, Regional, Great, Super, Hyperpower | *set in the portal* | #790 |
 | `price.arms.gold` | Gold bars for one unit of small arms, tier I, II, III and on (a batch costs order.batch times as much) | 0, 0, 0.35 gold bars | #786 |
 | `price.arms.goods` | Goods for one unit of small arms, tier I, II, III and on (a batch costs order.batch times as much) | 1, 7.5, 35 goods | #786 |
@@ -254,6 +269,10 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `ready.points` | Readiness points a division holds at grade I, II, III, IV and V | 3, 4, 5, 6, 8 points | #802 |
 | `ready.rapid` | How much shorter Rapid Mobilisation makes the wait for a readiness point | 20% | #802 |
 | `ready.reserve` | Readiness points the Army Reserve policy adds to every division | 1 point | #802 |
+| `section.losses` | The share of its losses a unit is spared by self-defence, level I to V | 5%, 10%, 15%, 20%, 25% | #815 |
+| `section.step` | How much more each section level of a model costs than the one bought before it | 12% | #815 |
+| `section.units` | All 30 section levels of a model cost: that many units of it at their price, tier I, II, III and on | *set in the portal* | #815 |
+| `section.weak` | The share of its weaknesses (counters below 0) self-defence takes away, level I to V; nothing while unset | *set in the portal* | #815 |
 | `strength.exp` | The experience factor of each band: Green, Trained, Veteran, Elite, Legendary | 1, 1.05, 1.1, 1.2, 1.3 times | #791 |
 | `strength.morale` | Morale's factor at a base with morale 0 and at one with morale 100 | 0.85, 1.1 times | #791 |
 

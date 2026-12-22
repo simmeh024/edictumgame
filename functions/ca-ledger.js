@@ -252,6 +252,14 @@ export async function ledgerLoad(tx, db, uids) {
   const refs = list.map(u => ledgerRef(db, u)), snaps = await tx.getAll(...refs);
   return new Map(list.map((uid, i) => [uid, { db, uid, ref: refs[i], head: ledgerHead(snaps[i].exists ? snaps[i].data() : null) }]));
 }
+/* in a resolver run (functions/ca-resolver.js): one nation's head, read once and shared by every handler of the run
+   (ctx.state), so two seals of one nation in one run (a base raised, a design phase sealed) follow each other.
+   → {db, uid, ref, head} */
+export async function ledgerOfRun(tx, ctx, uid) {
+  const k = 'ledger:' + uid;
+  if (!ctx.state.has(k)) ctx.state.set(k, (await ledgerLoad(tx, ctx.db, [uid])).get(uid));
+  return ctx.state.get(k);
+}
 /* then, with its writes: seals the entries into one nation's ledger. L is that nation's from ledgerLoad, and keeps the
    new head, so a second seal of the same nation in the same transaction follows the first. → the sealed entries */
 export function ledgerSeal(tx, L, { reg, parts, o, entries, now = Date.now() }) {

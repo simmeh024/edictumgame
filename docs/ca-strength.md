@@ -54,7 +54,8 @@ A division's strength is its battalions' added together; `total` is every divisi
 Distance from the base no longer divides strength (idea 468).
 
 A division's units (`armyOf(…).divs[id].units`) are already in the battle formula's shape,
-`{branch, tier, count, sections, exp, morale}`. The resolver hands them to `battle()` when a march arrives (1d-04).
+`{branch, tier, count, sections, exp, morale}`, with its mark's self-defence level `sd` when it has one (#815,
+`docs/ca-sections.md`), which adds nothing to the strength. The resolver hands them to `battle()` when a march arrives (1d-04).
 
 **Numbers.** These are entries of `functions/ca-config.json`, set in Numbers › Citadel Ares numbers:
 
@@ -98,7 +99,7 @@ await db.runTransaction(async tx => {
 
 - `caForces/{uid}/des/{model}`: `{br, tier, mk: {[mark]: {sb}}}`, that is the branch, the tier (1 to 10), and for each
   mark its sections' bonus `sb`, worked out by the server when the mark was made. The record holds more (the design
-  office, the section levels, the current mark); strength reads only these.
+  office, the current mark); strength reads only these, and the mark's self-defence level (`sec[5]`).
   - A model with no record that is a tier I blueprint (the Bolt-action rifle, the Landship) reads as its blueprint:
     Mk 1, its sections adding nothing. So units of it count before the Design Bureau opens.
 - `caForces/{uid}`: `{div: {[id]: {b, s: [{m, x, u: {[mark]: count}}]}}, bm: {[base]: 0..100}}`, that is each

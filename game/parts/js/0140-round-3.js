@@ -199,13 +199,13 @@ Object.assign(NOTIF_K,{resign:'Cabinet'});
 const REPEAL_FX={happy:-1,pol:-1};
 function repealIntro(n){
   const now=Date.now(),c=mdCost(n,'repeal'),w=mdWait(n,'repeal',now);
-  return `<p class="hint pol-intro">Edicts enact and repeal most policies, but you can also repeal one by decree, paid for from your mandate: ${c} points, plus 1 happiness and 1 political freedom for overruling parliament. You have ${mdFmt(mdNow(n,now))} of ${MD_CAP}${w?`, enough for a repeal in ${fmtDur(w)}`:''}.</p>${S.govMsg?`<p class="war-msg" role="status">${esc(S.govMsg)}</p>`:''}`;
+  return `<p class="hint pol-intro">Edicts enact and repeal most policies, but you can also repeal one by decree, paid for from your mandate: ${c} points, plus 1 happiness and 1 political freedom for overruling parliament. You have ${mdFmt(mdNow(n,now))} of ${mdCap(n)}${w?`, enough for a repeal in ${fmtDur(w)}`:''}.</p>${S.govMsg?`<p class="war-msg" role="status">${esc(S.govMsg)}</p>`:''}`;
 }
 function repealCtl(k){
   const n=S.nation;if(!n||!n.policies[k])return '';
   const c=mdCost(n,'repeal');
   if(S.repealAsk===k){
-    const crown=k==='monarchy'&&(MONARCH_PRE.includes(n.pretitle)||MONARCH_LEADER.test(n.leader||''))?' The crown goes with it: your nation becomes a republic.':'';
+    const crown=k==='monarchy'&&(MONARCH_PRE.includes(stateBase(n))||MONARCH_LEADER.test(n.leader||''))?' The crown goes with it: your nation becomes a republic.':'';
     return `<div class="pol-conf"><p><b>Repeal ${esc(POLICIES[k][0])} by decree?</b> It costs ${c} mandate, 1 happiness and 1 political freedom${mdOne(n)?', and 1 more political freedom under one-person rule':''}. You can bring it back by decree within a week.${crown}</p><div class="row"><button class="btn danger solid small-btn" data-act="pol-repeal" data-k="${esc(k)}">Repeal it</button><button class="btn ghost small-btn" data-act="pol-repeal-no">Keep it</button></div></div>`;
   }
   const ok=mdOk(n,'repeal');

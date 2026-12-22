@@ -306,7 +306,7 @@ function flNorm(a){
        0 to 5 blocks, 6 a Grand Port, 7 a Salvage Port), and a curio for the Museum it brought home (cu) */
     /* since 13 December 2026: 8 an Admiralty, 9 an Abyssal Yard (hauling up to ×3.5), a curio of the Treasures of the
        Trench (tt-), and the ship that sailed (sh: 0 to 2) */
-    if(Number.isInteger(e.hb)&&e.hb>=0&&e.hb<4e6){o.hb=e.hb;o.hm=Number.isInteger(e.hm)?clamp(e.hm,100,350):100;o.hl=Number.isInteger(e.hl)?clamp(e.hl,0,9):0;if(typeof e.cu==='string'&&/^t[dt]-[a-z]{2,16}$/.test(e.cu))o.cu=e.cu;if(e.sh===0||e.sh===1||e.sh===2)o.sh=e.sh;}
+    if(Number.isInteger(e.hb)&&e.hb>=0&&e.hb<4e6){o.hb=e.hb;o.hm=Number.isInteger(e.hm)?clamp(e.hm,100,DS_HM_MAX):100;o.hl=Number.isInteger(e.hl)?clamp(e.hl,0,9):0;if(typeof e.cu==='string'&&/^t[dt]-[a-z]{2,16}$/.test(e.cu))o.cu=e.cu;if(e.sh===0||e.sh===1||e.sh===2)o.sh=e.sh;}
     out.push(o);}
   return out.slice(-FL_N);
 }

@@ -27,7 +27,7 @@ function game(){
   const ctx=vm.createContext({NORM_HOOKS,COMMIT_HOOKS,EXP_MODS,HELP_EXT,COL_SETS,COL_ITEMS,COL_SET_BY_ID:{},COL_BY_ID:{},UNLOCKS:{},XP_IC:{},
     DAY,Math,Number,Object,String,Array,Set,Map,JSON,Date,RES:['food','timber','iron','oil','goods'],SITE_KINDS:{},BUILDINGS:{},
     clamp:(v,a,b)=>Math.min(b,Math.max(a,v)),list:a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1],cap1:s=>s?s[0].toUpperCase()+s.slice(1):s,
-    esc:v=>String(v),fmtDur:ms=>Math.round(ms/60000)+' min',colF:f=>f,xuDeskOk:()=>false,x3:()=>0,xu3Norm:()=>{},xu3NormJob:()=>null,myId:()=>'me',alliancesOf:()=>[]});
+    esc:v=>String(v),fmtDur:ms=>Math.round(ms/60000)+' min',colF:f=>f,xuDeskOk:()=>false,rsFxN:()=>new Proxy({},{get:()=>0}),x3:()=>0,xu3Norm:()=>{},xu3NormJob:()=>null,myId:()=>'me',alliancesOf:()=>[]});
   vm.runInContext([HASH,PAID,LOSTK,'Object.assign(SITE_KINDS,LOST_KINDS,LOST2_KINDS);',XUB,WORDS,CRED,OUTCOME,SEC,NORMX,
     'this.X={XU,XU_KEYS,XU_COL,XU_MUL,XU_H,xuCost,xuHours,xuLv,XU2,XU2_KEYS,XU2_UG,XU2_UH,XU2_REFIT_MUL,XU2_REFIT_H,XU_CR_MAX,xuLine,xu2Lv,xb,xu2Cost,xu2Hours,xuJobCost,xuJobName,xuSettle,xu2LvText,xu2NowText,xuDoneText,xuCredits,xuMapsLv,xuTimeK,xuReach,xuCostK,xuCurio,xuParty,xuGwK,xuGreatAt,xuFindK,xuWayK,xuCharm,xuFlK,xuAlmMs,expOutcome,LOST_KINDS,LOST_ORDER,LOST2_KINDS,LOST2_ORDER,XP_IC,xuPl};'].join('\n'),ctx);
   return {...ctx.X,NORM_HOOKS,COMMIT_HOOKS,EXP_MODS,HELP_EXT,COL_SETS,ctx};

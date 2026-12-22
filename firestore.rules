@@ -674,6 +674,9 @@ service cloud.firestore {
     match /ppBoard/{id} { allow read: if signedIn(); allow write: if false; }
     match /ppHall/{id} { allow read: if signedIn(); allow write: if false; }
     match /ppCup/{id} { allow read, write: if false; }
+    // Par Pari's day counters for the staff portal (functions/parpari.js, ppHealth): the server's alone, read through the
+    // admin console
+    match /ppStat/{id} { allow read, write: if false; }
     // @mentions in Community Board posts (functions/board.js): written only by the server; the player reads and clears their own
     match /mentions/{uid}/m/{id} {
       allow read, delete: if isSelf(uid);

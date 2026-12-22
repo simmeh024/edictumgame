@@ -134,7 +134,7 @@ document.addEventListener('input',e=>{
     if(field==='pretitle')S.draft.ptAuto=false;
     if(el.tagName==='SELECT')updatePreview();else updatePreviewSoon();
   }else if(scope==='s'&&S.settings){
-    if(field==='ptsel'){if(el.value==='__custom'){S.settings.ptCustom=true;if(PRETITLES.includes(S.settings.pretitle))S.settings.pretitle='';render();const c=document.getElementById('s-pretitle');if(c)c.focus();}else{S.settings.ptCustom=false;S.settings.pretitle=el.value;render();}return;}
+    if(field==='ptsel'){if(el.value==='__custom'){S.settings.ptCustom=true;if(PRETITLES.includes(S.settings.pretitle)){S.settings.ptb=S.settings.pretitle;S.settings.pretitle='';}render();const c=document.getElementById('s-pretitle');if(c)c.focus();}else{S.settings.ptCustom=false;S.settings.pretitle=el.value;S.settings.ptb='';render();}return;}
     S.settings[field]=el.value;
     if(field==='about'){const c=document.getElementById('s-about-count');if(c)c.textContent=el.value.length+' / 280';}
     markDirty();

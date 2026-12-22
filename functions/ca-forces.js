@@ -30,8 +30,9 @@ export const CA_FORCES = 'caForces';
 export const CA_PUBLIC = 'caPublic';
 export const FORCES_PART = 'ca1';
 /* the private collections under caForces/{uid}: a kind is added, never renamed (its key is in every path). bas: the
-   nation's military bases, one document each (functions/ca-bases.js, #797) */
-export const FORCE_KINDS = Object.freeze({ des: 'designs', mar: 'marches', bas: 'bases' });
+   nation's military bases, one document each (functions/ca-bases.js, #797); dph: the builds of new models in their five
+   design phases, one document a model (functions/ca-phase.js, #814) */
+export const FORCE_KINDS = Object.freeze({ des: 'designs', mar: 'marches', bas: 'bases', dph: 'design builds' });
 /* the Military Power titles, lowest first. They are the same for everyone, so rankings compare like with like
    (decision 20): never per region, never from the config. Their thresholds are the config's power.titles */
 export const CA_TITLES = Object.freeze([

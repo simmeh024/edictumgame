@@ -27,7 +27,7 @@ function load(over = {}) {
     pgAvailable: () => true, edOf: () => 50, entryOf: () => null, gamesHost: () => ({ id: 'host' }), gcerSeen: () => true, g4On: () => false, g4VtClean: v => v || null,
     mwCanCollect: () => false, mwTakings: () => ({ goods: 0 }),
     rsOf: () => null, rsPlaced: () => false, rsLabHeld: () => true, rsBuildState: () => null, rsNeed: (m, g) => { const o = {}; for (const r in m) if ((m[r] || 0) > (g[r] || 0)) o[r] = m[r] - (g[r] || 0); return o; },
-    rsNeedNone: o => !Object.keys(o).length, RS_CH: { accel: {} }, rsChStage: () => ({ m: { iron: 10 } }), rsActive: () => false, rsBits: () => new Uint8Array(45), rsBal: () => 0,
+    rsNeedNone: o => !Object.keys(o).length, RS_CH: { accel: {} }, rsChStage: () => ({ m: { iron: 10 } }), rsActive: () => false, rsBitsOf: () => new Uint8Array(90), rsBal: () => 0,
     RS: [], RS_N: 0, RS_RULES: { discMax: 0.5 }, rsHas: () => false, rsPrice: () => 1, rsState: () => 'locked',
     alWaitCount: () => ({ vote: 0, clash: 0 }), alMineAll: () => [], alRolesBadge: () => 0, bdWaiting: () => [], ldBadge: () => 0, dpAt: k => `[dp=${k}]`,
     asmMemberAt: () => true, asmState: () => ({}), gwsPlan: () => ({ mode: '', votes: [] }), gwsMine: n => !!(n && n.gws), window: {}

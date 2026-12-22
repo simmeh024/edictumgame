@@ -59,7 +59,7 @@ test('an embargo stops every deal between the two, either way; an export ban onl
 
 test('economy() stops a sanctioned deal as war does, takes the Assembly’s levy and a customs union’s friction, and taxes at a rate',()=>{
   assert.match(html,/if\(!d\.sus&&typeof sxPause==='function'\)\{const w=sxPause\(d\);if\(w\)\{d\.sus=true;d\.sx=w;\}\}if\(d\.sus\)continue;/);
-  assert.match(html,/\*\(lv\?1-SX_LEVY:1\)\*\(1-cuF\)/);
+  assert.match(html,/\*\(lv\?1-sxLevyK\(lv\):1\)\*\(1-cuF\)/);
   assert.match(html,/sup\[r\]\[i\]=prod\[r\]\[i\]-exp\[r\]\[i\]\+imp\[r\]\[i\]\*\(1-tariff\[i\]\)\+impF\[r\]\[i\]\*tariff\[i\];/);
   assert.match(html,/importTariffs\?0\.2:0,typeof alFx==='function'&&alFx\(x\.id\)\.ct\?\(alFx\(x\.id\)\.ctr\|\|0\.2\):0/,'a law is 20%, a customs union its own level');
   /* no new deal across a sanction, whichever way it is signed */
@@ -136,4 +136,10 @@ test('peace terms and treaties lift sanctions; the Diplomacy page has a Sanction
   const ids=[...cut('const SX_ISSUES=[','\n];').matchAll(/\{id:'(sx-[a-z]+)'/g)].map(m=>m[1]);
   assert.deepEqual(ids,['sx-hit','sx-smuggle','sx-lobby','sx-asm','sx-named']);
   assert.match(html,/for\(const is of SX_ISSUES\)\{is\.fo=1;ISSUES\.push\(is\);is\.no=ISSUES\.length;ISSUE_BY_ID\[is\.id\]=is;is\.nbx=false;\}/,'never drawn at random');
+});
+
+test('the levy is lighter for a sanctioned nation whose research prepares it (22 December 2026)',()=>{
+  const c={SX_LEVY:0.25,findNation:id=>({a:{n:{s:1}},b:{n:{}}})[id]||null,rsFxN:n=>({sl:n&&n.s?0.2:0})};
+  vm.createContext(c);vm.runInContext(cut('function sxLevyK(','\n'),c);
+  assert.equal(c.sxLevyK({tg:'a'}),0.2);assert.equal(c.sxLevyK({tg:'b'}),0.25);assert.equal(c.sxLevyK({tg:'gone'}),0.25);
 });

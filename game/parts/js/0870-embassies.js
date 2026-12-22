@@ -56,10 +56,11 @@ function emNorm(n,d){
       if(ok(m.g)){const g={};for(const r of RES)if(tm(m.g[r]))g[r]=m.g[r];if(Object.keys(g).length)o.g=g;}E[id]=o;}
     if(Object.keys(E).length)n.ems=E;}
   if(Number.isInteger(d.emh)&&d.emh>0)n.emh=clamp(d.emh,1,3);
-  if(Number.isInteger(d.em3)&&d.em3>0)n.em3=Math.min(d.em3,EM_SEATS.length);
+  if(Number.isInteger(d.em3)&&d.em3>0)n.em3=Math.min(d.em3,EM_SEATS.length+RS_FX_CAP.es);
   if(ok(d.emx)){const X={};for(const [id,t] of Object.entries(d.emx).slice(0,200))if(idOk(id)&&tm(t))X[id]=t;if(Object.keys(X).length)n.emx=X;}
 }
-function emSeatsFor(pop){return EM_SEATS.filter(p=>(pop||0)>=p-1e-6).length;}
+/* the places for missions: by people, and what the nation's research adds */
+function emSeatsFor(pop,n){return EM_SEATS.filter(p=>(pop||0)>=p-1e-6).length+(n?rsFxN(n).es|0:0);}
 function emNextSeat(pop){return EM_SEATS.find(p=>p>(pop||0)+1e-6)||0;}
 /* the highest level reached, now or before; the most Embassies at once */
 function emHi(n){let h=clamp((n&&n.emh)|0,0,3);for(const id of emIds(n))h=Math.max(h,emLv(emMission(n,id)));return h;}
@@ -68,11 +69,15 @@ function emEnvoy(n,id){return EM_NAMES[hash(String((n&&(n.seed||n.name))||'')+':
 /* the stage being built: stage s of the next level, or null once the Embassy stands */
 function emStage(m){
   if(!m)return null;const L=emLv(m)+1;if(L>3)return null;
-  const S0=EM_LV[L].st,j=clamp(m.s|0,0,S0.length-1),[nm,d,mt,h]=S0[j];
+  const S0=EM_LV[L].st,j=clamp(m.s|0,0,S0.length-1),[nm,d,mt0,h0]=S0[j],{m:mt,h}=emStageCut(mt0,h0);
   return {L,j,N:S0.length,nm,d,m:mt,h,g:m.g&&typeof m.g==='object'?m.g:{},u:Number(m.u)||0};
 }
+/* what research leaves of a stage's materials and hours, and what it adds to a level's ceiling of goodwill and to how far
+   ahead it sees a war (in slots of six hours): the player's own, as nobody else's missions are worked here */
+function emStageCut(m,h){const F=rsFxN(S.nation);if(!F.ec&&!F.eh)return {m,h};const o={};for(const r in m)o[r]=Math.max(1,Math.round(m[r]*(1-F.ec)));return {m:o,h:Math.round(h*(1-F.eh)*10)/10};}
+const emCapOf=L=>EM_LV[L].cap+rsFxN(S.nation).gw,emWarnOf=L=>EM_LV[L].warn+rsFxN(S.nation).ew/6;
 /* a level in all: its materials and its hours */
-function emTotals(L){const m={};let h=0;for(const [,,mt,hh] of EM_LV[L].st){h+=hh;for(const [r,v] of Object.entries(mt))m[r]=(m[r]||0)+v;}return {m,h};}
+function emTotals(L){const m={};let h=0;for(const [,,mt0,h0] of EM_LV[L].st){const {m:mt,h:hh}=emStageCut(mt0,h0);h=Math.round((h+hh)*10)/10;for(const [r,v] of Object.entries(mt))m[r]=(m[r]||0)+v;}return {m,h};}
 function emNeed(m,g){const o={};for(const r of RES){const v=Math.max(0,(m[r]||0)-num0(g[r]));if(v>1e-6)o[r]=Math.round(v*10)/10;}return o;}
 /* works whose time is up: the stage is done, and after the last stage the level; returns what was finished */
 function emAdvance(m,now){
@@ -86,7 +91,7 @@ function emAdvance(m,now){
 function emDrift(m,cur,L,recip,now){
   if(!m.dt){m.dt=now;return 0;}
   const days=Math.floor((now-m.dt)/DAY);if(days<1)return 0;m.dt+=days*DAY;
-  const V=EM_LV[L],cap=V.cap,rate=V.gw+(recip?1:0);if(cur>=cap)return 0;
+  const V=EM_LV[L],cap=emCapOf(L),rate=V.gw+(recip?1:0);if(cur>=cap)return 0;
   return Math.min(rate*days,cap-cur);
 }
 /* gifts to the host: one or two more goodwill, up to a higher ceiling (the base: the gift rules' own answer) */
@@ -102,7 +107,7 @@ function emWarCast(n,x,slots,now,ctx){
   if(!n||!x||!ctx||ctx.mi===undefined)return null;const id=x.id;
   if(sameAlliance(myId(),id)||tyPeace(myId(),id)||warIn(n,id))return {hit:null,p:0,calm:true};
   const cur=Math.floor(now/WAR_SLOT),from=Number.isInteger(n.wck)&&n.wck<=cur?n.wck+1:cur+1,end=now+slots*WAR_SLOT;let hit=null,pmax=0;
-  for(let k=Math.max(from,cur-7);k<=cur+slots;k++){
+  for(let k=Math.max(from,cur-7);k<=cur+Math.ceil(slots);k++){
     const ts=k*WAR_SLOT+hash(n.seed+':slot:'+k)%WAR_SLOT;if(ts>end)break;
     const p=npcWarP(n,x,ts,ctx.borders,ctx.holds);if(p>pmax)pmax=p;
     if(p>0){const r=rng(hash(n.seed+':'+id+':'+k))();if(r<p){hit={ts,p,k,r};break;}}
@@ -144,7 +149,7 @@ const emWord=L=>L?EM_LV[L].n:'Outpost being set up';
 const emSg=v=>v>0?'+'+v:v<0?'−'+Math.abs(v):'0';
 function emCost(m){return RES.filter(r=>m[r]).map(r=>`${resIco(r)}${fmt0(m[r])} ${esc(resName(r))}`).join(', ');}
 function emBenefits(L,npc){
-  const V=EM_LV[L],h=V.warn*6,out=[`Goodwill +${V.gw} a day, up to +${V.cap}, and one more a day while a player you are posted to keeps a mission with you`];
+  const V=EM_LV[L],h=Math.round(emWarnOf(L)*6),out=[`Goodwill +${V.gw} a day, up to +${emCapOf(L)}, and one more a day while a player you are posted to keeps a mission with you`];
   out.push(`A computer nation’s declaration of war seen ${h} hours ahead`);
   out.push(`A warning when a player’s record with you falls to ${emSg(V.cool)} or lower`);
   if(V.mob)out.push(`Their army measured against yours, and a warning when it grows by ${Math.round(V.mob*100)}%`);
@@ -161,11 +166,11 @@ function emCables(n,now){
     if(emStatusOf(n,id)!=='open')continue;
     const m=emMission(n,id),L=emLv(m),V=EM_LV[L],x=findNation(id),nm=esc(x.n.name),lv=esc(V.n.toLowerCase()),gift=`<button type="button" class="btn ghost sm" data-act="dp-gift" data-id="${esc(id)}">Send a gift</button>`;
     if(x.npc){
-      if(!ctx)ctx=emWarCtx(n);let f=null;try{f=emWarCast(n,x,V.warn,now,ctx);}catch(e){}
+      if(!ctx)ctx=emWarCtx(n);let f=null;try{f=emWarCast(n,x,emWarnOf(L),now,ctx);}catch(e){}
       if(f&&f.hit){
         const g=gwOf(n,id);let calm=false;try{const n2={...n,gw:{...(n.gw||{}),[id]:Math.max(g,-5)}};calm=npcWarP(n2,x.n,f.hit.ts,ctx.borders,ctx.holds)<=f.hit.r;}catch(e){}
         const when=f.hit.ts<=now?'at any moment':`at about ${esc(fmtTime(f.hit.ts))}${esc(dayTail(f.hit.ts,now))}`;
-        out.push({id,k:'war',t:Math.max(m.o||0,f.hit.ts-V.warn*WAR_SLOT),bell:1,
+        out.push({id,k:'war',t:Math.max(m.o||0,f.hit.ts-emWarnOf(L)*WAR_SLOT),bell:1,
           txt:`<b>War warning.</b> Your ${lv} in ${nm} reports that ${nm} is set to declare war on you ${when}. ${calm?`Its goodwill toward you is ${emSg(g)}: at −5 or better it lets the grudge go, and a non-aggression pact stops it outright.`:'Goodwill alone will not turn it now: a non-aggression pact stops it outright.'}`,
           act:`${calm?gift:''}<button type="button" class="btn ghost sm" data-act="dp-ty-go" data-id="${esc(id)}">Propose a pact</button>`});
       }
@@ -237,11 +242,11 @@ function emStageHTML(n,id,m,B,st,now){
 }
 function emIntelHTML(n,x,m,L,now){
   const me=myId(),id=x.id,V=EM_LV[L],g=gwOf(n,id),rows=[];
-  rows.push(`<li>${x.npc?'Its goodwill toward you':'Your record with them'}: <b>${emSg(g)}</b> (${esc(gwWord(g).toLowerCase())})${g<V.cap?`, rising ${V.gw+(emRecip(id)?1:0)} a day to +${V.cap}`:', as high as this mission takes it'}.</li>`);
+  rows.push(`<li>${x.npc?'Its goodwill toward you':'Your record with them'}: <b>${emSg(g)}</b> (${esc(gwWord(g).toLowerCase())})${g<emCapOf(L)?`, rising ${V.gw+(emRecip(id)?1:0)} a day to +${emCapOf(L)}`:', as high as this mission takes it'}.</li>`);
   if(!x.npc){const th=gwOf(x.n,me);rows.push(`<li>Their record with you: <b>${emSg(th)}</b> (${esc(gwWord(th).toLowerCase())}).${emRecip(id)?' They keep a mission with you too.':''}</li>`);}
   if(L>=2){let r=0;try{r=armyPower(x.n)/Math.max(0.1,armyPower(n));}catch(e){}rows.push(`<li>Their army is <b>${r.toFixed(1)}</b> times the size of yours${m.apt?`; last measured ${esc(rel(m.apt))}`:''}.</li>`);}
-  if(x.npc){let f=null;try{f=emWarCast(n,x,V.warn,now,emWarCtx(n));}catch(e){}
-    const h=V.warn*6;
+  if(x.npc){let f=null;try{f=emWarCast(n,x,emWarnOf(L),now,emWarCtx(n));}catch(e){}
+    const h=Math.round(emWarnOf(L)*6);
     if(f&&f.calm)rows.push(`<li>It will not declare war on you as things stand: ${tyPeace(myId(),id)?'a non-aggression pact binds it':'you are allies'}.</li>`);
     else if(f&&!f.border)rows.push(`<li>It shares no border with you, so it will not declare war on you.</li>`);
     else if(f&&!f.hit)rows.push(`<li>No declaration of war expected in the next ${h} hours.${L>=2?` Its temper: <b>${f.p<=0?'at ease':f.p<0.01?'watchful':f.p<0.04?'restless':'spoiling for a fight'}</b>.`:''}</li>`);
@@ -267,7 +272,7 @@ function emCard(n,id,now){
 }
 function emCanOpen(n,x){if(!x||x.me)return false;if(emMission(n,x.id))return false;let w=false;try{w=!!warWith(x.id).war;}catch(e){}if(w)return false;return x.npc||!(x.n.emx&&x.n.emx[myId()]);}
 function emOpenForm(n,now){
-  const ids=emIds(n),pop=popNow(n,now),seats=emSeatsFor(pop),nx=emNextSeat(pop),tot=emTotals(1);
+  const ids=emIds(n),pop=popNow(n,now),seats=emSeatsFor(pop,n),nx=emNextSeat(pop),tot=emTotals(1);
   let known=[];try{known=dpRelSet().ids;}catch(e){}
   const pick=allNations().filter(x=>emCanOpen(n,x)).sort((a,b)=>(known.includes(b.id)-known.includes(a.id))||a.n.name.localeCompare(b.n.name));
   const to=pick.some(x=>x.id===EMU.to)?EMU.to:'';
@@ -284,7 +289,7 @@ function emHostedHTML(n){
   return `<section class="section em-hosted"><h2 class="h2">Foreign missions in ${esc(n.name)}</h2>${rows?`<ul class="em-host">${rows}</ul><p class="hint">Expelling a mission costs ${EM_EXPEL_GW} goodwill in your record with that nation, and stops everything it does here until you let it return. Keeping a mission of your own in a nation that keeps one with you adds a goodwill a day to both.</p>`:`<p class="muted">No other player keeps a mission in ${esc(n.name)} yet. When one does, it is listed here, and you may expel it.</p>`}</section>`;
 }
 function emHowHTML(){
-  const rows=[1,2,3].map(L=>{const t=emTotals(L),V=EM_LV[L];return `<tr><th scope="row">${esc(V.n)}</th><td>${V.st.length} stages, ${t.h} h<br><span class="hint">${emCost(t.m)}</span></td><td>+${V.gw} a day to +${V.cap}<br><span class="hint">war seen ${V.warn*6} h ahead${V.mob?`, army watched`:''}${V.gift?`, gifts +${V.gift}`:''}</span></td><td>${esc(list(EM_UNL.filter(u=>u[3]===L).map(u=>u[2])))}</td></tr>`;}).join('');
+  const rows=[1,2,3].map(L=>{const t=emTotals(L),V=EM_LV[L];return `<tr><th scope="row">${esc(V.n)}</th><td>${V.st.length} stages, ${t.h} h<br><span class="hint">${emCost(t.m)}</span></td><td>+${V.gw} a day to +${emCapOf(L)}<br><span class="hint">war seen ${Math.round(emWarnOf(L)*6)} h ahead${V.mob?`, army watched`:''}${V.gift?`, gifts +${V.gift}`:''}</span></td><td>${esc(list(EM_UNL.filter(u=>u[3]===L).map(u=>u[2])))}</td></tr>`;}).join('');
   return `<section class="section em-how"><h3 class="lbl-h">How embassies work</h3>
     <p class="hint">A mission is built like the Research Lab: each stage needs its materials, which you send from your stock as you have them, and then the builders need hours that pass on their own. A finished level starts working at once; the next level is built the same way, and the mission keeps working while it rises. A war with the host closes the mission until peace, and a player may expel yours. The places grow with your people: ${EM_SEATS.map((p,i)=>`${i+1} at ${p?esc(fmtPopShort(p)):'any size'}`).join(', ')}.</p>
     <div class="em-tbl"><table><thead><tr><th scope="col">Level</th><th scope="col">Cost</th><th scope="col">Does</th><th scope="col">Unlocks</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -292,7 +297,7 @@ function emHowHTML(){
 }
 function emTab(now){
   const n=S.nation;if(!n)return '';
-  const ids=emIds(n),pop=popNow(n,now),seats=emSeatsFor(pop),nx=emNextSeat(pop),cab=emCables(n,now);
+  const ids=emIds(n),pop=popNow(n,now),seats=emSeatsFor(pop,n),nx=emNextSeat(pop),cab=emCables(n,now);
   const msg=EMU.msg?`<p class="war-msg">${esc(EMU.msg)}</p>`:'';
   const cables=cab.length?`<section class="section em-cables"><h2 class="h2">Cables from your missions <span class="chip">${cab.length}</span></h2><ul class="em-cl">${cab.map(c=>`<li class="em-c k-${c.k}"><span class="em-c-t">${c.txt}</span>${c.act?`<span class="row">${c.act}</span>`:''}</li>`).join('')}</ul></section>`:'';
   const head=`<section class="section em-head"><h2 class="h2">Missions abroad</h2><p class="muted">${ids.length} of ${seats} ${seats===1?'place':'places'} in use${nx?` · another opens at ${esc(fmtPopShort(nx))} people`:''}.</p></section>`;
@@ -302,7 +307,7 @@ function emTab(now){
 function emOpen(id){
   const n0=S.nation;if(!n0||OBS||PV)return;const now=Date.now(),x=findNation(id);
   if(!emCanOpen(n0,x)){toast('A mission cannot be opened there.');return;}
-  if(emIds(n0).length>=emSeatsFor(popNow(n0,now))){toast('Every place for a mission is taken.');return;}
+  if(emIds(n0).length>=emSeatsFor(popNow(n0,now),n0)){toast('Every place for a mission is taken.');return;}
   const n=clone(n0);n.ems={...emOf(n),[id]:{l:0,s:0,o:now}};commit(n);EMU.to='';EMU.msg='';
   toast(`${emEnvoy(n0,id)} leaves for ${x.n.name}. Send the first materials and the outpost can begin.`);render();
 }
@@ -387,7 +392,7 @@ dpView=(f=>function(now){
   return h.replace(/<\/div>\s*$/,`<section class="dp-pane" id="dp-p-embassies" role="tabpanel" aria-labelledby="dp-tab-embassies" data-dp="embassies">${pane}</section></div>`);
 })(dpView);
 dpOverview=(f=>function(now){
-  const h=f.apply(this,arguments);try{const n=S.nation;now=now||Date.now();const ids=emIds(n),seats=emSeatsFor(popNow(n,now)),c=emCables(n,now),open=ids.filter(id=>emLv(emMission(n,id))>=1).length;
+  const h=f.apply(this,arguments);try{const n=S.nation;now=now||Date.now();const ids=emIds(n),seats=emSeatsFor(popNow(n,now),n),c=emCables(n,now),open=ids.filter(id=>emLv(emMission(n,id))>=1).length;
     const card=`<div class="dp-card"><p class="eyebrow">Embassies</p><p class="dp-big">${ids.length} of ${seats} ${seats===1?'mission':'missions'}</p><p class="hint">${ids.length?`${open} open${c.length?`, ${c.length} ${c.length===1?'cable':'cables'} waiting`:''}.`:'An outpost abroad adds goodwill every day and warns you of war.'}</p><div class="row dp-card-a"><button type="button" class="btn ghost sm" data-act="dp-tab" data-v="embassies">Embassies</button></div></div>`;
     return h.replace('data-v="gifts">Send a gift</button></div></div>',m=>m+card);}catch(e){return h;}
 })(dpOverview);

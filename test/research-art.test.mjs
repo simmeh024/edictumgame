@@ -28,7 +28,7 @@ function techs(){
 
 test('every picture is a light WebP for both themes', ()=>{
   for(const f of files){
-    assert.match(f,/^[tgw]-[a-z0-9-]+-(dark|light)\.webp$/,`${f}: <technology's id>-<dark|light>.webp`);
+    assert.match(f,/^[tgwxcs]-[a-z0-9-]+-(dark|light)\.webp$/,`${f}: <technology's id>-<dark|light>.webp`);
     const b=readFileSync(`${DIR}/${f}`);
     assert.equal(b.toString('latin1',0,4)+b.toString('latin1',8,12),'RIFFWEBP',`${f} is a WebP`);
     assert(b.length<=24*1024,`${f} is at most 24 KB (640 px at quality 60 is about 6 KB)`);
@@ -38,7 +38,7 @@ test('every picture is a light WebP for both themes', ()=>{
 
 test('the game lists exactly the pictures there are, each of a technology of the tree', ()=>{
   assert.deepEqual([...load().RS_ART].sort(),keys);
-  const T=techs();assert.equal(T.size,360,'the tree has 360 technologies');
+  const T=techs();assert.equal(T.size,720,'the tree has 720 technologies');
   for(const k of keys)assert(T.has(k),`${k} is a technology`);
 });
 

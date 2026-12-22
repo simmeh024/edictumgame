@@ -285,9 +285,10 @@ function mpCutShipped(T,hi,CS,own,reach){
   }
   return false;
 }
-/* what a place takes a day, with k the share its gap, harbour, shipping and the navy law leave of the base rate */
-function mpCutBill(p,navy){
-  const k=Math.sqrt(Math.max(1,p.gap))*(p.harbour?MP_CUT.harbour:1)*(p.ship?MP_CUT.ship:1)*(navy?MP_CUT.navy:1);
+/* what a place takes a day, with k the share its gap, harbour, shipping, the navy law and the nation's research (cut)
+   leave of the base rate */
+function mpCutBill(p,navy,cut){
+  const k=Math.sqrt(Math.max(1,p.gap))*(p.harbour?MP_CUT.harbour:1)*(p.ship?MP_CUT.ship:1)*(navy?MP_CUT.navy:1)*(1-(cut||0));
   const bill={food:0,goods:0,oil:0};
   for(const r in MP_CUT.rate)bill[r]=MP_CUT.rate[r]*p.cells.length*k;
   bill.food+=MP_CUT.cityFood*p.cities.length*k;
@@ -312,7 +313,7 @@ function mpCutPlaces(T,hi,CS,cells,extra,opt){
     p.cities=(CS.all||[]).filter(ct=>ct.active&&ct.hi===hi&&own.has(ct.c));
     p.harbour=p.cities.some(ct=>ct.done.includes('harbour'));
     p.ship=mpCutShipped(T,hi,CS,own,reach);
-    Object.assign(p,mpCutBill(p,navy));
+    Object.assign(p,mpCutBill(p,navy,rsFxN(x.n).co));
     out.push(p);
   }
   return out.sort((a,b)=>b.tot-a.tot||b.cells.length-a.cells.length);
@@ -500,24 +501,29 @@ function mpMouthCells(T,hi,n){
   for(const r of Array.isArray(n&&n.infra)?n.infra:[])if(r&&MP_HEXEND(r.k)&&r.reg===REG.id)for(const c of [r.a,r.b])if(mpCell(c)&&T.owner[c]===hi&&MAP.T[c]>=2)out.add(c);
   return [...out];
 }
-/* the best bonus a city has from the nation's working routes other than skip */
-function mpBestBut(T,hi,CS,cell,skip,now=Date.now()){
-  let b=0;
-  for(const raw of (T.list[hi].n.infra||[]).slice(0,MP_NET_MAX)){const r=mpRouteShape(raw);if(!r||r.id===skip||r.reg!==REG.id)continue;
+/* what a city gains from each kind of the nation's working routes other than skip ({kind: bonus}, mpCityBonus), and
+   (mpBestBut) what they add up to (mpComboOf: since 21 Dec 2026 a city adds a quarter of its second best kind) */
+function mpKindsBut(T,hi,CS,cell,skip,now=Date.now()){
+  const kb={},x=T.list[hi],a=CS.agg?CS.agg[hi]:null,ct=CS.byCell.get(cell);
+  for(const raw of (x.n.infra||[]).slice(0,MP_NET_MAX)){const r=mpRouteShape(raw);if(!r||r.id===skip||r.reg!==REG.id)continue;
     const st=mpRouteStatus(r,T,hi,CS.byCell,now);if(st!=='Active'&&st!=='Partly cut')continue;
-    if(mpLiveCells(r,T,hi).includes(cell))b=Math.max(b,MP_TYPES[r.k].bonus);}
-  return b;
+    if(mpLiveCells(r,T,hi).includes(cell))kb[r.k]=Math.max(kb[r.k]||0,ct?mpCityBonus(r.k,ct,a,x):MP_TYPES[r.k].bonus);}
+  return kb;
 }
+function mpBestBut(T,hi,CS,cell,skip,now=Date.now()){return mpComboOf(mpKindsBut(T,hi,CS,cell,skip,now),T.list[hi]);}
 const mpCutSum=P=>{const o={food:0,goods:0,oil:0};for(const p of P)for(const k in o)o[k]+=p.bill[k];return o;};
 /* what route r does for nation hi once it is open, against the land as it stands without it: the cities on it and
    what each gains, the hex ends with no city, the cut-off land it joins to the capital and what that saves a day,
    and the cities it links to the capital */
 function mpRouteGains(T,hi,CS,r,now=Date.now()){
-  const x=T.list[hi],g={k:r.k,bonus:MP_TYPES[r.k].bonus,cities:[],plain:[],save:null,joined:[],links:[],capOn:false};
+  /* bonus: what the route gives a city with no building of its own (bonus, mpCityBonus); each city's was and b: what its
+     routes add up to without it and with it; hk: what the route's own hexes yield (mpHexK) */
+  const x=T.list[hi],a=CS.agg?CS.agg[hi]:null,g={k:r.k,bonus:MP_TYPES[r.k].bonus,cities:[],plain:[],save:null,joined:[],links:[],capOn:false,hk:MP_HEX_K};
   if(!x||x.npc)return g;
+  try{g.bonus=mpCityBonus(r.k,{c:-1,done:[],tr:{},ug:{}},a,x);g.hk=mpHexK(a,x);}catch(e){}
   const seen=new Set();
   for(const c of MP_WET(r.k)?[r.a,r.b]:r.path){if(seen.has(c))continue;seen.add(c);const ct=CS.byCell.get(c);
-    if(ct&&ct.active&&ct.hi===hi)g.cities.push({ct,was:mpBestBut(T,hi,CS,c,r.id,now)});
+    if(ct&&ct.active&&ct.hi===hi){const kb=mpKindsBut(T,hi,CS,c,r.id,now),was=mpComboOf(kb,x);kb[r.k]=Math.max(kb[r.k]||0,mpCityBonus(r.k,ct,a,x));g.cities.push({ct,was,b:mpComboOf(kb,x)});}
     else if(c===r.a||c===r.b)g.plain.push(c);}
   if(MP_HEXEND(r.k))try{
     const land=mpCutLand(T)[hi]||[],before=mpCutPlaces(T,hi,CS,land,null,{skip:r.id});
@@ -533,21 +539,25 @@ function mpRouteGains(T,hi,CS,r,now=Date.now()){
   g.links=(CS.all||[]).filter(ct=>ct.active&&ct.hi===hi&&ct.c!==x.cap&&A.linked(ct.c)&&!B.linked(ct.c));
   return g;
 }
-const mpPct=v=>Math.round(v*100)+'%';
+const mpPct=v=>Math.round(v*1000)/10+'%';
+/* cities and what each gains (q.b): "Ardent gains +12% on its land", "Ardent and Corvana gain +12% on their land",
+   "Ardent gains +12.5% and Corvana +12% on their land"; would: "would gain" */
+function mpUpText(qs,on,would){const v=would?['would gain','would gain']:['gains','gain'],same=qs.every(q=>q.b===qs[0].b);
+  return same?`${mpNames(qs.map(q=>q.ct))} ${qs.length===1?v[0]:v[1]} +${mpPct(qs[0].b)}${on?` on ${qs.length===1?'its':'their'} land`:''}`:list(qs.map((q,i)=>`${q.ct.nm}${i?'':' '+v[0]} +${mpPct(q.b)}`))+(on?' on their land':'');}
 const mpCapName=()=>(S.nation&&S.nation.capital)||'your capital';
 const mpNames=L=>list(L.map(q=>q.nm||q));
 const mpHexName=c=>{const t=String(terrName(c)||'land').toLowerCase();return (/^[aeiou]/.test(t)?'an ':'a ')+t+' hex';};
 /* the build preview's account of a route (1), with the warning when no city gains from it (2) */
 function mpGainsHTML(g,r,T){
   const cap=mpCapName(),li=[],joinedNm=mpNames(g.joined.map(mpCutPlaceName));
-  for(const {ct,was} of g.cities)li.push(g.bonus>was?`<b>${esc(ct.nm)}</b> gains +${mpPct(g.bonus)} on its land${was?` (it has +${mpPct(was)} now)`:''}`:`<b>${esc(ct.nm)}</b> already has +${mpPct(was)} from a better connection`);
+  for(const {ct,was,b} of g.cities)li.push(b>was?`<b>${esc(ct.nm)}</b> gains +${mpPct(b)} on its land${was?` (it has +${mpPct(was)} now)`:''}`:`<b>${esc(ct.nm)}</b> already has +${mpPct(was)} from a better connection`);
   if(MP_HEXEND(r.k))for(const c of g.plain)li.push(`${esc(cap1(mpHexName(c)))} at ${c===r.a?'the start':'the far end'}: no city here, and none is needed`);
   if(g.joined.length)li.push(`Joins ${esc(joinedNm)} to the land of ${esc(cap)}, ending ${g.joined.length===1?'its':'their'} cut-off cost${g.save?` of <b>${esc(mpCutBillText(g.save))}</b> a day`:''}`);
   else if(g.save)li.push(`Brings the cost of land cut off from ${esc(cap)} down by <b>${esc(mpCutBillText(g.save))}</b> a day`);
   if(g.links.length)li.push(`Links ${esc(mpNames(g.links))} to ${esc(cap)} through your routes (+${MP_NET.mood} mood${g.links.length===1?'':' each'})`);
   let warn='';
   if(!g.cities.length)warn=r.k==='road'||r.k==='rail'
-    ?`No city lies on this ${r.k==='rail'?'railway':'road'}, so no city gains its +${mpPct(g.bonus)}. Its hexes still yield ${Math.round(MP_HEX_K*100)}% more.`
+    ?`No city lies on this ${r.k==='rail'?'railway':'road'}, so no city gains its +${mpPct(g.bonus)}. Its hexes still yield ${Math.round(g.hk*100)}% more.`
     :`No city sits on either end, so no city gains the +${mpPct(g.bonus)}.${g.joined.length?` It still joins ${joinedNm} to the land of ${cap}.`:MP_HEXEND(r.k)?' It joins no cut-off land either.':''}`;
   return `<div class="mp-gains"><p class="lbl-h">What it does</p>${li.length?`<ul class="cx-parts">${li.map(t=>`<li><span>${t}</span></li>`).join('')}</ul>`:''}${warn?`<p class="err mp-warn">${esc(warn)}</p>`:''}</div>`;
 }
@@ -557,7 +567,7 @@ function mpSoonText(T,hi,CS,r,now=Date.now()){
   const cap=mpCapName(),parts=[];
   if(g.joined.length)parts.push(`joins ${mpNames(g.joined.map(mpCutPlaceName))} to the land of ${cap}${g.save?` (saves ${mpCutBillText(g.save)} a day)`:''}`);
   else if(g.save)parts.push(`saves ${mpCutBillText(g.save)} a day of the cut-off cost`);
-  for(const {ct,was} of g.cities)if(g.bonus>was)parts.push(`${ct.nm} +${mpPct(g.bonus)}`);
+  for(const {ct,was,b} of g.cities)if(b>was)parts.push(`${ct.nm} +${mpPct(b)}`);
   if(g.links.length)parts.push(`links ${mpNames(g.links)} to ${cap}`);
   if(!parts.length&&!g.cities.length)parts.push('no city gains from it');
   return parts.length?'When open: '+parts.join(' · '):'';
@@ -569,9 +579,9 @@ function mpOpenNote(T,CS,r,now=Date.now()){
   let m=MP_OPEN_MEMO.get(T);if(!m)MP_OPEN_MEMO.set(T,m=new Map());if(m.has(r.id))return m.get(r.id);
   let out='';
   try{
-    const g=mpRouteGains(T,hi,CS,r,now),cap=mpCapName(),s=[],up=g.cities.filter(q=>g.bonus>q.was).map(q=>q.ct);
+    const g=mpRouteGains(T,hi,CS,r,now),cap=mpCapName(),s=[],up=g.cities.filter(q=>q.b>q.was);
     if(g.joined.length)s.push(`${mpNames(g.joined.map(mpCutPlaceName))} ${g.joined.length===1?'is':'are'} joined to the land of ${cap}, so ${g.joined.length===1?'its':'their'} cut-off cost has ended.`);
-    if(up.length)s.push(`${mpNames(up)} ${up.length===1?'gains':'gain'} +${mpPct(g.bonus)} on ${up.length===1?'its':'their'} land.`);
+    if(up.length)s.push(`${mpUpText(up,true)}.`);
     if(g.links.length)s.push(`${mpNames(g.links)} ${g.links.length===1?'is':'are'} now linked to ${cap}.`);
     out=s.length?' '+s.join(' '):'';
   }catch(e){out='';}
@@ -596,7 +606,7 @@ function mpApproach(T,hi,CS,r,now=Date.now()){
   for(const e of [r.a,r.b]){
     if(targets.has(e))continue;const path=mpNearPath(T,hi,e,targets);if(!path)continue;
     const to=path[path.length-1],p=mpRoutePreview(T,'road',e,to,new Set([r.a,r.b]));if(p.why)continue;
-    const road={id:'plan-road',k:'road',a:e,b:to,path:p.path,t:now,d:now+regMs(p.ms),reg:REG.id};
+    const road={id:'plan-road',k:'road',a:e,b:to,path:p.path,t:now,d:now+regMs(p.ms),reg:REG.id,...mpRecX(p)};
     const Z=mpNets(T,hi,now,{skip:r.id,add:[r,road]});
     const links=(CS.all||[]).filter(ct=>ct.active&&ct.hi===hi&&ct.c!==x.cap&&Z.linked(ct.c)&&!A.linked(ct.c));
     if(links.length&&(!best||p.steps<best.p.steps))best={e,to,p,links};
@@ -615,11 +625,12 @@ function mpCrossing(T,hi,CS,from,now=Date.now()){
   const src=from.filter(c=>mpCell(c)&&MAP.T[c]>=2&&T.owner[c]===hi&&!reach.has(c)&&mpWetBy(c));if(!src.length)return null;
   const N=mpNets(T,hi,now),prev=new Map(),origin=new Map(),found=[];let front=src.slice();
   for(const c of src){prev.set(c,-1);origin.set(c,c);}
-  for(let w=0;w<=MP_TUNNEL&&front.length&&!found.length;w++){
+  const TW=mpReach(x.n,'tunnel'),BR=mpReach(x.n,'bridge');
+  for(let w=0;w<=TW&&front.length&&!found.length;w++){
     const next=[];
     for(const c of front)for(let d=0;d<6;d++){const v=MAP.nbr[c*6+d];if(v<0)continue;
       if(MAP.T[v]>=2){if(w>0&&reach.has(v)&&T.owner[v]===hi)found.push([c,v]);continue;}
-      if(w>=MP_TUNNEL||prev.has(v))continue;prev.set(v,c);origin.set(v,origin.get(c));next.push(v);}
+      if(w>=TW||prev.has(v))continue;prev.set(v,c);origin.set(v,origin.get(c));next.push(v);}
     front=next;
   }
   if(!found.length)return null;
@@ -627,16 +638,16 @@ function mpCrossing(T,hi,CS,from,now=Date.now()){
   found.sort((p,q)=>rank(q)-rank(p)||p[1]-q[1]);
   const [c,b]=found[0],a=origin.get(c),path=[b];for(let k=c;k!==-1;k=prev.get(k))path.unshift(k);
   const water=path.length-2,opts=[];let why='';
-  for(const k of hexDist(a,b)<=MP_BRIDGE?['bridge','tunnel']:['tunnel']){const p=mpRoutePreview(T,k,a,b);if(!p.why)opts.push({k,p});else if(!why)why=p.why;}
+  for(const k of hexDist(a,b)<=BR?['bridge','tunnel']:['tunnel']){const p=mpRoutePreview(T,k,a,b);if(!p.why)opts.push({k,p});else if(!why)why=p.why;}
   if(!opts.length)return {why:why||'No crossing can be built here.',a,b,water};
   opts.sort((p,q)=>mpVal(p.p.cost)-mpVal(q.p.cost));
-  const {k,p}=opts[0],r={id:'plan-cross',k,a,b,path:p.path,t:now,d:now+regMs(p.ms),reg:REG.id};
+  const {k,p}=opts[0],r={id:'plan-cross',k,a,b,path:p.path,t:now,d:now+regMs(p.ms),reg:REG.id,...mpRecX(p)};
   return {k,a,b,p,r,water};
 }
 /* what a crossing costs, saves and gains, and how long it takes to pay for itself at the Bureau's rates */
 function mpCrossFigures(T,hi,CS,X,now=Date.now()){
   const g=mpRouteGains(T,hi,CS,X.r,now);let gain=0;
-  for(const {ct,was} of g.cities)if(g.bonus>was)gain+=mpVal(mpCityLocal(ct))*(g.bonus-was);
+  for(const {ct,was,b} of g.cities)if(b>was)gain+=mpVal(mpCityLocal(ct))*(b-was);
   const day=mpVal(g.save)+gain,cost=mpVal(X.p.cost);
   return {g,gain,day,days:day>0?Math.ceil(cost/day):Infinity};
 }
@@ -646,12 +657,12 @@ function mpBuildPair(k,a,b){
   const n=S.nation,T=territory(),hi=T.byId[myId()],CS=cityState(T),now=Date.now(),p=mpRoutePreview(T,k,a,b);
   if(hi===undefined)return 'Settle on the map first.';if(p.why)return p.why;
   if((Array.isArray(n.infra)?n.infra.length:0)+2>MP_NET_MAX)return MP_FULL_TXT;
-  const r={id:'net-'+now.toString(36)+'-'+(n.infra||[]).length,k,a,b,path:p.path,t:now,d:now+regMs(p.ms),reg:REG.id};
+  const r={id:'net-'+now.toString(36)+'-'+(n.infra||[]).length,k,a,b,path:p.path,t:now,d:now+regMs(p.ms),reg:REG.id,...mpRecX(p)};
   const ap=mpApproach(T,hi,CS,r,now);if(!ap)return 'No approach road is needed for this crossing, or none can be built from its ends.';
   const cost={};for(const q of [p.cost,ap.p.cost])for(const res in q)cost[res]=(cost[res]||0)+q[res];
   const st=stockNow(n,now),short=lacking(cost,st);if(short.length)return 'You need '+list(short)+'.';
   const next=clone(n);for(const res of RES)st[res]-=cost[res]||0;next.stock=roundStock(st);next.stockAt=now;next._stockSet=true;
-  const road={id:'net-'+now.toString(36)+'-'+((n.infra||[]).length+1),k:'road',a:ap.e,b:ap.to,path:ap.p.path,t:now,d:now+regMs(ap.p.ms),reg:REG.id};
+  const road={id:'net-'+now.toString(36)+'-'+((n.infra||[]).length+1),k:'road',a:ap.e,b:ap.to,path:ap.p.path,t:now,d:now+regMs(ap.p.ms),reg:REG.id,...mpRecX(ap.p)};
   next.infra=(next.infra||[]).concat(r,road);commit(next);saveSoon();
   return {ms:Math.max(p.ms,ap.p.ms),type:p.type};
 }
@@ -697,10 +708,10 @@ function cxCrossing(ct,T,n,st,ok){
   if(!ok||!pgAvailable(n,'map'))return '';let p=null;try{p=mpCutAt(ct.c,T);}catch(e){p=null;}if(!p)return '';
   const hi=T.byId[myId()],CS=cityState(T),cap=mpCapName();let X=null;try{X=mpCrossing(T,hi,CS,[ct.c]);}catch(e){X=null;}
   const head=`<section class="cx-sec cx-cross"><h4 class="lbl-h">Across to ${esc(cap)}'s land</h4><p class="hint">${esc(ct.nm)} stands on land cut off from ${esc(cap)}, which takes ${esc(mpCutBillText(p.bill))||'nothing'} a day to hold. A bridge or a sea tunnel to any hex of the land ${esc(cap)} reaches ends that: no city is needed at the far end.</p>`;
-  if(!X)return head+`<p class="hint">No bridge or sea tunnel can start at ${esc(ct.nm)} itself: ${mpWetBy(ct.c)?`every way across is longer than ${MP_TUNNEL} hexes of open water`:'it does not stand on the shore'}. Select a hex of ${esc(mpCutPlaceName(p))} on the Map to find the shortest crossing from anywhere on it.</p></section>`;
+  if(!X)return head+`<p class="hint">No bridge or sea tunnel can start at ${esc(ct.nm)} itself: ${mpWetBy(ct.c)?`every way across is longer than ${mpReach(S.nation,'tunnel')} hexes of open water`:'it does not stand on the shore'}. Select a hex of ${esc(mpCutPlaceName(p))} on the Map to find the shortest crossing from anywhere on it.</p></section>`;
   if(X.why)return head+`<p class="hint">${esc(X.why)}</p></section>`;
   const F=mpCrossFigures(T,hi,CS,X),miss=lacking(X.p.cost,st),dest=CS.byCell.get(X.b),nm=X.k==='tunnel'?'Bore sea tunnel':'Build bridge';
-  return head+`<ul class="cx-roads"><li><span><b>To ${esc(dest&&dest.hi===hi?dest.nm:mpHexName(X.b)+` of ${cap}'s land`)}</b> <span class="hint">${X.k==='tunnel'?`sea tunnel under ${X.water} ${X.water===1?'hex':'hexes'} of water`:`bridge of ${X.p.steps} ${X.p.steps===1?'hex':'hexes'}`} · ${esc(costText(X.p.cost))} · ${fmtDur(X.p.ms)}</span><span class="hint">Saves ${esc(mpCutBillText(F.g.save||{}))||'nothing'} a day${F.gain?`, and ${esc(ct.nm)} gains +${mpPct(F.g.bonus)} on its land`:''}; it ${mpDaysText(F.days)} at the Bureau's rates.</span>${miss.length?dlShortHTML(X.p.cost,st):''}</span><button class="btn small-btn${miss.length?' ghost':''}" data-act="cx-road" data-k="${X.k}" data-a="${X.a}" data-b="${X.b}"${miss.length?` disabled title="You need ${esc(list(miss))} more"`:''}>${nm}</button></li></ul>${mpApproachHTML(T,hi,CS,X.r,X.p.cost,st,'cx-road2')}</section>`;
+  return head+`<ul class="cx-roads"><li><span><b>To ${esc(dest&&dest.hi===hi?dest.nm:mpHexName(X.b)+` of ${cap}'s land`)}</b> <span class="hint">${X.k==='tunnel'?`sea tunnel under ${X.water} ${X.water===1?'hex':'hexes'} of water`:`bridge of ${X.p.steps} ${X.p.steps===1?'hex':'hexes'}`} · ${esc(costText(X.p.cost))} · ${fmtDur(X.p.ms)}</span><span class="hint">Saves ${esc(mpCutBillText(F.g.save||{}))||'nothing'} a day${F.gain?`, and ${esc(ct.nm)} gains +${mpPct((F.g.cities.find(q=>q.ct===ct)||{b:F.g.bonus}).b)} on its land`:''}; it ${mpDaysText(F.days)} at the Bureau's rates.</span>${miss.length?dlShortHTML(X.p.cost,st):''}</span><button class="btn small-btn${miss.length?' ghost':''}" data-act="cx-road" data-k="${X.k}" data-a="${X.a}" data-b="${X.b}"${miss.length?` disabled title="You need ${esc(list(miss))} more"`:''}>${nm}</button></li></ul>${mpApproachHTML(T,hi,CS,X.r,X.p.cost,st,'cx-road2')}</section>`;
 }
 /* the crossing a cut-off place is offered: the cheapest from anywhere on it, or one from a city of its own where that
    pays for itself sooner, the city's bonus counted (mpCrossFigures) */
@@ -717,14 +728,14 @@ function mpCrossPanel(ctx){
   const c=ctx.cell;if(c==null||!mpCell(c)||!S.nation||!pgAvailable(S.nation,'map'))return '';
   let p=null,T=null;try{T=territory();p=mpCutAt(c,T);}catch(e){return '';}if(!p)return '';
   const hi=T.byId[myId()],CS=cityState(T),cap=mpCapName();let X=null;try{X=mpBestCrossing(T,hi,CS,p);}catch(e){X=null;}
-  if(!X)return `<section class="mp-influence mp-cross"><h3 class="h2">Join it to ${esc(cap)}'s land</h3><p class="hint">No bridge or sea tunnel of your own reaches it: every way across is longer than ${MP_TUNNEL} hexes of open water. A sea tunnel built with a neighbour as a joint venture runs under up to ${JV_RULES.tunnel}, and a shipping connection lightens the cost.</p></section>`;
+  if(!X)return `<section class="mp-influence mp-cross"><h3 class="h2">Join it to ${esc(cap)}'s land</h3><p class="hint">No bridge or sea tunnel of your own reaches it: every way across is longer than ${mpReach(S.nation,'tunnel')} hexes of open water. A sea tunnel built with a neighbour as a joint venture runs under up to ${JV_RULES.tunnel}, and a shipping connection lightens the cost.</p></section>`;
   if(X.why)return `<section class="mp-influence mp-cross"><h3 class="h2">Join it to ${esc(cap)}'s land</h3><p class="hint">${esc(X.why)}</p></section>`;
   const F=X.F||mpCrossFigures(T,hi,CS,X),A=CS.byCell.get(X.a),B=CS.byCell.get(X.b),nm=c=>{const o=CS.byCell.get(c);return o&&o.hi===hi?o.nm:mpHexName(c);};
-  const up=F.g.cities.filter(q=>F.g.bonus>q.was).map(q=>q.ct);
+  const up=F.g.cities.filter(q=>q.b>q.was);
   let ap=null;try{ap=mpApproach(T,hi,CS,X.r);}catch(e){ap=null;}
   return `<section class="mp-influence mp-cross"><h3 class="h2">Join it to ${esc(cap)}'s land</h3>`
     +`<p>Best crossing: a <b>${X.k==='tunnel'?'sea tunnel':'bridge'}</b> from ${esc(nm(X.a))} to ${esc(nm(X.b))}${X.k==='tunnel'?`, under ${X.water} ${X.water===1?'hex':'hexes'} of water`:''}. ${esc(costText(X.p.cost))} · ${fmtDur(X.p.ms)}.</p>`
-    +`<p>It would save <b>${esc(mpCutBillText(F.g.save||{}))||'nothing'}</b> a day${up.length?`, and ${esc(mpNames(up))} would gain +${mpPct(F.g.bonus)} on ${up.length===1?'its':'their'} land`:''}. At the Bureau's usual rates it ${mpDaysText(F.days)}.</p>`
+    +`<p>It would save <b>${esc(mpCutBillText(F.g.save||{}))||'nothing'}</b> a day${up.length?`, and ${esc(mpUpText(up,true,true))}`:''}. At the Bureau's usual rates it ${mpDaysText(F.days)}.</p>`
     +(!A&&!B?`<p class="hint">No city sits on either end, so no city gains the +${mpPct(F.g.bonus)}; it still joins the land.</p>`:'')
     +(ap?`<p class="hint">Its end on ${esc(mpHexName(ap.e))} is off ${esc(cap)}'s network: a road from there to ${esc((o=>o&&o.hi===hi?o.nm:'the nearest point of that network')(CS.byCell.get(ap.to)))} would link ${esc(mpNames(ap.links))} to ${esc(cap)}, and can be built with it.</p>`:'')
     +`<div class="row"><button class="btn small-btn" data-act="mp-cross" data-k="${X.k}" data-a="${X.a}" data-b="${X.b}">Plan this ${X.k==='tunnel'?'sea tunnel':'bridge'}</button></div></section>`;

@@ -894,7 +894,7 @@ function cxBuildRoad(a,b,k='road'){
   if(mpNetFull(n)){no(MP_FULL_TXT);return;}
   const st=stockNow(n,now),miss=lacking(p.cost,st);if(miss.length){no('You need '+list(miss)+' more.');return;}
   const next=clone(n);cxPay(next,st,p.cost,now);
-  next.infra=(next.infra||[]).concat({id:'net-'+now.toString(36)+'-'+(n.infra||[]).length,k,a,b,path:p.path,t:now,d:now+regMs(p.ms),reg:REG.id});
+  next.infra=(next.infra||[]).concat({id:'net-'+now.toString(36)+'-'+(n.infra||[]).length,k,a,b,path:p.path,t:now,d:now+regMs(p.ms),reg:REG.id,...mpRecX(p)});
   commit(next);saveSoon();S.cityMsg='';render();toast(`${k==='tunnel'?'Boring the sea tunnel':k==='bridge'?'Bridge building':'Road building'} has started. It will be finished in ${fmtDur(p.ms)}.`);
 }
 function cxQueueUp(cid,k){

@@ -420,7 +420,8 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.sv={SV,svCh
    - Research Credits (RC): from the inauguration, 10 + Science & Technology / 5 + the institution a day (rsRate),
      counted lazily from n.nrp.ra at every commit (rsAccrue), held by the server to its own clock (functions/
      research-rules.js, rsSettle, in the save permit). The Founding Research Grant gives 12 at the inauguration.
-   - 360 technologies, three tracks (Trade, Growth, War) of 24 tiers in six eras, five a tier, the milestone first
+   - 720 technologies, six tracks (Trade, Growth and War, and since 22 December 2026 Exploration, Culture and Statecraft) of
+     24 tiers in six eras, five a tier, the milestone first
      (RS_DATA). Tier I and II are bought at once; from tier V a study runs for hours (one per track). Every one does
      something (rsFx, wired into the economy, defence, readiness, spies, war, building, mandate, digs, space, the
      currency) within caps (RS_FX_CAP), and later tiers need cross-track progress (rsGates), buildings, cities,
@@ -429,7 +430,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.sv={SV,svCh
    The record: n.nrp in the shared half (what the server checks and every player's game reads: the technologies, the
    credits, studies, laboratory, challenges) and n.nrx in the private half (src/shim.js NX_KEYS: the scientific record,
    letters, mandate initiatives). ── */
-/* the catalogue: three tracks of 24 tiers, five technologies a tier, the tier's milestone first. Each entry is
+/* the catalogue: six tracks of 24 tiers, five technologies a tier, the tier's milestone first. Each entry is
    [id, name, icon, description, effects, extra?]. Effects (rsFx): food timber iron oil goods (output, a share), use
    (materials consumed, a share less), flow (trade flow), slots (trade deals), prosper, growth, build (construction
    time, a share less), cost (building costs), army, def (land harder to take), ready (readiness back sooner), rmax
@@ -805,6 +806,372 @@ w:[
   ['w-guardian-corps','Guardian Corps','medal','An elite corps sworn to the constitution rather than to any minister.',{ready:.01}],
   ['w-eternal-vigilance','Eternal Vigilance','eye','The watch never sleeps, and never needs to raise its voice.',{cspy:1}],
   ['w-peace-through-strength','Peace Through Strength','dove','Strong enough to be left alone, and wise enough to leave others alone.',{once:{safety:1,happy:1}}]]
+],
+x:[
+ [['x-pathfinding','Pathfinding','route','The art of getting somewhere new and, more importantly, back again.',{xt:.01,once:{sci:1}}],
+  ['x-trail-marking','Trail Marking','flag','Blazes on trees, cairns on hills, and fewer search parties.',{xt:.01}],
+  ['x-campcraft','Campcraft','tent','Dry matches, a level pitch and a kettle within reach.',{xc:.02}],
+  ['x-river-fords','River Fords','wave','Where to cross, when to cross, and when to walk round.',{co:.02}],
+  ['x-scouts','Scouts','person','Someone light and quick goes first and comes back with bad news early.',{xo:1}]],
+ [['x-land-surveying','Land Surveying','ruler','Chains, poles and patience turn a wilderness into a plan.',{xt:.01,once:{sci:1}}],
+  ['x-compass-bearings','Compass Bearings','compass','North stays where it is, which is a great help.',{xo:1}],
+  ['x-field-sketches','Field Sketches','pen','A hill drawn on the spot is worth ten remembered over dinner.',{xt:.01}],
+  ['x-place-names','Place Names','map','Every hill is asked what it is called before it is given another name.',{once:{culture:1}}],
+  ['x-boundary-stones','Boundary Stones','cube','Where the land ends, in a form that is hard to misread.',{co:.02}]],
+ [['x-expedition-supply','Expedition Supply','crates','Enough food for the journey out, and somebody remembered the journey back.',{xc:.02,lc:.02},{q:{b:['outfit']}}],
+  ['x-pack-animals','Pack Animals','truck','Mules carry the tents, the instruments and a grudge.',{xc:.02}],
+  ['x-dried-provisions','Dried Provisions','food','Biscuit, beans and dried fish: nobody’s favourite, everybody’s supper.',{lu:.02}],
+  ['x-travelling-doctors','Travelling Doctors','cross','Blisters, fevers and bravado, treated in that order.',{xd:1}],
+  ['x-guides-and-interpreters','Guides and Interpreters','people','People who live there know the way, and are now asked.',{xr:1}]],
+ [['x-natural-history','Natural History','leaf','Every beetle deserves a name, a drawing and a drawer.',{xt:.01,once:{env:1}}],
+  ['x-specimen-collecting','Specimen Collecting','flask','Pressed, pinned, bottled and labelled before the light goes.',{once:{sci:1}}],
+  ['x-botanical-gardens','Botanical Gardens','tree','The far side of the world, growing under glass in the capital.',{once:{tour:1}}],
+  ['x-field-notebooks','Field Notebooks','book','Waterproof covers, blunt pencils and no crossing out.',{xt:.01}],
+  ['x-scientific-illustration','Scientific Illustration','pen','A drawing so exact that the bird would recognise itself.',{once:{culture:1}}]],
+ [['x-ocean-navigation','Ocean Navigation','compass','Out of sight of land, and still sure of where it is.',{lv:.015,ds:.01},{x:['t-overseas-trade']}],
+  ['x-star-charts','Star Charts','star','The oldest signposts in the world, now printed and indexed.',{lv:.015}],
+  ['x-tide-tables','Tide Tables','wave','The sea keeps a timetable, and someone finally wrote it down.',{lv:.015}],
+  ['x-ships-chronometer','Ship’s Chronometer','clock','A clock that keeps its temper in a storm.',{dr:1}],
+  ['x-harbour-pilots','Harbour Pilots','ship','A local at the wheel for the last and most expensive mile.',{lv:.015}]],
+ [['x-mountaineering','Mountaineering','flag','Because it is there, and because the view settles the map.',{xt:.01,once:{tour:1}}],
+  ['x-rope-teams','Rope Teams','network','Nobody falls alone, so nobody falls far.',{xd:1}],
+  ['x-high-camps','High Camps','tent','Climb high, sleep low, complain quietly.',{xc:.02}],
+  ['x-snow-goggles','Snow Goggles','eye','Darkened glass, so that tomorrow can also be seen.',{xd:1}],
+  ['x-rescue-huts','Rescue Huts','house','Four walls, a stove and a logbook full of thanks.',{xd:1}]],
+ [['x-desert-crossing','Desert Crossing','sun','The distance is not the difficulty; the water is.',{xt:.01,co:.02}],
+  ['x-water-caches','Water Caches','drop','Buried barrels, exact bearings and a promise to refill them.',{co:.02}],
+  ['x-caravan-routes','Caravan Routes','route','The straight line is never the short one here.',{co:.02}],
+  ['x-sand-tyres','Sand Tyres','gear','Wide, soft and seldom stuck.',{xt:.01}],
+  ['x-night-marches','Night Marches','star','Walk by the stars, sleep through the noon.',{xt:.01}]],
+ [['x-overseas-settlement','Overseas Settlement','anchor','A flag is easy; a bakery that opens every morning is a settlement.',{lc:.02,lu:.02}],
+  ['x-landing-sites','Landing Sites','anchor','Shelter, fresh water and a beach that does not move.',{lc:.02}],
+  ['x-prefabricated-homes','Prefabricated Homes','house','Numbered planks, one spanner and a roof by nightfall.',{lc:.02}],
+  ['x-settler-training','Settler Training','school','Ploughing, plumbing and getting on with the neighbours.',{lu:.02}],
+  ['x-first-harvests','First Harvests','wheat','The season in which a colony stops living out of crates.',{lu:.02}]],
+ [['x-archaeology','Archaeology','shovel','The past, removed one teaspoon at a time.',{dig:1,once:{culture:1}},{q:{b:['maproom']}}],
+  ['x-trial-trenches','Trial Trenches','grid','A narrow look before a wide hole.',{xt:.01}],
+  ['x-reading-the-layers','Reading the Layers','graph','The deeper it lies the older it is, unless a rabbit was here.',{once:{sci:1}}],
+  ['x-finds-catalogues','Finds Catalogues','doc','If it is not written down, it was only a pot.',{xt:.01}],
+  ['x-site-conservation','Site Conservation','shield','Some things are best put back in the ground.',{once:{env:1}}]],
+ [['x-polar-exploration','Polar Exploration','snow','Six months of night, and a great deal of tinned soup.',{xr:1,u:{b:'polarst'}}],
+  ['x-dog-sledges','Dog Sledges','route','Forty paws and no opinions about the budget.',{xt:.01}],
+  ['x-ice-ships','Ice Ships','ship','Hulls that are squeezed upwards instead of flat.',{lv:.015}],
+  ['x-winter-quarters','Winter Quarters','house','A hut, a library and a strict rota for the gramophone.',{co:.02}],
+  ['x-cold-weather-clothing','Cold-Weather Clothing','person','Many layers, tested by people who came back.',{xc:.02}]],
+ [['x-aerial-survey','Aerial Survey','plane','A month’s walk, photographed before lunch.',{xt:.02},{x:['t-industrial-chemistry']}],
+  ['x-seaplanes','Seaplanes','plane','Any lagoon is an airport to somebody brave enough.',{lv:.015}],
+  ['x-aerial-photography','Aerial Photography','scan','Old walls show in the barley when the sun is low.',{xo:1}],
+  ['x-airdropped-supplies','Airdropped Supplies','crates','Tea, batteries and post, by parachute.',{lu:.02}],
+  ['x-weather-balloons','Weather Balloons','cloud','They go up with questions and come down with warnings.',{lv:.015}]],
+ [['x-oceanography','Oceanography','wave','Most of the world is under water, and hardly anyone had asked it anything.',{ds:.01,dr:1}],
+  ['x-depth-sounding','Depth Sounding','gauge','A pulse goes down, an echo comes up, a mountain range appears.',{ds:.01}],
+  ['x-current-charts','Current Charts','route','Rivers in the sea, with their own opinions on direction.',{lv:.015}],
+  ['x-research-vessels','Research Vessels','ship','A laboratory that rolls, with a cook who does not mind.',{ds:.01}],
+  ['x-marine-stations','Marine Stations','building','Tanks, tide pools and students in rubber boots.',{ds:.01}]],
+ [['x-deep-sea-exploration','Deep-Sea Exploration','fish','Down where the sun has never been and the fish bring their own light.',{ds:.01,dr:1},{x:['g-advanced-astronomy']}],
+  ['x-diving-suits','Diving Suits','person','Brass, rubber and a steady hand on the air hose.',{ds:.01}],
+  ['x-submersibles','Submersibles','bolt','A very small room in a very large sea.',{dr:1}],
+  ['x-underwater-cameras','Underwater Cameras','screen','Proof, at last, that the diver was not exaggerating.',{ds:.01}],
+  ['x-wreck-salvage','Wreck Salvage','vault','What the sea took, listed, lifted and dried.',{ds:.01}]],
+ [['x-island-building','Island Building','shovel','More country, made out of sand, stone and stubbornness.',{co:.02,lc:.02}],
+  ['x-breakwaters','Breakwaters','wall','An argument with the sea, conducted in concrete.',{co:.02}],
+  ['x-land-reclamation','Land Reclamation','grid','Yesterday’s shallows, today’s tram stop.',{co:.02}],
+  ['x-island-harbours','Island Harbours','anchor','Two piers, a crane and a café that never closes.',{dr:1}],
+  ['x-fresh-water-from-the-sea','Fresh Water from the Sea','drop','Salt goes one way, tea goes the other.',{lu:.02}]],
+ [['x-remote-sensing','Remote Sensing','satellite','Looking for something without going there first.',{xt:.01,xr:1},{x:['w-satellite-surveillance']}],
+  ['x-satellite-mapping','Satellite Mapping','satellite','The whole coastline, every morning, cloud permitting.',{xo:1}],
+  ['x-ground-penetrating-radar','Ground-Penetrating Radar','radar','A wall found without lifting a shovel.',{xt:.01}],
+  ['x-elevation-models','Elevation Models','graph','Every slope on file, so the mules can be told in advance.',{xt:.01}],
+  ['x-drone-surveys','Drone Surveys','drone','It goes over the cliff so that the surveyor does not.',{xt:.01}]],
+ [['x-overseas-administration','Overseas Administration','building','The same forms, the same stamps, eleven time zones away.',{lu:.04}],
+  ['x-settlement-charters','Settlement Charters','scroll','What the settlers may decide for themselves, in writing.',{lu:.02}],
+  ['x-supply-convoys','Supply Convoys','ship','Flour, spare parts and three weeks of newspapers.',{lu:.02}],
+  ['x-resident-commissioners','Resident Commissioners','person','One desk, one flag and every complaint on the island.',{co:.02}],
+  ['x-island-radio','Island Radio','radio','News at six, weather at seven, birthdays all day.',{lu:.02}]],
+ [['x-extreme-environments','Extreme Environments','flame','Too hot, too cold, too deep: now with a risk assessment.',{xt:.01,ds:.01},{q:{b:['xclub']}}],
+  ['x-cave-exploration','Cave Exploration','lamp','Three lamps each, and somebody knows when you should be back.',{xd:1}],
+  ['x-volcano-science','Volcano Science','flame','Measured from as near as is sensible, by people who are not.',{once:{sci:1}}],
+  ['x-canopy-research','Canopy Research','tree','A walkway in the treetops, where half the forest lives.',{once:{env:1}}],
+  ['x-pressure-habitats','Pressure Habitats','bunker','A week on the seabed, with bunk beds.',{ds:.01}]],
+ [['x-overseas-dominions','Overseas Dominions','crown','A colony that has grown up and would like its own letterhead.',{ld:6,ch:1}],
+  ['x-dominion-charters','Dominion Charters','scroll','Its own parliament, its own bins, and the same anthem.',{ld:6}],
+  ['x-home-rule','Home Rule','landmark','Decisions made where the consequences are.',{lu:.02}],
+  ['x-homeland-links','Homeland Links','bridge','A ferry, a cable and a cousin on the other side.',{ld:6}],
+  ['x-shared-postage','Shared Postage','mail','One stamp, however wide the ocean.',{lu:.02}]],
+ [['x-global-expeditions','Global Expeditions','globe','Six flags on the sledge and one argument about the menu.',{xt:.01,lv:.015}],
+  ['x-expedition-fleets','Expedition Fleets','ship','Four ships, so that one of them is always the rescue.',{lv:.015}],
+  ['x-permanent-base-camps','Permanent Base Camps','tent','The kettle has not gone cold in nine years.',{xc:.02}],
+  ['x-international-crews','International Crews','people','Everyone brings a skill, a song and a different plug.',{ds:.01}],
+  ['x-search-and-rescue','Search and Rescue','alert','The best expedition is the one that fetches the other one.',{dr:1}]],
+ [['x-great-voyages','The Great Voyages','ship','Longer than a harvest, further than a letter, and home by spring.',{lv:.015,ds:.01}],
+  ['x-voyage-planning','Voyage Planning','map','Every harbour, every storm season, every spare sail.',{lc:.02}],
+  ['x-ocean-relay-stations','Ocean Relay Stations','antenna','A lonely rock with excellent reception.',{dr:1}],
+  ['x-self-sufficient-ships','Self-Sufficient Ships','recycle','It grows its own salad and drinks its own rain.',{ds:.01}],
+  ['x-crew-welfare','Crew Welfare','heart','Fresh bread, fair watches and letters from home.',{lv:.015}]],
+ [['x-abyssal-science','Abyssal Science','wave','Eleven kilometres down, with the lights on.',{ds:.02},{x:['t-advanced-manufacturing']}],
+  ['x-trench-landers','Trench Landers','bolt','Dropped with an instrument, a camera and good wishes.',{ds:.01}],
+  ['x-seabed-observatories','Seabed Observatories','telescope','They listen to the whales and the continents.',{dr:1}],
+  ['x-hydrothermal-vents','Hydrothermal Vents','flame','A garden that has never needed the sun.',{ds:.01}],
+  ['x-pressure-engineering','Pressure Engineering','gear','Built for a place where a submarine is a tin can.',{dr:1}]],
+ [['x-global-discovery','Global Discovery','globe','Found by one nation, known by all of them.',{xt:.01,ds:.01},{q:{c:'circum'}}],
+  ['x-open-expedition-archives','Open Expedition Archives','server','Every diary, every map, every wrong turn.',{xo:1}],
+  ['x-citizen-explorers','Citizen Explorers','people','A million pairs of boots, reporting on Sundays.',{ds:.01}],
+  ['x-landmark-surveys','Landmark Surveys','landmark','Everything worth seeing, measured before it changes.',{once:{tour:1}}],
+  ['x-living-maps','Living Maps','map','A map that corrects itself while you fold it.',{lv:.015}]],
+ [['x-distant-stewardship','Distant Stewardship','leaf','Looking after a place is harder than finding it.',{lu:.02,once:{env:1}}],
+  ['x-island-conservation','Island Conservation','tree','The birds were here first, and are now consulted.',{once:{env:1}}],
+  ['x-settlers-councils','Settlers’ Councils','gavel','The meeting is long, the pier is excellent.',{lc:.02}],
+  ['x-shared-harbours','Shared Harbours','anchor','Two flags, one crane, no arguments about the crane.',{lc:.02}],
+  ['x-leave-no-trace','Leave No Trace','recycle','The only thing left behind is the visitors’ book.',{co:.02}]],
+ [['x-whole-map','The Whole Map','map','Nothing on it says “here be dragons” any more, which some people miss.',{ld:6,ch:1,once:{culture:1}}],
+  ['x-no-blank-spaces','No Blank Spaces','grid','The last white patch turned out to be a rather nice valley.',{xo:1}],
+  ['x-explorers-oath','The Explorer’s Oath','medal','To go carefully, to write it down and to come home.',{lc:.02}],
+  ['x-hall-of-maps','The Hall of Maps','columns','Every map the nation ever drew, including the wrong ones.',{once:{tour:1}}],
+  ['x-horizon-fund','The Horizon Fund','coins','There is always one more, and now it is paid for.',{lc:.02}]]
+],
+c:[
+ [['c-storytelling','Storytelling','book','Before there were archives there was a grandmother by the fire.',{mv:.01,once:{culture:1}}],
+  ['c-folk-songs','Folk Songs','wave','Nobody wrote them, everybody knows the second verse.',{once:{culture:1}}],
+  ['c-village-dances','Village Dances','people','The fiddler sets the pace, the floor sets the limit.',{cm:.5}],
+  ['c-seasonal-feasts','Seasonal Feasts','food','Something is always being harvested somewhere.',{pd:.02}],
+  ['c-puppet-shows','Puppet Shows','person','The only politicians whose strings are visible.',{cm:.5}]],
+ [['c-decorative-crafts','Decorative Crafts','gem','Useful things, made as if somebody would look at them.',{mv:.01,tk:.02}],
+  ['c-weaving-patterns','Weaving Patterns','grid','Every valley has its own stripe and will tell you so.',{mv:.01}],
+  ['c-glazed-pottery','Glazed Pottery','flask','A jug that will outlast the dynasty.',{mr:.025}],
+  ['c-wood-carving','Wood Carving','tree','The door is a door; the hinges are a legend.',{mr:.025}],
+  ['c-illuminated-letters','Illuminated Letters','pen','The first letter took a month and is worth the wait.',{once:{culture:1}}]],
+ [['c-monumental-architecture','Monumental Architecture','columns','Buildings that make people lower their voices.',{mf:.02,once:{tour:1}}],
+  ['c-proportion-and-order','Proportion and Order','ruler','Beauty, it turns out, can be measured.',{mf:.02}],
+  ['c-triumphal-arches','Triumphal Arches','landmark','A gate to nowhere, through which everybody wants to walk.',{pd:.02}],
+  ['c-mosaics','Mosaics','grid','Ten thousand small stones with one good idea.',{mv:.01}],
+  ['c-public-fountains','Public Fountains','drop','Water for the thirsty, a meeting place for everyone else.',{cm:.5}]],
+ [['c-stage','The Stage','star','Two boards, a curtain and somebody pretending to be a king.',{mv:.01,once:{happy:1}},{q:{b:['theatre']}}],
+  ['c-travelling-players','Travelling Players','route','Tonight only, and again on Thursday in the next town.',{mv:.01}],
+  ['c-stage-machinery','Stage Machinery','gear','The god comes down on time, most evenings.',{mf:.02}],
+  ['c-masks-and-costumes','Masks and Costumes','person','The audience at the back can now see who is sad.',{mr:.025}],
+  ['c-drama-festivals','Drama Festivals','medal','Three days, nine tragedies and a prize goat.',{tg:.02}]],
+ [['c-printing','Printing','book','One page set, a thousand people arguing about it by evening.',{mv:.01,once:{edu:1}}],
+  ['c-movable-type','Movable Type','grid','Twenty-six small pieces of lead that will not be put back in the box.',{mv:.01}],
+  ['c-woodcuts','Woodcuts','pen','For readers who prefer the pictures, which is most of them.',{tk:.02}],
+  ['c-cheap-editions','Cheap Editions','coins','The classics, for the price of a bun.',{once:{edu:1}}],
+  ['c-lending-shelves','Lending Shelves','book','Borrowed, read aloud and returned with jam on page nine.',{once:{edu:1}}]],
+ [['c-fine-arts','Fine Arts','pen','Paint, marble and patrons who pay eventually.',{mv:.01,once:{culture:1}}],
+  ['c-oil-painting','Oil Painting','drop','It dries slowly, which suits the painter.',{mr:.025}],
+  ['c-life-drawing','Life Drawing','person','Everyone looks at the elbow; the elbow is the hard part.',{mv:.01}],
+  ['c-public-statues','Public Statues','landmark','The pigeons have been consulted and approve.',{tg:.02}],
+  ['c-academies-of-art','Academies of Art','school','Six years of rules, so that they can be broken properly.',{once:{culture:1}}]],
+ [['c-classical-music','Classical Music','wave','Eighty people in black, counting very carefully.',{cm:.5,once:{culture:1}}],
+  ['c-orchestras','Orchestras','people','Every instrument has a part, even the triangle.',{tk:.02}],
+  ['c-grand-opera','Grand Opera','crown','It is not over until everyone on stage has died beautifully.',{tg:.02}],
+  ['c-musical-notation','Musical Notation','doc','A tune that can be posted.',{mr:.025}],
+  ['c-town-bands','Town Bands','flag','Brass, buttons and a bandstand in every park.',{pd:.02}]],
+ [['c-organised-sport','Organised Sport','medal','War by other means, with oranges at half-time.',{cm:.5,once:{happy:1}}],
+  ['c-rule-books','Rule Books','book','At last, everyone is playing the same game.',{once:{happy:1}}],
+  ['c-football-leagues','Football Leagues','globe','Saturday afternoon now has a purpose.',{cm:.5}],
+  ['c-athletics-meetings','Athletics Meetings','target','Faster, higher, and home in time for supper.',{tg:.02}],
+  ['c-sports-grounds','Sports Grounds','grid','Good drainage, honest goalposts and a tea stand.',{ap:.5}]],
+ [['c-photography','Photography','scan','The world, holding still for eight seconds.',{mv:.02}],
+  ['c-darkrooms','Darkrooms','lamp','A red light, a sharp smell and a small miracle in a tray.',{mr:.025}],
+  ['c-photojournalism','Photojournalism','doc','The picture that made the minister cancel lunch.',{once:{civil:1}}],
+  ['c-postcards','Postcards','card','The weather is lovely, the view is on the other side.',{tg:.02}],
+  ['c-portrait-studios','Portrait Studios','person','Chin up, shoulders back, no smiling before 1920.',{tk:.02}]],
+ [['c-cinema','Cinema','screen','A dark room full of strangers, laughing at the same second.',{tg:.02,u:{b:'filmst'}},{x:['t-mass-production']}],
+  ['c-film-cameras','Film Cameras','scan','Twenty-four lies a second, and all of them lovely.',{tg:.02}],
+  ['c-sound-stages','Sound Stages','building','It is always summer in Studio Four.',{tk:.02}],
+  ['c-newsreels','Newsreels','radio','The nation, in ten minutes, before the main feature.',{tk:.02}],
+  ['c-picture-palaces','Picture Palaces','crown','Gold plaster, red velvet and an organ that rises from the floor.',{cm:.5}]],
+ [['c-radio-and-television','Radio and Television','antenna','The hearth moved into the corner and began to talk.',{cm:.5,mv:.01}],
+  ['c-radio-drama','Radio Drama','radio','Coconuts for the horses, imagination for the rest.',{cm:.5}],
+  ['c-outside-broadcasts','Outside Broadcasts','antenna','Live from the field, the flood and the fête.',{pd:.02}],
+  ['c-childrens-programmes','Children’s Programmes','star','Twenty minutes in which every parent can cook.',{once:{happy:1}}],
+  ['c-subtitles','Subtitles','doc','Everyone may now follow the joke.',{once:{equal:1}}]],
+ [['c-popular-music','Popular Music','wave','Three chords and the entire country humming.',{ap:.5,tk:.02}],
+  ['c-recording-studios','Recording Studios','building','Take forty-one was the one.',{tk:.02}],
+  ['c-record-shops','Record Shops','shop','Listening booths, strong opinions and a cat.',{tk:.02}],
+  ['c-concert-tours','Concert Tours','truck','Four lorries of lights and one of guitars.',{tg:.02}],
+  ['c-music-charts','Music Charts','chart','Democracy, by jukebox.',{ap:.5}]],
+ [['c-national-museums','National Museums','landmark','The nation’s attic, tidied, labelled and lit.',{mv:.01,mf:.02},{q:{col:15}}],
+  ['c-climate-controlled-cases','Climate-Controlled Cases','gauge','The mummy has better air than the ministry.',{mr:.025}],
+  ['c-curators-training','Curators’ Training','school','How to carry a vase, and how to say no to a duke.',{mv:.01}],
+  ['c-travelling-exhibitions','Travelling Exhibitions','truck','The treasures visit the people who cannot visit them.',{mv:.01}],
+  ['c-evening-openings','Evening Openings','clock','Dinosaurs are better after dark.',{tk:.02}]],
+ [['c-conservation-science','Conservation Science','flask','Saving a painting with a swab, a microscope and no sudden movements.',{mr:.025,mf:.02},{x:['g-biotechnology']}],
+  ['c-pigment-analysis','Pigment Analysis','scan','That blue cost more than the frame, the wall and the house.',{mr:.025}],
+  ['c-paper-restoration','Paper Restoration','doc','Four hundred years of damp, undone in a fortnight.',{mf:.02}],
+  ['c-stone-cleaning','Stone Cleaning','drop','The cathedral was never black.',{once:{tour:1}}],
+  ['c-x-ray-examination','X-Ray Examination','scan','There is another portrait underneath, and it is ruder.',{mv:.01}]],
+ [['c-modern-tourism','Modern Tourism','compass','They come for the view and leave with a tea towel.',{tg:.02,once:{tour:1}}],
+  ['c-travel-guides','Travel Guides','book','Three stars means worth the journey, two means worth the stairs.',{tg:.02}],
+  ['c-grand-hotels','Grand Hotels','building','A lobby in which something is always about to happen.',{tg:.02}],
+  ['c-heritage-railways','Heritage Railways','rail','Slower than the bus, and three times the price, and full.',{once:{tour:1}}],
+  ['c-tourist-offices','Tourist Offices','map','A free map, a biro and directions to the same bridge.',{ap:.5}]],
+ [['c-festivals-and-parades','Festivals and Parades','flag','The nation in step, more or less.',{pd:.02,pm:1}],
+  ['c-carnival-floats','Carnival Floats','truck','Papier mâché, satire and a tractor underneath.',{pd:.02}],
+  ['c-marching-bands','Marching Bands','wave','Sixty people playing and turning left at the same time.',{pd:.02}],
+  ['c-fireworks-displays','Fireworks Displays','flame','A great deal of money, burnt to general applause.',{pm:1}],
+  ['c-street-theatre','Street Theatre','people','The audience is on the way to work and late.',{cm:.5}]],
+ [['c-digital-culture','Digital Culture','screen','The museum that fits in a pocket.',{mv:.02},{x:['t-digital-economy']}],
+  ['c-digitised-collections','Digitised Collections','server','Every coin, both sides, enlarged.',{mv:.01}],
+  ['c-video-games','Video Games','chip','An art form that asks the audience to do some of the work.',{tk:.02}],
+  ['c-streaming-services','Streaming Services','network','Everything ever filmed, and nothing to watch.',{ap:.5}],
+  ['c-online-exhibitions','Online Exhibitions','globe','No queue, no closing time, no gift shop, alas.',{tk:.02}]],
+ [['c-world-heritage','World Heritage','globe','Some things belong to whoever is born next.',{tg:.02,mv:.01},{q:{b:['digs']}}],
+  ['c-heritage-listings','Heritage Listings','doc','It may not be moved, painted or improved.',{mf:.02}],
+  ['c-historic-districts','Historic Districts','city','Crooked streets, kept crooked on purpose.',{tg:.02}],
+  ['c-restoration-trades','Restoration Trades','wrench','There are four people who can do this ceiling, and now there are forty.',{mf:.02}],
+  ['c-endangered-languages','Endangered Languages','book','Nine speakers, one dictionary and a class on Tuesdays.',{once:{culture:1}}]],
+ [['c-cultural-exchange','Cultural Exchange','handshake','We send a ballet, they send a football team, everyone is moved.',{ap:1}],
+  ['c-touring-companies','Touring Companies','route','Forty dancers, one customs form.',{mv:.01}],
+  ['c-sister-cities','Sister Cities','city','Two mayors, two signs and a very long friendship.',{ap:.5}],
+  ['c-translation-prizes','Translation Prizes','book','For the person whose name is on page four in small print.',{once:{culture:1}}],
+  ['c-artist-residencies','Artist Residencies','house','A quiet studio, a view and no questions until spring.',{mv:.01}]],
+ [['c-international-events','International Events','medal','The world is coming, and the paint is still wet.',{tg:.02,pd:.02}],
+  ['c-host-city-bids','Host City Bids','chart','A film, a choir and a promise about the metro.',{mf:.02}],
+  ['c-athletes-village','Athletes’ Village','house','Ten thousand beds and one very busy canteen.',{mf:.02}],
+  ['c-grand-pavilions','Grand Pavilions','tent','Built for a summer, missed for a century.',{mf:.02}],
+  ['c-volunteer-stewards','Volunteer Stewards','people','Yellow jackets, endless patience and always the same question.',{pd:.02}]],
+ [['c-creative-nation','A Creative Nation','bulb','Where the plumber paints and the mayor plays the cello, badly.',{mv:.01,cm:.5}],
+  ['c-arts-in-every-school','Arts in Every School','school','Glue, glitter and the start of everything.',{once:{edu:1}}],
+  ['c-design-councils','Design Councils','ruler','Even the manhole covers are now quite good.',{mf:.02}],
+  ['c-writers-grants','Writers’ Grants','coins','A year’s rent, in exchange for a chapter.',{mr:.025}],
+  ['c-open-studios','Open Studios','key','Come in, look round, mind the clay.',{mv:.01}]],
+ [['c-global-audience','A Global Audience','globe','The nation’s jokes now work in forty languages.',{mv:.01,tg:.02},{q:{c:'expo'}}],
+  ['c-world-premieres','World Premieres','star','First night here, second night everywhere.',{tk:.02}],
+  ['c-institutes-abroad','Institutes Abroad','building','Language classes, a library and the good biscuits.',{mv:.01}],
+  ['c-international-festivals','International Festivals','flag','A fortnight in which every hotel is full.',{pd:.02}],
+  ['c-recognisable-style','A Recognisable Style','gem','People can tell where it is from without turning it over.',{tk:.02}]],
+ [['c-living-traditions','Living Traditions','leaf','Old ways, with new hands on them.',{mf:.02,once:{culture:1}}],
+  ['c-master-apprentices','Master Apprentices','wrench','Ten years beside someone who does not explain much.',{mr:.025}],
+  ['c-oral-archives','Oral Archives','radio','The last ferryman, on tape, telling it properly.',{mv:.01}],
+  ['c-traditional-games','Traditional Games','target','The rules are obscure and the injuries minor.',{once:{happy:1}}],
+  ['c-forgotten-recipes','Forgotten Recipes','food','It needs three days, a pig and an aunt.',{once:{tour:1}}]],
+ [['c-golden-age-of-arts','A Golden Age of Arts','crown','Later centuries will say they wish they had been here.',{mv:.01,pm:1,once:{culture:1}}],
+  ['c-patron-state','A Patron State','bank','It pays, it applauds and it does not ask for changes.',{mf:.02}],
+  ['c-museums-free-to-all','Museums Free to All','key','The door is open, and so is the cloakroom.',{once:{equal:1}}],
+  ['c-national-masterpiece','The National Masterpiece','gem','Everyone has an opinion and a postcard of it.',{mv:.01}],
+  ['c-song-everyone-knows','A Song Everyone Knows','wave','Sung at weddings, at football and once, by accident, in the Assembly.',{cm:.5}]]
+],
+s:[
+ [['s-written-law','Written Law','scroll','The rules, where everyone can see them, including the ruler.',{mdt:.01,once:{crime:-1}}],
+  ['s-public-proclamations','Public Proclamations','flag','Read aloud in the square, twice, for those at the back.',{mdt:.01}],
+  ['s-oaths-of-office','Oaths of Office','book','A hand on something solemn and a promise in front of witnesses.',{once:{corrupt:-1}}],
+  ['s-village-elders','Village Elders','people','They remember how it was settled last time.',{gl:1}],
+  ['s-rules-of-evidence','Rules of Evidence','search','“Everybody knows” is no longer enough.',{once:{crime:-1}}]],
+ [['s-record-keeping','Record Keeping','doc','A state is a memory with a filing system.',{pc:.02,once:{corrupt:-1}}],
+  ['s-land-registers','Land Registers','map','Whose field it is, and since when.',{gl:1}],
+  ['s-census-rolls','Census Rolls','people','Everyone counted once, except the twins.',{pc:.02}],
+  ['s-court-archives','Court Archives','vault','Every quarrel since the flood, in order.',{ec:.02}],
+  ['s-official-seals','Official Seals','seal','A blob of wax that ends the discussion.',{ec:.02}]],
+ [['s-courts-of-justice','Courts of Justice','gavel','Both sides are heard, and then somebody decides.',{once:{crime:-1,civil:1}},{q:{b:['court']}}],
+  ['s-travelling-judges','Travelling Judges','route','Justice arrives on Tuesday, weather permitting.',{gl:1}],
+  ['s-trial-by-jury','Trial by Jury','people','Twelve people who would rather be at home.',{once:{civil:1}}],
+  ['s-defence-counsel','Defence Counsel','person','Somebody must say the other thing, and say it well.',{once:{civil:1}}],
+  ['s-written-verdicts','Written Verdicts','pen','The reasons, so that the next judge need not guess.',{once:{crime:-1}}]],
+ [['s-envoys-and-heralds','Envoys and Heralds','mail','The first rule of diplomacy: do not shoot the messenger.',{eh:.02,gw:1}],
+  ['s-safe-conduct','Safe Conduct','shield','A letter that is stronger than an escort.',{eh:.02}],
+  ['s-diplomatic-gifts','Diplomatic Gifts','gem','A clock for the king, a horse for the queen, nothing for the dog.',{ec:.02}],
+  ['s-letters-of-credence','Letters of Credence','scroll','Proof that the man in the hat is who he says.',{eh:.02}],
+  ['s-court-protocol','Court Protocol','crown','Who bows, how low, and who walks out first.',{eh:.02}]],
+ [['s-civil-service','Civil Service','building','Ministers come and go; the person with the keys remains.',{mdt:.01,u:{b:'natarch'}}],
+  ['s-entrance-examinations','Entrance Examinations','school','The post goes to whoever knows the answer, not the uncle.',{once:{corrupt:-1}}],
+  ['s-ministries','Ministries','landmark','One building for each kind of problem.',{pc:.02}],
+  ['s-official-gazette','The Official Gazette','doc','It is not law until it is printed, and it is not read even then.',{mdt:.01}],
+  ['s-salaried-officials','Salaried Officials','coins','Paid by the state, and therefore not by you.',{once:{corrupt:-1}}]],
+ [['s-local-government','Local Government','city','The government that knows which lamp post you mean.',{gl:1,pc:.02},{q:{ct:3}}],
+  ['s-town-councils','Town Councils','people','Nine members, one agenda item, four hours.',{pc:.02}],
+  ['s-local-rates','Local Rates','coins','A small tax for a visible drain.',{pc:.02}],
+  ['s-provincial-governors','Provincial Governors','crown','The capital’s voice in the province, and the reverse.',{gl:1}],
+  ['s-mayors-courts','Mayors’ Courts','gavel','Noise, fences and geese, settled before noon.',{once:{crime:-1}}]],
+ [['s-policing','Policing','shield','The public are the police, the police are the public, and one has a whistle.',{once:{crime:-1,safety:1}}],
+  ['s-beat-constables','Beat Constables','person','He knows every door, and which one is usually open.',{once:{safety:1}}],
+  ['s-detective-bureaux','Detective Bureaux','search','Someone noticed the mud on the left boot.',{once:{crime:-1}}],
+  ['s-fingerprint-records','Fingerprint Records','scan','Everyone signs their work eventually.',{once:{crime:-1}}],
+  ['s-police-oversight','Police Oversight','eye','Somebody watches the watchmen, in office hours.',{once:{civil:1}}]],
+ [['s-professional-diplomacy','Professional Diplomacy','handshake','Saying “certainly not” so that they thank you for it.',{eh:.02,ec:.02}],
+  ['s-resident-ambassadors','Resident Ambassadors','house','Close enough to hear the gossip, important enough to be told it.',{eh:.02}],
+  ['s-diplomatic-pouch','The Diplomatic Pouch','mail','A bag nobody may open, containing mostly marmalade.',{ec:.02}],
+  ['s-treaty-archives','Treaty Archives','vault','What was promised, to whom, and in which language it counts.',{ec:.02}],
+  ['s-language-schools','Language Schools','school','Jokes do not translate; insults do.',{eh:.02}]],
+ [['s-constitutional-law','Constitutional Law','columns','The law that the lawmakers have to obey.',{mc:1,once:{pol:1}}],
+  ['s-separation-of-powers','Separation of Powers','branches','Three offices, each quite sure the other two need watching.',{once:{corrupt:-1}}],
+  ['s-supreme-court','A Supreme Court','gavel','The last word, in eleven volumes.',{mdt:.01}],
+  ['s-bill-of-rights','A Bill of Rights','scroll','A short list of things the state may not do, however tempting.',{once:{civil:1}}],
+  ['s-amendment-procedures','Amendment Procedures','pen','Hard to change, but not impossible, and never by accident.',{mdt:.01}]],
+ [['s-electoral-systems','Electoral Systems','check','Counting heads instead of breaking them.',{ro:1,once:{pol:1}}],
+  ['s-secret-ballot','The Secret Ballot','lock','Between the voter, the pencil and the box.',{once:{pol:1}}],
+  ['s-voter-registers','Voter Registers','doc','Everyone alive, and nobody else.',{ro:1}],
+  ['s-independent-count','The Independent Count','graph','Counted twice by people who disagree.',{ro:1}],
+  ['s-campaign-rules','Campaign Rules','book','Posters down by Sunday, promises by the end of the year.',{once:{corrupt:-1}}]],
+ [['s-anti-corruption','Anti-Corruption','eye','The envelope is returned, with a form.',{once:{corrupt:-2}},{x:['g-public-education']}],
+  ['s-asset-declarations','Asset Declarations','doc','The minister explains the yacht.',{once:{corrupt:-1}}],
+  ['s-public-tenders','Public Tenders','chart','The cheapest honest offer, opened in front of everybody.',{ec:.02}],
+  ['s-whistleblower-protection','Whistleblower Protection','shield','The person who said something still has a desk.',{once:{corrupt:-1}}],
+  ['s-travelling-auditors','Travelling Auditors','search','They arrive on no particular day, which is the point.',{pc:.02}]],
+ [['s-mediation','Mediation','dove','Both sides leave slightly unhappy, which is how you know it worked.',{ew:1,sl:.02}],
+  ['s-good-offices','Good Offices','building','A quiet room, a neutral carpet and separate entrances.',{eh:.02}],
+  ['s-cooling-off-periods','Cooling-Off Periods','clock','Nothing said tonight will be quoted before Thursday.',{ew:1}],
+  ['s-neutral-venues','Neutral Venues','landmark','A lakeside town where nobody has ever won anything.',{ec:.02}],
+  ['s-peace-conferences','Peace Conferences','globe','Round table, square arguments, excellent pastries.',{ew:1}]],
+ [['s-open-government','Open Government','key','The blinds are up and the minutes are out.',{mdt:.01,once:{corrupt:-1}},{x:['t-digital-economy']}],
+  ['s-freedom-of-information','Freedom of Information','doc','You may ask, and they must look.',{once:{civil:1}}],
+  ['s-public-consultations','Public Consultations','people','Four hundred letters, all from Mr Penhallow.',{mdt:.01}],
+  ['s-plain-language-laws','Plain-Language Laws','book','“Do not park here”, formerly two pages.',{pc:.02}],
+  ['s-citizens-assemblies','Citizens’ Assemblies','gavel','A hundred names from a hat, and surprisingly good sense.',{once:{pol:1}}]],
+ [['s-devolution','Devolution','branches','Handing the keys to whoever lives there.',{gl:2},{q:{ct:5}}],
+  ['s-regional-parliaments','Regional Parliaments','landmark','A chamber, a mace and an old grievance at last on the agenda.',{gl:1}],
+  ['s-shared-revenues','Shared Revenues','coins','The formula is understood by three people, two of them retired.',{pc:.02}],
+  ['s-governors-conferences','Governors’ Conferences','people','Every province, one hotel, no agreement on the soup.',{gl:1}],
+  ['s-local-referendums','Local Referendums','check','Yes or no to the bypass.',{ro:1}]],
+ [['s-justice-reform','Justice Reform','scales','Fewer slammed doors, more open ones.',{once:{crime:-1,civil:1}}],
+  ['s-legal-aid','Legal Aid','handshake','A good lawyer, whatever is in your pocket.',{once:{civil:1}}],
+  ['s-rehabilitation','Rehabilitation','heart','He went in a burglar and came out a locksmith.',{once:{crime:-1}}],
+  ['s-small-claims-courts','Small Claims Courts','gavel','The matter of the hedge, resolved at last.',{once:{crime:-1}}],
+  ['s-restorative-justice','Restorative Justice','dove','Sorry, said in person, turns out to work.',{once:{safety:1}}]],
+ [['s-digital-government','Digital Government','server','The queue is gone; the form remains.',{mdt:.01,eh:.02},{x:['t-data-centres']}],
+  ['s-electronic-records','Electronic Records','server','Found in a second, after forty years in a basement.',{pc:.02}],
+  ['s-online-petitions','Online Petitions','screen','A hundred thousand names for a better biscuit.',{mdt:.01}],
+  ['s-digital-identity','Digital Identity','card','You are who you say, and only once.',{once:{corrupt:-1}}],
+  ['s-one-stop-offices','One-Stop Offices','building','One counter, one ticket, one very calm person.',{pc:.02}]],
+ [['s-international-law','International Law','globe','Rules for those who thought they were above them.',{sl:.02,ew:1},{q:{b:['diplo']}}],
+  ['s-treaty-registration','Treaty Registration','doc','A secret treaty is now merely a rumour.',{ec:.02}],
+  ['s-law-of-the-sea','Law of the Sea','anchor','Whose fish it is, and from where.',{sl:.02}],
+  ['s-arbitration-panels','Arbitration Panels','scales','Three judges, one map and a glass of water.',{sl:.02}],
+  ['s-extradition-treaties','Extradition Treaties','lock','There is no longer a sunny country for that.',{once:{crime:-1}}]],
+ [['s-economic-statecraft','Economic Statecraft','coins','Pressure, applied with a pen.',{sl:.04},{x:['t-financial-stability']}],
+  ['s-sanctions-relief','Sanctions Relief','key','What was closed can be opened again, on conditions.',{sl:.02}],
+  ['s-targeted-sanctions','Targeted Sanctions','target','The minister’s account, not the baker’s oven.',{sl:.02}],
+  ['s-trade-arbitration','Trade Arbitration','scales','The cheese dispute, in its nineteenth year.',{sl:.02}],
+  ['s-humanitarian-exemptions','Humanitarian Exemptions','cross','Medicine passes, whatever else does not.',{sl:.02}]],
+ [['s-crisis-diplomacy','Crisis Diplomacy','alert','Three in the morning, two telephones and one chance.',{ew:1,gw:1}],
+  ['s-hotlines','Hotlines','radio','It has rung twice, and once was a wrong number.',{ew:1}],
+  ['s-shuttle-diplomacy','Shuttle Diplomacy','plane','Breakfast there, lunch here, a comma moved by supper.',{eh:.02}],
+  ['s-back-channels','Back Channels','route','A walk in the woods that did not take place.',{gw:1}],
+  ['s-early-warning-desks','Early Warning Desks','radar','Someone reads the foreign papers so that nobody is surprised.',{ew:1}]],
+ [['s-global-governance','Global Governance','globe','Everyone in one room, and nobody in charge of the thermostat.',{gw:1,es:1}],
+  ['s-international-secretariat','An International Secretariat','building','Nine languages and one photocopier.',{eh:.02}],
+  ['s-rotating-chairs','Rotating Chairs','refresh','Everyone gets a turn at the gavel, alphabetically.',{ro:1}],
+  ['s-hosting-a-summit','Hosting a Summit','flag','Twelve motorcades and one family photograph.',{ec:.02}],
+  ['s-weighted-voting','Weighted Voting','weights','Nobody likes the formula equally, which makes it fair.',{ro:1}]],
+ [['s-evidence-based-policy','Evidence-Based Policy','flask','Try it in one town before inflicting it on the rest.',{mdt:.01,pc:.02}],
+  ['s-policy-trials','Policy Trials','target','Half the towns got the scheme, the other half got curious.',{once:{safety:1}}],
+  ['s-forecasting-units','Forecasting Units','chart','Wrong less often than everyone else, and they show their sums.',{ew:1}],
+  ['s-sunset-clauses','Sunset Clauses','sun','A law that ends unless somebody still wants it.',{ro:1}],
+  ['s-independent-advice','Independent Advice','person','Someone paid the same whether or not you like the answer.',{once:{corrupt:-1}}]],
+ [['s-concert-of-nations','A Concert of Nations','handshake','Many instruments, one tempo, occasional brass.',{gw:1,eh:.02},{q:{c:'nations'}}],
+  ['s-permanent-missions','Permanent Missions','flag','A lease with no end date, and the good chairs.',{eh:.02}],
+  ['s-mutual-recognition','Mutual Recognition','check','Your diploma, your driving licence, your cheese.',{ec:.02}],
+  ['s-shared-courts','Shared Courts','gavel','A judge neither side can call their own.',{ro:1}],
+  ['s-confidence-building','Confidence Building','heart','We show you ours, you show us yours, everyone counts.',{ew:1}]],
+ [['s-trust-in-institutions','Trust in Institutions','landmark','People still grumble, but they queue.',{gl:1,mdt:.01}],
+  ['s-ethics-commissions','Ethics Commissions','scales','They have declined the hamper.',{once:{corrupt:-1}}],
+  ['s-judicial-independence','Judicial Independence','lock','The telephone in the judge’s office does not ring.',{once:{civil:1}}],
+  ['s-transparent-budgets','Transparent Budgets','chart','Every coin, in and out, on one page.',{once:{pol:1}}],
+  ['s-civic-honours','Civic Honours','medal','A ribbon for the person who has run the lifeboat for forty years.',{gl:1}]],
+ [['s-just-state','The Just State','scales','Where the powerful obey the law and the weak are protected by it.',{mc:1,once:{civil:1}}],
+  ['s-equality-before-the-law','Equality Before the Law','people','The duke pays the parking fine.',{once:{equal:1}}],
+  ['s-peaceful-succession','Peaceful Succession','crown','One leaves, one arrives, nobody packs in a hurry.',{gl:1}],
+  ['s-good-neighbour-policy','The Good Neighbour Policy','house','The hedge is trimmed on both sides.',{eh:.02}],
+  ['s-open-door','The Open Door','key','Anyone may come in and ask the state a question.',{ro:1}]]
 ]};
 /* the rules the server holds the research to (functions/research-rules.js; test/research.test.mjs checks they agree).
    rk: the share of the credits a day a nation keeps; the rest goes on the laboratory's running costs (the owner,
@@ -812,9 +1179,13 @@ w:[
    Research Credit; lzPer: the same once nothing more can be claimed (HEX_MAX), for a record of lzMin hexes or more */
 const RS_RULES={rk:0.8,avg:[5,8,12,18,25,35,48,65,85,110,140,175,220,275,340,420,480,550,630,720,820,930,1050,1200],t1:[10,2,3,4,6],mul:[0,0.7,0.85,1,1.05],
   eraHours:[0,2,6,12,24,36],discMax:0.25,intlMax:0.3,domMax:0.15,edMax:0.3,qMin:0.5,qMax:3,inst:[0,10,20,35,50,75,110,155,230],grants:{f:12},skew:120000,lcPer:25,lcFree:4000,lzPer:10,lzMin:6000};
-const RS_TRACKS=[{k:'t',n:'Trade',ico:'scales',al:'trade'},{k:'g',n:'Growth',ico:'leaf',al:'culture'},{k:'w',n:'War',ico:'swords',al:'def'}];
+const RS_TRACKS=[{k:'t',n:'Trade',ico:'scales',al:'trade'},{k:'g',n:'Growth',ico:'leaf',al:'culture'},{k:'w',n:'War',ico:'swords',al:'def'},
+  {k:'x',n:'Exploration',ico:'compass',al:'trade'},{k:'c',n:'Culture',ico:'star',al:'culture'},{k:'s',n:'Statecraft',ico:'landmark',al:'def'}];
 const RS_ERAS=[['Foundations',1,4],['Industrialisation',5,8],['Modernisation',9,12],['National Excellence',13,16],['International Leadership',17,20],['Golden Age',21,24]];
-const RS_N=360,RS_TIERS=24,RS_PER=5,RS_TN=120;
+const RS_N=720,RS_TIERS=24,RS_PER=5,RS_TN=120;
+/* the first three tracks' 360 (n.nrp.k); the three of 22 December 2026 are kept beside them (n.nrp.k2). RS_BEST: a nation's
+   best three tracks decide later tiers and institutions, whichever they are (the owner, 22 Dec 2026) */
+const RS_N1=360,RS_BEST=3,RS_KEYS=RS_TRACKS.map(T=>T.k);
 /* every technology: {i, id, n, ico, d, fx, x: [indexes], q: {requirements}, k: track, t: tier, s: slot, cost, h: hours} */
 const RS=[],RS_BY={};
 const rsIdx=(k,t,s)=>k*RS_TN+(t-1)*RS_PER+s,rsTrackOf=i=>Math.floor(i/RS_TN),rsTierOf=i=>Math.floor((i%RS_TN)/RS_PER)+1,rsSlotOf=i=>i%RS_PER,rsEraOf=t=>Math.floor((t-1)/4);
@@ -834,16 +1205,23 @@ function rsStudyMs(n,i,now){return RS[i].h*3600e3;}
 const RS_X={},RS_C={},RS_RC={},RS_READY={},RS_RMAX={};
 for(const r of RS){if(r.x.length)RS_X[r.i]=r.x;if(r.q.c)RS_C[r.i]=r.q.c;if(r.fx.rc)RS_RC[r.i]=r.fx.rc;if(r.fx.ready)RS_READY[r.i]=r.fx.ready;if(r.fx.rmax)RS_RMAX[r.i]=r.fx.rmax;}
 /* materials a technology needs from tier III (none in tiers I and II): its track's two materials, more each tier */
-const RS_MAT={t:['goods','iron'],g:['food','timber'],w:['iron','oil']};
+const RS_MAT={t:['goods','iron'],g:['food','timber'],w:['iron','oil'],x:['food','oil'],c:['goods','timber'],s:['goods','food']};
 function rsMat(i){const r=RS[i],t=r.t;if(t<3)return {};const base=Math.round(3*Math.pow(t,1.45)*(r.s===0?1.5:1)),[a,b]=RS_MAT[RS_TRACKS[r.k].k];return {[a]:Math.round(base*0.6),[b]:Math.round(base*0.4)};}
 
-/* the bitset of technologies researched (n.nrp.k): 45 bytes as 60 characters of base64url, as the server reads it */
+/* the bitset of technologies researched, 90 bytes: the first three tracks' 360 in n.nrp.k and the other three's in n.nrp.k2
+   (absent while none is researched), each 45 bytes as 60 characters of base64url, as the server reads them. Two fields, so
+   a tab still open on a build from before the new tracks reads the first 360 as it always did */
 const RS_B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-function rsBits(s){const b=new Uint8Array(45);if(typeof s!=='string'||s.length!==60)return b;
-  for(let q=0;q<15;q++){let v=0;for(let j=0;j<4;j++){const c=RS_B64.indexOf(s[q*4+j]);if(c<0)return new Uint8Array(45);v=v*64+c;}b[q*3]=(v>>16)&255;b[q*3+1]=(v>>8)&255;b[q*3+2]=v&255;}return b;}
-function rsEnc(b){let s='';for(let q=0;q<15;q++){const v=(b[q*3]<<16)|(b[q*3+1]<<8)|b[q*3+2];s+=RS_B64[(v>>18)&63]+RS_B64[(v>>12)&63]+RS_B64[(v>>6)&63]+RS_B64[v&63];}return s;}
+function rsBits(s,s2){const b=new Uint8Array(90);
+  [s,s2].forEach((v0,h)=>{if(typeof v0!=='string'||v0.length!==60)return;const o=h*45;
+    for(let q=0;q<15;q++){let v=0;for(let j=0;j<4;j++){const c=RS_B64.indexOf(v0[q*4+j]);if(c<0){b.fill(0,o,o+45);return;}v=v*64+c;}b[o+q*3]=(v>>16)&255;b[o+q*3+1]=(v>>8)&255;b[o+q*3+2]=v&255;}});
+  return b;}
+function rsEnc(b,h){let s='';const o=h?45:0;for(let q=0;q<15;q++){const v=(b[o+q*3]<<16)|(b[o+q*3+1]<<8)|b[o+q*3+2];s+=RS_B64[(v>>18)&63]+RS_B64[(v>>12)&63]+RS_B64[(v>>6)&63]+RS_B64[v&63];}return s;}
+/* a record's research read and written: p is n.nrp */
+const rsBitsOf=p=>rsBits(p&&p.k,p&&p.k2);
+function rsKeep(p,b){p.k=rsEnc(b);const k2=rsEnc(b,1);if(k2===RS_EMPTY)delete p.k2;else p.k2=k2;}
 const rsHas=(b,i)=>!!(b[i>>3]&(1<<(i&7))),rsPut=(b,i)=>{b[i>>3]|=1<<(i&7);};
-const RS_EMPTY=rsEnc(new Uint8Array(45));
+const RS_EMPTY=rsEnc(new Uint8Array(90));
 function rsDone(b){const d=RS_TRACKS.map(()=>new Array(RS_TIERS+1).fill(0));for(let i=0;i<RS_N;i++)if(rsHas(b,i))d[rsTrackOf(i)][rsTierOf(i)]++;return d;}
 function rsTopTier(d,k){let t=0;while(t<RS_TIERS&&d[k][t+1]>=RS_PER)t++;return t;}
 function rsCount(b){let c=0;for(let i=0;i<RS_N;i++)if(rsHas(b,i))c++;return c;}
@@ -853,45 +1231,50 @@ function rsGates(k,t){
   const all={13:8,14:10,15:12,16:14,18:16,20:18,22:20,24:22}[t];if(all)return [{o:2,at:all}];
   if(t===17)return [{lab:4}];return [];
 }
-function rsGateMet(g,d,k,lab){if(g.lab)return (lab|0)>=g.lab;let c=0;for(let j=0;j<3;j++)if(j!==k&&rsTopTier(d,j)>=g.at)c++;return c>=g.o;}
+function rsGateMet(g,d,k,lab){if(g.lab)return (lab|0)>=g.lab;let c=0;for(let j=0;j<RS_TRACKS.length;j++)if(j!==k&&rsTopTier(d,j)>=g.at)c++;return c>=g.o;}
 function rsGateWords(g,k){
   if(g.lab)return `Complete ${RS_INST[g.lab][0]}`;
-  const o=RS_TRACKS.filter((_,j)=>j!==k).map(T=>T.n);
-  return g.o===1?`Complete Tier ${roman(g.at)} in ${o[0]} or ${o[1]}`:`Complete Tier ${roman(g.at)} in ${o[0]} and ${o[1]}`;
+  return `Complete Tier ${roman(g.at)} in ${g.o===1?'one other track':'two other tracks'}`;
 }
 function rsPre(i){const k=rsTrackOf(i),t=rsTierOf(i),s=rsSlotOf(i),o=[];if(t>1)for(let j=0;j<RS_PER;j++)o.push(rsIdx(k,t-1,j));if(s===0)for(let j=1;j<RS_PER;j++)o.push(rsIdx(k,t,j));return o.concat(RS_X[i]||[]);}
+/* how far a nation's best three tracks have come, the furthest first */
+const rsBest=d=>RS_TRACKS.map((_,k)=>rsTopTier(d,k)).sort((x,y)=>y-x).slice(0,RS_BEST);
 function rsLevelMax(b){
-  const d=rsDone(b),top=[0,1,2].map(k=>rsTopTier(d,k)).sort((x,y)=>y-x),lo=top[2];let l=0;
+  const d=rsDone(b),top=rsBest(d),lo=top[2];let l=0;
   if(top[0]>=4)l=1;if(top[0]>=8&&top[1]>=4)l=2;if(top[0]>=12&&top[1]>=8&&top[2]>=8)l=3;
   for(const [lv,at] of [[4,16],[5,18],[6,20],[7,22],[8,24]])if(lo>=at)l=lv;return l;
 }
 function rsTechRc(b){let s=0;for(const [i,v] of Object.entries(RS_RC))if(rsHas(b,+i))s+=v;return s;}
 
 /* what the technologies do, summed and capped (RS_FX_CAP: the catalogue's own totals, so every one counts) */
-const RS_FX_KEYS=['food','timber','iron','oil','goods','use','flow','slots','prosper','growth','build','cost','army','def','ready','rmax','loss','wup','spy','cspy','rc','mdt','dig','space','fx','cf'];
-const RS_FX_CAP={food:0.125,timber:0.055,iron:0.07,oil:0.055,goods:0.165,use:0.08,flow:0.22,slots:3,prosper:0.14,growth:0.085,build:0.115,cost:0.09,army:0.07,def:0.155,ready:0.18,rmax:1,loss:0.2,wup:0.165,spy:2,cspy:15,rc:20,mdt:0.14,dig:2,space:0.2,fx:6,cf:0.3};
+const RS_FX_KEYS=['food','timber','iron','oil','goods','use','flow','slots','prosper','growth','build','cost','army','def','ready','rmax','loss','wup','spy','cspy','rc','mdt','dig','space','fx','cf',
+  /* Exploration, Culture and Statecraft (22 December 2026; at work in 2026-12-22-research-tracks.js and where each acts) */
+  'xt','xc','xo','xd','xr','ds','dr','lv','lc','lu','ld','co','ch','mv','mf','mr','tk','tg','pd','pm','cm','ap','eh','ec','es','gw','ew','sl','gl','pc','mc','ro'];
+const RS_FX_CAP={food:0.125,timber:0.055,iron:0.07,oil:0.055,goods:0.165,use:0.08,flow:0.22,slots:3,prosper:0.14,growth:0.085,build:0.115,cost:0.09,army:0.07,def:0.155,ready:0.18,rmax:1,loss:0.2,wup:0.165,spy:2,cspy:15,rc:20,mdt:0.26,dig:3,space:0.2,fx:6,cf:0.3,
+  xt:0.22,xc:0.12,xo:6,xd:5,xr:3,ds:0.2,dr:9,lv:0.195,lc:0.2,lu:0.28,ld:24,co:0.22,ch:2,mv:0.3,mf:0.28,mr:0.275,tk:0.28,tg:0.3,pd:0.2,pm:3,cm:6,ap:4,
+  eh:0.28,ec:0.22,es:1,gw:5,ew:9,sl:0.2,gl:12,pc:0.24,mc:2,ro:9};
 const RS_BX_CAP=0.5;
 const RS_FX0=Object.freeze(Object.assign(Object.fromEntries(RS_FX_KEYS.map(k=>[k,0])),{bx:Object.freeze({}),n:0}));
 const rsFxMemo=new Map();
-function rsFxBits(k){
-  if(typeof k!=='string'||k.length!==60||k===RS_EMPTY)return RS_FX0;
-  let v=rsFxMemo.get(k);if(v)return v;
-  const b=rsBits(k),o=Object.fromEntries(RS_FX_KEYS.map(x=>[x,0])),bx={};let c=0;
+function rsFxBits(k,k2){
+  const h=v=>typeof v==='string'&&v.length===60&&v!==RS_EMPTY;if(!h(k)&&!h(k2))return RS_FX0;const key=h(k2)?k+'|'+k2:k;
+  let v=rsFxMemo.get(key);if(v)return v;
+  const b=rsBits(k,k2),o=Object.fromEntries(RS_FX_KEYS.map(x=>[x,0])),bx={};let c=0;
   for(let i=0;i<RS_N;i++){if(!rsHas(b,i))continue;c++;const f=RS[i].fx;for(const x of RS_FX_KEYS)if(f[x])o[x]+=f[x];if(f.bx)for(const [bk,p] of Object.entries(f.bx))bx[bk]=(bx[bk]||0)+p;}
   for(const x of RS_FX_KEYS)o[x]=Math.round(Math.min(o[x],RS_FX_CAP[x])*1000)/1000;
   for(const bk of Object.keys(bx))bx[bk]=Math.round(Math.min(bx[bk],RS_BX_CAP)*1000)/1000;
   o.bx=bx;o.n=c;o.rcut=Math.round(Object.entries(RS_READY).reduce((s,[i,p])=>s+(rsHas(b,+i)?p:0),0)*1000)/1000;
-  if(rsFxMemo.size>400)rsFxMemo.clear();rsFxMemo.set(k,v=Object.freeze(o));return v;
+  if(rsFxMemo.size>400)rsFxMemo.clear();rsFxMemo.set(key,v=Object.freeze(o));return v;
 }
 /* a nation's research effects: none for a computer nation, or one whose research the audit does not trust */
-function rsFxN(n){const p=n&&!n.npc&&n.nrp;return p&&p.i>0?rsFxBits(p.k):RS_FX0;}
+function rsFxN(n){const p=n&&!n.npc&&n.nrp;return p&&p.i>0?rsFxBits(p.k,p.k2):RS_FX0;}
 
 /* ── the record ──
    n.nrp {v:1, a: petition accepted, o: the answer, c: the laboratory's city id, nm: its name, dn: the director's name,
           dl: the director's look (Customise › Portraits' keys), st: stages built (0 to 5), sg: {material: given} to the
           stage in progress, su: its works finish (0 while it waits for materials), sh: works halved by emergency
           funding, i: inaugurated, l: the institution (0 to 8), xs/xg/xu/xh: the next expansion's stages likewise,
-          k: technologies, re/rs: credits earned and spent, ra: counted to, q: studies [[i, start, end, paid, halved,
+          k: technologies (k2: those of the three later tracks), re/rs: credits earned and spent, ra: counted to, q: studies [[i, start, end, paid, halved,
           saved]], gr: grants, ch: {challenge: {s, g, u, h, d}}, ap: pledges to an alliance project [{t, a, q}],
           lc: licences used [technology index], dc: a research committee {k: track, u: until}, rp: a science report
           running until}
@@ -917,21 +1300,21 @@ function rsCleanP(d){
   for(const k of ['su','xu','i','ra','rp','lo'])if(rsNum(d[k],0,9e15))o[k]=d[k];
   for(const k of ['sh','xh'])if(d[k])o[k]=1;
   o.l=rsNum(d.l,0,8)|0;o.xs=rsNum(d.xs,0,20)|0;
-  o.k=typeof d.k==='string'&&d.k.length===60&&rsBits(d.k).some(x=>x)?d.k:RS_EMPTY;
+  o.k=typeof d.k==='string'&&d.k.length===60&&rsBits(d.k).some(x=>x)?d.k:RS_EMPTY;if(typeof d.k2==='string'&&d.k2.length===60&&rsBits('',d.k2).some(x=>x))o.k2=d.k2;
   o.re=Math.round(rsNum(d.re,0,1e9)*100)/100;o.rs=Math.round(rsNum(d.rs,0,1e9)*100)/100;
   /* lx: land credits signed over to the laboratory in all (landEarned takes them off the land credits earned) */
   {const lx=Math.floor(rsNum(d.lx,0,1e9));if(lx>0)o.lx=lx;}
   /* lz: those signed over at the land limit's own rate (RS_RULES.lzPer; game/parts/js/2026-12-11-hex-cap.js) */
   {const lz=Math.floor(rsNum(d.lz,0,1e9));if(lz>0)o.lz=lz;}
   o.q=(Array.isArray(d.q)?d.q:[]).filter(e=>Array.isArray(e)&&Number.isInteger(e[0])&&e[0]>=0&&e[0]<RS_N&&rsNum(e[1],0,9e15)>0&&rsNum(e[2],0,9e15)>=e[1]&&rsNum(e[3],0,1e6)>=0)
-    .slice(0,3).map(e=>[e[0],e[1],e[2],e[3],e[4]?1:0,e[5]?1:0]);
+    .slice(0,RS_TRACKS.length).map(e=>[e[0],e[1],e[2],e[3],e[4]?1:0,e[5]?1:0]);
   if(typeof d.gr==='string'&&/^[a-z]{0,20}$/.test(d.gr))o.gr=d.gr;
   if(d.ch&&typeof d.ch==='object'){const c={};for(const id of Object.keys(RS_CH))if(d.ch[id]&&typeof d.ch[id]==='object'){const e=d.ch[id],v={s:rsNum(e.s,0,RS_CH[id].st.length)|0};
     if(e.g&&typeof e.g==='object'){const g={};for(const r of RES){const x=rsNum(e.g[r],0,1e7);if(x>0)g[r]=Math.round(x*10)/10;}if(Object.keys(g).length)v.g=g;}
     if(rsNum(e.u,0,9e15))v.u=e.u;if(e.h)v.h=1;if(rsNum(e.d,0,9e15))v.d=e.d;c[id]=v;}if(Object.keys(c).length)o.ch=c;}
   o.ap=(Array.isArray(d.ap)?d.ap:[]).filter(e=>e&&rsNum(e.t,0,9e15)>0&&typeof e.a==='string'&&e.a.length<=128&&rsNum(e.q,0,1000)>0).slice(-20).map(e=>({t:e.t,a:e.a,q:e.q}));
   if(Array.isArray(d.lc))o.lc=[...new Set(d.lc.filter(i=>Number.isInteger(i)&&i>=0&&i<RS_N))].slice(-60);
-  if(d.dc&&typeof d.dc==='object'&&['t','g','w'].includes(d.dc.k)&&rsNum(d.dc.u,0,9e15))o.dc={k:d.dc.k,u:d.dc.u};
+  if(d.dc&&typeof d.dc==='object'&&RS_KEYS.includes(d.dc.k)&&rsNum(d.dc.u,0,9e15))o.dc={k:d.dc.k,u:d.dc.u};
   return o;
 }
 function rsCleanX(d){
@@ -978,7 +1361,7 @@ function rsDom(n,now){const p=rsOf(n),parts=[];if(p&&p.rp>now)parts.push(['the n
 const rsRateV=(base,m)=>Math.max(0,Math.round(base*(1+m)*RS_RULES.rk*100)/100);
 function rsRateParts(n,now){
   now=now||Date.now();const p=rsOf(n);if(!p||!p.i)return {v:0,parts:[],base:0};
-  const sci=clamp(num0((n.s||{}).sci),0,100),l=p.l|0,b=rsBits(p.k),tr=rsTechRc(b),bld=rsBldRc(n);
+  const sci=clamp(num0((n.s||{}).sci),0,100),l=p.l|0,b=rsBitsOf(p),tr=rsTechRc(b),bld=rsBldRc(n);
   const parts=[['A national research programme',10],[`Science & Technology (${Math.round(sci)})`,Math.floor(sci/5)]];
   if(RS_RULES.inst[l])parts.push([rsInstName(n,l),RS_RULES.inst[l]]);
   if(tr)parts.push(['Technologies',tr]);if(bld)parts.push(['Research buildings',bld]);
@@ -1046,7 +1429,7 @@ function rsBuildState(n){
   if(p.st<5||!p.i){const j=Math.min(p.st,4),[nm,d,m,h]=RS_LAB[j];return {kind:'lab',j,N:5,nm,d,m,h,g:p.sg||{},u:p.su||0,half:!!p.sh};}
   const l=(p.l|0)+1;if(l>8)return null;
   const N=RS_INST[l][2],j=Math.min(p.xs|0,N-1),[nm,m,h]=rsInstStage(l,j);
-  return {kind:'inst',l,j,N,nm,d:'',m,h,g:p.xg||{},u:p.xu||0,half:!!p.xh,ok:rsLevelMax(rsBits(p.k))>=l};
+  return {kind:'inst',l,j,N,nm,d:'',m,h,g:p.xg||{},u:p.xu||0,half:!!p.xh,ok:rsLevelMax(rsBitsOf(p))>=l};
 }
 /* what a stage still needs */
 function rsNeed(m,g){const o={};for(const r of RES){const v=Math.max(0,(m[r]||0)-num0(g[r]));if(v>1e-6)o[r]=Math.round(v*10)/10;}return o;}
@@ -1060,7 +1443,11 @@ const RS_CH={
   unicity:{n:'The National University City',t:18,k:1,d:'A whole city of colleges, hospitals and laboratories, built in ten stages for the learning of generations.',need:{tier:[1,18],b:['university','techcol']},st:10,base:{timber:500,goods:500,food:300},h:30,fx:{once:{edu:4,sci:2},mdt:0.03},sil:'quad'},
   finctr:{n:'The International Financial Centre',t:20,k:0,d:'Towers, trading floors and a clearing house where the region’s money is raised and settled.',need:{tier:[0,20],b:['cbank','market']},st:8,base:{goods:700,iron:400,oil:200},h:30,fx:{prosper:0.03,fx:2},sil:'towers'},
   heritage:{n:'The National Heritage Complex',t:22,k:1,d:'Museums, archives and workshops that keep the nation’s history, its science and its crafts alive.',need:{tier:[1,22],col:60,b:['theatre']},st:8,base:{goods:800,timber:600,food:400},h:36,fx:{once:{culture:3,tour:3},dig:1},sil:'colonnade'},
-  legacy:{n:'The Legacy of a Nation',t:24,k:-1,d:'A national wonder in twenty stages, recording everything the nation has discovered, built and become.',need:{all:1,ch:['accel','medctr','infra','unicity','finctr','heritage']},st:20,base:{goods:1200,iron:800,timber:800,food:600,oil:300},h:48,fx:{once:{happy:3,culture:3,sci:3}},sil:'monument'}};
+  circum:{n:'The Great Circumnavigation',t:21,k:3,d:'Three ships, two aircraft and one very patient crew, right round the world and home again by the other door.',need:{tier:[3,21],b:['harbour','maproom']},st:7,base:{food:600,oil:450,timber:400},h:30,fx:{xt:0.03,ds:0.05,once:{sci:3,tour:2}},sil:'voyage'},
+  expo:{n:'The World Exposition',t:22,k:4,d:'A city of pavilions, halls and fountains, built to show the world what the nation can do.',need:{tier:[4,22],b:['theatre','culture']},st:8,base:{goods:800,timber:550,iron:350},h:36,fx:{mv:0.05,tg:0.05,once:{culture:3,tour:3}},sil:'pavilions'},
+  nations:{n:'The Palace of Nations',t:22,k:5,d:'A great chamber, a hundred offices and a corridor of flags, where the region’s governments meet and seldom agree.',need:{tier:[5,22],b:['diplo','court']},st:8,base:{goods:750,timber:550,food:450},h:36,fx:{gw:2,mdt:0.03,once:{civil:3,corrupt:-3}},sil:'palace'},
+  /* since 22 December 2026 (six tracks): any three tracks complete, and any six of the other Grand Challenges */
+  legacy:{n:'The Legacy of a Nation',t:24,k:-1,d:'A national wonder in twenty stages, recording everything the nation has discovered, built and become.',need:{all:RS_BEST,chn:6},st:20,base:{goods:1200,iron:800,timber:800,food:600,oil:300},h:48,fx:{once:{happy:3,culture:3,sci:3}},sil:'monument'}};
 const RS_CH_KEYS=Object.keys(RS_CH);
 function rsChStage(id,j){const C=RS_CH[id],k=1+j/Math.max(1,C.st-1),m={};for(const [r,v] of Object.entries(C.base))m[r]=Math.round(v*k*(j===C.st-1?1.25:1));return {m,h:Math.round(C.h*(1+j*0.15))};}
 const RS_CH_STAGE_N={accel:['Tunnel survey','The ring tunnel','Magnets and cryostats','Detectors','First beam'],medctr:['The site','Wards','Laboratories','Teaching hospital','Opening'],
@@ -1068,20 +1455,23 @@ const RS_CH_STAGE_N={accel:['Tunnel survey','The ring tunnel','Magnets and cryos
   unicity:['Masterplan','First colleges','Library','Teaching hospital','Laboratories','Halls of residence','Sports grounds','Concert hall','Science park','Commencement'],
   finctr:['Clearing the site','The first tower','Trading floors','Clearing house','The second tower','Data halls','The plaza','Opening bell'],
   heritage:['Archives','Restoration workshops','The museum of science','The museum of history','Galleries','Gardens','The great hall','Opening'],
+  circum:['The route','The flagship','Crew and stores','The first ocean','The far side of the world','The long way home','The homecoming'],
+  expo:['The site','The grand entrance','The hall of machines','The gallery of nations','The gardens','The tower','The night illuminations','Opening day'],
+  nations:['The competition','The foundations','The great chamber','The council room','The interpreters’ wing','The library of treaties','The corridor of flags','The first session'],
   legacy:['The vision','The foundations','The archive vaults','The hall of discovery','The hall of industry','The hall of medicine','The hall of defence','The hall of learning','The gardens','The bridges','The towers','The observatory','The great library','The colonnade','The amphitheatre','The bell tower','The fountains','The gilding','The illumination','The dedication']};
 function rsChDone(n,id){const p=rsOf(n);return !!(p&&p.ch&&p.ch[id]&&p.ch[id].d);}
 function rsChSet(n){const s=new Set();const p=rsOf(n);if(p&&p.ch)for(const id of RS_CH_KEYS)if(p.ch[id]&&p.ch[id].d)s.add(id);if(p&&(p.l|0)>=4)s.add('acad');return s;}
 /* why a Grand Challenge cannot begin: words, empty when it can */
 function rsChWhy(n,id,now){
   const C=RS_CH[id],p=rsOf(n),out=[];if(!p)return ['Found the laboratory first.'];
-  const b=rsBits(p.k),d=rsDone(b),N=C.need;
+  const b=rsBitsOf(p),d=rsDone(b),N=C.need;
   if(N.tier&&rsTopTier(d,N.tier[0])<N.tier[1])out.push(`Complete Tier ${roman(N.tier[1])} in ${RS_TRACKS[N.tier[0]].n}`);
-  if(N.all&&rsCount(b)<RS_N)out.push(`Research all ${RS_N} technologies (${rsCount(b)} so far)`);
+  if(N.all){const c=RS_TRACKS.filter((_,k)=>rsTopTier(d,k)>=RS_TIERS).length;if(c<N.all)out.push(`Complete Tier ${roman(RS_TIERS)} in ${N.all===3?'three':N.all} tracks (${c} so far)`);}
   for(const k of N.b||[])if(!nationBuilt(n,k,now))out.push(`Build a ${BUILDINGS[k]?BUILDINGS[k].n:k}`);
   if(N.bn){const c=cityList(n).filter(ct=>(ct.b||[]).some(x=>x.k===N.bn[0]&&x.d<=now)).length;if(c<N.bn[1])out.push(`A ${BUILDINGS[N.bn[0]].n} in ${N.bn[1]} cities (${c} so far)`);}
   if(N.ct&&cityList(n).length<N.ct)out.push(`${N.ct} cities`);
   if(N.col){const c=Object.keys(n.coll||{}).length;if(c<N.col)out.push(`${N.col} museum pieces (${c} so far)`);}
-  for(const c of N.ch||[])if(!rsChDone(n,c))out.push(`Complete ${RS_CH[c].n}`);
+  if(N.chn){const c=RS_CH_KEYS.filter(x=>x!==id&&rsChDone(n,x)).length;if(c<N.chn)out.push(`Complete ${N.chn===6?'six':N.chn} other Grand Challenges (${c} so far)`);}
   return out;
 }
 
@@ -1097,7 +1487,7 @@ function rsReqWhy(n,i,now){
 /* why technology i cannot be researched now (prerequisites, gates, a study already running, requirements), or [] */
 function rsWhy(n,i,now){
   const p=rsOf(n);if(!p||!p.i)return ['The laboratory is not open yet.'];
-  const b=rsBits(p.k);if(rsHas(b,i))return [];
+  const b=rsBitsOf(p);if(rsHas(b,i))return [];
   const r=RS[i],out=[],d=rsDone(b);
   if(r.t>1&&d[r.k][r.t-1]<RS_PER)out.push(`Complete Tier ${roman(r.t-1)} of ${RS_TRACKS[r.k].n} (${d[r.k][r.t-1]} of 5)`);
   for(const g of rsGates(r.k,r.t))if(!rsGateMet(g,d,r.k,p.l))out.push(rsGateWords(g,r.k));
@@ -1109,7 +1499,7 @@ function rsWhy(n,i,now){
   return out;
 }
 /* discounts on technology i: {v (0 to RS_RULES.discMax), parts [[label, share]]} */
-const AL_STUDY_RS={agri:{g:0.1},eng:{t:0.1},war:{w:0.1},logi:{t:0.05,g:0.05},crypt:{w:0.05,intel:0.1}};
+const AL_STUDY_RS={agri:{g:0.1},eng:{t:0.1},war:{w:0.1},logi:{t:0.05,g:0.05,x:0.05},crypt:{w:0.05,s:0.05,intel:0.1}};
 const rsIsIntel=r=>!!(r.fx.spy||r.fx.cspy),rsIsFin=r=>!!(r.fx.fx||r.fx.cf||(r.fx.bx&&(r.fx.bx.cbank||r.fx.bx.exchange))),rsIsAgri=r=>!!r.fx.food,
   rsIsSoc=r=>!!(r.fx.once&&(r.fx.once.happy||r.fx.once.culture||r.fx.once.edu)),rsIsMilEng=r=>!!(r.fx.bx&&(r.fx.bx.fortress||r.fx.bx.barracks||r.fx.bx.armoury)),
   rsIsNaval=r=>!!(r.fx.bx&&(r.fx.bx.dockyard||r.fx.bx.harbour))||r.ico==='ship'||r.ico==='anchor',rsIsDef=r=>!!r.fx.def,rsIsSpace=r=>!!(r.fx.space||(r.fx.bx&&r.fx.bx.observ));
@@ -1145,7 +1535,7 @@ function rsResearch(i){
   const r=RS[i];
   if(r.h>0){const ms=rsStudyMs(n,i,now);p.q=(p.q||[]).concat([[i,now,now+ms,price,0,S.mode!=='world'||!S.db?1:0]]);rsLog(n,'s',i,price,now);
     commit(n);toast(`Your scientists have begun the study of ${r.n}. It will take ${fmtDur(ms)}.`);}
-  else{const b=rsBits(p.k);rsPut(b,i);p.k=rsEnc(b);rsOnce(n,i);rsLog(n,'d',i,price,now);commit(n);RSV.toast=`Discovery: ${r.n}. ${rsFxLine(r)}`;toast(RSV.toast);}
+  else{const b=rsBitsOf(p);rsPut(b,i);rsKeep(p,b);rsOnce(n,i);rsLog(n,'d',i,price,now);commit(n);RSV.toast=`Discovery: ${r.n}. ${rsFxLine(r)}`;toast(RSV.toast);}
   if(r.fx.ready||r.fx.rmax)try{saveSoon();}catch(e){}
   render();
 }
@@ -1153,9 +1543,9 @@ function rsResearch(i){
    technologies at the next commit */
 function rsFinish(n,now){
   const p=rsOf(n);if(!p||!Array.isArray(p.q)||!p.q.length)return [];
-  const out=[],b=rsBits(p.k),keep=[];
+  const out=[],b=rsBitsOf(p),keep=[];
   for(const e of p.q){if(e[2]<=now&&e[5]){rsPut(b,e[0]);rsOnce(n,e[0]);rsLog(n,'d',e[0],e[3],e[2]);out.push(e[0]);}else keep.push(e);}
-  if(out.length){p.k=rsEnc(b);p.q=keep;}
+  if(out.length){rsKeep(p,b);p.q=keep;}
   return out;
 }
 /* the stage works and inaugurations whose time has come */
@@ -1193,8 +1583,8 @@ window.addEventListener('edictum:saved',e=>{
   const p0=n0.nrp,at=RSV.sentAt||0;let n=null;
   if((p0.q||[]).some(q=>!q[5]&&q[1]<=at)){n=clone(n0);for(const q of n.nrp.q)if(!q[5]&&q[1]<=at)q[5]=1;}
   if(k&&k.ok===false&&typeof k.k==='string'){
-    n=n||clone(n0);const p=n.nrp,had=rsBits(p.k),kept=rsBits(k.k);const lost=[];for(let i=0;i<RS_N;i++)if(rsHas(had,i)&&!rsHas(kept,i))lost.push(i);
-    p.k=k.k;if(typeof k.re==='number')p.re=k.re;if(typeof k.rs==='number')p.rs=k.rs;if(typeof k.l==='number')p.l=k.l;
+    n=n||clone(n0);const p=n.nrp,had=rsBitsOf(p),kept=rsBitsOf(k);const lost=[];for(let i=0;i<RS_N;i++)if(rsHas(had,i)&&!rsHas(kept,i))lost.push(i);
+    rsKeep(p,kept);if(typeof k.re==='number')p.re=k.re;if(typeof k.rs==='number')p.rs=k.rs;if(typeof k.l==='number')p.l=k.l;
     /* land credits the server would not take: signed over again, so the land office has them back */
     if(typeof k.lx==='number'&&k.lx>=0){if(k.lx>0)p.lx=Math.floor(k.lx);else delete p.lx;}
     if(typeof k.lz==='number'&&k.lz>=0){if(k.lz>0)p.lz=Math.floor(k.lz);else delete p.lz;}
@@ -1228,7 +1618,7 @@ function rsMandate(k,arg){
     else if(RS_CH[arg]&&p.ch&&p.ch[arg]&&p.ch[arg].u>now&&!p.ch[arg].h){const c=p.ch[arg];c.u=now+(c.u-now)/2;c.h=1;msg=`The builders of ${RS_CH[arg].n} work double shifts.`;}
     else{toast('There are no works to hurry, or they have been hurried already.');return;}}
   else if(k==='rsReport'){p.rp=now+regMs(3*DAY);rsAccrue(n,now);msg='A scientific report is commissioned: Research Credits +10% for three days.';}
-  else if(k==='rsCommittee'){if(!['t','g','w'].includes(arg)){toast('Choose a track.');return;}p.dc={k:arg,u:now+regMs(7*DAY)};msg=`A research committee on ${RS_TRACKS.find(T=>T.k===arg).n} sits for a week: its technologies cost 5% less.`;}
+  else if(k==='rsCommittee'){if(!RS_KEYS.includes(arg)){toast('Choose a track.');return;}p.dc={k:arg,u:now+regMs(7*DAY)};msg=`A research committee on ${RS_TRACKS.find(T=>T.k===arg).n} sits for a week: its technologies cost 5% less.`;}
   else if(k==='rsInnov'){applyEffects(n,{sci:1});msg='The government backs national innovation: Science & Technology +1.';}
   rsAccrue(n,now);mdSpend(n,k,now);n.nrx=rsCleanX(n.nrx)||{h:[]};n.nrx.md=Object.assign({},n.nrx.md,{[k]:now});rsLog(n,'m',k,arg==null?0:String(arg),now);
   commit(n);toast(msg);render();
@@ -1365,7 +1755,7 @@ const rsChFxMemo=new Map();
 rsFxN=(f=>function(n){
   const F=f(n),p=rsOf(n);if(F===RS_FX0||!p||!p.ch)return F;
   const done=RS_CH_KEYS.filter(id=>p.ch[id]&&p.ch[id].d);if(!done.length)return F;
-  const key=p.k+'|'+done.join(',');let v=rsChFxMemo.get(key);if(v)return v;
+  const key=p.k+'|'+(p.k2||'')+'|'+done.join(',');let v=rsChFxMemo.get(key);if(v)return v;
   const o=Object.assign({},F,{bx:F.bx});for(const id of done)for(const [k,x] of Object.entries(RS_CH[id].fx))if(k!=='once'&&typeof x==='number')o[k]=Math.round(((o[k]||0)+x)*1000)/1000;
   if(rsChFxMemo.size>200)rsChFxMemo.clear();rsChFxMemo.set(key,v=Object.freeze(o));return v;
 })(rsFxN);
@@ -1433,8 +1823,8 @@ mcHours=(f=>function(n,k,v){const h=f.apply(this,arguments);try{const F=rsFxN(n)
 function rsCfOf(n){const F=rsFxN(n);if(F===RS_FX0)return 0;return Math.min(0.5,(F.cf||0)+(F.bx.cbank&&nbWorks(n,'cbank')?F.bx.cbank*0.5:0));}
 nbForgeryMult=(f=>function(n){const m=f.apply(this,arguments),c=rsCfOf(n);return c?Math.round(m*(1-c)*1000)/1000:m;})(nbForgeryMult);
 
-/* ── six buildings that research unlocks ── */
-const RS_BLD={techcol:'g-public-education',teachhosp:'g-advanced-medicine',datacen:'t-digital-economy',signals:'w-electronic-warfare',windfarm:'g-renewable-energy',scipark:'g-national-innovation'};
+/* ── the buildings that research unlocks: six, and since 22 December 2026 one for each of the three later tracks ── */
+const RS_BLD={techcol:'g-public-education',teachhosp:'g-advanced-medicine',datacen:'t-digital-economy',signals:'w-electronic-warfare',windfarm:'g-renewable-energy',scipark:'g-national-innovation',polarst:'x-polar-exploration',filmst:'c-cinema',natarch:'s-civil-service'};
 Object.assign(BUILDINGS,{
   techcol:{n:'Technical College',c:'soc',one:1,icon:'techcol',d:'Education +2 and Science +2 when completed, then goods +1 a day, and one more Research Credit a day. Uses 1 food a day. One per nation. Unlocked by Public Education.',
     q:'Lathes in the basement, chemistry on the first floor, and a principal who answers to “Doctor” only on Thursdays.',cost:{timber:25,iron:10,goods:30},h:8,res:{goods:[0,1]},once:{edu:2,sci:2},up:{food:1}},
@@ -1447,12 +1837,18 @@ Object.assign(BUILDINGS,{
   windfarm:{n:'Wind Farm',c:'prod',icon:'windf',d:'Goods +3 a day, and 2 more timber a day as less firewood is burnt. Environment +2 when completed. Unlocked by Renewable Energy.',
     q:'Forty white turbines on the ridge, turning slowly, photographed endlessly, and objected to by exactly one retired colonel.',cost:{timber:20,iron:25},h:6,res:{goods:[0,3],timber:[0,2]},once:{env:2}},
   scipark:{n:'Science Park',c:'soc',one:1,icon:'scipk',d:'Science +3 when completed. Prosperity +2%, and three more Research Credits a day. Uses 1 goods a day. One per nation. Unlocked by National Innovation.',
-    q:'Glass buildings round a lake, start-ups in the old barns, and a café where most of the inventions are made.',cost:{timber:40,iron:30,goods:60},h:16,prosper:0.02,once:{sci:3},up:{goods:1}}
+    q:'Glass buildings round a lake, start-ups in the old barns, and a café where most of the inventions are made.',cost:{timber:40,iron:30,goods:60},h:16,prosper:0.02,once:{sci:3},up:{goods:1}},
+  polarst:{n:'Polar Station',c:'soc',one:1,icon:'polar',d:'Science +3 and Environment +2 when completed. Prosperity +1%. Uses 1 food and 1 oil a day. One per nation. Unlocked by Polar Exploration.',
+    q:'Six huts on stilts, a mast that sings in the wind, and a cook on whom everything depends.',cost:{timber:25,iron:30,goods:35,oil:10},h:12,prosper:0.01,once:{sci:3,env:2},up:{food:1,oil:1}},
+  filmst:{n:'Film Studio',c:'soc',one:1,icon:'films',d:'Culture +3 and Tourism +2 when completed, then goods +2 a day. Uses 1 oil a day. One per nation. Unlocked by Cinema.',
+    q:'Four streets of front doors with nothing behind them, and a wind machine nobody has ever managed to switch off.',cost:{timber:35,iron:15,goods:40},h:10,res:{goods:[0,2]},once:{culture:3,tour:2},up:{oil:1}},
+  natarch:{n:'National Archive',c:'soc',one:1,icon:'narch',d:'Corruption −3 and Education +2 when completed. Prosperity +1%. Uses 1 goods a day. One per nation. Unlocked by Civil Service.',
+    q:'Nine miles of shelves, every letter any minister ever regretted, and an archivist who knows exactly where each one is.',cost:{timber:30,iron:10,goods:25},h:8,prosper:0.01,once:{corrupt:-3,edu:2},up:{goods:1}}
 });
 const RS_BLD_RC={techcol:1,datacen:1,scipark:3};
 /* the research buildings' credits: only those at work in a city the nation holds (functions/research-rules.js allows at most RS_BLD_RC_MAX) */
 function rsBldRc(n){let s=0;try{for(const [k,v] of Object.entries(RS_BLD_RC))if(nbWorks(n,k))s+=v;}catch(e){}return s;}
-const rsKnows=(n,id)=>{const p=rsOf(n),r=RS_BY[id];return !!(p&&r&&rsHas(rsBits(p.k),r.i));};
+const rsKnows=(n,id)=>{const p=rsOf(n),r=RS_BY[id];return !!(p&&r&&rsHas(rsBitsOf(p),r.i));};
 bldUnlocked=(f=>function(n,key){if(RS_BLD[key])return rsKnows(n,RS_BLD[key])||cvBlueOk(n,key);return f.apply(this,arguments);})(bldUnlocked);
 buildProblem=(f=>function(n,ct,key,st){const r=f.apply(this,arguments);if(RS_BLD[key]&&r&&r.k==='lock'){const T=RS_BY[RS_BLD[key]];r.t=`Unlocked by research: ${T.n} (${RS_TRACKS[T.k].n}, Tier ${roman(T.t)}).`;}return r;})(buildProblem);
 Object.assign(DC_GLYPH,{
@@ -1461,7 +1857,10 @@ Object.assign(DC_GLYPH,{
   datac:{w:5.2,h:2.6,f:(q,x)=>{q.box('face',x,5,1.8,{flat:1});for(let i=0;i<5;i++)q.rect('cut',x+0.45+i*0.9,-1.4,0.5,1.1);q.ln('ink',0.16,[[x+4.2,-1.8],[x+4.2,-2.6]]);q.rect('roof',x+3.9,-2.75,0.6,0.25,{ol:1});}},
   signal:{w:4.8,h:4.8,f:(q,x)=>{q.box('face',x,2,1.3,{flat:1});q.ln('ink',0.2,[[x+3.4,0],[x+3.4,-4.6]],[[x+2.4,0],[x+3.4,-4.6]],[[x+4.4,0],[x+3.4,-4.6]]);q.ln('ink',-0.7,[[x+2.7,-3.4],[x+4.1,-3.4]],[[x+2.9,-2.3],[x+3.9,-2.3]]);q.ell('back',x+3.4,-4.6,0.35,0.35,{ol:1});}},
   windf:{w:5.6,h:5.2,f:(q,x)=>{for(const [cx,hh] of [[1.2,4.4],[3.9,5]]){q.ln('ink',0.2,[[x+cx,0],[x+cx,-hh]]);q.ln('ink',-0.7,[[x+cx,-hh],[x+cx-1,-hh+0.6]],[[x+cx,-hh],[x+cx+1,-hh+0.6]],[[x+cx,-hh],[x+cx,-hh-1.1]]);q.ell('back',x+cx,-hh,0.18,0.18,{ol:1});}}},
-  scipk:{w:6,h:3.4,f:(q,x)=>{q.box('face',x,2.4,2.6,{win:1});q.rect('roof',x-0.1,-2.75,2.6,0.2);q.box('face',x+2.6,3.2,1.6,{win:1});q.poly('roof',[[x+2.5,-1.6],[x+5.9,-1.6],[x+5.2,-2.3],[x+3.2,-2.3]],{ol:1});q.ell('back',x+4.4,0,1.2,0.25);}}
+  scipk:{w:6,h:3.4,f:(q,x)=>{q.box('face',x,2.4,2.6,{win:1});q.rect('roof',x-0.1,-2.75,2.6,0.2);q.box('face',x+2.6,3.2,1.6,{win:1});q.poly('roof',[[x+2.5,-1.6],[x+5.9,-1.6],[x+5.2,-2.3],[x+3.2,-2.3]],{ol:1});q.ell('back',x+4.4,0,1.2,0.25);}},
+  polar:{w:5.6,h:4.4,f:(q,x)=>{q.ln('ink',0.2,[[x+0.6,0],[x+0.6,-0.7]],[[x+2.6,0],[x+2.6,-0.7]]);q.rect('face',x+0.2,-2,2.8,1.3,{ol:1});q.rect('roof',x+0.1,-2.3,3,0.3);q.rect('cut',x+0.6,-1.7,0.5,0.5);q.rect('cut',x+1.7,-1.7,0.5,0.5);q.ell('back',x+3.9,-0.9,0.9,0.9,{ol:1});q.rect('face',x+3,-0.9,1.8,0.9,{ol:1});q.ln('ink',0.16,[[x+5.2,0],[x+5.2,-4.2]]);q.poly('red',[[x+5.2,-4.2],[x+4.2,-3.9],[x+5.2,-3.5]]);}},
+  films:{w:5.8,h:3.4,f:(q,x)=>{q.box('face',x,3,2.4,{flat:1});q.rect('cut',x+0.7,-1.5,1.6,1.5);q.rect('roof',x-0.1,-2.7,3.2,0.3);q.box('face',x+3,2.6,1.6,{win:1});q.ell('back',x+3.9,-2.3,0.5,0.5,{ol:1});q.ell('back',x+4.9,-2.3,0.5,0.5,{ol:1});q.rect('ink',x+3.5,-1.85,1.9,0.25);}},
+  narch:{w:5.2,h:3.4,f:(q,x)=>{q.box('face',x+0.2,4.8,2,{flat:1});q.poly('roof',[[x,-2],[x+5.2,-2],[x+2.6,-3.3]],{ol:1});for(let i=0;i<5;i++)q.rect('cut',x+0.6+i*0.9,-1.7,0.4,1.5);q.rect('roof',x,-0.2,5.2,0.2);}}
 });
 Object.assign(BLD_ICO,{
   techcol:'<path d="M3 9.5 12 5l9 4.5-9 4.5Z"/><path d="M7 11.6v4.2c1.4 1.3 3 2 5 2s3.6-.7 5-2v-4.2"/><path d="M21 9.5v5"/>',
@@ -1469,7 +1868,10 @@ Object.assign(BLD_ICO,{
   datacen:'<rect x="4" y="4" width="16" height="5" rx="1"/><rect x="4" y="11" width="16" height="5" rx="1"/><path d="M7.5 6.5h.01M7.5 13.5h.01M11 6.5h6M11 13.5h6M8 20h8"/>',
   signals:'<path d="M12 21V10"/><path d="M8 21l4-11 4 11"/><path d="M8.5 6.5a5 5 0 0 1 7 0M6 4a8.5 8.5 0 0 1 12 0"/><circle cx="12" cy="9" r="1.2"/>',
   windfarm:'<path d="M12 21v-9"/><path d="M12 12 8 5M12 12l7.5 2M12 12l-4.5 5"/><circle cx="12" cy="12" r="1.2"/><path d="M8 21h8"/>',
-  scipark:'<path d="M4 20.5h16"/><rect x="5" y="9" width="6" height="11.5"/><rect x="13" y="5" width="6" height="15.5"/><path d="M7 12h2M7 15h2M15 8h2M15 11h2M15 14h2"/>'
+  scipark:'<path d="M4 20.5h16"/><rect x="5" y="9" width="6" height="11.5"/><rect x="13" y="5" width="6" height="15.5"/><path d="M7 12h2M7 15h2M15 8h2M15 11h2M15 14h2"/>',
+  polarst:'<path d="M4 20.5h16"/><path d="M5 15V9.5h8V15ZM6.5 15v5.5M11.5 15v5.5"/><path d="M7.5 12h.01M10.5 12h.01"/><path d="M17.5 20.5v-16l-4 1.7 4 1.7"/>',
+  filmst:'<rect x="3.5" y="10" width="11" height="9" rx="1"/><path d="m14.5 13 6-3v9l-6-3"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="12" cy="6.5" r="2.5"/>',
+  natarch:'<rect x="4.5" y="4" width="15" height="16.5" rx="1"/><path d="M4.5 9.5h15M4.5 15h15M10.5 6.8h3M10.5 12.3h3M10.5 17.8h3"/>'
 });
 
 /* ── the Research page ── */
@@ -1490,6 +1892,9 @@ const RS_ICO={
   bank:'<path d="M3.5 9 12 4.5 20.5 9Z"/><path d="M5.5 11v6M9.5 11v6M14.5 11v6M18.5 11v6M3.5 20h17"/>',
   card:'<rect x="3.5" y="6" width="17" height="12" rx="1.5"/><path d="M3.5 10h17M7 14.5h4"/>',
   ship:'<path d="M3 15h18l-2.5 4.5h-13Z"/><path d="M6 15v-5h12v5M9 10V6h6v4M12 6V3.5"/>',
+  snow:'<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/><path d="m9.5 4.5 2.5 2 2.5-2M9.5 19.5l2.5-2 2.5 2M4 10.8l3-1-.6-3.2M20 13.2l-3 1 .6 3.2M20 10.8l-3-1 .6-3.2M4 13.2l3 1-.6 3.2"/>',
+  screen:'<rect x="3.5" y="5" width="17" height="11" rx="1"/><path d="m10.5 8 3.5 2.5-3.5 2.5ZM12 16v3.5M8 19.5h8"/>',
+  food:'<path d="M4 11.5h16a8 8 0 0 1-5 7.4V20H9v-1.1a8 8 0 0 1-5-7.4Z"/><path d="M9 8.5c-1-1.2 1-2 0-3.5M12.5 8.5c-1-1.2 1-2 0-3.5M16 8.5c-1-1.2 1-2 0-3.5"/>',
   compass:'<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5Z"/>',
   building:'<rect x="5" y="4" width="14" height="16.5"/><path d="M8.5 8h2M13.5 8h2M8.5 12h2M13.5 12h2M10.5 20.5v-4h3v4"/>',
   gear:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
@@ -1552,17 +1957,24 @@ const RS_ICO={
   map:'<path d="M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2Z"/><path d="M9 4.5v13M15 6.5v13"/>',
   telescope:'<path d="m4 13.5 13-6 1.5 3.5-13 6Z"/><path d="M10 15l-2.5 5.5M12 14l2.5 6.5M17 7.5l1.5-.7 1.5 3.5-1.5.7"/>',
   clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>'};
-const RS_ICO_ALIAS={barcode:'crates',bed:'cross',bin:'recycle',branches:'network',bunker:'wall',cloud:'satellite',conveyor:'gear',doc:'scroll',dove:'leaf',drone:'plane',graph:'chart',grid:'chart',helmet:'shield',lamp:'bulb',orbit:'satellite',pen:'book',pill:'cross',pipe:'drop',refresh:'gear',route:'map',scan:'search',screen:'chip',seal:'stamp',server:'chip',shovel:'wrench',snow:'drop',syringe:'cross',tunnel:'bridge',vault:'lock',antenna:'radio',alert:'bolt',gauge:'chart',columns:'landmark'};
+const RS_ICO_ALIAS={barcode:'crates',bed:'cross',bin:'recycle',branches:'network',bunker:'wall',cloud:'satellite',conveyor:'gear',doc:'scroll',dove:'leaf',drone:'plane',graph:'chart',grid:'chart',helmet:'shield',lamp:'bulb',orbit:'satellite',pen:'book',pill:'cross',pipe:'drop',refresh:'gear',route:'map',scan:'search',seal:'stamp',server:'chip',shovel:'wrench',syringe:'cross',tunnel:'bridge',vault:'lock',antenna:'radio',alert:'bolt',gauge:'chart',columns:'landmark'};
 const rsIco=(k,w)=>NAV_SVG(RS_ICO[k]||RS_ICO[RS_ICO_ALIAS[k]]||RS_ICO.flask,w||22);
 /* a technology's effects in words */
 const RS_FX_WORDS={food:'Food output',timber:'Timber output',iron:'Iron output',oil:'Oil output',goods:'Goods output',use:'Materials consumed',flow:'Trade efficiency',slots:'Trade deals at once',prosper:'Prosperity',growth:'Population growth',
   build:'Construction time',cost:'Building costs',army:'Army strength',def:'Land harder to take',ready:'Readiness returns sooner',rmax:'Readiness held',loss:'People lost to war',wup:'Materials wars cost',spy:'Spy rolls',
-  cspy:'Foreign covert operations’ success',rc:'Research Credits a day',mdt:'Mandate refills faster',dig:'Field dig rolls',space:'Space mission time',fx:'Currency development',cf:'Damage from forged notes'};
-const RS_FX_NEG={use:1,build:1,cost:1,loss:1,wup:1,cspy:1,space:1,cf:1};
+  cspy:'Foreign covert operations’ success',rc:'Research Credits a day',mdt:'Mandate refills faster',dig:'Field dig rolls',space:'Space mission time',fx:'Currency development',cf:'Damage from forged notes',
+  xt:'Expedition time',xc:'Expedition supplies',xo:'Expeditions’ reach',xd:'Rest between expeditions',xr:'Expedition rolls',ds:'Sea finds bring in',dr:'Salvage ships’ reach',
+  lv:'Settlers’ voyages',lc:'Cost of a new colony',lu:'Colony upkeep',ld:'Wait before a Dominion may join',co:'Upkeep of cut-off land',ch:'Colonies’ reach',mv:'Museum visitors',mf:'Museum building time',
+  mr:'Cost of restoring finds',tk:'Museum takings',tg:'Goods from tourists',pd:'Cost of a parade',pm:'City mood from a parade',cm:'City mood',ap:'Appeal to migrants',eh:'Embassy building time',ec:'Embassy materials',
+  es:'Missions at once',gw:'Goodwill a mission can reach',ew:'War warnings earlier',sl:'Loss under Assembly sanctions',gl:'Governors’ loyalty',pc:'Provincial councils’ work',mc:'Mandate you can hold',ro:'Colony referendums'};
+const RS_FX_NEG={use:1,build:1,cost:1,loss:1,wup:1,cspy:1,space:1,cf:1,xt:1,xc:1,xd:1,lv:1,lc:1,lu:1,ld:1,co:1,mf:1,mr:1,pd:1,eh:1,ec:1,sl:1};
+/* the effects counted in whole things rather than a share: '' a plain number, or its unit (one of it, more of it) */
+const RS_FX_UNIT={slots:'',rmax:'',spy:'',rc:'',dig:'',fx:'',cspy:['point','points'],xo:['hex','hexes'],xd:['minute','minutes'],xr:'',dr:['hex','hexes'],ld:['hour','hours'],ch:['hex','hexes'],pm:'',cm:'',ap:'',
+  es:'',gw:'',ew:['hour','hours'],gl:'',mc:'',ro:['point','points']};
 function rsFxParts(fx){
   const out=[],pc=v=>fmt1(v*100)+'%';
   for(const k of RS_FX_KEYS){const v=fx[k];if(!v)continue;
-    const num=['slots','rmax','spy','rc','dig','fx'].includes(k)?String(v):['cspy'].includes(k)?v+' point'+(v===1?'':'s'):pc(v);out.push(`${RS_FX_WORDS[k]} ${RS_FX_NEG[k]?'−':'+'}${num}`);}
+    const u=RS_FX_UNIT[k],num=u===undefined?pc(v):u?v+' '+u[v===1?0:1]:String(v);out.push(`${RS_FX_WORDS[k]} ${RS_FX_NEG[k]?'−':'+'}${num}`);}
   if(fx.bx)for(const [b,v] of Object.entries(fx.bx))out.push(`${BUILDINGS[b]?BUILDINGS[b].n:b} works ${fmt1(v*100)}% harder`);
   if(fx.once)for(const [s,v] of Object.entries(fx.once))out.push(`${STATS[s]?STATS[s].n:s} ${v>0?'+':'−'}${Math.abs(v)}, once`);
   if(fx.u&&fx.u.b)out.push(`Unlocks the ${BUILDINGS[fx.u.b]?BUILDINGS[fx.u.b].n:fx.u.b}`);
@@ -1574,18 +1986,18 @@ const RS_TABS=[['overview','Overview'],['tree','Research tree'],['lab','Laborato
 const RSU={tab:'overview',tr:0,era:-1,sel:-1,rf:'all'};
 /* the state of a technology for this nation: done, study (under way), open (affordable), poor (open, not affordable), locked */
 function rsState(n,i,now,bal){
-  const p=rsOf(n),b=rsBits(p&&p.k);if(rsHas(b,i))return 'done';
+  const p=rsOf(n),b=rsBitsOf(p);if(rsHas(b,i))return 'done';
   if(p&&(p.q||[]).some(e=>e[0]===i))return 'study';
   const why=rsWhy(n,i,now);if(why.length)return 'locked';
   return bal+1e-6>=rsPrice(n,i,now)&&!lacking(rsMat(i),stockNow(n,now)).length?'open':'poor';
 }
 /* the era of a track a player is working in: the first with anything left, or the last */
-function rsFrontEra(n,k){const p=rsOf(n),b=rsBits(p&&p.k),d=rsDone(b),t=rsTopTier(d,k);return Math.min(5,rsEraOf(Math.min(24,t+1)));}
+function rsFrontEra(n,k){const p=rsOf(n),b=rsBitsOf(p),d=rsDone(b),t=rsTopTier(d,k);return Math.min(5,rsEraOf(Math.min(24,t+1)));}
 function rsTileState(s){return s==='done'?`<span class="rs-st rs-st-done" title="Researched">${rsIco('check',20)}</span>`:s==='study'?`<span class="rs-st rs-st-study" title="Study under way">${rsIco('clock',20)}</span>`:s==='locked'?`<span class="rs-st rs-st-lock" title="Locked">${rsIco('lock',18)}</span>`:`<span class="rs-st rs-st-open" aria-hidden="true"></span>`;}
 const RS_ST_WORD={done:'Researched',study:'Study under way',open:'Available',poor:'Available, not yet affordable',locked:'Locked'};
 /* the head of every tab: the four figures */
 function rsFigs(n,now){
-  const p=rsOf(n),b=rsBits(p.k),bal=rsBal(n,now),R=rsRateParts(n,now),c=rsCount(b),l=p.l|0;
+  const p=rsOf(n),b=rsBitsOf(p),bal=rsBal(n,now),R=rsRateParts(n,now),c=rsCount(b),l=p.l|0;
   return `<div class="figs gv-figs rs-figs">
     <div class="fig"><span class="lbl">Research credits</span><span class="fig-v num" data-live="rs-bal">${Math.floor(bal)}</span><span class="fig-s">${p.i?'to spend':'from the inauguration'}</span></div>
     <div class="fig"><span class="lbl">Daily generation</span><span class="fig-v num">+${fmtAmt(R.v)} RC</span><span class="fig-s">${R.idle?`<span class="dn">${esc(rsIdleShort(n))}</span>`:p.i?'a day':'once the laboratory opens'}</span></div>
@@ -1595,7 +2007,7 @@ function rsFigs(n,now){
 }
 /* ── the research tree: a track, an era of four tiers, five technologies a tier ── */
 function rsTreeHTML(n,now){
-  const p=rsOf(n),b=rsBits(p.k),d=rsDone(b),bal=rsBal(n,now),k=RSU.tr,era=RSU.era>=0?RSU.era:rsFrontEra(n,k);RSU.era=era;
+  const p=rsOf(n),b=rsBitsOf(p),d=rsDone(b),bal=rsBal(n,now),k=RSU.tr,era=RSU.era>=0?RSU.era:rsFrontEra(n,k);RSU.era=era;
   const tracks=RS_TRACKS.map((T,j)=>{const c=d[j].reduce((s,x)=>s+x,0);return `<button type="button" class="rs-track${j===k?' on':''}" data-act="rs-track" data-v="${j}" aria-pressed="${j===k}">${rsIco(T.ico,26)}<b>${T.n}</b><span class="num">${c}/${RS_TN}</span></button>`;}).join('');
   const eras=RS_ERAS.map(([nm,a,z],e)=>{const full=[...Array(4)].every((_,q)=>d[k][a+q]>=RS_PER),open=a===1||d[k][a-1]>=RS_PER&&rsGates(k,a).every(g=>rsGateMet(g,d,k,p.l));
     return `<button type="button" role="tab" class="rs-era${e===era?' on':''}${full?' full':''}" data-act="rs-era" data-v="${e}" aria-selected="${e===era}">${open||full?'':rsIco('lock',14)}<span>${roman(a)}–${roman(z)}</span> ${esc(nm)}</button>`;}).join('');
@@ -1637,9 +2049,9 @@ function rsDetailHTML(n,i,now){
 /* the next institution, and how far the research is towards it */
 function rsMilestoneHTML(n,now){
   const p=rsOf(n),l=(p.l|0)+1;if(l>8)return `<div class="rs-next">${rsIco('landmark',22)}<span class="lbl">Next milestone</span><b>Every institution is built.</b></div>`;
-  const b=rsBits(p.k),d=rsDone(b),top=[0,1,2].map(k=>rsTopTier(d,k)).sort((x,y)=>y-x);
+  const b=rsBitsOf(p),d=rsDone(b),top=rsBest(d);
   const need=[[4,0,0],[8,4,0],[12,8,8],[16,16,16],[18,18,18],[20,20,20],[22,22,22],[24,24,24]][l-1],got=need.reduce((s,t,j)=>s+Math.min(t,top[j]),0),want=need.reduce((s,t)=>s+t,0),f=want?got/want:1;
-  const words=l<=3?['Complete Tier IV in one track','Tier VIII in one track and IV in another','Tier XII in one track and VIII in both others'][l-1]:`Complete Tier ${roman(need[0])} in all three tracks`;
+  const words=l<=3?['Complete Tier IV in one track','Tier VIII in one track and IV in another','Tier XII in one track and VIII in two others'][l-1]:`Complete Tier ${roman(need[0])} in three tracks`;
   return `<div class="rs-next">${rsIco('landmark',22)}<span class="lbl">Next milestone</span><b>${esc(cap1(rsInstName(n,l)))}</b><span class="hint">${esc(words)}</span><span class="bar rs-nbar" role="img" aria-label="${Math.round(f*100)}%"><i style="width:${(f*100).toFixed(1)}%"></i></span><span class="num">${Math.round(f*100)}%</span></div>`;
 }
 /* ── the laboratory, drawn: a building site that becomes a laboratory, then an academy ──
@@ -1796,6 +2208,9 @@ function rsChSVG(id,s,N){
     quad:['<rect x="10" y="60" width="30" height="28"/>','<rect x="80" y="60" width="30" height="28"/>','<rect x="40" y="40" width="40" height="48"/>','<path d="M40 40l20-16 20 16"/>','<rect x="54" y="10" width="12" height="14"/>','<path d="M16 66h18M86 66h18"/>','<path d="M50 52h20M50 64h20"/>','<path d="M4 88h112"/>','<circle cx="60" cy="16" r="3"/>','<path d="M60 4v6"/>'],
     towers:['<rect x="14" y="40" width="20" height="48"/>','<rect x="40" y="16" width="22" height="72"/>','<rect x="68" y="28" width="18" height="60"/>','<rect x="92" y="50" width="16" height="38"/>','<path d="M46 26h10M46 38h10M46 50h10"/>','<path d="M72 38h10M72 50h10"/>','<path d="M4 88h112"/>','<path d="M51 16V6"/>'],
     colonnade:['<path d="M10 88h100"/>','<path d="M14 80h92"/>','<path d="M20 80V40M32 80V40"/>','<path d="M44 80V40M56 80V40"/>','<path d="M68 80V40M80 80V40"/>','<path d="M92 80V40M100 80V40"/>','<path d="M14 40h92"/>','<path d="M14 40 60 16l46 24"/>'],
+    voyage:['<path d="M4 88c9-6 18 0 28 0s18-6 28 0 18 0 28 0 18-6 28 0"/>','<path d="M26 72h68l-10 14H36Z"/>','<path d="M60 72V12"/>','<path d="M56 18v44H30c14-10 22-24 26-44Z"/>','<path d="M64 18v44h26c-14-10-22-24-26-44Z"/>','<path d="M60 12l14 4-14 4"/>','<circle cx="100" cy="24" r="9"/><path d="M91 24h18M100 15c5 5 5 13 0 18-5-5-5-13 0-18"/>'],
+    pavilions:['<path d="M4 88h112"/>','<path d="M8 88V66a14 14 0 0 1 28 0v22"/>','<path d="M84 88V66a14 14 0 0 1 28 0v22"/>','<path d="M46 88 60 20l14 68"/>','<path d="M51 64h18M54 48h12"/>','<path d="M60 20V6"/>','<path d="M60 8l12 3-12 4"/>','<path d="M22 52v-8M98 52v-8M16 88V74h12v14M92 88V74h12v14"/>'],
+    palace:['<path d="M4 88h112"/>','<rect x="10" y="56" width="28" height="32"/>','<rect x="82" y="56" width="28" height="32"/>','<rect x="38" y="46" width="44" height="42"/>','<path d="M44 46a16 16 0 0 1 32 0"/>','<path d="M46 88V58M54 88V58M66 88V58M74 88V58"/>','<path d="M60 30V14l10 3-10 3"/>','<path d="M18 56V42l8 2-8 3M102 56V42l8 2-8 3M17 66h14M89 66h14M17 76h14M89 76h14"/>'],
     monument:['<path d="M10 88h100"/>','<rect x="20" y="78" width="80" height="10"/>','<rect x="30" y="68" width="60" height="10"/>','<rect x="40" y="58" width="40" height="10"/>','<path d="M48 58V30M72 58V30"/>','<path d="M54 58V30M66 58V30"/>','<path d="M44 30h32"/>','<path d="M46 30 60 14l14 16"/>','<path d="M60 14V4"/>','<circle cx="60" cy="4" r="2"/>']
   }[C.sil]||[];
   const m=parts.length,on=Math.round(k*m);
@@ -1817,7 +2232,7 @@ function rsLandHTML(n,now){
     ${work?(opts.length&&n.autoLand?'<p class="hint">New credits are spent on the map automatically, so they may be claimed before you sign them over. '+lhLink('Land settings')+'</p>':''):`<p class="hint">${esc(rsIdleWhy(n)||'The laboratory is not at work.')}</p>`}</section>`;
 }
 function rsOverviewHTML(n,now){
-  const p=rsOf(n),b=rsBits(p.k),bal=rsBal(n,now),R=rsRateParts(n,now);
+  const p=rsOf(n),b=rsBitsOf(p),bal=rsBal(n,now),R=rsRateParts(n,now);
   if(!rsPlaced(n)&&(p.i||p.rz))return `<section class="section rs-box rs-hero"><div class="rs-hero-b"><p class="eyebrow">Rebuilding</p><h2 class="h2">The laboratory must be rebuilt</h2><p>${esc(rsIdleWhy(n))}</p><button type="button" class="btn" data-act="rs-tab" data-v="lab">Choose a site</button></div>${rsLabArt(rsLabState(n,now),'hero')}</section>`;
   if(!rsPlaced(n))return `<section class="section rs-box rs-hero"><div class="rs-hero-b"><p class="eyebrow">The first step</p><h2 class="h2">Found the National Research Laboratory</h2><p>The scientists’ petition has been granted. Choose the city where the laboratory will stand, give it a name, and name its scientific director. Then the builders need materials for five stages, and the inauguration opens the programme with a grant of ${RS_RULES.grants.f} Research Credits.</p><button type="button" class="btn" data-act="rs-tab" data-v="lab">Found the laboratory</button></div>${rsLabArt({plan:true,st:0,f:0,open:false,l:0,xl:0,xf:0},'hero')}</section>`;
   const B=rsBuildState(n);
@@ -1840,6 +2255,6 @@ function rsOverviewHTML(n,now){
       <section class="section rs-box rs-labcard"><div data-labfig="ov">${rsLabArt(rsLabState(n,now),'ov')}${rsLabProgressHTML(n,now)}</div><p class="lbl">${esc(cap1(p.i?rsInstName(n,p.l|0):p.nm||''))}</p><p class="hint">${esc(rsLabPlace(n))}${p.i?` · open since ${fmtDate(p.i)}`:''}${R.idle?` · <b class="dn">${esc(R.idle)}</b>`:''}</p></section>
       ${p.i?`<section class="section rs-box"><h2 class="h2">Research Credits a day</h2><dl class="rs-rate">${R.parts.map(([l,v])=>`<div><dt>${esc(l)}</dt><dd class="num">+${fmtAmt(v)}</dd></div>`).join('')}${R.intl.v?`<div><dt>International cooperation</dt><dd class="num">+${Math.round(R.intl.v*100)}%</dd></div>`:''}${R.dom.v?`<div><dt>${esc(R.dom.parts.map(x=>x[0]).join(', '))}</dt><dd class="num">+${Math.round(R.dom.v*100)}%</dd></div>`:''}${R.ed&&R.ed.v?`<div class="rse-rate${R.ed.v<0?' rse-dn':''}"><dt>Research edicts and laws</dt><dd class="num">${R.ed.v<0?'−':'+'}${Math.round(Math.abs(R.ed.v)*100)}%</dd></div>`:''}${RS_RULES.rk<1?`<div class="rse-dn rs-run"><dt>Laboratory running costs</dt><dd class="num">−${Math.round((1-RS_RULES.rk)*100)}%</dd></div>`:''}<div class="rs-tot"><dt>In all</dt><dd class="num">${fmtAmt(R.v)} RC</dd></div></dl></section>`:''}
       ${p.i?rsLandHTML(n,now):''}
-      <section class="section rs-box"><h2 class="h2">Scientific initiatives</h2><p class="hint">Paid for with mandate (you have ${Math.floor(mdNow(n,now))} of ${MD_CAP}).</p><ul class="rs-list rs-mdl">${md}</ul></section>
+      <section class="section rs-box"><h2 class="h2">Scientific initiatives</h2><p class="hint">Paid for with mandate (you have ${Math.floor(mdNow(n,now))} of ${mdCap(n)}).</p><ul class="rs-list rs-mdl">${md}</ul></section>
     </div></div>`;
 }

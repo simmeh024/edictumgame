@@ -23,8 +23,8 @@ Players cannot write it.
 | `post` | `x`, `v` | a post's level on a hex |
 | `mine` | `x`, `v` | the mines on a hex (0 when cleared) |
 | `charge` | `x`, `v` | the charges on a hex |
-| `upgrade` | `x`, `v`, `m` | a section upgrade of a design (`x` the section, `v` its level) |
-| `phase` | `x`, `v` | a division's phase |
+| `upgrade` | `x`, `v`, `m` | a section upgrade of a design (`x` the section, `s0` to `s4` combat and `s5` self-defence, `v` its new level, `m` the model; #815, [docs/ca-sections.md](ca-sections.md)) |
+| `phase` | `x`, `v` | a design phase sealed (`x` the model, `v` the phase, 1 to 5, or `finale`; #814, [docs/ca-phases.md](ca-phases.md)) |
 | `course` | `x`, `v` | a course a division took |
 | `edict` | `x`, `v` | an edict's outcome |
 | `div` | `x`, `v`, `m` | a change to a division (`x` the division; `v` is `form`, `move` or `disband`; `m` the model moved), [docs/ca-divisions.md](ca-divisions.md) |

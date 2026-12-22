@@ -254,11 +254,14 @@ function jvNeighbours(T){
   for(const j of bordersOf(T,i)){const x=T.list[j];if(!x||x.id===myId())continue;let w=false;try{w=warWith(x.id).war;}catch(e){}if(!w)out.push(x);}
   return out.sort((a,b)=>a.n.name.localeCompare(b.n.name));
 }
-/* the nations (indexes) whose land lies within JV_RULES.tunnel hexes of water of this one's (i), for a sea tunnel */
 const JV_SEA=new WeakMap();
+/* how far under water a joint sea tunnel may run between i and j (indexes): JV_RULES.tunnel, and JV_RULES.bore more when
+   either holds a finished Tunnelling Works in its saved record (21 Dec 2026; functions/venture-rules.js jvBores agrees) */
+function jvTunnelReach(T,i,j){const b=x=>!!(x&&!x.npc&&x.n&&typeof nationBuilt==='function'&&nationBuilt(x.n,'tunnelwk'));return JV_RULES.tunnel+(b(T.list[i])||(j!==undefined&&b(T.list[j]))?JV_RULES.bore:0);}
+/* the nations (indexes) whose land lies within JV_RULES.tunnel hexes of water of this one's (i), for a sea tunnel */
 function jvSeaReach(T,i){
   let m=JV_SEA.get(T);if(!m)JV_SEA.set(T,m=new Map());if(m.has(i))return m.get(i);
-  const out=new Set(),seen=new Set(),R=JV_RULES.tunnel;let fr=[];
+  const out=new Set(),seen=new Set(),R=jvTunnelReach(T,i);let fr=[];
   for(let c=0;c<MAP.N;c++){if(T.owner[c]!==i||MAP.T[c]<2)continue;for(let d=0;d<6;d++){const v=MAP.nbr[c*6+d];if(v>=0&&MAP.T[v]<2&&!seen.has(v)){seen.add(v);fr.push(v);}}}
   for(let w=1;w<=R&&fr.length;w++){const nx=[];
     for(const c of fr)for(let d=0;d<6;d++){const v=MAP.nbr[c*6+d];if(v<0)continue;
@@ -290,7 +293,7 @@ function jvPartners(T){
 const JV_TS=new WeakMap();
 function jvTunnelSite(T,i,j){
   let m=JV_TS.get(T);if(!m)JV_TS.set(T,m=new Map());const key=i+'|'+j;if(m.has(key))return m.get(key);
-  const me=T.list[i],them=T.list[j],R=JV_RULES.tunnel;let all=[],out=null;try{all=cityState(T).all;}catch(e){}
+  const me=T.list[i],them=T.list[j],R=jvTunnelReach(T,i,j);let all=[],out=null;try{all=cityState(T).all;}catch(e){}
   const city=new Set(all.filter(c=>c.active&&(c.hi===i||c.hi===j)).map(c=>c.c)),cap=Number.isInteger(me.cap)?me.cap:-1,far=c=>cap>=0?hexDist(c,cap):0;
   const src=[];for(let c=0;c<MAP.N;c++)if(T.owner[c]===i&&MAP.T[c]>=2&&mpWetBy(c))src.push(c);
   src.sort((a,b)=>(city.has(b)-city.has(a))||(far(a)-far(b))||a-b);
@@ -563,7 +566,7 @@ function jvFormHTML(T,now,busy){
     const wide=site&&site.cr&&site.cr.length;
     if(!why&&to&&findNation(to)&&(!findNation(to).npc||wide))note=wide?`${esc(nameOf(to))}, and every nation the road crosses, have ${JV_RULES.answerWide/DAY} days to agree. Your half is held until then, and comes back if any of them declines.`:`${esc(nameOf(to))} has ${JV_RULES.answer/DAY} days to accept. Your half is held until then, and comes back if they decline.`;
     pick=`<label class="field"><span class="cz-flab">With a neighbour</span><select class="input" id="jv-to"><option value="">Choose a neighbour, by land or across the water…</option>${nbs.map(x=>`<option value="${esc(x.id)}"${x.id===to?' selected':''}>${esc(x.n.name)}${x.npc?' (computer)':''}${bord.has(x.id)?'':acr.has(x.id)?' · across '+esc(acr.get(x.id).n.name):' · across the water'}</option>`).join('')}</select></label>
-    ${nbs.length?'':`<p class="hint">No nation at peace with you shares a border with you, or lies within ${JV_RULES.tunnel} hexes across the water, yet.</p>`}`;}
+    ${nbs.length?'':`<p class="hint">No nation at peace with you shares a border with you, or lies within ${i!==undefined?jvTunnelReach(T,i):JV_RULES.tunnel} hexes across the water, yet.</p>`}`;}
   const kinds=[...JV_RULES.kinds,...JV_RULES.line.kinds.map(q=>'l'+q)],cur=line?JV.k:k;
   return `<section class="section dpt-new"><h2 class="h2">Propose a joint venture</h2><div class="dpt-form">
     <fieldset class="dpt-kinds"><legend class="cz-flab">What to build</legend>${kinds.map(q=>{const ln=q[0]==='l',b=ln?q.slice(1):q,dis=!ln&&!line&&off(q);

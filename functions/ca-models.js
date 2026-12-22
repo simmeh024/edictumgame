@@ -7,7 +7,8 @@
    tier II two (offensive, defensive); tier III three (offensive, balanced, defensive) (design idea 216). Ids are unique
    across every workshop, because a nation's designs are keyed by them (caForces/{uid}/des/{id}).
    An office the Design Bureau opens (#812) also names its five design phases and its finale (ideas 65 and 494) and its
-   five combat sections, each with what it improves (ideas 67 and 495); selfDefence is every design's sixth section.
+   five combat sections, each with what it improves (ideas 67 and 495); selfDefence is every design's sixth section, and
+   an office's defence what its five levels fit, level I to V (idea 125), for the page to name (#815).
    Those three come together and are optional per office (the Artillery Design Office's come with #874). */
 import CATALOGUE from './ca-models.json' with { type: 'json' };
 import { BRANCHES, TIERS } from './ca-battle.js';
@@ -22,6 +23,8 @@ const freeze = v => { if (v && typeof v === 'object') { Object.values(v).forEach
 /* the design phases of every build, and the combat sections of every design (functions/ca-designs.js COMBAT) */
 export const PHASES = 5;
 export const COMBAT_SECTIONS = 5;
+/* the levels of self-defence an office names (functions/ca-designs.js LEVELS) */
+export const DEFENCE_LEVELS = 5;
 const words = (v, max) => typeof v === 'string' && !!v.trim() && v.length <= max;
 const sectionOk = s => !!s && typeof s === 'object' && words(s.name, 40) && words(s.aim, 60);
 
@@ -41,6 +44,7 @@ export function modelsCheck(c) {
     if (has(o, 'phases') && !(Array.isArray(o.phases) && o.phases.length === PHASES && o.phases.every(p => words(p, 40)))) at(`${PHASES} design phases, each named in 1 to 40 characters`);
     if (has(o, 'finale') && !words(o.finale, 40)) at('a finale named in 1 to 40 characters');
     if (has(o, 'sections') && !(Array.isArray(o.sections) && o.sections.length === COMBAT_SECTIONS && o.sections.every(sectionOk))) at(`${COMBAT_SECTIONS} combat sections, each {name, aim}`);
+    if (has(o, 'defence') && !(Array.isArray(o.defence) && o.defence.length === DEFENCE_LEVELS && o.defence.every(p => words(p, 40)))) at(`${DEFENCE_LEVELS} levels of self-defence, each named in 1 to 40 characters`);
     if (!Array.isArray(o.tiers) || !o.tiers.length || o.tiers.length > TIERS) { at(`1 to ${TIERS} tiers`); continue; }
     o.tiers.forEach((list, i) => {
       const want = TIER_ROLES[i], t = `tier ${i + 1}`;
