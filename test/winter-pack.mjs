@@ -84,10 +84,10 @@ for (const [theme, viewport, tag] of [['light', { width: 1280, height: 900 }, 'd
     document.body.prepend(box);scrollTo(0, 0);
     const cs = s => { const e = box.querySelector(s);return e ? getComputedStyle(e).backgroundImage : ''; };
     document.documentElement.dataset.accent = 'glacier';const acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-    return { figs: box.querySelectorAll('.shop-wp-pv figure').length, items: box.querySelectorAll('.shop-winterpack .shop-list li').length, pt: box.querySelectorAll('.shop-winterpack .shop-pt-row .cv-med').length,
+    return { figs: box.querySelectorAll('.shp-tile').length, items: box.querySelectorAll('.shop-winterpack .shop-list li').length, pt: box.querySelectorAll('.shp-tiles .shp-a[data-k="portrait"] .cv-med').length,
       lake: cs('.shop-cm.cd-frozenlake'), paper: cs('.cz-lv-letter .bub.lp-i-frost'), acc, when: (box.querySelector('.shop-deadline') || {}).textContent || '', wide: document.documentElement.scrollWidth - innerWidth };
   }, art);
-  check(`${tag}: the drawer shows the pieces, lists all twenty, and both portrait pieces on the leader`, look.figs >= 8 && look.items === 20 && look.pt === 2, look);
+  check(`${tag}: the drawer shows the pieces, lists all twenty-three, and both portrait pieces on the leader`, look.figs === 23 && look.items === 23 && look.pt === 2, look);
   check(`${tag}: the Frozen Lake’s scene and the paper’s frost are drawn`, /data:image\/svg\+xml/.test(look.lake) && (look.paper.match(/data:image\/svg\+xml/g) || []).length === 2, { lake: look.lake.slice(0, 60), paper: look.paper.slice(0, 60) });
   check(`${tag}: Glacier Blue`, look.acc === (theme === 'dark' ? '#8acbe8' : '#2a7ea8'), look.acc);
   check(`${tag}: on sale until 30 December`, /until 30 December 2026/.test(look.when), look.when);

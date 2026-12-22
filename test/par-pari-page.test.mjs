@@ -40,7 +40,7 @@ function page(opt = {}) {
     render: () => { G.renders++; }, renders: 0, toast: x => toasts.push(x),
     cbCall: async d => { calls.push(JSON.parse(JSON.stringify(d))); const a = answers[d.op]; if (a instanceof Error) throw a; return typeof a === 'function' ? a(d) : a; },
     alErrText: e => (e && e.message) || 'That did not work.', lzMod: n => n === 'ppcore' ? coreOver || core : null,
-    nations: () => [...others, { id: 'u1', n: nation, me: true }], findNation: () => null, obs: () => false,
+    nations: () => [...others, { id: 'u1', n: nation, me: true }], findNation: () => null, obs: () => false, packBacks: () => opt.backs || [],
     flagOf: (f, nm) => `<svg data-flag="${esc(nm)}"></svg>`, flagOfKey: (fk, nm) => fk ? `<svg data-fk="${esc(fk)}" data-nm="${esc(nm)}"></svg>` : ''
   };
   const m = win.EdictumLazy.parpari(G);
@@ -300,7 +300,7 @@ test('the Card Studio before Vellum: open to look at, every piece to try, kept o
   assert.match(h, /data-v="lattice"[^>]*title="Lattice · Vellum"/);
   /* trying a piece shows it; an unknown one is ignored */
   P.click('cd', { k: 'b', v: 'sunburst' }); P.click('cd', { k: 'x', v: 'foil' }); P.click('cd', { k: 'b', v: 'nope' }); P.click('cd', { k: 'zz', v: 'lattice' }); P.click('cd', { k: '__proto__', v: 'x' });
-  assert.deepEqual({ ...P.PRP.cdd }, { b: 'sunburst', x: 'foil' });
+  assert.deepEqual({ ...P.PRP.cdd }, { b: 'sunburst', w: '', x: 'foil' });
   h = P.m.view();
   assert.match(h, /class="prp-st-back prp-fx-foil"/); assert.match(h, /Reach Gold to keep this design/);
   P.click('cd-save'); await tick();
@@ -310,6 +310,22 @@ test('the Card Studio before Vellum: open to look at, every piece to try, kept o
   assert.match(P.m.view(), /This is your design/);
   P.click('studio');
   assert.match(P.m.view(), /class="prt-offer/, 'back to the next match');
+});
+
+test('the Card Studio: the backs that come with the Shop’s packs, one owned saved at any group, one not owned named by its pack', async () => {
+  const backs = [{ w: 'delft', p: 'tulippack', own: true, pack: 'Tulip Mania Pack' }, { w: 'frost', p: 'winterpack', own: false, pack: 'Winter Pack' }];
+  const P = page({ backs, answers: { ppState: state(), ppDesign: d => ({ ok: true, cd: d.cd, top: 1 }) } });
+  P.m.view(); await tick(); P.click('studio');
+  let h = P.m.view();
+  assert.match(h, /<legend>Backs from the Shop<\/legend>/); assert.match(h, /data-v="frost"[^>]*title="First Frost · Winter Pack"/);
+  P.click('cd', { k: 'w', v: 'frost' }); h = P.m.view();
+  assert.match(h, /First Frost comes with Winter Pack\. <button[^>]*data-act="shop-open" data-p="winterpack">See the pack/, 'tried here, with the way to its pack');
+  P.click('cd-save'); await tick();
+  assert.ok(!P.calls.some(c => c.op === 'ppDesign'), 'and not sent to be kept');
+  P.click('cd', { k: 'w', v: 'delft' }); P.click('cd-save'); await tick();
+  assert.equal(P.calls.find(c => c.op === 'ppDesign').cd.w, 'delft', 'the one owned is kept, before Vellum too');
+  /* no packs on sale and none owned: no row */
+  const Q = page({ answers: { ppState: state() } }); Q.m.view(); await tick(); Q.click('studio'); assert.doesNotMatch(Q.m.view(), /Backs from the Shop/);
 });
 
 test('the Card Studio from Vellum: a design saved with the server, worn by the hand, the match and its seals', async () => {

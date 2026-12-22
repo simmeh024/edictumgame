@@ -40,6 +40,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { forceRef, forcesRef, forcesSet } from './ca-forces.js';
 import { GROUND_MAX, groundChange, groundOwners, marchAgain, marchAt, marchHolds, marchHome, marchOwned, marchStopAt, marchSupply, MARCH_WHY } from './ca-march-core.js';
 import { armyNow, forcesLoad, lossesSeal } from './ca-strength.js';
+import { ledgerShare } from './ca-ledger.js';
 import { caCfgLoad } from './ca-config.js';
 import { BASE_COL, BATTLE_COL, DEF_REST, DUG_READ_MAX, FIGHT_LATER, defendersOf, dice, fightCfg, fightOut, gridOf, groundAt, guardUnits, holdRef, landStays, victory } from './ca-fight.js';
 import { divAfter, healMs, refillMs, tollOf } from './ca-loss-core.js';
@@ -71,9 +72,10 @@ export const NATION_FIELDS = Object.freeze(['reg', 'j', 'z']);
 export function savedOf(snap) {
   try { const t = snap && snap.exists ? nationText(snap) : null, n = t ? JSON.parse(t) : null; return plain(n) ? n : {}; } catch { return {}; }
 }
-/* a nation's army record, read once in a run and kept for every event of it (ctx.state) */
-const armyKey = u => 'army:' + u;
-async function armyLoad(tx, ctx, u) {
+/* a nation's army record, read once in a run and kept for every event of it (ctx.state): whatever changes it in a run
+   (a battle here, units built: functions/ca-order.js) reads and keeps it under this key */
+export const armyKey = u => 'army:' + u;
+export async function armyLoad(tx, ctx, u) {
   if (!ctx.state.has(armyKey(u))) { const s = await tx.get(forcesRef(ctx.db, u)); ctx.state.set(armyKey(u), s.exists ? s.data() : null); }
 }
 /* a change to one division of a nation's army record, written whole, its revision one up; nothing when it has no such
@@ -86,11 +88,15 @@ function armyChange(tx, ctx, u, div, f, more = {}) {
   ctx.state.set(armyKey(u), { ...next, v: 1, t: ctx.now, reg: ctx.reg });
 }
 /* a nation's ledger, army record and designs for a battle (functions/ca-strength.js forcesLoad), read once in a run and
-   kept for every battle of it, so a second battle meets the first one's losses */
-const forcesKey = u => 'forces:' + u;
+   kept for every battle of it, so a second battle meets the first one's losses. Its ledger head is the one the whole run
+   shares (functions/ca-ledger.js ledgerOfRun): a base raised or a batch of units built in the same run seals after a
+   battle's losses, never over them */
+export const forcesKey = u => 'forces:' + u;
 async function forcesFor(tx, ctx, uids) {
   const want = uids.filter(u => !ctx.state.has(forcesKey(u)));
-  if (want.length) for (const [u, F] of await forcesLoad(tx, ctx.db, want)) ctx.state.set(forcesKey(u), F);
+  /* a battle changes both armies: their Military Power titles are worked out again after the run (#839) */
+  if (ctx.pw) for (const u of uids) ctx.pw.add(u);
+  if (want.length) for (const [u, F] of await forcesLoad(tx, ctx.db, want)) { ledgerShare(ctx, u, F); ctx.state.set(forcesKey(u), F); }
   for (const u of uids) await armyLoad(tx, ctx, u);
 }
 /* a loaded nation as it stands now in the run: its army record the latest one written */

@@ -1,0 +1,31 @@
+/* ── pictures of the technologies (22 December 2026; js/2026-12-22-research-art.js): behind a research card's words. Each
+   is drawn three wide by one high with its left empty for them, and its paper is white (light) or black (dark), so blended
+   into the card (multiply, screen: on the layer, whose fade would keep a picture's own blend from reaching the card) the
+   card keeps its own colour, chosen, locked or plain. A narrower card shows the picture's right. A locked technology's is
+   fainter, and so is the chosen card's, whose own tint leaves its words less room. ── */
+.rs-card.has-rsart{position:relative;isolation:isolate;--rsa-bg:var(--sheet)}
+.rs-card.has-rsart.sel{--rsa-bg:var(--accent-soft)}
+.rs-card.has-rsart.rs-locked{--rsa-bg:var(--sheet-2)}
+.rs-art{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:4px;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent 14%,rgba(0,0,0,.3) 48%,rgba(0,0,0,.48) 64%,#000 80%);mask-image:linear-gradient(90deg,transparent 14%,rgba(0,0,0,.3) 48%,rgba(0,0,0,.48) 64%,#000 80%);mix-blend-mode:multiply}
+.rs-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:right center;opacity:var(--rsa-o)}
+.rs-card.sel>.rs-art img{opacity:calc(var(--rsa-o)*.7)}
+.rs-art{--rsa-o:1}.rs-locked>.rs-art{--rsa-o:.78}
+.rsa-d{display:none;filter:brightness(1.8)}
+:root[data-theme="dark"] .rs-art{--rsa-o:1;mix-blend-mode:screen}
+:root[data-theme="dark"] .rs-locked>.rs-art{--rsa-o:.8}
+:root[data-theme="dark"] .rs-art .rsa-d{display:block}
+:root[data-theme="dark"] .rs-art .rsa-l{display:none}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .rs-art{--rsa-o:1;mix-blend-mode:screen}
+  :root:not([data-theme="light"]) .rs-locked>.rs-art{--rsa-o:.8}
+  :root:not([data-theme="light"]) .rs-art .rsa-d{display:block}
+  :root:not([data-theme="light"]) .rs-art .rsa-l{display:none}
+}
+/* the words over it: a halo of the card's own colour, and a clear spot of it behind the lock, the tick or the ring;
+   the small line is a step darker, and the gold of Milestone leans to the ink, so both stay readable on the drawing */
+.has-rsart .rs-cb{text-shadow:0 0 1px var(--rsa-bg),0 0 3px var(--rsa-bg),0 0 5px var(--rsa-bg),0 0 9px var(--rsa-bg),0 0 14px var(--rsa-bg)}
+.has-rsart .rs-cc{color:var(--ink-2)}
+.has-rsart .rs-cc em{color:color-mix(in srgb,var(--mc-gold) 55%,var(--ink))}
+.has-rsart .rs-st{border-radius:50%;background:var(--rsa-bg);box-shadow:0 0 5px 4px var(--rsa-bg)}
+:root[data-cmax] .rs-art,:root[data-contrast="high"] .rs-art{display:none}
+:root[data-cmax] .has-rsart .rs-cb,:root[data-contrast="high"] .has-rsart .rs-cb{text-shadow:none}

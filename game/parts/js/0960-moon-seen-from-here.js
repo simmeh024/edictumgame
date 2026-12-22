@@ -267,7 +267,7 @@ function csgConnect(){
     /* the page is drawn again only when a siege of this nation's, either way, changed */
     const me=myId(),k=[...m.values()].filter(x=>x.a===me||x.d===me).map(x=>x.id+x.st+(x.m||'')).sort().join('|');
     if(k===CSG.key)return;CSG.key=k;
-    try{if(S.view==='map')updateMapPanel();else if(typeof alTyping!=='function'||!alTyping())quietRender();}catch(e){}
+    try{if(S.view==='map')mapNews();else if(typeof alTyping!=='function'||!alTyping())quietRender();}catch(e){}
   },e=>{console.warn('city sieges',e&&e.message);});}catch(e){}
 }
 wrConnect=(f=>function(){const r=f.apply(this,arguments);try{csgConnect();}catch(e){}return r;})(wrConnect);

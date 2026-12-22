@@ -255,12 +255,13 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `muster.refund` | Muster Day: the share of the tier I prices refunded to a nation that stands its army down | 100% | #809 |
 | `order.arms.minutes` | Minutes a production line takes for one batch of small arms, tier I, II, III and on | 10, 20, 30 minutes | #786 |
 | `order.batch` | Units a production line builds in one batch’s time | 10 units | #786 |
+| `order.queue` | Orders one factory holds at once, the one it is building included | 5 orders | #819 |
 | `order.tanks.minutes` | Minutes a production line takes for one batch of tanks, tier I, II, III and on | 15, 30, 45 minutes | #786 |
 | `phase.minutes.t1` | Minutes each of the five design phases of a tier I model takes (a whole build: 32 minutes, the region's own time) | *set in the portal* | #814 |
 | `phase.minutes.t2` | Minutes each of the five design phases of a tier II model takes (a whole build: 3 hours, the region's own time) | *set in the portal* | #814 |
 | `phase.minutes.t3` | Minutes each of the five design phases of a tier III model takes (a whole build: 6 hours, the region's own time) | *set in the portal* | #814 |
 | `phase.units` | A whole build's price: that many units of the model at their price, tier I, II, III and on; a fifth per phase | *set in the portal* | #814 |
-| `power.titles` | Military Power Index where each title after Militia begins: Standing Army, Regional, Great, Super, Hyperpower | *set in the portal* | #790 |
+| `power.titles` | Military Power Index where each title after Militia begins: Standing Army, Regional, Great, Super, Hyperpower | 100, 250, 1,000, 4,000, 15,000 power | #790 |
 | `price.arms.gold` | Gold bars for one unit of small arms, tier I, II, III and on (a batch costs order.batch times as much) | 0, 0, 0.35 gold bars | #786 |
 | `price.arms.goods` | Goods for one unit of small arms, tier I, II, III and on (a batch costs order.batch times as much) | 1, 7.5, 35 goods | #786 |
 | `price.arms.iron` | Iron for one unit of small arms, tier I, II, III and on (a batch costs order.batch times as much) | 2.5, 18, 87.5 iron | #786 |
@@ -269,6 +270,10 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `price.tanks.goods` | Goods for one tank, tier I, II, III and on (a batch costs order.batch times as much) | 1.5, 12, 56 goods | #786 |
 | `price.tanks.iron` | Iron for one tank, tier I, II, III and on (a batch costs order.batch times as much) | 6, 45, 210 iron | #786 |
 | `price.tanks.oil` | Oil for one tank, tier I, II, III and on (a batch costs order.batch times as much) | 2, 15, 70 oil | #786 |
+| `protect.base` | A new nation stays out of wars with players until this long after its first military base (idea 491) | 3 days | #839 |
+| `protect.people` | Too small to attack: an attacker with this many times a nation's people may not declare war on it (idea 452) | 3 times | #839 |
+| `protect.power` | Too small to attack: an attacker with this many times a nation's Military Power may not declare war on it | 3 times | #839 |
+| `protect.size` | and at the latest this long after it reaches the people for its first base (bases.popFor, 10 million) | 14 days | #839 |
 | `ready.cost.goods` | Raising a division's readiness grade: goods, to grade II, III, IV and V | 20, 45, 90, 170 goods | #802 |
 | `ready.cost.iron` | Raising a division's readiness grade: iron, to grade II, III, IV and V | 70, 140, 270, 460 iron | #802 |
 | `ready.cost.timber` | Raising a division's readiness grade: timber, to grade II, III, IV and V | 100, 200, 380, 650 timber | #802 |

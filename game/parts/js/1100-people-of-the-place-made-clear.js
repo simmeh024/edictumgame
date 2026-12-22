@@ -631,37 +631,8 @@ czCharge=(f=>function(k,c,d,flat){const a=FG5_ART[k];if(!a)return f.apply(this,a
   return a((parts,det)=>czSil(parts,c,d,flat)+(det||''),L,D);})(czCharge);
 czEmblemSVG=(f=>function(e,x,y,r,col){const k=typeof e==='string'&&e.startsWith('e-')?e.slice(2):'';if(!FG5_ART[k])return f.apply(this,arguments);
   const s=r/40;return `<g transform="translate(${(x-50*s).toFixed(2)},${(y-50*s).toFixed(2)}) scale(${s.toFixed(4)})">${czCharge(k,col,'rgba(0,0,0,.28)',1)}</g>`;})(czEmblemSVG);
-/* the Bestiary Pack in the Shop: the player's own arms and flag with each beast */
-function shopBeastArms(n,c){const a=Object.assign({s:'heater',d:'plain',t:['vert','or'],c:'',ct:'or',m:0,on:1},cz(n).a||{});return czArmsSVG({...a,s:'wyvern',d:'plain',t:['vert','or'],c,ct:'or'});}
-function shopBeastArt(n){try{return `<span class="shop-bf-art mini">${shopBeastArms(n,'c-dragon')}</span>`;}catch(e){return '';}}
 function shopBeastWorn(n,c){const fl=n.flag||{},on=new Set([...(fglNorm(fl.layers)||[]).map(l=>l.e),fl.e,fl.ce]),v=Object.values(c);
   return SHOP_IDS.beastpack.filter(id=>(c.a&&(c.a.c===id||c.a.c2===id||CZ_SH_SHOP[c.a.s]===id))||on.has(id)||v.includes(id)||(id==='fp-serpent'&&fl.p==='serpent'));}
-/* the pack in the Shop: the eight beasts on the Wyvern shield, the Serpent flag in its Ouroboros frame, the card with its
-   banner and epithet, the other banner, the stamp, the hoard beside the capital, the land in Dragon Scale, and a letter */
-function shopBeastPack(n){
-  const own=shopOwns('beastpack'),B=[['dragon','Dragon'],['griffin','Griffin'],['unicorn','Unicorn'],['pegasus','Pegasus'],['seahorse','Sea-horse'],['cockatrice','Cockatrice'],['hydra','Hydra'],['salamander','Salamander']];
-  const fig=(h,c,cls)=>`<figure${cls?` class="${cls}"`:''}>${h}<figcaption>${esc(c)}</figcaption></figure>`,T=f=>{try{return f();}catch(e){return '';}};
-  const arms=B.map(([k,nm])=>fig(T(()=>shopBeastArms(n,'c-'+k)),nm)).join(''),flag=T(()=>czFramed('f-ouroboros',flagSVG(Object.assign({},n.flag||{},{p:'serpent',e:'e-hydra'}),'')));
-  const card=T(()=>`<div class="shop-pv-hero" inert>${hero(shopPv(n,{cd:'cd-bestiary',p:'p-scales',t:'t-dragontamer'}))}</div>`),feath=T(()=>czPatSVG('p-feathers',hash(n.name||'')%9973)),scales=T(()=>czPatSVG('p-scales',hash(n.name||'')%9973));
-  const stamp=T(()=>czStampArt('s-dragons',n)),pin=`<svg viewBox="44 4 42 46" class="shop-or-pin">${SHOP_PIN['pn-hoard']}</svg>`,land=T(()=>ctgLandSVG(n,{big:1,te:'te-scales'}));
-  const letter=T(()=>shopEmbLetter(n,'lp-i-bestiary','ls-e-griffin','','',`To the Keeper of Beasts. A hydra was seen at dawn on the eastern road. It has been counted twice and found to have five heads both times. We await instruction, and a longer ladder.`));
-  const items=[['Dragon','segreant, wings raised and tail knotted'],['Griffin','an eagle before and a lion behind'],['Unicorn','rampant, with its horn and tufted tail'],['Pegasus','the winged horse, rampant'],['Sea-horse','a horse before and a fish behind'],
-    ['Cockatrice','a cock’s head and legs, a dragon’s wings, a serpent’s tail'],['Hydra','one body, five heads'],['Salamander','a lizard in flames'],
-    ['Wyvern shield','a shield whose chief rises in two wings'],['Serpent','a flag pattern: a serpent winding across the field to its head at the fly'],['Ouroboros','a frame for your flag: a serpent all the way round, taking its own tail'],
-    ['Dragon Scales','overlapping scales for your banner'],['Griffin Feathers','griffin feathers laid herringbone, for your banner'],['Here Be Dragons','a stamp on every edict you sign, as old maps marked the unknown'],
-    ['Dragon’s Hoard','a green dragon curled on a heap of gold beside your capital on the map'],['Dragon Scale','scales over your land on the map, as every neighbour sees it'],
-    ['Bestiary Folio','a card of vellum between bands of green scales, the name in a scribe’s red'],['Illuminated Bestiary','letter paper with a green and gold rule and faint scales'],['Griffin Seal','the Griffin in gold on green wax'],['“the Dragon-Tamer”','an epithet after your nation’s name']];
-  return `<section class="shop-item shop-beastpack" aria-labelledby="shop-bst-h"><div class="shop-head"><div><p class="eyebrow">Permanent · one payment · twenty pieces</p><h2 class="h2" id="shop-bst-h">Bestiary Pack</h2></div><p class="shop-price" id="shop-beastpack-price">${shopWas('beastpack')}${esc(shopPrice('beastpack'))}<span>once</span>${shopLocalTag('beastpack')}</p></div>
-    <p>From the old books of beasts: eight creatures of heraldry for your arms (and your cities’ crests) and your flag, and twelve pieces that carry them everywhere else, from your edicts and letters to your land on the map. Wear all of it or a piece at a time.</p>
-    <div class="shop-pv-box"><p class="shop-pv-l">The eight beasts, on the Wyvern shield</p><div class="shop-or-grid">${arms}</div></div>
-    <div class="shop-or-grid">${fig(flag,'The Serpent flag in the Ouroboros frame, with the Hydra')}${fig(stamp,'Here Be Dragons','shop-or-st')}${fig(pin,'The Dragon’s Hoard beside your capital')}${fig(land,'Your land in Dragon Scale')}</div>
-    <div class="shop-pv-box"><p class="shop-pv-l">Your card: the Bestiary Folio, with Dragon Scales and “the Dragon-Tamer”</p>${card}</div>
-    <div class="shop-pv-box"><p class="shop-pv-l">Your banner, in Dragon Scales or Griffin Feathers</p><div class="shop-af-pats">${fig(scales,'Dragon Scales')}${fig(feath,'Griffin Feathers')}</div></div>
-    <div class="shop-pv-box"><p class="shop-pv-l">Your letters, on Illuminated Bestiary under the Griffin Seal</p><div class="emb-letters">${letter}</div></div>
-    <ul class="shop-list">${items.map(([a,b])=>`<li><b>${esc(a)}</b>: ${esc(b)}.</li>`).join('')}</ul>
-    ${own?shopOwned('beastpack'):`<div class="row shop-row">${shopCta('beastpack','Buy the Bestiary Pack · '+shopPay('beastpack'))}</div>`}${shopGiftHTML('beastpack')}
-  </section>`;
-}
 
 /* ── 4. what the flag means ──
    A line of words for each part of the flag (n.flag.mn, kept by fgOpt): each colour, each emblem, and the flag as a
@@ -838,7 +809,7 @@ for(const [k,v] of Object.entries({'Meaning':'Signification','What the flag mean
   'Share sizes':'Formats de partage','Discord avatar':'Avatar Discord','Phone wallpaper':'Fond d’écran de téléphone','Profile banner':'Bannière de profil','Emoji set':'Jeu d’émojis',
   'Made to fit where people share them. The wallpaper and the banner carry edictumgame.com small in a corner.':'Faits pour les endroits où l’on partage. Le fond d’écran et la bannière portent edictumgame.com en petit dans un coin.',
   'Flags':'Drapeaux','Bestiary Pack':'Pack Bestiaire'}))if(!(k in FR_UI))FR_UI[k]=v;
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.FG5={FG5_ART,FG5_NAMES,FG5_FREE,FG5_ACH,FG5_SHOP,fgVariantSVG,fgMeanParts,fgMeanList,fgMeanHero,fsSizeCanvas,fsZip,fsShareSize,fvImg,fvAtWar,fvOn,FV_T,emblems:()=>({...EMBLEMS}),drawEmb:id=>czEmblemSVG(id,50,50,40,'#000'),lostEmblems:()=>Object.getOwnPropertyNames(UNLOCKS).filter(id=>UNLOCKS[id]&&UNLOCKS[id].k==='emblem'&&!EMBLEMS[id]),unlock:id=>UNLOCKS[id]||null,ach:id=>{const A=ACH_BY_ID[id];return A?{u:A.u,n:A.n}:null;},achBy:u=>{const A=ACH_BY_U[u];return A?A.id:null;},blazon:k=>CZ_CHB[k],charge:(k,c,d,fl)=>czCharge(k,c||'#e8b730',d||'#5a3a00',fl),shopIds:()=>SHOP_IDS.beastpack.slice(),shopBeastPack:()=>shopBeastPack(S.nation),fgOpt,emblemSVG:(...a)=>emblemSVG(...a),icons:()=>({emb:Object.entries(EMBLEMS).filter(([k])=>k!=='none').map(([k,n])=>({k,n,src:(UNLOCKS[k]||{}).src||'base',fg:FG_EMB[k]!==undefined})),ch:Object.getOwnPropertyNames(UNLOCKS).filter(id=>UNLOCKS[id]&&UNLOCKS[id].k==='charge').map(id=>({k:id,n:UNLOCKS[id].n,src:UNLOCKS[id].src}))})};}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.FG5={FG5_ART,FG5_NAMES,FG5_FREE,FG5_ACH,FG5_SHOP,fgVariantSVG,fgMeanParts,fgMeanList,fgMeanHero,fsSizeCanvas,fsZip,fsShareSize,fvImg,fvAtWar,fvOn,FV_T,emblems:()=>({...EMBLEMS}),drawEmb:id=>czEmblemSVG(id,50,50,40,'#000'),lostEmblems:()=>Object.getOwnPropertyNames(UNLOCKS).filter(id=>UNLOCKS[id]&&UNLOCKS[id].k==='emblem'&&!EMBLEMS[id]),unlock:id=>UNLOCKS[id]||null,ach:id=>{const A=ACH_BY_ID[id];return A?{u:A.u,n:A.n}:null;},achBy:u=>{const A=ACH_BY_U[u];return A?A.id:null;},blazon:k=>CZ_CHB[k],charge:(k,c,d,fl)=>czCharge(k,c||'#e8b730',d||'#5a3a00',fl),shopIds:()=>SHOP_IDS.beastpack.slice(),shopBeastPack:()=>shpPackView('beastpack',S.nation,shopNow()),fgOpt,emblemSVG:(...a)=>emblemSVG(...a),icons:()=>({emb:Object.entries(EMBLEMS).filter(([k])=>k!=='none').map(([k,n])=>({k,n,src:(UNLOCKS[k]||{}).src||'base',fg:FG_EMB[k]!==undefined})),ch:Object.getOwnPropertyNames(UNLOCKS).filter(id=>UNLOCKS[id]&&UNLOCKS[id].k==='charge').map(id=>({k:id,n:UNLOCKS[id].n,src:UNLOCKS[id].src}))})};}catch(e){}
 /* ═════════ Flag Studio uploads (6 December 2026) ═════════
    The owner asked for an upload in the Flag Studio: a picture of the player's own on the flag, safely kept, seen by
    everyone at once, which an admin or a moderator can remove, with a page in the portal that counts the new ones; and
@@ -1200,8 +1171,8 @@ czFrameArt=(f=>function(fr,H,id){
 czStampArt=(f=>function(s,n){
   if(s!=='s-dragons')return f.apply(this,arguments);
   return `<svg viewBox="0 0 176 96" aria-hidden="true"><g transform="rotate(-3 88 48)"><g fill="none" stroke="#2f5d3a"><ellipse cx="88" cy="48" rx="84" ry="44" stroke-width="3"/><ellipse cx="88" cy="48" rx="77" ry="37" stroke-width="1" stroke-dasharray="3 2.5"/></g>`+
-    `<g transform="translate(14 22) scale(.52)">${czCharge('dragon','#2f5d3a','rgba(255,255,255,.55)',1)}</g><g fill="#2f5d3a"><text x="114" y="42" text-anchor="middle" class="cz-st-big" font-size="12" letter-spacing="1.2">HERE BE</text>`+
-    `<text x="114" y="59" text-anchor="middle" class="cz-st-big" font-size="16" letter-spacing="1.5">DRAGONS</text><text x="114" y="73" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="9">hic sunt dracones</text></g></g></svg>`;
+    `<g transform="translate(15 21) scale(.54)">${czCharge('dragon','#2f5d3a','rgba(255,255,255,.55)',1)}</g><g fill="#2f5d3a"><text x="112" y="40" text-anchor="middle" class="cz-st-big" font-size="11" textLength="50" lengthAdjust="spacingAndGlyphs">HERE BE</text><path d="M74,36.5h9M141,36.5h9" stroke="#2f5d3a" stroke-width="1"/>`+
+    `<text x="112" y="57" text-anchor="middle" class="cz-st-big" font-size="16" textLength="78" lengthAdjust="spacingAndGlyphs">DRAGONS</text><text x="112" y="70" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="9">hic sunt dracones</text></g></g></svg>`;
 })(czStampArt);
 /* the Dragon's Hoard beside the capital: a green dragon curled on a heap of gold, drawn on the map from the Shop's own
    drawing (a picture made once, BST_PIN), lower right of the capital and moved clear of its name as the other markers are */
@@ -1231,7 +1202,7 @@ ctgFinish=(f=>function(g,M,o,cells,te,col){
 /* the Griffin Seal on letters: the Griffin in gold on green wax */
 dmWaxN=(f=>function(n,ls){if(ls!=='ls-e-griffin'||!n)return f.apply(this,arguments);
   return `<span class="dm-wax ls-e-griffin" aria-hidden="true"><svg viewBox="0 0 100 100">${czCharge('griffin','#ecc95e','rgba(0,0,0,.35)',1)}</svg></span>`;})(dmWaxN);
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.BST={BST_ART,BST_NAMES,fgSerpent,shopPack:()=>shopBeastPack(S.nation),charge:(k,c,d,fl)=>czCharge(k,c||'#e8b730',d||'#5a3a00',fl),
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.BST={BST_ART,BST_NAMES,fgSerpent,shopPack:()=>shpPackView('beastpack',S.nation,shopNow()),charge:(k,c,d,fl)=>czCharge(k,c||'#e8b730',d||'#5a3a00',fl),
   flag:p=>flagSVG(Object.assign({},S.nation.flag,p),''),framed:(fr,p)=>czFramed(fr,flagSVG(Object.assign({},S.nation.flag,p||{}),'')),stamp:s=>czStampArt(s,S.nation),pat:p=>czPatSVG(p,7),
   land:te=>ctgLandSVG(S.nation,{big:1,te}),letter:(lp,ls,x)=>shopEmbLetter(S.nation,lp,ls,'','',x),hero:o=>hero(shopPv(S.nation,o)),arms:(s,c)=>czArmsSVG({...(cz(S.nation).a||czDefaultArms(S.nation)),s,c,d:'plain',t:['vert','or'],ct:'or'}),
   pin:()=>`<svg viewBox="44 4 42 46" width="84" height="92">${SHOP_PIN['pn-hoard']}</svg>`,cz:()=>cz(S.nation),mine:()=>[...czMine()].filter(id=>SHOP_IDS.beastpack.includes(id)),ids:()=>SHOP_IDS.beastpack.slice()};}catch(e){}

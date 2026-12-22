@@ -572,7 +572,7 @@ function wrConnect(){if(hmQuiet())return;
     WR.docs=m;WR.rev++;WR.ready=true;WR.err='';if(!WR.at)WR.at=Date.now();if(!(qs.metadata&&qs.metadata.fromCache)){WR.live=true;wrKeep(reg,m);}
     /* a capital moved: the records as every page reads them, and this nation's own (the capital moves, below) */
     try{wrWorldSync();wrMoveSync();}catch(e){console.warn('capital moves',e);}
-    try{if(S.view==='map'){updateMapPanel();redrawMaps();}else if(!alTyping())quietRender();}catch(e){}
+    try{if(S.view==='map')mapNews();else if(!alTyping())quietRender();}catch(e){}
   },e=>{WR.err=(e&&e.message)||'unavailable';WR.ready=true;});}catch(e){WR.ready=true;}
 }
 connect=(f=>async function(){const r=await f.apply(this,arguments);try{wrConnect();}catch(e){}return r;})(connect);

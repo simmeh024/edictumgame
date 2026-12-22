@@ -98,7 +98,7 @@ function spOpMove(dest){
 
 /* ── crates ── */
 function spFitProblem(B,c,k,col,W,C,taken){
-  const D=SP_BLDS[B.id][k];if(!D)return 'Unknown building.';
+  const D=SP_BLDS[B.id][k];if(!D)return 'Unknown building.';if(D.nw)return 'It unpacks once this page has loaded the new version of Edictum.';
   if(W.own[c]!==C.i)return 'Unpack on a tile your colony holds.';
   if(col.blds.some(b=>b.c===c)||(taken&&taken.has(c)))return 'This tile already has a building.';
   const t=spT(B,c),T=B.id==='moon'?SP_MOON_T:SP_MARS_T;
@@ -155,6 +155,7 @@ function spLvTxt(B,k,L,tt){
 function spCancelJob(B,c,up){
   const now=Date.now(),col=spMyCol(B);if(!col)return false;const jobs=spJobs(col,now),j=jobs.find(x=>x.c===c&&!!x.u===!!up&&x.s>now);
   if(!j){S.spMsg='That work has started: it can no longer be called off.';spRefreshPanel();return false;}
+  if(SP_BLDS[B.id][j.k].nw){S.spMsg='This building is newer than this page. Call it off once the page has loaded the new version of Edictum.';spRefreshPanel();return false;}
   const b=col.blds.find(x=>x.c===c),cost=spCost(B,j.k,col,up?(b.u?spLvAt(b,Infinity):2):1),n=clone(S.nation),st=stockNow(S.nation,now);
   let lost=false;for(const r of RES)if(cost[r]){const v=stockLimit(n,r,(st[r]||0)+cost[r],st[r]);if(v<(st[r]||0)+cost[r]-1e-6)lost=true;st[r]=v;}n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
   const o=n.sp[B.id];let bl=(spDecB(B,o.t,o.b||'')||[]).map(x=>({k:x.k,c:x.c,sm:x.sm,dm:x.dm})),ul=((o.u&&spDecU(B,o.t,o.u))||[]).map(x=>({c:x.c,sm:x.sm,dm:x.dm}));
@@ -303,6 +304,8 @@ setInterval(()=>{if(S.view!=='space'||document.hidden)return;const now=Date.now(
 /* ── honours ── */
 achDef('exp','sp-moon-move','b','Nomads of the Moon','Pack up your colony or your outpost and move it to a new site on the Moon.',1,x=>{if(x.npc)return 0;const sp=x.n.sp;return achYes(!!sp&&!!((sp.moon&&sp.moon.mv)||(sp.op&&sp.op.mv)));},{fm:'bool'});
 achDef('exp','sp-moon-haul','s','The Long Haul','Move a colony or an outpost 300 tiles or more in one go.',1,x=>{if(x.npc)return 0;const sp=x.n.sp;return achYes(!!sp&&['moon','mars','op'].some(k=>sp[k]&&sp[k].mv&&sp[k].mv.x>=300));},{fm:'bool'});
+
+window.addEventListener('edictum:saved',e=>{const v=e&&e.detail&&e.detail.sp;if(v)try{spTakeBack(v);}catch(x){console.error('colony',x);}});
 
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;if(!/^sp-/.test(a))return;let B;try{B=spBodyNow();}catch(_){return;}

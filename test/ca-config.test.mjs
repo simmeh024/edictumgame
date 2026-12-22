@@ -179,7 +179,7 @@ test('the game follows a part’s document only while the part is on, and reads 
   assert.equal(R.live.length, 0, 'a real region with the switch off: no listener, no read');
   assert.equal(R.caCfg('drill.minutes'), 10, 'the default the game was built with');
   assert.deepEqual([...R.caCfg('bases.popFor')], [1e7, 2.5e7, 5e7, 1e8], 'a list’s default too');
-  assert.equal(R.caCfg('power.titles'), undefined, 'not set yet: undefined, never a guess');
+  assert.equal(R.caCfg('battle.tier.base'), undefined, 'not set yet: undefined, never a guess');
   assert.equal(R.caCfg('battle.spread'), undefined, 'a number players must not see is not in the game at all');
   assert.equal(R.caCfg('no.such'), undefined);
 

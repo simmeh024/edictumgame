@@ -318,6 +318,30 @@ function divMove(L0, { from, to, u }, lim) {
   for (const b of Object.keys(L.rs)) { L.rs[b] = L.rs[b].filter(x => slotCount(x) > 0); if (!L.rs[b].length) delete L.rs[b]; }
   return L;
 }
+/* units built come in at base b (#819, functions/ca-order.js): c units of model m at mark mk, Green. Division d of that
+   base takes them when it is home: its battalions of the model with room first (their experience averaged by count, as
+   units moved in are), then new battalions while it has a free slot. The rest, or all of them with no division, go to the
+   base's reserve: its Green battalion of the model, else a new one; when the reserve is full, into any battalion of the
+   model there. What finds no place stays loose: the ledger holds it, and layoutOf puts it at the nation's first base once
+   there is room. → {L: a new layout, div, rs, loose: the units that went to each} */
+function divDeliver(L0, { b, d, m, mk, c }, lim) {
+  const L = copy(L0), D = has(L.divs, d) ? L.divs[d] : null, cap = capOf(lim, m), bat = n => ({ m, x: 0, pk: n, u: { [mk]: n }, wc: 0 });
+  let left = c;
+  if (D && D.b === b && !D.mr && cap) {
+    for (const s of D.s) {
+      const n = s.m === m ? Math.min(left, cap - slotCount(s)) : 0;
+      if (n > 0) { join(s, { [mk]: n }, 0); left -= n; }
+    }
+    while (left > 0 && D.s.length < divSlots(lim, D)) { const n = Math.min(left, cap); D.s.push(bat(n)); left -= n; }
+  }
+  const div = c - left;
+  if (left > 0 && L.bases.includes(b)) {
+    const r = L.rs[b] || [], any = r.find(x => x.m === m);
+    if (r.length < RESERVE_MAX || r.some(x => x.m === m && Math.abs(x.x) < 1e-9)) { toReserve(L, b, bat(left)); left = 0; }
+    else if (any) { join(any, { [mk]: left }, 0); left = 0; }
+  }
+  return { L, div, rs: c - div - left, loose: left };
+}
 /* disband a division: every battalion of it goes to its base's reserve, with its experience */
 function divDisband(L0, { d }) {
   const L = copy(L0), D = has(L.divs, d) ? L.divs[d] : null;
@@ -461,5 +485,5 @@ function unitsTake(sl, n) {
 }
 /* the model catalogue (functions/ca-models.json) */
 const CAT = {"boltRifle":{"branch":"infantry","tier":1,"role":"balanced","name":"Bolt-action rifle"},"subMachineGun":{"branch":"infantry","tier":2,"role":"offensive","name":"Submachine gun"},"lightMachineGun":{"branch":"infantry","tier":2,"role":"defensive","name":"Light machine gun"},"assaultRifle":{"branch":"infantry","tier":3,"role":"offensive","name":"Assault rifle"},"semiAutoRifle":{"branch":"infantry","tier":3,"role":"balanced","name":"Semi-automatic rifle"},"gpMachineGun":{"branch":"infantry","tier":3,"role":"defensive","name":"General-purpose machine gun"},"landship":{"branch":"tanks","tier":1,"role":"balanced","name":"Landship"},"cavalryTank":{"branch":"tanks","tier":2,"role":"offensive","name":"Cavalry tank"},"infantryTank":{"branch":"tanks","tier":2,"role":"defensive","name":"Infantry tank"},"assaultGun":{"branch":"tanks","tier":3,"role":"offensive","name":"Assault gun"},"mediumTank":{"branch":"tanks","tier":3,"role":"balanced","name":"Medium tank"},"tankDestroyer":{"branch":"tanks","tier":3,"role":"defensive","name":"Tank destroyer"},"fieldGun":{"branch":"artillery","tier":1,"role":"balanced","name":"Field gun"},"lightHowitzer":{"branch":"artillery","tier":2,"role":"offensive","name":"Light howitzer"},"antiTankGun":{"branch":"artillery","tier":2,"role":"defensive","name":"Anti-tank gun"},"rocketArtillery":{"branch":"artillery","tier":3,"role":"offensive","name":"Rocket artillery"},"spHowitzer":{"branch":"artillery","tier":3,"role":"balanced","name":"Self-propelled howitzer"},"antiAircraftGun":{"branch":"artillery","tier":3,"role":"defensive","name":"Anti-aircraft gun"}};
-return Object.freeze({EXP_BANDS, EXP_RANKS, DIV_BRANCHES, UNIT_WORDS, DIV_TYPES, TYPE_AT, TRAIT_AT, MARKS_BEHIND, DIVS_MAX, RANK_SLOTS, RANK_FIRST, DIV_WHY, divNo, slotCount, slotOf, ordinal, divName, rdKept, cmdKept, mrKept, dfKept, lcKept, rankOf, layoutOf, layoutRecord, divsAt, capOf, divSlots, joinExp, divForm, divMove, divDisband, divFit, divType, divTraits, divInput, unitsTake, CAT});
+return Object.freeze({EXP_BANDS, EXP_RANKS, DIV_BRANCHES, UNIT_WORDS, DIV_TYPES, TYPE_AT, TRAIT_AT, MARKS_BEHIND, DIVS_MAX, RANK_SLOTS, RANK_FIRST, DIV_WHY, divNo, slotCount, slotOf, ordinal, divName, rdKept, cmdKept, mrKept, dfKept, lcKept, rankOf, layoutOf, layoutRecord, divsAt, capOf, divSlots, joinExp, divForm, divMove, divDeliver, divDisband, divFit, divType, divTraits, divInput, unitsTake, CAT});
 };

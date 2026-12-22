@@ -70,15 +70,15 @@ before(async () => {
 test('the first read makes version 1, logged, with each part’s document in both databases', async () => {
   const cfg = await fresh();
   assert.equal(cfg.v, 1); assert.equal(cfg.h, HASH);
-  assert.equal(cfg.vals['drill.minutes'], 10, 'the default'); assert.equal(cfg.vals['power.titles'], null); assert.equal(cfg.vals['battle.spread'], null);
+  assert.equal(cfg.vals['drill.minutes'], 10, 'the default'); assert.equal(cfg.vals['battle.tier.base'], null); assert.equal(cfg.vals['battle.spread'], null);
   const srv = await get(real, 'caCfgSrv/all');
   assert.deepEqual({ v: srv.v, h: srv.h, over: srv.over, by: srv.by }, { v: 1, h: HASH, over: {}, by: '' });
   assert.deepEqual((await get(real, 'caCfgVer/1')).vals, { ...DEF0 });
-  assert.equal(DEF0['drill.minutes'], 10); assert.equal(DEF0['power.titles'], null); assert.equal(DEF0['battle.spread'], null);
+  assert.equal(DEF0['drill.minutes'], 10); assert.equal(DEF0['battle.tier.base'], null); assert.equal(DEF0['battle.spread'], null);
   const [L] = await logOf(1);
   assert.equal(L.kind, 'first'); assert.equal(L.from, 0);
   assert.deepEqual(L.ch, Object.keys(DEF0).sort().filter(k => DEF0[k] !== null).map(k => ({ k, a: null, b: DEF0[k] })), 'what got a value: a number still without one is no change');
-  assert.ok(L.ch.some(c => c.k === 'drill.minutes' && c.b === 10) && !L.ch.some(c => c.k === 'power.titles'));
+  assert.ok(L.ch.some(c => c.k === 'drill.minutes' && c.b === 10) && !L.ch.some(c => c.k === 'battle.tier.base'));
   for (const db of [real, reach]) assert.deepEqual(await get(db, 'caCfg/ca1'), { v: 1, t: srv.t, over: {} });
   const again = await fresh();
   assert.equal(again.v, 1, 'the next read makes no new version');

@@ -1266,7 +1266,9 @@ tick=(f=>function(){
   return f.apply(this,arguments);
 })(tick);
 /* the tick waits while the reader scrolls (scrollBusy, scroll speed 4 Dec 2026): it took 45-165 ms on a phone, a stop in
-   the scroll each time; it runs once at the pause. Inside the tick's one pass (passRun, below), outside every other wrapper */
+   the scroll each time; it runs once at the pause. Inside the tick's one pass (passRun, below), outside every other wrapper.
+   And while the map moves (mapTickWait, 2026-12-22-map-saves.js) */
+tick=(f=>function(){return mapTickWait()?undefined:f.apply(this,arguments);})(tick);
 tick=(f=>function(){
   if(scrollBusy()){if(!SCQ.tick){SCQ.tick=true;scrollQuiet(()=>{SCQ.tick=false;tick();});}return;}
   return f.apply(this,arguments);

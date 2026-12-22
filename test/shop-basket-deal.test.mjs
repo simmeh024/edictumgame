@@ -44,10 +44,8 @@ test('the Shop names the tiers, while the player could still put two packs in a 
   assert.equal(g.shopBundleText(),'two packs 15% off, three or more packs 25% off');
   assert.equal(g.shopDealOn(),true);
   assert.equal(page({sells:['orpack','founder']}).shopDealOn(),false,'one pack left to buy (the Founder’s does not count): nothing to say');
-  const at=game.indexOf("if(!SHOP.dr&&shopDealOn())out.push(`<p class=\"notice shop-note shop-deal-n\"");
-  assert.ok(at>0,'the line at the top of the Shop, not in a drawer');
-  assert.match(game.slice(at,at+700),/Basket discount: \$\{esc\(shopBundleText\(\)\)\}\./);
-  assert.match(game.slice(at,at+700),/The Founder’s Package and gifts are not counted\./);
+  assert.ok(game.includes("return shopDealOn()?strip('bag','Two packs, '+shopBundleOff(shopBundleAvail().slice(0,2))+'% off both','more with a third'):'';"),'the offer at the top of the Shop, when no sale runs and no pack is about to leave');
+  assert.ok(game.includes("${shopBundleText()?': '+esc(shopBundleText()):''}"),'and the empty basket names both tiers');
 });
 
 test('each pack says what putting it in the basket brings',()=>{
@@ -62,8 +60,7 @@ test('each pack says what putting it in the basket brings',()=>{
   g=page({bag:['orpack','cbpack','tulippack']});
   assert.equal(g.shopDeal('embpack'),'Add it: 25% off this one too');
   assert.equal(page({bag:['founder']}).shopDeal('orpack'),'15% off with a second pack, 25% with a third','the Founder’s in the basket counts for nothing');
-  assert.ok(game.includes("const deal=card?'':shopDeal(p);"),'a drawer’s Buy row says it too');
-  assert.ok(game.includes("(c.own||c.gift||!c.sell||SHOP.dr?'':shopDeal(c.p))"),'and each card, unless owned, a gift, not sold or behind a drawer');
+  assert.ok(game.includes("deal=own?'':shopDeal(p);"),'a pack’s page says it, unless the pack is owned');
 });
 
 test('the basket says what it saves, each line’s own price, and what one more pack brings',()=>{
@@ -71,7 +68,7 @@ test('the basket says what it saves, each line’s own price, and what one more 
   let sum=g.shopBagSum(['orpack','cbpack']);
   assert.equal(sum.b,15);assert.equal(sum.eur,'€3.38');assert.equal(sum.was,'€3.98');assert.equal(sum.save,'€0.60');
   assert.equal(sum.rows.orpack.full,'€1.99');assert.equal(sum.rows.orpack.pay,'€1.69');assert.equal(sum.rows.orpack.off,true);
-  assert.equal(g.shopBagDealNow(['orpack','cbpack'],sum),'<b>Basket discount: 15% off both packs</b> · you save €0.60');
+  assert.equal(g.shopBagDealNow(['orpack','cbpack'],sum),'15% off both packs. One more pack and all three are 25% off.');
   assert.equal(g.shopBundleNudge(['orpack']),'One more pack and both are 15% off.');
   assert.equal(g.shopBundleNudge(['orpack','cbpack']),'One more pack and all three are 25% off.');
   assert.equal(g.shopBundleNudge(['orpack','cbpack','tulippack']),'','the last tier reached');
@@ -85,8 +82,8 @@ test('the basket says what it saves, each line’s own price, and what one more 
   g=page({bag:['founder','orpack','cbpack']});
   sum=g.shopBagSum(['founder','orpack','cbpack']);
   assert.equal(sum.rows.founder.off,false);assert.equal(sum.rows.orpack.off,true);
-  assert.ok(game.includes("not counted for the basket discount and ${out.length===1?'keeps its':'keep their'} own price."));
-  assert.ok(game.includes('<ol class="shop-tiers" aria-label="The basket discount">'),'the tiers, the one reached marked');
+  assert.ok(game.includes("${out.length===1?'is not counted for the basket discount and keeps its':'are not counted for the basket discount and keep their'} own price."));
+  assert.ok(game.includes('<ol class="shop-tiers" aria-label="The basket discount">')&&game.includes("${here?' aria-current=\"true\"':''}"),'the tiers, the one reached marked');
 });
 
 test('with a pack on sale, the basket says why the sale’s price is the one taken',()=>{
@@ -97,7 +94,7 @@ test('with a pack on sale, the basket says why the sale’s price is the one tak
   assert.equal(g.shopDeal('orpack'),'','half off the Spartan Pack saves more than 15% off two: no claim either');
   const sum=g.shopBagSum(['sparpack','orpack']);
   assert.equal(sum.b,0);
-  assert.match(g.shopBagDealNow(['sparpack','orpack'],sum),/^<b>Sale price<\/b>: it takes more off than the 15% basket discount, so it is the one you get · you save /);
+  assert.match(g.shopBagDealNow(['sparpack','orpack'],sum),/^The sale price takes more off than the 15% basket discount, so it is the one you get\.$/);
   assert.equal(g.shopBundleNudge(['sparpack']),'','one more pack would not bring 15% off: the sale still wins');
 });
 
