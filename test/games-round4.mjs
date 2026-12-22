@@ -3,7 +3,7 @@
 // team's skill", and each of the four kinds of drill can be played to a good score and counts in the event; fans can be
 // sent to another team, which then scores more; a dirty trick is kept quiet until the Games end; the week after, the medal
 // ceremony shows the novelty's winner, the wooden spoons and what friends and rivals did, the claim counts the spoons, and
-// a reload keeps all of it. Then the page and the drill fit on a phone.
+// a reload keeps all of it. Then the page and the drill fit on a phone, and the beat of a drill reaches the speakers.
 //   python3 build.py
 //   node test/games-round4.mjs
 // It serves public/ itself, so the game runs in its local mode (no emulators), and drives the nation through the test
@@ -37,11 +37,12 @@ const { chromium } = await import('playwright');
 const browser = await chromium.launch();
 const errs = [];
 /* a weak nation (last in most events, so it wins wooden spoons) with full stores */
-const setup = async (label, vp, t) => {
+const setup = async (label, vp, t, init) => {
   const page = await (await browser.newContext(vp)).newPage();
   page.on('pageerror', e => errs.push(label + ': ' + e.message));
   await page.clock.setFixedTime(t);
   await page.addInitScript(() => { window.EDICTUM_PROBE = g => { window.__game = g; }; });
+  if (init) await page.addInitScript(init);
   await page.goto(BASE);
   await page.fill('#d-name', 'Spoonwick'); await page.click('#found-btn');
   await page.waitForFunction(() => window.__game && window.__game.S.nation && window.EDICTUM_PROBE.GF);
@@ -204,6 +205,41 @@ const playDrill = page => page.evaluate(() => new Promise(res => {
   ok(dfit.r <= dfit.v && dfit.b <= dfit.h, `the drill fits on a phone (${Math.round(dfit.r)}×${Math.round(dfit.b)} of ${dfit.v}×${dfit.h})`);
   if (SHOTS) await page.screenshot({ path: SHOTS + '/phone-drill.png' });
   await page.keyboard.press('Escape');
+}
+/* ── the beat can be heard (VIT-JY9W0): what reaches the speakers at every beat of a real run. A driven browser makes no
+   sound of its own accord (fxAuto), so this page says it may (__fxForce), and a meter sits before the speakers ── */
+{
+  const page = await setup('sound', { viewport: { width: 1280, height: 900 } }, at(V4), () => {
+    window.__fxForce = 1; const con = AudioNode.prototype.connect, M = window.__meter = { an: null, log: [] };
+    AudioNode.prototype.connect = function (to, ...a) {
+      if (to !== this.context.destination || this === M.an) return con.call(this, to, ...a);
+      if (!M.an) { M.an = this.context.createAnalyser(); M.an.fftSize = 4096; con.call(M.an, to); const b = new Float32Array(4096);
+        setInterval(() => { M.an.getFloatTimeDomainData(b); let e = 0; for (const x of b) e += x * x; M.log.push([performance.now(), 10 * Math.log10(e / 4096 || 1e-12)]); }, 25); }
+      return con.call(this, M.an, ...a);
+    };
+  });
+  /* Settings › Sound: on for a player who never chose, and Hear it plays the drum */
+  await game(page, () => { const G = window.__game; G.S.view = 'settings'; G.render(); });
+  await page.click('#sg-tab-sound');
+  await page.waitForSelector('#sg-p-sound [data-sgs="games"]', { state: 'attached' });
+  ok(await page.$eval('#sg-p-sound [data-sgs="games"]', b => b.checked), 'Settings › Sound has a switch for the skill drills, on until chosen');
+  const t0 = await page.evaluate(() => performance.now());
+  await page.click('#sg-p-sound [data-act="snd-try"][data-v="games"]');
+  /* a busy machine can take seconds to open its audio: then what was asked for sounds, and the drill below is in time */
+  await page.waitForFunction(t => window.__meter.log.some(x => x[0] > t && x[1] > -45), t0, { timeout: 30000 }).catch(() => {}); await page.waitForTimeout(1500);
+  const tried = await page.evaluate(t => Math.round(Math.max(-120, ...window.__meter.log.filter(x => x[0] > t).map(x => x[1]))), t0);
+  ok(tried > -35, `and Hear it plays it (${tried} dB)`);
+  if (SHOTS) await page.screenshot({ path: SHOTS + '/settings-sound.png' });
+  const ev = await game(page, () => Object.entries(window.EDICTUM_PROBE.GF.G4_DRILL).find(([, D]) => D.m === 'beat')[0]);
+  await game(page, k => window.EDICTUM_PROBE.GF.g4DrillOpen(k), ev);
+  await page.click('#g4-drill [data-g4="go"]');
+  const heard = await page.evaluate(() => new Promise(res => {
+    const R = document.getElementById('g4-drill')._g4, all = [0, 1, 2].map(i => R.beats[0] - (3 - i) * 620).concat(R.beats);
+    setTimeout(() => res(all.map(b => Math.round(Math.max(-120, ...window.__meter.log.filter(([t]) => t >= b && t < b + 300).map(x => x[1]))))), all[10] + 340 - performance.now());
+  }));
+  ok(heard.slice(0, 3).every(v => v > -45), `the count-in of the ${ev} drill is heard (${heard.slice(0, 3).join(', ')} dB)`);
+  ok(heard.slice(3).length === 8 && heard.slice(3).every(v => v > -35), `and so is every beat to tap on (${heard.slice(3).join(', ')} dB)`);
+  await page.waitForSelector('#g4-drill .g4-res[data-q]'); await page.click('#g4-drill [data-g4="close"]');
 }
 ok(!errs.length, 'no errors in the page' + (errs.length ? ': ' + errs.join(' | ') : ''));
 await browser.close(); server.close();

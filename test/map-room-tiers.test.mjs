@@ -46,9 +46,9 @@ const room=(t,ln,ug,l2='')=>()=>({t,ln,ug,l2});
 
 test('the Royal Chart House and the Imperial Atlas Office: as priced, one or two gold bars a step, two lines each',()=>{
   const G=tiers(),T2=G.BTIER.maproom[2],T3=G.BTIER.maproom[3];
-  assert.equal(T2.n,'Royal Chart House');assert.deepEqual(J(T2.cost),{timber:60,goods:120,iron:20});assert.equal(T2.h,16);assert.equal(T2.ug,2);assert.equal(T2.uh,1.5);
+  assert.equal(T2.n,'Royal Chart House');assert.deepEqual(J(T2.cost),{food:416,timber:60,goods:120,iron:20},'500 food in the game, with the 20% on top');assert.equal(T2.h,16);assert.equal(T2.ug,2);assert.equal(T2.uh,1.5);
   assert.equal(T2.gold,undefined,'no gold at tier II');assert.deepEqual(Object.keys(T2.lines),['carto','survey']);
-  assert.equal(T3.n,'Imperial Atlas Office');assert.deepEqual(J(T3.cost),{goods:600,timber:300,iron:150,oil:150});assert.equal(T3.fix,1);assert.equal(T3.h,36);assert.equal(T3.ug,3);assert.equal(T3.uh,2);
+  assert.equal(T3.n,'Imperial Atlas Office');assert.deepEqual(J(T3.cost),{food:2500,goods:600,timber:300,iron:150,oil:150});assert.equal(T3.fix,1);assert.equal(T3.h,32);assert.equal(T3.ug,3);assert.equal(T3.uh,2);
   assert.equal(T3.gold,2);assert.deepEqual(J(T3.ugg),UGG);
   for(const g of [T3.gold,...T3.ugg])assert.ok(g>=1&&g<=2,'one or two gold bars a step, as the owner asked');
   assert.equal(T3.gold+T3.ugg.reduce((a,b)=>a+b,0),9,'nine bars for the whole climb');
@@ -62,7 +62,7 @@ test('the Royal Chart House and the Imperial Atlas Office: as priced, one or two
 test('the quotes: the cabinet\'s discount on the materials, never on the gold; the blocks\' gold 1, 1, 1, 2, 2',()=>{
   const G=tiers({cabFx:()=>({cost:0.9,build:1})}),ct={};
   const q3=G.tierQuote({},ct,'maproom',3);
-  assert.deepEqual(J(q3.cost),{goods:540,timber:270,iron:135,oil:135});assert.equal(q3.gold,2);assert.equal(q3.hours,36);
+  assert.deepEqual(J(q3.cost),{food:2250,goods:540,timber:270,iron:135,oil:135});assert.equal(q3.gold,2);assert.equal(q3.hours,32);
   assert.equal(G.tierQuote({},ct,'maproom',2).gold,undefined);
   assert.deepEqual([1,2,3,4,5].map(u=>G.cxUpGoldList('maproom',u,3)),UGG);
   assert.deepEqual([1,2,3,4,5].map(u=>G.cxUpQuote({},ct,'maproom',u,3).gold),UGG);

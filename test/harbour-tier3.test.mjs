@@ -28,11 +28,11 @@ function load(over={}){
   return ctx;
 }
 
-test('the Sovereign Port: two lines, the price as asked, 36 hours, and five blocks dearer and slower than tier II\'s',()=>{
+test('the Sovereign Port: two lines, the price as asked, 32 hours, and five blocks dearer and slower than tier II\'s',()=>{
   const G=load(),T=G.BTIER.harbour[3];
   assert.equal(T.n,'Sovereign Port');
   assert.deepEqual(J(T.cost),{goods:1000,food:2500,timber:500,oil:500});assert.equal(T.fix,1,'no material surcharge on it');
-  assert.equal(T.gold,5);assert.equal(T.h,36);assert.equal(T.ug,3);assert.equal(T.uh,2);
+  assert.equal(T.gold,5);assert.equal(T.h,32);assert.equal(T.ug,3);assert.equal(T.uh,2);
   assert.deepEqual(J(T.ugg),UGG);assert.equal(T.ugg.reduce((a,b)=>a+b,0),90);assert.equal(T.ugg.reduce((a,b)=>a+b,0)+T.gold,95,'95 bars for the whole climb: 5 for the retool and 90 for the blocks');
   assert.deepEqual(Object.keys(T.lines),['admiralty','abyssal']);
   for(const L of Object.values(T.lines)){assert.deepEqual(J(L.res),{food:[0,8],goods:[0,8]},L.n+' makes food +8 and goods +8');assert.ok(L.n&&L.s&&L.d);}
@@ -46,7 +46,7 @@ test('the Sovereign Port: two lines, the price as asked, 36 hours, and five bloc
 test('gold on the quotes: 5 for the retool, then 4, 8, 15, 25 and 38 a block; never discounted; nothing below tier III',()=>{
   const G=load({cabFx:()=>({cost:0.9,build:1})}),ct={};
   const q=G.tierQuote({},ct,'harbour',3);
-  assert.deepEqual(J(q.cost),{goods:900,food:2250,timber:450,oil:450},'the cabinet\'s discount on the materials');assert.equal(q.gold,5,'but never on the gold');assert.equal(q.hours,36);
+  assert.deepEqual(J(q.cost),{goods:900,food:2250,timber:450,oil:450},'the cabinet\'s discount on the materials');assert.equal(q.gold,5,'but never on the gold');assert.equal(q.hours,32);
   assert.equal(G.tierQuote({},ct,'harbour',2).gold,undefined,'a quote without gold keeps its old shape');
   assert.deepEqual([1,2,3,4,5].map(u=>G.cxUpGoldList('harbour',u,3)),UGG);
   assert.deepEqual([1,2,3,4,5].map(u=>G.cxUpQuote({},ct,'harbour',u,3).gold),UGG);

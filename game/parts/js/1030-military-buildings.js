@@ -20,11 +20,11 @@ Object.assign(BUILDINGS,{
   drillyard:{n:'Drill Ground',c:'def',one:1,ugx:1,icon:'drillg',needB:['barracks'],d:`Readiness comes back ${milPc(MIL_DRILL)}% sooner, up to ${milPc(MIL_DRILL+MIL_DRILL_UG*CX_UG_MAX)}% with its upgrades. Uses 1 food a day. Needs a Barracks. One per nation.`,
     q:'Up at five, round the field by six, and over the wall by breakfast, unless the wall wins.',cost:{timber:20,food:10,iron:10},h:4,up:{food:1}},
   armoury:{n:'Arsenal',c:'def',one:1,icon:'armoury',needB:['barracks'],d:'Holds one more point of readiness, two with all five upgrades. Army strength +2%. Uses 1 iron a day. Needs a Barracks. One per nation.',
-    q:'Row upon row of crates stencilled DO NOT DROP, and one quartermaster who has counted every one of them twice.',cost:{timber:15,iron:30,goods:10},h:6,army:0.02,up:{iron:1}},
+    q:'Row upon row of crates stencilled DO NOT DROP, and one quartermaster who has counted every one of them twice.',cost:{timber:15,iron:78,oil:41,goods:10},h:6,army:0.02,up:{iron:1}},
   dockyard:{n:'Naval Dockyard',c:'def',need:'coast',ugx:1,icon:'navyard',d:`Your troops cross the water without losing strength, and your coastal hexes within ${MIL_DOCK_R} of the city are ${milPc(MIL_DOCK)}% harder to take, up to ${milPc(MIL_DOCK+MIL_DOCK_UG*CX_UG_MAX)}% with its upgrades. Uses 1 iron a day.`,
-    q:'Grey hulls in the dry dock, a crane that never sleeps, and an admiral who calls every one of them “her”.',cost:{timber:30,iron:20,goods:5},h:5,up:{iron:1}},
+    q:'Grey hulls in the dry dock, a crane that never sleeps, and an admiral who calls every one of them “her”.',cost:{timber:30,iron:66,oil:62,goods:5},h:5,up:{iron:1}},
   milhosp:{n:'Military Hospital',c:'def',one:1,ugx:1,icon:'medic',mood:2,d:`People lost to war −${milPc(MIL_HOSP)}%, up to −${milPc(MIL_HOSP+MIL_HOSP_UG*CX_UG_MAX)}% with its upgrades, and when a war ends a quarter of the people it cost come home over the next week. Public Health +2 when completed. Uses 1 goods a day. One per nation.`,
-    q:'Clean sheets, a fearsome matron, and a ward of recovering sergeants who have sorted the bedpans by rank.',cost:{timber:15,iron:5,goods:20},h:5,once:{health:2},up:{goods:1}}
+    q:'Clean sheets, a fearsome matron, and a ward of recovering sergeants who have sorted the bedpans by rank.',cost:{timber:15,iron:50,oil:79,goods:20},h:5,once:{health:2},up:{goods:1}}
 });
 {const add=(p,...k)=>{const m=MILESTONES.find(m=>m.p===p);if(m)m.b=(m.b||[]).concat(k);};add(8.5,'drillyard');add(10,'dockyard');add(12.5,'milhosp');add(15,'armoury');}
 Object.assign(DC_GLYPH,{

@@ -47,7 +47,7 @@ const go = async v => { await page.evaluate(v => { location.hash = '#' + v; }, v
 const row = k => page.evaluate(k => { const b = document.querySelector(`.bld [data-k="${k}"]`); const li = b && b.closest('li.bld'); return li ? li.textContent.replace(/\s+/g, ' ').trim() : ''; }, k);
 const figs = () => page.evaluate(() => { const n = window.__game.S.nation; return { s: { ...n.s }, bt2: { ...(n.bt2 || {}) } }; });
 const rec = k => page.evaluate(k => JSON.parse(JSON.stringify(window.__game.S.nation.cities[0].b.find(b => b.k === k) || null)), k);
-const refill = () => edit((n, now) => { n.stock = { food: 390, timber: 390, iron: 390, oil: 390, goods: 390 }; n.stockAt = now; n._stockSet = true; });
+const refill = () => edit((n, now) => { n.stock = { food: 400, timber: 400, iron: 400, oil: 400, goods: 400 }; n.stockAt = now; n._stockSet = true; });
 const blocks = () => page.evaluate(() => { const C = window.EDICTUM_PROBE.CT2, T = C.territory(), ct = C.cityState(T).all.find(c => c.fid === C.myId() && c.cap); return C.blkOf(ct, T).n; });
 /* pick a line for building k and finish the retool at once */
 async function retool(k, ln) {

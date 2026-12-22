@@ -176,10 +176,11 @@ test('the Cities page offers the retool at gold, and What’s next, Help and the
   assert.match(cut('function tutComing(','if(!it.length)return'),/tierReady\(n\)/);
   assert.match(source,/<p>\$\{tierHelp\(\)\}<\/p>/);
   const h=G.tierHelp();
-  assert.match(h,/A Factory’s tier II is Industrial Works, for 180 timber, 80 iron, 40 oil, 30 goods and 24 hours’ work, in one of three lines: an Assembly Plant \(12 goods a day for a flat 2 oil\), a Steelworks \([^)]*\), or a Clean Works/);
-  assert.match(h,/A Market Hall’s tier II is Grand Bazaar, for 150 timber, 30 iron, 150 goods and 24 hours’ work, in one of two lines: a Covered Market \([^)]*\) or a Trading House \(/);
-  assert.match(h,/A Sawmill’s tier II is Timber Works, for 120 food, 40 iron, 100 goods and 24 hours’ work, in one of three lines: a Lumber Yard \([^)]*\), a Paper Mill \([^)]*\), or a Charcoal Kiln \(/);
+  assert.match(h,/A Factory’s tier II is Industrial Works, for 216 timber, 80 iron, 48 oil, 30 goods and 24 hours’ work, in one of three lines: an Assembly Plant \(12 goods a day for a flat 2 oil\), a Steelworks \([^)]*\), or a Clean Works/);
+  assert.match(h,/A Market Hall’s tier II is Grand Bazaar, for 180 timber, 90 iron, 150 goods and 24 hours’ work, in one of two lines: a Covered Market \([^)]*\) or a Trading House \(/);
+  assert.match(h,/A Sawmill’s tier II is Timber Works, for 144 food, 40 iron, 100 goods and 24 hours’ work, in one of three lines: a Lumber Yard \([^)]*\), a Paper Mill \([^)]*\), or a Charcoal Kiln \(/);
   assert.match(h,/each costing twice as much and taking half as long again/);
+  G.BTIER.factory[2].own=1;assert.match(G.tierHelp(),/each dearer than at the tier before and taking half as long again/,'a tier whose steps have prices of their own (UP_PRICE)');delete G.BTIER.factory[2].own;
   assert.match(source,/if\(e\.tu&&e\.tu\.d>now\)out\.push\(\{t:'tier'/,'the income forecast lists a retool under way');
   assert.match(source,/else if\(w\.t==='tier'\)\{o\.tr=w\.l;o\.ln=w\.ln;delete o\.tu;delete o\.ug;delete o\.uu;\}/);
 });
@@ -190,7 +191,7 @@ test('the Market Hall and the Sawmill have tier II too, each starting at what go
   assert.equal(M.n,'Grand Bazaar');deq(Object.keys(M.lines),['covered','trading']);
   assert.equal(M.lines.covered.prosper,Math.round(G.BUILDINGS.market.prosper*gold*100)/100,'a Covered Market starts at a gold Market Hall’s economy');
   assert.ok(M.lines.trading.prosper<M.lines.covered.prosper&&M.lines.trading.slots===2,'a Trading House: less economy, two trade deal slots');
-  deq(M.cost,{timber:150,goods:150,iron:30});
+  deq(M.cost,{timber:150,goods:150,iron:90});
   assert.equal(W.n,'Timber Works');deq(Object.keys(W.lines),['lumber','paper','charcoal']);
   deq(W.lines.lumber.res.timber,G.BUILDINGS.sawmill.res.timber.map(v=>v*gold),'a Lumber Yard starts at a gold Sawmill');
   for(const ln of ['paper','charcoal']){const t=W.lines[ln].res.timber;assert.ok(t[0]<W.lines.lumber.res.timber[0]&&t[1]<W.lines.lumber.res.timber[1],ln+' gives up some timber');}
