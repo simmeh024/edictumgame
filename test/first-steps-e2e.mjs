@@ -25,6 +25,6 @@ check('changing the look in Customise earns A Touch of Style', clicked && !!(awa
 const saved = await A.evaluate(() => Object.keys(G.S.nation.ach || {}).length);
 check('a new player earns a handful of achievements in the first minutes', saved >= 8, String(saved));
 await nav(A, 'achievements');await sleep(400);
-await A.evaluate(() => { const c = document.getElementById('ach-fs-pages10'); if (c) c.scrollIntoView({ block: 'center' }); });await sleep(200);
+await A.evaluate(() => { window.dispatchEvent(new Event('beforeprint')); const c = document.getElementById('ach-fs-pages10'); if (c) c.scrollIntoView({ block: 'center' }); });await sleep(200);
 await A.screenshot({ path: path.join(OUT, 'first-steps.png') });
 await finish();

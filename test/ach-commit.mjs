@@ -72,6 +72,7 @@ const rate = await page.evaluate(() => { const G = window.__game; return G.RK.st
 check('the stockpile gains goods every day (the figure the goods achievements read)', rate >= 1, rate);
 check('Workshop of the World has its goal lowered to 1 goods a day', (await lower(['eco-goods25'])).includes('eco-goods25'));
 await go('achievements');
+await page.evaluate(() => window.dispatchEvent(new Event('beforeprint'))); /* every group's cards, far ones too */
 const before = await page.evaluate(() => { const c = document.getElementById('ach-eco-goods25'); return c ? c.querySelector('.ach-meta').textContent : null; });
 check('the page shows it as done, to be recorded at the next decision', /to be recorded at your next decision/.test(before || ''), before);
 const issue = await page.evaluate(() => { const G = window.__game, q = (G.S.nation.inbox || []).find(x => x && x.id && !/^fd-/.test(x.id)) || (G.S.nation.inbox || [])[0]; return q ? { id: q.id, dec: (G.S.nation.answered || []).length } : null; });
@@ -83,6 +84,7 @@ if (issue) {
   const got = await page.evaluate(() => (window.__game.S.nation.ach || {})['eco-goods25'] || 0);
   check('the decision records Workshop of the World', got > 0, got);
   await go('achievements');
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
   const after = await page.evaluate(() => { const c = document.getElementById('ach-eco-goods25'); return c ? c.querySelector('.ach-meta').textContent : null; });
   check('the page now says it was earned', /Earned/.test(after || '') && !/next decision/.test(after || ''), after);
   await page.evaluate(() => { const c = document.getElementById('ach-eco-goods25'); if (c) c.scrollIntoView({ block: 'center' }); });

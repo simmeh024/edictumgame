@@ -55,6 +55,7 @@ check('and Save flag flies it, with the unlock recorded for other players', awai
 // the achievement cards name the reward
 await closeFlagStudio(A);
 await nav(A, 'achievements'); await new Promise(r => setTimeout(r, 400));
+await A.evaluate(() => window.dispatchEvent(new Event('beforeprint'))); /* every group's cards, far ones too */
 const rw = await A.evaluate(() => ['my-all', 'eco-svcall7'].map(id => { const c = document.getElementById('ach-' + id), r = c && c.querySelector('.ach-rw'); return r ? r.textContent : ''; }));
 check('the achievement cards name the flag patterns', /Embattled flag pattern/.test(rw[0]) && /Three peaks flag pattern/.test(rw[1]), JSON.stringify(rw));
 
