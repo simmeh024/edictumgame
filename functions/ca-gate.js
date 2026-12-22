@@ -72,10 +72,10 @@ const each = f => Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k =
    (functions/ca-bases.js, #797, #798), its buildings (functions/ca-base-bld.js, #799), the changes to divisions
    (functions/ca-divisions.js, #800), their readiness grades (functions/ca-ready.js, #802), their commanders'
    promotions (functions/ca-cmd.js, #801), the free move of Muster Day's base (functions/ca-muster-day.js, #807), the
-   marches (functions/ca-march.js, #827), a new model's design phases and its finale (functions/ca-phase.js, #814), and
-   the upgrades of a design's sections (functions/ca-section.js, #815), and an order for units placed or called off
-   (functions/ca-order.js, #819) */
-const OPS_OF = { ca1: ['caResolve', 'caBase', 'caBaseUp', 'caBld', 'caDivNew', 'caDivMove', 'caDivDisband', 'caReadyUp', 'caBaseMove', 'caCmdUp', 'caMarch', 'caMarchBack', 'caPhase', 'caPhaseFin', 'caSection', 'caOrder', 'caOrderOff'] };
+   marches (functions/ca-march.js, #827), a new model's design phases and its finale (functions/ca-phase.js, #814), the
+   upgrades of a design's sections (functions/ca-section.js, #815), a nation's own Military Power and who may attack
+   whom (functions/ca-power.js, #839), and an order for units placed or called off (functions/ca-order.js, #819) */
+const OPS_OF = { ca1: ['caResolve', 'caBase', 'caBaseUp', 'caBld', 'caDivNew', 'caDivMove', 'caDivDisband', 'caReadyUp', 'caBaseMove', 'caCmdUp', 'caMarch', 'caMarchBack', 'caPhase', 'caPhaseFin', 'caSection', 'caPower', 'caOrder', 'caOrderOff'] };
 export const CA_OPS = each(k => OPS_OF[k] || []);
 /* the fields by part: the price set aside for a military base's founding (n.cbe, #797) and for a design phase or a
    section upgrade (n.cde, #814 and #815), an order's (n.coe) and the orders called off whose materials are back in the

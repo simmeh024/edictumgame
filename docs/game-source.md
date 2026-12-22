@@ -109,6 +109,8 @@ The Design Bureau (#812, docs/ca-bureau.md) is a page of its own from two: `game
 written from `functions/ca-models.json`, `functions/ca-designs.js`, the design phases' rules,
 `functions/ca-phase-core.js` (#814, docs/ca-phases.md), and the section upgrades', `functions/ca-section-core.js` (#815,
 docs/ca-sections.md), by `node tools/ca-bureau-lazy.mjs`, and `game/lazy/cabureau.js`, the page.
+Military Power (#839, docs/ca-power.md) has `game/lazy/capower.js`, the card on the Nation page and the war box's word on
+protection.
 Marches (#825, docs/ca-marches.md) have their rules as `game/lazy/camarchcore.js`, written from the server's
 `functions/ca-march-core.js` by `node tools/ca-march-lazy.mjs`. No page asks for it yet: picking a division for a hex
 (#826) and the march on the map (#836) will.

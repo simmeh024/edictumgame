@@ -96,6 +96,8 @@ It shares the nation's ledger head, bases and army record with the run's other h
 batch of one nation in one run follow each other. For that, the battles share their ledger heads too (`ledgerShare`,
 `functions/ca-ledger.js`); before #819 a battle and another seal of the same nation in one run could overwrite each other.
 
+New units may raise the nation's Military Power title: it is worked out again after the run (`docs/ca-power.md`, #839).
+
 While the Cities page is open it asks the server for a batch that is due (`caResolve`), once every 30 seconds at most.
 Otherwise the region's tick brings it in within minutes.
 

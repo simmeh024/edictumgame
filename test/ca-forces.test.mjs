@@ -37,10 +37,10 @@ test('the Military Power titles: Militia to Hyperpower, the same for everyone; t
   for (const [p, at] of [[NaN, AT], [-1, AT], [undefined, AT], ['500', AT], [500, null], [500, undefined], [500, [1, 2, 3]], [500, [1, 2, 3, 4, NaN]]])
     assert.equal(F.titleOf(p, at), '', 'no title: ' + JSON.stringify([p, at]));
   assert.equal(F.titleName('great'), 'Great Power'); assert.equal(F.titleName('zz'), '');
-  /* the thresholds are a number of the config: five, rising, with no value until an admin sets them */
+  /* the thresholds are a number of the config: five, rising (their defaults since #839) */
   const e = CFG.entries[F.TITLE_CFG];
   assert.ok(e, 'functions/ca-config.json has ' + F.TITLE_CFG);
-  assert.deepEqual([e.part, e.type, e.len, e.rising, e.issue, e.def], ['ca1', 'nums', [5, 5], true, 790, undefined]);
+  assert.deepEqual([e.part, e.type, e.len, e.rising, e.issue, e.def], ['ca1', 'nums', [5, 5], true, 790, [100, 250, 1000, 4000, 15000]]);
   assert.match(read('functions/ca-forces.js'), /never from the config/, 'the titles themselves are the code’s');
 });
 
@@ -50,7 +50,13 @@ test('the public summary: bases as everyone sees them and the title, and nothing
   const text = JSON.stringify(v);
   for (const w of ['d1', 'd2', 'divisions', 'slots', 'strength', 'garrison', 'readiness', 'Fort Secret', 'stores', 'oil', 't1', 'march', 'design', 'experience', 'homeGuard', '5000', '812'])
     assert.ok(!text.includes(w), 'no ' + w + ' in the summary');
-  assert.deepEqual(Object.keys(v).sort(), [...F.CA_VIEWS.public.fields].sort(), 'only the view’s fields');
+  assert.deepEqual([...F.CA_VIEWS.public.fields], ['bases', 'title', 'sf']);
+  assert.deepEqual(Object.keys(v), ['bases', 'title'], 'only the view’s fields');
+  /* the end of a new nation's protection (#839), a time or nothing; and what a summary written again keeps */
+  assert.deepEqual(J(F.viewOf('public', { sf: 1766400000000 })), { bases: [], sf: 1766400000000 });
+  for (const sf of [0, -1, 1.5, '5', NaN, null]) assert.deepEqual(J(F.viewOf('public', { sf })), { bases: [] });
+  assert.deepEqual(F.publicKeep({ exists: true, get: k => ({ title: 'great', sf: 7, bases: [1] })[k] }), { title: 'great', sf: 7 });
+  assert.deepEqual([F.publicKeep(null), F.publicKeep(undefined), F.publicKeep({ exists: false })], [{}, {}, {}]);
   /* no title without thresholds or an index; nothing of src that is not a base */
   assert.deepEqual(J(F.viewOf('public', FULL)), { bases: v.bases });
   assert.deepEqual(J(F.viewOf('public', { divisions: FULL.divisions }, { titles: AT })), { bases: [] });
@@ -97,7 +103,7 @@ test('every write is refused outside the Forbidden Reach while ca1 is off; a pri
     assert.throws(() => F.forcesSet(w, db, 'u1', { reg: 'forbidden', parts: off, kind, id, data: {} }), e => code(e) === 'ca_forces_bad', kind + '/' + id);
   for (const data of [null, 7, [1]]) assert.throws(() => F.forcesSet(w, db, 'u1', { reg: 'forbidden', parts: off, data }), e => code(e) === 'ca_forces_bad');
   for (const uid of ['', 'a/b', null]) assert.throws(() => F.publicSet(w, db, uid, { reg: 'forbidden', parts: off, src: FULL }), e => code(e) === 'ca_forces_bad');
-  assert.deepEqual(Object.keys(F.FORCE_KINDS), ['des', 'mar', 'bas', 'dph', 'ord'], 'the bases joined in #797, the design builds in #814, the unit orders in #819: a kind is added, never renamed');
+  assert.deepEqual(Object.keys(F.FORCE_KINDS), ['des', 'mar', 'bas', 'dph', 'dec', 'ord'], 'the bases joined in #797, the design builds in #814, the declarations let through in #839, the unit orders in #819: a kind is added, never renamed');
   /* nothing here is an op or a field of a nation's record: the gate's registries are unchanged */
   assert.ok(!Object.values(CA_OPS).flat().some(op => /forces|public/i.test(op)) && !Object.values(CA_FIELDS).flat().some(f => /forces|public/i.test(f)));
 });

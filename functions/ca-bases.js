@@ -60,7 +60,8 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { caParts, caRegionOf } from './ca-gate.js';
 import { caCfgLoad, caCfgGet } from './ca-config.js';
 import { ledgerLoad, ledgerSeal } from './ca-ledger.js';
-import { CA_PUBLIC, MAX_BASES, forcesGate, forcesSet, publicSet, TITLE_CFG } from './ca-forces.js';
+import { CA_PUBLIC, MAX_BASES, forcesGate, forcesSet, publicKeep, publicSet, TITLE_CFG } from './ca-forces.js';
+import { foundedSf } from './ca-power.js';
 import { BASE_TOP, BASE_UP_KIND, BASE_LEVELS, LEVEL_CFG, UP_RES, basesAllowed, basesCounted, basePays, baseUpPrice, baseUpHours, publicBase } from './ca-base-levels.js';
 import { dueAdd } from './ca-resolver.js';
 import { regionMs } from './forbidden.js';
@@ -238,7 +239,7 @@ export async function caBaseOp(db, auth, d, now = Date.now()) {
   return db.runTransaction(async tx => {
     const L = (await ledgerLoad(tx, db, [uid])).get(uid);
     const lockRef = db.doc(BASE_REG + '/' + reg), freeRef = db.doc(`freeCities/${reg}_${c}`);
-    const [[nat], lock, fc] = await Promise.all([tx.getAll(db.doc('nations/' + uid), { fieldMask: NATION_FIELDS }), tx.get(lockRef), tx.get(freeRef)]);
+    const [[nat], lock, fc] = await Promise.all([tx.getAll(db.doc('nations/' + uid), { fieldMask: [...NATION_FIELDS, 'pop'] }), tx.get(lockRef), tx.get(freeRef)]);
     if (!nat.exists || nat.get('reg') !== reg) throw refuse('ca_base_nation');
     const [mine, pub] = await Promise.all([tx.get(db.collection(`caForces/${uid}/${BASE_KIND_COL}`)), tx.get(db.collection(CA_PUBLIC).where('reg', '==', reg))]);
     const own = mine.docs.map(s => ({ id: s.id, ...s.data() }));
@@ -259,9 +260,11 @@ export async function caBaseOp(db, auth, d, now = Date.now()) {
     const base = { c, k, w, nm, lv: 1, at: now, p, n: nth, pay, cv: cfg.v };
     forcesSet(tx, db, uid, { reg, parts, kind: BASE_KIND_COL, id, data: base, now });
     ledgerSeal(tx, L, { reg, parts, o: 'caBase', entries: [{ k: 'base', x: id, v: 1 }], now });
-    /* the summary is written whole: the bases with the new one, and the title it had (the index is not worked out here) */
-    const was = pub.docs.find(s => s.id === uid);
-    publicSet(tx, db, uid, { reg, parts, src: { bases: own.map(b => publicBase(b.id, b)).concat(publicBase(id, base)), title: was ? was.get('title') : undefined }, titles: cfg.vals[TITLE_CFG], now });
+    /* the summary is written whole: the bases with the new one, and the title it had (a base alone changes no index). With
+       its first base, a new nation's protection ends sooner (#839, functions/ca-power.js) */
+    const kept = publicKeep(pub.docs.find(s => s.id === uid)), was = nat.get('pop');
+    const sf = nth === 1 ? foundedSf({ sf: kept.sf, was: typeof was === 'number' ? was * 1e6 : undefined, vals: cfg.vals, reg, now }) : kept.sf;
+    publicSet(tx, db, uid, { reg, parts, src: { ...kept, bases: own.map(b => publicBase(b.id, b)).concat(publicBase(id, base)), sf }, titles: cfg.vals[TITLE_CFG], now });
     tx.set(lockRef, { n: (lock.exists && Number(lock.get('n')) || 0) + 1, t: now });
     return { ok: true, base: { id, ...base }, sealed: L.head.n };
   });

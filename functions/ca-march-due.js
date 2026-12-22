@@ -94,6 +94,8 @@ function armyChange(tx, ctx, u, div, f, more = {}) {
 export const forcesKey = u => 'forces:' + u;
 async function forcesFor(tx, ctx, uids) {
   const want = uids.filter(u => !ctx.state.has(forcesKey(u)));
+  /* a battle changes both armies: their Military Power titles are worked out again after the run (#839) */
+  if (ctx.pw) for (const u of uids) ctx.pw.add(u);
   if (want.length) for (const [u, F] of await forcesLoad(tx, ctx.db, want)) { ledgerShare(ctx, u, F); ctx.state.set(forcesKey(u), F); }
   for (const u of uids) await armyLoad(tx, ctx, u);
 }

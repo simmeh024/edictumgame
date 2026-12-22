@@ -487,6 +487,8 @@ async function writeRemote(){
     if(e&&e.code==='region_disabled'){remoteDirty=true;regionControls();return;}
     /* the server found the name taken in the region (functions/civic.js, nameFree): kept here until the player renames */
     if(e&&e.code==='name_taken'){remoteDirty=true;nameClash(e.message);return;}
+    /* a war it declares may not start (#839, the server's rules): taken back out, and the save goes again without it */
+    if(e&&typeof cpwRefused==='function'&&cpwRefused(e)){saveFailed=false;saveError='';remoteDirty=true;publishSync();return;}
     if(e&&e.code==='unavailable'){await sleep(1500+Math.random()*900);if(stale())return;try{await send();return;}catch(e2){if(stale())return;e=e2;saveBusy=!!e&&e.code==='quota_exceeded';}}
     if(e&&e.code==='save_conflict'){saveConflicts++;saveFailed=false;conflictCopy=keepUnsaved(S.nation);conflictPending=true;remoteDirty=false;return;}
     saveFailed=true;

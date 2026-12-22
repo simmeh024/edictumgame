@@ -34,7 +34,9 @@ await until(() => O.evaluate(() => !!(G.S && G.S.isOwner && G.S.nation)), 15000)
 const reg = p => p.evaluate(() => { const C = window.EDICTUM_PROBE.ca; return { ops: Object.values(C.CA_OPS).flat(), fields: Object.values(C.CA_FIELDS).flat(), parts: Object.keys(C.CA_PARTS) }; });
 const markLeaks = p => p.evaluate(() => [...document.querySelectorAll('[data-ca]')].filter(el => !window.EDICTUM_PROBE.ca.caHere(el.getAttribute('data-ca'))).map(el => el.getAttribute('data-ca') + ':' + el.tagName.toLowerCase() + (el.id ? '#' + el.id : '')));
 const fieldLeaks = (rec, fields) => rec ? Object.keys(rec).filter(k => fields.includes(k)) : [];
-const opLeaks = ops => sent.filter(op => ops.includes(op));
+/* from: where the page last went dark. While part 4 has Citadel Ares 1 on, the page may ask (caPower, #839) */
+let from = 0;
+const opLeaks = ops => sent.slice(from).filter(op => ops.includes(op));
 /* the nation's record as the server keeps it: the shared half (nations/) and the private half (nationx/), read past the rules */
 const admGet = path => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`, { headers: { authorization: 'Bearer owner' } }).then(r => r.status === 200 ? r.json() : null);
 async function savedRec(id) {
@@ -47,7 +49,7 @@ const R = await reg(P);
    (functions/ca-bases.js, #797) and raise it a level (#798), and its three for divisions (functions/ca-divisions.js,
    #800), which this page never sends in a real region; the bases' one field (the price set aside) and Doctrina's five
    fields (#960), which its record never gains here */
-check('the page has the registry: 14 parts, the resolver’s, the bases’, their buildings’, the divisions’, readiness’s, Muster Day’s, commanders’, marches’, design phases’, section upgrades’ and unit orders’ ops, the bases’, design phases’ and orders’ fields and Doctrina’s five', R.parts.length === 14 && R.ops.join() === 'caResolve,caBase,caBaseUp,caBld,caDivNew,caDivMove,caDivDisband,caReadyUp,caBaseMove,caCmdUp,caMarch,caMarchBack,caPhase,caPhaseFin,caSection,caOrder,caOrderOff' && R.fields.join() === 'cbe,cde,coe,cor,gv,ih,inm,dc,dct', JSON.stringify(R));
+check('the page has the registry: 14 parts, the resolver’s, the bases’, their buildings’, the divisions’, readiness’s, Muster Day’s, commanders’, marches’, design phases’, section upgrades’, Military Power’s and unit orders’ ops, the bases’, design phases’ and orders’ fields and Doctrina’s five', R.parts.length === 14 && R.ops.join() === 'caResolve,caBase,caBaseUp,caBld,caDivNew,caDivMove,caDivDisband,caReadyUp,caBaseMove,caCmdUp,caMarch,caMarchBack,caPhase,caPhaseFin,caSection,caPower,caOrder,caOrderOff' && R.fields.join() === 'cbe,cde,coe,cor,gv,ih,inm,dc,dct', JSON.stringify(R));
 
 /* ── 1. every part, every region, with no switch document ── */
 const grid = await P.evaluate(regs => { const C = window.EDICTUM_PROBE.ca, K = Object.keys(C.CA_PARTS);
@@ -123,6 +125,12 @@ const crewRead = p => p.evaluate(() => { const Z = window.EdictumLazy || {}; ret
   files: [...document.scripts].filter(s => /\/lazy-cacrew/.test(s.src)).length, mods: !!(Z.cacrewcore || Z.cacrews), warn: window.EDICTUM_PROBE.caCrews.cmpOrderWarn({ boltRifle: 500 }) }; });
 const crew0 = await crewRead(P);
 check('nor counted a soldier, or fetched their pages', !crew0.sec && !crew0.files && !crew0.mods && crew0.warn === '', JSON.stringify(crew0));
+/* Military Power (#839; game/parts/js/2026-12-22-ca-power.js): no card, no title in the factbook, the server never
+   asked, and its lazy page never fetched */
+const powRead = p => p.evaluate(() => { const C = window.EDICTUM_PROBE.caPower.CPW; return { card: !!document.querySelector('.cpw, .cpw-fb, section[aria-label="Military power"]'), asks: C.asks, key: C.key,
+  file: [...document.scripts].some(s => /\/lazy-capower\./.test(s.src)), mod: !!(window.EdictumLazy && window.EdictumLazy.capower) }; });
+const pow0 = await powRead(P);
+check('nor has a Military power card or title, or asked for one', !pow0.card && pow0.asks === 0 && pow0.key === '' && !pow0.file && !pow0.mod, JSON.stringify(pow0));
 /* unit orders (#819; game/parts/js/2026-12-22-ca-orders.js): no section, no order or design followed, and their lazy
    pages never asked for */
 const orderRead = p => p.evaluate(() => { const Z = window.EdictumLazy || {}, C = window.EDICTUM_PROBE.caOrders.COR; return { sec: !!document.getElementById('cor-sec') || !!document.querySelector('section[aria-label="Unit orders"]'),
@@ -169,6 +177,7 @@ check('with ca1 on, the page can fetch the battle formula, the referee’s own f
   && await P.evaluate(() => [...document.scripts].some(s => /\/assets\/lazy-cabattle\.[0-9a-f]{10}\.js$/.test(s.src))), JSON.stringify(await battleRead(P)));
 await fetch(url, { method: 'DELETE', headers: { authorization: 'Bearer owner' } });
 check('and off again, it stops following them', await until(async () => (await cfgRead(P)).on.length === 0 && (await here(P)).length === 0, 15000), JSON.stringify(await cfgRead(P)));
+await sleep(500); from = sent.length;
 
 /* ── 4b. the Pax switches (#931; docs/forbidden-reach.md › The Pax switches): Pax's four parts on, every Pax switch off ── */
 const paxReg = p => p.evaluate(() => { const C = window.EDICTUM_PROBE.ca, Q = window.EDICTUM_PROBE.pax, X = Object.values(C.PAX_SW);

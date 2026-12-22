@@ -218,6 +218,7 @@ test('ten tanks ordered: paid, queued, sealed; built a batch’s time later, int
   db.store.set('caForces/nA/des/landship', { ...Mk2, reg: REG });
   const r = await run(db, T0 + bm);
   assert.deepEqual(r.ev.map(e => [e.ok, e.r]), [[true, { m: 'landship', mk: 2, c: 10, div: 0, left: 0 }]]);
+  assert.deepEqual(r.pw, ['nA'], 'its Military Power title is worked out again after the run (#839)');
   assert.deepEqual([count(db, 'landship', 1), count(db, 'landship', 2)], [0, 10]);
   assert.deepEqual(entries(db).slice(1).map(e => [e.k, e.m, e.mk, e.c, e.r, e.o]), [['build', 'landship', 2, 10, id, 'orderUp']], 'sealed as built, with its order');
   assert.deepEqual([army(db).rs, army(db).div, army(db).rv], [{ b1: [{ m: 'landship', x: 0, pk: 10, u: { 2: 10 }, wc: 0 }] }, {}, 1]);

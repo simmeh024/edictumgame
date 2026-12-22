@@ -121,7 +121,7 @@ export function heldOf(head, army) {
 }
 
 /* a design's mark as the battle formula reads it, or why not */
-function specOf(designs, m, mk) {
+export function specOf(designs, m, mk) {
   const d = designs && has(designs, m) ? designs[m] : null;
   if (!d || typeof d !== 'object') return { why: 'no design' };
   if (!BRANCHES.includes(d.br)) return { why: 'no such branch' };
@@ -169,14 +169,16 @@ export function armyOf(head, designs, army, cfg) {
 }
 
 /* in the caller's transaction, before its writes: each nation's ledger head, army record and the designs its divisions
-   name, a tier I blueprint for each blueprint model it has no record of (functions/ca-designs.js).
+   name, a tier I blueprint for each blueprint model it has no record of (functions/ca-designs.js). all: the designs of
+   every model in its ledger too, for its units in reserve (the Military Power Index, functions/ca-power.js).
    → Map uid → {L (for ledgerSeal), army, armyRef, designs} */
-export async function forcesLoad(tx, db, uids) {
+export async function forcesLoad(tx, db, uids, { all = false } = {}) {
   const Ls = await ledgerLoad(tx, db, uids), out = new Map();
   const list = [...Ls.keys()], armies = await tx.getAll(...list.map(u => forcesRef(db, u)));
   for (let i = 0; i < list.length; i++) {
     const uid = list[i], army = armies[i].exists ? armies[i].data() : null;
-    const models = [...new Set(divsOf(army).flatMap(d => d.s.filter(Boolean).map(s => s.m)))].slice(0, MAX_DESIGNS);
+    const u = all ? Ls.get(uid).head.u : null, owned = u && typeof u === 'object' ? Object.keys(u).filter(idOk) : [];
+    const models = [...new Set(divsOf(army).flatMap(d => d.s.filter(Boolean).map(s => s.m)).concat(owned))].slice(0, MAX_DESIGNS);
     const snaps = models.length ? await tx.getAll(...models.map(m => forceRef(db, uid, 'des', m))) : [];
     const found = {};
     snaps.forEach((s, j) => { if (s.exists) found[models[j]] = s.data(); });

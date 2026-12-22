@@ -260,6 +260,7 @@ export async function ledgerLoad(tx, db, uids) {
    → {db, uid, ref, head} */
 export async function ledgerOfRun(tx, ctx, uid) {
   const k = 'ledger:' + uid;
+  if (ctx.pw) ctx.pw.add(uid); /* its army may change: its Military Power title is worked out again after the run (#839) */
   if (!ctx.state.has(k)) ctx.state.set(k, (await ledgerLoad(tx, ctx.db, [uid])).get(uid));
   return ctx.state.get(k);
 }

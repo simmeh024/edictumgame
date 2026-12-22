@@ -76,7 +76,7 @@ const KEY = generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey;
 const ledger = units => ledgerNext(ledgerEmpty(), Object.entries(units).map(([m, c]) => ({ k: 'build', m, mk: 1, c })), { now: T0, o: 'test' }).head;
 const slot = (m, c, x = 0) => ({ m, x, pk: c, u: { 1: c }, wc: 0 });
 const division = (n, slots, more = {}) => ({ b: 'b1', n, at: 0, rd: { gr: 1, p: 3, t: 0 }, s: slots, ...more });
-const nationDoc = (rec, army) => ({ reg: REG, j: JSON.stringify(rec), ...(army === undefined ? {} : { army }) });
+const nationDoc = (rec, army) => ({ reg: REG, j: JSON.stringify({ pop: 20, ...rec }), ...(army === undefined ? {} : { army }) });
 function world({ a = {}, b = {}, bArmy = 1, aUnits = { [TANK]: 60 }, bUnits = { [RIFLE]: 400 }, aDivs, bDivs, bForces = true, bBases = { b1: BASE }, aBase = LOW2, more = {} } = {}) {
   return fakeDb({
     'nations/nA': nationDoc({ name: 'Ardent', wars: { nB: { t: T0, g: 'c' } }, ...a }, 1),

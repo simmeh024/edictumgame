@@ -123,6 +123,9 @@ From #827 (ideas 144, 145, 458, 466, 467 and 470).
 - the land of a nation you are at war with (`e`). The page names the nation of every enemy hex (`e: {hex: nation}`), at
   most 6 nations. The server reads each one's record and checks the war (`warOf`: declared by either side, not ended by
   peace both sides offered, by an offer left unanswered, or by a surrender);
+- not a nation too small to attack, or new, in a war the server never let start: `ca_mar_small` and `ca_mar_new` (#839,
+  [ca-power.md](ca-power.md)). A war that started legally, or that the other side declared, is marched on whatever the
+  two nations become;
 - not friendly land (`f`) yet: granted passage comes with #925.
 
 **What it is.** A march to a hex you hold is a **move**. A march to enemy land is an **attack**, and its last step starts
