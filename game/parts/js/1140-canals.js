@@ -44,6 +44,8 @@ function cnlWatered(T,hi,cells){
   return W;
 }
 function cnlWorked(all,hi){const s=new Set();for(const ct of all||[])if(ct&&ct.active&&ct.hi===hi)for(const c of ct.dist||[])s.add(c);return s;}
+/* how much more food the land along a canal yields (MP_CNL.irr; a Lock-keepers’ Lodge's more: 2026-12-21-infra-reach.js) */
+function cnlIrrK(a,x){return MP_CNL.irr;}
 function cnlIrrigate(T,all,agg,now){
   T.list.forEach((x,hi)=>{
     const a=agg[hi];if(!a||!x||x.npc)return;delete a.cnlIrr;delete a.cnlHx;const cs=cnlOf(x.n);if(!cs.length)return;
@@ -51,7 +53,7 @@ function cnlIrrigate(T,all,agg,now){
     const Y=CELL_RES.food;if(!live.length||!Y)return;
     const W=cnlWatered(T,hi,live),worked=cnlWorked(all,hi);let v=0;for(const c of W)if(worked.has(c))v+=Y[c]||0;
     for(const k in RES_POL)if(x.n.policies&&x.n.policies[k]&&RES_POL[k].food)v*=RES_POL[k].food;
-    v*=MP_CNL.irr;a.cnlHx=W.size;if(v>0){a.add.food=(a.add.food||0)+v;a.cnlIrr=v;}
+    v*=cnlIrrK(a,x);a.cnlHx=W.size;if(v>0){a.add.food=(a.add.food||0)+v;a.cnlIrr=v;}
   });
 }
 mpNetworkBonuses=(f=>function(T,all,agg,now){const r=f.apply(this,arguments);try{cnlIrrigate(T,all,agg,now);}catch(e){console.warn('canals',e);}return r;})(mpNetworkBonuses);
@@ -108,7 +110,7 @@ syncInbox=(f=>function(n,now){
 function cnlDigOnText(n){
   const w=cnlRoomWhy(n);
   return w?`You may dig on from your border beside the end of their canal once you meet the rules every canal meets. ${w} The right stays while their canal does.`
-    :`You may dig on from your border beside the end of their canal, up to ${MP_CNL.len} hexes through your land: on the Map, under Transport, choose Canal.`;
+    :`You may dig on from your border beside the end of their canal, up to ${mpReach(S.nation,'canal')} hexes through your land: on the Map, under Transport, choose Canal.`;
 }
 geoAfter=(f=>function(n,opt,ent,now){
   const notes=f.apply(this,arguments)||[];
@@ -132,7 +134,7 @@ function cnlEdictBox(n,x){
   const raw=o&&c?cnlOf(o.n).find(r=>r.id===c.id):null,r=raw&&mpRouteShape(raw);
   const pop=cnlPop(n),cap=cnlCap(pop),have=cnlOf(n).length,M=v=>Math.round(v)+' million',p0=MP_CNL.tiers[0][0];
   const need=[[`${M(p0)} people`,pop>=p0,`${n.name} has ${fmtPop(pop)}`],['a canal free',cap>have,cap?`${have} of ${cap} dug`:'one opens at '+M(p0)]];
-  return `<div class="cnl-box" role="note"><span class="cnl-box-k">The canal</span><p>${esc(r?`${o.n.name}’s canal runs ${r.path.length} hexes and stops at your border, on ${terrName(r.b)}.`:'The canal has changed since this edict arrived.')}</p><p>To dig on from your side you need:</p><ul>${need.map(([t,ok,s])=>`<li class="${ok?'ok':'no'}"><b aria-hidden="true">${ok?'✓':'✗'}</b> ${esc(t)} <span class="hint">(${ok?'':'not yet: '}${esc(s)})</span></li>`).join('')}</ul><p class="hint">${esc(`Agree, and the right to dig on stays while their canal does, so you may dig later. Your canal may run ${MP_CNL.len} hexes through your land, and stop at another border in turn.`)}</p></div>`;
+  return `<div class="cnl-box" role="note"><span class="cnl-box-k">The canal</span><p>${esc(r?`${o.n.name}’s canal runs ${r.path.length} hexes and stops at your border, on ${terrName(r.b)}.`:'The canal has changed since this edict arrived.')}</p><p>To dig on from your side you need:</p><ul>${need.map(([t,ok,s])=>`<li class="${ok?'ok':'no'}"><b aria-hidden="true">${ok?'✓':'✗'}</b> ${esc(t)} <span class="hint">(${ok?'':'not yet: '}${esc(s)})</span></li>`).join('')}</ul><p class="hint">${esc(`Agree, and the right to dig on stays while their canal does, so you may dig later. Your canal may run ${mpReach(S.nation,'canal')} hexes through your land, and stop at another border in turn.`)}</p></div>`;
 }
 edictRecap=(f=>function(n,x,full){
   const h=f.apply(this,arguments);if(!full||!x||x.id!==CNL_ID||!n)return h;
@@ -143,7 +145,7 @@ function cnlResultCard(n){
   const T=territory(),hi=T.byId[myId()];if(hi===undefined)return '';
   const q=cnlState(n).ok.at(-1),c=q?[...cnlJoins(T,hi,n)].find(([,v])=>v.nb===q.nb&&v.id===q.id):null;if(!c)return '';
   const w=cnlRoomWhy(n),where=`from ${terrName(c[0])}, at your border beside the end of ${c[1].nbn||'their'}’s canal`;
-  return `<div class="cnl-box"><span class="cnl-box-k">Dig on</span><p>${esc(w?`You may dig on ${where}, once you meet the rules. ${w}`:`You may dig on ${where}, up to ${MP_CNL.len} hexes through your land.`)}</p>${w?'':`<div class="row"><button type="button" class="btn small" data-cnl="from" data-c="${c[0]}">Plan the canal</button></div>`}</div>`;
+  return `<div class="cnl-box"><span class="cnl-box-k">Dig on</span><p>${esc(w?`You may dig on ${where}, once you meet the rules. ${w}`:`You may dig on ${where}, up to ${mpReach(S.nation,'canal')} hexes through your land.`)}</p>${w?'':`<div class="row"><button type="button" class="btn small" data-cnl="from" data-c="${c[0]}">Plan the canal</button></div>`}</div>`;
 }
 resultView=(f=>function(){
   const h=f.apply(this,arguments),r=S.result,n=S.nation;
@@ -177,7 +179,7 @@ function cnlPanelHTML(T){
   const rows=mine.map(r=>{const at=cnlAtBorder(T,hi,r,now);return `<li><span><b>${esc(nm(r.a))} → ${esc(nm(r.b))}</b> <span class="hint">${r.path.length} hexes${r.d>now?' · being dug':''}${at?' · '+esc(at):''}</span></span></li>`;}).join('');
   const joins=[...J].map(([c,v])=>`<li><span>${esc(terrName(c))}, beside the end of ${esc(v.nbn||'a neighbour')}’s canal</span><button type="button" class="btn small-btn ghost" data-cnl="from" data-c="${c}">Start here</button></li>`).join('');
   const irr=(()=>{try{const a=bldAggOf(n);return a&&a.cnlIrr>0?a.cnlIrr:0;}catch(e){return 0;}})();
-  return `<div class="cnl-panel"><p><b>Canals.</b> ${esc(`A canal is dug through your own land, ${MP_CNL.len} hexes at most from end to end. It starts from water (a hex beside the sea or a lake, or on a river), from an end of one of your canals, or from your border beside a neighbour’s canal you have agreed to dig on. A city on it gains +${Math.round(MP_TYPES.canal.bonus*100)}% on its land, and the land along it is watered: food +${Math.round(MP_CNL.irr*100)}% from each hex it runs through, and each hex beside it, that one of your cities works. It also waters an Aqueduct as a river does. A canal that stops at another nation’s border brings that nation an edict, and it may dig on.`)}</p>`
+  return `<div class="cnl-panel"><p><b>Canals.</b> ${esc(`A canal is dug through your own land, ${mpReach(S.nation,'canal')} hexes at most from end to end. It starts from water (a hex beside the sea or a lake, or on a river), from an end of one of your canals, or from your border beside a neighbour’s canal you have agreed to dig on. A city on it gains +${Math.round(MP_TYPES.canal.bonus*100)}% on its land, and the land along it is watered: food +${Math.round(cnlIrrK(bldAggOf(S.nation),S.nation)*100)}% from each hex it runs through, and each hex beside it, that one of your cities works. It also waters an Aqueduct as a river does. A canal that stops at another nation’s border brings that nation an edict, and it may dig on.`)}</p>`
     +`<p>${esc(`A nation may keep ${tiers} people. ${n.name} has ${fmtPop(pop)}: ${cap?`${cap===1?'one canal':cap+' canals'} allowed, ${mine.length} dug`:'no canal yet'}.${nx?` ${nx[1]===1?'The first':nx[1]===2?'A second':'A third'} opens at ${M(nx[0])}.`:''}${irr?` Your canals water ${fmtAmt(irr)} more food a day.`:''}`)}</p>`
     +(rows?`<ul class="cx-parts">${rows}</ul>`:'')
     +(joins?`<p class="lbl-h">Dig on from a neighbour’s canal</p><ul class="cx-parts">${joins}</ul>`:'')
@@ -192,7 +194,7 @@ mpTransportHTML=(f=>function(T){
 function cnlPreviewHTML(T,hi,CS,p){
   const W=cnlWatered(T,hi,p.path),worked=cnlWorked(CS.all,hi),Y=CELL_RES.food;let k=0,food=0;for(const c of W)if(worked.has(c)){k++;food+=Y?Y[c]||0:0;}
   const at=cnlAtBorder(T,hi,{a:p.path[0],b:p.path[p.path.length-1],path:p.path,d:Infinity},Date.now());
-  return `<p class="hint cnl-pre">${esc(`Watered land: ${W.size} ${W.size===1?'hex':'hexes'} along it, ${k} worked by your cities, about +${fmtAmt(food*MP_CNL.irr)} food a day.`+(at?` It ${at}.`:''))}</p>`;
+  return `<p class="hint cnl-pre">${esc(`Watered land: ${W.size} ${W.size===1?'hex':'hexes'} along it, ${k} worked by your cities, about +${fmtAmt(food*cnlIrrK(bldAggOf(S.nation),S.nation))} food a day.`+(at?` It ${at}.`:''))}</p>`;
 }
 mpPlanGainsHTML=(f=>function(T,hi,CS,k,p){
   const h=f.apply(this,arguments);if(k!=='canal'||!p||p.why||!Array.isArray(p.path))return h;

@@ -25,7 +25,7 @@ import { frScenario, isFrScenarioOp } from './fr-scenario.js';
 import { border, isBorderOp } from './borders.js';
 import { certamenOp, isCertamenOp } from './certamen.js';
 import { parPariOp, isParPariOp } from './parpari.js';
-import { ppCrateNew, ppCrateKeep, ppRecord, ppThemeNew, ppThemeKeep } from './parpari-core.js';
+import { ppCrateNew, ppCrateKeep, ppRecord, ppThemeNew, ppThemeKeep, ppHonoursNew, ppHonoursKeep } from './parpari-core.js';
 import { flagUpOp, isFlagUpOp } from './flagup.js';
 import { pace, ipRule, ipOf } from './pace.js';
 import { regionOnline } from './presence.js';
@@ -43,6 +43,7 @@ import { caReadyOp, isReadyOp } from './ca-ready.js';
 import { caBaseMoveOp, isMusterOp } from './ca-muster-day.js';
 import { caCmdOp, isCmdOp } from './ca-cmd.js';
 import { caMarchOp, isMarchOp } from './ca-march.js';
+import { caPhaseAny, isPhaseOp } from './ca-phase.js';
 import { market, isMarketOp } from './market.js';
 import { riddle, isRiddleOp } from './riddles.js';
 import { colloquium, isColloquiumOp } from './colloquium.js';
@@ -248,9 +249,10 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   const xmKept = xmSettle(n, before, xmNowMs());
   /* Par Pari's Season I crates (functions/parpari-core.js): a crate opened (n.ppc), or a crate's piece held (cz.u), that
      the saved record did not have is held to the crates the nation's ladder record has earned; and a theme won (n.ppw)
-     or mastered (n.ppm) to the themes' results on it (tr). Read only then */
-  const ppC = ppCrateNew(n, before), ppT = ppThemeNew(n, before);
-  if (ppC || ppT) { const L = await read('ppLadder/' + who.uid), PR = ppRecord(L && L.exists ? L.data() : {}); if (ppC) ppCrateKeep(n, PR.c1); if (ppT) ppThemeKeep(n, PR.tr); }
+     or mastered (n.ppm) to the themes' results on it (tr); and the figures the achievements read (n.ppo) to what it
+     says (ppHonoursKeep). Read only then */
+  const ppC = ppCrateNew(n, before), ppT = ppThemeNew(n, before), ppH = ppHonoursNew(n, before);
+  if (ppC || ppT || ppH) { const L = await read('ppLadder/' + who.uid), PR = ppRecord(L && L.exists ? L.data() : {}); if (ppC) ppCrateKeep(n, PR.c1); if (ppT) ppThemeKeep(n, PR.tr); if (ppH) ppHonoursKeep(n, PR); }
   const now = Date.now();
   /* a Forbidden Reach tester's grants (functions/forbidden-tools.js; part 0, PR 12): what an admin's research era grant
      gives is let in. Read for a test account alone, and only when its research has changed */
@@ -1346,7 +1348,7 @@ const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', '
 export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxInstances: 10, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 60 }, inCaller(async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(getFirestore(), req.auth, op);
@@ -1416,7 +1418,9 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     // a division's commander promoted (ca-cmd.js, #801): a press now and then; ten at once, then one every five seconds
     ...(isCmdOp(op) ? [['ccm:' + uid, 10, 1 / 5]] : []),
     // a march set out or called back (ca-march.js, #827): ten at once, then one every five seconds
-    ...(isMarchOp(op) ? [['cmr:' + uid, 10, 1 / 5]] : [])]);
+    ...(isMarchOp(op) ? [['cmr:' + uid, 10, 1 / 5]] : []),
+    // a design phase started, or a model named at its finale (ca-phase.js, #814): ten at once, then one every five seconds
+    ...(isPhaseOp(op) ? [['cph:' + uid, 10, 1 / 5]] : [])]);
   /* the server's time, for the Christmas calendar's countdown and its answers (game/edictum.html, xmSync) */
   if (op === 'xmClock') return { now: xmNowMs() };
   /* read-only and public (the green dot on the Region page), so asked before the account is looked up */
@@ -1484,6 +1488,8 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isCmdOp(d.op)) return caCmdOp(db, req.auth, d);
   /* Citadel Ares: a march set out, or called back (ca-march.js, #827), gated the same */
   if (isMarchOp(d.op)) return caMarchOp(db, req.auth, d);
+  /* Citadel Ares: a design phase started, or a model named at its finale (ca-phase.js, #814), gated the same */
+  if (isPhaseOp(d.op)) return caPhaseAny(db, req.auth, d);
   if (isBorderOp(d.op)) return border(db, who, d);
   if (isCertamenOp(d.op)) return certamenOp(db, who, d);
   if (isParPariOp(d.op)) return parPariOp(db, who, d);

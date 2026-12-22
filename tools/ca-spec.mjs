@@ -167,7 +167,11 @@ export function spec(entries = SCHEMA.entries, today = todayOf()) {
     'units keep the mark they were built at (idea 129).', '',
     `Every nation holds, from the start, the tier I models of ${offices} as`,
     `blueprints at Mk 1: ${prints}. So units can be slotted before the Design Bureau opens,`,
-    'and the tutorial becomes the first upgrade (idea 438).', '');
+    'and the tutorial becomes the first upgrade (idea 438).', '',
+    `Any other model is built in five design phases, the office's own, each paid in materials and sealed by the server`,
+    `with its time (#814): a whole build takes 32 minutes at tier I, 3 hours at tier II and 6 hours at tier III, on the`,
+    `region's clock (${key('phase.minutes.t1')} to ${key('phase.minutes.t3')}), and costs ${key('phase.units')} units of the model,`,
+    'a fifth for each phase. Every model builds side by side, and the finale (the Rollout, the Test firing) names the model.', '');
 
   /* 3. Readiness */
   L.push('## 3. Readiness grades', '',

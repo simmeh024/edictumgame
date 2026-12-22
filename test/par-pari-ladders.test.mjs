@@ -175,7 +175,7 @@ test('the ladder opens at my place: every row with its place, division and Seals
   assert.match(h, /data-prp="lad-me">Your place</, 'back to my place once the ladder has moved');
   /* out of matches today: no challenges */
   P.PRP.st.me.tickets = 0; h = P.m.view();
-  assert.match(h, /You have played your 25 ranked matches today: challenge again from 00:00 UTC\./);
+  assert.match(h, /You have no ranked matches left just now: challenge again from (12|00):00 UTC\./, 'from 12:00 UTC before noon, 00:00 UTC after it');
   assert.match(h, /data-prp="ch" data-u="x1"[^>]*disabled>Challenge/);
 });
 

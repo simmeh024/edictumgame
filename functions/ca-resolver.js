@@ -30,6 +30,7 @@ import { caOn, caParts } from './ca-gate.js';
 import { BASE_UP_DUE } from './ca-base-levels.js';
 import { BLD_UP_DUE } from './ca-base-bld.js';
 import { MARCH_ARRIVE_DUE, MARCH_GROUND_DUE } from './ca-march-due.js';
+import { PHASE_UP_DUE } from './ca-phase.js';
 
 export const CA_DUE = 'caDue';
 export const CA_RES = 'caRes';
@@ -47,6 +48,7 @@ export const RES_KINDS = Object.freeze({
   baseUp: BASE_UP_DUE,                                 /* 1b-03: a base's upgrade is done (functions/ca-base-levels.js) */
   bldUp: BLD_UP_DUE,                                   /* 1b-04: a base building is done (functions/ca-base-bld.js) */
   ground: MARCH_GROUND_DUE,                            /* 1d-01: the ground changed, so marches on the way are timed again */
+  phaseUp: PHASE_UP_DUE,                               /* 1c-02: a design phase is done (functions/ca-phase.js) */
 });
 
 const has = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);

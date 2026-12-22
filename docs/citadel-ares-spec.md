@@ -118,6 +118,11 @@ Every nation holds, from the start, the tier I models of the Small Arms Design O
 blueprints at Mk 1: the Bolt-action rifle and the Landship. So units can be slotted before the Design Bureau opens,
 and the tutorial becomes the first upgrade (idea 438).
 
+Any other model is built in five design phases, the office's own, each paid in materials and sealed by the server
+with its time (#814): a whole build takes 32 minutes at tier I, 3 hours at tier II and 6 hours at tier III, on the
+region's clock (`phase.minutes.t1` to `phase.minutes.t3`), and costs `phase.units` units of the model,
+a fifth for each phase. Every model builds side by side, and the finale (the Rollout, the Test firing) names the model.
+
 ## 3. Readiness grades
 
 Each division has its own readiness (#802). A battle costs one point, and points come back one at a time at the speed
@@ -236,6 +241,10 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `order.arms.minutes` | Minutes a production line takes for one batch of small arms, tier I, II, III and on | 10, 20, 30 minutes | #786 |
 | `order.batch` | Units a production line builds in one batch’s time | 10 units | #786 |
 | `order.tanks.minutes` | Minutes a production line takes for one batch of tanks, tier I, II, III and on | 15, 30, 45 minutes | #786 |
+| `phase.minutes.t1` | Minutes each of the five design phases of a tier I model takes (a whole build: 32 minutes, the region's own time) | *set in the portal* | #814 |
+| `phase.minutes.t2` | Minutes each of the five design phases of a tier II model takes (a whole build: 3 hours, the region's own time) | *set in the portal* | #814 |
+| `phase.minutes.t3` | Minutes each of the five design phases of a tier III model takes (a whole build: 6 hours, the region's own time) | *set in the portal* | #814 |
+| `phase.units` | A whole build's price: that many units of the model at their price, tier I, II, III and on; a fifth per phase | *set in the portal* | #814 |
 | `power.titles` | Military Power Index where each title after Militia begins: Standing Army, Regional, Great, Super, Hyperpower | *set in the portal* | #790 |
 | `price.arms.gold` | Gold bars for one unit of small arms, tier I, II, III and on (a batch costs order.batch times as much) | 0, 0, 0.35 gold bars | #786 |
 | `price.arms.goods` | Goods for one unit of small arms, tier I, II, III and on (a batch costs order.batch times as much) | 1, 7.5, 35 goods | #786 |

@@ -31,6 +31,7 @@ import { ENTRIES, HASH, checkSchema, valueError, effective, pubParts, pubDoc } f
 import { cfgFrom as battleCfg, cfgProblems as battleProblems } from './ca-battle.js';
 import { musterCfg, musterProblems } from './ca-muster.js';
 import { balanceProblems, problemKey } from './ca-balance.js';
+import { phProblems } from './ca-phase-core.js';
 import SCHEMA from './ca-config.json' with { type: 'json' };
 
 export const CFG_SRV = 'caCfgSrv/all', CFG_VER = 'caCfgVer', CFG_LOG = 'caCfgLog', CFG_PUB = 'caCfg';
@@ -154,10 +155,11 @@ async function pageOf(now) {
    showed; if the numbers moved on since, nothing is written and the page fetches them again */
 /* checks across numbers, beyond each one's range: a module whose numbers must hang together says, in words, what a whole
    set gets wrong (the battle formula's tier promise, functions/ca-battle.js; Muster Day's strength and readiness,
-   functions/ca-muster.js; the balance simulation's 1,000 battles, functions/ca-balance.js). A save is refused for a
+   functions/ca-muster.js; the balance simulation's 1,000 battles, functions/ca-balance.js; a whole design build in at
+   most 24 hours, functions/ca-phase-core.js). A save is refused for a
    problem it would make; one the stored numbers already had (a deploy changed an entry) does not stop an unrelated
    change. A balance problem is the same problem whichever battle shows it (problemKey). */
-const SET_CHECKS = [vals => battleProblems(battleCfg(k => vals[k]).cfg), vals => musterProblems(musterCfg(k => vals[k]).cfg),
+const SET_CHECKS = [vals => battleProblems(battleCfg(k => vals[k]).cfg), vals => musterProblems(musterCfg(k => vals[k]).cfg), phProblems,
   vals => balanceProblems(k => vals[k])];
 const setProblems = vals => SET_CHECKS.flatMap(f => f(vals));
 
