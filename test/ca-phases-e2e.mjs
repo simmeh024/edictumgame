@@ -55,7 +55,7 @@ await setClaims(uidO, { admin: true, dc: 'e2e-owner', dcn: 'Owner' }); await O.r
 await until(() => O.evaluate(() => G.S.isOwner === true), 15000);
 const admin = q => O.evaluate(q => window.claude.use('admin').then(a => a.request(q)).then(r => r, e => ({ err: String((e && e.message) || e) })), q);
 const page0 = await admin({ op: 'caCfg' });
-check('the phases’ numbers have no default: unset until the portal sets them', page0 && page0.vals && page0.vals['phase.units'] === undefined && page0.vals['phase.minutes.t2'] === undefined, JSON.stringify(page0 && page0.vals && page0.vals['phase.units']));
+check('the phases’ numbers have no default: unset until the portal sets them', page0 && page0.vals && page0.vals['phase.units'] === null && page0.vals['phase.minutes.t2'] === null, JSON.stringify(page0 && page0.vals && page0.vals['phase.units']));
 const tooLong = await admin({ op: 'caCfgSet', base: page0.v, set: { 'phase.minutes.t3': [300, 300, 300, 300, 300] }, note: 'too long' });
 check('the portal refuses a whole build of more than 24 hours', /at most 24 hours/.test(tooLong.err || ''), JSON.stringify(tooLong).slice(0, 200));
 const set = await admin({ op: 'caCfgSet', base: page0.v, set: { 'phase.minutes.t2': [1, 0, 0, 0, 1], 'phase.units': [1, 1, 1] }, note: 'Phases for the e2e suite' });
