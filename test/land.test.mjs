@@ -149,5 +149,5 @@ test('the map key gains its Land for sale switch when land comes up for sale aft
   /* land-e2e (29 Nov 2026): an auction opened, the map page drawn before this page's copy of the market had it, and the
      snapshot only redrew the map, so the switch never came */
   assert.ok(html.includes("MAP_CONTROLS.push(()=>{const on=ldIndex().size>0;LD.saleShown=on;return on?"), 'the page remembers whether it drew the switch');
-  assert.ok(html.includes("else if(S.view==='map'){if((ldIndex().size>0)!==!!LD.saleShown&&!alTyping())quietRender();else{redrawMaps();updateMapPanel();}}"), 'and draws itself again when that changes');
+  assert.ok(html.includes("else if(S.view==='map'){if((ldIndex().size>0)!==!!LD.saleShown&&!alTyping())quietRender();else mapNews();}"), 'and draws itself again when that changes');
 });

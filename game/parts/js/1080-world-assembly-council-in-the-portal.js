@@ -475,8 +475,10 @@ function mprMiniBox(){
   const n=S.nation,b=[[`Home`,-1]];try{for(const C of lndCols(n))b.push([C.nm||'Colony',C.c]);}catch(e){}
   return `<div class="mpr-mini"><canvas class="mpr-mini-cv" width="190" height="${Math.round(190*MAP.H/MAP.W)}" role="img" aria-label="The whole region: your land, your colonies and your enemies. Select to go there."></canvas><div class="mpr-mini-b">${b.slice(0,4).map(([l,c])=>`<button type="button" ${c<0?'data-act="map-home"':`data-act="mpr-goto" data-c="${c}"`}>${esc(String(l).slice(0,14))}</button>`).join('')}</div></div>`;
 }
-function mprMiniBase(w,h){
-  const T=territory(),mi=T.byId[myId()],k=w+'x'+h+'|'+REG.id;
+/* keep: the picture there is will do while the map moves, whatever the land did since; settled, it is made again */
+function mprMiniBase(w,h,keep){
+  const k=w+'x'+h+'|'+REG.id;if(keep&&MPR.mini.k===k&&MPR.mini.img)return MPR.mini.img;
+  const T=territory(),mi=T.byId[myId()];
   if(MPR.mini.T===T&&MPR.mini.k===k&&MPR.mini.img)return MPR.mini.img;
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d'),img=g.createImageData(w,h),d=img.data;
   for(let i=0;i<w*h;i++){d[i*4]=18;d[i*4+1]=40;d[i*4+2]=56;d[i*4+3]=255;}
@@ -489,7 +491,7 @@ function mprMiniBase(w,h){
 }
 function mprMiniDraw(){
   const mc=document.querySelector('.mpr-mini-cv'),cv=document.querySelector('canvas.map-cv[data-map="main"]');if(!mc||!cv||!cv.clientWidth)return;
-  const g=mc.getContext('2d'),w=mc.width,h=mc.height;g.clearRect(0,0,w,h);try{g.drawImage(mprMiniBase(w,h),0,0);}catch(e){return;}
+  const g=mc.getContext('2d'),w=mc.width,h=mc.height;g.clearRect(0,0,w,h);try{g.drawImage(mprMiniBase(w,h,mapMoving(cv)),0,0);}catch(e){return;}
   try{const v=viewOf('main',cv),s=mapScale(cv,v),hw=cv.clientWidth/2/s,hh=cv.clientHeight/2/s,cx=((v.cx%MAP.W)+MAP.W)%MAP.W;
     g.strokeStyle='#f4efe2';g.lineWidth=1.5;g.strokeRect((cx-hw)/MAP.W*w,(v.cy-hh)/MAP.H*h,2*hw/MAP.W*w,2*hh/MAP.H*h);
     for(const C of lndCols(S.nation)){g.beginPath();g.arc(MAP.cx[C.c]/MAP.W*w,MAP.cy[C.c]/MAP.H*h,3,0,Math.PI*2);g.fillStyle='#e2a54a';g.fill();}}catch(e){}
