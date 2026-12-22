@@ -37,6 +37,7 @@ const LOOKS = {
   boundary: 'the border line on the map', mapcol: 'a map colour', poster: 'the poster’s look', portrait: 'a portrait piece',
   paper: 'letter paper', seal: 'the wax seal on letters', sign: 'the signature on letters', postmark: 'the postage stamp on letters',
   inscription: 'the passport’s inscription', ppshape: 'the shape of a passport stamp',
+  plate: 'the plate behind the nation’s name in the chat', dome: 'a landmark beside the colony on the Moon and Mars, for show', ppback: 'the back of the nation’s Par Pari cards',
   cunote: 'a banknote engraving', custrip: 'a banknote’s strip', cumetal: 'a coin’s metal', cushape: 'a coin’s shape',
 };
 /* every field a product may have, and what it is: terms (how it is sold and delivered), looks (what it grants),
@@ -206,5 +207,5 @@ test('dark: the Shop says “paint schemes” only where Citadel Ares 1 is on; r
   /* the line is true on the day it shows: it promises nothing about queues while the Club's queue waits for the owner */
   if ('queue' in P.vip) for (const s of [en, fr]) assert.doesNotMatch(s, /queue|file d’attente/i);
   /* and it sits under the Shop's heading */
-  assert.match(src, /Your citizens will remain unimpressed\.<\/p>\$\{typeof shopFairLine==='function'\?shopFairLine\(\):''\}<\/div>/);
+  assert.match(src, /Looks only: no prestige, rank, resources or power\.<\/p>\$\{typeof shopFairLine==='function'\?shopFairLine\(\):''\}<\/div>/);
 });

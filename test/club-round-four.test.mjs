@@ -119,7 +119,7 @@ test('13: the plan every three months on the Club card, sold once the server has
   assert.match(src, /const SHOP_PRODUCTS=\[[^\]]*'valpack','vipq'\];/, 'at the end: Google Analytics counts a product by its place');
   assert.ok(src.includes("const shopClub=p=>p==='vip'||p==='vipyear'||p==='vipq';"));
   assert.ok(src.includes("SHOP.plan=['year','quarter'].includes(el.dataset.v)?el.dataset.v:'month'"));
-  assert.ok(part.includes("const q=shopSells('vipq'),y=shopSells('vipyear');if(!q&&!y)return '';"), 'no choice of plan when only the month is sold');
+  assert.ok(src.includes(".filter(([k])=>k==='month'||shopSells(CR4_PLAN[k].p));"), 'only the plans that are sold can be chosen');
   assert.ok(src.includes("vipq:'Chancery Club, every three months'"), 'named in the admin portal');
   assert.match(read('tools/admin/set-paddle.mjs'), /quarterly/);
 });
@@ -128,7 +128,7 @@ test('2: a pause instead of a cancellation, through Paddle, with the way back', 
   assert.match(server, /if \(d\.step === 'pause'\) return pause\(cfg, uid, d\);/);
   assert.match(server, /'\/pause'/); assert.match(server, /effective_from: 'next_billing_period'/);
   assert.ok(part.includes("shopReq({step:'pause',months:m})") && part.includes('data-act="shop-resume"'), 'pause, and Don’t pause / Come back now');
-  assert.ok(src.includes("else if(paused)state=cr4PausedHTML(v,on);"), 'a paused membership says so, not Join again');
+  assert.ok(src.includes("${paused?cr4PausedHTML(v,on):v?"), 'a paused membership says so, not Join again');
   assert.ok(src.includes("${cr4PauseHTML(v,on)}"));
 });
 
@@ -141,14 +141,14 @@ test('1 and 3: the Chancery’s letters, each once per membership end, and the b
   assert.ok(part.includes('if(!f||!f.bank||!f.ss||CR4.fdAuto'), 'the days left are used once the payment is in');
   assert.ok(src.includes('function fdN(f){'), 'the letters and the Shop say how many days');
   assert.ok(server.includes("vip.until > now && vip.plan !== 'founder') refuse('vip_paid'"), 'a founder may join while the days run');
-  assert.ok(src.includes("${fdp?`<div class=\"row shop-row\">${shopCta(cp,'Stay a member · '+shopPay(cp)+cper)}</div>"), 'and the Club card offers it');
+  assert.ok(src.includes("${fdp?`<div class=\"row shop-row\">${shopCta(PL.p,'Stay a member · '+shopPay(PL.p)+' '+PL.per)}</div>"), 'and the Club tab offers it');
 });
 
 test('4, 15, 16, 18: the first week, the preview, three perks first and the line by Join', () => {
   assert.ok(part.includes("NATION_SECTIONS.push(nvTag('overview',"), 'on the main page');
   assert.ok(part.includes('now-v.from>=7*DAY'), 'for a week from the membership’s start');
-  assert.ok(src.includes('${cr4LeadHTML()}') && part.includes('<summary>Everything in the Club, beside free play</summary>${clubCompare()}'), 'the table behind a fold');
-  assert.ok(src.includes("${cr4PreviewHTML(n,t)}") && part.includes("if(!n||OBS||PV||shopMember(t))return '';"), 'the preview, for those not yet members');
+  assert.ok(src.includes("perk(CAP_VIP,") && src.includes("perk(BQ_CLUB,") && src.includes('<summary>Everything the Club includes</summary>${clubCompare()}'), 'three perks, and the table behind a fold');
+  assert.ok(src.includes("${member?'':cr4PreviewHTML(n,t)}") && part.includes("if(!n||OBS||PV||shopMember(t))return '';"), 'the preview, for those not yet members');
   assert.match(part, /Cancel or pause it any time, here in the Shop · what you choose from the collection stays yours/);
 });
 

@@ -17,13 +17,15 @@ const KINDS = { 'sh-hoplon': 'shield', 'c-lambda': 'charge', 'c-corinth': 'charg
   'rp-corinth': 'portrait', 'rp-pilos': 'portrait', 'rp-cloak': 'portrait', 's-laconic': 'stamp', 'in-laconia': 'inscription',
   'ps-hoplon': 'ppshape', 'cd-blackfig': 'card', 'te-olive': 'territory', 'tb-spears': 'boundary', 'hx-crimson': 'mapcol',
   'hx-bronze': 'mapcol', 'lp-i-skytale': 'paper', 'lp-i-ostrakon': 'paper', 'ls-s-lambda': 'seal', 'lm-runner': 'postmark',
-  'lg-s-laconic': 'sign', 'cn-obol': 'cunote', 'cm-bronze': 'cumetal', 'a-crimson': 'accent', 't-laconic': 'title' };
+  'lg-s-laconic': 'sign', 'cn-obol': 'cunote', 'cm-bronze': 'cumetal', 'a-crimson': 'accent', 't-laconic': 'title',
+  /* for the newer parts of the game (22 December 2026) */
+  'np-meander': 'plate', 'mo-hoplite': 'dome', 'pb-shieldwall': 'ppback' };
 
-test('the catalogue: €1.49 once, giftable, thirty pieces, and no window of its own', () => {
+test('the catalogue: €1.49 once, giftable, thirty-three pieces, and no window of its own', () => {
   assert.equal(P.name, 'Spartan Pack'); assert.equal(P.kind, 'once'); assert.equal(P.amount, 149);
   assert.ok(P.giftable && P.optional, 'giftable, and offered once its Paddle price is set');
   assert.ok(!P.from && !P.until, 'it stays in the Shop: only the discount has a week');
-  assert.equal(Object.keys(KINDS).length, 30);
+  assert.equal(Object.keys(KINDS).length, 33);
   assert.deepEqual([...P.grants].sort(), Object.keys(KINDS).sort());
   for (const [p, Q] of Object.entries(C)) if (p !== 'sparpack') for (const id of Q.grants || []) assert.ok(!P.grants.includes(id), id + ' is new, not ' + p + '’s');
 });
@@ -40,7 +42,8 @@ test('its half-price first week is over: the pack is its full price, before, dur
 test('every piece is registered with the other packs’ pieces, of its kind, from the Spartan Pack', () => {
   const block = src.slice(src.indexOf('const SHOP_NONE='), src.indexOf('/* the new places a cosmetic can go'));
   const line = block.slice(block.indexOf('/* the Spartan Pack (3 December'), block.indexOf("add(id,k,n,'sparpack');"));
-  for (const [id, k] of Object.entries(KINDS)) assert.ok(line.includes(`['${id}','${k}','`), id + ' is a ' + k);
+  const newer = src.slice(src.indexOf("['sparpack',[['np-"), src.indexOf(']]', src.indexOf("['sparpack',[['np-")) + 2);
+  for (const [id, k] of Object.entries(KINDS)) assert.ok((line + newer).includes(`['${id}','${k}','`), id + ' is a ' + k);
   /* one or more for every part of Customise that takes pieces, the map colours and the colour in Settings */
   const parts = { Epithet: ['title'], Flag: ['emblem', 'fpat'], Arms: ['shield', 'charge'], Portraits: ['portrait'], Banner: ['frame', 'pattern', 'pin'],
     Decrees: ['stamp'], Finery: ['card', 'territory', 'boundary', 'mapcol'], Stationery: ['paper', 'seal', 'postmark', 'sign'],
@@ -48,7 +51,7 @@ test('every piece is registered with the other packs’ pieces, of its kind, fro
   const mine = new Set(Object.values(KINDS));
   for (const [part, ks] of Object.entries(parts)) assert.ok(ks.some(k => mine.has(k)), part + ' gets a piece');
   for (const w of ["sparpack:[],valpack:[]};", "if(shopOwns('sparpack'))out.push(...SHOP_IDS.sparpack);", "'beastpack','winterpack','sparpack','valpack'",
-    "sparpack:'Spartan Pack',valpack:'Valentine’s Pack'};", "sparpack:'the Spartan Pack',valpack:'the Valentine’s Pack'};", "if(p==='sparpack')return shopSpPack(n,t);", "p==='sparpack'?shopSpWorn(n,c):",
+    "sparpack:'Spartan Pack',valpack:'Valentine’s Pack'};", "sparpack:'the Spartan Pack',valpack:'the Valentine’s Pack'};", "p==='sparpack'?shopSpWorn(n,c):",
     ":u.src==='sparpack'?'Part of the Spartan Pack in the Shop.'"])
     assert.ok(src.includes(w), w);
 });
@@ -64,12 +67,10 @@ test('the pack stays in the Shop after the week: no window, so shopSells only wa
   ctx.SHOP.cfg.prices = {}; assert.equal(at('2026-12-05T00:00:00Z', 'sparpack'), false, 'not without its Paddle price');
 });
 
-test('the card sits on the cosmetic shelf, and carries Half price only while the sale runs', () => {
-  const card = src.slice(src.indexOf("out.push({p:'sparpack',sec:'cosmetic'"), src.indexOf("out.push({p:'sparpack',sec:'cosmetic'") + 900);
-  assert.ok(card.includes("tags:['cosmetic','gift']"), 'cosmetic and giftable');
-  assert.ok(card.includes("lbls:[['','30 pieces'],...(shopSaleOff('sparpack',t)?[['end','Half price']]:[])"), 'the mark comes and goes with the sale');
-  assert.ok(card.includes("own:shopOwns('sparpack'),sell:shopSells('sparpack')"));
-  assert.ok(src.includes("if(shopSells('sparpack')||shopOwns('sparpack'))"), 'owners keep seeing it');
+test('the card: one for every pack on sale or owned, and Half price only while the sale runs', () => {
+  assert.match(src, /const SHOP_ORDER=\[[^\]]*'sparpack'/, 'in the Bureau’s own order');
+  assert.ok(src.includes("sell=p==='founder'?t<until:shopSells(p),own=shopOwns(p)||shopIncl(p);") && src.includes("if(sell||own)out.push({p,sec:until?'limited':'cosmetic',"), 'owners keep seeing it');
+  assert.ok(src.includes("function shpTag(c,t){const off=shopSaleOff(c.p);if(off)return cap1(shpCut(off));"), 'the mark comes and goes with the sale');
 });
 
 test('each piece is drawn and put in its place', () => {
@@ -84,7 +85,7 @@ test('each piece is drawn and put in its place', () => {
     assert.ok(sec.includes(w), w);
   for (const w of ["case 'ps-hoplon':outline=", "else if(te==='te-olive'){", "else if(tb==='tb-spears')b+=", '.hero.cd-blackfig{', '.shop-cm.cd-blackfig{',
     ':root[data-accent="crimson"]{', '.cz-asw[data-a="crimson"]{', "if(s!=='s-laconic')return f.apply(this,arguments);",
-    "dmWaxN=(f=>function(n,ls){if(ls!=='ls-s-lambda'", "LS_HEX['ls-s-lambda']='#8E2232';", '.shop-cd[data-p="sparpack"]{',
+    "dmWaxN=(f=>function(n,ls){if(ls!=='ls-s-lambda'", "LS_HEX['ls-s-lambda']='#8E2232';",
     "s==='hoplon'?'Part of the Spartan Pack in the Shop.'"])
     assert.ok(src.includes(w), w);
   /* the portraits' new rows: two helmets after the Ushanka (27), the cloak after the knitted scarf (19) */

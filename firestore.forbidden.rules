@@ -1630,7 +1630,7 @@ service cloud.firestore {
       allow delete: if frIn() && (isSelf(uid));
       function validPreset(x) {
         return x is map && x.keys().hasAll(['n', 'cz', 't']) && x.keys().hasOnly(['n', 'cz', 'fj', 't'])
-          && x.n is string && x.n.size() <= 40 && x.cz is map && x.cz.size() <= 20 && x.t is number
+          && x.n is string && x.n.size() <= 40 && x.cz is map && x.cz.size() <= 24 && x.t is number
           && (!('fj' in x) || (x.fj is string && x.fj.size() <= 20000));
       }
       function validPresets(d) {

@@ -353,7 +353,7 @@ try {
     const warn = await page.evaluate(() => { const w = document.querySelector('.pt-warn-s'); return { t: w && w.textContent, p: w && [...w.querySelectorAll('[data-act="pt-shop"]')].map(b => b.dataset.p), save: document.getElementById('pt-save').disabled }; });
     check('tried on, the helmet names its own pack and the button goes there', /Old Republic Pack/.test(warn.t || '') && canon(warn.p) === canon(['orpack']) && warn.save, warn);
     await page.click('#pt-shop'); await sleep(300);
-    check('which opens the Old Republic Pack in the Shop, showing the helmet on the leader', await until(() => page.evaluate(() => document.querySelectorAll('.shop-dr .shop-orpack .shop-pt-row .cv-med').length === 2)));
+    check('which opens the Old Republic Pack in the Shop, showing the helmet on the leader', await until(() => page.evaluate(() => document.querySelectorAll('.shop-dr .shop-orpack .shp-tiles .shp-a[data-k="portrait"] .cv-med').length === 2)));
     await go('customise/portraits'); await page.click('#pt-p-lead'); if (await page.$('#pt-undo')) await page.click('#pt-undo');
     await page.evaluate(() => { window.__game.SHOP.SHOP.cfg = { on: true, env: 'live', token: '', prices: { founder: 'pri_f' }, now: Date.now(), until: Date.UTC(2027, 1, 2) }; window.__game.render(); });
     await sleep(300);

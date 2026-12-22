@@ -996,7 +996,7 @@ document.addEventListener('click',e=>{
   if(a==='poster-open'){e.preventDefault();PST.back=el;pstShow();return;}
   if(!PST.open||!el.closest('#pst-root'))return;
   if(a==='pst-close')pstHide();
-  else if(a==='pst-club'){e.preventDefault();pstHide();SHOP.dr='vip';SHOP.drNew=true;go('shop');}
+  else if(a==='pst-club'){e.preventDefault();pstHide();SHOP.tab='club';go('shop');}
   else if(a==='pst-look'||a==='pst-shape'||a==='pst-size'){
     const v=el.dataset.v;if(a==='pst-look'&&PST_LOOKS[v])PST.look=v;if(a==='pst-shape'&&PST_SHAPES[v])PST.shape=v;if(a==='pst-size'&&PST_SIZES[v])PST.size=v;
     const cur={'pst-look':PST.look,'pst-shape':PST.shape,'pst-size':PST.size};

@@ -26,7 +26,7 @@ test('every map colour there is shows on the card: the twelve, the tutorial’s,
   /* a pack colour belongs to the pack that grants it, not to the Cartographer's, whose list holds them all */
   assert.ok(game.includes("const mcPackOf=c=>{const id=(CTG_MC[c]||[])[0];"),'mcPackOf says which pack a colour comes from');
   assert.ok(game.includes("(UNLOCKS[id]||{}).src||'cartopack'"),'it reads the piece’s own pack');
-  assert.ok(game.includes("const mcs=Object.keys(CTG_MC).filter(c=>mcPackOf(c)==='cartopack')"),'the Cartographer’s drawer shows its own colours only');
+  assert.ok(game.includes("mcPackOf(safeColor(n.mapc,''))==='cartopack'"),'a colour of another pack is not counted as the Cartographer’s');
   /* the Settings list is built from the same three: a colour added there must be added here */
   const set=game.slice(game.indexOf('<fieldset class="sg-fs" id="set-mapc">'),game.indexOf('</fieldset>',game.indexOf('<fieldset class="sg-fs" id="set-mapc">')));
   assert.match(set,/Object\.keys\(MAP_COLORS\)[\s\S]*mapcEarnedSw\(n,st\)\}\$\{ctgMcSw\(n,st\)\}/,'Settings still lists MAP_COLORS, the earned colours and the pack’s');
@@ -35,9 +35,9 @@ test('every map colour there is shows on the card: the twelve, the tutorial’s,
 test('the card sits under Your territory, and the drawer opens over the map page',()=>{
   has('Centre on ${esc(n.name)}</button></div>\n    ${mlkCard(n)}`;','the card follows the Centre-on button');
   has("    <div class=\"ml-legend\">${mapLegend(placed?migToggle():'')}</div>\n  </div>${mlkDrawer(n)}`;",'the map page draws the Shop drawer when one is open');
-  has("const ov=S.view==='map'?' mlk-dr':'';",'over the map the drawer and scrim take a class');
+  has("map=S.view==='map';SHOP.drNew=false;");has("cls=(isNew?' in':'')+(map?' mlk-dr':'');",'over the map the drawer and scrim take a class');
   has('.shop-scrim.mlk-dr{z-index:3100}.shop-dr.mlk-dr{z-index:3101}','above the full-screen map (z-index 3000) and its panel (3001)');
-  has("${shopNotice(n)}${S.view==='map'?mlkGallery(n,p):''}${body}",'the gallery leads the drawer over the map');
+  has("${S.view==='map'?mlkGallery(n,p):''}",'the gallery is in the drawer over the map');
 });
 
 test('Escape closes the drawer over the map first, and the full-screen map only after',()=>{
@@ -45,9 +45,8 @@ test('Escape closes the drawer over the map first, and the full-screen map only 
   has("if(e.key==='Escape'&&S.mapFs&&!(SHOP.dr&&S.view==='map')){e.preventDefault();e.stopPropagation();mapFsClose();}");
 });
 
-test('over the map, a pack leaves out the land pictures the gallery already shows',()=>{
-  has("${S.view==='map'?'':`<h3 class=\"sub-h\">Four finishes for your land</h3>");
-  has("${S.view==='map'&&placed?'':`<div class=\"shop-pv-box\"><p class=\"shop-pv-l\">${placed?`Your land round ${esc(n.capital)}, in the Stepped Fret`");
+test('over the map, a pack opens on the piece that was chosen there',()=>{
+  has("S.view==='map'&&ids.includes(MLK.id)?MLK.id:");
 });
 
 test('"Back to the pack" from a try-on reopens the drawer over the map; the Founder’s Gilt can be tried on',()=>{

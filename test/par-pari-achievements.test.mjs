@@ -206,7 +206,7 @@ test('the page tells the game the figures: only something higher is saved, never
 
 test('the page: the figures on every read, a block on the record page, the register a click away; the category’s icon', () => {
   const lend = read('game/parts/js/2026-12-20-par-pari.js');
-  assert.match(lend, /honours:h=>ppoSync\(h\),achs:\(\)=>ppoRows\(\),achGo:id=>ppoGo\(id\)\}\);/);
+  assert.match(lend, /honours:h=>ppoSync\(h\),achs:\(\)=>ppoRows\(\),achGo:id=>ppoGo\(id\),/);
   const page = read('game/lazy/parpari.js');
   assert.match(page, /if \(r\.me && r\.me\.ho && typeof G\.honours === 'function'\) G\.honours\(r\.me\.ho\);/);
   assert.match(page, /if \(k === 'ach'\) \{ if \(typeof G\.achGo === 'function'\) G\.achGo\(el\.dataset\.id \|\| ''\); return; \}/);

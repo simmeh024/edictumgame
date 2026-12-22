@@ -199,7 +199,7 @@ try {
   await cp.click('[data-act="pst-size"][data-v="print"]');
   check('print size (tried): the screen-size picture, and what print size would be', !!(await drawnAny()) && JSON.stringify((await size(cp)).slice(0, 2)) === '[1800,2400]' && await cp.evaluate(() => !document.getElementById('pst-save') && /Print size comes with the Chancery Club: 3,600 × 4,800 pixels, about 30 × 41 cm/.test(document.querySelector('.pst-lockn').textContent)), await size(cp));
   await cp.click('#pst-acts [data-act="pst-club"]');
-  check('“See the Chancery Club” closes the poster and opens the Club in the Shop', !!(await until(() => cp.evaluate(() => window.__game.S.view === 'shop' && !document.querySelector('.pst-modal') && window.__game.SHOP.SHOP.dr === 'vip'))));
+  check('“See the Chancery Club” closes the poster and opens the Club in the Shop', !!(await until(() => cp.evaluate(() => window.__game.S.view === 'shop' && !document.querySelector('.pst-modal') && window.__game.SHOP.SHOP.tab === 'club' && !!document.querySelector('.shp-club')))));
   await c.go('map');
   /* a member: the looks open, print size is drawn and saved at 300 dots to the inch */
   await member();
