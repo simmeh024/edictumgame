@@ -55,7 +55,7 @@ ISSUES.push({id:FD_ID,c:'gov',fo:1,t:'{FDT}',q:'{FDQ}',o:[{t:'{FD1}',e:{econ:3,t
 {const is=ISSUES[ISSUES.length-1];is.no=ISSUES.length;ISSUE_BY_ID[FD_ID]=is;}
 /* the type of state, in the families chamberOf() speaks in */
 function fdFam(n){
-  const pt=String((n&&n.pretitle)||''),L=String((n&&n.leader)||'').trim();
+  const pt=stateBase(n),L=String((n&&n.leader)||'').trim();
   if(['Empire','Holy Empire','Tsardom'].includes(pt))return 'imp';if(['Sultanate','Emirate'].includes(pt))return 'sul';
   if(pt==='Theocracy')return 'the';if(pt==='People’s Republic')return 'peo';if(['Protectorate','Colony','Dominion'].includes(pt))return 'col';
   if(pt==='Borough')return 'bor';if(MONARCH_PRE.includes(pt)||MONARCH_LEADER.test(L))return 'crn';return 'rep';

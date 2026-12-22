@@ -205,7 +205,7 @@ function repealCtl(k){
   const n=S.nation;if(!n||!n.policies[k])return '';
   const c=mdCost(n,'repeal');
   if(S.repealAsk===k){
-    const crown=k==='monarchy'&&(MONARCH_PRE.includes(n.pretitle)||MONARCH_LEADER.test(n.leader||''))?' The crown goes with it: your nation becomes a republic.':'';
+    const crown=k==='monarchy'&&(MONARCH_PRE.includes(stateBase(n))||MONARCH_LEADER.test(n.leader||''))?' The crown goes with it: your nation becomes a republic.':'';
     return `<div class="pol-conf"><p><b>Repeal ${esc(POLICIES[k][0])} by decree?</b> It costs ${c} mandate, 1 happiness and 1 political freedom${mdOne(n)?', and 1 more political freedom under one-person rule':''}. You can bring it back by decree within a week.${crown}</p><div class="row"><button class="btn danger solid small-btn" data-act="pol-repeal" data-k="${esc(k)}">Repeal it</button><button class="btn ghost small-btn" data-act="pol-repeal-no">Keep it</button></div></div>`;
   }
   const ok=mdOk(n,'repeal');

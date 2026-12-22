@@ -23,7 +23,7 @@ function ctnTaken(){
 function ctnArgs(cell){
   const n=S.nation||{};let fam='mix',gov='rep',coast=false;
   try{fam=fkFam(n);}catch(e){}try{gov=fdFam(n);}catch(e){}try{coast=isCoastal(cell);}catch(e){}
-  return {seed:String(n.seed||''),cell,k:S.ctnK|0,nc:Array.isArray(n.cities)?n.cities.length:0,fam,gov,pt:String(n.pretitle||''),lead:String(n.leader||''),
+  return {seed:String(n.seed||''),cell,k:S.ctnK|0,nc:Array.isArray(n.cities)?n.cities.length:0,fam,gov,pt:stateBase(n),lead:String(n.leader||''),
     coast,high:MAP.T[cell]>=3,taken:ctnTaken()};
 }
 /* the name on the form is the stand-in drawn before the file arrived, and the file is here now: draw it again */
