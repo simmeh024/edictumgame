@@ -147,7 +147,7 @@ test('the share by place: 30, 25, 20, 15 and 10% of the five, times the harbour'
   assert.deepEqual(J(X.DS_PLACE.slice(1).map(v=>v/5)),[0.3,0.25,0.2,0.15,0.1]);
   assert.equal(X.dsMult(200,1),3);assert.equal(X.dsMult(145,3),1.45);assert.equal(X.dsMult(100,5),0.5);
   assert.equal(X.dsMult(undefined,3),1,'an old voyage without a multiplier hauls ×1');
-  assert.equal(X.dsMult(9999,3),3.5,'and none hauls more than ×3.5 (an Abyssal Yard at gold III, since 13 December 2026)');
+  assert.equal(X.dsMult(9999,3),4.2,'and none hauls more than ×4.2 (an Abyssal Yard at gold III, ×3.5, with every salvage technology, 20% more; 22 December 2026)');
 });
 
 test('the Grand Port: three lines, each starting at a gold Harbour\'s food and goods',()=>{

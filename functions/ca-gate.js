@@ -71,13 +71,15 @@ const each = f => Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k =
 /* the ops by part: ca1's resolver (functions/ca-resolver.js, #792), the founding and raising of a military base
    (functions/ca-bases.js, #797, #798), its buildings (functions/ca-base-bld.js, #799), the changes to divisions
    (functions/ca-divisions.js, #800), their readiness grades (functions/ca-ready.js, #802), their commanders'
-   promotions (functions/ca-cmd.js, #801), and the free move of Muster Day's base (functions/ca-muster-day.js, #807) */
-const OPS_OF = { ca1: ['caResolve', 'caBase', 'caBaseUp', 'caBld', 'caDivNew', 'caDivMove', 'caDivDisband', 'caReadyUp', 'caBaseMove', 'caCmdUp', 'caMarch', 'caMarchBack'] };
+   promotions (functions/ca-cmd.js, #801), the free move of Muster Day's base (functions/ca-muster-day.js, #807), the
+   marches (functions/ca-march.js, #827), and a new model's design phases and its finale (functions/ca-phase.js, #814) */
+const OPS_OF = { ca1: ['caResolve', 'caBase', 'caBaseUp', 'caBld', 'caDivNew', 'caDivMove', 'caDivDisband', 'caReadyUp', 'caBaseMove', 'caCmdUp', 'caMarch', 'caMarchBack', 'caPhase', 'caPhaseFin'] };
 export const CA_OPS = each(k => OPS_OF[k] || []);
-/* the fields by part: the price set aside for a military base's founding (n.cbe, #797), and Doctrina Imperii's (#960,
+/* the fields by part: the price set aside for a military base's founding (n.cbe, #797) and for a design phase (n.cde,
+   #814), and Doctrina Imperii's (#960,
    docs/doctrina-gate.md), all in the shared half of the record. R1, the identity layer: gv, the settled government; ih, the institutions' history; inm, the institution names the player built.
    R2: dc, the doctrine; dct, the days held per doctrine */
-const FIELDS_OF = { ca1: ['cbe'], di1: ['gv', 'ih', 'inm'], di2: ['dc', 'dct'] };
+const FIELDS_OF = { ca1: ['cbe', 'cde'], di1: ['gv', 'ih', 'inm'], di2: ['dc', 'dct'] };
 export const CA_FIELDS = each(k => FIELDS_OF[k] || []);
 
 /* the feature groups, one lever each (#794): its name, the parts its features ship in, and the callable ops it adds (each

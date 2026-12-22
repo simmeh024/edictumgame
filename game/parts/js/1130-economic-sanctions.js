@@ -50,6 +50,8 @@ function sxMember(id,now){
   const c=S.civic;if(!c||c.reg!==REG.id||!Array.isArray(c.recs))return false;const r=c.recs.find(x=>x.id===id);
   try{return !!(r&&r.n&&r.n.civicAt&&now>=r.n.civicAt&&asmLegacyMemberAt(r.n,now));}catch(e){return false;}
 }
+/* what the Assembly's sanctions take from the deals of the nation they name: SX_LEVY, less the share its research spares */
+function sxLevyK(m){let n=null;try{const x=m&&findNation(m.tg);n=x&&x.n;}catch(e){}return SX_LEVY*(1-(rsFxN(n).sl||0));}
 /* the levy on a deal: the sanction it falls under, or null */
 function sxLevyOf(d,now){
   now=now||Date.now();for(const m of sxAsmOn(now)){if(d.a===m.tg&&sxMember(d.b,now))return m;if(d.b===m.tg&&sxMember(d.a,now))return m;}return null;
@@ -164,7 +166,7 @@ NOTIF_SOURCES.push((n,now)=>{
   for(const [id,r] of tradeDocs()){if(id===me)continue;
     const e=r.emb&&r.emb[me];if(e&&now-e.t<14*DAY)out.push({t:e.t,k:'sx',kl:'Sanctions',go:'diplomacy',txt:`${r.name||'A nation'} has laid an embargo on ${n.name}: no trade either way while it stands.`});
     for(const q of RES){const t=r.exb&&r.exb[me]&&r.exb[me][q];if(t&&now-t<14*DAY)out.push({t,k:'sx',kl:'Sanctions',go:'diplomacy',txt:`${r.name||'A nation'} has banned sending ${resName(q)} to ${n.name}.`});}}
-  for(const m of sxAsmOn(now))if(m.tg===me)out.push({t:m.a,k:'sx',kl:'Sanctions',go:'diplomacy',txt:`The ${REG.name} Assembly has put ${n.name} under sanctions until ${fmtDate(m.b)}: deals with its members deliver ${Math.round(SX_LEVY*100)}% less.`});
+  for(const m of sxAsmOn(now))if(m.tg===me)out.push({t:m.a,k:'sx',kl:'Sanctions',go:'diplomacy',txt:`The ${REG.name} Assembly has put ${n.name} under sanctions until ${fmtDate(m.b)}: deals with its members deliver ${Math.round(sxLevyK(m)*100)}% less.`});
   return out.slice(0,8);
 });
 

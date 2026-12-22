@@ -501,7 +501,7 @@ const DD_EVER={
   spy:n=>tallyOf(n,'spy')>0||(n.intel||[]).length>0,
   gint:n=>tallyOf(n,'cov:g')>0,
   bu:n=>!!n.buw||Object.keys(n.bu||{}).length>0||!!n.bul,
-  rs:n=>{try{const p=rsOf(n);return !!p&&(rsCount(rsBits(p.k))>0||(p.q||[]).length>0);}catch(e){return true;}},
+  rs:n=>{try{const p=rsOf(n);return !!p&&(rsCount(rsBitsOf(p))>0||(p.q||[]).length>0);}catch(e){return true;}},
   gtr:n=>{try{return ((n.games&&n.games.en)||[]).some(q=>q&&gmTrUsed(q.tr)>0);}catch(e){return true;}},
   ld:n=>['ldoff','ldswap','ldsell','ldgift','ldbuy','ldwin','ldauc'].some(k=>tallyOf(n,k)>0),
   tb:n=>tallyOf(n,'cbof')>0,
@@ -659,7 +659,7 @@ function ddDelta(n,old,k,o){
   if(k==='bu')return ddJob(n.buw,old.buw,now,since);
   if(k==='covc')return tl('cov:clean');
   if(k==='rs'){try{const P=rsOf(n),O=rsOf(old);if(!P)return 0;const oq=(O&&O.q)||[],had=new Set(oq.map(e=>e[0]+'|'+e[1])),wasQ=new Set(oq.map(e=>e[0]));let m=(P.q||[]).filter(e=>!had.has(e[0]+'|'+e[1])).length;
-    const b0=rsBits(O&&O.k),b1=rsBits(P.k);for(let i=0;i<RS_N;i++)if(rsHas(b1,i)&&!rsHas(b0,i)&&!wasQ.has(i))m++;return m;}catch(e){return 0;}}
+    const b0=rsBitsOf(O),b1=rsBitsOf(P);for(let i=0;i<RS_N;i++)if(rsHas(b1,i)&&!rsHas(b0,i)&&!wasQ.has(i))m++;return m;}catch(e){return 0;}}
   if(k==='gtr'){try{const e=edOf(Date.now()),a=entryOf(n,e),b=entryOf(old,e);return Math.max(0,gmTrUsed(a&&a.tr)-gmTrUsed(b&&b.tr));}catch(e){return 0;}}
   if(k==='ld')return tl('ldoff');
   if(k==='tb')return tl('cbof');

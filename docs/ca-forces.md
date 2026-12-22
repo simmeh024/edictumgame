@@ -18,7 +18,8 @@ database.
 | `caPublic/{uid}` | the public summary: `{v, t, reg, bases, title?}` | anyone | the server |
 
 - **The kinds.** Each kind's collection is listed in `FORCE_KINDS`: `des` (designs: the record is in
-  `docs/ca-designs.md`), `mar` (marches) and `bas` (military bases, `docs/ca-bases.md`, #797) today.
+  `docs/ca-designs.md`), `mar` (marches), `bas` (military bases, `docs/ca-bases.md`, #797) and `dph` (the builds of
+  new models in their five design phases, `docs/ca-phases.md`, #814) today.
   - The Defence Plan, charges, decoys and side rooms (idea 433) get their own kinds as their parts come.
   - The rule covers every collection under `caForces/{uid}`, so a new kind needs no new rule.
   - A kind is added, never renamed.
@@ -101,6 +102,9 @@ The summary changes only when a base or a title does: a few writes per nation pe
   transaction that seals it in the ledger.
 - a base's buildings (`functions/ca-base-bld.js`, #799, `docs/ca-base-buildings.md`): the build under way (`bu`) and
   what stands (`bb`), in the base's own document in `bas`. The summary does not show them.
+- a model's design phases (`functions/ca-phase.js`, #814, `docs/ca-phases.md`): its build in `dph`, when a phase starts
+  (`caPhase`), when the resolver seals it, and at the finale (`caPhaseFin`), which also writes the design in `des`. The
+  summary does not show them.
 - a march (`functions/ca-march.js`, #825, #827 and #828, `docs/ca-marches.md`): its route, ground and the time of each
   hex, its kind, its readiness spent and its place in the conquest cap, in `mar`, when it sets out (`caMarch`) or is
   called back (`caMarchBack`); the resolver marks it arrived, stopped or home, works its times out again when the ground

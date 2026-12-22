@@ -1,0 +1,6 @@
+/* ───────── Par Pari's records: the Boards' Records tab (game/lazy/parpari.js recordsHtml) ───────── */
+.prr-sec{margin:0 0 18px}
+.prr-sec h3{margin:6px 0 2px;font-size:16px}
+.prr-sec>.hint{margin:0 0 6px}
+.prr-x{flex:none;min-width:7.5em;text-align:right;font-size:12px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:14em}
+@media (max-width:560px){.prr-x{min-width:0;max-width:8.5em}}

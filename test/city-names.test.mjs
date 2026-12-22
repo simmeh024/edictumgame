@@ -137,9 +137,9 @@ function gameSide() {
   const S = { nation: { seed: 'zz', pretitle: 'Kingdom', leader: 'King', cities: [{}], capital: 'Oldcap' }, ctnK: 0 };
   const LZ = { mods: {} }, asked = [];
   const code = [/\nconst CITY_ROOTS=[^\n]*/.exec(game)[0], /\nconst CITY_ENDS=[^\n]*/.exec(game)[0], fn('hash'), fn('cityNameIdea'), fn('ctnTaken'), fn('ctnArgs'), fn('ctnStale')].join('\n');
-  const f = new Function('S', 'LZ', 'lzMod', 'isCoastal', 'MAP', 'fkFam', 'fdFam', 'cityState', 'territory', 'allNations',
+  const f = new Function('S', 'LZ', 'lzMod', 'isCoastal', 'MAP', 'fkFam', 'fdFam', 'stateBase', 'cityState', 'territory', 'allNations',
     code + '\nreturn {cityNameIdea,ctnArgs,ctnStale,hash,CITY_ROOTS,CITY_ENDS};');
-  const G = f(S, LZ, n => { asked.push(n); return LZ.mods[n] || null; }, () => false, { T: { 5: 2, 6: 3 } }, () => 'nor', () => 'crn',
+  const G = f(S, LZ, n => { asked.push(n); return LZ.mods[n] || null; }, () => false, { T: { 5: 2, 6: 3 } }, () => 'nor', () => 'crn', n => n.pretitle,
     () => ({ all: [{ nm: 'Skerrvik' }, { nm: 'Lundhavn' }] }), () => ({}), () => [{ n: { capital: 'Grimstad' } }, { n: {} }]);
   return { S, LZ, asked, G };
 }

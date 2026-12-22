@@ -43,7 +43,7 @@ function world() {
   const RES = ['food', 'timber', 'iron', 'oil', 'goods'];
   const ctx = vm.createContext({
     /* regMs: how long a span of the region's own time takes in real time, the span itself here (part 0, PR 9b) */
-    MAP, RECL: { sig: 'one' }, S: { nation: n }, REG: { id: 'meridian' }, regMs: ms => ms, REG_BY_ID: { meridian: {} }, CITY_DISTRICT: 2, YEAR_MS: 2 * DAY, DAY, Date: FixedDate,
+    MAP, RECL: { sig: 'one' }, S: { nation: n }, REG: { id: 'meridian' }, regMs: ms => ms, rsFxN: () => new Proxy({}, { get: () => 0 }), REG_BY_ID: { meridian: {} }, CITY_DISTRICT: 2, YEAR_MS: 2 * DAY, DAY, Date: FixedDate,
     CELL_RES: Object.fromEntries(RES.slice(0, 4).map(r => [r, new Float64Array(MAP.N).fill(1)])), NORM_HOOKS: [], RES, BUILDINGS: { farm: {}, harbour: {}, rail: {} },
     BIOME: new Uint8Array(MAP.N).fill(1), PAINT_COL: [], paintOf: () => 0, hash: () => 1, myId: () => 'me', pol: n => n.policies || {},
     clamp: (x, a, b) => Math.max(a, Math.min(b, x)), cityList: n => n.cities || [], freeCell: () => false, cityState: () => CS,

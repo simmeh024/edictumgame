@@ -445,7 +445,7 @@ MAP_LAYERS.push({stage:'over',kinds:['main'],draw:M=>{
   g.save();g.lineWidth=1.6/M.s;g.setLineDash([7/M.s,6/M.s]);
   ring(T.list[mi].cap,CAP_REACH,'rgba(232,228,216,0.55)');
   for(const c of cityList(n))if(c&&c.c>=0&&!(TERR_AT!=null&&(c.t||0)>TERR_AT))ring(c.c,cityReach(c),'rgba(94,201,168,0.6)');
-  try{for(const C of lndCols(n))ring(C.c,LND_RULES.colReach,'rgba(226,165,74,0.75)');}catch(e){}
+  try{for(const C of lndCols(n))ring(C.c,lndReachOf(n),'rgba(226,165,74,0.75)');}catch(e){}
   g.restore();
 }});
 /* the War view: enemy coasts to land on, and the Shore Batteries that keep landings off */

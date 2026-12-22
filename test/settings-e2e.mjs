@@ -73,6 +73,17 @@ check('beliefs and the existing religion save together', await until(async()=>{c
 await synced(); await A.reload();await A.waitForSelector('#sg');
 check('the culture and beliefs are still the nation’s once the reloaded page has heard from the server', await synced() && cultureKept(await localNation(A)), JSON.stringify(culture(await localNation(A))));
 check('belief choices survive reload',await A.inputValue('#s-beliefOutlook')==='agnostic'&&await A.inputValue('#s-beliefGov')==='secular'&&await A.inputValue('#s-faith')==='The Lantern Way');
+// a type of state of the player's own is based on one from the list (22 December 2026): the decrees follow the base
+await A.selectOption('#s-ptsel','Queendom');await A.selectOption('#s-ptsel','__custom');
+check('a type of state of your own starts from the type it replaces', await A.inputValue('#s-ptb')==='Queendom' && await A.inputValue('#s-pretitle')==='');
+await A.fill('#s-pretitle','High Pride');await A.fill('#s-leader','High Queen');
+check('and shows how decrees will read, as you type', await until(async()=>await text(A,'#s-ptb-ex')==='By royal decree of High Queen Ada Brook of Tabularia, …'), await text(A,'#s-ptb-ex'));
+await A.click('#settings-form button[type="submit"]');
+check('the type and its base save together', await until(async()=>{const n=await localNation(A);return n.pretitle==='High Pride'&&n.ptb==='Queendom';}));
+await A.selectOption('#s-ptb','Republic');
+check('the base can be changed later', await until(async()=>/with the Senate and People of Tabularia/.test(await text(A,'#s-ptb-ex'))) && /One change not saved/.test(await text(A,'[data-sg-sub="nation"]')));
+await A.selectOption('#s-ptsel','Republic');await A.fill('#s-leader','President');await A.click('#settings-form button[type="submit"]');
+check('a type from the list needs no base', await until(async()=>{const n=await localNation(A);return n.pretitle==='Republic'&&!n.ptb;}) && !await A.$('#s-ptb'));
 await nav(A,'nation');
 check('the nation factbook shows outlook, government, description and occasion',await until(async()=>{const t=await text(A,'.factbook');return ['Agnostic','Secular government','We welcome questions.','Day of Inquiry','The Lantern Way'].every(x=>t.includes(x));}));
 await nav(A, 'settings'); await A.click('#sg-tab-nation'); await A.fill('#s-animal', 'heron'); await nav(A, 'nation'); await A.click('[data-act="sg-leave-go"]');

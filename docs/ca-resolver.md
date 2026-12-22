@@ -114,8 +114,11 @@ The emulator runs no schedules, so the tests call `resTick` and `frTick` directl
 | `baseUp` | a military base's upgrade ends: the base gets its new level | #798, `BASE_UP_DUE` in `functions/ca-base-levels.js` (`docs/ca-bases.md` › Levels) |
 | `bldUp` | a base building's build ends: the building stands at its new level | #799, `BLD_UP_DUE` in `functions/ca-base-bld.js` (`docs/ca-base-buildings.md`); it shares `baseUp`'s load |
 | `ground` | the ground changed on some hexes: every march on its way through them is timed again | #825, `MARCH_GROUND_DUE` in `functions/ca-march-due.js` (`docs/ca-marches.md` › When the ground changes) |
+| `phaseUp` | a design phase ends: the server seals it (`x` the model, `d.n` the phase) | #814, `PHASE_UP_DUE` in `functions/ca-phase.js` (`docs/ca-phases.md` › Sealed by the server) |
 
-`baseUp` was the first with a handler, then `bldUp`, `arrive` and `ground`. `siege` and `warn` have none yet, so
+`baseUp` was the first with a handler, then `bldUp`, `arrive`, `ground` and `phaseUp`. Handlers that seal in a
+nation's ledger share its head through the run (`ledgerOfRun`), so two seals of one nation in a run follow each
+other. `siege` and `warn` have none yet, so
 `dueAdd` refuses each of them (`ca_due_kind`) until its feature comes. A handler is
 `{n, load?(tx, ev, ctx), run(tx, ev, loaded, ctx)}`, added to `RES_KINDS`. A kind is added, never renamed, because its
 key is stored in every event.

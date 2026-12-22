@@ -13,6 +13,8 @@
        mk    {[mark]: {sb, sec}}: each mark made, with the section levels it was made with and their bonus to the base
              rating (sb: strength reads it, and the server works it out when the mark is made). Units keep the mark
              they were built at (idea 129), so an older mark is kept as it was
+       nm    the nation's own name for the model, given at the finale of its five design phases (#814,
+             functions/ca-phase.js): it passed the chat filter. None for a blueprint, which keeps the catalogue's name
        v, t, reg  the writer's (forcesSet): the version, the server's time, the region
    Nothing else is written: designCheck names any other field, and the writer refuses a record with any problem.
 
@@ -36,6 +38,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { WORKSHOPS, modelOf, modelsAt } from './ca-models.js';
 import { CA_FORCES, forcesGate, forcesSet, forceRef } from './ca-forces.js';
+import { phName } from './ca-phase-core.js';
 
 /* the sections of every design: five combat sections, which raise the base rating, then self-defence, which cuts losses
    and shrinks weaknesses (ideas 67, 124 and 495) */
@@ -53,7 +56,7 @@ export const DESIGNS_MAX = 300;
    battle; this only keeps a record that is nonsense out */
 export const SB_MAX = 1;
 /* the fields of a record, and the writer's own */
-export const DESIGN_FIELDS = Object.freeze(['ws', 'br', 'tier', 'm', 'sec', 'mark', 'mk']);
+export const DESIGN_FIELDS = Object.freeze(['ws', 'br', 'tier', 'm', 'sec', 'mark', 'mk', 'nm']);
 const META = Object.freeze(['v', 't', 'reg']);
 /* the design offices whose tier I model every nation holds as a blueprint: small arms and tanks (Muster Day musters
    exactly these, functions/ca-muster.js MUSTER_SHOPS). The artillery office's comes with its office (#874) */
@@ -92,6 +95,7 @@ export function designCheck(rec, { stored = false } = {}) {
     if (rec.tier !== M.tier) out.push(`${rec.m} is of tier ${M.tier}`);
   }
   if (!has(WORKSHOPS, rec.ws) || rec.br !== WORKSHOPS[rec.ws].branch) out.push('br is its office’s branch');
+  if (has(rec, 'nm') && (typeof rec.nm !== 'string' || !rec.nm || phName(rec.nm) !== rec.nm)) out.push('nm is a model’s name, as the finale takes it');
   if (!secOk(rec.sec)) out.push(`sec is ${SECTIONS} levels, each a whole number from 0 to ${LEVELS}`);
   else if (rec.mark !== markOf(rec.sec)) out.push(`mark is 1 + its levels (${markOf(rec.sec)})`);
   if (!plain(rec.mk)) out.push('mk is a record of its marks');

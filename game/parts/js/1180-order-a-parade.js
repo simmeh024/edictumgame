@@ -19,6 +19,8 @@
    - Once a week (PD_GAP, kept on n.pdk), in the private half of the record as the tax clocks are. */
 const PD_GAP=7*DAY,PD_SHARE=0.3,PD_RES=['food','oil','goods'],PD_MIN={food:25,oil:6,goods:15},
       PD_MOOD=8,PD_DAYS=3,PD_WW=40,PD_FX={happy:2,culture:1,mil:1};
+/* the mood a parade of this nation gives: PD_MOOD, and what its research adds */
+const pdMoodOf=n=>PD_MOOD+(rsFxN(n).pm|0);
 /* a third of what the nation makes in a day, resource by resource, never under the floor */
 function pdCost(n,now){
   const o={};
@@ -58,15 +60,15 @@ function pdOrder(){
      edict's wwy leaves it: the save hook (COMMIT_HOOKS, "war weariness … at each save") still owes the climb or the
      fall since the last save, and stamping it now would forgive the one and throw away the other */
   if(P.ww>0){const v=Math.round(Math.max(0,wrWeary(n)-P.ww)*100)/100;if(v)n.wwy=v;else delete n.wwy;delete n.wwo;}
-  n.pdb={v:PD_MOOD,u:now+PD_DAYS*DAY};n.pdk=now;
+  n.pdb={v:pdMoodOf(n),u:now+PD_DAYS*DAY};n.pdk=now;
   applyEffects(n,PD_FX);
   n.log.unshift({t:now,k:'parade',a:String(P.ww)});n.log=n.log.slice(0,60);
   S.pdMsg='';commit(n);
-  toast(`The parade fills ${n.capital||'the capital'}: city mood +${PD_MOOD} for ${PD_DAYS} days${P.ww>0?`, and war weariness falls ${P.ww}`:''}.`);
+  toast(`The parade fills ${n.capital||'the capital'}: city mood +${pdMoodOf(n)} for ${PD_DAYS} days${P.ww>0?`, and war weariness falls ${P.ww}`:''}.`);
   render();
 }
 /* the mood a parade is giving every city the nation founded and still holds */
-function pdBoon(n,now){const b=n&&n.pdb;return b&&b.u>(now||Date.now())&&b.v?clamp(Math.round(b.v),0,PD_MOOD):0;}
+function pdBoon(n,now){const b=n&&n.pdb;return b&&b.u>(now||Date.now())&&b.v?clamp(Math.round(b.v),0,pdMoodOf(n)):0;}
 cxMood=(f=>function(ct,now){
   const m=f.apply(this,arguments);let d=0;
   try{const T=ct.tT,hi=T?T.owner[ct.c]:-1,x=hi>=0?T.list[hi]:null;
@@ -94,7 +96,7 @@ function gvActFigs(n,now){
   const next=P.wait>0?`<span class="fig-v"><b class="num" data-mvcd="${Math.round(now+P.wait)}">${esc(fmtWait(P.wait))}</b></span><span class="fig-s">One parade a week</span>`
     :`<span class="fig-v">Ready</span><span class="fig-s">${P.short.length?`Short of ${esc(list(P.short))}`:!P.md?'Not enough mandate yet':`For ${P.c} mandate`}</span>`;
   return `<div class="figs gv-figs3" id="gv-act-figs">
-    <div class="fig"><span class="lbl">Mandate</span><span class="fig-v">${mdFmt(v)} <small class="fig-s">of ${MD_CAP}</small></span>${mdMeter(v,'gv-md-sm')}</div>
+    <div class="fig"><span class="lbl">Mandate</span><span class="fig-v">${mdFmt(v)} <small class="fig-s">of ${mdCap(n)}</small></span>${mdMeter(v,'gv-md-sm',mdCap(n))}</div>
     <div class="fig"><span class="lbl">War weariness</span><span class="fig-v">${w} <small class="fig-s">of ${W.max}</small></span>${wwMeter(W)}<span class="fig-s">${ww}</span></div>
     <div class="fig"><span class="lbl">Next parade</span>${next}</div>
   </div>
@@ -110,7 +112,7 @@ function gvActions(n,now){
 function pdCard(n,now){
   const P=pdPlan(n,now),gone=P.wait>0;
   const cost=`<dl class="ww-cost">${PD_RES.map(r=>`<div><dt>${esc(cap1(resName(r)))}</dt><dd>${fmt0(P.cost[r])}</dd></div>`).join('')}</dl>`;
-  const gain=`<dl class="ww-cost pd-gain"><div><dt>City mood, every city of your own</dt><dd>+${PD_MOOD} for ${PD_DAYS} days</dd></div>
+  const gain=`<dl class="ww-cost pd-gain"><div><dt>City mood, every city of your own</dt><dd>+${pdMoodOf(n)} for ${PD_DAYS} days</dd></div>
     <div><dt>War weariness, at once</dt><dd>${P.ww>0?'−'+P.ww:'none to lift'}</dd></div>
     <div><dt>Happiness</dt><dd>+${PD_FX.happy}</dd></div><div><dt>Culture</dt><dd>+${PD_FX.culture}</dd></div></dl>`;
   const why=gone?pdWaitText(n,now):P.short.length?`The stores are short of ${list(P.short)}.`:!P.md?mdShort(n,'parade',now):'';
@@ -130,7 +132,7 @@ function pdCard(n,now){
 NORM_HOOKS.push((n,d)=>{
   const now=Date.now(),ok=v=>typeof v==='number'&&isFinite(v)&&v>0;
   if(ok(d.pdk)&&d.pdk<=now+60000)n.pdk=d.pdk;
-  if(d.pdb&&typeof d.pdb==='object'&&ok(d.pdb.u)&&d.pdb.u>now&&d.pdb.u<=now+PD_DAYS*DAY+60000)n.pdb={v:clamp(Math.round(+d.pdb.v||0),0,PD_MOOD),u:d.pdb.u};
+  if(d.pdb&&typeof d.pdb==='object'&&ok(d.pdb.u)&&d.pdb.u>now&&d.pdb.u<=now+PD_DAYS*DAY+60000)n.pdb={v:clamp(Math.round(+d.pdb.v||0),0,PD_MOOD+RS_FX_CAP.pm),u:d.pdb.u};
 });
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!S.nation)return;const a=el.dataset.act;
