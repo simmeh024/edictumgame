@@ -101,6 +101,10 @@ const REC_GIFT=200,TUT_V5=29;
 const TUT_V3=27,TUT_V4=28,TUT_MILES=[[10,'pi-irongall'],[20,'ls-copper'],[30,'pt-primrose'],[40,'lp-ledger'],[50,'a-inkwell']];
 const tutTxt=(v,n)=>typeof v==='function'?v(n):v;
 const tutAge=n=>Date.now()-(+n.founded||0);
+/* Answer a newcomer’s question (qa) is a task for rulers who know the game: it shows once the nation is TUT_QA_AGE old
+   (17 December 2026), and to a younger one only if it was paid before then, so nothing earned leaves the ledger */
+const TUT_QA_AGE=30*DAY;
+const tutQaOn=n=>!!n&&(tutAge(n)>=TUT_QA_AGE||tutLcOf(n).includes('qa'));
 const tutReg=()=>{try{if(civicRegistered())return true;}catch(e){}return !!S.google;};
 const tutAsmLock=n=>{const w=DAY-tutAge(n),age=w>0?`, and your nation must be a day old (${fmtDur(w)} to go)`:'';
   /* a Guest Nation takes its seat by answering the Assembly's summons (asjTutLock, the Assembly for guests) */
@@ -312,7 +316,7 @@ const TUT_LISTS=[
     {k:'wlb',sec:'p',nu:1,t:'Add to a newcomer’s welcome basket',h:()=>`When a nation is founded, the region fills a basket for it. Put in ${WLB_AMT} of a resource, or a parcel of your own, and the newcomer sees who it came from.`,
      v:'region',b:'Open the region',lc:6,gift:{food:10,goods:10},
      lock:n=>tutReg()?'':'Only Registered Nations fill a welcome basket: link a sign-in to your nation first.',f:n=>tutTly(n,'wlg')},
-    {k:'qa',sec:'p',nu:1,t:'Answer a newcomer’s question',h:'New rulers ask the region how something works. An answer in the chat is how most of them learn, and the asker marks the one that helped.',
+    {k:'qa',sec:'p',nu:1,when:tutQaOn,t:'Answer a newcomer’s question',h:'New rulers ask the region how something works. An answer in the chat is how most of them learn, and the asker marks the one that helped.',
      act:'tut-chat',b:'Open the chat',lc:6,gift:{food:10,timber:10},
      lock:n=>tutReg()?'':'Only Registered Nations post in the chat: link a sign-in to your nation first.',f:n=>tutTly(n,'qans')},
     {k:'soc',sec:'p',lc:4,when:()=>!!tutSoc(),t:()=>`Hear what your people are saying on ${tutSoc().name}`,h:'Your citizens talk about everything you decide: see what is trending at home and across the region.',
@@ -358,16 +362,17 @@ const tutLcIds=()=>TUT_ALL.filter(s=>!s.own).map(s=>s.k);
 const tutLcOf=n=>n&&n.tut&&Array.isArray(n.tut.lc)?n.tut.lc:[];
 const tutChOf=n=>n&&n.tut&&typeof n.tut.ch==='string'?n.tut.ch:'';
 const tutTaskLc=k=>{const s=TUT_BY[k];return s?(s.lc||1):1;};
-const tutTasks=L=>L.tasks.filter(s=>{if(!s.when)return true;try{return !!s.when();}catch(e){return false;}});
+/* a task with when shows only while it says yes: it is given the nation the list is drawn for */
+const tutTasks=(L,n)=>L.tasks.filter(s=>{if(!s.when)return true;try{return !!s.when(n);}catch(e){return false;}});
 /* each task of a list: done (paid, or done now), and why not yet if it cannot be done yet */
 function tutState(n,L,cheap){
   const d=tutDevGet(),lc=tutLcOf(n);
-  return tutTasks(L).map(s=>{let ok=!s.own&&lc.includes(s.k);if(!ok)try{ok=!!s.f(n,d,cheap);}catch(e){}let lock='';if(!ok&&s.lock)try{lock=s.lock(n)||'';}catch(e){}return {s,k:s.k,ok,lock};});
+  return tutTasks(L,n).map(s=>{let ok=!s.own&&lc.includes(s.k);if(!ok)try{ok=!!s.f(n,d,cheap);}catch(e){}let lock='';if(!ok&&s.lock)try{lock=s.lock(n)||'';}catch(e){}return {s,k:s.k,ok,lock};});
 }
 /* a group done, with lc the keys paid (or about to be): every task, or for a group that asks for any two or three,
    that many of those that count (the signing of the charter, ack, is always needed where a group has one) */
 const tutPaidOk=(n,s,lc)=>{if(!s.own)return lc.includes(s.k);try{return !!s.f(n,'',true);}catch(e){return false;}};
-const tutAllOk=(n,L,lc)=>{const t=tutTasks(L);if(!t.filter(s=>s.ack).every(s=>tutPaidOk(n,s,lc)))return false;const core=t.filter(s=>!s.ack);
+const tutAllOk=(n,L,lc)=>{const t=tutTasks(L,n);if(!t.filter(s=>s.ack).every(s=>tutPaidOk(n,s,lc)))return false;const core=t.filter(s=>!s.ack);
   return L.need?core.filter(s=>tutPaidOk(n,s,lc)).length>=Math.min(L.need,core.length):core.every(s=>tutPaidOk(n,s,lc));};
 /* the land credits the tutorial has paid: each task’s, and each finished list’s bonus */
 function tutCredits(n){

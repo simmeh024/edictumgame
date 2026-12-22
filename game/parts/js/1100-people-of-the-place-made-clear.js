@@ -397,9 +397,10 @@ function qaTick(){
   }catch(e){}
 }
 setInterval(qaTick,30000);
-/* a newcomer's question that arrives while the player is not reading the region chat: a notice, once */
+/* a newcomer's question that arrives while the player is not reading the region chat: a notice, once, and only to a
+   ruler whose nation is old enough for the task Answer a newcomer’s question (tutQaOn), not to another newcomer */
 function qaNote(fresh){
-  if(OBS||!S.nation||RGC.open&&!document.hidden&&rgcTab()==='region')return;
+  if(OBS||!S.nation||!tutQaOn(S.nation)||RGC.open&&!document.hidden&&rgcTab()==='region')return;
   const me=myId(),now=Date.now(),q=fresh.filter(m=>m.q&&m.a!==me&&!m.qn&&now-m.t<10*60000&&!QA_TOLD.has(m.id));if(!q.length)return;
   for(const m of q)QA_TOLD.add(m.id);const m=q[q.length-1];
   toast({m:`A newcomer asks the region: “${String(m.x).slice(0,120)}” Open the chat to answer.`,k:'qa'});
