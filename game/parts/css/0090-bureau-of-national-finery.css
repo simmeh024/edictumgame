@@ -313,172 +313,15 @@
 .founder-pill.sm{padding:2px 5px;margin-left:6px;gap:0}
 .founder-sr,.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .post-h .founder-pill:not(.sm),.hero-cat .founder-pill{margin-left:2px}
-.shop-vh p{max-width:62ch}
 .shop-note{display:block;margin:0 0 12px;text-align:left}
 .shop-note p{margin:0 0 6px}.shop-note .row{gap:8px;flex-wrap:wrap}
 .shop-err{border-color:var(--down)}.shop-test{border-style:dashed}
-.shop-item{position:relative;background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:22px 24px;margin:0 0 20px}
-.shop-founder{border-color:#b08d3c;box-shadow:inset 0 0 0 3px var(--sheet),inset 0 0 0 4px rgba(176,141,60,.55)}
-.shop-ended{opacity:.92}
-.shop-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
-.shop-head .h2{margin:0}
-.shop-price{margin:0;font:650 30px/1 var(--f-display);white-space:nowrap;text-align:right}
-.shop-was{font-size:.6em;font-weight:500;color:var(--ink-2);text-decoration-thickness:2px;margin-right:4px}.shop-tag .shop-was{font-size:.85em}
-.shop-sale{border-left:4px solid var(--accent)}
-.shop-price span{display:block;margin-top:4px;font:500 12px/1 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);opacity:.75;text-align:inherit}
-.shop-plan{margin:12px 0 4px;flex-wrap:wrap}
-.shop-plan .shop-save{margin-left:6px;font-size:12px;opacity:.8}
-.shop-gift{margin:10px 0 0;padding:12px 14px;border:1px dashed var(--rule,rgba(127,127,127,.45));border-radius:6px}
-.shop-gift p{margin:0 0 8px}
-.shop-gift-f select{max-width:100%}
 .cz-try{cursor:pointer}
 .cz-try.on{outline:2px solid var(--accent);outline-offset:1px}
-.shop-price .shop-local{margin-top:6px;font:500 13px/1.3 var(--f-body);letter-spacing:0;text-transform:none;opacity:.9;white-space:normal}
-.shop-deadline{font-size:14px}
-.shop-list{margin:10px 0 16px;padding-left:1.1em;display:grid;gap:6px}
-.shop-list b{font-weight:650}
-.shop-pv{margin:14px 0}
-.shop-seg{flex-wrap:wrap}
-.shop-pv-box{margin-top:10px;border:1px dashed var(--rule);border-radius:6px;padding:12px;background:var(--sheet-2,var(--sheet));overflow:hidden}
-.shop-pv-l{margin:0 0 8px;font-size:13px;opacity:.8}
-.shop-pv-hero .hero{margin:0}
-.shop-pv-decree{position:relative;max-width:560px;min-height:150px;padding:16px 190px 16px 18px;background:var(--sheet);border:1px solid var(--rule)}
-.shop-pv-decree .stamp{position:absolute;top:22px;right:14px}
-.shop-pv-dt{font-family:var(--f-display);font-size:18px}
-.shop-pv-pp svg{display:block;width:min(100%,300px);height:auto;margin:0 auto;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.18)}
-.shop-pv-land{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
-.shop-pv-land figure{margin:0;text-align:center;font-size:13px}
-.shop-land{display:block;width:240px;max-width:100%;height:auto;border-radius:4px}
-.shop-land.mini{width:88px}
-.shop-row{gap:10px;flex-wrap:wrap;align-items:center}
-.shop-state{font:600 14px var(--f-mono)}
-.shop-owned{margin:12px 0 8px}
-.shop-picks{list-style:none;margin:8px 0 14px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
-.shop-pk{display:grid;grid-template-columns:72px 1fr;grid-template-rows:auto auto;gap:4px 10px;align-items:center;border:1px solid var(--rule);border-radius:6px;padding:8px 10px;background:var(--sheet)}
-.shop-pk.held{border-color:var(--accent)}
-.shop-pk-v{grid-row:span 2;display:flex;align-items:center;justify-content:center;min-height:56px;overflow:hidden}
-.shop-pk-v .cz-stv svg{width:60px;height:auto}.shop-pk-v .cz-pt{position:relative;display:block;width:72px;height:44px;overflow:hidden}.shop-pk-v .czf{width:72px}.shop-pk-v .cz-pn{width:64px}.shop-pk-v .cz-tt{font-size:10px;line-height:1.15;overflow-wrap:normal;word-break:normal;hyphens:none;text-align:center}
-.shop-pk-n{display:flex;flex-direction:column;font-weight:600;font-size:14px}
-.shop-pk .btn,.shop-pk .chip{justify-self:start}
 .btn.sm{padding:5px 10px;font-size:13px}
-.shop-anim{color:var(--accent);font-size:11px}
-.shop-lps{list-style:none;margin:6px 0 14px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
-.shop-lp{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet)}
-.shop-lp>span:last-child{display:flex;flex-direction:column;font-size:14px}
-.shop-lp .hint{margin:0;font-size:12px}
-/* the Black Friday Pack: black and gold */
-.shop-cd[data-p="bfpack"]{background:linear-gradient(160deg,#141414,#050505);color:#f3ead2;border-color:#c9a54a;box-shadow:inset 0 0 0 3px #0b0b0b,inset 0 0 0 4px #c9a54a}
-.shop-cd[data-p="bfpack"] .shop-cd-p,.shop-cd[data-p="bfpack"] .shop-cd-own{color:#cfc4a3}.shop-cd[data-p="bfpack"] .shop-cd-v{background:#1d1d1d}
-.shop-cd[data-p="bfpack"] .shop-tag{background:#0b0b0b;color:#ecd48c;border-color:#c9a54a}.shop-cd[data-p="bfpack"] .shop-heart{color:#cfc4a3}
+/* the packs the founders' gift offers, as small pictures (the Shop itself: 2026-12-22-shop-pages.css) */
 .shop-bf-art{display:flex;align-items:center;justify-content:center}.shop-bf-art svg{width:64px;height:auto}.shop-bf-art.mini svg{width:58px}
-.shop-bfpack{position:relative;overflow:hidden;background:linear-gradient(160deg,#141414,#050505);color:#f3ead2;border-color:#c9a54a}
-.shop-bfpack .eyebrow,.shop-bfpack .shop-price span{color:#c9a54a}.shop-bfpack .linkish,.shop-bfpack .shop-gift p,.shop-bfpack .shop-owned{color:#ecd48c}.shop-bfpack .eyebrow{padding-right:70px}.shop-bfpack .shop-price{color:#ecd48c}.shop-bfpack .hint{color:#cfc4a3}
-.shop-bf-band{position:absolute;top:14px;right:-38px;transform:rotate(35deg);margin:0;padding:3px 44px;background:#c9a54a;color:#0b0b0b;font:700 11px/1.3 var(--f-mono);letter-spacing:.2em;text-transform:uppercase}
-.shop-bf-pv{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;margin:14px 0;padding:14px;border:1px dashed rgba(201,165,74,.6);border-radius:6px}
-.shop-bf-pv figure{margin:0;text-align:center;font-size:13px;color:#cfc4a3}.shop-bf-pv svg{display:block;height:130px;width:auto;margin:0 auto 6px}.shop-bf-pv .shop-or-st svg{height:60px}.shop-bf-cardpv{background:#1a1a1a;border-color:rgba(201,165,74,.5)}.shop-bf-cardpv .shop-pv-l{color:#cfc4a3}.shop-bfpack .shop-or-lp .bub{font-size:11px;text-align:left}
-.shop-or-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin:12px 0;padding:12px;border:1px dashed var(--rule-2);border-radius:6px}
-.shop-or-grid figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);text-align:center}
-.shop-or-grid svg{width:auto;height:96px;max-width:100%}.shop-or-st svg{height:60px}.shop-or-pin{color:var(--ink)}.shop-or-lp .bub{font-size:12px;text-align:left}
-.shop-cd[data-p="orpack"]{background:linear-gradient(90deg,#66023c 0 5px,transparent 5px),var(--sheet)}
-.shop-small{margin:8px 0 24px;font-size:13px}
-.shop-small ul{padding-left:1.1em;display:grid;gap:6px}
-/* the Shop's front: Club banner, chips, card grid, drawer */
-.shop-vh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.shop-vh-t{min-width:0}
-.shop-info{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--rule-2);background:var(--sheet);color:var(--ink-2);font:650 15px/1 var(--f-display);cursor:pointer}
-.shop-info:hover{color:var(--accent);border-color:var(--accent)}
-.shop-club{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 24px;align-items:center;margin:0 0 20px;padding:22px 24px;border:1px solid #b08d3c;border-radius:6px;background:linear-gradient(135deg,rgba(195,154,62,.16),var(--sheet) 65%);box-shadow:inset 0 0 0 3px var(--sheet),inset 0 0 0 4px rgba(176,141,60,.55);overflow:hidden}
-.shop-club .eyebrow{color:#9a7526}
-:root[data-theme="dark"] .shop-club .eyebrow{color:#d8b866}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .shop-club .eyebrow{color:#d8b866}}
-.shop-cb-h{margin:2px 0 6px;font:650 22px/1.2 var(--f-display);text-wrap:balance}
-.shop-cb-t p{margin:0;max-width:60ch;color:var(--ink-2)}
-.shop-cb-pcs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.shop-cb-pc{display:flex;align-items:center;justify-content:center;width:72px;height:52px;padding:4px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet);overflow:hidden}
-.shop-cb-pc svg{max-width:100%;max-height:100%}.shop-cb-pc .cz-pt{position:relative;display:block;width:64px;height:42px;overflow:hidden}
-.shop-cb-a{display:grid;gap:8px;justify-items:end;text-align:right}
-.shop-filters{display:flex;gap:10px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 18px}
-.shop-chips{display:flex;gap:6px;flex-wrap:wrap}
-.shop-chip{padding:6px 12px;border:1px solid var(--rule-2);border-radius:999px;background:var(--sheet);color:var(--ink);font:500 13px var(--f-body);cursor:pointer}
-.shop-chip:hover{border-color:var(--accent)}
-.shop-chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
-.shop-ho{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink-2);cursor:pointer}
-.shop-sec{margin:0 0 22px}
-.shop-sec-h{display:flex;align-items:baseline;gap:10px;margin:0 0 10px;font:650 19px/1.2 var(--f-display)}
-.shop-sec-h span{font:500 11px/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
-.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
-.shop-cd{position:relative;display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;padding:14px;background:var(--sheet);border:1px solid var(--rule);border-radius:3px;box-shadow:inset 0 0 0 3px var(--sheet),inset 0 0 0 4px var(--rule);transition:transform .15s,box-shadow .15s;overflow:hidden}
-.shop-cd:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 3px var(--sheet),inset 0 0 0 4px var(--rule-2),0 6px 16px rgba(0,0,0,.08)}
-.shop-cd.pick{border-color:var(--accent);box-shadow:inset 0 0 0 3px var(--sheet),inset 0 0 0 4px var(--accent)}
-.shop-cd.owned .shop-cd-v{opacity:.8}
-.shop-cd-v{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;width:96px;height:96px;padding:6px;border:0;border-radius:2px;background:var(--sheet-2);cursor:pointer;overflow:hidden}
-.shop-cd-v svg{max-width:100%;max-height:100%}.shop-cd-v .shop-cm{min-height:0;font-size:9px}.shop-cd-v .shop-cm b{font-size:11px}
-.shop-cd-seal svg{width:56px;height:56px}
-.shop-cd-b{display:grid;gap:4px;align-content:start;min-width:0}
-.shop-cd-pick{margin:0;font:500 10px/1.2 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
-.shop-cd-n{margin:0;padding-right:26px;font:650 17px/1.2 var(--f-display)}
-.shop-cd-open{padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.shop-cd-open:hover{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
-.shop-cd-p{margin:0;font-size:13px;color:var(--ink-2)}
-.shop-lbls{display:flex;gap:5px;flex-wrap:wrap;margin:2px 0 0}
-.shop-lbl{padding:3px 6px;border-radius:2px;background:var(--accent-soft);color:var(--accent);font:500 10px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase}
-.shop-lbl.end{background:transparent;border:1px solid var(--down);color:var(--down)}
-.shop-lbl.new{background:var(--ink);color:var(--sheet)}
-.shop-fx{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.shop-sort{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink-2)}.shop-sort select{width:auto;padding:4px 8px;font-size:13px}
-.shop-lbl.own{background:var(--ink);color:var(--paper)}
-.shop-cd-f{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
-.shop-cd-act{display:flex;gap:6px;align-items:center;margin-left:auto}
-.shop-cd-act .btn{padding:5px 12px;font-size:13px}
-.shop-cd-own{font:500 11px/1.2 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
-.shop-tag{position:relative;padding:4px 10px 4px 17px;border:1px dashed var(--rule-2);border-radius:2px 7px 7px 2px;background:var(--sheet-2);font:500 13px var(--f-mono);white-space:nowrap;font-variant-numeric:tabular-nums}
-.shop-tag::before{content:"";position:absolute;left:6px;top:50%;width:5px;height:5px;margin-top:-3px;border-radius:50%;border:1px solid var(--rule-2)}
-.shop-tag i{font-style:normal;opacity:.7}
-.shop-heart{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;background:none;color:var(--ink-3);font-size:18px;line-height:1;cursor:pointer}
-.shop-heart[aria-pressed="true"]{color:var(--down)}
-.shop-granted{position:absolute;right:14px;bottom:44px;padding:2px 8px;border:2px solid var(--down);color:var(--down);font:650 14px/1.3 var(--f-mono);letter-spacing:.16em;text-transform:uppercase;transform:rotate(-12deg);opacity:.85;pointer-events:none}
-.shop-club .shop-granted{bottom:auto;top:16px;right:18px}
-.thump .shop-granted{animation:shopThump .45s cubic-bezier(.2,1.6,.4,1) both}
-@keyframes shopThump{from{transform:rotate(-12deg) scale(2.4);opacity:0}to{transform:rotate(-12deg) scale(1);opacity:.85}}
-.shop-empty{margin:4px 0 20px}
-.shop-small-d{margin:8px 0 24px}
-.shop-small-d>summary{cursor:pointer;min-height:36px;line-height:36px;color:var(--ink-2);font-size:14px}
-.shop-small-d .shop-small{margin-top:4px}
-.shop-scrim{position:fixed;inset:0;z-index:80;background:rgba(8,20,18,.38)}
-.shop-dr{position:fixed;top:0;right:0;bottom:0;z-index:81;width:min(560px,100%);overflow:auto;overscroll-behavior:contain;padding:calc(14px + env(safe-area-inset-top,0px)) max(22px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) 22px;background:var(--paper);border-left:1px solid var(--rule-2);box-shadow:-12px 0 32px rgba(0,0,0,.16)}
-.shop-dr.in{animation:shopDrIn .2s ease-out}
-/* the nation card is drawn at a desktop width and scaled to the drawer, so its name never wraps letter by letter */
-.shop-dr .shop-pv-hero{width:780px;zoom:.57}
-.shop-dr .shop-pv-box{overflow:hidden}
-@keyframes shopDrIn{from{transform:translateX(24px);opacity:.4}}
-.shop-dr-top{position:sticky;top:calc(-14px - env(safe-area-inset-top,0px));z-index:2;display:flex;justify-content:space-between;align-items:center;margin:-14px -22px 12px;padding:10px 22px;background:var(--paper);border-bottom:1px solid var(--rule)}
-.shop-dr-top .eyebrow{margin:0}
-.shop-dr-x{width:36px;height:36px;border:0;background:none;color:var(--ink-2);font-size:24px;line-height:1;cursor:pointer}
-.shop-dr .shop-item{margin:0 0 18px;padding:18px}
-.shop-dr-h{margin:6px 0 8px;font:500 11px/1.2 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
-.shop-minis{list-style:none;display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px;padding:0}
-.shop-mini{display:flex;align-items:center;gap:8px;max-width:240px;padding:6px 10px 6px 6px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet);color:var(--ink);font:500 13px var(--f-body);text-align:left;cursor:pointer}
-.shop-mini:hover{border-color:var(--accent)}
-.shop-mini-v{display:flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;overflow:hidden}
-.shop-mini-v svg{max-width:100%;max-height:100%}.shop-mini-v .shop-cm{min-height:0;padding:2px;font-size:6px}.shop-mini-v .shop-cm b{font-size:7px}.shop-mini-v .founder-pill{display:none}
-@media (max-width:640px){.shop-dr .shop-pv-hero{zoom:.37}.shop-club{grid-template-columns:1fr;padding:18px}.shop-cb-a{justify-items:start;text-align:left}.shop-cd{grid-template-columns:76px minmax(0,1fr)}.shop-cd-v{width:76px;height:76px}
-  .shop-dr{top:auto;width:100%;max-height:88vh;border-left:0;border-top:1px solid var(--rule-2);border-radius:12px 12px 0 0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-  .shop-dr-top{top:-14px;margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}}
-@media (prefers-reduced-motion:reduce){.shop-cd,.shop-dr{transition:none;animation:none}.thump .shop-granted{animation:none}}
-:root[data-motion="reduce"] .thump .shop-granted,:root[data-motion="reduce"] .shop-dr{animation:none}
-/* the basket: a button beside each pack's Buy, a bar that stays at the foot of the Shop while it holds something, and its drawer */
-.shop-bag-b{display:inline-flex;align-items:center;gap:5px}
-.shop-bag-b svg,.shop-bag-via svg{width:16px;height:16px;flex:none}
-.shop-bag-b.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
-.shop-bag-via{display:inline-flex;gap:5px;align-items:center;font-size:12px;color:var(--ink-3)}
-.shop-bagbar{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;align-items:center;gap:12px;margin:4px 0 18px;padding:10px 12px 10px 14px;background:var(--sheet);border:1px solid var(--ink);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.16)}
-.u-tabs .shop-bagbar{bottom:calc(var(--u-tab,60px) + 10px + env(safe-area-inset-bottom,0px))}
-.shop-bagbar-i{position:relative;display:flex;flex:none;align-items:center;justify-content:center;width:34px;height:34px;color:var(--ink)}
-.shop-bagbar-i svg{width:26px;height:26px}
-.shop-bagbar-i b{position:absolute;top:-4px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--ink);color:var(--paper);font:600 11px/18px var(--f-mono);text-align:center}
-.shop-bagbar-t{display:grid;flex:1;min-width:0}
-.shop-bagbar-t .hint{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.shop-bagbar-a{display:flex;flex:none;gap:8px;align-items:center}
-.shop-bag-l{list-style:none;display:grid;gap:8px;margin:12px 0;padding:0}
+/* purchases in Settings, and Spotted on */
 .buys-l{list-style:none;margin:10px 0 0;padding:0;display:grid}
 .buys-r{display:grid;grid-template-columns:minmax(92px,auto) minmax(0,1fr) auto auto;gap:2px 12px;align-items:baseline;padding:7px 0;border-top:1px solid var(--rule)}
 .buys-d{color:var(--ink-2);font-size:13px;white-space:nowrap}.buys-w{overflow-wrap:anywhere}.buys-a{font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -490,35 +333,10 @@
 .spot-r{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 10px;align-items:center;padding:6px 8px;border:1px solid var(--rule);border-radius:4px}
 .spot-v{grid-row:span 2;width:44px;height:44px;display:grid;place-items:center;overflow:hidden}.spot-v>*{max-width:44px;max-height:44px}.spot-v svg{max-width:44px;max-height:44px}
 .spot-n{display:flex;flex-direction:column;min-width:0}.spot-n b{overflow-wrap:anywhere}.spot-a{display:flex;gap:12px;flex-wrap:wrap}
-.shop-bag-off{margin:0 0 6px;padding:8px 10px;border:1px dashed var(--ink);border-radius:4px;background:color-mix(in srgb,var(--gold,#b8892b) 10%,var(--sheet))}
-.shop-bag-off .shop-was{margin-left:6px;font-size:.92em}
-.shop-bag-more{margin:0 0 10px}
-.shop-deal-n{display:flex;flex-wrap:nowrap;gap:10px;align-items:flex-start;border-left:4px solid var(--gold,#b8892b)}.shop-deal-n>svg{flex:none;width:22px;height:22px;margin-top:1px}.shop-deal-n>span{flex:1;min-width:0}
-.shop-bag-pr .shop-was{font-size:.92em;margin-right:2px}
-/* while the basket's bar is at the foot of the page, notices show at the top, so none covers its Pay button */
-body:has(.shop-bagbar) .toast{top:calc(64px + env(safe-area-inset-top,0px));bottom:auto}
-.shop-deal{display:flex;gap:6px;align-items:center;margin:6px 0 0;font:500 12.5px/1.35 var(--f-body);color:var(--ink)}.shop-deal svg{flex:none;width:15px;height:15px;color:var(--gold,#b8892b)}
-.shop-row>.shop-deal{flex-basis:100%;margin:0}
-.shop-cd-b>.shop-deal{padding-top:6px;border-top:1px dashed var(--rule)}
-.shop-bagbar-d{font-size:13px;line-height:1.35}.shop-bagbar-t .shop-was{font-size:.85em}
-.shop-tiers{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0 0 8px;padding:0}
-.shop-tiers li{display:grid;gap:1px;min-width:88px;padding:5px 10px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet);font-size:12.5px;color:var(--ink-2)}
-.shop-tiers li b{font:600 12px var(--f-mono);letter-spacing:.03em;color:var(--ink)}
-.shop-tiers li.on{border-color:var(--ink);background:color-mix(in srgb,var(--gold,#b8892b) 16%,var(--sheet));color:var(--ink)}
-.shop-tiers li.on span::after{content:" ✓"}
-.shop-bag-tot{white-space:nowrap;margin-left:6px}
-.shop-bag-r{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:8px 10px 8px 8px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet)}
-.shop-bag-n{display:grid;gap:2px;min-width:0}.shop-bag-n .hint{font-size:12px}
-.shop-bag-pr{font:500 13px var(--f-mono);white-space:nowrap;font-variant-numeric:tabular-nums}
-@media (max-width:640px){.shop-bagbar{flex-wrap:wrap}.shop-bagbar-a{width:100%;justify-content:flex-end}
-  .shop-bag-r{grid-template-columns:40px minmax(0,1fr) auto}.shop-bag-r>.linkish{grid-column:2/-1;justify-self:start}}
 .shop-ins-mini{display:block;padding:6px 8px;border:1px solid #b8933f;border-radius:3px;font:700 9px/1.4 Cinzel,Georgia,serif;letter-spacing:.1em;color:#7a5a17;text-align:center}
 :root[data-theme="dark"] .shop-ins-mini{color:#e2c27a}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .shop-ins-mini{color:#e2c27a}}
-.shop-land .shop-shim{stroke-dasharray:28 260;animation:shopShim 9s linear infinite}
 @keyframes shopShim{to{stroke-dashoffset:-288}}
-@media (prefers-reduced-motion:reduce){.shop-land .shop-shim{animation:none;display:none}}
-:root[data-motion="reduce"] .shop-land .shop-shim{animation:none;display:none}
 .shop-cert{margin:0 0 22px}
 .shop-cert-frame{max-width:880px;border:1px solid var(--rule);box-shadow:0 2px 10px rgba(0,0,0,.12)}
 .shop-cert-svg{display:block;width:100%;height:auto}
@@ -532,6 +350,7 @@ body:has(.shop-bagbar) .toast{top:calc(64px + env(safe-area-inset-top,0px));bott
 :root[data-accent="navy"]{--accent:#1d3b5c;--accent-hi:#142b44;--accent-ink:#f2f6fb;--accent-soft:#dde6ef;--guill:#1d3b5c}
 @media (prefers-color-scheme: dark){:root[data-accent="navy"]:not([data-theme="light"]){--accent:#8fb4dc;--accent-hi:#aac8e8;--accent-ink:#0b1622;--accent-soft:#1c2a3a;--guill:#8fb4dc}}
 :root[data-accent="navy"][data-theme="dark"]{--accent:#8fb4dc;--accent-hi:#aac8e8;--accent-ink:#0b1622;--accent-soft:#1c2a3a;--guill:#8fb4dc}
+.cz-asw[data-a="navy"]{background:#1d3b5c}:root[data-theme="dark"] .cz-asw[data-a="navy"]{background:#8fb4dc}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cz-asw[data-a="navy"]{background:#8fb4dc}}
 .cz-s-charted svg{width:150px}.stamp.cz-s-charted{top:16px;right:22px;--fx-ink:#1d3b5c}
 /* Admiralty Chart: aged chart paper, rhumb lines from a compass rose, depth soundings and a rope border */
 .hero.cd-chart{--sheet:#efe6cf;--sheet-2:#e6dabd;--ink:#1f2a33;--ink-2:#3d4a55;--ink-3:#5d6a72;--rule:#cdbf9c;--rule-2:#8a6a3e;
@@ -543,10 +362,7 @@ body:has(.shop-bagbar) .toast{top:calc(64px + env(safe-area-inset-top,0px));bott
 .hero.cd-chart .hero-pre{font:600 12px/1.3 Georgia,serif;letter-spacing:.22em;text-transform:uppercase;color:#8a6a3e}
 .hero.cd-chart .czp,.hero.cd-chart .id-guill{opacity:.18;color:#1d3b5c}
 .shop-cm.cd-chart{background:repeating-conic-gradient(from 0deg at 85% 30%,rgba(29,59,92,.15) 0 .6deg,transparent .6deg 22.5deg),#efe6cf;color:#1f2a33;border:3px double #8a6a3e}.shop-cm.cd-chart b{font-family:Georgia,serif;font-style:italic;color:#1d3b5c}
-.shop-cd[data-p="sailpack"]{background:linear-gradient(90deg,#1d3b5c 0 5px,transparent 5px),var(--sheet)}
 .cz-s-backed svg{width:150px}.stamp.cz-s-backed{top:16px;right:22px;--fx-ink:#2f5d46}
-/* a pack's stamp is printed on paper in the game, so its preview in a drawer sits on paper too (dark mode) */
-.shop-or-grid .shop-or-st svg{background:#f4efe2;border-radius:4px;padding:2px 4px}
 /* Treasury Note: the nation card printed like a banknote, two guilloche rosettes in green on safety paper, a double rule */
 .hero.cd-treasury{--sheet:#eef3e8;--sheet-2:#e3ebdc;--ink:#1d2b22;--ink-2:#34463a;--ink-3:#56695b;--rule:#b9cbb3;--rule-2:#4f7a5e;
   background:repeating-radial-gradient(ellipse 60% 90% at 12% 50%,transparent 0 7px,rgba(47,93,70,.11) 7px 8px),repeating-radial-gradient(ellipse 60% 90% at 88% 50%,transparent 0 7px,rgba(47,93,70,.11) 7px 8px),linear-gradient(160deg,#f2f6ee,#e1eadb);
@@ -555,10 +371,10 @@ body:has(.shop-bagbar) .toast{top:calc(64px + env(safe-area-inset-top,0px));bott
 .hero.cd-treasury .hero-pre{font:600 12px/1.3 Cinzel,Georgia,serif;letter-spacing:.2em;text-transform:uppercase;color:#4f7a5e}
 .hero.cd-treasury .czp,.hero.cd-treasury .id-guill{opacity:.2;color:#2f5d46}
 .shop-cm.cd-treasury{background:repeating-radial-gradient(ellipse 60% 90% at 12% 50%,transparent 0 4px,rgba(47,93,70,.13) 4px 5px),#eef3e8;color:#1d2b22;border:3px double #2f5d46}.shop-cm.cd-treasury b{font-family:'Bodoni Moda',Georgia,serif;font-style:italic;color:#1f4a35}
-.shop-cd[data-p="cbpack"]{background:linear-gradient(90deg,#2f5d46 0 5px,transparent 5px),var(--sheet)}
 :root[data-accent="delft"]{--accent:#2b4c7e;--accent-hi:#1f3a62;--accent-ink:#f3f6fb;--accent-soft:#e0e7f2;--guill:#2b4c7e}
 @media (prefers-color-scheme: dark){:root[data-accent="delft"]:not([data-theme="light"]){--accent:#93b2e0;--accent-hi:#adc5ea;--accent-ink:#0a1424;--accent-soft:#1a2639;--guill:#93b2e0}}
 :root[data-accent="delft"][data-theme="dark"]{--accent:#93b2e0;--accent-hi:#adc5ea;--accent-ink:#0a1424;--accent-soft:#1a2639;--guill:#93b2e0}
+.cz-asw[data-a="delft"]{background:#2b4c7e}:root[data-theme="dark"] .cz-asw[data-a="delft"]{background:#93b2e0}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cz-asw[data-a="delft"]{background:#93b2e0}}
 .cz-s-onebulb svg{width:150px}.stamp.cz-s-onebulb{top:16px;right:22px;--fx-ink:#a3122a}
 /* Delftware: white glaze in blue-and-white tiles, a ring and a dot at the heart of each tile and a corner motif where four meet */
 .hero.cd-delft{--sheet:#f7f8fb;--sheet-2:#eef1f7;--ink:#14284b;--ink-2:#2b4170;--ink-3:#51648e;--rule:#c4cfe4;--rule-2:#2b4c7e;
@@ -571,9 +387,6 @@ body:has(.shop-bagbar) .toast{top:calc(64px + env(safe-area-inset-top,0px));bott
 .hero.cd-delft .hero-pre{font:600 12px/1.3 Georgia,serif;letter-spacing:.22em;text-transform:uppercase;color:#2b4c7e}
 .hero.cd-delft .czp,.hero.cd-delft .id-guill{opacity:.2;color:#2b4c7e}
 .shop-cm.cd-delft{background:radial-gradient(circle,rgba(43,76,126,.32) 0 2px,transparent 2.5px) -9px -9px/18px 18px,linear-gradient(90deg,rgba(43,76,126,.18) 1px,transparent 1px) -9px 0/18px 18px,linear-gradient(rgba(43,76,126,.18) 1px,transparent 1px) 0 -9px/18px 18px,#f7f8fb;color:#14284b;border:3px solid #2b4c7e}.shop-cm.cd-delft b{font-family:'IM Fell English',Georgia,serif;color:#2b4c7e}
-.shop-cd[data-p="tulippack"]{background:linear-gradient(90deg,#c8283c 0 5px,transparent 5px),var(--sheet)}
-.shop-cd[data-p="cartopack"]{background:linear-gradient(90deg,#2b4c7e 0 5px,transparent 5px),var(--sheet)}
-.shop-cd[data-p="embpack"]{background:linear-gradient(90deg,#8a1c1c 0 5px,transparent 5px),var(--sheet)}
 /* the Mayan Pack. Limestone Stela: pale carved limestone, a stepped-fret frieze along the top and the foot, faint glyph
    blocks between, jade for the frame and red ochre for the name, as the old stelae were painted */
 .hero.cd-stela{--sheet:#efe9da;--sheet-2:#e6dfcc;--ink:#2a261f;--ink-2:#4a4338;--ink-3:#6c6455;--rule:#d6ccb4;--rule-2:#1f6f5c;
@@ -586,10 +399,7 @@ body:has(.shop-bagbar) .toast{top:calc(64px + env(safe-area-inset-top,0px));bott
 .hero.cd-stela .hero-pre{font:600 12px/1.3 Cinzel,Georgia,serif;letter-spacing:.22em;text-transform:uppercase;color:#1f6f5c}
 .hero.cd-stela .czp,.hero.cd-stela .id-guill{opacity:.18;color:#1f6f5c}
 .shop-cm.cd-stela{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 14'%3E%3Cpath d='M0 12.5H24M0 12.5V9.5H4V6.5H8V3H20V10H13V6H17' fill='none' stroke='%231f6f5c' stroke-width='1.6' stroke-opacity='.7'/%3E%3C/svg%3E") repeat-x 0 2px/14px 8px,linear-gradient(170deg,#f3eee1,#e2dac4);color:#2a261f;border:3px solid #1f6f5c}.shop-cm.cd-stela b{font-family:Cinzel,serif;color:#8f3622}
-.shop-cd[data-p="mayapack"]{background:linear-gradient(90deg,#1f6f5c 0 5px,transparent 5px),var(--sheet)}
 /* the African Kingdoms Pack: the card's stripe, Red Ochre and Savanna Gold, the Adinkrahene stamp, the drawer */
-.shop-cd[data-p="afripack"]{background:linear-gradient(90deg,#a8432a 0 5px,transparent 5px),var(--sheet)}
-.shop-cd[data-p="beastpack"]{background:linear-gradient(90deg,#2f5d3a 0 5px,transparent 5px),var(--sheet)}
 /* the Bestiary Pack, grown. Bestiary Folio: vellum between two bands of green scales, a double green rule and a gilt line, the name in a
    scribe's red; Here Be Dragons on edicts; the Griffin Seal's green wax */
 .hero.cd-bestiary{--sheet:#f2ead3;--sheet-2:#e9dec2;--ink:#2a2116;--ink-2:#4a3d2a;--ink-3:#6b5c44;--rule:#d8c7a0;--rule-2:#2f5d3a;
@@ -611,40 +421,8 @@ body:has(.shop-bagbar) .toast{top:calc(64px + env(safe-area-inset-top,0px));bott
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cz-asw[data-a="ochre"]{background:#e48a6c}:root:not([data-theme="light"]) .cz-asw[data-a="savanna"]{background:#e0b65a}}
 :root[data-theme="dark"] .cz-asw[data-a="ochre"]{background:#e48a6c}:root[data-theme="dark"] .cz-asw[data-a="savanna"]{background:#e0b65a}
 .cz-s-adinkra svg{width:150px}.stamp.cz-s-adinkra{top:16px;right:22px;--fx-ink:#7a3b12}
-.shop-af-pats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.shop-af-pats figure{margin:0;text-align:center;font-size:13px}.shop-af-pats .czp{position:relative;inset:auto;display:block;width:100%;height:84px;border:1px solid var(--rule);border-radius:6px;color:var(--ink-2)}
-.shop-af-accs{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}.shop-af-accs span{display:inline-flex;align-items:center;gap:6px;font-size:13px}.shop-af-accs i{width:22px;height:22px;border-radius:50%;display:inline-block}
-.shop-maya-art{display:flex;align-items:center;justify-content:center;gap:6px}.shop-maya-art .cv-med{width:84px;height:84px}
-/* a pack's portrait pieces in its drawer, on the player's own head of government */
-.shop-pt-row{display:flex;flex-wrap:wrap;gap:12px 18px;justify-content:center;margin:6px 0 2px}
-.shop-pt-row figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:132px}
-.shop-pt-row .cv-med{width:116px;height:116px}
-.shop-pt-row figcaption{font-size:13px;color:var(--ink-2);text-align:center;line-height:1.3}
-.shop-maya-pt{display:flex;flex-wrap:wrap;gap:12px 18px;justify-content:center;align-items:flex-end}.shop-maya-pt figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:13px;max-width:150px}
-.shop-maya-pt .cv-med{width:116px;height:116px}.shop-maya-pt figure.big .cv-med{width:164px;height:164px}
-.shop-maya-land .ctg-land{width:100%;max-width:420px;height:auto;display:block;margin:0 auto}
 /* the Winter Pack (1–30 December 2026): night blue and frost for its card and drawer; the Frozen Lake card (its scene is
    --wp-lake, set by the game), Glacier Blue, the Until the Thaw stamp, the Ice Crystal seal and the Sleigh Post stamp */
-.shop-cd[data-p="winterpack"]{background:radial-gradient(120% 80% at 85% 0%,#28507a 0,transparent 60%),linear-gradient(165deg,#13294a,#08142a);color:#eaf3f8;border-color:#9fc7dc;box-shadow:inset 0 0 0 3px #0a1830,inset 0 0 0 4px rgba(159,199,220,.55)}
-.shop-cd[data-p="winterpack"] .shop-cd-p,.shop-cd[data-p="winterpack"] .shop-cd-own{color:#cfe0ea}.shop-cd[data-p="winterpack"] .shop-cd-v{background:#0f2440}
-.shop-cd[data-p="winterpack"] .shop-tag{background:#0b1d36;color:#dcedf6;border-color:#9fc7dc}.shop-cd[data-p="winterpack"] .shop-heart{color:#cfe0ea}
-.shop-winterpack{position:relative;overflow:hidden;background:radial-gradient(110% 60% at 85% 0%,#28507a 0,transparent 60%),linear-gradient(165deg,#13294a,#08142a);color:#eaf3f8;border-color:#9fc7dc}
-.shop-winterpack .eyebrow,.shop-winterpack .shop-price span{color:#9fd2ea}.shop-winterpack .linkish,.shop-winterpack .shop-gift p,.shop-winterpack .shop-owned,.shop-winterpack .shop-price,.shop-winterpack .shop-deadline{color:#cfe9f6}
-.shop-winterpack .eyebrow{padding-right:70px}.shop-winterpack .hint,.shop-winterpack .shop-list{color:#cfe0ea}
-.shop-wp-band{position:absolute;top:14px;right:-38px;transform:rotate(35deg);margin:0;padding:3px 44px;background:#dcedf6;color:#13294a;font:700 11px/1.3 var(--f-mono);letter-spacing:.2em;text-transform:uppercase}
-.shop-wp-box{background:rgba(220,237,246,.06);border-color:rgba(159,199,220,.4)}.shop-wp-box .shop-pv-l,.shop-winterpack .shop-pt .shop-pv-l,.shop-winterpack .shop-pt figcaption{color:#cfe0ea}
-.shop-winterpack .shop-pt{background:rgba(220,237,246,.06);border-color:rgba(159,199,220,.4)}
-.shop-wp-pv{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;margin:14px 0;padding:14px;border:1px dashed rgba(159,199,220,.55);border-radius:6px}
-.shop-wp-pv figure{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;text-align:center;font-size:13px;color:#cfe0ea;min-width:0}
-.shop-wp-pv figure.wide{grid-column:span 2}.shop-wp-pv>figure>svg{display:block;height:110px;width:auto;max-width:100%}.shop-wp-pv .shop-or-pin{color:#e3eef5}
-.shop-wp-fr{display:block;width:min(230px,100%)}.shop-wp-paper{display:block;background:#f3efe4;border-radius:6px;padding:6px 8px;color:#2c6f96}.shop-wp-paper svg{display:block;height:62px;width:auto}
-.shop-winterpack .btn.ghost{color:#eaf3f8;border-color:#9fc7dc;background:transparent}.shop-winterpack .btn.ghost:hover{background:rgba(220,237,246,.1)}
-.shop-wp-land{display:block;background:#eef3f6;border-radius:6px;padding:4px;--sheet:#eef3f6;--land:#e6ddc6;--sea:#c9dbe7;--ink:#1d2b39}.shop-wp-land svg{height:104px}
-.shop-wp-pv .cz-asw{width:44px;height:44px}
-.shop-wp-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center}.shop-wp-pat{display:block;position:relative;height:110px;border:1px solid rgba(159,199,220,.4);border-radius:6px;background:#0f2440;overflow:hidden}
-.shop-wp-pat .czp{color:#dcedf6;opacity:.9;-webkit-mask-image:none;mask-image:none}
-.shop-winterpack .emb-letters .bub{color:var(--lp-ink)}
-@media (max-width:560px){.shop-wp-two{grid-template-columns:1fr}.shop-wp-pv figure.wide{grid-column:auto}}
-
 /* the Spartan Pack (3 December 2026): terracotta and slip-black for its card and drawer, as a black-figure vase;
    Laconian Crimson, the Black-Figure Krater card (its scene is --sp-krater, set by the game) and the papers */
 :root[data-accent="crimson"]{--accent:#8e2232;--accent-hi:#741a28;--accent-ink:#fff5f2;--accent-soft:#f3dcdd;--guill:#8e2232}
@@ -656,26 +434,6 @@ body:has(.shop-bagbar) .toast{top:calc(64px + env(safe-area-inset-top,0px));bott
 .hero.cd-blackfig .hero-pre{font:600 12px/1.3 var(--f-mono);letter-spacing:.2em;text-transform:uppercase;color:#4a2a14}
 .hero.cd-blackfig .czp,.hero.cd-blackfig .id-guill{opacity:.18;color:#120d0a}
 .shop-cm.cd-blackfig{background:var(--sp-krater,none) center bottom/100% auto no-repeat,linear-gradient(180deg,#d9803f,#b25a28);color:#1a120c;border-color:#120d0a}.shop-cm.cd-blackfig b{color:#120d0a;font-family:Cinzel,Georgia,serif;text-transform:uppercase;letter-spacing:.04em}
-.shop-cd[data-p="sparpack"]{background:radial-gradient(120% 80% at 85% 0%,#d9803f 0,transparent 60%),linear-gradient(165deg,#b25a28,#5a2a12);color:#fdeadd;border-color:#e0a06a;box-shadow:inset 0 0 0 3px #3a1a08,inset 0 0 0 4px rgba(224,160,106,.55)}
-.shop-cd[data-p="sparpack"] .shop-cd-p,.shop-cd[data-p="sparpack"] .shop-cd-own{color:#f3d5bf}.shop-cd[data-p="sparpack"] .shop-cd-v{background:#4a2110}
-.shop-cd[data-p="sparpack"] .shop-tag{background:#3a1a08;color:#f6e3d4;border-color:#e0a06a}.shop-cd[data-p="sparpack"] .shop-heart{color:#f3d5bf}
-.shop-sparpack{position:relative;overflow:hidden;background:radial-gradient(110% 60% at 85% 0%,#d9803f 0,transparent 58%),linear-gradient(165deg,#b25a28,#5a2a12);color:#fdeadd;border-color:#e0a06a}
-.shop-sparpack .eyebrow,.shop-sparpack .shop-price span{color:#f0b98e}.shop-sparpack .linkish,.shop-sparpack .shop-gift p,.shop-sparpack .shop-owned,.shop-sparpack .shop-price,.shop-sparpack .shop-deadline{color:#f8e2d2}
-.shop-sparpack .eyebrow{padding-right:70px}.shop-sparpack .hint,.shop-sparpack .shop-list{color:#f3d5bf}
-.shop-sp-band{position:absolute;top:14px;right:-38px;transform:rotate(35deg);margin:0;padding:3px 44px;background:#f6e3d4;color:#5a2a12;font:700 12px/1.5 var(--f-mono);letter-spacing:.18em;text-transform:uppercase}
-.shop-sp-box{background:rgba(246,227,212,.07);border-color:rgba(224,160,106,.4)}.shop-sp-box .shop-pv-l,.shop-sparpack .shop-pt .shop-pv-l{color:#f0b98e}
-.shop-sparpack .shop-pt{background:rgba(246,227,212,.07);border-color:rgba(224,160,106,.4)}
-.shop-sp-pv{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;margin:14px 0;padding:14px;border:1px dashed rgba(224,160,106,.45);border-radius:6px}
-.shop-sp-pv figure{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;text-align:center;font-size:12.5px;color:#f3d5bf}
-.shop-sp-pv figure.wide{grid-column:span 2}.shop-sp-pv>figure>svg{display:block;height:110px;width:auto;max-width:100%}
-.shop-sp-fr{display:block;width:min(230px,100%)}.shop-sp-paper{display:block;background:#f6efe4;border-radius:6px;padding:6px 8px;color:#2a2420}
-.shop-sparpack .btn.ghost{color:#fdeadd;border-color:#e0a06a;background:transparent}.shop-sparpack .btn.ghost:hover{background:rgba(246,227,212,.12)}
-.shop-sp-land{display:block;background:#f2ece0;border-radius:6px;padding:4px;--sheet:#f2ece0;--land:#e8dfc8;--sea:#cfdcd2;--ink:#33281c}
-.shop-sp-pv .cz-asw{width:44px;height:44px}
-.shop-sp-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center}.shop-sp-pat{display:block;position:relative;height:120px;overflow:hidden;border-radius:6px}
-.shop-sp-pat .czp{color:#f6e3d4;opacity:.9;-webkit-mask-image:none;mask-image:none}
-.shop-sparpack .emb-letters .bub{color:var(--lp-ink)}
-@media (max-width:560px){.shop-sp-two{grid-template-columns:1fr}.shop-sp-pv figure.wide{grid-column:auto}}
 .hero.cd-frozenlake{--sheet:#0f2238;--sheet-2:#16304c;--ink:#eef5fa;--ink-2:#cfe0ec;--ink-3:#a7bfd0;--rule:#2a4866;--rule-2:#9fc7dc;--accent:#9fd2ea;--accent-soft:#16304c;
   background:var(--wp-lake,none) center bottom/100% auto no-repeat,radial-gradient(circle at 80% 16%,#f4f5ec 0 13px,rgba(244,245,236,.22) 14px,transparent 46px),linear-gradient(180deg,#0a1830,#173455 58%,#3e6889);border-color:#c9dfeb;outline:1px solid rgba(201,223,235,.6);outline-offset:-8px}
 .hero.cd-frozenlake .hero-name{color:#f3f8fb;font-family:'IM Fell English',var(--f-display)}.hero.cd-frozenlake .hero-pre{font:600 12px/1.3 var(--f-mono);letter-spacing:.2em;text-transform:uppercase;color:#9fd2ea}
@@ -712,22 +470,13 @@ body:has(.shop-bagbar) .toast{top:calc(64px + env(safe-area-inset-top,0px));bott
 .dm-pm-ring{position:absolute;left:0;top:-2px;width:42px;height:42px;overflow:visible;opacity:.5;transform:rotate(-8deg)}
 .lm-sw{position:relative;display:block;width:86px;height:42px}.lm-sw .dm-pm{position:relative;top:auto;right:auto}
 .cz-g-lm .cz-tv{color:var(--ink)}
-.shop-emb-art{position:relative;display:inline-block;padding:0 10px 10px 0}.shop-emb-art .lp-sw{width:72px;height:52px}.shop-emb-art .dm-wax{right:2px;bottom:2px}
-.emb-letters{display:grid;gap:22px;padding:4px 10px 12px}.emb-letters .bub{max-width:100%;align-self:stretch}
-.emb-grid figure{display:grid;justify-items:center;gap:8px}
-.emb-seals{display:flex;gap:16px;padding:4px 0 12px}.emb-seals .dm-wax{position:relative;right:auto;bottom:auto}
-.emb-stamps{display:flex;gap:12px;color:var(--ink)}.emb-stamps .dm-pm{position:relative;top:auto;right:auto}
-.emb-ep{display:grid;justify-items:center;font-family:var(--f-display,Georgia,serif)}.emb-ep b{font-size:20px}.emb-ep i{color:var(--ink-2)}
 /* the Cartographer's Pack: land pictures, the drawer's figures, the try-on note on the map, the poster's lock */
 .ctg-land{display:block;width:240px;max-width:100%;height:auto;border-radius:4px}.ctg-land.mini{width:88px}.ctg-land.big{width:480px}
 .ctg-land .shop-shim{stroke-dasharray:28 260;animation:shopShim 9s linear infinite}
 @media (prefers-reduced-motion:reduce){.ctg-land .shop-shim{animation:none;opacity:0}}
-.ctg-hero{display:flex;justify-content:center}
 .ctg-figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:8px 0 16px}
 .ctg-fig{margin:0;display:grid;gap:6px;justify-items:center;text-align:center}.ctg-fig .ctg-land{width:100%}.ctg-fig figcaption{display:grid;gap:2px;font-size:13px}
-.ctg-mcs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.ctg-mc{display:grid;justify-items:center;gap:3px;font-size:12px;line-height:1.2;max-width:58px;text-align:center}.ctg-mc .ctg-land{width:52px}
 .ctg-pst{width:78px;height:auto;display:block;margin:0 auto;box-shadow:0 4px 10px -6px rgba(0,0,0,.6);border-radius:2px}
-.shop-ctg-art .ctg-land{width:104px}
 .ctg-try{border:1px dashed var(--rule-2);border-radius:6px;padding:8px 10px;margin:0 0 10px;background:var(--sheet-2,var(--sheet));font-size:14px}.ctg-try p{margin:0}
 .ctg-try .ctg-try-b{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px}
 .pst-opt .cz-lock{width:9px;height:11px;margin-left:5px;vertical-align:-1px}
@@ -774,14 +523,12 @@ body:has(.shop-bagbar) .toast{top:calc(64px + env(safe-area-inset-top,0px));bott
 .mlk-gh{display:flex;gap:6px;align-items:baseline;margin:12px 0 6px;font-size:12.5px;line-height:1.35;color:var(--ink-2)}.mlk-gh .cz-lock{flex:none;width:9px;height:11px;color:var(--ink-3);position:relative;top:1px}
 .mlk-t.on .mlk-ts{color:var(--ink);font-weight:600}
 .mlk-foot{margin:8px 0 0;font-size:12.5px}
-.shop-scrim.mlk-dr{z-index:3100}.shop-dr.mlk-dr{z-index:3101}
 .mlk-gal{margin:4px 0 18px;padding-bottom:4px;border-bottom:1px solid var(--rule)}
 .mlk-gal-h{font-size:18px;font-weight:650;margin:4px 0 2px}
 .mlk-gal>.hint{margin:0}
 .mlk-fig{padding:6px;border-radius:6px}.mlk-fig.on{background:var(--sheet);box-shadow:inset 0 0 0 1px var(--rule-2)}
 .mlk-fig figcaption .hint{font-size:12px}
 .shop-cb-art{display:flex;flex-direction:column;align-items:center;gap:5px;width:100%}.shop-cb-art .cu-note{width:84px;border-radius:3px;box-shadow:0 4px 8px -5px rgba(18,41,42,.6)}.shop-cb-art .cu-coin{width:30px;height:auto}
-.shop-cb-cur{display:grid;gap:10px;justify-items:center}.shop-cb-cur .shop-cb-n1{max-width:380px}.shop-cb-row{display:flex;align-items:center;justify-content:center;gap:14px;width:100%}.shop-cb-row .shop-cb-n2{max-width:220px;flex:1 1 auto;min-width:0}.shop-cb-row .cu-coin{width:96px;flex:none;height:auto}
 .cu-seg .cu-try,.cz-seg .cu-try{border-style:dashed}.cu-try-note{margin:8px 0 0;padding:8px 10px;border:1px dashed var(--rule-2);border-radius:6px;font-size:13px;background:var(--sheet-2,var(--sheet))}
 :root[data-accent="midgold"]{--accent:#8a6519;--accent-hi:#6f5012;--accent-ink:#fffaf0;--accent-soft:#f3ead3;--guill:#8a6519}
 @media (prefers-color-scheme: dark){:root[data-accent="midgold"]:not([data-theme="light"]){--accent:#ecd48c;--accent-hi:#f3e2ad;--accent-ink:#1a1405;--accent-soft:#2a2516;--guill:#ecd48c}}
@@ -852,16 +599,13 @@ body:has(.shop-bagbar) .toast{top:calc(64px + env(safe-area-inset-top,0px));bott
 .club-sl-v svg{width:36px;height:36px}
 .club-sl-n{display:flex;flex-direction:column;font-weight:600;font-size:14px}
 .club-sl .btn,.club-sl .chip,.club-sl>.hint{justify-self:start}
-.shop-new{color:var(--accent);font-weight:600}
 .shop-cmp-w{overflow-x:auto;margin:6px 0 16px}
 .shop-cmp{width:100%;border-collapse:collapse;font-size:14px}
 .shop-cmp th,.shop-cmp td{padding:7px 10px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
 .shop-cmp thead th{font:600 11px/1.3 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
 .shop-cmp tbody th{font-weight:500;color:var(--ink-2)}
 .shop-cmp td:last-child,.shop-cmp thead th:last-child{background:var(--accent-soft);color:var(--ink)}
-.shop-more{margin:0 0 14px}
 @media (max-width:600px){.shop-cmp{font-size:13px;table-layout:fixed}.shop-cmp th,.shop-cmp td{padding:6px 5px;overflow-wrap:break-word}.shop-cmp thead th{letter-spacing:.04em}}
-.shop-more>summary{cursor:pointer;min-height:36px;line-height:36px;color:var(--ink-2)}
 .desk-hint{display:block;text-align:left;margin:0 0 14px}
 .desk-hint p{margin:0 0 8px}
 /* the Card Pack's seven designs: the paper and the type change, the rank's border does not. Each card sets the
@@ -946,7 +690,6 @@ body:has(.shop-bagbar) .toast{top:calc(64px + env(safe-area-inset-top,0px));bott
 .chr-dec li{display:grid;gap:2px;padding:8px 0;border-bottom:1px solid var(--rule)}
 .chr-dec .when{font:500 12px var(--f-mono);opacity:.8}
 .chr-gap td{opacity:.7;font-style:italic}
-@media (max-width:640px){.shop-item{padding:16px}.shop-price{text-align:left}.shop-pv-decree{padding-right:16px;padding-bottom:120px}.shop-pv-decree .stamp{top:auto;bottom:14px}.shop-price{font-size:24px}}
 /* Cities: one city at a time */
 .cx-todo{margin:0 0 16px;padding:12px 14px;border:1px solid var(--rule);border-left:3px solid var(--accent);border-radius:4px;background:var(--sheet)}
 .cx-todo .lbl-h{margin:0 0 8px}
@@ -975,10 +718,8 @@ body:has(.shop-bagbar) .toast{top:calc(64px + env(safe-area-inset-top,0px));bott
 .cx-list-h{margin:10px 0 2px}
 /* a list of cities taller than the window scrolls by itself (16 November 2026): pinned beside a long city card it
    used to hide its last cities until the page reached the card's end. The padding keeps the focus ring inside it. */
-@media (min-width:861px){
-  .cx-list{top:8px;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:4px;margin:-4px}
-  .cx-list>*{flex:none}
-}
+@media (min-width:861px){.cx-list{top:8px;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:4px;margin:-4px}
+  .cx-list>*{flex:none}}
 .cx-item{display:flex;flex-direction:column;gap:3px;text-align:left;padding:10px 12px;min-height:44px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet);color:var(--ink);cursor:pointer;font:inherit}
 .cx-item:hover{border-color:var(--ink-3)}
 .cx-item.on{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent);background:var(--accent-soft)}
@@ -1081,8 +822,7 @@ body:has(.shop-bagbar) .toast{top:calc(64px + env(safe-area-inset-top,0px));bott
 .mp-nets-l li{display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid var(--rule);font-size:13px;overflow-wrap:anywhere}
 .mp-net-sw{flex:none;width:14px;height:14px;margin-top:2px;border-radius:50%;border:1px solid var(--rule)}.mp-net-sw.off{background:transparent;border:2px dashed var(--down)}
 .mp-link{font-size:13px;margin:6px 0}
-@media (max-width:860px){
-  .cx-stock{grid-template-columns:repeat(5,minmax(64px,1fr));overflow-x:auto}
+@media (max-width:860px){.cx-stock{grid-template-columns:repeat(5,minmax(64px,1fr));overflow-x:auto}
   .cx-stk{padding:6px 8px;grid-template-columns:1fr}.cx-stk-v{text-align:left;font-size:15px}
   .cx-ul{display:none}.cx-us{display:inline}
   .cx-wrap{grid-template-columns:1fr}
@@ -1092,5 +832,4 @@ body:has(.shop-bagbar) .toast{top:calc(64px + env(safe-area-inset-top,0px));bott
   .cx-item{flex:none;min-width:150px;max-width:210px}
   .cx-item .cx-it-b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .cx-cats{top:72px}
-  .city.cx-detail{padding:16px 14px}
-}
+  .city.cx-detail{padding:16px 14px}}

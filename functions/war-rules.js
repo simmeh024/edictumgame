@@ -55,6 +55,15 @@ export function warOf(mine, uid, foe, d, now, stages) {
   const w = dA && (!dB || dA <= dB) ? mine.wars[d] : foe.wars[uid];
   return { since: decl, g: w && ['b', 'c', 'r'].includes(w.g) ? w.g : 'c', offA: pA > decl };
 }
+/* the war between two records (warOf) was started by the first one: the earlier of the two declarations, unless a peace or a
+   surrender between them ended that war, for a record keeps a war it once declared; then the later one. False with no
+   declaration at all */
+export function warMine(mine, uid, foe, d) {
+  const a = num(mine && mine.wars?.[d]?.t), b = num(foe && foe.wars?.[uid]?.t);
+  if (!a || !b) return a > 0;
+  const lo = Math.min(a, b), hi = Math.max(a, b), over = [mine.peace?.[d], foe.peace?.[uid], mine.surr?.[d], foe.surr?.[uid]].some(t => num(t) > lo && num(t) < hi);
+  return over ? a > b : a <= b;
+}
 /* a nation nobody may attack now: in its grace after coming back (grc, GRACE_MS at most), or in the days after it rose
    again (shd, SHIELD_MS after its founding at most); the game's wrShielded */
 export function shielded(n, now) {

@@ -39,9 +39,9 @@ test('7: the seven packs that had never sold cost €1.99',()=>{
 test('18: every product says the day it went on sale, and the page marks the new ones for a fortnight',()=>{
   for(const [k,v] of Object.entries(P))assert.ok(Number.isFinite(Date.parse(v.added)),`${k} has an added date`);
   assert.ok(game.includes('const SHOP_NEW_DAYS=14;'));
-  assert.ok(game.includes("...(!c.own&&shopIsNew(c.p)?[['new','New']]:[])"),'the New mark, on what the player does not own');
+  assert.ok(game.includes("return shopIsNew(c.p,t)?'New':'';")&&game.includes("cards.filter(c=>c.sell&&!c.own)"),'the New mark, on what the player does not own');
   assert.ok(/const SHOP_SORTS=\[\['','The Bureau’s order'\],\['new','Newest first'\],\['price','Price, lowest first'\],\['pieces','Most pieces'\]\];/.test(game));
-  assert.ok(game.includes("const secd=f==='all'&&!SHOP.sort&&"),'a sort shows one grid, without sections');
+  assert.ok(game.includes("const sale=shopSortCards(cards.filter("),'the sort orders the one grid');
   /* the saved sort is read before SHOP_SORTS exists (the Shop's state is set up first), so it is checked by its keys */
   assert.ok(game.includes("SHOP.sort=(v=>typeof v==='string'&&/^(new|price|pieces)$/.test(v)?v:'')(shopLs('sort',''));"));
   /* the sort itself */
@@ -124,7 +124,7 @@ test('19: Wear it all puts a pack’s pieces on in one change that Undo takes ba
   assert.ok(game.includes('czSave(o=>{Object.assign(o,w.set);'));
   assert.ok(game.includes("act:{a:'shop-wear-undo',l:'Undo'}"));
   assert.ok(game.includes("act:{a:'shop-wear',l:'Wear it all'}"),'offered when a pack’s payment is confirmed');
-  assert.ok(game.includes('extra=(extra||\'\')+shopWearBtn(p);'),'and in an owned pack’s drawer');
+  assert.ok(game.includes('const bar=own?`${shopWearBtn(p)}'),'and on an owned pack’s page');
   assert.ok(game.includes('if(e&&e.lb===SHOP_WEAR_LB&&CZ.undo.length===SHOP.wearN)'),'Undo only while it is the last change');
 });
 

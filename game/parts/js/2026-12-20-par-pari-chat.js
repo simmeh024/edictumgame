@@ -24,7 +24,7 @@ function ppChatSideIn(o){
   return {u,nm,rg:typeof o.rg==='string'?o.rg.slice(0,40):'',fk:typeof o.fk==='string'&&RGC_FK_ID.test(o.fk)?o.fk:'',
     g:Number.isInteger(o.g)&&o.g>=0&&o.g<=6?o.g:0,gn:typeof o.gn==='string'?o.gn.slice(0,40):'',d:Number.isFinite(+o.d)?Math.round(+o.d):0,up:o.up===1,npc:o.npc===1,v:o.v===1,
     /* its Card Studio design: piece names only, each checked against the studio's own list when it is drawn (ppCd) */
-    cd:o.cd&&typeof o.cd==='object'&&!Array.isArray(o.cd)?Object.fromEntries(['b','t','e','f','s','x'].filter(k=>typeof o.cd[k]==='string').map(k=>[k,o.cd[k].slice(0,20)])):null};
+    cd:o.cd&&typeof o.cd==='object'&&!Array.isArray(o.cd)?Object.fromEntries(['b','t','e','f','s','x','w'].filter(k=>typeof o.cd[k]==='string').map(k=>[k,o.cd[k].slice(0,20)])):null};
 }
 /* a result line's own fields, or null for anything else */
 function ppChatLineIn(v){

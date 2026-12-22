@@ -34,7 +34,17 @@ test('Match my flag: the nearest colour it may use, never one it skips', () => {
 });
 
 test('the map colour, the capital marker and the land are in Map; the pencils are only on the own page', () => {
-  assert.match(html, /Object\.assign\(CZ_SEC_OF,\{badge:'t',card:'b',inscription:'p',territory:'g',boundary:'g',mapcol:'g',poster:'g',pin:'g'\}\)/);
+  assert.match(html, /Object\.assign\(CZ_SEC_OF,\{badge:'t',card:'b',inscription:'p',territory:'g',boundary:'g',mapcol:'g',poster:'g',pin:'g',plate:'t',dome:'g'\}\)/);
   assert.match(html, /if\(n!==S\.nation\|\|S\.view!=='nation'\|\|OBS\|\|PV\|\|typeof h!=='string'\)return h;/, 'pencils: own nation, own page, not observing');
   assert.match(html, /else if\(a==='mlk-mc-set'\)\{czTabFor\('cz-sec-g'\);uxOpen\('customise',null,'#cz-sec-g'\);\}/, 'the map card sends its colours to Customise');
+});
+
+test('every row Finery draws has a place on the page: one the split does not know would be left out', () => {
+  const rows = /rows=\[\['bg','badge'[^]*?\]\];/.exec(html)[0], keys = [...rows.matchAll(/\['([a-z]{2,3})','[a-z]+','/g)].map(m => m[1]);
+  assert.deepEqual(keys, ['bg', 'cd', 'ins', 'te', 'tb', 'np', 'mo']);
+  const split = /function czFineryRows\(body\)\{[^]*?\n\}/.exec(html)[0], ctx = vm.createContext({});vm.runInContext(split, ctx);
+  const got = ctx.czFineryRows(keys.map(k => `<h3 class="sub-h">${k === 'bg' ? 'Badge' : k}</h3><div class="cz-grid cz-g-${k}"></div>`).join('').replace(/^/, '<p>'));
+  assert.deepEqual(Object.keys(got).sort(), [...keys].sort());
+  const place = /function czRearrange\(h,n\)\{[^]*?\n\}/.exec(html)[0];
+  for (const k of keys) assert.ok(place.includes('rows.' + k), k + ' is put in a section');
 });

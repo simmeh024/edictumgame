@@ -418,64 +418,18 @@ ptBust=(f=>function(seed,look,old){
   return {...o,lay:o.lay+add,list:[...o.list,add],s:L.w===28?.9:L.w===29?.95:o.s};
 })(ptBust);
 
-/* ── the Shop: the pack's card, its drawer and what of it the nation is wearing ── */
-function shopSpArms(n,c){const a=Object.assign({s:'heater',d:'plain',t:['gules','argent'],c:'',ct:'argent',m:0,on:1},cz(n).a||{});return czArmsSVG({...a,s:'hoplon',c:c||'c-lambda',t:['gules','argent'],ct:'argent',d:'plain'});}
-function shopSpFlag(n,frame){const f=flagSVG(Object.assign({},n.flag||{},{p:'phalanx',e:'e-lambda'}),'');return frame?czFramed('f-meander',f):f;}
-function shopSpArt(n){try{return `<span class="shop-bf-art mini">${shopSpArms(n)}</span>`;}catch(e){return '';}}
 /* what of the pack the nation wears: the shield, the charge, the emblem, the flag pattern, the banknote engraving and
    the coin's metal, whatever sits in its Customise slots, and the portrait pieces */
 function shopSpWorn(n,c){let k={};try{k=cuOf(n);}catch(e){}const N=k.note||{},K=k.coin||{},f=n.flag||{},mc=safeColor(n.mapc,'');
   return [...new Set([c.a&&c.a.s==='hoplon'?'sh-hoplon':'',c.a&&c.a.c==='c-lambda'?'c-lambda':'',c.a&&c.a.c==='c-corinth'?'c-corinth':'',f.e==='e-lambda'?'e-lambda':'',f.e==='e-corinth'?'e-corinth':'',f.p==='phalanx'?'fp-phalanx':'',
     N.pat==='obol'?'cn-obol':'',K.met==='bronze'?'cm-bronze':'',(CTG_MC[mc]||[])[0]||'',
     ...SHOP_IDS.sparpack.filter(id=>Object.values(c).includes(id)),...shopPtWorn(n).filter(id=>SHOP_IDS.sparpack.includes(id))].filter(Boolean))];}
-const SP_ITEMS=[['Hoplon shield','the round shield of the phalanx, its bronze rim catching the light'],['Lambda','the letter the Lakedaimonians painted on their shields, as a charge on your arms (and your cities’ crests)'],
-  ['Corinthian Helmet','the bowl, the nose-guard and the crest, as a charge on your arms'],['Lambda on your flag','the same letter as a flag emblem'],['Corinthian Helmet on your flag','the helmet as a flag emblem'],
-  ['Phalanx','a flag pattern of four ranks of shields in close order, under a hedge of spears, in your flag’s own colours'],['Meander','a Greek key running right round your banner'],
-  ['Greek Key','the key as a banner pattern, band upon band'],['Black-Figure Band','a chain of palmettes between two rules, as it runs round the shoulder of a vase'],
-  ['the Bronze House','the temple of Athena Chalkioikos, whose walls were sheets of bronze, beside your capital on the map'],
-  ['Corinthian helmet','the helmet pushed back off the face, for any portrait in your government'],['Pilos cap','the plain felt cap of the later ranks'],['Pinned cloak','a cloak drawn over the shoulders and pinned with a fibula'],
-  ['So Be It','the whole of a Spartan answer, stamped on every edict you sign'],['Laconian inscription','“With this shield, or upon it”, on the last page of your passport'],['Round Shield','the entry stamp your visitors get in their passports'],
-  ['Black-Figure Krater','terracotta and slip-black for your nation card, with the key and the krater along its foot'],['Olive Terraces','the hillside cut into steps, with an olive on each, over all your land on the map'],
-  ['Spear Line','your border as a rank of spears standing in the ground'],['Laconian Crimson','your territory in crimson on the world map'],['Burnished Bronze','your territory in bronze on the world map'],
-  ['Skytale Strip','letter paper as the ribbon came off the message rod'],['Ostrakon','letter paper with the grain and the colour of a potsherd'],['Lambda Seal','crimson wax pressed with the letter'],
-  ['Day-Runner Post','a postage stamp of the hemerodromos, who ran to Athens in two days'],['Laconic sign-off','as few words as will carry the matter, over your name'],
-  ['Iron Spits','a banknote engraving of the obeloi Laconia used for money'],['Burnished bronze','a bronze that has been handled, for your coin'],
-  ['Laconian Crimson','an accent colour, the crimson of the cloak'],['“the Laconic”','an epithet after your nation’s name']];
-function shopSpPack(n,t){
-  const own=shopOwns('sparpack'),off=shopSaleOff('sparpack',t),nm=n.name,cap=n.capital||'the capital',seed=hash(nm||'')%9973;
-  const sl=(shopCat()||{}).sale,end=off&&sl?Date.parse(sl.until):0,left=end-t,d=Math.floor(left/DAY),h=Math.floor(left%DAY/36e5);
-  const fig=(x,c,cls)=>x?`<figure${cls?` class="${cls}"`:''}>${x}<figcaption>${esc(c)}</figcaption></figure>`:'';
-  let arms='',arms2='',flag='',card='',land='',stamp='',note='',coin='',pat='',pass='',letter='';
-  try{arms=shopSpArms(n);arms2=czArmsSVG({s:'hoplon',d:'plain',t:['or','sable'],c:'c-corinth',ct:'sable',m:0,on:1});flag=shopSpFlag(n,true);stamp=czStampArt('s-laconic',n);}catch(e){}
-  try{card=`<div class="shop-pv-hero" inert>${hero(shopPv(n,{cd:'cd-blackfig',p:'p-greekkey',t:'t-laconic',a:'a-crimson'}))}</div>`;}catch(e){}
-  try{land=ctgLandSVG(n,{big:1,te:'te-olive',tb:'tb-spears'});}catch(e){}
-  try{note=cuNoteSVG(n,shopCbCur(n,{pat:'obol'},{}),{cls:'shop-cb-n1',label:'A banknote in the Iron Spits engraving'});}catch(e){}
-  try{coin=cuCoinSVG(n,shopCbCur(n,{},{met:'bronze'}),{label:'A coin in burnished bronze'});}catch(e){}
-  try{pat=czPatSVG('p-blackfig',seed);}catch(e){}
-  try{pass=`<svg viewBox="0 0 122 66" class="shop-sp-ps" aria-hidden="true">${ppStampBody({sh:'ps-hoplon',bd:'pb-single',ink:'pi-red',ic:'',t1:nm,t2:'ADMITTED',nm},t,'spps'+(++czSeq),false)}</svg>`;}catch(e){}
-  try{letter=shopEmbLetter(n,'lp-i-skytale','ls-s-lambda','lg-s-laconic','lm-runner',`From ${cap}: send the grain by the coast road. Our runner waits for your answer, and he has been told not to wait long.`);}catch(e){}
-  const pin=`<svg viewBox="40 6 40 44" class="shop-or-pin" aria-hidden="true">${SHOP_PIN['pn-chalkioikos']}</svg>`;
-  return `<section class="shop-item shop-sparpack" aria-labelledby="shop-sp-h"><p class="shop-sp-band" aria-hidden="true">Laconia</p>
-    <div class="shop-head"><div><p class="eyebrow">Permanent · one payment · thirty pieces${off?` · ${off}% off this week`:''}</p><h2 class="h2" id="shop-sp-h">Spartan Pack</h2></div><p class="shop-price" id="shop-sparpack-price">${shopWas('sparpack')}${esc(shopPrice('sparpack'))}<span>once</span>${shopLocalTag('sparpack')}</p></div>
-    <p>Thirty pieces of Laconia, one or more for every part of ${esc(nm)}: the arms and the flag, the portraits, the banner and the decrees, the card and the map, the letters, the passport, the money and the colour of the game itself. Say little; be seen. All yours for good.</p>
-    <div class="shop-pv-box shop-sp-box"><p class="shop-pv-l">Your card, in Black-Figure Krater with the Greek Key banner and “the Laconic”</p>${card}</div>
-    <div class="shop-sp-pv" aria-label="Preview on ${esc(nm)}">${fig(arms,'Hoplon shield, with the Lambda')}${fig(arms2,'The Corinthian Helmet, on any shield')}${fig(flag?`<span class="shop-sp-fr">${flag}</span>`:'','The Phalanx and the Lambda, in the Meander frame','wide')}
-      ${fig(stamp?`<span class="shop-sp-paper">${stamp}</span>`:'','So Be It')}${fig(pin,'The Bronze House on the map')}${fig(land?`<span class="shop-sp-land">${land}</span>`:'','Olive Terraces and the Spear Line','wide')}
-      ${fig(pass?`<span class="shop-sp-paper">${pass}</span>`:'','Round Shield entry stamp')}${fig('<span class="cz-asw" data-a="crimson"></span>','Laconian Crimson')}${fig(coin,'Burnished bronze')}</div>
-    <div class="shop-pv-box shop-sp-box"><p class="shop-pv-l">Your letters on Skytale Strip, sealed with the Lambda and run to the door by the Day-Runner</p><div class="emb-letters">${letter}</div></div>
-    <div class="shop-pv-box shop-sp-box"><p class="shop-pv-l">Your banner in the Black-Figure Band, and the ${esc((()=>{try{return cuOf(n).nm;}catch(e){return 'currency';}})())} engraved in Iron Spits</p><div class="shop-sp-two"><span class="shop-sp-pat">${pat}</span>${note}</div></div>
-    ${shopPtSec(n,'sparpack')}
-    <ul class="shop-list">${SP_ITEMS.map(([a,b])=>`<li><b>${esc(a)}</b>: ${esc(b)}.</li>`).join('')}</ul>
-    ${off?`<p class="shop-deadline">Half price until <time datetime="${esc(new Date(end).toISOString())}">${esc(new Date(end-1000).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}))}, 23:59 UTC</time>. ${left<2*DAY?`<b>${d?d+' day'+(d===1?'':'s')+' and ':''}${h} hour${h===1?'':'s'} left.</b>`:`${d} days left.`} After that it is its usual price, and it stays in the Shop.</p>`:''}
-    ${own?shopOwned('sparpack'):`<div class="row shop-row">${shopCta('sparpack','Buy the Spartan Pack · '+shopPay('sparpack'))}</div>`}${shopGiftHTML('sparpack')}
-  </section>`;
-}
 /* the browser check's window into the pack (test/spartan-pack.mjs sets EDICTUM_PROBE before the page loads) */
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.sp={arms:a=>czArmsSVG(a),flag:f=>flagSVG(f,''),framed:(fr,h)=>czFramed(fr,h),pat:(p,s)=>czPatSVG(p,s),pin:(id,n)=>pnSVG(id,n),pinArt:id=>SHOP_PIN[id],stamp:(id,n)=>czStampArt(id,n),
   land:(n,o)=>ctgLandSVG(n,o),card:(n,cd)=>shopCardMini(n,cd),hero:(n,o)=>hero(shopPv(n,o)),wax:(n,ls)=>dmWaxN(n,ls),post:(n,lm,t)=>dmStampN(n,lm,t),sign:(n,lg)=>dmSignN(n,lg),
   pass:(s,t)=>ppStampBody(s,t,'sppv'+(++czSeq),false),note:(n,pat)=>cuNoteSVG(n,shopCbCur(n,{pat},{}),{cls:'sp-note-n',label:'Iron Spits'}),coin:(n,met)=>cuCoinSVG(n,shopCbCur(n,{},{met}),{label:'Burnished bronze'}),
   med:(n,look)=>cvMed({seed:ptLeadSeed(n),look,cls:'cv-med-l'}),letter:(n,lp,ls,lg,lm,x)=>shopEmbLetter(n,lp,ls,lg,lm,x),cz:n=>cz(n),defArms:n=>czDefaultArms(n),shop:()=>SHOP,enumShop:()=>{shopEnum();czVer++;},
-  drawer:(n,t)=>shopSpPack(n,t),cards:(n,t)=>shopCards(n,t),worn:n=>shopSpWorn(n,cz(n)),saleOff:(p,t)=>shopSaleOff(p,t),mine:()=>[...czMine()].filter(id=>SHOP_IDS.sparpack.includes(id)),
+  drawer:(n,t)=>shpPackView('sparpack',n,t),cards:(n,t)=>shopCards(n,t),worn:n=>shopSpWorn(n,cz(n)),saleOff:(p,t)=>shopSaleOff(p,t),mine:()=>[...czMine()].filter(id=>SHOP_IDS.sparpack.includes(id)),
   names:()=>({sh:CZ_SHIELDS.hoplon,pat:PATTERNS.phalanx&&PATTERNS.phalanx[0],cu:CU_PATS.obol,met:CU_METALS.bronze&&CU_METALS.bronze[0],emb:EMBLEMS['e-lambda'],w28:PT_ROW_BY.w[2][28],w29:PT_ROW_BY.w[2][29],x20:PT_ROW_BY.x[2][20]})};}catch(e){}
 
 /* ───────── the region's next wonders: a vote, then the Grand Arena, the Regional Mint and the Great Exchange (3 December 2026) ─────────

@@ -60,7 +60,7 @@ const HEX = L[6], NEXT = L[7];
 const slot = (m, c) => ({ m, x: 0, pk: c, u: { 1: c }, wc: 0 });
 const division = (n, slots, more = {}) => ({ b: 'b1', n, at: 0, rd: { gr: 1, p: 3, t: 0 }, s: slots, ...more });
 const ledger = units => ledgerNext(ledgerEmpty(), Object.entries(units).map(([m, c]) => ({ k: 'build', m, mk: 1, c })), { now: T0, o: 'test' }).head;
-const nationDoc = rec => ({ reg: REG, j: JSON.stringify(rec), army: 1 });
+const nationDoc = rec => ({ reg: REG, j: JSON.stringify({ pop: 20, ...rec }), army: 1 });
 const at = (...uids) => Object.fromEntries(uids.map(u => [u, { t: T0, g: 'c' }]));
 /* A, B and C, each at war with the other two; A's base on L[0], B's on L[10], C's beside the hex */
 function world({ a = {}, b = {}, c = {}, aDivs, bDivs, cDivs, more = {} } = {}) {

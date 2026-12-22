@@ -177,7 +177,7 @@ const [ABASE, TO, BBASE, TO2] = LOWS;
 const ledger = units => (Object.keys(units).length ? ledgerNext(ledgerEmpty(), Object.entries(units).map(([m, c]) => ({ k: 'build', m, mk: 1, c })), { now: 1, o: 'test' }).head : ledgerEmpty());
 const slot = (m, c, x = 0) => ({ m, x, pk: c, u: { 1: c }, wc: 0 });
 const division = (n, s, more = {}) => ({ b: 'b1', n, at: 0, rd: { gr: 1, p: 3, t: 0 }, s, ...more });
-const nation = (rec, army) => ({ reg: REG, j: JSON.stringify(rec), army });
+const nation = (rec, army) => ({ reg: REG, j: JSON.stringify({ pop: 20, ...rec }), army });
 function world({ aS = [slot(TANK, 60)], bS = [slot(RIFLE, 100, 2), slot(RIFLE, 100)], bBase = {}, aBase = {}, bArmy = 1, bDiv = {} } = {}) {
   const count = S => S.reduce((t, x) => ({ ...t, [x.m]: (t[x.m] || 0) + x.u[1] }), {});
   return fakeDb({

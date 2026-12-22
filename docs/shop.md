@@ -108,21 +108,21 @@ catalogue and from every place the game or the server asks whether a player is a
 
 | Product | ID | What it grants | Verdict |
 |---|---|---|---|
-| Founder's Package | `founder` | looks: badge, banner pattern, flag frame, edict stamp, capital marker, passport inscription, land finish, two flag patterns, two emblems, the seven card designs and two letter papers of the Card Pack (`includes`), four portrait pieces; the museum certificate; and 30 days of the Club (`clubDays`) | Looks: fine. The 30 days carry the Club's perks, so findings C1 and C2 apply to them |
-| Nation Identity Card Pack | `idpack` | looks: seven card designs, two letter papers, two portrait pieces | Fine |
-| Black Friday Pack | `bfpack` | looks: shield, charge, emblem, card, stamp, banner, marker, letter paper, epithet, accent, two portrait pieces | Fine |
-| Old Republic Pack | `orpack` | looks, as the Black Friday Pack's kinds (a legionary's helmet among the portrait pieces) | Fine |
-| Age of Sail Pack | `sailpack` | looks, the same kinds (a Kraken, a Lighthouse marker, a captain's coat) | Fine |
-| Central Bank Pack | `cbpack` | looks: two banknote engravings, the Clear window strip, a coin metal and a coin shape, card, stamp, marker, paper, epithet, two portrait pieces | Fine. The banknote and coin pieces only choose how the nation's money is drawn (`CU_LOCK`); no exchange rate, Foreign Exchange Bureau, credibility or forgery code reads them |
-| Tulip Mania Pack | `tulippack` | looks: shield, charge, emblem, card, banknote engraving, stamp, banner, marker, paper, epithet, accent, two portrait pieces | Fine |
-| Cartographer's Pack | `cartopack` | looks: four land finishes, three border lines and three map colours (seen by everyone on the map), a marker, an epithet, a poster look, two portrait pieces | Fine. A map colour or finish shows nothing more of the map than any other |
-| Embassy Stationery | `embpack` | looks: three letter papers, three wax seals, two signatures, two postage stamps, an epithet, two portrait pieces | Fine |
-| Mayan Pack | `mayapack` | looks: twelve portrait pieces, a land finish, a card, a banknote engraving | Fine |
-| African Kingdoms Pack | `afripack` | looks: two banners, two accents, shield, marker, emblem, two charges, stamp, two banknote engravings, three portrait pieces | Fine |
-| Bestiary Pack | `beastpack` | looks: eight beasts as charges and emblems, shield, flag pattern, flag frame, two banners, stamp, marker, land finish, card, paper, seal, epithet | Fine |
-| Winter Pack | `winterpack` | looks: twenty pieces, one or more for every part of Customise | Fine |
-| Spartan Pack | `sparpack` | looks: thirty pieces after Sparta's hoplites (the Hoplon shield, the Phalanx flag pattern, the Spear Line border, the Corinthian helmet portrait piece) | Fine: named after soldiers' kit, but every piece is drawn and changes nothing an army does. The nearest to the line in name only |
-| Valentine's Pack | `valpack` | looks: twelve pieces | Fine |
+| Founder's Package | `founder` | looks: badge, banner pattern, flag frame, edict stamp, capital marker, passport inscription, land finish, two flag patterns, two emblems, the seven card designs and two letter papers of the Card Pack (`includes`), four portrait pieces; the museum certificate; and 30 days of the Club (`clubDays`); a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Looks: fine. The 30 days carry the Club's perks, so findings C1 and C2 apply to them |
+| Nation Identity Card Pack | `idpack` | looks: seven card designs, two letter papers, two portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
+| Black Friday Pack | `bfpack` | looks: shield, charge, emblem, card, stamp, banner, marker, letter paper, epithet, accent, two portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
+| Old Republic Pack | `orpack` | looks, as the Black Friday Pack's kinds (a legionary's helmet among the portrait pieces); a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
+| Age of Sail Pack | `sailpack` | looks, the same kinds (a Kraken, a Lighthouse marker, a captain's coat); a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
+| Central Bank Pack | `cbpack` | looks: two banknote engravings, the Clear window strip, a coin metal and a coin shape, card, stamp, marker, paper, epithet, two portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine. The banknote and coin pieces only choose how the nation's money is drawn (`CU_LOCK`); no exchange rate, Foreign Exchange Bureau, credibility or forgery code reads them |
+| Tulip Mania Pack | `tulippack` | looks: shield, charge, emblem, card, banknote engraving, stamp, banner, marker, paper, epithet, accent, two portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
+| Cartographer's Pack | `cartopack` | looks: four land finishes, three border lines and three map colours (seen by everyone on the map), a marker, an epithet, a poster look, two portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine. A map colour or finish shows nothing more of the map than any other |
+| Embassy Stationery | `embpack` | looks: three letter papers, three wax seals, two signatures, two postage stamps, an epithet, two portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
+| Mayan Pack | `mayapack` | looks: twelve portrait pieces, a land finish, a card, a banknote engraving; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
+| African Kingdoms Pack | `afripack` | looks: two banners, two accents, shield, marker, emblem, two charges, stamp, two banknote engravings, three portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
+| Bestiary Pack | `beastpack` | looks: eight beasts as charges and emblems, shield, flag pattern, flag frame, two banners, stamp, marker, land finish, card, paper, seal, epithet; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
+| Winter Pack | `winterpack` | looks: twenty pieces, one or more for every part of Customise; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
+| Spartan Pack | `sparpack` | looks: thirty pieces after Sparta's hoplites (the Hoplon shield, the Phalanx flag pattern, the Spear Line border, the Corinthian helmet portrait piece); a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine: named after soldiers' kit, but every piece is drawn and changes nothing an army does. The nearest to the line in name only |
+| Valentine's Pack | `valpack` | looks: twelve pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
 | The Chancery Club | `vip` | the Club perks C1 to C10 below | C1 breaks the rule; C2 nearly does |
 | The Chancery Club, yearly | `vipyear` | the same Club, paid for a year | As `vip`: C1 breaks the rule; C2 nearly does |
 | The Chancery Club, every three months | `vipq` | the same Club, paid for three months at a time (added on the owner's pick, 20 December 2026, with C1 still open) | As `vip`: C1 breaks the rule; C2 nearly does |
@@ -363,29 +363,101 @@ npm run test:rules          # includes test/shop-rules.test.mjs: ownership, bill
 npm run test:shop-e2e       # the browser: buying, wearing, a neighbour, a forger, the Club, the desk of ten, a phone
 npm run test:fx             # includes test/shop-round-five.test.mjs: the basket discount (page and server agree), New and sorting, Wear it all, purchases, the funnel
                             # and test/shop-basket-deal.test.mjs: the basket discount's words on the page
+npm run test:shop-pages     # the browser, no emulators: the front, every pack's page and piece, the basket, Club and Mine; the nameplates' contrast
 ```
 
-## The Shop page
+## The page
 
-The page opens with the Chancery Club as a banner (this month's new pieces, price, Join), then filter chips (All, Club,
-Cosmetics, Gifts, Limited time, Wishlist) with a Hide owned switch, then the items as compact cards in a grid: two to a
-row on a desktop, one on a phone. A card shows a picture, a line about it, labels (Owned, Ends in n d, A gift, Gift only),
-its price on a tag and a Buy button. Clicking it opens a drawer (a bottom sheet on a phone) with the item's full section:
-previews, the full list, gifting, the Club's table, picks and seals. The drawer also has "Pairs well with" and
-"Recently viewed". One card a week is the Bureau's pick. A confirmed purchase stamps "Granted" on its card.
+Drawn anew on 22 December 2026: the owner asked for a Shop that is easier to use, chose it from a clickable mockup, and
+asked for new pieces and better art for every pack. The code is `game/parts/js/2026-12-22-shop-pages.js` (prefix `shp`)
+and its stylesheet; the state, the basket's sums, the buying and what is owned stay in 0650 and 0660. The page's drawing
+is lazy (`/*@lazy-view*/`), fetched just after the first page.
 
-- To add an item, add an entry in `shopCards()` (`sec` picks its section, `tags` its chips) and a case in `shopDrawerBody()`.
-  Sections (Limited time, Cosmetics, Gifts, Bundles) appear once any of them holds two items; until then the cards share one grid.
-- The wishlist, Recently viewed and Hide owned are kept on the device (`localStorage`, `edictum.shop.*`), not on the account.
-- While a drawer is open, the cards behind it keep their prices but show no buttons, so each buy button exists once.
-- **The basket.** Every one-off pack on sale has an Add button beside Buy (on its card and in its drawer). While the
-  basket holds something, a bar stays at the foot of the Shop (above the tab bar on a phone) with the count, the sum in
-  the player's currency once Paddle has priced every item (`shim local()` returns `amounts` for this), Review and Pay.
-  Review opens the basket's drawer (`SHOP.dr = 'bag'`): each pack with its price and Remove, the sum, and one Pay
-  button. Adding the Founder's Package takes the Card Pack out (it is included); what is owned since, included or no
-  longer on sale drops out by itself. Paying asks a guest to link a sign-in first and then carries on. A paid basket
-  empties at once and waits, like any purchase, until every pack in it is confirmed. Analytics event:
+The top is short: the name, "Looks only: no prestige, rank, resources or power.", the basket with its count, and three
+tabs.
+
+- **Packs.** One strip with the offer of the day (a sale, a pack about to leave, or the basket discount; `shpOffer`), one
+  for the Club, then chips by **what a pack changes** (`SHP_AT`: Flag, Arms, Card, Map, Chat, Letters, Money, Portraits,
+  Edicts, Moon, Par Pari) and a picture card for each pack: four to a row on a desktop, two on a phone. A card shows the
+  pack's scene with three of its pieces on the player's own nation, its name, how many pieces, its price, one mark at most
+  (the sale, the days left, or New) and a plus that puts it in the basket. With a chip chosen, a card shows the pack's
+  piece for that place and opens on it. The sort list is beside the heading.
+- **Club.** What it costs, the plans, this month's pieces to choose from, the comparison and the full list.
+- **Mine.** The packs owned, each with Wear it all and the way to Customise, and those saved with the heart.
+
+**A pack's page** (`shpPack`) is the same for every pack: a large preview on the pack's scene, a picture of each piece to
+choose, one line about it with Try it on where the game can (`shpTry`), and the price with Add and Buy always in view. It
+is a dialog in two columns on a desktop and fills the screen on a phone, where the preview stays in sight on a tall
+screen. "These pieces in words" lists each piece with its line. Gifting, dates and what a sale does are under it. The
+basket is a sheet of its own (`shpBasket`): its lines, the three steps of the discount with the one reached marked, what
+it saves and one Pay button. Over the map (from How your nation looks) the same page opens as a sheet, led by the land.
+
+- **A new pack** is a row in `SHP_PACK` (the ground under its scene, its line, the three pieces on its card and the
+  tinctures of its shield), its pieces' lines in `SHP_SAY`, and its scene in `game/lazy/packart.js`. A kind of piece that
+  is new needs its place in `SHP_OF` and its drawing in `shpPiece`. `test/shop-pages.mjs` fails when a piece has no
+  picture, no name of its own on the page, or no line.
+- Each buy button exists once: a card never pays, only its page, the basket and the Club do.
+- What is saved for later is kept on the device (`localStorage`, `edictum.shop.*`), not on the account.
+- Gone with the old page: the sections, Hide owned (Mine has what is owned), Recently viewed, "Pairs well with", the
+  Bureau's pick of the week.
+- **The basket.** While it holds something, a bar stays at the foot of the Shop (above the tab bar on a phone) with the
+  count, the sum in the player's currency once Paddle has priced every item (`shim local()` returns `amounts` for this)
+  and the way to the basket. Adding the Founder's Package takes the Card Pack out (it is included); what is owned since,
+  included or no longer on sale drops out by itself. Paying asks a guest to link a sign-in first and then carries on. A
+  paid basket empties at once and waits, like any purchase, until every pack in it is confirmed. Analytics event:
   `shop_basket_checkout` (`items`).
+
+**French and Spanish.** The tabs, the filters, the basket, the buying buttons and the short lines are in `FR_MORE` (0360)
+and `ES_MORE` (0365). The packs' names, the pieces and the longer texts have no translation, as before this page. The tab
+"Mine" stays English: the same single word names the works that dig iron, and the dictionary cannot tell the two apart.
+
+## Pieces for the newer parts
+
+Every pack has three more pieces since 22 December 2026, at the same price and given to everyone who already owns the pack
+(`grantsV` 7), for parts of the game that came after the packs. They are looks like all the others. The code is
+`game/parts/js/2026-12-22-pack-pieces.js`.
+
+- **A chat nameplate** (kind `plate`, `np-…`, worn as `cz.np`): a plate behind the nation's name at the head of its lines
+  in the region chat, in CSS alone (`.npl`). A line the Edictum team signs never has one. Its words keep 4.5 to 1 against
+  the plate in both themes (`test/shop-pages.mjs` measures the picture).
+- **A landmark under glass** (kind `dome`, `mo-…`, worn as `cz.mo`): a dome beside the nation's colony on the Moon and on
+  Mars, its own and those of its region's nations whose finery the server lists.
+- **A Par Pari card back** (kind `ppback`, `pb-…`): a whole back for the nation's cards, chosen in the Card Studio
+  (docs/par-pari.md, Backs from the Shop) rather than in Customise.
+
+The nameplates are worn in Customise › Epithet, with the badge that stands beside the nation's name, and the landmarks in
+Customise › Map. A new kind with a row in `shopFineryHTML` (0670) also needs its place in `czFineryRows` and `czRearrange`
+(0940): a row those do not know is left out of the page.
+
+| Pack | Nameplate | Landmark | Card back | Pieces |
+|---|---|---|---|---|
+| Founder's Package | Gilded Charter `np-gilt` | The Founding Arch `mo-arch` | First Charter `pb-charter` | 30, the Card Pack's 14 among them |
+| Nation Identity Card Pack | Hologram Strip `np-holo` | The Registry `mo-registry` | Microprint `pb-holo` | 14 |
+| Winter Pack | Icicles `np-icicle` | The Snow Globe `mo-snowglobe` | First Frost `pb-frost` | 23 |
+| Spartan Pack | Temple Key `np-meander` | The Hoplite `mo-hoplite` | Shield Wall `pb-shieldwall` | 33 |
+| Bestiary Pack | Dragonhide `np-scales` | The Sleeping Dragon `mo-dragon` | The World Serpent `pb-serpent` | 31 |
+| Age of Sail Pack | Ship’s Rope `np-rope` | The Ship in a Bottle `mo-bottle` | Compass Rose `pb-compass` | 15 |
+| African Kingdoms Pack | Kente Strip `np-kente` | The Baobab `mo-baobab` | Kente Cloth `pb-kente` | 18 |
+| Mayan Pack | Jade Band `np-jade` | The Step Pyramid `mo-pyramid` | The Long Count `pb-longcount` | 18 |
+| Old Republic Pack | Marble Tablet `np-marble` | The Round Temple `mo-rotunda` | The Eagle Standard `pb-aquila` | 15 |
+| Tulip Mania Pack | Delft Tile `np-delft` | The Windmill `mo-windmill` | Blue Flowers `pb-delft` | 16 |
+| Cartographer’s Pack | Map Cartouche `np-cartouche` | The Great Globe `mo-globe` | Terra Incognita `pb-terra` | 18 |
+| Central Bank Pack | Guilloche `np-banknote` | The Vault `mo-vault` | Engraver’s Rosette `pb-rosette` | 15 |
+| Embassy Stationery | Airmail Edge `np-airmail` | The First Embassy `mo-embassy` | Sealed Letter `pb-letter` | 16 |
+| Black Friday Pack | Price Label `np-pricetag` | The Night Shop `mo-shop` | Bar Code `pb-barcode` | 15 |
+| Valentine’s Pack | Satin Ribbon `np-ribbon` | The Rose `mo-rose` | Paper Hearts `pb-hearts` | 15 |
+
+The piece counts in the product table at the top are those of each pack's own release; the table here is what a pack holds
+now. The Armed Forces' paint schemes stay out of the packs until Citadel Ares opens. The Club's collection did not change.
+
+## The packs' pictures
+
+`game/lazy/packart.js` draws, as SVG from numbers and with nothing a player writes in it, what was redrawn on 22 December
+2026: a painted scene for every pack (`scene`), the domes (`dome`), eight capital markers with light and shade (`pin`; on
+the map, in the Shop and in Customise) and an engraving for the foot of ten older card designs (`card`; every player who
+wears one has it). It is a lazy page, asked for the first time something is about to show it (`pkArt`). Until it is here,
+and if it never comes, a marker keeps its plain drawing and the rest is simply not drawn. Each picture is used as an image
+of its own (`pkUrl`, a blob: address the CSP allows), so the ids inside one never meet another's.
 
 ## Round five (4 December 2026)
 
@@ -427,7 +499,7 @@ The owner picked ideas 4, 5, 6, 7, 9, 16, 18, 19, 20, 22 and 24 of the 24 in the
   where Customise can show it) and the pack in the Shop. Events: `shop_spot_try`, `shop_spot_pack`.
 - **New and sorting (18).** Each product has an `added` day in the catalogue. A product added, or opened (`from`), less
   than 14 days ago carries a New mark until it is owned. A Sort list beside Hide owned offers the Bureau's order, newest
-  first, price, or most pieces. Any sort but the first shows one grid, without sections. The choice is kept on the device.
+  first, price, or most pieces. The choice is kept on the device. (Since 22 December 2026 the page is always one grid, and Mine took the place of Hide owned.)
 - **Wear it all (19).** When a single pack's payment is confirmed, the toast offers Wear it all. An owned pack's drawer
   has the same button while there is more than one piece to put on. It puts on one piece for each place Customise holds
   (card, banner, epithet, frame, stamp, pin, land, border, letters, shield and charge) in one saved change, and its Undo
@@ -457,6 +529,9 @@ older, so they get the new pieces (and other players' games see them in `finery/
 
 ## The basket discount, made plain (4 December 2026)
 
+Since 22 December 2026 the words below stand in new places (The page, above): the top of the Shop says it in one strip when
+no sale or closing pack comes first, and the basket is a sheet with the three steps. The functions are the same.
+
 The owner asked for the bulk discount to be clearer to the buyer. The page now says it wherever a pack can be bought,
 with words worked out by the same functions that price the basket (`shopBagDisc`, `shopBundleNext`; the checkout itself is
 unchanged):
@@ -479,7 +554,7 @@ unchanged):
   packs. One more pack and all three are 25% off.", "Basket discount now 15% off.", "No basket discount with one pack."
 
 Tests: `test/shop-basket-deal.test.mjs` (in `test:fx`) runs the page's functions against the real catalogue, the sale
-included; `test/shop-e2e.mjs` checks the banner, the card and drawer lines, the toast, the bar, the struck line prices
+included; `test/shop-e2e.mjs` checks the lines, the toast, the bar, the struck line prices
 and the tiers in a browser.
 
 ## The Chancery Club, round four (20 December 2026)

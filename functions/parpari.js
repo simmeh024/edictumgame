@@ -237,10 +237,14 @@ async function ppDesign(db, who, d) {
   const now = await ppClockNow(db), ref = db.doc('ppLadder/' + who.uid);
   return db.runTransaction(async tx => {
     await eligibility(tx, who, { linked: false });
-    const s = await tx.get(ref), R = ppRoll(s.exists ? s.data() : {}, ppSeason(now)), lv = ppStudioLv(R), why = ppCdCheck(d.cd, lv);
+    /* a Shop pack's back (cd.w): only one the nation's finery lists, which settle (functions/shop.js) writes from what was
+       paid for; read in the same transaction, so one refunded meanwhile is not kept */
+    const w = d.cd && typeof d.cd === 'object' ? d.cd.w : '', fin = w ? await tx.get(db.doc('finery/' + who.uid)) : null;
+    const s = await tx.get(ref), R = ppRoll(s.exists ? s.data() : {}, ppSeason(now)), lv = ppStudioLv(R), why = ppCdCheck(d.cd, lv, fin && fin.exists ? fin.get('c') : []);
     if (why.code === 'pp_design') refuse('pp_design', 'That is not a piece of the Card Studio.');
     if (why.code === 'pp_locked') throw new HttpsError('failed-precondition', why.need === PP_VICTOR ? 'That piece is the Victor’s: it is won by reaching Porphyry in Season I.'
       : `That piece is unlocked by reaching ${PP_GROUP_NAME[PP_GROUPS[why.need]]}.`, { code: 'pp_locked', need: why.need });
+    if (why.code === 'pp_pack') throw new HttpsError('failed-precondition', 'That back comes with a pack from the Shop.', { code: 'pp_pack' });
     const cd = ppCdClean(d.cd);
     /* a nation not on the ladder can only keep the classic look, which needs no record */
     if (cd || s.exists) tx.set(ref, { cd: cd || FieldValue.delete() }, { merge: true });

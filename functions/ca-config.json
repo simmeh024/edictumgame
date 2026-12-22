@@ -303,8 +303,49 @@
       "len": [5, 5],
       "rising": true,
       "unit": "power",
+      "def": [100, 250, 1000, 4000, 15000],
       "label": "Military Power Index where each title after Militia begins: Standing Army, Regional, Great, Super, Hyperpower",
       "issue": 790
+    },
+    "protect.people": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1.5,
+      "max": 100,
+      "unit": "times",
+      "def": 3,
+      "label": "Too small to attack: an attacker with this many times a nation's people may not declare war on it (idea 452)",
+      "issue": 839
+    },
+    "protect.power": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1.5,
+      "max": 100,
+      "unit": "times",
+      "def": 3,
+      "label": "Too small to attack: an attacker with this many times a nation's Military Power may not declare war on it",
+      "issue": 839
+    },
+    "protect.base": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 30,
+      "unit": "days",
+      "def": 3,
+      "label": "A new nation stays out of wars with players until this long after its first military base (idea 491)",
+      "issue": 839
+    },
+    "protect.size": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 90,
+      "unit": "days",
+      "def": 14,
+      "label": "and at the latest this long after it reaches the people for its first base (bases.popFor, 10 million)",
+      "issue": 839
     },
     "strength.exp": {
       "part": "ca1",

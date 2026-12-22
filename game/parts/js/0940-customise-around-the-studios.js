@@ -11,12 +11,13 @@
    flag, arms, banner and motto, and Customise's search also finds what the Studios offer. All of it is rearranged as text
    before czCut (VIEWS_EXT.customise, outermost), so only the open section is ever drawn in full. */
 CZ_TABS.splice(0,CZ_TABS.length,['id','Symbols of state',['e','a','y','t']],['ppl','Places and people',['g','v','r']],['look','Your pages',['b','n','w','p']],['money','Paperwork',['s','l','c']]);
-{const by=new Map(CZ_SECS.map(s=>[s[0],s]));by.set('g',['g','Map','map colour capital marker pin land hex background border territory finish']);by.delete('z');
+{const by=new Map(CZ_SECS.map(s=>[s[0],s]));by.set('g',['g','Map','map colour capital marker pin land hex background border territory finish moon landmark dome']);by.delete('z');
+  if(by.has('t'))by.set('t',['t',by.get('t')[1],by.get('t')[2]+' badge nameplate chat']);
   const o=CZ_TABS.flatMap(t=>t[2]).filter(k=>by.has(k)).map(k=>by.get(k));CZ_SECS.splice(0,CZ_SECS.length,...o);}
 CZ_SLUG.g='map';CZ_SEC_SUB.g='Colour, capital and land';
-Object.assign(CZ_SEC_OF,{badge:'t',card:'b',inscription:'p',territory:'g',boundary:'g',mapcol:'g',poster:'g',pin:'g'});
+Object.assign(CZ_SEC_OF,{badge:'t',card:'b',inscription:'p',territory:'g',boundary:'g',mapcol:'g',poster:'g',pin:'g',plate:'t',dome:'g'});
 CZ_LB.tb=CZ_LB.tb||'the border on the map';
-CZ_RESET.g=['pn','te','tb'];if(CZ_RESET.b)CZ_RESET.b=CZ_RESET.b.filter(k=>k!=='pn');if(CZ_RESET.t)CZ_RESET.t=[...new Set([...CZ_RESET.t,'bg'])];
+CZ_RESET.g=['pn','te','tb','mo'];if(CZ_RESET.b)CZ_RESET.b=CZ_RESET.b.filter(k=>k!=='pn');if(CZ_RESET.t)CZ_RESET.t=[...new Set([...CZ_RESET.t,'bg','np'])];
 if(!CZ_SLUG[CZ.sec]||CZ.sec==='z'){CZ.sec='g';}CZ.tab=czTabOf(CZ.sec);
 const czNarrow=()=>{try{return matchMedia('(max-width:1179px)').matches;}catch(e){return false;}};
 Object.assign(CZ,{home:false,jump:false,pushed:false});
@@ -34,7 +35,7 @@ function czElEnd(h,i){let d=0;const tag=/<\/?div\b/g;tag.lastIndex=i;let t;while
 function czFineryRows(body){
   const out={},parts=body.split(/(?=<h3 class="sub-h">)/).slice(1);
   for(const p of parts){
-    const k=/cz-g-bg|cz-fixed/.test(p)&&/>Badge</.test(p)?'bg':/cz-g-cd/.test(p)?'cd':/cz-g-ins/.test(p)?'ins':/cz-g-te/.test(p)?'te':/cz-g-tb/.test(p)?'tb':/club-sls/.test(p)?'seals':/pre-slots|pre-name|>Design presets</.test(p)?'pre':'';
+    const k=/cz-g-bg|cz-fixed/.test(p)&&/>Badge</.test(p)?'bg':/cz-g-cd/.test(p)?'cd':/cz-g-ins/.test(p)?'ins':/cz-g-te/.test(p)?'te':/cz-g-tb/.test(p)?'tb':/cz-g-np/.test(p)?'np':/cz-g-mo/.test(p)?'mo':/club-sls/.test(p)?'seals':/pre-slots|pre-name|>Design presets</.test(p)?'pre':'';
     if(k)out[k]=(out[k]||'')+p;
   }
   return out;
@@ -64,8 +65,8 @@ function czRearrange(h,n){
   /* Finery goes where each piece is seen; its Club rows go under the Studio cards */
   let club='';const zr=czSecSpan(h,'z');
   if(zr){const rows=czFineryRows(h.slice(zr[0],zr[1]));h=h.slice(0,zr[0])+h.slice(zr[1]);
-    h=czInSec(h,'t',rows.bg||'');h=czInSec(h,'b',rows.cd||'');h=czInSec(h,'p',rows.ins||'');
-    club=(rows.pre||'')+(rows.seals||'');CZ.mapRows=(rows.te||'')+(rows.tb||'');}
+    h=czInSec(h,'t',(rows.bg||'')+(rows.np||''));h=czInSec(h,'b',rows.cd||'');h=czInSec(h,'p',rows.ins||'');
+    club=(rows.pre||'')+(rows.seals||'');CZ.mapRows=(rows.te||'')+(rows.tb||'')+(rows.mo||'');}
   else CZ.mapRows='';
   /* the capital's marker leaves Banner for Map */
   let pin='';{const b=czSecSpan(h,'b');if(b){const at=h.indexOf('<h3 class="sub-h">Capital on the map</h3>',b[0]);if(at>0&&at<b[1]){const g=h.indexOf('<div class="cz-grid cz-g-pn"',at),e=g>0?czElEnd(h,g):-1;

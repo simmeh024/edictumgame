@@ -116,7 +116,8 @@ const MOVE = { h: H8, g: 'o'.repeat(9) };
 /* the nations: A (the marcher, at war with B since T0), B, and C (at war with nobody) */
 const recA = (more = {}) => ({ name: 'Ardent', wars: { nB: { t: T0, g: 'c' } }, ...more });
 const recB = (more = {}) => ({ name: 'Brask', ...more });
-const nation = (rec, reg = REG) => ({ reg, j: JSON.stringify(rec) });
+/* at 20 million people each, so neither is new or too small to attack (#839) */
+const nation = (rec, reg = REG) => ({ reg, j: JSON.stringify({ pop: 20, ...rec }) });
 const div = (b, n, more = {}) => ({ b, n, at: 0, s: [tank1], rd: { gr: 1, p: 3, t: 0 }, ...more });
 const army = (more = {}) => ({ div: { d1: div('b1', 1), d2: div('b1', 2), d3: div('b1', 3) }, rs: {}, rv: 4, reg: REG, v: 1, t: 0, ...more });
 function world({ a = recA(), b = recB(), ar = army(), more = {}, reg = REG, h = H8 } = {}) {
