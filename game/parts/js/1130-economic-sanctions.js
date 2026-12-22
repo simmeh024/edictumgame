@@ -371,7 +371,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CUN=()=>({C
    day, dusk and night. The pictures are drawn once (/office/<room>.webp, the light in /office/fx_<room>_*.svg); the
    nation's own flags and arms and its leader, drawn from above out of the portrait editor's pieces (/office/leader-*.json),
    are laid over them in a picture made here (ofcOv). Vetoed, the edict comes back three days later. */
-const OFC_ID='ofc-seat',OFC_MIN=10,OFC_V='3',OFC_DIR='/office/';
+const OFC_ID='ofc-seat',OFC_MIN=10,OFC_V='4',OFC_DIR='/office/';
 /* [name, what the player goes into, what it is] */
 const OFC_ROOMS={
   oval:['Oval Office','office','An oval room with a partners desk, the flags either side of it and the rose garden through the windows: the room every republic is run from.'],
@@ -511,7 +511,7 @@ function ofcInk(n){
 function ofcLook(n){
   let P={};try{P=ptLead(n)||{};}catch(e){}
   const L=P.look||{},B=ptBase(P.seed||'leader'),g=L.g|0,num=(v,d,m)=>Number.isInteger(v)&&v>=0&&v<m?v:d;
-  return {s:num(L.s,0,19),h:num(L.h,B.hair,36),e:num(L.e,0,20),w:num(L.w,0,41),d:num(L.d,B.col,36),x:num(L.x,0,31),hc:g===1?'early':g===2?'grey':g===3?'dark':P.old?'grey':'dark',ink:ofcInk(n)};
+  return {s:num(L.s,0,19),h:num(L.h,B.hair,36),e:num(L.e,0,20),w:num(L.w,0,41),d:num(L.d,B.col,36),x:num(L.x,0,32),hc:g===1?'early':g===2?'grey':g===3?'dark':P.old?'grey':'dark',ink:ofcInk(n)};
 }
 const OFC_RING='<circle r="40" fill="url(#omk)"/><circle r="37" fill="none" stroke="#e2b13c" stroke-width="2.2" stroke-dasharray="14 6"/>';
 /* the leader from above, around the middle of the chair: clothes, skin, eyes, hair, what is worn on the head and extras */
@@ -671,7 +671,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.OFC=()=>({O
    room's own, or one from the catalogue cut to the room), the paper along the inside of the wall, what is fixed to the
    floor, the furniture, the walls, the paint over them (a mask that keeps their shading), what hangs above, and over it
    all the nation's flags, arms and leader, which move with the pieces that carry them. */
-const OFC_DV='6',OFC_PMAX=48,OFC_SNAP=10;
+const OFC_DV='7',OFC_PMAX=48,OFC_SNAP=10;
 /* the six achievement sets and the achievements that open them */
 const OFC_SETS={tea:'dip-pax',launch:'sp-two',sea:'ds-seas',forum:'asm-senate',curio:'mus-wonder',bank:'eco-hard'};
 /* twenty-five pieces that come with one answer to an edict (Dec 2026): the edict, the answer (its place in o), the
@@ -740,7 +740,12 @@ const OFC_GIFT_SETS={winter:{has:n=>!!n&&Number.isInteger(n.m500)&&(n.m500&4)===
   newyear:{has:n=>!!n&&!n.npc&&Number.isInteger(n.ny27)&&(n.ny27&1)===1,how:'A New Year gift for 2027',text:'A gift from the Edictum team for the New Year: the first box of the New Year 2027 gift.'},
   /* and Willow Street, the reward of the citizens' story Letters from Willow Street once all three acts are finished
      (wsAct3Done); tier: the word on its card instead of Gift */
-  willow:{has:n=>!!n&&!n.npc&&typeof wsAct3Done==='function'&&wsAct3Done(n),how:'Finish Letters from Willow Street',text:'The office of the street that wrote to its government: earned by finishing all three acts of Letters from Willow Street.',tier:'Story'}};
+  willow:{has:n=>!!n&&!n.npc&&typeof wsAct3Done==='function'&&wsAct3Done(n),how:'Finish Letters from Willow Street',text:'The office of the street that wrote to its government: earned by finishing all three acts of Letters from Willow Street.',tier:'Story'},
+  /* and the Mead Hall, the first office sold in the Shop (the Saga Pack, 23 December 2026; p its product): the nation's own
+     piece, which the server's finery vouches for on everyone else's page. Not shown at all until the Shop sells it */
+  meadhall:{has:n=>!!n&&!n.npc&&typeof czHolds==='function'&&!!czHolds(n,'of-meadhall',n.cz),how:'Part of the Saga Pack in the Shop',text:'Log walls, a long hearth, furs on the benches and a high seat. Five more pieces of the hall are among the Extras.',tier:'Shop',p:'sagapack',pc:'of-meadhall'}};
+/* a complete office the Shop does not sell yet, and which is not the nation's: left out of the lists */
+const ofcSeen=(n,o)=>{const k=o&&(o.lock||o.id),G=OFC_GIFT_SETS[k];return !(G&&G.p)||ofcHasSet(n,k)||(typeof shopSells==='function'&&shopSells(G.p));};
 const ofcHasSet=(n,s)=>OFC_GIFT_SETS[s]?OFC_GIFT_SETS[s].has(n):!!(n&&n.ach&&OFC_SETS[s]&&n.ach[OFC_SETS[s]]);
 const ofcLk=(n,o)=>!!(o&&((o.lock&&!ofcHasSet(n,o.lock))||(o.ed&&!ofcEdHas(n,o.ed))||(o.m4&&!ofcM4Has(n))));
 /* what NORM keeps of a nation's arrangement */
@@ -986,15 +991,25 @@ function ofeAdd(k){
     const [x,y]=best||R.c;d.p.push({k,x,y,a:0});ofeSort(d);OFE.sel=d.p.findIndex(q=>q.k===k&&q.x===x&&q.y===y);
   });
 }
+/* how much of a piece lies on others, a carpet not counted: points of it 12 px apart */
+function ofeOver(q,d){
+  const box=(k,x,y,a)=>{const c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180);return ((ofeP(k)||{}).hull||[]).map(([hx,hy])=>[x+hx*c-hy*s,y+hx*s+hy*c]);};
+  const H=box(q.k,q.x,q.y,q.a),xs=H.map(p=>p[0]),ys=H.map(p=>p[1]),O=d.p.filter(o=>ofeRole(o.k)!=='carpet').map(o=>box(o.k,o.x,o.y,o.a||0)).filter(h=>h.length>2);let m=0;
+  for(let x=Math.min(...xs)+6;x<Math.max(...xs);x+=12)for(let y=Math.min(...ys)+6;y<Math.max(...ys);y+=12)if(O.some(h=>ofeIn(h,x,y)))m++;
+  return m;
+}
 function ofeSet(sid){
   const J=ofeJ(),S_=J.set[sid];if(!S_)return;
   /* one step on the undo list for the whole set */
   ofeDo(d=>{d.f=S_.floor;d.wp=S_.paper;d.wc=S_.paint;});
   for(const role of ['carpet','sofa','desk','lamp'])ofeSwap(role,S_[role],true);
-  const [k,sx,sy,sa]=S_.sig;
+  const k=S_.sig[0];
   if(!OFE.d.p.some(q=>q.k===k)){const R=J.rooms[OFE.d.r],b=R.ip.reduce((m,q)=>[Math.min(m[0],q[0]),Math.min(m[1],q[1]),Math.max(m[2],q[0]),Math.max(m[3],q[1])],[1e9,1e9,-1e9,-1e9]);
     /* where the set puts it in the Oval Office, carried over to this room's own floor */
-    const a=((+sa||0)%360+360)%360,x=b[0]+(sx-210)/860*(b[2]-b[0]),y=b[1]+(sy-110)/600*(b[3]-b[1]),f=ofeClamp(k,x,y,a);OFE.d.p.push({k,x:f.x,y:f.y,a});}
+    const at=([sx,sy,sa])=>{const a=((+sa||0)%360+360)%360,x=b[0]+(sx-210)/860*(b[2]-b[0]),y=b[1]+(sy-110)/600*(b[3]-b[1]),f=ofeClamp(k,x,y,a);return {k,x:f.x,y:f.y,a};};
+    /* a long piece has other places too (alt): the first where it lies on nothing but a carpet, else where it covers least */
+    let q=at(S_.sig.slice(1));if(S_.alt){let m=ofeOver(q,OFE.d);for(const s of S_.alt){if(!m)break;const o=at(s),w=ofeOver(o,OFE.d);if(w<m){m=w;q=o;}}}
+    OFE.d.p.push(q);}
   OFE.sel=-1;
 }
 function ofeTakeOff(){
@@ -1036,27 +1051,27 @@ function ofeTabBody(n){
   const own=(act,on,lbl)=>`<button type="button" class="ofe-it ofe-own${on?' on':''}" data-ofe="${act}" data-v="" aria-pressed="${on}"><span class="ofe-ownp" aria-hidden="true">${esc(OFC_ROOMS[d.r][0])}</span><span class="ofe-cap">${esc(lbl)}</span>${on?'<span class="ofe-use">In use</span>':''}</button>`;
   const t=OFE.tab;
   if(t==='sets'){
-    const st=s=>OFC_GIFT_SETS[s.id]&&OFC_GIFT_SETS[s.id].tier==='Story',gs=J.sets.filter(s=>OFC_GIFT_SETS[s.id]&&!st(s)).length,ss=J.sets.filter(st).length,num=k=>['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten'][k]||String(k);
-    const lead=gs||ss?[num(J.sets.length-gs-ss).toLowerCase()+' the reward of an achievement',gs?(gs===1?'one a gift':num(gs).toLowerCase()+' gifts'):'',ss?(ss===1?'one the reward of a story':num(ss).toLowerCase()+' the rewards of stories'):''].filter(Boolean).join(', '):'each the reward of an achievement';
+    const all=J.sets.filter(s=>ofcSeen(n,s)),of=(s,t)=>!!OFC_GIFT_SETS[s.id]&&OFC_GIFT_SETS[s.id].tier===t,st=s=>of(s,'Story'),sh=s=>of(s,'Shop'),gs=all.filter(s=>OFC_GIFT_SETS[s.id]&&!st(s)&&!sh(s)).length,ss=all.filter(st).length,hs=all.filter(sh).length,num=k=>['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve'][k]||String(k);
+    const lead=gs||ss||hs?[num(all.length-gs-ss-hs).toLowerCase()+' the reward of an achievement',gs?(gs===1?'one a gift':num(gs).toLowerCase()+' gifts'):'',ss?(ss===1?'one the reward of a story':num(ss).toLowerCase()+' the rewards of stories'):'',hs?num(hs).toLowerCase()+' from the Shop':''].filter(Boolean).join(', '):'each the reward of an achievement';
     /* a set that is a gift comes first once it is the nation’s, else after those of the achievements */
-    const order=J.sets.filter(s=>OFC_GIFT_SETS[s.id]&&ofcHasSet(n,s.id)).concat(J.sets.filter(s=>!OFC_GIFT_SETS[s.id]),J.sets.filter(s=>OFC_GIFT_SETS[s.id]&&!ofcHasSet(n,s.id)));
-    return `<p class="hint ofe-hint">${num(J.sets.length)} complete offices: ${lead}. Try one on before it is yours: only you see it, and saving leaves it out.</p>`+order.map(s=>{
-    const has=ofcHasSet(n,s.id),G=OFC_GIFT_SETS[s.id],tier=G?G.tier||'Gift':s.tier==='x'?'Prismatic':'Platinum',tc=G?'g':s.tier==='x'?'x':'p',gw=G&&!G.tier,got=has?(gw?'Yours':'Earned'):(gw?'Not yours':'Not yet earned');
+    const order=all.filter(s=>OFC_GIFT_SETS[s.id]&&ofcHasSet(n,s.id)).concat(all.filter(s=>!OFC_GIFT_SETS[s.id]),all.filter(s=>OFC_GIFT_SETS[s.id]&&!ofcHasSet(n,s.id)));
+    return `<p class="hint ofe-hint">${num(all.length)} complete offices: ${lead}. Try one on before it is yours: only you see it, and saving leaves it out.</p>`+order.map(s=>{
+    const has=ofcHasSet(n,s.id),G=OFC_GIFT_SETS[s.id],tier=G?G.tier||'Gift':s.tier==='x'?'Prismatic':'Platinum',tc=G?'g':s.tier==='x'?'x':'p',gw=G&&(!G.tier||!!G.p),got=has?(gw?'Yours':'Earned'):(gw?'Not yours':'Not yet earned');
     return `<div class="ofe-setc" style="--sd:${safeColor(s.dot,'#555')};--sc0:${safeColor(s.chip[0],'#eee')};--sc1:${safeColor(s.chip[1],'#333')}"><div class="ofe-seth"><b>${esc(s.name)}</b><span class="ofe-tier ofe-t${tc}">${tier}</span></div>
     <p class="ofe-setw">${esc(s.cat)} · ${esc(G?G.how:s.ach.name)}</p><p class="hint">${esc(G?G.text:s.ach.text)}</p>
-    <div class="row ofe-seta"><span class="ofe-got${has?' on':''}">${got}</span><button type="button" class="btn small${has?'':' ghost'}" data-ofe="set" data-v="${esc(s.id)}">${has?'Furnish with it':'Try it on'}</button></div></div>`;}).join('');
+    <div class="row ofe-seta"><span class="ofe-got${has?' on':''}">${got}</span><button type="button" class="btn small${has?'':' ghost'}" data-ofe="set" data-v="${esc(s.id)}">${has?'Furnish with it':'Try it on'}</button>${G&&G.p&&!has?`<button type="button" class="btn small" data-ofe="shop" data-v="${esc(s.id)}">See the pack</button>`:''}</div></div>`;}).join('');
   }
-  if(t==='floor')return `<div class="ofe-grid">${own('floor',!d.f,'The room’s own')}${J.floors.map(f=>ofeSwatch(f,d.f===f.id,lk(f),'floor',f.id,th('th_floor_'+f.id+'.webp')+ofeCap(f,lk(f)),f.label)).join('')}</div>`;
+  if(t==='floor')return `<div class="ofe-grid">${own('floor',!d.f,'The room’s own')}${J.floors.filter(f=>ofcSeen(n,f)).map(f=>ofeSwatch(f,d.f===f.id,lk(f),'floor',f.id,th('th_floor_'+f.id+'.webp')+ofeCap(f,lk(f)),f.label)).join('')}</div>`;
   if(t==='walls'){
     const pp=p=>`<svg viewBox="0 0 60 40" aria-hidden="true"><defs>${ofcPaperPat('ofeP'+p.id,p)}</defs><rect width="60" height="40" fill="url(#ofeP${p.id})"/></svg>`;
-    return `<h4 class="ofe-h">Wall colour</h4><div class="ofe-grid ofe-sw">${own('paint',!d.wc,'The room’s own')}${J.paints.map(p=>ofeSwatch(p,d.wc===p.id,lk(p),'paint',p.id,`<span class="ofe-chip" style="background:${safeColor(p.c,'#ccc')}"></span>`+ofeCap(p,lk(p)),p.label)).join('')}</div>
-    <h4 class="ofe-h">Wallpaper</h4><p class="hint ofe-hint">A band of paper along the inside of the walls.</p><div class="ofe-grid ofe-sw">${own('paper',!d.wp,'No paper')}${J.papers.map(p=>ofeSwatch(p,d.wp===p.id,lk(p),'paper',p.id,pp(p)+ofeCap(p,lk(p)),p.label)).join('')}</div>`;
+    return `<h4 class="ofe-h">Wall colour</h4><div class="ofe-grid ofe-sw">${own('paint',!d.wc,'The room’s own')}${J.paints.filter(p=>ofcSeen(n,p)).map(p=>ofeSwatch(p,d.wc===p.id,lk(p),'paint',p.id,`<span class="ofe-chip" style="background:${safeColor(p.c,'#ccc')}"></span>`+ofeCap(p,lk(p)),p.label)).join('')}</div>
+    <h4 class="ofe-h">Wallpaper</h4><p class="hint ofe-hint">A band of paper along the inside of the walls.</p><div class="ofe-grid ofe-sw">${own('paper',!d.wp,'No paper')}${J.papers.filter(p=>ofcSeen(n,p)).map(p=>ofeSwatch(p,d.wp===p.id,lk(p),'paper',p.id,pp(p)+ofeCap(p,lk(p)),p.label)).join('')}</div>`;
   }
   if(['carpet','sofa','desk','lamp'].includes(t)){
     const inUse=new Set(d.p.map(q=>q.k)),ownOn=!d.p.some(q=>ofeRole(q.k)===t&&J.cat[q.k]),has=R.pieces.some(p=>p.role===t);
     const lbl={carpet:'The room’s own carpets',sofa:'The room’s own seats',desk:'The room’s own desk',lamp:'The room’s own lamps'}[t];
     const note={lamp:has?'':'This room has no lamps of its own: choosing one sets two beside the desk.',desk:'The leader sits at the desk, wherever it goes.'}[t]||'';
-    return (note?`<p class="hint ofe-hint">${esc(note)}</p>`:'')+`<div class="ofe-grid">${has?own('pick-'+t,ownOn,lbl):''}${Object.entries(J.cat).filter(([k,c])=>c.role===t).map(([k,c])=>ofeSwatch(c,inUse.has(k),lk(c),'pick-'+t,k,th('th_p_'+k+'.webp')+ofeCap(c,lk(c)),c.label)).join('')}</div>`;
+    return (note?`<p class="hint ofe-hint">${esc(note)}</p>`:'')+`<div class="ofe-grid">${has?own('pick-'+t,ownOn,lbl):''}${Object.entries(J.cat).filter(([k,c])=>c.role===t&&ofcSeen(n,c)).map(([k,c])=>ofeSwatch(c,inUse.has(k),lk(c),'pick-'+t,k,th('th_p_'+k+'.webp')+ofeCap(c,lk(c)),c.label)).join('')}</div>`;
   }
   if(t==='more'){
     const gone=R.pieces.filter(p=>!d.p.some(q=>q.k===p.id));
@@ -1064,7 +1079,7 @@ function ofeTabBody(n){
     const ed=Object.keys(OFC_ED).filter(k=>J.cat[k]),got=ed.filter(k=>!lk(J.cat[k])),inUse=new Set(d.p.map(q=>q.k));
     const edAct=k=>['desk','sofa','lamp'].includes(J.cat[k].role)?'pick-'+J.cat[k].role:'add';
     const m4=Object.keys(OFC_M4).filter(k=>J.cat[k]),m4Act=k=>['carpet','desk','sofa','lamp'].includes(J.cat[k].role)?'pick-'+J.cat[k].role:'add';
-    return `<p class="hint ofe-hint">Each one is added to the room; drag it where you want it.</p><div class="ofe-grid">${Object.entries(J.cat).filter(([k,c])=>k.startsWith('m_')&&!c.ed&&!c.m4).map(([k,c])=>ofeSwatch(c,false,lk(c),'add',k,th('th_p_'+k+'.webp')+ofeCap(c,lk(c)),c.label+(lk(c)?' (try on)':''))).join('')}</div>`
+    return `<p class="hint ofe-hint">Each one is added to the room; drag it where you want it.</p><div class="ofe-grid">${Object.entries(J.cat).filter(([k,c])=>k.startsWith('m_')&&!c.ed&&!c.m4&&ofcSeen(n,c)).map(([k,c])=>ofeSwatch(c,false,lk(c),'add',k,th('th_p_'+k+'.webp')+ofeCap(c,lk(c)),c.label+(lk(c)?' (try on)':''))).join('')}</div>`
       +(ed.length?`<h4 class="ofe-h">From edicts <span class="ofe-edn">${got.length} of ${ed.length}</span></h4><p class="hint ofe-hint">Each comes with one answer to an edict. Try one on before it is yours: only you see it, and saving leaves it out.</p><div class="ofe-grid">${got.concat(ed.filter(k=>!got.includes(k))).map(k=>{const c=J.cat[k],l=lk(c),a=edAct(k);return ofeSwatch(c,a!=='add'&&inUse.has(k),l,a,k,th('th_p_'+k+'.webp')+ofeCap(c,l),c.label+(l?' (try on)':''));}).join('')}</div>`:'')
       +(m4.length?`<h4 class="ofe-h">From the 400-nation gift <span class="ofe-edn">${ofcM4Has(n)?m4.length:0} of ${m4.length}</span></h4><p class="hint ofe-hint">${ofcM4Has(n)?'The office pack from the gift to the first 400 nations.':'The office pack in the gift to the first 400 nations. Try one on: only you see it, and saving leaves it out.'}</p><div class="ofe-grid">${m4.map(k=>{const c=J.cat[k],l=lk(c),a=m4Act(k);return ofeSwatch(c,a!=='add'&&inUse.has(k),l,a,k,th('th_p_'+k+'.webp')+ofeCap(c,l),c.label+(l?' (try on)':''));}).join('')}</div>`:'')
       +(gone.length?`<h4 class="ofe-h">Taken out of the room</h4><div class="ofe-gone">${gone.map(p=>`<button type="button" class="cst-b" data-ofe="restore" data-v="${esc(p.id)}">↩ ${esc(p.label||OFE_ROLE[p.role]||'Piece')}</button>`).join('')}</div>`:'');
@@ -1138,6 +1153,9 @@ document.addEventListener('click',e=>{
   if(a==='tab'){OFE.tab=OFE_TABS.some(t=>t[0]===v)?v:'sets';ofcPaint();const x=document.querySelector(`[data-ofe="tab"][data-v="${OFE.tab}"]`);if(x)x.focus({preventScroll:true});return;}
   if(a==='save'){ofeSave();return;}
   if(a==='exit'){ofeExit(false);return;}
+  /* a complete office sold in the Shop: out of Redecorate first (its own question about unsaved work stands), then its pack, open on it */
+  if(a==='shop'){const G=OFC_GIFT_SETS[v];if(!G||!G.p)return;ofeExit(false);if(OFE.on)return;ofcClose();SHOP.drNew=true;SHOP.dr=G.p;SHOP.pc=G.pc||'';if(S.view==='shop')render();else go('shop');
+    requestAnimationFrame(()=>{const d=document.querySelector('.shop-dr');if(d)d.focus({preventScroll:true});});return;}
   if(a==='discard'){OFE.d=ofeFrom(JSON.parse(OFE.saved||'null')||ofcDefault(ofeJ(),OFE.d.r));OFE.hist=[];OFE.fut=[];OFE.sel=-1;toast('Changes discarded.');}
   else if(a==='undo'){const h=OFE.hist.pop();if(h){OFE.fut.push(JSON.stringify(OFE.d));OFE.d=JSON.parse(h);OFE.sel=-1;}}
   else if(a==='redo'){const h=OFE.fut.pop();if(h){OFE.hist.push(JSON.stringify(OFE.d));OFE.d=JSON.parse(h);OFE.sel=-1;}}

@@ -51,7 +51,8 @@ anthem is played (`anLoad`, 25 s time-out, retried on failure).
 - **Playing.** The AudioContext is created only after a tap. One anthem plays at a time (`ANP`). Leaving its page,
   closing the Studio or closing the tab stops it. Nothing ever plays by itself.
 
-Twenty-eight styles (three of them the Club's, six opened by the Conservatory), fifteen atmospheres, twelve keys in major
+Thirty styles (three of them the Club's, six opened by the Conservatory, one by the story Letters from Willow Street, one
+sold in the Shop's Saga Pack), fifteen atmospheres, twelve keys in major
 or minor, four time signatures (the style's own, 6/8, 5/4, 7/8), thirty-three instruments (eight of them the Club's) and
 six lengths (60, 75 and 90 s the Club's).
 
@@ -84,6 +85,18 @@ six lengths (60, 75 and 90 s the Club's).
   `KIT.tango`). The bass guitar leads every bass list, as in the older styles.
 - The six are marked **New** until 6 January 2027. No older recipe can hold them, so no adopted anthem changes. Their
   fingerprints are pinned in `test/anthem.test.mjs`.
+
+### Skald's Hall (23 December 2026), from the Shop
+
+The first style the Shop sells: piece `an-skald` of the Saga Pack (docs/shop.md, The Saga Pack), under *Saga Pack* in the
+style list, last in `STYLES`. A lyre (the harp) carries the tune at 72 beats a minute over a drone of low voices without
+words and a slow skin drum (the taiko, in the suggested band), in open fifths and a flat seventh (`YPROG.skald`, `RH`, `DR`
+and `KIT` of its own, `mode: 1` as Medieval). It needs nothing new of the composer, so no older anthem moves (870 recipes
+composed identically before and after). It is version 2, as every style since the third edition.
+
+- The Studio leaves it out while the Shop does not sell the pack (`anStyShown`), then shows it closed (`anCvWhy`) to a
+  nation without the piece. Anyone may listen; a closed style cannot be saved or adopted.
+- The server holds it too, as it holds the Club's: see The server's part.
 
 ### The third edition (7 December 2026): composer version 2
 
@@ -168,7 +181,10 @@ Every save settles the adopted anthem in the save's own transaction (`functions/
 - `at` (the adoption) is the server's clock when the music or title changed, else the time saved before;
 - music that uses the Club's styles, instruments or lengths is adopted only by a member. A nation outside the Club
   keeps the anthem it had. The Club is read only when such music is new (`anNeedsClub`), so an ordinary save reads
-  nothing more.
+  nothing more;
+- new music in a style the Shop sells (`SHOP_STYLES`: Skald's Hall) is adopted only by a nation whose finery
+  (`finery/<uid>` c, written by the Shop's server from what was paid for) lists its piece (`anNeedsPiece`, one read, only
+  for such music). An anthem already adopted is kept, and may change its title.
 
 The drafts and lyrics are in halves only their player writes, and the save already bounds their size (`validPrivate`).
 

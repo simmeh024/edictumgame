@@ -1,6 +1,6 @@
 // Music hall (14 December 2026), the Anthem Studio's style for finishing the citizens' story Letters from Willow Street:
 // the composer (src/anthem.js), the game (game/parts/js/1140-canals.js, "the Anthem Studio") and the server
-// (functions/anthem-rules.js) know it, last in their lists; every table with an entry per style has one; it composes as
+// (functions/anthem-rules.js) know it, last in their lists that day; every table with an entry per style has one; it composes as
 // a music-hall singalong (the piano's oom-pah, a bass on one and three, a light kit with a woodblock, the band singing
 // the refrains), on the beat at its tempo; and the Studio keeps it closed until the story is finished.
 // Run with: node --test test/anthem-musichall.test.mjs
@@ -45,8 +45,8 @@ function game() {
 }
 const G = game();
 
-test('Music hall is the last style of the composer, the game and the server: free, of version 2, nothing before it moved', () => {
-  assert.equal(E.STYLES.at(-1), MH); assert.deepEqual(E.STYLES.slice(0, -1), BEFORE, 'every older style keeps its index');
+test('Music hall comes after every older style in the composer, the game and the server: free, of version 2, nothing before it moved', () => {
+  assert.equal(E.STYLES[BEFORE.length], MH); assert.deepEqual(E.STYLES.slice(0, BEFORE.length), BEFORE, 'every older style keeps its index');
   assert.deepEqual(J(G.AN_STY), E.STYLES, 'the game'); assert.deepEqual(SV.STYLES, E.STYLES, 'the server');
   assert.equal(E.NAMES[MH], 'Music hall'); assert.equal(G.AN_NM[MH], 'Music hall');
   /* version 2, as every style from the third edition on: an older page keeps it as it came */
@@ -108,7 +108,7 @@ test('every table with an entry per style has one for Music hall, with sensible 
   assert.ok(!Object.values(E._DR[MH]).some(p => p && typeof p === 'object' && 'W' in p), 'the military drums have no woodblock');
   /* the game: its line, a tempo of a singalong, its own group, marked New, a band with a tune and nothing of the Club's */
   assert.match(G.AN_STY_SUB[MH], /singalong/); assert.ok(G.AN_BPM[MH] >= 116 && G.AN_BPM[MH] <= 126);
-  assert.deepEqual(J(G.AN_STY_G.at(-1)), ['Willow Street', [MH]]);
+  assert.deepEqual(J(G.AN_STY_G.find(g => g[0] === 'Willow Street')), ['Willow Street', [MH]]);
   assert.equal(G.AN_STY_G.flatMap(g => g[1]).filter(s => s === MH).length, 1, 'in one group, once');
   assert.ok(G.AN_NEW.includes(MH)); if (Date.now() < G.AN_NEW_TO) assert.ok(G.anIsNew(MH));
   assert.deepEqual(J(G.AN_BAND[MH]), ['piano', 'trumpet', 'flute', 'choir', 'bassgtr', 'kit']);
