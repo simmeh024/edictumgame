@@ -314,21 +314,35 @@ function achLeaders(cur){
 /* The register fills in after the page shows (2026-11-23). "Everything" lists every achievement's card, about 11,000
    elements, and each visit to the page built them all before it could show: a third of a second on a phone. The page
    now shows with its first groups' cards and the other groups' headings, and the rest are drawn one group at a time in
-   idle moments just after (achFillNext), each exactly as the page itself draws it, so the next drawing finds nothing to
-   change. A group once drawn stays drawn while the reader stays on the page with the same register, category and
-   filter (ACHF.done); printing draws the rest at once. */
+   idle moments as the reader comes near them (achFillNext), each exactly as the page itself draws it, so the next
+   drawing finds nothing to change. A group once drawn stays drawn while the reader stays on the page with the same
+   register, category and filter (ACHF.done); printing draws the rest at once, and so does the browser's own search
+   (Ctrl+F).
+   Near means within a screen and a half (22 Dec 2026). Until then the rest followed at once whether anyone scrolled or
+   not: 25,000 elements and about a second's work on a PC at every visit. A group not drawn yet keeps the place in the
+   page of one the browser skips (.ach-group's contain-intrinsic-size), so the page scrolls as it did. */
 const ACH_FILL_FIRST=24;
-const ACHF={sig:'',done:new Set(),todo:new Map(),job:0};
-function achFillOne(){
-  const el=document.querySelector('#main [data-ach-fill]');if(!el)return false;
+const ACHF={sig:'',done:new Set(),todo:new Map(),job:0,io:null};
+function achFillOne(el){
+  el=el||document.querySelector('#main [data-ach-fill]');if(!el)return false;
   const k=el.dataset.achFill,f=ACHF.todo.get(k),grid=el.querySelector(':scope>.ach-grid');
   if(f&&grid){grid.innerHTML=f();ACHF.done.add(k);ACHF.todo.delete(k);}el.removeAttribute('data-ach-fill');return true;
 }
-function achFillNext(){ACHF.job=0;if(achFillOne())achFillSoon();}
-function achFillSoon(){if(ACHF.job||!document.querySelector('#main [data-ach-fill]'))return;ACHF.job=window.requestIdleCallback?requestIdleCallback(achFillNext,{timeout:300}):setTimeout(achFillNext,30);}
+const achFillLeft=()=>[...document.querySelectorAll('#main [data-ach-fill]')];
+function achFillNext(){ACHF.job=0;const el=achFillLeft().find(x=>x._achNear);if(!el)return;if(ACHF.io)ACHF.io.unobserve(el);achFillOne(el);achFillJob();}
+function achFillJob(){if(ACHF.job||!achFillLeft().some(x=>x._achNear))return;ACHF.job=window.requestIdleCallback?requestIdleCallback(achFillNext,{timeout:300}):setTimeout(achFillNext,30);}
+/* after each drawing of the page: watch the groups still to draw (each afresh, since a drawing may keep an element and
+   empty it, and the observer speaks only of a change). Without an observer all of them count as near, as before */
+function achFillSoon(){
+  const left=achFillLeft();if(ACHF.io)ACHF.io.disconnect();if(!left.length)return;
+  if(typeof IntersectionObserver!=='function'){for(const el of left)el._achNear=true;achFillJob();return;}
+  if(!ACHF.io)ACHF.io=new IntersectionObserver(es=>{for(const e of es)e.target._achNear=e.isIntersecting;achFillJob();},{rootMargin:'150% 0px'});
+  for(const el of left){el._achNear=false;ACHF.io.observe(el);}
+}
 /* the rest at once: for printing, and for a jump to a card not drawn yet (uxJump: search, an unlock's link) */
 function achFillAll(){while(achFillOne());}
 window.addEventListener('beforeprint',achFillAll);
+document.addEventListener('keydown',e=>{if((e.key==='F3'||(e.ctrlKey||e.metaKey)&&!e.altKey&&/^f$/i.test(e.key))&&document.querySelector('#main [data-ach-fill]'))achFillAll();},{capture:true,passive:true});
 
 /* ───────── the Achievements page ───────── */
 VIEWS_EXT.achievements=now=>{
@@ -374,7 +388,7 @@ VIEWS_EXT.achievements=now=>{
   const tab=([k,l])=>`<button class="stab${F===k?' on':''}" data-act="ach-f" data-f="${k}" aria-pressed="${F===k}">${l} <span class="ach-tc num">${cnt[k]}</span></button>`;
   const tabs=`<div class="ach-fbar"><div class="stabs ach-tabs" role="group" aria-label="Filter">${[['all','All'],['earned','Earned'],['prog','In progress'],['locked','Locked']].map(tab).join('')}</div>
     <div class="stabs ach-tabs hr-rtabs" role="group" aria-label="Filter by reward"><span class="hr-l" aria-hidden="true">Rewards</span>${[['land','Pays land credits'],['design','Unlocks a design']].map(tab).join('')}</div></div>`;
-  /* "Everything": the first groups at once, the others' cards in idle moments just after (achFillNext). A page entered
+  /* "Everything": the first groups at once, the others' cards as the reader comes near them (achFillNext). A page entered
      afresh, or another register or filter, starts again with only the first groups */
   const lazy=cat==='all',sig=x.id+'|'+F;
   if(!lazy)ACHF.sig='';else{if(ACHF.sig!==sig||RENDER_LAST.route!==rpRoute()){ACHF.sig=sig;ACHF.done.clear();}ACHF.todo.clear();}

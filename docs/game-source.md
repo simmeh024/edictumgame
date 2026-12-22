@@ -267,7 +267,8 @@ Until its file is in, a text is a placeholder: U+2063, the text's number in eigh
 nothing, and a copy of it is still a placeholder. `game/parts/js/0005-late-texts.js` loads the files and, when one
 arrives, swaps every placeholder for its text. It does this in the places the build lists (`__edictumRoots`: the
 catalogues, every top-level binding their start-up code puts values into, and `S`), on the page and in values held back
-from storage. Then it draws the page again. While the page waits for a file, a small "Loading text…" note shows, and an
+from storage. Then it draws the page again: at once if a text could not be put in its place or the page is in French or
+Spanish, otherwise with the next drawing, at most a few seconds later (`lteDraw`). While the page waits for a file, a small "Loading text…" note shows, and an
 open edict says its text is loading instead of offering motions with nothing written on them.
 
 What this means for new code:
