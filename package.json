@@ -46,6 +46,7 @@
     "test:mission-control": "python3 build.py && node test/mission-control.mjs",
     "test:moon-build-phone": "python3 build.py && node test/moon-build-phone.mjs",
     "test:moon-move": "python3 build.py && node test/moon-move.mjs",
+    "test:census-ranking": "python3 build.py && node test/census-ranking.mjs",
     "test:poster": "python3 build.py && node test/poster.mjs",
     "test:income-forecast": "python3 build.py && node test/income-forecast.mjs",
     "test:cut-off-land": "python3 build.py && node test/cut-off-land-page.mjs",
