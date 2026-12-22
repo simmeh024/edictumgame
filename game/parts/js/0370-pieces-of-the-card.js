@@ -222,7 +222,7 @@ function tutUnlLine(n,L){
 /* a section of the ledger and the design it unlocks once full */
 const tutSecLine=(n,k)=>{const x=tutSecU().find(x=>x[0]===k);if(!x)return '';const full=!!(n&&n.tut)&&tutSecAll(n,k);
   return `<div class="tut-unl tut-sec-u"><span>${full?'Section filled: yours in Customise.':'Fill this section to unlock:'}</span>${tutDesignPill(n,x[2])}</div>`;};
-const tutEarned=(n,L)=>tutLcOf(n).filter(k=>tutTasks(L).some(s=>s.k===k)).reduce((a,k)=>a+tutTaskLc(k),0);
+const tutEarned=(n,L)=>tutLcOf(n).filter(k=>tutTasks(L,n).some(s=>s.k===k)).reduce((a,k)=>a+tutTaskLc(k),0);
 const tutAn=w=>/^[aeiou]/i.test(String(w))?'an':'a';
 const tutBld1=n=>{for(const c of n.cities||[])for(const b of c.b||[])if(BUILDINGS[b.k])return {c,b,B:BUILDINGS[b.k]};return null;};
 const tutHeld=n=>{try{const T=territory(),i=T.byId[myId()];if(i===undefined)return 0;let k=0;for(let c=0;c<MAP.N;c++)if(T.owner[c]===i)k++;return k;}catch(e){return 0;}};
@@ -342,7 +342,7 @@ function tutDoneRows(n,keys,skip){
     return `<li class="tut-dn-r tut-done-now" data-done="${esc(k)}" style="animation-delay:-${el}ms"><span class="tut-ic is-done" aria-hidden="true">${TUT_SVG(TUT_PATH.check,22)}</span><span class="tut-pk-x"><span class="tut-grp">Just done</span><b>${esc(tutTxt(s.t,n))}</b>${tutRw(s)}</span><span class="tut-dn-st" style="animation-delay:-${el}ms" aria-hidden="true">Done</span></li>`;}).join('');
 }
 function tutProg(n){
-  let d=0,t=0;const lc=tutLcOf(n);for(const L of TUT_LISTS)for(const s of tutTasks(L)){t++;if(tutPaidOk(n,s,lc))d++;}
+  let d=0,t=0;const lc=tutLcOf(n);for(const L of TUT_LISTS)for(const s of tutTasks(L,n)){t++;if(tutPaidOk(n,s,lc))d++;}
   const tc=tutCredits(n);
   return `<div class="tut-prog"><span class="tut-prog-b" aria-hidden="true"><i style="width:${(t?d/t*100:0).toFixed(1)}%"></i></span><span class="tut-prog-t">${d} of ${t} tasks · ${tc} of ${TUT_MAXC} land credits from the tutorial</span></div>`;
 }
@@ -442,7 +442,7 @@ function tutGroupPanel(n,L){
 }
 /* the ledger: five sections as tabs (tabbed) or one after another (How to play); a paid entry carries a stamp */
 function tutLedger(n,me,tabbed){
-  const L=tutL('ambitions'),st=me?tutState(n,L):tutTasks(L).map(s=>({s,k:s.k,ok:false,lock:''})),no=new Map(st.map((x,i)=>[x.k,i+1]));
+  const L=tutL('ambitions'),st=me?tutState(n,L):tutTasks(L,n).map(s=>({s,k:s.k,ok:false,lock:''})),no=new Map(st.map((x,i)=>[x.k,i+1]));
   const sec=L.secs.some(([k])=>k===TUT.sec)?TUT.sec:L.secs[0][0],done=st.filter(x=>x.ok).length;
   const entry=x=>{const s=x.s,why=x.ok?'':x.lock||(me?tutWait(n,s):'')||(s.after&&me&&!tutEstDone(n)?'Opens once your main path is done.':'');
     return `<li class="tut-en${x.ok?' done':''}" data-k="${s.k}"><span class="tut-en-no">No. ${no.get(s.k)}</span><b class="tut-en-t">${esc(tutTxt(s.t,n))}</b><span class="hint">${esc(tutTxt(s.h,n)||'')}</span>${x.ok?`<span class="hint tut-en-pd">Paid: ${s.own?'10 land credits, and 5 of four resources':esc(tutRwText(s.lc||1,s.gift).slice(1))}</span><span class="tut-stamp" role="img" aria-label="Entered"><span>Entered</span></span>`:`${tutReq(why)}<span class="tut-en-f">${tutRw(s)}${me&&!x.lock?tutBtn(n,s):''}</span>`}</li>`;};
@@ -607,15 +607,15 @@ const tutKeysPaid=(n,tasks,lc)=>{const l=lc||tutLcOf(n);return tasks.length>0&&t
 const tutUsOf=n=>n&&n.tut&&typeof n.tut.u==='string'?n.tut.u:'';
 const tutUnlCode=L=>L&&L.k==='own'?'o':L&&L.k==='bonus'?'n':'';
 const tutUnlT=(n,t)=>(((n&&n.tut&&n.tut.v)|0)>=TUT_V4)?t:t.filter(s=>!s.nu);
-const tutUnlAll=(n,L,lc)=>!!L&&(tutKeysPaid(n,tutUnlT(n,tutTasks(L)),lc)||(!!tutUnlCode(L)&&tutUsOf(n).includes(tutUnlCode(L))));
-const tutSecAll=(n,k,lc)=>{const L=tutL('ambitions');return tutKeysPaid(n,tutUnlT(n,tutTasks(L).filter(s=>s.sec===k)),lc)||tutUsOf(n).includes(k);};
+const tutUnlAll=(n,L,lc)=>!!L&&(tutKeysPaid(n,tutUnlT(n,tutTasks(L,n)),lc)||(!!tutUnlCode(L)&&tutUsOf(n).includes(tutUnlCode(L))));
+const tutSecAll=(n,k,lc)=>{const L=tutL('ambitions');return tutKeysPaid(n,tutUnlT(n,tutTasks(L,n).filter(s=>s.sec===k)),lc)||tutUsOf(n).includes(k);};
 /* the codes of every group and section whose designs the tasks paid (lc) have earned, with what the record holds
    already (have): old leaves out the tasks later versions added, for the one writing that crosses TUT_V4 */
 function tutUsNow(n,lc,old,have){
   const u=new Set([...(have||'')]),keep=t=>old?t.filter(s=>!s.nu):t;
-  for(const L of TUT_LISTS){const c=tutUnlCode(L);if(L.unl&&c&&tutKeysPaid(n,keep(tutTasks(L)),lc))u.add(c);}
+  for(const L of TUT_LISTS){const c=tutUnlCode(L);if(L.unl&&c&&tutKeysPaid(n,keep(tutTasks(L,n)),lc))u.add(c);}
   const A=tutL('ambitions');
-  for(const [k] of tutSecU())if(tutKeysPaid(n,keep(tutTasks(A).filter(s=>s.sec===k)),lc))u.add(k);
+  for(const [k] of tutSecU())if(tutKeysPaid(n,keep(tutTasks(A,n).filter(s=>s.sec===k)),lc))u.add(k);
   return [...u].join('');
 }
 const tutSecU=()=>tutL('ambitions').secs.filter(x=>x[2]);
@@ -922,7 +922,7 @@ function tutHelp(n){
   const me=!!n&&!n.npc,m=n||{};
   const groups=TUT_LISTS.map(L=>{
     if(L.k==='ambitions')return `<h3 class="help-h3" id="tut-hl-${L.k}">${esc(L.eb)}</h3><p>${esc(L.lede)}</p>${tutLedger(me?n:m,me,false)}`;
-    const st=me?tutState(n,L):tutTasks(L).map(s=>({s,k:s.k,ok:false,lock:''})),core=st.filter(x=>!x.s.ack),done=core.filter(x=>x.ok).length;
+    const st=me?tutState(n,L):tutTasks(L,n).map(s=>({s,k:s.k,ok:false,lock:''})),core=st.filter(x=>!x.s.ack),done=core.filter(x=>x.ok).length;
     const need=L.need?` Any ${L.need===2?'two':'three'} of the ${core.length} finish it, and the others still pay when you do them.`:'';
     return `<h3 class="help-h3" id="tut-hl-${L.k}">${esc(L.t())}${L.opt?' <span class="hint">· optional</span>':''}</h3><p>${esc(L.lede)}${need}${me?` <span class="hint">${done} of ${core.length} done.</span>`:''}</p>
       <ol class="stp-l tut-hl-l">${st.map(x=>tutRow(m,x,me)).join('')}</ol>${tutBonusLine(m,L)}`;}).join('');

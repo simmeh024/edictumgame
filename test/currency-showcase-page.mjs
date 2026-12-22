@@ -147,6 +147,17 @@ check('the album shows it in a pocket, and the rest of the region as empty pocke
 await page.screenshot({ path: path.join(OUT, 'cushow-album.png') });
 
 /* ── Spot the forgery ── */
+/* every kind of forgery on plain and awkward notes (VIT-1G6G3: a black note's "wrong" main colour was the same black) */
+const same = await page.evaluate(() => {
+  const G = window.__game, X = G.CUX(), CU = G.CU, bad = [], bare = s => s.replace(/\bcu[a-z]\d+/g, ''), base = G.clone(X.cuGalRows().find(r => r.x.npc).x.n);let s = 7, n = 0;
+  const r = () => (s = (s * 16807) % 2147483647) / 2147483647, svg = (m, c) => bare(CU.noteSVG(m, c, { lite: 1, hz: 1, nocache: 1 }));
+  for (const [c1, c2] of [['#000000', '#FFFFFF'], ['#141416', '#777777'], ['#FFFFFF', '#000000'], ['#6B5B3A', '#2D4A2B'], ['#1D6A5C', '#7A2E2E']]) for (const more of [{}, { era: 'deco', strip: 0 }, { lay: 'minimal' }, { fx: { frame: 'foil' } }]) {
+    const m = Object.assign(G.clone(base), { cur: { note: { c1, c2, ...more } } }), c = CU.cuOf(m), real = svg(m, c);
+    for (const d of X.cuFgDetails(c.note, m)) { const note = { ...c.note, ...d.fx(c.note, r, m, c) };for (const f in note) if (note[f] === undefined) delete note[f];n++;if (svg(m, { ...c, note }) === real) bad.push([d.k, c1, more]); }
+  }
+  return { n, bad };
+});
+check('every forgery is drawn differently from the genuine note', same.n > 100 && same.bad.length === 0, same);
 await go('dispatch');
 await until(() => page.$('#dsp-p-forge'));
 check('the Dispatch prints the seizure: a genuine note and three to choose from', await page.evaluate(() => document.querySelectorAll('#dsp-p-forge .fg-note').length === 4 && document.querySelectorAll('#dsp-p-forge [data-act="fg-pick"]').length === 3));
@@ -164,6 +175,17 @@ await page.evaluate(() => document.querySelector('#dsp-p-forge [data-act="fg-scr
 check('the scratched ticket shows the prize', await page.evaluate(([a]) => new RegExp('\\+' + a + ' ').test(document.querySelector('#dsp-p-forge .fg-paid').textContent), [P.a]));
 await page.evaluate(() => document.getElementById('dsp-p-forge').scrollIntoView({ block: 'start' }));
 await page.screenshot({ path: path.join(OUT, 'cushow-forgery.png') });
+
+
+/* Settings › Accessibility › Colour blindness: no puzzle's clue is a colour, and today's answered one stays as it was */
+const clues = () => page.evaluate(() => { const X = window.__game.CUX(), now = Date.now();return Array.from({ length: 80 }, (_, i) => X.cuFgPuzzle(now + i * 864e5).d).filter(d => d.col).length; });
+const judged = () => page.evaluate(() => [...document.querySelectorAll('#dsp-p-forge .fg-note')].map(e => e.outerHTML.replace(/\bcu[a-z]\d+/g, '')).join('') + document.querySelector('#dsp-p-forge .fg-done > p:not(.dsp-vh)').textContent);
+const col0 = await clues(), was = await judged();
+await act('ax', { f: 'cb', v: 'deu' });await sleep(300);
+const col1 = await clues();await page.evaluate(() => window.__game.render());await sleep(300);
+check('with Colour blindness set, a colour is never the clue', col0 > 5 && col1 === 0, [col0, col1]);
+check('today’s answered notes stay as they were judged', was.length > 1000 && (await judged()) === was);
+await act('ax', { f: 'cb', v: 'off' });
 
 check('no script errors', errors.length === 0, errors);
 await browser.close(); server.close();

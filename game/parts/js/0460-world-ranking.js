@@ -400,7 +400,7 @@ function regionHaps(all,now){
   haps.sort((a,b)=>b.t-a.t);
   const hapText=(l,x)=>{if(l.k==='_ext')return l.html;const nm=nationLink(x.id,x.n.name,x.me);
     if(l.k==='found')return `${nm} was founded in ${REGION}.`;
-    if(l.k==='issue')return `${x.npc?`Following new legislation in ${nm}`:esc(chamberOf(x.n).decree('')).replace(/ of $/,'')+' of '+nm}, ${esc(l.fx)}.`;
+    if(l.k==='issue')return `${x.npc?`Following new legislation in ${nm}`:esc(chamberOf(x.n).decree('')).replace(/ of $/,'')+' of '+nm}, <span class="no-gl">${esc(l.fx)}</span>.`;
     if(l.k==='cat')return `${nm} was reclassified from ${esc(l.a)} to ${esc(l.b)}.`;
     if(l.k==='flag')return `${nm} adopted a new national flag.${hapFlagPair(l,x)}`;
     if(l.k==='disc')return `${nm} discovered ${esc(siteName(+l.a))}.`;
@@ -542,7 +542,7 @@ function previewCard(d){
    the end-to-end test checks that the page reads the same before and after the script runs. */
 const HOME_TITLE='Edictum · A free multiplayer nation simulator';
 const HOME_LEDE='Name your country, design its flag and set out its founding principles. Then edicts start arriving on your desk, and each decision you make reshapes your nation’s freedoms, economy and character.';
-const HOME_FEATS=[['law','Rule on over 3,500 edicts, each one written for your nation'],['land','Claim land and build cities on a shared hex map'],['dip','Trade, form alliances, spy or go to war with other players'],['gov','Vote in your region’s assembly and argue on its message board'],['exp','Send out expeditions, then head for the Moon and Mars']];
+const HOME_FEATS=[['law','Rule on over 3,800 edicts, each one written for your nation'],['land','Claim land and build cities on a shared hex map'],['dip','Trade, form alliances, spy or go to war with other players'],['gov','Vote in your region’s assembly and argue on its message board'],['exp','Send out expeditions, then head for the Moon and Mars']];
 const HOME_FREE='Free, in your browser, with nothing to install. You play as a guest straight away, and can keep your nation on every device with Google, Discord, Microsoft or an email address.';
 const HOME_TRY=['counterfeit','animal','trains','smoking','welfare'];
 /* the draft as a nation, with the defaults found() would use, for wording the sample edict */

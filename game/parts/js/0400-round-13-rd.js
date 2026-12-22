@@ -946,7 +946,7 @@ function drawMap(cv,P){
   if(tc.width!==PW||tc.height!==PH){tc.width=PW;tc.height=PH;}
   const g=tc.getContext('2d');if(!g)return;
   const kind=cv.dataset.map,v=viewOf(kind,cv);clampView(cv,v);
-  const s=mapScale(cv,v),OX=w/2-v.cx*s+(P&&P.sh?P.sh[0]:0),oy=h/2-v.cy*s+(P&&P.sh?P.sh[1]:0),draft=mapDraftOn,axFlat=(typeof axMapFlat==='function'&&axMapFlat()),axB=(typeof axMapB==='function'?axMapB():1),axL=(typeof axMapL==='function'?axMapL():1);
+  const s=mapScale(cv,v)*(P&&P.far||1),OX=w/2-v.cx*s+(P&&P.sh?P.sh[0]:0),oy=h/2-v.cy*s+(P&&P.sh?P.sh[1]:0),draft=mapDraftOn,axFlat=(typeof axMapFlat==='function'&&axMapFlat()),axB=(typeof axMapB==='function'?axMapB():1),axL=(typeof axMapL==='function'?axMapL():1);
   /* a plate may bring its own colours (P.pal, by CSS variable name): the poster's looks */
   const cs=getComputedStyle(document.documentElement),PAL=P&&P.pal,C=k=>PAL&&PAL[k]!=null?PAL[k]:cs.getPropertyValue(k).trim();
   const col={sea:C('--sea'),sea2:C('--sea-2'),land:C('--land'),hill:C('--hill'),mount:C('--mount'),forest:C('--forest'),marsh:C('--marsh'),arid:C('--arid'),polder:C('--polder'),coast:C('--coast'),ink:C('--ink'),sheet:C('--sheet'),stamp:C('--stamp'),down:C('--down'),accent:C('--accent')};
@@ -1049,7 +1049,7 @@ function drawMap(cv,P){
   }
   if(P){P.v={s,ox:OX,oy,w,h};return;}
   mapPlateHide(cv);
-  cv._mmf=draft?null:{cx:v.cx,cy:v.cy,s,fixed:M0?M0.fixed:[]};cv._mmcol=col;if(!draft)cv._min=Math.floor(Date.now()/60000);
+  cv._mmf=draft?null:{cx:v.cx,cy:v.cy,s,fixed:M0?M0.fixed:[]};cv._mmcol=col;if(!draft){cv._at=Date.now();cv._min=Math.floor(cv._at/60000);cv._wd=[S.world,HIDN.w];}
   mfxAfter(cv,kind,mapTerr(kind),s,OX,oy,w,h,dpr,col);
   if(!draft)mapPrewarm(cv);
 }
@@ -1132,18 +1132,22 @@ function mapSeaIn(){if(typeof Path2D!=='function')return true;try{const F=sfFiel
 /* ── map motion ──
    While the map is dragged, pinched, wheeled or animated, frames are cut from a plate: the view drawn once
    with a margin round it, in draft detail, and at 1x pixel density in full screen or on very large canvases.
-   Moving within the margin, or zooming in or out by up to about 70%, only moves or stretches that plate. When the view
-   leaves the margin or the zoom drifts further, a new plate is drawn. A plate made as a drag begins keeps the
+   Moving within the margin, or zooming between MAP_K0 and MAP_K1 times the plate's scale, only moves or stretches that
+   plate: a blurrier map for the moment of the gesture. When the view leaves the margin or the zoom drifts further, a new
+   plate is drawn; while the map zooms out, where the margin is what runs out, one for a view MAP_OUT times as close (but
+   never further out than the whole region), so it lasts. Up to 22 December 2026 the limits were 0.6 and 1.75 and a plate
+   was always drawn for the view of the moment: zooming eight times in or out drew three on the way, each a stop on a
+   phone. A plate made as a drag begins keeps the
    full picture that was on screen in its middle, and one is made ahead in an idle moment after each full
    picture, so the first frame of a drag or zoom is ready. 150 ms after the last movement the map is drawn
    in full again; the overlay holds still meanwhile and follows the plate with a CSS transform. */
-const MAP_SETTLE=150;
+const MAP_SETTLE=150,MAP_K0=0.3,MAP_K1=2.85,MAP_OUT=0.6;
 function mapMoving(cv){const mm=cv._mm;return !!(mm&&mm.on);}
 /* call on every movement: starts the motion, or keeps it going for another MAP_SETTLE ms */
 function mapMoveStart(cv){
   let mm=cv._mm;if(!mm)mm=cv._mm={on:false,plate:null,t:0};
-  if(!mm.on){mm.on=true;mfxHold(cv,true);}
-  clearTimeout(mm.t);mm.t=setTimeout(()=>mapMoveEnd(cv),MAP_SETTLE);
+  if(!mm.on){mm.on=true;mm.s=0;mfxHold(cv,true);}
+  mm.at=performance.now();clearTimeout(mm.t);mm.t=setTimeout(()=>mapMoveEnd(cv),MAP_SETTLE);
 }
 function mapMoveEnd(cv){const mm=cv._mm;if(!mm)return;clearTimeout(mm.t);if(!mm.on)return;mm.on=false;if(cv.isConnected)schedule(cv);else{mm.plate=null;mfxHold(cv,false);}mapRenderFree();}
 /* Page draws held back (the outermost render, at the end of the script): n while found() runs (founding draws one
@@ -1157,18 +1161,19 @@ function mapBusy(){const now=performance.now();for(const cv of document.querySel
 function mapRenderFree(){if(RENDER_HOLD.drag&&!RENDER_HOLD.n&&!mapBusy()){RENDER_HOLD.drag=false;render();}}
 function mapRenderLater(){RENDER_HOLD.drag=true;if(!RENDER_HOLD.t)RENDER_HOLD.t=setTimeout(()=>{RENDER_HOLD.t=0;mapRenderFree();if(RENDER_HOLD.drag)mapRenderLater();},2000);}
 function mapPlateDpr(cv){const d=mfxDpr(cv);if(d<=1||MAP_PL.slow)return Math.min(d,1);const wrap=cv.parentElement,full=!!(wrap&&wrap.classList.contains('is-full'));return full||cv.clientWidth*cv.clientHeight*d*d>3.5e6?1:d;}
-function mapPlate(cv){
+function mapPlate(cv,out){
   const mm=cv._mm,cw=cv.clientWidth,ch=cv.clientHeight;
   let P=mm.plate;if(!P){P=mm.plate={c:document.createElement('canvas'),m:0,dpr:1,v:null};
     /* no shadows on a draft plate: one switch here instead of one in every place that casts them */
     const q=P.c.getContext('2d');if(q){try{Object.defineProperty(q,'shadowColor',{configurable:true,get(){return 'rgba(0, 0, 0, 0)';},set(){}});}catch(e){}}}
-  P.m=Math.round(clamp(0.4*Math.max(cw,ch),128,400));P.dpr=mapPlateDpr(cv);P.v=null;
+  P.m=Math.round(clamp(0.4*Math.max(cw,ch),128,400));P.dpr=mapPlateDpr(cv);P.v=null;P.far=out?Math.min(1,Math.max(MAP_OUT,1/viewOf(cv.dataset.map,cv).z)):1;
   /* in a drag the next plate lies half a margin ahead, the way the map is going: a long swipe needs fewer of them */
   const dv=cv._dv,run=dv&&performance.now()-dv[2]<250?Math.hypot(dv[0],dv[1]):0;P.sh=run>0.5?[P.m*0.5*dv[0]/run,P.m*0.5*dv[1]/run]:null;
   const t0=performance.now();mapDraftOn=true;try{drawMap(cv,P);}finally{mapDraftOn=false;}
   /* a plate that took longer than a few frames to draw at more than 1x: the next ones are drawn at 1x (MAP_PL.slow) */
   if(P.dpr>1&&performance.now()-t0>MAP_PL_SLOW&&++MAP_PL.n>=2)MAP_PL.slow=true;
-  P.key=mapPlateKey(cv);P.at=Date.now();
+  /* one drawn for a wider view is never kept for the next drag */
+  P.key=P.far===1?mapPlateKey(cv):'';P.at=Date.now();
   mapPlatePaste(cv,P);
 }
 /* what a plate was drawn for: the full picture's view, the canvas's size and the plate's density and margin */
@@ -1187,7 +1192,7 @@ function mapCompose(cv){
   const mm=cv._mm,P=mm&&mm.plate,V=P&&P.v;if(!V)return false;
   const cw=cv.clientWidth,ch=cv.clientHeight;if(!cw||!ch)return false;
   const v=viewOf(cv.dataset.map,cv);clampView(cv,v);
-  const s=mapScale(cv,v),k=s/V.s;if(k<0.6||k>1.75)return false;
+  const s=mapScale(cv,v),k=s/V.s;if(k<MAP_K0||k>MAP_K1)return false;
   const px=(v.cx-cw/2/s)*V.s+V.ox,py=(v.cy-ch/2/s)*V.s+V.oy,pw=cw/k,ph=ch/k,e=0.5;
   if(px<-e||py<-e||px+pw>V.w+e||py+ph>V.h+e)return false;
   const dpr=mfxDpr(cv),PW=Math.round(cw*dpr),PH=Math.round(ch*dpr);
@@ -1237,8 +1242,10 @@ function mapPrewarm(cv){
   cv._mmw=window.requestIdleCallback?requestIdleCallback(go,{timeout:2000}):setTimeout(go,300);
 }
 function mapMotionFrame(cv){
+  /* zooming out: the view is further out than in the last frame of this gesture */
+  const mm=cv._mm,s=mapScale(cv,viewOf(cv.dataset.map,cv)),out=s<mm.s*0.999;mm.s=s;
   if(mapCompose(cv))return;
-  mapPlate(cv);if(mapCompose(cv))return;
+  mapAsDrawn(cv,()=>mapPlate(cv,out));if(mapCompose(cv))return;
   mapDraftOn=true;try{drawMap(cv);}finally{mapDraftOn=false;}
 }
 function redrawMaps(){document.querySelectorAll('canvas.map-cv').forEach(schedule);}

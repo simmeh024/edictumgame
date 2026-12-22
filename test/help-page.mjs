@@ -173,6 +173,33 @@ try {
     await until(() => page.evaluate(() => window.__game.S.view === 'trade' && !!document.querySelector('#main header.vh > .hlp-q')));
     await page.click('.hlp-q');
     check('the ? opens How to play at that page’s section', await until(() => page.evaluate(() => window.__game.S.view === 'help' && !document.getElementById('hb-trade').hidden && document.activeElement && document.activeElement.id === 'hh-trade')));
+    // a story keeps its words to itself: "a mental health crisis" is no edict with a clock (VIT-61E6A)
+    const desk = (id, more) => page.evaluate(([id, more]) => {
+      const G = window.__game, S = G.S, n = G.clone(S.nation);
+      n.inbox = [{ id, at: Date.now(), ...more }]; G.commit(n); S.view = 'issues'; S.result = null; S.openIssue = id; G.render();
+    }, [id, more || {}]);
+    const marks = () => page.evaluate(() => ({ story: [...document.querySelectorAll('.paper.edict .issue-q,.paper.edict .opt-b>p:not([class])')].map(p => p.textContent).join(' '), inStory: document.querySelectorAll('.issue-q .gl,.opt-b>p:not([class]) .gl').length, all: [...document.querySelectorAll('.paper.edict .gl')].map(g => g.textContent.toLowerCase()) }));
+    await desk('rx-crisis-teams');
+    const st = await until(async () => { const m = await marks(); return /mental health crisis/.test(m.story) && m; }, 15000);
+    check('an edict about a mental health crisis is not marked as the game’s Crisis', !!st && /crisis training/.test(st.story) && st.inStory === 0 && !st.all.includes('crisis'), JSON.stringify(st && st.all));
+    check('the veto under the same edict still explains itself', !!st && st.all.includes('veto'), JSON.stringify(st && st.all));
+    await page.screenshot({ path: path.join(OUT, 'help-story-edict.png') });
+    await desk('crs-glacier-lake', { cr: 1 });
+    const cr = await until(async () => { const m = await marks(); return m.all.includes('crisis') && m; });
+    check('a real crisis still has the word explained, in the game’s own line', !!cr && cr.inStory === 0, JSON.stringify(await marks()));
+    await page.evaluate(() => {
+      const G = window.__game, S = G.S, n = G.clone(S.nation);
+      n.inbox = []; n.answered = [{ id: 'rx-crisis-teams', o: 1, t: Date.now(), fx: 'every police officer has done a week’s course in crisis talking' }]; G.commit(n); S.openIssue = null; S.view = 'nation'; G.render();
+    });
+    const nat = sel => until(() => page.evaluate(sel => { const e = document.querySelector(sel); return e && /crisis talking/.test(e.textContent) && { gl: [...document.querySelectorAll('#main .gl')].map(g => g.textContent.toLowerCase()) }; }, sel));
+    const over = await nat('.overview');
+    check('nor is its ruling, in the nation’s Overview or anywhere beside it', !!over && !over.gl.includes('crisis'), JSON.stringify(over));
+    await page.click('[data-act="nv-tab"][data-v="laws"]');
+    const law = await nat('.legis');
+    check('nor under Recent legislation', !!law && !law.gl.includes('crisis'), JSON.stringify(law));
+    await page.evaluate(() => { location.hash = '#region'; });
+    const hap = await until(() => page.evaluate(() => { const S = window.__game.S; if (S.view !== 'region') return null; const h = [...document.querySelectorAll('.haps li')].find(l => /crisis talking/.test(l.textContent)); return h && { gl: h.querySelectorAll('.gl').length, t: h.textContent }; }));
+    check('nor in the region’s Happenings', !!hap && hap.gl === 0 && /, every police officer has done a week’s course in crisis talking\.$/.test(hap.t), JSON.stringify(hap));
     // game words on another page, and Settings turning them off (the switch lives in Accessibility)
     await page.evaluate(() => { location.hash = '#settings/access'; });
     await until(() => page.evaluate(() => window.__game.S.view === 'settings' && !!document.querySelector('[data-act="sg-gloss"]')));

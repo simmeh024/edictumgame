@@ -93,3 +93,26 @@ test('the shim gives nations and space records a version without decoding them',
   assert.equal(c.snapOf(fake('boards/meridian/posts/p',{})).ver,undefined,'other collections have none');
   assert.equal(c.snapOf({...fake('nations/a',{}),get:()=>{throw new Error('x');}}).ver(),'','cannot tell: decoded as before');
 });
+
+test('with the World map open, the map is told what the records were, and draws only what shows (22 Dec 2026)',()=>{
+  const R=region(20),c=R.c,drawn=[];let now=1e12;
+  vm.runInContext(slice(game,'const MSV_GAP=',"if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.msv="),Object.assign(c,{QUIET:{owe:false,renders:0},SCROLL_QUIET:200,
+    tabPassive:false,Date:{now:()=>now},performance:{now:()=>now},setTimeout:()=>1,clearTimeout(){},mapBusy:()=>false,scrollBusy:()=>false,regBlocked:()=>false,
+    document:{hidden:false,querySelectorAll:()=>[{_at:0}]},schedule:()=>drawn.push('map'),updateMapPanel:()=>drawn.push('panel')}));
+  /* what the server stamps on a save reaches the page under names that begin with _ (src/shim.js, decode) */
+  c.normalize=({rev,pending,...n})=>({...n,_rev:rev,_ts:now});
+  c.S.view='map';R.snap();assert.deepEqual(drawn.splice(0),['panel','map'],'the first records');
+  const save=(id,more)=>{now+=10000;const r=R.recs.get(id);R.recs.set(id,{...r,rev:r.rev+1,updatedAt:now,...more});R.snap();return drawn.splice(0).join(' ');};
+  assert.equal(save('n7',{pop:99}),'','people alone: the record is new, the map is not drawn');assert.equal(c.S.world.n7.pop,99,'the page has it at once');
+  assert.equal(save('n7',{claims:[{c:3,t:1}]}),'panel map','land');
+  assert.equal(save('me',{name:'Mine II',pending:true}),'','my own save, on its way');
+  c.mod.n3={hidden:true};now+=10000;R.snap();assert.deepEqual(drawn.splice(0),['panel','map'],'a nation hidden');
+  now+=10000;R.snap();assert.deepEqual(drawn.splice(0),[],'nothing new');
+  c.S.view='nation';assert.equal(save('n8',{claims:[{c:4,t:1}]}),'','another page open');
+});
+
+test('the stamps on a decoded record all begin with _: one that did not would draw the map at every save (msvSeen)',()=>{
+  const d=slice(shim,"    if (col === 'nations') {\n      /* the record, with what the rules checked","    if (col === 'nationx'");
+  const put=/Object\.assign\(nd, \{([\s\S]*?)\}\);/.exec(d)[1];const keys=[...put.matchAll(/(?:^|,)\s*([A-Za-z_]+):/g)].map(m=>m[1]);
+  assert.ok(keys.length>=5&&keys.every(k=>k[0]==='_'),keys.join());
+});

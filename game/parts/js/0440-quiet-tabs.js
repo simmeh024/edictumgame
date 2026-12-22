@@ -204,6 +204,7 @@ async function connect(){
     dormSift(w,all);
     /* nothing changed (a space save elsewhere, a server's confirmation, a moderation note): the same objects stay, so
        whatever is remembered for them stays good (rcSame) */
+    const w0=S.world,h0=HIDN.w;
     S.worldAll=rcSame(all,S.worldAll)?S.worldAll:all;
     S.world=rcSame(w,S.world)?S.world:w;HIDN.w=rcSame(hw,HIDN.w)?HIDN.w:hw;
     /* the region's nations are in (from the server, or this browser's copy of them, which Firestore only shows when it
@@ -212,7 +213,8 @@ async function connect(){
     if(regQS!==none&&(regQS.fromCache===false||regQS.docs.length>0)&&!worldHeardAt){worldHeardAt=Date.now();setTimeout(landTick,0);}
     /* saved from another device: the region has only its shared half, so load it whole */
     if(PV){if(w[S.uid]&&(w[S.uid].updatedAt||0)>(S.nation&&S.nation.updatedAt||0))pvLoad(S.db).catch(()=>{});}else{ownLatest=w[S.uid]||ownLatest;syncOwnNation();}
-    if(!S.nation||S.view==='map')quietRender(()=>{updateMapPanel();redrawMaps();if(!S.nation)updateFoundLife();});
+    /* the map: held while it moves, grouped, and only when it shows (mapSaves) */
+    if(!S.nation||S.view==='map')mapSaves(w0,h0);
     else if((['region','census','visit','nation','diplomacy','trade'].includes(S.view)||S.view==='exchange'&&cuWorldMoved()||S.view==='community'&&cbOfferLive())&&!S.spyRolling)quietRender();
   };
   /* how long a rebuild of the region takes on players' devices, sampled (Initium Maxima idea 2; src/shim.js, regionTrace) */
@@ -761,5 +763,5 @@ function fbTrend(n,now,k,id){
 }
 function legislation(n){
   const items=n.answered.filter(a=>a.o>=0&&a.fx).slice(-8).reverse();
-  return `<section class="section"><h2 class="h2">${n.npc&&!(n.laws&&n.laws.length)?'Notable laws':'Recent legislation'}</h2>${items.length?`<ul class="legis">${items.map(a=>`<li><span class="when">${n.npc&&!a.t?'Standing law':fmtDate(a.t)}</span><span>${esc(cap1(a.fx))}.</span></li>`).join('')}</ul>`:`<div class="empty"><p class="empty-h">No legislation yet</p>${n===S.nation?'<p>Rule on an edict and the outcome is recorded here.</p><div class="empty-act"><button class="btn ghost" data-act="go" data-v="issues">Open your edicts</button></div>':`<p>${esc(n.name)} has not ruled on an edict yet.</p>`}</div>`}</section>`;
+  return `<section class="section"><h2 class="h2">${n.npc&&!(n.laws&&n.laws.length)?'Notable laws':'Recent legislation'}</h2>${items.length?`<ul class="legis no-gl">${items.map(a=>`<li><span class="when">${n.npc&&!a.t?'Standing law':fmtDate(a.t)}</span><span>${esc(cap1(a.fx))}.</span></li>`).join('')}</ul>`:`<div class="empty"><p class="empty-h">No legislation yet</p>${n===S.nation?'<p>Rule on an edict and the outcome is recorded here.</p><div class="empty-act"><button class="btn ghost" data-act="go" data-v="issues">Open your edicts</button></div>':`<p>${esc(n.name)} has not ruled on an edict yet.</p>`}</div>`}</section>`;
 }

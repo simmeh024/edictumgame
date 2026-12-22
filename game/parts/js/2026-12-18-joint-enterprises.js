@@ -1096,7 +1096,7 @@ function jveStkWords(n,e){
   return o;
 }
 function jveOptLine(o,n,x){
-  if(!o||!n||n.npc)return '';const id=x&&x.id,is=id&&ISSUE_BY_ID[id];if(!is||!/^(jve|sys)-/.test(id))return '';
+  if(!o||!n||n.npc)return '';const id=x&&x.id,is=id&&ISSUE_BY_ID[id];if(!is||!/^(jve|sys|ecn|wrd)-/.test(id))return '';
   const e=o.e||{},now=Date.now(),out=[];
   if(o.jv&&is.jv&&x.nb){const f=findNation(x.nb),nm=f?f.n.name:(x.nbn||'the neighbours'),tm=[1,2,3].includes(o.jv)?o.jv:1,lk=jveLink(myId(),x.nb,now),d=jveDay(n,is,tm,0,lk);
     const why=lk===JVE.linked?' (half as much again for the joint venture between you)':lk===JVE.net?' (a quarter more for your shared network)':'';

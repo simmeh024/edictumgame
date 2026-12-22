@@ -178,6 +178,21 @@ test('a gamble rolls once, seeded on the nation and the edict’s arrival, and c
   assert.deepEqual(JSON.parse(JSON.stringify(D.optOf(is,0,1))).e,{happy:3});assert.equal(D.optOf(is,1).fx,'b');
 });
 
+/* VIT-61E6A: "a mental health crisis" in an edict's text was explained as an edict with a twelve-hour clock.
+   test/help-page.mjs reads the page itself; this keeps the list of stories in step with the markup it names */
+test('a story is never searched for game words, and the crisis’s own lines still are',()=>{
+  const list=source.match(/const GLOSS_STORY='([^']+)';/);assert(list,'the list of stories');const S=list[1].split(',');
+  assert(/const skip=el=>el\.closest\('[^']*'\+GLOSS_STORY\);/.test(cut('function helpWrap(','\n}\n')),'every text node is asked');
+  const view=cut('function issueView(v){','\n}\n');
+  assert(S.includes('.issue-q')&&view.includes('<p class="issue-q">${esc(fill(is.q,n,x))}</p>'),'the matter');
+  assert(S.includes('.opt-b>p:not([class])')&&view.includes('<div class="opt-b"><p>${esc(fill(o.t,n,x))}</p>'),'the motions');
+  assert(S.includes('.result-fx')&&cut('function resultView(){','\n}\n').includes('<p class="result-fx">'),'the ruling');
+  assert(S.includes('.no-gl')&&cut('function legislation(n){','\n}\n').includes('<ul class="legis no-gl">'),'the rulings on a nation’s page');
+  assert(cut('function describe(n){','\n}\n').includes('<span class="no-gl">\'+list(leg.map(esc))'),'and in its overview');
+  assert(cut('function regionHaps(all,now){','\n}\n').includes('<span class="no-gl">${esc(l.fx)}</span>'),'and in Happenings');
+  for(const own of ['crs-bar','crs-foot','crs-cabm','issue-foot'])assert(!S.some(s=>s.includes(own)),own+' is the game speaking');
+});
+
 test('the game wires it in: answer rolls, a crisis has no veto, loading keeps crises beside ten edicts',()=>{
   const ans=cut('function answer(id,o,how){','\nfunction dismiss(');
   assert(/gmbRoll\(n,id,ent,opt0\.g\.p\)/.test(ans)&&/rec\.g=gm\.ok\?1:0/.test(ans),'answer rolls and keeps the outcome');

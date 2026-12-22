@@ -146,6 +146,11 @@ const GLOSS=[
   ['expeditions?','Expedition','Explorers sent to a rumoured site. A twenty-sided die decides what they find.','exp']
 ];
 const GLOSS_VIEWS=new Set(['help','nation','issues','government','diplomacy','alliance','trade','cities','stats','census','intel','explore','games','assembly','settings','world','region']);
+/* words that tell a story, where a game word has its everyday meaning: an edict's matter, its motions and its ruling, the
+   letters, and the rulings listed on a page. "A mental health crisis" there is no edict with a clock, and a fire brigade
+   no measure of an army, so nothing in them is marked; the game's own lines on the same page (a crisis's clock, the
+   veto's hint) still are. A piece of story inside a line of the game's own takes the class no-gl. */
+const GLOSS_STORY='.issue-q,.opt-b>p:not([class]),.sk-fate-b>p:not([class]),.opt-odds,.gm-odds,.gm-verdict,.result-fx,.issue-recap,.ws-letter,.ws-file,.ws-out,.crs-recent li,.no-gl';
 const HLP_KEY='edictum.help.open',GLOSS_KEY='edictum.gloss';
 const HLP={open:null,q:'',t:0,stuck:'',jump:'',cap:false,capRes:null,idx:null,plain:new Map()};
 function helpOpenSet(){if(!HLP.open){HLP.open=new Set();try{const a=JSON.parse(localStorage.getItem(HLP_KEY)||'[]');if(Array.isArray(a))for(const k of a.slice(0,120))if(typeof k==='string'&&/^[a-z0-9-]{1,40}$/.test(k))HLP.open.add(k);}catch(e){}}return HLP.open;}
@@ -304,10 +309,10 @@ function helpMarks(root){
   const re=new RegExp(W.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'gi');
   for(const box of root.querySelectorAll('.help-b:not([hidden]),.help-sum'))helpWrap(box,re,()=>{const m=document.createElement('mark');m.className='hq';return m;},null);
 }
-/* wraps what re finds in text nodes under box (not in buttons, links, form fields, pictures or marks already made);
+/* wraps what re finds in text nodes under box (not in buttons, links, form fields, pictures, stories or marks already made);
    pick(match) may say no to a match (null) or choose the element to wrap it in */
 function helpWrap(box,re,make,pick){
-  const skip=el=>el.closest('a,button,label,summary,select,option,textarea,input,svg,code,mark,.gl,.no-gl,[contenteditable],[data-act],[role="button"],[role="tab"],[role="option"],h1,h2,h3,h4,.help-res,.help-you');
+  const skip=el=>el.closest('a,button,label,summary,select,option,textarea,input,svg,code,mark,.gl,[contenteditable],[data-act],[role="button"],[role="tab"],[role="option"],h1,h2,h3,h4,.help-res,.help-you,'+GLOSS_STORY);
   const tw=document.createTreeWalker(box,NodeFilter.SHOW_TEXT,{acceptNode:t=>t.nodeValue.trim().length>2&&t.parentElement&&!skip(t.parentElement)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
   const nodes=[];while(tw.nextNode())nodes.push(tw.currentNode);
   for(const t of nodes){
@@ -572,7 +577,7 @@ function wrConnect(){if(hmQuiet())return;
     WR.docs=m;WR.rev++;WR.ready=true;WR.err='';if(!WR.at)WR.at=Date.now();if(!(qs.metadata&&qs.metadata.fromCache)){WR.live=true;wrKeep(reg,m);}
     /* a capital moved: the records as every page reads them, and this nation's own (the capital moves, below) */
     try{wrWorldSync();wrMoveSync();}catch(e){console.warn('capital moves',e);}
-    try{if(S.view==='map'){updateMapPanel();redrawMaps();}else if(!alTyping())quietRender();}catch(e){}
+    try{if(S.view==='map')mapNews();else if(!alTyping())quietRender();}catch(e){}
   },e=>{WR.err=(e&&e.message)||'unavailable';WR.ready=true;});}catch(e){WR.ready=true;}
 }
 connect=(f=>async function(){const r=await f.apply(this,arguments);try{wrConnect();}catch(e){}return r;})(connect);

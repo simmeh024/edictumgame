@@ -443,7 +443,7 @@ function bdConnect(){if(hmQuiet())return;
     const m=new Map();for(const d of qs.docs){try{const B=bdNorm(d.id,d.data()||{});if(B)m.set(d.id,B);}catch(e){}}
     BD.docs=m;BD.rev++;BD.ready=true;BD.err='';bdIdx=null;NVX.ver++;
     setTimeout(()=>{try{bdSettle();}catch(e){}},0);
-    if(['diplomacy','visit','assembly'].includes(S.view)&&!alTyping())quietRender();else if(S.view==='map'){redrawMaps();updateMapPanel();}
+    if(['diplomacy','visit','assembly'].includes(S.view)&&!alTyping())quietRender();else if(S.view==='map')mapNews();
   },e=>{BD.err=(e&&e.message)||'unavailable';BD.ready=true;});}catch(e){BD.ready=true;}
 }
 connect=(f=>async function(){const r=await f.apply(this,arguments);try{bdConnect();}catch(e){}return r;})(connect);
