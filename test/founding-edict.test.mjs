@@ -12,6 +12,7 @@ function edict(){
   assert.ok(start>0&&end>start);
   const ctx=vm.createContext({ISSUES:[],ISSUE_BY_ID:{},S:{fdSites:{cells:[10,20,30]}},landName:c=>'Isle '+c});
   vm.runInContext(`const MONARCH_PRE=${literal('MONARCH_PRE')};const MONARCH_LEADER=${literal('MONARCH_LEADER')};const PRETITLES=${literal('PRETITLES')};const STAT_KEYS=${literal('STAT_KEYS')};
+    ${source.slice(source.indexOf('const STATE_BASES='),source.indexOf('/* a revolution moves the chosen base'))}
     function fill(t,n){return t.replace(/\\{(N|CAP|L|D)\\}/g,(m,k)=>({N:n.name,CAP:n.capital,L:n.leader,D:n.demonym})[k]);}
     ${source.slice(start,end)}
     this.T={is:ISSUE_BY_ID[FD_ID],fill:(t,n)=>fill(t,n),fam:fdFam,PRETITLES,STAT_KEYS,TEXT:FD_TEXT};`,ctx);

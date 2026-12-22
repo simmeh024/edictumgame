@@ -91,7 +91,7 @@ function dsLead(n,mode){
   return mode==='l'&&R?L+' '+R:'the '+L;
 }
 function chamberOf(n){
-  const pt=String((n&&n.pretitle)||''),L=String((n&&n.leader)||'').trim(),crown=MONARCH_LEADER.test(L)?L:'';
+  const pt=stateBase(n),L=String((n&&n.leader)||'').trim(),crown=MONARCH_LEADER.test(L)?L:'';
   const ds=dsMode(n),lead=ds==='s'?'':dsLead(n,ds),lt=ds==='s'?'':L.replace(/^the\s+/i,'');
   /* a ruler signs alone, an assembly with the leader; without a leader to name, the type of state's own wording */
   const rules=(of,state)=>nm=>lead?`${of} ${lead} of ${nm}`:state(nm);
