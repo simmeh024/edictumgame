@@ -1736,6 +1736,14 @@
   "group": 10
  },
  {
+  "suite": "ca-power",
+  "name": "Military Power and protection in the Forbidden Reach: the card locked below 10 million people, the title on the nation's own and others' pages, the index private; a nation too small to attack, a refused declaration taken back, a legal war noted; at phone width",
+  "script": "test:ca-power",
+  "functions": true,
+  "fx": false,
+  "group": 2
+ },
+ {
   "suite": "ca-hold",
   "name": "Holding the hex in the Forbidden Reach at 4×: a division wins an enemy's border hex, shows what it lost and learned, holds it and shows its supply, in range and out of it, then goes home on order; the land stays the nation's; at phone width",
   "script": "test:ca-hold",

@@ -123,6 +123,12 @@ const crewRead = p => p.evaluate(() => { const Z = window.EdictumLazy || {}; ret
   files: [...document.scripts].filter(s => /\/lazy-cacrew/.test(s.src)).length, mods: !!(Z.cacrewcore || Z.cacrews), warn: window.EDICTUM_PROBE.caCrews.cmpOrderWarn({ boltRifle: 500 }) }; });
 const crew0 = await crewRead(P);
 check('nor counted a soldier, or fetched their pages', !crew0.sec && !crew0.files && !crew0.mods && crew0.warn === '', JSON.stringify(crew0));
+/* Military Power (#839; game/parts/js/2026-12-22-ca-power.js): no card, no title in the factbook, the server never
+   asked, and its lazy page never fetched */
+const powRead = p => p.evaluate(() => { const C = window.EDICTUM_PROBE.caPower.CPW; return { card: !!document.querySelector('.cpw, .cpw-fb, section[aria-label="Military power"]'), asks: C.asks, key: C.key,
+  file: [...document.scripts].some(s => /\/lazy-capower\./.test(s.src)), mod: !!(window.EdictumLazy && window.EdictumLazy.capower) }; });
+const pow0 = await powRead(P);
+check('nor has a Military power card or title, or asked for one', !pow0.card && pow0.asks === 0 && pow0.key === '' && !pow0.file && !pow0.mod, JSON.stringify(pow0));
 /* the battle formula (#788; game/parts/js/2026-12-13-ca-battle.js): a real region never fetches it */
 const battleRead = p => p.evaluate(() => ({ mod: !!window.EDICTUM_PROBE.caBattle.caBattle(), file: [...document.scripts].some(s => /\/lazy-cabattle\./.test(s.src)), fetched: !!(window.EdictumLazy && window.EdictumLazy.cabattle) }));
 const bat0 = await battleRead(P);
