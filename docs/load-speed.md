@@ -163,6 +163,29 @@ How it works now:
 Locally the game's script went in about 40 ms later, and the first page was in at about 450 ms rather than 900–1000.
 The kept rivers were taken in 5 ms.
 
+## A lighter start and three lighter pages (22 December 2026)
+
+Measured on the live build with a small new nation: a returning player's start did a good part of its work twice.
+
+- **The World map's base picture is drawn once.** The Nation page prepares it for the World map in an idle moment
+  (`mapNear`, `MAP_WARM`). The sea is worked into it and came in a moment later, so the picture was drawn again, whole.
+  Now the sea is asked for first and the drawing waits for it (`mapSeaIn`), 8 s at most; a reader who scrolls to the map
+  has it at once.
+- **One drawing when the edicts' text arrives.** The texts are put into their places on the page (`lteDom`), and the page
+  is drawn again at once only if something is still unfinished, or in French or Spanish (`lteDraw`). Edicts that came
+  since the player's last act join the desk at that moment, so they show at once too, by the clock's rule (`tick`): the
+  Nation page renews its menu, bell and notices, any other page is drawn. Otherwise it waits for the page's next drawing,
+  which the region's nations bring, or makes one after 3 s.
+- **Firebase's configuration is asked for as the page starts** (`src/stub.js`), not once the game has run, so signing in no
+  longer waits a round trip for it. It still comes from Hosting, so a change to it needs no deploy.
+- **Achievements draws the groups near the reader**, within a screen and a half, not all 25,000 elements at every visit.
+  Printing, a link to a card and the browser's own search (Ctrl+F, F3) draw the rest at once. The search in a phone
+  browser's menu tells the page nothing, so it finds only the groups drawn so far.
+- **The World page draws the maps near the screen**, and keeps each region's terrain between visits in IndexedDB
+  (`edictum-cache`, key `wrt`), under the map generators' fingerprint (`RV_SIG`) and the region's geography.
+
+`test/start-faster.test.mjs` holds each of them; `test/load-speed.mjs` reads the register down to its last group.
+
 ## Lazy pages
 
 The pattern, with its rules, is in [docs/game-source.md › Lazy pages](game-source.md#lazy-pages-code-fetched-when-its-page-is-first-opened).

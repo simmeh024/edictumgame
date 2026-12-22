@@ -90,9 +90,10 @@ function siApply(n,m,now){
   if(m.full)r.issueClock=now;
   return r;
 }
+/* the last part: whether the edicts' text is in. Before it nothing joins the desk, and that answer is not the later one */
 function siSig(n,now){
   const f=n.freq*60000,k=f>0?Math.floor((now-n.issueClock-awayIn(n,n.issueClock,now))/f):0;
-  return Math.floor(now/60000)+'|'+k+'|'+n.issueClock+'|'+n.issueSeq+'|'+n.inbox.length+'|'+(Array.isArray(n.answered)?n.answered.length:0)+'|'+(Array.isArray(n.chain)?n.chain.length:0)+'|'+n.freq+'|'+(awayOn(n,now)?1:0)+'|'+(n.updatedAt||0)+'|'+VIP_RUNS.length+'|'+S.mode+'|'+AL.rev+'|'+TY.rev+'|'+JV.rev+'|'+npcRev;
+  return Math.floor(now/60000)+'|'+k+'|'+n.issueClock+'|'+n.issueSeq+'|'+n.inbox.length+'|'+(Array.isArray(n.answered)?n.answered.length:0)+'|'+(Array.isArray(n.chain)?n.chain.length:0)+'|'+n.freq+'|'+(awayOn(n,now)?1:0)+'|'+(n.updatedAt||0)+'|'+VIP_RUNS.length+'|'+S.mode+'|'+AL.rev+'|'+TY.rev+'|'+JV.rev+'|'+npcRev+'|'+(typeof lteReady!=='function'||lteReady('main')?1:0);
 }
 syncInbox=(f=>function(n,now){
   if(!n||typeof n!=='object'||!Array.isArray(n.inbox)||typeof now!=='number'||!isFinite(now))return f.apply(this,arguments);

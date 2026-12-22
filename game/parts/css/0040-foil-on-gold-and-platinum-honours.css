@@ -253,8 +253,8 @@
 .ofe-tier{font:700 9px/1 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;padding:3px 6px;border-radius:3px;background:#dfe6ea;color:#2f3c44}.ofe-tx{background:linear-gradient(90deg,#f6c9e6,#c6e3fa,#d8f5c8);color:#3a2f55}
 .ofe-seta{gap:8px;align-items:center;justify-content:space-between;margin-top:6px}.ofe-got{font-size:11px;color:var(--ink-2)}.ofe-got.on{color:var(--accent-hi);font-weight:700}
 .ofe-gone{display:flex;flex-wrap:wrap;gap:4px}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ofe-setc b{color:var(--ink)}}
-:root[data-theme="dark"] .ofe-setc b{color:var(--ink)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ofe-setc b{color:var(--ink)}:root:not([data-theme="light"]) .ofe-setc{background:linear-gradient(90deg,color-mix(in srgb,var(--sc0) 12%,var(--sheet)),var(--sheet))}}
+:root[data-theme="dark"] .ofe-setc b{color:var(--ink)}:root[data-theme="dark"] .ofe-setc{background:linear-gradient(90deg,color-mix(in srgb,var(--sc0) 12%,var(--sheet)),var(--sheet))}
 @media (max-width:1000px){.ofe-main{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}}
 /* the Hall of Edicts' edicts: purple on the desk and on the page */
 :root{--hall-purple:#6e3f8f}

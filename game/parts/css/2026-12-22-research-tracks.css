@@ -1,6 +1,2 @@
-/* six research tracks (22 December 2026): two rows of three buttons at every width, the count at the button's end */
-.rs-track .num{margin-left:auto}
 /* the research committee asks for one of six: its buttons under its words, which they squeezed to a letter a line */
 .rs-mdl li{flex-wrap:wrap}.rs-mdl .rs-mdb{flex:1 0 100%;row-gap:6px}
-@media (max-width:760px){.rs-track .num{margin-left:0}}
-@media (max-width:400px){.rs-track b{font-size:14px}}

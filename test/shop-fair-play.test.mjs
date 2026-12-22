@@ -38,6 +38,8 @@ const LOOKS = {
   paper: 'letter paper', seal: 'the wax seal on letters', sign: 'the signature on letters', postmark: 'the postage stamp on letters',
   inscription: 'the passport’s inscription', ppshape: 'the shape of a passport stamp',
   plate: 'the plate behind the nation’s name in the chat', dome: 'a landmark beside the colony on the Moon and Mars, for show', ppback: 'the back of the nation’s Par Pari cards',
+  /* the Saga Pack's (23 December 2026), read with the owner's OK to sell one of each: a room's furniture, and how an anthem sounds */
+  office: 'a complete office for Redecorate: its floor, walls and furniture', anthem: 'a musical style in the Anthem Studio',
   cunote: 'a banknote engraving', custrip: 'a banknote’s strip', cumetal: 'a coin’s metal', cushape: 'a coin’s shape',
 };
 /* every field a product may have, and what it is: terms (how it is sold and delivered), looks (what it grants),
@@ -67,8 +69,8 @@ const routeOf = (p, X) => [X.club ? 'club' : '', X.kind === 'giftmonth' ? 'giftm
 
 /* each piece's kind, as the game registers it */
 const KIND = new Map(), NAME = new Map();
-for (const m of src.matchAll(/\['([a-z]{1,3}(?:-[a-z])?-[a-z0-9]+)','([a-z]+)','([^']+)'\]/g)) if (!KIND.has(m[1])) { KIND.set(m[1], m[2]); NAME.set(m[1], m[3]); }
-for (const m of src.matchAll(/'([a-z]{1,3}(?:-[a-z])?-[a-z0-9]+)':\{k:'([a-z]+)'/g)) if (!KIND.has(m[1])) KIND.set(m[1], m[2]);
+for (const m of src.matchAll(/\['([a-z]{1,3}(?:-[a-z]{1,2})?-[a-z0-9]+)','([a-z]+)','([^']+)'\]/g)) if (!KIND.has(m[1])) { KIND.set(m[1], m[2]); NAME.set(m[1], m[3]); }
+for (const m of src.matchAll(/'([a-z]{1,3}(?:-[a-z]{1,2})?-[a-z0-9]+)':\{k:'([a-z]+)'/g)) if (!KIND.has(m[1])) KIND.set(m[1], m[2]);
 for (const m of src.matchAll(/\['(cd-[a-z]+)','[^']+'\]/g)) if (!KIND.has(m[1])) KIND.set(m[1], 'card');
 for (const m of src.matchAll(/\['(lp-i-[a-z]+)','[^']+'\]/g)) if (!KIND.has(m[1])) KIND.set(m[1], 'paper');
 const SEAL_INFO = (src.match(/const SEAL_INFO=\{([\s\S]*?)\};/) || ['', ''])[1];
