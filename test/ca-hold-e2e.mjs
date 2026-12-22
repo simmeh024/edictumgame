@@ -77,19 +77,39 @@ check('the way in takes them in', await press(O, '.fbr-enter [data-act="fbr-ente
 await ready(O);
 check('the tab is in the Reach, with a test nation of its own', await until(async () => (await reg(O)) === FR, 25000) && await until(async () => (await who(O)).nation === 'Ownerland', 40000), JSON.stringify(await who(O)));
 const me = await O.evaluate(() => G.S.uid);
-await settle(O); await establish(O);
+/* an enemy capital five steps from one's own (at: a hex to look from, or the nation's own capital) whose land one can march
+   to: over one's own land to a hex of theirs that is not their capital. Each nation's first land is 16 hexes round its
+   capital, and the sea, a mountain or another nation's land can keep the two apart, which failed this suite at random ("no
+   route", 22 Dec 2026). The land is the page's own, worked out with the enemy set there for that one look */
+const enemySpot = at => O.evaluate(([foe, at]) => {
+  const { MAP } = G, n = G.S.nation, w = G.S.world, loc = c => ({ ...(n.loc || { m: n.cv }), r: Math.floor(c / MAP.COLS), c: c % MAP.COLS });
+  const cap = at === null ? n.loc.r * MAP.COLS + n.loc.c : at, nbrs = c => [0, 1, 2, 3, 4, 5].map(d => MAP.nbr[c * 6 + d]).filter(x => x >= 0);
+  try {
+    if (at !== null) G.S.nation = { ...n, loc: loc(at) };
+    const T0 = G.territory(); let ring = new Set([cap]); const seen = new Set(ring);
+    for (let k = 0; k < 5; k++) { const next = new Set(); for (const c of ring) for (const x of nbrs(c)) if (!seen.has(x)) { seen.add(x); next.add(x); } ring = next; }
+    for (const c of ring) {
+      if (MAP.T[c] < 2 || T0.owner[c] >= 0 || nbrs(c).length < 6 || nbrs(c).some(x => MAP.T[x] < 2)) continue;
+      const e = { ...G.clone(n), name: 'Brask', loc: loc(c), claims: [], conq: [], log: [], cities: [] };
+      for (const k of ['grc', 'shd', 'capAt', 'bx', 'frgd', 'frrs']) delete e[k];
+      G.S.world = { ...w, [foe]: e };
+      const T = G.territory(), my = T.byId[G.S.uid], en = T.byId[foe]; if (my === undefined || en === undefined) continue;
+      const been = new Set([cap]), todo = [cap], near = new Set(nbrs(cap));
+      while (todo.length) for (const y of nbrs(todo.pop())) {
+        if (T.owner[y] === en && !T.isCap[y] && !near.has(y)) return { cap, best: c, cols: MAP.COLS, loc: loc(cap) };
+        if (T.owner[y] === my && !been.has(y)) { been.add(y); todo.push(y); }
+      }
+    }
+    return { cap, best: -1, cols: MAP.COLS, ring: ring.size };
+  } finally { G.S.nation = n; G.S.world = w; }
+}, [FOE, at]);
+await settle(O, async c => (await enemySpot(c)).best >= 0); await establish(O);
 await until(async () => (await who(O)).adm, 30000);
 await until(async () => { const d = await frGet('nations/' + me); return !!d && JSON.parse(fieldsText(d.fields) || '{}').loc; }, 20000);
 
 /* ── 2. an enemy nation next door, a base, and three divisions of landships ── */
-const place = await O.evaluate(() => { const { MAP, territory } = G, l = G.S.nation.loc, cap = l.r * MAP.COLS + l.c, T = territory(); let best = -1;
-  /* the hexes five steps from the capital, over the map's own neighbours: each nation starts with the land two steps round its
-     capital, so the two share a border */
-  let ring = new Set([cap]); const seen = new Set(ring);
-  for (let k = 0; k < 5; k++) { const next = new Set(); for (const c of ring) for (let d = 0; d < 6; d++) { const x = MAP.nbr[c * 6 + d]; if (x >= 0 && !seen.has(x)) { seen.add(x); next.add(x); } } ring = next; }
-  for (const c of ring) if (MAP.T[c] >= 2 && T.owner[c] < 0 && [0, 1, 2, 3, 4, 5].every(d => MAP.T[MAP.nbr[c * 6 + d]] >= 2)) { best = c; break; }
-  return { cap, best, cols: MAP.COLS, loc: l }; }).catch(e => ({ err: String(e) }));
-check('there is room for an enemy nation five hexes from the capital', place.best >= 0, JSON.stringify(place));
+const place = await enemySpot(null).catch(e => ({ best: -1, err: String(e) }));
+check('there is room for an enemy nation five hexes from the capital, with a way to its land', place.best >= 0, JSON.stringify(place));
 const mine = await frGet('nations/' + me), rec = JSON.parse(fieldsText(mine.fields)), t0 = Date.now(), at = c => ({ ...rec.loc, r: Math.floor(c / place.cols), c: c % place.cols });
 const foe = { ...rec, name: 'Brask', capital: 'Braskholm', founded: t0 - 5 * 86400000, loc: at(place.best), claims: [], conq: [], log: [], cities: (rec.cities || []).slice(0, 1).map(c => ({ ...c, c: place.best, nm: 'Braskholm' })), wars: { [me]: { t: t0 - 3600000, g: 'c' } } };
 for (const k of ['grc', 'shd', 'capAt', 'bx', 'frgd', 'frrs']) delete foe[k];
