@@ -20,7 +20,7 @@ by no client. It lives in the database of whoever calls, so a Forbidden Reach te
 | `m` | the model, by its catalogue id, which is also the document's id |
 | `sec` | the six section levels, each 0 to 5: the five combat sections, then self-defence |
 | `mark` | the model's mark: 1 + every level bought |
-| `mk` | `{[mark]: {sb, sec}}`: each mark made, with the section levels it was made with and `sb`, their bonus to the base rating |
+| `mk` | `{[mark]: {sb, sec, at?, p?, pay?, cv?}}`: each mark made, with the section levels it was made with and `sb`, their bonus to the base rating. A mark an upgrade made (#815) also keeps when, its price, the payment that paid it and the config's version |
 | `nm` | the nation's own name for the model, given at its finale (#814, `docs/ca-phases.md`); a blueprint has none |
 | `v`, `t`, `reg` | the writer's: the version, the server's time, the region |
 
@@ -35,7 +35,7 @@ For example, a Landship with its first combat section at level 2 and self-defenc
 
 - **The sections** (ideas 67, 124 and 495). Every design has six: five combat sections, which raise the base rating,
   then self-defence, which cuts losses and shrinks weaknesses. Each is at level 0 as drawn, then 1 (grey) to 5 (gold).
-  What each level costs and adds is the Design Bureau's (#815), from the config.
+  What each level costs and adds comes from the config (#815, `docs/ca-sections.md`).
 - **The mark** (idea 129). `markOf(sec)` is 1 + every level bought: Mk 1 as drawn, one more with every upgrade, in
   whatever order, and Mk 31 with every section at gold.
 - **Units keep the mark they were built at.** The ledger counts units by model and mark (`docs/ca-ledger.md`), and
@@ -52,7 +52,7 @@ For example, a Landship with its first combat section at level 2 and self-defenc
   - a mark that is not 1 + its levels, or that `mk` doesn't hold;
   - a mark in `mk` after the record's own, or whose levels don't make it, or that has a section higher than now
     (a section never goes down);
-  - an `sb` outside 0 to 1;
+  - an `sb` outside 0 to 1, or something else in a mark than an upgrade keeps;
   - an `nm` that is not a name the finale would take (`phName` of `functions/ca-phase-core.js`: 2 to 40 letters, digits
     and spaces, as it gives it back).
 
@@ -98,12 +98,14 @@ gold already (`ca_section_top`).
 
   ```js
   const D = (await designsLoad(tx, db, uid, [m]))[m];                // the record, or the blueprint
-  const rec = designNext(D, section, { sb });                          // section 0-4 combat, 5 self-defence
+  const rec = designNext(D, section, { sb, at, p, pay, cv });          // section 0-4 combat, 5 self-defence
   designWrite(tx, db, uid, { reg, parts, rec });                       // caForces/{uid}/des/{m}
   ```
 
-  `sb` is the new mark's sections' bonus, which the caller works out from the config. `designNext` doesn't change the
-  record it is given.
+  `sb` is the new mark's sections' bonus, which the caller works out from the config; the rest is the upgrade's history,
+  each optional. `designNext` doesn't change the record it is given. The op is `caSection` (`docs/ca-sections.md`).
+- **The mark units are built at now:** `markNow(designs, model)`, 0 when the nation doesn't hold the model. Whatever
+  builds units uses it, so only units built after an upgrade carry the new mark.
 - **The mark of any levels:** `markOf(sec)`. `MARK_MAX` is 31; strength reads every mark of a slot (`MAX_MARKS`).
 - **A model built in five phases** (#814) is written by its finale (`functions/ca-phase.js`), at Mk 1 with every
   section at 0 and its name in `nm`; its upgrades keep the name. Reporting and renaming a name is #867's.

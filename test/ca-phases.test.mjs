@@ -367,7 +367,7 @@ test('the page’s copy of the rules is the server’s own', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(K.PH_WHY)), JSON.parse(JSON.stringify(P.PH_WHY)));
   for (const t of [1, 2, 3, 5]) for (const ws of ['tanks', 'arms']) assert.deepEqual(JSON.parse(JSON.stringify(K.phPrice(STAND, ws, t))), P.phPrice(STAND, ws, t));
   assert.equal(K.phName('  Badger  Mk II'), 'Badger Mk II'); assert.equal(K.PH_NAME_MAX, 40);
-  assert.ok(CORE.includes('GENERATED from functions/ca-models.json, functions/ca-designs.js and functions/ca-phase-core.js'));
+  assert.ok(CORE.includes('GENERATED from functions/ca-models.json, functions/ca-designs.js, functions/ca-phase-core.js and'));
 });
 
 /* the page, with what the game lends it; answer(q) is the server's */

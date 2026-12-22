@@ -28,7 +28,7 @@ Code:
   both offices and across tiers.
 - **The finale** (idea 65): the Rollout for tanks, the Test firing for small arms. Once all five phases are sealed, the
   nation names the model. The design record is written at Mk 1 as drawn, with its name (`docs/ca-designs.md`, field
-  `nm`), and the model is the nation's to build and to upgrade (#815).
+  `nm`), and the model is the nation's to build and to upgrade (#815, `docs/ca-sections.md`).
 - **Not again.** A model the nation holds (its design record, or a tier I blueprint) is never built again.
 
 ## A build
@@ -96,8 +96,9 @@ before (`phPays`). Once started, the page lets it go. When the server refuses, t
 payment was spent (`ca_ph_spent`): then it lets it go. A payment left over (the page closed in between) is let go once
 the builds show it spent, or used for the next phase if it covers it.
 
-The bases keep theirs in `n.cbe`, so a base and a phase never take each other's payment. Both fields are Citadel Ares
-1's (`functions/ca-gate.js` `FIELDS_OF`).
+The bases keep theirs in `n.cbe`, so a base and a phase never take each other's payment. A section upgrade (#815,
+`docs/ca-sections.md`) uses `n.cde` too, under ids of its own kind (`cu…`), and each op takes its own kind alone. Both
+fields are Citadel Ares 1's (`functions/ca-gate.js` `FIELDS_OF`).
 
 ## Sealed by the server
 

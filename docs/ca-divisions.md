@@ -145,7 +145,7 @@ It follows two documents, both the nation's own: `caForces/{uid}` (listener `ca.
 ## Tester tools
 
 In the Forbidden Reach an admin builds tier I units for a test nation: Tester tools › Units, up to 500 bolt-action
-rifle squads and landships, Mk 1 (docs/forbidden-reach.md › Tester tools). They are sealed in its ledger at once and
+rifle squads and landships, at each model's mark now (docs/forbidden-reach.md › Tester tools). They are sealed in its ledger at once and
 wait in its first base's reserve.
 
 ## The gate
