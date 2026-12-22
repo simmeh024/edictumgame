@@ -1,0 +1,4 @@
+/* Citadel Ares: where a division in the field is, its supply, and Order home, on its card (#831; game/lazy/cadivs.js fieldHTML) */
+.cdv-where,.cdv-sup{margin:6px 0 2px;font-size:13px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.cdv-home{margin:2px 0 4px}
+.cdv-out{border-color:var(--down);color:var(--down)}

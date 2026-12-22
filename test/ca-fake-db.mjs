@@ -1,0 +1,58 @@
+// The stand-in Firestore of the Citadel Ares suites that fight battles (test/ca-battles.test.mjs, test/ca-hold.test.mjs):
+// a Map of documents by path, in db.store. Not a test itself.
+/* a stand-in Firestore: dotted fields, ==, <=, >, orderBy, getAll with read options, merge with arrayUnion, reads before
+   writes */
+export function fakeDb(docs = {}) {
+  const store = new Map(Object.entries(docs));
+  let auto = 0;
+  const field = (d, k) => k.split('.').reduce((o, x) => (o == null ? undefined : o[x]), d);
+  const snap = path => ({ exists: store.has(path), id: path.split('/').pop(), ref: ref(path), data: () => (store.has(path) ? structuredClone(store.get(path)) : undefined), get: k => (store.has(path) ? field(store.get(path), k) : undefined) });
+  const ref = path => ({ path, id: path.split('/').pop(), collection: c => coll(path + '/' + c) });
+  const coll = cp => {
+    const q = { f: [], o: [], n: Infinity };
+    const api = {
+      doc: id => ref(cp + '/' + (id ?? 'auto' + String(++auto).padStart(4, '0'))),
+      where: (k, op, v) => (q.f.push([k, op, v]), api), orderBy: k => (q.o.push(k), api), limit: n => (q.n = n, api),
+      _run: () => {
+        const ok = (s, [k, op, v]) => {
+          const x = s.get(k);
+          if (op === '==') return x === v;
+          if (op === '<=') return x <= v;
+          if (op === '>') return x > v;
+          if (op === 'array-contains-any') return Array.isArray(x) && v.some(y => x.includes(y));
+          throw new Error('op ' + op);
+        };
+        const rows = [...store.keys()].filter(p => p.startsWith(cp + '/') && !p.slice(cp.length + 1).includes('/')).map(snap).filter(s => q.f.every(f => ok(s, f)));
+        rows.sort((a, b) => { for (const k of q.o) if (a.get(k) !== b.get(k)) return a.get(k) < b.get(k) ? -1 : 1; return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
+        const docs = rows.slice(0, q.n);
+        return { empty: !docs.length, size: docs.length, docs };
+      },
+    };
+    return api;
+  };
+  const plainOf = (d, was) => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v && v.constructor && v.constructor.name === 'ArrayUnionTransform' ? [...((was && was[k]) || []), ...structuredClone(v.elements)] : structuredClone(v)]));
+  const db = {
+    store, doc: ref, collection: coll,
+    async runTransaction(fn) {
+      const w = [];
+      let wrote = false;
+      const tx = {
+        get: async x => { if (wrote) throw new Error('a read after a write'); return x._run ? x._run() : snap(x.path); },
+        getAll: async (...rs) => { if (wrote) throw new Error('a read after a write'); return rs.filter(r => r && typeof r.path === 'string').map(r => snap(r.path)); },
+        set: (r, d, o) => { wrote = true; w.push(['set', r.path, d, o]); },
+        create: (r, d) => { wrote = true; w.push(['create', r.path, d]); },
+        update: (r, d) => { wrote = true; w.push(['update', r.path, d]); },
+        delete: r => { wrote = true; w.push(['delete', r.path]); },
+      };
+      const out = await fn(tx);
+      for (const [op, p, d, o] of w) {
+        if (op === 'delete') store.delete(p);
+        else if (op === 'update') { if (!store.has(p)) throw new Error('no document to update: ' + p); store.set(p, { ...store.get(p), ...plainOf(d) }); }
+        else if (op === 'set' && o && o.merge) store.set(p, { ...(store.get(p) || {}), ...plainOf(d, store.get(p)) });
+        else { if (op === 'create' && store.has(p)) throw new Error('exists: ' + p); store.set(p, plainOf(d)); }
+      }
+      return out;
+    },
+  };
+  return db;
+}

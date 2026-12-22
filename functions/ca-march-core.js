@@ -47,7 +47,12 @@
    Range (#829; idea 468: "a range table stands beside the speeds"). Hexes from its base a division reaches, by branch and
    tier: the config's march.range.<branch>, given for tiers I, V and X like the speeds. A division reaches as far as its
    shortest-ranged unit (marchRange), counted in hexes on the grid without crossing the map's east edge, as a march goes
-   (marchDist). It defends the hexes in range of its base (#829); supply by range comes with #831. */
+   (marchDist). It defends the hexes in range of its base (#829). Beyond its range from its base it is out of supply
+   (marchSupply, #831) and fights with the config's battle.supply less, counted once whatever the cause.
+
+   Holding a hex (#831; ideas 142, 468 and 470). A division that won its battle stands on the hex it took (marchAt) and
+   holds it in the field (hd). From there it marches on, or it is ordered home: a march from the hex it stands on starts at
+   that hex, and its way home is the way it came, all the way back to its base (hb: the time from its first hex home). */
 
 const has = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
 const fin = x => typeof x === 'number' && Number.isFinite(x);
@@ -77,7 +82,8 @@ export const GROUND_MAX = 30;
 export const MARCH_WHY = Object.freeze({
   ca_mar_route: 'That route is not a line of hexes, each next to the one before.',
   ca_mar_map: 'That route leaves the map.',
-  ca_mar_from: 'A march sets out from its division’s base.',
+  ca_mar_from: 'A march sets out from its division’s base, or from the hex it stands on.',
+  ca_mar_hold: 'No division of yours holds that hex in the field.',
   ca_mar_long: 'That route is longer than a march may go.',
   ca_mar_ground: 'That route’s ground does not match the map.',
   ca_mar_deep: 'A march cannot cross deep sea until the navy comes.',
@@ -161,6 +167,16 @@ export function marchDist(a, b, cols) {
   return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
 }
 
+/* a division's battalions as the ranges read them (marchRange). slots: its battalions; cat: {id: {branch, tier}} */
+export const marchUnits = (slots, cat) => (Array.isArray(slots) ? slots : []).filter(s => s && typeof s.m === 'string' && has(cat, s.m)).map(s => ({ branch: cat[s.m].branch, tier: cat[s.m].tier, count: unitsIn(s) }));
+/* a division's supply on a hex (#831, idea 468): in supply within its range of its base, out of it beyond. base: its base's
+   hex (null when it has none: out of supply), to: the hex, units and cfg as for marchRange, cols the grid's width.
+   → {d: the hexes between, r: its range, ok} */
+export function marchSupply(base, to, units, cols, cfg) {
+  const r = marchRange(units, cfg), d = marchDist(base, to, cols);
+  return { d, r, ok: d <= r };
+}
+
 /* how much faster a hex's ground lets a march go (0: it cannot go there). p: {road, rail, rapid} */
 export function groundMult(g, p) {
   if (g === 'o') return p.rapid ? p.rail : p.road;
@@ -201,14 +217,15 @@ export function marchNbrs(c, cols, rows) {
 /* what is wrong with a route, by its code, or '' for nothing. h, g: the route and its ground; from: the base's hex;
    cols, rows: the region's grid; land, shallow: the map hex by hex (truthy for land, and for shallow sea); made: the hexes
    the nation made into land (functions/ca-bases.js madeLand); tunnels: the water hexes under the nation's sea tunnels;
-   cfg: marchCfg's. Land reclaimed by any nation stands on shallow sea, so a land letter is taken there; on deep sea only
-   the nation's own made land, or a tunnel */
-export function marchCheck({ h, g, from, cols, rows, land, shallow, made, tunnels, cfg }) {
+   cfg: marchCfg's; field: the division sets out from a hex it stands on in the field (#831), its own land by now or a hex
+   held. Land reclaimed by any nation stands on shallow sea, so a land letter is taken there; on deep sea only the nation's
+   own made land, or a tunnel */
+export function marchCheck({ h, g, from, cols, rows, land, shallow, made, tunnels, cfg, field = false }) {
   const N = cols * rows;
   if (!Array.isArray(h) || typeof g !== 'string' || h.length < 2 || g.length !== h.length) return 'ca_mar_route';
   if (h.length - 1 > cfg.max) return 'ca_mar_long';
   if (h.some(c => !Number.isInteger(c) || c < 0 || c >= N)) return 'ca_mar_map';
-  if (h[0] !== from || g[0] !== 'o') return 'ca_mar_from';
+  if (h[0] !== from || !(g[0] === 'o' || (field && g[0] === 'h'))) return 'ca_mar_from';
   if (new Set(h).size !== h.length) return 'ca_mar_route';
   const set = x => (x instanceof Set ? x : new Set(Array.isArray(x) ? x : [])), T = set(tunnels), M = set(made);
   let run = 0;
@@ -347,15 +364,27 @@ export function marchShare(m, T) {
    nothing after */
 export const marchRefund = (pt, share) => (Number.isInteger(pt) && pt > 0 && fin(share) && share < MARCH_HALF ? Math.ceil(pt / 2) : 0);
 /* how long a march takes to come home from where it is at T, the way it came: as long as it took to get there. On its way
-   ('go'): since it set out; arrived ('in'): its whole way; stopped ('stop'): to the hex it stopped on (sc). → ms, or null */
+   ('go'): since it set out; arrived ('in'): its whole way; stopped ('stop'): to the hex it stopped on (sc). A march that set
+   out from a hex in the field (#831) has the way from there home before it (hb). → ms, or null */
 export function marchHome(m, T) {
-  const at = m && Array.isArray(m.at) ? m.at : [], n = at.length;
+  const at = m && Array.isArray(m.at) ? m.at : [], n = at.length, hb = m && fin(m.hb) && m.hb > 0 ? m.hb : 0;
   if (n < 2) return null;
-  if (m.st === 'go') return fin(T) ? Math.max(0, Math.min(T, at[n - 1]) - at[0]) : null;
-  if (m.st === 'in') return Math.max(0, at[n - 1] - at[0]);
-  if (m.st === 'stop') { const i = Number.isInteger(m.sc) && m.sc >= 0 && m.sc < n ? m.sc : 0; return Math.max(0, at[i] - at[0]); }
+  if (m.st === 'go') return fin(T) ? hb + Math.max(0, Math.min(T, at[n - 1]) - at[0]) : null;
+  if (m.st === 'in') return hb + Math.max(0, at[n - 1] - at[0]);
+  if (m.st === 'stop') { const i = Number.isInteger(m.sc) && m.sc >= 0 && m.sc < n ? m.sc : 0; return hb + Math.max(0, at[i] - at[0]); }
   return null;
 }
+/* the hex a march's division stands on in the field (#831): its target once arrived, or where it stopped; -1 on its way,
+   home, or marched on */
+export function marchAt(m) {
+  const h = m && Array.isArray(m.h) ? m.h : [];
+  if (h.length < 2) return -1;
+  if (m.st === 'in') return h[h.length - 1];
+  if (m.st === 'stop') return h[Number.isInteger(m.sc) && m.sc >= 0 && m.sc < h.length ? m.sc : 0];
+  return -1;
+}
+/* it holds the hex in the field (#831): it won it, or moved onto a hex another of its nation's divisions held */
+export const marchHolds = (m, c) => plain(m) && m.hd === true && m.st === 'in' && marchAt(m) === c;
 /* where an attack stops when its target passed to a nation it is not at war with (idea 470): the last hex of its way before
    the target that it holds (its base's at least). → an index into h */
 export function marchStopAt(m) {

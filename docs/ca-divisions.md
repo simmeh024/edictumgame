@@ -136,11 +136,12 @@ The Cities page, under the military bases, has a **Divisions** section (`#cdv-se
 its level and how many divisions it holds; each division as a card (name, type, slots used, strengths and weaknesses,
 its battalions with count of limit, band and rank, marks); the reserve; **Form a division** (choose battalions and how
 many of each, at most a battalion's limit). Each battalion has **Move…** (where to, how many), each division
-**Disband…** (asks first). Every change is checked by the same rules before it is sent. A page that only looks on
+**Disband…** (asks first). A division away on a march offers neither: its card says where it is, its supply, and **Order
+home** (#831, [docs/ca-marches.md](ca-marches.md) › Holding the hex). Every change is checked by the same rules before it is sent. A page that only looks on
 (another region watched, or another nation's preview: `cabActs`) offers no button.
 
 It follows two documents, both the nation's own: `caForces/{uid}` (listener `ca.army`) and `caLedger/{uid}`
-(`ca.ledger`, its head only).
+(`ca.ledger`, its head only), and the nation's marches that are not over (`ca.marches`, #831).
 
 ## Tester tools
 
@@ -159,10 +160,10 @@ fetches neither lazy page, and the callable refuses the ops (`ca_off`) before an
 | What | Reads | Writes |
 |---|---|---|
 | A change | the config (cached), 1 ledger head, 1 nation (its region), 1 army record, the nation's bases (up to 6) | 2: the army record and the ledger head, plus its page |
-| The page, while open | 2 listeners | 0 |
+| The page, while open | 3 listeners (the third the marches not over, empty for a nation at rest) | 0 |
 
 A nation reorganising its army a few times a day costs a few dozen reads and writes. A nation that never touches its
-divisions costs nothing beyond the two listeners while its Cities page data is loaded.
+divisions costs nothing beyond the three listeners while its Cities page data is loaded.
 
 ## Tests
 

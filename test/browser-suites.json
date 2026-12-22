@@ -1734,5 +1734,13 @@
   "functions": true,
   "fx": false,
   "group": 10
+ },
+ {
+  "suite": "ca-hold",
+  "name": "Holding the hex in the Forbidden Reach at 4×: a division wins an enemy's border hex, holds it and shows its supply, in range and out of it, then goes home on order; the land stays the nation's; at phone width",
+  "script": "test:ca-hold",
+  "functions": true,
+  "fx": false,
+  "group": 11
  }
 ]

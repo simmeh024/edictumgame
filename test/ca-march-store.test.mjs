@@ -12,10 +12,12 @@
 //     a real region's nation refused (ca_off);
 //   - a battle at arrival (#828, #829) in the Reach: two runs of the resolver at once fight it exactly once, the offline
 //     defender's division in range of its base defends, its losses sealed in its ledger (naming the battle) and
-//     division, its battle of this tick noted (df), the battle kept, none in (default).
+//     division, its battle of this tick noted (df), the battle kept, none in (default); the hex won is held (#831): its
+//     conquest checks against the Reach's public key, and its change of hands is told to the marches through it.
 // Run with the Auth, Firestore and Functions emulators (npm run test:admin).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 
 await import('../functions/index.js');
 const DB = await import('../functions/db.js');
@@ -28,6 +30,8 @@ const { hexDistIn } = await import('../functions/ca-bases.js');
 const C = await import('../functions/ca-config.js');
 const L = await import('../functions/ca-ledger.js');
 const { STAND_IN } = await import('../tools/ca-balance.mjs');
+const { sealText, sealText2 } = await import('../functions/referee-key.js');
+const { holdRef } = await import('../functions/ca-fight.js');
 const SCHEMA = (await import('../functions/ca-config.json', { with: { type: 'json' } })).default;
 const db = DB.defaultDb(), reach = DB.frDb();
 
@@ -190,7 +194,7 @@ test('the march rules through the civic callable: an attack and a move set out, 
   } finally { await db.doc('nations/' + u.uid).delete(); }
 });
 
-test('a battle at arrival in the Reach: two runs at once fight it exactly once, the offline defender’s losses sealed', async () => {
+test('a battle at arrival in the Reach: two runs at once fight it exactly once, the offline defender’s losses sealed, and the hex won is held and sealed (#831)', async () => {
   const a = 'cmrX', b = 'cmrY', now = Date.now(), end = now - 1000, R2 = landRoute('forbidden', 2), to = R2.h[2], h = [to + 1, to];
   const conf = { v: 9, vals: { ...Object.fromEntries(Object.entries(SCHEMA.entries).map(([k, e]) => [k, e.def])), ...STAND_IN } };
   const slot = (m, c) => ({ m, x: 0, pk: c, u: { 1: c }, wc: 0 });
@@ -202,6 +206,8 @@ test('a battle at arrival in the Reach: two runs at once fight it exactly once, 
   await F.forcesRef(reach, b).set({ div: { d1: { b: 'b1', n: 1, at: 0, rd: { gr: 1, p: 3, t: 0 }, s: [slot('boltRifle', 200)] } }, rs: {}, rv: 7, reg: 'forbidden', v: 1, t: 1 });
   /* B's division at a base two hexes from the target: in range (#829) */
   await F.forceRef(reach, b, 'bas', 'b1').set({ reg: 'forbidden', c: R2.h[0], k: 'fort', w: 'Secret', lv: 1, at: 0 });
+  /* A's own base beside it: in supply (#831) */
+  await F.forceRef(reach, a, 'bas', 'b1').set({ reg: 'forbidden', c: to + 1, k: 'fort', w: 'Secret', lv: 1, at: 0 });
   await F.forceRef(reach, a, 'mar', 'mX').set({ reg: 'forbidden', div: 'd1', b: 'b1', h, g: 'oe', at: [end - 600000, end], end, st: 'go', k: 'at', to, fo: b, pt: 1, cs: true, due: 'dueBattleX', sea: false, cv: 9, v: 1, t: now });
   await reach.doc('caDue/dueBattleX').set({ reg: 'forbidden', k: 'arrive', at: end, dep: end - 600000, t: now, u: a, x: 'mX', d: { h } });
   let bt = '';
@@ -218,10 +224,23 @@ test('a battle at arrival in the Reach: two runs at once fight it exactly once, 
     assert.deepEqual(lose.map(e => [e.m, e.c, e.r]), [['boltRifle', 20, bt]]);
     const army = (await F.forcesRef(reach, b).get()).data();
     assert.deepEqual([army.div.d1.s[0].u, army.rv, army.div.d1.df], [{ 1: 180 }, 8, end]);
-    assert.equal((await F.forceRef(reach, a, 'mar', 'mX').get()).get('w'), true);
+    /* the march holds the hex, with a conquest anybody can check against the Reach's own public key; the region's record of
+       who holds what names both nations and the march; the change of hands is told to the marches through it */
+    const m = (await F.forceRef(reach, a, 'mar', 'mX').get()).data(), pub = (await reach.doc('referee/pub').get()).get('k');
+    assert.deepEqual([m.w, m.st, m.hd, m.cw, m.cq.c, m.cq.t, m.cq.d], [true, 'in', true, end, to, end, b]);
+    const key = crypto.createPublicKey({ key: Buffer.from(pub, 'base64'), format: 'der', type: 'spki' });
+    for (const [s, text] of [[m.cq.s, sealText(a, to, end, '')], [m.cq.s2, sealText2(a, to, end, '', b)]]) assert.equal(crypto.verify('sha256', Buffer.from(text), { key, dsaEncoding: 'ieee-p1363' }, Buffer.from(s, 'base64url')), true);
+    const H = (await holdRef(reach, 'forbidden', to).get()).data();
+    assert.deepEqual([H.reg, H.c, H.u, H.d, H.m], ['forbidden', to, a, b, 'mX']);
+    const told = runs.flatMap(x => x.ev).filter(e => e.k === 'ground'), left = (await reach.collection('caDue').where('k', '==', 'ground').get()).docs.map(d => d.get('d')).filter(d => d.w && d.w[to] === a);
+    assert.equal(told.length + left.length, 1, 'told once, by these runs or the next: ' + JSON.stringify(told)); assert.ok(told.every(e => e.ok === true), JSON.stringify(told));
+    assert.equal((await holdRef(db, 'forbidden', to).get()).exists, false, 'nobody holds anything in the real world');
     assert.equal((await db.doc('caBattles/' + bt).get()).exists, false, 'nothing in the real world');
   } finally {
     for (const u of [a, b]) { await F.forcesForget(reach, u); await L.ledgerForget(reach, u); await reach.doc('nations/' + u).delete(); }
     if (bt) await reach.doc('caBattles/' + bt).delete();
+    /* and its forces gone, the hexes it held are nobody's (forcesForget) */
+    assert.equal((await holdRef(reach, 'forbidden', to).get()).exists, false);
+    for (const s of (await reach.collection('caDue').where('k', '==', 'ground').get()).docs) await s.ref.delete();
   }
 });

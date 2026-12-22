@@ -1,0 +1,178 @@
+// Holding the hex, and supply by range (#831; docs/ca-marches.md › Holding the hex), in a real game page on the emulators,
+// in the Forbidden Reach at 4×:
+//   - an admin sets the battle's numbers in the portal (CI's stand-in set, tools/ca-balance.mjs: they have no defaults);
+//   - their own test nation in the Reach, with a base, three divisions and an enemy nation next door (written to the
+//     Reach's database: founding a base is test/ca-base-e2e.mjs's), sees each division in supply at its base;
+//   - win: a division marches on the enemy's border hex (op caMarch: picking it on the map is #826), the page asks the
+//     server for the battle when it falls due, and the hex is the nation's on the map;
+//   - hold: the card says the division holds it, in supply, then out of it once the portal's range is shorter, with what
+//     that costs; it offers no Move and no Disband;
+//   - then order home: asked once more, the division turns home, and is free again when it is back; the land stays;
+//   - the phone's width, with nothing wider than the screen.
+// That none of it shows in a real region while ca1 is off is the suite ca-dark's; every rule is test/ca-hold.test.mjs's.
+//   npm run test:ca-hold
+import { readFileSync } from 'node:fs';
+import { player, open, ready, found, until, check, finish, setClaims, text, clearEmulators, settle, establish, sleep, fieldsText, OUT, FS_HOST, PROJECT } from './lib.mjs';
+import { OUT as WALL } from '../tools/forbidden-rules.mjs';
+import { STAND_IN } from '../tools/ca-balance.mjs';
+import { ledgerNext, ledgerEmpty } from '../functions/ca-ledger.js';
+
+const OWNER = { 'content-type': 'application/json', authorization: 'Bearer owner' };
+const FR = 'forbidden', FOE = 'e2e-foe';
+await clearEmulators();
+const root = `http://${FS_HOST}/v1/projects/${PROJECT}/databases/${FR}/documents/`;
+await fetch(`http://${FS_HOST}/emulator/v1/projects/${PROJECT}/databases/forbidden/documents`, { method: 'DELETE' });
+const wall = await fetch(`http://${FS_HOST}/emulator/v1/projects/${PROJECT}/databases/forbidden:securityRules`, {
+  method: 'PUT', headers: OWNER, body: JSON.stringify({ rules: { files: [{ name: WALL, content: readFileSync(new URL('../' + WALL, import.meta.url), 'utf8') }] } }),
+});
+check('the Reach’s wall is on the emulator’s database forbidden', wall.status === 200, String(wall.status));
+
+const frGet = path => fetch(root + path, { headers: OWNER }).then(r => (r.status === 200 ? r.json() : null));
+const plain = v => { if (!v) return v; if ('integerValue' in v) return Number(v.integerValue); if ('doubleValue' in v) return v.doubleValue; if ('stringValue' in v) return v.stringValue; if ('booleanValue' in v) return v.booleanValue;
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(plain); if ('mapValue' in v) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, plain(x)])); return null; };
+const doc = d => (d ? Object.fromEntries(Object.entries(d.fields || {}).map(([k, v]) => [k, plain(v)])) : null);
+const enc = v => v === null || v === undefined ? { nullValue: null } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v })
+  : typeof v === 'string' ? { stringValue: v } : Array.isArray(v) ? { arrayValue: { values: v.map(enc) } } : { mapValue: { fields: encAll(v) } };
+const encAll = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined).map(([k, v]) => [k, enc(v)]));
+/* a document written, whole or only the fields named */
+const put = (path, o, some) => fetch(root + path + (some ? '?' + Object.keys(o).map(k => 'updateMask.fieldPaths=' + k).join('&') : ''), { method: 'PATCH', headers: OWNER, body: JSON.stringify({ fields: encAll(o) }) }).then(r => r.status === 200);
+const view = p => p.evaluate(() => G.S.view);
+const reg = p => p.evaluate(() => G.WAKE().REG.id);
+const who = p => p.evaluate(() => ({ uid: G.S.uid, nation: G.S.nation && G.S.nation.name, role: G.S.frRole === true, adm: G.S.frAdmin === true }));
+const goTo = (p, v) => p.evaluate(v => { location.hash = '#' + v; }, v);
+async function press(p, sel) {
+  for (let i = 0; i < 2; i++) {
+    const load = p.waitForEvent('load', { timeout: 25000 }).then(() => true, () => false);
+    await p.click(sel);
+    if (await load) return true;
+  }
+  return false;
+}
+
+/* ── 1. an admin, who sets the battle's numbers in the portal, and their own test nation in the Reach ── */
+const O = await player('owner');
+const uidO = await open(O); await found(O, 'Ownerland');
+await setClaims(uidO, { admin: true, dc: 'e2e-owner', dcn: 'Owner' }); await O.reload(); await ready(O);
+await until(() => O.evaluate(() => G.S.isOwner === true), 15000);
+/* a second admin, who stays in the real world: a test nation's account has no console */
+const A = await player('admin');
+await setClaims(await open(A), { admin: true, dc: 'e2e-admin', dcn: 'Admin' }); await A.reload(); await ready(A);
+const admin = q => A.evaluate(q => window.claude.use('admin').then(a => a.request(q)).then(r => r, e => ({ err: String((e && e.message) || e) })), q);
+await until(async () => !(await admin({ op: 'caCfg' })).err, 20000);
+/* a section off screen is not drawn (content-visibility): the card is brought on screen, and drawn, before its picture */
+const shot = async (id, name) => { const l = O.locator(`.cdv-div[data-id="${id}"]`); await l.scrollIntoViewIfNeeded(); await sleep(600); await l.screenshot({ path: `${OUT}/ca-hold-${name}.png` }); };
+const page0 = await admin({ op: 'caCfg' }), set = await admin({ op: 'caCfgSet', base: page0.v, set: STAND_IN, note: 'Battles for the e2e suite' });
+check('the portal takes the battle’s numbers', set && set.v === page0.v + 1, JSON.stringify(set).slice(0, 400));
+const role = await admin({ op: 'setFr', uid: uidO, on: true });
+check('the admin gives themself the Forbidden Reach role', role.fr === true, JSON.stringify(role));
+await O.reload(); await ready(O);
+await until(async () => (await who(O)).role, 15000);
+await goTo(O, 'forbidden');
+await until(async () => (await view(O)) === 'forbidden', 15000);
+await O.click('.fbr-rules [data-act="fbr-ack"]');
+await until(async () => !(await O.$eval('.fbr-enter [data-act="fbr-enter"]', b => b.disabled)), 15000);
+check('the way in takes them in', await press(O, '.fbr-enter [data-act="fbr-enter"]'));
+await ready(O);
+check('the tab is in the Reach, with a test nation of its own', await until(async () => (await reg(O)) === FR, 25000) && await until(async () => (await who(O)).nation === 'Ownerland', 40000), JSON.stringify(await who(O)));
+const me = await O.evaluate(() => G.S.uid);
+await settle(O); await establish(O);
+await until(async () => (await who(O)).adm, 30000);
+await until(async () => { const d = await frGet('nations/' + me); return !!d && JSON.parse(fieldsText(d.fields) || '{}').loc; }, 20000);
+
+/* ── 2. an enemy nation next door, a base, and three divisions of landships ── */
+const place = await O.evaluate(() => { const { MAP, territory } = G, l = G.S.nation.loc, cap = l.r * MAP.COLS + l.c, T = territory(); let best = -1;
+  /* the hexes five steps from the capital, over the map's own neighbours: each nation starts with the land two steps round its
+     capital, so the two share a border */
+  let ring = new Set([cap]); const seen = new Set(ring);
+  for (let k = 0; k < 5; k++) { const next = new Set(); for (const c of ring) for (let d = 0; d < 6; d++) { const x = MAP.nbr[c * 6 + d]; if (x >= 0 && !seen.has(x)) { seen.add(x); next.add(x); } } ring = next; }
+  for (const c of ring) if (MAP.T[c] >= 2 && T.owner[c] < 0 && [0, 1, 2, 3, 4, 5].every(d => MAP.T[MAP.nbr[c * 6 + d]] >= 2)) { best = c; break; }
+  return { cap, best, cols: MAP.COLS, loc: l }; }).catch(e => ({ err: String(e) }));
+check('there is room for an enemy nation five hexes from the capital', place.best >= 0, JSON.stringify(place));
+const mine = await frGet('nations/' + me), rec = JSON.parse(fieldsText(mine.fields)), t0 = Date.now(), at = c => ({ ...rec.loc, r: Math.floor(c / place.cols), c: c % place.cols });
+const foe = { ...rec, name: 'Brask', capital: 'Braskholm', founded: t0 - 5 * 86400000, loc: at(place.best), claims: [], conq: [], log: [], cities: (rec.cities || []).slice(0, 1).map(c => ({ ...c, c: place.best, nm: 'Braskholm' })), wars: { [me]: { t: t0 - 3600000, g: 'c' } } };
+for (const k of ['grc', 'shd', 'capAt', 'bx', 'frgd', 'frrs']) delete foe[k];
+const { z: _z, ...fields } = mine.fields;
+const wrote = await fetch(root + 'nations/' + FOE, { method: 'PATCH', headers: OWNER, body: JSON.stringify({ fields: { ...fields, name: { stringValue: 'Brask' }, j: { stringValue: JSON.stringify(foe) }, army: { doubleValue: 0.1 } } }) });
+check('the enemy nation is in the Reach, at war with the test nation', wrote.status === 200, String(wrote.status));
+const slot = c => ({ m: 'landship', x: 0, pk: c, u: { 1: c }, wc: 0 }), ids = ['D1', 'D2', 'D3'];
+const head = ledgerNext(ledgerEmpty(), [{ k: 'build', m: 'landship', mk: 1, c: 120 }], { now: t0, o: 'e2e' }).head;
+await put('caLedger/' + me, { ...head, reg: FR });
+await put('caForces/' + me, { v: 1, t: t0, reg: FR, rv: 1, rs: {}, div: Object.fromEntries(ids.map((id, i) => [id, { b: 'b1', n: i + 1, at: t0, rd: { gr: 1, p: 3, t: t0 }, s: [slot(40)] }])) });
+await put(`caForces/${me}/bas/b1`, { v: 1, t: t0, reg: FR, c: place.cap, lv: 5, at: t0, k: 'fort', w: 'Secret', nm: 'Fort Secret' });
+await O.reload(); await ready(O);
+check('the page follows its own marches, and the war', await until(() => O.evaluate(() => !!window.EDICTUM_PROBE.caMarches.CMR.all && window.__edictum.listeners().list.some(l => l.name === 'ca.marches') && !!(G.S.world['e2e-foe'])), 30000),
+  JSON.stringify(await O.evaluate(() => ({ err: window.EDICTUM_PROBE.caMarches.CMR.err, w: Object.keys(G.S.world) }))));
+await goTo(O, 'cities');
+const sec = () => text(O, '#cdv-sec'), div = id => text(O, `.cdv-div[data-id="${id}"]`);
+check('each division is in supply at its base, with how far it reaches', await until(async () => /Supply In supply reaches and defends hexes up to 18 from its base/.test(await div('D1')), 25000), (await sec()).slice(0, 900));
+await shot('D1', 'home');
+
+/* ── 3. win: the march, the battle, and the hex on the map ── */
+/* the fastest route the march rules give from the base to one of the enemy's border hexes, as #826 will offer it */
+const route = () => O.evaluate(foe => { const { MAP, territory } = G, T = territory(), X = window.EDICTUM_PROBE.caMarches.core(), my = T.byId[G.S.uid], en = T.byId[foe], base = window.EDICTUM_PROBE.caBases.CAB.mine[0].c;
+  if (!X || en === undefined) return { why: 'no core or no enemy', en, core: !!X };
+  const cfg = X.marchCfg(() => undefined), p = X.marchPace([{ m: 'landship', u: { 1: 40 } }], X.CAT, cfg), ground = c => (T.owner[c] === my ? 'o' : T.owner[c] === en ? 'e' : '');
+  let best = null; for (let c = 0; c < MAP.N; c++) { if (T.owner[c] !== en || T.isCap[c]) continue;
+    const r = X.marchRoute({ from: base, to: c, cols: MAP.COLS, rows: MAP.N / MAP.COLS, groundOf: ground, p, cfg, last: X.MARCH_HOLD }); if (r && X.marchDist(base, c, MAP.COLS) > 1 && (!best || r.ms < best.ms)) best = r; }
+  return best || { why: 'no route', mine: T.count[my], theirs: T.count[en] }; }, FOE);
+await until(async () => !!(await route()).h, 20000);
+const R = await route();
+check('a route over its own land to the enemy’s border', Array.isArray(R.h) && R.g.endsWith('e'), JSON.stringify(R).slice(0, 300));
+const to = R.h[R.h.length - 1], owner = () => O.evaluate(c => { const T = G.territory(), o = T.owner[c]; return o < 0 ? '' : T.list[o].id; }, to);
+check('the hex is the enemy’s', (await owner()) === FOE, await owner());
+const civic = q => O.evaluate(q => window.claude.use('civic').then(a => a.request(q)).then(r => r, e => ({ err: String((e && e.message) || e), code: e && e.code })), q);
+const army = async () => doc(await frGet('caForces/' + me)), mar = async id => doc(await frGet(`caForces/${me}/mar/${id}`));
+/* a march's time put forward to now: its record and its due event (the Reach's clock is four times real time, not a hundred) */
+const hurry = async (id, key) => { const m = await mar(id), by = m[key] - Date.now() + 500; await put('caDue/' + m.due, { at: m[key] - by }, true); await put(`caForces/${me}/mar/${id}`, { at: m.at.map(x => x - by), dep: m.dep - by, end: m.end - by, ...(key === 'hm' ? { hm: m.hm - by } : {}) }, true); };
+/* the odds are 95% at most: a division that loses its battle leaves the next one to try */
+let D = '', id = '', won = null;
+for (const d of ids) {
+  const r = await civic({ op: 'caMarch', rv: (await army()).rv, d, h: R.h, g: R.g, e: { [to]: FOE } });
+  check(`the ${d} division sets out: an attack, a readiness point spent`, r.ok === true && r.k === 'at' && r.rd.p === 2, JSON.stringify(r).slice(0, 300));
+  if (!r.ok) break;
+  check('its card says where it is going', await until(async () => /In the field On its way to attack a hex .*: there in \d+ min/.test(await div(d)), 15000), await div(d));
+  await hurry(r.id, 'end');
+  check('the page asks the server when the march falls due, and the battle is fought', await until(async () => { won = await mar(r.id); return won.bt && won.st !== 'go'; }, 60000), JSON.stringify(won).slice(0, 400));
+  if (won.w) { D = d; id = r.id; break; }
+}
+check('a battle is won', !!D, JSON.stringify(won).slice(0, 300));
+check('the march holds the hex, with the conquest the referee sealed', won.st === 'in' && won.hd === true && won.cq && won.cq.c === to && won.cq.d === FOE && !!won.cq.s2, JSON.stringify(won).slice(0, 500));
+check('and the hex is the test nation’s on the map', await until(async () => (await owner()) === me, 20000), await owner());
+const logged = () => O.evaluate(c => ({ log: G.S.nation.log.filter(l => l.k === 'conq' && l.c === c).length, conq: G.S.nation.conq.filter(e => e.c === c).length, caq: G.S.nation.caq }), to);
+check('in its record once', JSON.stringify(await logged()) === JSON.stringify({ log: 1, conq: 1, caq: won.cq.t }), JSON.stringify(await logged()));
+
+/* ── 4. hold: the card, in supply and out of it ── */
+check('the card: it holds the hex, in supply', await until(async () => /In the field Holds a hex .*It defends it, and can march on from there\.\s*Supply In supply \d+ hex(es)? from its base; it reaches 18/.test(await div(D)), 15000), await div(D));
+check('no Move and no Disband while it is away; the divisions at home keep theirs', !(await O.$(`.cdv-div[data-id="${D}"] [data-cdv="dis"], .cdv-div[data-id="${D}"] [data-cdv="mv"]`)) && !!(await O.$('.cdv-div [data-cdv="dis"]')));
+await shot(D, 'holds');
+const cfg1 = await admin({ op: 'caCfg' }), short = await admin({ op: 'caCfgSet', base: cfg1.v, set: { 'march.range.tanks': [1, 2, 3] }, note: 'A short range for the e2e suite' });
+check('the portal makes the landships’ range one hex', short && short.v === cfg1.v + 1, JSON.stringify(short).slice(0, 300));
+const less = Math.round(STAND_IN['battle.supply'] * 100);
+check('out of supply, with what it costs', await until(async () => new RegExp(`Supply Out of supply \\d+ hexes from its base; it reaches 1, and fights with ${less}% less strength beyond that`).test(await div(D)), 60000), await div(D));
+await shot(D, 'out-of-supply');
+
+/* ── 5. a phone's width ── */
+await O.setViewportSize({ width: 375, height: 812 });
+await sleep(500);
+await O.locator(`.cdv-div[data-id="${D}"] .cdv-sup`).scrollIntoViewIfNeeded(); await sleep(600);
+const wide = await O.evaluate(id => { const W = document.documentElement.clientWidth, seen = [...document.querySelectorAll('#cdv-sec, #cdv-sec *')].filter(e => e.getBoundingClientRect().width > 0);
+  return { seen: seen.length, sup: !!document.querySelector(`.cdv-div[data-id="${id}"] .cdv-sup`).getBoundingClientRect().width, over: seen.filter(e => e.getBoundingClientRect().right > W + 1).map(e => e.className || e.tagName).slice(0, 5) }; }, D);
+check('at phone width nothing of the divisions is wider than the screen', wide.sup && wide.seen > 40 && wide.over.length === 0, JSON.stringify(wide));
+await O.screenshot({ path: OUT + '/ca-hold-phone.png' });
+await O.setViewportSize({ width: 1280, height: 900 });
+
+/* ── 6. then order home ── */
+await O.click(`.cdv-div[data-id="${D}"] [data-cdv="home"]`);
+check('it asks once more: the hex is given up, and the way back is the whole way', await until(async () => /It gives up the hex it holds and goes the whole way back to its base\./.test(await div(D)), 8000), await div(D));
+await O.click(`.cdv-div[data-id="${D}"] [data-cdv="home-go"]`);
+check('ordered home, it is on its way', await until(async () => /In the field On its way home: there in \d+ min/.test(await div(D)), 15000) && !(await O.$(`.cdv-div[data-id="${D}"] [data-cdv="home"]`)), await div(D));
+const back = await mar(id);
+check('as the server has it: turned back, the hex held no more, the way home as long as the way there', back.st === 'back' && back.hd === false && back.hm - back.bk === back.at[back.at.length - 1] - back.at[0], JSON.stringify(back).slice(0, 400));
+await hurry(id, 'hm');
+check('home again, and free', await until(async () => (await mar(id)).st === 'home' && !(await army()).div[D].mr, 60000), JSON.stringify(await mar(id)).slice(0, 300));
+check('its card is a division’s at its base again', await until(async () => { const t = await div(D); return !/In the field/.test(t) && /reaches and defends hexes up to 1 from its base/.test(t); }, 15000), await div(D));
+check('the land it took stays the nation’s, in the record once', (await owner()) === me && (await logged()).conq === 1, await owner());
+await O.reload(); await ready(O);
+check('and after a reload', await until(async () => (await owner()) === me, 20000) && (await logged()).log === 1, JSON.stringify(await logged()));
+
+await finish();
