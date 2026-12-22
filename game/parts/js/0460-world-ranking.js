@@ -400,7 +400,7 @@ function regionHaps(all,now){
   haps.sort((a,b)=>b.t-a.t);
   const hapText=(l,x)=>{if(l.k==='_ext')return l.html;const nm=nationLink(x.id,x.n.name,x.me);
     if(l.k==='found')return `${nm} was founded in ${REGION}.`;
-    if(l.k==='issue')return `${x.npc?`Following new legislation in ${nm}`:esc(chamberOf(x.n).decree('')).replace(/ of $/,'')+' of '+nm}, ${esc(l.fx)}.`;
+    if(l.k==='issue')return `${x.npc?`Following new legislation in ${nm}`:esc(chamberOf(x.n).decree('')).replace(/ of $/,'')+' of '+nm}, <span class="no-gl">${esc(l.fx)}</span>.`;
     if(l.k==='cat')return `${nm} was reclassified from ${esc(l.a)} to ${esc(l.b)}.`;
     if(l.k==='flag')return `${nm} adopted a new national flag.${hapFlagPair(l,x)}`;
     if(l.k==='disc')return `${nm} discovered ${esc(siteName(+l.a))}.`;
