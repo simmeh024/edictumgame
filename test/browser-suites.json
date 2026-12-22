@@ -1208,6 +1208,14 @@
   "group": 11
  },
  {
+  "suite": "saga-pack",
+  "name": "Saga Pack: thirty Norse pieces, the Mead Hall in Redecorate and Skald’s Hall in the Anthem Studio",
+  "script": "test:saga-pack",
+  "functions": false,
+  "fx": false,
+  "group": 5
+ },
+ {
   "suite": "spartan-pack",
   "name": "Spartan Pack: thirty pieces of Laconia, and its half-price first week",
   "script": "test:spartan-pack",

@@ -54,7 +54,7 @@ import { colloquium, isColloquiumOp } from './colloquium.js';
 import { xmSettle, xmNowMs } from './xmas-rules.js';
 import { rsSettle } from './research-rules.js';
 import { bqSettle, bqCapAt, bqClubAt, bqWaitingCount, BQ_BASE } from './build-rules.js';
-import { anSettle, anNeedsClub, anRecSettle } from './anthem-rules.js';
+import { anSettle, anNeedsClub, anNeedsPiece, anRecSettle } from './anthem-rules.js';
 import { efoCfg, efoRoom, efoFound, efoRefuseFull, efoSalt } from './efo.js';
 import { caGateOp, caHoldSave, caParts } from './ca-gate.js';
 import { frCredit, callerNow, callerMs } from './forbidden.js';
@@ -293,8 +293,11 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   try {
     let club = false;
     if (anNeedsClub(n, before)) { const shop = await shopRead(); club = bqClubAt(shop.exists ? shop.get('vip') : null, now); }
-    const k = anSettle(n, before, now, club);
-    if (k === 'club' || k === 'refused') console.warn('anthem-rules', who.uid, k);
+    /* a style sold in the Shop: new music in it only for a nation whose finery lists its piece, read only then */
+    let own = [];
+    if (anNeedsPiece(n, before)) { const fin = await read('finery/' + who.uid); own = fin.exists ? fin.get('c') : []; }
+    const k = anSettle(n, before, now, club, own);
+    if (k === 'club' || k === 'pack' || k === 'refused') console.warn('anthem-rules', who.uid, k);
     /* a recorded anthem: an admin's alone, or the one nation's it was made for */
     if (anRecSettle(n, before, now, who.admin === true, who.uid) === 'refused') console.warn('anthem-rules', who.uid, 'recording refused');
   } catch (x) {

@@ -10,6 +10,7 @@ adds prestige, rank, resources or strength.
 | Founder's Package | `founder` | €9.99 | one payment, sold until 1 February 2027 23:59:59 UTC | Founding Supporter badge, First Edition banner, Engraver's flag frame, First Edition decision stamp, Founder's capital marker, Founder's Gilt (land), passport inscription, a certificate in the museum |
 | Nation Identity Card Pack | `idpack` | €2.99 | one payment | Seven card designs (Diplomatic Ledger, Atlas Edition, Civic Modern, Embassy Vellum, Telegram, and the animated Holographic Seal and Starlit Charter) and two letter papers (Embassy Letterhead, Telegram Form) |
 | Black Friday Pack | `bfpack` | €1.99 | one payment, sold until 30 November 2026 23:59:59 UTC, optional (offered once its Paddle price is set) | the Midnight Tag shield (arms), the Night Owl as a charge (arms) and as an emblem (flag), the Midnight Sale card, SOLD stamp, Barcode pattern, Price Tag capital marker, Receipt letter paper, the epithet “the Bargain-Hunter” and the Midnight Gold accent (ten pieces, grantsV 5); giftable |
+| Saga Pack | `sagapack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 23 December 2026) | thirty pieces of the Norse north, one or more for almost every part of the nation (§ The Saga Pack): the Lindenwood shield, the Raven as charge and emblem, the Raven Banner flag pattern, the Stave Carving frame, Longships at Dawn, a stave church, birch land with a border of shields, the Runestone poster look, a wolf-fur cloak, Hacksilver, and the first complete office (`of-meadhall`) and the first anthem style (`an-skald`) the Shop sells; giftable |
 | Old Republic Pack | `orpack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set) | Scutum shield, Aquila (arms charge and flag emblem), Marble Senate card, Senatus Consultum stamp, Tessera banner pattern, Forum columns capital marker, Senate Vellum letter paper, the epithet “the August”, Imperial Purple accent; giftable |
 | Age of Sail Pack | `sailpack` | €2.99 | one payment, permanent, optional (offered once its Paddle price is set) | Rope-edge shield, Kraken (arms charge and flag emblem), Admiralty Chart card, Charted stamp, Wave Crest banner pattern, Lighthouse capital marker, Ship’s Log letter paper, the epithet “the Navigator”, Navy accent; giftable |
 | Central Bank Pack | `cbpack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set) | for the national currency: the Art Deco and Acanthus banknote engravings, the Clear window (a see-through panel cut out of the note, strip value 4), Patina coins and the Square-holed coin (all in CU_LOCK, tried on in the designer, left out when saved unless held); plus the Treasury Note card, Fully Backed stamp, Bullion capital marker, Bank Draft letter paper and the epithet “the Creditworthy”; giftable |
@@ -111,6 +112,7 @@ catalogue and from every place the game or the server asks whether a player is a
 | Founder's Package | `founder` | looks: badge, banner pattern, flag frame, edict stamp, capital marker, passport inscription, land finish, two flag patterns, two emblems, the seven card designs and two letter papers of the Card Pack (`includes`), four portrait pieces; the museum certificate; and 30 days of the Club (`clubDays`); a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Looks: fine. The 30 days carry the Club's perks, so findings C1 and C2 apply to them |
 | Nation Identity Card Pack | `idpack` | looks: seven card designs, two letter papers, two portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
 | Black Friday Pack | `bfpack` | looks: shield, charge, emblem, card, stamp, banner, marker, letter paper, epithet, accent, two portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
+| Saga Pack | `sagapack` | looks: thirty pieces, among them two kinds sold for the first time, read against the rule on 22 December 2026: a complete office for Redecorate (`office`: a floor, a wallpaper, a wall colour and furniture) and a style for the Anthem Studio (`anthem`) | Fine. An office is a picture of a room: no building, desk or edict reads its furniture. An anthem style is how a tune sounds: nothing reads the anthem but the pages that play it. The Studio itself and Redecorate stay free for everyone |
 | Old Republic Pack | `orpack` | looks, as the Black Friday Pack's kinds (a legionary's helmet among the portrait pieces); a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
 | Age of Sail Pack | `sailpack` | looks, the same kinds (a Kraken, a Lighthouse marker, a captain's coat); a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
 | Central Bank Pack | `cbpack` | looks: two banknote engravings, the Clear window strip, a coin metal and a coin shape, card, stamp, marker, paper, epithet, two portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine. The banknote and coin pieces only choose how the nation's money is drawn (`CU_LOCK`); no exchange rate, Foreign Exchange Bureau, credibility or forgery code reads them |
@@ -445,6 +447,7 @@ Customise › Map. A new kind with a row in `shopFineryHTML` (0670) also needs i
 | Central Bank Pack | Guilloche `np-banknote` | The Vault `mo-vault` | Engraver’s Rosette `pb-rosette` | 15 |
 | Embassy Stationery | Airmail Edge `np-airmail` | The First Embassy `mo-embassy` | Sealed Letter `pb-letter` | 16 |
 | Black Friday Pack | Price Label `np-pricetag` | The Night Shop `mo-shop` | Bar Code `pb-barcode` | 15 |
+| Saga Pack | Runestone Band `np-runestone` | The World Tree `mo-worldtree` | Two Ravens `pb-ravens` | 30 |
 | Valentine’s Pack | Satin Ribbon `np-ribbon` | The Rose `mo-rose` | Paper Hearts `pb-hearts` | 15 |
 
 The piece counts in the product table at the top are those of each pack's own release; the table here is what a pack holds
@@ -458,6 +461,29 @@ the map, in the Shop and in Customise) and an engraving for the foot of ten olde
 wears one has it). It is a lazy page, asked for the first time something is about to show it (`pkArt`). Until it is here,
 and if it never comes, a marker keeps its plain drawing and the rest is simply not drawn. Each picture is used as an image
 of its own (`pkUrl`, a blob: address the CSP allows), so the ids inside one never meet another's.
+
+## The Saga Pack (23 December 2026)
+
+Thirty pieces after the Norse north, €1.99, drawn from one design sheet. The rules are `game/parts/js/2026-12-23-saga-pack.js`
+(one kit of drawing tools, `SGK`: braids, blades, the raven, the runes), the painted pictures a lazy page of their own,
+`game/lazy/sagaart.js` (the scene, the dome, the stave church, the longships of the card and the stamp, the wax), which
+`pkMod` asks instead of `packart.js`. `test/saga-pack.test.mjs` and `test/saga-pack.mjs`.
+
+- **The runes** are strokes of the short-twig row, not a font, and say what the piece says: on the passport and the seal,
+  *but renown never dies* (Hávamál 76). Signs that hate groups use today (the valknut, the othala, algiz and sowilo runes
+  on their own, sun wheels, the bent-spoke shields) are left out on purpose. Keep them out of anything added.
+- **An office (`office`, `of-…`)**: the first complete office the Shop sells. The Mead Hall is a set in
+  `src/office/decor.json` like the others (`tier` g, `cat` Shop), locked by `OFC_GIFT_SETS.meadhall`: the nation's own piece
+  (`czHolds`), which the server's finery vouches for on everyone else's page. Five more pieces (the long table, the shields,
+  the casks, the tafl board, the lyre) stand among the Extras. Anyone can try the set on; saving leaves out what is not
+  theirs, and the card leads to the pack. While the Shop does not sell the pack, `ofcSeen` keeps all of it out of the lists.
+- **An anthem style (`anthem`, `an-…`)**: Skald's Hall, the last style of the composer (docs/anthem.md). The Studio shows it
+  closed (`anCvWhy`) once the pack is sold. The server holds it too: new music in it is saved only for a nation whose
+  finery lists `an-skald` (`anNeedsPiece` in `functions/anthem-rules.js`, one read, and only for such music). An anthem
+  already adopted is kept, and plays, whatever becomes of the piece.
+- **The cloak** is portrait detail 31, drawn from the side (0790) and from above for the office (`scripts/office-leader-pieces.mjs`).
+- **On sale**: after the pull request is live, `set-paddle.mjs --add-price sagapack=…` (§ Products and prices). `added` in the
+  catalogue is the day it counts as New from; set it to the day the price is.
 
 ## Round five (4 December 2026)
 
