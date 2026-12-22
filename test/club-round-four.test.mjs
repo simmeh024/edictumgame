@@ -116,7 +116,7 @@ test('17: perks counted once a day per player, members only but for the preview,
 });
 
 test('13: the plan every three months on the Club card, sold once the server has its price', () => {
-  assert.match(src, /const SHOP_PRODUCTS=\[[^\]]*'valpack','vipq'\];/, 'at the end: Google Analytics counts a product by its place');
+  assert.match(src, /const SHOP_PRODUCTS=\[[^\]]*'valpack','vipq'[,\]]/, 'at the end: Google Analytics counts a product by its place');
   assert.ok(src.includes("const shopClub=p=>p==='vip'||p==='vipyear'||p==='vipq';"));
   assert.ok(src.includes("SHOP.plan=['year','quarter'].includes(el.dataset.v)?el.dataset.v:'month'"));
   assert.ok(src.includes(".filter(([k])=>k==='month'||shopSells(CR4_PLAN[k].p));"), 'only the plans that are sold can be chosen');

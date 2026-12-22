@@ -21,13 +21,17 @@
  * Music hall (14 December 2026), the last style, is of version 2 as well (V2 is STYLES.slice(20)). The game opens it once a
  * nation has finished the citizens' story Letters from Willow Street; the server takes it as a free style, as it takes the
  * Conservatory's (a story's rewards are the game's to show).
+ * Skald's Hall (23 December 2026), after it, is of version 2 too and is sold: the Saga Pack's in the Shop (SHOP_STYLES).
+ * New music in it is adopted only by a nation whose finery (finery/{uid} c, which the Shop's server writes from what was
+ * paid for) lists its piece; an anthem already adopted is kept, as the Club's is (anNeedsPiece says which piece to ask for).
  * The lyrics (anthL) and the drafts (anthD) live in the private and own halves, which only their player writes and
  * whose size the save already bounds; the page cleans them on every read (NORM_HOOKS).
  */
 export const AN = {
   VERSION: 2,
   STYLES: ['orchestral', 'march', 'royal', 'medieval', 'folk', 'revolutionary', 'classical', 'modern', 'chorale', 'fanfare', 'waltz', 'rock', 'kpop', 'cyberpunk',
-    'baroque', 'shanty', 'lullaby', 'opera', 'bigband', 'tango', 'mariachi', 'samba', 'reggae', 'reel', 'gospel', 'chiptune', 'epic', 'space', 'musichall'],
+    'baroque', 'shanty', 'lullaby', 'opera', 'bigband', 'tango', 'mariachi', 'samba', 'reggae', 'reel', 'gospel', 'chiptune', 'epic', 'space', 'musichall', 'skald'],
+  SHOP_STYLES: { skald: 'an-skald' },
   CLUB_STYLES: ['chorale', 'fanfare', 'waltz'],
   MOODS: ['triumphant', 'peaceful', 'solemn', 'patriotic', 'imperial', 'melancholic', 'heroic', 'mysterious', 'energetic', 'dark',
     'playful', 'hopeful', 'nostalgic', 'defiant', 'romantic'],
@@ -146,9 +150,17 @@ export function anNeedsClub(n, before) {
   return !!a && anPremium(a) && anMusic(a) !== anMusic(b);
 }
 
+/* the Shop piece this save's anthem needs, '' for none: new music in a style that is sold */
+export function anNeedsPiece(n, before) {
+  if (!isObj(n) || !('anth' in n)) return '';
+  const a = anNorm(n.anth), b = before && anNorm(before.anth), id = a && Object.prototype.hasOwnProperty.call(AN.SHOP_STYLES, a.st) ? AN.SHOP_STYLES[a.st] : '';
+  return id && anMusic(a) !== anMusic(b) ? id : '';
+}
+
 /* settle the record's anthem (n, changed in place) against the one saved before; club: whether the player is in the Club
-   now (asked only when anNeedsClub). Returns what was done, for the logs: 'kept', 'stamped', 'refused', 'club', '' */
-export function anSettle(n, before, now, club = false) {
+   now (asked only when anNeedsClub); own: the Shop pieces the nation holds (asked only when anNeedsPiece). Returns what
+   was done, for the logs: 'kept', 'stamped', 'refused', 'club', 'pack', '' */
+export function anSettle(n, before, now, club = false, own = []) {
   if (!isObj(n)) return '';
   const was = before && isObj(before.anth) ? before.anth : null, wasOk = anNorm(was);
   if (!('anth' in n) || n.anth == null) { delete n.anth; return ''; }
@@ -156,6 +168,8 @@ export function anSettle(n, before, now, club = false) {
   /* not a recipe: the one saved before stays (a newer composer's, which this server cannot read, is not new here) */
   if (!a) { if (was) n.anth = was; else delete n.anth; return 'refused'; }
   if (anPremium(a) && anMusic(a) !== anMusic(wasOk) && !club) { if (was) n.anth = was; else delete n.anth; return 'club'; }
+  const piece = anNeedsPiece(n, before);
+  if (piece && !(Array.isArray(own) && own.includes(piece))) { if (was) n.anth = was; else delete n.anth; return 'pack'; }
   const same = wasOk && anWhole(a) === anWhole(wasOk) && Number.isFinite(was.at) && was.at > 0;
   a.at = same ? was.at : now;
   n.anth = a;

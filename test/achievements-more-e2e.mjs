@@ -24,6 +24,6 @@ const flk = await until(() => A.evaluate(() => { const n = G.S.nation; return n.
 check('a peep is counted, and earns First Peep', !!flk && flk.t === 1 && flk.a, JSON.stringify(flk));
 
 await nav(A, 'achievements');await sleep(500);
-await A.evaluate(() => { const c = document.getElementById('ach-flk-1'); if (c) c.scrollIntoView({ block: 'center' }); });await sleep(200);
+await A.evaluate(() => { window.dispatchEvent(new Event('beforeprint')); const c = document.getElementById('ach-flk-1'); if (c) c.scrollIntoView({ block: 'center' }); });await sleep(200);
 await A.screenshot({ path: path.join(OUT, 'ach-more.png') });
 await finish();

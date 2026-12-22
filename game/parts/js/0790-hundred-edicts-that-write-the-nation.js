@@ -541,7 +541,11 @@ const PST_LOOKS={
 function pstClubSold(){try{return shopSells('vip')||shopSells('vipyear')||shopSells('vipq');}catch(e){return false;}}
 function pstMember(){try{return shopMember();}catch(e){return false;}}
 function pstLocked(k){const L=PST_LOOKS[k];if(!L)return false;if(L.club)return !pstMember();if(!L.lock)return false;try{return !(S.nation&&czHolds(S.nation,L.lock,S.nation.cz));}catch(e){return true;}}
-function pstOffered(k){const L=PST_LOOKS[k];return !!L&&(L.club?pstMember()||pstClubSold():!L.lock||!pstLocked(k)||shopSells('cartopack'));}
+function pstOffered(k){const L=PST_LOOKS[k];return !!L&&(L.club?pstMember()||pstClubSold():!L.lock||!pstLocked(k)||shopSells(pstPack(L)));}
+/* a look sold in a pack: the pack (the Cartographer's unless the look says), its name, and the look a piece opens */
+const pstPack=L=>L&&L.pack||'cartopack';
+function pstPackN(L){try{return (shopCatP(pstPack(L))||{}).name||'Cartographer’s Pack';}catch(e){return 'Cartographer’s Pack';}}
+function pstLookOf(id){return Object.keys(PST_LOOKS).find(k=>id&&PST_LOOKS[k].lock===id)||'blueprint';}
 /* print size (the Chancery Club): six times the sheet's units, five on a phone, where a canvas may hold no more than
    about 16.7 million pixels; the file says 300 dots to the inch, so it prints at its full size */
 const PST_DPI=300;
@@ -553,7 +557,7 @@ function pstPrintTxt(sh,k){const S2=PST_SHAPES[sh]||PST_SHAPES.portrait,w=S2.W*k
   return `${w.toLocaleString('en-US')} × ${h.toLocaleString('en-US')} pixels, about ${cm(w)} × ${cm(h)} cm (${inch(w)} × ${inch(h)} in)`;}
 /* a look being tried carries a band across it, so a picture of it is not taken for the real thing */
 function pstMark(g,W,H,L){g.save();g.translate(W/2,H/2);g.rotate(-Math.atan2(H,W)*0.8);const w=Math.hypot(W,H);g.fillStyle='rgba(255,212,121,.92)';g.fillRect(-w/2,-16,w,32);
-  const t=L&&L.club?'PREVIEW  ·  THE '+L.n.toUpperCase()+' LOOK COMES WITH THE CHANCERY CLUB':'PREVIEW  ·  THE BLUEPRINT LOOK COMES WITH THE CARTOGRAPHER’S PACK';
+  const t=L&&L.club?'PREVIEW  ·  THE '+L.n.toUpperCase()+' LOOK COMES WITH THE CHANCERY CLUB':'PREVIEW  ·  THE '+(L?L.n:'Blueprint').toUpperCase()+' LOOK COMES WITH THE '+pstPackN(L).toUpperCase();
   g.fillStyle='#1c3d63';g.font='600 13px '+PST_BODY;g.textAlign='center';g.textBaseline='middle';g.fillText(t,0,1);g.restore();}
 /* the sheets, in their own units (a picture is k times as many pixels): the map's frame, the name block (tw: the
    room the name may take), the rule under it, the facts, the rule over the key, the key and the foot; seal: the
@@ -949,7 +953,7 @@ function pstHTML(n){
 function pstActs(){
   const L=PST_LOOKS[PST.look],club=`<button type="button" class="btn" data-act="pst-club">See the Chancery Club</button>`;
   if(L&&L.club&&pstLocked(PST.look))return `<p class="pst-lockn">${CZ_LOCK} The ${esc(L.n)} look comes with the Chancery Club. Try it here as often as you like; saving it needs a membership.</p>${club}`;
-  if(pstLocked(PST.look))return `<p class="pst-lockn">${CZ_LOCK} The ${esc(L.n)} look is part of the Cartographer’s Pack. Try it here as often as you like; saving it needs the pack.</p><button type="button" class="btn" data-act="ctg-shop">See the Cartographer’s Pack</button>`;
+  if(pstLocked(PST.look))return `<p class="pst-lockn">${CZ_LOCK} The ${esc(L.n)} look is part of the ${esc(pstPackN(L))}. Try it here as often as you like; saving it needs the pack.</p><button type="button" class="btn" data-act="ctg-shop" data-p="${pstPack(L)}">See the ${esc(pstPackN(L))}</button>`;
   if(pstSizeLocked())return `<p class="pst-lockn">${CZ_LOCK} Print size comes with the Chancery Club: ${esc(pstPrintTxt(PST.shape,pstPrintK()))} at ${PST_DPI} dots to the inch. The picture here is the screen size.</p>${club}`;
   return `<button type="button" class="btn" data-act="pst-save" id="pst-save"${PST.blob?'':' disabled'}>Save picture</button>${pstCanShare()?`<button type="button" class="btn ghost" data-act="pst-share" id="pst-share"${PST.blob?'':' disabled'}>Share</button>`:''}${PST.size==='print'?`<p class="pst-sizen">Print size: ${esc(pstPrintTxt(PST.shape,pstPrintK()))} at ${PST_DPI} dots to the inch.</p>`:''}`;
 }

@@ -72,13 +72,16 @@ function lteArrived(got){
    and drawing the whole page again at that moment, right after its first drawing, was a third of a second on a PC of a
    returning player's start. It is drawn at once only where something is still unfinished: a text with markup in it, which
    lteDom leaves alone, or an edict that says its text is loading; and in another language, whose words are looked up by
-   their English, so that a text put in place shows in English until it is drawn. What else the texts change (the
+   their English, so that a text put in place shows in English until it is drawn. The edicts that came since the player's
+   last act join the desk only now (syncInbox waits for their text): they show at once, by the clock's own rule (tick):
+   on the Nation page the menu, the bell and the notices are enough, any other page is drawn. What else the texts change (the
    computer nations' laws, worked out only now; a text shown in part) comes with the page's next drawing: the region's
    nations are about to draw it anyway, and if nothing has within LTE_OWE, it is drawn then, in an idle moment. */
 const LTE_OWE=3000;
 function lteDraw(){
   const b=document.body;
   if(b&&(b.innerHTML.indexOf('\u2063')>=0||document.querySelector('.lz-wait'))||uiLang()!=='en'){render();return;}
+  if(S.nation){let ok=false;try{const now=Date.now(),v=syncInbox(S.nation,now);ok=v.inbox.length===S.lastCount||navSoft(v,now);}catch(e){}if(!ok){render();return;}}
   const n0=QUIET.renders;
   setTimeout(()=>{const f=()=>scrollQuiet(()=>{if(QUIET.renders===n0&&(S.nation||S.draft))quietRender();});
     if(window.requestIdleCallback)requestIdleCallback(f,{timeout:2000});else f();},LTE_OWE);
