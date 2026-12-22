@@ -2,7 +2,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { eligibility, refuse, nationJSON } from './eligibility.js';
 import { NPC, npcAffinity } from './alliances.js';
-import { JV_KINDS, JV_HOURS, JV_MAX, JV_ANSWER, JV_NOTICE, JV_KEEP, JV_OLD, JV_NPC_MIN, JV_ID, JV_DOC, jvLive, jvWaiting, jvHolds, jvVoid, jvRoute,
+import { JV_KINDS, JV_HOURS, JV_MAX, JV_ANSWER, JV_NOTICE, JV_KEEP, JV_OLD, JV_NPC_MIN, JV_ID, JV_DOC, jvLive, jvWaiting, jvHolds, jvVoid, jvRoute, jvBores, JV_BORE,
   JV_LV_MAX, JV_LV_AGE, JV_LINE, JV_WAY, JV_ANSWER_WIDE, jvMembers, jvIsLine, jvLevel, jvLevelSince, jvUpWaiting, jvBuildHours, jvNowLine, jvHoldsFor, jvWays,
   jvComplete, jvLineRoute, jvLeave, JV_CALL, jvCallOpen } from './venture-rules.js';
 import { rcSilence, RC_KEEP } from './regionchat.js';
@@ -85,8 +85,11 @@ async function jvOffer(db, who, d) {
     const m = line ? c.m : [who.uid, c.to], cr = Array.isArray(c.cr) ? c.cr : [];
     if (line && (!JV_LINE.kinds.includes(k) || m.length < JV_LINE.min || m.length > JV_LINE.max || m[0] !== who.uid || !m.every(isId) || new Set(m).size !== m.length
       || !Array.isArray(c.c) || c.c.length !== m.length)) refuse('jv_bad', 'That regional line could not be read.');
-    const path = !k ? null : line ? jvLineRoute(k, c.c, c.path) : jvRoute(k, c.ca, c.cb, c.path);
-    if (!path) refuse('jv_bad', 'That joint venture’s route could not be read.');
+    /* a sea tunnel may run JV_BORE hexes further when either nation holds a finished Tunnelling Works: the proposer's is
+       checked here, the partner's (later) once its record is read */
+    let path = !k ? null : line ? jvLineRoute(k, c.c, c.path) : jvRoute(k, c.ca, c.cb, c.path, k === 'tunnel' && jvBores(e.n, now) ? JV_BORE : 0);
+    const later = !path && k === 'tunnel' && !line ? jvRoute(k, c.ca, c.cb, c.path, JV_BORE) : null;
+    if (!path && !later) refuse('jv_bad', 'That joint venture’s route could not be read.');
     if (cr.length && (!JV_LINE.kinds.includes(k) || cr.length > JV_WAY || !cr.every(isUid) || new Set(cr).size !== cr.length || cr.some(x => m.includes(x))))
       refuse('jv_bad', 'That right of way could not be read.');
     const others = m.slice(1);
@@ -96,6 +99,10 @@ async function jvOffer(db, who, d) {
     for (const x of npcs) if (NPC.get(x).reg !== reg) refuse('jv_target', 'That nation is not in your region.');
     for (const x of players) if (!recs[x] || regs[x] !== reg) refuse('jv_target', line ? `${label(recs, x)} is not a nation of your region.` : 'That nation is not in your region.');
     for (const x of cr) if (!recs[x] || regs[x] !== reg) refuse('jv_target', 'A nation the route crosses is not in your region.');
+    if (!path) {
+      if (recs[m[1]] && jvBores(recs[m[1]], now)) path = later;
+      else refuse('jv_bad', 'That sea tunnel runs under more water than a joint venture may without a Tunnelling Works.');
+    }
     const war = warOf(m, cr, recs);
     if (war) refuse('jv_war', war.includes(who.uid) ? 'You are at war with that nation. Make peace first.' : `${label(recs, war[0])} and ${label(recs, war[1])} are at war. A joint venture needs them at peace.`);
     const lists = await Promise.all([who.uid, ...players].map(x => partyTo(tx, db, x)));

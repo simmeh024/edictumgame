@@ -80,3 +80,20 @@ test('the boards and the Hall of Champions are read by every signed-in player; t
     await assertFails(db.doc('ppCup/0-1').set({ w: 0, r: { meridian: { p: 99, w: 99 } } }));
   }
 });
+
+test('Par Pari’s day counters for the staff portal are the server’s alone: nobody reads or writes them, an admin neither', async () => {
+  await seed(async db => {
+    await db.doc('ppStat/20000-1').set({ d: 20000, c: { m: 3 } });
+    await db.doc('ppStat/meta').set({ from: 1 });
+    await db.doc('ppBoard/records').set({ t: 1, run: [], day: [], upset: [] });
+  });
+  for (const db of [as('bob'), as('owner', { admin: true }), as('mod', { mod: true })]) {
+    await assertFails(db.doc('ppStat/20000-1').get());
+    await assertFails(db.doc('ppStat/meta').get());
+    await assertFails(db.collection('ppStat').where('d', '>', 0).get());
+    await assertFails(db.doc('ppStat/20000-1').set({ d: 20000, c: { m: 99 } }));
+    await assertSucceeds(db.doc('ppBoard/records').get());
+    await assertFails(db.doc('ppBoard/records').set({ run: [{ nm: 'Me', r: 99 }] }));
+  }
+  await assertFails(anon().doc('ppBoard/records').get());
+});

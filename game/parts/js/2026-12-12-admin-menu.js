@@ -67,7 +67,8 @@ const ADM_NAV=[
     ['admin-letters','Letters'],
     ['admin-survey','Player survey'],
     ['admin-balance','Balance'],
-    ['admin-cacfg','Citadel Ares numbers']]},
+    ['admin-cacfg','Citadel Ares numbers'],
+    ['admin-parpari','Par Pari']]},
   {g:'events',l:'Events',items:[
     ['admin-certamen','Certamen',()=>window.ctaRep||0],
     ['admin-colloquium','Colloquium (AMA)',()=>admNavAll()?ccaWaiting():0,'','a'],
@@ -115,6 +116,7 @@ const ADM_NAV_WORDS={
   'admin-survey':'survey answers feedback opinions',
   'admin-balance':'balance economy tuning edicts buildings laws',
   'admin-cacfg':'citadel ares armed forces config numbers prices tuning pax doctrina',
+  'admin-parpari':'par pari ranked duel matches seals ladder groups themes players health pace inflation',
   'admin-certamen':'certamen contest competition vote entries',
   'admin-colloquium':'colloquium ama questions developer',
   'admin-almanac':'almanac dates calendar stream maintenance discord update event schedule',
