@@ -223,7 +223,9 @@ test('the base card: its soldiers beside its name, its room under it, the wounde
   const two = [{ id: 'B1', at: 1, lv: 1, nm: 'Camp Ardent' }, { id: 'B2', at: 2, lv: 1, nm: 'Fort Vigil' }];
   assert.deepEqual(J(page({ mine: two }).ui.baseLine('B2')), [' <span class="cab-men">· 0 soldiers</span>', '<p class="hint cab-room">No Barracks blocks yet.</p>']);
   const hurt = page({ army: { div: { D1: { b: 'B1', n: 1, at: 0, s: [slot('landship', { 1: 40 }, { wc: 12 })] } }, rs: {} } });
-  assert.match(hurt.ui.baseLine('B1')[1], /; 12 wounded soldiers at its Field Hospital\.<\/p>$/);
+  assert.match(hurt.ui.baseLine('B1')[1], /; 12 wounded soldiers recovering\.<\/p>$/);
+  const ward = page({ mine: [{ ...room, bb: { hospital: { lv: 1, pays: [] } } }], army: hurt.CDV.army });
+  assert.match(ward.ui.baseLine('B1')[1], /; 12 wounded soldiers at its Field Hospital\.<\/p>$/);
   /* one soldier's worth of words: a lone landship is 200 soldiers */
   assert.equal(page({ counts: { landship: { 1: 1 } } }).ui.baseLine('B1')[0], ' <span class="cab-men">· 200 soldiers</span>');
   /* not yet: the army record or ledger not read, a number not set, a base not the nation's */
@@ -251,6 +253,12 @@ test('the section: the army, the crews and home cities; the warning only once th
   assert.ok(H.ui.pool().pool < P.pool);
   assert.match(H.ui.section(), /\(18 to 40\), fewer by \d+% where a war thinned the births of their years\./);
   assert.deepEqual(H.calls.slice(0, 2), ['cut', 'flat'], 'its own pyramid first, then one no war touched');
+  /* the soldiers killed in battle are missing from the pool, and it says so (#830) */
+  const now = Date.now(), Z = page({ army: { kd: { n: 5000, t: now, h: 1e12 } } }), z = Z.ui.section();
+  assert.equal(Z.ui.pool().pool, P.pool - 5000);
+  assert.match(z, /<p class="hint cmp-dead">5,000 soldiers killed in battle are missing from your manpower pool\. Their places fill again as the young come of age\.<\/p>/);
+  assert.match(z, /people of fighting age \(18 to 40\), less 5,000 killed in battle\. Conscription/);
+  assert.doesNotMatch(h, /cmp-dead|killed/);
   /* the wounded, units waiting for a base, and not yet */
   assert.match(page({ army: { div: { D1: { b: 'B1', n: 1, at: 0, s: [slot('landship', { 1: 40 }, { wc: 30 })] } }, rs: {} } }).ui.section(), /and 30 wounded soldiers, who count towards the manpower pool again/);
   assert.match(page({ mine: [] }).ui.section(), /<p class="hint">72,000 soldiers wait for a base\.<\/p>/);

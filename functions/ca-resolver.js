@@ -98,9 +98,10 @@ export function dueDrop(w, db, id) {
 }
 
 /* one run: one transaction. → {n, more, ev: [{id, k, at, dep, ok, why?}], run}
-   conf and dice are for tests alone (the callable and the tick never pass them): the config a battle is fought with
-   (functions/ca-config.js caCfgLoad otherwise) and the dice it rolls (functions/ca-fight.js dice otherwise) */
-export async function resolveRun(db, reg, { now = Date.now(), by = 'tick', parts, kinds = RES_KINDS, batch = RES_BATCH, conf, dice } = {}) {
+   conf, dice and key are for tests alone (the callable and the tick never pass them): the config a battle is fought with
+   (functions/ca-config.js caCfgLoad otherwise), the dice it rolls (functions/ca-fight.js dice otherwise) and the key a
+   conquest is sealed with (functions/referee-key.js otherwise) */
+export async function resolveRun(db, reg, { now = Date.now(), by = 'tick', parts, kinds = RES_KINDS, batch = RES_BATCH, conf, dice, key } = {}) {
   resGate(reg, parts);
   return db.runTransaction(async tx => {
     const rs = await tx.get(resRef(db, reg));
@@ -110,7 +111,7 @@ export async function resolveRun(db, reg, { now = Date.now(), by = 'tick', parts
     /* ctx.run: the ids of this run's events, so a handler can leave alone an event the run is about to handle; ctx.add:
        a due event added by a handler (a march turning home after a lost battle), in this run's transaction */
     const ctx = { db, reg, now, parts, by, state: new Map(), run: new Set(evs.map(e => e.id)), add: (w, o) => dueAdd(w, db, { reg, parts, now, ...o }),
-      ...(conf ? { conf } : {}), ...(typeof dice === 'function' ? { dice } : {}) }, loaded = new Map();
+      ...(conf ? { conf } : {}), ...(typeof dice === 'function' ? { dice } : {}), ...(key ? { key } : {}) }, loaded = new Map();
     /* every load first, in order */
     for (const e of evs) {
       const h = handler(kinds, e.k);
@@ -141,13 +142,13 @@ const whyOf = err => String((err && err.details && err.details.code) || (err && 
 
 /* the resolver: runs until nothing is due or runs is reached. The tick and a player's request call the same thing. Reads
    the switches itself when parts is left out (cached 30 seconds). → {n, runs, more, ev} */
-export async function resolveRegion(db, reg, { now = Date.now(), by = 'tick', parts, kinds = RES_KINDS, runs = RES_RUNS, batch = RES_BATCH, conf, dice } = {}) {
+export async function resolveRegion(db, reg, { now = Date.now(), by = 'tick', parts, kinds = RES_KINDS, runs = RES_RUNS, batch = RES_BATCH, conf, dice, key } = {}) {
   const P = parts || await caParts(db);
   resGate(reg, P);
   const ev = [];
   let i = 0, more = true;
   while (more && i < runs) {
-    const r = await resolveRun(db, reg, { now, by, parts: P, kinds, batch, conf, dice });
+    const r = await resolveRun(db, reg, { now, by, parts: P, kinds, batch, conf, dice, key });
     i++;
     ev.push(...r.ev);
     more = r.more;

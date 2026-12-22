@@ -98,8 +98,8 @@ export async function build({ check = false, values = STAND_IN, source = gameSou
   const get = numbersWith(values), { cfg, missing } = balanceCfg(get);
   const problems = cfgProblems(cfgFrom(get).cfg);
   /* the thresholds, from the specification */
-  const { battles, seed, tierStep } = specData().balance;
-  return { typical: t, current, problems, missing, result: missing.length ? null : balanceRun(cfg, { nations: t.nations, battles, seed, tierStep }) };
+  const { battles, seed, tierStep, campaign } = specData().balance;
+  return { typical: t, current, problems, missing, result: missing.length ? null : balanceRun(cfg, { nations: t.nations, battles, seed, tierStep, campaign }) };
 }
 
 export function report(r, what) {
@@ -113,6 +113,8 @@ export function report(r, what) {
   const names = r.typical.nations.map(n => n.name);
   L.push('', 'The attacker\'s mean odds (rows attack, columns defend):', ['', ...names].map(s => s.padEnd(12)).join(''));
   for (const a of names) L.push([a, ...names.map(d => `${Math.round((r.result.pairs[`${a}→${d}`] ?? NaN) * 100)}%`)].map(s => String(s).padEnd(12)).join(''));
+  L.push('', 'A full-cap campaign against a quit nation (#830): the units the attacking division loses, and its attacks:');
+  for (const c of r.result.campaigns) L.push(`${c.a.padEnd(12)} takes from ${c.d.padEnd(12)} ${c.lost} of ${c.units} units (${Math.round(c.cost * 1000) / 10}%) in ${c.attacks} attacks`);
   return L.join('\n');
 }
 export const passed = r => r.current && !r.problems.length && !r.missing.length && r.result.checks.every(c => c.ok);

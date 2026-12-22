@@ -50,7 +50,7 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { initializeApp } from 'firebase-admin/app';
 import { FieldValue, FieldPath } from 'firebase-admin/firestore';
-import { getFirestore, dbName, inCaller } from './db.js';
+import { getFirestore, inCaller } from './db.js';
 import { WARM } from './warm.js';
 import crypto from 'node:crypto';
 export { adminConsole } from './admin.js';
@@ -86,13 +86,13 @@ import { caRegionOf } from './ca-gate.js';
 import { ledgerForget } from './ca-ledger.js';
 import { forcesForget } from './ca-forces.js';
 import { resolveRegion } from './ca-resolver.js';
+import { refereeKey, sealText, sealText2 } from './referee-key.js';
 
 initializeApp();
 /* each request reads and writes its caller's database (functions/db.js): a Forbidden Reach test account's is the Reach's
    own, anyone else's (default). So every function below asks getFirestore() for it */
 
 const REGION = 'europe-west1';  // beside Firestore (eur3); src/shim.js calls it here
-const SEAL = 'edictum-battle-1', SEAL2 = 'edictum-battle-2';
 const P_MIN = 0.05, P_MAX = 0.95;      // the game's own bounds on the odds (battle() in game/edictum.html)
 /* readiness as the game keeps it, plus one point of slack (it stood in for a master spy's gift until the referee credited
    the gifts themselves: spyGifts, functions/war-rules.js) */
@@ -102,26 +102,8 @@ const READY_BASE = 14, RESERVE = 4, SLACK = 1;   // 6 and 2 until 7 December 202
 const TILT = 20;
 const str = (v, k = 40) => typeof v === 'string' ? v.slice(0, k) : '';
 
-/* the key, once read, for each database (functions/db.js) */
-const KEY = new Map();
-async function signingKey() {
-  const db = getFirestore(), name = dbName(db);
-  if (KEY.has(name)) return KEY.get(name);
-  const ref = db.doc('referee/key');
-  let s = await ref.get();
-  if (!s.exists) {
-    const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
-    const priv = privateKey.export({ type: 'pkcs8', format: 'pem' }), pub = publicKey.export({ type: 'spki', format: 'der' }).toString('base64'), at = Date.now();
-    /* create() fails if another instance (or a request beside this one) made the key first; then theirs stands */
-    try { await db.batch().create(ref, { priv, pub, at }).set(db.doc('referee/pub'), { k: pub, at }).commit(); } catch (e) { /* made meanwhile */ }
-    s = await ref.get();
-  }
-  const key = crypto.createPrivateKey(s.get('priv'));
-  KEY.set(name, key);
-  return key;
-}
-function sealText(uid, c, t, w) { return [SEAL, uid, c, t, w || ''].join('|'); }
-function sealText2(uid, c, t, w, d) { return [SEAL2, uid, c, t, w || '', d].join('|'); }
+/* the key and the seals: functions/referee-key.js, which the resolver's battles use too (#831) */
+const signingKey = () => refereeKey(getFirestore());
 
 const record = s => { try { const j = s && s.exists ? nationText(s) : null; return typeof j === 'string' ? JSON.parse(j) || {} : {}; } catch (e) { return {}; } };
 const army = s => s && s.exists && typeof s.get('army') === 'number' ? s.get('army') : 0;

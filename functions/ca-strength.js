@@ -139,8 +139,8 @@ export function unitStrength(u, cfg) {
 }
 
 /* a nation's army as the referee sees it, from its ledger head, designs and army record alone.
-   → {divs: {id: {b, morale, units: [{branch, tier, count, sections, exp, morale, m, mk, sd?}], s}}, total, over, skip,
-      reserve}: units are the battle formula's (functions/ca-battle.js battle), sd a unit's self-defence level when its
+   → {divs: {id: {b, morale, units: [{branch, tier, count, sections, exp, morale, i, m, mk, sd?}], s}}, total, over, skip,
+      reserve}: units are the battle formula's (functions/ca-battle.js battle), i the slot of its battalion, sd a unit's self-defence level when its
       mark has one (#815: the formula shrinks its weaknesses by it, and functions/ca-section-core.js sdRate its losses),
       s a division's strength, total the
       divisions' together; over and skip say what was claimed and ignored (beyond the ledger; no design for it) */
@@ -158,7 +158,7 @@ export function armyOf(head, designs, army, cfg) {
         if (!count) continue;
         const sp = specOf(designs, sl.m, mk);
         if (sp.why) { skip.push({ div: d.id, i, m: sl.m, mk, why: sp.why }); continue; }
-        units.push({ branch: sp.branch, tier: sp.tier, count, sections: sp.sections, exp, morale, m: sl.m, mk, ...(sp.sd ? { sd: sp.sd } : {}) });
+        units.push({ branch: sp.branch, tier: sp.tier, count, sections: sp.sections, exp, morale, i, m: sl.m, mk, ...(sp.sd ? { sd: sp.sd } : {}) });
       }
     });
     const s = units.reduce((t, u) => t + unitStrength(u, cfg), 0);
@@ -197,18 +197,18 @@ export function lossesSeal(tx, F, { reg, parts, o, r, lost, now = Date.now() }) 
   const H = heldOf(F.L.head, F.army), div = F.army && F.army.div && typeof F.army.div === 'object' ? F.army.div : {};
   const byId = new Map(H.divs.map(d => [d.id, d])), applied = [], sum = new Map(), cut = {};
   for (const x of Array.isArray(lost) ? lost : []) {
-    if (!x || !idOk(x.div) || !idOk(x.m) || !Number.isInteger(x.mk) || !countOk(x.c)) throw new HttpsError('invalid-argument', 'A loss is a division, a model, a mark and a count.', { code: 'ca_loss_bad' });
+    if (!x || !idOk(x.div) || !idOk(x.m) || !Number.isInteger(x.mk) || !countOk(x.c) || (x.i !== undefined && !Number.isInteger(x.i))) throw new HttpsError('invalid-argument', 'A loss is a division, a model, a mark and a count.', { code: 'ca_loss_bad' });
     const d = byId.get(x.div);
     if (!d) continue;
     let want = x.c;
     d.s.forEach((sl, i) => {
-      if (!sl || sl.m !== x.m || !want) return;
+      if (!sl || sl.m !== x.m || !want || (x.i !== undefined && x.i !== i)) return;
       const pair = sl.u.find(([mk]) => mk === x.mk);
       if (!pair || !pair[1]) return;
       const c = Math.min(want, pair[1]);
       pair[1] -= c; want -= c;
       (cut[d.id] = cut[d.id] || {})[i] = sl;
-      applied.push({ div: d.id, m: x.m, mk: x.mk, c });
+      applied.push({ div: d.id, ...(x.i !== undefined ? { i } : {}), m: x.m, mk: x.mk, c });
       const k = x.m + '\n' + x.mk;
       sum.set(k, (sum.get(k) || 0) + c);
     });

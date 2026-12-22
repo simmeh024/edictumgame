@@ -32,7 +32,8 @@ are not land units: they have no crew yet (part 2), so they count as units with 
 
 A battalion's soldiers are its units times its model's crew (`slotSoldiers`). Its wounded crew (`wc`, in the slot
 record: docs/ca-divisions.md) are counted apart: they go back to the manpower pool and do not count against it (idea
-465). Battles make them (#837); until then every battalion has none.
+465). Battles make them (#830, [docs/ca-losses.md](ca-losses.md)); after a day on the region's clock they are healed and
+counted no more.
 
 ## Soldiers at a base
 
@@ -63,7 +64,9 @@ The pool is the people of fighting age times a mobilisation rate (ideas 4 and 47
   now.
 - **The mobilisation rate** (`manpower.rate`) is 1% of them, and 3% with the Conscription policy.
 
-The pool is `floor(people × fighting-age share × rate)` (`poolOf`).
+The pool is `floor(people × fighting-age share × rate)` (`poolOf`), less the soldiers killed in battle whose
+places have not filled again (`deadAt`, #830): half of them fill every 12 days on the region's clock. The section says how
+many are missing.
 
 For the economy sheet's typical nations (docs/ca-economy.md; 25% children and 15% retired, no war in their history),
 with the army Muster Day gives them (docs/citadel-ares-spec.md § 1):
@@ -96,7 +99,8 @@ The screen shows the pool only as a warning (idea 478), and nothing is ever refu
   and waiting, with the wounded apart. The server builds the catalogue as `DIV_CAT` (`functions/ca-divisions.js`) and the
   layout with `layoutOf`. A base's room is `bldEffects(vals, base).room` (`functions/ca-bld-core.js`).
 - **#819 (orders)** shows `cmpOrderWarn(units)` with the order's price and time.
-- **#837 (losses)** writes the wounded into a battalion's `wc`; the count follows by itself.
+- **#830 (losses)** writes the wounded into a battalion's `wc`, until `wh`, and the dead into the army record's `kd`; the
+  count and the pool follow by themselves ([docs/ca-losses.md](ca-losses.md)).
 
 ## The gate
 
