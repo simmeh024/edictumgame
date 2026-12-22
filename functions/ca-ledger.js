@@ -76,6 +76,9 @@ export const LEDGER_KINDS = Object.freeze({
   ready: Object.freeze({ type: 'record', n: 'readiness grade' }),
   /* a division's commander promoted (functions/ca-cmd.js, #801): {x: the division, v: the new rank's officer code, 6 to 9} */
   cmd: Object.freeze({ type: 'record', n: 'commander promoted' }),
+  /* an order for units placed, or called off (functions/ca-order.js, #819): {x: the order, v: its units, m: the model};
+     called off, v is the units not built, below zero. Its units come in as build entries, r the order */
+  order: Object.freeze({ type: 'record', n: 'unit order' }),
 });
 
 const has = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
@@ -260,6 +263,13 @@ export async function ledgerOfRun(tx, ctx, uid) {
   if (ctx.pw) ctx.pw.add(uid); /* its army may change: its Military Power title is worked out again after the run (#839) */
   if (!ctx.state.has(k)) ctx.state.set(k, (await ledgerLoad(tx, ctx.db, [uid])).get(uid));
   return ctx.state.get(k);
+}
+/* a nation's head read by another loader in the same run (functions/ca-strength.js forcesLoad: {L}): the run keeps one, so
+   what one handler seals the next one sees. The first one read is the one kept; every load comes before every write, so
+   they are the same */
+export function ledgerShare(ctx, uid, F) {
+  const k = 'ledger:' + uid;
+  if (ctx.state.has(k)) F.L = ctx.state.get(k); else ctx.state.set(k, F.L);
 }
 /* then, with its writes: seals the entries into one nation's ledger. L is that nation's from ledgerLoad, and keeps the
    new head, so a second seal of the same nation in the same transaction follows the first. → the sealed entries */

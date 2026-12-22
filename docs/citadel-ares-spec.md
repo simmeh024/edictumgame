@@ -255,6 +255,7 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `muster.refund` | Muster Day: the share of the tier I prices refunded to a nation that stands its army down | 100% | #809 |
 | `order.arms.minutes` | Minutes a production line takes for one batch of small arms, tier I, II, III and on | 10, 20, 30 minutes | #786 |
 | `order.batch` | Units a production line builds in one batch’s time | 10 units | #786 |
+| `order.queue` | Orders one factory holds at once, the one it is building included | 5 orders | #819 |
 | `order.tanks.minutes` | Minutes a production line takes for one batch of tanks, tier I, II, III and on | 15, 30, 45 minutes | #786 |
 | `phase.minutes.t1` | Minutes each of the five design phases of a tier I model takes (a whole build: 32 minutes, the region's own time) | *set in the portal* | #814 |
 | `phase.minutes.t2` | Minutes each of the five design phases of a tier II model takes (a whole build: 3 hours, the region's own time) | *set in the portal* | #814 |

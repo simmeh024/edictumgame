@@ -49,7 +49,7 @@ const R = await reg(P);
    (functions/ca-bases.js, #797) and raise it a level (#798), and its three for divisions (functions/ca-divisions.js,
    #800), which this page never sends in a real region; the bases' one field (the price set aside) and Doctrina's five
    fields (#960), which its record never gains here */
-check('the page has the registry: 14 parts, the resolver’s, the bases’, their buildings’, the divisions’, readiness’s, Muster Day’s, commanders’, marches’, design phases’, section upgrades’ and Military Power’s ops, the bases’ and design phases’ fields and Doctrina’s five', R.parts.length === 14 && R.ops.join() === 'caResolve,caBase,caBaseUp,caBld,caDivNew,caDivMove,caDivDisband,caReadyUp,caBaseMove,caCmdUp,caMarch,caMarchBack,caPhase,caPhaseFin,caSection,caPower' && R.fields.join() === 'cbe,cde,gv,ih,inm,dc,dct', JSON.stringify(R));
+check('the page has the registry: 14 parts, the resolver’s, the bases’, their buildings’, the divisions’, readiness’s, Muster Day’s, commanders’, marches’, design phases’, section upgrades’, Military Power’s and unit orders’ ops, the bases’, design phases’ and orders’ fields and Doctrina’s five', R.parts.length === 14 && R.ops.join() === 'caResolve,caBase,caBaseUp,caBld,caDivNew,caDivMove,caDivDisband,caReadyUp,caBaseMove,caCmdUp,caMarch,caMarchBack,caPhase,caPhaseFin,caSection,caPower,caOrder,caOrderOff' && R.fields.join() === 'cbe,cde,coe,cor,gv,ih,inm,dc,dct', JSON.stringify(R));
 
 /* ── 1. every part, every region, with no switch document ── */
 const grid = await P.evaluate(regs => { const C = window.EDICTUM_PROBE.ca, K = Object.keys(C.CA_PARTS);
@@ -131,6 +131,12 @@ const powRead = p => p.evaluate(() => { const C = window.EDICTUM_PROBE.caPower.C
   file: [...document.scripts].some(s => /\/lazy-capower\./.test(s.src)), mod: !!(window.EdictumLazy && window.EdictumLazy.capower) }; });
 const pow0 = await powRead(P);
 check('nor has a Military power card or title, or asked for one', !pow0.card && pow0.asks === 0 && pow0.key === '' && !pow0.file && !pow0.mod, JSON.stringify(pow0));
+/* unit orders (#819; game/parts/js/2026-12-22-ca-orders.js): no section, no order or design followed, and their lazy
+   pages never asked for */
+const orderRead = p => p.evaluate(() => { const Z = window.EdictumLazy || {}, C = window.EDICTUM_PROBE.caOrders.COR; return { sec: !!document.getElementById('cor-sec') || !!document.querySelector('section[aria-label="Unit orders"]'),
+  reads: C.reads, on: C.off.length, all: C.all, files: [...document.scripts].filter(s => /\/lazy-caorder/.test(s.src)).length, mods: !!(Z.caordercore || Z.caorders) }; });
+const ord0 = await orderRead(P);
+check('nor followed or drew an order for units, or fetched their pages', !ord0.sec && ord0.reads === 0 && ord0.on === 0 && ord0.all === null && !ord0.files && !ord0.mods, JSON.stringify(ord0));
 /* the battle formula (#788; game/parts/js/2026-12-13-ca-battle.js): a real region never fetches it */
 const battleRead = p => p.evaluate(() => ({ mod: !!window.EDICTUM_PROBE.caBattle.caBattle(), file: [...document.scripts].some(s => /\/lazy-cabattle\./.test(s.src)), fetched: !!(window.EdictumLazy && window.EdictumLazy.cabattle) }));
 const bat0 = await battleRead(P);

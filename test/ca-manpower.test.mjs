@@ -272,6 +272,9 @@ test('an order’s warning: only when it would take the army past the pool; neve
   /* within the pool: no warning */
   const fits = Math.floor(room / 800);
   assert.equal(W.ui.orderWarn({ boltRifle: fits }), '');
+  /* units already on order count towards the pool too (#819) */
+  assert.match(W.ui.orderWarn({ boltRifle: fits }, { boltRifle: 1 }), / Your army has 40,800 with those on order, so the order would take it [\d,]+ past the pool\./);
+  assert.equal(W.ui.orderWarn({ boltRifle: fits - 1 }, { boltRifle: 1 }), '');
   assert.equal(W.ui.orderWarn({}), ''); assert.equal(W.ui.orderWarn({ nope: 5 }), '');
   /* one more squad passes it */
   const w = W.ui.orderWarn({ boltRifle: fits + 1 });
