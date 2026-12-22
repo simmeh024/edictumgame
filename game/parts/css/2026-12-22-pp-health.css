@@ -1,0 +1,9 @@
+/* ───────── Par Pari in the staff portal: Numbers › Par Pari (game/lazy/pphealth.js) ───────── */
+.pphe-days td,.pphe-days th{white-space:nowrap}
+.pphe-today td{background:var(--sheet)}
+.pphe-barh{width:40%}
+.pphe-barc{vertical-align:middle}
+.pphe-bar{display:block;height:10px;min-width:2px;border-radius:2px;background:var(--accent,#7a2a8a)}
+.pphe-odd td{background:color-mix(in srgb,var(--sheet) 70%,#f2c94c 30%)}
+.pphe-warn{color:var(--ink)}
+.pphe-bygroup{margin-top:6px}
