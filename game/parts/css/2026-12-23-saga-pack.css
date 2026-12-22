@@ -10,7 +10,7 @@
 /* Longships at Dawn, a card: the fjord at sunrise, dark on the side the words stand on */
 .hero.cd-longship{--sheet:#0f1f2b;--sheet-2:#172c3a;--ink:#fbf1e0;--ink-2:#ecdcc6;--ink-3:#cdbda9;--rule:#38505f;--rule-2:#d99a63;--accent:#ffcb8a;--accent-ink:#2a1608;--accent-soft:#2a3b47;
   background:linear-gradient(90deg,rgba(8,19,28,.72),rgba(8,19,28,.42) 48%,rgba(8,19,28,.06)),var(--sg-ship,none) 100% 50%/cover no-repeat,linear-gradient(180deg,#0f2434,#54607a 40%,#e08e5a 63%,#5a6478 66%,#0f2430);border-color:#0b1721;outline:1px solid rgba(255,203,138,.55);outline-offset:-8px}
-.hero.cd-longship .hero-name{color:#fff4e2;font-family:Cinzel,var(--f-display);letter-spacing:.04em;text-shadow:0 1px 8px rgba(8,19,28,.85)}
+.hero.cd-longship .hero-name{color:#fff4e2;font-family:Cinzel,var(--f-display);letter-spacing:.04em;font-size:max(22px,min(clamp(30px,5vw,50px),calc(100cqi / (var(--lw,8) * .72))));text-shadow:0 1px 8px rgba(8,19,28,.85)}
 .hero.cd-longship .hero-pre{font:600 12px/1.3 var(--f-mono);letter-spacing:.2em;text-transform:uppercase;color:#ffcb8a;text-shadow:0 1px 5px rgba(8,19,28,.9)}
 .hero.cd-longship .czp,.hero.cd-longship .id-guill{opacity:.1;color:#ffe2ae}
 .shop-cm.cd-longship{background:linear-gradient(90deg,rgba(8,19,28,.62),rgba(8,19,28,.1)),var(--sg-ship,none) 78% 50%/cover no-repeat,linear-gradient(180deg,#0f2434,#54607a 40%,#e08e5a 63%,#5a6478 66%,#0f2430);color:#fbf1e0;border-color:#d99a63}.shop-cm.cd-longship b{color:#fff4e2;font-family:Cinzel,Georgia,serif;letter-spacing:.03em}
