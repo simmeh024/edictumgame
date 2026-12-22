@@ -1,12 +1,18 @@
 /* ───────── pictures of the technologies (22 December 2026, the owner's pictures) ─────────
-   A card of the research tree carries a drawing of its technology on its right, fading out towards the words
-   (css/2026-12-22-research-art.css). Each is drawn twice, for the dark theme and the light, and served from src/rsart as
-   /rsart/<technology's id>-dark.webp and -light.webp (480 px WebP at quality 60). RS_ART lists the technologies that have
+   A card of the research tree carries a drawing of its technology behind its words, which stand on the drawing's empty
+   left (css/2026-12-22-research-art.css). Each is drawn twice, for the dark theme and the light, and served from src/rsart as
+   /rsart/<technology's id>-dark.webp and -light.webp (640 px WebP at quality 60). RS_ART lists the technologies that have
    one; a card without one stays as it was. test/research-art.test.mjs holds the list to src/rsart and to the tree.
    As with the buildings' pictures (bldArt), the browser fetches one only as its card nears the screen, and only the
    shown theme's (the other is display:none); none with Save-Data on, and the styles hide them at high contrast. */
 const RS_ART=new Set((
-  ''
+  't-anti-counterfeiting t-banking t-bills-of-exchange t-canal-building t-central-banking t-cold-chain '+
+  't-commercial-infrastructure t-commercial-law t-consular-service t-containerisation t-credit-instruments '+
+  't-customs-administration t-domestic-commerce t-domestic-markets t-financial-engineering t-freight-forwarding '+
+  't-global-logistics t-industrial-engineering t-insurance-markets t-international-commerce '+
+  't-joint-stock-companies t-machine-tools t-market-economics t-market-regulation t-market-surveying '+
+  't-merchant-guilds t-merchant-marine t-merchant-registration t-overseas-trade t-port-authorities '+
+  't-postal-service t-securities-exchange t-standard-weights t-steam-power t-trade-cartography'
 ).split(' ').filter(Boolean));
 /* the picture's markup, put last inside the card (which then takes the class has-rsart), or '' */
 function rsArt(id){

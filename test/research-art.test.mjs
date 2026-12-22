@@ -31,7 +31,7 @@ test('every picture is a light WebP for both themes', ()=>{
     assert.match(f,/^[tgw]-[a-z0-9-]+-(dark|light)\.webp$/,`${f}: <technology's id>-<dark|light>.webp`);
     const b=readFileSync(`${DIR}/${f}`);
     assert.equal(b.toString('latin1',0,4)+b.toString('latin1',8,12),'RIFFWEBP',`${f} is a WebP`);
-    assert(b.length<=24*1024,`${f} is at most 24 KB (480 px at quality 60 is about 10 KB)`);
+    assert(b.length<=24*1024,`${f} is at most 24 KB (640 px at quality 60 is about 6 KB)`);
   }
   for(const k of keys)for(const t of ['dark','light'])assert(files.includes(`${k}-${t}.webp`),`${k} has a ${t} picture`);
 });
