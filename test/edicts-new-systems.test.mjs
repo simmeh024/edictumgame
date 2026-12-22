@@ -23,7 +23,7 @@ const nation=(o={})=>Object.assign({policies:{},cities:[],seats:51,md:5,dec:0,ld
 const city=(o={})=>Object.assign({b:[]},o);
 function load(){
   const ctx={
-    ISSUES:new Array(OLDER).fill(null).map((x,i)=>({id:'old'+i})),ISSUE_BY_ID:{},ISSUES_RANDOM:[],POLICIES:{},GV_SEAT_MODS:[['upperHouse',0.9,'a senate']],MD_CAP:10,
+    ISSUES:new Array(OLDER).fill(null).map((x,i)=>({id:'old'+i})),ISSUE_BY_ID:{},ISSUES_RANDOM:[],POLICIES:{},GV_SEAT_MODS:[['upperHouse',0.9,'a senate']],MD_CAP:10,mdCap:()=>10,
     clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),pol:n=>(n&&n.policies)||{},
     mdRate:n=>5,mdNow:n=>n.md,mdGain:(n,v)=>{n.md=Math.max(0,Math.min(10,n.md+v));},mdFmt:v=>String(Math.round(v*10)/10),
     cxMood:ct=>({v:ct.base??60,parts:[[5,'Seat of government']]}),geoAfter:()=>[['Land','A hex of new land.']],

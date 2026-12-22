@@ -130,7 +130,7 @@ const GLOSS=[
   ['affinity','Affinity','How close a computer nation’s values are to yours, out of 100. It decides whether it joins your alliance, and stays.','alli'],
   ['readiness','Readiness','The points your army spends, one for each attack. They come back on the clock.','war'],
   ['brigades?','Brigade','The measure of an army’s strength, from your people, military score, defence spending, science, policies and supplies.','war'],
-  ['mandate','Mandate',()=>`Points for acting by decree on the Government page, up to ${MD_CAP}. Approval refills them.`,'cab'],
+  ['mandate','Mandate',()=>`Points for acting by decree on the Government page, up to ${mdCap(S.nation)}. Approval refills them.`,'cab'],
   ['loyalty','Loyalty','How a minister feels about your government. Below 20 they plot: their skill counts half and they may resign.','cab'],
   ['stockpile','Stockpile','Your store of food, timber, iron, oil and goods. It pays for cities, buildings, expeditions and more.','trade'],
   ['milestones?','Milestone','A population size that unlocks buildings, cities, bonus land credits and new actions, such as declaring war.','pop'],
@@ -268,7 +268,7 @@ function helpForYou(n,k){
     add('Range',()=>`${expRange(n)} hexes from your land`);
     add('Under way',()=>n.exp&&n.exp.t1>now?`Back in ${esc(fmtDur(n.exp.t1-now))}`:'Nobody at the moment');
   }else if(k==='cab'){
-    add('Mandate',()=>`${mdFmt(mdNow(n,now))} of ${MD_CAP}`);
+    add('Mandate',()=>`${mdFmt(mdNow(n,now))} of ${mdCap(n)}`);
     add('Plotting',()=>{const cab=cabOf(n),low=PF_KEYS.filter(pf=>cab[pf]&&cab[pf].lo<20);return low.length?low.map(pf=>`${esc(cab[pf].nm)} (${esc(PF[pf][2])})`).join(', '):'Nobody';});
   }else if(k==='nb'){
     add('Your neighbours',()=>{const g=onMap?geoProfile(myId()):null;if(!g||!g.nb||!g.nb.length)return null;

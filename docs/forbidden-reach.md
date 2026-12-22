@@ -1309,8 +1309,8 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
 - **The tools** (`FR_TOOLS` in `functions/forbidden-tools.js`):
   - **Materials:** up to 100,000 of any of the five, added to the stockpile as far as its storage allows.
   - **Gold:** 1 to 1,000 bars (gold has no storage limit).
-  - **Research era:** eras 2 to 6. Every technology of the eras before it, on all three tracks, and the institution's
-    level those allow (era 3: tiers I–VIII, 120 technologies, level 2). Research is never taken away, so an earlier era
+  - **Research era:** eras 2 to 6. Every technology of the eras before it, on all six tracks, and the institution's
+    level those allow (era 3: tiers I–VIII, 240 technologies, level 2). Research is never taken away, so an earlier era
     gives nothing; to go back, reset. It waits until the nation has founded its National Laboratory, and the tester is
     told so.
   - **Reset:** the test nation is dissolved and the Ministry founds it again at once from the same particulars, as

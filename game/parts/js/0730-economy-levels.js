@@ -169,7 +169,7 @@ geoAfter=(f=>function(n,opt,ent,now,prior){
   const notes=f(n,opt,ent,now,prior),v=opt&&opt.e&&opt.e.md;
   if(Number.isInteger(v)&&v&&n&&!n.npc){
     const was=mdNow(n,now);mdGain(n,v,now);const is=mdNow(n,now);
-    notes.push(['Mandate',v>0&&was>=MD_CAP-1e-6?'Your mandate was already full.':`${v>0?'+':'−'}${mdFmt(Math.round(Math.abs(is-was)*10)/10)} mandate: ${mdFmt(is)} of ${MD_CAP}.`]);
+    notes.push(['Mandate',v>0&&was>=mdCap(n)-1e-6?'Your mandate was already full.':`${v>0?'+':'−'}${mdFmt(Math.round(Math.abs(is-was)*10)/10)} mandate: ${mdFmt(is)} of ${mdCap(n)}.`]);
   }
   return notes;
 })(geoAfter);
@@ -224,7 +224,7 @@ const NS_ISSUES=[
  {t:'“A listening tour,” says Interior Minister {INT}. “Two weeks of town halls, handshakes and other people’s biscuits. Authority comes back to those who sit and listen.”',e:{pol:1,happy:1,tax:1,md:3},fx:'the {L} listened in town halls across {N} for two weeks, and came back with a mandate and a great many biscuits'},
  {t:'“Govern by edict for a while, and wait,” says constitutional scholar Dr. Thaddeus Elverson. “A mandate refills like a well. Stop drawing, and it rises.”',e:{cons:1,econ:-1,md:1},fx:'the government of {N} issued no decrees for a month, and its mandate quietly filled again'},
  {t:'“Announce something popular, at once,” says spin doctor Lavinia Crowmarsh. “A public holiday. Free ice cream. Nobody questions a government that hands out ice cream.”',e:{happy:2,econ:-2,md:2},fx:'{N} had a surprise public holiday with free ice cream, and the government’s authority returned with the sugar'}]},
-{id:'gvp-full',c:'gov',t:'A Mandate Going Spare',req:n=>decisions(n)>=20&&mdNow(n)>=MD_CAP-0.01,q:'The mandate of the {L} has been full for days, and every day it stays full, the refill goes to waste. The cabinet secretary, Philippa Grimsdyke, has drawn up a list of everything the government could do by decree, starting with the very small (repainting the bus lanes of {CAP}) and ending with the very large (moving the capital). She would like to know where to stop.',o:[
+{id:'gvp-full',c:'gov',t:'A Mandate Going Spare',req:n=>decisions(n)>=20&&mdNow(n)>=mdCap(n)-0.01,q:'The mandate of the {L} has been full for days, and every day it stays full, the refill goes to waste. The cabinet secretary, Philippa Grimsdyke, has drawn up a list of everything the government could do by decree, starting with the very small (repainting the bus lanes of {CAP}) and ending with the very large (moving the capital). She would like to know where to stop.',o:[
  {t:'“Spend it on something lasting,” says Minister of Public Works {WRK}. “A new bridge, ordered by decree, before anybody can form a committee.”',e:{econ:1,happy:1,tax:1,md:-3,b:{transport:1}},fx:'{N} built a new bridge by decree before any committee could meet, and it is already the most photographed bridge in {CAP}'},
  {t:'“Keep it full,” says cabinet secretary Philippa Grimsdyke. “A full mandate is a deterrent. Rivals plan differently when they know you could act at once.”',e:{cons:1,mil:1,pol:-1},fx:'the government of {N} keeps its mandate full, and its rivals have become unusually polite'},
  {t:'“Repaint the bus lanes,” says commuter Florentyna Waskiewicz. “Start small. If that goes well, try something medium.”',e:{happy:2,md:-1,b:{transport:1}},fx:'the bus lanes of {CAP} gleam with fresh paint, and the government is working up to something medium'}]},

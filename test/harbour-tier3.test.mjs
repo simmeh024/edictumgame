@@ -110,12 +110,12 @@ test('a trench lane deals the trench\'s kinds by tw, never a storm\'s or a seaso
 });
 
 test('a voyage\'s record keeps an Abyssal Yard\'s level and haul, its ship, and a curio of the trench',()=>{
-  const NOW=Date.UTC(2026,11,13,12),ctx={Math,Number,Array,DAY:864e5,FL_KINDS:{armada:{}},flNow:()=>NOW,clamp:(v,a,b)=>Math.min(b,Math.max(a,v)),NORM_HOOKS:[]};
+  const NOW=Date.UTC(2026,11,13,12),ctx={Math,Number,Array,DAY:864e5,DS_HM_MAX:420,FL_KINDS:{armada:{}},flNow:()=>NOW,clamp:(v,a,b)=>Math.min(b,Math.max(a,v)),NORM_HOOKS:[]};
   vm.createContext(ctx);
   vm.runInContext([cut('const FL_H=3600e3,','\n/* lanes 0 to 7').replace(/^const /,'var '),line('function flPartyOk(p)'),cut('function flNorm(a){','\nNORM_HOOKS.push')].join('\n'),ctx);
   const e={k:'tt:56:1:2',s:NOW-3600e3,a:NOW-1800e3,r:12,m:3,hb:400,hm:350,hl:9,sh:2,cu:'tt-crown',kd:'armada'};
   const [o]=ctx.flNorm([e]);
   assert.equal(o.hm,350);assert.equal(o.hl,9);assert.equal(o.sh,2);assert.equal(o.cu,'tt-crown');
   const [x]=ctx.flNorm([{...e,hm:999,hl:12,sh:3,cu:'zz-crown'}]);
-  assert.equal(x.hm,350,'×3.5 at most');assert.equal(x.hl,9);assert.equal(x.sh,undefined);assert.equal(x.cu,undefined);
+  assert.equal(x.hm,420,'×4.2 at most (×3.5, and a fifth more with research)');assert.equal(x.hl,9);assert.equal(x.sh,undefined);assert.equal(x.cu,undefined);
 });

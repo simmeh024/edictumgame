@@ -72,7 +72,7 @@ try {
     const P = () => page.evaluate(() => !!window.__game.rs);
     check('the game exposes the research probe', await until(P));
     const cat = await page.evaluate(() => { const r = window.__game.rs; return { n: r.RS.length, ids: new Set(r.RS.map(x => x.id)).size, t1: [0, 1, 2, 3, 4].map(i => r.RS[i].cost), tot: r.RS.reduce((s, x) => s + x.cost, 0) }; });
-    check('360 technologies, 360 ids, tier I at 10, 2, 3, 4, 6, 125,415 RC in all', cat.n === 360 && cat.ids === 360 && cat.t1.join() === '10,2,3,4,6' && cat.tot === 125415, cat);
+    check('720 technologies, 720 ids, tier I at 10, 2, 3, 4, 6, 125,415 RC for three tracks', cat.n === 720 && cat.ids === 720 && cat.t1.join() === '10,2,3,4,6' && cat.tot === 2 * 125415, cat);
     check('no Research Lab in the menu before the petition', await page.evaluate(() => !document.querySelector('.nav [data-v="research"]')));
     await t.edit(n => { n.ws.e = 59; n.inbox = []; });
     await t.go('issues');
@@ -168,7 +168,7 @@ try {
     await page.click('.rs-card[data-v="5"]');
     check('choosing a Tier II card shows its cost and effect', await until(() => page.evaluate(() => /Domestic Commerce/.test(document.querySelector('.rs-detail .rs-dh').textContent) && /Trade deals at once \+1/.test(document.querySelector('.rs-detail').textContent))));
     await page.click('[data-act="rs-era"][data-v="2"]');
-    check('a later era can be looked at, every card locked, with its reason', await until(() => page.evaluate(() => document.querySelectorAll('#rs-p-tree .rs-card.rs-locked').length === 20 && /Why it is locked/.test(document.querySelector('.rs-detail').textContent) && /Complete Tier IV in Growth or War/.test(document.querySelector('#rs-p-tree').textContent))));
+    check('a later era can be looked at, every card locked, with its reason', await until(() => page.evaluate(() => document.querySelectorAll('#rs-p-tree .rs-card.rs-locked').length === 20 && /Why it is locked/.test(document.querySelector('.rs-detail').textContent) && /Complete Tier IV in one other track/.test(document.querySelector('#rs-p-tree').textContent))));
     await page.screenshot({ path: OUT + '/research-tree-era3-1360.png', fullPage: false });
     await page.click('[data-act="rs-era"][data-v="0"]');
     await sleep(300); await page.screenshot({ path: OUT + '/research-tree-1360.png' });
@@ -189,6 +189,13 @@ try {
     await until(() => page.evaluate(() => !!document.querySelector('.rs-track.on[data-v="2"]') && /Military/.test(document.querySelector('#rs-p-tree').textContent)));
     const a2 = await astray();
     check('and beside War’s long names', a2.length === 0, a2);
+    /* the later three tracks (22 December 2026): six buttons, and a technology of one goes to a field of its own */
+    check('six tracks to choose from', await page.evaluate(() => [...document.querySelectorAll('.rs-track')].map(b => b.dataset.v).join() === '0,1,2,3,4,5'));
+    await page.click('[data-act="rs-track"][data-v="3"]');
+    check('Exploration opens at its own first tier', await until(() => page.evaluate(() => !!document.querySelector('.rs-track.on[data-v="3"]') && !!document.querySelector('.rs-card[data-v="361"]') && document.querySelectorAll('#rs-p-tree .rs-card').length === 20)));
+    await page.screenshot({ path: OUT + '/research-tree-exploration-1360.png' });
+    const later = await page.evaluate(() => { const r = window.__game.rs, k0 = window.__game.S.nation.nrp.k; r.rsResearch(361); const p = window.__game.S.nation.nrp; return { same: p.k === k0, k2: (p.k2 || '').length, has: r.rsHas(r.rsBitsOf(p), 361), left: Math.round(p.re - p.rs) }; });
+    check('its first technology costs 2 credits and is kept apart from the first three tracks', later.same && later.k2 === 60 && later.has && later.left === 3, later);
     await page.click('[data-act="rs-track"][data-v="0"]'); await sleep(300);
     /* a study from Tier V: paid at the start, finished only after its start is saved */
     await t.edit((n, now, G) => { const r = G.rs, b = r.rsBits(n.nrp.k); for (let i = 0; i < 20; i++) r.rsPut(b, i); n.nrp.k = r.rsEnc(b); n.nrp.re += 2000; });
@@ -232,6 +239,9 @@ try {
     await t.go('research/record');
     check('the scientific record lists the discoveries and the inauguration', await until(() => page.evaluate(() => { const x = document.querySelector('#rs-p-record').textContent; return /Domestic Markets/.test(x) && /Founding Research Grant/.test(x); })));
     await t.go('research');
+    /* six tracks to choose from beside the committee's words squeezed them to a letter a line (22 December 2026) */
+    const words = await page.evaluate(() => [...document.querySelectorAll('.rs-mdl li')].map(li => Math.round(li.querySelector('.rs-lb').getBoundingClientRect().width)));
+    check('every scientific initiative has room for its words', words.length > 1 && words.every(w => w > 120), words);
     await page.screenshot({ path: OUT + '/research-overview-1360.png' });
     /* the first letter from the laboratory */
     await t.edit(n => { n.inbox = []; });

@@ -104,12 +104,12 @@ const wide = async page => page.evaluate(() => document.documentElement.scrollWi
   for (const s of ['Where nations stand', 'The journey', 'On the way to the petition', 'Waiting', 'The laboratories', 'The research', 'Research Credits', 'Grand Challenges', 'Laws, dilemmas and letters', 'Together and at war', 'Nations with a programme', 'By region'])
     check('a section: ' + s, t.includes(s));
   check('where nations stand names every phase', [`Not yet at ${RS_AT} enacted edicts`, 'Set the petition aside', 'Petition due', 'Petition granted', 'Building the laboratory', 'Laboratory at work', 'Laboratory held by an enemy', 'Laboratory destroyed or left behind', 'Rebuilding the laboratory'].every(p => t.includes(p)));
-  check('the journey names the stages by the game’s own words', /Finished stage II: foundations and infrastructure/.test(t) && /Reached Tier V/.test(t) && /Researched all 360/.test(t));
+  check('the journey names the stages by the game’s own words', /Finished stage II: foundations and infrastructure/.test(t) && /Reached Tier V/.test(t) && /Researched all 720/.test(t));
   check('the laboratories: sites, stages and institutions', /The university quarter/.test(t) && /The coast/.test(t) && /The hills/.test(t) && /Stage III: research facilities/.test(t) && /Research Institute/.test(t));
   check('the most researched technologies by name, track and tier', /Most researched/.test(t) && /Trade, Tier I/.test(t));
   check('the discoveries chart covers 30 days', await page.evaluate(() => [...document.querySelectorAll('#adst-p-research .adst-fig h3')].some(h => h.textContent === 'Discoveries each day') && document.querySelectorAll('#adst-p-research .adst-cols')[0].querySelectorAll('.adst-c').length === 30));
   check('Grand Challenges under way and completed', /The Great Accelerator/.test(t));
-  check('the nations, the furthest on first, with their tiers per track', await page.evaluate(() => { const s = [...document.querySelectorAll('.adst-sec')].find(x => /Nations with a programme/.test(x.querySelector('h2').textContent)), r = s && s.querySelector('tbody tr td button[data-act="st-nat"]'); return !!r && /Selenia V/.test(r.textContent); }) && /XX · XVIII · XVI/.test(t));
+  check('the nations, the furthest on first, with their tiers per track', await page.evaluate(() => { const s = [...document.querySelectorAll('.adst-sec')].find(x => /Nations with a programme/.test(x.querySelector('h2').textContent)), r = s && s.querySelector('tbody tr td button[data-act="st-nat"]'); return !!r && /Selenia V/.test(r.textContent); }) && /XX · XVIII · XVI · – · – · –/.test(t));
   await page.screenshot({ path: OUT + '/research-stats-1360.png', fullPage: true });
   await page.selectOption('#st-rsph', 'lost');
   check('choosing where they stand narrows the list to it', await until(async () => { const L = await page.evaluate(() => { const s = [...document.querySelectorAll('.adst-sec')].find(x => /Nations with a programme/.test(x.querySelector('h2').textContent)); return [...s.querySelectorAll('tbody tr')].map(r => r.innerText); }); return L.length === 2 && L.every(l => /held by an enemy/i.test(l) && /since/.test(l)); }));
@@ -120,7 +120,7 @@ const wide = async page => page.evaluate(() => document.documentElement.scrollWi
   await page.evaluate(() => { const A = window.EDICTUM_PROBE.rs.admst(); A.reg = ''; window.__game.render(); });
   /* a nation's panel in the Nations tab says where it stands in research */
   await page.evaluate(() => { const A = window.EDICTUM_PROBE.rs.admst(); A.nat = 'n40'; A.tab = 'nations'; window.__game.render(); });
-  check('a nation’s panel says where it stands in research', await until(async () => /Research: Laboratory at work · \d+ of 360 technologies \(Trade XX, Growth XVIII, War XVI\)/.test(await txt(page, '#adst-nat'))), await txt(page, '#adst-nat .adst-rs'));
+  check('a nation’s panel says where it stands in research', await until(async () => /Research: Laboratory at work · \d+ of 720 technologies \(Trade XX, Growth XVIII, War XVI, Exploration –, Culture –, Statecraft –\)/.test(await txt(page, '#adst-nat'))), await txt(page, '#adst-nat .adst-rs'));
   check('no sideways scroll, no page errors (desktop)', (await wide(page)) <= 0 && !errors.length, errors);
   await ctx.close();
 }

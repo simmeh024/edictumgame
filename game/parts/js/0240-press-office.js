@@ -14,7 +14,7 @@ function dspPoHTML(E,now){
   else{
     const rows=mine.slice(0,8).map(s=>{const where=dspWhere(E,s),lead=E.lead===s;
       return `<li><span class="dsp-po-h"><b>${esc(s.h)}</b><span class="hint">${esc(cap1(where))}</span></span><span class="dsp-po-b"><button type="button" class="btn ghost small" data-act="dsp-po" data-k="u" data-key="${esc(s.k)}"${lead||md+1e-9<pc?' disabled':''}>Push · ${pc}</button><button type="button" class="btn ghost small" data-act="dsp-po" data-k="b" data-key="${esc(s.k)}"${md+1e-9<bc?' disabled':''}>Bury · ${bc}</button></span></li>`;}).join('');
-    body=`<p class="hint">Once a day your press office can lean on the editor about one story that mentions ${esc(n.name)}. Push it up the paper for ${pc} mandate, or try to bury it for ${bc} mandate and a little corruption: the editor usually buries it at the back of the paper, but now and then prints, on the front page, that you asked. You have ${mdFmt(md)} of ${MD_CAP} mandate.</p><ul class="dsp-po-l">${rows}</ul>`;}
+    body=`<p class="hint">Once a day your press office can lean on the editor about one story that mentions ${esc(n.name)}. Push it up the paper for ${pc} mandate, or try to bury it for ${bc} mandate and a little corruption: the editor usually buries it at the back of the paper, but now and then prints, on the front page, that you asked. You have ${mdFmt(md)} of ${mdCap(n)} mandate.</p><ul class="dsp-po-l">${rows}</ul>`;}
   return `<section class="dsp-po" aria-labelledby="dsp-po-h"><h2 class="dsp-po-t" id="dsp-po-h">Your press office</h2>${S.dspPoMsg?`<p class="err" role="alert">${esc(S.dspPoMsg)}</p>`:''}${body}</section>`;
 }
 function dspPoAct(kind,key){
