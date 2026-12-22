@@ -1,0 +1,20 @@
+/* Citadel Ares: orders for units on the Cities page (#819; game/lazy/caorders.js), in the theme's own colours */
+.cor-form{border:1px solid var(--rule-2);border-radius:4px;padding:12px 14px;margin:12px 0;background:var(--sheet-2)}
+.cor-fields{display:flex;flex-wrap:wrap;gap:10px 14px}
+.cor-f{display:block;flex:1 1 200px;min-width:0}
+.cor-f .lbl{display:block;margin:0 0 4px}
+.cor-f .input{height:44px}
+.cor-n{flex:0 1 120px}
+.cor-quick{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.cor-quick [aria-pressed="true"]{border-color:var(--accent);color:var(--ink)}
+.cor-q{margin:10px 0 4px;font-size:16px}
+#cor-quote .hint,#cor-quote .cmp-warn{margin:4px 0}
+#cor-go{margin-top:10px}
+.cor-line{border-top:1px solid var(--rule);padding-top:12px;margin-top:14px}
+.cor-list{list-style:none;margin:6px 0;padding:0}
+.cor-o{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--rule-2)}
+.cor-say{color:var(--ink-2);font-size:14px}
+.cor-x{margin-left:auto}
+.cor-ask{flex-basis:100%;margin:6px 0;padding:8px 10px;border-left:3px solid var(--accent)}
+.cor-ask p{margin:0 0 8px}
+.cor-ask .row{display:flex;gap:8px}

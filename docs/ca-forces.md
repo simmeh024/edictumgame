@@ -19,8 +19,9 @@ database.
 
 - **The kinds.** Each kind's collection is listed in `FORCE_KINDS`: `des` (designs: the record is in
   `docs/ca-designs.md`), `mar` (marches), `bas` (military bases, `docs/ca-bases.md`, #797), `dph` (the builds of
-  new models in their five design phases, `docs/ca-phases.md`, #814) and `dec` (the declarations of war the server let
-  through, `docs/ca-power.md`, #839) today.
+  new models in their five design phases, `docs/ca-phases.md`, #814), `dec` (the declarations of war the server let
+  through, `docs/ca-power.md`, #839) and `ord` (the orders for
+  units, `docs/ca-orders.md`, #819) today.
   - The Defence Plan, charges, decoys and side rooms (idea 433) get their own kinds as their parts come.
   - The rule covers every collection under `caForces/{uid}`, so a new kind needs no new rule.
   - A kind is added, never renamed.
@@ -117,6 +118,9 @@ The summary changes only when a base or a title does: a few writes per nation pe
 - a declaration of war the server let through (`functions/ca-power.js`, #839, `docs/ca-power.md`): `{w}`, the declaration's
   own time, in `dec`, one document a nation declared on, with the save that declares it. The summary does not show it;
   the same file writes the summary's title and `sf`.
+- an order for units (`functions/ca-order.js`, #819, `docs/ca-orders.md`): the order in `ord`, when it is placed
+  (`caOrder`), called off (`caOrderOff`) or moves up; the resolver brings each batch into the army record. The summary does
+  not show it.
 
 ## Tests
 

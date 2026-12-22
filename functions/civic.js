@@ -28,6 +28,7 @@ import { parPariOp, isParPariOp } from './parpari.js';
 import { ppCrateNew, ppCrateKeep, ppRecord, ppThemeNew, ppThemeKeep, ppHonoursNew, ppHonoursKeep } from './parpari-core.js';
 import { flagUpOp, isFlagUpOp } from './flagup.js';
 import { pace, ipRule, ipOf } from './pace.js';
+import { spaceKeep, spaceText } from './space-keep.js';
 import { regionOnline } from './presence.js';
 import { regionChat, isRegionChatOp } from './regionchat.js';
 import { gifs, isGifOp } from './gifs.js';
@@ -46,6 +47,7 @@ import { caMarchOp, isMarchOp } from './ca-march.js';
 import { caPhaseAny, isPhaseOp } from './ca-phase.js';
 import { caSectionOp, isSectionOp } from './ca-section.js';
 import { caPowerOp, grownNote, grownRead, isPowerOp, warDeclared, warNote } from './ca-power.js';
+import { caOrderAny, isOrderOp } from './ca-order.js';
 import { market, isMarketOp } from './market.js';
 import { riddle, isRiddleOp } from './riddles.js';
 import { colloquium, isColloquiumOp } from './colloquium.js';
@@ -178,7 +180,7 @@ async function saveInput(db, who, d) {
 async function permit(db, who, d, ctx = {}) {
   const { p, n } = await saveInput(db, who, d);
   return db.runTransaction(async tx => {
-    const { e, result, sk, xmKept, rsKept, bqKept, founded, pvp, room } = await settleSave(tx, db, who, d, p, n);
+    const { e, result, sk, spKept, xmKept, rsKept, bqKept, founded, pvp, room } = await settleSave(tx, db, who, d, p, n);
     /* a permit for a new nation is a reservation (functions/efo.js): the region's room is held until the nation is
        seen written, so an abandoned permit leaves the region briefly pessimistic and never briefly overfull. The next
        evaluation's recount clears it. */
@@ -188,7 +190,7 @@ async function permit(db, who, d, ctx = {}) {
        this permit's z; a build from before saves j as it always did */
     const z = deflateNation(result.j);
     tx.create(ref, { ...result, z, sk, exp: Timestamp.fromMillis(Date.now() + 120000), authGeneration: who.generation, sensitive: !!(founded || pvp.length), nationGeneration: e.generation });
-    const bq = bqKept && bqKept.ok === false ? { bq: bqKept } : {};
+    const bq = { ...(bqKept && bqKept.ok === false ? { bq: bqKept } : {}), ...(spKept.length ? { sp: n.sp } : {}) };
     if (d.zip === 1) { const { j, ...rest } = result; return { ...rest, z: z.toString('base64'), sk, permit: ref.id, xm: xmKept, rs: rsKept, ...bq }; }
     return { ...result, sk, permit: ref.id, xm: xmKept, rs: rsKept, ...bq };
   });
@@ -226,6 +228,9 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
      only when this save touches such a field, and never in the Forbidden Reach */
   const caHeld = await caHoldSave(db, n, before, p.reg);
   if (caHeld.length) console.warn('ca-fields', who.uid, p.reg, caHeld.join());
+  /* a settled colony the page left out stays as the saved record had it (functions/space-keep.js, VIT-LPG31) */
+  const spKept = e.saved.exists ? spaceKeep(n, before, Date.now()) : [];
+  if (spKept.length) console.warn('space-kept', who.uid, p.reg, spKept.join());
   // Validate changes, not the continued presence of old data. Guests can leave existing alliances.
   const founded = n.alli && (!before.alli || JSON.stringify(n.alli) !== JSON.stringify(before.alli));
   const attacks = Object.keys(n.wars || {}).filter(id => JSON.stringify(n.wars[id]) !== JSON.stringify(before.wars?.[id]));
@@ -331,7 +336,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     if (m && !m.i && isId(m.w) && m.w !== who.uid && !npcIds.has(m.w) && !/^(npc|office)-/.test(m.w) && typeof m.x === 'string' && m.x.trim() && Number.isSafeInteger(m.t) && m.t > 0)
       tx.set(db.doc('letters/' + who.uid + '~' + m.w + '~' + m.t), { by: who.uid, to: m.w, x: m.x.slice(0, 500), t: m.t, ts: FieldValue.serverTimestamp(), exp: Timestamp.fromMillis(now + 365 * DAY) });
   const result = { j: JSON.stringify(n), reg: p.reg, name: p.name, pop, army: p.army, cl: p.cl, updatedAt: p.updatedAt, rev: follows + 1 };
-  return { e, extra, before, result, sk: raceKeys(n, before), xmKept, rsKept, bqKept, founded, pvp, most, now, room };
+  return { e, extra, before, result, sk: raceKeys(n, before), spKept, xmKept, rsKept, bqKept, founded, pvp, most, now, room };
 }
 
 /* ── the save in one trip (src/shim.js, saveNation) ──
@@ -468,12 +473,13 @@ export async function serverSave(db, whoP, uid, d, ctx = {}) {
     for (const k of rk) tx.set(db.doc('stamps/' + p.reg + '/' + k + '/' + uid), { t: ts });
     if (d.ns !== 1) {
       const space = sp.exists ? { reg: sp.get('reg'), name: sp.get('name'), j: sp.get('j'), ts: millisOf(sp.get('ts')) } : null;
-      const step = spaceStep(d.s, space, p.reg, p.name, now);
-      if (step === 'set') tx.set(refs.s, { reg: p.reg, name: p.name, t: p.updatedAt, j: d.s, ts });
+      /* with a colony the page had left out, the space record is made from the nation as it is saved */
+      const sj = s.spKept.length ? spaceText(n) : d.s, step = spaceStep(sj, space, p.reg, p.name, now);
+      if (step === 'set') tx.set(refs.s, { reg: p.reg, name: p.name, t: p.updatedAt, j: sj, ts });
       else if (step === 'delete') tx.delete(refs.s);
     }
     /* up: this server takes the lighter upload (deflated text, fingerprints of unchanged halves) */
-    return { rev: result.rev, pop: result.pop, xm: s.xmKept, rs: s.rsKept, ...(s.bqKept && s.bqKept.ok === false ? { bq: s.bqKept } : {}), sv: 1, up: 1 };
+    return { rev: result.rev, pop: result.pop, xm: s.xmKept, rs: s.rsKept, ...(s.bqKept && s.bqKept.ok === false ? { bq: s.bqKept } : {}), ...(s.spKept.length ? { sp: n.sp } : {}), sv: 1, up: 1 };
   });
 }
 
@@ -1360,7 +1366,7 @@ const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', '
 export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxInstances: 10, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 60 }, inCaller(async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isPowerOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isPowerOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(getFirestore(), req.auth, op);
@@ -1435,7 +1441,9 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     ...(isPhaseOp(op) ? [['cph:' + uid, 10, 1 / 5]] : []),
     // a design's section upgraded (ca-section.js, #815): 30 levels a model, bought one press each; thirty at once, then one every three seconds
     ...(isSectionOp(op) ? [['cse:' + uid, 30, 1 / 3]] : []),
-    ...(isPowerOp(op) ? [['cpw:' + uid, 30, 1 / 3]] : [])]);
+    ...(isPowerOp(op) ? [['cpw:' + uid, 30, 1 / 3]] : []),
+    // units ordered, or an order called off (ca-order.js, #819): a row of bases served at once; twenty, then one every three seconds
+    ...(isOrderOp(op) ? [['cor:' + uid, 20, 1 / 3]] : [])]);
   /* the server's time, for the Christmas calendar's countdown and its answers (game/edictum.html, xmSync) */
   if (op === 'xmClock') return { now: xmNowMs() };
   /* read-only and public (the green dot on the Region page), so asked before the account is looked up */
@@ -1508,6 +1516,8 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   /* Citadel Ares: a section of a design upgraded (ca-section.js, #815), gated the same */
   if (isSectionOp(d.op)) return caSectionOp(db, req.auth, d);
   if (isPowerOp(d.op)) return caPowerOp(db, req.auth, d);
+  /* Citadel Ares: units ordered at a base's factory, or an order called off (ca-order.js, #819), gated the same */
+  if (isOrderOp(d.op)) return caOrderAny(db, req.auth, d);
   if (isBorderOp(d.op)) return border(db, who, d);
   if (isCertamenOp(d.op)) return certamenOp(db, who, d);
   if (isParPariOp(d.op)) return parPariOp(db, who, d);

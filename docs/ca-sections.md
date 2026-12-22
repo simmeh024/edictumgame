@@ -82,7 +82,7 @@ The page lets the payment go once the server took it, and gives it back when the
 `markNow(designs, model)` in `functions/ca-designs.js` gives a model's mark today, or 0 when the nation doesn't hold it.
 Whatever builds units builds them at that mark:
 
-- the production lines (#819), when a batch is done;
+- the factories (#819, `docs/ca-orders.md`), when a batch is done;
 - the Forbidden Reach's tester tool, since #815 (`functions/forbidden-tools.js`).
 
 Muster Day's units are Mk 1, as drawn: they are the old army, from before any upgrade. A refit (idea 483) will bring
@@ -127,7 +127,6 @@ a field of `ca1`. Real regions are unchanged: the suite ca-dark checks this.
 ## Not yet
 
 - **The next tier's gate**, one model at Mk 31, is #816's, as are the roles' bonuses.
-- **Building units** at the current mark is #819's (`markNow`).
 - **Speed and range** from the tracks and the engine (`docs/ca-marches.md`): a march does not read section levels yet.
 - **The division card** shows its branch's strengths and weaknesses as drawn, before self-defence.
 - French and Spanish text come with #823.

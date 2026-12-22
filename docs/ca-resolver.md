@@ -115,10 +115,11 @@ The emulator runs no schedules, so the tests call `resTick` and `frTick` directl
 | `bldUp` | a base building's build ends: the building stands at its new level | #799, `BLD_UP_DUE` in `functions/ca-base-bld.js` (`docs/ca-base-buildings.md`); it shares `baseUp`'s load |
 | `ground` | the ground changed on some hexes: every march on its way through them is timed again | #825, `MARCH_GROUND_DUE` in `functions/ca-march-due.js` (`docs/ca-marches.md` › When the ground changes) |
 | `phaseUp` | a design phase ends: the server seals it (`x` the model, `d.n` the phase) | #814, `PHASE_UP_DUE` in `functions/ca-phase.js` (`docs/ca-phases.md` › Sealed by the server) |
+| `orderUp` | a batch of an order for units is done: the units come in (`x` the order) | #819, `ORDER_UP_DUE` in `functions/ca-order.js` (`docs/ca-orders.md` › A batch is done) |
 
-`baseUp` was the first with a handler, then `bldUp`, `arrive`, `ground` and `phaseUp`. Handlers that seal in a
-nation's ledger share its head through the run (`ledgerOfRun`), so two seals of one nation in a run follow each
-other. `siege` and `warn` have none yet, so
+`baseUp` was the first with a handler, then `bldUp`, `arrive`, `ground`, `phaseUp` and `orderUp`. Handlers that seal in a
+nation's ledger share its head through the run (`ledgerOfRun`; one that read the head itself, as a battle does, shares it
+with `ledgerShare`), so two seals of one nation in a run follow each other. `siege` and `warn` have none yet, so
 `dueAdd` refuses each of them (`ca_due_kind`) until its feature comes. A handler is
 `{n, load?(tx, ev, ctx), run(tx, ev, loaded, ctx)}`, added to `RES_KINDS`. A kind is added, never renamed, because its
 key is stored in every event.

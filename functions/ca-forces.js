@@ -32,8 +32,9 @@ export const FORCES_PART = 'ca1';
 /* the private collections under caForces/{uid}: a kind is added, never renamed (its key is in every path). bas: the
    nation's military bases, one document each (functions/ca-bases.js, #797); dph: the builds of new models in their five
    design phases, one document a model (functions/ca-phase.js, #814); dec: the wars it declared that the server let
-   start, one document a nation declared on (functions/ca-power.js, #839) */
-export const FORCE_KINDS = Object.freeze({ des: 'designs', mar: 'marches', bas: 'bases', dph: 'design builds', dec: 'declarations' });
+   start, one document a nation declared on (functions/ca-power.js, #839); ord: its orders for units
+   (functions/ca-order.js, #819) */
+export const FORCE_KINDS = Object.freeze({ des: 'designs', mar: 'marches', bas: 'bases', dph: 'design builds', dec: 'declarations', ord: 'unit orders' });
 /* the Military Power titles, lowest first. They are the same for everyone, so rankings compare like with like
    (decision 20): never per region, never from the config. Their thresholds are the config's power.titles */
 export const CA_TITLES = Object.freeze([

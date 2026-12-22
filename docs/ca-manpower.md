@@ -45,7 +45,7 @@ side panel, says so as a city's card says its people:
 
 The second line is its room: what its Barracks blocks house at their level (`bb.room`, docs/ca-base-buildings.md), or
 how many soldiers it holds beyond that, or that it has no Barracks blocks yet. The room is shown, not enforced: the
-orders that add units (#819) and the marches that move them (part 1d) will keep to it. Only the nation's own bases show
+order form warns when an order would pass it (#819, [docs/ca-orders.md](ca-orders.md)), and still takes the order. Only the nation's own bases show
 their soldiers; a foreign base's card shows none (what others learn of an army is part 3's intelligence).
 
 Units no base holds (a nation with no base yet) are counted apart, as waiting for a base. Every unit the ledger holds is
@@ -87,8 +87,9 @@ The screen shows the pool only as a warning (idea 478), and nothing is ever refu
 
 - **The army has passed the pool**: the Soldiers and manpower section on the Cities page says so, with the soldiers,
   the pool and why it is that large (the rate, the fighting age, a hollow class, what Conscription would make it).
-- **An order would pass the pool**: `cmpOrderWarn(units)` (`units` is `{model: count}`) gives the warning in words, or
-  `''`. The order form (#819) shows it beside the order's price before it is placed. The order can still go.
+- **An order would pass the pool**: `cmpOrderWarn(units, onOrder)` (each `{model: count}`; `onOrder` is what is
+  ordered and not in yet, which counts too) gives the warning in words, or
+  `''`. The order form (#819, [docs/ca-orders.md](ca-orders.md)) shows it beside the order's price before it is placed. The order can still go.
 
 `mpCheck(pool, used, add)` is the rule both use: `over` when the army after the order would be larger than the pool,
 `was` when it already is.
@@ -98,7 +99,8 @@ The screen shows the pool only as a warning (idea 478), and nothing is ever refu
 - **#804 (upkeep, reserve and base morale)** counts soldiers with `armySoldiers(vals, cat, layout)`: in all, at each base
   and waiting, with the wounded apart. The server builds the catalogue as `DIV_CAT` (`functions/ca-divisions.js`) and the
   layout with `layoutOf`. A base's room is `bldEffects(vals, base).room` (`functions/ca-bld-core.js`).
-- **#819 (orders)** shows `cmpOrderWarn(units)` with the order's price and time.
+- **#819 (orders)** shows `cmpOrderWarn(units, onOrder)` with the order's price and time, and warns when the base's soldiers, its
+  orders under way included, would pass its Barracks blocks' room ([docs/ca-orders.md](ca-orders.md)).
 - **#830 (losses)** writes the wounded into a battalion's `wc`, until `wh`, and the dead into the army record's `kd`; the
   count and the pool follow by themselves ([docs/ca-losses.md](ca-losses.md)).
 
@@ -131,7 +133,7 @@ section carries `data-ca="ca1"`; the line on a base's card sits inside the base'
 3. Mobilisation rate 1% without Conscription, 3% with it; no other policy changes it.
 4. The pool reads the nation's own age pyramid (the census's shares and the echo of war's cohorts), not a fixed share.
 5. Wounded crew are counted apart and do not count against the pool.
-6. A base's room is shown, with how far past it the base is, but not enforced yet (#819 and the marches will keep it).
+6. A base's room is shown, with how far past it the base is, but not enforced: an order past it gets a warning (#819).
 7. Only a nation's own bases show their soldiers; foreign bases show none.
 8. The pool shows only when it is passed (the army, or an order): no gauge or number otherwise.
 9. No op and no ledger entry: soldiers are counted, never stored.

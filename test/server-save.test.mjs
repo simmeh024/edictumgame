@@ -289,3 +289,28 @@ test('two nations founded under one name at once: the server holds it for the fi
   const held = (await db.collection('names').where('u', 'in', [x.uid, y.uid]).get()).docs;
   assert.equal(held.length, 1); assert.equal(held[0].get('reg'), 'meridian');
 });
+
+/* VIT-LPG31 (22 Dec 2026): a tab from before the Moon's five new buildings could not read a colony that had one, dropped
+   the colony and saved the nation without it, on the right revision (functions/space-keep.js) */
+test('a save that leaves out a settled colony keeps it, tells the page, and keeps the space record', async () => {
+  const p = await guest(), t = Date.now() - 6 * 864e5, founded = t - 864e5;
+  const moon = { t, c: 128100, k: '1o:oo', b: 'ox2qp0.1.go', p: 0.4, pa: Date.now(), e: 5, nm: 'New Eden' };
+  const sp = { moon }, sj = JSON.stringify({ sp, belt: null, mapc: '', flag: { c: [] }, pretitle: '' });
+  assert.equal((await civic(p, saveOf(p, { founded, sp }, { s: sj }))).sp, undefined, 'nothing to say about a sound save');
+  await sleep(1100);
+  const r = await civic(p, saveOf(p, { founded, motto: 'From the old tab' }, { rev: 1, s: '' }));
+  assert.equal(r.rev, 2); assert.deepEqual(r.sp, sp, 'the page hears of it');
+  const n = JSON.parse(nationText(await get('nations/' + p.uid)));
+  assert.equal(n.motto, 'From the old tab', 'the rest of the save stands'); assert.deepEqual(n.sp, sp);
+  const s = await get('space/' + p.uid); assert.ok(s.exists, 'the other regions still see it'); assert.deepEqual(JSON.parse(s.get('j')).sp, sp);
+  await sleep(1100);
+  /* the older way of saving: the permitted text has it as well */
+  const d = saveOf(p, { founded }, { rev: 2 }), a = await civic(p, { op: 'authorizeSave', record: d.record, rev: 2, cap: 1 });
+  assert.deepEqual(JSON.parse(a.j).sp, sp); assert.deepEqual(a.sp, sp);
+  /* a lander with nothing on it yet may go */
+  const q = await guest(), fresh = { moon: { ...moon, k: '', b: '' } };
+  await civic(q, saveOf(q, { founded, sp: fresh }));
+  await sleep(1100);
+  assert.equal((await civic(q, saveOf(q, { founded }, { rev: 1 }))).sp, undefined);
+  assert.equal(JSON.parse(nationText(await get('nations/' + q.uid))).sp, undefined);
+});
