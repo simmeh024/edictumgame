@@ -44,6 +44,7 @@ import { caBaseMoveOp, isMusterOp } from './ca-muster-day.js';
 import { caCmdOp, isCmdOp } from './ca-cmd.js';
 import { caMarchOp, isMarchOp } from './ca-march.js';
 import { caPhaseAny, isPhaseOp } from './ca-phase.js';
+import { caSectionOp, isSectionOp } from './ca-section.js';
 import { market, isMarketOp } from './market.js';
 import { riddle, isRiddleOp } from './riddles.js';
 import { colloquium, isColloquiumOp } from './colloquium.js';
@@ -257,7 +258,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   /* a Forbidden Reach tester's grants (functions/forbidden-tools.js; part 0, PR 12): what an admin's research era grant
      gives is let in. Read for a test account alone, and only when its research has changed */
   let given = null;
-  if (inFr() && n.nrp && typeof n.nrp === 'object' && (!before || !before.nrp || n.nrp.k !== before.nrp.k || n.nrp.l !== before.nrp.l)) {
+  if (inFr() && n.nrp && typeof n.nrp === 'object' && (!before || !before.nrp || n.nrp.k !== before.nrp.k || n.nrp.k2 !== before.nrp.k2 || n.nrp.l !== before.nrp.l)) {
     const g = await read('frGrant/' + who.uid);
     given = frGiven(g.exists ? g.get('g') : [], n.founded, n.frrs);
   }
@@ -1348,7 +1349,7 @@ const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', '
 export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxInstances: 10, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 60 }, inCaller(async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(getFirestore(), req.auth, op);
@@ -1420,7 +1421,9 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     // a march set out or called back (ca-march.js, #827): ten at once, then one every five seconds
     ...(isMarchOp(op) ? [['cmr:' + uid, 10, 1 / 5]] : []),
     // a design phase started, or a model named at its finale (ca-phase.js, #814): ten at once, then one every five seconds
-    ...(isPhaseOp(op) ? [['cph:' + uid, 10, 1 / 5]] : [])]);
+    ...(isPhaseOp(op) ? [['cph:' + uid, 10, 1 / 5]] : []),
+    // a design's section upgraded (ca-section.js, #815): 30 levels a model, bought one press each; thirty at once, then one every three seconds
+    ...(isSectionOp(op) ? [['cse:' + uid, 30, 1 / 3]] : [])]);
   /* the server's time, for the Christmas calendar's countdown and its answers (game/edictum.html, xmSync) */
   if (op === 'xmClock') return { now: xmNowMs() };
   /* read-only and public (the green dot on the Region page), so asked before the account is looked up */
@@ -1490,6 +1493,8 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isMarchOp(d.op)) return caMarchOp(db, req.auth, d);
   /* Citadel Ares: a design phase started, or a model named at its finale (ca-phase.js, #814), gated the same */
   if (isPhaseOp(d.op)) return caPhaseAny(db, req.auth, d);
+  /* Citadel Ares: a section of a design upgraded (ca-section.js, #815), gated the same */
+  if (isSectionOp(d.op)) return caSectionOp(db, req.auth, d);
   if (isBorderOp(d.op)) return border(db, who, d);
   if (isCertamenOp(d.op)) return certamenOp(db, who, d);
   if (isParPariOp(d.op)) return parPariOp(db, who, d);

@@ -9,7 +9,7 @@
     "game will with the Design Bureau (#812); nothing types a model's name a second time. An office the Design Bureau",
     "opens also names its five design phases and the finale that ends a build (ideas 65 and 494), and its five combat",
     "sections with what each improves (ideas 67 and 495). selfDefence is every design's sixth section (ideas 124 and",
-    "495), the same in every office."
+    "495), the same in every office; an office's defence names what its five levels fit (idea 125)."
   ],
   "selfDefence": { "name": "Self-defence", "aim": "fewer losses and weaknesses" },
   "workshops": {
@@ -26,6 +26,7 @@
         { "name": "Sight", "aim": "aim at a distance" },
         { "name": "Magazine", "aim": "sustained fire" }
       ],
+      "defence": ["Steel helmets", "Body armour", "Night vision", "Camouflage suits", "Exo-shields"],
       "tiers": [
         [{ "id": "boltRifle", "name": "Bolt-action rifle", "role": "balanced" }],
         [
@@ -52,6 +53,7 @@
         { "name": "Armour", "aim": "protection and fewer losses" },
         { "name": "Cockpit", "aim": "crew skill and survival" }
       ],
+      "defence": ["Smoke launchers", "Spaced armour", "Reactive armour", "Active protection", "Anti-drone jammer"],
       "tiers": [
         [{ "id": "landship", "name": "Landship", "role": "balanced" }],
         [

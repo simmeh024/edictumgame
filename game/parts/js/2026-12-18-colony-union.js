@@ -27,6 +27,8 @@
    a city of its own also still counts towards the colony slots (lndSlots), so joining it frees its slot. ── */
 const LND_UNION={dm:5,dmUp:0.5,wait:4*DAY,inc:3,vote:DAY,again:4*DAY,md:4,decFx:{civil:-1},odds:{base:30,ap:0.5,land:10,min:20,max:90},gift:5,giftMax:6,min:10};
 const LNU_HOW={land:'by land',link:'by a bridge or sea tunnel',inc:'by incorporation'},LNU_ED='lnd-union';
+/* how long a Dominion of this nation waits before it may join the homeland: LND_UNION.wait, less what its research takes off */
+function lnuWait(n){return Math.max(0,LND_UNION.wait-(rsFxN(n).ld||0)*HOUR_MS);}
 /* a decree's price in mandate, kept out of the Government page's list (as the space agency's and the press office's are) */
 Object.defineProperty(MD_COST,'union',{value:LND_UNION.md,enumerable:false,writable:true,configurable:true});
 const LNU={busy:false};
@@ -73,7 +75,7 @@ function lnuGeo(T,i,v,L,n){
   for(const K of v.cols)if(K.col.inc&&!K.joined&&!K.lost)for(const p of pats(K))hp.add(p);
   for(let grew=true;grew;){grew=false;for(const [a,b] of L){const pa=P.get(a),pb=P.get(b);if(pa===undefined||pb===undefined||hp.has(pa)===hp.has(pb))continue;hp.add(hp.has(pa)?pb:pa);grew=true;}}
   const byCell=new Map(v.byCell),cities=cityList(n).filter(ct=>ct&&lndCell(ct.c)&&T.owner[ct.c]===i);
-  const near=C=>cities.find(ct=>hexDist(ct.c,C.c)<=LND_RULES.colReach&&!(ct.t<C.t))||null;
+  const near=C=>cities.find(ct=>hexDist(ct.c,C.c)<=lndReachOf(n)&&!(ct.t<C.t))||null;
   const cols=v.cols.map(K=>{
     if(K.joined)return {...K,how:'land',city:K.city||near(K.col)};
     if(K.lost)return K;
@@ -103,7 +105,7 @@ function lndHomeAt(T,mi,c){
 lndSlots=(f=>function(G){return G&&Array.isArray(G.cols)?Math.min(LND_RULES.slots,1+G.cols.filter(K=>!K.lost&&K.city).length):f.apply(this,arguments);})(lndSlots);
 /* a Dominion's upkeep; lnuUpFull, a colony's in full, prices the steps */
 const lnuUpFull=lndUpkeepOf;
-lndUpkeepOf=(f=>function(K){const o=f.apply(this,arguments);if(K&&K.col&&K.col.dm)for(const r in o)o[r]*=LND_UNION.dmUp;return o;})(lndUpkeepOf);
+lndUpkeepOf=(f=>function(K,n){const o=f.apply(this,arguments);if(K&&K.col&&K.col.dm)for(const r in o)o[r]*=LND_UNION.dmUp;return o;})(lndUpkeepOf);
 function lnuCost(K,days){const o={};for(const [r,v] of Object.entries(lnuUpFull(K)))o[r]=Math.max(LND_UNION.min,Math.ceil(v*days));return o;}
 
 /* ── when a colony may take each step ── */
@@ -128,8 +130,8 @@ function lnuIncWhy(T,i,K,now){
   if(!K||K.joined||K.lost)return 'That colony is no longer a colony.';
   const nm=lnuNm(K),C=K.col;
   if(!C.dm)return `${nm} must be a Dominion first.`;
-  const at=C.dm+LND_UNION.wait;
-  if(at>now)return `${nm} became a Dominion at ${fmtTime(C.dm)}${dayTail(C.dm,now)}. After ${lnuDays(LND_UNION.wait)} as a Dominion it may join the homeland: from ${fmtTime(at)}${dayTail(at,now)}.`;
+  const wt=lnuWait(T.list[i]&&T.list[i].n),at=C.dm+wt;
+  if(at>now)return `${nm} became a Dominion at ${fmtTime(C.dm)}${dayTail(C.dm,now)}. After ${lnuDays(wt)} as a Dominion it may join the homeland: from ${fmtTime(at)}${dayTail(at,now)}.`;
   if(C.rf){const e=C.rf+LND_UNION.vote;return `The colonists of ${nm} are voting on it now. The result comes at ${fmtTime(e)}${dayTail(e,now)}.`;}
   if(!lnuWhere(T,i,K))return `${nm} lies too far across the sea. Only a Dominion on the same land as your capital, or within ${SEA_LINK} hexes of water of your homeland, can join it, so ${nm} stays a Dominion.`;
   return '';
@@ -168,7 +170,7 @@ function lnuDominion(id){
   n.cln=lndCols(n).map(x=>x.id===id?{...x,dm:now}:x);
   n.log.unshift({t:now,k:'lnddm',a:lndStr(nm,30),fx:landName(K.col.c),c:K.col.c});n.log=n.log.slice(0,60);lndBump(n,'lnd:dm');
   S.lndMsg='';commit(n);render();
-  toast(`${nm} is a Dominion now: it governs itself, keeps its ${LND_TY[K.col.ty]}’s bonus and costs half as much to keep. ${lnuWhere(T,mi,K)?`After ${lnuDays(LND_UNION.wait)} it may join your homeland.`:'It lies too far across the sea to join your homeland.'}`);
+  toast(`${nm} is a Dominion now: it governs itself, keeps its ${LND_TY[K.col.ty]}’s bonus and costs half as much to keep. ${lnuWhere(T,mi,K)?`After ${lnuDays(lnuWait(S.nation))} it may join your homeland.`:'It lies too far across the sea to join your homeland.'}`);
   return true;
 }
 function lnuVote(id){
@@ -251,7 +253,7 @@ function lnuForm(G,now){
     const why=lnuDmWhy(K);
     if(why)body=`<p class="err">${esc(why)}</p>`+close;
     else{const cost=lnuCost(K,LND_UNION.dm),then=lndUpkeepOf({...K,col:{...C,dm:1}}),far=!lnuWhere(T,mi,K);
-      body=`<p class="lnu-way"><b>Make it a Dominion.</b> ${cn} governs itself, in your nation’s name.</p>`+li([`Costs ${esc(costText(cost))}, once: ${LND_UNION.dm} days of its upkeep.`,`Keeping it then costs ${esc(lnuUpT(then))} a day, half of ${esc(lnuUpT(lndUpkeepOf(K)))} now.`,`It stays a ${esc(LND_TY[C.ty])}: ${esc(LND_TY_D[C.ty])}.`,far?`It lies too far across the sea to join your homeland later, so it would stay a Dominion: only one on your capital’s land, or within ${SEA_LINK} hexes of water of your homeland, may join it.`:`After ${lnuDays(LND_UNION.wait)} as a Dominion it may join your homeland.`])
+      body=`<p class="lnu-way"><b>Make it a Dominion.</b> ${cn} governs itself, in your nation’s name.</p>`+li([`Costs ${esc(costText(cost))}, once: ${LND_UNION.dm} days of its upkeep.`,`Keeping it then costs ${esc(lnuUpT(then))} a day, half of ${esc(lnuUpT(lndUpkeepOf(K)))} now.`,`It stays a ${esc(LND_TY[C.ty])}: ${esc(LND_TY_D[C.ty])}.`,far?`It lies too far across the sea to join your homeland later, so it would stay a Dominion: only one on your capital’s land, or within ${SEA_LINK} hexes of water of your homeland, may join it.`:`After ${lnuDays(lnuWait(S.nation))} as a Dominion it may join your homeland.`])
         +`<div class="row"><button type="button" class="btn" data-act="lnu-dm" data-id="${esc(C.id)}">Make ${cn} a Dominion</button><button type="button" class="linkish" data-act="lnu-x">Not now</button></div>`;}
   }else{
     head=`<p><b>${cn}</b>, a ${esc(LND_TY[C.ty])} of ${K.cells.length} ${K.cells.length===1?'hex':'hexes'}: a Dominion since ${esc(fmtTime(C.dm)+dayTail(C.dm,now))}.</p>`;
@@ -291,7 +293,7 @@ function lnuPrvNote(n,p,T){
   const G=lndGeo(T,mi);if(!G)return '';const set=new Set(p.cells);
   const Ks=G.cols.filter(K=>!K.joined&&!K.lost&&(set.has(K.col.c)||K.cells.some(c=>set.has(c))));if(!Ks.length)return '';
   const t2=prvLow(prvT2(n)),st=K=>K.col.dm?(K.col.rf?'a Dominion, voting on joining the homeland':'a Dominion'):'a colony';
-  return `<div class="lnu-prv" id="lnu-prv"><h3 class="prv-h3">Colonies here</h3><p class="hint">Merging ${esc(t2)} does not make a colony part of your homeland: ${esc(t2)} only divide your land up. A colony joins the homeland when its land touches the homeland’s, when a bridge or sea tunnel of yours links the two, or when you incorporate it: a colony with a city of its own becomes a Dominion, and after ${lnuDays(LND_UNION.wait)} a Dominion on your capital’s land, or within ${SEA_LINK} hexes of water of your homeland, may join it.</p>
+  return `<div class="lnu-prv" id="lnu-prv"><h3 class="prv-h3">Colonies here</h3><p class="hint">Merging ${esc(t2)} does not make a colony part of your homeland: ${esc(t2)} only divide your land up. A colony joins the homeland when its land touches the homeland’s, when a bridge or sea tunnel of yours links the two, or when you incorporate it: a colony with a city of its own becomes a Dominion, and after ${lnuDays(lnuWait(S.nation))} a Dominion on your capital’s land, or within ${SEA_LINK} hexes of water of your homeland, may join it.</p>
     <ul class="lnu-prv-l">${Ks.map(K=>`<li><b>${esc(lnuNm(K))}</b>, ${st(K)}. ${lnuBtn(K)}</li>`).join('')}</ul></div>`;
 }
 prvSide=(f=>function(n,N,p,now,T){
@@ -325,7 +327,7 @@ function lnuDue(n,now){
   if(!lndCols(n).some(C=>C.dm&&!C.inc))return [];
   if(n.inbox.some(x=>x.id===LNU_ED)||issLast(n).has(LNU_ED))return [];
   const K=lnuEdictK(now);if(!K)return [];
-  return [{id:LNU_ED,at:Math.max(n.founded,K.col.dm+LND_UNION.wait)}];
+  return [{id:LNU_ED,at:Math.max(n.founded,K.col.dm+lnuWait(n))}];
 }
 /* the edict's answer, on the record being answered: a referendum begins, or the Dominion is part of the homeland */
 function lnuEdict(n,k,now){
@@ -360,7 +362,7 @@ DSP_LOG.lndun={sec:'world',w:6,kick:'Colonies',go:'map',h:['{A1} joins {N}','{N}
 DSP_LOG.lnddm={sec:'world',w:4,kick:'Colonies',go:'map',h:['{A1} becomes a Dominion of {N}','{N} lets {A1} govern itself'],b:'{N} has let its colony of {A1}, on {FX}, govern itself as a Dominion. Its first act was to choose a motto; its second was to argue about it.'};
 DSP_LOG.lndrn={sec:'world',w:5,kick:'Colonies',go:'map',h:['{A1} votes to stay apart','Colonists of {A1} say no to {N}, for now'],b:'The colonists of {A1}, on {FX}, have voted against joining the homeland of {N}, for now. Turnout was high, and the losing side has asked for a recount.'};
 achDef('land','lnd-union','s','One Nation','Make a colony that stood apart part of your homeland: by land, by a bridge or sea tunnel, or by incorporating it.',1,x=>aT(x,'lnd:un'));
-{const H=HELP_EXT.find(h=>h&&h.k==='landing');if(H&&typeof H.body==='function'){const f=H.body;H.body=n=>{let t2='provinces';try{t2=prvLow(prvT2(n))||t2;}catch(e){}return f(n)+`<p><b>Dominions and the homeland.</b> A colony becomes part of your homeland when its land touches the homeland’s, when a finished bridge or sea tunnel of yours links the two, or when you incorporate it; merging ${esc(t2)} does not do it. To incorporate one, first make it a <b>Dominion</b> (<b>Make it a Dominion…</b>, beside <b>Change its type</b>): it needs a city of its own and costs ${LND_UNION.dm} days of its upkeep, once; a Dominion keeps its type’s bonus and costs half as much to keep. After ${lnuDays(LND_UNION.wait)} as a Dominion, one on your capital’s land or within ${SEA_LINK} hexes of water of your homeland may join it, for ${LND_UNION.inc} days of its upkeep: by a referendum (a day’s vote, likelier with a popular government; after a No, another in ${lnuDays(LND_UNION.again)}) or by decree (at once, for ${LND_UNION.md} mandate and a point of civil rights). Part of the homeland, it costs nothing to keep and loses its type’s bonus, your army attacks from it as from home, and its colony slot is free; it still opens its city. The first ${LND_UNION.giftMax} colonies that join your homeland, any way, bring ${LND_UNION.gift} land credits each.</p>`;};}}
+{const H=HELP_EXT.find(h=>h&&h.k==='landing');if(H&&typeof H.body==='function'){const f=H.body;H.body=n=>{let t2='provinces';try{t2=prvLow(prvT2(n))||t2;}catch(e){}return f(n)+`<p><b>Dominions and the homeland.</b> A colony becomes part of your homeland when its land touches the homeland’s, when a finished bridge or sea tunnel of yours links the two, or when you incorporate it; merging ${esc(t2)} does not do it. To incorporate one, first make it a <b>Dominion</b> (<b>Make it a Dominion…</b>, beside <b>Change its type</b>): it needs a city of its own and costs ${LND_UNION.dm} days of its upkeep, once; a Dominion keeps its type’s bonus and costs half as much to keep. After ${lnuDays(lnuWait(S.nation))} as a Dominion, one on your capital’s land or within ${SEA_LINK} hexes of water of your homeland may join it, for ${LND_UNION.inc} days of its upkeep: by a referendum (a day’s vote, likelier with a popular government; after a No, another in ${lnuDays(LND_UNION.again)}) or by decree (at once, for ${LND_UNION.md} mandate and a point of civil rights). Part of the homeland, it costs nothing to keep and loses its type’s bonus, your army attacks from it as from home, and its colony slot is free; it still opens its city. The first ${LND_UNION.giftMax} colonies that join your homeland, any way, bring ${LND_UNION.gift} land credits each.</p>`;};}}
 
 /* the browser tests' window into colonies joined (EDICTUM_PROBE.lnu) */
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.lnu={RULES:LND_UNION,geo:(T,i)=>lndGeo(T,i),links:(T,i,n)=>lnuLinks(T,i,n,Date.now()),where:(T,i,K)=>lnuWhere(T,i,K),homeAt:(T,i,c)=>lndHomeAt(T,i,c),slots:G=>lndSlots(G),cost:(K,d)=>lnuCost(K,d),

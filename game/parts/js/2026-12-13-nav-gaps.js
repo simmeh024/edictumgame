@@ -48,7 +48,7 @@ function nvxRsWaiting(n){
    free of a study */
 function nvxRsOpen(n,now){
   const p=rsOf(n);if(!p||!p.i||!rsActive(n))return false;
-  const b=rsBits(p.k),bal=rsBal(n,now),busy=new Set((p.q||[]).map(e=>RS[e[0]]&&RS[e[0]].k));
+  const b=rsBitsOf(p),bal=rsBal(n,now),busy=new Set((p.q||[]).map(e=>RS[e[0]]&&RS[e[0]].k));
   /* the dearest a technology can be after the biggest discount is checked first: it spares most of the discounts' sums */
   for(let i=0;i<RS_N;i++){const r=RS[i];if(!r||rsHas(b,i)||(r.h&&busy.has(r.k))||r.cost*(1-RS_RULES.discMax)>bal+1e-6||rsPrice(n,i,now)>bal+1e-6)continue;if(rsState(n,i,now,bal)==='open')return true;}
   return false;

@@ -233,9 +233,9 @@ builds it in five stages from the stock. The laboratory has its own icon on the 
 all research (nothing researched is lost) and may destroy it, and a destroyed laboratory is rebuilt on a new site. The
 inauguration pays a Founding Research Grant of 12 Research Credits (RC). Credits come every day, counted while away:
 10 + Science & Technology / 5 + the institution (20 a day at Science 50, up to 250 with the eighth expansion). They buy
-360 technologies in three tracks (Trade, Growth, War) of 24 tiers in six eras, 125,415 RC in all, every one with an
-effect on the economy, trade, building, war, spies, the currency, mandate, digs or space, with cross-track gates,
-buildings, materials, studies of some hours from Tier V, and eight Grand Challenges. Alliances add projects, joint
+720 technologies in six tracks (Trade, Growth, War, Exploration, Culture and Statecraft) of 24 tiers in six eras,
+125,415 RC for three tracks, every one with an effect on the game's systems, with gates that count a nation's best three
+tracks, buildings, materials, studies of some hours from Tier V, and eleven Grand Challenges. Alliances add projects, joint
 studies' discounts and research pacts' technology licences (at most 25% off a price and 30% more credits from
 cooperation); twelve Letters from the Laboratory, eight dilemma edicts, three laws and seven Assembly conventions come
 with it. The research lives in the shared record (`n.nrp`), and the save permit holds it to the server's clock on every
@@ -1377,7 +1377,7 @@ sign-ins, desktop against phone, and a table of the regions. The page is in tabs
 **Research** follows the National Research Programme (`functions/stats-research.js`; see
 [docs/research.md](docs/research.md#admin-statistics)): where every nation stands now (short of the 60th edict,
 petition set aside or due, a site to choose, building, at work, held by an enemy, destroyed, rebuilding), the
-journey step by step from the 60th edict to the 360th technology, this month's players nearest the petition and
+journey step by step from the 60th edict to the 720th technology, this month's players nearest the petition and
 those waiting between it and an open laboratory, the sites, stages and institutions, technologies and eras, each
 track, discoveries, petitions and inaugurations day by day, the most and least researched technologies, credits,
 Grand Challenges, research laws, dilemma and letter answers, licences, pledges, laboratories lost or destroyed, the

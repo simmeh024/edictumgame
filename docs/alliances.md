@@ -273,8 +273,8 @@ helps in battle), `test/diplomacy-e2e.mjs` (`npm run test:diplomacy`) and `test/
 
 ## Research (the National Research Programme)
 
-Each type helps one research track (docs/research.md): a defence pact War, a trade bloc Trade, a cultural union Growth,
-a research accord all three, and the accord adds 5% to its members' Research Credits. The projects keep their old
+Each type helps two research tracks (docs/research.md): a defence pact War and Statecraft, a trade bloc Trade and
+Exploration, a cultural union Growth and Culture, a research accord all six, and the accord adds 5% to its members' Research Credits. The projects keep their old
 benefits and gain a research one (cheaper research of their kind; the Alliance Academy +5% credits a level), and the
 five joint studies also make their track cheaper while they run. A **research project** lives on the alliance's
 document as `rp {k, ty, t, by, need, got, c, w, done, end}`: an officer begins one with `alRsStart {aid, k: 'p' | 'g'}`

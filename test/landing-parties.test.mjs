@@ -37,6 +37,7 @@ function load(over={}){
     BUILDINGS:{},MILESTONES:[{p:10,b:['dockyard']}],DC_GLYPH:{},DC_GEO:{},BLD_ICO:{},NOTIF_SOURCES:[],NOTIF_K:{},warNotice:()=>'',mpMapToolbar:()=>'',
     MAP_PANEL_TOP:[],MAP_PANEL:[],MAP_CLICK:[],MAP_TIP:[],MAP_CONTROLS:[],MAP_LEGEND:[],MAP_LAYERS:[],document:{addEventListener:stub},tick:stub,
     ISSUES:[],ISSUE_BY_ID:{},fill:(t)=>t,syncInbox:n=>n,edictTopicBadge:()=>'',logLine:()=>'',ST_LOG:{},DSP_LOG:{},ACH:[],achDef(...a){ctx.ACH.push(a);},aT:()=>0,HELP_EXT:[],stDeep:()=>'',window:{},
+    /* no research (what it does to a colony: research-tracks.test.mjs) */rsFxN:()=>new Proxy({},{get:()=>0}),
     S:{nation:null},myId:()=>'me',dsHarbours:()=>[],dsDock:()=>false,pol:n=>(n&&n.policies)||{},rsKnows:(n,id)=>!!(n&&n.techs&&n.techs.includes(id)),cityState:()=>({all:[],byCell:new Map()}),
     issLast:n=>new Map((n.seen||[]).map(id=>[id,1])),deskN:a=>a.length,EDICT_KEEP:10,clone:v=>JSON.parse(JSON.stringify(v)),OBS:false,territory:()=>null,
     OUT_OF_REACH:OUT,warControls:x=>`<div class="war-box"><p>You declared this war. ${OUT} They can strike back whenever they play.</p></div>`,armyBlock:()=>`<p class="mp-note">At war. ${OUT}</p>`,enemies:()=>[],

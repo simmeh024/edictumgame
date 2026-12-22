@@ -12,7 +12,7 @@ const NOW = Date.parse('2026-11-23T12:00:00Z'), H = 3600000;
 const src = gameSource();
 const save = rec => ({ j: JSON.stringify(rec), reg: rec.reg, name: rec.name, pop: rec.pop, updatedAt: rec.updatedAt });
 /* a bitset of the first `t` tiers of a track (all five of each), and some extra indices */
-const bits = (tiers, extra = []) => { const b = new Uint8Array(45); tiers.forEach((t, k) => { for (let x = 1; x <= t; x++) for (let s = 0; s < 5; s++) rsPut(b, rsIdx(k, x, s)); }); for (const i of extra) rsPut(b, i); return rsEnc(b); };
+const bits = (tiers, extra = []) => { const b = new Uint8Array(90); tiers.forEach((t, k) => { for (let x = 1; x <= t; x++) for (let s = 0; s < 5; s++) rsPut(b, rsIdx(k, x, s)); }); for (const i of extra) rsPut(b, i); return rsEnc(b); };
 const base = (name, extra) => Object.assign({ name, reg: 'meridian', pop: 5, updatedAt: NOW - H, founded: NOW - 40 * DAY }, extra);
 const nations = {
   early: base('Early', { ws: { e: 50 } }),
@@ -50,7 +50,7 @@ test('each nation’s place on the way: before the petition, set aside, due, and
   assert.equal(rowResearch(base('x', { ws: { e: 81 }, nrx: { dv: 76 } }), NOW).rs.ph, 'due');
   const d = rowResearch(nations.due, NOW).rs; assert.equal(d.desk, 1); assert.equal(d.e, 90);
   const o = rowResearch(nations.open, NOW).rs;
-  assert.equal(o.n, 6 * 5 + 5 * 5 + 4 * 5 + 1); assert.deepEqual(o.tk, [31, 25, 20]); assert.deepEqual(o.tt, [6, 5, 4]); assert.equal(o.far, 6);
+  assert.equal(o.n, 6 * 5 + 5 * 5 + 4 * 5 + 1); assert.deepEqual(o.tk, [31, 25, 20, 0, 0, 0]); assert.deepEqual(o.tt, [6, 5, 4, 0, 0, 0]); assert.equal(o.far, 6);
   assert.equal(o.bal, 200); assert.deepEqual(o.q, [0]); assert.deepEqual(o.ch, { accel: 'run', medctr: 'done' });
   assert.equal(o.lc, 1); assert.equal(o.lr, 1); assert.equal(o.ap, 1); assert.equal(o.apq, 30); assert.equal(o.md, 1); assert.equal(o.razed, 1);
   assert.equal(o.last, NOW - 2 * H); assert.deepEqual(o.dd, [NOW - 2 * H, NOW - 3 * DAY], 'discoveries of the last 30 days');
@@ -75,7 +75,7 @@ test('the Research tab counts the world: phases, the journey, laboratories, rese
   assert.equal(X.techs.find(b => b.a === 0).n, 2, 'the site and the building have none');
   assert.equal(X.per[0], 5, 'Trade Tier I milestone known to five'); assert.equal(X.per.length, RS_N);
   assert.deepEqual(X.top[0], [0, 5]); assert.equal(X.never, RS_N - 76);
-  assert.deepEqual(X.studies, [1, 0, 0]); assert.deepEqual(X.ch.accel, { run: 1, done: 0 }); assert.deepEqual(X.ch.medctr, { run: 0, done: 1 });
+  assert.deepEqual(X.studies, [1, 0, 0, 0, 0, 0]); assert.deepEqual(X.ch.accel, { run: 1, done: 0 }); assert.deepEqual(X.ch.medctr, { run: 0, done: 1 });
   assert.equal(X.credits.earned, 1110); assert.equal(X.credits.spent, 870); assert.equal(X.credits.max, 200);
   assert.deepEqual(X.laws, { openScience: 1 }); assert.deepEqual(X.dil, { 'rse-ai': { 1: 1 } }); assert.deepEqual(X.lt, { 'rsl-doors': { 0: 1 } });
   assert.deepEqual(X.war, { lost: 1, destroyed: 1, left: 1, razed: 1 });
@@ -84,7 +84,7 @@ test('the Research tab counts the world: phases, the journey, laboratories, rese
   assert.equal(X.days.reduce((s, x) => s + x.petitions, 0), 7); assert.equal(X.days.reduce((s, x) => s + x.opened, 0), 5);
   assert.equal(X.timing.toOpenN, 5); assert.equal(X.timing.toOpenH, 24);
   assert.deepEqual(X.list.map(x => x.id).slice(0, 2), ['open', 'ruined'], 'the furthest on first');
-  assert.equal(X.list[0].d7, 2); assert.deepEqual(X.list[0].tt, [6, 5, 4]);
+  assert.equal(X.list[0].d7, 2); assert.deepEqual(X.list[0].tt, [6, 5, 4, 0, 0, 0]);
   assert.deepEqual(X.next.map(x => x.id), ['early']);
   assert.deepEqual(X.stuck.map(x => x.ph).sort(), ['building', 'due', 'site', 'vetoed']);
   assert.ok(X.regs && X.regs.meridian.granted === 7 && X.regs.frostmarch.nations === 1, 'by region for the world');

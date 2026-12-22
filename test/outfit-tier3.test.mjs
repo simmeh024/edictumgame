@@ -31,7 +31,7 @@ function game(over={}){
     DAY,Math,Number,Object,String,Array,Set,Map,JSON,Date,Int16Array,Int32Array,RES:['food','timber','iron','oil','goods'],SITE_KINDS:{},SITES:[],
     BUILDINGS:{xclub:{n:'Explorers’ Club'},caravan:{n:'Caravanserai'}},
     clamp:(v,a,b)=>Math.min(b,Math.max(a,v)),list:a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1],cap1:s=>s?s[0].toUpperCase()+s.slice(1):s,
-    esc:v=>String(v),fmtDur:ms=>Math.round(ms/60000)+' min',colF:f=>f,xuDeskOk:()=>false,myId:()=>'me',alliancesOf:()=>[],
+    esc:v=>String(v),fmtDur:ms=>Math.round(ms/60000)+' min',colF:f=>f,xuDeskOk:()=>false,rsFxN:()=>new Proxy({},{get:()=>0}),myId:()=>'me',alliancesOf:()=>[],
     costText:o=>Object.entries(o).map(([r,v])=>v+' '+r).join(', '),resName:r=>r,
     lacking:(c,st)=>{const o=[];for(const r of ['food','timber','iron','oil','goods'])if(c[r]&&st[r]+1e-6<c[r])o.push(Math.ceil(c[r]-st[r])+' '+r);return o;},
     stockNow:n=>({food:0,timber:0,iron:0,oil:0,goods:0,...(n.stock||{})}),cityList:n=>n.cities||[],cxUps:()=>0,whLevel:()=>0,

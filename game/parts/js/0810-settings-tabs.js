@@ -17,7 +17,7 @@ function sgSetTab(t,focus){
 /* typing in Your nation: the preview, the culture count and the tab's own line follow the draft */
 function sgPaint(){
   const st=S.settings,n=S.nation;if(!st||!n||S.view!=='settings')return;
-  const p=document.getElementById('sg-pv-in');if(p)p.innerHTML=sgPreview(st,n);
+  const p=document.getElementById('sg-pv-in');if(p)p.innerHTML=sgPreview(st,n);const rd=document.getElementById('s-ptb-ex');if(rd)rd.textContent=ptbReads(st,n);
   const c=document.getElementById('sg-cult-n');if(c)c.textContent=sgCultN(st)+' of 6 filled';
   const bp=document.getElementById('sg-belief-preview');if(bp)bp.innerHTML=sgBeliefPreview(st);
   const s=document.querySelector('[data-sg-sub="nation"]');if(s)s.textContent=sgTabSub('nation',n);
@@ -78,7 +78,7 @@ document.addEventListener('keydown',e=>{
 UX_SETTINGS.push(
   {v:'focus:set-name',l:'Rename your nation',g:'Settings',words:'rename name change the name new name formerly known as nation name',view:'settings',target:'#set-name'},
   {v:'focus:s-ruler',l:'Leader’s name and title',g:'Settings',words:'leader ruler name title president king queen head',view:'settings',target:'#s-ruler'},
-  {v:'focus:s-ptsel',l:'Type of state',g:'Settings',words:'pretitle republic kingdom empire duchy form of state',view:'settings',target:'#s-ptsel'},
+  {v:'focus:s-ptsel',l:'Type of state',g:'Settings',words:'pretitle republic kingdom queendom empire duchy form of state own custom base type',view:'settings',target:'#s-ptsel'},
   {v:'focus:s-motto',l:'Motto, capital and citizens',g:'Settings',words:'motto capital city demonym citizens animal particulars',view:'settings',target:'#s-motto'},
   {v:'focus:s-lang',l:'Culture: language, religion, sport, dish, anthem',g:'Settings',words:'culture language religion faith beliefs agnostic atheist pluralist secular holiday occasion sport dish food anthem song about description',view:'settings',target:'#s-lang'},
   {v:'focus:set-mapc',l:'Map colour',g:'Settings',words:'map colour color territory shade',view:'settings',target:'#set-mapc'},

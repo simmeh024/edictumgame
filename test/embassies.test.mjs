@@ -19,6 +19,8 @@ const plain=v=>v===undefined?v:JSON.parse(JSON.stringify(v)),deq=(a,b,m)=>assert
 const row=x=>{if(x&&x.n&&x.npc)throw new Error('a row of allNations, not a nation');};
 function load(over={}){
   const ctx={DAY,clamp,RES:['food','timber','iron','oil','goods'],num0:v=>Number(v)||0,GF_GW:3,GF_GW_TOP:15,GW_MAX:40,
+    /* no research, unless a test gives some; Statecraft adds one mission at once at most */
+    rsFxN:()=>new Proxy({},{get:()=>0}),RS_FX_CAP:{es:1},
     S:{mode:'local',nation:null},TY:{ready:true},cellOf:()=>1,MAP:{N:0},myId:()=>'me',sameAlliance:()=>false,tyPeace:()=>false,wrShielded:()=>false,
     npcCounter:()=>null,canFeature:()=>true,affinity:x=>{row(x);return 20;},armyPower:x=>{row(x);return 1;},landName:()=>'a hex',placePhrase:()=>'nearby',dedupeConq:a=>a,npcPeaceWait:()=>DAY,
     gwOf:(n,id)=>Math.round(clamp(((n&&n.gw)||{})[id]||0,-40,40)),warWith:()=>({}),findNation:id=>({id,n:{name:id},npc:id.startsWith('npc-')}),
@@ -142,7 +144,7 @@ test('the page is wired in: a tab after Treaties, its pane, the probe, and the w
 test('loading keeps the embassy fields, cleaned, so the save keeps them in the shared half where the host reads them',()=>{
   const n={};
   G.emNorm(n,{ems:{host:{l:1,s:2,o:5,dt:9,ap:0.5,apt:7,g:{goods:3,gold:4,food:-1},junk:1},'npc-vellmark':{l:9,s:-2,o:1},bad:'x','':{l:1}},emh:2,em3:9,emx:{a:7,b:'x'}});
-  deq(n,{ems:{host:{l:1,s:2,o:5,dt:9,apt:7,ap:0.5,g:{goods:3}},'npc-vellmark':{l:3,s:0,o:1}},emh:2,em3:5,emx:{a:7}});
+  deq(n,{ems:{host:{l:1,s:2,o:5,dt:9,apt:7,ap:0.5,g:{goods:3}},'npc-vellmark':{l:3,s:0,o:1}},emh:2,em3:6,emx:{a:7}});
   const e={};G.emNorm(e,{ems:'x',emh:0,emx:[]});deq(e,{});
   /* every field the section writes on the record is one loading reads: one it never reads goes to the private half */
   const norm=cut('function emNorm(','\n}\n'),sec=cut('/* ── em: the rules ── */',"DP_TABS.splice(DP_TABS.findIndex(t=>t[0]==='treaties')+1");
@@ -150,4 +152,13 @@ test('loading keeps the embassy fields, cleaned, so the save keeps them in the s
   deq([...keys].sort(),['em3','emh','ems','emx']);
   for(const k of keys)assert.match(norm,new RegExp('d\\.'+k+'\\b'),k);
   assert.match(source,/\nNORM_HOOKS\.push\(emNorm\);\n/);
+});
+
+test('Statecraft (22 December 2026): shorter and cheaper building, one more mission at once, goodwill a little higher, warnings earlier',()=>{
+  const F={eh:0.28,ec:0.22,es:1,gw:5,ew:9},R=load({rsFxN:()=>new Proxy(F,{get:(o,k)=>o[k]||0})}),n={id:'me'};
+  assert.equal(R.emSeatsFor(1,n),G.emSeatsFor(1)+1);assert.equal(G.emSeatsFor(1,n),G.emSeatsFor(1),'without the research, as before');
+  /* a warning is counted in the war roll's six-hour slots: nine hours are one and a half of them */
+  const cap=(c,L)=>vm.runInContext(`emCapOf(${L})`,c),warn=(c,L)=>vm.runInContext(`emWarnOf(${L})`,c);
+  for(const L of [1,2,3]){assert.equal(cap(R,L),cap(G,L)+5);assert.equal(warn(R,L),warn(G,L)+1.5);}
+  deq(G.emStageCut({goods:10,food:1},10),{m:{goods:10,food:1},h:10});deq(R.emStageCut({goods:10,food:1},10),{m:{goods:8,food:1},h:7.2},'never below one of anything');
 });

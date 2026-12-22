@@ -75,7 +75,7 @@ export function specData(entries = SCHEMA.entries) {
     examples: M.missing.length ? [] : EXAMPLES.map(b => musterOf(b, M.cfg)),
     tierBase: vals['battle.tier.base'],
     caps: Object.fromEntries(['forces', 'situation', 'ground', 'support'].map(k => [k, vals['battle.cap.' + k]])),
-    balance: { battles: BALANCE.battles, seed: BALANCE.seed, tierStep: BALANCE.tierStep.slice(), promises: PROMISES.map(p => p.k), typical: TYPICAL_NATIONS.nations },
+    balance: { battles: BALANCE.battles, seed: BALANCE.seed, tierStep: BALANCE.tierStep.slice(), campaign: { ...BALANCE.campaign }, promises: PROMISES.map(p => p.k), typical: TYPICAL_NATIONS.nations },
   };
 }
 
@@ -148,7 +148,7 @@ export function spec(entries = SCHEMA.entries, today = todayOf()) {
     'Each design office builds one branch of the battle formula. Tier I has one model, the tutorial\'s; tier II has two,',
     'offensive and defensive; tier III has three, offensive, balanced and defensive (idea 216). An offensive model attacks',
     'harder and defends less well, a defensive one the other way round, and a balanced one neither; their sizes join the',
-    'config with the Design Bureau (#815). The names are the defaults: a nation may rename its own models (#867). The id',
+    'config with the tier gate (#816). The names are the defaults: a nation may rename its own models (#867). The id',
     'in brackets is the catalogue\'s, which a nation\'s designs are kept by.', '');
   for (const [w, o] of Object.entries(WORKSHOPS)) {
     L.push(`### ${o.name}`, '', `Branch: ${o.branch} (#${o.issue}).`, '');
@@ -171,7 +171,12 @@ export function spec(entries = SCHEMA.entries, today = todayOf()) {
     `Any other model is built in five design phases, the office's own, each paid in materials and sealed by the server`,
     `with its time (#814): a whole build takes 32 minutes at tier I, 3 hours at tier II and 6 hours at tier III, on the`,
     `region's clock (${key('phase.minutes.t1')} to ${key('phase.minutes.t3')}), and costs ${key('phase.units')} units of the model,`,
-    'a fifth for each phase. Every model builds side by side, and the finale (the Rollout, the Test firing) names the model.', '');
+    'a fifth for each phase. Every model builds side by side, and the finale (the Rollout, the Test firing) names the model.', '',
+    `A model the nation holds is upgraded one section level at a time, at once, and paid (#815). Each of its ${MARK_MAX - 1} levels`,
+    `costs ${pc(V['section.step'])} more than the one before it, whichever section takes it (${key('section.step')}), and the ${MARK_MAX - 1} together`,
+    `${key('section.units')} units of the model, with gold bars from tier III. The five combat sections at gold add`,
+    `${key('battle.sections.cap')} to the base rating, each level the same share of it. Self-defence spares a unit a share of`,
+    `its losses (${key('section.losses')}) and of its weaknesses (${key('section.weak')}), and adds nothing to the rating.`, '');
 
   /* 3. Readiness */
   L.push('## 3. Readiness grades', '',
@@ -221,7 +226,8 @@ export function spec(entries = SCHEMA.entries, today = todayOf()) {
     `runs (seed ${BALANCE.seed}). It runs in CI with stand-in numbers (\`node tools/ca-balance.mjs --check\`), because the game's own battle`,
     'numbers are set in the portal and are not in this repository: CI catches a change to the formula that breaks a',
     'promise. The portal runs it on the game\'s own numbers whenever one is saved, and refuses a set that breaks a promise.',
-    'The tools read the thresholds here from `specData().balance`. Losses come with the resolver: #837 adds them.', '',
+    'The tools read the thresholds here from `specData().balance`. It also fights a full-cap campaign for every pair of',
+    'typical nations (#830, idea 465; `functions/ca-loss-core.js`); #837 adds battles between divisions, sieges and the caps.', '',
     `**The typical nations** are the economy sheet's five sizes (figures of ${T.figures}). Each has the army today's game`,
     `gives its median people at middle settings (${T.settings}),`,
     'and brings one division as Muster Day deals it (section 1), at a tier from I to X. Some battles add artillery and',

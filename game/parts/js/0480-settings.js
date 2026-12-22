@@ -29,10 +29,11 @@ function sgTabOfId(id){
   if(/^set-sound/.test(id))return 'sound';
   return 'nation';
 }
-function settingsFrom(n){return {pretitle:n.pretitle,ptCustom:!PRETITLES.includes(n.pretitle),motto:n.motto,capital:n.capital,leader:n.leader,animal:n.animal,demonym:n.demonym,
+function settingsFrom(n){return {pretitle:n.pretitle,ptCustom:!PRETITLES.includes(n.pretitle),ptb:n.ptb||'',motto:n.motto,capital:n.capital,leader:n.leader,animal:n.animal,demonym:n.demonym,
   ruler:n.ruler||'',lang:n.lang||'',faith:n.faith||'',beliefOutlook:beliefValue(BELIEF_OUTLOOK,n.beliefOutlook),beliefGov:beliefValue(BELIEF_GOV,n.beliefGov),beliefWords:n.beliefWords||'',beliefOccasion:n.beliefOccasion||'',sport:n.sport||'',dish:n.dish||'',anthem:n.anthem||'',about:n.about||'',mapc:n.mapc||''};}
-/* how many fields of the draft differ from the nation (the custom-title switch is not a field of its own) */
-function sgDirtyN(){const st=S.settings;if(!st||!S.nation)return 0;const a=settingsFrom(S.nation);return Object.keys(a).filter(k=>k!=='ptCustom'&&JSON.stringify(a[k])!==JSON.stringify(st[k])).length;}
+/* how many fields of the draft differ from the nation (the custom-title switch is not a field of its own, and a base
+   that moved with the type of state is one change with it) */
+function sgDirtyN(){const st=S.settings;if(!st||!S.nation)return 0;const a=settingsFrom(S.nation);return Object.keys(a).filter(k=>k!=='ptCustom'&&!(k==='ptb'&&a.pretitle!==st.pretitle)&&JSON.stringify(a[k])!==JSON.stringify(st[k])).length;}
 const sgTopicsN=n=>Object.values(n.topics||{}).filter(v=>v===1||v===-1).length;
 const sgCultN=st=>SG_CULT.filter(k=>String(st[k]||'').trim()).length;
 /* the line under each tab's name: what is set there now */
@@ -57,6 +58,12 @@ function sgPreview(st,n){
     <div class="sg-pv-t"><p class="hero-pre">The ${esc(pt)} of</p><p class="sg-pv-name">${esc(n.name)}</p>${mot?`<p class="hero-motto">“${esc(mot)}”</p>`:''}
       <p class="sg-pv-ruler">${ru?`Led by ${esc(ld)} ${esc(ru)}`:`Led by the ${esc(ld)}, not yet named`}</p>
       <p class="sg-pv-facts"><span>Capital: ${esc(tx(st.capital,n.capital))}</span><span>Citizens: ${esc(tx(st.demonym,n.demonym))}</span><span>Animal: the ${esc(tx(st.animal,n.animal))}</span><span class="sg-pv-mc"><i style="--hx:${mc}" aria-hidden="true"></i>Map colour</span></p></div>`;
+}
+/* a type of state of the player's own: the type it is based on, and a decree as it would read (redrawn as they type) */
+function ptbField(st){return `<div class="field"><label for="s-ptb">Base type</label><select class="input" id="s-ptb" data-bind="s.ptb">${st.ptb?'':'<option value="" selected>Not chosen</option>'}${STATE_BASES.map(p=>`<option value="${esc(p)}"${p===st.ptb?' selected':''}>${esc(p)}</option>`).join('')}</select><span class="hint">Your decrees, council, seal and leadership buildings follow this type.</span></div>`;}
+function ptbReads(st,n){
+  const tx=(v,d)=>String(v||'').trim()||d;
+  return chamberOf({...n,pretitle:tx(st.pretitle,'Nation'),ptb:st.ptb,leader:tx(st.leader,n.leader),ruler:String(st.ruler||'').trim()}).decree(n.name)+', …';
 }
 /* the map colours tutorial tasks earn, after the twelve everyone has: chosen like them once earned, locked until then
    (a locked one says, on hover and when pressed, which task earns it) */
@@ -160,10 +167,11 @@ function settingsView(){
       <fieldset class="sg-fs" id="set-leader"><legend class="sg-ch">State and leader</legend>
         <div class="fields">
           <div class="field"><label for="s-ptsel">Type of state</label>${ptSel}</div>
-          ${st.ptCustom?f('pretitle','Your own type of state',40,'Most Serene Duchy','At least two letters.'):''}
+          ${st.ptCustom?f('pretitle','Your own type of state',40,'Most Serene Duchy','At least two letters.')+ptbField(st):''}
           ${f('leader','Title of your leader',40,'President')}
           ${f('ruler','Name of your leader (optional)',40,'Ada Brook')}
         </div>
+        ${st.ptCustom?`<p class="cz-ds-ex"><span class="lbl">As it reads</span> <span class="cz-ds-t" id="s-ptb-ex">${esc(ptbReads(st,n))}</span></p>`:''}
       </fieldset>
       <fieldset class="sg-fs" id="set-particulars"><legend class="sg-ch">Particulars</legend>
         <div class="fields">
@@ -252,7 +260,7 @@ function settingsView(){
    Delete opens the account panel's own step for it (src/shim.js, __edictum.openAccount), which deletes the
    account on the server as well. Start over is a dissolve followed by the founding page with the old name and
    particulars filled in; what SG_CARRY lists comes along when the nation is founded again (sgCarry, in found). */
-const SG_CARRY=['ruler','lang','faith','beliefOutlook','beliefGov','beliefWords','beliefOccasion','sport','dish','anthem','about','lore','mapc','cz','cur','freq','topics'],SG_CARRY_KEY='edictum.restart'+LS_SUF;/* per side: a start over begun in the Reach is none of the player's own nation's business, nor the other way about */
+const SG_CARRY=['ptb','ruler','lang','faith','beliefOutlook','beliefGov','beliefWords','beliefOccasion','sport','dish','anthem','about','lore','mapc','cz','cur','freq','topics'],SG_CARRY_KEY='edictum.restart'+LS_SUF;/* per side: a start over begun in the Reach is none of the player's own nation's business, nor the other way about */
 const sgDzOk=()=>!!S.nation&&nameFold(S.dzType||'')===nameFold(S.nation.name);
 function sgCarry(v){try{if(v===undefined){const o=JSON.parse(localStorage.getItem(SG_CARRY_KEY)||'null');return o&&o.name&&Date.now()-o.t<7*86400000?o:null;}
   if(v===null)localStorage.removeItem(SG_CARRY_KEY);else localStorage.setItem(SG_CARRY_KEY,JSON.stringify(v));}catch(e){}return null;}
@@ -683,7 +691,7 @@ function saveSettings(){
   let n=clone(syncInbox(S.nation,now));
   const t=(v,max,def)=>String(v||'').trim().slice(0,max)||def;
   const pt=String(st.pretitle||'').trim();if(st.ptCustom&&pt.length<2){toast('Give your type of state a name of at least two letters.');SG.tab='nation';render();const el=document.getElementById('s-pretitle');if(el)el.focus();return false;}
-  n.pretitle=t(st.pretitle,40,n.pretitle);n.motto=String(st.motto||'').trim().slice(0,80);n.capital=t(st.capital,40,n.capital);n.leader=t(st.leader,40,n.leader);
+  n.pretitle=t(st.pretitle,40,n.pretitle);if(st.ptCustom&&!PRETITLES.includes(n.pretitle)&&STATE_BASES.includes(st.ptb))n.ptb=st.ptb;else delete n.ptb;n.motto=String(st.motto||'').trim().slice(0,80);n.capital=t(st.capital,40,n.capital);n.leader=t(st.leader,40,n.leader);
   n.animal=t(st.animal,30,n.animal);n.demonym=t(st.demonym,40,n.demonym);
   for(const [k,max] of [['ruler',40],['lang',30],['faith',50],['sport',30],['dish',40],['anthem',60],['about',280]])n[k]=String(st[k]||'').trim().slice(0,max);
   n.beliefOutlook=beliefValue(BELIEF_OUTLOOK,st.beliefOutlook);n.beliefGov=beliefValue(BELIEF_GOV,st.beliefGov);n.beliefWords=String(st.beliefWords||'').trim().slice(0,160);n.beliefOccasion=String(st.beliefOccasion||'').trim().slice(0,60);
