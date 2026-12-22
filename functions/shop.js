@@ -246,7 +246,7 @@ async function settle(cfg, uid) {
     for (let i = 0; i < ids.length; i += 30) adjs.push(...(await tx.get(db.collection('shopAdj').where('txn', 'in', ids.slice(i, i + 30)))).docs.map(s => s.data()));
     const txs = [...txDocs.values()].map(s => ({ ...s.data(), id: s.id }));
     const subMap = Object.fromEntries(subs.map(s => [s.id, s.data()]));
-    const [compDoc, shop, nation, prizeDoc, fgDoc, grantDoc, fdSwitch] = await tx.getAll(db.doc('shopComp/' + uid), shopRef, db.doc('nations/' + uid), db.doc('shopPrize/' + uid), db.doc('shopFGift/' + uid), db.doc('shopGrant/' + uid), db.doc('shopMeta/fdays')), now0 = clock(cfg);
+    const [compDoc, shop, nation, prizeDoc, fgDoc, grantDoc, fdSwitch, ladder] = await tx.getAll(db.doc('shopComp/' + uid), shopRef, db.doc('nations/' + uid), db.doc('shopPrize/' + uid), db.doc('shopFGift/' + uid), db.doc('shopGrant/' + uid), db.doc('shopMeta/fdays'), db.doc('ppLadder/' + uid)), now0 = clock(cfg);
     /* the founder's number: given once from a counter (shopMeta/founders), so two numbers are never the same, and kept for
        good (a refund leaves a gap; a number never moves). The first time it is used, everyone who had paid for the package
        before numbers existed is numbered at once, in the order they paid (shopFounderNo/<uid> holds each number). */
@@ -325,6 +325,9 @@ async function settle(cfg, uid) {
     if (fdNew) tx.set(db.doc('shopPrize/' + uid), { fd, ...(fdr ? { fdr: 1 } : {}) }, { merge: true });
     tx.set(shopRef, doc);
     if (e.cosmetics.length || cl || bx) tx.set(finRef, { c: e.cosmetics, reg, ...(cl ? { cl } : {}), ...(bx ? { bx } : {}), ...(founder ? { fno } : {}) }); else tx.delete(finRef);
+    /* a Par Pari card back that came with a pack no longer owned (a refund): off its cards too */
+    const back = ladder.exists ? (ladder.get('cd') || {}).w : '';
+    if (back && !e.cosmetics.includes('pb-' + back)) tx.update(ladder.ref, { 'cd.w': FieldValue.delete() });
     /* the Founders' Wall in every museum: the founding nations, by number (the name as it was when last settled) */
     const wall = db.doc('founders/' + uid);
     if (founder) tx.set(wall, { no: fno, n: String((nation.exists && nation.get('name')) || '').slice(0, 60), reg, at: e.owns.founder });

@@ -18,7 +18,7 @@
    cosmetics stay out of Customise (they are not enumerable in UNLOCKS); the Shop shows them instead. */
 const SHOP_CAT=/*SHOP_CATALOGUE*/null;
 const SHOP_KEY='edictum.shop.',SHOP_UNTIL=Date.UTC(2027,1,2);
-const SHOP={doc:null,sig:'{}',cached:false,uid:'',cfg:null,statusP:null,statusAt:0,fin:new Map(),finSig:'[]',finUnsub:null,unsub:null,busy:'',err:'',wait:null,open:null,checking:false,pv:'banner',cd:'cd-ledger',pvSet:new WeakSet(),skew:0,closeT:0,local:null,localAsked:false,shut:{},gift:null,sent:null,plan:'month',tryOn:null,cl:new Map()};
+const SHOP={doc:null,sig:'{}',cached:false,uid:'',cfg:null,statusP:null,statusAt:0,fin:new Map(),finSig:'[]',finUnsub:null,unsub:null,busy:'',err:'',wait:null,open:null,checking:false,pvSet:new WeakSet(),skew:0,closeT:0,local:null,localAsked:false,shut:{},gift:null,sent:null,plan:'month',tryOn:null,cl:new Map()};
 const SHOP_NONE=new Set();
 {
   const add=(id,k,n,src)=>Object.defineProperty(UNLOCKS,id,{value:{k,n,src},enumerable:false,configurable:true,writable:true});
@@ -93,6 +93,25 @@ const SHOP_NONE=new Set();
     ['sailpack',[['rp-tricorne','portrait','Tricorne'],['rp-captain','portrait','Captain’s coat']]],['cbpack',[['rp-acanthus','portrait','Acanthus ring'],['rp-waistcoat','portrait','Waistcoat and watch chain']]],
     ['tulippack',[['rp-burgher','portrait','Burgher’s hat'],['rp-tulip','portrait','Tulip buttonhole']]],['cartopack',[['rp-compass','portrait','Compass ring'],['rp-pencil','portrait','Pencil behind the ear']]],
     ['embpack',[['rp-courtcoat','portrait','Embroidered court coat'],['rp-lapelpin','portrait','Flag lapel pin']]]])for(const [id,k,n] of list)add(id,k,n,p);
+  /* three pieces for the newer parts of the game in every pack (22 December 2026): a plate behind the nation's name in the
+     region chat (cz.np), a landmark under a glass dome beside its colony on the Moon (cz.mo), and a whole back for its Par
+     Pari cards, kept in the Card Studio's design (cd.w: the id without pb-), not in cz. Drawn in
+     2026-12-22-pack-pieces.js, game/lazy/packart.js and functions/parpari-core.js */
+  for(const [p,list] of [['founder',[['np-gilt','plate','Gilded Charter'],['mo-arch','dome','The Founding Arch'],['pb-charter','ppback','First Charter']]],
+    ['idpack',[['np-holo','plate','Hologram Strip'],['mo-registry','dome','The Registry'],['pb-holo','ppback','Microprint']]],
+    ['winterpack',[['np-icicle','plate','Icicles'],['mo-snowglobe','dome','The Snow Globe'],['pb-frost','ppback','First Frost']]],
+    ['sparpack',[['np-meander','plate','Temple Key'],['mo-hoplite','dome','The Hoplite'],['pb-shieldwall','ppback','Shield Wall']]],
+    ['beastpack',[['np-scales','plate','Dragonhide'],['mo-dragon','dome','The Sleeping Dragon'],['pb-serpent','ppback','The World Serpent']]],
+    ['sailpack',[['np-rope','plate','Ship’s Rope'],['mo-bottle','dome','The Ship in a Bottle'],['pb-compass','ppback','Compass Rose']]],
+    ['afripack',[['np-kente','plate','Kente Strip'],['mo-baobab','dome','The Baobab'],['pb-kente','ppback','Kente Cloth']]],
+    ['mayapack',[['np-jade','plate','Jade Band'],['mo-pyramid','dome','The Step Pyramid'],['pb-longcount','ppback','The Long Count']]],
+    ['orpack',[['np-marble','plate','Marble Tablet'],['mo-rotunda','dome','The Round Temple'],['pb-aquila','ppback','The Eagle Standard']]],
+    ['tulippack',[['np-delft','plate','Delft Tile'],['mo-windmill','dome','The Windmill'],['pb-delft','ppback','Blue Flowers']]],
+    ['cartopack',[['np-cartouche','plate','Map Cartouche'],['mo-globe','dome','The Great Globe'],['pb-terra','ppback','Terra Incognita']]],
+    ['cbpack',[['np-banknote','plate','Guilloche'],['mo-vault','dome','The Vault'],['pb-rosette','ppback','Engraver’s Rosette']]],
+    ['embpack',[['np-airmail','plate','Airmail Edge'],['mo-embassy','dome','The First Embassy'],['pb-letter','ppback','Sealed Letter']]],
+    ['bfpack',[['np-pricetag','plate','Price Label'],['mo-shop','dome','The Night Shop'],['pb-barcode','ppback','Bar Code']]],
+    ['valpack',[['np-ribbon','plate','Satin Ribbon'],['mo-rose','dome','The Rose'],['pb-hearts','ppback','Paper Hearts']]]])for(const [id,k,n] of list)add(id,k,n,p);
   for(const [id,n] of [['cd-ledger','Diplomatic Ledger'],['cd-atlas','Atlas Edition'],['cd-civic','Civic Modern'],['cd-embassy','Embassy Vellum'],['cd-telegram','Telegram'],['cd-holo','Holographic Seal'],['cd-starlit','Starlit Charter']])add(id,'card',n,'idpack');
   /* the pack's two letter papers (drawn by LP_X with the others) */
   for(const [id,n] of [['lp-i-embassy','Embassy Letterhead'],['lp-i-telegram','Telegram Form']])add(id,'paper',n,'idpack');
@@ -105,9 +124,10 @@ const SHOP_NONE=new Set();
     /* kept by a member who decides every chapter of a month's Chancery Case (Club idea 7, 20 December 2026; the catalogue's vip.cases) */
     ['t-cc-merciful','title','the Merciful'],['t-cc-punctual','title','the Punctual'],['t-cc-courteous','title','the Courteous'],['t-cc-observant','title','the Observant']])add(id,k,n,'vip');
 }
-/* the new places a cosmetic can go: a badge beside the name, the card's design, the passport's inscription, the land */
-Object.assign(CZ_KIND,{bg:'badge',cd:'card',ins:'inscription',te:'territory',tb:'boundary'});
-Object.assign(CZ_DEF,{bg:'',cd:'',ins:'',te:'',tb:''});
+/* the new places a cosmetic can go: a badge beside the name, the card's design, the passport's inscription, the land, the
+   plate behind the name in the region chat, the landmark beside the colony on the Moon */
+Object.assign(CZ_KIND,{bg:'badge',cd:'card',ins:'inscription',te:'territory',tb:'boundary',np:'plate',mo:'dome'});
+Object.assign(CZ_DEF,{bg:'',cd:'',ins:'',te:'',tb:'',np:'',mo:''});
 const SHOP_IDS={founder:[],idpack:[],vip:[],bfpack:[],orpack:[],sailpack:[],cbpack:[],tulippack:[],cartopack:[],embpack:[],mayapack:[],afripack:[],beastpack:[],winterpack:[],sparpack:[],valpack:[]};
 EMBLEMS['e-nowl']='Night Owl';if(!CZ_EMBS.includes('e-nowl'))CZ_EMBS.push('e-nowl');EMBLEMS['e-aquila']='Aquila';if(!CZ_EMBS.includes('e-aquila'))CZ_EMBS.push('e-aquila');EMBLEMS['e-kraken']='Kraken';if(!CZ_EMBS.includes('e-kraken'))CZ_EMBS.push('e-kraken');EMBLEMS['e-tulip']='Flamed Tulip';if(!CZ_EMBS.includes('e-tulip'))CZ_EMBS.push('e-tulip');EMBLEMS['e-sankofa']='Sankofa';if(!CZ_EMBS.includes('e-sankofa'))CZ_EMBS.push('e-sankofa');CZ_CHB.baobab='a baobab tree';CZ_CHB.goldweight='an Akan gold weight';
 for(const id of Object.getOwnPropertyNames(UNLOCKS)){const u=UNLOCKS[id];if(u&&SHOP_IDS[u.src])SHOP_IDS[u.src].push(id);}
@@ -499,8 +519,7 @@ async function shopPick(id){
 }
 function shopDrClose(){if(!SHOP.dr)return;const p=SHOP.dr;SHOP.dr='';if(SHOP.gift&&SHOP.gift.p===p)SHOP.gift=null;render();requestAnimationFrame(()=>{const b=document.querySelector(`.shop-cd-open[data-p="${p}"]`)||document.querySelector('[data-act="shop-open"][data-p="'+p+'"]');if(b)b.focus({preventScroll:true});});}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SHOP.dr&&(S.view==='shop'||S.view==='map')){e.preventDefault();shopDrClose();}});
-document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='shop-ho'){SHOP.ho=!!t.checked;shopLsSet('ho',SHOP.ho);render();}
-  else if(t&&t.id==='shop-sort'){const v=SHOP_SORTS.some(([k])=>k===t.value)?t.value:'';SHOP.sort=v;shopLsSet('sort',v);render();requestAnimationFrame(()=>{const s=document.getElementById('shop-sort');if(s)s.focus({preventScroll:true});});}});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='shop-sort'){const v=SHOP_SORTS.some(([k])=>k===t.value)?t.value:'';SHOP.sort=v;shopLsSet('sort',v);render();requestAnimationFrame(()=>{const s=document.getElementById('shop-sort');if(s)s.focus({preventScroll:true});});}});
 document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='shop-small-d')SHOP.small=e.target.open;},true);
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act^="shop-"]');if(!el)return;const a=el.dataset.act;
@@ -517,18 +536,14 @@ document.addEventListener('click',e=>{
   else if(a==='shop-resume')shopResume();
   else if(a==='shop-pick')shopPick(el.dataset.id);
   else if(a==='shop-seal')shopSeal(el.dataset.id||'');
-  else if(a==='shop-pv'){SHOP.pv=el.dataset.v;render();}
-  else if(a==='shop-cd'){SHOP.cd=el.dataset.v;render();}
   else if(a==='shop-dismiss'){SHOP.err='';render();}
   else if(a==='shop-spot-try')spotTry(el.dataset.id,el.dataset.k);
   else if(a==='shop-spot-pack')spotPack(el.dataset.p);
   else if(a==='shop-wear')shopWearAll(el.dataset.p||SHOP.wearP);
   else if(a==='shop-wear-undo')shopWearUndo();
-  else if(a==='shop-open'){const p=el.dataset.p;SHOP.drNew=!SHOP.dr;SHOP.dr=p;if(p!=='bag'){SHOP.rv=[p,...SHOP.rv.filter(x=>x!==p)].slice(0,6);shopLsSet('rv',SHOP.rv);}render();requestAnimationFrame(()=>{const d=document.querySelector('.shop-dr');if(d){d.scrollTop=0;d.focus({preventScroll:true});}});}
+  else if(a==='shop-open'){const p=el.dataset.p;if(p==='vip'){SHOP.dr='';SHOP.tab='club';go('shop');return;}SHOP.drNew=!SHOP.dr;SHOP.dr=p;SHOP.pc=el.dataset.id||'';if(S.view!=='shop'&&S.view!=='map')go('shop');else render();requestAnimationFrame(()=>{const d=document.querySelector('.shop-dr');if(d)d.focus({preventScroll:true});});}
   else if(a==='shop-close')shopDrClose();
-  else if(a==='shop-f'){SHOP.f=el.dataset.v||'all';render();}
   else if(a==='shop-wish'){const p=el.dataset.p;SHOP.wish.has(p)?SHOP.wish.delete(p):SHOP.wish.add(p);shopLsSet('wish',[...SHOP.wish]);render();}
-  else if(a==='shop-info'){SHOP.small=true;render();requestAnimationFrame(()=>{const d=document.getElementById('shop-small-d');if(d)d.scrollIntoView({behavior:'smooth',block:'start'});});}
   else if(a==='shop-cert-print')shopCertPrint();
   else if(a==='shop-cert-dl')shopCertDownload();
   else if(a==='shop-cert'){S.muHall='entrance';S.museumFor=null;go('museum');}
@@ -620,10 +635,11 @@ czStampArt=(f=>function(s,n){
 <g fill="#2f5d46"><path d="M32,40L48,30L64,40Z"/><path d="M33,42H63V44.5H33ZM31,62H65V66H31Z"/><path d="M35.5,46H39.5V60H35.5ZM42,46H46V60H42ZM50,46H54V60H50ZM56.5,46H60.5V60H56.5Z"/>
 <text x="128" y="47" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="700" font-size="14" letter-spacing="1.5">FULLY</text><text x="128" y="63" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="700" font-size="14" letter-spacing="1.5">BACKED</text>
 <text x="128" y="74" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="4" textLength="70" lengthAdjust="spacingAndGlyphs">BY THE RESERVES OF THE CENTRAL BANK</text><path d="M92,30H164M92,79H164" stroke="#2f5d46" stroke-width="1.1"/></g></svg>`;}
-  if(s==='s-charted'){
-    return `<svg viewBox="0 0 176 96" aria-hidden="true"><g fill="none" stroke="#1d3b5c"><circle cx="48" cy="48" r="36" stroke-width="2.6"/><circle cx="48" cy="48" r="30" stroke-width=".8"/>${Array.from({length:32},(_,k)=>{const a=k*Math.PI/16,r1=k%4?27:23;return `<path d="M${(48+Math.cos(a)*r1).toFixed(1)},${(48+Math.sin(a)*r1).toFixed(1)}L${(48+Math.cos(a)*30).toFixed(1)},${(48+Math.sin(a)*30).toFixed(1)}" stroke-width=".7"/>`;}).join('')}</g>
-<g fill="#1d3b5c"><path d="M48,16L52,44L48,48L44,44Z"/><path d="M48,80L52,52L48,48L44,52Z" fill-opacity=".55"/><path d="M16,48L44,44L48,48L44,52Z" fill-opacity=".55"/><path d="M80,48L52,44L48,48L52,52Z" fill-opacity=".55"/><text x="48" y="13" text-anchor="middle" font-family="Georgia,serif" font-size="7" font-weight="700">N</text>
-<text x="130" y="53" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="15" letter-spacing="2">CHARTED</text><text x="130" y="64" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="4.4" letter-spacing=".6">BY ORDER OF THE ADMIRALTY</text><path d="M94,38H166M94,70H166" stroke="#1d3b5c" stroke-width="1.2"/></g></svg>`;}
+  if(s==='s-charted'){/* a compass card, its points shaded on one side, and the sea under the word */
+    const P=(a,r)=>`${(45+Math.sin(a)*r).toFixed(1)},${(48-Math.cos(a)*r).toFixed(1)}`,pt=(a,r)=>`<path d="M45,48L${P(a-Math.PI/8,r*.3)}L${P(a,r)}Z"/><path d="M45,48L${P(a+Math.PI/8,r*.3)}L${P(a,r)}Z" fill-opacity=".45"/>`,q=Math.PI/4;
+    return `<svg viewBox="0 0 176 96" aria-hidden="true"><g fill="none" stroke="#1d3b5c"><circle cx="45" cy="48" r="38" stroke-width="2.4"/><circle cx="45" cy="48" r="31" stroke-width=".8"/>${Array.from({length:32},(_,k)=>`<path d="M${P(k*Math.PI/16,k%2?33:32)}L${P(k*Math.PI/16,36)}" stroke-width="${k%8?.7:1.6}"/>`).join('')}</g>
+<g fill="#1d3b5c">${[1,3,5,7].map(k=>pt(k*q,20)).join('')}${[0,2,4,6].map(k=>pt(k*q,29)).join('')}<circle cx="45" cy="48" r="2.6" fill="#fff" stroke="#1d3b5c"/>
+<text x="131" y="52" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="15" textLength="74" lengthAdjust="spacingAndGlyphs">CHARTED</text><text x="131" y="62" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="4.6" textLength="72" lengthAdjust="spacingAndGlyphs">BY ORDER OF THE ADMIRALTY</text></g><g fill="none" stroke="#1d3b5c" stroke-width="1.2"><path d="M94,35H168"/>${[69,74].map((y,k)=>`<path d="M94,${y}q4.6,-4 9.2,0${'t9.2,0'.repeat(7)}" stroke-opacity="${k?.55:1}"/>`).join('')}</g></svg>`;}
   if(s==='s-senatus'){const id='czs'+(++czSeq);
     return `<svg viewBox="0 0 176 96" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a1440"/><stop offset=".5" stop-color="#7a2a6a"/><stop offset="1" stop-color="#4a1440"/></linearGradient></defs>
 <g fill="none" stroke="url(#${id})"><path d="M10,10H166V86H10Z" stroke-width="3"/><path d="M16,16H160V80H16Z" stroke-width=".9"/></g>
@@ -735,6 +751,8 @@ MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
   T.list.forEach((x,i)=>{if(!T.count[i]||x.npc)return;let pin='';try{pin=cz(x.n).pn;}catch(e){}if(pin!=='pn-founder'&&pin!=='pn-quill'&&pin!=='pn-inkwell'&&pin!=='pn-forum'&&pin!=='pn-tag'&&pin!=='pn-light'&&pin!=='pn-bullion'&&pin!=='pn-auction'&&pin!=='pn-windrose'&&pin!=='pn-djenne')return;
     const [px,py]=M.scr(x.cap);if(M.off(px,py))return;const bx=px+12*u;let by=py+9*u,top=by-18*u;
     for(let k=0;k<4&&boxes.some(q=>q.x<bx+16*u&&bx-3<q.x+q.w&&q.y<by&&top-3<q.y+q.h);k++){by+=6;top+=6;}
+    /* drawn with light and shade once the Shop's art is here (pkPin, 2026-12-22-pack-pieces.js); the plain drawings below until then */
+    const im=pkPin(pin,M.col);if(im){const k=.68*u;g.drawImage(im,bx-5*k,by-43*k,44*k,44*k);return;}
     if(pin==='pn-djenne'){/* the African Kingdoms Pack's mosque of mud brick: the Shop's drawing, scaled to the marker's room */
       const k=0.56*u;g.save();g.translate(bx-48*k,by-46*k);g.scale(k,k);const H=new Path2D(AF_DJ);
       g.strokeStyle=M.col.sheet;g.lineWidth=4/k;g.stroke(H);g.fillStyle='#c98a4b';g.fill(H);g.strokeStyle=M.col.ink;g.lineWidth=1.1/k;g.stroke(H);

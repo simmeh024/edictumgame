@@ -399,7 +399,9 @@ const buys = p => p.evaluate(() => {
 check('with nothing to buy on it', Object.values(await buys(P)).every(n => n === 0), JSON.stringify(await buys(P)));
 check('and no price on it either', (await P.$$eval('.shop-price', b => b.filter(x => x.offsetParent !== null).length)) === 0,
   await P.$$eval('.shop-price', b => b.length + ' prices in the page, none of them shown'));
-check('and every item in the tester’s wardrobe', await P.evaluate(() => document.querySelectorAll('.shop-cd-own').length > 5 && /Owned/.test(document.body.textContent)),
+check('the packs’ tab says every one is theirs', /Every pack the Bureau sells is yours already/.test(await text(P, '.shop-empty')), await text(P, '.shop-empty'));
+await P.evaluate(() => document.querySelector('.shp-tabs [data-v="mine"]').click());await P.waitForSelector('.shp-rows .shop-cd-own');
+check('and every item is in the tester’s wardrobe', await P.evaluate(() => document.querySelectorAll('.shp-rows .shop-cd-own').length > 5),
   await P.evaluate(() => document.querySelectorAll('.shop-cd-own').length + ' items in the wardrobe'));
 /* fair play (#868, docs/shop.md › Fair play): Citadel Ares 1 is on in the Reach, so the Shop's heading says its looks for the armed forces are paint schemes */
 check('the Shop’s heading says what it never sells, and that its army looks are paint schemes', /Nothing in the Shop or the Club gives units, materials, gold or rare materials, or shortens a timer\. Its looks for the armed forces are called paint schemes/.test(await text(P, '.shop-vh .shop-fair[data-ca="ca1"]')),

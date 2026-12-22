@@ -529,7 +529,7 @@ test('the Black Friday Pack: €1.99, its three pieces held, gifts allowed, and 
 
 test('the Winter Pack: €1.99 and its twenty pieces held, sold only from 1 December until the end of 30 December, alone or in a basket', async () => {
   const W = CATALOGUE.products.winterpack, from = Date.parse(W.from), until = Date.parse(W.until);
-  assert.equal(W.amount, 199); assert.equal(W.grants.length, 20); assert.ok(W.giftable);
+  assert.equal(W.amount, 199); assert.equal(W.grants.length, 23); assert.ok(W.giftable);
   try {
     await config({ skew: from - H - Date.now() });
     const a = await player();
@@ -549,7 +549,7 @@ test('the Winter Pack: €1.99 and its twenty pieces held, sold only from 1 Dece
 });
 
 test('the Old Republic Pack: €2.99 and all ten of its pieces held', async () => {
-  assert.equal(CATALOGUE.products.orpack.amount, 199);assert.equal(CATALOGUE.products.orpack.grants.length, 12);
+  assert.equal(CATALOGUE.products.orpack.amount, 199);assert.equal(CATALOGUE.products.orpack.grants.length, 15);
   const p = await player(), c = await call(p, { step: 'checkout', product: 'orpack' });
   await hook('transaction.completed', pay(c.txn));
   const f = (await finery(p.uid)).c;
@@ -558,7 +558,7 @@ test('the Old Republic Pack: €2.99 and all ten of its pieces held', async () =
 });
 
 test('the Age of Sail Pack: €2.99 and all ten of its pieces held', async () => {
-  assert.equal(CATALOGUE.products.sailpack.amount, 299);assert.equal(CATALOGUE.products.sailpack.grants.length, 12);
+  assert.equal(CATALOGUE.products.sailpack.amount, 299);assert.equal(CATALOGUE.products.sailpack.grants.length, 15);
   const p = await player(), c = await call(p, { step: 'checkout', product: 'sailpack' });
   await hook('transaction.completed', pay(c.txn));
   const f = (await finery(p.uid)).c;
@@ -567,7 +567,7 @@ test('the Age of Sail Pack: €2.99 and all ten of its pieces held', async () =>
 });
 
 test('the Central Bank Pack: €2.49 and all ten of its pieces held', async () => {
-  assert.equal(CATALOGUE.products.cbpack.amount, 199);assert.equal(CATALOGUE.products.cbpack.grants.length, 12);
+  assert.equal(CATALOGUE.products.cbpack.amount, 199);assert.equal(CATALOGUE.products.cbpack.grants.length, 15);
   const p = await player(), c = await call(p, { step: 'checkout', product: 'cbpack' });
   await hook('transaction.completed', pay(c.txn));
   const f = (await finery(p.uid)).c;
@@ -704,7 +704,7 @@ test('a basket closed without paying stops being awaited; paid and not yet compl
 });
 
 test('the Tulip Mania Pack: €2.99 and all eleven of its pieces held', async () => {
-  assert.equal(CATALOGUE.products.tulippack.amount, 199);assert.equal(CATALOGUE.products.tulippack.grants.length, 13);
+  assert.equal(CATALOGUE.products.tulippack.amount, 199);assert.equal(CATALOGUE.products.tulippack.grants.length, 16);
   const p = await player(), c = await call(p, { step: 'checkout', product: 'tulippack' });
   await hook('transaction.completed', pay(c.txn));
   const f = (await finery(p.uid)).c;
@@ -713,7 +713,7 @@ test('the Tulip Mania Pack: €2.99 and all eleven of its pieces held', async ()
 });
 
 test('the Cartographer’s Pack: €3.99 and all thirteen of its pieces held', async () => {
-  assert.equal(CATALOGUE.products.cartopack.amount, 199);assert.equal(CATALOGUE.products.cartopack.grants.length, 15);
+  assert.equal(CATALOGUE.products.cartopack.amount, 199);assert.equal(CATALOGUE.products.cartopack.grants.length, 18);
   const p = await player(), c = await call(p, { step: 'checkout', product: 'cartopack' });
   await hook('transaction.completed', pay(c.txn));
   const f = (await finery(p.uid)).c;
@@ -722,7 +722,7 @@ test('the Cartographer’s Pack: €3.99 and all thirteen of its pieces held', a
 });
 
 test('Embassy Stationery: €2.49 and all eleven of its pieces held', async () => {
-  assert.equal(CATALOGUE.products.embpack.amount, 199);assert.equal(CATALOGUE.products.embpack.grants.length, 13);
+  assert.equal(CATALOGUE.products.embpack.amount, 199);assert.equal(CATALOGUE.products.embpack.grants.length, 16);
   const p = await player(), c = await call(p, { step: 'checkout', product: 'embpack' });
   await hook('transaction.completed', pay(c.txn));
   const f = (await finery(p.uid)).c;
@@ -731,7 +731,7 @@ test('Embassy Stationery: €2.49 and all eleven of its pieces held', async () =
 });
 
 test('the Mayan Pack: €3.99 and all fifteen of its pieces held, the portrait pieces on the finery list for others to see', async () => {
-  assert.equal(CATALOGUE.products.mayapack.amount, 199);assert.equal(CATALOGUE.products.mayapack.grants.length, 15);
+  assert.equal(CATALOGUE.products.mayapack.amount, 199);assert.equal(CATALOGUE.products.mayapack.grants.length, 18);
   const p = await player(), c = await call(p, { step: 'checkout', product: 'mayapack' });
   await hook('transaction.completed', pay(c.txn));
   const f = (await finery(p.uid)).c;
@@ -741,7 +741,7 @@ test('the Mayan Pack: €3.99 and all fifteen of its pieces held, the portrait p
 });
 
 test('the African Kingdoms Pack: €2.99 and all fifteen of its pieces held, the portrait pieces on the finery list for others to see', async () => {
-  assert.equal(CATALOGUE.products.afripack.amount, 199);assert.equal(CATALOGUE.products.afripack.grants.length, 15);
+  assert.equal(CATALOGUE.products.afripack.amount, 199);assert.equal(CATALOGUE.products.afripack.grants.length, 18);
   const p = await player(), c = await call(p, { step: 'checkout', product: 'afripack' });
   await hook('transaction.completed', pay(c.txn));
   const f = (await finery(p.uid)).c;

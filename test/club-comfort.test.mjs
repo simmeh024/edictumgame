@@ -132,7 +132,7 @@ test('17 and the Club card: the extras are counted and described, and touch noth
     assert.ok(new RegExp(`${k}:'`).test(read('game/lazy/shopstats.js')), k + ' has a name on the admin Shop page');
   }
   assert.ok(read('game/parts/js/0660-cartographer-pack.js').includes("['Your letter desk','Pins and five labels on conversations','Also your own labels, pinned letters and 12 templates']"));
-  assert.ok(read('game/parts/js/0670-one-month-at-the-chancery.js').includes('<li><b>Your layout:</b>'));
+  assert.ok(read('game/parts/js/2026-12-22-shop-pages.js').includes('<li><b>Your layout:</b>'));
   /* comfort only: nothing here reads or writes what the economy, the queue, timers or units use */
   for (const w of ['.res', 'bq', 'gold', 'econ', 'timer', 'units', 'queue']) assert.ok(!part.includes(w), 'never ' + w);
 });

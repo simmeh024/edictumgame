@@ -814,32 +814,45 @@ const PP_SEAL_TONES = Object.freeze({ red: ['#9b1c1c', '#f8e7da'], blue: ['#1e3a
   bronze: ['#8f5524', '#fde6c8'], silver: ['#9ca3af', '#1f2937'], gold: ['#b8860b', '#fff4cc'], porphyry: ['#6b2a5e', '#f6d365'], victor: ['#c9a227', '#4a1442'] });
 const PIECES = Object.fromEntries(Object.keys(PP_STUDIO).map(k => [k, Object.fromEntries(PP_STUDIO[k].map(p => [p.id, p]))]));
 const PP_CD0 = Object.freeze(Object.fromEntries(Object.keys(PP_STUDIO).map(k => [k, PP_STUDIO[k][0].id])));
+/* the Shop packs' backs (docs/par-pari.md › Backs from the Shop): a whole back, drawn as one picture, in the place of the
+   pattern, the colours and the emblem (those stay kept under it). A design names one in w; its piece in the Shop is
+   'pb-' and that id (functions/shop-catalogue.json). It is bought, not won, so no group unlocks it and no group is needed
+   to use it: the server asks the nation's finery instead (own, in ppCdCheck). A look, and nothing else */
+const PP_PACK_BACKS = Object.freeze({ charter: 'First Charter', holo: 'Microprint', frost: 'First Frost', shieldwall: 'Shield Wall', serpent: 'The World Serpent', compass: 'Compass Rose',
+  kente: 'Kente Cloth', longcount: 'The Long Count', aquila: 'The Eagle Standard', delft: 'Blue Flowers', terra: 'Terra Incognita', rosette: 'Engraver’s Rosette', letter: 'Sealed Letter',
+  barcode: 'Bar Code', hearts: 'Paper Hearts' });
+const ppPackBack = w => typeof w === 'string' && Object.prototype.hasOwnProperty.call(PP_PACK_BACKS, w);
 /* a design as it is kept: known pieces other than the classic ones, or null */
 function ppCdClean(o) {
   if (!o || typeof o !== 'object') return null;
   const out = {};
   for (const k of Object.keys(PP_CD0)) if (typeof o[k] === 'string' && PIECES[k][o[k]] && o[k] !== PP_CD0[k]) out[k] = o[k];
+  if (ppPackBack(o.w)) out.w = o.w;
   return Object.keys(out).length ? out : null;
 }
 /* the design a nation's cards show: every piece of it the nation has unlocked (top), the classic one otherwise */
 function ppCd(o, top) {
   const t = Math.floor(+top || 0), out = { ...PP_CD0 };
   if (o && typeof o === 'object') for (const k of Object.keys(PP_CD0)) { const p = typeof o[k] === 'string' ? PIECES[k][o[k]] : null; if (p && p.g <= t) out[k] = p.id; }
+  if (o && typeof o === 'object' && ppPackBack(o.w)) out.w = o.w;
   return out;
 }
 /* why a design may not be kept: '' when it may, 'pp_design' for a piece that does not exist, 'pp_locked' for one the
-   nation has not unlocked (need: the group that unlocks it) */
-function ppCdCheck(o, top) {
+   nation has not unlocked (need: the group that unlocks it), 'pp_pack' for a Shop pack's back it does not hold (own: the
+   pieces its finery lists) */
+function ppCdCheck(o, top, own) {
   const t = Math.floor(+top || 0);
   if (!o || typeof o !== 'object' || Array.isArray(o)) return { code: 'pp_design' };
   /* every piece but the classic ones is won at Vellum or above, so the classic look is always allowed */
   let need = 0;
   for (const k of Object.keys(o)) {
+    if (k === 'w') { if (!ppPackBack(o.w)) return { code: 'pp_design' }; continue; }
     const p = Object.prototype.hasOwnProperty.call(PIECES, k) && typeof o[k] === 'string' ? PIECES[k][o[k]] : null;
     if (!p) return { code: 'pp_design' };
     if (p.g > t) need = Math.max(need, p.g);
   }
-  return need ? { code: 'pp_locked', need } : { code: '' };
+  if (need) return { code: 'pp_locked', need };
+  return o.w && !(Array.isArray(own) && own.includes('pb-' + o.w)) ? { code: 'pp_pack', w: o.w } : { code: '' };
 }
 /* the pieces a group unlocks, and how many a nation has unlocked */
 const ppUnlocksAt = g => Object.keys(PP_STUDIO).flatMap(k => PP_STUDIO[k].filter(p => p.g === g && g > 0).map(p => ({ k, ...p })));
@@ -976,8 +989,190 @@ function ppEmblem(e, G, B, ini) {
 /* the back of a nation's card (cd: its design as ppCd gives it; ini: its name, for the initials) */
 function ppBackSvg(cd, ini) {
   const c = ppCd(cd, PP_VICTOR), [B, L, G] = PP_TONES[c.t] || PP_TONES.aubergine;
+  if (c.w) return ppPackBackSvg(c.w);
   return `<svg viewBox="0 0 60 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="60" height="84" fill="${B}"/>${ppPattern(c.b, L, G)}`
     + `<rect x="5" y="5" width="50" height="74" rx="4" fill="none" stroke="${G}" stroke-width="1.2"/><circle cx="30" cy="42" r="13" fill="${B}" stroke="${G}" stroke-width="1.4"/>${ppEmblem(c.e, G, B, ini)}</svg>`;
+}
+/* ── the Shop packs' backs, each a picture of its own (60 × 84) ──
+   No ids inside (many cards stand on one page), nothing a player writes. pbR: a rosette's line, pbP: a point on a circle */
+const pbP = (cx, cy, r, a) => `${r1(cx + r * Math.cos(a))} ${r1(cy + r * Math.sin(a))}`;
+function pbR(cx, cy, R, r, k, ph) { const n = Math.max(40, k * 8); let d = ''; for (let i = 0; i < n; i++) { const t = i * 2 * Math.PI / n, q = R + r * Math.cos(k * t + (ph || 0)); d += (i ? 'L' : 'M') + pbP(cx, cy, q, t); } return d + 'z'; }
+const pbRect = (B) => `<rect width="60" height="84" fill="${B}"/>`;
+const pbFrame = (G, w) => `<rect x="3.5" y="3.5" width="53" height="77" rx="3" fill="none" stroke="${G}" stroke-width="${w || 1.1}"/><rect x="5.6" y="5.6" width="48.8" height="72.8" rx="2" fill="none" stroke="${G}" stroke-width=".4"/>`;
+const pbDisc = (x, y, r) => `M${r1(x - r)} ${r1(y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+const PB_ART = {
+  charter() {
+    let ray = '', dot = '';
+    for (let i = 0; i < 32; i++) { const a = i * Math.PI / 16; ray += `M${pbP(30, 42, 22, a)}L${pbP(30, 42, 60, a - .035)}L${pbP(30, 42, 60, a + .035)}z`; }
+    for (const [x, y] of [[10, 10], [50, 10], [10, 74], [50, 74]]) dot += pbR(x, y, 2.6, 1.1, 5);
+    const g = '#e2bd63', w = '#f7e6b4';
+    return pbRect('#131b45') + `<path d="${ray}" fill="#2a3778" opacity=".55"/>` + [0, 1.05, 2.1].map(p => `<path d="${pbR(30, 42, 19, 3.2, 14, p)}" fill="none" stroke="${g}" stroke-width=".45" opacity=".9"/>`).join('')
+      + `<path d="${pbR(30, 42, 25.5, 1.6, 26)}" fill="none" stroke="${g}" stroke-width=".35" opacity=".6"/><circle cx="30" cy="42" r="13.6" fill="#0d1435" stroke="${g}" stroke-width="1"/>`
+      /* the keystone at the crown of its arch */
+      + `<path d="M20.5 50.5V45a9.5 9.5 0 0 1 19 0v5.5h-4.3V45a5.2 5.2 0 0 0-10.4 0v5.5z" fill="${g}"/><path d="M22 38.8l3.3 2.4M38 38.8l-3.3 2.4M20.5 45h4.3M35.2 45h4.3" stroke="#0d1435" stroke-width=".6"/><path d="M26.9 33h6.2l-1.5 8.7h-3.2z" fill="${w}"/><path d="M30 33v8.7h1.6l1.5-8.7z" fill="#c9983a"/><path d="M19.5 50.5h21" stroke="${w}" stroke-width="1"/>`
+      + `<path d="${dot}" fill="${g}"/>` + pbFrame(g);
+  },
+  holo() {
+    let mic = '', mer = '';
+    for (let y = 2; y < 84; y += 2.4) { mic += `M0 ${r1(y)}`; for (let x = 0; x < 60; x += 6) mic += `q1.5 -1.6 3 0t3 0`; }
+    for (const r of [3, 6.2, 9.4]) mer += `M30 32.6a${r} 9.4 0 0 0 0 18.8a${r} 9.4 0 0 0 0-18.8`;
+    const bands = [['#ff9ec7', -8], ['#ffe08a', 4], ['#8ff0d0', 16], ['#8fc7ff', 28], ['#cfa4ff', 40]].map(([c, x]) => `<path d="M${x} 84l34-84h12l-34 84z" fill="${c}" opacity=".3"/>`).join('');
+    return pbRect('#1f2c3a') + `<path d="${mic}" fill="none" stroke="#6f8ba6" stroke-width=".3" opacity=".7"/>` + bands
+      + `<circle cx="30" cy="42" r="14.5" fill="#1a2532" stroke="#e8f2fb" stroke-width=".8"/>` + [0, 1.6].map(p => `<path d="${pbR(30, 42, 12, 1.2, 24, p)}" fill="none" stroke="#a9e9ff" stroke-width=".35"/>`).join('')
+      + `<path d="${mer}M20.6 42h18.8M22 37h16M22 47h16M30 32.6v18.8" fill="none" stroke="#e8f2fb" stroke-width=".7"/><path d="M22 34l16 16h-5L22 39z" fill="#ffd1ec" opacity=".35"/>`
+      + `<rect x="8" y="9" width="9" height="7" rx="1.2" fill="#e7c878"/><path d="M8 11.4h3v2.3H8M17 11.4h-3v2.3h3M11 9v7M14 9v7" stroke="#8a6a24" stroke-width=".4" fill="none"/>`
+      + `<path d="M8 70.5h2M11 70.5h5M17 70.5h1M19 70.5h7M27.5 70.5h2M31 70.5h9M41.5 70.5h2M45 70.5h7M8 73.8h7M16.5 73.8h2M20 73.8h4M25.5 73.8h9M36 73.8h2M39.5 73.8h5M46 73.8h6" stroke="#dbe8f4" stroke-width="1.5" opacity=".85"/>` + pbFrame('#cfe0ef', .8);
+  },
+  frost() {
+    let arm = '', dots = '', rime = '';
+    for (let i = 0; i < 6; i++) {
+      const a = i * 60;
+      arm += `<g transform="rotate(${a} 30 42)"><path d="M30 42V21.5M30 35l-4.5-4.5M30 35l4.5-4.5M30 29.8l-5-5M30 29.8l5-5M30 25l-2.8-2.8M30 25l2.8-2.8M26.8 36.5L30 33.3l3.2 3.2"/></g>`;
+    }
+    const R = ppRand(5);
+    for (let i = 0; i < 60; i++) dots += pbDisc(r1(R() * 60), r1(R() * 84), r1(.2 + R() * .5));
+    for (const [x, y, s, t] of [[0, 0, 1, 1], [60, 0, -1, 1], [0, 84, 1, -1], [60, 84, -1, -1]]) for (let i = 0; i < 7; i++) { const a = (.08 + i * .235), L = 11 + (i % 3) * 4.5, ex = x + s * L * Math.cos(a), ey = y + t * L * Math.sin(a), m = .6; rime += `M${x} ${y}L${r1(ex)} ${r1(ey)}M${r1(x + (ex - x) * m)} ${r1(y + (ey - y) * m)}l${r1(s * 3)} ${r1(t * -.6)}M${r1(x + (ex - x) * m)} ${r1(y + (ey - y) * m)}l${r1(s * -.4)} ${r1(t * 3)}`; }
+    return pbRect('#0e2747') + `<path d="M0 0h60v26Q30 36 0 26z" fill="#1c4470" opacity=".7"/><path d="M0 62Q30 50 60 62v22H0z" fill="#2b6592" opacity=".6"/><circle cx="30" cy="42" r="24" fill="#7fc3e6" opacity=".13"/><circle cx="30" cy="42" r="17" fill="#a8dcf4" opacity=".14"/>`
+      + `<path d="${rime}" fill="none" stroke="#d9f1fb" stroke-width=".7" stroke-linecap="round" opacity=".85"/><path d="${dots}" fill="#fff" opacity=".75"/>`
+      + `<g fill="none" stroke="#6db4da" stroke-width="2.6" stroke-linecap="round" opacity=".45">${arm}</g><g fill="none" stroke="#f5fcff" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">${arm}</g><path d="M30 38.2l3.3 1.9v3.8L30 45.8l-3.3-1.9v-3.8z" fill="#cdeefb" stroke="#fff" stroke-width=".6"/>`
+      + pbFrame('#bfe3f4', .8);
+  },
+  shieldwall() {
+    const sh = (x, y, r, big) => `<circle cx="${x}" cy="${y + .8}" r="${r}" fill="#000" opacity=".28"/><circle cx="${x}" cy="${y}" r="${r}" fill="#b9812f"/><circle cx="${x}" cy="${y}" r="${r1(r * .9)}" fill="#e2b259"/><circle cx="${x}" cy="${y}" r="${r1(r * .8)}" fill="#8f1d1d"/><path d="M${r1(x - r * .66)} ${r1(y - r * .2)}A${r1(r * .7)} ${r1(r * .7)} 0 0 1 ${r1(x + r * .1)} ${r1(y - r * .68)}" stroke="#d96a5a" stroke-width="${r1(r * .1)}" fill="none" stroke-linecap="round"/><path d="M${x} ${r1(y - r * .55)}l${r1(r * .52)} ${r1(r * 1.02)}h${r1(-r * .26)}L${x} ${r1(y - r * .06)}l${r1(-r * .26)} ${r1(r * .53)}h${r1(-r * .26)}z" fill="${big ? '#fbeecb' : '#eccf8d'}"/>`;
+    let sp = '', wall = '', key = '';
+    for (let x = 4; x < 60; x += 6.5) sp += `M${x} 84V9.5M${r1(x - 1.3)} 10L${x} 4.5l1.3 5.5z`;
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 6; i++) wall += sh(r1(-1 + i * 11.6 + (r % 2 ? 5.8 : 0)), 18 + r * 17.2, 7.6);
+    for (let x = 1; x < 60; x += 6) key += `M${x} 82.5v-5h5v3.4h-2.5v-1.5`;
+    return pbRect('#3f0d0d') + `<path d="M0 0h60v20H0z" fill="#6b2416"/><path d="${sp}" stroke="#d9b06a" stroke-width=".8" fill="#e9e2d0" opacity=".9"/>` + wall
+      + `<path d="M0 76h60v8H0z" fill="#1a0c08"/><path d="${key}" stroke="#e2b259" stroke-width=".8" fill="none"/>` + sh(30, 42, 17, 1) + `<circle cx="30" cy="42" r="14.9" fill="none" stroke="#f2d48c" stroke-width=".5" stroke-dasharray=".6 1.2"/>` + pbFrame('#e2b259', .9);
+  },
+  serpent() {
+    let sc = '', bod = '', bk = '';
+    for (let y = 0, r = 0; y < 90; y += 5, r++) for (let x = r % 2 ? -3.5 : 0; x < 64; x += 7) sc += `M${x} ${y}a3.5 3.8 0 0 0 7 0`;
+    /* the ring: scale upon scale from the tail to the head */
+    for (let i = 0; i <= 62; i++) { const t = -1.15 - i * (2 * Math.PI - .42) / 62, w = 1.1 + Math.min(1, i / 26) * 2.7, x = 30 + 17.5 * Math.cos(t), y = 42 + 21 * Math.sin(t); bod += `<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="${r1(w)}" ry="${r1(w * .92)}" fill="${i % 2 ? '#3c9a57' : '#57b86d'}" stroke="#0c2416" stroke-width=".35"/>`; if (i > 8 && i % 3 === 0) bk += `M${r1(30 + (17.5 + w * .9) * Math.cos(t))} ${r1(42 + (21 + w * .9) * Math.sin(t))}L${r1(30 + (17.5 + w + 1.9) * Math.cos(t + .03))} ${r1(42 + (21 + w + 1.9) * Math.sin(t + .03))}L${r1(30 + (17.5 + w * .9) * Math.cos(t + .075))} ${r1(42 + (21 + w * .9) * Math.sin(t + .075))}z`; }
+    return pbRect('#0d2417') + `<path d="${sc}" fill="none" stroke="#1f4d31" stroke-width=".9"/><ellipse cx="30" cy="42" rx="17" ry="20.5" fill="#07150d" opacity=".75"/><path d="${bk}" fill="#e0b64f"/>${bod}`
+      /* the head, its jaw over the tail */
+      + `<g transform="translate(35.8 22.6) rotate(16)"><path d="M-3.8 3.6C-5.5-1-1-4.6 4-4.2c4 .3 7.4 2.4 9.6 4.7-2 1.3-4 1.7-6 1.5l4.2 1.7c-2.7 1.9-6 2.3-9 1.5C.8 6.3-2.5 6.3-3.8 3.6z" fill="#57b86d" stroke="#0c2416" stroke-width=".5"/><path d="M-1-3.7l-3.4-3.2 5.7 1.5zM2.5-4.1L1.2-8l4.4 3.7z" fill="#e0b64f" stroke="#0c2416" stroke-width=".3"/><circle cx="4.3" cy="-1.2" r="1.15" fill="#ffd75e"/><path d="M4.3-2.2v2" stroke="#0c2416" stroke-width=".5"/></g>`
+      + `<path d="M30 30.5l6 5.5-2 11-4 6-4-6-2-11z" fill="#a3142a"/><path d="M30 30.5l6 5.5-6 2-6-2z" fill="#f0697d"/><path d="M30 38v15l-4-6-2-11z" fill="#d3304a"/><path d="M30 38l6-2-2 11-4 6z" fill="#7c0c1e"/>`
+      + pbFrame('#e0b64f');
+  },
+  compass() {
+    let rh = '', rope = '', tick = '', pts = '';
+    for (let i = 0; i < 32; i++) { const a = i * Math.PI / 16; rh += `M${pbP(30, 40, 4, a)}L${pbP(30, 40, 62, a)}`; tick += `M${pbP(30, 40, i % 4 ? 18.6 : 17.8, a)}L${pbP(30, 40, 19.8, a)}`; }
+    const pt = (n, R, r, c1, c2, off) => { for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / n + off, b = Math.PI / n; pts += `<path d="M30 40L${pbP(30, 40, r, a - b)}L${pbP(30, 40, R, a)}z" fill="${c1}"/><path d="M30 40L${pbP(30, 40, r, a + b)}L${pbP(30, 40, R, a)}z" fill="${c2}"/>`; } };
+    pt(8, 13.5, 4.6, '#d9b45f', '#8b6420', Math.PI / 8); pt(4, 17, 5.2, '#7fb0dc', '#2f5f92', Math.PI / 4); pt(4, 22.5, 5.6, '#fffaf0', '#b3473a', 0);
+    let wv = ''; for (const [y, o] of [[66, 0], [70.5, 3.5], [75, 0]]) { wv += `M${-7 + o} ${y}`; for (let x = 0; x < 10; x++) wv += 'q1.75-3.6 3.5 0t3.5 0'; }
+    for (let i = 0; i < 100; i++) { const L = 260 * i / 100, w = 51, h = 75; let x, y, a; const q = L % (2 * (w + h)); if (q < w) { x = 4.5 + q; y = 4.5; a = 0; } else if (q < w + h) { x = 55.5; y = 4.5 + q - w; a = 90; } else if (q < 2 * w + h) { x = 55.5 - (q - w - h); y = 79.5; a = 180; } else { x = 4.5; y = 79.5 - (q - 2 * w - h); a = 270; } rope += `<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="1.7" ry=".85" transform="rotate(${a + 38} ${r1(x)} ${r1(y)})"/>`; }
+    return pbRect('#0f2d4d') + `<path d="${rh}" stroke="#5f8fb8" stroke-width=".35" opacity=".7"/><path d="M0 62h60v22H0z" fill="#0b2038" opacity=".6"/><path d="${wv}" fill="none" stroke="#9cc6e6" stroke-width=".9" stroke-linecap="round"/>`
+      + `<circle cx="30" cy="40" r="20.3" fill="#123a61" stroke="#d9b45f" stroke-width=".9"/><circle cx="30" cy="40" r="17.3" fill="none" stroke="#d9b45f" stroke-width=".35"/><path d="${tick}" stroke="#f3e3b8" stroke-width=".6"/>${pts}<circle cx="30" cy="40" r="2.5" fill="#d9b45f" stroke="#0f2d4d" stroke-width=".5"/>`
+      + `<path d="M30 12.2c1 1.5 2.5 1.7 2.5 3.2 0 1-1 1.5-1.7.9l.3 1.7h-2.2l.3-1.7c-.7.6-1.7.1-1.7-.9 0-1.5 1.5-1.7 2.5-3.2z" fill="#f3e3b8"/><g fill="#d8bd86" stroke="#7b5b2a" stroke-width=".3">${rope}</g>`;
+  },
+  kente() {
+    const C = { g: '#e3a91f', r: '#b3261e', n: '#17713f', k: '#1a1410', b: '#1d4f93', w: '#f6e7c1' };
+    let out = '';
+    const plain = (x, y, a, b) => { let s = `<path d="M${x} ${y}h12v12h-12z" fill="${C[a]}"/>`; for (let i = 0; i < 4; i++) s += `<path d="M${x} ${y + 1 + i * 3}h12v1.3h-12z" fill="${C[b]}"/>`; return s; };
+    const step = (x, y, a, b, c) => `<path d="M${x} ${y}h12v12h-12z" fill="${C[a]}"/><path d="M${x + 6} ${y + .6}h1.6v1.8h1.6v1.8h1.6v3.6h-1.6v1.8h-1.6v1.8H${x + 4.4}v-1.8h-1.6v-1.8h-1.6v-3.6h1.6v-1.8h1.6v-1.8z" fill="${C[b]}"/><path d="M${x + 4.4} ${y + 4.2}h3.2v3.6h-3.2z" fill="${C[c]}"/>`;
+    const zig = (x, y, a, b, c) => `<path d="M${x} ${y}h12v12h-12z" fill="${C[a]}"/><path d="M${x} ${y + 4}l3-3 3 3 3-3 3 3v2l-3-3-3 3-3-3-3 3z" fill="${C[b]}"/><path d="M${x} ${y + 9}l3-3 3 3 3-3 3 3v2l-3-3-3 3-3-3-3 3z" fill="${C[c]}"/>`;
+    const chk = (x, y, a, b) => { let d = ''; for (let i = 0; i < 6; i++) for (let k = 0; k < 6; k++) if ((i + k) % 2) d += `M${x + i * 2} ${y + k * 2}h2v2h-2z`; return `<path d="M${x} ${y}h12v12h-12z" fill="${C[a]}"/><path d="${d}" fill="${C[b]}"/>`; };
+    for (let c = 0; c < 5; c++) for (let r = 0; r < 7; r++) {
+      const x = c * 12, y = r * 12, k = (r + (c % 2 ? 3 : 0) + c) % 6;
+      out += k === 0 ? step(x, y, 'k', 'g', 'r') : k === 1 ? plain(x, y, 'r', 'g') : k === 2 ? zig(x, y, 'n', 'g', 'w') : k === 3 ? chk(x, y, 'k', 'g') : k === 4 ? plain(x, y, 'n', 'k') : step(x, y, 'g', 'r', 'n');
+    }
+    let weave = ''; for (let y = 0; y < 84; y += 1.5) weave += `M0 ${y}h60`;
+    return out + `<path d="${weave}" stroke="#000" stroke-width=".35" opacity=".16"/><path d="M12 0v84M24 0v84M36 0v84M48 0v84" stroke="#120c08" stroke-width=".9"/>`
+      + `<circle cx="30" cy="42" r="14" fill="#1a1410" stroke="#e3a91f" stroke-width="1.4"/>` + [11, 8, 5].map((r, i) => `<circle cx="30" cy="42" r="${r}" fill="none" stroke="${i === 1 ? '#f6e7c1' : '#e3a91f'}" stroke-width="1.5"/>`).join('') + '<circle cx="30" cy="42" r="2" fill="#e3a91f"/>';
+  },
+  longcount() {
+    let gl = '', st = '';
+    /* twenty places round the ring, each a number in bars and dots */
+    for (let i = 0; i < 12; i++) { const a = i * 30, n = i + 1, bars = Math.floor(n / 5), dots = n % 5; let g = ''; for (let b = 0; b < bars; b++) g += `<path d="M27.2 ${r1(20.9 + b * 1.9)}h5.6v1.2h-5.6z"/>`; for (let d = 0; d < dots; d++) g += `<circle cx="${r1(30 + (d - (dots - 1) / 2) * 1.65)}" cy="19.4" r=".68"/>`; gl += `<g transform="rotate(${a} 30 42)">${g}</g>`; }
+    for (const [x, y, s, t] of [[6.5, 6.5, 1, 1], [53.5, 6.5, -1, 1], [6.5, 77.5, 1, -1], [53.5, 77.5, -1, -1]]) st += `<path transform="translate(${x} ${y}) scale(${s} ${t})" d="M0 0h13v3h-3v3H7v3H4v3H0zM2 2v5.5h2V4h3.5V2z" fill-rule="evenodd"/>`;
+    let ray = ''; for (let i = 0; i < 12; i++) { const a = (i * 30 + 15) * Math.PI / 180; ray += `M${pbP(30, 42, 25.6, a - .1)}L${pbP(30, 42, 29.5, a)}L${pbP(30, 42, 25.6, a + .1)}z`; }
+    return pbRect('#0b3029') + `<path d="M0 0h60v84H0z" fill="#125246" opacity=".45"/><g fill="#d9a441">${st}</g><g transform="translate(3 4.2) scale(.9)"><path d="${ray}" fill="#d9a441"/><circle cx="30" cy="42" r="25.2" fill="#cbbd97"/><circle cx="30" cy="42" r="25.2" fill="none" stroke="#6d5d3a" stroke-width=".8"/><circle cx="30" cy="42" r="17" fill="#177a63" stroke="#6d5d3a" stroke-width=".8"/><circle cx="30" cy="42" r="15.3" fill="none" stroke="#8fe0c4" stroke-width=".5"/><g fill="#7d2b1b">${gl}</g>`
+      /* the day's face, in the manner of a carved glyph: headband, eyes, nose, teeth and ear spools */
+      + `<path d="M20.5 38a4 4 0 0 1 4-4h11a4 4 0 0 1 4 4v8.5a6 6 0 0 1-6 6h-7a6 6 0 0 1-6-6z" fill="#e8ddbd" stroke="#0b3029" stroke-width=".8"/><path d="M20.5 37.8h19v-1.3a3.5 3.5 0 0 0-3.5-3.5H24a3.5 3.5 0 0 0-3.5 3.5z" fill="#d9a441" stroke="#0b3029" stroke-width=".6"/><circle cx="30" cy="35.3" r="1.3" fill="#177a63"/><circle cx="25" cy="35.5" r=".8" fill="#177a63"/><circle cx="35" cy="35.5" r=".8" fill="#177a63"/><path d="M23 40.3h4.6v2.6h-3a1.6 1.6 0 0 1-1.6-1.6zM32.4 40.3H37v1a1.6 1.6 0 0 1-1.6 1.6h-3z" fill="#0b3029"/><circle cx="26.4" cy="41.5" r=".7" fill="#8fe0c4"/><circle cx="33.6" cy="41.5" r=".7" fill="#8fe0c4"/><path d="M29 39.5h2l.9 5.8h-3.8z" fill="#c9b684" stroke="#0b3029" stroke-width=".5"/><path d="M26 47.3h8v2.9h-2v-1.5h-4v1.5h-2z" fill="#7d2b1b"/><circle cx="18.8" cy="43.5" r="2.2" fill="#8fe0c4" stroke="#0b3029" stroke-width=".7"/><circle cx="41.2" cy="43.5" r="2.2" fill="#8fe0c4" stroke="#0b3029" stroke-width=".7"/></g>`
+      + pbFrame('#d9a441', .8);
+  },
+  aquila() {
+    let lv = '', flu = '';
+    for (let i = 0; i < 13; i++) { const th = 104 + i * 11.6, t = th * Math.PI / 180, x = 30 + 19 * Math.cos(t), y = 41 + 19 * Math.sin(t), a = th + 66; for (const m of [1, -1]) for (const q of [0, 34]) lv += `<ellipse cx="${r1(30 + m * (x - 30))}" cy="${r1(y)}" rx="3.5" ry="1.25" transform="rotate(${r1(m * (a + q * (i % 2 ? 1 : -1) * .6))} ${r1(30 + m * (x - 30))} ${r1(y)})"/>`; }
+    for (const x of [2, 4.4, 53.2, 55.6]) flu += `M${x} 8v68M${r1(x + 1.2)} 8v68`;
+    /* a wing: feathers fanned from the shoulder, longest at the tip */
+    let wing = ''; for (let i = 0; i < 7; i++) { const a = -62 + i * 15, L = 13.6 - i * 1.15; wing += `<path transform="translate(32 38) rotate(${a})" d="M0-1.3Q${r1(L * .6)} -2 ${r1(L)} 0Q${r1(L * .6)} 1.6 0 1.3z"/>`; }
+    return pbRect('#3d0d2e') + `<path d="M0 0h60v84H0z" fill="#66154c" opacity=".35"/><path d="M0 8h7v68H0zM53 8h7v68h-7z" fill="#e9e1d2"/><path d="${flu}" stroke="#b5a98f" stroke-width=".5"/><path d="M0 4h8.5v4H0zM51.5 4H60v4h-8.5zM0 76h8.5v4H0zM51.5 76H60v4h-8.5z" fill="#fbf5e8"/><path d="M0 0h60v4H0zM0 80h60v4H0z" fill="#d6aa4a"/>`
+      + `<g fill="#d6aa4a" stroke="#6d4a12" stroke-width=".25">${lv}</g><path d="M27.5 61q2.5-1.8 5 0l1.8 4-4.3-2-4.3 2z" fill="#b3261e"/>`
+      + `<g fill="#f0cf74" stroke="#6d4a12" stroke-width=".4">${wing}<g transform="translate(60) scale(-1 1)">${wing}</g><path d="M27.3 36.5c.3-3 1.4-5.2 3-5.8 1.2-.4 2.7 0 3.7 1.3l-2 .8c.6 1.3.8 2.5.8 3.7l1.2 6.5-2.6 3.3 1.3 4.5-2.7-1.5-2.7 1.5 1.3-4.5-2.6-3.3z"/></g><circle cx="31.2" cy="32.4" r=".5" fill="#3d0d2e"/>`
+      + `<path d="M22.5 51.5h15v5h-15z" fill="#b3261e" stroke="#f0cf74" stroke-width=".6"/><text x="30" y="55.5" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="4.4" letter-spacing=".8" fill="#fbeecb">SPQ</text>`;
+  },
+  delft() {
+    const b = '#234f94', l = '#5f86c2';
+    let cor = '', crk = '', sail = '', tu = '';
+    /* the ox-head corners of a Dutch tile, meeting where four tiles meet */
+    for (const [x, y] of [[0, 0], [60, 0], [0, 84], [60, 84], [0, 42], [60, 42], [30, 0], [30, 84]]) cor += `<g transform="translate(${x} ${y})"><path d="M0-6.5C2-4 4-2 6.5 0 4 2 2 4 0 6.5-2 4-4 2-6.5 0-4-2-2-4 0-6.5z" fill="${b}"/><circle r="2" fill="#f8fafd"/><circle r=".9" fill="${b}"/><path d="M5-5c1.5 0 2.5 1 2.5 2.5M-5-5C-6.5-5-7.5-4-7.5-2.5M5 5c1.5 0 2.5-1 2.5-2.5M-5 5c-1.5 0-2.5-1-2.5-2.5" fill="none" stroke="${b}" stroke-width=".7"/></g>`;
+    const R = ppRand(23); for (let i = 0; i < 16; i++) { const x = R() * 60, y = R() * 84; crk += `M${r1(x)} ${r1(y)}l${r1(R() * 6 - 3)} ${r1(R() * 5)}l${r1(R() * 5 - 2)} ${r1(R() * 5)}`; }
+    for (let i = 0; i < 4; i++) sail += `<g transform="rotate(${i * 90 + 32} 30 33)"><path d="M30 33V17.5" stroke="${b}" stroke-width=".9"/><path d="M30.3 31V18.5h4V31z" fill="#dfe8f6" stroke="${b}" stroke-width=".5"/><path d="M30.3 21.6h4M30.3 24.7h4M30.3 27.8h4M32.3 18.5V31" stroke="${l}" stroke-width=".35"/></g>`;
+    for (const [x, y, s] of [[13, 63, 1], [20, 66, .8], [44, 65, 1], [50.5, 62, .8]]) tu += `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 2v6M0 7C-3 6-3.5 3.5-3.5 2.5M0 7c3-1 3.5-3.5 3.5-4.5" fill="none" stroke="${b}" stroke-width=".7"/><path d="M-2.6-3.2L-1.3-1.5 0-4l1.3 2.5 1.3-1.7C3.4.2 2 2.5 0 2.5S-3.4.2-2.6-3.2z" fill="${l}" stroke="${b}" stroke-width=".5"/></g>`;
+    return pbRect('#f3f6fb') + `<path d="${crk}" fill="none" stroke="#b9c8df" stroke-width=".3"/><path d="M30 0v84M0 42h60" stroke="#d5dfee" stroke-width=".5"/>${cor}<circle cx="30" cy="42" r="25.5" fill="#f8fafd" stroke="${b}" stroke-width=".9"/><circle cx="30" cy="42" r="23.8" fill="none" stroke="${l}" stroke-width=".4"/>`
+      + `<path d="M8 53q6-2 11 0t11 0 11 0 11 0c-3 8-11 13.5-22 13.5S11 61 8 53z" fill="#c9d8ef"/><path d="M10 56q5-1.5 10 0t10 0 10 0 10 0M13 59.5q4.5-1.5 9 0t9 0 9 0 6 0" fill="none" stroke="${l}" stroke-width=".5"/><path d="M10 30c2-2.5 5-2 6 0 2-1 4 0 4 1.5H9zM42 25c1.5-2 4-1.6 5 0 1.7-.6 3 0 3 1.5H41z" fill="#dfe8f6" stroke="${l}" stroke-width=".4"/>`
+      + `<path d="M26 34.5h8l3 19H23z" fill="#fff" stroke="${b}" stroke-width=".8"/><path d="M30 34.5h4l3 19h-6z" fill="${l}" opacity=".45"/><path d="M25.2 34.7q4.8-6.4 9.6 0z" fill="${b}"/><path d="M23.7 46h12.6v1.5H23.5z" fill="${b}"/><path d="M28.4 53.5v-3.8a1.6 1.6 0 0 1 3.2 0v3.8z" fill="${b}"/><path d="M28.8 39h2.4v2.8h-2.4z" fill="${b}"/>${sail}<circle cx="30" cy="33" r="1.3" fill="${b}"/>${tu}`;
+  },
+  terra() {
+    const ink = '#4b3318', sea = '#a9bfa9';
+    let hach = '', mt = '', rh = '', tr = '';
+    for (let i = 0; i < 16; i++) rh += `M44 63L${pbP(44, 63, 90, i * Math.PI / 8)}`;
+    for (const [x, y, s] of [[22, 27, 1], [27, 24, 1.2], [33, 26, 1], [38, 30, .8], [18, 32, .8]]) mt += `<path d="M${r1(x - 3.6 * s)} ${r1(y + 3 * s)}L${x} ${r1(y - 3.2 * s)}L${r1(x + 3.6 * s)} ${r1(y + 3 * s)}" fill="#e7d3a2" stroke="${ink}" stroke-width=".6"/><path d="M${x} ${r1(y - 3.2 * s)}l${r1(1.2 * s)} ${r1(3 * s)} ${r1(-.6 * s)} ${r1(.9 * s)} ${r1(1.3 * s)} ${r1(2.3 * s)}h${r1(1.7 * s)}z" fill="${ink}" opacity=".55"/>`;
+    for (const [x, y] of [[20, 39], [23, 41], [26, 39.5], [29, 42], [33, 37], [36, 39]]) tr += `<path d="M${x} ${y}v1.6" stroke="${ink}" stroke-width=".5"/><path d="M${x} ${y - 3}l1.6 3.2h-3.2z" fill="#6f7f45" stroke="${ink}" stroke-width=".3"/>`;
+    const land = 'M12 20c4-7 11-9 18-8 8 1 13 4 15 10 2 5-1 8 1 12 2 5-4 8-8 11-5 4-8 9-14 8-6 0-6-7-9-11-4-6-6-14-3-22z';
+    for (const w of [4.2, 2.8, 1.4]) hach += `<path d="${land}" fill="none" stroke="#5f7f74" stroke-width="${w}" opacity=".25"/>`;
+    return pbRect('#e4d2a3') + `<path d="M6 6h48v72H6z" fill="${sea}"/><path d="${rh}" stroke="#6b5a34" stroke-width=".25" opacity=".55"/>${hach}<path d="${land}" fill="#efdfb4" stroke="${ink}" stroke-width=".8"/><path d="M31 46c-1-4 2-6 0-10-1.5-3-5-3.5-6-7" fill="none" stroke="#5f7f74" stroke-width=".9"/>${mt}${tr}`
+      + `<path d="M22 51l3 4 4 .5 3 4 5 .5" fill="none" stroke="#a3261b" stroke-width=".9" stroke-dasharray="1.6 1.2"/><path d="M36.4 58.5l3 3M39.4 58.5l-3 3" stroke="#a3261b" stroke-width="1"/>`
+      /* the sea-serpent, in three humps */
+      + `<path d="M10 67.5c0-4 5-4 5 0M17 67.5c0-3.4 4.6-3.4 4.6 0M23.5 67.5c0-2.6 3.6-2.6 3.6 0" fill="none" stroke="#2f6b4a" stroke-width="1.9"/><path d="M10 67.5c-.5-3-3.2-3.6-2.7-6.3.3-1.5 2.3-1.7 3.3-.6l-1.5 1.2 1.7.5" fill="none" stroke="#2f6b4a" stroke-width="1.3"/><path d="M8.5 68.5q2.5 1.6 5 0t5 0 5 0 5 0" fill="none" stroke="${ink}" stroke-width=".5"/>`
+      + `<circle cx="44" cy="63" r="6.5" fill="#efdfb4" stroke="${ink}" stroke-width=".6"/><path d="M44 54.5l1.7 6.8 6.8 1.7-6.8 1.7L44 71.5l-1.7-6.8-6.8-1.7 6.8-1.7z" fill="${ink}"/><path d="M44 54.5V63l-1.7-1.7z" fill="#a3261b"/><path d="M44 63h8.5l-6.8 1.7zM44 63v8.5l1.7-6.8zM44 63h-8.5l6.8-1.7z" fill="#d9c08a"/>`
+      + `<path d="M11 71.3h27.5l1.8 2.7-1.8 2.7H11l1.3-2.7z" fill="#f6e9c4" stroke="${ink}" stroke-width=".5"/><text x="25.6" y="75" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="2.9" fill="${ink}">Terra Incognita</text>`
+      + `<rect x="3.2" y="3.2" width="53.6" height="77.6" fill="none" stroke="${ink}" stroke-width=".6"/><path d="M4.6 4.6h50.8v74.8H4.6z" fill="none" stroke="${ink}" stroke-width="1.6" stroke-dasharray="4 4"/><path d="M6 6h48v72H6z" fill="none" stroke="${ink}" stroke-width=".6"/>`;
+  },
+  rosette() {
+    const g = '#1f5a3e', o = '#a77b22';
+    let ln = ''; for (let y = 1; y < 84; y += 2) { ln += `M0 ${y}`; for (let x = 0; x < 60; x += 10) ln += `q2.5-1.9 5 0t5 0`; }
+    const rose = (x, y, R, r, k, c, w) => [0, .8, 1.6, 2.4].map(p => `<path d="${pbR(x, y, R, r, k, p)}" fill="none" stroke="${c}" stroke-width="${w}"/>`).join('');
+    return pbRect('#e3ecdc') + `<path d="${ln}" fill="none" stroke="#a9c4ab" stroke-width=".35"/><path d="M0 0h60v13H0zM0 71h60v13H0z" fill="${g}"/>` + rose(30, 42, 21, 5, 9, g, .32) + rose(30, 42, 14, 4.5, 12, o, .32) + rose(30, 42, 25.5, 1.4, 30, g, .28)
+      + `<circle cx="30" cy="42" r="9.5" fill="${g}" stroke="#e7cf87" stroke-width=".9"/>` + rose(30, 42, 7, 1.3, 14, '#cfe3c8', .25) + `<text x="30" y="45.7" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="10.5" fill="#f3e2ab">C</text>`
+      + [[10, 6.5], [50, 6.5], [10, 77.5], [50, 77.5]].map(([x, y]) => rose(x, y, 3.4, 1.2, 8, '#cfe3c8', .3)).join('') + `<g font-family="Georgia,serif" font-weight="700" font-size="5.2" fill="#f3e2ab" text-anchor="middle"><text x="30" y="8.8">100</text><text x="30" y="79.3">100</text></g>`
+      + `<path d="M3 13h54M3 71h54" stroke="#e7cf87" stroke-width=".6"/><rect x="2" y="2" width="56" height="80" rx="1.5" fill="none" stroke="#e7cf87" stroke-width=".7"/>`;
+  },
+  letter() {
+    let edge = ''; for (let i = -4; i < 40; i++) edge += `<path d="M${i * 7} 0h3.5l-3.5 5h-3.5zM${i * 7} 79h3.5l-3.5 5h-3.5z" fill="${i % 2 ? '#b5262f' : '#27508f'}"/><path d="M0 ${i * 7}l5-3.5v3.5l-5 3.5zM55 ${i * 7}l5-3.5v3.5l-5 3.5z" fill="${i % 2 ? '#b5262f' : '#27508f'}"/>`;
+    return pbRect('#f4ecd9') + edge + `<path d="M5 5h50v74H5z" fill="#f8f2e3"/><path d="M5 79L27 44h6l22 35z" fill="#efe4cb"/><path d="M5 5v74l24-37zM55 5v74L31 42z" fill="#f3ead5"/><path d="M5 79l22.5-35.5M55 79L32.5 43.5" stroke="#cdbb93" stroke-width=".6"/><path d="M5 5h50L33 43q-3 4-6 0z" fill="#000" opacity=".1"/><path d="M5 5h50L33 41.5q-3 4-6 0z" fill="#fbf6ea" stroke="#cdbb93" stroke-width=".7"/>`
+      + `<g fill="none" stroke="#43587d" stroke-width=".6" opacity=".7"><circle cx="17" cy="66" r="6.5"/><circle cx="17" cy="66" r="4.6"/><path d="M24.5 62.5q2-1.5 4 0t4 0M24.5 65.5q2-1.5 4 0t4 0M24.5 68.5q2-1.5 4 0t4 0"/></g><text x="17" y="67.3" text-anchor="middle" font-family="Georgia,serif" font-size="3.4" font-weight="700" fill="#43587d" opacity=".8">XXII</text>`
+      + `<path d="M24.8 50l-4.5 13 4.2-1.3 2.3 3.6L30 53zM35.2 50l4.5 13-4.2-1.3-2.3 3.6L30 53z" fill="#1f3f77"/><path d="M30 31.3c2.6-1.2 4.9.5 6.8 2.2 2.6.6 4.3 2.7 3.9 5.3 1.3 2.4 1 5-1.2 6.5-.6 2.7-2.7 4.3-5.3 4-2 1.9-4.6 2-6.5.2-2.7.2-4.7-1.4-5.2-4-2.1-1.5-2.8-3.9-1.7-6.2-.3-2.7 1.2-4.8 3.8-5.3 1.4-1.7 3.2-3 5.4-2.7z" fill="#a31f28"/><circle cx="30.2" cy="41" r="7" fill="#8a141d"/><circle cx="30.2" cy="41" r="6.4" fill="none" stroke="#d5545b" stroke-width=".5"/><path d="M23.5 36.5c1-2 2.9-3.3 5-3.6" stroke="#e58a8e" stroke-width=".9" fill="none" stroke-linecap="round"/>`
+      + `<path d="M26 44.7v-5.4l1.9 1.5 2.3-3.2 2.3 3.2 1.9-1.5v5.4z" fill="#e07a7f"/><path d="M26 45.6h8.4" stroke="#e07a7f" stroke-width=".8"/>`;
+  },
+  barcode() {
+    const W = [1, 2, 1, 1, 3, 1, 2, 2, 1, 3, 1, 1, 2, 1, 1, 2, 3, 1]; let x = 13, bar = '', bg = '';
+    for (let i = 0; i < W.length; i++) { const w = W[i] * .95; if (i % 2 === 0) bar += `M${r1(x)} 33h${r1(w)}v15h${r1(-w)}z`; x += w + .38; }
+    for (let i = 0; i < 26; i++) bg += `M${r1(i * 2.35)} 0h${[.5, 1.1, .4, .8][i % 4]}v84h-${[.5, 1.1, .4, .8][i % 4]}z`;
+    const star = Array.from({ length: 24 }, (_, i) => pbP(43.5, 21.5, i % 2 ? 7.6 : 9.4, i * Math.PI / 12)).join('L');
+    return pbRect('#0b0b0c') + `<path d="${bg}" fill="#1c1b19"/><path d="M-6 74L66 58v9L-6 83z" fill="#d8ae48"/><text transform="translate(31 73.4) rotate(-12.5)" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-weight="700" font-size="5" letter-spacing="1" fill="#0b0b0c">SALE · SALE</text>`
+      + `<path d="M30 13c-5 1.5-6 6-1.5 9.5" fill="none" stroke="#d8ae48" stroke-width=".8"/><path d="M30 20.5l11.5 6.5v27.5a1.8 1.8 0 0 1-1.8 1.8H20.3a1.8 1.8 0 0 1-1.8-1.8V27z" transform="translate(-6.6 0) scale(1.22 1)" fill="#000" opacity=".5"/><path d="M30 19L49 27v28a2 2 0 0 1-2 2H13a2 2 0 0 1-2-2V27z" fill="#f5e9c8"/><circle cx="30" cy="24.3" r="1.7" fill="#0b0b0c" stroke="#d8ae48" stroke-width=".9"/><path d="${bar}" fill="#0b0b0c"/><text x="30" y="53.3" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-weight="600" font-size="4.3" letter-spacing=".7" fill="#0b0b0c">30·11·2026</text>`
+      + `<path d="M${star}z" fill="#b3261e"/><text x="43.5" y="23.3" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="5" fill="#fff">SOLD</text>` + pbFrame('#d8ae48', .9);
+  },
+  hearts() {
+    const h = (x, y, s) => `M${r1(x)} ${r1(y + s * .95)}C${r1(x - s * 1.5)} ${r1(y)} ${r1(x - s * .95)} ${r1(y - s * .95)} ${r1(x)} ${r1(y - s * .3)}C${r1(x + s * .95)} ${r1(y - s * .95)} ${r1(x + s * 1.5)} ${r1(y)} ${r1(x)} ${r1(y + s * .95)}z`;
+    let sm = '', lace = '', hole = '';
+    for (let r = 0, y = 5; y < 84; y += 7.4, r++) for (let x = r % 2 ? 6 : 1.5; x < 62; x += 9) sm += h(x, y, 1.7);
+    /* the lace: scallops along a heart's edge, each pierced */
+    const at = (t, k) => { const x = 16 * Math.pow(Math.sin(t), 3), y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t); return [30 + x * k, 41 - y * k]; };
+    let len = 0, prev = at(0, 1.22); const N = 900, step = 4.05; for (let i = 0; i <= N; i++) { const p = at(i * 2 * Math.PI / N, 1.22); len += Math.hypot(p[0] - prev[0], p[1] - prev[1]); prev = p; if (len >= step || i === 0) { len = 0; lace += pbDisc(p[0], p[1], 2.7); hole += pbDisc(p[0], p[1], .95); } }
+    const big = k => { let d = ''; for (let i = 0; i <= 60; i++) { const p = at(i * Math.PI / 30, k); d += (i ? 'L' : 'M') + r1(p[0]) + ' ' + r1(p[1]); } return d + 'z'; };
+    return pbRect('#7c1236') + `<path d="${sm}" fill="#a32552"/><path d="${lace}${big(1.22)}" fill="#fff3f5"/><path d="${hole}" fill="#7c1236"/><path d="${big(1.1)}" fill="none" stroke="#e79ab0" stroke-width=".5" stroke-dasharray=".9 1.1"/><path d="${big(.98)}" fill="#d12e5c"/><path d="${big(.8)}" fill="#e4557d"/><path d="M19 33.5c.6-4 3.4-6.2 6.5-6" fill="none" stroke="#ffd3dd" stroke-width="1.5" stroke-linecap="round"/>`
+      /* the arrow through it */
+      + `<path d="M8 57L52 28" stroke="#f6d684" stroke-width="1.1"/><path d="M52 28l-1.8 5.2-3.3-5z" fill="#f6d684"/><path d="M8 57l.6-4.3 3.3-2.2-.6 4.3zM8 57l4.2 1.1 3.3-2.2-4.2-1.1z" fill="#fff3f5"/>` + pbFrame('#f6d684', .8);
+  }
+};
+function ppPackBackSvg(w) {
+  return `<svg viewBox="0 0 60 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ppPackBack(w) ? PB_ART[w]() : pbRect('#4a1d45')}</svg>`;
 }
 /* the wax seal stamped on a card won (s: the seal's piece) */
 function ppSealSvg(s, size) {
@@ -1031,5 +1226,5 @@ function ppTutor(k, hand, sa, seed) {
   for (const st of PP_DECK) sb[st] = ppClamp(ppVal(sa, st) + ppStep(Math.round((rnd() * 24 - 12) * 10) / 10, st), st);
   return { sb, pb: ppAuto(hand, sb), hint: [], show: false };
 }
-return Object.freeze({PP, PP_GROUPS, PP_GROUP_NAME, PP_TOP, PP_VICTOR, PP_GROUP_SEALS, PP_FEAT, PP_FEAT_ALL, PP_STATS, PP_G, PP_MOST, PP_LEAST, PP_STAT_NAME, PP_FIGS, PP_DECK, PP_MAX, ppMax, PP_UNIT, ppFigs, ppNums, ppWeek, ppWeekStart, ppSeasonStart, ppSeasonEnd, ppSeason, ppDay, ppOpen, ppCard, ppKind, ppRng, ppShuffle, ppHand, ppVal, ppTake, ppStrength, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, PP_PLACE, ppPlace, ppGain, ppLoss, ppChallenge, ppRecord, ppRoll, ppToday, ppAfterNoon, ppTickets, ppMoreAt, ppMoreText, ppDrawTurn, ppSwapsLeft, ppSettle, ppDayStat, ppStatAdd, ppCardTally, ppFoeTally, ppWhy, ppNearest, ppCardRates, ppBestWorst, ppNemesis, ppStrengths, ppCupTable, PP_THEMES, PP_THEME, PP_STD, PP_STD_ALL, ppThemeCard, ppThemeIn, PP_HOME, ppHome, ppSaturnalia, ppCupTheme, ppDayTheme, ppOffer, ppThemeCards, ppMastery, ppThemeBits, ppThemeNew, ppThemeKeep, ppThemeRates, ppBestWorstTheme, ppRegionOk, ppRegions, ppFeats, PP_HONOURS, ppHonours, ppHonoursClean, ppHonoursNew, ppHonoursKeep, ppThemeTk, ppStats, ppMeetWhy, ppCanMeet, PP_MEET_WHY, ppRankPlaces, ppLineId, PP_STUDIO_AT, PP_STUDIO_KINDS, PP_STUDIO, PP_TONES, PP_SEAL_TONES, PP_CD0, ppCdClean, ppCd, ppCdCheck, ppUnlocksAt, ppUnlocked, ppStudioLv, PP_CRATE_SEASON, PP_CRATES, PP_CRATE_ALL, PP_CRATE_IDS, ppCrateBits, ppCrateIds, ppCrateNew, ppCrateKeep, ppInitials, ppBackSvg, ppSealSvg, PP_TUTOR, ppTutor});
+return Object.freeze({PP, PP_GROUPS, PP_GROUP_NAME, PP_TOP, PP_VICTOR, PP_GROUP_SEALS, PP_FEAT, PP_FEAT_ALL, PP_STATS, PP_G, PP_MOST, PP_LEAST, PP_STAT_NAME, PP_FIGS, PP_DECK, PP_MAX, ppMax, PP_UNIT, ppFigs, ppNums, ppWeek, ppWeekStart, ppSeasonStart, ppSeasonEnd, ppSeason, ppDay, ppOpen, ppCard, ppKind, ppRng, ppShuffle, ppHand, ppVal, ppTake, ppStrength, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, PP_PLACE, ppPlace, ppGain, ppLoss, ppChallenge, ppRecord, ppRoll, ppToday, ppAfterNoon, ppTickets, ppMoreAt, ppMoreText, ppDrawTurn, ppSwapsLeft, ppSettle, ppDayStat, ppStatAdd, ppCardTally, ppFoeTally, ppWhy, ppNearest, ppCardRates, ppBestWorst, ppNemesis, ppStrengths, ppCupTable, PP_THEMES, PP_THEME, PP_STD, PP_STD_ALL, ppThemeCard, ppThemeIn, PP_HOME, ppHome, ppSaturnalia, ppCupTheme, ppDayTheme, ppOffer, ppThemeCards, ppMastery, ppThemeBits, ppThemeNew, ppThemeKeep, ppThemeRates, ppBestWorstTheme, ppRegionOk, ppRegions, ppFeats, PP_HONOURS, ppHonours, ppHonoursClean, ppHonoursNew, ppHonoursKeep, ppThemeTk, ppStats, ppMeetWhy, ppCanMeet, PP_MEET_WHY, ppRankPlaces, ppLineId, PP_STUDIO_AT, PP_STUDIO_KINDS, PP_STUDIO, PP_TONES, PP_SEAL_TONES, PP_CD0, PP_PACK_BACKS, ppPackBack, ppCdClean, ppCd, ppCdCheck, ppUnlocksAt, ppUnlocked, ppStudioLv, PP_CRATE_SEASON, PP_CRATES, PP_CRATE_ALL, PP_CRATE_IDS, ppCrateBits, ppCrateIds, ppCrateNew, ppCrateKeep, ppInitials, ppBackSvg, ppPackBackSvg, ppSealSvg, PP_TUTOR, ppTutor});
 };

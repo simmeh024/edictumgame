@@ -240,55 +240,17 @@ ptBust=(f=>function(seed,look,old){
 /* ── the passport's Snow Globe entry stamp is a case of ppStampBody's; the land and border in the Shop and Customise
    are branches of ctgLandSVG ── */
 
-/* ── the Winter Pack in the Shop: the card (sec limited, while on sale or owned) and its drawer ── */
-function shopWpArms(n,c){const a=Object.assign({s:'heater',d:'plain',t:['azure','argent'],c:'',ct:'argent',m:0,on:1},cz(n).a||{});return czArmsSVG({...a,s:'icicle',c:c||'c-reindeer',t:['azure','argent'],ct:'argent',d:'plain'});}
-function shopWpFlag(n,frame){const s=flagSVG(Object.assign({},n.flag||{},{p:'aurora',e:'e-reindeer'}),'');return frame?czFramed('f-hoarfrost',s):s;}
-function shopWpArt(n){try{return `<span class="shop-bf-art mini">${shopWpArms(n)}</span>`;}catch(e){return '';}}
 /* what of the pack the nation wears: the shield, charge, emblem, flag pattern and banknotes, its Customise slots, and the
    two portrait pieces */
 function shopWpWorn(n,c){let k={};try{k=cuOf(n);}catch(e){}const N=k.note||{},f=n.flag||{};
   return [...new Set([c.a&&c.a.s==='icicle'?'sh-icicle':'',c.a&&c.a.c==='c-reindeer'?'c-reindeer':'',f.e==='e-reindeer'?'e-reindeer':'',f.p==='aurora'?'fp-aurora':'',N.pat==='crystal'?'cn-crystal':'',
     ...SHOP_IDS.winterpack.filter(id=>Object.values(c).includes(id)),...shopPtWorn(n).filter(id=>SHOP_IDS.winterpack.includes(id))].filter(Boolean))];}
-const WP_ITEMS=[['“the Evergreen”','an epithet after your nation’s name'],['Reindeer','a reindeer’s head as an emblem on your flag'],['Northern Lights','a flag pattern of curtains of light, in your flag’s own colours'],
-  ['Icicle shield','a shield whose lower edge has frozen into nine icicles'],['Reindeer','the same head as a charge on your arms (and your cities’ crests)'],['Ushanka','a fur hat with its flaps down over the ears, for any portrait in your government'],
-  ['Knitted scarf','a striped wool scarf wound round the neck'],['Hoarfrost','an ice frame for your flag, rime creeping in from its corners'],['Fair Isle Knit','a banner pattern knitted stitch by stitch, with a band of snowflakes'],
-  ['Ice Palace','towers of ice beside your capital on the map'],['Until the Thaw','a frost-blue stamp on every edict you sign'],['Frozen Lake','a winter night on your nation card'],
-  ['Fresh Snowfall','snow lying on your land on the map'],['Sledge Tracks','your border on the map drawn as a sledge’s runners'],['Frosted Window','letter paper with frost in its corners'],
-  ['Ice Crystal','pale blue wax pressed with an ice crystal'],['Sleigh Post','a postage stamp of the mail sledge by moonlight'],['Snow Globe','the entry stamp your visitors get in their passports'],
-  ['Ice Crystals','a banknote engraving of six-armed crystals'],['Glacier Blue','an accent colour, the blue of deep glacier ice']];
-function shopWpPack(n,t){
-  const from=shopWpFrom(),until=shopWpUntil(),soon=t<from,open=t>=from&&t<until,own=shopOwns('winterpack'),left=until-t,d=Math.floor(left/DAY),h=Math.floor(left%DAY/36e5),nm=n.name,cap=n.capital||'the capital',seed=hash(nm||'')%9973;
-  const fig=(x,c,cls)=>x?`<figure${cls?` class="${cls}"`:''}>${x}<figcaption>${esc(c)}</figcaption></figure>`:'';
-  let arms='',arms2='',flag='',card='',land='',stamp='',note='',pat='',pass='',letter='';
-  try{arms=shopWpArms(n);arms2=czArmsSVG({s:'heater',d:'plain',t:['or','sable'],c:'c-reindeer',ct:'sable',m:0,on:1});flag=shopWpFlag(n,true);stamp=czStampArt('s-thaw',n);}catch(e){}
-  try{card=`<div class="shop-pv-hero" inert>${hero(shopPv(n,{cd:'cd-frozenlake',p:'p-fairisle',t:'t-evergreen'}))}</div>`;}catch(e){}
-  try{land=ctgLandSVG(n,{big:1,te:'te-snow',tb:'tb-sledge'});}catch(e){}
-  try{note=cuNoteSVG(n,shopCbCur(n,{pat:'crystal'},{}),{cls:'shop-cb-n1',label:'A banknote in the Ice Crystals engraving'});}catch(e){}
-  try{pat=czPatSVG('p-fairisle',seed);}catch(e){}
-  try{pass=`<svg viewBox="0 0 122 66" class="shop-wp-ps" aria-hidden="true">${ppStampBody({sh:'ps-snowglobe',bd:'pb-single',ink:'pi-blue',ic:'',t1:nm,t2:'ADMITTED',nm},t,'wpps'+(++czSeq),false)}</svg>`;}catch(e){}
-  try{letter=shopEmbLetter(n,'lp-i-frost','ls-w-crystal','lg-name','lm-sleigh',`From ${cap}, where the river froze early and the ferries wait for spring: until the thaw, our sledges will carry your grain across the ice.`);}catch(e){}
-  const pin=`<svg viewBox="40 6 40 44" class="shop-or-pin" aria-hidden="true">${SHOP_PIN['pn-icepalace']}</svg>`;
-  return `<section class="shop-item shop-winterpack" aria-labelledby="shop-wp-h"><p class="shop-wp-band" aria-hidden="true">Winter</p>
-    <div class="shop-head"><div><p class="eyebrow">Permanent · one payment · twenty pieces · ${open?'only until 30 December':soon?'on sale from 1 December':'no longer on sale'}</p><h2 class="h2" id="shop-wp-h">Winter Pack</h2></div><p class="shop-price" id="shop-winterpack-price">${shopWas('winterpack')}${esc(shopPrice('winterpack'))}<span>once</span>${shopLocalTag('winterpack')}</p></div>
-    <p>Twenty pieces of deep winter, one for every part of ${esc(nm)}: the flag and the arms, the portraits, the banner and the decrees, the card and the map, the letters, the passport, the money and the colour of the game itself. All yours for good.</p>
-    <div class="shop-pv-box shop-wp-box"><p class="shop-pv-l">Your card, in Frozen Lake with the Fair Isle banner and “the Evergreen”</p>${card}</div>
-    <div class="shop-wp-pv" aria-label="Preview on ${esc(nm)}">${fig(arms,'Icicle shield, with the Reindeer')}${fig(arms2,'The Reindeer, on any shield')}${fig(flag?`<span class="shop-wp-fr">${flag}</span>`:'','Northern Lights and the Reindeer, in the Hoarfrost frame','wide')}
-      ${fig(stamp?`<span class="shop-wp-paper">${stamp}</span>`:'','Until the Thaw')}${fig(pin,'Ice Palace on the map')}${fig(land?`<span class="shop-wp-land">${land}</span>`:'','Fresh Snowfall and Sledge Tracks','wide')}
-      ${fig(pass?`<span class="shop-wp-paper">${pass}</span>`:'','Snow Globe entry stamp')}${fig('<span class="cz-asw" data-a="glacier"></span>','Glacier Blue')}</div>
-    <div class="shop-pv-box shop-wp-box"><p class="shop-pv-l">Your letters on Frosted Window, sealed in Ice Crystal and stamped by Sleigh Post</p><div class="emb-letters">${letter}</div></div>
-    <div class="shop-pv-box shop-wp-box"><p class="shop-pv-l">Your banner knitted in Fair Isle, and the ${esc((()=>{try{return cuOf(n).nm;}catch(e){return 'currency';}})())} engraved in Ice Crystals</p><div class="shop-wp-two"><span class="shop-wp-pat">${pat}</span>${note}</div></div>
-    ${shopPtSec(n,'winterpack')}
-    <ul class="shop-list">${WP_ITEMS.map(([a,b])=>`<li><b>${esc(a)}</b>: ${esc(b)}.</li>`).join('')}</ul>
-    <p class="shop-deadline">${open?`On sale until <time datetime="2026-12-30T23:59:59Z">30 December 2026, 23:59 UTC</time>. ${left<2*DAY?`<b>${d?d+' day'+(d===1?'':'s')+' and ':''}${h} hour${h===1?'':'s'} left.</b>`:`${d} days left.`}`:soon?'On sale from <time datetime="2026-12-01T00:00:00Z">1 December 2026, 00:00 UTC</time> until 30 December.':'The sale has ended. Yours stays yours.'}</p>
-    ${own?shopOwned('winterpack'):open?`<div class="row shop-row">${shopCta('winterpack','Buy the Winter Pack · '+shopPay('winterpack'))}</div>`:''}${open?shopGiftHTML('winterpack'):''}
-  </section>`;
-}
 /* the browser check's window into the pack (test/winter-pack.mjs sets EDICTUM_PROBE before the page loads); each a call to
    the binding as it is when called, so wrappers made later are included */
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.wp={arms:a=>czArmsSVG(a),flag:f=>flagSVG(f,''),framed:(fr,h)=>czFramed(fr,h),pat:(p,s)=>czPatSVG(p,s),pin:(id,n)=>pnSVG(id,n),stamp:(id,n)=>czStampArt(id,n),
   land:(n,o)=>ctgLandSVG(n,o),card:(n,cd)=>shopCardMini(n,cd),wax:(n,ls)=>dmWaxN(n,ls),post:(n,lm,t)=>dmStampN(n,lm,t),pass:(s,t)=>ppStampBody(s,t,'wpt'+(++czSeq),false),
   note:(n,pat)=>cuNoteSVG(n,shopCbCur(n,{pat},{}),{cls:'shop-cb-n1',label:'Ice Crystals'}),med:(n,look)=>cvMed({seed:ptLeadSeed(n),look,cls:'cv-med-l'}),
-  letter:(n,x)=>shopEmbLetter(n,'lp-i-frost','ls-w-crystal','lg-name','lm-sleigh',x),drawer:(n,t)=>shopWpPack(n,t),cards:(n,t)=>shopCards(n,t),worn:n=>shopWpWorn(n,cz(n)),cz:n=>cz(n),
+  letter:(n,x)=>shopEmbLetter(n,'lp-i-frost','ls-w-crystal','lg-name','lm-sleigh',x),drawer:(n,t)=>shpPackView('winterpack',n,t),cards:(n,t)=>shopCards(n,t),worn:n=>shopWpWorn(n,cz(n)),cz:n=>cz(n),
   defArms:n=>czDefaultArms(n),shop:()=>SHOP,enumShop:()=>{shopEnum();czVer++;},
   names:()=>({w:PT_ROW_BY.w[2][27],x:PT_ROW_BY.x[2][19],sh:CZ_SHIELDS.icicle,pat:PATTERNS.aurora&&PATTERNS.aurora[0],cu:CU_PATS.crystal,emb:EMBLEMS['e-reindeer']})};}catch(e){}
 

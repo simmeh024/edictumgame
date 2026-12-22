@@ -81,7 +81,7 @@ const card = page => page.evaluate(() => { const c = document.querySelector('#ma
     te: c.querySelectorAll('.mlk-r b')[1]?.textContent, groups: [...c.querySelectorAll('.mlk-gh')].map(g => g.textContent.trim()), foot: !!c.querySelector('.mlk-foot') }; });
 const drawer = page => page.evaluate(() => { const d = document.querySelector('.shop-dr'); if (!d) return null; const r = d.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
   return { mlk: d.classList.contains('mlk-dr'), view: window.__game.S.view, hash: location.hash, gal: d.querySelector('.mlk-gal-h')?.textContent, figs: [...d.querySelectorAll('.mlk-fig')].map(f => ({ on: f.classList.contains('on'), now: f.classList.contains('now'), n: f.querySelector('figcaption b')?.textContent, svg: !!f.querySelector('svg.ctg-land'), tr: f.querySelector('[data-act="ctg-try"]')?.dataset.id || '' })),
-    four: /Four finishes for your land/.test(d.textContent), maya: !!d.querySelector('.shop-maya-land'), buy: [...d.querySelectorAll('button.btn')].some(b => /^Buy the /.test(b.textContent)), above: !!top && d.contains(top), focus: d.contains(document.activeElement) }; });
+    four: /Four finishes for your land/.test(d.textContent), buy: [...d.querySelectorAll('button.btn')].some(b => b.textContent.trim() === 'Buy'), above: !!top && d.contains(top), focus: d.contains(document.activeElement) }; });
 
 try {
   /* ── desktop, light ── */
@@ -133,7 +133,7 @@ try {
     /* the Mayan Pack and the Founder's Package: one finish each */
     await calm(page); await page.click('#map-panel .mlk-t[data-id="te-fret"]'); await sleep(300);
     d = await drawer(page);
-    check('the Mayan Pack over the map: the land now and in the Stepped Fret, its own land picture left out', d && d.figs.length === 2 && d.figs[1].n === 'Stepped Fret' && d.figs[1].tr === 'te-fret' && !d.maya, d);
+    check('the Mayan Pack over the map: the land now and in the Stepped Fret', d && d.figs.length === 2 && d.figs[1].n === 'Stepped Fret' && d.figs[1].tr === 'te-fret', d);
     await page.keyboard.press('Escape'); await sleep(200);
     await calm(page); await page.click('#map-panel .mlk-t[data-id="te-gilt"]'); await sleep(300);
     d = await drawer(page);

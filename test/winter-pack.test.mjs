@@ -14,9 +14,11 @@ const C = JSON.parse(fs.readFileSync(new URL('../functions/shop-catalogue.json',
 const W = C.winterpack;
 const KINDS = { 't-evergreen': 'title', 'e-reindeer': 'emblem', 'fp-aurora': 'fpat', 'sh-icicle': 'shield', 'c-reindeer': 'charge', 'rp-ushanka': 'portrait', 'rp-scarf': 'portrait',
   'f-hoarfrost': 'frame', 'p-fairisle': 'pattern', 'pn-icepalace': 'pin', 's-thaw': 'stamp', 'cd-frozenlake': 'card', 'te-snow': 'territory', 'tb-sledge': 'boundary',
-  'lp-i-frost': 'paper', 'ls-w-crystal': 'seal', 'lm-sleigh': 'postmark', 'ps-snowglobe': 'ppshape', 'cn-crystal': 'cunote', 'a-glacier': 'accent' };
+  'lp-i-frost': 'paper', 'ls-w-crystal': 'seal', 'lm-sleigh': 'postmark', 'ps-snowglobe': 'ppshape', 'cn-crystal': 'cunote', 'a-glacier': 'accent',
+  /* for the newer parts of the game (22 December 2026) */
+  'np-icicle': 'plate', 'mo-snowglobe': 'dome', 'pb-frost': 'ppback' };
 
-test('the catalogue: €1.99 once, giftable, twenty pieces, on sale 1 December 00:00 UTC until 31 December 00:00 UTC', () => {
+test('the catalogue: €1.99 once, giftable, twenty-three pieces, on sale 1 December 00:00 UTC until 31 December 00:00 UTC', () => {
   assert.equal(W.name, 'Winter Pack'); assert.equal(W.kind, 'once'); assert.equal(W.amount, 199);
   assert.equal(W.from, '2026-12-01T00:00:00Z'); assert.equal(W.until, '2026-12-31T00:00:00Z');
   assert.ok(W.giftable && W.optional, 'giftable, and offered once its Paddle price is set');
@@ -27,12 +29,13 @@ test('the catalogue: €1.99 once, giftable, twenty pieces, on sale 1 December 0
 test('every piece is registered with the other packs’ pieces, of its kind, from the Winter Pack', () => {
   const block = src.slice(src.indexOf('const SHOP_NONE='), src.indexOf('/* the new places a cosmetic can go'));
   const line = block.slice(block.indexOf('/* the Winter Pack (on sale'), block.indexOf("add(id,k,n,'winterpack');"));
-  for (const [id, k] of Object.entries(KINDS)) assert.ok(line.includes(`['${id}','${k}','`), id + ' is a ' + k);
+  const newer = src.slice(src.indexOf("['winterpack',[['np-"), src.indexOf(']]', src.indexOf("['winterpack',[['np-")) + 2);
+  for (const [id, k] of Object.entries(KINDS)) assert.ok((line + newer).includes(`['${id}','${k}','`), id + ' is a ' + k);
   /* one or more for every part of Customise that takes pieces, and the colour in Settings */
   const parts = { Epithet: ['title'], Flag: ['emblem', 'fpat'], Arms: ['shield', 'charge'], Portraits: ['portrait'], Banner: ['frame', 'pattern', 'pin'], Decrees: ['stamp'],
     Finery: ['card', 'territory', 'boundary'], Stationery: ['paper', 'seal', 'postmark'], Passport: ['ppshape'], Currency: ['cunote'], Colour: ['accent'] };
   for (const [part, ks] of Object.entries(parts)) assert.ok(Object.values(KINDS).some(k => ks.includes(k)), part);
-  for (const w of ["winterpack:[],sparpack:[],valpack:[]};", "if(shopOwns('winterpack'))out.push(...SHOP_IDS.winterpack);", "'afripack','beastpack','winterpack','sparpack','valpack'", "winterpack:'Winter Pack',founder:", "winterpack:'the Winter Pack',founder:", "if(p==='winterpack')return shopWpPack(n,t);", "p==='winterpack'?shopWpWorn(n,c):"])
+  for (const w of ["winterpack:[],sparpack:[],valpack:[]};", "if(shopOwns('winterpack'))out.push(...SHOP_IDS.winterpack);", "'afripack','beastpack','winterpack','sparpack','valpack'", "winterpack:'Winter Pack',founder:", "winterpack:'the Winter Pack',founder:", "p==='winterpack'?shopWpWorn(n,c):"])
     assert.ok(src.includes(w), w);
 });
 
@@ -68,7 +71,7 @@ test('each piece is drawn and put in its place', () => {
     "if(pat!=='crystal')return", "PT_SHOP.w27='rp-ushanka';PT_SHOP.x19='rp-scarf';", "if(L.w!==27&&L.x!==19)return f.apply(this,arguments);"])
     assert.ok(sec.includes(w), w);
   for (const w of ["case 'ps-snowglobe':outline=", "else if(te==='te-snow'){", "else if(tb==='tb-sledge')b+=", '.hero.cd-frozenlake{', '.shop-cm.cd-frozenlake{', ':root[data-accent="glacier"]{',
-    '.cz-asw[data-a="glacier"]{', '.stamp.cz-s-thaw{', '.dm-wax.ls-w-crystal{', '.shop-cd[data-p="winterpack"]{', "'te-fret','te-gilt','te-snow','te-olive'];", "s==='icicle'?unlockHow('sh-icicle'):"])
+    '.cz-asw[data-a="glacier"]{', '.stamp.cz-s-thaw{', '.dm-wax.ls-w-crystal{', "'te-fret','te-gilt','te-snow','te-olive'];", "s==='icicle'?unlockHow('sh-icicle'):"])
     assert.ok(src.includes(w), w);
   /* the portraits' new rows: the hat after the Paper Crown (26), the scarf after Freckles (18) */
   assert.ok(sec.includes("PT_ROW_BY.w[2].length===27)PT_ROW_BY.w[2].push('Ushanka');") && sec.includes("PT_ROW_BY.x[2].length===19)PT_ROW_BY.x[2].push('Knitted scarf');"));

@@ -99,42 +99,13 @@ if(typeof LS_HEX==='object'&&LS_HEX)LS_HEX['ls-v-heart']='#B3203F';
 /* ── Rose Red (CSS), kept on this device like every colour: read again now that it is known ── */
 try{if(JSON.parse(localStorage.getItem(CZ_DKEY)||'{}').acc==='a-rosered')CZ.disp.acc='a-rosered';}catch(e){}
 
-/* ── the Valentine's Pack in the Shop: the card (sec limited, while on sale or owned) and its drawer ── */
-function shopVpArms(n){const a=Object.assign({s:'heater',d:'plain',t:['gules','argent'],c:'',ct:'argent',m:0,on:1},cz(n).a||{});return czArmsSVG({...a,s:'heart',c:'c-lovebirds',t:['gules','argent'],ct:'argent',d:'plain'});}
-function shopVpFlag(n,frame){const s=flagSVG(Object.assign({},n.flag||{},{e:'e-lovebirds'}),'');return frame?czFramed('f-lace',s):s;}
-function shopVpArt(n){try{return `<span class="shop-bf-art mini">${shopVpArms(n)}</span>`;}catch(e){return '';}}
 /* what of the pack the nation wears: the shield, charge and emblem, and its Customise slots */
 function shopVpWorn(n,c){const f=n.flag||{};
   return [...new Set([c.a&&c.a.s==='heart'?'sh-heart':'',c.a&&c.a.c==='c-lovebirds'?'c-lovebirds':'',f.e==='e-lovebirds'?'e-lovebirds':'',
     ...SHOP_IDS.valpack.filter(id=>Object.values(c).includes(id))].filter(Boolean))];}
-const VP_ITEMS=[['Sweetheart shield','a shield in the shape of a heart'],['Lovebirds','two doves beak to beak, a heart over them, as a charge on your arms (and your cities’ crests)'],
-  ['Lovebirds','the same pair as an emblem on your flag'],['Paper Lace','a frame for your flag, scalloped and pierced like a doily'],['Hearts','a banner pattern of small hearts in rows'],
-  ['Sealed with a Kiss','a rose stamp on every edict you sign'],['Lovers’ Bridge','a footbridge hung with love locks beside your capital on the map'],['Valentine','rose paper scattered with hearts on your nation card'],
-  ['Love Letter','blush letter paper with garlands of hearts'],['Heart Seal','red wax pressed with a heart'],['“the Beloved”','an epithet after your nation’s name'],['Rose Red','an accent colour for the whole game']];
-function shopVpPack(n,t){
-  const from=shopVpFrom(),until=shopVpUntil(),soon=t<from,open=t>=from&&t<until,own=shopOwns('valpack'),left=until-t,d=Math.floor(left/DAY),h=Math.floor(left%DAY/36e5),nm=n.name,cap=n.capital||'the capital',seed=hash(nm||'')%9973;
-  const fig=(x,c,cls)=>x?`<figure${cls?` class="${cls}"`:''}>${x}<figcaption>${esc(c)}</figcaption></figure>`:'';
-  let arms='',arms2='',flag='',card='',stamp='',pat='',letter='';
-  try{arms=shopVpArms(n);arms2=czArmsSVG({s:'heater',d:'plain',t:['argent','gules'],c:'c-lovebirds',ct:'gules',m:0,on:1});flag=shopVpFlag(n,true);stamp=czStampArt('s-swak',n);}catch(e){}
-  try{card=`<div class="shop-pv-hero" inert>${hero(shopPv(n,{cd:'cd-valentine',p:'p-hearts',t:'t-beloved'}))}</div>`;}catch(e){}
-  try{pat=czPatSVG('p-hearts',seed);}catch(e){}
-  try{letter=shopEmbLetter(n,'lp-i-love','ls-v-heart','lg-name','lm-flag',`From ${cap}, where the bridge over the river is hung with padlocks: we would be glad to sign a treaty of lasting friendship with you, and to seal it with more than wax.`);}catch(e){}
-  const pin=`<svg viewBox="36 6 48 44" class="shop-or-pin" aria-hidden="true">${SHOP_PIN['pn-lovebridge']}</svg>`;
-  return `<section class="shop-item shop-valpack" aria-labelledby="shop-vp-h"><p class="shop-vp-band" aria-hidden="true">Valentine</p>
-    <div class="shop-head"><div><p class="eyebrow">Permanent · one payment · twelve pieces · ${open?'only until 14 February':soon?'on sale from 1 February':'no longer on sale'}</p><h2 class="h2" id="shop-vp-h">Valentine’s Pack</h2></div><p class="shop-price" id="shop-valpack-price">${shopWas('valpack')}${esc(shopPrice('valpack'))}<span>once</span>${shopLocalTag('valpack')}</p></div>
-    <p>Twelve pieces for ${esc(nm)} to wear its heart on its sleeve: the arms and the flag, the banner and the decrees, the card and the map, the letters and the colour of the game itself. All yours for good.</p>
-    <div class="shop-pv-box shop-vp-box"><p class="shop-pv-l">Your card, in Valentine with the Hearts banner and “the Beloved”</p>${card}</div>
-    <div class="shop-vp-pv" aria-label="Preview on ${esc(nm)}">${fig(arms,'Sweetheart shield, with the Lovebirds')}${fig(arms2,'The Lovebirds, on any shield')}${fig(flag?`<span class="shop-vp-fr">${flag}</span>`:'','The Lovebirds, in the Paper Lace frame','wide')}
-      ${fig(stamp?`<span class="shop-vp-paper">${stamp}</span>`:'','Sealed with a Kiss')}${fig(pin,'Lovers’ Bridge on the map')}${fig(pat?`<span class="shop-vp-pat">${pat}</span>`:'','Hearts, on your banner','wide')}${fig('<span class="cz-asw" data-a="rosered"></span>','Rose Red')}</div>
-    <div class="shop-pv-box shop-vp-box"><p class="shop-pv-l">Your letters on Love Letter paper, sealed with the Heart Seal</p><div class="emb-letters">${letter}</div></div>
-    <ul class="shop-list">${VP_ITEMS.map(([a,b])=>`<li><b>${esc(a)}</b>: ${esc(b)}.</li>`).join('')}</ul>
-    <p class="shop-deadline">${open?`On sale until <time datetime="2027-02-14T23:59:59Z">14 February 2027, 23:59 UTC</time>. ${left<2*DAY?`<b>${d?d+' day'+(d===1?'':'s')+' and ':''}${h} hour${h===1?'':'s'} left.</b>`:`${d} days left.`}`:soon?'On sale from <time datetime="2027-02-01T00:00:00Z">1 February 2027, 00:00 UTC</time> until 14 February.':'The sale has ended. Yours stays yours.'}</p>
-    ${own?shopOwned('valpack'):open?`<div class="row shop-row">${shopCta('valpack','Buy the Valentine’s Pack · '+shopPay('valpack'))}</div>`:''}${open?shopGiftHTML('valpack'):''}
-  </section>`;
-}
 /* the browser check's window into the pack (EDICTUM_PROBE set before the page loads); each a call to the binding as it is
    when called, so wrappers made later are included */
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.vp={arms:a=>czArmsSVG(a),flag:f=>flagSVG(f,''),framed:(fr,h)=>czFramed(fr,h),pat:(p,s)=>czPatSVG(p,s),pin:(id,n)=>pnSVG(id,n),
   stamp:(id,n)=>czStampArt(id,n),card:(n,cd)=>shopCardMini(n,cd),wax:(n,ls)=>dmWaxN(n,ls),letter:(n,x)=>shopEmbLetter(n,'lp-i-love','ls-v-heart','lg-name','lm-flag',x),
-  drawer:(n,t)=>shopVpPack(n,t),cards:(n,t)=>shopCards(n,t),worn:n=>shopVpWorn(n,cz(n)),how:id=>unlockHow(id),held:n=>shopHeld(n),shop:()=>SHOP,enumShop:()=>{shopEnum();czVer++;},
+  drawer:(n,t)=>shpPackView('valpack',n,t),cards:(n,t)=>shopCards(n,t),worn:n=>shopVpWorn(n,cz(n)),how:id=>unlockHow(id),held:n=>shopHeld(n),shop:()=>SHOP,enumShop:()=>{shopEnum();czVer++;},
   defArms:n=>czDefaultArms(n),ids:()=>SHOP_IDS.valpack.slice(),from:()=>shopVpFrom(),until:()=>shopVpUntil(),czShOk:(n,s)=>czShOk(n,s),czShHow:s=>czShHow(s)};}catch(e){}

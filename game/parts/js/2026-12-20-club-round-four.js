@@ -48,21 +48,9 @@ COMMIT_HOOKS.push(n=>{try{
 /* ── 13, 16, 18: the Club card's plans, its three lead perks, and the line by Join ── */
 function cr4Plan(){const q=shopSells('vipq'),y=shopSells('vipyear');return SHOP.plan==='year'&&y?'year':SHOP.plan==='quarter'&&q?'quarter':'month';}
 const CR4_PLAN={month:{p:'vip',per:'a month',billed:'monthly',len:'month'},quarter:{p:'vipq',per:'every three months',billed:'every three months',len:'three months'},year:{p:'vipyear',per:'a year',billed:'yearly',len:'year'}};
-function cr4PlanSeg(){
-  const q=shopSells('vipq'),y=shopSells('vipyear');if(!q&&!y)return '';const k=cr4Plan();
-  const b=(v,l)=>`<button type="button" class="seg-b${k===v?' on':''}" data-act="shop-plan" data-v="${v}" aria-pressed="${k===v}">${l}</button>`;
-  return `<div class="seg shop-plan" role="group" aria-label="Billing">${b('month','Monthly · '+esc(shopPay('vip')))}${q?b('quarter','Every three months · '+esc(shopPay('vipq'))):''}${y?b('year',`Yearly · ${esc(shopPay('vipyear'))} <span class="shop-save">two months free</span>`):''}</div>`;
-}
 function cr4TrustHTML(cp){
   const l=SHOP.local&&SHOP.local.p&&SHOP.local.p[cp];
   return `<p class="hint cr4-trust">Cancel or pause it any time, here in the Shop · what you choose from the collection stays yours${l?` · ${esc(l)} ${CR4_PLAN[cr4Plan()].per} in your currency`:''}. Paddle shows the exact amount before you pay.</p>`;
-}
-function cr4LeadHTML(){
-  const L=[['A piece a month, kept for good','Choose one look each paid month from the Club’s collection. Two new pieces join it every month.'],
-    ['A seal beside your name','Wax while you are a member, then brass, silver, gold and the Grand seal as your months add up, each kept for good.'],
-    cr4Cases().length?['A story each month','Chancery Cases: four chapters, one a week, each decided by you, and an epithet to keep for a month decided in full.']
-      :['Room on your desk','Ten waiting edicts instead of five, arriving at the same pace as everyone’s.']];
-  return `<ul class="cr4-lead">${L.map(([h,x])=>`<li><b>${esc(h)}</b><span>${esc(x)}</span></li>`).join('')}</ul><details class="shop-more cr4-all"><summary>Everything in the Club, beside free play</summary>${clubCompare()}</details>`;
 }
 
 /* ── 15: the Club on the player's own nation, before joining ── */
@@ -137,7 +125,7 @@ function cr4LetterClose(){
   const el=document.getElementById('cr4l');if(!el)return;const f=el.dataset.k==='fd'?'fde':'wbl';el.remove();
   const n=S.nation,v=shopVip();if(n&&v&&n[f]!==v.until){const m=clone(n);m[f]=v.until;commit(m);}quietRender();
 }
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#cr4l-go,#cr4l-close');if(!b)return;const to=b.id==='cr4l-go';cr4LetterClose();if(to){SHOP.f='club';SHOP.dr='vip';go('shop');}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#cr4l-go,#cr4l-close');if(!b)return;const to=b.id==='cr4l-go';cr4LetterClose();if(to){SHOP.tab='club';go('shop');}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('cr4l'))cr4LetterClose();});
 setInterval(()=>{try{
   if(document.getElementById('cr4l')||document.querySelector('.fgf-bg')||document.getElementById('m50')||document.getElementById('m100')||document.getElementById('m200')||SHOP.open||SHOP.wait
@@ -237,6 +225,6 @@ document.addEventListener('click',e=>{
   else if(a==='cr4-pause')cr4Pause(+el.dataset.m);
   else if(a==='cr4-pv'){CR4.pv=!CR4.pv;if(CR4.pv)cr4Perk('preview');render();}
   else if(a==='cr4-week-hide'){const w=cr4Ls('week',{});w.hide=1;cr4LsSet('week',w);render();}
-  else if(a==='cr4-go-club'){SHOP.f='club';SHOP.dr='vip';go('shop');}
+  else if(a==='cr4-go-club'){SHOP.tab='club';go('shop');}
   else if(a==='cr4-ans')cr4Answer(el.dataset.m,+el.dataset.ch,+el.dataset.o);
 });

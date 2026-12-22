@@ -96,11 +96,11 @@ for (const [theme, viewport, tag] of [['light', { width: 1280, height: 900 }, 'd
     document.body.prepend(box);scrollTo(0, 0);
     const cs = s => { const e = box.querySelector(s);return e ? getComputedStyle(e).backgroundImage : ''; };
     document.documentElement.dataset.accent = 'crimson';const acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-    return { figs: box.querySelectorAll('.shop-sp-pv figure').length, items: box.querySelectorAll('.shop-sparpack .shop-list li').length, pt: box.querySelectorAll('.shop-sparpack .shop-pt-row .cv-med').length,
+    return { figs: box.querySelectorAll('.shp-tile').length, items: box.querySelectorAll('.shop-sparpack .shop-list li').length, pt: box.querySelectorAll('.shp-tiles .shp-a[data-k="portrait"] .cv-med').length,
       krater: cs('.shop-cm.cd-blackfig'), skytale: cs('.cz-lv-letter .bub.lp-i-skytale'), ostrakon: cs('.cz-lv-letter .bub.lp-i-ostrakon'), acc,
       when: (box.querySelector('.shop-deadline') || {}).textContent || '', price: (box.querySelector('#shop-sparpack-price') || {}).textContent || '', wide: document.documentElement.scrollWidth - innerWidth };
   }, art);
-  check(`${tag}: the drawer shows the pieces, lists all thirty, and all three portrait pieces on the leader`, look.figs >= 9 && look.items === 30 && look.pt === 3, look);
+  check(`${tag}: the drawer shows the pieces, lists all thirty-three, and all three portrait pieces on the leader`, look.figs === 33 && look.items === 33 && look.pt === 3, look);
   check(`${tag}: the krater on the card and both papers are drawn`, /data:image\/svg\+xml/.test(look.krater) && /data:image\/svg\+xml/.test(look.skytale) && /data:image\/svg\+xml/.test(look.ostrakon),
     { krater: look.krater.slice(0, 50), skytale: look.skytale.slice(0, 50), ostrakon: look.ostrakon.slice(0, 50) });
   check(`${tag}: Laconian Crimson`, look.acc === (theme === 'dark' ? '#e58a92' : '#8e2232'), look.acc);
@@ -118,7 +118,7 @@ for (const [theme, viewport, tag] of [['light', { width: 1280, height: 900 }, 'd
   /* the Shop's card: on the shelf for good. Its half-price week (3 to 9 December) is over and the catalogue's sale has
      moved on (the Founder's Package, 17 to 26 December), so the card carries no Half price mark, then or since */
   const shelf = await page.evaluate(() => {
-    const n = window.__game.S.nation, W = window.EDICTUM_PROBE.sp, SHOP = W.shop(), at = t => { SHOP.skew = t - Date.now();return W.cards(n, t).filter(c => c.p === 'sparpack').map(c => [c.sec, c.sell, c.own, (c.lbls || []).map(l => l[1]).join('|')]); };
+    const n = window.__game.S.nation, W = window.EDICTUM_PROBE.sp, SHOP = W.shop(), at = t => { SHOP.skew = t - Date.now();return W.cards(n, t).filter(c => c.p === 'sparpack').map(c => [c.sec, c.sell, c.own]); };
     const cfg = SHOP.cfg, doc = SHOP.doc;SHOP.cfg = { on: true, env: 'sandbox', prices: { sparpack: 'pri_s', tulippack: 'pri_t' } };SHOP.doc = null;
     const r = { before: at(Date.UTC(2026, 11, 2, 23)), during: at(Date.UTC(2026, 11, 4, 12)), last: at(Date.UTC(2026, 11, 9, 23, 59)), after: at(Date.UTC(2026, 11, 10, 0, 1)),
       off: [W.saleOff('sparpack', Date.UTC(2026, 11, 2, 23)), W.saleOff('sparpack', Date.UTC(2026, 11, 4, 12)), W.saleOff('sparpack', Date.UTC(2026, 11, 10, 0, 1)), W.saleOff('tulippack', Date.UTC(2026, 11, 4, 12))] };

@@ -1,4 +1,4 @@
-// The Valentine's Pack (2026-12-17): twelve pieces for €0.99, on sale from 1 February until the end of 14 February 2027
+// The Valentine's Pack (2026-12-17): fifteen pieces for €0.99, on sale from 1 February until the end of 14 February 2027
 // (UTC). Its catalogue entry, the server's window, the game's window (shopWin), its place beside the other packs, and
 // each piece's drawing and place. The browser check (test/valentine-pack.mjs) draws every piece with the game's code.
 //   node --test test/valentine-pack.test.mjs
@@ -12,10 +12,12 @@ const src = gameSource();
 const C = JSON.parse(fs.readFileSync(new URL('../functions/shop-catalogue.json', import.meta.url), 'utf8')).products;
 const V = C.valpack;
 const KINDS = { 'sh-heart': 'shield', 'c-lovebirds': 'charge', 'e-lovebirds': 'emblem', 'f-lace': 'frame', 'p-hearts': 'pattern', 's-swak': 'stamp', 'pn-lovebridge': 'pin',
-  'cd-valentine': 'card', 'lp-i-love': 'paper', 'ls-v-heart': 'seal', 't-beloved': 'title', 'a-rosered': 'accent' };
+  'cd-valentine': 'card', 'lp-i-love': 'paper', 'ls-v-heart': 'seal', 't-beloved': 'title', 'a-rosered': 'accent',
+  /* for the newer parts of the game (22 December 2026) */
+  'np-ribbon': 'plate', 'mo-rose': 'dome', 'pb-hearts': 'ppback' };
 const cut = (from, to) => { const i = src.indexOf(from); assert.ok(i >= 0, from); const j = src.indexOf(to, i); assert.ok(j > i, to); return src.slice(i, j + to.length); };
 
-test('the catalogue: €0.99 once, giftable, twelve pieces, on sale 1 February 00:00 UTC until 15 February 00:00 UTC', () => {
+test('the catalogue: €0.99 once, giftable, fifteen pieces, on sale 1 February 00:00 UTC until 15 February 00:00 UTC', () => {
   assert.equal(V.name, 'Valentine’s Pack'); assert.equal(V.kind, 'once'); assert.equal(V.amount, 99);
   assert.equal(V.from, '2027-02-01T00:00:00Z'); assert.equal(V.until, '2027-02-15T00:00:00Z');
   assert.ok(V.giftable && V.optional, 'giftable, and offered once its Paddle price is set');
@@ -26,9 +28,10 @@ test('the catalogue: €0.99 once, giftable, twelve pieces, on sale 1 February 0
 test('every piece is registered with the other packs’ pieces, of its kind, and the pack in every list a pack needs', () => {
   const block = src.slice(src.indexOf('const SHOP_NONE='), src.indexOf('/* the new places a cosmetic can go'));
   const line = block.slice(block.indexOf("/* the Valentine's Pack (17 December 2026)"), block.indexOf("add(id,k,n,'valpack');"));
-  for (const [id, k] of Object.entries(KINDS)) assert.ok(line.includes(`['${id}','${k}','`), id + ' is a ' + k);
+  const newer = src.slice(src.indexOf("['valpack',[['np-"), src.indexOf(']]', src.indexOf("['valpack',[['np-")) + 2);
+  for (const [id, k] of Object.entries(KINDS)) assert.ok((line + newer).includes(`['${id}','${k}','`), id + ' is a ' + k);
   for (const w of ["sparpack:[],valpack:[]};", "if(shopOwns('valpack'))out.push(...SHOP_IDS.valpack);", "'winterpack','sparpack','valpack'", "sparpack:'Spartan Pack',valpack:'Valentine’s Pack'};",
-    "sparpack:'the Spartan Pack',valpack:'the Valentine’s Pack'};", "if(p==='valpack')return shopVpPack(n,t);", "on=p==='valpack'?shopVpWorn(n,c):",
+    "sparpack:'the Spartan Pack',valpack:'the Valentine’s Pack'};", "on=p==='valpack'?shopVpWorn(n,c):",
     "u.src==='valpack'?(shopNow()<shopVpFrom()?'Part of the Valentine’s Pack in the Shop, on sale from 1 February.'"])
     assert.ok(src.includes(w), w);
   assert.equal(src.split("valpack:'Valentine’s Pack'};").length - 1, 2, 'the admin portal and the portrait packs name it');
@@ -49,14 +52,12 @@ test('the game sells it only inside its window (shopWin): from 1 to 14 February'
   ctx.SHOP.cfg.prices = {}; assert.equal(at('2027-02-05T00:00:00Z'), false, 'nor without its price');
 });
 
-test('its card on the Limited shelf while on sale or owned, its drawer, and its words for each piece', () => {
-  for (const w of ["{const vu=shopVpUntil(),vOpen=shopSells('valpack'),vOwn=shopOwns('valpack');if(vOpen||vOwn){", "out.push({p:'valpack',sec:'limited',tags:['limited','cosmetic','gift'],name:'Valentine’s Pack',",
-    "art:()=>shopVpArt(n),price:'valpack',per:'once',own:vOwn,sell:vOpen,"])
-    assert.ok(src.includes(w), w);
-  const pk = cut('function shopVpPack(n,t){', '\n}');
-  for (const w of ["shopCta('valpack','Buy the Valentine’s Pack · '+shopPay('valpack'))", "own?shopOwned('valpack')", "open?shopGiftHTML('valpack'):''", '<time datetime="2027-02-14T23:59:59Z">14 February 2027, 23:59 UTC</time>'])
-    assert.ok(pk.includes(w), w);
-  assert.equal((cut('const VP_ITEMS=[', ']];').match(/\['[^']+','[^']+'\]/g) || []).length, 12, 'a line for each of the twelve');
+test('its card while on sale or owned, its page, and a line for each piece', () => {
+  assert.match(src, /const SHOP_ORDER=\['founder','valpack',/, 'near the front while its two weeks run');
+  assert.ok(src.includes("shpPackView('valpack',n,t)"), 'its page is the Shop’s own');
+  const say = cut('const SHP_SAY=', '};');
+  /* an emblem says it is its charge's twin; an epithet is told by its kind */
+  for (const id of Object.keys(KINDS)) if (KINDS[id] !== 'title') assert.ok(say.includes(`'${id.replace(/^e-/, 'c-')}':`), id + ' has its line');
 });
 
 test('each piece is drawn and put in its place', () => {
@@ -69,7 +70,7 @@ test('each piece is drawn and put in its place', () => {
     assert.ok(sec.includes(w), w);
   assert.ok(src.includes("CZ_SH_SHOP.heart='sh-heart';") && src.includes("s==='snowcap'||s==='heart'||("), 'the Sweetheart shield is locked to the pack and says so');
   const css = fs.readFileSync(new URL('../game/parts/css/2026-12-17-valentine-pack.css', import.meta.url), 'utf8');
-  for (const w of ['.shop-cd[data-p="valpack"]{', '.shop-valpack{', '.hero.cd-valentine{', '.shop-cm.cd-valentine{', ':root[data-accent="rosered"]{', '.cz-asw[data-a="rosered"]{', '.stamp.cz-s-swak{', '.dm-wax.ls-v-heart{'])
+  for (const w of ['.hero.cd-valentine{', '.shop-cm.cd-valentine{', ':root[data-accent="rosered"]{', '.cz-asw[data-a="rosered"]{', '.stamp.cz-s-swak{', '.dm-wax.ls-v-heart{'])
     assert.ok(css.includes(w), w);
 });
 

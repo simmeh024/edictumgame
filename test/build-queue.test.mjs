@@ -285,7 +285,7 @@ test('a subscription that renews keeps the days banked, never paid twice; moving
 test('the Shop, the Club’s comparison and How to Play name the new privileges', () => {
   assert.match(html, /\['Works waiting in the construction queue','5','8'\]/);
   assert.match(html, /The Extended Construction Ledger:<\/b> schedule up to eight building and upgrade tasks instead of five\./);
-  assert.match(html, /\['One Month at the Chancery','In recognition of your early support for Edictum, the Founder’s Package includes thirty complimentary days of Chancery Club membership/);
+  assert.match(html, /<b>One Month at the Chancery<\/b>: thirty days of the Chancery Club\. Never a subscription/);
   assert.match(html, /HELP_EXT\.push\(\{k:'construction-queue',t:'The construction queue'/);
   assert.match(html, /suggested by Loose Rock in the player survey/);
   assert.match(html, /The Chancery’s construction ledger is full\. Chancery Club members may schedule up to eight tasks ahead\./);

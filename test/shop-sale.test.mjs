@@ -113,7 +113,7 @@ test('what a pack is worth stays its full price: the founders’ free pack, the 
   assert.equal(ctx.shopPayFull('cbpack'),'€1.99');
   ctx.SHOP.local={cur:'MXN',p:{cbpack:'MX$52.25'},a:{cbpack:5225}};assert.equal(ctx.shopPayFull('cbpack'),'MX$52.25');
   assert.match(game,/pieces · worth \$\{esc\(shopPayFull\(p\)\)\}/);
-  assert.match(game,/Worth '\+shopPrice\('idpack',true\)\+' on its own\./);
+  assert.ok(game.includes("more pieces, ${esc(shopPayFull('idpack'))} on its own. "),'the Card Pack’s full price on the Founder’s page');
 });
 
 test('the basket, the banner and the headline prices use it',()=>{
@@ -121,7 +121,7 @@ test('the basket, the banner and the headline prices use it',()=>{
   assert.match(game,/const cut=\(p,m\)=>d\.b\?\(d\.lines\.includes\(p\)\?Math\.round\(m\*\(100-d\.b\)\/100\):m\):shopCut\(p,m\);/);
   assert.match(game,/eur=shopMoney\(cur,ps\.reduce\(\(a,p\)=>a\+cut\(p,\(shopCatP\(p\)\|\|\{\}\)\.amount\|\|0\),0\)\)/);
   assert.match(game,/ps\.reduce\(\(a,p\)=>a\+cut\(p,L\.a\[p\]\),0\)/);
-  assert.match(game,/if\(shopSaleOn\(\)\)\{const sl=shopCat\(\)\.sale/);
-  assert.match(game,/only\.length===1\?'The '\+only\[0\]\+', for you or as a gift; everything else is its usual price\.'/,'the banner names the one pack on sale');
-  assert.equal((game.match(/\$\{shopWas\('\w+'\)\}\$\{esc\(shopPrice\('\w+'\)\)\}/g)||[]).length,16,'every pack’s headline price');
+  assert.ok(game.includes('if(shopSaleOn()){const s=shopCat().sale,end=Date.parse(s.until)-1000,on=cards.filter(c=>c.sell&&!c.own&&shopSaleOff(c.p));'),'the strip at the top, for a pack on sale the player could buy');
+  assert.ok(game.includes('on.length===1?`${on[0].name}, ${shpCut(s.pct)}`'),'which names the one pack on sale');
+  assert.equal((game.match(/\$\{shopWas\((?:c\.)?p,true\)\}(?:<b>)?\$\{esc\(shopPay\((?:c\.)?p\)\)\}/g)||[]).length,3,'the price on every card, page and saved row, struck through during a sale');
 });

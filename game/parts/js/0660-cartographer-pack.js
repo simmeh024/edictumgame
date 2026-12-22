@@ -188,7 +188,7 @@ function mlkCard(n){
 function mlkDrawer(n){
   if(S.view!=='map'||!SHOP.dr||!n)return '';
   if(!SHOP.cfg)shopStatus();else shopLocalPrices();
-  const t=shopNow();try{return shopDrawer(n,t,shopCards(n,t));}catch(e){SHOP.dr='';return '';}
+  try{return shpDialog(n,shopNow());}catch(e){SHOP.dr='';return '';}
 }
 /* "How it looks on <nation>": the player's land now, then in each hex background of the pack, the one chosen first */
 function mlkGallery(n,p){
@@ -209,7 +209,7 @@ function mlkGallery(n,p){
 function mlkShop(p,id){
   if(!SHOP_IDS[p]||S.view!=='map')return;
   MLK.id=id&&UNLOCKS[id]&&UNLOCKS[id].src===p?id:'';SHOP.drNew=!SHOP.dr;SHOP.dr=p;SHOP.gift=null;
-  SHOP.rv=[p,...SHOP.rv.filter(x=>x!==p)].slice(0,6);shopLsSet('rv',SHOP.rv);
+  SHOP.pc='';
   render();requestAnimationFrame(()=>{const d=document.querySelector('.shop-dr');if(d){d.scrollTop=0;d.focus({preventScroll:true});}});
 }
 document.addEventListener('click',e=>{
@@ -420,15 +420,6 @@ function shopSave(text,type,name){
 
 /* ── previews: the player's own nation, wearing what it would wear ── */
 function shopPv(n,over){const m={...n,cz:{...(n.cz&&typeof n.cz==='object'?n.cz:{}),...over}};SHOP.pvSet.add(m);return m;}
-function shopLandSVG(n,mini,plain){
-  const col=safeColor(n&&n.mapc,'')||mapColor(n&&n.flag),R=mini?11:22,w=Math.sqrt(3)*R,id='shl'+(++czSeq),cells=[[0,0],[1,0],[2,0],[-1,1],[0,1],[1,1],[2,1],[0,2],[1,2]],q=v=>(+v).toFixed(1);
-  const pts=([c,r])=>{const cx=(c+(r%2?.5:0))*w+w*1.5,cy=r*R*1.5+R*1.4;return Array.from({length:6},(_,k)=>{const a=Math.PI/180*(60*k-30);return q(cx+R*Math.cos(a))+','+q(cy+R*Math.sin(a));}).join(' ');};
-  const W=w*5,H=R*1.5*3+R*1.2,hex=cells.map(c=>`<polygon points="${pts(c)}"/>`).join('');
-  let hat='';if(!plain)for(let x=-H;x<W;x+=R*.42)hat+=`<path d="M${q(x)},${q(H)}L${q(x+H)},0"/>`;
-  return `<svg class="shop-land${mini?' mini':''}${plain?'':' gilt'}" viewBox="0 0 ${q(W)} ${q(H)}" aria-hidden="true"><defs><clipPath id="${id}">${hex}</clipPath><linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff0be" stop-opacity="0"/><stop offset=".5" stop-color="#fff0be" stop-opacity=".9"/><stop offset="1" stop-color="#fff0be" stop-opacity="0"/></linearGradient></defs>
-<rect width="${q(W)}" height="${q(H)}" fill="var(--land)"/><g fill="${col}" fill-opacity=".55" stroke="${col}" stroke-opacity=".35" stroke-width=".8">${hex}</g>
-${plain?`<g fill="none" stroke="${col}" stroke-width="1.4">${hex}</g>`:`<g clip-path="url(#${id})" stroke="rgba(150,112,36,.5)" stroke-width=".7">${hat}</g><g fill="none" stroke="#6b4e12" stroke-width="${mini?2.6:4}" stroke-linejoin="round" clip-path="none">${hex}</g><g fill="none" stroke="#d6b25c" stroke-width="${mini?1.2:1.8}">${hex}</g><g class="shop-shim" fill="none" stroke="url(#${id}s)" stroke-width="${mini?1.2:1.8}">${hex}</g>`}</svg>`;
-}
 function shopCardMini(n,cd){return `<span class="shop-cm ${cd||'cd-classic'}"><span class="shop-cm-k">The ${esc(n.pretitle)} of</span><b>${esc(n.name)}</b><i></i></span>`;}
 /* a cosmetic as a small picture, for the Shop's lists and Customise's new rows */
 function shopArt(id,n){
@@ -447,6 +438,9 @@ function shopArt(id,n){
     case 'boundary':return ctgLandSVG(n,{mini:1,tb:id});
     case 'mapcol':return ctgLandSVG(n,{mini:1,col:Object.keys(CTG_MC).find(c=>CTG_MC[c][0]===id)});
     case 'poster':return ctgPosterMini(n);
+    case 'plate':return pkPlate(id,n.name);
+    case 'dome':{const s=pkUrl('dome',id);return s?`<img class="pk-dome" src="${s}" alt="" decoding="async">`:'';}
+    case 'ppback':{const s=pkBackSvg(id.slice(3));return s?`<span class="pk-back">${s}</span>`:'';}
   }
   return '';
 }
@@ -456,12 +450,8 @@ function shopNotice(n){
   const out=[],cfg=SHOP.cfg;
   if(S.mode!=='world')out.push('<p class="notice shop-note">You are offline. What you own is shown as this device last saw it, and buying waits until you reconnect.</p>');
   else if(cfg&&!cfg.on)out.push('<p class="notice shop-note">The Bureau of National Finery is not open yet. Nothing can be bought for the moment.</p>');
-  if(shopSaleOn()){const sl=shopCat().sale,end=Date.parse(sl.until)-1000;const only=[].concat(sl.products||[]).map(p=>(shopCatP(p)||{}).name||p).filter(Boolean);
-    out.push(`<p class="notice shop-note shop-sale" role="note"><b>${esc(sl.name||'A sale')}: ${sl.pct}% off</b> until ${esc(new Date(end).toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'}))}, 23:59 UTC. ${only.length?esc(only.length===1?'The '+only[0]+', for you or as a gift; everything else is its usual price.':only.join(', ')+', for you or as a gift; everything else is its usual price.'):'The Founder’s Package and every pack, for you or as a gift; the Chancery Club is its usual price.'} The checkout shows the exact sum.</p>`);}
-  /* the basket discount, on the Shop itself (not in a drawer, whose own lines say it) */
-  if(!SHOP.dr&&shopDealOn())out.push(`<p class="notice shop-note shop-deal-n" role="note">${SHOP_BAG_SVG}<span><b>Basket discount: ${esc(shopBundleText())}.</b> Choose “Add” on any pack and pay for them together in one checkout, where the discount is taken off. The Founder’s Package and gifts are not counted.${shopSaleOn()?' For a pack on sale, your basket gets the sale price or the basket discount, whichever saves more.':''}</span></p>`);
   if(cfg&&cfg.on&&cfg.env!=='live')out.push(`<p class="notice shop-note shop-test"><b>Test mode.</b> Payments go to Paddle’s sandbox: use Paddle’s test cards, and no real money changes hands.</p>`);
-  if(S.mode==='world'&&!shopLinked())out.push(`<div class="notice shop-note shop-link"><p><b>Purchases belong to your account</b>, so they need a linked sign-in: Google, Discord, Microsoft or an email address. Then they follow you to every device, and to any nation you found later.</p><div class="row"><button type="button" class="btn" data-act="acct-open">Link a sign-in</button>${typeof accountCompareButton==='function'?accountCompareButton():''}</div></div>`);
+  if(S.mode==='world'&&!shopLinked()&&!SHOP.dr)out.push(`<div class="notice shop-note shop-link"><p><b>Purchases belong to your account.</b> Link a sign-in before you buy, and they follow you to every device and every nation.</p><div class="row"><button type="button" class="btn" data-act="acct-open">Link a sign-in</button>${typeof accountCompareButton==='function'?accountCompareButton():''}</div></div>`);
   if(SHOP.err)out.push(`<div class="notice shop-note shop-err" role="alert"><p>${SHOP.err==='link'?'Purchases belong to your account, so link a sign-in first (Google, Discord, Microsoft or email). Nothing was charged.'+(SHOP.after?' Your checkout opens by itself as soon as it is linked.':''):esc(SHOP.err)}</p><div class="row">${SHOP.err==='link'?'<button type="button" class="btn" data-act="acct-open">Link a sign-in</button>':''}<button type="button" class="linkish small" data-act="shop-dismiss">Dismiss</button></div></div>`);
   if(SHOP.sent)out.push(`<div class="notice shop-note shop-sent" role="status"><p><b>Gift paid.</b> ${esc(cap1(SHOP_WHAT[SHOP.sent.p]||'your gift'))} goes to ${esc(SHOP.sent.name)} once Paddle confirms the payment, usually within seconds. They see your nation’s name with it.</p><div class="row"><button type="button" class="linkish small" data-act="shop-sent-ok">Done</button></div></div>`);
   if(SHOP.wait){const p=SHOP.wait.p,nm=p==='bag'?'your basket: '+shopAnd((SHOP.wait.ps||[]).map(shopThe)):shopClub(p)?'your Chancery Club membership':shopThe(p);
@@ -476,8 +466,8 @@ function shopCta(p,label,card){
   const cfg=SHOP.cfg,on=!!(cfg&&cfg.on),busy=SHOP.busy===p,wait=SHOP.wait&&(SHOP.wait.ps||[SHOP.wait.p]).includes(p),opened=SHOP.open&&SHOP.open.p===p&&!SHOP.open.to;
   if(wait)return `<span class="shop-state">Awaiting confirmation…</span>`;
   if(!on||S.mode!=='world')return `<button type="button" class="btn" disabled>${esc(label)}</button>${cfg&&!cfg.on?'<span class="hint">Not on sale yet.</span>':''}`;
-  const deal=card?'':shopDeal(p);
-  return `<button type="button" class="btn shop-buy" data-act="shop-buy" data-p="${p}"${busy||SHOP.busy?' disabled':''} aria-describedby="shop-${p}-price">${busy?'Opening the checkout…':opened?'Checkout open: reopen it':esc(label)}</button>${shopBagBtn(p,card)}${deal?`<span class="shop-deal">${SHOP_BAG_SVG}${esc(deal)}</span>`:''}`;
+  const deal=card?'':shopDeal(p),buy=`<button type="button" class="btn shop-buy" data-act="shop-buy" data-p="${p}"${busy||SHOP.busy?' disabled':''} aria-describedby="shop-${p}-price">${busy?'Opening the checkout…':opened?'Checkout open: reopen it':esc(label)}</button>`;
+  return card?shopBagBtn(p,card)+buy:`${buy}${shopBagBtn(p,card)}${deal?`<span class="shop-deal">${SHOP_BAG_SVG}${esc(deal)}</span>`:''}`;
 }
 /* ── the basket: one-off purchases for the player's own nation, paid together in one checkout (functions/shop.js,
    basket). It is kept on this device (edictum.shop.bag); what is owned since, included in something owned or no longer
@@ -566,12 +556,13 @@ function shopDeal(p){
   if(k>1||shopSaleOff(p))return '';
   const ord=['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'];
   return b.tiers.map(([m,v],i)=>i?`${v}% with a ${ord[m]||m+'th'}`:`${v}% off with a ${ord[m]||m+'th'} pack`).join(', ');}
-/* the basket's discount in a sentence, with what it saves: for the bar and the basket's drawer */
+/* where the basket stands on its discount, in a sentence: what is off, and what one more pack would bring (for the bar at
+   the Shop's foot and the basket) */
 function shopBagDealNow(ps,sum){
-  const sv=sum.save?` · you save ${esc(sum.save)}`:'',bp=shopBundleOff(ps);
-  if(sum.b)return `<b>Basket discount: ${sum.b}% off ${shopPacksW(sum.lines.length)}</b>${sv}`;
-  if(bp&&sum.save)return `<b>Sale price</b>: it takes more off than the ${bp}% basket discount, so it is the one you get${sv}`;
-  return sum.save?`<b>On sale</b>${sv}`:'';}
+  const next=shopBundleNudge(ps);
+  if(sum.b)return `${sum.b}% off ${shopPacksW(sum.lines.length)}.${next?' '+next:''}`;
+  if(shopBundleOff(ps)&&sum.save)return `The sale price takes more off than the ${shopBundleOff(ps)}% basket discount, so it is the one you get.`;
+  return next||(sum.save?'At the sale price.':'');}
 /* the basket's sum in euros, and in the player's own currency once Paddle has priced every item in it */
 function shopBagSum(ps){
   const c=shopCat(),cur=c&&c.currency||'EUR',L=SHOP.local,d=shopBagDisc(ps);
@@ -603,44 +594,9 @@ function shopBagCta(ps,label){
   if(!on||S.mode!=='world')return `<button type="button" class="btn" disabled>${esc(label)}</button>`;
   return `<button type="button" class="btn shop-buy" data-act="shop-buy" data-p="bag"${SHOP.busy?' disabled':''}>${busy?'Opening the checkout…':opened?'Checkout open: reopen it':esc(label)}</button>`;
 }
-/* at the foot of the Shop while the basket holds something (not behind an open drawer, whose own buttons are the only ones) */
-function shopBagBar(){
-  const ps=shopBag();if(!ps.length||SHOP.dr||SHOP.wait&&SHOP.wait.p==='bag')return '';
-  const n=ps.length,sum=shopBagSum(ps),now=shopBagDealNow(ps,sum),nudge=shopBundleNudge(ps);
-  return `<div class="shop-bagbar" role="region" aria-label="Your basket"><span class="shop-bagbar-i" aria-hidden="true">${SHOP_BAG_SVG}<b>${n}</b></span>
-    <span class="shop-bagbar-t" aria-live="polite"><b>${n} item${n===1?'':'s'} in your basket · ${sum.was?`<s class="shop-was">${esc(sum.wasLoc||sum.was)}</s> `:''}${esc(sum.pay)}</b>${now||nudge?`<span class="shop-bagbar-d">${now}${now&&nudge?' · ':''}${nudge}</span>`:''}<span class="hint">${esc(ps.map(p=>(shopCatP(p)||{}).name||p).join(', '))}</span></span>
-    <span class="shop-bagbar-a"><button type="button" class="btn ghost sm" data-act="shop-open" data-p="bag">Review</button>${shopBagCta(ps,n===1?'Pay · '+sum.pay:'Pay for all '+n+' · '+sum.pay)}</span></div>`;
-}
-/* the basket discount under the basket's list: what it takes off and saves, the tiers with the one reached marked, what
-   one more pack would bring, and what does not count */
-function shopBagOffHTML(ps,sum){const b=shopBundle(),lines=shopBundleLines(ps),n=lines.length,dn=shopBagDealNow(ps,sum),nudge=shopBundleNudge(ps);
-  const now=dn?`<p class="shop-bag-off" role="note">${dn}${sum.was?` <span class="shop-bag-tot"><s class="shop-was">${esc(sum.wasLoc||sum.was)}</s> ${esc(sum.pay)}</span>`:''}</p>`:'';
-  /* the ladder: one pack at its own price, then each tier; the one this basket has reached is marked */
-  const reach=shopBundleOff(ps);
-  const steps=b&&b.tiers.length&&(n>=2||shopBundleAvail().length>=2)?[[1,0],...b.tiers]:[];
-  const ladder=steps.length?`<ol class="shop-tiers" aria-label="The basket discount">${steps.map(([m,v],i)=>{const on=n>0&&v===reach,last=i===steps.length-1&&i>0;
-    return `<li class="${on?'on':''}"${on?' aria-current="true"':''}><b>${m}${last?'+':''} pack${m===1?'':'s'}</b> <span>${v?v+'% off':'full price'}</span></li>`;}).join('')}</ol>`:'';
-  const more=nudge?`<p class="hint shop-bag-more">${nudge}</p>`:'';
-  const out=b?ps.filter(p=>!lines.includes(p)):[];
-  const not=out.length&&n?`<p class="hint shop-bag-more">${esc(cap1(shopAnd(out.map(shopThe))))} ${out.length===1?'is':'are'} not counted for the basket discount and ${out.length===1?'keeps its':'keep their'} own price.</p>`:'';
-  return ladder+now+more+not;}
-/* the basket's drawer: each item, its price and a way out, the sum, and one button for all of it */
-function shopBagSec(n,t){
-  const ps=shopBag(),cards=shopCards(n,t),sum=shopBagSum(ps),w=SHOP.wait&&SHOP.wait.p==='bag';
-  const row=p=>{const c=cards.find(x=>x.p===p),nm=(shopCatP(p)||{}).name||p;let a='';try{a=c?c.art():'';}catch(e){}
-    return `<li class="shop-bag-r"><span class="shop-mini-v" aria-hidden="true">${a}</span><span class="shop-bag-n"><b>${esc(nm)}</b>${c?`<span class="hint">${esc(c.pitch)}</span>`:''}</span><span class="shop-bag-pr">${(r=>r?(r.off?`<s class="shop-was">${esc(r.full)}</s> `:'')+esc(r.pay):esc(shopPay(p)))(sum.rows[p])}</span><button type="button" class="linkish small" data-act="shop-bag-del" data-p="${p}" aria-label="Take the ${esc(nm)} out of your basket">Remove</button></li>`;};
-  return `<section class="shop-item shop-bag" aria-labelledby="shop-bag-h">
-    <div class="shop-head"><div><p class="eyebrow">One checkout · one payment</p><h2 class="h2" id="shop-bag-h">Your basket</h2></div>${ps.length?`<p class="shop-price" id="shop-bag-price">${sum.was?`<s class="shop-was">${esc(sum.was)}</s> `:''}${esc(sum.eur)}<span>in all</span>${sum.loc?`<span class="shop-local">${esc(sum.loc)} in your currency</span>`:''}</p>`:''}</div>
-    ${ps.length?`<p>Everything in your basket is paid for together, in one checkout. Each piece is yours for good, and if one of them is ever refunded, the others stay yours.</p>
-      <ul class="shop-bag-l">${ps.map(row).join('')}</ul>
-      ${shopBagOffHTML(ps,sum)}
-      <div class="row shop-row">${shopBagCta(ps,ps.length===1?'Pay · '+sum.pay:'Pay for all '+ps.length+' · '+sum.pay)}<button type="button" class="linkish small" data-act="shop-bag-clear">Empty the basket</button></div>`
-    :w?'':`<p class="hint">Your basket is empty. Choose “Add to basket” on any pack to pay for several in one checkout${shopBundleText()?': '+esc(shopBundleText())+'.':'.'}</p>`}
-    <p class="hint">Gifts and the Chancery Club are bought on their own.</p>
-  </section>`;
-}
 /* the pieces of pack p that nation n wears now (another player's: only those the server lists for it, czHolds) */
 function shopWornOf(n,p){if(!n||!SHOP_IDS[p])return [];const c=cz(n),on=p==='valpack'?shopVpWorn(n,c):p==='sparpack'?shopSpWorn(n,c):p==='winterpack'?shopWpWorn(n,c):p==='beastpack'?shopBeastWorn(n,c):p==='afripack'?shopAfWorn(n,c):p==='mayapack'?shopMayaWorn(n,c):p==='embpack'?shopEmbWorn(n,c):p==='cartopack'?shopCtgWorn(n,c):p==='tulippack'?shopTlWorn(n,c):p==='cbpack'?shopCbWorn(n,c):p==='sailpack'?[c.a&&c.a.s==='rope'?'sh-rope':'',c.a&&c.a.c==='c-kraken'?'c-kraken':'',n.flag&&n.flag.e==='e-kraken'?'e-kraken':'',...SHOP_IDS.sailpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':'',...SHOP_IDS.bfpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='orpack'?[c.a&&c.a.s==='scutum'?'sh-scutum':'',c.a&&c.a.c==='c-aquila'?'c-aquila':'',n.flag&&n.flag.e==='e-aquila'?'e-aquila':'',...SHOP_IDS.orpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':''].filter(Boolean):SHOP_IDS[p].filter(id=>Object.values(c).includes(id));
+  for(const id of SHOP_IDS[p])if((UNLOCKS[id].k==='plate'||UNLOCKS[id].k==='dome')&&Object.values(c).includes(id)&&!on.includes(id))on.push(id);
   if(p!=='mayapack'&&SHOP_IDS[p]){const pw=shopPtWorn(n).filter(id=>SHOP_IDS[p].includes(id)&&!on.includes(id));on.push(...pw);}
   return n===S.nation?on:on.filter(id=>czHolds(n,id,n.cz));}
 function shopWorn(p){const n=S.nation;if(!n)return '';const on=shopWornOf(n,p);
@@ -672,7 +628,7 @@ visitView=(f=>function(now){const h=f.apply(this,arguments);if(!S.visit)return h
 function spotTry(id,k){const u=czU(id);if(!u||!k||!czLocked(id))return;if(SHOP_PRODUCTS.includes(u.src))shopSeen('spot',u.src);go('customise');SHOP.tryOn={k,id};czVer++;render();
   toast(`Trying on ${cap1(u.n)}, from ${SHOP_FROM[u.src]||'the Shop'}. It shows on your nation here in Customise until you leave the page.`);
   try{window.edictumStat&&window.edictumStat('shop_spot_try',{product:SHOP_PRODUCTS.indexOf(u.src)});}catch(e){}}
-function spotPack(p){if(!SHOP_IDS[p])return;shopSeen('spot',p);go('shop');SHOP.drNew=true;SHOP.dr=p;SHOP.gift=null;render();
+function spotPack(p){if(!SHOP_IDS[p])return;shopSeen('spot',p);if(p==='vip')SHOP.tab='club';else{SHOP.drNew=true;SHOP.dr=p;SHOP.pc='';}SHOP.gift=null;go('shop');
   try{window.edictumStat&&window.edictumStat('shop_spot_pack',{product:SHOP_PRODUCTS.indexOf(p)});}catch(e){}}
 /* ── Wear it all (shop idea 19, 4 Dec 2026): a pack's Customise pieces put on in one go, one per place (the card, the
    banner, the epithet, the frame, the stamp, the pin, the land and its border, the letters' paper, seal, sign and postmark,
@@ -698,60 +654,6 @@ function shopWearAll(p){const n=S.nation;if(!n||!SHOP_IDS[p])return;const w=shop
   toast({m:`Wearing ${w.used.length} pieces from ${shopThe(p)}. Your flag, portraits and money keep their designs; their pieces wait in their studios.`,act:{a:'shop-wear-undo',l:'Undo'}});
   try{window.edictumStat&&window.edictumStat('shop_wear_all',{product:SHOP_PRODUCTS.indexOf(p),n:w.used.length});}catch(e){}}
 function shopWearUndo(){const e=CZ.undo[CZ.undo.length-1];if(e&&e.lb===SHOP_WEAR_LB&&CZ.undo.length===SHOP.wearN){SHOP.wearN=0;czUndo();}else toast('That change was followed by another. Undo it in Customise.');}
-function shopOwned(p,extra){const at=SHOP.doc&&SHOP.doc.owns&&SHOP.doc.owns[p];extra=(extra||'')+shopWearBtn(p);return `<p class="shop-owned"><span class="chip ok">Owned</span> since ${esc(shopDate(at))}.${shopGiftFrom(p)?' A gift from '+esc(shopGiftFrom(p))+'.':''}${SHOP.doc&&SHOP.doc.fg===p?' Your founder’s thank-you gift.':''}${shopWorn(p)}${SHOP.cached?' <span class="hint">(as this device last saw it)</span>':''}</p><div class="row shop-row">${extra||''}<button type="button" class="btn ghost" data-act="go" data-v="customise">Equip in Customise</button></div>`;}
-function shopFounder(n,t){
-  const until=shopUntil(),open=t<until,own=shopOwns('founder');
-  if(!own&&!open)return `<section class="shop-item shop-ended" aria-labelledby="shop-f-h"><p class="eyebrow">Sale ended</p><h2 class="h2" id="shop-f-h">The Founder’s Package</h2><p>The sale ended on 1 February 2027 at 23:59:59 UTC. Thank you to everyone who helped write the world of Edictum. The founder cosmetics stay with those who have them, and are not sold again.</p></section>`;
-  const left=until-t,days=Math.floor(left/DAY),hrs=Math.floor(left%DAY/36e5);
-  const when=open?`<p class="shop-deadline">On sale until <time datetime="2027-02-01T23:59:59Z">1 February 2027, 23:59:59 UTC</time>, which is ${esc(shopLocal(until-1000))} where you are. ${left<2*DAY?`<b>${days?days+' day'+(days===1?'':'s')+' and ':''}${hrs} hour${hrs===1?'':'s'} left.</b>`:`${days} days left.`}</p>`:'<p class="shop-deadline">The sale has ended. Yours stays yours.</p>';
-  const pvs=[['banner','Banner'],['stamp','Decision stamp'],['passport','Passport'],['land','Land']];
-  const pvN=shopPv(n,{p:'p-firsted',f:'f-engraver',bg:'bg-founder',st:'s-firsted',ins:'in-founder',te:'te-gilt',pn:'pn-founder'});
-  let pv='';
-  try{
-    if(SHOP.pv==='stamp')pv=`<div class="shop-pv-decree"><p class="form-code">${esc(chamberOf(n).form)} · ${esc(annoOf(n))}</p><p class="shop-pv-dt">${esc(chamberOf(n).decree(n.name))}, it is enacted that the Bureau of National Finery shall remain unimpressed.</p><div class="stamp cz-stamp cz-s-firsted" aria-hidden="true">${czStampArt('s-firsted',n)}</div></div>`;
-    else if(SHOP.pv==='passport')pv=`<div class="shop-pv-pp">${ppObsSVG(pvN,ppDesign(n))}</div>`;
-    else if(SHOP.pv==='land')pv=`<div class="shop-pv-land"><figure>${shopLandSVG(n,0,1)}<figcaption>Your land now</figcaption></figure><figure>${shopLandSVG(n,0)}<figcaption>With Founder’s Gilt</figcaption></figure></div>`;
-    else pv=`<div class="shop-pv-hero" inert>${hero(pvN)}</div>`;
-  }catch(e){pv='<p class="hint">The preview could not be drawn.</p>';}
-  const items=[['Founding Supporter badge','Always beside your nation’s name: on its card, on the region board, in Messages and in the Assembly.'],['First Edition banner','Engraved security paper, printed in your flag’s own colours.'],
-    ['Engraver’s flag frame','Fine hatching, a double rule and brass rosettes.'],['First Edition decision stamp','“Enacted · First Edition”, in brass, on every decision you enact.'],
-    ['Founder’s capital marker','A brass medallion beside your capital on the world map.'],['Founder’s Gilt','A brass edge, fine hatching and a quiet shimmer on your land, seen by every player in your region. Your map colour stays your own.'],
-    ['Two flag designs and two flag emblems','Founder’s Dawn, Charter Bordure, the Keystone and the Founder’s Rosette, for founders’ flags only, in the flag designer.'],
-    ['Keystone ring and Founder’s rosette','For the portraits of your government: an arch of dressed stones round your head of government, a keystone at the top, and a pleated ribbon rosette for any of them to wear.'],
-    ['The whole Nation Identity Card Pack','Seven card designs, two of them animated, two letter papers and two portrait pieces. Worth '+shopPrice('idpack',true)+' on its own.'],
-    ['Your founder’s number','Engraved on your certificate and passport, shown on your badge, and on the Founders’ Wall in every museum.'],
-    ['Passport inscription','“Founding Supporter · First Edition” in brass lettering on your passport.'],['A personal certificate','With your nation’s name and the date, in your museum, to print or download.'],
-    ['One Month at the Chancery','In recognition of your early support for Edictum, the Founder’s Package includes thirty complimentary days of Chancery Club membership, granting access to its privileges and extended administrative conveniences. Never a subscription: nothing renews, and nothing is charged.']];
-  return `<section class="shop-item shop-founder" aria-labelledby="shop-f-h">
-    <div class="shop-head"><div><p class="eyebrow">Permanent · one payment · not sold after 1 February 2027</p><h2 class="h2" id="shop-f-h">The Founder’s Package</h2></div><p class="shop-price" id="shop-founder-price">${shopWas('founder')}${esc(shopPrice('founder'))}<span>once</span>${shopLocalTag('founder')}</p></div>
-    <p>For those who were here at the start. Seven pieces of founder finery, two for your portraits and a certificate, each yours to wear or to leave in the drawer, and a month at the Chancery. They bring no prestige and no rank: only the satisfaction of having been early.</p>
-    ${when}${typeof fdShopHTML==='function'?fdShopHTML(t):''}
-    <ul class="shop-list">${items.map(([a,b])=>`<li><b>${esc(a)}</b> ${esc(b)}</li>`).join('')}</ul>
-    <div class="shop-pv"><div class="seg shop-seg" role="group" aria-label="Preview the Founder’s Package on your nation">${pvs.map(([k,l])=>`<button type="button" class="seg-b${SHOP.pv===k?' on':''}" data-act="shop-pv" data-v="${k}" aria-pressed="${SHOP.pv===k}">${l}</button>`).join('')}</div>
-      <div class="shop-pv-box" aria-live="polite"><p class="shop-pv-l">Preview: ${esc(n.name)}${SHOP.pv==='banner'?', with the badge, banner and frame':SHOP.pv==='land'?', on the world map':''}</p>${pv}</div></div>
-    ${shopPtSec(n,'founder')}
-    ${own?shopOwned('founder','<button type="button" class="btn ghost" data-act="shop-cert">See your certificate</button>'):`<div class="row shop-row">${open?shopCta('founder','Buy the Founder’s Package · '+shopPay('founder')):''}</div>`}${open?shopGiftHTML('founder'):''}
-  </section>`;
-}
-function shopIdPack(n){
-  const own=shopOwns('idpack'),cds=SHOP_IDS.idpack.filter(id=>UNLOCKS[id].k==='card'),lps=SHOP_IDS.idpack.filter(id=>UNLOCKS[id].k==='paper'),cur=cds.includes(SHOP.cd)?SHOP.cd:cds[0];
-  const blurb={'cd-ledger':'Cream register paper with blue rules, a double red margin and binder holes, typed like a consular register.','cd-atlas':'Map paper: a graticule, contour lines and a compass rose, in sepia and sea green.','cd-civic':'A clean modern card: a band of your nation’s colour, a dot grid, bold type and plenty of air.',
-    'cd-embassy':'Midnight blue vellum inside a gold double rule, with faint engraving and gilt lettering.','cd-telegram':'Buff telegram form under a red printed header, the name typed on pasted tape.',
-    'cd-holo':'Animated. Pearl security film: a rainbow sheen crosses the card and a foil seal turns in the corner.','cd-starlit':'Animated. A night sky that twinkles behind your name, with the odd shooting star.'};
-  const anim=id=>id==='cd-holo'||id==='cd-starlit';
-  let pv='';try{pv=`<div class="shop-pv-hero" inert>${hero(shopPv(n,{cd:cur}))}</div>`;}catch(e){pv='';}
-  const papers=lps.map(id=>`<li class="shop-lp"><span class="lp-sw ${lpClass(id)}" aria-hidden="true"><i></i><i></i><i></i></span><span><b>${esc(UNLOCKS[id].n)}</b><span class="hint">${id==='lp-i-embassy'?'Matches Embassy Vellum.':'Matches Telegram.'}</span></span></li>`).join('');
-  return `<section class="shop-item shop-idpack" aria-labelledby="shop-i-h">
-    <div class="shop-head"><div><p class="eyebrow">Permanent · one payment</p><h2 class="h2" id="shop-i-h">Nation Identity Card Pack</h2></div><p class="shop-price" id="shop-idpack-price">${shopWas('idpack')}${esc(shopPrice('idpack'))}<span>once</span>${shopLocalTag('idpack')}</p></div>
-    <p>Seven designs for your nation card, two of them animated, two letter papers for your Messages, and two pieces for the portraits of your government. Switch between them, or back to the classic card, in Customise whenever you like. Your rank’s border stays exactly as it is.</p>
-    <div class="shop-pv"><div class="seg shop-seg" role="group" aria-label="Preview a card design">${cds.map(id=>`<button type="button" class="seg-b${cur===id?' on':''}" data-act="shop-cd" data-v="${id}" aria-pressed="${cur===id}">${esc(UNLOCKS[id].n)}${anim(id)?' <span class="shop-anim" title="Animated">✦</span>':''}</button>`).join('')}</div>
-      <div class="shop-pv-box" aria-live="polite"><p class="shop-pv-l">${esc(UNLOCKS[cur].n)}: ${esc(blurb[cur]||'')}</p>${pv}</div></div>
-    ${papers?`<h3 class="sub-h">Letter papers</h3><ul class="shop-lps">${papers}</ul>`:''}
-    <h3 class="sub-h">For your portraits</h3><p class="hint">The Microprint ring: your nation’s name in tiny letters round your head of government, as on the security lines of an identity card. Hologram ink: a rainbow foil that drifts across the portrait, like the Holographic Seal card.</p>
-    ${shopPtSec(n,'idpack')}
-    ${own?shopOwned('idpack'):shopOwns('founder')?'<p class="shop-owned"><span class="chip ok">Included</span> It comes with your Founder’s Package. <button type="button" class="linkish small" data-act="go" data-v="customise">Equip in Customise</button></p>':`<div class="row shop-row">${shopCta('idpack','Buy the card pack · '+shopPay('idpack'))}</div>`}${shopGiftHTML('idpack')}
-  </section>`;
-}
 /* a gift for another player's nation: theirs once paid, and they see which nation gave it */
 function shopGiftHTML(p){
   if(!shopSells(p))return '';

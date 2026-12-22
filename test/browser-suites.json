@@ -1200,6 +1200,14 @@
   "group": 4
  },
  {
+  "suite": "shop-pages",
+  "name": "The Shop: the front, every pack's page and piece, the basket, the Club and Mine",
+  "script": "test:shop-pages",
+  "functions": false,
+  "fx": false,
+  "group": 11
+ },
+ {
   "suite": "spartan-pack",
   "name": "Spartan Pack: thirty pieces of Laconia, and its half-price first week",
   "script": "test:spartan-pack",
