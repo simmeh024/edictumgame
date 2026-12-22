@@ -501,7 +501,7 @@ rsAccrue=function(n,now){const p=rsOf(n);if(!p||!p.i)return 0;const t=Math.min(n
 function rseClean(d,ra,now){
   if(!Array.isArray(d))return [];
   return d.filter(e=>e&&['c','p','q'].includes(e.k)&&typeof e.v==='number'&&isFinite(e.v)&&Math.abs(e.v)<=1&&rsNum(e.a,0,9e15)>0&&rsNum(e.u,0,9e15)>e.a&&(e.k==='c'?e.u>(ra||0):e.u>now))
-    .slice(-RSE_KEEP).map(e=>{const o={k:e.k,v:Math.round(e.v*1000)/1000,a:e.a,u:e.u,id:typeof e.id==='string'?e.id.slice(0,40):''};if(['t','g','w'].includes(e.t))o.t=e.t;return o;});
+    .slice(-RSE_KEEP).map(e=>{const o={k:e.k,v:Math.round(e.v*1000)/1000,a:e.a,u:e.u,id:typeof e.id==='string'?e.id.slice(0,40):''};if(RS_KEYS.includes(e.t))o.t=e.t;return o;});
 }
 NORM_HOOKS.push((n,d)=>{if(n&&n.nrp&&d&&d.nrp&&typeof d.nrp==='object'){const ed=rseClean(d.nrp.ed,n.nrp.ra,Date.now());if(ed.length)n.nrp.ed=ed;else delete n.nrp.ed;}});
 /* the ruling's research effects, on the copy being committed: the credits counted to now first, then each effect,

@@ -21,6 +21,8 @@ const DAY = 864e5;
 
 /* the game's own parade functions, over stubs for the few things they ask the rest of the game for */
 const ctx = vm.createContext({
+  /* no research, unless a test gives some */
+  rsFxN: n => ({ pm: n && n.rsch ? 3 : 0 }),
   DAY, WW_OR_EXTRA: 20, RES: ['food', 'timber', 'iron', 'oil', 'goods'],
   clamp: (v, a, b) => Math.min(b, Math.max(a, v)),
   myId: () => 'me', resName: r => r,
@@ -110,6 +112,7 @@ test('the mood it leaves runs out by itself', () => {
   assert.equal(boon({ pdb: { v: 8, u } }, u), 0, 'the day it ends it is gone');
   assert.equal(boon({}, t), 0);
   assert.equal(boon({ pdb: { v: 400, u } }, t), 8, 'a forged record cannot ask for more than a parade gives');
+  assert.equal(boon({ rsch: 1, pdb: { v: 400, u } }, t), 11, 'three more with every Culture technology for parades (22 December 2026)');
 });
 
 test('it is wired in as a decree, with a card and a story of its own', () => {
@@ -127,7 +130,7 @@ test('it is wired in as a decree, with a card and a story of its own', () => {
   assert.ok(!fn('gvOverview').includes('pdCard'), 'and no longer on the Overview');
   assert.match(src, /\n  parade:\{sec:'society',w:6,kick:'Decree'/, 'the Dispatch has a story for it');
   assert.match(src, /data-act="pd-ask"|data-act="pd-order"/, 'and the page has its buttons');
-  assert.ok(/n\.pdb=\{v:PD_MOOD,u:now\+PD_DAYS\*DAY\};n\.pdk=now;/.test(src), 'ordering one sets the boon and the week’s clock');
+  assert.ok(/n\.pdb=\{v:pdMoodOf\(n\),u:now\+PD_DAYS\*DAY\};n\.pdk=now;/.test(src), 'ordering one sets the boon and the week’s clock');
   assert.ok(/delete n\.wwo;/.test(cut('function pdOrder', '\n/* the mood a parade')), 'and hands back the room an overrule borrowed');
   assert.ok(!/n\.wwyAt=/.test(cut('function pdOrder', '\n/* the mood a parade')),
     'and leaves the weariness clock alone, so the save still counts the climb or fall since the last one');

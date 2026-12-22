@@ -1,9 +1,9 @@
 # The National Research Programme
 
 A long programme for the middle and the end of the game. A nation founds a National Research Laboratory, earns
-Research Credits (RC) every day, and spends them on 360 technologies in three tracks. Research ties the rest of the
-game together: it changes the economy, trade, building, war, spies, the currency, mandate, field digs and space
-missions, and it brings edicts, laws, Assembly conventions, letters, honours and alliance projects of its own.
+Research Credits (RC) every day, and spends them on 720 technologies in six tracks (three until 22 December 2026).
+Research ties the rest of the game together: it changes the economy, trade, building, war, spies, the currency,
+mandate, field digs, space missions, expeditions, colonies, the museum, tourism, city mood, embassies and provinces, and it brings edicts, laws, Assembly conventions, letters, honours and alliance projects of its own.
 
 Code: `game/edictum.html`, the section "the National Research Programme" (just before "military buildings"), with
 its styles between `/* rs:start */` and `/* rs:end */`; `functions/research-rules.js` (what the server holds a
@@ -61,31 +61,33 @@ save to); `functions/civic.js` (the save permit calls `rsSettle`); `functions/al
    (`game/parts/js/2026-12-11-hex-cap.js`: `rsCapRate`, `rsLandPer`, `landCapHTML`). The limit's rate needs a record that
    shows at least `RS_RULES.lzMin` (6,000) hexes, its core, claims and conquests (`rsRecHexes`), as the server checks;
    a nation that holds its land without it on record (bought from others) gets the usual 25.
-4. **The research tree.** Three tracks (Trade, Growth, War), each 24 tiers in six eras (Foundations I–IV,
+4. **The research tree.** Six tracks (Trade, Growth and War, and since 22 December 2026 Exploration, Culture and
+   Statecraft: *The six tracks*, below), each 24 tiers in six eras (Foundations I–IV,
    Industrialisation V–VIII, Modernisation IX–XII, National Excellence XIII–XVI, International Leadership XVII–XX,
    Golden Age XXI–XXIV), five technologies a tier: the tier's milestone (from the design's table) and four
    supporting technologies. A tier needs the whole tier before it; the milestone needs its tier's four. Later tiers
-   need the other tracks too:
+   need progress in other tracks too, whichever the player likes:
 
    | Tier | Also needs |
    | --- | --- |
    | IX–X | Tier IV complete in another track |
-   | XI–XII | Tier VI in both other tracks |
-   | XIII | Tier VIII in all tracks |
-   | XIV | Tier X in all tracks |
-   | XV | Tier XII in all tracks |
-   | XVI | Tier XIV in all tracks |
+   | XI–XII | Tier VI in two other tracks |
+   | XIII | Tier VIII in two other tracks |
+   | XIV | Tier X in two other tracks |
+   | XV | Tier XII in two other tracks |
+   | XVI | Tier XIV in two other tracks |
    | XVII | The Grand Academy (the fifth institution) |
-   | XVIII | Tier XVI in all tracks |
-   | XX | Tier XVIII in all tracks |
-   | XXII | Tier XX in all tracks |
-   | XXIV | Tier XXII in all tracks |
+   | XVIII | Tier XVI in two other tracks |
+   | XX | Tier XVIII in two other tracks |
+   | XXII | Tier XX in two other tracks |
+   | XXIV | Tier XXII in two other tracks |
 
    Some technologies also need a technology of another track (a lower tier), buildings (Banking a Market Hall,
    Central Banking a Central Bank, Military Engineering a Barracks and a Fortress, Environmental Restoration a Nature
    Reserve and a Recycling Works, Universal Healthcare a Hospital, Advanced Education a University), cities (Urban
    Planning three, Metropolitan Planning five) or a Grand Challenge. From Tier III every technology costs materials
-   of its track (Trade goods and iron, Growth food and timber, War iron and oil). Tiers I–IV are researched at once;
+   of its track (Trade goods and iron, Growth food and timber, War iron and oil, Exploration food and oil, Culture
+   goods and timber, Statecraft goods and food). Tiers I–IV are researched at once;
    from Tier V a technology is **studied** once paid for: 2 hours a technology in Industrialisation, 6, 12, 24 and 36
    in the eras after, half as long again for a milestone, one study per track at a time.
 5. **The page.** Five tabs: *Overview* (credits, generation, studies under way, what can be researched now, recent
@@ -151,31 +153,50 @@ The institutions (`RS_INST`) and the credits a day each gives at Science 50, bef
 | I | The National Research Laboratory (its own name) | the petition | 20 |
 | II | National Research Institute | one track at Tier IV | 30 |
 | III | National Academy of Sciences | one track at VIII, another at IV | 40 |
-| IV | Advanced Research Complex | one track at XII, both others at VIII | 55 |
-| V | The Grand Academy | all tracks at XVI | 70 |
-| VI | International Research Institute | all tracks at XVIII | 95 |
-| VII | National Innovation Directorate | all tracks at XX | 130 |
-| VIII | National (Royal) Society of Sciences | all tracks at XXII | 175 |
-| IX | The Eternal Academy | all tracks at XXIV | 250 |
+| IV | Advanced Research Complex | one track at XII, two others at VIII | 55 |
+| V | The Grand Academy | three tracks at XVI | 70 |
+| VI | International Research Institute | three tracks at XVIII | 95 |
+| VII | National Innovation Directorate | three tracks at XX | 130 |
+| VIII | National (Royal) Society of Sciences | three tracks at XXII | 175 |
+| IX | The Eternal Academy | three tracks at XXIV | 250 |
 
 Names follow the type of state (Royal, Imperial, Pontifical, People's, Dominion, Borough; a sultanate's academy is the
 House of Wisdom). Each is built in 3 to 8 stages of materials, more each time.
 
 At Science 50 a player who spends everything: Tier I of a track on the first day, the first expansion (Tier IV of one
-track) inside two weeks, the Foundations era of all three tracks in about a month, Modernisation in months, and the
-whole programme in about three and a half years. The late game is held back by the cross-track gates, the materials,
+track) inside two weeks, the Foundations era of three tracks in about a month, Modernisation in months, three tracks to
+the end in about three and a half years, and all six in twice that. The late game is held back by the cross-track gates, the materials,
 the studies, the buildings and the Grand Challenges more than by credits.
 
 **Discounts** come from international cooperation (an alliance's type and buildings, a joint study, an alliance's
 completed research project, a licence) and the nation's own research committee and laws, **25% at most in all**.
 **Credits** from international cooperation are 30% more at most.
 
+## The six tracks
+
+Asked by the owner on 22 December 2026: three more tracks that follow the same system as the first three (24 tiers, five
+technologies a tier, the same prices, study times and prerequisites), for the systems the game has gained since.
+
+- **Exploration** (`x`): expeditions, deep-sea finds, colonies and islands.
+- **Culture** (`c`): the museum, tourists, parades and the mood in the cities.
+- **Statecraft** (`s`): embassies, treaties, provinces, mandate and honest government.
+
+**A nation's best three tracks count** (`RS_BEST`, `rsBest`): the gates of later tiers count any two other tracks, and
+the institutions, the era and tier achievements and the Legacy of a Nation any three. Nobody falls behind, and nobody
+has to study all six. For a nation that studied the first three only, nothing changed.
+
+The later tracks' technologies are kept in a field of their own, `n.nrp.k2` (index 360 to 719), so a tab still open on
+an older build reads and saves `k` as it always did. The server gives a save that lacks `k2` the saved record's back, and
+keeps a study of a later track that such a tab dropped (`rsSettle`).
+
+Their effects are hung on the game in `game/parts/js/2026-12-22-research-tracks.js`, whose header says where each acts.
+
 ## Effects
 
 Every technology does something (`RS_DATA`, effects in `rsFxBits`), summed and capped at the catalogue's own totals
 (`RS_FX_CAP`, so every one counts and nothing stacks past them):
 
-| Effect | Where it acts | All 360 |
+| Effect | Where it acts | All 720 |
 | --- | --- | ---: |
 | Output of food, timber, iron, oil, goods | `economy()` (`rsEcon`) | +12.5%, +5.5%, +7%, +5.5%, +16.5% |
 | Materials consumed | `economy()` demand | −8% |
@@ -187,14 +208,28 @@ Every technology does something (`RS_DATA`, effects in `rsFxBits`), summed and c
 | People lost to war, war materials | `wrPopFx`, `wrUpkeep` | −20%, −16.5% |
 | Spy rolls, foreign covert operations | `spyParts`, `cvOdds` | +2, −15 points |
 | Research Credits | `rsRateParts` | +20 a day |
-| Mandate refill, field digs, space missions | `mdRate`, `digMod`, `mcHours` | +14%, +2, −20% |
+| Mandate refill, field digs, space missions | `mdRate`, `digMod`, `mcHours` | +26%, +3, −20% |
 | Currency | the currency job's development factor and forgery damage (`researchOf`) | +6 points, −30% |
+| Expeditions: time, supplies, reach, rest, rolls | `xuTimeK`, `xuResK`, `expRange`, `xuParty`, `EXP_MODS` | −22%, −12%, +6 hexes, −5 minutes, +3 |
+| Sea finds, salvage ships' reach | `dsHarbours` (a haul at most `DS_HM_MAX`) | +20%, +9 hexes |
+| Settlers' voyages, a new colony's cost, colony upkeep | `lndPlan`, `lndCost` (peaceful landings only), `lndUpkeepOf` | −19.5%, −20%, −28% |
+| A Dominion's wait, colony referendums, colonies' reach | `lnuWait`, `lnuOdds`, `lndReachOf` | −24 hours, +9 points, +2 hexes |
+| Upkeep of cut-off land | `mpCutBill` | −22% |
+| Museum visitors, takings, building time, restoring | `mwVisitors`, `mwTakings`, `mwFloorMs`, `mwRestoreCost` | +30%, +28%, −28%, −27.5% |
+| Goods from tourists, appeal to migrants | `fxTouristGoods`, `migAppeal` | +30%, +4 |
+| Parades: cost, mood; city mood | `pdCost`, `pdMoodOf`, `cxMood` | −20%, +3, +6 |
+| Embassies: building time, materials, missions at once | `emStageCut`, `emSeatsFor` | −28%, −22%, +1 |
+| Goodwill a mission can reach, war warnings | `emCapOf`, `emWarnOf` | +5, 9 hours earlier |
+| Loss under Assembly sanctions | `sxLevyK` | −20% |
+| Governors' loyalty, provincial councils' work | `prvLoyAim`, `prvFxOf` | +12, +24% |
+| Mandate you can hold | `mdCap` | +2 |
 | Buildings working harder (`bx`) | `nbCity` (output, prosperity, army, growth), `cityDefMult` (Fortress, Naval Dockyard), Military Hospital, Recycling Works, Granary, Observatory, Central Bank | up to +50% each |
 | Figures once (`once`) | `applyEffects` when researched | Public Health +21 in all, and so on |
 
-Six buildings are unlocked by research: the Technical College (Public Education), Teaching Hospital (Advanced
-Medicine), Data Centre (Digital Economy), Signals Station (Electronic Warfare), Wind Farm (Renewable Energy) and
-Science Park (National Innovation). No technology needs an alliance or the space programme: the whole programme can be
+Nine buildings are unlocked by research: the Technical College (Public Education), Teaching Hospital (Advanced
+Medicine), Data Centre (Digital Economy), Signals Station (Electronic Warfare), Wind Farm (Renewable Energy),
+Science Park (National Innovation), Polar Station (Polar Exploration), Film Studio (Cinema) and National Archive (Civil
+Service). No technology needs an alliance or the space programme: the whole programme can be
 finished alone, on Earth.
 
 ## Mandate
@@ -236,15 +271,15 @@ for a week, fortnightly) and support for national innovation (2, Science & Techn
 
 ## Alliances and licences
 
-- Each alliance type helps one track (a defence pact War, a trade bloc Trade, a cultural union Growth, a research
-  accord all three, 5% each); the research accord adds 5% RC. Its buildings: the Alliance Academy RC +5% a level;
+- Each alliance type helps two tracks (a defence pact War and Statecraft, a trade bloc Trade and Exploration, a cultural
+  union Growth and Culture, a research accord all six, 5% each); the research accord adds 5% RC. Its buildings: the Alliance Academy RC +5% a level;
   the Joint Observatory longer joint studies and cheaper space and astronomy research; the Cipher Office cheaper
   intelligence research; the Common Market, Bloc Exchange and Shared Granary cheaper trade, financial and agricultural
   research; the Grand Theatre social research; Embassy Row scientific exchanges; the Arsenal, Joint Fleet and Beacon
   Towers military engineering, naval and defensive research.
 - The research accord's five joint studies (same treasury cost, length and Observatory as before) also make their
-  track's research cheaper while they run: agriculture Growth, engineering Trade, warfare War, logistics Trade and
-  Growth, cryptography War and intelligence.
+  track's research cheaper while they run: agriculture Growth, engineering Trade, warfare War, logistics Trade, Growth
+  and Exploration, cryptography War, Statecraft and intelligence.
 - **Research projects** (`rp` on the alliance's document): an officer begins one of its type from the treasury (or its
   Grand Challenge from alliance level 4); members give Research Credits, pledged in their own record (`nrp.ap`) and
   spent there, credited by the server once each (`alRsGive`, a watermark per member), at most 300 (1,200) a member.
@@ -260,16 +295,19 @@ for a week, fortnightly) and support for national innovation (2, Science & Techn
 `RS_CH`: the Great Accelerator (Tier XIII of Trade, 5 stages), the National Medical Research Centre (XIV of Growth,
 5), the National Infrastructure Programme (XV of Growth, a Railway Station in three cities, 6), the Grand Academy
 (the fifth institution, 6), the National University City (XVIII, 10), the International Financial Centre (XX of
-Trade, 8), the National Heritage Complex (XXII, 60 museum pieces, 8) and the Legacy of a Nation (all 360
-technologies and the other challenges, 20). Each is drawn stage by stage, gives lasting effects, and several later
+Trade, 8), the National Heritage Complex (XXII, 60 museum pieces, 8), the Great Circumnavigation (XXI of Exploration, a
+Harbour and a Map Room, 7), the World Exposition (XXII of Culture, a Theatre and a Palace of Culture, 8), the Palace of
+Nations (XXII of Statecraft, a Diplomata and a Courthouse, 8) and the Legacy of a Nation (three tracks complete and any
+six other challenges, 20). Each is drawn stage by stage, gives lasting effects, and several later
 milestones need one finished.
 
 ## Honours
 
-The Research achievement category: the laboratory, 1 to 360 technologies, every tier in all tracks, every era, every
+The Research achievement category: the laboratory, 1 to 720 technologies, every tier in three tracks, every era, every
 track, every institution, every Grand Challenge, licences given and taken, a joint study, alliance research and the
 twelve letters. Titles: the Scholar, the Innovator, Master of Commerce, Architect of Civilisation, Supreme Strategist,
-the Enlightened Nation and Architect of Eternity (all 360 and the Legacy of a Nation). An astrolabe for the arms, a
+Grand Explorer, Keeper of the Arts, Grand Chancellor, the Enlightened Nation and Architect of Eternity (360 technologies
+and the Legacy of a Nation). An astrolabe for the arms, a
 laboratory blueprint for the nation card, and a museum set, *Instruments of Discovery* (an astrolabe, the director's
 notebook, a model steam engine, the first stethoscope, a vaccine's vial, a valve computer, a manuscript, the Grand
 Academy's seal, the Legacy Register).
@@ -284,7 +322,7 @@ The admin portal's **Statistics › Research** tab (`game/edictum.html` `stResea
   set aside (back five edicts later), the petition due, granted with no site chosen, building (stage I to V), at
   work, held by an enemy, destroyed or left behind, rebuilding.
 - **The journey**: how many reached each step, from the 60th edict through the petition, the site, each stage, the
-  inauguration, the first discovery and Tier V to 50, 100, 200, 300 and all 360 technologies; the median time from
+  inauguration, the first discovery and Tier V to 50, 100, 200, 300, 360 and all 720 technologies; the median time from
   the petition to the inauguration, and from founding to the petition.
 - **On the way to the petition**: this month's players short of it by enacted edicts, and the ten nearest.
   **Waiting**: this month's players between the 60th edict and an open laboratory, the longest waiting first.
@@ -318,6 +356,7 @@ owner plays (`rsLoDue`): it is as of the owner's last save. Tests: `test/stats-r
 | `i` | inaugurated (credits count from here) |
 | `l`, `xs`, `xg`, `xu`, `xh` | the institution (0–8), and the next one's stages likewise |
 | `k` | technologies researched: 360 bits, 60 characters of base64url; index = track × 120 + (tier − 1) × 5 + slot, slot 0 the milestone |
+| `k2` | the same for Exploration, Culture and Statecraft (index 360 to 719); absent while none is researched |
 | `re`, `rs`, `ra` | RC earned and spent in all (the balance is `re − rs`), and the time they were counted to |
 | `q` | studies `[index, start, end, paid, halved, saved]` |
 | `gr` | grants received (`f` the founding grant, `a`–`d` letters') |
@@ -372,7 +411,7 @@ and the only new listener is a player's own licences.
 
 ## Tests
 
-- `test/research.test.mjs` (in `npm run test:fx`): the catalogue (360, five a tier, the milestones, ids, icons, an
+- `test/research.test.mjs` (in `npm run test:fx`): the catalogue (720, five a tier, the milestones, ids, icons, an
   effect each), prices (tier I, averages, 125,415, the grant), prerequisites (valid, lower tiers, acyclic, the gates),
   effects within caps, readiness for the referee, the credits formula and institution targets, the server's settle
   (clock manipulation, replayed saves, unpaid research, gates, studies, grants, levels, pledges, a nation founded

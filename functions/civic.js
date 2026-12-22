@@ -257,7 +257,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   /* a Forbidden Reach tester's grants (functions/forbidden-tools.js; part 0, PR 12): what an admin's research era grant
      gives is let in. Read for a test account alone, and only when its research has changed */
   let given = null;
-  if (inFr() && n.nrp && typeof n.nrp === 'object' && (!before || !before.nrp || n.nrp.k !== before.nrp.k || n.nrp.l !== before.nrp.l)) {
+  if (inFr() && n.nrp && typeof n.nrp === 'object' && (!before || !before.nrp || n.nrp.k !== before.nrp.k || n.nrp.k2 !== before.nrp.k2 || n.nrp.l !== before.nrp.l)) {
     const g = await read('frGrant/' + who.uid);
     given = frGiven(g.exists ? g.get('g') : [], n.founded, n.frrs);
   }

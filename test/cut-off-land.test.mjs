@@ -71,7 +71,7 @@ function world({ own = [...ALL_LAND], cities = [], infra = [], policies = {}, np
   T.isCap[CAP] = 1;
   const all = cities.map(q => ({ c: q.c, hi: 0, active: true, done: q.done || [], nm: q.nm || 'A city' }));
   const CS = { all, byCell: new Map(all.map(ct => [ct.c, ct])) };
-  const ctx = { Math, Map, Set, Object, Array, Number, Date, MAP, DAY, REG: { id: 'meridian' }, REG_BY_ID: { meridian: { id: 'meridian' } } };
+  const ctx = { Math, Map, Set, Object, Array, Number, Date, MAP, DAY, REG: { id: 'meridian' }, REG_BY_ID: { meridian: { id: 'meridian' } }, rsFxN: () => new Proxy({}, { get: () => 0 }) };
   vm.createContext(ctx);
   vm.runInContext(vars(CODE), ctx);
   return { ctx, T, CS, n, places: ctx.mpCutPlaces(T, 0, CS, ctx.mpCutLand(T)[0], null) };

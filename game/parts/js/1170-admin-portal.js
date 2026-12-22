@@ -285,9 +285,10 @@ function mpCutShipped(T,hi,CS,own,reach){
   }
   return false;
 }
-/* what a place takes a day, with k the share its gap, harbour, shipping and the navy law leave of the base rate */
-function mpCutBill(p,navy){
-  const k=Math.sqrt(Math.max(1,p.gap))*(p.harbour?MP_CUT.harbour:1)*(p.ship?MP_CUT.ship:1)*(navy?MP_CUT.navy:1);
+/* what a place takes a day, with k the share its gap, harbour, shipping, the navy law and the nation's research (cut)
+   leave of the base rate */
+function mpCutBill(p,navy,cut){
+  const k=Math.sqrt(Math.max(1,p.gap))*(p.harbour?MP_CUT.harbour:1)*(p.ship?MP_CUT.ship:1)*(navy?MP_CUT.navy:1)*(1-(cut||0));
   const bill={food:0,goods:0,oil:0};
   for(const r in MP_CUT.rate)bill[r]=MP_CUT.rate[r]*p.cells.length*k;
   bill.food+=MP_CUT.cityFood*p.cities.length*k;
@@ -312,7 +313,7 @@ function mpCutPlaces(T,hi,CS,cells,extra,opt){
     p.cities=(CS.all||[]).filter(ct=>ct.active&&ct.hi===hi&&own.has(ct.c));
     p.harbour=p.cities.some(ct=>ct.done.includes('harbour'));
     p.ship=mpCutShipped(T,hi,CS,own,reach);
-    Object.assign(p,mpCutBill(p,navy));
+    Object.assign(p,mpCutBill(p,navy,rsFxN(x.n).co));
     out.push(p);
   }
   return out.sort((a,b)=>b.tot-a.tot||b.cells.length-a.cells.length);

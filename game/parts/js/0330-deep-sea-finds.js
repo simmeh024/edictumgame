@@ -20,7 +20,7 @@
    Treasures of the Deep (n.fl's cu), and is counted in the tally (ds, ds:h<level>, ds:b<depth>, ds:gold, ds:leg,
    ds:abyss:leg) for the achievements and the admin portal's statistics. */
 const DS_PER=2200,DS_MINL=8,DS_MAXL=48,DS_MIN=6*FL_H,DS_MAX=48*FL_H,DS_GAP_P=0.35,DS_SEA_P=0.12,DS_DL=12,DS_BANDS=[3,7],
-  DS_REACH=60,DS_BLOCK_R=4,DS_NAVY_R=15,DS_CD=45*60000,DS_DMG_CD=3*FL_H,DS_PLACE=[1,1.5,1.25,1,0.75,0.5],DS_SOON=30*60000,DS_HM_MAX=350,DS_CU_P=0.2,
+  DS_REACH=60,DS_BLOCK_R=4,DS_NAVY_R=15,DS_CD=45*60000,DS_DMG_CD=3*FL_H,DS_PLACE=[1,1.5,1.25,1,0.75,0.5],DS_SOON=30*60000,DS_HM_MAX=420,DS_CU_P=0.2,
   DS_BAND_N=['on the shelf','in deep water','in the abyss','in the trench'],DS_BAND_S=['Shelf','Deep water','Abyss','Trench'],
   DS_BAND_NEED=['any Harbour reaches it','needs a blue Harbour or better','needs a gold Harbour or a Grand Port','needs an Abyssal Yard'],
   DS_HL_N=['Harbour','grey Harbour','green Harbour','blue Harbour','purple Harbour','gold Harbour','Grand Port','Salvage Port','Admiralty','Abyssal Yard'];

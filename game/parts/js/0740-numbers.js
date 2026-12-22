@@ -670,7 +670,7 @@ function mcMdCard(n,k,now){
   const st=mcMdState(n,k,now);if(!st)return '';const c=mdCost(n,k),v=mdNow(n,now),ok=mdOk(n,k,now),ask=S.mcAsk===k;
   if(st.used)return `<div class="mc-md used" id="mc-md-${k}"><p class="mc-md-h"><b>${esc(MC_MD_WHAT[k][0])}</b> <span class="chip">Done</span></p></div>`;
   return `<div class="mc-md" id="mc-md-${k}"><p class="mc-md-h"><b>${esc(MC_MD_WHAT[k][0])}</b> ${gvCost(c)}</p><p class="hint">${esc(MC_MD_WHAT[k][1])}</p>
-    <dl class="mc-md-dl"><div><dt>Ordinary schedule</dt><dd>${esc(st.ord)}</dd></div><div><dt>With the mandate</dt><dd>${esc(st.fast)}</dd></div><div><dt>Mandate</dt><dd>${mdFmt(v)} of ${MD_CAP}; this costs ${c}${c!==MC_MD[k]?` (${MC_MD[k]} before your laws)`:''}</dd></div></dl>
+    <dl class="mc-md-dl"><div><dt>Ordinary schedule</dt><dd>${esc(st.ord)}</dd></div><div><dt>With the mandate</dt><dd>${esc(st.fast)}</dd></div><div><dt>Mandate</dt><dd>${mdFmt(v)} of ${mdCap(n)}; this costs ${c}${c!==MC_MD[k]?` (${MC_MD[k]} before your laws)`:''}</dd></div></dl>
     ${ask?`<div class="row"><button type="button" class="btn small-btn" data-act="mc-md-yes" data-k="${k}"${ok?'':' disabled'}>Spend ${c} mandate</button><button type="button" class="btn ghost small-btn" data-act="mc-md-no">Not now</button></div>${ok?'':`<p class="hint">${esc(mdShort(n,k,now))}</p>`}`
       :`<button type="button" class="btn ghost small-btn" data-act="mc-md-ask" data-k="${k}">Spend mandate…</button>`}${ok?'':`<p class="hint">You have ${mdFmt(v)}: the ordinary schedule still works.</p>`}</div>`;
 }
