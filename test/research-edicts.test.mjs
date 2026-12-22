@@ -160,7 +160,7 @@ test('the server: a study may be made shorter (to half its time) or longer (to t
 function engine(laws = {}) {
   const RS = [{ i: 0, n: 'Steam Power', k: 0, h: 12 }, { i: 1, n: 'Sanitation', k: 1, h: 6 }];
   const ctx = {
-    Math, Object, Array, Number, JSON, String, Set, Map, isFinite, console, DAY, RS, RS_TRACKS: [{ k: 't' }, { k: 'g' }, { k: 'w' }],
+    Math, Object, Array, Number, JSON, String, Set, Map, isFinite, console, DAY, RS, RS_TRACKS: [{ k: 't' }, { k: 'g' }, { k: 'w' }], RS_KEYS: ['t', 'g', 'w', 'x', 'c', 's'],
     RS_RULES: { rk: R.RS_RC_K, discMax: 0.25, edMax: R.RS_ED_MAX, qMin: R.RS_Q_MIN, qMax: R.RS_Q_MAX },
     POLICIES: { researchTenure: ['Research Tenure Act'], scienceAusterity: ['Science Austerity Act'], peerReview: ['Peer Review Act'], fastTrackScience: ['Fast-Track Science Act'] },
     ISSUE_BY_ID: { 'rsv-a': { t: 'Edict A' }, 'rsv-b': { t: 'Edict B' } }, fill: t => t, pol: () => laws, NORM_HOOKS: [],

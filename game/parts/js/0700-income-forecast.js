@@ -249,10 +249,11 @@ NORM_HOOKS.push((n,d)=>{
 });
 /* how long a floor being built still has to go: from its start, held to the floor's own length */
 function mwFloorMs(f){const F=MW_FLOORS[f];return (F?F.h:0)*3600e3;}
+const mwFloorH=f=>Math.round(mwFloorMs(f)/360000)/10;
 function mwDue(b){if(!b)return 0;const D=mwFloorMs(b.f);return isFinite(b.t0)?Math.min(+b.t1,+b.t0+D):+b.t1-D/3;}
 function mwLeft(b,now){if(!b)return 0;return clamp(mwDue(b)-now,0,mwFloorMs(b.f));}
 function mwBuildLine(b,now){const F=MW_FLOORS[b.f],ms=mwLeft(b,now),pc=clamp(Math.round((1-ms/mwFloorMs(b.f))*100),0,99);
-  return `<p>${esc(F.nm)} opens in <b>${esc(fmtDur(ms))}</b>.${ms>0?` <span class="hint">The builders are ${pc}% of the way through its ${F.h} hours.</span>`:''}</p>`;}
+  return `<p>${esc(F.nm)} opens in <b>${esc(fmtDur(ms))}</b>.${ms>0?` <span class="hint">The builders are ${pc}% of the way through its ${mwFloorH(b.f)} hours.</span>`:''}</p>`;}
 /* a floor whose builders have finished is open: settled on the next save */
 COMMIT_HOOKS.push((n,old,now)=>{
   if(!n||n.npc)return;const m=mwOf(n);let ch=false;
@@ -321,8 +322,8 @@ function mwBuild(){
   if(popNow(n0,now)<F.need){toast(`${F.nm} needs a nation of ${fmtPopShort(F.need)} people.`);return;}
   const st=stockNow(n0,now),miss=lacking(F.cost,st);if(miss.length){toast(`You need ${list(miss)} more.`);return;}
   mwSave((n,m)=>{const st2=stockNow(n,now);for(const r of RES)st2[r]-=F.cost[r]||0;n.stock=roundStock(st2);n.stockAt=now;n._stockSet=true;
-    m.b={f:F.fl,t0:now,t1:now+F.h*3600e3};cvBump(n,'mw:floor',now);});
-  toast(`The builders are on the scaffolding. ${F.nm} opens in ${fmtDur(F.h*3600e3)}.`);
+    m.b={f:F.fl,t0:now,t1:now+mwFloorMs(F.fl)};cvBump(n,'mw:floor',now);});
+  toast(`The builders are on the scaffolding. ${F.nm} opens in ${fmtDur(mwFloorMs(F.fl))}.`);
 }
 function mwShow(id){mwSave((n,m)=>{const on=m.dc.includes(id);if(on){m.dc=m.dc.filter(x=>x!==id);return;}
   if(mwLentIds(n).has(id)){toast('That artefact is out on loan.');return false;}
@@ -436,7 +437,7 @@ function mwLockedHTML(h,need,vis){
   if(vis||!n)act='<p class="hint">This museum has not built that floor.</p>';
   else if(m.b)act=busy?mwBuildLine(m.b,now):`<p class="hint">${esc(MW_FLOORS[m.b.f].nm)} is going up first; ${esc(MW_FLOOR_NM[need].toLowerCase())} comes after it.</p>`;
   else if(need===m.fl+1){const F=MW_FLOORS[need],pop=popNow(n,now),short=lacking(F.cost,stockNow(n,now));
-    act=`<p class="hint">Needs a nation of ${fmtPopShort(F.need)} people${pop<F.need?` (${esc(n.name)} has ${esc(fmtPop(pop))})`:''}. Costs ${esc(costText(F.cost))} and takes ${F.h} hours.</p><div class="row"><button class="btn" data-act="mw-build"${pop<F.need||short.length?' disabled':''}>Build ${esc(F.nm.replace(/^The /,'the '))}</button><button class="btn ghost" data-act="mu-hall" data-h="entrance">The Entrance Hall</button></div>`;}
+    act=`<p class="hint">Needs a nation of ${fmtPopShort(F.need)} people${pop<F.need?` (${esc(n.name)} has ${esc(fmtPop(pop))})`:''}. Costs ${esc(costText(F.cost))} and takes ${mwFloorH(F.fl)} hours.</p><div class="row"><button class="btn" data-act="mw-build"${pop<F.need||short.length?' disabled':''}>Build ${esc(F.nm.replace(/^The /,'the '))}</button><button class="btn ghost" data-act="mu-hall" data-h="entrance">The Entrance Hall</button></div>`;}
   else act=`<p class="hint">${esc(MW_FLOOR_NM[m.fl+1])} comes first.</p><div class="row"><button class="btn ghost" data-act="mu-hall" data-h="entrance">The Entrance Hall</button></div>`;
   return `<section class="mw-site"><div class="mw-site-art">${mwSiteSVG(h,need,busy)}</div><div class="mw-site-b"><p class="eyebrow">${busy?'The builders are at work':'Behind the hoarding'}</p><h2 class="h2">${esc(MW_FLOOR_NM[need])} is not built yet</h2><p>${esc(MU_HALL_NM[h])} opens on the ${esc(MW_FLOOR_NM[need].toLowerCase())}, with:</p><ul class="mw-site-l">${rooms}</ul>${act}</div></section>`;
 }
@@ -493,7 +494,7 @@ function mwLoans(x,now,vis){
 function mwEntranceExtra(x,now,vis){
   const n=x.n,m=mwOf(n),F=MW_FLOORS[m.fl+1],R=mwRanking(),pos=R.findIndex(r=>r.id===x.id),T=vis?null:mwTakings(n,x.id,now);
   const floorBox=vis?'':m.b?mwBuildLine(m.b,now):F?`<p>${esc(F.nm)}: ${F.fl===2?'four more display cases and the Display Gallery, Natural History, the Treasury and the Gallery of Flags':'four more cases, a dome, the Exhibition Hall and the Loans Gallery'}.</p>
-      <p class="hint">Needs a nation of ${fmtPopShort(F.need)} people${popNow(n,now)<F.need?` (${esc(n.name)} has ${esc(fmtPop(popNow(n,now)))})`:''}. Costs ${esc(costText(F.cost))} and takes ${F.h} hours.</p>
+      <p class="hint">Needs a nation of ${fmtPopShort(F.need)} people${popNow(n,now)<F.need?` (${esc(n.name)} has ${esc(fmtPop(popNow(n,now)))})`:''}. Costs ${esc(costText(F.cost))} and takes ${mwFloorH(F.fl)} hours.</p>
       <div class="row"><button class="btn" data-act="mw-build"${popNow(n,now)<F.need||lacking(F.cost,stockNow(n,now)).length?' disabled':''}>Build ${esc(F.nm.replace(/^The /,'the '))}</button></div>`:'<p>All three floors and the dome are built.</p>';
   const cu=m.cu?`<p><b>${esc(m.cu.nm)}</b>, ${esc(MW_CU[m.cu.k].nm.toLowerCase())}: ${esc(MW_CU[m.cu.k].d)}</p>`:'<p class="hint">No curator yet: the Minister of Culture keeps the keys.</p>';
   const hire=vis?'':`<div class="row mw-cu">${Object.entries(MW_CU).map(([k,c])=>`<button class="btn ghost small${m.cu&&m.cu.k===k?' on':''}" data-act="mw-hire" data-k="${k}" title="${esc(c.d)}"${m.cu&&m.cu.k===k?' aria-pressed="true"':''}>${esc(c.nm)}</button>`).join('')}</div><p class="hint">A curator costs 40 goods and signs on for at least a week.</p>`;

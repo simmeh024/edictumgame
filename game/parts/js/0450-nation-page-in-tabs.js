@@ -421,9 +421,11 @@ function gvTabOfSel(sel){
 const MD_CAP=10,MD_COST={repeal:3,restore:4,budget:3,tax:3,calm:2,txs:3,txc:3,txf:1,parade:2},MD_RESTORE_MS=7*DAY,GV_SHIFT=5;
 const MD_WHAT={repeal:['Repeal a policy','laws'],restore:['Restore a policy repealed this week','laws'],budget:['Shift the budget','budget'],tax:['Cut or raise income tax','budget'],calm:['Reassure a restless minister','cabinet'],txs:['Cut a department’s spending','budget'],txc:['Set a tax ceiling','budget'],txf:['Fund an edict without new taxes','budget'],parade:['Order a parade','actions']};
 function mdRate(n){return govApproval(n.s)/20*(typeof txSweet==='function'&&txSweet(n)?TX_SWEET_MD:1);}
+/* the most mandate a nation holds: MD_CAP, and what its research adds */
+function mdCap(n){return MD_CAP+(rsFxN(n).mc|0);}
 function mdNow(n,now){
-  const m=n&&n.mdt;if(!m||typeof m.v!=='number'||typeof m.t!=='number')return MD_CAP;
-  return clamp(m.v+mdRate(n)*Math.max(0,(now||Date.now())-m.t)/DAY,0,MD_CAP);
+  const m=n&&n.mdt;if(!m||typeof m.v!=='number'||typeof m.t!=='number')return mdCap(n);
+  return clamp(m.v+mdRate(n)*Math.max(0,(now||Date.now())-m.t)/DAY,0,mdCap(n));
 }
 function mdOne(n){return !!pol(n).noElections;}
 function mdCost(n,k){const p=pol(n);return Math.max(1,MD_COST[k]+(p.upperHouse?1:0)+(p.proportionalRep?1:0)-(mdOne(n)?1:0)-((k==='tax'||k==='txs')&&typeof txDisc==='function'?txDisc(n):0));}
@@ -432,9 +434,9 @@ function mdWait(n,k,now){const need=mdCost(n,k)-mdNow(n,now);return need<=1e-9?0
 const mdFmt=v=>{const x=Math.floor(v*10+1e-6)/10;return x%1?x.toFixed(1):String(x);};
 /* spending banks the rest now; under one-person rule a decree also costs a point of political freedom */
 function mdSpend(n,k,now){n.mdt={v:Math.round(Math.max(0,mdNow(n,now)-mdCost(n,k))*1000)/1000,t:now};try{gbBump(n,'mdt',1,now);}catch(e){}if(mdOne(n))applyEffects(n,{pol:-1});}
-function mdGain(n,v,now){n.mdt={v:Math.round(clamp(mdNow(n,now)+v,0,MD_CAP)*1000)/1000,t:now};}
+function mdGain(n,v,now){n.mdt={v:Math.round(clamp(mdNow(n,now)+v,0,mdCap(n))*1000)/1000,t:now};}
 function mdShort(n,k,now){return `Not enough mandate: this needs ${mdCost(n,k)}, and you have ${mdFmt(mdNow(n,now))}. Enough in ${fmtDur(mdWait(n,k,now))}.`;}
-function mdMeter(v,cls){return `<span class="gv-md-m${cls?' '+cls:''}" role="meter" aria-valuemin="0" aria-valuemax="${MD_CAP}" aria-valuenow="${mdFmt(v)}" aria-label="Mandate ${mdFmt(v)} of ${MD_CAP}">${Array.from({length:MD_CAP},(_,i)=>`<i style="--f:${clamp(v-i,0,1).toFixed(2)}"></i>`).join('')}</span>`;}
+function mdMeter(v,cls,cap){cap=cap||MD_CAP;return `<span class="gv-md-m${cls?' '+cls:''}" role="meter" aria-valuemin="0" aria-valuemax="${cap}" aria-valuenow="${mdFmt(v)}" aria-label="Mandate ${mdFmt(v)} of ${cap}">${Array.from({length:cap},(_,i)=>`<i style="--f:${clamp(v-i,0,1).toFixed(2)}"></i>`).join('')}</span>`;}
 const gvCost=c=>`<span class="gv-cost" title="Costs ${c} mandate">${c}</span>`;
 
 /* ── the leader's record and the approval history ── */
@@ -480,7 +482,7 @@ function gvTrack(n,old,now){
 COMMIT_HOOKS.push((n,old,now)=>{try{gvTrack(n,old,now);}catch(e){console.warn('gvTrack',e);}return [];});
 NORM_HOOKS.push((n,d)=>{
   const num=v=>typeof v==='number'&&isFinite(v),now=Date.now();
-  if(d.mdt&&num(d.mdt.v)&&num(d.mdt.t))n.mdt={v:clamp(d.mdt.v,0,MD_CAP),t:Math.min(d.mdt.t,now+DAY)};
+  if(d.mdt&&num(d.mdt.v)&&num(d.mdt.t))n.mdt={v:clamp(d.mdt.v,0,MD_CAP+RS_FX_CAP.mc),t:Math.min(d.mdt.t,now+DAY)};
   if(d.pso&&typeof d.pso==='object'&&!Array.isArray(d.pso)){const o={};for(const k of Object.keys(d.pso).slice(0,240)){const v=d.pso[k];if(POLICIES[k]&&Array.isArray(v)&&num(v[0])&&typeof v[1]==='string'&&v[1].length<=40)o[k]=[v[0],v[1]];}if(Object.keys(o).length)n.pso=o;}
   if(Array.isArray(d.rpl)){const a=d.rpl.filter(r=>Array.isArray(r)&&POLICIES[r[0]]&&num(r[1])&&['d','e',''].includes(r[2])).map(r=>[r[0],r[1],r[2]]).slice(-12);if(a.length)n.rpl=a;}
   if(d.brf&&typeof d.brf.d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d.brf.d)&&Number.isInteger(d.brf.a)&&d.brf.a>=0&&d.brf.a<4&&typeof d.brf.i==='string'&&d.brf.i.length<=24)n.brf={d:d.brf.d,i:d.brf.i,a:d.brf.a};
@@ -1304,11 +1306,11 @@ function gvRecord(n,now,ap){
   </section>`;
 }
 function mdCard(n,now){
-  const v=mdNow(n,now),r=mdRate(n),full=v>=MD_CAP-1e-6,p=pol(n),more=[p.upperHouse&&'a Second Chamber',p.proportionalRep&&'Proportional Representation'].filter(Boolean);
+  const v=mdNow(n,now),r=mdRate(n),cap=mdCap(n),full=v>=cap-1e-6,p=pol(n),more=[p.upperHouse&&'a Second Chamber',p.proportionalRep&&'Proportional Representation'].filter(Boolean);
   return `<section class="section gv-md" id="gv-md" aria-labelledby="gv-md-h"><h2 class="h2" id="gv-md-h">Mandate</h2>
     <p class="gv-md-lead">Your standing to act without waiting for an edict. It refills with approval, and you spend it on decrees.</p>
-    <div class="gv-md-row">${mdMeter(v)}<b class="gv-md-v">${mdFmt(v)} <small>of ${MD_CAP}</small></b></div>
-    <p class="hint">${full?`Full. It refills at ${mdFmt(r)} a day at ${Math.round(govApproval(n.s))}% approval, so a full mandate wastes the refill.`:`+${mdFmt(r)} a day at ${Math.round(govApproval(n.s))}% approval: full in ${fmtDur((MD_CAP-v)/Math.max(0.05,r)*DAY)}.`}</p>
+    <div class="gv-md-row">${mdMeter(v,'',cap)}<b class="gv-md-v">${mdFmt(v)} <small>of ${cap}</small></b></div>
+    <p class="hint">${full?`Full. It refills at ${mdFmt(r)} a day at ${Math.round(govApproval(n.s))}% approval, so a full mandate wastes the refill.`:`+${mdFmt(r)} a day at ${Math.round(govApproval(n.s))}% approval: full in ${fmtDur((cap-v)/Math.max(0.05,r)*DAY)}.`}</p>
     <ul class="gv-md-c">${Object.keys(MD_COST).map(k=>`<li><span>${MD_WHAT[k][0]}</span><button type="button" class="linkish small" data-act="gv-tab" data-v="${MD_WHAT[k][1]}">${GV_TABS.find(t=>t[0]===MD_WHAT[k][1])[1]}</button><b>${mdCost(n,k)}</b></li>`).join('')}</ul>
     ${typeof txSweet==='function'&&txSweet(n)?`<p class="hint">Income tax between ${TX_SWEET[0]}% and ${TX_SWEET[1]}%: your mandate refills 25% faster.</p>`:''}
     ${more.length?`<p class="hint">Every decree costs 1 more under ${list(more)}: there are more people to persuade.</p>`:''}${mdOne(n)?'<p class="hint">With elections suspended, decrees cost 1 less, but each one also costs a point of political freedom.</p>':''}
@@ -1325,7 +1327,7 @@ function gvOverview(n,now){
     <div class="fig"><span class="lbl">Government spending</span><span class="fig-v">${fmtBig(spend)}</span><span class="fig-s">${cur} a year</span></div>
     <div class="fig"><span class="lbl">Income tax</span><span class="fig-v">${Math.round(n.s.tax)}%</span><span class="fig-s">${txGo('what it does')}</span></div>
     <div class="fig"><span class="lbl">Approval</span><span class="fig-v">${appr}%</span><span class="fig-s">${dw==null?'of voters back the government':dw?`<span class="${dw>0?'up':'dn'}">${dw>0?'▲':'▼'} ${Math.abs(dw)}</span> in a week`:'level over the week'}</span></div>
-    <div class="fig"><span class="lbl">Mandate</span><span class="fig-v">${mdFmt(v)} <small class="fig-s">of ${MD_CAP}</small></span>${mdMeter(v,'gv-md-sm')}</div>
+    <div class="fig"><span class="lbl">Mandate</span><span class="fig-v">${mdFmt(v)} <small class="fig-s">of ${mdCap(n)}</small></span>${mdMeter(v,'gv-md-sm',mdCap(n))}</div>
   </div>
   ${notes.length?`<ul class="gv-notes">${notes.join('')}</ul>`:''}
   <div class="gv-two">${gvRecord(n,now,ap)}${gvApprCard(n)}</div>

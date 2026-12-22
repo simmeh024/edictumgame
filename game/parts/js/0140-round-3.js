@@ -199,7 +199,7 @@ Object.assign(NOTIF_K,{resign:'Cabinet'});
 const REPEAL_FX={happy:-1,pol:-1};
 function repealIntro(n){
   const now=Date.now(),c=mdCost(n,'repeal'),w=mdWait(n,'repeal',now);
-  return `<p class="hint pol-intro">Edicts enact and repeal most policies, but you can also repeal one by decree, paid for from your mandate: ${c} points, plus 1 happiness and 1 political freedom for overruling parliament. You have ${mdFmt(mdNow(n,now))} of ${MD_CAP}${w?`, enough for a repeal in ${fmtDur(w)}`:''}.</p>${S.govMsg?`<p class="war-msg" role="status">${esc(S.govMsg)}</p>`:''}`;
+  return `<p class="hint pol-intro">Edicts enact and repeal most policies, but you can also repeal one by decree, paid for from your mandate: ${c} points, plus 1 happiness and 1 political freedom for overruling parliament. You have ${mdFmt(mdNow(n,now))} of ${mdCap(n)}${w?`, enough for a repeal in ${fmtDur(w)}`:''}.</p>${S.govMsg?`<p class="war-msg" role="status">${esc(S.govMsg)}</p>`:''}`;
 }
 function repealCtl(k){
   const n=S.nation;if(!n||!n.policies[k])return '';

@@ -133,7 +133,7 @@ test('a fleeting party’s odds: five tiers in fives, and arriving first adds 2'
 const XUS=section("/* ── the outfitters: upgrades to the explorers' kit",'function siteDefault(si)');
 const LOSTS=section('const LOST_KINDS={','const LOST_ORDER=');
 function outfit({cities=[],now=NOW}={}){
-  const ctx=vm.createContext({Math,Object,Number,String,Date:{now:()=>now},xb:()=>0,x3:()=>0,
+  const ctx=vm.createContext({Math,Object,Number,String,Date:{now:()=>now},xb:()=>0,x3:()=>0,rsFxN:()=>new Proxy({},{get:()=>0}),
     clamp:(v,a,b)=>Math.min(b,Math.max(a,v)),cap1:s=>s?s[0].toUpperCase()+s.slice(1):s,
     list:a=>a.length<2?(a[0]||''):a.length===2?a[0]+' and '+a[1]:a.slice(0,-1).join(', ')+', and '+a[a.length-1],
     BUILDINGS:{sawmill:{n:'Sawmill'},mine:{n:'Iron Mine'},orepit:{n:'Ore Pits'},outfit:{n:'Outfitters’ Guild'},farm:{n:'Farm Estates'},caravan:{n:'Caravanserai'},rail:{n:'Railway Station'},

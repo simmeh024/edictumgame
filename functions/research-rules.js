@@ -5,7 +5,9 @@
    A nation's research lives in the shared record as n.nrp (docs/research.md has every field). The parts that matter
    here:
      k   the technologies researched, a bitset of 360 (index = track * 120 + (tier - 1) * 5 + slot, slot 0 the tier's
-         milestone), as 60 characters of base64url
+         milestone), as 60 characters of base64url: the tracks Trade, Growth and War
+     k2  likewise the 360 of Exploration, Culture and Statecraft (index 360 to 719; 22 December 2026), absent while none
+         is researched. A field of its own, so a tab still open on an older build reads k as it always did
      lx  land credits signed over to the laboratory in all (the land office: RS_LC_PER of them for one credit earned)
      lz  land credits signed over once the nation could claim no more land (the game's HEX_MAX): RS_LZ_PER for one
      re  Research Credits earned in all, rs spent in all (the balance is re - rs), ra the time they were counted to,
@@ -35,8 +37,11 @@
    What the save asked that the rules do not allow is taken back, and rsSettle says what it kept ({ok, k, re, rs, l,
    lx, lz, now}): the game takes that back too (edictum:saved, detail.rs). */
 export const DAY = 86400000, HOUR = 3600000;
-export const RS_TRACKS = ['t', 'g', 'w'];
-export const RS_TIERS = 24, RS_PER = 5, RS_TRACK_N = 120, RS_N = 360;
+export const RS_TRACKS = ['t', 'g', 'w', 'x', 'c', 's'];
+export const RS_TIERS = 24, RS_PER = 5, RS_TRACK_N = 120, RS_N = 720;
+/* the first three tracks' technologies (n.nrp.k; the rest in k2), and how many of its tracks count for a nation's later
+   tiers and institutions: its best three, whichever they are (the owner, 22 December 2026) */
+export const RS_N1 = 360, RS_BEST = 3;
 /* the average price of a technology in each tier, and tier I's five */
 export const RS_AVG = [5, 8, 12, 18, 25, 35, 48, 65, 85, 110, 140, 175, 220, 275, 340, 420, 480, 550, 630, 720, 820, 930, 1050, 1200];
 export const RS_T1 = [10, 2, 3, 4, 6];
@@ -91,12 +96,13 @@ export function rsFieldNotes(n, before) {
 export const RS_SKEW = 120000, RS_EPS = 0.5;
 /* technologies of another track a technology needs (lower tiers only), the Grand Challenge one needs, and the
    catalogue's credits a day and readiness (generated from the game's RS_DATA; the test checks them) */
-export const RS_X = { 50: [135], 91: [190], 155: [255], 160: [16], 170: [28], 255: [125], 265: [15], 290: [48], 295: [48], 305: [175] };
-export const RS_C = { 90: 'accel', 105: 'finctr', 200: 'infra', 205: 'medctr', 215: 'unicity', 235: 'heritage', 320: 'infra', 330: 'accel' };
+export const RS_X = { 50: [135], 91: [190], 155: [255], 160: [16], 170: [28], 255: [125], 265: [15], 290: [48], 295: [48], 305: [175],
+  380: [12], 410: [28], 420: [179], 430: [295], 460: [60], 525: [25], 545: [170], 560: [45], 650: [135], 660: [45], 675: [48], 685: [80] };
+export const RS_C = { 90: 'accel', 105: 'finctr', 200: 'infra', 205: 'medctr', 215: 'unicity', 235: 'heritage', 320: 'infra', 330: 'accel', 465: 'circum', 585: 'expo', 705: 'nations' };
 export const RS_RC = { 48: 1, 50: 1, 51: 1, 91: 2, 115: 3, 117: 2, 171: 1, 190: 1, 191: 1, 210: 2, 211: 1, 214: 1, 235: 3 };
 export const RS_READY = { 241: 0.01, 244: 0.005, 252: 0.01, 254: 0.005, 262: 0.005, 263: 0.005, 266: 0.005, 268: 0.01, 270: 0.01, 273: 0.005, 274: 0.005, 282: 0.005, 292: 0.005, 295: 0.01, 297: 0.005, 301: 0.005, 304: 0.005, 306: 0.005, 310: 0.01, 313: 0.005, 327: 0.005, 330: 0.01, 333: 0.005, 339: 0.005, 343: 0.005, 344: 0.005, 348: 0.005, 357: 0.01 };
 export const RS_RMAX = { 335: 1 };
-export const RS_CHALLENGES = ['accel', 'medctr', 'infra', 'acad', 'unicity', 'finctr', 'heritage', 'legacy'];
+export const RS_CHALLENGES = ['accel', 'medctr', 'infra', 'acad', 'unicity', 'finctr', 'heritage', 'circum', 'expo', 'nations', 'legacy'];
 
 export const num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 export const rsIdx = (k, tier, slot) => k * RS_TRACK_N + (tier - 1) * RS_PER + slot;
@@ -119,23 +125,33 @@ export const rsHours = i => { const h = RS_ERA_HOURS[rsEra(rsTier(i))]; return r
 /* the least that may be paid for it: its price less the most every discount allows */
 export const rsMinPay = i => rsCost(i) * (1 - RS_DISC_MAX);
 
-/* the bitset of technologies researched: 45 bytes as 60 characters of base64url */
+/* the bitset of technologies researched: 90 bytes, the record's k and k2, each 45 of them as 60 characters of base64url */
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-export function rsBits(s) {
-  const b = new Uint8Array(45);
-  if (typeof s !== 'string' || s.length !== 60) return b;
-  for (let q = 0; q < 15; q++) {
-    let v = 0;
-    for (let j = 0; j < 4; j++) { const c = B64.indexOf(s[q * 4 + j]); if (c < 0) return new Uint8Array(45); v = v * 64 + c; }
-    b[q * 3] = (v >> 16) & 255; b[q * 3 + 1] = (v >> 8) & 255; b[q * 3 + 2] = v & 255;
-  }
+const RS_HALF = 45;
+export function rsBits(s, s2) {
+  const b = new Uint8Array(2 * RS_HALF);
+  [s, s2].forEach((v0, h) => {
+    if (typeof v0 !== 'string' || v0.length !== 60) return;
+    const o = h * RS_HALF;
+    for (let q = 0; q < 15; q++) {
+      let v = 0;
+      for (let j = 0; j < 4; j++) { const c = B64.indexOf(v0[q * 4 + j]); if (c < 0) { b.fill(0, o, o + RS_HALF); return; } v = v * 64 + c; }
+      b[o + q * 3] = (v >> 16) & 255; b[o + q * 3 + 1] = (v >> 8) & 255; b[o + q * 3 + 2] = v & 255;
+    }
+  });
   return b;
 }
-export function rsEnc(b) {
+/* half h (0: k, 1: k2) of a bitset, as the record keeps it */
+export function rsEnc(b, h) {
   let s = '';
-  for (let q = 0; q < 15; q++) { const v = (b[q * 3] << 16) | (b[q * 3 + 1] << 8) | b[q * 3 + 2]; s += B64[(v >> 18) & 63] + B64[(v >> 12) & 63] + B64[(v >> 6) & 63] + B64[v & 63]; }
+  const o = h ? RS_HALF : 0;
+  for (let q = 0; q < 15; q++) { const v = (b[o + q * 3] << 16) | (b[o + q * 3 + 1] << 8) | b[o + q * 3 + 2]; s += B64[(v >> 18) & 63] + B64[(v >> 12) & 63] + B64[(v >> 6) & 63] + B64[v & 63]; }
   return s;
 }
+export const RS_EMPTY = rsEnc(new Uint8Array(2 * RS_HALF));
+/* a record's research (p: n.nrp) read as one bitset, and written back (k2 only when it holds something) */
+export const rsBitsOf = p => rsBits(p && p.k, p && p.k2);
+export function rsKeep(p, b) { p.k = rsEnc(b); const k2 = rsEnc(b, 1); if (k2 === RS_EMPTY) delete p.k2; else p.k2 = k2; }
 export const rsHas = (b, i) => !!(b[i >> 3] & (1 << (i & 7)));
 export const rsPut = (b, i) => { b[i >> 3] |= 1 << (i & 7); };
 export function rsList(b) { const o = []; for (let i = 0; i < RS_N; i++) if (rsHas(b, i)) o.push(i); return o; }
@@ -182,10 +198,12 @@ export function rsOpen(i, b, lab, ch) {
   if (RS_C[i] && ch && !ch.has(RS_C[i])) return false;
   return true;
 }
+/* how far a nation's best three tracks have come, the furthest first */
+export const rsBest = d => RS_TRACKS.map((_, k) => rsTopTier(d, k)).sort((x, y) => y - x).slice(0, RS_BEST);
 /* the highest institution the research allows: the Institute with one track at tier IV, the Academy with one at VIII
-   and another at IV, the Complex with one at XII and both others at VIII, then all three at XVI, XVIII, XX, XXII, XXIV */
+   and another at IV, the Complex with one at XII and two others at VIII, then three at XVI, XVIII, XX, XXII, XXIV */
 export function rsLevelMax(b) {
-  const d = rsDone(b), top = RS_TRACKS.map((_, k) => rsTopTier(d, k)).sort((x, y) => y - x), lo = top[2];
+  const d = rsDone(b), top = rsBest(d), lo = top[2];
   let l = 0;
   if (top[0] >= 4) l = 1;
   if (top[0] >= 8 && top[1] >= 4) l = 2;
@@ -204,7 +222,7 @@ export const rsBase = (sci, lab, techRc) => 10 + Math.floor(Math.max(0, Math.min
 export const rsRateMax = (sci, lab, techRc) => (rsBase(sci, lab, techRc) + RS_BLD_RC_MAX) * (1 + RS_INTL_MAX + RS_DOM_MAX + RS_ED_MAX) * RS_RC_K;
 /* the readiness research gives a record: {rcut: the share by which a point returns sooner, extra: points held} */
 export function rsWar(rec) {
-  const p = rec && rec.nrp, b = rsBits(p && p.k);
+  const p = rec && rec.nrp, b = rsBitsOf(p);
   let c = 0, x = 0;
   for (const [i, v] of Object.entries(RS_READY)) if (rsHas(b, +i)) c += v;
   for (const [i, v] of Object.entries(RS_RMAX)) if (rsHas(b, +i)) x += v;
@@ -214,12 +232,13 @@ export function rsWar(rec) {
 /* a record's research as the rules read it: well formed, or null */
 export function rsClean(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-  const q = (Array.isArray(raw.q) ? raw.q : []).filter(e => Array.isArray(e) && Number.isInteger(e[0]) && e[0] >= 0 && e[0] < RS_N && num(e[1]) > 0 && num(e[2]) >= num(e[1]) && num(e[3]) >= 0).slice(0, 3)
+  const q = (Array.isArray(raw.q) ? raw.q : []).filter(e => Array.isArray(e) && Number.isInteger(e[0]) && e[0] >= 0 && e[0] < RS_N && num(e[1]) > 0 && num(e[2]) >= num(e[1]) && num(e[3]) >= 0).slice(0, RS_TRACKS.length)
     .map(e => [e[0], num(e[1]), num(e[2]), num(e[3]), e[4] ? 1 : 0]);
   const ap = (Array.isArray(raw.ap) ? raw.ap : []).filter(e => e && num(e.t) > 0 && typeof e.a === 'string' && e.a.length <= 128 && num(e.q) > 0 && num(e.q) <= 1000).slice(-20)
     .map(e => ({ t: num(e.t), a: e.a, q: num(e.q) }));
   return {
-    k: typeof raw.k === 'string' && raw.k.length === 60 ? raw.k : rsEnc(new Uint8Array(45)),
+    k: typeof raw.k === 'string' && raw.k.length === 60 ? raw.k : RS_EMPTY,
+    k2: typeof raw.k2 === 'string' && raw.k2.length === 60 ? raw.k2 : '',
     re: Math.max(0, num(raw.re)), rs: Math.max(0, num(raw.rs)), ra: Math.max(0, num(raw.ra)), i: Math.max(0, num(raw.i)),
     lx: Math.max(0, Math.floor(num(raw.lx))), lz: Math.max(0, Math.floor(num(raw.lz))),
     l: Math.max(0, Math.min(8, num(raw.l) | 0)), q, ap, gr: typeof raw.gr === 'string' ? raw.gr.slice(0, 20) : ''
@@ -228,7 +247,7 @@ export function rsClean(raw) {
 const sameQ = (a, b) => a[0] === b[0] && a[1] === b[1];
 /* the order in which new technologies are checked: tier by tier, each track's four supporting before its milestone,
    so a technology's prerequisites (lower tiers and its own tier's four) come first */
-export const RS_ORDER = (() => { const o = []; for (let t = 1; t <= RS_TIERS; t++) for (let k = 0; k < 3; k++) { for (let s = 1; s < RS_PER; s++) o.push(rsIdx(k, t, s)); o.push(rsIdx(k, t, 0)); } return o; })();
+export const RS_ORDER = (() => { const o = []; for (let t = 1; t <= RS_TIERS; t++) for (let k = 0; k < RS_TRACKS.length; k++) { for (let s = 1; s < RS_PER; s++) o.push(rsIdx(k, t, s)); o.push(rsIdx(k, t, 0)); } return o; })();
 
 /* the save's research held to the rules (see the top of this file). n is the record being saved (changed in place),
    before the saved one ({} for none), now the server's time, savedAt the saved record's server time. Returns what
@@ -248,14 +267,14 @@ export function rsSettle(n, before, now, savedAt, span = ms => ms, clock = t => 
   if (!n.nrp || typeof n.nrp !== 'object' || Array.isArray(n.nrp)) {
     if (!B) { delete n.nrp; return null; }
     n.nrp = before.nrp;
-    return { ok: false, k: B.k, re: B.re, rs: B.rs, l: B.l, lx: B.lx, lz: B.lz, now };
+    return { ok: false, k: B.k, ...(B.k2 ? { k2: B.k2 } : {}), re: B.re, rs: B.rs, l: B.l, lx: B.lx, lz: B.lz, now };
   }
   const N = rsClean(n.nrp), P = n.nrp;
   const sciN = num(n.s && n.s.sci), sciB = B ? num(before.s && before.s.sci) : sciN, sci = Math.max(sciN, sciB);
   const t0 = num(savedAt) || 0;
   let ok = true;
   /* research is never lost: the saved technologies stay */
-  const bB = B ? rsBits(B.k) : new Uint8Array(45), bN = rsBits(N.k);
+  const bB = B ? rsBitsOf(B) : rsBits(), bN = rsBitsOf(N);
   for (let i = 0; i < RS_N; i++) if (rsHas(bB, i) && !rsHas(bN, i)) { rsPut(bN, i); ok = false; }
   /* a tester's grant: its technologies count as held already, wherever the nation saved them */
   const giv = given && given.bits instanceof Uint8Array ? given : null;
@@ -286,6 +305,9 @@ export function rsSettle(n, before, now, savedAt, span = ms => ms, clock = t => 
     need += e[3];
   }
   /* new technologies, in order: their prerequisites and gates met, a later tier's from a study finished by now */
+  /* a study in one of the later tracks that the save leaves out: a tab still open on an older build cannot read it, so it
+     goes on (a game that knows it drops it only once it is researched) */
+  for (const o of qB) if (o[0] >= RS_N1 && !rsHas(bN, o[0]) && !qN.some(q => sameQ(q, o)) && !qN.some(q => rsTrack(q[0]) === rsTrack(o[0]))) { qN.push(o); ok = false; }
   const acc = new Uint8Array(bB);
   for (const i of RS_ORDER) {
     if (!rsHas(bN, i) || rsHas(bB, i)) continue;
@@ -334,15 +356,15 @@ export function rsSettle(n, before, now, savedAt, span = ms => ms, clock = t => 
   /* what was new and cannot be paid for is taken back whole: the saved research, its studies and pledges, and the
      credits counted */
   if (short || re - rs < -RS_EPS) {
-    P.k = rsEnc(bB); P.q = B ? B.q : []; P.ap = B ? B.ap : []; P.rs = B ? B.rs : 0; P.re = Math.round(re * 100) / 100; P.ra = ra; P.l = lB; P.gr = gr; P.lx = lx;
+    rsKeep(P, bB); P.q = B ? B.q : []; P.ap = B ? B.ap : []; P.rs = B ? B.rs : 0; P.re = Math.round(re * 100) / 100; P.ra = ra; P.l = lB; P.gr = gr; P.lx = lx;
     if (lz > 0) P.lz = lz; else delete P.lz;
     if (B) P.i = B.i; else if (i0) P.i = i0;
-    return { ok: false, k: P.k, re: P.re, rs: P.rs, l: P.l, lx: P.lx, lz, now };
+    return { ok: false, k: P.k, ...(P.k2 ? { k2: P.k2 } : {}), re: P.re, rs: P.rs, l: P.l, lx: P.lx, lz, now };
   }
-  P.k = rsEnc(acc); P.q = qN; P.ap = apN; P.rs = Math.round(rs * 100) / 100; P.re = Math.round(re * 100) / 100; P.ra = ra; P.l = lab; P.gr = gr; P.lx = lx;
+  rsKeep(P, acc); P.q = qN; P.ap = apN; P.rs = Math.round(rs * 100) / 100; P.re = Math.round(re * 100) / 100; P.ra = ra; P.l = lab; P.gr = gr; P.lx = lx;
   if (lz > 0) P.lz = lz; else delete P.lz;
   if (i0) P.i = i0; else delete P.i;
-  return { ok, k: P.k, re: P.re, rs: P.rs, l: P.l, lx: P.lx, lz, now };
+  return { ok, k: P.k, ...(P.k2 ? { k2: P.k2 } : {}), re: P.re, rs: P.rs, l: P.l, lx: P.lx, lz, now };
 }
 
 /* ── alliances and licences (functions/alliances.js alRsStart/alRsGive, functions/treaties.js trLic/trLicAns) ── */
@@ -369,6 +391,6 @@ export const rsAlCost = (ty, k) => { const C = RS_AL_PROJ[ty] && RS_AL_PROJ[ty].
    licensee ever (declined: offered again after a week); an exporter offers at most 3 a week, a licensee accepts at most
    3 a week; both nations at least a week old with a laboratory open; the fee in materials by tier */
 export const RS_LIC = { disc: 0.2, days: 30, week: 7 * DAY, perWeek: 3, age: 7 * DAY };
-export const rsLicFee = i => { const t = rsTier(i), k = RS_TRACKS[rsTrack(i)], a = k === 'w' ? 'iron' : k === 'g' ? 'food' : 'goods'; return { [a]: Math.round(6 + 3 * t), goods: Math.round(4 + 2 * t) + (a === 'goods' ? Math.round(6 + 3 * t) : 0) }; };
-export const rsKnows = (rec, i) => rsHas(rsBits(rec && rec.nrp && rec.nrp.k), i);
+export const rsLicFee = i => { const t = rsTier(i), k = RS_TRACKS[rsTrack(i)], a = k === 'w' ? 'iron' : k === 'g' || k === 'x' ? 'food' : 'goods'; return { [a]: Math.round(6 + 3 * t), goods: Math.round(4 + 2 * t) + (a === 'goods' ? Math.round(6 + 3 * t) : 0) }; };
+export const rsKnows = (rec, i) => rsHas(rsBitsOf(rec && rec.nrp), i);
 export const rsOpenLab = rec => !!(rec && rec.nrp && num(rec.nrp.i) > 0);

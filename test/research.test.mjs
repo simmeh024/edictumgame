@@ -42,23 +42,25 @@ const SPEC = [
   ['Strategic Industries', 'National Innovation', 'Military Modernisation'], ['Economic Diplomacy', 'Institutional Excellence', 'Integrated Defence'], ['Industrial Independence', 'Resource Security', 'Strategic Deterrence'],
   ['Global Financial Leadership', 'Environmental Restoration', 'National Resilience'], ['Economic Sovereignty', 'Generational Prosperity', 'International Security'], ['Golden Economy', 'Golden Civilisation', 'Guardian of Sovereignty']];
 
-test('exactly 360 technologies: three tracks, 24 tiers, five a tier, each complete', () => {
-  assert.equal(G.RS.length, 360);
-  assert.equal(new Set(G.RS.map(r => r.id)).size, 360, 'ids are unique');
-  assert.equal(new Set(G.RS.map(r => r.n)).size, 360, 'names are unique');
+test('exactly 720 technologies: six tracks, 24 tiers, five a tier, each complete', () => {
+  assert.equal(G.RS.length, 720);assert.deepEqual(J(G.RS_TRACKS.map(T => T.k)), R.RS_TRACKS, 'the same tracks in the same order on the server');
+  assert.equal(new Set(G.RS.map(r => r.id)).size, 720, 'ids are unique');
+  assert.equal(new Set(G.RS.map(r => r.n)).size, 720, 'names are unique');
   for (const [k, T] of G.RS_TRACKS.entries()) {
     assert.equal(G.RS_DATA[T.k].length, 24, T.n + ' has 24 tiers');
     for (let t = 1; t <= 24; t++) {
       assert.equal(G.RS_DATA[T.k][t - 1].length, 5, `${T.n} tier ${t} has five`);
-      assert.equal(G.RS[G.rsIdx(k, t, 0)].n, SPEC[t - 1][k], `${T.n} tier ${t}'s milestone is ${SPEC[t - 1][k]}`);
+      /* the first three tracks' milestones were the owner's own list; the later three's are docs/research.md's */
+      if (k < 3) assert.equal(G.RS[G.rsIdx(k, t, 0)].n, SPEC[t - 1][k], `${T.n} tier ${t}'s milestone is ${SPEC[t - 1][k]}`);
     }
   }
   const icons = new Set(Object.keys(cut('const RS_ICO={', '\nconst RS_ICO_ALIAS=').match(/^\s+(\w+):'/gm).reduce((o, l) => (o[l.trim().split(':')[0]] = 1, o), {})));
   const alias = JSON.parse(cut('const RS_ICO_ALIAS=', ';\n').slice('const RS_ICO_ALIAS='.length).replace(/(\w+):/g, '"$1":').replace(/'/g, '"'));
   for (const r of G.RS) {
-    assert.match(r.id, /^[tgw]-[a-z0-9-]+$/, r.id + ': a stable id');
+    assert.match(r.id, /^[tgwxcs]-[a-z0-9-]+$/, r.id + ': a stable id');
     assert.equal(r.id[0], G.RS_TRACKS[r.k].k, r.id + ' is in its track');
-    assert.ok(r.d.length > 30 && /[.!?]$/.test(r.d), r.id + ' has a description');
+    /* the later three tracks' lines are shorter, as the owner approved them on 22 December 2026 */
+    assert.ok(r.d.length > (r.k < 3 ? 30 : 12) && /[.!?]$/.test(r.d), r.id + ' has a description');
     assert.ok(icons.has(r.ico) || icons.has(alias[r.ico]), r.id + ' has an icon: ' + r.ico);
     const fx = Object.keys(r.fx).filter(k => k !== 'u');
     assert.ok(fx.length, r.id + ' does something');
@@ -67,15 +69,15 @@ test('exactly 360 technologies: three tracks, 24 tiers, five a tier, each comple
   assert.deepEqual(J(G.RS_ERAS.map(e => e[0])), ['Foundations', 'Industrialisation', 'Modernisation', 'National Excellence', 'International Leadership', 'Golden Age']);
 });
 
-test('prices: tier I at 2, 3, 4, 6 and 10; each tier at its average; 125,415 in all; the grant buys three', () => {
+test('prices: tier I at 2, 3, 4, 6 and 10; each tier at its average; 125,415 for three tracks and as much for the later three; the grant buys three', () => {
   assert.deepEqual([1, 2, 3, 4, 0].map(s => G.RS[s].cost), [2, 3, 4, 6, 10]);
-  for (let t = 1; t <= 24; t++) for (let k = 0; k < 3; k++) {
+  for (let t = 1; t <= 24; t++) for (let k = 0; k < 6; k++) {
     const sum = [0, 1, 2, 3, 4].reduce((s, j) => s + G.RS[G.rsIdx(k, t, j)].cost, 0);
     assert.equal(sum, 5 * R.RS_AVG[t - 1], `tier ${t} averages ${R.RS_AVG[t - 1]}`);
     assert.equal(G.RS[G.rsIdx(k, t, 0)].cost, Math.max(...[0, 1, 2, 3, 4].map(j => G.RS[G.rsIdx(k, t, j)].cost)), 'the milestone is the dearest');
   }
-  assert.equal(G.RS.reduce((s, r) => s + r.cost, 0), 125415);
-  for (let i = 0; i < 360; i++) assert.equal(G.RS[i].cost, R.rsCost(i), 'the server prices it the same: ' + G.RS[i].id);
+  assert.equal(G.RS.reduce((s, r) => s + (r.k < 3 ? r.cost : 0), 0), 125415);assert.equal(G.RS.reduce((s, r) => s + r.cost, 0), 2 * 125415);
+  for (let i = 0; i < 720; i++) assert.equal(G.RS[i].cost, R.rsCost(i), 'the server prices it the same: ' + G.RS[i].id);
   /* the grant of 12: the three cheapest of tier I cost 9, and nothing in tiers I and II needs materials or waits */
   const cheap = G.RS.filter(r => r.t === 1 && r.k === 0).map(r => r.cost).sort((a, b) => a - b);
   assert.ok(cheap[0] + cheap[1] + cheap[2] <= R.RS_GRANTS.f && cheap[0] + cheap[1] + cheap[2] + cheap[3] > R.RS_GRANTS.f);
@@ -90,15 +92,15 @@ test('prerequisites: valid, from lower tiers across tracks, and without a cycle'
     assert.ok(G.RS[x], 'exists');assert.ok(G.RS[x].t < G.RS[i].t, `${G.RS[i].id} needs ${G.RS[x].id} of a lower tier`);assert.notEqual(G.RS[x].k, G.RS[i].k, 'of another track');
   }
   for (const c of Object.values(G.RS_C)) assert.ok(G.RS_CH[c], 'a Grand Challenge: ' + c);
-  for (let i = 0; i < 360; i++) assert.deepEqual(J(G.rsPre(i)), R.rsPre(i), 'the same prerequisites on the server');
+  for (let i = 0; i < 720; i++) assert.deepEqual(J(G.rsPre(i)), R.rsPre(i), 'the same prerequisites on the server');
   /* acyclic: every technology can be reached in the server's order, each after its prerequisites */
   const seen = new Set();
   for (const i of R.RS_ORDER) { for (const p of R.rsPre(i)) assert.ok(seen.has(p), `${G.RS[i].id} after ${G.RS[p].id}`); seen.add(i); }
-  assert.equal(seen.size, 360);
+  assert.equal(seen.size, 720);
   /* the cross-track gates as asked: IX-X another track at IV, XI-XII both at VI, then all tracks, XVII the Grand Academy */
   assert.deepEqual(R.rsGates(0, 9), [{ o: 1, at: 4 }]);assert.deepEqual(R.rsGates(1, 11), [{ o: 2, at: 6 }]);assert.deepEqual(R.rsGates(2, 13), [{ o: 2, at: 8 }]);
   assert.deepEqual(R.rsGates(0, 17), [{ lab: 4 }]);assert.deepEqual(R.rsGates(0, 24), [{ o: 2, at: 22 }]);assert.deepEqual(R.rsGates(0, 8), []);
-  for (let k = 0; k < 3; k++) for (let t = 1; t <= 24; t++) assert.deepEqual(J(G.rsGates(k, t)), R.rsGates(k, t));
+  for (let k = 0; k < 6; k++) for (let t = 1; t <= 24; t++) assert.deepEqual(J(G.rsGates(k, t)), R.rsGates(k, t));
   /* everything can be researched alone, with no alliance and no space programme: no technology needs either */
   for (const r of G.RS) assert.ok(!r.q.sp && !r.q.al, r.id);
 });
@@ -108,8 +110,8 @@ test('effects: summed within their caps, and the readiness the referee reads', (
   for (const r of G.RS) for (const k of G.RS_FX_KEYS) if (r.fx[k]) tot[k] = (tot[k] || 0) + r.fx[k];
   for (const k of G.RS_FX_KEYS) assert.ok((tot[k] || 0) <= G.RS_FX_CAP[k] + 1e-9, `${k}: ${tot[k]} within ${G.RS_FX_CAP[k]}`);
   assert.ok(G.RS_FX_CAP.army <= 0.07 && G.RS_FX_CAP.def <= 0.16, 'no large combat multipliers');
-  const all = new Uint8Array(45).fill(255), k = G.rsEnc(all), F = G.rsFxBits(k);
-  assert.equal(F.n, 360);assert.equal(F.army, G.RS_FX_CAP.army);
+  const all = new Uint8Array(90).fill(255), k = G.rsEnc(all), F = G.rsFxBits(k, G.rsEnc(all, 1));
+  assert.equal(F.n, 720);assert.equal(G.rsFxBits(k).n, 360, 'the first three tracks alone');assert.equal(F.army, G.RS_FX_CAP.army);
   const w = R.rsWar({ nrp: { k } });
   assert.equal(w.rcut, F.rcut, 'the game and the referee cut readiness alike');assert.equal(w.extra, 1);
   const m = milReady({ nrp: { k }, cities: [] }, Date.now());
@@ -130,7 +132,7 @@ test('Research Credits: 10 + Science / 5 + the institution, the targets at Scien
   assert.equal(G.RS_RULES.intlMax, R.RS_INTL_MAX);assert.equal(G.RS_RULES.discMax, R.RS_DISC_MAX);assert.equal(G.RS_RULES.domMax, R.RS_DOM_MAX);
   assert.deepEqual(JSON.parse(cut('const RS_GRANTS=', ';').slice(16).replace(/(\w+):/g, '"$1":')), R.RS_GRANTS);
   /* the institutions: the first with one track at tier IV, later ones with more of every track */
-  const B = top => { const b = new Uint8Array(45); top.forEach((t, k) => { for (let x = 1; x <= t; x++) for (let s = 0; s < 5; s++) R.rsPut(b, R.rsIdx(k, x, s)); }); return b; };
+  const B = top => { const b = new Uint8Array(90); top.forEach((t, k) => { for (let x = 1; x <= t; x++) for (let s = 0; s < 5; s++) R.rsPut(b, R.rsIdx(k, x, s)); }); return b; };
   assert.equal(R.rsLevelMax(B([3, 0, 0])), 0);assert.equal(R.rsLevelMax(B([4, 0, 0])), 1);assert.equal(R.rsLevelMax(B([8, 4, 0])), 2);assert.equal(R.rsLevelMax(B([12, 8, 8])), 3);
   assert.equal(R.rsLevelMax(B([16, 16, 16])), 4);assert.equal(R.rsLevelMax(B([24, 24, 24])), 8);
   for (const t of [[4, 0, 0], [8, 4, 0], [16, 16, 16], [20, 18, 18]]) assert.equal(G.rsLevelMax(B(t)), R.rsLevelMax(B(t)));
@@ -163,8 +165,8 @@ test('the land office: land credits for Research Credits at RS_LC_PER to one, he
 
 /* a saved record with research, and the save that follows */
 const T0 = Date.UTC(2026, 10, 22, 12);
-const rec = (o = {}) => ({ founded: T0 - 30 * DAY, s: { sci: 50 }, nrp: { v: 1, a: T0 - 9 * DAY, i: T0 - 8 * DAY, ra: T0 - DAY, re: 100, rs: 80, l: 0, st: 5, k: R.rsEnc(new Uint8Array(45)), q: [], ap: [], gr: 'f', ...o } });
-const bits = (...ix) => { const b = new Uint8Array(45); ix.forEach(i => R.rsPut(b, i)); return R.rsEnc(b); };
+const rec = (o = {}) => ({ founded: T0 - 30 * DAY, s: { sci: 50 }, nrp: { v: 1, a: T0 - 9 * DAY, i: T0 - 8 * DAY, ra: T0 - DAY, re: 100, rs: 80, l: 0, st: 5, k: R.rsEnc(new Uint8Array(90)), q: [], ap: [], gr: 'f', ...o } });
+const bits = (...ix) => { const b = new Uint8Array(90); ix.forEach(i => R.rsPut(b, i)); return R.rsEnc(b); };
 const next = (before, f) => { const n = JSON.parse(JSON.stringify(before)); f(n.nrp, n); return n; };
 
 test('the server: credits by its own clock, never faster than the record allows', () => {
@@ -352,7 +354,7 @@ test('the currency job reads research as the game does', () => {
   assert.deepEqual(E.RS_FXI, J(Object.fromEntries(G.RS.filter(r => r.fx.fx).map(r => [r.i, r.fx.fx]))));
   assert.deepEqual(E.RS_CFI, J(Object.fromEntries(G.RS.filter(r => r.fx.cf).map(r => [r.i, r.fx.cf]))));
   assert.deepEqual(E.RS_CBI, J(Object.fromEntries(G.RS.filter(r => r.fx.bx && r.fx.bx.cbank).map(r => [r.i, r.fx.bx.cbank]))));
-  const all = G.rsEnc(new Uint8Array(45).fill(255)), F = G.rsFxBits(all);
+  const all = G.rsEnc(new Uint8Array(90).fill(255)), F = G.rsFxBits(all);
   assert.deepEqual(E.researchOf({ nrp: { i: 1, k: all } }, false), { fx: F.fx, cf: F.cf });
   assert.deepEqual(E.researchOf({ nrp: { i: 1, k: all } }, true), { fx: F.fx, cf: Math.min(0.5, F.cf + F.bx.cbank * 0.5) });
   assert.deepEqual(E.researchOf({ nrp: { k: all } }, true), { fx: 0, cf: 0 }, 'nothing before the laboratory opens');
@@ -417,7 +419,7 @@ test('a stolen blueprint opens a research building, and only while the blueprint
     DAY: D, Date: { now: () => now }, REG: { id: 'meridian' },
     cvRoll: () => ({ ok: true }),
     RS_BY: { 'g-renewable-energy': { i: 0 }, 'g-national-innovation': { i: 1 } },
-    rsOf: n => (n.rs ? { k: n.rs } : null), rsBits: k => k, rsHas: (bits, i) => !!bits[i] };
+    rsOf: n => (n.rs ? { k: n.rs } : null), rsBitsOf: p => p && p.k, rsHas: (bits, i) => !!bits[i] };
   vm.createContext(ctx);
   vm.runInContext([
     cut('const CV_GAP=', '\n'),

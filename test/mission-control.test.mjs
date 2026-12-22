@@ -38,6 +38,7 @@ function game(){
     const S={nation:null,mode:'local',world:null,result:null};
     const window={scrollTo(){}},document={addEventListener(){}};
     function render(){renders++;}function toast(m){toasts.push(m);}
+    function mdCap(){return MD_CAP;}
     function tallyOf(n,k){return (n&&n.tly&&n.tly[k])||0;}function decisions(n){return n.dec||0;}
     function markSeen(n,id){n.iseen=[...new Set((n.iseen||[]).concat(ISSUE_BY_ID[id].no))];}
     function pickIssue(n){const ids=ISSUES.filter(i=>!i.fo&&!i.ws&&!i.mc&&i.id&&!n.inbox.some(x=>x.id===i.id));return ids[hash(n.seed+':'+n.issueSeq)%ids.length].id;}
