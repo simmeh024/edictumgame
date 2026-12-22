@@ -185,8 +185,8 @@ function czShow(id){
    designer, a tile in Customise › Passport (on its cover, pages or stamp tab), or an accent colour in Settings. The jump lands on the thing itself
    and makes it pulse. */
 const UNLOCK_PP_TAB={ppcol:'c',pptex:'c',ppfoil:'c',pporn:'c',ppemb:'c',ppicon:'c',ppfont:'c',pptint:'g',pppat:'g',ppwm:'g',ppuv:'g',ppshape:'s',ppbord:'s',ppink:'s'};
-const UNLOCK_CZ_SEC={fpat:'e',paper:'l',seal:'l',sign:'l',cunote:'c',cumetal:'c',cushape:'c',custrip:'c',cupor:'c'};
-const UNLOCK_CU_ROW={pat:'cu-l-pat',strip:'cu-l-st',met:'cu-l-met',shape:'cu-l-sh',por:'cu-l-por'};
+const UNLOCK_CZ_SEC={fpat:'e',paper:'l',seal:'l',sign:'l',cunote:'c',cumetal:'c',cushape:'c',custrip:'c',cuface:'c',cupor:'c'};
+const UNLOCK_CU_ROW={pat:'cu-l-pat',strip:'cu-l-st',met:'cu-l-met',shape:'cu-l-sh',por:'cu-l-por',emb:'cu-l-emb'};
 function unlockTarget(id){
   const u=czU(id);if(!u)return null;
   if(u.k==='accent')return {view:'settings',href:'#settings',target:'#cz-acc-'+id.slice(2)};
@@ -201,7 +201,7 @@ function unlockTarget(id){
   const fpat=Object.keys(FG_PU).find(p=>FG_PU[p]===id);
   if(k==='e'&&(u.k==='emblem'||fpat))return {view:'customise',href:'#customise'+(CZ_SLUG[k]?'/'+CZ_SLUG[k]:''),sec:k,target:'#cz-sec-e [data-fst="open"]',fstudio:{tab:fpat?'style':'charges',sel:fpat?'#c-p-'+fpat:'#c-e-'+id}};
   /* a currency design opens the Note Studio at the tab that offers it */
-  let studio=null;if(k==='c')for(const [g,row] of Object.entries(CU_LOCK))for(const [v,uid] of Object.entries(row))if(uid===id&&UNLOCK_CU_ROW[g]){const coin=g==='met'||g==='shape';studio={mode:coin?'coin':'note',f:(coin?'coin.':'note.')+g,v};target='#cz-sec-c [data-cst="open"]';}
+  let studio=null;if(k==='c')for(const [g,row] of Object.entries(CU_LOCK))for(const [v,uid] of Object.entries(row))if(uid===id&&UNLOCK_CU_ROW[g]){const coin=g==='met'||g==='shape'||g==='emb';studio={mode:coin?'coin':'note',f:(coin?'coin.':'note.')+g,v};target='#cz-sec-c [data-cst="open"]';}
   return {view:'customise',href:'#customise'+(CZ_SLUG[k]?'/'+CZ_SLUG[k]:''),sec:k,target,studio};
 }
 function unlockShow(id){
@@ -209,7 +209,7 @@ function unlockShow(id){
   S.notifOpen=false;S.openIssue=null;S.result=null;if(t.sec)czTabFor('cz-sec-'+t.sec);
   UXP.pulse=t.target;uxOpen(t.view,t.setup||null,t.target);
   if(t.fstudio)setTimeout(()=>{if(S.view!=='customise')return;FS.tab=t.fstudio.tab;fsOpen();const el=document.querySelector('#fg-st '+t.fstudio.sel);if(el){el.scrollIntoView({block:'center'});el.classList.add('cz-pulse');setTimeout(()=>el.classList.remove('cz-pulse'),2600);}},450);
-  if(t.studio)setTimeout(()=>{if(S.view!=='customise')return;if(t.studio.mode==='coin')CST.ctab='metal';else CST.tab='style';cstOpen(t.studio.mode);
+  if(t.studio)setTimeout(()=>{if(S.view!=='customise')return;if(t.studio.mode==='coin')CST.ctab=t.studio.f==='coin.emb'?'faces':'metal';else CST.tab='style';cstOpen(t.studio.mode);
     const el=document.querySelector(`#cu-st [data-f="${t.studio.f}"][data-v="${t.studio.v}"]`);if(el){el.scrollIntoView({block:'center'});el.classList.add('cz-pulse');setTimeout(()=>el.classList.remove('cz-pulse'),2600);}},450);
   /* a thing not drawn where it was expected (a designer folded away) still lands in its section, not at the top */
   setTimeout(()=>{if(S.view===t.view&&!document.querySelector(t.target)){const s=t.sec?'#cz-sec-'+t.sec:t.view==='passport'?'.pp-tabs':null;if(s)uxJump(s);}},400);

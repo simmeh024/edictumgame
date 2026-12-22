@@ -1,0 +1,82 @@
+/* A reward at every rank-up in Par Pari (2026-12-26-par-pari-rankups.js; docs/par-pari.md › A reward at every rank-up):
+   the pieces drawn in CSS (two motto styles, the Beeswax seal, the Yard at Dawn card), the moving parts of the Torchlit
+   Arcade and the Falling Petals, the wooden sword beside a name in Par Pari, the pop-up of a rank-up and the road of
+   rewards on the Par Pari page. The pop-up stands in the crates' dialog (prc-). Prefix pru-. */
+
+/* a motto scratched on a painted wall in Pompeii red, the plaster off at one corner */
+.hero-motto.mf-graffiti,.cz-mf.mf-graffiti{display:inline-block;max-width:100%;padding:8px 20px 9px;border-radius:2px;color:#f6e3c6;font-family:'Segoe Print','Bradley Hand','Chalkboard SE','Comic Sans MS',cursive;font-style:normal;font-weight:400;letter-spacing:.05em;text-shadow:0 1px 0 rgba(40,8,4,.7),0 -1px 0 rgba(255,220,190,.18);
+  background:radial-gradient(22px 15px at 100% 100%,#d9c4a0 0 92%,#7d2318 94% 100%,transparent 101%),radial-gradient(13px 10px at 0% 0%,#d9c4a0 0 90%,#7d2318 93% 100%,transparent 101%),linear-gradient(172deg,transparent 62%,rgba(246,227,198,.14) 62.6%,transparent 63.4%),linear-gradient(8deg,transparent 30%,rgba(40,8,4,.18) 30.6%,transparent 31.4%),linear-gradient(180deg,#a5372a,#8f2c21);
+  box-shadow:inset 0 0 0 1px rgba(60,14,8,.45),inset 0 -5px 10px rgba(50,10,6,.28)}
+/* a motto over one of the Colosseum's numbered gates: its number in the red paint of the day, a keystone, the arch below */
+.hero-motto.mf-numbered,.cz-mf.mf-numbered{--ng-a:#efe5cf;--ng-b:#d9c8a4;--ng-e:#a08a5e;--ng-i:#453723;display:inline-block;position:relative;max-width:100%;margin-bottom:10px;padding:19px 26px 9px;color:var(--ng-i);font-family:Cinzel,Georgia,serif;font-style:normal;font-weight:600;letter-spacing:.09em;text-transform:uppercase;text-shadow:0 1px 0 rgba(255,255,255,.5);
+  background:linear-gradient(90deg,transparent 0 12px,rgba(90,70,40,.3) 12px 13px,transparent 13px calc(100% - 13px),rgba(90,70,40,.3) calc(100% - 13px) calc(100% - 12px),transparent calc(100% - 12px)),linear-gradient(180deg,var(--ng-a),var(--ng-b));border:1px solid var(--ng-e);border-radius:14px 14px 0 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(90,70,40,.18)}
+.hero-motto.mf-numbered::before,.cz-mf.mf-numbered::before{content:'XXIII';position:absolute;left:50%;top:3px;transform:translateX(-50%);color:#a8321f;font:700 10.5px/1.2 Cinzel,Georgia,serif;letter-spacing:.2em;text-indent:.2em;text-shadow:none}
+.hero-motto.mf-numbered::after,.cz-mf.mf-numbered::after{content:'';position:absolute;left:-7px;right:-7px;bottom:-8px;height:6px;background:linear-gradient(180deg,var(--ng-a),var(--ng-b));border:1px solid var(--ng-e);border-radius:1px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.hero-motto,.cz-mf).mf-numbered{--ng-a:#6d6350;--ng-b:#554c3c;--ng-e:#2f291f;--ng-i:#f3e8d0;text-shadow:0 1px 0 rgba(0,0,0,.5)}:root:not([data-theme="light"]) :is(.hero-motto,.cz-mf).mf-numbered::before{color:#f0a08c}}
+:root[data-theme="dark"] :is(.hero-motto,.cz-mf).mf-numbered{--ng-a:#6d6350;--ng-b:#554c3c;--ng-e:#2f291f;--ng-i:#f3e8d0;text-shadow:0 1px 0 rgba(0,0,0,.5)}
+:root[data-theme="dark"] :is(.hero-motto,.cz-mf).mf-numbered::before{color:#f0a08c}
+
+.dm-wax.ls-s-beeswax{background:radial-gradient(circle at 35% 30%,#fbe6a0,#e2a93a 52%,#a56f14)}.dm-wax.ls-s-beeswax svg{width:19px;height:19px}
+
+/* the Yard at Dawn: first light over the sand, the Colosseum half built along the foot */
+.hero.cd-scaffold{--sheet:#fbeedb;--sheet-2:#f6dfc4;--ink:#3b211a;--ink-2:#5f3a2c;--ink-3:#7c5442;--rule:#d9ae8b;--rule-2:#a8684a;--accent:#a3431f;--accent-soft:#f7d8c0;
+  background:var(--pru-scaffold,none) left bottom/auto clamp(48px,27%,92px) repeat-x,radial-gradient(46% 62% at 78% 100%,rgba(255,214,128,.75),transparent 70%),linear-gradient(180deg,#fdf3e2,#fbe3c6 48%,#f3bd97);border-color:#a8684a;outline:1px solid rgba(168,104,74,.5);outline-offset:-8px}
+.hero.cd-scaffold .hero-name{color:#3b211a;font-family:Cinzel,var(--f-display);letter-spacing:.04em}
+.hero.cd-scaffold .hero-pre{color:#a3431f;letter-spacing:.06em}
+.hero.cd-scaffold .czp,.hero.cd-scaffold .id-guill{opacity:.18;color:#7c5442}
+.shop-cm.cd-scaffold{background:var(--pru-scaffold,none) left bottom/auto 42% repeat-x,radial-gradient(50% 60% at 78% 100%,rgba(255,214,128,.8),transparent 70%),linear-gradient(180deg,#fdf3e2,#f3bd97);color:#3b211a;border-color:#a8684a}.shop-cm.cd-scaffold b{color:#3b211a;font-family:Cinzel,Georgia,serif}
+
+/* the torches' flames, and the petals that drift down a passport's cover: still for whoever asked for less motion */
+.pru-fl{transform-box:fill-box;transform-origin:50% 100%;animation:pru-fl 1.6s ease-in-out var(--d,0s) infinite}
+@keyframes pru-fl{0%,100%{transform:none}22%{transform:scale(.92,1.1) skewX(3deg)}48%{transform:scale(1.06,.92) skewX(-4deg)}74%{transform:scale(.96,1.07) skewX(2deg)}}
+.pru-pet{animation:pru-pet var(--t,8s) linear var(--d,0s) infinite}
+@keyframes pru-pet{0%{transform:translate(0,-14px) rotate(0)}25%{transform:translate(14px,95px) rotate(80deg)}50%{transform:translate(-6px,210px) rotate(170deg)}75%{transform:translate(12px,322px) rotate(255deg)}100%{transform:translate(-2px,436px) rotate(350deg)}}
+@media (prefers-reduced-motion:reduce){.pru-fl{animation:none}.pru-pets{display:none}}
+:root[data-motion="reduce"] .pru-fl{animation:none}:root[data-motion="reduce"] .pru-pets{display:none}
+
+/* Par Pari: the wooden sword beside the name of a nation that reached Porphyry in the preseason */
+.pru-sw{display:inline-flex;vertical-align:-3px;margin-left:4px;color:#8a5a2b}.pru-sw svg{width:15px;height:15px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pru-sw{color:#dcae78}}
+:root[data-theme="dark"] .pru-sw{color:#dcae78}
+
+/* the pictures of the pieces, in the crates' own frames (prc-pic) */
+.pru-mf.cz-mf{font-size:9px;line-height:1.3;max-width:150px}
+.prc-pic:has(>.pru-mf){width:128px;height:auto;min-height:56px;overflow:visible}
+.pru-pass{display:block;position:relative;width:42px;aspect-ratio:300/420}.pru-pass>svg{position:absolute;inset:0;display:block;width:100%;height:100%}.pru-pass>.pp-gl{display:none}
+.pru-card.shop-cm{display:block;width:62px;height:46px;min-height:0;padding:0;border-width:1px;border-radius:5px}
+.prc-pic>.pru-sw{margin:0}.prc-pic>.pru-sw svg{width:42px;height:42px}
+.pru-got:not(.pru-one) .prc-pic:has(>.pru-mf){width:96px}.pru-got:not(.pru-one) .pru-mf{max-width:96px;padding-left:9px;padding-right:9px;font-size:8px;white-space:nowrap;overflow:hidden}
+.pru-wm{display:block;width:44px;height:56px;border-radius:3px}
+
+/* the pop-up of a rank-up: the rank's own badge where a crate has its picture, then what it gave */
+.pru-badge{width:auto;margin:6px auto 4px}.pru-badge>*{transform:scale(1.35);transform-origin:50% 50%;margin:8px 0}
+.pru-badge.in>*{animation:pru-in .7s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes pru-in{from{opacity:0;transform:scale(.4) rotate(-8deg)}to{opacity:1;transform:scale(1.35)}}
+.pru-dlg.fresh .prc-got li{animation-delay:calc(.45s + var(--i) * .1s)}
+.prc-got.pru-got{display:flex;flex-wrap:wrap;justify-content:center}.pru-got li{flex:0 1 218px;box-sizing:border-box}.prc-got.pru-one li{flex-basis:340px}
+.pru-one .prc-pic{transform:scale(1.25);margin:8px 14px 8px 10px}.pru-one li{padding:12px}
+.pru-locked .prc-pic{filter:grayscale(.6);opacity:.75}
+.pru-rn{font-size:11px;letter-spacing:.04em;color:var(--ink-3)}
+.prc-dlg>p.pru-next{margin-top:8px;font-size:13.5px;color:var(--ink-3)}
+.pru-crate .prc-svg{width:56px;overflow:hidden}
+.pru-bg .pru-got{max-height:none}
+
+/* the road: a season's ranks in a row that wraps, each with the picture of what it gives */
+.pru-road{margin:18px 0;padding:16px 18px 14px;border:1px solid var(--rule);border-radius:14px;background:var(--sheet-2,var(--sheet))}
+.pru-rh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin-bottom:4px}
+.pru-rh h2{margin:0;font-family:Cinzel,var(--f-display);font-size:19px;letter-spacing:.03em}.pru-rh h2 span{font:400 14px var(--f-body);color:var(--ink-3)}
+.pru-road>p{margin:0 0 12px;color:var(--ink-2);max-width:66ch}
+.pru-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.pru-r{min-width:0}
+.pru-r>button{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;height:100%;padding:8px 6px;border:1px solid var(--rule);border-radius:10px;background:var(--sheet);color:var(--ink);font:inherit;text-align:center;cursor:pointer;transition:transform .15s ease,border-color .15s ease}
+.pru-r>button:hover{transform:translateY(-2px);border-color:var(--ink-3)}.pru-r>button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pru-rk{font:600 11.5px/1.3 var(--f-body);letter-spacing:.03em;color:var(--ink-2)}
+.pru-w{font-size:12.5px;line-height:1.25}.pru-s{margin-top:auto;font-size:11.5px;line-height:1.3;color:var(--ink-3)}
+.pru-got>button{border-color:#8fae5d;background:linear-gradient(180deg,rgba(143,174,93,.16),transparent 70%),var(--sheet)}.pru-got .pru-s{color:#4c6b1f;font-weight:600}
+.pru-next>button{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.pru-next .pru-s{color:var(--accent);font-weight:600}
+.pru-not .prc-pic{filter:grayscale(.35);opacity:.78}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pru-got .pru-s{color:#b5d487}}
+:root[data-theme="dark"] .pru-got .pru-s{color:#b5d487}
+.pru-list .prc-pic:has(>.pru-mf){width:100%;height:56px;min-height:0;overflow:hidden}.pru-list .pru-mf{max-width:100%;white-space:nowrap;overflow:hidden;font-size:8px;padding-left:9px;padding-right:9px}
+@media (max-width:640px){.pru-road{padding:14px 10px 12px}.pru-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.pru-r>button{padding:7px 3px}.pru-w{font-size:11.5px}}
+@media (prefers-reduced-motion:reduce){.pru-badge.in>*{animation:none}.pru-r>button{transition:none}}
