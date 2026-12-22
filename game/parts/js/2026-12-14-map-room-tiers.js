@@ -1,10 +1,10 @@
 /* ───────── the Map Room's tiers II and III (14 December 2026) ─────────
    The owner's picks (map-room-tiers-ideas.md): two retools, two lines each, every line a boost to expeditions; gold at
-   tier III, one or two bars a step. A gold Map Room retools to tier II, the Royal Chart House (60 timber, 120 goods and
-   20 iron, 16 hours): the Cartographers' Office (every expedition rolls +1, +2 at blue II, +3 at gold II) or the Survey
+   tier III, one or two bars a step. A gold Map Room retools to tier II, the Royal Chart House (500 food, 72 timber, 120
+   goods and 20 iron, 16 hours): the Cartographers' Office (every expedition rolls +1, +2 at blue II, +3 at gold II) or the Survey
    Bureau (surveyors who scout a site: +2 on the next expedition there, +3 at gold II). A gold II Chart House retools to
-   tier III, the Imperial Atlas Office (600 goods, 300 timber, 150 iron and 150 oil as they stand, and 2 gold bars, 36
-   hours; its blocks 1, 1, 1, 2 and 2 bars, 9 in all): the Expedition Office (standing orders: the next trip planned sets
+   tier III, the Imperial Atlas Office (2,500 food, 600 goods, 300 timber, 150 iron and 150 oil as they stand, and 2 gold bars,
+   32 hours; its blocks 1, 1, 1, 2 and 2 bars, 9 in all): the Expedition Office (standing orders: the next trip planned sets
    out when a team's report is heard, dated from the moment it got home) or Terra Incognita (twelve far places of six
    kinds that only its maps show, with gold bars and a Museum set). A tier III Map Room keeps its tier II line in full
    (l2: cxBldExtras, tierSettle). There is one Map Room a nation, so the lines are the nation's.
@@ -13,14 +13,14 @@
    All go when the nation moves region (sites are a region's own). Terra Incognita's kinds and sites are seeded with the
    others, in 0110-expeditions-and-discoveries.js (TI_KINDS). */
 Object.assign(BTIER,{maproom:{
-  2:{n:'Royal Chart House',cost:{timber:60,goods:120,iron:20},h:16,ug:2,uh:1.5,lines:{
+  2:{n:'Royal Chart House',cost:{food:416,timber:60,iron:20,goods:120},h:16,ug:2,uh:1.5,lines:{
     carto:{n:'Cartographers’ Office',s:'goods +2 a day, and every expedition rolls +1, rising to +3 at gold II',
       d:'Goods +2 a day and science +1 on opening. Charted routes: every expedition rolls +1 from grey II, +2 from blue II and +3 at gold II, wherever it goes. An Atlas Office at tier III keeps the +3.',
       res:{goods:[0,2]},once:{sci:1},ow:'science +1'},
     survey:{n:'Survey Bureau',s:'goods +2 a day, and surveyors who scout a site first: +2 on your next expedition there',
       d:'Goods +2 a day and science +1 on opening. Send a surveyor to any site your maps show, for 10 goods and no team: 15 minutes later your next expedition there rolls +2, +3 at gold II. One survey can stand at a time, one more for each block from green II, five at gold II. An Atlas Office at tier III keeps all of it.',
       res:{goods:[0,2]},once:{sci:1},ow:'science +1'}}},
-  3:{n:'Imperial Atlas Office',cost:{goods:600,timber:300,iron:150,oil:150},fix:1,gold:2,h:36,ug:3,uh:2,ugg:[1,1,1,2,2],lines:{
+  3:{n:'Imperial Atlas Office',cost:{food:2500,timber:300,iron:150,oil:150,goods:600},fix:1,gold:2,h:32,ug:3,uh:2,ugg:[1,1,1,2,2],lines:{
     orders:{n:'Expedition Office',s:'goods +4 a day, and standing orders: a team sets out on its next trip the moment it is home',
       d:'Goods +4 a day and science +2 on opening. Standing orders: while every team is out, plan the next trips. When you hear a team’s report, the first trip planned sets out at once, counted from the moment the team got home, so a night away loses no time. One trip a team can wait, one more for each block from green III, five a team at gold III.',
       res:{goods:[0,4]},once:{sci:2},ow:'science +2'},
@@ -194,7 +194,7 @@ NORM_HOOKS.push((n,d)=>{
 /* ── How to play ── */
 tierHelp=(f=>function(){const h=f.apply(this,arguments);try{const T2=bTier('maproom',2),T3=bTier('maproom',3);if(!h||!T2||!T3)return h;
   const L=T=>Object.values(T.lines).map(x=>`${tierA(x.n)} (${x.s})`).join(' or ');
-  return h+` A gold Map Room can be retooled to the ${T2.n} for ${costText(T2.cost)} and ${T2.h} hours’ work, as ${L(T2)}; and a gold II one to the ${T3.n}, for ${costText(T3.cost)}, ${T3.gold} gold bars and ${T3.h} hours’ work, as ${L(T3)}. Its tier III blocks take ${T3.ugg.join(', ')} gold bars, and it keeps its tier II line in full.`;}catch(e){return h;}})(tierHelp);
+  return h+` A gold Map Room can be retooled to the ${T2.n} for ${costText(bTierList('maproom',2))} and ${T2.h} hours’ work, as ${L(T2)}; and a gold II one to the ${T3.n}, for ${costText(T3.cost)}, ${T3.gold} gold bars and ${T3.h} hours’ work, as ${L(T3)}. Its tier III blocks take ${T3.ugg.join(', ')} gold bars, and it keeps its tier II line in full.`;}catch(e){return h;}})(tierHelp);
 HELP_EXT.push({k:'maproom',t:'The Map Room’s tiers',body:()=>`<p><b>The Map Room</b> opens Old maps at the outfitters. Fully upgraded (gold), it can be retooled to tier II, the <b>Royal Chart House</b>, as one of two lines, chosen for good. There is one Map Room a nation, so the choice is the nation’s.</p>
 <p><b>The Cartographers’ Office</b> charts the routes: every expedition rolls +1 from grey II, +2 from blue II and +3 at gold II. <b>The Survey Bureau</b> sends surveyors ahead: for ${MR_SV_COST} goods, and without a team, a surveyor scouts any site your maps show, and ${fmtDur(MR_SV_MS)} later your next expedition there rolls +2 (+3 at gold II). One survey can stand at a time, one more for each block from green II.</p>
 <p>A gold II Chart House can be retooled once more, to tier III, the <b>Imperial Atlas Office</b>, with gold bars on the price (2 for the retool, then 1, 1, 1, 2 and 2 for its blocks). It keeps its tier II line in full. <b>The Expedition Office</b> keeps standing orders: while every team is out, choose <b>Plan next</b> on a rumour, and when you hear a team’s report the first trip planned sets out at once, counted from the moment the team got home. <b>The Bureau of Terra Incognita</b> shows twelve far places of six kinds that no other nation sees until one is found, difficulty ${Math.min(...TI_ORDER.map(k=>TI_KINDS[k].dc))} to ${Math.max(...TI_ORDER.map(k=>TI_KINDS[k].dc))}: the retool shows the first kind and each block one more. The first find at each brings its curio for the Museum (Treasures of Terra Incognita), as at any lost place, and your own first find there a chance of a gold bar, 20% and 8% more for each block; a remarkable find brings two.</p>`});

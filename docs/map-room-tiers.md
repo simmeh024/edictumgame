@@ -10,8 +10,8 @@ kinds and sites are seeded with every other site in `0110-expeditions-and-discov
 | | Tier II: Royal Chart House | Tier III: Imperial Atlas Office |
 |---|---|---|
 | From | a gold Map Room | a gold II Chart House |
-| Price | 60 timber, 120 goods, 20 iron (the usual surcharge and cabinet discount) | 600 goods, 300 timber, 150 iron, 150 oil, no surcharge (`fix`), **2 gold** |
-| Time | 16 h | 36 h |
+| Price | 500 food, 72 timber, 120 goods, 20 iron (surcharge included; the usual cabinet discount) | 2,500 food, 600 goods, 300 timber, 150 iron, 150 oil, no surcharge (`fix`), **2 gold** |
+| Time | 16 h | 32 h |
 | Blocks | 2× a tier I block's materials, 1.5× its time | 3× and 2×, with **1, 1, 1, 2, 2 gold** |
 | Every line | goods +2 a day, science +1 on opening | goods +4 a day, science +2 on opening |
 

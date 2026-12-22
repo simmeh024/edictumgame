@@ -59,8 +59,9 @@ cxLvBits=(f=>function(ct,k,mine,now){return f.apply(this,arguments)+elBits(ct,k,
    working at gold meanwhile. Stop gives back half, as for an upgrade. When it is done (a save's COMMIT_HOOKS, or
    tierSettle before an upgrade starts) the record gets tr and ln and its blocks start again. */
 const tierA=s=>(/^[AEIOU]/i.test(s)&&!/^(uni|use|eu|one)/i.test(s)?'an ':'a ')+s;
-/* "each costing twice as much and taking half as long again", from a tier's ug and uh */
-const tierUgWords=T=>`each costing ${T.ug===2?'twice':T.ug===3?'three times':T.ug+' times'} as much and taking ${T.uh===1.5?'half as long again':T.uh===2?'twice as long':T.uh+' times as long'}${Array.isArray(T.ugg)?`, with gold bars on the price too (${T.ugg.join(', ')})`:''}`;
+/* "each costing twice as much and taking half as long again", from a tier's ug and uh; a tier whose steps have prices
+   of their own (UP_PRICE marks it own) says dearer instead */
+const tierUgWords=T=>`each ${T.own?'dearer than at the tier before':`costing ${T.ug===2?'twice':T.ug===3?'three times':T.ug+' times'} as much`} and taking ${T.uh===1.5?'half as long again':T.uh===2?'twice as long':T.uh+' times as long'}${Array.isArray(T.ugg)?`, with gold bars on the price too (${T.ugg.join(', ')})`:''}`;
 function tierBadge(k,tq){const L=bTierLine(k,tq.t,tq.ln);return `<span class="tier-b${tq.t>=3?' tier-b3':''}" role="img" aria-label="Tier ${TIER_ROMAN[tq.t]}" title="Tier ${TIER_ROMAN[tq.t]}${L?': '+esc(L.n)+', '+esc(tierA(BUILDINGS[k].n))+' retooled':''}">${TIER_ROMAN[tq.t]}</span>`;}
 function tierQuote(n,ct,k,to){const T=bTier(k,to),f=cabFx(n),c={};for(const r in T.cost)c[r]=Math.max(1,Math.round(T.cost[r]*f.cost));return {cost:T.fix?c:bMaterialCost(c),hours:Math.max(0.1,Math.round(T.h*f.build*cxBuildK(ct)*(typeof tsUpgradeK==='function'?tsUpgradeK(ct):1)*10)/10),...(typeof bTierGold==='function'&&bTierGold(k,to)>0?{gold:bTierGold(k,to)}:{})};}
 function tierProblem(n,ct,k,st,now){
@@ -120,11 +121,12 @@ COMMIT_HOOKS.push((n,old,now)=>{
   return out;
 });
 /* How to play › Cities and buildings */
+/* the prices as the game asks them: bTierList, the 20% on food, timber and oil included */
 function tierHelp(){
   const K=Object.keys(BTIER).filter(k=>BUILDINGS[k]&&bTier(k,2)),T=K.length?bTier(K[0],2):null;if(!T)return '';
   const orList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+(a.length>2?',':'')+' or '+a[a.length-1];
   const NUM=['','one','two','three','four','five'];
-  const one=k=>{const Q=bTier(k,2),L=Object.values(Q.lines),bn=BUILDINGS[k].n;return `${/s$/.test(bn)?bn+'’':tierA(bn)+'’s'} tier II is ${Q.n}, for ${costText(Q.cost)} and ${Q.h} hours’ work, in one of ${NUM[L.length]||L.length} lines: ${orList(L.map(L=>`${tierA(L.n)} (${L.s})`))}`;};
+  const one=k=>{const Q=bTier(k,2),L=Object.values(Q.lines),bn=BUILDINGS[k].n;return `${/s$/.test(bn)?bn+'’':tierA(bn)+'’s'} tier II is ${Q.n}, for ${costText(bTierList(k,2))} and ${Q.h} hours’ work, in one of ${NUM[L.length]||L.length} lines: ${orList(L.map(L=>`${tierA(L.n)} (${L.s})`))}`;};
   return `Buildings that make or boost something take five upgrades, grey to gold, each adding a little more until they work at double strength. Some can then be retooled to tier II, and keep working while it is done; the line is chosen for good. ${K.map(k=>cap1(one(k))+'.').join(' ')} Their five upgrades then start again, ${tierUgWords(T)}, while upkeep stays the same however many there are; a building past tier I counts as gold wherever gold counts.`;
 }
 cxLvChip=(f=>function(ct,k){let lv=0;try{const now=Date.now(),b=ct.rec&&(ct.rec.b||[]).find(x=>x.k===k);lv=b&&b.d<=now&&elOn(k)?elLv(b,now):0;}catch(e){}return f.apply(this,arguments)+(lv?` <span class="chip el-chip" title="Economy level ${lv}">Lv ${lv}</span>`:'');})(cxLvChip);
