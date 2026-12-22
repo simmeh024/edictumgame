@@ -17,7 +17,7 @@ const KINDS = { 'sh-hoplon': 'shield', 'c-lambda': 'charge', 'c-corinth': 'charg
   'rp-corinth': 'portrait', 'rp-pilos': 'portrait', 'rp-cloak': 'portrait', 's-laconic': 'stamp', 'in-laconia': 'inscription',
   'ps-hoplon': 'ppshape', 'cd-blackfig': 'card', 'te-olive': 'territory', 'tb-spears': 'boundary', 'hx-crimson': 'mapcol',
   'hx-bronze': 'mapcol', 'lp-i-skytale': 'paper', 'lp-i-ostrakon': 'paper', 'ls-s-lambda': 'seal', 'lm-runner': 'postmark',
-  'lg-s-laconic': 'sign', 'cn-obol': 'cunote', 'cm-bronze': 'cumetal', 'a-crimson': 'accent', 't-laconic': 'title',
+  'lg-s-laconic': 'sign', 'cn-obol': 'cunote', 'cm-bronze': 'cumetal', 'a-laconian': 'accent', 't-laconic': 'title',
   /* for the newer parts of the game (22 December 2026) */
   'np-meander': 'plate', 'mo-hoplite': 'dome', 'pb-shieldwall': 'ppback' };
 
@@ -54,6 +54,29 @@ test('every piece is registered with the other packs’ pieces, of its kind, fro
     "sparpack:'Spartan Pack',valpack:'Valentine’s Pack'};", "sparpack:'the Spartan Pack',valpack:'the Valentine’s Pack'};", "p==='sparpack'?shopSpWorn(n,c):",
     ":u.src==='sparpack'?'Part of the Spartan Pack in the Shop.'"])
     assert.ok(src.includes(w), w);
+});
+
+/* the pack's colour once went by a-crimson, the free Crimson's own id: it took the free colour away from everybody else and
+   changed its shade (found on 22 December 2026). No piece of the Shop may take an id, or a colour's rule, that is there already */
+test('no piece in the Shop takes the place of one the game already had, and Crimson is free', () => {
+  assert.ok(src.includes("'a-crimson':{k:'accent',n:'Crimson',src:'free'}"), 'the free Crimson');
+  assert.ok(!/\['a-crimson','accent',/.test(src), 'and no pack registers it again');
+  const twice = Object.values(C).flatMap(q => q.grants || []).filter(id => src.includes(`'${id}':{k:`));
+  assert.deepEqual(twice, [], 'ids of the Shop that the game had already');
+  const css = fs.readdirSync(new URL('../game/parts/css/', import.meta.url)).map(f => fs.readFileSync(new URL('../game/parts/css/' + f, import.meta.url), 'utf8')).join('\n');
+  const own = [...css.matchAll(/^:root\[data-accent="([a-z]+)"\]\{--accent:/gm)].map(m => m[1]);
+  assert.ok(own.includes('crimson') && own.includes('laconian'));
+  assert.deepEqual(own.filter((a, i) => own.indexOf(a) !== i), [], 'every colour has one shade');
+  assert.ok(css.includes('.cz-asw[data-a="laconian"]{background:#8e2232}'), 'the swatch in Settings');
+  assert.ok(P.grantsV >= 8, 'owners from before are settled again, so their list has the new id');
+});
+
+/* Cinzel is a wide letter: a card that sets the nation's name in it also sets the size the name shrinks to */
+test('every card with a Cinzel name sizes it to its longest word', () => {
+  const css = fs.readdirSync(new URL('../game/parts/css/', import.meta.url)).map(f => fs.readFileSync(new URL('../game/parts/css/' + f, import.meta.url), 'utf8')).join('\n');
+  const rules = [...css.matchAll(/([^{}\n]*\.hero-name[^{}\n]*)\{([^}]*)\}/g)], cards = new Set(rules.filter(r => /font-family:Cinzel/.test(r[2])).flatMap(r => r[1].match(/cd-[a-z]+/g) || []));
+  assert.ok(cards.size >= 8 && cards.has('cd-blackfig') && cards.has('cd-colosseum'), [...cards].join(' '));
+  for (const c of cards) assert.ok(rules.some(r => (r[1].match(/cd-[a-z]+/g) || []).includes(c) && /font-size:[^;}]*var\(--lw/.test(r[2])), c + ' lets a long name break in two');
 });
 
 test('the pack stays in the Shop after the week: no window, so shopSells only wants its price', () => {

@@ -17,7 +17,7 @@
 /* the Flavian Amphitheatre card: travertine, the Colosseum's wall in a low band along the foot */
 .hero.cd-colosseum{--sheet:#efe6d2;--sheet-2:#e4d7bb;--ink:#3a2a18;--ink-2:#5b4630;--ink-3:#7a6242;--rule:#b9a37a;--rule-2:#8a7350;--accent:#9c3b1b;--accent-soft:#f1dccd;
   background:var(--prc-colosseum,none) left bottom/auto 15% repeat-x,linear-gradient(180deg,#f4ecdb,#e9dfc8 60%,#dccfb1);border-color:#8a7350;outline:1px solid rgba(138,115,80,.6);outline-offset:-8px}
-.hero.cd-colosseum .hero-name{color:#3a2a18;font-family:Cinzel,var(--f-display);letter-spacing:.05em;text-transform:uppercase}
+.hero.cd-colosseum .hero-name{color:#3a2a18;font-family:Cinzel,var(--f-display);letter-spacing:.05em;text-transform:uppercase;font-size:max(18px,min(clamp(30px,5vw,50px),calc(100cqi / (var(--lw,8) * .86))))}
 .hero.cd-colosseum .hero-pre{font:600 12px/1.3 var(--f-mono);letter-spacing:.2em;text-transform:uppercase;color:#9c3b1b}
 .hero.cd-colosseum .czp,.hero.cd-colosseum .id-guill{opacity:.2;color:#5b4630}
 .shop-cm.cd-colosseum{background:var(--prc-colosseum,none) left bottom/auto 26% repeat-x,linear-gradient(180deg,#f4ecdb,#dccfb1);color:#3a2a18;border-color:#8a7350}.shop-cm.cd-colosseum b{color:#3a2a18;font-family:Cinzel,Georgia,serif;text-transform:uppercase;letter-spacing:.04em}

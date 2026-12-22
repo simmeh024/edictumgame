@@ -553,6 +553,11 @@ The owner picked ideas 4, 5, 6, 7, 9, 16, 18, 19, 20, 22 and 24 of the 24 in the
 `shop/<uid>` keeps the `gv` it was settled under. The Shop's `status` step settles an owner again when their `gv` is
 older, so they get the new pieces (and other players' games see them in `finery/`) the next time they open the game.
 
+**A piece's id is its own.** A pack may not use an id the game already has. The Spartan Pack's Laconian Crimson first went
+by `a-crimson`, the free Crimson's id: from 3 December 2026 until it was found nobody without the pack could choose Crimson, and its shade
+had changed. The pack's colour is `a-laconian` now (`grantsV` 8); a device whose owner had bought the pack and wore the old id
+moves over once (`statehood.laconian`). `test/spartan-pack.test.mjs` looks for such an id in every pack.
+
 ## The basket discount, made plain (4 December 2026)
 
 Since 22 December 2026 the words below stand in new places (The page, above): the top of the Shop says it in one strip when
