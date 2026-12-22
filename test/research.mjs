@@ -189,6 +189,27 @@ try {
     await until(() => page.evaluate(() => !!document.querySelector('.rs-track.on[data-v="2"]') && /Military/.test(document.querySelector('#rs-p-tree').textContent)));
     const a2 = await astray();
     check('and beside War’s long names', a2.length === 0, a2);
+    /* every tier's cards stay inside it, names and all, in every era of every track: four tiers in a row where they fit,
+       two by two where they do not (22 December 2026: at 1500 px and below 1190 they ran over the next tier's), and the
+       limit grows with the text size chosen in Settings */
+    const spill = async () => {
+      const out = [];
+      for (let k = 0; k < 3; k++) for (let e = 0; e < 6; e++) {
+        await page.evaluate(k => document.querySelector(`#rs-p-tree [data-act="rs-track"][data-v="${k}"]`).click(), k);
+        await page.evaluate(e => document.querySelector(`#rs-p-tree [data-act="rs-era"][data-v="${e}"]`).click(), e);
+        out.push(...await page.evaluate(at => [...document.querySelectorAll('#rs-p-tree .rs-col')].flatMap(c => { const right = c.getBoundingClientRect().right; return [...c.querySelectorAll('.rs-card')].filter(d => { const b = d.querySelector('.rs-cb'); return d.getBoundingClientRect().right > right + 1 || b.scrollWidth > b.clientWidth + 1; }).map(d => at + ' ' + d.querySelector('b').textContent); }), `${k}/${e}`));
+      }
+      return out;
+    };
+    const across = () => page.evaluate(() => new Set([...document.querySelectorAll('#rs-p-tree .rs-col')].map(c => Math.round(c.getBoundingClientRect().left))).size);
+    const ax = (f, v) => page.evaluate(([f, v]) => { const b = document.createElement('button'); b.dataset.act = 'ax'; b.dataset.f = f; b.dataset.v = v; document.body.appendChild(b); b.click(); b.remove(); }, [f, String(v)]);
+    for (const [w, ts, n] of [[1600, 100, 4], [1500, 100, 4], [1000, 100, 2], [1360, 130, 2]]) {
+      await page.setViewportSize({ width: w, height: 900 }); await ax('ts', ts); await sleep(200);
+      const sp = await spill(), ac = await across();
+      check(`the tiers at ${w} px${ts === 100 ? '' : `, text at ${ts}%`}: ${n === 4 ? 'four in a row' : 'two by two'}, no card over the next tier`, sp.length === 0 && ac === n, { across: ac, sp: sp.slice(0, 5) });
+    }
+    await ax('ts', 100); await page.setViewportSize({ width: 1360, height: 900 });
+    await page.click('[data-act="rs-era"][data-v="0"]'); await sleep(200);
     await page.click('[data-act="rs-track"][data-v="0"]'); await sleep(300);
     /* a study from Tier V: paid at the start, finished only after its start is saved */
     await t.edit((n, now, G) => { const r = G.rs, b = r.rsBits(n.nrp.k); for (let i = 0; i < 20; i++) r.rsPut(b, i); n.nrp.k = r.rsEnc(b); n.nrp.re += 2000; });

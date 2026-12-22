@@ -1611,7 +1611,7 @@ function rsTreeHTML(n,now){
     return `<div class="rs-col${d[k][t]>=RS_PER?' full':''}"><h3 class="rs-th"><span>Tier ${roman(t)}</span><span class="num">${gates.length?rsIco('lock',12)+' ':''}${d[k][t]}/5</span></h3><ol class="rs-cards">${cards}</ol>${gates.length?`<p class="rs-gate">${rsIco('lock',13)} ${esc(gates.map(g=>rsGateWords(g,k)).join('; '))}</p>`:''}</div>`;}).join('');
   return `<div class="rs-tracks">${tracks}</div>
     <div class="rs-eras" role="tablist" aria-label="Scientific eras">${eras}</div>
-    <div class="rs-treewrap"><div class="rs-tree">${cols}</div>${rsDetailHTML(n,RSU.sel,now)}</div>
+    <div class="rs-treewrap"><div class="rs-treebox"><div class="rs-tree">${cols}</div></div>${rsDetailHTML(n,RSU.sel,now)}</div>
     ${rsMilestoneHTML(n,now)}`;
 }
 /* the detail panel: what it is, costs, needs, does, and the button */

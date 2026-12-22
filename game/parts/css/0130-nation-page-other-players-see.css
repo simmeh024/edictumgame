@@ -369,7 +369,9 @@
 .rs-era span{font:600 12px/1 var(--f-mono);letter-spacing:.04em}
 .rs-era.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}.rs-era.full{color:var(--ink-2)}
 .rs-treewrap{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
-@media (min-width:1500px){.wrap:has(#rs){max-width:1240px}.rs-treewrap{grid-template-columns:minmax(0,1fr) 330px}.rs-detail{position:sticky;top:76px}}
+@media (min-width:1570px){.wrap:has(#rs){max-width:1240px}.rs-treewrap{grid-template-columns:minmax(0,1fr) 330px}.rs-detail{position:sticky;top:76px}}
+.rs-treebox{container:rstree/inline-size;min-width:0;font-size:15px}
+:root[data-font="lex"] .rs-treebox{font-size:15.4px}/* Lexend is wider: the limit below, in this em, sits a little higher */
 .rs-tree{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
 .rs-th{display:flex;justify-content:space-between;margin:0 0 8px;padding:9px 12px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet-2);font:500 12px/1 var(--f-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-2)}
 .rs-col.full .rs-th{border-color:var(--accent);color:var(--accent)}
@@ -382,6 +384,11 @@
 /* one height for each row across the four tiers (every tier a subgrid of the tree), so a card that is taller than
    its neighbours (a long name, a study's bar) moves the whole row and its line still meets the next tier's arrow */
 @media (min-width:761px){.rs-tree{row-gap:8px}.rs-col{grid-row:span 7;display:grid;grid-template-rows:subgrid;min-width:0}.rs-col .rs-th,.rs-col .rs-gate{margin:0}.rs-cards{grid-row:span 5;grid-template-rows:subgrid}.rs-cards li{display:grid}}
+/* a tier needs about 196px for the longest words of its names beside the two icons, or its cards run over the next
+   tier's: where four do not fit, the tiers stand two by two, and Tier II's lines end at the edge. The limit, 860px, is in
+   the box's em, so it grows with the text size chosen in Settings (axScale scales the box's 15px) */
+@media (min-width:761px){.rs-cards{grid-template-columns:minmax(0,1fr)}@container rstree (max-width:57.3em){.rs-tree{grid-template-columns:repeat(2,minmax(0,1fr))}.rs-col:nth-child(n+3) .rs-th{margin-top:12px}
+  .rs-tree .rs-col:nth-child(2) .rs-cards li::after,.rs-tree .rs-col:nth-child(3) .rs-cards li::before{display:none}}}
 .rs-card{display:flex;align-items:center;gap:10px;width:100%;min-height:76px;padding:8px 10px;border:1px solid var(--rule);border-radius:5px;background:var(--sheet);color:var(--ink);text-align:left;cursor:pointer;font:inherit}
 span.rs-card{cursor:default}
 .rs-card:hover{border-color:var(--rule-2)}
