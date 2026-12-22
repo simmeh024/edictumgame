@@ -97,7 +97,7 @@ test('a save holds the figures to the ladder record: read only when one is highe
   const m = { ppo: { w: 2 } }; ppHonoursKeep(m, {}); assert.equal(m.ppo, undefined, 'nothing earned: nothing kept');
   const civic = read('functions/civic.js');
   assert.match(civic, /import \{[^}]*ppHonoursNew, ppHonoursKeep[^}]*\} from '\.\/parpari-core\.js';/);
-  assert.match(civic, /ppH = ppHonoursNew\(n, before\);\s+if \(ppC \|\| ppT \|\| ppH\) \{ const L = await read\('ppLadder\/' \+ who\.uid\), PR = ppRecord\([^;]+\);[^\n]*if \(ppH\) ppHonoursKeep\(n, PR\); \}/,
+  assert.match(civic, /ppH = ppHonoursNew\(n, before\)[^\n]*;\s+if \(ppC \|\| ppT \|\| ppH[^)]*\) \{ const L = await read\('ppLadder\/' \+ who\.uid\), PR = ppRecord\([^;]+\);[^\n]*if \(ppH\) ppHonoursKeep\(n, PR\);[^\n]*\}/,
     'in the save’s own transaction, one ladder read for the crates, the themes and the figures');
 });
 

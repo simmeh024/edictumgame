@@ -94,12 +94,12 @@ test('the Victor: Porphyry in Season I; its four pieces in the Card Studio, and 
   const pp = read('functions/parpari.js');
   assert.match(pp, /top: R\.top, c1: R\.c1, lv: ppStudioLv\(R\), cd: ppCd\(R\.cd, ppStudioLv\(R\)\)/, 'the page is told c1 and the level');
   assert.match(pp, /const cdOf = R => ppCdClean\(ppCd\(R\.cd, ppStudioLv\(R\)\)\);/);
-  assert.match(pp, /\.\.\.\(x\.L && vOf\(x\.L\) \? \{ v: 1 \} : \{\}\)/, 'a side carries the laurel');
+  assert.match(pp, /function marksOf\(R\) \{ return \{ \.\.\.\(vOf\(R\) \? \{ v: 1 \} : \{\}\)/); assert.match(pp, /\.\.\.\(x\.L \? marksOf\(x\.L\) : \{\}\)/, 'a side carries the laurel');
   assert.match(pp, /\.\.\.\(A\.v \? \{ v: 1 \} : \{\}\)/); assert.match(pp, /\.\.\.\(Bside\.v \? \{ v: 1 \} : \{\}\)/, 'and the chat line, both sides');
   assert.match(pp, /it is won by reaching Porphyry in Season I/);
   const chat = read('game/parts/js/2026-12-20-par-pari-chat.js');
   assert.match(chat, /npc:o\.npc===1,v:o\.v===1,/, 'the chat keeps it'); assert.match(chat, /\$\{S\.v\?`<span class="prc-vic"/, 'and draws it');
-  assert.match(chat, /P\.ppCd\(S\.cd,P\.PP_VICTOR\|\|7\)/, 'and the Victor’s pieces on its card back');
+  assert.match(chat, /P\.ppCd\(S\.cd,P\.PP_CD_ALL\|\|7\)/, 'and the Victor’s pieces on its card back');
 });
 
 test('the game keeps the same crates as the server, with a name and a word for every piece, and the obsidian achievement', () => {

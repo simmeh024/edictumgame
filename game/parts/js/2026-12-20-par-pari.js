@@ -22,7 +22,7 @@ LZ_API.ppcore=()=>({});
 LZ_API.parpari=()=>({S,PRP,REG,UI_D,lang:()=>uiLang(),esc,ordinal,regName,rel,fmtDate,
   render:(...a)=>render(...a),toast:(...a)=>toast(...a),cbCall:(...a)=>cbCall(...a),alErrText,lzMod,
   nations:()=>allNations(),findNation:(...a)=>findNation(...a),obs:()=>!!OBS,
-  flagOf:(f,nm)=>flagSVG(f,'Flag of '+nm),flagOfKey:(...a)=>prpFlagKey(...a),ppc:typeof ppcLend==='function'?ppcLend():null,
+  flagOf:(f,nm)=>flagSVG(f,'Flag of '+nm),flagOfKey:(...a)=>prpFlagKey(...a),ppc:typeof ppcLend==='function'?ppcLend():null,rungs:typeof pruLend==='function'?pruLend():null,
   awayClear:()=>ppAwayClear(),myAlly:()=>prpMyAlly(),themes:tr=>pptSync(tr),npcFlag:id=>prpNpcFlag(id),prest:id=>prpPrest(id),
   honours:h=>ppoSync(h),achs:()=>ppoRows(),achGo:id=>ppoGo(id),
   packBacks:()=>pkBacks()});

@@ -258,6 +258,11 @@ export function ppToNext(seals) {
   const s = Math.max(0, Math.floor(+seals || 0)), G = ppGroup(s);
   return G.g === PP_TOP ? 0 : (Math.floor(s / PP.DIV) + 1) * PP.DIV - s;
 }
+/* the rank Seals put a nation at, counted up from the first (Paper III 0, Paper II 1 … Gold I 17, Porphyry 18): every step
+   up is a rank-up, and in a season of PP_RUNGS every rank-up gives a reward. ppRungName: 'Paper II' */
+export const PP_RUNG_TOP = PP_TOP * PP.DIVS;
+export const ppRung = seals => Math.min(PP_RUNG_TOP, Math.floor(Math.max(0, Math.floor(+seals || 0)) / PP.DIV));
+export const ppRungName = r => ppGroup(Math.max(0, Math.min(PP_RUNG_TOP, Math.floor(+r || 0))) * PP.DIV).name;
 /* where a nation starts a season, by the group it ended the last one in: the first division (III) of Paper, Parchment or
    Vellum, so a strong nation skips the groups below */
 export const PP_PLACE = Object.freeze({ paper: 'paper', parchment: 'paper', vellum: 'parchment', bronze: 'parchment', marble: 'vellum', gold: 'vellum', porphyry: 'vellum' });
@@ -288,7 +293,10 @@ export function ppChallenge(me, opp) {
    has done (PP_FEAT bits), rb the regions it has beaten a nation of. The records (docs/par-pari.md › Records), kept
    for good: bsd the UTC day its longest run was reached, bd the most attacks it won in one UTC day and bdd that day,
    bu its biggest upset (the most Seals a nation's it beat stood above it, attacking or defending; computer nations
-   never count) and bux {u, n, t} who that was and when; dw the attacks it won today (the day's counts, with dn and df) */
+   never count) and bux {u, n, t} who that was and when; dw the attacks it won today (the day's counts, with dn and df).
+   And rr, kept for good: the highest rank (ppRung) the nation has stood at in each season that gives a reward at every
+   rank-up, [the preseason, Season I] (PP_RUNGS). It is read from the season's highest Seals (hi) too, so a nation that
+   climbed before the rewards came has them, and never goes down */
 const PP_CARD_ID = /^[a-z]+[+-]$/;
 export function ppRecord(L) {
   const o = L && typeof L === 'object' ? L : {}, n = v => Number.isFinite(+v) && +v >= 0 ? Math.floor(+v) : 0;
@@ -307,7 +315,9 @@ export function ppRecord(L) {
   if (obj(o.tq)) for (const k of Object.keys(o.tq)) if (PP_THEME[k] && Array.isArray(o.tq[k])) tq[k] = [0, 1, 2, 3].map(i => n(o.tq[k][i]));
   const ay = o.ay && typeof o.ay === 'object' && n(o.ay.n) > 0
     ? { n: n(o.ay.n), w: n(o.ay.w), l: n(o.ay.l), d: n(o.ay.d), s: Number.isFinite(+o.ay.s) ? Math.round(+o.ay.s) : 0, f: n(o.ay.f), t: n(o.ay.t) } : null;
-  return { s, w: n(o.w), l: n(o.l), d: n(o.d), st: n(o.st), sh: n(o.sh), hi: n(o.hi), ss: n(o.ss), at: n(o.at),
+  /* a season counts once a match of it was played; the preseason places nobody, so its highest Seals are its own */
+  const rr = ppRungs(o.rr).map((v, i) => n(o.ss) === i && (i === 0 || n(o.w) + n(o.l) + n(o.d) > 0) ? Math.max(v, ppRung(Math.max(n(o.hi), s))) : v);
+  return { s, w: n(o.w), l: n(o.l), d: n(o.d), st: n(o.st), sh: n(o.sh), hi: n(o.hi), ss: n(o.ss), at: n(o.at), rr,
     dd: n(o.dd), dn: n(o.dn), dp: n(o.dp), df: n(o.df), mt: Array.isArray(o.mt) ? o.mt.filter(x => typeof x === 'string').slice(0, 40) : [], ls, top, cd: ppCdClean(o.cd),
     c1: Math.min(PP_TOP, n(o.c1)), fw: n(o.fw), bs: Math.max(n(o.bs), n(o.st)), xa: three(o.xa), xd: three(o.xd), cs, nb, ay,
     tr, tq, lt: typeof o.lt === 'string' && PP_THEME[o.lt] ? o.lt : '',
@@ -378,7 +388,8 @@ export const ppSwapsLeft = shown => Math.max(0, PP.SWAPS - Math.max(0, (Array.is
    first-win bonus was in d}. Only the nation's own match moves at (its last Par Pari): a nation that only defends falls
    asleep after PP.ASLEEP. A match of Season I, either side, notes the highest group the nation has stood in this
    season (c1: the group the season placed it in, and the one the match leaves it in), which opens its crates
-   (PP_CRATES). The first match a nation wins as the attacker on a UTC day pays PP.FIRST_WIN more (fw: that day). The
+   (PP_CRATES), and either side notes the highest rank it has stood at this season (rr), whose reward it keeps
+   (PP_RUNGS). The first match a nation wins as the attacker on a UTC day pays PP.FIRST_WIN more (fw: that day). The
    theme's results go on the record (tr, and this week's tq), and an attack's theme is its last (lt). For the
    achievements: a win's feats (fx, ppFeats), the region of a nation beaten (rb). The records move with it: the
    attacks won today (dw) and the best day (bd, bdd), the day the longest run grew (bsd), and the biggest
@@ -401,12 +412,13 @@ export function ppSettle(L0, ev) {
   const G2 = ppGroup(s2), up = G2.g > G.g, down = G2.g < G.g;
   const sh = up ? PP.SHIELD : ev.role === 'a' && R.sh > 0 ? R.sh - 1 : R.sh;
   const c1 = ppSeason(now) === PP_CRATE_SEASON ? Math.max(R.c1, G.g, G2.g) : R.c1;
+  const rr = R.rr.map((v, i) => i === ppSeason(now) ? Math.max(v, ppRung(Math.max(R.hi, s2))) : v);
   const ri = ev.res === 'w' ? 0 : ev.res === 'l' ? 1 : 2, bump = (a, on) => on ? a.map((v, i) => i === ri ? v + 1 : v) : a;
   const dw = R.dw + (ev.role === 'a' && ev.res === 'w' ? 1 : 0), org = ev.res === 'w' && ppRegionOk(ev.org) ? ev.org : '';
   const th = typeof ev.th === 'string' && PP_THEME[ev.th] ? ev.th : '', wk = ppWeek(now), tq = {};
   for (const k of Object.keys(R.tq)) if (R.tq[k][0] === wk) tq[k] = R.tq[k];
   if (th) { const q = tq[th] || [wk, 0, 0, 0]; tq[th] = q.map((v, i) => i === ri + 1 ? v + 1 : v); }
-  const out = { ...R, s: s2, st, sh, hi: Math.max(R.hi, s2), top: Math.max(R.top, G2.g), c1, at: ev.role === 'a' ? now : R.at,
+  const out = { ...R, s: s2, st, sh, hi: Math.max(R.hi, s2), top: Math.max(R.top, G2.g), c1, rr, at: ev.role === 'a' ? now : R.at,
     w: R.w + (ev.res === 'w' ? 1 : 0), l: R.l + (ev.res === 'l' ? 1 : 0), d: R.d + (ev.res === 'd' ? 1 : 0),
     dn: R.dn + (ev.role === 'a' ? 1 : 0), dp: R.dp + (ev.role === 'a' && ppAfterNoon(now) ? 1 : 0), df: R.df + (ev.role === 'b' ? 1 : 0),
     mt: ev.foe && !R.mt.includes(ev.foe) ? [...R.mt, ev.foe].slice(-40) : R.mt,
@@ -777,17 +789,26 @@ export const ppLineId = id => ('pp' + String(id).replace(/[^A-Za-z0-9]/g, '')).s
    (top, the preseason included) keeps it through every season's reset. The studio opens at Vellum; every group above
    it adds more pieces, and better ones (gloss at Marble, a moving foil at Gold, holographic at Porphyry). The first
    piece of each kind is the classic one every nation has. Four more (g PP_VICTOR) are the Victor's: they need Porphyry
-   reached in Season I (c1), not just top, so every check reads the nation's studio level (ppStudioLv), not top. */
+   reached in Season I (c1), not just top, so every check reads the nation's studio level (ppStudioLv), not top. Two are
+   rewards of one rank-up (PP_RUNGS): the Gate of Life (g PP_GATE, Porphyry in the preseason) and Purple and brass (g
+   PP_BRASS, Vellum I in Season I). A level carries each of them as a bit above the group's number (PP_LV_G), and
+   PP_CD_ALL is the level that has everything: what draws a design another nation's record has already been checked for. */
+export const PP_GATE = 16;
+export const PP_BRASS = 32;
+export const PP_LV_G = 15;
+export const PP_CD_ALL = PP_VICTOR | PP_GATE | PP_BRASS;
+/* has a nation of level t the piece p? */
+export const ppHas = (p, t) => p.g > PP_LV_G ? !!(t & p.g) : p.g <= (t & PP_LV_G);
 export const PP_STUDIO_AT = 2;
 export const PP_STUDIO_KINDS = Object.freeze([['b', 'Back'], ['t', 'Colours'], ['e', 'Emblem'], ['f', 'Frame'], ['s', 'Seal'], ['x', 'Finish']]);
 const piece = (id, g, n) => Object.freeze({ id, g, n });
 export const PP_STUDIO = Object.freeze({
   b: Object.freeze([piece('classic', 0, 'Classic'), piece('lattice', 2, 'Lattice'), piece('stripes', 2, 'Stripes'), piece('checker', 2, 'Chequer'), piece('dots', 2, 'Dots'),
     piece('meander', 3, 'Meander'), piece('scales', 3, 'Scales'), piece('marble', 4, 'Marble veins'), piece('laurel', 4, 'Laurel'),
-    piece('sunburst', 5, 'Sunburst'), piece('mosaic', 5, 'Mosaic'), piece('imperial', 6, 'Imperial stone'), piece('arena', PP_VICTOR, 'The Colosseum')]),
+    piece('sunburst', 5, 'Sunburst'), piece('mosaic', 5, 'Mosaic'), piece('imperial', 6, 'Imperial stone'), piece('arena', PP_VICTOR, 'The Colosseum'), piece('gate', PP_GATE, 'Gate of Life')]),
   t: Object.freeze([piece('aubergine', 0, 'Aubergine'), piece('navy', 2, 'Navy'), piece('forest', 2, 'Forest'), piece('crimson', 2, 'Crimson'), piece('slate', 2, 'Slate'), piece('teal', 2, 'Teal'),
     piece('bronze', 3, 'Bronze'), piece('copper', 3, 'Copper'), piece('marble', 4, 'Marble'), piece('onyx', 4, 'Onyx'),
-    piece('gold', 5, 'Gold'), piece('ivory', 5, 'Ivory and gold'), piece('porphyry', 6, 'Porphyry'), piece('imperial', 6, 'Imperial')]),
+    piece('gold', 5, 'Gold'), piece('ivory', 5, 'Ivory and gold'), piece('porphyry', 6, 'Porphyry'), piece('imperial', 6, 'Imperial'), piece('brass', PP_BRASS, 'Purple and brass')]),
   e: Object.freeze([piece('pp', 0, 'PP'), piece('initials', 2, 'Your initials'), piece('star', 2, 'Star'), piece('moon', 2, 'Moon'),
     piece('tower', 3, 'Tower'), piece('shield', 3, 'Shield'), piece('column', 4, 'Column'), piece('scales', 4, 'Scales'),
     piece('crown', 5, 'Crown'), piece('wreath', 5, 'Wreath'), piece('sol', 6, 'Sol'), piece('palm', PP_VICTOR, 'Palm of victory')]),
@@ -802,7 +823,7 @@ export const PP_TONES = Object.freeze({ aubergine: ['#4a1d45', '#6b2a5e', '#d9b7
   crimson: ['#6e1a20', '#8c2a31', '#f0d2a8'], slate: ['#3a4250', '#4b5565', '#e5e7eb'], teal: ['#0f5257', '#17706f', '#f2e2b5'],
   bronze: ['#5e3a1c', '#7a4d26', '#e8b37a'], copper: ['#6f3418', '#8f4722', '#f3c09a'], marble: ['#ecebe7', '#c9ccd1', '#5b6472'],
   onyx: ['#18181b', '#2c2c31', '#d1d5db'], gold: ['#3b2a00', '#5a4100', '#f6d365'], ivory: ['#f5ecd7', '#e3d3ac', '#a77d05'],
-  porphyry: ['#5b1f52', '#7a2d6e', '#f0c6e6'], imperial: ['#2a0a28', '#4a1d45', '#f6d365'] });
+  porphyry: ['#5b1f52', '#7a2d6e', '#f0c6e6'], imperial: ['#2a0a28', '#4a1d45', '#f6d365'], brass: ['#432066', '#80602f', '#e3b455'] });
 /* a seal's colours: [wax, letters] */
 export const PP_SEAL_TONES = Object.freeze({ red: ['#9b1c1c', '#f8e7da'], blue: ['#1e3a8a', '#dbe5ff'], green: ['#166534', '#dcfce7'], black: ['#1f2937', '#e5e7eb'],
   bronze: ['#8f5524', '#fde6c8'], silver: ['#9ca3af', '#1f2937'], gold: ['#b8860b', '#fff4cc'], porphyry: ['#6b2a5e', '#f6d365'], victor: ['#c9a227', '#4a1442'] });
@@ -827,12 +848,12 @@ export function ppCdClean(o) {
 /* the design a nation's cards show: every piece of it the nation has unlocked (top), the classic one otherwise */
 export function ppCd(o, top) {
   const t = Math.floor(+top || 0), out = { ...PP_CD0 };
-  if (o && typeof o === 'object') for (const k of Object.keys(PP_CD0)) { const p = typeof o[k] === 'string' ? PIECES[k][o[k]] : null; if (p && p.g <= t) out[k] = p.id; }
+  if (o && typeof o === 'object') for (const k of Object.keys(PP_CD0)) { const p = typeof o[k] === 'string' ? PIECES[k][o[k]] : null; if (p && ppHas(p, t)) out[k] = p.id; }
   if (o && typeof o === 'object' && ppPackBack(o.w)) out.w = o.w;
   return out;
 }
 /* why a design may not be kept: '' when it may, 'pp_design' for a piece that does not exist, 'pp_locked' for one the
-   nation has not unlocked (need: the group that unlocks it), 'pp_pack' for a Shop pack's back it does not hold (own: the
+   nation has not unlocked (need: the group that unlocks it, PP_VICTOR, PP_GATE or PP_BRASS), 'pp_pack' for a Shop pack's back it does not hold (own: the
    pieces its finery lists) */
 export function ppCdCheck(o, top, own) {
   const t = Math.floor(+top || 0);
@@ -843,17 +864,18 @@ export function ppCdCheck(o, top, own) {
     if (k === 'w') { if (!ppPackBack(o.w)) return { code: 'pp_design' }; continue; }
     const p = Object.prototype.hasOwnProperty.call(PIECES, k) && typeof o[k] === 'string' ? PIECES[k][o[k]] : null;
     if (!p) return { code: 'pp_design' };
-    if (p.g > t) need = Math.max(need, p.g);
+    if (!ppHas(p, t)) need = Math.max(need, p.g);
   }
   if (need) return { code: 'pp_locked', need };
   return o.w && !(Array.isArray(own) && own.includes('pb-' + o.w)) ? { code: 'pp_pack', w: o.w } : { code: '' };
 }
 /* the pieces a group unlocks, and how many a nation has unlocked */
 export const ppUnlocksAt = g => Object.keys(PP_STUDIO).flatMap(k => PP_STUDIO[k].filter(p => p.g === g && g > 0).map(p => ({ k, ...p })));
-export const ppUnlocked = top => Object.keys(PP_STUDIO).reduce((n, k) => n + PP_STUDIO[k].filter(p => p.g > 0 && p.g <= Math.floor(+top || 0)).length, 0);
+export const ppUnlocked = top => Object.keys(PP_STUDIO).reduce((n, k) => n + PP_STUDIO[k].filter(p => p.g > 0 && ppHas(p, Math.floor(+top || 0))).length, 0);
 /* a nation's studio level, what its pieces are checked against: the highest group it has reached (top), or PP_VICTOR
-   once it reached Porphyry in Season I (c1) */
-export const ppStudioLv = R => R && Math.floor(+R.c1 || 0) >= PP_TOP ? PP_VICTOR : Math.max(0, Math.min(PP_TOP, Math.floor(+(R && R.top) || 0)));
+   once it reached Porphyry in Season I (c1); with it the bits of the two pieces a rank-up gave it (rr) */
+export const ppStudioLv = R => (R && Math.floor(+R.c1 || 0) >= PP_TOP ? PP_VICTOR : Math.max(0, Math.min(PP_TOP, Math.floor(+(R && R.top) || 0))))
+  | (ppFirstGate(R) ? PP_GATE : 0) | (R && ppRungs(R.rr)[1] >= 8 ? PP_BRASS : 0);
 
 /* ───────── The Season I crates (docs/par-pari.md › The Season I crates) ─────────
    For Season I only, for now: every group a nation stands in during a match of Season I, from Parchment up, opens its
@@ -897,6 +919,54 @@ export function ppCrateKeep(n, c1) {
   }
   return bits;
 }
+
+/* ───────── A reward at every rank-up (docs/par-pari.md › A reward at every rank-up) ─────────
+   The owner asked (22 December 2026) for a customisation at every rank-up, Paper III to Paper II included, in the
+   preseason and in Season I. A season's list has one entry for each rank that gives something (r, ppRung): ids are the
+   pieces for Customise, cd a piece of the Card Studio [kind, id], mark the wooden sword beside the nation's name in Par
+   Pari. In Season I the ranks that open a crate (every group's first, r 3, 6 … 18) give their crate and are not listed.
+   A nation has the reward of every rank up to the highest it has stood at in that season (rr on its ladder record), the
+   ones it skipped too, and keeps them for good: a rank lost takes nothing back. The game draws the pieces
+   (game/parts/js/2026-12-26-par-pari-rankups.js, which keeps the same ids) and the nation's record holds what it has
+   been given (n.pprk, the same shape as rr), which the save keeps to what the ladder record has earned (ppRungKeep). */
+const rungOf = (r, ids, x) => Object.freeze({ r, ids: Object.freeze(ids), ...(x || {}) });
+export const PP_RUNGS = Object.freeze([
+  Object.freeze({ k: 0, n: 'The Training School', at: Object.freeze([
+    rungOf(1, ['t-recruit']), rungOf(2, ['lp-i-tabula']), rungOf(3, ['sh-wicker']), rungOf(4, ['pi-ochre']), rungOf(5, ['s-practice']), rungOf(6, ['c-rudis', 'e-rudis']),
+    rungOf(7, ['lg-s-training']), rungOf(8, ['ls-s-beeswax']), rungOf(9, ['pn-palus']), rungOf(10, ['m-graffiti']), rungOf(11, ['p-stakes']), rungOf(12, ['f-timber']),
+    rungOf(13, ['hx-yard']), rungOf(14, ['cn-ludus']), rungOf(15, ['cd-scaffold']), rungOf(16, ['cm-orichalcum']), rungOf(17, ['tb-palisade']),
+    rungOf(18, ['t-firstgate'], { cd: Object.freeze(['b', 'gate']), mark: 1 })]) }),
+  Object.freeze({ k: 1, n: 'The Colosseum', at: Object.freeze([
+    rungOf(1, ['t-earlyriser']), rungOf(2, ['px-basalt']), rungOf(4, ['m-numbered']), rungOf(5, ['po-petals']), rungOf(7, ['e-cornu']), rungOf(8, [], { cd: Object.freeze(['t', 'brass']) }),
+    rungOf(10, ['c-sica']), rungOf(11, ['s-missus']), rungOf(13, ['cf-lion']), rungOf(14, ['pw-hypogeum']), rungOf(16, ['te-flood']), rungOf(17, ['f-torchlit'])]) })]);
+export const PP_RUNG_IDS = Object.freeze(PP_RUNGS.flatMap(S => S.at.flatMap(x => x.ids)));
+/* the ranks of each season as numbers 0 to PP_RUNG_TOP, whatever is given */
+export function ppRungs(v) { return PP_RUNGS.map((_, i) => Math.max(0, Math.min(PP_RUNG_TOP, Math.floor(+(Array.isArray(v) ? v[i] : 0) || 0)))); }
+/* the pieces for Customise those ranks have given */
+export function ppRungIds(rr) { const R = ppRungs(rr); return PP_RUNGS.flatMap((S, i) => S.at.filter(x => x.r <= R[i]).flatMap(x => x.ids)); }
+/* did the nation reach Porphyry in the preseason (the wooden sword beside its name)? */
+export function ppFirstGate(R) { return !!R && ppRungs(R.rr)[0] >= PP_RUNG_TOP; }
+/* Does a save need the ladder record read? Only when it takes a rank's reward, or holds a piece of one, the saved record
+   did not; or when it has lost one the saved record had (a tab of the game from before the rewards drops the field) */
+export function ppRungNew(n, before) {
+  const a = ppRungs(n && n.pprk), b = ppRungs(before && before.pprk);
+  if (a.some((v, i) => v !== b[i])) return true;
+  const u = n && n.cz && Array.isArray(n.cz.u) ? n.cz.u : [], u0 = new Set(before && before.cz && Array.isArray(before.cz.u) ? before.cz.u : []);
+  return u.some(id => PP_RUNG_IDS.includes(id) && !u0.has(id));
+}
+/* the save: n (changed in place) keeps the ranks' rewards as far as its ladder record (rr) has earned them, and always
+   those the saved record already had (before), put back if the save came without them: what a nation was given once is
+   never lost. Returns the ranks kept */
+export function ppRungKeep(n, rr, before) {
+  if (!n || typeof n !== 'object') return ppRungs(null);
+  const R = ppRungs(rr), B = ppRungs(before && before.pprk), out = ppRungs(n.pprk).map((v, i) => Math.max(B[i], Math.min(v, R[i])));
+  if (out.some(Boolean)) n.pprk = out; else delete n.pprk;
+  if (n.cz && typeof n.cz === 'object' && Array.isArray(n.cz.u)) {
+    const ok = new Set(ppRungIds(out));
+    n.cz.u = n.cz.u.filter(id => !PP_RUNG_IDS.includes(id) || ok.has(id));
+  }
+  return out;
+}
 /* a nation's initials for its emblem: the first letter or number of its first and last words */
 export function ppInitials(name) {
   const w = String(name || '').normalize('NFC').split(/\s+/).map(x => (x.match(/[\p{L}\p{N}]/u) || [''])[0]).filter(Boolean);
@@ -935,6 +1005,19 @@ function ppPattern(b, L, G) {
     }
     for (let t = 0; t < 5; t++) c += `M0 ${r1(4 + t * 19.5)}h60`;
     return `<path d="${w}" fill="${L}"/><path d="${a}" fill="${L}"/><path d="${a}" fill="#000" opacity=".18"/><path d="${k}" fill="${G}" opacity=".7"/><path d="${c}" stroke="${G}" stroke-width=".9" opacity=".8"/>`;
+  }
+  if (b === 'gate') {
+    /* the Gate of Life, the door the living left the sand by: a round arch of cut stones over two plank doors standing
+       open, daylight between them, the wall's courses either side */
+    let w = '', v = '', p = '', l = '';
+    for (let y = 7, r = 0; y < 84; y += 7, r++) { w += `M0 ${y}h60`; for (let x = r % 2 ? 6 : 12; x < 60; x += 12) w += `M${x} ${y}v7`; }
+    for (let i = 0; i <= 10; i++) { const a = Math.PI + i * Math.PI / 10; v += `M${r1(30 + 18 * Math.cos(a))} ${r1(32 + 18 * Math.sin(a))}L${r1(30 + 24 * Math.cos(a))} ${r1(32 + 24 * Math.sin(a))}`; }
+    for (const x of [14.6, 17.2, 19.8, 40.2, 42.8, 45.4]) p += `M${x} 24v60`;
+    for (let i = 0; i < 7; i++) { const x = 23.5 + i * 2.17; l += `M30 22L${r1(x)} 84`; }
+    return `<path d="${w}" stroke="${L}" stroke-width=".9" fill="none"/><path d="M6 84V32a24 24 0 0 1 48 0v52z" fill="${L}"/><path d="M12 84V32a18 18 0 0 1 36 0v52z" fill="#000" opacity=".45"/>`
+      + `<path d="M22 84V20.5l3-3.6h10l3 3.6V84z" fill="${G}" opacity=".5"/><path d="${l}" stroke="#fff" stroke-width=".5" opacity=".35"/>`
+      + `<path d="M12 84V32a18 18 0 0 1 10-15.6V84zM48 84V32a18 18 0 0 0-10-15.6V84z" fill="#7a5230"/><path d="${p}" stroke="#4a2f18" stroke-width=".7"/><path d="M12 34h10M12 70h10M38 34h10M38 70h10" stroke="${G}" stroke-width="1.5"/>`
+      + `<path d="M12 84V32a18 18 0 0 1 36 0v52M6 84V32a24 24 0 0 1 48 0v52${v}" fill="none" stroke="${G}" stroke-width=".9"/><path d="M27.6 5.6h4.8l-1 9.2h-2.8z" fill="${G}"/>`;
   }
   if (b === 'sunburst') { for (let i = 0; i < 24; i += 2) { const a = i * Math.PI / 12, z = (i + 1) * Math.PI / 12; d += `M30 42L${r1(30 + 70 * Math.cos(a))} ${r1(42 + 70 * Math.sin(a))}L${r1(30 + 70 * Math.cos(z))} ${r1(42 + 70 * Math.sin(z))}z`; } return `<path d="${d}" fill="${L}"/>`; }
   if (b === 'mosaic') {
@@ -982,7 +1065,7 @@ function ppEmblem(e, G, B, ini) {
 }
 /* the back of a nation's card (cd: its design as ppCd gives it; ini: its name, for the initials) */
 export function ppBackSvg(cd, ini) {
-  const c = ppCd(cd, PP_VICTOR), [B, L, G] = PP_TONES[c.t] || PP_TONES.aubergine;
+  const c = ppCd(cd, PP_CD_ALL), [B, L, G] = PP_TONES[c.t] || PP_TONES.aubergine;
   if (c.w) return ppPackBackSvg(c.w);
   return `<svg viewBox="0 0 60 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="60" height="84" fill="${B}"/>${ppPattern(c.b, L, G)}`
     + `<rect x="5" y="5" width="50" height="74" rx="4" fill="none" stroke="${G}" stroke-width="1.2"/><circle cx="30" cy="42" r="13" fill="${B}" stroke="${G}" stroke-width="1.4"/>${ppEmblem(c.e, G, B, ini)}</svg>`;

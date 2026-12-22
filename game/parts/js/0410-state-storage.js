@@ -584,12 +584,15 @@ const CU_SHAPES={poly:'Many-sided',flower:'Spanish flower',round:'Round',hept:'S
 const CU_STRIPS={1:'Shown',0:'None',2:'Holographic',3:'Gold foil',4:'Clear window'};
 /* designs earned with the currency achievements and the National Mint set, or sold in the Central Bank Pack (UNLOCKS),
    by field and choice */
-const CU_LOCK={pat:{moire:'cn-moire',basket:'cn-basket',mosaic:'cn-mosaic',stars:'cn-stars',filigree:'cn-filigree',deco:'cn-deco',acanthus:'cn-acanthus',tulip:'cn-tulip',numerals:'cn-numerals',manuscript:'cn-manuscript',cowrie:'cn-cowrie'},met:{rose:'cm-rose',platinum:'cm-platinum',black:'cm-black',patina:'cm-patina'},
+const CU_LOCK={emb:{},pat:{moire:'cn-moire',basket:'cn-basket',mosaic:'cn-mosaic',stars:'cn-stars',filigree:'cn-filigree',deco:'cn-deco',acanthus:'cn-acanthus',tulip:'cn-tulip',numerals:'cn-numerals',manuscript:'cn-manuscript',cowrie:'cn-cowrie'},met:{rose:'cm-rose',platinum:'cm-platinum',black:'cm-black',patina:'cm-patina'},
   shape:{octo:'cs-octo',holed:'cs-holed',sqhole:'cs-sqhole'},strip:{2:'cx-holo',3:'cx-gold',4:'cx-window'},
   /* the cat that the forgers put in place of the leader (the edict “Funny Money”) */
   por:{cat:'cv-cat'}};
 /* whether nation n holds unlock id (set outside this block; everything is allowed without it) */
 let CU_HOLDS=null;
+/* CU_FACE: the faces of the coin a later part draws, each given the device's colour, the field's and the deep one (Par
+   Pari's roaring lion, 2026-12-26-par-pari-rankups.js); CU_LOCK.emb says which piece each needs */
+const CU_FACE=Object.create(null);
 const CU_CEMB={arms:'Coat of arms',portrait:'Leader’s profile',flag:'Flag emblem',star:'Star of state',wreath:'Laurel wreath'};
 /* the coin designer: finish, rim, edge, field and the other side */
 /* eight classic banknote inks, offered in every colour picker beside the flag's colours */
@@ -719,7 +722,7 @@ function cuOf(n){
   if(!o.pl)o.pl=o.nm.replace(/(\S+)$/,w=>plural(w));
   if(o.sn===1)o.coin.dk='u';
   /* an earned design the nation does not hold (any more) falls back to the suggestion */
-  if(CU_HOLDS)for(const [g,f,k] of [['note','bkp','pat'],['note','pat','pat'],['coin','met','met'],['coin','ring','met'],['coin','core','met'],['coin','shape','shape'],['note','strip','strip'],['note','por','por']]){const id=CU_LOCK[k][o[g][f]];if(id&&!CU_HOLDS(n,id))o[g][f]=d[g][f];}
+  if(CU_HOLDS)for(const [g,f,k] of [['note','bkp','pat'],['note','pat','pat'],['coin','met','met'],['coin','ring','met'],['coin','core','met'],['coin','shape','shape'],['coin','emb','emb'],['note','strip','strip'],['note','por','por']]){const id=CU_LOCK[k][o[g][f]];if(id&&!CU_HOLDS(n,id))o[g][f]=d[g][f];}
   /* the same for a single value's subject, and the coin set's metals and shapes */
   if(CU_HOLDS){const no=(k,v)=>{const id=CU_LOCK[k][v];return !!id&&!CU_HOLDS(n,id);};
     if(o.note.ov)for(const den of Object.keys(o.note.ov)){const x=o.note.ov[den];if(x&&x.por&&no('por',x.por)){o.note.ov=Object.assign({},o.note.ov,{[den]:Object.assign({},x)});delete o.note.ov[den].por;}}
@@ -1572,6 +1575,7 @@ function cuCoinSVG0(n,c,o){
   else if(K.emb==='flag'){const e=n.flag&&n.flag.e&&n.flag.e!=='none'?n.flag.e:'star';emb=cuNest(flagSVG({p:'plain',c:[B.inner,B.inner,B.inner],e,ec:dev},''),36,30,48,32);}
   else if(K.emb==='portrait'){const s=cuSubject(n,Object.assign({},c,{note:Object.assign({},c.note,{por:'leader'})}),100,{});emb=s.k==='bust'?`<g transform="translate(60 25) scale(.4) translate(-48 -21)">${ptSilhouette(s,dev,'.9')}</g>`:'';}
   else if(K.emb==='wreath')emb=cuWreath(dev,47,1);
+  else if(CU_FACE[K.emb])emb=CU_FACE[K.emb](dev,B.inner,deep);
   else emb=`<path d="M60 30l5.5 12.5 13.5.9-10.4 8.7 3.4 13.2L60 58.1l-12 7.2 3.4-13.2-10.4-8.7 13.5-.9z" fill="${dev}" opacity=".75"/>`;
   /* the 50 can carry an enamel inlay in full colour: the flag or the arms */
   if(!hole&&den===50&&K.enm){const q='cun'+(++cuSeq);emb=`<defs><clipPath id="${q}"><circle cx="60" cy="47" r="15"/></clipPath></defs><circle cx="60" cy="47" r="16.4" fill="${B.outer}" stroke="${deep}" stroke-width=".6"/><g clip-path="url(#${q})">${K.enm==='flag'?cuNest(flagSVG(n.flag,''),37,32,46,30):`<rect x="44" y="31" width="32" height="32" fill="#F6F1E2"/>${arms?cuNest(czArmsSVG(arms),48,33,24,29):''}`}</g><circle cx="60" cy="47" r="15" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".8"/>`;}
