@@ -670,6 +670,46 @@
       "label": "Minutes a production line takes for one batch of small arms, tier I, II, III and on",
       "issue": 786
     },
+    "phase.minutes.t1": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 0,
+      "max": 1440,
+      "len": [5, 5],
+      "unit": "minutes",
+      "label": "Minutes each of the five design phases of a tier I model takes (a whole build: 32 minutes, the region's own time)",
+      "issue": 814
+    },
+    "phase.minutes.t2": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 0,
+      "max": 1440,
+      "len": [5, 5],
+      "unit": "minutes",
+      "label": "Minutes each of the five design phases of a tier II model takes (a whole build: 3 hours, the region's own time)",
+      "issue": 814
+    },
+    "phase.minutes.t3": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 0,
+      "max": 1440,
+      "len": [5, 5],
+      "unit": "minutes",
+      "label": "Minutes each of the five design phases of a tier III model takes (a whole build: 6 hours, the region's own time)",
+      "issue": 814
+    },
+    "phase.units": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 0,
+      "max": 10000,
+      "len": [3, 10],
+      "unit": "units",
+      "label": "A whole build's price: that many units of the model at their price, tier I, II, III and on; a fifth per phase",
+      "issue": 814
+    },
     "order.batch": {
       "part": "ca1",
       "type": "int",

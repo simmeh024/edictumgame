@@ -21,6 +21,7 @@ by no client. It lives in the database of whoever calls, so a Forbidden Reach te
 | `sec` | the six section levels, each 0 to 5: the five combat sections, then self-defence |
 | `mark` | the model's mark: 1 + every level bought |
 | `mk` | `{[mark]: {sb, sec}}`: each mark made, with the section levels it was made with and `sb`, their bonus to the base rating |
+| `nm` | the nation's own name for the model, given at its finale (#814, `docs/ca-phases.md`); a blueprint has none |
 | `v`, `t`, `reg` | the writer's: the version, the server's time, the region |
 
 For example, a Landship with its first combat section at level 2 and self-defence at level 1 (made-up bonuses):
@@ -51,7 +52,9 @@ For example, a Landship with its first combat section at level 2 and self-defenc
   - a mark that is not 1 + its levels, or that `mk` doesn't hold;
   - a mark in `mk` after the record's own, or whose levels don't make it, or that has a section higher than now
     (a section never goes down);
-  - an `sb` outside 0 to 1.
+  - an `sb` outside 0 to 1;
+  - an `nm` that is not a name the finale would take (`phName` of `functions/ca-phase-core.js`: 2 to 40 letters, digits
+    and spaces, as it gives it back).
 
   The writer refuses a record with any of them.
 
@@ -102,8 +105,9 @@ gold already (`ca_section_top`).
   `sb` is the new mark's sections' bonus, which the caller works out from the config. `designNext` doesn't change the
   record it is given.
 - **The mark of any levels:** `markOf(sec)`. `MARK_MAX` is 31; strength reads every mark of a slot (`MAX_MARKS`).
-- **A new field** (a nation's own name for its model, #867; the design phases, #814) goes into `DESIGN_FIELDS` and
-  `designCheck`.
+- **A model built in five phases** (#814) is written by its finale (`functions/ca-phase.js`), at Mk 1 with every
+  section at 0 and its name in `nm`; its upgrades keep the name. Reporting and renaming a name is #867's.
+- **A new field** goes into `DESIGN_FIELDS` and `designCheck`.
 
 ## Reads and writes
 

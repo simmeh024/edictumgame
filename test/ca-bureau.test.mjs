@@ -140,20 +140,20 @@ test('a design record: its mark, its levels grey to gold; a malformed one reads 
   assert.match(R.ui.view(), /<p class="hint dn" role="alert">Your designs could not be read just now\.<\/p>/);
 });
 
-test('a model not designed yet: what opens its tier, its phases still to come, the drawing dashed', () => {
+test('a model not designed yet: its phases still to come, the drawing dashed', () => {
   const P = page();
   click(P, { cdb: 'model', w: 'tanks', m: 'cavalryTank' });
   assert.equal(P.CDB.sel.tanks, 'cavalryTank'); assert.equal(P.drawn.n, 1, 'drawn again');
   const h = P.ui.view(), t = text(h);
   assert.match(h, /data-model="cavalryTank"/);
   assert.match(h, /class="cdb-model on later" data-cdb="model" data-w="tanks" data-m="cavalryTank" aria-pressed="true"/);
-  assert.match(t, /Tank Design Office · Tier II · Offensive Cavalry tank Not designed yet Tier II opens once a tier I model of this office is upgraded in full: Mk 31, every section at gold\. Its five design phases are paid in materials, and the rollout ends the build\./);
+  assert.match(t, /Tank Design Office · Tier II · Offensive Cavalry tank Not designed yet Your engineers have not drawn the Cavalry tank yet\. It is built in 5 design phases, each paid in materials, and the rollout names it\. Every model can be built side by side\./);
   assert.match(t, /Design 0 of 5 phases drawn/);
   assert.equal((h.match(/class="cdb-pt todo"/g) || []).length, 5, 'every part still to draw');
   assert.match(h, /aria-label="Cavalry tank: 0 of 5 phases drawn"/);
   assert.match(h, /NOT YET DRAWN · TIER II/);
   assert.match(t, /1 Chassis Phase 1 of 5 .* ★ Rollout/);
-  assert.match(t, /0 of 5 phases drawn Designing a new model opens soon/);
+  assert.match(t, /0 of 5 phases drawn The design phases are not ready yet: their times and prices are still being set\./, 'until the portal sets them (test/ca-phases.test.mjs draws the rest)');
   assert.doesNotMatch(t, /Your design|Mk 1 of 31|Upgrades \d/, "no mark or upgrades for a model not held");
   /* a click on a model of another office, or none at all, changes nothing */
   click(P, { cdb: 'model', w: 'tanks', m: 'boltRifle' }); click(P, { cdb: 'model', w: 'navy', m: 'x' });
@@ -179,7 +179,9 @@ function game({ reach }) {
     LZ_API: {}, EXT_PAGES: [], NAV_LABELS: {}, NAV_WORDS: {}, NAV_ICONS: {}, VIEWS_EXT: {}, NAV_SVG: p => '<svg>' + p + '</svg>',
     NAV_GROUPS: [{ k: 'nation', l: 'Your nation', v: ['nation', 'issues', 'cities', 'research', 'stats'] }, { k: 'other', l: 'Other', v: [] }],
     location: { hash: '' }, history: { state: null, replaceState(s, t, h) { ctx.location.hash = h; } },
-    document: { addEventListener() {} }, window: {}, setTimeout: f => f(), console
+    document: { addEventListener() {} }, window: {}, setTimeout: f => f(), console,
+    COMMIT_HOOKS: [], NORM_HOOKS: [], caCfg: () => undefined, regMs: ms => ms, toast() {}, list: a => a.join(', '), lacking: () => [],
+    cabCost: () => '', stockNow: () => ({}), rareNow: () => 0, num0: x => Number(x) || 0, cabSaved: async () => true
   });
   vm.runInContext(`
     function navGroups(){return NAV_GROUPS.map(g=>({...g,items:g.v.concat(EXT_PAGES.filter(p=>!NAV_GROUPS.some(x=>x.v.includes(p)))).map(v=>[v,NAV_LABELS[v]||v])}));}
@@ -233,15 +235,21 @@ test('in the Forbidden Reach: the menu entry beside Research, the address, and t
   c.S.view = 'nation'; c.shell();
   assert.deepEqual(G.listen, [], 'not on another page');
   c.S.view = 'designbureau'; c.shell(); c.shell();
-  assert.deepEqual(G.listen.map(l => [l.path, l.n, l.name]), [['caForces/me/des', 300, 'ca.designs']]);
+  assert.deepEqual(G.listen.map(l => [l.path, l.n, l.name]), [['caForces/me/des', 300, 'ca.designs'], ['caForces/me/dph', 300, 'ca.design-builds']]);
   G.listen[0].ok({ docs: [{ id: 'landship', data: () => ({ m: 'landship', mark: 2 }) }] });
   assert.deepEqual(JSON.parse(JSON.stringify(G.X.CDB.des)), { landship: { m: 'landship', mark: 2 } });
   assert.equal(G.X.CDB.reads, 1);
   G.listen[0].no(new Error('denied'));
   assert.equal(G.X.CDB.err, 'Your designs could not be read just now.');
+  /* the builds of new models (#814), beside them */
+  assert.equal(G.X.CDB.bld, null, 'not read yet');
+  G.listen[1].ok({ docs: [{ id: 'cavalryTank', data: () => ({ ws: 'tanks', tier: 2, m: 'cavalryTank', ph: [] }) }] });
+  assert.deepEqual(Object.keys(G.X.CDB.bld), ['cavalryTank']);
+  assert.equal(G.X.CDB.reads, 2);
   /* left: stopped, and the records dropped */
   c.S.view = 'cities'; c.shell();
-  assert.equal(G.listen[0].on, false); assert.equal(G.X.CDB.des, null); assert.equal(G.X.CDB.err, '');
+  assert.equal(G.listen[0].on, false); assert.equal(G.listen[1].on, false);
+  assert.equal(G.X.CDB.des, null); assert.equal(G.X.CDB.bld, null); assert.equal(G.X.CDB.err, '');
   /* an observer, or a player view, never has the page */
   c.OBS = 'forbidden';
   assert.equal(items(c.navGroups()).includes('designbureau'), false);

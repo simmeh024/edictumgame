@@ -22,7 +22,9 @@ Each office is laid out like the Research Lab:
   the head. Each office remembers its own choice while the page is open.
 - **Design phases.** The office's five phases and the finale (idea 65): for tanks Chassis, Tracks and wheels, Engine,
   Armoured hull, and Turret, cannon and crew, then the Rollout; for small arms Barrel, Action, Stock, Sight and
-  Magazine, then the Test firing. A model the nation holds has every phase done.
+  Magazine, then the Test firing. A model the nation holds has every phase done. Any other is built here, phase by
+  phase (#814, `docs/ca-phases.md`): the stage under the phases offers the next one with its price and its time, shows
+  the phase under way and its time left, and once all five are done, the finale's name.
 - **Sections.** The five combat sections and self-defence (idea 67), each with what it improves and its level as five
   pips, from *as drawn* to gold: grey, green, blue, purple, gold. The pips are counted as well as coloured, and each row
   says its level in words.
@@ -32,7 +34,9 @@ The phases, their finale and the sections are named once, in the catalogue (`fun
 missing, a section without its name or aim, or one of the three without the others. An office without them (artillery,
 for now) cannot be opened by the Bureau (`DRAWN_OFFICES`).
 
-The page only shows. It writes nothing and sends no op.
+The page sends two ops, both for the design phases (`docs/ca-phases.md`): `caPhase`, after it set the phase's price
+aside in the saved record (`n.cde`), and `caPhaseFin`, the finale with the model's name. A model named at its finale
+shows its name, with the catalogue's beneath it.
 
 ## What the nation holds
 
@@ -42,15 +46,20 @@ nation has no record of reads as its blueprint at Mk 1, as the server reads it (
 model's, or has no six levels and a mark, is passed over, and the blueprint shows instead. Until the records arrive, the
 head says *Reading your designs…*; if they cannot be read, it says so.
 
+Beside them, the nation's builds of new models, `caForces/{uid}/dph/{model}` (listener `ca.design-builds`, at most 300,
+one read each), are followed and dropped the same way. A build's payment that the builds show spent is let go from the
+saved record (`settle`).
+
 ## Two lazy pages
 
 The page costs `game.js` only its stub: the menu entry, the address, following the records and the clicks
 (`docs/game-source.md` › Lazy pages). The rest is fetched the first time the page is opened:
 
 - `game/lazy/cabureaucore.js`, the catalogue: the offices the Bureau opens, their models, phases and sections, the
-  numbers of the design records (`SECTIONS`, `LEVELS`, `MARK_MAX`) and the tier I blueprints. It is written from the
-  server's own `functions/ca-models.json` and `functions/ca-designs.js` by `node tools/ca-bureau-lazy.mjs`. Never edit it
-  by hand: `test/ca-bureau.test.mjs` fails while it is not current.
+  numbers of the design records (`SECTIONS`, `LEVELS`, `MARK_MAX`), the tier I blueprints, and the design phases' rules.
+  It is written from the server's own `functions/ca-models.json`, `functions/ca-designs.js` and
+  `functions/ca-phase-core.js` by `node tools/ca-bureau-lazy.mjs`. Never edit it by hand: `test/ca-bureau.test.mjs`
+  and `test/ca-phases.test.mjs` fail while it is not current.
 - `game/lazy/cabureau.js`, the page, with its own styles.
 
 ## Dark
@@ -64,8 +73,9 @@ player view never have the page.
 
 `game/lazy/cabureau.js` marks where each comes in:
 
-- **#814, the five design phases:** `phaseOf` (how far a model's build is, and the phase under way) and `phaseAct` (the
-  button that starts or pays the next phase). The build's state joins `CDB` in the stub, followed beside the records.
+- **#814, the five design phases:** built (`docs/ca-phases.md`). `phaseOf` says how far a model's build is, and
+  `phaseAct` offers the next phase, shows the one under way, or the finale's name. The builds are `CDB.bld`.
+- **#816, which tiers may be built:** `phTierWhy` in `functions/ca-phase-core.js`, which the page runs too.
 - **#815, section upgrades:** `sectionAct`, the button on each section's row.
 - **#817 and #818, the drawings from kits of parts:** `drawing`. Until then each office has one drawing, its parts in the
   order of the phases; a part not yet drawn is dashed.
@@ -78,5 +88,6 @@ French and Spanish text come with #823.
   and models not designed yet, the tabs by keyboard, and the stub in a real region and in the Reach.
 - `test/ca-bureau-e2e.mjs` (`npm run test:ca-bureau`): an admin's own test nation in the Forbidden Reach opens the page
   from the menu and both offices, the address of each, a design record shown as it arrives, and the page at phone width.
+- The design phases on the page: `test/ca-phases.test.mjs` and `test/ca-phases-e2e.mjs` (`docs/ca-phases.md`).
 - `test/ca-dark-e2e.mjs`: a nation of a real region has no menu entry, `#designbureau` opens its nation's page, and
   nothing of the Bureau is read or fetched.
