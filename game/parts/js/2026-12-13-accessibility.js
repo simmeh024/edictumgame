@@ -49,6 +49,8 @@ function axMapMore(){return !!(AX&&AX.mn);}
 function axMapFlat(){return !!(AX&&AX.mf);}
 function axNoFlash(){return !!(AX&&AX.nf);}
 function axStill(){return !!(AXE&&AXE.mo==='none');}
+/* for a puzzle: whether the player may not tell colours apart (Spot the forgery leaves its colour clues out) */
+function axCb(){return !!(AX&&AX.cb!=='off');}
 const axCalm=()=>document.documentElement.getAttribute('data-motion')==='reduce';
 
 /* ── text size: every font size in the game's stylesheets, scaled, with the smallest raised. Each sheet is read once,
@@ -227,7 +229,7 @@ function axPane(){
       <div class="cz-disp">${axSeg('Contrast','ax-ct','ct',AX_OPT.ct,v=>AX_L.ct[v])}</div>
       <p class="hint">More darkens text and lines, underlines links, and lifts faint colours to 4.5:1. Maximum is black on white (or white on black in the dark theme), with every colour at 7:1. Automatic is More when your device asks for more contrast.</p>
       <div class="cz-disp">${axSeg('Colour blindness','ax-cb','cb',AX_OPT.cb,v=>AX_L.cb[v])}</div>
-      <p class="hint">Nations on the map take colours that people with that kind of colour blindness can tell apart, no two neighbours alike, and charts and the up and down colours change with them. Your own map colour is kept for everyone else.</p>
+      <p class="hint">Nations on the map take colours that people with that kind of colour blindness can tell apart, no two neighbours alike, and charts and the up and down colours change with them. Spot the forgery in the Dispatch never asks you to find a wrong colour. Your own map colour is kept for everyone else.</p>
       ${axTog('fo','Strong focus ring','A thick outline round whatever the keyboard is on, in every theme.')}</section>
     <section class="sg-card" id="set-ax-map"><h3 class="sg-ch">The map</h3>
       ${axTog('mb','Thicker borders','Borders between nations about twice as wide, and the outlines of your nation, your allies and the chosen nation wider too.')}
