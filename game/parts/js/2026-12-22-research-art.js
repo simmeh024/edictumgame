@@ -6,13 +6,18 @@
    As with the buildings' pictures (bldArt), the browser fetches one only as its card nears the screen, and only the
    shown theme's (the other is display:none); none with Save-Data on, and the styles hide them at high contrast. */
 const RS_ART=new Set((
-  't-anti-counterfeiting t-banking t-bills-of-exchange t-canal-building t-central-banking t-cold-chain '+
-  't-commercial-infrastructure t-commercial-law t-consular-service t-containerisation t-credit-instruments '+
-  't-customs-administration t-domestic-commerce t-domestic-markets t-financial-engineering t-freight-forwarding '+
-  't-global-logistics t-industrial-engineering t-insurance-markets t-international-commerce '+
-  't-joint-stock-companies t-machine-tools t-market-economics t-market-regulation t-market-surveying '+
-  't-merchant-guilds t-merchant-marine t-merchant-registration t-overseas-trade t-port-authorities '+
-  't-postal-service t-securities-exchange t-standard-weights t-steam-power t-trade-cartography'
+  't-anti-counterfeiting t-artificial-intelligence t-assembly-lines t-banking t-bills-of-exchange '+
+  't-canal-building t-central-banking t-cold-chain t-commercial-infrastructure t-commercial-law '+
+  't-consular-service t-containerisation t-credit-instruments t-customs-administration t-data-centres '+
+  't-demand-forecasting t-digital-economy t-domestic-commerce t-domestic-markets t-e-procurement '+
+  't-electronic-payments t-financial-engineering t-fraud-detection t-freight-forwarding t-global-logistics '+
+  't-industrial-automation t-industrial-chemistry t-industrial-engineering t-industrial-robotics '+
+  't-insurance-markets t-interchangeable-parts t-international-commerce t-joint-stock-companies '+
+  't-logistics-optimisation t-machine-learning t-machine-tools t-market-economics t-market-regulation '+
+  't-market-surveying t-mass-production t-merchant-guilds t-merchant-marine t-merchant-registration '+
+  't-numerical-control t-online-marketplaces t-overseas-trade t-port-authorities t-postal-service '+
+  't-process-control t-quality-management t-rail-freight t-securities-exchange t-standard-weights t-steam-power '+
+  't-trade-cartography'
 ).split(' ').filter(Boolean));
 /* the picture's markup, put last inside the card (which then takes the class has-rsart), or '' */
 function rsArt(id){
