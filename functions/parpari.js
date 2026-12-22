@@ -1,7 +1,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { Timestamp, FieldValue, FieldPath, AggregateField } from 'firebase-admin/firestore';
 import { eligibility, refuse, nationJSON, regionClosed } from './eligibility.js';
-import { PP, PP_PLACE, PP_GROUPS, ppWeek, ppWeekStart, ppSeason, ppSeasonStart, ppSeasonEnd, ppRoll, ppCd, ppCdClean, ppCdCheck, PP_GROUP_NAME, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, ppRecord, ppToday, ppTickets, ppMoreText, ppSettle, ppHonours, ppCanMeet, ppMeetWhy, PP_MEET_WHY, ppRankPlaces, ppChallenge, ppLineId, ppStudioLv, PP_VICTOR, PP_TOP, ppDay, ppCupTable, ppShuffle, ppDrawTurn, ppSwapsLeft,
+import { PP, PP_PLACE, PP_GROUPS, ppWeek, ppWeekStart, ppSeason, ppSeasonStart, ppSeasonEnd, ppRoll, ppCd, ppCdClean, ppCdCheck, PP_GROUP_NAME, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, ppRecord, ppToday, ppTickets, ppMoreText, ppSettle, ppHonours, ppCanMeet, ppMeetWhy, PP_MEET_WHY, ppRankPlaces, ppChallenge, ppLineId, ppStudioLv, PP_VICTOR, PP_LV_G, PP_GATE, PP_BRASS, ppFirstGate, PP_TOP, ppDay, ppCupTable, ppShuffle, ppDrawTurn, ppSwapsLeft,
   PP_THEME, PP_THEMES, ppCard, ppVal, ppStats, ppNums, PP_FIGS, ppOffer, ppDayTheme, ppCupTheme, ppThemeCards, ppThemeTk, ppThemeIn, ppDayStat, ppStatAdd, PP_GROUP_SEALS } from './parpari-core.js';
 import { RC_KEEP, rcFlagOf, rcFlagKey, rcFlagPut, rcFlagSeen } from './regionchat.js';
 import { inFr } from './db.js';
@@ -68,11 +68,12 @@ const oldEnough = (el, now) => {
 const notOpen = now => refuse('pp_closed', `Par Pari opens on ${new Date(PP.START).toUTCString().slice(0, 16)} at 00:00 UTC.`);
 /* the player's own record as the page shows it (already carried into this season), with pl: the group it would start
    the next season in, ls: how the last season it played ended, c1: the highest group it stood in in Season I (its
-   crates) and lv: its Card Studio level (ppStudioLv) */
+   crates), rr: the highest rank it stood at in each season that rewards every rank-up (PP_RUNGS) and lv: its Card
+   Studio level (ppStudioLv) */
 function mineOf(L, now) {
   const R = ppToday(L, now), G = ppGroup(R.s);
   return { s: R.s, g: G.g, gn: G.name, w: R.w, l: R.l, d: R.d, st: R.st, sh: R.sh, hi: R.hi, tickets: ppTickets(R, now), toNext: ppToNext(R.s),
-    pl: PP_GROUPS.indexOf(PP_PLACE[G.k]), ...(R.ls ? { ls: R.ls } : {}), top: R.top, c1: R.c1, lv: ppStudioLv(R), cd: ppCd(R.cd, ppStudioLv(R)),
+    pl: PP_GROUPS.indexOf(PP_PLACE[G.k]), ...(R.ls ? { ls: R.ls } : {}), top: R.top, c1: R.c1, lv: ppStudioLv(R), cd: ppCd(R.cd, ppStudioLv(R)), rr: R.rr,
     /* the first win of the day taken (fw: 1) or still to win; the record page's figures; the defences since last seen */
     fw: R.fw === ppDay(now) ? 1 : 0, bs: R.bs, xa: R.xa, xd: R.xd, cs: R.cs, nb: R.nb, ...(R.ay ? { ay: R.ay } : {}),
     /* the records (docs/par-pari.md › Records): the day its longest run was reached, its best day, its biggest upset */
@@ -130,14 +131,16 @@ const numsOf = async (db, n, id, rg, now) => {
   return ppNums(n, has(k) ? P[k] : null, now);
 };
 const regOf = el => el.n.reg || el.saved.get('reg') || '';
-/* a board's row: what a board shows of a ladder record (v: the Victor's laurel) */
+/* a board's row: what a board shows of a ladder record (v: the Victor's laurel; pf: the wooden sword) */
 const rowOf = (t, u) => ({ u, nm: line(t.nm, 80) || 'A nation', rg: typeof t.rg === 'string' ? t.rg : '', ...(typeof t.fk === 'string' && t.fk ? { fk: t.fk } : {}),
   s: Math.max(0, Math.floor(+t.s || 0)), g: ppGroup(t.s).g, w: Math.max(0, Math.floor(+t.w || 0)), l: Math.max(0, Math.floor(+t.l || 0)), d: Math.max(0, Math.floor(+t.d || 0)),
-  ...(vOf(ppRecord(t)) ? { v: 1 } : {}) });
+  ...marksOf(ppRecord(t)) });
 /* a side's design as a match and its chat line keep it: the pieces its nation has unlocked, the classic ones left out;
-   and the Victor's laurel (v), for a nation that reached Porphyry in Season I */
+   the Victor's laurel (v), for a nation that reached Porphyry in Season I, and the wooden sword (pf), for one that did
+   in the preseason */
 const cdOf = R => ppCdClean(ppCd(R.cd, ppStudioLv(R)));
-function vOf(R) { return ppStudioLv(R) === PP_VICTOR; }
+function vOf(R) { return (ppStudioLv(R) & PP_LV_G) === PP_VICTOR; }
+function marksOf(R) { return { ...(vOf(R) ? { v: 1 } : {}), ...(ppFirstGate(R) ? { pf: 1 } : {}) }; }
 /* another nation's ladder record as the matching reads it in season k: carried into it, with its group then */
 const asOf = (t, k) => { const R = ppRoll(t, k); return { ...t, ...R, g: ppGroup(R.s).g }; };
 /* a match from one side's view, for the list */
@@ -159,7 +162,7 @@ export function ppLineText(A, B, sa, sb, win, th, ch) {
 const sideOf = (u, nm, rg, fk, before, x, npc, cd) => {
   const G = ppGroup(before + x.d);
   return { u, nm: line(nm, 80), rg, ...(fk ? { fk } : {}), s: before, d: x.d, g: G.g, gn: G.name, ...(x.up ? { up: 1 } : {}), ...(npc ? { npc: 1 } : {}), ...(cd ? { cd } : {}),
-    ...(x.L && vOf(x.L) ? { v: 1 } : {}), ...(x.fw ? { fw: 1 } : {}) };
+    ...(x.L ? marksOf(x.L) : {}), ...(x.fw ? { fw: 1 } : {}) };
 };
 
 async function ppState(db, who, d = {}) {
@@ -243,6 +246,7 @@ async function ppDesign(db, who, d) {
     const s = await tx.get(ref), R = ppRoll(s.exists ? s.data() : {}, ppSeason(now)), lv = ppStudioLv(R), why = ppCdCheck(d.cd, lv, fin && fin.exists ? fin.get('c') : []);
     if (why.code === 'pp_design') refuse('pp_design', 'That is not a piece of the Card Studio.');
     if (why.code === 'pp_locked') throw new HttpsError('failed-precondition', why.need === PP_VICTOR ? 'That piece is the Victor’s: it is won by reaching Porphyry in Season I.'
+      : why.need === PP_GATE ? 'That back is won by reaching Porphyry in the preseason.' : why.need === PP_BRASS ? 'Those colours are won by reaching Vellum I in Season I.'
       : `That piece is unlocked by reaching ${PP_GROUP_NAME[PP_GROUPS[why.need]]}.`, { code: 'pp_locked', need: why.need });
     if (why.code === 'pp_pack') throw new HttpsError('failed-precondition', 'That back comes with a pack from the Shop.', { code: 'pp_pack' });
     const cd = ppCdClean(d.cd);
@@ -348,7 +352,7 @@ function cardOf(me, t, Fs, now, guest) {
   if (!R) return { u: t.u, nm: 'A nation', rg: '', gone: 1, ...stakes };
   const G = ppGroup(R.s), cd = cdOf(R);
   return { u: t.u, nm: line(R.nm, 80) || 'A nation', rg: typeof R.rg === 'string' ? R.rg : '', ...(typeof R.fk === 'string' && R.fk ? { fk: R.fk } : {}),
-    s: R.s, g: G.g, gn: G.name, w: R.w, l: R.l, d: R.d, ...(cd ? { cd } : {}), ...(vOf(R) ? { v: 1 } : {}), ...stakes };
+    s: R.s, g: G.g, gn: G.name, w: R.w, l: R.l, d: R.d, ...(cd ? { cd } : {}), ...marksOf(R), ...stakes };
 }
 /* what the page is told of a draw: how many were drawn (n), the free swaps left (sw) and the cards turned over, each with
    its place (at), the last the nation the match is played against */
@@ -531,8 +535,8 @@ async function match(db, who, { now, w, p, th = '', foe = '', npc = null, ch = f
     if (xb) tx.set(fRef, { ...xb.L, g: ppGroup(xb.L.s).g, ...snapOf(bs, day), tk: ppThemeTk(xb.L.tq, ppWeek(now)) }, { merge: true });
     tx.set(ref, m);
     rcFlagPut(tx, db, fl, flagsPut);
-    const ln = { A: { u: A.u, nm: A.nm, rg: A.rg, ...(A.fk ? { fk: A.fk } : {}), g: A.g, gn: A.gn, d: A.d, ...(A.up ? { up: 1 } : {}), ...(A.cd ? { cd: A.cd } : {}), ...(A.v ? { v: 1 } : {}) },
-      B: { u: Bside.u, nm: Bside.nm, rg: Bside.rg, ...(Bside.fk ? { fk: Bside.fk } : {}), g: Bside.g, gn: Bside.gn, d: Bside.d, ...(Bside.up ? { up: 1 } : {}), ...(Bside.npc ? { npc: 1 } : {}), ...(Bside.cd ? { cd: Bside.cd } : {}), ...(Bside.v ? { v: 1 } : {}) } };
+    const ln = { A: { u: A.u, nm: A.nm, rg: A.rg, ...(A.fk ? { fk: A.fk } : {}), g: A.g, gn: A.gn, d: A.d, ...(A.up ? { up: 1 } : {}), ...(A.cd ? { cd: A.cd } : {}), ...(A.v ? { v: 1 } : {}), ...(A.pf ? { pf: 1 } : {}) },
+      B: { u: Bside.u, nm: Bside.nm, rg: Bside.rg, ...(Bside.fk ? { fk: Bside.fk } : {}), g: Bside.g, gn: Bside.gn, d: Bside.d, ...(Bside.up ? { up: 1 } : {}), ...(Bside.npc ? { npc: 1 } : {}), ...(Bside.cd ? { cd: Bside.cd } : {}), ...(Bside.v ? { v: 1 } : {}), ...(Bside.pf ? { pf: 1 } : {}) } };
     tx.set(db.doc('rchat/pp/chat/' + ppLineId(ref.id)), { a: 'parpari', nm: 'Par Pari', x: ppLineText(A, Bside, r.sa, r.sb, r.win, T.k, !!m.ch), t: now,
       exp: Timestamp.fromMillis(now + RC_KEEP), st: 'admin', tm: true, sys: 'pp', m: ref.id, w, th: T.k, ...ln, ...(m.ch ? { ch: 1 } : {}), c: r.c.map(x => ({ c: x.c, w: x.w })), sc: [r.sa, r.sb], win: r.win });
     for (const o of ppShouts({ A, B: Bside, sa: r.sa, sb: r.sb, win: r.win, foe: !!foe })) tx.set(db.doc(`rchat/${o.rg}/chat/` + shoutId(o.k + o.side, ref.id)), shoutLine(o, now, ref.id));

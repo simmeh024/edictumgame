@@ -10,7 +10,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { PP, ppLineId, ppDay, ppGain, ppLoss, ppSettle, PP_CRATES, ppWeek, ppWeekStart, ppSeason, PP_STD, ppDayTheme, ppCupTheme, ppOffer, ppThemeCards, ppThemeIn, ppThemeBits, PP_MEET_WHY, PP_DECK, ppNums, ppVal, PP_FIGS, PP_FEAT, ppHonours } from '../functions/parpari-core.js';
+import { PP, ppLineId, ppDay, ppGain, ppLoss, ppSettle, PP_CRATES, ppWeek, ppWeekStart, ppSeason, PP_STD, ppDayTheme, ppCupTheme, ppOffer, ppThemeCards, ppThemeIn, ppThemeBits, PP_MEET_WHY, PP_DECK, ppNums, ppVal, PP_FIGS, PP_FEAT, ppHonours, PP_RUNGS } from '../functions/parpari-core.js';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
@@ -274,6 +274,30 @@ test('the Season I crates: a save keeps a crate opened, and its pieces, only as 
   await saveAs(B, 1, { ppc: 1, cz: { u: ['t-spectator'] } });
   n = await held(B);
   assert.equal(n.ppc, undefined); assert.deepEqual(n.cz?.u || [], []);
+});
+
+test('a reward at every rank-up: the page is told the ranks reached, a match raises them, a rank lost keeps them, and a save keeps them as far as the ladder record has earned', async () => {
+  await wipe(); const now = PP.START + 8 * DAY; await clockTo(now);
+  const A = await player('Ludia', { reg: 'meridian' }), held = async p => JSON.parse((await db.doc('nations/' + p.uid).get()).get('j')), ids = PP_RUNGS[0].at.flatMap(x => x.ids);
+  /* a record from before the rewards: Parchment I now, Vellum II at its highest */
+  await db.doc('ppLadder/' + A.uid).set({ s: 540, g: 1, top: 2, hi: 760, w: 20, l: 14, ss: 0 });
+  assert.deepEqual((await civic(A, { op: 'ppState' })).me.rr, [7, 0], 'the ranks of its highest Seals');
+  await saveAs(A, 1, { pprk: [18, 18], cz: { u: ['sh-hoplon', ...ids, 'te-flood'] } });
+  let n = await held(A);
+  assert.deepEqual(n.pprk, [7, 0], 'no more than earned'); assert.deepEqual(n.cz.u, ['sh-hoplon', ...PP_RUNGS[0].at.filter(x => x.r <= 7).flatMap(x => x.ids)], 'their pieces, and a Shop piece as it was');
+  /* an old tab's save, without the field, takes nothing away */
+  await saveAs(A, 2, { pprk: undefined, cz: { u: ['sh-hoplon'] } });
+  assert.deepEqual((await held(A)).pprk, [7, 0], 'put back');
+  /* a match played: the ladder record keeps the ranks for good, whatever the match did to the Seals */
+  await db.doc('ppLadder/' + A.uid).set({ s: 795, hi: 795 }, { merge: true });
+  const st = await civic(A, { op: 'ppState' }); assert.deepEqual(st.me.rr, [7, 0]);
+  const m = await civic(A, { op: 'ppPlay', p: [0, 1] }), L = (await db.doc('ppLadder/' + A.uid).get()).data();
+  assert.deepEqual(L.rr, [m.me.hi >= 800 ? 8 : 7, 0]); assert.deepEqual(m.me.rr, L.rr, 'and the page is told with the match');
+  /* Porphyry in the preseason: the Gate of Life may be kept, and the sword is beside the name */
+  await assert.rejects(civic(A, { op: 'ppDesign', cd: { b: 'gate' } }), /reaching Porphyry in the preseason/);
+  await db.doc('ppLadder/' + A.uid).set({ s: 1810, g: 6, top: 6, hi: 1810 }, { merge: true });
+  assert.equal((await civic(A, { op: 'ppDesign', cd: { b: 'gate' } })).cd.b, 'gate');
+  const m2 = await civic(A, { op: 'ppPlay', p: [0, 1] }); assert.equal(m2.match.A.pf, 1); assert.equal(m2.match.A.v, undefined, 'no laurel: that is Season I’s');
 });
 
 test('themes: three offered and one played, a theme not offered refused, the defence chosen in each, the record by theme, the Cup’s theme twice, the laurels a save may keep', async () => {
