@@ -176,6 +176,19 @@ const shown = (p, sel) => p.evaluate(sel => { const e = document.querySelector(s
       check('phone: Space › Colony fits the screen', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       await p.screenshot({ path: path.join(OUT, 'moon-move-phone-colony.png'), fullPage: true });
     }
+    /* VIT-LPG31: a building only a newer build knows is shown as such, on the map and in Space › Colony, and stays */
+    const zz = ',zz' + home.toString(36) + '.1.go';
+    await t.edit(`(n => { n.sp.moon.b = (n.sp.moon.b || 'sa' + (n.sp.moon.c + 1).toString(36) + '.1.1') + '${zz}'; })`);
+    await t.sub('map'); await sleep(300); await p.evaluate(h => { const G = window.__game; G.S.spSel = { b: 'moon', c: h }; G.render(); }, home); await sleep(300);
+    await t.sub('col'); await sleep(300);
+    check('phone: a building from a newer version shows as one', await p.evaluate(() => /Building from a newer version/.test(document.querySelector('.sp-ctbl')?.textContent || '')));
+    const was = await moon(p);
+    check('phone: and the colony keeps it at a save', was.b.endsWith(zz), was.b);
+    /* a tab on an older build saved the nation without its colony: the server kept it, and its answer brings it back */
+    await p.evaluate(sp => { const G = window.__game, n = G.clone(G.S.nation); delete n.sp; G.commit(n); G.render(); window.__gone = !(G.S.nation.sp && G.S.nation.sp.moon); window.dispatchEvent(new CustomEvent('edictum:saved', { detail: { rev: 1, sp: { moon: sp } } })); }, was);
+    await sleep(300);
+    const back = await p.evaluate(() => window.__gone && window.__game.S.nation.sp && window.__game.S.nation.sp.moon);
+    check('phone: a colony the server kept is back, on its tile, with its buildings', !!back && back.t === was.t && back.c === was.c && back.b === was.b, back);
   }
   check('phone: no page errors', !t.errors.length, t.errors);
   await t.ctx.close();
