@@ -604,13 +604,13 @@ function spNoLand(B,t){return B.id==='moon'?(t===3||t===4):(t===3||t===4||t===5|
 const SP_SHIP={moon:{oil:200,h:6},mars:{oil:90,h:18}};
 const SP_BLDS={
   moon:{
-    hd:{n:'Habitat Dome',d:'Room for 1.2 million more people (1.6 million in a rille’s lava tube).',cost:{iron:450,goods:300},h:20,cap:1.2,capT:{5:1.6},ic:'dome'},
+    hd:{n:'Habitat Dome',d:'Room for 1.2 million more people (1.6 million in a rille’s lava tube).',cost:{food:208,iron:640,goods:300},h:16,cap:1.2,capT:{5:1.6},ic:'dome'},
     rs:{n:'Regolith Smelter',d:'Iron +4 a day at home once the colony has 20 million people (1.6 at first). Up to eight per colony.',cost:{goods:250,food:150},h:12,inc:{iron:4},no:[6],max:8,ic:'chimney'},
     he:{n:'Helium-3 Extractor',d:'Oil +5 a day at home once the colony has 20 million people (2 at first): a clean fuel, mined from the maria. Up to eight per colony.',cost:{iron:350,goods:200},h:16,inc:{oil:5},on:[1,5],max:8,ic:'derrick'},
-    im:{n:'Ice Mine',d:'Water from a crater that never sees the Sun: growth +0.1 a day and room for 0.4 million.',cost:{iron:500,goods:300},h:24,gr:0.1,cap:0.4,on:[6],ic:'ice'},
-    ox:{n:'Oxygen Plant',d:'Bakes oxygen out of the basalt of the maria: growth +0.08 a day and room for 0.3 million. Up to four per colony.',cost:{iron:400,goods:250},h:20,gr:0.08,cap:0.3,on:[1,5],max:4,ic:'oxy'},
-    hf:{n:'Hydroponic Farm',d:'Food +4 a day at home once the colony has 20 million people (1.6 at first), grown under lamps. Up to eight per colony.',cost:{iron:300,goods:200},h:14,inc:{food:4},no:[6],max:8,ic:'greenhouse'},
-    sa:{n:'Solar Array',d:'Expansion points +0.5 a day (+1 on the polar uplands, where the Sun never sets).',cost:{iron:300,goods:200},h:10,ep:0.5,epT:{7:1},ic:'solar'},
+    im:{n:'Ice Mine',d:'Water from a crater that never sees the Sun: growth +0.1 a day and room for 0.4 million.',cost:{iron:500,oil:250,goods:300},h:24,gr:0.1,cap:0.4,on:[6],ic:'ice'},
+    ox:{n:'Oxygen Plant',d:'Bakes oxygen out of the basalt of the maria: growth +0.08 a day and room for 0.3 million. Up to four per colony.',cost:{food:66,iron:400,oil:87,goods:250},h:20,gr:0.08,cap:0.3,on:[1,5],max:4,ic:'oxy'},
+    hf:{n:'Hydroponic Farm',d:'Food +4 a day at home once the colony has 20 million people (1.6 at first), grown under lamps. Up to eight per colony.',cost:{food:41,iron:300,goods:200},h:14,inc:{food:4},no:[6],max:8,ic:'greenhouse'},
+    sa:{n:'Solar Array',d:'Expansion points +0.5 a day (+1 on the polar uplands, where the Sun never sets).',cost:{iron:800,goods:200},h:10,ep:0.5,epT:{7:1},ic:'solar'},
     rp:{n:'Regolith Printer',d:'Prints walls out of moon dust: every building and upgrade in this colony costs a quarter less iron and goes up a quarter faster.',cost:{iron:800,goods:500},h:30,one:1,no:[6],nu:1,ic:'printer'},
     md:{n:'Mass Driver',d:'Halves the shipping cost and time of everything you build here, and ships goods home: +3 a day once the colony has 20 million people.',cost:{iron:1000,goods:600},h:36,inc:{goods:3},one:1,ic:'rail'},
     ob:{n:'Observatory',d:'Science +3 and Culture +1 at home when completed. The far side is wonderfully quiet.',cost:{goods:600,iron:300},h:24,once:{sci:3,culture:1},one:1,nu:1,ic:'dish'},
