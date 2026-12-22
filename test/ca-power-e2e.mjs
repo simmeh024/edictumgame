@@ -91,7 +91,9 @@ await shot('.cpw', 'locked');
 const grow = async pop => { for (let i = 0; i < 5; i++) { await put('nations/' + me, { pop }, true); await O.evaluate(p => { const n = G.clone(G.S.nation); n.pop = p; n.popAt = Date.now(); G.commit(n); G.PG.saveSoon(); }, pop);
   if (await until(async () => ((await mineRec()) || {}).pop >= pop - 0.1, 8000)) return true; } return false; };
 check('the test nation grows to 20 million people', await grow(20));
-check('the card opens: a Militia, with its index, for its own player', await until(async () => /Militia\s*[\d,]+ Military Power Index Only you see this number\.[\s\S]*Standing Army from 100\./.test(await card()), 30000), await card());
+/* the page may ask for the index while the save that grew the nation is still under way, and be refused: it asks again half a
+   minute later (CPW_AGAIN), so this waits longer than that (30 s failed at random, 22 Dec 2026) */
+check('the card opens: a Militia, with its index, for its own player', await until(async () => /Militia\s*[\d,]+ Military Power Index Only you see this number\.[\s\S]*Standing Army from 100\./.test(await card()), 90000), await card());
 const t0 = Date.now(), slot = c => ({ m: 'landship', x: 0, pk: c, u: { 1: c }, wc: 0 });
 const army = async (uid, c, hex) => { await put('caLedger/' + uid, { ...ledgerNext(ledgerEmpty(), [{ k: 'build', m: 'landship', mk: 1, c }], { now: t0, o: 'e2e' }).head, reg: FR });
   await put('caForces/' + uid, { v: 1, t: t0, reg: FR, rv: 1, rs: {}, div: { D1: { b: 'b1', n: 1, at: t0, rd: { gr: 1, p: 3, t: t0 }, s: [slot(c)] } } });
