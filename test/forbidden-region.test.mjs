@@ -196,7 +196,7 @@ test('the shim sends an observing tab to the Reach’s database, and only that t
   /* the REST reads name the same database, so a count never answers from the real world while the rest of the tab
      reads the Reach */
   assert.doesNotMatch(shim, /databases\/\(default\)\/documents/, 'no read is pinned to (default) any more');
-  assert.equal((shim.match(/databases\/' \+ A\.dbPath \+ '\/documents/g) || []).length, 2, 'both REST reads follow A.fs');
+  assert.equal((shim.match(/databases\/' \+ A\.dbPath \+ '\/documents/g) || []).length, 3, 'all three REST reads follow A.fs (the third: serverDoc, 22 Dec 2026)');
   /* the real database's offline cache is prepared only for a tab that uses that database: an observing tab would
      otherwise join its coordination between tabs and take up the write queue the player's own tab left in it, which is
      a request to (default) that such a tab must never make */
