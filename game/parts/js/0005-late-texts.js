@@ -9,7 +9,7 @@
    It shows as nothing, and it survives being copied (into an edict made at start-up, a list, the page). When the file
    arrives, every placeholder is swapped for its text: in the places the build lists (__edictumRoots: the catalogues,
    what the start-up copies them into, and S), on the page, and in values held back from storage. Then the page is
-   drawn again.
+   drawn again: at once if a text could not be put in its place, otherwise with whatever draws it next (lteDraw).
    Nothing with a placeholder is ever stored: a save of the nation that would carry one (flushRemote) and a value for
    localStorage or sessionStorage that holds one wait for the text. Text numbers change from build to build, so a stored
    placeholder could come back as another text. In a debug build (--no-minify) there are no placeholders and this part
@@ -63,10 +63,25 @@ function lteArrived(got){
   for(const a of st.after.slice())if(lteReady(a[0])){st.after.splice(st.after.indexOf(a),1);try{a[1]();}catch(e){console.error(e);}}
   try{lteDom();}catch(e){}
   for(const [key,h] of [...st.held]){const w=lteWants(h.v);if(w.size)continue;st.held.delete(key);try{h.st.setItem(h.k,h.v);}catch(e){}}
-  try{if(S.nation||S.draft)render();}catch(e){}
+  try{if(S.nation||S.draft)lteDraw();}catch(e){}
   for(const f of st.wait.splice(0))try{f(got);}catch(e){}
   const L=lteX();if(L.g.every(x=>L.done[x[0]])&&st.obs){st.obs.disconnect();st.obs=null;}
   ltePill();
+}
+/* The page after its texts came in (22 Dec 2026). lteDom has put them in their places, so most pages already read right,
+   and drawing the whole page again at that moment, right after its first drawing, was a third of a second on a PC of a
+   returning player's start. It is drawn at once only where something is still unfinished: a text with markup in it, which
+   lteDom leaves alone, or an edict that says its text is loading; and in another language, whose words are looked up by
+   their English, so that a text put in place shows in English until it is drawn. What else the texts change (the
+   computer nations' laws, worked out only now; a text shown in part) comes with the page's next drawing: the region's
+   nations are about to draw it anyway, and if nothing has within LTE_OWE, it is drawn then, in an idle moment. */
+const LTE_OWE=3000;
+function lteDraw(){
+  const b=document.body;
+  if(b&&(b.innerHTML.indexOf('\u2063')>=0||document.querySelector('.lz-wait'))||uiLang()!=='en'){render();return;}
+  const n0=QUIET.renders;
+  setTimeout(()=>{const f=()=>scrollQuiet(()=>{if(QUIET.renders===n0&&(S.nation||S.draft))quietRender();});
+    if(window.requestIdleCallback)requestIdleCallback(f,{timeout:2000});else f();},LTE_OWE);
 }
 /* swap placeholders for their texts in everything the build lists (__edictumRoots), as a walk over arrays, plain
    objects, Maps and Sets; with an audit build's names (LATE_AUDIT=1), how many each held */

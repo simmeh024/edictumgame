@@ -68,17 +68,18 @@ const SFX={ctx:null,key:'edictum.sfx'};
 /* Settings › Sound: the volume (10–100%), which sounds play, and the phone's buzz (edictum.sfx.p). The letter's and the
    mention's sounds are new, so they wait to be switched on; the buzz follows the sounds until it is set on its own */
 const SND=(()=>{let d={};try{d=JSON.parse(localStorage.getItem('edictum.sfx.p')||'{}')||{};}catch(e){}const k=d.k&&typeof d.k==='object'?d.k:{};
-  return {v:Number.isFinite(d.v)?Math.min(100,Math.max(10,Math.round(d.v/10)*10)):100,hap:d.hap===1?1:d.hap===0?0:null,k:{stamp:k.stamp!==0,dice:k.dice!==0,letter:k.letter===1,mention:k.mention===1}};})();
+  return {v:Number.isFinite(d.v)?Math.min(100,Math.max(10,Math.round(d.v/10)*10)):100,hap:d.hap===1?1:d.hap===0?0:null,k:{stamp:k.stamp!==0,dice:k.dice!==0,letter:k.letter===1,mention:k.mention===1,games:k.games!==0}};})();
 function sndSave(){try{const o={v:SND.v,k:Object.fromEntries(Object.entries(SND.k).map(([a,b])=>[a,b?1:0]))};if(SND.hap!=null)o.hap=SND.hap;localStorage.setItem('edictum.sfx.p',JSON.stringify(o));}catch(e){}}
 function sndHap(){return SND.hap===1||(SND.hap!==0&&sfxOn());}
-const SND_OF={stamp:'stamp',tick:'dice',win:'dice',lose:'dice',letter:'letter',mention:'mention',edict:'stamp'};
+const SND_OF={stamp:'stamp',tick:'dice',win:'dice',lose:'dice',letter:'letter',mention:'mention',edict:'stamp',drum:'games',count:'games'};
 function sfxOn(){try{return localStorage.getItem(SFX.key)!=='0';}catch(e){return true;}}
 function sfxCtx(){
   if(!sfxOn()||fxAuto())return null;
   try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;if(!SFX.ctx)SFX.ctx=new A();if(SFX.ctx.state==='suspended')SFX.ctx.resume().catch(()=>{});return SFX.ctx;}catch(e){return null;}
 }
-function sfx(kind,ms=0){
-  const g=SND_OF[kind],c=!g||SND.k[g]?sfxCtx():null;
+/* as: the switch a sound falls under when it is not its own (the skill drills borrow win and lose) */
+function sfx(kind,ms=0,as){
+  const g=as||SND_OF[kind],c=!g||SND.k[g]?sfxCtx():null;
   if(c)try{
     const t=c.currentTime+Math.max(0,ms)/1000+.01,out=c.createGain();out.gain.value=.3*SND.v/100;out.connect(c.destination);
     const tone=(at,dur,f0,f1,type,vol)=>{const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,at);o.frequency.exponentialRampToValueAtTime(f1,at+dur);
@@ -92,6 +93,9 @@ function sfx(kind,ms=0){
     else if(kind==='letter'){tone(t,.16,660,660,'sine',.45);tone(t+.15,.26,880,880,'sine',.4);}
     else if(kind==='mention'){tone(t,.1,988,988,'triangle',.35);tone(t+.09,.18,1319,1319,'triangle',.3);}
     else if(kind==='edict'){tone(t,.16,523,523,'sine',.4);tone(t+.14,.18,659,659,'sine',.36);tone(t+.28,.34,784,784,'sine',.32);}
+    /* the skill drills' drum and count-in: pitched where a laptop's small speakers can still play them */
+    else if(kind==='drum'){tone(t,.2,260,70,'sine',.85);tone(t,.12,520,190,'triangle',.5);noise(t,.06,1700,.8,.8);}
+    else if(kind==='count'){tone(t,.09,1180,1100,'triangle',.5);noise(t,.03,2600,2,.5);}
   }catch(e){}
   if(sndHap()&&!fxAuto()&&(kind==='stamp'||kind==='lose'))try{if(navigator.vibrate&&matchMedia('(pointer: coarse)').matches)setTimeout(()=>{try{navigator.vibrate(kind==='stamp'?14:[10,40,10]);}catch(e){}},ms);}catch(e){}
 }

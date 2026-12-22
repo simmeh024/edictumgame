@@ -78,13 +78,13 @@ await nav(A,'achievements');await sleep(400);
 const tiers=await A.evaluate(()=>({x:G.RK.ACH_TIER.x,o:G.RK.ACH_TIER.o,nx:G.RK.ACH.filter(a=>a.t==='x').length,no:G.RK.ACH.filter(a=>a.t==='o').length,sec:G.RK.ACH.filter(a=>a.t==='o').every(a=>a.sec)}));
 check('a Prismatic tier worth 200 and a secret Obsidian tier worth 500',tiers.x&&tiers.x.p===200&&tiers.o&&tiers.o.p===500&&tiers.nx>=15&&tiers.no>=6&&tiers.sec,JSON.stringify(tiers));
 /* the nation has earned everything by now: take one Obsidian back to see it hidden */
-await A.evaluate(()=>{const n=G.clone(G.S.nation);delete n.ach['obs-pop'];G.commit(n);G.render();});await sleep(500);
+await A.evaluate(()=>{const n=G.clone(G.S.nation);delete n.ach['obs-pop'];G.commit(n);G.render();window.dispatchEvent(new Event('beforeprint'));});await sleep(500);/* printing draws every group's cards at once: far ones wait for the reader otherwise */
 const obs=await A.evaluate(()=>{const n=G.S.nation;const c=document.querySelector('#ach-obs-pop');return c?{t:c.textContent.replace(/\s+/g,' ').trim(),has:!!(n.ach&&n.ach['obs-pop'])}:null;});
 check('an unearned Obsidian achievement shows only as “Obsidian (?)”, and what it gives',!!obs&&(obs.has||/Obsidian \(\?\)/.test(obs.t)&&!/Uncountable/.test(obs.t)&&/Gives\s*500 prestige\s*20 land credits/.test(obs.t)),JSON.stringify(obs));
 check('the tier summary counts Prismatic and Obsidian',/Prismatic/.test(await A.evaluate(()=>document.body.textContent))&&/Obsidian/.test(await A.evaluate(()=>document.body.textContent)));
 await A.evaluate(()=>{const c=document.querySelector('#ach-obs-pop');if(c)c.scrollIntoView({block:'center'});});await sleep(200);
 await A.screenshot({path:path.join(OUT,'ach-obsidian.png')});
-await A.evaluate(()=>{const n=G.clone(G.S.nation);n.ach=Object.assign({},n.ach,{'obs-pop':Date.now()});G.commit(n);G.render();});await sleep(400);
+await A.evaluate(()=>{const n=G.clone(G.S.nation);n.ach=Object.assign({},n.ach,{'obs-pop':Date.now()});G.commit(n);G.render();window.dispatchEvent(new Event('beforeprint'));});await sleep(400);
 await A.evaluate(()=>{const c=document.querySelector('.ach-card.on.at-x')||document.querySelector('.ach-card.at-x');if(c)c.scrollIntoView({block:'center'});});await sleep(200);
 await A.screenshot({path:path.join(OUT,'ach-prismatic.png')});
 

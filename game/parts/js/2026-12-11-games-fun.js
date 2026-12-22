@@ -367,7 +367,7 @@ function g4Sputter(d){g4Sfx('lose');const m=d.querySelector('.g4-mach');if(!m)re
 /* a right part flies from its card to the next empty outline of its kind, and clunks in */
 function g4Fit(d,cell,p,R){
   const slot=d.querySelector(`.g4-slot[data-p="${p}"]:not(.on):not(.coming)`);if(!slot)return;slot.classList.add('coming');
-  const land=()=>{if(R.dead&&!slot.isConnected)return;slot.classList.remove('coming');slot.classList.add('on');R.fit=(R.fit||0)+1;g4MachProg(d,R);g4Puff(d,'steam');g4Sfx('tick');};
+  const land=()=>{if(R.dead&&!slot.isConnected)return;slot.classList.remove('coming');slot.classList.add('on');R.fit=(R.fit||0)+1;g4MachProg(d,R);g4Puff(d,'steam');g4Sfx('count');};
   const pa=cell.querySelector('.g4-pa');if(g4Calm()||!pa){land();return;}
   const a=pa.getBoundingClientRect(),b=slot.getBoundingClientRect(),f=document.createElement('div');
   f.className='g4-fly';f.innerHTML=`<svg viewBox="0 0 40 40" aria-hidden="true">${g4PartArt(p)}</svg>`;f.style.cssText='left:0px;top:0px;width:'+a.width+'px;height:'+a.height+'px';
@@ -381,8 +381,12 @@ function g4MachEnd(d,R,pop){
   if(k>=10)pop('It works! It peeled an apple.','good');else if(k>=7)pop('It wheezes into life','ok');else pop('It coughs, and stops','bad');
   if(k<7){g4Puff(d,'soot');setTimeout(()=>g4Puff(d,'soot'),200);}g4Sfx(k>=7?'win':'lose');
 }
-/* the game's own sounds, if the player has them on */
-function g4Sfx(k,ms){try{if(typeof sfx==='function')sfx(k,ms||0);}catch(x){}}
+/* the game's own sounds, if the player has them on: the drills have their own switch (Settings › Sound), whichever sound
+   they play. The browser's audio is woken by the presses that open and start a drill: a beat comes from a timer, and a
+   browser may keep audio that no press asked for silent. Audio can take a while to begin, and says it runs before its clock
+   moves; until it does a beat is left out, or they would all sound at once */
+function g4Sfx(k,ms){try{if(k==='drum'||k==='count'){g4Wake();if(SFX.ctx&&!(SFX.ctx.state==='running'&&SFX.ctx.currentTime>0))return;}if(typeof sfx==='function')sfx(k,ms||0,'games');}catch(x){}}
+function g4Wake(){try{if(SND.k.games)sfxCtx();}catch(x){}}
 /* ── the drill: a short game in a dialog; the best of G4_TRIES runs a week counts ── */
 function g4DrillOf(ev){return ev==='nv'?(()=>{const k=g4Novelty(edOf(Date.now()));return k?G4_NV[k]:null;})():G4_DRILL[ev]||null;}
 function g4DrillName(ev){const e=edOf(Date.now());if(ev==='nv'){const k=g4Novelty(e);return k?G4_NV[k].n:'the novelty event';}return evName(ev,gamesHost(e));}
@@ -404,7 +408,7 @@ function g4DrillOpen(ev){
   d=document.createElement('dialog');d.id='g4-drill';d.className='g-cer g4-dr';d.setAttribute('aria-labelledby','g4-dr-h');d.dataset.ev=ev;d.dataset.m=D.m;d.style.setProperty('--g4c',g4Look(ev)[1]);
   document.body.appendChild(d);d.addEventListener('close',()=>{g4DrillStop();d.remove();const b=document.querySelector(`#main [data-act="g4-drill"][data-ev="${ev}"]`)||document.querySelector('#main .gevs');if(b)try{b.focus({preventScroll:true});}catch(x){}},{once:true});
   d.addEventListener('click',x=>{if(x.target===d)d.close();});
-  g4DrillIntro(d,ev,D);d.showModal();
+  g4Wake();g4DrillIntro(d,ev,D);d.showModal();
 }
 function g4DrillStop(){if(G4_RUN){G4_RUN.dead=true;for(const t of G4_RUN.timers)clearTimeout(t);if(G4_RUN.raf)cancelAnimationFrame(G4_RUN.raf);G4_RUN=null;}}
 function g4DrillHead(ev,D,right){const [ic]=g4Look(ev);return `<div class="g4-dh"><span class="g4-badge">${g4Ico(ic)}</span><div class="g4-dht"><p class="eyebrow">Improve your team’s skill · ${esc(g4DrillName(ev))}</p><h2 id="g4-dr-h" tabindex="-1">${esc(D.t)}</h2></div>${right||''}</div>`;}
@@ -420,7 +424,7 @@ const g4Calm=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matc
 const G4_STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.1l-5.7 3.2 1.2-6.4-4.7-4.4 6.4-.8z"/></svg>';
 function g4DrillDone(d,ev,D,q){
   if(!G4_RUN||G4_RUN.dead)return;g4DrillStop();const keep=D.mach?d.querySelector('.g4-mach'):null;const r=g4DrillSave(ev,q),stars=(q>=40)+(q>=70)+(q>=90),C=2*Math.PI*50;
-  const W=D.say||['Superb.','Well done.','Not bad.','The coach has seen worse. Not often.'],word=W[q>=90?0:q>=70?1:q>=40?2:3];if(!D.mach)g4Sfx(q>=70?'win':q>=40?'tick':'lose');
+  const W=D.say||['Superb.','Well done.','Not bad.','The coach has seen worse. Not often.'],word=W[q>=90?0:q>=70?1:q>=40?2:3];if(!D.mach)g4Sfx(q>=70?'win':q>=40?'count':'lose');
   d.innerHTML=`<div class="gc-in">${g4DrillHead(ev,D)}<div class="g4-result">
       <div class="g4-ringw">${q>=90&&typeof toastConfetti==='function'?toastConfetti():''}<svg class="g4-ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="g4-ring-bg" cx="60" cy="60" r="50"/><circle class="g4-ring-fg" cx="60" cy="60" r="50" style="stroke-dasharray:${C.toFixed(2)};stroke-dashoffset:${(C*(1-q/100)).toFixed(2)};--c0:${C.toFixed(2)}"/></svg><span class="g4-ring-n"><b class="num">${g4Calm()?q:0}</b>%</span></div>
       <div class="g4-rx"><div class="g4-stars" role="img" aria-label="${stars} of 3 stars">${[0,1,2].map(i=>`<span class="g4-star${i<stars?' on':''}" style="--i:${i}">${G4_STAR}</span>`).join('')}</div>
@@ -437,7 +441,7 @@ function g4DrillDone(d,ev,D,q){
 }
 /* the run itself, one of four kinds; d._g4 holds the state (the browser check reads it) */
 function g4DrillRun(d,ev,D){
-  g4DrillStop();const R=G4_RUN={dead:false,timers:[],raf:0,m:D.m};d._g4=R;const [ic]=g4Look(ev);
+  g4DrillStop();g4Wake();const R=G4_RUN={dead:false,timers:[],raf:0,m:D.m};d._g4=R;const [ic]=g4Look(ev);
   const T=(f,ms)=>{const t=setTimeout(()=>{if(!R.dead)f();},Math.max(0,ms));R.timers.push(t);return t;};
   const now=()=>performance.now(),rounds=D.m==='time'?3:D.m==='memo'?2:0;
   d.innerHTML=`<div class="gc-in">${g4DrillHead(ev,D,rounds?`<span class="g4-runs" title="Rounds">${g4Pips(rounds,0,'g4-rd')}</span>`:'')}<div class="g4-stage g4-${D.m}">${g4Stage(D.m,ic,D)}<span class="g4-pop" aria-hidden="true"></span></div>
@@ -458,7 +462,7 @@ function g4DrillRun(d,ev,D){
     const stop=late=>{if(!R.live)return;R.live=false;clearTimeout(R.to);cancelAnimationFrame(R.raf);
       const ph=((now()-R.t0)%R.per)/R.per;R.pos=ph<0.5?ph*2:2-ph*2;put();
       const dd=Math.abs(R.pos-R.c),s=late?0:dd<=W/2?1:Math.max(0,1-(dd-W/2)/0.3);R.scores.push(s);g.dataset.s=String(Math.round(s*100));
-      g.classList.add(s>=1?'hit':s>=0.5?'near':'miss');pip(R.round);g4Sfx(s>=0.5?'tick':'lose');
+      g.classList.add(s>=1?'hit':s>=0.5?'near':'miss');pip(R.round);g4Sfx(s>=0.5?'count':'lose');
       pop(late?'Too slow!':s>=1?'Perfect!':s>=0.5?'Close!':'Missed',s>=1?'good':s>=0.5?'ok':'bad');R.round++;
       if(R.round>=3)T(()=>g4DrillDone(d,ev,D,Math.round(100*R.scores.reduce((a,b)=>a+b,0)/3)),800);else T(start,850);};
     R.hit=()=>stop(false);
@@ -472,7 +476,7 @@ function g4DrillRun(d,ev,D){
     R.t0=now()+AP+200;R.beats=[];R.taps=[];R.got=Array(N).fill(null);R.extra=0;
     for(let i=0;i<lead+N;i++){const at=R.t0+i*P,sc=i>=lead;if(sc)R.beats.push(at);
       T(()=>{const r=document.createElement('i');r.className='g4-ring-a'+(sc?'':' lead');r.style.animationDuration=AP+'ms';rings.appendChild(r);T(()=>r.remove(),AP+120);},at-AP-now());
-      T(()=>{tg.classList.remove('on');void tg.offsetWidth;tg.classList.add('on');cnt.textContent=i<lead?String(lead-i):'';g4Sfx('tick');if(i===lead)pop('Go!','ok');msg(i<lead?`Count in: ${lead-i}`:`Beat ${i-lead+1} of ${N}`);},at-now());
+      T(()=>{tg.classList.remove('on');void tg.offsetWidth;tg.classList.add('on');cnt.textContent=i<lead?String(lead-i):'';g4Sfx(sc?'drum':'count');if(i===lead)pop('Go!','ok');msg(i<lead?`Count in: ${lead-i}`:`Beat ${i-lead+1} of ${N}`);},at-now());
       if(sc)T(()=>{const j=i-lead;if(R.got[j]===null){R.got[j]=0;dots[j].className='m';}},at+270-now());}
     R.hit=()=>{const t=now();R.taps.push(t);tg.classList.add('tap');T(()=>tg.classList.remove('tap'),120);
       let bj=-1,bd=1e9;R.beats.forEach((b,j)=>{if(R.got[j]!==null)return;const dd=Math.abs(t-b);if(dd<bd){bd=dd;bj=j;}});
