@@ -278,7 +278,7 @@ check('a status for several asks first, saying the players get letters', await u
 await A.click('[data-act="dk-bulk-go"]');
 check('then sets them all: closed as duplicates, priority Low', await until(async () => { const L = await restListAdmin('bugs'), S2 = await restListAdmin('bugStaff');
   return ['VIT-BULK1', 'VIT-BULK2'].every(id => L.find(d => d.id === id)?.fields.st.stringValue === 'closed' && S2.find(d => d.id === id)?.fields.priority?.stringValue === 'Low' && S2.find(d => d.id === id)?.fields.res?.stringValue === 'dup'); }, 30000));
-check('and says so', /2 tickets were changed/.test(await text(A, '.adm-main')));
+check('and says so', await until(async () => /2 tickets were changed/.test(await text(A, '.adm-main'))));
 for (const id of ['VIT-BULK1', 'VIT-BULK2']) await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/bugs/${id}`, { method: 'DELETE', headers: { authorization: 'Bearer owner' } });
 await A.click('[data-act="dk-view"][data-v="playbook"]');
 check('the playbook is a view of its own', /The desk’s playbook/.test(await text(A, '.dk-pb')));
