@@ -107,14 +107,15 @@
   }
 
   /* ── an order's warning (#819 asks it before an order is placed) ── */
-  /* units {model: count} → the warning, in words, if the order would take the army past the manpower pool; else '' */
-  function orderWarn(units) {
+  /* units {model: count}, and those on order already (the same) → the warning, in words, if the order would take the army
+     past the manpower pool with them; else '' */
+  function orderWarn(units, onOrder) {
     const K = C(), D = DC(), A = army(), P = pool();
     if (!K || !D || !A || !P || P.pool === null) return '';
-    const add = K.orderSoldiers(vals(), D.CAT, units), M = K.mpCheck(P.pool, A.soldiers, add);
+    const add = K.orderSoldiers(vals(), D.CAT, units), wait = K.orderSoldiers(vals(), D.CAT, onOrder), M = K.mpCheck(P.pool, A.soldiers + wait, add);
     if (!M || !M.add || !M.over) return '';
     return `This order needs ${n0(M.add)} soldiers, and your manpower pool holds ${n0(M.pool)}: ${poolWhy(P)}. `
-      + (M.was ? `Your army has ${n0(M.used)} soldiers already, past the pool.` : `Your army has ${n0(M.used)}, so the order would take it ${n0(M.after - M.pool)} past the pool.`)
+      + (M.was ? `Your army has ${n0(M.used)} soldiers already${wait ? ', with those on order' : ''}, past the pool.` : `Your army has ${n0(M.used)}${wait ? ' with those on order' : ''}, so the order would take it ${n0(M.after - M.pool)} past the pool.`)
       + ' It is only a warning: the order can still go.';
   }
 

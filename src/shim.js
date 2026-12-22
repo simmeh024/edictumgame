@@ -536,7 +536,7 @@
       if (done) {
         if (from) L.set(LS_CARRY, null);
         A.raceAt[uid] = enc.updatedAt; setTimeout(recoveryCheck, 0);
-        window.dispatchEvent(typeof CustomEvent === 'function' ? new CustomEvent('edictum:saved', { detail: { rev: done.rev, xm: isObj(done.xm) ? done.xm : null, rs: isObj(done.rs) ? done.rs : null, bq: isObj(done.bq) ? done.bq : null } }) : new Event('edictum:saved'));
+        window.dispatchEvent(typeof CustomEvent === 'function' ? new CustomEvent('edictum:saved', { detail: { rev: done.rev, xm: isObj(done.xm) ? done.xm : null, rs: isObj(done.rs) ? done.rs : null, bq: isObj(done.bq) ? done.bq : null, sp: isObj(done.sp) ? done.sp : null } }) : new Event('edictum:saved'));
         return { rev: done.rev };
       }
     }
@@ -609,7 +609,7 @@
       } else if (space) {
         b.delete(spaceRef);
       }
-    }).then(function () { if (from) L.set(LS_CARRY, null); A.raceAt[uid] = enc.updatedAt; setTimeout(recoveryCheck, 0); window.dispatchEvent(typeof CustomEvent === 'function' ? new CustomEvent('edictum:saved', { detail: { rev: enc.rev, xm: isObj(approved.xm) ? approved.xm : null, rs: isObj(approved.rs) ? approved.rs : null, bq: isObj(approved.bq) ? approved.bq : null } }) : new Event('edictum:saved')); return { rev: enc.rev }; });
+    }).then(function () { if (from) L.set(LS_CARRY, null); A.raceAt[uid] = enc.updatedAt; setTimeout(recoveryCheck, 0); window.dispatchEvent(typeof CustomEvent === 'function' ? new CustomEvent('edictum:saved', { detail: { rev: enc.rev, xm: isObj(approved.xm) ? approved.xm : null, rs: isObj(approved.rs) ? approved.rs : null, bq: isObj(approved.bq) ? approved.bq : null, sp: isObj(approved.sp) ? approved.sp : null } }) : new Event('edictum:saved')); return { rev: enc.rev }; });
   }
   /* Races (a free hex claimed, a site found first) are judged by the server's time of the save that first
      carried each entry: every new claim or find gets stamps/<reg>/<c<cell>|s<site>>/<uid> {t: server time} in

@@ -67,7 +67,7 @@ test('the record: upgrades (u), crates (cr) and the move (mv) are kept when soun
   const U = E.spDecU(B, t, u);assert.equal(U.length, 2);assert.equal(U[0].d, t + 610 * MIN);assert.equal(U[1].s, t + 700 * MIN);
   assert.equal(E.spDecU(B, t, '5.a'), null);assert.equal(E.spDecU(B, t, (B.N).toString(36) + '.1.1'), null, 'off the map');
   assert.deepEqual(Array.from(E.spDecCr(B, 'hd3,rs1'), x => ({ ...x })), [{ k: 'hd', l: 3 }, { k: 'rs', l: 1 }]);
-  assert.equal(E.spDecCr(B, 'xx1'), null);assert.equal(E.spDecCr(B, 'hd4'), null);assert.equal(E.spEncCr([{ k: 'sp', l: 1 }, { k: 'he', l: 2 }]), 'sp1,he2');
+  assert.equal(E.spDecCr(B, 'xx'), null);assert.equal(E.spDecCr(B, 'hd4'), null);assert.equal(E.spEncCr([{ k: 'sp', l: 1 }, { k: 'he', l: 2 }]), 'sp1,he2');
   const base = { t, c: Z, k: '', b: '', p: 1, pa: t, e: 3 }, mv = { t: t + DAY, a: t + DAY + 3 * 3600e3, f: Z + 50, s: t + DAY, n: 1, x: 50 };
   const v = E.spNorm({ moon: { ...base, u, cr: 'hd2,sp1', mv } }).moon;
   assert.equal(v.u, u);assert.equal(v.cr, 'hd2,sp1');assert.deepEqual({ ...v.mv }, mv);

@@ -114,6 +114,8 @@ protection.
 Marches (#825, docs/ca-marches.md) have their rules as `game/lazy/camarchcore.js`, written from the server's
 `functions/ca-march-core.js` by `node tools/ca-march-lazy.mjs`. No page asks for it yet: picking a division for a hex
 (#826) and the march on the map (#836) will.
+Orders for units (#819, docs/ca-orders.md) are two: `game/lazy/caordercore.js`, the rules, written from
+`functions/ca-order-core.js` by `node tools/ca-order-lazy.mjs`, and `game/lazy/caorders.js`, the section on the Cities page.
 
 ```
 game/lazy/<name>.js                       the page's own code (a lowercase name, digits and single dashes)
