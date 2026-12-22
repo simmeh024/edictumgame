@@ -19,10 +19,10 @@ const CITY_BASE_INCOME={food:2,timber:1,goods:1};
 const CITY_COST={food:30,timber:35,goods:20};
 const BLD_CATS=[['prod','Production'],['soc','Society'],['def','Defence'],['won','Wonders']];
 const BUILDINGS={
-  farm:{n:'Farm Estates',c:'prod',d:'Food from the land around the city +60%, and 2 more a day.',cost:{timber:10,goods:8},h:2,res:{food:[0.6,2]}},
-  sawmill:{n:'Sawmill',c:'prod',d:'Timber from the land around the city doubles, and 2 more a day.',cost:{food:12,goods:8},h:2,res:{timber:[1,2]}},
-  mine:{n:'Iron Mine',c:'prod',d:'Iron from the land around the city +75%, and 1.1 more a day. Burns 1 timber a day smelting the ore.',cost:{timber:20,food:10},h:4,res:{iron:[0.75,1.1]},need:'hills',up:{timber:1}},
-  oilwell:{n:'Oil Wells',c:'prod',d:'Oil from deposits around the city +125%.',cost:{iron:15,timber:10},h:6,res:{oil:[1.25,0]},need:'oil'},
+  farm:{n:'Farm Estates',c:'prod',d:'Food from the land around the city +60%, and 2 more a day.',cost:{timber:12,goods:6},h:2,res:{food:[0.6,2]}},
+  sawmill:{n:'Sawmill',c:'prod',d:'Timber from the land around the city doubles, and 2 more a day.',cost:{food:20,goods:8},h:2,res:{timber:[1,2]}},
+  mine:{n:'Iron Mine',c:'prod',d:'Iron from the land around the city +75%, and 1.1 more a day. Burns 1 timber a day smelting the ore.',cost:{timber:20,food:25},h:2,res:{iron:[0.75,1.1]},need:'hills',up:{timber:1}},
+  oilwell:{n:'Oil Wells',c:'prod',d:'Oil from deposits around the city +125%.',cost:{food:4,timber:10,iron:15},h:6,res:{oil:[1.25,0]},need:'oil'},
   orepit:{n:'Ore Pits',c:'prod',d:'Iron from the land around the city +38%, and 0.75 more a day. Burns 1 timber a day smelting the ore. For cities with no hills nearby.',cost:{timber:15,food:10},h:4,res:{iron:[0.375,0.75]},need:'flat',up:{timber:1}},
   factory:{n:'Factory',c:'prod',d:'Goods +6 a day. Uses 1 oil a day, except your first Factory, which runs without.',cost:{timber:15,iron:6},h:4,res:{goods:[0,6]},up:{oil:1}},
   harbour:{n:'Harbour',c:'prod',d:'Food +3 and goods +3 a day from fishing and shipping, food +5 more for each fishing ground within 3 hexes, and Tourism +2 once for whales within 4. Its purple upgrade ships 3 more goods a day, gold 4. Its salvage ship sails to the deep-sea finds, and every upgrade makes the hauls richer and the voyages longer.',cost:{timber:25,iron:5},h:4,res:{food:[0,3],goods:[0,3]},need:'coast',once:{tour:1}},
@@ -62,7 +62,7 @@ const BTIER={
     clean:{n:'Clean Works',s:'8 goods a day, burning nothing and leaving the city’s mood alone',d:'Goods +8 a day. Burns no oil, and does not weigh on the city’s mood.',res:{goods:[0,8]},mood:0}}}},
   /* 2026-11-23: each starts at what gold tier I gives (a Market Hall's economy +6%, a Sawmill's +200% of its land's timber
      and 4 a day) and doubles again by gold II */
-  market:{2:{n:'Grand Bazaar',cost:{timber:150,goods:150,iron:30},h:24,ug:2,uh:1.5,lines:{
+  market:{2:{n:'Grand Bazaar',cost:{timber:150,goods:150,iron:90},h:24,ug:2,uh:1.5,lines:{
     covered:{n:'Covered Market',s:'economy +6%, rising to +12% at gold II, and its one trade deal slot',d:'Your economy +6% and one more trade deal slot.',prosper:0.06},
     trading:{n:'Trading House',s:'economy +4%, rising to +8% at gold II, and two trade deal slots instead of one',d:'Your economy +4% and two more trade deal slots.',prosper:0.04,slots:2}}}},
   sawmill:{2:{n:'Timber Works',cost:{food:120,goods:100,iron:40},h:24,ug:2,uh:1.5,lines:{

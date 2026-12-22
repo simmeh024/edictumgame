@@ -372,7 +372,7 @@ Object.assign(BUILDINGS,{
     d:`Tax rises from edicts, crises and briefings are ${Math.round(TX_TRS_F[0]*100)}% smaller, up to ${Math.round((TX_TRS_F[0]+TX_TRS_UG*5)*100)}% with all five upgrades. Retooled to the Exchequer: ${Math.round(TX_TRS_F[1]*100)}%. Uses 1 goods a day. Needs a Market Hall. One per nation.`,
     q:'Ledgers to the ceiling, a vault nobody has opened since the coronation, and a clerk who adds up in three currencies at once.',cost:{timber:25,goods:20,iron:5},h:6,up:{goods:1}}
 });
-BTIER.treasury={2:{n:'Exchequer',cost:{timber:120,goods:120,iron:30},h:24,ug:2,uh:1.5,lines:{
+BTIER.treasury={2:{n:'Exchequer',cost:{food:416,timber:120,iron:30,goods:120},h:24,ug:2,uh:1.5,lines:{
   audit:{n:'Audit Office',s:'tax rises 50% smaller, rising to 60% at gold II, and every tax decree 1 mandate cheaper',d:'Tax rises from edicts, crises and briefings are 50% smaller, and tax decrees cost 1 mandate less. Uses 2 goods a day.',up:{goods:2}},
   bank:{n:'State Bank',s:'tax rises 50% smaller, rising to 60% at gold II, and your economy +2%, rising to +4%',d:'Tax rises from edicts, crises and briefings are 50% smaller. Your economy +2%. Uses 2 goods a day.',prosper:0.02,up:{goods:2}}}}};
 {const m=MILESTONES.find(m=>m.p===6);if(m)m.b=(m.b||[]).concat(TX_TRS);}
