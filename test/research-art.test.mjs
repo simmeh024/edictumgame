@@ -54,10 +54,12 @@ test('the styles: one theme shown, behind the words, none at high contrast', ()=
   assert.match(css,/\.rs-art\{[^}]*z-index:-1[^}]*pointer-events:none/,'behind the words, never in the way of a tap');
   /* the blend is the layer's: its fade would keep a picture's own blend from reaching the card */
   assert.match(css,/\.rs-art\{[^}]*mix-blend-mode:multiply\}/);assert.doesNotMatch(css,/\.rs-art img\{[^}]*mix-blend-mode/);
-  assert.match(css,/\n\.rsa-d\{display:none\}/);
+  assert.match(css,/\n\.rsa-d\{display:none;filter:brightness\([\d.]+\)\}/);
   for(const r of [':root[data-theme="dark"]',':root:not([data-theme="light"])']){
     assert(css.includes(`${r} .rs-art .rsa-d{display:block}`),`${r}: the dark picture`);
     assert(css.includes(`${r} .rs-art{--rsa-o:1;mix-blend-mode:screen}`),`${r}: blended into the card, which keeps its own colour`);assert(css.includes(`${r} .rs-art .rsa-l{display:none}`),`${r}: not the light one`);}
+  /* strong pictures (the owner, 22 December): what keeps the words and the state mark readable on them */
+  assert.match(css,/\.has-rsart \.rs-cb\{text-shadow:[^}]*var\(--rsa-bg\)/);assert.match(css,/\.has-rsart \.rs-st\{[^}]*background:var\(--rsa-bg\)/);
   assert(css.includes(':root[data-cmax] .rs-art,:root[data-contrast="high"] .rs-art{display:none}'));
 });
 

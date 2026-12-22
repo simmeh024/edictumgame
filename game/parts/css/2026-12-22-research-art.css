@@ -6,21 +6,24 @@
 .rs-card.has-rsart{position:relative;isolation:isolate;--rsa-bg:var(--sheet)}
 .rs-card.has-rsart.sel{--rsa-bg:var(--accent-soft)}
 .rs-card.has-rsart.rs-locked{--rsa-bg:var(--sheet-2)}
-.rs-art{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:4px;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent 12%,#000 72%);mask-image:linear-gradient(90deg,transparent 12%,#000 72%);mix-blend-mode:multiply}
+.rs-art{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:4px;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent 14%,rgba(0,0,0,.3) 48%,rgba(0,0,0,.54) 64%,#000 80%);mask-image:linear-gradient(90deg,transparent 14%,rgba(0,0,0,.3) 48%,rgba(0,0,0,.54) 64%,#000 80%);mix-blend-mode:multiply}
 .rs-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:right center;opacity:var(--rsa-o)}
-.rs-art{--rsa-o:.62}.rs-locked>.rs-art{--rsa-o:.42}
-.rsa-d{display:none}
+.rs-art{--rsa-o:1}.rs-locked>.rs-art{--rsa-o:.78}
+.rsa-d{display:none;filter:brightness(1.8)}
 :root[data-theme="dark"] .rs-art{--rsa-o:1;mix-blend-mode:screen}
-:root[data-theme="dark"] .rs-locked>.rs-art{--rsa-o:.6}
+:root[data-theme="dark"] .rs-locked>.rs-art{--rsa-o:.8}
 :root[data-theme="dark"] .rs-art .rsa-d{display:block}
 :root[data-theme="dark"] .rs-art .rsa-l{display:none}
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]) .rs-art{--rsa-o:1;mix-blend-mode:screen}
-  :root:not([data-theme="light"]) .rs-locked>.rs-art{--rsa-o:.6}
+  :root:not([data-theme="light"]) .rs-locked>.rs-art{--rsa-o:.8}
   :root:not([data-theme="light"]) .rs-art .rsa-d{display:block}
   :root:not([data-theme="light"]) .rs-art .rsa-l{display:none}
 }
-/* the words over it: a halo of the card's own colour */
-.has-rsart .rs-cb{text-shadow:0 0 2px var(--rsa-bg),0 0 4px var(--rsa-bg),0 0 8px var(--rsa-bg)}
+/* the words over it: a halo of the card's own colour, and a clear spot of it behind the lock, the tick or the ring;
+   the gold of Milestone leans to the ink, so it stays readable on the drawing */
+.has-rsart .rs-cb{text-shadow:0 0 1px var(--rsa-bg),0 0 3px var(--rsa-bg),0 0 5px var(--rsa-bg),0 0 9px var(--rsa-bg),0 0 14px var(--rsa-bg)}
+.has-rsart .rs-cc em{color:color-mix(in srgb,var(--mc-gold) 55%,var(--ink))}
+.has-rsart .rs-st{border-radius:50%;background:var(--rsa-bg);box-shadow:0 0 5px 4px var(--rsa-bg)}
 :root[data-cmax] .rs-art,:root[data-contrast="high"] .rs-art{display:none}
 :root[data-cmax] .has-rsart .rs-cb,:root[data-contrast="high"] .has-rsart .rs-cb{text-shadow:none}
