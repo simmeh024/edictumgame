@@ -11,12 +11,11 @@ again when the ground changes on the way. #827 added the rules: departure, with 
 conquest cap, where a march may pass, moves, recall, and what happens at arrival (see "The march rules" below). #828 fights
 the battle at arrival, and #829 picks who defends: the best division in range, or the Home Guard (see "The battle at
 arrival"). #831 lets the winner hold the hex, attack on from there or go home, and adds supply by range (see "Holding the
-hex"). The rest comes with the parts after it:
+hex"). #830 set what a battle costs and teaches ([docs/ca-losses.md](ca-losses.md)). The rest comes with the parts after it:
 
 | What | Issue |
 |---|---|
 | Picking a division for a hex, with its travel time | #826 (1d-02) |
-| How many units a battle costs, wounded and experience | #830 (1d-06) |
 | Fuel, ammunition and cut supply lines | part 2 |
 | The battle popup, and while you were away | #834, #835 |
 | The march on the map | #836 (1d-12) |
@@ -224,9 +223,10 @@ online:
    - a defender dug in adds `battle.dig` to its ground bucket (*set in the portal*; nothing while it is unset);
    - a side out of supply fights with `battle.supply` less, once ("Supply by range", below). Distance does nothing else.
 4. **The dice** are rolled on the server, as the referee rolls today. The attacker wins when the roll is below its chance.
-5. **The losses**, until #830 writes the loss curve: the winner loses 3% of each battalion at even odds, falling to 1% at
-   a 90% chance and above; the loser loses 10%. Whole units, battalion by battalion (`LOSS_STANDIN`). The Home Guard
-   loses nothing and inflicts only a winner's share: the attack loses as a winner would, whoever wins.
+5. **The losses** (#830, [docs/ca-losses.md](ca-losses.md)) follow the odds: the winner loses 3% of its units at even odds,
+   falling to 1% at a 90% chance and above; the loser 8 to 15%, more the surer the winner was. Whole units, the rest
+   carried to the division's next battle. An attack on the Home Guard costs very little, whoever wins, and the Home Guard
+   loses nothing. The crews are wounded or killed, and every battalion that fought gains experience.
    - Both sides' losses are sealed at once in their ledgers, naming the battle, and cut from their divisions
      (`lossesSeal`), the defender's while it is offline too. Both games show them as they show anything the server
      writes to their army.
@@ -251,7 +251,7 @@ waits on its target and cannot be called back. `battle.spread` and `battle.dig` 
 **Fought once.** The arrival's event is deleted in the battle's own transaction, so two runs of the resolver at once
 fight it exactly once.
 
-**Left for later:** the loss curve, wounded and experience (#830); a base's siege (#832); the popup and the report of battles while away
+**Left for later:** a base's siege (#832); the popup and the report of battles while away
 (#834, #835); the Defence Plan's standing orders, Hold and Fall back (#860), and the post bonus (part 1f); the Home Guard
 layer on the map (#856).
 
@@ -382,8 +382,8 @@ says where); for an attack, `last: MARCH_HOLD`.
 for hexes changing hands `groundAdd(w, db, { reg, parts, own: { [hex]: nation }, now })`.
 
 **The battle** (#828) is fought in the `arrive` handler (`fightAt`). Who may defend is `defendersOf`, the Home Guard
-`guardUnits`, the choice and the battle `fightOut`, and the losses `lossesOf` with `lossRates`, all in
-`functions/ca-fight.js`: #830 replaces the losses there. A division's range is `marchRange` and the hexes to its base
+`guardUnits`, the choice and the battle `fightOut`, all in `functions/ca-fight.js`; the losses are
+`lossesOf` with `lossRates` in `functions/ca-loss-core.js`. A division's range is `marchRange` and the hexes to its base
 `marchDist` (`functions/ca-march-core.js`, the game's copy too). A handler adds a due event of its
 own through `ctx.add(tx, {k, at, dep, u, x})`. In a test, `resolveRun` and `resolveRegion` take the config (`conf`) and
 the dice (`dice`); the callable and the tick never pass them.
@@ -443,7 +443,6 @@ once every 30 seconds at most, and the resolver's own tick fights it otherwise.
   - range: by the shortest-ranged unit, by tier; the distance against the steps of a march, every pair of a small grid;
   - who may defend: in range of its base, away, empty, dug in, a move it left, rested or not;
   - the Home Guard: half of today's army, whole units, at least one, the oldest models;
-  - the losses until #830;
   - the battle: the sea crossing, digging in, Mountain Troops, the ground, nobody defending; the strongest defence
     against this attack on every ground, the Home Guard only where stronger, its losses, ties;
   - in the resolver with real ledgers: a won and a lost battle, both sides' losses sealed at once (the defender

@@ -17,7 +17,8 @@
        k     'at' an attack, 'mv' a move (MARCH_KIND); to its target, fo the target's nation (an attack's)
        pt    the readiness points it spent; cs: it holds a place in the conquest cap; gv: the points a recall gave back
        bt    its battle at arrival (#828, caBattles/{bt}); w: it won; p: its chance; cw: when its land passed (a conquest in
-             the cap for 21 hours)
+             the cap for 21 hours); lu, lk, lw, xg: the units it lost, the soldiers killed and wounded with them, and the
+             bands of experience its battalions gained (#830)
      and of a division in the field (#831):
        hd    it holds the hex it stands on (marchHolds): it won it there, or joined a division of its nation that holds it
        cq    the conquest, sealed by the referee's key ({c, t, d, s, s2}, functions/referee-key.js): the nation's game puts

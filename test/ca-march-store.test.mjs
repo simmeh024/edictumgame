@@ -196,7 +196,7 @@ test('the march rules through the civic callable: an attack and a move set out, 
 
 test('a battle at arrival in the Reach: two runs at once fight it exactly once, the offline defender’s losses sealed, and the hex won is held and sealed (#831)', async () => {
   const a = 'cmrX', b = 'cmrY', now = Date.now(), end = now - 1000, R2 = landRoute('forbidden', 2), to = R2.h[2], h = [to + 1, to];
-  const conf = { v: 9, vals: { ...Object.fromEntries(Object.entries(SCHEMA.entries).map(([k, e]) => [k, e.def])), ...STAND_IN } };
+  const conf = { v: 9, vals: { ...Object.fromEntries(Object.entries(SCHEMA.entries).map(([k, e]) => [k, e.def])), ...STAND_IN, 'loss.lose': [0.1, 0.1] } };
   const slot = (m, c) => ({ m, x: 0, pk: c, u: { 1: c }, wc: 0 });
   await reach.doc('nations/' + a).set({ reg: 'forbidden', name: 'Battle A', j: JSON.stringify({ name: 'Battle A', wars: { [b]: { t: now - 86400000, g: 'c' } } }) });
   await reach.doc('nations/' + b).set({ reg: 'forbidden', name: 'Battle B', j: JSON.stringify({ name: 'Battle B' }) });
@@ -217,13 +217,17 @@ test('a battle at arrival in the Reach: two runs at once fight it exactly once, 
     assert.equal(mine.length, 1, JSON.stringify(mine)); assert.equal(mine[0].ok, true); assert.equal(mine[0].r.win, true);
     bt = mine[0].r.bt;
     const B = (await reach.doc('caBattles/' + bt).get()).data();
-    assert.deepEqual({ a: B.a, d: B.d, dd: B.dd, hg: B.hg, win: B.win, cv: B.cv, lost: B.lost.d }, { a, d: b, dd: 'd1', hg: false, win: true, cv: 9, lost: [{ div: 'd1', m: 'boltRifle', mk: 1, c: 20 }] });
+    assert.deepEqual({ a: B.a, d: B.d, dd: B.dd, hg: B.hg, win: B.win, cv: B.cv, lost: B.lost.d }, { a, d: b, dd: 'd1', hg: false, win: true, cv: 9, lost: [{ div: 'd1', i: 0, m: 'boltRifle', mk: 1, c: 20 }] });
     assert.equal((await reach.collection('caBattles').where('a', '==', a).get()).size, 1, 'one battle');
     /* the defender never signed in: its losses are in its ledger, once, and its division */
     const lose = (await L.ledgerEntries(reach, b)).entries.filter(e => e.k === 'lose');
     assert.deepEqual(lose.map(e => [e.m, e.c, e.r]), [['boltRifle', 20, bt]]);
     const army = (await F.forcesRef(reach, b).get()).data();
     assert.deepEqual([army.div.d1.s[0].u, army.rv, army.div.d1.df], [{ 1: 180 }, 8, end]);
+    /* their crews, 800 a squad (#830): most wounded, the rest killed and off the pool; and what the battle taught them */
+    const s0 = army.div.d1.s[0];
+    assert.deepEqual([s0.wc, B.men.d, army.kd.n], [9600, { k: 6400, w: 9600 }, 6400]);
+    assert.ok(s0.wh > end && s0.x > 0 && s0.x === B.xp.d && army.div.d1.lc === 0.5, JSON.stringify(army.div.d1));
     /* the march holds the hex, with a conquest anybody can check against the Reach's own public key; the region's record of
        who holds what names both nations and the march; the change of hands is told to the marches through it */
     const m = (await F.forceRef(reach, a, 'mar', 'mX').get()).data(), pub = (await reach.doc('referee/pub').get()).get('k');

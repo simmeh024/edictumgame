@@ -11,13 +11,13 @@
      - the attacker's chance from the battle formula (functions/ca-battle.js battle), on the target hex's own ground, its
        sea crossing and Mountain Troops; a defender dug in when its division got there first (interception, #827);
      - the dice rolled on the server, as the referee rolls today;
-     - both sides' losses sealed at once in their ledgers and divisions (lossesSeal), the defender's too while offline,
-       so both games show them as they show anything the server writes to their army;
+     - both sides' losses by the odds, in whole units (#830, functions/ca-loss-core.js), sealed at once in their ledgers and
+       divisions (lossesSeal), the defender's too while offline, so both games show them as they show anything the server
+       writes to their army; their crews wounded or killed, and the experience of the battalions that fought;
      - the battle kept for the admins with the config's version it was fought with (caBattles/{id});
      - won, the division holds the hex (HOLD_COL), and its land passes unless landStays says why not (#831).
    This module works the battle out and writes nothing; the handler writes. What later parts replace:
-     - the losses (#830, the loss curve, wounded, experience): until then a stand-in, LOSS_STANDIN; the Home Guard takes
-       none and costs the attack only a winner's share;
+     - the daily cap on a victim's losses (#849), and a division destroyed (#833);
      - the Defence Plan's standing orders (Hold, Fall back; #860) and the post bonus (part 1f);
      - fuel, ammunition and cut supply lines (part 2), base sieges (#832), the popup (#834). */
 import { readFileSync } from 'node:fs';
@@ -27,7 +27,8 @@ import { expOf, moraleOf, strCfg } from './ca-strength.js';
 import { HOLD_COL } from './ca-forces.js';
 import { marchCfg, marchDugIn, marchHolds, marchSupply } from './ca-march-core.js';
 import { cmdOf, cmdWin } from './ca-cmd-core.js';
-import { brigadesOf, guardOf, MUSTER_SHOPS } from './ca-muster.js';
+import { lossCfg, lossRates, lossesOf, xpGain } from './ca-loss-core.js';
+import { brigadesOf, guardCounts, MUSTER_SHOPS } from './ca-muster.js';
 import { BLUEPRINTS } from './ca-designs.js';
 import { csgCityAt, warOf } from './war-rules.js';
 import DATA from './civic-data.json' with { type: 'json' };
@@ -49,9 +50,6 @@ export const DIG_KEY = 'battle.dig';
 export const SEA_SLOW = 0.75;
 /* a battle whose numbers are not all set yet is put off this long, and fought then */
 export const FIGHT_LATER = 3600000;
-/* the losses until #830 writes the loss curve (idea 465): the winner loses 3% of each battalion at even odds, down to 1%
-   at 90% and above; the loser 10%. Rounded to whole units, battalion by battalion */
-export const LOSS_STANDIN = Object.freeze({ winEven: 0.03, winSure: 0.01, lose: 0.1 });
 /* the defender's marches to the target read for interception, at most */
 export const DUG_READ_MAX = 20;
 /* a defending division fights at most one battle a tick (idea 469): the resolver's tick, five minutes on the region clock
@@ -102,13 +100,14 @@ export function gridOf(reg) {
   return R && Number.isInteger(R.cols) && Number.isInteger(R.rows) ? { cols: R.cols, rows: R.rows } : null;
 }
 
-/* the numbers a battle needs: the formula's, strength's, the Home Guard's, the ranges, and digging in. missing lists the
-   keys with no value yet (digging in and the ranges never hold a battle up: nothing, and the rules' own, while unset) */
+/* the numbers a battle needs: the formula's, strength's, the Home Guard's, the losses' (#830), the ranges, and digging in;
+   vals, the config's own, for self-defence and the crews. missing lists the keys with no value yet (digging in and the
+   ranges never hold a battle up: nothing, and the rules' own, while unset) */
 export function fightCfg(vals) {
-  const get = k => (plain(vals) ? vals[k] : undefined), b = cfgFrom(get), s = strCfg(get), dig = get(DIG_KEY);
+  const get = k => (plain(vals) ? vals[k] : undefined), b = cfgFrom(get), s = strCfg(get), l = lossCfg(get), dig = get(DIG_KEY);
   const guard = { share: get('guard.share'), per: get('muster.perBrigade'), mix: get('muster.mix') };
   const gm = GUARD_KEYS.filter(k => get(k) === undefined || get(k) === null);
-  return { cfg: b.cfg, str: s.cfg, dig: fin(dig) && dig > 0 ? dig : 0, march: marchCfg(get), guard, missing: [...new Set([...b.missing, ...s.missing, ...gm])] };
+  return { cfg: b.cfg, str: s.cfg, dig: fin(dig) && dig > 0 ? dig : 0, march: marchCfg(get), guard, loss: l.cfg, vals: plain(vals) ? vals : {}, missing: [...new Set([...b.missing, ...s.missing, ...gm, ...l.missing])] };
 }
 
 /* the dice: a number in [0, 1), as the referee rolls today (functions/index.js) */
@@ -152,28 +151,11 @@ export function defendersOf({ D, army, bases, to, cols, atk, moves, at, rest, mc
    → [{branch, tier, count, sections, exp, morale, m, mk}] */
 export function guardUnits(army, G, str) {
   const share = fin(G && G.share) && G.share > 0 ? G.share : 0, per = fin(G && G.per) && G.per > 0 ? G.per : 0;
-  const n = guardOf(brigadesOf(army), { guard: share, perBrigade: per }), U = n > 0 ? Math.max(1, Math.round(n)) : 0;
-  const [ma, mt] = (Array.isArray(G && G.mix) && G.mix.length === 2 ? G.mix : [1, 0]).map(x => (fin(x) && x > 0 ? x : 0)), each = ma + mt;
-  const tanks = each ? Math.round(U * mt / each) : 0, counts = [U - tanks, tanks], exp = expOf(0, str), morale = moraleOf(undefined, str);
+  const counts = guardCounts(brigadesOf(army), { guard: share, perBrigade: per, mix: G && G.mix }), exp = expOf(0, str), morale = moraleOf(undefined, str);
   return MUSTER_SHOPS.map((w, i) => {
     const B = Object.values(BLUEPRINTS).find(r => r.ws === w);
     return { branch: B.br, tier: 1, count: counts[i], sections: 0, exp, morale, m: B.m, mk: B.mark };
   }).filter(u => u.count > 0);
-}
-
-/* the share of each battalion a side loses (until #830): p the attacker's chance, win whether the attacker won */
-export function lossRates(p, win) {
-  const L = LOSS_STANDIN, pw = win ? p : 1 - p, t = Math.max(0, Math.min(1, (pw - 0.5) / 0.4)), w = L.winEven - (L.winEven - L.winSure) * t;
-  return win ? { att: w, def: L.lose } : { att: L.lose, def: w };
-}
-/* a division's losses at a rate: whole units, battalion by battalion, for lossesSeal → [{div, m, mk, c}] */
-export function lossesOf(units, rate, div) {
-  const out = [];
-  for (const u of Array.isArray(units) ? units : []) {
-    const c = Math.round(u.count * rate);
-    if (c > 0) out.push({ div, m: u.m, mk: u.mk, c });
-  }
-  return out;
 }
 
 /* how strong a defence is against this attack: the defence's strength over the attack's (counters weigh each side by the
@@ -188,11 +170,12 @@ const held = r => (r.att > 0 ? r.def / r.att : Infinity);
    Who defends (idea 440): each division that may, weighed against this attack on this hex, dug in if it is; the strongest
    defends (ties: one dug in, then by id). The Home Guard defends instead only where it is stronger still; never both, and
    never on a hex a division holds in the field (hold). With neither, nobody: the attack has its highest chance.
-   The losses (until #830): LOSS_STANDIN by the odds; the Home Guard loses nothing and costs the attack only a winner's
-   share, whoever wins.
+   The losses (#830): by the odds, in whole units (functions/ca-loss-core.js); the Home Guard loses nothing and costs the
+   attack very little, whoever wins. carry: what each division still owes from its last battle ({att, def: {div}}, lc on
+   its record); lc: what it owes after this one. xp: the experience each side's battalions gain.
    → {p, roll, win, att, def, who: {div, dug, hg, out} or null, gp: the Home Guard's odds against the attack (null without one),
-      units: {att, def}, lost: {att, def}} */
-export function fightOut({ A, D, div, cands, guard, where, sea, mountainTroops, out = false, C, roll }) {
+      units: {att, def}, rate: {att, def}, lost: {att, def}, lc: {att, def}, xp: {att, def}} */
+export function fightOut({ A, D, div, cands, guard, where, sea, mountainTroops, out = false, C, roll, carry = {} }) {
   const au = A && plain(A.divs) && plain(A.divs[div]) ? A.divs[div].units : [];
   const att = { units: au, situation: [], support: [], slow: sea ? [SEA_SLOW] : [], mountainTroops: mountainTroops === true, outOfSupply: out === true };
   const fight = (units, dug, short) => battle(att, { units, situation: [], support: [], ground: dug && C.dig > 0 ? [C.dig] : [], outOfSupply: short === true },
@@ -206,11 +189,15 @@ export function fightOut({ A, D, div, cands, guard, where, sea, mountainTroops, 
   }
   const gu = Array.isArray(guard) && !(cands || []).some(c => c.hold) ? guard : [], gr = gu.length ? fight(gu, false) : null;
   if (gr && (!best || held(gr) > held(best.r) + 1e-12)) best = { who: { div: '', dug: false, hg: true, out: false }, units: gu, r: gr };
-  const r = best ? best.r : fight([], false), win = roll < r.p, rate = lossRates(r.p, win), hg = !!(best && best.who.hg);
+  const r = best ? best.r : fight([], false), win = roll < r.p, hg = !!(best && best.who.hg), dd = best && !hg ? best.who.div : '';
+  /* with nobody defending, a sure win: no losses, and nothing learned */
+  const rate = best ? lossRates(C.loss, r.p, win, hg) : { att: 0, def: 0 };
+  const la = lossesOf(au, rate.att, { vals: C.vals, div, lc: carry.att, keep: win }), ld = lossesOf(dd ? best.units : [], rate.def, { vals: C.vals, div: dd, lc: dd && carry.def ? carry.def[dd] : undefined, keep: !win });
   return {
     p: r.p, roll, win, att: r.att, def: r.def, who: best ? best.who : null, gp: gr ? gr.p : null,
     units: { att: au, def: best ? best.units : [] },
-    lost: { att: lossesOf(au, hg ? Math.min(rate.att, rate.def) : rate.att, div), def: best && !hg ? lossesOf(best.units, rate.def, best.who.div) : [] },
+    rate, lost: { att: la.lost, def: ld.lost }, lc: { att: la.lc, def: ld.lc },
+    xp: { att: best ? xpGain(C.loss, r.p, win, hg) : 0, def: dd ? xpGain(C.loss, 1 - r.p, !win) : 0 },
   };
 }
 

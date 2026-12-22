@@ -10,8 +10,9 @@
                  best division in range or dug in, or its Home Guard where that is stronger (#829): won, it holds the hex
                  (st 'in', w and hd true) and its land passes, sealed as a conquest (cq; it counts in the cap for 21
                  hours, cw) unless landStays says why not (ls); lost, it turns home the whole way (st 'back', w false),
-                 its place in the cap released. Both sides' losses are sealed at once, the
-                 defender's while offline too, and the battle kept (caBattles/{id}). A battle whose numbers are not all
+                 its place in the cap released. Both sides' losses are sealed at once, the defender's while offline too,
+                 their crews wounded or killed, their battalions wiser (#830, functions/ca-loss-core.js), and the battle
+                 kept (caBattles/{id}). A battle whose numbers are not all
                  set yet is put off an hour;
                - a hex a division holds in the field (#831, functions/ca-fight.js HOLD_COL) is fought over with that
                  division's nation, whoever's land the map shows: an attack there meets it, and a move that finds an
@@ -41,6 +42,9 @@ import { GROUND_MAX, groundChange, groundOwners, marchAgain, marchAt, marchHolds
 import { armyNow, forcesLoad, lossesSeal } from './ca-strength.js';
 import { caCfgLoad } from './ca-config.js';
 import { BASE_COL, BATTLE_COL, DEF_REST, DUG_READ_MAX, FIGHT_LATER, defendersOf, dice, fightCfg, fightOut, gridOf, groundAt, guardUnits, holdRef, landStays, victory } from './ca-fight.js';
+import { divAfter, healMs, refillMs, tollOf } from './ca-loss-core.js';
+import { deadAdd } from './ca-crew-core.js';
+import { bldEffects } from './ca-bld-core.js';
 import { refereeKey, sealConquest } from './referee-key.js';
 import { regionMs } from './forbidden.js';
 import { nationText } from './nationtext.js';
@@ -73,11 +77,11 @@ async function armyLoad(tx, ctx, u) {
   if (!ctx.state.has(armyKey(u))) { const s = await tx.get(forcesRef(ctx.db, u)); ctx.state.set(armyKey(u), s.exists ? s.data() : null); }
 }
 /* a change to one division of a nation's army record, written whole, its revision one up; nothing when it has no such
-   division */
-function armyChange(tx, ctx, u, div, f) {
+   division. more: a change to the record itself with it (the soldiers killed, kd: #830) */
+function armyChange(tx, ctx, u, div, f, more = {}) {
   const A = ctx.state.get(armyKey(u)), D = A && plain(A.div) && plain(A.div[div]) ? A.div[div] : null;
   if (!D) return;
-  const { v: _v, t: _t, reg: _r, rv: _rv, ...keep } = A, next = { ...keep, div: { ...A.div, [div]: f(D) }, rv: (Number.isInteger(A.rv) ? A.rv : 0) + 1 };
+  const { v: _v, t: _t, reg: _r, rv: _rv, ...keep } = A, next = { ...keep, ...more, div: { ...A.div, [div]: f(D) }, rv: (Number.isInteger(A.rv) ? A.rv : 0) + 1 };
   forcesSet(tx, ctx.db, u, { reg: ctx.reg, parts: ctx.parts, data: next, now: ctx.now });
   ctx.state.set(armyKey(u), { ...next, v: 1, t: ctx.now, reg: ctx.reg });
 }
@@ -116,6 +120,8 @@ function putOff(tx, ev, m, ctx, at, why) {
   return { next: { due: ctx.add(tx, { k: 'arrive', at, dep: Number(m.at && m.at[0]) || ev.dep, u: ev.u, x: ev.x }) }, out: { to: m.h[m.h.length - 1], k: m.k, later: why } };
 }
 
+/* the part of a unit a division still owes from its last battle (#830: losses are whole units) */
+const owed = (army, id) => (army && plain(army.div) && plain(army.div[id]) ? army.div[id].lc : undefined);
 /* a battle at arrival (#828; functions/ca-fight.js): fought, its losses sealed on both sides, kept, and the march told.
    foe: whom it is fought with, the nation whose division holds the hex or whose land it is; H: who held it in the field.
    → {next: the march's change, out: what the run reports} */
@@ -131,7 +137,7 @@ function fightAt(tx, ev, m, L, ctx, foe, H) {
   /* the attacker's supply (#831): beyond its range from its base, once */
   const AD = A && plain(A.divs) ? A.divs[m.div] : null, out = !marchSupply(F.base, to, AD ? AD.units : [], cols, C.march).ok;
   const r = fightOut({ A, D, div: m.div, cands, out, guard: guardUnits(F.na, C.guard, C.str), where, sea: m.sea === true, mountainTroops: F.mt, C,
-    roll: ctx.dice ? ctx.dice() : dice() });
+    roll: ctx.dice ? ctx.dice() : dice(), carry: { att: owed(FA.army, m.div), def: Object.fromEntries(cands.map(c => [c.div, owed(FD.army, c.div)])) } });
   const who = r.who, dd = who && !who.hg ? who.div : '';
   const id = ctx.db.collection(BATTLE_COL).doc().id, seal = (u, Fx, lost) => {
     if (!lost.length) return [];
@@ -141,11 +147,17 @@ function fightAt(tx, ev, m, L, ctx, foe, H) {
   };
   /* the losses, sealed at once on both sides: the defender's whether it is online or not (the Home Guard loses none) */
   const ld = seal(foe, FD, r.lost.def), la = seal(ev.u, FA, r.lost.att);
+  /* what it cost and taught the divisions that fought (#830): their crews wounded or killed, fewer dead with a Field Hospital
+     at the division's base; experience; and the part of a unit each still owes */
+  const LC = C.loss, heal = regionMs(ctx.reg, healMs(LC)), refill = regionMs(ctx.reg, refillMs(LC)), AB = FD.army && plain(FD.army.div) && dd ? FD.army.div[dd] : null;
+  const ta = tollOf(r.units.att, r.lost.att, { vals: C.vals, L: LC, save: bldEffects(C.vals, F.hb).save });
+  const td = dd ? tollOf(r.units.def, r.lost.def, { vals: C.vals, L: LC, save: bldEffects(C.vals, F.bases.find(b => AB && b.id === AB.b)).save }) : { by: {}, c: 0, k: 0, w: 0 };
+  const fought = (T, lc, gain) => D0 => divAfter(D0, T, { lc, gain, at: ev.at, heal }), dead = (u, k) => (k ? { kd: deadAdd((ctx.state.get(armyKey(u)) || {}).kd, k, ev.at, refill) } : {});
   /* each army record one revision up; the winner's commander banks the victory's merit; the defending division has fought
      its battle of this tick (df) */
-  const keep = D0 => D0;
-  armyChange(tx, ctx, ev.u, m.div, r.win ? victory(F.conf.vals, m.div) : keep);
-  if (dd) armyChange(tx, ctx, foe, dd, D0 => ({ ...(r.win ? D0 : victory(F.conf.vals, dd)(D0)), df: ev.at }));
+  const after = (f, won, id) => D0 => (won ? victory(F.conf.vals, id)(f(D0)) : f(D0));
+  armyChange(tx, ctx, ev.u, m.div, after(fought(ta, r.lc.att, r.xp.att), r.win, m.div), dead(ev.u, ta.k));
+  if (dd) armyChange(tx, ctx, foe, dd, D0 => ({ ...after(fought(td, r.lc.def, r.xp.def), !r.win, dd)(D0), df: ev.at }), dead(foe, td.k));
   FA.army = ctx.state.get(armyKey(ev.u)); FD.army = ctx.state.get(armyKey(foe));
   /* won: whose land it was, and whether it passes (#831). A division that held the hex in the field gives way to the
      winner's; the land follows only when it was that nation's: passed to it, or its own all along */
@@ -154,11 +166,13 @@ function fightAt(tx, ev, m, L, ctx, foe, H) {
     const field = !!(H && H.u === foe), land = field && H.ps === true ? foe : m.ow === true ? ev.u : m.fo;
     ls = land === ev.u ? 'own' : land !== foe ? 'field' : landStays({ mine: F.mine, them: F.them, uid: ev.u, foe, to, cols, now: ctx.now });
   }
+  /* what the attacker's page says of it: units lost, soldiers killed and wounded, and experience gained */
+  const cost = { lu: ta.c, lk: ta.k, lw: ta.w, xg: r.xp.att };
   const brief = us => us.map(u => ({ m: u.m, mk: u.mk, c: u.count }));
   tx.create(ctx.db.collection(BATTLE_COL).doc(id), {
     reg: ctx.reg, t: ev.at, at: ctx.now, by: ctx.by, c: to, a: ev.u, d: foe, x: ev.x, ad: m.div, dd, dug: !!(who && who.dug), hg: !!(who && who.hg),
     gp: r.gp, nd: cands.length, p: r.p, roll: r.roll, win: r.win, sa: r.att, sd: r.def, g: where, sea: m.sea === true, mt: F.mt === true, cv: F.conf.v ?? null,
-    ua: brief(r.units.att), ud: brief(r.units.def), lost: { a: la, d: ld }, oa: out, od: !!(who && who.out), ...(r.win ? { ls } : {}),
+    ua: brief(r.units.att), ud: brief(r.units.def), lost: { a: la, d: ld }, men: { a: { k: ta.k, w: ta.w }, d: { k: td.k, w: td.w } }, xp: { a: r.xp.att, d: r.xp.def }, oa: out, od: !!(who && who.out), ...(r.win ? { ls } : {}),
   });
   if (r.win) {
     /* every division of the loser on the hex turns home, the way it came */
@@ -177,12 +191,12 @@ function fightAt(tx, ev, m, L, ctx, foe, H) {
     tx.set(holdRef(ctx.db, ctx.reg, to), hold);
     ctx.state.set(holdKey(to), hold);
     if (!ls) ctx.add(tx, { k: 'ground', at: ctx.now, dep: ev.at, d: { w: { [to]: ev.u } } });
-    return { next: { st: 'in', ar: ev.at, bt: id, w: true, p: r.p, cs: false, hd: true, ...(ls ? { ls } : { cw: ev.at, cq: sealConquest(F.key, { uid: ev.u, c: to, t: ev.at, d: foe }) }) },
+    return { next: { st: 'in', ar: ev.at, bt: id, w: true, p: r.p, ...cost, cs: false, hd: true, ...(ls ? { ls } : { cw: ev.at, cq: sealConquest(F.key, { uid: ev.u, c: to, t: ev.at, d: foe }) }) },
       out: { to, k: 'at', bt: id, win: true, p: r.p, land: ls || 'passed', ...(gone ? { gone } : {}) } };
   }
   /* lost: home the whole way, in the time it took (functions/ca-march-core.js marchHome); away until then */
   const hm = ev.at + marchHome({ ...m, st: 'in' }, ev.at), due = ctx.add(tx, { k: 'arrive', at: hm, dep: ev.at, u: ev.u, x: ev.x });
-  return { next: { st: 'back', ar: ev.at, bk: ev.at, hm, due, bt: id, w: false, p: r.p, cs: false, gv: 0 }, out: { to, k: 'at', bt: id, win: false, p: r.p } };
+  return { next: { st: 'back', ar: ev.at, bk: ev.at, hm, due, bt: id, w: false, p: r.p, ...cost, cs: false, gv: 0 }, out: { to, k: 'at', bt: id, win: false, p: r.p } };
 }
 
 /* a march arrives (above) */
@@ -212,7 +226,9 @@ export const MARCH_ARRIVE_DUE = Object.freeze({
            attacker's base, for its supply, and the key a conquest is sealed with (#831) */
         L.fight = { conf, mt: plain(mine.policies) && mine.policies.mountainTroops === true, moves, mine, them, key,
           na: b.get('army'), bases: bq.docs.map(x => ({ ...x.data(), id: x.id })).filter(x => x.reg === ctx.reg),
-          base: own.exists && own.get('reg') === ctx.reg && Number.isInteger(own.get('c')) ? own.get('c') : null };
+          base: own.exists && own.get('reg') === ctx.reg && Number.isInteger(own.get('c')) ? own.get('c') : null,
+          /* and the base itself, for its Field Hospital (#830) */
+          hb: own.exists && own.get('reg') === ctx.reg ? own.data() : null };
       }
     }
     return L;

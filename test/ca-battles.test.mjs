@@ -6,7 +6,7 @@
 //   - range (#829): a division's, by its shortest-ranged unit; hexes counted as a march goes, never over the east edge;
 //   - who may defend (#829): divisions at home in range of their base, or dug in on the hex first, rested since their
 //     last battle (one a tick); the Home Guard, from today's army, in the oldest models;
-//   - the stand-in losses until #830, whole units, from the odds; none for the Home Guard, little against it;
+//   - its losses are the loss rules' (#830; the rules themselves: test/ca-losses.test.mjs), none for the Home Guard;
 //   - the battle itself: the strongest defence against this attack, the Home Guard only where it is stronger, never
 //     both; the sea crossing, digging in, Mountain Troops, the ground, nobody defending;
 //   - in the resolver, on a stand-in database with real ledgers: a won and a lost battle, both sides' losses sealed at once
@@ -27,6 +27,7 @@ import * as FT from '../functions/ca-fight.js';
 import * as R from '../functions/ca-resolver.js';
 import * as MS from '../functions/ca-march.js';
 import * as K from '../functions/ca-march-core.js';
+import { lossRates, lossesOf } from '../functions/ca-loss-core.js';
 import { ledgerNext, ledgerEmpty, ledgerCount } from '../functions/ca-ledger.js';
 import { caPartsOf } from '../functions/ca-gate.js';
 import { regionGrid, hexDistIn } from '../functions/ca-bases.js';
@@ -42,8 +43,12 @@ const code = e => (e && e.details && e.details.code) || (e && e.code);
 const close = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-9, `${m || ''} ${a} ≈ ${b}`);
 const OFF = caPartsOf(null);
 const VALS = Object.fromEntries(Object.keys(SCHEMA.entries).map(k => [k, SCHEMA.entries[k].def]));
-/* CI's stand-in numbers (tools/ca-balance.mjs), never the game's; digging in at a made-up 0.3 */
-const CONF = { v: 9, vals: { ...VALS, ...STAND_IN, 'battle.dig': 0.3 } };
+/* CI's stand-in numbers (tools/ca-balance.mjs), never the game's; digging in at a made-up 0.3, and a loser that always loses
+   10%, so the counts below are plain */
+const CONF = { v: 9, vals: { ...VALS, ...STAND_IN, 'battle.dig': 0.3, 'loss.lose': [0.1, 0.1] } };
+const LOSS = FT.fightCfg(CONF.vals).loss;
+/* what a side loses by the rules: the share by the odds, in whole units, from a division that never fought */
+const took = (us, p, win, side, div, hg = false) => lossesOf(us, lossRates(LOSS, p, win, hg)[side], { vals: CONF.vals, div, keep: side === 'att' ? win : !win }).lost;
 const REG = 'forbidden', MIN = 60000, T0 = 1_700_000_000_000, NOW = T0 + 10 * 86400000;
 const RIFLE = 'boltRifle', TANK = 'landship';
 
@@ -193,17 +198,6 @@ test('the Home Guard: half of today’s army, worked out live, in whole fresh un
   assert.deepEqual(new Set(FT.guardUnits(5, C.guard, C.str).map(u => u.m)), new Set(Object.keys(BLUEPRINTS)), 'the tier I blueprints, every nation’s oldest models');
 });
 
-test('the losses until #830: whole units, the winner 3% at even odds to 1% when sure, the loser 10%', () => {
-  const L = FT.LOSS_STANDIN;
-  assert.deepEqual(FT.lossRates(0.5, true), { att: L.winEven, def: L.lose });
-  close(FT.lossRates(0.9, true).att, L.winSure); close(FT.lossRates(0.95, true).att, L.winSure);
-  close(FT.lossRates(0.7, true).att, 0.02, 'half way');
-  close(FT.lossRates(0.2, false).def, 0.03 - 0.02 * 0.75, 'the defender won at 80%');
-  assert.equal(FT.lossRates(0.2, false).att, L.lose);
-  const us = [{ m: RIFLE, mk: 1, count: 200 }, { m: TANK, mk: 2, count: 3 }, { m: TANK, mk: 1, count: 15 }];
-  assert.deepEqual(FT.lossesOf(us, 0.1, 'd1'), [{ div: 'd1', m: RIFLE, mk: 1, c: 20 }, { div: 'd1', m: TANK, mk: 1, c: 2 }], 'rounded, battalion by battalion; none of 0.3');
-});
-
 test('the battle: sea crossing, digging in, Mountain Troops, the ground, and nobody defending', () => {
   const C = FT.fightCfg(CONF.vals), A = { divs: { d1: { units: [tk(60)] } } }, D = { divs: { d1: { units: [inf(150)] } } };
   const go = (o = {}) => FT.fightOut({ A, D, div: 'd1', cands: [{ div: 'd1', dug: false }], guard: [], where: LOWLAND, sea: false, C, roll: 0.5, ...o });
@@ -215,9 +209,9 @@ test('the battle: sea crossing, digging in, Mountain Troops, the ground, and nob
   const mt = go({ where: { terrain: 'mountains', forest: false }, mountainTroops: true }), mo = go({ where: { terrain: 'mountains', forest: false } });
   close(mt.def / mo.def, (1 + 0.92 / 2) / 1.92, 'Mountain Troops halve the advantage');
   const none = go({ cands: [] });
-  assert.equal(none.p, 0.95, 'nobody defends: the highest chance'); assert.deepEqual([none.who, none.lost.def], [null, []]);
+  assert.equal(none.p, 0.95, 'nobody defends: the highest chance'); assert.deepEqual([none.who, none.lost, none.xp], [null, { att: [], def: [] }, { att: 0, def: 0 }], 'and nothing lost or learned');
   assert.equal(go({ roll: base.p - 1e-9 }).win, true); assert.equal(go({ roll: base.p }).win, false);
-  assert.deepEqual(go({ roll: 0 }).lost, { att: FT.lossesOf([tk(60)], FT.lossRates(base.p, true).att, 'd1'), def: FT.lossesOf([inf(150)], 0.1, 'd1') });
+  assert.deepEqual(go({ roll: 0 }).lost, { att: took([tk(60)], base.p, true, 'att', 'd1'), def: [{ div: 'd1', m: RIFLE, mk: 1, c: 15 }] });
 });
 
 test('who defends: the strongest defence against this attack, the Home Guard only where it is stronger still, never both', () => {
@@ -232,14 +226,15 @@ test('who defends: the strongest defence against this attack, the Home Guard onl
     assert.equal(r.who.div, best.who.div, where.terrain); assert.equal(r.p, best.p);
     assert.ok(each.every(o => ratio(o) <= ratio(r) + 1e-12), where.terrain);
   }
-  /* the Home Guard: only where stronger; it loses nothing, and the attack loses a winner's share whoever wins */
+  /* the Home Guard: only where stronger; it loses nothing, and costs the attack very little, whoever wins */
   const weak = [inf(3), tk(2)], strong = [inf(400), tk(200)];
   assert.deepEqual(go({ guard: weak }).who, go().who, 'a weaker Home Guard stays home'); assert.ok(go({ guard: weak }).gp > go().p);
   const hg = go({ guard: strong, roll: 0.999999 });
   assert.deepEqual([hg.who, hg.lost.def, hg.units.def], [{ div: '', dug: false, hg: true, out: false }, [], strong]);
-  assert.deepEqual(hg.lost.att, FT.lossesOf([tk(60)], FT.lossRates(hg.p, false).def, 'a'), 'beaten by the Home Guard: a winner’s share');
+  assert.deepEqual([hg.win, hg.lost.att, hg.rate], [false, [], { att: LOSS.guard[0], def: 0 }], 'beaten by the Home Guard: 0.2% of 60, not a whole unit');
+  close(hg.lc.att, 0.5 + 60 * LOSS.guard[0], 'but owed: carried to its next battle');
   const hw = go({ guard: weak, cands: [], roll: 0 });
-  assert.deepEqual([hw.who.hg, hw.lost.def], [true, []]); assert.deepEqual(hw.lost.att, FT.lossesOf([tk(60)], FT.lossRates(hw.p, true).att, 'a'));
+  assert.deepEqual([hw.who.hg, hw.lost.def], [true, []]); assert.deepEqual(hw.lost.att, took([tk(60)], hw.p, true, 'att', 'a', true));
   /* a tie: the division, not the Home Guard; one dug in before one that is not */
   assert.equal(go({ cands: [{ div: 'd3', dug: false }], guard: [inf(20)] }).who.div, 'd3');
   const twin = { divs: { d1: { units: [inf(20)] }, d2: { units: [inf(20)] } } };
@@ -255,8 +250,8 @@ test('a battle won at arrival: both sides’ losses sealed at once, the defender
     { reg: REG, t: m.end, c: LOW, a: 'nA', d: 'nB', x: 'm1', ad: 'd1', dd: 'd1', dug: false, hg: false, nd: 2, win: true, roll: 0, cv: 9, g: LOWLAND, sea: false, by: 'test' });
   assert.deepEqual(B.ua, [{ m: TANK, mk: 1, c: 60 }]); assert.deepEqual(B.ud, [{ m: RIFLE, mk: 1, c: 200 }], 'B’s strongest division in range');
   assert.ok(B.gp > B.p, 'its Home Guard would have been weaker');
-  const la = Math.round(60 * FT.lossRates(B.p, true).att), ld = 20;
-  assert.deepEqual(B.lost, { a: la ? [{ div: 'd1', m: TANK, mk: 1, c: la }] : [], d: [{ div: 'd1', m: RIFLE, mk: 1, c: ld }] });
+  const la = Math.round(60 * lossRates(LOSS, B.p, true).att), ld = 20;
+  assert.deepEqual(B.lost, { a: la ? [{ div: 'd1', i: 0, m: TANK, mk: 1, c: la }] : [], d: [{ div: 'd1', i: 0, m: RIFLE, mk: 1, c: ld }] });
   /* the defender's losses: in its ledger, naming the battle, and its division; its record one revision up; d1 has fought
      its battle of this tick */
   assert.equal(ledgerCount(get(db, 'caLedger/nB'), RIFLE, 1), 400 - ld);
@@ -284,8 +279,8 @@ test('a battle lost at arrival: the attacker home the whole way, its place relea
   const r = await run(db, m.end, { roll: 0.999999 }), [B] = battles(db);
   assert.deepEqual(r.ev[0].r, { to: HILL, k: 'at', bt: B.id, win: false, p: B.p });
   assert.deepEqual([B.g, B.dd], [{ terrain: 'hills', forest: false }, 'd1'], 'fought on the hex’s own ground, by the division whose base stands on it');
-  const la = Math.round(60 * 0.1), ld = Math.round(200 * FT.lossRates(B.p, false).def);
-  assert.deepEqual(B.lost.a, [{ div: 'd1', m: TANK, mk: 1, c: la }]);
+  const la = Math.round(60 * 0.1), ld = Math.round(200 * lossRates(LOSS, B.p, false).def);
+  assert.deepEqual(B.lost.a, [{ div: 'd1', i: 0, m: TANK, mk: 1, c: la }]);
   assert.equal(ledgerCount(get(db, 'caLedger/nA'), TANK, 1), 60 - la);
   assert.equal(ledgerCount(get(db, 'caLedger/nB'), RIFLE, 1), 400 - ld);
   assert.deepEqual([get(db, 'caForces/nB').div.d1.c.m, get(db, 'caForces/nB').div.d1.df], [2, m.end], 'the defence won: its commander banks the merit');
@@ -308,8 +303,9 @@ test('the Home Guard defends where no division is in range, and where every divi
       const db = world({ aBase: FAR, ...o }), before = structuredClone(get(db, 'caForces/nB')), m = marchIn(db, { to: FAR }), r = await run(db, m.end, { roll }), [B] = battles(db);
       assert.deepEqual({ dd: B.dd, hg: B.hg, dug: B.dug, ud: B.ud, nd: B.nd, gp: B.gp, lostD: B.lost.d }, { dd: '', hg: true, dug: false, ud: GUARD5, nd: 0, gp: B.p, lostD: [] }, why);
       assert.equal(r.ev[0].r.win, roll === 0);
-      const rate = FT.lossRates(B.p, roll === 0), la = Math.round(60 * Math.min(rate.att, rate.def));
-      assert.deepEqual(B.lost.a, la ? [{ div: 'd1', m: TANK, mk: 1, c: la }] : [], `${why}: a winner’s share, whoever wins`);
+      const owes = 60 * lossRates(LOSS, B.p, roll === 0, true).att;
+      assert.ok(owes < 0.5 && !B.lost.a.length, `${why}: very little, whoever wins: ${owes} of a unit`);
+      close(get(db, 'caForces/nA').div.d1.lc, 0.5 + owes, `${why}: carried`);
       assert.equal(ledgerCount(get(db, 'caLedger/nB'), RIFLE, 1), 400, `${why}: nothing out of the ledger`);
       assert.equal(pageOf(db, 'nB').filter(e => e.k === 'lose').length, 0);
       assert.deepEqual(get(db, 'caForces/nB'), before, `${why}: its army untouched, no merit, no revision`);

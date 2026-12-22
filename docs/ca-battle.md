@@ -104,8 +104,9 @@ runs.
 
 The typical nations (`functions/ca-typical.json`) are written by `node tools/ca-balance.mjs` from the economy sheet's
 figures and the game's own army formula (`armyRaw`, read from the game's source), at middle settings. Each brings one
-division as Muster Day deals it. `--check` fails while the file is not current. Losses and sieges come later: #837
-extends the simulation to whole battles.
+division as Muster Day deals it. `--check` fails while the file is not current. It also fights a full-cap campaign
+against a quit nation's Home Guard (#830, [docs/ca-losses.md](ca-losses.md)): 10% of the division's units at most on
+average, never more than 15%. Sieges and battles between divisions come later: #837 extends the simulation to whole battles.
 
 ## One file for the game and the referee
 

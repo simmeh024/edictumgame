@@ -5,6 +5,8 @@
 //     Reach's database: founding a base is test/ca-base-e2e.mjs's), sees each division in supply at its base;
 //   - win: a division marches on the enemy's border hex (op caMarch: picking it on the map is #826), the page asks the
 //     server for the battle when it falls due, and the hex is the nation's on the map;
+//   - what it cost and taught (#830; docs/ca-losses.md): units lost, their crews wounded or killed, experience on the way
+//     to the next band, on the card and as the server has it; the enemy's too, who never signs in; the dead off the pool;
 //   - hold: the card says the division holds it, in supply, then out of it once the portal's range is shorter, with what
 //     that costs; it offers no Move and no Disband;
 //   - then order home: asked once more, the division turns home, and is free again when it is back; the land stays;
@@ -61,7 +63,7 @@ const admin = q => A.evaluate(q => window.claude.use('admin').then(a => a.reques
 await until(async () => !(await admin({ op: 'caCfg' })).err, 20000);
 /* a section off screen is not drawn (content-visibility): the card is brought on screen, and drawn, before its picture */
 const shot = async (id, name) => { const l = O.locator(`.cdv-div[data-id="${id}"]`); await l.scrollIntoViewIfNeeded(); await sleep(600); await l.screenshot({ path: `${OUT}/ca-hold-${name}.png` }); };
-const page0 = await admin({ op: 'caCfg' }), set = await admin({ op: 'caCfgSet', base: page0.v, set: STAND_IN, note: 'Battles for the e2e suite' });
+const page0 = await admin({ op: 'caCfg' }), set = await admin({ op: 'caCfgSet', base: page0.v, set: { ...STAND_IN, 'loss.win': [0.2, 0.2], 'exp.battle': 1 }, note: 'Battles for the e2e suite: dear and instructive ones, so one shows' });
 check('the portal takes the battle’s numbers', set && set.v === page0.v + 1, JSON.stringify(set).slice(0, 400));
 const role = await admin({ op: 'setFr', uid: uidO, on: true });
 check('the admin gives themself the Forbidden Reach role', role.fr === true, JSON.stringify(role));
@@ -99,6 +101,10 @@ const head = ledgerNext(ledgerEmpty(), [{ k: 'build', m: 'landship', mk: 1, c: 1
 await put('caLedger/' + me, { ...head, reg: FR });
 await put('caForces/' + me, { v: 1, t: t0, reg: FR, rv: 1, rs: {}, div: Object.fromEntries(ids.map((id, i) => [id, { b: 'b1', n: i + 1, at: t0, rd: { gr: 1, p: 3, t: t0 }, s: [slot(40)] }])) });
 await put(`caForces/${me}/bas/b1`, { v: 1, t: t0, reg: FR, c: place.cap, lv: 5, at: t0, k: 'fort', w: 'Secret', nm: 'Fort Secret' });
+/* the enemy's own division, in range of its border: four landships against forty */
+await put('caLedger/' + FOE, { ...ledgerNext(ledgerEmpty(), [{ k: 'build', m: 'landship', mk: 1, c: 4 }], { now: t0, o: 'e2e' }).head, reg: FR });
+await put('caForces/' + FOE, { v: 1, t: t0, reg: FR, rv: 1, rs: {}, div: { E1: { b: 'b1', n: 1, at: t0, rd: { gr: 1, p: 3, t: t0 }, s: [slot(4)] } } });
+await put(`caForces/${FOE}/bas/b1`, { v: 1, t: t0, reg: FR, c: place.best, lv: 1, at: t0, k: 'fort', w: 'Secret', nm: 'Fort Brask' });
 await O.reload(); await ready(O);
 check('the page follows its own marches, and the war', await until(() => O.evaluate(() => !!window.EDICTUM_PROBE.caMarches.CMR.all && window.__edictum.listeners().list.some(l => l.name === 'ca.marches') && !!(G.S.world['e2e-foe'])), 30000),
   JSON.stringify(await O.evaluate(() => ({ err: window.EDICTUM_PROBE.caMarches.CMR.err, w: Object.keys(G.S.world) }))));
@@ -141,8 +147,19 @@ check('and the hex is the test nation’s on the map', await until(async () => (
 const logged = () => O.evaluate(c => ({ log: G.S.nation.log.filter(l => l.k === 'conq' && l.c === c).length, conq: G.S.nation.conq.filter(e => e.c === c).length, caq: G.S.nation.caq }), to);
 check('in its record once', JSON.stringify(await logged()) === JSON.stringify({ log: 1, conq: 1, caq: won.cq.t }), JSON.stringify(await logged()));
 
+/* ── 3b. what it cost, and taught (#830) ── */
+const after = await army(), S0 = after.div[D].s[0], n0 = v => v.toLocaleString('en-US'), pct = Math.round(won.p * 100);
+check('the winner lost a fifth of its landships, their crews wounded or killed', won.lu === 8 && S0.u['1'] === 32 && won.lw + won.lk === 1600 && won.lw === 960 && S0.wc === won.lw && after.kd.n >= won.lk, JSON.stringify({ won, S0, kd: after.kd }).slice(0, 600));
+check('and it has experience now, which it had none of', S0.x > 0 && S0.x === won.xg && S0.x < 1, JSON.stringify([S0.x, won.xg]));
+const learnt = Math.floor(S0.x * 100 + 1e-6), told = new RegExp(`Last battle Won, at an? ${pct}% chance\\. It lost 8 units: 960 soldiers wounded and 640 soldiers killed\\. Its battalions gained ${Math.round(won.xg * 100)}% of a band of experience\\.`);
+check('the card says so', await until(async () => told.test(await div(D)), 15000), await div(D));
+check('its battalion: the units left, its way to the next band, and its wounded', await until(async () => new RegExp(`32 of 40 tanks\\s*Green \\(OR-1\\), ${learnt}% of the way to Trained · Mk 1 · 960 soldiers wounded`).test(await div(D)), 15000), await div(D));
+const foeArmy = doc(await frGet('caForces/' + FOE)), E = foeArmy.div.E1;
+check('the enemy, who never signed in, lost units and learned too', (E.s[0].u['1'] || 0) < 4 && E.s[0].wc > 0 && E.s[0].x > 0 && foeArmy.kd.n > 0, JSON.stringify(foeArmy).slice(0, 500));
+check('the soldiers killed are missing from the manpower pool', await until(async () => new RegExp(`${n0(after.kd.n)} soldiers killed in battle are missing from your manpower pool`).test(await text(O, '#cmp-sec')), 15000), (await text(O, '#cmp-sec')).slice(0, 600));
+
 /* ── 4. hold: the card, in supply and out of it ── */
-check('the card: it holds the hex, in supply', await until(async () => /In the field Holds a hex .*It defends it, and can march on from there\.\s*Supply In supply \d+ hex(es)? from its base; it reaches 18/.test(await div(D)), 15000), await div(D));
+check('the card: it holds the hex, in supply', await until(async () => /In the field Holds a hex .*It defends it, and can march on from there\.[\s\S]*Supply In supply \d+ hex(es)? from its base; it reaches 18/.test(await div(D)), 15000), await div(D));
 check('no Move and no Disband while it is away; the divisions at home keep theirs', !(await O.$(`.cdv-div[data-id="${D}"] [data-cdv="dis"], .cdv-div[data-id="${D}"] [data-cdv="mv"]`)) && !!(await O.$('.cdv-div [data-cdv="dis"]')));
 await shot(D, 'holds');
 const cfg1 = await admin({ op: 'caCfg' }), short = await admin({ op: 'caCfgSet', base: cfg1.v, set: { 'march.range.tanks': [1, 2, 3] }, note: 'A short range for the e2e suite' });
