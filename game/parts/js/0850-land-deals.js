@@ -62,7 +62,7 @@ function ldConnect(){if(hmQuiet())return;
     setTimeout(()=>{try{ldStep();}catch(e){}},0);
     /* the map key's Land for sale switch is drawn with the page: when land comes up for sale (or the last of it goes) after
        the map page was drawn, draw the page again so the switch is there (land-e2e, 29 Nov 2026); otherwise only the map */
-    if(['diplomacy','visit','stats'].includes(S.view)&&!alTyping())quietRender();else if(S.view==='map'){if((ldIndex().size>0)!==!!LD.saleShown&&!alTyping())quietRender();else{redrawMaps();updateMapPanel();}}
+    if(['diplomacy','visit','stats'].includes(S.view)&&!alTyping())quietRender();else if(S.view==='map'){if((ldIndex().size>0)!==!!LD.saleShown&&!alTyping())quietRender();else mapNews();}
   },e=>{LD.err=(e&&e.message)||'unavailable';LD.ready=true;});}catch(e){LD.ready=true;}
 }
 connect=(f=>async function(){const r=await f.apply(this,arguments);try{ldConnect();}catch(e){}return r;})(connect);

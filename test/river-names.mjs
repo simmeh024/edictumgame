@@ -4,7 +4,8 @@
 // the hover text) while the rest of the river keeps its name and lists the new one, it must be new to the region, a
 // field being typed in survives the panel being drawn again, holding most of the river spreads the name, losing land
 // takes it away and winning it back returns it, the old name can be brought back, short streams get a level label,
-// and a river the map named can be renamed and given its name back.
+// and a river the map named can be renamed and given its name back. The River Skerlorn, which leaves a lake among
+// mountains, is checked on purpose.
 //   python3 build.py
 //   node test/river-names.mjs
 // It serves public/ itself, so the game runs in its local mode (no emulators), and drives the nation through the
@@ -101,7 +102,8 @@ try {
   await edit((n, now, G, cells) => { n.claims = (n.claims || []).concat(cells.map((c, i) => ({ c, t: now - 60e3 + i }))); }, pick.up);
   await go('map');
   await select(pick.sel);
-  check('the panel names the river on a hex of its bank', await page.locator('#map-panel .rv-pn').count() === 1, await txt('#map-panel'));
+  /* one block for the river: a mountain bank has its range's block beside it (.mr-pn), a shore its waters' (.wn-pn) */
+  check('the panel names the river on a hex of its bank', await page.locator('#map-panel .rv-pn:not(.mr-pn):not(.wn-pn)').count() === 1 && (await txt('#map-panel .rv-l b')) === label0[0].toUpperCase() + label0.slice(1), await txt('#map-panel'));
   const own = await txt('#map-panel .rvn-own');
   check('holding a stretch of it, the nation may name it there', !!own && own.includes(`Your name for this ${what} goes on the stretches in your land (${U} of ${N} hexes on its banks are yours)`), own);
   const btn = await txt('#map-panel [data-act="rvn-edit"]');
@@ -324,6 +326,35 @@ try {
     A = await ach();
     check('renaming a river it had named earns A Change of Heart', A.re === 1 && A.ach.includes('rv-again'), JSON.stringify(A));
     check('each river counted once, however often renamed', A.tly.length === 2 + (tiny ? 1 : 0) && await achV('rv-5') === A.tly.length, JSON.stringify(A));
+  }
+
+  /* the River Skerlorn, on purpose (until 22 December 2026 this test failed whenever the nation happened to land near it):
+     its first banks are mountains, whose panel names the range too, and it leaves a lake, Grey Mere, which stood where a
+     short name was written, so that the nation's own name for it never showed */
+  const sk = await page.evaluate(() => {
+    const G = window.__game, K = G.RVN(), RV = K.RV, M = G.MAP, T = G.territory(), mi = T.list.findIndex(x => x.me), r = RV.list.find(r => r.name0 === 'the River Skerlorn');
+    if (!r) return null;
+    const up = [...new Set(r.bk.slice(0, 8))], near = c => Math.min(...r.cells.map(x => K.hexDist(c, x))), sel = up.find(c => M.T[c] === 4 && RV.at.get(c) === r.id && !RV.lakeAt.has(c));
+    for (let c = 0; c < M.N; c++) if (M.T[c] >= 2 && M.T[c] < 4 && T.owner[c] < 0 && K.hexDist(c, r.cells[0]) <= 14 && T.list.every((y, j) => j === mi || K.hexDist(c, y.cap) > 6)) { const d = near(c); if (d >= 6 && d <= 9) return { id: r.id, key: K.rvKey(r), up, sel, cap: c }; }
+    return null;
+  });
+  check('the River Skerlorn is on the map, free, with a mountain on its bank', !!sk && sk.sel !== undefined, JSON.stringify(sk));
+  if (sk && sk.sel !== undefined) {
+    await edit((n, now, G, b) => { const M = G.MAP, cap = n.cities.find(c => c.c === M.COLS * n.loc.r + n.loc.c) || n.cities[0];
+      n.loc = { ...n.loc, c: b.cap % M.COLS, r: Math.floor(b.cap / M.COLS) }; cap.c = b.cap; n.cities = [cap]; n.claims = b.up.map((c, i) => ({ c, t: now + i })); delete n.rvn; }, sk);
+    await go('map'); await select(sk.sel);
+    const heads = await page.evaluate(() => [...document.querySelectorAll('#map-panel .rv-pn .eyebrow')].map(e => e.textContent));
+    check('a mountain on a river\'s bank: the panel names the river, then the range', heads.join() === 'River,Mountain range' && (await txt('#map-panel .rv-l b')) === 'The River Skerlorn', JSON.stringify(heads));
+    check('and offers a name for the river', (await txt('#map-panel [data-act="rvn-edit"]')) === 'Rename the river');
+    await page.evaluate(k => window.__game.RVN().rvRename(k, 'the Quicksilver'), sk.key);
+    const level = await page.evaluate(async id => {
+      const G = window.__game, K = G.RVN(), M = G.MAP, r = K.RV.list[id], P = r.pts, cv = [...document.querySelectorAll('canvas.map-cv')].sort((a, b) => b.clientWidth - a.clientWidth)[0], base = Math.min(cv.clientWidth / M.W, cv.clientHeight / M.H);
+      G.S.mapViews.main = { z: Math.min(20, 37 / K.HEX_W / base), cx: P[2][0], cy: P[2][1] }; G.S.mapCell = null; window.__rvText = ''; scrollTo(0, 0); G.render();
+      for (let k = 0; k < 40 && !(window.__rvText.includes('the Quicksilver') && window.__rvText.includes('Grey Mere')); k++) await new Promise(r => setTimeout(r, 100));
+      return { river: window.__rvText.includes('the Quicksilver'), lake: window.__rvText.includes('Grey Mere') };
+    }, sk.id);
+    check('named where it leaves its lake, the name is on the map, and the lake keeps its own', level.river && level.lake, JSON.stringify(level));
+    await sleep(300); await page.screenshot({ path: path.join(OUT, 'river-names-lake.png') });
   }
 
   /* the Achievements page: the river names among Land & cities */

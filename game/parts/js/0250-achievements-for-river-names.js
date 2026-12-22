@@ -104,6 +104,8 @@ MAP_LAYERS.push({stage:'top',kinds:['main','visit','found'],draw:rvNames});
 const rvGW=new Map();
 function rvGlyphW(g,font,ch){const k=font+ch;let w=rvGW.get(k);if(w===undefined){w=g.measureText(ch).width;rvGW.set(k,w);}return w;}
 function rvHit(boxes,b){return boxes.some(q=>q.x<b.x+b.w&&b.x<q.x+q.w&&q.y<b.y+b.h&&b.y<q.y+q.h);}
+/* where a level name goes: how far along the stretch, and how far below its line in letter heights */
+const RV_LVL=[-0.75,1.6].flatMap(dy=>[0.5,0.7,0.3,0.9,0.1].map(f=>[f,dy]));
 function rvNames(M){
   const G=rvGeom();if(!G)return;rvSync(M.T);wnSync(M.T);const {g,s,ox,oy,w,h,boxes,col}=M,hx=s*HEX_W;if(hx<11)return;
   const C=rvCols(col),fs=hx>=26?13:12,font='italic 600 '+fs+'px '+MAP_FONT,sp=1.2;g.font=font;g.textAlign='left';g.textBaseline='alphabetic';g.lineJoin='round';
@@ -130,11 +132,15 @@ function rvNames(M){
           for(const pass of [0,1])for(let i=0;i<gl.length;i++){const [x,y,an]=gl[i],ch=chs[i];g.setTransform(M.dpr,0,0,M.dpr,0,0);g.translate(x,y);g.rotate(an);
             if(!pass){g.globalAlpha=0.85;g.lineWidth=3.4;g.strokeStyle=col.sheet;g.strokeText(ch,-ws[i]/2,fs*0.32);g.globalAlpha=1;}else{g.fillStyle=C.i;g.fillText(ch,-ws[i]/2,fs*0.32);}}
           g.setTransform(M.dpr,0,0,M.dpr,0,0);boxes.push(...bx);placed.push({r:pk,m:mid});count++;}}
-      /* a stretch too short for its name to follow it (one a player named) has the name written level above its middle */
-      if(!count&&pt.by&&pt.b>pt.a){const half=(cs[pt.a]+cs[pt.b])/2;let k=pt.a;while(k<pt.b-1&&cs[k+1]<half)k++;const t=(half-cs[k])/((cs[k+1]-cs[k])||1),mx=X[k]+(X[k+1]-X[k])*t,my=Y[k]+(Y[k+1]-Y[k])*t;
-        const tw=mapTW(g,pt.nm),y=my-fs*0.75,b={x:mx-tw/2-3,y:y-fs,w:tw+6,h:fs+5};
-        if(mx-tw/2>4&&mx+tw/2<w-4&&y-fs>4&&my<h-8&&!rvHit(boxes,b)&&!rvHit(avoid,b)){g.setTransform(M.dpr,0,0,M.dpr,0,0);g.textAlign='center';
-          g.globalAlpha=0.85;g.lineWidth=3.4;g.strokeStyle=col.sheet;g.strokeText(pt.nm,mx,y);g.globalAlpha=1;g.fillStyle=C.i;g.fillText(pt.nm,mx,y);g.textAlign='left';boxes.push(b);placed.push({r:pk,m:half});}}
+      /* a stretch too short for its name to follow it (one a player named) has the name written level above its middle; with
+         a lake or another label in the way there, above another part of it, or else below it (22 December 2026: a river
+         named where it leaves its lake, as the Skerlorn does Grey Mere, never showed the name) */
+      if(!count&&pt.by&&pt.b>pt.a){const tw=mapTW(g,pt.nm);
+        for(const [f,dy] of RV_LVL){const m=cs[pt.a]+(cs[pt.b]-cs[pt.a])*f;let k=pt.a;while(k<pt.b-1&&cs[k+1]<m)k++;const t=(m-cs[k])/((cs[k+1]-cs[k])||1),mx=X[k]+(X[k+1]-X[k])*t,my=Y[k]+(Y[k+1]-Y[k])*t;
+          const y=my+fs*dy,b={x:mx-tw/2-3,y:y-fs,w:tw+6,h:fs+5};
+          if(mx-tw/2<=4||mx+tw/2>=w-4||y-fs<=4||Math.max(my,y)>=h-8||rvHit(boxes,b)||rvHit(avoid,b))continue;
+          g.setTransform(M.dpr,0,0,M.dpr,0,0);g.textAlign='center';
+          g.globalAlpha=0.85;g.lineWidth=3.4;g.strokeStyle=col.sheet;g.strokeText(pt.nm,mx,y);g.globalAlpha=1;g.fillStyle=C.i;g.fillText(pt.nm,mx,y);g.textAlign='left';boxes.push(b);placed.push({r:pk,m});break;}}
     }
   }
   /* lake names, close up */

@@ -588,7 +588,7 @@ function fcConnect(){
   try{FC.unsub=S.db.collection('freeCities').where('reg','==',reg).as('region.freecities').onSnapshot(qs=>{
     const m=new Map();for(const d of qs.docs){try{const x=fcNorm(d.id,d.data()||{});if(x)m.set(d.id,x);}catch(e){}}
     FC.docs=m;fcIndex();FC.rev++;FC.ready=true;
-    try{passForget();if(S.view==='map'){updateMapPanel();redrawMaps();}else if(!alTyping())quietRender();}catch(e){}
+    try{passForget();if(S.view==='map')mapNews();else if(!alTyping())quietRender();}catch(e){}
     setTimeout(fcTick,2000);
   },e=>{FC.ready=true;});}catch(e){FC.ready=true;}
 }
