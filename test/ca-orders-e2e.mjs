@@ -177,17 +177,18 @@ check('the built ones are the nation’s', await until(async () => has(await led
 
 /* ── 7. a phone's width, and the dark ── */
 await O.locator('#cor-n').fill('500');
+check('typing a number presses its button too', await until(async () => await O.evaluate(() => [...document.querySelectorAll('#cor-quick button')].map(b => b.getAttribute('aria-pressed')).join()) === 'false,false,false,true', 5000));
 await shot('desktop');
 await O.setViewportSize({ width: 375, height: 812 });
 await sleep(500);
 const wide = () => O.evaluate(() => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll('#cor-sec, #cor-sec *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > W + 1; }).map(e => e.className || e.tagName).slice(0, 5); });
 await O.locator('#cor-sec').scrollIntoViewIfNeeded(); await sleep(500);
 check('at phone width nothing of the section is wider than the screen', (await wide()).length === 0, JSON.stringify(await wide()));
-const view = name => O.screenshot({ path: `${OUT}/ca-orders-${name}.png` });
+const snap = name => O.screenshot({ path: `${OUT}/ca-orders-${name}.png` });
 await O.evaluate(() => { document.activeElement.blur(); const r = document.querySelector('.cor-form').getBoundingClientRect(); window.scrollBy(0, r.top - 130); }); await sleep(500);
-await view('phone');
+await snap('phone');
 await O.emulateMedia({ colorScheme: 'dark' }); await sleep(500);
-await view('phone-dark');
+await snap('phone-dark');
 await O.setViewportSize({ width: 1280, height: 900 }); await sleep(300);
 await shot('desktop-dark');
 

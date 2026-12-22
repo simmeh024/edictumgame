@@ -127,18 +127,20 @@
       + `<label class="cor-f"><span class="lbl">Model</span><select class="input" id="cor-m" data-cor="m">${groups}</select></label>`
       + `<label class="cor-f cor-n"><span class="lbl">How many</span><input class="input" id="cor-n" data-cor="n" type="number" inputmode="numeric" min="1" max="${C.ORD_MAX}" step="1" value="${esc(String(COR.f.c))}"></label>`
       + `<label class="cor-f"><span class="lbl">Send them to</span><select class="input" id="cor-to" data-cor="to">${opt('', 'The base’s reserve', !F.to)}${F.divs.map(d => opt(d.id, DC().divName(d) + (d.mr ? ' (away)' : ''), d.id === F.to)).join('')}</select></label></div>`
-      + `<div class="cor-quick" role="group" aria-label="How many">${[10, 50, 100, C.ORD_MAX].map(c => `<button type="button" class="btn ghost small" data-cor="c" data-n="${c}" aria-pressed="${F.c === c}">${c}</button>`).join('')}</div>`
+      + `<div class="cor-quick" id="cor-quick" role="group" aria-label="How many">${[10, 50, 100, C.ORD_MAX].map(c => `<button type="button" class="btn ghost small" data-cor="c" data-n="${c}" aria-pressed="${F.c === c}">${c}</button>`).join('')}</div>`
       + `<p class="hint">${F.bs.length > 1 ? '' : `Built at ${esc(baseName(F.b))}’s ${esc(FAC_SAYS[f])}. `}Tier ${ROMAN[F.M.tier]}, ${esc(corCost(unitSay(Q)) || 'free')} each.${none.length ? ` ${esc(none.map(k => `${baseName(F.b)} has no ${FAC_SAYS[k]}, so it builds no ${FAC_MAKES[k].toLowerCase()}`).join('. '))}.` : ''}</p>`
       + `<div id="cor-quote" aria-live="polite">${quoteHTML(Q, now)}</div>`
       + `<button type="button" class="btn" id="cor-go" data-cor="go"${ready(Q, now) ? '' : ' disabled'}>${esc(goText(Q))}</button></div>`;
   }
   /* one unit's own price, fractions and all */
   const unitSay = Q => Q.V && Q.F.M ? K().ordUnit(Q.V, Q.F.M.ws, Q.F.M.tier) || {} : {};
-  /* as the number is typed: only the price, the time and the button, so the field keeps its caret */
+  /* as the number is typed: only the price, the time and the buttons, so the field keeps its caret */
   function requote() {
     const now = Date.now(), Q = quote(now), q = document.getElementById('cor-quote'), b = document.getElementById('cor-go');
     if (q) q.innerHTML = quoteHTML(Q, now);
     if (b) { b.disabled = !ready(Q, now); b.textContent = goText(Q); }
+    const k = document.getElementById('cor-quick');
+    if (k) for (const x of k.children) x.setAttribute('aria-pressed', String(Number(x.dataset.n) === Q.F.c));
   }
 
   /* ── the orders of a factory, in the order it builds them ── */
