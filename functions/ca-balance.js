@@ -13,6 +13,7 @@
 import TYPICAL from './ca-typical.json' with { type: 'json' };
 import { battle, cfgFrom, cfgGaps, BRANCHES, FIGHTS, TERRAINS, TERRAIN_DEF, TIERS } from './ca-battle.js';
 import { musterCfg, musterOf } from './ca-muster.js';
+import { SEC_CFG, SEC_LEVELS, secBonus } from './ca-section-core.js';
 
 /* the thresholds. tierStep: the odds of a fresh model of the next tier, one on one in equal numbers on open ground,
    against a fresh model of the tier below: at least the first, at most the second */
@@ -145,13 +146,15 @@ export function balanceRun(cfg, opt = {}) {
   }
 
   /* the tier ladder: one on one, equal numbers, open ground (and at sea for ships), nothing else */
-  const one = (branch, tier, sections) => ({ units: [{ branch, tier, count: 100, sections, exp: 1, morale: 1, role: 1 }] });
+  const one = (branch, tier, sections, sd = 0) => ({ units: [{ branch, tier, count: 100, sections, exp: 1, morale: 1, role: 1, ...(sd ? { sd } : {}) }] });
+  /* a fully upgraded model: all six sections at gold, with the bonus the Design Bureau's upgrades give it (#815) */
+  const gold = secBonus({ [SEC_CFG.cap]: B.sectionsCap }, [5, 5, 5, 5, 5, 5]), full = (branch, tier) => one(branch, tier, gold, SEC_LEVELS);
   const step0 = opt.tierStep || BALANCE.tierStep, [sLo, sHi] = step0;
   for (const branch of [...FIGHTS.land, 'ships']) {
     const where = { sea: branch === 'ships', terrain: 'lowland', forest: false };
     for (let t = 1; t < TIERS; t++) {
-      const up = fight(one(branch, t + 1, 0), one(branch, t, B.sectionsCap), where, B).p;
-      const down = fight(one(branch, t, B.sectionsCap), one(branch, t + 1, 0), where, B).p;
+      const up = fight(one(branch, t + 1, 0), full(branch, t), where, B).p;
+      const down = fight(full(branch, t), one(branch, t + 1, 0), where, B).p;
       check('tierFull', up > 0.5 && down < 0.5, () => `${branch}: a fully upgraded tier ${ROMAN[t - 1]} wins ${pc(up > 0.5 ? down : 1 - up)} against a fresh tier ${ROMAN[t]}`);
       const step = fight(one(branch, t + 1, 0), one(branch, t, 0), where, B).p;
       check('tierStep', step >= sLo - EPS && step <= sHi + EPS, () => `${branch}: a fresh tier ${ROMAN[t]} wins ${pc(step)} against a fresh tier ${ROMAN[t - 1]}`);

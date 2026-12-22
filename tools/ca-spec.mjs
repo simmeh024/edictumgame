@@ -148,7 +148,7 @@ export function spec(entries = SCHEMA.entries, today = todayOf()) {
     'Each design office builds one branch of the battle formula. Tier I has one model, the tutorial\'s; tier II has two,',
     'offensive and defensive; tier III has three, offensive, balanced and defensive (idea 216). An offensive model attacks',
     'harder and defends less well, a defensive one the other way round, and a balanced one neither; their sizes join the',
-    'config with the Design Bureau (#815). The names are the defaults: a nation may rename its own models (#867). The id',
+    'config with the tier gate (#816). The names are the defaults: a nation may rename its own models (#867). The id',
     'in brackets is the catalogue\'s, which a nation\'s designs are kept by.', '');
   for (const [w, o] of Object.entries(WORKSHOPS)) {
     L.push(`### ${o.name}`, '', `Branch: ${o.branch} (#${o.issue}).`, '');
@@ -171,7 +171,12 @@ export function spec(entries = SCHEMA.entries, today = todayOf()) {
     `Any other model is built in five design phases, the office's own, each paid in materials and sealed by the server`,
     `with its time (#814): a whole build takes 32 minutes at tier I, 3 hours at tier II and 6 hours at tier III, on the`,
     `region's clock (${key('phase.minutes.t1')} to ${key('phase.minutes.t3')}), and costs ${key('phase.units')} units of the model,`,
-    'a fifth for each phase. Every model builds side by side, and the finale (the Rollout, the Test firing) names the model.', '');
+    'a fifth for each phase. Every model builds side by side, and the finale (the Rollout, the Test firing) names the model.', '',
+    `A model the nation holds is upgraded one section level at a time, at once, and paid (#815). Each of its ${MARK_MAX - 1} levels`,
+    `costs ${pc(V['section.step'])} more than the one before it, whichever section takes it (${key('section.step')}), and the ${MARK_MAX - 1} together`,
+    `${key('section.units')} units of the model, with gold bars from tier III. The five combat sections at gold add`,
+    `${key('battle.sections.cap')} to the base rating, each level the same share of it. Self-defence spares a unit a share of`,
+    `its losses (${key('section.losses')}) and of its weaknesses (${key('section.weak')}), and adds nothing to the rating.`, '');
 
   /* 3. Readiness */
   L.push('## 3. Readiness grades', '',

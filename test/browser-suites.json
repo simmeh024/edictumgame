@@ -1742,5 +1742,13 @@
   "functions": true,
   "fx": false,
   "group": 11
+ },
+ {
+  "suite": "ca-sections",
+  "name": "Section upgrades in the Forbidden Reach: an admin sets their numbers, a section of the Landship upgraded at once and paid, its mark raised, units built before and after it each at their own mark, refused in a real region, at phone width",
+  "script": "test:ca-sections",
+  "functions": true,
+  "fx": false,
+  "group": 11
  }
 ]

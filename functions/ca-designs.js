@@ -10,9 +10,11 @@
        m     the model, by its catalogue id, which is also the document's id
        sec   the six section levels, each 0 (as drawn) to 5 (gold): the five combat sections, then self-defence
        mark  the model's mark: 1 + every level bought, so it rises by one with every upgrade (Mk 1 to Mk 31)
-       mk    {[mark]: {sb, sec}}: each mark made, with the section levels it was made with and their bonus to the base
-             rating (sb: strength reads it, and the server works it out when the mark is made). Units keep the mark
-             they were built at (idea 129), so an older mark is kept as it was
+       mk    {[mark]: {sb, sec, at?, p?, pay?, cv?}}: each mark made, with the section levels it was made with and
+             their bonus to the base rating (sb: strength reads it, and the server works it out when the mark is made).
+             Units keep the mark they were built at (idea 129), so an older mark is kept as it was. A mark an upgrade
+             made (#815) also keeps when (at), the price it took (p), the payment that paid it (pay: none for a free
+             one) and the config's version (cv)
        nm    the nation's own name for the model, given at the finale of its five design phases (#814,
              functions/ca-phase.js): it passed the chat filter. None for a blueprint, which keeps the catalogue's name
        v, t, reg  the writer's (forcesSet): the version, the server's time, the region
@@ -29,8 +31,11 @@
    For a builder (docs/ca-designs.md › For a builder):
      - the designs a nation has: designsLoad(tx, db, uid, models?) in your transaction (or with tx null, on its own);
        the blueprints are in it;
-     - an upgrade (the Design Bureau, #815): rec = designNext(rec, section, { sb }), sb being the new mark's sections'
-       bonus from the config, then designWrite(tx, db, uid, { reg, parts, rec }), with a ledger entry of kind upgrade;
+     - an upgrade (the Design Bureau, #815, functions/ca-section.js): rec = designNext(rec, section, { sb, … }), sb being
+       the new mark's sections' bonus from the config, then designWrite(tx, db, uid, { reg, parts, rec }), with a ledger
+       entry of kind upgrade;
+     - the mark a unit is built at now: markNow(designs, model). Whatever builds units builds them at it, so only units
+       built after an upgrade carry the new mark;
      - the mark of any levels: markOf(sec).
    Every write is refused (ca_off) outside the Forbidden Reach while ca1 is off (forcesSet); a malformed record, or an
    upgrade past gold, is refused too (ca_design_bad, ca_section_top). Nothing here is an op or a field of a nation's
@@ -72,6 +77,13 @@ const secOk = s => Array.isArray(s) && s.length === SECTIONS && s.every(levelOk)
 const sbOk = x => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= SB_MAX;
 const markKey = k => /^[1-9][0-9]?$/.test(k) && Number(k) <= MARK_MAX;
 const bad = (msg, details) => new HttpsError('invalid-argument', msg, { code: 'ca_design_bad', ...details });
+/* what a mark keeps of the upgrade that made it (#815), each optional, and what each may be */
+const MARK_MORE = Object.freeze({
+  at: v => Number.isInteger(v) && v > 0,
+  p: v => plain(v) && Object.entries(v).every(([k, x]) => /^[a-z]{1,12}$/.test(k) && Number.isInteger(x) && x > 0),
+  pay: v => typeof v === 'string' && /^c[a-z][A-Za-z0-9]{10}$/.test(v),
+  cv: v => Number.isInteger(v) && v >= 0,
+});
 
 /* the mark of six section levels: 1 as drawn, one more for every level bought, 31 at gold everywhere. 0 when the levels
    are not six whole numbers from 0 to 5 */
@@ -108,7 +120,11 @@ export function designCheck(rec, { stored = false } = {}) {
       if (!markKey(k)) { out.push(`${at}: a mark is a number from 1 to ${MARK_MAX}`); continue; }
       if (Number.isInteger(rec.mark) && Number(k) > rec.mark) out.push(`${at}: no mark after its own`);
       if (!plain(e)) { out.push(`${at}: a mark is {sb, sec}`); continue; }
-      for (const f of Object.keys(e)) if (f !== 'sb' && f !== 'sec') out.push(`${at}: ${f} is not a field of a mark`);
+      for (const f of Object.keys(e)) {
+        if (f === 'sb' || f === 'sec') continue;
+        if (!has(MARK_MORE, f)) out.push(`${at}: ${f} is not a field of a mark`);
+        else if (!MARK_MORE[f](e[f])) out.push(`${at}: ${f} is not what an upgrade keeps`);
+      }
       if (!sbOk(e.sb)) out.push(`${at}: sb is a bonus from 0 to ${SB_MAX}`);
       if (markOf(e.sec) !== Number(k)) out.push(`${at}: its levels make that mark`);
       else if (secOk(rec.sec) && e.sec.some((x, i) => x > rec.sec[i])) out.push(`${at}: a section never goes down`);
@@ -158,8 +174,9 @@ export async function designsLoad(tx, db, uid, models) {
 
 /* a record after one upgrade of one section (0 to 4 the combat sections, 5 self-defence): that section a level up, the
    mark one up, and the new mark kept with its levels and its sections' bonus sb, which the caller works out from the
-   config (#815). The record handed in is not changed. → the new record */
-export function designNext(rec, section, { sb } = {}) {
+   config (#815, functions/ca-section-core.js secBonus), and with what the upgrade cost: at, p, pay and cv, those given.
+   The record handed in is not changed. → the new record */
+export function designNext(rec, section, { sb, at, p, pay, cv } = {}) {
   const wrong = designCheck(rec, { stored: true });
   if (wrong.length) throw bad('That is not a design record.', { bad: wrong.slice(0, 5) });
   if (!Number.isInteger(section) || section < 0 || section >= SECTIONS) throw bad(`A design has sections 0 to ${SECTIONS - 1}.`);
@@ -168,8 +185,14 @@ export function designNext(rec, section, { sb } = {}) {
   const out = pick(rec);
   out.sec[section]++;
   out.mark = markOf(out.sec);
-  out.mk[out.mark] = { sb, sec: out.sec.slice() };
+  out.mk[out.mark] = { sb, sec: out.sec.slice(), ...(at === undefined ? {} : { at }), ...(p === undefined ? {} : { p: { ...p } }), ...(pay ? { pay } : {}), ...(cv === undefined ? {} : { cv }) };
   return out;
+}
+/* the mark a unit of a model is built at now, from the nation's designs (designsOf, designsLoad: the blueprints in them):
+   its latest. 0 when the nation does not hold the model */
+export function markNow(designs, model) {
+  const r = typeof model === 'string' && has(designs, model) ? designs[model] : null, k = plain(r) ? markOf(r.sec) : 0;
+  return k && r.mark === k ? k : 0;
 }
 
 /* a design record written, in the caller's transaction or batch (w: either): refused (ca_off) outside the Forbidden

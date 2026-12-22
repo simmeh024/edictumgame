@@ -13,8 +13,8 @@
    (caHere('ca1')): the Forbidden Reach while the switch is off. Elsewhere #designbureau opens the nation's page.
    The five design phases (#814; docs/ca-phases.md): the nation's builds (caForces/{uid}/dph/{model}, functions/ca-phase.js)
    are followed beside the records (ca.design-builds, CDB.bld), and a phase's price is set aside in the saved record
-   first, n.cde, as a base's is in n.cbe (below). The section upgrades (#815) add their state to CDB and their buttons to
-   the page's hooks; the kits of parts (#817, #818) replace its drawing. */
+   first, n.cde, as a base's is in n.cbe (below). A section upgrade's price (#815; docs/ca-sections.md) is set aside in
+   the same field, under an id of its own kind. The kits of parts (#817, #818) replace the page's drawing. */
 const CDB={tab:'tanks',sel:{},des:null,bld:null,key:'',off:[],reads:0,err:'',busy:false,msg:'',mm:''};
 /* the offices the page opens, in the order of its tabs (issue #812: the tanks first) */
 const CDB_TABS=['tanks','arms'];
@@ -22,25 +22,28 @@ const cdbOn=()=>!!(S.nation&&!OBS&&!PV&&caHere('ca1'));
 LZ_API.cabureaucore=()=>({});
 LZ_API.cabureau=()=>({S,CDB,CDB_TABS,esc,render,lzMod,cdbShow,roman,caCfg,regMs,toast,list,lacking,cabCost,stockNow,rareNow,num0,cdbEsc,cdbPay,cabSaved});
 function cdbStop(){for(const f of CDB.off)try{f();}catch(e){}CDB.off=[];CDB.key='';CDB.des=null;CDB.bld=null;CDB.err='';}
-/* the nation's design records, while the page is open where ca1 is on; dropped again when it is left */
+/* the nation's design records, while the page is open where ca1 is on; dropped again when it is left. A payment a mark
+   shows it took (#815) is let go, as a build's below (cabureau's settle) */
 function cdbFollow(){
   const on=!!(S.db&&S.uid&&S.view==='designbureau'&&cdbOn()),key=on?S.uid+'|'+REG.id:'';
   if(key===CDB.key)return;
   cdbStop();if(!on)return;
   CDB.key=key;const uid=S.uid,drawn=()=>{if(S.view==='designbureau')render();};
   CDB.off.push(S.db.collection('caForces/'+uid+'/des').limit(300).as('ca.designs').onSnapshot(qs=>{CDB.reads++;if(CDB.key!==key)return;
-    const d={};for(const s of qs.docs)d[s.id]=s.data()||{};CDB.des=d;CDB.err='';drawn();},
+    const d={};for(const s of qs.docs)d[s.id]=s.data()||{};CDB.des=d;CDB.err='';const u=lzMod('cabureau');if(u)try{u.settle();}catch(e){}drawn();},
     ()=>{CDB.err='Your designs could not be read just now.';drawn();}));
   /* the builds of new models, phase by phase (#814): a payment they took is let go (cabureau's settle) */
   CDB.off.push(S.db.collection('caForces/'+uid+'/dph').limit(300).as('ca.design-builds').onSnapshot(qs=>{CDB.reads++;if(CDB.key!==key)return;
     const d={};for(const s of qs.docs)d[s.id]=s.data()||{};CDB.bld=d;const u=lzMod('cabureau');if(u)try{u.settle();}catch(e){}drawn();},
     ()=>{CDB.err='Your designs could not be read just now.';drawn();}));
 }
-/* ── a design phase's price, set aside first (functions/ca-phase.js, #814): taken from the stock into the saved record,
+/* ── the price of a design phase (functions/ca-phase.js, #814) or of a section upgrade (functions/ca-section.js, #815),
+   set aside first: taken from the stock into the saved record,
    n.cde {id, r, t}, one at a time, inside a commit where the stock is reckoned (n._cd: pk {id, r} sets it aside, rel id
-   gives it back, drop id lets it go, spent), as a base's is in n.cbe. The server starts a phase only when the saved
-   record holds a payment that covers its price and paid no phase before (the build keeps it: ph[].pay) ── */
-const CDB_PAY=/^cd[A-Za-z0-9]{10}$/;
+   gives it back, drop id lets it go, spent), as a base's is in n.cbe. The server starts a phase, or
+   upgrades a section, only when the saved record holds a payment of its kind (an id cd… or cu…) that covers its price
+   and paid nothing before (the build or the mark keeps it: ph[].pay, mk[].pay) ── */
+const CDB_PAY=/^c[du][A-Za-z0-9]{10}$/;
 function cdbPayClean(r){if(!r||typeof r!=='object')return null;const o={};for(const k of RES.concat('gold')){const v=Number(r[k]);if(Number.isFinite(v)&&v>0&&v<=1e6)o[k]=Math.round(v);}return Object.keys(o).length?o:null;}
 function cdbEsc(n){const e=n&&n.cde;return e&&typeof e==='object'&&typeof e.id==='string'&&CDB_PAY.test(e.id)&&e.r&&typeof e.r==='object'?e:null;}
 COMMIT_HOOKS.push((n,old,now)=>{
