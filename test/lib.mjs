@@ -109,12 +109,15 @@ export async function found(p, name, {newPlayer=false} = {}) {
 // A suggested spot can be refused by the time it is taken (the game checks it again: another test player may have settled
 // near it meanwhile, the map's data arriving between the two clicks), and the founding edict then stays: suggest and
 // settle again, and say what the game said if it never takes.
-export async function settle(p){
+// A suite that needs something of its land gives `good`, told the hex suggested: Suggest is pressed until it says yes (the
+// game suggests any roomy spot at random, and a first land by the water or on a river may have no room for what it tests).
+export async function settle(p,good){
   await nav(p,'map');
   const settled=()=>p.evaluate(()=>!G.S.nation.inbox.some(x=>x.id==='fd-settle'));
   for(let i=0;i<4&&!(await settled());i++){
     /* a redraw just then (a feed's first news) can swallow the click on Suggest: pick again until Settle is offered */
     await p.click('[data-act="map-suggest"]');
+    if(good){let k=1;for(;k<60;k++){const c=await p.evaluate(()=>G.S.mapPick);if(c!=null&&await good(c))break;await p.click('[data-act="map-suggest"]');}if(k>1)console.log(`settle: suggestion ${k} taken`);}
     if(!(await p.waitForSelector('[data-act="settle"]',{timeout:6000}).catch(()=>null))){console.log('settle: no Settle button after Suggest',JSON.stringify(await p.evaluate(()=>({pick:G.S.mapPick,msg:G.S.mapMsg,view:G.S.view,wait:G.LAND().landWait()})).catch(()=>null)));continue;}
     await p.click('[data-act="settle"]');
     await p.waitForFunction(()=>!G.S.nation.inbox.some(x=>x.id==='fd-settle'),undefined,{timeout:8000}).catch(()=>{});
