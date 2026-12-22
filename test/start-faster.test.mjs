@@ -45,9 +45,11 @@ test('a map the page dropped, or drawn meanwhile, is not drawn again', () => {
 });
 
 /* ── 2. the texts ── */
-function textPage({ html = '<p>All here</p>', wait = false, lang = 'en', hidden = false } = {}) {
-  const c = clock(), st = { renders: 0, owe: 0 };
-  const ctx = vm.createContext({ setTimeout: c.set, scrollQuiet: f => f(), S: { nation: {} }, uiLang: () => lang, QUIET: { renders: 0 }, document: { body: { innerHTML: html }, querySelector: q => { assert.equal(q, '.lz-wait'); return wait ? {} : null; } } });
+function textPage({ html = '<p>All here</p>', wait = false, lang = 'en', hidden = false, due = 0, view = 'nation', nation = true, broken = false } = {}) {
+  const c = clock(), st = { renders: 0, owe: 0, soft: 0 };
+  const ctx = vm.createContext({ setTimeout: c.set, scrollQuiet: f => f(), S: { nation: nation ? { inbox: [{}] } : null, draft: {}, view, lastCount: 1 },
+    syncInbox: n => { if (broken) throw new Error('no desk'); return { inbox: n.inbox.concat(Array(due).fill({})) }; },
+    navSoft: v => { if (ctx.S.view !== 'nation') return false; st.soft++; ctx.S.lastCount = v.inbox.length; return true; }, uiLang: () => lang, QUIET: { renders: 0 }, document: { body: { innerHTML: html }, querySelector: q => { assert.equal(q, '.lz-wait'); return wait ? {} : null; } } });
   ctx.window = ctx; ctx.render = () => { ctx.QUIET.renders++; st.renders++; }; ctx.quietRender = () => { if (hidden) st.owe++; else ctx.render(); };
   vm.runInContext(cut(game, 'const LTE_OWE=', '\n') + cut(game, 'function lteDraw(){', '\n}\n'), ctx);
   return { c, st, ctx, draw: () => vm.runInContext('lteDraw()', ctx) };
@@ -60,6 +62,22 @@ test('a drawing for another reason meanwhile is the one it waits for', () => {
 });
 test('a page still unfinished is drawn at once: a text left over, an edict that waits, another language', () => {
   for (const o of [{ html: '<p>\u2063\u200b\u200b\u200b\u200b\u200b\u200b\u200b\u200c\u2063</p>' }, { wait: true }, { lang: 'fr' }, { lang: 'es' }]) { const p = textPage(o); p.draw(); assert.equal(p.st.renders, 1, JSON.stringify(o)); p.c.go(60000); assert.equal(p.st.renders, 1); }
+});
+test('edicts that came while the player was away show at once: the menu and notices on the Nation page, any other page drawn', () => {
+  const n = textPage({ due: 2 }); n.draw(); assert.equal(n.st.soft, 1); assert.equal(n.st.renders, 0, 'the Nation page is not drawn whole'); n.c.go(60000); assert.equal(n.st.renders, 1, 'and its later drawing still comes');
+  const e = textPage({ due: 2, view: 'issues' }); e.draw(); assert.equal(e.st.renders, 1, 'the Edicts page at once'); e.c.go(60000); assert.equal(e.st.renders, 1, 'and once only');
+  const f = textPage({ view: 'issues' }); f.draw(); assert.equal(f.st.renders, 0, 'nothing new on the desk: later'); assert.equal(f.st.soft, 0);
+});
+test('a desk that cannot be asked has the page drawn, and a nation being founded has none to ask', () => {
+  const b = textPage({ broken: true }); b.draw(); assert.equal(b.st.renders, 1);
+  const d = textPage({ nation: false, broken: true }); d.draw(); assert.equal(d.st.renders, 0); d.c.go(4000); assert.equal(d.st.renders, 1);
+});
+test('what the desk was found to hold before the texts came is not kept for after', () => {
+  let ready = false;
+  const ctx = vm.createContext({ awayIn: () => 0, awayOn: () => false, VIP_RUNS: [], S: { mode: 'solo' }, AL: { rev: 0 }, TY: { rev: 0 }, JV: { rev: 0 }, npcRev: 0, lteReady: g => { assert.equal(g, 'main'); return ready; } });
+  vm.runInContext(cut(game, 'function siSig(n,now){', '\n}\n'), ctx);
+  const n = { freq: 30, issueClock: 0, issueSeq: 4, inbox: [], updatedAt: 1 }, sig = () => { ctx.n = n; return vm.runInContext('siSig(n,60000*190)', ctx); };
+  const before = sig(); assert.equal(sig(), before, 'the same desk, the same key'); ready = true; assert.notEqual(sig(), before, 'another once they are in');
 });
 test('a tab in the background keeps the drawing for the player\'s return', () => {
   const p = textPage({ hidden: true }); p.draw(); p.c.go(5000); assert.equal(p.st.renders, 0); assert.equal(p.st.owe, 1);

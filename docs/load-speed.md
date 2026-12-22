@@ -172,8 +172,10 @@ Measured on the live build with a small new nation: a returning player's start d
   Now the sea is asked for first and the drawing waits for it (`mapSeaIn`), 8 s at most; a reader who scrolls to the map
   has it at once.
 - **One drawing when the edicts' text arrives.** The texts are put into their places on the page (`lteDom`), and the page
-  is drawn again at once only if something is still unfinished, or in French or Spanish (`lteDraw`). Otherwise it waits
-  for the page's next drawing, which the region's nations bring, or makes one after 3 s.
+  is drawn again at once only if something is still unfinished, or in French or Spanish (`lteDraw`). Edicts that came
+  since the player's last act join the desk at that moment, so they show at once too, by the clock's rule (`tick`): the
+  Nation page renews its menu, bell and notices, any other page is drawn. Otherwise it waits for the page's next drawing,
+  which the region's nations bring, or makes one after 3 s.
 - **Firebase's configuration is asked for as the page starts** (`src/stub.js`), not once the game has run, so signing in no
   longer waits a round trip for it. It still comes from Hosting, so a change to it needs no deploy.
 - **Achievements draws the groups near the reader**, within a screen and a half, not all 25,000 elements at every visit.
