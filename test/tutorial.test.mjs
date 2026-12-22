@@ -604,3 +604,22 @@ test('the card: a group finished shows a ribbon once on each device, and a task 
   assert.match(h,/class="tut-dn-r tut-done-now" data-done="trade"/,'the task just paid, once more, stamped');assert.match(h,/tut-dn-st/);
   X.tutFinSeen(n,'future');assert.doesNotMatch(X.tutCard(n),/class="tut-fin"/,'Continue: gone');
 });
+
+test('Answer a newcomer’s question shows only to a nation 30 days old, and the notice that asks for an answer waits as long',()=>{
+  const r=rewards(),A=G(r,'ambitions'),run=c=>vm.runInContext(c,r.ctx),day=864e5,now=Date.now();
+  assert.equal(run('TUT_QA_AGE'),30*day);assert.equal(task(r,'qa').when,run('tutQaOn'));
+  const keys=n=>[...run('tutTasks')(A,n).map(s=>s.k)],state=n=>[...run('tutState')(n,A).map(x=>x.k)];
+  /* a newcomer: the task is not on its ledger, and an answer it gives in the chat pays nothing */
+  let young=nation({loc:3,founded:now-29*day,tly:{qans:1}});
+  assert.ok(!keys(young).includes('qa')&&!state(young).includes('qa'),'hidden at 29 days');
+  assert.ok(keys(young).includes('jv'),'the rest of Diplomacy stays');
+  r.save(young);assert.ok(!(young.tut.lc||[]).includes('qa'),'nothing paid while it is hidden');
+  /* at 30 days it shows, and pays */
+  const ruler=nation({loc:3,founded:now-30*day-60e3,tly:{qans:1}});
+  assert.ok(keys(ruler).includes('qa')&&state(ruler).includes('qa'));
+  const m=r.save(ruler);assert.ok(ruler.tut.lc.includes('qa'),m.join(' | '));
+  /* a nation paid for it before this change keeps it on its ledger, whatever its age */
+  const paid=r.reload(nation({loc:3,founded:now-2*day,tut:{lc:['qa']}}));assert.ok(keys(paid).includes('qa'));
+  assert.ok(!keys(null).includes('qa'),'no nation, no task');
+  assert.ok(source.includes('function qaNote(fresh){\n  if(OBS||!S.nation||!tutQaOn(S.nation)||RGC.open'),'the notice of a newcomer’s question goes only to a nation the task shows to');
+});
