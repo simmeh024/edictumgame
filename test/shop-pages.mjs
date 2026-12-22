@@ -66,6 +66,8 @@ async function start(viewport, theme) {
   return { ctx, page, errors, set, phone };
 }
 const wide = p => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+/* what has the focus in the pack's window: a piece or place by its id, any other button by what it does; '' when nothing in it has */
+const inDr = p => p.evaluate(() => { const a = document.activeElement; return a && a.closest('.shop-dr') ? a.dataset.id || a.dataset.act || a.id : ''; });
 const act = (p, sel) => p.evaluate(sel => { const b = document.querySelector(sel); if (!b) throw new Error('no ' + sel); b.click(); }, sel);
 
 for (const [tag, vp, theme] of [['desktop', { width: 1280, height: 860 }, 'dark'], ['phone', { width: 390, height: 844 }, 'light']]) {
@@ -96,7 +98,21 @@ for (const [tag, vp, theme] of [['desktop', { width: 1280, height: 860 }, 'dark'
   if (t.phone) check('phone: a pack’s page fills the screen', piece.r.every(v => v === 0), piece.r);
   await p.screenshot({ path: path.join(OUT, `shop-pages-${tag}-pack.png`) });
   await act(p, '.shop-dr .shp-tile[data-id="sh-gable"]'); await until(() => p.evaluate(() => document.activeElement?.dataset.id === 'sh-gable'));
-  check(`${tag}: another piece takes its place in the picture, the focus staying on it`, await p.evaluate(() => /Stepped Gable/.test(document.querySelector('.shp-cap').textContent) && !!document.querySelector('.shp-pv .shp-a[data-k="shield"] svg') && document.activeElement?.dataset.id === 'sh-gable'));
+  check(`${tag}: another piece takes its place in the picture, the focus staying on it`, await p.evaluate(() => /Stepped Gable/.test(document.querySelector('.shp-cap').textContent) && !!document.querySelector('.shp-pv .shp-a[data-k="shield"] svg') && document.activeElement?.dataset.id === 'sh-gable'), await inDr(p));
+  /* with the keyboard: every press draws the page again, and the focus stays on the button pressed, not only the first time */
+  const kept = [];
+  for (const sel of ['.shp-tile[data-id="mo-windmill"]', '.shp-tile[data-id="sh-gable"]', '.shp-chip[aria-pressed="false"]', '.shop-heart', '.shop-heart']) {
+    await p.focus('.shop-dr ' + sel); await p.evaluate(() => { window.__was = document.activeElement; }); await p.keyboard.press('Enter');
+    const want = await p.evaluate(() => window.__was.dataset.id || window.__was.dataset.act);
+    await until(async () => await inDr(p) === want, 2000); kept.push([want, await inDr(p)]);
+  }
+  check(`${tag}: every press after it keeps the focus in the pack’s window too`, kept.every(([a, b]) => a === b), kept);
+  /* a redraw nobody asked for (the clock, a save from the region) while the reader has moved to a piece */
+  await p.keyboard.press('Escape'); await until(() => p.evaluate(() => !document.querySelector('.shop-dr')));
+  await act(p, '.shop-cd-open[data-p="tulippack"]'); await p.waitForSelector('.shop-dr .shop-tulippack'); await until(() => p.evaluate(() => !document.querySelector('.shop-dr.in')));
+  await p.focus('.shop-dr .shp-tile[data-id="sh-gable"]'); await p.evaluate(() => { window.__dr = document.querySelector('.shop-dr'); window.__game.render(); }); await sleep(100);
+  const redrawn = await p.evaluate(() => ({ same: window.__dr === document.querySelector('.shop-dr') })); redrawn.at = await inDr(p);
+  check(`${tag}: and a redraw while the pack is open leaves its window and the focus alone`, redrawn.same && redrawn.at === 'sh-gable', redrawn);
   if (t.phone) check('phone: the picture stays in sight while the pieces below it are chosen', await p.evaluate(async () => { const s = document.querySelector('.shp-sc'); s.scrollTop = 400; await new Promise(r => setTimeout(r, 100)); const l = document.querySelector('.shp-l').getBoundingClientRect(); return s.scrollTop > 100 && l.top >= s.getBoundingClientRect().top - 1; }));
 
   /* ── every pack's page: a picture and a line for each piece ── */
