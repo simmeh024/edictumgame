@@ -178,7 +178,8 @@ MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
   for(const b of cabAll()){const [x,y]=M.scr(b.hex);if(M.off(x,y))continue;n++;cabGlyph(g,x,y,W,col,cabFlag(T,b.uid));
     if(s*HEX_W<9||!b.nm)continue;const tw=mapTW(g,b.nm),bx={x:x-tw/2-2,y:y+W*0.5,w:tw+4,h:fs+3};
     if(M.boxes&&M.boxes.some(q=>q.x<bx.x+bx.w&&bx.x<q.x+q.w&&q.y<bx.y+bx.h&&bx.y<q.y+q.h))continue;if(M.boxes)M.boxes.push(bx);mfxLabel(g,b.nm,x,y+W*0.5+fs,col,3);}
-  cabDrawn=n;
+  /* at the map's edge the globe shows a second turn, drawn after the first: count them together (test/ca-base-e2e.mjs) */
+  cabDrawn=M.first?n:cabDrawn+n;
 }});
 const CAB_ICO=`<svg class="lg-ico cab-ico" viewBox="0 0 64 64" aria-hidden="true"><rect class="cab-w" x="8" y="24" width="48" height="32"/><rect class="cab-b" x="15" y="31" width="34" height="6"/><line class="cab-m" x1="32" y1="25" x2="32" y2="4"/><path class="cab-f" d="M32 4.5h14l-3.5 3.5 3.5 3.5h-14z" style="fill:var(--stamp)"/></svg>`;
 MAP_LEGEND.push(()=>caHere('ca1')&&cabAll().length?`<span class="lg" data-ca="ca1">${CAB_ICO}Military base</span>`:'');

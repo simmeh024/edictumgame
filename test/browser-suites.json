@@ -1232,6 +1232,14 @@
   "group": 9
  },
  {
+  "suite": "par-pari-rankups",
+  "name": "Par Pari's rank-up rewards: the pieces drawn, a rank-up shown after a match, worn in Customise, on a phone",
+  "script": "test:par-pari-rankups",
+  "functions": false,
+  "fx": false,
+  "group": 6
+ },
+ {
   "suite": "xmas",
   "name": "Christmas on Willow Street",
   "script": "test:xmas",

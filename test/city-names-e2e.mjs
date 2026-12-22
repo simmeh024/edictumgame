@@ -87,7 +87,7 @@ try {
 
   /* Suggest: another name each time, the focus stays on the button for the next press */
   const seen = new Set([v1]);
-  for (let i = 0; i < 5; i++) { await page.click('#city-form [data-act="ct-suggest"]'); await sleep(120); seen.add(await val('#city-name')); }
+  for (let i = 0; i < 5; i++) { const was = await val('#city-name'); await page.click('#city-form [data-act="ct-suggest"]'); await until(async () => (await val('#city-name')) !== was); seen.add(await val('#city-name')); }
   const s2 = await state();
   check('Suggest draws another name each press', seen.size >= 5 && s2.k === 5, JSON.stringify([...seen]));
   check('and keeps the focus on itself', await page.evaluate(() => document.activeElement?.dataset?.act === 'ct-suggest' && !!document.activeElement.closest('#city-form')));
@@ -100,7 +100,7 @@ try {
   await edit(n => { n.lang = 'Norwegian'; n.pretitle = 'Kingdom'; n.leader = 'King'; });
   await page.evaluate(() => { window.__game.S.cityName = ''; window.__game.render(); }); await sleep(300);
   const nor = [await val('#city-name')];
-  for (let i = 0; i < 14; i++) { await page.click('#city-form [data-act="ct-suggest"]'); await sleep(100); nor.push(await val('#city-name')); }
+  for (let i = 0; i < 14; i++) { const was = await val('#city-name'); await page.click('#city-form [data-act="ct-suggest"]'); await until(async () => (await val('#city-name')) !== was); nor.push(await val('#city-name')); }
   check('a nation speaking Norwegian gets Norse names', nor.every(s => NORSE.test(s)), JSON.stringify(nor));
   const args = await page.evaluate(c => { const a = window.EDICTUM_PROBE.CTN().ctnArgs(c); return { fam: a.fam, gov: a.gov, pt: a.pt, n: a.taken.size }; }, s2.site);
   check('the generator is told the family, the type of state and the names already taken', args.fam === 'nor' && args.gov === 'crn' && args.pt === 'Kingdom' && args.n >= 1, JSON.stringify(args));
@@ -123,7 +123,7 @@ try {
   if (!(await page.$('#mc-name'))) console.log('panel:', await page.evaluate(() => [window.__game.S.view, window.__game.S.mapCell, document.querySelector('#map-panel')?.textContent.replace(/\s+/g, ' ').slice(0, 300)]));
   const m0 = await val('#mc-name');
   check('the map panel offers a name from the file', m0 && m0 === (await state()).name && NORSE.test(m0), m0);
-  await page.click('#map-panel [data-act="ct-suggest"]'); await sleep(200);
+  await page.click('#map-panel [data-act="ct-suggest"]'); await until(async () => (await val('#mc-name')) !== m0);
   const m1 = await val('#mc-name');
   check('Suggest in the map panel draws another', m1 && m1 !== m0 && NORSE.test(m1), JSON.stringify([m0, m1]));
   check('and keeps the focus there', await page.evaluate(() => document.activeElement?.dataset?.act === 'ct-suggest' && !!document.activeElement.closest('#map-panel')));

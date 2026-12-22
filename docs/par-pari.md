@@ -629,7 +629,9 @@ nobody else can keep (`ppDesign` refuses them, and `ppCd` draws anyone else's as
 | Marble | 9 | 34 | backs Marble veins, Laurel; colours Marble, Onyx; emblems Column, Scales; frame Columns; Silver; finish **Gloss** |
 | Gold | 9 | 43 | backs Sunburst, Mosaic; colours Gold, Ivory and gold; emblems Crown, Wreath; frame Filigree; Gold seal; finish **Gold foil** (moving) |
 | Porphyry | 7 | 50 | back Imperial stone; colours Porphyry, Imperial; emblem Sol; frame Imperial; Porphyry seal; finish **Holographic** (moving) |
-| Season I Victor | 4 | 54 | back **The Colosseum**; emblem **Palm of victory**; frame **Victor’s laurel**; seal **Victor’s gold** (a wreath of laurel round the letters). Only for Porphyry reached in Season I (below) |
+| Preseason Porphyry | 1 | | back **Gate of Life**: a rank-up's reward (› A reward at every rank-up) |
+| Season I, Vellum I | 1 | | colours **Purple and brass**: a rank-up's reward |
+| Season I Victor | 4 | 56 | back **The Colosseum**; emblem **Palm of victory**; frame **Victor’s laurel**; seal **Victor’s gold** (a wreath of laurel round the letters). Only for Porphyry reached in Season I (below) |
 
 ### Backs from the Shop
 
@@ -688,6 +690,66 @@ Obsidian achievement **Victor of the First Games** (`odd-ppvictor`, secret, earn
 The pieces are in game.js (the part is `@eager`), as every other piece is: the cleaners drop a piece they do not know,
 and the first save must know them. The crates' page and dialog are in the lazy Par Pari page.
 
+## A reward at every rank-up
+
+Every rank-up gives the nation something for Customise, the sub-ranks included (Paper III to Paper II is one): 18 a
+season, since there are 19 ranks from Paper III (0) to Porphyry (18), one for every 100 Seals (`ppRung`). Each reward is
+given once, the first time the nation has the Seals for that rank in that season; a match that skips a rank gives both.
+**Once won it is kept for good:** dropping a rank, a new season or a placement never takes one back.
+
+**The preseason, the Training School** (18 pieces; a nation that climbed before this came gets the rewards of its highest
+Seals, `hi`, the next time it opens Par Pari):
+
+| Rank | Reward | Rank | Reward |
+| --- | --- | --- | --- |
+| Paper II | epithet *the Recruit* | Bronze II | Scratched on a Wall, motto style |
+| Paper I | Wax Tablet letter paper | Bronze I | Rope and Stakes banner |
+| Parchment III | Wicker shield | Marble III | Timber Stand flag frame |
+| Parchment II | Ochre passport ink | Marble II | Training Yard map colour |
+| Parchment I | Practice Makes Law edict stamp | Marble I | the Training School, banknote |
+| Vellum III | Wooden Sword, charge and flag emblem | Gold III | the Yard at Dawn nation card |
+| Vellum II | Still in Training sign-off | Gold II | Orichalcum coin metal |
+| Vellum I | Beeswax letter seal | Gold I | Wooden Palisade border |
+| Bronze III | the Training Post by the capital | Porphyry | epithet *first through the Gate*; the Gate of Life back in the Card Studio; a wooden sword beside the name |
+
+**Season I, the Colosseum:** the six crates stay at the third rank of each group (Parchment III, Vellum III … Porphyry; ›
+The Season I crates), and the twelve ranks between them give a piece each:
+
+| Rank | Reward | Rank | Reward |
+| --- | --- | --- | --- |
+| Paper II | epithet *the Early Riser* | Bronze II | Curved Blade charge |
+| Paper I | Basalt Paving passport cover | Bronze I | Stans Missus edict stamp |
+| Parchment II | Numbered Gate, motto style | Marble II | Roaring Lion on the coin's face |
+| Parchment I | Falling Petals passport ornament | Marble I | Hypogeum passport watermark |
+| Vellum II | Cornu flag emblem | Gold II | Flooded Arena territory |
+| Vellum I | Purple and brass, Card Studio colours | Gold I | Torchlit Arcade flag frame |
+
+The lists are `PP_RUNGS` in the rules; the game's copy, with the names, the art and how each piece is pictured, is
+`game/parts/js/2026-12-26-par-pari-rankups.js`, and `test/par-pari-rankups.test.mjs` keeps the two the same.
+
+**Earned:** `rr` on the ladder record, the highest rank of each season `[preseason, Season I]`. `ppRecord` works it out
+from the season's highest Seals (`hi`), so records from before it need no change; Season I counts only once the nation has
+played in it (the placement is no rank-up, but the ranks up to where it was placed are given with the first match).
+
+**Told:** the Par Pari page reads `me.rr` and hands it to the game (`ranksUp` → `pruSync`), which keeps what is higher in
+the nation's record, `n.pprk`. What was new opens a **pop-up**: the rank's badge, each reward with its picture and what it
+is, **Try it on in Customise**, and the next rank's reward with the Seals still to go. After a match it waits until the
+last card has turned; a rank gained by a defence while away is told when the page is next opened. Several ranks at once
+share one pop-up, and at a crate's rank it opens the crate. The usual unlock toast stays quiet for these pieces.
+
+**Shown:** the **Rank-up rewards** row on the Par Pari page, a tab per season: every rank with its picture, yours, next
+(with the Seals to go) or still to win. Any of them opens in the same pop-up.
+
+**Checked:** the save holds `n.pprk`, and any of these pieces in `cz.u`, to the ladder record (`ppRungNew`, `ppRungKeep` in
+`settleSave`), and puts back what the saved record had if a save comes without it (a tab of the game from before this).
+
+**The two Card Studio pieces** are won by their own bit on top of the studio level: the level's low four bits are the
+group (7 the Victor), `PP_GATE` (16) the preseason's Porphyry, `PP_BRASS` (32) Vellum I in Season I. `PP_CD_ALL` has
+everything, for drawing a design the server has already checked.
+
+**The wooden sword** (`pf: 1` on a side, as `v` is the laurel): beside the name in matches, on the boards, in the draw and
+in the Par Pari chat, for a nation that reached Porphyry in the preseason.
+
 ## The tutorial
 
 Three practice games against **Ludus Magnus**, a computer nation that only teaches, with the Magister speaking for it.
@@ -737,7 +799,7 @@ the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another dev
 
 | Path | Who reads | What |
 | --- | --- | --- |
-| `ppLadder/{uid}` | signed-in players | `{u, nm, rg, s, g, w, l, d, st, sh, hi, ss, ls, top, c1?, cd?, at, k, al, gu?, fk?, dd, dn, df, dw, sn, fx, rb}` |
+| `ppLadder/{uid}` | signed-in players | `{u, nm, rg, s, g, w, l, d, st, sh, hi, ss, ls, top, c1?, rr?, cd?, at, k, al, gu?, fk?, dd, dn, df, dw, sn, fx, rb}` |
 | `ppHand/{uid}` | server | the defence in each theme `{f: {theme: [i, j]}, fz: {theme: version}, t}`; `dr`, the draw of the next match `{d: UTC day, n: matches played that day, p: [{u, npc?}] × 5, i: [places turned over], t}` |
 | `ppMatch/{id}` | signed-in players | `{w, t, th, pl: [a, b], A: side, B: side, c: [card], sa, sb, win, npc?, ch?, cb?, cx?, sc?}` (a challenge: its bonus, or the share of a win it paid; `sc`: counted for the staff portal as it was played) |
 | `rchat/pp/chat/{id}` | every saved nation | chat lines; results are `{a 'parpari', nm 'Par Pari', sys 'pp', m, ...}` |
@@ -750,7 +812,7 @@ the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another dev
 A side is `{u, nm, rg, fk?, s: Seals before, d: Seals change, g: group after, cd?: its design, v?: 1 for a Season I Victor, fw?: 1 when its Seals hold the day's first win}`. A card is `{c: card id, by: 'a' | 'b' |
 'ab' | 'lot' | 'sd', va, vb, w: 'a' | 'b' | ''}`. `ppLadder` fields: `s` Seals, `g` group index (for matching), `w l d`
 wins, losses, draws (this season), `st` the current run of wins, `sh` shield matches left, `hi` highest Seals this season, `ss` the
-season the record is in, `ls` how the last season played ended, `top` the highest group ever reached, `c1` the highest
+season the record is in, `ls` how the last season played ended, `top` the highest group ever reached, `rr` the highest rank of the preseason and of Season I, `c1` the highest
 group stood in during a match of Season I (the crates), `cd` the Card
 Studio design (only the pieces that differ from the classic look; none for the classic look), `at` the last match, `k` a random number for matching, `al` the alliance, `gu` 1 for a guest, `fk` the flag's key
 (chatFlags), `dd` the UTC day the counts are for, `dn` ranked matches played that day, `df` defences that day, `sn` when

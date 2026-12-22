@@ -41,6 +41,9 @@ async function choose(p, k) {
 /* a week before Par Pari opens */
 await clockTo(PP.START - 24 * H);
 const A = await player('a'), B = await player('b');
+/* the pop-up of a rank-up comes when a match has moved a nation up (or its Seals are set below): closed whenever it is in
+   the way of a press; its own checks, further down, look before they press anything */
+for (const p of [A, B]) await p.addLocatorHandler(p.locator('#prc-dlg.pru-bg'), async () => { await p.keyboard.press('Escape'); });
 const uids = [];
 for (const [p, nm] of [[A, 'Aland'], [B, 'Bland']]) { uids.push(await open(p)); await found(p, nm); }
 for (const p of [A, B]) await register(p, { old: true });
@@ -319,13 +322,29 @@ check('and keeps it after a reload', (((await prp(A)).st || {}).me || {}).cd?.f 
 
 /* the Season I crates: Season I has begun, and Aland stood in Bronze in a match of it (c1 3). The crates of
    Parchment, Vellum and Bronze are ready; the Tessera opened shows its pieces, and the save keeps it */
-await clockTo(Math.max(PP.S1 + 2 * H, Date.now()));
 const ladderSet = (uid, f) => fetch(doc('ppLadder/' + uid) + '?' + Object.keys(f).map(k => 'updateMask.fieldPaths=' + k).join('&'), { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' },
   body: JSON.stringify({ fields: Object.fromEntries(Object.entries(f).map(([k, v]) => [k, { integerValue: String(v) }])) }) });
 /* the nation as saved: its text, or the text deflated (z), as the game saves it */
 const saved = async uid => { const r = await (await fetch(doc('nations/' + uid), { headers: { authorization: 'Bearer owner' } })).json(), f = r.fields || {};
   try { return JSON.parse(f.j ? f.j.stringValue : inflateRawSync(Buffer.from(f.z.bytesValue, 'base64')).toString('utf8')); } catch (e) { return {}; } };
 const crates = p => p.$$eval('.prc-row .prc-cr', l => l.map(e => /prc-open/.test(e.className) ? 'open' : /prc-ready/.test(e.className) ? 'ready' : 'shut').join());
+/* a reward at every rank-up (docs/par-pari.md › A reward at every rank-up), still in the preseason: Bronze II reached, the
+   pop-up says so, the save keeps it, and back in Parchment nothing is lost */
+if (ppSeason(Math.max(T, Date.now())) === 0) {
+  await ladderSet(uids[0], { s: 1010, hi: 1010, g: 3, top: 3 });
+  await fresh(A);
+  check('ranks reached: the pop-up opens with the rewards', await until(async () => /Bronze II/.test(await text(A, '#prc-dlg.pru-bg')) && /yours for good/.test(await text(A, '#prc-dlg')) && /Scratched on a Wall/.test(await text(A, '#prc-dlg')), 15000), await text(A, '#prc-dlg'));
+  await A.waitForTimeout(2200);
+  await shot(A, 'rank-up');
+  await A.keyboard.press('Escape');
+  check('ten of the eighteen are the nation’s on the page', await until(async () => (await A.$$('.pru-road .pru-got')).length === 10, 5000), await text(A, '.pru-road'));
+  await A.evaluate(() => { const n = G.clone(G.S.nation); n.cz = Object.assign({}, n.cz || {}, { t: 't-recruit' }); G.commit(n); });
+  check('the save keeps the ranks and wears one of the pieces', await until(async () => { const n = await saved(uids[0]); return (n.pprk || [])[0] === 10 && n.cz?.t === 't-recruit' && ['sh-wicker', 'm-graffiti'].every(id => (n.cz?.u || []).includes(id)); }, 30000), JSON.stringify((await saved(uids[0])).pprk));
+  await ladderSet(uids[0], { s: 330, g: 1 });
+  await fresh(A);
+  check('back in Parchment, nothing is lost and nothing pops up', await until(async () => (await A.$$('.pru-road .pru-got')).length === 10, 15000) && !(await A.$('#prc-dlg')) && (await saved(uids[0])).pprk[0] === 10, await text(A, '.pru-road'));
+}
+await clockTo(Math.max(PP.S1 + 2 * H, Date.now()));
 await fresh(A);
 await ladderSet(uids[0], { c1: 3, top: 3 });
 await fresh(A);

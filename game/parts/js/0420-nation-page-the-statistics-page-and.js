@@ -90,7 +90,7 @@ function cuDraftCur(n,d){
   const o=Object.assign({},dd,c,{note:Object.assign({},dd.note,c.note),coin:Object.assign({},dd.coin,c.coin)});if(!o.pl)o.pl=o.nm.replace(/(\S+)$/,w=>plural(w));return [t,o];
 }
 /* the Shop's designs in a drafted currency that the player's nation does not hold: tried on, never saved */
-const CU_TRY_F=[['note','bkp','pat'],['note','pat','pat'],['note','strip','strip'],['note','por','por'],['coin','met','met'],['coin','ring','met'],['coin','core','met'],['coin','shape','shape'],['coin','lm','met'],['coin','hm','met']];
+const CU_TRY_F=[['note','bkp','pat'],['note','pat','pat'],['note','strip','strip'],['note','por','por'],['coin','met','met'],['coin','ring','met'],['coin','core','met'],['coin','shape','shape'],['coin','emb','emb'],['coin','lm','met'],['coin','hm','met']];
 function cuTried(c){const mine=czMine();return CU_TRY_F.map(([g,f,k])=>CU_LOCK[k][c[g][f]]).filter(u=>u&&shopIs(u)&&!mine.has(u));}
 function cuTryNote(c){
   const t=cuTried(c);if(!t.length)return '';const p=UNLOCKS[t[0]].src,on=shopSells(p)||shopOwns(p);
@@ -326,7 +326,7 @@ function cstCoinRight(n,t,c){
   const K=c.coin,D=CU.d.coin||{},tab=CST.ctab;let b='';
   const MT=cstLockOpts(Object.fromEntries(Object.entries(CU_METALS).map(([k,v])=>[k,v[0]])),'met');
   if(tab==='metal')b=`${cstSeg('Metal','coin.met',MT,K.met)}${K.met==='bi'?cstSeg('The ring','coin.ring',MT.filter(x=>x[0]!=='bi'),K.ring||'gold')+cstSeg('The core','coin.core',MT.filter(x=>x[0]!=='bi'),K.core||'silver'):''}${cstSeg('Shape','coin.shape',cstLockOpts(CU_SHAPES,'shape'),K.shape)}${K.shape==='poly'?cstRange('Sides','sides',K.sides||11,7,15,1):''}${cstSeg('Finish','coin.fin',Object.entries(CU_FINS),K.fin||'bright')}`;
-  else if(tab==='faces')b=`${cstSeg('On the face','coin.emb',Object.entries(CU_CEMB),K.emb)}${cstSeg('On the other side','coin.rev',Object.entries(CU_REVS),K.rev||'value')}${cstSeg('Enamel inlay on the 50','coin.enm',[['','None'],['flag','The flag'],['arms','The arms']],K.enm||'')}${K.enm&&K.den!==50?'<p class="hint">Pick the 50 along the bottom to see the inlay.</p>':''}`;
+  else if(tab==='faces')b=`${cstSeg('On the face','coin.emb',cstLockOpts(CU_CEMB,'emb'),K.emb)}${cstSeg('On the other side','coin.rev',Object.entries(CU_REVS),K.rev||'value')}${cstSeg('Enamel inlay on the 50','coin.enm',[['','None'],['flag','The flag'],['arms','The arms']],K.enm||'')}${K.enm&&K.den!==50?'<p class="hint">Pick the 50 along the bottom to see the inlay.</p>':''}`;
   else if(tab==='marks'){const cities=[...new Set([n.capital].concat((n.cities||[]).map(x=>x&&x.nm)).filter(Boolean))].slice(0,10);
     b=`${cstSeg('Privy mark','coin.pv',[['','None']].concat(Object.entries(CU_PRIVY)),K.pv||'')}${cstSeg('Struck at','coin.mm',[['','No mint mark']].concat(cities.map(x=>[x,x])),K.mm||'')}<p class="hint">The mint’s first letter sits left of the value, the privy mark right of it, as collectors look for.</p>`;}
   else if(tab==='cfx')b=`${cstSeg('Patina','coin.ptn',[['','None'],[1,'Green in the recesses']],K.ptn?1:'')}${cstSeg('Toning','coin.ton',[['','None'],[1,'Rainbow toning round the edge']],K.ton?1:'')}${cstSeg('Frosted device','coin.frost',[['','No'],[1,'Frosted picture on the field']],K.frost?1:'')}${cstRange('Wear','wear',D.wear||0,0,1,.05,(D.wear||0)?Math.round(D.wear*100)+'%':'Mint')}<p class="hint">Effects show on both faces of every value.</p>`;
