@@ -155,7 +155,8 @@ setInterval(()=>{
   const n=S.nation;if(!n||!rsOf(n))return;const now=Date.now();
   if((rsDueNow(n,now)||rsLoDue(n))&&!tabPassive){commit(clone(n));render();return;}
   if(S.view!=='research')return;
-  const el=document.querySelector('[data-live="rs-bal"]');if(el&&rsOn(n)){const v=String(Math.floor(rsBal(n,now)));if(el.textContent!==v)el.textContent=v;}
+  const el=document.querySelector('[data-live="rs-bal"]');if(el&&rsOn(n)){const v=String(Math.floor(rsBal(n,now)));if(el.textContent!==v)el.textContent=v;
+    const nx=document.querySelector('[data-live="rs-next"]'),k=v+'|'+Math.floor(now/60e3);if(nx&&RSV.nx!==k){RSV.nx=k;const h=rsNextHTML(n,now);if(nx.innerHTML!==h)nx.innerHTML=h;}}
   RSV.fig=RSV.fig||{};for(const box of document.querySelectorAll('[data-labfig]')){const k=box.dataset.labfig,h=rsLabArt(rsLabState(n,now),k)+rsLabProgressHTML(n,now);if(RSV.fig[k]===undefined){RSV.fig[k]=h;continue;}if(RSV.fig[k]!==h){RSV.fig[k]=h;box.innerHTML=h;}}
 },5000);
 

@@ -30,14 +30,14 @@ test('every piece is registered with the other packs’ pieces, of its kind, and
   const line = block.slice(block.indexOf("/* the Valentine's Pack (17 December 2026)"), block.indexOf("add(id,k,n,'valpack');"));
   const newer = src.slice(src.indexOf("['valpack',[['np-"), src.indexOf(']]', src.indexOf("['valpack',[['np-")) + 2);
   for (const [id, k] of Object.entries(KINDS)) assert.ok((line + newer).includes(`['${id}','${k}','`), id + ' is a ' + k);
-  for (const w of ["sparpack:[],valpack:[]};", "if(shopOwns('valpack'))out.push(...SHOP_IDS.valpack);", "'winterpack','sparpack','valpack'", "sparpack:'Spartan Pack',valpack:'Valentine’s Pack'};",
+  for (const w of ["sparpack:[],valpack:[],", "if(shopOwns('valpack'))out.push(...SHOP_IDS.valpack);", "'winterpack','sparpack','valpack'", "sparpack:'Spartan Pack',valpack:'Valentine’s Pack'};",
     "sparpack:'the Spartan Pack',valpack:'the Valentine’s Pack'};", "on=p==='valpack'?shopVpWorn(n,c):",
     "u.src==='valpack'?(shopNow()<shopVpFrom()?'Part of the Valentine’s Pack in the Shop, on sale from 1 February.'"])
     assert.ok(src.includes(w), w);
   assert.equal(src.split("valpack:'Valentine’s Pack'};").length - 1, 2, 'the admin portal and the portrait packs name it');
   /* appended, so the Shop's numbers for the packs before it keep their place (SHOP_PRODUCTS.indexOf) */
   const prods = vm.runInNewContext(cut('const SHOP_PRODUCTS=', '];').slice('const SHOP_PRODUCTS='.length, -1));
-  assert.equal(prods.at(-2), 'valpack', 'the last pack (the Club every three months came after it)'); assert.equal(prods.indexOf('sparpack'), prods.indexOf('valpack') - 1);
+  assert.equal(prods.indexOf('vipq'), prods.indexOf('valpack') + 1, 'the Club every three months came after it, the Saga Pack last'); assert.equal(prods.indexOf('sparpack'), prods.indexOf('valpack') - 1);
 });
 
 test('the game sells it only inside its window (shopWin): from 1 to 14 February', () => {

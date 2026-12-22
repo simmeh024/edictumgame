@@ -91,13 +91,13 @@ document.addEventListener('click',e=>{
   else if(a==='ctg-try'){const id=el.dataset.id,u=czU(id),k=u&&u.k==='territory'?'te':u&&u.k==='boundary'?'tb':'';if(!k||!placed)return;
     CTG.try={k,id};czVer++;go('map');toast(`Trying on ${u.n}: only you see it, on your own map.`);}
   else if(a==='ctg-try-off'){CTG.try=null;czVer++;render();redrawMaps();}
-  else if(a==='ctg-poster'){if(!placed)return;PST.look='blueprint';go('map');setTimeout(()=>{PST.back=null;pstShow();},80);}
+  else if(a==='ctg-poster'){if(!placed)return;PST.look=pstLookOf(el.dataset.id);go('map');setTimeout(()=>{PST.back=null;pstShow();},80);}
   else if(a==='ctg-mc-set'){czTabFor('cz-sec-g');uxOpen('customise',null,'#cz-sec-g');}
 });
 /* held map colours and the poster look are chosen elsewhere: Customise's search sends the player there */
 czShow=(f=>function(id){const u=czU(id);
   if(u&&u.k==='mapcol'){SG.tab='nation';uxOpen('settings',null,'.mapc-row');return;}
-  if(u&&u.k==='poster'){if(!S.nation||cellOf(S.nation.loc)<0)return;PST.look='blueprint';go('map');setTimeout(()=>{PST.back=null;pstShow();},80);return;}
+  if(u&&u.k==='poster'){if(!S.nation||cellOf(S.nation.loc)<0)return;PST.look=pstLookOf(id);go('map');setTimeout(()=>{PST.back=null;pstShow();},80);return;}
   return f.apply(this,arguments);})(czShow);
 /* ───────── the map page's "Your map look": how the player's land looks on the world map, from the map itself ─────────
    Under "Your territory" on the map page: the map colour, with every colour there is (the locked ones too, each saying
@@ -109,7 +109,7 @@ czShow=(f=>function(id){const u=czU(id);
    the map leads with "How it looks on <nation>": the player's own land round the capital as it is now, then in each hex
    background of the pack (the one chosen first), each to be tried on the map itself (CTG.try). Closing it returns to
    the map where it was, the focus on the piece it was opened from. */
-const MLK={id:''},MLK_TE=['te-hatch','te-stipple','te-wash','te-grid','te-scales','te-fret','te-gilt','te-snow','te-olive'];
+const MLK={id:''},MLK_TE=['te-hatch','te-stipple','te-wash','te-grid','te-scales','te-fret','te-gilt','te-snow','te-olive','te-birch'];
 const mlkPack=p=>(SHOP_FROM[p]||'the Shop').replace(/^the /,'');
 /* the colour the player chose for the map, by name, while they may wear it ('' while it comes from the flag) */
 function mlkMcName(n){const c=safeColor(n&&n.mapc,'');if(!c||nationColor(n)!==c)return '';return MAP_COLORS[c]||(tutMapcOf(c)||{}).mapcN||(CTG_MC[c]||[])[1]||mcGiftName(c)||'';}
@@ -310,6 +310,8 @@ function ctgLandSVG(n,o){
       if(i%7===3){const z=R*.26,x=c.x+R*.18,y=c.y-R*.18;td+=`M${q(x-z/2)},${q(y-z/2)}h${q(z)}v${q(z)}h${q(-z)}ZM${q(x-z/2)},${q(y)}h${q(z)}`;}});
     f=`<path d="${ownD}" fill="#e3c27e" fill-opacity=".5"/>`+S2(rk,'#a8834a',Math.max(0.8*u,R*.05),' stroke-opacity=".55" stroke-linecap="round"')+(td?S2(td,'#5b4630',Math.max(0.7*u,R*.04),' stroke-opacity=".7"'):'');}
   if(f)b+=`<defs><clipPath id="${id}"><path d="${ownD}"/></clipPath></defs><g clip-path="url(#${id})">${f}</g>`;
+  /* the Saga Pack's Birch Forest (2026-12-23-saga-pack.js, which draws it on the map): its trees stand up past their hexes */
+  if(te==='te-birch')b+=sgBirchSVG(own);
   /* the line round it */
   const rnd=' stroke-linecap="round" stroke-linejoin="round"';
   if(te==='te-gilt'&&!tb)b+=S2(edge,'#6b4e12',3.6*u,rnd)+S2(edge,'#d6b25c',1.7*u,rnd)+`<defs><linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff0be" stop-opacity="0"/><stop offset=".5" stop-color="#fff0be" stop-opacity=".9"/><stop offset="1" stop-color="#fff0be" stop-opacity="0"/></linearGradient></defs>`+S2(edge,`url(#${id}s)`,1.7*u,' class="shop-shim"');
@@ -319,6 +321,8 @@ function ctgLandSVG(n,o){
   else if(tb==='tb-sledge')b+=S2(edge,'var(--sheet)',5.4*u,rnd+' stroke-opacity=".8"')+S2(edge,line,Math.max(R*.4,4.2*u),rnd)+S2(edge,'#f4f8fb',Math.max(R*.26,2.6*u),rnd)+S2(edge,line,Math.max(R*.1,1.4*u),` stroke-linecap="round" stroke-dasharray="0.01 ${q(R*.34)}"`);
   else if(tb==='tb-spears')b+=S2(edge,'var(--sheet)',5.2*u,rnd+' stroke-opacity=".8"')+S2(edge,line,Math.max(R*.34,3.8*u),rnd)+S2(edge,'#b5873f',Math.max(R*.2,2*u),rnd)+S2(edge,'#f0e4c8',Math.max(R*.44,4.8*u),` stroke-linecap="butt" stroke-dasharray="${q(Math.max(R*.05,.8*u))} ${q(Math.max(R*.3,4.4*u))}"`);
   else if(tb==='tb-ribbon')b+=`<defs><clipPath id="${id}r"><path d="${ownD}"/></clipPath></defs><g clip-path="url(#${id}r)">${S2(edge,ctgMix(col,-0.45),R*.8)}${S2(edge,'var(--sheet)',R*.62)}${S2(edge,col,R*.48)}</g>`+S2(edge,line,1.6*u,rnd);
+  /* the Saga Pack's Shield Row (2026-12-23-saga-pack.js): a tarred rail, round shields hung along it */
+  else if(tb==='tb-shields')b+=S2(edge,'var(--sheet)',Math.max(R*.42,5.4*u),rnd+' stroke-opacity=".75"')+S2(edge,'#2a1a0f',Math.max(R*.3,3.6*u),rnd)+S2(edge,'#8a5d35',Math.max(R*.16,1.7*u),rnd)+sgShieldsSVG([...sides.values()].filter(Boolean));
   /* the New Year gift's Sparkler: a gold fuse, beads of light along it, pink and teal sparks between them */
   else if(tb==='tb-sparkler')b+=S2(edge,'var(--sheet)',4.6*u,rnd+' stroke-opacity=".8"')+S2(edge,'#7a5718',Math.max(R*.16,2.2*u),rnd)+S2(edge,'#f3d27a',Math.max(R*.08,1.1*u),rnd)
     +S2(edge,'#ffd45a',Math.max(R*.34,3.6*u),` stroke-linecap="round" stroke-opacity=".55" stroke-dasharray="0.01 ${q(R/3)}"`)+S2(edge,'#fffbe6',Math.max(R*.15,1.6*u),` stroke-linecap="round" stroke-dasharray="0.01 ${q(R/3)}"`)
@@ -437,7 +441,7 @@ function shopArt(id,n){
     case 'territory':return ctgLandSVG(n,{mini:1,te:id});
     case 'boundary':return ctgLandSVG(n,{mini:1,tb:id});
     case 'mapcol':return ctgLandSVG(n,{mini:1,col:Object.keys(CTG_MC).find(c=>CTG_MC[c][0]===id)});
-    case 'poster':return ctgPosterMini(n);
+    case 'poster':return id==='pl-runestone'?sgPosterMini(n):ctgPosterMini(n);
     case 'plate':return pkPlate(id,n.name);
     case 'dome':{const s=pkUrl('dome',id);return s?`<img class="pk-dome" src="${s}" alt="" decoding="async">`:'';}
     case 'ppback':{const s=pkBackSvg(id.slice(3));return s?`<span class="pk-back">${s}</span>`:'';}
@@ -595,7 +599,7 @@ function shopBagCta(ps,label){
   return `<button type="button" class="btn shop-buy" data-act="shop-buy" data-p="bag"${SHOP.busy?' disabled':''}>${busy?'Opening the checkout…':opened?'Checkout open: reopen it':esc(label)}</button>`;
 }
 /* the pieces of pack p that nation n wears now (another player's: only those the server lists for it, czHolds) */
-function shopWornOf(n,p){if(!n||!SHOP_IDS[p])return [];const c=cz(n),on=p==='valpack'?shopVpWorn(n,c):p==='sparpack'?shopSpWorn(n,c):p==='winterpack'?shopWpWorn(n,c):p==='beastpack'?shopBeastWorn(n,c):p==='afripack'?shopAfWorn(n,c):p==='mayapack'?shopMayaWorn(n,c):p==='embpack'?shopEmbWorn(n,c):p==='cartopack'?shopCtgWorn(n,c):p==='tulippack'?shopTlWorn(n,c):p==='cbpack'?shopCbWorn(n,c):p==='sailpack'?[c.a&&c.a.s==='rope'?'sh-rope':'',c.a&&c.a.c==='c-kraken'?'c-kraken':'',n.flag&&n.flag.e==='e-kraken'?'e-kraken':'',...SHOP_IDS.sailpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':'',...SHOP_IDS.bfpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='orpack'?[c.a&&c.a.s==='scutum'?'sh-scutum':'',c.a&&c.a.c==='c-aquila'?'c-aquila':'',n.flag&&n.flag.e==='e-aquila'?'e-aquila':'',...SHOP_IDS.orpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':''].filter(Boolean):SHOP_IDS[p].filter(id=>Object.values(c).includes(id));
+function shopWornOf(n,p){if(!n||!SHOP_IDS[p])return [];const c=cz(n),on=p==='valpack'?shopVpWorn(n,c):p==='sparpack'?shopSpWorn(n,c):p==='sagapack'?shopSgWorn(n,c):p==='winterpack'?shopWpWorn(n,c):p==='beastpack'?shopBeastWorn(n,c):p==='afripack'?shopAfWorn(n,c):p==='mayapack'?shopMayaWorn(n,c):p==='embpack'?shopEmbWorn(n,c):p==='cartopack'?shopCtgWorn(n,c):p==='tulippack'?shopTlWorn(n,c):p==='cbpack'?shopCbWorn(n,c):p==='sailpack'?[c.a&&c.a.s==='rope'?'sh-rope':'',c.a&&c.a.c==='c-kraken'?'c-kraken':'',n.flag&&n.flag.e==='e-kraken'?'e-kraken':'',...SHOP_IDS.sailpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':'',...SHOP_IDS.bfpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='orpack'?[c.a&&c.a.s==='scutum'?'sh-scutum':'',c.a&&c.a.c==='c-aquila'?'c-aquila':'',n.flag&&n.flag.e==='e-aquila'?'e-aquila':'',...SHOP_IDS.orpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':''].filter(Boolean):SHOP_IDS[p].filter(id=>Object.values(c).includes(id));
   for(const id of SHOP_IDS[p])if((UNLOCKS[id].k==='plate'||UNLOCKS[id].k==='dome')&&Object.values(c).includes(id)&&!on.includes(id))on.push(id);
   if(p!=='mayapack'&&SHOP_IDS[p]){const pw=shopPtWorn(n).filter(id=>SHOP_IDS[p].includes(id)&&!on.includes(id));on.push(...pw);}
   return n===S.nation?on:on.filter(id=>czHolds(n,id,n.cz));}

@@ -40,6 +40,7 @@ await A.evaluate(() => document.querySelector('button#cz-a-c-c-spade').click());
 check('choosing a new charge puts it on the arms, with its blazon', await until(() => A.evaluate(() => G.S.nation.cz && G.S.nation.cz.a && G.S.nation.cz.a.c === 'c-spade' && /a spade erect/.test(document.querySelector('.cz-blazon').textContent))));
 // the achievement card names both rewards
 await nav(A, 'achievements'); await sleep(400);
+await A.evaluate(() => window.dispatchEvent(new Event('beforeprint'))); /* every group's cards, far ones too */
 const rw = await A.evaluate(() => { const c = document.getElementById('ach-fs-desk'); const r = c && c.querySelector('.ach-rw'); return r ? r.textContent : ''; });
 check('the achievement card names the charge and the flag emblem', /Candle charge for the arms and flag emblem/.test(rw), rw);
 // a sheet of the five, for the pull request

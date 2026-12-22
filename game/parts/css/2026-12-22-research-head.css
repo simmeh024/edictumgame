@@ -1,0 +1,70 @@
+/* ── the head of the Research page and its six categories (22 December 2026; js/1010, rsFigs and rsTrackHTML) ──
+   A colour for each category, the owner's: --rk as given, for bars, borders and signs' rings; --rkt a step towards the
+   ink where the colour itself is too close to the card's to be read as words (all 4.6:1 or better, also on the chosen
+   card's tint; test/research-head.test.mjs measures them). A category is always named or drawn beside its colour. */
+:root{--rk-t:#8c692d;--rk-g:#376f54;--rk-w:#943e48;--rk-x:#416b8a;--rk-c:#75518f;--rk-s:#287985;
+  --rkt-t:#785f2d;--rkt-g:#366c52;--rkt-w:#943e48;--rkt-x:#3d6682;--rkt-c:#75518f;--rkt-s:#246c76}
+:root[data-theme="dark"]{--rk-t:#b89a5b;--rk-g:#559879;--rk-w:#b65b60;--rk-x:#638eaf;--rk-c:#9876b4;--rk-s:#5da9b4;
+  --rkt-t:#b89a5b;--rkt-g:#6ba58b;--rkt-w:#c28386;--rkt-x:#7ca1ba;--rkt-c:#a78dbe;--rkt-s:#5da9b4}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--rk-t:#b89a5b;--rk-g:#559879;--rk-w:#b65b60;--rk-x:#638eaf;--rk-c:#9876b4;--rk-s:#5da9b4;
+  --rkt-t:#b89a5b;--rkt-g:#6ba58b;--rkt-w:#c28386;--rkt-x:#7ca1ba;--rkt-c:#a78dbe;--rkt-s:#5da9b4}}
+.rsk-t{--rk:var(--rk-t);--rkt:var(--rkt-t)}.rsk-g{--rk:var(--rk-g);--rkt:var(--rkt-g)}.rsk-w{--rk:var(--rk-w);--rkt:var(--rkt-w)}
+.rsk-x{--rk:var(--rk-x);--rkt:var(--rkt-x)}.rsk-c{--rk:var(--rk-c);--rkt:var(--rkt-c)}.rsk-s{--rk:var(--rk-s);--rkt:var(--rkt-s)}
+/* the figures: the technologies first and largest */
+.rs-figbox{container:rsfigs/inline-size;font-size:15px;margin:0 0 16px}
+.figs.rs-figs{grid-template-columns:minmax(0,1.5fr) minmax(0,1.08fr) minmax(0,1fr) minmax(0,1.15fr);border-radius:6px;margin:0}
+.rs-figs .fig{padding:18px 16px}
+.rs-figs .lbl{display:flex;align-items:center;gap:8px;margin:0}.rs-figs .lbl svg{flex:none;color:var(--ink-3)}
+.rs-slim{display:none}
+.rs-cnt{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 7px;margin-bottom:6px}
+.rs-cnt .fig-v{font-size:46px;line-height:1.1}.rs-of,.rs-pc{font-family:var(--f-body);font-weight:500;font-size:21px;line-height:1.2;color:var(--ink-2)}.rs-of{margin-left:-4px;color:var(--ink-3)}
+.rs-cnt .fig-s{margin-left:auto}
+.rs-six{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:auto}
+.rs-six>span{display:flex;flex-direction:column;gap:6px;min-width:0}
+.rs-six-b{display:block;height:10px;border-radius:5px;overflow:hidden;background:color-mix(in srgb,var(--rk) 20%,var(--track))}
+.rs-six-b i{display:block;height:100%;min-width:3px;background:var(--rk)}
+.rs-six .num{display:flex;align-items:center;gap:5px;font-family:var(--f-body);font-weight:500;font-size:13px;line-height:1;color:var(--rkt)}
+.rs-way{display:flex;flex-direction:column;gap:6px;margin-top:auto;padding-top:6px}.rs-way:empty{display:none}
+.rs-way .bar{height:4px;border-radius:2px}.rs-way .bar i{background:var(--ink-2);border-radius:2px}.rs-way-l .bar i{background:var(--up)}
+@container rsfigs (max-width:60em){.figs.rs-figs{grid-template-columns:repeat(3,minmax(0,1fr))}.rs-fig-t{grid-column:1/-1}}
+@container rsfigs (max-width:38em){.rs-figs .fig{padding:12px}.rs-figs .fig-v{font-size:21px}.rs-figs .rs-cnt .fig-v{font-size:38px}.rs-of,.rs-pc{font-size:18px}
+  .rs-wide{display:none}.rs-slim{display:inline}.rs-fig-t~.fig .lbl{letter-spacing:.06em}.rs-fig-t~.fig .lbl svg{display:none}}
+@container rsfigs (max-width:21em){.rs-figs .fig{padding:12px 10px}.rs-figs .fig-v{font-size:18px}.rs-figs .rs-dot{width:7px;height:7px}}
+/* the categories: a card each, its picture behind its words, its 24 tiers along the foot */
+.rs-trackbox{container:rstracks/inline-size;font-size:15px;margin:0 0 14px}
+.rs-tracks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.rs-track{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template:minmax(90px,1fr) auto/auto minmax(0,1fr);align-items:center;column-gap:13px;padding:0 16px;
+  border:1px solid var(--rule);border-radius:6px;background:var(--rsa-bg);--rsa-bg:var(--sheet);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.rs-track:hover{border-color:var(--rk)}
+.rs-track.on{--rsa-bg:color-mix(in srgb,var(--rk) 17%,var(--sheet));border-color:var(--rk)}
+.rs-track.on::after{content:"";position:absolute;inset:0;border:1px solid var(--rk);border-radius:5px;pointer-events:none}
+.rs-tk-i{display:grid;place-items:center;width:46px;height:46px;border:1px solid var(--rk);border-radius:50%;background:color-mix(in srgb,var(--rk) 24%,var(--sheet));color:var(--rkt)}
+.rs-tk-b{display:flex;flex-direction:column;gap:3px;min-width:0;padding:10px 0;font-family:var(--f-body);font-weight:400;font-size:13px;line-height:1.35;color:var(--ink-2)}
+.rs-tk-b b{font-family:var(--f-body);font-weight:600;font-size:19px;line-height:1.2;color:var(--ink)}.rs-tk-b em{font-style:normal;font-weight:600;color:var(--rkt)}
+.has-rsart .rs-tk-b{text-shadow:0 0 1px var(--rsa-bg),0 0 3px var(--rsa-bg),0 0 5px var(--rsa-bg),0 0 9px var(--rsa-bg),0 0 14px var(--rsa-bg)}
+.rs-tk-s{grid-column:1/-1;display:flex;align-items:center;gap:2px;height:30px;margin:0 -16px;padding:0 16px;border-top:1px solid var(--rule)}
+.rs-tk-s i{flex:1;height:6px;border-radius:1.5px;background:linear-gradient(90deg,var(--rk) var(--f,0%),color-mix(in srgb,var(--rk) 20%,var(--track)) var(--f,0%))}
+.rs-tk-s i:nth-child(4n):not(:last-child){margin-right:5px}
+.rs-track .rs-art{bottom:31px;border-radius:5px 5px 0 0;-webkit-mask-image:linear-gradient(90deg,transparent 32%,rgba(0,0,0,.22) 60%,#000 82%);mask-image:linear-gradient(90deg,transparent 32%,rgba(0,0,0,.22) 60%,#000 82%)}
+.rs-tk-g{position:absolute;z-index:-1;right:-7px;top:0;bottom:31px;display:flex;align-items:center;overflow:hidden;color:var(--rk);opacity:.3;pointer-events:none}.rs-tk-g svg{stroke-width:.8}
+/* a card too narrow for its picture beside its words: the picture keeps to the edge */
+@container rstracks (max-width:58em){.rs-track .rs-art{-webkit-mask-image:linear-gradient(90deg,transparent 45%,rgba(0,0,0,.22) 74%,rgba(0,0,0,.9));mask-image:linear-gradient(90deg,transparent 45%,rgba(0,0,0,.22) 74%,rgba(0,0,0,.9))}
+  .rs-tk-g{right:8px;align-items:flex-start;padding-top:10px}.rs-tk-g svg{width:44px;height:44px;stroke-width:1.1}}
+@container rstracks (max-width:46em){.rs-tracks{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+@container rstracks (max-width:34em){
+  .rs-track{grid-template-rows:minmax(76px,1fr) auto;column-gap:8px;padding:0 9px}.rs-tk-i{width:30px;height:30px;align-self:start;margin-top:11px}.rs-tk-i svg{width:18px;height:18px}
+  .rs-tk-b{align-self:start}.rs-tk-b b{font-size:15.5px}.rs-tk-t{display:none}
+  .rs-tk-s{height:26px;gap:1px;margin:0 -9px;padding:0 9px}.rs-tk-s i:nth-child(4n):not(:last-child){margin-right:2px}
+  .rs-track .rs-art{bottom:27px}
+  .rs-tk-g{right:6px;top:auto;bottom:29px;padding:0}.rs-tk-g svg{width:34px;height:34px;stroke-width:1.2}}
+@container rstracks (max-width:21em){.rs-track{column-gap:6px}.rs-tk-i{width:24px;height:24px}.rs-tk-i svg{width:15px;height:15px}.rs-tk-b b{font-size:14px}}
+/* the colour goes on in the tree below: the era's tab, the tiers' heads, the chosen card, the ticks. A name that is
+   researched leans to the ink, to stand out on its picture. The button that spends the credits keeps the game's colour */
+.rs-inks{--accent:var(--rkt);--accent-soft:color-mix(in srgb,var(--rk) 17%,var(--sheet))}
+.rs-inks .rs-era.on{border-bottom-color:var(--rk)}.rs-inks .rs-era.on span{color:var(--rkt)}
+.rs-inks .rs-card.sel{border-color:var(--rk)}
+.rs-inks .rs-card.rs-done{color:color-mix(in srgb,var(--rkt) 45%,var(--ink))}
+/* More and Maximum contrast: the words and the tree's marks in the ink, no signs behind words */
+:root[data-cmax] :is(.rs-track,.rs-six>span,.rs-inks),:root[data-contrast="high"] :is(.rs-track,.rs-six>span,.rs-inks){--rkt:var(--ink)}
+:root[data-cmax] .rs-tk-g,:root[data-contrast="high"] .rs-tk-g{display:none}
+:root[data-cmax] .rs-tk-b,:root[data-contrast="high"] .rs-tk-b{text-shadow:none}

@@ -2129,9 +2129,10 @@
     }, 20000 * Math.min(6, n + 1));
   }
   function fetchConfig() {
-    return within(fetch('/__/firebase/init.json', { credentials: 'same-origin', cache: 'no-cache' }), 8000)
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .catch(function () { return null; });
+    /* src/stub.js asked for it as the page started; asked for here if it did not, or if that failed */
+    var ask = function () { return fetch('/__/firebase/init.json', { credentials: 'same-origin', cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }); };
+    var asked = E.config; E.config = null;
+    return within(asked && typeof asked.then === 'function' ? asked.catch(ask) : ask(), 8000).catch(function () { return null; });
   }
   /* `firebase emulators:start --project demo-…` on this machine: talk to the local emulators */
   function autoEmulators(cfg) {

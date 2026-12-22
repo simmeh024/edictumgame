@@ -314,21 +314,35 @@ function achLeaders(cur){
 /* The register fills in after the page shows (2026-11-23). "Everything" lists every achievement's card, about 11,000
    elements, and each visit to the page built them all before it could show: a third of a second on a phone. The page
    now shows with its first groups' cards and the other groups' headings, and the rest are drawn one group at a time in
-   idle moments just after (achFillNext), each exactly as the page itself draws it, so the next drawing finds nothing to
-   change. A group once drawn stays drawn while the reader stays on the page with the same register, category and
-   filter (ACHF.done); printing draws the rest at once. */
+   idle moments as the reader comes near them (achFillNext), each exactly as the page itself draws it, so the next
+   drawing finds nothing to change. A group once drawn stays drawn while the reader stays on the page with the same
+   register, category and filter (ACHF.done); printing draws the rest at once, and so does the browser's own search
+   (Ctrl+F).
+   Near means within a screen and a half (22 Dec 2026). Until then the rest followed at once whether anyone scrolled or
+   not: 25,000 elements and about a second's work on a PC at every visit. A group not drawn yet keeps the place in the
+   page of one the browser skips (.ach-group's contain-intrinsic-size), so the page scrolls as it did. */
 const ACH_FILL_FIRST=24;
-const ACHF={sig:'',done:new Set(),todo:new Map(),job:0};
-function achFillOne(){
-  const el=document.querySelector('#main [data-ach-fill]');if(!el)return false;
+const ACHF={sig:'',done:new Set(),todo:new Map(),job:0,io:null};
+function achFillOne(el){
+  el=el||document.querySelector('#main [data-ach-fill]');if(!el)return false;
   const k=el.dataset.achFill,f=ACHF.todo.get(k),grid=el.querySelector(':scope>.ach-grid');
   if(f&&grid){grid.innerHTML=f();ACHF.done.add(k);ACHF.todo.delete(k);}el.removeAttribute('data-ach-fill');return true;
 }
-function achFillNext(){ACHF.job=0;if(achFillOne())achFillSoon();}
-function achFillSoon(){if(ACHF.job||!document.querySelector('#main [data-ach-fill]'))return;ACHF.job=window.requestIdleCallback?requestIdleCallback(achFillNext,{timeout:300}):setTimeout(achFillNext,30);}
+const achFillLeft=()=>[...document.querySelectorAll('#main [data-ach-fill]')];
+function achFillNext(){ACHF.job=0;const el=achFillLeft().find(x=>x._achNear);if(!el)return;if(ACHF.io)ACHF.io.unobserve(el);achFillOne(el);achFillJob();}
+function achFillJob(){if(ACHF.job||!achFillLeft().some(x=>x._achNear))return;ACHF.job=window.requestIdleCallback?requestIdleCallback(achFillNext,{timeout:300}):setTimeout(achFillNext,30);}
+/* after each drawing of the page: watch the groups still to draw (each afresh, since a drawing may keep an element and
+   empty it, and the observer speaks only of a change). Without an observer all of them count as near, as before */
+function achFillSoon(){
+  const left=achFillLeft();if(ACHF.io)ACHF.io.disconnect();if(!left.length)return;
+  if(typeof IntersectionObserver!=='function'){for(const el of left)el._achNear=true;achFillJob();return;}
+  if(!ACHF.io)ACHF.io=new IntersectionObserver(es=>{for(const e of es)e.target._achNear=e.isIntersecting;achFillJob();},{rootMargin:'150% 0px'});
+  for(const el of left){el._achNear=false;ACHF.io.observe(el);}
+}
 /* the rest at once: for printing, and for a jump to a card not drawn yet (uxJump: search, an unlock's link) */
 function achFillAll(){while(achFillOne());}
 window.addEventListener('beforeprint',achFillAll);
+document.addEventListener('keydown',e=>{if((e.key==='F3'||(e.ctrlKey||e.metaKey)&&!e.altKey&&/^f$/i.test(e.key))&&document.querySelector('#main [data-ach-fill]'))achFillAll();},{capture:true,passive:true});
 
 /* ───────── the Achievements page ───────── */
 VIEWS_EXT.achievements=now=>{
@@ -374,7 +388,7 @@ VIEWS_EXT.achievements=now=>{
   const tab=([k,l])=>`<button class="stab${F===k?' on':''}" data-act="ach-f" data-f="${k}" aria-pressed="${F===k}">${l} <span class="ach-tc num">${cnt[k]}</span></button>`;
   const tabs=`<div class="ach-fbar"><div class="stabs ach-tabs" role="group" aria-label="Filter">${[['all','All'],['earned','Earned'],['prog','In progress'],['locked','Locked']].map(tab).join('')}</div>
     <div class="stabs ach-tabs hr-rtabs" role="group" aria-label="Filter by reward"><span class="hr-l" aria-hidden="true">Rewards</span>${[['land','Pays land credits'],['design','Unlocks a design']].map(tab).join('')}</div></div>`;
-  /* "Everything": the first groups at once, the others' cards in idle moments just after (achFillNext). A page entered
+  /* "Everything": the first groups at once, the others' cards as the reader comes near them (achFillNext). A page entered
      afresh, or another register or filter, starts again with only the first groups */
   const lazy=cat==='all',sig=x.id+'|'+F;
   if(!lazy)ACHF.sig='';else{if(ACHF.sig!==sig||RENDER_LAST.route!==rpRoute()){ACHF.sig=sig;ACHF.done.clear();}ACHF.todo.clear();}
@@ -437,7 +451,7 @@ const CZ_SH_CITY={mural:5};
 const CZ_SH_GIFT={royal:50,triumph:100,twin:200,triarch:300,brilliant:750};
 const czShGot=(n,s)=>CZ_SH_GIFT[s]===1000?m1000Got(n):CZ_SH_GIFT[s]===750?m750Got(n):CZ_SH_GIFT[s]===300?m300Got(n):CZ_SH_GIFT[s]===200?m200Got(n):CZ_SH_GIFT[s]===100?m100Got(n):n.m50===1;
 const czShOk=(n,s)=>CZ_SH_SHOP[s]?(!!n&&(czMine().has(CZ_SH_SHOP[s])||!!(cz(n).a&&cz(n).a.s===s))):CZ_SH_GIFT[s]?!!n&&(czShGot(n,s)||!!(cz(n).a&&cz(n).a.s===s)):!CZ_SH_CITY[s]||(!!n&&((n.cities||[]).length>=CZ_SH_CITY[s]||!!(cz(n).a&&cz(n).a.s===s)));
-const czShHow=s=>s==='snowcap'||s==='heart'||(CZ_SH_SHOP[s]&&UNLOCKS[CZ_SH_SHOP[s]]&&UNLOCKS[CZ_SH_SHOP[s]].src==='ach')?unlockHow(CZ_SH_SHOP[s]):s==='midnight'?'Part of the Black Friday Pack in the Shop.':s==='scutum'?'Part of the Old Republic Pack in the Shop.':s==='rope'?'Part of the Age of Sail Pack in the Shop.':s==='gable'?'Part of the Tulip Mania Pack in the Shop.':s==='zimbabwe'?'Part of the African Kingdoms Pack in the Shop.':s==='hoplon'?'Part of the Spartan Pack in the Shop.':s==='icicle'?unlockHow('sh-icicle'):CZ_SH_SHOP[s]&&UNLOCKS[CZ_SH_SHOP[s]]&&!CZ_SH_CITY[s]?unlockHow(CZ_SH_SHOP[s]):CZ_SH_GIFT[s]?`The ${CZ_SHIELDS[s]} shield was a gift to the nations that were here when Edictum reached ${CZ_SH_GIFT[s]===50?'50 players':String(CZ_SH_GIFT[s]).replace(/\B(?=(\d{3})+$)/g,',')+' nations'}.`:`Found ${CZ_SH_CITY[s]===5?'five':CZ_SH_CITY[s]} cities to use the ${CZ_SHIELDS[s]} shield.`;
+const czShHow=s=>s==='snowcap'||s==='heart'||(CZ_SH_SHOP[s]&&UNLOCKS[CZ_SH_SHOP[s]]&&UNLOCKS[CZ_SH_SHOP[s]].src==='ach')?unlockHow(CZ_SH_SHOP[s]):s==='midnight'?'Part of the Black Friday Pack in the Shop.':s==='scutum'?'Part of the Old Republic Pack in the Shop.':s==='rope'?'Part of the Age of Sail Pack in the Shop.':s==='gable'?'Part of the Tulip Mania Pack in the Shop.':s==='zimbabwe'?'Part of the African Kingdoms Pack in the Shop.':s==='hoplon'?'Part of the Spartan Pack in the Shop.':s==='linden'?'Part of the Saga Pack in the Shop.':s==='icicle'?unlockHow('sh-icicle'):CZ_SH_SHOP[s]&&UNLOCKS[CZ_SH_SHOP[s]]&&!CZ_SH_CITY[s]?unlockHow(CZ_SH_SHOP[s]):CZ_SH_GIFT[s]?`The ${CZ_SHIELDS[s]} shield was a gift to the nations that were here when Edictum reached ${CZ_SH_GIFT[s]===50?'50 players':String(CZ_SH_GIFT[s]).replace(/\B(?=(\d{3})+$)/g,',')+' nations'}.`:`Found ${CZ_SH_CITY[s]===5?'five':CZ_SH_CITY[s]} cities to use the ${CZ_SHIELDS[s]} shield.`;
 const CZ_TINCT={or:['Or','#E2B13C'],argent:['Argent','#F2F1EA'],gules:['Gules','#C0282D'],azure:['Azure','#2457A6'],vert:['Vert','#23804A'],purpure:['Purpure','#743A8E'],rose:['Rose','#E07AAA'],tenne:['Tenné','#D0671F'],celeste:['Celeste','#6FA8DC'],murrey:['Murrey','#8A2846'],cendree:['Cendrée','#9EA3A8'],brunatre:['Brunâtre','#7A4A28'],carnation:['Carnation','#EDB68F'],sable:['Sable','#1E1E1E'],
   /* the furs (CZ_FUR): a ground strewn with ermine spots, vair bells or potent crutches, painted as a pattern (czFurDef),
      and neither metal nor colour, so they sit on either */
@@ -1075,7 +1089,7 @@ function czArmsSVG(a,o){
   const fu=Object.keys(CZ_FUR).filter(k=>uses(k)||k==='ermine'&&X&&(a.cr==='cap'||a.mn===3)).map(k=>czFurDef(id+'f'+k,k)).join('');
   const vb=X?`${X.side?-66:-16} ${X.top} ${X.side?232:132} ${Math.max(mot?162:X.bot,X.bot)-X.top}`:mot?'-16 -3 132 164':'-3 -3 106 126';
   return `<svg class="cz-arms${o.cls?' '+o.cls:''}" viewBox="${vb}" ${o.label?`role="img" aria-label="${esc(o.label)}"`:'aria-hidden="true"'}><defs>${au}${fu}<clipPath id="${id}"><path d="${sp}"/></clipPath><radialGradient id="${id}g" cx=".3" cy=".2" r=".95"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".24"/></radialGradient></defs>
-${X?X.back:''}<g clip-path="url(#${id})"><rect x="-5" y="-5" width="110" height="130" fill="${c1}"/>${div}${sm}${ord}${ch}${cq}<rect x="-5" y="-5" width="110" height="130" fill="url(#${id}g)"/></g><path d="${sp}" class="cz-ol" fill="none" stroke-width="2.6" stroke-linejoin="round"/>${X?X.front:''}${mot?czScroll(mot,id,o.scr):''}</svg>`;
+${X?X.back:''}<g clip-path="url(#${id})"><rect x="-5" y="-5" width="110" height="130" fill="${c1}"/>${div}${sm}${ord}${a.s==='linden'?sgLinden(a,F):''}${ch}${cq}<rect x="-5" y="-5" width="110" height="130" fill="url(#${id}g)"/></g><path d="${sp}" class="cz-ol" fill="none" stroke-width="2.6" stroke-linejoin="round"/>${X?X.front:''}${mot?czScroll(mot,id,o.scr):''}</svg>`;
 }
 /* Shining gold: gold shaded like metal, its highlight sweeping slowly across the shield. The gradient repeats every
    220×260 units, so a translate of one period loops without a seam. Only the arms shown as themselves (with a label:

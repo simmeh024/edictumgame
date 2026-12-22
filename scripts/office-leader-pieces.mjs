@@ -4,7 +4,7 @@
    - the five headwear and the two details added since (paper crown, ushanka, Corinthian helmet, pilos cap,
      forget-me-not crown; knitted scarf, pinned cloak) and the ten of each row of 19 December 2026 (portraits: ten more
      of everything, game/parts/js/2026-12-19-portrait-ten.js): skin colours s9-18, hair h26-35 and facial hair e10-19
-     in each of the three hair colours, headwear w26-40, details x19-30 and dress d26-35 in every ink;
+     in each of the three hair colours, headwear w26-40, details x19-31 (31: the Saga Pack's wolf-fur cloak) and dress d26-35 in every ink;
    - the clothes of the ten new inks (vermilion ... silver): every clothes colour of the older ink files is a straight
      line of the ink's own colour (OFC_INKS) in each of red, green and blue, so the older dress of a new ink is the gold
      file's with each of its colours worked out from the ten older inks; the skin colours are worked out the same way
@@ -178,6 +178,12 @@ function detail(i) {
   if (i === 29) return sh(P('M-20.6 -1L-22.2 -12L-20.2 -11.6L-19.2 -1Z', '#2457a6') + P('M-19.8 -1L-19.6 -10.6L-18.2 -10L-18.6 -1Z', '#c8302a') + E(-20, 2.4, 2.8, 4.4, '#c8302a')
     + E(-22.2, 1.4, 1.3, 3.4, '#2457a6', ' transform="rotate(10 -22.2 1.4)"') + E(-17.8, 1.4, 1.3, 3.4, '#2457a6', ' transform="rotate(-10 -17.8 1.4)"') + E(-22, 3.4, .9, 1.6, '#e8c23a') + E(-18, 3.4, .9, 1.6, '#e8c23a')
     + C(-20, 6.6, 2.1, '#c8302a') + P('M-21 8.2Q-20 10.6 -19 8.2Z', '#e8e0c8') + C(-21.2, 6.6, .55, '#f4f1ea') + C(-18.8, 6.6, .55, '#f4f1ea') + C(-21.2, 6.6, .25, '#111') + C(-18.8, 6.6, .25, '#111'));
+  /* the Saga Pack's wolf-fur cloak (23 December 2026): a pelt over both shoulders and the back, its ring brooch at the right */
+  if (i === 31) { const g = gid, [k0, d0] = rad([[0, '#8d8478'], [0.6, '#665d51'], [1, '#3c352c']], { cx: 0.5, cy: 0.3, r: 0.75 }), k = 'olp931', d = d0.replace(k0, k), R = rng(31); gid = g; /* a name of its own, so no later piece's moves */ let e = '', h = '', w = ''; const N = 44;
+    for (let q = 0; q < N; q++) { const a = Math.PI * (1.08 + q / (N - 1) * -1.16) + Math.PI, r = q % 2 ? 1 : .88, x = 28 * Math.cos(a) * r, y = 1 + 15.5 * Math.sin(a) * r; e += (q ? 'L' : 'M') + f1(x) + ' ' + f1(y); }
+    const pelt = P(e + 'L21 13.6L16.6 11.4L12.6 6.6Q12.4 -11 0 -11.4Q-12.4 -11 -12.6 6.6L-16.6 11.4L-21 13.6Z', `url(#${k})`, ' stroke="#2c261f" stroke-width=".6" stroke-linejoin="round"');
+    for (let q = 0; q < 150; q++) { const a = Math.PI * (1 + R()), t = .56 + R() * .4, x = 27 * Math.cos(a) * t, y = 2 + 14.5 * Math.sin(a) * t; if (inE(x, y, 0, 0, 12.8, 11.8)) continue; const m = Math.hypot(x, y) || 1, s = `M${f1(x)} ${f1(y)}l${f1(x / m * 2.4)} ${f1(y / m * 2.4)}`; if (q % 3) h += s; else w += s; }
+    return sh(d + pelt + str(h, '#2f2820', .45, .75) + str(w, '#c9bfae', .45, .8) + C(15.4, 9.6, 2.7, 'none', ' stroke="#6e5a1e" stroke-width="1.5"') + C(15.4, 9.6, 2.7, 'none', ' stroke="#e6c25a" stroke-width=".9"') + str('M12.6 12.2L18.4 6.8', '#e6c25a', .8)); }
   if (i === 30) return str('M-9.2 9.4Q-7 18.6 0 18.6Q7 18.6 9.2 9.4', '#d9b13c', .45, .95) + `<path d="M-9.2 9.4Q-7 18.6 0 18.6Q7 18.6 9.2 9.4" fill="none" stroke="#8a6618" stroke-width=".45" stroke-dasharray=".5 .7"/>`
     + E(0, 20.2, 1.7, 2.1, '#d9b13c', ' stroke="#8a6618" stroke-width=".4"') + P('M0 21.2C-1 20.4 -1 19.4 -0.4 19.2C-0.1 19.1 0 19.4 0 19.6C0 19.4 0.1 19.1 0.4 19.2C1 19.4 1 20.4 0 21.2Z', '#8a6618');
   return '';
@@ -230,7 +236,7 @@ const skin = family(core.s.slice(0, BASE.s), OLD_SKIN);
 NEW_SKIN.forEach((c, q) => core.s.push(skin(c).replace(/\bol\d+\b/g, m => 'olq' + (BASE.s + q) + '_' + m.slice(2))));
 for (const [hc, c] of Object.entries(HC)) { for (let i = 26; i < 36; i++) core.h[hc].push(hair(i, c)); for (let i = 10; i < 20; i++) core.e[hc].push(beard(i, c)); }
 for (let i = 26; i < 41; i++) core.w.push(hat(i));
-for (let i = 19; i < 31; i++) core.x.push(detail(i));
+for (let i = 19; i < 32; i++) core.x.push(detail(i));
 /* the older dress in a new ink, dress by dress; the plain suit's colours (d0) for the new dress */
 const owns = Object.values(OLD_INKS), oldD = [];
 for (let i = 0; i < BASE.d; i++) oldD.push(family(Object.keys(OLD_INKS).map(k => inks[k].d[i]), owns));

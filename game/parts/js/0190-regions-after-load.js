@@ -403,11 +403,28 @@ VIEWS_EXT.world=now=>{
 };
 /* small maps of each region: drawn one per frame, cached */
 const WR_PREV=new Map();
+/* Their terrain is kept between visits (22 Dec 2026), in the relief's IndexedDB store: working out 38 regions' land took
+   most of a second on a PC at each session's first look at the World page. A kept one is taken only under this page's
+   key: the map generators' own fingerprint (RV_SIG, build.py) and the region's geography. The player's own region is
+   read from its map, never kept. */
+const WRK={m:null,p:null,t:0};let wrGeom=null;
+const wrkKey=R=>['wt1',RV_SIG,R.id,hash(JSON.stringify(R.geo||0)).toString(36)].join('|');
+/* reads what is kept, once a page; a store that does not answer is not waited for */
+function wrkLoad(){
+  if(WRK.p)return WRK.p;
+  const kept=rlfDB().then(db=>new Promise(ok=>{const q=db.transaction('kv').objectStore('kv').get('wrt');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null);})).catch(()=>null);
+  return WRK.p=Promise.race([kept,new Promise(ok=>setTimeout(ok,600))]).then(v=>{if(!WRK.m)WRK.m=v&&typeof v==='object'&&!Array.isArray(v)?v:{};});
+}
+function wrkTake(R,N){const v=WRK.m&&WRK.m[R.id];return v&&v.k===wrkKey(R)&&v.T instanceof Uint8Array&&v.T.length===N?v.T:null;}
+function wrkKeep(R,T){
+  if(!WRK.m)return;WRK.m[R.id]={k:wrkKey(R),T:Uint8Array.from(T)};clearTimeout(WRK.t);
+  WRK.t=setTimeout(()=>{rlfDB().then(db=>{db.transaction('kv','readwrite').objectStore('kv').put(WRK.m,'wrt');}).catch(()=>{});},1500);
+}
 function regionPreview(R){
   if(WR_PREV.has(R.id))return WR_PREV.get(R.id);let v;
   if(R.id===REG.id)v={G:MAP,T:MAP.T,npc:Object.values(MAP.npcLoc)};
   else if(R.id==='meridian'){const m=embedLegacy(legacyMap());v={G:m,T:m.T,npc:Object.values(m.npcLoc)};}
-  else{const G=genGeom(113,71),T=genTerrain(G,R.geo,R.id);v={G,T,npc:[]};}
+  else{const G=wrGeom||(wrGeom=genGeom(113,71));let T=wrkTake(R,G.N);if(!T){T=genTerrain(G,R.geo,R.id);wrkKeep(R,T);}v={G,T,npc:[]};}
   WR_PREV.set(R.id,v);return v;
 }
 function drawRegionPreview(cv){

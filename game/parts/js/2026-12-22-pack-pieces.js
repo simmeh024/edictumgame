@@ -9,7 +9,10 @@
    it is here, and if it never comes, the markers keep their plain drawings and the rest is simply not drawn. */
 LZ_API.packart=()=>({});
 const PKA={ask:false,url:Object.create(null),img:Object.create(null)};
-const PK_PINS=new Set(['pn-djenne','pn-windrose','pn-auction','pn-bullion','pn-light','pn-tag','pn-forum','pn-founder']);
+const PK_PINS=new Set(['pn-djenne','pn-windrose','pn-auction','pn-bullion','pn-light','pn-tag','pn-forum','pn-founder','pn-stave']);
+/* the pictures that live in a page of their own: the Saga Pack's (game/lazy/sagaart.js, asked for by sgArt) */
+const PK_SAGA=new Set(['scene:sagapack','dome:mo-worldtree','pin:pn-stave','card:longship','wax:raven','post:longship']);
+const pkMod=(kind,id)=>PK_SAGA.has(kind+':'+id)?sgArt():pkArt();
 const PK_CARDS=new Set(['chart','delft','treasury','marble','stela','bestiary','midnight','ledger','atlas','civic'].map(k=>'cd-'+k));
 /* the pictures, or null while they are on their way (asked for once) */
 function pkArt(){
@@ -22,14 +25,14 @@ function pkArt(){
    its text), and every map drawn again */
 function pkCome(){
   const m=LZ.mods.packart;if(!m)return;
-  for(const id of PK_PINS)SHOP_PIN[id]=m.pin(id)||SHOP_PIN[id];
+  for(const id of PK_PINS)if(!PK_SAGA.has('pin:'+id))SHOP_PIN[id]=m.pin(id)||SHOP_PIN[id];
   try{const el=document.createElement('style');el.id='pk-cards';el.textContent=':root{'+[...PK_CARDS].map(id=>`--pk-${id.slice(3)}:url("${pkUrl('card',id.slice(3))}")`).join(';')+'}';document.head.appendChild(el);}catch(e){}
   try{redrawMaps();}catch(e){}try{spRedraw();}catch(e){}
 }
 /* a picture's address (a blob, made once), '' while the pictures are not here */
 function pkUrl(kind,id){
   const k=kind+':'+id;if(PKA.url[k])return PKA.url[k];
-  const m=pkArt(),s=m&&m[kind]?m[kind](id):'';if(!s)return '';
+  const m=pkMod(kind,id),s=m&&m[kind]?m[kind](id):'';if(!s)return '';
   try{return PKA.url[k]=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));}catch(e){return '';}
 }
 /* a picture for a canvas: null until the browser has it, then the maps are drawn again */
@@ -40,7 +43,7 @@ function pkImg(key,make,again){
 }
 /* a capital marker for the map, in the map's ink with a rim of its paper round it, or null (the plain drawing stands) */
 function pkPin(id,col){
-  if(!PK_PINS.has(id))return null;const m=pkArt();if(!m)return null;
+  if(!PK_PINS.has(id))return null;const m=pkMod('pin',id);if(!m)return null;
   return pkImg(`pin:${id}:${col.ink}:${col.sheet}`,()=>{const b=m.pin(id),rim=b.replace(/<[^>]*\sopacity="[^"]*"[^>]*\/>/g,'').replace(/ (fill|stroke|stroke-width)="[^"]*"/g,'');
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 3 44 44" width="176" height="176" color="${esc(col.ink)}"><g fill="${esc(col.sheet)}" stroke="${esc(col.sheet)}" stroke-width="3.4" stroke-linejoin="round">${rim}</g>${b}</svg>`;},redrawMaps);
 }
@@ -67,7 +70,7 @@ function pkDomes(g,B,W,s,ox,oy,w,h){
   for(const C of W.cols){
     if(!C.ok||!C.held.length)continue;const x=spX(B,C.c)*s+ox,y=spY(B,C.c)*s+oy;if(x<-z||x>w+z||y<-z||y>h+z)continue;
     const n=C.me?S.nation:S.world&&S.world[C.id];if(!n)continue;const id=cz(n).mo;if(!id)continue;
-    const img=pkImg('dome:'+id,()=>{const m=pkArt();return m?m.dome(id).replace('viewBox','width="288" height="288" viewBox'):'';},spRedraw);
+    const img=pkImg('dome:'+id,()=>{const m=pkMod('dome',id);return m?m.dome(id).replace('viewBox','width="288" height="288" viewBox'):'';},spRedraw);
     if(img)g.drawImage(img,x-z*1.02,y-z*.8,z,z);
     if(++k>40)break;
   }

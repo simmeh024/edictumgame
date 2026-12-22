@@ -37,6 +37,10 @@
  * style of version 2 added after all of them, so no index moves. It brings four secondary dominants (I7, VI7, III7, VV7
  * in CH), a woodblock for the drum kit (DRUM_K.W), an oom-pah whose bass falls on both strong beats (ST[..].ob) and a
  * refrain the band sings along to (ST[..].sing): each is reached only by a recipe in Music hall, so no other anthem moves.
+ *
+ * Skald's Hall (23 December 2026), the Saga Pack's in the Shop, is of version 2 as well and added after Music hall: a lyre
+ * (the harp) tells the tune over a drone of low voices and a slow skin drum, in open fifths and the old modes. It needs
+ * nothing new of the composer but its own rows in the tables, so no other anthem moves.
  */
 (function(root){
 'use strict';
@@ -44,7 +48,7 @@ const VERSION=2,TPB=12;
 
 /* ── what a player can choose ── */
 const STYLES=['orchestral','march','royal','medieval','folk','revolutionary','classical','modern','chorale','fanfare','waltz','rock','kpop','cyberpunk',
-  'baroque','shanty','lullaby','opera','bigband','tango','mariachi','samba','reggae','reel','gospel','chiptune','epic','space','musichall'];
+  'baroque','shanty','lullaby','opera','bigband','tango','mariachi','samba','reggae','reel','gospel','chiptune','epic','space','musichall','skald'];
 const CLUB_STYLES=['chorale','fanfare','waltz'];
 const MOODS=['triumphant','peaceful','solemn','patriotic','imperial','melancholic','heroic','mysterious','energetic','dark','playful','hopeful','nostalgic','defiant','romantic'];
 const INSTS=['brass','strings','drums','piano','organ','flute','harp','choir','timpani','horns','bells','glock','guitar','bassgtr','kit','synth','synpad','epiano','pipes','accord',
@@ -64,7 +68,7 @@ const NAMES={orchestral:'Orchestral',march:'Military march',royal:'Royal ceremon
   revolutionary:'Revolutionary',classical:'Classical',modern:'Modern ceremonial',chorale:'Cathedral chorale',fanfare:'Grand fanfare',waltz:'Court waltz',
   rock:'Rock anthem',kpop:'K-pop',cyberpunk:'Cyberpunk',
   baroque:'Baroque',shanty:'Sea shanty',lullaby:'Lullaby',opera:'Opera',bigband:'Big band',tango:'Tango',
-  mariachi:'Mariachi',samba:'Samba',reggae:'Reggae',reel:'Celtic reel',gospel:'Gospel',chiptune:'Chiptune',epic:'Film epic',space:'Space ambient',musichall:'Music hall',
+  mariachi:'Mariachi',samba:'Samba',reggae:'Reggae',reel:'Celtic reel',gospel:'Gospel',chiptune:'Chiptune',epic:'Film epic',space:'Space ambient',musichall:'Music hall',skald:'Skald’s Hall',
   triumphant:'Triumphant',peaceful:'Peaceful',solemn:'Solemn',patriotic:'Patriotic',imperial:'Imperial',melancholic:'Melancholic',heroic:'Heroic',mysterious:'Mysterious',
   energetic:'Energetic',dark:'Dark',playful:'Playful',hopeful:'Hopeful',nostalgic:'Nostalgic',defiant:'Defiant',romantic:'Romantic',
   brass:'Brass',strings:'Strings',drums:'Military drums',piano:'Piano',organ:'Organ',flute:'Flute',harp:'Harp',choir:'Wordless choir',timpani:'Timpani',horns:'French horns',bells:'Carillon bells',glock:'Glockenspiel',
@@ -281,7 +285,16 @@ const YPROG={
     B:[['IV I VV7 V7',2,'musichall'],['III7 VI7 VV7 V7',1.5,'musichall'],['IV iv I V7',1.5,'musichall']],
     R:[['I VI7 ii7.V7 I',2.5,'musichall'],['I I7 IV.V7 I',2,'musichall'],['IV.iv I VV7.V7 I',1.5,'musichall']],
     E2:[['V7 I',2.5,'musichall'],['VV7.V7 I',2,'musichall']],
-    E3:[['VI7 VV7.V7 I',2,'musichall'],['IV V7 I',2,'musichall'],['ii7 V7 I',1.5,'musichall']]}
+    E3:[['VI7 VV7.V7 I',2,'musichall'],['IV V7 I',2,'musichall'],['ii7 V7 I',1.5,'musichall']]},
+  /* Skald's Hall (23 December 2026): open fifths on the tonic, the flat seventh beside it, a plain v in place of the
+     leading note, and the long fall by bVI and bVII to end a verse */
+  skald:{
+    A:[['I5 bVII I5 v',2.5,'skald'],['I5 IV bVII v',2,'skald'],['I5 I5 bVII V5',2,'skald'],['I bVII IV v',1.5,'skald']],
+    C:[['I5 bVII IV I5',2.5,'skald'],['bVI bVII I5 I5',2,'skald'],['IV bVII v I5',1.5,'skald']],
+    B:[['bVI bVII I5 v',2,'skald'],['IV IV bVII V5',2,'skald'],['iii bVII IV v',1.5,'skald']],
+    R:[['I5 bVII bVI.bVII I5',2.5,'skald'],['IV bVII I5 I5',2,'skald'],['I5 IV.bVII v I5',1.5,'skald']],
+    E2:[['bVII I5',2.5,'skald'],['v I5',1.5,'skald']],
+    E3:[['bVI bVII I5',2.5,'skald'],['IV bVII I5',2,'skald']]}
 };
 
 /* ── the styles ── */
@@ -319,6 +332,8 @@ const RH={
   space:{u:3,m:['8 8','12 4','16','8 4 4','4 12'],f:['8 8','4 4 8','12 4'],h:['16','8 8'],e:['16'],p:['4']},
   /* Music hall's: dotted skips (3 1), plain steps to sing on, a held note at the end of a line and an upbeat to come in on */
   musichall:{u:3,m:['3 1 3 1 4 4','4 4 3 1 4','6 2 4 4','3 1 4 8','4 3 1 4 4','2 2 4 4 4'],f:['4 4 4 4','3 1 3 1 3 1 4','3 1 4 4 4','4 4 8','6 2 3 1 4'],h:['4 4 8','3 1 4 8','8 8','12 4'],e:['16','12 4'],p:['3 1','4','2 2']},
+  /* Skald's Hall's: a line spoken more than sung, two long stresses and a run between them, and a breath at the end */
+  skald:{u:3,m:['4 2 2 4 4','6 2 8','4 4 2 2 4','8 2 2 4','6 2 4 4'],f:['4 2 2 4 4','2 2 4 4 4','4 4 4 4','6 2 2 2 4'],h:['8 8','12 4','4 12'],e:['16'],p:['4','2 2']},
   /* the time signatures a player sets over any style (MT): six to the bar in two, five in three and two, seven in 2+2+3 */
   m68:{u:4,m:['2 1 2 1','3 3','2 1 3','3 2 1','1 1 1 3'],f:['2 1 2 1','3 2 1','1 1 1 2 1','2 1 1 1 1'],h:['3 3','6','2 1 3'],e:['6','3 3'],p:['1','2 1']},
   m54:{u:3,m:['6 2 4 4 4','4 4 4 8','8 4 4 4','4 2 2 4 4 4','6 2 8 4'],f:['4 4 4 4 4','2 2 4 4 4 4','6 2 4 8','4 4 2 2 8'],h:['8 4 8','12 8','4 4 12'],e:['20','12 8'],p:['4','2 2']},
@@ -459,6 +474,15 @@ Object.assign(ST,{
       brass:'stab',horns:'stab',trumpet:'stab',flute:'counter',sax:'counter',panflute:'counter',strings:'pad',organ:'pad',choir:'pad',harp:'arp',marimba:'arp',glock:'dbl',bells:'peal'},
     bp:'march',ob:1,sing:['choir','brass','trumpet','accord','horns'],dr:'musichall',kt:'musichall',intro:'vamp',pick:.7,peak:0,lift:.5}
 });
+/* Skald's Hall (23 December 2026), after it for the same reason: the lyre (the harp) carries the tune and strums under
+   it, low voices hold the drone and the drum falls once or twice a bar. mode: as Medieval, a major IV and a plain v in a
+   minor key */
+Object.assign(ST,{
+  skald:{bpb:4,sub:2,rh:'skald',yp:1,tags:{skald:3},lead:firsts(['harp','koto','mandolin','sitar','flute','panflute','strings','horns','choir','pipes','piano','organ'],ALL_LEAD),
+    bass:firsts(['bassgtr','choir','strings','organ','horns','brass','piano','harp'],ALL_BASS),acc:{harp:'arp',koto:'arp',mandolin:'arp',piano:'arp',sitar:'drone',choir:'drone',strings:'drone',organ:'drone',horns:'drone',brass:'drone',
+      pipes:'drone',synpad:'drone',accord:'drone',flute:'counter',panflute:'counter',epiano:'arp',guitar:'power',bells:'peal',glock:'peal'},
+    bp:'drone',dr:'skald',kt:'skald',intro:'drone',pick:.2,peak:-1,lift:0,mode:1}
+});
 /* a time signature set over a style (ts): its beats and how they divide, the rhythms of its bars, where a bar's second
    chord comes (half), its strong beats (str), the claps' beats (cl) and the drums' and the kit's patterns. The style keeps
    everything else: its chords, instruments, intro and how much the drums play */
@@ -544,7 +568,9 @@ const DR={
   chip:{g1:{B:'x... .... x... ....',S:'.... x... .... x...'},g2:{B:'x... ..x. x... ..x.',S:'.... x... .... x.x.'},f:{B:'x... .... x... ....',S:'x.x. x.x. xxxx xxxx'},cr:0,min:.2},
   epic:{g1:{B:'x... .... .... ....'},g2:{B:'x... ..x. x... ....',S:'.... x... .... x...'},f:{B:'x.x. x.x. x.x. x.x.',S:'.... .... rrrr rrrr'},cr:1,min:.35},
   /* Music hall's: the bass drum on one and three, a light snare on two and four, a roll into the next line */
-  musichall:{g1:{B:'x... .... o... ....',S:'.... -... .... -...'},g2:{B:'x... .... x... ....',S:'.... o... .... o.-.'},f:{B:'x... .... x... ....',S:'.... o.o. rrrr x...'},cr:1,min:.3}
+  musichall:{g1:{B:'x... .... o... ....',S:'.... -... .... -...'},g2:{B:'x... .... x... ....',S:'.... o... .... o.-.'},f:{B:'x... .... x... ....',S:'.... o.o. rrrr x...'},cr:1,min:.3},
+  /* Skald's Hall's: one deep stroke a bar, then a second with its echo, and three knocks to call the next verse */
+  skald:{g1:{B:'x... .... .... ....'},g2:{B:'x... .... x.o. ....'},f:{B:'x... .... x... ....',T:'.... .... .... x.xx'},cr:0,min:0}
 };
 /* the drum kit, a style's own groove (ST[..].kt): B kick, S snare, K clap, H closed hi-hat, O open hi-hat, T and U toms,
    R a light snare (a brush's tap) and W a woodblock (Music hall's) */
@@ -568,7 +594,9 @@ const KIT={
   /* Music hall's: the kick's oom on one and three, a brush's tap and then the snare on two and four, the woodblock's
      clip-clop on the off-beats, and a knock-knock to end each line */
   musichall:{g1:{B:'x... .... x... ....',R:'.... x... .... x...',H:'x.x. x.x. x.x. x.x.'},g2:{B:'x... .... x... ....',S:'.... x... .... x...',H:'x... x... x... x...',W:'..x. ..x. ..x. ..x.'},
-    f:{B:'x... .... x... ....',S:'.... x... x.x. x...',W:'.... .... .... ..xx'},cr:1,min:.2}
+    f:{B:'x... .... x... ....',S:'.... x... x.x. x...',W:'.... .... .... ..xx'},cr:1,min:.2},
+  /* Skald's Hall's: the kick and the low tom as one skin drum, no snare and no cymbal */
+  skald:{g1:{B:'x... .... .... ....'},g2:{B:'x... .... x... ....',T:'.... .... ..x. ....'},f:{B:'x... .... x... ....',T:'.... .... .... x.xx'},cr:0,min:0}
 };
 
 /* ── the composer, version 1 ── */

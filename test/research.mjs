@@ -189,6 +189,17 @@ try {
     await until(() => page.evaluate(() => !!document.querySelector('.rs-track.on[data-v="2"]') && /Military/.test(document.querySelector('#rs-p-tree').textContent)));
     const a2 = await astray();
     check('and beside War’s long names', a2.length === 0, a2);
+    /* the head of the page and the six categories (22 December 2026) */
+    const head = await page.evaluate(() => { const q = s => document.querySelector('#rs ' + s), w = e => e.textContent.replace(/\s+/g, ' ').trim(), c = q('.rs-track[data-v="0"]'), on = q('.rs-track.on');
+      return { n: w(q('.rs-cnt')), six: document.querySelectorAll('#rs .rs-six-b').length, next: w(q('[data-live="rs-next"]')), card: c.getAttribute('aria-label'), blocks: c.querySelectorAll('.rs-tk-s i').length, pic: !!c.querySelector('.rs-art img'),
+        on: on.dataset.v, edge: getComputedStyle(on).borderTopColor, era: getComputedStyle(q('.rs-era.on')).borderBottomColor }; });
+    check('the head counts the technologies with their share of the 720, and the six categories in one bar', /^5 ?\/720 ?\(0\.7%\)$/.test(head.n) && head.six === 6, head);
+    check('Trade’s card: its count, share and tier, 24 blocks and its picture', head.card === 'Trade: 5 of 120 researched, 4.2%. Tier II · Foundations' && head.blocks === 24 && head.pic, head);
+    check('the category looked at has its own colour, and so has its era', head.on === '2' && head.edge === 'rgb(148, 62, 72)' && head.era === head.edge, head);
+    check('the credits say what they go towards', / RC: (ready now|in |needs |\d+ RC to go)/.test(head.next), head.next);
+    await page.evaluate(() => { const p = window.__game.S.nation.nrp; p.re += 400; }); /* credits earned while the page stands open: nothing draws it again */
+    check('and that keeps up while the page stands open', await until(() => page.evaluate(() => / RC: ready now$/.test(document.querySelector('[data-live="rs-next"]').textContent.trim())), 12000), head.next);
+    await page.evaluate(() => { const p = window.__game.S.nation.nrp; p.re -= 400; });
     /* the later three tracks (22 December 2026): six buttons, and a technology of one goes to a field of its own */
     check('six tracks to choose from', await page.evaluate(() => [...document.querySelectorAll('.rs-track')].map(b => b.dataset.v).join() === '0,1,2,3,4,5'));
     await page.click('[data-act="rs-track"][data-v="3"]');
@@ -214,6 +225,15 @@ try {
       await page.setViewportSize({ width: w, height: 900 }); await ax('ts', ts); await sleep(200);
       const sp = await spill(), ac = await across();
       check(`the tiers at ${w} px${ts === 100 ? '' : `, text at ${ts}%`}: ${n === 4 ? 'four in a row' : 'two by two'}, no card over the next tier`, sp.length === 0 && ac === n, { across: ac, sp: sp.slice(0, 5) });
+    }
+    /* the head and the category cards hold their words at every width, and at the largest text (fewer a row then, as the
+       cards grow with it) */
+    for (const [w, ts, n] of [[1600, 100, 3], [1360, 150, 2], [900, 100, 3], [390, 100, 2], [390, 150, 2], [320, 100, 2]]) {
+      await page.setViewportSize({ width: w, height: 900 }); await ax('ts', ts); await sleep(200);
+      const m = await page.evaluate(() => { const vis = e => e.getClientRects().length && !e.closest('svg'), box = [...document.querySelectorAll('.rs-figbox .fig, .rs-track')];
+        return { across: new Set([...document.querySelectorAll('.rs-track')].map(b => Math.round(b.getBoundingClientRect().left))).size, side: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          out: box.flatMap(b => { const r = b.getBoundingClientRect(); return [...b.querySelectorAll('*')].filter(e => vis(e) && !e.closest('.rs-art,.rs-tk-g') && e.getBoundingClientRect().right > r.right + 1).map(e => e.className + ' ' + e.textContent.trim().slice(0, 20)); }) }; });
+      check(`the head at ${w} px${ts === 100 ? '' : `, text at ${ts}%`}: ${n} categories a row, nothing over an edge`, m.across === n && m.side <= 1 && !m.out.length, m);
     }
     await ax('ts', 100); await page.setViewportSize({ width: 1360, height: 900 });
     await page.click('[data-act="rs-era"][data-v="0"]'); await sleep(200);
