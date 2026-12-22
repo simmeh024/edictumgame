@@ -765,8 +765,34 @@
       /* the listener's name, feature.purpose (lstOpen) */
       as: function (n) { return docApi(path, String(n)); },
       /* a nation's revision and save time alone, {rev, updatedAt} or null (see revisionOf) */
-      revision: function () { return nation ? revisionOf(p[1]) : Promise.reject(mapError({ code: 'invalid-argument' })); }
+      revision: function () { return nation ? revisionOf(p[1]) : Promise.reject(mapError({ code: 'invalid-argument' })); },
+      /* the document as the server has it this moment, {id, exists, data()} (see serverDoc) */
+      server: function () { return serverDoc(p); }
     });
+  }
+  /* One public document straight from the server over REST, past the SDK and the copy it keeps on this device. After a
+     reload the SDK may hand out that copy as if the server had just confirmed it (fromCache false): it goes by a mark
+     the last tab left in localStorage. So what must not be decided on an old copy is asked here. It fails, rather than
+     answers, without a connection; numbers, text, lists and maps come back as they are, any other type as null. */
+  async function serverDoc(p) {
+    var headers = {}, u = A.auth.currentUser;
+    if (u) headers.authorization = 'Bearer ' + await u.getIdToken();
+    var r = await within(fetch(A.rest + '/projects/' + A.projectId + '/databases/' + A.dbPath + '/documents/' + p.map(encodeURIComponent).join('/'), { headers: headers, cache: 'no-store' }), 10000);
+    if (r.status === 404) return { id: p[p.length - 1], exists: false, data: function () { return undefined; } };
+    if (!r.ok) throw mapError({ code: r.status === 403 ? 'permission-denied' : r.status === 429 ? 'resource-exhausted' : 'unavailable', message: 'server read: HTTP ' + r.status });
+    var d = restPlain({ mapValue: await r.json() });
+    return { id: p[p.length - 1], exists: true, data: function () { return d; } };
+  }
+  function restPlain(v) {
+    if (!isObj(v)) return null;
+    if ('stringValue' in v) return v.stringValue;
+    if ('booleanValue' in v) return v.booleanValue;
+    if ('integerValue' in v || 'doubleValue' in v) return Number('integerValue' in v ? v.integerValue : v.doubleValue);
+    if ('arrayValue' in v) return ((v.arrayValue || {}).values || []).map(restPlain);
+    if (!('mapValue' in v)) return null;
+    var f = (v.mapValue || {}).fields || {}, o = {};
+    Object.keys(f).forEach(function (k) { o[k] = restPlain(f[k]); });
+    return o;
   }
   /* Straight from the server over REST, past the SDK: its reads share the listeners' connection, which on a phone
      can go quiet without an error after sleep, and this is how the game checks it has not missed a save from
