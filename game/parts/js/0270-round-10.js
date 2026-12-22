@@ -33,15 +33,17 @@ const LDR_MEMO=new WeakMap();
 function ldrOf(n){
   if(!n||!n.s)return [];
   const s=n.s,m=LDR_MEMO.get(n);
-  if(m&&m.pt===n.pretitle&&m.s===s&&m.c===s.civil&&m.e===s.econ&&m.p===s.pol&&m.r===s.relig&&m.q===s.equal)return m.g;
-  const g=ldrCalc(n);LDR_MEMO.set(n,{pt:n.pretitle,s,c:s.civil,e:s.econ,p:s.pol,r:s.relig,q:s.equal,g,mask:g.reduce((a,k)=>a|1<<LDR.findIndex(q=>q.k===k),0)});return g;
+  if(m&&m.pt===n.pretitle&&m.pb===n.ptb&&m.s===s&&m.c===s.civil&&m.e===s.econ&&m.p===s.pol&&m.r===s.relig&&m.q===s.equal)return m.g;
+  const g=ldrCalc(n);LDR_MEMO.set(n,{pt:n.pretitle,pb:n.ptb,s,c:s.civil,e:s.econ,p:s.pol,r:s.relig,q:s.equal,g,mask:g.reduce((a,k)=>a|1<<LDR.findIndex(q=>q.k===k),0)});return g;
 }
+function ldrCrown(n){const pt=String((n&&n.pretitle)||'');return MONARCH_PRE.includes(stateBase(n))||LDR_CROWN.test(pt);}
 function ldrCalc(n){
-  const pt=String(n.pretitle||''),s=n.s,v=(k,d)=>typeof s[k]==='number'?s[k]:d,o=[];
-  const crown=MONARCH_PRE.includes(pt)||LDR_CROWN.test(pt),peop=/people/i.test(pt);
+  /* the words of a type its player named still count, and the base chosen for it (stateBase) adds its own group */
+  const pt=String(n.pretitle||''),pb=stateBase(n),s=n.s,v=(k,d)=>typeof s[k]==='number'?s[k]:d,o=[];
+  const crown=ldrCrown(n),peop=/people/i.test(pt)||/people/i.test(pb);
   if(crown)o.push('crown');
-  if(pt==='Theocracy'||LDR_FAITH.test(pt)||v('relig',0)>=70)o.push('faith');
-  if(!crown&&!peop&&(REPUBLIC_PRE.includes(pt)||LDR_REP.test(pt))&&v('pol',0)>=50)o.push('rep');
+  if(LDR_FAITH.test(pt)||LDR_FAITH.test(pb)||v('relig',0)>=70)o.push('faith');
+  if(!crown&&!peop&&(REPUBLIC_PRE.includes(pb)||LDR_REP.test(pt))&&v('pol',0)>=50)o.push('rep');
   if(peop||(v('econ',50)<36&&v('equal',0)>=60))o.push('peop');
   if(v('civil',50)<30||v('pol',50)<30)o.push('iron');
   if(v('econ',50)>=70)o.push('free');
@@ -73,11 +75,11 @@ const ldrFig=v=>(Math.floor((+v||0)*10)/10).toFixed(1);
 /* why a nation is outside group g, in words: is ('Economic Freedom is 69.5'), was (… 'fell to' …), the line it needs,
    and the fix */
 function ldrGap(n,g){
-  const s=(n&&n.s)||{},pt=String((n&&n.pretitle)||''),f=k=>ldrFig(s[k]),title=`your type of state is “${pt||'nation'}”`;
+  const s=(n&&n.s)||{},pt=String((n&&n.pretitle)||''),pb=stateBase(n),f=k=>ldrFig(s[k]),title=`your type of state is “${pt||'nation'}”`;
   const st=(fig,k,dir,need,fix)=>({is:`${fig} is ${f(k)}`,was:`${fig} ${dir} to ${f(k)}`,need,fix});
   if(g==='free')return st('Economic Freedom','econ','fell','the Free market group needs 70 or more','bring Economic Freedom back to 70');
   if(g==='faith')return st('Religiousness','relig','fell','the Faith group needs 70 or more, or a holy type of state','bring Religiousness back to 70');
-  if(g==='rep'){const ok=!(MONARCH_PRE.includes(pt)||LDR_CROWN.test(pt))&&!/people/i.test(pt)&&(REPUBLIC_PRE.includes(pt)||LDR_REP.test(pt));
+  if(g==='rep'){const ok=!ldrCrown(n)&&!/people/i.test(pt+' '+pb)&&(REPUBLIC_PRE.includes(pb)||LDR_REP.test(pt));
     return ok?st('Political Freedom','pol','fell','the Republic group needs 50 or more','bring Political Freedom back to 50')
       :{is:title,was:`${title} now`,need:'the Republic group needs a republic, federation or other elected state',fix:'choose an elected type of state in Settings'};}
   if(g==='peop')return (typeof s.econ==='number'?s.econ:50)>=36?st('Economic Freedom','econ','rose','the People’s group needs it under 36, with Income Equality of 60 or more','bring Economic Freedom back under 36')
