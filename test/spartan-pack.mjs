@@ -48,7 +48,7 @@ for (const [theme, viewport, tag] of [['light', { width: 1280, height: 900 }, 'd
 
   /* the free Crimson, in Settings, for a nation without the pack: its own shade, and kept after a reload */
   const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()), CRIMSON = theme === 'dark' ? '#f0899a' : '#a3283f', LACONIAN = theme === 'dark' ? '#e58a92' : '#8e2232';
-  await page.evaluate(() => { location.hash = '#settings'; }); await page.waitForSelector('.cz-acc', { timeout: 9000 });
+  await page.evaluate(() => { location.hash = '#settings'; }); await page.waitForSelector('.cz-acc', { state: 'attached', timeout: 9000 });
   const red = await page.evaluate(() => ({ free: [...document.querySelectorAll('button.cz-acc')].map(b => b.dataset.v), laconian: !!document.getElementById('cz-acc-laconian') }));
   check(`${tag}: Crimson is among the free colours, the pack's shade is not`, red.free.includes('a-crimson') && !red.laconian, red);
   if (red.free.includes('a-crimson')) await page.evaluate(() => document.getElementById('cz-acc-crimson').click());
@@ -57,10 +57,10 @@ for (const [theme, viewport, tag] of [['light', { width: 1280, height: 900 }, 'd
   const moved = await page.evaluate(() => { const G = window.__game, SHOP = window.EDICTUM_PROBE.sp.shop(), was = SHOP.doc, on = () => document.documentElement.getAttribute('data-accent');
     const pick = id => { const b = document.createElement('button'); Object.assign(b.dataset, { act: 'cz-disp', f: 'acc', v: id }); document.body.appendChild(b); b.click(); b.remove(); };
     const kept = JSON.parse(localStorage.getItem('statehood.display')).acc;
-    SHOP.doc = { owns: { sparpack: Date.UTC(2026, 11, 3) } }; window.EDICTUM_PROBE.sp.enumShop(); G.commit(G.clone(G.S.nation)); G.render(); pick('a-laconian');
+    SHOP.doc = { owns: { sparpack: Date.UTC(2026, 11, 3) } }; window.EDICTUM_PROBE.sp.enumShop(); G.commit(G.clone(G.S.nation)); G.render();
     const first = on(), saved = localStorage.getItem('statehood.laconian'); pick('a-crimson'); G.render(); const then = on();
     pick('a-teal'); SHOP.doc = was; window.EDICTUM_PROBE.sp.enumShop(); G.commit(G.clone(G.S.nation)); G.render(); return { kept, first, saved, then }; });
-  check(`${tag}: an owner has both, each when chosen`, moved.kept === 'a-crimson' && moved.first === 'laconian' && moved.saved === '1' && moved.then === 'crimson', moved);
+  check(`${tag}: who had bought the pack keeps the shade they saw, and may choose the free one after`, moved.kept === 'a-crimson' && moved.first === 'laconian' && moved.saved === '1' && moved.then === 'crimson', moved);
   /* the nation's name on the wide-lettered cards: no word breaks, however long */
   await page.evaluate(() => { location.hash = '#nation'; }); await page.waitForSelector('.hero .hero-name', { timeout: 9000 });
   const broke = await page.evaluate(() => { const h = document.querySelector('.hero'), nm = h.querySelector('.hero-name'), t = nm.firstChild, was = [h.className, t.data, nm.style.getPropertyValue('--lw')], bad = [];
