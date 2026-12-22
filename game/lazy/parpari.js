@@ -152,13 +152,19 @@
     Object.assign(D, fr
       ? { 'The Treasury': 'Le Trésor', 'Count your coin.': 'Comptez vos pièces.', 'The Forum': 'Le Forum', 'Speak, and be counted.': 'Parlez, et soyez comptés.', 'The Legion': 'La Légion', 'Shields up.': 'Levez les boucliers.', 'The Academy': 'L’Académie', 'Mind your sums.': 'Attention à vos calculs.', 'The Grand Tour': 'Le Grand Tour', 'Pack light.': 'Voyagez léger.', 'The Temple': 'Le Temple', 'Light the incense.': 'Allumez l’encens.', 'Bread and Games': 'Du pain et des jeux', 'The crowd is watching.': 'La foule regarde.', 'The Green Earth': 'La Terre verte', 'Mind the olive groves.': 'Prenez soin des oliveraies.', 'Law and Order': 'La Loi et l’Ordre', 'All rise.': 'Levez-vous.', 'The Plague Year': 'L’Année de la peste', 'Wash your hands.': 'Lavez-vous les mains.', 'The Emperor’s Court': 'La Cour de l’empereur', 'Bow low.': 'Inclinez-vous bien bas.', 'The Market': 'Le Marché', 'Everything has a price.': 'Tout a un prix.', 'Saturnalia': 'Saturnales', 'Io Saturnalia! The world is upside down.': 'Io Saturnalia ! Le monde est à l’envers.', 'A Golden Age': 'Un âge d’or', 'Everything shines.': 'Tout brille.', 'A Dark Age': 'Un âge sombre', 'Win the worst of it.': 'Gagnez le pire.', 'Fullest Coffers': 'Les coffres les plus pleins', 'Freest Markets': 'Les marchés les plus libres', 'Lightest Taxes': 'Les impôts les plus légers', 'Widest Gap': 'Le plus grand écart', 'Deepest Pockets': 'Les poches les plus profondes', 'Freest Speech': 'La parole la plus libre', 'Boldest Reformers': 'Les réformateurs les plus audacieux', 'Honest Senators': 'Des sénateurs honnêtes', 'Secular Senate': 'Un Sénat laïque', 'Fewest Votes': 'Le moins de votes', 'Largest Legions': 'Les plus grandes légions', 'Best Siege Engines': 'Les meilleures machines de siège', 'Fullest War Chest': 'Le trésor de guerre le plus plein', 'Fittest Recruits': 'Les recrues les plus robustes', 'Bandits on the Roads': 'Des brigands sur les routes', 'Best Engineers': 'Les meilleurs ingénieurs', 'Finest Poets': 'Les plus grands poètes', 'Strangest Philosophers': 'Les philosophes les plus étranges', 'Freest Thinkers': 'Les esprits les plus libres', 'The Dunce’s Bench': 'Le banc des cancres', 'Most Visited': 'Les plus visités', 'Grandest Monuments': 'Les plus grands monuments', 'Safest Roads': 'Les routes les plus sûres', 'Oddest Customs': 'Les coutumes les plus curieuses', 'Smokiest Cities': 'Les villes les plus enfumées', 'Most Devout': 'Les plus dévots', 'Oldest Ways': 'Les usages les plus anciens', 'Merriest Feasts': 'Les fêtes les plus joyeuses', 'Finest Temples': 'Les plus beaux temples', 'Fewest Freedoms': 'Le moins de libertés', 'Loudest Crowds': 'Les foules les plus bruyantes', 'Biggest Games': 'Les plus grands jeux', 'Cheapest Bread': 'Le pain le moins cher', 'Rowdiest Streets': 'Les rues les plus agitées', 'Caesar’s Word Is Law': 'La parole de César fait loi', 'Greenest Land': 'La terre la plus verte', 'Healthiest People': 'Le peuple le plus sain', 'Cleverest Inventions': 'Les inventions les plus ingénieuses', 'Common Lands': 'Les terres communes', 'Simplest Living': 'La vie la plus simple', 'Fewest Thieves': 'Le moins de voleurs', 'Safest Streets': 'Les rues les plus sûres', 'Honest Magistrates': 'Des magistrats honnêtes', 'Strongest Watch': 'La garde la plus forte', 'Iron Rule': 'Une main de fer', 'Best Physicians': 'Les meilleurs médecins', 'Wisest Scholars': 'Les savants les plus sages', 'Most Prayers': 'Le plus de prières', 'Sickest Citizens': 'Les citoyens les plus malades', 'Gloomiest Streets': 'Les rues les plus mornes', 'Richest Court': 'La cour la plus riche', 'Grandest Army': 'La plus grande armée', 'Oldest Traditions': 'Les plus vieilles traditions', 'No Elections': 'Pas d’élections', 'Most Bribes': 'Le plus de pots-de-vin', 'Busiest Ports': 'Les ports les plus animés', 'Freest Trade': 'Le commerce le plus libre', 'Richest Merchants': 'Les marchands les plus riches', 'Strangest Wares': 'Les marchandises les plus étranges', 'Smugglers’ Coves': 'Les criques des contrebandiers', 'Everyone Votes': 'Tout le monde vote', 'Honest Courtiers': 'Des courtisans honnêtes', 'Swords Laid Down': 'Les épées déposées', 'Newest Customs': 'Les coutumes les plus neuves', 'Masters Serve at Table': 'Les maîtres servent à table', 'Fullest Granaries': 'Les greniers les plus pleins', 'Longest Lives': 'Les vies les plus longues', 'Greatest Minds': 'Les plus grands esprits', 'Finest Arts': 'Les plus beaux arts', 'Happiest Days': 'Les jours les plus heureux', 'Lawless Roads': 'Des routes sans loi', 'Rotten Rulers': 'Des dirigeants pourris', 'Plague in the Streets': 'La peste dans les rues', 'Lost Learning': 'Le savoir perdu', 'Burning Forests': 'Les forêts en feu', 'Find a match': 'Trouver un match', 'Your next match': 'Votre prochain match', 'Theme of the day': 'Thème du jour', 'Your home ground': 'Votre terrain', 'Drawn by the Lot': 'Tiré par le Sort', 'Other themes': 'Autres thèmes', 'Next match': 'Match suivant', 'Your defence in every theme': 'Votre défense dans chaque thème', 'Choose': 'Choisir', 'Back to your strongest': 'Revenir aux plus fortes', 'Done': 'Terminé', 'Your two strongest': 'Vos deux plus fortes', 'Chosen': 'Choisies', 'Today’s theme': 'Le thème du jour', 'Themes': 'Thèmes', 'Best theme': 'Meilleur thème', 'Worst theme': 'Pire thème', 'Theme': 'Thème', 'Your laurels': 'Vos lauriers', 'Cup theme · counts twice': 'Thème de la Coupe · compte double', 'A rare draw': 'Un tirage rare', 'Polymath of the Arena': 'Polymathe de l’Arène', 'The first theme of the day': 'Le premier thème du jour', 'Your defence': 'Votre défense' }
       : { 'The Treasury': 'El Tesoro', 'Count your coin.': 'Cuenta tus monedas.', 'The Forum': 'El Foro', 'Speak, and be counted.': 'Habla, y que te cuenten.', 'The Legion': 'La Legión', 'Shields up.': 'Arriba los escudos.', 'The Academy': 'La Academia', 'Mind your sums.': 'Cuidado con las cuentas.', 'The Grand Tour': 'El Gran Viaje', 'Pack light.': 'Viaja ligero.', 'The Temple': 'El Templo', 'Light the incense.': 'Enciende el incienso.', 'Bread and Games': 'Pan y circo', 'The crowd is watching.': 'La multitud mira.', 'The Green Earth': 'La Tierra Verde', 'Mind the olive groves.': 'Cuida los olivares.', 'Law and Order': 'Ley y Orden', 'All rise.': 'En pie.', 'The Plague Year': 'El Año de la Peste', 'Wash your hands.': 'Lávate las manos.', 'The Emperor’s Court': 'La Corte del Emperador', 'Bow low.': 'Inclínate bien.', 'The Market': 'El Mercado', 'Everything has a price.': 'Todo tiene un precio.', 'Saturnalia': 'Saturnales', 'Io Saturnalia! The world is upside down.': '¡Io Saturnalia! El mundo está del revés.', 'A Golden Age': 'Una Edad de Oro', 'Everything shines.': 'Todo brilla.', 'A Dark Age': 'Una Edad Oscura', 'Win the worst of it.': 'Gana lo peor.', 'Fullest Coffers': 'Las arcas más llenas', 'Freest Markets': 'Los mercados más libres', 'Lightest Taxes': 'Los impuestos más ligeros', 'Widest Gap': 'La mayor brecha', 'Deepest Pockets': 'Los bolsillos más hondos', 'Freest Speech': 'La palabra más libre', 'Boldest Reformers': 'Los reformistas más audaces', 'Honest Senators': 'Senadores honrados', 'Secular Senate': 'Un Senado laico', 'Fewest Votes': 'Los menos votos', 'Largest Legions': 'Las legiones más grandes', 'Best Siege Engines': 'Las mejores máquinas de asedio', 'Fullest War Chest': 'El cofre de guerra más lleno', 'Fittest Recruits': 'Los reclutas más en forma', 'Bandits on the Roads': 'Bandidos en los caminos', 'Best Engineers': 'Los mejores ingenieros', 'Finest Poets': 'Los mejores poetas', 'Strangest Philosophers': 'Los filósofos más raros', 'Freest Thinkers': 'Los pensadores más libres', 'The Dunce’s Bench': 'El banco de los burros', 'Most Visited': 'Los más visitados', 'Grandest Monuments': 'Los monumentos más grandiosos', 'Safest Roads': 'Los caminos más seguros', 'Oddest Customs': 'Las costumbres más curiosas', 'Smokiest Cities': 'Las ciudades más humeantes', 'Most Devout': 'Los más devotos', 'Oldest Ways': 'Los usos más antiguos', 'Merriest Feasts': 'Las fiestas más alegres', 'Finest Temples': 'Los templos más bellos', 'Fewest Freedoms': 'Las menores libertades', 'Loudest Crowds': 'Las multitudes más ruidosas', 'Biggest Games': 'Los juegos más grandes', 'Cheapest Bread': 'El pan más barato', 'Rowdiest Streets': 'Las calles más alborotadas', 'Caesar’s Word Is Law': 'La palabra del César es ley', 'Greenest Land': 'La tierra más verde', 'Healthiest People': 'El pueblo más sano', 'Cleverest Inventions': 'Los inventos más ingeniosos', 'Common Lands': 'Las tierras comunales', 'Simplest Living': 'La vida más sencilla', 'Fewest Thieves': 'Los menos ladrones', 'Safest Streets': 'Las calles más seguras', 'Honest Magistrates': 'Magistrados honrados', 'Strongest Watch': 'La guardia más fuerte', 'Iron Rule': 'Mano de hierro', 'Best Physicians': 'Los mejores médicos', 'Wisest Scholars': 'Los eruditos más sabios', 'Most Prayers': 'Más oraciones', 'Sickest Citizens': 'Los ciudadanos más enfermos', 'Gloomiest Streets': 'Las calles más sombrías', 'Richest Court': 'La corte más rica', 'Grandest Army': 'El ejército más grandioso', 'Oldest Traditions': 'Las tradiciones más antiguas', 'No Elections': 'Sin elecciones', 'Most Bribes': 'Más sobornos', 'Busiest Ports': 'Los puertos más concurridos', 'Freest Trade': 'El comercio más libre', 'Richest Merchants': 'Los mercaderes más ricos', 'Strangest Wares': 'Las mercancías más raras', 'Smugglers’ Coves': 'Las calas de contrabandistas', 'Everyone Votes': 'Todos votan', 'Honest Courtiers': 'Cortesanos honrados', 'Swords Laid Down': 'Espadas envainadas', 'Newest Customs': 'Las costumbres más nuevas', 'Masters Serve at Table': 'Los amos sirven la mesa', 'Fullest Granaries': 'Los graneros más llenos', 'Longest Lives': 'Las vidas más largas', 'Greatest Minds': 'Las mentes más grandes', 'Finest Arts': 'Las artes más bellas', 'Happiest Days': 'Los días más felices', 'Lawless Roads': 'Caminos sin ley', 'Rotten Rulers': 'Gobernantes podridos', 'Plague in the Streets': 'La peste en las calles', 'Lost Learning': 'El saber perdido', 'Burning Forests': 'Bosques en llamas', 'Find a match': 'Buscar partida', 'Your next match': 'Tu próxima partida', 'Theme of the day': 'Tema del día', 'Your home ground': 'Tu terreno', 'Drawn by the Lot': 'Sacado por la Suerte', 'Other themes': 'Otros temas', 'Next match': 'Siguiente partida', 'Your defence in every theme': 'Tu defensa en cada tema', 'Choose': 'Elegir', 'Back to your strongest': 'Volver a las más fuertes', 'Done': 'Hecho', 'Your two strongest': 'Tus dos más fuertes', 'Chosen': 'Elegidas', 'Today’s theme': 'El tema de hoy', 'Themes': 'Temas', 'Best theme': 'Mejor tema', 'Worst theme': 'Peor tema', 'Theme': 'Tema', 'Your laurels': 'Tus laureles', 'Cup theme · counts twice': 'Tema de la Copa · cuenta doble', 'A rare draw': 'Una tirada rara', 'Polymath of the Arena': 'Erudito de la Arena', 'The first theme of the day': 'El primer tema del día', 'Your defence': 'Tu defensa' });
+    /* the records (docs/par-pari.md › Records) */
+    Object.assign(D, fr
+      ? { 'Records': 'Les records', 'Longest run of wins': 'Plus longue série de victoires', 'Most wins in a day': 'Le plus de victoires en un jour', 'Biggest upset': 'Plus grande surprise',
+        'Best day': 'Meilleure journée', 'Nobody has set this record yet.': 'Personne n’a encore établi ce record.', 'in a row': 'd’affilée', 'Seals above': 'Sceaux au-dessus' }
+      : { 'Records': 'Récords', 'Longest run of wins': 'Racha de victorias más larga', 'Most wins in a day': 'Más victorias en un día', 'Biggest upset': 'Mayor sorpresa',
+        'Best day': 'Mejor día', 'Nobody has set this record yet.': 'Nadie ha marcado aún este récord.', 'in a row': 'seguidas', 'Seals above': 'Sellos por encima' });
     for (const k of Object.keys(D)) if (D[k] && !(k in UI_D)) UI_D[k] = D[k];
   }
 
   /* ── the server ── */
   function errText(e) {
     const d = e && e.details && typeof e.details === 'object' ? e.details : {}, c = typeof d.code === 'string' ? d.code : '';
-    if (c === 'pp_tickets') { const P = core(); return `You have played your ${P ? P.PP.TICKETS : 'ranked'} ranked matches today. More at 00:00 UTC.`; }
+    if (c === 'pp_tickets') { const P = core(); return `You have no ranked matches left just now.${P ? ` ${P.ppMoreText(0, Date.now())}.` : ''}`; }
     if (c === 'pp_swap') return 'You have used the free swap of this match.';
     if (c === 'pp_draw') return 'Find a match first: the swap turns over another of the nations drawn.';
     if (c === 'pp_closed') { const P = core(); return P ? `Par Pari opens on ${utcDay(P.PP.START)} at 00:00 UTC.` : 'Par Pari is not open yet.'; }
@@ -180,8 +186,10 @@
   };
   async function load(force) {
     if (!S.nation || S.nation.npc || obs() || PRP.loading) return;
-    const now = Date.now();
-    if (!force && PRP.st && now - PRP.at < STALE && !(PRP.boards && posStale() && now - PRP.at > 15000)) return;
+    const now = Date.now(), P0 = core();
+    /* more matches came at 12:00 or 00:00 UTC since the state was read (ppMoreAt): read it again */
+    const more = !!PRP.st && !!P0 && P0.ppMoreAt(0, PRP.at).at <= now;
+    if (!force && PRP.st && now - PRP.at < STALE && !more && !(PRP.boards && posStale() && now - PRP.at > 15000)) return;
     if (!force && !PRP.st && PRP.err && now - PRP.at < 15000) return;
     PRP.loading = true;
     try {
@@ -358,6 +366,20 @@
     if ((x.npc || /^npc-/.test(x.u || '')) && typeof G.npcFlag === 'function') { try { const fl = G.npcFlag(x.u); if (fl) return fl; } catch (e) {} }
     return x.fk ? flagOfKey(x.fk, x.nm) : '';
   };
+  /* when more ranked matches come (ppMoreAt): "+10 at 12:00 UTC", nothing when none would */
+  function moreHtml(P, tickets) {
+    const m = P.ppMoreAt(tickets, Date.now());
+    return m.n > 0 ? ` <small class="prp-more">+${m.n} at ${new Date(m.at).toISOString().slice(11, 16)} UTC</small>` : '';
+  }
+  /* the page open at 12:00 or 00:00 UTC: the state read again then, so the matches that came show (load) */
+  function moreTimer(P) {
+    const at = P.ppMoreAt(0, Date.now()).at;
+    if (PRP.moreAt === at) return;
+    if (PRP.moreT) clearTimeout(PRP.moreT);
+    PRP.moreAt = at;
+    PRP.moreT = setTimeout(() => { PRP.moreT = 0; if (S.view === 'parpari') load(false); }, Math.max(1000, at - Date.now() + 1500));
+    if (PRP.moreT && typeof PRP.moreT.unref === 'function') PRP.moreT.unref();
+  }
   function mePanel(P, st) {
     const me = st.me || {}, s = +me.s || 0, g = P.ppGroup(s), toNext = Math.max(0, +me.toNext || 0);
     const pct = g.g === P.PP_TOP ? 100 : Math.max(0, Math.min(100, Math.round((P.PP.DIV - toNext) / P.PP.DIV * 100)));
@@ -373,7 +395,7 @@
       <button type="button" class="btn ghost small prb-btn" data-prp="ladder" aria-pressed="${!!(PRP.boards && PRP.bv === 'group')}">${ICON_LADDER}<span>Your ladder</span></button>
       <button type="button" class="btn ghost small prb-btn" data-prp="boards" aria-pressed="${!!(PRP.boards && PRP.bv !== 'group')}">${ICON_BOARD}<span>Boards</span></button>
       <button type="button" class="btn ghost small prb-btn" data-prp="rec" aria-pressed="${!!PRP.rec}">${ICON_REC}<span>Your record</span></button></div>
-      <dl class="prp-kpis">${kv('Won', +me.w || 0)}${kv('Lost', +me.l || 0)}${kv('Drawn', +me.d || 0)}${kv('Run', me.st ? `${me.st} won in a row` : '—')}${me.sh ? kv('Shield', `${me.sh} match${me.sh === 1 ? '' : 'es'}`) : ''}${kv('Today', `${tickets} of ${P.PP.TICKETS} left`, tickets ? '' : 'out')}${kv('First win', me.fw ? '✓ won today' : `+${P.PP.FIRST_WIN} Seals waiting`, me.fw ? 'prb-fw done' : 'prb-fw')}</dl>
+      <dl class="prp-kpis">${kv('Won', +me.w || 0)}${kv('Lost', +me.l || 0)}${kv('Drawn', +me.d || 0)}${kv('Run', me.st ? `${me.st} won in a row` : '—')}${me.sh ? kv('Shield', `${me.sh} match${me.sh === 1 ? '' : 'es'}`) : ''}${kv('Today', `${tickets} of ${P.PP.TICKETS} left${moreHtml(P, tickets)}`, tickets ? '' : 'out')}${kv('First win', me.fw ? '✓ won today' : `+${P.PP.FIRST_WIN} Seals waiting`, me.fw ? 'prb-fw done' : 'prb-fw')}</dl>
     </section>`;
   }
   /* the season: the preseason until Season I, then a month each; where the player would start the next one, and how
@@ -502,7 +524,7 @@
   function tuDoneHtml(P) {
     return `<section class="prp-tu" aria-label="Tutorial"><div class="prp-tu-head"><div><p class="eyebrow">Tutorial · done</p><h2>You know the ropes</h2></div></div>
       ${magister(P, `<p>That is all there is to it. Now the real thing:</p><ul>
-        <li>A ranked match: Find a match draws ${P.PP.DRAW} nations of your group and the Lot turns one over (${P.PP.SWAPS} free swap), with three themes; choose one, and lay two of its cards. The other nation lays two, the Lot one more. ${P.PP.TICKETS} a day.</li>
+        <li>A ranked match: Find a match draws ${P.PP.DRAW} nations of your group and the Lot turns one over (${P.PP.SWAPS} free swap), with three themes; choose one, and lay two of its cards. The other nation lays two, the Lot one more. ${P.PP.TICKETS} a day from 00:00 UTC, and ${P.PP.TOPUP} more at 12:00 UTC (never more than ${P.PP.TICKETS} at once).</li>
         <li>A win earns Seals, a loss costs some. Everyone starts in Paper III and climbs to Porphyry.</li>
         <li>Your defence plays for you while you are away: your two strongest cards in each theme, or the two you choose.</li>
         <li>Win 10, 25 and 50 matches in a theme for its bronze, silver and gold laurel; the gold one makes you its Master. Win in all twelve themes for the Polymath of the Arena.</li>
@@ -708,7 +730,7 @@
     return `<div class="prp-acts"><p class="prp-say" aria-live="polite">${say}</p>
       <div class="prp-btns"><button type="button" class="btn" id="prp-play" data-prp="play"${ok && tickets ? '' : ' disabled'}>${PRP.busy === 'play' ? (ch ? 'Challenging…' : cur ? 'Playing…' : 'Finding a nation…') : ch ? 'Challenge' : 'Play'}</button>
       <button type="button" class="btn ghost" id="prp-defend" data-prp="defend"${ok ? '' : ' disabled'}>${PRP.busy === 'defend' ? 'Saving…' : 'Defend with these'}</button>${autoBtn}</div>
-      ${tickets ? '' : `<p class="hint prp-out-of">You have played your ${P.PP.TICKETS} ranked matches today. More at 00:00 UTC; your defence still plays.</p>`}
+      ${tickets ? '' : `<p class="hint prp-out-of">You have no ranked matches left just now. ${P.ppMoreText(0, Date.now())}; your defence still plays.</p>`}
       ${defNote}</div>`;
   }
   /* ── the draw (docs/par-pari.md › Who you meet): five nations of the group, face down in a fan; the Lot's turned over
@@ -892,8 +914,8 @@
         <li>Their two cards are their defence in that theme. The Lot draws one more card from the rest. Each card is a point for the better number; level after that, the Lot turns more cards until one nation leads.</li>
         <li>A win earns Seals (more against a nation above you), a loss costs some. Everyone starts in Paper III and climbs through ${P.PP_GROUPS.slice(1, -1).map(k => P.PP_GROUP_NAME[k]).join(', ')} to Porphyry. For three matches after you move up, a loss cannot take you back down. Your first win of the day pays ${P.PP.FIRST_WIN} Seals more.</li>
         <li>Par Pari opened with a preseason, and Season I starts on ${esc(utcDay(P.PP.S1))}. From then on a season lasts a month, and when one starts every nation is placed again by the group it ended the last one in: ${placeRule(P)}.</li>
-        <li>While you are away your defence plays for you: in each theme your two strongest cards, or the two you chose. A defence lost costs only half. You can play ${P.PP.TICKETS} ranked matches a day (UTC), and every result is shown in the Par Pari chat. The bell tells you what your defence did.</li>
-        <li><b>Boards</b> show the best of the world, every group, your region and your alliance, of each card of the theme of the day, and the most wins in each theme this week. Every week the regions play for the <b>Regional Cup</b>: each match against a nation of another region counts for yours, twice in the Cup’s theme of the week. Each season’s champions go into the <b>Hall of Champions</b>. <b>Your record</b> keeps every season: your best and worst cards and themes, your longest run and your nemesis.</li>
+        <li>While you are away your defence plays for you: in each theme your two strongest cards, or the two you chose. A defence lost costs only half. You can play ${P.PP.TICKETS} ranked matches a day (UTC), and ${P.PP.TOPUP} more come at 12:00 UTC, never more than ${P.PP.TICKETS} waiting at once. Every result is shown in the Par Pari chat. The bell tells you what your defence did.</li>
+        <li><b>Boards</b> show the best of the world, every group, your region and your alliance, of each card of the theme of the day, and the most wins in each theme this week; the <b>Records</b> keep the longest runs, the best days and the biggest upsets for good. Every week the regions play for the <b>Regional Cup</b>: each match against a nation of another region counts for yours, twice in the Cup’s theme of the week. Each season’s champions go into the <b>Hall of Champions</b>. <b>Your record</b> keeps every season: your best and worst cards and themes, your longest run and your nemesis.</li>
         <li>Win 10, 25 and 50 matches in a theme, attacking or defending, for its bronze, silver and gold <b>laurel</b>. The gold one gives you a title for Customise: the Master of that theme. Win in all twelve themes for the <b>Polymath of the Arena</b>.</li>
         <li>New to it? The <b>Tutorial</b> is three practice games against Ludus Magnus, a training school. Nothing counts in them: no Seals, none of your matches.</li>
         <li>From ${esc(P.PP_GROUP_NAME[P.PP_GROUPS[P.PP_STUDIO_AT]])} on, design your own cards in the <b>Card Studio</b>: the back, its colours and emblem, the frame, your seal and a finish. Every group you reach unlocks more and better pieces, and they stay yours: a new season never takes them back. Every nation you meet sees your design.</li>
@@ -972,7 +994,7 @@
       prev = kv;
       return `<li class="prb-r${me ? ' me' : ''}"><span class="prb-n num">${o.rank ? o.rank(r, i) : rk}</span><span class="prb-fl">${sideFlag({ u: r.u, fk: r.fk, nm: r.nm }) || '<span class="prp-fl0" aria-hidden="true"></span>'}</span>
         <span class="prb-who"><b data-no-tr="">${esc(r.nm || 'A nation')}</b>${r.v ? LAUREL : ''}${me ? ' <span class="prb-you">you</span>' : ''}<span class="prb-rg">${esc(regName(r.rg))}</span></span>
-        ${o.val ? o.val(r) : `${groupBadge(P, +r.s || 0, true)}<span class="prb-s"><b class="num">${(+r.s || 0).toLocaleString('en-GB')}</b> <span>Seals</span></span>`}<span class="prb-wl num" title="Won–lost${+r.d ? '–drawn' : ''}">${wl(r)}</span></li>`;
+        ${o.val ? o.val(r) : `${groupBadge(P, +r.s || 0, true)}<span class="prb-s"><b class="num">${(+r.s || 0).toLocaleString('en-GB')}</b> <span>Seals</span></span>`}${o.wl === false ? '' : `<span class="prb-wl num" title="Won–lost${+r.d ? '–drawn' : ''}">${wl(r)}</span>`}</li>`;
     }).join('')}</ol>`;
   }
   /* ── the ladders (docs/par-pari.md › Ladders): each group's ranking this season, a page at a time from the server
@@ -1040,7 +1062,7 @@
       PRP.ladTo = 0;
       setTimeout(() => { try { const el = document.querySelector('.prl-r.me'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (e) {} }, 30);
     }
-    return intro + head + (own && !tickets ? `<p class="hint prl-out">You have played your ${P.PP.TICKETS} ranked matches today: challenge again from 00:00 UTC.</p>` : '')
+    return intro + head + (own && !tickets ? `<p class="hint prl-out">You have no ranked matches left just now: challenge again from ${new Date(P.ppMoreAt(0, Date.now()).at).toISOString().slice(11, 16)} UTC.</p>` : '')
       + (L.up ? more('up', 'Show the nations above') : '') + `<ol class="prb-rows prl-rows">${L.rows.map(r => ladRow(P, r, own, !tickets)).join('')}</ol>`
       + (L.down ? more('down', 'Show more') : '') + (L.err ? `<p class="hint" role="alert">${esc(L.err)}</p>` : '');
   }
@@ -1055,10 +1077,30 @@
         <p>${c.p ? `${esc(ordinal(c.p).replace(/^\d+/, big(c.p)))} in ${esc(gn)}, ` : ''}${where}. ${pay}; ${+c.loss ? `a loss costs <b>${Math.abs(+c.loss)}</b>` : 'a loss costs nothing'}.</p></div>
       <button type="button" class="btn ghost small" data-prp="ch-x">Cancel the challenge</button></div>`;
   }
-  const BV = ['world', 'group', 'region', 'alliance', 'cards', 'themes', 'cup', 'hall'];
+  const BV = ['world', 'group', 'region', 'alliance', 'cards', 'themes', 'cup', 'hall', 'records'];
+  /* ── the records (docs/par-pari.md › Records): kept for good, rebuilt by the server every quarter of an hour
+     (ppBoard/records): the longest runs of wins, the most attacks won in a UTC day, the biggest upsets ── */
+  function recordsHtml(P, st) {
+    const d = bdGet('ppBoard/records'), me = st.me || {}, M = P.PP.REC_MIN, day = dy => dy ? utcDay(dy * P.PP.DAY) : '';
+    const list = k => d === undefined ? undefined : d && Array.isArray(d[k]) ? d[k] : [];
+    const onIt = k => Array.isArray(list(k)) && list(k).some(r => r.u === S.uid);
+    const when = r => r.dy ? `<span class="prr-x">${esc(day(+r.dy))}</span>` : '';
+    const sec = (k, h, about, val, mine) => `<section class="prr-sec" aria-label="${esc(h)}"><h3>${esc(h)}</h3><p class="hint">${about}</p>
+      ${boardRows(P, list(k), { empty: 'Nobody has set this record yet.', key: r => +r.r || 0, val, wl: false })}${mine && !onIt(k) ? `<p class="prb-mine">You: <b>${mine}</b></p>` : ''}</section>`;
+    return `<p class="hint">Par Pari’s records are kept for good: no season takes them back. A nation holds each record once, with its best.${d && d.t ? ` Counted ${esc(rel(+d.t))}.` : ''}</p>`
+      + sec('run', 'Longest run of wins', `The most attacks won in a row. A record counts from ${M.run}.`,
+        r => `<span class="prb-s"><b class="num">${big(r.r)}</b> <span>in a row</span></span>${when(r)}`,
+        +me.bs ? `${big(me.bs)} in a row${me.bsd ? `, ${esc(day(+me.bsd))}` : ''}` : '')
+      + sec('day', 'Most wins in a day', `The most attacks won in one UTC day, of the ${P.PP.TICKETS} a nation may play. A record counts from ${M.day}.`,
+        r => `<span class="prb-s"><b class="num">${big(r.r)}</b> <span>won</span></span>${when(r)}`,
+        +me.bd ? `${big(me.bd)} won${me.bdd ? `, ${esc(day(+me.bdd))}` : ''}` : '')
+      + sec('upset', 'Biggest upset', `The most Seals a nation stood above the nation that beat it, attacking or defending. Computer nations never count. A record counts from ${M.upset} Seals.`,
+        r => `<span class="prb-s"><b class="num">${big(r.r)}</b> <span>Seals above</span></span><span class="prr-x">beat <b data-no-tr="">${esc(r.fo || 'A nation')}</b>${r.dy ? `, ${esc(day(+r.dy))}` : ''}</span>`,
+        +me.bu ? `${big(me.bu)} Seals above${me.bux && me.bux.n ? `, against <span data-no-tr="">${esc(me.bux.n)}</span>` : ''}` : '');
+  }
   function boardsHtml(P, st) {
     const me = st.me || {}, myG = P.ppGroup(+me.s || 0).g, bg = PRP.bg >= 0 && PRP.bg <= P.PP_TOP ? PRP.bg : myG, v = BV.includes(PRP.bv) ? PRP.bv : 'world';
-    const reg = REG && REG.id || S.nation.reg || '', label = { world: 'The world', group: 'Ladders', region: regName(reg), alliance: 'Your alliance', cards: 'Today’s theme', themes: 'Themes', cup: 'Regional Cup', hall: 'Hall of Champions' };
+    const reg = REG && REG.id || S.nation.reg || '', label = { world: 'The world', group: 'Ladders', region: regName(reg), alliance: 'Your alliance', cards: 'Today’s theme', themes: 'Themes', cup: 'Regional Cup', hall: 'Hall of Champions', records: 'Records' };
     const tabs = `<div class="prb-tabs" role="tablist" aria-label="Boards">${BV.map(k => `<button type="button" role="tab" class="prb-tab${k === v ? ' on' : ''}" data-prp="bv" data-v="${k}" aria-selected="${k === v}">${esc(label[k])}</button>`).join('')}</div>`;
     const groupsRow = `<div class="prb-gs" role="group" aria-label="Groups">${P.PP_GROUPS.map((k2, g) => `<button type="button" class="prb-gb${g === bg ? ' on' : ''}" data-prp="bg" data-g="${g}" aria-pressed="${g === bg}">${groupBadge(P, g * P.PP_GROUP_SEALS, true, P.PP_GROUP_NAME[k2])}</button>`).join('')}</div>`;
     const mine = placesLine(P, st);
@@ -1110,6 +1152,8 @@
         + (CT ? `<p class="prt-day prt-cupth"><span class="prt-dot"${thStyle(CT)}>${thIcon(st.cup)}</span><span class="prt-dt">This week’s Cup theme: <b>${esc(CT.n)}</b>. A match in it counts ${P.PP.CUP_X} times, and on Sunday, Cup day, it is the theme of the day.</span></p>` : '')
         + (lw ? `<p class="prb-cupwin">${ICON_CUP}Last week’s Cup: <b>${esc(regName(lw.rg))}</b>, ${lw.w} of ${lw.p} won.</p>` : '')
         + (rows === undefined ? '<p class="hint" role="status">Reading the board…</p>' : rows.length ? tbl(rows) : '<p class="hint">No match between regions yet this week.</p>');
+    } else if (v === 'records') {
+      panel = recordsHtml(P, st);
     } else {
       const k = Math.max(0, +st.season || 0), seasons = [];
       for (let kk = k - 1; kk >= Math.max(0, k - 6); kk--) seasons.push([kk, bdGet('ppHall/s' + kk)]);
@@ -1174,7 +1218,7 @@
     const foes = Object.keys(me.nb || {}).map(u => ({ u, ...me.nb[u] })).sort((a, b) => (b.w + b.l + b.d) - (a.w + a.l + a.d) || b.t - a.t).slice(0, 5);
     return `<section class="prb-rec" aria-label="Your record"><div class="prp-st-head"><h2>Your record</h2><button type="button" class="btn ghost small" data-prp="rec">Back to Par Pari</button></div>
       <h3 class="lbl-h">All seasons</h3>
-      <dl class="prp-kpis prb-kp">${kv('Played', N)}${kv('Won', W)}${kv('Lost', L)}${kv('Drawn', D)}${kv('Win rate', pct(W, L))}${kv('Attacks', `${xa[0]} won of ${xa[0] + xa[1] + xa[2]}`)}${kv('Defences', `${xd[0]} held of ${xd[0] + xd[1] + xd[2]}`)}${kv('Longest run', `${+me.bs || 0} won in a row`)}</dl>
+      <dl class="prp-kpis prb-kp">${kv('Played', N)}${kv('Won', W)}${kv('Lost', L)}${kv('Drawn', D)}${kv('Win rate', pct(W, L))}${kv('Attacks', `${xa[0]} won of ${xa[0] + xa[1] + xa[2]}`)}${kv('Defences', `${xd[0]} held of ${xd[0] + xd[1] + xd[2]}`)}${kv('Longest run', `${+me.bs || 0} won in a row`)}${+me.bd ? kv('Best day', `${+me.bd} won${me.bdd ? `, ${esc(utcDay(+me.bdd * P.PP.DAY))}` : ''}`) : ''}${+me.bu ? kv('Biggest upset', `beat a nation ${big(me.bu)} Seals above${me.bux && me.bux.n ? `: <span data-no-tr="">${esc(me.bux.n)}</span>` : ''}`) : ''}</dl>
       <p class="hint">This season: ${+me.w || 0} won, ${+me.l || 0} lost${+me.d ? `, ${+me.d} drawn` : ''}.</p>
       ${recAch()}
       <div class="prb-tiles">${tile('Best card', bw.best)}${tile('Worst card', bw.worst)}
@@ -1198,7 +1242,7 @@
     if (!S.nation || S.nation.npc) return head + '<div class="empty"><p class="empty-h">Found a nation first</p><p>Par Pari is played by nations.</p></div>';
     if (obs()) return head + '<div class="empty"><p class="empty-h">Par Pari is played from home</p><p>Go back to your own region to play.</p></div>';
     if (!S.db) return head + '<div class="empty"><p class="empty-h">Par Pari needs a connection</p><p>Every match is decided on the server. Reconnect to play.</p></div>';
-    load(false);
+    load(false); moreTimer(P);
     if (!st) return head + (PRP.err ? `<div class="info" role="alert">${esc(PRP.err)} <button type="button" class="btn ghost small" data-prp="reload">Try again</button></div>` : '<p class="hint prp-loading" role="status">Dealing the cards…</p>');
     const msg = PRP.msg ? `<div class="info prp-msg" role="alert">${esc(PRP.msg)}</div>` : '';
     if (!open) {

@@ -19,6 +19,9 @@ export const PP = Object.freeze({
   HAND: 5, PICKS: 2,
   DIV: 100, DIVS: 3,               // Seals a division, divisions a group (Porphyry has none)
   TICKETS: 25,                     // ranked matches a nation plays a day (UTC); the owner, 21 Dec 2026: 25 (was 10)
+  /* and at TOPUP_AT (12:00 UTC) TOPUP more, never more than TICKETS left at once (ppTickets); the owner, 21 Dec 2026:
+     "add 10 extra matches to Par Pari every day at 12:00 UTC, the max is still 25, so more won't go over it" */
+  TOPUP: 10, TOPUP_AT: 12 * 3600000,
   DRAW: 5,                         // the nations Find a match draws, face down; the Lot turns one over (ppDrawTurn)
   SWAPS: 1,                        // the free swaps of a match: another of the nations drawn turned over in its place
   ATTACKS: 5,                      // ranked matches a nation defends a day
@@ -48,7 +51,10 @@ export const PP = Object.freeze({
   CH_STEP: 10, CH_MAX: 10,
   RANK: 25, RANK_UP: 10,           // a page of a ladder's ranking (ppRank); opened at a nation's place, the nations above it
   GIANT: 250,                      // a win against a nation this many Seals above: the Giant Killer (› Achievements)
-  REGIONS: 64                      // the regions a record remembers having beaten a nation of (rb)
+  REGIONS: 64,                     // the regions a record remembers having beaten a nation of (rb)
+  /* the records (docs/par-pari.md › Records): the nations with the longest run of wins, the most attacks won in a UTC
+     day and the biggest upset ever, REC of each; a record counts from REC_MIN */
+  REC: 10, REC_MIN: Object.freeze({ run: 3, day: 3, upset: 25 })
 });
 
 /* the groups, lowest first; each but the last has three divisions of PP.DIV Seals (III, II, I) */
@@ -279,7 +285,10 @@ export function ppChallenge(me, opp) {
    tr every theme's results for good {theme: [won, lost, drawn]}, attacks and defences; tq this week's {theme: [week,
    won, lost, drawn]} (the themes' boards; an older week is dropped); lt the theme of its last attack, which it is not
    offered again at once (ppOffer). The achievements (docs/par-pari.md › Achievements), kept for good: fx the feats it
-   has done (PP_FEAT bits), rb the regions it has beaten a nation of; and dw its attacks won today (dd). */
+   has done (PP_FEAT bits), rb the regions it has beaten a nation of. The records (docs/par-pari.md › Records), kept
+   for good: bsd the UTC day its longest run was reached, bd the most attacks it won in one UTC day and bdd that day,
+   bu its biggest upset (the most Seals a nation's it beat stood above it, attacking or defending; computer nations
+   never count) and bux {u, n, t} who that was and when; dw the attacks it won today (the day's counts, with dn and df) */
 const PP_CARD_ID = /^[a-z]+[+-]$/;
 export function ppRecord(L) {
   const o = L && typeof L === 'object' ? L : {}, n = v => Number.isFinite(+v) && +v >= 0 ? Math.floor(+v) : 0;
@@ -299,10 +308,12 @@ export function ppRecord(L) {
   const ay = o.ay && typeof o.ay === 'object' && n(o.ay.n) > 0
     ? { n: n(o.ay.n), w: n(o.ay.w), l: n(o.ay.l), d: n(o.ay.d), s: Number.isFinite(+o.ay.s) ? Math.round(+o.ay.s) : 0, f: n(o.ay.f), t: n(o.ay.t) } : null;
   return { s, w: n(o.w), l: n(o.l), d: n(o.d), st: n(o.st), sh: n(o.sh), hi: n(o.hi), ss: n(o.ss), at: n(o.at),
-    dd: n(o.dd), dn: n(o.dn), df: n(o.df), mt: Array.isArray(o.mt) ? o.mt.filter(x => typeof x === 'string').slice(0, 40) : [], ls, top, cd: ppCdClean(o.cd),
+    dd: n(o.dd), dn: n(o.dn), dp: n(o.dp), df: n(o.df), mt: Array.isArray(o.mt) ? o.mt.filter(x => typeof x === 'string').slice(0, 40) : [], ls, top, cd: ppCdClean(o.cd),
     c1: Math.min(PP_TOP, n(o.c1)), fw: n(o.fw), bs: Math.max(n(o.bs), n(o.st)), xa: three(o.xa), xd: three(o.xd), cs, nb, ay,
     tr, tq, lt: typeof o.lt === 'string' && PP_THEME[o.lt] ? o.lt : '',
-    fx: n(o.fx) & PP_FEAT_ALL, rb: ppRegions(o.rb), dw: n(o.dw) };
+    fx: n(o.fx) & PP_FEAT_ALL, rb: ppRegions(o.rb),
+    dw: n(o.dw), bsd: n(o.bsd), bd: n(o.bd), bdd: n(o.bdd), bu: n(o.bu),
+    bux: o.bux && typeof o.bux === 'object' && n(o.bu) > 0 ? { u: typeof o.bux.u === 'string' ? o.bux.u.slice(0, 128) : '', n: String(o.bux.n || '').slice(0, 80), t: n(o.bux.t) } : null };
 }
 /* A record carried into season k (ss is the season it was last in). Each season turned places the nation again
    (ppPlace), so one that sat a season out slides on down; the season's counts start again, and ls keeps how the last
@@ -315,13 +326,35 @@ export function ppRoll(L, k) {
   const ls = R.w + R.l + R.d > 0 ? { k: R.ss, g: ppGroup(R.s).g, s: R.s, w: R.w, l: R.l, d: R.d } : R.ls;
   return { ...R, s, w: 0, l: 0, d: 0, st: 0, sh: 0, hi: s, ss: k, ls };
 }
-/* the record on a given day: the day's counts start again when the day has turned */
+/* the record on a given day: the day's counts start again when the day has turned. dd the UTC day they count, dn its
+   ranked matches, dp those of them played from PP.TOPUP_AT (12:00 UTC) on, df its defences, mt the nations it met */
 export function ppToday(L, now) {
   const R = ppRecord(L), day = ppDay(now);
-  return R.dd === day ? R : { ...R, dd: day, dn: 0, df: 0, dw: 0, mt: [] };
+  return R.dd === day ? R : { ...R, dd: day, dn: 0, dp: 0, df: 0, dw: 0, mt: [] };
 }
-/* ranked matches left today */
-export const ppTickets = (L, now) => Math.max(0, PP.TICKETS - ppToday(L, now).dn);
+/* from PP.TOPUP_AT (12:00 UTC) to the day's end */
+export const ppAfterNoon = now => now - ppDay(now) * PP.DAY >= PP.TOPUP_AT;
+/* ranked matches left: PP.TICKETS at 00:00 UTC, less one a match; at 12:00 UTC PP.TOPUP more, but never more than
+   PP.TICKETS left. So before noon PP.TICKETS less the day's matches; after it, what the morning left plus PP.TOPUP (at
+   most PP.TICKETS), less the matches since noon. */
+export function ppTickets(L, now) {
+  const R = ppToday(L, now);
+  if (!ppAfterNoon(now)) return Math.max(0, PP.TICKETS - R.dn);
+  const pm = Math.min(R.dp, R.dn), am = R.dn - pm;
+  return Math.max(0, Math.min(PP.TICKETS, Math.max(0, PP.TICKETS - am) + PP.TOPUP) - pm);
+}
+/* when more ranked matches come for a nation with `left` of them: at 12:00 UTC PP.TOPUP (up to PP.TICKETS left), at
+   00:00 UTC all PP.TICKETS. {at: that moment, n: how many more then, noon: it is the 12:00 UTC one} */
+export function ppMoreAt(left, now) {
+  const day = ppDay(now), l = Math.max(0, Math.min(PP.TICKETS, Math.floor(+left || 0)));
+  return ppAfterNoon(now) ? { at: (day + 1) * PP.DAY, n: PP.TICKETS - l, noon: false }
+    : { at: day * PP.DAY + PP.TOPUP_AT, n: Math.min(PP.TOPUP, PP.TICKETS - l), noon: true };
+}
+/* "10 more at 12:00 UTC", for a nation with `left` matches (ppMoreAt) */
+export function ppMoreText(left, now) {
+  const m = ppMoreAt(left, now), t = new Date(m.at).toISOString().slice(11, 16);
+  return `${m.n} more at ${t} UTC`;
+}
 /* The draw (docs/par-pari.md › Who you meet): Find a match draws PP.DRAW nations the matching may put against the
    player, face down, and the Lot turns one over: the nation the match is played against. One free swap a match
    (PP.SWAPS) turns over another of them in its place. pool: the nations drawn [{u, npc?: 1}] (computer nations only
@@ -347,7 +380,9 @@ export const ppSwapsLeft = shown => Math.max(0, PP.SWAPS - Math.max(0, (Array.is
    season (c1: the group the season placed it in, and the one the match leaves it in), which opens its crates
    (PP_CRATES). The first match a nation wins as the attacker on a UTC day pays PP.FIRST_WIN more (fw: that day). The
    theme's results go on the record (tr, and this week's tq), and an attack's theme is its last (lt). For the
-   achievements: a win's feats (fx, ppFeats), the region of a nation beaten (rb), the attacks won today (dw). */
+   achievements: a win's feats (fx, ppFeats), the region of a nation beaten (rb). The records move with it: the
+   attacks won today (dw) and the best day (bd, bdd), the day the longest run grew (bsd), and the biggest
+   upset (bu, bux), a win against a player's nation that stood more Seals above it than any before. */
 export function ppSettle(L0, ev) {
   const now = ev.now || 0, R = ppToday(L0, now), s = R.s, G = ppGroup(s), day = ppDay(now);
   let d = 0;
@@ -373,7 +408,7 @@ export function ppSettle(L0, ev) {
   if (th) { const q = tq[th] || [wk, 0, 0, 0]; tq[th] = q.map((v, i) => i === ri + 1 ? v + 1 : v); }
   const out = { ...R, s: s2, st, sh, hi: Math.max(R.hi, s2), top: Math.max(R.top, G2.g), c1, at: ev.role === 'a' ? now : R.at,
     w: R.w + (ev.res === 'w' ? 1 : 0), l: R.l + (ev.res === 'l' ? 1 : 0), d: R.d + (ev.res === 'd' ? 1 : 0),
-    dn: R.dn + (ev.role === 'a' ? 1 : 0), df: R.df + (ev.role === 'b' ? 1 : 0),
+    dn: R.dn + (ev.role === 'a' ? 1 : 0), dp: R.dp + (ev.role === 'a' && ppAfterNoon(now) ? 1 : 0), df: R.df + (ev.role === 'b' ? 1 : 0),
     mt: ev.foe && !R.mt.includes(ev.foe) ? [...R.mt, ev.foe].slice(-40) : R.mt,
     fw: fb ? day : R.fw, bs: Math.max(R.bs, st), xa: bump(R.xa, ev.role === 'a'), xd: bump(R.xd, ev.role === 'b'),
     cs: ppCardTally(R.cs, ev.c, ev.role), nb: ppFoeTally(R.nb, ev.foe, ev.fnm, ev.res, now),
@@ -381,7 +416,38 @@ export function ppSettle(L0, ev) {
       d: (R.ay ? R.ay.d : 0) + (ev.res === 'd' ? 1 : 0), s: (R.ay ? R.ay.s : 0) + (s2 - s), f: R.ay && R.ay.f ? R.ay.f : now, t: now } : R.ay,
     tr: th ? { ...R.tr, [th]: bump(R.tr[th] || [0, 0, 0], true) } : R.tr, tq, lt: ev.role === 'a' && th ? th : R.lt,
     dw, fx: R.fx | ppFeats(ev, s, dw), rb: org && !R.rb.includes(org) ? [...R.rb, org].slice(0, PP.REGIONS) : R.rb };
+  const gap = Math.round((+ev.opp || 0) - s);
+  if (dw > R.bd) { out.bd = dw; out.bdd = day; }
+  if (st > R.bs) out.bsd = day;
+  if (ev.res === 'w' && !ev.npc && ev.foe && gap > R.bu) { out.bu = gap; out.bux = { u: String(ev.foe).slice(0, 128), n: String(ev.fnm || '').slice(0, 80), t: now }; }
   return { L: out, d: s2 - s, up, down, fw: fb > 0 };
+}
+/* A match on the day's counters (docs/par-pari.md › Par Pari in the staff portal): what the staff page adds up for each
+   UTC day. m: a match as ppMatch keeps it; x: what the match itself does not say, each a flag: p1 the attacker's first
+   attack of the day, nw its first attack ever, cap its last ranked match of the day (PP.TICKETS), sw played after the
+   free swap, si another nation of the draw (or the matching) stood in for the one turned over. Every value is a count
+   to add; th and tw (the theme's matches and attacks won) and g (the attacker's group before) are maps of counts. */
+export function ppDayStat(m, x = {}) {
+  const M = m && typeof m === 'object' ? m : {}, A = M.A || {}, B = M.B || {}, n = v => Number.isFinite(+v) ? Math.round(+v) : 0;
+  const win = M.win === 'a' || M.win === 'b' ? M.win : '', npc = !!(M.npc || B.npc), th = typeof M.th === 'string' && PP_THEME[M.th] ? M.th : '';
+  const gap = win === 'a' ? n(B.s) - n(A.s) : win === 'b' ? n(A.s) - n(B.s) : 0;
+  const o = { m: 1, n: npc ? 1 : 0, ch: M.ch ? 1 : 0, aw: win === 'a' ? 1 : 0, bw: win === 'b' ? 1 : 0, dr: win ? 0 : 1,
+    ap: Math.max(0, n(A.d)), am: Math.max(0, -n(A.d)), bp: npc ? 0 : Math.max(0, n(B.d)), bm: npc ? 0 : Math.max(0, -n(B.d)),
+    up: (A.up ? 1 : 0) + (B.up && !npc ? 1 : 0), fw: A.fw ? 1 : 0, us: !npc && win && gap >= PP.UPSET ? 1 : 0,
+    g: { [String(ppGroup(n(A.s)).g)]: 1 } };
+  if (th) { o.th = { [th]: 1 }; o.tw = { [th]: win === 'a' ? 1 : 0 }; }
+  for (const k of ['p1', 'nw', 'cap', 'sw', 'si']) o[k] = x && x[k] ? 1 : 0;
+  return o;
+}
+/* two days' counters (or a shard's and a sum) added up, maps of counts within them too */
+export function ppStatAdd(a, b) {
+  const out = { ...(a && typeof a === 'object' ? a : {}) };
+  if (!b || typeof b !== 'object') return out;
+  for (const [k, v] of Object.entries(b)) {
+    if (v && typeof v === 'object' && !Array.isArray(v)) out[k] = ppStatAdd(out[k] && typeof out[k] === 'object' ? out[k] : {}, v);
+    else if (Number.isFinite(+v)) out[k] = (Number.isFinite(+out[k]) ? +out[k] : 0) + +v;
+  }
+  return out;
 }
 /* a match's cards on one side's record: each card in play taken, lost or level, and whether it was the side's own pick
    (a Face-off is both sides' own) */
