@@ -224,6 +224,9 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `manpower.rate` | The mobilisation rate: the share of the fighting-age people the manpower pool holds, without and with Conscription | 1%, 3% | #803 |
 | `march.max` | Hexes a march's route may have at most, from its base to its target | 120 hexes | #825 |
 | `march.rail` | How much faster land units march on their own land with Rapid Mobilisation, by rail (never less than by road) | 2 times | #825 |
+| `march.range.artillery` | Hexes from its base artillery reaches and defends at tier I, V and X (the tiers between on a straight line) | 12, 30, 60 hexes | #829 |
+| `march.range.infantry` | Hexes from its base infantry reach and defend at tier I, V and X; a division goes by its shortest-ranged unit | 12, 24, 48 hexes | #829 |
+| `march.range.tanks` | Hexes from its base tanks reach and defend at tier I, V and X (the tiers between on a straight line) | 18, 36, 72 hexes | #829 |
 | `march.road` | How much faster land units march on their own land, by its roads (and on friendly land and through a sea tunnel) | 1.5 times | #825 |
 | `march.sea` | Hexes of shallow sea a march may cross in a row until the navy comes (deep sea never) | 3 hexes | #825 |
 | `march.speed.artillery` | Hexes an hour artillery marches at tier I, V and X (the tiers between on a straight line) | 2, 5, 10 hexes an hour | #825 |

@@ -40,7 +40,7 @@ Each battalion, in a division or a reserve, is a map (Firestore keeps no array i
 
 | Field | What it is |
 |---|---|
-| `div` | `{[id]: {b, n, at, g?, rd?, c?, mr?, s: [slot]}}`: each division's base, its number (1st, 2nd…), when it was formed, whether it is a Guard (Muster Day, #807), its readiness `{gr, p, t}` (#802, [docs/ca-readiness.md](ca-readiness.md); none is grade I, empty from its forming), its commander `{nm, r, t, m}` (#801, [docs/ca-commanders.md](ca-commanders.md); none is a Colonel named from its id), the march it is away on (#827, [docs/ca-marches.md](ca-marches.md); none when it is home), its slots |
+| `div` | `{[id]: {b, n, at, g?, rd?, c?, mr?, df?, s: [slot]}}`: each division's base, its number (1st, 2nd…), when it was formed, whether it is a Guard (Muster Day, #807), its readiness `{gr, p, t}` (#802, [docs/ca-readiness.md](ca-readiness.md); none is grade I, empty from its forming), its commander `{nm, r, t, m}` (#801, [docs/ca-commanders.md](ca-commanders.md); none is a Colonel named from its id), the march it is away on (#827, [docs/ca-marches.md](ca-marches.md); none when it is home), when it last defended (#829, one battle a tick; the resolver writes it), its slots |
 | `rs` | `{[base]: [slot]}`: each base's reserve |
 | `rv` | the revision, one up at every change |
 
