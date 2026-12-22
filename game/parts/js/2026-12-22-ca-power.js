@@ -70,7 +70,8 @@ declareWar=(f=>function(id){
   const x=findNation(id);if(!x||x.npc||x.me||!S.nation||!caHere('ca1')||warWith(id).war)return f.apply(this,arguments);
   const args=arguments,go=()=>{const before=S.nation,r=f.apply(this,args);if(S.nation!==before&&S.nation.wars&&S.nation.wars[id]){const ops=[];actDiff(S.nation,before,[],ops,0);CPW.undo.set(id,ops);}return r;};
   const said=v=>{if(!v.out.why)return go();S.confirmWar=null;toast(v.out.say);if(S.view==='map')updateMapPanel();else render();};
-  const v=CPW.vs.get(id);if(cpwHere()&&v&&v.vs&&Date.now()-v.at<60000)return said(v.vs);
+  /* how old the answer is, in real time: no span of the region's */
+  const v=CPW.vs.get(id),now=Date.now();if(cpwHere()&&v&&v.vs&&now-v.at<60000)return said(v.vs);
   if(CPW.ask.has(id)){toast('Your generals are still weighing that war. Try again in a moment.');return;}
   return cpwAsk(id).then(r=>{if(r&&r.vs)said(r.vs);else toast('That war could not be checked just now. Try again in a moment.');});
 })(declareWar);

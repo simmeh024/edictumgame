@@ -141,7 +141,7 @@ await O.click('.rel-card [data-act="war-ask"]');
 await O.waitForSelector('.rel-card [data-act="war-declare"]', { timeout: 10000 });
 await O.click('.rel-card [data-act="war-declare"]');
 check('and is', await until(() => O.evaluate(id => !!(G.S.nation.wars || {})[id], EVEN), 15000), await box());
-check('saved, and noted by the server as a war that started legally', await until(async () => { const r = await mineRec(), n = doc(await frGet(`caForces/${me}/dec/${EVEN}`)); return !!(r.wars || {})[EVEN] && !!n && n.t === r.wars[EVEN].t; }, 25000), JSON.stringify([((await mineRec()) || {}).wars, doc(await frGet(`caForces/${me}/dec/${EVEN}`))]));
+check('saved, and noted by the server as a war that started legally', await until(async () => { const r = await mineRec(), n = doc(await frGet(`caForces/${me}/dec/${EVEN}`)); return !!(r.wars || {})[EVEN] && !!n && n.w === r.wars[EVEN].t; }, 25000), JSON.stringify([((await mineRec()) || {}).wars, doc(await frGet(`caForces/${me}/dec/${EVEN}`))]));
 
 /* ── 6. a nation three times its size cannot attack it ── */
 check('the weak one now has 90 million people', await other(WEAK, 'Brask', place.out[0], 90));

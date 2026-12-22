@@ -23,7 +23,8 @@
                     attacked whatever the gap.
    Where it is asked:
      - at the declaration: every save that starts a war with a player (functions/civic.js settleSave, warDeclared). A war
-       let through is noted for the attacker, caForces/{uid}/dec/{foe} {t}: t the declaration's own time;
+       let through is noted for the attacker, caForces/{uid}/dec/{foe} {w}: w the declaration's own time (t is when
+       the document was written, as in every one of them);
      - at every march's departure (functions/ca-march.js marchDepart, marchBarred): a war noted so was legal when it
        started, so it carries on whatever the two become; so does one the other nation declared, for attacking first gives
        up the protection, in that war and towards that nation alone. Any other war (one from before the part went live)
@@ -202,7 +203,7 @@ export async function warDeclared(tx, db, { uid, reg, before, n, ids, now = Date
 }
 /* then, with its writes: each noted for the attacker */
 export function warNote(w, db, uid, { reg, parts, list, now = Date.now() }) {
-  for (const { d, t } of list) if (/^[A-Za-z0-9_-]{1,40}$/.test(d)) forcesSet(w, db, uid, { reg, parts, kind: DEC_COL, id: d, data: { t }, now });
+  for (const { d, t } of list) if (/^[A-Za-z0-9_-]{1,40}$/.test(d)) forcesSet(w, db, uid, { reg, parts, kind: DEC_COL, id: d, data: { w: t }, now });
 }
 
 /* ── at a march's departure ── */
@@ -216,7 +217,7 @@ export async function marchBarred(tx, db, { uid, reg, vals, mine, foes, now = Da
   const seals = await tx.getAll(...own.map(([d]) => forceRef(db, uid, DEC_COL, d)));
   for (let i = 0; i < own.length; i++) {
     const d = own[i][0];
-    if (seals[i].exists && seals[i].get('reg') === reg && seals[i].get('t') === mine.wars[d].t) continue;
+    if (seals[i].exists && seals[i].get('reg') === reg && seals[i].get('w') === mine.wars[d].t) continue;
     const J = await judged(tx, db, { uid, d, reg, vals, now });
     if (J.why) return { d, ...J };
   }

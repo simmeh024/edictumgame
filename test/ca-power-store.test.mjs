@@ -47,10 +47,12 @@ async function nation(d, u, pop, { reg = 'forbidden', rec = {}, ago = 60000 } = 
   await d.doc('nations/' + u.uid).set({ v: 1, reg, name: n.name, pop, army: 1, cl: 0, updatedAt: Date.now() - ago, rev, ts: new Date(Date.now() - ago), j: JSON.stringify(n) });
   return Object.assign(u, { n, rev });
 }
+/* the server keeps a second between a nation's saves (functions/civic.js) */
 async function save(u, more = {}, pop = u.n.pop) {
+  const wait = (u.at || 0) + 1100 - Date.now(); if (wait > 0) await new Promise(ok => setTimeout(ok, wait));
   const n = { ...u.n, pop, popAt: Date.now(), ...more };
   const r = await call(u, { op: 'save', sid: sid(), rev: u.rev, cap: 1, x: JSON.stringify({ inbox: [] }), o: JSON.stringify({}), s: '', sum: {}, rk: [], record: { j: JSON.stringify(n), reg: n.reg, name: n.name, pop, army: 1, cl: 0, updatedAt: Date.now() } });
-  u.n = n; u.rev = r.rev; return r;
+  u.n = n; u.rev = r.rev; u.at = Date.now(); return r;
 }
 const saved = async (d, u) => { const s = await d.doc('nations/' + u.uid).get(); return { rev: s.get('rev'), wars: JSON.parse(s.get('j')).wars || {} }; };
 const note = async (d, a, b) => (await d.doc(`caForces/${a.uid}/dec/${b.uid}`).get()).data();
@@ -69,7 +71,7 @@ test('in the Reach: a war on a nation too small to attack is refused with the sa
   await save(a, { wars: { [c.uid]: { t, g: 'c' } } });
   assert.deepEqual((await saved(reach, a)).wars, { [c.uid]: { t, g: 'c' } });
   const N = await note(reach, a, c);
-  assert.deepEqual([N.t, N.reg, Object.keys(N).sort()], [t, 'forbidden', ['reg', 't', 'v']], 'when, and nothing of the other nation');
+  assert.deepEqual([N.w, N.reg, Object.keys(N).sort()], [t, 'forbidden', ['reg', 't', 'v', 'w']], 'when, and nothing of the other nation');
   assert.equal((await db.doc(`caForces/${a.uid}/dec/${c.uid}`).get()).exists, false, 'in the Reach’s database alone');
   /* the other one shrinks: the war is saved on, and its own aim may change */
   await nation(reach, c, 2);
@@ -77,7 +79,7 @@ test('in the Reach: a war on a nation too small to attack is refused with the sa
   assert.deepEqual((await saved(reach, a)).wars, { [c.uid]: { t, g: 'b' } });
   /* the small one may declare on the big one */
   await save(b, { wars: { [a.uid]: { t, g: 'c' } } });
-  assert.equal((await note(reach, b, a)).t, t);
+  assert.equal((await note(reach, b, a)).w, t);
 });
 
 test('in the Reach: the save past 10 million people makes a new nation, which nobody may declare on, until its first base has stood', async () => {

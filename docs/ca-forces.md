@@ -114,7 +114,7 @@ The summary changes only when a base or a title does: a few writes per nation pe
   changes on the way, and fights an attack's battle at arrival: both sides' losses in their ledgers and divisions, the
   winner's commander's merit, and the battle's outcome on the march (`bt`, `w`). Its division is away meanwhile
   (`div.{id}.mr`). The summary does not show it.
-- a declaration of war the server let through (`functions/ca-power.js`, #839, `docs/ca-power.md`): `{t}`, the declaration's
+- a declaration of war the server let through (`functions/ca-power.js`, #839, `docs/ca-power.md`): `{w}`, the declaration's
   own time, in `dec`, one document a nation declared on, with the save that declares it. The summary does not show it;
   the same file writes the summary's title and `sf`.
 

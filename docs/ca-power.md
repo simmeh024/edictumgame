@@ -54,7 +54,7 @@ A nation may not declare war on a player's nation, nor march on it, when:
 
 1. **At the declaration.** The save that starts a war with a player's nation (`functions/civic.js` settleSave,
    `warDeclared`) is refused: `ca_war_small` for a ratio, `ca_war_new` for the other two, with `{d, by, until?}`. One
-   that is let through is noted for the attacker with the declaration's own time, `caForces/{uid}/dec/{foe}` `{t}`.
+   that is let through is noted for the attacker with the declaration's own time, `caForces/{uid}/dec/{foe}` `{w}`.
 2. **At every march's departure** (`functions/ca-march.js` marchDepart, `marchBarred`), for every nation it marches on:
    `ca_mar_small` or `ca_mar_new`.
 

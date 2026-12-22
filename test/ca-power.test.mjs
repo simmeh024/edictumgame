@@ -179,8 +179,8 @@ const setWar = (db, u, d, t) => { const x = get(db, 'nations/' + u), j = JSON.pa
 
 test('a declaration is judged by the server as it is saved: refused with why, or noted for the attacker', async () => {
   const ok = world();
-  assert.deepEqual(await declare(ok), [{ d: 'nB', t: NOW }]);
-  assert.deepEqual(get(ok, 'caForces/nA/dec/nB'), { t: NOW, v: 1, reg: REG }, 'the declaration’s own time, and nothing of the other nation');
+  assert.deepEqual(await declare(ok, { t: NOW - 4000 }), [{ d: 'nB', t: NOW - 4000 }]);
+  assert.deepEqual(get(ok, 'caForces/nA/dec/nB'), { w: NOW - 4000, t: NOW, v: 1, reg: REG }, 'the declaration’s own time beside the document’s, and nothing of the other nation');
   const no = async (o, want, by, say) => assert.rejects(declare(world(o)), e => { assert.equal(code(e), want); assert.equal(e.details.by, by); assert.equal(e.details.d, 'nB'); assert.match(e.message, say); return true; });
   await no({ a: { pop: 60 } }, 'ca_war_small', 'people', /^Brask is too small to attack: you have 3 times its people, or more\.$/);
   await no({ a: { units: { [TANK]: 90 } } }, 'ca_war_small', 'power', /^Brask is too small to attack: your armed forces are 3 times as strong/);
@@ -224,7 +224,7 @@ const depart = (db, now = NOW + 1000) => db.runTransaction(tx => MS.marchDepart(
 
 test('a war that started legally carries on: marches go, whatever the two nations become', async () => {
   const db = world({ a: { pop: 50 }, more: BASE });
-  await declare(db); setWar(db, 'nA', 'nB', NOW);
+  await declare(db, { t: NOW - 4000 }); setWar(db, 'nA', 'nB', NOW - 4000);
   /* the other one falls to a tenth of its people, below 10 million, its army all but gone */
   setPop(db, 'nB', 2);
   db.store.set('caLedger/nB', ledger({ [TANK]: 1 }));
@@ -242,7 +242,7 @@ test('any other war is judged as each march sets out: too small to attack, or ne
   await no({ b: { pub: { sf: NOW + DAY } } }, 'ca_mar_new', 'new');
   await no({ b: { pop: 6 } }, 'ca_mar_new', 'open');
   /* a note is for its own declaration: another time in the record is another war */
-  const db = world({ a: { pop: 60 }, more: { ...BASE, 'caForces/nA/dec/nB': { t: NOW - 9 * DAY, v: 1, reg: REG } } });
+  const db = world({ a: { pop: 60 }, more: { ...BASE, 'caForces/nA/dec/nB': { w: NOW - 9 * DAY, t: NOW - 5 * DAY, v: 1, reg: REG } } });
   setWar(db, 'nA', 'nB', NOW - 5 * DAY);
   await assert.rejects(depart(db), e => code(e) === 'ca_mar_small');
   assert.equal([...db.store.keys()].filter(p => p.startsWith('caDue/')).length, 0, 'nothing set out');
