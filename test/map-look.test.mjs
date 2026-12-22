@@ -35,7 +35,7 @@ test('every map colour there is shows on the card: the twelve, the tutorial’s,
 test('the card sits under Your territory, and the drawer opens over the map page',()=>{
   has('Centre on ${esc(n.name)}</button></div>\n    ${mlkCard(n)}`;','the card follows the Centre-on button');
   has("    <div class=\"ml-legend\">${mapLegend(placed?migToggle():'')}</div>\n  </div>${mlkDrawer(n)}`;",'the map page draws the Shop drawer when one is open');
-  has("map=S.view==='map';SHOP.drNew=false;");has("cls=(isNew?' in':'')+(map?' mlk-dr':'');",'over the map the drawer and scrim take a class');
+  has("const isNew=shpNew(),map=S.view==='map';");has("if(!SHOP.drNew)return false;SHOP.drNew=false;",'the window slides in once, not at every redraw');has("cls=(isNew?' in':'')+(map?' mlk-dr':'');",'over the map the drawer and scrim take a class');
   has('.shop-scrim.mlk-dr{z-index:3100}.shop-dr.mlk-dr{z-index:3101}','above the full-screen map (z-index 3000) and its panel (3001)');
   has("${S.view==='map'?mlkGallery(n,p):''}",'the gallery is in the drawer over the map');
 });
