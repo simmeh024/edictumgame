@@ -820,7 +820,7 @@ const PP_CD0 = Object.freeze(Object.fromEntries(Object.keys(PP_STUDIO).map(k => 
    to use it: the server asks the nation's finery instead (own, in ppCdCheck). A look, and nothing else */
 const PP_PACK_BACKS = Object.freeze({ charter: 'First Charter', holo: 'Microprint', frost: 'First Frost', shieldwall: 'Shield Wall', serpent: 'The World Serpent', compass: 'Compass Rose',
   kente: 'Kente Cloth', longcount: 'The Long Count', aquila: 'The Eagle Standard', delft: 'Blue Flowers', terra: 'Terra Incognita', rosette: 'Engraver’s Rosette', letter: 'Sealed Letter',
-  barcode: 'Bar Code', hearts: 'Paper Hearts' });
+  barcode: 'Bar Code', hearts: 'Paper Hearts', ravens: 'Two Ravens' });
 const ppPackBack = w => typeof w === 'string' && Object.prototype.hasOwnProperty.call(PP_PACK_BACKS, w);
 /* a design as it is kept: known pieces other than the classic ones, or null */
 function ppCdClean(o) {
@@ -1170,6 +1170,46 @@ const PB_ART = {
       /* the arrow through it */
       + `<path d="M8 57L52 28" stroke="#f6d684" stroke-width="1.1"/><path d="M52 28l-1.8 5.2-3.3-5z" fill="#f6d684"/><path d="M8 57l.6-4.3 3.3-2.2-.6 4.3zM8 57l4.2 1.1 3.3-2.2-4.2-1.1z" fill="#fff3f5"/>` + pbFrame('#f6d684', .8);
   }
+};
+/* the Saga Pack's back: a raven for either end of the card, a plait round it. pbBlade: a feather along a cubic, w wide
+   (the bird of game/parts/js/2026-12-23-saga-pack.js, with fewer points: it stands 30 units tall here); pbPlait: two
+   strands of half a turn each, cut short where one passes under the other */
+function pbBlade(p, w, tip, n) {
+  const A = [], B = [];
+  for (let k = 0; k <= n; k++) {
+    const u = k / n, v = 1 - u, b = i => v * v * v * p[0][i] + 3 * v * v * u * p[1][i] + 3 * v * u * u * p[2][i] + u * u * u * p[3][i], e = i => 3 * v * v * (p[1][i] - p[0][i]) + 6 * v * u * (p[2][i] - p[1][i]) + 3 * u * u * (p[3][i] - p[2][i]);
+    const m = Math.hypot(e(0), e(1)) || 1, h = w / 2 * Math.min(1, .55 + u * 1.1) * Math.min(1, Math.sqrt(v / tip)), x = -e(1) / m * h, y = e(0) / m * h;
+    A.push(r1(b(0) + x) + ' ' + r1(b(1) + y)); B.unshift(r1(b(0) - x) + ' ' + r1(b(1) - y));
+  }
+  return 'M' + A.concat(B).join('L') + 'z';
+}
+function pbPlait(len, at) {
+  let d = ''; const N = Math.round(len / 4), s = len / N, r = v => Math.round(v * 100) / 100;
+  for (let i = 0; i < N; i++) for (const k of [1, -1]) {
+    /* the arch from crossing i to crossing i + 1; strand k is over at every other one */
+    let p = [[i * s, 0], [i * s + s * .36, 1.75 * k], [i * s + s * .64, 1.75 * k], [(i + 1) * s, 0]];
+    const cut = (q, t) => { const m = (a, b) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], a = m(q[0], q[1]), b = m(q[1], q[2]), c = m(q[2], q[3]), e = m(a, b), f = m(b, c), g = m(e, f); return [[q[0], a, e, g], [g, f, c, q[3]]]; };
+    if ((i % 2 === 0) === (k > 0)) p = cut(p, .2)[1]; else p = cut(p, .8)[0];
+    d += p.map((q, j) => (j === 0 ? 'M' : j === 1 ? 'C' : ' ') + r(q[0]) + ' ' + r(q[1])).join('');
+  }
+  return `<path d="${d}" transform="${at}"/>`;
+}
+PB_ART.ravens = () => {
+  const G = '#e2b659', D = '#0c1a26', W = '#f0e3c4', o = `stroke="${D}" stroke-width="1.7" stroke-linejoin="round"`, line = (d, w, c) => `<path d="${d}" fill="none" stroke="${c || D}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const curl = (x, y, r, k, n) => { let s = ''; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 3.4, q = r * (1 - i / n * .895); s += (i ? 'L' : 'M') + r1(x + k * q * Math.cos(a - .6)) + ' ' + r1(y + q * Math.sin(a - .6)); } return s; };
+  const feathers = [[[62, 78], [73, 85], [85, 93], [98, 99], 10.5], [[60, 82], [69, 91], [80, 100], [92, 108], 10.5], [[56, 86], [62, 96], [70, 105], [80, 114], 10.5], [[60, 71], [72, 70], [86, 69], [101, 70], 9], [[61, 67], [73, 61], [89, 55], [106, 53], 11],
+    [[60, 63], [71, 52], [87, 42], [105, 36], 12], [[58, 61], [65, 46], [79, 30], [98, 20], 13], [[55, 60], [57, 42], [67, 21], [86, 8], 13], [[53, 60], [50, 40], [55, 19], [70, 1], 12.5]].map(p => pbBlade(p, p[4], .3, 8)).join('');
+  const bird = line('M50 90C49 97 47 101 45 105C41 105 37 107 34.5 111M45 105C44 108 43.5 110 44 113.5M45 105C49 105 52 107 53.5 110.5M61 91C61.5 97 61 100 60 104C56 104.5 53.5 107.5 52.5 111.5M60 104C60 107.5 60.5 110 61.5 113.5M60 104C64 104 67 106 69 109.5', 3.8, W)
+    + `<g fill="${W}" ${o}>` + feathers.split(/(?=M)/).map(d => `<path d="${d}"/>`).join('') + '<path d="M7 44.5C7.5 37 13 31 21.5 28.5C25 27.4 26.5 25.5 28.5 22.5C32.5 16.5 40 14 47 17C54.5 20.5 57.5 29.5 58.5 39C60 49 66 58 71 68C76 78 74 88 65.5 92C54 97 40 92.5 34 81C28 69 30.5 57 32.5 50C33.5 46.5 32 43.5 28.5 42.2C22 40.2 15.5 39.6 11.5 41.2C9.8 42 8.8 43.4 7 44.5z"/><circle cx="54.5" cy="62" r="12.2"/><circle cx="39.5" cy="27" r="4.7"/></g>'
+    + line('M53.5 48C53.5 34 58.5 19 67.5 6.5M60 47C64 34 72 22 83 11.5M66 50C73 40 83 30.5 94 23.5M69 56C78 48 89 42 100.5 38.5M70 63C80 58.5 91 55.5 101.5 54.3M70 70.5C78 69.8 88 69.5 96.5 70M66 81.5C76 86 85 91.5 93 96M63 86C71 92 79 99 86 104.5M59.5 90C65 97 70 103 75 109', .9)
+    + line(curl(54.5, 62, 8.6, 1, 22) + curl(56, 82.5, 6.2, -1, 18), 1.9) + line('M9.5 42.8C16 37.2 23 35.6 30.5 36.2C30.7 32 28 29 24 27.6M31.5 49.5C38 53 46 51 52 44.5M33 45C39 48 46 46 51.5 39.5M32.5 60C31 68 33 76 38 82M37.5 62.5C36.5 69 38 75 42 80', 1.4) + `<path d="${pbDisc(39.2, 27, 2.1)}" fill="${D}"/>`;
+  const half = `<g transform="translate(29.5 24.8) scale(.272) translate(-51 -58)">${bird}</g>` + line('M8.5 33.5C13 30.5 17 36 13 37.5C10 38.2 10 34.5 12.5 35M51.5 33.5C47 30.5 43 36 47 37.5C50 38.2 50 34.5 47.5 35', .6, G);
+  let dust = ''; for (let i = 0, s = 9; i < 40; i++) { s = (s * 1664525 + 1013904223) >>> 0; const x = s / 4294967296; s = (s * 1664525 + 1013904223) >>> 0; dust += `M${r1(9 + x * 42)} ${r1(9 + s / 4294967296 * 66)}h.01`; }
+  const knot = 'M14 42C18 38.8 21 38.8 24.5 42S31.5 45.2 35.5 42S42 38.8 46 42M14 42C18 45.2 21 45.2 24.5 42S31.5 38.8 35.5 42S42 45.2 46 42';
+  return pbRect(D) + [[38, .16], [32, .18], [26, .2], [20, .22], [14, .24]].map(([r, a]) => `<circle cx="30" cy="42" r="${r}" fill="#23525f" opacity="${a}"/>`).join('') + line(dust, .5, '#7fa3ab')
+    + `<g fill="none" stroke="${G}" stroke-width=".75">` + pbPlait(49, 'translate(5.5 5.6)') + pbPlait(49, 'translate(5.5 78.4)') + pbPlait(73, 'translate(5.6 5.5) rotate(90)') + pbPlait(73, 'translate(54.4 5.5) rotate(90)') + '</g>'
+    + `<rect x="3.3" y="3.3" width="53.4" height="77.4" rx="3" fill="none" stroke="${G}" stroke-width=".9"/><rect x="7.9" y="7.9" width="44.2" height="68.2" rx="1.5" fill="none" stroke="${G}" stroke-width=".45"/>`
+    + half + `<g transform="rotate(180 30 42)">${half}</g>` + line('M9 42H14M46 42H51', .6, G) + line(knot, 2.3) + line(knot, 1.3, G) + `<path d="${pbDisc(19.2, 42, .8) + pbDisc(30, 42, .8) + pbDisc(40.8, 42, .8)}" fill="#d4552a"/>`;
 };
 function ppPackBackSvg(w) {
   return `<svg viewBox="0 0 60 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ppPackBack(w) ? PB_ART[w]() : pbRect('#4a1d45')}</svg>`;
