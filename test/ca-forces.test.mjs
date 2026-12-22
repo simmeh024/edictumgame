@@ -97,7 +97,7 @@ test('every write is refused outside the Forbidden Reach while ca1 is off; a pri
     assert.throws(() => F.forcesSet(w, db, 'u1', { reg: 'forbidden', parts: off, kind, id, data: {} }), e => code(e) === 'ca_forces_bad', kind + '/' + id);
   for (const data of [null, 7, [1]]) assert.throws(() => F.forcesSet(w, db, 'u1', { reg: 'forbidden', parts: off, data }), e => code(e) === 'ca_forces_bad');
   for (const uid of ['', 'a/b', null]) assert.throws(() => F.publicSet(w, db, uid, { reg: 'forbidden', parts: off, src: FULL }), e => code(e) === 'ca_forces_bad');
-  assert.deepEqual(Object.keys(F.FORCE_KINDS), ['des', 'mar', 'bas', 'dph'], 'the bases joined in #797, the design builds in #814: a kind is added, never renamed');
+  assert.deepEqual(Object.keys(F.FORCE_KINDS), ['des', 'mar', 'bas', 'dph', 'ord'], 'the bases joined in #797, the design builds in #814, the unit orders in #819: a kind is added, never renamed');
   /* nothing here is an op or a field of a nation's record: the gate's registries are unchanged */
   assert.ok(!Object.values(CA_OPS).flat().some(op => /forces|public/i.test(op)) && !Object.values(CA_FIELDS).flat().some(f => /forces|public/i.test(f)));
 });

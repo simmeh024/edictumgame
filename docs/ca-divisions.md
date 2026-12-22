@@ -58,8 +58,9 @@ The record never decides how many units there are: the army ledger does (docs/ca
 1. divisions take their slots' units in id order, as `functions/ca-strength.js` `heldOf` does, while the ledger has
    them, and no more;
 2. then each base's reserve, bases in id order, the same way;
-3. what is left (units built, granted, bought) joins the Green battalion of its model in the reserve of the nation's
-   first base (the oldest), or starts one;
+3. what is left (units granted, bought) joins the Green battalion of its model in the reserve of the nation's
+   first base (the oldest), or starts one. Units from an order are put in their division or their base's reserve as they
+   are built (`divDeliver`, #819, [docs/ca-orders.md](ca-orders.md));
 4. a battalion left with no units goes; a division left with none stays, Forming.
 
 So a record that claims more than the ledger holds is no stronger, and is written back held to it at the next change.

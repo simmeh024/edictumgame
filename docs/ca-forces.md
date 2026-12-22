@@ -18,8 +18,9 @@ database.
 | `caPublic/{uid}` | the public summary: `{v, t, reg, bases, title?}` | anyone | the server |
 
 - **The kinds.** Each kind's collection is listed in `FORCE_KINDS`: `des` (designs: the record is in
-  `docs/ca-designs.md`), `mar` (marches), `bas` (military bases, `docs/ca-bases.md`, #797) and `dph` (the builds of
-  new models in their five design phases, `docs/ca-phases.md`, #814) today.
+  `docs/ca-designs.md`), `mar` (marches), `bas` (military bases, `docs/ca-bases.md`, #797), `dph` (the builds of
+  new models in their five design phases, `docs/ca-phases.md`, #814) and `ord` (the orders for units,
+  `docs/ca-orders.md`, #819) today.
   - The Defence Plan, charges, decoys and side rooms (idea 433) get their own kinds as their parts come.
   - The rule covers every collection under `caForces/{uid}`, so a new kind needs no new rule.
   - A kind is added, never renamed.
@@ -111,6 +112,9 @@ The summary changes only when a base or a title does: a few writes per nation pe
   changes on the way, and fights an attack's battle at arrival: both sides' losses in their ledgers and divisions, the
   winner's commander's merit, and the battle's outcome on the march (`bt`, `w`). Its division is away meanwhile
   (`div.{id}.mr`). The summary does not show it.
+- an order for units (`functions/ca-order.js`, #819, `docs/ca-orders.md`): the order in `ord`, when it is placed
+  (`caOrder`), called off (`caOrderOff`) or moves up; the resolver brings each batch into the army record. The summary does
+  not show it.
 
 ## Tests
 

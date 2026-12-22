@@ -31,6 +31,7 @@ import { BASE_UP_DUE } from './ca-base-levels.js';
 import { BLD_UP_DUE } from './ca-base-bld.js';
 import { MARCH_ARRIVE_DUE, MARCH_GROUND_DUE } from './ca-march-due.js';
 import { PHASE_UP_DUE } from './ca-phase.js';
+import { ORDER_UP_DUE } from './ca-order.js';
 
 export const CA_DUE = 'caDue';
 export const CA_RES = 'caRes';
@@ -49,6 +50,7 @@ export const RES_KINDS = Object.freeze({
   bldUp: BLD_UP_DUE,                                   /* 1b-04: a base building is done (functions/ca-base-bld.js) */
   ground: MARCH_GROUND_DUE,                            /* 1d-01: the ground changed, so marches on the way are timed again */
   phaseUp: PHASE_UP_DUE,                               /* 1c-02: a design phase is done (functions/ca-phase.js) */
+  orderUp: ORDER_UP_DUE,                               /* 1c-07: a batch of units is built (functions/ca-order.js) */
 });
 
 const has = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
@@ -110,7 +112,7 @@ export async function resolveRun(db, reg, { now = Date.now(), by = 'tick', parts
     const evs = q.docs.map(s => ({ ...s.data(), id: s.id, ref: s.ref })).sort(dueCmp);
     /* ctx.run: the ids of this run's events, so a handler can leave alone an event the run is about to handle; ctx.add:
        a due event added by a handler (a march turning home after a lost battle), in this run's transaction */
-    const ctx = { db, reg, now, parts, by, state: new Map(), run: new Set(evs.map(e => e.id)), add: (w, o) => dueAdd(w, db, { reg, parts, now, ...o }),
+    const ctx = { db, reg, now, parts, by, state: new Map(conf ? [['cfg', conf]] : []), run: new Set(evs.map(e => e.id)), add: (w, o) => dueAdd(w, db, { reg, parts, now, ...o }),
       ...(conf ? { conf } : {}), ...(typeof dice === 'function' ? { dice } : {}), ...(key ? { key } : {}) }, loaded = new Map();
     /* every load first, in order */
     for (const e of evs) {

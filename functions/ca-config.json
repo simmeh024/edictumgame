@@ -856,6 +856,16 @@
       "label": "Units a production line builds in one batch’s time",
       "issue": 786
     },
+    "order.queue": {
+      "part": "ca1",
+      "type": "int",
+      "min": 1,
+      "max": 50,
+      "unit": "orders",
+      "def": 5,
+      "label": "Orders one factory holds at once, the one it is building included",
+      "issue": 819
+    },
     "battle.spread": {
       "part": "ca1",
       "type": "num",

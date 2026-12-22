@@ -73,13 +73,15 @@ const each = f => Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k =
    (functions/ca-divisions.js, #800), their readiness grades (functions/ca-ready.js, #802), their commanders'
    promotions (functions/ca-cmd.js, #801), the free move of Muster Day's base (functions/ca-muster-day.js, #807), the
    marches (functions/ca-march.js, #827), a new model's design phases and its finale (functions/ca-phase.js, #814), and
-   the upgrades of a design's sections (functions/ca-section.js, #815) */
-const OPS_OF = { ca1: ['caResolve', 'caBase', 'caBaseUp', 'caBld', 'caDivNew', 'caDivMove', 'caDivDisband', 'caReadyUp', 'caBaseMove', 'caCmdUp', 'caMarch', 'caMarchBack', 'caPhase', 'caPhaseFin', 'caSection'] };
+   the upgrades of a design's sections (functions/ca-section.js, #815), and an order for units placed or called off
+   (functions/ca-order.js, #819) */
+const OPS_OF = { ca1: ['caResolve', 'caBase', 'caBaseUp', 'caBld', 'caDivNew', 'caDivMove', 'caDivDisband', 'caReadyUp', 'caBaseMove', 'caCmdUp', 'caMarch', 'caMarchBack', 'caPhase', 'caPhaseFin', 'caSection', 'caOrder', 'caOrderOff'] };
 export const CA_OPS = each(k => OPS_OF[k] || []);
 /* the fields by part: the price set aside for a military base's founding (n.cbe, #797) and for a design phase or a
-   section upgrade (n.cde, #814 and #815), and Doctrina Imperii's (#960, docs/doctrina-gate.md), all in the shared half of the record. R1, the identity layer: gv, the settled government; ih, the institutions' history; inm, the institution names the player built.
+   section upgrade (n.cde, #814 and #815), an order's (n.coe) and the orders called off whose materials are back in the
+   stock (n.cor, #819), and Doctrina Imperii's (#960, docs/doctrina-gate.md), all in the shared half of the record. R1, the identity layer: gv, the settled government; ih, the institutions' history; inm, the institution names the player built.
    R2: dc, the doctrine; dct, the days held per doctrine */
-const FIELDS_OF = { ca1: ['cbe', 'cde'], di1: ['gv', 'ih', 'inm'], di2: ['dc', 'dct'] };
+const FIELDS_OF = { ca1: ['cbe', 'cde', 'coe', 'cor'], di1: ['gv', 'ih', 'inm'], di2: ['dc', 'dct'] };
 export const CA_FIELDS = each(k => FIELDS_OF[k] || []);
 
 /* the feature groups, one lever each (#794): its name, the parts its features ship in, and the callable ops it adds (each

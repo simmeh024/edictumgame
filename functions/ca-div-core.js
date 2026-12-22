@@ -312,6 +312,30 @@ export function divMove(L0, { from, to, u }, lim) {
   for (const b of Object.keys(L.rs)) { L.rs[b] = L.rs[b].filter(x => slotCount(x) > 0); if (!L.rs[b].length) delete L.rs[b]; }
   return L;
 }
+/* units built come in at base b (#819, functions/ca-order.js): c units of model m at mark mk, Green. Division d of that
+   base takes them when it is home: its battalions of the model with room first (their experience averaged by count, as
+   units moved in are), then new battalions while it has a free slot. The rest, or all of them with no division, go to the
+   base's reserve: its Green battalion of the model, else a new one; when the reserve is full, into any battalion of the
+   model there. What finds no place stays loose: the ledger holds it, and layoutOf puts it at the nation's first base once
+   there is room. → {L: a new layout, div, rs, loose: the units that went to each} */
+export function divDeliver(L0, { b, d, m, mk, c }, lim) {
+  const L = copy(L0), D = has(L.divs, d) ? L.divs[d] : null, cap = capOf(lim, m), bat = n => ({ m, x: 0, pk: n, u: { [mk]: n }, wc: 0 });
+  let left = c;
+  if (D && D.b === b && !D.mr && cap) {
+    for (const s of D.s) {
+      const n = s.m === m ? Math.min(left, cap - slotCount(s)) : 0;
+      if (n > 0) { join(s, { [mk]: n }, 0); left -= n; }
+    }
+    while (left > 0 && D.s.length < divSlots(lim, D)) { const n = Math.min(left, cap); D.s.push(bat(n)); left -= n; }
+  }
+  const div = c - left;
+  if (left > 0 && L.bases.includes(b)) {
+    const r = L.rs[b] || [], any = r.find(x => x.m === m);
+    if (r.length < RESERVE_MAX || r.some(x => x.m === m && Math.abs(x.x) < 1e-9)) { toReserve(L, b, bat(left)); left = 0; }
+    else if (any) { join(any, { [mk]: left }, 0); left = 0; }
+  }
+  return { L, div, rs: c - div - left, loose: left };
+}
 /* disband a division: every battalion of it goes to its base's reserve, with its experience */
 export function divDisband(L0, { d }) {
   const L = copy(L0), D = has(L.divs, d) ? L.divs[d] : null;

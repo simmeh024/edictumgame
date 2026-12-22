@@ -1750,5 +1750,13 @@
   "functions": true,
   "fx": false,
   "group": 11
+ },
+ {
+  "suite": "ca-orders",
+  "name": "Orders for units in the Forbidden Reach at 4×: ten tanks ordered at the price and time shown, built and brought into a division, an order called off with its price back in the stock once, forty tanks called off after a batch, refused in a real region, at phone width",
+  "script": "test:ca-orders",
+  "functions": true,
+  "fx": false,
+  "group": 12
  }
 ]
