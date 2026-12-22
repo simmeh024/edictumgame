@@ -72,7 +72,9 @@ async function dkTrainCheck(b,now){
     j=await r.json();}catch(e){return {err:'GitHub could not be reached, so the ticket stays as it is. Try again in a minute.'};}
   if(!j||!j.merged_at)return {err:`Pull request #${pr} is not merged yet${j&&j.state==='closed'?': it was closed without merging':''}. Resolve the ticket once it is merged: it then goes On train, and the player is told when the fix reaches the game.`};
   const pm=Date.parse(j.merged_at),last=await dkTrainLast();
-  if(last&&last.ok&&typeof last.headT==='number'&&pm<=last.headT)return {live:true,pm};
+  /* in the live commit: merged at or before it, or merged by it (GitHub's merge time is often a second after its
+     commit's; inCommit in scripts/bug-train.mjs) */
+  if(last&&last.ok&&((typeof last.headT==='number'&&pm<=last.headT)||(last.pr>0&&last.pr===pr)))return {live:true,pm};
   const soon=/\[deploy now\]/i.test(String(j.title||''))||(Array.isArray(j.labels)&&j.labels.some(l=>l&&l.name==='hotfix'));
   return {eta:soon?Math.max(now,pm)+15*60e3:dkNextSlot(Math.max(now,pm)),pm,soon};
 }

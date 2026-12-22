@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import { ticketsIn, prOf, stepOf, prPlan, runBugPr, SOON, BY } from '../scripts/bug-pr.mjs';
 import { runBugTrain } from '../scripts/bug-train.mjs';
 
@@ -84,6 +85,10 @@ test('one ticket: In progress when opened, On train when merged, Resolved when a
   assert.deepEqual(prPlan({ st: 'progress' }, {}, { ...at, step: 'merged', pr: m, slots: [] }), { do: 'train', eta: T0 + SOON }, 'the train off: every merge deploys');
   assert.deepEqual(prPlan({ st: 'progress' }, {}, { ...at, step: 'merged', pr: m, last: { ok: true, headT: T0 } }), { do: 'resolve' }, 'already in the game');
   assert.deepEqual(prPlan({ st: 'progress' }, {}, { ...at, step: 'merged', pr: m, last: { ok: true, headT: T0 - 120e3 } }), { do: 'train', eta: SIX }, 'an older deploy does not carry it');
+  /* the deploy of its own merge was quicker than this run: GitHub times a merge a second after its commit */
+  const own = { ok: true, headT: m.pm - 1000, pr: 1202 };
+  assert.deepEqual(prPlan({ st: 'progress' }, {}, { ...at, step: 'merged', pr: m, last: own }), { do: 'resolve' }, 'the live commit is its own merge');
+  assert.deepEqual(prPlan({ st: 'progress' }, {}, { ...at, step: 'merged', pr: m, last: { ...own, pr: 1201 } }), { do: 'train', eta: SIX }, 'the live commit is the merge just before it');
   assert.deepEqual(prPlan({ st: 'progress' }, { pr: 1202 }, { ...at, step: 'closed', pr }), { do: 'note' });
   assert.equal(prPlan({ st: 'progress' }, { pr: 1100 }, { ...at, step: 'closed', pr }), null, 'another pull request’s ticket: nothing');
 });
@@ -163,6 +168,21 @@ test('merged when its fix is already in the game: Resolved at once, with the let
   assert.equal(s.rs, T0 + 60e3);
   assert.match(s.log.at(-1).x, /already in the game: resolved \(was #1100\)$/);
   assert.deepEqual(under(db, 'bugLetters/u1/').map(l => l.kind), ['live']);
+});
+
+test('the desk’s Resolve reads the same rule: live by the time of the merge, or as the live commit’s own pull request', async () => {
+  const src = read('game/parts/js/2026-12-11-desk-train.js'), fn = name => { const i = src.indexOf('async function ' + name + '('); assert.ok(i > 0, name); return src.slice(i, src.indexOf('\n}\n', i) + 3); };
+  const pm = 1797952309000, check = async last => {
+    const ctx = vm.createContext({ Date, Number, Math, String, Array, DKX: {}, DK_REPO: 'x/y', S: { db: { doc: () => ({ get: async () => ({ exists: !!last, data: () => last }) }) } }, dkPrOf: b => b.staff.pr, dkNextSlot: () => SIX,
+      fetch: async () => ({ ok: true, status: 200, json: async () => ({ merged_at: new Date(pm).toISOString(), title: 'A settled colony stays', labels: [] }) }) });
+    vm.runInContext(fn('dkTrainLast') + fn('dkTrainCheck'), ctx);
+    return !!(await ctx.dkTrainCheck({ staff: { pr: 1276 } }, pm)).live;
+  };
+  assert.equal(await check({ ok: true, headT: pm - 1000, pr: 1276 }), true, 'the live commit is its own merge');
+  assert.equal(await check({ ok: true, headT: pm }), true);
+  assert.equal(await check({ ok: true, headT: pm - 1000, pr: 1275 }), false);
+  assert.equal(await check({ ok: true, headT: pm - 1000 }), false, 'a deploy noted before the number was kept');
+  assert.equal(await check(null), false);
 });
 
 test('closed without merging: the staff are told, the ticket stays; another pull request takes Fixed by over', async () => {

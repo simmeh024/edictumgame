@@ -227,7 +227,7 @@ Two pickers beside the priority (`bugStaff.imp`, `.urg`); both chosen set the pr
 first asks GitHub (`api.github.com/repos/simmeh024/edictumgame/pulls/<n>`, public, no token):
 
 - **not merged**: refused, nothing changes ("Resolve the ticket once it is merged");
-- **merged, and already in the game** (merged before the commit of the newest deploy that went live, `deskTrain/last`):
+- **merged, and already in the game** (in the commit of the newest deploy that went live, `deskTrain/last`):
   **Resolved** at once;
 - **merged, not live yet**: **On train** (`st: 'train'`, `eta` when the fix reaches the game, `pm` when the pull request
   was merged). `eta` is the next slot of the release train (00:00, 06:00, 12:00, 18:00 UTC), or a quarter of an hour
@@ -273,8 +273,8 @@ its own (VIT-VAF17)*, moves that ticket by itself, so nobody has to fill Fixed b
 - **The timeline**: the changes are by `github`, which the desk shows as **GitHub**; the status lines are in the
   conversation (`Status: In progress. Work on a fix has started.`, `Status: On train. The fix reaches the game at …`).
   The staff fields set: `pr`, and at the merge `res: 'fixed'`, `dep: ''`.
-- The deploy then resolves the ticket exactly as one the team put on the train by hand (`trainPlan`, `pm` ≤ the
-  deployed commit's time). When the merge and an immediate deploy race, the tidying (`housePlan`, after the next deploy
+- The deploy then resolves the ticket exactly as one the team put on the train by hand (`trainPlan`,
+  `inCommit` below). When the merge and an immediate deploy race, the tidying (`housePlan`, after the next deploy
   and from the alerts job) resolves it.
 
 ### After each deploy
@@ -282,9 +282,14 @@ its own (VIT-VAF17)*, moves that ticket by itself, so nobody has to fill Fixed b
 `.github/workflows/deploy.yml` › *Move the bug desk's tickets on the train* runs `scripts/bug-train.mjs` after the
 deploy, also when it failed (`if: always()`, `continue-on-error`: it never fails the deploy), in both databases:
 
-- **the deploy went live**: each ticket On train whose pull request was merged at or before the deployed commit becomes
+- **the deploy went live**: each ticket On train whose pull request is in the deployed commit (`inCommit`) becomes
   **Resolved** (`uby: 'train'`), its player gets a letter ("The fix is now in the game…"), the conversation and the staff
-  log say so, a linked known bug is marked fixed, and `deskTrain/last` `{ok, headT, sha, run, t}` is written;
+  log say so, a linked known bug is marked fixed, and `deskTrain/last` `{ok, headT, pr, sha, run, t}` is written;
+- **in the deployed commit** (`inCommit`, the same rule for the pull request script and the desk's Resolve): merged at or
+  before that commit was made (`pm` ≤ `headT`), or merged by it (the ticket's Fixed by is `pr`, read from the commit's
+  "Merge pull request #1276 from …"). GitHub notes the time of a merge just after it makes the commit, often a second
+  later, so by time alone a hotfix's own deploy left its ticket On train until the deploy after (VIT-LPG31, 22 December
+  2026);
 - **the deploy failed**: the staff see **Error, not deployed** on the ticket (`bugStaff.dep: 'err'`, `depT`, `depRun`
   the run's link), only they; the player keeps On train. The next slot of the train deploys again by itself. The ticket
   gets the next slot's time, and the player a letter with it, only when the time moved.

@@ -20,7 +20,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_SLOTS, DEPLOY_NOW, HOTFIX, nextSlot, slotsOf } from './release-train.mjs';
-import { utc } from './bug-train.mjs';
+import { inCommit, utc } from './bug-train.mjs';
 
 export const BY = 'github';                 /* who the timeline names for these changes (the desk shows "GitHub") */
 export const REPO = 'simmeh024/edictumgame';
@@ -70,7 +70,7 @@ export function prPlan(t, staff, { step, pr, now, last = null, slots = DEFAULT_S
   if (step === 'open') return t.st !== 'progress' ? { do: 'dev' } : mine ? null : { do: 'link' };
   if (step === 'closed') return mine ? { do: 'note' } : null;
   if (step !== 'merged' || !(pr.pm > 0)) return null;
-  if (last && last.ok && num(last.headT) > 0 && pr.pm <= num(last.headT)) return { do: 'resolve' };
+  if (last && last.ok && inCommit(last, pr.n, pr.pm)) return { do: 'resolve' };
   const from = Math.max(now, pr.pm);
   return { do: 'train', eta: pr.soon || !slots.length ? from + SOON : nextSlot(from, slots) };
 }
