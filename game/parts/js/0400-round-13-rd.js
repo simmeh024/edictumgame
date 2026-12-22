@@ -1115,8 +1115,19 @@ function mapNear(cv){
   if(!cv._far){cv._far=1;mapIO.observe(cv);}
   if(!tbmp&&!MAP_WARM.on){MAP_WARM.on=true;
     const idle=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:2000}):setTimeout(f,0);
-    setTimeout(()=>idle(()=>scrollQuiet(()=>{MAP_WARM.on=false;if(!tbmp&&cv._far&&cv.isConnected){cv._warm=performance.now()+10000;mapNow(cv);}})),1200);}
+    /* The picture has the sea worked into it, so one drawn before the sea is in was drawn again, whole, a moment later:
+       at every start of a returning player (22 Dec 2026: two drawings of 0.3-0.6 s on a PC). The sea is asked for now
+       and the drawing waits for it, MAP_WARM_SEA at most; a reader who comes near the map meanwhile has it at once */
+    const last=performance.now()+MAP_WARM_SEA;mapSeaIn();
+    const go=()=>idle(()=>scrollQuiet(()=>{
+      if(!tbmp&&cv._far&&cv.isConnected&&performance.now()<last&&!mapSeaIn()){setTimeout(go,250);return;}
+      MAP_WARM.on=false;if(!tbmp&&cv._far&&cv.isConnected){cv._warm=performance.now()+10000;mapNow(cv);}}));
+    setTimeout(go,1200);}
 }
+/* whether the sea's field is in for the land as it is (asking starts reading or making it). Where none can be made (no
+   Path2D), nothing is waited for */
+const MAP_WARM_SEA=8000;
+function mapSeaIn(){if(typeof Path2D!=='function')return true;try{const F=sfField();return !!F&&F.sig===RECL.sig;}catch(e){return true;}}
 
 /* ── map motion ──
    While the map is dragged, pinched, wheeled or animated, frames are cut from a plate: the view drawn once

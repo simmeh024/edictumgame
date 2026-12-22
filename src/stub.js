@@ -41,6 +41,14 @@
   }
   function early(f) { if (held) waits.push(f); else f(); }
   window.__edictum = { settle: settle, ready: ready, started: false, hostTheme: hostTheme, painted: painted, bootError: bootError, early: early, state: 'wait', off: false, why: '' };
+  /* Firebase's configuration (a few hundred bytes, which Hosting serves), asked for now rather than by src/shim.js once
+     the game has run: signing in waited a round trip for it (22 Dec 2026). The shim takes it (fetchConfig) and asks again
+     itself should this fail. Not where a page hands its own configuration over (the tests). */
+  if (!window.EDICTUM_FIREBASE_CONFIG) try {
+    var config = fetch('/__/firebase/init.json', { credentials: 'same-origin', cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; });
+    config.catch(function () {});
+    window.__edictum.config = config;
+  } catch (e) {}
   /* The festive logos: on these days of every year, by the player's own clock, the wordmark is a picture
      (src/logo/<name>-<light|dark>.webp, which build.py serves as /logo/…; the styles beside .wordmark in
      game/edictum.html read data-fest on <html>): Christmas from 1 to 26 December, the New Year on 31 December and

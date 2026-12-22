@@ -504,9 +504,18 @@ nationNotes=(f=>function(n,cnt,now){
   return `<section class="nx-card" aria-label="Waiting for you"><button class="notice nx-main" data-act="go" data-v="${a.v}"><span class="notice-k">${esc(a.k)}</span><span>${esc(a.t)}</span><span class="notice-go">${esc(a.b)} →</span></button>${more.length?`<p class="nx-more"><span class="lbl">Also waiting</span>${more.map(x=>`<button type="button" class="chip-btn" data-act="go" data-v="${x.v}">${esc(x.s)}</button>`).join('')}</p>`:''}</section>${rest}`;
 })(nationNotes);
 
-/* ── the World page's region maps: the ones on screen first, a soft placeholder until each is drawn ── */
-wrDrawSoon=function(){if(wrQ)return;wrQ=true;requestAnimationFrame(function step(){const all=[...document.querySelectorAll('canvas.wr-map:not([data-done])')];if(!all.length){wrQ=false;return;}
-  const c=all.find(x=>{const r=x.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight;})||all[0];try{drawRegionPreview(c);}catch(e){}c.dataset.done=c.dataset.done||'x';requestAnimationFrame(step);});};
+/* ── the World page's region maps: the ones on screen first, a soft placeholder until each is drawn ──
+   Only maps within a screen of the window are drawn (22 Dec 2026); the others as the reader comes near them. */
+let wrIO=null;
+wrDrawSoon=function(){if(wrQ)return;wrQ=true;wrkLoad().then(()=>requestAnimationFrame(function step(){
+  const all=[...document.querySelectorAll('canvas.wr-map:not([data-done])')];if(!all.length){wrQ=false;return;}
+  let near=all;
+  if(typeof IntersectionObserver==='function'){
+    if(!wrIO)wrIO=new IntersectionObserver(es=>{let k=false;for(const e of es){e.target._wrNear=e.isIntersecting;k=k||e.isIntersecting;}if(k)wrDrawSoon();},{rootMargin:'100% 0px'});
+    for(const x of all)if(!x._wrIO){x._wrIO=true;wrIO.observe(x);}
+    near=all.filter(x=>x._wrNear);if(!near.length){wrQ=false;return;}
+  }
+  const c=near.find(x=>{const r=x.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight;})||near[0];try{drawRegionPreview(c);}catch(e){}c.dataset.done=c.dataset.done||'x';requestAnimationFrame(step);}));};
 
 
 /* ───────── goods and iron, balanced (2026-11-09) ─────────

@@ -189,14 +189,26 @@ const again = await at(), yAgain = await G(() => Math.round(window.scrollY));
 check('and after more returns, not a pixel further', again === here && yAgain === yHere, { here, again, yHere, yAgain });
 check('nothing is left laid out in full, nor the scroll anchoring held off', await until(() => G(() => !/cv-(full|still)/.test(document.documentElement.className)), 3000));
 
-// 6. the Achievements register: the first groups with the page, the rest just after, as the page itself draws them
+// 6. the Achievements register: the first groups with the page, the rest as the reader comes near them (22 Dec 2026), as
+// the page itself draws them
 await G(() => window.scrollTo(0, 0));
 await page.evaluate(() => document.querySelector('.nav [data-v="achievements"]').click());
 const a0 = await G(() => ({ stubs: document.querySelectorAll('#main [data-ach-fill]').length, cards: document.querySelectorAll('.ach-card').length }));
 check('the register shows its first groups with the page, the others\' headings waiting', a0.stubs > 3 && a0.cards > 0, a0);
-const filled = await until(() => G(() => document.querySelectorAll('#main [data-ach-fill]').length === 0), 8000);
-const a1 = await G(() => ({ cards: document.querySelectorAll('.ach-card').length, ach: window.__game.ACH ? window.__game.ACH.length : null }));
-check('and fills in just after, every card there', filled && a1.cards > a0.cards * 3, { a0, a1 });
+await sleep(2500);
+const stay = await G(() => ({ stubs: document.querySelectorAll('#main [data-ach-fill]').length, cards: document.querySelectorAll('.ach-card').length }));
+check('a reader who stays at the top has the far groups left waiting', stay.stubs > 3, { a0, stay });
+/* down the page a screen at a time: whatever group is on screen has its cards */
+const bare = []; let filled = false;
+for (let i = 0; i < 400 && !filled; i++) {
+  await G(() => window.scrollBy(0, innerHeight)); await sleep(60);
+  const ok = await until(() => G(() => ![...document.querySelectorAll('#main [data-ach-fill]')].some(e => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; })), 3000);
+  if (!ok) bare.push(i);
+  filled = await G(() => !document.querySelector('#main [data-ach-fill]') || window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2);
+}
+const a1 = await G(() => ({ cards: document.querySelectorAll('.ach-card').length, stubs: document.querySelectorAll('#main [data-ach-fill]').length, ach: window.__game.ACH ? window.__game.ACH.length : null }));
+check('scrolling down, every group has its cards by the time it is read, to the last', filled && !bare.length && a1.stubs === 0 && a1.cards > a0.cards * 3, { a0, a1, bare });
+await G(() => window.scrollTo(0, 0));
 /* drawn in full again at once (printing fills the rest at once): the same register, to the character. The register's
    standing is kept for the minute (achState), so a minute that turns between the two drawings moves a bar that runs on
    the clock, which is not the fill's doing: that one comparison is made again (CI, 3 Dec 2026) */
