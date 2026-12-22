@@ -371,7 +371,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CUN=()=>({C
    day, dusk and night. The pictures are drawn once (/office/<room>.webp, the light in /office/fx_<room>_*.svg); the
    nation's own flags and arms and its leader, drawn from above out of the portrait editor's pieces (/office/leader-*.json),
    are laid over them in a picture made here (ofcOv). Vetoed, the edict comes back three days later. */
-const OFC_ID='ofc-seat',OFC_MIN=10,OFC_V='3',OFC_DIR='/office/';
+const OFC_ID='ofc-seat',OFC_MIN=10,OFC_V='4',OFC_DIR='/office/';
 /* [name, what the player goes into, what it is] */
 const OFC_ROOMS={
   oval:['Oval Office','office','An oval room with a partners desk, the flags either side of it and the rose garden through the windows: the room every republic is run from.'],
@@ -511,7 +511,7 @@ function ofcInk(n){
 function ofcLook(n){
   let P={};try{P=ptLead(n)||{};}catch(e){}
   const L=P.look||{},B=ptBase(P.seed||'leader'),g=L.g|0,num=(v,d,m)=>Number.isInteger(v)&&v>=0&&v<m?v:d;
-  return {s:num(L.s,0,19),h:num(L.h,B.hair,36),e:num(L.e,0,20),w:num(L.w,0,41),d:num(L.d,B.col,36),x:num(L.x,0,31),hc:g===1?'early':g===2?'grey':g===3?'dark':P.old?'grey':'dark',ink:ofcInk(n)};
+  return {s:num(L.s,0,19),h:num(L.h,B.hair,36),e:num(L.e,0,20),w:num(L.w,0,41),d:num(L.d,B.col,36),x:num(L.x,0,32),hc:g===1?'early':g===2?'grey':g===3?'dark':P.old?'grey':'dark',ink:ofcInk(n)};
 }
 const OFC_RING='<circle r="40" fill="url(#omk)"/><circle r="37" fill="none" stroke="#e2b13c" stroke-width="2.2" stroke-dasharray="14 6"/>';
 /* the leader from above, around the middle of the chair: clothes, skin, eyes, hair, what is worn on the head and extras */

@@ -96,6 +96,12 @@ test('the Mead Hall in the catalogue: eight parts and five loose pieces, each wi
   for (const [f, w] of [['sg_meadhall', 1120], ['sg_meadhall_s', 320], ['sg_skald', 1120], ['sg_skald_s', 320]]) { const p = webp(f + '.webp'); assert.equal(p.w, w, f); assert.ok(p.kb < 110, `${f}: ${p.kb.toFixed(0)} kB`); }
 });
 
+test('the wolf-fur cloak is a detail of the portrait, and the leader at the desk wears it too', () => {
+  const core = JSON.parse(fs.readFileSync(new URL('leader-core.json', dir), 'utf8'));
+  assert.equal(core.x.length, 32); assert.ok(core.x[31].length > 400 && !/NaN|undefined/.test(core.x[31]), 'its picture from above');
+  assert.match(src, /x:num\(L\.x,0,32\)/, 'the office takes it'); assert.match(src, /OFC_V='4'/, 'and an open game fetches the picture');
+});
+
 /* Redecorate's own code, cut from the game as test/office-willow.test.mjs does; own: the nation holds the piece */
 function editor(sells) {
   const ctx = vm.createContext({ DAY: 864e5, console, S: { nation: null }, toasts: [], clone: J, myId: () => 'me', esc: s => String(s), safeColor: (c, d) => hex(c) ? c : d, toast(t) { ctx.toasts.push(t); }, commit(m) { ctx.S.nation = m; },
