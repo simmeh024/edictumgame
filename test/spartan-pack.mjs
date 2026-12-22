@@ -64,7 +64,7 @@ for (const [theme, viewport, tag] of [['light', { width: 1280, height: 900 }, 'd
   /* the nation's name on the wide-lettered cards: no word breaks, however long */
   await page.evaluate(() => { location.hash = '#nation'; }); await page.waitForSelector('.hero .hero-name', { timeout: 9000 });
   const broke = await page.evaluate(() => { const h = document.querySelector('.hero'), nm = h.querySelector('.hero-name'), t = nm.firstChild, was = [h.className, t.data, nm.style.getPropertyValue('--lw')], bad = [];
-    for (const c of ['blackfig', 'colosseum', 'marble', 'stela', 'bestiary', 'atlas', 'starlit', 'longship']) for (const w of ['Norvheim', 'Wommmwood', 'Constantinople', 'Northumberlandshire']) {
+    for (const c of ['blackfig', 'colosseum', 'marble', 'stela', 'bestiary', 'atlas', 'starlit', 'longship', 'scaffold']) for (const w of ['Norvheim', 'Wommmwood', 'Constantinople', 'Northumberlandshire']) {
       h.className = 'hero cd-' + c; t.data = w; nm.style.setProperty('--lw', w.length); const R = document.createRange(); R.setStart(t, 0); R.setEnd(t, w.length);
       if (new Set([...R.getClientRects()].map(q => Math.round(q.top))).size !== 1) bad.push(c + ' ' + w); }
     [h.className, t.data] = was; nm.style.setProperty('--lw', was[2]); return bad; });
