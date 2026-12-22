@@ -368,7 +368,7 @@ test('the game around it: incomes ride with the briefings, ventures read the boo
   assert.match(css, /\.opt-jve\{/);
   const order = readFileSync(new URL('./edict-order.txt', import.meta.url), 'utf8').trim().split('\n');
   assert.ok(order.length + ALL.length > 3500, `over 3,500 edicts: ${order.length} pinned older ones and these ${ALL.length}`);
-  assert.match(source, /Rule on over 3,500 edicts/, 'and the front page counts them');
+  assert.match(source, /Rule on over 3,800 edicts/, 'and the front page counts them');
   const doc = readFileSync(new URL('../docs/joint-enterprises.md', import.meta.url), 'utf8');
   assert.match(doc, /JVE_ISSUES/);
 });

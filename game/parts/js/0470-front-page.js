@@ -501,7 +501,7 @@ const HOME_SHOW=[
 /* the carousel under them: ten more screens, one step every HM_CAR_MS (none while the reader holds it, has paused it, or
    prefers less motion), a slide with a gentle ease, the arrows at either end, a swipe on a phone */
 const HOME_CAR=[
-  ['law','A funny edict','Rule on over 3,500 edicts, each one written for your nation, from the grave to the absurd.','edict',1],
+  ['law','A funny edict','Rule on over 3,800 edicts, each one written for your nation, from the grave to the absurd.','edict',1],
   ['found','Your nation’s page','Its flag, motto, leader, freedoms and factbook, as every other player sees it.','nation',0],
   ['cab','Run the government','Appoint a cabinet, set taxes and the budget, and keep the approval to stay in office.','government',0],
   ['eco','A national fingerprint','Twenty census scores drawn as petals: what makes your nation unlike any other, at a glance.','stats',0],

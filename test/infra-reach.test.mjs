@@ -259,9 +259,9 @@ test('a Ministry of Works notice when a reach building is finished or upgraded, 
 });
 
 test('the Public Works Act edict comes last, so no older edict moves, and asks for three finished routes', () => {
-  const w = world(), I = w.get('ISSUES'), is = I.at(-1);
-  assert.equal(is.id, 'ifx-public-works');assert.equal(is.no, I.length);assert.equal(w.get('ISSUE_BY_ID')['ifx-public-works'], is);
-  assert.equal(w.get('ISSUES_RANDOM').at(-1), is);assert.equal(is.nr, true);
+  const w = world(), I = w.get('ISSUES'), is = w.get('ISSUE_BY_ID')['ifx-public-works'];
+  assert.equal(is.no, I.indexOf(is) + 1);assert.equal(w.get('ISSUE_BY_ID')['ifx-public-works'], is);
+  assert.ok(w.get('ISSUES_RANDOM').includes(is));assert.equal(is.nr, true);
   assert.deepEqual(J0(is.o[0].e.p), { publicWorks: true });
   for (const o of is.o) assert.match(o.t, /\{(WRK|FIN|INT)\}/, 'a minister’s placeholder, not a surname');
   const rs = k => Array.from({ length: k }, (_, i) => ({ id: 'r' + i, d: NOW - DAY }));
@@ -269,7 +269,8 @@ test('the Public Works Act edict comes last, so no older edict moves, and asks f
   assert.equal(is.req({ pop: 20, policies: {}, infra: rs(2) }), false);
   assert.equal(is.req({ pop: 10, policies: {}, infra: rs(3) }), false);
   assert.equal(is.req({ pop: 20, policies: { publicWorks: true }, infra: rs(3) }), false);
-  assert.ok(src.lastIndexOf("for(const is of IFX_ISSUES){ISSUES.push(is);") > src.lastIndexOf('ISSUES.push(') - 200, 'the last ISSUES push of the game');
+  const at = src.indexOf('for(const is of IFX_ISSUES){ISSUES.push(is);');assert.ok(at > src.indexOf('for(const is of SYS_ISSUES){ISSUES.push(is);'), 'after the system edicts');
+  assert.equal(src.indexOf('ISSUES.push(', at + 40), src.indexOf('for(const is of ECN_ISSUES){ISSUES.push(is)') + 'for(const is of ECN_ISSUES){'.length, 'then the economy edicts of 22 December (economy-edicts.test.mjs)');
 });
 
 test('a joint sea tunnel runs two hexes further when either nation holds a Tunnelling Works, and the server agrees', () => {

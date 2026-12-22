@@ -1,0 +1,137 @@
+// Other nations' saves on the World map (22 December 2026): what they change is drawn by one timer, which holds it while
+// the map moves, groups it, and lets a save that changed only running figures wait for the clock. The real code of
+// game/parts/js/2026-12-22-map-saves.js runs here on a clock of its own; test/map-speed.mjs drives the page.
+// Run with: node --test test/map-saves.test.mjs
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
+
+const game=gameSource();
+const cut=(a,b)=>{const i=game.indexOf(a);assert.ok(i>=0,a);const j=game.indexOf(b,i);assert.ok(j>i,b);return game.slice(i,j);};
+const PART=cut('const MSV_GAP=','if(typeof window.EDICTUM_PROBE===\'function\')try{window.EDICTUM_PROBE.msv=');
+
+const nat=(more={})=>({name:'Bramble',loc:'a1',claims:[{c:5,t:1}],cities:[{id:'c1',c:4,b:[{k:'farm',d:1}]}],wars:{},flag:{c:['#fff']},updatedAt:1,pop:5,popAt:1,s:{econ:50,civil:40},stock:{food:1},...more});
+function page(){
+  let now=1e12,busy=false,scroll=false;const timers=new Map(),log=[];let tid=0;
+  const cv={_at:0,_mm:null};
+  const c=vm.createContext({console,Set,Object,Array,Math,OBS:null,tabPassive:false,SCROLL_QUIET:200,QUIET:{owe:false,renders:0},HIDN:{w:{}},
+    S:{nation:{name:'Mine'},view:'map',uid:'me',world:{a:nat(),b:nat({name:'Cobble'}),me:nat({name:'Mine'})},mapSel:null},
+    Date:{now:()=>now},performance:{now:()=>now-1e12+5000},document:{hidden:false,querySelectorAll:()=>[cv]},
+    setTimeout:(f,ms)=>{timers.set(++tid,{f,at:now+Math.max(0,ms)});return tid;},clearTimeout:id=>timers.delete(id),
+    mapBusy:()=>busy,scrollBusy:()=>scroll,regBlocked:()=>false,updateFoundLife:()=>log.push('life'),
+    tick:()=>{if(!c.mapTickWait())log.push('tick');},updateMapPanel:()=>log.push('panel'),schedule:x=>{log.push('map');x._at=now;}});
+  vm.runInContext(PART+'\nthis.K={MSV,MSV_RUN,MSV_GAP,MSV_LATE,MSV_STILL};',c);
+  const P={c,cv,log,K:c.K,
+    /* time passes: every timer due in it runs, in order */
+    pass(ms){const end=now+ms;for(;;){let n=null;for(const [id,t] of timers)if(t.at<=end&&(!n||t.at<n[1].at))n=[id,t];if(!n)break;timers.delete(n[0]);now=Math.max(now,n[1].at);n[1].f();}now=end;},
+    drag(on){busy=on;cv._mm={at:now-1e12+5000};},scroll(on){scroll=on;},timers,
+    /* a snapshot: one record replaced, as the region's listener hands it over */
+    save(id,more){const w0=c.S.world,h0=c.HIDN.w;c.S.world={...w0,[id]:{...w0[id],...more}};c.mapSaves(w0,h0);},
+    took(){return log.splice(0).join(' ');}};
+  return P;
+}
+const QUIET_SAVE=k=>({updatedAt:k,pop:5+k,popAt:k,s:{econ:50+k,civil:40},stock:{food:k},stockAt:k,answered:[k]});
+
+test('what counts as seen: land, cities, wars, names, anything not on the list; running figures do not',()=>{
+  const P=page(),{c}=P,a={x:nat(),me:nat()},is=(more,id='x')=>c.msvSeen(a,{...a,[id]:{...a[id],...more}});
+  assert.equal(is(QUIET_SAVE(9)),false,'an answered edict');
+  for(const [w,more] of Object.entries({land:{claims:[{c:5,t:1},{c:6,t:2}]},city:{cities:[{id:'c1',c:4,b:[{k:'farm',d:1},{k:'mine',d:2}]}]},war:{wars:{b:{t:1}}},name:{name:'Thistle'},flag:{flag:{c:['#000']}},capital:{loc:'b2'},'a field nobody has thought of':{brandNew:1}}))
+    assert.equal(is(more),true,w);
+  assert.equal(is({claims:[{c:5,t:1}],cities:structuredClone(a.x.cities)}),false,'the same land in new objects (a record read again)');
+  assert.equal(is({_memo:3}),false,'the page’s own notes on a record');
+  assert.equal(is({claims:[]},'me'),false,'the player’s own record comes back from the server as it was drawn');
+  assert.equal(c.msvSeen(a,{x:a.x}),true,'a nation gone');assert.equal(c.msvSeen({x:a.x},a),true,'a nation new');
+  assert.equal(c.msvSeen({x:a.x,y:a.x},{x:a.x,z:a.x}),true,'one for another');
+  const {claims,...bare}=a.x;assert.equal(c.msvSeen(a,{...a,x:bare}),true,'a field gone');
+  c.S.mapSel='x';assert.equal(is(QUIET_SAVE(9)),true,'the nation chosen on the map has its figures in the panel');
+});
+
+test('the figures that may wait are not land, cities, wars, names or colours',()=>{
+  const {K}=page();for(const k of ['loc','claims','conq','cities','rec','bx','isl','isx','infra','wars','peace','name','flag','mapc','capital','allyOf','alli','lnd','log','disc','prov','raid','cov','policies','deals','fl','shd'])assert.ok(!K.MSV_RUN.has(k),k);
+});
+
+test('the first save seen is drawn at once, the next ones together, at most every MSV_GAP',()=>{
+  const P=page();P.save('a',{claims:[]});assert.equal(P.took(),'panel map');
+  for(let k=0;k<5;k++){P.pass(500);P.save('b',{claims:[{c:k,t:k}]});}
+  assert.equal(P.took(),'','five saves in 2.5 s wait');P.pass(1500);assert.equal(P.took(),'panel map','and are one drawing');
+  P.pass(120000);assert.equal(P.took(),'','nothing more is owed');assert.equal(P.timers.size,0);
+});
+
+test('nothing is drawn while the map moves, nor between two swipes; then once',()=>{
+  const P=page();P.drag(true);P.save('a',{claims:[]});P.pass(1500);P.save('b',{claims:[]});P.pass(1500);assert.equal(P.took(),'');
+  P.drag(false);P.pass(300);assert.equal(P.took(),'','just let go');P.drag(true);P.pass(2000);assert.equal(P.took(),'','a second swipe');
+  P.drag(false);P.pass(800);assert.equal(P.took(),'panel map');
+});
+
+test('a map drawn in full since (as it settles after a swipe) is not drawn again, nor the panel after a page',()=>{
+  const P=page();P.drag(true);P.save('a',{claims:[]});P.drag(false);P.pass(150);P.cv._at=P.c.Date.now();P.pass(1000);assert.equal(P.took(),'panel');
+  P.pass(5000);P.drag(true);P.save('b',{claims:[]});P.drag(false);P.c.QUIET.renders++;P.pass(1000);assert.equal(P.took(),'map','a page drawn since the save has the panel');
+});
+
+test('a scroll of the page holds it too',()=>{
+  const P=page();P.scroll(true);P.save('a',{claims:[]});P.pass(3000);assert.equal(P.took(),'');P.scroll(false);P.pass(250);assert.equal(P.took(),'panel map');
+});
+
+test('running figures wait for the clock, a minute at most, and go with whatever is drawn before',()=>{
+  const P=page();for(let k=1;k<=5;k++){P.save('a',QUIET_SAVE(k));P.pass(10000);}
+  assert.equal(P.took(),'');P.cv._at=P.c.Date.now();P.pass(9999);assert.equal(P.took(),'');
+  P.pass(2);assert.equal(P.took(),'panel','a minute after the first of them; the clock has drawn the map meanwhile');
+  P.save('a',QUIET_SAVE(9));P.pass(60001);assert.equal(P.took(),'panel map','the map too where the clock has not');
+  P.save('a',QUIET_SAVE(10));P.pass(5000);P.save('b',{claims:[]});assert.equal(P.took(),'panel map');P.pass(120000);assert.equal(P.took(),'','paid with it');
+});
+
+test('where the clock does not draw (another tab in charge) the map is drawn from the last save on',()=>{
+  const P=page();P.c.tabPassive=true;P.save('a',QUIET_SAVE(1));P.pass(30000);P.cv._at=P.c.Date.now();P.pass(10000);P.save('a',QUIET_SAVE(2));P.pass(20001);
+  assert.equal(P.took(),'panel map');
+});
+
+test('the region’s other feeds are held while the map moves, never grouped',()=>{
+  const P=page();P.c.mapNews();P.pass(100);P.c.mapNews();assert.equal(P.took(),'panel map panel map');
+  P.drag(true);P.c.mapNews();P.pass(1000);assert.equal(P.took(),'');P.drag(false);P.pass(500);assert.equal(P.took(),'panel map');
+});
+
+test('in the background it is owed to the player’s return; off the map it is dropped; founding always sees it',()=>{
+  const P=page();P.c.document.hidden=true;P.save('a',{claims:[]});assert.equal(P.took(),'');assert.equal(P.c.QUIET.owe,true);
+  P.c.document.hidden=false;P.c.QUIET.owe=false;P.drag(true);P.save('a',{claims:[{c:1,t:1}]});P.c.document.hidden=true;P.drag(false);P.pass(1000);assert.equal(P.took(),'');assert.equal(P.c.QUIET.owe,true,'hidden while it waited');
+  P.c.document.hidden=false;P.drag(true);P.save('a',{claims:[]});P.c.S.view='nation';P.drag(false);P.pass(1000);assert.equal(P.took(),'','the map is drawn afresh when it is opened');
+  P.c.S.nation=null;P.pass(5000);P.save('a',QUIET_SAVE(3));assert.equal(P.took(),'panel map life');
+});
+
+test('a plate drawn in mid-swipe is of the region as the map last showed it, and the page has its records back whatever happens',()=>{
+  const P=page(),{c,cv}=P,w0=c.S.world,h0=c.HIDN.w;let got=null;const f=()=>{got=[c.S.world,c.HIDN.w];return 7;};
+  assert.equal(c.mapAsDrawn(cv,f),7);assert.equal(got[0],w0,'a map never drawn: as things are');
+  cv._wd=[w0,h0];P.drag(true);P.save('a',{claims:[]});const w1=c.S.world;assert.notEqual(w1,w0);
+  assert.equal(c.mapAsDrawn(cv,f),7);assert.equal(got[0],w0);assert.equal(got[1],h0);assert.equal(c.S.world,w1);
+  assert.throws(()=>c.mapAsDrawn(cv,()=>{throw new Error('x');}));assert.equal(c.S.world,w1);assert.equal(c.HIDN.w,h0);
+});
+
+test('the ten second clock waits for the map to be still, 5 s at most, and then runs once',()=>{
+  const P=page(),tick=()=>P.c.tick();tick();assert.equal(P.took(),'tick');
+  P.drag(true);tick();P.pass(2000);assert.equal(P.took(),'');P.drag(false);P.pass(700);assert.equal(P.took(),'tick');P.pass(20000);assert.equal(P.took(),'');
+  P.drag(true);tick();P.pass(5300);assert.equal(P.took(),'tick','a drag that goes on');P.drag(false);P.pass(9000);assert.equal(P.took(),'');
+  P.drag(true);P.c.document.hidden=true;tick();assert.equal(P.took(),'tick','in the background as before');
+  assert.ok(game.includes('\ntick=(f=>function(){return mapTickWait()?undefined:f.apply(this,arguments);})(tick);'),'beside the scroll hold');
+  assert.ok(game.includes('g.drawImage(mprMiniBase(w,h,mapMoving(cv)),0,0);'),'the overview keeps its picture while the map moves');
+  assert.match(cut('function mprMiniBase(','\n}\n'),/if\(keep&&MPR\.mini\.k===k&&MPR\.mini\.img\)return MPR\.mini\.img;\n {2}const T=territory\(\)/);
+});
+
+test('the region’s feeds go through it',()=>{
+  const sn=cut('  const sharedNow=()=>{','  const sharedTimed=');
+  assert.match(sn,/const w0=S\.world,h0=HIDN\.w;\n {4}S\.worldAll=/,'the records as they were');
+  assert.match(sn,/if\(!S\.nation\|\|S\.view==='map'\)mapSaves\(w0,h0\);/);assert.ok(!/updateMapPanel|redrawMaps/.test(sn),'and never draws the map itself');
+  for(const as of ['war.sieges','war.citysieges','region.freecities','diplomacy.borders','land.deals']){
+    const h=cut(`.as('${as}').onSnapshot(`,'\n}\n');assert.match(h,/mapNews\(\)/,as);assert.ok(!/updateMapPanel\(\)/.test(h),as+' does not draw the panel itself');}
+  assert.match(cut('function mapMoveStart(cv){','\nfunction mapMoveEnd('),/mm\.at=performance\.now\(\);/,'when the map last moved');
+  assert.ok(game.includes('if(!draft){cv._at=Date.now();cv._min=Math.floor(cv._at/60000);cv._wd=[S.world,HIDN.w];}'),'when it was last drawn in full, and of what');
+});
+
+test('zooming: the plate is stretched further, and drawn for a wider view on the way out',()=>{
+  assert.match(game,/const MAP_SETTLE=150,MAP_K0=0\.3,MAP_K1=2\.85,MAP_OUT=0\.6;/);
+  assert.ok(cut('function mapCompose(','\n}\n').includes('if(k<MAP_K0||k>MAP_K1)return false;'));
+  assert.ok(cut('function mapPlate(cv,out){','\n}\n').includes('P.far=out?Math.min(1,Math.max(MAP_OUT,1/viewOf(cv.dataset.map,cv).z)):1;'),'never further out than the whole region');
+  assert.ok(cut('function mapPlate(cv,out){','\n}\n').includes("P.key=P.far===1?mapPlateKey(cv):'';"),'and a wider one is not kept for the next drag');
+  assert.ok(cut('function drawMap(cv,P){','\nconst pendingDraw').includes('const s=mapScale(cv,v)*(P&&P.far||1),'),'the picture on the canvas keeps the view’s own scale');
+  const f=cut('function mapMotionFrame(cv){','\n}\n');assert.match(f,/out=s<mm\.s\*0\.999;mm\.s=s;/);assert.ok(f.includes('mapAsDrawn(cv,()=>mapPlate(cv,out));'),'of the region as it was last drawn');
+  assert.match(cut('function mapMoveStart(cv){','\nfunction mapMoveEnd('),/mm\.on=true;mm\.s=0;/,'each gesture starts afresh');
+});
