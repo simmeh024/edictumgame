@@ -80,10 +80,11 @@ test('the page builds them all, numbered after every older edict', () => {
      city-sieges.test.mjs), the gold rush's (7 December, gold-town.test.mjs), the provincial titles' (11 December,
      province-titles.test.mjs), the money stories (14 December, money-stories.test.mjs), Willow Street's Act III letters
      (14 December, willow-street.test.mjs) and the Almanac's holidays and calendar (15 December, almanac-year.test.mjs), then the joint enterprises and
-     system edicts (18 December, joint-enterprises.test.mjs) and the Public Works Act (21 December, infra-reach.test.mjs) */
+     system edicts (18 December, joint-enterprises.test.mjs) , the Public Works Act (21 December, infra-reach.test.mjs) and
+     the economy edicts (22 December, economy-edicts.test.mjs) */
   const after = ids.slice(k + SK.length + GEN.length);
   assert.deepEqual(ids.slice(k, k + SK.length + GEN.length), SK.concat(GEN).map(i => i.id), 'the sacking edicts, then the generic follow-ups');
-  assert.ok(after.every(id => /^(lnd|wac|gs|pp|crs-tax|pty|sx|arena|mint|exch|ofc|tb|gr|an|asj|sn|bh|cnl|ec|csg|gru|prv-title|mny|ws|aly|jve|sys|ifx)-/.test(id)), 'then only the colonial, Council, General Staff, place, tax revolt, party, sanctions, next-wonder, Office, lost-tribe, Gerald, Academy of Music, summons, snail, hammer, canal, echo of war, siege, gold rush, title, money story, Almanac, joint enterprise, system and Public Works edicts: ' + after.filter(id => !/^(lnd|wac|gs|pp|crs-tax|pty|sx|arena|mint|exch|ofc|tb|gr|an|asj|sn|bh|cnl|ec|csg|gru|prv-title|mny|ws|aly|jve|sys|ifx)-/.test(id)).join(', '));
+  assert.ok(after.every(id => /^(lnd|wac|gs|pp|crs-tax|pty|sx|arena|mint|exch|ofc|tb|gr|an|asj|sn|bh|cnl|ec|csg|gru|prv-title|mny|ws|aly|jve|sys|ifx|ecn|wrd)-/.test(id)), 'then only the colonial, Council, General Staff, place, tax revolt, party, sanctions, next-wonder, Office, lost-tribe, Gerald, Academy of Music, summons, snail, hammer, canal, echo of war, siege, gold rush, title, money story, Almanac, joint enterprise, system and Public Works edicts: ' + after.filter(id => !/^(lnd|wac|gs|pp|crs-tax|pty|sx|arena|mint|exch|ofc|tb|gr|an|asj|sn|bh|cnl|ec|csg|gru|prv-title|mny|ws|aly|jve|sys|ifx|ecn|wrd)-/.test(id)).join(', '));
   assert.equal(run('ISSUES_RANDOM.filter(i=>i.skx).length'), base.length, 'only the base edicts are drawn at random');
 });
 
