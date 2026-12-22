@@ -6,11 +6,14 @@
    As with the buildings' pictures (bldArt), the browser fetches one only as its card nears the screen, and only the
    shown theme's (the other is display:none); none with Save-Data on, and the styles hide them at high contrast. */
 const RS_ART=new Set((
-  'g-clean-water-wells g-crop-rotation g-food-inspection g-midwifery g-pharmacy-licensing g-public-health '+
-  'g-quarantine-stations g-sanitation g-vaccination g-waste-collection t-additive-manufacturing '+
-  't-advanced-manufacturing t-advanced-materials t-aerospace-industry t-anti-counterfeiting '+
-  't-artificial-intelligence t-assembly-lines t-banking t-bills-of-exchange t-business-continuity '+
-  't-canal-building t-central-banking t-clearing-house t-cold-chain t-commercial-attaches '+
+  'g-agricultural-science g-bridges-viaducts g-building-regulations g-civil-infrastructure g-clean-water-wells '+
+  'g-crop-rotation g-fertilisers g-food-inspection g-irrigation-works g-land-drainage g-literacy-campaigns '+
+  'g-midwifery g-paved-roads g-pharmacy-licensing g-primary-schools g-public-education g-public-health '+
+  'g-public-libraries g-public-parks g-quarantine-stations g-sanitation g-selective-breeding g-sewer-networks '+
+  'g-street-lighting g-teacher-training g-urban-planning g-vaccination g-waste-collection g-water-treatment '+
+  'g-zoning-codes t-additive-manufacturing t-advanced-manufacturing t-advanced-materials t-aerospace-industry '+
+  't-anti-counterfeiting t-artificial-intelligence t-assembly-lines t-banking t-bills-of-exchange '+
+  't-business-continuity t-canal-building t-central-banking t-clearing-house t-cold-chain t-commercial-attaches '+
   't-commercial-infrastructure t-commercial-law t-commercial-renaissance t-consular-service t-containerisation '+
   't-correspondent-banking t-counter-cyclical-policy t-credit-instruments t-critical-minerals '+
   't-customs-administration t-customs-unions t-data-centres t-demand-forecasting t-deposit-insurance '+
