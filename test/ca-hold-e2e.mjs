@@ -151,6 +151,9 @@ const army = async () => doc(await frGet('caForces/' + me)), mar = async id => d
 /* a march's time put forward to now: its record and its due event (the Reach's clock is four times real time, not a hundred) */
 const hurry = async (id, key) => { const m = await mar(id), by = m[key] - Date.now() + 500; await put('caDue/' + m.due, { at: m[key] - by }, true); await put(`caForces/${me}/mar/${id}`, { at: m.at.map(x => x - by), dep: m.dep - by, end: m.end - by, ...(key === 'hm' ? { hm: m.hm - by } : {}) }, true); };
 /* the odds are 95% at most: a division that loses its battle leaves the next one to try */
+/* a division that has defended rests (DEF_REST), and meanwhile only the Home Guard meets an attack, which costs next to
+   nothing: after a battle lost the enemy's division is made ready again, so the battle won is always one against it */
+const standTo = async () => { const f = doc(await frGet('caForces/' + FOE)); delete f.div.E1.df; await put('caForces/' + FOE, f); };
 let D = '', id = '', won = null;
 for (const d of ids) {
   const r = await civic({ op: 'caMarch', rv: (await army()).rv, d, h: R.h, g: R.g, e: { [to]: FOE } });
@@ -160,6 +163,7 @@ for (const d of ids) {
   await hurry(r.id, 'end');
   check('the page asks the server when the march falls due, and the battle is fought', await until(async () => { won = await mar(r.id); return won.bt && won.st !== 'go'; }, 60000), JSON.stringify(won).slice(0, 400));
   if (won.w) { D = d; id = r.id; break; }
+  await standTo();
 }
 check('a battle is won', !!D, JSON.stringify(won).slice(0, 300));
 check('the march holds the hex, with the conquest the referee sealed', won.st === 'in' && won.hd === true && won.cq && won.cq.c === to && won.cq.d === FOE && !!won.cq.s2, JSON.stringify(won).slice(0, 500));
