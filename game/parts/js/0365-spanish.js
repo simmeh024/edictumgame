@@ -3351,7 +3351,7 @@
 "Your packs":"Sus paquetes",
 "Money":"Moneda",
 "Portraits":"Retratos",
-"Moon":"Luna",
+"Moon":"Luna","Office":"Despacho","Anthem":"Himno","See the pack":"Ver el paquete",
 "The Bureau’s order":"El orden de la Oficina",
 "Newest first":"Los más nuevos primero",
 "Price, lowest first":"Precio, de menor a mayor",

@@ -2570,7 +2570,7 @@ const FR_UI={};
 "Your packs":"Vos packs",
 "Letters":"Lettres",
 "Money":"Monnaie",
-"Moon":"Lune",
+"Moon":"Lune","Office":"Bureau","Anthem":"Hymne","See the pack":"Voir le pack",
 "The Bureau’s order":"L’ordre du Bureau",
 "Newest first":"Les plus récents d’abord",
 "Price, lowest first":"Prix croissant",
