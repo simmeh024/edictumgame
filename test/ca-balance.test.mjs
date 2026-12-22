@@ -3,6 +3,7 @@
 //     the same seed fights the same battles;
 //   - its thresholds are the specification's, and the specification shows them;
 //   - a deliberately broken ratio makes it fail, from the module and from the command, naming the tier;
+//   - a full-cap campaign against a quit nation costs what the design allows (#830), and dearer losses fail it;
 //   - a formula that lets a bonus past its cap, leaves the odds unbounded or turns more units against a side fails;
 //   - the portal's check: a broken promise is one problem whichever battle shows it, and nothing is checked while a
 //     battle number has no value;
@@ -16,6 +17,7 @@ import { spawnSync } from 'node:child_process';
 import { gameSource } from '../game/source.mjs';
 import * as Bl from '../functions/ca-balance.js';
 import { battle, cfgFrom, cfgProblems } from '../functions/ca-battle.js';
+import { CONQ_BASE } from '../functions/war-rules.js';
 import { STAND_IN, build, numbersWith, typicalOf, armyOf, valuesFrom, passed, report, typicalText, TYPICAL } from '../tools/ca-balance.mjs';
 import { specData, build as specBuild } from '../tools/ca-spec.mjs';
 
@@ -48,6 +50,7 @@ test('its thresholds are the specification’s, and the specification shows them
   assert.deepEqual(B.tierStep, [...Bl.BALANCE.tierStep]);
   assert.equal(B.battles, Bl.BALANCE.battles);
   assert.equal(B.seed, Bl.BALANCE.seed);
+  assert.deepEqual(B.campaign, { ...Bl.BALANCE.campaign });
   assert.deepEqual(B.promises, [...Bl.BALANCE_KEYS]);
   const text = specBuild({ check: true, source }).text;
   assert.match(text, /## 7\. The balance simulation/);
@@ -59,7 +62,7 @@ test('its thresholds are the specification’s, and the specification shows them
   assert.match(text, /- \[ \] The balance promises and the typical nations, section 7 \(#795\)\./);
   /* the tools fight with the specification's thresholds: other thresholds, other verdicts */
   assert.deepEqual(bad(Bl.balanceRun(CFG, { tierStep: [0.6, 0.8] })), ['tierStep']);
-  assert.match(Bl.balanceRun(CFG, { tierStep: [0.6, 0.8] }).checks.at(-1).line, /wins 60% to 80% of the time.*: infantry: a fresh tier IV wins 58\.3% against a fresh tier III/);
+  assert.match(Bl.balanceRun(CFG, { tierStep: [0.6, 0.8] }).checks.find(c => c.k === 'tierStep').line, /wins 60% to 80% of the time.*: infantry: a fresh tier IV wins 58\.3% against a fresh tier III/);
 });
 
 test('a deliberately broken ratio makes it fail, from the module and from the command, naming the tier', () => {
@@ -84,6 +87,30 @@ test('a deliberately broken ratio makes it fail, from the module and from the co
   assert.match(out.stdout, /✗ a fresh model of the next tier wins 55% to 80%.*a fresh tier II wins 83\.3%/);
   assert.match(out.stdout, /the numbers in .*values\.md \(20 of them\)/);
   assert.equal(cli(good).status, 0, 'the stand-in numbers pass');
+});
+
+test('a full-cap campaign against a quit nation costs the division at most 15%, 10% on average (#830); dearer losses fail it', async () => {
+  const r = Bl.balanceRun(CFG), C = r.campaigns, n = Bl.TYPICAL_NATIONS.nations.length;
+  assert.equal(Bl.BALANCE.campaign.hexes, CONQ_BASE, 'the hexes of a full conquest cap (functions/war-rules.js)');
+  assert.equal(C.length, n * (n + 1) / 2, 'each typical nation against each no larger than itself');
+  for (const c of C) {
+    assert.ok(c.won && c.attacks >= CONQ_BASE && c.attacks < 3 * CONQ_BASE, JSON.stringify(c));
+    assert.ok(c.lost > 0 && c.cost <= 0.15, JSON.stringify(c));
+  }
+  assert.ok(C.reduce((t, c) => t + c.cost, 0) / C.length <= 0.1);
+  /* it is the Home Guard's own low losses that keep it: a winner's share of an ordinary battle would cost three times that */
+  let x = run({ 'loss.guard': [0.03, 0.01] });
+  assert.deepEqual(bad(x), ['campaign']);
+  assert.match(x.checks.find(c => c.k === 'campaign').line, /costs the attacking division at most 15% of its units, and 10% on average: Young against Young: the division lost \d+ of its 24 units \(\d+(\.\d+)?%\) in \d+ attacks \(and \d+ more\)$/);
+  /* a stronger Home Guard drifts it too, and so do other thresholds */
+  assert.ok(bad(run({ 'guard.share': 1 })).includes('campaign'));
+  assert.deepEqual(bad(Bl.balanceRun(CFG, { campaign: { hexes: 28, mean: 0.01, most: 0.15 } })), ['campaign']);
+  /* the portal refuses such a set, as one problem */
+  const P = Bl.balanceProblems(numbersWith({ ...STAND_IN, 'loss.guard': [0.03, 0.01] }));
+  assert.equal(P.length, 1); assert.match(P[0], /^The balance simulation breaks a promise: a full-cap campaign \(28 hexes won in open country\)/);
+  /* the attacker's own numbers count: with more units than its Guard division can lose, none is lost beyond what it has */
+  const tiny = Bl.campaignOf({ brigades: 2 }, { brigades: 2 }, CFG, { hexes: 28 });
+  assert.ok(tiny.units >= 1 && tiny.lost < tiny.units, JSON.stringify(tiny));
 });
 
 test('a formula that lets a bonus past its cap, leaves the odds unbounded or turns more units against a side fails', () => {

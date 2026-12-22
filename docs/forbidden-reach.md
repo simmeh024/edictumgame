@@ -1316,7 +1316,8 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
   - **Reset:** the test nation is dissolved and the Ministry founds it again at once from the same particulars, as
     Settings › Dissolve nation does in the Reach (PR 7).
   - **Units** (19 December 2026, #800): up to 500 each of the tier I models the blueprints have (`FR_UNIT_MODELS`:
-    bolt-action rifle squads and landships), Mk 1. The server seals them in the test nation's army ledger in the Reach
+    bolt-action rifle squads and landships), at the mark the test nation's design has now (#815,
+    [docs/ca-sections.md](ca-sections.md): Mk 1 until a section is upgraded). The server seals them in the test nation's army ledger in the Reach
     (`build` entries, `o: 'frTool'`) before it writes the grant, so they are there at once: they wait in the reserve of
     the nation's first military base, ready to form divisions ([docs/ca-divisions.md](ca-divisions.md)). The game
     marks the grant taken with a line in its record and changes nothing else.

@@ -21,7 +21,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { randomBytes } from 'node:crypto';
 import { defaultDb, frDb, isTestCaller } from './db.js';
 import { RS_N, RS_TRACKS, RS_TIERS, RS_PER, rsIdx, rsPut, rsLevelMax } from './research-rules.js';
-import { BLUEPRINTS } from './ca-designs.js';
+import { BLUEPRINTS, designsLoad, markNow } from './ca-designs.js';
 import { ledgerAppend } from './ca-ledger.js';
 
 const FR_REGION = 'forbidden';
@@ -29,8 +29,8 @@ const FR_REGION = 'forbidden';
 export const FR_GRANT_KEEP = 40;
 /* the five materials of the stockpile (the game's RES), and the most of each, or of gold, one grant gives */
 export const FR_MAT = ['food', 'timber', 'iron', 'oil', 'goods'], FR_MAT_MAX = 100000, FR_GOLD_MAX = 1000;
-/* tier I units of Citadel Ares (#800): the blueprints' models (every nation holds them, functions/ca-designs.js), Mk 1,
-   and the most of each one grant gives */
+/* tier I units of Citadel Ares (#800): the blueprints' models (every nation holds them, functions/ca-designs.js), at the
+   mark the test nation's design has now (#815: Mk 1 until a section is upgraded), and the most of each one grant gives */
 export const FR_UNIT_MODELS = Object.freeze(Object.keys(BLUEPRINTS)), FR_UNIT_MAX = 500;
 /* the research eras (the game's RS_ERAS): four tiers each, Foundations to Golden Age */
 export const FR_ERAS = 6, FR_ERA_TIERS = 4;
@@ -79,8 +79,8 @@ export const FR_TOOLS = Object.freeze({
      the Reach */
   reset: Object.freeze({ take: () => ({}), line: () => 'Reset the test nation' }),
   /* tier I units (#800), built at once: the server seals them in the test nation's army ledger (functions/ca-ledger.js,
-     kind build, Mk 1), and they wait in its first base's reserve until it forms them into divisions (functions/
-     ca-div-core.js layoutOf). The grant is only the record of it: the game has nothing to apply */
+     kind build, at each model's mark now), and they wait in its first base's reserve until it forms them into divisions
+     (functions/ca-div-core.js layoutOf). The grant is only the record of it: the game has nothing to apply */
   units: Object.freeze({
     take(d) {
       const src = d && d.u && typeof d.u === 'object' ? d.u : {}, u = {};
@@ -95,7 +95,10 @@ export const FR_TOOLS = Object.freeze({
     },
     line: x => 'Units: ' + FR_UNIT_MODELS.filter(m => x.u[m]).map(m => x.u[m] + ' ' + m).join(', '),
     /* sealed in the Reach's own database before the grant is written, so a grant never names units the ledger lacks */
-    seal: (uid, x, now) => ledgerAppend(frDb(), { uid, reg: FR_REGION, parts: {}, o: 'frTool', entries: FR_UNIT_MODELS.filter(m => x.u[m]).map(m => ({ k: 'build', m, mk: 1, c: x.u[m] })), now }),
+    async seal(uid, x, now) {
+      const db = frDb(), models = FR_UNIT_MODELS.filter(m => x.u[m]), designs = await designsLoad(null, db, uid, models);
+      return ledgerAppend(db, { uid, reg: FR_REGION, parts: {}, o: 'frTool', entries: models.map(m => ({ k: 'build', m, mk: markNow(designs, m) || 1, c: x.u[m] })), now });
+    },
   }),
 });
 

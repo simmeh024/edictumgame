@@ -60,9 +60,9 @@ test('strength: count × base rating × experience × morale per battalion, from
   const d1 = A.divs.d1, d2 = A.divs.d2;
   assert.equal(d1.morale, 1.1); assert.equal(d2.morale, 0.85);
   assert.deepEqual(J(d1.units), [
-    { branch: 'tanks', tier: 3, count: 40, sections: 0.06, exp: 1.1, morale: 1.1, m: 't3', mk: 1 },
-    { branch: 'tanks', tier: 3, count: 40, sections: 0.12, exp: 1.1, morale: 1.1, m: 't3', mk: 2 },
-    { branch: 'infantry', tier: 1, count: 200, sections: 0, exp: 1, morale: 1.1, m: 'inf', mk: 1 },
+    { branch: 'tanks', tier: 3, count: 40, sections: 0.06, exp: 1.1, morale: 1.1, i: 0, m: 't3', mk: 1 },
+    { branch: 'tanks', tier: 3, count: 40, sections: 0.12, exp: 1.1, morale: 1.1, i: 0, m: 't3', mk: 2 },
+    { branch: 'infantry', tier: 1, count: 200, sections: 0, exp: 1, morale: 1.1, i: 1, m: 'inf', mk: 1 },
   ]);
   /* by hand: 40×4×1.06×1.21 + 40×4×1.12×1.21 + 200×1×1×1.1; d2 at Legendary: 20×4×1.06×min(1.4, 1.3×0.85) */
   close(d1.s, 40 * 4 * 1.06 * 1.21 + 40 * 4 * 1.12 * 1.21 + 200 * 1.1, 'd1');
@@ -192,6 +192,12 @@ test('losses: held to what the division really has; a whole mark lost goes; noth
   assert.deepEqual(r.lost, [{ div: 'd1', m: 't3', mk: 1, c: 60 }]);
   assert.equal(ledgerCount(D.L.head, 't3', 1), 0);
   assert.deepEqual(tx.w[2][1].div.d1.s[0].u, { 2: 40 }, 'the mark with none left goes');
+  /* two battalions of one model and mark: a loss that names its battalion (i, #830) is that one's alone; one that does not
+     starts at the first */
+  const twins = { div: { d1: { b: 'b1', s: [{ m: 'inf', x: 0, u: { 1: 100 } }, { m: 'inf', x: 2, u: { 1: 100 } }] } } }, left = lost => { const F = loaded('twins', HEAD, twins); const w = S.lossesSeal(fakeTx(), F, { reg: 'forbidden', parts: OFF, o: 'resolver', lost }); return [F.army.div.d1.s.map(x => x.u[1]), w.lost]; };
+  assert.deepEqual(left([{ div: 'd1', i: 1, m: 'inf', mk: 1, c: 7 }]), [[100, 93], [{ div: 'd1', i: 1, m: 'inf', mk: 1, c: 7 }]]);
+  assert.deepEqual(left([{ div: 'd1', m: 'inf', mk: 1, c: 7 }]), [[93, 100], [{ div: 'd1', m: 'inf', mk: 1, c: 7 }]]);
+  assert.deepEqual(left([{ div: 'd1', i: 2, m: 'inf', mk: 1, c: 7 }])[1], [], 'no such battalion');
   /* a division, model or mark it does not have: nothing written */
   for (const lost of [[], [{ div: 'nope', m: 't3', mk: 1, c: 5 }], [{ div: 'd2', m: 'inf', mk: 1, c: 5 }], [{ div: 'd2', m: 't3', mk: 2, c: 5 }]]) {
     const t2 = fakeTx(), r2 = S.lossesSeal(t2, loaded('def3', HEAD, ARMY), { reg: 'forbidden', parts: OFF, o: 'resolver', lost });
@@ -199,7 +205,7 @@ test('losses: held to what the division really has; a whole mark lost goes; noth
   }
   const t3 = fakeTx();
   assert.deepEqual(S.lossesSeal(t3, loaded('def4', ledgerEmpty(), null), { reg: 'forbidden', parts: OFF, o: 'resolver', lost: [{ div: 'd1', m: 't3', mk: 1, c: 5 }] }), { lost: [], sealed: [] });
-  for (const bad of [[{ div: 'd1', m: 't3', mk: 1, c: 0 }], [{ div: 'd1', m: 't3', mk: '1', c: 5 }], [{ div: 'a b', m: 't3', mk: 1, c: 5 }], [{ m: 't3', mk: 1, c: 5 }], [null]])
+  for (const bad of [[{ div: 'd1', m: 't3', mk: 1, c: 0 }], [{ div: 'd1', m: 't3', mk: '1', c: 5 }], [{ div: 'a b', m: 't3', mk: 1, c: 5 }], [{ m: 't3', mk: 1, c: 5 }], [{ div: 'd1', i: 'x', m: 't3', mk: 1, c: 5 }], [null]])
     assert.throws(() => S.lossesSeal(fakeTx(), loaded('def5', HEAD, ARMY), { reg: 'forbidden', parts: OFF, o: 'resolver', lost: bad }), e => code(e) === 'ca_loss_bad', JSON.stringify(bad));
 });
 

@@ -12,7 +12,7 @@
    while the switch is off. The section carries data-ca="ca1". */
 const CDV={army:null,head:null,key:'',off:[],reads:0,err:'',busy:false,msg:'',ui:{}};
 LZ_API.cadivcore=()=>({});LZ_API.careadycore=()=>({});
-LZ_API.cadivs=()=>({S,CDV,CAB,CAB_LV,esc,render,toast,caCfg,cabMine,cabActs,cabPaid,cabLack,cabCost,fmtWait,pol,maxReady,READY_BASE,RESERVE_READY,rsFxN,regMs,lzMod});
+LZ_API.cadivs=()=>({S,CDV,CAB,CAB_LV,esc,render,toast,caCfg,cabMine,cabActs,cabPaid,cabLack,cabCost,fmtWait,pol,maxReady,READY_BASE,RESERVE_READY,rsFxN,regMs,lzMod,CMR,MAP,placePhrase,cmrDue});
 function cdvStop(){for(const f of CDV.off)try{f();}catch(e){}CDV.off=[];CDV.key='';CDV.army=null;CDV.head=null;CDV.ui={};CDV.msg='';}
 function cdvFollow(){
   const on=!!(S.db&&S.nation&&S.uid&&REG&&caHere('ca1')),key=on?S.uid+'|'+REG.id:'';

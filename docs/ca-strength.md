@@ -54,7 +54,8 @@ A division's strength is its battalions' added together; `total` is every divisi
 Distance from the base no longer divides strength (idea 468).
 
 A division's units (`armyOf(…).divs[id].units`) are already in the battle formula's shape,
-`{branch, tier, count, sections, exp, morale}`. The resolver hands them to `battle()` when a march arrives (1d-04).
+`{branch, tier, count, sections, exp, morale}`, with its mark's self-defence level `sd` when it has one (#815,
+`docs/ca-sections.md`), which adds nothing to the strength. The resolver hands them to `battle()` when a march arrives (1d-04).
 
 **Numbers.** These are entries of `functions/ca-config.json`, set in Numbers › Citadel Ares numbers:
 
@@ -69,7 +70,8 @@ of the five has no value, strength is refused (`ca_cfg_unset`) rather than guess
 
 `lossesSeal(tx, F, { reg, parts, o, r, lost })` runs in the caller's transaction, after `forcesLoad`.
 
-- `lost` is `[{div, m, mk, c}]`: a division, a model, a mark and a count.
+- `lost` is `[{div, i?, m, mk, c}]`: a division, its battalion (`i`, the slot, as `armyOf` gives it on each unit), a model, a
+  mark and a count. A loss that names no battalion starts at the first with that model and mark.
 - It writes `lose` entries in the nation's ledger, with `r` naming the battle.
 - It cuts the division's slots. A mark with none left goes.
 - A loss is held to what the division really has of that model and mark, which is its slot held to the ledger. More is
@@ -77,8 +79,8 @@ of the five has no value, strength is refused (`ca_cfg_unset`) rather than guess
 - It runs the same for a nation that is offline: the defender never has to call. The next strength read in the same
   transaction, and every read after it, already counts the losses.
 
-It is refused (`ca_off`) outside the Forbidden Reach while `ca1` is off. How many units a battle costs is 1d-06's
-(idea 465); this is how the losses are applied.
+It is refused (`ca_off`) outside the Forbidden Reach while `ca1` is off. How many units a battle costs is
+[docs/ca-losses.md](ca-losses.md)'s (#830, idea 465); this is how the losses are applied.
 
 ## For a builder
 
@@ -98,7 +100,7 @@ await db.runTransaction(async tx => {
 
 - `caForces/{uid}/des/{model}`: `{br, tier, mk: {[mark]: {sb}}}`, that is the branch, the tier (1 to 10), and for each
   mark its sections' bonus `sb`, worked out by the server when the mark was made. The record holds more (the design
-  office, the section levels, the current mark); strength reads only these.
+  office, the current mark); strength reads only these, and the mark's self-defence level (`sec[5]`).
   - A model with no record that is a tier I blueprint (the Bolt-action rifle, the Landship) reads as its blueprint:
     Mk 1, its sections adding nothing. So units of it count before the Design Bureau opens.
 - `caForces/{uid}`: `{div: {[id]: {b, s: [{m, x, u: {[mark]: count}}]}}, bm: {[base]: 0..100}}`, that is each
