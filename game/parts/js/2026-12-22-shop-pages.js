@@ -206,12 +206,18 @@ function shpView(n,t){
 
 /* ── a pack's page: over the Shop, or beside the map (mlkDrawer). Its id is what puts the focus back in it when the page
    is drawn again (render, 0480) ── */
+/* the window slides in once (.in). The class goes once it has: left on, it was a difference at the next redraw, which then
+   put a new window in place of the old one and dropped the focus of whoever had moved to a button in it */
+function shpNew(){
+  if(!SHOP.drNew)return false;SHOP.drNew=false;
+  setTimeout(()=>{for(const e of document.querySelectorAll('.shop-dr.in,.shop-scrim.in'))e.classList.remove('in');},400);return true;
+}
 /*@lazy-view*/
 function shpDialog(n,t){
   const p=SHOP.dr;if(!p)return '';
   if(p==='bag')return shpBasket(n,t);
   if(p!=='giftvip'&&(!SHOP_IDS[p]||p==='vip')){SHOP.dr='';return '';}
-  const isNew=SHOP.drNew,map=S.view==='map';SHOP.drNew=false;if(SHOP_PRODUCTS.includes(p))shopSeen('drawer',p);
+  const isNew=shpNew(),map=S.view==='map';if(SHOP_PRODUCTS.includes(p))shopSeen('drawer',p);
   const c=shopCards(n,t).find(x=>x.p===p)||{p,name:(shopCatP(p)||{}).name||'',own:shopOwns(p)||shopIncl(p),sell:false},on=SHOP.wish.has(p),cls=(isNew?' in':'')+(map?' mlk-dr':'');
   const top=`<div class="shop-dr-top"><button type="button" class="shp-back" data-act="shop-close">${shpIc(SHP_I.back)}${map?'Map':'Shop'}</button>${c.own?'':`<button type="button" class="shop-heart" data-act="shop-wish" data-p="${p}" aria-pressed="${on}" aria-label="${on?'Saved for later: take it off your list':'Save it for later'}">${shpIc(SHP_I.heart)}</button>`}<button type="button" class="shop-dr-x" data-act="shop-close" aria-label="Close">×</button></div>`;
   return `<div class="shop-scrim${cls}" data-act="shop-close"></div>
@@ -266,7 +272,7 @@ function shpBagBar(){
   return `<div class="shop-bagbar" role="region" aria-label="Your basket"><button type="button" data-act="shop-open" data-p="bag"><span aria-live="polite"><b>${k} pack${k===1?'':'s'} in your basket</b>${x?` <span>${esc(x)}</span>`:''}</span><b class="shp-sum">${esc(sum.pay)}</b>${shpIc(SHP_I.go)}</button></div>`;
 }
 function shpBasket(n,t){
-  const ps=shopBag(),sum=shopBagSum(ps),b=shopBundle(),k=shopBundleLines(ps).length,reach=sum.b,isNew=SHOP.drNew,cls=(isNew?' in':'')+(S.view==='map'?' mlk-dr':'');SHOP.drNew=false;
+  const ps=shopBag(),sum=shopBagSum(ps),b=shopBundle(),k=shopBundleLines(ps).length,reach=sum.b,cls=(shpNew()?' in':'')+(S.view==='map'?' mlk-dr':'');
   const row=p=>{const nm=(shopCatP(p)||{}).name||p,r=sum.rows[p];return `<li class="shop-bag-r" data-p="${p}"><span class="shp-th" aria-hidden="true" ${shpBg(p)}>${shpScene(p)}${shpArt(shpPk(p).m[0],n,p)}</span><span class="shop-bag-n"><b>${esc(nm)}</b> <span class="hint">${shopPieces(p)} pieces</span></span><span class="shop-bag-pr">${r.off?`<s class="shop-was">${esc(r.full)}</s> `:''}${esc(r.pay)}</span><button type="button" class="shp-del" data-act="shop-bag-del" data-p="${p}" aria-label="Take the ${esc(nm)} out of your basket">×</button></li>`;};
   const steps=b&&b.tiers.length?[[1,0],...b.tiers]:[],on=([m])=>k>=m&&(m===1||reach>0);
   const ladder=ps.length&&steps.length&&(k>=2||shopBundleAvail().length>=2)?`<ol class="shop-tiers" aria-label="The basket discount">${steps.map((s,i)=>{const here=on(s)&&!(steps[i+1]&&on(steps[i+1]));return `<li${on(s)?' class="on"':''}${here?' aria-current="true"':''}><b>${s[1]?s[1]+'% off':'Full price'}</b> <span>${s[0]===1?'1 pack':i===steps.length-1?s[0]+' or more':s[0]+' packs'}</span></li>`;}).join('')}</ol>`:'';
@@ -338,10 +344,12 @@ function shpClub(n,t){
 }
 
 /* ── the buttons of these pages (0650 has the buying and the basket) ── */
-/* the page is drawn again on every choice: the focus goes back to the same button */
+/* the page is drawn again on every choice: the focus goes back to the same button. Where to look is asked of the page as
+   it is then (the open window, else the Shop itself): the button pressed may already have been replaced by the redraw, and
+   no longer says whether it was in the window (22 Dec 2026: every choice after the first lost the focus) */
 function shpFocus(el){
-  const d=el.dataset,box=el.closest('.shop-dr')?'.shop-dr ':'.shp ',bag=/^shop-bag/.test(d.act||''),q=(bag?'[data-act^="shop-bag"]':`[data-act="${d.act}"]`)+(d.v?`[data-v="${CSS.escape(d.v)}"]`:'')+(d.id?`[data-id="${CSS.escape(d.id)}"]`:'')+(d.p?`[data-p="${CSS.escape(d.p)}"]`:'')+(el.classList[0]?'.'+CSS.escape(el.classList[0]):'');
-  requestAnimationFrame(()=>{const b=document.querySelector(box+q);if(b)b.focus({preventScroll:true});});
+  const d=el.dataset,bag=/^shop-bag/.test(d.act||''),q=(bag?'[data-act^="shop-bag"]':`[data-act="${d.act}"]`)+(d.v?`[data-v="${CSS.escape(d.v)}"]`:'')+(d.id?`[data-id="${CSS.escape(d.id)}"]`:'')+(d.p?`[data-p="${CSS.escape(d.p)}"]`:'')+(el.classList[0]?'.'+CSS.escape(el.classList[0]):'');
+  requestAnimationFrame(()=>{const b=document.querySelector((document.querySelector('.shop-dr')?'.shop-dr ':'.shp ')+q);if(b)b.focus({preventScroll:true});});
 }
 /* on a phone the places are one row that scrolls: bring the chosen one into it */
 function shpChipsIn(){requestAnimationFrame(()=>{for(const c of document.querySelectorAll('.shp-chips')){const b=c.querySelector('[aria-pressed="true"]'),x=b&&b.offsetLeft-c.offsetLeft;
