@@ -13,7 +13,7 @@ const cut=(from,to)=>{const a=source.indexOf(from),b=source.indexOf(to,a);assert
 
 const DAY=864e5,T0=Date.UTC(2026,10,19,6,15);
 function load(){
-  const ctx={DAY,NORM_HOOKS:[],COMMIT_HOOKS:[],MONARCH_PRE:['Kingdom','Empire'],REPUBLIC_PRE:['Republic','Federation'],
+  const ctx={DAY,NORM_HOOKS:[],COMMIT_HOOKS:[],MONARCH_PRE:['Kingdom','Empire'],REPUBLIC_PRE:['Republic','Federation'],PRETITLES:['Republic','Federation','Kingdom','Empire','United States'],
     BUILDINGS:{freeport:{n:'Free Port',lead:'free'},exchange:{n:'Stock Exchange',lead:'free'},palace:{n:'Royal Palace',lead:'crown'},farm:{n:'Farm Estates'}},
     ISSUE_BY_ID:{'fun-parrot-ministry':{t:'Polly Has the Portfolio'},'txt-n':{t:'The {N} Affair'}},
     fill:(t,n)=>String(t).replace(/\{N\}/g,n.name),
@@ -21,6 +21,7 @@ function load(){
     esc:s=>String(s),awayWhen:t=>'@'+new Date(t).toISOString().slice(0,16),Object,Math,Number,Date,WeakMap,Set,isFinite};
   vm.createContext(ctx);
   vm.runInContext([
+    cut('const STATE_BASES=','/* a revolution moves the chosen base'),
     cut('const LDR=[','Object.assign(BUILDINGS,{'),
     cut('/* the edict that has just been decided','/* ── How to play ── */')
   ].join('\n')+'\nthis.LDR_GRACE=LDR_GRACE;this.ldrOf=ldrOf;this.ldrWork=ldrWork;this.ldrGrace=ldrGrace;this.ldrGap=ldrGap;this.ldrNotice=ldrNotice;this.ldrFig=ldrFig;',ctx);

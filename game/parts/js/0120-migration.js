@@ -476,7 +476,15 @@ function conflictsOf(pk){const out=[];for(const [a,b] of POLICY_CONFLICTS){if(a=
 const MONARCH_PRE=['Kingdom','Queendom','Empire','Holy Empire','Grand Duchy','Principality','Sultanate','Duchy','Tsardom','Emirate'];
 const REPUBLIC_PRE=['Republic','Democratic Republic','People’s Republic','Most Serene Republic','Federation','Commonwealth','United States','Free Land','Confederacy'];
 const MONARCH_LEADER=/^(King|Queen|Monarch|Emperor|Empress|Most Holy Emperor|Grand Duke|Grand Duchess|Duke|Duchess|Prince|Princess|Sultan|Sultana|Tsar|Tsarina|Emir|Shah|Kaiser|Pharaoh)$/i;
+/* the base type of a state named by its player (“High Pride”), n.ptb: chosen in Settings › Your nation, beside the name.
+   The council, the decrees, the seal and the leadership groups follow it, as they follow a type from the list. A type
+   from the list is its own base; a name without a chosen base stands for itself, as before the choice (22 Dec 2026) */
+const STATE_BASES=PRETITLES.concat(MONARCH_PRE.filter(p=>!PRETITLES.includes(p)));
+function stateBase(n){const pt=String((n&&n.pretitle)||''),b=n&&n.ptb;return !PRETITLES.includes(pt)&&STATE_BASES.includes(b)?b:pt;}
+/* a revolution moves the chosen base of a named state, and leaves its name alone */
+function setBase(n,b){if(n.ptb&&stateBase(n)===n.ptb)n.ptb=b;}
 function setMonarchy(n,on){
+  if(on!==MONARCH_PRE.includes(stateBase(n)))setBase(n,on?'Kingdom':'Republic');
   if(on){if(!MONARCH_PRE.includes(n.pretitle)&&PRETITLES.includes(n.pretitle))n.pretitle='Kingdom';if(!MONARCH_LEADER.test(n.leader||''))n.leader='Monarch';}
   else{if(MONARCH_PRE.includes(n.pretitle))n.pretitle='Republic';if(MONARCH_LEADER.test(n.leader||''))n.leader='President';}
 }
