@@ -21,13 +21,14 @@ const BLD_ART=new Set(('airport aqueduct arcology armoury assay assay-t2-goldx a
   'housing-t2-garden housing-t2-tower housing-t2-welcome hyperloop library lunar maproom maproom-t2-carto '+
   'maproom-t2-survey maproom-t3-orders maproom-t3-terra market market-t2-covered market-t2-trading mctrl milhosp '+
   'mine mint monastery observ oilwell oracle orbital orepit outfit palace parade parliament philo power press rail '+
-  'recycle reserve residence residence-tier2 residence-tier3 robo savings sawmill sawmill-t2-charcoal '+
-  'sawmill-t2-lumber sawmill-t2-paper scipark secpol shorebat signals spaceport stadium staffhq teachhosp techcol '+
-  'temple theatre theatre-t2-cinema theatre-t2-festival theatre-t2-opera theatre-t2-people treasury '+
-  'treasury-t2-audit treasury-t2-bank tsbeacon tsbeacon-t2-fishery tsbeacon-t2-harbour tsgrain tsgrain-t2-harvest '+
-  'tsgrain-t2-market tslodge tslodge-t2-managed tslodge-t2-sanctuary tsmason tsmason-t2-masons tsmason-t2-workshops '+
-  'tsoasis tsoasis-t2-garden tsoasis-t2-solar tsobserv tsobserv-t2-institute tsobserv-t2-redoubt university vfarm '+
-  'wall warehouse warehouse-tier2 warehouse-tier3 warehouse-tier4 warehouse-tier5 windfarm xclub').split(' '));
+  'recycle reserve residence residence-tier2 residence-tier3 robo savings savings-t2-postal savings-t2-society '+
+  'sawmill sawmill-t2-charcoal sawmill-t2-lumber sawmill-t2-paper scipark secpol shorebat signals spaceport stadium '+
+  'staffhq teachhosp techcol temple theatre theatre-t2-cinema theatre-t2-festival theatre-t2-opera '+
+  'theatre-t2-people treasury treasury-t2-audit treasury-t2-bank tsbeacon tsbeacon-t2-fishery tsbeacon-t2-harbour '+
+  'tsgrain tsgrain-t2-harvest tsgrain-t2-market tslodge tslodge-t2-managed tslodge-t2-sanctuary tsmason '+
+  'tsmason-t2-masons tsmason-t2-workshops tsoasis tsoasis-t2-garden tsoasis-t2-solar tsobserv tsobserv-t2-institute '+
+  'tsobserv-t2-redoubt university vfarm wall warehouse warehouse-tier2 warehouse-tier3 warehouse-tier4 '+
+  'warehouse-tier5 windfarm xclub').split(' '));
 /* the picture for building k at tier tq ({t, ln}; l2: the tier II line of a tier III building; lv: the tier, 1 to 5,
    of a building with tiers of its own, bldArtLv), or '' */
 function bldArtKey(k,tq,l2,lv){
