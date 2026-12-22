@@ -540,6 +540,99 @@
       "label": "Merit, in days, a division's commander earns for each victory in battle",
       "issue": 801
     },
+    "loss.win": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0,
+      "max": 0.5,
+      "len": [2, 2],
+      "unit": "share",
+      "def": [0.03, 0.01],
+      "label": "The share of its units a battle's winner loses: at even odds or worse, and at 90% or above; a straight line between",
+      "issue": 830
+    },
+    "loss.lose": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0,
+      "max": 0.5,
+      "len": [2, 2],
+      "unit": "share",
+      "def": [0.08, 0.15],
+      "label": "The share of its units the loser of a battle loses: when the winner had even odds or worse, and when it had 90% or above",
+      "issue": 830
+    },
+    "loss.guard": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0,
+      "max": 0.5,
+      "len": [2, 2],
+      "unit": "share",
+      "def": [0.002, 0.001],
+      "label": "The share of its units an attack on the Home Guard loses, whoever wins: at even odds or worse, and at 90% or above",
+      "issue": 830
+    },
+    "loss.wounded": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "share",
+      "def": 0.6,
+      "label": "The share of a lost unit's crew that is wounded, not killed, with no Field Hospital",
+      "issue": 830
+    },
+    "loss.heal": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0.1,
+      "max": 720,
+      "unit": "hours",
+      "def": 24,
+      "label": "How long the wounded lie, on the region's clock",
+      "issue": 830
+    },
+    "loss.refill": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0.1,
+      "max": 365,
+      "unit": "days",
+      "def": 12,
+      "label": "How long the young take to fill half of the places of the soldiers killed in the manpower pool, on the region's clock",
+      "issue": 830
+    },
+    "exp.battle": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "bands",
+      "def": 0.1,
+      "label": "The bands of experience a battle won at even odds gives; up to twice that against the odds, next to none in a sure win",
+      "issue": 830
+    },
+    "exp.lost": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "share",
+      "def": 0.5,
+      "label": "The share of a battle's experience the loser gains",
+      "issue": 830
+    },
+    "exp.guard": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "share",
+      "def": 0.25,
+      "label": "The share of a battle's experience a battle against the Home Guard gives",
+      "issue": 830
+    },
     "drill.minutes": {
       "part": "ca1",
       "type": "int",

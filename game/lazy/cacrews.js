@@ -25,7 +25,7 @@
     const K = C(), D = DC(), U = DU();
     if (!K || !D || !U || CDV.army === null || CDV.head === null) return null;
     const V = vals();
-    return K.crewReady(V) ? K.armySoldiers(V, D.CAT, U.layout()) : null;
+    return K.crewReady(V) ? K.armySoldiers(V, D.CAT, U.layout(), Date.now()) : null;
   }
   /* the soldiers a base's Barracks blocks house (bb.room at their level; 0 without them), or null while the rules are not in */
   function roomOf(b) {
@@ -41,7 +41,8 @@
     try { const A = almanac(x); if (A && A.kids >= 0 && A.work >= 0 && A.old >= 0) return { kids: A.kids, work: A.work, old: A.old }; } catch (e) { /* the usual shares */ }
     return { kids: 25, work: 60, old: 15 };
   }
-  /* the pool now: {pool, people, fight, even, consc, rate, rates, ages}, or null while a number is not set. fight is the
+  /* the pool now: {pool, people, fight, even, consc, dead, rate, rates, ages}, or null while a number is not set. dead: the
+     soldiers killed in battle whose places are not filled yet (#830). fight is the
      share of the people of fighting age on the nation's own pyramid (its hollow classes in it), even the same on a
      pyramid no war ever touched. Kept for a minute */
   let memo = null;
@@ -50,14 +51,14 @@
     if (!K || !n) return null;
     const V = vals();
     if (!K.crewReady(V)) return null;
-    const now = Date.now(), key = Math.floor(now / 6e4) + '|' + JSON.stringify(V);
+    const now = Date.now(), kd = CDV.army ? CDV.army.kd : null, key = Math.floor(now / 6e4) + '|' + JSON.stringify([V, kd || 0]);
     if (memo && memo.n === n && memo.key === key) return memo.v;
     const x = { id: myId(), n }, A = census(x);
     let cut = null;
     try { cut = ecShape(ecCohorts(x, now), A); } catch (e) { cut = null; }
     const flat = ecShape(null, A), people = Math.round(Math.max(0, popNow(n, now)) * 1e6), consc = !!pol(n).conscription;
-    const fight = K.fightShare(V, (cut || flat).act), even = K.fightShare(V, flat.act);
-    const v = fight === null ? null : { people, fight, even, consc, ages: V[K.CREW_CFG.ages], rates: V[K.CREW_CFG.rate], rate: K.mpRate(V, consc), pool: K.poolOf(V, { people, fight, conscription: consc }) };
+    const dead = Math.round(K.deadAt(kd, now)), fight = K.fightShare(V, (cut || flat).act), even = K.fightShare(V, flat.act);
+    const v = fight === null ? null : { people, fight, even, consc, dead, ages: V[K.CREW_CFG.ages], rates: V[K.CREW_CFG.rate], rate: K.mpRate(V, consc), pool: K.poolOf(V, { people, fight, conscription: consc, dead }) };
     memo = { n, key, v };
     return v;
   }
@@ -66,6 +67,7 @@
     const [lo, hi] = P.ages, hollow = P.even > 0 && P.fight < P.even - 1e-6 ? Math.round((1 - P.fight / P.even) * 100) : 0;
     return `${pc(P.rate)} of your ${fmtPop(P.people * P.fight / 1e6)} people of fighting age (${lo} to ${hi})`
       + (hollow ? `, fewer by ${hollow}% where a war thinned the births of their years` : '')
+      + (P.dead ? `, less ${n0(P.dead)} killed in battle` : '')
       + (P.consc ? ', with Conscription' : `. Conscription would make it ${pc(P.rates[1])}`);
   }
 
@@ -79,7 +81,7 @@
     let under = '';
     if (room !== null) under = !room ? (f.soldiers ? 'No Barracks blocks to house them yet' : 'No Barracks blocks yet')
       : f.soldiers > room ? `${n0(f.soldiers - room)} more than its Barracks blocks house (${n0(room)})` : `Room for ${n0(room)} in its Barracks blocks`;
-    if (f.wounded) under += `${under ? '; ' : ''}${plural(f.wounded, 'wounded soldier', 'wounded soldiers')} at its Field Hospital`;
+    if (f.wounded) under += `${under ? '; ' : ''}${plural(f.wounded, 'wounded soldier', 'wounded soldiers')}${BC() && b && BC().bldLevel(b, 'hospital') ? ' at its Field Hospital' : ' recovering'}`;
     return [beside, under ? `<p class="hint cab-room">${esc(under)}.</p>` : ''];
   }
 
@@ -97,7 +99,9 @@
     if (!A) return h + '<p class="muted">Counting your soldiers…</p></section>';
     h += `<p class="cmp-all"><b>${esc(plural(A.soldiers, 'soldier', 'soldiers'))}</b> in ${esc(plural(A.units, 'unit', 'units'))}${A.wounded ? ` <span class="hint">and ${esc(plural(A.wounded, 'wounded soldier', 'wounded soldiers'))}, who count towards the manpower pool again</span>` : ''}</p>`;
     if (A.loose.units) h += `<p class="hint">${esc(plural(A.loose.soldiers, 'soldier waits', 'soldiers wait'))} for a base.</p>`;
-    const P = pool(), M = P && P.pool !== null ? K.mpCheck(P.pool, A.soldiers, 0) : null;
+    const P = pool();
+    if (P && P.dead) h += `<p class="hint cmp-dead">${esc(plural(P.dead, 'soldier killed in battle is', 'soldiers killed in battle are'))} missing from your manpower pool. Their places fill again as the young come of age.</p>`;
+    const M = P && P.pool !== null ? K.mpCheck(P.pool, A.soldiers, 0) : null;
     if (M && M.was) h += `<p class="cmp-warn" role="note"><b>Your army has passed your manpower pool.</b> ${esc(`It has ${n0(M.used)} soldiers; the pool holds ${n0(M.pool)}: ${poolWhy(P)}.`)} It is only a warning: nothing is refused for it.</p>`;
     return h + `</section>`;
   }
