@@ -34,7 +34,9 @@ await until(() => O.evaluate(() => !!(G.S && G.S.isOwner && G.S.nation)), 15000)
 const reg = p => p.evaluate(() => { const C = window.EDICTUM_PROBE.ca; return { ops: Object.values(C.CA_OPS).flat(), fields: Object.values(C.CA_FIELDS).flat(), parts: Object.keys(C.CA_PARTS) }; });
 const markLeaks = p => p.evaluate(() => [...document.querySelectorAll('[data-ca]')].filter(el => !window.EDICTUM_PROBE.ca.caHere(el.getAttribute('data-ca'))).map(el => el.getAttribute('data-ca') + ':' + el.tagName.toLowerCase() + (el.id ? '#' + el.id : '')));
 const fieldLeaks = (rec, fields) => rec ? Object.keys(rec).filter(k => fields.includes(k)) : [];
-const opLeaks = ops => sent.filter(op => ops.includes(op));
+/* from: where the page last went dark. While part 4 has Citadel Ares 1 on, the page may ask (caPower, #839) */
+let from = 0;
+const opLeaks = ops => sent.slice(from).filter(op => ops.includes(op));
 /* the nation's record as the server keeps it: the shared half (nations/) and the private half (nationx/), read past the rules */
 const admGet = path => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`, { headers: { authorization: 'Bearer owner' } }).then(r => r.status === 200 ? r.json() : null);
 async function savedRec(id) {
@@ -169,6 +171,7 @@ check('with ca1 on, the page can fetch the battle formula, the referee’s own f
   && await P.evaluate(() => [...document.scripts].some(s => /\/assets\/lazy-cabattle\.[0-9a-f]{10}\.js$/.test(s.src))), JSON.stringify(await battleRead(P)));
 await fetch(url, { method: 'DELETE', headers: { authorization: 'Bearer owner' } });
 check('and off again, it stops following them', await until(async () => (await cfgRead(P)).on.length === 0 && (await here(P)).length === 0, 15000), JSON.stringify(await cfgRead(P)));
+await sleep(500); from = sent.length;
 
 /* ── 4b. the Pax switches (#931; docs/forbidden-reach.md › The Pax switches): Pax's four parts on, every Pax switch off ── */
 const paxReg = p => p.evaluate(() => { const C = window.EDICTUM_PROBE.ca, Q = window.EDICTUM_PROBE.pax, X = Object.values(C.PAX_SW);
