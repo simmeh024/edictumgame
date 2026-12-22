@@ -62,10 +62,10 @@ const gsName=l=>l>=2?'High Command':'General Staff';
 Object.assign(BUILDINGS,{
   staffhq:{n:'General Staff',c:'def',one:1,ugx:1,icon:'staffhq',needB:['barracks','armoury'],mood:-3,army:0.025,
     d:'Your army may take 33 hexes in any 21 hours instead of 28. Army strength +2.5%, +5% with all five upgrades. With all five it can be retooled to High Command: 38 hexes in 21 hours. Uses 2 iron and 1 oil a day. The city’s mood −3. Needs a Barracks and an Arsenal. One per nation.',
-    q:'Maps on every wall, pins in every map, and a general who has not seen daylight since the Tuesday before last.',cost:{timber:60,iron:60,oil:30,goods:40},h:12,up:{iron:2,oil:1}}
+    q:'Maps on every wall, pins in every map, and a general who has not seen daylight since the Tuesday before last.',cost:{timber:60,iron:120,oil:100,goods:40},h:12,up:{iron:2,oil:1}}
 });
 /* tier II, High Command: each line 38 hexes in 21 hours (26 a day before 7 December 2026) and army +5% (what gold tier I gives), doubling by gold II */
-BTIER.staffhq={2:{n:'High Command',cost:{timber:200,iron:150,oil:80,goods:100},h:24,ug:2,uh:1.5,lines:{
+BTIER.staffhq={2:{n:'High Command',cost:{food:833,timber:450,iron:150,oil:80,goods:100},h:24,ug:2,uh:1.5,lines:{
   blitz:{n:'Blitz Command',s:'38 hexes in 21 hours, army +5% rising to +10% at gold II, and readiness back 10% sooner',d:'38 hexes in 21 hours, and readiness back 10% sooner. Army +5%. Uses 4 iron and 2 oil a day.',army:0.05,up:{iron:4,oil:2},mood:-3},
   occupy:{n:'Occupation Command',s:'38 hexes in 21 hours, army +5% rising to +10% at gold II, and the land you took in the last day 15% harder to win back',d:'38 hexes in 21 hours, and land taken in the last day 15% harder to win back. Army +5%. Uses 4 iron and 2 oil a day.',army:0.05,up:{iron:4,oil:2},mood:-3},
   combined:{n:'Combined Operations',s:'38 hexes in 21 hours, army +5% rising to +10% at gold II, and land taken in a landing counts once, not twice',d:'38 hexes in 21 hours, and a landing’s hexes count once, not twice. Army +5%. Uses 4 iron and 2 oil a day.',army:0.05,up:{iron:4,oil:2},mood:-3}}}};

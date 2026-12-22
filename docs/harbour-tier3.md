@@ -14,14 +14,15 @@ each rule already lived: tiers and gold in 0070/0710/0720/0730, landings in 1060
 ## The Sovereign Port
 
 - **Offered when:** a Grand Port (any of its three lines) has all five tier II blocks done (gold II).
-- **Retool:** 1,000 goods, 2,500 food, 500 timber and 500 oil, plus 5 gold bars, and 36 hours of work.
+- **Retool:** 1,000 goods, 2,500 food, 500 timber and 500 oil, plus 5 gold bars, and 32 hours of work (36 until 22 December 2026).
   - `fix:1` means no material surcharge. The cabinet's and the government's discounts still apply to the materials
     and the time, as they do for every work.
   - Gold is never discounted.
   - 2,500 food needs stores of at least 2,500. A Warehouse at level 2 gives 2,800. When the stores are too small, the
     row says to build or upgrade Warehouses.
-- **Blocks:** grey III to gold III. Each costs 3 times a tier I block's materials and takes twice as long, and the
-  gold goes 4, 8, 15, 25 and 38 bars.
+- **Blocks:** grey III to gold III. Each takes twice as long as at tier I, and the gold goes 4, 8, 15, 25 and 38 bars.
+  Their materials were 3 times a tier I block's; since 22 December 2026 each has its own price, with 800 to 2,705 food
+  and 150 to 950 oil (docs/building-prices.md). The gold block needs stores of at least 2,705 food.
 - **Gold in the construction queue:** gold never waits there. A tier III block starts only when the crew is free, and
   only one at a time. There is no "Plan all up to gold".
 - **Stopping:** a stopped retool gives back half its materials and every gold bar. A stopped block gives back its

@@ -132,6 +132,8 @@ try {
   check('the blocks’ gold: 1, 1, 1, 2, 2', /gold bars on the price too \(1, 1, 1, 2, 2\)/.test(pick3), pick3.slice(0, 400));
   await page.locator('#cx-drw').screenshot({ path: path.join(OUT, 'map-room-tier3-pick.png') });
   const ga = await gold();
+  /* 2,500 food since 22 December 2026, and the Chart House took 500: fill the stores again */
+  await edit((n, now) => { n.stock = { food: 2700, timber: 2700, iron: 2700, oil: 2700, goods: 2700 }; n.stockAt = now; n._stockSet = true; }); await sleep(300);
   await page.click('#cx-drw [data-act="tier-go"][data-ln="orders"]'); await sleep(400);
   b = await room(); const gb = await gold();
   check('the retool to the Expedition Office: 2 gold paid', b.tu && b.tu.l === 3 && b.tu.ln === 'orders' && b.tu.g === 2 && Math.round(ga - gb) === 2, { b, ga, gb });

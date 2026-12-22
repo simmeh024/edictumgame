@@ -18,6 +18,8 @@ Other income, growth, trade, rewards and player actions continue to affect actua
 
 ## Building material prices
 
+These are the prices of 23 November 2026. The owner has changed several since: docs/building-prices.md has the round of 22 December.
+
 Food, timber and oil in new-building and upgrade quotes are multiplied by 1.2, rounded up to whole units. Iron and goods retain their previous prices. This covers the five upgrade blocks, tier II retools, economy levels, warehouse tiers, city walls and space-building quotes (including their shipping oil). Build durations and output are unchanged.
 
 | Quote without cabinet or research discounts | Before | After |

@@ -3,12 +3,12 @@
    to tier III, in one of two lines chosen for good: the Admiralty (sea power: the landing parties, 1060) or the
    Abyssal Yard (deep-sea salvage, 0330, and the trench). The retool costs 1,000 goods, 2,500 food, 500 timber and
    500 oil as they stand (fix: no material surcharge; the cabinet's discount still applies) and 5 gold bars, and takes
-   36 hours; then five blocks, grey III to gold III, each 3 times a tier I block's price, twice as long, and 4, 8, 15,
+   32 hours (36 until 22 December 2026); then five blocks, grey III to gold III, priced in UP_PRICE, twice as long, and 4, 8, 15,
    25 and 38 gold bars (ugg): 95 bars for the whole climb. Gold is never discounted, never waits in the construction
    queue, and comes back whole when a retool or a block is stopped (0730, 0710, 0720). A tier III Harbour counts as
    gold and as a Grand Port wherever those count (any tier past I does). Each line makes food +8 and goods +8 a day,
    doubling by gold III. The owner's picks: lines 11 and 13 of harbour-tier3-ideas.md, and gold reading 3. */
-Object.assign(BTIER.harbour,{3:{n:'Sovereign Port',cost:{goods:1000,food:2500,timber:500,oil:500},fix:1,gold:5,h:36,ug:3,uh:2,ugg:[4,8,15,25,38],lines:{
+Object.assign(BTIER.harbour,{3:{n:'Sovereign Port',cost:{goods:1000,food:2500,timber:500,oil:500},fix:1,gold:5,h:32,ug:3,uh:2,ugg:[4,8,15,25,38],lines:{
   admiralty:{n:'Admiralty',s:`food +8 and goods +8 a day, doubling by gold III; landing parties that sail past the ${LND_RULES.max}-hex limit, land bigger and sooner, a navy of its own and stronger beaches nearby`,
     d:`Food +8 and goods +8 a day. Its landing parties sail ${LND_RULES.adm.cap} hexes past the ${LND_RULES.max}-hex limit for each block; its hostile landings reach ${LND_RULES.adm.h} hexes further a block and take ${LND_RULES.adm.hHex} hexes, its peaceful ones ${LND_RULES.adm.beach}, and every voyage from it is ${Math.round((1-LND_RULES.adm.fast)*100)}% quicker. It counts as a navy for all your Harbours. Hostile landings within ${LND_RULES.adm.near} hexes of the city meet defenders ${Math.round((LND_RULES.adm.def-1)*100)}% the stronger, and a Shore Battery here covers ${LND_RULES.adm.bat} hexes. Its salvage ship hauls ×2.`,
     res:{food:[0,8],goods:[0,8]}},
@@ -30,4 +30,4 @@ const DS_TR_CURIOS=['tt-lantern','tt-ingot','tt-astrolabe','tt-shell','tt-tooth'
 
 /* ── How to play: tier III in the cities' help, as tier II is ── */
 tierHelp=(f=>function(){const h=f.apply(this,arguments);try{const T=bTier('harbour',3);if(!h||!T)return h;const L=Object.values(T.lines);
-  return h+` A Grand Port at gold II can be retooled once more, to tier III, the ${T.n}, for ${costText(T.cost)}, ${T.gold} gold bars and ${T.h} hours’ work, in one of two lines: ${L.map(x=>`${tierA(x.n)} (${x.s})`).join(' or ')}. Its five upgrades then start again, each costing three times a first block and taking twice as long, with gold bars on the price too (${T.ugg.join(', ')}); gold never waits in the construction queue, and a retool or upgrade stopped gives every bar back.`;}catch(e){return h;}})(tierHelp);
+  return h+` A Grand Port at gold II can be retooled once more, to tier III, the ${T.n}, for ${costText(T.cost)}, ${T.gold} gold bars and ${T.h} hours’ work, in one of two lines: ${L.map(x=>`${tierA(x.n)} (${x.s})`).join(' or ')}. Its five upgrades then start again, each dearer than at the tier before and taking twice as long, with gold bars on the price too (${T.ugg.join(', ')}); gold never waits in the construction queue, and a retool or upgrade stopped gives every bar back.`;}catch(e){return h;}})(tierHelp);

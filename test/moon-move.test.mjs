@@ -90,10 +90,10 @@ test('levels: each finished upgrade on a tile raises its building, and its room,
   assert.ok(Math.abs(E.spState(col, now).K - E.spState(plain, now).K - 0.6) < 1e-9, 'a dome at level II: 1.8 million, not 1.2');
   assert.ok(Math.abs(E.spState(col, now + 2 * DAY).K - E.spState(plain, now).K - 1.2) < 1e-9, 'level III: 2.4 million');
   /* the price of a level: 1.5× and 2× the building's own, plus the shipping */
-  assert.deepEqual({ ...E.spCost(B, 'hd', null, 2) }, { iron: 675, goods: 450, oil: 200 });assert.deepEqual({ ...E.spCost(B, 'hd', null, 3) }, { iron: 900, goods: 600, oil: 200 });
+  assert.deepEqual({ ...E.spCost(B, 'hd', null, 2) }, { food: 312, iron: 960, goods: 450, oil: 200 });assert.deepEqual({ ...E.spCost(B, 'hd', null, 3) }, { food: 416, iron: 1280, goods: 600, oil: 200 });
   /* a Regolith Printer takes a quarter off the iron and the building time */
   const pr = { blds: [{ k: 'rp', d: now - DAY }] };
-  assert.deepEqual({ ...E.spCost(B, 'hd', pr) }, { iron: 338, goods: 300, oil: 200 });assert.equal(E.spHours(B, 'hd', pr), 15 + 6);
+  assert.deepEqual({ ...E.spCost(B, 'hd', pr) }, { food: 208, iron: 480, goods: 300, oil: 200 });assert.equal(E.spHours(B, 'hd', pr), 12 + 6);
   assert.equal(E.spLvTxt(B, 'hd', 2, 0), 'room for 1.8 million');
 });
 
