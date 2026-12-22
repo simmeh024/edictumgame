@@ -154,6 +154,15 @@ test('the limits: a day old, 25 a day, five defences a day, never an ally', asyn
   await db.doc('ppLadder/' + E.uid).set({ dn: PP.TICKETS, dd: ppDay(now) }, { merge: true });
   await rejects(civic(E, { op: 'ppPlay', p: [0, 1] }), 'pp_tickets');
   assert.equal((await civic(E, { op: 'ppState' })).me.tickets, 0);
+  /* 10 more at 12:00 UTC (the owner, 21 December 2026), never more than 25 left */
+  await clockTo(now - H + 12 * H);
+  assert.equal((await civic(E, { op: 'ppState' })).me.tickets, PP.TOPUP, 'ten at 12:00 UTC');
+  await civic(E, { op: 'ppPlay', p: [0, 1] });
+  const e1 = (await db.doc('ppLadder/' + E.uid).get()).data();
+  assert.equal(e1.dn, PP.TICKETS + 1); assert.equal(e1.dp, 1, 'a match of the afternoon');
+  assert.equal((await civic(E, { op: 'ppState' })).me.tickets, PP.TOPUP - 1);
+  await db.doc('ppLadder/' + E.uid).set({ dp: PP.TOPUP, dn: PP.TICKETS + PP.TOPUP }, { merge: true });
+  await rejects(civic(E, { op: 'ppPlay', p: [0, 1] }), 'pp_tickets');
   await clockTo(now + DAY);
   assert.equal((await civic(E, { op: 'ppState' })).me.tickets, PP.TICKETS, 'a new day');
 });

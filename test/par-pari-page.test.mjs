@@ -109,7 +109,7 @@ test('the next match: three themes face down, turned over at Find a match; the t
   assert.equal((h.match(/>Your defence</g) || []).length, 2, 'the defence in the theme marked');
   assert.match(h, /Your defence in the Legion: <b>[^<]+<\/b> and <b>[^<]+<\/b>, your two strongest cards in it, chosen for you/);
   assert.match(h, /<p class="eyebrow">Preseason · every region together/);
-  assert.match(h, />140</); assert.match(h, /Paper/); assert.match(h, /60 to Paper I\b/); assert.match(h, /7 of 25 left/);
+  assert.match(h, />140</); assert.match(h, /Paper/); assert.match(h, /60 to Paper I\b/); assert.match(h, /7 of 25 left <small class="prp-more">\+(10 at 12:00|18 at 00:00) UTC<\/small>/, 'when more come: 10 at noon, or all 25 at 00:00 UTC');
   assert.match(h, /id="prp-play" data-prp="play" disabled/, 'Play waits for two cards');
   /* a second drawing deals nothing again; another theme deals its own */
   P.PRP.dealtAt = 0;
@@ -265,11 +265,11 @@ test('refusals in the player’s words; a day’s matches all played', async () 
   P.m.view(); await tick(); await deal(P);
   P.click('pick', { i: '0' }); P.click('pick', { i: '2' });
   P.click('play'); await tick();
-  assert.match(P.PRP.msg, /25 ranked matches today/);
+  assert.match(P.PRP.msg, /^You have no ranked matches left just now\. (10 more at 12:00|25 more at 00:00) UTC\.$/);
   assert.equal(P.PRP.st.me.tickets, 0);
   const h = P.m.view();
   assert.match(h, /id="prp-play" data-prp="play" disabled/);
-  assert.match(h, /your defence still plays/);
+  assert.match(h, /You have no ranked matches left just now\. (10 more at 12:00|25 more at 00:00) UTC; your defence still plays/);
   P.click('defend'); await tick();
   assert.match(P.PRP.msg, /Pick two cards of the theme/);
   /* a theme no longer offered (the day turned, a match played elsewhere): put back, and the state read again */

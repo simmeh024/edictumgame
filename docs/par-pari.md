@@ -312,6 +312,11 @@ Or the player picks the nation: a **challenge** from their ladder's ranking (›
 
 - A nation a day old may play (`PP.AGE`), a guest nation too.
 - **25 ranked matches a day** (UTC, `PP.TICKETS`; the owner, 21 December 2026, was 10); defences do not count.
+- **10 more at 12:00 UTC** (`PP.TOPUP`, `PP.TOPUP_AT`; the owner, 21 December 2026: "add 10 extra matches to Par Pari
+  every day at 12:00 UTC, the max is still 25, so more won't go over it"), never more than 25 left at once
+  (`ppTickets`): a nation that played 4 in the morning has 25 after noon, not 31; one that played 20 has 15. 00:00 UTC
+  gives all 25 back as before. The record counts the day's attacks (`dn`) and those played from noon on (`dp`).
+  The page's *Today* says when more come ("+10 at 12:00 UTC", `ppMoreAt`), and reads the state again at that moment.
 - The server decides every match from both nations' saved records. Nothing the page sends but the two picks counts.
 
 ## Ladders
@@ -733,7 +738,7 @@ with …". A challenge (`ch`): "Valoria (Mistral Sea) challenged Svoboda (Frostm
   nation `{at, u, npc: 1, nm, rg, win, loss}`. `ppState` holds the same `draw` while one is kept.
 
 Refusals (`failed-precondition`, `details.code`): `pp_closed` before Par Pari opens, `nation_too_young` (with
-`readyAt`), `pp_tickets` when the day's 25 matches are played, `pp_picks` for picks that are not two cards of the hand,
+`readyAt`), `pp_tickets` when no ranked match is left ("10 more at 12:00 UTC", `ppMoreText`), `pp_picks` for picks that are not two cards of the hand,
 `pp_theme` for a theme that is not offered (or, to `ppDefend`, not one), `pp_design` for a design with a kind or a piece the studio
 has not, `pp_locked` (with `need`, the group index that unlocks it) for a piece not unlocked yet, `pp_foe` (with `why`,
 a key of `PP_MEET_WHY`, or `now` when the match found it could no longer be met) for a nation that cannot be challenged,

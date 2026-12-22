@@ -19,6 +19,9 @@ export const PP = Object.freeze({
   HAND: 5, PICKS: 2,
   DIV: 100, DIVS: 3,               // Seals a division, divisions a group (Porphyry has none)
   TICKETS: 25,                     // ranked matches a nation plays a day (UTC); the owner, 21 Dec 2026: 25 (was 10)
+  /* and at TOPUP_AT (12:00 UTC) TOPUP more, never more than TICKETS left at once (ppTickets); the owner, 21 Dec 2026:
+     "add 10 extra matches to Par Pari every day at 12:00 UTC, the max is still 25, so more won't go over it" */
+  TOPUP: 10, TOPUP_AT: 12 * 3600000,
   DRAW: 5,                         // the nations Find a match draws, face down; the Lot turns one over (ppDrawTurn)
   SWAPS: 1,                        // the free swaps of a match: another of the nations drawn turned over in its place
   ATTACKS: 5,                      // ranked matches a nation defends a day
@@ -298,7 +301,7 @@ export function ppRecord(L) {
   const ay = o.ay && typeof o.ay === 'object' && n(o.ay.n) > 0
     ? { n: n(o.ay.n), w: n(o.ay.w), l: n(o.ay.l), d: n(o.ay.d), s: Number.isFinite(+o.ay.s) ? Math.round(+o.ay.s) : 0, f: n(o.ay.f), t: n(o.ay.t) } : null;
   return { s, w: n(o.w), l: n(o.l), d: n(o.d), st: n(o.st), sh: n(o.sh), hi: n(o.hi), ss: n(o.ss), at: n(o.at),
-    dd: n(o.dd), dn: n(o.dn), df: n(o.df), mt: Array.isArray(o.mt) ? o.mt.filter(x => typeof x === 'string').slice(0, 40) : [], ls, top, cd: ppCdClean(o.cd),
+    dd: n(o.dd), dn: n(o.dn), dp: n(o.dp), df: n(o.df), mt: Array.isArray(o.mt) ? o.mt.filter(x => typeof x === 'string').slice(0, 40) : [], ls, top, cd: ppCdClean(o.cd),
     c1: Math.min(PP_TOP, n(o.c1)), fw: n(o.fw), bs: Math.max(n(o.bs), n(o.st)), xa: three(o.xa), xd: three(o.xd), cs, nb, ay,
     tr, tq, lt: typeof o.lt === 'string' && PP_THEME[o.lt] ? o.lt : '',
     dw: n(o.dw), bsd: n(o.bsd), bd: n(o.bd), bdd: n(o.bdd), bu: n(o.bu),
@@ -315,13 +318,35 @@ export function ppRoll(L, k) {
   const ls = R.w + R.l + R.d > 0 ? { k: R.ss, g: ppGroup(R.s).g, s: R.s, w: R.w, l: R.l, d: R.d } : R.ls;
   return { ...R, s, w: 0, l: 0, d: 0, st: 0, sh: 0, hi: s, ss: k, ls };
 }
-/* the record on a given day: the day's counts start again when the day has turned */
+/* the record on a given day: the day's counts start again when the day has turned. dd the UTC day they count, dn its
+   ranked matches, dp those of them played from PP.TOPUP_AT (12:00 UTC) on, df its defences, mt the nations it met */
 export function ppToday(L, now) {
   const R = ppRecord(L), day = ppDay(now);
-  return R.dd === day ? R : { ...R, dd: day, dn: 0, df: 0, dw: 0, mt: [] };
+  return R.dd === day ? R : { ...R, dd: day, dn: 0, dp: 0, df: 0, dw: 0, mt: [] };
 }
-/* ranked matches left today */
-export const ppTickets = (L, now) => Math.max(0, PP.TICKETS - ppToday(L, now).dn);
+/* from PP.TOPUP_AT (12:00 UTC) to the day's end */
+export const ppAfterNoon = now => now - ppDay(now) * PP.DAY >= PP.TOPUP_AT;
+/* ranked matches left: PP.TICKETS at 00:00 UTC, less one a match; at 12:00 UTC PP.TOPUP more, but never more than
+   PP.TICKETS left. So before noon PP.TICKETS less the day's matches; after it, what the morning left plus PP.TOPUP (at
+   most PP.TICKETS), less the matches since noon. */
+export function ppTickets(L, now) {
+  const R = ppToday(L, now);
+  if (!ppAfterNoon(now)) return Math.max(0, PP.TICKETS - R.dn);
+  const pm = Math.min(R.dp, R.dn), am = R.dn - pm;
+  return Math.max(0, Math.min(PP.TICKETS, Math.max(0, PP.TICKETS - am) + PP.TOPUP) - pm);
+}
+/* when more ranked matches come for a nation with `left` of them: at 12:00 UTC PP.TOPUP (up to PP.TICKETS left), at
+   00:00 UTC all PP.TICKETS. {at: that moment, n: how many more then, noon: it is the 12:00 UTC one} */
+export function ppMoreAt(left, now) {
+  const day = ppDay(now), l = Math.max(0, Math.min(PP.TICKETS, Math.floor(+left || 0)));
+  return ppAfterNoon(now) ? { at: (day + 1) * PP.DAY, n: PP.TICKETS - l, noon: false }
+    : { at: day * PP.DAY + PP.TOPUP_AT, n: Math.min(PP.TOPUP, PP.TICKETS - l), noon: true };
+}
+/* "10 more at 12:00 UTC", for a nation with `left` matches (ppMoreAt) */
+export function ppMoreText(left, now) {
+  const m = ppMoreAt(left, now), t = new Date(m.at).toISOString().slice(11, 16);
+  return `${m.n} more at ${t} UTC`;
+}
 /* The draw (docs/par-pari.md › Who you meet): Find a match draws PP.DRAW nations the matching may put against the
    player, face down, and the Lot turns one over: the nation the match is played against. One free swap a match
    (PP.SWAPS) turns over another of them in its place. pool: the nations drawn [{u, npc?: 1}] (computer nations only
@@ -372,7 +397,7 @@ export function ppSettle(L0, ev) {
   if (th) { const q = tq[th] || [wk, 0, 0, 0]; tq[th] = q.map((v, i) => i === ri + 1 ? v + 1 : v); }
   const out = { ...R, s: s2, st, sh, hi: Math.max(R.hi, s2), top: Math.max(R.top, G2.g), c1, at: ev.role === 'a' ? now : R.at,
     w: R.w + (ev.res === 'w' ? 1 : 0), l: R.l + (ev.res === 'l' ? 1 : 0), d: R.d + (ev.res === 'd' ? 1 : 0),
-    dn: R.dn + (ev.role === 'a' ? 1 : 0), df: R.df + (ev.role === 'b' ? 1 : 0),
+    dn: R.dn + (ev.role === 'a' ? 1 : 0), dp: R.dp + (ev.role === 'a' && ppAfterNoon(now) ? 1 : 0), df: R.df + (ev.role === 'b' ? 1 : 0),
     mt: ev.foe && !R.mt.includes(ev.foe) ? [...R.mt, ev.foe].slice(-40) : R.mt,
     fw: fb ? day : R.fw, bs: Math.max(R.bs, st), xa: bump(R.xa, ev.role === 'a'), xd: bump(R.xd, ev.role === 'b'),
     cs: ppCardTally(R.cs, ev.c, ev.role), nb: ppFoeTally(R.nb, ev.foe, ev.fnm, ev.res, now),
