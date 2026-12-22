@@ -158,6 +158,7 @@ try {
   await page.evaluate(() => window.__game.render()); await sleep(300);
   c = await card();
   check('the card now says Reward, three times', (c.match(/Reward: /g) || []).length === 3, c);
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint'))); /* every group's cards, far ones too */
   const el = await page.$('#ach-bld-works'); if (el) { await el.scrollIntoViewIfNeeded(); await sleep(600); await el.screenshot({ path: path.join(OUT, 'master-of-works.png') }); }
 
   check('no page errors', !errors.length, errors.join(' | '));

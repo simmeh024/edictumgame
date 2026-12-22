@@ -1995,20 +1995,68 @@ function rsState(n,i,now,bal){
 function rsFrontEra(n,k){const p=rsOf(n),b=rsBitsOf(p),d=rsDone(b),t=rsTopTier(d,k);return Math.min(5,rsEraOf(Math.min(24,t+1)));}
 function rsTileState(s){return s==='done'?`<span class="rs-st rs-st-done" title="Researched">${rsIco('check',20)}</span>`:s==='study'?`<span class="rs-st rs-st-study" title="Study under way">${rsIco('clock',20)}</span>`:s==='locked'?`<span class="rs-st rs-st-lock" title="Locked">${rsIco('lock',18)}</span>`:`<span class="rs-st rs-st-open" aria-hidden="true"></span>`;}
 const RS_ST_WORD={done:'Researched',study:'Study under way',open:'Available',poor:'Available, not yet affordable',locked:'Locked'};
-/* the head of every tab: the four figures */
+/* ── the head of every tab and the six categories (22 December 2026; css/2026-12-22-research-head.css) ──
+   Each category has a colour of its own (the owner's: rsk-t … rsk-s set --rk, and --rkt for its words). */
+const rsShare=(c,of)=>(c/of*100).toFixed(1)+'%';
+/* the technology the credits go towards: one to be had now, else the cheapest still to be saved for, else one short of
+   materials. Only a track's first unfinished tier can be open (rsWhy), so thirty are looked at, not 720 */
+function rsNextUp(n,now,bal){
+  const p=rsOf(n);if(!p||!p.i||!rsPlaced(n))return null;
+  const b=rsBitsOf(p),d=rsDone(b),st=stockNow(n,now);let best=null;
+  RS_TRACKS.forEach((_,k)=>{const t=rsTopTier(d,k)+1;if(t>RS_TIERS)return;
+    for(let s=0;s<RS_PER;s++){const i=rsIdx(k,t,s);if(rsHas(b,i)||!/^(open|poor)$/.test(rsState(n,i,now,bal)))continue;
+      const pr=rsPrice(n,i,now),need=lacking(rsMat(i),st),o=need.length?2:bal+1e-6>=pr?0:1;
+      if(!best||o<best.o||o===best.o&&pr<best.pr)best={i,pr,o,need};}});
+  return best;
+}
+function rsNextHTML(n,now){
+  const bal=rsBal(n,now),N=rsNextUp(n,now,bal);if(!N)return '';
+  const rate=rsRate(n,now),when=N.o===0?'ready now':N.o===2?'needs '+list(N.need):rate>0?('in '+fmtDur((N.pr-bal)/rate*DAY)).replace(/ /g,'\u00a0'):Math.ceil(N.pr-bal)+' RC to go';
+  return `<span class="bar"><i style="width:${(clamp(bal/N.pr,0,1)*100).toFixed(1)}%"></i></span><span class="fig-s"><span class="rs-wide">${esc(RS[N.i].n)}, </span>${N.pr} RC: ${esc(when)}</span>`;
+}
+/* the laboratory's way to its next level: the stages of the laboratory itself, then the research a level asks for, then its stages */
+const RS_INST_NEED=[[4,0,0],[8,4,0],[12,8,8],[16,16,16],[18,18,18],[20,20,20],[22,22,22],[24,24,24]];
+function rsInstShare(n,l){const need=RS_INST_NEED[l-1],top=rsBest(rsDone(rsBitsOf(rsOf(n))));return need.reduce((s,t,j)=>s+Math.min(t,top[j]),0)/need.reduce((s,t)=>s+t,0);}
+function rsLabNext(n,now){
+  const p=rsOf(n);if(!p||!rsPlaced(n))return null;
+  if(p.st<5||!p.i){const s=rsLabState(n,now);return {f:clamp((s.st+s.f)/5,0,1),t:'until it opens'};}
+  const l=(p.l|0)+1;if(l>8)return {f:1,t:'Every institution is built'};
+  const B=rsBuildState(n);if(B&&B.ok)return {f:rsLabState(n,now).xf,t:`Level ${roman(l+1)}: stage ${B.j+1} of ${B.N}`};
+  const f=rsInstShare(n,l);return {f,t:`Research for Level ${roman(l+1)}: ${Math.floor(f*100+1e-6)}%`};
+}
+/* the head of every tab: the technologies with a bar in six parts, one per category, then the three other figures */
 function rsFigs(n,now){
-  const p=rsOf(n),b=rsBitsOf(p),bal=rsBal(n,now),R=rsRateParts(n,now),c=rsCount(b),l=p.l|0;
-  return `<div class="figs gv-figs rs-figs">
-    <div class="fig"><span class="lbl">Research credits</span><span class="fig-v num" data-live="rs-bal">${Math.floor(bal)}</span><span class="fig-s">${p.i?'to spend':'from the inauguration'}</span></div>
-    <div class="fig"><span class="lbl">Daily generation</span><span class="fig-v num">+${fmtAmt(R.v)} RC</span><span class="fig-s">${R.idle?`<span class="dn">${esc(rsIdleShort(n))}</span>`:p.i?'a day':'once the laboratory opens'}</span></div>
-    <div class="fig"><span class="lbl">Technologies</span><span class="fig-v num">${c} <small class="fig-s">of ${RS_N}</small></span><span class="fig-s">${(p.q||[]).length?`${(p.q||[]).length} under study`:'researched'}</span></div>
-    <div class="fig"><span class="lbl">Laboratory</span><span class="fig-v"><span class="rs-dot${p.i?' on':''}" aria-hidden="true"></span> ${p.i?'Level '+roman(l+1):p.c?'Stage '+Math.min(5,p.st+1)+' of 5':'Not founded'}</span><span class="fig-s">${esc(cap1(p.i?rsInstName(n,l):p.nm||'the National Research Laboratory'))}</span></div>
-  </div>`;
+  const p=rsOf(n),b=rsBitsOf(p),bal=rsBal(n,now),R=rsRateParts(n,now),c=rsCount(b),l=p.l|0,q=(p.q||[]).length,L=rsLabNext(n,now);
+  const of=rsDone(b).map(t=>t.reduce((s,x)=>s+x,0)),lbl=(i,w,s)=>`<span class="lbl">${rsIco(i,16)}<span${s?' class="rs-wide"':''}>${w}</span>${s?`<span class="rs-slim">${s}</span>`:''}</span>`;
+  return `<div class="rs-figbox"><div class="figs gv-figs rs-figs">
+    <div class="fig rs-fig-t">${lbl('book','Technologies researched')}<span class="rs-cnt"><span class="fig-v num">${c}</span><span class="rs-of num">/${RS_N}</span> <span class="rs-pc num">(${rsShare(c,RS_N)})</span>${q?`<span class="fig-s">${q} under study</span>`:''}</span>
+      <span class="rs-six" role="img" aria-label="${esc(RS_TRACKS.map((T,k)=>`${T.n} ${of[k]} of ${RS_TN}`).join(', '))}">${RS_TRACKS.map((T,k)=>`<span class="rsk-${T.k}"><i class="rs-six-b">${of[k]?`<i style="width:${(of[k]/RS_TN*100).toFixed(1)}%"></i>`:''}</i><span class="num">${rsIco(T.ico,15)}${of[k]}</span></span>`).join('')}</span></div>
+    <div class="fig">${lbl('coins','Research credits','Credits')}<span class="fig-v num" data-live="rs-bal">${Math.floor(bal)}</span><span class="fig-s rs-wide">${p.i?'to spend':'from the inauguration'}</span><span class="rs-way" data-live="rs-next">${rsNextHTML(n,now)}</span></div>
+    <div class="fig">${lbl('clock','Daily generation','Daily')}<span class="fig-v num">+${fmtAmt(R.v)}<span class="rs-wide"> RC</span></span><span class="fig-s">${R.idle?`<span class="dn">${esc(rsIdleShort(n))}</span>`:p.i?'<span class="rs-slim">RC </span>a day':'once the laboratory opens'}</span></div>
+    <div class="fig">${lbl('flask','Laboratory','Lab')}<span class="fig-v"><span class="rs-dot${p.i?' on':''}" aria-hidden="true"></span> ${p.i?'Level '+roman(l+1):p.c?'Stage '+Math.min(5,p.st+1)+' of 5':'Not founded'}</span><span class="fig-s rs-wide">${esc(cap1(p.i?rsInstName(n,l):p.nm||'the National Research Laboratory'))}</span>${L?`<span class="rs-way rs-way-l"><span class="bar"><i style="width:${(L.f*100).toFixed(1)}%"></i></span><span class="fig-s">${esc(L.t)}</span></span>`:''}</div>
+  </div></div>`;
+}
+/* the picture on a category's card: the technology named here, else the category's first with a picture (so the later
+   ones get theirs as their pictures come in), else its own sign, large and faint */
+const RS_TRACK_ART={t:'t-domestic-markets',g:'g-public-health'};
+function rsTrackArt(k){
+  const T=RS_TRACKS[k];if(typeof rsArt!=='function')return '';
+  let h=RS_TRACK_ART[T.k]?rsArt(RS_TRACK_ART[T.k]):'';
+  for(let i=k*RS_TN;!h&&i<(k+1)*RS_TN;i++)h=rsArt(RS[i].id);
+  return h;
+}
+/* a category's button: its sign, name, count and share, the tier it is at, and its 24 tiers as blocks, four to an era */
+function rsTrackHTML(k,on,d){
+  const T=RS_TRACKS[k],c=d[k].reduce((s,x)=>s+x,0),t=Math.min(RS_TIERS,rsTopTier(d,k)+1),art=rsTrackArt(k),
+    at=c>=RS_TN?'Every tier complete':`Tier ${roman(t)} · ${RS_ERAS[rsEraOf(t)][0]}`;
+  return `<button type="button" class="rs-track rsk-${T.k}${on?' on':''}${art?' has-rsart':''}" data-act="rs-track" data-v="${k}" aria-pressed="${on}" aria-label="${esc(`${T.n}: ${c} of ${RS_TN} researched, ${rsShare(c,RS_TN)}. ${at}`)}">
+    <span class="rs-tk-i">${rsIco(T.ico,26)}</span><span class="rs-tk-b"><b>${T.n}</b><span class="num"><em>${c}/${RS_TN}</em> (${rsShare(c,RS_TN)})</span><span class="rs-tk-t">${esc(at)}</span></span>
+    <span class="rs-tk-s" aria-hidden="true">${d[k].slice(1).map(x=>x?`<i style="--f:${x/RS_PER*100}%"></i>`:'<i></i>').join('')}</span>${art||`<span class="rs-tk-g" aria-hidden="true">${rsIco(T.ico,116)}</span>`}</button>`;
 }
 /* ── the research tree: a track, an era of four tiers, five technologies a tier ── */
 function rsTreeHTML(n,now){
   const p=rsOf(n),b=rsBitsOf(p),d=rsDone(b),bal=rsBal(n,now),k=RSU.tr,era=RSU.era>=0?RSU.era:rsFrontEra(n,k);RSU.era=era;
-  const tracks=RS_TRACKS.map((T,j)=>{const c=d[j].reduce((s,x)=>s+x,0);return `<button type="button" class="rs-track${j===k?' on':''}" data-act="rs-track" data-v="${j}" aria-pressed="${j===k}">${rsIco(T.ico,26)}<b>${T.n}</b><span class="num">${c}/${RS_TN}</span></button>`;}).join('');
+  const tracks=RS_TRACKS.map((_,j)=>rsTrackHTML(j,j===k,d)).join(''),ink='rs-inks rsk-'+RS_TRACKS[k].k;
   const eras=RS_ERAS.map(([nm,a,z],e)=>{const full=[...Array(4)].every((_,q)=>d[k][a+q]>=RS_PER),open=a===1||d[k][a-1]>=RS_PER&&rsGates(k,a).every(g=>rsGateMet(g,d,k,p.l));
     return `<button type="button" role="tab" class="rs-era${e===era?' on':''}${full?' full':''}" data-act="rs-era" data-v="${e}" aria-selected="${e===era}">${open||full?'':rsIco('lock',14)}<span>${roman(a)}–${roman(z)}</span> ${esc(nm)}</button>`;}).join('');
   const [,a]=RS_ERAS[era];
@@ -2021,9 +2069,9 @@ function rsTreeHTML(n,now){
       return `<li><button type="button" class="rs-card rs-${st}${s===0?' rs-ms':''}${i===RSU.sel?' sel':''}${art?' has-rsart':''}" data-act="rs-sel" data-v="${i}" aria-pressed="${i===RSU.sel}" aria-label="${esc(r.n)}: ${RS_ST_WORD[st]}${pr?', '+pr+' RC':''}">
         <span class="rs-ci">${rsIco(r.ico,26)}</span><span class="rs-cb"><b>${esc(r.n)}</b><span class="rs-cc num">${st==='done'?'Researched':st==='study'?`${Math.round(frac*100)}% studied`:pr+' RC'}${s===0?' · <em>Milestone</em>':''}</span>${st==='study'?`<span class="bar rs-cbar"><i style="width:${(frac*100).toFixed(1)}%"></i></span>`:''}</span>${rsTileState(st)}${art}</button></li>`;}).join('');
     return `<div class="rs-col${d[k][t]>=RS_PER?' full':''}"><h3 class="rs-th"><span>Tier ${roman(t)}</span><span class="num">${gates.length?rsIco('lock',12)+' ':''}${d[k][t]}/5</span></h3><ol class="rs-cards">${cards}</ol>${gates.length?`<p class="rs-gate">${rsIco('lock',13)} ${esc(gates.map(g=>rsGateWords(g,k)).join('; '))}</p>`:''}</div>`;}).join('');
-  return `<div class="rs-tracks">${tracks}</div>
-    <div class="rs-eras" role="tablist" aria-label="Scientific eras">${eras}</div>
-    <div class="rs-treewrap"><div class="rs-treebox"><div class="rs-tree">${cols}</div></div>${rsDetailHTML(n,RSU.sel,now)}</div>
+  return `<div class="rs-trackbox"><div class="rs-tracks">${tracks}</div></div>
+    <div class="rs-eras ${ink}" role="tablist" aria-label="Scientific eras">${eras}</div>
+    <div class="rs-treewrap"><div class="rs-treebox ${ink}"><div class="rs-tree">${cols}</div></div>${rsDetailHTML(n,RSU.sel,now)}</div>
     ${rsMilestoneHTML(n,now)}`;
 }
 /* the detail panel: what it is, costs, needs, does, and the button */
@@ -2049,9 +2097,8 @@ function rsDetailHTML(n,i,now){
 /* the next institution, and how far the research is towards it */
 function rsMilestoneHTML(n,now){
   const p=rsOf(n),l=(p.l|0)+1;if(l>8)return `<div class="rs-next">${rsIco('landmark',22)}<span class="lbl">Next milestone</span><b>Every institution is built.</b></div>`;
-  const b=rsBitsOf(p),d=rsDone(b),top=rsBest(d);
-  const need=[[4,0,0],[8,4,0],[12,8,8],[16,16,16],[18,18,18],[20,20,20],[22,22,22],[24,24,24]][l-1],got=need.reduce((s,t,j)=>s+Math.min(t,top[j]),0),want=need.reduce((s,t)=>s+t,0),f=want?got/want:1;
-  const words=l<=3?['Complete Tier IV in one track','Tier VIII in one track and IV in another','Tier XII in one track and VIII in two others'][l-1]:`Complete Tier ${roman(need[0])} in three tracks`;
+  const f=rsInstShare(n,l);
+  const words=l<=3?['Complete Tier IV in one track','Tier VIII in one track and IV in another','Tier XII in one track and VIII in two others'][l-1]:`Complete Tier ${roman(RS_INST_NEED[l-1][0])} in three tracks`;
   return `<div class="rs-next">${rsIco('landmark',22)}<span class="lbl">Next milestone</span><b>${esc(cap1(rsInstName(n,l)))}</b><span class="hint">${esc(words)}</span><span class="bar rs-nbar" role="img" aria-label="${Math.round(f*100)}%"><i style="width:${(f*100).toFixed(1)}%"></i></span><span class="num">${Math.round(f*100)}%</span></div>`;
 }
 /* ── the laboratory, drawn: a building site that becomes a laboratory, then an academy ──

@@ -95,7 +95,14 @@ save to); `functions/civic.js` (the save permit calls `rsSettle`); `functions/al
    columns of five cards with lines between them, a detail panel with the price, prerequisites, materials, study time,
    discounts, exact effects and exactly why a locked one is locked), *Laboratory* (the building drawn as it rises
    and grows, the director, the stages, the eight institutions, the Grand Challenges), *Alliance cooperation* and
-   *Scientific record* (every discovery, stage, challenge, grant, letter and award by day, with filters). Later eras
+   *Scientific record* (every discovery, stage, challenge, grant, letter and award by day, with filters). Above every
+   tab stand four figures (`rsFigs`, 22 December 2026): the technologies with their share of the 720 and a bar in six
+   parts, the credits with what they go towards (`rsNextUp`: in the first unfinished tier of each track, the cheapest
+   that can be had now, else the cheapest to save for, with the time it takes), the credits a day, and the laboratory
+   with its way to the next level (`rsLabNext`: the research its next institution asks, then the stages of its works).
+   Each track has the owner's colour, one for the light and one for the dark theme, as `--rk`, with a shade of it for
+   words as `--rkt` (`game/parts/css/2026-12-22-research-head.css`): on its card (count, share, tier and era, 24 blocks
+   for its tiers, and one of its own pictures or else its sign) and on through its tree. Later eras
    can be inspected before they open. Only one era of one track is drawn at a time (20 cards). On a phone the four
    tiers stack in one column and the detail panel follows them.
 
@@ -421,8 +428,12 @@ and the only new listener is a player's own licences.
   credits at the rate).
 - `test/research.mjs` (`npm run test:research`, CI group 1): the whole path in the browser, desktop light and phone
   dark: the petition at 75, a veto and its return, the menu, founding, five stages, the grant, three discoveries,
-  a day away, the tree's eras and locks, a study, the Grand Challenges, the record and the first letter; no sideways
+  a day away, the head and the six categories at six widths and text sizes, the tree's eras and locks, a study, the
+  Grand Challenges, the record and the first letter; no sideways
   scroll on any tab on a phone.
+- `test/research-head.test.mjs` (in `npm run test:fx`): the head's four figures and the category cards: the shares, the
+  bar, what the credits go towards, the laboratory's next level, the pictures, and the owner's colours with every word
+  in them at 4.5:1 or better in both themes.
 - `test/research-edicts.test.mjs` (in `npm run test:fx`): the sixty edicts (ids, topics, effects within bounds, gambles,
   stories, appended last), the four laws and their conflicts, the game's bounds agreeing with the server's, the
   server's new study and credit bounds, and the effects' arithmetic on its own.
