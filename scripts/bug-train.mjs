@@ -1,6 +1,6 @@
 // The bug desk's release train (docs/bug-desk.md, part 4). A ticket the team resolved with a merged pull request goes
 // On train: its player is told when the fix reaches the game. After each deploy this moves those tickets on:
-//   - the deploy went live: each ticket whose pull request was merged into the commit that went live is Resolved, and its
+//   - the deploy went live: each ticket whose pull request is in the commit that went live (inCommit) is Resolved, and its
 //     player gets a letter saying the fix is in the game;
 //   - the deploy failed: the staff see "Error, not deployed" on the ticket, and the next slot of the train tries again;
 //     the player keeps On train, with a letter giving the new time only when the time changed.
@@ -12,7 +12,7 @@
 //
 //   GOOGLE_APPLICATION_CREDENTIALS=/path/outside/the/repo/key.json node scripts/bug-train.mjs --project <id> --outcome success
 //   node scripts/bug-train.mjs --project <id> --house                 # the tidying alone
-//   FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 node scripts/bug-train.mjs --project demo-edictum --outcome success --head-time <ms>
+//   FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 node scripts/bug-train.mjs --project demo-edictum --outcome success --head-time <ms> [--head-pr <n>]
 //
 // The deploy workflow runs it after the deploy, whether the deploy went through or not (.github/workflows/deploy.yml,
 // "Move the bug desk's tickets on the train"). It prints a JSON report.
@@ -35,13 +35,23 @@ const num = v => (typeof v === 'number' && isFinite(v) ? v : v && typeof v.toMil
 export const utc = ms => { const d = new Date(ms); return `${d.toISOString().slice(11, 16)} UTC on ${d.getUTCDate()} ${d.toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' })}`; };
 export const waitDays = cfg => { const w = Number(cfg && cfg.w); return Number.isInteger(w) && w >= 1 && w <= 60 ? w : WAIT_DAYS; };
 
-/* After a deploy → [{id, do: 'resolve'} | {id, do: 'error', eta, tell}]. tickets: [{id, st, pm (when its pull request
-   was merged, ms), eta}]. ok: the deploy went live; headT: when the commit it deployed was made (ms): a pull request
-   merged at or before it is in it. slots: the train's hours ([] when it is off: no new time to give). */
-export function trainPlan(tickets, { ok, headT, now, slots = DEFAULT_SLOTS }) {
+/* the pull request a commit on main merged, from the first line of its message as GitHub writes it, or 0. Only that
+   line counts: a "(#839)" at the end of a title is as often an issue here */
+export const prOfHead = subject => { const m = /^Merge pull request #(\d+) from \S/.exec(String(subject || '')); return m ? Number(m[1]) : 0; };
+/* whether a pull request (its number, and when it was merged, ms) is in a commit ({headT: when it was made, ms, pr: the
+   pull request it merged}): merged at or before it, or merged by it. The second is needed because GitHub notes the time
+   of a merge just after it makes the commit, a second later more often than not (61 of 100 merges, December 2026): by
+   time alone, the pull request a deploy was started for was not in it, and its ticket stayed On train until the deploy
+   after (VIT-LPG31, a hotfix). A few seconds' grace would do too, but could take in the next merge as well. */
+export const inCommit = (c, pr, pm) => !!c && num(pm) > 0 && (num(pm) <= num(c.headT) || (num(c.pr) > 0 && Number(pr) === num(c.pr)));
+
+/* After a deploy → [{id, do: 'resolve'} | {id, do: 'error', eta, tell}]. tickets: [{id, st, pr (its Fixed by), pm (when
+   that pull request was merged, ms), eta}]. ok: the deploy went live; headT, pr: the commit it deployed (inCommit).
+   slots: the train's hours ([] when it is off: no new time to give). */
+export function trainPlan(tickets, { ok, headT, pr = 0, now, slots = DEFAULT_SLOTS }) {
   const out = [];
   for (const t of tickets) {
-    if (!t || t.st !== 'train' || !(num(t.pm) > 0) || num(t.pm) > headT) continue;
+    if (!t || t.st !== 'train' || !inCommit({ headT, pr }, t.pr, t.pm)) continue;
     if (ok) { out.push({ id: t.id, do: 'resolve' }); continue; }
     const eta = slots.length ? nextSlot(now, slots) : num(t.eta);
     out.push({ id: t.id, do: 'error', eta, tell: slots.length > 0 && Math.abs(eta - num(t.eta)) >= 60e3 });
@@ -50,7 +60,7 @@ export function trainPlan(tickets, { ok, headT, now, slots = DEFAULT_SLOTS }) {
 }
 
 /* The tidying → [{id, do: 'close', why: 'resolved' | 'waiting'} | {id, do: 'resolve'}]. last: deskTrain/last, the
-   newest deploy that went live ({ok, headT}), or null. */
+   newest deploy that went live ({ok, headT, pr}), or null. */
 export function housePlan(tickets, { now, cfg = null, last = null }) {
   const out = [], wait = waitDays(cfg) * DAY;
   for (const t of tickets) {
@@ -58,7 +68,7 @@ export function housePlan(tickets, { now, cfg = null, last = null }) {
     const since = Math.max(num(t.ut), num(t.t));
     if (t.st === 'fixed' && since && now - since >= RESOLVED_DAYS * DAY) out.push({ id: t.id, do: 'close', why: 'resolved' });
     else if (t.st === 'waiting' && !num(t.responseAt) && since && now - since >= wait) out.push({ id: t.id, do: 'close', why: 'waiting' });
-    else if (t.st === 'train' && last && last.ok && num(t.pm) > 0 && num(t.pm) <= num(last.headT)) out.push({ id: t.id, do: 'resolve' });
+    else if (t.st === 'train' && last && last.ok && inCommit(last, t.pr, t.pm)) out.push({ id: t.id, do: 'resolve' });
   }
   return out;
 }
@@ -75,16 +85,20 @@ export async function runBugTrain(db, { now = Date.now(), deploy = null, house =
   const [cfgSnap, lastSnap] = await Promise.all([db.doc('deskConfig/sla').get(), db.doc('deskTrain/last').get()]);
   const cfg = cfgSnap.exists ? cfgSnap.data() : null;
   let last = lastSnap.exists ? lastSnap.data() : null;
+  const staffOf = new Map(), staffFor = async ids => { const miss = ids.filter(id => !staffOf.has(id)); if (miss.length) for (const s of await db.getAll(...miss.map(id => db.doc('bugStaff/' + id)))) staffOf.set(s.id, s.exists ? s.data() : {}); };
+  /* Fixed by is the staff's field: the plans need it for the tickets On train */
+  await staffFor(tickets.filter(t => t.st === 'train').map(t => t.id));
+  for (const t of tickets) if (t.st === 'train') t.pr = Number(staffOf.get(t.id).pr) || 0;
+  const live = deploy && deploy.ok ? { ok: true, headT: deploy.headT, pr: num(deploy.pr), sha: String(deploy.sha || ''), run: String(deploy.run || ''), t: ts(now) } : null;
   const plan = [];
   if (deploy) {
     plan.push(...trainPlan(tickets, { ...deploy, now }));
-    if (deploy.ok) last = { ok: true, headT: deploy.headT };
+    if (live) last = live;
   }
   if (house) for (const p of housePlan(tickets, { now, cfg, last })) if (!plan.some(x => x.id === p.id)) plan.push(p);
-  if (!plan.length) { if (deploy && deploy.ok) await db.doc('deskTrain/last').set({ ok: true, headT: deploy.headT, sha: String(deploy.sha || ''), run: String(deploy.run || ''), t: ts(now) }); return report; }
+  if (!plan.length) { if (live) await db.doc('deskTrain/last').set(live); return report; }
   const byId = new Map(tickets.map(t => [t.id, t]));
-  const staffSnaps = await db.getAll(...plan.map(p => db.doc('bugStaff/' + p.id)));
-  const staffOf = new Map(staffSnaps.map(s => [s.id, s.exists ? s.data() : {}]));
+  await staffFor(plan.map(p => p.id));
   const known = new Set();
   let batch = db.batch(), n = 0;
   const flush = async () => { if (n) await batch.commit(); batch = db.batch(); n = 0; };
@@ -119,7 +133,7 @@ export async function runBugTrain(db, { now = Date.now(), deploy = null, house =
     }
     if (n >= 400) await flush();
   }
-  if (deploy && deploy.ok) { batch.set(db.doc('deskTrain/last'), { ok: true, headT: deploy.headT, sha: String(deploy.sha || ''), run: String(deploy.run || ''), t: ts(now) }); n++; }
+  if (live) { batch.set(db.doc('deskTrain/last'), live); n++; }
   await flush();
   return report;
 }
@@ -132,9 +146,11 @@ async function main() {
   if (!projectId) { console.error('bug-train.mjs: name the project with --project <id>'); process.exit(2); }
   const house = args.includes('--house'), outcome = opt(args, '--outcome'), now = Number(opt(args, '--now')) || Date.now();
   if (!house && !['success', 'failure', 'cancelled'].includes(outcome)) { console.error('bug-train.mjs: --outcome success|failure, or --house'); process.exit(2); }
-  let headT = Number(opt(args, '--head-time')) || 0;
-  if (!house && !headT) { try { headT = Number(execFileSync('git', ['log', '-1', '--format=%ct'], { encoding: 'utf8' }).trim()) * 1000; } catch { headT = 0; } }
-  const deploy = house ? null : { ok: outcome === 'success', headT: headT || now, sha: env.GITHUB_SHA || '', run: opt(args, '--run') || env.RUN_URL || '', slots: slotsOf(env.DEPLOY_SLOTS).slots };
+  let headT = Number(opt(args, '--head-time')) || 0, pr = Number(opt(args, '--head-pr')) || 0;
+  if (!house && !headT) {
+    try { const [ct, ...subject] = execFileSync('git', ['log', '-1', '--format=%ct %s'], { encoding: 'utf8' }).trim().split(' '); headT = Number(ct) * 1000 || 0; pr = pr || prOfHead(subject.join(' ')); } catch { headT = 0; }
+  }
+  const deploy = house ? null : { ok: outcome === 'success', headT: headT || now, pr, sha: env.GITHUB_SHA || '', run: opt(args, '--run') || env.RUN_URL || '', slots: slotsOf(env.DEPLOY_SLOTS).slots };
   /* firebase-admin is the referee's (functions/), installed by the deploy before this runs */
   const require = createRequire(new URL('../functions/package.json', import.meta.url));
   const { initializeApp, applicationDefault } = require('firebase-admin/app');

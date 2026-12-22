@@ -4,7 +4,7 @@
 // player after seven. Run with: npm run test:fx
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { trainPlan, housePlan, runBugTrain, waitDays, utc, DAY, HOUR, CLOSED_WAIT } from '../scripts/bug-train.mjs';
+import { trainPlan, housePlan, runBugTrain, inCommit, prOfHead, waitDays, utc, DAY, HOUR, CLOSED_WAIT } from '../scripts/bug-train.mjs';
 
 const T0 = Date.UTC(2026, 11, 11, 17, 30);           /* 17:30 UTC: the next train is 18:00 */
 
@@ -32,6 +32,32 @@ test('after a deploy that went live: the tickets whose pull request is in it are
   const plan = trainPlan([{ id: 'A', st: 'train', pm: head - 1, eta: T0 }, { id: 'B', st: 'train', pm: head + 60e3, eta: T0 + 6 * HOUR },
     { id: 'C', st: 'progress', pm: head - 1 }, { id: 'D', st: 'train' }], { ok: true, headT: head, now: T0 });
   assert.deepEqual(plan, [{ id: 'A', do: 'resolve' }], 'B was merged after the commit that went live; D has no merge time');
+});
+
+/* the real case: pull request #1276, a hotfix, merged by commit 179e206c at 15:11:48 UTC on 22 December 2026. GitHub gave
+   15:11:49 as the time of the merge, so its own deploy left VIT-LPG31 On train */
+const HOTFIX = { pr: 1276, pm: 1797952309000 }, ITS_COMMIT = { headT: 1797952308000, pr: 1276 };
+
+test('a deploy started by a merge resolves that pull request’s ticket, though GitHub times the merge a second after its commit', () => {
+  const t = { id: 'VIT-LPG31', st: 'train', eta: 1797953233515, ...HOTFIX }, at = { now: 1797952508000 };
+  assert.deepEqual(trainPlan([t], { ok: true, ...ITS_COMMIT, ...at }), [{ id: 'VIT-LPG31', do: 'resolve' }]);
+  assert.deepEqual(housePlan([t], { ...at, last: { ok: true, ...ITS_COMMIT } }), [{ id: 'VIT-LPG31', do: 'resolve' }], 'the tidying too, when the ticket came after the deploy');
+  assert.equal(trainPlan([t], { ok: false, ...ITS_COMMIT, ...at })[0].do, 'error', 'and its failed deploy shows as an error');
+});
+
+test('a pull request merged after the live commit waits, however close behind it came', () => {
+  const next = { id: 'N', st: 'train', eta: T0, pr: 1277 };
+  for (const s of [1, 2, 30, 3600]) assert.deepEqual(trainPlan([{ ...next, pm: ITS_COMMIT.headT + s * 1000 }], { ok: true, ...ITS_COMMIT, now: T0 }), [], s + ' s after');
+  assert.equal(inCommit(ITS_COMMIT, 1277, ITS_COMMIT.headT), true, 'merged by then: in it');
+  assert.equal(inCommit(ITS_COMMIT, 1276, 0), false, 'never merged');
+  assert.equal(inCommit({ headT: ITS_COMMIT.headT }, 1276, HOTFIX.pm), false, 'a commit that names no pull request goes by its time');
+  assert.equal(inCommit({ headT: ITS_COMMIT.headT, pr: 0 }, 0, HOTFIX.pm), false, 'nor does a ticket with none linked match it');
+  assert.equal(inCommit(null, 1276, HOTFIX.pm), false);
+});
+
+test('the pull request a commit merged, from GitHub’s own line only', () => {
+  assert.equal(prOfHead('Merge pull request #1276 from simmeh024/moon-colony-kept'), 1276);
+  for (const s of ['Merge main (#1275) into moon-colony-kept', 'The dark suite counts calls from when the switch is off again (#839)', 'Revert "Merge pull request #1276 from simmeh024/moon-colony-kept"', '', undefined]) assert.equal(prOfHead(s), 0, String(s));
 });
 
 test('after a failed deploy: Error, not deployed, and a new time only when it moved', () => {
@@ -77,7 +103,26 @@ test('a deploy that went live: Resolved, a letter, a line on the conversation an
   assert.equal(st.dep, '', 'an earlier Error, not deployed is cleared');
   assert.equal(st.log.length, 2); assert.match(st.log[1].x, /went live/); assert.equal(st.log[1].by, 'train');
   assert.equal(db.store.get('known/VIT-AAAAA').st, 'fixed');
-  assert.deepEqual(db.store.get('deskTrain/last'), { ok: true, headT: head, sha: 'abc', run: 'https://x/run/1', t: T0 });
+  assert.deepEqual(db.store.get('deskTrain/last'), { ok: true, headT: head, pr: 0, sha: 'abc', run: 'https://x/run/1', t: T0 });
+});
+
+test('a hotfix’s own deploy: its ticket is Resolved by Fixed by, the ticket of the next merge waits, and the live pull request is kept', async () => {
+  const db = fakeDb({
+    'bugs/VIT-LPG31': { by: 'dave', ti: 'My Lunar Colony disappeared', st: 'train', pm: HOTFIX.pm, eta: 1797953233515, t: T0 },
+    'bugs/VIT-NEXT1': { by: 'erin', ti: 'Later', st: 'train', pm: HOTFIX.pm, eta: 1797953233515, t: T0 },
+    'bugStaff/VIT-LPG31': { pr: 1276, own: 'staff1', log: [{ k: 'e', by: 'github', x: 'on the train', t: 1 }] },
+    'bugStaff/VIT-NEXT1': { pr: 1277 },
+  });
+  const r = await runBugTrain(db, { now: 1797952508000, deploy: { ok: true, ...ITS_COMMIT, sha: '179e206c' } });
+  assert.deepEqual(r.resolved, ['VIT-LPG31']);
+  assert.equal(db.store.get('bugs/VIT-LPG31').st, 'fixed'); assert.equal(db.store.get('bugs/VIT-NEXT1').st, 'train');
+  assert.deepEqual(under(db, 'bugLetters/dave/items/').map(l => l.kind), ['live'], 'and the player gets the letter');
+  assert.equal(db.store.get('bugStaff/VIT-LPG31').own, 'staff1'); assert.equal(db.store.get('bugStaff/VIT-LPG31').log.length, 2);
+  assert.equal(db.store.get('deskTrain/last').pr, 1276);
+  /* the ticket put On train only after that deploy: the tidying finds it by the pull request kept */
+  db.store.set('bugs/VIT-LATE1', { by: 'finn', ti: 'Same fix', st: 'train', pm: HOTFIX.pm, t: T0 }); db.store.set('bugStaff/VIT-LATE1', { pr: 1276 });
+  assert.deepEqual((await runBugTrain(db, { now: 1797952600000 })).resolved, ['VIT-LATE1']);
+  assert.equal(db.store.get('bugs/VIT-NEXT1').st, 'train');
 });
 
 test('a failed deploy: the staff see the error, the player hears of the new time once', async () => {
