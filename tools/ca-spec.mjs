@@ -75,7 +75,7 @@ export function specData(entries = SCHEMA.entries) {
     examples: M.missing.length ? [] : EXAMPLES.map(b => musterOf(b, M.cfg)),
     tierBase: vals['battle.tier.base'],
     caps: Object.fromEntries(['forces', 'situation', 'ground', 'support'].map(k => [k, vals['battle.cap.' + k]])),
-    balance: { battles: BALANCE.battles, seed: BALANCE.seed, tierStep: BALANCE.tierStep.slice(), promises: PROMISES.map(p => p.k), typical: TYPICAL_NATIONS.nations },
+    balance: { battles: BALANCE.battles, seed: BALANCE.seed, tierStep: BALANCE.tierStep.slice(), campaign: { ...BALANCE.campaign }, promises: PROMISES.map(p => p.k), typical: TYPICAL_NATIONS.nations },
   };
 }
 
@@ -226,7 +226,8 @@ export function spec(entries = SCHEMA.entries, today = todayOf()) {
     `runs (seed ${BALANCE.seed}). It runs in CI with stand-in numbers (\`node tools/ca-balance.mjs --check\`), because the game's own battle`,
     'numbers are set in the portal and are not in this repository: CI catches a change to the formula that breaks a',
     'promise. The portal runs it on the game\'s own numbers whenever one is saved, and refuses a set that breaks a promise.',
-    'The tools read the thresholds here from `specData().balance`. Losses come with the resolver: #837 adds them.', '',
+    'The tools read the thresholds here from `specData().balance`. It also fights a full-cap campaign for every pair of',
+    'typical nations (#830, idea 465; `functions/ca-loss-core.js`); #837 adds battles between divisions, sieges and the caps.', '',
     `**The typical nations** are the economy sheet's five sizes (figures of ${T.figures}). Each has the army today's game`,
     `gives its median people at middle settings (${T.settings}),`,
     'and brings one division as Muster Day deals it (section 1), at a tier from I to X. Some battles add artillery and',

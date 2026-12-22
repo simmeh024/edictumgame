@@ -24,11 +24,13 @@ Each battalion, in a division or a reserve, is a map (Firestore keeps no array i
 | `x` | experience, 0 to 4, three decimals: Green, Trained, Veteran, Elite, Legendary, worn as OR-1, OR-3, OR-5, OR-7, OR-9 |
 | `pk` | the most units it has held (never fewer than it holds): "below half strength" is read from it |
 | `u` | its units by mark, `{mark: count}`: a battalion may hold several marks of its model |
-| `wc` | wounded crew waiting to return (0 until losses come with the battles) |
+| `wc` | wounded crew, who came with the battles (#830, [docs/ca-losses.md](ca-losses.md)) |
+| `wh` | until when the wounded lie, in ms; none without wounded. After it they are healed and count no more |
 
 - **Experience joins by count.** 30 Veterans (2) joined by 10 Green (0) make 40 at 1.5.
 - **Leaving keeps the band.** Units that leave a battalion take its experience with them. In a reserve they join the
   battalion of the same model and the same experience, or start one of their own, so Veterans never melt into Green.
+- **Battles give it, and heavy losses take a band** (#830, [docs/ca-losses.md](ca-losses.md)).
 - **Peaks.** When units leave, the battalion's peak drops by as many (it never drops below what it holds), so a
   battalion that gave units away is not "below half". Units lost in battle leave the peak where it was.
 - **The wounded** go with a battalion only when it moves whole.
@@ -40,7 +42,7 @@ Each battalion, in a division or a reserve, is a map (Firestore keeps no array i
 
 | Field | What it is |
 |---|---|
-| `div` | `{[id]: {b, n, at, g?, rd?, c?, mr?, df?, s: [slot]}}`: each division's base, its number (1st, 2nd…), when it was formed, whether it is a Guard (Muster Day, #807), its readiness `{gr, p, t}` (#802, [docs/ca-readiness.md](ca-readiness.md); none is grade I, empty from its forming), its commander `{nm, r, t, m}` (#801, [docs/ca-commanders.md](ca-commanders.md); none is a Colonel named from its id), the march it is away on (#827, [docs/ca-marches.md](ca-marches.md); none when it is home), when it last defended (#829, one battle a tick; the resolver writes it), its slots |
+| `div` | `{[id]: {b, n, at, g?, rd?, c?, mr?, df?, lc?, s: [slot]}}`: each division's base, its number (1st, 2nd…), when it was formed, whether it is a Guard (Muster Day, #807), its readiness `{gr, p, t}` (#802, [docs/ca-readiness.md](ca-readiness.md); none is grade I, empty from its forming), its commander `{nm, r, t, m}` (#801, [docs/ca-commanders.md](ca-commanders.md); none is a Colonel named from its id), the march it is away on (#827, [docs/ca-marches.md](ca-marches.md); none when it is home), when it last defended (#829, one battle a tick; the resolver writes it), the part of a unit its battles still owe (#830), its slots |
 | `rs` | `{[base]: [slot]}`: each base's reserve |
 | `rv` | the revision, one up at every change |
 
@@ -136,11 +138,12 @@ The Cities page, under the military bases, has a **Divisions** section (`#cdv-se
 its level and how many divisions it holds; each division as a card (name, type, slots used, strengths and weaknesses,
 its battalions with count of limit, band and rank, marks); the reserve; **Form a division** (choose battalions and how
 many of each, at most a battalion's limit). Each battalion has **Move…** (where to, how many), each division
-**Disband…** (asks first). Every change is checked by the same rules before it is sent. A page that only looks on
+**Disband…** (asks first). A division away on a march offers neither: its card says where it is, its supply, and **Order
+home** (#831, [docs/ca-marches.md](ca-marches.md) › Holding the hex). Every change is checked by the same rules before it is sent. A page that only looks on
 (another region watched, or another nation's preview: `cabActs`) offers no button.
 
 It follows two documents, both the nation's own: `caForces/{uid}` (listener `ca.army`) and `caLedger/{uid}`
-(`ca.ledger`, its head only).
+(`ca.ledger`, its head only), and the nation's marches that are not over (`ca.marches`, #831).
 
 ## Tester tools
 
@@ -159,10 +162,10 @@ fetches neither lazy page, and the callable refuses the ops (`ca_off`) before an
 | What | Reads | Writes |
 |---|---|---|
 | A change | the config (cached), 1 ledger head, 1 nation (its region), 1 army record, the nation's bases (up to 6) | 2: the army record and the ledger head, plus its page |
-| The page, while open | 2 listeners | 0 |
+| The page, while open | 3 listeners (the third the marches not over, empty for a nation at rest) | 0 |
 
 A nation reorganising its army a few times a day costs a few dozen reads and writes. A nation that never touches its
-divisions costs nothing beyond the two listeners while its Cities page data is loaded.
+divisions costs nothing beyond the three listeners while its Cities page data is loaded.
 
 ## Tests
 

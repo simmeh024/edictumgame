@@ -70,7 +70,8 @@ of the five has no value, strength is refused (`ca_cfg_unset`) rather than guess
 
 `lossesSeal(tx, F, { reg, parts, o, r, lost })` runs in the caller's transaction, after `forcesLoad`.
 
-- `lost` is `[{div, m, mk, c}]`: a division, a model, a mark and a count.
+- `lost` is `[{div, i?, m, mk, c}]`: a division, its battalion (`i`, the slot, as `armyOf` gives it on each unit), a model, a
+  mark and a count. A loss that names no battalion starts at the first with that model and mark.
 - It writes `lose` entries in the nation's ledger, with `r` naming the battle.
 - It cuts the division's slots. A mark with none left goes.
 - A loss is held to what the division really has of that model and mark, which is its slot held to the ledger. More is
@@ -78,8 +79,8 @@ of the five has no value, strength is refused (`ca_cfg_unset`) rather than guess
 - It runs the same for a nation that is offline: the defender never has to call. The next strength read in the same
   transaction, and every read after it, already counts the losses.
 
-It is refused (`ca_off`) outside the Forbidden Reach while `ca1` is off. How many units a battle costs is 1d-06's
-(idea 465); this is how the losses are applied.
+It is refused (`ca_off`) outside the Forbidden Reach while `ca1` is off. How many units a battle costs is
+[docs/ca-losses.md](ca-losses.md)'s (#830, idea 465); this is how the losses are applied.
 
 ## For a builder
 

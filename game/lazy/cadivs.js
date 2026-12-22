@@ -2,13 +2,15 @@
    Under the military bases, each base's divisions and reserve: every division's type, its battalions (model, units of
    the battalion's most, experience band and rank, marks) and its strengths and weaknesses; the battalions waiting in the
    reserve; and the three changes: form a division from reserve battalions, move units between a battalion and another
-   at the same base, and disband a division. Each division's commander (#801): name, rank and merit, and Promote. The rules are the server's own (lazy page cadivcore, written from
+   at the same base, and disband a division. Each division's commander (#801): name, rank and merit, and Promote. Where a
+   division in the field is, its supply, and Order home (#831); a battalion's wounded, how far it is to its next band, and
+   what a division's last battle cost it (#830). The rules are the server's own (lazy page cadivcore, written from
    functions/ca-div-core.js), so the page refuses with the server's words before it asks, and draws what the server
    will hold: every count held to the army ledger.
    G is what the game lends this file (LZ_API.cadivs, game/parts/js/2026-12-19-ca-divisions.js). */
 (window.EdictumLazy || (window.EdictumLazy = {})).cadivs = function (G) {
   'use strict';
-  const { S, CDV, CAB, CAB_LV, esc, render, toast, caCfg, cabMine, cabActs, cabPaid, cabLack, cabCost, fmtWait, pol, maxReady, READY_BASE, RESERVE_READY, rsFxN, regMs, lzMod } = G;
+  const { S, CDV, CAB, CAB_LV, esc, render, toast, caCfg, cabMine, cabActs, cabPaid, cabLack, cabCost, fmtWait, pol, maxReady, READY_BASE, RESERVE_READY, rsFxN, regMs, lzMod, CMR, MAP, placePhrase, cmrDue } = G;
   const K = () => lzMod('cadivcore');
   /* the readiness rules (#802; game/lazy/careadycore.js, written from functions/ca-ready-core.js) */
   const R = () => lzMod('careadycore');
@@ -50,7 +52,12 @@
   const word = (m, n) => { const w = K().UNIT_WORDS[model(m).branch]; return w ? w[n === 1 ? 0 : 1] : (n === 1 ? 'unit' : 'units'); };
   const marks = sl => { const k = Object.keys(sl.u).map(Number).sort((a, b) => a - b); return k.length ? (k.length === 1 ? 'Mk ' + k[0] : `Mk ${k[0]}–${k[k.length - 1]}`) : ''; };
   const band = x => { const C = K(), i = Math.min(C.EXP_BANDS.length - 1, Math.floor(fin(x) ? x + 1e-9 : 0)); return `${C.EXP_BANDS[i]} (${C.EXP_RANKS[i]})`; };
+  /* how far a battalion between two bands is to the next (#830: battles teach it) */
+  const toNext = x => { const C = K(), i = Math.floor(x + 1e-9), p = Math.floor((x - i) * 100 + 1e-6); return fin(x) && i < C.EXP_BANDS.length - 1 && p > 0 ? `, ${p}% of the way to ${C.EXP_BANDS[i + 1]}` : ''; };
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  /* a battalion's wounded soldiers who still lie (#830; the crew rules, game/lazy/cacrewcore.js, once they are in) */
+  const wounded = sl => { const W = lzMod('cacrewcore'); return W ? W.woundedAt(sl, Date.now()) : 0; };
+  const soldiers = n => `${n.toLocaleString('en-GB')} ${n === 1 ? 'soldier' : 'soldiers'}`;
   const andList = l => (l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0] || '');
 
   /* ── readiness (#802; docs/ca-readiness.md) ── */
@@ -149,13 +156,75 @@
     CDV.busy = false; render();
   }
 
+  /* ── in the field (#831; docs/ca-marches.md › Holding the hex) ── */
+  /* the march rules, the server's own (game/lazy/camarchcore.js, written from functions/ca-march-core.js) */
+  const F = () => lzMod('camarchcore');
+  const marchOf = d => (d.mr && CMR && CMR.all && CMR.all.get(d.mr)) || null;
+  const hexes = n => plural(n, 'hex', 'hexes');
+  /* where a division away from its base is, as a sentence */
+  function whereText(d, m, now) {
+    if (!m) return CMR && CMR.err ? CMR.err : 'Away on a march.';
+    const at = F().marchAt(m), to = m.h[m.h.length - 1], left = t => (t > now ? 'in ' + fmtWait(t - now) : 'any moment now');
+    if (m.st === 'go') return `${m.k === 'at' ? 'On its way to attack a hex' : 'On its way to a hex'} ${placePhrase(to)}: there ${left(m.end)}.`;
+    if (m.st === 'back') return `On its way home: there ${left(m.hm)}.`;
+    if (m.hd) return `Holds a hex ${placePhrase(at)}${m.ls && m.ls !== 'own' ? ', which stays its owner’s land' : ''}. It defends it, and can march on from there.`;
+    return `${m.st === 'stop' ? 'Stopped on a hex' : 'Stands on a hex'} ${placePhrase(at)}. It can march on from there.`;
+  }
+  /* a division's supply (idea 468): where it stands, or where it is going; none on its way home, or with no unit */
+  function supplyHTML(d, m) {
+    const X = F(), base = baseOf(d), units = X.marchUnits(d.s, X.CAT).filter(u => u.count > 0);
+    if (!base || !units.length || (d.mr && !m) || (m && m.st === 'back')) return '';
+    const cfg = X.marchCfg(k => caCfg(k)), hex = m ? (m.st === 'go' ? m.h[m.h.length - 1] : X.marchAt(m)) : base.c, s = X.marchSupply(base.c, hex, units, MAP.COLS, cfg);
+    const r = Math.floor(s.r + 1e-9), cut = caCfg('battle.supply'), less = fin(cut) && cut > 0 ? `${Math.round(cut * 100)}% less strength` : 'less strength';
+    const line = !m ? `reaches and defends hexes up to ${r} from its base` : `${m.st === 'go' ? 'its target is ' : ''}${hexes(s.d)} from its base; it reaches ${r}`;
+    return `<p class="cdv-sup"><b>Supply</b> <span class="chip${s.ok ? '' : ' cdv-out'}">${s.ok ? 'In supply' : 'Out of supply'}</span> <span class="hint">${esc(line)}${s.ok ? '' : `, and fights with ${esc(less)} beyond that`}</span></p>`;
+  }
+  /* what the battle of a division still in the field cost it, and taught it (#830) */
+  function battleText(m) {
+    const n = m.lu || 0, w = m.lw || 0, k = m.lk || 0, x = fin(m.xg) ? Math.round(m.xg * 100) : 0;
+    const men = [w ? `${soldiers(w)} wounded` : '', k ? `${soldiers(k)} killed` : ''].filter(Boolean);
+    const p = Math.round((m.p || 0) * 100);
+    return `${m.w ? 'Won' : 'Lost'}, at ${/^(8|11$|18$)/.test(p) ? 'an' : 'a'} ${p}% chance. ${n ? `It lost ${plural(n, 'unit', 'units')}${men.length ? `: ${andList(men)}` : ''}.` : 'It lost no units.'}`
+      + (x > 0 ? ` Its battalions gained ${x}% of a band of experience.` : '');
+  }
+  function fieldHTML(d) {
+    if (!CMR || !F()) return '';
+    const m = marchOf(d), now = Date.now();
+    let h = supplyHTML(d, m);
+    if (d.mr) {
+      h = `<p class="cdv-where"><b>In the field</b> <span>${esc(whereText(d, m, now))}</span></p>`
+        + (m && m.bt && Number.isInteger(m.lu) ? `<p class="cdv-cost"><b>Last battle</b> <span>${esc(battleText(m))}</span></p>` : '') + h;
+      if (m && m.st !== 'back' && !(m.st === 'go' && m.end <= now) && cabActs()) h += CDV.ui.home === d.id
+        ? `<p class="cdv-ask">${m.hd ? 'It gives up the hex it holds and goes' : 'It goes'} the whole way back to its base. <button type="button" class="btn small" data-cdv="home-go" data-id="${esc(d.id)}"${CDV.busy ? ' disabled' : ''}>Order the ${esc(K().divName(d))} home</button> <button type="button" class="btn ghost small" data-cdv="cancel">Leave it there</button></p>`
+        : `<p class="cdv-home"><button type="button" class="btn small" data-cdv="home" data-id="${esc(d.id)}"${CDV.busy ? ' disabled' : ''}>Order home</button></p>`;
+    }
+    return h;
+  }
+  /* ordered home (op caMarchBack): from the hex it holds, or turned back on its way */
+  async function orderHome(id) {
+    if (CDV.busy || !cabActs()) return;
+    const d = layout().divs[id], m = d && marchOf(d);
+    if (!m) return;
+    const name = K().divName(d);
+    CDV.busy = true; CDV.msg = ''; render();
+    try {
+      const api = await window.claude.use('civic'), r = await api.request({ op: 'caMarchBack', m: m.id });
+      if (!r || !r.ok) throw new Error(`The ${name} could not be ordered home just now.`);
+      if (CMR.all && CMR.all.has(m.id)) CMR.all.set(m.id, { ...CMR.all.get(m.id), st: 'back', hm: r.hm, hd: false });
+      if (Number.isInteger(r.rv)) CDV.army = { ...(CDV.army || {}), rv: r.rv };
+      CDV.ui = {}; cmrDue();
+      toast(`The ${name} is on its way home: there in ${fmtWait(Math.max(0, r.hm - Date.now()))}.${r.gv > 0 ? ` ${plural(r.gv, 'readiness point', 'readiness points')} came back.` : ''}`);
+    } catch (e) { CDV.msg = (e && e.message) || `The ${name} could not be ordered home just now.`; }
+    CDV.busy = false; render();
+  }
+
   /* ── a battalion's line ── */
-  function batHTML(sl, pos, cap) {
-    const C = K(), n = C.slotCount(sl), M = model(sl.m), here = CDV.ui.mv && same(CDV.ui.mv, pos);
+  function batHTML(sl, pos, cap, away) {
+    const C = K(), n = C.slotCount(sl), M = model(sl.m), here = CDV.ui.mv && same(CDV.ui.mv, pos), hurt = wounded(sl);
     const size = cap ? `${n} of ${cap} ${word(sl.m, cap)}` : `${n} ${word(sl.m, n)}`;
     const over = cap && n > cap ? ' <span class="chip">mustered over the limit</span>' : '';
-    const btn = cabActs() && !CDV.busy ? ` <button type="button" class="linkish small" data-cdv="mv" data-pos="${esc(JSON.stringify(pos))}"${here ? ' aria-expanded="true"' : ''}>Move…</button>` : '';
-    return `<li class="cdv-bat"><span class="cdv-m"><b>${esc(M.name)}</b> <span class="hint">tier ${M.tier || 1}</span></span> <span>${esc(size)}</span>${over} <span class="hint">${esc(band(sl.x))} · ${esc(marks(sl))}</span>${btn}${here ? moveHTML(pos) : ''}</li>`;
+    const btn = cabActs() && !CDV.busy && !away ? ` <button type="button" class="linkish small" data-cdv="mv" data-pos="${esc(JSON.stringify(pos))}"${here ? ' aria-expanded="true"' : ''}>Move…</button>` : '';
+    return `<li class="cdv-bat"><span class="cdv-m"><b>${esc(M.name)}</b> <span class="hint">tier ${M.tier || 1}</span></span> <span>${esc(size)}</span>${over} <span class="hint">${esc(band(sl.x) + toNext(sl.x))} · ${esc(marks(sl))}${hurt ? ` · ${esc(soldiers(hurt))} wounded` : ''}</span>${btn}${here ? moveHTML(pos) : ''}</li>`;
   }
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   /* where units of a battalion may go: [{to, t, room}], room the most that fit (Infinity for the reserve) */
@@ -165,6 +234,7 @@
     const out = [], cap = C.capOf(lim, src.m);
     if (from) out.push({ to: { b }, t: 'Back to the reserve', room: Infinity });
     for (const d of C.divsAt(L, b)) {
+      if (d.mr) continue;   /* away: it changes nothing until it is home (#827) */
       d.s.forEach((t, i) => {
         if (t.m !== src.m || (pos.d === d.id && pos.i === i)) return;
         const room = cap - C.slotCount(t);
@@ -193,13 +263,14 @@
     const C = K(), type = C.divType(d.s, C.CAT, { tierBase: caCfg('battle.tier.base') }), tr = C.divTraits(d.s, C.CAT, tables());
     const slots = C.divSlots(lim, d), ask = CDV.ui.dis === d.id;
     const words = l => l.map(x => esc(x.t)).join(', ');
-    const dis = !cabActs() ? '' : ask
+    /* away, the server keeps it as it is until it is home */
+    const dis = !cabActs() || d.mr ? '' : ask
       ? `<span class="cdv-ask">Its battalions go back to the reserve. <button type="button" class="btn small danger" data-cdv="dis-go" data-id="${esc(d.id)}"${CDV.busy ? ' disabled' : ''}>Disband the ${esc(C.divName(d))}</button> <button type="button" class="btn ghost small" data-cdv="cancel">Keep it</button></span>`
       : `<button type="button" class="linkish small" data-cdv="dis" data-id="${esc(d.id)}">Disband…</button>`;
     return `<article class="cdv-div" data-id="${esc(d.id)}"><header class="cdv-hd"><b>${esc(C.divName(d))}</b> <span class="chip">${esc(C.DIV_TYPES[type])}</span> <span class="hint">${d.s.length} of ${slots} battalion slots</span> ${dis}</header>`
-      + (d.s.length ? `<ul class="cdv-bats">${d.s.map((sl, i) => batHTML(sl, { d: d.id, i }, C.capOf(lim, sl.m))).join('')}</ul>` : '<p class="hint">No battalions yet: move some in from the reserve.</p>')
+      + (d.s.length ? `<ul class="cdv-bats">${d.s.map((sl, i) => batHTML(sl, { d: d.id, i }, C.capOf(lim, sl.m), !!d.mr)).join('')}</ul>` : '<p class="hint">No battalions yet: move some in from the reserve.</p>')
       + (tr.strong.length ? `<p class="cdv-tr"><b>Strong:</b> ${words(tr.strong)}</p>` : '') + (tr.weak.length ? `<p class="cdv-tr"><b>Weak:</b> ${words(tr.weak)}</p>` : '')
-      + cmdHTML(L, lim, d) + rdHTML(d) + `</article>`;
+      + fieldHTML(d) + cmdHTML(L, lim, d) + rdHTML(d) + `</article>`;
   }
   /* the form for a new division: each reserve battalion with how many of it to take (at most a battalion's limit) */
   function formHTML(L, lim, b) {
@@ -270,6 +341,8 @@
     if (a === 'cancel') { CDV.ui = {}; CDV.msg = ''; render(); return; }
     if (a === 'rd-up') { raise(el.dataset.id || ''); return; }
     if (a === 'cmd-up') { promote(el.dataset.id || ''); return; }
+    if (a === 'home') { CDV.ui = { home: el.dataset.id }; CDV.msg = ''; render(); return; }
+    if (a === 'home-go') { orderHome(el.dataset.id || ''); return; }
     if (a === 'mv') { const p = pos(el); CDV.ui = CDV.ui.mv && same(CDV.ui.mv, p) ? {} : { mv: p }; CDV.msg = ''; render(); return; }
     if (a === 'form') { CDV.ui = { form: el.dataset.b, take: {} }; CDV.msg = ''; render(); return; }
     if (a === 'dis') { CDV.ui = { dis: el.dataset.id }; CDV.msg = ''; render(); return; }
@@ -295,5 +368,5 @@
     }
   }
 
-  return { section, on, counts, layout, limits, targets, rdHTML, rdModsNow, raise, cmdHTML, promote };
+  return { section, on, counts, layout, limits, targets, rdHTML, rdModsNow, raise, cmdHTML, promote, fieldHTML, orderHome };
 };

@@ -93,9 +93,9 @@ older units up to the current mark.
 `armyOf` (`functions/ca-strength.js`) gives each battalion the bonus of its own mark (`sections`) and its self-defence
 level (`sd`, 1 to 5; left out at 0). `battle()` shrinks its weaknesses by that level itself.
 
-**The losses, for #830.** The loss curve calls `sdRate(vals, rate, u.sd)` of `functions/ca-section-core.js` for each
+**The losses** (#830, [docs/ca-losses.md](ca-losses.md)). The loss curve calls `sdRate(vals, rate, u.sd)` of `functions/ca-section-core.js` for each
 battalion, before it rounds to whole units. `rate` is the side's loss rate and `vals` the config's values. It gives that
-battalion's own rate, lower by its self-defence. Until #830 calls it, self-defence spares no losses in a battle.
+battalion's own rate, lower by its self-defence.
 
 ## The config
 
@@ -126,7 +126,6 @@ a field of `ca1`. Real regions are unchanged: the suite ca-dark checks this.
 
 ## Not yet
 
-- **Losses in a battle:** #830 calls `sdRate` (above).
 - **The next tier's gate**, one model at Mk 31, is #816's, as are the roles' bonuses.
 - **Building units** at the current mark is #819's (`markNow`).
 - **Speed and range** from the tracks and the engine (`docs/ca-marches.md`): a march does not read section levels yet.
