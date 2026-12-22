@@ -101,7 +101,7 @@ function rsView(now){
     <div class="rs" id="rs" data-tab="${RSU.tab}"><div class="gv-tabs rs-tabs" role="tablist" aria-label="Research">${tabs}</div>${rsFigs(n,now)}${body}</div>`;
 }
 /* before the laboratory opens: the first era of every track, to look at */
-function rsTreePreview(n){return `<div class="rs-prev">${RS_TRACKS.map((T,k)=>`<section class="section rs-box"><h3 class="h2">${rsIco(T.ico,20)} ${T.n}</h3><ol class="rs-cards">${[0,1,2,3,4].map(s=>{const r=RS[rsIdx(k,1,s)];return `<li><span class="rs-card rs-locked"><span class="rs-ci">${rsIco(r.ico,24)}</span><span class="rs-cb"><b>${esc(r.n)}</b><span class="rs-cc num">${r.cost} RC</span></span></span></li>`;}).join('')}</ol></section>`).join('')}</div>`;}
+function rsTreePreview(n){return `<div class="rs-prev">${RS_TRACKS.map((T,k)=>`<section class="section rs-box"><h3 class="h2">${rsIco(T.ico,20)} ${T.n}</h3><ol class="rs-cards">${[0,1,2,3,4].map(s=>{const r=RS[rsIdx(k,1,s)],art=typeof rsArt==='function'?rsArt(r.id):'';return `<li><span class="rs-card rs-locked${art?' has-rsart':''}"><span class="rs-ci">${rsIco(r.ico,24)}</span><span class="rs-cb"><b>${esc(r.n)}</b><span class="rs-cc num">${r.cost} RC</span></span>${art}</span></li>`;}).join('')}</ol></section>`).join('')}</div>`;}
 /* in the menu as Research Lab, and only once the scientists' petition has been granted (the navGroups filter below) */
 EXT_PAGES.push('research');NAV_LABELS.research='Research Lab';
 NAV_WORDS.research='research lab science laboratory technology technologies discovery credits academy innovation tree';

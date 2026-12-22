@@ -1,0 +1,24 @@
+/* ── pictures of the technologies (22 December 2026; js/2026-12-22-research-art.js): on the right of a research card,
+   behind its words, fading out towards them. The picture is blended into the card (multiply in the light theme, screen in
+   the dark), so its own paper takes the card's colour, chosen, locked or plain; a locked technology's is fainter. ── */
+.rs-card.has-rsart{position:relative;isolation:isolate;--rsa-bg:var(--sheet)}
+.rs-card.has-rsart.sel{--rsa-bg:var(--accent-soft)}
+.rs-card.has-rsart.rs-locked{--rsa-bg:var(--sheet-2)}
+.rs-art{position:absolute;inset:0 0 0 auto;width:min(72%,210px);z-index:-1;overflow:hidden;border-radius:0 4px 4px 0;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 58%);mask-image:linear-gradient(90deg,transparent,#000 58%)}
+.rs-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;opacity:var(--rsa-o);mix-blend-mode:multiply}
+.rs-art{--rsa-o:.62}.rs-locked>.rs-art{--rsa-o:.42}
+.rsa-d{display:none}
+:root[data-theme="dark"] .rs-art{--rsa-o:.85}
+:root[data-theme="dark"] .rs-locked>.rs-art{--rsa-o:.5}
+:root[data-theme="dark"] .rs-art .rsa-d{display:block;mix-blend-mode:screen}
+:root[data-theme="dark"] .rs-art .rsa-l{display:none}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .rs-art{--rsa-o:.85}
+  :root:not([data-theme="light"]) .rs-locked>.rs-art{--rsa-o:.5}
+  :root:not([data-theme="light"]) .rs-art .rsa-d{display:block;mix-blend-mode:screen}
+  :root:not([data-theme="light"]) .rs-art .rsa-l{display:none}
+}
+/* the words over it: a halo of the card's own colour */
+.has-rsart .rs-cb{text-shadow:0 0 2px var(--rsa-bg),0 0 4px var(--rsa-bg),0 0 8px var(--rsa-bg)}
+:root[data-cmax] .rs-art,:root[data-contrast="high"] .rs-art{display:none}
+:root[data-cmax] .has-rsart .rs-cb,:root[data-contrast="high"] .has-rsart .rs-cb{text-shadow:none}

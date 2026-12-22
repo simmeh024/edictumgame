@@ -1605,9 +1605,9 @@ function rsTreeHTML(n,now){
     RSU.sel=pick>=0?pick:rsIdx(k,a,0);}
   const cols=[0,1,2,3].map(q=>{const t=a+q,gates=rsGates(k,t).filter(g=>!rsGateMet(g,d,k,p.l));
     const cards=[0,1,2,3,4].map(s=>{const i=rsIdx(k,t,s),r=RS[i],st=rsState(n,i,now,bal),pr=st==='done'?'':rsPrice(n,i,now);
-      const q0=st==='study'&&(p.q||[]).find(e=>e[0]===i),frac=q0?clamp((now-q0[1])/Math.max(1,q0[2]-q0[1]),0,1):0;
-      return `<li><button type="button" class="rs-card rs-${st}${s===0?' rs-ms':''}${i===RSU.sel?' sel':''}" data-act="rs-sel" data-v="${i}" aria-pressed="${i===RSU.sel}" aria-label="${esc(r.n)}: ${RS_ST_WORD[st]}${pr?', '+pr+' RC':''}">
-        <span class="rs-ci">${rsIco(r.ico,26)}</span><span class="rs-cb"><b>${esc(r.n)}</b><span class="rs-cc num">${st==='done'?'Researched':st==='study'?`${Math.round(frac*100)}% studied`:pr+' RC'}${s===0?' · <em>Milestone</em>':''}</span>${st==='study'?`<span class="bar rs-cbar"><i style="width:${(frac*100).toFixed(1)}%"></i></span>`:''}</span>${rsTileState(st)}</button></li>`;}).join('');
+      const art=typeof rsArt==='function'?rsArt(r.id):'',q0=st==='study'&&(p.q||[]).find(e=>e[0]===i),frac=q0?clamp((now-q0[1])/Math.max(1,q0[2]-q0[1]),0,1):0;
+      return `<li><button type="button" class="rs-card rs-${st}${s===0?' rs-ms':''}${i===RSU.sel?' sel':''}${art?' has-rsart':''}" data-act="rs-sel" data-v="${i}" aria-pressed="${i===RSU.sel}" aria-label="${esc(r.n)}: ${RS_ST_WORD[st]}${pr?', '+pr+' RC':''}">
+        <span class="rs-ci">${rsIco(r.ico,26)}</span><span class="rs-cb"><b>${esc(r.n)}</b><span class="rs-cc num">${st==='done'?'Researched':st==='study'?`${Math.round(frac*100)}% studied`:pr+' RC'}${s===0?' · <em>Milestone</em>':''}</span>${st==='study'?`<span class="bar rs-cbar"><i style="width:${(frac*100).toFixed(1)}%"></i></span>`:''}</span>${rsTileState(st)}${art}</button></li>`;}).join('');
     return `<div class="rs-col${d[k][t]>=RS_PER?' full':''}"><h3 class="rs-th"><span>Tier ${roman(t)}</span><span class="num">${gates.length?rsIco('lock',12)+' ':''}${d[k][t]}/5</span></h3><ol class="rs-cards">${cards}</ol>${gates.length?`<p class="rs-gate">${rsIco('lock',13)} ${esc(gates.map(g=>rsGateWords(g,k)).join('; '))}</p>`:''}</div>`;}).join('');
   return `<div class="rs-tracks">${tracks}</div>
     <div class="rs-eras" role="tablist" aria-label="Scientific eras">${eras}</div>
