@@ -2,7 +2,8 @@
 // drawn while it is open draws it once (twice before); a new size still draws it; the sea moves at about 15 frames a
 // second while the page is used, holds still once nobody touches it or the window loses focus, still moves the night on,
 // and starts again at a touch; zoomed out, the land's colours and borders come from two pictures made once, kept for the
-// same view, made again when the land changes and let go when the map is zoomed in or left.
+// same view, made again when the land changes and let go when the map is zoomed in or left. Other nations' saves wait while
+// the map is dragged, and zooming draws fewer pictures on the way (22 December 2026).
 //   python3 build.py
 //   node test/map-speed.mjs
 // It serves public/ itself, so the game runs in its local mode (no emulators).
@@ -169,6 +170,43 @@ const view = z => page.evaluate(z => { const G = window.__game, n = G.S.nation; 
   check('settled, the full picture covers it and it is hidden', !end.shown && end.alpha === 255, end);
   await go('nation'); await sleep(600);
   check('the World map left: let go', (await pic()).fill === 0);
+}
+
+/* 5. other nations' saves (22 Dec 2026; test/map-saves.test.mjs has the rules): one that moves the land is drawn at once
+   when the map is still, held while it is dragged and drawn once after; one with only running figures draws nothing */
+{
+  await go('map'); await view(4); await sleep(900);
+  await page.evaluate(() => { const G = window.__game, S = G.S, K = window.EDICTUM_PROBE.msv;
+    window.__nb = { ...S.world, tst: { ...G.clone(S.nation), name: 'Cobble', updatedAt: 1 } }; S.world = window.__nb; K.MSV.at = 0;
+    window.__save = more => { const w0 = S.world; S.world = { ...w0, tst: { ...w0.tst, ...more } }; K.mapSaves(w0, {}); };
+    window.__pn = 0; new MutationObserver(() => { window.__pn++; }).observe(document.getElementById('map-panel'), { childList: true }); });
+  const st = () => page.evaluate(() => { const M = window.EDICTUM_PROBE.msv.MSV; return { drawn: M.drawn, owed: M.due > 0, panel: window.__pn, draws: window.__draws }; });
+  const s0 = await st(); await page.evaluate(() => window.__save({ claims: [{ c: 1, t: 1 }] })); const s1 = await st();
+  check('another nation’s land moves: the panel is drawn at once', s1.drawn === s0.drawn + 1 && s1.panel > s0.panel && !s1.owed, [s0, s1]);
+  await until(async () => (await st()).draws > s0.draws, 3000); check('and the map', (await st()).draws > s0.draws);
+  await page.evaluate(() => { window.EDICTUM_PROBE.msv.MSV.at = 0; });
+  const bx = await page.evaluate(() => { const c = document.querySelector('canvas.map-cv[data-map="main"]'); c.scrollIntoView({ block: 'center' }); const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await sleep(500); const s2 = await st(); await page.mouse.move(bx.x, bx.y); await page.mouse.down();
+  for (let i = 1; i <= 24; i++) { await page.mouse.move(bx.x - 8 * i, bx.y - 4 * i); if (i % 8 === 4) await page.evaluate(i => window.__save({ claims: [{ c: i, t: i }] }), i); await sleep(16); }
+  const s3 = await st();
+  check('three saves while the map is dragged: held', s3.drawn === s2.drawn && s3.panel === s2.panel && s3.owed, [s2, s3]);
+  await page.mouse.up(); await until(async () => !(await st()).owed, 4000); const s4 = await st();
+  check('let go: drawn once', s4.drawn === s2.drawn + 1 && !s4.owed, [s3, s4]);
+  await sleep(900); const s5 = await st();
+  await page.evaluate(() => window.__save({ updatedAt: 9, pop: 9, stock: { food: 1 }, answered: [1] })); await sleep(900); const s6 = await st();
+  check('a save with only running figures draws nothing now, and is owed', s6.drawn === s5.drawn && s6.owed, [s5, s6]);
+  await page.evaluate(() => window.__save({ name: 'Cobbleton' })); await until(async () => !(await st()).owed, 6000); const s7 = await st();
+  check('and goes with the next one that shows', s7.drawn === s5.drawn + 1 && !s7.owed, [s6, s7]);
+  /* 6. zooming draws fewer plates on the way: eight times in, one (three before); eight times out, two (three before) */
+  const zoom = (a, b) => page.evaluate(async ([a, b]) => { const G = window.__game, cv = document.querySelector('canvas.map-cv[data-map="main"]'), r = cv.getBoundingClientRect();
+    G.MD.centerMain(G.S.nation.cities[0].c, a); G.MTP().redrawMaps(); await new Promise(f => setTimeout(f, 1500));
+    const seen = new Set(), V = () => cv._mm && cv._mm.plate && cv._mm.plate.v, n = 40, dy = -Math.log(b / a) / n / 0.005; const v0 = V(); if (v0) seen.add(v0);
+    for (let i = 0; i < n; i++) { cv.dispatchEvent(new WheelEvent('wheel', { deltaY: dy, ctrlKey: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true })); await new Promise(f => requestAnimationFrame(f)); const v = V(); if (v) seen.add(v); }
+    return { plates: seen.size - (v0 ? 1 : 0), z: G.S.mapViews.main.z, s: V() && V().s }; }, [a, b]);
+  const zi = await zoom(1.5, 12); check('zooming in eight times draws one plate on the way', zi.plates <= 1 && zi.z > 11.5, zi);
+  const zo = await zoom(12, 1.5); check('zooming out eight times draws two at most', zo.plates <= 2 && zo.z < 1.6, zo);
+  await sleep(900); const e2 = await page.evaluate(() => { const c = document.querySelector('canvas.map-cv[data-map="main"]'), p = c.parentElement.querySelector(':scope>canvas.map-pl'); return { shown: !!p && p.style.display !== 'none', full: !!c._mmf }; });
+  check('settled, the full picture is back', !e2.shown && e2.full, e2);
 }
 
 check('no page errors', errors.length === 0, errors);
