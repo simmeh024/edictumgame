@@ -2130,6 +2130,8 @@ const FR_UI={};
 "The regions with player nations":"Les régions avec des nations de joueurs",
 "the robe":"la robe",
 "The roll of the dice, and how it fell.":"Le roulement des dés, et leur résultat.",
+"Skill drills in the Games":"Entraînements des Jeux",
+"The drum that keeps the beat, and how your run went.":"Le tambour qui marque le rythme, et le résultat de votre essai.",
 "The roof of the world, with valleys above the clouds":"Le toit du monde, avec des vallées au-dessus des nuages",
 "The Scholar":"L’Érudit",
 "The Showman":"Le Bateleur",

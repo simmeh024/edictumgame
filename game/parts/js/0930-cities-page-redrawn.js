@@ -288,7 +288,7 @@ const SG_WORDS={'set-name':'name rename change name nation name formerly known a
   'set-appearance':'theme dark mode light night accent colour color text size font large density compact motion animation',
   'set-lang':'language langue idioma french francais spanish espanol español english anglais ingles','set-gloss':'glossary game words explain definitions meaning underline dotted tooltip','set-access':'accessibility contrast colour blind color blind colorblind bigger buttons tap targets touch',
   'set-fmt':'numbers format million thousand short full clock time 24 hour 12 hour am pm','set-saver':'data saver slow connection 3g 2g mobile data bandwidth battery',
-  'set-sound':'sound audio volume mute','set-sound-kinds':'sound seal dice letter mention','set-haptics':'vibration vibrate haptics buzz phone',
+  'set-sound':'sound audio volume mute','set-sound-kinds':'sound seal dice games drill drum beat letter mention','set-haptics':'vibration vibrate haptics buzz phone',
   'set-ntf-grid':'notifications alerts pop-ups popups bell email push phone sound','set-notif':'pop-ups bell badge count news dots',
   'set-reach':'privacy who can contact write letters supply caches trade offers alliance invitations border proposals strangers',
   'set-online':'online status green dot presence invisible','set-letters-rr':'read receipts seen','set-letters-bl':'block blocked unblock ignore',
@@ -395,6 +395,7 @@ function ngCard(n){
     ['Development news',cb('data-ng="nws"',NTF.nws!=='off','Development news: pop-up'),NA,cb('data-act="sl-np"',x.np!==0,'Development news: phone'),mail('news','Development news'),NA],
     ['Sealing an edict',NA,NA,NA,NA,sd('stamp','Sealing an edict')],
     ['Gambles',NA,NA,NA,NA,sd('dice','Gambles')],
+    ['Skill drills in the Games',NA,NA,NA,NA,sd('games','Skill drills in the Games')],
     ...NTF_GROUPS.filter(g=>g[0]!=='ach'&&g[0]!=='museum').map(([k,l])=>[l,NA,bell(k,l),NA,NA,NA]),
     ['A reminder when you are away',NA,NA,NA,mail('away','Away reminder'),NA]];
   const C=['Pop-up','Bell','Phone','Email','Sound'];
@@ -405,7 +406,7 @@ function ngCard(n){
 }
 document.addEventListener('change',e=>{const t=e.target,k=t&&t.dataset&&t.dataset.ng;if(!k)return;
   if(k==='rw')NTF.rw=t.checked?(NTF.rw==='off'?'auto':NTF.rw):'off';else if(k==='tut')NTF.tut=t.checked?1:0;else if(k==='nws')NTF.nws=t.checked?'on':'off';else return;ntfSave();render();});
-document.addEventListener('change',e=>{const t=e.target,k=t&&t.dataset&&t.dataset.sgs;if(!k||!(k in SND.k))return;SND.k[k]=!!t.checked;sndSave();if(t.checked)sfx(k==='dice'?'win':k,0);render();});
+document.addEventListener('change',e=>{const t=e.target,k=t&&t.dataset&&t.dataset.sgs;if(!k||!(k in SND.k))return;SND.k[k]=!!t.checked;sndSave();if(t.checked)sfx(k==='dice'?'win':k==='games'?'drum':k,0);render();});
 
 /* ── Display: accessibility, numbers and time, data saver ── */
 const ACC=(()=>{const d=sgJSON('statehood.access');return {hc:d.hc===1?1:0,big:d.big===1?1:0,cb:d.cb===1?1:0};})();
@@ -481,14 +482,14 @@ function sgLookCard(n){
 }
 
 /* ── Sound: what each sound is ── */
-const SND_KINDS=[['stamp','Sealing an edict','The thump of your seal.'],['dice','Gambles','The roll of the dice, and how it fell.'],['letter','A letter arrives','Two soft notes, with the notice of a new letter.'],['mention','A mention in the chat','A short chime when a line in the chat names your nation.']];
+const SND_KINDS=[['stamp','Sealing an edict','The thump of your seal.'],['dice','Gambles','The roll of the dice, and how it fell.'],['games','Skill drills in the Games','The drum that keeps the beat, and how your run went.'],['letter','A letter arrives','Two soft notes, with the notice of a new letter.'],['mention','A mention in the chat','A short chime when a line in the chat names your nation.']];
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.snd!=='v')return;const o=document.getElementById('snd-vol-o');if(o)o.textContent=t.value+'%';});
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset)return;
   if(t.dataset.snd==='v'){SND.v=Math.min(100,Math.max(10,Math.round((+t.value||100)/10)*10));sndSave();sfx('stamp',0);const s=document.querySelector('[data-sg-sub="sound"]');if(s)s.textContent=sgTabSub('sound',S.nation);}
   else if(t.dataset.snd==='hap'){SND.hap=t.checked?1:0;sndSave();if(t.checked)try{navigator.vibrate&&navigator.vibrate(14);}catch(err){}}
   else if(t.dataset.act==='sg-sfx')render();});
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="snd-try"]');if(!el)return;const k=el.dataset.v;if(!sfxOn())return;
-  const was=SND.k[k];SND.k[k]=true;if(k==='dice'){sfx('tick',0);sfx('win',200);}else sfx(k,0);SND.k[k]=was;});
+  const was=SND.k[k];SND.k[k]=true;if(k==='dice'){sfx('tick',0);sfx('win',200);}else if(k==='games'){for(let i=0;i<4;i++)sfx(i<3?'count':'drum',i*310);}else sfx(k,0);SND.k[k]=was;});
 /* a letter or a mention that shows a notice plays its sound too */
 const SGX={tw:null};
 toast=(f=>function(){if(SGX.tw)SGX.tw.hit=true;return f.apply(this,arguments);})(toast);
@@ -643,7 +644,7 @@ function sgDefaults(k){
     case 'chat':return [c('#rgcs-p-h'),x('#sg-p-chat [data-rgc="set-on"]',true),x('#sg-p-chat [data-rgc="set-named"]',true),x('#sg-p-chat [data-rgc="set-world"]',true)];
     case 'privacy':return [...RCH_KINDS.map(([r])=>v('#rch-'+r,'')),x('#sg-p-privacy [data-act="sg-online"]',true),x('#sg-p-privacy [data-act="sl-rr"]',true)];
     case 'display':return [c('#sg-p-display [data-act="theme"][data-v="auto"]'),c('#cz-acc-teal'),c('#cz-l-dn-n'),c('#fmt-n-w'),c('#fmt-c-24'),c('#sv-0')];
-    case 'sound':return [x('#sg-p-sound [data-act="sg-sfx"]',true),v('#snd-vol','100'),x('#sg-p-sound [data-sgs="stamp"]',true),x('#sg-p-sound [data-sgs="dice"]',true),x('#sg-p-sound [data-sgs="letter"]',false),x('#sg-p-sound [data-sgs="mention"]',false),x('#sg-p-sound [data-sgs="chat"]',false),x('#sg-p-sound [data-snd="hap"]',true)];
+    case 'sound':return [x('#sg-p-sound [data-act="sg-sfx"]',true),v('#snd-vol','100'),x('#sg-p-sound [data-sgs="stamp"]',true),x('#sg-p-sound [data-sgs="dice"]',true),x('#sg-p-sound [data-sgs="games"]',true),x('#sg-p-sound [data-sgs="letter"]',false),x('#sg-p-sound [data-sgs="mention"]',false),x('#sg-p-sound [data-sgs="chat"]',false),x('#sg-p-sound [data-snd="hap"]',true)];
   }return [];
 }
 function sgReset(k){const p=document.getElementById('sg-p-'+k);if(!p||!SG_RESET.has(k))return;const was=sgSnap(p);
@@ -727,7 +728,7 @@ UX_SETTINGS.push(
   {v:'focus:set-map-layers',l:'Map layers and lens',g:'Settings',words:'map layers lens weather trade routes news night tilt',view:'settings',target:'#set-map-layers'},
   {v:'focus:set-land',l:'Pause land credits',g:'Settings',words:'land credits pause stop growing keep small',view:'settings',target:'#set-land'},
   {v:'focus:set-land-auto',l:'Spend land credits automatically',g:'Settings',words:'land credits automatic auto spend',view:'settings',target:'#set-land-auto'},
-  {v:'focus:set-sound-kinds',l:'Sound volume and which sounds',g:'Settings',words:'sound volume seal dice letter mention vibration',view:'settings',target:'#set-sound'},
+  {v:'focus:set-sound-kinds',l:'Sound volume and which sounds',g:'Settings',words:'sound volume seal dice games drill drum beat letter mention vibration',view:'settings',target:'#set-sound'},
   {v:'focus:set-look',l:'Designs and decree signature',g:'Settings',words:'flag arms banknotes portraits decrees signed signature',view:'settings',target:'#set-look'},
   {v:'focus:set-online',l:'Online status',g:'Settings',words:'online status green dot presence invisible hide',view:'settings',target:'#set-online'}
 );
