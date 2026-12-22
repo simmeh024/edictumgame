@@ -54,6 +54,20 @@ const who = p => p.evaluate(() => ({ uid: G.S.uid, nation: G.S.nation && G.S.nat
 const goTo = (p, v) => p.evaluate(v => { location.hash = '#' + v; }, v);
 const probe = (p, f, a) => p.evaluate(([f, a]) => window.EDICTUM_PROBE.caBases[f](a), [f, a]);
 const state = p => p.evaluate(() => { const B = window.EDICTUM_PROBE.caBases; return { mine: Array.isArray(B.CAB.mine) ? B.CAB.mine.length : null, off: B.CAB.off.length, reads: B.CAB.reads, drawn: B.drawn(), err: B.CAB.err, msg: B.CAB.msg }; });
+/* a part of the page brought on screen for its picture, found and scrolled in one go: a redraw in between takes the found
+   one off the page, which fails a locator's scroll */
+const see = (p, sel) => p.evaluate(s => document.querySelector(s)?.scrollIntoView({ block: 'nearest' }), sel);
+/* a button that pays from the stock. The page sets the price aside in a save first, and when something else changed the
+   nation during that save it gives the price back and asks the player to try again in a moment: then pressed again, as a
+   player would (three times at most) */
+async function pay(p, sel) {
+  for (let i = 1; i <= 3; i++) {
+    await p.click(sel);
+    const said = await until(() => p.evaluate(() => { const X = window.EDICTUM_PROBE, A = X.caBases.CAB, D = X.caDivs.CDV; return A.busy || D.busy ? null : { m: [A.msg, X.caBld.CBB.msg, D.msg].join(' ') }; }), 30000);
+    if (!said || !/could not be set aside just now/.test(said.m)) return;
+    console.log(`pay: asked to try again (${i})`, sel); await sleep(1500);
+  }
+}
 async function press(p, sel) {
   for (let i = 0; i < 2; i++) {
     const load = p.waitForEvent('load', { timeout: 25000 }).then(() => true, () => false);
@@ -68,6 +82,8 @@ const O = await player('owner');
 const uidO = await open(O); await found(O, 'Ownerland');
 await setClaims(uidO, { admin: true, dc: 'e2e-owner', dcn: 'Owner' }); await O.reload(); await ready(O);
 await until(() => O.evaluate(() => G.S.isOwner === true), 15000);
+/* the role is given to a nation the server knows: its first save may still be on its way on a slow machine */
+check('the nation is saved', await until(async () => !!(await realGet('nations/' + uidO)), 30000));
 const role = await O.evaluate(uid => window.claude.use('admin').then(a => a.request({ op: 'setFr', uid, on: true })), uidO);
 check('the admin gives themself the Forbidden Reach role', role.fr === true, JSON.stringify(role));
 await O.reload(); await ready(O);
@@ -80,7 +96,22 @@ check('the way in takes them in', await press(O, '.fbr-enter [data-act="fbr-ente
 await ready(O);
 check('the tab is in the Reach, with a test nation of its own', await until(async () => (await reg(O)) === FR, 25000) && await until(async () => (await who(O)).nation === 'Ownerland', 40000), JSON.stringify(await who(O)));
 const frUid = await O.evaluate(() => G.S.uid);
-await settle(O); await establish(O);
+/* settled where this suite has room, by the page's own rules: the three places for a base it can offer, and beside the
+   second one a free hex of the nation's land (sections 2 and 3 need them). The first land is 16 hexes, and a river, a gold
+   deposit or the sea in it may leave one place alone, which failed this suite at random (22 Dec). The land a hex would
+   bring is the page's own, worked out with the nation set there for that one look */
+check('the page has the config’s numbers for bases', await until(() => O.evaluate(() => !/not ready yet/.test(window.EDICTUM_PROBE.caBases.cabLimitWhy(Date.now()))), 15000));
+const room = c => O.evaluate(c => {
+  const B = window.EDICTUM_PROBE.caBases, n = G.S.nation, now = Date.now(), { COLS, N } = G.MAP;
+  G.S.nation = { ...n, loc: { r: Math.floor(c / COLS), c: c % COLS, m: n.cv } };
+  try {
+    const T = G.territory(), sites = B.cabSites(T, now);
+    if (sites.length < 3) return false;
+    for (let x = 0; x < N; x++) if (B.dist(x, sites[1]) === 1 && !B.cabSpotWhy(x, T, now)) return true;
+    return false;
+  } finally { G.S.nation = n; }
+}, c);
+await settle(O, room); await establish(O);
 check('the test nation is settled on the map', await O.evaluate(() => !!G.S.nation.loc));
 check('with the Reach’s tools, as an admin’s own test account', await until(async () => (await who(O)).adm, 30000), JSON.stringify(await who(O)));
 /* materials from the tester tools, up to the stockpile's room */
@@ -148,10 +179,10 @@ check('Another name gives another', !!name2 && /^(Fort|Camp) [A-Z][a-z]+$/.test(
 await O.click('#map-panel .cab-panel input[data-act="cab-kind"][value="fort"]');
 const fortName = await until(async () => { const n = await text(O, '#map-panel .cab-form .cab-nm b'); return /^Fort /.test(n) ? n : null; }, 5000);
 check('and the kind chosen names it', !!fortName, String(fortName));
-await O.locator('#map-panel .cab-panel').scrollIntoViewIfNeeded();
+await see(O, '#map-panel .cab-panel');
 await O.screenshot({ path: OUT + '/ca-base-found-light.png' });
 const before = await probe(O, 'stock');
-await O.click('#map-panel .cab-panel [data-act="cab-found"]');
+await pay(O, '#map-panel .cab-panel [data-act="cab-found"]');
 check('founded', await until(async () => (await state(O)).mine === 1, 25000), JSON.stringify(await state(O)));
 const base = await O.evaluate(() => window.EDICTUM_PROBE.caBases.cabMine()[0]);
 check('where it was picked, with the name shown', base.c === site && base.nm === fortName && base.k === 'fort' && base.lv === 1, JSON.stringify(base));
@@ -178,20 +209,21 @@ await probe(O, 'paint');
 check('drawn on the map, with the foreign one', await until(async () => (await state(O)).drawn >= 2, 10000), JSON.stringify(await state(O)));
 check('the panel shows the base, the nation’s own', await until(async () => /Your military base/.test(await text(O, '#map-panel .cab-panel')) && (await text(O, '#map-panel .cab-panel')).includes(fortName), 10000), await text(O, '#map-panel .cab-panel'));
 check('with its drawing: walls, barracks and a flag mast', !!(await O.$('#map-panel .cab-panel svg.cab-svg .cab-w')) && !!(await O.$('#map-panel .cab-panel svg.cab-svg .cab-b')) && !!(await O.$('#map-panel .cab-panel svg.cab-svg .cab-m')) && !!(await O.$('#map-panel .cab-panel svg.cab-svg .cab-f')));
-const wallFill = () => O.$eval('#map-panel .cab-panel svg.cab-svg .cab-w', el => getComputedStyle(el).fill);
+/* read in one go, and again while a redraw leaves no colour: an element just taken off the page has none */
+const wallFill = async not => await until(() => O.evaluate(not => { const el = document.querySelector('#map-panel .cab-panel svg.cab-svg .cab-w'), c = el ? getComputedStyle(el).fill : ''; return c && c !== not ? c : null; }, not), 5000) || '';
 const sheet2 = () => O.evaluate(() => { const d = document.createElement('div'); d.style.color = 'var(--sheet-2)'; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; });
 const light = await wallFill();
 check('in the light theme’s colours', light === await sheet2(), light);
 await O.screenshot({ path: OUT + '/ca-base-map-light.png' });
 await O.evaluate(() => { document.documentElement.setAttribute('data-theme', 'dark'); window.EDICTUM_PROBE.caBases.paint(); });
 await sleep(400);
-const dark = await wallFill();
+const dark = await wallFill(light);
 check('and in the dark theme’s', dark === await sheet2() && dark !== light, `${light} → ${dark}`);
 await O.screenshot({ path: OUT + '/ca-base-map-dark.png' });
 await goTo(O, 'cities');
 check('the Cities page lists it', await until(async () => (await O.$$('#cab-sec .cab-card')).length === 1 && (await text(O, '#cab-sec .cab-card')).includes(fortName), 15000), await text(O, '#cab-sec'));
 check('and, holding as many as 20 million people allow, says what brings the next (#798)', /Ownerland holds as many military bases as it may: 1\. One more comes at 25 million people, or with a General Staff\./.test(await text(O, '#cab-sec')) && !(await O.$('#cab-sec [data-act="cab-found"]')), await text(O, '#cab-sec'));
-await O.locator('#cab-sec').scrollIntoViewIfNeeded();
+await see(O, '#cab-sec');
 await O.screenshot({ path: OUT + '/ca-base-cities-dark.png' });
 await O.evaluate(() => document.documentElement.removeAttribute('data-theme'));
 await O.click(`#cab-sec .cab-card [data-act="cab-show"][data-c="${site}"]`);
@@ -209,7 +241,7 @@ check('the tester tools grant the materials for it', await until(async () => { c
 await goTo(O, 'cities');
 await until(async () => !!(await O.$(`${cardSel} [data-act="cab-up"]:not([disabled])`)), 15000);
 const before2 = await probe(O, 'stock');
-await O.click(`${cardSel} [data-act="cab-up"]`);
+await pay(O, `${cardSel} [data-act="cab-up"]`);
 check('Raise to Camp starts it: the card says it is becoming a Camp', await until(async () => /Becoming a Camp: ready in/.test(await text(O, cardSel)), 20000), await text(O, cardSel) + ' ' + JSON.stringify(await state(O)));
 const upDoc = await until(async () => { const d = await frGet(`caForces/${frUid}/bas/${base.id}`); return d && d.fields.up ? d : null; }, 15000);
 const up = upDoc && upDoc.fields.up.mapValue.fields;
@@ -241,7 +273,7 @@ check('sealed in its ledger at level 2', head2.fields.lv.mapValue.fields.base.ma
 const pub2 = await frGet('caPublic/' + frUid);
 check('its public summary says Camp’s level too', pub2.fields.bases.arrayValue.values.some(v => v.mapValue.fields.id.stringValue === base.id && v.mapValue.fields.lv.integerValue === '2'), JSON.stringify(pub2.fields).slice(0, 300));
 check('its due event is gone', !(await dueOf()));
-await O.locator(cardSel).scrollIntoViewIfNeeded();
+await see(O, cardSel);
 await O.screenshot({ path: OUT + '/ca-base-camp.png' });
 
 /* ── 8. the base's own buildings (#799): a Motor Pool, the base's first factory, free; then a paid one ── */
@@ -276,12 +308,12 @@ await grant();
 await goTo(O, 'cities');
 check('the Armoury is paid: level I’s price', await until(async () => /Build Armoury\s*60 timber, 40 iron, 10 goods; 2 hours/i.test(await text(O, bldSel)), 15000), await text(O, bldSel));
 await until(async () => !!(await O.$(`${bldSel} [data-cbb="go"][data-k="armoury"]:not([disabled])`)), 15000);
-await O.click(`${bldSel} [data-cbb="go"][data-k="armoury"]`);
+await pay(O, `${bldSel} [data-cbb="go"][data-k="armoury"]`);
 check('Build Armoury starts it', await until(async () => /Building Armoury I: ready in/.test(await text(O, bldSel)), 20000), await text(O, bldSel));
 const buDoc2 = await until(async () => { const d = await frGet(`caForces/${frUid}/bas/${base.id}`); return d && d.fields.bu && d.fields.bu.mapValue.fields.k.stringValue === 'armoury' ? d : null; }, 15000);
 const bu2 = buDoc2 && buDoc2.fields.bu.mapValue.fields;
 check('paid with a payment of its own, set aside and let go', !!bu2 && /^cb[A-Za-z0-9]{10}$/.test(bu2.pay.stringValue) && bu2.pay.stringValue !== up.pay.stringValue && await until(() => O.evaluate(() => G.S.nation.cbe === undefined), 10000), JSON.stringify(bu2 || null).slice(0, 300));
-await O.locator(bldSel).scrollIntoViewIfNeeded();
+await see(O, bldSel);
 await O.screenshot({ path: OUT + '/ca-base-buildings.png' });
 /* ── 9. a division formed from the base's reserve (#800): one entry more in the ledger, the Motor Pool's (8.) ── */
 const divs = () => O.evaluate(() => { const D = window.EDICTUM_PROBE.caDivs.CDV; return { army: D.army, n: D.head && D.head.n, reads: D.reads, on: D.off.length, err: D.err, msg: D.msg, busy: D.busy }; });
@@ -313,7 +345,7 @@ for (const [m, n] of [['Bolt-action rifle', '60'], ['Landship', '40,60']]) {
   await until(async () => (await picked()) === n, 5000);
 }
 check('each at a battalion’s limit at most: 60 squads, 40 tanks', (await picked()) === '40,60', JSON.stringify(await O.evaluate(() => window.EDICTUM_PROBE.caDivs.CDV.ui)));
-await O.locator(`${baseSel} .cdv-form`).scrollIntoViewIfNeeded();
+await see(O, `${baseSel} .cdv-form`);
 await O.screenshot({ path: OUT + '/ca-div-form.png' });
 await O.click(`${baseSel} [data-cdv="form-go"]:not([disabled])`);
 const formed = await until(async () => { const d = await divs(); const ids = Object.keys((d.army && d.army.div) || {}); return ids.length === 1 && d.army.rv === 1 && !d.busy ? ids[0] : null; }, 25000);
@@ -329,7 +361,7 @@ const last = page0 && page0.fields.e.arrayValue.values.at(-1).mapValue.fields;
 check('and sealed the change in its ledger, its counts as they were', !!head4 && head4.fields.n.integerValue === '6' && unitsOf(head4) === '80,40' && !!last && last.k.stringValue === 'div' && last.x.stringValue === formed && last.v.stringValue === 'form' && last.o.stringValue === 'caDivNew',
   JSON.stringify({ head: head4 && head4.fields.n, last }).slice(0, 400));
 check('nothing of it in the real world’s', !(await realGet('caForces/' + frUid)) && !(await realGet('caLedger/' + frUid)));
-await O.locator(baseSel).scrollIntoViewIfNeeded();
+await see(O, baseSel);
 await O.screenshot({ path: OUT + '/ca-div-formed.png' });
 /* ── 10. the division raised to readiness grade II (#802; docs/ca-readiness.md): paid as a building is, the raise kept in
    the army record and sealed in the ledger, the payment kept on its base ── */
@@ -338,7 +370,7 @@ await goTo(O, 'cities');
 const divSel = `${baseSel} .cdv-div[data-id="${formed}"]`, rdBtn = `${divSel} [data-cdv="rd-up"]`;
 check('the division’s card shows its readiness: grade I, and what grade II costs and holds', await until(async () => { const t = await text(O, divSel); return /Readiness\s*Grade I\b/.test(t) && /of 3 points/.test(t) && /Raise to grade II/.test(t) && /100 timber, 70 iron, 20 goods; 4 points, one back every/.test(t); }, 15000), await text(O, divSel).catch(() => '') || await secOf());
 await until(async () => !!(await O.$(`${rdBtn}:not([disabled])`)), 15000);
-await O.click(rdBtn);
+await pay(O, rdBtn);
 const rdRaised = await until(async () => { const d = await divs(); const x = d.army && d.army.div && d.army.div[formed]; return x && x.rd && x.rd.gr === 2 && d.army.rv === 2 && !d.busy ? x.rd : null; }, 25000);
 check('raised: the page has it, the record’s revision one up', !!rdRaised, JSON.stringify(await divs()));
 check('the card says grade II, and offers III only with a Drill Ground', await until(async () => { const t = await text(O, divSel); return /Grade II\b/.test(t) && /of 4 points/.test(t) && /Grade III needs a Drill Ground at the division’s base/.test(t); }, 10000), await text(O, divSel));
@@ -350,7 +382,7 @@ check('and sealed it in its ledger: kind ready, the division, grade 2', head5.fi
 const bas10 = await frGet(`caForces/${frUid}/bas/${base.id}`), rdp = bas10 && bas10.fields.rdp ? bas10.fields.rdp.arrayValue.values.map(v => v.stringValue) : [];
 check('paid with a payment of its own, kept on the base, set aside and let go', rdp.length === 1 && /^cb[A-Za-z0-9]{10}$/.test(rdp[0]) && rdp[0] !== bu2.pay.stringValue && await until(() => O.evaluate(() => G.S.nation.cbe === undefined), 10000), JSON.stringify(rdp));
 check('nothing of it in the real world’s', !(await realGet('caForces/' + frUid)) && !(await realGet(`caForces/${frUid}/bas/${base.id}`)));
-await O.locator(divSel).scrollIntoViewIfNeeded();
+await see(O, divSel);
 await O.screenshot({ path: OUT + '/ca-div-ready.png' });
 /* ── 11. the division's commander (#801; docs/ca-commanders.md): a Colonel with a generated name, who commands four
    battalions; the raise to grade II was training, banked as merit; once the days of service are there (the test moves
@@ -377,7 +409,7 @@ check('the server kept the rank in the army record, from now, nothing left over'
 const page11 = await frGet(`caLedger/${frUid}/p/0`), last11 = page11 && page11.fields.e.arrayValue.values.at(-1).mapValue.fields;
 check('and sealed it in its ledger: kind cmd, the division, OF-6', !!last11 && last11.k.stringValue === 'cmd' && last11.x.stringValue === formed && last11.v.integerValue === '6' && last11.o.stringValue === 'caCmdUp', JSON.stringify(last11 || null).slice(0, 300));
 check('nothing of it in the real world’s', !(await realGet('caForces/' + frUid)) && !(await realGet('caLedger/' + frUid)));
-await O.locator(divSel).scrollIntoViewIfNeeded();
+await see(O, divSel);
 await O.screenshot({ path: OUT + '/ca-div-commander.png' });
 
 /* ── 12. soldiers, manpower and crews (#803; docs/ca-manpower.md): counted from the ledger, shown on the base's card and
@@ -414,7 +446,7 @@ const pop1 = await people();
 check(`the nation’s people are as many as before: none of the ${(added * 800).toLocaleString('en-GB')} new soldiers left them`, Math.abs(pop1 - pop0) < Math.min(1000, added * 200), `${pop0} → ${pop1}`);
 check('the army has passed the manpower pool now, and the section warns of it, with the pool and why it is so large', await until(async () => { const t = await text(O, cmpSel); return /Your army has passed your manpower pool\. It has [\d,]+ soldiers; the pool holds [\d,]+: \d+% of your .* people of fighting age \(18 to 40\)/.test(t) && /It is only a warning: nothing is refused for it\./.test(t); }, 15000), await text(O, cmpSel));
 check('nothing of it was written: the army record is as it was', (await frGet('caForces/' + frUid)).fields.rv.integerValue === rv11, JSON.stringify((await frGet('caForces/' + frUid)).fields.rv));
-await O.locator(cmpSel).scrollIntoViewIfNeeded();
+await see(O, cmpSel);
 await O.screenshot({ path: OUT + '/ca-manpower.png' });
 
 await finish();
