@@ -52,7 +52,7 @@ function store(docs = {}) {
 }
 
 test('a design record: the design office, tier, model, six section levels and a mark, and nothing else', () => {
-  assert.deepEqual(D.DESIGN_FIELDS, ['ws', 'br', 'tier', 'm', 'sec', 'mark', 'mk']);
+  assert.deepEqual(D.DESIGN_FIELDS, ['ws', 'br', 'tier', 'm', 'sec', 'mark', 'mk', 'nm'], 'nm: the name the finale gave it (#814)');
   assert.deepEqual([D.SECTIONS, D.COMBAT, D.SELF_DEFENCE, D.LEVELS], [6, 5, 5, 5], 'five combat sections, then self-defence; levels 0 to 5');
   assert.deepEqual(J(D.LEVEL_ENDS), { 0: 'as drawn', 1: 'grey', 5: 'gold' });
   assert.deepEqual(J(UP), {
@@ -126,7 +126,12 @@ test('the mark: 1 as drawn, one more with every upgrade, 31 with every section a
   assert.throws(() => D.designNext(null, 1, { sb: 0.03 }), e => code(e) === 'ca_design_bad');
   /* a record read back, with the writer's fields: upgraded, and the writer's fields left behind */
   const next = D.designNext({ ...J(UP), v: 1, t: 9, reg: 'forbidden' }, 1, { sb: 0.03 });
-  assert.deepEqual(Object.keys(next), D.DESIGN_FIELDS);
+  assert.deepEqual(Object.keys(next), D.DESIGN_FIELDS.filter(f => f !== 'nm'), 'a blueprint has no name of its own');
+  /* a model named at its finale (#814) keeps its name through every upgrade; a name the finale would refuse is no record */
+  const named = D.designNext({ ...J(UP), nm: 'Badger' }, 1, { sb: 0.03 });
+  assert.deepEqual(Object.keys(named), D.DESIGN_FIELDS);
+  assert.equal(named.nm, 'Badger');
+  for (const nm of ['', 'B', ' Badger', 'Badger!', 'x'.repeat(41), 7]) assert.throws(() => D.designNext({ ...J(UP), nm }, 1, { sb: 0.03 }), e => code(e) === 'ca_design_bad', String(nm));
   /* every mark there can be is taken by strength (marks a slot) and by the ledger (units of a model and mark) */
   assert.equal(S.MAX_MARKS, D.MARK_MAX, 'strength reads all 31 marks of a slot');
   const head = ledgerNext(ledgerEmpty(), [{ k: 'build', m: 'landship', mk: 31, c: 3 }], { now: 1, o: 'test' }).head;

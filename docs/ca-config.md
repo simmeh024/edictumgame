@@ -106,7 +106,8 @@ gives a nation less than today's army, in strength or in readiness. The third is
 (`functions/ca-balance.js`, docs/ca-battle.md › The balance simulation): once every battle number has a value, each
 save re-fights 1,000 battles and the tier ladder with the numbers it would make, and is refused if a promise breaks. A
 broken balance promise is one problem whichever battle shows it (`problemKey`), so a set a deploy left broken can be
-mended a step at a time.
+mended a step at a time. The fourth is the design phases' (`phProblems` in `functions/ca-phase-core.js`,
+docs/ca-phases.md): a whole build of any tier takes at most 24 hours. It runs before the balance simulation, the slowest.
 
 ## The specification
 

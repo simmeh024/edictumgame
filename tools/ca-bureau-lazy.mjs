@@ -1,21 +1,24 @@
 // The Design Bureau's catalogue as a lazy page (#812; docs/ca-bureau.md): game/lazy/cabureaucore.js is written from the
 // server's own modules, so the page and the server keep one list of offices, models, phases and sections, and one set
 // of blueprints: functions/ca-models.json (through functions/ca-models.js) and functions/ca-designs.js. Nothing in it is
-// typed a second time. test/ca-bureau.test.mjs fails while the file is not current. After changing either, run:
+// typed a second time. It also carries the rules of the five design phases (#814): the very module the server's ops run,
+// functions/ca-phase-core.js, with its export keywords taken off (as tools/ca-bld-lazy.mjs takes the base buildings').
+// test/ca-bureau.test.mjs fails while the file is not current. After changing any of them, run:
 //   node tools/ca-bureau-lazy.mjs
 import { writeFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { WORKSHOPS, ROLES, DRAWN_OFFICES, SELF_DEFENCE_SECTION, PHASES } from '../functions/ca-models.js';
 import { SECTIONS, COMBAT, SELF_DEFENCE, LEVELS, LEVEL_ENDS, MARK_MAX, BLUEPRINT_SHOPS, BLUEPRINTS } from '../functions/ca-designs.js';
 
-export const OUT = 'game/lazy/cabureaucore.js', NAME = 'cabureaucore';
+export const OUT = 'game/lazy/cabureaucore.js', NAME = 'cabureaucore', PHASE_SRC = 'functions/ca-phase-core.js';
 const root = new URL('../', import.meta.url);
 
-export const HEADER = `// GENERATED from functions/ca-models.json and functions/ca-designs.js by tools/ca-bureau-lazy.mjs: do not edit.
-// After changing either, run
+export const HEADER = `// GENERATED from functions/ca-models.json, functions/ca-designs.js and functions/ca-phase-core.js by
+// tools/ca-bureau-lazy.mjs: do not edit. After changing any of them, run
 //   node tools/ca-bureau-lazy.mjs
 // The Design Bureau's catalogue (docs/ca-bureau.md): the offices it can open, their models by tier, phases and sections,
-// and the tier I blueprints every nation holds, as the server has them.
+// and the tier I blueprints every nation holds, as the server has them; then the rules of the five design phases
+// (docs/ca-phases.md), the very module the server runs.
 `;
 
 /* what the page reads: plain data, frozen where it is made */
@@ -27,20 +30,31 @@ export function bureauData() {
   return { OFFICES: offices, ROLES, SELF_DEFENCE_SECTION, PHASES, SECTIONS, COMBAT, SELF_DEFENCE, LEVELS, LEVEL_ENDS, MARK_MAX, BLUEPRINT_SHOPS, BLUEPRINTS };
 }
 
-export function lazyOf(data) {
+/* the phase rules' module as the lazy page takes it: only plain exports of a const, let or function, and no import, may
+   be in it, or the two could differ. → {body, names} */
+export function rulesOf(src) {
+  if (/^\s*import\s/m.test(src)) throw new Error(PHASE_SRC + ' imports something: the lazy page would not have it');
+  if (/^\s*export\s+(default\b|\{|\*|async\s|class\s|var\s)/m.test(src)) throw new Error(PHASE_SRC + ': only export const, let or function can be taken over');
+  const names = [...src.matchAll(/^export\s+(?:const|let|function)\s+([A-Za-z_$][\w$]*)/gm)].map(m => m[1]);
+  if (!names.length) throw new Error(PHASE_SRC + ' exports nothing');
+  return { body: src.replace(/^export\s+(?=(?:const|let|function)\s)/gm, '').trimEnd(), names };
+}
+
+export function lazyOf(data, rules = { body: '', names: [] }) {
   const body = Object.entries(data).map(([k, v]) => `const ${k} = ${JSON.stringify(v)};`).join('\n');
   return HEADER + `(window.EdictumLazy||(window.EdictumLazy={})).${NAME}=function(G){
 'use strict';
 const {} = G;
 const freeze = v => { if (v && typeof v === 'object') { Object.values(v).forEach(freeze); Object.freeze(v); } return v; };
 ${body}
-return freeze({${Object.keys(data).join(', ')}});
+${rules.body}
+return freeze({${Object.keys(data).concat(rules.names).join(', ')}});
 };
 `;
 }
 
 export const read = p => readFileSync(new URL(p, root), 'utf8');
-export const current = () => lazyOf(bureauData());
+export const current = () => lazyOf(bureauData(), rulesOf(read(PHASE_SRC)));
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   writeFileSync(new URL(OUT, root), current());

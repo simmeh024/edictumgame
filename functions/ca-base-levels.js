@@ -19,7 +19,7 @@
    that sees the time has passed asks (op caResolve). Until then the base keeps its level. */
 import { HttpsError } from 'firebase-functions/v2/https';
 import { caCfgLoad } from './ca-config.js';
-import { ledgerLoad, ledgerSeal } from './ca-ledger.js';
+import { ledgerOfRun, ledgerSeal } from './ca-ledger.js';
 import { forcesSet, publicSet, publicRef, TITLE_CFG } from './ca-forces.js';
 import { popOf } from './people-rules.js';
 import { gsTier } from './war-rules.js';
@@ -103,8 +103,8 @@ export const BASE_UP_DUE = Object.freeze({
     const key = 'bases:' + ev.u;
     if (!ctx.state.has(key)) {
       const { db } = ctx;
-      const [L, mine, pub] = await Promise.all([ledgerLoad(tx, db, [ev.u]), tx.get(db.collection(`caForces/${ev.u}/bas`)), tx.get(publicRef(db, ev.u))]);
-      ctx.state.set(key, { L: L.get(ev.u), bases: new Map(mine.docs.map(s => [s.id, s.data()])), title: pub.exists ? pub.get('title') : undefined });
+      const [L, mine, pub] = await Promise.all([ledgerOfRun(tx, ctx, ev.u), tx.get(db.collection(`caForces/${ev.u}/bas`)), tx.get(publicRef(db, ev.u))]);
+      ctx.state.set(key, { L, bases: new Map(mine.docs.map(s => [s.id, s.data()])), title: pub.exists ? pub.get('title') : undefined });
     }
     return ctx.state.get(key);
   },
