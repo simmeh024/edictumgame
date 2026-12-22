@@ -274,7 +274,7 @@
     const k = K(), msg = CDB.msg && CDB.mm === M.id ? `<p class="hint dn" role="alert">${esc(CDB.msg)}</p>` : '';
     const say = !N ? 'Upgrades are not ready yet: their prices are still being set.'
       : N.gold ? `Every section is gold: Mk ${k.MARK_MAX}, the last mark.`
-      : `The next level, in whichever section, makes it Mk ${N.mark} at once: ${Object.keys(N.p).length ? esc(cabCost(N.p)) : 'free'}. Every level costs a little more than the one before.${N.miss.length ? ' You need ' + esc(list(N.miss)) + ' more.' : ''}`;
+      : `The next level, in whichever section, makes it Mk ${N.mark} at once: ${Object.keys(N.p).length ? esc(cabCost(N.p)) : 'free'}. The price climbs with the mark.${N.miss.length ? ' You need ' + esc(list(N.miss)) + ' more.' : ''}`;
     return `<div class="cdb-next"><p class="hint">${effects(w, D)}</p><p class="hint" id="cdb-price">${say}</p>${msg}</div>`;
   }
   /* the button that takes section i a level up. A gold section has its room only, so the rows line up; no buttons once

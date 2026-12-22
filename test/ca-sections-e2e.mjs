@@ -46,7 +46,8 @@ async function press(p, sel) {
 }
 
 /* ── 1. an admin, who sets the upgrades' numbers in the portal ── */
-const SET = { [SEC_CFG.units]: [10, 4, 2], [SEC_CFG.cap]: 0.3, [SEC_CFG.weak]: [0.1, 0.2, 0.3, 0.4, 0.5] };
+/* the price's size is one whose first levels differ in whole materials (a small one rounds them up to the same) */
+const SET = { [SEC_CFG.units]: [400, 40, 20], [SEC_CFG.cap]: 0.3, [SEC_CFG.weak]: [0.1, 0.2, 0.3, 0.4, 0.5] };
 const VALS = { ...Object.fromEntries(Object.entries(ENTRIES).filter(([, e]) => e.def !== undefined).map(([k, e]) => [k, e.def])), ...SET };
 const price = mark => secPrice(VALS, 'tanks', 1, mark);
 const O = await player('owner');
@@ -88,6 +89,8 @@ async function tools() {
 }
 const ledger = async () => doc(await getDoc('caLedger/' + uid));
 const marks = async () => { const L = await ledger(); return (L && L.u && L.u.landship) || {}; };
+/* the units built at a mark: the ledger's roster keeps them per mark as {b: built, …} (functions/ca-ledger.js) */
+const built = (m, mk) => (m[mk] && m[mk].b) || 0;
 async function units(n) { await tools(); await O.fill('#frt-u-landship', String(n)); await O.click('[data-act="frt-units"]'); }
 await tools();
 for (const r of ['iron', 'oil', 'goods']) await O.fill('#frt-' + r, '500');
@@ -95,9 +98,9 @@ await O.click('[data-act="frt-mat"]');
 const stock = () => O.evaluate(() => { const s = window.EDICTUM_PROBE.caBases.stock(); return { iron: s.iron, oil: s.oil, goods: s.goods }; });
 check('the tester tools grant the materials', await until(async () => { const s = await stock(); return s.iron >= 100 && s.oil >= 50 && s.goods >= 50; }, 25000), JSON.stringify(await stock()));
 await units(10);
-check('ten Landships built as drawn, Mk 1', await until(async () => (await marks())['1'] === 10, 20000), JSON.stringify(await marks()));
+check('ten Landships built as drawn, Mk 1', await until(async () => built(await marks(), 1) === 10, 20000), JSON.stringify(await marks()));
 const cfgOn = () => O.evaluate(k => window.EDICTUM_PROBE.caCfg.caCfg(k), SEC_CFG.units);
-check('the page has the upgrades’ numbers from the Reach’s copy', await until(async () => JSON.stringify(await cfgOn()) === '[10,4,2]', 20000), JSON.stringify(await cfgOn()));
+check('the page has the upgrades’ numbers from the Reach’s copy', await until(async () => JSON.stringify(await cfgOn()) === JSON.stringify(SET[SEC_CFG.units]), 20000), JSON.stringify(await cfgOn()));
 
 /* ── 4. the cannon, upgraded at once ── */
 await goTo(O, 'designbureau');
@@ -118,7 +121,7 @@ check('sealed in the army ledger, and nothing left for the resolver', (await led
 
 /* ── 5. only units built after it carry the new mark ── */
 await units(5);
-check('five more Landships are Mk 2, and the ten built before stay Mk 1', await until(async () => { const m = await marks(); return m['1'] === 10 && m['2'] === 5; }, 20000), JSON.stringify(await marks()));
+check('five more Landships are Mk 2, and the ten built before stay Mk 1', await until(async () => { const m = await marks(); return built(m, 1) === 10 && built(m, 2) === 5; }, 20000), JSON.stringify(await marks()));
 
 /* ── 6. self-defence next; kept through a reload ── */
 await goTo(O, 'designbureau');

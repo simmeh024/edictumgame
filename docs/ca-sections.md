@@ -24,7 +24,9 @@ Code:
   `section.step` (12%) more than the one before it. The 30 together cost `section.units` units of the model, at the
   units' own price (`price.<office>.iron`, `.oil`, `.goods` and `.gold`, #786). Each material of a level is rounded up to
   a whole number. So gold bars come in from tier III, as they do for the units, at least one a level. With 0 units the
-  upgrades are free.
+  upgrades are free. Where a unit is
+  cheap (tier I), rounding can make the first levels cost the same: the 12% shows once a level costs several of a
+  material.
 - **The combat sections** raise the base rating. Each of their 25 levels adds the same share of `battle.sections.cap`,
   so all five at gold give exactly the cap, +30%, and never more. The bonus is worked out when the mark is made and kept
   with it (`sb`). If the cap is lowered later, the battle formula holds older marks to the new one.
