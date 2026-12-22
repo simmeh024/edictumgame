@@ -15,11 +15,12 @@ database.
 |---|---|---|---|
 | `caForces/{uid}` | the army record: `{div, rs, rv, …}`, its divisions with their battalion slots and each base's reserve ([docs/ca-divisions.md](ca-divisions.md), #800) | that nation alone | the server |
 | `caForces/{uid}/{kind}/{id}` | the rest of its forces, one collection per kind | that nation alone | the server |
-| `caPublic/{uid}` | the public summary: `{v, t, reg, bases, title?}` | anyone | the server |
+| `caPublic/{uid}` | the public summary: `{v, t, reg, bases, title?, sf?}` | anyone | the server |
 
 - **The kinds.** Each kind's collection is listed in `FORCE_KINDS`: `des` (designs: the record is in
-  `docs/ca-designs.md`), `mar` (marches), `bas` (military bases, `docs/ca-bases.md`, #797) and `dph` (the builds of
-  new models in their five design phases, `docs/ca-phases.md`, #814) today.
+  `docs/ca-designs.md`), `mar` (marches), `bas` (military bases, `docs/ca-bases.md`, #797), `dph` (the builds of
+  new models in their five design phases, `docs/ca-phases.md`, #814) and `dec` (the declarations of war the server let
+  through, `docs/ca-power.md`, #839) today.
   - The Defence Plan, charges, decoys and side rooms (idea 433) get their own kinds as their parts come.
   - The rule covers every collection under `caForces/{uid}`, so a new kind needs no new rule.
   - A kind is added, never renamed.
@@ -41,7 +42,7 @@ database.
 
 | View | Fields | Who reads it |
 |---|---|---|
-| `public` | `bases`, `title` | everyone: `caPublic/{uid}` |
+| `public` | `bases`, `title`, `sf` | everyone: `caPublic/{uid}` |
 | a defence-pact member's copy | (part 3) | the pact's members |
 | a spy's file | (part 3) | the spy's nation |
 
@@ -53,11 +54,13 @@ database.
   - They are the same for everyone, so rankings compare like with like (decision 20).
   - The thresholds are the config's `power.titles`: the Military Power Index at which each title after Militia begins
     (Numbers › Citadel Ares numbers).
-  - The index is the server's sum of division strengths plus the Home Guard (idea 452). The divisions' strengths come
-    from the ledger (`functions/ca-strength.js`, #791); the index itself is built in 1e-01.
-  - Until the thresholds are set and the index exists, the summary carries no title.
+  - The index is the server's sum of division strengths, the reserve and the Home Guard (idea 452;
+    `functions/ca-power.js`, #839, [ca-power.md](ca-power.md)). It is in no document: only the nation itself is told it.
+  - While a number of the strength formula is not set there is no index, and the title stays as it was.
   - Written again without an index (a base founded, #797), the summary keeps the title it had: `src.title`, when it is
-    one of the titles and `src.power` is not given.
+    one of the titles and `src.power` is not given. Every writer that has no new title or `sf` keeps the old ones with
+    `publicKeep(snap)`.
+- **The end of a new nation's protection** (`sf`, #839), in ms: no player's war starts with it before then.
 
 The six bands of the Military Power profile (idea 399) will be a field of the public view when the profile is built.
 
@@ -111,6 +114,9 @@ The summary changes only when a base or a title does: a few writes per nation pe
   changes on the way, and fights an attack's battle at arrival: both sides' losses in their ledgers and divisions, the
   winner's commander's merit, and the battle's outcome on the march (`bt`, `w`). Its division is away meanwhile
   (`div.{id}.mr`). The summary does not show it.
+- a declaration of war the server let through (`functions/ca-power.js`, #839, `docs/ca-power.md`): `{w}`, the declaration's
+  own time, in `dec`, one document a nation declared on, with the save that declares it. The summary does not show it;
+  the same file writes the summary's title and `sf`.
 
 ## Tests
 

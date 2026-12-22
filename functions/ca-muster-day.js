@@ -48,7 +48,9 @@ import { defaultDb, frDb } from './db.js';
 import { CA_REG, caParts, caRegionOf } from './ca-gate.js';
 import { caCfgLoad, caCfgGet, caCfgPeek } from './ca-config.js';
 import { ledgerLoad, ledgerSeal } from './ca-ledger.js';
-import { CA_PUBLIC, TITLE_CFG, forcesGate, forcesRef, forcesSet, publicRef, publicSet } from './ca-forces.js';
+import { CA_PUBLIC, TITLE_CFG, forcesGate, forcesRef, forcesSet, publicKeep, publicRef, publicSet } from './ca-forces.js';
+import { powerOf } from './ca-power.js';
+import { designsOf } from './ca-designs.js';
 import { publicBase } from './ca-base-levels.js';
 import { BASE_REG, BASE_KIND_COL, BASE_WORDS, BASE_CFG, baseName, baseSpotProblem, hexDistIn, madeLand, regionGrid, regionLand } from './ca-bases.js';
 import { MUSTER_KEYS, brigadesOf, musterCfg, musterOf } from './ca-muster.js';
@@ -255,8 +257,10 @@ export async function musterNation(db, uid, { reg, row, vals, cv, now = Date.now
     const { data, entries } = musterRecord({ army, M, rd, home, base, ids, now, cv });
     forcesSet(tx, db, uid, { reg, parts, data, now });
     ledgerSeal(tx, L, { reg, parts, o: MUSTER_O, entries, now });
+    /* its Military Power title from this day on (#839), with its base in the summary: L.head is the ledger just sealed */
+    const P = powerOf({ L, army: data, designs: designsOf({}, Object.keys(L.head.u)) }, nat.get('army'), vals), kept = publicKeep(pubSnap);
+    if (made || P) publicSet(tx, db, uid, { reg, parts, src: { ...kept, ...(P ? { power: P.power } : {}), bases: own.map(b => publicBase(b.id, b)).concat(made ? publicBase(base, made) : []) }, titles: vals[TITLE_CFG], now });
     if (made) {
-      publicSet(tx, db, uid, { reg, parts, src: { bases: own.map(b => publicBase(b.id, b)).concat(publicBase(base, made)), title: pubSnap.exists ? pubSnap.get('title') : undefined }, titles: vals[TITLE_CFG], now });
       tx.set(lockRef, { n: (lock.exists && Number(lock.get('n')) || 0) + 1, t: now });
     }
     return { uid, b: M.brigades, units: M.units, divs: home ? M.divisions.length : 0, ...(base ? { base, c: made.c, how: spot.how } : {}), ...(home ? {} : { loose: true }) };
@@ -415,7 +419,7 @@ export async function caBaseMoveOp(db, auth, d, now = Date.now()) {
     if (spot) throw new HttpsError('failed-precondition', BASE_WHY_MOVE[spot] || 'That hex cannot take the base.', { code: spot });
     const { v: _v, t: _t, ...keep } = b, moved = { ...keep, c, mvd: now, mvf: b.c };
     forcesSet(tx, db, uid, { reg, parts, kind: BASE_KIND_COL, id, data: moved, now });
-    publicSet(tx, db, uid, { reg, parts, src: { bases: own.map(x => publicBase(x.id, x.id === id ? moved : x)), title: pubMine ? pubMine.get('title') : undefined }, titles: cfg.vals[TITLE_CFG], now });
+    publicSet(tx, db, uid, { reg, parts, src: { ...publicKeep(pubMine), bases: own.map(x => publicBase(x.id, x.id === id ? moved : x)) }, titles: cfg.vals[TITLE_CFG], now });
     tx.set(lockRef, { n: (lock.exists && Number(lock.get('n')) || 0) + 1, t: now });
     return { ok: true, base: { id, ...moved } };
   });

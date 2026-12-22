@@ -74,6 +74,7 @@ import { RD_KEYS, rdFast, rdMax, rdNow, rdOf, rdStep } from './ca-ready-core.js'
 import { GROUND_MAX, MARCH_WHY, groundChange, groundOwners, MARCH_HOLD, marchAt, marchCfg, marchCheck, marchHolds, marchHome, marchPace, marchRefund, marchRules, marchShare, marchTimes, marchSea } from './ca-march-core.js';
 import { MARCH_COL, MARCH_DUE_WHY, NATION_FIELDS, savedOf } from './ca-march-due.js';
 import { DUG_READ_MAX, holdRef } from './ca-fight.js';
+import { marchBarred } from './ca-power.js';
 
 export const MARCH_PART = 'ca1';
 /* the models as the march rules read them: {id: {branch, tier}} */
@@ -89,6 +90,8 @@ export const MARCH_START_WHY = Object.freeze({
   ca_mar_cap: 'Your army has as many hexes taken and attacks on their way as the conquest cap allows in 21 hours.',
   ca_mar_war: 'You are not at war with the nation that land belongs to.',
   ca_mar_grace: 'That nation cannot be attacked yet: it is in its days of grace.',
+  ca_mar_small: 'That nation is too small to attack.',
+  ca_mar_new: 'New nations stay out of wars with players: that war cannot be fought yet.',
   ca_mar_npc: 'Marches against computer nations come with their armies.',
   ca_mar_none: 'No such march of yours.',
   ca_mar_home: 'That march is on its way home already.',
@@ -257,6 +260,10 @@ export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.
     if (!w || w.surr) throw refuse('ca_mar_war', { d: f });
     if (f === R.fo && shielded(them, now)) throw refuse('ca_mar_grace', { d: f });
   });
+  /* nor on a nation too small to attack, or new (#839, functions/ca-power.js), unless the war started legally: the server
+     let its declaration through, or the other side declared it. An enemy on its own land is always fought */
+  const B = await marchBarred(tx, db, { uid, reg, vals: cfg.vals, mine: rec, now, foes: R.foes.map((f, i) => [f, savedOf(foeSnaps[i])]).filter(([f]) => !(ow && f === R.fo)) });
+  if (B) throw new HttpsError('failed-precondition', B.say, { code: B.why === 'people' || B.why === 'power' ? 'ca_mar_small' : 'ca_mar_new', d: B.d, by: B.why, ...(B.until ? { until: B.until } : {}) });
   /* an attack spends a readiness point, at its base's speed on the region's clock, and takes a place in the conquest cap */
   let rd = null;
   if (attack) {

@@ -346,7 +346,7 @@ test('the request’s shape; the op is ca1’s, refused in a real region while i
   assert.match(civic, /&& !isSectionOp\(op\) &&/);
   assert.match(civic, /isSectionOp\(d\.op\)\) return caSectionOp\(db, req\.auth, d\)/);
   assert.match(civic, /isSectionOp\(op\) \? \[\['cse:' \+ uid, 30, 1 \/ 3\]\]/, 'rate-limited');
-  assert.match(read('game/parts/js/0190-regions-after-load.js'), /'caPhaseFin','caSection'\]/, 'the game’s copy of the registry');
+  assert.match(read('game/parts/js/0190-regions-after-load.js'), /'caPhaseFin','caSection'[,\]]/, 'the game’s copy of the registry');
   assert.ok(S.isSectionOp('caSection') && !S.isSectionOp('caPhase'));
   /* the ledger takes its entry */
   const L = ledgerNext(ledgerEmpty(), [C.secEntry('landship', 5, 3)], { now: 1, o: 'caSection' });

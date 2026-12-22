@@ -1,7 +1,7 @@
 // Forces are private, on the emulators (functions/ca-forces.js, docs/ca-forces.md; #790):
 //   - the public summary the server writes holds the bases as everyone sees them and the title, and no division data,
 //     whatever the server hands the writer; written whole each time;
-//   - with no thresholds in the config yet, no title; with them set, the title;
+//   - the config’s thresholds when the writer hands none in: the defaults, until an admin sets others;
 //   - refused in a real region while ca1 is off, and written there once it is on; always in the Forbidden Reach;
 //   - private documents written in a transaction, with the server's time;
 //   - the forces and the summary go with a nation that is gone (the referee's forget).
@@ -60,12 +60,13 @@ test('the summary the server writes: bases and the title, no division data; writ
   assert.equal((await db.doc('caPublic/frcA').get()).get('title'), 'militia');
 });
 
-test('no thresholds in the config yet: no title; the config’s, once set', async () => {
+test('the config’s thresholds are used when a writer hands none in: its defaults until an admin sets others (#839)', async () => {
   C.caCfgForget();
-  assert.equal((await C.caCfgLoad()).vals[F.TITLE_CFG], null, 'no value until an admin sets one');
+  assert.deepEqual((await C.caCfgLoad()).vals[F.TITLE_CFG], [100, 250, 1000, 4000, 15000], 'the defaults');
   await F.publicWrite(db, { uid: 'frcB', reg: 'forbidden', src: SRC });
   const d = (await db.doc('caPublic/frcB').get()).data();
-  assert.equal(d.title, undefined);
+  assert.equal(d.title, F.titleOf(SRC.power, [100, 250, 1000, 4000, 15000]));
+  assert.ok(d.title);
   assert.equal(d.bases.length, 2);
 });
 

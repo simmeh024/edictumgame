@@ -153,8 +153,8 @@ test('the march rules through the civic callable: an attack and a move set out, 
   const holder = await user(), t = await user({ frt: holder.uid }), foe = 'cmrF', now = Date.now();
   const A = landRoute('forbidden', 6), att = { h: A.h, g: 'o'.repeat(6) + 'e', e: { [A.h[6]]: foe } }, mv = { h: A.h, g: 'o'.repeat(7) };
   const unit = { m: 'landship', x: 0, pk: 3, u: { 1: 3 }, wc: 0 }, dv = n => ({ b: 'b1', n, at: 0, rd: { gr: 1, p: 3, t: 0 }, s: [unit] });
-  await reach.doc('nations/' + t.uid).set({ reg: 'forbidden', name: 'Reach march', j: JSON.stringify({ name: 'Reach march', wars: { [foe]: { t: now - 60000, g: 'c' } } }) });
-  await reach.doc('nations/' + foe).set({ reg: 'forbidden', name: 'Reach foe', j: JSON.stringify({ name: 'Reach foe' }) });
+  await reach.doc('nations/' + t.uid).set({ reg: 'forbidden', name: 'Reach march', j: JSON.stringify({ name: 'Reach march', pop: 20, wars: { [foe]: { t: now - 60000, g: 'c' } } }) });
+  await reach.doc('nations/' + foe).set({ reg: 'forbidden', name: 'Reach foe', j: JSON.stringify({ name: 'Reach foe', pop: 20 }) });
   await reach.doc(`caForces/${t.uid}/bas/b1`).set({ reg: 'forbidden', c: A.h[0], lv: 1, at: 1, nm: 'Fort March', v: 1, t: 1 });
   await F.forcesRef(reach, t.uid).set({ div: { d1: dv(1), d2: dv(2) }, rs: {}, rv: 3, v: 1, t: 1, reg: 'forbidden' });
   try {
@@ -198,8 +198,8 @@ test('a battle at arrival in the Reach: two runs at once fight it exactly once, 
   const a = 'cmrX', b = 'cmrY', now = Date.now(), end = now - 1000, R2 = landRoute('forbidden', 2), to = R2.h[2], h = [to + 1, to];
   const conf = { v: 9, vals: { ...Object.fromEntries(Object.entries(SCHEMA.entries).map(([k, e]) => [k, e.def])), ...STAND_IN, 'loss.lose': [0.1, 0.1] } };
   const slot = (m, c) => ({ m, x: 0, pk: c, u: { 1: c }, wc: 0 });
-  await reach.doc('nations/' + a).set({ reg: 'forbidden', name: 'Battle A', j: JSON.stringify({ name: 'Battle A', wars: { [b]: { t: now - 86400000, g: 'c' } } }) });
-  await reach.doc('nations/' + b).set({ reg: 'forbidden', name: 'Battle B', j: JSON.stringify({ name: 'Battle B' }) });
+  await reach.doc('nations/' + a).set({ reg: 'forbidden', name: 'Battle A', j: JSON.stringify({ name: 'Battle A', pop: 20, wars: { [b]: { t: now - 86400000, g: 'c' } } }) });
+  await reach.doc('nations/' + b).set({ reg: 'forbidden', name: 'Battle B', j: JSON.stringify({ name: 'Battle B', pop: 20 }) });
   await L.ledgerAppend(reach, { uid: a, reg: 'forbidden', parts: OFF, o: 'test', entries: [{ k: 'build', m: 'landship', mk: 1, c: 60 }] });
   await L.ledgerAppend(reach, { uid: b, reg: 'forbidden', parts: OFF, o: 'test', entries: [{ k: 'build', m: 'boltRifle', mk: 1, c: 300 }] });
   await F.forcesRef(reach, a).set({ div: { d1: { b: 'b1', n: 1, at: 0, rd: { gr: 1, p: 3, t: 0 }, mr: 'mX', s: [slot('landship', 60)] } }, rs: {}, rv: 4, reg: 'forbidden', v: 1, t: 1 });
