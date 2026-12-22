@@ -106,12 +106,13 @@ test('the album collects from trades, gifts sent and answered, embassies at work
 });
 
 /* Spot the Forgery: puzzles and the commit hook, with the region as stand-ins */
-function forgery(nations, me = 'me') {
+function forgery(nations, me = 'me', cb = false) {
   const hooks = [], C2 = pure();
-  const X = section({ myId: () => me, allNations: () => nations, cuOf: n => C2.cuOf(n), ddAmt: (n, r, base, share) => Math.max(base, Math.round((n.rate || 0) * share)),
+  const X = section({ axCb: () => cb, cuEraOf: (n, e) => e || 'classic', cuFonts: () => ({}), myId: () => me, allNations: () => nations, cuOf: n => C2.cuOf(n), ddAmt: (n, r, base, share) => Math.max(base, Math.round((n.rate || 0) * share)),
     stockNow: n => Object.assign({}, n.stock), stockLimit: (n, r, v) => Math.min(1000, v), roundStock: s => s, num0: v => +v || 0,
     gbBump: (n, k, by) => { n.tly = n.tly || {};n.tly[k] = (n.tly[k] || 0) + by; }, COMMIT_HOOKS: { unshift: f => hooks.push(f) }, NORM_HOOKS: { push() {} },
-    S: { nation: null }, OBS: false, code: cut('const CU_FG_BASE=', 'NORM_HOOKS.push((n,d)=>{'), out: 'cuFgPuzzle,cuFgAmt,cuFgStreak,cuFgDay,CU_FG_DIFF,CU_FG_RES' });
+    S: { nation: null }, OBS: false, code: gameFn('cuMix') + '\n' + gameFn('cuTok') + '\n' + cut('const CU_FG_BASE=', 'NORM_HOOKS.push((n,d)=>{'),
+    out: 'cuFgPuzzle,cuFgAmt,cuFgStreak,cuFgDay,cuFgFar,cuFgDetails,cuTok,cuOf,CU_FG_DIFF,CU_FG_BY,CU_FG_RES,CU_FG_SEE' });
   return { X, hook: hooks[0] };
 }
 const region = () => ['k1', 'k2', 'k3', 'k4', 'k5'].map((id, i) => ({ id, n: { name: 'Land ' + i, seed: id, currency: ['crown', 'mark', 'florin', 'dollar', 'peso'][i], flag: { c: ['#203070', '#C03030'] } } }));
@@ -130,6 +131,49 @@ test('every reader has their own puzzle each day, and the forged note differs in
     assert.ok(diff.every(k => k === p.d.k || k === 'ov'), `${p.d.k} changes only its own detail: ${diff}`);
   }
   assert.equal(forgery([]).X.cuFgPuzzle(NOW), null, 'nothing to seize in an empty region');
+});
+/* VIT-1G6G3: a black note's forged "main colour" was the same black */
+test('a forged colour can be seen on every note: black, white, greys and the colours close to them too', () => {
+  const { X } = forgery(region());
+  assert.ok(X.cuFgFar('#000000', '#000000') === 0 && Math.abs(X.cuFgFar('#000000', '#FFFFFF') - 100) < .1, 'the distance runs from 0 to 100, black to white');
+  const inks = ['#000000', '#0A0A0C', '#16161A', '#2B2B2B', '#808080', '#C0C0C0', '#F6F1E2', '#FFFFFF', '#1A1F2B', '#203070', '#C03030', '#F0C020', '#1D6A5C'];
+  let s = 5;const r = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+  for (const c1 of inks) for (const c2 of ['#FFFFFF', '#777777']) for (const era of ['classic', 'antique', 'deco', 'polymer', 'future']) for (const strip of [0, 1, 3]) {
+    /* the value's own colours (the series sheet) on the notes without a strip */
+    const note = strip === 0 ? { c1: '#203070', c2: '#C03030', ov: { 100: { c1, c2 } } } : { c1, c2 }, n = { name: 'Yarrowdel', seed: 'y', cur: { note: { ...note, era, strip } } }, c = X.cuOf(n), t = X.cuTok(n, c, 100, 100);
+    for (const d of X.CU_FG_DIFF.filter(d => d.k === 'c1' || d.k === 'c2')) {
+      if (!X.cuFgDetails(c.note, n).includes(d)) { assert.ok(d.k === 'c2' && (era === 'future' || era === 'deco' && strip !== 1), `${d.k} is left out only where it is not printed`);continue; }
+      const f = X.cuTok(n, { ...c, note: { ...c.note, ...d.fx(c.note, r, n, c) } }, 100, 100), at = `${d.k} of ${c1}/${c2}, ${era}, strip ${strip}`;
+      const far = d.k === 'c1' ? X.cuFgFar(t.c1, f.c1) : Math.max(X.cuFgFar(t.rule, f.rule), strip === 1 ? .6 * X.cuFgFar(t.c2, f.c2) : 0);
+      assert.ok(far >= X.CU_FG_SEE[d.k], `${at}: ${far.toFixed(1)}`);
+      assert.equal(d.k === 'c1' ? f.c2 : f.c1, d.k === 'c1' ? t.c2 : t.c1, `${at}: the other colour is left alone`);
+    }
+  }
+  assert.equal(X.CU_FG_BY.c1.fx(X.cuOf({ cur: { note: { c1: '#1D6A5C' } } }).note, r, {}, X.cuOf({})).c1, '#1D4A6A', 'a colour with a hue is still turned round the wheel');
+});
+test('a detail that would not show on the note is never the forged one', () => {
+  const { X } = forgery(region()), keys = (note, n = {}) => { const m = { name: 'A', seed: 'a', cur: { note }, ...n };return Array.from(X.cuFgDetails(X.cuOf(m).note, m), d => d.k); };
+  assert.equal(keys({}).length, X.CU_FG_DIFF.length, 'a plain note can have any of them');
+  assert.deepEqual(keys({ c1: '#6B5B3A', c2: '#2D4A2B' }), keys({}).filter(k => k !== 'ros' && k !== 'bd'), 'a line as dark as the ground hides the border and the corners');
+  const green = { cur: { note: { c1: '#1D6A5C', c2: '#7A2E2E' } } }, both = Y => Array.from(Y.cuFgDetails(Y.cuOf(green).note, green), d => d.k).filter(k => k === 'ros' || k === 'bd').length;
+  assert.deepEqual([both(X), both(forgery(region(), 'me', true).X)], [2, 0], 'red on green is told by its colour alone, so not for a colour-blind reader');
+  assert.ok(!keys({ lop: { frame: 0 } }).some(k => ['ros', 'bd'].includes(k)));assert.ok(!keys({ lop: { security: .1 } }).includes('strip'));
+  assert.ok(!keys({ fx: { text: 'uv' } }).some(k => ['cs', 'ink'].includes(k)), 'printed for UV light only');
+  assert.ok(!keys({ fx: { paper: 'foil' } }).includes('c1') && keys({ fx: { paper: 'foil' } }).includes('pat'), 'gold foil hides the colour, not the engraving');
+  assert.ok(!keys({ den: 50 }, { cuF: { o: 1 } }).includes('por'), 'the Face Value edict decides the picture on the 50');
+  assert.ok(keys({ lay: 'minimal', lop: { paper: 0, security: 0, frame: 0, vignette: 0, emblem: 0, text: 0 } }).length > 0, 'there is always something to forge');
+});
+test('with Colour blindness set no colour is the clue, and nothing else about the puzzle moves', () => {
+  const { X } = forgery(region()), { X: Y } = forgery(region(), 'me', true);let col = 0;
+  for (let i = 0; i < 200; i++) {
+    const p = X.cuFgPuzzle(NOW + i * DAY), q = Y.cuFgPuzzle(NOW + i * DAY);if (p.d.col) col++;
+    assert.ok(!q.d.col, q.d.k);assert.deepEqual([q.x.id, q.k, q.res], [p.x.id, p.k, p.res]);
+    /* answered before the setting was changed: the notes shown are the ones that were judged */
+    const a = Y.cuFgPuzzle(NOW + i * DAY, '', p.d.k);assert.equal(a.d.k, p.d.k);assert.deepEqual(plain(a.fake.note), plain(p.fake.note));
+  }
+  assert.ok(col > 20, 'without it colours do come up');
+  assert.match(GAME, /function axCb\(\)\{return !!\(AX&&AX\.cb!=='off'\);\}/);
+  assert.match(GAME, /done=H\.find\(e=>e\.d===cuFgDay\(now\)\),P=cuFgPuzzle\(now,'',done&&done\.dk\)/);
 });
 test('a guess is kept once a day; a right one pays its share, never past a quarter more, and counts', () => {
   const { X, hook } = forgery(region()), day = X.cuFgDay(NOW);

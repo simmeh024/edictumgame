@@ -49,6 +49,18 @@ The puzzle is `cuFgPuzzle(now, reader)`: a seed of the reader's id and the UTC d
 of the region, in id order), the detail (`CU_FG_DIFF`: second or main colour, flag side, corners, strip, engraving,
 emblem, picture, border, capitals, value ink), which of three is forged, and the material. Nothing goes to a server.
 
+Every forgery can be seen on the note (VIT-1G6G3, December 2026):
+
+- A colour is turned round the wheel, and has to look at least `CU_FG_SEE` different on the printed note (`cuFgFar`,
+  CIELAB; more for the second colour, which is only a strip and thin lines). Black, white, greys and colours close to them have no hue to turn, so there `cuFgInk` mixes in a classic
+  banknote ink (`CU_SWATCH`) until the difference shows.
+- `cuFgDetails` leaves out what the note does not show: a detail in a layer that is faded or printed for UV light, a
+  second colour the note hardly prints (Futurist notes, and Art Deco ones without a plain strip), a border or corners drawn
+  in a line as dark as the ground, the picture of a 50 that the Face Value edict decides.
+- With Colour blindness set (Settings › Accessibility, `axCb`), the details told by colour alone (`col`: both colours
+  and the value's ink) are left out. The nation, the forged note and the prize stay the same.
+- Today's answered puzzle is drawn with the detail it was answered with (`n.cuFh[].dk`), whatever has changed since.
+
 ## Code
 
 - `game/edictum.html`, pure currency block: `CU_SGN_MAX`, `cuSgnOk`, `CU_SCTS`, the new fields in `cuNoteClean` and
