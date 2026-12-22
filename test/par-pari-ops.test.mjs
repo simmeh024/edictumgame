@@ -4,7 +4,7 @@
 // report of the defences while away, the shout-outs in the regions' chats, the boards, the Regional Cup and the Hall of
 // Champions (ppBoardTick, run here as homeLive runs it), the themes (the three offered, the defence chosen in each, the
 // record by theme, the Cup’s theme, the themes’ board, the save’s laurels), the ladders and challenges (ppRank, ppPlay
-// with foe), and a closed account, with
+// with foe), the staff portal's day counters and the records (ppHealth, the records board), and a closed account, with
 // Par Pari's clock moved by ppTest/clock (honoured in the emulators only).
 //   npm run test:parpari
 import { test } from 'node:test';
@@ -45,7 +45,7 @@ const rejects = (p, code) => assert.rejects(p, e => e.code === code || e.status 
 const clockTo = t => db.doc('ppTest/clock').set({ skew: t - Date.now() });
 /* each test starts with an empty ladder, so the matching meets only the nations it makes */
 async function wipe() {
-  for (const c of ['ppLadder', 'ppHand', 'ppMatch', 'ppBoard', 'ppHall', 'ppCup']) { const qs = await db.collection(c).get(); await Promise.all(qs.docs.map(d => d.ref.delete())); }
+  for (const c of ['ppLadder', 'ppHand', 'ppMatch', 'ppBoard', 'ppHall', 'ppCup', 'ppStat']) { const qs = await db.collection(c).get(); await Promise.all(qs.docs.map(d => d.ref.delete())); }
 }
 const ladder = async p => (await db.doc('ppLadder/' + p.uid).get()).data();
 /* the theme of the day at a time, and its five cards: the theme a nation's first match of the day is played in */
@@ -630,6 +630,51 @@ test('the draw: Find a match draws five of the group face down and the Lot turns
   await db.doc('ppLadder/' + A.uid).set({ dn: PP.TICKETS, dd: ppDay(now) }, { merge: true });
   await rejects(civic(A, { op: 'ppFind' }), 'pp_tickets');
   await rejects(civic(A, { op: 'ppSwap' }), 'pp_tickets');
+});
+
+test('the staff portal’s counters and the records: every match counted as it is played, the older ones once; the bests kept and boarded; a closed account leaves the upsets', async () => {
+  await wipe(); const now = PP.START + 12 * DAY + 2 * H; await clockTo(now);
+  const { ppHealth, ppBoardTick, ppForget } = await import('../functions/parpari.js');
+  const A = await player('Counter', { s: strongIn(now) }), B = await player('Countee', { s: weakIn(now) });
+  await setLadder(A, { s: 40, ss: 0, g: 0, nm: 'Counter', rg: 'meridian', k: 0.5, at: now - H });
+  await setLadder(B, { s: 250, ss: 0, g: 0, nm: 'Countee', rg: 'meridian', k: 0.4, at: now - H });
+  /* three matches from before the counters began (no sc), the day before: A beat B, 210 Seals above it, twice */
+  const d0 = now - DAY, old = (t, win, Ad, Bd) => db.collection('ppMatch').add({ w: ppWeek(t), t, th: 'legion', pl: [A.uid, B.uid], c: [], sa: 3, sb: 2, win,
+    A: { u: A.uid, nm: 'Counter', rg: 'meridian', s: 40, d: Ad }, B: { u: B.uid, nm: 'Countee', rg: 'meridian', s: 250, d: Bd } });
+  await old(d0, 'a', 30, -12); await old(d0 + 60000, 'a', 28, -11); await old(d0 + 120000, 'b', -10, 5);
+  let h = await ppHealth(db, { now });
+  assert.equal(h.bf.n, 3, 'the three older matches counted once'); assert.ok(h.from > 0);
+  const y = h.days.find(x => x.d === ppDay(d0)).c;
+  assert.deepEqual([y.m, y.p1, y.nw, y.aw, y.bw, y.ap, y.am, y.bp, y.bm, y.us, y.th.legion], [3, 1, 1, 2, 1, 58, 10, 5, 23, 2, 3]);
+  let L = await ladder(A);
+  assert.deepEqual([L.bd, L.bdd, L.bu, L.bux.n, L.bux.u], [2, ppDay(d0), 210, 'Countee', B.uid], 'the bests from the older matches');
+  assert.equal(h.groups[0].n, 2, 'two nations in Paper this season'); assert.equal(h.nations.all, 2);
+  assert.equal(h.names.g[6], 'Porphyry'); assert.equal(h.top, 1800); assert.equal(h.days[0].d, ppDay(now));
+  /* a match now: counted as it is played, with sc on the match */
+  await civic(A, { op: 'ppFind' });
+  const r = await civic(A, { op: 'ppPlay', p: [0, 1] });
+  assert.equal(r.match.B.u, B.uid); assert.equal(r.match.win, 'a'); assert.equal(r.sx, undefined, 'the counters’ flags stay on the server');
+  assert.equal((await db.doc('ppMatch/' + r.match.id).get()).get('sc'), 1);
+  const shards = (await db.collection('ppStat').where('d', '==', ppDay(now)).get()).docs.filter(x => !x.id.endsWith('-bf'));
+  assert.equal(shards.length, 1); assert.match(shards[0].id, new RegExp(`^${ppDay(now)}-[0-7]$`));
+  h = await ppHealth(db, { now });
+  assert.equal(h.bf.n, 3, 'the older matches are not counted again');
+  const t0 = h.days.find(x => x.d === ppDay(now)).c;
+  assert.deepEqual([t0.m, t0.p1, t0.aw, t0.n, t0.sw, t0.si].map(v => v || 0), [1, 1, 1, 0, 0, 0], 'a count still at nought is not written');
+  assert.equal(h.days.find(x => x.d === ppDay(d0)).c.m, 3);
+  L = await ladder(A);
+  assert.deepEqual([L.dw, L.bd], [1, 2], 'today’s attacks won; the best day stays');
+  /* the records board: a record counts from PP.REC_MIN */
+  await setLadder(A, { bs: 4, bsd: ppDay(d0) });
+  await ppBoardTick(db, { now, regions: ['meridian'] });
+  const rec = (await db.doc('ppBoard/records').get()).data();
+  assert.deepEqual(rec.run.map(x => [x.u, x.r, x.dy]), [[A.uid, 4, ppDay(d0)]]);
+  assert.deepEqual(rec.day, [], 'two wins in a day: not yet a record');
+  assert.deepEqual(rec.upset.map(x => [x.u, x.r, x.fo]), [[A.uid, 210, 'Countee']]);
+  /* a closed account: its name leaves the upsets of others */
+  await ppForget(db, B.uid);
+  L = await ladder(A);
+  assert.deepEqual([L.bux.n, L.bux.u, L.bu], ['A former nation', '', 210]);
 });
 
 test('the figures’ cards: the page’s figures from the save and the Bureau’s rating (a union’s, its issuer’s), a match on one, a defence chosen for a theme’s older cards set aside', async () => {

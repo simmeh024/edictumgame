@@ -43,7 +43,7 @@ check('eleven groups, by job', (await groups(A)).join('|') === 'Today|Ambassador
 check('Today holds what to look at first, Bug reports among it', (await inGroup(A, 'today')).join() === 'admin-triage,admin,admin-bugs,admin-feed,admin-online', (await inGroup(A, 'today')).join());
 check('players, their nations and alliances are together', (await inGroup(A, 'players')).join() === 'admin-players,admin-watch,admin-alliances,admin-diplomacy,admin-fading,admin-gone');
 check('Support has Bug reports too, as a second way in', (await inGroup(A, 'support')).join() === 'admin-inbox,admin-help,admin-bugs,admin-mentors,admin-ambnotes');
-check('the numbers are together, the Citadel Ares numbers among them (#785)', (await inGroup(A, 'numbers')).join() === 'admin-stats,admin-shop,admin-letters,admin-survey,admin-balance,admin-cacfg', (await inGroup(A, 'numbers')).join());
+check('the numbers are together, the Citadel Ares numbers and Par Pari among them (#785)', (await inGroup(A, 'numbers')).join() === 'admin-stats,admin-shop,admin-letters,admin-survey,admin-balance,admin-cacfg,admin-parpari', (await inGroup(A, 'numbers')).join());
 check('Publishing has Development news on top', (await inGroup(A, 'publish')).join() === 'admin-news,admin-edicts');
 check('the flag competition and the banknote design guide are gone', !(await A.$('.adm-nav [data-v="admin-flagc"]')) && !(await A.$('.adm-nav [data-v="admin-notes"]')) && !/Banknote|Flag competition/.test(await text(A, '.adm-nav')));
 check('the names are short', await label(A, 'admin-shop') === 'Shop' && await label(A, 'admin-letters') === 'Letters' && await label(A, 'admin-watch') === 'Watchlist'
