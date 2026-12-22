@@ -106,15 +106,17 @@ function lndBump(n,k){try{dsBump(n,k);}catch(e){}}
    LND_RULES.colReach of it (30 November 2026: a Garrison beachhead near a Trading Post went down as the Trading Post's
    land, "lost", and the army could not attack from it) ── */
 let lndGeoMemo=new WeakMap();
+/* how far from its landing hex a colony of this nation claims: LND_RULES.colReach, and what its research adds */
+function lndReachOf(n){return LND_RULES.colReach+(rsFxN(n).ch|0);}
 function lndGeo(T,i){
   const x=T&&T.list[i],n=x&&x.n,cs=lndCols(n);if(!cs.length)return null;
   let m=lndGeoMemo.get(T);if(!m){m=new Map();lndGeoMemo.set(T,m);}
   const cities=(x.npc?[]:cityList(n)).filter(c=>c&&lndCell(c.c));
-  const key=i+'|'+cs.map(C=>C.id+C.c+C.ty+(C.rt||'')+(C.gw||'')+(C.dm?'D'+C.dm:'')+(C.inc?'I'+C.inc:'')+(C.rf?'R'+C.rf+':'+C.rp:'')+(C.rfx?'X'+C.rfx:'')+(C.ap?'A':'')+(C.un?'U'+C.un:'')).join(',')+'|'+cities.map(c=>c.id+':'+c.c).join(',');const hit=m.get(i);if(hit&&hit.key===key)return hit.v;
+  const key=i+'|'+lndReachOf(n)+'|'+cs.map(C=>C.id+C.c+C.ty+(C.rt||'')+(C.gw||'')+(C.dm?'D'+C.dm:'')+(C.inc?'I'+C.inc:'')+(C.rf?'R'+C.rf+':'+C.rp:'')+(C.rfx?'X'+C.rfx:'')+(C.ap?'A':'')+(C.un?'U'+C.un:'')).join(',')+'|'+cities.map(c=>c.id+':'+c.c).join(',');const hit=m.get(i);if(hit&&hit.key===key)return hit.v;
   const P=landPatches(T,i),home=P.get(x.cap),cols=[],byCell=new Map();
   const own=new Map();cs.forEach((C,k)=>{if(T.owner[C.c]!==i)return;const p=P.get(C.c);if(p!==undefined&&p!==home&&!own.has(p))own.set(p,k);});
   cs.forEach((C,k)=>{
-    const ps=new Set();for(const [c] of ringCells(C.c,LND_RULES.colReach))if(T.owner[c]===i){const p=P.get(c);if(p!==undefined)ps.add(p);}
+    const ps=new Set();for(const [c] of ringCells(C.c,lndReachOf(n)))if(T.owner[c]===i){const p=P.get(c);if(p!==undefined)ps.add(p);}
     const joined=home!==undefined&&P.get(C.c)===home;if(home!==undefined)ps.delete(home);if(joined)ps.clear();
     const cells=[];if(ps.size)for(const [c,p] of P)if(ps.has(p)&&!byCell.has(c)&&(!own.has(p)||own.get(p)===k)){cells.push(c);byCell.set(c,k);}
     const set=new Set(cells),city=cities.find(ct=>set.has(ct.c))||null;
@@ -138,7 +140,7 @@ const lndFar=d=>{for(const [k,f] of LND_RULES.far)if(d>k)return f;return 1;};
 /* ── claim reach: within LND_RULES.colReach of a colony's landing hex, as well as the capital's and every city's ── */
 inReach=(f=>function(x,cell){
   if(f.apply(this,arguments))return true;
-  const cs=lndCols(x&&x.n);for(const C of cs)if(hexDist(cell,C.c)<=LND_RULES.colReach)return true;
+  const cs=lndCols(x&&x.n);for(const C of cs)if(hexDist(cell,C.c)<=lndReachOf(x.n))return true;
   return false;
 })(inReach);
 
@@ -506,7 +508,8 @@ function lndSeeOff(n,now,peek){
 }
 
 /* ── what the colonies cost and give, for every nation (economy() calls this beside the war's upkeep) ── */
-function lndUpkeepOf(K){
+/* n: whose colony it is (the player's own when it is not said), for the share its research takes off */
+function lndUpkeepOf(K,n){
   const h=K.cells.length,f=1+K.col.d/LND_RULES.up.k,s=K.col.ty==='s'?LND_RULES.set.up:1,U=LND_RULES.up,o={};
   o.food=(U.food[0]+U.food[1]*h)*f*s;o.goods=(U.goods[0]+U.goods[1]*h)*f*s;
   if(K.col.ty==='g'){o.iron=(U.gar[0]+U.gar[1]*h)*f;o.oil=(U.gar[0]+U.gar[1]*h)*f;}
@@ -515,7 +518,7 @@ function lndUpkeepOf(K){
 function lndEcon(T,CSt,prod,dem,L){
   const up=Object.fromEntries(RES.map(r=>[r,new Float64Array(L)])),food=new Float64Array(L),posts=new Float64Array(L);let any=false;
   T.list.forEach((x,i)=>{if(x.npc||!lndCols(x.n).length)return;const G=lndGeo(T,i);
-    for(const K of lndActive(G)){any=true;const o=lndUpkeepOf(K);for(const r in o){dem[r][i]+=o[r];up[r][i]+=o[r];}
+    for(const K of lndActive(G)){any=true;const o=lndUpkeepOf(K,x.n);for(const r in o){dem[r][i]+=o[r];up[r][i]+=o[r];}
       if(K.col.ty==='s'){let f=0;for(const c of K.cells)f+=CELL_RES.food[c];f*=LND_RULES.set.food;prod.food[i]+=f;food[i]+=f;}
       if(K.col.ty==='t')posts[i]++;}
     if(posts[i])prod.goods[i]*=1+LND_RULES.post.goods*posts[i];});
@@ -772,7 +775,7 @@ function lndPanelHTML(T){
       h+=`<div class="lnd-plan"><p class="eyebrow">${x?'A landing on an abandoned coast':'A new colony'}</p><p>${esc(placePhrase(c))}, ${P.sea||P.d} hexes by sea from ${esc(P.h.nm)}${P.sea?` (counted as ${P.d} in the Southern Reaches)`:''}: ${P.cells.length===1?'one hex':P.cells.length+' hexes'} ashore${x?`, from ${esc(x.n.name)}, unplayed for ${Math.floor((now-dormLast(x.n))/DAY)} days`:''}.</p>
         <fieldset class="lnd-tys"><legend>What kind of colony</legend>${tys}</fieldset>
         <label class="lnd-nm">Its name <input type="text" maxlength="30" data-lnd-nm value="${esc(S.lndNm||lndNameIdea(n,c))}"></label>
-        <ul class="lnd-facts"><li>It sails for ${esc(fmtDur(P.ms))}.</li><li>Costs ${esc(costText(cost))}${P.credits?` and ${P.credits} land ${P.credits===1?'credit':'credits'}, set aside while it sails`:''}.</li><li>Keeping it costs food and goods a day, more the larger and the further away it is. The colony claims onward within ${LND_RULES.colReach} hexes of where it lands, and from any city you found there.</li>${lndCityCols(T,mi)<COL_CITIES?'<li>It opens one more city for your nation to found, there or at home.</li>':''}</ul>
+        <ul class="lnd-facts"><li>It sails for ${esc(fmtDur(P.ms))}.</li><li>Costs ${esc(costText(cost))}${P.credits?` and ${P.credits} land ${P.credits===1?'credit':'credits'}, set aside while it sails`:''}.</li><li>Keeping it costs food and goods a day, more the larger and the further away it is. The colony claims onward within ${lndReachOf(n)} hexes of where it lands, and from any city you found there.</li>${lndCityCols(T,mi)<COL_CITIES?'<li>It opens one more city for your nation to found, there or at home.</li>':''}</ul>
         <div class="row"><button type="button" class="btn" data-act="lnd-send" ${S.lndBusy?'disabled':''}>Send the landing party</button><button type="button" class="linkish" data-act="lnd-cancel">Choose another coast</button></div></div>`;}
   }
   return h+'</section>';

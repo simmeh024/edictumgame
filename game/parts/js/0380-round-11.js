@@ -728,10 +728,11 @@ function prvFxOf(n,p,N,now){
   const out={},add=(k,v)=>{if(v)out[k]=(out[k]||0)+v;},w=p.share||0,q=p.q,g=q.g;
   if(g&&!g.ac){const lf=prvLoy(n,p,N,now)<25?0.5:1;for(const t of g.tr){const e=PRV_GT[t][2];for(const k in e)add(k,k==='fd'?e[k]*p.food*lf:e[k]*w*lf);}}
   const a=q.a||0;if(a){add('happy',0.8*a*w);add('civil',0.7*a*w);add('pr',-0.01*a*w);add('bu',0.03*a*w);}
-  const c=q.c||[];
-  if(c[0])add('pr',0.01*(c[0].sk-2)*w);
-  if(c[1]){add('crime',-(c[1].sk-2)*w);add('safety',0.5*(c[1].sk-2)*w);}
-  if(c[2])add('bu',-0.03*(c[2].sk-2)*w);
+  /* a councillor's work by skill; the nation's research adds to the work of the able ones */
+  const c=q.c||[],pc=rsFxN(n).pc||0,ck=x=>(x.sk-2)*(x.sk>2?1+pc:1);
+  if(c[0])add('pr',0.01*ck(c[0])*w);
+  if(c[1]){add('crime',-ck(c[1])*w);add('safety',0.5*ck(c[1])*w);}
+  if(c[2])add('bu',-0.03*ck(c[2])*w);
   for(let k=0;k<3;k++){const profile=c[k]&&prvProfile(k,c[k].profile);if(profile)for(const e of [profile.pro,profile.con])for(const key in e)add(key,e[key]*w);}
   return out;
 }

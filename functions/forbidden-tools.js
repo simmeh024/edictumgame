@@ -20,7 +20,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { randomBytes } from 'node:crypto';
 import { defaultDb, frDb, isTestCaller } from './db.js';
-import { RS_TRACKS, RS_TIERS, RS_PER, rsIdx, rsPut, rsLevelMax } from './research-rules.js';
+import { RS_N, RS_TRACKS, RS_TIERS, RS_PER, rsIdx, rsPut, rsLevelMax } from './research-rules.js';
 import { BLUEPRINTS, designsLoad, markNow } from './ca-designs.js';
 import { ledgerAppend } from './ca-ledger.js';
 
@@ -104,7 +104,7 @@ export const FR_TOOLS = Object.freeze({
 
 /* the technologies an era grant gives, and the institution's level they allow */
 export function frEraBits(e) {
-  const b = new Uint8Array(45), top = Math.min(RS_TIERS, Math.max(0, (e - 1) * FR_ERA_TIERS));
+  const b = new Uint8Array(RS_N / 8), top = Math.min(RS_TIERS, Math.max(0, (e - 1) * FR_ERA_TIERS));
   for (let k = 0; k < RS_TRACKS.length; k++) for (let t = 1; t <= top; t++) for (let s = 0; s < RS_PER; s++) rsPut(b, rsIdx(k, t, s));
   return { bits: b, l: rsLevelMax(b) };
 }
@@ -118,8 +118,8 @@ export function frGiven(list, founded, frrs = '') {
     if (!x || x.k !== 'era' || !Number.isInteger(x.e) || x.e < 2 || x.e > FR_ERAS) continue;
     if (x.af ? !(typeof frrs === 'string' && frrs && x.af === frrs) : !(Number(x.t) > f)) continue;
     const { bits, l } = frEraBits(x.e);
-    if (!out) out = { bits: new Uint8Array(45), l: 0 };
-    for (let i = 0; i < 45; i++) out.bits[i] |= bits[i];
+    if (!out) out = { bits: new Uint8Array(RS_N / 8), l: 0 };
+    for (let i = 0; i < out.bits.length; i++) out.bits[i] |= bits[i];
     out.l = Math.max(out.l, l);
   }
   return out;

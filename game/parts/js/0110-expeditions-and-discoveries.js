@@ -271,7 +271,7 @@ const XU_TERR=[['farmland','polder','hills'],['forest','marsh'],['mountain'],['a
 function xuGear(n,tr){const L=xuLv(n,'gear');if(!L)return 0;const g=XU_TERR.findIndex(a=>a.includes(tr));return (g>=0&&g<Math.min(L,4)?1:0)+(L>=5?1:0);}
 /* tier II (xb: the blocks of a line, "the outfitters, tier II" below) and tier III (x3, "the outfitters, tier III") add to
    some of them */
-const xuTimeK=n=>1-0.06*xuLv(n,'mules')-0.03*xb(n,'mules','camel')-0.03*x3(n,'mules','engine');
+const xuTimeK=n=>(1-0.06*xuLv(n,'mules')-0.03*xb(n,'mules','camel')-0.03*x3(n,'mules','engine'))*(1-rsFxN(n).xt);
 const xuReach=n=>3*xuLv(n,'depots')+2*xb(n,'depots','long')+xb(n,'depots','allied')+x3(n,'depots','colony');
 const xuCostK=n=>1-0.08*xuLv(n,'rations')-0.04*xb(n,'rations','hard');
 /* an expedition's price of one supply: Field Kitchens take 3% more off the food for each block, and all of the oil at gold III */

@@ -89,34 +89,37 @@ test('the tools: what each takes, and what a research era gives', () => {
   for (const n of [0, -2, 1.5, T.FR_GOLD_MAX + 1, '3']) assert.throws(() => T.FR_TOOLS.gold.take({ n }), /gold/);
   assert.deepEqual(T.FR_TOOLS.era.take({ e: 6 }), { e: 6 });
   for (const e of [1, 7, 2.5, '3']) assert.throws(() => T.FR_TOOLS.era.take({ e }), /era/);
-  /* era e gives tiers 1 to 4(e-1) of all three tracks, and the level they allow */
+  /* era e gives tiers 1 to 4(e-1) of all six tracks, and the level they allow */
   const count = b => R.rsList(b).length;
-  assert.deepEqual([2, 3, 4, 5, 6].map(e => count(T.frEraBits(e).bits)), [60, 120, 180, 240, 300]);
+  assert.deepEqual([2, 3, 4, 5, 6].map(e => count(T.frEraBits(e).bits)), [120, 240, 360, 480, 600]);
   assert.deepEqual([2, 3, 4, 5, 6].map(e => T.frEraBits(e).l), [1, 2, 3, 4, 6]);
   /* only era grants given after the nation's founding count */
   assert.equal(T.frGiven([], 10), null);
   assert.equal(T.frGiven([{ k: 'era', e: 4, t: 5 }, { k: 'gold', k2: 1, t: 50 }], 10), null);
   const g = T.frGiven([{ k: 'era', e: 3, t: 20 }, { k: 'era', e: 5, t: 5 }, { k: 'era', e: 9, t: 30 }], 10);
-  assert.equal(count(g.bits), 120); assert.equal(g.l, 2);
+  assert.equal(count(g.bits), 240); assert.equal(g.l, 2);
 });
+
+/* a record's research of a set of technologies: k, and k2 for the later three tracks */
+const halves = b => { const p = {}; R.rsKeep(p, b); return p; };
 
 test('the research rules let in a tester grant, and nothing beyond it', () => {
   const now = Date.now(), founded = now - 5 * HOUR;
-  const nrp = (k, l) => ({ v: 1, a: founded, i: founded + HOUR, k: R.rsEnc(k), l, re: 0, rs: 0, ra: now - HOUR, q: [], ap: [], gr: '' });
-  const before = { founded, pop: 10, s: { sci: 40 }, nrp: nrp(new Uint8Array(45), 0) };
+  const nrp = (k, l) => ({ v: 1, a: founded, i: founded + HOUR, ...halves(k), l, re: 0, rs: 0, ra: now - HOUR, q: [], ap: [], gr: '' });
+  const before = { founded, pop: 10, s: { sci: 40 }, nrp: nrp(R.rsBits(), 0) };
   const e3 = T.frEraBits(3), e4 = T.frEraBits(4);
   /* without a grant, an era of technologies nobody paid for is taken back whole */
   let n = { founded, pop: 10, s: { sci: 40 }, nrp: nrp(e3.bits, 2) };
   let kept = R.rsSettle(n, before, now, now - HOUR);
-  assert.equal(kept.ok, false); assert.equal(R.rsList(R.rsBits(n.nrp.k)).length, 0); assert.equal(n.nrp.l, 0);
+  assert.equal(kept.ok, false); assert.equal(R.rsList(R.rsBitsOf(n.nrp)).length, 0); assert.equal(n.nrp.l, 0);
   /* with the grant, kept, level and all */
   n = { founded, pop: 10, s: { sci: 40 }, nrp: nrp(e3.bits, 2) };
   kept = R.rsSettle(n, before, now, now - HOUR, undefined, undefined, T.frGiven([{ k: 'era', e: 3, t: now - 60000 }], founded));
-  assert.equal(kept.ok, true, JSON.stringify(kept)); assert.equal(R.rsList(R.rsBits(n.nrp.k)).length, 120); assert.equal(n.nrp.l, 2);
+  assert.equal(kept.ok, true, JSON.stringify(kept)); assert.equal(R.rsList(R.rsBitsOf(n.nrp)).length, 240); assert.equal(n.nrp.l, 2);
   /* a grant of era 3 does not let in era 4's technologies: what is beyond it is taken back, the grant's own kept */
   n = { founded, pop: 10, s: { sci: 40 }, nrp: nrp(e4.bits, 3) };
   kept = R.rsSettle(n, before, now, now - HOUR, undefined, undefined, T.frGiven([{ k: 'era', e: 3, t: now - 60000 }], founded));
-  assert.equal(kept.ok, false); assert.equal(R.rsList(R.rsBits(n.nrp.k)).length, 120); assert.ok(n.nrp.l <= 2);
+  assert.equal(kept.ok, false); assert.equal(R.rsList(R.rsBitsOf(n.nrp)).length, 240); assert.ok(n.nrp.l <= 2);
 });
 
 test('on the emulators: refused outside the Reach, given inside it, and every one logged', async () => {
@@ -210,7 +213,7 @@ test('inside the Reach: an admin’s own test account, and nobody else', async (
 test('the save permit: an era granted is kept, and taken back without the grant', async () => {
   const holderA = await user(), A = await testOf(holderA), holderB = await user(), B = await testOf(holderB);
   const now = Date.now(), founded = now - 3 * HOUR;
-  const lab = k => ({ v: 1, a: founded, i: founded + HOUR, k: R.rsEnc(k), l: k.some(x => x) ? 2 : 0, re: 0, rs: 0, ra: now - 60000, q: [], ap: [], gr: '' });
+  const lab = k => ({ v: 1, a: founded, i: founded + HOUR, ...halves(k), l: k.some(x => x) ? 2 : 0, re: 0, rs: 0, ra: now - 60000, q: [], ap: [], gr: '' });
   const rec = (name, k) => ({ reg: 'forbidden', name, founded, pop: 5, claims: [], s: { sci: 30 }, nrp: lab(k) });
   const save = async (u, name, k) => {
     const s = await reach.doc('nations/' + u.uid).get(), rev = s.exists ? s.get('rev') || 0 : 0, j = rec(name, k);
@@ -218,8 +221,8 @@ test('the save permit: an era granted is kept, and taken back without the grant'
     return call(u, 'civic', { op: 'save', sid: sid(), rev, zip: 1, cap: 1, x: JSON.stringify({ inbox: [] }), o: JSON.stringify({}), s: '', sum: { f: founded }, rk: [],
       record: { j: JSON.stringify(j), reg: 'forbidden', name, pop: 5, army: 1, cl: 0, updatedAt: Date.now() } });
   };
-  const savedK = async u => { const s = await reach.doc('nations/' + u.uid).get(); return R.rsList(R.rsBits(recordOf(s).nrp.k)).length; };
-  for (const [u, nm] of [[A, 'Granted'], [B, 'Ungranted']]) { await save(u, nm, new Uint8Array(45)); assert.equal(await savedK(u), 0); }
+  const savedK = async u => { const s = await reach.doc('nations/' + u.uid).get(); return R.rsList(R.rsBitsOf(recordOf(s).nrp)).length; };
+  for (const [u, nm] of [[A, 'Granted'], [B, 'Ungranted']]) { await save(u, nm, R.rsBits()); assert.equal(await savedK(u), 0); }
   /* an admin grants A era 3 */
   const admin = await user({ admin: true });
   await frAdmin(admin.uid, { op: 'frTool', uid: A.uid, kind: 'era', e: 3 });
@@ -227,6 +230,6 @@ test('the save permit: an era granted is kept, and taken back without the grant'
   await new Promise(r => setTimeout(r, 1200));                 /* a nation is saved at most once a second */
   await save(A, 'Granted', e3);
   await save(B, 'Ungranted', e3);
-  assert.equal(await savedK(A), 120, 'kept with the grant');
+  assert.equal(await savedK(A), 240, 'kept with the grant, all six tracks');
   assert.equal(await savedK(B), 0, 'taken back without it');
 });
