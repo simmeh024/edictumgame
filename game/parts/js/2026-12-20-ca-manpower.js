@@ -23,5 +23,5 @@ citiesView=(f=>function(){const h=f.apply(this,arguments);if(!caHere('ca1')||!S.
   try{const c=lzMod('cacrewcore'),u=lzMod('cacrews');x=c&&u?u.section():`<section class="section" data-ca="ca1" aria-label="Soldiers and manpower">${lzWait(c?'cacrews':'cacrewcore','your soldiers')}</section>`;}catch(e){x='';}return h+x;})(citiesView);
 /* an order of units {model: count}: the warning it earns if it would take the army past the manpower pool, or '' (also
    while the pages it needs are not in yet). Never a refusal */
-function cmpOrderWarn(units){if(!caHere('ca1')||!S.nation)return '';try{const u=lzMod('cacrews');return u?u.orderWarn(units):'';}catch(e){return '';}}
+function cmpOrderWarn(units,onOrder){if(!caHere('ca1')||!S.nation)return '';try{const u=lzMod('cacrews');return u?u.orderWarn(units,onOrder):'';}catch(e){return '';}}
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.caCrews={cmpOrderWarn,mods:()=>({core:lzMod('cacrewcore'),ui:lzMod('cacrews')})};}catch(e){}
