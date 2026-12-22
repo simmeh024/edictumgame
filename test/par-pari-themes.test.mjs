@@ -163,7 +163,7 @@ test('the save holds the themes won and mastered to the ladder record, and reads
   assert.equal(ppThemeNew({ ppm: 1 }, {}), true);
   assert.equal(ppThemeNew({ ppw: 1 << 12 }, {}), false, 'past the twelve: nothing');
   const civic = read('functions/civic.js');
-  assert.match(civic, /if \(ppC \|\| ppT\) \{ const L = await read\('ppLadder\/' \+ who\.uid\), PR = ppRecord\(L && L\.exists \? L\.data\(\) : \{\}\); if \(ppC\) ppCrateKeep\(n, PR\.c1\); if \(ppT\) ppThemeKeep\(n, PR\.tr\); \}/);
+  assert.match(civic, /if \(ppC \|\| ppT[^)]*\) \{ const L = await read\('ppLadder\/' \+ who\.uid\), PR = ppRecord\(L && L\.exists \? L\.data\(\) : \{\}\); if \(ppC\) ppCrateKeep\(n, PR\.c1\); if \(ppT\) ppThemeKeep\(n, PR\.tr\);/);
 });
 
 test('the game keeps the masters’ titles and the Polymath, from the start, with the rules’ twelve', () => {

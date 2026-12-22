@@ -518,7 +518,7 @@ const TY={docs:new Map(),rev:0,reg:'',unsub:null,ready:false,err:'',busy:'',msg:
    they match), and the region's ventures as the server keeps them (ventures/, functions/ventures.js), kept up to date by
    jvConnect ("joint ventures", near the end). rev counts snapshots, so the cities and the economy look again */
 const JV_RULES={kinds:['road','rail','bridge','tunnel'],cost:{road:{iron:120,goods:20,food:250},rail:{goods:50,iron:80,timber:400},bridge:{timber:120,iron:60},tunnel:{iron:380,goods:250,oil:120,timber:200}},
-  hours:{road:6,rail:12,bridge:4,tunnel:48},max:5,answer:2*86400000,notice:3*86400000,keep:60*86400000,old:86400000,npcMin:45,leaveGw:10,path:16,tunnel:10,
+  hours:{road:6,rail:12,bridge:4,tunnel:48},max:5,answer:2*86400000,notice:3*86400000,keep:60*86400000,old:86400000,npcMin:45,leaveGw:10,path:16,tunnel:10,bore:2,
   fx:{road:{city:0.04,flow:0.05},rail:{city:0.08,flow:0.05},bridge:{toll:{goods:8,timber:4}},tunnel:{city:0.12,flow:0.08,toll:{goods:20,iron:8}}},
   /* wider ventures (17 Dec 2026, docs/region-ventures.md part 2): levels, regional lines and right of way */
   lv:{max:3,age:{2:7*86400000,3:14*86400000},cost:{2:1.5,3:2.5},hours:{2:2,3:3},fx:{1:1,2:1.5,3:2}},line:{min:3,max:6,kinds:['road','rail'],stop:0.01},way:2,wayToll:{road:{goods:5},rail:{goods:8,iron:3}},answerWide:3*86400000,call:{days:7,note:140,kinds:['road','rail','bridge','tunnel','lroad','lrail'],dirs:['','n','e','s','w'],answers:40,built:86400000}};

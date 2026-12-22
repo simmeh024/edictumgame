@@ -262,6 +262,46 @@ test('the day: 25 matches, five defences, the counts start again at 00:00 UTC', 
   assert.deepEqual(ppToday(L, T0 + DAY).mt, []);
 });
 
+test('10 more at 12:00 UTC, never more than 25 left; all 25 back at 00:00 UTC', () => {
+  const H = 3600000, NOON = T0 + 12 * H, play = (L, n, now) => { for (let i = 0; i < n; i++) L = ppSettle(L, { role: 'a', res: 'w', opp: 0, foe: 'f' + now + i, now }).L; return L; };
+  assert.equal(PP.TOPUP, 10, 'the owner, 21 December 2026'); assert.equal(PP.TOPUP_AT, 12 * H);
+  assert.equal(P.ppAfterNoon(NOON - 1), false); assert.equal(P.ppAfterNoon(NOON), true); assert.equal(P.ppAfterNoon(T0 + DAY - 1), true);
+  /* all 25 played in the morning: none till noon, 10 then */
+  let L = play({}, PP.TICKETS, T0 + H);
+  assert.equal(ppTickets(L, NOON - 1), 0);
+  assert.equal(ppTickets(L, NOON), 10, 'ten at 12:00 UTC');
+  assert.equal(L.dp, 0, 'the morning’s matches are not the afternoon’s');
+  L = play(L, 4, NOON + H);
+  assert.equal(L.dn, 29); assert.equal(L.dp, 4);
+  assert.equal(ppTickets(L, NOON + 2 * H), 6, 'the afternoon’s matches come off the ten');
+  L = play(L, 6, NOON + 3 * H);
+  assert.equal(ppTickets(L, NOON + 4 * H), 0, '35 in a day');
+  assert.equal(ppTickets(L, T0 + DAY), PP.TICKETS, 'all 25 at 00:00 UTC, not more');
+  assert.equal(ppToday(L, T0 + DAY).dp, 0, 'the afternoon’s count starts again with the day');
+  /* never more than 25 left: 4 played in the morning gives 25 at noon, not 31; 20 gives 15 */
+  assert.equal(ppTickets(play({}, 4, T0 + H), NOON), PP.TICKETS);
+  assert.equal(ppTickets(play({}, 10, T0 + H), NOON), PP.TICKETS, 'ten back: exactly 25');
+  assert.equal(ppTickets(play({}, 15, T0 + H), NOON), 20);
+  assert.equal(ppTickets(play({}, 20, T0 + H), NOON), 15);
+  assert.equal(ppTickets({}, NOON), PP.TICKETS, 'none played: 25, not 35');
+  /* a nation that first plays in the afternoon: 25, less its matches */
+  assert.equal(ppTickets(play({}, 3, NOON + H), NOON + 2 * H), 22);
+  assert.equal(ppTickets(play({}, PP.TICKETS, NOON + H), NOON + 2 * H), 0, 'no more after 25 played since noon');
+  /* a record saved before dp was kept (no dp: every match counted as the morning's) */
+  assert.equal(ppTickets({ dd: P.ppDay(T0), dn: 25 }, NOON), 10);
+  /* when more come */
+  assert.deepEqual(P.ppMoreAt(0, T0 + H), { at: NOON, n: 10, noon: true });
+  assert.deepEqual(P.ppMoreAt(20, T0 + H), { at: NOON, n: 5, noon: true }, 'never more than 25 left');
+  assert.deepEqual(P.ppMoreAt(25, T0 + H), { at: NOON, n: 0, noon: true });
+  assert.deepEqual(P.ppMoreAt(0, NOON), { at: T0 + DAY, n: 25, noon: false });
+  assert.deepEqual(P.ppMoreAt(18, NOON + H), { at: T0 + DAY, n: 7, noon: false });
+  assert.equal(P.ppMoreText(0, T0 + H), '10 more at 12:00 UTC');
+  assert.equal(P.ppMoreText(0, NOON + H), '25 more at 00:00 UTC');
+  /* a defence does not use a match, nor count as the afternoon's */
+  const D = ppSettle({}, { role: 'b', res: 'w', opp: 0, foe: 'x', now: NOON + H }).L;
+  assert.equal(D.dp, 0); assert.equal(ppTickets(D, NOON + H), PP.TICKETS);
+});
+
 test('the matching: my group, not my alliance, not met today, not asleep, not defended five times today', () => {
   const now = T0, me = { u: 'me', g: 0, al: 'A1', dd: P.ppDay(now), mt: ['met'] };
   const ok = { u: 'x', g: 0, al: 'B2', at: now - DAY, dd: P.ppDay(now), df: 4 };
