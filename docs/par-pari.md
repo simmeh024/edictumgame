@@ -631,6 +631,16 @@ nobody else can keep (`ppDesign` refuses them, and `ppCd` draws anyone else's as
 | Porphyry | 7 | 50 | back Imperial stone; colours Porphyry, Imperial; emblem Sol; frame Imperial; Porphyry seal; finish **Holographic** (moving) |
 | Season I Victor | 4 | 54 | back **The Colosseum**; emblem **Palm of victory**; frame **Victor’s laurel**; seal **Victor’s gold** (a wreath of laurel round the letters). Only for Porphyry reached in Season I (below) |
 
+### Backs from the Shop
+
+Since 22 December 2026 each Shop pack has a whole card back (`PP_PACK_BACKS`, drawn by `ppPackBackSvg`; the packs and names
+are in docs/shop.md, Pieces for the newer parts). A design keeps it as `cd.w`, beside the six kinds: it covers the pattern,
+the colours and the emblem, which stay as they are under it, and choosing one of those takes it off. It is the one part of a
+design that no group unlocks: an owner may use it at any group, before Vellum too. Anyone can try one in the studio; a back
+of a pack not owned names the pack and opens its page. `ppDesign` keeps a back only when the nation's finery, which the
+Shop's server writes from what was paid for, lists it (`pp_pack` otherwise). A back is a look: it changes no figure, no
+match and no reward.
+
 Where it shows: on the nation's own hand (the back as the cards are dealt, the frame and finish on the faces), on the
 page before Par Pari opens, beside each nation's name in a match (a small back) with its seal on the cards it took, and
 on each side of the result line in the Par Pari chat. The edge colours of the cards (gold, red, purple) never change:

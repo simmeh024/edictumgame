@@ -1200,6 +1200,14 @@
   "group": 4
  },
  {
+  "suite": "shop-pages",
+  "name": "The Shop: the front, every pack's page and piece, the basket, the Club and Mine",
+  "script": "test:shop-pages",
+  "functions": false,
+  "fx": false,
+  "group": 11
+ },
+ {
   "suite": "spartan-pack",
   "name": "Spartan Pack: thirty pieces of Laconia, and its half-price first week",
   "script": "test:spartan-pack",
@@ -1734,5 +1742,29 @@
   "functions": true,
   "fx": false,
   "group": 10
+ },
+ {
+  "suite": "ca-power",
+  "name": "Military Power and protection in the Forbidden Reach: the card locked below 10 million people, the title on the nation's own and others' pages, the index private; a nation too small to attack, a refused declaration taken back, a legal war noted; at phone width",
+  "script": "test:ca-power",
+  "functions": true,
+  "fx": false,
+  "group": 2
+ },
+ {
+  "suite": "ca-hold",
+  "name": "Holding the hex in the Forbidden Reach at 4×: a division wins an enemy's border hex, shows what it lost and learned, holds it and shows its supply, in range and out of it, then goes home on order; the land stays the nation's; at phone width",
+  "script": "test:ca-hold",
+  "functions": true,
+  "fx": false,
+  "group": 11
+ },
+ {
+  "suite": "ca-sections",
+  "name": "Section upgrades in the Forbidden Reach: an admin sets their numbers, a section of the Landship upgraded at once and paid, its mark raised, units built before and after it each at their own mark, refused in a real region, at phone width",
+  "script": "test:ca-sections",
+  "functions": true,
+  "fx": false,
+  "group": 11
  }
 ]

@@ -68,7 +68,7 @@ await A.evaluate(() => document.querySelector('.shop-dr-x')?.click()).catch(() =
 const pop = await text(A, '#fgf .fgf');
 check('it thanks the founder by number and runs until 30 November', /Thank you, Founder No\. \d+/.test(pop) && /until 30 November/.test(pop), pop.slice(0, 200));
 check('it offers the three packs, in the catalogue’s order, with what each is worth', (await A.evaluate(() => [...document.querySelectorAll('#fgf .fgf-pk')].map(b => b.dataset.fgf).join())) === CATALOGUE.founderGift.packs.join()
-  && /Central Bank Pack/.test(pop) && /Age of Sail Pack/.test(pop) && /Old Republic Pack/.test(pop) && pop.includes('12 pieces · worth ' + worth('cbpack')) && pop.includes('worth ' + worth('sailpack')), pop);
+  && /Central Bank Pack/.test(pop) && /Age of Sail Pack/.test(pop) && /Old Republic Pack/.test(pop) && pop.includes(CATALOGUE.products.cbpack.grants.length + ' pieces · worth ' + worth('cbpack')) && pop.includes('worth ' + worth('sailpack')), pop);
 check('each pack shows a picture', await A.evaluate(() => [...document.querySelectorAll('#fgf .fgf-art')].every(a => !!a.querySelector('svg'))));
 check('nothing can be taken before a pack is chosen', await A.evaluate(() => document.getElementById('fgf-ok').disabled));
 await sleep(300); await A.screenshot({ path: path.join(OUT, 'fgift-popup-desktop.png') });
@@ -87,7 +87,8 @@ await A.click('#fgf-close'); await sleep(400);
 check('closed', !(await popup(A)));
 await go(A, 'shop');
 check('the Shop shows no waiting gift once one is chosen', !(await A.$('.fgf-banner')));
-check('and the Central Bank Pack’s card says it was the founder’s gift', /Founder’s gift/.test(await txt(A, '.shop-cd[data-p="cbpack"]')), await txt(A, '.shop-cd[data-p="cbpack"]'));
+await A.evaluate(() => document.querySelector('.shp-tabs [data-v="mine"]')?.click());await sleep(300);
+check('and the Central Bank Pack’s row under Mine says it was the founder’s gift', /Founder’s gift/.test(await txt(A, '.shp-row[data-p="cbpack"]')), await txt(A, '.shp-row[data-p="cbpack"]'));
 await A.reload(); await ready(A); await sleep(5000);
 check('it does not come back after a reload', !(await popup(A)));
 

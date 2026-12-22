@@ -20,7 +20,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { caCfgLoad } from './ca-config.js';
 import { ledgerOfRun, ledgerSeal } from './ca-ledger.js';
-import { forcesSet, publicSet, publicRef, TITLE_CFG } from './ca-forces.js';
+import { forcesSet, publicKeep, publicSet, publicRef, TITLE_CFG } from './ca-forces.js';
 import { popOf } from './people-rules.js';
 import { gsTier } from './war-rules.js';
 import { bldPays } from './ca-bld-core.js';
@@ -104,7 +104,7 @@ export const BASE_UP_DUE = Object.freeze({
     if (!ctx.state.has(key)) {
       const { db } = ctx;
       const [L, mine, pub] = await Promise.all([ledgerOfRun(tx, ctx, ev.u), tx.get(db.collection(`caForces/${ev.u}/bas`)), tx.get(publicRef(db, ev.u))]);
-      ctx.state.set(key, { L, bases: new Map(mine.docs.map(s => [s.id, s.data()])), title: pub.exists ? pub.get('title') : undefined });
+      ctx.state.set(key, { L, bases: new Map(mine.docs.map(s => [s.id, s.data()])), kept: publicKeep(pub) });
     }
     return ctx.state.get(key);
   },
@@ -119,7 +119,7 @@ export const BASE_UP_DUE = Object.freeze({
     S.bases.set(ev.x, next);
     ledgerSeal(tx, S.L, { reg: ctx.reg, parts: ctx.parts, o: 'baseUp', entries: [{ k: 'base', x: ev.x, v: lv }], now: ctx.now });
     const cfg = ctx.state.get('cfg');
-    publicSet(tx, ctx.db, ev.u, { reg: ctx.reg, parts: ctx.parts, src: { bases: [...S.bases].map(([id, x]) => publicBase(id, x)), title: S.title }, titles: cfg.vals[TITLE_CFG], now: ctx.now });
+    publicSet(tx, ctx.db, ev.u, { reg: ctx.reg, parts: ctx.parts, src: { ...S.kept, bases: [...S.bases].map(([id, x]) => publicBase(id, x)) }, titles: cfg.vals[TITLE_CFG], now: ctx.now });
     return { lv };
   },
 });

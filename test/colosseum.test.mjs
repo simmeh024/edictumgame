@@ -157,7 +157,7 @@ function page(st, opt = {}) {
   const S = { nation, uid: 'u1', view: 'parpari', db: {} };
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const G = { S, PRP, REG: { id: 'meridian' }, UI_D: {}, lang: () => 'en', esc, ordinal: k => k + 'th', regName: () => 'Meridian', rel: () => 'now', fmtDate: () => 'today',
-    render() {}, toast() {}, cbCall: async () => ({}), alErrText: e => String(e), lzMod: n => n === 'ppcore' ? core : null, nations: () => [], findNation: () => null, obs: () => false,
+    render() {}, toast() {}, cbCall: async () => ({}), alErrText: e => String(e), lzMod: n => n === 'ppcore' ? core : null, nations: () => [], findNation: () => null, obs: () => false, packBacks: () => [],
     flagOf: () => '<svg></svg>', flagOfKey: () => '', ...(opt.noPpc ? {} : { ppc }) };
   const m = win.EdictumLazy.parpari(G);
   const click = (prp, data = {}) => m.on({ type: 'click', preventDefault() {} }, { dataset: { prp, ...data } });

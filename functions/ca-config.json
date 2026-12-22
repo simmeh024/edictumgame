@@ -303,8 +303,49 @@
       "len": [5, 5],
       "rising": true,
       "unit": "power",
+      "def": [100, 250, 1000, 4000, 15000],
       "label": "Military Power Index where each title after Militia begins: Standing Army, Regional, Great, Super, Hyperpower",
       "issue": 790
+    },
+    "protect.people": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1.5,
+      "max": 100,
+      "unit": "times",
+      "def": 3,
+      "label": "Too small to attack: an attacker with this many times a nation's people may not declare war on it (idea 452)",
+      "issue": 839
+    },
+    "protect.power": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1.5,
+      "max": 100,
+      "unit": "times",
+      "def": 3,
+      "label": "Too small to attack: an attacker with this many times a nation's Military Power may not declare war on it",
+      "issue": 839
+    },
+    "protect.base": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 30,
+      "unit": "days",
+      "def": 3,
+      "label": "A new nation stays out of wars with players until this long after its first military base (idea 491)",
+      "issue": 839
+    },
+    "protect.size": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 90,
+      "unit": "days",
+      "def": 14,
+      "label": "and at the latest this long after it reaches the people for its first base (bases.popFor, 10 million)",
+      "issue": 839
     },
     "strength.exp": {
       "part": "ca1",
@@ -540,6 +581,99 @@
       "label": "Merit, in days, a division's commander earns for each victory in battle",
       "issue": 801
     },
+    "loss.win": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0,
+      "max": 0.5,
+      "len": [2, 2],
+      "unit": "share",
+      "def": [0.03, 0.01],
+      "label": "The share of its units a battle's winner loses: at even odds or worse, and at 90% or above; a straight line between",
+      "issue": 830
+    },
+    "loss.lose": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0,
+      "max": 0.5,
+      "len": [2, 2],
+      "unit": "share",
+      "def": [0.08, 0.15],
+      "label": "The share of its units the loser of a battle loses: when the winner had even odds or worse, and when it had 90% or above",
+      "issue": 830
+    },
+    "loss.guard": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0,
+      "max": 0.5,
+      "len": [2, 2],
+      "unit": "share",
+      "def": [0.002, 0.001],
+      "label": "The share of its units an attack on the Home Guard loses, whoever wins: at even odds or worse, and at 90% or above",
+      "issue": 830
+    },
+    "loss.wounded": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "share",
+      "def": 0.6,
+      "label": "The share of a lost unit's crew that is wounded, not killed, with no Field Hospital",
+      "issue": 830
+    },
+    "loss.heal": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0.1,
+      "max": 720,
+      "unit": "hours",
+      "def": 24,
+      "label": "How long the wounded lie, on the region's clock",
+      "issue": 830
+    },
+    "loss.refill": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0.1,
+      "max": 365,
+      "unit": "days",
+      "def": 12,
+      "label": "How long the young take to fill half of the places of the soldiers killed in the manpower pool, on the region's clock",
+      "issue": 830
+    },
+    "exp.battle": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "bands",
+      "def": 0.1,
+      "label": "The bands of experience a battle won at even odds gives; up to twice that against the odds, next to none in a sure win",
+      "issue": 830
+    },
+    "exp.lost": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "share",
+      "def": 0.5,
+      "label": "The share of a battle's experience the loser gains",
+      "issue": 830
+    },
+    "exp.guard": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "share",
+      "def": 0.25,
+      "label": "The share of a battle's experience a battle against the Home Guard gives",
+      "issue": 830
+    },
     "drill.minutes": {
       "part": "ca1",
       "type": "int",
@@ -709,6 +843,49 @@
       "unit": "units",
       "label": "A whole build's price: that many units of the model at their price, tier I, II, III and on; a fifth per phase",
       "issue": 814
+    },
+    "section.units": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 0,
+      "max": 10000,
+      "len": [3, 10],
+      "unit": "units",
+      "label": "All 30 section levels of a model cost: that many units of it at their price, tier I, II, III and on",
+      "issue": 815
+    },
+    "section.step": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "ratio",
+      "def": 0.12,
+      "label": "How much more each section level of a model costs than the one bought before it",
+      "issue": 815
+    },
+    "section.losses": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0,
+      "max": 0.9,
+      "len": [5, 5],
+      "rising": true,
+      "unit": "ratio",
+      "def": [0.05, 0.1, 0.15, 0.2, 0.25],
+      "label": "The share of its losses a unit is spared by self-defence, level I to V",
+      "issue": 815
+    },
+    "section.weak": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0,
+      "max": 1,
+      "len": [5, 5],
+      "rising": true,
+      "unit": "ratio",
+      "label": "The share of its weaknesses (counters below 0) self-defence takes away, level I to V; nothing while unset",
+      "issue": 815
     },
     "order.batch": {
       "part": "ca1",

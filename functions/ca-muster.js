@@ -58,6 +58,14 @@ const ready = c => c && fin(c.perBrigade) && Array.isArray(c.mix) && c.mix.lengt
 export const brigadesOf = army => Math.max(1, Math.round((fin(army) && army > 0 ? army : 0) * TODAY.brigadesPerArmy));
 /* the Home Guard's strength, in fresh tier I units, for a nation of b brigades by today's formula (live, never mustered) */
 export const guardOf = (b, cfg) => cfg.guard * b * cfg.perBrigade;
+/* the Home Guard drawn for a battle: whole units of each workshop's tier I model, in MUSTER_SHOPS's order, mixed as Muster
+   Day mixes them, at least one in all (none without a share) */
+export function guardCounts(b, cfg) {
+  const n = guardOf(b, cfg), U = n > 0 ? Math.max(1, Math.round(n)) : 0;
+  const [ma, mt] = (Array.isArray(cfg.mix) && cfg.mix.length === 2 ? cfg.mix : [1, 0]).map(x => (fin(x) && x > 0 ? x : 0)), each = ma + mt;
+  const tanks = each ? Math.round(U * mt / each) : 0;
+  return [U - tanks, tanks];
+}
 /* the units dealt out one at a time, like cards: each next unit is of the model furthest behind its share of the mix,
    and goes to the next division in turn. So the divisions differ by one unit at most (the first ones taking what is
    left over), and each holds the mix as nearly as its size allows. → per division, the count of each model */

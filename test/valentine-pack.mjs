@@ -77,10 +77,10 @@ for (const [theme, viewport, tag] of [['light', { width: 1280, height: 900 }, 'd
     const cs = s => { const e = box.querySelector(s);return e ? getComputedStyle(e).backgroundImage : ''; };
     const wax = box.querySelector('.dm-wax.ls-v-heart');
     document.documentElement.dataset.accent = 'rosered';const acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-    return { figs: box.querySelectorAll('.shop-vp-pv figure').length, items: box.querySelectorAll('.shop-valpack .shop-list li').length,
+    return { figs: box.querySelectorAll('.shp-tile').length, items: box.querySelectorAll('.shop-valpack .shop-list li').length,
       card: cs('.shop-cm.cd-valentine'), paper: cs('.cz-lv-letter .bub.lp-i-love'), wax: wax ? getComputedStyle(wax).backgroundImage : '', acc, when: (box.querySelector('.shop-deadline') || {}).textContent || '', wide: document.documentElement.scrollWidth - innerWidth };
   }, art);
-  check(`${tag}: the drawer shows the pieces and lists all twelve`, look.figs >= 7 && look.items === 12, look);
+  check(`${tag}: the drawer shows the pieces and lists all fifteen`, look.figs === 15 && look.items === 15, look);
   check(`${tag}: the card’s hearts, the paper’s garlands and the red wax are drawn`, /data:image\/svg\+xml/.test(look.card) && (look.paper.match(/data:image\/svg\+xml/g) || []).length === 2 && /radial-gradient/.test(look.wax), { card: look.card.slice(0, 60), paper: look.paper.slice(0, 60), wax: look.wax.slice(0, 60) });
   check(`${tag}: Rose Red`, look.acc === (theme === 'dark' ? '#f08cab' : '#c2255c'), look.acc);
   check(`${tag}: on sale until 14 February`, /until 14 February 2027/.test(look.when), look.when);
@@ -96,7 +96,7 @@ for (const [theme, viewport, tag] of [['light', { width: 1280, height: 900 }, 'd
     SHOP.skew = 0;SHOP.cfg = cfg;SHOP.doc = doc;return r;
   });
   check(`${tag}: the card is on the Limited shelf from 1 to 14 February only, and stays once owned`, JSON.stringify(shelf.before) === '[]' && JSON.stringify(shelf.during) === '[["limited",true,false]]' && JSON.stringify(shelf.last) === '[["limited",true,false]]'
-    && JSON.stringify(shelf.after) === '[]' && JSON.stringify(shelf.owned) === '[["limited",false,true]]' && shelf.held === 12, shelf);
+    && JSON.stringify(shelf.after) === '[]' && JSON.stringify(shelf.owned) === '[["limited",false,true]]' && shelf.held === 15, shelf);
 
   /* owned: Customise offers the pieces, and the nation wears them */
   const worn = await page.evaluate(() => {

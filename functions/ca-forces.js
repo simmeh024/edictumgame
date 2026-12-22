@@ -10,15 +10,15 @@
      caForces/{uid}               the army: its divisions and their slots (1b-05 fills it), {v, t, reg, …}
      caForces/{uid}/{kind}/{id}   the rest of a nation's forces, one collection a kind (FORCE_KINDS): designs (des) and
                                   marches (mar) today; the Defence Plan, charges, decoys and side rooms as their parts come
-     caPublic/{uid}               the public summary: {v, t, reg, bases: [{id, hex, lv, nm?, air?, sea?}], title?}
+     caPublic/{uid}               the public summary: {v, t, reg, bases: [{id, hex, lv, nm?, air?, sea?}], title?, sf?}
    The rules (firestore.rules): caForces and every collection under it are read by their own nation alone; caPublic by
    anyone; no client writes either.
 
    The summary holds only what the view lists (CA_VIEWS.public): whatever else the server hands the writer (divisions,
    strengths, designs, marches) never reaches it. The title comes from the Military Power Index (the server's sum of
-   division strengths plus the Home Guard, idea 452: the divisions' from functions/ca-strength.js, #791; the index itself
-   in 1e-01) and the config's thresholds (power.titles, functions/ca-config.json): with no thresholds set yet, the summary
-   carries no title.
+   division strengths plus the Home Guard, idea 452: functions/ca-power.js, #839) and the config's thresholds
+   (power.titles, functions/ca-config.json): with no thresholds set, the summary carries no title. The index itself is in
+   no document anyone reads. sf is when a new nation's protection ends (#839), which other nations' pages say too.
 
    Every write is refused (ca_off) outside the Forbidden Reach while ca1 is off, so nothing is written in a real region
    before the part goes live. */
@@ -31,8 +31,9 @@ export const CA_PUBLIC = 'caPublic';
 export const FORCES_PART = 'ca1';
 /* the private collections under caForces/{uid}: a kind is added, never renamed (its key is in every path). bas: the
    nation's military bases, one document each (functions/ca-bases.js, #797); dph: the builds of new models in their five
-   design phases, one document a model (functions/ca-phase.js, #814) */
-export const FORCE_KINDS = Object.freeze({ des: 'designs', mar: 'marches', bas: 'bases', dph: 'design builds' });
+   design phases, one document a model (functions/ca-phase.js, #814); dec: the wars it declared that the server let
+   start, one document a nation declared on (functions/ca-power.js, #839) */
+export const FORCE_KINDS = Object.freeze({ des: 'designs', mar: 'marches', bas: 'bases', dph: 'design builds', dec: 'declarations' });
 /* the Military Power titles, lowest first. They are the same for everyone, so rankings compare like with like
    (decision 20): never per region, never from the config. Their thresholds are the config's power.titles */
 export const CA_TITLES = Object.freeze([
@@ -48,13 +49,14 @@ export const MAX_BASES = 12;
 /* what each view may hold. One writer for every copy of a nation's forces that someone else reads: the public summary
    now; a defence-pact member's copy and a spy's file in part 3 */
 export const CA_VIEWS = Object.freeze({
-  public: Object.freeze({ fields: Object.freeze(['bases', 'title']), n: 'everyone' }),
+  public: Object.freeze({ fields: Object.freeze(['bases', 'title', 'sf']), n: 'everyone' }),
 });
 
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
 const idOk = v => typeof v === 'string' && ID.test(v) && v !== '__proto__';
 const uidOk = uid => typeof uid === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(uid);
 const fin = x => typeof x === 'number' && Number.isFinite(x);
+const timeOk = t => Number.isSafeInteger(t) && t > 0;
 
 /* the title for a Military Power Index: Militia below the first threshold, Hyperpower from the fifth. '' when either is
    missing: no thresholds set, or no index worked out */
@@ -87,8 +89,13 @@ export function viewOf(level, src, { titles } = {}) {
   }
   /* the title from the index; or, written again without one (a base founded, #797), the title it had */
   if (V.fields.includes('title')) { const t = titleOf(s.power, titles) || (s.power === undefined && titleName(s.title) ? s.title : ''); if (t) out.title = t; }
+  /* when a new nation's protection ends (functions/ca-power.js) */
+  if (V.fields.includes('sf') && timeOk(s.sf)) out.sf = s.sf;
   return out;
 }
+/* what a summary written again keeps of the one before it (snap: the document as it was, or none): its title and the end
+   of a new nation's protection */
+export const publicKeep = snap => (snap && snap.exists ? { title: snap.get('title'), sf: snap.get('sf') } : {});
 
 /* refused (ca_off) outside the Forbidden Reach while ca1 is off */
 export function forcesGate(reg, parts) {
@@ -132,9 +139,13 @@ export async function publicWrite(db, { uid, reg, src, parts, titles, now }) {
   return doc;
 }
 
-/* a nation that is gone, or a test nation founded again: its forces and its summary go with it */
+/* who holds a hex in the field (#831, functions/ca-fight.js holdRef) */
+export const HOLD_COL = 'caHex';
+/* a nation that is gone, or a test nation founded again: its forces, its summary and the hexes its divisions held go with it */
 export async function forcesForget(db, uid) {
   if (!uidOk(uid)) return;
+  const held = await db.collection(HOLD_COL).where('u', '==', uid).get();
+  for (let i = 0; i < held.docs.length; i += 400) { const b = db.batch(); for (const d of held.docs.slice(i, i + 400)) b.delete(d.ref); await b.commit(); }
   await db.recursiveDelete(forcesRef(db, uid));
   await publicRef(db, uid).delete();
 }

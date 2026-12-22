@@ -74,7 +74,7 @@ promise, only the reason: more divisions would make the first day's attacks hard
 Each design office builds one branch of the battle formula. Tier I has one model, the tutorial's; tier II has two,
 offensive and defensive; tier III has three, offensive, balanced and defensive (idea 216). An offensive model attacks
 harder and defends less well, a defensive one the other way round, and a balanced one neither; their sizes join the
-config with the Design Bureau (#815). The names are the defaults: a nation may rename its own models (#867). The id
+config with the tier gate (#816). The names are the defaults: a nation may rename its own models (#867). The id
 in brackets is the catalogue's, which a nation's designs are kept by.
 
 ### Small Arms Design Office
@@ -122,6 +122,12 @@ Any other model is built in five design phases, the office's own, each paid in m
 with its time (#814): a whole build takes 32 minutes at tier I, 3 hours at tier II and 6 hours at tier III, on the
 region's clock (`phase.minutes.t1` to `phase.minutes.t3`), and costs `phase.units` units of the model,
 a fifth for each phase. Every model builds side by side, and the finale (the Rollout, the Test firing) names the model.
+
+A model the nation holds is upgraded one section level at a time, at once, and paid (#815). Each of its 30 levels
+costs 12% more than the one before it, whichever section takes it (`section.step`), and the 30 together
+`section.units` units of the model, with gold bars from tier III. The five combat sections at gold add
+`battle.sections.cap` to the base rating, each level the same share of it. Self-defence spares a unit a share of
+its losses (`section.losses`) and of its weaknesses (`section.weak`), and adds nothing to the rating.
 
 ## 3. Readiness grades
 
@@ -219,7 +225,16 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `crew.tanks` | Soldiers one tank stands for, its crew, tier I, II, III and on (idea 479: 150 to 800) | 200, 175, 150 soldiers | #803 |
 | `div.slots` | Battalion slots a new division has (division upgrades take it further, up to 8) | 4 slots | #800 |
 | `drill.minutes` | How long a drill takes | 10 minutes | #805 |
+| `exp.battle` | The bands of experience a battle won at even odds gives; up to twice that against the odds, next to none in a sure win | 0.1 bands | #830 |
+| `exp.guard` | The share of a battle's experience a battle against the Home Guard gives | 25% | #830 |
+| `exp.lost` | The share of a battle's experience the loser gains | 50% | #830 |
 | `guard.share` | The Home Guard's strength, as a share of a nation's army by today's formula, worked out live | 50% | #829 |
+| `loss.guard` | The share of its units an attack on the Home Guard loses, whoever wins: at even odds or worse, and at 90% or above | 0.2%, 0.1% | #830 |
+| `loss.heal` | How long the wounded lie, on the region's clock | 24 hours | #830 |
+| `loss.lose` | The share of its units the loser of a battle loses: when the winner had even odds or worse, and when it had 90% or above | 8%, 15% | #830 |
+| `loss.refill` | How long the young take to fill half of the places of the soldiers killed in the manpower pool, on the region's clock | 12 days | #830 |
+| `loss.win` | The share of its units a battle's winner loses: at even odds or worse, and at 90% or above; a straight line between | 3%, 1% | #830 |
+| `loss.wounded` | The share of a lost unit's crew that is wounded, not killed, with no Field Hospital | 60% | #830 |
 | `manpower.ages` | The fighting age the manpower pool counts: its youngest and its oldest year | 18, 40 years | #803 |
 | `manpower.rate` | The mobilisation rate: the share of the fighting-age people the manpower pool holds, without and with Conscription | 1%, 3% | #803 |
 | `march.max` | Hexes a march's route may have at most, from its base to its target | 120 hexes | #825 |
@@ -245,7 +260,7 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `phase.minutes.t2` | Minutes each of the five design phases of a tier II model takes (a whole build: 3 hours, the region's own time) | *set in the portal* | #814 |
 | `phase.minutes.t3` | Minutes each of the five design phases of a tier III model takes (a whole build: 6 hours, the region's own time) | *set in the portal* | #814 |
 | `phase.units` | A whole build's price: that many units of the model at their price, tier I, II, III and on; a fifth per phase | *set in the portal* | #814 |
-| `power.titles` | Military Power Index where each title after Militia begins: Standing Army, Regional, Great, Super, Hyperpower | *set in the portal* | #790 |
+| `power.titles` | Military Power Index where each title after Militia begins: Standing Army, Regional, Great, Super, Hyperpower | 100, 250, 1,000, 4,000, 15,000 power | #790 |
 | `price.arms.gold` | Gold bars for one unit of small arms, tier I, II, III and on (a batch costs order.batch times as much) | 0, 0, 0.35 gold bars | #786 |
 | `price.arms.goods` | Goods for one unit of small arms, tier I, II, III and on (a batch costs order.batch times as much) | 1, 7.5, 35 goods | #786 |
 | `price.arms.iron` | Iron for one unit of small arms, tier I, II, III and on (a batch costs order.batch times as much) | 2.5, 18, 87.5 iron | #786 |
@@ -254,6 +269,10 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `price.tanks.goods` | Goods for one tank, tier I, II, III and on (a batch costs order.batch times as much) | 1.5, 12, 56 goods | #786 |
 | `price.tanks.iron` | Iron for one tank, tier I, II, III and on (a batch costs order.batch times as much) | 6, 45, 210 iron | #786 |
 | `price.tanks.oil` | Oil for one tank, tier I, II, III and on (a batch costs order.batch times as much) | 2, 15, 70 oil | #786 |
+| `protect.base` | A new nation stays out of wars with players until this long after its first military base (idea 491) | 3 days | #839 |
+| `protect.people` | Too small to attack: an attacker with this many times a nation's people may not declare war on it (idea 452) | 3 times | #839 |
+| `protect.power` | Too small to attack: an attacker with this many times a nation's Military Power may not declare war on it | 3 times | #839 |
+| `protect.size` | and at the latest this long after it reaches the people for its first base (bases.popFor, 10 million) | 14 days | #839 |
 | `ready.cost.goods` | Raising a division's readiness grade: goods, to grade II, III, IV and V | 20, 45, 90, 170 goods | #802 |
 | `ready.cost.iron` | Raising a division's readiness grade: iron, to grade II, III, IV and V | 70, 140, 270, 460 iron | #802 |
 | `ready.cost.timber` | Raising a division's readiness grade: timber, to grade II, III, IV and V | 100, 200, 380, 650 timber | #802 |
@@ -263,6 +282,10 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `ready.points` | Readiness points a division holds at grade I, II, III, IV and V | 3, 4, 5, 6, 8 points | #802 |
 | `ready.rapid` | How much shorter Rapid Mobilisation makes the wait for a readiness point | 20% | #802 |
 | `ready.reserve` | Readiness points the Army Reserve policy adds to every division | 1 point | #802 |
+| `section.losses` | The share of its losses a unit is spared by self-defence, level I to V | 5%, 10%, 15%, 20%, 25% | #815 |
+| `section.step` | How much more each section level of a model costs than the one bought before it | 12% | #815 |
+| `section.units` | All 30 section levels of a model cost: that many units of it at their price, tier I, II, III and on | *set in the portal* | #815 |
+| `section.weak` | The share of its weaknesses (counters below 0) self-defence takes away, level I to V; nothing while unset | *set in the portal* | #815 |
 | `strength.exp` | The experience factor of each band: Green, Trained, Veteran, Elite, Legendary | 1, 1.05, 1.1, 1.2, 1.3 times | #791 |
 | `strength.morale` | Morale's factor at a base with morale 0 and at one with morale 100 | 0.85, 1.1 times | #791 |
 
@@ -273,7 +296,8 @@ branch (#795, ideas 112, 320 and 463; `functions/ca-balance.js`). The same seed 
 runs (seed 795). It runs in CI with stand-in numbers (`node tools/ca-balance.mjs --check`), because the game's own battle
 numbers are set in the portal and are not in this repository: CI catches a change to the formula that breaks a
 promise. The portal runs it on the game's own numbers whenever one is saved, and refuses a set that breaks a promise.
-The tools read the thresholds here from `specData().balance`. Losses come with the resolver: #837 adds them.
+The tools read the thresholds here from `specData().balance`. It also fights a full-cap campaign for every pair of
+typical nations (#830, idea 465; `functions/ca-loss-core.js`); #837 adds battles between divisions, sieges and the caps.
 
 **The typical nations** are the economy sheet's five sizes (figures of 2026-12-14). Each has the army today's game
 gives its median people at middle settings (military and science at 50, the budget in equal shares, no laws and no drills),
@@ -300,6 +324,7 @@ planes, and one in ten is fought at sea.
 8. A higher tier never lowers a side’s odds.
 9. A fresh model of the next tier beats a fully upgraded model of the tier below, one on one in equal numbers on open ground, in every branch, attacking or defending (the tier promise, idea 464).
 10. A fresh model of the next tier wins 55% to 80% of the time, one on one in equal numbers on open ground, against a fresh model of the tier below.
+11. A full-cap campaign (28 hexes won in open country) against a quit nation no larger than the attacker, which only its Home Guard defends, costs the attacking division at most 15% of its units, and 10% on average.
 
 ## 8. Signed off
 

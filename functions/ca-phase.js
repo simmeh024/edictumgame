@@ -50,7 +50,8 @@ const uidOk = uid => typeof uid === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(ui
 const idOk = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(v) && v !== '__proto__';
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
 export const phRefuse = (code, extra = {}) => new HttpsError(['ca_ph_bad', 'ca_ph_name'].includes(code) ? 'invalid-argument' : 'failed-precondition', PH_WHY[code] || 'That cannot be done.', { code, ...extra });
-function savedOf(snap) {
+/* the nation's saved record, from its document as read; {} when it cannot be read (functions/ca-section.js reads it too) */
+export function savedOf(snap) {
   try { const t = snap && snap.exists ? nationText(snap) : null, n = t ? JSON.parse(t) : null; return plain(n) ? n : {}; } catch { return {}; }
 }
 /* a model the Design Bureau builds: one of an office it draws (functions/ca-models.js DRAWN_OFFICES). → {ws, tier, m,

@@ -450,7 +450,7 @@ test('the server takes the ops, paces them and forgets a closed account', () => 
   assert.ok(idx.some(i => i.collectionGroup === 'ppMatch' && i.fields.map(f => f.fieldPath).join() === 'pl,t'));  /* the Card Studio: an op of its own, paced as the others, and the design on both sides of a match and its chat line */
   const pp = readFileSync(new URL('../functions/parpari.js', import.meta.url), 'utf8');
   assert.match(pp, /const OPS = \{[^}]*\bppDesign\b/);
-  assert.match(pp, /lv = ppStudioLv\(R\), why = ppCdCheck\(d\.cd, lv\)/, 'checked against the nation’s studio level (the highest group reached; the Victor’s above it)');
+  assert.match(pp, /lv = ppStudioLv\(R\), why = ppCdCheck\(d\.cd, lv, fin/, 'checked against the nation’s studio level (the highest group reached; the Victor’s above it)');
   assert.match(pp, /A: \{[^\n]*\.\.\.\(A\.cd \? \{ cd: A\.cd \} : \{\}\)/); assert.match(pp, /B: \{[^\n]*\.\.\.\(Bside\.cd \? \{ cd: Bside\.cd \} : \{\}\)/);
 });
 

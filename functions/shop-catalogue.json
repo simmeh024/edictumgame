@@ -44,12 +44,18 @@
         "rp-keystone",
         "rp-rosette",
         "rp-microprint",
-        "rp-holo"
+        "rp-holo",
+        "np-gilt",
+        "mo-arch",
+        "pb-charter",
+        "np-holo",
+        "mo-registry",
+        "pb-holo"
       ],
       "includes": [
         "idpack"
       ],
-      "grantsV": 6,
+      "grantsV": 7,
       "certificate": true,
       "giftable": true
     },
@@ -69,9 +75,12 @@
         "lp-i-embassy",
         "lp-i-telegram",
         "rp-microprint",
-        "rp-holo"
+        "rp-holo",
+        "np-holo",
+        "mo-registry",
+        "pb-holo"
       ],
-      "grantsV": 6,
+      "grantsV": 7,
       "giftable": true
     },
     "vip": {
@@ -196,11 +205,14 @@
         "t-bargain",
         "a-midgold",
         "rp-nightcap",
-        "rp-pricetag"
+        "rp-pricetag",
+        "np-pricetag",
+        "mo-shop",
+        "pb-barcode"
       ],
       "giftable": true,
       "optional": true,
-      "grantsV": 6
+      "grantsV": 7
     },
     "orpack": {
       "name": "Old Republic Pack",
@@ -219,11 +231,14 @@
         "t-august",
         "a-tyrian",
         "rp-galea",
-        "rp-tyrian"
+        "rp-tyrian",
+        "np-marble",
+        "mo-rotunda",
+        "pb-aquila"
       ],
       "giftable": true,
       "optional": true,
-      "grantsV": 6
+      "grantsV": 7
     },
     "sailpack": {
       "name": "Age of Sail Pack",
@@ -242,11 +257,14 @@
         "t-navigator",
         "a-navy",
         "rp-tricorne",
-        "rp-captain"
+        "rp-captain",
+        "np-rope",
+        "mo-bottle",
+        "pb-compass"
       ],
       "giftable": true,
       "optional": true,
-      "grantsV": 6
+      "grantsV": 7
     },
     "cbpack": {
       "name": "Central Bank Pack",
@@ -265,11 +283,14 @@
         "lp-i-cheque",
         "t-creditworthy",
         "rp-acanthus",
-        "rp-waistcoat"
+        "rp-waistcoat",
+        "np-banknote",
+        "mo-vault",
+        "pb-rosette"
       ],
       "giftable": true,
       "optional": true,
-      "grantsV": 6
+      "grantsV": 7
     },
     "tulippack": {
       "name": "Tulip Mania Pack",
@@ -289,11 +310,14 @@
         "t-speculator",
         "a-delft",
         "rp-burgher",
-        "rp-tulip"
+        "rp-tulip",
+        "np-delft",
+        "mo-windmill",
+        "pb-delft"
       ],
       "giftable": true,
       "optional": true,
-      "grantsV": 6
+      "grantsV": 7
     },
     "cartopack": {
       "name": "Cartographer’s Pack",
@@ -315,11 +339,14 @@
         "t-surveyor",
         "pl-blueprint",
         "rp-compass",
-        "rp-pencil"
+        "rp-pencil",
+        "np-cartouche",
+        "mo-globe",
+        "pb-terra"
       ],
       "giftable": true,
       "optional": true,
-      "grantsV": 6
+      "grantsV": 7
     },
     "embpack": {
       "name": "Embassy Stationery",
@@ -339,17 +366,21 @@
         "lm-avion",
         "t-plenipotentiary",
         "rp-courtcoat",
-        "rp-lapelpin"
+        "rp-lapelpin",
+        "np-airmail",
+        "mo-embassy",
+        "pb-letter"
       ],
       "giftable": true,
       "optional": true,
-      "grantsV": 6
+      "grantsV": 7
     },
     "mayapack": {
       "name": "Mayan Pack",
       "kind": "once",
       "added": "2026-11-14",
       "amount": 199,
+      "grantsV": 7,
       "grants": [
         "rp-quetzal",
         "rp-jaguar",
@@ -365,7 +396,10 @@
         "rp-jade",
         "te-fret",
         "cd-stela",
-        "cn-numerals"
+        "cn-numerals",
+        "np-jade",
+        "mo-pyramid",
+        "pb-longcount"
       ],
       "giftable": true,
       "optional": true
@@ -375,6 +409,7 @@
       "kind": "once",
       "added": "2026-11-16",
       "amount": 199,
+      "grantsV": 7,
       "grants": [
         "p-kente",
         "p-mudcloth",
@@ -390,7 +425,10 @@
         "cn-cowrie",
         "rp-plaque",
         "rp-beadcollar",
-        "rp-gele"
+        "rp-gele",
+        "np-kente",
+        "mo-baobab",
+        "pb-kente"
       ],
       "giftable": true,
       "optional": true
@@ -400,6 +438,7 @@
       "kind": "once",
       "added": "2026-11-30",
       "amount": 199,
+      "grantsV": 7,
       "grants": [
         "c-dragon",
         "e-dragon",
@@ -428,7 +467,10 @@
         "cd-bestiary",
         "lp-i-bestiary",
         "ls-e-griffin",
-        "t-dragontamer"
+        "t-dragontamer",
+        "np-scales",
+        "mo-dragon",
+        "pb-serpent"
       ],
       "giftable": true,
       "optional": true
@@ -440,6 +482,7 @@
       "amount": 199,
       "from": "2026-12-01T00:00:00Z",
       "until": "2026-12-31T00:00:00Z",
+      "grantsV": 7,
       "grants": [
         "t-evergreen",
         "e-reindeer",
@@ -460,7 +503,10 @@
         "lm-sleigh",
         "ps-snowglobe",
         "cn-crystal",
-        "a-glacier"
+        "a-glacier",
+        "np-icicle",
+        "mo-snowglobe",
+        "pb-frost"
       ],
       "giftable": true,
       "optional": true
@@ -470,6 +516,7 @@
       "kind": "once",
       "added": "2026-12-03",
       "amount": 149,
+      "grantsV": 7,
       "grants": [
         "sh-hoplon",
         "c-lambda",
@@ -500,7 +547,10 @@
         "cn-obol",
         "cm-bronze",
         "a-crimson",
-        "t-laconic"
+        "t-laconic",
+        "np-meander",
+        "mo-hoplite",
+        "pb-shieldwall"
       ],
       "giftable": true,
       "optional": true
@@ -512,6 +562,7 @@
       "amount": 99,
       "from": "2027-02-01T00:00:00Z",
       "until": "2027-02-15T00:00:00Z",
+      "grantsV": 7,
       "grants": [
         "sh-heart",
         "c-lovebirds",
@@ -524,7 +575,10 @@
         "lp-i-love",
         "ls-v-heart",
         "t-beloved",
-        "a-rosered"
+        "a-rosered",
+        "np-ribbon",
+        "mo-rose",
+        "pb-hearts"
       ],
       "giftable": true,
       "optional": true

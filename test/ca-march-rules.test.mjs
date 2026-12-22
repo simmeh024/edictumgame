@@ -16,6 +16,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { generateKeyPairSync } from 'node:crypto';
 import * as K from '../functions/ca-march-core.js';
 import * as MS from '../functions/ca-march.js';
 import * as R from '../functions/ca-resolver.js';
@@ -115,7 +116,8 @@ const MOVE = { h: H8, g: 'o'.repeat(9) };
 /* the nations: A (the marcher, at war with B since T0), B, and C (at war with nobody) */
 const recA = (more = {}) => ({ name: 'Ardent', wars: { nB: { t: T0, g: 'c' } }, ...more });
 const recB = (more = {}) => ({ name: 'Brask', ...more });
-const nation = (rec, reg = REG) => ({ reg, j: JSON.stringify(rec) });
+/* at 20 million people each, so neither is new or too small to attack (#839) */
+const nation = (rec, reg = REG) => ({ reg, j: JSON.stringify({ pop: 20, ...rec }) });
 const div = (b, n, more = {}) => ({ b, n, at: 0, s: [tank1], rd: { gr: 1, p: 3, t: 0 }, ...more });
 const army = (more = {}) => ({ div: { d1: div('b1', 1), d2: div('b1', 2), d3: div('b1', 3) }, rs: {}, rv: 4, reg: REG, v: 1, t: 0, ...more });
 function world({ a = recA(), b = recB(), ar = army(), more = {}, reg = REG, h = H8 } = {}) {
@@ -131,7 +133,8 @@ const marchOf = (db, id) => db.store.get('caForces/nA/mar/' + id);
 const armyOf = db => db.store.get('caForces/nA');
 const dues = db => [...db.store.entries()].filter(([p]) => p.startsWith('caDue/')).map(([p, d]) => ({ id: p.slice(6), ...d }));
 /* a run of the resolver; an attack's battle at arrival (#828) won by the dice (0 is below every chance) */
-const run = (db, now, parts = OFF, reg = REG) => R.resolveRun(db, reg, { now, by: 'test', parts, conf: CONF, dice: () => 0 });
+const KEY = generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey;
+const run = (db, now, parts = OFF, reg = REG) => R.resolveRun(db, reg, { now, by: 'test', parts, conf: CONF, dice: () => 0, key: KEY });
 
 test('where a march may pass, and what it is: an attack on enemy land from a hex held, or a move', () => {
   const h = [0, 1, 2, 3];
@@ -314,7 +317,7 @@ test('recall: before half the way half the readiness back, rounded up; after it 
 test('arrival: an attack at war fights and arrives; one whose war is over stops on the last hex it holds with its point back', async () => {
   const db = world(), r = await depart(db, ATT), m0 = marchOf(db, r.id);
   const a = await run(db, m0.end), bt = a.ev[0].r.bt;
-  assert.deepEqual(a.ev.map(e => [e.k, e.ok, e.r]), [['arrive', true, { to: H8[8], k: 'at', bt, win: true, p: 0.05 }]], 'no unit in the attacker’s ledger against the Home Guard: its lowest chance (test/ca-battles.test.mjs fights real ones)');
+  assert.deepEqual(a.ev.map(e => [e.k, e.ok, e.r]), [['arrive', true, { to: H8[8], k: 'at', bt, win: true, p: 0.05, land: 'passed' }]], 'no unit in the attacker’s ledger against the Home Guard: its lowest chance (test/ca-battles.test.mjs fights real ones)');
   assert.deepEqual({ st: marchOf(db, r.id).st, cs: marchOf(db, r.id).cs, cw: marchOf(db, r.id).cw }, { st: 'in', cs: false, cw: m0.end }, 'won: its conquest counts by cw (#828)');
   /* peace made on the way: it stops on H8[7], the last hex it holds, its place released and its point back */
   const db2 = world(), r2 = await depart(db2, ATT), n0 = marchOf(db2, r2.id);

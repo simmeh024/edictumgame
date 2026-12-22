@@ -22,17 +22,17 @@
    every region and in the Forbidden Reach.
 
    The shapes it reads, which the design records (functions/ca-designs.js, #796) and the divisions (1b-05) write:
-     caForces/{uid}/des/{model}  {br, tier, mk: {[mark]: {sb}}}: branch, tier 1-10, and per mark its sections' bonus
-                                 (worked out by the server when the mark was made). A model with no record that is one
-                                 of the tier I blueprints reads as its blueprint (designsOf), so units of it count
-                                 before the Design Bureau opens
+     caForces/{uid}/des/{model}  {br, tier, mk: {[mark]: {sb, sec}}}: branch, tier 1-10, and per mark its sections'
+                                 bonus (worked out by the server when the mark was made) and its self-defence level.
+                                 A model with no record that is one of the tier I blueprints reads as its blueprint
+                                 (designsOf), so units of it count before the Design Bureau opens
      caForces/{uid}              {div: {[id]: {b, s: [{m, x, u: {[mark]: count}}]}}, bm: {[base]: 0..100}}: each
                                  division's base and slots (model, experience band, units per mark), each base's morale */
 import { HttpsError } from 'firebase-functions/v2/https';
 import { BRANCHES, TIERS, baseRating } from './ca-battle.js';
 import { ledgerCount, ledgerLoad, ledgerSeal, ledgerGate } from './ca-ledger.js';
 import { forcesRef, forceRef } from './ca-forces.js';
-import { MARK_MAX, DESIGNS_MAX, designsOf } from './ca-designs.js';
+import { MARK_MAX, DESIGNS_MAX, LEVELS, SELF_DEFENCE, designsOf } from './ca-designs.js';
 
 /* the config's numbers strength reads (functions/ca-config.json, part ca1): three of the battle formula's and two of
    its own */
@@ -121,14 +121,16 @@ export function heldOf(head, army) {
 }
 
 /* a design's mark as the battle formula reads it, or why not */
-function specOf(designs, m, mk) {
+export function specOf(designs, m, mk) {
   const d = designs && has(designs, m) ? designs[m] : null;
   if (!d || typeof d !== 'object') return { why: 'no design' };
   if (!BRANCHES.includes(d.br)) return { why: 'no such branch' };
   if (!(Number.isInteger(d.tier) && d.tier >= 1 && d.tier <= TIERS)) return { why: 'no such tier' };
   const k = d.mk && typeof d.mk === 'object' && has(d.mk, String(mk)) ? d.mk[String(mk)] : null;
   if (!k || typeof k !== 'object') return { why: 'no such mark' };
-  return { branch: d.br, tier: d.tier, sections: fin(k.sb) && k.sb > 0 ? k.sb : 0 };
+  /* self-defence, the sixth section (#815): its level at this mark, 1 to 5; it adds nothing to the rating */
+  const sd = Array.isArray(k.sec) && Number.isInteger(k.sec[SELF_DEFENCE]) ? clamp(k.sec[SELF_DEFENCE], 0, LEVELS) : 0;
+  return { branch: d.br, tier: d.tier, sections: fin(k.sb) && k.sb > 0 ? k.sb : 0, ...(sd ? { sd } : {}) };
 }
 
 /* one battalion's strength on its own: count × base rating × forces (experience × morale, at most the forces cap) */
@@ -137,8 +139,10 @@ export function unitStrength(u, cfg) {
 }
 
 /* a nation's army as the referee sees it, from its ledger head, designs and army record alone.
-   → {divs: {id: {b, morale, units: [{branch, tier, count, sections, exp, morale, m, mk}], s}}, total, over, skip,
-      reserve}: units are the battle formula's (functions/ca-battle.js battle), s a division's strength, total the
+   → {divs: {id: {b, morale, units: [{branch, tier, count, sections, exp, morale, i, m, mk, sd?}], s}}, total, over, skip,
+      reserve}: units are the battle formula's (functions/ca-battle.js battle), i the slot of its battalion, sd a unit's self-defence level when its
+      mark has one (#815: the formula shrinks its weaknesses by it, and functions/ca-section-core.js sdRate its losses),
+      s a division's strength, total the
       divisions' together; over and skip say what was claimed and ignored (beyond the ledger; no design for it) */
 export function armyOf(head, designs, army, cfg) {
   need(cfg);
@@ -154,7 +158,7 @@ export function armyOf(head, designs, army, cfg) {
         if (!count) continue;
         const sp = specOf(designs, sl.m, mk);
         if (sp.why) { skip.push({ div: d.id, i, m: sl.m, mk, why: sp.why }); continue; }
-        units.push({ branch: sp.branch, tier: sp.tier, count, sections: sp.sections, exp, morale, m: sl.m, mk });
+        units.push({ branch: sp.branch, tier: sp.tier, count, sections: sp.sections, exp, morale, i, m: sl.m, mk, ...(sp.sd ? { sd: sp.sd } : {}) });
       }
     });
     const s = units.reduce((t, u) => t + unitStrength(u, cfg), 0);
@@ -165,14 +169,16 @@ export function armyOf(head, designs, army, cfg) {
 }
 
 /* in the caller's transaction, before its writes: each nation's ledger head, army record and the designs its divisions
-   name, a tier I blueprint for each blueprint model it has no record of (functions/ca-designs.js).
+   name, a tier I blueprint for each blueprint model it has no record of (functions/ca-designs.js). all: the designs of
+   every model in its ledger too, for its units in reserve (the Military Power Index, functions/ca-power.js).
    → Map uid → {L (for ledgerSeal), army, armyRef, designs} */
-export async function forcesLoad(tx, db, uids) {
+export async function forcesLoad(tx, db, uids, { all = false } = {}) {
   const Ls = await ledgerLoad(tx, db, uids), out = new Map();
   const list = [...Ls.keys()], armies = await tx.getAll(...list.map(u => forcesRef(db, u)));
   for (let i = 0; i < list.length; i++) {
     const uid = list[i], army = armies[i].exists ? armies[i].data() : null;
-    const models = [...new Set(divsOf(army).flatMap(d => d.s.filter(Boolean).map(s => s.m)))].slice(0, MAX_DESIGNS);
+    const u = all ? Ls.get(uid).head.u : null, owned = u && typeof u === 'object' ? Object.keys(u).filter(idOk) : [];
+    const models = [...new Set(divsOf(army).flatMap(d => d.s.filter(Boolean).map(s => s.m)).concat(owned))].slice(0, MAX_DESIGNS);
     const snaps = models.length ? await tx.getAll(...models.map(m => forceRef(db, uid, 'des', m))) : [];
     const found = {};
     snaps.forEach((s, j) => { if (s.exists) found[models[j]] = s.data(); });
@@ -193,18 +199,18 @@ export function lossesSeal(tx, F, { reg, parts, o, r, lost, now = Date.now() }) 
   const H = heldOf(F.L.head, F.army), div = F.army && F.army.div && typeof F.army.div === 'object' ? F.army.div : {};
   const byId = new Map(H.divs.map(d => [d.id, d])), applied = [], sum = new Map(), cut = {};
   for (const x of Array.isArray(lost) ? lost : []) {
-    if (!x || !idOk(x.div) || !idOk(x.m) || !Number.isInteger(x.mk) || !countOk(x.c)) throw new HttpsError('invalid-argument', 'A loss is a division, a model, a mark and a count.', { code: 'ca_loss_bad' });
+    if (!x || !idOk(x.div) || !idOk(x.m) || !Number.isInteger(x.mk) || !countOk(x.c) || (x.i !== undefined && !Number.isInteger(x.i))) throw new HttpsError('invalid-argument', 'A loss is a division, a model, a mark and a count.', { code: 'ca_loss_bad' });
     const d = byId.get(x.div);
     if (!d) continue;
     let want = x.c;
     d.s.forEach((sl, i) => {
-      if (!sl || sl.m !== x.m || !want) return;
+      if (!sl || sl.m !== x.m || !want || (x.i !== undefined && x.i !== i)) return;
       const pair = sl.u.find(([mk]) => mk === x.mk);
       if (!pair || !pair[1]) return;
       const c = Math.min(want, pair[1]);
       pair[1] -= c; want -= c;
       (cut[d.id] = cut[d.id] || {})[i] = sl;
-      applied.push({ div: d.id, m: x.m, mk: x.mk, c });
+      applied.push({ div: d.id, ...(x.i !== undefined ? { i } : {}), m: x.m, mk: x.mk, c });
       const k = x.m + '\n' + x.mk;
       sum.set(k, (sum.get(k) || 0) + c);
     });

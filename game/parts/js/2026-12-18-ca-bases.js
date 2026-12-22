@@ -42,8 +42,9 @@ const CAB_WORDS=Object.freeze([
 /* what founding costs, by material (bases.price.<material>); what a payment set aside may hold (an upgrade's gold bars
    too); the levels' names (the server's BASE_LEVELS); the most bases the public summary shows (the server's MAX_BASES) */
 const CAB_RES=Object.freeze(['timber','iron','goods']),CAB_PAYRES=Object.freeze(['timber','iron','goods','gold']),CAB_LV=Object.freeze(['','Outpost','Camp','Fort','Garrison','Command Base']),CAB_MAX=12;
-/* the bases this page knows: its own (mine, from caForces/{uid}/bas) and the region's (pub, uid → bases, from caPublic) */
-const CAB={mine:null,pub:new Map(),off:[],key:'',ver:0,reads:0,busy:false,msg:'',mc:-1,err:''};
+/* the bases this page knows: its own (mine, from caForces/{uid}/bas) and the region's (pub, uid → bases, from caPublic; sum,
+   uid → the summary's Military Power title: game/parts/js/2026-12-22-ca-power.js) */
+const CAB={mine:null,pub:new Map(),sum:new Map(),off:[],key:'',ver:0,reads:0,busy:false,msg:'',mc:-1,err:''};
 function cabName(k,w){return Object.prototype.hasOwnProperty.call(CAB_KINDS,k)&&CAB_WORDS.includes(w)?CAB_KINDS[k]+' '+w:'';}
 function cabMine(){return Array.isArray(CAB.mine)?CAB.mine:[];}
 /* the bases that count against the limit and the price's number: all but the one Muster Day gave (#807 marks it mu) */
@@ -104,7 +105,7 @@ function cabProblem(c,T,now){return cabSpotWhy(c,T,now)||cabLimitWhy(now);}
 
 /* follow the nation's own bases and the region's public summaries while ca1 is on here, and stop when it is off. Checked
    as each page is drawn, through shell (as the config's numbers are: game/parts/js/2026-12-12-ca-config.js) */
-function cabStop(){for(const f of CAB.off)try{f();}catch(e){}CAB.off=[];CAB.key='';CAB.mine=null;CAB.pub=new Map();CAB.ver++;}
+function cabStop(){for(const f of CAB.off)try{f();}catch(e){}CAB.off=[];CAB.key='';CAB.mine=null;CAB.pub=new Map();CAB.sum=new Map();CAB.ver++;}
 function cabFollow(){
   const on=!!(S.db&&S.nation&&S.uid&&REG&&caHere('ca1')),key=on?S.uid+'|'+REG.id:'';
   if(key===CAB.key)return;
@@ -114,7 +115,7 @@ function cabFollow(){
     CAB.mine=qs.docs.map(d=>Object.assign({},d.data(),{id:d.id})).filter(b=>Number.isInteger(b.c)).sort((a,b)=>(a.at||0)-(b.at||0));drawn();cabSettleSoon();cabDue();},
     ()=>{CAB.err='Your bases could not be read just now.';}));
   CAB.off.push(S.db.collection('caPublic').where('reg','==',reg).as('ca.base-map').onSnapshot(qs=>{CAB.reads++;if(CAB.key!==key)return;
-    CAB.pub=new Map(qs.docs.map(d=>{const x=d.data()||{};return [d.id,Array.isArray(x.bases)?x.bases:[]];}));drawn();},
+    CAB.pub=new Map(qs.docs.map(d=>{const x=d.data()||{};return [d.id,Array.isArray(x.bases)?x.bases:[]];}));CAB.sum=new Map(qs.docs.map(d=>[d.id,{title:String((d.data()||{}).title||'')}]));drawn();},
     ()=>{CAB.err='The region’s bases could not be read just now.';}));
 }
 shell=(f=>function(){try{cabFollow();}catch(e){}return f.apply(this,arguments);})(shell);

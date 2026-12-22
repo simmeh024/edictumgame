@@ -423,20 +423,24 @@
   function studioHtml(P, st) {
     const me = st.me || {}, top = Math.floor(+me.top || 0), lv = P.ppStudioLv(me), open = top >= P.PP_STUDIO_AT, nm = S.nation.name;
     const saved = P.ppCd(me.cd, lv), draft = { ...saved, ...(PRP.cdd || {}) }, gName = g => g >= P.PP_VICTOR ? 'Season I Victor' : P.PP_GROUP_NAME[P.PP_GROUPS[g]];
-    const check = P.ppCdCheck(P.ppCdClean(draft) || {}, lv), changed = JSON.stringify(P.ppCd(draft, P.PP_VICTOR)) !== JSON.stringify(saved);
+    const packs = G.packBacks(), own = packs.filter(b => b.own).map(b => 'pb-' + b.w), check = P.ppCdCheck(P.ppCdClean(draft) || {}, lv, own), changed = JSON.stringify(P.ppCd(draft, P.PP_VICTOR)) !== JSON.stringify(saved);
     const hand = handOf(P, st.day), c = P.ppCard(hand[0]) || P.ppCard('wealth+'), v = P.ppVal(myNums(P), c.s);
     const face = `<div class="prp-card prp-k-${c.kind}${faceCls(P, draft)} prp-st-face" aria-hidden="true"><span class="prp-in"><span class="prp-face"><span class="prp-orn"></span>${artSvg(c, c.up ? 'Higher wins' : 'Lower wins')}<span class="prp-t">${esc(c.t)}</span><span class="prp-n">${esc(c.n)}</span><span class="prp-v num">${numU(P, c.s, v)}</span><span class="prp-sheen"></span></span></span></div>`;
     const thumb = (k, id) => {
-      const d = { ...draft, [k]: id };
+      const d = { ...draft, w: '', [k]: id };
       if (k === 's') return P.ppSealSvg(id, 26);
       if (k === 'f') return `<span class="prp-card prp-k-good prp-fr-${id} prp-fx-matte prp-st-fr" aria-hidden="true"><span class="prp-in"><span class="prp-face"><span class="prp-orn"></span></span></span></span>`;
       if (k === 't') { const [B, L, G] = P.PP_TONES[id] || []; return `<span class="prp-sw" aria-hidden="true"><i style="background:${B}"></i><i style="background:${L}"></i><i style="background:${G}"></i></span>`; }
       return miniOf(P, k === 'e' ? { ...d, b: 'classic' } : d, nm);
     };
     const rows = P.PP_STUDIO_KINDS.map(([k, label]) => `<fieldset class="prp-st-k"><legend>${label}</legend><div class="prp-st-row">${P.PP_STUDIO[k].map(p => {
-      const on = draft[k] === p.id, lock = p.g > lv;
+      const on = draft[k] === p.id && !(draft.w && 'bte'.includes(k)), lock = p.g > lv;
       return `<button type="button" class="prp-opt${on ? ' on' : ''}${lock ? ' lock' : ''}" data-prp="cd" data-k="${k}" data-v="${p.id}" aria-pressed="${on}" title="${esc(p.n + (p.g ? ' · ' + gName(p.g) : ''))}">${thumb(k, p.id)}<span class="prp-opt-n">${esc(p.n)}</span>${lock ? `<span class="prp-opt-g prp-g-${P.PP_GROUPS[Math.min(p.g, P.PP_TOP)]}">${esc(gName(p.g))}</span>` : ''}</button>`;
     }).join('')}</div></fieldset>`).join('');
+    /* the backs that come with the Shop's packs (docs/par-pari.md › Backs from the Shop): theirs to use at any group; any
+       one can be tried here, and one of a pack not owned says which pack it is */
+    const back = packs.find(b => b.w === draft.w), shopRow = packs.length ? `<fieldset class="prp-st-k prp-st-shop"><legend>Backs from the Shop</legend><p class="hint">A whole back that comes with a pack, usable in every group. It covers the pattern, the colours and the emblem; those stay as they are under it.</p><div class="prp-st-row">${packs.map(b =>
+      `<button type="button" class="prp-opt${draft.w === b.w ? ' on' : ''}${b.own ? '' : ' lock'}" data-prp="cd" data-k="w" data-v="${esc(b.w)}" aria-pressed="${draft.w === b.w}" title="${esc(P.PP_PACK_BACKS[b.w] + ' · ' + b.pack)}">${miniOf(P, { ...draft, w: b.w }, nm)}<span class="prp-opt-n">${esc(P.PP_PACK_BACKS[b.w])}</span>${b.own ? '' : `<span class="prp-opt-g">${esc(b.pack)}</span>`}</button>`).join('')}</div></fieldset>` : '';
     const ladder = [2, 3, 4, 5, 6].map(g => { const n = P.ppUnlocksAt(g).length, got = top >= g;
       return `<li class="${got ? 'got' : ''}">${groupBadge(P, g * 300, true, gName(g))} <span>${g === P.PP_STUDIO_AT ? 'opens the studio: ' : ''}${n} pieces${g === 4 ? ', gloss' : g === 5 ? ', a moving gold foil' : g === 6 ? ', holographic' : ''}</span>${got ? ' <b class="prp-got">✓ yours</b>' : ''}</li>`; }).join('')
       + `<li class="prc-lad${lv >= P.PP_VICTOR ? ' got' : ''}">${groupBadge(P, P.PP_TOP * 300, true, 'Porphyry')} <span>in Season I: the Victor’s ${P.ppUnlocksAt(P.PP_VICTOR).length} pieces, the Colosseum and the palm among them${LAUREL}</span>${lv >= P.PP_VICTOR ? ' <b class="prp-got">✓ yours</b>' : ''}</li>`;
@@ -444,10 +448,11 @@
     const note = open
       ? `<p>Your design shows on your cards, and to every nation you meet: beside your name in a match and in the Par Pari chat, with your seal on the cards you win. Pieces stay yours for good: a new season never takes them back.</p>`
       : `<p class="prp-st-lock">The Card Studio opens when your nation reaches <b>${esc(gName(P.PP_STUDIO_AT))}</b>${toVellum ? `: ${toVellum} Seals to go` : ''}. Try any piece here now; you can keep a design once you have reached the group that unlocks its pieces.</p>`;
-    const why = check.code === 'pp_locked' ? (check.need >= P.PP_VICTOR ? 'Only a Season I Victor keeps the Victor’s pieces.' : `Reach ${esc(gName(check.need))} to keep this design.`) : '';
+    const why = check.code === 'pp_locked' ? (check.need >= P.PP_VICTOR ? 'Only a Season I Victor keeps the Victor’s pieces.' : `Reach ${esc(gName(check.need))} to keep this design.`)
+      : check.code === 'pp_pack' ? `${esc(P.PP_PACK_BACKS[check.w])} comes with ${esc(back ? back.pack : 'a pack from the Shop')}. <button type="button" class="linkish" data-act="shop-open" data-p="${esc(back ? back.p : '')}">See the pack</button>` : '';
     return `<section class="prp-studio" aria-label="Card Studio"><div class="prp-st-head"><h2>Card Studio</h2><button type="button" class="btn ghost small" data-prp="studio">Back to Par Pari</button></div>${note}
       <div class="prp-st-grid"><div class="prp-st-pv" aria-label="Your cards with this design" role="img"><div class="prp-st-back prp-fx-${draft.x}">${backOf(P, draft, nm)}</div>${face}<span class="prp-st-seal">${P.ppSealSvg(draft.s, 40)}</span></div>
-      <div class="prp-st-opts">${rows}</div></div>
+      <div class="prp-st-opts">${rows}${shopRow}</div></div>
       <div class="prp-st-acts"><button type="button" class="btn" data-prp="cd-save"${PRP.busy ? ' aria-busy="true"' : ''}>Save my cards</button><button type="button" class="btn ghost" data-prp="cd-reset">Classic look</button>
         <p class="hint" aria-live="polite">${why || (changed ? 'Not saved yet.' : 'This is your design.')}</p></div>
       <h3 class="lbl-h">Unlocks by group</h3><ul class="prp-st-lad">${ladder}</ul></section>`;
@@ -455,7 +460,8 @@
   async function saveCd() {
     const P = core(), st = PRP.st;
     if (!P || !st || !st.me || PRP.busy) return;
-    const lv = P.ppStudioLv(st.me), draft = { ...P.ppCd(st.me.cd, lv), ...(PRP.cdd || {}) }, chk = P.ppCdCheck(P.ppCdClean(draft) || {}, lv);
+    const lv = P.ppStudioLv(st.me), draft = { ...P.ppCd(st.me.cd, lv), ...(PRP.cdd || {}) }, chk = P.ppCdCheck(P.ppCdClean(draft) || {}, lv, G.packBacks().filter(b => b.own).map(b => 'pb-' + b.w));
+    if (chk.code === 'pp_pack') { const b = G.packBacks().find(x => x.w === chk.w); PRP.msg = `${P.PP_PACK_BACKS[chk.w]} comes with ${b ? b.pack : 'a pack from the Shop'}.`; render(); return; }
     if (chk.code === 'pp_locked') { PRP.msg = chk.need >= P.PP_VICTOR ? 'The Victor’s pieces are kept by the nations that reached Porphyry in Season I.' : `Reach ${P.PP_GROUP_NAME[P.PP_GROUPS[chk.need]]} to keep this design: the pieces marked with a group unlock there.`; render(); return; }
     PRP.busy = 'design'; PRP.msg = ''; render();
     try {
@@ -1399,8 +1405,10 @@
     if (k === 'studio') { PRP.boards = false; PRP.rec = false; if (PRP.match) { if (PRP.tick) clearTimeout(PRP.tick); PRP.tick = 0; PRP.match = null; PRP.past = ''; PRP.newTop = 0; PRP.studio = true; } else PRP.studio = !PRP.studio; PRP.msg = ''; render(); try { window.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' }); } catch (e2) {} return; }
     if (k === 'cd') {
       const kind = el.dataset.k, id = el.dataset.v;
+      /* a pack's back goes on and, chosen again, comes off; choosing a pattern, colours or an emblem takes it off */
+      if (kind === 'w') { if (!P.ppPackBack(id)) return; const cur = { ...((PRP.st && PRP.st.me && PRP.st.me.cd) || {}), ...(PRP.cdd || {}) }.w; PRP.cdd = { ...(PRP.cdd || {}), w: cur === id ? '' : id }; PRP.msg = ''; render(); return; }
       if (!Object.prototype.hasOwnProperty.call(P.PP_STUDIO, kind) || !P.PP_STUDIO[kind].some(p => p.id === id)) return;
-      PRP.cdd = { ...(PRP.cdd || {}), [kind]: id }; PRP.msg = ''; render(); return;
+      PRP.cdd = { ...(PRP.cdd || {}), [kind]: id, ...('bte'.includes(kind) ? { w: '' } : {}) }; PRP.msg = ''; render(); return;
     }
     if (k === 'tu') { const n = Math.floor(+el.dataset.k || 0); PRP.boards = false; PRP.rec = false; tuStart(n >= P.PP_TUTOR.N ? 0 : n); render(); try { window.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' }); } catch (e2) {} return; }
     if (k === 'tu-play') { tuPlay(); return; }
@@ -1448,7 +1456,7 @@
     }
     if (k === 'ch-x') { PRP.ch = null; PRP.th = ''; PRP.pick = []; PRP.msg = ''; render(); return; }
     if (k === 'bg') { const g = Math.floor(+el.dataset.g); if (g >= 0 && g <= P.PP_TOP) { PRP.bg = g; render(); } return; }
-    if (k === 'cd-reset') { PRP.cdd = { ...P.PP_CD0 }; PRP.msg = ''; render(); return; }
+    if (k === 'cd-reset') { PRP.cdd = { ...P.PP_CD0, w: '' }; PRP.msg = ''; render(); return; }
     if (k === 'cd-save') { saveCd(); return; }
     if (k === 'see') { PRP.past = el.dataset.id || ''; see(el.dataset.id || '', el.dataset.r); return; }
     if (k === 'reload') { PRP.err = ''; load(true); render(); return; }
