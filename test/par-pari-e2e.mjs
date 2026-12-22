@@ -215,6 +215,18 @@ await shot(A, 'boards-records');
 await A.click('[data-prp="rec"]');
 check('the record page: the matches counted, every card played', await until(async () => /<dt>Played<\/dt><dd>[12]<\/dd>/.test(await A.$eval('.prb-rec', e => e.innerHTML)) && (await A.$$('.prb-tbl tbody tr')).length >= 3, 10000), await text(A, '.prb-rec'));
 check('and its themes: the Polymath’s count, the laurels to come', /of 12 themes won/.test(await text(A, '.prb-rec .prt-poly')) && !!(await A.$('.prb-rec .prt-lau-l')), await text(A, '.prb-rec'));
+/* the achievements (docs/par-pari.md › Achievements): the figures the page passed on, The Cards Turn for a first match,
+   the 44 folded away, and the register a click away, at the Par Pari category */
+check('and its achievements: the nation keeps its figures, its first match earned The Cards Turn, all 44 folded away', await until(async () => /\d+ of 44 earned/.test(await text(A, '.prb-rec .pra-n'))
+  && await A.evaluate(() => { const n = G.S.nation, o = n.ppo || {}; return (o.w || 0) + (o.l || 0) + (o.d || 0) >= 1 && !!(n.ach && n.ach['pp-paper']); }), 10000)
+  && (await A.$$('.prb-rec .pra-all .pra-i')).length === 44 && !!(await A.$('.prb-rec .pra-all .pra-i.got [data-id="pp-paper"]')), await text(A, '.prb-rec .pra'));
+await shot(A, 'record-achievements');
+await A.click('.prb-rec .pra-head [data-prp="ach"]');
+check('Open in the register: the achievements, at Par Pari', await until(async () => A.evaluate(() => G.S.view === 'achievements' && G.S.achCat === 'pp'), 10000)
+  && await until(async () => /Par Pari/.test(await text(A, '#ach-list h2')) && !!(await A.$('#ach-pp-paper')), 10000), await text(A, '#ach-list h2'));
+/* back to Par Pari: the page kept Your record open (PRP.rec), so it comes back to it */
+await A.evaluate(() => { location.hash = '#parpari'; });
+check('back from the register: Par Pari opens at Your record again', await until(async () => (await A.evaluate(() => G.S.view === 'parpari')) && !!(await A.$('.prb-rec .pra')), 15000), await A.evaluate(() => location.hash));
 await shot(A, 'record');
 await A.click('.prb-rec [data-prp="rec"]');
 check('back to Par Pari', await until(async () => !(await A.$('.prb-rec')) && !!(await A.$('.prp-week')), 5000));

@@ -97,9 +97,10 @@ test('the Reach’s computer nations’ roads, finished long ago on the real clo
 
 test('every builder of a route stamps its length on the region’s clock, as mpRouteShape reads it', () => {
   for (const s of [
-    "path:p.path,t:now,d:now+regMs(p.ms),reg:REG.id};next.infra=(next.infra||[]).concat(r);", // mpBuildRoute
-    "next.infra=(next.infra||[]).concat({id:'net-'+now.toString(36)+'-'+(n.infra||[]).length,k,a,b,path:p.path,t:now,d:now+regMs(p.ms),reg:REG.id});", // cxBuildRoad
-    "path:ap.p.path,t:now,d:now+regMs(ap.p.ms),reg:REG.id};", // mpBuildPair's approach road
+    /* since 21 Dec 2026 each also carries the reach it was planned with and the Public Works mark (mpRecX, infra-reach.test.mjs) */
+    "path:p.path,t:now,d:now+regMs(p.ms),reg:REG.id,...mpRecX(p)};next.infra=(next.infra||[]).concat(r);", // mpBuildRoute
+    "next.infra=(next.infra||[]).concat({id:'net-'+now.toString(36)+'-'+(n.infra||[]).length,k,a,b,path:p.path,t:now,d:now+regMs(p.ms),reg:REG.id,...mpRecX(p)});", // cxBuildRoad
+    "path:ap.p.path,t:now,d:now+regMs(ap.p.ms),reg:REG.id,...mpRecX(ap.p)};", // mpBuildPair's approach road
     "{...x,k:'rail',a:p.a,b:p.b,path:p.path,t:now,d:now+regMs(p.ms)}", // mpRailUp
   ]) assert.ok(src.includes(s), `the game still builds with ${s}`);
   for (const s of ['d:now+p.ms', 'd:now+ap.p.ms', 'd:now+preview.ms', 'd:t+p.ms'])

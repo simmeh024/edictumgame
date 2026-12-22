@@ -10,7 +10,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { PP, ppLineId, ppDay, ppGain, ppLoss, ppSettle, PP_CRATES, ppWeek, ppWeekStart, ppSeason, PP_STD, ppDayTheme, ppCupTheme, ppOffer, ppThemeCards, ppThemeIn, ppThemeBits, PP_MEET_WHY, PP_DECK, ppNums, ppVal, PP_FIGS } from '../functions/parpari-core.js';
+import { PP, ppLineId, ppDay, ppGain, ppLoss, ppSettle, PP_CRATES, ppWeek, ppWeekStart, ppSeason, PP_STD, ppDayTheme, ppCupTheme, ppOffer, ppThemeCards, ppThemeIn, ppThemeBits, PP_MEET_WHY, PP_DECK, ppNums, ppVal, PP_FIGS, PP_FEAT, ppHonours } from '../functions/parpari-core.js';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
@@ -327,6 +327,20 @@ test('themes: three offered and one played, a theme not offered refused, the def
   assert.equal(JSON.parse((await db.doc('nations/' + B.uid).get()).get('j')).ppm, undefined, 'nothing mastered: nothing kept');
 });
 
+test('achievements: a save keeps the nation’s Par Pari figures (n.ppo) only as far as its ladder record says', async () => {
+  await wipe(); const now = PP.START + 12 * DAY + H; await clockTo(now);
+  const A = await player('Honoria');
+  await setLadder(A, { s: 650, g: 2, top: 2, ss: 0, w: 2, xa: [5, 1, 0], xd: [2, 1, 1], bs: 4, rb: ['frostmarch', 'gilded'], fx: PP_FEAT.sd | PP_FEAT.sweep, tr: { legion: [50, 0, 0] } });
+  const st = await civic(A, { op: 'ppState' });
+  assert.deepEqual(st.me.ho, { w: 7, l: 2, d: 1, h: 2, r: 4, g: 2, b: 2, m: 1, f: PP_FEAT.sd | PP_FEAT.sweep }, 'what the page passes to the game');
+  assert.deepEqual(st.me.rb, ['frostmarch', 'gilded']);
+  await saveAs(A, 1, { ppo: { w: 999, l: 2, d: 5, h: 2, r: 50, g: 6, b: 26, m: 12, f: 63 } });
+  const held = async () => JSON.parse((await db.doc('nations/' + A.uid).get()).get('j')).ppo;
+  assert.deepEqual(await held(), st.me.ho, 'each figure no higher than the record, and only the feats it has done');
+  await saveAs(A, 2, { ppo: { w: 3 } });
+  assert.deepEqual(await held(), { w: 3 }, 'lower claims nothing: saved as it came');
+});
+
 test('a closed account leaves the ladder, and its name leaves the matches and the chat', async () => {
   await wipe(); const now = PP.START + 10 * DAY + H; await clockTo(now);
   const A = await player('Leaver'), B = await player('Stayer');
@@ -412,6 +426,13 @@ test('shout-outs in the regions’ chats: an upset of 150 Seals in both regions,
   assert.ok(um && uf, 'told in both regions');
   assert.match(uf.x, /^An upset in Par Pari: Underdog \(Frostmarch\) beat Hightower \(Meridian Reach\), \d+ Seals above it, 3–0\.$/);
   assert.equal(uf.a, 'parpari'); assert.equal(uf.tm, true); assert.equal(uf.m, r.match.id); assert.equal(uf.u, B.uid); assert.ok(uf.exp);
+  /* the achievements (docs/par-pari.md › Achievements): 260 Seals above is an upset and a giant, on the winner's record
+     for good with the region it beat and the day's attack won; the page has the figures the nation keeps */
+  const LB = await ladder(B);
+  assert.equal(LB.fx & (PP_FEAT.upset | PP_FEAT.giant), PP_FEAT.upset | PP_FEAT.giant);
+  assert.ok(LB.rb.includes('meridian'), 'the region beaten'); assert.equal(LB.dw, 1, 'the day’s first attack, won');
+  assert.deepEqual(r.me.ho, ppHonours(LB)); assert.ok(r.me.ho.f & PP_FEAT.giant); assert.ok(r.me.ho.b >= 1);
+  assert.ok(!((await ladder(A)).fx & PP_FEAT.upset), 'the nation beaten has no upset of it');
   assert.equal((await lines('frostmarch', 'up')).length, 0, 'no promotion yet');
   /* the next day: Underdog moves up to Vellum */
   await setLadder(B, { s: 590 }); await clockTo(now + 2 * DAY); await stats(B, strongIn(now + 2 * DAY));

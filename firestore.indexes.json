@@ -949,6 +949,7 @@
     { "collectionGroup": "ppLadder", "fieldPath": "v", "indexes": [] },
     { "collectionGroup": "ppLadder", "fieldPath": "tr", "indexes": [] },
     { "collectionGroup": "ppLadder", "fieldPath": "tq", "indexes": [] },
+    { "collectionGroup": "ppLadder", "fieldPath": "rb", "indexes": [] },
     { "collectionGroup": "replies", "fieldPath": "x", "indexes": [] },
     { "collectionGroup": "cq", "fieldPath": "x", "indexes": [] },
     { "collectionGroup": "faCq", "fieldPath": "x", "indexes": [] },

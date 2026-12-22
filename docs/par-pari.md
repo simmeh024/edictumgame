@@ -461,7 +461,62 @@ ladder record keeps them for good (they do not start again with a season):
 - `xa`, `xd`: attacks and defences as `[won, lost, drawn]`; `bs`: the longest run of wins;
 - `cs: {card id: [taken, lost, level, own pick]}`, every card in the matches, sudden death's included;
 - `nb: {uid: {n: name, w, l, d, t}}`: the 30 nations met most (`PP.FOES`; a computer nation's id is `npc-…`);
-- `tr`, `tq`, `lt`, `tk`: the record by theme, this week's, the last theme played and the themes' board key (› Themes).
+- `tr`, `tq`, `lt`, `tk`: the record by theme, this week's, the last theme played and the themes' board key (› Themes);
+- `fx`, `rb`: the feats and the regions beaten (› Achievements).
+
+The record page also shows the Par Pari achievements (› Achievements).
+
+## Achievements
+
+The owner (21 December 2026): "add achievements to par pari, each rank should give achievements as well as losses,
+wins, ties and some rare ones that are very hard to do". They are the game's own achievements, with its prestige and,
+from Platinum up, its land credits, in a category of their own in the register, **Par Pari**, before Odd and secret
+(`game/parts/js/2026-12-23-par-pari-achievements.js`). The two made before, the Polymath of the Arena and the Victor
+of the First Games, join it; their ids (`odd-pppolymath`, `odd-ppvictor`) stay. Everything counts every season, attacks
+and defences alike, unless it says otherwise.
+
+| Family | Achievements (tier, goal) |
+| --- | --- |
+| The groups | **The Cards Turn** (Bronze, a first match: Paper), **Signed on Parchment** (Bronze), **Bound in Vellum** (Silver), **Struck in Bronze** (Silver), **Carved in Marble** (Gold), **Gold Leaf** (Platinum), **Clad in Porphyry** (Prismatic): the highest group ever reached |
+| Won | **Tiro** (Bronze, 1), **The Crowd Takes Notice** (Bronze, 10), **Veteranus** (Silver, 50), **Primus Palus** (Gold, 100), **Hero of the Sand** (Gold, 250), **Rudiarius** (Platinum, 500), **Mille Victoriae** (Prismatic, 1,000) |
+| Lost | **Pollice Verso** (Bronze, 1), **Dust Yourself Off** (Bronze, 10), **Sand in the Teeth** (Silver, 50), **Gracious in Defeat** (Silver, 100), **Morituri Te Salutant** (Gold, 250) |
+| Drawn | **Par Pari Refertur** (Gold, 1), **Twice Alike** (Platinum, 2), **Mirror Image** (Prismatic, 3) |
+| Defences held | **Hold the Gate** (Bronze, 1), **The Wall Holds** (Silver, 25), **Unbreached** (Gold, 100), **Keeper of the Gate** (Platinum, 250) |
+| Runs (attacks won in a row, `bs`) | **Three in a Row** (Bronze, 3), **On a Roll** (Silver, 5), **Ten Without a Fall** (Gold, 10), **Twenty Unbeaten** (Platinum, 20), **The Crowd on Its Feet** (Prismatic, 30), **Invictus** (Obsidian, secret, 50) |
+| Feats | **Sudden Death** (Bronze: a win in sudden death), **Five for Five** (Gold: 5–0), **The Underdog** (Gold: beat a nation `PP.UPSET`, 150, Seals above), **Giant Killer** (Platinum: `PP.GIANT`, 250, above), **From Behind** (Platinum: lose both your own picks and still win), **Dawn to Dusk** (Prismatic: all 25 of a day's matches won) |
+| The world | **Far and Wide** (Silver, 5 regions), **Across the Seas** (Gold, 12), **Orbis Terrarum** (Prismatic, 20): regions a nation has beaten a nation of, a computer nation's too |
+| The themes | **Master of the Twelve** (Obsidian, secret: the gold laurel, 50 wins, in all twelve), **Polymath of the Arena** (Gold, a win in all twelve; › Themes) |
+| Season I | **Victor of the First Games** (Obsidian, secret; › The Season I crates) |
+
+Like every Obsidian in the game, Invictus and Master of the Twelve stay secret until earned: the register and the
+record show a hint, not the name.
+
+**Draws are rare.** A match is drawn only when twenty cards have turned and every one was level, so two nations need
+the same numbers on nearly the whole deck: the replay (`docs/par-pari-balance.md`) shows 0% drawn in every theme, over its 742,590 matches.
+That is why the drawn ones sit at Gold and above. Two nations with the same numbers (say, two new ones that have
+passed no edicts) could draw again and again; a challenge meets the same nation only once a day.
+
+**Where they come from.** The server sees the rare ones in the match, on the winner's ladder record for good
+(`ppSettle` → `ppFeats`, `fx`: `PP_FEAT` bits `sd 1, sweep 2, upset 4, giant 8, back 16, day 32`). Five for Five is five
+cards or more, every one taken (a Face-off hand has four). From Behind needs both of the side's own picks played and
+lost (a Face-off is no own pick), so a defence can win from behind too. An upset and a giant are against a nation, never
+a computer nation, by the Seals both sides had before the match (as the shout-outs count an upset). Dawn to Dusk is the
+attack that makes `dw`, the attacks won on that UTC day (it starts again with `dd`), reach `PP.TICKETS`. The region of
+every nation a side beats goes into `rb`, once (`ppRegions`, at most `PP.REGIONS`); `ppSettle` takes it as `ev.org`.
+The feats, the regions and `dw` start counting with this update; matches before it show none.
+
+**What the nation keeps.** The achievements read the nation's own figures, `n.ppo` `{w, l, d, h, r, g, b, m, f}`:
+won, lost, drawn, defences held, the longest run, the highest group, the regions beaten, the themes mastered and the
+feats (`ppHonours`). Won, lost and drawn are the attacks' and defences' counts (`xa`, `xd`), or this season's and the
+last one's (`w`, `ls.w`, …) where that is more: `xa` and `xd` began on 21 December 2026, a few hours after the first
+matches. The server sends them as `me.ho` (`mineOf`); the page passes them to the game after each read (`ppoSync`),
+which saves only what is higher than the nation's own, never lower, and the commit earns and tells the achievements as
+it does any other. A save holds them to the ladder record (`ppHonoursNew`, `ppHonoursKeep` in `functions/civic.js`): the
+ladder record is read only when a figure is higher or a feat is new, in the same read as the crates and the themes.
+(The General Staff keeps `n.ppa`, population anchors: these are `n.ppo`.)
+
+**On the page.** Your record shows how many are earned, the three closest to earning, and all of them folded away;
+each opens in the register, and Open in the register opens the Par Pari category (`ppoRows`, `ppoGo`).
 
 ## Records
 
@@ -651,7 +706,8 @@ the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another dev
 - `game/lazy/parpari.js`: the page (view `parpari`, under Abroad). `game/parts/js/2026-12-20-par-pari.js`: the menu
   entry, the lend, the chat's result line. `game/parts/js/2026-12-21-par-pari-notices.js`: Settings › Notifications › Par Pari
   (› Notices). `game/parts/js/2026-12-22-par-pari-themes.js`: the masters' titles, the
-  Polymath of the Arena and the bits a save keeps (› Themes). `tools/pp-theme-balance.mjs`: the replay.
+  Polymath of the Arena and the bits a save keeps (› Themes). `game/parts/js/2026-12-23-par-pari-achievements.js`: the
+  achievements and the figures a nation keeps (› Achievements). `tools/pp-theme-balance.mjs`: the replay.
 
 ### Ops
 
@@ -670,7 +726,7 @@ the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another dev
 
 | Path | Who reads | What |
 | --- | --- | --- |
-| `ppLadder/{uid}` | signed-in players | `{u, nm, rg, s, g, w, l, d, st, sh, hi, ss, ls, top, c1?, cd?, at, k, al, gu?, fk?, dd, dn, df, sn}` |
+| `ppLadder/{uid}` | signed-in players | `{u, nm, rg, s, g, w, l, d, st, sh, hi, ss, ls, top, c1?, cd?, at, k, al, gu?, fk?, dd, dn, df, dw, sn, fx, rb}` |
 | `ppHand/{uid}` | server | the defence in each theme `{f: {theme: [i, j]}, fz: {theme: version}, t}`; `dr`, the draw of the next match `{d: UTC day, n: matches played that day, p: [{u, npc?}] × 5, i: [places turned over], t}` |
 | `ppMatch/{id}` | signed-in players | `{w, t, th, pl: [a, b], A: side, B: side, c: [card], sa, sb, win, npc?, ch?, cb?, cx?, sc?}` (a challenge: its bonus, or the share of a win it paid; `sc`: counted for the staff portal as it was played) |
 | `rchat/pp/chat/{id}` | every saved nation | chat lines; results are `{a 'parpari', nm 'Par Pari', sys 'pp', m, ...}` |
@@ -689,8 +745,9 @@ Studio design (only the pieces that differ from the classic look; none for the c
 (chatFlags), `dd` the UTC day the counts are for, `dn` ranked matches played that day, `df` defences that day, `sn` when
 the matches were last seen, `fw` the UTC day of the last first-win bonus, `bs xa xd cs nb` the record of every season
 (› Your record), `ay` the defences since the matches were last seen (› While you were away), `v` the nation's numbers
-on the whole deck (the twenty stats and the six figures) and `vd` the UTC day they are of (› Places), `tr tq lt tk` the record by theme (› Themes), `dw bsd bd bdd bu bux` the
-records (› Records). `v`, `tr` and `tq`
+on the whole deck (the twenty stats and the six figures) and `vd` the UTC day they are of (› Places), `tr tq lt tk` the record by theme (› Themes),
+`fx` the feats and `rb` the regions beaten (› Achievements), `dw bsd bd bdd bu bux` the records, `dw` the attacks won that day (› Records);
+`rb` is exempt from indexing. `v`, `tr` and `tq`
 are exempt from single-field indexes (`firestore.indexes.json`); today's theme reads `(ss, g, v.{stat})`.
 
 ### The result line
@@ -717,7 +774,7 @@ with …". A challenge (`ch`): "Valoria (Mistral Sea) challenged Svoboda (Frostm
   `{id, t, role: 'a' | 'b', them: {nm, rg, fk?, npc?}, res: 'w' | 'l' | 'd', sc: [mine, theirs], d: my Seals change,
   up?: 1, th?: theme, seen: true | false}`. `open` is false before `PP.START`; `day` is then the first day's theme. `me`
   also holds `fw` (1 once today's first win is taken), `bs`, `xa`, `xd`, `cs`, `nb`, `ay?`, `tr`, `tq` and `lt` (› Your
-  record, › While you were away, › Themes);
+  record, › While you were away, › Themes), and `fx`, `rb` and `ho`, the figures the nation keeps (› Achievements);
   with `pos: true` the answer holds `pos` (› Places).
 - `ppDefend {th, p}` → `{ok: true, def: {f}}`.
 - `ppPlay {th?, p, foe?}` → `{match, me, offer}`: `match` is the stored match (the player is always `A`) with its id; `me` as in
@@ -751,6 +808,7 @@ a key of `PP_MEET_WHY`, or `now` when the match found it could no longer be met)
   win of the day and the record page). Still to come: seasons' rewards by the highest group, the Favoured card, the
   final week at 1.5× (placing every nation again at a season's start is already part 1, and replaces ideas 19 and 21),
   a friends board, Porphyry for the top 50, the rival region of the week.
-- **Part 3:** achievements (with Globetrotter and a passport stamp per region beaten), unlocks (card backs designed in
+- **Part 3:** achievements are built (› Achievements, 21 December 2026; the passport stamp per region beaten is still to
+  come), unlocks (card backs designed in
   the Flag Studio, shiny cards, trophies, epithets, ribbons, rank badges), live duels, rival challenges, revenge,
   replays, scouting hints, edict hints.
