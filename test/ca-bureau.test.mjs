@@ -125,7 +125,7 @@ test('a design record: its mark, its levels grey to gold; a malformed one reads 
   assert.match(t, /8 of 30 levels · Mk 9 of 31/);
   assert.match(h, /aria-label="Tracks and wheels: level 2 of 5, green"><span class="cdb-pip l1"><\/span><span class="cdb-pip l2"><\/span><span class="cdb-pip"><\/span>/);
   assert.match(t, /Armour Protection and fewer losses Level V · Gold/);
-  assert.match(t, /Self-defence Fewer losses and weaknesses Level I · Grey/);
+  assert.match(t, /Self-defence Fewer losses and weaknesses: smoke launchers Level I · Grey/);
   assert.match(t, /Landship Balanced · Mk 9/, 'the model’s card');
   assert.match(h, /aria-label="Landship, Mk 9: 5 of 5 phases drawn"/);
   /* one that is not the model's record, or has no levels, is not taken */

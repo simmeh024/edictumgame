@@ -710,6 +710,49 @@
       "label": "A whole build's price: that many units of the model at their price, tier I, II, III and on; a fifth per phase",
       "issue": 814
     },
+    "section.units": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 0,
+      "max": 10000,
+      "len": [3, 10],
+      "unit": "units",
+      "label": "All 30 section levels of a model cost: that many units of it at their price, tier I, II, III and on",
+      "issue": 815
+    },
+    "section.step": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "ratio",
+      "def": 0.12,
+      "label": "How much more each section level of a model costs than the one bought before it",
+      "issue": 815
+    },
+    "section.losses": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0,
+      "max": 0.9,
+      "len": [5, 5],
+      "rising": true,
+      "unit": "ratio",
+      "def": [0.05, 0.1, 0.15, 0.2, 0.25],
+      "label": "The share of its losses a unit is spared by self-defence, level I to V",
+      "issue": 815
+    },
+    "section.weak": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0,
+      "max": 1,
+      "len": [5, 5],
+      "rising": true,
+      "unit": "ratio",
+      "label": "The share of its weaknesses (counters below 0) self-defence takes away, level I to V; nothing while unset",
+      "issue": 815
+    },
     "order.batch": {
       "part": "ca1",
       "type": "int",

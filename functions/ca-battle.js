@@ -35,6 +35,9 @@ export const CFG_KEYS = Object.freeze([
   ...BRANCHES.map(b => 'battle.counter.' + b),
   ...FIGHTS.land.map(b => 'battle.terrain.' + b)
 ]);
+/* the share of a unit's weaknesses its self-defence takes away, level I to V (#815, docs/ca-sections.md). The formula
+   runs without it: self-defence then shrinks no weakness, so it is never among the missing */
+export const WEAK_KEY = 'section.weak';
 
 const fin = x => typeof x === 'number' && Number.isFinite(x);
 const pos = (x, d = 0) => fin(x) && x >= 0 ? x : d;
@@ -63,6 +66,8 @@ export function cfgFrom(get) {
     counter: Object.fromEntries(BRANCHES.map(b => [b, v['battle.counter.' + b]])),
     terrain: Object.fromEntries(FIGHTS.land.map(b => [b, v['battle.terrain.' + b]]))
   };
+  const weak = get(WEAK_KEY);
+  if (Array.isArray(weak)) cfg.weakCut = weak.slice();
   return { cfg, missing };
 }
 
@@ -107,6 +112,13 @@ export function baseRating(u, cfg) {
   const t = Number.isInteger(u && u.tier) && u.tier >= 1 && u.tier <= TIERS ? u.tier : 0;
   if (!t) return 0;
   return cfg.tierBase[t - 1] * (1 + Math.min(cfg.sectionsCap, pos(u.sections)));
+}
+
+/* a battalion's counter against one branch: its row's value, and a weakness (below 0) shrunk by its model's self-defence
+   level (sd, 1 to 5: #815). A strength is never touched */
+export function counterOf(u, x, cfg) {
+  if (!(x < 0) || !Array.isArray(cfg.weakCut) || !Number.isInteger(u && u.sd) || u.sd < 1) return x;
+  return x * (1 - Math.max(0, Math.min(1, pos(cfg.weakCut[u.sd - 1]))));
 }
 
 /* a bucket's bonuses added together, at most its cap. Bonuses are 0 or more: what slows a side is a slowdown (slow),
@@ -164,7 +176,7 @@ function score(side, foe, where, cfg, defending) {
     const r = baseRating(u, cfg);
     const f = Math.min(cfg.cap.forces, pos(u.exp, 1) * pos(u.morale, 1) * pos(u.role, 1));
     const row = cfg.counter[u.branch];
-    const c = 1 + (mix.all > 0 ? BRANCHES.reduce((s, b, j) => s + mix.m[b] * row[j], 0) : 0);
+    const c = 1 + (mix.all > 0 ? BRANCHES.reduce((s, b, j) => s + mix.m[b] * counterOf(u, row[j], cfg), 0) : 0);
     const tb = where.sea ? 1 : terrainOf(u.branch, where, cfg);
     const own = (Array.isArray(u.slow) ? u.slow : []).reduce((p, x) => p * (fin(x) && x > 0 && x < 1 ? x : 1), 1);
     const up = tb > 1 ? tb : 1;
@@ -180,9 +192,10 @@ function score(side, foe, where, cfg, defending) {
 }
 
 /* One battle on one hex: the attacker's chance to win, and how it was reached.
-   att, def: { units: [{ branch, tier, count, sections, exp, morale, role, slow }], situation: [bonus…], support: [bonus…],
+   att, def: { units: [{ branch, tier, count, sections, sd, exp, morale, role, slow }], situation: [bonus…], support: [bonus…],
                ground: [bonus…] (the defender's), outOfSupply, slow: [factor…], mountainTroops (the attacker's) }
-     sections is the sum of the model's section bonuses (0.06 a section at gold); exp, morale and role are factors around
+     sections is the sum of the model's section bonuses (0.06 a section at gold), sd its self-defence level (0 to 5;
+     none: 0), which shrinks its weaknesses (counterOf); exp, morale and role are factors around
      1; slow lists the battalion's (or the side's) slowdowns, each a factor below 1 (battered, bombed…).
    where: { sea: false, terrain: 'lowland' | 'hills' | 'mountains', forest: false }
    cfg: cfgFrom(get).cfg, complete (cfgGaps empty). */

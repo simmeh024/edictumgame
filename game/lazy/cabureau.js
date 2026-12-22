@@ -13,8 +13,12 @@
    its time, or the finale that names the model (phaseAct). A phase's price is set aside in the saved record first
    (n.cde), then the server starts it (op caPhase) and seals it at its end; the finale is op caPhaseFin. The rules are
    the server's own, in cabureaucore (functions/ca-phase-core.js). Every model builds side by side.
-   Later parts change this file at the marked places: section upgrades (#815: sectionAct), and the drawings from kits of
-   parts (#817 tanks, #818 small arms: drawing).
+   A model it holds is upgraded section by section (#815; docs/ca-sections.md), at once: the price of the next level,
+   the same whichever section takes it, stands above the sections (upgradeHTML), and each section has a button
+   (sectionAct). The price is set aside the same way, under an id of its own kind (cu…), then the server upgrades the
+   section and raises the mark (op caSection; the rules: functions/ca-section-core.js, in cabureaucore too).
+   Later parts change this file at the marked place: the drawings from kits of parts (#817 tanks, #818 small arms:
+   drawing).
    G is what the game lends this file (LZ_API.cabureau, game/parts/js/2026-12-20-ca-bureau.js). */
 (window.EdictumLazy || (window.EdictumLazy = {})).cabureau = function (G) {
   'use strict';
@@ -45,13 +49,14 @@
 .cdb-pip{width:18px;height:18px;border:1px solid var(--rule);border-radius:3px;background:transparent}
 .cdb-pip.l1{background:#8d939b;border-color:#8d939b}.cdb-pip.l2{background:#3f9a5b;border-color:#3f9a5b}.cdb-pip.l3{background:#3a78c4;border-color:#3a78c4}
 .cdb-pip.l4{background:#8b5cc4;border-color:#8b5cc4}.cdb-pip.l5{background:#c9a227;border-color:#c9a227}
-.cdb-lv{min-width:84px;color:var(--ink-2);font-size:13.5px}
+.cdb-lv{min-width:104px;color:var(--ink-2);font-size:13.5px}
+.btn.cdb-up{min-width:128px;min-height:44px}.cdb-full{width:128px}.cdb-next{margin:10px 0 12px}.cdb-next p{margin:0 0 4px}
 .cdb-fig .cdb-pt.todo{opacity:.4;stroke-dasharray:5 4}
 .cdb-run{margin:8px 0 0;font-variant-numeric:tabular-nums}.cdb-act{margin:8px 0 0}.cdb-act .hint{margin:0 0 8px}
 .cdb-fin{margin:10px 0 0}.cdb-fin .lbl{display:block;margin:0 0 4px}.cdb-finrow{display:flex;flex-wrap:wrap;gap:8px}
 .cdb-finrow .input{flex:1 1 200px;min-width:0;min-height:44px}.cdb-finrow .btn,.cdb-act .btn{min-height:44px}.cdb-fin .hint{margin:6px 0 0}
 .cdb-name{color:var(--ink-2);font-size:13.5px}
-@media (max-width:760px){.cdb-model{max-width:none}.cdb-lv{min-width:0}}
+@media (max-width:760px){.cdb-model{max-width:none}.cdb-lv{min-width:0}.cdb-up{flex:1 1 100%}.cdb-full{display:none}}
 </style>`);
 
   /* the nation's design of a model: its record, the blueprint when it has none (tier I), or null when it holds none */
@@ -82,10 +87,11 @@
     const b = (CDB.bld && CDB.bld[M.id]) || null;
     return { ...k.phState(b), b };
   }
-  /* the config's numbers a model's phases read: each tier's minutes, the units' worth and the unit's price */
+  /* the config's numbers a model's phases and upgrades read: each tier's minutes, the units' worth and the unit's price,
+     and the upgrades' own (SEC_CFG) */
   function cfgVals(w) {
     const k = K(), V = {};
-    for (const key of [...k.PH_CFG.minutes, k.PH_CFG.units, ...k.PH_RES.map(r => k.phUnitKey(w, r))]) V[key] = typeof caCfg === 'function' ? caCfg(key) : undefined;
+    for (const key of [...k.PH_CFG.minutes, k.PH_CFG.units, ...k.PH_RES.map(r => k.phUnitKey(w, r)), ...Object.values(k.SEC_CFG)]) V[key] = typeof caCfg === 'function' ? caCfg(key) : undefined;
     return V;
   }
   const real = ms => (typeof regMs === 'function' ? regMs(ms) : ms);
@@ -95,10 +101,12 @@
     const m = Math.ceil(ms / 60000);
     return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '');
   }
-  /* the payments the builds took, and the one set aside that paid none yet (n.cde) */
-  const spent = id => !!CDB.bld && K().phPays(Object.values(CDB.bld)).includes(id);
-  function left() { const e = cdbEsc && cdbEsc(S.nation); return e && CDB.bld && !spent(e.id) ? e : null; }
-  /* a payment the builds show spent is let go (the builds' snapshot calls this) */
+  /* the payments taken, by their kind (a phase's, cd…, is kept by the build it paid, an upgrade's, cu…, by the mark it
+     made), and the one set aside that paid none yet (n.cde) */
+  const isUp = id => K().SEC_PAY.test(id);
+  const spent = id => isUp(id) ? !!CDB.des && K().secPays(CDB.des).includes(id) : !!CDB.bld && K().phPays(Object.values(CDB.bld)).includes(id);
+  function left() { const e = cdbEsc && cdbEsc(S.nation); return e && (isUp(e.id) ? CDB.des : CDB.bld) && !spent(e.id) ? e : null; }
+  /* a payment the builds or the designs show spent is let go (their snapshots call this) */
   function settle() { const e = cdbEsc && cdbEsc(S.nation); if (e && !CDB.busy && spent(e.id)) cdbPay('drop', e.id); }
   /* what the nation has towards a price: its stock, its gold bars and what it set aside already */
   function have(now) {
@@ -134,20 +142,26 @@
     return `<div class="cdb-act"><p class="hint">Phase ${nx.n}, ${esc(nm)}: ${free ? 'free' : esc(cabCost(nx.p))}; ${nx.min ? esc(wait(real(nx.min * 60000))) : 'done at once'}.${miss.length ? ' You need ' + esc(list(miss)) + ' more.' : ''}</p>`
       + `<button type="button" class="btn" data-cdb="phase" data-w="${w}" data-m="${esc(M.id)}"${miss.length || CDB.busy ? ' disabled' : ''}>Start phase ${nx.n}: ${esc(nm)}</button></div>` + msg;
   }
-  /* a payment id of the design phases' own (functions/ca-phase-core.js PH_PAY) */
-  function payId() {
+  /* a payment id of its kind: cd for a design phase (functions/ca-phase-core.js PH_PAY), cu for an upgrade
+     (functions/ca-section-core.js SEC_PAY) */
+  function payId(kind) {
     const a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', r = new Uint32Array(10);
     crypto.getRandomValues(r);
-    let s = 'cd';
+    let s = kind;
     for (const x of r) s += a[x % a.length];
     return s;
   }
   /* the price set aside and saved (n.cde), then the server asked; a refusal gives the materials back, unless the
-     payment was spent already. → the answer, or null */
-  async function paid(price, ask, say, fail) {
+     payment was spent already. One left over from before is used again when it is of the same kind and covers the price,
+     an upgrade's only when it is that price exactly (each level's differs); else it is given back. → the answer, or null */
+  async function paid(price, ask, say, fail, kind = 'cd') {
+    const e0 = cdbEsc(S.nation);
+    if (e0 && spent(e0.id)) cdbPay('drop', e0.id);
     let was = left();
-    if (was && !Object.entries(price).every(([r, v]) => (was.r[r] || 0) >= v)) { cdbPay('rel', was.id); was = null; }
-    const pay = was ? was.id : payId();
+    const fits = e => e.id.startsWith(kind) && Object.entries(price).every(([r, v]) => (kind === 'cu' ? (e.r[r] || 0) === v : (e.r[r] || 0) >= v))
+      && (kind !== 'cu' || Object.keys(e.r).length === Object.keys(price).length);
+    if (was && !fits(was)) { cdbPay('rel', was.id); was = null; }
+    const pay = was ? was.id : payId(kind);
     let held = false;
     try {
       if (!was) cdbPay('pk', { id: pay, r: price });
@@ -168,7 +182,7 @@
       return r;
     } catch (err) {
       const code = err && err.details && err.details.code;
-      if (code) cdbPay(code === 'ca_ph_spent' ? 'drop' : 'rel', pay);
+      if (code) cdbPay(code === 'ca_ph_spent' || code === 'ca_sec_spent' ? 'drop' : 'rel', pay);
       say((err && err.message) || fail);
       return null;
     }
@@ -235,8 +249,72 @@
     if (ask && typeof window !== 'undefined' && window.claude) window.claude.use('referee').then(a => a && a.caResolve && a.caResolve()).catch(() => {});
     if (soon < Infinity || ask) dueT = setTimeout(() => { if (S.view === 'designbureau') { render(); } }, Math.max(1000, Math.min(30000, (soon < Infinity ? soon - now : 30000) + 1500)));
   }
-  /* #815: the button that upgrades section i. Nothing yet */
-  function sectionAct(w, M, D, i) { return ''; }
+
+  /* ── the section upgrades (#815; docs/ca-sections.md) ── */
+  const share = x => (Math.round(x * 1000) / 10).toLocaleString('en-US') + '%';
+  /* the next level of a design: its mark and price, the same whichever section takes it. {mark, p, miss} (miss: what the
+     nation is short of), {gold: true} at Mk 31, or null while the numbers are being set */
+  function nextOf(w, M, D) {
+    const k = K(), i = D.rec.sec.findIndex(lv => levelOf(lv) < k.LEVELS);
+    if (i < 0) return { gold: true };
+    const n = k.secNext(cfgVals(w), D.rec, w, M.tier, i);
+    return n && { mark: n.mark, p: n.p, miss: Object.keys(n.p).length ? lack(n.p, Date.now()) : [] };
+  }
+  /* what the design's sections do for a unit built now: the rating its combat sections add (kept with the mark), and
+     what its self-defence spares it */
+  function effects(w, D) {
+    const k = K(), V = cfgVals(w), at = D.rec.mk && D.rec.mk[D.rec.mark], sb = at && typeof at.sb === 'number' ? at.sb : 0;
+    const top = V[k.SEC_CFG.cap], sd = levelOf(D.rec.sec[k.SELF_DEFENCE]), loss = k.sdLosses(V, sd), weak = k.sdWeak(V, sd);
+    return `Combat sections: +${share(sb)} rating now${typeof top === 'number' ? `, +${share(top)} with all five at gold` : ''}. Self-defence: `
+      + (loss || weak ? [loss ? `${share(loss)} fewer losses` : '', weak ? `its weaknesses ${share(weak)} smaller` : ''].filter(Boolean).join(', ') : 'nothing yet') + '.';
+  }
+  /* above the sections: what the design is worth now, and what the next level costs and makes */
+  function upgradeHTML(w, M, D, N) {
+    if (!D) return '';
+    const k = K(), msg = CDB.msg && CDB.mm === M.id ? `<p class="hint dn" role="alert">${esc(CDB.msg)}</p>` : '';
+    const say = !N ? 'Upgrades are not ready yet: their prices are still being set.'
+      : N.gold ? `Every section is gold: Mk ${k.MARK_MAX}, the last mark.`
+      : `The next level, in whichever section, makes it Mk ${N.mark} at once: ${Object.keys(N.p).length ? esc(cabCost(N.p)) : 'free'}. Every level costs a little more than the one before.${N.miss.length ? ' You need ' + esc(list(N.miss)) + ' more.' : ''}`;
+    return `<div class="cdb-next"><p class="hint">${effects(w, D)}</p><p class="hint" id="cdb-price">${say}</p>${msg}</div>`;
+  }
+  /* the button that takes section i a level up. A gold section has its room only, so the rows line up; no buttons once
+     every section is gold, or while there is no price */
+  function sectionAct(w, M, D, i, s, N) {
+    if (!D || !N || N.gold) return '';
+    const lv = levelOf(D.rec.sec[i]) + 1;
+    if (lv > K().LEVELS) return '<span class="cdb-full"></span>';
+    return `<button type="button" class="btn sm cdb-up" id="cdb-up-${i}" data-cdb="sec" data-w="${w}" data-m="${esc(M.id)}" data-i="${i}" aria-label="Upgrade ${esc(lower(s.name))} to level ${roman(lv)}, ${LEVEL_NAMES[lv].toLowerCase()}" aria-describedby="cdb-price"${N.miss.length || CDB.busy ? ' disabled' : ''}>Upgrade to ${roman(lv)}</button>`;
+  }
+  /* a section taken a level up: its price set aside first, unless it is free. The mark the page expects goes with it, so
+     a second press, or another tab's, never buys a level the player did not see */
+  async function upgrade(w, id, i) {
+    const k = K(), M = modelsOf(w).find(x => x.id === id);
+    if (CDB.busy || !M) return;
+    const say = m => { CDB.msg = m; CDB.mm = id; render(); };
+    if (CDB.des === null) return say('Your designs are still being read. Try again in a moment.');
+    const D = designOf(id), why = k.secWhy(D && D.rec, i);
+    if (why) return say(k.SEC_WHY[why]);
+    const nx = k.secNext(cfgVals(w), D.rec, w, M.tier, i);
+    if (!nx) return say(k.SEC_WHY.ca_sec_unset);
+    const free = !Object.keys(nx.p).length, s = i === k.SELF_DEFENCE ? k.SELF_DEFENCE_SECTION : k.OFFICES[w].sections[i], fail = `${s.name} could not be upgraded just now.`;
+    if (!free) { const miss = lack(nx.p, Date.now()); if (miss.length) return say('You need ' + list(miss) + ' more.'); }
+    const ask = { op: 'caSection', m: id, i, mk: nx.mark };
+    CDB.busy = true; say('');
+    let r = null;
+    try {
+      if (free) { const api = await window.claude.use('civic'); r = await api.request(ask); }
+      else r = await paid(nx.p, ask, say, fail, 'cu');
+    } catch (err) { CDB.msg = (err && err.message) || fail; CDB.mm = id; r = null; }
+    CDB.busy = false;
+    if (!r || !r.ok) { render(); return; }
+    /* the listener may have brought a newer mark already */
+    const cur = CDB.des && CDB.des[id];
+    if (CDB.des && !(cur && cur.mark > r.mark)) CDB.des = { ...CDB.des, [id]: r.design };
+    CDB.msg = ''; render();
+    const b = typeof document !== 'undefined' && document.getElementById('cdb-up-' + i);
+    if (b && !b.disabled && (!document.activeElement || document.activeElement === document.body)) b.focus({ preventScroll: true });
+    toast(`${s.name}: level ${roman(r.lv)}, ${LEVEL_NAMES[r.lv].toLowerCase()}. The ${nameOf(M, designOf(id))} is now Mk ${r.mark}.`);
+  }
 
   /* #817 and #818 replace these with drawings put together from kits of parts. Until then, one drawing for each
      office, its parts in the order of the phases; a part not yet drawn is dashed */
@@ -320,13 +398,13 @@
   }
 
   function sectionsHTML(w, M, D) {
-    const k = K(), O = k.OFFICES[w], list = O.sections.concat([k.SELF_DEFENCE_SECTION]);
-    const rows = list.map((s, i) => {
+    const k = K(), O = k.OFFICES[w], all = O.sections.concat([k.SELF_DEFENCE_SECTION]), N = D && CDB.des !== null ? nextOf(w, M, D) : null;
+    const rows = all.map((s, i) => {
       const lv = D ? levelOf(D.rec.sec[i]) : 0;
       const pips = Array.from({ length: k.LEVELS }, (_, j) => `<span class="cdb-pip${j < lv ? ' l' + (j + 1) : ''}"></span>`).join('');
-      return `<li class="cdb-sec" data-sec="${i}"><span class="cdb-sn"><b>${esc(s.name)}</b><span class="hint">${esc(cap(s.aim))}</span></span><span class="cdb-pips" role="img" aria-label="${esc(s.name)}: level ${lv} of ${k.LEVELS}, ${LEVEL_NAMES[lv].toLowerCase()}">${pips}</span><span class="cdb-lv">${lv ? 'Level ' + roman(lv) + ' · ' + LEVEL_NAMES[lv] : LEVEL_NAMES[0]}</span>${sectionAct(w, M, D, i)}</li>`;
+      return `<li class="cdb-sec" data-sec="${i}"><span class="cdb-sn"><b>${esc(s.name)}</b><span class="hint">${esc(cap(s.aim))}${i === k.SELF_DEFENCE && lv && O.defence[lv - 1] ? ': ' + esc(lower(O.defence[lv - 1])) : ''}</span></span><span class="cdb-pips" role="img" aria-label="${esc(s.name)}: level ${lv} of ${k.LEVELS}, ${LEVEL_NAMES[lv].toLowerCase()}">${pips}</span><span class="cdb-lv">${lv ? 'Level ' + roman(lv) + ' · ' + LEVEL_NAMES[lv] : LEVEL_NAMES[0]}</span>${sectionAct(w, M, D, i, s, N)}</li>`;
     }).join('');
-    return `<section class="section rs-box"><h2 class="h2">Sections</h2><p class="hint">Five combat sections and self-defence, each with five levels from grey to gold. Every level bought raises the mark by one, up to Mk ${k.MARK_MAX}; only units built after an upgrade carry the new mark. Upgrades open soon.</p><ol class="cdb-secs">${rows}</ol></section>`;
+    return `<section class="section rs-box"><h2 class="h2">Sections</h2><p class="hint">Five combat sections and self-defence, each with five levels from grey to gold. Every level bought raises the mark by one, up to Mk ${k.MARK_MAX}; only units built after an upgrade carry the new mark.</p>${CDB.des === null ? '' : upgradeHTML(w, M, D, N)}<ol class="cdb-secs">${rows}</ol></section>`;
   }
 
   function view() {
@@ -339,14 +417,15 @@
 <div class="cdb-pane" id="cdb-p-${w}" role="tabpanel" aria-labelledby="cdb-tab-${w}" data-office="${w}" data-model="${esc(M.id)}">${headHTML(w, M, D, P)}${modelsHTML(w, M)}${phasesHTML(w, M, D, P)}${sectionsHTML(w, M, D)}</div></div>`;
   }
 
-  /* the clicks the game passes on ([data-cdb]): an office's tab, a model, a phase to start, the finale */
+  /* the clicks the game passes on ([data-cdb]): an office's tab, a model, a phase to start, the finale, a section
+     to upgrade */
   function on(e, el) {
     const a = el.dataset.cdb;
     if (a === 'tab') { cdbShow(el.dataset.v); return; }
-    if (a === 'phase' || a === 'fin') {
+    if (a === 'phase' || a === 'fin' || a === 'sec') {
       const w = el.dataset.w, id = el.dataset.m;
       if (!CDB_TABS.includes(w) || !modelsOf(w).some(M => M.id === id)) return;
-      if (a === 'phase') start(w, id); else finale(w, id);
+      if (a === 'phase') start(w, id); else if (a === 'fin') finale(w, id); else upgrade(w, id, Number(el.dataset.i));
       return;
     }
     if (a === 'model') {
@@ -372,5 +451,5 @@
     const b = typeof document !== 'undefined' && document.getElementById('cdb-tab-' + CDB_TABS[j]); if (b) b.focus();
   }
 
-  return { view, on, key, designOf, phaseOf, modelsOf, drawing, settle, due, start, finale };
+  return { view, on, key, designOf, phaseOf, modelsOf, drawing, settle, due, start, finale, upgrade };
 };
