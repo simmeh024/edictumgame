@@ -422,7 +422,7 @@ function spCost(B,key,col,L){const D=SP_BLDS[B.id][key],sh=spShip(B,col),f=L>1?S
   for(const r in D.cost)o[r]=Math.round(D.cost[r]*f*(r==='iron'&&pr?0.75:1));o.oil=(o.oil||0)+sh.oil;return bMaterialCost(o);}
 function spHours(B,key,col){return Math.round(SP_BLDS[B.id][key].h*(spPrinter(B,col)?0.75:1)*10)/10+spShip(B,col).h;}
 function spBuildProblem(B,c,key,col,now){
-  const D=SP_BLDS[B.id][key],W=spWorld(B),C=W.byId[myId()];now=now||Date.now();if(!D)return 'Unknown building.';
+  const D=SP_BLDS[B.id][key],W=spWorld(B),C=W.byId[myId()];now=now||Date.now();if(!D||D.nw)return 'Unknown building.';
   if(!col||!C||!C.ok)return 'Land a colony first.';
   if(spMoving(col,now))return 'Your colony is on the move. Build when it arrives.';
   if(W.own[c]!==C.i)return 'Build on a tile your colony holds.';
@@ -462,12 +462,14 @@ COMMIT_HOOKS.push((n,old,now)=>{
   for(const id of ['moon','mars']){const B=SPB[id],o=n.sp[id];if(!o)continue;
     let W=null;try{W=spWorld(B);}catch(e){}const C=W&&W.byId[myId()];
     /* a colony that set down on another tile than the one chosen (spDetour): the record follows it. Claims are tiles, not
-       steps from the landing, so any made since are kept, written again from the new tile */
-    if(C&&C.ok&&C.dv!==undefined&&C.o&&C.o.t===o.t&&o.mv){if(o.c!==C.dv){out.push(`Another colony took the ground your convoy was heading for on ${B.nm}. It set down ${spWhere(B,C.dv)} instead, the nearest free tile.`);
-      const K=spDecK(B,o.c,o.k);let k='';if(K&&K.cells.length){const groups=[];let cur=null,pm=0;for(let j=0;j<K.cells.length;j++){if(!cur||cur.m!==K.mins[j]){cur={m:K.mins[j],cells:[]};groups.push(cur);}cur.cells.push(K.cells[j]);}
+       steps from the landing, so any made since are kept, written again from the new tile. Not in the save that sends the
+       colony off to a site of its choice (o.c is that site then) */
+    if(C&&C.ok&&C.dv!==undefined&&C.o&&C.o.t===o.t&&C.o.c===o.c&&(o.mv||spSettled(o))){if(o.c!==C.dv){out.push(spSettled(o)?`An older colony holds the tile yours landed on, on ${B.nm}. Your colony goes on from ${spWhere(B,C.dv).replace(/^(in|on|near) /,'its land $1 ')}.`:`Another colony took the ground your convoy was heading for on ${B.nm}. It set down ${spWhere(B,C.dv)} instead, the nearest free tile.`);
+      const K=spDecK(B,o.c,o.k);let k='';if(K&&K.cells.length){const groups=[];let cur=null,pm=0;for(let j=0;j<K.cells.length;j++){if(K.cells[j]===C.dv)continue;if(!cur||cur.m!==K.mins[j]){cur={m:K.mins[j],cells:[]};groups.push(cur);}cur.cells.push(K.cells[j]);}
         let prev=C.dv;const parts=[];for(const g of groups){parts.push(spEncK(B,prev,[{m:g.m-pm,cells:g.cells}]));pm=g.m;prev=g.cells[g.cells.length-1];}k=parts.join('.');}
       o.c=C.dv;o.k=k;}}
-    else if(C&&C.done&&!C.ok&&C.o&&C.o.t===o.t&&o.mv){/* nowhere free within 40 tiles: it waits where it is, no harm done */}
+    else if(C&&C.done&&!C.ok&&C.o&&C.o.t===o.t&&(o.mv||spSettled(o))){/* nowhere free within 40 tiles: it waits where it is, no harm done */}
+    /* a fresh lander with nothing on it yet: the only colony a save may take away (spSettled, functions/space-keep.js) */
     else if(C&&C.done&&!C.ok&&C.o&&C.o.t===o.t){const by=C.why>=0&&W.cols[C.why]?W.cols[C.why].name:'another colony';delete n.sp[id];const st=n.stock||{};for(const r of RES)st[r]=stockLimit(n,r,(st[r]||0)+(SP_LANDC[id][r]||0),st[r]);n.stock=st;
       out.push(`${by} landed beside your chosen site on ${B.nm} moments before you did. Your lander has been recovered and its cargo returned: choose another site.`);continue;}
     if(C&&C.lost.length&&C.dv===undefined&&C.o&&C.o.t===o.t&&C.o.c===o.c){const K=spDecK(B,o.c,o.k),lost=new Set(C.lost),groups=[];let cur=null;
@@ -496,6 +498,17 @@ COMMIT_HOOKS.push((n,old,now)=>{
   if(!n.sp.moon&&!n.sp.mars&&!n.sp.tf&&!n.sp.op)delete n.sp;
   return out;
 });
+
+/* the server keeps a settled colony that a save left out (functions/space-keep.js: a tab on an older build had dropped it,
+   or the copy it left in this browser), and answers with it: taken up again here. → the bodies it came back on */
+function spTakeBack(v){
+  const n0=S.nation,k=n0&&!n0.npc?spNorm(v):null,back=[];if(!k)return back;const n=clone(n0),sp=n.sp=n.sp||{};let some=false;
+  for(const id of ['moon','mars']){const a=k[id],o=sp[id];if(!a)continue;
+    if(!o||o.t!==a.t){sp[id]=a;if(id==='moon')delete sp.op;back.push(SPB[id].nm);some=true;}
+    else for(const f of ['mv','cr','u'])if(a[f]&&!o[f]){o[f]=a[f];some=true;}}
+  if(some){S.nation=n;saveLocal(n);render();if(back.length)toast(`Your colony on ${list(back)} is back. A page still on an older version of Edictum had left it out of your nation.`);}
+  return back;
+}
 
 /* ───────── what the colonies send home ───────── */
 function spIncome(n,now){

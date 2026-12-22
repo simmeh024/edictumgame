@@ -631,6 +631,15 @@ const SP_BLDS={
 const SP_CAP={moon:[0.2,0.32,0.26,0.1,0.06,0.45,0.12,0.14],mars:[0.22,0.25,0.28,0.08,0.1,0.05,0.3,0.1,0.1,0.22,0.16]};
 const SP_R0={moon:0.5,mars:0.4},SP_GRMAX=2,SP_EP0=0.3,SP_EPP=0.17,SP_EPB=8,SP_TF_DAYS=360,SP_TF_MAX=4,SP_MILES=[1,10,100];
 const SP_CODES={moon:Object.keys(SP_BLDS.moon),mars:Object.keys(SP_BLDS.mars)};
+/* a kind of building this page does not know is a newer build's. It is kept as it stands (code, tile, times), does nothing
+   here and is never offered, and the page asks whether a newer build is out. Until 22 December 2026 one unknown code made
+   all the buildings unreadable, and spNorm dropped the colony with them: a tab from before the five new Moon buildings
+   saved its nation without its colony (VIT-LPG31; functions/space-keep.js). Not enumerable, so no list of kinds counts it */
+function spKind(id,k){
+  const T=SP_BLDS[id];if(!T[k]){Object.defineProperty(T,k,{value:{n:'Building from a newer version',d:'This page is older than the building. It is safe, and shows once the page has loaded the new version of Edictum.',cost:{},h:0,nu:1,nw:1,ic:'crate'}});
+    try{window.__edictum.checkVersion();}catch(e){}}
+  return T[k];
+}
 /* moving, levels and the build queue (20 Dec 2026): a colony packs up and moves at SP_MV_HEX minutes a tile (region
    time), SP_MV_OIL oil a tile from the home stockpile (half with a Mass Driver or the Olympus Spaceport), once in
    SP_MV_CD; its buildings travel as crates and unpack in SP_UNPACK minutes on a tile they fit. A building rises to level
@@ -678,7 +687,7 @@ function spEncB(list){return list.map(b=>b.k+b.c.toString(36)+'.'+b.sm.toString(
 const SP_DB=new Map();
 function spDecB(B,t,s){
   const key=B.id+t+'|'+s,hit=SP_DB.get(key);if(hit!==undefined)return hit;let res=[];
-  if(s)for(const e of s.split(',')){const m=/^([a-z]{2})([0-9a-z]{1,5})\.([0-9a-z]{1,5})\.([0-9a-z]{1,4})$/.exec(e);if(!m||!SP_BLDS[B.id][m[1]]){res=null;break;}
+  if(s)for(const e of s.split(',')){const m=/^([a-z]{2})([0-9a-z]{1,5})\.([0-9a-z]{1,5})\.([0-9a-z]{1,4})$/.exec(e);if(!m||!spKind(B.id,m[1])){res=null;break;}
     const c=parseInt(m[2],36),sm=parseInt(m[3],36),dm=parseInt(m[4],36);if(!(c<B.N)||dm<1){res=null;break;}res.push({k:m[1],c,sm,dm,s:t+regMs(sm*SP_MIN),d:t+regMs((sm+dm)*SP_MIN)});if(res.length>SP_BLD){res=null;break;}}
   if(SP_DB.size>8000)SP_DB.clear();SP_DB.set(key,res);return res;
 }
@@ -695,7 +704,7 @@ function spDecU(B,t,s){
 }
 /* crates (field cr): the buildings of a colony that moved, packed, "<code><level>" joined by ',' → [{k,l}] or null */
 const spEncCr=list=>list.map(x=>x.k+x.l).join(',');
-function spDecCr(B,s){if(!s)return [];const out=[];for(const e of s.split(',')){const m=/^([a-z]{2})([1-3])$/.exec(e);if(!m||!SP_BLDS[B.id][m[1]])return null;out.push({k:m[1],l:+m[2]});}return out.length>SP_BLD?null:out;}
+function spDecCr(B,s){if(!s)return [];const out=[];for(const e of s.split(',')){const m=/^([a-z]{2})([1-3])$/.exec(e);if(!m||!spKind(B.id,m[1]))return null;out.push({k:m[1],l:+m[2]});}return out.length>SP_BLD?null:out;}
 /* a move (field mv): t left (ms), a arrives (ms), f the tile it left from (for the route on the map), s when the trip
    began (t, or the first leg when it turned back), n moves so far, x the longest in tiles, r 1 when it turned back */
 function spNormMv(m,B,o,now){
@@ -707,6 +716,10 @@ function spNormMv(m,B,o,now){
    SP_INC_MIN at first (and always at an outpost), all of it from SP_INC_FULL million */
 const SP_OP_K=['rs','he'],SP_INC_MIN=0.4,SP_INC_FULL=20;
 const spIncF=P=>SP_INC_MIN+(1-SP_INC_MIN)*Math.max(0,Math.min(1,(P||0)/SP_INC_FULL));
+/* the fields of a colony this build reads (op is an outpost's mark, never a colony's). Any other is a newer build's: kept
+   as it is, SP_FWD characters in all, so that a save from this page does not wipe it */
+const SP_KEYS=new Set(['t','c','k','b','p','pa','e','nm','ml','ld','lp','u','cr','mv','op']),SP_FWD=4000;
+function spFwd(o,r){let z=0;for(const k of Object.keys(o)){if(SP_KEYS.has(k)||!/^[a-z][a-z0-9]{0,7}$/i.test(k))continue;const s=JSON.stringify(o[k]);if(s===undefined||(z+=s.length)>SP_FWD)continue;r[k]=JSON.parse(s);}}
 /* the saved field, checked: anything malformed in one body drops that body */
 function spNorm(d){
   if(!d||typeof d!=='object'||Array.isArray(d))return null;
@@ -724,7 +737,7 @@ function spNorm(d){
     if(typeof o.u==='string'&&o.u&&o.u.length<=2400&&/^[0-9a-z.,]*$/.test(o.u)&&spDecU(B,o.t,o.u))r.u=o.u;
     if(typeof o.cr==='string'&&o.cr&&o.cr.length<=200&&spDecCr(B,o.cr))r.cr=o.cr;
     {const m=spNormMv(o.mv,B,o,now);if(m)r.mv=m;}
-    out[id]=r;}
+    spFwd(o,r);out[id]=r;}
   if(fin(d.tf))out.tf=clamp(d.tf,0,1);
   {const op=d.op,B=SPB.moon;if(!out.moon&&op&&typeof op==='object'&&!Array.isArray(op)&&fin(op.t)&&op.t>=1.75e12&&op.t<=now+DAY&&Number.isInteger(op.c)&&op.c>=0&&op.c<B.N){
     const b=typeof op.b==='string'&&op.b.length<=40&&/^[0-9a-z.,]*$/.test(op.b)?op.b:'',bl=b?spDecB(B,op.t,b):[];out.op={t:op.t,c:op.c,b:bl&&bl.length<=1&&bl.every(x=>SP_OP_K.includes(x.k))?b:''};
@@ -795,7 +808,7 @@ function spRecs(){
   return out.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
 }
 const SP_EP=Date.UTC(2026,0,1)-1048576*SP_MIN;
-const spHead=o=>o?o.t+'|'+o.c+'|'+o.k.length+'|'+o.k.slice(-12)+(o.op?'|op':'')+(o.mv?'|m'+o.mv.t:''):'';
+const spHead=o=>o?o.t+'|'+o.c+'|'+o.k.length+'|'+o.k.slice(-12)+(o.op?'|op':'')+(o.b?'|b':'')+(o.mv?'|m'+o.mv.t:''):'';
 /* an outpost (sp.op, on the Moon only) takes part in the replay as a colony of one tile with no people; a nation has
    an outpost or a lunar colony, never both */
 const spOpCol=op=>op?Object.assign({t:op.t,c:op.c,k:'',b:op.b||'',p:0,pa:op.t,e:0,op:1,nm:''},op.mv?{mv:op.mv}:{}):null;
@@ -827,12 +840,20 @@ function spReplay(B,recs){
   for(let q=0;q<keys.length;q++){const e=ev[keys[q]%4194304];spApply(W,e);}
   W.ms=performance.now()-t0;return W;
 }
+/* A colony that has claimed land or put up a building is settled, and stays: only a fresh lander can lose its site. An older
+   colony's record can come back after others have landed beside it (a nation that slept or was hidden wakes; a neighbour's
+   move frees the land that had kept a third one away), and the replay then finds the site taken. Until 22 December 2026
+   the owner's next save took a colony of any size for a lander that had lost a race, and removed it (VIT-LPG31). It now
+   keeps its tile however near the neighbour is; where the tile itself is another's, it goes on from the first tile it
+   claimed that is still free, or else from the nearest free one (spDetour) */
+const spSettled=o=>!!o&&!o.op&&!!(o.k||o.b);
+function spReseat(B,own,C){for(const x of C.colony.cells)if(own[x]<0)return x;return spDetour(B,own,C.colony.c,C.i);}
 function spApply(W,e){
   const B=W.B,C=W.cols[e[1]],K=C.colony,own=W.own;if(e[0]>W.lastM||(e[0]===W.lastM&&C.id>W.lastId)){W.lastM=e[0];W.lastId=C.id;}
   if(e[2]<0){let c=K.c,ok=spLandFree(B,own,c,C.i);
     /* a colony on the move whose site was taken while it was being chosen (a record that arrived late) sets down on the
        nearest free tile instead: every viewer finds the same one (spDetour) */
-    if(!ok&&C.o&&C.o.mv){const x=spDetour(B,own,c,C.i);if(x>=0){c=x;ok=true;C.dv=x;C.c=x;}}
+    if(!ok&&C.o&&(C.o.mv||spSettled(C.o))){const x=spSettled(C.o)?spReseat(B,own,C):spDetour(B,own,c,C.i);if(x>=0){ok=true;if(x!==c){c=x;C.dv=x;C.c=x;}}}
     C.done=1;if(!ok){C.ok=false;C.why=own[c]>=0?own[c]:-2;return;}C.ok=true;own[c]=C.i;C.held.push(c);if(W.dirty)W.dirty.push(c);return;}
   for(let j=e[2];j<e[3];j++){const c=K.cells[j];C.done=j+1;
     let ok=C.ok&&own[c]<0&&C.held.length<SP_TILES;if(ok){ok=false;for(let d=0;d<6;d++){const nb=spNb(B,c,d);if(nb>=0&&own[nb]===C.i){ok=true;break;}}}
@@ -853,7 +874,7 @@ function spIncr(B,M,recs,heads){
     if(!C){const C2=spMkCol(B,r,W.cols.length);if(!C2.colony||!after(Math.floor((spLandT(o)-SP_EP)/SP_MIN),r.id))return false;W.cols.push(C2);W.byId[r.id]=C2;const K=C2.colony;ev.push([Math.floor((spLandT(o)-SP_EP)/SP_MIN),C2.i,-1,0]);
       let a=1;while(a<K.cells.length){let b=a;while(b<K.cells.length&&K.ct[b]===K.ct[a])b++;ev.push([Math.floor((K.ct[a]-SP_EP)/SP_MIN),C2.i,a,b]);a=b;}continue;}
     if(M.heads.get(r.id)===heads.get(r.id)){C.rec=r;C.name=r.name;C.me=!!r.me;C.o=o;const K2=spColony(B,o,r.sp.tf);if(K2)C.colony=K2;continue;}
-    const old=C.colony,K=spColony(B,o,r.sp.tf);if(!K||K.t!==old.t||K.c!==old.c||!!K.op!==!!old.op||spLandT(o)!==spLandT(C.o)||C.dv!==undefined||!o.k.startsWith(C.o.k)||K.cells.length<old.cells.length)return false;
+    const old=C.colony,K=spColony(B,o,r.sp.tf);if(!K||K.t!==old.t||K.c!==old.c||!!K.op!==!!old.op||spLandT(o)!==spLandT(C.o)||C.dv!==undefined||!C.ok||!o.k.startsWith(C.o.k)||K.cells.length<old.cells.length)return false;
     for(let j=0;j<old.cells.length;j++)if(K.cells[j]!==old.cells[j])return false;
     let a=old.cells.length;while(a<K.cells.length){let b=a;while(b<K.cells.length&&K.ct[b]===K.ct[a])b++;const m=Math.floor((K.ct[a]-SP_EP)/SP_MIN);if(!after(m,r.id))return false;ev.push([m,C.i,a,b]);a=b;}
     C.rec=r;C.o=o;C.colony=K;C.name=r.name;C.me=!!r.me;}

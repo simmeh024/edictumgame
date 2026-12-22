@@ -46,7 +46,7 @@ const NORM = (() => {
     SPB: { moon: { id: 'moon', N: 1000 }, mars: { id: 'mars', N: 1000 } }, spDecK: () => ({ cells: [], mins: [] }),
     /* a span of the region's own time, the span itself outside the Forbidden Reach (part 0, PR 9c) */
     regMs: ms => ms });
-  vm.runInContext(cut('const SP_BLDS=', '\nconst SP_CAP=') + '\n' + line('const SP_MV_HEX=') + '\n' + line('const SP_DB=') + '\n' + fn('spDecB') + '\n' + line('const SP_DU=') + '\n' + fn('spDecU') + '\n' + fn('spDecCr') + '\n' + fn('spNormMv') + '\n' + line('const SP_OP_K=') + '\n' + fn('spNorm') + '\nthis.spNorm=spNorm;', ctx);
+  vm.runInContext(cut('const SP_BLDS=', '\nconst SP_CAP=') + '\n' + fn('spKind') + '\n' + line('const SP_KEYS=') + '\n' + fn('spFwd') + '\n' + line('const SP_MV_HEX=') + '\n' + line('const SP_DB=') + '\n' + fn('spDecB') + '\n' + line('const SP_DU=') + '\n' + fn('spDecU') + '\n' + fn('spDecCr') + '\n' + fn('spNormMv') + '\n' + line('const SP_OP_K=') + '\n' + fn('spNorm') + '\nthis.spNorm=spNorm;', ctx);
   return ctx.spNorm;
 })();
 test('an outpost is saved as {t, c, b}: one smelter or extractor at most, never beside a colony on the Moon', () => {
