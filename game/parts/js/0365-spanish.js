@@ -2123,6 +2123,8 @@
 "The regions with player nations":"Las regiones con naciones de jugadores",
 "the robe":"la túnica",
 "The roll of the dice, and how it fell.":"La tirada de dados y cómo cayó.",
+"Skill drills in the Games":"Entrenamientos de los Juegos",
+"The drum that keeps the beat, and how your run went.":"El tambor que marca el ritmo, y el resultado de tu intento.",
 "The roof of the world, with valleys above the clouds":"El techo del mundo, con valles sobre las nubes",
 "The Scholar":"El Erudito",
 "The Showman":"El Showman",
