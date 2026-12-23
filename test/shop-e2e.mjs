@@ -145,7 +145,7 @@ for (const [p, on] of [['bfpack', BF_ON], ['winterpack', WP_ON]]) {
       mp: !!d.querySelector(P + '.cv-rg7 .pt-mp textPath'), pin: !!d.querySelector(P + '.cv-bw image'), holo: !!d.querySelector(P + '.cv-med.pt-holo') }; }, p);
     await shot(A, '.shop-dr', `shop-page-${p}.png`); }
   check('every pack’s page has a picture and a line for each of its pieces', packs.every(p => { const k = n(p) - (p === 'founder' ? own : 0), g = got[p]; return g.tiles === k && g.drawn === k && g.words === k && g.price; }), JSON.stringify(got));
-  check('the portrait pieces are shown on the player’s own leader', packs.every(p => got[p].meds === { mayapack: 12, afripack: 3 }[p] || got[p].meds === 2), JSON.stringify(got));
+  check('the portrait pieces are shown on the player’s own leader', packs.every(p => got[p].meds === { mayapack: 12, afripack: 3, idpack: 3 }[p] || got[p].meds === 2), JSON.stringify(got));
   check('the Identity Card Pack’s Microprint ring carries the nation’s name and its Hologram ink shimmers; Embassy Stationery’s pin carries the flag', got.idpack.mp && got.idpack.holo && got.embpack.pin, JSON.stringify(got));
   await openDr(A, 'orpack');await click(A, '.shop-orpack .shp-tile[data-id^="rp-"]');
   check('a portrait piece can be tried on from its page', !!(await A.$('.shop-orpack .shp-cap [data-act="pt-edit"]'))); }
@@ -185,7 +185,7 @@ await click(A, '[data-act="shop-buy"][data-p="founder"]');
 const fTxn = await payFor(A);
 check('the checkout was opened for a transaction the server made', !!fTxn && P.tx.get(fTxn).custom_data.uid === aUid && P.tx.get(fTxn).items[0].price.id === PRICES.founder);
 check('owned once Paddle confirms it', !!(await until(() => A.evaluate(() => /Owned/.test(document.querySelector('.shop-founder')?.textContent || '')), 10000)));
-check('the founder cosmetics are held, by the server’s word, with the whole Card Pack, the flag pieces, the four portrait pieces and the three newer kinds of each', (await A.evaluate(() => G.SHOP.held().length)) === 30);
+check('the founder cosmetics are held, by the server’s word, with the whole Card Pack, its twenty newer pieces too, the flag pieces, the portrait pieces and the three newer kinds of each', (await A.evaluate(() => G.SHOP.held().length)) === 50, String(await A.evaluate(() => G.SHOP.held().length)));
 const fno = await until(() => A.evaluate(() => G.SHOP.SHOP.doc && G.SHOP.SHOP.doc.fno), 8000);
 check('the founder has a number', Number.isInteger(fno) && fno > 0, String(fno));
 check('and the Card Pack shows as included, not for sale', await A.evaluate(() => !document.querySelector('[data-act="shop-buy"][data-p="idpack"]')));
@@ -214,7 +214,7 @@ await shot(A, '#fwall', 'shop-founders-wall.png');
 check('the certificate hangs in the museum, with the nation’s name', !!(await until(() => A.evaluate(() => { const s = document.querySelector('#shop-cert svg'); return s && /Gildmark/.test(s.textContent); }), 5000)));
 await shot(A, '#shop-cert', 'shop-certificate.png');
 await go(A, 'shop');await openDr(A, 'idpack');
-for (const cd of ['cd-ledger', 'cd-atlas', 'cd-civic', 'cd-embassy', 'cd-telegram', 'cd-holo', 'cd-starlit', 'cd-passport', 'cd-lamp', 'cd-boarding', 'cd-steel']) { await click(A, `.shop-idpack .shp-tile[data-id="${cd}"]`); await shot(A, '.shop-idpack .shp-pv', `shop-card-${cd.slice(3)}.png`); }
+for (const cd of ['cd-ledger', 'cd-atlas', 'cd-civic', 'cd-embassy', 'cd-telegram', 'cd-passport', 'cd-lamp', 'cd-boarding', 'cd-steel', 'cd-holo', 'cd-starlit']) { await click(A, `.shop-idpack .shp-tile[data-id="${cd}"]`); await shot(A, '.shop-idpack .shp-pv', `shop-card-${cd.slice(3)}.png`); }
 check('the animated cards move, and say so', await A.evaluate(() => { const h = document.querySelector('.shop-idpack .shp-pv .hero.cd-starlit'); return !!h && getComputedStyle(h, '::before').animationName === 'cdTwinkle' && /animated/i.test(document.querySelector('.shop-idpack .shp-cap').textContent); }));
 check('the card pack offers eleven designs and two letter papers', (await A.evaluate(() => document.querySelectorAll('.shop-idpack .shp-tile[data-id^="cd-"]').length)) === 11 && /Embassy Letterhead/.test(await txt(A, '.shop-idpack .shp-words')) && /Telegram Form/.test(await txt(A, '.shop-idpack .shp-words')));
 /* a low window, so the pieces scroll: choosing one keeps the place, and the preview its size */
