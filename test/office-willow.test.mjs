@@ -34,7 +34,7 @@ test('Willow Street in the catalogue: all eight parts, each with its pictures, e
   assert.ok(hex(s.dot) && s.chip.length === 2 && s.chip.every(hex), 'its colours');
   for (const k of ['floor', 'paper', 'paint', ...PARTS]) assert.equal(s[k], WS[k], k);
   assert.deepEqual(s.sig, [WS.sig, 930, 575, 0], 'its signature piece where the other gift sets put theirs');
-  assert.deepEqual(decor.sets.map(x => x.id).slice(-3), ['newyear', 'willow', 'meadhall'], 'after the gift sets, before the Shop’s');
+  assert.deepEqual(decor.sets.map(x => x.id).slice(-4), ['newyear', 'willow', 'meadhall', 'lounge'], 'after the gift sets, before the Shop’s');
 
   const fl = decor.floors.find(f => f.id === WS.floor), pp = decor.papers.find(p => p.id === WS.paper), pt = decor.paints.find(p => p.id === WS.paint);
   assert.ok(fl && pp && pt, 'floor, paper and paint');
@@ -99,7 +99,7 @@ function gifts(stub) {
 
 test('OFC_GIFT_SETS.willow follows wsAct3Done: the nation’s own, never a computer nation’s', () => {
   const seen = [], G = gifts(n => { seen.push(n); return n.done === true; });
-  assert.deepEqual(Object.keys(G), ['winter', 'newyear', 'willow', 'meadhall'], 'after the two gifts, which are kept, and before the Shop’s');
+  assert.deepEqual(Object.keys(G), ['winter', 'newyear', 'willow', 'meadhall', 'lounge'], 'after the two gifts, which are kept, and before the Shop’s');
   const W = G.willow;
   assert.equal(W.how, 'Finish Letters from Willow Street');
   assert.equal(W.text, 'The office of the street that wrote to its government: earned by finishing all three acts of Letters from Willow Street.');

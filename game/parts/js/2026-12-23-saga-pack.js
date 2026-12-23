@@ -165,17 +165,18 @@ czPatSVG=(f=>function(p,seed,mini){
    its shingles and dragons has come (pkPin) ── */
 const SG_CHURCH=[['M49.5,46H74.5V40.5H49.5Z','#8b5e36'],['M47.4,41H76.6L70.8,35H53.2Z','#5b3a21'],['M54.4,35H69.6V32H54.4Z','#8b5e36'],['M52.6,32H71.4L66,24.6H58Z','#5b3a21'],['M58.4,24.6H65.6V21.6H58.4Z','#8b5e36'],['M57,21.8L62,16.6L67,21.8Z','#8b5e36'],['M59,14.2L61.1,11.4L62,3.4L62.9,11.4L65,14.2V16.6H59Z','#5b3a21'],['M60,46V42.6A2,2 0 0 1 64,42.6V46Z','#ffb65c']];
 SHOP_PIN['pn-stave']=SG_CHURCH.map(([d,c])=>`<path d="${d}" fill="${c}" stroke="currentColor" stroke-width=".8" stroke-linejoin="round"/>`).join('');
-let SG_CHP=null;
-MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
+/* a pack's marker beside the capital: its picture once it is here (pkPin), its plain shapes until then */
+function sgPinLayer(id,parts){let PS=null;MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
   const g=M.g,T=M.T,u=clamp(0.85+0.1*M.s,0.9,1.5),boxes=M.boxes||[];
-  T.list.forEach((x,i)=>{if(!T.count[i]||x.npc)return;let pin='';try{pin=cz(x.n).pn;}catch(e){}if(pin!=='pn-stave')return;
+  T.list.forEach((x,i)=>{if(!T.count[i]||x.npc)return;let pin='';try{pin=cz(x.n).pn;}catch(e){}if(pin!==id)return;
     const [px,py]=M.scr(x.cap);if(M.off(px,py))return;const bx=px+12*u;let by=py+9*u,top=by-26*u;
     for(let k=0;k<4&&boxes.some(q=>q.x<bx+18*u&&bx-3<q.x+q.w&&q.y<by&&top-3<q.y+q.h);k++){by+=6;top+=6;}
     const im=pkPin(pin,M.col),k=.62*u;if(im){g.drawImage(im,bx-7*k,by-43*k,44*k,44*k);return;}
-    if(!SG_CHP)SG_CHP=SG_CHURCH.map(([d,c])=>[new Path2D(d),c]);
-    g.save();g.translate(bx-47*k,by-46*k);g.scale(k,k);g.lineJoin='round';g.strokeStyle=M.col.sheet;g.lineWidth=3.6;for(const [p] of SG_CHP)g.stroke(p);
-    for(const [p,c] of SG_CHP){g.fillStyle=c;g.fill(p);}g.strokeStyle=M.col.ink;g.lineWidth=.8;for(const [p] of SG_CHP)g.stroke(p);g.restore();});
-}});
+    if(!PS)PS=parts.map(([d,c])=>[new Path2D(d),c]);
+    g.save();g.translate(bx-47*k,by-46*k);g.scale(k,k);g.lineJoin='round';g.strokeStyle=M.col.sheet;g.lineWidth=3.6;for(const [p] of PS)g.stroke(p);
+    for(const [p,c] of PS){g.fillStyle=c;g.fill(p);}g.strokeStyle=M.col.ink;g.lineWidth=.8;for(const [p] of PS)g.stroke(p);g.restore();});
+}});}
+sgPinLayer('pn-stave',SG_CHURCH);
 
 /* ── 8. Birch Forest, the land on the map: four birches to a hex, white bark with its dark marks, leaves turning gold. Far
    out only the leaves are drawn, and farther still nothing: the land keeps its colour. Drawn a row of hexes at a time, the
@@ -366,9 +367,8 @@ const sgHalve=h=>{const id='sgh'+(++cuSeq),i=h.indexOf('</defs>')+7,j=h.lastInde
 cuCoinSVG0=(f=>function(n,c){const h=f.apply(this,arguments);return c.coin.shape==='halfcut'?sgHalve(h):h;})(cuCoinSVG0);
 cuCoinBackSVG0=(f=>function(n,c){const h=f.apply(this,arguments);return c.coin.shape==='halfcut'?sgHalve(h):h;})(cuCoinBackSVG0);
 
-/* ── the Shop's own pictures of the pack: the inscription, small; the Mead Hall and the Skald's Hall, painted ── */
+/* ── the Shop's own pictures of the pack: the inscription, small (its office and anthem style are pictures: shpPicture, 2026-12-22-shop-pages.js) ── */
 const sgInsMini=()=>`<span class="shop-ins-mini sg"><svg viewBox="0 0 118 38" aria-hidden="true">${SGK.runes(SGK.RENOWN.slice(0,11),2,1,15,'currentColor',1.5,1.1)+SGK.runes(SGK.RENOWN.slice(11),2,22,15,'currentColor',1.5,1.1)}</svg></span>`;
-const sgPicture=(id,big)=>`<img class="sg-pic" src="${OFC_DIR}sg_${id==='an-skald'?'skald':'meadhall'}${big?'':'_s'}.webp?v=${OFC_DV}" alt="" decoding="async">`;
 /* the poster's look and shape were read before this look was known: the device's choice, again */
 try{const m=/^runestone\/([a-z]+)(?:\/([a-z]+))?$/.exec(localStorage.getItem('statehood.poster')||'');if(m&&PST_SHAPES[m[1]]){PST.look='runestone';PST.shape=m[1];if(m[2]&&PST_SIZES[m[2]])PST.size=m[2];}}catch(e){}
 /* what of the pack the nation wears */

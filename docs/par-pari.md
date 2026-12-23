@@ -282,7 +282,39 @@ coming soon are not in it. The server draws the opponent when you press **Find a
 - not banned, hidden or under moderation, and in a region that is open.
 
 When nobody fits, a **computer nation** from any open region stands in (the 208 of `functions/civic-data.json`), with
-its own stats, at half the Seals.
+its own stats, at half the Seals. Twenty-two of them play above their own stats:
+
+### The tougher computer nations
+
+The owner, 23 December 2026: ten computer nations "a tiny bit" harder to beat, and two larger ones more; then "10 more
+that are even hard to beat, like 55-60% win rate". On the two lists (`PP_TOUGH` and `PP_HARD`,
+`functions/parpari-npcs.js`) every stat of a nation is that many points better: higher, and Crime and Corruption lower,
+never past 1 or 99, so every card can still be won from it. The six figures follow from those stats, but
+for Currency Prestige, which stays as rated. It counts in Par Pari only: on the map, in the rankings and at the Bureau of
+Exchange they keep their own numbers, so a card can show a number up to 14 points off the nation's page.
+
+| Points | Computer nations |
+|---|---|
+| 8 | Vagonar (Iron Steppe), Lumhara (Lantern Coast) |
+| 4 | Cardamar, Handelmond, Brimvik, Penvarrow, Apaisance, Wendsey, Calvessa, Denarra, Tickenhorn, Hallowdeep |
+
+The hard ones, each with the points that bring it to about 57% of its matches won:
+
+| Points | Computer nations |
+|---|---|
+| 14 | Eibenhain, Kettlethwaite |
+| 13 | Solfatar |
+| 12 | Mallowdene, Pelumoa, Saaveri |
+| 9 | Lucanto, Hyalona |
+| 8 | Oolanth |
+| 4 | Ilmavari |
+
+Every one of the 22 is from another region. The shares are counted against every computer nation, each playing the best of
+three themes and its two strongest cards (`test/par-pari-npcs.test.mjs`, `SHOW=1` prints them). Of
+the first list, the ten win about 4 to 6 more matches in a hundred than before, Lumhara about 8 (40 to 48) and Vagonar
+about 13 (24 to 37). The average computer nation wins 33 with its own stats. Karvesk, the largest of all, is on neither
+list: its stats are so far apart that 8 points win it only about 5 more. The Forbidden Reach's own computer nations are
+on neither.
 
 ### The draw and the free swap
 
@@ -638,7 +670,7 @@ nobody else can keep (`ppDesign` refuses them, and `ppCd` draws anyone else's as
 ### Backs from the Shop
 
 Since 22 December 2026 each Shop pack has a whole card back (`PP_PACK_BACKS`, drawn by `ppPackBackSvg`; the Saga Pack's,
-Two Ravens, came with it a day later; the packs and names
+Two Ravens, came with it a day later, and the Retro Pack brought four at once; the packs and names
 are in docs/shop.md, Pieces for the newer parts). A design keeps it as `cd.w`, beside the six kinds: it covers the pattern,
 the colours and the emblem, which stay as they are under it, and choosing one of those takes it off. It is the one part of a
 design that no group unlocks: an owner may use it at any group, before Vellum too. Anyone can try one in the studio; a back
@@ -817,6 +849,7 @@ the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another dev
 
 - `functions/parpari-core.js`: the rules, no Firebase: the deck, the themes, a match, Seals and groups.
   `game/lazy/ppcore.js` is written from it by `node tools/pp-lazy.mjs` (never edit it by hand).
+- `functions/parpari-npcs.js`: the computer nations that play above their own stats (› The tougher computer nations).
 - `functions/parpari.js`: the civic ops `pp*` and the records.
 - `game/lazy/parpari.js`: the page (view `parpari`, under Abroad). `game/parts/js/2026-12-20-par-pari.js`: the menu
   entry, the lend, the chat's result line. `game/parts/js/2026-12-21-par-pari-notices.js`: Settings › Notifications › Par Pari
