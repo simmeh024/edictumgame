@@ -3,7 +3,8 @@
    first time the page shows it (game/parts/js/2026-12-23-lab-art.js); all of it is SVG made here from the state rsLabState
    reads, with nothing a player writes in it but the nation's own flag (as an image of its own).
    scene(S, key, label) is the whole picture; pic(kind, j, nation, site) is the address of a small one, of a building stage
-   or an institution, which the page shows as an image. The colours are custom properties of its own (--la-…), by theme. The ground is at y = GY; the sheet is 960 by 460, and the view is closer while the
+   or an institution, which the page shows as an image. The colours are custom properties of its own (--la-…), by theme.
+   The ground is at y = GY; the sheet is 960 by 460, and the view is closer while the
    laboratory is small (VIEW). Shapes of one colour are one path, so the whole campus stays near 550 elements. */
 (window.EdictumLazy || (window.EdictumLazy = {})).labart = function (G) {
   'use strict';
@@ -407,6 +408,8 @@
       return HAVE.url[kind + j] || (HAVE.url[kind + j] = URL.createObjectURL(new Blob([small(kind, j, nat, site) + `<style>.la{--accent:${accent};${dark ? DARK : LIGHT}}.la-${dark ? 'day' : 'night'}{display:none}</style></svg>`], { type: 'image/svg+xml' })));
     },
     small,
+    /* the pieces, lent to the embassies' drawing (game/lazy/embart.js), so both are of one stone */
+    kit: { GY, q, clamp, rnd, c, p, l, r, R, el, op, paints, wall, cornice, rail, wins, cols, pediment, dome, drum, hip, chimney, tree, cypress, bush, hedge, lamp, person, land, scaf, rise, plan, crane, crate, lorry, heap, now },
     VIEW, PARTS, CSS, LIGHT, DARK
   };
 };

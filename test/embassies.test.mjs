@@ -31,7 +31,7 @@ function load(over={}){
   vm.runInContext([line('function hash('),line('function rng('),
     cut('const NPC_HAWK=','/* ───────── land spent automatically'),
     cut('/* ── em: the rules ── */','/* ── em: the page ── */')
-  ].join('\n')+'\nthis.EM_LV=EM_LV;this.EM_SEATS=EM_SEATS;this.EM_UNL=EM_UNL;this.WAR_SLOT=WAR_SLOT;',ctx);
+  ].join('\n')+'\nthis.EM_LV=EM_LV;this.EM_SEATS=EM_SEATS;this.EM_MAX=EM_MAX;this.EM_UNL=EM_UNL;this.WAR_SLOT=WAR_SLOT;',ctx);
   return ctx;
 }
 const G=load();
@@ -54,8 +54,40 @@ test('each level gives more: goodwill, its ceiling, warning time, a keener eye, 
 });
 
 test('the places grow with the people',()=>{
-  deq([0.5,4.9,5,15,29,30,50,200].map(p=>G.emSeatsFor(p)),[1,1,2,3,3,4,5,5]);
-  deq([0.5,5,49,50].map(p=>G.emNextSeat(p)),[5,15,50,0]);
+  deq([0.5,4.9,5,15,29,30,50,69.9,70,200].map(p=>G.emSeatsFor(p)),[1,1,2,4,6,7,11,14,15,15]);
+  deq([0.5,5,49,50,69.9,70].map(p=>G.emNextSeat(p)),[5,10,50,55,70,0]);
+  /* nobody has fewer than before 23 December 2026: 1, 2, 3, 4 and 5 places at 0, 5, 15, 30 and 50 million */
+  [0,5,15,30,50].forEach((p,i)=>assert(G.emSeatsFor(p)>=i+1,`${p} million`));
+});
+
+test('each mission costs a tenth more in materials than the one opened before it, and takes the same hours',()=>{
+  const n={ems:{late:{l:0,s:0,o:NOW},first:{l:3,s:0,o:NOW-9*DAY},second:{l:1,s:0,o:NOW-5*DAY}}};
+  deq(G.emIds(n),['first','second','late'],'in the order they were opened, whatever the record’s own order');
+  deq(['first','second','late','new'].map(id=>G.emOrd(n,id)),[0,1,2,3],'one not opened yet comes after them all');
+  for(let k=0;k<G.EM_MAX;k++)assert(Math.abs(G.emMul(k)-1.1**k)<1e-9);
+  assert.equal(G.emMul(99),G.emMul(G.EM_MAX-1),'never dearer than the fifteenth');
+  const m={l:0,s:0},at=k=>G.emStage(m,k);
+  deq([0,1,2,5,14].map(k=>at(k).m),[{goods:20,food:15},{goods:22,food:17},{goods:24,food:18},{goods:32,food:24},{goods:76,food:57}]);
+  assert.equal(at(14).h,at(0).h);deq(G.emStage(m).m,at(0).m,'without a place, the first one’s price');
+  const sum=x=>Object.values(x.m).reduce((a,b)=>a+b,0);
+  for(const L of [1,2,3])for(const k of [1,7,14])assert(Math.abs(sum(G.emTotals(L,k))/sum(G.emTotals(L))-1.1**k)<0.02*1.1**k,`level ${L}, mission ${k+1}`);
+  /* the first one closes: those after it move up */
+  const c={ems:{...n.ems}};delete c.ems.first;deq(['second','late'].map(id=>G.emOrd(c,id)),[0,1]);
+});
+
+test('fifteen missions have fifteen different ambassadors, and nobody’s changes when another mission opens',()=>{
+  const n={name:'Selenia',seed:'s1',ems:{}},was={};
+  for(let i=0;i<G.EM_MAX;i++){const id='host-'+i,nm=G.emEnvoy(n,id);n.ems[id]={l:0,s:0,o:i+1};assert.equal(G.emEnvoy(n,id),nm,'the one announced on opening');was[id]=nm;}
+  assert.equal(new Set(Object.values(was)).size,G.EM_MAX);for(const id in was)assert.equal(G.emEnvoy(n,id),was[id]);
+});
+
+test('a stage paid in full without a last delivery (its price fell) can begin; one still short cannot',()=>{
+  const g={goods:22,food:17},n={ems:{a:{l:1,s:0,o:1},b:{l:0,s:0,o:2,g}}};
+  const H=load({warWith:()=>({}),findNation:id=>({id,n:{name:id},npc:true})});
+  assert.equal(H.emPaid({ems:{...n.ems,b:{...n.ems.b,g:{goods:21,food:17}}}},'b'),null,'one goods short');
+  assert.equal(H.emPaid(n,'b').h,2);assert.equal(H.emPaid({ems:{b:{...n.ems.b,g:{goods:20,food:15}}}},'b').h,2,'the first closed: the price fell to what was given');
+  assert.equal(H.emPaid({ems:{b:{...n.ems.b,u:NOW}}},'b'),null,'its works run already');assert.equal(H.emPaid(n,'a'),null,'nothing given, nothing begun');
+  assert.equal(load({warWith:()=>({war:1})}).emPaid(n,'b'),null,'not in a war');
 });
 
 test('stages, then levels: each stage needs its materials and its hours, and the last stage opens the level',()=>{
@@ -144,7 +176,10 @@ test('the page is wired in: a tab after Treaties, its pane, the probe, and the w
 test('loading keeps the embassy fields, cleaned, so the save keeps them in the shared half where the host reads them',()=>{
   const n={};
   G.emNorm(n,{ems:{host:{l:1,s:2,o:5,dt:9,ap:0.5,apt:7,g:{goods:3,gold:4,food:-1},junk:1},'npc-vellmark':{l:9,s:-2,o:1},bad:'x','':{l:1}},emh:2,em3:9,emx:{a:7,b:'x'}});
-  deq(n,{ems:{host:{l:1,s:2,o:5,dt:9,apt:7,ap:0.5,g:{goods:3}},'npc-vellmark':{l:3,s:0,o:1}},emh:2,em3:6,emx:{a:7}});
+  deq(n,{ems:{host:{l:1,s:2,o:5,dt:9,apt:7,ap:0.5,g:{goods:3}},'npc-vellmark':{l:3,s:0,o:1}},emh:2,em3:9,emx:{a:7}});
+  /* fifteen missions are all kept (until 23 December 2026 loading kept twelve) */
+  const many={};G.emNorm(many,{ems:Object.fromEntries(Array.from({length:18},(_,i)=>['h'+i,{l:1,s:0,o:i+1}])),em3:99});
+  assert.equal(Object.keys(many.ems).length,15);assert.equal(many.em3,15);
   const e={};G.emNorm(e,{ems:'x',emh:0,emx:[]});deq(e,{});
   /* every field the section writes on the record is one loading reads: one it never reads goes to the private half */
   const norm=cut('function emNorm(','\n}\n'),sec=cut('/* ── em: the rules ── */',"DP_TABS.splice(DP_TABS.findIndex(t=>t[0]==='treaties')+1");
@@ -157,8 +192,10 @@ test('loading keeps the embassy fields, cleaned, so the save keeps them in the s
 test('Statecraft (22 December 2026): shorter and cheaper building, one more mission at once, goodwill a little higher, warnings earlier',()=>{
   const F={eh:0.28,ec:0.22,es:1,gw:5,ew:9},R=load({rsFxN:()=>new Proxy(F,{get:(o,k)=>o[k]||0})}),n={id:'me'};
   assert.equal(R.emSeatsFor(1,n),G.emSeatsFor(1)+1);assert.equal(G.emSeatsFor(1,n),G.emSeatsFor(1),'without the research, as before');
+  assert.equal(R.emSeatsFor(65,n),15,'the last place sooner');assert.equal(R.emNextSeat(65,n),0);assert.equal(R.emSeatsFor(200,n),15,'never a sixteenth');
   /* a warning is counted in the war roll's six-hour slots: nine hours are one and a half of them */
   const cap=(c,L)=>vm.runInContext(`emCapOf(${L})`,c),warn=(c,L)=>vm.runInContext(`emWarnOf(${L})`,c);
   for(const L of [1,2,3]){assert.equal(cap(R,L),cap(G,L)+5);assert.equal(warn(R,L),warn(G,L)+1.5);}
   deq(G.emStageCut({goods:10,food:1},10),{m:{goods:10,food:1},h:10});deq(R.emStageCut({goods:10,food:1},10),{m:{goods:8,food:1},h:7.2},'never below one of anything');
+  deq(R.emStageCut({goods:100},10,2),{m:{goods:94},h:7.2},'on top of what the third mission costs');
 });
