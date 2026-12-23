@@ -31,11 +31,14 @@ async function cpwAsk(id){
   try{const api=await window.claude.use('civic');r=await api.request(id?{op:'caPower',d:id}:{op:'caPower'});}catch(e){r=null;}
   if(CPW.key!==key)return null;
   CPW.ask.delete(id);const now=Date.now(),ok=!!(r&&r.ok);
-  if(ok){CPW.me=r;CPW.at=now;CPW.head=head;CPW.err=0;}else if(!id)CPW.err=now;
+  if(ok){CPW.me=r;CPW.at=now;CPW.head=head;CPW.err=0;}else if(!id){CPW.err=now;setTimeout(()=>cpwAgain(key,now),CPW_AGAIN+500);}
   if(id)CPW.vs.set(id,{at:now,vs:ok&&r.vs||null});
   if(S.view==='map'){if(id)updateMapPanel();}else if(S.view==='nation'||S.view==='visit'||S.view==='war')render();
   return ok?r:null;
 }
+/* the card says a failed answer is asked again shortly, and nothing else may draw the page again meanwhile: ask, unless the
+   player has left the page or an answer came since (at: when it failed) */
+function cpwAgain(key,at){if(CPW.key===key&&CPW.err===at&&S.view==='nation')cpwAsk('');}
 /* what is known of a war with nation id: its answer while it is fresh, asked again when it is not (a failure after half
    a minute); null while nothing is known */
 function cpwVs(id){
