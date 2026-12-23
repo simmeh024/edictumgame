@@ -251,7 +251,7 @@ function fwRailSVG(sides){
 }
 
 /* ── 10. Wisteria, for the territory on the world map ── */
-CTG_MC['#A18FDF']=['hx-wisteria','Wisteria'];
+CTG_MC['#9A72BE']=['hx-wisteria','Wisteria'];
 
 /* ── 11. Thirty-Six Views, a look of the poster: a woodblock print. The sky shades from deep blue at its edge to the warm air
    over the sea, a snow-capped mountain stands behind the title, clouds drift in over two corners of the map and a swell runs
