@@ -11,6 +11,7 @@ adds prestige, rank, resources or strength.
 | Nation Identity Card Pack | `idpack` | €2.49 (€2.99 until 25 December 2026) | one payment | Seven card designs (Diplomatic Ledger, Atlas Edition, Civic Modern, Embassy Vellum, Telegram, and the animated Holographic Seal and Starlit Charter), two letter papers (Embassy Letterhead, Telegram Form), and twenty more pieces since 25 December 2026 (§ The Nation Identity Card Pack grows) |
 | Black Friday Pack | `bfpack` | €1.99 | one payment, sold until 30 November 2026 23:59:59 UTC, optional (offered once its Paddle price is set) | the Midnight Tag shield (arms), the Night Owl as a charge (arms) and as an emblem (flag), the Midnight Sale card, SOLD stamp, Barcode pattern, Price Tag capital marker, Receipt letter paper, the epithet “the Bargain-Hunter” and the Midnight Gold accent (ten pieces, grantsV 5); giftable |
 | Retro Pack | `retropack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 24 December 2026) | thirty-five pieces of the seventies (§ The Retro Pack): the Plectrum shield, the Winged Skate as charge and emblem, the Ribbon flag pattern, the Television Set frame, Coast Road at Sundown, a television tower, shag pile with a telephone cord for a border, the Test Card poster look, headphones and wide sunglasses, Airbrushed Chrome, the Sunken Lounge (`of-lounge`), the Roller Rink anthem style (`an-rink`) and four backs for the Par Pari cards; giftable |
+| Medieval Pack | `medpack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 25 December 2026) | thirty-two pieces out of the margins of old books (§ The Medieval Pack): the Tracery shield, the crowned cat and the drumming cat, the Mantling flag pattern, the Abbey Gate frame, the Margin Parade card, a keep, ploughed strips with a castle wall for a border, Lapis Lazuli, the Mappa Mundi poster look, a mail coif and an oak-leaf crown, Champlevé Enamel and the siege piece, the Illuminated Initial round the motto, the Indenture paper, the Scriptorium (`of-scriptorium`), the Danse Macabre anthem style (`an-macabre`) and a back for the Par Pari cards; giftable |
 | Saga Pack | `sagapack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 23 December 2026) | thirty pieces of the Norse north, one or more for almost every part of the nation (§ The Saga Pack): the Lindenwood shield, the Raven as charge and emblem, the Raven Banner flag pattern, the Stave Carving frame, Longships at Dawn, a stave church, birch land with a border of shields, the Runestone poster look, a wolf-fur cloak, Hacksilver, and the first complete office (`of-meadhall`) and the first anthem style (`an-skald`) the Shop sells; giftable |
 | Old Republic Pack | `orpack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set) | Scutum shield, Aquila (arms charge and flag emblem), Marble Senate card, Senatus Consultum stamp, Tessera banner pattern, Forum columns capital marker, Senate Vellum letter paper, the epithet “the August”, Imperial Purple accent; giftable |
 | Age of Sail Pack | `sailpack` | €2.99 | one payment, permanent, optional (offered once its Paddle price is set) | Rope-edge shield, Kraken (arms charge and flag emblem), Admiralty Chart card, Charted stamp, Wave Crest banner pattern, Lighthouse capital marker, Ship’s Log letter paper, the epithet “the Navigator”, Navy accent; giftable |
@@ -114,6 +115,7 @@ catalogue and from every place the game or the server asks whether a player is a
 | Nation Identity Card Pack | `idpack` | looks: seven card designs, two letter papers, two portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026); four more card designs, a charge and emblem, a flag frame, a banner pattern, a capital marker, a land finish, a border, a poster look, an epithet, a stamp, a passport stamp, a seal, a signature, a portrait piece, a banknote strip and a complete office (25 December 2026) | Fine |
 | Black Friday Pack | `bfpack` | looks: shield, charge, emblem, card, stamp, banner, marker, letter paper, epithet, accent, two portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
 | Retro Pack | `retropack` | looks: thirty-five pieces, a complete office and an anthem style among them, four card backs where the other packs have one, and the first motto frame sold (`motto`, the Split-Flap Board) | Fine, for the reasons given under the Saga Pack. A motto frame is drawn round words the nation wrote itself, and nothing reads it. A card back is the side of the card nobody plays with: it changes no figure, no match and no reward, however many a nation has |
+| Medieval Pack | `medpack` | looks: thirty-two pieces, a complete office, an anthem style and a motto frame (`motto`, the Illuminated Initial) among them, one of every kind and two for the portrait | Fine, for the reasons given under the Saga Pack and the Retro Pack. The castle wall is a border line and the keep a marker: neither defends anything, and the page says nothing of the kind |
 | Saga Pack | `sagapack` | looks: thirty pieces, among them two kinds sold for the first time, read against the rule on 22 December 2026: a complete office for Redecorate (`office`: a floor, a wallpaper, a wall colour and furniture) and a style for the Anthem Studio (`anthem`) | Fine. An office is a picture of a room: no building, desk or edict reads its furniture. An anthem style is how a tune sounds: nothing reads the anthem but the pages that play it. The Studio itself and Redecorate stay free for everyone |
 | Old Republic Pack | `orpack` | looks, as the Black Friday Pack's kinds (a legionary's helmet among the portrait pieces); a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
 | Age of Sail Pack | `sailpack` | looks, the same kinds (a Kraken, a Lighthouse marker, a captain's coat); a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
@@ -450,6 +452,7 @@ Customise › Map. A new kind with a row in `shopFineryHTML` (0670) also needs i
 | Embassy Stationery | Airmail Edge `np-airmail` | The First Embassy `mo-embassy` | Sealed Letter `pb-letter` | 16 |
 | Black Friday Pack | Price Label `np-pricetag` | The Night Shop `mo-shop` | Bar Code `pb-barcode` | 15 |
 | Retro Pack | Embossed Tape `np-tape` | The Jukebox `mo-jukebox` | Double Album `pb-album`, Mirror Ball `pb-mirror`, Flower Power `pb-flower`, Lava Lamp `pb-lava` | 35 |
+| Medieval Pack | Speech Scroll `np-scroll` | The Unfinished Cathedral `mo-cathedral` | The Drummer `pb-drummer` | 32 |
 | Saga Pack | Runestone Band `np-runestone` | The World Tree `mo-worldtree` | Two Ravens `pb-ravens` | 30 |
 | Valentine’s Pack | Satin Ribbon `np-ribbon` | The Rose `mo-rose` | Paper Hearts `pb-hearts` | 15 |
 
@@ -490,6 +493,29 @@ lamp's fibres, the steel, the data page, the frontier post, the wax) are the laz
 - **The new price**: make it in Paddle on the same product (2.49 EUR, one payment, tax included, with the local prices of
   § Round five), then right after the pull request is live `set-paddle.mjs --add-price idpack=<new>+<old>`, so a checkout
   opened before still settles.
+
+## The Medieval Pack (25 December 2026)
+
+Thirty-two pieces after the painted margins of old books, €1.99, one for every kind the Shop sells and two for the portrait,
+drawn from one design sheet. The rules are `game/parts/js/2026-12-25-medieval-pack.js` (its kit of drawing tools is `MDK`),
+kept with the game (`@eager`) as the Retro Pack's are; the painted pictures (the scene, the parade, the knight on a snail,
+the seal, the keep, the cathedral, the letter's margins, the poster and the pack's two typefaces) are the lazy page
+`game/lazy/medart.js`, and the card back is in `functions/parpari-core.js`. `test/medieval-pack.test.mjs` and
+`test/medieval-pack.mjs`.
+
+- **Nobody's page**: the animals, the gate and the initials are drawn new after a whole habit of the time. No picture of a
+  real manuscript is copied, no real arms, seal or place is in it, and the Latin on the map names winds and corners only.
+- **The land's edge**: the castle wall (`tb-castle`) is one closed line round each part of the land (`mdLoops`), with five
+  merlons a side and a tower at every third corner; far out it is a plain line. The strips (`te-strips`) are drawn per hex
+  from the hex's own number, so a field looks the same on every visit.
+- **Typefaces**: Pirata One and Uncial Antiqua (both open, SIL OFL) are cut down to the letters needed and given to the page
+  as data (`font` in the lazy page), for the motto and the letter. Everything else is outlines (`MD_SAYS`).
+- **An office**: the Scriptorium (`OFC_GIFT_SETS.scripthall`), its cat the signature. Six more pieces stand among the Extras.
+- **An anthem style**: Danse Macabre, held as Skald's Hall is (docs/anthem.md).
+- **The portrait**: headwear 42 (the mail coif) and 43 (the oak-leaf crown), from the side in the part and from above in
+  `scripts/office-leader-pieces.mjs`.
+- **On sale**: as the Retro Pack was: `set-paddle.mjs --add-price medpack=…` after the pull request is live, and `added` set
+  to that day.
 
 ## The Retro Pack (24 December 2026)
 

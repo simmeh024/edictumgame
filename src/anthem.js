@@ -44,6 +44,9 @@
  *
  * Roller Rink (24 December 2026), the Retro Pack's in the Shop, comes after it in the same way: a kick on every beat, open
  * hats between them, a bass in octaves, high strings, claps on two and four and a guitar's quick chords.
+ *
+ * Danse Macabre (25 December 2026), the Medieval Pack's in the Shop, comes last: a quick dance in three for a fiddle, with
+ * chords that hold the tritone, dry bones (the woodblock), a hand drum and a church bell that tolls the keynote.
  */
 (function(root){
 'use strict';
@@ -51,7 +54,7 @@ const VERSION=2,TPB=12;
 
 /* ── what a player can choose ── */
 const STYLES=['orchestral','march','royal','medieval','folk','revolutionary','classical','modern','chorale','fanfare','waltz','rock','kpop','cyberpunk',
-  'baroque','shanty','lullaby','opera','bigband','tango','mariachi','samba','reggae','reel','gospel','chiptune','epic','space','musichall','skald','rink'];
+  'baroque','shanty','lullaby','opera','bigband','tango','mariachi','samba','reggae','reel','gospel','chiptune','epic','space','musichall','skald','rink','macabre'];
 const CLUB_STYLES=['chorale','fanfare','waltz'];
 const MOODS=['triumphant','peaceful','solemn','patriotic','imperial','melancholic','heroic','mysterious','energetic','dark','playful','hopeful','nostalgic','defiant','romantic'];
 const INSTS=['brass','strings','drums','piano','organ','flute','harp','choir','timpani','horns','bells','glock','guitar','bassgtr','kit','synth','synpad','epiano','pipes','accord',
@@ -71,7 +74,7 @@ const NAMES={orchestral:'Orchestral',march:'Military march',royal:'Royal ceremon
   revolutionary:'Revolutionary',classical:'Classical',modern:'Modern ceremonial',chorale:'Cathedral chorale',fanfare:'Grand fanfare',waltz:'Court waltz',
   rock:'Rock anthem',kpop:'K-pop',cyberpunk:'Cyberpunk',
   baroque:'Baroque',shanty:'Sea shanty',lullaby:'Lullaby',opera:'Opera',bigband:'Big band',tango:'Tango',
-  mariachi:'Mariachi',samba:'Samba',reggae:'Reggae',reel:'Celtic reel',gospel:'Gospel',chiptune:'Chiptune',epic:'Film epic',space:'Space ambient',musichall:'Music hall',skald:'Skald’s Hall',rink:'Roller Rink',
+  mariachi:'Mariachi',samba:'Samba',reggae:'Reggae',reel:'Celtic reel',gospel:'Gospel',chiptune:'Chiptune',epic:'Film epic',space:'Space ambient',musichall:'Music hall',skald:'Skald’s Hall',rink:'Roller Rink',macabre:'Danse Macabre',
   triumphant:'Triumphant',peaceful:'Peaceful',solemn:'Solemn',patriotic:'Patriotic',imperial:'Imperial',melancholic:'Melancholic',heroic:'Heroic',mysterious:'Mysterious',
   energetic:'Energetic',dark:'Dark',playful:'Playful',hopeful:'Hopeful',nostalgic:'Nostalgic',defiant:'Defiant',romantic:'Romantic',
   brass:'Brass',strings:'Strings',drums:'Military drums',piano:'Piano',organ:'Organ',flute:'Flute',harp:'Harp',choir:'Wordless choir',timpani:'Timpani',horns:'French horns',bells:'Carillon bells',glock:'Glockenspiel',
@@ -306,7 +309,16 @@ const YPROG={
     B:[['vi III7 IV V7',2,'rink'],['ii7 iii IV V7',2,'rink'],['IV iv iii.VI7 ii7.V7',1.5,'rink']],
     R:[['IV.V iii.vi ii7.V7 I',2.5,'rink'],['IV V iii.vi I',2,'rink'],['ii7.V7 iii.vi IV.V7 I',1.5,'rink']],
     E2:[['V7 I',2.5,'rink'],['IV.V7 I',2,'rink']],
-    E3:[['ii7 V7 I',2.5,'rink'],['IV V7 I',2,'rink']]}
+    E3:[['ii7 V7 I',2.5,'rink'],['IV V7 I',2,'rink']]},
+  /* Danse Macabre (25 December 2026): the keynote and the chord a step below it, whose outer notes are the devil's
+     interval, going round and round; a turn to the brighter side in between, and always the dominant to come home by */
+  macabre:{
+    A:[['I vii I V7',2.5,'macabre'],['I bVII bVI V7',2,'macabre'],['I iv vii V7',2,'macabre'],['I I vii V7',1.5,'macabre']],
+    C:[['I vii iv.V7 I',2.5,'macabre'],['I bVI vii.V7 I',2,'macabre'],['iv I V7 I',1.5,'macabre']],
+    B:[['bVI bVII iii V7',2,'macabre'],['iv vii I V7',2,'macabre'],['bVI iv VV7 V7',1.5,'macabre']],
+    R:[['I vii I.V7 I',2.5,'macabre'],['bVI iv vii.V7 I',2,'macabre'],['I bVII bVI.V7 I',1.5,'macabre']],
+    E2:[['V7 I',2.5,'macabre'],['vii I',2,'macabre']],
+    E3:[['iv V7 I',2.5,'macabre'],['bVI vii I',2,'macabre']]}
 };
 
 /* ── the styles ── */
@@ -348,6 +360,8 @@ const RH={
   skald:{u:3,m:['4 2 2 4 4','6 2 8','4 4 2 2 4','8 2 2 4','6 2 4 4'],f:['4 2 2 4 4','2 2 4 4 4','4 4 4 4','6 2 2 2 4'],h:['8 8','12 4','4 12'],e:['16'],p:['4','2 2']},
   /* Roller Rink's: a tune that leans over the beat and lands long, with a run of eighths to come round */
   rink:{u:3,m:['6 2 4 4','6 2 8','3 3 2 4 4','4 2 2 6 2','2 2 4 6 2'],f:['2 2 2 2 4 4','3 3 2 2 2 4','6 2 2 2 4','4 4 2 2 4'],h:['12 4','6 2 8','8 8'],e:['16','12 4'],p:['2 2','4']},
+  /* Danse Macabre's: a hop on the first beat, then running notes, the bow never leaving the string */
+  macabre:{u:3,m:['3 1 2 2 4','4 2 2 2 2','2 2 2 2 4','3 1 4 4','6 2 4'],f:['2 2 2 2 2 2','3 1 2 2 2 2','4 2 2 4','2 2 4 4'],h:['4 8','2 2 8','12'],e:['12','4 8'],p:['2 2','1 1 2','4']},
   /* the time signatures a player sets over any style (MT): six to the bar in two, five in three and two, seven in 2+2+3 */
   m68:{u:4,m:['2 1 2 1','3 3','2 1 3','3 2 1','1 1 1 3'],f:['2 1 2 1','3 2 1','1 1 1 2 1','2 1 1 1 1'],h:['3 3','6','2 1 3'],e:['6','3 3'],p:['1','2 1']},
   m54:{u:3,m:['6 2 4 4 4','4 4 4 8','8 4 4 4','4 2 2 4 4 4','6 2 8 4'],f:['4 4 4 4 4','2 2 4 4 4 4','6 2 4 8','4 4 2 2 8'],h:['8 4 8','12 8','4 4 12'],e:['20','12 8'],p:['4','2 2']},
@@ -505,6 +519,15 @@ Object.assign(ST,{
       synth:'arp',harp:'arp',marimba:'arp',steeldr:'arp',flute:'counter',sax:'counter',panflute:'counter',glock:'dbl',bells:'peal'},
     bp:'octave',sk:[3,9,18,27,33,42],dr:'rink',kt:'rink',intro:'vamp',pick:.6,peak:1,lift:.6}
 });
+/* Danse Macabre (25 December 2026), after it for the same reason: the fiddle leads, a plucked harp and a mandolin mark the
+   two light beats, the bass plays the heavy one, and the bell tolls the keynote (toll: the kit's, so the bell comes with the
+   bones) through the intro, at the head of each part and three times at the end */
+Object.assign(ST,{
+  macabre:{bpb:3,sub:2,rh:'macabre',yp:1,tags:{macabre:3},lead:firsts(['strings','accord','flute','panflute','sitar','mandolin','harpsi','organ','choir','piano','marimba'],ALL_LEAD),
+    bass:firsts(['bassgtr','strings','organ','piano','brass','harp'],ALL_BASS),acc:{harp:'oompah',mandolin:'oompah',banjo:'oompah',guitar:'oompah',piano:'oompah',harpsi:'oompah',accord:'oompah',brass:'stab',horns:'stab',trumpet:'stab',strings:'pad',organ:'pad',choir:'pad',synpad:'pad',
+      marimba:'arp',koto:'arp',flute:'counter',panflute:'counter',sax:'counter',pipes:'drone',sitar:'drone',glock:'dbl',bells:'peal'},
+    bp:'waltz',dr:'macabre',kt:'macabre',intro:'vamp',pick:.7,peak:1,lift:.4,toll:1}
+});
 /* a time signature set over a style (ts): its beats and how they divide, the rhythms of its bars, where a bar's second
    chord comes (half), its strong beats (str), the claps' beats (cl) and the drums' and the kit's patterns. The style keeps
    everything else: its chords, instruments, intro and how much the drums play */
@@ -594,7 +617,9 @@ const DR={
   /* Skald's Hall's: one deep stroke a bar, then a second with its echo, and three knocks to call the next verse */
   skald:{g1:{B:'x... .... .... ....'},g2:{B:'x... .... x.o. ....'},f:{B:'x... .... x... ....',T:'.... .... .... x.xx'},cr:0,min:0},
   /* Roller Rink's: the bass drum on every beat, the snare on two and four */
-  rink:{g1:{B:'x... x... x... x...'},g2:{B:'x... x... x... x...',S:'.... x... .... x...'},f:{B:'x... x... x... x...',S:'.... x... x.x. rrrr'},cr:1,min:0}
+  rink:{g1:{B:'x... x... x... x...'},g2:{B:'x... x... x... x...',S:'.... x... .... x...'},f:{B:'x... x... x... x...',S:'.... x... x.x. rrrr'},cr:1,min:0},
+  /* Danse Macabre's: the hand drum, heavy on one and light on the way to the next */
+  macabre:{g1:{F:'x... .... o...'},g2:{F:'x... o.o. o.o.'},f:{F:'x... x.x. xxxx'},cr:0,min:0}
 };
 /* the drum kit, a style's own groove (ST[..].kt): B kick, S snare, K clap, H closed hi-hat, O open hi-hat, T and U toms,
    R a light snare (a brush's tap) and W a woodblock (Music hall's) */
@@ -623,7 +648,9 @@ const KIT={
   skald:{g1:{B:'x... .... .... ....'},g2:{B:'x... .... x... ....',T:'.... .... ..x. ....'},f:{B:'x... .... x... ....',T:'.... .... .... x.xx'},cr:0,min:0},
   /* Roller Rink's: a kick on every beat and the open hat between them, then the snare on two and four, sixteenths on the
      closed hat, and toms down the kit to come round */
-  rink:{g1:{B:'x... x... x... x...',O:'..x. ..x. ..x. ..x.'},g2:{B:'x... x... x... x...',S:'.... x... .... x...',H:'xo.o xo.o xo.o xo.o',O:'..x. ..x. ..x. ..x.'},f:{B:'x... x... x... x...',S:'.... x... .... ....',O:'..x. ..x. .... ....',U:'.... .... xxxx ....',T:'.... .... .... xxxx'},cr:1,min:0}
+  rink:{g1:{B:'x... x... x... x...',O:'..x. ..x. ..x. ..x.'},g2:{B:'x... x... x... x...',S:'.... x... .... x...',H:'xo.o xo.o xo.o xo.o',O:'..x. ..x. ..x. ..x.'},f:{B:'x... x... x... x...',S:'.... x... .... ....',O:'..x. ..x. .... ....',U:'.... .... xxxx ....',T:'.... .... .... xxxx'},cr:1,min:0},
+  /* Danse Macabre's: a hand drum (T, U) under the bones (W), which rattle to end each phrase */
+  macabre:{g1:{B:'o... .... ....',T:'x... .... ....',W:'.... x... x...'},g2:{T:'x... .... o...',W:'..x. x.xx x.x.'},f:{T:'x... x... ....',U:'.... .... x.x.',W:'x.xx xxxx x...'},cr:0,min:0}
 };
 
 /* ── the composer, version 1 ── */
@@ -963,7 +990,11 @@ function compose1(c){
       play(lastBar?D.f:s.int>=.75?D.g2:D.g1,t0,vm);
       if(D.cr&&inPh===0&&(s.k==='R'||s.k==='C')&&s.int>=.6)add('kit',t0,barT,DRUM_K.C,vm*.9,2);}
     const vm=M.vel*(M.loud?1:.75);add('kit',finT,u,DRUM_K.B,vm,2);add('kit',finT,endT-finT,DRUM_K.C,vm*(M.loud?1:.6),2);
-    if(M.loud){add('kit',endT-TPB,TPB,DRUM_K.B,vm,2);add('kit',endT-TPB,TPB,DRUM_K.S,vm,2);}}
+    if(M.loud){add('kit',endT-TPB,TPB,DRUM_K.B,vm,2);add('kit',endT-TPB,TPB,DRUM_K.S,vm,2);}
+    /* the bell of a style that has one (toll): the keynote, as the key 84 and the note's place in the octave */
+    if(S.toll){const at=(t,lf,v)=>add('kit',t,barT,84+mod(T+lf,12),v,3),lf1=liftAt>=0?lift:0;
+      for(const s of segs)if(s.k==='intro')for(let b=s.b0;b<s.b1;b++)at(b*barT,0,.95);else if(s.k!=='coda')at(s.b0*barT,s.lf||0,.7);
+      for(const [k,v] of [[0,1],[1,.8],[2,.62]])if(finT+k*barT/3<endT)at(finT+k*barT/3,lf1,v);}}
   /* the timpani: the tonic and the dominant, rolled at the start and the end, struck on cadences */
   if(enabled.includes('timpani')){const tp=(pc)=>{let m=41;while(mod(m,12)!==mod(pc,12))m++;return m;};
     for(const s of segs){const vm=M.vel*(.7+.3*s.int);
@@ -1173,6 +1204,8 @@ const V={
       [0,.011,.022].forEach((o,j)=>{ng.gain.setValueAtTime(.55*v,t+o);ng.gain.setTargetAtTime(0,t+o,j===2?.08:.006);});return;}
     if(k===42||k===46){const open=k===46,hp=filt(S,'highpass',7500,.6),bp=filt(S,'bandpass',10000,.9);noise(S,t,t+(open?.6:.08)).connect(hp);hp.connect(bp);bp.connect(g);g.gain.setValueAtTime((open?.22:.18)*v,t);g.gain.setTargetAtTime(0,t,open?.16:.022);return;}
     if(k===49){const hp=filt(S,'highpass',5000,.5);noise(S,t,t+2.5).connect(hp);hp.connect(g);g.gain.setValueAtTime(.24*v,t);g.gain.setTargetAtTime(0,t+.01,.55);return;}
+    /* the church bell (84 to 95, Danse Macabre's), its key the note it tolls */
+    if(k>=84&&k<96){V.bells(S,t,d,k-24,1.6*v,a,bus);return;}
     /* a woodblock (76, Music hall's): a hollow knock, pitched, and gone at once */
     if(k===76){const o=osc(S,'triangle',1250,t,t+.12),o2=osc(S,'sine',1870,t,t+.08),g2=c.createGain();g2.gain.value=.35;o.connect(g);o2.connect(g2);g2.connect(g);
       g.gain.setValueAtTime(.3*v,t);g.gain.setTargetAtTime(0,t+.002,.022);return;}

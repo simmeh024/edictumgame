@@ -1,0 +1,58 @@
+/* ── the Medieval Pack (25 December 2026; js/2026-12-25-medieval-pack.js draws the rest, game/lazy/medart.js the pictures and the
+   two typefaces: they arrive as --md-margin, --md-wax, --md-post, --md-head and the others, Edictum Margin and Edictum Uncial,
+   and each place has its own colours and letters until then) ── */
+/* Turnsole, an accent for the whole game */
+:root[data-accent="turnsole"]{--accent:#6b5588;--accent-hi:#574472;--accent-ink:#ffffff;--accent-soft:#ece6f4;--guill:#6b5588}
+@media (prefers-color-scheme: dark){:root[data-accent="turnsole"]:not([data-theme="light"]){--accent:#ab9ac2;--accent-hi:#beb0d2;--accent-ink:#1d1529;--accent-soft:#2f273d;--guill:#ab9ac2}}
+:root[data-accent="turnsole"][data-theme="dark"]{--accent:#ab9ac2;--accent-hi:#beb0d2;--accent-ink:#1d1529;--accent-soft:#2f273d;--guill:#ab9ac2}
+.cz-asw[data-a="turnsole"]{background:#6b5588}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cz-asw[data-a="turnsole"]{background:#ab9ac2}}
+:root[data-theme="dark"] .cz-asw[data-a="turnsole"]{background:#ab9ac2}
+/* Margin Parade, a card: a leaf of vellum, and on it a miniature in its shaded frame where the snail, the cat and the hare march
+   past; beside the words where there is room for both, under them where there is not */
+.hero.cd-margin{--sheet:#f8efd8;--sheet-2:#efe1be;--ink:#23150e;--ink-2:#4a3425;--ink-3:#6a4f38;--rule:#d2ba88;--rule-2:#a98a53;--accent:#85190d;--accent-hi:#6d130a;--accent-ink:#fff6e2;--accent-soft:#eddcb4;--sheet-ink:#23150e;color-scheme:light;
+  container-type:inline-size;background:radial-gradient(130% 120% at 45% 40%,#fbf3de,#f4e9cf 62%,#e3cf9f);border-color:#8a6a38;outline:1px solid rgba(138,106,56,.55);outline-offset:-8px}
+.hero.cd-margin::after{content:"";position:absolute;z-index:0;left:50%;bottom:20px;width:min(100cqi - 44px,520px);aspect-ratio:734/304;transform:translateX(-50%);pointer-events:none;background:var(--md-margin,linear-gradient(135deg,#fbe79a,#e3ad35 40%,#f7d873 70%,#c98d1f)) center/100% 100% no-repeat}
+.hero.cd-margin .hero-in,.hero.cd-margin.id-sec .hero-in{padding:0 0 calc(min(100cqi - 44px,520px)*.4142 + 6px)}
+/* a card with a series line at its foot (the Identity Card Pack's) keeps it in sight under the frame */
+.hero.cd-margin.id-sec::after{bottom:36px}.hero.cd-margin.id-sec .hero-in{padding-bottom:calc(min(100cqi - 44px,520px)*.4142 + 22px)}
+@container (min-width:760px){.hero.cd-margin::after,.hero.cd-margin.id-sec::after{left:auto;right:24px;bottom:auto;top:50%;width:min(44cqi,600px);transform:translateY(-50%)}.hero.cd-margin .hero-in,.hero.cd-margin.id-sec .hero-in{padding:0 calc(min(44cqi,600px) + 14px) 0 0}}
+.hero.cd-margin .hero-name{color:#23150e;font-family:'Bodoni Moda',Georgia,serif;font-weight:600;letter-spacing:0;font-size:max(22px,min(clamp(30px,5.2vw,54px),calc(100cqi / (var(--lw,8) * .62))))}
+.hero.cd-margin .hero-name .hero-ep,.hero.cd-margin .cz-ep{color:#85190d}
+.hero.cd-margin .hero-pre{color:#4a3425}
+.hero.cd-margin .czp,.hero.cd-margin .id-guill{opacity:.1;color:#8a6a38}
+.shop-cm.cd-margin{background:linear-gradient(90deg,#f8efd8 34%,rgba(248,239,216,0) 64%),var(--md-margin,none) 100% 50%/auto 86% no-repeat,radial-gradient(130% 120% at 45% 40%,#fbf3de,#f4e9cf 62%,#e3cf9f);color:#23150e;border-color:#a98a53}
+.shp-tile .shop-cm.cd-margin{background:linear-gradient(90deg,#f8efd8 50%,rgba(248,239,216,0) 82%),var(--md-margin,none) 100% 100%/auto 70% no-repeat,#f4e9cf}
+/* in the Shop's large picture the parade is smaller, and on a phone the card and the letter fit above the words */
+.shp-pv .hero.cd-margin::after,.shp-pv .hero.cd-margin.id-sec::after{width:min(100cqi - 44px,380px)}.shp-pv .hero.cd-margin .hero-in,.shp-pv .hero.cd-margin.id-sec .hero-in{padding-bottom:calc(min(100cqi - 44px,380px)*.4142 + 20px)}
+@media (max-width:600px){.shp-pv .shop-pv-hero:has(.cd-margin){zoom:.4}.shp-pv .shp-a[data-k="paper"]:has(.lp-i-indenture){zoom:.82}}
+.shop-cm.cd-margin b{color:#23150e;font-family:'Bodoni Moda',Georgia,serif;font-weight:600}
+/* Illuminated Initial, a motto frame: the motto in a book hand, its first letter painted in a gilded square, and under the line a
+   bar with ivy on it that ends in a curl */
+.hero-motto.mf-initial,.cz-mf.mf-initial{display:inline-block;position:relative;box-sizing:border-box;max-width:100%;min-width:min(100%,9.5em);padding:3px 10px 21px 2px;font:400 1.36em/1.22 'Edictum Margin',UnifrakturMaguntia,Georgia,serif;font-style:normal;letter-spacing:.005em;text-align:left;white-space:normal}
+.hero-motto.mf-initial::first-letter,.cz-mf.mf-initial::first-letter{float:left;margin:.05em .16em 0 0;padding:.17em .24em .13em;font:400 1.72em/1 'Edictum Uncial',Cinzel,Georgia,serif;color:#2f4fa3;background:var(--md-initial,#c9341b) center/100% 100% no-repeat;text-shadow:-1px -1px 0 #fffaf0,1px -1px 0 #fffaf0,-1px 1px 0 #fffaf0,1px 1px 0 #fffaf0,0 1.5px 0 #fffaf0,1.5px 2px 0 #23150e}
+.hero-motto.mf-initial::after,.cz-mf.mf-initial::after{content:'';position:absolute;left:3px;right:0;bottom:0;height:22px;padding-right:44px;box-sizing:border-box;pointer-events:none;background:var(--md-tip,none) 100% 0/46px 22px no-repeat,var(--md-vine,linear-gradient(#dfa62c 0 0)) 0 9px/64px 13px repeat-x content-box}
+.cz-mf.mf-initial{font-size:15px;color:var(--ink)}
+.rc-ul-mf.mf-initial,.pru-mf.mf-initial{min-width:0}
+/* Let the Bearer Pass, its red and its blue in the Shop's little picture */
+.shop-ins-mini.md{--md-red:#c9341b;--md-blue:#2f4fa3;display:block;color:#23150e}.shop-ins-mini.md svg{display:block;width:100%;height:auto}.shp-tile .shop-ins-mini.md{width:100%;box-sizing:border-box;padding:9px 5px}
+/* Indenture, a letter paper: cut along its head through the word CHIROGRAPH, a bar with ivy down its side, the drummer at its foot
+   and a hole that was darned; the text stands on ruled lines */
+.bub.lpx.lp-i-indenture{isolation:isolate;min-width:min(270px,100%);min-height:128px;padding:44px 22px 16px 50px;background:none;border-color:transparent;font-optical-sizing:auto}
+.bub.lpx.lp-i-indenture.has-pm{padding-top:66px}.bub.lpx.lp-i-indenture.has-pm .dm-pm{top:24px;right:14px}
+.bub.lpx.lp-i-indenture::before{content:'';position:absolute;z-index:-1;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='18' viewBox='0 0 64 18'%3E%3Cpath d='M-1,8C0,8 0,9 0,9C7,-1.5 25,-1.5 32,9S57,19.5 64,9L65,8' fill='none' stroke='%238a6a38' stroke-width='1.8'/%3E%3C/svg%3E") 0 0/64px 18px repeat-x,var(--md-head,none) 50% -7px/min(100% - 34px,430px) auto no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='52' viewBox='-37 -26 74 54'%3E%3Cpath d='M-34,2C-30,-18 -8,-24 10,-17C28,-11 36,4 24,16C10,27 -30,24 -34,2Z' fill='%234a2a18' stroke='%23b28d55' stroke-width='3'/%3E%3Cpath d='M-28,-12L-25,17M-21.6,-14L-18.8,19M-15.2,-16.600L-12.6,21M-8.8,-19L-6.4,23M-2.4,-21L-.2,25M4,-19L6,23M10.4,-16.600L12.2,21M16.8,-14L18.4,19M23.2,-12L24.6,17' fill='none' stroke='%23c9341b' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") 100% 100%/24px 17px no-repeat,radial-gradient(120% 90% at 50% 40%,#fbf3de,#f4e9cf 60%,#e3cf9f);background-origin:border-box,border-box,content-box,border-box;padding:0 60px 9px 0;border-radius:0 0 3px 3px;box-shadow:inset 0 -1px 0 #b59a63,inset 1px 0 0 #cdb584,inset -1px 0 0 #cdb584;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='18' viewBox='0 0 64 18'%3E%3Cpath d='M0,9C7,-1.5 25,-1.5 32,9S57,19.5 64,9V18H0Z'/%3E%3C/svg%3E") 0 0/64px 18px repeat-x,linear-gradient(#000 0 0) 0 17px/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='18' viewBox='0 0 64 18'%3E%3Cpath d='M0,9C7,-1.5 25,-1.5 32,9S57,19.5 64,9V18H0Z'/%3E%3C/svg%3E") 0 0/64px 18px repeat-x,linear-gradient(#000 0 0) 0 17px/100% 100% no-repeat}
+.bub.lpx.lp-i-indenture::after{content:'';position:absolute;z-index:-1;left:2px;top:22px;bottom:7px;width:46px;box-sizing:border-box;padding:29px 0 48px;pointer-events:none;background:var(--md-foot,none) 7px 100%/38px 57px no-repeat,var(--md-curl,none) 0 0/34px 34px no-repeat,var(--md-bar,none) 6.6px 0/22px 88px repeat-y content-box}
+.bub.lpx.lp-i-indenture p:not(.dm-note-h){font-weight:500;line-height:1.62;background:repeating-linear-gradient(transparent 0 calc(1.62em - 1px),rgba(167,92,112,.34) 0 1.62em)}
+/* the Equestrian Seal hangs on its cords, half over the edge of the letter */
+.dm-wax.ls-md-rider{width:44px;height:67px;right:-10px;bottom:-22px;border-radius:0;background:var(--md-wax,radial-gradient(circle at 50% 54%,#f0c878,#cf9440 22%,#8a5518 32%,transparent 33%)) center/100% 100% no-repeat;box-shadow:none;transform:rotate(-3deg)}
+.shp-a[data-k="seal"]>.dm-wax.ls-md-rider{zoom:calc(var(--s)*1/67)}.cz-g-ls .dm-wax.ls-md-rider,.prc-seal .dm-wax.ls-md-rider,.cz-nw .dm-wax.ls-md-rider{width:26px;height:40px}
+/* By my mark */
+.dm-sig.md-mark svg{display:block;margin:2px 0 2px auto;color:inherit;max-width:100%}
+.lg-sw .dm-sig.md-mark svg,.shp-paper>.dm-sig.md-mark svg{width:104px;height:32px;margin:2px auto 3px}
+/* Snail Post */
+.dm-pm.lm-snailpost .dm-pm-st{width:47px;height:37.4px;padding:0;background:var(--md-post,#fbf4e2) center/100% 100% no-repeat}
+/* Speech Scroll, a nameplate: the ribbon of vellum the words of a painted figure stood on, the same by day and by night. Its first
+   letter is in red */
+.np-scroll,.rgc-lw .rgc-nm.np-scroll{--np-b:transparent;--np-i:#23150e;--np-g:transparent;border:0;padding:5px 24px 6px;min-width:62px;text-align:center;font:700 1.02em/1.3 'Bodoni Moda',Georgia,serif;font-optical-sizing:auto;letter-spacing:.02em;border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='44' viewBox='0 0 96 44' preserveAspectRatio='none'%3E%3Cg stroke='%2323150e' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M17,14C5,10 2,20 7,25C11,28.5 16,26 15,22C22,26 22,36 14,41C27,40 30,34 30,27V11Z' fill='%23d8c08d'/%3E%3Cpath d='M79,30C91,34 94,24 89,19C85,15.5 80,18 81,22C74,18 74,8 82,3C69,4 66,10 66,17V33Z' fill='%23d8c08d'/%3E%3Cpath d='M17,14C22,7 32,5 38,5.5L66,4.5C72,5 76,9 79,14V30C74,37 64,39 58,38.5L30,39.5C24,39 20,35 17,30Z' fill='%23fbf2dc'/%3E%3C/g%3E%3Cpath d='M22,14C26,10.5 32,9 38,9L66,8.5' fill='none' stroke='%23dfa62c' stroke-width='1.3'/%3E%3C/svg%3E") 0 34 fill/0 21px/0 stretch}
+.np-scroll::first-letter{color:#b52a18}
+.shp-tile .shp-chat .np-scroll{font-size:12px;padding:4px 21px 5px}

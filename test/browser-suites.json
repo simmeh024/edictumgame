@@ -1216,6 +1216,14 @@
   "group": 11
  },
  {
+  "suite": "medieval-pack",
+  "name": "Medieval Pack: thirty-two pieces out of old books, the Scriptorium in Redecorate, Danse Macabre in the Anthem Studio, the strips and the wall on the map",
+  "script": "test:medieval-pack",
+  "functions": false,
+  "fx": false,
+  "group": 9
+ },
+ {
   "suite": "retro-pack",
   "name": "Retro Pack: thirty-five pieces of the seventies, the Sunken Lounge in Redecorate and Roller Rink in the Anthem Studio",
   "script": "test:retro-pack",

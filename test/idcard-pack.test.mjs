@@ -80,7 +80,7 @@ function webp(f) {
 }
 
 test('the Visa Hall in the catalogue: eight parts and seven more pieces, each with its pictures, all locked to the pack', () => {
-  const s = decor.sets.at(-1); assert.equal(s.id, 'visahall', 'the last set'); assert.equal(s.name, HALL); assert.equal(s.cat, 'Shop'); assert.equal(s.ach, undefined);
+  const s = decor.sets.find(x => x.id === 'visahall'); assert.ok(s); assert.equal(s.name, HALL); assert.equal(s.cat, 'Shop'); assert.equal(s.ach, undefined);
   assert.ok(hex(s.dot) && s.chip.length === 2 && s.chip.every(hex)); for (const [k, v] of Object.entries(SET)) assert.equal(s[k], v, k);
   assert.deepEqual(s.sig, ['m_visaropes', 640, 440, 0], 'the way to the desk'); assert.ok(s.alt.length >= 3 && s.alt.every(a => a.length === 3 && a.every(Number.isFinite)), 'and other places, for rooms where something stands there');
   const fl = decor.floors.find(f => f.id === SET.floor), pp = decor.papers.find(p => p.id === SET.paper), pt = decor.paints.find(p => p.id === SET.paint);

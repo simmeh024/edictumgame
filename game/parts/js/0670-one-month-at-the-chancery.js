@@ -150,7 +150,7 @@ function shopSortCards(cs){const k=SHOP.sort,i=new Map(cs.map((c,j)=>[c,j])),by=
   return by?[...cs].sort((a,b)=>by(a)-by(b)||i.get(a)-i.get(b)):cs;}
 /* what is sold and what is owned, in the Bureau's order: the packs whose days are counted first (sec limited), then the
    others, the newest of them first; until: when the sale of it ends */
-const SHOP_ORDER=['founder','valpack','winterpack','bfpack','retropack','sagapack','sparpack','beastpack','sailpack','afripack','mayapack','idpack','orpack','tulippack','cartopack','cbpack','embpack'];
+const SHOP_ORDER=['founder','valpack','winterpack','bfpack','medpack','retropack','sagapack','sparpack','beastpack','sailpack','afripack','mayapack','idpack','orpack','tulippack','cartopack','cbpack','embpack'];
 function shopCards(n,t){
   const out=[];
   for(const p of [...SHOP_ORDER,...SHOP_PRODUCTS.filter(q=>SHOP_IDS[q]&&!SHOP_ORDER.includes(q)&&!shopClub(q))]){
@@ -407,7 +407,7 @@ function shopFineryHTML(n){
 
 /* ── trying finery on in Customise: the Shop's pieces appear among the locked ones, and a click shows one on the
    player's own nation, on this page only and saved nowhere, until it is taken off or the page is left ── */
-const SHOP_FROM={retropack:'the Retro Pack',sagapack:'the Saga Pack',winterpack:'the Winter Pack',founder:'the Founder’s Package',idpack:'the Nation Identity Card Pack',vip:'The Chancery Club’s collection',bfpack:'the Black Friday Pack',orpack:'the Old Republic Pack',sailpack:'the Age of Sail Pack',tulippack:'the Tulip Mania Pack',cbpack:'the Central Bank Pack',cartopack:'the Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'the Mayan Pack',afripack:'the African Kingdoms Pack',beastpack:'the Bestiary Pack',sparpack:'the Spartan Pack',valpack:'the Valentine’s Pack'};
+const SHOP_FROM={medpack:'the Medieval Pack',retropack:'the Retro Pack',sagapack:'the Saga Pack',winterpack:'the Winter Pack',founder:'the Founder’s Package',idpack:'the Nation Identity Card Pack',vip:'The Chancery Club’s collection',bfpack:'the Black Friday Pack',orpack:'the Old Republic Pack',sailpack:'the Age of Sail Pack',tulippack:'the Tulip Mania Pack',cbpack:'the Central Bank Pack',cartopack:'the Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'the Mayan Pack',afripack:'the African Kingdoms Pack',beastpack:'the Bestiary Pack',sparpack:'the Spartan Pack',valpack:'the Valentine’s Pack'};
 czTile=(f=>function(k,id,cur,ok,isNew,inner,label,cls){
   if(ok||!shopIs(id)||!CZ_KIND[k])return f.apply(this,arguments);
   const on=!!(SHOP.tryOn&&SHOP.tryOn.id===id);
