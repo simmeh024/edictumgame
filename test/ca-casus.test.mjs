@@ -208,6 +208,8 @@ test('no war by its last day: it costs the sender’s reputation, once, and the 
   const e = get(db, 'caLedger/nA/p/0').e; assert.deepEqual(e.map(x => [x.k, x.v, x.r]), [['casus', 1, ID], ['casus', 0, ID]]);
   await run(db, T.a); assert.deepEqual([cas(db).open, cas(db).due, cas(db).st], [false, '', 'idle']); assert.equal(get(db, 'caPublic/nA').bl, T.x + fr(30 * DAY), 'not twice');
   assert.equal((await run(db, T.a + 99 * DAY)).n, 0, 'nothing left to come');
+  /* a run that comes late counts from the day it ended all the same */
+  const late = world(); await send(late); await run(late, T.x + 5 * HOUR); assert.equal(get(late, 'caPublic/nA').bl, T.x + fr(30 * DAY));
 });
 
 test('a war with no battle costs it too, a battle nothing', async () => {

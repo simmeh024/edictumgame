@@ -15,13 +15,13 @@
 .cas-map{margin:2px 0 10px 28px}
 .cas-map svg{display:block;width:100%;max-width:380px;background:var(--sea);border:1px solid var(--rule);border-radius:4px;touch-action:manipulation}
 .cas-x{stroke:var(--sheet);stroke-width:.7;fill:var(--land)}
-.cas-sea{fill:var(--sea-2);stroke:none}.cas-me{fill:var(--guill);fill-opacity:.55}.cas-town{fill:var(--ink-3)}
-.cas-them{fill:var(--down);fill-opacity:.32;cursor:pointer}.cas-them:hover{fill-opacity:.55}
-.cas-them.on{fill-opacity:1;stroke:var(--ink);stroke-width:1.4}
+.cas-sea{fill:var(--sea-2);stroke:none}.cas-me{fill:color-mix(in srgb,var(--guill) 55%,var(--land))}.cas-town{fill:var(--ink-3)}
+.cas-them{fill:color-mix(in srgb,var(--down) 32%,var(--land));cursor:pointer}.cas-them:hover{fill:color-mix(in srgb,var(--down) 55%,var(--land))}
+.cas-them.on{fill:var(--down);stroke:var(--ink);stroke-width:1.4}
 .cas-them[aria-disabled]{cursor:default}.cas-them:focus{outline:none}.cas-them:focus-visible{stroke:var(--ink);stroke-width:2.4}
 .cas-key{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 2px!important;font-size:13px;color:var(--ink-2)}
 .cas-key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
-.cas-k-them{background:var(--down);opacity:.5}.cas-k-me{background:var(--guill);opacity:.6}.cas-k-town{background:var(--ink-3)}
+.cas-k-them{background:color-mix(in srgb,var(--down) 32%,var(--land))}.cas-k-me{background:color-mix(in srgb,var(--guill) 55%,var(--land))}.cas-k-town{background:var(--ink-3)}
 .cas-sum{margin-top:14px!important;padding:8px 12px;border-left:3px solid var(--down);background:var(--down-soft)}
 .cas-then{margin:12px 0 0;padding-left:18px;font-size:14px;color:var(--ink-2)}
 .cas-foot{margin-top:16px;align-items:center;flex-wrap:wrap}

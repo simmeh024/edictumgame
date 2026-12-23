@@ -82,7 +82,10 @@ const grow = async pop => { for (let i = 0; i < 5; i++) { await put('nations/' +
 
 /* -- 2. the test nation, big enough for war, and two others -- */
 check('the test nation grows to 40 million people', await grow(40));
-const t0 = Date.now();
+const t0 = Date.now(), slot = c => ({ m: 'landship', x: 0, pk: c, u: { 1: c }, wc: 0 });
+const army = async (uid, c, hex) => { await put('caLedger/' + uid, { ...ledgerNext(ledgerEmpty(), [{ k: 'build', m: 'landship', mk: 1, c }], { now: t0, o: 'e2e' }).head, reg: FR });
+  await put('caForces/' + uid, { v: 1, t: t0, reg: FR, rv: 1, rs: {}, div: { D1: { b: 'b1', n: 1, at: t0, rd: { gr: 1, p: 3, t: t0 }, s: [slot(c)] } } });
+  await put(`caForces/${uid}/bas/b1`, { v: 1, t: t0, reg: FR, c: hex, lv: 1, at: t0, k: 'fort', w: 'Secret', nm: 'Fort Secret' }); };
 /* the two other nations, each at least six hexes from every other capital; one alike in people, one too small to be attacked */
 const place = await O.evaluate(() => { const { MAP, territory } = G, l = G.S.nation.loc, cap = l.r * MAP.COLS + l.c, T = territory(), out = [];
   let ring = new Set([cap]); const seen = new Set(ring);
@@ -96,6 +99,8 @@ const other = async (uid, name, c, pop) => { const n = { ...rec, name, capital: 
   const { z: _z, ...fields } = src.fields;
   return (await fetch(root + 'nations/' + uid, { method: 'PATCH', headers: OWNER, body: JSON.stringify({ fields: { ...fields, name: { stringValue: name }, pop: { doubleValue: pop }, j: { stringValue: JSON.stringify(n) }, army: { doubleValue: 0.1 } } }) })).status === 200; };
 check('two other nations stand in the Reach', await other(WEAK, 'Brask', place.out[0], 13) && await other(EVEN, 'Corvin', place.out[1], 41));
+/* as strong as the test nation's Home Guard, or it would be too weak to attack */
+await army(EVEN, 20, place.out[1]);
 await O.reload(); await ready(O);
 await until(() => O.evaluate(ids => ids.every(id => !!G.S.world[id]), [WEAK, EVEN]), 20000);
 const visit = id => O.evaluate(id => { const b = document.createElement('button'); b.dataset.act = 'visit'; b.dataset.id = id; document.querySelector('.layout').appendChild(b); b.click(); b.remove(); }, id);

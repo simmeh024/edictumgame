@@ -72,7 +72,7 @@
       return t !== 'them' ? `<polygon class="cas-x cas-${t}" points="${poly(x, y)}"/>`
         : `<polygon class="cas-x cas-them${on ? ' on' : ''}" id="cas-hx-${i}" data-cas="hex" data-c="${i}" role="checkbox" tabindex="0" aria-checked="${on}"${full && !on ? ' aria-disabled="true"' : ''} aria-label="A hex ${esc(placePhrase(i))}" points="${poly(x, y)}"/>`; }).join('');
     return `<div class="cas-map"><svg viewBox="${(-w / 2).toFixed(1)} ${(-h / 2).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" role="group" aria-label="Their land by your border">${cells}</svg>
-      <p class="cas-key"><span><i class="cas-k-them"></i>Theirs: press to choose</span><span><i class="cas-k-me"></i>Yours</span><span><i class="cas-k-town"></i>A city</span></p>
+      <p class="cas-key"><span><i class="cas-k-them"></i>Theirs: press to choose</span>${[['me', 'Yours'], ['town', 'A city']].filter(([t]) => F.cells.some(c => c.t === t)).map(([t, n]) => `<span><i class="cas-k-${t}"></i>${n}</span>`).join('')}</p>
       <p class="hint" aria-live="polite">${f.hex.size} of ${C.CAS_HEX_MAX} chosen.${f.o.fronts.length > 1 ? ` <button type="button" class="linkish" id="cas-front" data-cas="front">Another stretch of their land</button>` : ''}</p></div>`;
   }
   function formBody() {

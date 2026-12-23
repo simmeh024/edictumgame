@@ -99,8 +99,8 @@ export const CASUS_DUE = Object.freeze({
     const war = c.st === 'war' ? { t: c.wt, by: c.wb } : warSince(c, mine, them), W = war ? { st: 'war', wt: war.t, wb: war.by } : {};
     if (war && (c.bt || logged)) return end({ ...W, st: 'done' }, { x: c.id, st: 'done' });
     if (war && now < c.a) return end(W, { x: c.id, st: 'war' });
-    /* it ended without a battle */
-    const bl = casBlame(ctx.state.get('cfg').vals, now, ms => regionMs(reg, ms));
+    /* it ended without a battle: counted from the moment it did, however late the run */
+    const bl = casBlame(ctx.state.get('cfg').vals, Math.min(ev.at, now), ms => regionMs(reg, ms));
     if (L) {
       ledgerSeal(tx, L, { reg, parts, o: 'resolver', entries: [{ k: 'casus', x: c.d.slice(0, 40), v: 0, r: c.id }], now });
       if (bl > now) publicBlame(tx, db, c.u, { reg, parts, snap: pub, bl, now, kept: ctx.state.get('bases:' + c.u) });

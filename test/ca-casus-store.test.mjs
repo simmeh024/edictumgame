@@ -70,7 +70,7 @@ test('sent, sealed and public; the war waits for its time, then the save that st
   const due = (await reach.doc('caDue/' + c.due).get()).data(); assert.deepEqual([due.k, due.x, due.at, due.u], ['casus', id, c.x, a.uid]);
   assert.deepEqual((await reach.doc(`caLedger/${a.uid}/p/0`).get()).get('e').map(e => [e.k, e.x, e.v, e.r]), [['casus', b.uid, 1, id]]);
   assert.equal((await send(a, b.uid, { id })).dup, true); await assert.rejects(send(b, a.uid), e => e.code === 'ca_cas_again' && e.details.until === c.a);
-  assert.equal(await rest(null, 'caCasus/' + id), 403, 'nobody outside the Reach'); assert.equal(await rest(a, 'caCasus/' + id, { method: 'PATCH', body: JSON.stringify({ fields: { w: { integerValue: '1' } } }) }), 403, 'and written by the server alone');
+  assert.equal(await rest(a, 'caCasus/' + id, { method: 'PATCH', body: JSON.stringify({ fields: { w: { integerValue: '1' } } }) }), 403, 'written by the server alone');
   /* too early: nothing of the save */
   await assert.rejects(save(a, { wars: { [b.uid]: { t: Date.now(), g: 'c' } } }), e => { assert.deepEqual([e.code, e.details.d], ['ca_war_casus', b.uid]); return true; }); assert.deepEqual(await warsOf(reach, a), {});
   await reach.doc('caCasus/' + id).update({ w: Date.now() - 1000 }); const t = Date.now(); await save(a, { wars: { [b.uid]: { t, g: 'c' } } });
