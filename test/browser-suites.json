@@ -1208,6 +1208,14 @@
   "group": 11
  },
  {
+  "suite": "retro-pack",
+  "name": "Retro Pack: thirty-five pieces of the seventies, the Sunken Lounge in Redecorate and Roller Rink in the Anthem Studio",
+  "script": "test:retro-pack",
+  "functions": false,
+  "fx": false,
+  "group": 10
+ },
+ {
   "suite": "saga-pack",
   "name": "Saga Pack: thirty Norse pieces, the Mead Hall in Redecorate and Skald’s Hall in the Anthem Studio",
   "script": "test:saga-pack",

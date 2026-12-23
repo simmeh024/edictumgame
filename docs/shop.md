@@ -10,6 +10,7 @@ adds prestige, rank, resources or strength.
 | Founder's Package | `founder` | €9.99 | one payment, sold until 1 February 2027 23:59:59 UTC | Founding Supporter badge, First Edition banner, Engraver's flag frame, First Edition decision stamp, Founder's capital marker, Founder's Gilt (land), passport inscription, a certificate in the museum |
 | Nation Identity Card Pack | `idpack` | €2.99 | one payment | Seven card designs (Diplomatic Ledger, Atlas Edition, Civic Modern, Embassy Vellum, Telegram, and the animated Holographic Seal and Starlit Charter) and two letter papers (Embassy Letterhead, Telegram Form) |
 | Black Friday Pack | `bfpack` | €1.99 | one payment, sold until 30 November 2026 23:59:59 UTC, optional (offered once its Paddle price is set) | the Midnight Tag shield (arms), the Night Owl as a charge (arms) and as an emblem (flag), the Midnight Sale card, SOLD stamp, Barcode pattern, Price Tag capital marker, Receipt letter paper, the epithet “the Bargain-Hunter” and the Midnight Gold accent (ten pieces, grantsV 5); giftable |
+| Retro Pack | `retropack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 24 December 2026) | thirty-five pieces of the seventies (§ The Retro Pack): the Plectrum shield, the Winged Skate as charge and emblem, the Ribbon flag pattern, the Television Set frame, Coast Road at Sundown, a television tower, shag pile with a telephone cord for a border, the Test Card poster look, headphones and wide sunglasses, Airbrushed Chrome, the Sunken Lounge (`of-lounge`), the Roller Rink anthem style (`an-rink`) and four backs for the Par Pari cards; giftable |
 | Saga Pack | `sagapack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 23 December 2026) | thirty pieces of the Norse north, one or more for almost every part of the nation (§ The Saga Pack): the Lindenwood shield, the Raven as charge and emblem, the Raven Banner flag pattern, the Stave Carving frame, Longships at Dawn, a stave church, birch land with a border of shields, the Runestone poster look, a wolf-fur cloak, Hacksilver, and the first complete office (`of-meadhall`) and the first anthem style (`an-skald`) the Shop sells; giftable |
 | Old Republic Pack | `orpack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set) | Scutum shield, Aquila (arms charge and flag emblem), Marble Senate card, Senatus Consultum stamp, Tessera banner pattern, Forum columns capital marker, Senate Vellum letter paper, the epithet “the August”, Imperial Purple accent; giftable |
 | Age of Sail Pack | `sailpack` | €2.99 | one payment, permanent, optional (offered once its Paddle price is set) | Rope-edge shield, Kraken (arms charge and flag emblem), Admiralty Chart card, Charted stamp, Wave Crest banner pattern, Lighthouse capital marker, Ship’s Log letter paper, the epithet “the Navigator”, Navy accent; giftable |
@@ -112,6 +113,7 @@ catalogue and from every place the game or the server asks whether a player is a
 | Founder's Package | `founder` | looks: badge, banner pattern, flag frame, edict stamp, capital marker, passport inscription, land finish, two flag patterns, two emblems, the seven card designs and two letter papers of the Card Pack (`includes`), four portrait pieces; the museum certificate; and 30 days of the Club (`clubDays`); a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Looks: fine. The 30 days carry the Club's perks, so findings C1 and C2 apply to them |
 | Nation Identity Card Pack | `idpack` | looks: seven card designs, two letter papers, two portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
 | Black Friday Pack | `bfpack` | looks: shield, charge, emblem, card, stamp, banner, marker, letter paper, epithet, accent, two portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
+| Retro Pack | `retropack` | looks: thirty-five pieces, a complete office and an anthem style among them, four card backs where the other packs have one, and the first motto frame sold (`motto`, the Split-Flap Board) | Fine, for the reasons given under the Saga Pack. A motto frame is drawn round words the nation wrote itself, and nothing reads it. A card back is the side of the card nobody plays with: it changes no figure, no match and no reward, however many a nation has |
 | Saga Pack | `sagapack` | looks: thirty pieces, among them two kinds sold for the first time, read against the rule on 22 December 2026: a complete office for Redecorate (`office`: a floor, a wallpaper, a wall colour and furniture) and a style for the Anthem Studio (`anthem`) | Fine. An office is a picture of a room: no building, desk or edict reads its furniture. An anthem style is how a tune sounds: nothing reads the anthem but the pages that play it. The Studio itself and Redecorate stay free for everyone |
 | Old Republic Pack | `orpack` | looks, as the Black Friday Pack's kinds (a legionary's helmet among the portrait pieces); a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
 | Age of Sail Pack | `sailpack` | looks, the same kinds (a Kraken, a Lighthouse marker, a captain's coat); a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
@@ -447,6 +449,7 @@ Customise › Map. A new kind with a row in `shopFineryHTML` (0670) also needs i
 | Central Bank Pack | Guilloche `np-banknote` | The Vault `mo-vault` | Engraver’s Rosette `pb-rosette` | 15 |
 | Embassy Stationery | Airmail Edge `np-airmail` | The First Embassy `mo-embassy` | Sealed Letter `pb-letter` | 16 |
 | Black Friday Pack | Price Label `np-pricetag` | The Night Shop `mo-shop` | Bar Code `pb-barcode` | 15 |
+| Retro Pack | Embossed Tape `np-tape` | The Jukebox `mo-jukebox` | Double Album `pb-album`, Mirror Ball `pb-mirror`, Flower Power `pb-flower`, Lava Lamp `pb-lava` | 35 |
 | Saga Pack | Runestone Band `np-runestone` | The World Tree `mo-worldtree` | Two Ravens `pb-ravens` | 30 |
 | Valentine’s Pack | Satin Ribbon `np-ribbon` | The Rose `mo-rose` | Paper Hearts `pb-hearts` | 15 |
 
@@ -461,6 +464,25 @@ the map, in the Shop and in Customise) and an engraving for the foot of ten olde
 wears one has it). It is a lazy page, asked for the first time something is about to show it (`pkArt`). Until it is here,
 and if it never comes, a marker keeps its plain drawing and the rest is simply not drawn. Each picture is used as an image
 of its own (`pkUrl`, a blob: address the CSP allows), so the ids inside one never meet another's.
+
+## The Retro Pack (24 December 2026)
+
+Thirty-five pieces of the seventies, €1.99, drawn from one design sheet: thirty-two as asked, and three more backs for the
+Par Pari cards. The rules are `game/parts/js/2026-12-24-retro-pack.js` (its kit of drawing tools is `RTK`), kept with the
+game (`@eager`) because the cleaners of a save drop a piece they do not know; the painted pictures (the scene, the jukebox,
+the tower, the coast road, the caravan stamp, the gold disc) are the lazy page `game/lazy/retroart.js`, and the four card
+backs are in `functions/parpari-core.js`. `test/retro-pack.test.mjs` and `test/retro-pack.mjs`.
+
+- **No brands**: nothing in it carries a real maker's name, badge or a likeness of one product. The caravan, the car, the
+  jukebox and the cassette are nobody's in particular, and the lettering ("As seen on Television", "Stay tuned") is
+  outlines of two open fonts, in the part itself. Keep it so in anything added.
+- **An office**: the Sunken Lounge, as the Mead Hall is (`OFC_GIFT_SETS.lounge`). Its ring of seats takes the place of the
+  sofas it would lie on (`seats` in `src/office/decor.json`, read by `ofeSet`). Five more pieces stand among the Extras.
+- **An anthem style**: Roller Rink, held as Skald's Hall is (docs/anthem.md). A style the Shop sells is a line in `AN_SHOP`.
+- **The portrait**: headwear 41 (the headphones) and detail 32 (the sunglasses), from the side in the part and from above in
+  `scripts/office-leader-pieces.mjs`. They can be worn together.
+- **On sale**: after the pull request is live, `set-paddle.mjs --add-price retropack=…` (§ Products and prices). Set `added`
+  in the catalogue to the day the price is.
 
 ## The Saga Pack (23 December 2026)
 

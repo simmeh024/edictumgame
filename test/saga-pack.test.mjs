@@ -37,7 +37,7 @@ test('every piece is registered with its kind and its name, told about on the pa
   const say = cut('const SHP_SAY=', '\n};');
   for (const id of Object.keys(KINDS).filter(id => !['e-raven', 't-fartravelled'].includes(id))) /* an emblem says its charge’s, an epithet its own */ assert.ok(new RegExp(`['{,]${id}':['"]`).test(say), `${id}: its line`);
   for (const w of ["if(shopOwns('sagapack'))out.push(...SHOP_IDS.sagapack);", "p==='sagapack'?shopSgWorn(n,c):", "sagapack:'the Saga Pack'", "sagapack:'Saga Pack'"]) assert.ok(src.includes(w), w);
-  assert.match(src, /const SHOP_ORDER=\[[^\]]*'sagapack'/); assert.match(src, /const SHOP_PRODUCTS=\[[^\]]*'sagapack'\]/, 'last of the products, so no index moves');
+  assert.match(src, /const SHOP_ORDER=\[[^\]]*'sagapack'/); assert.match(src, /const SHOP_PRODUCTS=\[[^\]]*'vipq','sagapack',/, 'after every older product, so no index moves');
 });
 
 test('each piece is drawn: its hooks, its styles, and the painted pictures in a lazy page of their own', () => {
@@ -72,7 +72,7 @@ function webp(f) {
 }
 
 test('the Mead Hall in the catalogue: eight parts and five loose pieces, each with its pictures, all locked to the pack', () => {
-  const s = decor.sets.at(-1); assert.equal(s.id, 'meadhall', 'the last set'); assert.equal(s.name, 'The Mead Hall'); assert.equal(s.cat, 'Shop'); assert.equal(s.ach, undefined);
+  const s = decor.sets.find(x => x.id === 'meadhall'); assert.equal(decor.sets.indexOf(s), 9, 'after the nine older sets'); assert.equal(s.name, 'The Mead Hall'); assert.equal(s.cat, 'Shop'); assert.equal(s.ach, undefined);
   assert.ok(hex(s.dot) && s.chip.length === 2 && s.chip.every(hex)); for (const [k, v] of Object.entries(SET)) assert.equal(s[k], v, k);
   assert.deepEqual(s.sig, ['m_meadhearth', 640, 440, 90], 'down the middle, a bench on either side'); assert.ok(s.alt.length === 4 && s.alt.every(a => a.length === 3 && a.every(Number.isFinite)), 'and other places, for rooms where something stands there');
   const fl = decor.floors.find(f => f.id === SET.floor), pp = decor.papers.find(p => p.id === SET.paper), pt = decor.paints.find(p => p.id === SET.paint);
@@ -98,8 +98,8 @@ test('the Mead Hall in the catalogue: eight parts and five loose pieces, each wi
 
 test('the wolf-fur cloak is a detail of the portrait, and the leader at the desk wears it too', () => {
   const core = JSON.parse(fs.readFileSync(new URL('leader-core.json', dir), 'utf8'));
-  assert.equal(core.x.length, 32); assert.ok(core.x[31].length > 400 && !/NaN|undefined/.test(core.x[31]), 'its picture from above');
-  assert.match(src, /x:num\(L\.x,0,32\)/, 'the office takes it'); assert.match(src, /OFC_V='4'/, 'and an open game fetches the picture');
+  assert.ok(core.x.length >= 32); assert.ok(core.x[31].length > 400 && !/NaN|undefined/.test(core.x[31]), 'its picture from above');
+  assert.ok(+(src.match(/x:num\(L\.x,0,(\d+)\)/) || [])[1] >= 32, 'the office takes it'); assert.ok(+(src.match(/OFC_V='(\d+)'/) || [])[1] >= 4, 'and an open game fetches the picture');
 });
 
 /* Redecorate's own code, cut from the game as test/office-willow.test.mjs does; own: the nation holds the piece */
@@ -139,7 +139,7 @@ test('Redecorate names it once the Shop sells it, or once it is the nation’s, 
     assert.ok(!/mead/i.test(tab(false, nation('oval'), t)), `${t}: nothing of it before it is on sale`); assert.match(tab(true, nation('oval'), t), /mead/, `${t}: on sale`); assert.match(tab(false, nation('oval', 1), t), /mead/, `${t}: owned, whatever the Shop sells`);
   }
   const a = tab(true, nation('oval')), b = tab(false, nation('oval', 1));
-  assert.match(a, /^<p class="hint ofe-hint">Ten complete offices: six the reward of an achievement, two gifts, one the reward of a story, one from the Shop\./);
+  assert.match(a, /^<p class="hint ofe-hint">Ten complete offices: six the reward of an achievement, two gifts, one the reward of a story, one from the Shop\./, 'the Shop’s that it sells, and no other');
   assert.match(a, /<b>The Mead Hall<\/b><span class="ofe-tier ofe-tg">Shop<\/span>/); assert.match(a, /Not yours<\/span><button type="button" class="btn small ghost" data-ofe="set" data-v="meadhall">Try it on<\/button><button type="button" class="btn small" data-ofe="shop" data-v="meadhall">See the pack/);
   assert.ok(b.indexOf('The Mead Hall') < b.indexOf('Tea Pavilion'), 'first once it is the nation’s'); assert.match(b, /Yours<\/span><button type="button" class="btn small" data-ofe="set" data-v="meadhall">Furnish with it<\/button><\/div>/);
 });
@@ -148,11 +148,11 @@ test('Redecorate names it once the Shop sells it, or once it is the nation’s, 
 const E = createRequire(import.meta.url)('../src/anthem.js'), SK = 'skald', fp = a => createHash('sha256').update(JSON.stringify(a.tracks)).digest('hex').slice(0, 16);
 const rec = { s: 7, v: 2, st: SK, mo: 'solemn', k: 9, sc: 'minor', bpm: 72, du: 30, ins: ['harp', 'choir', 'taiko'] }, recMaj = { s: 9, v: 2, st: SK, mo: 'heroic', k: 0, sc: 'major', bpm: 76, du: 45, ins: ['flute', 'harp', 'choir', 'drums'] };
 
-test('Skald’s Hall is the last style of the composer, the game and the server, of version 2, and never the Club’s', () => {
-  assert.equal(E.STYLES.at(-1), SK); assert.equal(E.STYLES.at(-2), 'musichall', 'after every older style, so no index moves'); assert.deepEqual(SV.STYLES, E.STYLES);
+test('Skald’s Hall comes after every older style of the composer, the game and the server, of version 2, and never the Club’s', () => {
+  assert.equal(E.STYLES[29], SK); assert.equal(E.STYLES[28], 'musichall', 'after every older style, so no index moves'); assert.deepEqual(SV.STYLES, E.STYLES);
   const sty = vm.runInNewContext(cut('const AN_STY=', ',AN_STY_C=').replace('const AN_STY=', '')); assert.deepEqual(J(sty), E.STYLES); assert.equal(E.NAMES[SK], 'Skald’s Hall');
   assert.ok(E.V2_STY.includes(SK) && !E.CLUB_STYLES.includes(SK)); assert.equal(E.need({ ...rec, v: 1 }), 2); assert.equal(anNeed(anNorm(rec)), 2); assert.equal(anNorm({ ...rec, v: 1 }), null); assert.ok(!anPremium(anNorm(rec)));
-  for (const w of ["['Saga Pack',['skald']]]", "skald:'Skald’s Hall',", 'skald:72}', "skald:['harp','choir','taiko']}", "comes with the Saga Pack in the Shop`"]) assert.ok(src.includes(w), w);
+  for (const w of ["['Saga Pack',['skald']]", "skald:'Skald’s Hall',", 'skald:72,', "skald:['harp','choir','taiko'],", "skald:['an-skald','sagapack','Saga Pack']", "comes with the ${AN_SHOP[st][2]} in the Shop`"]) assert.ok(src.includes(w), w);
 });
 
 test('it composes: a lyre’s tune over low voices and a slow drum, every bar filled, pinned', () => {
@@ -169,7 +169,7 @@ test('it composes: a lyre’s tune over low voices and a slow drum, every bar fi
 });
 
 test('the server saves new music in it only for a nation whose finery lists the piece, and keeps what was adopted', () => {
-  assert.deepEqual(SV.SHOP_STYLES, { skald: 'an-skald' }); assert.equal(KINDS[SV.SHOP_STYLES.skald], 'anthem');
+  assert.equal(SV.SHOP_STYLES.skald, 'an-skald'); assert.equal(KINDS[SV.SHOP_STYLES.skald], 'anthem');
   const was = { anth: { s: 1, v: 1, st: 'folk', mo: 'peaceful', k: 0, sc: 'major', bpm: 96, du: 30, ins: ['flute'], nm: 'Old', at: 111 } }, now = 9000;
   let n = { anth: { ...rec, nm: 'The Long Ship' } }; assert.equal(anNeedsPiece(n, was), 'an-skald'); assert.ok(!anNeedsClub(n, was));
   assert.equal(anSettle(n, was, now, true, []), 'pack', 'the Club does not open it'); assert.equal(n.anth.nm, 'Old', 'the anthem before stays');
