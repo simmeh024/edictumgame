@@ -10,7 +10,7 @@ few lines in `territory()`),
 `functions/fade-rules.js` (the same numbers and clock for the server), the referee (`functions/index.js`),
 `functions/free-cities.js`, `functions/alliances.js`, `functions/admin.js`, `functions/home.js`, `functions/war-rules.js`
 and `jobs/fx/engine.mjs` (the peace wait below) and the mail job (`jobs/mail/run.mjs`, `functions/mail-core.js`). It is tested in `test/dormant-decay.test.mjs` (in `test:fx`) and
-`test/dormant-decay-e2e.mjs` (`test:dormant`, browser group 5).
+`test/dormant-decay-e2e.mjs` (`test:dormant`, a CI browser suite).
 
 ## The clock
 

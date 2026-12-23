@@ -322,10 +322,13 @@ try {
      ago by the server's (the page's listener takes that change in first); the action waiting to be sent was made 44
      minutes ago */
   await edit(B, 'Before a late save'); await saved(B); await until(async () => await motto() === 'Before a late save', 15000);
-  await settled(); await sleep(1500); await settled();
-  await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/nations/${uid}?updateMask.fieldPaths=ts`, { method: 'PATCH',
-    headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { ts: { timestampValue: new Date(Date.now() - 50 * 60000).toISOString() } } }) });
-  await sleep(2500); await settled();
+  /* a save of the page's own may still land just then, on a busy machine: set the time back again after it */
+  for (let i = 0; i < 4 && !(await tsAgo() > 45 * 60000); i++) {
+    await settled(); await sleep(1500); await settled();
+    await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/nations/${uid}?updateMask.fieldPaths=ts`, { method: 'PATCH',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { ts: { timestampValue: new Date(Date.now() - 50 * 60000).toISOString() } } }) });
+    await sleep(2500); await settled();
+  }
   if (await tsAgo() < 45 * 60000) throw new Error('a save came in between: the test needs the last save to look 50 minutes old');
   const wait = await B.evaluate(() => { const n = G.S.nation; n.popAt -= 44 * 60000; n._dirty = true; G.saveLocal(n); G.PG.saveSoon(); return { pop: n.pop, at: Date.now(), grown: G.RK.popNow(n) }; });
   await until(async () => ((await nationDoc(uid))?.rec?.popAt || 0) >= wait.at, 15000);
@@ -342,6 +345,10 @@ try {
 const F = await player('fast clock', { storageState: await A.ctx.storageState({ indexedDB: true }) });
 await F.ctx.addInitScript(() => { const skew = 20 * 60000, N = Date.now; Date.now = () => N() + skew; const O = Date; window.Date = class extends O { constructor(...a) { if (a.length) super(...a); else super(N() + skew); } static now() { return N() + skew; } }; });
 await open(F); await F.waitForSelector('.layout');
+/* its copy of the nation is the desktop's, from before the phone's last saves: an edit made before the page has read the
+   account's own save is refused as another device's and set aside, as the checks below want it, and is no save of a
+   fast clock (CI, 23 Dec 2026: one conflict, one save short) */
+await F.waitForFunction(() => G.S.ownIn === true, null, { timeout: 30000 });
 const before = await rev();
 for (let i = 0; i < 4; i++) { await edit(F, 'Fast clock ' + i); await sleep(2500); }
 check('a device with its clock 20 minutes ahead keeps saving every few seconds', await until(async () => await motto() === 'Fast clock 3', 25000) && await rev() >= before + 3, JSON.stringify(await F.evaluate(() => window.__edictum.saveHealth)));

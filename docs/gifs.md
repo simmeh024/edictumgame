@@ -134,7 +134,7 @@ Hosting.
     and the admin card.
 - `test/rules.test.mjs`: the key, the cache and `gifPace` are unreadable and unwritable; `home/gifs` is readable by
   anyone and written by the server only.
-- `test/chat-gifs-e2e.mjs` (`npm run test:chat-gifs`, browser group 5) runs on the emulators with a stand-in GIPHY. It
+- `test/chat-gifs-e2e.mjs` (`npm run test:chat-gifs`, a CI browser suite) runs on the emulators with a stand-in GIPHY. It
   covers:
   - no key, no GIF and no + menu (the script button alone);
   - the + menu: its items, the keys, a click elsewhere, In your script, an admin's Picture, and a phone;

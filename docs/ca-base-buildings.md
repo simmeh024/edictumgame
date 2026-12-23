@@ -21,8 +21,8 @@ so a key is added, never renamed.
 | Key | Building | What it does, by level (from the config) | Config key | Starts with |
 | --- | --- | --- | --- | --- |
 | `barracks` | Barracks blocks | houses soldiers: 20,000 / 40,000 / 70,000 / 110,000 / 160,000 | `bb.room` | divisions' manpower (#802) |
-| `motor` | Motor Pool | builds the tanks ordered at its base (#819, [docs/ca-orders.md](ca-orders.md)); production lines, and replaces lost tanks: 1 / 1 / 2 / 2 / 3 | `bb.lines` | orders since #819; its lines from #820 |
-| `armoury` | Armoury | builds the small arms ordered at its base (#819); production lines: 1 / 1 / 2 / 2 / 3 | `bb.lines` | orders since #819; its lines from #820 |
+| `motor` | Motor Pool | builds the tanks ordered at its base (#819, [docs/ca-orders.md](ca-orders.md)); production lines, and replaces lost tanks: 1 / 1 / 2 / 2 / 3 | `bb.lines` | orders since #819, its lines since #820 |
+| `armoury` | Armoury | builds the small arms ordered at its base (#819); production lines: 1 / 1 / 2 / 2 / 3 | `bb.lines` | orders since #819, its lines since #820 |
 | `depot` | Depot | stores loads of fuel and of ammunition for war: 100 / 200 / 350 / 550 / 800 | `bb.hold` | supply (#805) |
 | `range` | Training Range | more experience from drills: 10 / 15 / 20 / 25 / 30 %; at a Fort, readiness grade IV | `bb.xp` | drills (1c-08) |
 | `hospital` | Field Hospital | fewer dead in battle: 20 / 22 / 24 / 27 / 30 % | `bb.save` | works since #830 ([docs/ca-losses.md](ca-losses.md)) |
@@ -169,7 +169,7 @@ All of it is in the caller's own database: a Forbidden Reach test nation's build
 | What | Reads | Writes |
 |---|---|---|
 | A build started | the nation, its bases (≤ 6), the config (cached) | 2: base, due event; and, when paid, the nation's two saves |
-| A build's end (in a resolver run) | once per nation per run: the ledger head and its bases (shared with `baseUp`) | 4: base, ledger head, ledger page, the event deleted |
+| A build's end (in a resolver run) | once per nation per run: the ledger head and its bases (shared with `baseUp`); for a factory, the nation's open orders too (#820) | 4: base, ledger head, ledger page, the event deleted; and 1 to 3 for each order the factory's new line moves up |
 
 ## Tests
 

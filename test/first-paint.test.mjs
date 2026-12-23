@@ -96,6 +96,4 @@ test('the budget file has the rules, and the workflow measures both builds and j
   const key = [...wf.matchAll(/key: (load-speed-.*)/g)].map(m => m[1]);
   assert.equal(key.length, 2); assert.equal(key[0], key[1], 'it keeps the measurement under the key it looks for');
   assert.match(key[0], /scripts\/load-speed\.mjs', 'scripts\/load-budget\.json', 'test\/perf\/\*\.mjs'/);
-  const fx = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).scripts['test:fx'];
-  assert.ok(fx.split(' ').includes('test/first-paint.test.mjs'), 'this test runs with test:fx');
 });

@@ -71,7 +71,7 @@ check('its “Propose a deal” opens the Floor, and the address drops the tab n
    unsettled nation has nothing to trade and so no tabs: wait for the server to have the location. */
 check('the nation’s land reaches the server before the refresh',!!await until(async()=>(await nationDoc(uidA))?.rec?.loc,30000));
 await openTab(A,'market');await A.reload();await A.waitForSelector('.layout');await view(A,'trade');await A.waitForSelector('#trv-tabs',{timeout:20000});await sleep(200);
-check('a refresh on a tab’s address opens that tab',await tab(A)==='market'&&await has(A,'#mk-form'),JSON.stringify({tab:await tab(A),hash:await hash(A)}));
+check('a refresh on a tab’s address opens that tab',!!await until(async()=>await tab(A)==='market'&&await has(A,'#mk-form'),10000),JSON.stringify({tab:await tab(A),hash:await hash(A)}));
 
 await A.focus('#trv-tab-market');await A.keyboard.press('ArrowRight');await sleep(220);
 check('the arrow keys move along the tabs, carrying the focus',

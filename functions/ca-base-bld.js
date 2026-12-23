@@ -13,7 +13,9 @@
    At the end the region's resolver finishes it (BLD_UP_DUE, below): the level goes into the base's bb, with the payment
    it took, the build goes, and the level is sealed in the army ledger (kind bld, the subject base_key, o: 'bldUp'). The
    handler shares the base upgrade's load (functions/ca-base-levels.js BASE_UP_DUE): a base raised and a building finished
-   in one run both see the other's change. The public summary does not show buildings, so it is not written.
+   in one run both see the other's change. The public summary does not show buildings, so it is not written. A factory
+   raised a level may have another production line (bb.lines, #820): the orders in its queue are dealt to every line of it
+   from then on (functions/ca-order.js ordersLines).
 
    It is a ca1 op (functions/ca-bases.js BASE_OPS, functions/ca-gate.js), so the callable refuses it (ca_off) outside
    the Forbidden Reach while Citadel Ares 1 is off; the writes are gated again (forcesSet, dueAdd, ledgerSeal). */
@@ -25,6 +27,7 @@ import { forcesGate, forcesSet } from './ca-forces.js';
 import { BASE_UP_DUE, basePays } from './ca-base-levels.js';
 import { regionMs } from './forbidden.js';
 import { nationText } from './nationtext.js';
+import { ordersLoad, ordersLines } from './ca-order.js';
 import { BLD, BLD_CFG, BLD_FX, BLD_RES, BLD_ROMAN, BLD_WHY, bldDone, bldInput, bldNext, bldSubject, bldWhy } from './ca-bld-core.js';
 
 export const BLD_OP = 'caBld';
@@ -85,10 +88,15 @@ export async function caBldOp(db, auth, d, now = Date.now()) {
   });
 }
 
+const isFactory = k => typeof k === 'string' && Object.prototype.hasOwnProperty.call(BLD, k) && !!BLD[k].fac;
 /* the due event's handler (functions/ca-resolver.js RES_KINDS.bldUp): {u: the nation, x: the base, d: {k, lv}} */
 export const BLD_UP_DUE = Object.freeze({
   n: 'a base building is done',
-  load: BASE_UP_DUE.load,
+  async load(tx, ev, ctx) {
+    const S = await BASE_UP_DUE.load(tx, ev, ctx), k = ev.d && ev.d.k;
+    if (isFactory(k)) await ordersLoad(tx, ctx, ev.u);
+    return S;
+  },
   run(tx, ev, S, ctx) {
     const b = S.bases.get(ev.x), k = ev.d && ev.d.k, lv = ev.d && ev.d.lv;
     if (!b || b.reg !== ctx.reg) throw refuse('ca_bld_none');
@@ -99,6 +107,7 @@ export const BLD_UP_DUE = Object.freeze({
     forcesSet(tx, ctx.db, ev.u, { reg: ctx.reg, parts: ctx.parts, kind: 'bas', id: ev.x, data: next, now: ctx.now });
     S.bases.set(ev.x, next);
     ledgerSeal(tx, S.L, { reg: ctx.reg, parts: ctx.parts, o: 'bldUp', entries: [{ k: 'bld', x: bldSubject(ev.x, k), v: lv }], now: ctx.now });
-    return { k, lv };
+    const moved = isFactory(k) ? ordersLines(tx, ctx, ev.u, { id: ev.x, b: next, f: k }) : 0;
+    return { k, lv, ...(moved ? { moved } : {}) };
   },
 });

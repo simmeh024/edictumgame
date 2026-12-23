@@ -1,16 +1,20 @@
-// Orders for units (#819; docs/ca-orders.md; functions/ca-order-core.js, functions/ca-order.js; the Cities page's
+// Orders for units (#819, #820; docs/ca-orders.md; functions/ca-order-core.js, functions/ca-order.js; the Cities page's
 // game/parts/js/2026-12-22-ca-orders.js and game/lazy/caorders.js). These tests check:
-//   - the price: the units' at their price, each material rounded up once, every tier; the time: whole batches, one order
-//     after another at a factory, on the region's clock;
+//   - the price: the units' at their price, each material rounded up once, every tier; the discount of a large order at
+//     each step, and never below the floor; the time: whole batches on a factory's one to three lines, one order after
+//     another, on the region's clock;
+//   - a queue on several lines, against a simulation of the factory: orders placed and called off and lines built at any
+//     moment, no batch is ever later than it was;
 //   - the preview is the charge: for any order, the price and the time the page's own copy works out are the ones the
 //     server takes and keeps, to the unit and the millisecond;
-//   - calling off gives back exactly the price of the units not built, at every moment of an order's life; the orders
+//   - calling off gives back the price paid less what the built units cost in an order of that many, at every moment of an
+//     order's life, whatever the config is by then: no large order called off is cheaper than a small one; the orders
 //     behind it move up;
 //   - the ops, on a fake Firestore: placed once however often it is sent, paid from the saved record, sealed in the ledger;
 //     every refusal; refused while ca1 is off in a real region;
 //   - the resolver: each batch comes in when it is done, at the mark of that moment, into the division's battalions and
 //     free slots or the base's reserve, sealed as built; late runs bring several batches at once; a battle and a batch of
-//     one nation in one run keep one ledger;
+//     one nation in one run keep one ledger; a factory raised a level gives its queue the new line from then on;
 //   - the game: the page's copy of the rules current, the form, the queue, the payment set aside first, the materials of
 //     an order called off back in the stock exactly once;
 //   - the gate's registry, the config's entries, the docs.
@@ -74,7 +78,7 @@ test('the price: the units at their price, each material rounded up once for the
 test('the time: whole batches, one order after another at a factory, on the region’s clock', () => {
   const q = { ws: 'tanks', tier: 1 };
   const P = (c, line = [], ms = realMs, vals = VALS) => C.ordPlan(vals, { ...q, c }, line, T0, ms);
-  assert.deepEqual(P(10), { c: 10, u: { iron: 6, oil: 2, goods: 1.5 }, p: { iron: 60, oil: 20, goods: 15 }, bt: 10, bm: 15 * MIN, s: T0 });
+  assert.deepEqual(P(10), { c: 10, u: { iron: 6, oil: 2, goods: 1.5 }, p: { iron: 60, oil: 20, goods: 15 }, bt: 10, bm: 15 * MIN, l: [T0], s: T0 });
   assert.equal(C.ordEnd(P(10)) - T0, 15 * MIN); assert.equal(C.ordEnd(P(1)) - T0, 15 * MIN, 'a batch that is not full takes as long');
   assert.equal(C.ordEnd(P(11)) - T0, 30 * MIN); assert.equal(C.ordEnd(P(500)) - T0, 50 * 15 * MIN);
   assert.equal(C.ordEnd(P(500, [], frMs)) - T0, 50 * 15 * MIN / 4, 'four times as fast in the Forbidden Reach');
@@ -90,17 +94,21 @@ test('the time: whole batches, one order after another at a factory, on the regi
   assert.deepEqual(C.ordLine(all, 'b1', 'motor', T0).map(x => x.id), ['a', 'b']);
   assert.deepEqual(C.ordLine(all, 'b1', 'motor', C.ordEnd(o)).map(x => x.id), ['b'], 'done by the clock: off the line, whether its last batch is in yet or not');
   /* no numbers, no plan */
-  for (const k of ['order.tanks.minutes', 'order.batch', 'price.tanks.iron']) assert.equal(P(10, [], realMs, { ...VALS, [k]: null }), null, k);
+  for (const k of ['order.tanks.minutes', 'order.batch', 'price.tanks.iron', 'bb.lines', 'order.bulk.from', 'order.bulk.cut', 'order.floor']) assert.equal(P(10, [], realMs, { ...VALS, [k]: null }), null, k);
   assert.equal(P(0), null); assert.equal(P(501), null);
 });
 
+/* what `built` units of an order cost by themselves, at the prices of vals, and at most what was paid: worked out from the
+   rules alone, not from what the order keeps */
+const alone = (vals, o, built) => { const p = built ? C.ordPrice(vals, { ws: o.ws || 'tanks', tier: o.tier || 1, c: built }).p : {}; return Object.fromEntries(Object.entries(p).map(([r, x]) => [r, Math.min(x, o.p[r] || 0)])); };
+
 test('calling off: what comes back and what the built units cost are the price paid, at every moment of every order', () => {
   for (const ws of ['tanks', 'arms']) for (const tier of [1, 2, 3]) for (const c of [1, 9, 10, 11, 37, 100, 499, 500]) {
-    const o = { ...C.ordPlan(VALS, { ws, tier, c }, [], T0, frMs), st: 'on' };
+    const o = { ...C.ordPlan(VALS, { ws, tier, c }, [], T0, frMs), ws, tier, st: 'on' };
     for (let k = 0; k < C.ordBatches(o); k++) {
       const t = T0 + k * o.bm + 5, x = C.ordOff(o, t);
       assert.equal(x.cut, k * 10); assert.equal(x.left, c - k * 10);
-      assert.deepEqual(plus(x.rf, C.ordCost(o.u, x.cut)), o.p, `${c} ${ws} ${tier}, ${k} batches in`);
+      assert.deepEqual(plus(x.rf, alone(VALS, o, x.cut)), o.p, `${c} ${ws} ${tier}, ${k} batches in`);
       assert.ok(Object.values(x.rf).every(v => Number.isInteger(v) && v > 0));
     }
     assert.deepEqual(C.ordOff(o, T0).rf, o.p, 'nothing built: all of it');
@@ -114,15 +122,155 @@ test('calling off: what comes back and what the built units cost are the price p
   for (const st of ['off', 'done']) assert.equal(C.ordOff({ ...o, st }, T0), null);
 });
 
+/* a queue as the server keeps it: orders placed one after another, tier I tanks unless told; ends: when each batch is done */
+const LVL = n => ({ bb: { motor: { lv: n }, armoury: { lv: n } } }), LINES3 = LVL(5), LINES2 = LVL(3);
+const ends = o => Array.from({ length: C.ordBatches(o) }, (_, k) => C.ordNext(o, k * o.bt));
+const inMin = (l, now = T0) => l.map(t => (t - now) / MIN);
+function queued(line, id, c, { now = T0, b = LVL(1), tier = 1, vals = VALS } = {}) {
+  const o = { ...C.ordPlan(vals, { ws: 'tanks', tier, c, b }, line, now, realMs), id, q: C.ordPlace(line), b: 'b1', f: 'motor', st: 'on', at: now };
+  line.push(o);
+  return o;
+}
+const redeal = (line, lines, now) => { for (const [o, l, s] of C.ordDeal(line, lines, now)) line[line.indexOf(o)] = { ...o, l, s }; return line; };
+
 test('calling off: the orders behind it move up, those ahead stay', () => {
   const line = [];
-  for (const [id, c] of [['a', 20], ['b', 10], ['c', 30], ['d', 5]]) line.push({ ...C.ordPlan(VALS, { ws: 'tanks', tier: 1, c }, line, T0, realMs), id, b: 'b1', f: 'motor', st: 'on', at: T0 });
-  const at = (list, now) => list.map(([x, s]) => [x.id, (s - now) / MIN]);
+  for (const [id, c] of [['a', 20], ['b', 10], ['c', 30], ['d', 5]]) queued(line, id, c);
+  const at = (without, now, from = now) => C.ordDeal(line.filter(x => x.id !== without), 1, now).map(([x, l, s]) => { assert.deepEqual(l, [s]); return [x.id, (s - from) / MIN]; });
   assert.deepEqual(line.map(o => (o.s - T0) / MIN), [0, 30, 45, 90]);
-  assert.deepEqual(at(C.ordShift(line, line[0], T0 + 15 * MIN), T0 + 15 * MIN), [['b', 0], ['c', 15], ['d', 60]], 'the one being built: the next starts now');
-  assert.deepEqual(at(C.ordShift(line, line[1], T0 + 15 * MIN), T0), [['c', 30], ['d', 75]], 'one waiting: those behind it, not the one being built');
-  assert.deepEqual(C.ordShift(line, line[3], T0), [], 'the last: nobody');
-  assert.deepEqual(C.ordShift(line, { id: 'x' }, T0), []);
+  assert.deepEqual(at('a', T0 + 15 * MIN), [['b', 0], ['c', 15], ['d', 60]], 'the one being built: the next starts now');
+  assert.deepEqual(at('b', T0 + 15 * MIN, T0), [['c', 30], ['d', 75]], 'one waiting: those behind it, not the one being built');
+  assert.deepEqual(at('d', T0), [], 'the last: nobody'); assert.deepEqual(at('x', T0 + 15 * MIN), [], 'none gone: nothing moves');
+});
+
+test('the discount: 5% off from 25 units, 10% from 100; each order on its own, and never below the floor', () => {
+  const P = (c, vals = VALS, ws = 'tanks', tier = 1) => C.ordPrice(vals, { ws, tier, c });
+  assert.deepEqual([VALS['order.bulk.from'], VALS['order.bulk.cut'], VALS['order.floor']], [[25, 100], [0.05, 0.1], 0.5]);
+  assert.deepEqual([1, 24, 25, 99, 100, 500].map(c => P(c).dc), [undefined, undefined, 0.05, 0.05, 0.1, 0.1]);
+  assert.deepEqual(P(24), { u: { iron: 6, oil: 2, goods: 1.5 }, p: { iron: 144, oil: 48, goods: 36 } });
+  assert.deepEqual(P(25), { u: { iron: 5.7, oil: 1.9, goods: 1.425 }, p: { iron: 143, oil: 48, goods: 36 }, dc: 0.05, us: [{ n: 1, u: { iron: 6, oil: 2, goods: 1.5 } }, { n: 25, u: { iron: 5.7, oil: 1.9, goods: 1.425 } }] }, '142.5 iron, rounded up once: a little less than 24 cost');
+  assert.deepEqual(P(100).p, { iron: 540, oil: 180, goods: 135 }); assert.deepEqual(P(500, VALS, 'arms', 3).p.gold, Math.ceil(0.35 * 500 * 0.9 - 1e-6));
+  /* the floor: whatever the config takes off, for any order of any model, at least half the list price is paid */
+  for (const cut of [[0.5, 0.5], [0.05, 0.9], [0.7, 1], [1, 1]]) for (const ws of ['tanks', 'arms']) for (const tier of [1, 2, 3]) for (const c of [1, 24, 25, 60, 99, 100, 317, 500]) {
+    const vals = { ...VALS, 'order.bulk.cut': cut }, p = P(c, vals, ws, tier), list = C.ordUnit(vals, ws, tier);
+    assert.ok(C.ordShare(vals, c) >= 0.5); assert.ok((p.dc || 0) <= 0.5);
+    for (const r of Object.keys(list)) assert.ok(p.p[r] >= list[r] * c * 0.5 - 1e-6, `${cut} ${c} ${ws} ${tier} ${r}`);
+  }
+  assert.deepEqual([P(100, { ...VALS, 'order.bulk.cut': [0.05, 0.9] }).p, P(100, { ...VALS, 'order.bulk.cut': [0.05, 0.9], 'order.floor': 0.3 }).p.iron, P(100, { ...VALS, 'order.floor': 1 }).p.iron], [{ iron: 300, oil: 100, goods: 75 }, 180, 600], 'half; three tenths; none at all');
+  assert.equal(C.ordShare({ ...VALS, 'order.floor': null }, 10), null);
+});
+
+test('a discount and calling off: the built units cost what an order of that many does, at every moment', () => {
+  for (const ws of ['tanks', 'arms']) for (const tier of [1, 2, 3]) for (const b of [LVL(1), LINES2, LINES3]) for (const c of [25, 33, 99, 100, 317, 500]) {
+    const o = { ...C.ordPlan(VALS, { ws, tier, c, b }, [], T0, frMs), ws, tier, st: 'on' };
+    assert.ok(o.dc);
+    for (let k = 0; T0 + k * o.bm < C.ordEnd(o); k++) {
+      const x = C.ordOff(o, T0 + k * o.bm + 5);
+      assert.equal(x.cut, k * o.l.length * 10); assert.deepEqual(plus(x.rf, alone(VALS, o, x.cut)), o.p, `${c} ${ws} ${tier}, ${k} rounds in`);
+      assert.equal(x.less, x.cut > 0 && C.ordShare(VALS, x.cut) > C.ordShare(VALS, c), 'the page says so when some of the discount goes');
+    }
+  }
+});
+
+test('no way around the discount: a large order called off is never cheaper than the units built are by themselves', () => {
+  const at = (c, k, vals = VALS) => { const o = { ...C.ordPlan(vals, { ws: 'tanks', tier: 1, c }, [], T0, realMs), st: 'on' }; return C.ordOff(o, T0 + k * o.bm); };
+  assert.deepEqual([at(500, 1).cut, at(500, 1).rf], [10, { iron: 2640, oil: 880, goods: 660 }], '2,700 paid; the ten cost 60, not 54');
+  assert.deepEqual([at(100, 3).rf, at(100, 3).less], [{ iron: 369, oil: 123, goods: 92 }, true], 'thirty at their own 5% off');
+  assert.deepEqual([at(500, 10).rf.iron, at(500, 10).less], [2160, false], 'a hundred earn the same 10%');
+  assert.deepEqual([at(20, 1).rf, at(20, 1).less], [{ iron: 60, oil: 20, goods: 15 }, false], 'no discount: the price of the units not built');
+  /* never more than was paid: 24 cost more than 25 did, so nothing comes back and nothing more is asked */
+  const o = C.ordPrice(VALS, { ws: 'tanks', tier: 1, c: 25 });
+  assert.deepEqual([C.ordKept(o, 24), C.ordBack(o, 24)], [o.p, {}]);
+  const deep = { ...VALS, 'order.batch': 24, 'order.bulk.cut': [0.4, 0.4] };
+  assert.deepEqual([at(25, 1, deep).cut, at(25, 1, deep).rf, at(25, 1, deep).less], [24, {}, true]);
+  /* the floor counts for the smaller size too */
+  const low = { ...VALS, 'order.bulk.cut': [0.7, 0.9] };
+  assert.deepEqual([at(100, 3, low).rf, at(100, 1, low).rf], [{ iron: 210, oil: 70, goods: 52 }, { iron: 240, oil: 80, goods: 60 }], 'thirty at half the list price, as the hundred; ten at all of it');
+});
+
+test('what comes back goes by the prices the order was placed at, whatever the config says later; one without them has one price', () => {
+  const o = { ...C.ordPlan(VALS, { ws: 'tanks', tier: 1, c: 100 }, [], T0, realMs), st: 'on' }, now = T0 + 3 * o.bm, was = C.ordOff(o, now);
+  assert.equal(C.ordOff.length, 2, 'it is not given the config at all'); assert.deepEqual(C.ordOff(J(o), now), was, 'as it is read back from the store');
+  assert.deepEqual(o.us.map(x => x.n), [1, 25, 100]); assert.deepEqual(o.us.at(-1).u, o.u);
+  assert.ok(o.us.every(x => !Array.isArray(x)), 'no list in a list: the store takes none');
+  for (const c of [1, 24]) assert.equal(C.ordPlan(VALS, { ws: 'tanks', tier: 1, c }, [], T0, realMs).us, undefined);
+  /* placed before: the unit's price as paid, for every size */
+  const { us: _us, ...old } = o, x = C.ordOff(old, now);
+  assert.deepEqual(plus(x.rf, C.ordCost(o.u, x.cut)), o.p); assert.equal(x.less, false);
+});
+
+test('the lines: 1, 1, 2, 2 and 3 with the factory’s level; an order alone is built on all of them, on the region’s clock', () => {
+  assert.deepEqual([1, 2, 3, 4, 5, 9].map(n => C.ordLines(VALS, LVL(n), 'motor')), [1, 1, 2, 2, 3, 3]);
+  assert.deepEqual([C.ordLines(VALS, { bb: {} }, 'motor'), C.ordLines({ ...VALS, 'bb.lines': [0] }, LVL(1), 'motor'), C.ordLines({ ...VALS, 'bb.lines': null }, LVL(1), 'motor')], [1, 1, null]);
+  const P = (c, b, ms = realMs, ws = 'tanks') => C.ordPlan(VALS, { ws, tier: 1, c, b }, [], T0, ms);
+  assert.deepEqual(P(35, LINES2).l, [T0, T0]);
+  assert.deepEqual(inMin(ends(P(35, LINES2))), [15, 15, 30, 30]); assert.deepEqual(inMin(ends(P(35, LINES3))), [15, 15, 15, 30]);
+  assert.deepEqual(inMin(ends(P(35, LINES2, frMs))), [3.75, 3.75, 7.5, 7.5], 'four times as fast in the Forbidden Reach');
+  assert.equal(C.ordEnd(P(500, LINES3, realMs)) - T0, 17 * 15 * MIN); assert.equal(C.ordEnd(P(10, LINES3)) - T0, 15 * MIN, 'one batch is no faster on three lines');
+  const o = { ...P(35, LINES2), st: 'on' };
+  assert.deepEqual([0, 15, 30].map(m => C.ordDue(o, T0 + m * MIN)), [0, 20, 35], 'two batches at a time, the last not full');
+  assert.deepEqual(C.ordPlan(VALS, { ws: 'arms', tier: 1, c: 20, b: { bb: { motor: { lv: 5 } } } }, [], T0, realMs).l, [T0], 'the other factory’s level gives it none');
+});
+
+test('one queue on several lines: a line that is free takes the next batch of the first order that has one left', () => {
+  const line = [], a = queued(line, 'a', 30, { b: LINES2 }), b = queued(line, 'b', 20, { b: LINES2 }), c = queued(line, 'c', 10, { b: LINES2 });
+  assert.deepEqual([a, b, c].map(o => inMin(ends(o))), [[15, 15, 30], [30, 45], [45]]);
+  assert.deepEqual([a, b, c].map(o => [o.q, inMin(o.l), (o.s - T0) / MIN]), [[1, [0, 0], 0], [2, [30, 15], 15], [3, [45, 30], 30]], 'the second starts on the line the first leaves free');
+  assert.deepEqual(C.ordOpen(line, 2, T0), [T0 + 45 * MIN, T0 + 45 * MIN]);
+  /* called off: its lines go to those behind it */
+  const left = redeal(line.filter(o => o.id !== 'a'), 1, T0 + 20 * MIN);
+  assert.deepEqual(left.map(o => inMin(ends(o))), [[30, 35], [45]], 'b keeps the line it has begun on, and gets the other at once');
+  /* another line: from that moment, to the order being built too */
+  const one = [], x = queued(one, 'x', 40), y = queued(one, 'y', 10);
+  assert.deepEqual([x, y].map(o => inMin(ends(o))), [[15, 30, 45, 60], [75]]);
+  redeal(one, 2, T0 + 20 * MIN);
+  assert.deepEqual(one.map(o => [inMin(o.l), inMin(ends(o))]), [[[0, 20], [15, 30, 35, 45]], [[45, 35], [50]]]);
+  assert.deepEqual(C.ordDeal(one, 2, T0 + 21 * MIN), [], 'dealt once: nothing more to move'); assert.deepEqual(C.ordDeal(one, 1, T0 + 21 * MIN), [], 'fewer lines later: each order keeps those it has');
+  /* placed in the same moment: the place in the queue is kept, whatever their ids */
+  const same = [], p1 = queued(same, 'z', 10), p2 = queued(same, 'm', 10), p3 = queued(same, 'a', 10);
+  assert.deepEqual(C.ordLine([p3, p1, p2], 'b1', 'motor', T0).map(o => o.id), ['z', 'm', 'a']);
+  /* orders placed before #820 (no lines, no place): built on one line as they said, ahead of the new ones; another line then helps them too */
+  const old = o => { const { l: _l, q: _q, ...r } = o; return r; }, was = [], w1 = queued(was, 'w1', 20), w2 = queued(was, 'w2', 20), kept = [old(w2), old(w1)];
+  assert.deepEqual(kept.map(ends), [ends(w2), ends(w1)]);
+  assert.deepEqual(C.ordLine(kept, 'b1', 'motor', T0).map(o => o.id), ['w1', 'w2']); assert.equal(C.ordPlace(kept), 1);
+  assert.deepEqual(redeal([old(w1), old(w2)], 2, T0 + 5 * MIN).map(o => inMin(ends(o))), [[15, 20], [30, 35]]);
+});
+
+/* a factory simulated moment by moment: whenever a line is free it takes the next batch of the first order with one left */
+function factory(lines) {
+  const at = Array(lines).fill(null), q = [];
+  let clock = 0;
+  const assign = () => at.forEach((x, i) => { if (x) return; const o = q.find(y => y.left > 0); if (o) { o.left--; at[i] = { o, end: clock + o.bm }; } });
+  const until = t => { for (;;) { assign(); const next = Math.min(...at.filter(Boolean).map(x => x.end)); if (!(next <= t)) break; clock = next; at.forEach((x, i) => { if (x && x.end === next) { x.o.done.push(next); at[i] = null; } }); } clock = t; };
+  return {
+    add(t, id, n, bm) { until(t); q.push({ id, left: n, bm, done: [] }); assign(); },
+    off(t, id) { until(t); const i = q.findIndex(o => o.id === id), [o] = q.splice(i, 1); at.forEach((x, k) => { if (x && x.o === o) at[k] = null; }); assign(); },
+    more(t) { until(t); at.push(null); assign(); },
+    ends() { until(1e18); return Object.fromEntries(q.map(o => [o.id, o.done])); },
+  };
+}
+test('the queue is the factory’s, whatever is placed, called off or built, at any moment; and no batch is ever later than it was', () => {
+  const R0 = rnd(820);
+  for (let game = 0; game < 120; game++) {
+    let lines = 1 + Math.floor(R0() * 3), now = T0, all = [], moves = 0;
+    const did = [['new', lines]], b = () => LVL([1, 3, 5][lines - 1]), alive = () => C.ordLine(all, 'b1', 'motor', now);
+    const put = deal => { for (const [o, l, s] of deal) { const next = { ...o, l, s }, was = ends(o); ends(next).forEach((t, k) => assert.ok(t <= was[k], `game ${game}: batch ${k + 1} of ${o.id} at ${t}, it was ${was[k]}`)); all[all.indexOf(o)] = next; moves++; } };
+    for (let step = 0; step < 14; step++) {
+      now += Math.floor(R0() * 25) * MIN; /* on the minute, so batches often end at the very moment of a change */
+      const line = alive(), x = R0();
+      if (x < 0.6 && line.length < 5) {
+        const o = { ...C.ordPlan(VALS, { ws: 'tanks', tier: 1 + Math.floor(R0() * 3), c: 1 + Math.floor(R0() * 90), b: b() }, line, now, realMs), id: 'o' + step, q: C.ordPlace(line), b: 'b1', f: 'motor', st: 'on', at: now };
+        all.push(o); did.push(['add', now, o.id, C.ordBatches(o), o.bm]); assert.deepEqual(C.ordDeal(line, lines, now), [], 'nobody ahead moves for it');
+      } else if (x < 0.85 && line.length) {
+        const o = line[Math.floor(R0() * line.length)];
+        all = all.filter(y => y !== o); put(C.ordDeal(line.filter(y => y !== o), 1, now)); did.push(['off', now, o.id]);
+      } else if (lines < 3) { lines++; put(C.ordDeal(line, lines, now)); did.push(['more', now]); }
+    }
+    const F0 = factory(did[0][1]);
+    for (const [k, ...q] of did.slice(1)) F0[k](...q);
+    const got = Object.fromEntries(all.map(o => [o.id, ends(o)]));
+    assert.deepEqual(got, F0.ends(), `game ${game}, ${moves} moved: ${JSON.stringify(did)}`);
+  }
 });
 
 test('why not: the base, the model, the factory, the count, the queue, the division', () => {
@@ -179,7 +327,7 @@ test('units come in: a division’s battalions with room, then its free slots, t
 });
 
 /* ── the ops and the resolver, on a fake Firestore ── */
-const LAND = C.ordCost(C.ordUnit(VALS, 'tanks', 1), 10), RIFLES = C.ordCost(C.ordUnit(VALS, 'arms', 1), 10);
+const LAND = C.ordCost(C.ordUnit(VALS, 'tanks', 1), 10), costs = (c, ws = 'tanks', tier = 1) => C.ordPrice(VALS, { ws, tier, c }).p;
 const nationDoc = (reg, more = {}) => ({ reg, j: JSON.stringify({ name: 'Ownerland', ...more }) });
 const baseDoc = (reg, more = {}) => ({ reg, c: 5, at: 1, lv: 1, nm: 'Fort Ardent', bb: { motor: { lv: 1 }, armoury: { lv: 1 } }, ...more });
 const world = ({ reg = REG, more = {}, base = {}, saved = {} } = {}) => fakeDb({ 'nations/nA': nationDoc(reg, saved), 'caForces/nA/bas/b1': baseDoc(reg, base), ...more });
@@ -188,9 +336,9 @@ let made = 0;
 const newId = () => 'co' + String(++made).padStart(10, '0');
 /* an order as the page places it: the price set aside under its id, then the op */
 async function place(db, { m = 'landship', c = 10, b = 'b1', to = '', id = newId(), now = T0, reg = REG, parts = OFF, cfg = conf(), pay, uid = 'nA' } = {}) {
-  const X = Mo.modelOf(m), r = pay === undefined ? C.ordCost(C.ordUnit(cfg.vals, X.workshop, X.tier), c) : pay;
+  const X = Mo.modelOf(m), r = pay === undefined ? C.ordPrice(cfg.vals, { ws: X.workshop, tier: X.tier, c }).p : pay;
   if (r) saved(db, { coe: { id, r, t: now } }, uid);
-  return db.runTransaction(tx => O.orderPlace(tx, db, { uid, reg, parts, cfg, q: { id, b, m, c, to }, now, dueAdd: R.dueAdd }));
+  return db.runTransaction(tx => O.orderPlace(tx, db, { uid, reg, parts, cfg, q: { id, b, m, c, to }, now, dueAdd: R.dueAdd, dueDrop: R.dueDrop }));
 }
 const callOff = (db, id, now, { reg = REG, parts = OFF, uid = 'nA' } = {}) => db.runTransaction(tx => O.orderCall(tx, db, { uid, reg, parts, q: { id }, now, dueAdd: R.dueAdd, dueDrop: R.dueDrop }));
 const run = (db, now, more = {}) => R.resolveRun(db, REG, { now, by: 'test', parts: OFF, conf: conf(), ...more });
@@ -206,7 +354,7 @@ const entries = (db, uid = 'nA') => [...db.store.entries()].filter(([k]) => k.st
 test('ten tanks ordered: paid, queued, sealed; built a batch’s time later, into the reserve, at the mark of that moment', async () => {
   const db = world(), id = newId(), a = await place(db, { id });
   const bm = 15 * MIN / 4;
-  assert.deepEqual({ ...a.order, due: '' }, { b: 'b1', f: 'motor', ws: 'tanks', tier: 1, m: 'landship', c: 10, to: '', at: T0, u: { iron: 6, oil: 2, goods: 1.5 }, p: LAND, cv: 7, s: T0, bm, bt: 10, n: 0, st: 'on', open: true, due: '', id, reg: REG });
+  assert.deepEqual({ ...a.order, due: '' }, { b: 'b1', f: 'motor', ws: 'tanks', tier: 1, m: 'landship', c: 10, to: '', at: T0, u: { iron: 6, oil: 2, goods: 1.5 }, p: LAND, cv: 7, q: 1, l: [T0], s: T0, bm, bt: 10, n: 0, st: 'on', open: true, due: '', id, reg: REG });
   assert.equal(a.dup, undefined);
   assert.deepEqual(dues(db).map(e => [e.k, e.u, e.x, e.at, e.id]), [['orderUp', 'nA', id, T0 + bm, a.order.due]]);
   assert.deepEqual(entries(db).map(e => [e.k, e.x, e.v, e.m, e.o, e.t]), [['order', id, 10, 'landship', 'caOrder', T0]], 'the order is sealed in the ledger');
@@ -285,8 +433,8 @@ test('a tier II and a tier III model, once the nation holds them', async () => {
   const held = m => { const M = Mo.modelOf(m); return { ws: M.workshop, br: M.branch, tier: M.tier, m, sec: Array(6).fill(0), mark: 1, mk: { 1: { sb: 0, sec: Array(6).fill(0) } }, reg: REG }; };
   const db = world({ more: { 'caForces/nA/des/cavalryTank': held('cavalryTank'), 'caForces/nA/des/assaultRifle': held('assaultRifle') } });
   const a = await place(db, { m: 'cavalryTank', c: 500 }), b = await place(db, { m: 'assaultRifle', c: 20 });
-  assert.deepEqual([a.order.tier, a.order.bm, a.order.p], [2, 30 * MIN / 4, { iron: 22500, oil: 7500, goods: 6000 }]);
-  assert.deepEqual([b.order.tier, b.order.bm, b.order.p], [3, 30 * MIN / 4, { iron: 1750, oil: 140, goods: 700, gold: 7 }]);
+  assert.deepEqual([a.order.tier, a.order.bm, a.order.p], [2, 30 * MIN / 4, { iron: 20250, oil: 6750, goods: 5400 }], '10% off for 500'); assert.equal(a.order.dc, 0.1);
+  assert.deepEqual([b.order.tier, b.order.bm, b.order.p, 'dc' in b.order], [3, 30 * MIN / 4, { iron: 1750, oil: 140, goods: 700, gold: 7 }, false]);
 });
 
 test('into a division: its battalion, its free slots, then the reserve; the other fields of the army record are kept', async () => {
@@ -310,8 +458,9 @@ test('called off: exactly the units not built, sealed; the orders behind move up
   const db = world(), bm = 15 * MIN / 4, a = await place(db, { c: 30 }), b = await place(db, { c: 10, now: T0 + 1 }), c = await place(db, { c: 20, now: T0 + 2 });
   await run(db, T0 + bm);
   const now = T0 + bm + 1000, r = await callOff(db, a.order.id, now);
-  assert.deepEqual([r.order.st, r.order.cut, r.order.rf, r.order.open, r.order.due], ['off', 10, plus(LAND, LAND), true, '']);
-  assert.deepEqual(plus(r.order.rf, C.ordCost(r.order.u, 10)), a.order.p);
+  assert.deepEqual([r.order.st, r.order.cut, r.order.rf, r.order.open, r.order.due], ['off', 10, { iron: 111, oil: 37, goods: 28 }, true, ''], 'thirty at 5% off cost 171, 57 and 43; the ten built cost 60, 20 and 15 of it, as an order for ten does');
+  assert.equal(a.order.dc, 0.05); assert.deepEqual(order(db, a.order.id).us, a.order.us, 'its prices by size stay on it'); assert.equal(a.order.us.length, 2);
+  assert.deepEqual(plus(r.order.rf, costs(10)), a.order.p);
   assert.deepEqual(entries(db).slice(-1).map(e => [e.k, e.x, e.v, e.m, e.o]), [['order', a.order.id, -20, 'landship', 'caOrderOff']]);
   assert.deepEqual([order(db, b.order.id).s, order(db, c.order.id).s], [now, now + bm], 'the next one starts now');
   assert.deepEqual(dues(db).map(e => [e.x, e.at]), [[b.order.id, now + bm], [c.order.id, now + 2 * bm]], 'one event each, at its new time');
@@ -331,7 +480,7 @@ test('called off: exactly the units not built, sealed; the orders behind move up
 test('called off with a batch done that is not in yet: those units stay and still come in', async () => {
   const db = world(), bm = 15 * MIN / 4, { order: { id } } = await place(db, { c: 40 });
   const r = await callOff(db, id, T0 + 2 * bm + 7);
-  assert.deepEqual([r.order.cut, r.order.n, sum(r.order.rf)], [20, 0, sum(LAND) * 2]);
+  assert.deepEqual([r.order.cut, r.order.n, sum(r.order.rf)], [20, 0, sum(costs(40)) - sum(costs(20))]); assert.deepEqual(r.order.rf, { iron: 108, oil: 36, goods: 27 });
   assert.equal(dues(db).length, 1);
   saved(db, { cor: [id] });
   const other = await place(db, { m: 'boltRifle', now: T0 + 2 * bm + 8 }); assert.equal(order(db, id).open, true, 'not closed before they are in');
@@ -341,6 +490,61 @@ test('called off with a batch done that is not in yet: those units stay and stil
   /* free units: nothing to give back, nothing left to do */
   const free = conf(Object.fromEntries(C.ORD_RES.map(k => [C.ordUnitKey('tanks', k), [0, 0, 0]]))), f = world(), x = await place(f, { cfg: free, pay: null });
   assert.deepEqual([x.order.p, (await callOff(f, x.order.id, T0 + 1)).order.open], [{}, false]);
+});
+
+test('a factory with two lines: two batches a time, one event each time, both into the reserve', async () => {
+  const db = world({ base: { bb: { motor: { lv: 3 } } } }), bm = 15 * MIN / 4, a = await place(db, { c: 35 }), b = await place(db, { c: 10, now: T0 + 1 });
+  assert.deepEqual([a.order.l, a.order.q, b.order.l, b.order.s, b.order.q], [[T0, T0], 1, [T0 + 2 * bm, T0 + 2 * bm], T0 + 2 * bm, 2]);
+  assert.deepEqual(dues(db).map(e => [e.x, e.at]), [[a.order.id, T0 + bm], [b.order.id, T0 + 3 * bm]]);
+  const r = await run(db, T0 + bm); assert.deepEqual(r.ev.map(e => e.r), [{ m: 'landship', mk: 1, c: 20, div: 0, left: 15 }]);
+  assert.deepEqual([order(db, a.order.id).n, dues(db)[0].at], [20, T0 + 2 * bm]);
+  await run(db, T0 + 3 * bm); assert.deepEqual([count(db, 'landship'), order(db, a.order.id).st, order(db, b.order.id).st], [45, 'done', 'done']); assert.equal(dues(db).length, 0);
+});
+
+/* the Motor Pool being raised to level lv, done at time end */
+function raising(db, lv, end, k = 'motor') {
+  const b = db.store.get('caForces/nA/bas/b1');
+  db.store.set('caForces/nA/bas/b1', { ...b, bu: { k, lv, at: T0, end, p: {}, cv: 7, pay: 'cbRaise00001' } });
+  db.store.set('caDue/raise', { reg: REG, k: 'bldUp', at: end, dep: T0, t: 0, u: 'nA', x: 'b1', d: { k, lv } });
+}
+test('the factory gets another line: from the moment it is built, for the order being built and those behind it; no price changes', async () => {
+  const bm = 15 * MIN / 4, up = T0 + bm + bm / 2;
+  const start = async () => { const db = world({ base: { bb: { motor: { lv: 2 }, armoury: { lv: 2 } } } }), a = await place(db, { c: 40 }), b = await place(db, { c: 10, now: T0 + 1 }), g = await place(db, { m: 'boltRifle', c: 30, now: T0 + 1 }); raising(db, 3, up); return { db, a: a.order, b: b.order, g: g.order }; };
+  const { db, a, b, g } = await start();
+  await run(db, T0 + bm);
+  const r = await run(db, up);
+  assert.deepEqual(r.ev.filter(e => e.k === 'bldUp').map(e => [e.ok, e.r]), [[true, { k: 'motor', lv: 3, moved: 2 }]]);
+  const a1 = order(db, a.id), b1 = order(db, b.id);
+  assert.deepEqual([a1.l, a1.s, a1.n, a1.p, a1.due === a.due], [[T0, up], T0, 10, a.p, false]); assert.deepEqual([b1.l, b1.p, b1.c], [[T0 + 3 * bm, up + bm], b.p, 10]);
+  assert.deepEqual([ends(a1), ends(b1)], [[T0 + bm, T0 + 2 * bm, up + bm, T0 + 3 * bm], [up + 2 * bm]]);
+  const g1 = order(db, g.id); assert.deepEqual([g1.l, g1.s], [g.l, g.s], 'the other factory’s orders stay');
+  assert.deepEqual(dues(db).filter(e => e.k === 'orderUp').map(e => [e.x, e.at]).sort(), [[a.id, T0 + 2 * bm], [b.id, up + 2 * bm], [g.id, C.ordNext(g1, g1.n)]].sort(), 'one event an order, at its next batch’s time');
+  await run(db, up + 2 * bm);
+  assert.deepEqual([count(db, 'landship'), order(db, a.id).st, order(db, b.id).st], [50, 'done', 'done'], 'every unit once');
+  /* the building, a batch and the next one all in one late run: the same units, the same times */
+  for (const late of [up + 1, T0 + 2 * bm, up + bm, up + 5 * bm]) {
+    const w = await start(); await run(w.db, late);
+    const x = order(w.db, w.a.id), y = order(w.db, w.b.id);
+    assert.equal(count(w.db, 'landship'), x.n + y.n); assert.equal(x.n, C.ordDue(x, late)); assert.equal(y.n, C.ordDue(y, late));
+    assert.deepEqual(dues(w.db).filter(e => e.k === 'orderUp' && e.x !== w.g.id).map(e => [e.x, e.at]).sort(), [x, y].map((o, i) => [[w.a.id, w.b.id][i], C.ordNext(o, o.n)]).filter(e => e[1] !== null).sort());
+    await run(w.db, late + 9 * bm); assert.equal(count(w.db, 'landship'), 50, 'every unit once, ' + (late - T0));
+  }
+  /* a level that brings no line moves nothing; no order there is no error */
+  const one = world({ base: { bb: { motor: { lv: 1 } } } }), o = await place(one, { c: 30 }); raising(one, 2, up);
+  assert.deepEqual((await run(one, up)).ev.filter(e => e.k === 'bldUp').map(e => e.r), [{ k: 'motor', lv: 2 }]); assert.deepEqual(order(one, o.order.id).l, [T0]);
+  const none = world({ base: { bb: { motor: { lv: 2 } } } }); raising(none, 3, up); assert.deepEqual((await run(none, up)).ev.map(e => [e.ok, e.r]), [[true, { k: 'motor', lv: 3 }]]);
+});
+
+test('orders placed before the lines came are built as they said; the next one placed gives them the factory’s other lines', async () => {
+  const db = world({ base: { bb: { motor: { lv: 3 } } } }), bm = 15 * MIN / 4, a = await place(db, { c: 40 }), id = a.order.id;
+  const { l: _l, q: _q, us: _us, ...old } = order(db, id); db.store.set('caForces/nA/ord/' + id, old);
+  const due = dues(db)[0]; assert.equal(due.at, T0 + bm);
+  await run(db, T0 + bm); assert.deepEqual([order(db, id).n, C.ordEnd(order(db, id))], [10, T0 + 4 * bm], 'on one line, as before');
+  const now = T0 + bm + bm / 2, b = await place(db, { c: 10, now });
+  assert.deepEqual([order(db, id).l, order(db, id).p, C.ordEnd(order(db, id))], [[T0, now], a.order.p, T0 + 3 * bm]);
+  assert.deepEqual([b.order.l, b.order.s, C.ordEnd(b.order)], [[T0 + 3 * bm, now + bm], now + bm, now + 2 * bm]);
+  assert.deepEqual(dues(db).map(e => [e.x, e.at]), [[id, T0 + 2 * bm], [b.order.id, now + 2 * bm]]);
+  await run(db, T0 + 9 * bm); assert.equal(count(db, 'landship'), 50);
 });
 
 test('a battle and a batch of one nation in one run keep one ledger and one army', async () => {
@@ -377,6 +581,9 @@ test('dark: refused in a real region while ca1 is off, open there once it is on;
 test('the config: a queue of five by default, whole and at least one', () => {
   const e = CFG.entries['order.queue'];
   assert.deepEqual([e.part, e.type, e.def, e.issue], ['ca1', 'int', 5, 819]);
+  for (const [k, def, bad] of [['order.bulk.from', [25, 100], [[100, 25], [25], [1, 100]]], ['order.bulk.cut', [0.05, 0.1], [[0.1, 0.05], [0.1], [0, 1.5]]], ['order.floor', 0.5, [-0.1, 1.1]]]) {
+    const x = CFG.entries[k]; assert.deepEqual([x.part, x.def, x.issue, x.secret], ['ca1', def, 820, undefined], k); for (const v of bad) assert.notEqual(valueError(x, v), '', k + ' ' + JSON.stringify(v));
+  }
   assert.equal(valueError(e, 5), ''); for (const v of [0, 51, 1.5, '5']) assert.notEqual(valueError(e, v), '');
   for (const ws of Object.keys(C.ORD_FAC)) for (const k of C.ordKeys(ws)) assert.ok(CFG.entries[k] && CFG.entries[k].def !== undefined && CFG.entries[k].part === 'ca1', k + ' has a default, and players may see it');
 });
@@ -419,30 +626,38 @@ function page({ bases = [baseDoc(REG)], all = [], des = {}, stock = { iron: 1e5,
 const placed = (q, more = {}) => ({ id: q.id, b: q.b, f: 'motor', ws: 'tanks', tier: 1, m: q.m, c: q.c, to: q.to, at: Date.now(), u: { iron: 6 }, p: {}, s: Date.now(), bm: 1000, bt: 10, n: 0, st: 'on', open: true, due: 'x', reg: REG, ...more });
 const tick = () => new Promise(r => setImmediate(r));
 
-test('the form’s price and time are the ones the server charges and keeps, whatever is ordered', async () => {
+test('the form’s price and time are the ones the server charges and keeps, whatever is ordered; and what it says comes back', async () => {
   const R0 = rnd(819), held = {};
   for (const [m, M] of Object.entries(K.ORD_MODELS)) if (!M.bp) held[m] = { mark: 1 + Math.floor(R0() * 5), nm: M.name };
   const desDocs = Object.fromEntries(Object.keys(held).map(m => { const X = Mo.modelOf(m); return ['caForces/nA/des/' + m, { ws: X.workshop, br: X.branch, tier: X.tier, m, sec: Array(6).fill(0), mark: 1, mk: { 1: { sb: 0, sec: Array(6).fill(0) } }, reg: REG }]; }));
-  const db = world({ more: desDocs }), now0 = Date.now(), models = Object.keys(K.ORD_MODELS);
-  for (let i = 0; i < 60; i++) {
+  const lv = { bb: { motor: { lv: 3 }, armoury: { lv: 5 } } }, db = world({ more: desDocs, base: lv }), now0 = Date.now(), models = Object.keys(K.ORD_MODELS);
+  const asked = [];
+  for (let i = 0; i < 80; i++) {
     /* the orders open so far, as the page reads them; one called off now and then */
     const all = [...db.store.entries()].filter(([k, o]) => /\/ord\//.test(k) && o.open).map(([k, o]) => ({ ...o, id: k.split('/').pop() })), now = now0 + i * 7 * MIN;
-    const P = page({ all, des: Object.fromEntries(Object.entries(held)) }), m = models[Math.floor(R0() * models.length)], c = 1 + Math.floor(R0() * 500);
+    /* every fourth turn an order is called off: the page's question says what the server then gives back */
+    if (i % 4 === 3) {
+      const on = all.filter(o => o.st === 'on').sort((x, y) => x.at - y.at), o = on[Math.floor(i / 4) % Math.max(1, on.length)], says = o && J(K.ordOff(o, now));
+      if (says) { const { cut, rf } = (await callOff(db, o.id, now)).order; assert.deepEqual([cut, rf], [says.cut, says.rf], `${o.c} × ${o.m} called off with ${cut} built`); asked.push(says); }
+      await run(db, now + MIN); continue;
+    }
+    const P = page({ bases: [baseDoc(REG, lv)], all, des: Object.fromEntries(Object.entries(held)) }), m = models[Math.floor(R0() * models.length)], c = 1 + Math.floor(R0() * 500);
     Object.assign(P.COR.f, { m, c: String(c) });
     const Q = P.ui.quote(now), id = newId();
     if (Q.why) { assert.equal(Q.why, 'ca_ord_queue'); await refused(place(db, { m, c, id, now, cfg: conf() }), 'ca_ord_queue'); continue; }
     const got = await place(db, { m, c, id, now, pay: J(Q.P.p) });
     assert.deepEqual(J(Q.P.p), got.order.p, `${c} × ${m}: the price`);
-    assert.deepEqual([Q.P.s, Q.P.bm, Q.P.bt, K.ordEnd(Q.P)], [got.order.s, got.order.bm, got.order.bt, C.ordEnd(got.order)], `${c} × ${m}: the time`);
+    assert.deepEqual([J(Q.P.l), Q.P.s, Q.P.bm, Q.P.bt, Q.P.dc, K.ordEnd(Q.P)], [got.order.l, got.order.s, got.order.bm, got.order.bt, got.order.dc, C.ordEnd(got.order)], `${c} × ${m}: the time`);
     if (i % 9 === 8) await callOff(db, id, now + MIN);
     await run(db, now + 2 * MIN);
   }
+  assert.ok(asked.length >= 12 && asked.some(x => x.less) && asked.some(x => !x.cut), `${asked.length} called off and compared`);
 });
 
 test('the form: the models held at the base’s factories, the price, the time, what is missing', () => {
   const P = page({ divs: { D1: { b: 'b1', n: 1, at: 0, s: [bat('landship', { 1: 35 })] }, D2: { b: 'b1', n: 2, at: 0, mr: 'm1', s: [] } } }), h = P.ui.section(), t = text(h);
   assert.match(h, /^<section class="section cor-sec" id="cor-sec" data-ca="ca1"/, 'gated');
-  assert.match(t, /Unit orders Order any model your nation holds, up to 500 at a time\. A factory builds 10 at a time/);
+  assert.match(t, /Unit orders Order any model your nation holds, up to 500 at a time\. Each production line of a factory builds 10 at a time, one order after another, and a higher level brings more lines\. Orders of 25 units or more cost 5% less, and 100 or more 10% less\. New units/);
   assert.match(t, /60 iron, 20 oil, 15 goods · all 10 built in 3\.8 min Order 10 × Landship No units are being built\./);
   assert.match(h, /<optgroup label="Tanks"><option value="landship" selected>Landship · Mk 1<\/option><\/optgroup><optgroup label="Small arms"><option value="boltRifle">Bolt-action rifle · Mk 1<\/option>/);
   assert.doesNotMatch(h, /cavalryTank/, 'not a model it does not hold'); assert.doesNotMatch(h, /id="cor-b"/, 'one base: no choice of base');
@@ -450,13 +665,24 @@ test('the form: the models held at the base’s factories, the price, the time, 
   assert.match(h, /id="cor-go" data-cor="go">Order 10 × Landship<\/button>/, 'ready');
   /* a big one, into a division with little room */
   P.COR.f.c = '200'; P.COR.f.to = 'D1';
-  assert.match(text(P.ui.section()), /1200 iron, 400 oil, 300 goods · all 200 built in 75 min The first 10 are ready in 3\.8 min, then 10 more every 3\.8 min\. The 1st Division has room for 125 of them; the others go to the reserve\./);
+  assert.match(text(P.ui.section()), /1080 iron, 360 oil, 270 goods · 10% off · all 200 built in 75 min The first 10 are ready in 3\.8 min, then 10 more every 3\.8 min\. The 1st Division has room for 125 of them; the others go to the reserve\./);
   P.COR.f.to = 'D2'; assert.match(text(P.ui.section()), /The 2nd Division is away: units built before it is home go to the reserve\./);
   /* short: what is missing, what it can pay for, no button */
   const S1 = page({ stock: { iron: 30, oil: 1000, goods: 0.5 } });
   assert.match(text(S1.ui.section()), /You need 30 iron and 15 goods more\. Order 10/); assert.match(S1.ui.section(), /id="cor-go" data-cor="go" disabled>/);
   const S2 = page({ stock: { iron: 31, oil: 1000, goods: 100 } }); assert.match(text(S2.ui.section()), /You need 29 iron more\. You can pay for 5\./);
-  assert.equal(S2.ui.most({ iron: 6 }, { iron: 31, oil: 0, goods: 0, gold: 0 }), 5);
+  assert.equal(S2.ui.most(VALS, { ws: 'tanks', tier: 1 }, { iron: 31, oil: 1e4, goods: 1e4, gold: 0 }), 5);
+  /* a discount’s step: 143 iron pays for 25, not for 24 */
+  assert.equal(S2.ui.most(VALS, { ws: 'tanks', tier: 1 }, { iron: 143, oil: 1e4, goods: 1e4, gold: 0 }), 25);
+  const S3 = page({ stock: { iron: 143, oil: 1000, goods: 100 } }); S3.COR.f.c = '24'; assert.match(text(S3.ui.section()), /You need 1 iron more\. You can pay for 25, which cost less\./);
+  /* two lines: a round of both each time; on one line free later than the other, as each comes free */
+  const L2 = page({ bases: [baseDoc(REG, LINES2)] }); L2.COR.f.c = '50';
+  assert.match(text(L2.ui.section()), /285 iron, 95 oil, 72 goods · 5% off · all 50 built in 11\.3 min The first 20 are ready in 3\.8 min, then 20 more every 3\.8 min\./);
+  assert.match(text(L2.ui.section()), /Built at Fort Ardent’s Motor Pool, on 2 lines\. Tier I/);
+  const ahead = J(C.ordPlan(VALS, { ws: 'tanks', tier: 1, c: 10, b: LINES2 }, [], Date.now(), frMs)), L3 = page({ bases: [baseDoc(REG, LINES2)], all: [{ ...ahead, id: 'coAAAAAAAAAA', q: 1, b: 'b1', f: 'motor', ws: 'tanks', tier: 1, m: 'landship', to: '', at: ahead.s, n: 0, st: 'on', open: true, reg: REG }] }); L3.COR.f.c = '30';
+  assert.match(text(L3.ui.section()), /all 30 built in 7\.5 min The first 20 are ready in|all 30 built in 7\.5 min The first 10 are ready in 3\.8 min, then the others, as each line of the factory comes free\./);
+  /* no discount set: none said */
+  assert.doesNotMatch(text(page({ cfg: { 'order.bulk.cut': [0, 0] } }).ui.section()), /cost|off/);
   /* what is no number of units */
   for (const c of ['', '0', '501', '2.5', '-3', 'x']) { S2.COR.f.c = c; assert.match(text(S2.ui.section()), /An order is for 1 to 500 units\. Order No units/, JSON.stringify(c)); assert.match(S2.ui.section(), /data-cor="go" disabled>/); }
   /* gold from tier III, a design's own name, its mark */
@@ -476,14 +702,23 @@ test('the form: no factory, one factory, two bases; not read yet; the warnings',
 });
 
 test('the orders: how many are built, the next batch, the last, and Call off with what comes back', () => {
-  const now = Date.now(), mk = (id, c, s, more = {}) => ({ ...J(C.ordPlan(VALS, { ws: 'tanks', tier: 1, c }, [], now, frMs)), s, id, b: 'b1', f: 'motor', ws: 'tanks', tier: 1, m: 'landship', to: '', at: s, n: 0, st: 'on', open: true, reg: REG, ...more });
+  const now = Date.now(), mk = (id, c, s, more = {}) => ({ ...J(C.ordPlan(VALS, { ws: 'tanks', tier: 1, c }, [], now, frMs)), l: [s], s, id, b: 'b1', f: 'motor', ws: 'tanks', tier: 1, m: 'landship', to: '', at: s, n: 0, st: 'on', open: true, reg: REG, ...more });
   const bm = 15 * MIN / 4, a = mk('coAAAAAAAAAA', 40, now - bm - 1000), b = mk('coBBBBBBBBBB', 10, C.ordEnd(a)), P = page({ all: [b, a] }), t = text(P.ui.section());
-  assert.match(t, /Fort Ardent, Motor Pool 2 of 5 orders 40 × Landship Being built 10 of 40 built · the next 10 in 3\.7 min, all built in 11\.2 min · to the reserve Call off 10 × Landship Waiting starts in 11\.2 min, all built in 15 min · to the reserve Call off/);
+  assert.match(t, /Fort Ardent, Motor Pool 1 line · 2 of 5 orders 40 × Landship Being built 10 of 40 built · the next 10 in 3\.7 min, all built in 11\.2 min · to the reserve Call off 10 × Landship Waiting starts in 11\.2 min, all built in 15 min · to the reserve Call off/);
   assert.match(t, /It starts in 15 min, after the 2 orders ahead\./, 'the quote waits behind them');
   P.COR.ui = { off: a.id };
-  assert.match(text(P.ui.section()), /The 10 built are yours\. 30 will not be built, and 180 iron, 60 oil, 45 goods come back to your stock\. Call it off Keep it/);
+  assert.match(text(P.ui.section()), /The 10 built are yours, at the price of an order for 10: the full discount was for all 40\. 30 will not be built, and 168 iron, 56 oil, 42 goods come back to your stock\. Call it off Keep it/);
+  /* a discount so deep that the units built take all that was paid */
+  P.COR.all.set(a.id, { ...a, p: { iron: 50, oil: 20, goods: 15 } });
+  assert.match(text(P.ui.section()), /30 will not be built, and nothing comes back\. Call it off Keep it/);
+  P.COR.all.set(a.id, a);
   P.COR.ui = { off: b.id };
   assert.match(text(P.ui.section()), /10 will not be built, and 60 iron, 20 oil, 15 goods come back to your stock\. Call it off Keep it/);
+  /* two lines: the one behind has started on the line the first left free */
+  const la = J(C.ordPlan(VALS, { ws: 'tanks', tier: 1, c: 30, b: LINES2 }, [], now - bm - 1000, frMs)), x = { ...a, ...la, id: 'coXXXXXXXXXX', q: 1 }, ly = J(C.ordPlan(VALS, { ws: 'tanks', tier: 1, c: 20, b: LINES2 }, [x], now - bm - 1000, frMs)), y = { ...a, ...ly, id: 'coYYYYYYYYYY', q: 2 };
+  const Two = page({ bases: [baseDoc(REG, LINES2)], all: [y, x] });
+  assert.match(text(Two.ui.section()), /Motor Pool 2 lines · 2 of 5 orders 30 × Landship Being built 20 of 30 built · all built in 3\.7 min · to the reserve Call off 20 × Landship Being built 0 of 20 built · the next 10 in 3\.7 min, all built in 7\.5 min/);
+  Two.COR.ui = { off: y.id }; assert.match(text(Two.ui.section()), /20 will not be built, .* What is being built now is not kept\./);
 });
 
 test('an order placed: the price set aside and saved first, under its own id; refused, given back; no answer, looked up', async () => {

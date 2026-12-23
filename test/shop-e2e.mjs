@@ -453,7 +453,7 @@ check('the wax seal ends with the membership, for the neighbour too', !!(await u
 await go(A, 'customise');await sleep(600);
 check('presets still load after, but cannot be saved', !!(await until(() => A.evaluate(() => !!document.querySelector('[data-act="pre-load"][data-k="1"]') && !document.querySelector('[data-act="pre-save"]')), 10000)), await A.evaluate(() => [...document.querySelectorAll('[data-act^="pre-"]')].map(b => b.dataset.act + ' ' + (b.dataset.k || '')).join()));
 await go(A, 'chronicle');
-check('the Chronicle is read-only after', /Read-only/.test(await txt(A, '.notice')));
+check('the Chronicle is read-only after', !!(await until(async () => /Read-only/.test(await txt(A, '.notice')), 10000)));
 
 /* ── a full desk outside the Club: one quiet line once an edict could not arrive, put away for a day ── */
 await B.evaluate(() => { let n = G.clone(G.S.nation); n.freq = 60; n.issueClock = Date.now() - 6 * 36e5; n = G.syncInbox(n, Date.now()); G.commit(n);

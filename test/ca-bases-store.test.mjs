@@ -1,6 +1,7 @@
 // Military bases, on the emulators (functions/ca-bases.js, docs/ca-bases.md; #797):
 //   - founding seals the base in the nation's ledger (a base entry at level 1), writes it where the nation alone reads it
-//     and into its public summary, and counts it in the region's founding lock; the price is the config's, by number;
+//     and into its public summary, and counts it in the region's founding lock; the price is the config's, by number; the
+//     base comes with its starter division (#820), in the army record and the ledger (its rules: test/ca-starter.test.mjs);
 //   - the price must be set aside in the nation's saved record (n.cbe) under the payment's id, covering it, and each
 //     payment founds one base only;
 //   - the server keeps bases on land (the map's, or land the nation made), off free cities, and apart: a base on the hex,
@@ -108,11 +109,13 @@ test('founding: sealed in the ledger, the base written privately and publicly, c
   const doc = (await db.doc(`caForces/cabA/${B.BASE_KIND_COL}/${id}`).get()).data();
   assert.deepEqual({ ...doc, t: 0 }, { ...base, v: 1, t: 0, reg: 'forbidden' });
   const head = L.ledgerHead((await L.ledgerRef(db, 'cabA').get()).data());
-  assert.equal(head.n, 1); assert.equal(r.sealed, 1);
+  assert.equal(head.n, 4); assert.equal(r.sealed, 4);
   assert.deepEqual(head.lv.base, { [id]: 1 }, 'a base entry, at level 1');
   const E = await L.ledgerEntries(db, 'cabA');
   assert.deepEqual(L.ledgerVerify(E.head, E.entries), { ok: true }, 'the chain holds');
-  assert.deepEqual(E.entries.map(e => [e.k, e.x, e.v, e.o]), [['base', id, 1, 'caBase']]);
+  assert.deepEqual(E.entries.map(e => [e.k, e.x || e.m, e.v ?? e.c, e.o]), [['base', id, 1, 'caBase'], ['build', 'boltRifle', 20, 'caBase'], ['build', 'landship', 10, 'caBase'], ['div', r.starter.div, 'form', 'caBase']]);
+  const army = (await F.forcesRef(db, 'cabA').get()).data();
+  assert.deepEqual([Object.keys(army.div), army.div[r.starter.div].b, army.div[r.starter.div].s.map(s => [s.m, s.u]), army.rv, army.reg], [[r.starter.div], id, [['boltRifle', { 1: 20 }], ['landship', { 1: 10 }]], 1, 'forbidden'], 'its starter division, in the army record');
   const pub = (await db.doc('caPublic/cabA').get()).data();
   assert.deepEqual(pub.bases, [{ id, hex: K.c(0, 0), lv: 1, nm: 'Camp Marrow' }]);
   assert.equal(pub.reg, 'forbidden');
@@ -147,7 +150,8 @@ test('the price: set aside in the saved record under the payment’s id, coverin
   const ok = await setAside(db, 'cabA', P2);
   assert.equal((await found('cabA', { c: K.c(0, 10), k: 'fort', w: 'Ardent', pay: ok })).base.pay, ok);
   assert.equal((await db.collection(`caForces/cabA/${B.BASE_KIND_COL}`).get()).size, 2, 'nothing written for a refusal');
-  assert.equal(L.ledgerHead((await L.ledgerRef(db, 'cabA').get()).data()).n, 2);
+  assert.equal(L.ledgerHead((await L.ledgerRef(db, 'cabA').get()).data()).n, 8, 'two foundings, two starter divisions');
+  assert.deepEqual(L.ledgerCounts(L.ledgerHead((await L.ledgerRef(db, 'cabA').get()).data())), { boltRifle: { 1: 40 }, landship: { 1: 20 } });
 });
 
 test('on land: never at sea, unless the nation made the land; never on a free city or a settlement', async () => {
@@ -170,7 +174,7 @@ test('on land: never at sea, unless the nation made the land; never on a free ci
   assert.equal((await found('cabA', { c: K.c(0, 0), k: 'camp', w: 'Marrow' })).ok, true, 'held by a nation again: the game judges whose');
 });
 
-test('the summary keeps the title it had', async () => {
+test('the summary keeps the title it had while the numbers of strength are not set', async () => {
   await F.publicWrite(db, { uid: 'cabA', reg: 'forbidden', src: { bases: [], power: 5000 }, titles: [100, 1000, 10000, 100000, 1000000] });
   assert.equal((await db.doc('caPublic/cabA').get()).get('title'), 'regional');
   await found('cabA', { c: block(1, 1).c(0, 0), k: 'camp', w: 'Marrow' });
@@ -188,7 +192,7 @@ test('bases are kept apart: on the hex, closer than the gap, this nation’s or 
   assert.equal(r.ok, true, 'exactly the gap away');
   assert.equal((await db.collection(`caForces/cabB/${B.BASE_KIND_COL}`).get()).size, 1);
   assert.equal((await db.collection(`caForces/cabA/${B.BASE_KIND_COL}`).get()).size, 1, 'nothing written for a refusal');
-  assert.equal(L.ledgerHead((await L.ledgerRef(db, 'cabA').get()).data()).n, 1);
+  assert.equal(L.ledgerHead((await L.ledgerRef(db, 'cabA').get()).data()).n, 4);
 });
 
 test('two nations founding side by side at the same moment: one base, the other refused', async () => {
@@ -336,7 +340,7 @@ test('each upgrade, Outpost to Command Base: its price set aside (gold from Fort
   }
   await assert.rejects(upAt('cabA', b.id, RICH, now), refused('ca_base_top'));
   const E = await L.ledgerEntries(db, 'cabA');
-  assert.deepEqual(E.entries.map(e => [e.k, e.v, e.o]), [['base', 1, 'caBase'], ['base', 2, 'baseUp'], ['base', 3, 'baseUp'], ['base', 4, 'baseUp'], ['base', 5, 'baseUp']]);
+  assert.deepEqual(E.entries.filter(e => e.k === 'base').map(e => [e.k, e.v, e.o]), [['base', 1, 'caBase'], ['base', 2, 'baseUp'], ['base', 3, 'baseUp'], ['base', 4, 'baseUp'], ['base', 5, 'baseUp']]);
   assert.deepEqual(L.ledgerVerify(E.head, E.entries), { ok: true }, 'the chain holds');
 });
 
@@ -362,7 +366,7 @@ test('upgrades refused: a payment that paid already, another’s base or none, a
   const end = now + Math.round(V.baseUpHours(cfg.vals, 2) * 3600000) / 4, res = await R.resolveRegion(db, 'forbidden', { now: end });
   assert.deepEqual(res.ev.map(e => e.ok), [true, true]);
   assert.deepEqual((await db.doc('caPublic/cabA').get()).get('bases').map(b => b.lv), [2, 2]);
-  assert.equal(L.ledgerHead((await L.ledgerRef(db, 'cabA').get()).data()).n, 4, 'two foundings, two levels');
+  assert.equal(L.ledgerHead((await L.ledgerRef(db, 'cabA').get()).data()).n, 10, 'two foundings, with a division each, and two levels');
   /* called off (the upgrade gone from the base): its event is dropped and nothing is raised */
   await upAt('cabA', a.id, RICH, end + 1);
   const ref = db.doc(`caForces/cabA/${B.BASE_KIND_COL}/${a.id}`), { up, ...rest } = (await ref.get()).data();
@@ -370,7 +374,7 @@ test('upgrades refused: a payment that paid already, another’s base or none, a
   const late = await R.resolveRegion(db, 'forbidden', { now: up.end });
   assert.deepEqual(late.ev.map(e => [e.ok, e.why]), [[false, 'ca_base_stale']]);
   assert.equal((await ref.get()).get('lv'), 2);
-  assert.equal(L.ledgerHead((await L.ledgerRef(db, 'cabA').get()).data()).n, 4);
+  assert.equal(L.ledgerHead((await L.ledgerRef(db, 'cabA').get()).data()).n, 10);
 });
 
 test('a real region’s nation: caBaseUp refused while ca1 is off, through the callable too, and nothing written', async () => {

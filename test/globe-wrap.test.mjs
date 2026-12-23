@@ -4,7 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {mapKit, bakeMaps} from '../scripts/bake-maps.mjs';
+import {mapKit} from '../scripts/bake-maps.mjs';
+import {mapOf} from './lib-maps.mjs';
 import { gameSource } from '../game/source.mjs';
 
 const html = gameSource();
@@ -75,10 +76,10 @@ test('the map is drawn once for each turn of the globe on screen', () => {
   assert.equal(t[0], -W * 0.8, 'the view’s own turn first');
 });
 
+/* the maps as generated: a baked one is the same map hex for hex (test/maps.test.mjs, and the build itself) */
 test('no land on any baked map touches land across the seam', () => {
-  const src = html, data = bakeMaps(src), ids = mapKit(src, 'meridian').ids;
-  for (const id of ids) {
-    const M = mapKit(src, id, {__edictum: {maps: JSON.parse(JSON.stringify(data))}}).bakedMap(), C2 = M.COLS;
+  for (const id of mapKit(html, 'meridian').ids) {
+    const M = mapOf(html, id), C2 = M.COLS;
     for (let r = 0; r < M.ROWS; r++) {
       const e = r * C2 + C2 - 1;
       if (M.T[e] < 2) continue;

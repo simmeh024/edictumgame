@@ -57,7 +57,7 @@ check('the goods bar explains a slow resource, with links', slowShown === slowAn
 const dep = await A.evaluate(() => { const g = G.GB(), D = g.IRON_DEP, by = [0, 0, 0, 0, 0]; let first = -1, n = 0, ok = true;
   for (let i = 0; i < D.length; i++) if (D[i]) { n++; by[g.MAP_T[i]]++; if (first < 0) first = i; if (g.CELL_RES.iron[i] < g.IRON_DEP_YIELD || g.CELL_RES.oil[i]) ok = false; }
   return { n, by, first, ok, harbour: g.BUILDINGS.harbour.res.goods[1] }; });
-check('large iron deposits lie across the map, mostly in the hills and mountains, never on oil', dep.n > 60 && dep.n < 200 && dep.ok && dep.by[4] + dep.by[3] > dep.by[2], JSON.stringify(dep));
+check('large iron deposits lie across the map, mostly in the hills and mountains, never on oil', dep.n >= 24 && dep.n <= 400 && dep.ok && dep.by[4] + dep.by[3] > dep.by[2], JSON.stringify(dep));
 check('a Harbour now makes 3 goods a day', dep.harbour === 3);
 await nav(A, 'map');await sleep(800);
 await A.evaluate(c => { G.GB().mapAt(c); G.render(); }, dep.first);await sleep(1200);

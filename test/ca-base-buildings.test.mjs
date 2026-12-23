@@ -16,6 +16,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import { fakeDb } from './ca-fake-db.mjs';
 import { readFileSync } from 'node:fs';
 import * as C from '../functions/ca-bld-core.js';
 import * as O from '../functions/ca-base-bld.js';
@@ -166,7 +167,7 @@ test('the requests are checked before anything is read', () => {
   assert.equal(O.bldPaid({ id: 'cbB', r: { timber: 99 } }, 'cbA', { timber: 60 }), false, 'another payment');
 });
 
-test('the op: ca1’s in the gate, behind it in the callable, paced with the bases, its due event handled', () => {
+test('the op: ca1’s in the gate, behind it in the callable, paced with the bases, its due event handled', async () => {
   assert.equal(O.BLD_OP, 'caBld');
   assert.ok(B.BASE_OPS.includes('caBld') && B.isBaseOp('caBld'), 'one of the base ops: paced with them (cab:)');
   assert.ok(CA_OPS.ca1.includes('caBld')); assert.equal(caPartOf('caBld'), 'ca1');
@@ -176,7 +177,13 @@ test('the op: ca1’s in the gate, behind it in the callable, paced with the bas
   assert.ok(gate > 0 && op > gate, 'the gate comes first');
   assert.deepEqual(J(LEDGER_KINDS.bld), { type: 'level', n: 'base building level' });
   assert.equal(R.RES_KINDS.bldUp, O.BLD_UP_DUE);
-  assert.equal(O.BLD_UP_DUE.load, V.BASE_UP_DUE.load, 'one load a nation a run, shared with the upgrades');
+  /* one load a nation a run, shared with the upgrades; a factory's reads the nation's open orders too, once (#820) */
+  const db = fakeDb(), state = new Map([['cfg', { vals: VALS }]]), ctx = { db, reg: 'forbidden', state }, keys = [];
+  await db.runTransaction(async tx => {
+    const S = await V.BASE_UP_DUE.load(tx, { u: 'u1', x: 'B1', d: { lv: 2 } }, ctx);
+    for (const k of ['depot', 'motor', 'armoury']) { assert.equal(await O.BLD_UP_DUE.load(tx, { u: 'u1', x: 'B1', d: { k, lv: 2 } }, ctx), S, k); keys.push([...state.keys()].filter(x => x.startsWith('ords:')).length); }
+  });
+  assert.deepEqual(keys, [0, 1, 1]);
   const src = read('functions/ca-base-bld.js');
   assert.match(src, /forcesGate\(reg, parts\);/);
   assert.ok(!/Date\.now\(\)\s*[,;)]/.test(src.slice(src.indexOf('export const BLD_UP_DUE'))), 'the handler keeps the run’s clock');
@@ -188,7 +195,7 @@ function handled(b, d, now) {
   const writes = [], tx = { set: (r, x, o) => writes.push([r.path, J(x), o]) };
   const db = { doc: p => ({ path: p }), collection: c => ({ doc: id => ({ path: c + '/' + id }) }) };
   const S = { L: { db, uid: 'u1', ref: { path: 'caLedger/u1' }, head: ledgerHead(null) }, bases: new Map([['B1', b]]) };
-  const ctx = { db, reg: 'forbidden', parts: OFF, now, state: new Map() };
+  const ctx = { db, reg: 'forbidden', parts: OFF, now, state: new Map([['cfg', { vals: VALS }], ['ords:u1', []]]) };
   return { out: O.BLD_UP_DUE.run(tx, { u: 'u1', x: 'B1', d }, S, ctx), writes, S };
 }
 test('the resolver finishes a build at its end: the base written, the level sealed in the ledger', () => {

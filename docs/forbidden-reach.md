@@ -616,7 +616,7 @@ GitHub issue.
 - `test/forbidden-role.test.mjs` (in `test:admin`);
 - `test/rules.test.mjs`;
 - `test/forbidden-reach.test.mjs` (in `test:fx`);
-- the browser suite `forbidden` (`test/forbidden-e2e.mjs`, group 12).
+- the browser suite `forbidden` (`test/forbidden-e2e.mjs`).
 
 **Depends on** nothing.
 
@@ -720,7 +720,7 @@ GitHub issue.
   - `test/forbidden-db-caller.test.mjs` (in `test:admin`): `db.js` itself; the ops through the Functions emulator, with
     both databases snapshot; closing a test account; the interleaved calls and the caches, on the handlers in one
     process (the Functions emulator gives calls made at once workers of their own, so they share no cache); the pins.
-  - The browser suite `forbidden-db-page` (`test/forbidden-db-page-e2e.mjs`, group 13): the page's prototype behind the
+  - The browser suite `forbidden-db-page` (`test/forbidden-db-page-e2e.mjs`): the page's prototype behind the
     wall, and a player's game that never asks `forbidden` for anything.
 - **Known gap, for PR 11:** a write in `forbidden` fires no trigger (see "Triggers" above). PR 11 decided none is
   needed.
@@ -786,7 +786,7 @@ nations, and why the referee learns them in PR 6.
     both databases snapshot whole before and after.
   - `test/rules.test.mjs` and `test/forbidden-db-rules.test.mjs`: a record naming `forbidden` refused under the real
     rules, and one naming a real region refused behind the wall.
-  - The browser suite `forbidden-region` (`test/forbidden-region-e2e.mjs`, group 11): a player's game, the admin's
+  - The browser suite `forbidden-region` (`test/forbidden-region-e2e.mjs`): a player's game, the admin's
     section, the observer's map and computer nations, which database each tab asks, and the way home.
 - **Depends on** 4. Behind the gate.
 
@@ -880,7 +880,7 @@ account by custom token" under Decisions above for why it is a second account.
     custom token signing in and founding in `forbidden`, a save naming a real region refused, the ops shut inside, the
     role off and on, and `close` taking the test account, its nation and the pair.
   - `test/forbidden-db.test.mjs` (in `test:fx`): `fra` in the wall's `isAdmin()`, and nowhere in `firestore.rules`.
-  - The browser suite `forbidden-enter` (`test/forbidden-enter-e2e.mjs`, group 10): the whole round trip in a real game
+  - The browser suite `forbidden-enter` (`test/forbidden-enter-e2e.mjs`): the whole round trip in a real game
     page, with every request counted against the database it names and the two nations' copies in this browser read
     apart.
 - **Depends on** 3, 4, 5. The role is the gate, so these ops are not in the ship-dark registry (see Scope).
@@ -979,7 +979,7 @@ section (`game/edictum.html`); no server operation and no rule changed.
   - `test/forbidden-switch.test.mjs` (in `test:fx`): who sees the switch and who does not, both shapes and the lock,
     the banner in English and French, the watermark's own picture and its switch, the page each side keeps, the five
     places the game hangs all of it, and the styles read for the Reach's own attribute.
-  - The browser suite `forbidden-enter` (`test/forbidden-enter-e2e.mjs`, group 10) gained this PR's acceptance: the
+  - The browser suite `forbidden-enter` (`test/forbidden-enter-e2e.mjs`) gained this PR's acceptance: the
     passer-by with no switch and no hint, the locked switch before the stamp and the open one after, the banner, the
     frame, the watermark and the switch on three pages of a test session and on a phone, the watermark's switch
     turning it off and on, and a round trip made with the switcher itself that comes back to the page it left.
@@ -1147,7 +1147,7 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
   - **Tests.** `test/region-clock.test.mjs` (in `test:fx`) runs the game's own growth clock at both rates (six real
     hours are a quarter of a day in a real region and a whole day in the Reach, and a computer nation is unmoved), and
     lists every site that writes a length, so none can go back to the wall clock; it also holds the save permit's
-    allowance and the queue's floor to the region's clock. `test/forbidden-enter-e2e.mjs` (browser group 10) asks a
+    allowance and the queue's floor to the region's clock. `test/forbidden-enter-e2e.mjs` (a CI browser suite) asks a
     real test session in the browser: a work of eight hours takes two in there, a real region asked from inside is
     untouched, the desk's pace is seven and a half minutes, and at home a work of eight hours takes eight again.
 - **9c. Research, the Moon and the gold towns (done).**

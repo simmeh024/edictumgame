@@ -77,6 +77,9 @@ Three civic ops (`docs/ca-forces.md` › The gate; registered under `ca1` in `fu
 | `caDivMove` | `{rv, from, to, u}` | units `u` from a division's slot `{d, i}` or the reserve's `{b, i}` to a slot `{d, i}`, a new slot `{d}`, or the reserve `{b}` |
 | `caDivDisband` | `{rv, d}` | every battalion of division `d` back to its base's reserve |
 
+A division also comes with every base a nation founds: its starter (#820, `docs/ca-bases.md`), and Muster Day forms two
+(#807, `docs/ca-muster.md`).
+
 The server, in one transaction:
 
 1. checks the request's shape before it reads anything (`divInput`);
