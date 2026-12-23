@@ -121,14 +121,14 @@ for (const theme of ['light', 'dark']) {
     const AR = [[2, 'bend'], [3, 'bend'], [2, 'chief'], [3, 'chief'], [2, 'resp'], [2, 'addo'], [5, ''], [6, ''], [8, '']];
     let shrunk = 0, n = 0, t = performance.now();
     for (const s of Object.keys(X.CZ_SHIELDS)) { const el = document.createElementNS('http://www.w3.org/2000/svg', 'path'); el.setAttribute('d', X.czShieldPath(s)); host.appendChild(el);
-      /* the bordure as the arms draw it: a broad stroke along the shield's edge */
-      const bd = el.cloneNode(); bd.setAttribute('fill', 'none'); bd.setAttribute('stroke', '#000'); bd.setAttribute('stroke-width', '22'); host.appendChild(bd);
+      /* the bordure as the arms draw it: a broad stroke along the shield's edge, or a band of its own (the Tracery's) */
+      const hold = document.createElementNS('http://www.w3.org/2000/svg', 'g'); hold.innerHTML = X.czDivBody('bordure', '#000', X.czShieldPath(s)); host.appendChild(hold); const bd = hold.firstElementChild, line = bd.getAttribute('fill') === 'none';
       for (const d of ['plain', 'bordure']) for (const [cn, ca] of AR) { if (d === 'bordure' && cn < 5) continue;
         const a = X.czCleanArms({ s, d, t: ['azure', 'or'], c: 'c-star', ct: 'or', cn, ca, m: 0, on: 1 }), sp = X.czChargeSpots(a); n++;
-        const clear = (x, y) => el.isPointInFill(new DOMPoint(x, y)) && !(d === 'bordure' && bd.isPointInStroke(new DOMPoint(x, y)));
+        const clear = (x, y) => el.isPointInFill(new DOMPoint(x, y)) && !(d === 'bordure' && (line ? bd.isPointInStroke(new DOMPoint(x, y)) : bd.isPointInFill(new DOMPoint(x, y))));
         if (sp.length !== cn) out.push(`${s} ${cn} ${ca}: ${sp.length} spots`);
         for (const [x, y, k] of sp) if (!RING.every(([u, v]) => clear(x + u * 46 * k, y + v * 46 * k))) { out.push(`${s} ${d} ${cn} ${ca}: a charge at ${x.toFixed(1)},${y.toFixed(1)} crosses the edge`); break; }
-        if (sp[0][2] < X.czChargePos(a).s * (cn === 2 ? .6 : .48) - 1e-9 && cn < 5) shrunk++; } el.remove(); bd.remove(); }
+        if (sp[0][2] < X.czChargePos(a).s * (cn === 2 ? .6 : .48) - 1e-9 && cn < 5) shrunk++; } el.remove(); hold.remove(); }
     host.remove();
     const old = JSON.stringify([[2, ''], [3, ''], [3, 'fess'], [3, 'pale'], [2, 'pale']].map(([cn, ca]) => X.czChargeSpots({ s: 'lozenge', d: 'plain', c: 'c-lion', cn, ca }).map(p => p.map(n => Math.round(n * 100) / 100))));
     const ok8 = X.agCheck({ s: 'heater', d: 'plain', t: ['azure', 'or'], c: 'c-star', ct: 'or', cn: 8, m: 0, on: 1 }).map(i => (i.ok ? 'ok ' : 'W ') + i.t);

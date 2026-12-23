@@ -64,7 +64,7 @@ test('the Office: every new piece in the leader from above, the new inks with cl
   const look = source.slice(source.indexOf('function ofcLook(n){'), source.indexOf('\n}', source.indexOf('function ofcLook(n){')));
   const lim = Object.fromEntries([...look.matchAll(/(\w):num\(L\.\w,[^,]+,(\d+)\)/g)].map(m => [m[1], +m[2]]));
   assert.deepEqual(lim, { s: core.s.length, h: core.h.dark.length, e: core.e.dark.length, w: core.w.length, d: office('leader-gold.json').d.length, x: core.x.length }, 'ofcLook takes every piece there is a picture of');
-  assert.deepEqual(lim, { s: PT10.s + 10, h: PT10.h + 10, e: PT10.e + 10, w: PT10.w + 10 + 1 /* the Retro Pack's headphones */, d: PT10.d + 10, x: PT10.x + 10 + 3 /* the Saga Pack's wolf-fur cloak, the Retro Pack's sunglasses, the Nation Identity Card Pack's lanyard */ });
+  assert.deepEqual(lim, { s: PT10.s + 10, h: PT10.h + 10, e: PT10.e + 10, w: PT10.w + 10 + 3 /* the Retro Pack's headphones, the Medieval Pack's coif and oak-leaf crown */, d: PT10.d + 10, x: PT10.x + 10 + 3 /* the Saga Pack's wolf-fur cloak, the Retro Pack's sunglasses, the Nation Identity Card Pack's lanyard */ });
   assert.ok(+(source.match(/OFC_V='(\d+)'/) || [])[1] >= 4, 'a new version, so open games fetch the new pictures');
   const ids = s => new Set([...s.matchAll(/ id="([^"]+)"/g)].map(m => m[1]));
   const pics = [...core.s, ...core.w, ...core.x, ...Object.values(core.h).flat(), ...Object.values(core.e).flat()];

@@ -209,4 +209,4 @@ function asArrSegs(a){
   const ok=opts.filter(([v])=>!v||czArrOk(a,n,v));
   return asSeg('How many','cn',[[1,'One'],[2,'Two'],[3,'Three'],[5,'Five'],[6,'Six'],[8,'Eight']],n)+(ok.length?asSeg('Arranged','ca',ok,cur):'');
 }
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.AST=()=>({AG,AS,AS_KD,AS_KIND,UNLOCKS,CZ_SHIELDS,AR_FIT,czArrOk,czArrFit,czChargePos,czShieldPath,agCheck,agRule,agShares,agMend,asKd,asNorm,asFind,czChargeSpots,czBlazon,czCleanArms,czArmsSVG,czShHow});}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.AST=()=>({AG,AS,AS_KD,AS_KIND,UNLOCKS,CZ_SHIELDS,AR_FIT,czArrOk,czArrFit,czChargePos,czShieldPath,czDivBody,agCheck,agRule,agShares,agMend,asKd,asNorm,asFind,czChargeSpots,czBlazon,czCleanArms,czArmsSVG,czShHow});}catch(e){}
