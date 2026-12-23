@@ -7,6 +7,7 @@ import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mapKit } from '../scripts/bake-maps.mjs';
+import { mapOf } from './lib-maps.mjs';
 import { gameSource } from '../game/source.mjs';
 
 const src = gameSource();
@@ -22,7 +23,7 @@ const vars = s => s.replace(/^const /gm, 'var ').replace(/^let /gm, 'var ');
 
 /* a region's map as the page has it: generated, wrapped east to west, with the lake code run over it */
 function region(id) {
-  const K = mapKit(src, id), MAP = K.generate(), ctx = vm.createContext({ MAP, landName: c => MAP.comp[c] >= 0 ? 'land' + MAP.comp[c] : 'a remote islet' });
+  const MAP = mapOf(src, id), ctx = vm.createContext({ MAP, landName: c => MAP.comp[c] >= 0 ? 'land' + MAP.comp[c] : 'a remote islet' });
   vm.runInContext(WRAP, ctx);
   ctx.MAP_T0 = MAP.T.slice();
   vm.runInContext(vars(LAKES), ctx);

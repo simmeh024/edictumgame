@@ -1,12 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import {armExile,runExileTimer,prepareExileOutcome,writeExileOutcome,EVENT,EXILE_TITLE,EXILE_TEXT,EXILE_THREAT,EXILE_SATISFIED} from '../functions/haalesh-exile.js';
 import {assemblyEngine} from '../functions/assembly-engine.js';
-import {createExileWorld,allocateExileHomeland} from '../functions/exile-world.js';
-import {EXILE_ID,exileDefinition} from '../functions/exile-npc.js';
-import {exileSource} from '../tools/exile-source.mjs';
-import { gameSource } from '../game/source.mjs';
+import {EXILE_ID} from '../functions/exile-npc.js';
 const now=Date.now(),E=assemblyEngine('cloudspine',[]),current=E.cycle(now),PUB='worldEvents/'+EVENT,PRIVATE='serverEvents/'+EVENT,ROOT='assemblyRegions/cloudspine';
 function database(){
  const data=new Map([['worldEvents/dhaluun-cloudspine-v1',{haalesh:{v:1,t:now-864e5}}],[ROOT,{rev:10,haalesh:{v:1,t:now-864e5}}],[ROOT+'/cycles/'+current,{c:current,k:'player-current',ti:'Current vote'}],[ROOT+'/cycles/'+(current+1),{c:current+1,k:'dhaluun-condemnation-v1',ti:'Existing condemnation'}]]),writes=[];
@@ -48,19 +44,5 @@ test('passage creates the protected NPC descriptor and Haalesh’s threat only a
  await db.runTransaction(async tx=>assert.equal(await prepareExileOutcome(tx,db,ctx,now),null));assert.equal(count,1);
  const early=database(),futureCtx=closing(early,1,{c:current,at:E.t0(current+1)});await early.runTransaction(async tx=>assert.equal(await prepareExileOutcome(tx,early,futureCtx,now,{allocate:async()=>{throw new Error('Must not allocate early.');}}),null));
 });
-/* the model as the server's package holds it (tools/exile-source.mjs): the page's script with Cloudspine's map baked beside it */
-const html=gameSource(),source=exileSource(html);
-test('the exact server game model creates seven hexes and a capital, keeps every existing owner and city, and creates nothing for pending or rejected requests',async()=>{
- const world=createExileWorld({rows:[],dhaluun:null},{now,source});await world.verify(null);const before=world.snapshot(),c=current-1,event={v:1,reg:'cloudspine',c,t:E.t0(c),ends:E.t0(c+1)};
- assert.equal(before.ids.includes(EXILE_ID),false);world.install({...event,phase:'published'});assert.equal(world.snapshot().ids.includes(EXILE_ID),false);world.install({...event,phase:'rejected'});assert.deepEqual(world.snapshot().owner,before.owner);
- const nation={...world.plan(),t:now};world.install({...event,phase:'passed',nation});const after=world.snapshot();assert.equal(after.ids.filter(id=>id===EXILE_ID).length,1);assert.equal(after.owner.filter(o=>after.ids[o]===EXILE_ID).length,7);assert.ok(after.cities.some(c=>c.fid===EXILE_ID&&c.nm==='Refuge'));
- for(let c=0;c<before.owner.length;c++)if(before.owner[c]>=0)assert.equal(after.ids[after.owner[c]],before.ids[before.owner[c]]);for(const city of before.cities)assert.ok(after.cities.some(c=>c.fid===city.fid&&c.id===city.id&&c.c===city.c));
- world.install({...event,phase:'passed',nation});assert.equal(world.snapshot().ids.filter(id=>id===EXILE_ID).length,1);
- const cold=createExileWorld({rows:[],dhaluun:null,exile:{...event,phase:'passed',nation}},{now,source});assert.deepEqual(cold.snapshot().cities,after.cities);
- const def=exileDefinition(nation);assert.equal(def.name,'Free Haalesh');const future=current+1,L={...event,c:future,k:'later-vote',cat:'trade',by:'npc-cloudspine-dhaluun',g:0};
- const eng=assemblyEngine('cloudspine',[],[],{exile:nation});assert.equal(eng.tally({...L,c:current-1},current-1,[],now,null).rows.some(r=>r.id===EXILE_ID),false);assert.equal(eng.tally(L,future,[],E.t0(future+1)-1,null).rows.some(r=>r.id===EXILE_ID),true);
-});
-test('the real server allocator validates the new territory before returning its immutable descriptor',async()=>{
- const tx={getAll:async()=>[]},db={doc:path=>({path})},c=current-1,event={v:1,reg:'cloudspine',phase:'published',c,t:E.t0(c),ends:E.t0(c+1)};
- const n=await allocateExileHomeland(tx,db,{rows:[],dhaluun:null,publicKey:null},event,now,{source});assert.equal(n.id,EXILE_ID);assert.equal(n.land.length,7);assert.ok(n.land.includes(n.cap));
-});
+/* The vote passed on 4 December 2026 and the server gave Free Haalesh its seven hexes then, once and for all. The two tests
+   that ran the whole game to choose them went on 23 December 2026: that never happens again. */

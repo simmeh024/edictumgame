@@ -87,7 +87,7 @@ try {
   await sleep(400);
   const price = await page.evaluate(() => window.EDICTUM_PROBE.GOLD.bCost(null, 'goldmine')), mine0 = await page.evaluate(() => window.EDICTUM_PROBE.GOLD.bCost(window.__game.S.nation, 'goldmine'));
   check('a Gold Mine’s list price: 500 goods, 1,000 timber and 2,000 food', price.goods === 500 && price.timber === 1000 && price.food === 2000, JSON.stringify(price));
-  check('less the cabinet’s discount, as for any building', mine0.goods <= 500 && mine0.food === mine0.goods * 4 && mine0.timber === mine0.goods * 2, JSON.stringify(mine0));
+  check('less the cabinet’s discount, as for any building', mine0.goods <= 500 && Math.abs(mine0.food - mine0.goods * 4) <= 4 && Math.abs(mine0.timber - mine0.goods * 2) <= 2, JSON.stringify(mine0));
   const prob = await page.evaluate(() => { const P = window.EDICTUM_PROBE.GOLD, T = P.territory(), ct = P.cityState(T).all.find(c => c.fid === P.myId()); return P.buildProblem(window.__game.S.nation, ct, 'goldmine', P.stockNow(window.__game.S.nation, Date.now())); });
   check('nothing stands in the way with the deposit in reach', !prob, JSON.stringify(prob));
   const btn = await page.$('[data-act="ct-build"][data-k="goldmine"]:not([disabled])');

@@ -42,6 +42,13 @@ export async function until(fn, ms = 8000, step = 150) {
   return v;
 }
 
+// The Firestore emulator takes 5 to 7 seconds over its first answer, and longer while a page and the functions start beside
+// it; a page kept waiting for more than 10 reports an error. Most suites wake it with clearEmulators(); for the others the
+// first player waits for that answer (Goods and Statistics failed on it with every check passed, 23 December 2026).
+// A suite without the emulators is refused at once and goes on.
+let awake;
+const databaseAwake = () => awake ??= fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/nations/none`, { signal: AbortSignal.timeout(60000) })
+  .then(r => r.arrayBuffer()).catch(() => {});
 // A player is a browser profile of its own (own storage, so its own anonymous account).
 // opts: vp {width,height}, dpr (device pixel ratio, for sharper screenshots), dark, inject (default true: config and emulators set by the test),
 //       block (a RegExp of requests to fail), tag (a name for error reports),
@@ -54,6 +61,7 @@ export async function until(fn, ms = 8000, step = 150) {
 // Every conquest needs the referee's seal (REF_EPOCH is set back to January 2026). window.G is the
 // game's probe: its state S and a few of its functions (EDICTUM_PROBE in game/edictum.html).
 export async function player(tag, opts = {}) {
+  await databaseAwake();
   /* opts.ua: a browser's user agent, such as a phone's (the game sends a phone to Google and back rather than a pop-up) */
   const ctx = await browser.newContext({ viewport: opts.vp || { width: 1280, height: 900 }, deviceScaleFactor: opts.dpr || 1, colorScheme: opts.dark ? 'dark' : 'light', acceptDownloads: true, storageState: opts.storageState,
     ...(opts.ua ? { userAgent: opts.ua, isMobile: /Mobile/.test(opts.ua), hasTouch: /Mobile/.test(opts.ua) } : {}) });
@@ -116,10 +124,14 @@ export async function settle(p,good){
   const settled=()=>p.evaluate(()=>!G.S.nation.inbox.some(x=>x.id==='fd-settle'));
   for(let i=0;i<4&&!(await settled());i++){
     /* a redraw just then (a feed's first news) can swallow the click on Suggest: pick again until Settle is offered */
-    await p.click('[data-act="map-suggest"]');
+    /* settling that takes the game longer than the wait below has put Suggest away: then there is nothing left to press */
+    await p.waitForFunction(()=>!G.S.nation.inbox.some(x=>x.id==='fd-settle')||document.querySelector('[data-act="map-suggest"]'),undefined,{timeout:30000}).catch(()=>{});
+    if(await settled())break;
+    if(!(await p.click('[data-act="map-suggest"]',{timeout:8000}).then(()=>1,()=>0))){console.log('settle: Suggest could not be pressed',JSON.stringify(await p.evaluate(()=>({pick:G.S.mapPick,msg:G.S.mapMsg,loc:G.S.nation.loc,view:G.S.view})).catch(()=>null)));continue;}
     if(good){let k=1;for(;k<60;k++){const c=await p.evaluate(()=>G.S.mapPick);if(c!=null&&await good(c))break;await p.click('[data-act="map-suggest"]');}if(k>1)console.log(`settle: suggestion ${k} taken`);}
     if(!(await p.waitForSelector('[data-act="settle"]',{timeout:6000}).catch(()=>null))){console.log('settle: no Settle button after Suggest',JSON.stringify(await p.evaluate(()=>({pick:G.S.mapPick,msg:G.S.mapMsg,view:G.S.view,wait:G.LAND().landWait()})).catch(()=>null)));continue;}
-    await p.click('[data-act="settle"]');
+    /* the same redraw can take Settle away again before the click: then the next round suggests anew */
+    if(!(await p.click('[data-act="settle"]',{timeout:8000}).then(()=>1,()=>0)))console.log('settle: the Settle button went before the click');
     await p.waitForFunction(()=>!G.S.nation.inbox.some(x=>x.id==='fd-settle'),undefined,{timeout:8000}).catch(()=>{});
   }
   if(!(await settled()))throw new Error('Settling did not take: '+JSON.stringify(await p.evaluate(()=>({pick:G.S.mapPick,msg:G.S.mapMsg,loc:G.S.nation.loc,view:G.S.view}))));

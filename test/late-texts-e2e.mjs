@@ -5,9 +5,10 @@
 // text in before the game, as before that day, and with it held back while every page is visited. Once all text is in:
 // no binding holds a placeholder, no template is left unfilled that the first had filled, and the edicts and the
 // computer nations are the same in both.
-//   npm run test:late-texts   (this builds the audit game itself, and the ordinary game again when it is done: the
+//   npm run test:late-texts   (this builds the audit game itself, and puts the ordinary game back when it is done: the
 //   Hosting emulator serves public/ from disk)
-import { readFileSync, readdirSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,9 +16,12 @@ import { player, open, found, check, finish, sleep } from './lib.mjs';
 
 const repo = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), assets = path.join(repo, 'public', 'assets');
 const PY = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
-const build = audit => { const r = spawnSync(PY, ['build.py'], { cwd: repo, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, LATE_AUDIT: audit ? '1' : '' } }); if (r.status !== 0) throw new Error('build.py failed'); };
-build(true);
+const pub = path.join(repo, 'public'), kept = path.join(mkdtempSync(path.join(os.tmpdir(), 'late-texts-')), 'public');
+cpSync(pub, kept, { recursive: true });   /* the ordinary game, to put back: a second build would take a minute */
+const restore = () => { rmSync(pub, { recursive: true, force: true }); cpSync(kept, pub, { recursive: true }); rmSync(path.dirname(kept), { recursive: true, force: true }); };
 try {
+const built = spawnSync(PY, ['build.py'], { cwd: repo, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, LATE_AUDIT: '1' } });
+if (built.status !== 0) throw new Error('build.py failed');
 const lateFiles = readdirSync(assets).filter(f => /^(content|story-[a-z]+)\.[0-9a-f]+\.js$/.test(f));
 const late = lateFiles.map(f => readFileSync(path.join(assets, f), 'utf8'));
 check('an audit build with the edicts’ text and three stories after start', lateFiles.length === 4 && readdirSync(assets).some(f => /^game\.[0-9a-f]+\.js$/.test(f) && readFileSync(path.join(assets, f), 'utf8').includes('__edictumAudit')), lateFiles.join());
@@ -78,8 +82,11 @@ check('both pages list the same bindings', Object.keys(E).join() === Object.keys
 const holding = Object.keys(L).filter(k => (L[k] || '').includes('\u2063'));
 check('once the text is in, no binding holds a placeholder', !holding.length, holding.join());
 /* {N}-style words, and the colours a glyph is filled with (fill="$b": a memo that kept a placeholder, 20 December 2026) */
-const TOK = /\{(?:N|D|L|CAP|NB|NBD|NBL|NBCAP|LDR|CUR|A|As|DISH)\}|=\\?"\$[a-z]{1,2}\\?"/g, toks = o => Object.values(o).reduce((s, v) => s + ((v || '').match(TOK) || []).length, 0);
-check('no template is left unfilled that the text in before the game had filled', toks(L) <= toks(E), toks(E) + ' / ' + toks(L));
+const TOK = /\{(?:N|D|L|CAP|NB|NBD|NBL|NBCAP|LDR|CUR|A|As|DISH)\}|=\\?"\$[a-z]{1,2}\\?"/g, tok = v => ((v || '').match(TOK) || []).length, toks = o => Object.values(o).reduce((s, v) => s + tok(v), 0);
+/* a failure says which bindings differ. dspMemo by one: the Dispatch keeps the template of its readers' letters, so a load
+   that made another day's edition as well has one more, which no player sees (CI, 23 December 2026) */
+const differ = Object.keys(L).filter(k => tok(L[k]) !== tok(E[k])).map(k => `${k} ${tok(E[k])}→${tok(L[k])}`);
+check('no template is left unfilled that the text in before the game had filled', toks(L) <= toks(E), [toks(E) + ' / ' + toks(L), ...differ].join(', '));
 /* the edicts' own flags (nbx, read from the text) and the computer nations' laws (their pool and their filled-in text) */
 const norm = x => (x || '').replace(/"@\d+"/g, '"@"').replace(/\b1[78]\d{11}\b/g, 'T').replace(/-?\d+\.\d{4,}/g, 'F');
 for (const k of ['ISSUES', 'ISSUE_BY_ID', 'ISSUES_RANDOM', 'NPC_NATIONS', 'NPC_BASE']) {
@@ -87,5 +94,5 @@ for (const k of ['ISSUES', 'ISSUE_BY_ID', 'ISSUES_RANDOM', 'NPC_NATIONS', 'NPC_B
   check(`${k} is the same whether the text came before the game or after`, a.length > 100 && a === b, a === b ? '' : a.slice(Math.max(0, i - 150), i + 150) + '  ≠  ' + b.slice(Math.max(0, i - 150), i + 150));
 }
 check('no page errors either way', !errs.early.length && !errs.late.length, JSON.stringify(errs));
-} finally { build(false); }
+} finally { restore(); }
 await finish();

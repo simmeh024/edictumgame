@@ -68,8 +68,8 @@ the same page, byte for byte. See `docs/game-source.md`.
 
 ## Merging
 
-- Every pull request adds its test files to the front of the `test:fx` line in `package.json`, so parallel pull
-  requests conflict there. Merge them one at a time and keep both sides' files when resolving.
+- A quick test (`test/<name>.test.mjs`) runs by being there: `npm run test:fx` finds it, and `package.json` lists none.
+  A browser suite needs a script in `package.json` and one line in `test/browser-suites.json` (README, "Tests").
 - `main` requires "Test the game end to end" and the rules and referee checks; `gh pr merge --auto` waits for them.
 - The Bundle size check fails a pull request that grows game.js, content.js or app.css by more than 20 KB brotli,
   unless it carries the label `size-ok`. Add the label only when the growth is meant.

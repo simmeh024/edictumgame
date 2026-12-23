@@ -484,7 +484,10 @@ check('the desk of a test session fills at the region\'s pace, not the world\'s'
    FR-VIT-HWCM, 13 Dec 2026: the tester's roads and bridge were all gone once the page read the record again, because
    mpRouteShape asked for the full length on the real clock). It is stamped as the page's builders stamp one
    (mpBuildRoute: d = now + regMs(steps × 15 minutes)), on two hexes of land side by side: the record's normaliser asks
-   for a route's shape, not for a city at its end. */
+   for a route's shape, not for a city at its end. Built only once the page has read the test nation's own save: a second
+   after the switch in, the page still shows its copy from the last visit, and a change made on that copy is set aside for
+   the newer save, with a word to the player (CI, 22 and 23 Dec 2026: no road). No player builds a road in a second. */
+await P.waitForFunction(() => G.S.ownIn === true, null, { timeout: 30000 });
 const roadIn = await P.evaluate(() => {
   const M = G.HMB().MAP, f = window.EDICTUM_PROBE.fbr; let a = -1, b = -1;
   for (let c = 0; c < M.N && a < 0; c++) if (M.T[c] >= 2) for (let k = 0; k < 6; k++) { const x = M.nbr[c * 6 + k]; if (x >= 0 && M.T[x] >= 2) { a = c; b = x; break; } }

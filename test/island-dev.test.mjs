@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { parse } from 'acorn';
 import { mapKit } from '../scripts/bake-maps.mjs';
+import { mapOf } from './lib-maps.mjs';
 import { gameSource } from '../game/source.mjs';
 
 const source = gameSource();
@@ -83,7 +84,7 @@ test('three edicts, after the 550th, 750th and 900th decision: a town, a land br
 
 /* ── the plans, on every region's real map ── */
 function region(id) {
-  const K = mapKit(source, id), MAP = K.generate();
+  const MAP = mapOf(source, id);
   const ctx = vm.createContext({ MAP, console, landName: c => 'land' + MAP.comp[c], RECL: { sig: 's', owner: new Map(), isl: new Map(), isb: new Map() } });
   vm.runInContext(WRAP, ctx);
   ctx.MAP_T0 = MAP.T.slice();
@@ -130,7 +131,7 @@ test('on every region: a town on the island clear of cities, the shortest free w
   const ids = mapKit(source, 'meridian').ids;
   let tried = 0, towns = 0, shallowTowns = 0, bridges = 0, grows = 0, bridgeLen = 0;
   for (const id of ids) {
-    const R = region(id), MAP = R.MAP, lake = R.lakeMap();
+    const R = region(id), MAP = R.MAP, T0 = R.MAP_T0, lake = R.lakeMap();   /* read once: a look at a vm global is slow */
     const coastal = [];
     for (let c = 0; c < MAP.N; c++) if (MAP.T[c] >= 2) for (let d = 0; d < 6; d++) { const j = MAP.nbr[c * 6 + d]; if (j >= 0 && MAP.T[j] === 1 && !lake[j]) { coastal.push(c); break; } }
     for (let s = 0; s < coastal.length; s += Math.max(1, Math.floor(coastal.length / 8))) {
@@ -145,9 +146,9 @@ test('on every region: a town on the island clear of cities, the shortest free w
         assert.equal(town.k, 1, `${id}: on the island`);
         assert.ok(onIsl.has(town.c), `${id}: on a hex of the island as raised`);
         for (const ct of CS.all) assert.ok(R.hexDist(ct.c, town.c) >= (ct.fid === 'me' ? 3 : 4), `${id}: clear of ${ct.fid}'s city`);
-        const shallowOk = isl.some(c => R.MAP_T0[c] === 1 && CS.all.every(ct => R.hexDist(ct.c, c) >= (ct.fid === 'me' ? 3 : 4)));
-        if (shallowOk) assert.equal(R.MAP_T0[town.c], 1, `${id}: a shallow hex where one will do (an older page keeps its city)`);
-        if (R.MAP_T0[town.c] === 1) shallowTowns++;
+        const shallowOk = isl.some(c => T0[c] === 1 && CS.all.every(ct => R.hexDist(ct.c, c) >= (ct.fid === 'me' ? 3 : 4)));
+        if (shallowOk) assert.equal(T0[town.c], 1, `${id}: a shallow hex where one will do (an older page keeps its city)`);
+        if (T0[town.c] === 1) shallowTowns++;
       }
       /* the bridge */
       const br = J(R.isdPick(n, 'bridge'));
@@ -158,7 +159,7 @@ test('on every region: a town on the island clear of cities, the shortest free w
         assert.equal(new Set(br.cells).size, br.cells.length);
         const F = R.islField(T, 0);
         for (const c of br.cells) {
-          assert.ok(MAP.T[c] < 2 && R.MAP_T0[c] < 2 && !lake[c] && T.owner[c] === -1, `${id}: ${c} is free sea`);
+          assert.ok(MAP.T[c] < 2 && T0[c] < 2 && !lake[c] && T.owner[c] === -1, `${id}: ${c} is free sea`);
           assert.ok(!(F.O[c] >= 0 && F.O[c] < F.D[c]), `${id}: ${c} is no nearer the neighbour`);
         }
         assert.ok(nbrs(MAP, br.cells[0]).some(j => onIsl.has(j)), `${id}: it starts at the island`);
@@ -167,7 +168,7 @@ test('on every region: a town on the island clear of cities, the shortest free w
         assert.ok(nbrs(MAP, br.cells.at(-1)).some(main), `${id}: it ends at the mainland`);
         assert.ok(!br.cells.slice(0, -1).some(c => nbrs(MAP, c).some(main)), `${id}: and no sooner`);
         /* no shorter way of free sea */
-        const free = c => MAP.T[c] < 2 && R.MAP_T0[c] < 2 && !lake[c] && T.owner[c] === -1 && !(F.O[c] >= 0 && F.O[c] < F.D[c]);
+        const free = c => MAP.T[c] < 2 && T0[c] < 2 && !lake[c] && T.owner[c] === -1 && !(F.O[c] >= 0 && F.O[c] < F.D[c]);
         const D = new Map(), q = []; for (const c of isl) for (const j of nbrs(MAP, c)) if (free(j) && !D.has(j)) { D.set(j, 1); q.push(j); }
         let best = Infinity; for (let h = 0; h < q.length; h++) { const a = q[h]; if (nbrs(MAP, a).some(main)) { best = Math.min(best, D.get(a)); continue; } for (const j of nbrs(MAP, a)) if (free(j) && !D.has(j)) { D.set(j, D.get(a) + 1); q.push(j); } }
         assert.equal(br.cells.length, best, `${id}: the shortest way`);
@@ -179,7 +180,7 @@ test('on every region: a town on the island clear of cities, the shortest free w
         assert.equal(g.k, 1); assert.equal(g.cells.length, 3);
         const grown = new Set(isl);
         for (const c of g.cells) {
-          assert.ok(MAP.T[c] < 2 && R.MAP_T0[c] < 2 && !lake[c] && T.owner[c] === -1, `${id}: ${c} is free sea`);
+          assert.ok(MAP.T[c] < 2 && T0[c] < 2 && !lake[c] && T.owner[c] === -1, `${id}: ${c} is free sea`);
           assert.ok(nbrs(MAP, c).some(j => grown.has(j)), `${id}: ${c} touches the island`);
           assert.ok(!nbrs(MAP, c).some(j => T.owner[j] === 1 && MAP.T[j] >= 2), `${id}: ${c} is not beside the neighbour`);
           grown.add(c);

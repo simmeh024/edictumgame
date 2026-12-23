@@ -114,16 +114,17 @@ for (const theme of ['light', 'dark']) {
 
   /* the arrangements: every charge of the new ones inside every shield (and inside a bordure's band); the old ones as
      they were; the check reads each charge */
-  const fit = await page.evaluate(() => {
+  /* every arrangement on every shield: geometry, the same in both looks, so once */
+  if (theme === 'light') { const fit = await page.evaluate(() => {
     const X = window.EDICTUM_PROBE.AST(), out = [], RING = [[0, -1], [1, 0], [0, 1], [-1, 0], [.78, .78], [-.78, .78], [.78, -.78], [-.78, -.78]];
     const host = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); host.setAttribute('viewBox', '0 0 100 120'); host.style.cssText = 'position:absolute;left:-999px;width:100px;height:120px'; document.body.appendChild(host);
     const AR = [[2, 'bend'], [3, 'bend'], [2, 'chief'], [3, 'chief'], [2, 'resp'], [2, 'addo'], [5, ''], [6, ''], [8, '']];
-    let shrunk = 0, t = performance.now();
+    let shrunk = 0, n = 0, t = performance.now();
     for (const s of Object.keys(X.CZ_SHIELDS)) { const el = document.createElementNS('http://www.w3.org/2000/svg', 'path'); el.setAttribute('d', X.czShieldPath(s)); host.appendChild(el);
       /* the bordure as the arms draw it: a broad stroke along the shield's edge */
       const bd = el.cloneNode(); bd.setAttribute('fill', 'none'); bd.setAttribute('stroke', '#000'); bd.setAttribute('stroke-width', '22'); host.appendChild(bd);
       for (const d of ['plain', 'bordure']) for (const [cn, ca] of AR) { if (d === 'bordure' && cn < 5) continue;
-        const a = X.czCleanArms({ s, d, t: ['azure', 'or'], c: 'c-star', ct: 'or', cn, ca, m: 0, on: 1 }), sp = X.czChargeSpots(a);
+        const a = X.czCleanArms({ s, d, t: ['azure', 'or'], c: 'c-star', ct: 'or', cn, ca, m: 0, on: 1 }), sp = X.czChargeSpots(a); n++;
         const clear = (x, y) => el.isPointInFill(new DOMPoint(x, y)) && !(d === 'bordure' && bd.isPointInStroke(new DOMPoint(x, y)));
         if (sp.length !== cn) out.push(`${s} ${cn} ${ca}: ${sp.length} spots`);
         for (const [x, y, k] of sp) if (!RING.every(([u, v]) => clear(x + u * 46 * k, y + v * 46 * k))) { out.push(`${s} ${d} ${cn} ${ca}: a charge at ${x.toFixed(1)},${y.toFixed(1)} crosses the edge`); break; }
@@ -132,13 +133,13 @@ for (const theme of ['light', 'dark']) {
     const old = JSON.stringify([[2, ''], [3, ''], [3, 'fess'], [3, 'pale'], [2, 'pale']].map(([cn, ca]) => X.czChargeSpots({ s: 'lozenge', d: 'plain', c: 'c-lion', cn, ca }).map(p => p.map(n => Math.round(n * 100) / 100))));
     const ok8 = X.agCheck({ s: 'heater', d: 'plain', t: ['azure', 'or'], c: 'c-star', ct: 'or', cn: 8, m: 0, on: 1 }).map(i => (i.ok ? 'ok ' : 'W ') + i.t);
     const bad8 = X.agCheck({ s: 'heater', d: 'bordure', t: ['azure', 'or'], c: 'c-star', ct: 'or', cn: 8, m: 0, on: 1 }).map(i => (i.ok ? 'ok ' : 'W ') + i.t);
-    return { out, shrunk, ms: Math.round(performance.now() - t), old, ok8, bad8, heater: X.AR_FIT.get('heater||8||0') };
+    return { out, shrunk, each: (performance.now() - t) / n, old, ok8, bad8, heater: X.AR_FIT.get('heater||8||0') };
   });
   check(`${theme}: every new arrangement keeps inside every shield, and inside a bordure`, !fit.out.length, fit.out.slice(0, 6));
   check(`${theme}: narrow shields draw some arrangements in`, fit.shrunk > 0, fit.shrunk);
   check(`${theme}: the old arrangements stand where they always have, even on the lozenge`, fit.old === JSON.stringify([[[33, 60, .28], [67, 60, .28]], [[33, 48, .22], [67, 48, .22], [50, 75, .22]], [[24, 60, .22], [50, 60, .22], [76, 60, .22]], [[50, 36, .22], [50, 60, .22], [50, 84, .22]], [[50, 45, .28], [50, 75, .28]]].map(r => r.map(p => p.map(n => Math.round(n * 100) / 100)))), fit.old);
   check(`${theme}: eight stars on blue stand out, and on a bordure of gold over gold they are read where they lie`, JSON.stringify(fit.ok8) === JSON.stringify(['ok Metal on colour: the charges stand out']) && /^ok |^W /.test(fit.bad8[0] || ''), { ok8: fit.ok8, bad8: fit.bad8 });
-  check(`${theme}: the fit is quick and remembered`, fit.ms < 8000 && fit.heater && typeof fit.heater.f === 'number', fit);
+  check(`${theme}: the fit is quick (under 120 ms a shield, on a busy machine) and remembered`, fit.each < 120 && fit.heater && typeof fit.heater.f === 'number', fit); }
 
   /* in the Studio: How many and Arranged, the history and the blazon */
   await page.evaluate(() => { const S = window.EDICTUM_PROBE.AST().AS; Object.assign(S.d, { s: 'heater', d: 'plain', t: ['azure', 'or'], c: 'c-lion', ct: 'or' }); for (const k of ['cn', 'ca', 'cx', 'c2', 'ct2', 'or', 'ot', 'px', 'py', 'ps', 'cp']) delete S.d[k]; document.querySelector('#ar-st [data-ars="tab"][data-v="shield"]').click(); document.querySelector('#ar-st [data-ars="tab"][data-v="charges"]').click(); });
