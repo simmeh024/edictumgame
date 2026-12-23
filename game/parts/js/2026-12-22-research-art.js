@@ -77,12 +77,21 @@ const RS_ART=new Set((
   'w-strategic-communications w-strategic-deterrence w-strategic-intelligence w-strategic-reserves '+
   'w-stretcher-bearers w-supply-chain-security w-supply-depots w-surveillance-drones w-threat-assessment '+
   'w-training-simulators w-unmanned-logistics w-volunteer-force w-wagon-trains w-war-colleges w-watchtowers '+
-  'w-weather-satellites w-whole-of-society x-botanical-gardens x-boundary-stones x-campcraft x-compass-bearings '+
-  'x-dried-provisions x-expedition-supply x-field-notebooks x-field-sketches x-guides-and-interpreters '+
-  'x-harbour-pilots x-high-camps x-land-surveying x-mountaineering x-natural-history x-ocean-navigation '+
-  'x-pack-animals x-pathfinding x-place-names x-rescue-huts x-river-fords x-rope-teams x-scientific-illustration '+
-  'x-scouts x-ships-chronometer x-snow-goggles x-specimen-collecting x-star-charts x-tide-tables x-trail-marking '+
-  'x-travelling-doctors'
+  'w-weather-satellites w-whole-of-society x-aerial-photography x-aerial-survey x-airdropped-supplies '+
+  'x-archaeology x-botanical-gardens x-boundary-stones x-breakwaters x-campcraft x-caravan-routes '+
+  'x-cold-weather-clothing x-compass-bearings x-current-charts x-deep-sea-exploration x-depth-sounding '+
+  'x-desert-crossing x-diving-suits x-dog-sledges x-dried-provisions x-drone-surveys x-elevation-models '+
+  'x-expedition-supply x-field-notebooks x-field-sketches x-finds-catalogues x-first-harvests '+
+  'x-fresh-water-from-the-sea x-ground-penetrating-radar x-guides-and-interpreters x-harbour-pilots x-high-camps '+
+  'x-ice-ships x-island-building x-island-harbours x-island-radio x-land-reclamation x-land-surveying '+
+  'x-landing-sites x-marine-stations x-mountaineering x-natural-history x-night-marches x-ocean-navigation '+
+  'x-oceanography x-overseas-administration x-overseas-settlement x-pack-animals x-pathfinding x-place-names '+
+  'x-polar-exploration x-prefabricated-homes x-reading-the-layers x-remote-sensing x-rescue-huts '+
+  'x-research-vessels x-resident-commissioners x-river-fords x-rope-teams x-sand-tyres x-satellite-mapping '+
+  'x-scientific-illustration x-scouts x-seaplanes x-settlement-charters x-settler-training x-ships-chronometer '+
+  'x-site-conservation x-snow-goggles x-specimen-collecting x-star-charts x-submersibles x-supply-convoys '+
+  'x-tide-tables x-trail-marking x-travelling-doctors x-trial-trenches x-underwater-cameras x-water-caches '+
+  'x-weather-balloons x-winter-quarters x-wreck-salvage'
 ).split(' ').filter(Boolean));
 /* the picture's markup, put last inside the card (which then takes the class has-rsart), or '' */
 function rsArt(id){
