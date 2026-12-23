@@ -49,6 +49,7 @@ import { bldEffects } from './ca-bld-core.js';
 import { refereeKey, sealConquest } from './referee-key.js';
 import { regionMs } from './forbidden.js';
 import { nationText } from './nationtext.js';
+import { casusFought, casusLoad } from './ca-casus-due.js';
 import { warOf } from './war-rules.js';
 
 /* the collection of a nation's marches under caForces/{uid} (functions/ca-forces.js FORCE_KINDS) */
@@ -180,6 +181,8 @@ function fightAt(tx, ev, m, L, ctx, foe, H) {
     gp: r.gp, nd: cands.length, p: r.p, roll: r.roll, win: r.win, sa: r.att, sd: r.def, g: where, sea: m.sea === true, mt: F.mt === true, cv: F.conf.v ?? null,
     ua: brief(r.units.att), ud: brief(r.units.def), lost: { a: la, d: ld }, men: { a: { k: ta.k, w: ta.w }, d: { k: td.k, w: td.w } }, xp: { a: r.xp.att, d: r.xp.def }, oa: out, od: !!(who && who.out), ...(r.win ? { ls } : {}),
   });
+  /* the first battle of a casus belli between the two (functions/ca-casus-due.js, #840) */
+  casusFought(tx, ctx, ev.u, foe, id, ev.at);
   if (r.win) {
     /* every division of the loser on the hex turns home, the way it came */
     let gone = 0;
@@ -226,6 +229,7 @@ export const MARCH_ARRIVE_DUE = Object.freeze({
       if (L.war) {
         const conf = ctx.conf || await caCfgLoad(ctx.now);
         await forcesFor(tx, ctx, [ev.u, foe]);
+        await casusLoad(tx, ctx, ev.u, foe);
         const [moves, bq, own, key] = await Promise.all([hold && foe === hold.u ? there : marchesTo(foe), tx.get(forcesRef(ctx.db, foe).collection(BASE_COL)),
           tx.get(forceRef(ctx.db, ev.u, BASE_COL, m.b)), ctx.key || refereeKey(ctx.db)]);
         /* the defender's army number for its Home Guard, and its bases in this region for who is in range (#829); the

@@ -3,7 +3,7 @@
 // votes in the anonymous gallery; then the podium, the goods, the winner's Club weeks and laurel, the achievements,
 // the Hall of Champions, the calendar and the staff's page. Certamen's clock is moved by ctTest/clock (emulators only).
 //   npm run test:certamen-e2e        CT_SHOTS=<folder> keeps a picture of every category's entry and gallery
-import { player, open, ready, found, register, until, check, finish, text, nav, chatTab, clearEmulators, sleep, restListAdmin, setClaims, nationDoc, FS_HOST, PROJECT } from './lib.mjs';
+import { player, open, ready, ownSave, found, register, until, check, finish, text, nav, chatTab, clearEmulators, sleep, restListAdmin, setClaims, nationDoc, FS_HOST, PROJECT } from './lib.mjs';
 import { CT, ctTimes } from '../functions/certamen-core.js';
 await clearEmulators();
 const doc = path => `http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`;
@@ -12,7 +12,7 @@ const admin = async path => { const r = await fetch(doc(path), { headers: { auth
 const H = 3600000, LABEL = { sedes: 'Sedes Potestatis', scutum: 'Scutum', vexillum: 'Vexillum', scriptura: 'Scriptura', moneta: 'Moneta', persona: 'Persona', diploma: 'Diploma' };
 const ct = p => p.evaluate(() => { const X = window.EDICTUM_PROBE.ct(); return { st: X.CT.st, ballot: X.CT.ballot, saved: X.CT.saved, saving: X.CT.saving }; });
 const page = async p => { await nav(p, 'certamen'); await p.waitForSelector('.ct-tabs', { timeout: 15000 }); await until(async () => !!(await ct(p)).st, 15000); };
-const fresh = async (p, go = true) => { await p.reload(); await ready(p); await p.waitForSelector('.layout'); if (go) await page(p); };
+const fresh = async (p, go = true) => { await p.reload(); await ready(p); await p.waitForSelector('.layout'); await ownSave(p); if (go) await page(p); };
 const drawn = (p, sel) => until(async () => p.evaluate(s => { const l = [...document.querySelectorAll(s)]; return l.length > 0 && l.every(el => !el.hasAttribute('data-ct-k') && !!el.querySelector('svg,img')); }, sel), 15000);
 const shot = async (p, name) => { if (process.env.CT_SHOTS) { await p.evaluate(() => { const t = document.getElementById('toast'); if (t) t.hidden = true; }); await p.screenshot({ path: `${process.env.CT_SHOTS}/${name}.png`, fullPage: true }).catch(() => {}); } };
 const openChat = async p => { if (!(await p.$('#rgc-dock:not([hidden])'))) await p.click('.rgc-btn'); await p.waitForSelector('#rgc-dock:not([hidden])'); };

@@ -8,6 +8,7 @@ judged from its last 30 days using only what every player and the server can see
 |---|---|---|
 | Oathbreaker | broke a treaty in the last 30 days | refused for 30 days (as before) |
 | Warmonger | declared war 3 times, or twice without making peace | needs 10 more affinity |
+| Sabre-Rattler | sent a casus belli that ended without a battle, for 30 days (`caPublic/{uid}.bl`, [ca-casus.md](ca-casus.md); only where Citadel Ares 1 is on) | needs 10 more affinity |
 | Peacemaker | made peace twice, declared no war | needs 5 less |
 | Steadfast Ally | answered 2 calls to arms | needs 5 less |
 | Treaty Keeper | 2 treaties in force for 14 days or more | needs 5 less |

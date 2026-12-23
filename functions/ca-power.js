@@ -22,8 +22,8 @@
                     Not for a nation that has quit: from Quiet (14 days without a save, functions/fade-rules.js) it may be
                     attacked whatever the gap.
    Where it is asked:
-     - at the declaration: every save that starts a war with a player (functions/civic.js settleSave, warDeclared). A war
-       let through is noted for the attacker, caForces/{uid}/dec/{foe} {w}: w the declaration's own time (t is when
+     - at the declaration: when a casus belli is sent (functions/ca-casus.js, #840), and where that is switched off at
+       every save that starts a war with a player (functions/civic.js settleSave, warDeclared). A war let through is noted for the attacker, caForces/{uid}/dec/{foe} {w}: w the declaration's own time (t is when
        the document was written, as in every one of them);
      - at every march's departure (functions/ca-march.js marchDepart, marchBarred): a war noted so was legal when it
        started, so it carries on whatever the two become; so does one the other nation declared, for attacking first gives
@@ -174,7 +174,7 @@ export async function sidesPower(tx, db, S, vals) {
 }
 /* why uid may not start a war with d, reading the indexes only when the answer needs them. S: their sides, when they are
    read already. → {why, until?, say?} ('' when it may) */
-async function judged(tx, db, { uid, d, reg, vals, now, S }) {
+export async function judged(tx, db, { uid, d, reg, vals, now, S }) {
   const M = S || await sidesRead(tx, db, [uid, d], { reg, now }), a = M.get(uid), b = M.get(d), C = protectCfg(vals);
   if (!a || !b) return { why: '' };
   let why = protectWhy(a, b, C, now);
@@ -194,7 +194,9 @@ export async function warDeclared(tx, db, { uid, reg, before, n, ids, now = Date
   const vals = V || (await caCfgLoad()).vals, out = [], S = await sidesRead(tx, db, [uid, ...ids], { reg, now });
   for (const d of ids) {
     const them = S.get(d);
-    if (!them || warOf(before || {}, uid, them.rec, d, now)) continue;
+    const on = them && warOf(before || {}, uid, them.rec, d, now);
+    /* one a surrender ended is over: a new one is judged */
+    if (!them || (on && !on.surr)) continue;
     const t = n.wars && plain(n.wars[d]) ? n.wars[d].t : 0, J = await judged(tx, db, { uid, d, reg, vals, now, S });
     if (J.why) throw new HttpsError('failed-precondition', J.say, { code: DECLARE_CODE[J.why], d, by: J.why, ...(J.until ? { until: J.until } : {}) });
     if (fin(t) && t > 0) out.push({ d, t });

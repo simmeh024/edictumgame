@@ -3,7 +3,7 @@ import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {counterfeitsOf} from '../jobs/fx/engine.mjs';
-import {OUT,PROJECT,FS_HOST,check,finish,until,player,open,found,nav,text,localNation,nationDoc,restGet,clearEmulators,errors,regionTab} from './lib.mjs';
+import {OUT,PROJECT,FS_HOST,check,finish,until,player,open,ownSave,found,nav,text,localNation,nationDoc,restGet,clearEmulators,errors,regionTab} from './lib.mjs';
 const ROOT=path.join(path.dirname(fileURLToPath(import.meta.url)),'..'),DAY=864e5;
 const noScroll=p=>p.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
 await clearEmulators();
@@ -60,7 +60,7 @@ const afterCounterfeit=await localNation(C);
 const rankUps=await C.evaluate(([a,b])=>{const k=x=>x&&x.ach?G.RK.achRank(G.RK.achPoints(x)).i:0;return Math.max(0,k(b)-k(a));},[beforeCounterfeit,afterCounterfeit]);
 check('it spends the printed resource cost',Math.abs(beforeCounterfeit.stock.goods+15*rankUps-afterCounterfeit.stock.goods-22)<0.1&&Math.abs(beforeCounterfeit.stock.timber-afterCounterfeit.stock.timber-10)<0.1,JSON.stringify({before:beforeCounterfeit.stock,after:afterCounterfeit.stock,op:afterCounterfeit.cov[0]}));
 check('the new operation survives a reload',await until(async()=> (await nationDoc(uidC))?.rec.cov?.[0].k==='c'));
-await open(C);await nav(C,'intel');
+await open(C);await ownSave(C);await nav(C,'intel');
 check('reloaded operation stays a counterfeit operation',/Counterfeit currency/.test(await text(C,'.reps')));
 
 // A deterministic successful incident exercises the victim's view, even if the UI launch failed.

@@ -56,6 +56,9 @@ async function save(u, more = {}, pop = u.n.pop) {
 }
 const saved = async (d, u) => { const s = await d.doc('nations/' + u.uid).get(); return { rev: s.get('rev'), wars: JSON.parse(s.get('j')).wars || {} }; };
 const note = async (d, a, b) => (await d.doc(`caForces/${a.uid}/dec/${b.uid}`).get()).data();
+/* a casus belli between two whose time to answer has passed (#840, functions/ca-casus.js): a war with a player needs one */
+const casus = async (d, a, b) => { const t = Date.now(); await d.doc('caCasus/cb' + a.uid.slice(0, 5) + b.uid.slice(0, 5)).set({ v: 1, t, reg: 'forbidden', p: [a.uid, b.uid].sort().join('~'), u: a.uid, un: 'A', d: b.uid, dn: 'B', r: 'border', m: [{ k: 'sorry' }],
+  at: t - 3600000, w: t - 1000, x: t + DAY, a: t + 3 * DAY, st: 'on', live: true, open: true, cv: 1, due: '' }); };
 let holder = null;
 const tester = async () => user({ frt: (holder = holder || (await user({ frr: 1, dc: 'x' }))).uid, frr: 1 });
 
@@ -67,7 +70,7 @@ test('in the Reach: a war on a nation too small to attack is refused with the sa
   assert.deepEqual(await saved(reach, a), { rev: 1, wars: {} }, 'nothing of that save');
   assert.equal(await note(reach, a, b), undefined);
   /* the same save without the war, as the game sends it next, and then a war between equals */
-  await save(a);
+  await save(a); await casus(reach, a, c);
   await save(a, { wars: { [c.uid]: { t, g: 'c' } } });
   assert.deepEqual((await saved(reach, a)).wars, { [c.uid]: { t, g: 'c' } });
   const N = await note(reach, a, c);
@@ -78,7 +81,7 @@ test('in the Reach: a war on a nation too small to attack is refused with the sa
   await save(a, { wars: { [c.uid]: { t, g: 'b' } } });
   assert.deepEqual((await saved(reach, a)).wars, { [c.uid]: { t, g: 'b' } });
   /* the small one may declare on the big one */
-  await save(b, { wars: { [a.uid]: { t, g: 'c' } } });
+  await casus(reach, b, a); await save(b, { wars: { [a.uid]: { t, g: 'c' } } });
   assert.equal((await note(reach, b, a)).w, t);
 });
 

@@ -192,13 +192,13 @@ test('the worker and build.py agree on what may be cached', () => {
 const SHIM = readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8');
 const between = (a, b) => { const i = SHIM.indexOf(a), j = SHIM.indexOf(b, i); assert.ok(i > 0 && j > i, a); return SHIM.slice(i, j); };
 function shim({ meta = '1', webdriver = false, asked, sw = true, reg = null } = {}) {
-  const registered = [], loads = [];
+  const registered = [], loads = [], every = [];
   const navigator = { webdriver, ...(sw ? { serviceWorker: { register: async (u, o) => { registered.push([u, o.scope]); return {}; }, getRegistration: async () => reg, controller: null } } : {}) };
   const window = { EDICTUM_SW_CACHE: asked, EDICTUM_SW_AFTER: 0, isSecureContext: true, addEventListener: (t, f) => loads.push(f) };
   const document = { readyState: 'loading', querySelector: () => meta === null ? null : { getAttribute: () => meta } };
-  const c = vm.createContext({ window, navigator, document, setTimeout: (f) => f(), Math, Number, E: {}, Promise });
+  const c = vm.createContext({ window, navigator, document, setTimeout: (f) => f(), setInterval: (f, ms) => { every.push({ f, ms }); return every.length - 1; }, clearInterval: i => { every[i].off = true; }, Math, Number, E: {}, Promise });
   vm.runInContext('function msOr(v, def) { v = Number(v); return v >= 0 ? v : def; }\n' + between('  var SW_AFTER = ', '  /* the game met another nation') + '\nthis.swStart = swStart; this.swPrep = swPrep; this.SWC = SWC;', c);
-  return { c, registered, loads, load: () => loads.forEach(f => f()) };
+  return { c, registered, loads, every, load: () => loads.forEach(f => f()) };
 }
 
 test('the page registers the worker after its load event, where it may', async () => {
@@ -216,6 +216,14 @@ test('the page registers the worker after its load event, where it may', async (
   assert.equal(forced.registered.length, 1, 'the cache\'s own suite turns it on');
 });
 
+test('a worker told to skip asks to take over again, with a cache or without', () => {
+  for (const cfg of [B2, { b: 'cccccccccccc', cache: false, core: [], all: [] }]) {
+    const S = worker(world(), cfg);
+    S.on.message({ data: 'letter' }); assert.ok(!S.self.skipped, 'only that word');
+    S.on.message({ data: 'skip' }); assert.equal(S.self.skipped, true);
+  }
+});
+
 test('before reloading for a new build, the page waits for that build\'s worker', async () => {
   const worker = { state: 'installing', on: null, addEventListener(t, f) { this.on = f; } };
   const reg = { installing: null, update: async () => { reg.installing = worker; } };
@@ -231,6 +239,13 @@ test('before reloading for a new build, the page waits for that build\'s worker'
   assert.equal(await shim({ reg: { installing: null, update: async function () { this.installing = failed; } } }).c.swPrep(), 'redundant');
   assert.equal(await shim({ reg: { installing: null, update: async () => {} } }).c.swPrep(), 'same', 'the server has no newer worker');
   assert.equal(await shim({ reg: null }).c.swPrep(), 'none');
+  /* installed, but the last build's worker is still in charge (Chrome can lose the first skipWaiting): asked again until it is in */
+  const asked = [], waits = { state: 'installed', on: null, addEventListener(t, f) { this.on = f; }, postMessage: m => asked.push(m) };
+  const w = shim({ reg: { installing: null, waiting: waits, update: async () => {} } }), took = w.c.swPrep();
+  await tick(); assert.equal(w.every.length, 1); assert.equal(w.every[0].ms, 1000);
+  w.every[0].f(); w.every[0].f(); assert.deepEqual(asked, ['skip', 'skip']);
+  waits.state = 'activating'; w.every[0].f(); assert.equal(asked.length, 2, 'not once it takes over');
+  waits.state = 'activated'; waits.on(); assert.equal(await took, 'activated'); assert.equal(w.every[0].off, true, 'and no more after');
   /* and versionCheck waits for it, at most SW_PREP, before it says anything or reloads */
   const vc = between('  async function versionCheck(back) {', '  /* the game\'s drafts');
   assert.match(vc, /if \(SWC\.want && V\.prepFor !== V\.next\) \{\s*V\.prepFor = V\.next; V\.busy = true;\s*try \{ SWC\.prep = await within\(swPrep\(\), SW_PREP\); \}/);

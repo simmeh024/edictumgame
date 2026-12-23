@@ -1364,6 +1364,46 @@
       "def": 120,
       "label": "Hexes a march's route may have at most, from its base to its target",
       "issue": 825
+    },
+    "casus.window": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0.5,
+      "max": 72,
+      "unit": "hours",
+      "def": 2.5,
+      "label": "Hours the other side has to answer a casus belli before its war may begin",
+      "issue": 840
+    },
+    "casus.stand": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0.5,
+      "max": 30,
+      "unit": "days",
+      "def": 3,
+      "label": "Days a casus belli stands after that: a war with the other side may begin until then",
+      "issue": 840
+    },
+    "casus.again": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1,
+      "max": 90,
+      "unit": "days",
+      "def": 14,
+      "label": "Days before a nation can send the same nation another casus belli; the receiver may send one once it has run out",
+      "issue": 840
+    },
+    "casus.blame": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 90,
+      "unit": "days",
+      "def": 30,
+      "label": "Days a casus belli that ended without a battle counts against its sender's reputation",
+      "issue": 840
     }
   }
 }

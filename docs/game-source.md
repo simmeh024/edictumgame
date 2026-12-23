@@ -116,6 +116,9 @@ Marches (#825, docs/ca-marches.md) have their rules as `game/lazy/camarchcore.js
 (#826) and the march on the map (#836) will.
 Orders for units (#819, docs/ca-orders.md) are two: `game/lazy/caordercore.js`, the rules, written from
 `functions/ca-order-core.js` by `node tools/ca-order-lazy.mjs`, and `game/lazy/caorders.js`, the section on the Cities page.
+A casus belli (#840, docs/ca-casus.md) is two: `game/lazy/cacasuscore.js`, the rules, written from
+`functions/ca-casus-core.js` by `node tools/ca-casus-lazy.mjs`, and `game/lazy/cacasus.js`, the form, the pop-up and the
+war box.
 
 ```
 game/lazy/<name>.js                       the page's own code (a lowercase name, digits and single dashes)

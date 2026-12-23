@@ -46,7 +46,8 @@ import { caCmdOp, isCmdOp } from './ca-cmd.js';
 import { caMarchOp, isMarchOp } from './ca-march.js';
 import { caPhaseAny, isPhaseOp } from './ca-phase.js';
 import { caSectionOp, isSectionOp } from './ca-section.js';
-import { caPowerOp, grownNote, grownRead, isPowerOp, warDeclared, warNote } from './ca-power.js';
+import { caPowerOp, grownNote, grownRead, isPowerOp } from './ca-power.js';
+import { caCasusOp, casusWarNote, casusWars, isCasusOp } from './ca-casus.js';
 import { caOrderAny, isOrderOp } from './ca-order.js';
 import { market, isMarketOp } from './market.js';
 import { riddle, isRiddleOp } from './riddles.js';
@@ -247,9 +248,10 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     const bound = Math.max(rcPactUntil(theirs, who.uid), rcPactUntil(mine, id));
     if (bound) refuse('rc_pact', `The recruits’ pact between you and ${String(target.get('name') || 'this nation').slice(0, 80)} holds until ${new Date(bound).toISOString().slice(0, 10)}: neither of you may declare war on the other before then.`);
   }
-  /* a nation too small to attack, or new, may not be declared on (#839, functions/ca-power.js), wherever Citadel Ares 1 is
-     on; a war let through is noted with this save */
-  const caWar = await warDeclared(tx, db, { uid: who.uid, reg: p.reg, before, n, ids: pvp });
+  /* wherever Citadel Ares 1 is on, a war with a player begins with a casus belli whose time to answer has passed (#840,
+     functions/ca-casus.js), and a nation too small to attack, or new, is sent none (#839, functions/ca-power.js); a war let
+     through is noted with this save */
+  const caWar = await casusWars(tx, db, { uid: who.uid, reg: p.reg, before, n, ids: pvp });
   // Invalid NPC-looking strings must not evade registration requirements.
   if (actor.exists && actor.get('generation') === e.generation) n.asm = actor.get('record');
   else n.asm = { r: p.reg, e: [], s: [], v: [] };
@@ -320,10 +322,10 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   const nameRef = !e.saved.exists || before.name !== p.name || before.reg !== p.reg ? await nameFree(tx, db, who, p, d) : null;
   /* the save that takes a nation past 10 million people: how long it is still a new one (#839, functions/ca-power.js) */
   const caGrown = e.saved.exists ? await grownRead(tx, db, { uid: who.uid, reg: p.reg, was: e.saved.get('pop') * 1e6, pop: Math.min(pop, most) * 1e6, now }) : null;
-  if (caGrown || caWar.length) {
+  if (caGrown || caWar.list.length) {
     const parts = await caParts(db);
     if (caGrown) grownNote(tx, db, who.uid, { reg: p.reg, parts, G: caGrown, now });
-    if (caWar.length) warNote(tx, db, who.uid, { reg: p.reg, parts, list: caWar, now });
+    if (caWar.list.length) casusWarNote(tx, db, who.uid, { reg: p.reg, parts, ...caWar, now });
   }
   if (carry) tx.set(carry.carry, { hw: { ...carry.fh, to: who.uid } }, { mergeFields: ['hw'] });
   if (nameRef) tx.set(nameRef, { u: who.uid, reg: p.reg, t: now });
@@ -1370,7 +1372,7 @@ const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', '
 export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxInstances: 10, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 60 }, inCaller(async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isPowerOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(getFirestore(), req.auth, op);
@@ -1446,6 +1448,8 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     // a design's section upgraded (ca-section.js, #815): 30 levels a model, bought one press each; thirty at once, then one every three seconds
     ...(isSectionOp(op) ? [['cse:' + uid, 30, 1 / 3]] : []),
     ...(isPowerOp(op) ? [['cpw:' + uid, 30, 1 / 3]] : []),
+    // a casus belli sent (ca-casus.js): three stand at once, so six at once, then one every twenty seconds
+    ...(isCasusOp(op) ? [['ccb:' + uid, 6, 1 / 20]] : []),
     // units ordered, or an order called off (ca-order.js, #819): a row of bases served at once; twenty, then one every three seconds
     ...(isOrderOp(op) ? [['cor:' + uid, 20, 1 / 3]] : [])]);
   /* the server's time, for the Christmas calendar's countdown and its answers (game/edictum.html, xmSync) */
@@ -1520,6 +1524,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   /* Citadel Ares: a section of a design upgraded (ca-section.js, #815), gated the same */
   if (isSectionOp(d.op)) return caSectionOp(db, req.auth, d);
   if (isPowerOp(d.op)) return caPowerOp(db, req.auth, d);
+  if (isCasusOp(d.op)) return caCasusOp(db, req.auth, d, (tx, o) => eligibility(tx, who, o));
   /* Citadel Ares: units ordered at a base's factory, or an order called off (ca-order.js, #819), gated the same */
   if (isOrderOp(d.op)) return caOrderAny(db, req.auth, d);
   if (isBorderOp(d.op)) return border(db, who, d);
