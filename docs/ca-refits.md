@@ -192,5 +192,5 @@ switch is off; `forcesGate`, `forcesSet`, `ledgerSeal` and `dueAdd` refuse again
 9. What was paid for units lost in battle during a refit is not given back.
 10. The reserve's battalions can be refitted one by one. Keep current is for divisions alone.
 11. Keep current works only while the game is open, takes one battalion for each free bay, and spends from the whole stock:
-    there is no amount it leaves alone.
+    there is no amount it leaves alone. A battalion the stock cannot pay for does not hold up a cheaper one.
 12. The Military Power Index counts a battalion in refit at its full strength.
