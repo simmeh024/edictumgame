@@ -50,6 +50,25 @@ let awake;
 const databaseAwake = () => awake ??= fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/nations/none`, { signal: AbortSignal.timeout(60000) })
   .then(r => r.arrayBuffer()).catch(() => {});
 // A player is a browser profile of its own (own storage, so its own anonymous account).
+/* A picture of one element is for people to look at; no check reads it. Playwright waits for the element to stand still, and
+   a page that keeps drawing it again stopped a whole suite there ("waiting for element to be stable", region-chat, CI
+   23 Dec 2026). So it is tried three times and then left out, with a line in the log. An element that is not there, not
+   shown, or not the only one still stops the suite, and so does a picture taken without a path, which a test wants to read. */
+function easyPictures(p) {
+  const L = Object.getPrototypeOf(p.locator('html')), take = L.screenshot;
+  if (take.easy) return;
+  L.screenshot = async function (o = {}) {
+    if (!o.path) return take.call(this, o);
+    for (let k = 1; ; k++) {
+      try { return await take.call(this, { timeout: 10000, ...o }); } catch (e) {
+        if (!await until(() => this.isVisible().catch(() => false), 3000)) throw e;
+        if (k < 3) continue;
+        console.log(`     picture left out: ${path.basename(o.path)} (${String(e.message).split('\n')[0]})`); return null;
+      }
+    }
+  };
+  L.screenshot.easy = true;
+}
 // opts: vp {width,height}, dpr (device pixel ratio, for sharper screenshots), dark, inject (default true: config and emulators set by the test),
 //       block (a RegExp of requests to fail), tag (a name for error reports),
 //       cap (players per region before founding steers elsewhere; the game's default otherwise),
@@ -88,7 +107,7 @@ export async function player(tag, opts = {}) {
     if (/Failed to load resource|ERR_FAILED|fonts\.g/.test(t)) return; // blocked fonts, or Firebase blocked on purpose
     errors.push(tag + ' console: ' + t.slice(0, 300));
   });
-  p.ctx = ctx; p.tag = tag;
+  p.ctx = ctx; p.tag = tag; easyPictures(p);
   if(!opts.recovery)await p.addLocatorHandler(p.locator('[data-ed="recovery-saved"]'),async locator=>{await locator.click();});
   /* every player but one that waits for it sees the recovery code's dialog at founding, as before its wait (src/shim.js
      recoveryWait): one that does not keep it has it put away there, not over whatever its first real decision opens

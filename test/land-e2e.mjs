@@ -38,11 +38,14 @@ const used = new Set();
 const borderA = async () => (await A.evaluate(({ ua, ub }) => G.LDX().border(ua, ub, 12), { ua, ub })).filter(c => !used.has(c));
 const freshA = async () => { const c = (await borderA())[0]; if (c != null) used.add(c); return c; };
 /* where the first nation settled decides how far apart the two capitals are: the second claims land toward the first until
-   they share a border */
+   they share a border. One claim or none is the rule (of 150 first capitals worked out on 23 Dec 2026, 148; the most was
+   13), but the page counts its land credits low until it has heard the region, and reach() says -1 while it has none: asked
+   again then, where the loop used to stop (CI, 23 Dec 2026: no border) */
 const touching = () => B.evaluate(({ ua, ub }) => G.LDX().border(ub, ua, 1).length > 0, { ua, ub });
 await until(() => B.evaluate(ua => G.territory().byId[ua] !== undefined, ua), 20000);
-for (let i = 0; i < 16 && !(await touching()); i++) { const c = await B.evaluate(ua => G.LDX().reach(ua), ua); if (c < 0) break; await sleep(400); }
-check('both nations are in one region and share a border', await until(async () => (await borderA()).length >= 1, 30000), JSON.stringify({ border: await borderA(), spot }));
+const tries = { claims: 0, none: 0 };
+for (const t0 = Date.now(); Date.now() - t0 < 60000 && !(await touching());) { const c = await B.evaluate(ua => G.LDX().reach(ua), ua); tries[c < 0 ? 'none' : 'claims']++; await sleep(400); }
+check('both nations are in one region and share a border', await until(async () => (await borderA()).length >= 1, 30000), JSON.stringify({ border: await borderA(), spot, ...tries, touching: await touching() }));
 await A.screenshot({ path: OUT + '/land-neighbours.png' });
 
 const openLand = async p => { await nav(p, 'diplomacy'); await dpTab(p, 'land'); await sleep(250); await p.waitForSelector('#dp-p-land', { state: 'visible', timeout: 8000 }); };

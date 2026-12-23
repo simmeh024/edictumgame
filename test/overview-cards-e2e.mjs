@@ -98,6 +98,9 @@ check('Check again asks GitHub afresh', await until(async () => asked > before))
 /* the check over first: when it ends it draws the Overview again (aoTrainLoad), and after the dialog has closed that
    would replace the card the focus has just gone back to */
 check('and the check is over', await until(async () => (await text(A, '#ao-train [data-aot-again]')) === 'Check again'), await text(A, '#ao-train [data-aot-again]'));
+/* the page behind drawn again while the dialog is open, as its clocks and counts do by themselves: the menu beside it was
+   a <dialog open>, and Chrome gave Escape to that one, the last opened (CI, 23 Dec 2026: Escape did nothing) */
+await A.evaluate(() => { const m = document.getElementById('adm-menu').parentElement; m.parentElement.innerHTML = m.parentElement.innerHTML; });
 await A.keyboard.press('Escape');
 check('Escape closes it, and the focus is back on the card', await until(async () => !(await A.$('#ao-train')) && await A.evaluate(() => document.activeElement && document.activeElement.dataset.k) === 'train'));
 

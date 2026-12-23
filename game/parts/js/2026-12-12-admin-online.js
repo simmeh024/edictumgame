@@ -26,8 +26,8 @@ const AON_ACT={t:Date.now(),k:0};
 for(const k of ['pointerdown','pointermove','wheel','touchstart','scroll'])window.addEventListener(k,()=>{AON_ACT.t=Date.now();},{passive:true,capture:true});
 window.addEventListener('keydown',()=>{AON_ACT.t=AON_ACT.k=Date.now();},{passive:true,capture:true});
 function aonDialogTitle(){
-  /* a dialog in sight; not an open <dialog> that says it is something else (the admin menu on a wide screen is a
-     complementary <dialog open>) */
+  /* a dialog in sight; not a <dialog> that says it is something else (the admin menu on a wide screen is
+     complementary) */
   const ds=[...document.querySelectorAll('dialog,[role="dialog"],[role="alertdialog"]')].filter(d=>(d.tagName!=='DIALOG'||d.open)
     &&(!d.hasAttribute('role')||/^(dialog|alertdialog)$/.test(d.getAttribute('role')))&&!d.hidden&&d.getAttribute('aria-hidden')!=='true'&&d.getClientRects().length);
   const d=ds[ds.length-1];if(!d)return '';
