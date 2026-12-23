@@ -1,0 +1,10 @@
+/* buying as a guest: the email address (js/2026-12-28-guest-checkout.js) */
+.gml{max-width:460px}
+/* over a pack's window, which can itself lie over the full-screen map (3101) */
+.fgf-bg.gml-bg,.fgf-bg.xdt-bg{z-index:3200}
+.gml a{color:inherit}
+.gml-l{display:block;margin:12px 0 4px;font-weight:650;font-size:14px}
+.gml-i{width:100%;box-sizing:border-box;font-size:16px}
+.gml-i[aria-invalid="true"]{border-color:var(--bad,#b3261e)}
+.fgf .gml-e{margin:6px 0 0}
+.gml-row{gap:8px;flex-wrap:wrap;margin:14px 0 10px}

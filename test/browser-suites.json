@@ -138,6 +138,7 @@
  {"suite":"milestone-1000","name":"The 1,000-nation gift, its six boxes: supplies, ten gold bars, a Club week, the Senate Chamber and the pieces","script":"test:milestone-1000","secs":73},
  {"suite":"gift-boxes","name":"The gift boxes seen from above: every box’s parts coloured","script":"test:gift-boxes","secs":6},
  {"suite":"new-year-gift","name":"The New Year 2027 gift: the pop-up at 00:01 on 1 January over fireworks, its five boxes, the New Year's Eve Gala office and everything else worn","script":"test:new-year-gift","secs":58},
+ {"suite":"christmas-day","name":"Christmas Day 2026: the gift-wrapped edict that opens by itself on the 25th, its four answers, the present to click open, one free pack from the Shop, and a guest buying with an email address","script":"test:christmas-day","secs":75},
  {"suite":"milestone-cz83","name":"The 8.3 billion citizens gift: its chat line and button, the box, 8.3 Billion, I Was Here and the Multitudo pattern","script":"test:milestone-cz83","secs":31},
  {"suite":"income-forecast","name":"The income forecast of works under way","script":"test:income-forecast","secs":28},
  {"suite":"ach-commit","name":"Achievements shown as done are recorded at the next decision","script":"test:ach-commit","secs":6},

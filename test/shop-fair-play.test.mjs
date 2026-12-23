@@ -119,10 +119,11 @@ test('every field of a product is one the audit has read; one that sounds like t
   for (const d of P.vip.drops) assert.deepEqual(Object.keys(d).sort(), ['from', 'ids'], 'a drop is a date and its pieces');
   /* nowhere else in the catalogue: a sale, the basket's discount and the founders' gift are prices and packs */
   const only = (o, keys, what) => { for (const k of Object.keys(o || {})) assert.ok(keys.includes(k), `${what}.${k}: a field the audit has not read`); };
-  only(CATALOGUE, ['v', 'currency', 'sale', 'bundle', 'founderGift', 'products'], 'the catalogue');
+  only(CATALOGUE, ['v', 'currency', 'sale', 'bundle', 'founderGift', 'xmasGift', 'products'], 'the catalogue');
   only(CATALOGUE.sale, ['pct', 'from', 'until', 'kinds', 'products', 'name'], 'sale');
   only(CATALOGUE.bundle, ['tiers', 'except', 'name'], 'bundle');
   only(CATALOGUE.founderGift, ['until', 'packs'], 'founderGift');
+  only(CATALOGUE.xmasGift, ['from', 'until'], 'xmasGift');
 });
 
 test('the Club’s comforts stay what the audit read', () => {
