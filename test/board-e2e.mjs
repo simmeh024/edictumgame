@@ -143,7 +143,7 @@ await A.click('#cba-go');
 check('posting asks first, naming the boards and the signature', await until(async () => /Welcome to the boards.*2 boards.*Pascal.*pinned/.test(await text(A, '#cba-ask'))));
 await A.click('#cba-yes');
 check('it reports a link for each board', await until(async () => (await A.$$('.cba-done [data-act="cba-open"]')).length === 2));
-check('the team’s topics are listed below the form', await until(async () => (await A.$$('.tbl-wrap tbody tr')).length === 2 && /Welcome to the boards/.test(await text(A, '.tbl-wrap'))),
+check('the team’s topics are listed below the form', await until(async () => (await A.$$('.tbl-wrap tbody tr')).length === 2 && /Welcome to the boards/.test(await text(A, '.tbl-wrap')), 20000),
   await A.evaluate(() => { const h = document.querySelector('.cba-lh'); return h ? h.parentElement.innerText.split('Topics signed by the team').pop().slice(0, 300) : 'no list'; }));
 await toBoard(C, home);
 check('players find it on their own board as an announcement', await until(async () => /Welcome to the boards/.test(await text(C, '.cbx-rows .cbx-row.pin')) && await C.$eval('.cbx-rows .cbx-row.pin .cbx-i', i => i.getAttribute('aria-label')) === 'Announcement'));

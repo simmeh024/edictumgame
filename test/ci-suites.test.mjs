@@ -4,7 +4,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { balance, nextTask } from '../scripts/ci-lanes.mjs';
+import { balance, nextTask, startAt } from '../scripts/ci-lanes.mjs';
 import { BUILD, NEW_SECS, listText, problemsOf, tasksOf, withTimes } from '../scripts/ci-browser.mjs';
 import { heavyFiles, quickFiles } from '../scripts/ci-quick.mjs';
 import { serverTasks } from '../scripts/ci-server.mjs';
@@ -45,7 +45,7 @@ test('a quick test runs by being there; one that a script gives emulators or the
 });
 
 test('the machines get about the same work, every suite once', () => {
-  const tasks = tasksOf(suites, scripts), groups = balance(tasks, 8), all = groups.flatMap(g => g.tasks.map(t => t.id));
+  const tasks = tasksOf(suites, scripts), groups = balance(tasks, 12), all = groups.flatMap(g => g.tasks.map(t => t.id));
   assert.deepEqual(all.sort(), suites.map(s => s.suite).sort());
   const secs = groups.map(g => g.secs), longest = Math.max(...tasks.map(t => t.secs));
   assert.ok(Math.max(...secs) - Math.min(...secs) <= longest, secs.join());
@@ -60,6 +60,12 @@ test('a lane takes the longest suite left, and never a second one with emulators
   assert.equal(nextTask(q, [emu('a'), page('c')], false), null);
   assert.equal(nextTask(q, [emu('a')], true).id, 'b', 'with a network each, it does not');
   assert.equal(q.length, 0);
+});
+
+test('two suites never start their emulators at the same moment', () => {
+  assert.equal(startAt(1000, -Infinity, 30000), 1000, 'the first at once');
+  assert.equal(startAt(5000, 1000, 30000), 31000, 'the next half a minute after it');
+  assert.equal(startAt(90000, 31000, 30000), 90000, 'no wait when the last start is long ago');
 });
 
 test('--times takes a run’s times into the list, and leaves the rest', () => {

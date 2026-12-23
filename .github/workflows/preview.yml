@@ -60,11 +60,12 @@ jobs:
         run: node scripts/ci-server.mjs
 
   # The browser suites (test/browser-suites.json), shared out over the machines by how long each takes (scripts/
-  # ci-browser.mjs). A machine builds the game once and runs its suites three at a time, each with a network, files and
+  # ci-browser.mjs). A machine builds the game once and runs its suites two at a time, each with a network, files and
   # emulators of its own (scripts/ci-lanes.mjs), because suites reset their data and all use the same ports. One that
   # fails runs once more, alone. The log and the summary name every suite, its result and its time.
   # Time limits: installing Chromium has its own, so a slow Ubuntu mirror cannot eat the suites' time.
-  # Eight machines, not more: GitHub runs twenty jobs at once for this repository, over all pull requests together.
+  # Two at a time is what four cores carry: with three, suites ran past their limits (23 December 2026). Twelve
+  # machines, not more: GitHub runs twenty jobs at once for this repository, over all pull requests together.
   browser:
     name: Browser · machine ${{ matrix.machine }}
     runs-on: ubuntu-latest
@@ -72,7 +73,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        machine: [1, 2, 3, 4, 5, 6, 7, 8]
+        machine: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

@@ -1,5 +1,6 @@
 // Runs test suites side by side on one machine, in "lanes" (scripts/ci-browser.mjs, scripts/ci-server.mjs). Most of a
-// suite's time is waiting (a clock tick, one post a minute), so a runner's four cores can carry several at once.
+// suite's time is waiting (a clock tick, one post a minute), so a runner's four cores can carry two browser suites
+// at once. Not three: on 23 December 2026 that took the load to 15, each suite 1.6 times as long, and eighteen past a limit.
 //
 // What keeps suites apart:
 // - Ports. The Firebase emulators, the tests and the built page all use fixed ports (8080, 9099, 5001, 5000), so on Linux
@@ -34,6 +35,10 @@ export function nextTask(queue, running, apart) {
   const i = queue.findIndex(t => apart || !usesPorts(t) || !running.some(usesPorts));
   return i < 0 ? null : queue.splice(i, 1)[0];
 }
+
+/* when a suite may start its emulators, given when the last one did: starting them and opening the first page is the
+   heaviest part of a browser suite, so two never do that at the same moment (milliseconds) */
+export const startAt = (now, last, gap) => Math.max(now, last + gap);
 
 function modulesDirs(root) {
   const out = [];
@@ -122,8 +127,8 @@ function keepShots(lane, t, root) {
 const inActions = !!process.env.GITHUB_ACTIONS;
 const mb = () => Math.round(os.freemem() / 1048576);
 
-/* runs every task ({id, name, cmd, secs, env?}); returns [{id, name, ok, again, secs}] in the order they ended */
-export async function runLanes(tasks, { lanes = 1, root = process.cwd() } = {}) {
+/* runs every task ({id, name, cmd, secs, env?}), gap seconds or more between two that start emulators; returns [{id, name, ok, again, secs}] in the order they ended */
+export async function runLanes(tasks, { lanes = 1, gap = 0, root = process.cwd() } = {}) {
   const base = mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'lanes-'));
   let apart = inActions && process.platform === 'linux', made = [];
   if (apart) {
@@ -147,12 +152,13 @@ export async function runLanes(tasks, { lanes = 1, root = process.cwd() } = {}) 
     return { id: t.id, name: t.name, ok: code === 0, secs, again: !!again };
   };
   const failed = [];
-  let wake = [];
+  let wake = [], lastStart = -Infinity;
   const lane = async l => {
     for (;;) {
       const t = nextTask(queue, running, apart);
       if (!t) { if (!queue.length) return; await new Promise(r => wake.push(r)); continue; }
       running.push(t);
+      if (usesPorts(t)) { const now = Date.now(); lastStart = startAt(now, lastStart, gap * 1000); if (lastStart > now) await new Promise(r => setTimeout(r, lastStart - now)); }
       const r = await one(l, t);
       running.splice(running.indexOf(t), 1);
       if (r.ok) results.push(r); else failed.push([t, r]);

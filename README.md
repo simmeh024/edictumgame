@@ -880,15 +880,15 @@ npm run test:shop-e2e       # buying, wearing and verifying shop cosmetics, the 
 Screenshots from the browser tests go to `test/out/`. `python3 build.py --no-minify` keeps the code readable for debugging.
 
 Every pull request runs all the browser suites on GitHub Actions (`.github/workflows/preview.yml`), alongside
-the backend checks and staging preview. Eight machines share the suites of `test/browser-suites.json`; each builds the
-game once and runs its share three at a time (`scripts/ci-browser.mjs`). Every suite there has a network, files and
+the backend checks and staging preview. Twelve machines share the suites of `test/browser-suites.json`; each builds the
+game once and runs its share two at a time (`scripts/ci-browser.mjs`). Every suite there has a network, files and
 fresh emulators of its own (`scripts/ci-lanes.mjs`), because suites reset their data and use the same ports. The rules
 job runs the quick tests and every server suite the same way (`scripts/ci-server.mjs`).
 
 **A new test:** a quick one (`test/<name>.test.mjs`, no emulators, no built page) runs by being there. A browser suite
 gets a script in `package.json` and a line in `test/browser-suites.json`: no group to pick, `secs` (how long it takes)
 decides which machine takes it, and one without `secs` counts as a minute. `node scripts/ci-browser.mjs --check` checks
-the list, `--plan 8` shows who runs what, and `gh run view <run> --log | node scripts/ci-browser.mjs --times` takes the
+the list, `--plan 12` shows who runs what, and `gh run view <run> --log | node scripts/ci-browser.mjs --times` takes the
 times of a real run into it. `test/ci-suites.test.mjs` fails for a test file that nothing runs.
 
 Run an individual command above when working on that feature; there is no need to run every browser suite locally.

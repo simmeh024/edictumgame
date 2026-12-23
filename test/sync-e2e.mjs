@@ -322,10 +322,13 @@ try {
      ago by the server's (the page's listener takes that change in first); the action waiting to be sent was made 44
      minutes ago */
   await edit(B, 'Before a late save'); await saved(B); await until(async () => await motto() === 'Before a late save', 15000);
-  await settled(); await sleep(1500); await settled();
-  await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/nations/${uid}?updateMask.fieldPaths=ts`, { method: 'PATCH',
-    headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { ts: { timestampValue: new Date(Date.now() - 50 * 60000).toISOString() } } }) });
-  await sleep(2500); await settled();
+  /* a save of the page's own may still land just then, on a busy machine: set the time back again after it */
+  for (let i = 0; i < 4 && !(await tsAgo() > 45 * 60000); i++) {
+    await settled(); await sleep(1500); await settled();
+    await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/nations/${uid}?updateMask.fieldPaths=ts`, { method: 'PATCH',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { ts: { timestampValue: new Date(Date.now() - 50 * 60000).toISOString() } } }) });
+    await sleep(2500); await settled();
+  }
   if (await tsAgo() < 45 * 60000) throw new Error('a save came in between: the test needs the last save to look 50 minutes old');
   const wait = await B.evaluate(() => { const n = G.S.nation; n.popAt -= 44 * 60000; n._dirty = true; G.saveLocal(n); G.PG.saveSoon(); return { pop: n.pop, at: Date.now(), grown: G.RK.popNow(n) }; });
   await until(async () => ((await nationDoc(uid))?.rec?.popAt || 0) >= wait.at, 15000);
