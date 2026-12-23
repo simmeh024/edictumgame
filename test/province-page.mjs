@@ -160,8 +160,14 @@ try {
   const sheet = () => page.evaluate(() => { const e = document.getElementById('prv-side'), r = e.getBoundingClientRect(); return { vis: getComputedStyle(e).visibility, top: Math.round(r.top), h: Math.round(r.height), cls: e.className }; });
   check('on a phone the panel is away at first, and nothing runs off the side', (await sheet()).vis === 'hidden' && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), JSON.stringify(await sheet()));
   await page.evaluate(() => { const e = document.getElementById('prv-cv'); scrollTo(0, e.getBoundingClientRect().top + scrollY - 90); }); await sleep(500);
-  const bx = await page.locator('#prv-cv').boundingBox(); await page.mouse.click(bx.x + bx.width / 2, bx.y + bx.height / 2); await sleep(500);
-  const pk = await sheet(); check('a tap on the map brings up a small sheet', pk.vis === 'visible' && /sh1/.test(pk.cls) && pk.h < 200, JSON.stringify(pk)); await page.screenshot({ path: path.join(OUT, 'province-page-peek.png') });
+  /* the hex of ours nearest the middle with only ours around it: the middle itself may be sea, on a curved coast (3% of coasts) */
+  const at = await page.evaluate(() => {
+    const G = window.__game, M = G.MAP, T = G.territory(), me = T.byId[G.myId()], N = window.EDICTUM_PROBE.PRVP.prvNatWith(T, me, G.S.nation.prov), cv = document.getElementById('prv-cv'), r = cv.getBoundingClientRect(), v = G.MD.viewOf('prov', cv), s = G.MD.mapScale(cv, v);
+    let b = null; for (let c = 0; c < M.N; c++) { if (T.owner[c] !== me || [0, 1, 2, 3, 4, 5].some(i => T.owner[M.nbr[c * 6 + i]] !== me)) continue; const dx = (M.cx[c] - v.cx) * s, dy = (M.cy[c] - v.cy) * s, d = Math.hypot(dx, dy); if (!b || d < b.d) b = { c, d, x: r.left + r.width / 2 + dx, y: r.top + r.height / 2 + dy, nm: N.prov[N.pv[c] - N.base].nm }; }
+    return b;
+  });
+  await page.mouse.click(at.x, at.y); await sleep(500);
+  const pk = await sheet(), pt = await txt('#prv-side') || ''; check('a tap on the map brings up a small sheet, of the province tapped', pk.vis === 'visible' && /sh1/.test(pk.cls) && pk.h < 200 && pt.includes(at.nm), JSON.stringify({ ...pk, at, says: pt.slice(0, 90), msg: await txt('#prv-msg') })); await page.screenshot({ path: path.join(OUT, 'province-page-peek.png') });
   await page.click('.prv-peek .btn'); await sleep(500); const op = await sheet(); check('Open makes it the whole panel', /sh2/.test(op.cls) && op.h > 350, JSON.stringify(op)); await page.screenshot({ path: path.join(OUT, 'province-page-sheet.png') });
   await page.keyboard.press('Escape'); await sleep(500); check('and Escape puts it away', (await sheet()).vis === 'hidden');
 
