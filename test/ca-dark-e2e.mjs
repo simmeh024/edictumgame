@@ -49,7 +49,7 @@ const R = await reg(P);
    (functions/ca-bases.js, #797) and raise it a level (#798), and its three for divisions (functions/ca-divisions.js,
    #800), which this page never sends in a real region; the bases' one field (the price set aside) and Doctrina's five
    fields (#960), which its record never gains here */
-check('the page has the registry: 14 parts, the resolver’s, the bases’, their buildings’, the divisions’, readiness’s, Muster Day’s, commanders’, marches’, design phases’, section upgrades’, Military Power’s, unit orders’ and the casus belli’s ops, the bases’, design phases’ and orders’ fields and Doctrina’s five', R.parts.length === 14 && R.ops.join() === 'caResolve,caBase,caBaseUp,caBld,caDivNew,caDivMove,caDivDisband,caReadyUp,caBaseMove,caCmdUp,caMarch,caMarchBack,caPhase,caPhaseFin,caSection,caPower,caOrder,caOrderOff,caCasus,caCasusAns' && R.fields.join() === 'cbe,cde,coe,cor,gv,ih,inm,dc,dct', JSON.stringify(R));
+check('the page has the registry: 14 parts, the resolver’s, the bases’, their buildings’, the divisions’, readiness’s, Muster Day’s, commanders’, marches’, design phases’, section upgrades’, Military Power’s, unit orders’, refits’ and the casus belli’s ops, the bases’, design phases’, orders’ and refits’ fields and Doctrina’s five', R.parts.length === 14 && R.ops.join() === 'caResolve,caBase,caBaseUp,caBld,caDivNew,caDivMove,caDivDisband,caReadyUp,caBaseMove,caCmdUp,caMarch,caMarchBack,caPhase,caPhaseFin,caSection,caPower,caOrder,caOrderOff,caRefit,caRefitOff,caRefitKeep,caCasus,caCasusAns' && R.fields.join() === 'cbe,cde,coe,cor,cfe,cfb,gv,ih,inm,dc,dct', JSON.stringify(R));
 
 /* ── 1. every part, every region, with no switch document ── */
 const grid = await P.evaluate(regs => { const C = window.EDICTUM_PROBE.ca, K = Object.keys(C.CA_PARTS);
@@ -137,6 +137,12 @@ const orderRead = p => p.evaluate(() => { const Z = window.EdictumLazy || {}, C 
   reads: C.reads, on: C.off.length, all: C.all, files: [...document.scripts].filter(s => /\/lazy-caorder/.test(s.src)).length, mods: !!(Z.caordercore || Z.caorders) }; });
 const ord0 = await orderRead(P);
 check('nor followed or drew an order for units, or fetched their pages', !ord0.sec && ord0.reads === 0 && ord0.on === 0 && ord0.all === null && !ord0.files && !ord0.mods, JSON.stringify(ord0));
+/* refits (#821; game/parts/js/2026-12-23-ca-refits.js): nothing drawn, no design followed for Keep current, no payment, and
+   their lazy pages never asked for */
+const refitRead = p => p.evaluate(() => { const Z = window.EdictumLazy || {}, C = window.EDICTUM_PROBE.caRefits.CRF, n = G.S.nation; return { sec: !!document.querySelector('.crf-sec, [data-crf]'), reads: C.reads, on: C.off.length, key: C.key,
+  mine: !!(n.cfe || n.cfb), files: [...document.scripts].filter(s => /\/lazy-carefit/.test(s.src)).length, mods: !!(Z.carefitcore || Z.carefits) }; });
+const rf0 = await refitRead(P);
+check('nor drew a refit, followed a design for one, or fetched their pages', !rf0.sec && rf0.reads === 0 && rf0.on === 0 && rf0.key === '' && !rf0.mine && !rf0.files && !rf0.mods, JSON.stringify(rf0));
 /* marches and divisions on the map (#836; game/parts/js/2026-12-23-ca-march-map.js): even with a march and a division put
    in the page's memory by hand, a real region's World map draws none, its key and its hover name none, and the drawing is
    never fetched; the memory is put back after */

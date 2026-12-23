@@ -941,6 +941,65 @@
       "label": "The least an order pays, as a share of the list price, whatever is taken off it",
       "issue": 820
     },
+    "refit.share": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 2,
+      "unit": "share",
+      "def": 1,
+      "label": "What a refit costs before the marks are added, as a share of the unit’s price (1 is the whole price)",
+      "issue": 821
+    },
+    "refit.step": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "share",
+      "def": 0.01,
+      "label": "What each mark behind adds to a refit’s price, as a share of the unit’s price (0.01 is 1%)",
+      "issue": 821
+    },
+    "refit.minutes": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1,
+      "max": 1440,
+      "unit": "minutes",
+      "def": 10,
+      "label": "Minutes a battalion’s refit takes before its marks behind are added",
+      "issue": 821
+    },
+    "refit.perMark": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 120,
+      "unit": "minutes",
+      "label": "Minutes each mark its oldest unit is behind adds to a battalion’s refit; nothing while unset",
+      "issue": 821
+    },
+    "refit.most": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1,
+      "max": 1440,
+      "unit": "minutes",
+      "def": 120,
+      "label": "The longest a battalion’s refit takes, however far behind it is",
+      "issue": 821
+    },
+    "refit.weak": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 0.95,
+      "unit": "share",
+      "def": 0.2,
+      "label": "What a battalion in a refit bay loses of its strength in defence (0.2 is 20%)",
+      "issue": 821
+    },
     "starter.units": {
       "part": "ca1",
       "type": "ints",

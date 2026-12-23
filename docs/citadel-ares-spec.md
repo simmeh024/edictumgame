@@ -290,6 +290,12 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `ready.points` | Readiness points a division holds at grade I, II, III, IV and V | 3, 4, 5, 6, 8 points | #802 |
 | `ready.rapid` | How much shorter Rapid Mobilisation makes the wait for a readiness point | 20% | #802 |
 | `ready.reserve` | Readiness points the Army Reserve policy adds to every division | 1 point | #802 |
+| `refit.minutes` | Minutes a battalion’s refit takes before its marks behind are added | 10 minutes | #821 |
+| `refit.most` | The longest a battalion’s refit takes, however far behind it is | 120 minutes | #821 |
+| `refit.perMark` | Minutes each mark its oldest unit is behind adds to a battalion’s refit; nothing while unset | *set in the portal* | #821 |
+| `refit.share` | What a refit costs before the marks are added, as a share of the unit’s price (1 is the whole price) | 100% | #821 |
+| `refit.step` | What each mark behind adds to a refit’s price, as a share of the unit’s price (0.01 is 1%) | 1% | #821 |
+| `refit.weak` | What a battalion in a refit bay loses of its strength in defence (0.2 is 20%) | 20% | #821 |
 | `section.losses` | The share of its losses a unit is spared by self-defence, level I to V | 5%, 10%, 15%, 20%, 25% | #815 |
 | `section.step` | How much more each section level of a model costs than the one bought before it | 12% | #815 |
 | `section.units` | All 30 section levels of a model cost: that many units of it at their price, tier I, II, III and on | *set in the portal* | #815 |

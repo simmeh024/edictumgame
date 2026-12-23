@@ -74,15 +74,16 @@ const each = f => Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k =
    promotions (functions/ca-cmd.js, #801), the free move of Muster Day's base (functions/ca-muster-day.js, #807), the
    marches (functions/ca-march.js, #827), a new model's design phases and its finale (functions/ca-phase.js, #814), the
    upgrades of a design's sections (functions/ca-section.js, #815), a nation's own Military Power and who may attack
-   whom (functions/ca-power.js, #839), an order for units placed or called off (functions/ca-order.js, #819), and a casus belli
+   whom (functions/ca-power.js, #839), an order for units placed or called off (functions/ca-order.js, #819), battalions
+   refitted at their base, a refit called off and Keep current (functions/ca-refit.js, #821), and a casus belli
    sent (functions/ca-casus.js, #840) and answered (functions/ca-casus-settle.js, #842) */
-const OPS_OF = { ca1: ['caResolve', 'caBase', 'caBaseUp', 'caBld', 'caDivNew', 'caDivMove', 'caDivDisband', 'caReadyUp', 'caBaseMove', 'caCmdUp', 'caMarch', 'caMarchBack', 'caPhase', 'caPhaseFin', 'caSection', 'caPower', 'caOrder', 'caOrderOff', 'caCasus', 'caCasusAns'] };
+const OPS_OF = { ca1: ['caResolve', 'caBase', 'caBaseUp', 'caBld', 'caDivNew', 'caDivMove', 'caDivDisband', 'caReadyUp', 'caBaseMove', 'caCmdUp', 'caMarch', 'caMarchBack', 'caPhase', 'caPhaseFin', 'caSection', 'caPower', 'caOrder', 'caOrderOff', 'caRefit', 'caRefitOff', 'caRefitKeep', 'caCasus', 'caCasusAns'] };
 export const CA_OPS = each(k => OPS_OF[k] || []);
 /* the fields by part: the price set aside for a military base's founding (n.cbe, #797) and for a design phase or a
    section upgrade (n.cde, #814 and #815), an order's (n.coe) and the orders called off whose materials are back in the
-   stock (n.cor, #819), and Doctrina Imperii's (#960, docs/doctrina-gate.md), all in the shared half of the record. R1, the identity layer: gv, the settled government; ih, the institutions' history; inm, the institution names the player built.
+   stock (n.cor, #819), a refit's (n.cfe) and the refits called off whose price is back (n.cfb, #821), and Doctrina Imperii's (#960, docs/doctrina-gate.md), all in the shared half of the record. R1, the identity layer: gv, the settled government; ih, the institutions' history; inm, the institution names the player built.
    R2: dc, the doctrine; dct, the days held per doctrine */
-const FIELDS_OF = { ca1: ['cbe', 'cde', 'coe', 'cor'], di1: ['gv', 'ih', 'inm'], di2: ['dc', 'dct'] };
+const FIELDS_OF = { ca1: ['cbe', 'cde', 'coe', 'cor', 'cfe', 'cfb'], di1: ['gv', 'ih', 'inm'], di2: ['dc', 'dct'] };
 export const CA_FIELDS = each(k => FIELDS_OF[k] || []);
 
 /* the feature groups, one lever each (#794): its name, the parts its features ship in, and the callable ops it adds (each
