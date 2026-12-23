@@ -33,7 +33,7 @@
 // test/ca-bases.test.mjs's, the server's transaction test/ca-bases-store.test.mjs's.
 //   npm run test:ca-base
 import { readFileSync } from 'node:fs';
-import { player, open, ready, found, until, check, finish, setClaims, text, clearEmulators, settle, establish, sleep, fieldsText, OUT, FS_HOST, PROJECT } from './lib.mjs';
+import { clickPast, player, open, ready, found, until, check, finish, setClaims, text, clearEmulators, settle, establish, sleep, fieldsText, OUT, FS_HOST, PROJECT } from './lib.mjs';
 import { OUT as WALL } from '../tools/forbidden-rules.mjs';
 
 const OWNER = { 'content-type': 'application/json', authorization: 'Bearer owner' };
@@ -59,10 +59,11 @@ const state = p => p.evaluate(() => { const B = window.EDICTUM_PROBE.caBases; re
 const see = (p, sel) => p.evaluate(s => document.querySelector(s)?.scrollIntoView({ block: 'nearest' }), sel);
 /* a button that pays from the stock. The page sets the price aside in a save first, and when something else changed the
    nation during that save it gives the price back and asks the player to try again in a moment: then pressed again, as a
-   player would (three times at most) */
+   player would (three times at most). A notice of an achievement may lie over the button, and stays while the pointer is
+   on it: clickPast closes it (23 Dec 2026) */
 async function pay(p, sel) {
   for (let i = 1; i <= 3; i++) {
-    await p.click(sel);
+    await clickPast(p, sel);
     const said = await until(() => p.evaluate(() => { const X = window.EDICTUM_PROBE, A = X.caBases.CAB, D = X.caDivs.CDV; return A.busy || D.busy ? null : { m: [A.msg, X.caBld.CBB.msg, D.msg].join(' ') }; }), 30000);
     if (!said || !/could not be set aside just now/.test(said.m)) return;
     console.log(`pay: asked to try again (${i})`, sel); await sleep(1500);

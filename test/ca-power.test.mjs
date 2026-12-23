@@ -307,7 +307,7 @@ test('after a battle the resolver works both titles out again', async () => {
 const J = x => JSON.parse(JSON.stringify(x)), tick = () => new Promise(r => setTimeout(r, 3));
 const cutPart = (file, a, b) => { const s = read('game/parts/js/' + file), i = s.indexOf(a), j = s.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return s.slice(i, j); };
 function page({ on = true, pop = 20, foePop = 20, title = '', foeTitle = '', answer = () => ({ ok: true, power: 155, title: 'standing', sf: 0 }), nation = {}, view = 'nation' } = {}) {
-  const P = { asked: [], commits: [], toasts: [], drawn: 0, declared: [] };
+  const P = { asked: [], commits: [], toasts: [], drawn: 0, declared: [], later: [] };
   const S = { db: {}, uid: 'me', mode: 'world', view, nation: { name: 'Ardent', pop, wars: {}, peace: {}, gw: { foe: 4 }, s: { happy: 50 }, log: [], ...nation }, warMsg: '' };
   const foe = { id: 'foe', n: { name: 'Brask & Co', pop: foePop } };
   const box = { S, REG: { id: REG }, OBS: null, PV: null, LZ_API: {}, NATION_SECTIONS: [], CAB: { sum: new Map([['me', { title }], ['foe', { title: foeTitle }]]) }, CDV: { head: null }, caHere: () => on,
@@ -316,7 +316,9 @@ function page({ on = true, pop = 20, foePop = 20, title = '', foeTitle = '', ans
     warWith: id => ({ war: !!S.nation.wars[id] }), findNation: id => (id === 'foe' ? foe : id === 'npc-1' ? { id, npc: true, n: { name: 'Computer' } } : null), clone: J, toast: t => P.toasts.push(t),
     warControls: x => (S.confirmWar === x.id ? '<div class="war-box"><div class="row"><button class="btn danger solid" data-act="war-declare" data-id="foe">Declare war</button></div></div>' : '<div class="row"><button data-act="war-ask">Declare war…</button></div>'),
     declareWar: id => { const n = J(S.nation); P.declared.push(id); delete n.peace[id]; n.wars[id] = { t: 777 }; n.gw[id] -= 15; n.s.happy--; n.log.unshift({ t: 777, k: 'war', a: id }); box.commit(n); }, commit: n => { P.commits.push(n); S.nation = n; },
-    render: () => { P.drawn++; }, updateMapPanel: () => { P.drawn++; }, redrawMaps: () => {}, lzWait: () => 'Loading', Date, Map, Set, Math, Number, Object, Array, JSON, String, Promise, setTimeout, console,
+    render: () => { P.drawn++; }, updateMapPanel: () => { P.drawn++; }, redrawMaps: () => {}, lzWait: () => 'Loading', Date, Map, Set, Math, Number, Object, Array, JSON, String, Promise, console,
+    /* a wait of seconds is kept in P.later for the test to run */
+    setTimeout: (f, ms) => { if (ms >= 1000) P.later.push({ f, ms }); else setTimeout(f, ms); },
     window: { claude: { use: async () => ({ request: async q => { P.asked.push(J(q)); return answer(q); } }) } } };
   box.lzMod = n => (P.mod = P.mod || (vm.runInContext(read('game/lazy/' + n + '.js'), box), box.window.EdictumLazy[n](box.LZ_API[n]())));
   vm.createContext(box);
@@ -343,6 +345,15 @@ test('the page: the 10M lock, then the title and the index its own player alone 
   assert.match(N.card(), new RegExp(`Your nation is new\\.</b> Until time ${NOW + 5} no player can declare war on you, and you can declare none on them\\.`));
   const T = page({ answer: () => ({ ok: true, power: 99999, title: 'hyper', sf: 0 }) }); T.card(); await tick(); assert.match(T.card(), /There is no higher title\./);
   const E = page({ answer: () => { throw new Error('off'); } }); E.card(); await tick(); assert.match(E.card(), /could not be fetched just now/); await tick(); assert.equal(E.asked.length, 1, 'not hammered');
+});
+test('the page: a failed answer is asked again after half a minute by itself, for as long as its page is open', async () => {
+  let down = true;
+  const E = page({ answer: () => { if (down) throw new Error('off'); return { ok: true, power: 155, title: 'standing', sf: 0 }; } });
+  E.card(); await tick(); assert.equal(E.asked.length, 1); assert.deepEqual(E.later.map(x => x.ms), [30500]);
+  E.later.shift().f(); await tick(); assert.equal(E.asked.length, 2, 'with nothing drawn in between'); assert.equal(E.later.length, 1, 'and once more, as it failed again');
+  E.S.view = 'map'; E.later[0].f(); await tick(); assert.equal(E.asked.length, 2, 'not once the player has left the page');
+  E.S.view = 'nation'; down = false; E.later.shift().f(); await tick(); assert.equal(E.asked.length, 3); assert.match(E.card(), /<b>155<\/b> Military Power Index/); assert.equal(E.later.length, 0, 'an answer ends it');
+  const L = page({ answer: () => { throw new Error('off'); } }); L.card(); await tick(); L.box.CPW.err = 0; L.later[0].f(); await tick(); assert.equal(L.asked.length, 1, 'nor when an answer came since');
 });
 
 test('the page: every player’s factbook has its title, a computer nation’s none, and nothing at all while ca1 is off', async () => {
