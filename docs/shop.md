@@ -136,7 +136,7 @@ catalogue and from every place the game or the server asks whether a player is a
 | The Chancery Club, every three months | `vipq` | the same Club, paid for three months at a time (added on the owner's pick, 20 December 2026, with C1 still open) | As `vip`: C1 breaks the rule; C2 nearly does |
 | A month of the Club, as a gift | `giftvip` | the same Club, for a month, for another nation | As `vip`: C1 breaks the rule; C2 nearly does |
 
-Elsewhere in the catalogue: `sale` and `bundle` are prices, and `founderGift` names three of the packs above.
+Elsewhere in the catalogue: `sale` and `bundle` are prices, `founderGift` names three of the packs above, and `xmasGift` is when the Christmas present may be chosen (any one of the packs above on sale then, free).
 
 **The Club's perks.** The catalogue's `vip` carries `edicts`, `queue`, `presets`, `chronicleMonths`, `collection`,
 `drops`, `seals`, `cases` and `pickGraceDays`; the rest come from the game's checks of membership.
@@ -171,7 +171,8 @@ Signed off by the owner: *not yet*.
 ## How it works
 
 - **Buying.** The page asks the server (`accounts`, `op: 'shop'`, `step: 'checkout'`) for a checkout. The server
-  checks the player is a Registered Nation (a linked sign-in, so the purchase can follow the account), not banned,
+  checks the player is a Registered Nation (a linked sign-in, so the purchase can follow the account) or a guest who gave
+  an email address (below; the Chancery Club needs the sign-in), not banned,
   that the product is on sale and not already owned, and creates a Paddle transaction at its own price with the
   player's ID in it. The page opens that transaction in Paddle's overlay checkout (Paddle.js, loaded from
   `cdn.paddle.com` only then). An open checkout is reused, so two tabs pay one bill.
@@ -341,7 +342,7 @@ CVC), check each of these before going live:
 0. **Developer tools → Simulations** (or the API's `/simulations`): send a simulated `transaction.completed` to the
    destination. It should show *success* and the answer `simulated`: the signature matched the saved secret, and
    the function ignores simulated sample data (event IDs `ntfsimevt_…`) on purpose, so nothing is stored or refunded.
-1. A guest is asked to link a sign-in; a Registered Nation buys the Founder's Package; it shows as owned within
+1. A guest is asked for an email address, and for a linked sign-in by the Club; a Registered Nation buys the Founder's Package; it shows as owned within
    seconds, on a second device signed in to the same account too; the founder pieces appear in Customise; another
    player sees the badge and the gilt.
 2. The card pack: each design switches in Customise; the rank border stays.
@@ -411,7 +412,7 @@ it saves and one Pay button. Over the map (from How your nation looks) the same 
 - **The basket.** While it holds something, a bar stays at the foot of the Shop (above the tab bar on a phone) with the
   count, the sum in the player's currency once Paddle has priced every item (`shim local()` returns `amounts` for this)
   and the way to the basket. Adding the Founder's Package takes the Card Pack out (it is included); what is owned since,
-  included or no longer on sale drops out by itself. Paying asks a guest to link a sign-in first and then carries on. A
+  included or no longer on sale drops out by itself. Paying asks a guest for an email address first and then carries on. A
   paid basket empties at once and waits, like any purchase, until every pack in it is confirmed. Analytics event:
   `shop_basket_checkout` (`items`).
 
@@ -780,7 +781,9 @@ The game's side is `game/parts/js/2026-12-20-club-comfort.js` (prefix `ccd`) and
 - **Seen in the wild.** The brass dot appears beside correspondents in Messages, and "★ Founding Supporter No. n" in the map's hover card. A tap on any badge explains it and links to the Shop and the wall.
 - **The thank-you gift (November 2026).** Every holder of the Founder's Package, and everyone who buys it before the end of 30 November 2026 (UTC), may choose one pack free: the Central Bank, Age of Sail or Old Republic Pack (the catalogue's `founderGift`: `until`, `packs`; `FOUNDER_GIFT` in `shop-core.js`). A pop-up asks once (the nation's `n.fgs` is set once it is closed or a pack chosen); until a pack is chosen, the Shop shows a banner that opens it again. The choice goes to the server (`accounts {op: 'shop', step: 'fgift', p}`), which refuses a non-founder (`fgift_founders`), a second choice (`fgift_chosen`), a pack already owned (`owned`) and anything after the end (`fgift_ended`), keeps it in `shopFGift/<uid>` {p, at, reg, fno}, and settles the account: the pack is owned from then (`shop/<uid>.owns`, `fg`: which pack was the gift) for as long as the Founder's Package is, so a refunded package takes the gift with it. A payment for the same pack made after the choice (a checkout left open in another tab) is a second payment and refunded; one made before it leaves the gift with nothing to add. The admin portal's Shop statistics show how many chose each pack, who chose what, and how many founders have still to choose. Analytics events: `founder_gift_shown`, `founder_gift_claim` (`pack`: 0, 1, 2 in that order), `founder_gift_later`. After 30 November the pop-up and banner stop by themselves; the packs chosen stay. Test: `npm run test:founder-gift`.
 - **One Month at the Chancery (30 November 2026).** The package includes thirty days of Chancery Club membership, given once per founder once an admin switches the gift on (Admin › Shop, with a dry run first), banked behind a renewing subscription unless the member moves the next payment (step `fduse`). docs/construction-queue.md has the details.
-- **Link and buy.** A guest who clicks Buy gets the sign-in panel. Once the sign-in is linked (within ten minutes), the checkout opens by itself. Analytics events: `shop_link_prompt`, `shop_link_resume`, `founder_badge_tap`.
+- **Guests buy with an email address (24 December 2026).** A guest who buys a one-off item is first asked where the receipt should go (`js/2026-12-28-guest-checkout.js`, `gmlOpen`). The address goes with the checkout request (`email`), is kept in `shopMail/<uid>` {e, at} so the team can find the purchase again if the guest nation is lost, comes back in the answer and is filled in at Paddle's checkout (`customer.email`). It is not verified, so it opens nothing: a guest's bill never carries a `customer_id` or a customer token, and paying it never binds a Paddle customer to the account (`shopCheckouts/<txn>.guest`, `bindCustomer`), or anyone could type somebody else's address and see their saved cards or portal. The Chancery Club, monthly and yearly, still needs a linked sign-in (`registration_required`): it renews by itself, and a guest nation that is lost would leave its owner paying. Refusals: `email_required`, `email_invalid`. A guest who links a sign-in keeps the account, and with it the purchases.
+- **The Christmas present (25 December 2026 to 7 January 2027).** On the player's own 25 December the edict *Do Not Open Until the 25th* (`xmas-parcel`, `js/2026-12-29-christmas-day.js`) lies pinned on every desk that has one edict decided, opens by itself, cannot be vetoed, and after its answer (`n.xd` {t, k, o}) brings a present to click open: one pack on sale, free. The Shop then shows a banner and **Take it free** on every pack it covers. The choice goes to the server (`accounts {op: 'shop', step: 'xgift', p, email?}`), which takes any one-off pack on sale at that moment (`xmasPacks` in `shop-core.js`: never the Founder's Package or the Club) between `xmasGift.from` and `until` in the catalogue (from UTC+14's 25th to the end of UTC-12's 7th), once per account (`xgift_chosen`), not one already owned (`owned`), and keeps it in `shopXGift/<uid>` {p, at, reg, own: what it owned before, vip: 1 for a Club member, g: 1 for a guest}, the log of who chose what the owner asked for. The pack is owned from then for good (`shop/<uid>.owns`, `xg`: which pack); a payment for the same pack made later is refunded as a duplicate. The admin portal's Shop statistics (Christmas present) show how often each pack was chosen, and by nations new to the Shop, that owned something, in the Club or playing as a guest. The server does not check that the edict was answered: the present is for every nation. Tests: `test/christmas-day.test.mjs`, `test/christmas-day.mjs`, `test/shop-backend.test.mjs`.
+- **Link and buy.** For the Club, a guest who clicks Buy gets the sign-in panel. Once the sign-in is linked (within ten minutes), the checkout opens by itself. Analytics events: `shop_link_prompt`, `shop_link_resume`, `founder_badge_tap`.
 
 **Products sold for a while.** A product with `until` in the catalogue (the Black Friday Pack) opens no checkout after that time, by the server's clock (`sale_ended`). Unlike the Founder's Package, a payment that completes late is kept, not refunded. Its pieces stay with those who bought it.
 

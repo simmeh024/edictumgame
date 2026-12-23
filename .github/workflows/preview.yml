@@ -63,13 +63,15 @@ jobs:
   # ci-browser.mjs). A machine builds the game once and runs its suites two at a time, each with a network, files and
   # emulators of its own (scripts/ci-lanes.mjs), because suites reset their data and all use the same ports. One that
   # fails runs once more, alone. The log and the summary name every suite, its result and its time.
-  # Time limits: installing Chromium has its own, so a slow Ubuntu mirror cannot eat the suites' time.
+  # Time limits: installing Chromium has its own, so a slow Ubuntu mirror cannot eat the suites' time. The suites' own leaves
+  # room for the longest one twice (Core game, up to 760 s beside another suite): at 25 minutes its second try was cut off and
+  # one hiccup turned the pull request red (23 December 2026, twice). It costs nothing while suites pass.
   # Two at a time is what four cores carry: with three, suites ran past their limits (23 December 2026). Twelve
   # machines, not more: GitHub runs twenty jobs at once for this repository, over all pull requests together.
   browser:
     name: Browser · machine ${{ matrix.machine }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -111,7 +113,7 @@ jobs:
         with:
           save-cache: ${{ strategy.job-index == 0 }}
       - name: Run this machine's suites
-        timeout-minutes: 25
+        timeout-minutes: 35
         run: node scripts/ci-browser.mjs ${{ matrix.machine }}/${{ strategy.job-total }}
       - name: Save the Firebase emulators
         if: always() && strategy.job-index == 0 && steps.emulators.outputs.cache-hit != 'true'

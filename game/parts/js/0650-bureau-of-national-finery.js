@@ -389,7 +389,10 @@ function shopConnect(){if(hmQuiet())return;
 }
 connect=(f=>async function(){const r=await f.apply(this,arguments);try{shopConnect();}catch(e){}return r;})(connect);
 async function shopApiP(){try{return await Promise.resolve(window.claude&&typeof window.claude.use==='function'?window.claude.use('shop'):null);}catch(e){return null;}}
-async function shopReq(d){const api=await shopApiP();if(!api)throw Object.assign(new Error('offline'),{code:'unavailable'});return api.request(d);}
+/* the server wants the nation saved first. A guest can buy seconds after founding one, with that first save still on its way:
+   it is sent now, and the question asked once more (a refusal like this comes before anything is done or charged) */
+async function shopReq(d){const api=await shopApiP();if(!api)throw Object.assign(new Error('offline'),{code:'unavailable'});
+  try{return await api.request(d);}catch(e){if(!e||e.code!=='nation_required'||!S.nation||!S.nation.name)throw e;await flushNow();return api.request(d);}}
 function shopStatus(force){
   if(SHOP.statusP||SHOP.cfg&&!force||S.mode!=='world')return SHOP.statusP;
   /* asked once, and after a failure not again for half a minute (the page renders every ten seconds) */
@@ -406,7 +409,7 @@ function shopLinked(){let a=null;try{a=accountInfo();}catch(e){}return !!S.googl
 function shopDark(){const t=document.documentElement.getAttribute('data-theme');return t?t==='dark':!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);}
 function shopErr(e){
   const c=e&&e.code,m=e&&e.message||'';
-  const T={registration_required:'Purchases belong to your account, so link a sign-in first (Google, Discord, Microsoft or email). Nothing was charged.'+(SHOP.after?' Your checkout opens by itself as soon as it is linked.':''),
+  const T={registration_required:'The Chancery Club renews by itself, so it needs a sign-in to manage it with. Link one first (Google, Discord, Microsoft or email). Nothing was charged.'+(SHOP.after?' Your checkout opens by itself as soon as it is linked.':''),
     sale_ended:'The Founder’s Package is no longer on sale. Nothing was charged.',owned:'You already own this.',vip_active:'You are already a member of the Chancery Club.',
     shop_off:'The Bureau of National Finery is not open yet.',shop_unavailable:'The payment service did not answer. Nothing was charged. Try again in a minute.',
     unavailable:'The server could not be reached. Nothing was charged. Check your connection and try again.',nation_required:'Found and save your nation first.',
@@ -461,26 +464,28 @@ function buysInvoice(txn){if(!/^txn_[a-z0-9]{8,64}$/.test(txn||'')||BUYS.inv)ret
   try{window.edictumStat&&window.edictumStat('shop_invoice',{});}catch(e){}}
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act^="buys-"]');if(!el)return;const a=el.dataset.act;
   if(a==='buys-show')buysLoad();else if(a==='buys-inv')buysInvoice(el.dataset.txn);});
-async function shopBuy(p,to){
+async function shopBuy(p,to,mail){
   /* 'bag': what the basket holds that can be paid for now, in one checkout */
   const ps=p==='bag'?shopBag():null;
   if(SHOP.busy||(ps?!ps.length:!SHOP_PRODUCTS.includes(p)))return;
   SHOP.err='';
   if(S.mode!=='world'){SHOP.err='Reconnect to buy. Nothing was charged.';render();return;}
-  /* a guest: link a sign-in, and the checkout opens by itself once it is linked (within ten minutes) */
-  if(!shopLinked()){SHOP.err='link';SHOP.after={p,to:to||'',t:Date.now()};render();try{window.edictumStat&&window.edictumStat('shop_link_prompt',{product:SHOP_PRODUCTS.indexOf(p)});}catch(e){}
+  /* a guest gives an email address first (gmlOpen), and the checkout opens; the Chancery Club renews by itself, so it needs
+     a linked sign-in: its checkout opens by itself once one is linked (within ten minutes) */
+  if(!shopLinked()&&!shopClub(p)){if(!mail){gmlOpen({p,to:to||''});return;}}
+  else if(!shopLinked()){SHOP.err='link';SHOP.after={p,to:to||'',t:Date.now()};render();try{window.edictumStat&&window.edictumStat('shop_link_prompt',{product:SHOP_PRODUCTS.indexOf(p)});}catch(e){}
     const b=document.querySelector('.ed-acct-b');if(b)b.click();return;}
   SHOP.busy=p;render();
   try{
-    const r=await shopReq(ps?{step:'checkout',products:ps}:{step:'checkout',product:p,...(to?{to}:{})});
+    const r=await shopReq({...(ps?{step:'checkout',products:ps}:{step:'checkout',product:p,...(to?{to}:{})}),...(mail?{email:mail}:{})});
     if(r&&r.done){if(ps)shopBagDrop(ps);toast(to?'That gift was already paid for. It is on its way.':ps?'That basket had already been paid for. Everything in it is yours.':'That purchase had already gone through. It is yours.');return;}
     const api=await shopApiP();if(!api)throw Object.assign(new Error(''),{code:'unavailable'});
     SHOP.open={p,txn:r.txn,to:to||'',ps:ps||[p]};
     if(ps)try{window.edictumStat&&window.edictumStat('shop_basket_checkout',{items:ps.length});}catch(e){}
     SHOP.gaPaid='';try{window.edictumStat&&window.edictumStat('shop_checkout_open',{product:SHOP_PRODUCTS.indexOf(p),items:ps?ps.length:1,gift:to?1:0});}catch(e){}
-    await api.checkout({txn:r.txn,env:r.env,token:r.token,auth:typeof r.auth==='string'?r.auth:'',theme:shopDark()?'dark':'light',onEvent:e=>shopEvent(p,e,to,ps)});
+    await api.checkout({txn:r.txn,env:r.env,token:r.token,auth:typeof r.auth==='string'?r.auth:'',email:typeof r.email==='string'?r.email:'',theme:shopDark()?'dark':'light',onEvent:e=>shopEvent(p,e,to,ps)});
     if(p==='founder'||ps&&ps.includes('founder'))shopCutoffTimer();
-  }catch(e){SHOP.open=null;SHOP.err=shopErr(e);}
+  }catch(e){SHOP.open=null;if(e&&/^email_/.test(e.code||'')){SHOP.busy='';gmlOpen({p,to:to||'',err:mail?e.message:''});return;}SHOP.err=shopErr(e);}
   finally{SHOP.busy='';render();}
 }
 /* in the order they joined: Google Analytics counts a product by its place here (shopSeen, shopEvent), so a new one goes at the end */

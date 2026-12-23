@@ -6,7 +6,7 @@
    are kept apart per currency. "At list price" adds each sale's catalogue euro price instead, for one comparable sum.
    A basket counts as one sale per product in it, each with its own line's total and its own refunds (shop-core.js,
    txUnits); the latest sales list it once, with its products. */
-import { CATALOGUE, FOUNDER_GIFT, GRANTABLE, refundState, voided, txUnits, addMonths, PLAN_MONTHS, PERKS } from './shop-core.js';
+import { CATALOGUE, FOUNDER_GIFT, GRANTABLE, XMAS_GIFT, refundState, voided, txUnits, addMonths, PLAN_MONTHS, PERKS } from './shop-core.js';
 
 export const DAY = 86400000;
 const dayKey = t => new Date(t).toISOString().slice(0, 10);
@@ -212,6 +212,16 @@ export function founderGiftSummary(choices = [], founders = [], now = Date.now()
     packs: FOUNDER_GIFT.packs.map(k => ({ k, name: CATALOGUE.products[k].name, n: packs[k] })), recent };
 }
 
+/* The Christmas present of 2026 (shopXGift/{uid}: {p, at, reg, own, vip, g}): how many nations chose each pack, and of
+   those how many were guests (g), Club members (vip), and new to the Shop's packs (nothing in own) */
+export function xmasGiftSummary(docs = [], now = Date.now()) {
+  const list = docs.filter(d => d && d.uid && GRANTABLE.includes(d.p)), n = {};
+  for (const d of list) { const r = n[d.p] || (n[d.p] = { n: 0, guests: 0, club: 0, fresh: 0 }); r.n++; if (d.g === 1) r.guests++; if (d.vip === 1) r.club++; if (!(Array.isArray(d.own) && d.own.length)) r.fresh++; }
+  return { from: XMAS_GIFT.from, until: XMAS_GIFT.until, open: now >= XMAS_GIFT.from && now < XMAS_GIFT.until, chosen: list.length, guests: list.filter(d => d.g === 1).length,
+    packs: Object.keys(n).map(k => ({ k, name: CATALOGUE.products[k].name, ...n[k] })).sort((a, b) => b.n - a.n || GRANTABLE.indexOf(a.k) - GRANTABLE.indexOf(b.k)),
+    fresh: Object.values(n).reduce((a, r) => a + r.fresh, 0), club: Object.values(n).reduce((a, r) => a + r.club, 0),
+    recent: list.map(d => ({ uid: d.uid, p: d.p, at: Number(d.at) || 0, own: Array.isArray(d.own) ? d.own.length : 0 })).sort((a, b) => b.at - a.at).slice(0, 50) };
+}
 /* The packs admins gave for free (shopGrant/{uid}: {p: {pack: {at, by, why}}}): how many of each, to how many players, and
    the latest, each with who gave it and why */
 export function grantSummary(docs = []) {

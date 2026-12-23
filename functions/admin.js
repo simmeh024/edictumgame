@@ -25,7 +25,7 @@ import { fcForget } from './flagcomp-forget.js';
 import { ctForget } from './certamen.js';
 import { ppForget, ppHealth } from './parpari.js';
 import { flagUpAdmin, FU_ADMIN_OPS, fuStrike } from './flagup.js';
-import { shopSummary, founderGiftSummary, grantSummary, funnelSummary, perkSummary, parseEcb, ECB_URL } from './shop-stats.js';
+import { shopSummary, founderGiftSummary, xmasGiftSummary, grantSummary, funnelSummary, perkSummary, parseEcb, ECB_URL } from './shop-stats.js';
 import { gatherMore, moreSummary, buyerTiming } from './stats-more.js';
 import { supportAdmin, supportStaffList } from './support.js';
 import { supportMail, supportBlock, mailInAdmin, mailAttachments } from './mail-in.js';
@@ -480,19 +480,21 @@ async function shopStats(db) {
     db.collection('shopAdj').get(), db.collection('shopCheckouts').get(), db.collection('shopFGift').get(), db.collection('founders').select().get(), euroRates(db),
     db.collection('shopGrant').get(), db.collection('shopFunnel').where('d', '>=', since31).get()]);
   /* which Club perks members use (Club idea 17): small collections, one document per member and per day */
-  const [pu, pd, pm] = await Promise.all([db.collection('shopPerkUse').get(), db.collection('shopPerks').where('d', '>=', since31).get(),
+  const [xg, pu, pd, pm] = await Promise.all([db.collection('shopXGift').get(), db.collection('shopPerkUse').get(), db.collection('shopPerks').where('d', '>=', since31).get(),
     db.collection('shop').where('vip.until', '>', Date.now()).select().get()]);
   const all = q => q.docs.map(d => ({ id: d.id, ...d.data() }));
   const env = cfg.exists ? (cfg.get('env') === 'live' ? 'live' : cfg.get('env') || 'sandbox') : '';
   const out = shopSummary({ txs: all(tx), subs: all(sub), adjs: all(adj), cks: all(ck) }, Date.now(), env);
   /* the founders' thank-you gift: which pack each founder chose */
   out.fgift = founderGiftSummary(fg.docs.map(d => ({ uid: d.id, ...d.data() })), fw.docs.map(d => d.id), Date.now());
+  /* the Christmas present: which pack each nation chose */
+  out.xgift = xmasGiftSummary(xg.docs.map(d => ({ uid: d.id, ...d.data() })), Date.now());
   /* the funnel: Shop, drawer, checkout, paid (shop idea 22) */
   out.funnel = funnelSummary({ days: fn.docs.map(d => d.data()), cks: all(ck), txs: all(tx) }, Date.now(), env);
   /* the packs admins gave for free */
   out.given = grantSummary(gr.docs.map(d => ({ uid: d.id, p: d.get('p') })));
   out.perks = perkSummary({ uses: pu.docs.map(d => ({ uid: d.id, ...d.data() })), days: pd.docs.map(d => d.data()), members: pm.docs.map(d => d.id) }, Date.now());
-  const uids = [...new Set([...out.recent.flatMap(r => [r.uid, r.payer]), ...out.fgift.recent.map(r => r.uid), ...out.given.recent.map(r => r.uid)].filter(Boolean))];
+  const uids = [...new Set([...out.recent.flatMap(r => [r.uid, r.payer]), ...out.fgift.recent.map(r => r.uid), ...out.xgift.recent.map(r => r.uid), ...out.given.recent.map(r => r.uid)].filter(Boolean))];
   const names = {};
   if (uids.length) for (const n of await db.getAll(...uids.map(u => db.doc('nations/' + u)), { fieldMask: ['name'] })) if (n.exists) names[n.id] = text(n.get('name'), 80);
   if (!kept(db).counted) await stats(db, {});

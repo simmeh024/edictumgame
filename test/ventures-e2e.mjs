@@ -88,20 +88,22 @@ check('the route is found: from a city of yours to one of theirs', /^From .+ to 
 check('each side’s half is shown with the kind', /Each side pays 250 food120 iron20 goods|250\s*food.*120\s*iron.*20\s*goods/.test((await text(A, '#dp-p-ventures .dpt-kind.on')).replace(/\s+/g, ' ')), await text(A, '#dp-p-ventures .dpt-kind.on'));
 await A.screenshot({ path: path.join(OUT, 'ventures-propose.png'), fullPage: false });
 /* the stockpile just before the click and just after it: the half is taken in the click itself. Read after the venture was
-   filed, seconds later, gifts it earned had come in between and filled the store again (CI, 23 Dec 2026: goods 395 to 400) */
+   filed, seconds later, gifts it earned had come in between and filled the store again (CI, 23 Dec 2026: goods 395 to 400).
+   Only a click on the offer's own button counts: the Delegate's letter may open just before it, and the click that puts
+   the letter away (lib.mjs) was taken for the offer's, so nothing seemed paid (CI, 23 Dec 2026). A failure prints every click */
 await A.evaluate(() => {
   const now = () => { const st = G.WH.stockNow(G.S.nation, Date.now()); return Object.fromEntries(['food', 'timber', 'iron', 'oil', 'goods'].map(r => [r, Math.floor((st[r] || 0) + 1e-6)])); };
-  window.__paid = {};
-  window.addEventListener('click', () => { window.__paid.s0 = now(); }, { capture: true, once: true });
-  window.addEventListener('click', () => { window.__paid.s1 = now(); }, { once: true });
+  const P = window.__paid = { clicks: [] }, offer = e => !!(e.target.closest && e.target.closest('[data-act="jv-offer"]'));
+  window.addEventListener('click', e => { P.clicks.push({ on: e.target.closest?.('[data-act]')?.dataset.act || e.target.tagName, real: e.isTrusted, t: Math.round(performance.now()) }); if (offer(e) && !P.s0) P.s0 = now(); }, { capture: true });
+  window.addEventListener('click', e => { if (offer(e) && !P.s1) P.s1 = now(); });
 });
 await A.click('[data-act="jv-offer"]');
 const filed = await until(async () => (await ventures()).find(v => v.a === uidA && v.b === ground.id), 30000);
 check('the computer nation agrees at once: the venture is filed and being built', filed && filed.st === 'active' && filed.npc && filed.k === 'road', JSON.stringify(filed));
 check('the player is told', await toastHas(A, /agreed\. Work on the border road has begun/));
-const { s0, s1 } = await A.evaluate(() => window.__paid);
+const { s0, s1, clicks } = await A.evaluate(() => window.__paid);
 /* registering can bring a rank gift (RANK_GIFT: 15 iron and 15 goods) in the same save, so iron and goods allow for it */
-check('the half left the stockpile', !!s0 && !!s1 && s0.iron - s1.iron >= 103 && s0.food - s1.food >= 240 && s0.goods - s1.goods >= 3, JSON.stringify({ s0, s1 }));
+check('the half left the stockpile', !!s0 && !!s1 && s0.iron - s1.iron >= 103 && s0.food - s1.food >= 240 && s0.goods - s1.goods >= 3, JSON.stringify({ s0, s1, clicks }));
 check('and is spent, counted for the achievements', await until(() => A.evaluate(() => !G.JV().jvEntries(G.S.nation).length && (G.S.nation.tly || {}).jvj === 1), 15000));
 check('Common Ground is earned', await until(() => A.evaluate(() => !!(G.S.nation.ach || {})['dip-jv1']), 15000));
 await tab(A);
