@@ -1,6 +1,6 @@
 // The stand-in Firestore of the Citadel Ares suites that fight battles (test/ca-battles.test.mjs, test/ca-hold.test.mjs):
 // a Map of documents by path, in db.store. Not a test itself.
-/* a stand-in Firestore: dotted fields, ==, <=, >, orderBy, getAll with read options, merge with arrayUnion, reads before
+/* a stand-in Firestore: dotted fields, ==, <=, >, >=, orderBy, getAll with read options, merge with arrayUnion, reads before
    writes */
 export function fakeDb(docs = {}) {
   const store = new Map(Object.entries(docs));
@@ -19,6 +19,7 @@ export function fakeDb(docs = {}) {
           if (op === '==') return x === v;
           if (op === '<=') return x <= v;
           if (op === '>') return x > v;
+          if (op === '>=') return x >= v;
           if (op === 'array-contains-any') return Array.isArray(x) && v.some(y => x.includes(y));
           throw new Error('op ' + op);
         };

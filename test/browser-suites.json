@@ -1784,6 +1784,14 @@
   "group": 2
  },
  {
+  "suite": "ca-casus",
+  "name": "A casus belli in the Forbidden Reach at 4×: sent to a computer nation with demands picked on the map, the countdown on its page and the map, the pop-up of one received, once; no war with a player without one, the war begun once their time has passed; refused in a real region, at phone width",
+  "script": "test:ca-casus",
+  "functions": true,
+  "fx": false,
+  "group": 13
+ },
+ {
   "suite": "ca-hold",
   "name": "Holding the hex in the Forbidden Reach at 4×: a division wins an enemy's border hex, shows what it lost and learned, holds it and shows its supply, in range and out of it, then goes home on order; the land stays the nation's; at phone width",
   "script": "test:ca-hold",

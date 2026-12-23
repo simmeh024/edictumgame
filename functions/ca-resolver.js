@@ -35,6 +35,7 @@ import { MARCH_ARRIVE_DUE, MARCH_GROUND_DUE } from './ca-march-due.js';
 import { PHASE_UP_DUE } from './ca-phase.js';
 import { powerTitles } from './ca-power.js';
 import { ORDER_UP_DUE } from './ca-order.js';
+import { CASUS_DUE } from './ca-casus-due.js';
 
 export const CA_DUE = 'caDue';
 export const CA_RES = 'caRes';
@@ -54,6 +55,7 @@ export const RES_KINDS = Object.freeze({
   ground: MARCH_GROUND_DUE,                            /* 1d-01: the ground changed, so marches on the way are timed again */
   phaseUp: PHASE_UP_DUE,                               /* 1c-02: a design phase is done (functions/ca-phase.js) */
   orderUp: ORDER_UP_DUE,                               /* 1c-07: a batch of units is built (functions/ca-order.js) */
+  casus: CASUS_DUE,                                    /* 1e-01: a casus belli runs out (functions/ca-casus-due.js) */
 });
 
 const has = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
@@ -103,10 +105,10 @@ export function dueDrop(w, db, id) {
 }
 
 /* one run: one transaction. → {n, more, ev: [{id, k, at, dep, ok, why?}], run, pw?: the nations whose armies it may have changed}
-   conf, dice and key are for tests alone (the callable and the tick never pass them): the config a battle is fought with
+   conf, dice, key and lv (the feature levers) are for tests alone (the callable and the tick never pass them): the config a battle is fought with
    (functions/ca-config.js caCfgLoad otherwise), the dice it rolls (functions/ca-fight.js dice otherwise) and the key a
    conquest is sealed with (functions/referee-key.js otherwise) */
-export async function resolveRun(db, reg, { now = Date.now(), by = 'tick', parts, kinds = RES_KINDS, batch = RES_BATCH, conf, dice, key } = {}) {
+export async function resolveRun(db, reg, { now = Date.now(), by = 'tick', parts, kinds = RES_KINDS, batch = RES_BATCH, conf, dice, key, lv } = {}) {
   resGate(reg, parts);
   return db.runTransaction(async tx => {
     const rs = await tx.get(resRef(db, reg));
@@ -116,7 +118,7 @@ export async function resolveRun(db, reg, { now = Date.now(), by = 'tick', parts
     /* ctx.run: the ids of this run's events, so a handler can leave alone an event the run is about to handle; ctx.add:
        a due event added by a handler (a march turning home after a lost battle), in this run's transaction */
     const ctx = { db, reg, now, parts, by, state: new Map(conf ? [['cfg', conf]] : []), pw: new Set(), run: new Set(evs.map(e => e.id)), add: (w, o) => dueAdd(w, db, { reg, parts, now, ...o }),
-      ...(conf ? { conf } : {}), ...(typeof dice === 'function' ? { dice } : {}), ...(key ? { key } : {}) }, loaded = new Map();
+      ...(conf ? { conf } : {}), ...(typeof dice === 'function' ? { dice } : {}), ...(key ? { key } : {}), ...(lv ? { lv } : {}) }, loaded = new Map();
     /* every load first, in order */
     for (const e of evs) {
       const h = handler(kinds, e.k);
@@ -147,13 +149,13 @@ const whyOf = err => String((err && err.details && err.details.code) || (err && 
 
 /* the resolver: runs until nothing is due or runs is reached. The tick and a player's request call the same thing. Reads
    the switches itself when parts is left out (cached 30 seconds). → {n, runs, more, ev} */
-export async function resolveRegion(db, reg, { now = Date.now(), by = 'tick', parts, kinds = RES_KINDS, runs = RES_RUNS, batch = RES_BATCH, conf, dice, key } = {}) {
+export async function resolveRegion(db, reg, { now = Date.now(), by = 'tick', parts, kinds = RES_KINDS, runs = RES_RUNS, batch = RES_BATCH, conf, dice, key, lv } = {}) {
   const P = parts || await caParts(db);
   resGate(reg, P);
   const ev = [], pw = new Set();
   let i = 0, more = true;
   while (more && i < runs) {
-    const r = await resolveRun(db, reg, { now, by, parts: P, kinds, batch, conf, dice, key });
+    const r = await resolveRun(db, reg, { now, by, parts: P, kinds, batch, conf, dice, key, lv });
     i++;
     ev.push(...r.ev);
     for (const u of r.pw || []) pw.add(u);

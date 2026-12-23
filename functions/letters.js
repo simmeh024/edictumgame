@@ -101,21 +101,27 @@ export async function pushTo(db, uid, payload) {
 }
 
 /* war, round two (functions/index.js, the referee): a player's capital besieged ('siege'), fallen with the nation
-   ('fell'), or fallen while the government moves on to nn, its biggest city ('moved'): a notification, and a letter by
-   post right away for a player who takes war letters (mailAccounts p.war) */
-export async function warWord(db, to, kind, { by, nation, capital, at, nn }) {
+   ('fell'), or fallen while the government moves on to nn, its biggest city ('moved'); or a casus belli sent to its nation
+   ('casus', functions/ca-casus.js: by whom, for what reason, with which demands, at: when a war may begin): a
+   notification, and a letter by post right away for a player who takes war letters (mailAccounts p.war) */
+export async function warWord(db, to, kind, { by, nation, capital, at, nn, reason, demands, from }) {
   const fell = kind === 'fell', moved = kind === 'moved', cap = capital || 'your capital';
   let pushed = 0, mailed = 0;
+  /* how long until at, which both a casus belli and a landing name */
+  const until = Number(at) - Date.now();
   /* landing parties (27 November 2026): a hostile landing on its way, capital the coast it makes for */
-  if (kind === 'landing') {
-    const hrs = Math.max(1, Math.round((Number(at) - Date.now()) / 3600000));
+  if (kind === 'casus') {
+    const mins = Math.max(1, Math.round(until / 60000)), left = mins < 90 ? `${mins} minutes` : `${Math.round(mins / 30) / 2} hours`;
+    try { pushed = await pushTo(db, to, { title: `${by} has sent you a casus belli`, body: `You have ${left}: ${demands}. After that the war may begin.`.slice(0, 300), tag: 'casus-' + to, url: '/#war' }); } catch (e) { pushed = 0; }
+  } else if (kind === 'landing') {
+    const hrs = Math.max(1, Math.round(until / 3600000));
     try { pushed = await pushTo(db, to, { title: `${by} is sending a landing party`, body: `Its boats reach ${capital || 'your coast'} in about ${hrs} hours. Dig in on the beaches before they land.`, tag: 'landing-' + to, url: '/#map' }); } catch (e) { pushed = 0; }
   } else try { pushed = await pushTo(db, to, { title: fell || moved ? `${cap} has fallen` : `${by} has laid siege to ${cap}`, body: fell ? `${nation} has fallen to ${by}. Rise again, or start anew elsewhere.` : moved ? `${by} took ${cap}. Your government has moved to ${nn || 'your biggest city'}, and the war goes on.` : 'The final assault can come in a day. Surrender, or hold out and fight.', tag: 'siege-' + to, url: fell ? '/' : '/#map' }); } catch (e) { pushed = 0; }
   try {
     const acc = await db.doc('mailAccounts/' + to).get();
     if (acc.exists && acc.get('ok') && acc.get('e') && acc.get('p') && acc.get('p').war) {
       const cfg = await mailConfig(db);
-      mailed = await send(db, [warLetter(cfg, { to: acc.get('e'), kind, by, nation, capital, at, nn, tok: acc.get('tok') })], cfg);
+      mailed = await send(db, [warLetter(cfg, { to: acc.get('e'), kind, by, nation, capital, at, nn, reason, demands, tok: acc.get('tok') })], cfg);
     }
   } catch (e) { mailed = 0; }
   return { pushed, mailed };

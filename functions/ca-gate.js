@@ -74,8 +74,9 @@ const each = f => Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k =
    promotions (functions/ca-cmd.js, #801), the free move of Muster Day's base (functions/ca-muster-day.js, #807), the
    marches (functions/ca-march.js, #827), a new model's design phases and its finale (functions/ca-phase.js, #814), the
    upgrades of a design's sections (functions/ca-section.js, #815), a nation's own Military Power and who may attack
-   whom (functions/ca-power.js, #839), and an order for units placed or called off (functions/ca-order.js, #819) */
-const OPS_OF = { ca1: ['caResolve', 'caBase', 'caBaseUp', 'caBld', 'caDivNew', 'caDivMove', 'caDivDisband', 'caReadyUp', 'caBaseMove', 'caCmdUp', 'caMarch', 'caMarchBack', 'caPhase', 'caPhaseFin', 'caSection', 'caPower', 'caOrder', 'caOrderOff'] };
+   whom (functions/ca-power.js, #839), an order for units placed or called off (functions/ca-order.js, #819), and a casus belli
+   sent (functions/ca-casus.js, #840) */
+const OPS_OF = { ca1: ['caResolve', 'caBase', 'caBaseUp', 'caBld', 'caDivNew', 'caDivMove', 'caDivDisband', 'caReadyUp', 'caBaseMove', 'caCmdUp', 'caMarch', 'caMarchBack', 'caPhase', 'caPhaseFin', 'caSection', 'caPower', 'caOrder', 'caOrderOff', 'caCasus'] };
 export const CA_OPS = each(k => OPS_OF[k] || []);
 /* the fields by part: the price set aside for a military base's founding (n.cbe, #797) and for a design phase or a
    section upgrade (n.cde, #814 and #815), an order's (n.coe) and the orders called off whose materials are back in the
@@ -88,7 +89,7 @@ export const CA_FIELDS = each(k => FIELDS_OF[k] || []);
    also under its part in CA_OPS). The keys are stored in the switches' document, so they never change: a group is added,
    never renamed */
 export const CA_GROUPS = Object.freeze({
-  cb: Object.freeze({ n: 'Casus belli', parts: Object.freeze(['ca1']), ops: Object.freeze([]) }),
+  cb: Object.freeze({ n: 'Casus belli', parts: Object.freeze(['ca1']), ops: Object.freeze(['caCasus']) }),
   camp: Object.freeze({ n: 'Campaigns', parts: Object.freeze(['ca2']), ops: Object.freeze([]) }),
   mkt: Object.freeze({ n: 'The market and aid', parts: Object.freeze(['ca4']), ops: Object.freeze([]) }),
   spy: Object.freeze({ n: 'Spies, leaks and bombing', parts: Object.freeze(['ca3', 'ca2']), ops: Object.freeze([]) }),

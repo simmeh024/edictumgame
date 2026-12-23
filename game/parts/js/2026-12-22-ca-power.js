@@ -6,7 +6,7 @@
    Too small to attack: before a war on a player's nation is declared, the page asks the server whether it may be (civic
    op caPower {d}), and the war box shows its answer in the server's own words instead of the button, and whether the
    other one may attack this one. The server judges it again with the save that declares the war (functions/civic.js) and
-   at each march's departure: a save refused for it (ca_war_small, ca_war_new) takes the war back out of the record here
+   at each march's departure: a save refused for it (ca_war_small, ca_war_new, or for want of a casus belli, ca_war_casus) takes the war back out of the record here
    and is sent again without it (cpwRefused, asked by writeRemote).
    The drawing is a lazy page, capower (game/lazy/capower.js). This part keeps what must work before it arrives: the
    question, its answers, the declaration's check and its undoing.
@@ -64,7 +64,7 @@ NATION_SECTIONS.push(nvTag('overview',(x,now)=>{
 }));
 /* the war box of a player's nation: the server's word on a war with it, where one could be declared */
 warControls=(f=>function(x){
-  const h=f.apply(this,arguments);if(!h||!x||x.me||x.npc||!S.nation||!caHere('ca1')||!/data-act="war-(ask|declare)"/.test(h))return h;
+  const h=f.apply(this,arguments);if(!h||!x||x.me||x.npc||!S.nation||!caHere('ca1')||!/data-act="war-(ask|declare)"/.test(h)||casReady(x.id))return h;
   const v=cpwVs(x.id),u=v&&lzMod('capower');return u?u.box(h,v,x):h;
 })(warControls);
 /* a declaration waits for the server's word, so none is made that the save would be refused for. How to take it back is
@@ -73,6 +73,8 @@ declareWar=(f=>function(id){
   const x=findNation(id);if(!x||x.npc||x.me||!S.nation||!caHere('ca1')||warWith(id).war)return f.apply(this,arguments);
   const args=arguments,go=()=>{const before=S.nation,r=f.apply(this,args);if(S.nation!==before&&S.nation.wars&&S.nation.wars[id]){const ops=[];actDiff(S.nation,before,[],ops,0);CPW.undo.set(id,ops);}return r;};
   const said=v=>{if(!v.out.why)return go();S.confirmWar=null;toast(v.out.say);if(S.view==='map')updateMapPanel();else render();};
+  /* a casus belli between the two was weighed when it was sent: its war may begin (2026-12-23-ca-casus.js) */
+  if(casReady(id))return go();
   /* how old the answer is, in real time: no span of the region's */
   const v=CPW.vs.get(id),now=Date.now();if(cpwHere()&&v&&v.vs&&now-v.at<60000)return said(v.vs);
   if(CPW.ask.has(id)){toast('Your generals are still weighing that war. Try again in a moment.');return;}
@@ -81,7 +83,7 @@ declareWar=(f=>function(id){
 /* a save refused for a war it declares (writeRemote): the war leaves the record, as if it had never been declared, and
    the save goes again. False when it was refused for something else */
 function cpwRefused(e){
-  if(!e||(e.code!=='ca_war_small'&&e.code!=='ca_war_new')||!S.nation)return false;
+  if(!e||!['ca_war_small','ca_war_new','ca_war_casus'].includes(e.code)||!S.nation)return false;
   const id=e.details&&typeof e.details.d==='string'?e.details.d:'';if(!id||!S.nation.wars||!S.nation.wars[id])return false;
   const n=clone(S.nation);let ok=false;
   for(const op of CPW.undo.get(id)||[])try{if(actApply(n,op))ok=true;}catch(x){}

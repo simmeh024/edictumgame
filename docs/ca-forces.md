@@ -15,7 +15,7 @@ database.
 |---|---|---|---|
 | `caForces/{uid}` | the army record: `{div, rs, rv, …}`, its divisions with their battalion slots and each base's reserve ([docs/ca-divisions.md](ca-divisions.md), #800) | that nation alone | the server |
 | `caForces/{uid}/{kind}/{id}` | the rest of its forces, one collection per kind | that nation alone | the server |
-| `caPublic/{uid}` | the public summary: `{v, t, reg, bases, title?, sf?}` | anyone | the server |
+| `caPublic/{uid}` | the public summary: `{v, t, reg, bases, title?, sf?, bl?}` | anyone | the server |
 
 - **The kinds.** Each kind's collection is listed in `FORCE_KINDS`: `des` (designs: the record is in
   `docs/ca-designs.md`), `mar` (marches), `bas` (military bases, `docs/ca-bases.md`, #797), `dph` (the builds of
@@ -43,7 +43,7 @@ database.
 
 | View | Fields | Who reads it |
 |---|---|---|
-| `public` | `bases`, `title`, `sf` | everyone: `caPublic/{uid}` |
+| `public` | `bases`, `title`, `sf`, `bl` (until when a casus belli that ended without a battle counts against it, [ca-casus.md](ca-casus.md)) | everyone: `caPublic/{uid}` |
 | a defence-pact member's copy | (part 3) | the pact's members |
 | a spy's file | (part 3) | the spy's nation |
 

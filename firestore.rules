@@ -1534,6 +1534,12 @@ service cloud.firestore {
       allow read: if true;
       allow write: if false;
     }
+    // A casus belli with its demands (functions/ca-casus.js, docs/ca-casus.md; #840): an ultimatum the whole region may
+    // read. Written by the server alone.
+    match /caCasus/{id} {
+      allow read: if true;
+      allow write: if false;
+    }
     // Client-reported session diagnostics, separate from the actual server-confirmed nation save. The server alone
     // tells the region who of it is online from them (functions/presence.js): never the reports themselves.
     match /saveHealth/{sid} {
