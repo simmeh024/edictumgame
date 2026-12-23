@@ -79,6 +79,9 @@ export const LEDGER_KINDS = Object.freeze({
   /* an order for units placed, or called off (functions/ca-order.js, #819): {x: the order, v: its units, m: the model};
      called off, v is the units not built, below zero. Its units come in as build entries, r the order */
   order: Object.freeze({ type: 'record', n: 'unit order' }),
+  /* a casus belli (functions/ca-casus.js, #840): {x: the nation it was sent to, v: 1 sent, 0 ended without a battle}, r
+     its id */
+  casus: Object.freeze({ type: 'record', n: 'casus belli' }),
 });
 
 const has = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);

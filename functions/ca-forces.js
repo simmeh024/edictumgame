@@ -25,6 +25,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { caOn, caParts } from './ca-gate.js';
 import { caCfgLoad } from './ca-config.js';
+import { CAS_COL } from './ca-casus-core.js';
 
 export const CA_FORCES = 'caForces';
 export const CA_PUBLIC = 'caPublic';
@@ -50,7 +51,7 @@ export const MAX_BASES = 12;
 /* what each view may hold. One writer for every copy of a nation's forces that someone else reads: the public summary
    now; a defence-pact member's copy and a spy's file in part 3 */
 export const CA_VIEWS = Object.freeze({
-  public: Object.freeze({ fields: Object.freeze(['bases', 'title', 'sf']), n: 'everyone' }),
+  public: Object.freeze({ fields: Object.freeze(['bases', 'title', 'sf', 'bl']), n: 'everyone' }),
 });
 
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
@@ -92,11 +93,13 @@ export function viewOf(level, src, { titles } = {}) {
   if (V.fields.includes('title')) { const t = titleOf(s.power, titles) || (s.power === undefined && titleName(s.title) ? s.title : ''); if (t) out.title = t; }
   /* when a new nation's protection ends (functions/ca-power.js) */
   if (V.fields.includes('sf') && timeOk(s.sf)) out.sf = s.sf;
+  /* until when a casus belli that ended without a battle counts against its reputation (functions/ca-casus-due.js, #840) */
+  if (V.fields.includes('bl') && timeOk(s.bl)) out.bl = s.bl;
   return out;
 }
-/* what a summary written again keeps of the one before it (snap: the document as it was, or none): its title and the end
-   of a new nation's protection */
-export const publicKeep = snap => (snap && snap.exists ? { title: snap.get('title'), sf: snap.get('sf') } : {});
+/* what a summary written again keeps of the one before it (snap: the document as it was, or none): its title, the end of
+   a new nation's protection, and until when a casus belli without a battle counts against it */
+export const publicKeep = snap => (snap && snap.exists ? { title: snap.get('title'), sf: snap.get('sf'), bl: snap.get('bl') } : {});
 
 /* refused (ca_off) outside the Forbidden Reach while ca1 is off */
 export function forcesGate(reg, parts) {
@@ -130,6 +133,16 @@ export function publicSet(w, db, uid, { reg, parts, src, titles, now = Date.now(
   w.set(publicRef(db, uid), doc);
   return doc;
 }
+/* that alone, in a transaction, whatever else of the summary the same transaction writes (snap: the document as it was
+   read): never earlier than it was. kept: what another handler of the run writes the summary again with */
+export function publicBlame(w, db, uid, { reg, parts, snap, bl, kept, now = Date.now() }) {
+  need(uid);
+  forcesGate(reg, parts);
+  if (!timeOk(bl)) return;
+  const was = snap && snap.exists && timeOk(snap.get('bl')) ? snap.get('bl') : 0, x = { bl: Math.max(was, bl), t: now };
+  w.set(publicRef(db, uid), snap && snap.exists || kept ? x : { v: 1, reg, bases: [], ...x }, { merge: true });
+  if (kept && kept.kept) kept.kept = { ...kept.kept, bl: x.bl };
+}
 /* on its own: reads the switches and the config itself (each cached 30 seconds) → the summary written */
 export async function publicWrite(db, { uid, reg, src, parts, titles, now }) {
   const P = parts || await caParts(db);
@@ -147,6 +160,8 @@ export async function forcesForget(db, uid) {
   if (!uidOk(uid)) return;
   const held = await db.collection(HOLD_COL).where('u', '==', uid).get();
   for (let i = 0; i < held.docs.length; i += 400) { const b = db.batch(); for (const d of held.docs.slice(i, i + 400)) b.delete(d.ref); await b.commit(); }
+  /* and every casus belli it sent or was sent (functions/ca-casus.js, #840), which name it */
+  for (const f of ['u', 'd']) { const l = await db.collection(CAS_COL).where(f, '==', uid).get(); for (let i = 0; i < l.docs.length; i += 400) { const b = db.batch(); for (const d of l.docs.slice(i, i + 400)) b.delete(d.ref); await b.commit(); } }
   await db.recursiveDelete(forcesRef(db, uid));
   await publicRef(db, uid).delete();
 }

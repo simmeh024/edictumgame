@@ -1360,7 +1360,7 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
 ### 13. Scenario buttons (#776, done)
 
 - **Built (14 December 2026).** Every tester inside the Reach (not only an admin's test account) has **Scenarios** in
-  the banner, beside the tester tools, and in the menu. It opens a page of its own with three scenarios, each setting a
+  the banner, beside the tester tools, and in the menu. It opens a page of its own with four scenarios, each setting a
   situation up at once between the tester's own test nation and one of the Reach's 31 computer nations, which the
   tester picks (those sharing a land border first, each marked if a war or a pact already stands between them):
   - **Start a war with me:** the computer nation declares war, as the computer nations' own declarations do
@@ -1371,6 +1371,9 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
     notice, the notices list and the computer nation’s war box show it. A computer nation makes no final
     assault: the siege lifts when `SIEGE_MAX` has passed (the notices say when), with a peace, or with a surrender.
     At most three stand at once; asking for the same one again is answered with the one standing.
+  - **Send me a casus belli** (#840, [ca-casus.md](ca-casus.md)): the computer nation sends one with three demands. The
+    tester sees the pop-up, the countdown and the headline, and may begin the war once the time to answer has passed;
+    the computer nation does not. Refused while at war and under a pact; asked again, the one that stands.
   - **Offer me a pact:** the computer nation offers a treaty (non-aggression by default; trade, research or joint
     training to choose), which waits on the Diplomacy page under Treaties as a player's offer does. Signing it
     (`trAnswer`) puts it in force at once: the computer nation has no record to read, so its side is not checked.

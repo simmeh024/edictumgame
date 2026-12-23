@@ -50,12 +50,14 @@ A nation may not declare war on a player's nation, nor march on it, when:
 - It compares two nations. An alliance's combined size, and everyone at war together, is #849.
 - Computer nations are not part of it.
 
-**When it is checked**, both times by the server:
+**When it is checked**, each time by the server:
 
-1. **At the declaration.** The save that starts a war with a player's nation (`functions/civic.js` settleSave,
+1. **When a casus belli is sent** (#840, [ca-casus.md](ca-casus.md)): a nation that may not be attacked is sent none, and
+   a war that begins on one is not judged again.
+2. **At the declaration**, where the lever Casus belli is closed or there is none. The save that starts a war with a player's nation (`functions/civic.js` settleSave,
    `warDeclared`) is refused: `ca_war_small` for a ratio, `ca_war_new` for the other two, with `{d, by, until?}`. One
    that is let through is noted for the attacker with the declaration's own time, `caForces/{uid}/dec/{foe}` `{w}`.
-2. **At every march's departure** (`functions/ca-march.js` marchDepart, `marchBarred`), for every nation it marches on:
+3. **At every march's departure** (`functions/ca-march.js` marchDepart, `marchBarred`), for every nation it marches on:
    `ca_mar_small` or `ca_mar_new`.
 
 **A war that started legally carries on**, whatever the two nations become: the note says the declaration was let

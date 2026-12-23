@@ -12,6 +12,9 @@
               siege), which the tester's game reads with every other siege of the region. The defender's side is
               tested: the notice, the siege box, fortifying, surrender. No computer nation makes a final assault, so
               the siege lifts when its time is up, with a peace or with a surrender;
+     - casus  "Send me a casus belli": the computer nation sends the test nation one (functions/ca-casus.js, #840), with a
+              reason and three demands. The test nation sees what a player would: the pop-up, the countdown, the
+              headline. Once its time to answer has passed the tester may begin the war; the computer nation does not;
      - pact   "Offer me a pact": the computer nation offers a treaty (a non-aggression pact unless another kind is
               chosen): treaties/{id} as a player's offer is (functions/treaties.js), which the tester accepts or
               declines on the Diplomacy page. A computer nation never offers one in the real world, so trAnswer reads
@@ -31,6 +34,8 @@ import { FR_GRANT_KEEP } from './forbidden-tools.js';
 import { TR_KINDS, TR_PEACE, trId, trLive } from './treaty-rules.js';
 import { SIEGE_MAX, num } from './war-rules.js';
 import { callerMs } from './forbidden.js';
+import { caParts } from './ca-gate.js';
+import { caCfgLoad } from './ca-config.js';
 
 export const FR_SCEN_REGION = 'forbidden';
 /* sieges standing against one test nation at once: enough to test several fronts, few enough that the region's sieges
@@ -89,6 +94,18 @@ export const FR_SCENARIOS = Object.freeze({
       const id = `${x.id}_${uid}_${now}`;
       tx.set(db.doc('sieges/' + id), { reg: FR_SCEN_REGION, a: x.id, d: uid, c, t: now, st: 'on', an: x.name, dn: text(n.name, 80), df: f, cn: text(n.capital, 80), npc: true });
       return { npc: x.id, name: x.name, id, ...(war ? { war } : {}) };
+    },
+  },
+  casus: {
+    async run(tx, db, uid, n, d, now) {
+      const x = npcOf(d), g = await grantsOf(tx, db, uid);
+      if (warWithNpc(n, x.id) || warWaiting(g, x.id, num(n.founded))) no('fr_scen_war', `${x.name} is at war with you already.`);
+      const pk = await peaceWith(tx, db, uid, x.id, now);
+      if (pk) no('fr_scen_pact', `${TR_WORD[pk][0].toUpperCase() + TR_WORD[pk].slice(1)} binds ${x.name} and you. End it on the Diplomacy page first, or choose another computer nation.`);
+      const [{ dueAdd }, { casusFromNpc }, cfg, parts] = await Promise.all([import('./ca-resolver.js'), import('./ca-casus.js'), caCfgLoad(), caParts(db)]);
+      const r = await casusFromNpc(tx, db, { x, uid, name: n.name, reg: FR_SCEN_REGION, parts, cfg, now, dueAdd });
+      if (r.again && (r.casus.st !== 'on' || r.casus.u !== x.id)) no('fr_scen_casus', `There has been a casus belli between ${x.name} and you lately. Choose another computer nation.`);
+      return { npc: x.id, name: x.name, id: r.id, w: r.casus.w, ...(r.again ? { again: true } : {}) };
     },
   },
   pact: {

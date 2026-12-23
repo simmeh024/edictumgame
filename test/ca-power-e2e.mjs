@@ -138,7 +138,9 @@ check('nothing was noted of it', (await frGet(`caForces/${me}/dec/${WEAK}`)) ===
 /* ── 5. a nation of its own size may be declared on ── */
 await visit(EVEN);
 check('a nation as strong shows its title too', await until(async () => /Military power\s*Regional Power/.test(await text(O, '.factbook')), 15000));
-check('war can be declared on it', await until(async () => !!(await O.$('.rel-card [data-act="war-ask"]')), 15000) && await until(() => O.evaluate(id => { const v = window.EDICTUM_PROBE.caPower.CPW.vs.get(id); return !!(v && v.vs && v.vs.out.why === ''); }, EVEN), 20000), await box());
+check('war with it begins with a casus belli (#840)', await until(async () => !!(await O.$('.rel-card [data-cas="open"]')), 15000) && !(await O.$('.rel-card [data-act="war-ask"]')) && await until(() => O.evaluate(id => { const v = window.EDICTUM_PROBE.caPower.CPW.vs.get(id); return !!(v && v.vs && v.vs.out.why === ''); }, EVEN), 20000), await box());
+{ const t = Date.now(); await put('caCasus/cbE2ePower01', { v: 1, t, reg: FR, p: [me, EVEN].sort().join('~'), u: me, un: 'Ownerland', d: EVEN, dn: 'Corvin', r: 'border', m: [{ k: 'sorry' }], at: t - 3600000, w: t - 1000, x: t + 86400000, a: t + 2 * 86400000, st: 'on', live: true, open: true, cv: 1, due: '' }); }
+check('one whose time to answer has passed: war can be declared on it', await until(async () => !!(await O.$('.rel-card [data-act="war-ask"]')), 20000), await box());
 await O.click('.rel-card [data-act="war-ask"]');
 await O.waitForSelector('.rel-card [data-act="war-declare"]', { timeout: 10000 });
 await O.click('.rel-card [data-act="war-declare"]');

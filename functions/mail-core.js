@@ -255,7 +255,8 @@ export function newsLetter(cfg, { to, posts, tok }) {
 }
 /* war, round two: a player's capital besieged (kind 'siege'), or fallen ('fell'), told right away (functions/letters.js,
    warWord; sent for the war kind); since 24 November 2026 also fallen while the government moves on to nn ('moved') */
-export function warLetter(cfg, { to, kind, by, nation, capital, at, nn, tok }) {
+export function warLetter(cfg, { to, kind, by, nation, capital, at, nn, reason, demands, tok }) {
+  if (kind === 'casus') return casusLetter(cfg, { to, by, nation, at, reason, demands, tok });
   if (kind === 'moved') return movedLetter(cfg, { to, by, nation, capital, nn, tok });
   if (kind === 'landing') return landingLetter(cfg, { to, by, nation, capital, at, tok });
   const fell = kind === 'fell', cap = capital || 'your capital', when = at ? new Date(at).toUTCString().replace(/:\d\d GMT$/, ' UTC') : '';
@@ -272,6 +273,20 @@ export function warLetter(cfg, { to, kind, by, nation, capital, at, nn, tok }) {
 ${fell ? `The army of ${by} stormed ${cap}. Your people can rise again, or start anew in another region.` : `The final assault can come from ${when || 'one day from now'}. Fortify, win back land, call your allies, or surrender.`}
 
 ${cfg.site}
+Stop these letters: ${cfg.site}/mail?t=${tok}` };
+}
+/* a casus belli (Citadel Ares, functions/ca-casus.js): who sent it, why, what they demand and from when a war may begin */
+function casusLetter(cfg, { to, by, nation, at, reason, demands, tok }) {
+  const from = by || 'Another nation', when = at ? new Date(at).toUTCString().replace(/:\d\d GMT$/, ' UTC') : 'soon', title = `${from} has sent you a casus belli`;
+  const body = p(`<b>${esc(from)}</b> gives ${esc(nation || 'your nation')} until <b>${esc(when)}</b>. Its reason: ${esc(String(reason || 'none given').toLowerCase())}.`)
+    + rows('urgent', [['&#x1F4DC;', `Its demands: ${esc(demands || 'none')}.`], ['&#x23F3;', `From <b>${esc(when)}</b> either of you may begin the war.`], ['&#x1F6E1;&#xFE0F;', 'Bring your divisions into range, ready them, and call on your allies.']]);
+  return { to, subject: title, unsub: `${cfg.site}/mail?t=${tok}`,
+    html: page(cfg, { tone: 'urgent', icon: '&#x1F4DC;', kicker: 'Urgent dispatch', title, lead: 'An ultimatum', body, cta: { href: cfg.site + '/#war', label: 'Open the war office' }, foot: footFor(cfg, tok) }),
+    text: `${title}
+
+${from} gives ${nation || 'your nation'} until ${when}. Its reason: ${String(reason || 'none given').toLowerCase()}. Its demands: ${demands || 'none'}. From then on either of you may begin the war.
+
+${cfg.site}/#war
 Stop these letters: ${cfg.site}/mail?t=${tok}` };
 }
 /* the capital taken, the nation not: its government has moved to nn, its biggest city, and the war goes on */

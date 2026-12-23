@@ -306,11 +306,11 @@ test('after a battle the resolver works both titles out again', async () => {
 
 const J = x => JSON.parse(JSON.stringify(x)), tick = () => new Promise(r => setTimeout(r, 3));
 const cutPart = (file, a, b) => { const s = read('game/parts/js/' + file), i = s.indexOf(a), j = s.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return s.slice(i, j); };
-function page({ on = true, pop = 20, foePop = 20, title = '', foeTitle = '', answer = () => ({ ok: true, power: 155, title: 'standing', sf: 0 }), nation = {}, view = 'nation' } = {}) {
+function page({ on = true, pop = 20, foePop = 20, title = '', foeTitle = '', answer = () => ({ ok: true, power: 155, title: 'standing', sf: 0 }), nation = {}, view = 'nation', ready = false } = {}) {
   const P = { asked: [], commits: [], toasts: [], drawn: 0, declared: [], later: [] };
   const S = { db: {}, uid: 'me', mode: 'world', view, nation: { name: 'Ardent', pop, wars: {}, peace: {}, gw: { foe: 4 }, s: { happy: 50 }, log: [], ...nation }, warMsg: '' };
   const foe = { id: 'foe', n: { name: 'Brask & Co', pop: foePop } };
-  const box = { S, REG: { id: REG }, OBS: null, PV: null, LZ_API: {}, NATION_SECTIONS: [], CAB: { sum: new Map([['me', { title }], ['foe', { title: foeTitle }]]) }, CDV: { head: null }, caHere: () => on,
+  const box = { S, REG: { id: REG }, OBS: null, PV: null, LZ_API: {}, NATION_SECTIONS: [], CAB: { sum: new Map([['me', { title }], ['foe', { title: foeTitle }]]) }, CDV: { head: null }, caHere: () => on, casReady: () => ready === true,
     caCfg: k => VALS[k], popNow: n => n.pop, esc: s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), fmtPopShort: m => m + ' million', fmtPop: m => (m * 1e6).toLocaleString('en-US'), fmtDate: t => 'd' + t, peaceWhen: t => 'time ' + t,
     nvTag: (t, f, k) => Object.assign(f, { nvt: t, nvk: k }), factbook: () => '<dl><div><dt>Army</dt><dd><button>10 brigades</button></dd></div><div><dt>Alliance</dt><dd>None</dd></div></dl>',
     warWith: id => ({ war: !!S.nation.wars[id] }), findNation: id => (id === 'foe' ? foe : id === 'npc-1' ? { id, npc: true, n: { name: 'Computer' } } : null), clone: J, toast: t => P.toasts.push(t),
@@ -404,6 +404,9 @@ test('the page: a declaration waits for the server’s word; one the save is ref
   const old = page({ nation: { wars: { foe: { t: 9 } }, wh: [{ w: 'foe', a: 1, b: 3 }], log: [{ t: 9, k: 'war', a: 'foe' }] } });
   assert.equal(old.box.cpwRefused({ code: 'ca_war_new', details: { d: 'foe' } }), true);
   assert.deepEqual(J([old.S.nation.wars, old.S.nation.peace, old.S.nation.log]), [{}, { foe: 3 }, []]);
+  /* a casus belli between the two that is ready (#840): weighed when it was sent, so nothing is asked, and it is taken back as any */
+  const cas = page({ ready: true }); assert.match(cas.box.warControls(cas.foe), /data-act="war-ask"/); cas.box.declareWar('foe'); await tick(); assert.deepEqual([cas.declared, cas.asked], [['foe'], []]);
+  assert.equal(cas.box.cpwRefused({ code: 'ca_war_casus', message: 'Send one first.', details: { d: 'foe' } }), true); assert.deepEqual(J(cas.S.nation.wars), {});
   assert.match(read('game/parts/js/0410-state-storage.js'), /cpwRefused\(e\)\)\{saveFailed=false;saveError='';remoteDirty=true;publishSync\(\);return;\}/, 'writeRemote asks it, and sends the save again');
 });
 
@@ -416,7 +419,7 @@ test('dark: a ca1 op, the declarations private, and the docs say what is where',
   assert.match(civic, /&& !isPowerOp\(op\) &&/); assert.match(civic, /if \(isPowerOp\(d\.op\)\) return caPowerOp\(db, req\.auth, d\);/); assert.match(civic, /isPowerOp\(op\) \? \[\['cpw:' \+ uid, 30, 1 \/ 3\]\]/, 'rate-limited');
   /* the declaration is judged with the save's reads, before its first write */
   const save = civic.slice(civic.indexOf('async function settleSave('), civic.indexOf('const result = { j: JSON.stringify(n)'));
-  assert.ok(save.indexOf('await warDeclared(tx') > 0 && save.indexOf('await grownRead(tx') > save.indexOf('await nameFree(tx') && save.indexOf('tx.set(') > save.indexOf('warNote(tx'), 'reads, then writes');
+  assert.ok(save.indexOf('await casusWars(tx') > 0 && save.indexOf('await grownRead(tx') > save.indexOf('await nameFree(tx') && save.indexOf('tx.set(') > save.indexOf('casusWarNote(tx'), 'reads, then writes');
   assert.equal(F.FORCE_KINDS.dec, 'declarations');
   for (const k of Object.values(P.PROTECT_CFG)) { const e = SCHEMA.entries[k]; assert.deepEqual([e.part, e.issue], ['ca1', 839], k); }
   const doc = read('docs/ca-power.md');
