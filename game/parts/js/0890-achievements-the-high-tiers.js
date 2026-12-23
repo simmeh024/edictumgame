@@ -331,7 +331,7 @@ async function ctGalMore(){
       let q=S.db.collection('certamen/'+G.e+'/gallery');q=G.phase===0?q.where('k','>=',G.start):q.where('k','<',G.start);q=q.orderBy('k');if(G.last!==null)q=q.startAfter(G.last);
       const qs=await q.limit(CT_RULES.PAGE).get();
       for(const d of qs.docs){const x=d.data();if(typeof x.d==='string'&&!G.rows.some(r=>r.id===d.id))G.rows.push({id:d.id,d:x.d,c:x.c});}
-      if(qs.size<CT_RULES.PAGE){G.phase++;G.last=null;}else G.last=qs.docs[qs.docs.length-1].get('k');
+      if(qs.size<CT_RULES.PAGE){G.phase++;G.last=null;}else G.last=qs.docs[qs.docs.length-1].data().k;
       if(G.rows.length>=CT_RULES.PAGE*Math.ceil(Math.max(1,G.rows.length)/CT_RULES.PAGE)&&qs.size===CT_RULES.PAGE)break;}}
   catch(err){G.err='The entries could not be fetched. Try again in a moment.';}
   G.busy=false;if(S.view==='certamen')render();
