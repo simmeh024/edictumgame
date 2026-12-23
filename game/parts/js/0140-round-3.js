@@ -494,7 +494,16 @@ const ID_BD=[['b-plain','Plain rule','plain','',0],['b-double','Double rule','do
   ['b-actor','Stage candlelight','candle','prism',2],['b-byheart','Sampler by heart','sampler','laurel',2],['b-anniversary','Anniversary gold','gilt','sun',2],
   ['b-centenary','Centenary marble','marble','sun',2],['b-memory','Dusk and starlight','dusk','star',2],['b-oldcountry','Hearth and laurel','hearth','laurel',2],
   ['b-source','Illuminated source','illum','star',2],['b-began','Woodcut sunrise','woodcut','sun',2],['b-penpassed','Wet ink again','ink','prism',2],
-  ['b-openbook','Every page open','pages','crystal',2]];
+  ['b-openbook','Every page open','pages','crystal',2],
+  /* and then what is left when the book is full: a second volume, a surveyor's brass rule, a moon, a postmark, a room of
+     oak drawers with a brass handle on each, and the ledger itself (23 December 2026) */
+  ['b-volumetwo','Gilt and starlight','gilt','star',2],['b-collected','Spines in laurel','spines','laurel',2],['b-longversion','Type in every colour','type','prism',2],
+  ['b-critical','Quoted in laurel','quote','laurel',2],['b-wing','Marble and starlight','marble','cstar',2],['b-footnotes','Fifty thousand stitches','sampler','sun',2],
+  ['b-chair','Reading-room laurel','lamp','laurel',2],['b-measure','Surveyor’s brass','brass','gem',2],['b-extramonth','An extra sunset','dusk','sun',2],
+  ['b-continent','A map in tapestry','tapestry','star',2],['b-secondmoon','Moonlit silver','moonlit','planet',2],['b-compass','Compass brass','brass','cstar',2],
+  ['b-speed','Postmark violet','stampink','star',2],['b-unwritten','Invisible ink','blank','star',2],['b-ovation','Footlights','candle','cstar',2],
+  ['b-keys','Keeper’s brass','brass','prism',2],['b-finalstamp','The last of the ink','stampink','sun',2],['b-firstclerk','Filing-room oak','drawers','fleur',2],
+  ['b-filed','Every drawer open','drawers','prism',2],['b-ledger','The ledger itself','ledger','prism',2]];
 /* from here up the border catches the same light as the foil strip */
 const ID_BD_LIT=ID_BD.findIndex(b=>b[0]==='b-rose');
 const UNLOCKS={
