@@ -7,7 +7,8 @@
 //     moment, no batch is ever later than it was;
 //   - the preview is the charge: for any order, the price and the time the page's own copy works out are the ones the
 //     server takes and keeps, to the unit and the millisecond;
-//   - calling off gives back exactly the price of the units not built, at every moment of an order's life; the orders
+//   - calling off gives back the price paid less what the built units cost in an order of that many, at every moment of an
+//     order's life, whatever the config is by then: no large order called off is cheaper than a small one; the orders
 //     behind it move up;
 //   - the ops, on a fake Firestore: placed once however often it is sent, paid from the saved record, sealed in the ledger;
 //     every refusal; refused while ca1 is off in a real region;
@@ -97,13 +98,17 @@ test('the time: whole batches, one order after another at a factory, on the regi
   assert.equal(P(0), null); assert.equal(P(501), null);
 });
 
+/* what `built` units of an order cost by themselves, at the prices of vals, and at most what was paid: worked out from the
+   rules alone, not from what the order keeps */
+const alone = (vals, o, built) => { const p = built ? C.ordPrice(vals, { ws: o.ws || 'tanks', tier: o.tier || 1, c: built }).p : {}; return Object.fromEntries(Object.entries(p).map(([r, x]) => [r, Math.min(x, o.p[r] || 0)])); };
+
 test('calling off: what comes back and what the built units cost are the price paid, at every moment of every order', () => {
   for (const ws of ['tanks', 'arms']) for (const tier of [1, 2, 3]) for (const c of [1, 9, 10, 11, 37, 100, 499, 500]) {
-    const o = { ...C.ordPlan(VALS, { ws, tier, c }, [], T0, frMs), st: 'on' };
+    const o = { ...C.ordPlan(VALS, { ws, tier, c }, [], T0, frMs), ws, tier, st: 'on' };
     for (let k = 0; k < C.ordBatches(o); k++) {
       const t = T0 + k * o.bm + 5, x = C.ordOff(o, t);
       assert.equal(x.cut, k * 10); assert.equal(x.left, c - k * 10);
-      assert.deepEqual(plus(x.rf, C.ordCost(o.u, x.cut)), o.p, `${c} ${ws} ${tier}, ${k} batches in`);
+      assert.deepEqual(plus(x.rf, alone(VALS, o, x.cut)), o.p, `${c} ${ws} ${tier}, ${k} batches in`);
       assert.ok(Object.values(x.rf).every(v => Number.isInteger(v) && v > 0));
     }
     assert.deepEqual(C.ordOff(o, T0).rf, o.p, 'nothing built: all of it');
@@ -143,7 +148,7 @@ test('the discount: 5% off from 25 units, 10% from 100; each order on its own, a
   assert.deepEqual([VALS['order.bulk.from'], VALS['order.bulk.cut'], VALS['order.floor']], [[25, 100], [0.05, 0.1], 0.5]);
   assert.deepEqual([1, 24, 25, 99, 100, 500].map(c => P(c).dc), [undefined, undefined, 0.05, 0.05, 0.1, 0.1]);
   assert.deepEqual(P(24), { u: { iron: 6, oil: 2, goods: 1.5 }, p: { iron: 144, oil: 48, goods: 36 } });
-  assert.deepEqual(P(25), { u: { iron: 5.7, oil: 1.9, goods: 1.425 }, p: { iron: 143, oil: 48, goods: 36 }, dc: 0.05 }, '142.5 iron, rounded up once: a little less than 24 cost');
+  assert.deepEqual(P(25), { u: { iron: 5.7, oil: 1.9, goods: 1.425 }, p: { iron: 143, oil: 48, goods: 36 }, dc: 0.05, us: [{ n: 1, u: { iron: 6, oil: 2, goods: 1.5 } }, { n: 25, u: { iron: 5.7, oil: 1.9, goods: 1.425 } }] }, '142.5 iron, rounded up once: a little less than 24 cost');
   assert.deepEqual(P(100).p, { iron: 540, oil: 180, goods: 135 }); assert.deepEqual(P(500, VALS, 'arms', 3).p.gold, Math.ceil(0.35 * 500 * 0.9 - 1e-6));
   /* the floor: whatever the config takes off, for any order of any model, at least half the list price is paid */
   for (const cut of [[0.5, 0.5], [0.05, 0.9], [0.7, 1], [1, 1]]) for (const ws of ['tanks', 'arms']) for (const tier of [1, 2, 3]) for (const c of [1, 24, 25, 60, 99, 100, 317, 500]) {
@@ -155,15 +160,43 @@ test('the discount: 5% off from 25 units, 10% from 100; each order on its own, a
   assert.equal(C.ordShare({ ...VALS, 'order.floor': null }, 10), null);
 });
 
-test('a discount and calling off: what comes back and what the built units cost are the price paid, at every moment', () => {
+test('a discount and calling off: the built units cost what an order of that many does, at every moment', () => {
   for (const ws of ['tanks', 'arms']) for (const tier of [1, 2, 3]) for (const b of [LVL(1), LINES2, LINES3]) for (const c of [25, 33, 99, 100, 317, 500]) {
-    const o = { ...C.ordPlan(VALS, { ws, tier, c, b }, [], T0, frMs), st: 'on' };
+    const o = { ...C.ordPlan(VALS, { ws, tier, c, b }, [], T0, frMs), ws, tier, st: 'on' };
     assert.ok(o.dc);
     for (let k = 0; T0 + k * o.bm < C.ordEnd(o); k++) {
       const x = C.ordOff(o, T0 + k * o.bm + 5);
-      assert.equal(x.cut, k * o.l.length * 10); assert.deepEqual(plus(x.rf, C.ordCost(o.u, x.cut)), o.p, `${c} ${ws} ${tier}, ${k} rounds in`);
+      assert.equal(x.cut, k * o.l.length * 10); assert.deepEqual(plus(x.rf, alone(VALS, o, x.cut)), o.p, `${c} ${ws} ${tier}, ${k} rounds in`);
+      assert.equal(x.less, x.cut > 0 && C.ordShare(VALS, x.cut) > C.ordShare(VALS, c), 'the page says so when some of the discount goes');
     }
   }
+});
+
+test('no way around the discount: a large order called off is never cheaper than the units built are by themselves', () => {
+  const at = (c, k, vals = VALS) => { const o = { ...C.ordPlan(vals, { ws: 'tanks', tier: 1, c }, [], T0, realMs), st: 'on' }; return C.ordOff(o, T0 + k * o.bm); };
+  assert.deepEqual([at(500, 1).cut, at(500, 1).rf], [10, { iron: 2640, oil: 880, goods: 660 }], '2,700 paid; the ten cost 60, not 54');
+  assert.deepEqual([at(100, 3).rf, at(100, 3).less], [{ iron: 369, oil: 123, goods: 92 }, true], 'thirty at their own 5% off');
+  assert.deepEqual([at(500, 10).rf.iron, at(500, 10).less], [2160, false], 'a hundred earn the same 10%');
+  assert.deepEqual([at(20, 1).rf, at(20, 1).less], [{ iron: 60, oil: 20, goods: 15 }, false], 'no discount: the price of the units not built');
+  /* never more than was paid: 24 cost more than 25 did, so nothing comes back and nothing more is asked */
+  const o = C.ordPrice(VALS, { ws: 'tanks', tier: 1, c: 25 });
+  assert.deepEqual([C.ordKept(o, 24), C.ordBack(o, 24)], [o.p, {}]);
+  const deep = { ...VALS, 'order.batch': 24, 'order.bulk.cut': [0.4, 0.4] };
+  assert.deepEqual([at(25, 1, deep).cut, at(25, 1, deep).rf, at(25, 1, deep).less], [24, {}, true]);
+  /* the floor counts for the smaller size too */
+  const low = { ...VALS, 'order.bulk.cut': [0.7, 0.9] };
+  assert.deepEqual([at(100, 3, low).rf, at(100, 1, low).rf], [{ iron: 210, oil: 70, goods: 52 }, { iron: 240, oil: 80, goods: 60 }], 'thirty at half the list price, as the hundred; ten at all of it');
+});
+
+test('what comes back goes by the prices the order was placed at, whatever the config says later; one without them has one price', () => {
+  const o = { ...C.ordPlan(VALS, { ws: 'tanks', tier: 1, c: 100 }, [], T0, realMs), st: 'on' }, now = T0 + 3 * o.bm, was = C.ordOff(o, now);
+  assert.equal(C.ordOff.length, 2, 'it is not given the config at all'); assert.deepEqual(C.ordOff(J(o), now), was, 'as it is read back from the store');
+  assert.deepEqual(o.us.map(x => x.n), [1, 25, 100]); assert.deepEqual(o.us.at(-1).u, o.u);
+  assert.ok(o.us.every(x => !Array.isArray(x)), 'no list in a list: the store takes none');
+  for (const c of [1, 24]) assert.equal(C.ordPlan(VALS, { ws: 'tanks', tier: 1, c }, [], T0, realMs).us, undefined);
+  /* placed before: the unit's price as paid, for every size */
+  const { us: _us, ...old } = o, x = C.ordOff(old, now);
+  assert.deepEqual(plus(x.rf, C.ordCost(o.u, x.cut)), o.p); assert.equal(x.less, false);
 });
 
 test('the lines: 1, 1, 2, 2 and 3 with the factory’s level; an order alone is built on all of them, on the region’s clock', () => {
@@ -425,9 +458,9 @@ test('called off: exactly the units not built, sealed; the orders behind move up
   const db = world(), bm = 15 * MIN / 4, a = await place(db, { c: 30 }), b = await place(db, { c: 10, now: T0 + 1 }), c = await place(db, { c: 20, now: T0 + 2 });
   await run(db, T0 + bm);
   const now = T0 + bm + 1000, r = await callOff(db, a.order.id, now);
-  assert.deepEqual([r.order.st, r.order.cut, r.order.rf, r.order.open, r.order.due], ['off', 10, { iron: 114, oil: 38, goods: 28 }, true, ''], 'thirty at 5% off cost 171, 57 and 43; the ten built keep 57, 19 and 15 of it');
-  assert.equal(a.order.dc, 0.05);
-  assert.deepEqual(plus(r.order.rf, C.ordCost(r.order.u, 10)), a.order.p);
+  assert.deepEqual([r.order.st, r.order.cut, r.order.rf, r.order.open, r.order.due], ['off', 10, { iron: 111, oil: 37, goods: 28 }, true, ''], 'thirty at 5% off cost 171, 57 and 43; the ten built cost 60, 20 and 15 of it, as an order for ten does');
+  assert.equal(a.order.dc, 0.05); assert.deepEqual(order(db, a.order.id).us, a.order.us, 'its prices by size stay on it'); assert.equal(a.order.us.length, 2);
+  assert.deepEqual(plus(r.order.rf, costs(10)), a.order.p);
   assert.deepEqual(entries(db).slice(-1).map(e => [e.k, e.x, e.v, e.m, e.o]), [['order', a.order.id, -20, 'landship', 'caOrderOff']]);
   assert.deepEqual([order(db, b.order.id).s, order(db, c.order.id).s], [now, now + bm], 'the next one starts now');
   assert.deepEqual(dues(db).map(e => [e.x, e.at]), [[b.order.id, now + bm], [c.order.id, now + 2 * bm]], 'one event each, at its new time');
@@ -447,7 +480,7 @@ test('called off: exactly the units not built, sealed; the orders behind move up
 test('called off with a batch done that is not in yet: those units stay and still come in', async () => {
   const db = world(), bm = 15 * MIN / 4, { order: { id } } = await place(db, { c: 40 });
   const r = await callOff(db, id, T0 + 2 * bm + 7);
-  assert.deepEqual([r.order.cut, r.order.n, sum(r.order.rf)], [20, 0, sum(costs(40)) - sum(C.ordCost(r.order.u, 20))]); assert.deepEqual(r.order.rf, { iron: 114, oil: 38, goods: 28 });
+  assert.deepEqual([r.order.cut, r.order.n, sum(r.order.rf)], [20, 0, sum(costs(40)) - sum(costs(20))]); assert.deepEqual(r.order.rf, { iron: 108, oil: 36, goods: 27 });
   assert.equal(dues(db).length, 1);
   saved(db, { cor: [id] });
   const other = await place(db, { m: 'boltRifle', now: T0 + 2 * bm + 8 }); assert.equal(order(db, id).open, true, 'not closed before they are in');
@@ -504,7 +537,7 @@ test('the factory gets another line: from the moment it is built, for the order 
 
 test('orders placed before the lines came are built as they said; the next one placed gives them the factory’s other lines', async () => {
   const db = world({ base: { bb: { motor: { lv: 3 } } } }), bm = 15 * MIN / 4, a = await place(db, { c: 40 }), id = a.order.id;
-  const { l: _l, q: _q, ...old } = order(db, id); db.store.set('caForces/nA/ord/' + id, old);
+  const { l: _l, q: _q, us: _us, ...old } = order(db, id); db.store.set('caForces/nA/ord/' + id, old);
   const due = dues(db)[0]; assert.equal(due.at, T0 + bm);
   await run(db, T0 + bm); assert.deepEqual([order(db, id).n, C.ordEnd(order(db, id))], [10, T0 + 4 * bm], 'on one line, as before');
   const now = T0 + bm + bm / 2, b = await place(db, { c: 10, now });
@@ -593,14 +626,21 @@ function page({ bases = [baseDoc(REG)], all = [], des = {}, stock = { iron: 1e5,
 const placed = (q, more = {}) => ({ id: q.id, b: q.b, f: 'motor', ws: 'tanks', tier: 1, m: q.m, c: q.c, to: q.to, at: Date.now(), u: { iron: 6 }, p: {}, s: Date.now(), bm: 1000, bt: 10, n: 0, st: 'on', open: true, due: 'x', reg: REG, ...more });
 const tick = () => new Promise(r => setImmediate(r));
 
-test('the form’s price and time are the ones the server charges and keeps, whatever is ordered', async () => {
+test('the form’s price and time are the ones the server charges and keeps, whatever is ordered; and what it says comes back', async () => {
   const R0 = rnd(819), held = {};
   for (const [m, M] of Object.entries(K.ORD_MODELS)) if (!M.bp) held[m] = { mark: 1 + Math.floor(R0() * 5), nm: M.name };
   const desDocs = Object.fromEntries(Object.keys(held).map(m => { const X = Mo.modelOf(m); return ['caForces/nA/des/' + m, { ws: X.workshop, br: X.branch, tier: X.tier, m, sec: Array(6).fill(0), mark: 1, mk: { 1: { sb: 0, sec: Array(6).fill(0) } }, reg: REG }]; }));
   const lv = { bb: { motor: { lv: 3 }, armoury: { lv: 5 } } }, db = world({ more: desDocs, base: lv }), now0 = Date.now(), models = Object.keys(K.ORD_MODELS);
-  for (let i = 0; i < 60; i++) {
+  const asked = [];
+  for (let i = 0; i < 80; i++) {
     /* the orders open so far, as the page reads them; one called off now and then */
     const all = [...db.store.entries()].filter(([k, o]) => /\/ord\//.test(k) && o.open).map(([k, o]) => ({ ...o, id: k.split('/').pop() })), now = now0 + i * 7 * MIN;
+    /* every fourth turn an order is called off: the page's question says what the server then gives back */
+    if (i % 4 === 3) {
+      const on = all.filter(o => o.st === 'on').sort((x, y) => x.at - y.at), o = on[Math.floor(i / 4) % Math.max(1, on.length)], says = o && J(K.ordOff(o, now));
+      if (says) { const { cut, rf } = (await callOff(db, o.id, now)).order; assert.deepEqual([cut, rf], [says.cut, says.rf], `${o.c} × ${o.m} called off with ${cut} built`); asked.push(says); }
+      await run(db, now + MIN); continue;
+    }
     const P = page({ bases: [baseDoc(REG, lv)], all, des: Object.fromEntries(Object.entries(held)) }), m = models[Math.floor(R0() * models.length)], c = 1 + Math.floor(R0() * 500);
     Object.assign(P.COR.f, { m, c: String(c) });
     const Q = P.ui.quote(now), id = newId();
@@ -611,6 +651,7 @@ test('the form’s price and time are the ones the server charges and keeps, wha
     if (i % 9 === 8) await callOff(db, id, now + MIN);
     await run(db, now + 2 * MIN);
   }
+  assert.ok(asked.length >= 12 && asked.some(x => x.less) && asked.some(x => !x.cut), `${asked.length} called off and compared`);
 });
 
 test('the form: the models held at the base’s factories, the price, the time, what is missing', () => {
@@ -666,7 +707,11 @@ test('the orders: how many are built, the next batch, the last, and Call off wit
   assert.match(t, /Fort Ardent, Motor Pool 1 line · 2 of 5 orders 40 × Landship Being built 10 of 40 built · the next 10 in 3\.7 min, all built in 11\.2 min · to the reserve Call off 10 × Landship Waiting starts in 11\.2 min, all built in 15 min · to the reserve Call off/);
   assert.match(t, /It starts in 15 min, after the 2 orders ahead\./, 'the quote waits behind them');
   P.COR.ui = { off: a.id };
-  assert.match(text(P.ui.section()), /The 10 built are yours\. 30 will not be built, and 171 iron, 57 oil, 42 goods come back to your stock\. Call it off Keep it/);
+  assert.match(text(P.ui.section()), /The 10 built are yours, at the price of an order for 10: the full discount was for all 40\. 30 will not be built, and 168 iron, 56 oil, 42 goods come back to your stock\. Call it off Keep it/);
+  /* a discount so deep that the units built take all that was paid */
+  P.COR.all.set(a.id, { ...a, p: { iron: 50, oil: 20, goods: 15 } });
+  assert.match(text(P.ui.section()), /30 will not be built, and nothing comes back\. Call it off Keep it/);
+  P.COR.all.set(a.id, a);
   P.COR.ui = { off: b.id };
   assert.match(text(P.ui.section()), /10 will not be built, and 60 iron, 20 oil, 15 goods come back to your stock\. Call it off Keep it/);
   /* two lines: the one behind has started on the line the first left free */

@@ -16,22 +16,26 @@ const ORD_MODELS = Object.freeze({"boltRifle":{"ws":"arms","tier":1,"name":"Bolt
      factory: the Motor Pool builds tanks, the Armoury small arms (ORD_FAC).
    - The price is the units' at their price (price.<office>.iron, .oil, .goods and .gold), less the discount of a large
      order (order.bulk.from units and more: order.bulk.cut), and never below order.floor of the list price whatever is
-     taken off it. Each material is rounded up once for the whole order. The unit's price is kept on the order, so what a
-     cancelled order gives back never moves with the config, nor with how many of its units were built.
+     taken off it. Each material is rounded up once for the whole order. The unit's price is kept on the order, and with a
+     discount its price in each smaller order too, so what a cancelled order gives back never moves with the config.
    - A factory has production lines, by its level (bb.lines). A line builds a batch, order.batch units, in
      order.<office>.minutes of the region's own time, and a last batch that is not full takes as long. The orders stand in
      one queue, order.queue of them at once at most, and a line that is free takes the next batch of the first order that
      has one left: an order alone is built on every line, and the lines its last batches leave free start on the next one.
      An order's batches come out as each is done.
-   - An order called off gives back exactly the price of the units not built: a batch under way is not built. The orders
-     behind it move up. So do all of them when the factory gets another line (ordDeal): no order is ever built later than
-     it said.
+   - An order called off gives back the price paid, less what the units built cost in an order of that many: a discount for
+     more goes with the units not built, so a large order called off is no cheaper than a small one. Never more than was
+     paid is kept. Without a discount that is exactly the price of the units not built. A batch under way is not built. The
+     orders behind it move up. So do all of them when the factory gets another line (ordDeal): no order is ever built
+     later than it said.
 
    An order (caForces/{uid}/ord/{id}), its id also its payment's:
      {b, f, ws, tier, m, c, to, at, u, p, cv    its base and factory; the model with its office and tier; how many; the
                                                 division they go to ('' for the base's reserve); when it was placed; the
                                                 unit's price as paid, the price paid and the config's version
-      dc                                        the discount in that price, as a share (0.05); none without one
+      dc, us                                    the discount in that price, as a share (0.05), and the unit's price by the
+                                                size of an order as it was then: [{n: from this many units, u}], its own
+                                                size last; neither without a discount
       q                                         its place in the factory's queue: one above the last order's then
       l, s, bm, bt                              when each of the factory's lines is free for it, by the line's number, and
                                                 the first of them, its start; a batch's time (ms, real) and its units:
@@ -108,14 +112,17 @@ function ordShare(vals, c) {
   from.forEach((n, i) => { if (fin(n) && c >= n && fin(cut[i])) off = Math.max(off, cut[i]); });
   return Math.min(1, Math.max(floor, 1 - off));
 }
-/* the price of c units of a model of office ws at a tier: {u: the unit's price as paid, p: the price, dc: the discount in
-   it, as a share, when there is one}; null while the config has none */
+/* the price of c units of a model of office ws at a tier: {u: the unit's price as paid, p: the price, and with a discount
+   dc: it, as a share, and us: the unit's price from each size of order up to this one, [{n, u}]}; null while the config
+   has none */
 function ordPrice(vals, { ws, tier, c }) {
   const list = ordUnit(vals, ws, tier), share = ordShare(vals, c);
   if (!list || share === null) return null;
   /* a share's last digits (5.699999999999999) go; what is left out is far below what ordCost lets pass */
-  const u = share < 1 ? Object.fromEntries(Object.entries(list).map(([r, x]) => [r, Math.round(x * share * 1e9) / 1e9])) : list;
-  return { u, p: ordCost(u, c), ...(share < 1 ? { dc: Math.round((1 - share) * 1e6) / 1e6 } : {}) };
+  const at = s => (s < 1 ? Object.fromEntries(Object.entries(list).map(([r, x]) => [r, Math.round(x * s * 1e9) / 1e9])) : list), u = at(share);
+  if (!(share < 1)) return { u, p: ordCost(u, c) };
+  const us = [1, ...vals[ORD_CFG.from].filter(n => pos(n) && n > 1 && n <= c).sort((a, b) => a - b)].map(n => ({ n, u: at(ordShare(vals, n)) }));
+  return { u, p: ordCost(u, c), dc: Math.round((1 - share) * 1e6) / 1e6, us };
 }
 /* what c units cost at a unit's price: each material rounded up once, for them all; {} for none */
 function ordCost(u, c) {
@@ -123,9 +130,16 @@ function ordCost(u, c) {
   for (const r of ORD_RES) { const x = fin(u && u[r]) && c > 0 ? Math.ceil(u[r] * c - 1e-6) : 0; if (x > 0) out[r] = x; }
   return out;
 }
-/* what an order gives back once `built` of its units are built: the price paid less those units' price */
+/* what the `built` units of an order called off cost: as many in an order of their own, at the prices the order was placed
+   at (us), and never more than was paid for them all. An order without us has one price for every size */
+function ordKept(o, built) {
+  const at = (Array.isArray(o.us) ? o.us : []).filter(x => x.n <= built).pop(), cost = ordCost(at ? at.u : o.u, built), out = {};
+  for (const r of ORD_RES) { const x = Math.min(cost[r] || 0, own(o.p, r) ? o.p[r] : 0); if (x > 0) out[r] = x; }
+  return out;
+}
+/* what an order gives back once `built` of its units are built: the price paid less what those cost */
 function ordBack(o, built) {
-  const kept = ordCost(o.u, built), out = {};
+  const kept = ordKept(o, built), out = {};
   for (const r of ORD_RES) { const x = (own(o.p, r) ? o.p[r] : 0) - (kept[r] || 0); if (x > 0) out[r] = x; }
   return out;
 }
@@ -214,12 +228,15 @@ function ordWhy(vals, { b, ws, mark, c, line }) {
 const ordDivWhy = (divs, to, b) => (!to || (own(divs, to) && divs[to] && divs[to].b === b) ? '' : 'ca_ord_div');
 
 /* ── calling one off ── */
-/* order o called off at time now: {cut: the units built, left: those not built, rf: what is given back}; null when it is
-   not being built or waiting, or every unit is built */
+/* order o called off at time now: {cut: the units built, left: those not built, rf: what is given back, less: true when the
+   units built lose some of the discount, so that less comes back}; null when it is not being built or waiting, or every
+   unit is built */
 function ordOff(o, now) {
   if (!o || o.st !== 'on') return null;
   const cut = ordDue(o, now), left = o.c - cut;
-  return left > 0 ? { cut, left, rf: ordBack(o, cut) } : null;
+  if (left <= 0) return null;
+  const kept = ordKept(o, cut), paid = ordCost(o.u, cut);
+  return { cut, left, rf: ordBack(o, cut), less: ORD_RES.some(r => (kept[r] || 0) > (paid[r] || 0)) };
 }
 
 /* ── the army ledger's entries (functions/ca-ledger.js) ── */
@@ -238,5 +255,5 @@ function ordInput(d) {
 }
 /* an order called off: {id}, or null */
 const ordOffInput = d => (plain(d) && typeof d.id === 'string' && ORD_ID.test(d.id) ? { id: d.id } : null);
-return Object.freeze({ORD_MODELS, ORD_MAX, ORD_READ_MAX, ORD_RES, ORD_FAC, ORD_CFG, ordUnitKey, ordMinKey, ordKeys, ORD_ID, ORD_WHY, ordCountOk, ordUnit, ordShare, ordPrice, ordCost, ordBack, ordLines, ordFree, ordBatches, ordEnd, ordGoal, ordDue, ordNext, ordLine, ordPlace, ordDeal, ordOpen, ordPlan, ordWhy, ordDivWhy, ordOff, ordEntry, ordBuilt, ordInput, ordOffInput});
+return Object.freeze({ORD_MODELS, ORD_MAX, ORD_READ_MAX, ORD_RES, ORD_FAC, ORD_CFG, ordUnitKey, ordMinKey, ordKeys, ORD_ID, ORD_WHY, ordCountOk, ordUnit, ordShare, ordPrice, ordCost, ordKept, ordBack, ordLines, ordFree, ordBatches, ordEnd, ordGoal, ordDue, ordNext, ordLine, ordPlace, ordDeal, ordOpen, ordPlan, ordWhy, ordDivWhy, ordOff, ordEntry, ordBuilt, ordInput, ordOffInput});
 };

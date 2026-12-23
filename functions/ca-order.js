@@ -14,7 +14,8 @@
 
      civic({op: 'caOrderOff', id}) → {ok, order, dup?}
        An order called off. The units built by now stay (any batch done that the resolver has not brought in yet still
-       comes in); the price of the others is kept on the order (rf), and taken off its ledger record. The orders behind it
+       comes in), at the price of an order of that many; the rest of what was paid is kept on the order (rf), and the units
+       not built are taken off its ledger record. The orders behind it
        move up. The game puts rf back in the stock, once, and lists the order in the saved record (n.cor); the next op on
        orders that sees it there closes the order (open false).
 
@@ -100,7 +101,7 @@ export async function orderPlace(tx, db, { uid, reg, parts, cfg, q, now, dueAdd,
   if (!P) throw refuse('ca_ord_unset');
   const nation = savedOf(nat);
   if (Object.keys(P.p).length && !phPaid(nation[ORDER_ESC], q.id, P.p)) throw refuse('ca_ord_unpaid', { price: P.p });
-  const o = { b: q.b, f: ORD_FAC[X.ws], ws: X.ws, tier: X.tier, m: X.m, c: q.c, to: q.to, at: now, u: P.u, p: P.p, ...(P.dc ? { dc: P.dc } : {}), cv: cfg.v, q: ordPlace(line), l: P.l, s: P.s, bm: P.bm, bt: P.bt, n: 0, st: 'on', open: true };
+  const o = { b: q.b, f: ORD_FAC[X.ws], ws: X.ws, tier: X.tier, m: X.m, c: q.c, to: q.to, at: now, u: P.u, p: P.p, ...(P.dc ? { dc: P.dc, us: P.us } : {}), cv: cfg.v, q: ordPlace(line), l: P.l, s: P.s, bm: P.bm, bt: P.bt, n: 0, st: 'on', open: true };
   o.due = dueAdd(tx, db, { reg, parts, k: ORDER_UP_KIND, at: ordNext(o, 0), dep: now, u: uid, x: q.id, now });
   forcesSet(tx, db, uid, { reg, parts, kind: ORDER_KIND, id: q.id, data: o, now });
   /* the orders ahead, when they have fewer lines than the factory has now: the new one was planned behind them so */

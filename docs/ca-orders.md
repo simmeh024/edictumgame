@@ -3,8 +3,8 @@
 Operation Citadel Ares, part 1c (#819; its lines and discounts #820; ideas 71, 81 to 83, 85, 482 and 484 in the private
 design document). A nation orders any model it holds, of any tier, 1 to 500 units at a time, and sees the price and the
 time at once. The orders queue at a base's factory, which builds them on one to three production lines. A large order
-costs less. New units go into a division or into the base's reserve. An order called off gives back the price of the units
-not built.
+costs less. New units go into a division or into the base's reserve. An order called off gives back what was paid, less
+what the units built cost.
 
 Code:
 
@@ -22,8 +22,8 @@ Code:
 - **Where** (idea 81): at a base with the model's factory. The Motor Pool builds tanks, the Armoury small arms
   (`ORD_FAC`; the base buildings: `docs/ca-base-buildings.md`).
 - **The price** is the units' at their own price (`price.<office>.iron`, `.oil`, `.goods` and `.gold`, #786). Each
-  material is rounded up once, for the whole order. The unit's price as paid is kept on the order (`u`), so a config
-  change never moves what an order gives back.
+  material is rounded up once, for the whole order. The unit's price as paid is kept on the order (`u`), and with a
+  discount its price in each smaller order too (`us`), so a config change never moves what an order gives back.
 - **The discount** (idea 82): an order of 25 units or more costs 5% less, and one of 100 or more 10% less
   (`order.bulk.from`, `order.bulk.cut`). It goes by the order's own units, not by the queue's. So 25 units can cost a
   little less than 24; the page's "You can pay for" counts with that.
@@ -42,14 +42,16 @@ Code:
   In a division the units first fill up its battalions of that model, then its free slots. The rest go to the reserve,
   as all of them do when the division is away or gone by then. A unit is built **Green**, at the mark its design has when
   its batch is done (`markNow`, `docs/ca-designs.md`). A battalion's experience is averaged by count.
-- **Called off**: what is built stays, and comes in if it has not yet. The batch being built is not built. The order
-  gives back exactly the price of the units not built: the price paid, less what the built ones cost (`ordBack`). The
-  orders behind it move up.
+- **Called off**: what is built stays, and comes in if it has not yet. The batch being built is not built. The units
+  built cost what an order of that many does (`ordKept`), and the rest of the price paid is given back (`ordBack`). So a
+  discount goes with the units not built: ten Landships of an order for a hundred cost 60 iron, as an order for ten does,
+  not 54. The built units never cost more than was paid: 24 of 25 give nothing back, and nothing more is charged. An order
+  without a discount gives back exactly the price of the units not built. The orders behind it move up.
 
 The page's preview is the charge: both run `ordPlan`. `test/ca-orders.test.mjs` places sixty orders of any model and
-count and compares the price and the times to the unit and the millisecond. It also plays 120 factories against a
-simulation that hands out one batch at a time, with orders placed and called off and lines built at any moment: the times
-are the same to the millisecond, and none is ever later than it was.
+count and compares the price and the times to the unit and the millisecond, and what calling one off gives back. It also
+plays 120 factories against a simulation that hands out one batch at a time, with orders placed and called off and lines
+built at any moment: the times are the same to the millisecond, and none is ever later than it was.
 
 The Barracks blocks' room and the manpower pool (`docs/ca-manpower.md`) are warnings on the form, and both count what is
 on order already. Nothing is refused for them.
@@ -65,6 +67,7 @@ on order already. Nothing is refused for them.
 | `c`, `to` | how many, and the division they go to (`''` for the reserve) |
 | `at`, `u`, `p`, `cv` | when it was placed, the unit's price as paid, the price paid, and the config's version |
 | `dc` | the discount in that price, as a share (0.05); not there without one |
+| `us` | with a discount: the unit's price by the size of an order, as it was then: `[{n: 1, u}, {n: 25, u}, …]`, up to its own size |
 | `q` | its place in the factory's queue: one above the last order's then |
 | `l`, `s` | when each of the factory's lines is free for it, by the line's number, and the first of them, its start |
 | `bm`, `bt` | a batch's time in real milliseconds, and its units: with `l`, every other time follows from these |
@@ -158,7 +161,8 @@ The Cities page shows **Unit orders** under the base buildings, for a nation wit
   they go. Under it: the price with its discount, when the first batches and the last are done, how long it waits behind
   other orders, what is missing and how many the stock pays for;
 - each factory's lines and orders: how many units are built, the next batch, the last, and **Call off**, which says what
-  stays and what comes back before it does anything. With several lines, more than one order can be "Being built".
+  stays and what comes back before it does anything, and that the units built lose some of the discount when they do. With
+  several lines, more than one order can be "Being built".
 
 A base with no factory is told to build one: a base's first is free.
 
@@ -196,8 +200,8 @@ Each op also reads the nation once for its region (none for a test account).
   that gets another line in mid-queue; orders placed before the lines came; the gate; the page, the payment and the refund
   taken in once.
 - `test/ca-orders-e2e.mjs` (`npm run test:ca-orders`), in a browser in the Forbidden Reach: ten tanks ordered, built and
-  brought into a division; two orders with the first called off; sixty tanks on two lines, 5% off, called off after a batch; at phone
-  width.
+  brought into a division; two orders with the first called off; sixty tanks on two lines, 5% off, called off after a
+  batch, the built ones at the price of an order of that many; at phone width.
 - `test/ca-dark-e2e.mjs`: a real region draws no section, follows no order and fetches neither lazy page.
 
 ## Design choices awaiting the owner's sign-off
@@ -222,7 +226,8 @@ Of #820:
    stays 5 orders whatever the lines.
 3. An order keeps the lines it has when the config later gives the factory fewer.
 4. The discount goes by one order's units, not by the queue's or the day's. So 25 units can cost a little less than 24.
-5. An order called off keeps its discount on the units that were built.
+5. The units built of an order called off cost what an order of that many does, so a large order called off early is no way
+   to the discount (decided by the owner on 23 December 2026). They never cost more than was paid.
 6. The floor counts for everything taken off together. Each material is still rounded up once.
 
 The starter division's choices are in `docs/ca-bases.md`.

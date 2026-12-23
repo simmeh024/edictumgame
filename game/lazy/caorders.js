@@ -156,7 +156,7 @@
       + ` <span class="cor-say">${on ? `${n0(built)} of ${n0(o.c)} built · ` : ''}${esc(time)} · to ${esc(to)}</span>`;
     if (COR.ui.off !== o.id) return h + (acts ? ` <button type="button" class="linkish small cor-x" data-cor="off" data-id="${esc(o.id)}" aria-label="Call off ${n0(o.c)} × ${esc(nameOf(o.m))}">Call off</button>` : '') + '</li>';
     const R = C.ordOff(o, now), back = R && Object.keys(R.rf).length ? corCost(R.rf) : '';
-    h += `<div class="cor-ask" role="group" aria-label="Call off this order"><p>${R ? `${R.cut ? `The ${n0(R.cut)} built are yours. ` : ''}${n0(R.left)} will not be built${back ? `, and ${esc(back)} ${Object.keys(R.rf).length === 1 && !(R.rf.gold > 1) ? 'comes' : 'come'} back to your stock` : ''}.${R.cut || !on ? '' : ' What is being built now is not kept.'}` : esc(C.ORD_WHY.ca_ord_done)}</p>`
+    h += `<div class="cor-ask" role="group" aria-label="Call off this order"><p>${R ? `${R.cut ? `The ${n0(R.cut)} built are yours${R.less ? `, at the price of an order for ${n0(R.cut)}: the full discount was for all ${n0(o.c)}` : ''}. ` : ''}${n0(R.left)} will not be built${back ? `, and ${esc(back)} ${Object.keys(R.rf).length === 1 && !(R.rf.gold > 1) ? 'comes' : 'come'} back to your stock` : Object.keys(o.p || {}).length ? ', and nothing comes back' : ''}.${R.cut || !on ? '' : ' What is being built now is not kept.'}` : esc(C.ORD_WHY.ca_ord_done)}</p>`
       + `<div class="row">${R ? `<button type="button" class="btn small" data-cor="off-go" data-id="${esc(o.id)}"${COR.busy ? ' disabled' : ''}>Call it off</button> ` : ''}<button type="button" class="btn ghost small" data-cor="keep">${R ? 'Keep it' : 'Close'}</button></div></div>`;
     return h + '</li>';
   }

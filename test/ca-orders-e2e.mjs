@@ -9,7 +9,7 @@
 //   - two orders of rifles, one behind the other; the first called off: all of its price back in the stock, once, through
 //     a reload too, and the second moves up;
 //   - with the Motor Pool at level III, sixty tanks: 5% off, on two lines, both of their batches brought in together; called
-//     off after that: exactly the units not built are given back;
+//     off after that: the units built cost what an order of that many does, and the rest is given back;
 //   - the phone's width, with nothing wider than the screen; in the dark.
 // Every rule is test/ca-orders.test.mjs's; that nothing shows in a real region is the suite ca-dark's.
 //   npm run test:ca-orders
@@ -17,7 +17,7 @@ import { readFileSync } from 'node:fs';
 import { player, open, ready, found, until, check, finish, setClaims, text, clearEmulators, settle, establish, sleep, fieldsText, OUT, FS_HOST, PROJECT } from './lib.mjs';
 import { OUT as WALL } from '../tools/forbidden-rules.mjs';
 import { ledgerNext, ledgerEmpty } from '../functions/ca-ledger.js';
-import { ordCost, ordPrice } from '../functions/ca-order-core.js';
+import { ordPrice } from '../functions/ca-order-core.js';
 import { ENTRIES } from '../functions/ca-config-core.js';
 
 const OWNER = { 'content-type': 'application/json', authorization: 'Bearer owner' };
@@ -181,10 +181,11 @@ check('sixty Landships are ordered, on both lines from the start', !!T && T.st =
 await until(async () => (await order(T.id)).n >= 10, 45000);
 check('two batches came in together', [20, 40].includes((await order(T.id)).n), JSON.stringify(await order(T.id)));
 await O.click(`#cor-sec [data-cor="off"][data-id="${T.id}"]`); await until(async () => !!(await O.$('#cor-sec [data-cor="off-go"]')), 10000);
+check('Call off says what the built units cost, when some of the discount goes', await until(async () => { const t = await sec(); return /The 20 built are yours, at the price of an order for 20: the full discount was for all 60\. 40 will not be built, and 222 iron, 74 oil, 56 goods come back/.test(t) || /The 40 built are yours\. 20 will not be built, and 114 iron, 38 oil, 29 goods come back/.test(t); }, 5000), (await sec()).slice(-700));
 await O.click('#cor-sec [data-cor="off-go"]');
 check('called off after a batch or more', await until(async () => (await order(T.id)).st === 'off', 20000), JSON.stringify(await order(T.id)));
-const T2 = await order(T.id), kept = ordCost(T2.u, T2.cut);
-check('exactly the units not built are given back', T2.cut >= 20 && T2.cut < 60 && T2.cut % 20 === 0 && RES.every(r => (T2.rf[r] || 0) + (kept[r] || 0) === (T2.p[r] || 0)), JSON.stringify(T2));
+const T2 = await order(T.id), kept = costOf('tanks', T2.cut);
+check('the built ones cost what an order of that many does; the rest is given back', T2.cut >= 20 && T2.cut < 60 && T2.cut % 20 === 0 && RES.every(r => (T2.rf[r] || 0) + (kept[r] || 0) === (T2.p[r] || 0)), JSON.stringify(T2));
 check('the built ones are the nation’s', await until(async () => has(await ledger()) === 45 + T2.cut, 45000), String(has(await ledger())) + ' ' + JSON.stringify(await order(T.id)));
 
 /* ── 7. a phone's width, and the dark ── */
