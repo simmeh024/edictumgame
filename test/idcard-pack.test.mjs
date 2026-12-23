@@ -37,7 +37,7 @@ test('each piece is drawn: its hooks, its styles, and the large pictures in a la
   for (const w of ["CZ_CHB.finger='", "EMBLEMS['e-finger']='Fingerprint'", "CZ_FR['f-corners']=", "CTG_TE.push('te-security')", "CTG_TB.push('tb-perf')", 'PST_LOOKS.datapage={', "sgPinLayer('pn-frontier',", "PT_SHOP['x'+IDC_X]='rp-lanyard'"]) assert.ok(mine.includes(w), w);
   for (const w of ["te==='te-security'", "tb==='tb-perf'", "id==='pl-datapage'?idcPosterMini(n)", "5:'cx-thread'"]) assert.ok(src.includes(w), w);
   for (const c of ['passport', 'lamp', 'boarding', 'steel']) for (const w of [`.hero.cd-${c}{`, `.shop-cm.cd-${c}{`]) assert.ok(css.includes(w), w);
-  assert.ok(!/undefined|NaN/.test(css + art)); assert.ok(/const \{ IDK \} = G0;/.test(art) && mine.includes('LZ_API.idcardart=()=>({IDK})'), 'the game lends it its tools');
+  assert.ok(!/undefined|NaN/.test(css + art)); assert.ok(/const \{ IDK \} = G;/.test(art) && mine.includes('LZ_API.idcardart=()=>({IDK})'), 'the game lends it its tools');
   assert.match(src, /const PK_IDC=new Set\(\['pin:pn-frontier',/); assert.match(mine, /^\/\*@eager: /, 'the part stays with the game, and says why');
   /* the lamp stands still for whoever wants that, by the device's own wish and by the game's two switches */
   assert.match(css, /@media \(prefers-reduced-motion:reduce\)\{\.idc-win,\.idc-beam\{animation:none/); for (const w of [':root[data-motion="reduce"] .idc-cnt', ':root[data-noflash] .idc-cnt']) assert.ok(css.includes(w), w);
