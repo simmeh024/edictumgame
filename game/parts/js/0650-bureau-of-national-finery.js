@@ -381,7 +381,10 @@ function shopConnect(){if(hmQuiet())return;
 }
 connect=(f=>async function(){const r=await f.apply(this,arguments);try{shopConnect();}catch(e){}return r;})(connect);
 async function shopApiP(){try{return await Promise.resolve(window.claude&&typeof window.claude.use==='function'?window.claude.use('shop'):null);}catch(e){return null;}}
-async function shopReq(d){const api=await shopApiP();if(!api)throw Object.assign(new Error('offline'),{code:'unavailable'});return api.request(d);}
+/* the server wants the nation saved first. A guest can buy seconds after founding one, with that first save still on its way:
+   it is sent now, and the question asked once more (a refusal like this comes before anything is done or charged) */
+async function shopReq(d){const api=await shopApiP();if(!api)throw Object.assign(new Error('offline'),{code:'unavailable'});
+  try{return await api.request(d);}catch(e){if(!e||e.code!=='nation_required'||!S.nation||!S.nation.name)throw e;await flushNow();return api.request(d);}}
 function shopStatus(force){
   if(SHOP.statusP||SHOP.cfg&&!force||S.mode!=='world')return SHOP.statusP;
   /* asked once, and after a failure not again for half a minute (the page renders every ten seconds) */

@@ -92,6 +92,17 @@ test('a guest’s address: what the page lets through, the server takes', async 
   assert.match(read('src/shim.js'), /customer: \{ email: mail \}/, 'and filled in at Paddle’s checkout');
 });
 
+test('buying seconds after founding: the nation’s first save is sent, and the server asked once more', async () => {
+  const src = /\nasync function shopReq\(d\)\{[\s\S]*?\n(?=function shopStatus)/.exec(game)[0], log = [];
+  const run = (answers, nation) => { log.length = 0; const ctx = vm.createContext({ S: { nation }, flushNow: async () => { log.push('save'); },
+    shopApiP: async () => ({ request: async d => { log.push(d.step); const a = answers.shift(); if (typeof a === 'string') throw Object.assign(new Error(a), { code: a }); return a; } }) });
+    vm.runInContext(src + '\nthis.f=shopReq;', ctx); return ctx.f({ step: 'checkout' }); };
+  assert.deepEqual(await run(['nation_required', { txn: 1 }], { name: 'A' }), { txn: 1 }); assert.deepEqual(log, ['checkout', 'save', 'checkout']);
+  await assert.rejects(run(['nation_required', 'nation_required'], { name: 'A' }), { code: 'nation_required' }); assert.equal(log.length, 3, 'once more, not for ever');
+  await assert.rejects(run(['owned'], { name: 'A' }), { code: 'owned' }); assert.deepEqual(log, ['checkout'], 'any other refusal stands');
+  await assert.rejects(run(['nation_required'], null), { code: 'nation_required' }); assert.deepEqual(log, ['checkout'], 'nothing to save');
+});
+
 test('it moves for who wants it, stands still for who does not, and is switched off nowhere by accident', () => {
   assert.match(PART, /^\/\*@eager: /, 'there as the game loads: the edict is numbered then');
   assert.match(CSS, /@media \(prefers-reduced-motion:reduce\)/); assert.match(CSS, /:root\[data-motion="reduce"\]/); assert.match(CSS, /:root\[data-noflash\]/);
