@@ -1,6 +1,6 @@
 // Runs test suites side by side on one machine, in "lanes" (scripts/ci-browser.mjs, scripts/ci-server.mjs). Most of a
 // suite's time is waiting (a clock tick, one post a minute), so a runner's four cores can carry two browser suites
-// at once. Not three: on 23 December 2026 that took the load to 15, each suite 1.6 times as long, and eighteen past a limit.
+// at once. Not three: on 23 December 2026 that took the load to 15, each suite 1.6 times as long, and seventeen past a limit.
 //
 // What keeps suites apart:
 // - Ports. The Firebase emulators, the tests and the built page all use fixed ports (8080, 9099, 5001, 5000), so on Linux
