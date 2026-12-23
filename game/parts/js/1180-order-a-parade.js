@@ -167,7 +167,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.pd={plan:(n
                  (the Λ pressed in crimson wax), lm-runner (the Day-Runner's postage) and lg-s-laconic (a terse
                  sign-off over the Λ monogram)
      money       cn-obol, iron spits engraved over the note; cm-bronze, burnished bronze for the coin
-     colour      a-crimson, Laconian Crimson; and the epithet t-laconic, "the Laconic"
+     colour      a-laconian, Laconian Crimson (the free Crimson, a-crimson, is another shade); and the epithet t-laconic, "the Laconic"
    Nothing here repeats a piece of the Old Republic Pack: that one is a senate's, this one an army's. */
 const SP_Q=v=>(Math.round(v*10)/10).toString();
 /* the meander (Greek key): one tile of the band, drawn as one stroked path inside w × h */
@@ -365,7 +365,16 @@ cuPattern=(f=>function(pat,id,ink,n){
 /* ── Burnished Bronze, for the coin ── */
 CU_METALS.bronze=['Burnished bronze','#C58B46','#6B3F15'];CU_LOCK.met.bronze='cm-bronze';
 /* ── Laconian Crimson (CSS), kept on this device like every colour: read again now that it is known ── */
-try{if(JSON.parse(localStorage.getItem(CZ_DKEY)||'{}').acc==='a-crimson')CZ.disp.acc='a-crimson';}catch(e){}
+try{if(JSON.parse(localStorage.getItem(CZ_DKEY)||'{}').acc==='a-laconian')CZ.disp.acc='a-laconian';}catch(e){}
+/* until 23 December 2026 the pack's colour used the id of the free Crimson and took it over: nobody else could choose it.
+   Whoever had bought the pack by then and wears "a-crimson" chose the pack's shade, so this device moves over, once. */
+let spCrimson=0;
+czApplyDisplay=(f=>function(){
+  if(!spCrimson&&shopOwns('sparpack')){spCrimson=1;
+    try{if(SHOP.doc.owns.sparpack<Date.UTC(2026,11,24)&&!localStorage.getItem('statehood.laconian')){localStorage.setItem('statehood.laconian','1');
+      if(CZ.disp.acc==='a-crimson'){CZ.disp.acc='a-laconian';czSaveDisp();}}}catch(e){}}
+  return f.apply(this,arguments);
+})(czApplyDisplay);
 
 /* ── the passport's inscription: the line a Spartan mother is said to have given with the shield, in bronze inside an
    engraved border, on the last page ── */
