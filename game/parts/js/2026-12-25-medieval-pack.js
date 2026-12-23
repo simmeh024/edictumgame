@@ -135,6 +135,16 @@ czChargePos=(f=>function(a){
   if(!a||a.s!=='tracery')return f.apply(this,arguments);
   let y=60,s=.56;if(a.d==='chief'){y+=9;s*=.84;}else if(a.d==='bordure')s*=.88;return {x:50,y,s};
 })(czChargePos);
+/* its bordure is an even band inside the rim: a broad stroke along the edge, as on the other shields, would lie under the
+   glass and shoot spikes across the field from the cusps. And charges are kept inside the rim, not only inside the edge:
+   the arrangements the Studio draws in (czArrFit) read the field within it, and on this shield so do two and three */
+const MD_BORD=MD_TRAC+MDK.quat(18.5,.5);
+czDivBody=(f=>function(d,b,sp){return d==='bordure'&&sp===MD_TRAC?`<path d="${MD_BORD}" fill="${b}" fill-rule="evenodd"/>`:f.apply(this,arguments);})(czDivBody);
+agLayer=(f=>function(key,m){return f.call(this,key,key==='sh|tracery'?`<path d="${MD_TRACI}"/>`:m);})(agLayer);
+czChargeSpots=(f=>function(a){
+  const sp=f.apply(this,arguments);if(!a||a.s!=='tracery'||a.cn!==2&&a.cn!==3||a.ca&&a.ca!=='pale'&&a.ca!=='fess')return sp;
+  const p=czChargePos(a);return czArrFit(a,sp,typeof a.px==='number'?a.px:p.x,typeof a.py==='number'?a.py:p.y,a.ps||1);
+})(czChargeSpots);
 
 /* ── 2. the Crowned Cat, a charge for the arms, face to face with whoever looks; 3. the Drumming Cat, an emblem for the flag:
    one colour, its lines cut through to the field ── */
