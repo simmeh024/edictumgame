@@ -247,5 +247,6 @@
  {"suite":"census-ranking","name":"The Census's regional ranking: no nation's name broken inside a word beside a long figure, on a desktop, a phone and with large text","script":"test:census-ranking","secs":6},
  {"suite":"par-pari-rankups","name":"Par Pari's rank-up rewards: the pieces drawn, a rank-up shown after a match, worn in Customise, on a phone","script":"test:par-pari-rankups","secs":118},
  {"suite":"province-page","name":"The Provinces page: what needs you, one list, tabs, costs first, Undo, filling seats, and the sheet on a phone","script":"test:province-page","secs":33},
- {"suite":"retro-pack","name":"Retro Pack: thirty-five pieces of the seventies, the Sunken Lounge in Redecorate and Roller Rink in the Anthem Studio","script":"test:retro-pack","secs":37}
+ {"suite":"retro-pack","name":"Retro Pack: thirty-five pieces of the seventies, the Sunken Lounge in Redecorate and Roller Rink in the Anthem Studio","script":"test:retro-pack","secs":37},
+ {"suite":"idcard-pack","name":"Nation Identity Card Pack: the twenty pieces it grew by, four nation cards, the paper and its edge on the world map, the passport poster and the Visa Hall in Redecorate","script":"test:idcard-pack","functions":false,"fx":false,"secs":45}
 ]

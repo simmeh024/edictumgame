@@ -514,14 +514,18 @@ The server tells a region's own chat what is worth its while, as lines from Par 
 match's transaction:
 
 - **a promotion** to Vellum or above (`PP.SHOUT_G`), in the nation's region: "Valoria moved up to Vellum in Par Pari.";
-- **an upset**: a win over a nation 150 Seals or more above (`PP.UPSET`), in both nations' regions;
 - **the champions** of a season and **the Regional Cup**'s winner, from `ppBoardTick`, also in the Par Pari chat.
 
-A line is `{a: 'parpari', nm: 'Par Pari', x, t, exp, st: 'admin', tm: true, sys: 'pps', k: 'up' | 'upset' | 'champ' |
-'cup', u?: the nation, m?: the match}`, with the id `pps` + the kind + the match (or season, or week) and region, 20
+A line is `{a: 'parpari', nm: 'Par Pari', x, t, exp, st: 'admin', tm: true, sys: 'pps', k: 'up' | 'champ' | 'cup',
+u?: the nation, m?: the match}`, with the id `pps` + the kind + the match (or season, or week) and region, 20
 characters (`shoutId`), so a line is written once. The game draws it as a line of its own with a laurel (a promotion,
 the champions) or a star, and a way to Par Pari; it takes reactions and answers, and staff may remove it
 (`game/parts/js/2026-12-20-par-pari-chat.js`, `ppShoutLine`). A closed account's shout-outs are removed with it.
+
+Upsets (a win over a nation 150 Seals or more above, `PP.UPSET`) were told in both nations' regions until 23 December
+2026, when the owner had them taken out of the chats. The lines written before then live out their 30 days with the
+server, and the game leaves them out of a region's chat (`rgcHear`, ids `ppsupset…`). An upset still counts for The
+Underdog, the Records and the staff portal's page.
 
 ## Your record
 
@@ -573,7 +577,7 @@ passed no edicts) could draw again and again; a challenge meets the same nation 
 (`ppSettle` → `ppFeats`, `fx`: `PP_FEAT` bits `sd 1, sweep 2, upset 4, giant 8, back 16, day 32`). Five for Five is five
 cards or more, every one taken (a Face-off hand has four). From Behind needs both of the side's own picks played and
 lost (a Face-off is no own pick), so a defence can win from behind too. An upset and a giant are against a nation, never
-a computer nation, by the Seals both sides had before the match (as the shout-outs count an upset). Dawn to Dusk is the
+a computer nation, by the Seals both sides had before the match. Dawn to Dusk is the
 attack that makes `dw`, the attacks won on that UTC day (it starts again with `dd`), reach `PP.TICKETS`. The region of
 every nation a side beats goes into `rb`, once (`ppRegions`, at most `PP.REGIONS`); `ppSettle` takes it as `ev.org`.
 The feats, the regions and `dw` start counting with this update; matches before it show none.
@@ -839,6 +843,10 @@ the nation's record, `n.pprk`. What was new opens a **pop-up**: the rank as a me
 reward in a niche with its picture and what it is, **Try it on in Customise**, and the next rank's reward with the Seals still to go. After a match it waits until the
 last card has turned; a rank gained by a defence while away is told when the page is next opened. Several ranks at once
 share one pop-up, and at a crate's rank it opens the crate. The usual unlock toast stays quiet for these pieces.
+The game takes the ranks, and the themes and achievements' figures that come with the same answer, only once it has read the
+nation's own save (`S.ownIn`): a page left while saving leaves an older copy in the browser, which that save replaces,
+and a reward put in before it was gone until the next visit. The page offers them again each time it is drawn (`keep`),
+which also puts back what another device's newer save came without; the pop-up comes once a visit.
 
 **Shown:** the **Rank-up rewards** road on the Par Pari page, a tab for each season so far and the next one: the season's stage as its heading, a
 bar from Paper III to Porphyry, a panel for each group with its three ranks, and Porphyry across the whole width with everything it gives. Every

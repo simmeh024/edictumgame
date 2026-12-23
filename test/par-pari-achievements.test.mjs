@@ -120,7 +120,7 @@ function game(nation = { name: 'A' }) {
   achDef('odd', 'odd-pppolymath', 'g', 'Polymath of the Arena', 'x', 1, () => 0, { fm: 'bool', sec: 'riddle' });
   achDef('odd', 'odd-ppvictor', 'o', 'Victor of the First Games', 'x', 1, () => 0, { fm: 'bool', sec: 'riddle' });
   const ACH_TIER = { b: { n: 'Bronze' }, s: { n: 'Silver' }, g: { n: 'Gold' }, p: { n: 'Platinum' }, x: { n: 'Prismatic' }, o: { n: 'Obsidian' } };
-  const ctx = { ACH, ACH_BY_ID, ACH_CATS, ACH_CAT, ACH_TIER, NORM_HOOKS, achDef, achYes: v => v ? 1 : 0, OBS: false, S: { nation }, window: {}, CSS: { escape: s => s },
+  const ctx = { ACH, ACH_BY_ID, ACH_CATS, ACH_CAT, ACH_TIER, NORM_HOOKS, achDef, achYes: v => v ? 1 : 0, OBS: false, S: { nation, ownIn: true }, window: {}, CSS: { escape: s => s },
     clone: o => JSON.parse(JSON.stringify(o)), commit: n => { commits.push(n); ctx.S.nation = n; }, myId: () => 'me', achOn: () => true,
     achCtx: (n, id, now, me) => ({ n: n || {}, id, now, me, m: {} }), achVal: (a, x) => ({ v: +a.f(x) || 0, g: a.g }), achMet: r => r.v >= r.g,
     achMedal: t => `<span class="ach-medal at-${t}"></span>`, uxOpen: (...a) => { ctx.opened = a; } };
@@ -190,6 +190,7 @@ test('the page tells the game the figures: only something higher is saved, never
   assert.equal(G.commits.length, 1); assert.deepEqual(plain(G.ctx.S.nation.ppo), { w: 5, l: 2, f: 3 }, 'the higher of each, the feats together');
   G.X.ppoSync(null); G.X.ppoSync({ w: 'x' }); assert.equal(G.commits.length, 1);
   G.ctx.OBS = true; G.X.ppoSync({ w: 99 }); assert.equal(G.commits.length, 1, 'never while visiting');
+  G.ctx.OBS = false; G.ctx.S.ownIn = false; G.X.ppoSync({ w: 99 }); assert.equal(G.commits.length, 1, 'nor before the nation’s own save is read'); G.ctx.S.ownIn = true;
   G.ctx.OBS = false; G.ctx.S.nation = { name: 'N', npc: true }; G.X.ppoSync({ w: 99 }); assert.equal(G.commits.length, 1);
   /* the rows: earned, how far along, a secret one hidden until earned */
   const R = game({ name: 'A', ppo: { w: 12 }, ach: { 'pp-win1': 1 } }), rows = R.X.ppoRows();

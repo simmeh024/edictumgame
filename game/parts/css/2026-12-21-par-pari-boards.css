@@ -77,7 +77,6 @@
 /* a shout-out in a region's chat */
 .ppc-shout .ppc-shout-ic{display:grid;place-items:center;color:#a8841a;background:color-mix(in srgb,#c9a227 18%,var(--sheet))}
 .ppc-shout .ppc-shout-ic svg{width:18px;height:18px}
-.ppc-shout-upset .ppc-shout-ic{color:#7a4bb5;background:color-mix(in srgb,#7a4bb5 14%,var(--sheet))}
 
 @media (max-width:560px){
   .prb-r{gap:6px}
