@@ -3,6 +3,8 @@
    and the foot (the clock, the way back) stay put while the links scroll between them; rows a little tighter on a
    desktop (a phone keeps its 44px touch targets); groups that fold; a star to pin a page; grey and red counts */
 .adm-sidebar[open]{display:flex;flex-direction:column;overflow:hidden}
+/* beside the page on a wide screen, though the <dialog> is not open there: the width ADM_MOBILE turns at (0500-portal-clock.js) */
+@media not all and (max-width:900px){.adm-sidebar{display:flex;flex-direction:column;overflow:hidden}}
 @media (min-width:901px){.adm-sidebar{height:calc(100dvh - 40px);padding:18px 10px 12px}}
 .adm-side-top,.adm-side-foot{flex:none}
 .adm-side-top .adm-brand{margin:0 4px 14px}

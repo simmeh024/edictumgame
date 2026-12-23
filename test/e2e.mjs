@@ -192,7 +192,7 @@ await A.click('[data-act="adm-menu-close"]');
 check('the close button dismisses the phone menu', !await A.evaluate(() => document.querySelector('#adm-menu').open));
 await A.click('[data-act="adm-menu-open"]');
 await A.setViewportSize({ width: 1280, height: 900 });
-check('resizing to desktop restores the sidebar without a modal overlay', await until(async () => await A.evaluate(() => { const m = document.querySelector('#adm-menu'); return m.open && !m.matches(':modal') && m.getAttribute('role') === 'complementary'; })));
+check('resizing to desktop restores the sidebar without a modal overlay', await until(async () => await A.evaluate(() => { const m = document.querySelector('#adm-menu'); return !m.open && m.getBoundingClientRect().width > 100 && getComputedStyle(m).display === 'flex' && m.getAttribute('role') === 'complementary'; })));
 await A.click('[data-act="admin-close"]');
 check('Back to the game returns to the nation page', await until(async () => !!(await A.$('.layout')) && !(await A.$('.adm'))));
 await nav(A, 'region');
