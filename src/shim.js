@@ -807,6 +807,8 @@
     var f = ((await r.json()) || {}).fields || {}, val = function (x) { return x ? Number(x.integerValue != null ? x.integerValue : x.doubleValue) || 0 : 0; };
     return { rev: val(f.rev), updatedAt: val(f.updatedAt) };
   }
+  /* the database's own document behind each one a get() handed out, for startAfter: the wrapped one means nothing to it */
+  var CURSOR = new WeakMap();
   /* t: what the query asks for, as the registry shows it (lstOpen); nm: its listener's name */
   function queryApi(q, t, nm) {
     /* fromCache: the snapshot came from this browser's copy, before the server confirmed it */
@@ -816,10 +818,13 @@
       where: function (f, op, v) { return Object.freeze(queryApi(q.where(f, op, v), t + ' ' + f + op + val(v), nm)); },
       orderBy: function (f, dir) { return Object.freeze(queryApi(q.orderBy(f, dir === 'desc' ? 'desc' : 'asc'), t + ' by ' + f + (dir === 'desc' ? ' desc' : ''), nm)); },
       limit: function (n) { return Object.freeze(queryApi(q.limit(n), t + ' limit ' + n, nm)); },
-      /* the page after a value of the field the query is ordered by (the Community Board's pages, 14 Dec 2026) */
-      startAfter: function (v) { return Object.freeze(queryApi(q.startAfter(v), t + ' after ' + val(v), nm)); },
+      /* the page after a value of the field the query is ordered by (the Community Board's pages, 14 Dec 2026), or after
+         a document of the page before, as its get() gave it: that one loses no document when many share the value */
+      startAfter: function (v) { return Object.freeze(queryApi(q.startAfter(isObj(v) && CURSOR.get(v) || v), t + ' after ' + val(v), nm)); },
       as: function (n) { return Object.freeze(queryApi(q, t, String(n))); },
-      get: function () { return q.get().then(qsOf, function (e) { throw mapError(e); }); },
+      get: function () {
+        return q.get().then(function (qs) { var out = qsOf(qs); out.docs.forEach(function (d, i) { CURSOR.set(d, qs.docs[i]); }); return out; }, function (e) { throw mapError(e); });
+      },
       onSnapshot: function (next, error) {
         return lstOpen(nm, t, function (seen, failed) {
           return q.onSnapshot(function (qs) { seen(); next(qsOf(qs)); }, function (e) { failed(); if (typeof error === 'function') error(mapError(e)); });

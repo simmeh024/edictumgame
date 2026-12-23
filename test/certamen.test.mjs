@@ -272,3 +272,57 @@ test('the game’s page repeats the server’s calendar, numbers and copies', ()
     assert.ok(mine === theirs || X.ctSame(mine, theirs), 'sedes ' + o + ': ' + mine + ' vs ' + theirs);
   }
 });
+
+/* The gallery and the hall come a page at a time through src/shim.js, which hands the game wrapped documents: {id,
+   exists, data()}, without get(), and nothing the database takes as a cursor. Until 23 December 2026 the first full page
+   (24 entries) made the gallery say "The entries could not be fetched" for good, and the hall stopped at 48 without a
+   word (VIT-O4BR2, VIT-PS5L9, VIT-KEGUT). Here the page's own code runs on the shim's own queries, over a stand-in for
+   the database that refuses a cursor it does not know, as the real one does. */
+function paging(cols) {
+  const shim = fs.readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8'), html = gameSource();
+  const cut = (src, from, to) => { const i = src.indexOf(from), j = src.indexOf(to, i); assert.ok(i >= 0 && j > i, from); return src.slice(i, j); };
+  class Snap { constructor(path, d) { this.id = path.split('/').pop(); this.exists = true; this.ref = { path }; this.d = d; } data() { return { ...this.d }; } get(f) { return this.d[f]; } }
+  const reads = [];
+  const q = (path, o) => ({
+    where: (f, op, v) => q(path, { ...o, w: [...o.w, [f, op, v]] }), orderBy: (f, dir) => q(path, { ...o, by: f, dir }), limit: n => q(path, { ...o, n }),
+    startAfter: v => { if (!(v instanceof Snap) && typeof v !== 'number') throw new Error('Query.startAfter() called with invalid data. Unsupported field value'); return q(path, { ...o, after: v }); },
+    get: async () => {
+      const s = o.dir === 'desc' ? -1 : 1, cmp = (a, b) => s * (a.d[o.by] - b.d[o.by] || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+      let l = (cols[path] || []).map(([i, d]) => new Snap(path + '/' + i, d)).filter(x => o.w.every(([f, op, v]) => op === '>=' ? x.d[f] >= v : x.d[f] < v)).sort(cmp);
+      if (o.after instanceof Snap) l = l.filter(x => cmp(x, o.after) > 0); else if (o.after !== undefined) l = l.filter(x => s * (x.d[o.by] - o.after) > 0);
+      l = l.slice(0, o.n); reads.push(l.length);
+      return { size: l.length, empty: !l.length, docs: l, metadata: { fromCache: false } };
+    }
+  });
+  const ctx = vm.createContext({ console, Date, S: { db: null, view: '' }, CT: { hall: {} }, CT_RULES: { PAGE: CT.PAGE }, myId: () => 'me', hash: () => 40000, render() {},
+    isObj: v => !!v && typeof v === 'object' && !Array.isArray(v), decode: (p, d) => d, mapError: e => e, lstOpen() {}, A: { fs: { collection: path => q(path, { w: [] }) } }, docApi() {} });
+  vm.runInContext(cut(shim, '  function snapOf(s) {', '  /* A record\'s version without') + cut(shim, '  var CURSOR = new WeakMap();', '  /* COUNT over REST')
+    + cut(html, 'function ctGal(e){', 'function ctToggle(') + cut(html, 'function ctHall(e){', 'go=(f=>') + '\nS.db={collection:collectionApi};', ctx);
+  return { ctx, reads };
+}
+test('the gallery shows every entry, page after page, from the voter’s own place in the shuffle', async () => {
+  for (const n of [0, 1, 23, 24, 25, 48, 61, 120]) {
+    /* the voter starts at 0.4: some of the entries come after it, the rest from the start */
+    const { ctx, reads } = paging({ 'certamen/3/gallery': Array.from({ length: n }, (_, i) => [id(i), { k: (i * 37 % n) / n, d: '{}', c: 'scutum' }]) });
+    const G = ctx.ctGal(3);
+    for (let i = 0; i < 12 && G.phase < 2; i++) {
+      const had = G.rows.length; await ctx.ctGalMore();
+      assert.equal(G.err, '', n + ' entries, page ' + (i + 1));
+      assert.ok(G.phase === 2 || G.rows.length >= had + CT.PAGE, 'each page adds a full one until the last');
+    }
+    assert.equal(G.phase, 2, n + ' entries: the last page is reached');
+    assert.equal(new Set(G.rows.map(r => r.id)).size, n); assert.equal(G.rows.length, n, 'each entry once');
+    const ks = [...G.rows].map(r => (Number(r.id.slice(1, 4)) * 37 % n) / n);
+    assert.deepEqual(ks, [...ks].sort((a, b) => (a < 0.4) - (b < 0.4) || a - b), 'from the voter’s place to the end, then from the start');
+    assert.ok(reads.every(x => x <= CT.PAGE));
+  }
+});
+test('the hall shows every entry, also when many have the same number of votes', async () => {
+  for (const n of [1, 47, 48, 49, 130]) {
+    const { ctx } = paging({ 'certamen/3/hall': Array.from({ length: n }, (_, i) => [id(i), { nm: 'N' + i, v: i < 5 ? 9 - i : 0 }]) });
+    ctx.ctHall(3); const H = ctx.CT.hall[3];
+    for (let i = 0; i < 9 && (H.busy || H.more); i++) { while (H.busy) await new Promise(r => setImmediate(r)); await ctx.ctHallMore(3); }
+    assert.equal(new Set(H.rows.map(r => r.e)).size, n, n + ' entries'); assert.equal(H.rows.length, n, 'each once');
+    assert.deepEqual([...H.rows.map(r => r.v)], [...H.rows.map(r => r.v)].sort((a, b) => b - a), 'most votes first');
+  }
+});
