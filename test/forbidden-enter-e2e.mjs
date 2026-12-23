@@ -496,7 +496,8 @@ const roadIn = await P.evaluate(() => {
   return { r, shaped: !!window.EDICTUM_PROBE.frNet.mpRouteShape(r) };
 });
 check('a road of the Reach is a quarter of an hour a hex, and has the shape of a route', roadIn.r.a >= 0 && roadIn.r.d - roadIn.r.t === 225000 && roadIn.shaped, JSON.stringify(roadIn));
-check('the road is saved', await until(() => P.evaluate(() => !G.S.nation._dirty && (G.S.nation.infra || []).some(r => r.id === 'net-e2e-reach')), 20000));
+check('the road is saved', await until(() => P.evaluate(() => !G.S.nation._dirty && (G.S.nation.infra || []).some(r => r.id === 'net-e2e-reach')), 20000),
+  JSON.stringify(await P.evaluate(() => ({ waiting: !!G.S.nation._dirty, rev: G.S.nation._rev, infra: (G.S.nation.infra || []).map(r => r.id), health: window.__edictum.saveHealth }))));
 await P.reload(); await ready(P);
 await until(async () => (await reg(P)) === FR && (await who(P)).in === true, 30000);
 await sleep(3000);

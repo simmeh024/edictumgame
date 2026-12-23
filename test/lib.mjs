@@ -104,6 +104,11 @@ export async function open(p, url = BASE + '/') {
 }
 // wait until the runtime has settled; returns the uid, or null in browser-only mode
 export function ready(p) { return p.evaluate(() => window.claude.use('user').then(u => u ? u.id() : null)); }
+/* wait until the page has read the nation's own save (S.ownIn). A page loaded again the moment its save reached the server
+   still holds the copy from before it; a change made on that copy is set aside when the newer save is read, as another
+   device's would be. Measured 23 Dec 2026: 14 of 24 such changes lost, none of 12 after this wait. Use it between a load and
+   the first change to the nation, where the test waited for the server's record and not for the page's own copy. */
+export const ownSave = p => p.waitForFunction(() => window.G && G.S.ownIn === true, null, { timeout: 30000 });
 export async function found(p, name, {newPlayer=false} = {}) {
   await p.waitForSelector('#d-name');
   await p.fill('#d-name', name);
