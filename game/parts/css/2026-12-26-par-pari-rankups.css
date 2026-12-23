@@ -21,7 +21,7 @@
 /* the Yard at Dawn: first light over the sand, the Colosseum half built along the foot */
 .hero.cd-scaffold{--sheet:#fbeedb;--sheet-2:#f6dfc4;--ink:#3b211a;--ink-2:#5f3a2c;--ink-3:#7c5442;--rule:#d9ae8b;--rule-2:#a8684a;--accent:#a3431f;--accent-soft:#f7d8c0;
   background:var(--pru-scaffold,none) left bottom/auto clamp(48px,27%,92px) repeat-x,radial-gradient(46% 62% at 78% 100%,rgba(255,214,128,.75),transparent 70%),linear-gradient(180deg,#fdf3e2,#fbe3c6 48%,#f3bd97);border-color:#a8684a;outline:1px solid rgba(168,104,74,.5);outline-offset:-8px}
-.hero.cd-scaffold .hero-name{color:#3b211a;font-family:Cinzel,var(--f-display);letter-spacing:.04em}
+.hero.cd-scaffold .hero-name{color:#3b211a;font-family:Cinzel,var(--f-display);letter-spacing:.04em;font-size:max(22px,min(clamp(30px,5vw,50px),calc(100cqi / (var(--lw,8) * .72))))}
 .hero.cd-scaffold .hero-pre{color:#a3431f;letter-spacing:.06em}
 .hero.cd-scaffold .czp,.hero.cd-scaffold .id-guill{opacity:.18;color:#7c5442}
 .shop-cm.cd-scaffold{background:var(--pru-scaffold,none) left bottom/auto 42% repeat-x,radial-gradient(50% 60% at 78% 100%,rgba(255,214,128,.8),transparent 70%),linear-gradient(180deg,#fdf3e2,#f3bd97);color:#3b211a;border-color:#a8684a}.shop-cm.cd-scaffold b{color:#3b211a;font-family:Cinzel,Georgia,serif}

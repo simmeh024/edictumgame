@@ -69,6 +69,28 @@ test('the page builds every edict: no statement that adds one fails here', () =>
   assert.equal(run('ISSUES.filter((x,i)=>x.no!==i+1).length'), 0, 'every number is the place in ISSUES');
 });
 
+/* The world is invented, so an edict names its countries, never a real one (VIT-Z7LHU: an “Italian” coffee machine, which
+   is Lucantine now). Left out because they mostly mean something else here: Chad, Jordan and Georgia (first names),
+   Polish, Turkey and China (in a title), and English, Latin, Roman and Olympic, which the game uses on purpose. */
+const REAL = new RegExp('(?<![\\p{L}-])(?:' + [
+  'Afghan(?:s|istan)?|Albanian?s?|Algerian?s?|Americans?|America|Arabian?|Argentin(?:a|e|ian)s?|Armenian?s?|Australian?s?|Austrian?s?|Bangladeshi?|Bavarian?s?',
+  'Belarus(?:ian)?|Belgi(?:um|ans?)|Bolivian?s?|Bosnian?s?|Brazil(?:ians?)?|Brit(?:ain|ish|ons?)|Bulgarian?s?|Cambodian?s?|Canad(?:a|ians?)|Chilean?s?|Chinese',
+  'Colombian?s?|Croat(?:ia|ians?|s)?|Cuban?s?|Cypriots?|Cyprus|Czechs?|Dan(?:es?|ish)|Denmark|Dutch(?:man|men)?|Netherlands|Holland|Egypt(?:ians?)?|England|English(?:man|men)',
+  'Estonian?s?|Ethiopian?s?|Finland|Finnish|Finns?|France|French(?:man|men)?|German(?:s|y)?|Ghana(?:ians?)?|Greece|Greeks?|Greenland|Hungar(?:y|ians?)|Iceland(?:ic|ers?)?',
+  'Indian?s?|Indonesian?s?|Iran(?:ians?)?|Iraqi?s?|Ireland|Irish|Israelis?|Ital(?:y|ians?)|Jamaican?s?|Japan(?:ese)?|Kenyan?s?|Korean?s?|Latvian?s?|Leban(?:on|ese)|Libyan?s?',
+  'Lithuanian?s?|Luxembourg|Malaysian?s?|Malta|Maltese|Mexic(?:o|ans?)|Mongolian?s?|Morocc(?:o|ans?)|Nepal(?:ese)?|New Zealand(?:ers?)?|Nigerian?s?|Norw(?:ay|egians?)',
+  'Pakistanis?|Pakistan|Persian?s?|Peru(?:vians?)?|Philippines|Poland|Portug(?:al|uese)|Prussian?s?|Romanian?s?|Russian?s?|Saudis?|Scandinavian?s?|Scotland|Scottish|Serbian?s?',
+  'Siberian?s?|Sicil(?:y|ians?)|Singapore|Slovak(?:ia|ians?|s)?|Slovenian?s?|Spain|Spanish|Spaniards?|Swed(?:en|ish|es?)|Swiss|Switzerland|Syrian?s?|Taiwan(?:ese)?|Thai(?:land)?',
+  'Tibetan?s?|Tunisian?s?|Turk(?:s|ish)|Ukrain(?:e|ians?)|Uruguay(?:ans?)?|Venezuelan?s?|Vietnam(?:ese)?|Wales|Welsh|Africa(?:ns?)?|Asian?s?|Europe(?:ans?)?|United (?:States|Kingdom)',
+].join('|') + ')(?![\\p{L}-])', 'gu');
+test('no edict names a real country, people or continent', () => {
+  for (const s of ['the Italian one', 'made in Italy.', '“French', 'A Siberian swamp']) assert.match(s, new RegExp(REAL.source, 'u'), s);
+  for (const s of ['the Lucantine one', 'Dr. Parisa', 'Chad Wexley', 'Mrs Anne-France Holt', 'the Germane point']) assert.doesNotMatch(s, new RegExp(REAL.source, 'u'), s);
+  const texts = JSON.parse(run(`JSON.stringify(ISSUES.map(x=>[x.id,(function all(v){return typeof v==='string'?[v]:v&&typeof v==='object'?Object.values(v).flatMap(all):[];})([x.t,x.q,x.o])]))`));
+  const found = texts.flatMap(([id, list]) => list.flatMap(s => [...s.matchAll(REAL)].map(m => `${id}: ${s.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30)}`)));
+  assert.deepEqual(found, [], 'name a country of the game instead: Lucanto (Lucantine), Karvesk (Karveskan), Marrowmere (Marrowmerian), New Tarrow, or the neighbour {NB}');
+});
+
 test('the pinned order still starts ISSUES: new edicts go after every other', () => {
   let k = 0; while (k < pinned.length && pinned[k] === ids[k]) k++;
   assert.ok(k === pinned.length, k < pinned.length
