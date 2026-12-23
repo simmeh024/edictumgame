@@ -509,7 +509,8 @@ the seal, the keep, the cathedral, the letter's margins, the poster and the pack
   merlons a side and a tower at every third corner; far out it is a plain line. The strips (`te-strips`) are drawn per hex
   from the hex's own number, so a field looks the same on every visit.
 - **Typefaces**: Pirata One and Uncial Antiqua (both open, SIL OFL) are cut down to the letters needed and given to the page
-  as data (`font` in the lazy page), for the motto and the letter. Everything else is outlines (`MD_SAYS`).
+  as data (`font` in the lazy page), for the motto and the letter. The other old letters are outlines and come with the
+  pictures too (`SAYS` there): a path that waits for its words says which in `data-md`, and `mdCome` fills it.
 - **An office**: the Scriptorium (`OFC_GIFT_SETS.scripthall`), its cat the signature. Six more pieces stand among the Extras.
 - **An anthem style**: Danse Macabre, held as Skald's Hall is (docs/anthem.md).
 - **The portrait**: headwear 42 (the mail coif) and 43 (the oak-leaf crown), from the side in the part and from above in
