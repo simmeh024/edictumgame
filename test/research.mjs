@@ -119,13 +119,19 @@ try {
     await t.stockUp(); await t.go('research/lab');
     /* five stages: give everything, then let the works finish */
     for (let j = 0; j < 5; j++) {
+      const mats = () => page.evaluate(() => [...document.querySelectorAll('#rs-p-lab .la-mat')].map(m => [m.classList.contains('done'), m.querySelector('.la-mb i').style.width, !!m.querySelector('[data-act="rs-give"]')].join()));
+      if (j === 2) { /* the third stage asks for several materials: a row each, and one that is all there says so */
+        const m0 = await mats(); await page.click('#rs-p-lab .la-mat:not(.done) [data-act="rs-give"][data-v="max"]'); await until(async () => (await mats())[0] === 'true,100%,false', 5000); const m1 = await mats();
+        check('a row for each material, with its bar; one that is all delivered says so and has no buttons', m0.length === 3 && m0.every(x => x === 'false,0%,true') && m1.join(' ') === 'true,100%,false false,0%,true false,0%,true', { m0, m1 });
+      }
       for (let k = 0; k < 6; k++) { const b = await page.$('[data-act="rs-give"][data-v="max"]:not([disabled])'); if (!b) break; await b.click(); await sleep(150); }
       const u = (await t.R()).su;
       check(`stage ${j + 1}: every material given, the works begin`, u > Date.now(), await t.R());
       /* the drawing: stages built in the bar, the one under way part filled; the crane (and its swinging load) while the
          builders work, and none for the inauguration */
-      const fig = await page.evaluate(() => { const f = document.querySelector('[data-labfig="lab"]'); return { done: f.querySelectorAll('.lab-seg.done').length, now: f.querySelectorAll('.lab-seg.now').length, crane: !!f.querySelector('.lab-crane'), busy: f.querySelector('.rs-lab').classList.contains('busy'), plan: !!f.querySelector('.lab-plan'), words: f.querySelector('.lab-pw').textContent }; });
-      check(`stage ${j + 1}: the drawing shows it under way`, fig.done === j && fig.now === 1 && fig.busy && fig.crane === (j < 4) && fig.plan === (j < 4) && /The builders are at work/.test(fig.words) && new RegExp(`Stage ${j + 1} of 5`).test(fig.words), fig);
+      await until(() => page.evaluate(() => !!document.querySelector('[data-labfig="lab"] .la path'))); /* the drawing is a file of its own */
+      const fig = await page.evaluate(() => { const f = document.querySelector('[data-labfig="lab"]'); return { done: f.querySelectorAll('.lab-seg.done').length, now: f.querySelectorAll('.lab-seg.now').length, crane: !!f.querySelector('.la-crane'), busy: f.querySelector('.la').classList.contains('busy'), plan: !!f.querySelector('.la-plan'), pics: [...document.querySelectorAll('#rs-p-lab .rs-steps .la-pic img')].filter(i => /^blob:/.test(i.src)).length, cards: ['done', 'now', 'later'].map(c => document.querySelectorAll('#rs-p-lab .rs-steps li.' + c).length).join(), words: f.querySelector('.lab-pw').textContent }; });
+      check(`stage ${j + 1}: the drawing shows it under way`, fig.done === j && fig.now === 1 && fig.busy && fig.crane === (j < 4) && fig.plan === (j < 4) && fig.pics === 5 && fig.cards === [j, 1, 4 - j].join() && /The builders are at work/.test(fig.words) && new RegExp(`Stage ${j + 1} of 5`).test(fig.words), fig);
       if (j === 2) await page.screenshot({ path: OUT + '/research-lab-building-1360.png' });
       /* the works end on their own, with nobody doing anything (the first stage), or at the next action */
       if (j === 0) { await t.edit(n => { n.nrp.su = Date.now() + 2500; }); check('a stage’s works finish by themselves when their time is up', await until(async () => (await t.R()).st === 1, 15000)); }
@@ -137,7 +143,8 @@ try {
     check('after five stages the laboratory is inaugurated with the Founding Research Grant of 12', p2.st === 5 && p2.i > 0 && Math.abs(p2.re - 12) < 0.5 && (p2.gr || '').includes('f'), p2);
     check('the inauguration is in the national history', await page.evaluate(() => (window.__game.S.nation.log || []).some(l => l.k === 'rsi')));
     await t.go('research/lab');
-    check('open: no crane, flags up, windows lit, level I of IX', await until(() => page.evaluate(() => { const f = document.querySelector('[data-labfig="lab"]'); return !f.querySelector('.lab-crane') && !!f.querySelector('.lab-flag') && f.querySelectorAll('.lab-win.lit').length >= 8 && /Level I of IX/.test(f.textContent); })));
+    check('open: no crane, flags up, windows lit, level I of IX', await until(() => page.evaluate(() => { const f = document.querySelector('[data-labfig="lab"]'); return !f.querySelector('.la-crane') && !!f.querySelector('.la-flag image') && f.querySelectorAll('.la-lit').length >= 3 && /Level I of IX/.test(f.textContent); })));
+    check('the nine institutions each have their picture, loaded, the first one done and the second next', await until(() => page.evaluate(() => { const L = [...document.querySelectorAll('#rs-p-lab .rs-inst li')]; return L.length === 9 && L.every(l => { const i = l.querySelector('.la-pic img'); return i && i.complete && i.naturalWidth > 0; }) && /Your level/.test(L[0].textContent) && /Next/.test(L[1].textContent) && L.filter(l => l.classList.contains('later')).length === 7; })));
     await page.screenshot({ path: OUT + '/research-lab-open-1360.png' });
     /* its own icon on the map, at its hex */
     await page.evaluate(() => { const G = window.__game; G.rs.centerOn(G.S.nation.nrp.c); location.hash = '#map'; G.render(); });
@@ -260,7 +267,7 @@ try {
     await page.evaluate(() => window.__game.rs.rsResearch(22));
     check('a technology cannot be researched, nor a study begun, while the laboratory is held', await page.evaluate(q0 => { const r = window.__game.rs, p = window.__game.S.nation.nrp; return !r.rsHas(r.rsBits(p.k), 22) && p.q.length === q0; }, q0));
     await t.go('research/lab');
-    check('the drawing shows the laboratory held by the enemy', await until(() => page.evaluate(() => !!document.querySelector('[data-labfig="lab"] .lab-flagc.enemy') && /held by an enemy/.test(document.querySelector('[data-labfig="lab"] svg').getAttribute('aria-label')))));
+    check('the drawing shows the laboratory held by the enemy', await until(() => page.evaluate(() => !!document.querySelector('[data-labfig="lab"] .la-flag.enemy') && /held by an enemy/.test(document.querySelector('[data-labfig="lab"] svg').getAttribute('aria-label')))));
     await page.screenshot({ path: OUT + '/research-lab-occupied-1360.png' });
     await t.edit(n => { n.conq = (n.conq || []).filter(e => !(e && e.n && e.c === n.nrp.c)); });
     check('the hex retaken: the laboratory works again', await page.evaluate(() => window.__game.rs.rsActive(window.__game.S.nation)));

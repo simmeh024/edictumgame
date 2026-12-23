@@ -134,17 +134,38 @@ Whoever holds the hex holds the laboratory (`rsLabWhere`: `held`, `lost`, `ruine
 ## The laboratory, drawn
 
 `rsLabState` reads how far the works have got and `rsLabArt` draws it (the Overview card, the Laboratory tab and the
-founding prompt), with a bar of stages under it (`rsLabProgressHTML`): a stage is three fifths materials delivered and
-two fifths works done. What is still to come is drawn in dashed outline. The site is staked out and fenced, the
-foundations rise from their pit as the power line arrives, the walls rise behind scaffolding, then the roof, portico,
-lantern, rooftop observatory and mast go up while crates are delivered and the first scientists arrive; a tower
-crane stands over the works and its load swings while the builders are at work (held still for players who prefer reduced motion). The
-inauguration brings bunting, flags, a ribbon and a crowd (for three days), then lit windows and trees. Each institution
-adds its own building, rising the same way: an east wing, a west wing and a dome, a research tower, the Grand
-Academy's colonnade and great dome, an observatory pavilion with the flags of other nations, a glass hall, a clock
-tower, and gilding and a statue for the Eternal Academy. A destroyed laboratory is drawn as broken walls, fallen
-columns and smoke over its outline, and one held by an enemy with the enemy's flags, soldiers and tape. The view is close while there is only the laboratory and
-widens to the whole campus with the first expansion. Its colours are the theme's, in light and dark.
+founding prompt), with a numbered bar of stages or levels under it (`rsLabProgressHTML`): a stage is three fifths
+materials delivered and two fifths works done.
+
+The drawing was made anew on 23 December 2026. It is SVG made in `game/lazy/labart.js`, a lazy page (docs/game-source.md)
+fetched the first time the Research page shows it; until it is in, `rsLabArt` keeps its place with an empty picture that
+has its words. By theme it is a clear morning (light) or dusk with the windows lit (dark), and the domes and the glass take
+the player's accent. Behind it lies the kind of site chosen: a university town, the coast with a lighthouse and sails, or
+mountains. The nation's own flag flies on the roof.
+
+- **The works.** What is still to come is drawn in dashed outline. The old warehouse comes down as a digger clears the
+  site and the hoardings go up; the foundations rise from their pit as the power line arrives; the walls rise in
+  half-laid courses behind scaffolding; then the roof timbers, the slates, the portico, the lantern, the rooftop
+  observatory and the mast, while a lorry brings crates and the first scientists arrive. A tower crane stands over it all
+  and its load swings while the builders are at work. The inauguration brings bunting, banners, a ribbon and a crowd,
+  and for three days fireworks.
+- **The institutions.** Each adds its own building, rising the same way: an east wing, a west wing and a dome, a research
+  tower, the Grand Academy's colonnade and great dome, an observatory pavilion with the flags of other nations along the
+  avenue, a glass hall, a clock tower, and gilding, a fountain and a golden statue for the Eternal Academy. The view is
+  close while there is only the laboratory and widens to the whole campus as it grows (`VIEW`).
+- **Mishaps.** A destroyed laboratory is broken walls, rubble and smoke in the outline of what stood there; one held by an
+  enemy has the enemy's flags, soldiers and tape, and no light on.
+- **The small pictures.** The five building stages and the nine institutions are cards with a picture each (`labCards`,
+  `js/2026-12-23-lab-art.js`), those to come pale. Each picture is an image made once (`pic`, a `blob:` address) for a
+  theme, an accent, a flag and a site, so fourteen of them weigh little on the page.
+- **The materials.** Under the cards the stage under way has a row for each material (`rsGiveRow`): its own bar, how much
+  has come and what the nation has in store, with the buttons to send more, or the word that it is all delivered. The rising
+  institutions and the Grand Challenges use the same rows.
+- **Movement** stands still for players who prefer reduced motion. The picture is drawn anew only when the works have
+  moved a whole hundredth, so the crane is not started again every few seconds.
+
+`test/lab-art.test.mjs` draws every stage, level and mishap. The embassies' drawings (`emArt`) keep the older line style
+(`.rs-lab`).
 
 ## Prices and balance
 
