@@ -15,7 +15,9 @@
      n.emx = {<opener id>: when}: the missions this nation has expelled (players only)
    Nothing here is the server's: like goodwill and gifts, the record says it, and every game reads it. */
 /* ── em: the rules ── */
-const EM_SEATS=[0,5,15,30,50],EM_EXPEL_GW=5;
+/* the places for missions: one at any size, one more for every 5 million people, fifteen at most (23 December 2026; five
+   until then). Each mission kept costs a tenth more in materials than the one opened before it (EM_STEP) */
+const EM_MAX=15,EM_SEATS=Array.from({length:EM_MAX},(_,i)=>i*5),EM_STEP=0.1,EM_EXPEL_GW=5;
 const EM_LV=[null,
   {n:'Outpost',who:'Envoy',gw:1,cap:8,warn:1,cool:-15,mob:0,gift:0,
    st:[['Lease and letters of credence','A lease on a narrow house two streets from their ministry, and a letter presenting your envoy.',{goods:20,food:15},2],
@@ -43,7 +45,12 @@ const EM_UNL=[['lp-em-outpost','paper','Outpost Notepaper',1],['ls-em-outpost','
 function emOf(n){const e=n&&n.ems;return e&&typeof e==='object'&&!Array.isArray(e)?e:{};}
 function emMission(n,id){const m=emOf(n)[id];return m&&typeof m==='object'&&!Array.isArray(m)?m:null;}
 function emLv(m){return m?clamp(m.l|0,0,3):0;}
-function emIds(n){const e=emOf(n);return Object.keys(e).filter(id=>emMission(n,id));}
+/* the missions kept, in the order they were opened */
+function emIds(n){const e=emOf(n);return Object.keys(e).filter(id=>emMission(n,id)).sort((a,b)=>(num0(e[a].o)-num0(e[b].o))||(a<b?-1:1));}
+/* a mission's place in that order, from 0 (one not opened yet comes after them all), and what its materials cost for it,
+   as a multiple of the first one's. Nothing is stored: when a mission closes, those opened after it move up and get cheaper */
+function emOrd(n,id){const L=emIds(n),k=L.indexOf(id);return k<0?L.length:k;}
+function emMul(k){return Math.pow(1+EM_STEP,clamp(k|0,0,EM_MAX-1));}
 /* the record's embassy fields as loading reads them (NORM_HOOKS, in "em: acting"). Until 4 December 2026 loading never
    read them, so normalize kept them as a newer build's unknown fields (n._fk) and the next save put them in the private
    half (src/shim.js, splitNation): no host saw the missions kept with it, no mission saw its expulsion, and a mission
@@ -51,33 +58,41 @@ function emIds(n){const e=emOf(n);return Object.keys(e).filter(id=>emMission(n,i
 function emNorm(n,d){
   const ok=v=>!!v&&typeof v==='object'&&!Array.isArray(v),tm=v=>typeof v==='number'&&isFinite(v)&&v>0,idOk=k=>k.length>0&&k.length<=128;
   if(ok(d.ems)){const E={};
-    for(const [id,m] of Object.entries(d.ems).slice(0,12)){if(!idOk(id)||!ok(m))continue;const o={l:clamp(m.l|0,0,3),s:Math.max(0,m.s|0)};
+    for(const [id,m] of Object.entries(d.ems).slice(0,EM_MAX)){if(!idOk(id)||!ok(m))continue;const o={l:clamp(m.l|0,0,3),s:Math.max(0,m.s|0)};
       for(const k of ['o','u','us','dt','apt','f'])if(tm(m[k]))o[k]=m[k];if(typeof m.ap==='number'&&isFinite(m.ap))o.ap=m.ap;
       if(ok(m.g)){const g={};for(const r of RES)if(tm(m.g[r]))g[r]=m.g[r];if(Object.keys(g).length)o.g=g;}E[id]=o;}
     if(Object.keys(E).length)n.ems=E;}
   if(Number.isInteger(d.emh)&&d.emh>0)n.emh=clamp(d.emh,1,3);
-  if(Number.isInteger(d.em3)&&d.em3>0)n.em3=Math.min(d.em3,EM_SEATS.length+RS_FX_CAP.es);
+  if(Number.isInteger(d.em3)&&d.em3>0)n.em3=Math.min(d.em3,EM_MAX);
   if(ok(d.emx)){const X={};for(const [id,t] of Object.entries(d.emx).slice(0,200))if(idOk(id)&&tm(t))X[id]=t;if(Object.keys(X).length)n.emx=X;}
 }
-/* the places for missions: by people, and what the nation's research adds */
-function emSeatsFor(pop,n){return EM_SEATS.filter(p=>(pop||0)>=p-1e-6).length+(n?rsFxN(n).es|0:0);}
-function emNextSeat(pop){return EM_SEATS.find(p=>p>(pop||0)+1e-6)||0;}
+/* the places for missions: by people, and what the nation's research adds (sooner, never past the fifteen) */
+function emSeatsFor(pop,n){return Math.min(EM_MAX,EM_SEATS.filter(p=>(pop||0)>=p-1e-6).length+(n?rsFxN(n).es|0:0));}
+/* the people at which the next place opens (0: every place is open); with the nation, counting what its research adds */
+function emNextSeat(pop,n){return emSeatsFor(pop,n)>=EM_MAX?0:EM_SEATS.find(p=>p>(pop||0)+1e-6)||0;}
 /* the highest level reached, now or before; the most Embassies at once */
 function emHi(n){let h=clamp((n&&n.emh)|0,0,3);for(const id of emIds(n))h=Math.max(h,emLv(emMission(n,id)));return h;}
 function emCorps(n){return Math.max((n&&n.em3)|0,emIds(n).filter(id=>emLv(emMission(n,id))>=3).length);}
-function emEnvoy(n,id){return EM_NAMES[hash(String((n&&(n.seed||n.name))||'')+':em:'+id)%EM_NAMES.length];}
-/* the stage being built: stage s of the next level, or null once the Embassy stands */
-function emStage(m){
+/* who is posted to a mission: by the nation and the host; if a mission opened before it has that name, the next free one */
+function emEnvoy(n,id){
+  const N=EM_NAMES.length,ids=emIds(n),i=ids.indexOf(id),used=new Set();let k=0;
+  for(const x of [...(i<0?ids:ids.slice(0,i)),id]){k=hash(String((n&&(n.seed||n.name))||'')+':em:'+x)%N;while(used.has(k)&&used.size<N)k=(k+1)%N;used.add(k);}
+  return EM_NAMES[k];
+}
+/* the stage being built: stage s of the next level, or null once the Embassy stands; k: the mission's place in the order
+   of opening (emOrd), for what its materials cost */
+function emStage(m,k){
   if(!m)return null;const L=emLv(m)+1;if(L>3)return null;
-  const S0=EM_LV[L].st,j=clamp(m.s|0,0,S0.length-1),[nm,d,mt0,h0]=S0[j],{m:mt,h}=emStageCut(mt0,h0);
+  const S0=EM_LV[L].st,j=clamp(m.s|0,0,S0.length-1),[nm,d,mt0,h0]=S0[j],{m:mt,h}=emStageCut(mt0,h0,k);
   return {L,j,N:S0.length,nm,d,m:mt,h,g:m.g&&typeof m.g==='object'?m.g:{},u:Number(m.u)||0};
 }
-/* what research leaves of a stage's materials and hours, and what it adds to a level's ceiling of goodwill and to how far
+/* what a stage's materials and hours come to: a tenth more in materials for each mission opened before (k), and what
+   research leaves of both, and what it adds to a level's ceiling of goodwill and to how far
    ahead it sees a war (in slots of six hours): the player's own, as nobody else's missions are worked here */
-function emStageCut(m,h){const F=rsFxN(S.nation);if(!F.ec&&!F.eh)return {m,h};const o={};for(const r in m)o[r]=Math.max(1,Math.round(m[r]*(1-F.ec)));return {m:o,h:Math.round(h*(1-F.eh)*10)/10};}
+function emStageCut(m,h,k){const F=rsFxN(S.nation),x=emMul(k)*(1-(F.ec||0));if(x===1&&!F.eh)return {m,h};const o={};for(const r in m)o[r]=Math.max(1,Math.round(m[r]*x));return {m:o,h:Math.round(h*(1-(F.eh||0))*10)/10};}
 const emCapOf=L=>EM_LV[L].cap+rsFxN(S.nation).gw,emWarnOf=L=>EM_LV[L].warn+rsFxN(S.nation).ew/6;
-/* a level in all: its materials and its hours */
-function emTotals(L){const m={};let h=0;for(const [,,mt0,h0] of EM_LV[L].st){const {m:mt,h:hh}=emStageCut(mt0,h0);h=Math.round((h+hh)*10)/10;for(const [r,v] of Object.entries(mt))m[r]=(m[r]||0)+v;}return {m,h};}
+/* a level in all, for the mission at place k: its materials and its hours */
+function emTotals(L,k){const m={};let h=0;for(const [,,mt0,h0] of EM_LV[L].st){const {m:mt,h:hh}=emStageCut(mt0,h0,k);h=Math.round((h+hh)*10)/10;for(const [r,v] of Object.entries(mt))m[r]=(m[r]||0)+v;}return {m,h};}
 function emNeed(m,g){const o={};for(const r of RES){const v=Math.max(0,(m[r]||0)-num0(g[r]));if(v>1e-6)o[r]=Math.round(v*10)/10;}return o;}
 /* works whose time is up: the stage is done, and after the last stage the level; returns what was finished */
 function emAdvance(m,now){
@@ -132,9 +147,12 @@ function emStatusOf(n,id){
    done or given to). An open mission whose next level is not begun waits on no one: going up is the player's choice */
 function emWaiting(n,now){if(!n||n.npc)return [];const out=[];
   for(const id of Object.keys(emOf(n))){const m=emMission(n,id),st=emStatusOf(n,id);if(st!=='open'&&st!=='building')continue;
-    const B=emStage(m);if(!B||B.u||!Object.keys(emNeed(B.m,B.g)).length)continue;
+    const B=emStage(m,emOrd(n,id));if(!B||B.u||!Object.keys(emNeed(B.m,B.g)).length)continue;
     if(emLv(m)===0||(m.s|0)>0||Object.keys(B.g).length)out.push(id);}
   return out;}
+/* a stage whose materials are all there without a last delivery: the price fell (an earlier mission closed, or its owner
+   took the Delegate's chair) below what was given already. Its works begin with the next save */
+function emPaid(n,id){const m=emMission(n,id);if(!m||!m.g)return null;const B=emStage(m,emOrd(n,id));if(!B||B.u||!Object.keys(B.g).length||Object.keys(emNeed(B.m,B.g)).length)return null;const st=emStatusOf(n,id);return st==='open'||st==='building'?B:null;}
 /* the last works ended at a mission (m.f), as the bell says it: a level open, or a stage of the next done */
 function emDone(n,id){const m=emMission(n,id);if(!m||!m.f)return null;const x=findNation(id),nm=x?x.n.name:'abroad',L=emLv(m),s=m.s|0;
   if(!s&&L>=1)return {t:m.f,txt:L===1?`Your outpost in ${nm} is open.`:`Your ${EM_LV[L].n} in ${nm} is open.`};
@@ -145,6 +163,8 @@ function emRecip(id){const x=findNation(id);if(!x||x.npc||x.me)return false;cons
 /* ── em: the page ── */
 const EMU={to:'',msg:'',close:''};
 const EM_ICO='<svg class="em-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 14V7h10v7M1.5 14h13M5.5 14v-4.5M8 14v-4.5M10.5 14v-4.5M2 7l6-3 6 3M8 4V1.2h3.6v1.9H8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+/* how the places grow, in words; what the mission at place k costs over the first one, in whole per cent */
+const emSeatWords=()=>`one at any size and one more for every ${fmtPopShort(EM_SEATS[1])} people, up to ${EM_MAX} at ${fmtPopShort(EM_SEATS[EM_MAX-1])}`,emPct=k=>Math.round((emMul(k)-1)*100);
 const emWord=L=>L?EM_LV[L].n:'Outpost being set up';
 const emSg=v=>v>0?'+'+v:v<0?'−'+Math.abs(v):'0';
 function emCost(m){return RES.filter(r=>m[r]).map(r=>`${resIco(r)}${fmt0(m[r])} ${esc(resName(r))}`).join(', ');}
@@ -188,120 +208,131 @@ function emCables(n,now){
   }
   const ord={war:0,decl:1,mob:2,cool:3};return out.sort((a,b)=>ord[a.k]-ord[b.k]);
 }
-/* the building as it stands or rises, in the laboratory's tints (.rs-lab): the level being built once its first
-   stage is under way, else the level standing; what is still to come in dashed outline */
-const EM_BLD={
-  1:{box:[192,120,288,214],pole:[276,144,92],fw:26,
-     b:`<rect class="lab-wall" x="200" y="150" width="80" height="64"/><path class="lab-roof" d="M192 152L240 120L288 152Z"/><rect class="lab-door" x="233" y="188" width="14" height="26"/>
-       <rect class="lab-win" x="210" y="160" width="14" height="12"/><rect class="lab-win" x="256" y="160" width="14" height="12"/><rect class="lab-win" x="210" y="190" width="14" height="12"/><rect class="lab-win" x="256" y="190" width="14" height="12"/>
-       <rect class="lab-gold" x="250" y="197" width="4" height="4"/><path class="lab-path" d="M150 214V201M162 214V201M174 214V201M186 214V201M146 205H190M294 205H338M298 214V201M310 214V201M322 214V201M334 214V201"/>`},
-  2:{box:[170,100,310,214],pole:[240,100,56],fw:30,
-     b:`<rect class="lab-wall" x="176" y="122" width="128" height="92"/><rect class="lab-stone" x="170" y="114" width="140" height="8"/><path class="lab-roof" d="M212 114L240 100L268 114Z"/>
-       ${[132,156].map(y=>[186,210,234,258,282].map(x=>`<rect class="lab-win" x="${x}" y="${y}" width="12" height="14"/>`).join('')).join('')}${[186,210,258,282].map(x=>`<rect class="lab-win" x="${x}" y="182" width="12" height="14"/>`).join('')}
-       <rect class="lab-stone" x="172" y="204" width="136" height="4"/><path class="lab-door" d="M232 204V190a8 8 0 0 1 16 0V204Z"/><rect class="lab-stone" x="224" y="206" width="32" height="4"/><rect class="lab-stone" x="218" y="210" width="44" height="4"/>`},
-  3:{box:[104,98,376,214],pole:[240,98,50],fw:34,
-     b:`<rect class="lab-wall" x="108" y="146" width="66" height="68"/><rect class="lab-wall" x="306" y="146" width="66" height="68"/><rect class="lab-stone" x="104" y="140" width="74" height="6"/><rect class="lab-stone" x="302" y="140" width="74" height="6"/>
-       ${[118,136,154,316,334,352].map(x=>[156,184].map(y=>`<rect class="lab-win" x="${x}" y="${y}" width="10" height="14"/>`).join('')).join('')}
-       <rect class="lab-wall" x="174" y="128" width="132" height="86"/><path class="lab-roof" d="M166 128L240 98L314 128Z"/><circle class="lab-gold" cx="240" cy="117" r="5"/><rect class="lab-stone" x="168" y="128" width="144" height="8"/>
-       ${[182,204,226,248,270,292].map(x=>`<rect class="lab-col" x="${x}" y="136" width="8" height="64"/>`).join('')}<rect class="lab-door" x="235" y="170" width="12" height="30"/>
-       <rect class="lab-stone" x="172" y="200" width="136" height="5"/><rect class="lab-stone" x="166" y="205" width="148" height="5"/><rect class="lab-stone" x="160" y="210" width="160" height="4"/>
-       <rect class="lab-stone" x="92" y="192" width="8" height="22"/><rect class="lab-stone" x="380" y="192" width="8" height="22"/><path class="lab-ink" d="M24 214V200M36 214V200M48 214V200M60 214V200M72 214V200M84 214V200M20 203H92M396 214V200M408 214V200M420 214V200M432 214V200M444 214V200M456 214V200M388 203H460"/>`}};
-function emArt(n,id,m,now){
-  const key='em'+(hash(String(id))%1e6),r1=v=>Math.round(v*10)/10,L0=emLv(m),B=emStage(m);
-  let L=L0,frac=1,busy=false;
-  if(B&&(B.j>0||B.u)){L=B.L;const part=B.u&&m.us?clamp((now-m.us)/Math.max(1,B.u-m.us),0,1):0;frac=(B.j+part)/B.N;busy=!!B.u&&B.u>now;}
-  else if(!L0){L=1;frac=0;}
-  const D=EM_BLD[L],[x0,y0,x1,y1]=D.box,h=(y1-y0)*clamp(frac,0,1),done=frac>=1,body=done?D.b.replace(/class="lab-win"/g,'class="lab-win lit"'):D.b;
-  const tree=(x,s)=>`<g class="lab-tree"><path class="lab-trunk" d="M${x} 214v-${8*s}"/><circle cx="${x}" cy="${r1(214-14*s)}" r="${r1(8*s)}"/></g>`;
-  let scaf='';if(busy||(!done&&frac>0)){const top=Math.max(y0-6,y1-h-14);let d='';for(let x=x0-4;x<=x1+4.1;x+=Math.max(14,(x1-x0+8)/8))d+=`M${r1(x)} 214V${r1(top)}`;for(let y=214;y>=top-0.1;y-=12)d+=`M${x0-4} ${r1(y)}H${x1+4}`;scaf=`<path class="lab-scaf" d="${d}"/>`;}
-  const [px,py,pt]=D.pole,fw=D.fw,fh=Math.round(fw*0.64);
-  /* the flag as an image of its own, so the drawing's strokes and fills (.rs-lab rect…) leave its colours alone */
-  let flag='';if(done&&L>=1){let f='';try{const sv=flagSVG(n.flag,'').replace(/^<svg /,'<svg xmlns="http://www.w3.org/2000/svg" ');f=`<image href="data:image/svg+xml;charset=utf-8,${encodeURIComponent(sv)}" x="${px}" y="${pt}" width="${fw}" height="${fh}" preserveAspectRatio="none"/><rect class="em-flagb" x="${px}" y="${pt}" width="${fw}" height="${fh}"/>`;}catch(e){}
-    flag=`<path class="lab-ink" d="M${px} ${py}V${pt-3}"/><g class="lab-flag">${f||`<rect class="lab-flagc" x="${px}" y="${pt}" width="${fw}" height="${fh}"/>`}</g>`;}
-  const fig=done&&L>=1?`<g class="lab-fig sci"><circle cx="${L===3?226:L===2?220:222}" cy="203" r="2.6"/><path d="M${L===3?226:L===2?220:222} 206v6M${L===3?223:L===2?217:219} 209h6"/></g>`:'';
-  return `<svg class="rs-lab em-art${busy?' busy':''}" viewBox="0 0 480 236" role="img" aria-label="${esc(emWord(done?L:L0))}${done?'':', '+Math.round(frac*100)+'% built'}">
-    <path class="lab-hill" d="M0 186C60 166 110 176 160 170S270 158 330 168 430 160 480 174V214H0Z"/><rect class="lab-gnd" x="0" y="214" width="480" height="22"/><path class="lab-gline" d="M0 214H480"/>
-    ${L<3?tree(40,1.3)+tree(440,1.1):tree(14,1)+tree(468,1)}${done?'':`<g class="lab-plan">${D.b}</g>`}
-    <clipPath id="${key}-c"><rect x="${x0-6}" y="${r1(y1-h)}" width="${x1-x0+12}" height="${r1(h+2)}"/></clipPath><g clip-path="url(#${key}-c)">${body}</g>${scaf}${flag}${fig}</svg>`;
+/* the mission drawn, in a street of its host's capital (emFig, js/2026-12-23-embassy-art.js; the drawing itself is
+   game/lazy/embart.js): what emFig needs to know of it. The level being built once its first stage has been given to,
+   else the level standing; f, how far the stage in progress is: three fifths its materials, two fifths its works */
+function emPicOf(n,id,m,now){
+  const L0=emLv(m),B=emStage(m,emOrd(n,id)),up=!!B&&(!L0||B.j>0||!!B.u||Object.keys(B.g).length>0),o={L:up?B.L:L0,done:!up,st:up?B.j:0,f:0,N:up?B.N:0};
+  if(up){const tot=RES.reduce((s,r)=>s+(B.m[r]||0),0),got=RES.reduce((s,r)=>s+Math.min(B.m[r]||0,num0(B.g[r])),0);
+    o.mat=B.u?1:tot?got/tot:0;o.wk=B.u?clamp((now-(m.us||B.u-B.h*3600e3))/Math.max(1,B.u-(m.us||B.u-B.h*3600e3)),0,1):0;o.f=clamp(0.6*o.mat+0.4*o.wk,0,1);}
+  return o;
 }
+/* a row for each material the stage asks for: how much of it has come, and the buttons to send more (as the laboratory's) */
 function emGiveRow(id,m,g){
   const need=emNeed(m,g),st=stockNow(S.nation,Date.now());
-  return RES.filter(r=>need[r]>0).map(r=>{const left=need[r],have=Math.floor(st[r]),b=(k,l)=>{const v=Math.min(k,left,have);return `<button type="button" class="btn ${k===Infinity?'':'ghost '}sm" data-act="em-give" data-id="${esc(id)}" data-r="${r}" data-v="${k===Infinity?'max':k}"${v<0.1?' disabled':''}>${l}</button>`;};
-    return `<div class="wd-give rs-give"><span class="wd-gr">${resIco(r)}<b>${esc(cap1(resName(r)))}</b><span class="hint">${fmtAmt(left)} still needed · you have ${have}</span></span><span class="wd-gb">${b(10,'Give 10')}${b(50,'Give 50')}${b(Infinity,'Give what I can')}</span></div>`;}).join('');
+  return `<div class="la-mats">${RES.filter(r=>m[r]>0).map(r=>{const left=need[r]||0,have=Math.floor(st[r]),b=(k,l)=>{const v=Math.min(k,left,have);return `<button type="button" class="btn ${k===Infinity?'':'ghost '}sm" data-act="em-give" data-id="${esc(id)}" data-r="${r}" data-v="${k===Infinity?'max':k}"${v<0.1?' disabled':''}>${l}</button>`;};
+    return `<div class="wd-give rs-give la-mat${left?'':' done'}">${resIco(r)}<span class="la-mw"><span class="la-mt"><b>${esc(cap1(resName(r)))}</b><span class="hint num">${left?`${fmtAmt(m[r]-left)} of ${fmtAmt(m[r])}`:fmtAmt(m[r])}</span></span><span class="la-mb" aria-hidden="true"><i style="width:${((1-left/m[r])*100).toFixed(1)}%"></i></span>${left?`<span class="hint">${fmtAmt(left)} still needed · you have ${have}</span>`:'<span class="la-mok">All delivered</span>'}</span>${left?`<span class="wd-gb">${b(10,'Give 10')}${b(50,'Give 50')}${b(Infinity,'Give what I can')}</span>`:''}</div>`;}).join('')}</div>`;
 }
+/* the stages of the level under way, as a bar: built, in progress, to come */
+function emSteps(B,P){return `<span class="lab-steps" role="img" aria-label="${B.j} of ${B.N} stages built${P.f>0?`, the next ${Math.round(P.f*100)}% done`:''}">${Array.from({length:B.N},(_,j)=>{const c=j<B.j?' done':j===B.j&&P.f>0?' now':'';return `<span class="lab-step${c}"><span class="lab-seg${c}"><i style="width:${j<B.j?100:j===B.j?Math.round(P.f*100):0}%"></i></span>${roman(j+1)}</span>`;}).join('')}</span>`;}
 function emStageHTML(n,id,m,B,st,now){
-  const tot=emTotals(B.L),fresh=B.j===0&&!B.u&&!Object.keys(B.g).length;
-  const head=`<p class="lbl">${B.L===1?'Setting up the outpost':`Raising it to ${B.L===3?'an':'a'} ${esc(EM_LV[B.L].n)}`} · stage ${B.j+1} of ${B.N}</p><p class="em-st"><b>${esc(B.nm)}.</b> ${esc(B.d)}</p>`;
+  const k=emOrd(n,id),tot=emTotals(B.L,k),P=emPicOf(n,id,m,now),fresh=B.j===0&&!B.u&&!Object.keys(B.g).length,an=B.L===3?'an':'a',V=EM_LV[B.L];
+  const head=`<p class="lbl">${B.L===1?'Setting up the outpost':`Raising it to ${an} ${esc(V.n)}`} · stage ${B.j+1} of ${B.N}</p>${emSteps(B,P)}<p class="em-st"><b>${esc(B.nm)}.</b> ${esc(B.d)}</p>`;
   let body;
-  if(B.u){const f=m.us?clamp((now-m.us)/Math.max(1,B.u-m.us),0,1):0;
-    body=`<div class="em-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(f*100)}"><i style="width:${Math.round(f*100)}%"></i></div><p class="hint">${B.u<=now?'The works are finished. The next stage opens in a moment.':`The builders finish in ${esc(fmtDur(B.u-now))}, at ${esc(fmtTime(B.u))}${esc(dayTail(B.u,now))}.`}</p>`;}
+  if(B.u)body=`<p class="em-works">${EM_CLOCK}<span>${B.u<=now?'The works are finished. The next stage opens in a moment.':`The builders finish in <b>${esc(fmtDur(B.u-now))}</b>, at ${esc(fmtTime(B.u))}${esc(dayTail(B.u,now))}.`}</span></p>`;
   else if(st!=='open'&&st!=='building')body=`<p class="hint">No materials can be sent until the mission may work again.</p>`;
   else body=emGiveRow(id,B.m,B.g)+`<p class="hint">Once everything is delivered, the works take ${esc(fmtDur(B.h*3600e3))}.</p>`;
-  const next=fresh?`<p class="hint">${B.L===1?'The outpost':`${B.L===3?'An':'A'} ${esc(EM_LV[B.L].n)}`} in all: ${emCost(tot.m)}, and ${tot.h} hours of works over ${B.N} stages.</p>${B.L>1?`<details class="em-more"><summary>What ${B.L===3?'an':'a'} ${esc(EM_LV[B.L].n)} adds</summary><ul class="em-ben">${emBenefits(B.L).map(t=>`<li>${t}</li>`).join('')}</ul></details>`:''}`:'';
+  const dear=k>0?` As your ${rdOrd(k+1)} mission it costs ${emPct(k)}% more in materials than the first.`:'';
+  const next=fresh?`<p class="hint">${B.L===1?'The outpost':`${cap1(an)} ${esc(V.n)}`} in all: ${emCost(tot.m)}, and ${tot.h} hours of works over ${B.N} stages.${dear}</p>${B.L>1?`<details class="em-more"><summary>What ${an} ${esc(V.n)} adds</summary><ul class="em-ben">${emBenefits(B.L).map(t=>`<li>${t}</li>`).join('')}</ul></details>`:''}`:'';
   return `<div class="em-stage">${head}${body}${next}</div>`;
 }
+const EM_CLOCK='<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.4V8l2.6 1.6"/></svg>';
+/* a record between two nations on a scale from the worst to the best, its middle marked; cap: how far this mission takes it */
+function emGauge(label,v,cap,note,wide){
+  const at=x=>((clamp(x,-GW_MAX,GW_MAX)+GW_MAX)/(2*GW_MAX)*100).toFixed(1),a=Math.min(0,v),b=Math.max(0,v);
+  return `<div class="em-g${wide?' em-wide':''}"><span class="em-g-l">${label}</span><span class="em-g-v ${v<0?'neg':v>0?'pos':''}"><b class="num">${emSg(v)}</b> ${esc(gwWord(v))}</span><span class="em-gt" aria-hidden="true"><i class="em-gf ${v<0?'neg':'pos'}" style="left:${at(a)}%;width:${(at(b)-at(a)).toFixed(1)}%"></i>${cap==null?'':`<i class="em-gc" style="left:${at(cap)}%"></i>`}<i class="em-gm" style="left:${at(v)}%"></i></span><span class="hint">${note}</span></div>`;
+}
 function emIntelHTML(n,x,m,L,now){
-  const me=myId(),id=x.id,V=EM_LV[L],g=gwOf(n,id),rows=[];
-  rows.push(`<li>${x.npc?'Its goodwill toward you':'Your record with them'}: <b>${emSg(g)}</b> (${esc(gwWord(g).toLowerCase())})${g<emCapOf(L)?`, rising ${V.gw+(emRecip(id)?1:0)} a day to +${emCapOf(L)}`:', as high as this mission takes it'}.</li>`);
-  if(!x.npc){const th=gwOf(x.n,me);rows.push(`<li>Their record with you: <b>${emSg(th)}</b> (${esc(gwWord(th).toLowerCase())}).${emRecip(id)?' They keep a mission with you too.':''}</li>`);}
-  if(L>=2){let r=0;try{r=armyPower(x.n)/Math.max(0.1,armyPower(n));}catch(e){}rows.push(`<li>Their army is <b>${r.toFixed(1)}</b> times the size of yours${m.apt?`; last measured ${esc(rel(m.apt))}`:''}.</li>`);}
+  const me=myId(),id=x.id,V=EM_LV[L],g=gwOf(n,id),cap=emCapOf(L),G=[],rows=[];
+  G.push(emGauge(x.npc?'Its goodwill toward you':'Your record with them',g,cap,g<cap?`Rising ${V.gw+(emRecip(id)?1:0)} a day to +${cap}`:'As high as this mission takes it',x.npc));
+  if(!x.npc)G.push(emGauge('Their record with you',gwOf(x.n,me),null,emRecip(id)?'They keep a mission with you too':'They keep no mission with you'));
+  if(L>=2){let r=0;try{r=armyPower(x.n)/Math.max(0.1,armyPower(n));}catch(e){}
+    G.push(`<div class="em-g em-wide"><span class="em-g-l">Their army</span><span class="em-g-v"><b class="num">${r.toFixed(1)}</b> times the size of yours</span><span class="em-at" aria-hidden="true"><i class="us" style="flex:1"></i><i class="them" style="flex:${clamp(r,0.04,25).toFixed(2)}"></i></span><span class="hint em-ak"><span>Yours</span><span>Theirs${m.apt?`, last measured ${esc(rel(m.apt))}`:''}</span></span></div>`);}
   if(x.npc){let f=null;try{f=emWarCast(n,x,emWarnOf(L),now,emWarCtx(n));}catch(e){}
     const h=Math.round(emWarnOf(L)*6);
     if(f&&f.calm)rows.push(`<li>It will not declare war on you as things stand: ${tyPeace(myId(),id)?'a non-aggression pact binds it':'you are allies'}.</li>`);
     else if(f&&!f.border)rows.push(`<li>It shares no border with you, so it will not declare war on you.</li>`);
     else if(f&&!f.hit)rows.push(`<li>No declaration of war expected in the next ${h} hours.${L>=2?` Its temper: <b>${f.p<=0?'at ease':f.p<0.01?'watchful':f.p<0.04?'restless':'spoiling for a fight'}</b>.`:''}</li>`);
     else if(f&&f.hit)rows.push(`<li class="em-alarm">It is set to declare war on you ${f.hit.ts<=now?'at any moment':`at about ${esc(fmtTime(f.hit.ts))}${esc(dayTail(f.hit.ts,now))}`}.</li>`);}
-  return `<div><p class="lbl">The ${esc(V.n.toLowerCase())} reports</p><ul class="em-ben">${rows.join('')}</ul></div>`;
+  return `<div class="em-intel"><p class="lbl">The ${esc(V.n.toLowerCase())} reports</p><div class="em-gs">${G.join('')}</div>${rows.length?`<ul class="em-out">${rows.join('')}</ul>`:''}</div>`;
 }
 function emCloseBtns(id){
   return EMU.close===id?`<span class="em-confirm">Close this mission? What was built is lost.</span><button type="button" class="btn danger sm" data-act="em-close" data-id="${esc(id)}">Close it</button><button type="button" class="btn ghost sm" data-act="em-close-no">Keep it</button>`
     :`<button type="button" class="btn ghost sm" data-act="em-close-ask" data-id="${esc(id)}">Close the mission…</button>`;
 }
+/* the envoy, with a portrait drawn from the name */
+function emEnvoyHTML(n,id,m,L,x){
+  const nm=emEnvoy(n,id);let med='';try{med=cvMed(ptCand(n,{nm},40+hash(nm)%25,{cls:'em-med',small:1,ink:'var(--accent)'}));}catch(e){}
+  return `<div class="em-env">${med}<p><b>${esc(nm)}</b><span class="hint">${esc(EM_LV[Math.max(1,L)].who)}${m.o?` · opened ${esc(fmtDate(m.o))}`:''}${x.npc?' · a computer nation':''}</span></p></div>`;
+}
+const EM_CHIP={open:'<span class="chip ok">Open</span>',building:'<span class="chip">Being set up</span>',war:'<span class="chip war">Closed by the war</span>',expelled:'<span class="chip warn">Expelled</span>'};
 function emCard(n,id,now){
-  const x=findNation(id),m=emMission(n,id),L=emLv(m),st=emStatusOf(n,id),B=emStage(m);
-  if(!x)return `<article class="em-card shut" id="em-${esc(id)}"><div class="em-card-h"><h3 class="h3">A mission in a nation that has gone</h3></div><p class="hint">That nation is no longer in the region. Close the mission to free its place.</p><div class="row em-card-a">${emCloseBtns(id)}</div></article>`;
-  const nm=esc(x.n.name),chip={open:'<span class="chip ok">Open</span>',building:'<span class="chip">Being set up</span>',war:'<span class="chip war">Closed by the war</span>',expelled:'<span class="chip warn">Expelled</span>'}[st]||'';
+  const x=findNation(id),m=emMission(n,id),k=emOrd(n,id),L=emLv(m),st=emStatusOf(n,id),B=emStage(m,k);
+  if(!x)return `<article class="em-card shut" id="em-${esc(id)}" tabindex="-1"><div class="em-b"><div class="em-card-h"><h3 class="h3">A mission in a nation that has gone</h3></div><p class="hint">That nation is no longer in the region. Close the mission to free its place.</p></div><div class="row em-card-a">${emCloseBtns(id)}</div></article>`;
+  const nm=esc(x.n.name);
   const why={war:`You are at war with ${nm}: your staff have come home, and the mission does nothing until there is peace.`,expelled:`${nm} has expelled your mission. It does nothing until they let it return; you may close it to free its place.`}[st];
-  return `<article class="em-card${st==='war'||st==='expelled'?' shut':''}" id="em-${esc(id)}">
-    <div class="em-card-h">${alFlag(x)}<h3 class="h3">${esc(L?EM_LV[L].n:'Outpost')} in ${nationLink(id,x.n.name,false)}</h3>${emPips(m)}${chip}</div>
-    <p class="hint">${esc(EM_LV[Math.max(1,L)].who)}: ${esc(emEnvoy(n,id))}${m.o?` · opened ${esc(fmtDate(m.o))}`:''}${x.npc?' · a computer nation':''}</p>
-    ${why?`<p class="war-msg">${why}</p>`:''}<figure class="em-fig">${emArt(n,id,m,now)}</figure>
+  return `<article class="em-card${st==='war'||st==='expelled'?' shut':''}" id="em-${esc(id)}" tabindex="-1">
+    ${emFig('m:'+id,emPicOf(n,id,m,now),st,n,x,`${emWord(L)} in ${x.n.name}`,`<span class="em-no" title="Your ${rdOrd(k+1)} mission">${k+1}</span>${EM_CHIP[st]||''}`)}
+    <div class="em-b"><div class="em-card-h">${alFlag(x)}<h3 class="h3">${esc(L?EM_LV[L].n:'Outpost')} in ${nationLink(id,x.n.name,false)}</h3>${emPips(m)}</div>
+    ${emEnvoyHTML(n,id,m,L,x)}${why?`<p class="war-msg">${why}</p>`:''}
     ${st==='open'?emIntelHTML(n,x,m,L,now):''}${L?`<details class="em-more"><summary>What the ${esc(EM_LV[L].n.toLowerCase())} does</summary><ul class="em-ben">${emBenefits(L).map(t=>`<li>${t}</li>`).join('')}</ul></details>`:''}
-    ${B?emStageHTML(n,id,m,B,st,now):'<p class="hint em-stage">The Embassy is complete: there is nothing more to build.</p>'}
+    ${B?emStageHTML(n,id,m,B,st,now):'<p class="em-stage em-full">The Embassy is complete: there is nothing more to build.</p>'}</div>
     <div class="row em-card-a">${emCloseBtns(id)}</div></article>`;
 }
+/* Embassy Row: a plot for each mission kept, for each place still free (with what a mission there costs) and for the next
+   place to come. A mission's plot goes to its card, a free one to the form */
+function emRow(n,ids,seats,pop,now){
+  const nx=emNextSeat(pop,n),more=EM_MAX-seats-1,wait=new Set(emWaiting(n,now)),out=[];
+  for(const id of ids){const x=findNation(id),m=emMission(n,id),st=emStatusOf(n,id),L=emLv(m),nm=x?x.n.name:'A nation that has gone',P=emPicOf(n,id,m,now);
+    const say=!x?'Gone':st==='war'?'Closed by the war':st==='expelled'?'Expelled':P.done?EM_LV[L].n:wait.has(id)?'Waits for materials':`Stage ${P.st+1} of ${P.N}`;
+    out.push(`<li><button type="button" class="em-plot${st==='war'||st==='expelled'?' shut':wait.has(id)?' wait':P.done?'':' wip'}" data-act="em-go" data-id="${esc(id)}">${x?emFig('m:'+id,P,st,n,x,''):'<span class="em-fig"></span>'}<span class="em-pn" data-no-tr="">${esc(nm)}</span><span class="em-ps">${esc(say)}</span></button></li>`);}
+  /* many free plots are shown as the first three and one for the rest */
+  const free=seats-ids.length,to=free>4?ids.length+3:seats;
+  for(let k=ids.length;k<to;k++)out.push(`<li><button type="button" class="em-plot free" data-act="em-new"><span class="em-fig">${EM_PLOT}</span><span class="em-pn">${k===ids.length?'Open a mission':'Free plot'}</span><span class="em-ps">${k?`Materials +${emPct(k)}%`:'The first, at the usual price'}</span></button></li>`);
+  if(to<seats)out.push(`<li><button type="button" class="em-plot free" data-act="em-new"><span class="em-fig">${EM_PLOT}</span><span class="em-pn">${seats-to} more free plots</span><span class="em-ps">Materials up to +${emPct(seats-1)}%</span></button></li>`);
+  if(nx)out.push(`<li><span class="em-plot lock"><span class="em-fig">${EM_LOCK}</span><span class="em-pn">${more>0?`${more+1} more plots`:'The last plot'}</span><span class="em-ps">The next at ${esc(fmtPopShort(nx))} people</span></span></li>`);
+  return `<ol class="em-row" aria-label="Embassy Row">${out.join('')}</ol>`;
+}
+const EM_PLOT='<svg viewBox="0 0 160 90" aria-hidden="true"><path d="M52 74V40L80 24l28 16v34M80 24V10h16v9H80" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 3.4" stroke-linejoin="round"/><path d="M14 74.5h132" stroke="currentColor" stroke-width="1.4"/><path d="M80 47v16M72 55h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  EM_LOCK='<svg viewBox="0 0 160 90" aria-hidden="true"><path d="M14 74.5h132" stroke="currentColor" stroke-width="1.4"/><rect x="66" y="42" width="28" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M71 42v-6a9 9 0 0 1 18 0v6M80 51v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 function emCanOpen(n,x){if(!x||x.me)return false;if(emMission(n,x.id))return false;let w=false;try{w=!!warWith(x.id).war;}catch(e){}if(w)return false;return x.npc||!(x.n.emx&&x.n.emx[myId()]);}
 function emOpenForm(n,now){
-  const ids=emIds(n),pop=popNow(n,now),seats=emSeatsFor(pop,n),nx=emNextSeat(pop),tot=emTotals(1);
+  const ids=emIds(n),k=ids.length,pop=popNow(n,now),seats=emSeatsFor(pop,n),nx=emNextSeat(pop,n),tot=emTotals(1,k);
   let known=[];try{known=dpRelSet().ids;}catch(e){}
   const pick=allNations().filter(x=>emCanOpen(n,x)).sort((a,b)=>(known.includes(b.id)-known.includes(a.id))||a.n.name.localeCompare(b.n.name));
-  const to=pick.some(x=>x.id===EMU.to)?EMU.to:'';
-  const form=ids.length>=seats?`<p class="hint">All ${seats} ${seats===1?'place is':'places are'} taken.${nx?` Another opens at ${esc(fmtPopShort(nx))} people.`:''} Close a mission to open another.</p>`
+  const to=pick.some(x=>x.id===EMU.to)?EMU.to:'',full=k>=seats,X=to?findNation(to):null;
+  const form=full?`<p class="hint">All ${seats} ${seats===1?'place is':'places are'} taken.${nx?` Another opens at ${esc(fmtPopShort(nx))} people.`:` ${EM_MAX} missions are the most a nation may keep.`} Close a mission to open another.</p>`
     :pick.length?`<div class="row em-new-f"><label class="field"><span class="cz-flab">In</span><select class="input" id="em-to"><option value="">Choose a nation…</option>${pick.map(x=>`<option value="${esc(x.id)}"${x.id===to?' selected':''}>${esc(x.n.name)}${x.npc?' (computer)':''}</option>`).join('')}</select></label><button type="button" class="btn" data-act="em-open"${to&&!OBS&&!PV?'':' disabled'}>Open an outpost</button></div>`
-    :`<p class="hint">There is no nation at peace with you where you could open one just now.</p>`;
-  return `<section class="section em-new"><h2 class="h2">Open a mission</h2><p class="muted">An outpost comes first: ${emCost(tot.m)}, and ${tot.h} hours of works in ${EM_LV[1].st.length} stages. Raise it to a Foreign Office, then to an Embassy, for more goodwill, earlier warnings and new letter paper, seals and finery.</p>${form}</section>`;
+    :`<p class="hint">There is no other nation at peace with you where you could open one just now.</p>`;
+  const price=k>=EM_MAX?'':`<div class="em-price"><p class="lbl">${k?`Your ${rdOrd(k+1)} mission`:'Your first mission'}${k?` <span class="em-up">+${emPct(k)}%</span>`:''}</p><p class="em-pm">${RES.filter(r=>tot.m[r]).map(r=>`<span>${resIco(r)}<b class="num">${fmt0(tot.m[r])}</b> ${esc(resName(r))}</span>`).join('')}<span>${EM_CLOCK}<b class="num">${tot.h}</b> hours</span></p><p class="hint">Each mission costs ${Math.round(EM_STEP*100)}% more in materials than the one you opened before it, at every level.</p></div>`;
+  return `<section class="section em-new" id="em-new">${emFig('new',{L:1,done:true,st:0,f:0},'open',n,X,'An outpost in a street abroad')}<div class="em-new-b"><h2 class="h2">Open a mission</h2><p class="muted">An outpost comes first, in ${EM_LV[1].st.length} stages. Raise it to a Foreign Office, then to an Embassy, for more goodwill, earlier warnings and new letter paper, seals and finery.</p>${price}${form}</div></section>`;
 }
 function emHostedHTML(n){
   if(S.mode!=='world')return '';
-  const me=myId(),ex=n.emx&&typeof n.emx==='object'?n.emx:{},H=allNations().filter(x=>!x.me&&!x.npc&&emMission(x.n,me));
-  const rows=H.map(x=>{const L=emLv(emMission(x.n,me)),out=!!ex[x.id];
-    return `<li>${alFlag(x)}<span class="em-host-n">${nationLink(x.id,x.n.name,false)} <span class="hint">${esc(emWord(L))}${out?' · expelled on '+esc(fmtDate(ex[x.id])):''}</span></span><span class="row">${out?`<button type="button" class="btn ghost sm" data-act="em-readmit" data-id="${esc(x.id)}">Let it return</button>`:`<button type="button" class="btn ghost sm" data-act="em-expel" data-id="${esc(x.id)}">Expel</button>`}</span></li>`;}).join('');
+  const me=myId(),now=Date.now(),ex=n.emx&&typeof n.emx==='object'?n.emx:{},H=allNations().filter(x=>!x.me&&!x.npc&&emMission(x.n,me)),home={id:me,n};
+  const rows=H.map(x=>{const m=emMission(x.n,me),L=emLv(m),out=!!ex[x.id];let war=false;try{war=!!warWith(x.id).war;}catch(e){}
+    return `<li>${emFig('h:'+x.id,L?{L,done:true,st:0,f:0}:{L:1,done:false,st:clamp(m.s|0,0,2),f:0.4},out?'expelled':war?'war':'open',x.n,home,'',null,x.id)}<span class="em-host-h">${alFlag(x)}<span class="em-host-n">${nationLink(x.id,x.n.name,false)} <span class="hint">${esc(emWord(L))}${out?' · expelled on '+esc(fmtDate(ex[x.id])):war?' · closed by the war':''}</span></span></span><span class="row">${out?`<button type="button" class="btn ghost sm" data-act="em-readmit" data-id="${esc(x.id)}">Let it return</button>`:`<button type="button" class="btn ghost sm" data-act="em-expel" data-id="${esc(x.id)}">Expel</button>`}</span></li>`;}).join('');
   return `<section class="section em-hosted"><h2 class="h2">Foreign missions in ${esc(n.name)}</h2>${rows?`<ul class="em-host">${rows}</ul><p class="hint">Expelling a mission costs ${EM_EXPEL_GW} goodwill in your record with that nation, and stops everything it does here until you let it return. Keeping a mission of your own in a nation that keeps one with you adds a goodwill a day to both.</p>`:`<p class="muted">No other player keeps a mission in ${esc(n.name)} yet. When one does, it is listed here, and you may expel it.</p>`}</section>`;
 }
-function emHowHTML(){
-  const rows=[1,2,3].map(L=>{const t=emTotals(L),V=EM_LV[L];return `<tr><th scope="row">${esc(V.n)}</th><td>${V.st.length} stages, ${t.h} h<br><span class="hint">${emCost(t.m)}</span></td><td>+${V.gw} a day to +${emCapOf(L)}<br><span class="hint">war seen ${Math.round(emWarnOf(L)*6)} h ahead${V.mob?`, army watched`:''}${V.gift?`, gifts +${V.gift}`:''}</span></td><td>${esc(list(EM_UNL.filter(u=>u[3]===L).map(u=>u[2])))}</td></tr>`;}).join('');
+function emHowHTML(n){
+  const cards=[1,2,3].map(L=>{const t=emTotals(L),V=EM_LV[L];return `<li>${emFig('how'+L,{L,done:true,st:0,f:0},'open',n,null,'')}<div class="em-lb"><h4>${esc(V.n)}</h4><p class="hint">${V.st.length} stages, ${t.h} hours of works<br>${emCost(t.m)}</p><ul class="em-ben">
+      <li>Goodwill +${V.gw} a day, up to +${emCapOf(L)}</li><li>A computer nation’s war seen ${Math.round(emWarnOf(L)*6)} hours ahead</li>${V.mob?'<li>Their army watched</li>':''}${V.gift?`<li>Gifts add ${V.gift} goodwill more</li>`:''}</ul><p class="hint em-un"><b>Unlocks</b> ${esc(list(EM_UNL.filter(u=>u[3]===L).map(u=>u[2])))}</p></div></li>`;}).join('');
   return `<section class="section em-how"><h3 class="lbl-h">How embassies work</h3>
-    <p class="hint">A mission is built like the Research Lab: each stage needs its materials, which you send from your stock as you have them, and then the builders need hours that pass on their own. A finished level starts working at once; the next level is built the same way, and the mission keeps working while it rises. A war with the host closes the mission until peace, and a player may expel yours. The places grow with your people: ${EM_SEATS.map((p,i)=>`${i+1} at ${p?esc(fmtPopShort(p)):'any size'}`).join(', ')}.</p>
-    <div class="em-tbl"><table><thead><tr><th scope="col">Level</th><th scope="col">Cost</th><th scope="col">Does</th><th scope="col">Unlocks</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <ol class="em-lv">${cards}</ol>
+    <p class="hint">These are the prices of your first mission. Each mission you keep costs ${Math.round(EM_STEP*100)}% more in materials than the one opened before it, at every level: the second ${Math.round(EM_STEP*100)}% more than the first, the ${rdOrd(EM_MAX)} ${emMul(EM_MAX-1).toFixed(1)} times as much. The hours stay the same. When a mission closes, those opened after it get cheaper.</p>
+    <p class="hint">Your people decide how many missions you may keep: ${emSeatWords()}. A mission is built like the Research Lab: each stage needs its materials, which you send from your stock as you have them, and then the builders need hours that pass on their own. A finished level starts working at once, and the mission keeps working while the next one rises. A war with the host closes the mission until peace, and a player may expel yours.</p>
     <p class="hint">Keep three Embassies open at once and the Corps Diplomatique letter paper and the epithet “the Doyen” are yours as well. What a level unlocks stays yours if the mission closes.</p></section>`;
 }
 function emTab(now){
   const n=S.nation;if(!n)return '';
-  const ids=emIds(n),pop=popNow(n,now),seats=emSeatsFor(pop,n),nx=emNextSeat(pop),cab=emCables(n,now);
+  const ids=emIds(n),pop=popNow(n,now),seats=emSeatsFor(pop,n),nx=emNextSeat(pop,n),cab=emCables(n,now),open=ids.filter(id=>emStatusOf(n,id)==='open');
   const msg=EMU.msg?`<p class="war-msg">${esc(EMU.msg)}</p>`:'';
   const cables=cab.length?`<section class="section em-cables"><h2 class="h2">Cables from your missions <span class="chip">${cab.length}</span></h2><ul class="em-cl">${cab.map(c=>`<li class="em-c k-${c.k}"><span class="em-c-t">${c.txt}</span>${c.act?`<span class="row">${c.act}</span>`:''}</li>`).join('')}</ul></section>`:'';
-  const head=`<section class="section em-head"><h2 class="h2">Missions abroad</h2><p class="muted">${ids.length} of ${seats} ${seats===1?'place':'places'} in use${nx?` · another opens at ${esc(fmtPopShort(nx))} people`:''}.</p></section>`;
-  return `${msg}${cables}${head}${ids.length?`<div class="em-cards">${ids.map(id=>emCard(n,id,now)).join('')}</div>`:''}${emOpenForm(n,now)}${emHostedHTML(n)}${emHowHTML()}`;
+  /* the goodwill the open missions add in a day, as things stand */
+  const day=open.reduce((s,id)=>{const L=emLv(emMission(n,id)),g=gwOf(n,id);return s+Math.max(0,Math.min(EM_LV[L].gw+(emRecip(id)?1:0),emCapOf(L)-g));},0),emb=open.filter(id=>emLv(emMission(n,id))>=3).length;
+  const fig=(v,l)=>`<div><dt>${l}</dt><dd class="num">${v}</dd></div>`;
+  const head=`<section class="section em-head"><div class="em-hd"><div><h2 class="h2">Missions abroad</h2><p class="muted">${ids.length} of ${seats} ${seats===1?'place':'places'} in use${nx?` · another opens at ${esc(fmtPopShort(nx))} people`:''}.</p></div>${ids.length?`<dl class="em-figs">${fig(open.length,'Open')}${fig(emb,emb===1?'Embassy':'Embassies')}${fig('+'+day,'Goodwill a day')}</dl>`:''}</div>${emRow(n,ids,seats,pop,now)}</section>`;
+  return `${msg}${cables}${head}${ids.length?`<div class="em-cards">${ids.map(id=>emCard(n,id,now)).join('')}</div>`:''}${emOpenForm(n,now)}${emHostedHTML(n)}${emHowHTML(n)}`;
 }
 /* ── em: acting ── */
 function emOpen(id){
@@ -315,7 +346,7 @@ function emGive(id,r,amt){
   const n0=S.nation;if(!n0||OBS||PV||!RES.includes(r))return;const now=Date.now(),m0=emMission(n0,id),st=emStatusOf(n0,id);
   if(!m0){toast('There is no mission there.');return;}
   if(st!=='open'&&st!=='building'){toast('That mission cannot work just now.');return;}
-  const B=emStage(m0);if(!B){toast('The Embassy is complete.');return;}if(B.u){toast('The builders are at work on this stage already.');return;}
+  const B=emStage(m0,emOrd(n0,id));if(!B){toast('The Embassy is complete.');return;}if(B.u){toast('The builders are at work on this stage already.');return;}
   const left=emNeed(B.m,B.g)[r]||0;if(left<=0){toast(`This stage needs no more ${resName(r)}.`);return;}
   const stk=stockNow(n0,now),give=Math.floor(Math.min(amt,left,num0(stk[r]))*10)/10;if(give<0.1){toast(`You have no ${resName(r)} to spare.`);return;}
   const n=clone(n0),m=n.ems[id];stk[r]-=give;n.stock=roundStock(stk);n.stockAt=now;n._stockSet=true;
@@ -341,10 +372,11 @@ function emReadmit(id){
 }
 NORM_HOOKS.push(emNorm);
 /* every save, first of all (unshift: before the honours are counted, so a level that opens earns its honour in the
-   same save): works whose time is up */
+   same save): works whose time is up, and those that can begin */
 COMMIT_HOOKS.unshift((n,old,now)=>{
   if(!n||n.npc)return [];now=now||Date.now();const out=[];
   try{
+    for(const id of emIds(n)){const B=emPaid(n,id);if(B)n.ems={...n.ems,[id]:{...n.ems[id],u:now+B.h*3600e3,us:now}};}
     const E=emOf(n);if(!Object.values(E).some(m=>m&&m.u&&m.u<=now))return out;n.ems={...E};
     for(const id of Object.keys(n.ems)){
       const m0=n.ems[id];if(!m0||typeof m0!=='object'||Array.isArray(m0)||!(m0.u&&m0.u<=now))continue;
@@ -414,7 +446,8 @@ document.addEventListener('click',e=>{
   else if(a==='em-close')emClose(id);
   else if(a==='em-expel')emExpel(id);
   else if(a==='em-readmit')emReadmit(id);
-  else if(a==='em-go'){if(!emMission(S.nation,id))EMU.to=id;AL.tab='embassies';if(S.view!=='diplomacy')go('diplomacy');else{render();const c=document.getElementById(emMission(S.nation,id)?'em-'+id:'em-to');if(c)c.scrollIntoView({block:'center'});}}
+  else if(a==='em-go'){if(!emMission(S.nation,id))EMU.to=id;AL.tab='embassies';if(S.view!=='diplomacy')go('diplomacy');else{render();const mine=!!emMission(S.nation,id),c=document.getElementById(mine?'em-'+id:'em-to');if(c){c.scrollIntoView({block:mine?'start':'center'});if(mine)c.focus({preventScroll:true});}}}
+  else if(a==='em-new'){const c=document.getElementById('em-new'),s=document.getElementById('em-to');if(c)c.scrollIntoView({block:'center'});if(s)s.focus({preventScroll:true});}
 });
 /* stationery and finery, kept for good: papers (LP_X, with their own stylesheet: the papers' was written already),
    seals and the card in CSS, two signatures, a postage stamp and a decree stamp */
@@ -452,10 +485,10 @@ achDef('dip','dip-emb2','s','Chancery Hours','Raise a mission abroad to a Foreig
 achDef('dip','dip-emb3','g','Credentials Presented','Build an Embassy abroad.',1,x=>emHi(x.n)>=3?1:0);
 achDef('dip','dip-emb-corps','p','Corps Diplomatique','Keep three Embassies open at once.',3,x=>emCorps(x.n));
 HELP_EXT.push({k:'embassies',t:'Embassies',body:()=>`<p>On the Diplomacy page’s Embassies tab you can open a mission in another nation of the region, player or computer, as long as you are at peace with it. Every mission starts as an <b>Outpost</b> and can be raised to a <b>Foreign Office</b> and then an <b>Embassy</b>, each level built in stages like the Research Lab: send each stage its materials from your stock, then the builders need some hours.</p>
-  <p>An open mission raises your goodwill with its host every day, up to a ceiling that grows with the level. It warns you of a computer nation’s declaration of war before it comes (6, 12 or 24 hours ahead), and of a player’s record with you turning cold. From a Foreign Office it measures their army against yours, warns when it grows, and makes your gifts to them count more. Each level unlocks letter paper, seals, signatures and finery for good. Your people decide how many missions you may keep: ${EM_SEATS.map((p,i)=>`${i+1} at ${p?fmtPopShort(p):'any size'}`).join(', ')}.</p>
+  <p>An open mission raises your goodwill with its host every day, up to a ceiling that grows with the level. It warns you of a computer nation’s declaration of war before it comes (6, 12 or 24 hours ahead), and of a player’s record with you turning cold. From a Foreign Office it measures their army against yours, warns when it grows, and makes your gifts to them count more. Each level unlocks letter paper, seals, signatures and finery for good. Your people decide how many missions you may keep: ${emSeatWords()}. Each mission costs ${Math.round(EM_STEP*100)}% more in materials than the one you opened before it.</p>
   <p>A war with the host closes the mission until peace. A player may expel a mission from their country (it costs them ${EM_EXPEL_GW} goodwill with you), and let it return later.</p>`});
 /* the browser tests' window (EDICTUM_PROBE, EMX) */
-function emProbe(){return {emWaiting,emDone,EM_LV,EM_SEATS,EM_UNL,EMU,emOf,emMission,emStage,emTotals,emAdvance,emDrift,emGiftGw,emWarCast,emWarCtx,emCables,emStatusOf,emHi,emCorps,emSeatsFor,emOpen,emGive,emClose,emExpel,emReadmit,emTab,npcWarP};}
+function emProbe(){return {EM_MAX,emIds,emOrd,emMul,emNextSeat,emWaiting,emDone,EM_LV,EM_SEATS,EM_UNL,EMU,emOf,emMission,emStage,emTotals,emAdvance,emDrift,emGiftGw,emWarCast,emWarCtx,emCables,emStatusOf,emHi,emCorps,emSeatsFor,emOpen,emGive,emClose,emExpel,emReadmit,emTab,npcWarP};}
 
 /* ───────── the riddle of the week (17 November 2026) ─────────
    Every Monday at 08:00 UTC (weekStart) the riddle job (jobs/fx/riddle.mjs) sets each region a riddle: a few lines that
