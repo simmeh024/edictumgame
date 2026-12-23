@@ -94,9 +94,10 @@ for(const id of ['odd-pppolymath','odd-ppvictor'])if(ACH_BY_ID[id])ACH_BY_ID[id]
 
 /* the page has read the ladder record's figures (the server's me.ho): what is higher than the nation's own goes into
    its record, and the commit tells any achievement it earns. Never lower: a figure the record no longer shows (an early
-   win a later season forgot) stays, and the save holds it to the record when anything new is claimed */
+   win a later season forgot) stays, and the save holds it to the record when anything new is claimed. Not before the
+   nation's own save is read (pruSync says why) */
 function ppoSync(h){
-  const n=S.nation;if(!n||n.npc||OBS)return;
+  const n=S.nation;if(!n||n.npc||OBS||!S.ownIn)return;
   const o=ppoClean(h);if(!o)return;
   const was=ppoClean(n.ppo)||{},nx={};let grew=false;
   for(const k of PPO_K){const v=k==='f'?(was.f||0)|(o.f||0):Math.max(was[k]||0,o[k]||0);if(v)nx[k]=v;if(v!==(was[k]||0))grew=true;}

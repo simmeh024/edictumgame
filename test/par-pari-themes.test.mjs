@@ -193,6 +193,8 @@ test('the game keeps the masters’ titles and the Polymath, from the start, wit
   const n = {}; NORM_HOOKS[0](n, { ppw: PP_STD_ALL + 4096, ppm: 'x' });
   assert.deepEqual(n, { ppw: PP_STD_ALL });
   /* the page tells it the record's themes: a new bit kept, a new title told */
+  ctx.pptSync({ legion: [50, 2, 0] }); assert.equal(commits.length, 0, 'not before the nation’s own save is read'); assert.equal(toasts.length, 0);
+  ctx.S.ownIn = true;
   ctx.pptSync({ legion: [50, 2, 0], forum: [1, 0, 0], dark: [9, 0, 0] });
   assert.equal(commits.length, 1);
   assert.equal(ctx.S.nation.ppw, 0b110); assert.equal(ctx.S.nation.ppm, 0b100);

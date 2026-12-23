@@ -161,14 +161,15 @@ function page(answer, opt = {}) {
   const ppc = { crates, gn: Object.fromEntries(P.PP_GROUPS.map(k => [k, P.PP_GROUP_NAME[k]])), bits: () => nation.ppc, open: g => { nation.ppc |= 1 << (g - 1); return true; }, fig: () => '<i></i>', name: id => id, ach: () => ({}), customise() {} };
   const G = { S, PRP, REG: { id: 'meridian' }, UI_D: {}, lang: () => 'en', esc: v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), ordinal: k => k + 'th', regName: () => 'Meridian', rel: () => 'now', fmtDate: () => 'today',
     render() {}, toast() {}, cbCall: async () => answer, alErrText: String, lzMod: n => n === 'ppcore' ? core : null, nations: () => [], findNation: () => null, obs: () => false, packBacks: () => [], flagOf: () => '<svg></svg>', flagOfKey: () => '', ppc, ...(opt.none ? {} : { rungs }) };
+  let drawn = () => {}; G.render = () => drawn(); /* before the page takes it */
   const m = win.EdictumLazy.parpari(G);
-  return { m, PRP, S, nation, synced, went, click: (prp, data = {}) => m.on({ type: 'click', preventDefault() {} }, { dataset: { prp, ...data } }) };
+  return { m, G, PRP, S, nation, synced, went, rungs, again: f => { drawn = f; }, click: (prp, data = {}) => m.on({ type: 'click', preventDefault() {} }, { dataset: { prp, ...data } }) };
 }
 
 test('a rank reached: the pop-up says which, shows the reward and that it is kept for good; one press puts it on', async () => {
   const p = page(st(0, { rr: [6, 0, 0] }), { pprk: [5, 0, 0] });
   p.m.view(); await tick(); await tick();
-  assert.deepEqual(p.synced, [[6, 0, 0]]); assert.deepEqual(p.nation.pprk, [6, 0, 0]);
+  assert.ok(p.synced.length && p.synced.every(rr => rr.join() === '6,0,0'), 'handed over, and offered again as the page is drawn'); assert.deepEqual(p.nation.pprk, [6, 0, 0]);
   let h = dlg(); assert.ok(h, 'the pop-up is open');
   assert.match(h, /role="dialog" aria-modal="true"/); assert.match(h, /id="prc-h">Rank up: Vellum III</); assert.match(h, /Aland has reached Vellum III in the preseason, and these rewards are yours for good: dropping a rank never takes them back\./);
   assert.ok(h.includes('data-fig="c-rudis"') && h.includes('data-fig="e-rudis"') && h.includes('the sword of the training yard, as a charge for your arms')); assert.ok(!h.includes('t-recruit'), 'only what is new');
@@ -176,6 +177,37 @@ test('a rank reached: the pop-up says which, shows the reward and that it is kep
   p.click('rung-go', { id: 'c-rudis' }); assert.equal(dlg(), ''); assert.deepEqual(p.went, ['c-rudis'], 'to the piece in Customise');
   /* read again: nothing new, nothing shown */
   p.PRP.at = 0; p.m.view(); await tick(); await tick(); assert.equal(dlg(), '');
+});
+
+/* 23 Dec 2026, CI: a page left while saving never heard that the save had landed, so the next page began with an older copy
+   of the nation. The Par Pari answer came before that page's first read of its own save: the ranks were put in the older
+   copy, the pop-up said they were the nation's for good, and then the save read replaced the copy, without them. */
+test('the ranks wait for the nation’s own save, come back should a newer save replace the page’s copy, and are told once', async () => {
+  const js = read(PART), fn = js.match(/\nfunction pruSync\(rr\)\{[\s\S]*?\n\}/), rk = js.match(/\n(?:const pruRanks=|function pruRanks\()[^\n]*/); assert.ok(fn && rk, 'pruSync and pruRanks');
+  const p = page(st(0, { rr: [6, 0, 0], tr: { legion: [1, 0, 0] }, ho: { w: 4 } })), S = p.S, clone = o => JSON.parse(JSON.stringify(o)); let commits = 0, closed = false, draws = 0; const heard = [];
+  const g = vm.createContext({ S, OBS: false, ULK: { ids: [] }, PRU_IDS: [], PRU_SEASONS: [0, 0, 0], PRU_TOP: 18, clone, clearTimeout, commit: n => { if (closed) return; commits++; S.nation = n; } });
+  vm.runInContext(rk[0] + fn[0] + ';this.pruSync=pruSync;this.pruRanks=pruRanks;', g);
+  Object.assign(p.rungs, { sync: rr => g.pruSync([...rr]), ranks: () => [...g.pruRanks(S.nation.pprk)] });
+  p.G.themes = () => heard.push('themes'); p.G.honours = () => heard.push('honours');
+  p.again(() => { draws++; p.m.view(); });
+  const have = () => [...g.pruRanks(S.nation.pprk)].join();
+  p.m.view(); await tick(30);
+  assert.equal(have(), '0,0,0', 'the answer is in, the nation’s own save not yet: nothing is put in the older copy'); assert.equal(commits, 0); assert.equal(dlg(), '', 'and nothing is told');
+  /* connect: the newer save replaces the copy, S.ownIn, and the page is drawn */
+  S.nation = { ...p.nation, _rev: 8 }; S.ownIn = true; p.m.view(); await tick(30);
+  assert.equal(have(), '6,0,0'); assert.match(dlg(), /7 rewards for your ranks/); assert.equal(S.nation._rev, 8, 'in the save that was read');
+  assert.ok(heard.includes('themes') && heard.includes('honours'), 'the themes and the achievements’ figures are offered too');
+  p.click('crate-x'); assert.equal(dlg(), '');
+  /* another device's newer save, loaded over this page's copy later on: given again, without a second pop-up */
+  S.nation = { ...p.nation, _rev: 9 }; const d0 = draws; p.m.view(); await tick(30);
+  assert.equal(have(), '6,0,0'); assert.equal(S.nation._rev, 9); assert.equal(dlg(), '', 'told once a visit'); assert.equal(commits, 2);
+  assert.equal(draws, d0 + 1, 'drawn once more, to show them as won'); p.m.view(); await tick(30); assert.equal(commits, 2, 'nothing new: nothing saved'); assert.equal(draws, d0 + 1, 'nor drawn again');
+  /* a tab that let another play, or a closed region: nothing is taken, so nothing is told */
+  closed = true; p.PRP.st.me.rr = [7, 0, 0]; p.m.view(); await tick(30); assert.equal(have(), '6,0,0'); assert.equal(dlg(), '');
+  closed = false; p.m.view(); await tick(30); assert.equal(have(), '7,0,0'); assert.match(dlg(), /Rank up: Vellum II</, 'only the new one');
+  /* the page's first read sets S.ownIn once it has weighed the save, and draws after it */
+  const c = read('game/parts/js/0440-quiet-tabs.js'), at = c.indexOf('S.nation=remote;saveLocal(remote)'), own = c.indexOf('\n  S.ownIn=true;'), draw = c.indexOf('\n  render();\n}', own);
+  assert.ok(at > 0 && own > at && draw > own, 'connect: the save, then S.ownIn, then the drawing');
 });
 
 test('several ranks at once share a pop-up, none over a match still turning, and a rank lost shows nothing and takes nothing', async () => {
