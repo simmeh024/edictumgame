@@ -139,12 +139,14 @@ ctgFinish=(f=>function(g,M,o,cells,te,col){
   g.globalAlpha=1;
 })(ctgFinish);
 /* the border of a nation as lines that go all the way round (T: the map's owners), each with its length: kept while the
-   land is the same, so a flame keeps its place on the line while the map is moved */
+   land is the same, so a flame keeps its place on the line while the map is moved. A corner is named by its place on the
+   grid of half hexes: MAP.cx is kept in 32 bits, so two hexes put their shared corner a hair apart, and rounded to an
+   eighth of a unit the two names differed on four lines down the map, where the border fell into open pieces */
 const PRO_LOOPS=new WeakMap();
 function proLoops(T,o){
   let by=PRO_LOOPS.get(T);if(!by)PRO_LOOPS.set(T,by=new Map());if(by.has(o))return by.get(o);
   const cells=[],own=T.owner;for(let i=0;i<own.length;i++)if(own[i]===o)cells.push(i);
-  const nx=new Map(),into=new Set(),key=p=>Math.round(p[0]*8)+','+Math.round(p[1]*8);let a=null;
+  const nx=new Map(),into=new Set(),key=p=>Math.round(p[0]*2/HEX_W)+','+Math.round(p[1]*2/HEX_R);let a=null;
   edgeList({moveTo:(x,y)=>{a=[x,y];},lineTo:(x,y)=>{const b=[x,y],k=key(b);nx.set(key(a),[a,b,k]);into.add(k);}},cells,(i,j)=>j<0||own[j]!==o);
   const out=[],walk=k=>{const pts=[nx.get(k)[0]],at=[0];let L=0;for(let e;(e=nx.get(k));k=e[2]){nx.delete(k);L+=Math.hypot(e[1][0]-e[0][0],e[1][1]-e[0][1]);pts.push(e[1]);at.push(L);}out.push({pts,at,L});};
   for(const k of [...nx.keys()])if(!into.has(k)&&nx.has(k))walk(k);
