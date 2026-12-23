@@ -915,3 +915,26 @@ test('How it works and the tutorial tell of the Pot and the comeback; its words 
   for (const lang of ['fr', 'es']) { const D = {}, Q = page({ lang, UI_D: D, answers: { ppState: withPot({}) } }); Q.m.view(); for (const k of ['The Pot', 'Empty', 'Cashing in…', 'Comeback', 'From Gold up the Pot takes no more. Cash in, or a loss empties it.', 'The season ends within a day, and the Pot with it: cash in before then.']) assert.ok(D[k] && D[k] !== k, lang + ': ' + k); }
   assert.deepEqual(UI_D, {});
 });
+
+/* the page reads the state again after a match and after a Pot cashed in; Find a match or a swap pressed meanwhile is newer
+   than that answer */
+test('a state read before the draw does not take the draw away again', async () => {
+  const one = { t: 1, sw: 1, cards: [{ u: 'npc-a', nm: 'Nb' }] }, two = { t: 1, sw: 0, cards: [{ u: 'npc-a', nm: 'Nb' }, { u: 'u3', nm: 'Cl' }] };
+  let late = null;
+  const st = withPot({ pt: 12, pn: 3 }), ans = { ppState: st, ppCash: () => ({ ok: true, d: 12, me: { ...st.me, pt: 0, pn: 0 } }), ppFind: { draw: one }, ppSwap: { draw: two } };
+  const P = page({ motion: '', answers: ans });
+  P.m.view(); await tick();
+  ans.ppState = () => new Promise(r => { late = r; });
+  P.click('cash'); await tick(); assert.ok(late, 'the state is read again after the Pot is cashed in');
+  P.click('find'); await tick(); assert.equal(P.PRP.found, true);
+  late({ ...st, me: { ...st.me, pt: 0, pn: 0 } }); await tick();
+  assert.equal(P.PRP.found, true, 'the themes stay turned up'); assert.equal(P.PRP.dr && P.PRP.dr.cards.length, 1, 'and the nation drawn stays');
+  assert.equal(P.PRP.st.me.pt, 0, 'the rest of the answer counts');
+  /* a swap the same: the answer from before it still has the first nation */
+  ans.ppState = () => new Promise(r => { late = r; });
+  P.PRP.at = 0; late = null; P.m.view(); await tick(); assert.ok(late);
+  P.click('swap'); await tick(); assert.equal(P.PRP.dr.cards.length, 2);
+  late({ ...st, draw: one }); await tick(); assert.equal(P.PRP.dr.cards.length, 2, 'the nation swapped in stays');
+  /* a state read after it is believed: the draw gone on the server is gone here */
+  ans.ppState = st; P.PRP.at = 0; P.m.view(); await tick(); assert.equal(P.PRP.found, false);
+});

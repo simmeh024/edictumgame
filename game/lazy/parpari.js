@@ -206,16 +206,19 @@
     if (!force && !PRP.st && PRP.err && now - PRP.at < 15000) return;
     PRP.loading = true;
     try {
-      const pos = posStale(), r = await cbCall(pos ? { op: 'ppState', pos: true } : { op: 'ppState' });
+      const dn = PRP.drn | 0, pos = posStale(), r = await cbCall(pos ? { op: 'ppState', pos: true } : { op: 'ppState' });
       if (r && typeof r === 'object') {
         if (!PRP.st || PRP.st.w !== r.w) { PRP.pick = []; PRP.dealt = -1; }
         /* a theme chosen that is no longer offered (a match played elsewhere, the day turned) is put back */
         if (PRP.th && !(Array.isArray(r.offer) && r.offer.some(o => o && o.k === PRP.th))) { PRP.th = ''; if (!PRP.defTh) PRP.pick = []; }
         PRP.st = r; PRP.err = ''; PRP.seen = false;
-        /* the draw of the next match, kept by the server once Find a match has drawn it */
-        drawSet(r.draw);
-        if (PRP.dr && !PRP.ch) PRP.found = true;
-        else if (!PRP.dr && !PRP.ch && PRP.found && PRP.drawn) { PRP.found = false; PRP.drawn = false; }
+        /* the draw of the next match, kept by the server once Find a match has drawn it. A draw, a swap or a match since this
+           was asked (drn) is newer than the answer, and stands */
+        if (dn === (PRP.drn | 0)) {
+          drawSet(r.draw);
+          if (PRP.dr && !PRP.ch) PRP.found = true;
+          else if (!PRP.dr && !PRP.ch && PRP.found && PRP.drawn) { PRP.found = false; PRP.drawn = false; }
+        }
         try { if (r.me && r.me.tr && typeof G.themes === 'function') G.themes(r.me.tr); } catch (e) {}
         /* the figures the achievements read (docs/par-pari.md › Achievements): the nation keeps what is higher */
         try { if (r.me && r.me.ho && typeof G.honours === 'function') G.honours(r.me.ho); } catch (e) {}
@@ -255,7 +258,7 @@
       /* the next match is offered three new themes: the one played is put back */
       PRP.after = r.me || null; PRP.posAt = 0; PRP.th = ''; PRP.pick = []; PRP.flip = 0;
       /* the draw lapses with the match: the next one is drawn at Find a match (Next match) */
-      PRP.dr = null; PRP.found = false; PRP.drawn = false;
+      PRP.dr = null; PRP.found = false; PRP.drawn = false; PRP.drn = (PRP.drn | 0) + 1;
       if (Array.isArray(r.offer) && PRP.st) PRP.st.offer = r.offer;
       const was = PRP.st && PRP.st.me ? Math.floor(+PRP.st.me.top || 0) : 0, now = r.me ? Math.floor(+r.me.top || 0) : 0;
       PRP.newTop = now > was && now >= P.PP_STUDIO_AT ? now : 0;
@@ -306,7 +309,7 @@
     PRP.busy = 'find'; PRP.msg = ''; render();
     try {
       const r = await cbCall({ op: 'ppFind' });
-      drawSet(r && r.draw);
+      drawSet(r && r.draw); PRP.drn = (PRP.drn | 0) + 1;
     } catch (e) {
       const c = e && e.details && e.details.code;
       PRP.msg = errText(e); PRP.busy = '';
@@ -325,7 +328,7 @@
     PRP.busy = 'swap'; PRP.msg = ''; render();
     try {
       const r = await cbCall({ op: 'ppSwap' });
-      drawSet(r && r.draw); PRP.drAt = Date.now(); PRP.drHow = 'swap';
+      drawSet(r && r.draw); PRP.drn = (PRP.drn | 0) + 1; PRP.drAt = Date.now(); PRP.drHow = 'swap';
       const c = drCur(); if (c) toast(`Swapped: your next match is against ${c.nm || 'another nation'}.`);
     } catch (e) {
       const c = e && e.details && e.details.code;
