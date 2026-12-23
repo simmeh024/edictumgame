@@ -147,15 +147,20 @@ for (let e = 1; e <= 7; e++) {
     const more = (await restListAdmin(`certamen/${e}/gallery`)).find(x => x.id === mine.get(uids[1])).fields;
     await seed(`certamen/${e}/gallery`, 60, i => ({ ...more, k: { doubleValue: (i + 0.5) / 60 } }));
     await fresh(C);
-    const seen = [];   // two or three pages, by where the voter's own place in the shuffle falls
+    const seen = [], order = () => C.evaluate(() => [...document.querySelectorAll('.ct-gal .ct-card')].map(x => x.dataset.e));
     for (let i = 0; i < 6; i++) {
       await until(async () => await C.evaluate(() => { const G = window.EDICTUM_PROBE.ct().CT.gal; return !!G && !G.busy && (G.rows.length > 0 || !!G.err); }), 15000);
       seen.push(await C.locator('.ct-gal .ct-card').count());
       if (!(await C.$('[data-act="ct-more"]'))) break;
       await C.click('[data-act="ct-more"]');
     }
-    check('“Show more entries” brings every entry, a page at a time', seen.length > 1 && seen[0] >= CT.PAGE && seen[0] < 62 && seen.at(-1) === 62 && !/could not be fetched/.test(await text(C, '.ct-box')), JSON.stringify(seen) + ' ' + (await text(C, '.ct-box')).slice(0, 400));
-    check('each of them once', await C.evaluate(() => new Set([...document.querySelectorAll('.ct-gal .ct-card')].map(x => x.dataset.e)).size) === 62);
+    check('“Show more entries” brings every entry, a page at a time', JSON.stringify(seen) === '[24,48,62]' && !/could not be fetched/.test(await text(C, '.ct-box')), JSON.stringify(seen) + ' ' + (await text(C, '.ct-box')).slice(0, 400));
+    const all = await order();
+    check('each of them once', new Set(all).size === 62);
+    const ks = new Map((await restListAdmin(`certamen/${e}/gallery`)).map(x => [x.id, x.fields.k.doubleValue])), ups = all.filter((x, i) => i && ks.get(x) > ks.get(all[i - 1])).length;
+    check('in a random order, not the one they are kept in', ups > 15 && ups < 46, ups + ' of 61 go up');
+    await fresh(C); await until(async () => await C.locator('.ct-gal .ct-card').count() === 24, 15000);
+    check('which is the same at the next visit', JSON.stringify(await order()) === JSON.stringify(all.slice(0, 24)));
   }
 }
 

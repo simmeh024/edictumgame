@@ -1,0 +1,27 @@
+/* Par Pari, the Pot (23 December 2026; docs/par-pari.md › The Pot): the Seals the wins in a row have put in it, in the
+  player's own panel, and what a match did to it in the result (game/lazy/parpari.js potSvg, potHtml, runHtml). */
+.prp-pot{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 14px;border:1px dashed var(--rule);border-radius:12px;background:var(--sheet-2)}
+.prp-pot.on{border-style:solid;border-color:#c9a227}
+.prp-pot-i{display:block;flex:none;width:100px;height:auto;overflow:visible}
+.prp-pot-t{flex:1 1 200px;min-width:0}
+.prp-pot-t p{margin:0}
+.prp-pot-h>span:first-child{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2)}
+.prp-pot-h b{margin-left:4px;font-size:22px}
+.prp-pot-of{font-size:12.5px;color:var(--ink-2)}
+.prp-pot-t .hint{margin-top:2px;font-size:12.5px}
+.prp-pot-t .prp-pot-w{margin-top:3px;font-size:12.5px;font-weight:700;color:var(--down)}
+.prp-pot-p{display:flex;justify-content:center;margin:14px 0 2px}
+.prp-pot-p .prp-pot-i{width:132px}
+.prp-pot-p.full{margin-top:34px}
+.prp-pot-p.full .prp-pot-i{width:188px}
+.prp-pot-r{margin:4px 0;font-size:14px;color:var(--accent)}
+.prp-pot-r.lost{color:var(--ink-2)}
+.prp-cash{border-color:#c9a227}
+@media (max-width:480px){.prp-pot .btn{flex:1 1 100%}.prp-pot .prp-pot-i{width:80px}.prp-pot-t{flex-basis:160px}}
+/* .in: the full one running over, once, never with motion reduced (runHtml) */
+.prp-pot-p.in .prp-pot-hp{animation:prp-pot-up .7s ease-out}.prp-pot-p.in :is(.prp-pot-sp,.prp-pot-st){animation:prp-pot-in .5s .45s ease-out both}
+@keyframes prp-pot-up{0%{transform:translateY(46px)}70%{transform:translateY(-5px)}100%{transform:none}}
+@keyframes prp-pot-in{0%{opacity:0;transform:translateY(-14px)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.prp-pot-p.in *{animation:none}}
+/* why it ended so, in the middle under the result (.prp-res p took its margins) */
+.prp-res .prb-why{margin:6px auto 0}
