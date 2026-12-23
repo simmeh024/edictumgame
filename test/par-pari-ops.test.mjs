@@ -437,7 +437,7 @@ test('the places, the record and the report of the defences while away: counted 
   assert.equal(cup.meridian.p, inside ? 1 : 2);
 });
 
-test('shout-outs in the regions’ chats: an upset of 150 Seals in both regions, a promotion to Vellum in the nation’s own', async () => {
+test('shout-outs in the regions’ chats: a promotion to Vellum in the nation’s own; an upset is told nowhere (23 December 2026)', async () => {
   await wipe(); await clearChats('meridian', 'frostmarch', 'pp');
   const w = ppWeek(PP.START + 22 * DAY), now = ppWeekStart(w) + 2 * H; await clockTo(now);
   const A = await player('Hightower'), B = await player('Underdog', { reg: 'frostmarch', s: strongIn(now) });
@@ -446,10 +446,7 @@ test('shout-outs in the regions’ chats: an upset of 150 Seals in both regions,
   await clockTo(now + DAY); await stats(B, strongIn(now + DAY));
   const r = await civic(B, { op: 'ppPlay', p: [0, 1] });
   assert.equal(r.match.B.u, A.uid); assert.equal(r.match.win, 'a'); assert.equal(r.match.th, dayTh(now + DAY));
-  const [um] = await lines('meridian', 'upset'), [uf] = await lines('frostmarch', 'upset');
-  assert.ok(um && uf, 'told in both regions');
-  assert.match(uf.x, /^An upset in Par Pari: Underdog \(Frostmarch\) beat Hightower \(Meridian Reach\), \d+ Seals above it, 3–0\.$/);
-  assert.equal(uf.a, 'parpari'); assert.equal(uf.tm, true); assert.equal(uf.m, r.match.id); assert.equal(uf.u, B.uid); assert.ok(uf.exp);
+  for (const rg of ['meridian', 'frostmarch', 'pp']) assert.equal((await lines(rg, 'upset')).length, 0, 'no upset told in ' + rg);
   /* the achievements (docs/par-pari.md › Achievements): 260 Seals above is an upset and a giant, on the winner's record
      for good with the region it beat and the day's attack won; the page has the figures the nation keeps */
   const LB = await ladder(B);
@@ -464,9 +461,11 @@ test('shout-outs in the regions’ chats: an upset of 150 Seals in both regions,
   assert.equal(r2.match.A.up, 1); assert.equal(r2.match.A.g, 2);
   const [up] = await lines('frostmarch', 'up');
   assert.equal(up.x, 'Underdog moved up to Vellum in Par Pari.'); assert.equal(up.u, B.uid); assert.equal(up.m, r2.match.id);
+  assert.equal(up.a, 'parpari'); assert.equal(up.tm, true); assert.ok(up.exp);
   assert.equal((await lines('meridian', 'up')).length, 0, 'only in its own region');
-  assert.equal((await lines('meridian', 'upset')).length, 1, 'no upset the second time: Hightower was not 150 above');
-  /* a closed account takes its shout-outs with it */
+  /* a closed account takes its shout-outs with it, the upsets told until 23 December 2026 (ids as shoutId made them) too */
+  for (const [rg, side] of [['frostmarch', 'w'], ['meridian', 'l']]) await db.doc(`rchat/${rg}/chat/` + ('ppsupset' + side + r.match.id).slice(0, 20)).set({ a: 'parpari', nm: 'Par Pari', x: 'An upset in Par Pari: …', t: now, st: 'admin', tm: true, sys: 'pps', k: 'upset', u: B.uid, m: r.match.id });
+  assert.equal((await lines('frostmarch', 'upset')).length + (await lines('meridian', 'upset')).length, 2);
   const { ppForget } = await import('../functions/parpari.js');
   await ppForget(db, B.uid);
   assert.equal((await lines('frostmarch', 'up')).length + (await lines('frostmarch', 'upset')).length + (await lines('meridian', 'upset')).length, 0);
