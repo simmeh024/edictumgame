@@ -1,4 +1,4 @@
-import {BASE,OUT,check,finish,until,player,open,found,nav,text,localNation,clearEmulators,errors} from './lib.mjs';
+import {BASE,OUT,check,finish,until,player,open,ownSave,found,nav,text,localNation,clearEmulators,errors} from './lib.mjs';
 await clearEmulators();
 const settle=p=>p.evaluate(async()=>{await Promise.all(document.getAnimations().filter(a=>a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})));});
 const A=await player('unlock desktop');await open(A);await found(A,'Honourland');
@@ -18,6 +18,7 @@ const achId=achHref.split('/')[1];
 check('toast link opens and focuses the earned achievement',await until(()=>A.locator(`#ach-${achId}.on`).count())&&await A.evaluate(id=>document.activeElement?.id==='ach-'+id,achId)&&A.url().endsWith(achHref),achHref);
 await A.mouse.move(0,0);await A.reload();await A.waitForSelector(`#ach-${achId}.on`);
 check('achievement deep link survives refresh',await A.evaluate(id=>document.activeElement?.id==='ach-'+id,achId));
+await ownSave(A);
 await nav(A,'museum');await A.click('[data-act="mu-hall"][data-h="collection"]');
 const ids=await A.locator('#col-stamps [data-act="col-open"]').evaluateAll(bs=>bs.map(b=>b.dataset.id));
 await A.evaluate(ids=>{const n=G.clone(G.S.nation),t=Date.now()-60000;n.coll={...n.coll};for(const id of ids)n.coll[id]=t;delete n.coll['st-econ'];n.colS={...n.colS};delete n.colS.stamps;n.tly={...n.tly,'iss:econ':5,'log:flag':10};delete n.ach['odd-flag'];delete n.ach['odd-flag10'];G.commit(n);G.S.colF={own:'miss',rar:'l',set:'wild'};G.render();},ids);

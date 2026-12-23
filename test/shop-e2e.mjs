@@ -5,7 +5,7 @@
 // a desk of ten, a pick, a seal beside the name (seen by the neighbour), presets and a Chronicle, and when it ends the ten
 // edicts stay and the seal comes down; a full desk outside the Club says so once. Screenshots land in test/out (shop-*.png).
 //   npm run test:shop-e2e
-import { BASE, OUT, PROJECT, FN_HOST, check, finish, until, player, open, found, nav, czSection, sleep, register, restGet } from './lib.mjs';
+import { BASE, OUT, PROJECT, FN_HOST, check, finish, until, player, open, ownSave, found, nav, czSection, sleep, register, restGet } from './lib.mjs';
 import { signature, CATALOGUE, saleOff as saleOffAt, checkoutDiscount, bundleLines } from '../functions/shop-core.js';
 import http from 'node:http';
 /* a sale in the catalogue (CATALOGUE.sale) while the test runs: the page takes it off each price it shows, and strikes the
@@ -430,7 +430,7 @@ check('the decision is in the Chronicle, private to the player', !!(await until(
 check('it can be exported and printed', await A.evaluate(() => ['chr-x-dcsv', 'chr-x-scsv', 'chr-x-json', 'chr-print'].every(a => document.querySelector(`[data-act="${a}"]`))));
 check('nobody else can read it', (await restGet(`chron/${aUid}/m/${new Date().toISOString().slice(0, 7)}`)).status === 403);
 /* reload: nine wait now (one was decided), all kept */
-await A.reload();await A.waitForFunction(() => window.G && G.S && G.S.nation);await sleep(1500);
+await A.reload();await A.waitForFunction(() => window.G && G.S && G.S.nation);await ownSave(A);await sleep(1500);
 check('a reload keeps every waiting edict', (await A.evaluate(() => G.S.nation.inbox.length)) === 9);
 
 /* ── the membership ends (its month refunded): every edict stays, no new one until fewer than five ── */

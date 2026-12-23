@@ -9,7 +9,7 @@
 // once reached, the Tessera and the Victor's opened and kept by the save. Par Pari's clock is moved by ppTest/clock
 // (emulators only; functions/parpari.js, ppClockNow).
 //   npm run test:parpari-e2e        PP_SHOTS=<folder> keeps a picture of the themes, the hand and the match
-import { player, open, ready, found, register, until, check, finish, text, nav, clearEmulators, sleep, setClaims, FS_HOST, PROJECT } from './lib.mjs';
+import { player, open, ready, ownSave, found, register, until, check, finish, text, nav, clearEmulators, sleep, setClaims, FS_HOST, PROJECT } from './lib.mjs';
 import { PP, ppSeason, PP_THEME, ppThemeCards, ppThemeCard, ppThemeIn } from '../functions/parpari-core.js';
 import { inflateRawSync } from 'node:zlib';
 import { createRequire } from 'node:module';
@@ -24,7 +24,7 @@ const clockTo = t => fetch(doc('ppTest/clock'), { method: 'PATCH', headers: { 'c
 const H = 3600000;
 const prp = p => p.evaluate(() => { const X = window.EDICTUM_PROBE.parpari(); return { st: X.PRP.st, err: X.PRP.err, msg: X.PRP.msg, busy: X.PRP.busy, pick: X.PRP.pick, match: X.PRP.match, show: X.PRP.show, tick: !!X.PRP.tick }; });
 const page = async p => { await nav(p, 'parpari'); await until(async () => !!(await prp(p)).st || !!(await prp(p)).err, 20000); };
-const fresh = async (p, go = true) => { await p.reload(); await ready(p); await p.waitForSelector('.layout'); if (go) await page(p); };
+const fresh = async (p, go = true) => { await p.reload(); await ready(p); await p.waitForSelector('.layout'); await ownSave(p); if (go) await page(p); };
 const shot = async (p, name) => { if (process.env.PP_SHOTS) await p.screenshot({ path: `${process.env.PP_SHOTS}/${name}.png`, fullPage: true }); };
 const cards = p => p.$$eval('.prp-hand .prp-card', l => l.map(el => ({ i: +el.dataset.i, t: el.querySelector('.prp-face .prp-t')?.textContent.trim() || '', st: el.querySelector('.prp-face .prt-st')?.textContent.trim() || '', v: el.querySelector('.prp-v')?.textContent.trim() || '', pl: el.querySelector('.prp-pl')?.textContent.trim() || '', on: el.getAttribute('aria-pressed') === 'true', dis: el.disabled })));
 const dealt = p => until(async () => (await p.$$('.prp-hand:not(.prp-down) .prp-card')).length === PP.HAND, 10000);

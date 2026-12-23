@@ -891,6 +891,9 @@ decides which machine takes it, and one without `secs` counts as a minute. `node
 the list, `--plan 12` shows who runs what, and `gh run view <run> --log | node scripts/ci-browser.mjs --times` takes the
 times of a real run into it. `"alone": true` keeps the machine free of other suites while one runs: only for what times the
 browser itself (`sw-cache`). `test/ci-suites.test.mjs` fails for a test file that nothing runs.
+A test that loads a page again and then changes the nation waits with `ownSave(p)` (`test/lib.mjs`) in between, unless it
+waited for the page's own copy to be saved before the load: until the page has read the nation's own save, a change can be
+set aside for the newer save, as another device's would be.
 
 Run an individual command above when working on that feature; there is no need to run every browser suite locally.
 `node scripts/ci-browser.mjs --only poster,intel` builds once and runs a few. Local commands use the same emulator
