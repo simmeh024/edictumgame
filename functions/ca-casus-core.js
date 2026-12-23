@@ -13,6 +13,14 @@
      once.
    - One that ends without a battle costs its sender's reputation for casus.blame days: no war by x, or a war by x and no
      battle between the two by a.
+   - Or it ends with no war at all (#842; ideas 327, 353 and 455). The side it was sent to gives in to its demands (casAnswer
+     'give'), as long as no war has begun; or, while its time to answer runs, it makes one counter-offer ('offer'): some of
+     what is demanded, less of it, or an apology instead (casLess). The sender takes it ('take'), or begins the war when the
+     time has passed. Either way it is settled: what was agreed is carried out, and neither side threatens the other before
+     its days are over (a), as a settlement binds both.
+   - A settlement is kept once every hex of it has been handed over, at once where there is none to hand over. Then its sender
+     has won without a shot (hon), once in CAS_HONOUR_DAYS a pair, and never inside one alliance. Land that is not handed over
+     in CAS_SETTLE breaks it (brk): the casus belli stands again, its war may begin, and there is no second answer.
 
    A casus belli (caCasus/{id}, public: an ultimatum everyone can see), its id made by the page so a request sent twice
    makes one:
@@ -21,9 +29,15 @@
                          own (nm)
       at, w, x, a        when it was sent, and the three times above (ms, real)
       st                 on: sent, no war yet; war: the war has begun (wt, wb: when, by whom); done: a battle was fought;
-                         idle: it ended without one; void: a nation of the two is gone
-      live               true while st is on: what the whole region follows; open: true until its sender is free again
-      due, bt            the due event that ends it, and the first battle of its war} */
+                         idle: it ended without one; void: a nation of the two is gone; gave: settled
+      live               true while st is on, and until a once it is settled: what the whole region follows; open: true until
+                         its sender is free again, or its tribute is paid
+      due, bt            the due event that ends it, and the first battle of its war
+      o                  the counter-offer {m, at, l, pay}: what is offered, when, its land deal (land/{l}) and the reparations
+                         set aside in it; l and pay only where there are any
+      g                  what was agreed {m, at, o, l, pay, te, h, ok}: o true when it was the counter-offer, te when the
+                         tribute ends, h true when it can earn the honour, ok when it was kept
+      hon, brk           true when its sender has the honour; when a settlement was broken} */
 
 export const CAS_COL = 'caCasus';
 export const CAS_ID = /^cb[A-Za-z0-9]{10}$/;
@@ -44,6 +58,14 @@ export const CAS_REASONS = Object.freeze({
 });
 export const CAS_DAYS = Object.freeze([7, 14, 30]);
 export const CAS_SHARES = Object.freeze([10, 25, 50]);
+/* the share of its spare materials a tribute takes every day, as a surrender's does (TRIB_SHARE); the most of one material in
+   reparations, and the time to hand land over, as in any land deal (functions/land-rules.js LD_RULES max, settle); how long
+   until the same pair can earn the honour again, on the region's clock */
+export const CAS_TRIB = 0.15;
+export const CAS_PAY_MAX = 5000;
+export const CAS_SETTLE = 3 * 86400000;
+export const CAS_HONOUR_DAYS = 60;
+export const CAS_RES = Object.freeze(['food', 'timber', 'iron', 'oil', 'goods']);
 export const CAS_DEMANDS = Object.freeze({
   hex: Object.freeze({ n: 'Land', s: 'Up to 10 hexes of theirs' }),
   city: Object.freeze({ n: 'A city', s: 'Any of theirs but the capital' }),
@@ -70,6 +92,16 @@ export const CAS_WHY = Object.freeze({
   ca_cas_city: 'That is no city of theirs, or it is their capital.',
   ca_cas_leave: 'They are not in that alliance.',
   ca_cas_stale: 'That casus belli has ended already.',
+  ca_cas_settled: 'The two of you settled a casus belli. Neither side may threaten the other before its days are over.',
+  ca_cas_late: 'The time for a counter-offer has passed. You can still give in, until the war begins.',
+  ca_cas_offered: 'You have made your counter-offer. They can take it, or you can give in.',
+  ca_cas_none: 'There is no counter-offer to take.',
+  ca_cas_less: 'A counter-offer is less than what they demand: fewer hexes, less tribute, or an apology.',
+  ca_cas_broke: 'You gave your word on this one before, and the land was not handed over.',
+  ca_cas_unpaid: 'The reparations are not set aside in your saved nation yet. Try again in a moment.',
+  ca_cas_lost: 'You no longer hold everything they demand. Make a counter-offer instead.',
+  ca_cas_moved: 'They no longer hold the city they offered you, so this counter-offer cannot be taken any more.',
+  ca_cas_twice: 'One of those hexes is in another land deal of yours. Withdraw that deal first.',
   ca_war_casus: 'A war with a player begins with a casus belli: send one first, and give them time to answer.',
 });
 
@@ -131,9 +163,10 @@ export const casMayWar = (c, now) => !!c && c.st === 'on' && now >= c.w - CAS_EA
 export const casStands = (c, now) => !!c && c.st === 'on' && now <= c.x;
 /* what keeps nation uid from sending the other of a pair one now, of the pair's (list): one of its own, until its days are
    over (a), or one that stands, whoever sent it (until x). The side it was sent to is free again once it has run out, or a
-   weak nation could keep a strong one from its war by sending one first. → {c, until}, the longest, or null */
+   weak nation could keep a strong one from its war by sending one first. One that was settled holds both until a: they
+   agreed on it. → {c, until}, the longest, or null */
 export function casHeld(list, uid, now) {
-  return list.filter(c => c && c.open === true).map(c => ({ c, until: c.u === uid ? c.a : casStands(c, now) ? c.x : 0 }))
+  return list.filter(c => c && c.open === true).map(c => ({ c, until: c.u === uid || c.st === 'gave' ? c.a : casStands(c, now) ? c.x : 0 }))
     .filter(h => h.until > now).sort((a, b) => b.until - a.until)[0] || null;
 }
 /* of a pair's, the one a battle at time t belongs to: the latest that led to a war, else the latest that stands; or null */
@@ -141,6 +174,58 @@ export function casFor(list, t) {
   const l = list.filter(c => c && c.open === true && t >= c.at).sort((a, b) => b.at - a.at);
   return l.find(c => c.st === 'war') || l.find(c => c.st === 'on') || null;
 }
+
+/* ── giving in, and a counter-offer (#842) ── */
+export const CAS_ANSWERS = Object.freeze(['give', 'offer', 'take']);
+/* the hexes a list of demands hands over: the hexes themselves, and a city's */
+export const casHexes = m => [...new Set(m.flatMap(x => (x.k === 'hex' ? x.c : x.k === 'city' ? [x.c] : [])))];
+export const casOfKind = (m, k) => m.find(x => x.k === k) || null;
+/* a counter-offer to demands m, checked and cut: one to CAS_DEM_MAX of them, each no more than what is demanded, or an
+   apology, which can always be offered; and not all that is demanded, which is giving in. null for anything else */
+export function casLess(m, o) {
+  const l = casDemands(o);
+  if (!l) return null;
+  for (const x of l) {
+    const d = casOfKind(m, x.k);
+    if (x.k === 'sorry') continue;
+    if (!d) return null;
+    if (x.k === 'hex' ? !x.c.every(c => d.c.includes(c)) : x.k === 'city' ? x.c !== d.c : x.k === 'leave' ? x.a !== d.a : x.n > d.n) return null;
+  }
+  const same = d => l.some(x => x.k === d.k && (x.k === 'hex' ? x.c.length === d.c.length : x.n === d.n));
+  return m.every(same) ? null : l;
+}
+/* what an answer may be sent: {id, a, m?}, or null */
+export function casAnswerInput(q) {
+  if (!plain(q) || typeof q.id !== 'string' || !CAS_ID.test(q.id) || !CAS_ANSWERS.includes(q.a)) return null;
+  if (q.a !== 'offer') return { id: q.id, a: q.a };
+  const m = casDemands(q.m);
+  return m ? { id: q.id, a: q.a, m } : null;
+}
+/* why nation uid cannot give answer a to casus belli c now, as a code of CAS_WHY; or '' */
+export function casAnswerWhy(c, uid, a, now) {
+  if (!c || uid !== (a === 'take' ? c.u : c.d)) return 'ca_cas_bad';
+  if (c.st !== 'on' || now > c.x) return 'ca_cas_stale';
+  if (a === 'take') return c.o ? '' : 'ca_cas_none';
+  if (c.brk) return 'ca_cas_broke';
+  if (a === 'give') return '';
+  return c.o ? 'ca_cas_offered' : now >= c.w ? 'ca_cas_late' : '';
+}
+/* the land deal an answer is carried out with, in the giver's name: its id's own half (land/{giver}_{x}), made from the
+   casus belli's, so an answer sent twice makes one */
+export const casDeal = (id, a) => id.toLowerCase() + (a === 'offer' ? 'o' : 'g');
+/* both of them: what is set aside for either answer to c counts as the giver's stock when a share of it is reckoned, so a
+   counter-offer made first does not make giving in cheaper */
+export const casAside = (giver, id) => ['offer', 'give'].map(a => giver + '_' + casDeal(id, a));
+/* a share of a stock in reparations: whole numbers, at most CAS_PAY_MAX of each, nothing of what there is none of */
+export function casPay(stock, share) {
+  const o = {};
+  for (const r of CAS_RES) { const v = Math.min(CAS_PAY_MAX, Math.floor((plain(stock) && fin(stock[r]) ? Math.max(0, stock[r]) : 0) * share / 100 + 1e-9)); if (v) o[r] = v; }
+  return o;
+}
+/* until when the tribute of a settlement is paid; 0 for none, or one that is over */
+export const casTribute = (c, now) => (c && c.st === 'gave' && c.g && fin(c.g.te) && c.g.te > now ? c.g.te : 0);
+/* when a settled one is over: its days, and its tribute */
+export const casOver = c => Math.max(c.a, (c.g && c.g.te) || 0);
 
 const some = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 /* a demand as an order: "hand over 3 hexes"; you: said to the side it is asked of */

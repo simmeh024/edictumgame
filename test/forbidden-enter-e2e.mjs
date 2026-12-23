@@ -758,15 +758,16 @@ check('and the real world’s records still hold no such report', !(await defGet
 
 /* ───────── 13: scenario buttons (part 0, PR 13; #776) ─────────
    A tester sets a situation up at once with one of the Reach's computer nations, from the banner's Scenarios: a war, a
-   siege of their capital and a pact (functions/fr-scenario.js; the page is game/lazy/frscen.js). Last, so the war it
-   starts is no part of anything above */
+   siege of their capital and a pact (functions/fr-scenario.js; the page is game/lazy/frscen.js). The page has two more, a
+   casus belli sent (#840) and one answered (#842): test/ca-casus-e2e.mjs runs those. Last, so the war it starts is no
+   part of anything above */
 check('the tester goes back into the Reach for the scenarios', await press(P, '.side-foot .fr-sw [data-v="fr"]', 'the switch in'));
 await ready(P);
 await until(async () => (await reg(P)) === FR && (await who(P)).nation === 'Testerland', 30000);
 check('the banner offers every tester the scenarios', await until(async () => !!(await P.$('.fr-bar [data-act="frs-go"]')), 15000), await bar(P));
 check('whose page the game has not fetched yet', await P.evaluate(() => !(window.EdictumLazy && window.EdictumLazy.frscen)));
 await P.click('.fr-bar [data-act="frs-go"]');
-check('a page of their own, with the four scenarios', await until(async () => (await view(P)) === 'frscen' && (await P.$$('.frs-card')).length === 4, 20000), await text(P, 'main'));
+check('a page of their own, with the five scenarios, “Answer my casus belli” among them', await until(async () => (await view(P)) === 'frscen' && (await P.$$('.frs-card')).length === 5 && /Answer my casus belli/.test(await text(P, '.frs')), 20000), await text(P, 'main'));
 check('fetched from a long-cached file of its own', await P.evaluate(() => [...document.scripts].some(s => /\/assets\/lazy-frscen\.[0-9a-f]{10}\.js$/.test(s.src))));
 const npcOpts = await P.$$eval('#frs-npc-war option', os => os.map(o => o.value));
 check('every one of the Reach’s computer nations to choose from', npcOpts.length === 31 && npcOpts.every(v => /^npc-forbidden-/.test(v)), npcOpts.join(' '));

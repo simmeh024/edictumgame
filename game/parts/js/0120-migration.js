@@ -81,7 +81,7 @@ function atlasData(){
     const cl=new Map();for(const e of d.claims||[]){key.add(e.t);const b=Math.floor(e.t/3600e3);cl.set(b,(cl.get(b)||{t:e.t,k:0}));const o=cl.get(b);o.k++;o.t=Math.max(o.t,e.t);}
     for(const o of cl.values())ev.push({t:o.t,txt:`${N} expanded by ${o.k} ${o.k===1?'hex':'hexes'}.`});
     for(const e of d.conq||[]){key.add(e.t);ev.push({t:e.t,txt:e.n?`${nm(e.n)} took a hex on ${landName(e.c)} from ${N}.`:`${N} took a hex on ${landName(e.c)} by force.`});}
-    for(const e of d.bx||[]){key.add(e.t);ev.push({t:e.t,txt:e.fr===id?(e.wr===1?`${N} handed ${nm(e.to)} a hex on ${landName(e.c)} taken in war.`:`${N} ceded a hex on ${landName(e.c)} to ${nm(e.to)}.`):`${N} annexed a hex on ${landName(e.c)} from ${nm(e.fr)}.`});}
+    for(const e of d.bx||[]){key.add(e.t);ev.push({t:e.t,txt:e.fr===id?(e.wr===1?`${N} handed ${nm(e.to)} a hex on ${landName(e.c)} taken in war.`:e.ci===1?`${N} handed ${nm(e.to)} a city on ${landName(e.c)}, as it demanded.`:`${N} ceded a hex on ${landName(e.c)} to ${nm(e.to)}.`):`${N} annexed a hex on ${landName(e.c)} from ${nm(e.fr)}.`});}
     const rc=new Map();for(const e of d.rec||[]){key.add(e.t);const b=Math.floor(e.t/60000);const o=rc.get(b)||{t:e.t,k:0,c:e.c};o.k++;rc.set(b,o);}
     for(const o of rc.values())ev.push({t:o.t,txt:`${N} reclaimed ${o.k===1?'a hex':o.k+' hexes'} from the sea off ${shoreName(o.c)}.`});
     const ir=new Map();for(const e of Array.isArray(d.isl)?d.isl:[]){if(!e||ir.has(e.i))continue;key.add(e.t);ir.set(e.i,e.t);}

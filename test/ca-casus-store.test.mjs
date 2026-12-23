@@ -6,7 +6,9 @@
 //     lands, and the casus belli is spent;
 //   - a protected nation is sent none, and a war on it is refused in the protection's own words;
 //   - one that ends without a war costs its sender's reputation, in the public summary and with a computer nation's treaty;
-//   - the scenario "Send me a casus belli"; a real region while ca1 is off: refused, and a war as it is today.
+//   - given in to (#842): the reparations set aside in the save and the land handed over through its land deal, then sealed
+//     for both and won without a shot; a counter-offer made and taken, and nobody else answers one or touches its deal;
+//   - the scenarios "Send me a casus belli" and "Answer my casus belli"; a real region while ca1 is off: refused, and a war as it is today.
 // Run with the Auth, Firestore and Functions emulators (npm run test:admin).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,10 +24,12 @@ await import('../functions/index.js');
 const DB = await import('../functions/db.js');
 const R = await import('../functions/ca-resolver.js');
 const G = await import('../functions/ca-gate.js');
+const { regionLand } = await import('../functions/ca-bases.js');
 const { STAND_IN } = await import('../tools/ca-balance.mjs');
 const REG_NPCS = (await import('../functions/civic-data.json', { with: { type: 'json' } })).default.hidden.npcs;
 const SCHEMA = (await import('../functions/ca-config.json', { with: { type: 'json' } })).default;
 const db = DB.defaultDb(), reach = DB.frDb(), OFF = G.caPartsOf(null);
+const LAND = (() => { const L = regionLand('forbidden'), out = []; for (let i = 0; i < L.length && out.length < 6; i++) if (L[i] === 1) out.push(i); return out; })();
 const conf = { v: 1, vals: { ...Object.fromEntries(Object.entries(SCHEMA.entries).map(([k, e]) => [k, e.def ?? null])), ...STAND_IN } };
 
 const post = (url, body, h = { 'content-type': 'application/json' }) => fetch(url, { method: 'POST', headers: h, body: JSON.stringify(body) });
@@ -94,16 +98,49 @@ test('one that ends without a war costs its sender’s reputation; the other sid
   await R.resolveRegion(reach, 'forbidden', { now: c.a + 5, parts: OFF, conf, by: 'test' }); assert.equal((await cas(c.id)).open, false);
 });
 
-test('to a computer nation of the Reach, and one from it: the scenario', async () => {
+const answer = (u, id, a, more = {}) => call(u, { op: 'caCasusAns', id, a, cv: 0, ...more });
+const deal = async id => (await reach.doc('land/' + id).get()).data();
+test('given in to: the reparations and the land go through one land deal, and it is won without a shot', async () => {
+  const [a, b, x] = [await tester(), await tester(), await tester()], stock = { food: 800, timber: 100, iron: 0, oil: 0, goods: 40 }; await nation(reach, a); await nation(reach, b, 20, { rec: { stock, stockAt: Date.now() } }); await nation(reach, x);
+  const { casus: { id, a: until } } = await send(a, b.uid, { m: [{ k: 'hex', c: [LAND[0], LAND[1]] }, { k: 'pay', n: 25 }] }), key = `${b.uid}_${id.toLowerCase()}g`;
+  await assert.rejects(answer(a, id, 'give'), e => e.code === 'ca_cas_bad'); await assert.rejects(answer(x, id, 'give'), e => e.code === 'ca_cas_bad'); await assert.rejects(answer(b, id, 'give'), e => e.code === 'ca_cas_unpaid'); assert.equal((await cas(id)).st, 'on');
+  const r = { food: 200, timber: 25, goods: 10 }; await save(b, { stock: { food: 600, timber: 75, iron: 0, oil: 0, goods: 30 }, stockAt: Date.now(), lne: [{ id: key, r, t: Date.now() }] });
+  const g = await answer(b, id, 'give'); assert.deepEqual([g.casus.st, g.casus.g.l, g.casus.g.pay], ['gave', key, r]); assert.equal((await answer(b, id, 'give')).dup, true);
+  let D = await deal(key); assert.deepEqual([D.st, D.a, D.b, D.ga, D.pa, D.cas, D.reg], ['agreed', b.uid, a.uid, [LAND[0], LAND[1]], r, id, 'forbidden']);
+  /* its deal is nobody's to answer, withdraw or call off but by handing the land over */
+  await assert.rejects(call(a, { op: 'ldFail', id: key, why: 'lost' }), e => e.code === 'ld_wait'); await assert.rejects(call(b, { op: 'ldCede', id: key }), e => e.code === 'ld_unceded');
+  const t = Date.now(); await save(b, { bx: [LAND[0], LAND[1]].map((c, k) => ({ c, t: t + k, to: a.uid, fr: b.uid })) }); assert.equal((await call(b, { op: 'ldCede', id: key })).done, true);
+  D = await deal(key); const c = await cas(id); assert.deepEqual([D.st, c.st, c.hon, c.g.ok > 0], ['done', 'gave', true, true]); assert.equal((await reach.doc('caPublic/' + a.uid).get()).get('wn'), 1); assert.equal((await reach.doc('caDue/' + c.due).get()).get('at'), until);
+  for (const [u, o, v] of [[a, b, 2], [b, a, 3]]) { const e = (await reach.doc(`caLedger/${u.uid}/p/0`).get()).get('e').at(-1); assert.deepEqual([e.k, e.x, e.v, e.r], ['casus', o.uid.slice(0, 40), v, id]); }
+  /* both hold still */
+  for (const [u, o] of [[a, b], [b, a]]) { await assert.rejects(send(u, o.uid), e => e.code === 'ca_cas_settled' && e.details.until === until); await assert.rejects(save(u, { wars: { [o.uid]: { t: Date.now(), g: 'c' } } }), e => e.code === 'ca_war_casus'); }
+  await R.resolveRegion(reach, 'forbidden', { now: until + 5, parts: OFF, conf, by: 'test' }); const z = await cas(id); assert.deepEqual([z.st, z.live, z.open], ['gave', false, false]); assert.equal((await reach.doc('caPublic/' + a.uid).get()).get('bl'), undefined, 'nobody blamed');
+});
+
+test('a counter-offer: made once, taken by its sender alone', async () => {
+  const [a, b] = [await tester(), await tester()]; await nation(reach, a); await nation(reach, b);
+  const { casus: { id } } = await send(a, b.uid, { m: [{ k: 'hex', c: [LAND[2], LAND[3]] }, { k: 'tribute', n: 14 }] }), key = `${b.uid}_${id.toLowerCase()}o`, m = [{ k: 'hex', c: [LAND[3]] }, { k: 'tribute', n: 7 }];
+  await assert.rejects(answer(a, id, 'take'), e => e.code === 'ca_cas_none'); await assert.rejects(answer(b, id, 'offer', { m: [{ k: 'tribute', n: 30 }] }), e => e.code === 'ca_cas_less'); assert.deepEqual((await answer(b, id, 'offer', { m })).casus.o.m, m);
+  await assert.rejects(answer(b, id, 'offer', { m: [{ k: 'sorry' }] }), e => e.code === 'ca_cas_offered'); await assert.rejects(answer(b, id, 'take'), e => e.code === 'ca_cas_bad');
+  for (const q of [{ op: 'ldAnswer', id: key, a: 'yes', yes: true }, { op: 'ldAnswer', id: key, a: 'no' }]) await assert.rejects(call(a, q), e => e.code === 'ld_casus', JSON.stringify(q)); await assert.rejects(call(b, { op: 'ldWithdraw', id: key }), e => e.code === 'ld_casus');
+  const t0 = Date.now(), r = await answer(a, id, 'take'); assert.deepEqual([r.casus.st, r.casus.g.o, r.casus.g.l], ['gave', true, key]); assert.ok(Math.abs(r.casus.g.te - t0 - 7 * DAY / 4) < 60000, 'the tribute on the Reach’s clock'); assert.equal((await deal(key)).st, 'agreed');
+  /* its giver no longer holds the hex: the casus belli stands again, and is not answered twice */
+  assert.equal((await call(b, { op: 'ldFail', id: key, why: 'lost' })).st, 'void'); const c = await cas(id); assert.deepEqual([c.st, c.g, c.live, c.brk > 0], ['on', undefined, true, true]); await assert.rejects(answer(b, id, 'give'), e => e.code === 'ca_cas_broke');
+});
+
+test('to a computer nation of the Reach, and one from it: the scenarios', async () => {
   const [a] = [await tester()], [x, y] = REG_NPCS; await nation(reach, a);
   const r = await send(a, x.id, { m: [{ k: 'tribute', n: 7 }] }); assert.deepEqual([r.casus.npc, r.casus.dn], [true, x.name]);
   const s = await call(a, { op: 'frScenario', s: 'casus', npc: y.id }); assert.deepEqual([s.ok, s.name], [true, y.name]);
   const c = await cas(s.id); assert.deepEqual([c.u, c.d, c.st, c.w], [y.id, a.uid, 'on', s.w]); assert.equal((await call(a, { op: 'frScenario', s: 'casus', npc: y.id })).again, true);
+  /* it answers one with an apology; and it takes whatever it is offered itself */
+  const n = await call(a, { op: 'frScenario', s: 'casusans', npc: x.id }); assert.deepEqual([n.ok, n.gave], [true, false]); assert.deepEqual((await cas(r.casus.id)).o.m, [{ k: 'sorry' }]); assert.equal((await answer(a, r.casus.id, 'take')).casus.st, 'gave');
+  await assert.rejects(call(a, { op: 'frScenario', s: 'casusans', npc: x.id }), e => e.code === 'fr_scen_casus'); const o = await answer(a, s.id, 'offer', { m: [{ k: 'tribute', n: 7 }] }); assert.deepEqual([o.casus.st, o.casus.g.o, o.casus.hon], ['gave', true, undefined]);
 });
 
 test('a real region while ca1 is off: refused, and a war as it is today', async () => {
   const [a, b] = [await user({ dc: 'ca' }), await user({ dc: 'cb' })]; await nation(db, a, 20, { reg: 'meridian' }); await nation(db, b, 20, { reg: 'meridian' });
-  await assert.rejects(send(a, b.uid), e => e.code === 'ca_off');
+  await assert.rejects(send(a, b.uid), e => e.code === 'ca_off'); await assert.rejects(answer(a, 'cbRealRegio1', 'give'), e => e.code === 'ca_off');
   const t = Date.now(); await save(a, { wars: { [b.uid]: { t, g: 'c' } } }); assert.deepEqual(await warsOf(db, a), { [b.uid]: { t, g: 'c' } });
   assert.equal((await db.collection('caCasus').limit(1).get()).size, 0);
 });

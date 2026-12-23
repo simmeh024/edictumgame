@@ -79,7 +79,7 @@ const ppoPlayed=n=>ppo(n,'w')+ppo(n,'l')+ppo(n,'d');
  ['pp-upset','g','The Underdog','upset',`Beat a nation ${PPO_N.UPSET} Seals or more above you in Par Pari.`],
  ['pp-giant','p','Giant Killer','giant',`Beat a nation ${PPO_N.GIANT} Seals or more above you in Par Pari.`],
  ['pp-back','p','From Behind','back','Lose both of your own picks in a Par Pari match, and still win it.'],
- ['pp-day','x','Dawn to Dusk','day',`Win all ${PPO_N.TICKETS} of a day’s Par Pari matches.`]]
+ ['pp-day','x','Dawn to Dusk','day',`Win ${PPO_N.TICKETS} Par Pari attacks in one day.`]]
   .forEach(([id,t,nm,k,d])=>achDef('pp',id,t,nm,d,1,x=>ppoFeat(x.n,PPO_FEAT[k]),{fm:'bool'}));
 /* the world: nations beaten from many regions, a computer nation's too */
 [['pp-reg5','s','Far and Wide',5,'Beat nations from 5 regions in Par Pari.'],

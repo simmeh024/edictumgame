@@ -16,7 +16,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
 import { fakeDb } from './ca-fake-db.mjs';
 import * as C from '../functions/ca-casus-core.js';
 import * as D from '../functions/ca-casus-due.js';
@@ -33,6 +32,7 @@ import { warLetter } from '../functions/mail-core.js';
 import SCHEMA from '../functions/ca-config.json' with { type: 'json' };
 import { STAND_IN } from '../tools/ca-balance.mjs';
 import { OUT, current } from '../tools/ca-casus-lazy.mjs';
+import { COLS, at, page, settle } from './ca-casus-page.mjs';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const code = e => (e && e.details && e.details.code) || (e && e.code);
@@ -302,53 +302,16 @@ test('the letter and the push: who, why, what, and until when', () => {
 
 /* ── dark, and what is where ── */
 test('dark: a ca1 op of the lever group cb; its numbers; its records; its document public and the server’s alone', () => {
-  assert.ok(CA_OPS.ca1.includes('caCasus')); assert.equal(caPartOf('caCasus'), 'ca1'); assert.equal(caGroupOf('caCasus'), 'cb'); assert.deepEqual([...CA_GROUPS.cb.ops], ['caCasus']);
+  assert.ok(CA_OPS.ca1.includes('caCasus')); assert.equal(caPartOf('caCasus'), 'ca1'); assert.equal(caGroupOf('caCasus'), 'cb'); assert.deepEqual([...CA_GROUPS.cb.ops], ['caCasus', 'caCasusAns']);
   for (const k of Object.values(C.CAS_CFG)) { const e = SCHEMA.entries[k]; assert.ok(e && e.issue === 840 && e.part === 'ca1' && !valueError(e, e.def), k); }
   assert.equal(LEDGER_KINDS.casus.type, 'record');
   for (const f of ['firestore.rules', 'firestore.forbidden.rules']) { const m = read(f).match(/match \/caCasus\/\{id\} \{([\s\S]*?)\n {4}\}/); assert.ok(m, f); assert.match(m[1], /allow write: if (frIn\(\) && \()?false\)?;/); }
-  assert.deepEqual([...F.CA_VIEWS.public.fields], ['bases', 'title', 'sf', 'bl']);
+  assert.deepEqual([...F.CA_VIEWS.public.fields], ['bases', 'title', 'sf', 'bl', 'wn']);
   assert.equal(read(OUT), current(), 'game/lazy/cacasuscore.js is current: node tools/ca-casus-lazy.mjs');
 });
 
-/* ── the page: game/parts/js/2026-12-23-ca-casus.js, game/lazy/cacasuscore.js and game/lazy/cacasus.js, on stand-ins ── */
-const PART = read('game/parts/js/2026-12-23-ca-casus.js'), HELP = read('game/parts/js/0040-helpers.js');
-const helper = n => { const i = HELP.indexOf('\nfunction ' + n + '('); assert.ok(i >= 0, n); return HELP.slice(i + 1, HELP.indexOf('\n', i + 1)); };
-/* a map of 16 by 10 hexes: ours to the left, theirs to the right, their capital and another city in it */
-const COLS = 16, ROWS = 10, at = (r, c) => r * COLS + c;
-function page({ on = true, lever = true, npc = false, vsOut = { why: '' }, answer, nation = {}, h, war = false } = {}) {
-  const P = { asked: [], toasts: [], drawn: 0, declared: [], went: [], timers: [], subs: {}, cpw: 0 }, N = COLS * ROWS, clock = { t: NOW };
-  const MAP = { N, COLS, cx: [], cy: [], T: new Array(N).fill(2), nbr: new Int32Array(N * 6).fill(-1) };
-  for (let i = 0; i < N; i++) { const r = Math.floor(i / COLS), c = i % COLS; MAP.cx[i] = c * 17.32 + (r & 1 ? 8.66 : 0); MAP.cy[i] = r * 15;
-    (r & 1 ? [[0, 1], [0, -1], [-1, 0], [-1, 1], [1, 0], [1, 1]] : [[0, 1], [0, -1], [-1, -1], [-1, 0], [1, -1], [1, 0]]).forEach(([a, b], k) => { if (r + a >= 0 && r + a < ROWS && c + b >= 0 && c + b < COLS) MAP.nbr[i * 6 + k] = at(r + a, c + b); }); }
-  const id = npc ? 'npc-forbidden-x' : 'foe', foe = { id, npc, cap: at(4, 12), n: { name: 'Brask & Co' } }, me = { id: 'me', me: true, cap: at(4, 3), n: { name: 'Ardent' } };
-  const S = { db: null, uid: 'me', mode: 'world', view: 'visit', nation: { name: 'Ardent', ...nation }, confirmWar: null };
-  const T = { list: [me, foe], byId: { me: 0, [id]: 1 }, owner: Array.from({ length: N }, (_, i) => (i % COLS < 7 ? 0 : i % COLS < 15 ? 1 : -1)), count: [70, 80] };
-  let dlg = null; const L = {}, el = i => ({ id: i, focus() { P.focus = i; }, disabled: false });
-  const document = { hidden: false, activeElement: null, querySelector: q => (dlg && /aria-modal/.test(q) ? dlg : null), querySelectorAll: () => [], addEventListener: (e, f) => (L[e] = L[e] || []).push(f), body: { appendChild: o => { dlg = o; } },
-    createElement: () => ({ dataset: {}, remove() { dlg = null; } }), getElementById: i => (i === 'cas-dlg' ? dlg : !dlg ? null : i === 'cas-body' ? { set innerHTML(v) { P.body = v; } } : el(i)) };
-  const box = { S, MAP, HEX_R: 10, HEX_W: 17.32, REG: { id: REG, name: 'The Reach' }, CA_REG: REG, OBS: null, PV: null, tabPassive: false, regBlocked: () => false, NPC_SET: new Set(npc ? [id] : []), LZ_API: {}, CAB: { sum: new Map() }, NOTIF_SOURCES: [], HAP_REGION_SOURCES: [], DISPATCH_SOURCES: [], MAP_LAYERS: [], MAP_LEGEND: [],
-    caHere: () => on, caLvHere: g => g === 'cb' && lever, caCfg: k => VALS[k], regMs: ms => regionMs(REG, ms), esc: s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), list: l => l.join(', '), cap1: s => s[0].toUpperCase() + s.slice(1),
-    fmtWait: ms => Math.round(ms / 60000) + ' min', fmtDate: t => 'day ' + Math.round((t - NOW) / DAY), fmtTime: t => 'T+' + Math.round((t - NOW) / 60000), peaceWhen: t => 'T+' + Math.round((t - NOW) / 60000), placePhrase: c => 'at ' + c, nameOf: i => i, myId: () => 'me',
-    findNation: i => (i === id ? foe : i === 'me' ? me : i === 'npc-1' ? { id: i, npc: true, n: { name: 'Computer' } } : null), warWith: () => ({ war }), territory: () => T, cityState: () => ({ all: [{ fid: id, c: foe.cap }, { fid: id, c: at(5, 8) }] }),
-    cityList: () => [{ c: foe.cap, nm: 'Seat' }, { c: at(5, 8), nm: 'Porto' }], cityLabel: (n, c) => c.nm, alliancesOf: () => [{ id: 'al1', name: 'The Pact', srv: true }, { id: 'b', name: 'Computers', npc: true }], cpwVs: () => { P.cpw++; return { out: vsOut, in: { why: '' } }; },
-    toast: t => P.toasts.push(t), render: () => { P.drawn++; }, quietRender: () => { P.drawn++; }, updateMapPanel() {}, redrawMaps() {}, centerMain: c => { P.at = c; }, go: v => { P.went.push(v); S.view = v; }, NEAR_Z: 6, shell: () => '', lzWait: () => 'Loading',
-    warControls: x => (h !== undefined ? h : S.confirmWar === x.id ? '<div class="war-box"><div class="row"><button class="btn danger solid" data-act="war-declare" data-id="foe">Declare war</button></div></div>' : `<div class="row" style="margin-top:16px"><button class="btn danger" data-act="war-ask" data-id="${id}">Declare war…</button></div>`),
-    warOfficeView: () => '<header></header><div class="wo-grid"></div>', declareWar: i => { P.declared.push(i); }, localStorage: { m: {}, getItem(k) { return this.m[k] ?? null; }, setItem(k, v) { this.m[k] = v; } },
-    crypto: { getRandomValues: a => a.map((_, i) => i * 7 + 3) }, document, Map, Set, Math, Number, Object, Array, Uint8Array, JSON, String, Promise, Infinity, console, clearTimeout() {}, setTimeout: (f, ms) => { P.timers.push({ f, ms }); return 1; }, setInterval: f => { P.pop = f; },
-    window: { EDICTUM_PROBE: function () {}, claude: { use: async w => (w === 'referee' ? { caResolve: () => { P.resolves = (P.resolves || 0) + 1; return Promise.resolve(); } } : { request: async q => { P.asked.push(J(q)); return answer(q); } }) } } };
-  box.Date = class extends Date { constructor(...a) { super(...(a.length ? a : [clock.t])); } static now() { return clock.t; } };
-  const mods = {}; box.lzMod = n => mods[n] || (P.lazyOff ? null : (mods[n] = (vm.runInContext(read('game/lazy/' + n + '.js'), box), box.window.EdictumLazy[n](box.LZ_API[n]())))); box.lzLoad = async n => box.lzMod(n);
-  vm.createContext(box); vm.runInContext(helper('hexDist') + PART + '\nthis.CCB=CCB;this.casBluff=casBluff;this.casOpen=casOpen;', box);
-  const X = box.window.EDICTUM_PROBE.caCasus;
-  /* a casus belli between the two, as the server keeps it */
-  P.put = (more = {}, mine = true) => { const t = C.casTimes(VALS, NOW, fr), c = { id: ID, reg: REG, p: C.casPair('me', id), u: mine ? 'me' : id, un: 'A', d: mine ? id : 'me', dn: 'B', r: 'land', m: [{ k: 'hex', c: [at(2, 8), at(2, 9)] }, { k: 'sorry' }], at: NOW, ...t, st: 'on', live: true, open: true, ...more }; (mine ? box.CCB.out : box.CCB.in).set(c.id, c); if (c.live) box.CCB.live.set(c.id, c); return c; };
-  P.fire = (type, target, more = {}) => { for (const f of L[type] || []) f({ type, target, preventDefault() {}, stopPropagation() {}, ...more }); };
-  P.press = (cas, data = {}) => { const b = { dataset: { cas, ...data } }; b.closest = q => (q.includes('data-cas') ? b : null); P.fire('click', b); };
-  P.set = t => { t = { dataset: {}, ...t }; t.closest = q => (q === '#cas-dlg' ? dlg : null); P.fire('change', t); };
-  return Object.assign(P, { S, box, foe, me, X, clock, T, box2: () => X.warControls(foe), dlg: () => dlg });
-}
-const settle = () => new Promise(r => setTimeout(r, 5));
-
+/* ── the page: game/parts/js/2026-12-23-ca-casus.js, game/lazy/cacasuscore.js and game/lazy/cacasus.js, on stand-ins
+   (test/ca-casus-page.mjs) ── */
 test('the page: a war with a player begins with the form; a declaration from anywhere opens it', async () => {
   const P = page(); assert.match(P.box2(), /A war with Brask &amp; Co begins with a casus belli: your reason, and demands it has 38 min to answer\./); assert.match(P.box2(), /data-cas="open" data-id="foe">Send a casus belli…/); assert.doesNotMatch(P.box2(), /war-ask/);
   P.S.confirmWar = 'foe'; assert.doesNotMatch(P.box2(), /war-declare/, 'the war picker’s confirmation too');
@@ -365,19 +328,19 @@ test('the page: the form: a reason, up to three demands, hexes on the map of the
   assert.match(first, /id="cas-send" data-cas="send" disabled/); assert.match(first, /Choose your reason\./);
   for (const R of Object.values(C.CAS_REASONS)) assert.ok(first.includes(R.n), R.n); for (const D of Object.values(C.CAS_DEMANDS)) assert.ok(first.includes('<b>' + D.n + '</b>'), D.n);
   assert.match(first, /has until <b>T\+38<\/b> to answer/); assert.match(first, /counts against your reputation until day 8/); assert.match(first, /You can send Brask &amp; Co no other before T\+5040\. Once this one has run out, Brask &amp; Co may send you one\./);
-  P.set({ name: 'cas-r', value: 'land' }); assert.match(P.body, /Choose at least one demand\./);
-  P.set({ dataset: { k: 'hex' }, checked: true }); assert.match(P.body, /Choose the hexes you demand\./);
+  P.edit({ name: 'cas-r', value: 'land' }); assert.match(P.body, /Choose at least one demand\./);
+  P.edit({ dataset: { k: 'hex' }, checked: true }); assert.match(P.body, /Choose the hexes you demand\./);
   const theirs = [...P.body.matchAll(/data-cas="hex" data-c="(\d+)"/g)].map(m => +m[1]); assert.ok(theirs.length > 15); assert.ok(theirs.every(c => P.T.owner[c] === 1 && c !== P.foe.cap && c !== at(5, 8)), 'theirs alone, no city'); assert.ok(theirs.some(c => c % COLS === 7), 'from the border on');
   for (const c of theirs.slice(0, 11)) P.press('hex', { c: String(c) }); assert.match(P.body, /10 of 10 chosen\./); assert.equal((P.body.match(/aria-checked="true"/g) || []).length, 10); assert.match(P.body, /aria-disabled="true"/);
   for (const c of theirs.slice(2, 10)) P.press('hex', { c: String(c) }); assert.match(P.body, /You demand that Brask &amp; Co hand over 2 hexes\./);
-  P.set({ dataset: { k: 'city' }, checked: true }); assert.match(P.body, /<option value="88" selected>Porto<\/option>/); assert.doesNotMatch(P.body, /Seat/, 'not the capital');
-  P.set({ dataset: { k: 'leave' }, checked: true }); assert.match(P.body, /The Pact/); assert.doesNotMatch(P.body, /Computers/); assert.match(P.body, /id="cas-d-pay" data-k="pay" disabled/, 'three at most');
-  P.set({ dataset: { k: 'city' }, checked: false }); P.set({ dataset: { k: 'tribute' }, checked: true }); P.set({ id: 'cas-tribute', value: '30' });
+  P.edit({ dataset: { k: 'city' }, checked: true }); assert.match(P.body, /<option value="88" selected>Porto<\/option>/); assert.doesNotMatch(P.body, /Seat/, 'not the capital');
+  P.edit({ dataset: { k: 'leave' }, checked: true }); assert.match(P.body, /The Pact/); assert.doesNotMatch(P.body, /Computers/); assert.match(P.body, /id="cas-d-pay" data-k="pay" disabled/, 'three at most');
+  P.edit({ dataset: { k: 'city' }, checked: false }); P.edit({ dataset: { k: 'tribute' }, checked: true }); P.edit({ id: 'cas-tribute', value: '30' });
   P.press('send'); P.press('send'); await settle();
   assert.equal(P.asked.length, 1, 'one press'); assert.deepEqual({ ...P.asked[0], id: 0 }, { op: 'caCasus', id: 0, d: 'foe', r: 'land', m: [{ k: 'hex', c: theirs.slice(0, 2).sort((a, b) => a - b) }, { k: 'tribute', n: 30 }, { k: 'leave', a: 'al1' }] }); assert.match(P.asked[0].id, C.CAS_ID);
   assert.equal(P.dlg(), null); assert.equal(P.toasts.at(-1), 'Sent. Brask & Co has until T+38 to answer.'); assert.match(P.box2(), /Casus belli: <b data-cas-t="\d+">38 min<\/b> to answer<\/p><p>You gave Brask &amp; Co until T\+38\./);
   /* refused: the server's words, the form kept, the same id again */
-  let n = 0; const E = page({ answer: () => { n++; throw Object.assign(new Error(C.CAS_WHY.ca_cas_again), { code: 'ca_cas_again', details: { until: NOW + 600000 } }); } }); await E.X.casOpen('foe'); E.set({ name: 'cas-r', value: 'insult' }); E.set({ dataset: { k: 'sorry' }, checked: true }); E.press('send'); await settle(); E.press('send'); await settle();
+  let n = 0; const E = page({ answer: () => { n++; throw Object.assign(new Error(C.CAS_WHY.ca_cas_again), { code: 'ca_cas_again', details: { until: NOW + 600000 } }); } }); await E.X.casOpen('foe'); E.edit({ name: 'cas-r', value: 'insult' }); E.edit({ dataset: { k: 'sorry' }, checked: true }); E.press('send'); await settle(); E.press('send'); await settle();
   assert.match(E.body, /role="alert">You sent this nation a casus belli lately, or one between the two of you still stands\. You can send one T\+10\.</); assert.equal(n, 2); assert.equal(E.asked[0].id, E.asked[1].id);
   const small = page({ vsOut: { why: 'people', say: 'Brask is too small to attack: because.' } }); await small.X.casOpen('foe'); assert.match(small.dlg().innerHTML, /role="alert">Brask is too small to attack: because\.</); assert.match(small.dlg().innerHTML, /id="cas-send" data-cas="send" disabled/);
   E.fire('keydown', { closest: () => null }, { key: 'Escape' }); assert.equal(E.dlg(), null);

@@ -1448,7 +1448,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     // a design's section upgraded (ca-section.js, #815): 30 levels a model, bought one press each; thirty at once, then one every three seconds
     ...(isSectionOp(op) ? [['cse:' + uid, 30, 1 / 3]] : []),
     ...(isPowerOp(op) ? [['cpw:' + uid, 30, 1 / 3]] : []),
-    // a casus belli sent (ca-casus.js): three stand at once, so six at once, then one every twenty seconds
+    // a casus belli sent (ca-casus.js), or answered (ca-casus-settle.js): three stand at once, so six at once, then one every twenty seconds
     ...(isCasusOp(op) ? [['ccb:' + uid, 6, 1 / 20]] : []),
     // units ordered, or an order called off (ca-order.js, #819): a row of bases served at once; twenty, then one every three seconds
     ...(isOrderOp(op) ? [['cor:' + uid, 20, 1 / 3]] : [])]);

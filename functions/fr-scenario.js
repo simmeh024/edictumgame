@@ -15,6 +15,8 @@
      - casus  "Send me a casus belli": the computer nation sends the test nation one (functions/ca-casus.js, #840), with a
               reason and three demands. The test nation sees what a player would: the pop-up, the countdown, the
               headline. Once its time to answer has passed the tester may begin the war; the computer nation does not;
+     - casusans  "Answer my casus belli": the computer nation answers the one the test nation sent it (#842): its
+              counter-offer is an apology, and it gives in where an apology is all that is demanded;
      - pact   "Offer me a pact": the computer nation offers a treaty (a non-aggression pact unless another kind is
               chosen): treaties/{id} as a player's offer is (functions/treaties.js), which the tester accepts or
               declines on the Diplomacy page. A computer nation never offers one in the real world, so trAnswer reads
@@ -106,6 +108,16 @@ export const FR_SCENARIOS = Object.freeze({
       const r = await casusFromNpc(tx, db, { x, uid, name: n.name, reg: FR_SCEN_REGION, parts, cfg, now, dueAdd });
       if (r.again && (r.casus.st !== 'on' || r.casus.u !== x.id)) no('fr_scen_casus', `There has been a casus belli between ${x.name} and you lately. Choose another computer nation.`);
       return { npc: x.id, name: x.name, id: r.id, w: r.casus.w, ...(r.again ? { again: true } : {}) };
+    },
+  },
+  casusans: {
+    async run(tx, db, uid, n, d, now) {
+      const x = npcOf(d);
+      const [{ dueAdd, dueDrop }, { casusFromNpcAnswer }, { casusList, casusOf }, parts] = await Promise.all([import('./ca-resolver.js'), import('./ca-casus-settle.js'), import('./ca-casus-due.js'), caParts(db)]);
+      const c = casusList(await tx.get(casusOf(db, uid, x.id))).find(y => y.reg === FR_SCEN_REGION && y.u === uid && y.st === 'on' && y.x >= now);
+      if (!c) no('fr_scen_casus', `No casus belli of yours to ${x.name} stands. Send it one first, on its page.`);
+      const r = await casusFromNpcAnswer(tx, db, { c, reg: FR_SCEN_REGION, parts, now, dueAdd, dueDrop });
+      return { npc: x.id, name: x.name, id: c.id, gave: r.casus.st === 'gave', ...(r.dup ? { again: true } : {}) };
     },
   },
   pact: {

@@ -405,7 +405,7 @@
     if ((x.npc || /^npc-/.test(x.u || '')) && typeof G.npcFlag === 'function') { try { const fl = G.npcFlag(x.u); if (fl) return fl; } catch (e) {} }
     return x.fk ? flagOfKey(x.fk, x.nm) : '';
   };
-  /* when more ranked matches come (ppMoreAt): "+10 at 12:00 UTC", nothing when none would */
+  /* when more ranked matches come (ppMoreAt): "+25 at 12:00 UTC", nothing when none would */
   function moreHtml(P, tickets) {
     const m = P.ppMoreAt(tickets, Date.now());
     return m.n > 0 ? ` <small class="prp-more">+${m.n} at ${new Date(m.at).toISOString().slice(11, 16)} UTC</small>` : '';
@@ -1215,7 +1215,7 @@
       + sec('run', 'Longest run of wins', `The most attacks won in a row. A record counts from ${M.run}.`,
         r => `<span class="prb-s"><b class="num">${big(r.r)}</b> <span>in a row</span></span>${when(r)}`,
         +me.bs ? `${big(me.bs)} in a row${me.bsd ? `, ${esc(day(+me.bsd))}` : ''}` : '')
-      + sec('day', 'Most wins in a day', `The most attacks won in one UTC day, of the ${P.PP.TICKETS} a nation may play. A record counts from ${M.day}.`,
+      + sec('day', 'Most wins in a day', `The most attacks won in one UTC day, of the ${P.PP.TICKETS + P.PP.TOPUP} a nation may play. A record counts from ${M.day}.`,
         r => `<span class="prb-s"><b class="num">${big(r.r)}</b> <span>won</span></span>${when(r)}`,
         +me.bd ? `${big(me.bd)} won${me.bdd ? `, ${esc(day(+me.bdd))}` : ''}` : '')
       + sec('upset', 'Biggest upset', `The most Seals a nation stood above the nation that beat it, attacking or defending. Computer nations never count. A record counts from ${M.upset} Seals.`,

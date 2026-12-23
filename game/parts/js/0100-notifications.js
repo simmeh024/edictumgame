@@ -701,7 +701,7 @@ function normalizeGeo(d){
   if(g&&typeof g==='object'&&Array.isArray(g.b)&&Array.isArray(g.nb))n.geo={h:clamp(Math.round(num(g.h,0)),0,MAP.N),b:BIOME_KEY.slice(1).map((k,j)=>clamp(Math.round(num(g.b[j],0)),0,MAP.N)),co:clamp(Math.round(num(g.co,0)),0,MAP.N),is:g.is?1:0,nb:g.nb.filter(idOk).slice(0,6)};
   n.gw={};if(d.gw&&typeof d.gw==='object')for(const k of Object.keys(d.gw).slice(0,40))if(idOk(k))n.gw[k]=clamp(Math.round(num(d.gw[k],0)),-GW_MAX,GW_MAX);
   n.rec=sameMap&&Array.isArray(d.rec)?d.rec.filter(e=>e&&cellOk(e.c)&&MAP_T0[e.c]===1&&typeof e.t==='number'&&isFinite(e.t)).slice(0,REC_KEEP).map(e=>e.w===1?{c:e.c,t:e.t,w:1}:{c:e.c,t:e.t}):[];
-  n.bx=sameMap&&Array.isArray(d.bx)?d.bx.filter(e=>e&&cellOk(e.c)&&typeof e.t==='number'&&isFinite(e.t)&&idOk(e.to)&&idOk(e.fr)).slice(-400).map(e=>e.wr===1?{c:e.c,t:e.t,to:e.to,fr:e.fr,wr:1}:{c:e.c,t:e.t,to:e.to,fr:e.fr}):[];
+  n.bx=sameMap&&Array.isArray(d.bx)?d.bx.filter(e=>e&&cellOk(e.c)&&typeof e.t==='number'&&isFinite(e.t)&&idOk(e.to)&&idOk(e.fr)).slice(-400).map(e=>e.wr===1?{c:e.c,t:e.t,to:e.to,fr:e.fr,wr:1}:e.ci===1?{c:e.c,t:e.t,to:e.to,fr:e.fr,ci:1}:{c:e.c,t:e.t,to:e.to,fr:e.fr}):[];
   n.lcb=clamp(Math.round(num(d.lcb,0)),-6,whCreditCap(d));
   n.sent=Array.isArray(d.sent)?d.sent.filter(e=>e&&idOk(e.to)&&ISSUE_BY_ID[e.id]&&typeof e.t==='number'&&isFinite(e.t)).slice(-30).map(e=>({to:e.to,id:e.id,t:e.t})):[];
   n.shDone=Array.isArray(d.shDone)?d.shDone.filter(k=>typeof k==='string'&&k.length<=80).slice(-60):[];
