@@ -922,11 +922,21 @@ function ofeTryOn(n){const J=ofeJ(),d=OFE.d,out=[];const lk=o=>ofcLk(n,o);
   if(d.f&&lk(J.floor[d.f]))out.push(J.floor[d.f]);if(d.wp&&lk(J.paper[d.wp]))out.push(J.paper[d.wp]);if(d.wc&&lk(J.paint[d.wc]))out.push(J.paint[d.wc]);
   for(const q of d.p){const P=ofeP(q.k);if(lk(P))out.push(P);}return out;}
 /* what saving keeps: locked pieces go back to what they replaced, or out; a room left as it was built keeps no arrangement */
+/* the pieces of the room for the nation n, as they stood before what it may only try on: a piece the walls or a set's seats
+   made step aside (o: its place before and after) is back in its place, and so are the sofas that made way for a signature
+   with seats of its own (tk: each with its number in the list; ofeSet) */
+function ofeSeatsBack(n,p){
+  const lk=q=>ofcLk(n,ofeP(q.k)),s=p.find(q=>q.tk&&lk(q)),r=p.slice();
+  if(s)for(const [i,q] of s.tk)r.splice(Math.min(i,r.length),0,q);
+  return r.map(q=>q.o&&(s||lk(q))&&q.x===q.o[2]&&q.y===q.o[3]?{...q,x:q.o[0],y:q.o[1]}:q);
+}
+/* a piece moved to x, y by the editor itself, remembering where it stood */
+function ofeNudge(q,x,y){if(q.x===x&&q.y===y)return;const c=q.o&&q.o[2]===q.x&&q.o[3]===q.y;q.o=[c?q.o[0]:q.x,c?q.o[1]:q.y,x,y];q.x=x;q.y=y;}
 function ofeOut(n){
   const J=ofeJ(),d=OFE.d,lk=o=>ofcLk(n,o);let saved=null;try{saved=JSON.parse(OFE.saved||'null');}catch(e){}
   let dropped=0;const v={r:d.r};
   for(const [k,T] of [['f',J.floor],['wc',J.paint],['wp',J.paper]]){let x=d[k];if(x&&lk(T[x])){dropped++;x=saved&&saved[k]&&!lk(T[saved[k]])?saved[k]:'';}if(x)v[k]=x;}
-  v.p=[];for(const q of d.p){let k=q.k,a=q.a;const P=ofeP(k);if(!P)continue;if(lk(P)){dropped++;const W=q.w&&ofeP(q.w);if(W&&!lk(W)){k=q.w;a=q.wa||0;}else continue;}
+  v.p=[];for(const q of ofeSeatsBack(n,d.p)){let k=q.k,a=q.a;const P=ofeP(k);if(!P)continue;if(lk(P)){dropped++;const W=q.w&&ofeP(q.w);if(W&&!lk(W)){k=q.w;a=q.wa||0;}else continue;}
     if(v.p.length<OFC_PMAX)v.p.push([k,ofcR1(q.x),ofcR1(q.y),((Math.round(a)%360)+360)%360]);}
   const def=ofcDefault(J,d.r);
   if(!v.f&&!v.wc&&!v.wp&&JSON.stringify(v.p)===JSON.stringify(def.p))return {d:null,dropped};
@@ -976,9 +986,9 @@ function ofeSwap(role,k,quiet){
         for(const [ox,oy] of at){const c=Math.cos(da*Math.PI/180),s=Math.sin(da*Math.PI/180),q={k,x:cx+ox*c-oy*s,y:cy+ox*s+oy*c,a:0};const f=ofeClamp(k,q.x,q.y,0);q.x=f.x;q.y=f.y;d.p.push(q);}
       }
       for(const q of cur){
-        const P=ofeP(q.k);if(!ofcLk(S.nation,P)){q.w=q.k;q.wa=q.a;}
+        const P=ofeP(q.k);if(!ofcLk(S.nation,P)){q.w=q.k;q.wa=q.a;q.o=0;}
         if(!J.cat[q.k])q.a=((q.a+(P.a||0))%360+360)%360;
-        q.k=k;const f=ofeClamp(k,q.x,q.y,q.a);q.x=f.x;q.y=f.y;
+        q.k=k;const f=ofeClamp(k,q.x,q.y,q.a);ofeNudge(q,f.x,f.y);
       }
     }
     ofeSort(d);
@@ -1013,10 +1023,10 @@ function ofeSet(sid){
     let q=at(S_.sig.slice(1));const D_=S_.seats?{p:OFE.d.p.filter(o=>ofeRole(o.k)!=='sofa')}:OFE.d;
     if(S_.alt){let m=ofeOver(q,D_);for(const s of S_.alt){if(!m)break;const o=at(s),w=ofeOver(o,D_);if(w<m){m=w;q=o;}}}
     /* a signature with seats of its own (seats) takes the place of the sofas it would lie on, and the lamps that stood by
-       them step aside, straight away from it, as far as they need to */
-    if(S_.seats)OFE.d.p=OFE.d.p.filter(o=>ofeRole(o.k)!=='sofa'||!ofeOver(q,{p:[o]}));
+       them step aside, straight away from it, as far as they need to (ofeSeatsBack puts them back) */
+    if(S_.seats){q.tk=[];OFE.d.p=OFE.d.p.filter((o,i)=>ofeRole(o.k)!=='sofa'||!ofeOver(q,{p:[o]})||!q.tk.push([i,o]));}
     if(S_.seats)for(const o of OFE.d.p)if(ofeRole(o.k)==='lamp'&&ofeOver(q,{p:[o]})){const l=Math.hypot(o.x-q.x,o.y-q.y)||1;
-      for(let i=1;i<=12;i++){const p={...o,x:Math.round(o.x+(o.x-q.x)/l*6*i),y:Math.round(o.y+(o.y-q.y)/l*6*i)};if(!ofeFits(R,ofeP(o.k),p.x,p.y,p.a||0))break;if(!ofeOver(q,{p:[p]})&&!ofeOver(p,{p:OFE.d.p.filter(z=>z!==o)})){o.x=p.x;o.y=p.y;break;}}}
+      for(let i=1;i<=12;i++){const p={...o,x:Math.round(o.x+(o.x-q.x)/l*6*i),y:Math.round(o.y+(o.y-q.y)/l*6*i)};if(!ofeFits(R,ofeP(o.k),p.x,p.y,p.a||0))break;if(!ofeOver(q,{p:[p]})&&!ofeOver(p,{p:OFE.d.p.filter(z=>z!==o)})){ofeNudge(o,p.x,p.y);break;}}}
     OFE.d.p.push(q);}
   OFE.sel=-1;
 }
@@ -1025,7 +1035,7 @@ function ofeTakeOff(){
   ofeDo(d=>{
     let saved=null;try{saved=JSON.parse(OFE.saved||'null');}catch(e){}
     for(const [k,T] of [['f',J.floor],['wc',J.paint],['wp',J.paper]])if(d[k]&&ofcLk(n,T[d[k]]))d[k]=saved&&saved[k]&&!ofcLk(n,T[saved[k]])?saved[k]:'';
-    d.p=d.p.filter(q=>{if(!ofcLk(n,ofeP(q.k)))return true;const W=q.w&&ofeP(q.w);if(W&&!ofcLk(n,W)){q.k=q.w;q.a=q.wa||0;delete q.w;delete q.wa;return true;}return false;});
+    d.p=ofeSeatsBack(n,d.p).filter(q=>{if(!ofcLk(n,ofeP(q.k)))return true;const W=q.w&&ofeP(q.w);if(W&&!ofcLk(n,W)){q.k=q.w;q.a=q.wa||0;delete q.w;delete q.wa;return true;}return false;});
   });
   OFE.sel=-1;
 }

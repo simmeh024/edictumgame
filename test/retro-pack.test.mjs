@@ -135,7 +135,9 @@ test('locked until the pack is the nation’s, tried on and not saved, and it fu
     for (const q of O.d.p.filter(q => D2.cat[q.k] && !(r === 'circle' && q.k === 'c_loungerug'))) assert.ok(K2('ofeFits')(D2.rooms[r], D2.cat[q.k], q.x, q.y, q.a), `${r}: ${q.k} inside the walls`);
     { const h = O.d.p.find(q => q.k === 'm_loungepit'); over[r] = K2('ofeOver')(h, { p: O.d.p.filter(q => q !== h) }); }
     assert.equal(K2('ofeOut')(m).dropped, 0, `${r}: it all stays`);
-    const n = nation(r); edit(n); K2('ofeSet')('lounge'); assert.ok(!/"(._)?lounge./.test(JSON.stringify(K2('ofeOut')(n).d || {})), `${r}: tried on, not saved`); /* bd_lounge is the Board Room's own */
+    const n = nation(r), O2 = edit(n), was = JSON.stringify(K2('ofeOut')(n).d), first = JSON.stringify(O2.d); K2('ofeSet')('lounge'); assert.ok(!/"(._)?lounge./.test(JSON.stringify(K2('ofeOut')(n).d || {})), `${r}: tried on, not saved`); /* bd_lounge is the Board Room's own */
+    assert.equal(JSON.stringify(K2('ofeOut')(n).d), was, `${r}: and the room is as it was, its own sofas and lamps where they stood`);
+    K2('ofeTakeOff')(); assert.equal(JSON.stringify(K2('ofeFrom')({ r, ...JSON.parse(first), p: O2.d.p.map(q => [q.k, q.x, q.y, q.a]) }).p), JSON.stringify(JSON.parse(first).p), `${r}: taken off, the same`);
   }
   for (const r of CLEAR) assert.equal(over[r], 0, `${r}: the seats lie on nothing but the carpet`);
   for (const r of Object.keys(over)) assert.ok(r === 'circle' || over[r] <= (r === 'bunker' ? 110 : 80) /* its map table fills the room */, `${r}: ${over[r]}`);

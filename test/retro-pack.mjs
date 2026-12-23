@@ -33,7 +33,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function until(f, ms = 9000) { const t = Date.now(); for (;;) { let v; try { v = await f(); } catch (e) { v = false; } if (v || Date.now() - t > ms) return v; await sleep(120); } }
 const NOW = Date.UTC(2027, 0, 4, 12);
 const CAT = JSON.parse(fs.readFileSync(path.join(ROOT, 'functions', 'shop-catalogue.json'), 'utf8')).products.retropack;
-const HALL = ['c_loungerug', 's_loungesofa', 'd_loungekidney', 'l_loungelava', 'm_loungepit'];
+const HALL = ['c_loungerug', 'd_loungekidney', 'l_loungelava', 'm_loungepit']; /* in the Oval Office its ring of seats takes the place of both sofas */
 
 async function run(theme, viewport, tag) {
   const phone = tag === 'phone', ctx = await browser.newContext({ viewport, colorScheme: theme, hasTouch: phone }), page = await ctx.newPage(), errors = [];
@@ -115,7 +115,7 @@ async function run(theme, viewport, tag) {
   const open = async set => { await G(set => window.EDICTUM_PROBE.OFE().ofeOpen(set), set); return until(() => G(() => { const O = window.EDICTUM_PROBE.OFE().OFE; return O.on && !!document.querySelector('.ofe-setc') && O.d.p.map(q => q.k); })); };
   const tried = await open('lounge'), c1 = await G(() => { const c = [...document.querySelectorAll('.ofe-setc')].find(x => x.querySelector('b').textContent === 'The Sunken Lounge'); return { t: c && c.textContent.replace(/\s+/g, ' '), shop: !!(c && c.querySelector('[data-ofe="shop"][data-v="lounge"]')), lead: document.querySelector('.ofe-hint').textContent, out: window.EDICTUM_PROBE.OFE().ofeOut(window.__game.S.nation) }; });
   check(`${tag}: without the pack the lounge can be tried on, its card leading to the Shop`, !!tried && HALL.every(k => tried.includes(k)) && c1.shop && /Shop/.test(c1.t) && /Not yours/.test(c1.t) && /one from the Shop/.test(c1.lead), { tried, c1 });
-  check(`${tag}: and none of it would be saved`, !JSON.stringify(c1.out.d || {}).includes('lounge'), c1.out);
+  check(`${tag}: and none of it would be saved, the room's own sofas as they were`, c1.out.d === null && c1.out.dropped > 0, c1.out);
   await G(() => document.querySelector('.ofe-setc [data-ofe="shop"][data-v="lounge"]').click());
   check(`${tag}: “See the pack” leaves Redecorate for its page in the Shop, open on the lounge`, !!await until(() => G(() => !!document.querySelector('.shop-dr .shop-retropack') && document.querySelector('.shp-tile[aria-pressed="true"]')?.dataset.id === 'of-lounge' && !window.EDICTUM_PROBE.OFC().OFC.on)), await G(() => location.hash));
   await page.keyboard.press('Escape'); check(`${tag}: Escape closes it`, !!await until(() => G(() => !document.querySelector('.shop-dr')), 3000));
@@ -133,7 +133,7 @@ async function run(theme, viewport, tag) {
   check(`${tag}: with the pack the whole lounge is kept, first among the sets`, !!mine && saved.dropped === 0 && saved.f === 'loungeteak' && saved.wp === 'loungestripe' && saved.wc === 'loungecream' && HALL.every(k => saved.p.includes(k)) && /^The Sunken Lounge\s*Shop/.test(saved.first) && /Yours/.test(saved.first) && saved.worn, saved);
   await G(() => { const E = window.EDICTUM_PROBE.OFE(); if (E.OFE.on) E.ofeExit(); }); await sleep(900); await shot('office');
   const other = await G(() => { const E = window.EDICTUM_PROBE.OFE(), Q = window.__game, n = Q.S.nation; const v = E.ofcView(n, E.OFC_DEC.j, E.ofcDecOf(n)); window.EDICTUM_PROBE.rt.shop().doc = { owns: {} }; window.EDICTUM_PROBE.rt.enumShop(); const w = E.ofcView(n, E.OFC_DEC.j, E.ofcDecOf(n)); const m = Q.clone(n); return [new Set(v.p.map(q => q[0]).filter(k => /lounge/.test(k))).size, JSON.stringify(w).includes('lounge'), JSON.stringify(E.ofcView(m, E.OFC_DEC.j, E.ofcDecOf(m))).includes('lounge')]; });
-  check(`${tag}: a room shows none of it once the pack is not the nation's, nor for a nation the server does not vouch for`, other[0] === 5 && !other[1] && !other[2], other);
+  check(`${tag}: a room shows none of it once the pack is not the nation's, nor for a nation the server does not vouch for`, other[0] === 4 && !other[1] && !other[2], other);
 
   /* ── Roller Rink: closed without the pack, open with it, and it plays its own band ── */
   await own(false); await page.keyboard.press('Escape'); await G(() => { location.hash = '#nation'; window.__game.render(); });
