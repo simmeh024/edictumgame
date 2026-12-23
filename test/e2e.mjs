@@ -800,18 +800,23 @@ await A.screenshot({ path: path.join(OUT, 'referee-victory.png') });
   /* the referee's readiness as it was, for the battles below */
   await ownerDoc('armies/' + uidA + '?updateMask.fieldPaths=r&updateMask.fieldPaths=at', { method: 'PATCH', body: JSON.stringify({ fields: { r: army.r || v(6), at: v(Date.now()) } }) });
 }
+/* the battle just fought is in A's saved record first: a page made read-only sends nothing more, and where the computer
+   nation struck back and took A's hex again, B would go on seeing that hex as A's, rightly (CI, 23 Dec 2026) */
+await until(async () => { const n = await localNation(A); return n && !n._dirty && await text(A, '.ed-sync') === 'Synced'; }, 20000);
 // Keep the sender from overwriting the administrator's tamper fixture during the observer assertion.
 await A.evaluate(()=>{G.S.mode='readonly';G.render();});
 // conquests typed into A's record past the game: one without a seal, one with the seal of another hex
 await sleep(2500);
-const spare = await A.evaluate(npc => { const T = G.territory(), out = []; for (const [cell] of G.frontier(T)) { const o = T.list[T.owner[cell]]; if (o && o.id === npc) out.push(cell); } return out.slice(0, 2); }, war.npc);
+/* two hexes A never took: one it won and lost again carries a genuine seal in the record already */
+const spare = await A.evaluate(npc => { const T = G.territory(), out = [], had = new Set((G.S.nation.conq || []).map(e => e.c)); for (const [cell] of G.frontier(T)) { const o = T.list[T.owner[cell]]; if (o && o.id === npc && !had.has(cell)) out.push(cell); } return out.slice(0, 2); }, war.npc);
 const fA = await ownerFields('nations/' + uidA), recA = JSON.parse(fieldsText(fA)), at = Date.now();
 recA.conq = (recA.conq || []).concat({ c: spare[0], t: at - 2000 }, { c: spare[1], t: at - 1000, d: sealed.d, s: sealed.s, s2: sealed.s2 }); recA.updatedAt = at;
 await ownerDoc('nations/' + uidA, { method: 'PATCH', body: JSON.stringify({ fields: { ...fA, j: { stringValue: JSON.stringify(recA) }, updatedAt: { integerValue: String(at) }, ts: { timestampValue: new Date().toISOString() } } }) });
 check('another player’s game counts neither, and says why', spare.length === 2 && await until(() => B.evaluate(([a, at, cs]) => {
   const x = G.S.world[a]; if (!x || x.updatedAt !== at) return false;
   const T = G.territory(), why = (G.AUDIT.get(a) || {}).why || [];
-  return cs.every(c => T.owner[c] !== T.byId[a]) && why.some(w => /no seal from the referee/.test(w)) && why.some(w => /a seal the referee did not make/.test(w)); }, [uidA, at, spare]), 20000), JSON.stringify(spare));
+  return cs.every(c => T.owner[c] !== T.byId[a]) && why.some(w => /no seal from the referee/.test(w)) && why.some(w => /a seal the referee did not make/.test(w)); }, [uidA, at, spare]), 20000), JSON.stringify({ spare, at, seen: await B.evaluate(([a, cs]) => {
+  const x = G.S.world[a] || {}, T = G.territory(); return { at: x.updatedAt, owners: cs.map(c => (T.list[T.owner[c]] || {}).id), why: (G.AUDIT.get(a) || {}).why, conq: (x.conq || []).map(e => [e.c, e.t, e.n || '', e.s ? 1 : 0]) }; }, [uidA, spare]) }));
 // a genuine seal for odds asked against another nation (a computer nation, with no army to hold them to), spent on a hex
 // of the nation at war: the seal names that other nation, so the hex stays its holder's
 const odd = await A.evaluate(async ([npc, used]) => {
