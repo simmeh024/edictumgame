@@ -201,7 +201,7 @@ function faLineOf(d,R){
   return {id:d.id,a:String(v.a||''),nm:String(v.nm||'A nation').slice(0,80),x:String(v.x||'').slice(0,1000),t:Number(v.t)||0,
     mn:v.mn&&typeof v.mn==='object'&&!Array.isArray(v.mn)?v.mn:null,rv:v.rv&&typeof v.rv==='object'&&!Array.isArray(v.rv)?v.rv:null,gf:gifOf(v.gf),
     fa:R?R.id:'',fal:al,ro:v.ro==='ld'||v.ro==='d'?v.ro:'',fsys:['on','off','cq','anniv'].includes(v.sys)?v.sys:'',cq:FA_ID.test(v.cq||'')?v.cq:'',
-    w:true,ch:'fa',rg:reg,fl:typeof v.fl==='string'&&v.fl.length<=4000?v.fl:'',rk:Number.isInteger(v.rk)&&v.rk>=0?v.rk:-1,rkn:0,
+    w:true,ch:'fa',rg:reg,fl:typeof v.fl==='string'&&v.fl.length<=4000?v.fl:'',rk:Number.isInteger(v.rk)&&v.rk>=0?v.rk:-1,rkn:Number.isInteger(v.rkn)&&v.rkn>=0?v.rkn:0,
     al:N.nm?{n:N.nm,t:N.tg||'',c:N.col||'',y:R?R.ty:''}:null,fd:false};
 }
 function faChatSync(){
@@ -618,7 +618,7 @@ document.addEventListener('submit',e=>{const id=e.target&&e.target.id;if(!id||!/
   const A=faCur(),R=FA.rid&&FA.rels.get(FA.rid);if(!A)return;
   if(id==='fa-ask-form'){const to=e.target.dataset.id;faDo('faReq',{aid:A.id,to,x:(FA.f.intro||'').trim()},r=>{FA.to='';FA.f.intro='';faReqLoad(A.id,true);if(r.rid){toast('They had asked you already: diplomatic relations are established.');FA.rid=r.rid;}else{toast('Your request is sent. Its leader and Diplomatic Officer are told.');}});return;}
   if(!R)return;
-  if(id==='fa-chat-form'){const x=(FA.f.chat||'').trim();if(!x)return;faDo('faPost',{rid:R.id,x,mn:faMnIds(x),rk:rgwRank()},()=>{FA.f.chat='';const P=FA.priv.get(R.id);if(P)faSeenSet(R.id,P.mc+1);achPend('rch');},'post');return;}
+  if(id==='fa-chat-form'){const x=(FA.f.chat||'').trim();if(!x)return;faDo('faPost',{rid:R.id,x,mn:faMnIds(x),rk:rgwRank(),rkn:RK_MARK_VER},()=>{FA.f.chat='';const P=FA.priv.get(R.id);if(P)faSeenSet(R.id,P.mc+1);achPend('rch');},'post');return;}
   if(id==='fa-topic-form'){const ti=(FA.f.tti||'').trim(),x=(FA.f.tx||'').trim(),c=FA.f.tc||FA.fcat||'gen';if(ti.length<3){toast('Give the topic a title of at least three characters.');return;}if(!x){toast('Write something first.');return;}
     faDo('faTopic',{rid:R.id,c,ti,x},r=>{FA.f.newTopic=false;FA.f.tti='';FA.f.tx='';if(r.tid)FA.tid=r.tid;toast('Your topic is posted.');});return;}
   if(id==='fa-reply-form'){const x=(FA.f.rx||'').trim();if(!x)return;faDo('faReply',{rid:R.id,tid:FA.tid,x,...(FA.f.rq?{q:FA.f.rq}:{}),mn:faMnIds(x)},()=>{FA.f.rx='';FA.f.rq='';});return;}

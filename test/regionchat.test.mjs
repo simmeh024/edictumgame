@@ -115,8 +115,8 @@ test('a quick-command card keeps only its own fields, in range', async () => {
   assert.deepEqual(rcCardIn({ k: 'rank', i: 3, p: 120, n: 9, evil: '<b>' }), { k: 'rank', i: 3, p: 120, n: 9 });
   /* a card carries the numbering its rank is a place on (rkn, the game's RK_MARK_VER); a card from a game before the
      middle of the ladder grew sends none, and is read on the older numbering. A number out of range is dropped, not
-     refused, and the top of the ladder is well inside the bound (103 ranks on 25 November 2026, RC_RANKS 299). */
-  assert.deepEqual(rcCardIn({ k: 'rank', i: 102, p: 44400, n: 300, rkn: 2 }), { k: 'rank', i: 102, p: 44400, n: 300, rkn: 2 });
+     refused, and the top of the ladder is well inside the bound (123 ranks on 23 December 2026, RC_RANKS 299). */
+  assert.deepEqual(rcCardIn({ k: 'rank', i: 122, p: 68000, n: 300, rkn: 2 }), { k: 'rank', i: 122, p: 68000, n: 300, rkn: 2 });
   assert.deepEqual(rcCardIn({ k: 'rank', i: 3, p: 1, n: 1, rkn: 99 }), { k: 'rank', i: 3, p: 1, n: 1 });
   assert.deepEqual(rcCardIn({ k: 'nation', id: 'abc', pop: 1, ci: 1, hx: 1, i: 102, rkn: 2 }), { k: 'nation', id: 'abc', pop: 1, ci: 1, hx: 1, i: 102, rkn: 2 });
   assert.deepEqual(rcCardIn({ k: 'nation', id: 'abc', pop: 12.34, ci: 3, hx: 400, i: 5, al: '  The   Pact ', nm: 'ignored' }), { k: 'nation', id: 'abc', pop: 12.3, ci: 3, hx: 400, i: 5, al: 'The Pact' });

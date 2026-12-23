@@ -22,14 +22,15 @@
     for (const x of list) add(out, x.c);
     return out;
   }
-  const net = c => n(c.ap) - n(c.am) + n(c.bp) - n(c.bm);
+  /* the Seals into the ladder: the matches', and the Pots cashed in (ps; one paid because it was full is in ap) */
+  const net = c => n(c.ap) - n(c.am) + n(c.bp) - n(c.bm) + n(c.ps);
 
   /* the pace: the attackers' Seals a match over the last week, as a day of every match the limit allows, and how long
      that is from Paper to the top group */
   function pace(D, c7) {
     const m = n(c7.m);
     if (!m) return '<p class="hint">No match in the last seven days yet: the pace shows once nations play.</p>';
-    const per = (n(c7.ap) - n(c7.am)) / m, a = per * n(D.tickets), days = a > 0 ? Math.ceil(n(D.top) / a) : 0, gn = D.names && D.names.g || [], top = gn[gn.length - 1] || 'the top group';
+    const per = (n(c7.ap) - n(c7.am) + n(c7.ps)) / m, a = per * n(D.tickets), days = a > 0 ? Math.ceil(n(D.top) / a) : 0, gn = D.names && D.names.g || [], top = gn[gn.length - 1] || 'the top group';
     const flow = net(c7);
     return `<div class="adm-kpis">${[
       [signed(per), 'Seals an attack, on average'],
@@ -37,7 +38,7 @@
       [days ? `${days} ${days === 1 ? 'day' : 'days'}` : 'Never', `Paper to ${top} at that pace`],
       [signed(flow), 'Seals into the ladder, all matches'],
       [signed(m ? flow / m : 0), 'Seals into the ladder a match']].map(([v, l]) => `<div class="adm-kpi"><b class="num">${esc(String(v))}</b><span>${esc(l)}</span></div>`).join('')}</div>
-      <p class="hint">Over the last seven days: attackers gained ${big(c7.ap)} Seals and lost ${big(c7.am)}; defenders gained ${big(c7.bp)} and lost ${big(c7.bm)}. A match against a computer nation pays and costs half, and moves only the attacker.${days && days <= 28
+      <p class="hint">Over the last seven days: attackers gained ${big(c7.ap)} Seals and lost ${big(c7.am)}; defenders gained ${big(c7.bp)} and lost ${big(c7.bm)}. ${big(c7.pc)} Pots were cashed in for ${big(c7.ps)} Seals more, counted in the pace. A match against a computer nation pays and costs half, and moves only the attacker.${days && days <= 28
         ? ` <b class="pphe-warn">At this pace a nation that plays every match reaches ${esc(top)} in ${days} days, sooner than a season lasts.</b>` : ''}</p>`;
   }
 
@@ -52,7 +53,7 @@
   function days(D) {
     const cols = [['m', 'Matches'], ['p1', 'Nations'], ['nw', 'New'], ['n', 'Against computer nations', c => `${big(c.n)} <span class="hint">${pct(c.n, c.m)}</span>`],
       ['ch', 'Challenges'], ['sw', 'Swaps'], ['si', 'Stood in'], ['aw', 'Attacker won', c => pct(c.aw, c.m)], ['dr', 'Drawn'],
-      ['ap', 'Seals gained', c => big(n(c.ap) + n(c.bp))], ['am', 'Seals lost', c => big(n(c.am) + n(c.bm))], ['nt', 'Net', c => signed(net(c))],
+      ['ap', 'Seals gained', c => big(n(c.ap) + n(c.bp) + n(c.ps))], ['am', 'Seals lost', c => big(n(c.am) + n(c.bm))], ['nt', 'Net', c => signed(net(c))], ['pc', 'Pots cashed in'],
       ['up', 'Promotions'], ['us', 'Upsets'], ['cap', `All ${n(D.tickets)}`]];
     return `<div class="tbl-wrap"><table class="tbl pphe-days"><thead><tr><th>Day (UTC)</th>${cols.map(([, l]) => `<th class="num">${esc(l)}</th>`).join('')}</tr></thead>
       <tbody>${D.days.map(x => `<tr${x.d === D.day ? ' class="pphe-today"' : ''}><td>${esc(dayName(x.d))}${x.d === D.day ? ' <span class="chip">today</span>' : ''}</td>${cols.map(([k, , f]) => `<td class="num">${f ? f(x.c) : big(x.c[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
