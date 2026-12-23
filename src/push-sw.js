@@ -74,6 +74,8 @@ self.addEventListener('install', e => {
   self.skipWaiting();
   if (CFG.cache) e.waitUntil(precache().catch(() => {}));
 });
+/* the page asks again while this worker still waits (src/shim.js, swPrep, says why) */
+self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(Promise.all([(CFG.cache ? tidy() : wipe()).catch(() => {}), preload(CFG.cache).catch(() => {})])
   .then(() => self.clients.claim())));
 
