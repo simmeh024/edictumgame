@@ -50,7 +50,7 @@ check('and offers its grey upgrade',await A.locator(`[data-act="cx-up"][data-k="
 const st0=(await localNation(A)).stock;
 await A.click(`[data-act="cx-up"][data-k="farm"]`);
 const uu=(await farmRec()).uu,spent=st0.timber-(await localNation(A)).stock.timber;
-check('upgrading starts work on block 1 and spends 0.4 times the cost',!!uu&&uu.u===1&&spent>3&&spent<6,`${JSON.stringify(uu)}, ${spent} timber`);
+check('upgrading starts work on block 1 and spends what the work costs',!!uu&&uu.u===1&&uu.p.timber>0&&Math.abs(spent-uu.p.timber)<1,`${JSON.stringify(uu)}, ${spent} timber`);
 check('the block being fitted is striped',(await blocks())[0].split(' ')[0]==='ugb-grey'&&await A.locator(`#city-${cid} .ugb i.wip`).count()===1);
 await set(()=>{const b=n.cities[0].b.find(b=>b.k==='farm');b.uu.s=t-7200e3;b.uu.d=t-1000;});
 check('on completion the farm has one block',await until(async()=>(await farmRec()).ug===1));

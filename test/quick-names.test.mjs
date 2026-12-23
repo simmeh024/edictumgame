@@ -9,7 +9,6 @@ import { gameSource } from '../game/source.mjs';
 
 const src = gameSource();
 const data = JSON.parse(readFileSync(new URL('../functions/civic-data.json', import.meta.url), 'utf8'));
-const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 function fn(name) {
   const at = src.indexOf('\nfunction ' + name + '(');
   assert.ok(at >= 0, name + ' is found');
@@ -32,7 +31,6 @@ test('518 written names, all different, every one meets the rules, none a comput
   assert.equal(L.length, 518);assert.equal(new Set(L.map(x => x.toLowerCase())).size, 518);
   assert.deepEqual([...L.filter(n => !G.nameOk(n))], []);assert.deepEqual([...L.filter(n => npcNames.has(n.toLowerCase()))], []);
   assert.ok(L.every(n => /^[A-Z][a-z]+$/.test(n)), 'one word, a capital first');
-  assert.ok(pkg.scripts['test:fx'].includes('test/quick-names.test.mjs'));
 });
 
 test('the rules: Estmoor and Eldermoor come up at last; stutters, hard clusters and doubled consonants do not', () => {

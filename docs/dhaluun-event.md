@@ -42,7 +42,6 @@ Checks:
 
 ```sh
 node --test test/dhaluun-event.test.mjs
-node --test test/dhaluun-event-plan.test.mjs
 npx firebase emulators:exec --project demo-edictum --only firestore "node --test test/dhaluun-event-rules.test.mjs"
 ```
 
@@ -104,8 +103,8 @@ Publication checks that alliance membership and the region's nation snapshot hav
 then writes the event, private alliance-chat message and audit entry atomically. A repeat returns `already-applied`.
 The message stays as channel history after the disruption ends. No region-wide chat message is sent.
 
-`npm run test:dhaluun-customs` checks the deadline, stock catch-up, route allocation, exact message, atomic
-publication and the warning's desktop/mobile appearance in light and dark themes.
+The disruption ended on 26 November 2026; its tests went on 23 December 2026, with those of the other stages that only
+checked a launch or a notice that is over. The tests named on this page are the ones that remain.
 
 ## Saaveri's condemnation
 
@@ -135,8 +134,8 @@ wall or increase its defence. No browser has to stay open, and no scheduled job 
 as with other Assembly results, the first normal Assembly request after the deadline finalises the count.
 
 `test/dhaluun-assembly.test.mjs` covers the protected docket, ordinary player voting, operator atomicity, replay and
-reply deadline. `test/dhaluun-assembly-page.test.mjs` renders the complete motion on desktop and mobile and at the
-vote. `test/civic.test.mjs` exercises real publication and the single reply in the closing transaction on emulators.
+reply deadline.
+`test/civic.test.mjs` exercises real publication and the single reply in the closing transaction on emulators.
 
 ## The northern survey and Haalesh's purchased cabinet
 
@@ -175,9 +174,8 @@ land, wall, and Assembly votes are preserved. A nation/moderation or world-event
 writes; replay returns `already-applied`. Partial pre-existing escalation data requires inspection instead of being
 overwritten. No extra region-chat message is published by this stage.
 
-`test/dhaluun-north.test.mjs` checks publication, concurrency, replay and dated Assembly backing. The full-game
-browser test checks borders, city, historical views, exactly-once scandal delivery, government, pact and the visible
-Dispatch article. The civic emulator suite checks that Haalesh cannot be recruited away through the API.
+`test/dhaluun-north.test.mjs` checks publication, concurrency, replay and dated Assembly backing. The civic emulator suite
+checks that Haalesh cannot be recruited away through the API.
 
 ## Haalesh's delayed Assembly petition
 
@@ -214,7 +212,6 @@ The immutable territory descriptor supplies the client map and the native NPC re
 normal city, profile, alliance and battle systems, and later Assembly cycles. Historical maps and its own recognition
 count omit it. Its initial territory stays at seven hexes.
 
-`test/haalesh-exile.test.mjs` checks delay, preservation of occupied dockets, both outcomes, retries, native map/city
-allocation and historical voting. `test/haalesh-exile-ops.test.mjs` runs the real timed publication, closure, both outcomes
-and native alliance invitation against emulators. `test/haalesh-exile-page.test.mjs` checks both dockets and the voting
-card on desktop/mobile, pending/rejected absence, and the seven-hex native country after passage.
+`test/haalesh-exile.test.mjs` checks delay, preservation of occupied dockets, both outcomes and retries.
+`test/haalesh-exile-ops.test.mjs` runs the real timed publication, closure, both outcomes
+and native alliance invitation against emulators.

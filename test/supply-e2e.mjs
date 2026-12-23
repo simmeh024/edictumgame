@@ -18,8 +18,8 @@ const watch = p => p.ctx.addInitScript(() => { window.__toasts = []; addEventLis
 const toastHas = (p, re) => until(() => p.evaluate(src => (window.__toasts || []).some(t => new RegExp(src).test(t)), re.source), 90000);
 const why = (p, id) => p.evaluate(id => G.SC().scWhyNot(id, Date.now()), id);
 /* the notice queue keeps the newest five, so a burst of reward notices (linking an account brings several) can push out
-   one shown just before it: wait until no notice has shown for two seconds before a click whose notice is checked */
-const quiet = async p => { for (let calm = 0, end = Date.now() + 90000; calm < 2 && Date.now() < end; await sleep(1000)) calm = await p.evaluate(() => { const t = document.getElementById('toast'); return !t || t.hidden; }) ? calm + 1 : 0; };
+   one shown just before it: close each until none has shown for two seconds before a click whose notice is checked */
+const quiet = async p => { for (let calm = 0, end = Date.now() + 90000; calm < 2 && Date.now() < end; await sleep(1000)) calm = await p.evaluate(() => { const t = document.getElementById('toast'), up = !!t && !t.hidden; if (up) t.querySelector('.toast-x')?.click(); return !up; }) ? calm + 1 : 0; };
 
 const A = await player('sender'), B = await player('recipient');
 await watch(A); await watch(B);
@@ -117,7 +117,7 @@ check('the sender’s Gifts tab shows it opened', await until(async () => /Sent/
 const sendOne = async (r) => { await visit(A, uidB); await A.click('[data-act="sc-send-open"]'); await A.waitForSelector('#sc-dlg'); await A.fill('#sc-q-food', String(r)); await A.click('#sc-send'); await until(() => A.evaluate(() => !document.getElementById('sc-dlg')), 30000); };
 await sendOne(1); await sendOne(2);
 check('three caches filed today', await until(async () => (await docs()).filter(d => d.f === uidA).length === 3, 30000));
-await visit(A, uidB); await A.click('[data-act="sc-send-open"]');
+await visit(A, uidB); await quiet(A); await A.click('[data-act="sc-send-open"]');
 check('a fourth is refused until the day ends', /You have sent 3 Supply Caches today/.test(await why(A, uidB)) && await toastHas(A, /You have sent 3 Supply Caches today/) && await A.evaluate(() => !document.getElementById('sc-dlg')));
 check('Full Manifest is earned', await until(() => A.evaluate(() => !!(G.S.nation.ach && G.S.nation.ach['dip-scday'])), 20000));
 

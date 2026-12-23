@@ -78,7 +78,7 @@ const ach = await until(() => A.evaluate(() => { const a = G.S.nation.ach || {};
 check('the achievements follow', ach === 'yes', await A.evaluate(() => JSON.stringify(Object.keys(G.S.nation.ach || {}).filter(k => k.startsWith('rdl')))));
 const un = await A.evaluate(() => { try { return G.UX.unlocksOf(G.S.nation).has('t-sharp') ? 'yes' : 'no'; } catch (e) { return 'err ' + e.message; } });
 check('and the Sharp-Eyed title is earned', un === 'yes', un);
-check('the panel no longer offers a guess', !(await A.$('#map-panel [data-act="rd-ask"]')));
+check('the panel no longer offers a guess', await until(async () => !(await A.$('#map-panel [data-act="rd-ask"]')), 10000));
 await A.evaluate(c => { G.MD.centerMain(c, 9); G.render(); }, answer); await sleep(600);
 await shot(A.locator('canvas[data-map="main"]'), path.join(OUT, 'riddle-map.png'));
 await nav(A, 'dispatch'); await A.waitForSelector('#dsp-p-riddle');

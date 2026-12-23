@@ -75,6 +75,6 @@ No client writes any of them (firestore.rules). Index: `flagUp` (`st` ascending,
 - `test/flag-upload.test.mjs` (in `npm run test:fx`): the rules, the picture layer, the inlining, the rules file.
 - `test/flag-upload-ops.test.mjs` (`npm run test:flagup`, emulators): upload, serve, 304, dedupe, refusals, pacing,
   the portal's list, seen, remove, every new one seen, a removed nation's uploads.
-- `test/flag-upload.mjs` (`npm run test:flag-upload`, browser group 7): the Upload tab, pixel-for-pixel compression, a
+- `test/flag-upload.mjs` (`npm run test:flag-upload`, a CI browser suite): the Upload tab, pixel-for-pixel compression, a
   big photograph made smaller, the layer, a flag made into an image, the PNG export, refusals, saving, and the portal
   page for an admin and a moderator.

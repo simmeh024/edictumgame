@@ -8,8 +8,8 @@ works ahead instead of coming back for each one.
 - The server: `functions/build-rules.js` (the queue's rules on every save, called from `functions/civic.js`),
   `functions/shop-core.js` and `functions/shop.js` (the founder days), `functions/admin.js` (`founderDays`),
   `functions/stats-queue.js` (statistics).
-- Tests: `test/build-queue.test.mjs` (in `test:fx`), `test/build-queue-page.mjs` (`npm run test:build-queue`, CI browser
-  group 9), and two tests at the end of `test/shop-backend.test.mjs` (`npm run test:shop-backend`).
+- Tests: `test/build-queue.test.mjs` (in `test:fx`), `test/build-queue-page.mjs` (`npm run test:build-queue`, a CI
+  browser suite), and two tests at the end of `test/shop-backend.test.mjs` (`npm run test:shop-backend`).
 
 ## How the queue works
 

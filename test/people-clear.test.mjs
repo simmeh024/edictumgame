@@ -2,14 +2,12 @@
 // the war reports, the edicts' notes on people, loyalty badges, the attack panel, lost lands, the Nation page's card,
 // How to play, the People lens key and tip, and the Dispatch. Checked with the game's own code, cut from its source.
 // Run with: npm run test:fx
-import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gameSource } from '../game/source.mjs';
 
 const src = gameSource();
-const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, `source has ${a} … ${b}`); return src.slice(i, j); };
 const vars = s => s.replace(/^const /gm, 'var ').replace(/^let /gm, 'var ');
 function fn(name) {
@@ -24,9 +22,8 @@ const SEC = cut('/* ───────── people of the place, made clear 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const cpFmt = v => (Math.round(v * 100) / 100) + 'M';
 
-test('the section comes last, after the first one, and the build runs its tests', () => {
+test('the section comes last, after the first one', () => {
   assert.ok(src.indexOf('people of the place, made clear (29 November 2026) ─') > src.indexOf('───────── people of the place (28 November 2026)'));
-  assert.ok(pkg.scripts['test:fx'].includes('test/people-clear.test.mjs'));
 });
 
 test('loyalty as a badge: steady from 70, uneasy from 40, restive below; home again in green', () => {

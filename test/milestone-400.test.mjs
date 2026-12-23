@@ -2,7 +2,7 @@
 // boxes: 400 of every material and 2 gold bars; the silver achievement I Was Here at 400; the Quadringenary regalia,
 // four things for Customise (the Quadringenti card pattern, the Lapis frame, the Lapis seal, the epithet "of the Four
 // Hundred"); and an office pack, five pieces for Redecorate. These checks keep the pieces wired where the game asks for
-// them; the browser test (test/milestone-400.mjs) opens the boxes, wears the regalia and places a piece.
+// them; the browser test (test/milestone-gifts.mjs) opens the boxes, wears the regalia and places a piece.
 // Run with: node --test test/milestone-400.test.mjs
 import {readFileSync,existsSync} from 'node:fs';
 import {test} from 'node:test';

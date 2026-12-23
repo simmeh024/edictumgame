@@ -16,9 +16,9 @@ switched on), 23 and 24.
 - **Server**: none. A plan is saved as any border edit is, through `prvEdit`. The one new field is `n.prm`, kept in
   the private half of the record (`src/shim.js`, `NX_KEYS.prm`).
 - **Tests**:
-  - `test/province-borders.test.mjs` (first in `test:fx`) runs the planner on a small made-up map with a ridge, a
+  - `test/province-borders.test.mjs` (in `test:fx`) runs the planner on a small made-up map with a ridge, a
     river, five cities and an island.
-  - `test/province-borders.mjs` (`npm run test:province-borders`, browser suite `province-borders`, group 3) runs
+  - `test/province-borders.mjs` (`npm run test:province-borders`, browser suite `province-borders`) runs
     the panel, Use these, Redraw everything and the bell in the game's local mode (no emulators).
 
 ## What the player sees
