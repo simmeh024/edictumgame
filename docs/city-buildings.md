@@ -54,6 +54,6 @@ written. It respects the chat window's floor (`RGC_SHOW`).
   other, the Religiousness cap and the state religion, irrigation, the Conservatory's upgrades and styles, the Studio's
   locks, and the premiere lines.
 - `test/anthem.test.mjs`: the six styles' fingerprints, progressions, rhythms, metres and grooves.
-- `test/city-buildings-page.mjs` (`npm run test:city-buildings-page`, browser group 3, local mode): the Build tab with
+- `test/city-buildings-page.mjs` (`npm run test:city-buildings-page`, a CI browser suite, local mode): the Build tab with
   icons, the Hall turned away by a Temple, the Aqueduct's row, the Studio locked and then open, adoption, the premiere
   line playing the anthem, and the skyline.

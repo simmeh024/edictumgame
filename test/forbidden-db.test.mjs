@@ -109,7 +109,7 @@ test('Deploy and Preview check the database before they deploy anything, then de
     assert.match(y, /npx firebase deploy --only firestore:rules,firestore:indexes --project "\$PROJECT_ID" --non-interactive\n\s+# and the Forbidden Reach's database[\s\S]*?npx firebase deploy --config firebase\.forbidden\.json --only firestore:forbidden --project "\$PROJECT_ID" --non-interactive/, f);
     assert.doesNotMatch(y, /databases create|firestore:databases:create/, f + ': nothing creates a database');
   }
-  assert.match(read('.github/workflows/preview.yml'), /- name: Verify the Forbidden Reach's generated rules\n\s+run: node tools\/forbidden-rules\.mjs --check/);
+  assert.match(read('scripts/ci-server.mjs'), /cmd: 'node tools\/forbidden-rules\.mjs --check'/, 'and every pull request checks that they are current (preview.yml runs ci-server.mjs)');
 });
 
 test('the check: only a database that is there lets the deploy go on, and a missing one says what to create', () => {

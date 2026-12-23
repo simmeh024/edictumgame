@@ -259,7 +259,10 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `muster.refund` | Muster Day: the share of the tier I prices refunded to a nation that stands its army down | 100% | #809 |
 | `order.arms.minutes` | Minutes a production line takes for one batch of small arms, tier I, II, III and on | 10, 20, 30 minutes | #786 |
 | `order.batch` | Units a production line builds in one batch’s time | 10 units | #786 |
-| `order.queue` | Orders one factory holds at once, the one it is building included | 5 orders | #819 |
+| `order.bulk.cut` | The bulk discount at each step, as a share of the list price (0.05 is 5% off) | 5%, 10% | #820 |
+| `order.bulk.from` | Units in one order from which it costs less: the first and the second step of the bulk discount | 25, 100 units | #820 |
+| `order.floor` | The least an order pays, as a share of the list price, whatever is taken off it | 50% | #820 |
+| `order.queue` | Orders one factory holds at once, the ones it is building included | 5 orders | #819 |
 | `order.tanks.minutes` | Minutes a production line takes for one batch of tanks, tier I, II, III and on | 15, 30, 45 minutes | #786 |
 | `phase.minutes.t1` | Minutes each of the five design phases of a tier I model takes (a whole build: 32 minutes, the region's own time) | *set in the portal* | #814 |
 | `phase.minutes.t2` | Minutes each of the five design phases of a tier II model takes (a whole build: 3 hours, the region's own time) | *set in the portal* | #814 |
@@ -291,6 +294,7 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `section.step` | How much more each section level of a model costs than the one bought before it | 12% | #815 |
 | `section.units` | All 30 section levels of a model cost: that many units of it at their price, tier I, II, III and on | *set in the portal* | #815 |
 | `section.weak` | The share of its weaknesses (counters below 0) self-defence takes away, level I to V; nothing while unset | *set in the portal* | #815 |
+| `starter.units` | The free starter division of a newly founded base: tier I small-arms units and tanks, in that order | 20, 10 units | #820 |
 | `strength.exp` | The experience factor of each band: Green, Trained, Veteran, Elite, Legendary | 1, 1.05, 1.1, 1.2, 1.3 times | #791 |
 | `strength.morale` | Morale's factor at a base with morale 0 and at one with morale 100 | 0.85, 1.1 times | #791 |
 

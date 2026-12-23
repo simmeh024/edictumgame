@@ -137,13 +137,13 @@ test('due events: only the server adds them, never before now, only of a kind wi
   R.dueDrop(w, db, 'late1');
   assert.deepEqual(writes[3], ['-caDue/late1']);
   /* the kinds named today: a base's upgrade has its handler (#798, functions/ca-base-levels.js), and so has a base
-     building's (#799, functions/ca-base-bld.js, sharing the upgrade's load); a march arriving and the ground changing have
+     building's (#799, functions/ca-base-bld.js, which reads what the upgrade's load reads); a march arriving and the ground changing have
      theirs (#825, functions/ca-march-due.js, test/ca-march.test.mjs); the others have none yet, so nothing can add them
      until their features come */
   assert.deepEqual(Object.keys(R.RES_KINDS), ['arrive', 'siege', 'warn', 'baseUp', 'bldUp', 'ground', 'phaseUp', 'orderUp', 'casus']);
   for (const k of ['siege', 'warn']) assert.throws(() => R.dueAdd(w, db, { reg: 'forbidden', parts: OFF, k, at: 500, now: 200 }), e => code(e) === 'ca_due_kind', k);
   assert.equal(typeof R.RES_KINDS.baseUp.load, 'function'); assert.equal(typeof R.RES_KINDS.baseUp.run, 'function');
-  assert.equal(R.RES_KINDS.bldUp.load, R.RES_KINDS.baseUp.load, 'one load a nation a run'); assert.equal(typeof R.RES_KINDS.bldUp.run, 'function');
+  assert.equal(typeof R.RES_KINDS.bldUp.load, 'function'); assert.equal(typeof R.RES_KINDS.bldUp.run, 'function');
   for (const bad of [{ k: 'zz' }, { at: NaN }, { at: '5' }, { dep: 'x' }, { u: 'a/b' }, { x: 'a b' }, { d: [1] }, { d: { s: 'x'.repeat(3000) } }, { id: '__proto__' }, { reg: 'Bad Reg' }])
     assert.throws(() => R.dueAdd(w, db, { reg: 'forbidden', parts: OFF, k: 'test', at: 500, now: 200, kinds, ...bad }), e => /^ca_due/.test(code(e)) || code(e) === 'ca_off', JSON.stringify(bad));
   /* the index the run's query needs */

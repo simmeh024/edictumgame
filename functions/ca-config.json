@@ -904,8 +904,53 @@
       "max": 50,
       "unit": "orders",
       "def": 5,
-      "label": "Orders one factory holds at once, the one it is building included",
+      "label": "Orders one factory holds at once, the ones it is building included",
       "issue": 819
+    },
+    "order.bulk.from": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 2,
+      "max": 500,
+      "len": [2, 2],
+      "rising": true,
+      "unit": "units",
+      "def": [25, 100],
+      "label": "Units in one order from which it costs less: the first and the second step of the bulk discount",
+      "issue": 820
+    },
+    "order.bulk.cut": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0,
+      "max": 1,
+      "len": [2, 2],
+      "rising": true,
+      "unit": "share",
+      "def": [0.05, 0.1],
+      "label": "The bulk discount at each step, as a share of the list price (0.05 is 5% off)",
+      "issue": 820
+    },
+    "order.floor": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "share",
+      "def": 0.5,
+      "label": "The least an order pays, as a share of the list price, whatever is taken off it",
+      "issue": 820
+    },
+    "starter.units": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 0,
+      "max": 100,
+      "len": [2, 2],
+      "unit": "units",
+      "def": [20, 10],
+      "label": "The free starter division of a newly founded base: tier I small-arms units and tanks, in that order",
+      "issue": 820
     },
     "battle.spread": {
       "part": "ca1",

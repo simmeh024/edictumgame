@@ -1,7 +1,7 @@
-/* ───────── Citadel Ares: orders for units on the Cities page (#819; docs/ca-orders.md; a lazy page) ─────────
+/* ───────── Citadel Ares: orders for units on the Cities page (#819, #820; docs/ca-orders.md; a lazy page) ─────────
    Under the base buildings: the form (the base, the model, how many, where they go) with the price and the time as they
-   would be charged and kept now, and each factory's orders: how many are built, when the next batch and the last are
-   done, and Call off with what comes back. The rules are the server's own (lazy page caordercore, written from
+   would be charged and kept now, the discount of a large order in it, and each factory's lines and orders: how many are
+   built, when the next batch and the last are done, and Call off with what comes back. The rules are the server's own (lazy page caordercore, written from
    functions/ca-order-core.js), so the page refuses with the server's words before it asks. The price is set aside and
    saved first, under the order's own id (corPay, game/parts/js/2026-12-22-ca-orders.js). Barracks room and the manpower
    pool are warnings only: nothing is refused for them.
@@ -54,7 +54,7 @@
     if (!F.b || !F.M) return { F, why: F.b ? 'ca_ord_model' : 'ca_ord_base', P: null, line: [] };
     const V = vals(), line = C.ordLine(orders(), F.b.id, C.ORD_FAC[F.M.ws], now);
     const why = C.ordWhy(V, { b: F.b, ws: F.M.ws, mark: F.M.mark, c: F.c, line });
-    return { F, why, line, V, P: C.ordCountOk(F.c) ? C.ordPlan(V, { ws: F.M.ws, tier: F.M.tier, c: F.c }, line, now, ms) : null };
+    return { F, why, line, V, P: C.ordCountOk(F.c) ? C.ordPlan(V, { ws: F.M.ws, tier: F.M.tier, c: F.c, b: F.b }, line, now, ms) : null };
   }
   /* what the nation has towards an order: its stock and gold bars, and what it set aside for one that did not go through */
   function have(now) {
@@ -63,13 +63,16 @@
     return out;
   }
   const lackOf = (p, h) => K().ORD_RES.filter(r => (p[r] || 0) > h[r] + 1e-6).map(r => { const x = Math.ceil(p[r] - h[r] - 1e-6); return r === 'gold' ? `${n0(x)} gold bar${x === 1 ? '' : 's'}` : `${n0(x)} ${r}`; });
-  /* the most of a model its stock pays for */
-  function most(u, h) {
+  /* the most of a model ({ws, tier}) its stock pays for. Counted down from the top: with a discount, 25 can cost less
+     than 24 */
+  function most(V, { ws, tier }, h) {
     const C = K();
-    let lo = 0, hi = C.ORD_MAX;
-    while (lo < hi) { const c = Math.ceil((lo + hi) / 2); if (lackOf(C.ordCost(u, c), h).length) hi = c - 1; else lo = c; }
-    return lo;
+    for (let c = C.ORD_MAX; c > 0; c--) { const P = C.ordPrice(V, { ws, tier, c }); if (P && !lackOf(P.p, h).length) return c; }
+    return 0;
   }
+  /* a share as a percentage: 5%, 7.5% */
+  const pct = x => Math.round(x * 1000) / 10 + '%';
+  const linesSay = n => (n === 1 ? '1 line' : n + ' lines');
 
   /* ── the warnings: none of them refuses anything ── */
   /* the division's room, as the units would go in now */
@@ -100,15 +103,16 @@
     if (!F.M) return '';
     if (why === 'ca_ord_count' || !C.ordCountOk(F.c)) return `<p class="hint dn">${esc(C.ORD_WHY.ca_ord_count)}</p>`;
     if (!P) return `<p class="hint">${esc(C.ORD_WHY.ca_ord_unset)}</p>`;
-    const o = { ...P, st: 'on' }, first = Math.min(P.c, P.bt), free = !Object.keys(P.p).length;
-    let h = `<p class="cor-q"><b>${free ? 'Free' : esc(corCost(P.p))}</b> <span class="cor-t">· all ${P.c === 1 ? 'done' : n0(P.c) + ' built'} ${esc(when(C.ordEnd(o), now))}</span></p>`;
+    const o = { ...P, st: 'on' }, one = C.ordNext(o, 0), first = C.ordDue(o, one), free = !Object.keys(P.p).length;
+    let h = `<p class="cor-q"><b>${free ? 'Free' : esc(corCost(P.p))}</b> <span class="cor-t">${P.dc && !free ? `· ${pct(P.dc)} off ` : ''}· all ${P.c === 1 ? 'done' : n0(P.c) + ' built'} ${esc(when(C.ordEnd(o), now))}</span></p>`;
     const says = [];
     if (P.s > now) says.push(`It starts ${when(P.s, now)}, after the ${line.length === 1 ? 'order' : line.length + ' orders'} ahead.`);
-    if (P.c > first) says.push(`The first ${first} are ready ${when(C.ordNext(o, 0), now)}, then ${P.bt} more every ${P.bm < 6e4 ? 'few seconds' : fmtWait(P.bm)}.`);
+    /* every line free at once: a batch of each every time; else as each comes free */
+    if (P.c > first) says.push(`The first ${first} are ready ${when(one, now)}, then ${P.l.every(t => t === P.s) ? `${Math.min(P.c - first, P.l.length * P.bt)} more every ${P.bm < 6e4 ? 'few seconds' : fmtWait(P.bm)}` : 'the others, as each line of the factory comes free'}.`);
     if (says.length) h += `<p class="hint">${esc(says.join(' '))}</p>`;
     if (why) return h + `<p class="hint dn">${esc(C.ORD_WHY[why])}</p>`;
     const H = have(now), miss = lackOf(P.p, H);
-    if (miss.length) { const x = most(P.u, H); h += `<p class="hint dn">You need ${esc(list(miss))} more.${x ? ` You can pay for ${n0(x)}.` : ''}</p>`; }
+    if (miss.length) { const x = most(Q.V, F.M, H); h += `<p class="hint dn">You need ${esc(list(miss))} more.${x ? ` You can pay for ${n0(x)}${x > F.c ? ', which cost less' : ''}.` : ''}</p>`; }
     for (const w of [roomSay(F), barracksSay(F), cmpOrderWarn({ [F.M.m]: F.c }, onOrder())]) if (w) h += `<p class="cmp-warn" role="note">${esc(w)}</p>`;
     return h;
   }
@@ -119,7 +123,7 @@
   function formHTML(now) {
     const C = K(), Q = quote(now), F = Q.F;
     if (!F.b) return `<p class="hint">Units are built in a factory, and none of your bases has one yet. Build a Motor Pool for tanks or an Armoury for small arms, above: a base’s first factory is free.</p>`;
-    const opt = (v, t, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(t)}</option>`, f = C.ORD_FAC[F.M.ws];
+    const opt = (v, t, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(t)}</option>`, f = C.ORD_FAC[F.M.ws], ln = C.ordLines(Q.V, F.b, f) || 1;
     const groups = Object.entries(C.ORD_FAC).map(([ws, k]) => { const l = F.ml.filter(x => x.ws === ws); return l.length ? `<optgroup label="${esc(FAC_MAKES[k])}">${l.map(x => opt(x.m, `${x.nm} · Mk ${x.mark}`, x.m === F.M.m)).join('')}</optgroup>` : ''; }).join('');
     const none = Object.values(C.ORD_FAC).filter(k => !factories(F.b).includes(k));
     return `<div class="cor-form" role="group" aria-label="Order units"><div class="cor-fields">`
@@ -128,7 +132,7 @@
       + `<label class="cor-f cor-n"><span class="lbl">How many</span><input class="input" id="cor-n" data-cor="n" type="number" inputmode="numeric" min="1" max="${C.ORD_MAX}" step="1" value="${esc(String(COR.f.c))}"></label>`
       + `<label class="cor-f"><span class="lbl">Send them to</span><select class="input" id="cor-to" data-cor="to">${opt('', 'The base’s reserve', !F.to)}${F.divs.map(d => opt(d.id, DC().divName(d) + (d.mr ? ' (away)' : ''), d.id === F.to)).join('')}</select></label></div>`
       + `<div class="cor-quick" id="cor-quick" role="group" aria-label="How many">${[10, 50, 100, C.ORD_MAX].map(c => `<button type="button" class="btn ghost small" data-cor="c" data-n="${c}" aria-pressed="${F.c === c}">${c}</button>`).join('')}</div>`
-      + `<p class="hint">${F.bs.length > 1 ? '' : `Built at ${esc(baseName(F.b))}’s ${esc(FAC_SAYS[f])}. `}Tier ${ROMAN[F.M.tier]}, ${esc(corCost(unitSay(Q)) || 'free')} each.${none.length ? ` ${esc(none.map(k => `${baseName(F.b)} has no ${FAC_SAYS[k]}, so it builds no ${FAC_MAKES[k].toLowerCase()}`).join('. '))}.` : ''}</p>`
+      + `<p class="hint">${F.bs.length > 1 ? (ln > 1 ? `Its ${esc(FAC_SAYS[f])} has ${linesSay(ln)}. ` : '') : `Built at ${esc(baseName(F.b))}’s ${esc(FAC_SAYS[f])}${ln > 1 ? `, on ${linesSay(ln)}` : ''}. `}Tier ${ROMAN[F.M.tier]}, ${esc(corCost(unitSay(Q)) || 'free')} each.${none.length ? ` ${esc(none.map(k => `${baseName(F.b)} has no ${FAC_SAYS[k]}, so it builds no ${FAC_MAKES[k].toLowerCase()}`).join('. '))}.` : ''}</p>`
       + `<div id="cor-quote" aria-live="polite">${quoteHTML(Q, now)}</div>`
       + `<button type="button" class="btn" id="cor-go" data-cor="go"${ready(Q, now) ? '' : ' disabled'}>${esc(goText(Q))}</button></div>`;
   }
@@ -144,15 +148,15 @@
   }
 
   /* ── the orders of a factory, in the order it builds them ── */
-  function orderHTML(o, first, now) {
-    const C = K(), built = C.ordDue(o, now), next = C.ordNext(o, built), to = o.to ? divSay(o.to, o.b) : 'the reserve', acts = cabActs();
-    const time = o.s > now ? `starts ${when(o.s, now)}, all built ${when(C.ordEnd(o), now)}`
-      : (next !== null && next < C.ordEnd(o) ? `the next ${Math.min(o.bt, o.c - built)} ${when(next, now)}, ` : '') + `all built ${when(C.ordEnd(o), now)}`;
-    let h = `<li class="cor-o" data-id="${esc(o.id)}"><span class="cor-nm"><b>${n0(o.c)} × ${esc(nameOf(o.m))}</b> <span class="chip">${first ? 'Being built' : 'Waiting'}</span></span>`
-      + ` <span class="cor-say">${built || first ? `${n0(built)} of ${n0(o.c)} built · ` : ''}${esc(time)} · to ${esc(to)}</span>`;
+  function orderHTML(o, now) {
+    const C = K(), on = o.s <= now, built = C.ordDue(o, now), next = C.ordNext(o, built), to = o.to ? divSay(o.to, o.b) : 'the reserve', acts = cabActs();
+    const time = !on ? `starts ${when(o.s, now)}, all built ${when(C.ordEnd(o), now)}`
+      : (next !== null && next < C.ordEnd(o) ? `the next ${C.ordDue(o, next) - built} ${when(next, now)}, ` : '') + `all built ${when(C.ordEnd(o), now)}`;
+    let h = `<li class="cor-o" data-id="${esc(o.id)}"><span class="cor-nm"><b>${n0(o.c)} × ${esc(nameOf(o.m))}</b> <span class="chip">${on ? 'Being built' : 'Waiting'}</span></span>`
+      + ` <span class="cor-say">${on ? `${n0(built)} of ${n0(o.c)} built · ` : ''}${esc(time)} · to ${esc(to)}</span>`;
     if (COR.ui.off !== o.id) return h + (acts ? ` <button type="button" class="linkish small cor-x" data-cor="off" data-id="${esc(o.id)}" aria-label="Call off ${n0(o.c)} × ${esc(nameOf(o.m))}">Call off</button>` : '') + '</li>';
     const R = C.ordOff(o, now), back = R && Object.keys(R.rf).length ? corCost(R.rf) : '';
-    h += `<div class="cor-ask" role="group" aria-label="Call off this order"><p>${R ? `${R.cut ? `The ${n0(R.cut)} built are yours. ` : ''}${n0(R.left)} will not be built${back ? `, and ${esc(back)} ${Object.keys(R.rf).length === 1 && !(R.rf.gold > 1) ? 'comes' : 'come'} back to your stock` : ''}.${R.cut || o.s > now ? '' : ' The batch being built is not kept.'}` : esc(C.ORD_WHY.ca_ord_done)}</p>`
+    h += `<div class="cor-ask" role="group" aria-label="Call off this order"><p>${R ? `${R.cut ? `The ${n0(R.cut)} built are yours${R.less ? `, at the price of an order for ${n0(R.cut)}: the full discount was for all ${n0(o.c)}` : ''}. ` : ''}${n0(R.left)} will not be built${back ? `, and ${esc(back)} ${Object.keys(R.rf).length === 1 && !(R.rf.gold > 1) ? 'comes' : 'come'} back to your stock` : Object.keys(o.p || {}).length ? ', and nothing comes back' : ''}.${R.cut || !on ? '' : ' What is being built now is not kept.'}` : esc(C.ORD_WHY.ca_ord_done)}</p>`
       + `<div class="row">${R ? `<button type="button" class="btn small" data-cor="off-go" data-id="${esc(o.id)}"${COR.busy ? ' disabled' : ''}>Call it off</button> ` : ''}<button type="button" class="btn ghost small" data-cor="keep">${R ? 'Keep it' : 'Close'}</button></div></div>`;
     return h + '</li>';
   }
@@ -161,15 +165,20 @@
     let h = '';
     for (const b of cabMine()) for (const f of factories(b)) {
       const l = C.ordLine(orders(), b.id, f, now);
-      if (l.length) h += `<div class="cor-line" data-b="${esc(b.id)}" data-f="${f}"><h3 class="h3">${esc(baseName(b))}, ${FAC_SAYS[f]} <span class="hint">${l.length} of ${esc(String(max))} orders</span></h3><ol class="cor-list">${l.map((o, i) => orderHTML(o, i === 0, now)).join('')}</ol></div>`;
+      if (l.length) h += `<div class="cor-line" data-b="${esc(b.id)}" data-f="${f}"><h3 class="h3">${esc(baseName(b))}, ${FAC_SAYS[f]} <span class="hint">${linesSay(C.ordLines(V, b, f) || 1)} · ${l.length} of ${esc(String(max))} orders</span></h3><ol class="cor-list">${l.map(o => orderHTML(o, now)).join('')}</ol></div>`;
     }
     return h;
+  }
+  /* the discounts of large orders, in words: "Orders of 25 units or more cost 5% less, and 100 or more 10% less." */
+  function bulkSay(V) {
+    const C = K(), from = V[C.ORD_CFG.from], steps = Array.isArray(from) ? [...new Set(from)].map(c => ({ c, x: C.ordShare(V, c) })).filter((s, i, l) => s.x !== null && s.x < (i ? l[i - 1].x : 1)) : [];
+    return steps.length ? ` Orders of ${steps.map((s, i) => `${n0(s.c)}${i ? '' : ' units'} or more${i ? '' : ' cost'} ${pct(1 - s.x)} less`).join(', and ')}.` : '';
   }
   function section() {
     if (!caHere('ca1') || !cabMine().length) return '';
     const C = K(), V = vals(), now = Date.now(), bt = V[C.ORD_CFG.batch];
     let h = `<section class="section cor-sec" id="cor-sec" data-ca="ca1" aria-labelledby="cor-h"><h2 class="h2" id="cor-h">Unit orders</h2>`
-      + `<p class="hint">Order any model your nation holds, up to ${C.ORD_MAX} at a time. A factory builds ${esc(String(bt || 10))} at a time, one order after another. New units come in as each batch is done, Green, at the mark your design has then.</p>`;
+      + `<p class="hint">Order any model your nation holds, up to ${C.ORD_MAX} at a time. Each production line of a factory builds ${esc(String(bt || 10))} at a time, one order after another, and a higher level brings more lines.${esc(bulkSay(V))} New units come in as each batch is done, Green, at the mark your design has then.</p>`;
     if (COR.err) h += `<p class="err">${esc(COR.err)}</p>`;
     if (COR.all === null || COR.des === null) return h + (COR.err ? '' : '<p class="muted">Reading your orders…</p>') + '</section>';
     if (cabActs()) {

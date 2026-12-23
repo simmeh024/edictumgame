@@ -143,7 +143,7 @@ await A.click('#cba-go');
 check('posting asks first, naming the boards and the signature', await until(async () => /Welcome to the boards.*2 boards.*Pascal.*pinned/.test(await text(A, '#cba-ask'))));
 await A.click('#cba-yes');
 check('it reports a link for each board', await until(async () => (await A.$$('.cba-done [data-act="cba-open"]')).length === 2));
-check('the team’s topics are listed below the form', await until(async () => (await A.$$('.tbl-wrap tbody tr')).length === 2 && /Welcome to the boards/.test(await text(A, '.tbl-wrap'))),
+check('the team’s topics are listed below the form', await until(async () => (await A.$$('.tbl-wrap tbody tr')).length === 2 && /Welcome to the boards/.test(await text(A, '.tbl-wrap')), 20000),
   await A.evaluate(() => { const h = document.querySelector('.cba-lh'); return h ? h.parentElement.innerText.split('Topics signed by the team').pop().slice(0, 300) : 'no list'; }));
 await toBoard(C, home);
 check('players find it on their own board as an announcement', await until(async () => /Welcome to the boards/.test(await text(C, '.cbx-rows .cbx-row.pin')) && await C.$eval('.cbx-rows .cbx-row.pin .cbx-i', i => i.getAttribute('aria-label')) === 'Announcement'));
@@ -228,8 +228,8 @@ check('the notice opens the topic at a New line before the reply', await until((
 check('a button jumps to the first unread reply, counting them', /1 new reply since you last read/.test(await text(B, '.cb-jump')));
 check('the reaction is there for the author too, naming who', await until(() => B.evaluate(() => { const b = document.querySelector('.cb-post .cb-rx [data-v="heart"]'); return !!b && /Readerland/.test(b.title); })));
 check('reading the topic clears the count', await until(async () => (await badge(B)) === ''));
-await B.click('.cb-reps .cb-qt [data-act="cb-jump"]');
-check('the quote jumps to the quoted post', await until(() => B.evaluate(() => document.querySelector('.cb-post.cb-flash') !== null)));
+/* the post lights up for 1.6 seconds, and a redraw just then puts the light out: press again */
+check('the quote jumps to the quoted post', await until(async () => { await B.click('.cb-reps .cb-qt [data-act="cb-jump"]', { timeout: 3000 }); return B.evaluate(() => document.querySelector('.cb-post.cb-flash') !== null); }, 15000));
 
 // B mutes it: C's next reply brings nothing
 await B.click('.cb-fw [data-act="cb-follow"]');

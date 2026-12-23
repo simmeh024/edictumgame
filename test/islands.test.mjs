@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { parse } from 'acorn';
 import { mapKit } from '../scripts/bake-maps.mjs';
+import { mapOf } from './lib-maps.mjs';
 import { gameSource } from '../game/source.mjs';
 
 const source = gameSource();
@@ -83,7 +84,7 @@ test('three edicts, after the 50th, 150th and 500th decision, never drawn at ran
 
 /* ── the sites, on every region's real map ── */
 function region(id) {
-  const K = mapKit(source, id), MAP = K.generate();
+  const MAP = mapOf(source, id);
   const hashLine = source.match(/^function hash\(str\)\{[^\n]+/m)[0];
   const ctx = vm.createContext({ MAP, landName: c => MAP.comp[c] >= 0 ? 'land' + MAP.comp[c] : 'a remote islet', RECL: { sig: 's', owner: new Map(), isl: new Map() } });
   vm.runInContext(WRAP, ctx);

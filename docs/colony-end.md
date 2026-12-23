@@ -49,4 +49,4 @@ The rest happens either way, in one save (`cleDo`):
 ## Tests
 
 - `test/colony-end.test.mjs` (in `test:fx`): the sorting, the credits, the reasons, the plan, the record after it, the toast, the form, the clicks, the history and bell, and `c3AbandonInto`.
-- `test/colony-end-e2e.mjs` (`npm run test:colony-end`, CI suite `colony-end`, group 1): a colony of claims with a city and a road, let go; a colony on an abandoned coast, given back. Both are checked on two players' maps.
+- `test/colony-end-e2e.mjs` (`npm run test:colony-end`, CI suite `colony-end`): a colony of claims with a city and a road, let go; a colony on an abandoned coast, given back. Both are checked on two players' maps.

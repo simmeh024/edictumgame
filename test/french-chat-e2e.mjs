@@ -107,9 +107,11 @@ check('when they overflow, both arrows show, the left one dimmed at the start', 
 await F.screenshot({ path: OUT + '/french-chat-arrows.png' });
 await F.click('#rgc-dock .rgc-tarr[data-v="1"]');
 check('the right arrow steps the row on, and the left one wakes', await until(async () => { const s = await arrows(F); return s.x > 0 && !s.off[0]; }), JSON.stringify(await arrows(F)));
-await F.click('#rgc-dock .rgc-tarr[data-v="1"]'); await F.click('#rgc-dock .rgc-tarr[data-v="1"]');
+/* step until the arrow is dimmed: how many steps that takes depends on how far the smooth scroll was at each click */
+const steps = async (v, off) => { for (let i = 0; i < 8 && !(await arrows(F)).off[off]; i++) { await F.click(`#rgc-dock .rgc-tarr[data-v="${v}"]`, { timeout: 2000 }).catch(() => {}); await sleep(300); } };
+await steps(1, 1);
 check('at the end, the right arrow is dimmed', await until(async () => { const s = await arrows(F); return s.x >= s.max - 1 && s.off[1]; }), JSON.stringify(await arrows(F)));
-await F.click('#rgc-dock .rgc-tarr[data-v="-1"]'); await F.click('#rgc-dock .rgc-tarr[data-v="-1"]'); await F.click('#rgc-dock .rgc-tarr[data-v="-1"]');
+await steps(-1, 0);
 check('the left arrow steps back to the start', await until(async () => { const s = await arrows(F); return s.x <= 1 && s.off[0]; }), JSON.stringify(await arrows(F)));
 /* clicks quicker than the smooth scroll: each still counts a whole step */
 const burst = v => F.evaluate(v => { const b = document.querySelector(`#rgc-dock .rgc-tarr[data-v="${v}"]`); for (let i = 0; i < 3; i++) { b.disabled = false; b.click(); } }, v);

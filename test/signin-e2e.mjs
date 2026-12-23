@@ -3,7 +3,7 @@
 // switches to it, and deleting the account frees its Discord account. Email links come from the Auth emulator's
 // outbox; Discord is functions/discord.js's emulator stand-in (window.EDICTUM_DISCORD_EMU).
 import path from 'node:path';
-import { BASE, OUT, AUTH_HOST, PROJECT, check, finish, until, player, open, ready, found, openAccount, text, sideName, localNation, nationDoc, restGet,
+import { BASE, OUT, AUTH_HOST, FS_HOST, PROJECT, check, finish, until, player, open, ready, found, openAccount, text, sideName, localNation, nationDoc, restGet,
   restList, restListAdmin, accountExists, clearEmulators, nav, googlePopup } from './lib.mjs';
 
 await clearEmulators();
@@ -25,13 +25,18 @@ async function emailHasAccount(email) {
   return ((await r.json().catch(() => ({}))).users || []).length > 0;
 }
 // A guest's first save brings the recovery-code dialog once; dismiss it before using the account dialog, which
-// it would otherwise replace mid-step.
+// it would otherwise replace mid-step. The page's own helper (player() in lib.mjs) closes it too when it covers something
+// a test clicks, so it can be gone already: the code issued by the server and none pending here says so (waiting for a
+// dialog that had come and gone cost every founding here fifteen seconds, until 23 December 2026).
 async function founded(p, name) {
   const uid = await ready(p);
   await found(p, name);
   await until(() => nationDoc(uid));
-  if (await p.waitForSelector('[data-ed="recovery-saved"]', { timeout: 15000 }).catch(() => null))
-    await p.evaluate(() => document.querySelector('[data-ed="recovery-saved"]')?.click());
+  await until(async () => {
+    if (await p.isVisible('[data-ed="recovery-saved"]')) { await p.evaluate(() => document.querySelector('[data-ed="recovery-saved"]')?.click()); return true; }
+    const r = await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/accountIdentity/${uid}`, { headers: { authorization: 'Bearer owner' } });
+    return r.ok && !!(await r.json()).fields?.recoveryHash && await p.evaluate(u => localStorage.getItem('edictum.recovery.pending.' + u) === null, uid);
+  }, 15000);
   await until(async () => !(await p.isVisible('dialog.ed-dlg[open]')), 5000);
 }
 async function sendLink(p, email) {
@@ -43,6 +48,9 @@ async function sendLink(p, email) {
   await p.press('#ed-email', 'Enter');
   return until(async () => /Open the link we sent/.test(await heading(p)) && emailLink(email));
 }
+// A player whose part is over is gone: every one left open goes on playing the whole game, and some twenty at once
+// filled a machine's memory until a page no longer answered (23 December 2026).
+const gone = (...ps) => Promise.all(ps.map(p => p.ctx.close()));
 async function discordPopup(p, id, name, click = '[data-ed="discord"]') {
   await p.evaluate(([id, name]) => { window.EDICTUM_DISCORD_EMU = { id, name }; }, [id, name]);
   /* once more if the guest's recovery-code dialog took the account dialog's place */
@@ -85,6 +93,7 @@ await openAccount(B);
 await B.click('[data-ed="email"]');
 check('a guest without a nation is offered sign-in by email', /Sign in with email/.test(await heading(B)));
 const linkB = await sendLink(B, 'ava@example.com');
+await gone(B);
 const C = await player('C');
 const uidC0 = await open(C);
 await C.goto(linkB);
@@ -92,7 +101,8 @@ await C.waitForSelector('#ed-email[data-enter="email-finish"]', { timeout: 15000
 check('a link opened in another browser asks which address it was sent to', /Which address/.test(await heading(C)));
 await C.fill('#ed-email', 'ava@example.com');
 await Promise.all([C.waitForNavigation({ timeout: 15000 }), C.click('[data-ed="email-finish"]')]);
-check('and then plays that account’s nation', (await ready(C)) === uidA && uidC0 !== uidA && await until(async () => (await sideName(C)) === 'Avalon'));
+check('and then plays that account’s nation', (await ready(C)) === uidA && uidC0 !== uidA && await until(async () => (await sideName(C)) === 'Avalon', 20000));
+await gone(C);
 
 /* ── 3. a guest with a nation links an address that has an account: switching asks first ── */
 const D = await player('D');
@@ -110,8 +120,10 @@ if (!(await switched)) {
   const secondD = await until(async () => { const l = await emailLink('ava@example.com'); return l !== firstD && l; });
   await D.goto(secondD); /* the page then reloads as that account */
 }
-check('after switching, D plays that account’s nation', await until(async () => (await ready(D)) === uidA, 20000) && await until(async () => (await sideName(D)) === 'Avalon'));
+/* the account answers ready() before the page has loaded again: the nation's name gets the time of a page load */
+check('after switching, D plays that account’s nation', await until(async () => (await ready(D)) === uidA, 20000) && await until(async () => (await sideName(D)) === 'Avalon', 20000));
 check('and the guest nation left the region', (await restGet('nations/' + uidD0)).status === 404 && (await restGet('summaries/' + uidD0)).status === 404);
+await gone(D);
 
 /* ── 4. a guest with a nation links Discord ─────────────────────────────────── */
 const DC = '700000000000000001';
@@ -135,7 +147,7 @@ await openAccount(F);
 const signedIn = F.waitForNavigation({ timeout: 20000 });
 await discordPopup(F, DC, 'Dana');
 await signedIn;
-check('a new browser signs in to the Discord account’s nation', (await ready(F)) === uidE && await until(async () => (await sideName(F)) === 'Elmara'));
+check('a new browser signs in to the Discord account’s nation', (await ready(F)) === uidE && await until(async () => (await sideName(F)) === 'Elmara', 20000));
 check('and says so', await until(async () => /Signed in with Discord\. Welcome back to “Elmara”/.test(await toasts(F))));
 
 /* ── 6. a guest with a nation asks first; a Registered Nation keeps its own ── */
@@ -151,18 +163,20 @@ await A.keyboard.press('Escape');
 await openAccount(A);
 await discordPopup(A, DC, 'Dana');
 check('a Registered Nation is told the Discord account is someone else’s', await until(async () => /belongs to another Edictum account/.test(await text(A, '.ed-msg'))) && (await ready(A)) === uidA);
+await gone(A);
 
 /* ── 7. deleting the account frees its Discord account ─────────────────────── */
 await F.keyboard.press('Escape').catch(() => {});
 await openAccount(F);
 await F.click('[data-ed="delete"]');
-await Promise.all([F.waitForNavigation({ timeout: 20000 }), F.click('[data-ed="delete-yes"]')]);
+await Promise.all([F.waitForNavigation({ timeout: 45000 }), F.click('[data-ed="delete-yes"]')]);
 check('the account is deleted', await until(async () => !(await accountExists(uidE)), 10000));
 check('and its Discord account is free again', !(await restListAdmin('discordLinks')).some(d => d.id === DC));
 await G2.keyboard.press('Escape').catch(() => {});
 await openAccount(G2);
 await discordPopup(G2, DC, 'Dana');
 check('so another nation can link it', await until(async () => /Dana/.test(await text(G2, '.ed-acct-b')), 15000) && (await ready(G2)) === uidG);
+await gone(E, F, G2);
 
 /* ── 8. a browser loses its sign-in but keeps a Registered Nation ──────────── */
 // The browser's storage without Firebase's sign-in (IndexedDB, which storageState leaves out): what a browser
@@ -211,6 +225,7 @@ const uidH3 = await settled(H3);
 check('a stray copy is noticed and kept for its account', await until(async () => await H3.evaluate(() => JSON.parse(localStorage.getItem('edictum.parked') || 'null')?.uid).catch(() => null) === uidH, 20000));
 check('the browser starts again as a guest, and says why', await until(() => H3.isVisible('#d-name'), 15000) && await until(async () => /signed out of the account that holds “Harrowgate”/.test(await toasts(H3))));
 check('nothing was saved for the guest', !!uidH3 && uidH3 !== uidH && (await restGet('nations/' + uidH3)).status === 404 && await harrowgates() === 1);
+await gone(H3);
 
 /* ── 10. a guest nation carried into an account names the guest on its first save there ── */
 // doSwitch notes {from, to} (edictum.carry); the first save under `to` (revision 0) sends `from`, so the server may
@@ -275,6 +290,7 @@ await M4.goto(BASE + '/');
 const uidM4 = await settled(M4);
 check('a saved copy left after signing out is kept for its account', await until(async () => await M4.evaluate(() => JSON.parse(localStorage.getItem('edictum.parked') || 'null')?.uid).catch(() => null) === uidM3, 20000));
 check('the browser starts again as a guest, and says why', await until(() => M4.isVisible('#d-name'), 15000) && await until(async () => /signed out of the account that holds “Newfound”/.test(await toasts(M4))) && !!uidM4 && uidM4 !== uidM3 && (await restGet('nations/' + uidM4)).status === 404);
+await gone(M4);
 
 /* ── 14. a sign-in that fails after the guest's region copy went ───────────── */
 // Switching to an email address drops the guest nation from the region before the sign-in, as only the guest can.
@@ -294,6 +310,7 @@ check('with its region copy gone for now', (await restGet('nations/' + uidP)).st
 blockP = false;
 check('its next save puts it back in the region', await until(async () => (await nationDoc(uidP))?.rec?.name === 'Pellmont', 45000));
 check('and it is never taken for a nation dissolved elsewhere', !/dissolved on another device/.test(await toasts(P)) && (await localNation(P))?.name === 'Pellmont');
+await gone(P);
 
 /* ── 15. the copy moved into an account without a nation survives a write at unload ── */
 // doSwitch's "that account holds no nation" branch leaves with the moved copy (revision 0). leave() writes it back on
@@ -338,6 +355,7 @@ check('Q switches into the account without a nation, taking Quayside along', awa
 /* the new account answers ready() as soon as the sign-in lands, before leave() reloads the page: wait for that unload */
 check('the write at unload did run', await until(async () => await Q.evaluate(() => sessionStorage.getItem('test.unloadWrote')) === '1', 20000), JSON.stringify({ switchedAtOnce: await switchedQ, unloads: await Q.evaluate(() => JSON.parse(sessionStorage.getItem('test.unloadSeen') || '[]')) }));
 check('and a write at unload did not replace the moved copy', (await localNation(Q))?.motto !== 'Written at unload' && await until(async () => (await nationDoc(uidR))?.rec?.name === 'Quayside', 20000) && (await nationDoc(uidR)).rec.motto !== 'Written at unload');
+await gone(R, Q);
 
 /* ── 16. a link to keep a nation, opened in another browser (an email app's own) ── */
 // It must not sign in there: that made a separate, empty account for the address while the nation stayed a guest in
@@ -357,9 +375,11 @@ const pasted = await T.inputValue('#ed-link');
 check('and holds the link to paste there', /oobCode=/.test(pasted));
 check('it signs nobody in there', (await ready(T)) === uidT0 && await T.evaluate(() => G.S.civic?.account.kind) !== 'registered');
 check('and makes no account for the address', !(await emailHasAccount('sel@example.com')));
+await gone(T);
 await S.goto(pasted);
 check('pasted into the browser that asked, it links the nation there', await until(async () => (await ready(S)) === uidS) && await until(async () => /sel@example\.com/.test(await text(S, '.ed-acct-b')), 15000) && await registered(S) && (await sideName(S)) === 'Selbourne');
 /* a plain sign-in link (asked for by a guest without a nation) still works in any browser: section 2 */
+await gone(S);
 
 /* ── 17. a new guest emails itself its recovery code ────────────────────────── */
 const V = await player('V', { recovery: true });   // keep the recovery-code dialog open (lib.mjs dismisses it otherwise)
@@ -376,6 +396,7 @@ const letterV = await until(async () => (await restListAdmin('mailOutbox')).map(
 check('and the letter holds that code, naming no nation', !!letterV && /^EDC-/.test(shownV) && letterV.text.stringValue.includes(shownV) && !/Velmora/.test(letterV.html.stringValue));
 check('the dialog still asks the player to confirm they saved it', await V.isVisible('[data-ed="recovery-saved"]'));
 await V.click('[data-ed="recovery-saved"]');
+await gone(V);
 
 /* ── 18. Microsoft: a guest links it, and another browser switches to that account ── */
 // The Auth emulator stands in for Microsoft's window as it does for Google's (lib.mjs googlePopup works for both).

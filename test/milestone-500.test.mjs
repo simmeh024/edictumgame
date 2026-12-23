@@ -2,7 +2,7 @@
 // boxes: 250 of every material; the Quingenary regalia, four things for Customise (the Quingenti card pattern, the
 // Malachite frame, the Malachite seal, the epithet "of the Five Hundred"); and the Winter Lodge, a complete office for
 // Redecorate, locked like an achievement's set until its box is open. These checks keep the pieces wired where the game
-// asks for them and run the office editor's own code on the Winter Lodge; the browser test (test/milestone-500.mjs)
+// asks for them and run the office editor's own code on the Winter Lodge; the browser test (test/milestone-gifts.mjs)
 // opens the boxes, wears the regalia and furnishes the office.
 // Run with: node --test test/milestone-500.test.mjs
 import {readFileSync,existsSync} from 'node:fs';
