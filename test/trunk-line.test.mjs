@@ -232,6 +232,8 @@ test('the board: calls are read as the server writes them, a nation counts itsel
   h = ctx.jvcBoardHTML(T, NOW, '');
   assert.match(h, /Your call for partners/); assert.match(h, /data-act="jvc-propose" data-id="b">Propose to them/); assert.match(h, /data-act="jvc-close"/);
   assert.doesNotMatch(h, /data-act="jvc-form"/, 'one call at a time');
+  /* jvcPropose reads the real clock, so the call must be open today, not only at NOW (it ran out on 23 December 2026) */
+  JV.calls.get('a').ex = Date.now() + DAY;
   ctx.jvcPropose('b');
   assert.equal(JV.call, true); assert.equal(JV.to, 'b'); assert.equal(JV.k, 'rail'); assert.equal(ctx.AL.tab, 'ventures');
   assert.match(ctx.jvcRegionHTML(NOW), /<b>Bel<\/b>: a border railway from Bel City, toward anyone\./);

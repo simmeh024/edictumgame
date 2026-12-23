@@ -2105,13 +2105,13 @@ function rsMilestoneHTML(n,now){
    rsLabState reads how far the works have got: the five stages built (st), how far the stage in progress is (f: three
    fifths the materials delivered, two fifths the works' time gone), whether the builders are at work (works), and,
    once it is open, the institution (l) and the next one rising (xl, xf: its stages so far, the current one partly).
-   rsLabArt draws it: the plan of what is still to come in dashed outline, what is built in full, the part under way
-   rising from the ground behind scaffolding with a tower crane over it (its load swings while the builders work, never
-   with reduced motion), then the opening: flags, bunting, a ribbon, a crowd and lit windows. Each institution adds its
-   own building: an east wing, a west wing and a dome, a research tower, the Grand Academy's colonnade and great dome, an
-   observatory pavilion, a glass hall, a clock tower, and gilding for the Eternal Academy. */
+   rsLabArt draws it, with game/lazy/labart.js (fetched when the page first shows it): the plan of what is still to come in
+   dashed outline, what is built in full, the part under way rising behind scaffolding with a tower crane over it, then the
+   opening. Each institution adds its own building: an east wing, a west wing and a dome, a research tower, the Grand
+   Academy's colonnade and great dome, an observatory pavilion, a glass hall, a clock tower, and gilding and a golden
+   statue for the Eternal Academy. */
 function rsLabState(n,now){
-  now=now||Date.now();const p=rsOf(n),o={plan:true,st:0,f:0,open:false,l:0,xl:0,xf:0,works:false,mat:0,wk:0,left:0,nat:n};
+  now=now||Date.now();const p=rsOf(n),o={plan:true,st:0,f:0,open:false,l:0,xl:0,xf:0,works:false,mat:0,wk:0,left:0,nat:n,site:p?p.o|0:0};
   if(!p)return o;if(!rsPlaced(n)){o.ruin=!!(p.rz||p.i);o.l=p.l|0;return o;}o.plan=false;o.st=p.st|0;o.open=!!(p.i&&p.st>=5);o.l=p.l|0;o.lost=!rsLabHeld(n);o.fresh=o.open&&now-p.i<3*DAY;
   const B=rsBuildState(n);if(!B)return o;
   const tot=RES.reduce((s,r)=>s+(B.m[r]||0),0),got=RES.reduce((s,r)=>s+Math.min(B.m[r]||0,num0(B.g[r])),0);
@@ -2123,123 +2123,16 @@ function rsLabState(n,now){
   return o;
 }
 function rsLabArt(S,key){
-  key=key||'lab';const P=[],id=s=>`rslab-${key}-${s}`,r1=v=>Math.round(v*10)/10;
-  const add=(...a)=>P.push(...a);
-  /* a part that rises from the ground behind its scaffolding: clipped to the share built */
-  const rise=(name,box,body,frac)=>{const [x0,y0,x1,y1]=box,h=(y1-y0)*clamp(frac,0,1);
-    return `<clipPath id="${id(name)}"><rect x="${x0-6}" y="${r1(y1-h)}" width="${x1-x0+12}" height="${r1(h+2)}"/></clipPath><g class="lab-plan">${body}</g><g clip-path="url(#${id(name)})">${body}</g>`;};
-  const scaf=(x0,y0,x1,y1)=>{let d='';for(let x=x0;x<=x1+0.1;x+=(x1-x0)/Math.max(1,Math.round((x1-x0)/18)))d+=`M${r1(x)} ${y1}V${y0}`;for(let y=y1;y>=y0-0.1;y-=12)d+=`M${x0} ${r1(y)}H${x1}`;
-    let z='';const step=(x1-x0)/Math.max(1,Math.round((x1-x0)/18));for(let x=x0;x<x1-0.1;x+=step)for(let y=y1;y>y0+0.1;y-=24)z+=`M${r1(x)} ${r1(y)}L${r1(Math.min(x1,x+step))} ${r1(Math.max(y0,y-12))}`;
-    return `<path class="lab-scaf" d="${d}"/><path class="lab-scaf lab-scaf-x" d="${z}"/>`;};
-  /* the tower crane over x (its trolley reach), facing left (-1) or right (1) */
-  const crane=(mx,dir,tx,ty)=>{const jx=mx+dir*-170,cj=mx+dir*40,top=58;
-    return `<g class="lab-crane"><path class="lab-crane-m" d="M${mx-5} 214V${top}M${mx+5} 214V${top}${[...Array(13)].map((_,j)=>`M${mx-5} ${214-j*12}L${mx+5} ${202-j*12}`).join('')}"/>
-      <path class="lab-crane-m" d="M${Math.min(jx,cj)} ${top}H${Math.max(jx,cj)}M${Math.min(jx,cj)} ${top-6}H${Math.max(jx,cj)}${[...Array(17)].map((_,j)=>{const x=Math.min(jx,cj)+j*((Math.abs(cj-jx))/16);return `M${r1(x)} ${top}L${r1(x+Math.abs(cj-jx)/32)} ${top-6}`;}).join('')}M${mx} ${top-6}V${top-22}L${jx} ${top-6}M${mx} ${top-22}L${cj} ${top-6}"/>
-      <rect class="lab-crane-c" x="${mx-7}" y="${top+2}" width="14" height="11"/><rect class="lab-crane-w" x="${cj-dir*14-6}" y="${top}" width="12" height="10"/>
-      <g class="lab-trolley"><g transform="translate(${tx} 0)"><rect class="lab-crane-c" x="-5" y="${top}" width="10" height="5"/><g class="lab-load"><path class="lab-cable" d="M0 ${top+5}V${ty}"/><path class="lab-crane-m" d="M-3 ${ty}h6M0 ${ty}v5"/><rect class="lab-beam" x="-18" y="${ty+5}" width="36" height="5"/></g></g></g></g>`;};
-  const person=(x,c)=>`<g class="lab-fig${c?' '+c:''}"><circle cx="${x}" cy="203" r="2.6"/><path d="M${x} 206v6M${x-3} 209h6M${x} 212l-2 2M${x} 212l2 2"/></g>`;
-  const tree=(x,s)=>`<g class="lab-tree"><path class="lab-trunk" d="M${x} 214v-${8*s}"/><circle cx="${x}" cy="${r1(214-14*s)}" r="${r1(8*s)}"/></g>`;
-  const wins=(xs,ys,w,h,lit)=>xs.map(x=>ys.map(y=>`<rect class="lab-win${lit?' lit':''}" x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')).join('');
-  /* the scene: hills, the ground */
-  add(`<path class="lab-hill" d="M0 186C60 166 110 176 160 170S270 158 330 168 430 160 480 174V214H0Z"/>`,`<rect class="lab-gnd" x="0" y="214" width="480" height="36"/><path class="lab-gline" d="M0 214H480"/>`);
-  const lit=S.open&&!S.lost;
-  /* ── the laboratory's own building ── */
-  const plinth=`<rect class="lab-stone" x="170" y="204" width="140" height="10"/><path class="lab-ink" d="M166 214h148"/>`;
-  const hall=`<rect class="lab-wall" x="178" y="150" width="124" height="54"/>${wins([186,200,270,284],[158,180],9,16,lit)}<rect class="lab-door" x="235" y="186" width="10" height="18"/>`;
-  const cornice=`<rect class="lab-stone" x="174" y="146" width="132" height="5"/>`;
-  const roof=`<path class="lab-roof" d="M176 146 190 134H290L304 146Z"/>`;
-  const portico=`<rect class="lab-stone" x="219" y="160" width="42" height="6"/>${[224,233,242,251].map(x=>`<rect class="lab-col" x="${x}" y="166" width="5" height="38"/>`).join('')}<path class="lab-stone" d="M217 160 240 145 263 160Z"/>`;
-  const lantern=`<rect class="lab-wall" x="233" y="124" width="14" height="10"/><path class="lab-dome" d="M233 124a7 7 0 0 1 14 0Z"/><path class="lab-ink" d="M240 117v-5"/>`;
-  const obs=`<rect class="lab-wall" x="272" y="128" width="18" height="6"/><path class="lab-dome" d="M272 128a9 9 0 0 1 18 0Z"/><path class="lab-ink" d="M281 119v9"/>`;
-  const mast=`<path class="lab-ink" d="M198 134V104M193 112h10M195 120h6"/><circle class="lab-acc" cx="198" cy="102" r="2"/>`;
-  const st=S.st,f=S.f;
-  if(S.ruin){
-    /* destroyed (or left behind): broken walls, fallen columns and rubble, with the building to come in outline */
-    add(`<g class="lab-plan">${plinth}${hall}${cornice}${roof}${portico}${lantern}</g>`,`<rect class="lab-stone" x="170" y="204" width="140" height="10"/>`,
-      `<path class="lab-wall lab-broken" d="M178 204V168l7 5 6-12 9 9 5-7V204ZM262 204V176l8-6 5 9 9-14 8 12 10-4V204Z"/>`,
-      `<path class="lab-col" d="M214 204l30-8 2 5-30 8Z"/><path class="lab-col" d="M246 206l24 4-1 5-24-4Z"/><rect class="lab-col" x="224" y="178" width="5" height="26"/>`,
-      [[196,210],[205,207],[232,211],[282,208],[300,211],[186,212],[268,212]].map(([x,y])=>`<path class="lab-rubble" d="M${x} ${y}l4-3 4 2 1 3Z"/>`).join(''),
-      `<path class="lab-smoke" d="M236 168c-6-8 6-12 0-20s6-12 0-20"/><path class="lab-tape" d="M160 207H320"/>`);
-    return rsLabSvgWrap(P,S,key);
-  }
-  if(S.plan){
-    add(`<g class="lab-plan">${plinth}${hall}${cornice}${roof}${portico}${lantern}</g>`);
-    add(`<path class="lab-tape" d="M170 214V206M310 214V206M170 206H310"/>`,[170,205,240,275,310].map(x=>`<path class="lab-ink" d="M${x} 216v-12"/>`).join(''));
-    return rsLabSvgWrap(P,S,key);
-  }
-  /* the plan of what is not yet built */
-  if(!S.open&&st<4)add(`<g class="lab-plan">${st<2?plinth:''}${st<3?hall+cornice:''}${roof+portico+lantern+obs+mast}</g>`);
-  /* stage 1, the site: earth, stakes, a hoarding, a hut */
-  const prep=st>=1?1:f;
-  if(!S.open){
-    add(`<ellipse class="lab-earth" cx="240" cy="216" rx="${r1(30+60*prep)}" ry="5"/>`);
-    if(prep>0.1)add([175,205,240,275,305].map(x=>`<path class="lab-ink" d="M${x} 216v-10"/>`).join(''));
-    if(prep>0.3)add(`<path class="lab-tape" d="M175 207H305"/>`);
-    const fence=Math.round(clamp((prep-0.2)/0.6,0,1)*8);
-    for(let j=0;j<fence;j++){const x=j<4?100+j*16:320+(j-4)*16;add(`<rect class="lab-hoard" x="${x}" y="200" width="15" height="14"/>`);}
-    if(prep>0.55)add(`<g class="lab-hut"><rect class="lab-wall" x="64" y="194" width="32" height="20"/><path class="lab-roof" d="M61 194 80 186 99 194Z"/><rect class="lab-win" x="69" y="200" width="8" height="7"/><rect class="lab-door" x="83" y="200" width="7" height="14"/></g>`);
-  }
-  /* stage 2: the foundations rise, the power line arrives */
-  if(st>=2||S.open)add(plinth);else if(st===1){add(`<path class="lab-pit" d="M166 214l6 6h136l6-6Z"/>`,rise('plinth',[170,204,310,214],plinth,f));if(f>0.45)add(`<path class="lab-ink" d="M120 214V170M114 174h12M116 180h8"/><path class="lab-cable" d="M120 172C150 186 170 190 186 204"/>`);}
-  if((st>=2||S.open)&&!S.open)add(`<path class="lab-ink" d="M120 214V170M114 174h12M116 180h8"/><path class="lab-cable" d="M120 172C150 186 170 190 186 204"/>`);
-  /* stage 3: the walls */
-  if(st>=3||S.open)add(hall,cornice);else if(st===2){add(rise('hall',[174,146,306,204],hall+cornice,f),scaf(172,Math.round(204-58*f)-8,308,204));}
-  /* stage 4: roof, portico, lantern, observatory, mast; crates arrive and the first scientists */
-  if(st>=4||S.open)add(roof,portico,lantern,obs,mast);
-  else if(st===3){if(f>0.12)add(roof);if(f>0.3)add(portico);if(f>0.5)add(lantern);if(f>0.7)add(obs);if(f>0.88)add(mast);if(f<0.6)add(scaf(214,140,266,204));
-    add(`<g class="lab-truck"><rect class="lab-wall" x="352" y="196" width="26" height="12"/><path class="lab-roof" d="M378 200h8l4 5v3h-12Z"/><circle class="lab-wheel" cx="360" cy="210" r="3"/><circle class="lab-wheel" cx="384" cy="210" r="3"/></g>`);
-    const crates=Math.round(1+f*4);for(let j=0;j<crates;j++)add(`<rect class="lab-crate" x="${322+j%3*10}" y="${j<3?204:194}" width="9" height="10"/>`);
-    for(let j=0;j<Math.round(f*4);j++)add(person(196+j*12,'sci'));}
-  /* stage 5: the opening */
-  /* the festivities: bunting and a crowd while the opening is prepared and for three days after; the flags stay */
-  const fest=S.open?(S.fresh&&!S.lost?1:0):st===4?f:0;
-  if(S.open&&(!S.fresh||S.lost))add(`<path class="lab-ink" d="M206 204V170M274 204V170"/><g class="lab-flag"><path class="lab-flagc${S.lost?' enemy':''}" d="M206 171h14l-3 4 3 4h-14Z"/></g><g class="lab-flag"><path class="lab-flagc${S.lost?' enemy':''}" d="M274 171h14l-3 4 3 4h-14Z"/></g>`,S.lost?person(214,'foe')+person(266,'foe'):person(214,'sci')+person(292,''));
-  if(S.lost)add(`<path class="lab-tape" d="M150 210H330"/>`);
-  if(fest>0){
-    if(fest>0.15)add(`<path class="lab-bunt" d="M178 151q15 8 31 0t31 0 31 0 31 0"/>`,[193,224,255,286].map(x=>`<path class="lab-pen" d="M${x} 154l3 6 3-6Z"/>`).join(''));
-    if(fest>0.4)add(`<path class="lab-ink" d="M206 204V170M274 204V170"/><g class="lab-flag"><path class="lab-flagc" d="M206 171h14l-3 4 3 4h-14Z"/></g><g class="lab-flag"><path class="lab-flagc" d="M274 171h14l-3 4 3 4h-14Z"/></g>`);
-    if(!S.open&&fest>0.55)add(`<path class="lab-ribbon" d="M226 200C234 204 246 204 254 200"/><path class="lab-ribbon" d="M240 202l-3 5M240 202l3 5"/>`);
-    const crowd=Math.round(clamp(fest,0,1)*9);for(let j=0;j<crowd;j++)add(person(150+j*(j<5?12:13)+(j>=5?92:0),j%3===0?'sci':''));
-  }
-  if(S.open)add(tree(150,1),tree(330,1.15),`<path class="lab-path" d="M232 214 224 250M248 214 256 250"/>`);
-  /* ── the institutions ── */
-  const L=S.l,X=S.xl,xf=S.xf;
-  const east=`<rect class="lab-stone" x="300" y="204" width="92" height="10"/><rect class="lab-wall" x="302" y="168" width="86" height="36"/>${wins([310,328,346,364],[174,188],8,11,lit)}<path class="lab-roof" d="M298 168 310 158H380L392 168Z"/>`;
-  const west=`<rect class="lab-stone" x="88" y="204" width="92" height="10"/><rect class="lab-wall" x="92" y="168" width="86" height="36"/>${wins([100,118,136,154],[174,188],8,11,lit)}<path class="lab-roof" d="M88 168 100 158H170L182 168Z"/>`;
-  const dome=`<rect class="lab-wall" x="226" y="122" width="28" height="12"/><path class="lab-dome" d="M226 122a14 14 0 0 1 28 0Z"/><path class="lab-ink" d="M240 108v-7"/>`;
-  const tower=`<rect class="lab-wall" x="394" y="112" width="30" height="102"/>${wins([400,412],[120,134,148,162,176,190],7,9,lit)}<rect class="lab-stone" x="391" y="108" width="36" height="5"/><path class="lab-ink" d="M418 108V88M414 94h8"/><rect class="lab-wall" x="398" y="100" width="10" height="8"/>`;
-  const colon=`<rect class="lab-stone" x="178" y="160" width="124" height="6"/>${[184,198,212,226,254,268,282,296].map(x=>`<rect class="lab-col" x="${x-2}" y="166" width="5" height="38"/>`).join('')}<path class="lab-stone" d="M174 160 240 138 306 160Z"/>`;
-  const grand=`<rect class="lab-wall" x="214" y="108" width="52" height="26"/>${[220,230,240,250,260].map(x=>`<rect class="lab-col" x="${x-1}" y="111" width="3" height="20"/>`).join('')}<path class="lab-dome${L>=8?' gilt':''}" d="M212 108a28 28 0 0 1 56 0Z"/><rect class="lab-wall" x="235" y="72" width="10" height="9"/><path class="lab-dome${L>=8?' gilt':''}" d="M235 72a5 5 0 0 1 10 0Z"/>`;
-  const pav=`<rect class="lab-stone" x="24" y="204" width="68" height="10"/><rect class="lab-wall" x="28" y="178" width="60" height="26"/>${wins([36,52,68],[186],8,11,lit)}<rect class="lab-wall" x="47" y="166" width="22" height="12"/><path class="lab-dome" d="M47 166a11 11 0 0 1 22 0Z"/><path class="lab-ink" d="M58 166l10-9"/>`;
-  const flags=[['f1',16],['f2',28],['f3',40]].map(([c,x])=>`<path class="lab-ink" d="M${x} 214v-22"/><path class="lab-flagc ${c}" d="M${x} 193h9v6h-9Z"/>`).join('');
-  const glass=`<path class="lab-glass" d="M424 214V176L466 166V214Z"/><path class="lab-ink" d="M434 214V174M445 214V171M456 214V169M424 190H466M424 202H466"/>`;
-  const clock=`<rect class="lab-wall" x="231" y="48" width="18" height="60"/><circle class="lab-clock" cx="240" cy="62" r="5.5"/><path class="lab-ink" d="M240 62v-3M240 62l2.5 1.5"/>${wins([236],[76,90],8,9,lit)}<path class="lab-roof${L>=8?' gilt':''}" d="M228 48 240 30 252 48Z"/>`;
-  const statue=`<rect class="lab-stone" x="128" y="198" width="14" height="16"/><path class="lab-gold" d="M135 198v-10M131 192h8M135 184a3 3 0 1 1 0.1 0Z"/>`;
-  /* each: [level, box for the part rising, its drawing]; drawn back to front */
-  const parts=[[7,[228,30,252,108],clock],[1,[298,158,392,214],east],[2,[88,158,182,214],west],[3,[391,88,427,214],tower],[5,[16,157,92,214],pav+flags],[6,[424,166,466,214],glass]];
-  for(const [lv,box,draw] of parts){if(L>=lv)add(draw);else if(X===lv)add(rise('x'+lv,box,draw,xf),scaf(box[0]-3,Math.round(box[3]-(box[3]-box[1])*xf)-6,box[2]+3,214));}
-  /* the dome of the Academy, then the Grand Academy's colonnade and great dome over it */
-  if(L>=4)add(colon,grand);else{if(L>=2)add(dome);else if(X===2)add(rise('x2d',[226,101,254,134],dome,xf));
-    if(X===4)add(rise('x4',[174,64,306,204],colon+grand,xf),scaf(206,Math.round(204-140*xf)-6,274,204));}
-  if(L>=8)add(statue,`<path class="lab-gold" d="M174 146H306"/>`);else if(X===8)add(rise('x8',[128,184,142,214],statue,xf));
-  /* the crane over what is being built */
-  const busy=!S.open&&st<4||X>0;
-  if(busy){const tgt=!S.open?{x:240,y:st>=3?120:150}:({1:{x:345,y:150},2:{x:135,y:150},3:{x:408,y:96},4:{x:240,y:92},5:{x:58,y:150},6:{x:445,y:156},7:{x:240,y:40},8:{x:135,y:170}}[X]||{x:240,y:120});
-    const left=tgt.x<240,mx=left?Math.max(20,tgt.x-60):Math.min(462,tgt.x+70),dir=left?-1:1,ty=Math.max(66,tgt.y-12);
-    add(crane(mx,dir,tgt.x,ty));}
-  if(S.open&&L>=1)add(tree(90,0.9),tree(470,1));
-  return rsLabSvgWrap(P,S,key);
-}
-function rsLabSvgWrap(P,S,key){
   const what=S.ruin?'The laboratory in ruins, to be rebuilt':S.lost?'The laboratory, held by an enemy':S.plan?'The site chosen for the laboratory, not yet begun':!S.open?`The laboratory under construction, stage ${Math.min(5,S.st+1)} of 5`:S.xl?`The laboratory, with ${rsInstName(S.nat||null,S.xl)} rising beside it`:'The laboratory as it stands';
-  /* closer in while there is only the laboratory itself; the whole campus once it grows */
-  const vb=S.plan||S.ruin||(S.l===0&&!S.xl)?'60 34 360 188':'0 0 480 250';
-  return `<svg class="rs-lab${S.works?' busy':''}" viewBox="${vb}" role="img" aria-label="${esc(what)}">${P.join('')}</svg>`;
+  /* in whole hundredths, so the picture is not drawn anew (and its crane started again) for less */
+  const m=lzMod('labart'),r2=v=>Math.round((v||0)*100)/100;let h='';
+  if(m)try{h=m.scene(Object.assign({},S,{f:r2(S.f),xf:r2(S.xf)}),key||'lab',esc(what));}catch(e){}
+  return `<div class="la-box">${h||`<svg class="la" viewBox="0 0 960 460" role="img" aria-label="${esc(what)}"></svg>`}</div>`;
 }
 /* how far the works have got, in a bar of stages and words */
 function rsLabProgressHTML(n,now){
   const S=rsLabState(n,now),p=rsOf(n);if(!p||S.plan||S.ruin)return '';
-  const seg=(k,N,done,f)=>`<span class="lab-prog" role="img" aria-label="${done} of ${N} stages built${f>0?`, the next ${Math.round(f*100)}% done`:''}">${[...Array(N)].map((_,j)=>`<span class="lab-seg${j<done?' done':j===done&&f>0?' now':''}"><i style="width:${j<done?100:j===done?Math.round(f*100):0}%"></i></span>`).join('')}</span>`;
+  const seg=(k,N,done,f)=>`<span class="lab-steps" role="img" aria-label="${done} of ${N} ${k==='l'?'levels':'stages'} built${f>0?`, the next ${Math.round(f*100)}% done`:''}">${[...Array(N)].map((_,j)=>{const c=j<done?' done':j===done&&f>0?' now':'';return `<span class="lab-step${c}${k==='l'&&j===done-1?' at':''}"><span class="lab-seg${c}"><i style="width:${j<done?100:j===done?Math.round(f*100):0}%"></i></span>${roman(j+1)}</span>`;}).join('')}</span>`;
   const wk=S.works?`The builders are at work: ${fmtDur(S.left)} to go.`:S.mat<1?`Materials ${Math.round(S.mat*100)}% delivered.`:'';
   if(!S.open){const B=rsBuildState(n),all=(S.st+S.f)/5;
     return `<div class="lab-pw"><p class="lab-pt"><b>${Math.round(all*100)}% built</b> <span class="hint">· Stage ${Math.min(5,S.st+1)} of 5${B?': '+esc(B.nm):''}</span></p>${seg('lab',5,S.st,S.f)}${wk?`<p class="hint">${esc(wk)}</p>`:''}</div>`;}
@@ -2299,7 +2192,7 @@ function rsOverviewHTML(n,now){
       <section class="section rs-box" id="rs-recent"><h2 class="h2">Recent discoveries</h2>${rec?`<ul class="rs-list">${rec}</ul>`:'<p class="hint">None yet. The first three discoveries cost 2, 3 and 4 Research Credits, and the Founding Research Grant pays for all of them.</p>'}</section>
     </div>
     <div class="rs-ov-b">
-      <section class="section rs-box rs-labcard"><div data-labfig="ov">${rsLabArt(rsLabState(n,now),'ov')}${rsLabProgressHTML(n,now)}</div><p class="lbl">${esc(cap1(p.i?rsInstName(n,p.l|0):p.nm||''))}</p><p class="hint">${esc(rsLabPlace(n))}${p.i?` · open since ${fmtDate(p.i)}`:''}${R.idle?` · <b class="dn">${esc(R.idle)}</b>`:''}</p></section>
+      <section class="section rs-box rs-labcard"><div data-labfig="ov">${rsLabArt(rsLabState(n,now),'ov')}${rsLabProgressHTML(n,now)}</div>${p.i?'':`<p class="lbl">${esc(cap1(p.nm||''))}</p>`}<p class="hint">${esc(cap1(rsLabPlace(n)))}${p.i?` · open since ${fmtDate(p.i)}`:''}${R.idle?` · <b class="dn">${esc(R.idle)}</b>`:''}</p></section>
       ${p.i?`<section class="section rs-box"><h2 class="h2">Research Credits a day</h2><dl class="rs-rate">${R.parts.map(([l,v])=>`<div><dt>${esc(l)}</dt><dd class="num">+${fmtAmt(v)}</dd></div>`).join('')}${R.intl.v?`<div><dt>International cooperation</dt><dd class="num">+${Math.round(R.intl.v*100)}%</dd></div>`:''}${R.dom.v?`<div><dt>${esc(R.dom.parts.map(x=>x[0]).join(', '))}</dt><dd class="num">+${Math.round(R.dom.v*100)}%</dd></div>`:''}${R.ed&&R.ed.v?`<div class="rse-rate${R.ed.v<0?' rse-dn':''}"><dt>Research edicts and laws</dt><dd class="num">${R.ed.v<0?'−':'+'}${Math.round(Math.abs(R.ed.v)*100)}%</dd></div>`:''}${RS_RULES.rk<1?`<div class="rse-dn rs-run"><dt>Laboratory running costs</dt><dd class="num">−${Math.round((1-RS_RULES.rk)*100)}%</dd></div>`:''}<div class="rs-tot"><dt>In all</dt><dd class="num">${fmtAmt(R.v)} RC</dd></div></dl></section>`:''}
       ${p.i?rsLandHTML(n,now):''}
       <section class="section rs-box"><h2 class="h2">Scientific initiatives</h2><p class="hint">Paid for with mandate (you have ${Math.floor(mdNow(n,now))} of ${mdCap(n)}).</p><ul class="rs-list rs-mdl">${md}</ul></section>

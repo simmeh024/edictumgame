@@ -1,0 +1,46 @@
+/* ── the laboratory, drawn (23 December 2026; js/2026-12-23-lab-art.js; the drawing and its colours: game/lazy/labart.js) ──
+   The Laboratory tab's head with its picture to the card's edges, the bar of levels or stages under it, and the building
+   stages and the institutions as cards with a picture each. */
+.la{display:block;width:100%;height:auto;background:var(--sheet-2)}
+.rs-labhead.la-head{padding:0;gap:0;overflow:hidden;align-items:stretch;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.la-head .rs-labfig{display:flex;flex-direction:column;border-right:1px solid var(--rule)}
+.la-head .la-box{flex:1;display:flex;min-height:0;overflow:hidden}.la-head .la{flex:1;height:auto;min-height:100%}
+.la-head .lab-pw{margin:0;padding:12px 20px 14px;border-top:1px solid var(--rule)}
+.la-headb{align-self:center;padding:22px 26px}.la-headb .h2{margin-top:2px}
+.rs-labcard:has(.la){padding-top:0;overflow:hidden}.rs-labcard .la-box{margin:0 -20px 12px;border-bottom:1px solid var(--rule)}.rs-labcard .lab-pw{margin-bottom:12px}
+.rs-ruinfig .la,.rs-hero .la{border-radius:6px;border:1px solid var(--rule)}
+/* the bar: a part for each level or stage with its number, the newest one standing out */
+.lab-steps{display:flex;gap:4px}
+.lab-step{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;font:500 11px/1 var(--f-mono);font-style:normal;text-align:center;color:var(--ink-3)}
+.lab-step .lab-seg{flex:none;height:8px;border-radius:4px}
+.lab-step.done{color:var(--ink-2)}.lab-step.at{color:var(--accent);font-weight:600}.lab-step.now{color:var(--ink);font-weight:600}
+/* the cards: a picture, its number on it, then its words; those to come are pale */
+.la-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin:12px 0 14px}
+.la-cards li{flex-direction:column;gap:0;padding:0;border:1px solid var(--rule);border-radius:6px;overflow:hidden;background:var(--sheet);color:var(--ink)}
+.la-cards li:first-child{border-top:1px solid var(--rule)}
+.la-pic{position:relative;display:block;aspect-ratio:16/9;background:var(--sheet-2);border-bottom:1px solid var(--rule)}
+.la-pic img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+.la-pic .rs-sn{position:absolute;left:10px;bottom:-15px;background:var(--sheet);color:var(--ink)}
+.la-tag{position:absolute;right:8px;top:8px;padding:4px 8px;border-radius:4px;background:var(--sheet);color:var(--ink);font:600 11.5px/1.2 var(--f-body)}
+.la-bar{position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--track)}.la-bar i{display:block;height:100%;background:var(--mc-gold)}
+.la-cards li>.la-cb{padding:21px 12px 13px;gap:4px}.la-cb b{line-height:1.3}.la-cb .hint{line-height:1.45}
+.la-cards li.now{border-color:var(--mc-gold);box-shadow:inset 0 0 0 1px var(--mc-gold)}.la-cards li.now .rs-sn{border:2px solid var(--mc-gold)}
+.la-cards li.later{background:var(--sheet-2)}.la-cards li.later b{color:var(--ink-2)}.la-cards li.later img{filter:grayscale(1);opacity:.42}
+/* what the stage under way still asks for: a row for each material, with its own bar */
+.la-stage{padding:14px 16px 4px;border-radius:6px}
+.la-sh{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 14px;margin:0 0 10px}
+.la-mats{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:14px}
+.la-mat{grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:center;padding:12px 0}
+.la-mw{min-width:0;display:flex;flex-direction:column;gap:6px}.la-mt{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.la-mb{display:block;height:6px;border-radius:3px;background:var(--track);overflow:hidden}.la-mb i{display:block;height:100%;border-radius:3px;background:var(--mc-gold)}
+.la-mat.done .la-mb i{background:var(--accent)}
+.la-mok{font:600 13px/1.45 var(--f-body);color:var(--accent)}
+@media (min-width:1240px){.la-cards.la-five{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (max-width:760px){
+  .rs-labhead.la-head{grid-template-columns:minmax(0,1fr)}.la-head .rs-labfig{border-right:0;border-bottom:1px solid var(--rule)}
+  .la-head .lab-pw{padding:12px 14px}.la-headb{padding:16px 14px}.rs-labcard .la-box{margin:0 -14px 12px}
+  .la-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.la-cards li>.la-cb{padding:20px 10px 11px;font-size:14px}.la-cb .hint{font-size:13px}
+  .la-mats{grid-template-columns:auto minmax(0,1fr)}.la-mat .wd-gb{grid-column:1/-1;margin-top:10px}
+  .la-cards li:last-child:nth-child(odd){grid-column:1/-1}
+  .la-tag{right:5px;top:5px;padding:3px 6px;font-size:11px}}
+:root[data-contrast="high"] .la-cards li.later img{opacity:.7}
