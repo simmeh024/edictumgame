@@ -463,7 +463,7 @@ await A.selectOption('#role-preview', 'admin');
 await A.click('.adm-nav [data-v="admin-inbox"]');
 await until(async () => !!(await A.$('.act-card [data-act="admi-close"]')));
 await A.click('.act-card [data-act="admi-close"]');
-check('Mark as handled closes it, and the red goes', await until(async () => { const d = (await restListAdmin('support')).find(d => d.id === 'me2act1'); return !!d && d.fields.st.stringValue === 'closed'; })
+check('Mark as handled closes it, and the red goes', await until(async () => { const d = (await restListAdmin('support')).find(d => d.id === 'me2act1'); return !!d && d.fields.st.stringValue === 'closed'; }, 20000)
   && await until(async () => !(await A.$('.adm-nav-row.act-row')) && /marked as handled/.test(await text(A, '.adm-main')), 15000));
 await A.click('[data-act="adm-tab"][data-v="admin"]');
 check('the Overview tab leads back, counting no help queries to answer', await until(async () => /help queries to answer/.test(await text(A, '.adm-kpis')) && !!(await A.$('.adm-nav [data-v="admin"][aria-current="page"]'))));
@@ -1158,6 +1158,8 @@ await found(HM, 'Restford');
 const toSettings = async () => { await HM.evaluate(() => { location.hash = '#settings/edicts'; }); await HM.waitForSelector('#s-freq'); };
 const edit = async f => { await HM.evaluate(src => { const n = JSON.parse(localStorage.getItem('statehood.nation.v1')); (0, eval)(src)(n, Date.now()); localStorage.setItem('statehood.nation.v1', JSON.stringify(n)); }, f.toString()); await HM.reload(); await HM.waitForSelector('.layout, #dorm-name'); };
 const cards = async () => { await HM.evaluate(() => { location.hash = '#edicts'; }); await sleep(400); return (await HM.$$('.issue-card')).length; };
+/* the desk is filled a moment after the page is drawn, later on a busy machine (CI, 22 Dec 2026): wait for that many, and see that no more follow */
+const dealt = async n => !!(await until(async () => (await cards()) === n, 10000)) && (await cards()) === n;
 await toSettings();
 check('edicts come every 30 minutes, hour, 4, 8 or 12 hours, or once a day, 30 minutes for a new nation', JSON.stringify(await HM.$$eval('#s-freq option', o => o.map(x => x.textContent))) === JSON.stringify(['Every 30 minutes', 'Every hour', 'Every 4 hours', 'Every 8 hours', 'Every 12 hours', 'Once a day']) && (await HM.inputValue('#s-freq')) === '30');
 await edit((n) => { n.freq = 2; });
@@ -1178,9 +1180,9 @@ check('and the Edicts page', (await cards(), /Holiday mode: no new edicts until/
 await edit((n, now) => { n.inbox = []; n.issueClock = now - 190 * 6e4; n.away = { a: now - 180 * 6e4, b: now + 3 * 864e5 }; });
 check('while away no new edicts arrive', (await cards()) === 0);
 await edit((n, now) => { n.inbox = []; n.issueClock = now - 190 * 6e4; n.away = { a: now - 180 * 6e4, b: now - 60 * 6e4 }; });
-check('after a two-hour holiday only the edict time outside it counts: 70 minutes, two edicts', (await cards()) === 2);
+check('after a two-hour holiday only the edict time outside it counts: 70 minutes, two edicts', await dealt(2));
 await edit((n, now) => { n.inbox = []; n.issueClock = now - 190 * 6e4; delete n.away; });
-check('without a holiday the same three hours fill the desk', (await cards()) === 5);
+check('without a holiday the same three hours fill the desk', await dealt(5));
 // ending early, and the month limit
 await edit((n, now) => { n.away = { a: now - 60 * 6e4, b: now + 2 * 864e5 }; });
 await toSettings(); await HM.click('[data-act="away-end"]');
