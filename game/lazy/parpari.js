@@ -1260,6 +1260,7 @@
     if (obs()) return head + '<div class="empty"><p class="empty-h">Par Pari is played from home</p><p>Go back to your own region to play.</p></div>';
     if (!S.db) return head + '<div class="empty"><p class="empty-h">Par Pari needs a connection</p><p>Every match is decided on the server. Reconnect to play.</p></div>';
     load(false); moreTimer(P);
+    if (!PRP.kp) PRP.kp = setTimeout(keep, 0);
     /* a rank-up still to be told (the player had left the page, or the cards were turning) */
     if (PRP.rk && PRP.rk.length && !PRP.tick) setTimeout(rankPop, Math.max(120, (PRP.rkAt || 0) - Date.now()));
     if (!st) return head + (PRP.err ? `<div class="info" role="alert">${esc(PRP.err)} <button type="button" class="btn ghost small" data-prp="reload">Try again</button></div>` : '<p class="hint prp-loading" role="status">Dealing the cards…</p>');
@@ -1530,13 +1531,31 @@
     const X = G.rungs; if (!X || !me || !Array.isArray(me.rr)) return;
     let up = [];
     try { up = X.sync(me.rr) || []; } catch (e) { up = []; }
+    /* told once a visit, also when the nation is given it again */
+    const told = PRP.told || {};
+    up = up.filter(u => u.b > (told[u.k] || 0)).map(u => ({ k: u.k, a: Math.max(u.a, told[u.k] || 0), b: u.b }));
+    if (!up.length) return;
     for (const u of up) { const o = (PRP.rk = PRP.rk || []).find(x => x.k === u.k); if (o) o.b = Math.max(o.b, u.b); else PRP.rk.push(u); }
-    if (PRP.rk && PRP.rk.length) { const ms = reduced() ? 0 : wait || 60; PRP.rkAt = Date.now() + ms; setTimeout(rankPop, ms); }
+    const ms = reduced() ? 0 : wait || 60; PRP.rkAt = Date.now() + ms; setTimeout(rankPop, ms);
+  }
+  /* What the ladder record has earned (themes, achievements' figures, ranks), offered to the nation again each time the
+     page is drawn. The game takes none of it until it has read the nation's own save (S.ownIn: pruSync says why), and a
+     newer save of another device, loaded over this page's copy, comes without what was new here. The page is drawn after
+     either, and this puts it right. With nothing new, nothing is saved and nothing drawn again */
+  function keep() {
+    PRP.kp = 0;
+    const me = PRP.st && PRP.st.me, n = S.nation;
+    if (!me || !n || n.npc || obs() || S.view !== 'parpari') return;
+    try { if (me.tr && typeof G.themes === 'function') G.themes(me.tr); } catch (e) {}
+    try { if (me.ho && typeof G.honours === 'function') G.honours(me.ho); } catch (e) {}
+    ranksUp(me);
+    if (S.nation !== n && !PRP.tick) render();
   }
   function rankPop() {
     const P = core();
     if (!P || !PRP.rk || !PRP.rk.length || PRP.tick || S.view !== 'parpari' || document.getElementById('prc-dlg')) return;
     const up = PRP.rk; PRP.rk = null;
+    PRP.told = PRP.told || {}; for (const u of up) PRP.told[u.k] = Math.max(PRP.told[u.k] || 0, u.b);
     rankShow(P, up.flatMap(u => { const o = []; for (let r = u.a + 1; r <= u.b; r++) o.push([u.k, r]); return o; }), true);
   }
   /* what a rank gives, as rows of a picture, a name and a line: its pieces, its Card Studio piece, the sword, or its crate */

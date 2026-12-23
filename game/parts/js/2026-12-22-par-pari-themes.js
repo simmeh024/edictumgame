@@ -21,14 +21,14 @@ UNLOCK_SOURCES.push({earned:n=>PPT_STD.filter((k,i)=>(pptBits(n,'ppm')>>i)&1).ma
 achDef('odd','odd-pppolymath','g','Polymath of the Arena','Win a Par Pari match in every one of its twelve themes.',1,x=>achYes(pptBits(x.n,'ppw')===PPT_ALL),
   {fm:'bool',sec:'The Treasury and the Temple, the Legion and the Academy, the Forum and the Market: the Magister says a nation is only known by the company it beats.'});
 /* the page has read the ladder record's themes (tr: {theme: [won, lost, drawn]}): a theme won or mastered for the first
-   time goes into the nation's record, and a new title is told */
+   time goes into the nation's record, and a new title is told. Not before the nation's own save is read (pruSync says why) */
 function pptSync(tr){
-  const n=S.nation;if(!n||n.npc||OBS||!tr||typeof tr!=='object')return;
+  const n=S.nation;if(!n||n.npc||OBS||!S.ownIn||!tr||typeof tr!=='object')return;
   let w=0,m=0;
   PPT_STD.forEach((k,i)=>{const won=Array.isArray(tr[k])?Math.floor(+tr[k][0]||0):0;if(won>=1)w|=1<<i;if(won>=PPT_GOLD)m|=1<<i;});
   const w0=pptBits(n,'ppw'),m0=pptBits(n,'ppm'),nw=w&~w0,nm=m&~m0;
   if(!nw&&!nm)return;
-  const x=clone(n);x.ppw=w0|w;if(m0|m)x.ppm=m0|m;commit(x);
+  const x=clone(n);x.ppw=w0|w;if(m0|m)x.ppm=m0|m;commit(x);if(S.nation!==x)return;
   PPT_STD.forEach((k,i)=>{if((nm>>i)&1)toast(`${PPT_N[k][0].toUpperCase()+PPT_N[k].slice(1)}: fifty wins and its gold laurel. A new title for Customise: the Master of ${PPT_N[k]}.`);});
 }
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ppt={PPT_STD,PPT_GOLD,pptSync,pptBits};}catch(e){}

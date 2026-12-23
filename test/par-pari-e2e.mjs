@@ -332,6 +332,9 @@ const crates = p => p.$$eval('.prc-row .prc-cr', l => l.map(e => /prc-open/.test
    pop-up says so, the save keeps it, and back in Parchment nothing is lost */
 if (ppSeason(Math.max(T, Date.now())) === 0) {
   await ladderSet(uids[0], { s: 1010, hi: 1010, g: 3, top: 3 });
+  /* this browser's copy one save behind the server's, as a page left while saving leaves it: the save replaces the copy at
+     the page's first read, and the ranks must not go with it (CI, 23 Dec 2026) */
+  await A.evaluate(() => { const k = Object.keys(localStorage).find(x => x.startsWith('statehood.nation.v1')), n = JSON.parse(localStorage.getItem(k)); n._rev -= 1; n._dirty = true; localStorage.setItem(k, JSON.stringify(n)); });
   await fresh(A);
   check('ranks reached: the pop-up opens with the rewards', await until(async () => /Bronze II/.test(await text(A, '#prc-dlg.pru-bg')) && /yours for good/.test(await text(A, '#prc-dlg')) && /Scratched on a Wall/.test(await text(A, '#prc-dlg')), 15000), await text(A, '#prc-dlg'));
   await A.waitForTimeout(2200);
