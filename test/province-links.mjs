@@ -138,6 +138,7 @@ try {
   /* which of the three cities stand in a division, by the game's own reckoning (the map differs from run to run) */
   const inProv = async id => { const out = []; for (const c of [capId, 'c1', 'c2']) { const w = await where(c); if (w && w.id === id) out.push({ c, seat: w.seat === w.c }); } return out; };
   const capIn = await inProv(capP.id);
+  await page.click('#prv-t-l'); await sleep(300);
   check('its panel lists its cities, the seat marked', capIn.some(x => x.c === capId && x.seat) && /Seat/.test(await txt('#prv-side .prv-cities') || '') && await page.locator('#prv-side .prv-cities [data-act="prv-city"]').count() === capIn.length, await txt('#prv-side .prv-cities'));
 
   /* the provinces page: "Make it the seat" for a city that is not */
@@ -156,6 +157,7 @@ try {
   check('the city that was the seat now offers to be it again (if still in the division)', !was || !was1 || was1.id !== a0.id || JSON.stringify(await li(was.c)) === '{"seat":false,"make":true}', was ? JSON.stringify(await li(was.c)) : 'no city seat before');
 
   /* city names on the cards open the Cities page on that city */
+  await page.click('#prv-lv-cards'); await sleep(300);
   const link = page.locator('.prv-cards [data-act="prv-city"][data-c="c2"]');
   check('the cards name each city as a link', await link.count() === 1 && await page.locator('.prv-cards [data-act="prv-city"]').count() === 3);
   await link.click(); await until(() => page.evaluate(() => window.__game.S.view === 'cities'));

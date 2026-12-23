@@ -89,9 +89,11 @@ try {
 
   /* the Duchies page */
   await go('provinces');
+  await page.click('#prv-lv-table'); await sleep(200);
+  check('the table says Led by', await page.locator('.prv-tbl th', { hasText: 'Led by' }).count() >= 1);
+  await page.click('#prv-lv-cards'); await page.click('#prv-t-p'); await sleep(300);
   const titles = await page.evaluate(() => [...document.querySelectorAll('.prv-card .prv-gt')].map(e => e.textContent));
   check('each card names its leader Duke or Duchess', titles.length >= 2 && titles.every(t => t === 'Duke' || t === 'Duchess'), titles.join(', '));
-  check('the table says Led by', await page.locator('.prv-tbl th', { hasText: 'Led by' }).count() >= 1);
   const id1 = p0.l[0].id;
   await page.click(`#prv-m-${id1}`); await sleep(300);
   const h3 = await txt('#prv-side .prv-h3');
