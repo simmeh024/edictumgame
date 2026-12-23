@@ -45,7 +45,7 @@ test('each piece is drawn: its hooks, its styles, and the painted pictures in a 
   for (const w of ["case 'ps-tollgate':", "te==='te-strips'", "tb==='tb-castle'", "'pn-keep'"]) assert.ok(src.includes(w), w);
   for (const w of ['.hero.cd-margin{', '.shop-cm.cd-margin{', '.bub.lpx.lp-i-indenture{', '.dm-wax.ls-md-rider{', '.dm-pm.lm-snailpost', '.np-scroll', '[data-accent="turnsole"]', '.mf-initial::first-letter']) assert.ok(css.includes(w), w);
   assert.ok(!/undefined|NaN/.test(css));
-  assert.ok(/const \{ MDK \} = G_;/.test(art)); assert.ok(mine.includes('LZ_API.medart=()=>({MDK})'), 'the game lends it its tools');
+  assert.ok(/const \{ MDK \} = G;/.test(art)); assert.ok(mine.includes('LZ_API.medart=()=>({MDK})'), 'the game lends it its tools');
   assert.match(src, /const PK_MED=new Set\(\['scene:medpack','dome:mo-cathedral','pin:pn-keep','card:margin','wax:rider','post:snail'/);
   /* the part stays with the game, and says why: the cleaners of a save drop a piece they do not know */
   assert.match(mine, /^\/\*@eager: /);

@@ -21,7 +21,7 @@
 .hero.cd-margin .hero-name .hero-ep,.hero.cd-margin .cz-ep{color:#85190d}
 .hero.cd-margin .hero-pre{color:#4a3425}
 .hero.cd-margin .czp,.hero.cd-margin .id-guill{opacity:.1;color:#8a6a38}
-.shop-cm.cd-margin{background:linear-gradient(90deg,#f8efd8 34%,rgba(248,239,216,0) 64%),var(--md-margin,none) 100% 50%/auto 86% no-repeat,radial-gradient(130% 120% at 45% 40%,#fbf3de,#f4e9cf 62%,#e3cf9f);color:#23150e;border-color:#a98a53}
+.shop-cm.cd-margin{background:linear-gradient(90deg,#f8efd8 34%,rgba(248,239,216,0) 64%),var(--md-margin,none) 100% 50%/auto 86% no-repeat,radial-gradient(130% 120% at 45% 40%,#fbf3de,#f4e9cf 62%,#e3cf9f);color:#23150e;border-color:#a98a53;line-height:1.25}
 .shp-tile .shop-cm.cd-margin{background:linear-gradient(90deg,#f8efd8 50%,rgba(248,239,216,0) 82%),var(--md-margin,none) 100% 100%/auto 70% no-repeat,#f4e9cf}
 /* in the Shop's large picture the parade is smaller, and on a phone the card and the letter fit above the words */
 .shp-pv .hero.cd-margin::after,.shp-pv .hero.cd-margin.id-sec::after{width:min(100cqi - 44px,380px)}.shp-pv .hero.cd-margin .hero-in,.shp-pv .hero.cd-margin.id-sec .hero-in{padding-bottom:calc(min(100cqi - 44px,380px)*.4142 + 20px)}
@@ -33,6 +33,9 @@
 .hero-motto.mf-initial::first-letter,.cz-mf.mf-initial::first-letter{float:left;margin:.05em .16em 0 0;padding:.17em .24em .13em;font:400 1.72em/1 'Edictum Uncial',Cinzel,Georgia,serif;color:#2f4fa3;background:var(--md-initial,#c9341b) center/100% 100% no-repeat;text-shadow:-1px -1px 0 #fffaf0,1px -1px 0 #fffaf0,-1px 1px 0 #fffaf0,1px 1px 0 #fffaf0,0 1.5px 0 #fffaf0,1.5px 2px 0 #23150e}
 .hero-motto.mf-initial::after,.cz-mf.mf-initial::after{content:'';position:absolute;left:3px;right:0;bottom:0;height:22px;padding-right:44px;box-sizing:border-box;pointer-events:none;background:var(--md-tip,none) 100% 0/46px 22px no-repeat,var(--md-vine,linear-gradient(#dfa62c 0 0)) 0 9px/64px 13px repeat-x content-box}
 .cz-mf.mf-initial{font-size:15px;color:var(--ink)}
+/* in the Shop the motto stands on a piece of vellum of its own: its letters are dark, and so are the pack's walls */
+.shp-pv .shp-a[data-k="motto"]:has(.mf-initial){padding:20px 22px 16px;border:1px solid #a98a53;border-radius:4px;background:radial-gradient(130% 120% at 45% 40%,#fbf3de,#f4e9cf 62%,#e3cf9f);max-width:calc(100% - 28px);box-sizing:border-box}.shp-pv .cz-mf.mf-initial{font-size:25px;color:#23150e}
+.shp-tile .shp-a:has(>.mf-initial){background:#f6ecd2;border-radius:3px;overflow:hidden}.shp-tile .cz-mf.mf-initial{min-width:0;padding:3px 5px 9px 4px;font-size:9px;line-height:1.15;color:#23150e}.shp-tile .cz-mf.mf-initial::after{height:9px;padding-right:18px;background-size:19px 9px,26px 5.4px;background-position:100% 0,0 3.6px}
 .rc-ul-mf.mf-initial,.pru-mf.mf-initial{min-width:0}
 /* Let the Bearer Pass, its red and its blue in the Shop's little picture */
 .shop-ins-mini.md{--md-red:#c9341b;--md-blue:#2f4fa3;display:block;color:#23150e}.shop-ins-mini.md svg{display:block;width:100%;height:auto}.shp-tile .shop-ins-mini.md{width:100%;box-sizing:border-box;padding:9px 5px}
