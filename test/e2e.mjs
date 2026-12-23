@@ -204,7 +204,8 @@ check('Remove asks first, and the post stays until the answer', await until(asyn
 await A.click('.posts [data-act="del-post-no"]');
 check('Keep it closes the question', await until(async () => !await A.$('.posts .adm-ask')));
 await A.click(`.posts [data-act="del-post"][data-a="${uidB}"]`); await A.click(`.posts [data-act="del-post-yes"][data-a="${uidB}"]`);
-check('the admin deleted B’s post document', await until(async () => !(await restList('boards/meridian/posts')).some(p => /rude remark/.test(p.fields.x.stringValue))));
+/* the first answer of the staff's function may have to wait for the emulator to start it: past 8 s on a busy machine (23 Dec 2026) */
+check('the admin deleted B’s post document', await until(async () => !(await restList('boards/meridian/posts')).some(p => /rude remark/.test(p.fields.x.stringValue)), 20000));
 check('B no longer sees the removed post', await until(async () => !/rude remark/.test(await text(B, '.posts'))));
 check('B still sees A’s post', /Greetings from Aldoria/.test(await text(B, '.posts')));
 await B.goto(BASE + '/#admin'); await ready(B);
