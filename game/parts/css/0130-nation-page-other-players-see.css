@@ -415,25 +415,6 @@ p.rs-done{display:flex;gap:6px;align-items:center;color:var(--accent);font-weigh
 .rs-li{flex:none;display:inline-flex;color:var(--ink-2)}.rs-lb{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .rs-rate{margin:0}.rs-rate div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--rule)}.rs-rate dt{color:var(--ink-2)}.rs-rate dd{margin:0}.rs-rate .rs-tot{font-weight:600}.rs-rate .sub dt{padding-left:12px;font-size:13px}
 .rs-labcard{text-align:center}.rs-labcard .lbl{margin:8px 0 2px}
-.rs-lab{width:100%;height:auto;display:block}
-/* an embassy drawn (emArt): stone, walls and roofs in the page's tints, what is still to come in dashed outline. The
-   laboratory's own drawing was once in these too; it is game/lazy/labart.js since 23 December 2026 */
-.rs-lab path,.rs-lab rect,.rs-lab circle,.rs-lab ellipse{stroke:var(--ink-2);stroke-width:1;stroke-linejoin:round;stroke-linecap:round;fill:none}
-.rs-lab .lab-hill{fill:var(--sheet-2);stroke:none}.rs-lab .lab-gnd{fill:var(--track);stroke:none}.rs-lab .lab-gline{stroke:var(--rule-2);stroke-width:1.4}
-.rs-lab .lab-stone{fill:var(--rule)}.rs-lab .lab-wall{fill:var(--sheet)}.rs-lab .lab-roof{fill:var(--rule-2)}.rs-lab .lab-col{fill:var(--sheet-2)}
-.rs-lab .lab-win{fill:var(--accent-soft)}.rs-lab .lab-win.lit{fill:var(--mc-gold-soft);stroke:var(--mc-gold)}.rs-lab .lab-door{fill:var(--ink-3)}
-.rs-lab .lab-gold{fill:var(--mc-gold);stroke:var(--mc-gold-ink)}
-.rs-lab .lab-ink{stroke:var(--ink-2)}
-.rs-lab .lab-plan *{fill:none!important;stroke:var(--ink-3)!important;stroke-dasharray:3 3;stroke-width:.8!important;opacity:.55}
-.rs-lab .lab-scaf{stroke:var(--mc-gold);stroke-width:.9;opacity:.85}
-.rs-lab .lab-fig circle{fill:var(--ink-2);stroke:none}.rs-lab .lab-fig path{stroke:var(--ink-2);stroke-width:1.4}.rs-lab .lab-fig.sci circle{fill:var(--accent)}.rs-lab .lab-fig.sci path{stroke:var(--accent)}
-.rs-lab .lab-flagc{fill:var(--accent);stroke:var(--accent-hi)}
-.rs-lab .lab-tree circle{fill:var(--accent-soft);stroke:var(--accent)}.rs-lab .lab-trunk{stroke:var(--ink-3);stroke-width:1.6}.rs-lab .lab-path{stroke:var(--rule-2)}
-/* the flag stirs once it is open */
-.rs-lab .lab-flag{transform-box:fill-box;transform-origin:0 50%;animation:lab-wave 2.2s ease-in-out infinite alternate}
-@keyframes lab-wave{from{transform:skewY(-5deg) scaleX(.94)}to{transform:skewY(4deg) scaleX(1)}}
-:root[data-motion="reduce"] .rs-lab *{animation:none!important}
-@media (prefers-reduced-motion:reduce){.rs-lab *{animation:none!important}}
 /* how far the works have got: a bar of stages under the drawing */
 .lab-pw{margin:8px 0 0;text-align:left}.lab-pt{margin:0 0 6px;font-size:14px}
 .lab-seg{flex:1;height:8px;border-radius:2px;background:var(--track);overflow:hidden}
@@ -969,44 +950,13 @@ html.mpf-menu .layout.mpf::before{content:'';position:fixed;inset:0;z-index:61;b
 .mpr-more-p .mpr-m .mpr-l{display:inline}
 @media (max-width:1100px){.mpr-more-p{top:auto;bottom:calc(100% + 8px);left:auto;right:0}.mpr-fold-b{display:none}.mpr-sidetop{margin:0 0 8px}}
 /* em:start */
-/* embassies (28 November 2026): the Diplomacy page's Embassies tab, each mission drawn as it rises in the laboratory's
-   tints (.rs-lab), the cables, and the stationery and finery its levels unlock */
+/* embassies (28 November 2026): the Diplomacy page's Embassies tab (its board, cards and pictures:
+   2026-12-23-embassy-row.css), the cables, and the stationery and finery its levels unlock */
 .dp[data-tab="embassies"]>#dp-p-embassies{display:block}
-.em-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:16px;margin:0 0 22px}
-.em-card{border:1px solid var(--rule);background:var(--sheet);border-radius:6px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
-.em-card>p{margin:0}
-.em-card.shut .em-fig{opacity:.55}
-.em-card-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.em-card-h .h3{margin:0;font:600 18px/1.25 var(--f-body);flex:1;min-width:0;color:var(--ink)}
-.em-card-h .mflag{width:30px;height:20px;flex:none}
-.em-pips{display:inline-flex;gap:3px}
-.em-pips i{display:block;width:16px;height:8px;border-radius:2px;background:var(--track);border:1px solid var(--rule-2)}
-.em-pips i.on{background:var(--mc-gold);border-color:var(--mc-gold-ink)}
-.em-pips i.wip{background:linear-gradient(90deg,var(--mc-gold) 50%,var(--track) 50%);border-color:var(--mc-gold)}
-.em-fig{margin:0;border:1px solid var(--rule);border-radius:4px;background:var(--sheet);overflow:hidden}
-.em-fig .rs-lab{max-height:220px}
-.em-ben{margin:4px 0 0;padding:0 0 0 18px;font-size:14px;line-height:1.45;color:var(--ink-2)}
-.em-ben li{margin:3px 0}.em-ben li.em-alarm{color:var(--down);font-weight:600}
-.em-more summary{cursor:pointer;font-size:14px;color:var(--ink-2)}
-.em-stage{border-top:1px dashed var(--rule);padding-top:10px;margin:0}
-.em-stage .lbl{margin:0 0 4px}.em-st{margin:0 0 8px;font-size:15px}
-.em-card .rs-give .wd-gr{flex:1 1 200px;flex-direction:row;align-items:center;gap:2px 8px;flex-wrap:wrap}.em-card .rs-give .wd-gr .hint{flex-basis:100%}
-.em-bar{height:6px;border-radius:3px;background:var(--track);overflow:hidden;margin:6px 0}
-.em-bar i{display:block;height:100%;background:var(--mc-gold)}
-.em-card-a{margin-top:auto;align-items:center;gap:8px;flex-wrap:wrap}
-.em-confirm{font-size:14px;color:var(--down)}
 .em-cl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .em-c{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;border:1px solid var(--rule);border-left:4px solid var(--rule-2);border-radius:4px;background:var(--sheet)}
 .em-c.k-war{border-left-color:var(--down)}.em-c.k-mob,.em-c.k-decl{border-left-color:var(--stamp)}
 .em-c-t{flex:1 1 260px;min-width:0}
-.em-new-f{align-items:flex-end;gap:10px;flex-wrap:wrap}.em-new-f .field{flex:1 1 240px;margin:0}
-.em-host{list-style:none;margin:0 0 8px;padding:0}
-.em-host li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 0;border-bottom:1px solid var(--rule)}
-.em-host-n{flex:1;min-width:0}
-.em-tbl{overflow-x:auto;margin:8px 0}
-.em-how table{width:100%;min-width:560px;border-collapse:collapse;font-size:14px}
-.em-how th,.em-how td{text-align:left;vertical-align:top;padding:6px 8px;border-bottom:1px solid var(--rule)}
-.rs-lab .em-flagb{fill:none;stroke:var(--ink-3);stroke-width:.6}
 .em-ico{width:13px;height:13px;vertical-align:-2px;margin-right:3px}
 .dp-wi.k-emb{border-left:3px solid var(--down);padding-left:12px}
 /* the seals, signatures, postage stamp and decree stamp the levels unlock */

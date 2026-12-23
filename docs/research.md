@@ -164,8 +164,8 @@ mountains. The nation's own flag flies on the roof.
 - **Movement** stands still for players who prefer reduced motion. The picture is drawn anew only when the works have
   moved a whole hundredth, so the crane is not started again every few seconds.
 
-`test/lab-art.test.mjs` draws every stage, level and mishap. The embassies' drawings (`emArt`) keep the older line style
-(`.rs-lab`).
+`test/lab-art.test.mjs` draws every stage, level and mishap. The embassies are drawn with the same pieces
+(`kit`; docs/embassies.md › The missions, drawn).
 
 ## Prices and balance
 
