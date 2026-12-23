@@ -41,6 +41,9 @@
  * Skald's Hall (23 December 2026), the Saga Pack's in the Shop, is of version 2 as well and added after Music hall: a lyre
  * (the harp) tells the tune over a drone of low voices and a slow skin drum, in open fifths and the old modes. It needs
  * nothing new of the composer but its own rows in the tables, so no other anthem moves.
+ *
+ * Roller Rink (24 December 2026), the Retro Pack's in the Shop, comes after it in the same way: a kick on every beat, open
+ * hats between them, a bass in octaves, high strings, claps on two and four and a guitar's quick chords.
  */
 (function(root){
 'use strict';
@@ -48,7 +51,7 @@ const VERSION=2,TPB=12;
 
 /* ── what a player can choose ── */
 const STYLES=['orchestral','march','royal','medieval','folk','revolutionary','classical','modern','chorale','fanfare','waltz','rock','kpop','cyberpunk',
-  'baroque','shanty','lullaby','opera','bigband','tango','mariachi','samba','reggae','reel','gospel','chiptune','epic','space','musichall','skald'];
+  'baroque','shanty','lullaby','opera','bigband','tango','mariachi','samba','reggae','reel','gospel','chiptune','epic','space','musichall','skald','rink'];
 const CLUB_STYLES=['chorale','fanfare','waltz'];
 const MOODS=['triumphant','peaceful','solemn','patriotic','imperial','melancholic','heroic','mysterious','energetic','dark','playful','hopeful','nostalgic','defiant','romantic'];
 const INSTS=['brass','strings','drums','piano','organ','flute','harp','choir','timpani','horns','bells','glock','guitar','bassgtr','kit','synth','synpad','epiano','pipes','accord',
@@ -68,7 +71,7 @@ const NAMES={orchestral:'Orchestral',march:'Military march',royal:'Royal ceremon
   revolutionary:'Revolutionary',classical:'Classical',modern:'Modern ceremonial',chorale:'Cathedral chorale',fanfare:'Grand fanfare',waltz:'Court waltz',
   rock:'Rock anthem',kpop:'K-pop',cyberpunk:'Cyberpunk',
   baroque:'Baroque',shanty:'Sea shanty',lullaby:'Lullaby',opera:'Opera',bigband:'Big band',tango:'Tango',
-  mariachi:'Mariachi',samba:'Samba',reggae:'Reggae',reel:'Celtic reel',gospel:'Gospel',chiptune:'Chiptune',epic:'Film epic',space:'Space ambient',musichall:'Music hall',skald:'Skald’s Hall',
+  mariachi:'Mariachi',samba:'Samba',reggae:'Reggae',reel:'Celtic reel',gospel:'Gospel',chiptune:'Chiptune',epic:'Film epic',space:'Space ambient',musichall:'Music hall',skald:'Skald’s Hall',rink:'Roller Rink',
   triumphant:'Triumphant',peaceful:'Peaceful',solemn:'Solemn',patriotic:'Patriotic',imperial:'Imperial',melancholic:'Melancholic',heroic:'Heroic',mysterious:'Mysterious',
   energetic:'Energetic',dark:'Dark',playful:'Playful',hopeful:'Hopeful',nostalgic:'Nostalgic',defiant:'Defiant',romantic:'Romantic',
   brass:'Brass',strings:'Strings',drums:'Military drums',piano:'Piano',organ:'Organ',flute:'Flute',harp:'Harp',choir:'Wordless choir',timpani:'Timpani',horns:'French horns',bells:'Carillon bells',glock:'Glockenspiel',
@@ -294,7 +297,16 @@ const YPROG={
     B:[['bVI bVII I5 v',2,'skald'],['IV IV bVII V5',2,'skald'],['iii bVII IV v',1.5,'skald']],
     R:[['I5 bVII bVI.bVII I5',2.5,'skald'],['IV bVII I5 I5',2,'skald'],['I5 IV.bVII v I5',1.5,'skald']],
     E2:[['bVII I5',2.5,'skald'],['v I5',1.5,'skald']],
-    E3:[['bVI bVII I5',2.5,'skald'],['IV bVII I5',2,'skald']]}
+    E3:[['bVI bVII I5',2.5,'skald'],['IV bVII I5',2,'skald']]},
+  /* Roller Rink (24 December 2026): the round that never rests (IV V iii vi), two chords to the bar where it turns for
+     home, and falls by fifths in between */
+  rink:{
+    A:[['IV V iii.vi V7',2.5,'rink'],['I vi ii7 V7',2,'rink'],['IV iii ii7 V7',2,'rink'],['vi IV ii7 V7',1.5,'rink']],
+    C:[['IV.V iii.vi ii7.V7 I',2.5,'rink'],['IV V7 iii.vi I',2,'rink'],['ii7 V7 I I',1.5,'rink']],
+    B:[['vi III7 IV V7',2,'rink'],['ii7 iii IV V7',2,'rink'],['IV iv iii.VI7 ii7.V7',1.5,'rink']],
+    R:[['IV.V iii.vi ii7.V7 I',2.5,'rink'],['IV V iii.vi I',2,'rink'],['ii7.V7 iii.vi IV.V7 I',1.5,'rink']],
+    E2:[['V7 I',2.5,'rink'],['IV.V7 I',2,'rink']],
+    E3:[['ii7 V7 I',2.5,'rink'],['IV V7 I',2,'rink']]}
 };
 
 /* ── the styles ── */
@@ -334,6 +346,8 @@ const RH={
   musichall:{u:3,m:['3 1 3 1 4 4','4 4 3 1 4','6 2 4 4','3 1 4 8','4 3 1 4 4','2 2 4 4 4'],f:['4 4 4 4','3 1 3 1 3 1 4','3 1 4 4 4','4 4 8','6 2 3 1 4'],h:['4 4 8','3 1 4 8','8 8','12 4'],e:['16','12 4'],p:['3 1','4','2 2']},
   /* Skald's Hall's: a line spoken more than sung, two long stresses and a run between them, and a breath at the end */
   skald:{u:3,m:['4 2 2 4 4','6 2 8','4 4 2 2 4','8 2 2 4','6 2 4 4'],f:['4 2 2 4 4','2 2 4 4 4','4 4 4 4','6 2 2 2 4'],h:['8 8','12 4','4 12'],e:['16'],p:['4','2 2']},
+  /* Roller Rink's: a tune that leans over the beat and lands long, with a run of eighths to come round */
+  rink:{u:3,m:['6 2 4 4','6 2 8','3 3 2 4 4','4 2 2 6 2','2 2 4 6 2'],f:['2 2 2 2 4 4','3 3 2 2 2 4','6 2 2 2 4','4 4 2 2 4'],h:['12 4','6 2 8','8 8'],e:['16','12 4'],p:['2 2','4']},
   /* the time signatures a player sets over any style (MT): six to the bar in two, five in three and two, seven in 2+2+3 */
   m68:{u:4,m:['2 1 2 1','3 3','2 1 3','3 2 1','1 1 1 3'],f:['2 1 2 1','3 2 1','1 1 1 2 1','2 1 1 1 1'],h:['3 3','6','2 1 3'],e:['6','3 3'],p:['1','2 1']},
   m54:{u:3,m:['6 2 4 4 4','4 4 4 8','8 4 4 4','4 2 2 4 4 4','6 2 8 4'],f:['4 4 4 4 4','2 2 4 4 4 4','6 2 4 8','4 4 2 2 8'],h:['8 4 8','12 8','4 4 12'],e:['20','12 8'],p:['4','2 2']},
@@ -483,6 +497,14 @@ Object.assign(ST,{
       pipes:'drone',synpad:'drone',accord:'drone',flute:'counter',panflute:'counter',epiano:'arp',guitar:'power',bells:'peal',glock:'peal'},
     bp:'drone',dr:'skald',kt:'skald',intro:'drone',pick:.2,peak:-1,lift:0,mode:1}
 });
+/* Roller Rink (24 December 2026), after it for the same reason: high strings lead, the bass jumps in octaves, a guitar
+   or a piano plays short chords off the beat (sk) and the kit keeps four to the floor */
+Object.assign(ST,{
+  rink:{bpb:4,sub:2,rh:'rink',yp:1,tags:{rink:3},lead:firsts(['strings','synth','flute','brass','trumpet','sax','choir','guitar','epiano','piano','horns','synpad'],ALL_LEAD),
+    bass:firsts(['bassgtr','synth','synpad','epiano','piano','strings'],ALL_BASS),acc:{epiano:'comp',piano:'comp',guitar:'comp',mandolin:'comp',banjo:'comp',brass:'stab',horns:'stab',trumpet:'stab',strings:'pad',synpad:'pad',organ:'pad',choir:'pad',
+      synth:'arp',harp:'arp',marimba:'arp',steeldr:'arp',flute:'counter',sax:'counter',panflute:'counter',glock:'dbl',bells:'peal'},
+    bp:'octave',sk:[3,9,18,27,33,42],dr:'rink',kt:'rink',intro:'vamp',pick:.6,peak:1,lift:.6}
+});
 /* a time signature set over a style (ts): its beats and how they divide, the rhythms of its bars, where a bar's second
    chord comes (half), its strong beats (str), the claps' beats (cl) and the drums' and the kit's patterns. The style keeps
    everything else: its chords, instruments, intro and how much the drums play */
@@ -570,7 +592,9 @@ const DR={
   /* Music hall's: the bass drum on one and three, a light snare on two and four, a roll into the next line */
   musichall:{g1:{B:'x... .... o... ....',S:'.... -... .... -...'},g2:{B:'x... .... x... ....',S:'.... o... .... o.-.'},f:{B:'x... .... x... ....',S:'.... o.o. rrrr x...'},cr:1,min:.3},
   /* Skald's Hall's: one deep stroke a bar, then a second with its echo, and three knocks to call the next verse */
-  skald:{g1:{B:'x... .... .... ....'},g2:{B:'x... .... x.o. ....'},f:{B:'x... .... x... ....',T:'.... .... .... x.xx'},cr:0,min:0}
+  skald:{g1:{B:'x... .... .... ....'},g2:{B:'x... .... x.o. ....'},f:{B:'x... .... x... ....',T:'.... .... .... x.xx'},cr:0,min:0},
+  /* Roller Rink's: the bass drum on every beat, the snare on two and four */
+  rink:{g1:{B:'x... x... x... x...'},g2:{B:'x... x... x... x...',S:'.... x... .... x...'},f:{B:'x... x... x... x...',S:'.... x... x.x. rrrr'},cr:1,min:0}
 };
 /* the drum kit, a style's own groove (ST[..].kt): B kick, S snare, K clap, H closed hi-hat, O open hi-hat, T and U toms,
    R a light snare (a brush's tap) and W a woodblock (Music hall's) */
@@ -596,7 +620,10 @@ const KIT={
   musichall:{g1:{B:'x... .... x... ....',R:'.... x... .... x...',H:'x.x. x.x. x.x. x.x.'},g2:{B:'x... .... x... ....',S:'.... x... .... x...',H:'x... x... x... x...',W:'..x. ..x. ..x. ..x.'},
     f:{B:'x... .... x... ....',S:'.... x... x.x. x...',W:'.... .... .... ..xx'},cr:1,min:.2},
   /* Skald's Hall's: the kick and the low tom as one skin drum, no snare and no cymbal */
-  skald:{g1:{B:'x... .... .... ....'},g2:{B:'x... .... x... ....',T:'.... .... ..x. ....'},f:{B:'x... .... x... ....',T:'.... .... .... x.xx'},cr:0,min:0}
+  skald:{g1:{B:'x... .... .... ....'},g2:{B:'x... .... x... ....',T:'.... .... ..x. ....'},f:{B:'x... .... x... ....',T:'.... .... .... x.xx'},cr:0,min:0},
+  /* Roller Rink's: a kick on every beat and the open hat between them, then the snare on two and four, sixteenths on the
+     closed hat, and toms down the kit to come round */
+  rink:{g1:{B:'x... x... x... x...',O:'..x. ..x. ..x. ..x.'},g2:{B:'x... x... x... x...',S:'.... x... .... x...',H:'xo.o xo.o xo.o xo.o',O:'..x. ..x. ..x. ..x.'},f:{B:'x... x... x... x...',S:'.... x... .... ....',O:'..x. ..x. .... ....',U:'.... .... xxxx ....',T:'.... .... .... xxxx'},cr:1,min:0}
 };
 
 /* ── the composer, version 1 ── */
