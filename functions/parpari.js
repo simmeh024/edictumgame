@@ -4,6 +4,7 @@ import { eligibility, refuse, nationJSON, regionClosed } from './eligibility.js'
 import { PP, PP_PLACE, PP_GROUPS, ppWeek, ppWeekStart, ppSeason, ppSeasonStart, ppSeasonEnd, ppRoll, ppCd, ppCdClean, ppCdCheck, PP_GROUP_NAME, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, ppRecord, ppToday, ppTickets, ppMoreText, ppSettle, ppHonours, ppCanMeet, ppMeetWhy, PP_MEET_WHY, ppRankPlaces, ppChallenge, ppLineId, ppStudioLv, PP_VICTOR, PP_LV_G, PP_GATE, PP_BRASS, ppFirstGate, PP_TOP, ppDay, ppCupTable, ppShuffle, ppDrawTurn, ppSwapsLeft,
   PP_THEME, PP_THEMES, ppCard, ppVal, ppStats, ppNums, PP_FIGS, ppOffer, ppDayTheme, ppCupTheme, ppThemeCards, ppThemeTk, ppThemeIn, ppDayStat, ppStatAdd, PP_GROUP_SEALS } from './parpari-core.js';
 import { RC_KEEP, rcFlagOf, rcFlagKey, rcFlagPut, rcFlagSeen } from './regionchat.js';
+import { ppNpcStats } from './parpari-npcs.js';
 import { inFr } from './db.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
@@ -46,8 +47,9 @@ const FR_REG = (DATA.hidden && DATA.hidden.id) || '';
 const ALL_REGIONS = [...DATA.regions, ...(DATA.hidden ? [DATA.hidden] : [])];
 const REG_NAME = new Map(ALL_REGIONS.map(r => [r.id, String(r.name || r.id)]));
 export const ppRegName = reg => (REG_NAME.get(reg) || reg || 'a region').replace(/^The /, '');
-/* the computer nations of the caller's world: those of the open regions, or the Forbidden Reach's own for its testers */
-const NPC_REAL = DATA.regions.filter(r => !r.soon).flatMap(r => r.npcs.map(n => ({ id: n.id, nm: n.name, rg: r.id, s: n.s })));
+/* the computer nations of the caller's world: those of the open regions (some of them tougher here than on the map,
+   ppNpcStats), or the Forbidden Reach's own for its testers */
+const NPC_REAL = DATA.regions.filter(r => !r.soon).flatMap(r => r.npcs.map(n => ({ id: n.id, nm: n.name, rg: r.id, s: ppNpcStats(n.id, n.s) })));
 const NPC_FR = FR_REG ? (DATA.hidden.npcs || []).map(n => ({ id: n.id, nm: n.name, rg: FR_REG, s: n.s })) : [];
 export const ppNpcs = () => inFr() ? NPC_FR : NPC_REAL;
 const realRegion = reg => inFr() ? reg === FR_REG : DATA.regions.some(r => r.id === reg);
