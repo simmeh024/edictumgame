@@ -272,3 +272,76 @@ test('the game’s page repeats the server’s calendar, numbers and copies', ()
     assert.ok(mine === theirs || X.ctSame(mine, theirs), 'sedes ' + o + ': ' + mine + ' vs ' + theirs);
   }
 });
+
+/* The gallery and the hall come a page at a time through src/shim.js, which hands the game wrapped documents: {id,
+   exists, data()}, without get(), and nothing the database takes as a cursor. Until 23 December 2026 the first full page
+   (24 entries) made the gallery say "The entries could not be fetched" for good, and the hall stopped at 48 without a
+   word (VIT-O4BR2, VIT-PS5L9, VIT-KEGUT). Here the page's own code runs on the shim's own queries, over a stand-in for
+   the database that refuses a cursor it does not know, as the real one does. */
+function paging(cols) {
+  const shim = fs.readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8'), html = gameSource();
+  const cut = (src, from, to) => { const i = src.indexOf(from), j = src.indexOf(to, i); assert.ok(i >= 0 && j > i, from); return src.slice(i, j); };
+  class Snap { constructor(path, d) { this.id = path.split('/').pop(); this.exists = true; this.ref = { path }; this.d = d; } data() { return { ...this.d }; } get(f) { return this.d[f]; } }
+  const reads = [];
+  const q = (path, o) => ({
+    where: (f, op, v) => q(path, { ...o, w: [...o.w, [f, op, v]] }), orderBy: (f, dir) => q(path, { ...o, by: f, dir }), limit: n => q(path, { ...o, n }),
+    startAfter: v => { if (!(v instanceof Snap) && typeof v !== 'number') throw new Error('Query.startAfter() called with invalid data. Unsupported field value'); return q(path, { ...o, after: v }); },
+    get: async () => {
+      const s = o.dir === 'desc' ? -1 : 1, cmp = (a, b) => s * (a.d[o.by] - b.d[o.by] || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+      let l = (cols[path] || []).map(([i, d]) => new Snap(path + '/' + i, d)).filter(x => o.w.every(([f, op, v]) => op === '>=' ? x.d[f] >= v : x.d[f] < v)).sort(cmp);
+      if (o.after instanceof Snap) l = l.filter(x => cmp(x, o.after) > 0); else if (o.after !== undefined) l = l.filter(x => s * (x.d[o.by] - o.after) > 0);
+      l = l.slice(0, o.n); reads.push(l.length);
+      return { size: l.length, empty: !l.length, docs: l, metadata: { fromCache: false } };
+    }
+  });
+  const ctx = vm.createContext({ console, Date, S: { db: null, view: '' }, CT: { hall: {} }, CT_RULES: { PAGE: CT.PAGE }, me: 'me', myId: () => ctx.me, render() {},
+    isObj: v => !!v && typeof v === 'object' && !Array.isArray(v), decode: (p, d) => d, mapError: e => e, lstOpen() {}, A: { fs: { collection: path => q(path, { w: [] }) } }, docApi() {} });
+  vm.runInContext(cut(shim, '  function snapOf(s) {', '  /* A record\'s version without') + cut(shim, '  var CURSOR = new WeakMap();', '  /* COUNT over REST')
+    + cut(html, 'function hash(str){', '\n') + '\n' + cut(html, 'const CT_POOL=', 'function ctToggle(') + cut(html, 'function ctHall(e){', 'go=(f=>') + '\nS.db={collection:collectionApi};', ctx);
+  return { ctx, reads };
+}
+const gallery = n => ({ 'certamen/3/gallery': Array.from({ length: n }, (_, i) => [id(i), { k: (i * 37 % n) / n, d: '{}', c: 'scutum' }]) });
+const orderOf = async (P, me) => { P.ctx.me = me; P.ctx.CT.gal = null; const G = P.ctx.ctGal(3); while (P.ctx.ctGalLeft(G) && !G.err) await P.ctx.ctGalMore(); assert.equal(G.err, ''); return [...G.rows].map(r => r.id); };
+test('the gallery shows every entry once, a page at a time', async () => {
+  for (const n of [0, 1, 23, 24, 25, 53, 119, 120, 121, 300]) for (const me of ['ann', 'bob', 'cyd']) {
+    const { ctx, reads } = paging(gallery(n)); ctx.me = me;
+    const G = ctx.ctGal(3);
+    for (let i = 0; i < 40 && ctx.ctGalLeft(G); i++) {
+      const had = G.rows.length; await ctx.ctGalMore();
+      assert.equal(G.err, '', n + ' entries, page ' + (i + 1));
+      assert.ok(G.rows.length <= had + CT.PAGE, 'never more than a page at once');
+      if (n <= 120) assert.equal(G.rows.length, Math.min(n, had + CT.PAGE), 'and each one full until the last');
+    }
+    assert.ok(!ctx.ctGalLeft(G), n + ' entries: the last page is reached');
+    assert.equal(new Set(G.rows.map(r => r.id)).size, n); assert.equal(G.rows.length, n, 'each entry once');
+    if (n < 120) assert.ok(reads.length <= 2 && reads.reduce((a, b) => a + b, 0) === n, 'each entry read once');
+  }
+});
+test('every voter has a random order of their own, the same at each visit, and no entry is favoured', async () => {
+  const n = 53, V = 1500, P = paging(gallery(n));
+  assert.deepEqual(await orderOf(P, 'voter1'), await orderOf(P, 'voter1'), 'the same at each visit');
+  const first = new Map(), page = new Map(), after = new Map(), seen = new Set();
+  for (let v = 0; v < V; v++) {
+    const o = await orderOf(P, 'voter' + v); seen.add(o.join());
+    first.set(o[0], (first.get(o[0]) || 0) + 1);
+    for (const x of o.slice(0, CT.PAGE)) page.set(x, (page.get(x) || 0) + 1);
+    for (let i = 1; i < n; i++) { const k = o[i - 1] + o[i]; after.set(k, (after.get(k) || 0) + 1); }
+  }
+  assert.equal(seen.size, V, 'no two voters alike');
+  /* chance alone: a first page holds an entry for 24 voters in 53, an entry is first for one in 53, and follows a certain other for one in 53 */
+  const p = CT.PAGE / n, sd = Math.sqrt(V * p * (1 - p)), q = V / n, sq = Math.sqrt(q);
+  for (let i = 0; i < n; i++) {
+    assert.ok(Math.abs((page.get(id(i)) || 0) - V * p) < 5 * sd, `entry ${i} on ${page.get(id(i))} first pages of ${V}`);
+    assert.ok(Math.abs((first.get(id(i)) || 0) - q) < 5.5 * sq, `entry ${i} first for ${first.get(id(i))}`);
+  }
+  assert.ok(Math.max(...after.values()) < q + 7 * sq, 'no two entries keep each other’s company: ' + Math.max(...after.values()));
+});
+test('the hall shows every entry, also when many have the same number of votes', async () => {
+  for (const n of [1, 47, 48, 49, 130]) {
+    const { ctx } = paging({ 'certamen/3/hall': Array.from({ length: n }, (_, i) => [id(i), { nm: 'N' + i, v: i < 5 ? 9 - i : 0 }]) });
+    ctx.ctHall(3); const H = ctx.CT.hall[3];
+    for (let i = 0; i < 9 && (H.busy || H.more); i++) { while (H.busy) await new Promise(r => setImmediate(r)); await ctx.ctHallMore(3); }
+    assert.equal(new Set(H.rows.map(r => r.e)).size, n, n + ' entries'); assert.equal(H.rows.length, n, 'each once');
+    assert.deepEqual([...H.rows.map(r => r.v)], [...H.rows.map(r => r.v)].sort((a, b) => b - a), 'most votes first');
+  }
+});

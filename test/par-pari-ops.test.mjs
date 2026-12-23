@@ -4,7 +4,7 @@
 // report of the defences while away, the shout-outs in the regions' chats, the boards, the Regional Cup and the Hall of
 // Champions (ppBoardTick, run here as homeLive runs it), the themes (the three offered, the defence chosen in each, the
 // record by theme, the Cup’s theme, the themes’ board, the save’s laurels), the ladders and challenges (ppRank, ppPlay
-// with foe), the staff portal's day counters and the records (ppHealth, the records board), and a closed account, with
+// with foe), the Pot cashed in (ppCash) and the comeback, the staff portal's day counters and the records (ppHealth, the records board), and a closed account, with
 // Par Pari's clock moved by ppTest/clock (honoured in the emulators only).
 //   npm run test:parpari
 import { test } from 'node:test';
@@ -755,4 +755,55 @@ test('the figures’ cards: the page’s figures from the save and the Bureau’
     assert.equal(Object.keys(L.v).join(), PP_DECK.join(), 'the ladder record keeps the whole deck');
     assert.equal(L.v.prest, 61.5); assert.equal(L.v.infl, ppVal(want, 'infl'));
   } finally { await db.doc('fx/meridian').delete(); }
+});
+
+test('the Pot: filled by the wins in a row, cashed in once, with a promotion told and the old draw gone; emptied by a loss; full, paid with the match; a guest’s room; the comeback; counted for the staff', async () => {
+  await wipe(); await clearChats('meridian', 'frostmarch', 'pp');
+  const now = PP.START + 16 * DAY + 2 * H, today = ppDay(now); await clockTo(now);
+  const { ppHealth } = await import('../functions/parpari.js');
+  const A = await player('Potter'), B = await player('Kiln'), base = { ss: 0, rg: 'meridian', at: now - H, dd: today, fw: today };
+  /* A and B on the ladder; A meets B in the first theme offered, and wins (or loses) every card of it */
+  const meet = async (o, won = true) => {
+    await setLadder(A, { ...base, nm: 'Potter', k: 0.5, mt: [], ...o }); await setLadder(B, { ...base, nm: 'Kiln', k: 0.4, s: o.s, g: o.g, df: 0, mt: [] });
+    const th = (await civic(A, { op: 'ppState' })).offer[0].k, ids = ppThemeCards(th);
+    await stats(A, handStats(ids, won)); await stats(B, handStats(ids, !won));
+    const r = await civic(A, { op: 'ppPlay', th, p: [0, 1] });
+    assert.equal(r.match.B.u, B.uid); assert.equal(r.match.win, won ? 'a' : 'b'); return r;
+  };
+  await rejects(civic(A, { op: 'ppCash' }), 'pp_pot');
+  let r = await meet({ s: 100, g: 0 });
+  assert.deepEqual(r.match.A.pot, { a: 2, t: 2 }); assert.equal(r.match.A.rn, undefined, 'one win is no run'); assert.deepEqual([r.me.pt, r.me.pn, r.me.lr], [2, 1, 0]); assert.equal(r.match.B.pot, undefined);
+  r = await meet({ s: 100, g: 0 });
+  assert.deepEqual(r.match.A.pot, { a: 4, t: 6 }); assert.equal(r.match.A.rn, 2); assert.equal((await db.doc('ppMatch/' + r.match.id).get()).get('A.pot.t'), 6, 'and on the match kept');
+  /* cashed in: asked twice at once, paid once */
+  const s0 = (await ladder(A)).s, two = await Promise.allSettled([civic(A, { op: 'ppCash' }), civic(A, { op: 'ppCash' })]);
+  assert.deepEqual(two.map(x => x.status).sort(), ['fulfilled', 'rejected']); assert.equal(two.find(x => x.status === 'rejected').reason.code, 'pp_pot');
+  const c = two.find(x => x.status === 'fulfilled').value; assert.equal(c.d, 6); assert.equal(c.up, undefined); assert.deepEqual([c.me.s, c.me.pt, c.me.pn, c.me.st], [s0 + 6, 0, 0, 2], 'the run goes on');
+  let L = await ladder(A); assert.deepEqual([L.s, L.pt, L.pn, L.st], [s0 + 6, 0, 0, 2]);
+  /* the draw's card says what a win puts in; a promotion by the Pot: the group, the shield, the shout-out, and no old draw */
+  await setLadder(A, { s: 590, g: 1, pt: 20, pn: 4, st: 4, mt: [], sh: 0 }); await setLadder(B, { s: 590, g: 1, df: 0 });
+  assert.deepEqual((await civic(A, { op: 'ppFind' })).draw.cards[0].pot, { a: 10, t: 30 });
+  assert.ok((await db.doc('ppHand/' + A.uid).get()).get('dr'));
+  const u = await civic(A, { op: 'ppCash' }); assert.equal(u.up, 1); assert.deepEqual([u.d, u.me.s, u.me.g, u.me.sh], [20, 610, 2, PP.SHIELD]);
+  L = await ladder(A); assert.deepEqual([L.g, L.top], [2, 2]); assert.equal((await db.doc('ppHand/' + A.uid).get()).get('dr'), undefined);
+  assert.deepEqual((await lines('meridian', 'up')).map(x => [x.x, x.u]), [['Potter moved up to Vellum in Par Pari.', A.uid]]);
+  /* a loss empties it; the third in a row makes the next win a comeback, on the card and in the match */
+  r = await meet({ s: 300, g: 1, pt: 20, pn: 4, st: 4, lr: 0, sh: 0 }, false);
+  assert.deepEqual(r.match.A.pot, { x: 20 }); assert.deepEqual([r.me.pt, r.me.pn, r.me.lr, r.me.st], [0, 0, 1, 0]);
+  await setLadder(A, { s: 300, g: 1, lr: 3, mt: [] }); await setLadder(B, { s: 300, g: 1, df: 0 });
+  assert.equal((await civic(A, { op: 'ppFind' })).draw.cards[0].bk, 1);
+  r = await meet({ s: 300, g: 1, lr: 3 }); assert.equal(r.match.A.bk, 1); assert.equal(r.match.A.d, ppGain(300, 300) + PP.COME_BONUS); assert.equal(r.me.lr, 0);
+  /* the seventh in a row: full, and paid with the match */
+  r = await meet({ s: 300, g: 1, pt: 42, pn: 6, st: 6 });
+  assert.deepEqual(r.match.A.pot, { a: 8, t: 0, p: 50 }); assert.equal(r.match.A.rn, 7); assert.equal(r.match.A.d, ppGain(300, 300) + 50); assert.deepEqual([r.me.pt, r.me.pn], [0, 0]);
+  /* a guest nation: as far as the top of Vellum, the rest waits */
+  const G = await player('Guestpot', { linked: false });
+  await setLadder(G, { ...base, nm: 'Guestpot', gu: 1, k: 0.3, s: 890, g: 2, pt: 20, pn: 4 });
+  const g = await civic(G, { op: 'ppCash' }); assert.deepEqual([g.d, g.me.s, g.me.pt], [9, PP.GUEST_CAP, 11]);
+  await rejects(civic(G, { op: 'ppCash' }), 'pp_pot_guest'); assert.equal((await ladder(G)).pt, 11);
+  /* the staff page's counts: three Pots cashed in, 35 Seals, one promotion by it */
+  const day = (await ppHealth(db, { now })).days.find(x => x.d === today).c; assert.deepEqual([day.pc, day.ps, day.up], [3, 6 + 20 + 9, 1]);
+  /* a new season: empty, for a nation that did not cash in */
+  await setLadder(A, { pt: 30, pn: 5 }); await clockTo(PP.S1 + H);
+  assert.equal((await civic(A, { op: 'ppState' })).me.pt, 0); await rejects(civic(A, { op: 'ppCash' }), 'pp_pot');
 });

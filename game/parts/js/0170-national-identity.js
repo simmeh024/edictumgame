@@ -357,6 +357,8 @@ const ID_BD_CV={bronze:['#6b3a14','#e2a46a','#9c5a24','#f6cfa6','#86481b','#c98a
   astral:['#050a24','#1b2a6b','#ffffff','#9ad8ff','#c8a6ff','#050a24'],story:['#ffd86b','#ff6bd6','#4fc3ff','#5ef3a5','#fff4c4','#c9a227','#ffd86b'],
   hearth:['#1a0d07','#7c2d12','#f97316','#fcd34d','#b8321a','#1a0d07'],woodcut:['#1b1b1b','#f1e7cf','#c0392b','#d9c8a3','#4a3b2a','#1b1b1b'],tapestry:['#26357a','#9b2335','#c8962e','#efe3c8','#2f6b3a','#26357a'],
   dusk:['#2b1a4f','#6a3fb5','#b388ff','#ff8fb1','#ffcf73','#2b1a4f'],pages:['#fffdf6','#ffd86b','#ff6bd6','#4fc3ff','#5ef3a5','#c9a227','#fffdf6'],
+  brass:['#6b4a12','#e9c568','#b5872b','#fff3c9','#8f6619','#d9b053'],moonlit:['#101830','#8794c4','#f4f7ff','#b9c4e6','#2c3a6b','#101830'],stampink:['#2a1466','#7a45e0','#f3ecff','#e0455a','#5b2fc4','#2a1466'],
+  drawers:['#2e1a0c','#8a5527','#c9942f','#6b3f1d','#a86c34','#2e1a0c'],ledger:['#0d3b2e','#ffd86b','#1f8a4c','#fff8e1','#d4a017','#17694d','#0d3b2e'],
   rift:['#ff5f6d','#ffc371','#f9f871','#5ef3a5','#4fc3ff','#8e7dff','#ff6bd6'],apex:['#ffffff','#ffd86b','#ff6bd6','#4fc3ff','#5ef3a5','#ffffff']};
 function idBdCanvas(g,W,H,i,dark){
   if(!i)return;const look=idBdLook(i);g.save();

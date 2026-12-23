@@ -170,8 +170,9 @@ test('the shared channel: members of both write and read it, nobody else; pins a
   const [A, B] = await Promise.all([found(a, 'def'), found(b, 'def')]);
   await join(A, m); await join(B, o, 'd');
   const rid = await relate(a, A, b, B);
-  const { id } = await call(m, { op: 'faPost', rid, x: 'Hello neighbours, @' + o.name, mn: [o.uid] });
+  const { id } = await call(m, { op: 'faPost', rid, x: 'Hello neighbours, @' + o.name, mn: [o.uid], rk: 122, rkn: 2 });
   const line = (await db.doc(`faRel/${rid}/chat/${id}`).get()).data();
+  assert.deepEqual([line.rk, line.rkn], [122, 2], 'the top rank is kept, with the numbering it is a place on');
   assert.equal(line.al, A); assert.equal(line.a, m.uid); assert.deepEqual(line.mn, { [o.uid]: o.name });
   assert.equal((await db.collection('mentions/' + o.uid + '/m').where('k', '==', 'faChat').get()).size, 1);
   const { id: id2 } = await call(o, { op: 'faPost', rid, x: 'Well met.' });

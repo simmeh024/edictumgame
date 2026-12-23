@@ -261,7 +261,9 @@ Every nation starts in Paper III with 0 Seals (`ppGroup`).
 - **A win** pays 24 Seals, one more for every 25 the opponent has above you, one less for every 25 below (16 to 32).
 - **A loss** costs 18 Seals, one more for every 25 you have above the opponent, one less for every 25 below (10 to 26).
 - **A draw** changes nothing.
-- **Win streak:** from the third win in a row, +5 more, below Gold.
+- **Wins in a row** fill the Pot, below Gold (› The Pot).
+- **Comeback:** after three attacks lost in a row (`PP.COME_FROM`), the next one won pays `PP.COME_BONUS` (10) Seals more, in every group
+  (› The Pot).
 - **First win of the day:** the first match a nation wins by attacking each UTC day pays `PP.FIRST_WIN` (10) Seals more,
   against a computer nation too (the half is taken before the bonus). A defence held is not one. The record keeps the day
   (`fw`); the page shows it waiting or won, and the result says it.
@@ -270,6 +272,45 @@ Every nation starts in Paper III with 0 Seals (`ppGroup`).
 - **Away cushion:** a nation that loses a defence loses half; a defence won pays 5.
 - **Computer nations** pay and cost half.
 - **Guests** stop at the top of Vellum (899) until they link a sign-in.
+
+### The Pot
+
+The owner, 23 December 2026, chose ideas 207, 211 and 216 for wins in a row, "max 50 seals", and the purple urn for its
+picture. It takes the place of the flat +5 from the third win in a row, which no page ever told the player about.
+
+Every attack won in a row puts more Seals in the nation's **Pot** than the one before (`PP.POT_STEP`, `ppPotAdd`):
+
+| Win in a row | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Goes in | 2 | 4 | 6 | 8 | 10 | 12 | 8 |
+| In the Pot | 2 | 6 | 12 | 20 | 30 | 42 | 50, full |
+
+- **Cash in** (`ppCash`, `ppCashIn`) at any moment between two matches: the Seals in the Pot become the nation's own, and
+  the steps start again at 2. The run of wins itself (`st`, its record and its achievements) goes on.
+- **An attack lost** empties it. A draw, and a defence won or lost, leaves it alone.
+- **Full** at `PP.POT_MAX` (50): it pays itself out with the match, and starts again empty.
+- **Below Gold only**, as the +5 was (`ppPotOpen`). A nation that reaches Gold with Seals in its Pot can still cash them in, or
+  lose them.
+- **A computer nation** beaten fills it by the whole step: the half is for the win itself, as with the first win of the day.
+- **A challenge** below pays its share into the Pot too; a win that pays nothing puts nothing in, and leaves the Pot and the
+  comeback as they were.
+- **A guest nation** stops at 899 Seals: what does not fit stays in the Pot (`pp_pot_guest` when nothing fits).
+- **A new season** empties it, and starts the run and the losses in a row again (`ppRoll`). The page warns on the season's last day.
+- A promotion by cashing in counts as one in a match: the shield, the rank-up reward, the shout-out in the region. The
+  draw of the group left behind goes (`ppHand.dr`).
+
+**The comeback.** `lr` counts the attacks lost in a row; a draw or a defence leaves it as it is. An attack won that pays Seals ends it. At three or more the
+page shows *Comeback +10 Seals waiting*, and the card of the nation drawn says it is in what a win pays. Like the first win of
+the day it is not halved against a computer nation.
+
+**On the page.** The player's panel has the Pot with its picture, what is in it, what the next win puts in and **Cash in**; the card of the nation
+drawn and the challenge say what a win puts in; the result says how many were won in a row and what the match did to the Pot, with
+**Cash in** beside Next match. The picture (`potSvg` in `game/lazy/parpari.js`) is an urn of porphyry and gold in eight steps, one for every
+win in a row from empty to overflowing (`POT_AT`); an amount in between shows the step below it.
+
+**What it pays.** For 25 attacks a day against level nations, a nation that wins half of them makes about 85 Seals a day without any
+bonus, 101 with the old +5 and 110 with a Pot cashed in at the best moment (after one win); one that wins 60%: 190, 217 and 224
+(after two); one that wins 74%: 337, 388 and 393 (after four). Always playing on for the full Pot pays less than that.
 
 ## Who you meet
 
@@ -323,7 +364,7 @@ ones". **Find a match** draws `PP.DRAW` (5) nations the matching may put against
 their group, and deals them face down in a fan. The Lot turns one over (`ppDrawTurn`): the nation the next match is
 played against. Its card rises beside the fan before the theme is chosen: its flag, name, region, group and Seals, its
 season (won, lost, drawn), its own card back, and what a win and a loss would do to the player (`ppSettle`, the first
-win of the day and a run of wins in it). Its numbers stay hidden until the cards turn.
+win of the day and a comeback in it, and what a win puts in the Pot). Its numbers stay hidden until the cards turn.
 
 - **One free swap** a match (`PP.SWAPS`): the Lot turns over another of the five in its place. The first stays in the
   fan face up, greyed and stamped *Swapped*. There is no paid swap (the Club and the Shop sell no Par Pari advantage).
@@ -590,9 +631,11 @@ numbers can be tuned before Season I. **Numbers › Par Pari** (`admin-parpari`,
   attacks at that rate, and the days from Paper to Porphyry (1,800 Seals) at that pace, with a warning when that is
   28 days or fewer (sooner than a season lasts); and the Seals all matches put into the ladder (gained less lost, both
   sides).
+- The Pots cashed in (`pc`) and their Seals (`ps`) count in the pace and in the ladder's; a Pot paid because it was full is in
+  its match's own Seals.
 - **The last 14 days**, a row a day: matches, nations, new, against computer nations, challenges, swaps (a match
   played after the free swap), stood in (another nation stood in for the one turned over), won by the attacker,
-  drawn, Seals gained, lost and net, promotions, upsets (150 Seals or more, `PP.UPSET`), and the nations that played
+  drawn, Seals gained, lost and net, Pots cashed in, promotions, upsets (150 Seals or more, `PP.UPSET`), and the nations that played
   all 25.
 - **The groups this season**: the nations in each and their average Seals (Firestore `count()` and `average()` on the
   ladder, index `ss, g, s`), and how many nations have a record at all; and the matches by the attacker's group.
@@ -603,7 +646,7 @@ numbers can be tuned before Season I. **Numbers › Par Pari** (`admin-parpari`,
 `ppDayStat(match, flags)` gives the counts (the match's own, plus what it cannot say: the attacker's first attack of
 the day, its first ever, its 25th of the day, after the swap, a stand-in), written as increments to one of eight
 shards, `ppStat/{day}-{0..7}` (`PP_STAT_SHARDS`), so no one record is written by every match in the world. A count
-still at nought is not written. A match counted so carries `sc: 1`. The first match counted writes `ppStat/meta
+still at nought is not written. A Pot cashed in adds `{pc: 1, ps: its Seals, up?: 1}` the same way (`statPut`). A match counted so carries `sc: 1`. The first match counted writes `ppStat/meta
 {from}`, when the counting began. The matches played before (no `sc`) are counted once, the first time an admin opens
 the page (`ppBackfill`): read from `ppMatch` in time order, a thousand at a time, at most 60,000 (`PP_BF_MAX`), into
 `ppStat/{day}-bf`; `meta.bf {n, t, more?}` says it is done. Swaps and stand-ins are counted only from `from`. The page
@@ -845,7 +888,7 @@ day's 25 matches, no record, no chat line. The result says "Practice: no Seals" 
 | 2 Their defence hand | the defence hand, the Face-off, the Lot, sudden death; its two cards are shown before the match | 10 behind on the two strongest, 10 ahead on the two weakest (which it lays), level on the middle card: laying the two strongest leaves it to the Lot, and then sudden death |
 | 3 On your own | red and purple cards; nothing marked | any nation: each stat within 12 of the player's, its own two strongest cards |
 
-After the third, **You know the ropes** sums up the real thing (two cards each and the Lot, Seals, the defence hand,
+After the third, **You know the ropes** sums up the real thing (two cards each and the Lot, Seals, the Pot, the defence hand,
 the Card Studio). Each practice can be played again (a new seed). How far the player got, and a Not now, are kept in
 the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another device offers it again.
 
@@ -871,6 +914,7 @@ the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another dev
 | `ppSeen` | marks the matches as seen, and clears the report of the defences while away |
 | `ppRank {g?, at?: 'me', after?: [s, id], before?: [s, id]}` | a page of a ladder's ranking (› Ladders) |
 | `ppDesign {cd}` | keeps the nation's Card Studio design |
+| `ppCash` | cashes in the Pot (› The Pot) |
 | `ppFind` | draws five nations for the next match and turns one over (› The draw and the free swap), or gives back the draw kept |
 | `ppSwap` | the free swap: turns over another of the five |
 
@@ -878,7 +922,7 @@ the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another dev
 
 | Path | Who reads | What |
 | --- | --- | --- |
-| `ppLadder/{uid}` | signed-in players | `{u, nm, rg, s, g, w, l, d, st, sh, hi, ss, ls, top, c1?, rr?, cd?, at, k, al, gu?, fk?, dd, dn, df, dw, sn, fx, rb}` |
+| `ppLadder/{uid}` | signed-in players | `{u, nm, rg, s, g, w, l, d, st, sh, pt, pn, lr, hi, ss, ls, top, c1?, rr?, cd?, at, k, al, gu?, fk?, dd, dn, df, dw, sn, fx, rb}` |
 | `ppHand/{uid}` | server | the defence in each theme `{f: {theme: [i, j]}, fz: {theme: version}, t}`; `dr`, the draw of the next match `{d: UTC day, n: matches played that day, p: [{u, npc?}] × 5, i: [places turned over], t}` |
 | `ppMatch/{id}` | signed-in players | `{w, t, th, pl: [a, b], A: side, B: side, c: [card], sa, sb, win, npc?, ch?, cb?, cx?, sc?}` (a challenge: its bonus, or the share of a win it paid; `sc`: counted for the staff portal as it was played) |
 | `rchat/pp/chat/{id}` | every saved nation | chat lines; results are `{a 'parpari', nm 'Par Pari', sys 'pp', m, ...}` |
@@ -888,9 +932,9 @@ the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another dev
 | `ppCup/{week}-{n}` | server | the Regional Cup's shards |
 | `ppStat/{day}-{n}` | server | the day's counters for the staff portal, eight shards and `{day}-bf`; `ppStat/meta {from, bf}` (› Par Pari in the staff portal) |
 
-A side is `{u, nm, rg, fk?, s: Seals before, d: Seals change, g: group after, cd?: its design, v?: 1 for a Season I Victor, fw?: 1 when its Seals hold the day's first win}`. A card is `{c: card id, by: 'a' | 'b' |
+A side is `{u, nm, rg, fk?, s: Seals before, d: Seals change, g: group after, cd?: its design, v?: 1 for a Season I Victor, fw?: 1 when its Seals hold the day's first win, bk?: 1 when they hold the comeback, rn?: the attacks won in a row, from two, pot?: what the match did to its Pot}`. `pot` is `{a: Seals put in, t: Seals in it now, p?: Seals paid because it was full}` or `{x: Seals lost with it}`; none when nothing changed. A card is `{c: card id, by: 'a' | 'b' |
 'ab' | 'lot' | 'sd', va, vb, w: 'a' | 'b' | ''}`. `ppLadder` fields: `s` Seals, `g` group index (for matching), `w l d`
-wins, losses, draws (this season), `st` the current run of wins, `sh` shield matches left, `hi` highest Seals this season, `ss` the
+wins, losses, draws (this season), `st` the current run of wins, `pt` the Seals in its Pot, `pn` the wins that filled it, `lr` the attacks lost in a row (› The Pot), `sh` shield matches left, `hi` highest Seals this season, `ss` the
 season the record is in, `ls` how the last season played ended, `top` the highest group ever reached, `rr` the highest rank of the preseason and of Season I, `c1` the highest
 group stood in during a match of Season I (the crates), `cd` the Card
 Studio design (only the pieces that differ from the classic look; none for the classic look), `at` the last match, `k` a random number for matching, `al` the alliance, `gu` 1 for a guest, `fk` the flag's key
@@ -925,7 +969,7 @@ with …". A challenge (`ch`): "Valoria (Mistral Sea) challenged Svoboda (Frostm
   this season (`cd` the whole design, every kind, as `ppCd` gives it): `pl` the group index it would start the next season in, `ls` how the last season it played ended. `matches` are the last 20, newest first, each
   `{id, t, role: 'a' | 'b', them: {nm, rg, fk?, npc?}, res: 'w' | 'l' | 'd', sc: [mine, theirs], d: my Seals change,
   up?: 1, th?: theme, seen: true | false}`. `open` is false before `PP.START`; `day` is then the first day's theme. `me`
-  also holds `fw` (1 once today's first win is taken), `bs`, `xa`, `xd`, `cs`, `nb`, `ay?`, `tr`, `tq` and `lt` (› Your
+  also holds `fw` (1 once today's first win is taken), `pt`, `pn` and `lr` (› The Pot), `bs`, `xa`, `xd`, `cs`, `nb`, `ay?`, `tr`, `tq` and `lt` (› Your
   record, › While you were away, › Themes), and `fx`, `rb` and `ho`, the figures the nation keeps (› Achievements);
   with `pos: true` the answer holds `pos` (› Places).
 - `ppDefend {th, p}` → `{ok: true, def: {f}}`.
@@ -941,17 +985,19 @@ with …". A challenge (`ch`): "Valoria (Mistral Sea) challenged Svoboda (Frostm
   row), and one more when it opens.
 - `ppSeen` → `{ok: true}`.
 - `ppDesign {cd}` → `{ok: true, cd, top}`: `cd` the whole design as kept. An empty `cd` is the classic look.
+- `ppCash` → `{ok: true, d, up?: 1, me}`: `d` the Seals paid, `up` when they moved the nation up a group.
 - `ppFind` and `ppSwap` → `{draw: {n, sw, cards}}`: `n` the nations drawn, `sw` the free swaps left, `cards` those turned
   over in order, the last the nation met, each `{at: its place, u, nm, rg, fk?, s, g, gn, w, l, d, cd?, v?, win, loss,
-  fw?}` (`win` / `loss` the Seals the match would move, `fw` the first win of the day in `win`), or for a computer
-  nation `{at, u, npc: 1, nm, rg, win, loss}`. `ppState` holds the same `draw` while one is kept.
+  fw?, bk?, pot?}` (`win` / `loss` the Seals the match would move, `fw` the first win of the day in `win`, `bk` the comeback in it, `pot` what
+  a win does to the Pot), or for a computer nation `{at, u, npc: 1, nm, rg, win, loss, fw?, bk?, pot?}`. `ppState` holds the same `draw` while one is kept.
 
 Refusals (`failed-precondition`, `details.code`): `pp_closed` before Par Pari opens, `nation_too_young` (with
 `readyAt`), `pp_tickets` when no ranked match is left ("10 more at 12:00 UTC", `ppMoreText`), `pp_picks` for picks that are not two cards of the hand,
 `pp_theme` for a theme that is not offered (or, to `ppDefend`, not one), `pp_design` for a design with a kind or a piece the studio
 has not, `pp_locked` (with `need`, the group index that unlocks it) for a piece not unlocked yet, `pp_foe` (with `why`,
 a key of `PP_MEET_WHY`, or `now` when the match found it could no longer be met) for a nation that cannot be challenged,
-`pp_draw` for a swap before Find a match, `pp_swap` for a second swap (or none left to turn).
+`pp_draw` for a swap before Find a match, `pp_swap` for a second swap (or none left to turn), `pp_pot` for an empty Pot, `pp_pot_guest` for a guest
+nation at 899 Seals with one to cash in.
 
 ## Part 2 and part 3
 
