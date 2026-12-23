@@ -1,5 +1,12 @@
 /* Par Pari's themes (22 December 2026; game/lazy/parpari.js, docs/par-pari.md › Themes). Each theme has two colours,
-   --prt-a (deep) and --prt-b (light), set on the element that draws it, and an emblem in currentColor. */
+   --prt-a (deep) and --prt-b (light), set on the element that draws it, and an emblem in currentColor.
+   Text stays readable in light and dark (test/par-pari-theme-cards.test.mjs): --prt-d is the deep colour, dark enough
+   for light letters on it (the Golden Age's gold was not); --prt-t is the theme's colour for letters on the page, deep in
+   the light and light in the dark; --prt-mx is how much of the light colour may go under the page's own ink: each place's
+   own share in the light, a breath in the dark, where the ink is light too. */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--prt-mx:14%;--prt-ax:0%}}
+:root[data-theme="dark"]{--prt-mx:14%;--prt-ax:0%}
+.prt-tc,.prt-band,.prt-mband,.prt-mth{--prt-d:color-mix(in srgb,var(--prt-a) 76%,#000);--prt-t:color-mix(in srgb,var(--prt-d) var(--prt-ax,100%),var(--prt-b))}
 .prt-dot{display:inline-grid;place-items:center;width:22px;height:22px;margin-right:6px;border-radius:50%;background:var(--prt-a,#5a5a5a);color:var(--prt-b,#eee);vertical-align:-6px;flex:none}
 .prt-dot .prt-ic{width:15px;height:15px}
 .prt-ic{display:block;width:100%;height:100%}
@@ -7,46 +14,59 @@
 .prt-day{display:flex;align-items:flex-start;gap:8px;margin:4px 0 8px;font-size:13.5px}
 .prt-day .prt-dt{flex:1;min-width:0;padding-top:2px}
 .prt-how{margin:0 0 10px;color:var(--ink-2)}
-/* the three themes: cards that turn over at Find a match */
+/* the three themes: cards that turn over at Find a match. A head in the theme's deep colour says why it was drawn, its
+   name and its line; under it its five cards, in the page's ink. The card is as tall as its words (nothing is cut off),
+   and the three are as tall as the tallest */
 .prt-offer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:6px 0 14px;perspective:1400px}
-@media (max-width:620px){.prt-offer{grid-template-columns:1fr;gap:10px}}
-.prt-tc{position:relative;display:block;width:100%;min-height:232px;padding:0;border:0;border-radius:14px;background:none;color:inherit;font:inherit;text-align:center;cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.2,1)}
-@media (max-width:620px){.prt-tc{min-height:190px}}
+.prt-tc{position:relative;display:grid;width:100%;min-height:232px;padding:0;border:0;border-radius:14px;background:none;color:inherit;font:inherit;text-align:center;cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.2,1)}
 .prt-tc:disabled{cursor:default}
 .prt-tc:not(:disabled):hover{transform:translateY(-4px)}
 .prt-tc:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-.prt-tf{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 12px 14px;border-radius:14px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;
-  border:3px solid var(--prt-a);color:var(--prt-a);background:radial-gradient(120% 70% at 50% 0,var(--prt-b),var(--sheet) 72%);box-shadow:0 1px 2px rgba(0,0,0,.12),0 10px 22px -14px rgba(0,0,0,.5)}
-.prt-tf::before{content:'';position:absolute;inset:6px;border:1px solid var(--prt-a);border-radius:9px;opacity:.35;pointer-events:none}
+.prt-tc .prp-in{position:relative;inset:auto;display:grid;min-width:0}
+.prt-tf{display:flex;flex-direction:column;min-width:0;border:2px solid color-mix(in srgb,var(--prt-t) 55%,var(--prt-a));border-radius:14px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  color:var(--ink);background:var(--sheet);box-shadow:0 1px 2px rgba(0,0,0,.12),0 10px 22px -14px rgba(0,0,0,.5)}
+.prt-hd{display:grid;justify-items:center;gap:3px;padding:12px 12px 13px;background:var(--prt-d);color:#fff}
 .prt-tc .prp-back{border-radius:14px}
 .prt-down .prp-in{transform:rotateY(180deg)}
 .prt-turn .prp-in{animation:prp-open .9s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--prp-d,0)*260ms)}
-.prt-why{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;opacity:.85}
-.prt-tf .prt-bi{width:46px;height:46px;margin:2px 0;padding:9px;border-radius:50%;background:var(--prt-a);color:var(--prt-b);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
-.prt-tf .prt-n{font-family:var(--f-display);font-size:19px;line-height:1.15;color:var(--ink)}
-.prt-tf .prt-line{font-family:var(--f-display);font-size:13px;color:var(--ink-2)}
-.prt-cn{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 5px;margin-top:auto;font-size:11px;line-height:1.2;color:var(--ink-2)}
-.prt-cn span{padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--prt-b) 55%,transparent)}
-.prt-flag{margin-top:4px;padding:2px 9px;border-radius:999px;background:var(--prt-a);color:var(--prt-b);font-size:10.5px;font-weight:700;letter-spacing:.04em}
-.prt-cupf{background:#a77d05;color:#fff8de}
-/* the ages and Saturnalia: a little more */
-.prt-ev-age .prt-tf,.prt-ev-age.prt-band{background:linear-gradient(135deg,var(--prt-b),var(--sheet) 45%,var(--prt-b))}
-.prt-tc.prt-ev-age .prt-tf .prt-n{color:var(--prt-a)}
-.prt-ev-sat .prt-tf{background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--prt-b) 70%,transparent) 0 10px,transparent 10px 20px),var(--sheet)}
+.prt-why{font-size:11.5px;line-height:1.3;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+.prt-hd .prt-why{color:var(--prt-b)}
+.prt-hd .prt-bi{width:44px;height:44px;margin:4px 0 3px;padding:8px;border-radius:50%;background:var(--prt-b);color:var(--prt-d)}
+.prt-hd .prt-n{font-family:var(--f-display);font-size:23px;line-height:1.15;color:#fff}
+.prt-hd .prt-line{font-family:var(--f-display);font-size:15px;line-height:1.3;color:var(--prt-b)}
+.prt-cn{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:6px;flex:1 1 auto;padding:12px 10px;font-size:13px;font-weight:600;line-height:1.3;color:var(--ink)}
+.prt-cn span{padding:3px 10px;border:1px solid color-mix(in srgb,var(--prt-t) 40%,var(--sheet));border-radius:999px;background:color-mix(in srgb,var(--prt-b) var(--prt-mx,40%),var(--sheet))}
+.prt-flag{padding:6px 10px;background:var(--prt-b);color:var(--prt-d);font-size:12.5px;line-height:1.3;font-weight:700}
+.prt-cupf{background:#f0c94a;color:#33250a}
+/* the ages and Saturnalia: a little more, at the head's foot, clear of the words */
+.prt-ev-age .prt-hd{border-bottom:4px double var(--prt-b)}
+.prt-ev-sat .prt-hd::after{content:'';justify-self:stretch;height:7px;margin:8px -12px -13px;background:repeating-linear-gradient(-45deg,var(--prt-b) 0 8px,var(--prt-a) 8px 16px)}
+/* on a phone, one under another: the emblem beside the words */
+@media (max-width:620px){
+  .prt-offer{grid-template-columns:1fr;grid-auto-rows:1fr;gap:10px}
+  .prt-tc{min-height:0;text-align:left}
+  .prt-hd{grid-template-columns:auto minmax(0,1fr);justify-items:start;column-gap:12px;row-gap:1px}
+  .prt-hd .prt-bi{grid-row:1/span 3;align-self:center;margin:0}
+  .prt-hd>:not(.prt-bi){grid-column:2}
+  .prt-ev-sat .prt-hd::after{grid-column:1/-1}
+  .prt-cn{justify-content:flex-start;padding:10px 12px 12px}
+  .prt-flag{text-align:center}
+}
 /* the band over a theme's hand, and over a match */
-.prt-band{display:flex;align-items:center;gap:12px;margin:4px 0 6px;padding:10px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--prt-a) 40%,transparent);background:linear-gradient(90deg,color-mix(in srgb,var(--prt-b) 75%,var(--sheet)),var(--sheet))}
+.prt-band{display:flex;align-items:center;gap:12px;margin:4px 0 6px;padding:10px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--prt-t) 40%,transparent);background:linear-gradient(90deg,color-mix(in srgb,var(--prt-b) var(--prt-mx,64%),var(--sheet)),var(--sheet))}
+.prt-ev-age.prt-band{background:linear-gradient(135deg,color-mix(in srgb,var(--prt-b) var(--prt-mx,64%),var(--sheet)),var(--sheet) 45%,color-mix(in srgb,var(--prt-b) var(--prt-mx,64%),var(--sheet)))}
 .prt-band .prt-bi{flex:none;width:44px;height:44px;padding:9px;border-radius:50%;background:var(--prt-a);color:var(--prt-b)}
 .prt-bt{flex:1 1 auto;min-width:0}
-.prt-band .prt-why{margin:0;color:var(--prt-a)}
+.prt-band .prt-why{margin:0;color:var(--prt-t)}
 .prt-band .prt-n{margin:0;font-size:21px;line-height:1.15}
 .prt-band .prt-line{margin:1px 0 0;font-family:var(--f-display);color:var(--ink-2)}
 .prt-band .btn{flex:none}
-.prt-mband{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;margin:0 0 10px;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--prt-b) 70%,var(--sheet));color:var(--prt-a);font-size:14px}
+.prt-mband{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;margin:0 0 10px;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--prt-b) var(--prt-mx,60%),var(--sheet));color:var(--prt-t);font-size:14px}
 .prt-mband .prt-bi{width:24px;height:24px;padding:4px;border-radius:50%;background:var(--prt-a);color:var(--prt-b)}
 .prt-mband b{font-family:var(--f-display);font-size:16px}
 .prt-mband i{font-family:var(--f-display);color:var(--ink-2)}
 /* a themed card: the theme's emblem in the corner, its light colour at the foot */
-.prt-face{background:linear-gradient(180deg,var(--sheet) 52%,color-mix(in srgb,var(--prt-b) 60%,var(--sheet)))}
+.prt-face{background:linear-gradient(180deg,var(--sheet) 52%,color-mix(in srgb,var(--prt-b) var(--prt-mx,60%),var(--sheet)))}
 .prt-cb{position:absolute;top:9px;left:8px;z-index:2;width:22px;height:22px;padding:4px;border-radius:50%;background:var(--prt-a);color:var(--prt-b);box-shadow:0 1px 2px rgba(0,0,0,.25)}
 .prt-st{font-size:10.5px;line-height:1.2}
 .prt-ar{font-size:9.5px;color:var(--prp-edge)}
@@ -54,10 +74,10 @@
 .prt-defs{margin:0 0 18px;padding:10px 14px;border:1px solid var(--rule);border-radius:14px;background:var(--sheet)}
 .prt-defs summary{cursor:pointer;font-weight:700}
 .prt-dl,.prt-lau-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:6px 14px;margin:8px 0 2px;padding:0;list-style:none}
-.prt-dl li,.prt-lau-l li{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;background:color-mix(in srgb,var(--prt-b) 30%,transparent)}
+.prt-dl li,.prt-lau-l li{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;background:color-mix(in srgb,var(--prt-b) var(--prt-mx,30%),transparent)}
 .prt-dn{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;font-size:13px;line-height:1.25}
 .prt-dn span{color:var(--ink-2);font-size:12px}
-.prt-dk{font-size:11px;color:var(--ink-3);white-space:nowrap;flex:none}
+.prt-dk{font-size:11px;color:var(--ink-2);white-space:nowrap;flex:none}
 /* the defence list: wider rows than the laurels', and the Choose button never squeezed */
 .prt-dl{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
 .prt-dl li .btn{flex:none;white-space:nowrap}
@@ -70,7 +90,7 @@
   .prt-dl li .btn{grid-column:3;grid-row:1/span 2;align-self:center}
 }
 /* the match list, the boards' theme chips */
-.prt-mth{display:inline-flex;align-items:center;gap:4px;margin-left:4px;padding:0 7px 0 2px;border-radius:999px;background:color-mix(in srgb,var(--prt-b) 70%,transparent);color:var(--prt-a);font-size:11.5px;white-space:nowrap}
+.prt-mth{display:inline-flex;align-items:center;gap:4px;margin-left:4px;padding:0 7px 0 2px;border-radius:999px;background:color-mix(in srgb,var(--prt-b) var(--prt-mx,70%),transparent);color:var(--prt-t);font-size:11.5px;white-space:nowrap}
 .prt-mth .prt-ic{width:16px;height:16px;padding:2px;border-radius:50%;background:var(--prt-a);color:var(--prt-b)}
 .prt-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
 .prt-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px 3px 4px;border:1px solid color-mix(in srgb,var(--prt-a) 45%,transparent);border-radius:999px;background:var(--sheet);color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer}
@@ -82,6 +102,6 @@
 .prt-lau svg{display:block;width:100%;height:100%}
 .prt-l1{color:#a8672e}.prt-l2{color:#8c96a3}.prt-l3{color:#c9a227}
 .prt-lau-l li:not(.got){opacity:.75}
-.prt-poly.got{border-color:#c9a227;background:linear-gradient(135deg,#fff7d6,var(--sheet))}
+.prt-poly.got{border-color:#c9a227;background:linear-gradient(135deg,color-mix(in srgb,#fff7d6 var(--prt-mx,100%),var(--sheet)),var(--sheet))}
 @media (prefers-reduced-motion:reduce){.prt-turn .prp-in{animation:none}.prt-tc:not(:disabled):hover{transform:none}}
 html[data-motion=reduce] .prt-turn .prp-in{animation:none}

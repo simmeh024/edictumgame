@@ -353,7 +353,7 @@ function adminPlayerDetail(p){
   </section>`;
 }
 /* the player page at a glance, and its panels (functions/admin.js, overview()) */
-const ADM_PRODUCT={retropack:'Retro Pack',sagapack:'Saga Pack',winterpack:'Winter Pack',founder:'Founder’s Package',idpack:'Identity Card Pack',vip:'Chancery Club, monthly',vipyear:'Chancery Club, yearly',vipq:'Chancery Club, every three months',giftvip:'Gifted Club month',bfpack:'Black Friday Pack',orpack:'Old Republic Pack',sailpack:'Age of Sail Pack',cbpack:'Central Bank Pack',tulippack:'Tulip Mania Pack',cartopack:'Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'Mayan Pack',afripack:'African Kingdoms Pack',beastpack:'Bestiary Pack',sparpack:'Spartan Pack',valpack:'Valentine’s Pack'};
+const ADM_PRODUCT={medpack:'Medieval Pack',retropack:'Retro Pack',sagapack:'Saga Pack',winterpack:'Winter Pack',founder:'Founder’s Package',idpack:'Identity Card Pack',vip:'Chancery Club, monthly',vipyear:'Chancery Club, yearly',vipq:'Chancery Club, every three months',giftvip:'Gifted Club month',bfpack:'Black Friday Pack',orpack:'Old Republic Pack',sailpack:'Age of Sail Pack',cbpack:'Central Bank Pack',tulippack:'Tulip Mania Pack',cartopack:'Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'Mayan Pack',afripack:'African Kingdoms Pack',beastpack:'Bestiary Pack',sparpack:'Spartan Pack',valpack:'Valentine’s Pack'};
 /* a transaction's product, or a basket's products */
 const admProd=t=>Array.isArray(t.products)&&t.products.length>1?'Basket: '+t.products.map(k=>ADM_PRODUCT[k]||k).join(' + '):ADM_PRODUCT[t.product]||t.product;
 const admEdict=id=>{try{return (ISSUE_BY_ID[id]||{}).t||id;}catch(e){return id;}};

@@ -38,7 +38,7 @@ test('every piece is registered with its kind and its name, told about on the pa
   const say = cut('const SHP_SAY=', '\n};');
   for (const id of Object.keys(KINDS).filter(id => !['e-skate', 't-groovy'].includes(id))) /* an emblem says its charge’s, an epithet its own */ assert.ok(new RegExp(`['{,]${id}':['"]`).test(say), `${id}: its line`);
   for (const w of ["if(shopOwns('retropack'))out.push(...SHOP_IDS.retropack);", "p==='retropack'?shopRtWorn(n,c):", "retropack:'the Retro Pack'", "retropack:'Retro Pack'"]) assert.ok(src.includes(w), w);
-  assert.match(src, /const SHOP_ORDER=\[[^\]]*'retropack'/); assert.match(src, /const SHOP_PRODUCTS=\[[^\]]*'sagapack','retropack'\]/, 'last of the products, so no index moves');
+  assert.match(src, /const SHOP_ORDER=\[[^\]]*'retropack'/); assert.match(src, /const SHOP_PRODUCTS=\[[^\]]*'sagapack','retropack',/, 'after every older product, so no index moves');
 });
 
 test('each piece is drawn: its hooks, its styles, and the painted pictures in a lazy page of their own', () => {
@@ -104,8 +104,8 @@ test('the Sunken Lounge in the catalogue: eight parts and five loose pieces, eac
 
 test('the headphones and the sunglasses are pieces of the portrait, and the leader at the desk wears them too', () => {
   const core = JSON.parse(fs.readFileSync(new URL('leader-core.json', dir), 'utf8'));
-  assert.equal(core.w.length, 42); assert.ok(core.x.length >= 33); for (const p of [core.w[41], core.x[32]]) assert.ok(p.length > 400 && !/NaN|undefined/.test(p), 'its picture from above');
-  assert.match(src, /w:num\(L\.w,0,42\)/, 'the office takes them'); assert.ok(+(src.match(/x:num\(L\.x,0,(\d+)\)/) || [])[1] >= 33); assert.ok(+(src.match(/OFC_V='(\d+)'/) || [])[1] >= 5, 'and an open game fetches the picture');
+  assert.ok(core.w.length >= 42); assert.ok(core.x.length >= 33); for (const p of [core.w[41], core.x[32]]) assert.ok(p.length > 400 && !/NaN|undefined/.test(p), 'its picture from above');
+  assert.ok(+(src.match(/w:num\(L\.w,0,(\d+)\)/) || [])[1] >= 42, 'the office takes them'); assert.ok(+(src.match(/x:num\(L\.x,0,(\d+)\)/) || [])[1] >= 33); assert.ok(+(src.match(/OFC_V='(\d+)'/) || [])[1] >= 5, 'and an open game fetches the picture');
 });
 
 /* Redecorate's own code, cut from the game as test/office-willow.test.mjs does; own: the nation holds the piece */
@@ -158,11 +158,11 @@ test('Redecorate names it once the Shop sells it, or once it is the nation’s, 
 const E = createRequire(import.meta.url)('../src/anthem.js'), SK = 'rink', fp = a => createHash('sha256').update(JSON.stringify(a.tracks)).digest('hex').slice(0, 16);
 const rec = { s: 7, v: 2, st: SK, mo: 'energetic', k: 5, sc: 'major', bpm: 118, du: 45, ins: ['strings', 'kit', 'bassgtr', 'guitar', 'claps'] }, recMin = { s: 9, v: 2, st: SK, mo: 'playful', k: 2, sc: 'minor', bpm: 122, du: 30, ins: ['trumpet', 'brass', 'bassgtr', 'drums'] };
 
-test('Roller Rink is the last style of the composer, the game and the server, of version 2, and never the Club’s', () => {
-  assert.equal(E.STYLES.at(-1), SK); assert.equal(E.STYLES.at(-2), 'skald', 'after every older style, so no index moves'); assert.deepEqual(SV.STYLES, E.STYLES);
+test('Roller Rink is a style of the composer, the game and the server, of version 2, and never the Club’s', () => {
+  assert.equal(E.STYLES[E.STYLES.indexOf(SK) - 1], 'skald', 'after every older style, so no index moves'); assert.deepEqual(SV.STYLES, E.STYLES);
   const sty = vm.runInNewContext(cut('const AN_STY=', ',AN_STY_C=').replace('const AN_STY=', '')); assert.deepEqual(J(sty), E.STYLES); assert.equal(E.NAMES[SK], 'Roller Rink');
   assert.ok(E.V2_STY.includes(SK) && !E.CLUB_STYLES.includes(SK)); assert.equal(E.need({ ...rec, v: 1 }), 2); assert.equal(anNeed(anNorm(rec)), 2); assert.equal(anNorm({ ...rec, v: 1 }), null); assert.ok(!anPremium(anNorm(rec)));
-  for (const w of ["['Retro Pack',['rink']]]", "rink:'Roller Rink',", 'rink:118}', "rink:['strings','kit','bassgtr','guitar','claps']}", "rink:['an-rink','retropack','Retro Pack']", "comes with the ${AN_SHOP[st][2]} in the Shop`"]) assert.ok(src.includes(w), w);
+  for (const w of ["['Retro Pack',['rink']]", "rink:'Roller Rink',", 'rink:118', "rink:['strings','kit','bassgtr','guitar','claps']", "rink:['an-rink','retropack','Retro Pack']", "comes with the ${AN_SHOP[st][2]} in the Shop`"]) assert.ok(src.includes(w), w);
 });
 
 test('it composes: high strings over a bass in octaves and four to the floor, every bar filled, pinned', () => {

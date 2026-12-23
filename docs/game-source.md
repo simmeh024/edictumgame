@@ -112,8 +112,8 @@ docs/ca-sections.md), by `node tools/ca-bureau-lazy.mjs`, and `game/lazy/caburea
 Military Power (#839, docs/ca-power.md) has `game/lazy/capower.js`, the card on the Nation page and the war box's word on
 protection.
 Marches (#825, docs/ca-marches.md) have their rules as `game/lazy/camarchcore.js`, written from the server's
-`functions/ca-march-core.js` by `node tools/ca-march-lazy.mjs`. No page asks for it yet: picking a division for a hex
-(#826) and the march on the map (#836) will.
+`functions/ca-march-core.js` by `node tools/ca-march-lazy.mjs`; the division cards and the map ask for it. On the World map
+(#836) they are drawn by `game/lazy/camarchmap.js`, asked for once the nation has a division or a march.
 Orders for units (#819, docs/ca-orders.md) are two: `game/lazy/caordercore.js`, the rules, written from
 `functions/ca-order-core.js` by `node tools/ca-order-lazy.mjs`, and `game/lazy/caorders.js`, the section on the Cities page.
 A casus belli (#840, docs/ca-casus.md) is two: `game/lazy/cacasuscore.js`, the rules, written from

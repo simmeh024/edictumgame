@@ -137,6 +137,21 @@ const orderRead = p => p.evaluate(() => { const Z = window.EdictumLazy || {}, C 
   reads: C.reads, on: C.off.length, all: C.all, files: [...document.scripts].filter(s => /\/lazy-caorder/.test(s.src)).length, mods: !!(Z.caordercore || Z.caorders) }; });
 const ord0 = await orderRead(P);
 check('nor followed or drew an order for units, or fetched their pages', !ord0.sec && ord0.reads === 0 && ord0.on === 0 && ord0.all === null && !ord0.files && !ord0.mods, JSON.stringify(ord0));
+/* marches and divisions on the map (#836; game/parts/js/2026-12-23-ca-march-map.js): even with a march and a division put
+   in the page's memory by hand, a real region's World map draws none, its key and its hover name none, and the drawing is
+   never fetched; the memory is put back after */
+await P.evaluate(() => { location.hash = '#map'; });
+await until(() => P.evaluate(() => G.S.view === 'map' && !!document.querySelector('canvas.map-cv[data-map="main"]')), 8000);
+const mapd0 = await P.evaluate(async () => {
+  const Q = window.EDICTUM_PROBE.caMarchMap, C = window.EDICTUM_PROBE.caMarches.CMR, D = window.EDICTUM_PROBE.caDivs.CDV, was = [C.all, D.army], c = G.MAP.N >> 1, now = Date.now();
+  C.all = new Map([['m1', { id: 'm1', st: 'go', k: 'mv', div: 'd1', b: 'b1', h: [c, c + 1], at: [now, now + 9e5], g: 'oo', dep: now, end: now + 9e5 }]]); D.army = { div: { d1: { b: 'b1', n: 1, mr: 'm1' } } };
+  Q.view(c, 9); G.updateMapPanel(); await new Promise(r => setTimeout(r, 400));
+  const out = { here: Q.here(), drawn: Q.drawn(), tip: Q.tip(c + 1), panel: !!document.querySelector('.cmm-panel'), key: /Your march|Your division/.test((document.querySelector('.ml-keys') || {}).textContent || ''),
+    files: [...document.scripts].filter(s => /\/lazy-camarch/.test(s.src)).length, mods: !!(window.EdictumLazy && (window.EdictumLazy.camarchmap || window.EdictumLazy.camarchcore)) };
+  [C.all, D.army] = was; return out;
+});
+check('nor drew a march or a division on the map, or fetched the drawing, even with one in its memory', mapd0.here === false && mapd0.drawn === null && mapd0.tip === '' && !mapd0.panel && !mapd0.key && !mapd0.files && !mapd0.mods, JSON.stringify(mapd0));
+await P.evaluate(() => { location.hash = '#nation'; }); await until(() => P.evaluate(() => G.S.view === 'nation'), 8000);
 /* the battle formula (#788; game/parts/js/2026-12-13-ca-battle.js): a real region never fetches it */
 const battleRead = p => p.evaluate(() => ({ mod: !!window.EDICTUM_PROBE.caBattle.caBattle(), file: [...document.scripts].some(s => /\/lazy-cabattle\./.test(s.src)), fetched: !!(window.EdictumLazy && window.EdictumLazy.cabattle) }));
 const bat0 = await battleRead(P);
