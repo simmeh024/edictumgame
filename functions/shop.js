@@ -12,8 +12,10 @@
      checkout {product}    → {txn, env, token, auth?}: a Paddle transaction for that product, at the price this server keeps
                              (authConfig/paddle prices), bound to the caller; the page opens it in Paddle's checkout
                              (auth: a token for the buyer's Paddle customer, so a card saved before shows; authToken).
-                             Only a Registered Nation (a linked sign-in) may buy, so purchases can follow the account
-                             to any device. An open checkout for the same product is reused, so two tabs pay one bill.
+                             A Registered Nation (a linked sign-in) buys anything, and its purchases follow the account to any
+                             device. A guest buys everything but the Chancery Club, and gives an email address first ({email};
+                             guestMail, shopMail/{uid}), which the answer carries back for Paddle's checkout to fill in. The
+                             Club renews by itself, so it still needs a linked sign-in. An open checkout for the same product is reused, so two tabs pay one bill.
      checkout {products}   → {txn, env, token, products}: a basket, several one-off products for the caller's own nation in
                              one transaction (one line each); each is checked as it would be on its own (basket below)
      refresh               asks Paddle about the caller's open checkouts and subscriptions, for anything its
@@ -33,6 +35,8 @@
                              months of membership (shop-core.js, SEALS)
      fgift {p}             the founders' thank-you gift: a holder of the Founder's Package chooses one pack, once, free,
                              before the offer ends (the catalogue's founderGift; shop-core.js, FOUNDER_GIFT)
+     xgift {p, email?}     the Christmas present of 2026: every nation chooses one pack on sale, once, free (shop-core.js,
+                             XMAS_GIFT); a guest gives an email address, as when buying
      closing               cancels the caller's subscriptions before the account is deleted
      seen {what, p?}       the shop's funnel (shop idea 22): the player opened the Shop (view), a product's drawer (drawer,
                              p) or a pack from another nation's page (spot, p); counted once a day each, no answer needed
@@ -46,9 +50,10 @@
                             (tools/admin/set-paddle.mjs). Nobody reads it but this code.
      shop/{uid}             what the player owns, which only they read: {owns: {founder?, idpack?}, vip?: {until,
                             from, runs, per, status, cancelAt, renews, n, m, f, pauseAt?, resumeAt?}, picks: {periodStart: id},
-                            cases?: {'YYYY-MM': [answers]}, seal?, sv, adbox?, fg?, ag?, agl?, pend, notes, reg}
+                            cases?: {'YYYY-MM': [answers]}, seal?, sv, adbox?, fg?, xg?, ag?, agl?, pend, notes, reg}
                             (seal: the player's own choice, '' for none, absent until chosen; sv: SEAL_V when worked out)
-                            (fg: the pack chosen as the founders' thank-you gift, whether or not it counts now; ag {p: when}:
+                            (fg: the pack chosen as the founders' thank-you gift, whether or not it counts now; xg: the pack
+                            chosen as the Christmas present; ag {p: when}:
                             the packs an admin gave that count now, which the Shop calls a gift from the Edictum team;
                             agl [{p, on, t}]: each pack an admin gave (on) or took back, of which the Edictum Team writes
                             the player a letter in the game, oldest first)
@@ -57,14 +62,16 @@
                             shown (the one chosen, or with d the best held, unless none was chosen), and the membership's end
                             and months that decide it;
                             bx, only once they box their newspaper advertisements (adbox): the membership's end
-     shopCheckouts/{txn}    {uid, product, at, env, price}: each checkout this server opened; a basket's: {uid, product:
+     shopMail/{uid}         {e, at}: the email address a guest gave to buy or to take the Christmas present, so the team can
+                            find the purchase again if the guest nation is lost; deleted with the account
+     shopCheckouts/{txn}    {uid, product, at, env, price, guest?: 1 when a guest opened it}: each checkout this server opened; a basket's: {uid, product:
                             'basket', products, prices, at, env}
      shopTx/{txn}           a completed transaction: {uid, product, products, ok, ck, created, paid, period, sub, ctm, …};
                             a basket's also items [{i: Paddle's line id, p, tot}] (product 'basket'), and refundItems
                             {line id: {at, why}} for the lines this server asked Paddle to refund
      shopSubs/{sub}         a subscription: {uid, status, period, cancelAt, next, firstTxn, occ, …}
      shopAdj/{adj}          a refund or chargeback: {txn, sub, action, type, status, occ}
-     shopAcct/{uid}         {ctm}: the player's Paddle customer; shopCustomers/{ctm} {uids}: the reverse
+     shopAcct/{uid}         {ctm}: the player's Paddle customer (never from a guest's checkout, see bindCustomer); shopCustomers/{ctm} {uids}: the reverse
      shopEvents/{evt}       notifications already handled (Firestore deletes them after 90 days: TTL on exp)
      shopLimits/{uid}       {n, at, r, s, l, i}: pacing of checkouts, refreshes, changes, purchase lists and invoices
      shopSeen/{uid}         {d: day (UTC), k: [what it saw that day]}: the shop's funnel counts each player once a day per
@@ -78,6 +85,8 @@
                             key 'fc-2026-11'; the competition and its grant are gone, the months won still count)
      shopFGift/{uid}        {p, at, reg, fno}: the pack a founder chose as the thank-you gift (step fgift), counted in the
                             admin portal's Shop statistics
+     shopXGift/{uid}        {p, at, reg, own: [what it owned before], vip?: 1 for a Club member, g?: 1 for a guest}: the pack
+                            chosen as the Christmas present (step xgift), counted in the admin portal's Shop statistics
      shopGrant/{uid}        {p: {pack: {at, by, why}}, n: [{p, on, t}]}: packs an admin gave the player for free
                             (functions/admin.js, pack; setGrant below), listed in the admin portal's Shop statistics; n, the
                             last GRANT_NOTES gifts and takings back, which settle copies to shop/{uid}.agl for the letters
@@ -95,7 +104,8 @@ import { joinPath, joinPage } from './join.js';
 import { fuPath, fuServe } from './flagup.js';
 import { almCalPath, almCalServe } from './almanac.js';
 import { MAIL_IN_PATH, mailInHook } from './mail-in.js';
-import { CATALOGUE, PRODUCTS, CLUB, GIFTABLE, GRANTABLE, REQUIRED, FOUNDER_CUTOFF, FOUNDER_DAYS, RENEWING, FOUNDER_GIFT, CLUB_IDS, SEALS, BASKET, BASKET_MAX, BASKETABLE, clubReleased, sealHeld, sealBest, SEAL_V, saleKey, saleDiscount, checkoutDiscount, verifySignature, txFacts, txUnits, subFacts, adjFacts, refundState, entitlement, pickPeriod, addMonths, CASES, caseOpens, caseCloses, caseAnswers, caseDone, PERKS } from './shop-core.js';
+import { validEmail } from './mail-core.js';
+import { CATALOGUE, PRODUCTS, CLUB, GIFTABLE, GRANTABLE, REQUIRED, FOUNDER_CUTOFF, FOUNDER_DAYS, RENEWING, FOUNDER_GIFT, XMAS_GIFT, xmasPacks, CLUB_IDS, SEALS, BASKET, BASKET_MAX, BASKETABLE, clubReleased, sealHeld, sealBest, SEAL_V, saleKey, saleDiscount, checkoutDiscount, verifySignature, txFacts, txUnits, subFacts, adjFacts, refundState, entitlement, pickPeriod, addMonths, CASES, caseOpens, caseCloses, caseAnswers, caseDone, PERKS } from './shop-core.js';
 /* the version of what each product grants (the catalogue's grantsV): an account settled under an older one is settled again */
 const P0until = p => { const u = CATALOGUE.products[p] && CATALOGUE.products[p].until; const t = u ? Date.parse(u) : NaN; return isFinite(t) ? t : 0; };
 /* a product sold from a day on (the catalogue's from, as the Winter Pack from 1 December): no checkout opens before it */
@@ -154,6 +164,8 @@ async function asked(fn) {
 }
 
 /* ───────── what Paddle reports ───────── */
+/* The Paddle customer decides whose saved cards and whose customer portal open (authToken, portal), and Paddle knows a
+   customer by email address alone. A guest is nobody it can check, so a guest's checkout never binds one. */
 async function bindCustomer(uid, ctm) {
   if (!uid || !isId(ctm, 'ctm')) return;
   const db = getFirestore();
@@ -174,7 +186,7 @@ async function ingestTx(cfg, d) {
   if (!uid && prev.exists) uid = prev.get('uid') || '';
   await prev.ref.set({ uid, payer: payer || uid, gift, product: f.product, products: f.products, ok: f.ok, ck: ck.exists, created: ck.exists ? ck.get('at') : 0, paid: f.paid, period: f.period,
     sub: f.sub, ctm: f.ctm, origin: f.origin, cur: f.cur, total: f.total, price: f.price, status: 'completed', env: cfg.env, ...(f.items ? { items: f.items } : {}) }, { merge: true });
-  if (uid) await bindCustomer(payer || uid, f.ctm);
+  if (uid && !(ck.exists && ck.get('guest'))) await bindCustomer(payer || uid, f.ctm);
   if (uid && ck.exists && isId(f.sub, 'sub')) await db.doc('shopSubs/' + f.sub).set({ uid, firstTxn: f.id }, { merge: true });
   /* a one-off purchase this server never opened (Paddle's checkout opened by hand with the price): nobody to deliver to */
   if (!uid && !f.sub && !prev.get('refundAsked')) {
@@ -246,7 +258,7 @@ async function settle(cfg, uid) {
     for (let i = 0; i < ids.length; i += 30) adjs.push(...(await tx.get(db.collection('shopAdj').where('txn', 'in', ids.slice(i, i + 30)))).docs.map(s => s.data()));
     const txs = [...txDocs.values()].map(s => ({ ...s.data(), id: s.id }));
     const subMap = Object.fromEntries(subs.map(s => [s.id, s.data()]));
-    const [compDoc, shop, nation, prizeDoc, fgDoc, grantDoc, fdSwitch, ladder] = await tx.getAll(db.doc('shopComp/' + uid), shopRef, db.doc('nations/' + uid), db.doc('shopPrize/' + uid), db.doc('shopFGift/' + uid), db.doc('shopGrant/' + uid), db.doc('shopMeta/fdays'), db.doc('ppLadder/' + uid)), now0 = clock(cfg);
+    const [compDoc, shop, nation, prizeDoc, fgDoc, xgDoc, grantDoc, fdSwitch, ladder] = await tx.getAll(db.doc('shopComp/' + uid), shopRef, db.doc('nations/' + uid), db.doc('shopPrize/' + uid), db.doc('shopFGift/' + uid), db.doc('shopXGift/' + uid), db.doc('shopGrant/' + uid), db.doc('shopMeta/fdays'), db.doc('ppLadder/' + uid)), now0 = clock(cfg);
     /* the founder's number: given once from a counter (shopMeta/founders), so two numbers are never the same, and kept for
        good (a refund leaves a gap; a number never moves). The first time it is used, everyone who had paid for the package
        before numbers existed is numbered at once, in the order they paid (shopFounderNo/<uid> holds each number). */
@@ -277,8 +289,9 @@ async function settle(cfg, uid) {
     const shortPrizes = prizeDoc.exists ? Object.values(prizeDoc.get('d3') || {}).map(Number) : [];
     const weekPrizes = prizeDoc.exists ? Object.values(prizeDoc.get('d7') || {}).map(Number) : [];
     const fgift = fgDoc.exists ? { p: fgDoc.get('p'), at: Number(fgDoc.get('at')) || 0 } : null;
+    const xgift = xgDoc.exists ? { p: xgDoc.get('p'), at: Number(xgDoc.get('at')) || 0 } : null;
     const grants = grantDoc.exists ? Object.fromEntries(Object.entries(grantDoc.get('p') || {}).map(([p, g]) => [p, Number(g && g.at) || 0])) : {};
-    const now = clock(cfg), picks = shop.get('picks') || {}, cases = shop.get('cases') || {}, facts = { txs, adjs, subs: subMap, picks, cases, now, comp, prizes, shortPrizes, weekPrizes, fgift, grants };
+    const now = clock(cfg), picks = shop.get('picks') || {}, cases = shop.get('cases') || {}, facts = { txs, adjs, subs: subMap, picks, cases, now, comp, prizes, shortPrizes, weekPrizes, fgift, xgift, grants };
     /* One Month at the Chancery: the Founder's Package's thirty days, given once per founder (shopPrize fd: when; fdr: 1 for
        a founder who bought before they were part of it) once an admin has switched them on (shopMeta/fdays on, Admin ›
        Shop: functions/admin.js founderDays, with its dry run). Kept by the key, so a webhook retried or a settle run twice
@@ -300,6 +313,7 @@ async function settle(cfg, uid) {
     if (cases && typeof cases === 'object' && Object.keys(cases).length) doc.cases = cases;
     if (fno) doc.fno = fno;
     if (fgift && FOUNDER_GIFT.packs.includes(fgift.p)) doc.fg = fgift.p;
+    if (xgift && GRANTABLE.includes(xgift.p)) doc.xg = xgift.p;
     if (e.fdays) doc.fd = { ...e.fdays, ...(fdr ? { r: 1 } : {}) };
     if (Object.keys(e.granted).length) doc.ag = e.granted;
     const agl = grantDoc.exists ? grantNotes(grantDoc.get('n')) : [];
@@ -406,6 +420,18 @@ async function authToken(cfg, ctm, t) {
   } catch (e) { console.error('paddle auth token', e.message); return ''; }
 }
 
+/* A guest has no sign-in, so it gives an email address before it buys: Paddle's receipt goes there, and it is how the team
+   finds the purchase again if the guest nation is lost. It is not checked and proves nothing: it never opens anything
+   Paddle keeps for that address (bindCustomer). '' for a Registered Nation, whose sign-in does all this. */
+function guestMail(who, d) {
+  if (who.registered) return '';
+  const e = typeof d.email === 'string' ? d.email.trim() : '';
+  if (!e) refuse('email_required', 'Enter your email address to buy as a guest. Nothing was charged.');
+  if (!validEmail(e)) refuse('email_invalid', 'That does not look like an email address. Check it and try again. Nothing was charged.');
+  return e;
+}
+const keepMail = (uid, e, now) => e ? getFirestore().doc('shopMail/' + uid).set({ e, at: now }) : null;
+
 async function checkout(cfg, who, d) {
   const db = getFirestore(), uid = who.uid, product = d.product;
   if (!PRODUCTS.includes(product)) throw new HttpsError('invalid-argument', 'Unknown product.');
@@ -417,10 +443,12 @@ async function checkout(cfg, who, d) {
   if (product !== 'founder' && P0until(product) && clock(cfg) >= P0until(product)) refuse('sale_ended', `${CATALOGUE.products[product].name} is no longer on sale.`);
   if (P0from(product) && clock(cfg) < P0from(product)) refuse('not_yet', `${CATALOGUE.products[product].name} goes on sale on ${fromDay(product)}.`);
   if (product === 'founder' && clock(cfg) >= FOUNDER_CUTOFF) refuse('sale_ended', 'The Founder’s Package is no longer on sale. The sale ended on 1 February 2027 at 23:59:59 UTC.');
-  await db.runTransaction(tx => eligibility(tx, who));
+  /* the Club renews every month: it needs a sign-in to manage it with */
+  const mail = club ? '' : guestMail(who, d);
+  await db.runTransaction(tx => eligibility(tx, who, { linked: club }));
   if (to) await giftCheck(uid, to, product, clock(cfg));
   const [shop, acct, open] = await Promise.all([db.doc('shop/' + uid).get(), db.doc('shopAcct/' + uid).get(), db.collection('shopCheckouts').where('uid', '==', uid).get()]);
-  const owns = shop.get('owns') || {}, vip = shop.get('vip'), now = clock(cfg), sk = saleKey([product], now);
+  const owns = shop.get('owns') || {}, vip = shop.get('vip'), now = clock(cfg), sk = saleKey([product], now), ctm = who.registered ? acct.get('ctm') : '', guest = mail ? { email: mail } : {};
   if (!to) {
     if (!club && owns[product]) refuse('owned', 'You already own this.');
     if (!club && includedIn(product, owns)) refuse('owned', 'Your Founder’s Package already includes it.');
@@ -438,8 +466,9 @@ async function checkout(cfg, who, d) {
     const t = await asked(() => api(cfg, 'GET', '/transactions/' + mine.id));
     if (t && (t.status === 'draft' || t.status === 'ready')) {
       if (!to) await db.doc('shop/' + uid).set({ pend: { [product]: now } }, { merge: true });
-      const auth = await authToken(cfg, acct.get('ctm'), t);
-      return { txn: mine.id, env: cfg.env, token: cfg.token, gift: !!to, ...(auth ? { auth } : {}) };
+      await keepMail(uid, mail, now);
+      const auth = await authToken(cfg, ctm, t);
+      return { txn: mine.id, env: cfg.env, token: cfg.token, gift: !!to, ...(auth ? { auth } : {}), ...guest };
     }
     if (t && t.status === 'completed') { const owner = await ingestTx(cfg, t); if (owner) await settle(cfg, owner); return { done: true, gift: !!to }; }
   }
@@ -447,14 +476,15 @@ async function checkout(cfg, who, d) {
   const price = [].concat(cfg.prices[product])[0];
   const body = { items: [{ price_id: price, quantity: 1 }], custom_data: to ? { uid, product, to } : { uid, product }, collection_mode: 'automatic' };
   const disc = saleDiscount([product], [price], now);if (disc) body.discount = disc;
-  if (isId(acct.get('ctm'), 'ctm')) body.customer_id = acct.get('ctm');
+  if (isId(ctm, 'ctm')) body.customer_id = ctm;
   const t = await asked(() => api(cfg, 'POST', '/transactions', body));
   if (!t || !isId(t.id, 'txn')) refuse('shop_unavailable', 'The payment service did not answer. Nothing was charged. Try again in a minute.');
-  await db.doc('shopCheckouts/' + t.id).set({ uid, product, at: now, env: cfg.env, price, ...(to ? { to } : {}), ...(disc ? { sale: sk } : {}) });
+  await db.doc('shopCheckouts/' + t.id).set({ uid, product, at: now, env: cfg.env, price, ...(to ? { to } : {}), ...(disc ? { sale: sk } : {}), ...(mail ? { guest: 1 } : {}) });
+  await keepMail(uid, mail, now);
   /* "a checkout was opened" is for the buyer's own purchases; a gift shows as sent once paid */
   if (!to) await db.doc('shop/' + uid).set({ pend: { [product]: now } }, { merge: true });
-  const auth = await authToken(cfg, acct.get('ctm'), t);
-  return { txn: t.id, env: cfg.env, token: cfg.token, gift: !!to, ...(auth ? { auth } : {}) };
+  const auth = await authToken(cfg, ctm, t);
+  return { txn: t.id, env: cfg.env, token: cfg.token, gift: !!to, ...(auth ? { auth } : {}), ...guest };
 }
 
 /* a basket: several one-off products for the caller's own nation, paid together in one checkout. Each is checked as it
@@ -466,7 +496,7 @@ async function basket(cfg, who, d) {
     throw new HttpsError('invalid-argument', 'Unknown product.');
   if (typeof d.to === 'string' && d.to) throw new HttpsError('invalid-argument', 'A gift is paid for on its own, not in a basket.');
   /* one product is an ordinary checkout, which a second tab with the same product then shares */
-  if (list.length === 1) return { ...await checkout(cfg, who, { product: list[0] }), products: list };
+  if (list.length === 1) return { ...await checkout(cfg, who, { product: list[0], email: d.email }), products: list };
   const products = [...list].sort((a, b) => PRODUCTS.indexOf(a) - PRODUCTS.indexOf(b)), name = p => CATALOGUE.products[p].name, now = clock(cfg);
   for (const p of products) {
     if (!BASKETABLE.includes(p)) refuse('basket_alone', `${name(p)} is bought on its own, not in a basket.`);
@@ -478,9 +508,10 @@ async function basket(cfg, who, d) {
   /* the Founder's Package includes the Card Pack: both in one basket would pay for the card pack twice */
   for (const p of products) for (const q of products) if (p !== q && (CATALOGUE.products[q].includes || []).includes(p))
     refuse('basket_included', `The ${name(q)} already includes the ${name(p)}. Take the ${name(p)} out of your basket.`);
-  await db.runTransaction(tx => eligibility(tx, who));
+  const mail = guestMail(who, d);
+  await db.runTransaction(tx => eligibility(tx, who, { linked: false }));
   const [shop, acct, open] = await Promise.all([db.doc('shop/' + uid).get(), db.doc('shopAcct/' + uid).get(), db.collection('shopCheckouts').where('uid', '==', uid).get()]);
-  const owns = shop.get('owns') || {};
+  const owns = shop.get('owns') || {}, ctm = who.registered ? acct.get('ctm') : '', guest = mail ? { email: mail } : {};
   for (const p of products) {
     if (owns[p]) refuse('owned', `You already own the ${name(p)}. Take it out of your basket.`);
     if (includedIn(p, owns)) refuse('owned', `Your Founder’s Package already includes the ${name(p)}. Take it out of your basket.`);
@@ -495,21 +526,23 @@ async function basket(cfg, who, d) {
     const t = await asked(() => api(cfg, 'GET', '/transactions/' + mine.id));
     if (t && (t.status === 'draft' || t.status === 'ready')) {
       await db.doc('shop/' + uid).set({ pend }, { merge: true });
-      const auth = await authToken(cfg, acct.get('ctm'), t);
-      return { txn: mine.id, env: cfg.env, token: cfg.token, products, ...(auth ? { auth } : {}) };
+      await keepMail(uid, mail, now);
+      const auth = await authToken(cfg, ctm, t);
+      return { txn: mine.id, env: cfg.env, token: cfg.token, products, ...(auth ? { auth } : {}), ...guest };
     }
     if (t && t.status === 'completed') { const owner = await ingestTx(cfg, t); if (owner) await settle(cfg, owner); return { done: true, products }; }
   }
   await pace(uid, 'n', 0, 12);
   const body = { items: prices.map(price_id => ({ price_id, quantity: 1 })), custom_data: { uid, product: BASKET, products }, collection_mode: 'automatic' };
   if (disc) body.discount = disc;
-  if (isId(acct.get('ctm'), 'ctm')) body.customer_id = acct.get('ctm');
+  if (isId(ctm, 'ctm')) body.customer_id = ctm;
   const t = await asked(() => api(cfg, 'POST', '/transactions', body));
   if (!t || !isId(t.id, 'txn')) refuse('shop_unavailable', 'The payment service did not answer. Nothing was charged. Try again in a minute.');
-  await db.doc('shopCheckouts/' + t.id).set({ uid, product: BASKET, products, prices, at: now, env: cfg.env, ...(disc ? { sale: sk } : {}) });
+  await db.doc('shopCheckouts/' + t.id).set({ uid, product: BASKET, products, prices, at: now, env: cfg.env, ...(disc ? { sale: sk } : {}), ...(mail ? { guest: 1 } : {}) });
+  await keepMail(uid, mail, now);
   await db.doc('shop/' + uid).set({ pend }, { merge: true });
-  const auth = await authToken(cfg, acct.get('ctm'), t);
-  return { txn: t.id, env: cfg.env, token: cfg.token, products, ...(auth ? { auth } : {}) };
+  const auth = await authToken(cfg, ctm, t);
+  return { txn: t.id, env: cfg.env, token: cfg.token, products, ...(auth ? { auth } : {}), ...guest };
 }
 
 async function refresh(cfg, uid) {
@@ -692,6 +725,30 @@ async function founderGift(cfg, uid, d) {
   return { ok: true, p };
 }
 
+/* the Christmas present: one pack on sale, chosen once by any nation, a guest's too, while it is offered. The same choice
+   sent again (its answer was lost on the way) is answered as before; another one is refused. */
+async function xmasGift(cfg, who, d) {
+  const uid = who.uid, p = typeof d.p === 'string' ? d.p : '', now = clock(cfg), name = k => (CATALOGUE.products[k] && CATALOGUE.products[k].name) || 'pack';
+  if (now < XMAS_GIFT.from) refuse('xgift_early', 'The label says: do not open until the 25th.');
+  if (now >= XMAS_GIFT.until) refuse('xgift_ended', 'The Christmas present could be chosen until 7 January.');
+  if (!xmasPacks(now).includes(p)) throw new HttpsError('invalid-argument', 'Choose one of the packs on sale.');
+  const mail = guestMail(who, d);
+  await pace(uid, 's', 2000);
+  const db = getFirestore(), ref = db.doc('shopXGift/' + uid), shopRef = db.doc('shop/' + uid);
+  await db.runTransaction(async tx => {
+    await eligibility(tx, who, { linked: false });
+    const [g, s, nat] = await tx.getAll(ref, shopRef, db.doc('nations/' + uid)), owns = (s.exists && s.get('owns')) || {};
+    if (g.exists) { if (g.get('p') === p) return; refuse('xgift_chosen', `You have already chosen your Christmas present: the ${name(g.get('p'))}.`); }
+    if (owns[p] || includedIn(p, owns)) refuse('owned', `You already own the ${name(p)}. Choose another pack.`);
+    /* what it had already, for the team's count of who chooses what (admin portal, Shop statistics) */
+    const v = s.exists && s.get('vip');
+    tx.set(ref, { p, at: now, reg: (nat.exists && nat.get('reg')) || '', own: Object.keys(owns).sort(), ...(v && v.until > now ? { vip: 1 } : {}), ...(mail ? { g: 1 } : {}) });
+    if (mail) tx.set(db.doc('shopMail/' + uid), { e: mail, at: now });
+  });
+  await settle(cfg, uid);
+  return { ok: true, p };
+}
+
 /* before the account is deleted (src/shim.js, doDelete): no subscription may go on billing an account that is gone */
 async function closing(cfg, uid) {
   const db = getFirestore();
@@ -772,7 +829,7 @@ export async function forgetShop(uid) {
   const db = getFirestore();
   if ((await db.collection('shopSubs').where('uid', '==', uid).get()).docs.some(s => s.get('status') !== 'canceled' && !s.get('closed')))
     { const cfg = await settings(false); if (cfg.on) await closing(cfg, uid); }
-  await Promise.all(['shop/', 'finery/', 'presets/', 'shopComp/', 'shopPrize/', 'shopFGift/', 'shopGrant/', 'shopSeen/'].map(c => db.doc(c + uid).delete()));
+  await Promise.all(['shop/', 'finery/', 'presets/', 'shopComp/', 'shopPrize/', 'shopFGift/', 'shopXGift/', 'shopMail/', 'shopGrant/', 'shopSeen/'].map(c => db.doc(c + uid).delete()));
   await db.doc('shopPerkUse/' + uid).delete();
   await db.recursiveDelete(db.doc('chron/' + uid));
 }
@@ -1044,6 +1101,7 @@ export async function shopStep(uid, d) {
   if (d.step === 'seal') return seal(cfg, uid, d);
   if (d.step === 'adbox') return adbox(cfg, uid, d);
   if (d.step === 'fgift') return founderGift(cfg, uid, d);
+  if (d.step === 'xgift') return xmasGift(cfg, who, d);
   if (d.step === 'fduse') return founderUse(cfg, uid);
   if (d.step === 'closing') return closing(cfg, uid);
   if (d.step === 'purchases') return purchases(cfg, uid);

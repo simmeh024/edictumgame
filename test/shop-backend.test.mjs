@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
-import { signature, FOUNDER_CUTOFF, FOUNDER_GRACE, FOUNDER_GIFT, CATALOGUE, SEAL_V, saleOff, addMonths, CASES, FD_LEFT_FROM } from '../functions/shop-core.js';
+import { signature, FOUNDER_CUTOFF, FOUNDER_GRACE, FOUNDER_GIFT, XMAS_GIFT, xmasPacks, CATALOGUE, SEAL_V, saleOff, addMonths, CASES, FD_LEFT_FROM } from '../functions/shop-core.js';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
@@ -122,7 +122,9 @@ test('not set up, a guest, an unknown product: refused, and nothing reaches Padd
   assert.ok(!('apiKey' in st) && !JSON.stringify(st).includes('pdl_'), 'no secret leaves the server');
   assert.deepEqual(st.prices, PRICES, 'the prices on sale, for the local-currency preview');
   const n = P.calls.length;
-  await rejects(call(g, { step: 'checkout', product: 'founder' }), 'registration_required');
+  await rejects(call(g, { step: 'checkout', product: 'founder' }), 'email_required');
+  await rejects(call(g, { step: 'checkout', product: 'founder', email: 'pat@' }), 'email_invalid');
+  for (const product of ['vip', 'vipyear']) await rejects(call(g, { step: 'checkout', product, email: 'pat@example.test' }), 'registration_required');
   await assert.rejects(call(r, { step: 'checkout', product: 'gold-bars' }), e => e.status === 'INVALID_ARGUMENT');
   assert.equal(P.calls.length, n);
 });
@@ -626,7 +628,9 @@ test('a basket: several packs in one checkout at the server’s prices, the same
   await rejects(call(p, { step: 'checkout', products: ['founder', 'idpack'] }), 'basket_included');
   for (const bad of [[], ['orpack', 'orpack'], ['orpack', 'gold-bars'], Array(11).fill('orpack')]) await assert.rejects(call(p, { step: 'checkout', products: bad }), e => e.status === 'INVALID_ARGUMENT', JSON.stringify(bad));
   await assert.rejects(call(p, { step: 'checkout', products: ['orpack', 'sailpack'], to: p.uid }), e => e.status === 'INVALID_ARGUMENT', 'a gift is bought on its own');
-  await rejects(call(await player(false), { step: 'checkout', products: ['orpack', 'sailpack'] }), 'registration_required');
+  const guest = await player(false);
+  await rejects(call(guest, { step: 'checkout', products: ['orpack', 'sailpack'] }), 'email_required');
+  await rejects(call(guest, { step: 'checkout', products: ['orpack', 'vip'], email: 'pat@example.test' }), 'basket_alone');
   assert.equal(P.calls.length, n);
   /* paid: everything in it is owned, and every game shows it */
   await hook('transaction.completed', pay(c.txn));
@@ -1074,4 +1078,63 @@ test('Club round four: a founder who stays a member while the days run: joining 
   assert.equal(s.vip.until, m1 + 5 * DAY, 'the paid month, then the days left'); assert.equal(s.fd.bank, 0);
   await db.doc('shopMeta/fdays').delete();
   await config();
+});
+
+/* ── guests buy with an email address (24 December 2026) ── */
+test('a guest buys with an email address: kept for the team, handed to the checkout, and never tied to a Paddle customer', async () => {
+  const g = await player(false), email = `guest-${g.uid.slice(0, 8)}@example.test`.toLowerCase();
+  const c = await call(g, { step: 'checkout', product: 'orpack', email: ` ${email} ` });
+  assert.match(c.txn, /^txn_/); assert.equal(c.email, email); assert.ok(!('auth' in c));
+  const made = P.calls.filter(x => x.m === 'POST' && x.p === '/transactions' && x.b.custom_data.uid === g.uid);
+  assert.equal(made.length, 1); assert.ok(!('customer_id' in made[0].b)); assert.ok(!JSON.stringify(made[0].b).includes('@'), 'the address is not in the bill');
+  assert.equal((await db.doc('shopMail/' + g.uid).get()).get('e'), email);
+  assert.equal((await db.doc('shopCheckouts/' + c.txn).get()).get('guest'), 1);
+  /* the address belongs to somebody Paddle knows: paying gives the pack, and nothing of theirs */
+  const ctm = 'ctm_' + crypto.randomBytes(8).toString('hex');
+  await hook('transaction.completed', pay(c.txn, { ctm }));
+  assert.ok((await shop(g.uid)).owns.orpack, 'owned');
+  assert.equal((await db.doc('shopAcct/' + g.uid).get()).exists && (await db.doc('shopAcct/' + g.uid).get()).get('ctm') || '', '', 'no customer bound');
+  assert.equal((await db.doc('shopCustomers/' + ctm).get()).exists, false);
+  await assert.rejects(call(g, { step: 'portal' }));
+  const again = await call(g, { step: 'checkout', products: ['sailpack', 'cbpack'], email });
+  assert.ok(!('auth' in again)); assert.equal(again.email, email);
+  assert.ok(!P.calls.some(x => x.p.startsWith('/customers/' + ctm)), 'nothing of that customer was asked for');
+  assert.ok(!('customer_id' in P.calls.filter(x => x.m === 'POST' && x.p === '/transactions').at(-1).b));
+});
+
+/* ── the Christmas present ── */
+test('the Christmas present: one pack on sale for every nation, a guest with an address too, once, from the 25th to 7 January', async () => {
+  const H = 3600000, r = await player(), g = await player(false), late = await player();
+  try {
+    await config({ skew: XMAS_GIFT.from - H - Date.now() });
+    await rejects(call(r, { step: 'xgift', p: 'sagapack' }), 'xgift_early');
+    await config({ skew: XMAS_GIFT.from + 24 * H - Date.now() });
+    for (const p of ['founder', 'vip', 'giftvip', 'bfpack', 'valpack', 'gold-bars', '', undefined]) await assert.rejects(call(r, { step: 'xgift', p }), e => e.status === 'INVALID_ARGUMENT', String(p));
+    assert.equal((await db.doc('shopXGift/' + r.uid).get()).exists, false);
+    const n = P.calls.length;
+    assert.deepEqual(await call(r, { step: 'xgift', p: 'sagapack' }), { ok: true, p: 'sagapack' });
+    let s = await shop(r.uid);
+    assert.ok(s.owns.sagapack); assert.equal(s.xg, 'sagapack');
+    assert.deepEqual((await finery(r.uid)).c.sort(), [...CATALOGUE.products.sagapack.grants].sort(), 'every game shows its pieces');
+    await new Promise(x => setTimeout(x, 2100));
+    assert.deepEqual(await call(r, { step: 'xgift', p: 'sagapack' }), { ok: true, p: 'sagapack' }, 'a lost answer can be asked again');
+    await new Promise(x => setTimeout(x, 2100));
+    await rejects(call(r, { step: 'xgift', p: 'retropack' }), 'xgift_chosen');
+    assert.ok(!(await shop(r.uid)).owns.retropack);
+    await rejects(call(r, { step: 'checkout', product: 'sagapack' }), 'owned');
+    /* a guest */
+    await rejects(call(g, { step: 'xgift', p: 'medpack' }), 'email_required');
+    await rejects(call(g, { step: 'xgift', p: 'medpack', email: 'nobody' }), 'email_invalid');
+    await call(g, { step: 'xgift', p: 'medpack', email: 'guest@example.test' });
+    s = await shop(g.uid); assert.ok(s.owns.medpack); assert.equal(s.xg, 'medpack');
+    assert.equal((await db.doc('shopMail/' + g.uid).get()).get('e'), 'guest@example.test');
+    const log = (await db.doc('shopXGift/' + g.uid).get()).data(); assert.equal(log.g, 1); assert.deepEqual(log.own, []); assert.equal(log.reg, 'meridian'); assert.ok(log.at > XMAS_GIFT.from);
+    assert.equal(P.calls.length, n, 'Paddle has no part in it');
+    /* still taken while the 7th lasts anywhere, and no longer after it */
+    await config({ skew: XMAS_GIFT.until - H - Date.now() });
+    await assert.rejects(call(late, { step: 'xgift', p: 'winterpack' }), e => e.status === 'INVALID_ARGUMENT', 'no longer on sale in January');
+    await config({ skew: XMAS_GIFT.until + H - Date.now() });
+    await rejects(call(late, { step: 'xgift', p: 'idpack' }), 'xgift_ended');
+    assert.ok((await shop(r.uid)).owns.sagapack, 'and what was chosen stays');
+  } finally { await config(); }
 });

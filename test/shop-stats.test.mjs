@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { shopSummary, founderGiftSummary, grantSummary, parseEcb, DAY, mixSummary, clubCohorts, MIX } from '../functions/shop-stats.js';
+import { shopSummary, founderGiftSummary, xmasGiftSummary, grantSummary, parseEcb, DAY, mixSummary, clubCohorts, MIX } from '../functions/shop-stats.js';
 import { gameSource } from '../game/source.mjs';
 
 const NOW = Date.parse('2026-11-03T12:00:00Z');
@@ -188,4 +188,12 @@ test('the Club by the month members joined: still paid in month 2, 3…, once ea
     { m: '2026-11', n: 1, of: [1], kept: [1] }
   ]);
   assert.equal(shopSummary({ txs }, NOW).cohorts.find(c => c.m === '2026-10').n, 3, 'the summary carries them; without its refund, D is an October member too');
+});
+
+test('the Christmas present: how many nations chose each pack, guests counted apart', () => {
+  const at = Date.parse('2026-12-25T12:00:00Z'), g = xmasGiftSummary([{ uid: 'a', p: 'sagapack', at }, { uid: 'b', p: 'sagapack', at: at + 5, g: 1, own: [] }, { uid: 'c', p: 'idpack', at: at + 2, vip: 1, own: ['founder', 'orpack'] }, { uid: 'd', p: 'founder', at }, { p: 'idpack', at }, null], at);
+  assert.equal(g.chosen, 3); assert.equal(g.guests, 1); assert.equal(g.open, true);
+  assert.deepEqual(g.packs.map(p => [p.k, p.n, p.fresh, p.club, p.guests]), [['sagapack', 2, 2, 0, 1], ['idpack', 1, 0, 1, 0]], 'who chose what: new to the Shop, in the Club, a guest');
+  assert.equal(g.fresh, 2); assert.equal(g.club, 1); assert.deepEqual(g.recent.map(r => r.own), [0, 2, 0]); assert.deepEqual(g.recent.map(r => r.uid), ['b', 'c', 'a']);
+  assert.equal(xmasGiftSummary([], Date.parse('2027-01-09T00:00:00Z')).open, false);
 });
