@@ -51,8 +51,8 @@ anthem is played (`anLoad`, 25 s time-out, retried on failure).
 - **Playing.** The AudioContext is created only after a tap. One anthem plays at a time (`ANP`). Leaving its page,
   closing the Studio or closing the tab stops it. Nothing ever plays by itself.
 
-Thirty-one styles (three of them the Club's, six opened by the Conservatory, one by the story Letters from Willow Street,
-two sold in the Shop's Saga and Retro Packs), fifteen atmospheres, twelve keys in major
+Thirty-two styles (three of them the Club's, six opened by the Conservatory, one by the story Letters from Willow Street,
+three sold in the Shop's Saga, Retro and Medieval Packs), fifteen atmospheres, twelve keys in major
 or minor, four time signatures (the style's own, 6/8, 5/4, 7/8), thirty-three instruments (eight of them the Club's) and
 six lengths (60, 75 and 90 s the Club's).
 
@@ -86,9 +86,18 @@ six lengths (60, 75 and 90 s the Club's).
 - The six are marked **New** until 6 January 2027. No older recipe can hold them, so no adopted anthem changes. Their
   fingerprints are pinned in `test/anthem.test.mjs`.
 
+### Danse Macabre (25 December 2026), from the Shop
+
+Piece `an-macabre` of the Medieval Pack, under *Medieval Pack* in the style list, last in `STYLES`, held in the Studio and
+by the server exactly as Skald's Hall is. A quick dance in three at 132 a minute for a fiddle (`strings`), over chords that
+go round between the keynote and the diminished chord a step below it (`YPROG.macabre`, tune and chords the composer's own;
+nothing in it is anybody's waltz). The bones are the woodblock, the hand drum the kit's toms, and the church bell belongs
+to the kit too (`toll`: keys 84 to 95, the note it tolls), so the suggested band holds nothing of the Club's. A minor key
+suits it best, and the Studio's surprise can still give it a major one. Version 2; no older anthem moves.
+
 ### Roller Rink (24 December 2026), from the Shop
 
-Piece `an-rink` of the Retro Pack, under *Retro Pack* in the style list, last in `STYLES`, held in the Studio and by the
+Piece `an-rink` of the Retro Pack, under *Retro Pack* in the style list, held in the Studio and by the
 server exactly as Skald's Hall is (`AN_SHOP` in the game, `SHOP_STYLES` in `functions/anthem-rules.js`). A kick on every
 beat at 118 a minute, the open hat between them, claps and the snare on two and four, a bass that jumps in octaves (the
 older `octave` bass), an electric guitar's short chords off the beat (`sk`; the suggested band holds nothing of the Club's, so whoever buys the pack

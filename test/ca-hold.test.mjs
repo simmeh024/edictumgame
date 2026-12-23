@@ -322,7 +322,7 @@ function part({ nation = {}, on = true, wins = [] } = {}) {
   const P = { listens: [], gets: [], commits: [], toasts: [], asked: 0, refuse: false }, q = (path, w = []) => ({ where: (...a) => q(path, [...w, a]), as: n => ({ onSnapshot: f => { P.listens.push({ path, w, n, f }); return () => { P.off = (P.off || 0) + 1; }; } }), get: async () => { P.gets.push(w); return { docs: docsOf(wins) }; } });
   const docsOf = l => l.map(m => ({ id: m.id, data: () => m }));
   const S = { db: { collection: p => q(p) }, uid: 'me', mode: 'world', view: 'map', world: { foe: { name: 'Brask' } }, nation: { founded: 100, conq: [], log: [], ...nation } };
-  const box = { S, REG: { id: REG }, MAP: { N: 10000 }, LZ_API: {}, NORM_HOOKS: [], OBS: null, PV: null, caHere: () => on, shell: () => {}, render: () => {}, clone: J, myId: () => 'me', REF: { ok: new Map() }, refK: (_, e) => e.s2,
+  const box = { S, REG: { id: REG }, MAP: { N: 10000 }, LZ_API: {}, NORM_HOOKS: [], OBS: null, PV: null, caHere: () => on, shell: () => {}, render: () => {}, clone: J, mapNews: () => { P.news = (P.news || 0) + 1; }, myId: () => 'me', REF: { ok: new Map() }, refK: (_, e) => e.s2,
     dedupeConq: a => [...new Map(a.map(e => [e.c, e])).values()], landName: () => 'Reachland', placePhrase: () => 'in the hills', redrawMaps: () => {}, toast: t => P.toasts.push(t), lzMod: () => null,
     commit: n => { P.commits.push(n); if (!P.refuse) S.nation = n; }, setTimeout: () => 0, clearTimeout: () => {}, window: { claude: { use: async () => ({ caResolve: async () => { P.asked++; } }) } }, Date, Map, Math, Number, Object, Promise, Infinity };
   vm.runInNewContext(read('game/parts/js/2026-12-21-ca-marches.js') + '\nthis.shell=shell;this.CMR=CMR;this.cmrTake=cmrTake;', box);
@@ -335,7 +335,7 @@ test('the page: follows the nation’s marches, and puts each hex its divisions 
   P.box.shell();
   assert.deepEqual(P.listens.map(l => [l.path, l.n, J(l.w)]), [['caForces/me/mar', 'ca.marches', [['st', 'in', ['go', 'in', 'stop', 'back']]]]]);
   assert.deepEqual(J(P.gets), [[['cw', '>', 100]]], 'and once the ones won while the player was away');
-  P.show([won(8, 300)]); assert.equal(P.commits.length, 0, 'not before those are read'); await P.tick();
+  P.show([won(8, 300)]); assert.equal(P.commits.length, 0, 'not before those are read'); assert.equal(P.news, 1, 'an open map is drawn again (#836)'); await P.tick();
   assert.deepEqual(J(P.S.nation.conq), [won(7, 200).cq, won(8, 300).cq]); assert.equal(P.S.nation.caq, 300); assert.equal(P.box.REF.ok.get('z300'), true);
   assert.deepEqual(J(P.S.nation.log[0]), { t: 300, k: 'conq', a: 'foe', b: 'Brask', fx: 'Reachland', c: 8 }); assert.deepEqual(P.toasts, ['Your divisions took 2 hexes.']);
   /* once: given up later, it does not come back */

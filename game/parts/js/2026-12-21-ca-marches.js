@@ -3,8 +3,8 @@
    keeps every march (functions/ca-march.js), and its resolver works out the time left again when the ground changes on
    the way (functions/ca-march-due.js). The rules, routes, speeds, the time of each hex and supply, are a lazy page,
    camarchcore: the very module the server runs (functions/ca-march-core.js, written by node tools/ca-march-lazy.mjs), so
-   a page never times a march differently. Picking a division for a hex (#826) and the march on the map (#836) will ask for
-   it too, with the region's clock (regMs).
+   a page never times a march differently. The march on the map (#836: 2026-12-23-ca-march-map.js) draws by it, and picking a
+   division for a hex (#826) will ask for it too, with the region's clock (regMs).
    In the field (#831): this part follows the nation's own marches that are not over (caForces/{uid}/mar, listener
    ca.marches), for the division cards on the Cities page (game/lazy/cadivs.js: where a division is, its supply, Order
    home); it asks the server for what falls due when one does (op caResolve); and it puts the land a division took in the
@@ -55,7 +55,7 @@ function cmrFollow(){
   CMR.key=key;const path='caForces/'+S.uid+'/mar',mine=()=>CMR.key===key;
   CMR.off.push(S.db.collection(path).where('st','in',CMR_ST).as('ca.marches').onSnapshot(qs=>{CMR.reads++;if(!mine())return;
     CMR.all=new Map(qs.docs.map(d=>[d.id,Object.assign({},d.data(),{id:d.id})]).filter(([,m])=>m.reg===REG.id));CMR.err='';
-    for(const m of CMR.all.values())cmrSee(m);cmrTake();cmrDue();if(S.view==='cities')render();},
+    for(const m of CMR.all.values())cmrSee(m);cmrTake();cmrDue();if(S.view==='cities')render();else if(S.view==='map')mapNews();},
     ()=>{CMR.err='Your marches could not be read just now.';}));
   S.db.collection(path).where('cw','>',cmrSince(S.nation)).get().then(qs=>{if(!mine())return;for(const d of qs.docs)cmrSee(d.data());CMR.back=true;cmrTake();},()=>{if(mine())CMR.back=true;});
 }

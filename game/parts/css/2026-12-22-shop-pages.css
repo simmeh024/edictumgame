@@ -150,7 +150,7 @@
 .shop-gift{margin:10px 0 0;padding:12px 14px;border:1px solid var(--rule-2);border-radius:6px;background:var(--sheet-2)}
 .shop-gift p{margin:0 0 8px}.shop-gift-f select{max-width:100%}
 .shop-dr .shop-pv-hero{width:780px}.shop-pv-hero .hero{margin:0}
-.shp-pv .shop-pv-hero{zoom:.62;line-height:normal}
+.shp-pv .shop-pv-hero{zoom:.62;line-height:normal;color:var(--ink)}
 .shp-pp svg{width:min(360px,80%);height:auto;margin:auto;border-radius:4px}
 .shp-letter{width:min(400px,calc(100% - 40px));line-height:1.45;font-size:15px}.shp-letter .bub{max-width:none;margin:0;box-sizing:border-box}
 .shp-pv .shp-a{max-width:100%}

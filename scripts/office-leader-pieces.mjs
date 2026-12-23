@@ -4,7 +4,8 @@
    - the five headwear and the two details added since (paper crown, ushanka, Corinthian helmet, pilos cap,
      forget-me-not crown; knitted scarf, pinned cloak) and the ten of each row of 19 December 2026 (portraits: ten more
      of everything, game/parts/js/2026-12-19-portrait-ten.js): skin colours s9-18, hair h26-35 and facial hair e10-19
-     in each of the three hair colours, headwear w26-41 (41: the Retro Pack's headphones), details x19-33 (31: the Saga Pack's wolf-fur cloak, 32: the Retro
+     in each of the three hair colours, headwear w26-43 (41: the Retro Pack's headphones, 42 and 43: the Medieval
+     Pack's mail coif and oak-leaf crown), details x19-33 (31: the Saga Pack's wolf-fur cloak, 32: the Retro
      Pack's wide sunglasses, 33: the Nation Identity Card Pack's lanyard and pass) and dress d26-35 in every ink;
    - the clothes of the ten new inks (vermilion ... silver): every clothes colour of the older ink files is a straight
      line of the ink's own colour (OFC_INKS) in each of red, green and blue, so the older dress of a new ink is the gold
@@ -159,6 +160,16 @@ function hat(i) {
   if (i === 40) { const [k, d] = rad([[0, '#9a8a6e'], [0.7, '#7a6a52'], [1, '#54483a']]); const R = rng(40); let tw = ''; for (let q = 0; q < 90; q++) { const x = -12 + R() * 24, y = -12 + R() * 22; if (!inE(x, y, 0, 0, 12, 12)) continue; tw += `M${f1(x)} ${f1(y)}l.6 .3`; }
     return sh(P('M-8 10.2Q0 17.6 8 10.2Q0 12.4 -8 10.2Z', '#5c4f3c') + d + P('M-12.6 2C-12.6 -7.6 -6.6 -12.6 0 -12.6C6.6 -12.6 12.6 -7.6 12.6 2C12.6 7 10 10 6 11.4L-6 11.4C-10 10 -12.6 7 -12.6 2Z', `url(#${k})`)
       + str(tw, '#c8b896', .35, .5) + str('M0 -1.6Q-6 4 -6 11.2M0 -1.6Q6 4 6 11.2M0 -1.6L0 11.4', '#463b2e', .4, .6) + C(0, -1.6, 1.1, '#5c4f3c', ' stroke="#3a3026" stroke-width=".3"')); }
+  /* the Medieval Pack's (25 December 2026): a hood of mail, its cape round the shoulders and row upon row of rings, open at the face */
+  if (i === 42) { const g = gid, [k0, d0] = rad([[0, '#cdd4d9'], [0.55, '#8f989f'], [1, '#4c545b']], { cx: 0.42, cy: 0.34, r: 0.78 }), k = 'olp942', d = d0.replace(k0, k); gid = g; let cape = '', rows = '';
+    for (let q = 0; q <= 60; q++) { const a = (112 + q / 60 * 316) * Math.PI / 180, r = 17.4 + (q % 2 ? 1 : 0); cape += (q ? 'L' : 'M') + f1(r * Math.cos(a)) + ' ' + f1(1.6 + r * Math.sin(a)); }
+    for (const r of [15.8, 13.9, 12, 10.1, 8.2, 6.3, 4.4, 2.5]) { const n = Math.round(r * 2.9), full = r < 9; for (let q = 0; q < n; q++) { const a = (full ? 0 : 118 * Math.PI / 180) + q / n * (full ? 6.2832 : 304 * Math.PI / 180), b = a + .72 / r; rows += `M${f1(r * Math.cos(a))} ${f1(.6 + r * Math.sin(a))}Q${f1((r + 1.1) * Math.cos((a + b) / 2))} ${f1(.6 + (r + 1.1) * Math.sin((a + b) / 2))} ${f1(r * Math.cos(b + .5 / r))} ${f1(.6 + r * Math.sin(b + .5 / r))}`; } }
+    return sh(d + P(cape + 'L6.2 13.6Q0 10.4 -6.2 13.6Z', '#5b646b', ' stroke="#22282d" stroke-width=".5" stroke-linejoin="round"') + P('M-9.4 10.6C-15.6 4.6 -14 -13 0 -13C14 -13 15.6 4.6 9.4 10.6Q0 5.6 -9.4 10.6Z', `url(#${k})`, ' stroke="#2b3238" stroke-width=".5" stroke-linejoin="round"') + str(rows, '#2f373d', .42, .8) + str('M-9 10.2Q0 5.4 9 10.2', '#e6ebee', .6, .8) + str('M-8.6 -5.6Q-5.4 -10.6 0 -11.2', '#fff', 1, .5)); }
+  /* and its crown: a gold ring with eight oak leaves standing out from it, the hair in the middle of it */
+  if (i === 43) { const g = gid, [k0, d0] = rad([[0, '#fff0b4'], [0.6, '#e3ad35'], [1, '#a5711a']], { cx: 0.4, cy: 0.34, r: 0.8 }), k = 'olp943', d = d0.replace(k0, k); gid = g; let lv = '', be = '';
+    const leaf = 'M0 -9.6C-1.4 -10 -2.6 -10.2 -2.9 -11.2C-3.1 -12.1 -2.2 -12.3 -2.1 -12.9C-2.2 -13.6 -3.2 -13.7 -3 -14.7C-2.8 -15.6 -1.7 -15.3 -1.4 -15.9C-1.2 -16.9 -.7 -17.7 0 -17.9C.7 -17.7 1.2 -16.9 1.4 -15.9C1.7 -15.3 2.8 -15.6 3 -14.7C3.2 -13.7 2.2 -13.6 2.1 -12.9C2.2 -12.3 3.1 -12.1 2.9 -11.2C2.6 -10.2 1.4 -10 0 -9.6Z';
+    for (let q = 0; q < 8; q++) { lv += `<g transform="translate(0 .6) rotate(${q * 45}) translate(0 .6)">` + P(leaf, `url(#${k})`, ' stroke="#6e430e" stroke-width=".45" stroke-linejoin="round"') + str('M0 -10V-16.4M0 -12L-1.6 -12.8M0 -12L1.6 -12.8', '#8a5a12', .3) + '</g>'; const a = (q * 45 + 22.5) * Math.PI / 180; be += C(10.3 * Math.cos(a), .6 + 10.3 * Math.sin(a), .95, q % 2 ? '#2f4fa3' : '#c9341b', ' stroke="#6e430e" stroke-width=".3"'); }
+    return sh(d + lv + '<path d="M0 -11A11.6 11.6 0 1 0 0 12.2A11.6 11.6 0 1 0 0 -11ZM0 -8.4A9 9 0 1 1 0 9.6A9 9 0 1 1 0 -8.4Z" fill="#dfa62c" fill-rule="evenodd" stroke="#6e430e" stroke-width=".45"/>' + str('M-8 -6.4A10.9 10.9 0 0 1 3 -9.6', '#fff3c4', .7, .9) + be); }
   /* the Retro Pack's headphones (24 December 2026): the band over the crown from ear to ear, the two cups and the coiled cord */
   if (i === 41) { const g = gid, [k0, d0] = rad([[0, '#e2693a'], [0.6, '#c2481f'], [1, '#7e2810']], { cx: 0.42, cy: 0.34, r: 0.75 }), k = 'olp941', d = d0.replace(k0, k); gid = g; /* a name of its own, so no later piece's moves */ let co = '';
     for (let q = 0; q <= 90; q++) { const t = q / 90, a = t * 9 * 6.2832; co += (q ? 'L' : 'M') + f1(-14.2 - 6 * t + 1.1 * Math.cos(a)) + ' ' + f1(6 + 13 * t + 1.1 * Math.sin(a)); }
@@ -244,7 +255,7 @@ for (const k of Object.keys(OLD_INKS)) inks[k].d.length = BASE.d;
 const skin = family(core.s.slice(0, BASE.s), OLD_SKIN);
 NEW_SKIN.forEach((c, q) => core.s.push(skin(c).replace(/\bol\d+\b/g, m => 'olq' + (BASE.s + q) + '_' + m.slice(2))));
 for (const [hc, c] of Object.entries(HC)) { for (let i = 26; i < 36; i++) core.h[hc].push(hair(i, c)); for (let i = 10; i < 20; i++) core.e[hc].push(beard(i, c)); }
-for (let i = 26; i < 42; i++) core.w.push(hat(i));
+for (let i = 26; i < 44; i++) core.w.push(hat(i));
 for (let i = 19; i < 34; i++) core.x.push(detail(i));
 /* the older dress in a new ink, dress by dress; the plain suit's colours (d0) for the new dress */
 const owns = Object.values(OLD_INKS), oldD = [];
