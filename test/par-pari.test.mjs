@@ -294,6 +294,13 @@ test('25 more at 12:00 UTC, never more than 25 left; all 25 back at 00:00 UTC', 
   assert.deepEqual(P.ppMoreAt(18, NOON + H), { at: T0 + DAY, n: 7, noon: false });
   assert.equal(P.ppMoreText(0, T0 + H), '25 more at 12:00 UTC');
   assert.equal(P.ppMoreText(0, NOON + H), '25 more at 00:00 UTC');
+  /* every nation met is remembered to the day's end: 50 attacks and 5 defences against 55 nations, the first still met */
+  const role = (L, r, n, now) => { for (let i = 0; i < n; i++) L = ppSettle(L, { role: r, res: 'w', opp: 0, foe: r + now + i, now }).L; return L; };
+  const M = role(role(role({}, 'a', PP.TICKETS, T0 + H), 'b', PP.ATTACKS, T0 + 2 * H), 'a', PP.TOPUP, NOON + H), them = u => ({ u, g: ppGroup(M.s).g, at: NOON });
+  assert.equal(M.dn, 50); assert.equal(M.df, 5); assert.equal(new Set(M.mt).size, 55);
+  assert.equal(P.ppMeetWhy({ ...M, u: 'me', g: ppGroup(M.s).g }, them('a' + (T0 + H) + 0), NOON + 2 * H), 'met', 'the first nation of the day');
+  assert.equal(P.ppMeetWhy({ ...M, u: 'me', g: ppGroup(M.s).g }, them('new'), NOON + 2 * H), '', 'one not met yet');
+  assert.equal(P.ppMeetWhy({ ...P.ppRecord(JSON.parse(JSON.stringify(M))), u: 'me', g: ppGroup(M.s).g }, them('a' + (T0 + H) + 0), NOON + 2 * H), 'met', 'and once the record is read back');
   /* a defence does not use a match, nor count as the afternoon's */
   const D = ppSettle({}, { role: 'b', res: 'w', opp: 0, foe: 'x', now: NOON + H }).L;
   assert.equal(D.dp, 0); assert.equal(ppTickets(D, NOON + H), PP.TICKETS);

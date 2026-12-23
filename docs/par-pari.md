@@ -388,7 +388,8 @@ Or the player picks the nation: a **challenge** from their ladder's ranking (›
 - **25 more at 12:00 UTC** (`PP.TOPUP`, `PP.TOPUP_AT`; the owner, 21 December 2026: "add 10 extra matches to Par Pari
   every day at 12:00 UTC, the max is still 25, so more won't go over it"; 23 December 2026: 25 instead of 10), never more
   than 25 left at once (`ppTickets`): every nation has 25 at noon, whatever it played in the morning, so at most 50 on
-  one day. 00:00 UTC gives all 25 back as before. The record counts the day's attacks (`dn`) and those played from noon on (`dp`).
+  one day. 00:00 UTC gives all 25 back as before. The nations met today (`mt`) are kept for all of them: 50 attacks and
+  5 defences. The record counts the day's attacks (`dn`) and those played from noon on (`dp`).
   The page's *Today* says when more come ("+25 at 12:00 UTC", `ppMoreAt`), and reads the state again at that moment.
 - The server decides every match from both nations' saved records. Nothing the page sends but the two picks counts.
 
