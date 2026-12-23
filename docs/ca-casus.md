@@ -83,7 +83,9 @@ Giving in and taking settle it (`st: 'gave'`), in one transaction:
 - **Hexes, a city and reparations** go through one land deal in the giver's name, `land/{giver}_{x}`, marked with the casus
   belli's id (`cas`). The server keeps no land, so the giver's game hands its hexes over by itself, as in any deal
   ([land.md](land.md)), within three real days. The reparations are the share of the stock saved at that moment, at most
-  5,000 of each material, set aside in the save before the answer (`n.lne`) and checked against it. Stamp duty takes its
+  5,000 of each material, set aside in the save before the answer (`n.lne`) and checked against it. What the counter-offer
+  to the same casus belli set aside counts as stock too (`casAside`), so an offer made first does not make giving in
+  cheaper; it comes back once the nation has given in. Stamp duty takes its
   tenth. Such a deal is no trade: it cannot be answered or withdrawn on the Land tab, and counts for no price, tally or
   achievement.
 - **A city** goes with its hex. The entry in the giver's record (`n.bx`) says so (`ci: 1`), and the map then treats the hex
@@ -107,7 +109,8 @@ any kind as it was settled, and not when either has had it from the other in the
 | `ca_cas_late` | a counter-offer after the time to answer |
 | `ca_cas_offered`, `ca_cas_none` | a second counter-offer; none to take |
 | `ca_cas_less` | a counter-offer that is not less than what is demanded |
-| `ca_cas_lost`, `ca_cas_twice` | the city is no longer the giver's; a hex is in another open land deal of its |
+| `ca_cas_lost`, `ca_cas_moved` | the city is no longer the giver's: said to the giver, and to the sender that takes a counter-offer |
+| `ca_cas_twice` | a hex is in another open land deal of the giver's |
 | `ca_cas_unpaid` | the reparations are not set aside in the saved nation |
 | `ca_cas_broke` | the giver's word was broken on this one before |
 | `ca_cas_settled` | one of the two sends the other one before `a` |

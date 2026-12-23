@@ -106,6 +106,7 @@ const CAS_WHY = Object.freeze({
   ca_cas_broke: 'You gave your word on this one before, and the land was not handed over.',
   ca_cas_unpaid: 'The reparations are not set aside in your saved nation yet. Try again in a moment.',
   ca_cas_lost: 'You no longer hold everything they demand. Make a counter-offer instead.',
+  ca_cas_moved: 'They no longer hold the city they offered you, so this counter-offer cannot be taken any more.',
   ca_cas_twice: 'One of those hexes is in another land deal of yours. Withdraw that deal first.',
   ca_war_casus: 'A war with a player begins with a casus belli: send one first, and give them time to answer.',
 });
@@ -218,6 +219,9 @@ function casAnswerWhy(c, uid, a, now) {
 /* the land deal an answer is carried out with, in the giver's name: its id's own half (land/{giver}_{x}), made from the
    casus belli's, so an answer sent twice makes one */
 const casDeal = (id, a) => id.toLowerCase() + (a === 'offer' ? 'o' : 'g');
+/* both of them: what is set aside for either answer to c counts as the giver's stock when a share of it is reckoned, so a
+   counter-offer made first does not make giving in cheaper */
+const casAside = (giver, id) => ['offer', 'give'].map(a => giver + '_' + casDeal(id, a));
 /* a share of a stock in reparations: whole numbers, at most CAS_PAY_MAX of each, nothing of what there is none of */
 function casPay(stock, share) {
   const o = {};
@@ -245,5 +249,5 @@ function casList(m, you) {
   const l = m.map(x => casSay(x, you));
   return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1];
 }
-return Object.freeze({CAS_COL, CAS_ID, CAS_DEM_MAX, CAS_HEX_MAX, CAS_LIVE_MAX, CAS_EARLY, CAS_LATE, CAS_CFG, CAS_REASONS, CAS_DAYS, CAS_SHARES, CAS_TRIB, CAS_PAY_MAX, CAS_SETTLE, CAS_HONOUR_DAYS, CAS_RES, CAS_DEMANDS, CAS_WHY, casPair, casDemand, casDemands, casInput, casTimes, casBlame, casPhase, casMayWar, casStands, casHeld, casFor, CAS_ANSWERS, casHexes, casOfKind, casLess, casAnswerInput, casAnswerWhy, casDeal, casPay, casTribute, casOver, casSay, casList});
+return Object.freeze({CAS_COL, CAS_ID, CAS_DEM_MAX, CAS_HEX_MAX, CAS_LIVE_MAX, CAS_EARLY, CAS_LATE, CAS_CFG, CAS_REASONS, CAS_DAYS, CAS_SHARES, CAS_TRIB, CAS_PAY_MAX, CAS_SETTLE, CAS_HONOUR_DAYS, CAS_RES, CAS_DEMANDS, CAS_WHY, casPair, casDemand, casDemands, casInput, casTimes, casBlame, casPhase, casMayWar, casStands, casHeld, casFor, CAS_ANSWERS, casHexes, casOfKind, casLess, casAnswerInput, casAnswerWhy, casDeal, casAside, casPay, casTribute, casOver, casSay, casList});
 };

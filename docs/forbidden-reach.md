@@ -1360,7 +1360,7 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
 ### 13. Scenario buttons (#776, done)
 
 - **Built (14 December 2026).** Every tester inside the Reach (not only an admin's test account) has **Scenarios** in
-  the banner, beside the tester tools, and in the menu. It opens a page of its own with four scenarios, each setting a
+  the banner, beside the tester tools, and in the menu. It opens a page of its own with five scenarios, each setting a
   situation up at once between the tester's own test nation and one of the Reach's 31 computer nations, which the
   tester picks (those sharing a land border first, each marked if a war or a pact already stands between them):
   - **Start a war with me:** the computer nation declares war, as the computer nations' own declarations do

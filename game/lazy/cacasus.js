@@ -174,13 +174,20 @@
     L.push(`Neither of you can send the other a casus belli before ${when(c.a)}.`);
     return `<ul class="cas-then cas-does">${L.map(t => `<li>${t}</li>`).join('')}</ul>`;
   }
-  /* the reparations of a share of the stock now, with what is set aside for this answer already */
+  /* the reparations of a share of the stock now, with what is set aside for either answer to it already (casAside) */
   const dealId = (c, a) => S.uid + '_' + K().casDeal(c.id, a);
-  function payNow(c, m, a) {
+  function payNow(c, m) {
     const p = K().casOfKind(m, 'pay'); if (!p) return {};
-    const st = { ...stockNow(S.nation, Date.now()) }, e = ldEscOf(S.nation).find(x => x.id === dealId(c, a));
-    if (e) for (const k in e.r) st[k] = (st[k] || 0) + e.r[k];
+    const st = { ...stockNow(S.nation, Date.now()) }, all = K().casAside(S.uid, c.id);
+    for (const e of ldEscOf(S.nation)) if (all.includes(e.id)) for (const k in e.r) st[k] = (st[k] || 0) + e.r[k];
     return K().casPay(st, p.n);
+  }
+  /* what is missing of it for answer a: a counter-offer's own stays set aside until the giving in is done, so the rest of the
+     stock may be short of the share. → in words, or '' */
+  function shortOf(c, a, pa) {
+    const st = stockNow(S.nation, Date.now()), e = ldEscOf(S.nation).find(x => x.id === dealId(c, a)), o = {};
+    for (const k in pa) { const v = Math.ceil(pa[k] - ((e && e.r[k]) || 0) - (st[k] || 0) - 1e-6); if (v > 0) o[k] = v; }
+    return ldTotal(o) ? `The reparations your counter-offer set aside count too, and come back once you have given in. Until then you are ${ldPayWords(o)} short.` : '';
   }
   /* the hexes of list still this nation's to give */
   const ours = l => { const T = territory(), mi = T.byId[myId()]; return l.filter(i => mi !== undefined && T.owner[i] === mi && !T.isCap[i]); };
@@ -195,10 +202,12 @@
   }
   const foot = (f, id, act, label, off, miss) => `${f.err ? `<p class="war-msg" role="alert">${esc(f.err)}</p>` : ''}<div class="row cas-foot"><button type="button" class="btn ${id === 'cas-give' ? 'danger solid' : ''}" id="${id}" data-cas="${act}"${off || miss || CCB.busy ? ' disabled' : ''}${miss ? ' aria-describedby="cas-miss"' : ''}>${CCB.busy ? 'Sending…' : label}</button>`;
   const gone = c => c.st === 'war' ? 'The war has begun: it is too late to answer.' : c.st === 'gave' ? 'It is settled already.' : 'It has ended already.';
+  /* why this nation cannot give in to c as it stands: a hex or a city gone, or its stock short; or '' */
+  function giveStop(c) { const all = K().casHexes(c.m); return ours(all).length < all.length ? K().CAS_WHY.ca_cas_lost : shortOf(c, 'give', payNow(c, c.m)); }
   function giveBody() {
     const f = CCB.f, c = inOf(f.c), C = K(); if (!c || C.casAnswerWhy(c, S.uid, 'give', Date.now())) return `<p>${c ? gone(c) : 'It has ended already.'}</p><div class="row cas-foot"><button type="button" class="btn" id="cas-close" data-cas="close">Close</button></div>`;
-    const all = C.casHexes(c.m), stop = ours(all).length < all.length ? C.CAS_WHY.ca_cas_lost : '', may = !C.casAnswerWhy(c, S.uid, 'offer', Date.now());
-    return `<p>You do all that ${esc(casName(c.u, c.un))} demands, and there is no war:</p>${effects(c, c.m, payNow(c, c.m, 'give'))}${stop ? `<p class="war-msg" role="alert">${esc(stop)}</p>` : ''}
+    const pa = payNow(c, c.m), stop = giveStop(c), may = !C.casAnswerWhy(c, S.uid, 'offer', Date.now());
+    return `<p>You do all that ${esc(casName(c.u, c.un))} demands, and there is no war:</p>${effects(c, c.m, pa)}${stop ? `<p class="war-msg" role="alert">${esc(stop)}</p>` : ''}
       ${foot(f, 'cas-give', 'giveNow', 'Give in', stop)}${may ? `<button type="button" class="btn ghost" data-cas="counter" data-id="${esc(c.id)}">Make a counter-offer…</button>` : ''}<button type="button" class="btn ghost" id="cas-close" data-cas="close">Cancel</button></div>`;
   }
   const offered = (f, c) => Object.keys(K().CAS_DEMANDS).filter(k => f.on[k]).map(k => { const x = K().casOfKind(c.m, k) || { k }; return k === 'hex' ? { k, c: [...f.hex] } : x.n ? { k, n: f[k] } : { ...x }; });
@@ -214,14 +223,25 @@
     const m = C.casDemands(offered(f, c)), less = m && C.casLess(c.m, m), miss = !n ? 'Choose what you offer.' : !m ? 'Choose the hexes you offer.' : !less ? 'That is all they demand. Offer less, or give in.' : '';
     return `<p>${nm} demands that you ${esc(C.casList(c.m, true))}. Offer less, or an apology instead. You can make one counter-offer.</p>
       <fieldset class="cas-f"><legend class="lbl-h">What you offer</legend><ul class="cas-ds">${rows}</ul></fieldset>
-      ${less ? `<p class="cas-sum">You offer to ${esc(C.casList(less, true))}.</p><p class="lbl-h">If they take it</p>${effects(c, less, payNow(c, less, 'offer'))}` : ''}
+      ${less ? `<p class="cas-sum">You offer to ${esc(C.casList(less, true))}.</p><p class="lbl-h">If they take it</p>${effects(c, less, payNow(c, less))}` : ''}
       <ul class="cas-then"><li>${nm} can take it until ${when(c.x)}, or begin the war from ${when(c.w)}.</li>${less && C.casOfKind(less, 'pay') ? '<li>The reparations are set aside from your stockpile until then, and come back if it is not taken.</li>' : ''}<li>Until the war begins you can still give in to everything.</li></ul>
       ${foot(f, 'cas-offer', 'offerNow', 'Make this offer', '', miss)}<button type="button" class="btn ghost" id="cas-close" data-cas="close">Cancel</button>${miss ? `<span class="hint" id="cas-miss">${miss}</span>` : ''}</div>`;
   }
+  /* its reparations set aside, and saved. The stock can grow in that very save (a reward, a day's income), and the share with
+     it: what is then missing is set aside too, or the server would find it short */
+  async function setAside(c, m, a) {
+    const key = dealId(c, a); let pa = payNow(c, m);
+    for (let i = 0; ldTotal(pa); i++) {
+      if (!await ldSetAside(key, pa)) return false;
+      const now = payNow(c, m); if (i === 2 || Object.keys(now).every(k => now[k] <= (pa[k] || 0))) return true;
+      pa = now;
+    }
+    return true;
+  }
   /* one answer sent: its reparations set aside first, and given back when the server says no. → '' or what went wrong */
   async function reply(c, a, m) {
-    const pa = a === 'take' ? {} : payNow(c, m, a), key = dealId(c, a), away = 'The server could not be reached. Check your connection and try again.';
-    if (ldTotal(pa) && !await ldSetAside(key, pa)) { ldGiveBack([key]); return 'The reparations could not be set aside just now. Try again in a moment.'; }
+    const key = dealId(c, a), away = 'The server could not be reached. Check your connection and try again.';
+    if (a !== 'take' && !await setAside(c, m, a)) { ldGiveBack([key]); return 'The reparations could not be set aside just now. Try again in a moment.'; }
     let r = null;
     try { const api = await window.claude.use('civic'); r = await api.request({ op: 'caCasusAns', id: c.id, a, ...(a === 'offer' ? { m } : {}), cv: MAP_NUM }); }
     catch (e) { const code = e && e.code; if (code === 'unavailable' || code === 'internal' || code === 'deadline-exceeded' || !(e && e.message)) return away; ldGiveBack([key]); return e.message; }
@@ -236,7 +256,7 @@
   }
   async function answer(a) {
     const f = CCB.f, c = f && inOf(f.c); if (!f || !f.ans || !c || CCB.busy) return;
-    if (K().casAnswerWhy(c, S.uid, a, Date.now())) { draw(); return; }
+    if (K().casAnswerWhy(c, S.uid, a, Date.now()) || (a === 'give' && giveStop(c))) { draw(); return; }
     const m = a === 'offer' ? K().casLess(c.m, K().casDemands(offered(f, c))) : c.m; if (!m) return;
     CCB.busy = true; f.err = ''; draw(); const why = await reply(c, a, m); CCB.busy = false;
     if (why) { f.err = why; draw(); return; }

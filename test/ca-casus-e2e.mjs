@@ -163,8 +163,8 @@ await O.check('#cas-d-tribute'); await O.selectOption('#cas-tribute', '7'); awai
 check('it says what follows, with the reparations worked out', /You offer to pay tribute for 7 days and pay 10% of your stockpile/.test(await dlg()) && /You pay \d[\s\S]* in reparations, 10% of your stockpile/.test(await dlg()), await dlg());
 await shot('#cas-dlg .cas', 'offer');
 /* the stockpile just before the press and just after it: read later, a reward could have come in between (the honour raises
-   the leader's rank, and a rank pays iron and goods) */
-const [st0, st1] = await O.evaluate(() => { const now = () => ({ ...G.S.nation.stock }), a = now(); document.getElementById('cas-offer').click(); return [a, now()]; });
+   the leader's rank, and a rank pays iron and goods, with the first commit after it) */
+const [st0, st1] = await O.evaluate(() => { G.commit(G.clone(G.S.nation)); const now = () => ({ ...G.S.nation.stock }), a = now(); document.getElementById('cas-offer').click(); return [a, now()]; });
 check('the computer nation takes it, and it is settled', await until(async () => { const c = await casus(scen.id); return c && c.st === 'gave' && c.g.o === true && c.g.ok > 0; }, 30000), JSON.stringify(await casus(scen.id)) + await dlg());
 check('and says so once, with no pop-up on top', await until(async () => !(await O.$('#cas-dlg')), 5000) && await sleep(2500).then(async () => !(await O.$('#cas-dlg'))), await dlg());
 const cp = await casus(scen.id); check('its reparations are paid out of the stock', Object.keys(cp.g.pay || {}).length > 0 && Object.entries(cp.g.pay).every(([k, v]) => Math.abs(st0[k] - st1[k] - v) < 1) && await until(async () => (await lne()) === 0, 40000), JSON.stringify([st0, st1, cp.g.pay, await lne()]));

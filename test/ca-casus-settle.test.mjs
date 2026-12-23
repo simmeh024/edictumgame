@@ -78,7 +78,7 @@ test('who may answer, and until when', () => {
   assert.deepEqual([why('nB', 'give', 150), why('nB', 'offer', 100), why('nB', 'give', 201)], ['', 'ca_cas_late', 'ca_cas_stale'], 'an offer in its time to answer, giving in until the war');
   assert.deepEqual([why('nA', 'take', 50), why('nA', 'take', 150, { o: {} }), why('nA', 'take', 201, { o: {} })], ['ca_cas_none', '', 'ca_cas_stale']);
   assert.deepEqual([why('nB', 'offer', 50, { o: {} }), why('nB', 'give', 50, { o: {} }), why('nB', 'give', 50, { brk: 9 }), why('nB', 'give', 50, { st: 'war' })], ['ca_cas_offered', '', 'ca_cas_broke', 'ca_cas_stale']);
-  for (const k of ['settled', 'late', 'offered', 'none', 'less', 'broke', 'unpaid', 'lost', 'twice']) assert.ok(C.CAS_WHY['ca_cas_' + k], k);
+  for (const k of ['settled', 'late', 'offered', 'none', 'less', 'broke', 'unpaid', 'lost', 'moved', 'twice']) assert.ok(C.CAS_WHY['ca_cas_' + k], k);
 });
 
 /* ── given in to ── */
@@ -121,11 +121,27 @@ test('the reparations are held to the stock they come out of', async () => {
   rec(db, 'nB', n => { n.lne = [{ id: GIVE, r: { food: 498, timber: 199, iron: 1, goods: 5000 } }]; n.stock = { food: 502, timber: 201, iron: 2, goods: 85000 }; }); await ans(db, 'give'); assert.equal(cas(db).st, 'gave', 'a hundredth less, as the stock grows');
 });
 
+test('a counter-offer made first does not make giving in cheaper: its reparations count as stock', async () => {
+  const db = world({ b: { rec: { stock: { food: 1000, timber: 400 } } } }); await send(db, { m: [{ k: 'pay', n: 50 }] });
+  aside(db, OFFER, 25); await ans(db, 'offer', { m: [{ k: 'pay', n: 25 }] }); assert.deepEqual(cas(db).o.pay, { food: 250, timber: 100 });
+  /* half of the three quarters left is not half of the whole */
+  const over = r => rec(db, 'nB', n => { n.lne = [{ id: OFFER, r: { food: 250, timber: 100 } }, { id: GIVE, r }]; n.stock = { food: 750 - r.food, timber: 300 - r.timber }; });
+  over({ food: 375, timber: 150 }); await refused(ans(db, 'give'), 'ca_cas_unpaid'); assert.equal(get(db, 'land/' + OFFER).st, 'offered');
+  over({ food: 500, timber: 200 }); await ans(db, 'give'); assert.deepEqual([cas(db).g.pay, get(db, 'land/' + GIVE).pa, get(db, 'land/' + OFFER).st], [{ food: 500, timber: 200 }, { food: 500, timber: 200 }, 'void']);
+  /* the other way round too: what was set aside for a giving in that never arrived */
+  const d2 = world({ b: { rec: { stock: { food: 1000 } } } }); await send(d2, { m: [{ k: 'pay', n: 50 }] }); aside(d2, GIVE, 50); aside(d2, OFFER, 25); await refused(ans(d2, 'offer', { m: [{ k: 'pay', n: 25 }] }), 'ca_cas_unpaid');
+  /* what is set aside for anything else is not his to count */
+  const d3 = world({ b: { rec: { stock: { food: 500 }, lne: [{ id: 'nB_other000', r: { food: 500 } }] } } }); await send(d3, { m: [{ k: 'pay', n: 50 }] }); aside(d3, GIVE, 50); await ans(d3, 'give'); assert.deepEqual(cas(d3).g.pay, { food: 250 });
+});
+
 test('a hex of another deal, a city gone, a nation gone', async () => {
   let db = world({ more: { 'land/nB_aaaaaaaa': { reg: REG, k: 'deal', a: 'nB', b: 'nC', ga: [LAND[2]], gb: [], pa: {}, pb: {}, st: 'offered', t: NOW, x: NOW + DAY } } }); await send(db, { m: DEAL.slice(0, 1) });
   await refused(ans(db, 'give'), 'ca_cas_twice'); await refused(ans(db, 'offer', { m: [{ k: 'hex', c: [LAND[2]] }] }), 'ca_cas_twice'); await ans(db, 'offer', { m: [{ k: 'hex', c: [LAND[1]] }] }); assert.equal(get(db, 'land/' + OFFER).st, 'offered');
   db = world({ b: { rec: { loc: { r: 0, c: 0 }, cities: [{ c: LAND[3], nm: 'Porto', id: 'x' }] } } }); await send(db, { m: [{ k: 'city', c: LAND[3] }] });
   rec(db, 'nB', n => { n.cities = []; }); await refused(ans(db, 'give'), 'ca_cas_lost'); rec(db, 'nB', n => { n.cities = [{ c: LAND[3], nm: 'Porto' }]; }); await ans(db, 'give'); assert.deepEqual([get(db, 'land/' + GIVE).ga, cas(db).g.m[0].nm], [[LAND[3]], 'Porto']);
+  /* the city of a counter-offer gone: its sender reads it in words of its own */
+  db = world({ b: { rec: { loc: { r: 0, c: 0 }, cities: [{ c: LAND[3], nm: 'Porto', id: 'x' }] } } }); await send(db, { m: [{ k: 'city', c: LAND[3] }, { k: 'tribute', n: 7 }] }); await ans(db, 'offer', { m: [{ k: 'city', c: LAND[3] }] });
+  rec(db, 'nB', n => { n.cities = []; }); await assert.rejects(ans(db, 'take'), e => code(e) === 'ca_cas_moved' && /^They no longer hold the city they offered you/.test(e.message)); assert.equal(cas(db).st, 'on');
   db = world(); await send(db); rec(db, 'nA', n => { n.founded = NOW + 5; }); await refused(ans(db, 'give'), 'ca_cas_gone');
 });
 
@@ -263,10 +279,17 @@ test('the page: giving in, told line by line before the press; then settled, and
 test('the page: what cannot be given is said, and a refusal gives the reparations back', async () => {
   const P = world2({ answer: () => { throw Object.assign(new Error(C.CAS_WHY.ca_cas_twice), { code: 'failed-precondition' }); } }); P.put({ m: ASK }, false); P.box2(); P.press('give', { id: ID }); P.press('giveNow'); await settle(); const key = 'me_' + C.casDeal(ID, 'give');
   assert.deepEqual(P.back, [key]); assert.match(P.body, /role="alert">One of those hexes is in another land deal of yours/);
-  const L = world2(); L.put({ m: ASK }, false); L.T.owner[HEX[1]] = 1; L.press('give', { id: ID }); assert.match(L.dlg().innerHTML, /You no longer hold everything they demand\. Make a counter-offer instead\.[\s\S]*data-cas="giveNow" disabled/);
+  const L = world2(); L.put({ m: ASK }, false); L.T.owner[HEX[1]] = 1; L.press('give', { id: ID }); assert.match(L.dlg().innerHTML, /You no longer hold everything they demand\. Make a counter-offer instead\.[\s\S]*data-cas="giveNow" disabled/); L.press('giveNow'); await settle(); assert.deepEqual([L.set, L.asked], [[], []]);
   /* no answer from the server: it may have been done, so what is set aside waits for the land deal to say */
   const A = world2({ answer: () => { throw Object.assign(new Error('x'), { code: 'unavailable' }); } }); A.put({ m: ASK }, false); A.press('give', { id: ID }); A.press('giveNow'); await settle(); assert.deepEqual(A.back, []); assert.match(A.body, /The server could not be reached/);
   A.set0 = [{ id: key, r: { food: 250, timber: 100 } }]; A.stock = { food: 750, timber: 300, iron: 3 }; A.press('giveNow'); await settle(); assert.deepEqual(A.set.at(-1), [key, { food: 250, timber: 100 }], 'the same share when it is tried again');
+  /* what its counter-offer set aside counts as stock, whether or not the rest covers the share */
+  /* the stock grows in the save that sets it aside, by a reward: the rest of the share is set aside too, before the server is asked */
+  const G2 = world2(); G2.put({ m: ASK }, false); G2.press('give', { id: ID }); G2.grow = { iron: 41 }; G2.press('giveNow'); await settle(); assert.deepEqual([G2.set, G2.asked.length], [[[key, { food: 250, timber: 100 }], [key, { food: 250, timber: 100, iron: 11 }]], 1]);
+  const o = 'me_' + C.casDeal(ID, 'offer'), M = [{ k: 'pay', n: 50 }], B = world2(); B.put({ m: M, o: { m: [{ k: 'pay', n: 25 }], at: NOW + 5, l: o, pay: { food: 250, timber: 100 } } }, false); B.set0 = [{ id: o, r: { food: 250, timber: 100 } }]; B.stock = { food: 750, timber: 300, iron: 2 };
+  B.press('give', { id: ID }); assert.match(B.dlg().innerHTML, /You pay 500 food, 200 timber, 1 iron in reparations, 50% of your stockpile\./); B.press('giveNow'); await settle(); assert.deepEqual(B.set, [[key, { food: 500, timber: 200, iron: 1 }]]);
+  const E = world2(); E.put({ m: M, o: { m: [{ k: 'pay', n: 25 }], at: NOW + 5, l: o, pay: { food: 250 } } }, false); E.set0 = [{ id: o, r: { food: 250 } }]; E.stock = { food: 90 }; E.press('give', { id: ID });
+  assert.match(E.dlg().innerHTML, /You pay 170 food in reparations[\s\S]*Until then you are 80 food short\.[\s\S]*data-cas="giveNow" disabled/); E.press('giveNow'); await settle(); assert.deepEqual([E.set, E.asked], [[], []]);
   const Z = world2({ aside: false }); Z.put({ m: ASK }, false); Z.press('give', { id: ID }); Z.press('giveNow'); await settle(); assert.deepEqual([Z.asked, Z.back], [[], [key]]); assert.match(Z.body, /could not be set aside just now/);
   /* the war began while it was open */
   const W = world2(); const w = W.put({ m: SORRY }, false); W.press('give', { id: ID }); W.box.CCB.in.set(ID, { ...w, st: 'war' }); W.press('giveNow'); await settle(); assert.match(W.body, /The war has begun: it is too late to answer\./); assert.deepEqual(W.asked, []);

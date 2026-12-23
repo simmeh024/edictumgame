@@ -39,7 +39,7 @@ import { ldPay } from './land-rules.js';
 import { num } from './war-rules.js';
 import { regionMs } from './forbidden.js';
 import { CASUS_KIND, casusBroken, casusKept, casusRef, casusSet, dealRef, isNpc, settledDue } from './ca-casus-due.js';
-import { CAS_COL, CAS_HONOUR_DAYS, CAS_WHY, casAnswerInput, casAnswerWhy, casDeal, casHexes, casLess, casList, casOfKind, casPay } from './ca-casus-core.js';
+import { CAS_COL, CAS_HONOUR_DAYS, CAS_WHY, casAnswerInput, casAnswerWhy, casAside, casDeal, casHexes, casLess, casList, casOfKind, casPay } from './ca-casus-core.js';
 
 export const CASUS_ANSWER = 'caCasusAns';
 const DAY = 86400000;
@@ -55,11 +55,12 @@ function seatsOf(s) {
   return [...Object.values(plain(d.s) ? d.s : {}), ...Object.values(plain(d.w) ? d.w : {}).flat(), d.a].filter(x => typeof x === 'string' && x);
 }
 /* the reparations of share % set aside in a saved record under key, held to the stock saved with it: what is there now and
-   what was set aside, together, are what there was. A hundredth less is let through: the stock grows between the two.
-   → {res: n}, or null when too little is set aside */
-function payOf(n, key, share) {
-  const e = (Array.isArray(n && n.lne) ? n.lne : []).find(x => x && x.id === key), r = (e && ldPay(e.r)) || {}, st = plain(n && n.stock) ? n.stock : {};
-  const want = casPay(Object.fromEntries([...new Set([...Object.keys(st), ...Object.keys(r)])].map(k => [k, num(st[k]) + num(r[k])])), share);
+   what was set aside, together, are what there was. all: the keys of both answers (casAside): what a counter-offer set
+   aside is the giver's still, and comes back to it when it gives in. A hundredth less is let through: the stock grows
+   between the two. → {res: n}, or null when too little is set aside */
+function payOf(n, key, all, share) {
+  const L = (Array.isArray(n && n.lne) ? n.lne : []).filter(x => x && all.includes(x.id)).map(x => ({ id: x.id, r: ldPay(x.r) || {} })), r = (L.find(x => x.id === key) || {}).r || {};
+  const st = [plain(n && n.stock) ? n.stock : {}, ...L.map(x => x.r)], want = casPay(Object.fromEntries([...new Set(st.flatMap(Object.keys))].map(k => [k, st.reduce((s, x) => s + num(x[k]), 0)])), share);
   return Object.entries(want).every(([k, v]) => num(r[k]) >= v - Math.max(1, v * 0.01)) ? r : null;
 }
 
@@ -83,11 +84,11 @@ export async function casusAnswer(tx, db, { uid, reg, parts, q, cv = 0, now = Da
   /* what the giver hands over is still its own. Its hexes are its game's to say: the server knows no holder */
   if (city) {
     const g = regionGrid(reg), cap = g && giver ? capOf(giver.n, g.cols, g.rows) : -1;
-    if (!giver || city.c === cap || !(Array.isArray(giver.n.cities) ? giver.n.cities : []).some(y => y && y.c === city.c)) throw refuse('ca_cas_lost');
+    if (!giver || city.c === cap || !(Array.isArray(giver.n.cities) ? giver.n.cities : []).some(y => y && y.c === city.c)) throw refuse(take ? 'ca_cas_moved' : 'ca_cas_lost');
   }
   const own = c.d + '_' + casDeal(c.id, q.a), had = c.o && c.o.l ? await tx.get(dealRef(db, c.o.l)) : null;
   let pa = {};
-  if (!take && pay) { pa = giver ? payOf(giver.n, own, pay.n) : {}; if (!pa) throw refuse('ca_cas_unpaid'); }
+  if (!take && pay) { pa = giver ? payOf(giver.n, own, casAside(c.d, c.id), pay.n) : {}; if (!pa) throw refuse('ca_cas_unpaid'); }
   if (!take && cells.length) { const p = promised(await partyTo(tx, db, c.d), c.d, now, c.o && c.o.l); if (cells.some(x => p.has(x))) throw refuse('ca_cas_twice'); }
   if (take && c.o.l && !(had && had.exists && had.get('st') === 'offered')) throw refuse('ca_cas_none');
   const some = cells.length > 0 || Object.keys(pa).length > 0;

@@ -100,6 +100,7 @@ export const CAS_WHY = Object.freeze({
   ca_cas_broke: 'You gave your word on this one before, and the land was not handed over.',
   ca_cas_unpaid: 'The reparations are not set aside in your saved nation yet. Try again in a moment.',
   ca_cas_lost: 'You no longer hold everything they demand. Make a counter-offer instead.',
+  ca_cas_moved: 'They no longer hold the city they offered you, so this counter-offer cannot be taken any more.',
   ca_cas_twice: 'One of those hexes is in another land deal of yours. Withdraw that deal first.',
   ca_war_casus: 'A war with a player begins with a casus belli: send one first, and give them time to answer.',
 });
@@ -212,6 +213,9 @@ export function casAnswerWhy(c, uid, a, now) {
 /* the land deal an answer is carried out with, in the giver's name: its id's own half (land/{giver}_{x}), made from the
    casus belli's, so an answer sent twice makes one */
 export const casDeal = (id, a) => id.toLowerCase() + (a === 'offer' ? 'o' : 'g');
+/* both of them: what is set aside for either answer to c counts as the giver's stock when a share of it is reckoned, so a
+   counter-offer made first does not make giving in cheaper */
+export const casAside = (giver, id) => ['offer', 'give'].map(a => giver + '_' + casDeal(id, a));
 /* a share of a stock in reparations: whole numbers, at most CAS_PAY_MAX of each, nothing of what there is none of */
 export function casPay(stock, share) {
   const o = {};
