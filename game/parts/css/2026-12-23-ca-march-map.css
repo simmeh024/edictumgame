@@ -1,0 +1,8 @@
+/* Citadel Ares: marches and divisions on the map (#836; game/parts/js/2026-12-23-ca-march-map.js): the map key's two
+   pictures and the list in the map's panel. The map itself is drawn on its canvas (game/lazy/camarchmap.js) */
+.lg-ico.cmm-ico{width:24px;height:15px;vertical-align:-3px;margin-right:4px}
+.cmm-ico .cmm-l{fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round}
+.cmm-ico .cmm-h,.cmm-ico .cmm-b{fill:var(--accent)}
+.cmm-ico .cmm-p{fill:var(--sheet);stroke:var(--ink);stroke-width:1.6}
+.cmm-panel{margin-top:16px;padding-top:12px;border-top:1px solid var(--rule)}
+.cmm-list{list-style:none;margin:8px 0;padding:0;display:grid;gap:8px}

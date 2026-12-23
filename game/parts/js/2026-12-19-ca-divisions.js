@@ -4,7 +4,7 @@
    each count to the army ledger, keeps the limits and seals the change. The nation reads its army record
    (caForces/{uid}) and its ledger's head (caLedger/{uid}); units no battalion names yet (built, granted) wait at its
    first base.
-   The Cities page shows them under the bases, from three lazy pages (docs/game-source.md › Lazy pages): cadivcore and
+   The Cities page shows them under the bases, from three lazy pages: cadivcore and
    careadycore, the rules (functions/ca-div-core.js and, #802, ca-ready-core.js, which the server runs) and cadivs, the
    drawing and the buttons. This part keeps what must work before they arrive: following the two documents, the section
    that asks for the pages, and the clicks.
@@ -19,7 +19,7 @@ function cdvFollow(){
   if(key===CDV.key)return;
   cdvStop();if(!on)return;
   CDV.key=key;const uid=S.uid,drawn=()=>{if(S.view==='cities')render();},bad=()=>{CDV.err='Your divisions could not be read just now.';};
-  CDV.off.push(S.db.doc('caForces/'+uid).as('ca.army').onSnapshot(s=>{CDV.reads++;if(CDV.key!==key)return;CDV.army=s.exists&&s.data()||{};CDV.err='';drawn();},bad));
+  CDV.off.push(S.db.doc('caForces/'+uid).as('ca.army').onSnapshot(s=>{CDV.reads++;if(CDV.key!==key)return;CDV.army=s.exists&&s.data()||{};CDV.err='';drawn();if(S.view==='map')mapNews();},bad));
   CDV.off.push(S.db.doc('caLedger/'+uid).as('ca.ledger').onSnapshot(s=>{CDV.reads++;if(CDV.key!==key)return;CDV.head=s.exists&&s.data()||{};drawn();},bad));
 }
 /* a tester-tools grant of units (functions/forbidden-tools.js units) is in the ledger already: the game marks it taken and says so */
