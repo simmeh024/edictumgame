@@ -1607,6 +1607,8 @@ service cloud.firestore {
     match /shopComp/{id} { allow read, write: if frIn() && (false); }
     match /shopPrize/{id} { allow read, write: if frIn() && (false); }
     match /shopFGift/{id} { allow read, write: if frIn() && (false); }
+    match /shopXGift/{id} { allow read, write: if frIn() && (false); }
+    match /shopMail/{id} { allow read, write: if frIn() && (false); }
     match /shopGrant/{id} { allow read, write: if frIn() && (false); }
     // land credits the staff granted a player (functions/admin.js, landCredits): read by that player's game alone
     match /lcGrant/{uid} { allow read: if frIn() && (request.auth != null && request.auth.uid == uid); allow write: if frIn() && (false); }

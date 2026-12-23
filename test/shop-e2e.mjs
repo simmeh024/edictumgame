@@ -98,20 +98,25 @@ const G = await player('shop guest', { cap: 500 });await open(G);await found(G, 
 await go(G, 'shop');
 check('the Shop is under its own heading', /Bureau of National Finery/.test(await txt(G, 'h1')));
 check('the Shop sits in the menu under Other, not Options', await G.evaluate(() => !!document.querySelector('.side .nav-grp[data-g="other"] [data-v="shop"]') && !document.querySelector('.side .nav-grp[data-g="opts"] [data-v="shop"]')));
-check('a guest is told purchases need a linked sign-in', /Purchases belong to your account/.test(await txt(G, '.shop-link')));
+check('a guest is told an email address is enough to buy', /You are playing as a guest/.test(await txt(G, '.shop-link')) && /just an email address/.test(await txt(G, '.shop-link')));
 /* the buy buttons come with the server's status, whose first call can be slow on a cold functions emulator */
 await G.waitForSelector('.shop-cd[data-p="founder"]', { timeout: 20000 });await openDr(G, 'founder');
 await G.waitForSelector('[data-act="shop-buy"][data-p="founder"]', { timeout: 20000 });
 await click(G, '[data-act="shop-buy"][data-p="founder"]');
-check('buying as a guest asks for a link instead', /link a sign-in first/i.test(await txt(G, '.shop-err')) && !(await G.evaluate(() => window.__edictumCheckout)));
-check('and remembers the purchase, to open its checkout once the sign-in is linked', await G.evaluate(() => !!(G.SHOP.SHOP.after && G.SHOP.SHOP.after.p === 'founder')) && /opens by itself/.test(await txt(G, '.shop-err')));
+await G.waitForSelector('#gml', { timeout: 8000 });
+check('buying as a guest asks for an email address first', /Where should your receipt go/.test(await txt(G, '#gml')) && !(await G.evaluate(() => window.__edictumCheckout)));
+await G.fill('#gml-m', 'guestovia@example.test');await click(G, '#gml-go');
+await G.waitForFunction(() => window.__edictumCheckout, null, { timeout: 30000 }).catch(() => {});
+check('and then opens the checkout with that address, and no saved cards', await G.evaluate(() => { const c = window.__edictumCheckout; return !!c && /^txn_/.test(c.txn) && c.email === 'guestovia@example.test' && !c.auth; }), await txt(G, '.shop-err').catch(() => ''));
+await G.evaluate(() => { window.__edictumCheckout.event('checkout.closed'); window.__edictumCheckout = null; G.SHOP.SHOP.open = null; G.SHOP.SHOP.wait = null; });
 await G.evaluate(() => { G.SHOP.SHOP.after = null; G.SHOP.SHOP.err = ''; G.SHOP.SHOP.dr = ''; G.render(); });
 /* (by script: the sign-in dialog the founder's button opened may still cover the page) */
 await G.evaluate(() => document.querySelector('.shop-cd [data-act="shop-bag"][data-p="orpack"]').click());await sleep(300);
 check('a guest can fill a basket', /1 pack in your basket/.test(await txt(G, '.shop-bagbar')));
 await G.evaluate(() => document.querySelector('.shop-bagbar [data-act="shop-open"][data-p="bag"]').click());await G.waitForSelector('.shop-dr .shop-bag', { timeout: 8000 });
 await G.evaluate(() => document.querySelector('.shop-dr [data-act="shop-buy"][data-p="bag"]').click());await sleep(300);
-check('paying for it asks for a link first, and remembers the basket', /link a sign-in first/i.test(await txt(G, '.shop-err')) && await G.evaluate(() => !!(G.SHOP.SHOP.after && G.SHOP.SHOP.after.p === 'bag')) && !(await G.evaluate(() => window.__edictumCheckout)));
+check('paying for it asks for the address too, filled in from before', await G.evaluate(() => document.getElementById('gml-m')?.value === 'guestovia@example.test') && !(await G.evaluate(() => window.__edictumCheckout)));
+await G.evaluate(() => document.getElementById('gml-x').click());
 await G.evaluate(() => { G.SHOP.SHOP.after = null; G.SHOP.SHOP.err = ''; G.SHOP.SHOP.bag = []; G.SHOP.SHOP.dr = ''; G.render(); });
 check('without an answer from Paddle the prices stay in euros alone', !/MX/.test(await txt(G, '.shop-grid')) && /€9\.99/.test(await txt(G, '#shop-founder-tag')));
 

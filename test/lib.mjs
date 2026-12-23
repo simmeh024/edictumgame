@@ -132,7 +132,12 @@ export async function found(p, name, {newPlayer=false} = {}) {
   await p.waitForSelector('#d-name');
   await p.fill('#d-name', name);
   await p.click('#found-btn');
-  await p.waitForSelector('.layout', { timeout: 10000 });
+  /* 10 s was too short once on a busy machine (Core game, CI 23 Dec 2026). The button is pressed once only: where a press did
+     nothing, the page says so in the failure */
+  const t0 = Date.now();
+  if (!(await p.waitForSelector('.layout', { timeout: 30000 }).then(() => 1, () => 0))) throw new Error(`founding ${name}: no nation page 30 s after the press ` + JSON.stringify(await p.evaluate(() => { const b = document.getElementById('found-btn');
+    return { nation: window.G?.S.nation?.name || null, view: window.G?.S.view, button: b ? { off: b.disabled, inert: !!b.closest('[inert]') } : null, dialogs: [...document.querySelectorAll('dialog[open]')].map(d => d.id || d.className), page: document.body.innerText.slice(0, 400) }; }).catch(e => String(e))));
+  if (Date.now() - t0 > 10000) console.log(`founding ${name} took ${Math.round((Date.now() - t0) / 1000)} s`);
   await sleep(400);
   if(!newPlayer){await settle(p);await establish(p);}
 }

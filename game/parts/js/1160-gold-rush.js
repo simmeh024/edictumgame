@@ -55,6 +55,8 @@ syncInbox=(f=>function(n,now){
     if(v.inbox.some(x=>csgStale(x,t))){const o=v===n?clone(v):v;o.inbox=o.inbox.filter(x=>!csgStale(x,t));return o;}}}catch(e){}
   return v;
 })(syncInbox);
+/* Christmas Day's parcel (js/2026-12-29-christmas-day.js), here for the same reason */
+syncInbox=(f=>function(n,now){const v=f.apply(this,arguments);try{return xdDesk(v,now);}catch(e){return v;}})(syncInbox);
 /* ───────── the desk, caught up once (Nation page speed, 30 Nov 2026) ─────────
    syncInbox brings the desk up to now: it copies the nation and draws each edict due since its clock, asking every
    edict in the game whether it may come. Nothing kept the answer, so a page asked for it three times as it was drawn

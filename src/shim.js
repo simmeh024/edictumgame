@@ -1125,13 +1125,15 @@
       if (!isObj(o) || typeof o.txn !== 'string' || !/^txn_[a-z0-9]{8,64}$/.test(o.txn)) return Promise.reject(mapError({ code: 'invalid-argument' }));
       PADDLE.on = function (e) { if (typeof o.onEvent === 'function') try { o.onEvent({ name: str(e && e.name, 60), txn: str(e && e.data && e.data.transaction_id, 80) }); } catch (x) {} };
       if (o.env === 'fake') {
-        window.__edictumCheckout = { txn: o.txn, auth: typeof o.auth === 'string' ? o.auth : '', event: function (name) { PADDLE.on({ name: name, data: { transaction_id: o.txn } }); } };
+        window.__edictumCheckout = { txn: o.txn, auth: typeof o.auth === 'string' ? o.auth : '', email: typeof o.email === 'string' ? o.email : '', event: function (name) { PADDLE.on({ name: name, data: { transaction_id: o.txn } }); } };
         return Promise.resolve({ opened: true });
       }
       return paddleReady(o).then(function (P) {
         /* auth: the server's token for the buyer's Paddle customer, so a card they saved shows (one-page checkout only) */
         var auth = typeof o.auth === 'string' && o.auth.length < 2000 && /^[\w.\-]+$/.test(o.auth) ? o.auth : '';
-        P.Checkout.open(Object.assign({ transactionId: o.txn, settings: { displayMode: 'overlay', variant: 'one-page', theme: o.theme === 'dark' ? 'dark' : 'light', showAddDiscounts: false } }, auth ? { customerAuthToken: auth } : {}));
+        /* email: what a guest typed in the Shop, filled in for them; Paddle lets them change it */
+        var mail = typeof o.email === 'string' && o.email.length <= 200 && /^[^\s@]+@[^\s@]+$/.test(o.email) ? o.email : '';
+        P.Checkout.open(Object.assign({ transactionId: o.txn, settings: { displayMode: 'overlay', variant: 'one-page', theme: o.theme === 'dark' ? 'dark' : 'light', showAddDiscounts: false } }, auth ? { customerAuthToken: auth } : mail ? { customer: { email: mail } } : {}));
         return { opened: true };
       });
     },

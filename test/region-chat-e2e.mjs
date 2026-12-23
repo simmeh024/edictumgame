@@ -9,7 +9,7 @@
 // an admin's pictures (a small copy in the line, the picture over the page on a click), and an admin's system message
 // to every region at once (a notice in each region's chat, and on screen for a player not reading it).
 //   npm run test:region-chat
-import { player, open, ready, found, register, until, check, finish, setClaims, text, restListAdmin, clearEmulators, sleep, nav, nationDoc, FS_HOST, PROJECT, OUT } from './lib.mjs';
+import { player, open, ready, found, register, until, check, finish, setClaims, text, restListAdmin, clearEmulators, sleep, nav, nationDoc, FS_HOST, PROJECT, OUT, ownSave } from './lib.mjs';
 await clearEmulators();
 const A = await player('admin'), B = await player('writer'), C = await player('reader'), G = await player('guest'), P = await player('phone', { vp: { width: 390, height: 800 } });
 const uidA = await open(A); await found(A, 'Adminland');
@@ -286,7 +286,7 @@ check('a click still opens the chat', await until(async () => !!(await C.$('#rgc
 check('the open chat takes the focus', await until(async () => await C.evaluate(() => !!document.activeElement?.closest('#rgc-dock'))));
 await C.keyboard.press('Escape');
 check('and the focus comes back to it', await until(async () => await C.evaluate(() => document.activeElement?.classList.contains('rgc-fab'))));
-await C.reload(); await ready(C);
+await C.reload(); await ready(C); await ownSave(C);
 check('after a reload it is where it was left', await until(async () => { const f = await fabAt(C); return f && f.shown && f.l === 16 && Math.abs(f.t - 354) <= 2; }), JSON.stringify(await fabAt(C)));
 await nav(C, 'settings'); await C.click('#sg-tab-chat');
 await C.click('#rgcs-home');

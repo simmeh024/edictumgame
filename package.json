@@ -86,6 +86,7 @@
     "test:milestone-750": "python3 build.py && node test/milestone-750.mjs",
     "test:milestone-gifts": "python3 build.py && node test/milestone-gifts.mjs",
     "test:new-year-gift": "python3 build.py && node test/new-year-gift.mjs",
+    "test:christmas-day": "python3 build.py && node test/christmas-day.mjs",
     "test:milestone-cz83": "python3 build.py && node test/milestone-cz83.mjs",
     "test:xmas": "python3 build.py && node test/xmas.mjs",
     "test:winter-pack": "python3 build.py && node test/winter-pack.mjs",
