@@ -2520,8 +2520,14 @@
       return reg.update().then(function () {
         var w = reg.installing || reg.waiting;
         if (!w) return 'same';
+        /* The new worker asks to take over as it installs (skipWaiting). Where the last build's worker is just starting at
+           that moment (the page asked something of it), Chrome does not stop that one for it: the new worker then waits
+           until the other has had nothing to do for 30 seconds, which a page at play never leaves it, and the page went for
+           the new build only after SW_PREP (23 Dec 2026). Asking again once both are up settles it, so the page has a
+           worker that still waits do that every second. */
         return new Promise(function (res) {
-          var seen = function () { if (w.state === 'activated' || w.state === 'redundant') res(w.state); };
+          var ask = setInterval(function () { if (w.state === 'installed') w.postMessage('skip'); }, 1000);
+          var seen = function () { if (w.state === 'activated' || w.state === 'redundant') { clearInterval(ask); res(w.state); } };
           w.addEventListener('statechange', seen); seen();
         });
       });

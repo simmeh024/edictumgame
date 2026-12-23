@@ -431,7 +431,7 @@ function dspBuild(no,now){
   /* the stars: eleven nations the day picks (the reader's own is added on the page), in alphabetical order */
   const byName=(a,b)=>String(a.n.name).localeCompare(String(b.n.name))||(a.id<b.id?-1:1);
   const scopes=players.slice().sort((a,b)=>dspH(no,'sc:'+a.id)-dspH(no,'sc:'+b.id)||(a.id<b.id?-1:1)).slice(0,11).sort(byName).map(x=>dspScope(x,no));
-  const letters=[];for(let j=0;letters.length<2&&j<6;j++){const t=dspPick(DSP_LETTER,no,'lt:'+j);if(letters.some(l=>l.raw===t))continue;const x=npcs[dspH(no,'lw:'+j)%npcs.length],V=dspVars(x&&x.n);letters.push({raw:t,x:dspT(t,V),by:dspT(dspPick(DSP_SIGNOFF,no,'ls:'+j),V)+', '+V.CAP});}
+  const letters=[],had=new Set();for(let j=0;letters.length<2&&j<6;j++){const t=dspPick(DSP_LETTER,no,'lt:'+j);if(had.has(t))continue;had.add(t);const x=npcs[dspH(no,'lw:'+j)%npcs.length],V=dspVars(x&&x.n);letters.push({x:dspT(t,V),by:dspT(dspPick(DSP_SIGNOFF,no,'ls:'+j),V)+', '+V.CAP});}
   const vw=dspPick(DSP_VIEW,no,'view'),fx=npcs.length?dspT(dspPick(DSP_FIX,no,'fix'),dspVars(npcs[dspH(no,'fixn')%npcs.length].n)):'';
   return {no,from,to,live:C.live,real,all:st,lead,second,brief:brief.slice(0,8),notes:notes.slice(0,Math.max(0,4-brief.length)),secs,figs,wx:dspWeather(no),scopes,letters,
     view:{h:vw[0],x:dspT(vw[1],{RT:REG.the})},fix:fx,motto:dspPick(DSP_MOTTO,no,'motto'),price:1+dspH(no,'price')%3};
