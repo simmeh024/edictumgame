@@ -887,7 +887,8 @@ export const PP_CD0 = Object.freeze(Object.fromEntries(Object.keys(PP_STUDIO).ma
    to use it: the server asks the nation's finery instead (own, in ppCdCheck). A look, and nothing else */
 export const PP_PACK_BACKS = Object.freeze({ charter: 'First Charter', holo: 'Microprint', frost: 'First Frost', shieldwall: 'Shield Wall', serpent: 'The World Serpent', compass: 'Compass Rose',
   kente: 'Kente Cloth', longcount: 'The Long Count', aquila: 'The Eagle Standard', delft: 'Blue Flowers', terra: 'Terra Incognita', rosette: 'Engraver’s Rosette', letter: 'Sealed Letter',
-  barcode: 'Bar Code', hearts: 'Paper Hearts', ravens: 'Two Ravens' });
+  barcode: 'Bar Code', hearts: 'Paper Hearts', ravens: 'Two Ravens',
+  album: 'Double Album', mirror: 'Mirror Ball', flower: 'Flower Power', lava: 'Lava Lamp' });
 export const ppPackBack = w => typeof w === 'string' && Object.prototype.hasOwnProperty.call(PP_PACK_BACKS, w);
 /* a design as it is kept: known pieces other than the classic ones, or null */
 export function ppCdClean(o) {
@@ -1388,6 +1389,60 @@ PB_ART.ravens = () => {
     + `<g fill="none" stroke="${G}" stroke-width=".75">` + pbPlait(49, 'translate(5.5 5.6)') + pbPlait(49, 'translate(5.5 78.4)') + pbPlait(73, 'translate(5.6 5.5) rotate(90)') + pbPlait(73, 'translate(54.4 5.5) rotate(90)') + '</g>'
     + `<rect x="3.3" y="3.3" width="53.4" height="77.4" rx="3" fill="none" stroke="${G}" stroke-width=".9"/><rect x="7.9" y="7.9" width="44.2" height="68.2" rx="1.5" fill="none" stroke="${G}" stroke-width=".45"/>`
     + half + `<g transform="rotate(180 30 42)">${half}</g>` + line('M9 42H14M46 42H51', .6, G) + line(knot, 2.3) + line(knot, 1.3, G) + `<path d="${pbDisc(19.2, 42, .8) + pbDisc(30, 42, .8) + pbDisc(40.8, 42, .8)}" fill="#d4552a"/>`;
+};
+/* the Retro Pack's four backs: a double album, a mirror ball, flower power and a lava lamp. pbSet: the picture on its ground,
+   and over its edge the pack's frame (cream, a dark line, one of the back's own colours), so nothing needs cutting off;
+   pbRR: a rounded box; pbStar: a spark of light. Each is the same upside down, as a playing card's back */
+const PB_INK = '#26120e', PB_CREAM = '#f8e8c8', PB_TURN = s => `${s}<g transform="rotate(180 30 42)">${s}</g>`;
+const pbRR = (m, r) => { const w = r1(60 - 2 * m - 2 * r), h = r1(84 - 2 * m - 2 * r), c = (x, y) => `a${r} ${r} 0 0 1 ${x} ${y}`; return `M${r1(m + r)} ${m}h${w}${c(r, r)}v${h}${c(-r, r)}h${-w}${c(-r, -r)}v${-h}${c(r, -r)}z`; };
+const pbSet = (ground, ring, body) => pbRect(ground) + body + [[4.9, 2.2, ring], [3.7, 2.6, PB_INK], [2.6, 3, PB_CREAM]].map(([m, r, c]) => `<path d="M0 0h60v84H0z${pbRR(m, r)}" fill="${c}" fill-rule="evenodd"/>`).join('');
+const pbStar = (x, y, r) => { const a = 2.2 * r, b = .34 * r, p = (u, v) => `L${r1(x + u)} ${r1(y + v)}`; return `M${r1(x)} ${r1(y - a)}${p(b, -b) + p(a, 0) + p(b, b) + p(0, a) + p(-b, b) + p(-a, 0) + p(-b, -b)}z`; };
+/* a colour between two, as #rrggbb */
+const pbMix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+PB_ART.album = () => {
+  /* the ribbon, its stripes o from the middle, and a record at either end of it */
+  const run = o => `M3 ${r1(59.8 + o)}H17A${r1(13 + o)} ${r1(13 + o)} 0 0 0 ${r1(30 + o)} 46.8V37.2A${r1(13 - o)} ${r1(13 - o)} 0 0 1 43 ${r1(24.2 + o)}H62`, seg = (h, c) => { const a = r1(Math.sqrt(5.3 * 5.3 - h * h)); return `<path d="M${-a} ${h}A5.3 5.3 0 0 0 ${a} ${h}z" fill="${c}"/>`; };
+  const rec = `<g transform="translate(20.5 24.5)"><circle r="14.5" fill="#17100e" stroke="${PB_CREAM}" stroke-width=".7"/><path d="${[13, 11.7, 10.4, 9.1, 7.8].map(r => pbDisc(0, 0, r)).join('')}" fill="none" stroke="#5a4a42" stroke-width=".28"/><path d="M0 0L8-11.5A14 14 0 0 1 12-7zM0 0L-8 11.5A14 14 0 0 1-12 7z" fill="#fff" opacity=".2"/><circle r="5.6" fill="#e96b2a" stroke="${PB_CREAM}" stroke-width=".5"/>${seg(1.7, PB_CREAM) + seg(3, '#efb23c') + seg(4.3, '#1d7f7b')}<path d="M0-4.7L.6-3.4 1.9-3.3 .9-2.4 1.2-1.1 0-1.9-1.2-1.1-.9-2.4-1.9-3.3-.6-3.4z" fill="${PB_CREAM}"/><circle r=".8" fill="#17100e"/></g>`;
+  return pbSet('#17605f', '#efb23c', `<g fill="none"><path d="${run(0)}" stroke="#123f3f" stroke-width="16.9"/>${[PB_CREAM, '#efb23c', '#e96b2a', '#efb23c', PB_CREAM].map((c, i) => `<path d="${run((i - 2) * 3.1)}" stroke="${c}" stroke-width="3.4"/>`).join('')}</g>`
+    + PB_TURN(rec + `<path d="${[[46.5, 14, 1.5], [50, 20.5, .9], [44, 19.5, .7]].map(a => pbStar(...a)).join('')}" fill="${PB_CREAM}"/>`));
+};
+PB_ART.mirror = () => {
+  const N = 13, r0 = 17.5, pick = ['#fff6e2', '#ffd58a', '#f6a24a', '#e96b2a', '#efc4f7', '#c778dc', '#8f3fa3', '#5f2a6c'], cell = {}, by = {}; let h = 7, rays = '', fl = '';
+  const rand = () => { h = Math.imul(h ^ (h >>> 15), 2246822519) + 0x9e3779b9 | 0; const z = Math.imul(h ^ (h >>> 13), 3266489917); return ((z ^ (z >>> 16)) >>> 0) / 4294967296; };
+  for (let i = 0; i < 12; i++) rays += `M30 42L${pbP(30, 42, 60, (2 * i - .5) * Math.PI / 12)}L${pbP(30, 42, 60, (2 * i + .5) * Math.PI / 12)}z`;
+  /* the tiles row by row, bent round the ball; each has the colour of the one across from it */
+  for (let i = 0; i < N; i++) { const n = Math.max(3, Math.round(14 * Math.sin((i + .5) / N * Math.PI)));
+    for (let j = 0; j < n; j++) { const mate = cell[(N - 1 - i) + ',' + (n - 1 - j)], e = Math.hypot((j + .5) / n - .5, (i + .5) / N - .5) * 2, z = rand(), c = mate || pick[e > .7 ? 3 + Math.floor(rand() * 5) : e < .4 ? Math.floor(rand() * 6) : Math.floor(z * 8)]; cell[i + ',' + j] = c;
+      const y0 = -Math.cos(i / N * Math.PI), y1 = -Math.cos((i + 1) / N * Math.PI), a = -1 + 2 * j / n, b = -1 + 2 * (j + 1) / n, p = (t, y) => `${r1(30 + r0 * Math.sin(t * Math.PI / 2) * Math.sqrt(Math.max(0, 1 - y * y)))} ${r1(42 + r0 * y)}`, m = (y0 + y1) / 2;
+      by[c] = (by[c] || '') + `M${p(a, y0)}L${p(b, y0)}L${p(b, m)}L${p(b, y1)}L${p(a, y1)}L${p(a, m)}z`; } }
+  /* the flecks of light going round, as short thick strokes */
+  for (const [d, n, w, o] of [[22.5, 7, 1.5, .3], [27.5, 8, 1.9, .1], [33, 9, 2.2, .34], [38.5, 9, 2.5, .05]]) for (let c = 0; c < 4; c++) { let q = ''; for (let k = 0; k < n; k++) if ((k + n) % 4 === c) for (const t of [0, Math.PI]) { const a = k / n * Math.PI + o + t, u = Math.sin(a) * w * .44, v = Math.cos(a) * w * .44, x = 30 + d * Math.cos(a), y = 42 + d * Math.sin(a); if (x > 2 && x < 58 && y > 2 && y < 82) q += `M${r1(x + u)} ${r1(y - v)}L${r1(x - u)} ${r1(y + v)}`; } if (q) fl += `<path d="${q}" stroke="${['#ffd58a', '#efc4f7', '#f6a24a', '#fff6e2'][c]}" stroke-width="${r1(w * 1.12)}"/>`; }
+  const o = (r, c, a) => `<circle cx="30" cy="42" r="${r}" fill="${c}" opacity="${a}"/>`;
+  return pbSet('#47184a', '#df9bee', `<path d="${rays}" fill="#74307f"/>` + o(33, '#e0559a', .1) + o(29, '#e0559a', .14) + o(25.5, '#e0559a', .2) + o(22.5, '#ee7a78', .3) + o(20.4, '#ffb765', .6) + `<g fill="none" stroke-linecap="round" opacity=".9">${fl}</g><circle cx="30" cy="42" r="18.8" fill="${PB_INK}"/><g stroke="${PB_INK}" stroke-width=".34" stroke-linejoin="round">`
+    + Object.keys(by).map(c => `<path d="${by[c]}" fill="${c}"/>`).join('') + `</g><g fill="none" stroke="#2a0c2c"><circle cx="30" cy="42" r="16.2" stroke-width="2.6" opacity=".26"/><circle cx="30" cy="42" r="14.4" stroke-width="2" opacity=".12"/></g>` + o(6.5, '#fff', .16)
+    + PB_TURN(`<path d="${[[21, 32.5, 2.7], [27.5, 28.7, 1.1], [12, 13.5, 1.7], [17.5, 9.5, .8]].map(a => pbStar(...a)).join('')}" fill="#fff"/>`));
+};
+PB_ART.flower = () => {
+  const cr = PB_CREAM, mu = '#efb23c', or = '#e96b2a', ru = '#b5361f', te = '#1d7f7b', P = (d, f, x) => `<path d="${d}" fill="${f}"${x || ''}/>`;
+  /* a flower: x, y, r, its petals, their colour, the inner flower's, the eye's, and how far it is turned */
+  const fl = (x, y, r, n, a, b, c, t) => { const at = i => t + i * 2 * Math.PI / n - Math.PI / 2, ring = (R, e) => { const d = R * .6; let s = pbDisc(x, y, r1(d + e * .5)); for (let i = 0; i < n; i++) s += pbDisc(x + d * Math.cos(at(i)), y + d * Math.sin(at(i)), r1(R * .43 + e)); return s; };
+    let v = ''; if (r > 9) for (let i = 0; i < n; i++) v += `M${pbP(x, y, r * .5, at(i))}L${pbP(x, y, r * .84, at(i))}`;
+    return P(ring(r, .85), PB_INK) + P(ring(r, 0), a) + (v ? `<path d="${v}" fill="none" stroke="${b}" stroke-width="${r1(r * .055)}" stroke-linecap="round" opacity=".55"/>` : '') + P(ring(r * .54, 0), b) + P(pbDisc(x, y, r1(r * .25)), PB_INK) + P(pbDisc(x, y, r1(r * .25 - .5)), c) + (r > 9 ? P(pbDisc(x, y, r1(r * .1)), PB_INK) : ''); };
+  const leaf = (x, y, s, a) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})">${P('M0 0C3.5-3 3.5-8 0-11.5C-3.5-8-3.5-3 0 0z', te, ` stroke="${PB_INK}" stroke-width=".8" stroke-linejoin="round"`)}<path d="M0-1.5v-7" stroke="${cr}" stroke-width=".7" stroke-linecap="round" opacity=".7"/></g>`;
+  return pbSet(mu, ru, PB_TURN(leaf(18.5, 31, 1, -52) + leaf(38, 24.5, .95, 24) + leaf(9, 38.5, .8, -160) + fl(13, 14.5, 12.5, 6, ru, mu, cr, .2) + fl(44.5, 13, 9.5, 5, '#f28fb0', cr, ru, .5) + fl(6.5, 34.5, 6.2, 5, te, cr, mu, .1) + fl(52, 30.5, 7, 6, cr, or, mu, .3) + fl(29, 9, 4, 5, cr, mu, ru, .2)
+    + P(pbDisc(29.5, 19, 1.2), ru) + P(pbDisc(33.5, 21.5, .8) + pbDisc(17.5, 34.5, 1), cr)) + fl(30, 42, 17, 8, cr, or, mu, 0));
+};
+PB_ART.lava = () => {
+  const whole = 'M23.5 8.5h13l3 10C44.5 29 46 36 46 42C46 48 44.5 55 39.5 65.5l-3 10h-13l-3-10C15.5 55 14 48 14 42C14 36 15.5 29 20.5 18.5z', glass = 'M20.5 18.5C15.5 29 14 36 14 42C14 48 15.5 55 20.5 65.5h19C44.5 55 46 48 46 42C46 36 44.5 29 39.5 18.5z', S = (d, c, w, x) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"${x || ''}/>`;
+  /* the glass's edge at a height, 0 at its middle to 1 at either end (its curve, solved by halving), and the liquid's colours laid in slices between the two edges */
+  const edge = k => { let a = 0, b = 1; const f = (t, p, q, r, s) => (1 - t) ** 3 * p + 3 * t * (1 - t) ** 2 * q + 3 * t * t * (1 - t) * r + t ** 3 * s; for (let i = 0; i < 14; i++) { const t = (a + b) / 2; if (f(t, 0, 6, 13, 23.5) < k * 23.5) a = t; else b = t; } return f(a, 16, 16, 14.5, 9.5); };
+  let liq = ''; const cs = ['#ff7a4a', '#e0407f', '#8a2a86', '#e0407f', '#ff7a4a']; for (let i = 0; i < 20; i++) { const u = i / 20, v = (i + 1) / 20, a = edge(Math.abs(2 * u - 1)), b = edge(Math.abs(2 * v - 1)), t = (i + .5) / 5, k = Math.floor(t); liq += `<path d="M${r1(30 - a)} ${r1(18.5 + 47 * u)}H${r1(30 + a)}L${r1(30 + b)} ${r1(18.7 + 47 * v)}H${r1(30 - b)}z" fill="${pbMix(cs[k], cs[k + 1], t - k)}"/>`; }
+  const gl = (x, y, r) => `<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="${r1(r * .28)}" ry="${r1(r * .18)}" fill="#fff6d8" opacity=".9" transform="rotate(-35 ${r1(x)} ${r1(y)})"/>`, ed = ' stroke="#a3271a" stroke-width=".55"';
+  const ball = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#f58627"${ed}/><circle cx="${r1(x - r * .06)}" cy="${r1(y - r * .08)}" r="${r1(r * .76)}" fill="#ffb02e"/><circle cx="${r1(x - r * .12)}" cy="${r1(y - r * .16)}" r="${r1(r * .46)}" fill="#ffd45c"/>` + gl(x - r * .34, y - r * .4, r);
+  const half = `<path d="M18.7 61.4C20.3 60.7 21.9 60.2 23.5 59.5C27 58.3 27.3 55.5 27 53.5C26.5 50.2 28.3 47.8 31.3 47.9C34.5 48 36 50.5 35.2 53.6C34.5 56.3 35 58.6 38 60C39.2 60.5 40.3 60.9 41.3 61.4L39.9 66H20.1z" fill="#f58627"${ed}/><path d="M20.5 63C26 61.5 29 59.5 28.6 54.5C28.4 51.5 29.5 49.5 31.3 49.5C33.3 49.5 34.3 51.3 33.7 53.5C32.8 57.5 34.5 61 39.5 63L38.8 65.5H21.2z" fill="#ffb02e"/><path d="M24.5 64.8C29 63 30.8 59.5 30.2 54.5C30 52 31 51 31.8 51.2C32.8 51.5 32.7 53 32.3 54.5C31.5 58.5 32.5 62.5 36 64.8z" fill="#ffd45c"/>` + gl(30.2, 50.6, 4.6) + ball(21.5, 47, 4.3) + ball(39.8, 52.2, 2.3) + ball(24, 55, 1.3);
+  const strip = (a, b, c) => `<path d="M${r1(23.5 + 13 * a)} 75.5L${r1(20.5 + 19 * a)} 65.5H${r1(20.5 + 19 * b)}L${r1(23.5 + 13 * b)} 75.5z" fill="${c}"/>`, cap = strip(0, 1, '#c07a24') + strip(0, .1, '#7a4212') + strip(.13, .32, '#ffe6a0') + strip(.42, .56, '#d9902a') + strip(.6, .78, '#fff2c4') + strip(.9, 1, '#7a4212') + `<path d="M23.5 75.5l-3-10h19l-3 10z" fill="none" stroke="${PB_INK}" stroke-linejoin="round"/><path d="M21.6 68.3h16.8M22.9 72.7h14.2" stroke="${PB_INK}" stroke-width=".5" opacity=".55"/>`;
+  return pbSet('#1a1f47', '#e96b2a', `<g stroke-linejoin="round">` + [[29, '#1d7f7b'], [23.5, '#b5361f'], [18, '#e96b2a'], [12.5, '#efb23c'], [7, PB_CREAM]].map(([w, c]) => S(whole, PB_INK, w + .9) + S(whole, c, w)).join('') + `<path d="${whole}" fill="${PB_INK}" stroke="${PB_INK}" stroke-width="2"/></g>` + liq + PB_TURN(half) + S('M18.3 30C16.6 36 16.3 42 17 48', '#fff', 1.5, ' stroke-linecap="round" opacity=".6"') + S('M41.7 54C43.4 48 43.7 42 43 36', '#fff', 1.5, ' stroke-linecap="round" opacity=".35"')
+    + S(glass, PB_INK, .9, ' stroke-linejoin="round"') + PB_TURN(cap));
 };
 export function ppPackBackSvg(w) {
   return `<svg viewBox="0 0 60 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ppPackBack(w) ? PB_ART[w]() : pbRect('#4a1d45')}</svg>`;

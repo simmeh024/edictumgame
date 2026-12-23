@@ -38,7 +38,9 @@ const LOOKS = {
   paper: 'letter paper', seal: 'the wax seal on letters', sign: 'the signature on letters', postmark: 'the postage stamp on letters',
   inscription: 'the passport’s inscription', ppshape: 'the shape of a passport stamp',
   plate: 'the plate behind the nation’s name in the chat', dome: 'a landmark beside the colony on the Moon and Mars, for show', ppback: 'the back of the nation’s Par Pari cards',
-  /* the Saga Pack's (23 December 2026), read with the owner's OK to sell one of each: a room's furniture, and how an anthem sounds */
+  /* the Retro Pack's Split-Flap Board (24 December 2026), the first motto frame sold: the others are earned */
+  motto: 'the frame round the nation’s motto on its page',
+  /* the Saga Pack's (23 December 2026), and the Retro Pack's a day later, read with the owner's OK to sell one of each: a room's furniture, and how an anthem sounds */
   office: 'a complete office for Redecorate: its floor, walls and furniture', anthem: 'a musical style in the Anthem Studio',
   cunote: 'a banknote engraving', custrip: 'a banknote’s strip', cumetal: 'a coin’s metal', cushape: 'a coin’s shape',
 };
