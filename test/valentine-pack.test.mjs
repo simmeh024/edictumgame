@@ -37,7 +37,7 @@ test('every piece is registered with the other packs’ pieces, of its kind, and
   assert.equal(src.split("valpack:'Valentine’s Pack'};").length - 1, 2, 'the admin portal and the portrait packs name it');
   /* appended, so the Shop's numbers for the packs before it keep their place (SHOP_PRODUCTS.indexOf) */
   const prods = vm.runInNewContext(cut('const SHOP_PRODUCTS=', '];').slice('const SHOP_PRODUCTS='.length, -1));
-  assert.equal(prods.indexOf('vipq'), prods.indexOf('valpack') + 1, 'the Club every three months came after it, the Saga Pack last'); assert.equal(prods.indexOf('sparpack'), prods.indexOf('valpack') - 1);
+  assert.equal(prods.indexOf('vipq'), prods.indexOf('valpack') + 1, 'the Club every three months came after it, then the Saga and the Retro Pack'); assert.equal(prods.indexOf('sparpack'), prods.indexOf('valpack') - 1);
 });
 
 test('the game sells it only inside its window (shopWin): from 1 to 14 February', () => {

@@ -664,11 +664,13 @@ nobody else can keep (`ppDesign` refuses them, and `ppCd` draws anyone else's as
 | Preseason Porphyry | 1 | | back **Gate of Life**: a rank-up's reward (› A reward at every rank-up) |
 | Season I, Vellum I | 1 | | colours **Purple and brass**: a rank-up's reward |
 | Season I Victor | 4 | 56 | back **The Colosseum**; emblem **Palm of victory**; frame **Victor’s laurel**; seal **Victor’s gold** (a wreath of laurel round the letters). Only for Porphyry reached in Season I (below) |
+| Season II, Gold I | 1 | | back **Red-Figure Vase**: a rank-up's reward |
+| Season II, Porphyry | 4 | | back **The Temple**; emblem **Olive crown**; frame **Olive branches**; seal **Olive and gold**: the Olive Crown's cards, a rank-up's reward |
 
 ### Backs from the Shop
 
 Since 22 December 2026 each Shop pack has a whole card back (`PP_PACK_BACKS`, drawn by `ppPackBackSvg`; the Saga Pack's,
-Two Ravens, came with it a day later; the packs and names
+Two Ravens, came with it a day later, and the Retro Pack brought four at once; the packs and names
 are in docs/shop.md, Pieces for the newer parts). A design keeps it as `cd.w`, beside the six kinds: it covers the pattern,
 the colours and the emblem, which stay as they are under it, and choosing one of those takes it off. It is the one part of a
 design that no group unlocks: an owner may use it at any group, before Vellum too. Anyone can try one in the studio; a back
@@ -707,7 +709,8 @@ it in Season I only; nothing lowers it, and later seasons keep it. A nation whos
 group's crate and every crate below it. A crate earned and not opened stays openable after Season I.
 
 **Opened:** on the Par Pari page, the **Season I crates** row (six crates: shut, ready with a glow, or open). A ready
-crate opens in a dialog: the lid lifts, the wax cracks, light and laurel leaves, then each piece with what it is for,
+crate opens in a dialog on the season's stage (the arena by torchlight, › How the rewards are drawn): the lid lifts, the
+wax cracks, light and laurel leaves, then each piece in a niche of its own with what it is for,
 and **Try them on in Customise**. After a match, a line says when a crate is waiting. The crate's bit is kept in the
 nation's record (`n.ppc`, six bits); the pieces are the nation's from then on (`UNLOCK_SOURCES`, src `ppcrate`), in
 Customise and Settings like any other, saying which crate gives them while locked.
@@ -756,31 +759,70 @@ The Season I crates), and the twelve ranks between them give a piece each:
 | Vellum II | Cornu flag emblem | Gold II | Flooded Arena territory |
 | Vellum I | Purple and brass, Card Studio colours | Gold I | Torchlit Arcade flag frame |
 
-The lists are `PP_RUNGS` in the rules; the game's copy, with the names, the art and how each piece is pictured, is
-`game/parts/js/2026-12-26-par-pari-rankups.js`, and `test/par-pari-rankups.test.mjs` keeps the two the same.
+**Season II, Olympia** (28 February to 27 March 2027; 29 pieces for Customise and five for the Card Studio). The first rank
+of each group gives a small crate, the others one piece:
 
-**Earned:** `rr` on the ladder record, the highest rank of each season `[preseason, Season I]`. `ppRecord` works it out
+| Rank | Reward | Rank | Reward |
+| --- | --- | --- | --- |
+| Paper II | epithet *the Pilgrim* | Bronze II | Carved Stone, motto style |
+| Paper I | Truce Disc entry stamp | Bronze I | Runner on the coin's face |
+| **Parchment III**, The Road to Olympia | Papyrus Roll letter paper, Olive Grey accent, *By our fastest runner* sign-off | **Marble III**, The Temple | Doric Temple flag frame, Temple Front banknote, Sacred Truce passport inscription |
+| Parchment II | Olive Wax letter seal | Marble II | Fluted Marble passport cover |
+| Parchment I | On Your Marks edict stamp | Marble I | Olive Groves territory |
+| **Vellum III**, The Stadium | Starting Line border, Discus Thrower charge and flag emblem, Kiln Clay map colour | **Gold III**, The Chariot Race | Four-Horse Chariot nation card, Electrum coin metal, epithet *the Charioteer* |
+| Vellum II | Terracotta passport ink | Gold II | Torch Race border: a flame runs along it |
+| Vellum I | Running Wave flag pattern | Gold I | Red-Figure Vase, Card Studio back |
+| **Bronze III**, The Athletes | Boeotian shield, Black-Figure Runners banner, epithet *the Swift* | **Porphyry**, The Olive Crown | the Golden Statue by the capital; epithet *of the Olive Crown*; four Card Studio pieces; the olive wreath beside the name; the secret Obsidian achievement **Crowned at Olympia** (`pp-olive`) |
+
+Season II's crates (`cr` on the rank's entry) open in the rank-up's own pop-up: a chest of painted clay stands where the
+rank's badge does and its lid lifts. Their pieces are the nation's with the rank, so there is no second button and nothing
+more to keep than the rank. The crates of Season I stay as they are (opened by hand, kept in `n.ppc`).
+
+The word for the modern games and their five rings are protected marks: they are in no name, text or drawing, and the
+unit test looks for the word.
+
+The lists are `PP_RUNGS` in the rules; the game's copy (`PRU_SEASONS`), with how each piece is pictured, is
+`game/parts/js/2026-12-26-par-pari-rankups.js`, and `test/par-pari-rankups.test.mjs` keeps the two the same. Season II's
+names, words and drawings are in `game/parts/js/2026-12-27-par-pari-olympia.js`. **A new season** needs: its entry in both
+lists, its dates in `PRU_WHEN`, a file with its pieces, a stage (`stageBg`, `stageFig`), and a bit for each Card Studio reward (`PP_WON_BY`).
+
+**Earned:** `rr` on the ladder record, the highest rank of each season `[preseason, Season I, Season II]`; a
+season that is not in it yet counts as none. `ppRecord` works it out
 from the season's highest Seals (`hi`), so records from before it need no change; Season I counts only once the nation has
 played in it (the placement is no rank-up, but the ranks up to where it was placed are given with the first match).
 
 **Told:** the Par Pari page reads `me.rr` and hands it to the game (`ranksUp` → `pruSync`), which keeps what is higher in
-the nation's record, `n.pprk`. What was new opens a **pop-up**: the rank's badge, each reward with its picture and what it
-is, **Try it on in Customise**, and the next rank's reward with the Seals still to go. After a match it waits until the
+the nation's record, `n.pprk`. What was new opens a **pop-up**: the rank as a medal in a wreath on the season's stage, each
+reward in a niche with its picture and what it is, **Try it on in Customise**, and the next rank's reward with the Seals still to go. After a match it waits until the
 last card has turned; a rank gained by a defence while away is told when the page is next opened. Several ranks at once
 share one pop-up, and at a crate's rank it opens the crate. The usual unlock toast stays quiet for these pieces.
 
-**Shown:** the **Rank-up rewards** row on the Par Pari page, a tab per season: every rank with its picture, yours, next
-(with the Seals to go) or still to win. Any of them opens in the same pop-up.
+**Shown:** the **Rank-up rewards** road on the Par Pari page, a tab for each season so far and the next one: the season's stage as its heading, a
+bar from Paper III to Porphyry, a panel for each group with its three ranks, and Porphyry across the whole width with everything it gives. Every
+rank has its picture: yours, next (with the Seals to go) or still to win. Any of them opens in the same pop-up.
 
 **Checked:** the save holds `n.pprk`, and any of these pieces in `cz.u`, to the ladder record (`ppRungNew`, `ppRungKeep` in
 `settleSave`), and puts back what the saved record had if a save comes without it (a tab of the game from before this).
 
-**The two Card Studio pieces** are won by their own bit on top of the studio level: the level's low four bits are the
-group (7 the Victor), `PP_GATE` (16) the preseason's Porphyry, `PP_BRASS` (32) Vellum I in Season I. `PP_CD_ALL` has
+**How the rewards are drawn:** every figure, horse, temple, tree, lion, eagle and key pattern of the three seasons comes from
+one drawing kit, `game/parts/js/2026-12-20-prize-art.js` (`pz…`; `PZ_KIT` hands it to the lazy page as `G.rungs.pz`). A
+figure is a pose, a head and what is worn and held, one closed outline a limb, so it stays sharp from a coin to a banner.
+`crateArt(g, gk, look)` in `game/lazy/parpari.js` draws all twelve crates (each Season I crate in its group's stone, each
+Season II one of painted clay with its own scene). `stageBg`, `stageFig` and `rankMedal` there draw the **stage** (classes
+`prs-`) of a season: the training yard at first light, the arena by torchlight, the black glaze of a vase. The stage has
+its own colours by day and by night; the niches stay light in the dark theme, so every piece is seen as it is. Lines of
+figures in a banner pattern scale with it (`.pz-s`), the engraved patterns' lines stay a pixel wide. What each piece is
+(`TXT`) is on the page itself, and the pop-ups' and the road's styles load as the game runs (`/*@lazy after*/`): only what a
+nation can wear is in the script that loads before play.
+
+**The Card Studio pieces** are won by their own bit on top of the studio level: the level's low four bits are the
+group (7 the Victor), `PP_GATE` (16) the preseason's Porphyry, `PP_BRASS` (32) Vellum I in Season I,
+`PP_VASE` (64) Gold I in Season II, `PP_OLIVE` (128) its Porphyry. `PP_WON_BY` has the words for each. `PP_CD_ALL` has
 everything, for drawing a design the server has already checked.
 
 **The wooden sword** (`pf: 1` on a side, as `v` is the laurel): beside the name in matches, on the boards, in the draw and
-in the Par Pari chat, for a nation that reached Porphyry in the preseason.
+in the Par Pari chat, for a nation that reached Porphyry in the preseason. **The olive wreath** (`oc: 1`) is in the same
+places, for one that did in Season II.
 
 ## The tutorial
 

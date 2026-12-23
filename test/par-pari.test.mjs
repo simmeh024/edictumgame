@@ -338,7 +338,7 @@ test('the Card Studio: six kinds of piece, a classic one of each for everyone, m
     assert.ok(ids.every(id => /^[a-z0-9]{2,12}$/.test(id)), k + ': plain ids');
     assert.equal(list[0].g, 0, k + ': the first is everyone’s'); assert.equal(list[0].id, PP_CD0[k], k + ': and the classic look');
     assert.ok(list.filter(p => p.g === 0).length === 1, k + ': the rest are won');
-    assert.ok(list.every(p => p.g === 0 || (p.g >= PP_STUDIO_AT && p.g <= P.PP_VICTOR) || p.g === P.PP_GATE || p.g === P.PP_BRASS), k + ': unlocked at Vellum or above (the Victor’s one above Porphyry; two of them by a rank-up’s own bit)');
+    assert.ok(list.every(p => p.g === 0 || (p.g >= PP_STUDIO_AT && p.g <= P.PP_VICTOR) || !!P.PP_WON_BY[p.g]), k + ': unlocked at Vellum or above (the Victor’s one above Porphyry; a rank-up’s by its own bit)');
     assert.ok(list.every(p => typeof p.n === 'string' && p.n.length > 1 && p.n.length <= 20), k + ': named');
   }
   for (const t of PP_STUDIO.t) assert.ok(PP_TONES[t.id] && PP_TONES[t.id].every(c => /^#[0-9a-f]{6}$/i.test(c)), 'colours of ' + t.id);
@@ -349,8 +349,8 @@ test('the Card Studio: six kinds of piece, a classic one of each for everyone, m
   assert.equal(ppUnlocksAt(0).length, 0, 'the classic pieces are no unlock'); assert.equal(ppUnlocksAt(1).length, 0, 'Parchment brings none: the studio is not open yet');
   assert.deepEqual(['gloss', 'foil', 'holo'].map(x => PP_STUDIO.x.find(p => p.id === x).g), [4, 5, 6]);
   for (let g = 1; g <= 6; g++) assert.ok(ppUnlocked(g) >= ppUnlocked(g - 1), 'more at each group');
-  assert.equal(ppUnlocked(P.PP_CD_ALL), Object.values(PP_STUDIO).reduce((n, l) => n + l.length - 1, 0), 'a Season I Victor with both rank-up pieces has them all');
-  assert.equal(ppUnlocked(P.PP_VICTOR), ppUnlocked(P.PP_CD_ALL) - 2, 'without the Gate of Life and Purple and brass, two fewer');
+  assert.equal(ppUnlocked(P.PP_CD_ALL), Object.values(PP_STUDIO).reduce((n, l) => n + l.length - 1, 0), 'a Season I Victor with every rank-up piece has them all');
+  assert.equal(ppUnlocked(P.PP_VICTOR), ppUnlocked(P.PP_CD_ALL) - 7, 'without the Gate of Life, Purple and brass, the vase and the Olive Crown’s four, seven fewer');
   assert.equal(ppUnlocked(6), ppUnlocked(P.PP_VICTOR) - ppUnlocksAt(P.PP_VICTOR).length, 'Porphyry has all but the Victor’s');
 });
 

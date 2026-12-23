@@ -486,7 +486,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GR=()=>({GR
    listening write nothing: only Save draft and Adopt commit. */
 const AN_ID='an-academy',AN_MIN=15,AN_TL=60,AN_LY=2000,AN_DRAFTS=[1,5],AN_VER=2,AN_FROM=Date.UTC(2026,11,6);
 const AN_STY=['orchestral','march','royal','medieval','folk','revolutionary','classical','modern','chorale','fanfare','waltz','rock','kpop','cyberpunk','baroque','shanty','lullaby','opera','bigband','tango',
-  'mariachi','samba','reggae','reel','gospel','chiptune','epic','space','musichall','skald'],AN_STY_C=['chorale','fanfare','waltz'];
+  'mariachi','samba','reggae','reel','gospel','chiptune','epic','space','musichall','skald','rink'],AN_STY_C=['chorale','fanfare','waltz'];
 const AN_MOOD=['triumphant','peaceful','solemn','patriotic','imperial','melancholic','heroic','mysterious','energetic','dark','playful','hopeful','nostalgic','defiant','romantic'];
 const AN_INS=['brass','strings','drums','piano','organ','flute','harp','choir','timpani','horns','bells','glock','guitar','bassgtr','kit','synth','synpad','epiano','pipes','accord',
   'trumpet','sax','harpsi','marimba','steeldr','banjo','mandolin','sitar','koto','panflute','taiko','claps','chip'],
@@ -508,7 +508,7 @@ const AN_NEW=['rock','kpop','cyberpunk','baroque','shanty','lullaby','opera','bi
 const anIsNew=k=>AN_NEW.includes(k)&&Date.now()<AN_NEW_TO;
 /* the styles and the instruments as the Studio groups them */
 const AN_STY_G=[['Ceremonial',['orchestral','march','royal','medieval','folk','revolutionary','classical','modern','chorale','fanfare','waltz']],['Popular',['rock','kpop','cyberpunk','reggae','gospel','chiptune']],
-  ['World',['mariachi','samba','reel']],['Screen',['epic','space']],['Conservatory',['baroque','shanty','lullaby','opera','bigband','tango']],['Willow Street',['musichall']],['Saga Pack',['skald']]];
+  ['World',['mariachi','samba','reel']],['Screen',['epic','space']],['Conservatory',['baroque','shanty','lullaby','opera','bigband','tango']],['Willow Street',['musichall']],['Saga Pack',['skald']],['Retro Pack',['rink']]];
 const AN_FAM=[['Orchestra',['strings','brass','trumpet','horns','flute','harp','choir','organ','piano','harpsi']],['Percussion',['drums','timpani','taiko','claps','bells','glock','marimba']],
   ['Band',['guitar','bassgtr','kit','epiano','sax']],['Folk',['accord','pipes','banjo','mandolin','panflute']],['World',['steeldr','sitar','koto']],['Electronic',['synth','synpad','chip']]];
 const AN_DUR=[15,30,45,60,75,90],AN_DUR_C=[60,75,90];
@@ -520,7 +520,7 @@ const AN_NM={orchestral:'Orchestral',march:'Military march',royal:'Royal ceremon
   baroque:'Baroque',shanty:'Sea shanty',lullaby:'Lullaby',opera:'Opera',bigband:'Big band',tango:'Tango',
   triumphant:'Triumphant',peaceful:'Peaceful',solemn:'Solemn',patriotic:'Patriotic',imperial:'Imperial',melancholic:'Melancholic',heroic:'Heroic',mysterious:'Mysterious',
   energetic:'Energetic',dark:'Dark',playful:'Playful',hopeful:'Hopeful',nostalgic:'Nostalgic',defiant:'Defiant',romantic:'Romantic',
-  mariachi:'Mariachi',samba:'Samba',reggae:'Reggae',reel:'Celtic reel',gospel:'Gospel',chiptune:'Chiptune',epic:'Film epic',space:'Space ambient',musichall:'Music hall',skald:'Skald’s Hall',
+  mariachi:'Mariachi',samba:'Samba',reggae:'Reggae',reel:'Celtic reel',gospel:'Gospel',chiptune:'Chiptune',epic:'Film epic',space:'Space ambient',musichall:'Music hall',skald:'Skald’s Hall',rink:'Roller Rink',
   trumpet:'Trumpet',sax:'Saxophone',harpsi:'Harpsichord',marimba:'Marimba',steeldr:'Steel drum',banjo:'Banjo',mandolin:'Mandolin',sitar:'Sitar',koto:'Koto',
   panflute:'Pan flute',taiko:'Taiko drums',claps:'Handclaps',chip:'8-bit chip',
   brass:'Brass',strings:'Strings',drums:'Military drums',piano:'Piano',organ:'Organ',flute:'Flute',harp:'Harp',choir:'Wordless choir',timpani:'Timpani',horns:'French horns',bells:'Carillon bells',glock:'Glockenspiel',
@@ -534,7 +534,7 @@ const AN_STY_SUB={orchestral:'The full orchestra, broad and stirring',march:'Bra
   mariachi:'Trumpets and strings in a lively three, ¡ajúa!',samba:'A carnival beat that never sits still',reggae:'Off-beat chords over a deep, unhurried bass',
   reel:'A whirling fiddle tune for the dance floor',gospel:'Swaying choir, organ and clapping hands',chiptune:'Square waves from an old games console',
   epic:'Pounding drums and a soaring theme, as at the cinema',space:'Slow, shimmering chords drifting in the dark',
-  musichall:'A bouncing singalong at the upright piano, with brass and the whole street joining in',skald:'A lyre by the fire, a skin drum, and low voices without words'};
+  musichall:'A bouncing singalong at the upright piano, with brass and the whole street joining in',skald:'A lyre by the fire, a skin drum, and low voices without words',rink:'Four to the floor, a bass in octaves and high strings, for skating in circles'};
 const AN_INS_SUB={brass:'Trumpets and trombones',strings:'Violins to double bass',drums:'Snare, bass drum, cymbals',piano:'Grand piano',organ:'Pipe organ',flute:'Flutes and piccolo',
   harp:'Concert harp',choir:'Voices without words',timpani:'Kettle drums',horns:'Warm, heroic horns',bells:'Tower bells',glock:'Bright steel bars',
   guitar:'Overdriven, power chords',bassgtr:'Four strings, low and round',kit:'Kick, snare and hi-hats',synth:'A bright analogue lead',synpad:'Wide, glowing chords',
@@ -544,7 +544,7 @@ const AN_INS_SUB={brass:'Trumpets and trombones',strings:'Violins to double bass
   panflute:'Breathy pipes of the mountains',taiko:'Great drums, felt in the chest',claps:'A few hands on the off-beat',chip:'A square wave and a triangle bass'};
 /* the tempo each style starts from when it is picked (the slider still goes anywhere from 60 to 160) */
 const AN_BPM={orchestral:92,march:112,royal:72,medieval:88,folk:96,revolutionary:126,classical:100,modern:104,chorale:66,fanfare:108,waltz:138,rock:120,kpop:124,cyberpunk:108,baroque:104,shanty:100,lullaby:66,opera:80,bigband:132,tango:118,
-  mariachi:126,samba:100,reggae:76,reel:112,gospel:72,chiptune:140,epic:84,space:66,musichall:120,skald:72};
+  mariachi:126,samba:100,reggae:76,reel:112,gospel:72,chiptune:140,epic:84,space:66,musichall:120,skald:72,rink:118};
 /* each style's own band, offered under the style (the Club's instruments only to its members) */
 const AN_BAND={orchestral:['strings','brass','drums','harp','horns','timpani'],march:['brass','drums','flute','horns','timpani'],royal:['brass','organ','strings','timpani','bells'],
   medieval:['flute','strings','harp','drums','pipes'],folk:['flute','strings','harp','accord','pipes'],revolutionary:['brass','strings','drums','piano','choir'],
@@ -555,7 +555,7 @@ const AN_BAND={orchestral:['strings','brass','drums','harp','horns','timpani'],m
   mariachi:['trumpet','strings','mandolin','harp','bassgtr'],samba:['trumpet','mandolin','kit','claps','bassgtr'],reggae:['organ','epiano','bassgtr','kit','trumpet'],
   reel:['strings','flute','banjo','mandolin','pipes','drums'],gospel:['choir','organ','piano','bassgtr','kit','claps'],chiptune:['chip','synth','kit'],
   epic:['strings','brass','choir','horns','taiko','timpani'],space:['synpad','choir','glock','piano','synth'],
-  musichall:['piano','trumpet','flute','choir','bassgtr','kit'],skald:['harp','choir','taiko']};
+  musichall:['piano','trumpet','flute','choir','bassgtr','kit'],skald:['harp','choir','taiko'],rink:['strings','kit','bassgtr','guitar','claps']};
 const anBandOf=(st,mem)=>AN_INS.filter(i=>(AN_BAND[st]||[]).includes(i)&&(mem||!AN_INS_C.includes(i)));
 /* where a new anthem starts after each of the edict's three answers (AN_ISSUES): its style, atmosphere and instruments,
    none of them the Club's. Everything can be changed in the Studio. by: who asked for it, as the edict has it */
@@ -636,12 +636,13 @@ function anClubBits(a){
    has finished the citizens' story Letters from Willow Street (wsAct3Done) */
 const AN_CV=['baroque','shanty','lullaby','opera','bigband','tango'],AN_CV_UG=['grey','green','blue','purple','gold'];
 /* a style the Shop does not sell yet is not shown, unless the nation holds it or the anthem on the desk is in it */
-function anStyShown(st,on){return st!=='skald'||on===st||!anCvWhy(st)||(typeof shopSells==='function'&&shopSells('sagapack'));}
+const AN_SHOP={skald:['an-skald','sagapack','Saga Pack'],rink:['an-rink','retropack','Retro Pack']};
+function anStyShown(st,on){const p=AN_SHOP[st];return !p||on===st||!anCvWhy(st)||(typeof shopSells==='function'&&shopSells(p[1]));}
 function anCvWhy(st,n){
   if(st==='musichall'){n=n||S.nation;let done=false;try{done=typeof wsAct3Done==='function'&&!!n&&!!wsAct3Done(n);}catch(e){}
     return done?'':`${AN_NM[st]} opens when you finish Letters from Willow Street`;}
   /* a style sold in the Shop: the nation's own piece (czHolds, and the server's finery when it is adopted) */
-  if(st==='skald'){n=n||S.nation;let has=false;try{has=!!n&&typeof czHolds==='function'&&czHolds(n,'an-skald',n.cz);}catch(e){}return has?'':`${AN_NM[st]} comes with the Saga Pack in the Shop`;}
+  if(AN_SHOP[st]){n=n||S.nation;let has=false;try{has=!!n&&typeof czHolds==='function'&&czHolds(n,AN_SHOP[st][0],n.cz);}catch(e){}return has?'':`${AN_NM[st]} comes with the ${AN_SHOP[st][2]} in the Shop`;}
   const i=AN_CV.indexOf(st);if(i<0)return '';n=n||S.nation;let has=false,ug=0;
   try{has=typeof nbWorks==='function'&&!!n&&nbWorks(n,'conserv');ug=has&&typeof nbUg==='function'?nbUg(n,'conserv'):0;}catch(e){}
   if(has&&ug>=i)return '';const nm=AN_NM[st];
