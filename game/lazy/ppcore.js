@@ -306,7 +306,7 @@ function ppChallenge(me, opp) {
    bu its biggest upset (the most Seals a nation's it beat stood above it, attacking or defending; computer nations
    never count) and bux {u, n, t} who that was and when; dw the attacks it won today (the day's counts, with dn and df).
    And rr, kept for good: the highest rank (ppRung) the nation has stood at in each season that gives a reward at every
-   rank-up, [the preseason, Season I] (PP_RUNGS). It is read from the season's highest Seals (hi) too, so a nation that
+   rank-up, [the preseason, Season I, Season II] (PP_RUNGS). It is read from the season's highest Seals (hi) too, so a nation that
    climbed before the rewards came has them, and never goes down */
 const PP_CARD_ID = /^[a-z]+[+-]$/;
 function ppRecord(L) {
@@ -835,12 +835,25 @@ const ppLineId = id => ('pp' + String(id).replace(/[^A-Za-z0-9]/g, '')).slice(0,
    piece of each kind is the classic one every nation has. Four more (g PP_VICTOR) are the Victor's: they need Porphyry
    reached in Season I (c1), not just top, so every check reads the nation's studio level (ppStudioLv), not top. Two are
    rewards of one rank-up (PP_RUNGS): the Gate of Life (g PP_GATE, Porphyry in the preseason) and Purple and brass (g
-   PP_BRASS, Vellum I in Season I). A level carries each of them as a bit above the group's number (PP_LV_G), and
-   PP_CD_ALL is the level that has everything: what draws a design another nation's record has already been checked for. */
+   PP_BRASS, Vellum I in Season I). Season II gives five more: the Red-Figure Vase (g PP_VASE, Gold I in it) and the four
+   of the Olive Crown (g PP_OLIVE, Porphyry in it). A level carries each of them as a bit above the group's number
+   (PP_LV_G), and PP_CD_ALL is the level that has everything: what draws a design another nation's record has already
+   been checked for. */
 const PP_GATE = 16;
 const PP_BRASS = 32;
 const PP_LV_G = 15;
-const PP_CD_ALL = PP_VICTOR | PP_GATE | PP_BRASS;
+const PP_VASE = 64;
+const PP_OLIVE = 128;
+const PP_CD_ALL = PP_VICTOR | PP_GATE | PP_BRASS | PP_VASE | PP_OLIVE;
+/* what those bits are won by, for a player who tries one: n the piece (pl: more than one), at the rank and its season, lb
+   the same in short, g the rank's group */
+const PP_WON_BY = Object.freeze({
+  [PP_GATE]: Object.freeze({ n: 'The Gate of Life', at: 'Porphyry in the preseason', lb: 'Preseason Porphyry', g: 6 }),
+  [PP_BRASS]: Object.freeze({ n: 'Purple and brass', at: 'Vellum I in Season I', lb: 'Season I Vellum I', g: 2 }),
+  [PP_VASE]: Object.freeze({ n: 'The Red-Figure Vase', at: 'Gold I in Season II', lb: 'Season II Gold I', g: 5 }),
+  [PP_OLIVE]: Object.freeze({ n: 'The Olive Crown’s pieces', pl: 1, at: 'Porphyry in Season II', lb: 'Season II Porphyry', g: 6 })
+});
+const ppWonBy = g => { const w = PP_WON_BY[g]; return w ? `${w.n} ${w.pl ? 'are' : 'is'} won by reaching ${w.at}.` : ''; };
 /* has a nation of level t the piece p? */
 const ppHas = (p, t) => p.g > PP_LV_G ? !!(t & p.g) : p.g <= (t & PP_LV_G);
 const PP_STUDIO_AT = 2;
@@ -849,17 +862,18 @@ const piece = (id, g, n) => Object.freeze({ id, g, n });
 const PP_STUDIO = Object.freeze({
   b: Object.freeze([piece('classic', 0, 'Classic'), piece('lattice', 2, 'Lattice'), piece('stripes', 2, 'Stripes'), piece('checker', 2, 'Chequer'), piece('dots', 2, 'Dots'),
     piece('meander', 3, 'Meander'), piece('scales', 3, 'Scales'), piece('marble', 4, 'Marble veins'), piece('laurel', 4, 'Laurel'),
-    piece('sunburst', 5, 'Sunburst'), piece('mosaic', 5, 'Mosaic'), piece('imperial', 6, 'Imperial stone'), piece('arena', PP_VICTOR, 'The Colosseum'), piece('gate', PP_GATE, 'Gate of Life')]),
+    piece('sunburst', 5, 'Sunburst'), piece('mosaic', 5, 'Mosaic'), piece('imperial', 6, 'Imperial stone'), piece('arena', PP_VICTOR, 'The Colosseum'), piece('gate', PP_GATE, 'Gate of Life'),
+    piece('vase', PP_VASE, 'Red-Figure Vase'), piece('temple', PP_OLIVE, 'The Temple')]),
   t: Object.freeze([piece('aubergine', 0, 'Aubergine'), piece('navy', 2, 'Navy'), piece('forest', 2, 'Forest'), piece('crimson', 2, 'Crimson'), piece('slate', 2, 'Slate'), piece('teal', 2, 'Teal'),
     piece('bronze', 3, 'Bronze'), piece('copper', 3, 'Copper'), piece('marble', 4, 'Marble'), piece('onyx', 4, 'Onyx'),
     piece('gold', 5, 'Gold'), piece('ivory', 5, 'Ivory and gold'), piece('porphyry', 6, 'Porphyry'), piece('imperial', 6, 'Imperial'), piece('brass', PP_BRASS, 'Purple and brass')]),
   e: Object.freeze([piece('pp', 0, 'PP'), piece('initials', 2, 'Your initials'), piece('star', 2, 'Star'), piece('moon', 2, 'Moon'),
     piece('tower', 3, 'Tower'), piece('shield', 3, 'Shield'), piece('column', 4, 'Column'), piece('scales', 4, 'Scales'),
-    piece('crown', 5, 'Crown'), piece('wreath', 5, 'Wreath'), piece('sol', 6, 'Sol'), piece('palm', PP_VICTOR, 'Palm of victory')]),
+    piece('crown', 5, 'Crown'), piece('wreath', 5, 'Wreath'), piece('sol', 6, 'Sol'), piece('palm', PP_VICTOR, 'Palm of victory'), piece('olive', PP_OLIVE, 'Olive crown')]),
   f: Object.freeze([piece('plain', 0, 'Plain'), piece('double', 2, 'Double rule'), piece('corners', 2, 'Corners'), piece('rope', 3, 'Rope'),
-    piece('columns', 4, 'Columns'), piece('filigree', 5, 'Filigree'), piece('imperial', 6, 'Imperial'), piece('victor', PP_VICTOR, 'Victor’s laurel')]),
+    piece('columns', 4, 'Columns'), piece('filigree', 5, 'Filigree'), piece('imperial', 6, 'Imperial'), piece('victor', PP_VICTOR, 'Victor’s laurel'), piece('olive', PP_OLIVE, 'Olive branches')]),
   s: Object.freeze([piece('red', 0, 'Red wax'), piece('blue', 2, 'Blue wax'), piece('green', 2, 'Green wax'), piece('black', 3, 'Black wax'), piece('bronze', 3, 'Bronze'),
-    piece('silver', 4, 'Silver'), piece('gold', 5, 'Gold'), piece('porphyry', 6, 'Porphyry'), piece('victor', PP_VICTOR, 'Victor’s gold')]),
+    piece('silver', 4, 'Silver'), piece('gold', 5, 'Gold'), piece('porphyry', 6, 'Porphyry'), piece('victor', PP_VICTOR, 'Victor’s gold'), piece('olive', PP_OLIVE, 'Olive and gold')]),
   x: Object.freeze([piece('matte', 0, 'Matte'), piece('gloss', 4, 'Gloss'), piece('foil', 5, 'Gold foil'), piece('holo', 6, 'Holographic')])
 });
 /* a back's colours: [ground, pattern, gilt] */
@@ -870,7 +884,7 @@ const PP_TONES = Object.freeze({ aubergine: ['#4a1d45', '#6b2a5e', '#d9b75f'], n
   porphyry: ['#5b1f52', '#7a2d6e', '#f0c6e6'], imperial: ['#2a0a28', '#4a1d45', '#f6d365'], brass: ['#432066', '#80602f', '#e3b455'] });
 /* a seal's colours: [wax, letters] */
 const PP_SEAL_TONES = Object.freeze({ red: ['#9b1c1c', '#f8e7da'], blue: ['#1e3a8a', '#dbe5ff'], green: ['#166534', '#dcfce7'], black: ['#1f2937', '#e5e7eb'],
-  bronze: ['#8f5524', '#fde6c8'], silver: ['#9ca3af', '#1f2937'], gold: ['#b8860b', '#fff4cc'], porphyry: ['#6b2a5e', '#f6d365'], victor: ['#c9a227', '#4a1442'] });
+  bronze: ['#8f5524', '#fde6c8'], silver: ['#9ca3af', '#1f2937'], gold: ['#b8860b', '#fff4cc'], porphyry: ['#6b2a5e', '#f6d365'], victor: ['#c9a227', '#4a1442'], olive: ['#5a6a2a', '#f4dc8e'] });
 const PIECES = Object.fromEntries(Object.keys(PP_STUDIO).map(k => [k, Object.fromEntries(PP_STUDIO[k].map(p => [p.id, p]))]));
 const PP_CD0 = Object.freeze(Object.fromEntries(Object.keys(PP_STUDIO).map(k => [k, PP_STUDIO[k][0].id])));
 /* the Shop packs' backs (docs/par-pari.md › Backs from the Shop): a whole back, drawn as one picture, in the place of the
@@ -897,7 +911,7 @@ function ppCd(o, top) {
   return out;
 }
 /* why a design may not be kept: '' when it may, 'pp_design' for a piece that does not exist, 'pp_locked' for one the
-   nation has not unlocked (need: the group that unlocks it, PP_VICTOR, PP_GATE or PP_BRASS), 'pp_pack' for a Shop pack's back it does not hold (own: the
+   nation has not unlocked (need: the group that unlocks it, PP_VICTOR or one of PP_WON_BY), 'pp_pack' for a Shop pack's back it does not hold (own: the
    pieces its finery lists) */
 function ppCdCheck(o, top, own) {
   const t = Math.floor(+top || 0);
@@ -917,9 +931,9 @@ function ppCdCheck(o, top, own) {
 const ppUnlocksAt = g => Object.keys(PP_STUDIO).flatMap(k => PP_STUDIO[k].filter(p => p.g === g && g > 0).map(p => ({ k, ...p })));
 const ppUnlocked = top => Object.keys(PP_STUDIO).reduce((n, k) => n + PP_STUDIO[k].filter(p => p.g > 0 && ppHas(p, Math.floor(+top || 0))).length, 0);
 /* a nation's studio level, what its pieces are checked against: the highest group it has reached (top), or PP_VICTOR
-   once it reached Porphyry in Season I (c1); with it the bits of the two pieces a rank-up gave it (rr) */
+   once it reached Porphyry in Season I (c1); with it the bits of the pieces its rank-ups gave it (rr) */
 const ppStudioLv = R => (R && Math.floor(+R.c1 || 0) >= PP_TOP ? PP_VICTOR : Math.max(0, Math.min(PP_TOP, Math.floor(+(R && R.top) || 0))))
-  | (ppFirstGate(R) ? PP_GATE : 0) | (R && ppRungs(R.rr)[1] >= 8 ? PP_BRASS : 0);
+  | (ppFirstGate(R) ? PP_GATE : 0) | (R && ppRungs(R.rr)[1] >= 8 ? PP_BRASS : 0) | (R && ppRungs(R.rr)[2] >= 17 ? PP_VASE : 0) | (ppOliveCrown(R) ? PP_OLIVE : 0);
 
 /* ───────── The Season I crates (docs/par-pari.md › The Season I crates) ─────────
    For Season I only, for now: every group a nation stands in during a match of Season I, from Parchment up, opens its
@@ -966,9 +980,12 @@ function ppCrateKeep(n, c1) {
 
 /* ───────── A reward at every rank-up (docs/par-pari.md › A reward at every rank-up) ─────────
    The owner asked (22 December 2026) for a customisation at every rank-up, Paper III to Paper II included, in the
-   preseason and in Season I. A season's list has one entry for each rank that gives something (r, ppRung): ids are the
-   pieces for Customise, cd a piece of the Card Studio [kind, id], mark the wooden sword beside the nation's name in Par
-   Pari. In Season I the ranks that open a crate (every group's first, r 3, 6 … 18) give their crate and are not listed.
+   preseason and in Seasons I and II. A season's list has one entry for each rank that gives something (r, ppRung): ids
+   are the pieces for Customise, cd a piece of the Card Studio [kind, id] and cds several (set: what they are called
+   together), mark what stands beside the nation's name in Par Pari (1 the wooden sword, 2 the olive wreath). In Season I
+   the ranks that open a crate (every group's first, r 3, 6 … 18) give their crate and are not listed. Season II's crates
+   (cr: the crate's name, at the same ranks) are small ones that open in the pop-up of the rank-up itself: their pieces
+   are the nation's at once, like any other rank's, so there is nothing to keep but the rank.
    A nation has the reward of every rank up to the highest it has stood at in that season (rr on its ladder record), the
    ones it skipped too, and keeps them for good: a rank lost takes nothing back. The game draws the pieces
    (game/parts/js/2026-12-26-par-pari-rankups.js, which keeps the same ids) and the nation's record holds what it has
@@ -982,7 +999,15 @@ const PP_RUNGS = Object.freeze([
     rungOf(18, ['t-firstgate'], { cd: Object.freeze(['b', 'gate']), mark: 1 })]) }),
   Object.freeze({ k: 1, n: 'The Colosseum', at: Object.freeze([
     rungOf(1, ['t-earlyriser']), rungOf(2, ['px-basalt']), rungOf(4, ['m-numbered']), rungOf(5, ['po-petals']), rungOf(7, ['e-cornu']), rungOf(8, [], { cd: Object.freeze(['t', 'brass']) }),
-    rungOf(10, ['c-sica']), rungOf(11, ['s-missus']), rungOf(13, ['cf-lion']), rungOf(14, ['pw-hypogeum']), rungOf(16, ['te-flood']), rungOf(17, ['f-torchlit'])]) })]);
+    rungOf(10, ['c-sica']), rungOf(11, ['s-missus']), rungOf(13, ['cf-lion']), rungOf(14, ['pw-hypogeum']), rungOf(16, ['te-flood']), rungOf(17, ['f-torchlit'])]) }),
+  Object.freeze({ k: 2, n: 'Olympia', at: Object.freeze([
+    rungOf(1, ['t-pilgrim']), rungOf(2, ['ps-truce']), rungOf(3, ['lp-i-papyrus', 'a-olivegrey', 'lg-s-runner'], { cr: 'The Road to Olympia' }), rungOf(4, ['ls-s-olive']), rungOf(5, ['s-marks']),
+    rungOf(6, ['tb-startline', 'c-discus', 'e-discus', 'hx-kiln'], { cr: 'The Stadium' }), rungOf(7, ['pi-terracotta']), rungOf(8, ['fp-runwave']),
+    rungOf(9, ['sh-boeotian', 'p-runners', 't-swift'], { cr: 'The Athletes' }), rungOf(10, ['m-stele']), rungOf(11, ['cf-runner']),
+    rungOf(12, ['f-doric', 'cn-temple', 'in-olympia'], { cr: 'The Temple' }), rungOf(13, ['px-fluted']), rungOf(14, ['te-groves']),
+    rungOf(15, ['cd-quadriga', 'cm-electrum', 't-charioteer'], { cr: 'The Chariot Race' }), rungOf(16, ['tb-torch']), rungOf(17, [], { cd: Object.freeze(['b', 'vase']) }),
+    rungOf(18, ['pn-zeus', 't-olivecrown'], { cr: 'The Olive Crown', set: 'The Olive Crown’s cards', mark: 2,
+      cds: Object.freeze([Object.freeze(['b', 'temple']), Object.freeze(['e', 'olive']), Object.freeze(['f', 'olive']), Object.freeze(['s', 'olive'])]) })]) })]);
 const PP_RUNG_IDS = Object.freeze(PP_RUNGS.flatMap(S => S.at.flatMap(x => x.ids)));
 /* the ranks of each season as numbers 0 to PP_RUNG_TOP, whatever is given */
 function ppRungs(v) { return PP_RUNGS.map((_, i) => Math.max(0, Math.min(PP_RUNG_TOP, Math.floor(+(Array.isArray(v) ? v[i] : 0) || 0)))); }
@@ -990,6 +1015,8 @@ function ppRungs(v) { return PP_RUNGS.map((_, i) => Math.max(0, Math.min(PP_RUNG
 function ppRungIds(rr) { const R = ppRungs(rr); return PP_RUNGS.flatMap((S, i) => S.at.filter(x => x.r <= R[i]).flatMap(x => x.ids)); }
 /* did the nation reach Porphyry in the preseason (the wooden sword beside its name)? */
 function ppFirstGate(R) { return !!R && ppRungs(R.rr)[0] >= PP_RUNG_TOP; }
+/* and in Season II (the olive wreath)? */
+function ppOliveCrown(R) { return !!R && ppRungs(R.rr)[2] >= PP_RUNG_TOP; }
 /* Does a save need the ladder record read? Only when it takes a rank's reward, or holds a piece of one, the saved record
    did not; or when it has lost one the saved record had (a tab of the game from before the rewards drops the field) */
 function ppRungNew(n, before) {
@@ -1063,6 +1090,32 @@ function ppPattern(b, L, G) {
       + `<path d="M12 84V32a18 18 0 0 1 10-15.6V84zM48 84V32a18 18 0 0 0-10-15.6V84z" fill="#7a5230"/><path d="${p}" stroke="#4a2f18" stroke-width=".7"/><path d="M12 34h10M12 70h10M38 34h10M38 70h10" stroke="${G}" stroke-width="1.5"/>`
       + `<path d="M12 84V32a18 18 0 0 1 36 0v52M6 84V32a24 24 0 0 1 48 0v52${v}" fill="none" stroke="${G}" stroke-width=".9"/><path d="M27.6 5.6h4.8l-1 9.2h-2.8z" fill="${G}"/>`;
   }
+  if (b === 'vase') {
+    /* a red-figure amphora filling the card, its black glaze over clay: palmettes on the neck, a key band under it, two
+       runners either side of the emblem's disc, rays at the foot */
+    const clay = '#cf6f3c', glaze = '#17110f';
+    let key = '', ray = '', pal = '', run = '';
+    for (let x = 17.2; x < 40; x += 5.2) key += `M${r1(x)} 27.4v-4h3.9v2.8h-2v-1.3`;
+    for (let x = 20.9; x < 38; x += 3.05) ray += `M${r1(x)} 77.4l1.7-7.6 1.7 7.6z`;
+    for (let i = -3; i <= 3; i++) pal += `<ellipse cx="30" cy="13.4" rx=".85" ry="3.2" transform="rotate(${i * 26} 30 17)"/>`;
+    /* one runner: head, body, arms and legs in long strides (the other is its mirror) */
+    run = '<circle cx="12.6" cy="35.4" r="1.7"/><path d="M12.4 37l1.6 6.6M12.6 38.4l-3.6 1.6-.4 3M12.8 38.6l3.4-1.2 1.5 1.8M14 43.4l3.2 2.6-1.4 4.2M13.8 43.4l-2.8 3.8-4 .6" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>';
+    return `<path d="M0 0h60v84H0z" fill="${L}" opacity=".35"/>`
+      + `<path d="M21 6h18v2.6c-1.6.8-2.2 2-2.2 4v5.2c0 3.2 3.4 4.4 8.2 7.4 7.4 4.6 10 10.6 10 18.4 0 13.6-9 23.4-15.6 29.6v4.6h4V81H16.6v-3.2h4v-4.6C14 67 5 57.2 5 43.6c0-7.8 2.6-13.8 10-18.4 4.8-3 8.2-4.2 8.2-7.4v-5.2c0-2-.6-3.2-2.2-4z" fill="${glaze}" stroke="${G}" stroke-width=".8"/>`
+      + `<path d="M22.6 10c-6 0-9.4 3.4-9.6 9.4-.1 2.6-.6 4.6-1.6 6.6M37.4 10c6 0 9.4 3.4 9.6 9.4.1 2.6.6 4.6 1.6 6.6" fill="none" stroke="${glaze}" stroke-width="2.6"/><path d="M22.6 10c-6 0-9.4 3.4-9.6 9.4-.1 2.6-.6 4.6-1.6 6.6M37.4 10c6 0 9.4 3.4 9.6 9.4.1 2.6.6 4.6 1.6 6.6" fill="none" stroke="${clay}" stroke-width=".5"/>`
+      + `<g fill="${clay}">${pal}<path d="${ray}"/></g><path d="${key}" fill="none" stroke="${clay}" stroke-width=".9"/><path d="M12.6 29.4h34.8M12.4 21.6h2M45.6 21.6h2M7 53.6h46M8.4 56h43.2M20.6 68.4h18.8M21.6 8.4h16.8" stroke="${clay}" stroke-width=".9"/>`
+      + `<g fill="${clay}" stroke="${clay}">${run}<g transform="matrix(-1 0 0 1 60 0)">${run}</g></g>`;
+  }
+  if (b === 'temple') {
+    /* the temple's front filling the card: the gable with its shield, triglyphs under it, six Doric columns and the steps */
+    let fl = '', tri = '', cap = '';
+    for (let i = 0; i < 6; i++) { const x = 6.2 + i * 9.5; cap += `M${r1(x - 3.4)} 30h6.8v1.6h-6.8zM${r1(x - 2.9)} 31.6h5.8l-.8 2h-4.2zM${r1(x - 2)} 33.6h4l.5 39.4h-5z`; for (const k of [-1.1, 0, 1.1]) fl += `M${r1(x + k)} 34.6l${r1(k * .25)} 37.6`; }
+    for (let x = 1.8; x < 60; x += 4.75) tri += `M${r1(x)} 24.4v3.6M${r1(x + .9)} 24.4v3.6M${r1(x + 1.8)} 24.4v3.6`;
+    return `<path d="M30 3.4L62 20.6V22H-2v-1.4z" fill="${L}" stroke="${G}" stroke-width=".9"/><path d="M30 6.8L53.4 19.6H6.6z" fill="#000" opacity=".28"/><circle cx="30" cy="15.2" r="2.9" fill="${G}"/><circle cx="30" cy="15.2" r="1.5" fill="${L}"/><path d="M30 .4l1.6 3h-3.2z" fill="${G}"/>`
+      + `<path d="M0 22h60v8H0z" fill="${L}"/><path d="M0 23.2h60M0 29.4h60" stroke="${G}" stroke-width=".8"/><path d="${tri}" stroke="${G}" stroke-width=".55" opacity=".9"/><path d="M0 30h60v43H0z" fill="#000" opacity=".22"/>`
+      + `<path d="${cap}" fill="${L}"/><path d="${cap}" fill="none" stroke="${G}" stroke-width=".4" opacity=".75"/><path d="${fl}" stroke="#000" stroke-width=".45" opacity=".3"/>`
+      + `<path d="M0 73h60v3.6H0zM0 76.6h60v3.6H0zM0 80.2h60V84H0z" fill="${L}"/><path d="M0 73h60M0 76.6h60M0 80.2h60" stroke="${G}" stroke-width=".7" opacity=".85"/>`;
+  }
   if (b === 'sunburst') { for (let i = 0; i < 24; i += 2) { const a = i * Math.PI / 12, z = (i + 1) * Math.PI / 12; d += `M30 42L${r1(30 + 70 * Math.cos(a))} ${r1(42 + 70 * Math.sin(a))}L${r1(30 + 70 * Math.cos(z))} ${r1(42 + 70 * Math.sin(z))}z`; } return `<path d="${d}" fill="${L}"/>`; }
   if (b === 'mosaic') {
     const R = ppRand(7), p = ['', '', ''];
@@ -1103,6 +1156,16 @@ function ppEmblem(e, G, B, ini) {
       d += `<ellipse cx="${r1(x - L0 * .55)}" cy="${r1(y - 1)}" rx="${r1(L0)}" ry=".95" transform="rotate(${a} ${r1(x - L0 * .55)} ${r1(y - 1)})"/><ellipse cx="${r1(x + L0 * .55)}" cy="${r1(y - 1)}" rx="${r1(L0)}" ry=".95" transform="rotate(${-a} ${r1(x + L0 * .55)} ${r1(y - 1)})"/>`;
     }
     return `<path d="M29.4 54C29.8 47 30.4 40.4 32.2 32" stroke="${G}" stroke-width="1.1" fill="none" stroke-linecap="round"/><g fill="${G}">${d}</g>`;
+  }
+  if (e === 'olive') {
+    /* the olive crown: one branch bent round, open at the top, long leaves in pairs and an olive between them */
+    let d = '', o = '';
+    for (let i = 0; i < 13; i++) {
+      const th = (-58 + i * 24.6) * Math.PI / 180, x = 30 + 8 * Math.cos(th), y = 42.4 + 8 * Math.sin(th), t = -58 + i * 24.6 + (i < 6.5 ? -90 : 90);
+      for (const s of [1, -1]) { const a = t + s * 34, z = a * Math.PI / 180, cx = r1(x + 2.3 * Math.cos(z)), cy = r1(y + 2.3 * Math.sin(z)); d += `<ellipse cx="${cx}" cy="${cy}" rx="2.4" ry=".75" transform="rotate(${r1(a)} ${cx} ${cy})"/>`; }
+      if (i % 3 === 1) o += `<circle cx="${r1(x)}" cy="${r1(y)}" r="1.05"/>`;
+    }
+    return `<path d="M34.2 35.6A8 8 0 1 1 25.8 35.6" fill="none" stroke="${G}" stroke-width=".9" stroke-linecap="round"/><g fill="${G}">${d}${o}</g><g fill="${B}" opacity=".55">${o}</g>`;
   }
   if (e === 'sol') { let d = ''; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, b1 = a - .16, b2 = a + .16; d += `M${r1(30 + 5.6 * Math.cos(b1))} ${r1(42 + 5.6 * Math.sin(b1))}L${r1(30 + 9.6 * Math.cos(a))} ${r1(42 + 9.6 * Math.sin(a))}L${r1(30 + 5.6 * Math.cos(b2))} ${r1(42 + 5.6 * Math.sin(b2))}z`; } return `<path d="${d}" fill="${G}"/><circle cx="30" cy="42" r="4.6" fill="${G}"/>`; }
   return text('PP', 12);
@@ -1347,6 +1410,15 @@ function ppSealSvg(s, size) {
     }
     ring = `<g fill="${T}" opacity=".85">${ring}</g>`;
   }
+  if (s === 'olive') {
+    /* two sprays of olive round the letters, open at the top: leaves in pairs along each stem, two olives */
+    ring = '';
+    for (let i = 0; i < 6; i++) for (const m of [0, 1]) for (const k of [38, -38]) {
+      const th = (108 + i * 22) * Math.PI / 180, a = 108 + i * 22 + 90 + k, z = a * Math.PI / 180, x0 = 20 + 11.2 * Math.cos(th) + 1.9 * Math.cos(z), y = r1(20 + 11.2 * Math.sin(th) + 1.9 * Math.sin(z)), x = r1(m ? 40 - x0 : x0);
+      ring += `<ellipse cx="${x}" cy="${y}" rx="2.1" ry=".72" transform="rotate(${r1(m ? -a : a)} ${x} ${y})"/>`;
+    }
+    ring = `<g fill="${T}" opacity=".95">${ring}<circle cx="16.4" cy="31.6" r="1.05"/><circle cx="23.6" cy="31.6" r="1.05"/></g><path d="M20 31.2A11.2 11.2 0 0 1 14.6 10.2M20 31.2A11.2 11.2 0 0 0 25.4 10.2" fill="none" stroke="${T}" stroke-width=".7" opacity=".95"/>`;
+  }
   return `<svg viewBox="0 0 40 40" width="${z}" height="${z}"><path d="M20 2.5l3.2 3 4.3-.9 1.6 4.1 4.2 1.4-.4 4.4 3.3 2.9-2.2 3.8 1.6 4.1-3.7 2.4-.3 4.4-4.4.3-2.4 3.7-4.1-1.6L20 37.5l-3-3.3-4.3.9-1.6-4.1-4.2-1.4.4-4.4L4 22.3l2.2-3.8-1.6-4.1 3.7-2.4.3-4.4 4.4-.3 2.4-3.7 4.1 1.6z" fill="${W}"/>${ring}<text x="20" y="24.3" text-anchor="middle" font-family="Georgia,serif" font-size="11.5" font-weight="700" fill="${T}">PP</text></svg>`;
 }
 
@@ -1387,5 +1459,5 @@ function ppTutor(k, hand, sa, seed) {
   for (const st of PP_DECK) sb[st] = ppClamp(ppVal(sa, st) + ppStep(Math.round((rnd() * 24 - 12) * 10) / 10, st), st);
   return { sb, pb: ppAuto(hand, sb), hint: [], show: false };
 }
-return Object.freeze({PP, PP_GROUPS, PP_GROUP_NAME, PP_TOP, PP_VICTOR, PP_GROUP_SEALS, PP_FEAT, PP_FEAT_ALL, PP_STATS, PP_G, PP_MOST, PP_LEAST, PP_STAT_NAME, PP_FIGS, PP_DECK, PP_MAX, ppMax, PP_UNIT, ppFigs, ppNums, ppWeek, ppWeekStart, ppSeasonStart, ppSeasonEnd, ppSeason, ppDay, ppOpen, ppCard, ppKind, ppRng, ppShuffle, ppHand, ppVal, ppTake, ppStrength, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, PP_RUNG_TOP, ppRung, ppRungName, PP_PLACE, ppPlace, ppGain, ppLoss, ppChallenge, ppRecord, ppRoll, ppToday, ppAfterNoon, ppTickets, ppMoreAt, ppMoreText, ppDrawTurn, ppPotOpen, ppPotAdd, ppCashIn, ppSwapsLeft, ppSettle, ppDayStat, ppStatAdd, ppCardTally, ppFoeTally, ppWhy, ppNearest, ppCardRates, ppBestWorst, ppNemesis, ppStrengths, ppCupTable, PP_THEMES, PP_THEME, PP_STD, PP_STD_ALL, ppThemeCard, ppThemeIn, PP_HOME, ppHome, ppSaturnalia, ppCupTheme, ppDayTheme, ppOffer, ppThemeCards, ppMastery, ppThemeBits, ppThemeNew, ppThemeKeep, ppThemeRates, ppBestWorstTheme, ppRegionOk, ppRegions, ppFeats, PP_HONOURS, ppHonours, ppHonoursClean, ppHonoursNew, ppHonoursKeep, ppThemeTk, ppStats, ppMeetWhy, ppCanMeet, PP_MEET_WHY, ppRankPlaces, ppLineId, PP_GATE, PP_BRASS, PP_LV_G, PP_CD_ALL, ppHas, PP_STUDIO_AT, PP_STUDIO_KINDS, PP_STUDIO, PP_TONES, PP_SEAL_TONES, PP_CD0, PP_PACK_BACKS, ppPackBack, ppCdClean, ppCd, ppCdCheck, ppUnlocksAt, ppUnlocked, ppStudioLv, PP_CRATE_SEASON, PP_CRATES, PP_CRATE_ALL, PP_CRATE_IDS, ppCrateBits, ppCrateIds, ppCrateNew, ppCrateKeep, PP_RUNGS, PP_RUNG_IDS, ppRungs, ppRungIds, ppFirstGate, ppRungNew, ppRungKeep, ppInitials, ppBackSvg, ppPackBackSvg, ppSealSvg, PP_TUTOR, ppTutor});
+return Object.freeze({PP, PP_GROUPS, PP_GROUP_NAME, PP_TOP, PP_VICTOR, PP_GROUP_SEALS, PP_FEAT, PP_FEAT_ALL, PP_STATS, PP_G, PP_MOST, PP_LEAST, PP_STAT_NAME, PP_FIGS, PP_DECK, PP_MAX, ppMax, PP_UNIT, ppFigs, ppNums, ppWeek, ppWeekStart, ppSeasonStart, ppSeasonEnd, ppSeason, ppDay, ppOpen, ppCard, ppKind, ppRng, ppShuffle, ppHand, ppVal, ppTake, ppStrength, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, PP_RUNG_TOP, ppRung, ppRungName, PP_PLACE, ppPlace, ppGain, ppLoss, ppChallenge, ppRecord, ppRoll, ppToday, ppAfterNoon, ppTickets, ppMoreAt, ppMoreText, ppDrawTurn, ppPotOpen, ppPotAdd, ppCashIn, ppSwapsLeft, ppSettle, ppDayStat, ppStatAdd, ppCardTally, ppFoeTally, ppWhy, ppNearest, ppCardRates, ppBestWorst, ppNemesis, ppStrengths, ppCupTable, PP_THEMES, PP_THEME, PP_STD, PP_STD_ALL, ppThemeCard, ppThemeIn, PP_HOME, ppHome, ppSaturnalia, ppCupTheme, ppDayTheme, ppOffer, ppThemeCards, ppMastery, ppThemeBits, ppThemeNew, ppThemeKeep, ppThemeRates, ppBestWorstTheme, ppRegionOk, ppRegions, ppFeats, PP_HONOURS, ppHonours, ppHonoursClean, ppHonoursNew, ppHonoursKeep, ppThemeTk, ppStats, ppMeetWhy, ppCanMeet, PP_MEET_WHY, ppRankPlaces, ppLineId, PP_GATE, PP_BRASS, PP_LV_G, PP_VASE, PP_OLIVE, PP_CD_ALL, PP_WON_BY, ppWonBy, ppHas, PP_STUDIO_AT, PP_STUDIO_KINDS, PP_STUDIO, PP_TONES, PP_SEAL_TONES, PP_CD0, PP_PACK_BACKS, ppPackBack, ppCdClean, ppCd, ppCdCheck, ppUnlocksAt, ppUnlocked, ppStudioLv, PP_CRATE_SEASON, PP_CRATES, PP_CRATE_ALL, PP_CRATE_IDS, ppCrateBits, ppCrateIds, ppCrateNew, ppCrateKeep, PP_RUNGS, PP_RUNG_IDS, ppRungs, ppRungIds, ppFirstGate, ppOliveCrown, ppRungNew, ppRungKeep, ppInitials, ppBackSvg, ppPackBackSvg, ppSealSvg, PP_TUTOR, ppTutor});
 };
