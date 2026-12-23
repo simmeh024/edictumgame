@@ -6,6 +6,9 @@
 //   - a player's nation: no war without one. The declaration opens the form, and a war put in the record all the same is
 //     refused by the server and taken back out; once the time to answer has passed the war begins from its box, is saved,
 //     and the casus belli is spent; a nation too small to attack is sent none;
+//   - no war after all (#842): the computer nation answers with a counter-offer, its sender takes it; the test nation makes
+//     one of its own, which the computer nation takes; and it gives in to a player's nation: its hexes, a city and the
+//     reparations are handed over by its own game, the city keeps standing under its new holder, and both are told;
 //   - in a real region while ca1 is off: refused;
 //   - the form at a phone's width, with nothing wider than the screen.
 // Every rule and limit is test/ca-casus.test.mjs's; on the emulators alone, test/ca-casus-store.test.mjs.
@@ -140,6 +143,33 @@ await O.reload(); await ready(O); await until(async () => (await mine()).in.leng
 check('and it does not come back', !(await O.$('#cas-dlg')));
 check('the bell has it', (await O.evaluate(() => window.EDICTUM_PROBE.caCasus.notes())).some(x => /has sent you a casus belli/.test(x.txt)));
 
+/* -- 4b. a counter-offer, taken: the computer nation's by this one, and this one's by the computer nation (#842) -- */
+const pub = async () => doc(await frGet('caPublic/' + me)) || {}, lne = () => O.evaluate(() => (G.S.nation.lne || []).length);
+await visit(npcs[0]);
+const ans = await O.evaluate(id => window.claude.use('civic').then(a => a.request({ op: 'frScenario', s: 'casusans', npc: id })).then(r => r, e => ({ err: e.message })), npcs[0]);
+check('the scenario has it answer with a counter-offer', ans.ok === true && ans.gave === false, JSON.stringify(ans));
+check('a pop-up brings the counter-offer, beside what was demanded', await until(async () => /makes you a counter-offer[\s\S]*It offers to:[\s\S]*Apologise in public[\s\S]*If you take it/i.test(await dlg()), 20000), await dlg());
+await shot('#cas-dlg .cas', 'offer-in');
+await O.click('#cas-take');
+check('taken: settled, and there is no war', await until(async () => { const c = await casus(sent.id); return c.st === 'gave' && c.g.o === true && !(await O.$('#cas-dlg')); }, 20000), JSON.stringify(await casus(sent.id)) + await dlg());
+check('its box says so', await until(async () => /Casus belli settled by a counter-offer/i.test(await box()), 15000), await box());
+check('won without a shot: counted by the server', (await pub()).wn === 1, JSON.stringify(await pub()));
+check('and the page knows it, for the achievement and the factbook', await until(() => O.evaluate(() => window.EDICTUM_PROBE.caCasus.casWon(G.S.uid) === 1), 15000));
+await visit(from);
+check('the box of the one it was sent offers both answers', await until(async () => /Make a counter-offer/.test(await box()) && /Give in/.test(await box()), 20000), await box());
+await O.click('.rel-card [data-cas="counter"]');
+check('the counter-offer’s form holds only what was demanded', await until(async () => /A counter-offer to/.test(await dlg()), 10000) && (await O.$$('#cas-dlg .cas-ds li')).length === 3 && await O.$eval('#cas-offer', b => b.disabled), await dlg());
+await O.check('#cas-d-tribute'); await O.selectOption('#cas-tribute', '7'); await O.check('#cas-d-pay');
+check('it says what follows, with the reparations worked out', /You offer to pay tribute for 7 days and pay 10% of your stockpile/.test(await dlg()) && /You pay \d[\s\S]* in reparations, 10% of your stockpile/.test(await dlg()), await dlg());
+await shot('#cas-dlg .cas', 'offer');
+/* the stockpile just before the press and just after it: read later, a reward could have come in between (the honour raises
+   the leader's rank, and a rank pays iron and goods) */
+const [st0, st1] = await O.evaluate(() => { const now = () => ({ ...G.S.nation.stock }), a = now(); document.getElementById('cas-offer').click(); return [a, now()]; });
+check('the computer nation takes it, and it is settled', await until(async () => { const c = await casus(scen.id); return c && c.st === 'gave' && c.g.o === true && c.g.ok > 0; }, 30000), JSON.stringify(await casus(scen.id)) + await dlg());
+check('and says so once, with no pop-up on top', await until(async () => !(await O.$('#cas-dlg')), 5000) && await sleep(2500).then(async () => !(await O.$('#cas-dlg'))), await dlg());
+const cp = await casus(scen.id); check('its reparations are paid out of the stock', Object.keys(cp.g.pay || {}).length > 0 && Object.entries(cp.g.pay).every(([k, v]) => Math.abs(st0[k] - st1[k] - v) < 1) && await until(async () => (await lne()) === 0, 40000), JSON.stringify([st0, st1, cp.g.pay, await lne()]));
+check('its tribute runs, on the Reach’s clock', cp.g.te - cp.g.at === 7 * 86400000 / 4 && JSON.stringify(await O.evaluate(() => window.EDICTUM_PROBE.caCasus.casTribs(G.S.uid, Date.now()))) === JSON.stringify([[me, -1]]), JSON.stringify(cp.g));
+
 /* -- 5. a player's nation -- */
 await visit(WEAK);
 check('a nation too small to attack is sent none, in the server’s words', await until(async () => /Brask is too small to attack/.test(await box()), 25000) && !(await O.$('.rel-card [data-cas="open"]')), await box());
@@ -161,6 +191,28 @@ await shot('.rel-card', 'ready');
 await O.click('.rel-card [data-act="war-ask"]'); await O.waitForSelector('.rel-card [data-act="war-declare"]', { timeout: 10000 }); await O.click('.rel-card [data-act="war-declare"]');
 check('and does: saved, noted, and the casus belli spent', await until(async () => { const r = await mineRec(), c = await casus(c2.id), d = doc(await frGet(`caForces/${me}/dec/${EVEN}`)); return !!(r.wars || {})[EVEN] && c.st === 'war' && c.live === false && c.wb === me && !!d; }, 30000), JSON.stringify([((await mineRec()) || {}).wars, await casus(c2.id)]));
 
+/* -- 5b. given in to a player's nation: two hexes, a city and reparations, handed over by this game (#842) -- */
+const land = await O.evaluate(() => { const T = G.territory(), i = T.byId[G.S.uid], o = []; for (let c = 0; c < G.MAP.N && o.length < 3; c++) if (T.owner[c] === i && !T.isCap[c]) o.push(c); return o; });
+check('it has land beside its capital', land.length === 3, JSON.stringify(land));
+await O.evaluate(c => { const n = G.clone(G.S.nation); n.cities = (n.cities || []).concat({ ...(n.cities[0] || {}), id: 'e2eporto', c, nm: 'Porto', cap: undefined, b: [] }); G.commit(n); G.PG.saveSoon(); }, land[2]);
+check('and a city there', await until(async () => ((await mineRec()).cities || []).some(c => c.c === land[2]), 20000));
+const tw = Date.now(), CID = 'cbE2eGiveIn1';
+check('a player’s nation sends one', await put('caCasus/' + CID, { v: 1, t: tw, reg: FR, p: [me, WEAK].sort().join('~'), u: WEAK, un: 'Brask', d: me, dn: 'Ownerland', r: 'land', m: [{ k: 'hex', c: land.slice(0, 2) }, { k: 'city', c: land[2], nm: 'Porto' }, { k: 'pay', n: 25 }], at: tw, w: tw + 2250000, x: tw + 67000000, a: tw + 302000000, st: 'on', live: true, open: true, cv: 1, due: '' }));
+check('its pop-up offers the two answers', await until(async () => /Brask has sent you a casus belli/.test(await dlg()) && !!(await O.$('#cas-dlg [data-cas="give"]')) && !!(await O.$('#cas-dlg [data-cas="counter"]')), 20000), await dlg());
+await O.click('#cas-dlg [data-cas="give"]');
+check('giving in says first what it means', await until(async () => /Give in to Brask/.test(await dlg()) && /2 hexes [\s\S]* go to Brask/.test(await dlg()) && /The city of Porto goes to Brask, which decides what becomes of it/.test(await dlg()) && /in reparations, 25% of your stockpile/.test(await dlg()), 10000), await dlg());
+await shot('#cas-dlg .cas', 'give');
+await O.click('#cas-give');
+check('given in: the server keeps it, with a land deal of its own', await until(async () => { const c = await casus(CID); return c.st === 'gave' && !!c.g.l; }, 25000), JSON.stringify(await casus(CID)) + await dlg());
+check('the game hands the land over by itself, and the settlement is kept', await until(async () => { const c = await casus(CID), D = doc(await frGet('land/' + c.g.l)); return c.g.ok > 0 && D.st === 'done'; }, 60000), JSON.stringify([await casus(CID), (await mineRec()).bx]));
+const owns = await O.evaluate(l => { const T = G.territory(); return l.map(c => (T.list[T.owner[c]] || {}).id); }, land), town = await O.evaluate(c => { const T = G.territory(); return { occ: T.occ[c], orig: (T.list[T.orig[c]] || {}).id, bx: (G.S.nation.bx || []).find(e => e.c === c) }; }, land[2]);
+check('on the map it is Brask’s, all three', owns.every(x => x === WEAK), JSON.stringify(owns));
+check('and the city keeps standing there, its new holder’s to decide on', town.occ === 1 && town.orig === me && town.bx.ci === 1, JSON.stringify(town));
+check('sealed in both ledgers, and Brask has won without a shot', /casus/.test(JSON.stringify(await frGet(`caLedger/${WEAK}/p/0`))) && (doc(await frGet('caPublic/' + WEAK)) || {}).wn === 1);
+await visit(WEAK);
+check('neither may begin a war now', await until(async () => /Casus belli settled/i.test(await box()) && !(await O.$('.rel-card [data-act="war-ask"]')) && !(await O.$('.rel-card [data-cas="open"]')), 20000), await box());
+await shot('.rel-card', 'settled');
+
 /* -- 6. a real region while ca1 is off -- */
 const real = await A.evaluate(() => window.claude.use('civic').then(a => a.request({ op: 'caCasus', id: 'cbRealRegio1', d: 'someone', r: 'border', m: [{ k: 'sorry' }] })).then(r => r, e => ({ msg: e.message })));
 check('in a real region it is refused', /not open yet|not available|Found your nation/i.test(real.msg || ''), JSON.stringify(real));
@@ -174,5 +226,13 @@ check('at phone width nothing of the form is wider than the screen', wide.n > 30
 await O.screenshot({ path: `${OUT}/ca-casus-phone.png` });
 await O.keyboard.press('Escape');
 check('Escape closes it', await until(async () => !(await O.$('#cas-dlg')), 5000));
+/* the counter-offer's form too */
+const tp = Date.now();
+await put('caCasus/cbE2ePhone01', { v: 1, t: tp, reg: FR, p: [me, npcs[2]].sort().join('~'), u: npcs[2], un: 'A computer nation', d: me, dn: 'Ownerland', r: 'border', m: [{ k: 'hex', c: await O.evaluate(() => { const T = G.territory(), i = T.byId[G.S.uid], o = []; for (let c = 0; c < G.MAP.N && o.length < 3; c++) if (T.owner[c] === i && !T.isCap[c]) o.push(c); return o; }) }, { k: 'tribute', n: 14 }, { k: 'pay', n: 25 }], at: tp, w: tp + 2250000, x: tp + 67000000, a: tp + 302000000, st: 'on', live: true, open: true, npc: true, cv: 1, due: '' });
+await until(async () => !!(await O.$('#cas-dlg [data-cas="counter"]')), 20000); await O.click('#cas-dlg [data-cas="counter"]'); await until(async () => /A counter-offer to/.test(await dlg()), 10000);
+if (await O.$eval('#cas-d-hex', b => !b.disabled)) { await O.check('#cas-d-hex'); await O.locator('#cas-dlg [data-cas="hex"]').first().click(); } await O.check('#cas-d-pay'); await sleep(400);
+const wide2 = await O.evaluate(() => { const W = document.documentElement.clientWidth, seen = [...document.querySelectorAll('#cas-dlg .cas, #cas-dlg .cas *:not(polygon)')].filter(e => e.getBoundingClientRect().width > 0); return { n: seen.length, over: seen.filter(e => e.getBoundingClientRect().right > W + 1).map(e => String(e.className || e.tagName)).slice(0, 5) }; });
+check('nor of the counter-offer', wide2.n > 30 && wide2.over.length === 0 && /1 of \d chosen/.test(await dlg()), JSON.stringify(wide2) + await dlg());
+await O.screenshot({ path: `${OUT}/ca-casus-phone-offer.png` });
 
 await finish();

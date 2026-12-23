@@ -257,7 +257,7 @@ function collectConquests(at){
 }
 function readConquests(at){
   const out=[];
-  const add=(id,n)=>{if(!n)return;if(Array.isArray(n.conq))for(const e of n.conq)if(e.n||sealed(id,e,n))out.push({c:e.c,t:e.t,o:e.n||id,src:id,npc:!!e.n,w:e.w,d:e.d});if(Array.isArray(n.claims))for(const e of n.claims)out.push({c:e.c,t:e.t,o:id,src:id,claim:true});if(Array.isArray(n.bx))for(const e of n.bx)out.push({c:e.c,t:e.t,o:e.to,src:id,bx:true,fr:e.fr,wr:e.wr===1});};
+  const add=(id,n)=>{if(!n)return;if(Array.isArray(n.conq))for(const e of n.conq)if(e.n||sealed(id,e,n))out.push({c:e.c,t:e.t,o:e.n||id,src:id,npc:!!e.n,w:e.w,d:e.d});if(Array.isArray(n.claims))for(const e of n.claims)out.push({c:e.c,t:e.t,o:id,src:id,claim:true});if(Array.isArray(n.bx))for(const e of n.bx)out.push({c:e.c,t:e.t,o:e.to,src:id,bx:true,fr:e.fr,wr:e.wr===1,ci:e.ci===1});};
   if(S.nation)add(myId(),S.nation);
   if(S.mode!=='local')for(const id of Object.keys(S.world))if(id!==S.uid)add(id,S.world[id]);
   if(S.mode!=='local')for(const id of Object.keys(HIDN.w))if(id!==S.uid&&!S.world[id])add(id,HIDN.w[id]);
@@ -428,7 +428,11 @@ function territory(extra){
     if(e.bx){const fi=byId[e.fr];if(fi===undefined||cur!==fi||!(e.fr===e.src||(e.o===e.src&&NPC_SET.has(e.fr))))continue;over.set(e.c,oi);moved=true;
       /* a hex taken in war and handed to another nation (wr, warGive) stays land taken in war: still counted as lost by
          the nation it was taken from, and the new holder may hand it on or give it back in its turn */
-      if(e.wr&&how.get(e.c)===2)continue;how.set(e.c,1);nat.set(e.c,oi);continue;}
+      if(e.wr&&how.get(e.c)===2)continue;
+      /* a city handed over with its hex, as a casus belli that was settled asked (ci): as one taken in war, so it keeps
+         working and its new holder decides what becomes of it */
+      if(e.ci){if(how.get(e.c)!==2){how.set(e.c,2);nat.set(e.c,fi);}tk[e.c]=e.t;continue;}
+      how.set(e.c,1);nat.set(e.c,oi);continue;}
     /* a capital its nation lost while its government moved on (the capital moves): the attacker's, as the referee's fall
        says (F.a took F.c from F.d at F.ft), also when the land around it is nobody's once the capital has gone */
     {const F=cur<0&&!e.npc?MV.get(e.c):null;if(F&&F.a===e.src&&F.d===e.d&&Math.abs(e.t-F.ft)<=1000){over.set(e.c,oi);how.set(e.c,2);tk[e.c]=e.t;const di=byId[F.d];if(di!==undefined)nat.set(e.c,di);moved=true;continue;}}

@@ -3,11 +3,15 @@
    on a small map of the border, stretch by stretch. A press sends it (civic op caCasus) under the form's own id, so a
    request sent twice makes one. pop: the pop-up of one sent to this nation. box: the war box of another nation, where one
    is sent, counts down, and its war begins. office: this nation's own, on the war office's page.
+   giveIn: what giving in to one means, line by line, before the press that does it (#842). counter: the counter-offer: fewer
+   of its hexes, less of the rest, or an apology. pop also shows a counter-offer to its sender, who takes it there, and
+   a settlement to the side that waited for it. Each is one press of civic op caCasusAns; reparations are set aside from
+   the stock before it, as in any land deal, and come back if the server refuses.
    The rules and the words of a demand are the server's (lazy page cacasuscore, written from functions/ca-casus-core.js).
    G is what the game lends this file (LZ_API.cacasus, game/parts/js/2026-12-23-ca-casus.js). */
 (window.EdictumLazy || (window.EdictumLazy = {})).cacasus = function (G) {
   'use strict';
-  const { S, CCB, MAP, HEX_R, HEX_W, esc, cap1, toast, fmtDate, peaceWhen, placePhrase, findNation, myId, territory, cityList, cityLabel, cityState, alliancesOf, hexDist, caCfg, regMs, lzMod, cpwVs, casName, reach, casOf, casHold, casSeen, casGone, casDraw, casTick, casLeft, go, centerMain, updateMapPanel, redrawMaps, NEAR_Z } = G;
+  const { S, CCB, MAP, HEX_R, HEX_W, esc, cap1, toast, fmtDate, MAP_NUM, stockNow, ldSetAside, ldGiveBack, ldEscOf, ldPayWords, ldNetPay, ldTotal, ldStep, can, peaceWhen, placePhrase, findNation, myId, territory, cityList, cityLabel, cityState, alliancesOf, hexDist, caCfg, regMs, lzMod, cpwVs, casName, reach, casOf, casHold, casSeen, casGone, casDraw, casTick, casLeft, go, centerMain, updateMapPanel, redrawMaps, NEAR_Z } = G;
   const K = () => lzMod('cacasuscore');
   const FRONT_R = 4, FRONTS = 6;
   const times = now => { const C = K(), v = {}; for (const k of Object.values(C.CAS_CFG)) v[k] = caCfg(k); return { T: C.casTimes(v, now, regMs), bl: C.casBlame(v, now, regMs) }; };
@@ -15,6 +19,12 @@
   const when = t => esc(peaceWhen(t, Date.now()));
 
   /* ── the other nation's land, cities and alliances to choose from ── */
+  /* the hexes within FRONT_R of hex c */
+  function around(c) {
+    const cells = [c], had = new Set(cells); let fr = [c];
+    for (let d = 0; d < FRONT_R; d++) { const nx = []; for (const a of fr) for (let k = 0; k < 6; k++) { const v = MAP.nbr[a * 6 + k]; if (v >= 0 && !had.has(v)) { had.add(v); nx.push(v); cells.push(v); } } fr = nx; }
+    return cells;
+  }
   /* stretches of the border: the hexes of theirs nearest to ours, each stretch the ones around the next nearest */
   function fronts(id) {
     const T = territory(), mi = T.byId[myId()], ei = T.byId[id], out = [];
@@ -31,9 +41,7 @@
       ring = next;
     }
     return out.map(c => {
-      const cells = [c], had = new Set(cells); let fr = [c];
-      for (let d = 0; d < FRONT_R; d++) { const nx = []; for (const a of fr) for (let k = 0; k < 6; k++) { const v = MAP.nbr[a * 6 + k]; if (v >= 0 && !had.has(v)) { had.add(v); nx.push(v); cells.push(v); } } fr = nx; }
-      return { c, cells: cells.map(i => ({ i, t: T.owner[i] === ei ? (towns.has(i) ? 'town' : 'them') : T.owner[i] === mi ? 'me' : MAP.T[i] >= 2 ? 'land' : 'sea' })) };
+      return { c, cells: around(c).map(i => ({ i, t: T.owner[i] === ei ? (towns.has(i) ? 'town' : 'them') : T.owner[i] === mi ? 'me' : MAP.T[i] >= 2 ? 'land' : 'sea' })) };
     });
   }
   function options(id) {
@@ -62,18 +70,24 @@
   }
   const demands = f => Object.keys(K().CAS_DEMANDS).filter(k => f.on[k]).map(k => k === 'hex' ? { k, c: [...f.hex] } : k === 'city' ? { k, c: f.city, nm: (f.o.cities.find(c => c.c === f.city) || {}).nm }
     : k === 'tribute' ? { k, n: f.tribute } : k === 'pay' ? { k, n: f.pay } : k === 'leave' ? { k, a: f.leave, nm: (f.o.pacts.find(p => p.a === f.leave) || {}).nm } : { k });
+  /* the hexes of a counter-offer: those demanded that this nation still holds, each stretch of them on a map of its own */
+  function stretches(cells) {
+    const T = territory(), mi = T.byId[myId()], out = [];
+    for (const c of cells) if (!out.some(F => F.cells.some(x => x.i === c))) out.push({ c, cells: around(c).map(i => ({ i, t: cells.includes(i) ? 'them' : T.owner[i] === mi ? 'me' : MAP.T[i] >= 2 ? 'land' : 'sea' })) });
+    return out;
+  }
   const pick = (id, label, val, opts) => `<label class="cas-pick" for="${id}"><span class="lbl">${label}</span><select class="input" id="${id}">${opts.map(([v, n]) => `<option value="${esc(v)}"${String(v) === String(val) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
   function hexMap(f) {
-    const F = f.o.fronts[f.at], C = K(), W = MAP.COLS * HEX_W, x0 = MAP.cx[F.c], y0 = MAP.cy[F.c], full = f.hex.size >= C.CAS_HEX_MAX;
+    const F = f.o.fronts[f.at], C = K(), W = MAP.COLS * HEX_W, x0 = MAP.cx[F.c], y0 = MAP.cy[F.c], max = f.max || C.CAS_HEX_MAX, full = f.hex.size >= max;
     const at = i => { let dx = MAP.cx[i] - x0; if (dx > W / 2) dx -= W; else if (dx < -W / 2) dx += W; return [dx, MAP.cy[i] - y0]; };
     const poly = (x, y) => Array.from({ length: 6 }, (_, k) => { const a = Math.PI / 180 * (60 * k - 90); return `${(x + Math.cos(a) * HEX_R).toFixed(1)},${(y + Math.sin(a) * HEX_R).toFixed(1)}`; }).join(' ');
     const w = (FRONT_R * 2 + 1) * HEX_W + 4, h = (FRONT_R * 1.5 * 2 + 2) * HEX_R + 4;
     const cells = F.cells.map(({ i, t }) => { const [x, y] = at(i), on = f.hex.has(i);
       return t !== 'them' ? `<polygon class="cas-x cas-${t}" points="${poly(x, y)}"/>`
         : `<polygon class="cas-x cas-them${on ? ' on' : ''}" id="cas-hx-${i}" data-cas="hex" data-c="${i}" role="checkbox" tabindex="0" aria-checked="${on}"${full && !on ? ' aria-disabled="true"' : ''} aria-label="A hex ${esc(placePhrase(i))}" points="${poly(x, y)}"/>`; }).join('');
-    return `<div class="cas-map"><svg viewBox="${(-w / 2).toFixed(1)} ${(-h / 2).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" role="group" aria-label="Their land by your border">${cells}</svg>
-      <p class="cas-key"><span><i class="cas-k-them"></i>Theirs: press to choose</span>${[['me', 'Yours'], ['town', 'A city']].filter(([t]) => F.cells.some(c => c.t === t)).map(([t, n]) => `<span><i class="cas-k-${t}"></i>${n}</span>`).join('')}</p>
-      <p class="hint" aria-live="polite">${f.hex.size} of ${C.CAS_HEX_MAX} chosen.${f.o.fronts.length > 1 ? ` <button type="button" class="linkish" id="cas-front" data-cas="front">Another stretch of their land</button>` : ''}</p></div>`;
+    return `<div class="cas-map"><svg viewBox="${(-w / 2).toFixed(1)} ${(-h / 2).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" role="group" aria-label="${f.ans ? 'The hexes they demand' : 'Their land by your border'}">${cells}</svg>
+      <p class="cas-key"><span><i class="cas-k-them"></i>${f.ans ? 'Demanded: press to offer' : 'Theirs: press to choose'}</span>${[['me', 'Yours'], ['town', 'A city']].filter(([t]) => F.cells.some(c => c.t === t)).map(([t, n]) => `<span><i class="cas-k-${t}"></i>${n}</span>`).join('')}</p>
+      <p class="hint" aria-live="polite">${f.hex.size} of ${max} chosen.${f.o.fronts.length > 1 ? ` <button type="button" class="linkish" id="cas-front" data-cas="front">${f.ans ? 'The next stretch' : 'Another stretch of their land'}</button>` : ''}</p></div>`;
   }
   function formBody() {
     const f = CCB.f, C = K(), x = findNation(f.d), nm = esc(casName(f.d, '')), now = Date.now(), { T, bl } = times(now), n = Object.values(f.on).filter(Boolean).length;
@@ -96,7 +110,7 @@
   /* drawn again, the focus kept on what was pressed */
   function draw() {
     const b = document.getElementById('cas-body'); if (!b || !CCB.f) return;
-    const a = document.activeElement && document.activeElement.id; b.innerHTML = formBody();
+    const a = document.activeElement && document.activeElement.id; b.innerHTML = CCB.f.ans === 'offer' ? offerBody() : CCB.f.ans ? giveBody() : formBody();
     const el = a && document.getElementById(a); if (el && !el.disabled) el.focus({ preventScroll: true });
   }
   async function send() {
@@ -115,21 +129,140 @@
 
   /* ── the pop-up of one sent to this nation ── */
   const asks = (c, you) => `<ul class="cas-asks">${c.m.map(m => `<li>${esc(cap1(K().casSay(m, you)))}${m.k === 'hex' || m.k === 'city' ? ` <span class="hint">${esc(placePhrase(m.k === 'hex' ? m.c[0] : m.c))}</span> <button type="button" class="linkish small" data-cas="show" data-c="${m.k === 'hex' ? m.c[0] : m.c}">Show on the map</button>` : ''}</li>`).join('')}</ul>`;
-  function pop(c) {
-    const now = Date.now(), who = esc(casName(c.u, c.un)), R = K().CAS_REASONS[c.r], x = findNation(c.u);
+  const writeTo = id => { const x = findNation(id); return x && !x.npc ? `<button type="button" class="btn ghost" data-cas="close" data-act="dm-open" data-id="${esc(id)}">Write to them</button>` : ''; };
+  /* kind: '' for one sent to this nation, 'o' for a counter-offer to one of its own, 'g' for one that was settled */
+  function pop(c, kind) {
+    if (kind === 'o') popOffer(c); else if (kind === 'g') popSettled(c); else popSent(c);
+    const d = document.getElementById('cas-dlg'); if (d) d.dataset.id = c.id + (kind || '');
+  }
+  function popOffer(c) {
+    const who = esc(casName(c.d, c.dn)), now = Date.now();
+    dialog('cas-pop', 'A counter-offer', `${who} makes you a counter-offer`, `<p>You demanded that it ${esc(K().casList(c.m))}. It offers to:</p>${asks({ m: c.o.m }, false)}
+      <p class="lbl-h">If you take it</p>${effects(c, c.o.m, c.o.pay)}<p class="cas-clock">You can take it until ${when(c.x)}${now < c.w ? `, or begin the war from ${when(c.w)}` : ', or begin the war'}.</p><p class="war-msg" id="cas-err" role="alert" hidden></p>
+      <div class="row cas-foot"><button type="button" class="btn" id="cas-take" data-cas="take" data-id="${esc(c.id)}">Take it</button><button type="button" class="btn ghost" id="cas-close" data-cas="close">Not now</button>${writeTo(c.d)}</div>`);
+  }
+  function popSettled(c) {
+    const mine = c.u === S.uid, who = esc(mine ? casName(c.d, c.dn) : casName(c.u, c.un));
+    dialog('cas-pop', 'No war', c.g.o ? `${who} takes your counter-offer` : `${who} gives in to your casus belli`, `<p>There is no war. This is what you agreed:</p>${effects(c, c.g.m, c.g.pay)}${mine && c.hon ? '<p class="cas-won"><b>Won Without a Shot.</b> Your demands were met with no war, and the region will remember it.</p>' : ''}
+      <div class="row cas-foot"><button type="button" class="btn" id="cas-close" data-cas="close">Close</button>${writeTo(mine ? c.d : c.u)}</div>`);
+  }
+  /* what may be answered to one sent to this nation: giving in until the war, one counter-offer in its time to answer */
+  function answers(c) {
+    const C = K(), now = Date.now(), may = a => !C.casAnswerWhy(c, S.uid, a, now), b = (a, t, cls) => `<button type="button" class="btn ${cls}" data-cas="${a}" data-id="${esc(c.id)}">${t}</button>`;
+    return c.d === S.uid && can() ? (may('offer') ? b('counter', 'Make a counter-offer…', '') : '') + (may('give') ? b('give', 'Give in…', 'ghost') : '') : '';
+  }
+  function popSent(c) {
+    const now = Date.now(), who = esc(casName(c.u, c.un)), R = K().CAS_REASONS[c.r];
     dialog('cas-pop', 'An ultimatum', `${who} has sent you a casus belli`, `<p>${R ? esc(R.s) : ''} So says ${who}, and it demands that you:</p>${asks(c, true)}
       <p class="cas-clock">${now < c.w ? `You have ${count(c.w)}, until ${when(c.w)}. From then on either of you may begin the war.` : `Your time to answer has passed. Either of you may begin the war until ${when(c.x)}.`}</p>
-      <p class="hint">Ready your divisions, call on your allies, or talk it over.</p>
-      <div class="row cas-foot"><button type="button" class="btn" id="cas-close" data-cas="war">Open the war office</button>${x && !x.npc ? `<button type="button" class="btn ghost" data-cas="close" data-act="dm-open" data-id="${esc(c.u)}">Write to them</button>` : ''}<button type="button" class="btn ghost" data-cas="close">Close</button></div>`);
-    const d = document.getElementById('cas-dlg'); if (d) d.dataset.id = c.id;
+      <p class="hint">Give in and there is no war, or offer less. You can answer later too, in the war office. Or ready your divisions and call on your allies.</p>
+      <div class="row cas-foot">${answers(c)}${writeTo(c.u)}<button type="button" class="btn ghost" id="cas-close" data-cas="war">Open the war office</button><button type="button" class="btn ghost" data-cas="close">Close</button></div>`);
+  }
+
+  /* ── giving in, and a counter-offer (#842) ── */
+  /* what carrying out m means, line by line, for the side of c that reads it. pay: the reparations as they are, or will be */
+  function effects(c, m, pay) {
+    const C = K(), give = c.d === S.uid, to = esc(casName(give ? c.u : c.d, give ? c.un : c.dn)), g = c.g && c.g.m === m ? c.g : null, te = g ? g.te : 0, over = g && g.ok, L = [];
+    for (const x of m) {
+      if (x.k === 'hex') { const n = x.c.length, h = n === 1 ? 'hex' : 'hexes'; L.push(give ? `${n} ${h} ${esc(placePhrase(x.c[0]))} ${over ? 'went' : n === 1 ? 'goes' : 'go'} to ${to}.${over ? '' : ` Your game hands ${n === 1 ? 'it' : 'them'} over by itself, within three days.`}` : `${n} ${h} ${esc(placePhrase(x.c[0]))} ${over ? 'came' : n === 1 ? 'comes' : 'come'} to you.${over ? '' : ` ${to} has three days to hand ${n === 1 ? 'it' : 'them'} over.`}`); }
+      else if (x.k === 'city') L.push(give ? `The city of ${esc(x.nm || 'yours')} ${over ? 'went' : 'goes'} to ${to}, which decides what becomes of it.` : `The city of ${esc(x.nm || 'theirs')} ${over ? 'came' : 'comes'} to you. Then you decide what becomes of it.`);
+      else if (x.k === 'tribute') L.push(`${give ? `You pay ${to}` : `${to} pays you`} ${Math.round(C.CAS_TRIB * 100)}% of ${give ? 'your' : 'its'} spare materials every day, ${te ? `until ${when(te)}` : `for ${x.n} days`}.`);
+      else if (x.k === 'pay') { const p = pay || {}; L.push(!ldTotal(p) ? (give ? 'Your stockpile is empty, so there are no reparations to pay.' : 'Its stockpile was empty: no reparations.') : give ? `You ${over ? 'paid' : 'pay'} ${esc(ldPayWords(p))} in reparations, ${x.n}% of your stockpile.` : `You ${over ? 'received' : 'receive'} ${esc(ldPayWords(ldNetPay(p)))} in reparations, after stamp duty.`); }
+      else if (x.k === 'leave') L.push(give ? `You leave ${esc(x.nm || 'the alliance')}${over ? '' : ' at once'}, and may not join it again before ${when(c.a)}.` : `${to} leaves ${esc(x.nm || 'the alliance')}, and may not join it again before ${when(c.a)}.`);
+      else L.push(give ? 'The region’s news carries your apology.' : `The region’s news carries the apology of ${to}.`);
+    }
+    L.push(`Neither of you can send the other a casus belli before ${when(c.a)}.`);
+    return `<ul class="cas-then cas-does">${L.map(t => `<li>${t}</li>`).join('')}</ul>`;
+  }
+  /* the reparations of a share of the stock now, with what is set aside for this answer already */
+  const dealId = (c, a) => S.uid + '_' + K().casDeal(c.id, a);
+  function payNow(c, m, a) {
+    const p = K().casOfKind(m, 'pay'); if (!p) return {};
+    const st = { ...stockNow(S.nation, Date.now()) }, e = ldEscOf(S.nation).find(x => x.id === dealId(c, a));
+    if (e) for (const k in e.r) st[k] = (st[k] || 0) + e.r[k];
+    return K().casPay(st, p.n);
+  }
+  /* the hexes of list still this nation's to give */
+  const ours = l => { const T = territory(), mi = T.byId[myId()]; return l.filter(i => mi !== undefined && T.owner[i] === mi && !T.isCap[i]); };
+  const inOf = id => CCB.in.get(id) || CCB.out.get(id);
+  function answerOpen(c, ans) {
+    if (!c || !can()) return;
+    const o = document.getElementById('cas-dlg'), back = CCB.opener; if (o) { if (o.dataset.id) casSeen(o.dataset.id, true); o.remove(); }
+    CCB.opener = back; const who = esc(casName(c.u, c.un)), hx = K().casOfKind(c.m, 'hex'), left = hx ? ours(hx.c) : [];
+    CCB.f = { ans, c: c.id, on: {}, hex: new Set(), at: 0, max: left.length, left, o: { fronts: stretches(left) }, tribute: 0, pay: 0, err: '' };
+    for (const x of c.m) if (x.n) CCB.f[x.k] = x.n;
+    dialog('cas-form', 'War office', ans === 'offer' ? `A counter-offer to ${who}` : `Give in to ${who}`, ans === 'offer' ? offerBody() : giveBody());
+  }
+  const foot = (f, id, act, label, off, miss) => `${f.err ? `<p class="war-msg" role="alert">${esc(f.err)}</p>` : ''}<div class="row cas-foot"><button type="button" class="btn ${id === 'cas-give' ? 'danger solid' : ''}" id="${id}" data-cas="${act}"${off || miss || CCB.busy ? ' disabled' : ''}${miss ? ' aria-describedby="cas-miss"' : ''}>${CCB.busy ? 'Sending…' : label}</button>`;
+  const gone = c => c.st === 'war' ? 'The war has begun: it is too late to answer.' : c.st === 'gave' ? 'It is settled already.' : 'It has ended already.';
+  function giveBody() {
+    const f = CCB.f, c = inOf(f.c), C = K(); if (!c || C.casAnswerWhy(c, S.uid, 'give', Date.now())) return `<p>${c ? gone(c) : 'It has ended already.'}</p><div class="row cas-foot"><button type="button" class="btn" id="cas-close" data-cas="close">Close</button></div>`;
+    const all = C.casHexes(c.m), stop = ours(all).length < all.length ? C.CAS_WHY.ca_cas_lost : '', may = !C.casAnswerWhy(c, S.uid, 'offer', Date.now());
+    return `<p>You do all that ${esc(casName(c.u, c.un))} demands, and there is no war:</p>${effects(c, c.m, payNow(c, c.m, 'give'))}${stop ? `<p class="war-msg" role="alert">${esc(stop)}</p>` : ''}
+      ${foot(f, 'cas-give', 'giveNow', 'Give in', stop)}${may ? `<button type="button" class="btn ghost" data-cas="counter" data-id="${esc(c.id)}">Make a counter-offer…</button>` : ''}<button type="button" class="btn ghost" id="cas-close" data-cas="close">Cancel</button></div>`;
+  }
+  const offered = (f, c) => Object.keys(K().CAS_DEMANDS).filter(k => f.on[k]).map(k => { const x = K().casOfKind(c.m, k) || { k }; return k === 'hex' ? { k, c: [...f.hex] } : x.n ? { k, n: f[k] } : { ...x }; });
+  function offerBody() {
+    const f = CCB.f, C = K(), c = inOf(f.c), why = c ? C.casAnswerWhy(c, S.uid, 'offer', Date.now()) : 'ca_cas_stale';
+    if (why) return `<p>${esc(C.CAS_WHY[why])}</p><div class="row cas-foot"><button type="button" class="btn" id="cas-close" data-cas="close">Close</button></div>`;
+    const nm = esc(casName(c.u, c.un)), n = Object.values(f.on).filter(Boolean).length, asked = k => C.casOfKind(c.m, k), city = asked('city');
+    const no = { hex: asked('hex') && !f.left.length ? 'You hold none of them any more.' : '', city: city && !ours([city.c]).length ? 'You no longer hold it.' : '' };
+    const words = { hex: x => `They demand ${x.c.length === 1 ? 'one hex' : x.c.length + ' hexes'}. Choose which to offer.`, city: x => cap1(C.casSay(x, true)) + '.', tribute: x => `They demand ${x.n} days.`, pay: x => `They demand ${x.n}% of your stockpile.`, leave: x => cap1(C.casSay(x, true)) + '.', sorry: x => x ? 'They demand one.' : 'Instead of what they demand. The region’s news carries it.' };
+    const sub = { hex: () => hexMap(f), tribute: x => pick('cas-tribute', 'For how long', f.tribute, C.CAS_DAYS.filter(d => d <= x.n).map(d => [d, d + ' days'])), pay: x => pick('cas-pay', 'How much', f.pay, C.CAS_SHARES.filter(s => s <= x.n).map(s => [s, s + '% of your stockpile'])) };
+    const rows = Object.entries(C.CAS_DEMANDS).filter(([k]) => k === 'sorry' || asked(k)).map(([k, D]) => { const off = !!no[k] || (!f.on[k] && n >= C.CAS_DEM_MAX);
+      return `<li class="${f.on[k] ? 'on' : ''}"><label class="cas-d"><input type="checkbox" id="cas-d-${k}" data-k="${k}"${f.on[k] ? ' checked' : ''}${off ? ' disabled' : ''}><span><b>${D.n}</b><small>${esc(no[k] || words[k](asked(k)))}</small></span></label>${f.on[k] && sub[k] ? sub[k](asked(k)) : ''}</li>`; }).join('');
+    const m = C.casDemands(offered(f, c)), less = m && C.casLess(c.m, m), miss = !n ? 'Choose what you offer.' : !m ? 'Choose the hexes you offer.' : !less ? 'That is all they demand. Offer less, or give in.' : '';
+    return `<p>${nm} demands that you ${esc(C.casList(c.m, true))}. Offer less, or an apology instead. You can make one counter-offer.</p>
+      <fieldset class="cas-f"><legend class="lbl-h">What you offer</legend><ul class="cas-ds">${rows}</ul></fieldset>
+      ${less ? `<p class="cas-sum">You offer to ${esc(C.casList(less, true))}.</p><p class="lbl-h">If they take it</p>${effects(c, less, payNow(c, less, 'offer'))}` : ''}
+      <ul class="cas-then"><li>${nm} can take it until ${when(c.x)}, or begin the war from ${when(c.w)}.</li>${less && C.casOfKind(less, 'pay') ? '<li>The reparations are set aside from your stockpile until then, and come back if it is not taken.</li>' : ''}<li>Until the war begins you can still give in to everything.</li></ul>
+      ${foot(f, 'cas-offer', 'offerNow', 'Make this offer', '', miss)}<button type="button" class="btn ghost" id="cas-close" data-cas="close">Cancel</button>${miss ? `<span class="hint" id="cas-miss">${miss}</span>` : ''}</div>`;
+  }
+  /* one answer sent: its reparations set aside first, and given back when the server says no. → '' or what went wrong */
+  async function reply(c, a, m) {
+    const pa = a === 'take' ? {} : payNow(c, m, a), key = dealId(c, a), away = 'The server could not be reached. Check your connection and try again.';
+    if (ldTotal(pa) && !await ldSetAside(key, pa)) { ldGiveBack([key]); return 'The reparations could not be set aside just now. Try again in a moment.'; }
+    let r = null;
+    try { const api = await window.claude.use('civic'); r = await api.request({ op: 'caCasusAns', id: c.id, a, ...(a === 'offer' ? { m } : {}), cv: MAP_NUM }); }
+    catch (e) { const code = e && e.code; if (code === 'unavailable' || code === 'internal' || code === 'deadline-exceeded' || !(e && e.message)) return away; ldGiveBack([key]); return e.message; }
+    if (!r || !r.ok || !r.casus) return away;
+    const n = r.casus; (n.u === S.uid ? CCB.out : CCB.in).set(n.id, n); CCB.live.set(n.id, n);
+    /* taken in the same moment, by a computer nation: the line below says so, and no pop-up says it again */
+    if (a === 'offer' && n.st === 'gave') casSeen(n.id + 'g', true);
+    setTimeout(() => { try { ldStep(); } catch (e) { } }, 400);
+    const who = casName(a === 'take' ? n.d : n.u, a === 'take' ? n.dn : n.un);
+    toast(a === 'give' ? `You gave in to ${who}. There is no war.` : a === 'take' ? `You took the counter-offer. There is no war with ${who}.` : n.st === 'gave' ? `${who} takes your counter-offer. There is no war.` : `Your counter-offer is with ${who}. It can take it until ${peaceWhen(n.x, Date.now())}.`);
+    return '';
+  }
+  async function answer(a) {
+    const f = CCB.f, c = f && inOf(f.c); if (!f || !f.ans || !c || CCB.busy) return;
+    if (K().casAnswerWhy(c, S.uid, a, Date.now())) { draw(); return; }
+    const m = a === 'offer' ? K().casLess(c.m, K().casDemands(offered(f, c))) : c.m; if (!m) return;
+    CCB.busy = true; f.err = ''; draw(); const why = await reply(c, a, m); CCB.busy = false;
+    if (why) { f.err = why; draw(); return; }
+    if (CCB.f === f) casGone(); casTick(); casDraw();
+  }
+  async function take(el) {
+    const c = CCB.out.get(el.dataset.id), d = document.getElementById('cas-dlg'), msg = document.getElementById('cas-err'); if (!c || !can() || CCB.busy) return;
+    CCB.busy = true; el.disabled = true; const why = await reply(c, 'take'); CCB.busy = false; el.disabled = false;
+    if (why) { if (msg && document.getElementById('cas-dlg') === d) { msg.textContent = why; msg.hidden = false; } else toast(why); return; }
+    if (d && document.getElementById('cas-dlg') === d) { casSeen(c.id + 'o', true); casGone(); } casTick(); casDraw();
   }
 
   /* ── the war box ── */
   /* where one stands, in words, seen by this nation */
   function status(c, x) {
     const C = K(), now = Date.now(), p = C.casPhase(c, now), mine = c.u === S.uid, nm = esc(x ? x.n.name : mine ? c.dn : c.un);
-    if (p === 'wait') return `<div class="war-box cas-box" data-ca="ca1"><p class="war-k">Casus belli: ${count(c.w)} to answer</p><p>${mine ? `You gave ${nm} until ${when(c.w)}. You demand that it:` : `${nm} gives you until ${when(c.w)}. It demands that you:`}</p>${asks(c, !mine)}<p class="hint">From then on either of you may begin the war, until ${when(c.x)}.</p></div>`;
-    if (p === 'ready') return `<div class="war-box cas-box" data-ca="ca1"><p class="war-k">Casus belli: the war may begin</p><p>${mine ? `The time you gave ${nm} has passed.` : `The time ${nm} gave you has passed.`} Either of you may begin the war until ${when(c.x)}.</p></div>`;
+    if (p === 'gave') {
+      const land = !c.g.ok, trib = c.g.te && c.g.te > now;
+      if (!(c.a > now || trib)) return '';
+      return `<div class="war-box calm cas-box" data-ca="ca1"><p class="war-k">Casus belli settled${c.g.o ? ' by a counter-offer' : ''}</p><p>${c.g.o ? `${mine ? `You took what ${nm} offered` : `${nm} took what you offered`}, and there is no war.` : mine ? `${nm} gave in to your demands, and there is no war.` : `You gave in to ${nm}, and there is no war.`}${land ? ' The land is being handed over.' : ''}</p>${effects(c, c.g.m, c.g.pay)}</div>`;
+    }
+    const brk = c.brk ? `<p>${mine ? `${nm} agreed to hand over land, and did not.` : `You agreed to hand over land, and it was not handed over.`} So this casus belli stands again.</p>` : '';
+    const offer = !c.o ? '' : mine ? `<div class="cas-off"><p><b>${nm} makes you a counter-offer.</b> It offers to ${esc(C.casList(c.o.m))}.</p>${can() ? `<button type="button" class="btn" data-cas="offer" data-id="${esc(c.id)}">See the counter-offer…</button>` : ''}</div>` : `<p class="cas-off"><b>Your counter-offer:</b> to ${esc(C.casList(c.o.m, true))}. ${nm} can take it until ${when(c.x)}.</p>`;
+    const act = mine ? '' : answers(c), row = act ? `<div class="row">${act}</div>` : '';
+    if (p === 'wait') return `<div class="war-box cas-box" data-ca="ca1"><p class="war-k">Casus belli: ${count(c.w)} to answer</p><p>${mine ? `You gave ${nm} until ${when(c.w)}. You demand that it:` : `${nm} gives you until ${when(c.w)}. It demands that you:`}</p>${asks(c, !mine)}${offer}<p class="hint">From then on either of you may begin the war, until ${when(c.x)}.</p>${row}</div>`;
+    if (p === 'ready') return `<div class="war-box cas-box" data-ca="ca1"><p class="war-k">Casus belli: the war may begin</p>${brk}<p>${mine ? `The time you gave ${nm} has passed.` : `The time ${nm} gave you has passed.`} Either of you may begin the war until ${when(c.x)}.</p>${mine ? '' : `<p>It demands that you:</p>${asks(c, true)}`}${offer}${row}</div>`;
     return '';
   }
   /* this nation's own has run out, or led to a war that is over: from when it can send the next */
@@ -138,7 +271,8 @@
   /* h: the box as it is; may: a war could be declared from it */
   function box(h, x, may) {
     const c = casOf(x.id), now = Date.now(), p = c ? K().casPhase(c, now) : '', nm = esc(x.n.name), H = casHold(x.id);
-    if (!may) return p === 'wait' || p === 'ready' ? status(c, x) + h : h;
+    if (!may) return p === 'wait' || p === 'ready' || p === 'gave' ? status(c, x) + h : h;
+    if (p === 'gave') return x.npc ? status(c, x) + h : status(c, x);
     const sendB = `<button type="button" class="btn ${x.npc ? 'ghost' : 'danger'}" data-cas="open" data-id="${esc(x.id)}">Send a casus belli…</button>`;
     if (p === 'ready') return status(c, x) + h.replace('>Declare war…</button>', '>Begin the war…</button>');
     if (p === 'wait') return x.npc ? status(c, x) + h : status(c, x);
@@ -150,15 +284,15 @@
     return ASK.test(h) ? h.replace(ASK, mine) : mine;
   }
   function office() {
-    const now = Date.now(), L = [...CCB.in.values(), ...CCB.out.values()].filter(c => c.st === 'on' && now <= c.x).sort((a, b) => a.w - b.w);
+    const now = Date.now(), L = [...CCB.in.values(), ...CCB.out.values()].filter(c => c.st === 'on' ? now <= c.x : c.st === 'gave' && K().casOver(c) > now).sort((a, b) => (a.st === 'gave') - (b.st === 'gave') || a.w - b.w);
     return L.length ? `<section class="section cas-office" data-ca="ca1" aria-labelledby="cas-o-h"><h2 class="h2" id="cas-o-h">Casus belli</h2>${L.map(c => { const id = c.u === S.uid ? c.d : c.u, x = findNation(id);
       return status(c, x) + (x ? `<p><button type="button" class="linkish small" data-act="visit" data-id="${esc(id)}">Go to ${esc(x.n.name)}</button></p>` : ''); }).join('')}</section>` : '';
   }
 
   /* ── presses, changes and keys ── */
-  function close() { const o = document.getElementById('cas-dlg'); if (o && o.dataset.id) casSeen(o.dataset.id, true); if (CCB.busy) return; casGone(); }
+  function close() { if (CCB.busy) return; const o = document.getElementById('cas-dlg'); if (o && o.dataset.id) casSeen(o.dataset.id, true); casGone(); }
   function show(c) { close(); centerMain(c, NEAR_Z); const at = () => { S.mapSel = null; S.mapCell = c; S.mapTarget = null; S.mapClaim = null; S.mapSite = null; S.mapInspect = null; }; at(); if (S.view !== 'map') { go('map'); at(); } updateMapPanel(); redrawMaps(); }
-  function hexAt(el) { const f = CCB.f, i = Number(el.dataset.c); if (!f || CCB.busy) return; if (f.hex.has(i)) f.hex.delete(i); else if (f.hex.size < K().CAS_HEX_MAX) f.hex.add(i); f.err = ''; draw(); const e2 = document.getElementById('cas-hx-' + i); if (e2) e2.focus({ preventScroll: true }); }
+  function hexAt(el) { const f = CCB.f, i = Number(el.dataset.c); if (!f || CCB.busy) return; if (f.hex.has(i)) f.hex.delete(i); else if (f.hex.size < (f.max || K().CAS_HEX_MAX)) f.hex.add(i); f.err = ''; draw(); const e2 = document.getElementById('cas-hx-' + i); if (e2) e2.focus({ preventScroll: true }); }
   function on(e, el) {
     const a = el.dataset.cas;
     if (a === 'send') send();
@@ -166,6 +300,11 @@
     else if (a === 'war') { close(); go('war'); }
     else if (a === 'show') show(Number(el.dataset.c));
     else if (a === 'hex') hexAt(el);
+    else if (a === 'give' || a === 'counter') { if (CCB.busy) return; if (!document.getElementById('cas-dlg')) CCB.opener = el; answerOpen(inOf(el.dataset.id), a === 'give' ? 'give' : 'offer'); }
+    else if (a === 'giveNow') answer('give');
+    else if (a === 'offerNow') answer('offer');
+    else if (a === 'take') take(el);
+    else if (a === 'offer') { const c = CCB.out.get(el.dataset.id); if (c && c.o && !document.querySelector('[aria-modal="true"]')) { CCB.opener = el; pop(c, 'o'); } }
     else if (a === 'front' && CCB.f) { CCB.f.at = (CCB.f.at + 1) % CCB.f.o.fronts.length; draw(); }
   }
   function edit(e) {
@@ -188,5 +327,5 @@
     if (!L.length) return;
     if (e.shiftKey && i <= 0) { e.preventDefault(); L[L.length - 1].focus(); } else if (!e.shiftKey && (i === L.length - 1 || !o.contains(document.activeElement))) { e.preventDefault(); L[0].focus(); }
   }
-  return { open, pop, box, office, on, edit, key, fronts, demands };
+  return { open, pop, box, office, on, edit, key, fronts, demands, stretches };
 };

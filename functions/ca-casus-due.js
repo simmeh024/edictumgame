@@ -12,22 +12,24 @@
        (functions/reputation-rules.js), and a record of kind casus, 0, in its army ledger. A computer nation pays nothing.
        A nation of the two gone, founded again or moved away: void, and nobody pays. The same while the Casus belli lever
        is off here.
+       One that was settled (#842, functions/ca-casus-settle.js) comes back when the time to hand its land over has passed
+       (kept by then, or broken: casusKept, casusBroken), when its days are over and when its tribute is.
      casusLoad, casusFought: a battle at a march's arrival (functions/ca-march-due.js) is noted on the casus belli of its
        two nations, read with the battle's other reads. */
 import { HttpsError } from 'firebase-functions/v2/https';
 import { caLevers, caLvOpen } from './ca-gate.js';
 import { caCfgLoad } from './ca-config.js';
 import { ledgerOfRun, ledgerSeal } from './ca-ledger.js';
-import { publicBlame, publicRef } from './ca-forces.js';
+import { publicBlame, publicRef, publicWon } from './ca-forces.js';
 import { nationText } from './nationtext.js';
 import { regionMs } from './forbidden.js';
-import { CAS_COL, CAS_ID, CAS_WHY, casBlame, casFor, casPair } from './ca-casus-core.js';
+import { CAS_CFG, CAS_COL, CAS_ID, CAS_SETTLE, CAS_WHY, casBlame, casFor, casOver, casPair } from './ca-casus-core.js';
 
 export const CASUS_LEVER = 'cb', CASUS_KIND = 'casus';
 export const casusRef = (db, id) => db.doc(CAS_COL + '/' + id);
-/* a pair's casus belli that are not closed: one of each side at most, as its own holds the sender until then, and the odd
-   one whose last event is late */
-export const casusOf = (db, a, b) => db.collection(CAS_COL).where('p', '==', casPair(a, b)).where('open', '==', true).limit(5);
+/* a pair's casus belli that are not closed: one of each side at most, as its own holds the sender until then, those whose
+   tribute is still paid, and the odd one whose last event is late */
+export const casusOf = (db, a, b) => db.collection(CAS_COL).where('p', '==', casPair(a, b)).where('open', '==', true).limit(10);
 export const casusList = qs => qs.docs.map(s => ({ ...s.data(), id: s.id }));
 export const isNpc = id => typeof id === 'string' && id.startsWith('npc-');
 
@@ -59,6 +61,34 @@ export function casusFought(tx, ctx, a, b, battle, at) {
   put(tx, ctx, { ...c, bt: battle });
 }
 
+/* ── a settlement (#842) ── */
+/* its land deal, made by the server in the giver's name (functions/land.js) */
+export const dealRef = (db, id) => db.doc('land/' + id);
+/* when it is looked at next: a minute after the time to hand its land over, else the end of its days, else of its tribute;
+   0 when there is nothing left to come */
+export function settledDue(c, now) {
+  if (!c.g.ok) return c.g.at + CAS_SETTLE + 60000;
+  return [c.a, c.g.te || 0].filter(t => t > now).sort((a, b) => a - b)[0] || 0;
+}
+/* it was kept: everything it asks has been carried out, or runs by itself as a tribute does. Sealed in both armies' ledgers
+   (kind casus: 2, its demands were met; 3, it met them), and its sender has the honour where it can earn it (c.g.h).
+   heads: their ledgers by nation; pub: the sender's public summary. → the document as it is from now on, not written */
+export function casusKept(tx, db, c, { reg, parts, heads, pub, kept, o, now }) {
+  for (const [uid, x, v] of [[c.u, c.d, 2], [c.d, c.u, 3]]) {
+    const L = heads.get(uid);
+    if (L) ledgerSeal(tx, L, { reg, parts, o, entries: [{ k: 'casus', x: x.slice(0, 40), v, r: c.id }], now });
+  }
+  const hon = c.g.h === true && !isNpc(c.u);
+  if (hon) publicWon(tx, db, c.u, { reg, parts, snap: pub, kept, now });
+  return { ...c, g: { ...c.g, ok: now }, ...(hon ? { hon: true } : {}) };
+}
+/* it was not: the land was not handed over. It stands again, with casus.stand days to begin its war, and is not answered a
+   second time (brk). → the document, not written */
+export function casusBroken({ g: _g, o: _o, ...c }, now, vals, ms) {
+  const x = Math.max(c.x, now + ms(num(vals && vals[CAS_CFG.stand]) * 86400000));
+  return { ...c, st: 'on', live: true, open: true, brk: now, x, a: Math.max(c.a, x) };
+}
+
 /* the war between the two that began after it was sent and before the next of the pair was (next): when, and by whom; null
    for none. A record keeps a war it once
    declared, so one ended by a peace since is found too */
@@ -82,14 +112,15 @@ export const CASUS_DUE = Object.freeze({
     /* a war or a battle after the next one of the pair was sent is that one's */
     const next = gone ? Infinity : Math.min(Infinity, ...casusList(await tx.get(casusOf(db, c.u, c.d))).filter(x => x.reg === ctx.reg && x.at > c.at).map(x => x.at));
     let logged = false;
-    if (!gone && !c.bt && ctx.now >= c.a) for (const [id, foe] of [[c.u, c.d], [c.d, c.u]]) {
+    if (!gone && !c.bt && c.st !== 'gave' && ctx.now >= c.a) for (const [id, foe] of [[c.u, c.d], [c.d, c.u]]) {
       if (isNpc(id) || logged) continue;
       logged = (await tx.get(db.collection(`armies/${id}/log`).where('t', '>=', c.at).limit(CASUS_LOG_MAX))).docs.some(x => x.get('d') === foe && x.get('t') < next);
     }
-    const pay = !isNpc(c.u), L = pay && !gone ? await ledgerOfRun(tx, ctx, c.u) : null;
-    return { c, mine, them, gone, next, lv, logged, L, pub: pay && !gone ? await tx.get(publicRef(db, c.u)) : null };
+    const pay = !isNpc(c.u), L = pay && !gone ? await ledgerOfRun(tx, ctx, c.u) : null, wait = !gone && c.st === 'gave' && !c.g.ok;
+    return { c, mine, them, gone, next, lv, logged, L, pub: pay && !gone ? await tx.get(publicRef(db, c.u)) : null,
+      ...(wait ? { deal: c.g.l ? await tx.get(dealRef(db, c.g.l)) : null, Ld: isNpc(c.d) ? null : await ledgerOfRun(tx, ctx, c.d) } : {}) };
   },
-  run(tx, ev, { c: read, mine, them, gone, next, lv, logged, L, pub }, ctx) {
+  run(tx, ev, { c: read, mine, them, gone, next, lv, logged, L, pub, deal, Ld }, ctx) {
     const { db, reg, parts, now } = ctx, c = nowOf(ctx, read);
     if (c.due !== ev.id || c.open !== true) throw refuse('ca_cas_stale');
     /* over: nothing more to come once its sender is free again */
@@ -100,6 +131,20 @@ export const CASUS_DUE = Object.freeze({
       return out;
     };
     if (gone || !lv) return end({ st: 'void' }, { x: c.id, st: 'void' });
+    if (c.st === 'gave') {
+      const st = deal && deal.exists ? deal.get('st') : '';
+      if (!c.g.ok && st !== 'done') {
+        const b = casusBroken(c, now, ctx.state.get('cfg').vals, ms => regionMs(reg, ms));
+        if (st === 'agreed') tx.update(deal.ref, { st: 'void', why: 'late', vt: now });
+        b.due = ctx.add(tx, { k: CASUS_KIND, at: b.x, dep: now, u: c.u, x: c.id });
+        put(tx, ctx, b);
+        return { x: c.id, st: 'broken' };
+      }
+      const n = { ...(c.g.ok ? c : casusKept(tx, db, c, { reg, parts, heads: new Map([[c.u, L], [c.d, Ld]]), pub, kept: ctx.state.get('bases:' + c.u), o: 'resolver', now })), live: c.a > now, open: casOver(c) > now, due: '' };
+      if (n.open) n.due = ctx.add(tx, { k: CASUS_KIND, at: settledDue(n, now), dep: c.at, u: c.u, x: c.id });
+      put(tx, ctx, n);
+      return { x: c.id, st: 'gave', ...(n.open ? {} : { free: true }) };
+    }
     if (c.st === 'idle' || c.st === 'done') return end({}, { x: c.id, free: true });
     const war = c.st === 'war' ? { t: c.wt, by: c.wb } : warSince(c, mine, them, next), W = war ? { st: 'war', wt: war.t, wb: war.by } : {};
     if (war && (c.bt || logged)) return end({ ...W, st: 'done' }, { x: c.id, st: 'done' });

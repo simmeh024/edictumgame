@@ -43,7 +43,7 @@ database.
 
 | View | Fields | Who reads it |
 |---|---|---|
-| `public` | `bases`, `title`, `sf`, `bl` (until when a casus belli that ended without a battle counts against it, [ca-casus.md](ca-casus.md)) | everyone: `caPublic/{uid}` |
+| `public` | `bases`, `title`, `sf`, `bl` (until when a casus belli that ended without a battle counts against it) and `wn` (how often the demands of one were met without a shot, [ca-casus.md](ca-casus.md)) | everyone: `caPublic/{uid}` |
 | a defence-pact member's copy | (part 3) | the pact's members |
 | a spy's file | (part 3) | the spy's nation |
 

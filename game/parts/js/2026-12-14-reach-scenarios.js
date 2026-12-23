@@ -16,6 +16,7 @@ const FRS=[
   {k:'war',n:'Start a war with me',d:'The computer nation you choose declares war on your test nation at once, as one does when it turns on a neighbour. From then on it strikes across the border as any computer nation at war does, until there is peace.'},
   {k:'siege',n:'Besiege my capital',d:'The computer nation you choose lays siege to your capital, and declares war first if it has not. The siege shows in your notices, on the map and on its page: fortify, call your allies, or surrender. A computer nation makes no final assault, so the siege lifts when its time is up, with a peace, or with a surrender.'},
   {k:'casus',n:'Send me a casus belli',d:'The computer nation you choose sends you a casus belli: a border dispute, and three demands. You see what a player would: the pop-up, the countdown on the map, the notice and the headline. Once your time to answer has passed you may begin the war; the computer nation will not.'},
+  {k:'casusans',n:'Answer my casus belli',d:'Send the computer nation you choose a casus belli first, on its page. It answers at once with a counter-offer: an apology, instead of all you demand. Take it and there is no war, or begin the war when its time to answer has passed. Where an apology is all you demand, it gives in.'},
   {k:'pact',n:'Offer me a pact',d:'The computer nation you choose offers you a treaty: a non-aggression pact, unless you choose another kind. Answer it on the Diplomacy page, under Treaties.',kinds:true}];
 const FRSC={npc:{},k:'nap',busy:'',msg:{},err:{}};
 const frsMay=()=>!!(FR_IN&&S.frIn&&S.nation&&!OBS&&!PV&&S.mode==='world');
@@ -34,6 +35,7 @@ function frsDone(k,r,x){
   if(k==='war')return `${nm} declares war on ${n?n.name:'your nation'}. It is in your record, and on its page, as soon as your game has taken it.`;
   if(k==='siege')return r&&r.again?`${nm}’s siege of ${cap} stands already.`:`${nm} has laid siege to ${cap}${r&&r.war?', and declared war first':''}. It shows in your notices and on its page.`;
   if(k==='casus')return r&&r.again?`${nm}’s casus belli stands already: you have until ${peaceWhen(r.w,Date.now())} to answer.`:`${nm} has sent you a casus belli. You have until ${peaceWhen(r&&r.w||Date.now(),Date.now())} to answer.`;
+  if(k==='casusans')return r&&r.gave?`${nm} gives in to your casus belli, and apologises. There is no war.`:`${nm} offers you an apology instead of what you demand. Answer it in the war office, or on its page.`;
   if(k==='pact')return r&&r.again?`${nm}’s offer waits for your answer on the Diplomacy page, under Treaties.`:`${nm} offers you ${tyA(r&&r.k||'nap')}. Answer it on the Diplomacy page, under Treaties.`;
   return 'Done.';
 }

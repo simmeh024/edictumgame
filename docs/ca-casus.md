@@ -1,8 +1,8 @@
 # A casus belli with demands
 
-Operation Citadel Ares, part 1e (#840; ideas 326, 331 and 445 in the private design document). Before a war with a
+Operation Citadel Ares, part 1e (#840 and #842; ideas 326, 327, 331, 353, 445 and 455 in the private design document). Before a war with a
 player's nation, a nation sends a **casus belli**: a reason, and one to three demands. The other side has 2.5 hours to
-answer. Then the war may begin. Dark until Citadel Ares 1 goes live: it works in the Forbidden Reach alone, and only
+answer: it can give in, or make a counter-offer, and then there is no war. Otherwise the war may begin. Dark until Citadel Ares 1 goes live: it works in the Forbidden Reach alone, and only
 while the lever **Casus belli** (`cb`) is open.
 
 Code:
@@ -12,8 +12,11 @@ Code:
 - `functions/ca-casus.js`, the op `caCasus`, and the save that starts a war (`casusWars`, `casusWarNote`).
 - `functions/ca-casus-due.js`, what ends one: the due event `casus`'s handler (`CASUS_DUE`), and the battle that counts
   (`casusFought`).
-- `game/parts/js/2026-12-23-ca-casus.js` follows them and gates every declaration; `game/lazy/cacasus.js` draws the form,
-  the pop-up and the boxes.
+- `functions/ca-casus-settle.js`, the op `caCasusAns` (#842): giving in, a counter-offer, taking one, and what a
+  settlement's land deal tells the casus belli. What keeps or breaks one is in `functions/ca-casus-due.js` (`casusKept`,
+  `casusBroken`).
+- `game/parts/js/2026-12-23-ca-casus.js` follows them and gates every declaration; `game/lazy/cacasus.js` draws the
+  forms, the pop-ups and the boxes. `2026-12-23-ca-casus-honour.js` has the two achievements.
 
 ## Its course
 
@@ -22,6 +25,7 @@ Code:
 | wait | sent (`at`) | `w`, 2.5 hours later | the other side has its time to answer. No war may begin |
 | ready | `w` | `x`, 3 days later | either of the two may begin the war |
 | over | the war, or `x` | `a`, 14 days after it was sent | its sender can send the same nation no other. The nation it was sent to can |
+| settled | an answer, before the war | `a` | neither side can send the other one |
 
 All spans are the region's own time, four times shorter in the Forbidden Reach. The numbers are the portal's:
 
@@ -33,7 +37,8 @@ All spans are the region's own time, four times shorter in the Forbidden Reach. 
 | `casus.blame` | 30 days | how long one that ended without a battle counts against its sender |
 
 **Who may send the next one** (`casHeld`). While one stands, waiting or ready, neither of the two can send another. Once it
-has run out, or its war is over, the side it was sent to can send its own at once. The sender cannot until `a`. If the 14
+has run out, or its war is over, the side it was sent to can send its own at once. The sender cannot until `a`. One that was
+settled holds both until `a`: they agreed on it, and without that a new war could end the tribute the next day. If the 14
 days held both sides, a weak nation could send a casus belli to keep a stronger one from its war: after the 3 days in
 which that war may begin, nobody could begin one for about 11 days.
 
@@ -59,7 +64,53 @@ sanctions. It is the sender's word. Nobody checks it.
 | `pay` | 10%, 25% or 50% of their stockpile, once | |
 | `sorry` | a public apology | |
 
-Giving in to them, and a counter-offer, come with #842. Until then a demand is what the war is about, in words.
+## Giving in, and a counter-offer
+
+`civic({op: 'caCasusAns', id, a, m?, cv?})`, with `a` one of three:
+
+| `a` | Who | Until | What |
+|---|---|---|---|
+| `give` | the side it was sent to | the war, or `x` | it does everything demanded |
+| `offer` | the side it was sent to | `w` | its one counter-offer `m`: less than what is demanded, or an apology instead (`casLess`) |
+| `take` | the sender | the war, or `x` | it takes the counter-offer |
+
+A counter-offer is any of the demands, with fewer of the hexes, a shorter tribute or a smaller share, and an apology can
+always be added or offered instead. It cannot be something that was not demanded, nor all that was. The sender may begin
+the war all the same once the time to answer has passed.
+
+Giving in and taking settle it (`st: 'gave'`), in one transaction:
+
+- **Hexes, a city and reparations** go through one land deal in the giver's name, `land/{giver}_{x}`, marked with the casus
+  belli's id (`cas`). The server keeps no land, so the giver's game hands its hexes over by itself, as in any deal
+  ([land.md](land.md)), within three real days. The reparations are the share of the stock saved at that moment, at most
+  5,000 of each material, set aside in the save before the answer (`n.lne`) and checked against it. Stamp duty takes its
+  tenth. Such a deal is no trade: it cannot be answered or withdrawn on the Land tab, and counts for no price, tally or
+  achievement.
+- **A city** goes with its hex. The entry in the giver's record (`n.bx`) says so (`ci: 1`), and the map then treats the hex
+  as land taken in war: the city keeps working, and its new holder decides what becomes of it.
+- **Tribute:** 15% of the giver's spare materials a day until `g.te`, as after a surrender (`casTribs`, in `wrTribute`).
+  Both games read it from this document. A new war between the two ends it.
+- **An alliance** is left at once, and not joined again before `a` (the alliance's `bar`).
+- **An apology:** the region's news and the Dispatch carry it, in fixed words.
+
+**Kept, or broken.** A settlement is kept once its land has been handed over, or at once where there is none. It is then
+sealed in both ledgers (the record `casus`, `v` 2 for the sender, 3 for the giver), and nobody's reputation suffers. When a
+hex can no longer be handed over, or was not in three days, it is broken: the deal is void, the casus belli stands again
+with `casus.stand` days for its war, and it can be answered no second time (`brk`).
+
+**Won Without a Shot.** The sender of a kept one has the honour: `hon` in the document, one more in its public summary
+(`caPublic/{uid}.wn`, shown in its factbook), and the achievements at 1 and at 5. Not when the two were in one alliance of
+any kind as it was settled, and not when either has had it from the other in the last 60 days of the region's time.
+
+| Code | When |
+|---|---|
+| `ca_cas_late` | a counter-offer after the time to answer |
+| `ca_cas_offered`, `ca_cas_none` | a second counter-offer; none to take |
+| `ca_cas_less` | a counter-offer that is not less than what is demanded |
+| `ca_cas_lost`, `ca_cas_twice` | the city is no longer the giver's; a hex is in another open land deal of its |
+| `ca_cas_unpaid` | the reparations are not set aside in the saved nation |
+| `ca_cas_broke` | the giver's word was broken on this one before |
+| `ca_cas_settled` | one of the two sends the other one before `a` |
 
 ## Who may be sent one
 
@@ -82,7 +133,8 @@ A nation too small to attack may send one to the bigger one, and gives its prote
 
 **Computer nations** are declared on as before, without one. In the Forbidden Reach alone they can be sent one too, to
 test it, and the scenario "Send me a casus belli" has one send it to the tester
-([forbidden-reach.md](forbidden-reach.md) › 13). It never begins the war itself.
+([forbidden-reach.md](forbidden-reach.md) › 13). It never begins the war itself, and takes any counter-offer at once. The
+scenario "Answer my casus belli" has it answer one of the tester's with an apology.
 
 ## The war
 
@@ -105,6 +157,8 @@ One due event ([ca-resolver.md](ca-resolver.md)), of kind `casus`, at `x`, and a
 - **A war, and a battle between the two by `a`:** `done`. A battle is one a march fought (`bt`, noted as it is fought), or
   one of today's attacks in either nation's log.
 - **A war, and no battle by `a`:** `idle` too.
+- **Settled:** a look a minute after the three days for its land (only while that is not handed over), one at `a`, and one
+  when the tribute ends. A deal that was done and never told here is found then.
 - **A nation gone, founded again or moved to another region, or the lever closed:** `void`, and nobody pays.
 
 An `idle` one costs its sender's reputation: `caPublic/{uid}.bl` says until when. The label is **Sabre-Rattler**
@@ -114,9 +168,11 @@ It is sealed in the sender's ledger as the record `casus` with `v` 0 (`v` 1 when
 ## The document
 
 `caCasus/{id}`, read by everyone of the region's database and written by the server alone: `{v, t, reg, p, u, un, d, dn,
-r, m, at, w, x, a, st, live, open, cv, due, bt?, wt?, wb?, npc?}`. `p` is the pair, `u` the sender and `d` the other side,
-with their names as they were. `live` is true while its time runs: the whole region follows those. `open` is true until
-its sender is free again: a nation follows its own. All queries are equalities, so there is no composite index. A nation
+r, m, at, w, x, a, st, live, open, cv, due, bt?, wt?, wb?, npc?, o?, g?, hon?, brk?}`. `o` is the counter-offer `{m, at, l?,
+pay?}` and `g` what was agreed `{m, at, o?, l?, pay?, te?, h?, ok?}`: `l` the land deal, `te` the end of the tribute, `h`
+that it can earn the honour, `ok` when it was kept. `p` is the pair, `u` the sender and `d` the other side,
+with their names as they were. `live` is true while its time runs, and until `a` once it is settled: the whole region follows those. `open` is true until
+its sender is free again and its tribute is paid: a nation follows its own. All queries are equalities, so there is no composite index. A nation
 that is deleted takes its own with it.
 
 `civic({op: 'caCasus', id, d, r, m})` sends one. The page makes the `id` (`cb` and ten letters or digits), so a request
@@ -129,21 +185,29 @@ sent twice makes one; a repeat is answered with `dup: true`. Six in a row, then 
   player opens the form.
 - **The form:** the reason, the demands, and what follows. The hexes are picked on a small map of the border, one stretch
   at a time.
-- **The other side** gets a pop-up once on each device while its time runs, a notice, a push message, and a letter if its
+- **Giving in** is a page of its own that says line by line what will happen, with the reparations worked out, before the
+  press that does it. The counter-offer's form shows the same for what is offered; hexes are picked on a map of those
+  demanded.
+- **The other side** gets a pop-up once on each device while its time runs, with both answers, a notice, a push message, and a letter if its
   player takes war letters (`warWord`, `functions/letters.js`).
+- **The sender** gets a pop-up for a counter-offer, where it takes it, and one when its demands are met; its other side one
+  when its counter-offer is taken. Each comes with a notice, a push message and a letter (`casans`).
 - **Everyone:** a countdown at both capitals on the map, the demanded hexes outlined, a line in the region's news, and
-  "Ardent gives Brask until 14:32" in the Dispatch.
+  "Ardent gives Brask until 14:32" in the Dispatch; "Brask gives in to Ardent" when there is no war.
 
 ## Not in it
 
-The time to answer that follows the defender's own hours, and more to do from the pop-up (#841); giving in and
-counter-offers (#842); an attack without one (#843); how wars end (#844).
+The time to answer that follows the defender's own hours, and more to do from the pop-up (#841); an attack without one (#843); how wars end (#844).
 
 ## Tests
 
 - `test/ca-casus.test.mjs` (in `test:fx`): each limit; the times on the region's clock; the document and its seal; the war
   before, in and after its time; each ending; the reputation; the letter; the page; the gate.
+- `test/ca-casus-settle.test.mjs` (in `test:fx`): what a counter-offer may be; each demand carried out and sealed; a
+  settlement kept, broken, and holding both; the honour's limits; the page of both sides.
 - `test/ca-casus-store.test.mjs` (in `test:admin`), on the emulators: sent and saved through the civic callable, refused
-  too early, spent by the war, the rules, the reputation, the scenario, a real region.
+  too early, spent by the war, given in to and countered through the land deal, the rules, the reputation, the scenarios, a
+  real region.
 - `test/ca-casus-e2e.mjs` (`npm run test:ca-casus`), in a browser in the Reach: one sent to a computer nation with hexes
-  picked on the map, the pop-up of one received, a player's nation from the form to the war, at phone width.
+  picked on the map, the pop-up of one received, a player's nation from the form to the war, a counter-offer taken each way, a
+  city and hexes handed over to a player's nation, at phone width.

@@ -1374,6 +1374,8 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
   - **Send me a casus belli** (#840, [ca-casus.md](ca-casus.md)): the computer nation sends one with three demands. The
     tester sees the pop-up, the countdown and the headline, and may begin the war once the time to answer has passed;
     the computer nation does not. Refused while at war and under a pact; asked again, the one that stands.
+  - **Answer my casus belli** (#842): the computer nation answers the one the tester sent it, with an apology as its
+    counter-offer. Refused while none of the tester's to it stands, or once it has been answered (`fr_scen_casus`).
   - **Offer me a pact:** the computer nation offers a treaty (non-aggression by default; trade, research or joint
     training to choose), which waits on the Diplomacy page under Treaties as a player's offer does. Signing it
     (`trAnswer`) puts it in force at once: the computer nation has no record to read, so its side is not checked.

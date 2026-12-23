@@ -1,0 +1,57 @@
+// The game page of a casus belli on stand-ins, for test/ca-casus.test.mjs and test/ca-casus-settle.test.mjs: the real part
+// (game/parts/js/2026-12-23-ca-casus.js) and the real lazy files (game/lazy/cacasuscore.js, cacasus.js) on a small map of two
+// nations. Not a test itself.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import * as C from '../functions/ca-casus-core.js';
+import { regionMs } from '../functions/forbidden.js';
+import SCHEMA from '../functions/ca-config.json' with { type: 'json' };
+import { STAND_IN } from '../tools/ca-balance.mjs';
+
+const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+const J = x => JSON.parse(JSON.stringify(x));
+const REG = 'forbidden', DAY = 24 * 3600000, NOW = 1_800_000_000_000, ID = 'cbAAAAAAAAAA';
+const VALS = { ...Object.fromEntries(Object.entries(SCHEMA.entries).map(([k, e]) => [k, e.def ?? null])), ...STAND_IN };
+const fr = ms => regionMs(REG, ms);
+
+const PART = read('game/parts/js/2026-12-23-ca-casus.js'), HELP = read('game/parts/js/0040-helpers.js');
+const helper = n => { const i = HELP.indexOf('\nfunction ' + n + '('); assert.ok(i >= 0, n); return HELP.slice(i + 1, HELP.indexOf('\n', i + 1)); };
+/* a map of 16 by 10 hexes: ours to the left, theirs to the right, their capital and another city in it */
+export const COLS = 16, ROWS = 10, at = (r, c) => r * COLS + c;
+export function page({ on = true, lever = true, npc = false, vsOut = { why: '' }, answer, nation = {}, h, war = false, stock = {}, aside = true } = {}) {
+  const P = { asked: [], toasts: [], drawn: 0, declared: [], went: [], timers: [], subs: {}, cpw: 0, set: [], back: [], steps: 0 }, N = COLS * ROWS, clock = { t: NOW };
+  const MAP = { N, COLS, cx: [], cy: [], T: new Array(N).fill(2), nbr: new Int32Array(N * 6).fill(-1) };
+  for (let i = 0; i < N; i++) { const r = Math.floor(i / COLS), c = i % COLS; MAP.cx[i] = c * 17.32 + (r & 1 ? 8.66 : 0); MAP.cy[i] = r * 15;
+    (r & 1 ? [[0, 1], [0, -1], [-1, 0], [-1, 1], [1, 0], [1, 1]] : [[0, 1], [0, -1], [-1, -1], [-1, 0], [1, -1], [1, 0]]).forEach(([a, b], k) => { if (r + a >= 0 && r + a < ROWS && c + b >= 0 && c + b < COLS) MAP.nbr[i * 6 + k] = at(r + a, c + b); }); }
+  const id = npc ? 'npc-forbidden-x' : 'foe', foe = { id, npc, cap: at(4, 12), n: { name: 'Brask & Co' } }, me = { id: 'me', me: true, cap: at(4, 3), n: { name: 'Ardent' } };
+  const S = { db: null, uid: 'me', mode: 'world', view: 'visit', nation: { name: 'Ardent', ...nation }, confirmWar: null };
+  const T = { list: [me, foe], byId: { me: 0, [id]: 1 }, owner: Array.from({ length: N }, (_, i) => (i % COLS < 7 ? 0 : i % COLS < 15 ? 1 : -1)), count: [70, 80], isCap: Array.from({ length: N }, (_, i) => i === me.cap || i === foe.cap) };
+  let dlg = null; const L = {}, el = i => ({ id: i, focus() { P.focus = i; }, disabled: false });
+  const document = { hidden: false, activeElement: null, querySelector: q => (dlg && /aria-modal/.test(q) ? dlg : null), querySelectorAll: () => [], addEventListener: (e, f) => (L[e] = L[e] || []).push(f), body: { appendChild: o => { dlg = o; } },
+    createElement: () => ({ dataset: {}, remove() { dlg = null; } }), getElementById: i => (i === 'cas-dlg' ? dlg : !dlg ? null : i === 'cas-body' ? { set innerHTML(v) { P.body = v; } } : el(i)) };
+  const box = { S, MAP, HEX_R: 10, HEX_W: 17.32, REG: { id: REG, name: 'The Reach' }, CA_REG: REG, OBS: null, PV: null, tabPassive: false, regBlocked: () => false, NPC_SET: new Set(npc ? [id] : []), LZ_API: {}, CAB: { sum: new Map() }, NOTIF_SOURCES: [], HAP_REGION_SOURCES: [], DISPATCH_SOURCES: [], MAP_LAYERS: [], MAP_LEGEND: [],
+    caHere: () => on, caLvHere: g => g === 'cb' && lever, caCfg: k => VALS[k], regMs: ms => regionMs(REG, ms), esc: s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), list: l => l.join(', '), cap1: s => s[0].toUpperCase() + s.slice(1),
+    fmtWait: ms => Math.round(ms / 60000) + ' min', fmtDate: t => 'day ' + Math.round((t - NOW) / DAY), fmtTime: t => 'T+' + Math.round((t - NOW) / 60000), peaceWhen: t => 'T+' + Math.round((t - NOW) / 60000), placePhrase: c => 'at ' + c, nameOf: i => i, myId: () => 'me',
+    findNation: i => (i === id ? foe : i === 'me' ? me : i === 'npc-1' ? { id: i, npc: true, n: { name: 'Computer' } } : null), warWith: () => ({ war }), territory: () => T, cityState: () => ({ all: [{ fid: id, c: foe.cap }, { fid: id, c: at(5, 8) }] }),
+    cityList: () => [{ c: foe.cap, nm: 'Seat' }, { c: at(5, 8), nm: 'Porto' }], cityLabel: (n, c) => c.nm, alliancesOf: () => [{ id: 'al1', name: 'The Pact', srv: true }, { id: 'b', name: 'Computers', npc: true }], cpwVs: () => { P.cpw++; return { out: vsOut, in: { why: '' } }; },
+    toast: t => P.toasts.push(t), render: () => { P.drawn++; }, quietRender: () => { P.drawn++; }, updateMapPanel() {}, redrawMaps() {}, centerMain: c => { P.at = c; }, go: v => { P.went.push(v); S.view = v; }, NEAR_Z: 6, shell: () => '', lzWait: () => 'Loading', factbook: () => '<div class="cpw-fb" data-ca="ca1"><dt>Military power</dt><dd>Militia</dd></div>', DAY, fmt0: String,
+    /* the land deals' own (0850-land-deals.js): the stock, and what is set aside of it under a deal's id */
+    MAP_NUM: 7, stockNow: () => ({ ...(P.stock || stock) }), ldEscOf: () => P.set0 || [], ldTotal: r => Object.values(r || {}).reduce((s, v) => s + v, 0), ldPayWords: r => Object.entries(r).map(([k, v]) => v + ' ' + k).join(', '), ldNetPay: r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v - Math.floor(v / 10)])),
+    ldSetAside: async (i, r) => { P.set.push([i, J(r)]); return aside; }, ldGiveBack: l => { P.back.push(...l); }, ldStep: () => { P.steps++; },
+    warControls: x => (h !== undefined ? h : S.confirmWar === x.id ? '<div class="war-box"><div class="row"><button class="btn danger solid" data-act="war-declare" data-id="foe">Declare war</button></div></div>' : `<div class="row" style="margin-top:16px"><button class="btn danger" data-act="war-ask" data-id="${id}">Declare war…</button></div>`),
+    warOfficeView: () => '<header></header><div class="wo-grid"></div>', declareWar: i => { P.declared.push(i); }, localStorage: { m: {}, getItem(k) { return this.m[k] ?? null; }, setItem(k, v) { this.m[k] = v; } },
+    crypto: { getRandomValues: a => a.map((_, i) => i * 7 + 3) }, document, Map, Set, Math, Number, Object, Array, Uint8Array, JSON, String, Promise, Infinity, console, clearTimeout() {}, setTimeout: (f, ms) => { P.timers.push({ f, ms }); return 1; }, setInterval: f => { P.pop = f; },
+    window: { EDICTUM_PROBE: function () {}, claude: { use: async w => (w === 'referee' ? { caResolve: () => { P.resolves = (P.resolves || 0) + 1; return Promise.resolve(); } } : { request: async q => { P.asked.push(J(q)); return answer(q); } }) } } };
+  box.Date = class extends Date { constructor(...a) { super(...(a.length ? a : [clock.t])); } static now() { return clock.t; } };
+  const mods = {}; box.lzMod = n => mods[n] || (P.lazyOff ? null : (mods[n] = (vm.runInContext(read('game/lazy/' + n + '.js'), box), box.window.EdictumLazy[n](box.LZ_API[n]())))); box.lzLoad = async n => box.lzMod(n);
+  vm.createContext(box); vm.runInContext(helper('hexDist') + PART + '\nthis.CCB=CCB;this.casBluff=casBluff;this.casOpen=casOpen;', box);
+  const X = box.window.EDICTUM_PROBE.caCasus;
+  /* a casus belli between the two, as the server keeps it */
+  P.put = (more = {}, mine = true) => { const t = C.casTimes(VALS, NOW, fr), c = { id: ID, reg: REG, p: C.casPair('me', id), u: mine ? 'me' : id, un: 'A', d: mine ? id : 'me', dn: 'B', r: 'land', m: [{ k: 'hex', c: [at(2, 8), at(2, 9)] }, { k: 'sorry' }], at: NOW, ...t, st: 'on', live: true, open: true, ...more }; (mine ? box.CCB.out : box.CCB.in).set(c.id, c); if (c.live) box.CCB.live.set(c.id, c); return c; };
+  P.fire = (type, target, more = {}) => { for (const f of L[type] || []) f({ type, target, preventDefault() {}, stopPropagation() {}, ...more }); };
+  P.press = (cas, data = {}) => { const b = { dataset: { cas, ...data } }; b.closest = q => (q.includes('data-cas') ? b : null); P.fire('click', b); };
+  P.edit = t => { t = { dataset: {}, ...t }; t.closest = q => (q === '#cas-dlg' ? dlg : null); P.fire('change', t); };
+  return Object.assign(P, { S, box, foe, me, X, clock, T, box2: () => X.warControls(foe), dlg: () => dlg });
+}
+export const settle = () => new Promise(r => setTimeout(r, 5));

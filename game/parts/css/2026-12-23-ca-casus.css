@@ -29,3 +29,6 @@
 .cas-clock{padding:8px 12px;border-left:3px solid var(--down);background:var(--down-soft)}
 .cas-npc{margin-top:8px}.cas-office .cas-box{margin-top:10px}
 .cas-ico circle{fill:var(--stamp)}.cas-ico path{fill:none;stroke:var(--sheet);stroke-width:2;stroke-linecap:round}
+.cas-sum+.lbl-h,.cas-asks+.lbl-h{margin-top:14px!important}.cas-does{margin-top:8px}.cas-does li{margin:4px 0}
+.cas-off{margin:10px 0!important;padding:8px 12px;border-left:3px solid var(--accent);background:var(--sheet-2)}.cas-off p{margin:0 0 8px}
+.cas-won{margin-top:12px!important;padding:8px 12px;border-left:3px solid var(--up);background:var(--sheet-2)}

@@ -50,12 +50,16 @@ test('the public summary: bases as everyone sees them and the title, and nothing
   const text = JSON.stringify(v);
   for (const w of ['d1', 'd2', 'divisions', 'slots', 'strength', 'garrison', 'readiness', 'Fort Secret', 'stores', 'oil', 't1', 'march', 'design', 'experience', 'homeGuard', '5000', '812'])
     assert.ok(!text.includes(w), 'no ' + w + ' in the summary');
-  assert.deepEqual([...F.CA_VIEWS.public.fields], ['bases', 'title', 'sf', 'bl']);
+  assert.deepEqual([...F.CA_VIEWS.public.fields], ['bases', 'title', 'sf', 'bl', 'wn']);
   assert.deepEqual(Object.keys(v), ['bases', 'title'], 'only the view’s fields');
   /* the end of a new nation's protection (#839), a time or nothing; and what a summary written again keeps */
   assert.deepEqual(J(F.viewOf('public', { sf: 1766400000000 })), { bases: [], sf: 1766400000000 });
   for (const sf of [0, -1, 1.5, '5', NaN, null]) assert.deepEqual(J(F.viewOf('public', { sf })), { bases: [] });
   assert.deepEqual(J(F.publicKeep({ exists: true, get: k => ({ title: 'great', sf: 7, bases: [1] })[k] })), { title: 'great', sf: 7 });
+  /* how often its demands were met without a shot (#842): a count or nothing, and kept when the summary is written again */
+  assert.deepEqual(J(F.viewOf('public', { wn: 2 })), { bases: [], wn: 2 });
+  for (const wn of [0, -1, 1.5, '5', NaN, null]) assert.deepEqual(J(F.viewOf('public', { wn })), { bases: [] });
+  assert.deepEqual(J(F.publicKeep({ exists: true, get: k => ({ wn: 3 })[k] })), { wn: 3 });
   /* a casus belli that ended without a battle (#840): until when it counts against the nation, a time or nothing */
   assert.deepEqual(J(F.viewOf('public', { bl: 1766400000000 })), { bases: [], bl: 1766400000000 });
   for (const bl of [0, -1, 1.5, '5', NaN, null]) assert.deepEqual(J(F.viewOf('public', { bl })), { bases: [] });

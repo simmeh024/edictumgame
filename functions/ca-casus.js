@@ -11,6 +11,8 @@
        To a computer nation: in the Forbidden Reach alone, where the update is tested. Everywhere else war with one is
        declared at once, as it was.
 
+     civic({op: 'caCasusAns', …}): the answer to one, giving in or a counter-offer (#842): functions/ca-casus-settle.js.
+
      casusWars (functions/civic.js settleSave): a save that starts a war with a player needs a casus belli of the two whose
        time to answer has passed. Whoever sent it, either side may begin the war; who may attack whom was judged when it was
        sent, and the war is noted as let through, so its marches set out (functions/ca-power.js marchBarred). Without one the
@@ -33,11 +35,14 @@ import { TR_PEACE, trId, trLive, trVoid } from './treaty-rules.js';
 import { rcPactUntil } from './recruit-rules.js';
 import { csgCityAt, num, shielded, warOf } from './war-rules.js';
 import { regionMs } from './forbidden.js';
-import { CASUS_KIND, CASUS_LEVER, casusList, casusOf, casusRef, casusSet, isNpc } from './ca-casus-due.js';
-import { CAS_CFG, CAS_COL, CAS_LIVE_MAX, CAS_REASONS, CAS_WHY, casHeld, casInput, casList, casMayWar, casPair, casTimes } from './ca-casus-core.js';
+import { CASUS_KIND, CASUS_LEVER, casusList, casusOf, casusRef, casusSet, dealRef, isNpc } from './ca-casus-due.js';
+import { CASUS_ANSWER, casusAnswerOp } from './ca-casus-settle.js';
+import { CAS_CFG, CAS_COL, CAS_LIVE_MAX, CAS_REASONS, CAS_WHY, casHeld, casInput, casList, casMayWar, casPair, casTimes, casTribute } from './ca-casus-core.js';
 
 export const CASUS_OP = 'caCasus';
-export const isCasusOp = op => op === CASUS_OP;
+export const isCasusOp = op => op === CASUS_OP || op === CASUS_ANSWER;
+/* of a nation's own that the region follows, read when it sends another: those that stand, and those settled lately */
+const CASUS_LIVE_READ = 40;
 /* the truces that keep the two apart, as the game counts them (TRUCE_MS, SURR_TRUCE): after a peace, after a surrender */
 export const CASUS_TRUCE = 72 * 3600000, CASUS_SURR_TRUCE = 14 * 86400000;
 
@@ -79,7 +84,7 @@ export async function casusSend(tx, db, { uid, reg, parts, cfg, q, npc = null, n
     tx.getAll(casusRef(db, q.id), db.doc('allyOf/' + uid), db.doc('allyOf/' + q.d), db.doc('recruits/' + uid), db.doc('recruits/' + q.d),
       ...TR_PEACE.map(k => db.doc('treaties/' + trId(k, uid, q.d))), ...(allied ? [db.doc('alliances/' + allied.a)] : [])),
     tx.get(casusOf(db, uid, q.d)),
-    tx.get(db.collection(CAS_COL).where('u', '==', uid).where('live', '==', true).limit(CAS_LIVE_MAX + 5)),
+    tx.get(db.collection(CAS_COL).where('u', '==', uid).where('live', '==', true).limit(CASUS_LIVE_READ)),
     ledgerLoad(tx, db, [uid]),
   ]);
   const trs = more.slice(0, TR_PEACE.length), alliance = more[TR_PEACE.length] || null;
@@ -100,8 +105,8 @@ export async function casusSend(tx, db, { uid, reg, parts, cfg, q, npc = null, n
   if (!npc && shielded(them, now)) throw refuse('ca_cas_shield');
   /* its own holds it for its days; one that stands holds both */
   const open = casHeld(casusList(held).filter(c => c.reg === reg), uid, now);
-  if (open) throw refuse('ca_cas_again', { until: open.until, d: q.d });
-  if (mineOn.docs.filter(s => s.get('reg') === reg && s.get('x') >= now).length >= CAS_LIVE_MAX) throw refuse('ca_cas_many');
+  if (open) throw refuse(open.c.st === 'gave' ? 'ca_cas_settled' : 'ca_cas_again', { until: open.until, d: q.d });
+  if (mineOn.docs.filter(s => s.get('reg') === reg && s.get('st') === 'on' && s.get('x') >= now).length >= CAS_LIVE_MAX) throw refuse('ca_cas_many');
   /* a protected nation is sent none: too small, or new, or the sender is (#839) */
   if (!npc) {
     const J = await judged(tx, db, { uid, d: q.d, reg, vals: cfg.vals, now, S });
@@ -149,6 +154,7 @@ async function casusTell(db, c) {
 export async function caCasusOp(db, auth, d, able, now = Date.now()) {
   const uid = auth && auth.uid;
   if (!uidOk(uid)) throw new HttpsError('unauthenticated', 'Sign in first.');
+  if (d.op === CASUS_ANSWER) return casusAnswerOp(db, auth, d, able, now);
   const q = casInput(d);
   if (!q || q.d === uid) throw refuse('ca_cas_bad');
   const reg = await caRegionOf(db, auth);
@@ -181,16 +187,23 @@ export async function casusWars(tx, db, o) {
   for (let i = 0; i < ids.length; i++) {
     const d = ids[i], t = n.wars && plain(n.wars[d]) ? n.wars[d].t : 0;
     if (!them[i].exists || them[i].get('reg') !== reg || warOn(before || {}, uid, savedOf(them[i]), d, now)) continue;
-    const c = casusList(await tx.get(casusOf(db, uid, d))).find(x => x.reg === reg && casMayWar(x, now));
+    const pair = casusList(await tx.get(casusOf(db, uid, d))).filter(x => x.reg === reg), c = pair.find(x => casMayWar(x, now));
     /* none: a nation that may not be attacked at all is refused in the protection's own words, any other for want of one */
     if (!c) await warDeclared(tx, db, { ...o, ids: [d] });
     if (!c) throw new HttpsError('failed-precondition', CAS_WHY.ca_war_casus, { code: 'ca_war_casus', d });
-    if (num(t) > 0) { list.push({ d, t }); cas.push({ c, t }); }
+    if (!(num(t) > 0)) continue;
+    const deal = c.o && c.o.l ? await tx.get(dealRef(db, c.o.l)) : null;
+    list.push({ d, t }); cas.push({ c, t, deal: deal && deal.exists && deal.get('st') === 'offered' ? deal.ref : null, trib: pair.filter(x => casTribute(x, now)) });
   }
   return { list, cas };
 }
-/* then, with its writes: the wars noted as let through, and their casus belli as spent. Their due events stand */
+/* then, with its writes: the wars noted as let through, and their casus belli as spent. Their due events stand. A
+   counter-offer not taken falls, with the reparations set aside for it, and so does a tribute from an earlier one (#842) */
 export function casusWarNote(tx, db, uid, { reg, parts, list, cas, now = Date.now() }) {
   warNote(tx, db, uid, { reg, parts, list, now });
-  for (const { c, t } of cas) casusSet(tx, db, c.id, { ...c, st: 'war', live: false, wt: Math.max(t, c.at), wb: uid }, now);
+  for (const { c, t, deal, trib } of cas) {
+    casusSet(tx, db, c.id, { ...c, st: 'war', live: false, wt: Math.max(t, c.at), wb: uid }, now);
+    if (deal) tx.update(deal, { st: 'void', why: 'war', vt: now });
+    for (const x of trib) casusSet(tx, db, x.id, { ...x, g: { ...x.g, te: now } }, now);
+  }
 }
