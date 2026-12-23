@@ -85,7 +85,7 @@ function page(D, opt = {}) {
   return { m, PPHA, S, click, loads: () => loads };
 }
 const names = { g: ['Paper', 'Parchment', 'Vellum', 'Bronze', 'Marble', 'Gold', 'Porphyry'], th: { legion: 'The Legion', forum: 'The Forum' } };
-const answer = (c0, more = {}) => ({ now, day, k: 0, from: now - 5 * 3600000, bf: { n: 412, t: now }, tickets: 25, attacks: 5, gs: 300, top: 1800, names,
+const answer = (c0, more = {}) => ({ now, day, k: 0, from: now - 5 * 3600000, bf: { n: 412, t: now }, tickets: 25, most: 50, attacks: 5, gs: 300, top: 1800, names,
   days: [{ d: day, c: c0 }, { d: day - 1, c: { m: 10, p1: 4, ap: 100, am: 20, bp: 5, bm: 30 } }, { d: day - 2, c: {} }],
   groups: [{ g: 0, n: 30, s: 120 }, { g: 1, n: 10, s: 410 }, { g: 2, n: null, s: null }, { g: 3, n: 0, s: 0 }, { g: 4, n: 0, s: 0 }, { g: 5, n: 0, s: 0 }, { g: 6, n: 2, s: 1900 }],
   nations: { all: 55, season: 42 }, ...more });
@@ -102,11 +102,11 @@ test('the staff page: today, the pace of the Seals with a warning when Porphyry 
   assert.match(h, /<b class="num">75%<\/b><span>Against computer nations<\/span>/);
   assert.match(h, /<b class="num">70%<\/b><span>Won by the attacker<\/span>/);
   assert.match(h, /<b class="num">1<\/b><span>Played all 25<\/span>/);
-  /* the last seven days: (520 + 100 - 60 - 20) / 50 matches = +10.8 an attack; 25 a day = +270; 1,800 / 270 = 7 days */
+  /* the last seven days: (520 + 100 - 60 - 20) / 50 matches = +10.8 an attack; 50 a day (25, and 25 more at 12:00 UTC) = +540; 1,800 / 540 = 4 days */
   assert.match(h, /<b class="num">\+10\.8<\/b><span>Seals an attack, on average<\/span>/);
-  assert.match(h, /<b class="num">\+270<\/b><span>A day of all 25 attacks<\/span>/);
-  assert.match(h, /<b class="num">7 days<\/b><span>Paper to Porphyry at that pace<\/span>/);
-  assert.match(h, /reaches Porphyry in 7 days, sooner than a season lasts/);
+  assert.match(h, /<b class="num">\+540<\/b><span>A day of all 50 attacks<\/span>/);
+  assert.match(h, /<b class="num">4 days<\/b><span>Paper to Porphyry at that pace<\/span>/);
+  assert.match(h, /reaches Porphyry in 4 days, sooner than a season lasts/);
   assert.match(h, /the 412 matches before were counted once/);
   assert.match(h, /<td class="num">40<\/td><td class="num">8<\/td><td class="num">3<\/td><td class="num">30 <span class="hint">75%<\/span><\/td>/, 'a day’s row');
   assert.equal((h.match(/<tr class="pphe-today">/g) || []).length, 1);
