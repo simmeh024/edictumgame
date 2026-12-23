@@ -281,18 +281,18 @@ test('a reward at every rank-up: the page is told the ranks reached, a match rai
   const A = await player('Ludia', { reg: 'meridian' }), held = async p => JSON.parse((await db.doc('nations/' + p.uid).get()).get('j')), ids = PP_RUNGS[0].at.flatMap(x => x.ids);
   /* a record from before the rewards: Parchment I now, Vellum II at its highest */
   await db.doc('ppLadder/' + A.uid).set({ s: 540, g: 1, top: 2, hi: 760, w: 20, l: 14, ss: 0 });
-  assert.deepEqual((await civic(A, { op: 'ppState' })).me.rr, [7, 0], 'the ranks of its highest Seals');
-  await saveAs(A, 1, { pprk: [18, 18], cz: { u: ['sh-hoplon', ...ids, 'te-flood'] } });
+  assert.deepEqual((await civic(A, { op: 'ppState' })).me.rr, [7, 0, 0], 'the ranks of its highest Seals');
+  await saveAs(A, 1, { pprk: [18, 18, 18], cz: { u: ['sh-hoplon', ...ids, 'te-flood', 'pn-zeus'] } });
   let n = await held(A);
-  assert.deepEqual(n.pprk, [7, 0], 'no more than earned'); assert.deepEqual(n.cz.u, ['sh-hoplon', ...PP_RUNGS[0].at.filter(x => x.r <= 7).flatMap(x => x.ids)], 'their pieces, and a Shop piece as it was');
+  assert.deepEqual(n.pprk, [7, 0, 0], 'no more than earned'); assert.deepEqual(n.cz.u, ['sh-hoplon', ...PP_RUNGS[0].at.filter(x => x.r <= 7).flatMap(x => x.ids)], 'their pieces, and a Shop piece as it was');
   /* an old tab's save, without the field, takes nothing away */
   await saveAs(A, 2, { pprk: undefined, cz: { u: ['sh-hoplon'] } });
-  assert.deepEqual((await held(A)).pprk, [7, 0], 'put back');
+  assert.deepEqual((await held(A)).pprk, [7, 0, 0], 'put back');
   /* a match played: the ladder record keeps the ranks for good, whatever the match did to the Seals */
   await db.doc('ppLadder/' + A.uid).set({ s: 795, hi: 795 }, { merge: true });
-  const st = await civic(A, { op: 'ppState' }); assert.deepEqual(st.me.rr, [7, 0]);
+  const st = await civic(A, { op: 'ppState' }); assert.deepEqual(st.me.rr, [7, 0, 0]);
   const m = await civic(A, { op: 'ppPlay', p: [0, 1] }), L = (await db.doc('ppLadder/' + A.uid).get()).data();
-  assert.deepEqual(L.rr, [m.me.hi >= 800 ? 8 : 7, 0]); assert.deepEqual(m.me.rr, L.rr, 'and the page is told with the match');
+  assert.deepEqual(L.rr, [m.me.hi >= 800 ? 8 : 7, 0, 0]); assert.deepEqual(m.me.rr, L.rr, 'and the page is told with the match');
   /* Porphyry in the preseason: the Gate of Life may be kept, and the sword is beside the name */
   await assert.rejects(civic(A, { op: 'ppDesign', cd: { b: 'gate' } }), /reaching Porphyry in the preseason/);
   await db.doc('ppLadder/' + A.uid).set({ s: 1810, g: 6, top: 6, hi: 1810 }, { merge: true });

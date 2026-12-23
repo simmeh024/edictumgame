@@ -1,0 +1,53 @@
+/* Olympia, the rewards of Season II of Par Pari (2026-12-27-par-pari-olympia.js; docs/par-pari.md › A reward at every
+   rank-up): the pieces drawn in CSS (Olive Grey, the Carved Stone motto, Olive Wax, the Four-Horse Chariot card), the
+   olive frame and wreath in Par Pari, and the chest a small crate opens as in the pop-up of a rank-up. Prefix pro-. */
+
+/* Olive Grey, an accent */
+:root[data-accent="olivegrey"]{--accent:#5f6640;--accent-hi:#4c5232;--accent-ink:#fbfbf2;--accent-soft:#e7e9d8;--guill:#5f6640}
+@media (prefers-color-scheme: dark){:root[data-accent="olivegrey"]:not([data-theme="light"]){--accent:#bcc392;--accent-hi:#ced4a9;--accent-ink:#1b1e0f;--accent-soft:#2c3020;--guill:#bcc392}}
+:root[data-accent="olivegrey"][data-theme="dark"]{--accent:#bcc392;--accent-hi:#ced4a9;--accent-ink:#1b1e0f;--accent-soft:#2c3020;--guill:#bcc392}
+.cz-asw[data-a="olivegrey"]{background:linear-gradient(135deg,#5f6640,#8d9468 60%,#c3c8a4)}
+
+/* a motto carved on a slab of white marble: a gable on top with a red rosette in it, the letters painted red as they were,
+   the mason's guide lines over and under them, a plinth below. All of it is background, so nothing is cut off where a
+   long motto is */
+.hero-motto.mf-stele,.cz-mf.mf-stele{--st-a:#fbf8f0;--st-b:#e4ddcd;--st-e:#a99c82;--st-i:#96341f;display:inline-block;max-width:100%;padding:23px 26px 15px;color:var(--st-i);font-family:Cinzel,Georgia,serif;font-style:normal;font-weight:600;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 1px 0 rgba(255,255,255,.75),0 -1px 0 rgba(90,60,40,.18);
+  background:radial-gradient(circle at 50% 50%,var(--st-i) 0 2.5px,transparent 3px) 50% 5px/8px 8px no-repeat,
+    linear-gradient(to bottom right,transparent calc(50% - 1px),var(--st-e) calc(50% - .6px) calc(50% + .4px),var(--st-a) calc(50% + .8px)) 0 0/50.1% 13px no-repeat,linear-gradient(to bottom left,transparent calc(50% - 1px),var(--st-e) calc(50% - .6px) calc(50% + .4px),var(--st-a) calc(50% + .8px)) 100% 0/50.1% 13px no-repeat,
+    linear-gradient(var(--st-e),var(--st-e)) 0 13px/100% 1px no-repeat,linear-gradient(180deg,var(--st-a),var(--st-b)) 0 14px/100% 3px no-repeat,
+    linear-gradient(var(--st-e),var(--st-e)) 0 100%/100% 1px no-repeat,linear-gradient(180deg,var(--st-a),var(--st-b)) 0 calc(100% - 1px)/100% 5px no-repeat,linear-gradient(var(--st-e),var(--st-e)) 0 calc(100% - 6px)/100% 1px no-repeat,
+    linear-gradient(90deg,var(--st-e),transparent 1px calc(100% - 1px),var(--st-e)) 50% 17px/calc(100% - 10px) calc(100% - 23px) no-repeat,
+    linear-gradient(180deg,transparent 3px,rgba(120,100,70,.32) 3px 4px,transparent 4px calc(100% - 4px),rgba(120,100,70,.32) calc(100% - 4px) calc(100% - 3px),transparent calc(100% - 3px)) 50% 17px/calc(100% - 22px) calc(100% - 23px) no-repeat,
+    linear-gradient(112deg,transparent 38%,rgba(120,115,110,.13) 39% 40.4%,transparent 42% 71%,rgba(120,115,110,.1) 72% 72.8%,transparent 74%) 50% 17px/calc(100% - 10px) calc(100% - 23px) no-repeat,
+    linear-gradient(180deg,var(--st-a),var(--st-b)) 50% 17px/calc(100% - 10px) calc(100% - 23px) no-repeat}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.hero-motto,.cz-mf).mf-stele{--st-a:#5b5a58;--st-b:#444341;--st-e:#24231f;--st-i:#f4b59d;text-shadow:0 1px 0 rgba(0,0,0,.55)}}
+:root[data-theme="dark"] :is(.hero-motto,.cz-mf).mf-stele{--st-a:#5b5a58;--st-b:#444341;--st-e:#24231f;--st-i:#f4b59d;text-shadow:0 1px 0 rgba(0,0,0,.55)}
+
+.dm-wax.ls-s-olive{background:radial-gradient(circle at 35% 30%,#b5c26d,#74853a 52%,#434f17)}.dm-wax.ls-s-olive svg{width:21px;height:21px}
+
+/* the Four-Horse Chariot: black glaze, the race in red figures along the foot, a key pattern under it */
+.hero.cd-quadriga{--sheet:#211714;--sheet-2:#2c1f1a;--ink:#fbe6d3;--ink-2:#e6c3a6;--ink-3:#c99d7c;--rule:#5a3a2a;--rule-2:#a8623a;--accent:#f2a06c;--accent-hi:#f8bd97;--accent-ink:#1c1310;--accent-soft:#4a2a1c;
+  background:linear-gradient(90deg,transparent 34%,rgba(28,19,16,.55) 48%) left bottom/100% 92px no-repeat,var(--pro-quadriga,none) left bottom/auto clamp(52px,27%,90px) repeat-x,radial-gradient(70% 90% at 24% 0,rgba(217,116,63,.22),transparent 70%),linear-gradient(180deg,#2a1c17,#1c1310);border-color:#0d0807;outline:1px solid rgba(217,116,63,.6);outline-offset:-8px;color:#fbe6d3}
+.hero.cd-quadriga .hero-name{color:#f4b187;font-family:Cinzel,var(--f-display);letter-spacing:.05em;text-transform:uppercase;font-size:max(18px,min(clamp(30px,5vw,50px),calc(100cqi / (var(--lw,8) * .86))))}
+.hero.cd-quadriga .hero-pre{font:600 12px/1.3 var(--f-mono);letter-spacing:.2em;text-transform:uppercase;color:#e6c3a6}
+.hero.cd-quadriga .czp,.hero.cd-quadriga .id-guill{opacity:.16;color:#f2a06c}
+/* what stands over the race keeps a ground of its own */
+.hero.cd-quadriga .id-acts .btn.ghost{background:#211714;border-color:#a8623a}.hero.cd-quadriga .id-acts .btn.ghost:hover{background:#38241b}
+.hero.cd-quadriga .id-ser2{padding:3px 6px;margin:0 0 -3px -6px;background:#1c1310;border-radius:2px}
+.shop-cm.cd-quadriga{background:var(--pro-quadriga,none) left bottom/auto 48% repeat-x,radial-gradient(80% 90% at 24% 0,rgba(217,116,63,.28),transparent 70%),linear-gradient(180deg,#2a1c17,#1c1310);color:#fbe6d3;border-color:#0d0807}.shop-cm.cd-quadriga b{color:#f4b187;font-family:Cinzel,Georgia,serif;text-transform:uppercase;letter-spacing:.04em}
+
+/* Par Pari: the olive branches round a card's face, and the olive wreath beside a name (Porphyry in Season II) */
+.prp-fr-olive .prp-orn{border:1.5px solid #66752c;box-shadow:inset 0 0 0 2.5px var(--sheet),inset 0 0 0 3.5px #c9a227;
+  background:var(--pro-sprig) 1px 1px/36px 36px no-repeat,var(--pro-sprig2) calc(100% - 1px) calc(100% - 1px)/36px 36px no-repeat}
+.pro-ol{display:inline-flex;vertical-align:-3px;margin-left:4px;color:#66752c}.pro-ol svg{width:17px;height:17px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pro-ol{color:#c0cf7a}}
+:root[data-theme="dark"] .pro-ol{color:#c0cf7a}
+.prc-medal .pro-ol{margin:0;color:#c0cf7a}.prc-medal .pro-ol svg{width:30px;height:30px}
+.prc-pic>.pro-ol{margin:0}.prc-pic>.pro-ol svg{width:44px;height:44px}
+
+/* the pop-up of a rank that gives a crate: its painted chest where the rank's badge would be, its name under the rank */
+.pro-bn{margin:-2px 0 4px;font:600 15px/1.3 Cinzel,var(--f-display);letter-spacing:.05em;color:var(--ink-2)}
+.pro-box~.prc-got.pru-got li{animation-delay:calc(1.2s + var(--i) * .12s)}
+@media (prefers-reduced-motion:reduce){.pro-box~.prc-got.pru-got li{animation-delay:0s}}
+:root[data-motion="reduce"] .pro-box~.prc-got.pru-got li{animation-delay:0s}
+.pro-ins{border-color:#55632a;color:#55632a}.pro-ins b{font-size:5.2px;text-align:center}

@@ -65,16 +65,17 @@ test('the catalogue: carpets, sofas, desks, lamps and more, each with its pictur
      carpet and four more in the 400-nation gift's office pack (test/milestone-400.test.mjs), and the Winter Lodge, the
      500-nation gift's complete office (test/milestone-500.test.mjs), and the New Year's Eve Gala, the New Year gift's
      (test/new-year-gift.test.mjs), and Willow Street, the reward of the story (test/office-willow.test.mjs), and the Mead
-     Hall, the Saga Pack's, with five loose pieces beside its hearth (test/saga-pack.test.mjs) */
-  assert.equal(by.carpet.length, 22); assert.equal(by.sofa.length, 22); assert.equal(by.desk.length, 16); assert.equal(by.lamp.length, 16);
-  assert.equal(Object.keys(J0.cat).filter(k => k.startsWith('m_')).length, 61);
+     Hall, the Saga Pack's, with five loose pieces beside its hearth (test/saga-pack.test.mjs), and the Sunken
+     Lounge, the Retro Pack's, with five more (test/retro-pack.test.mjs) */
+  assert.equal(by.carpet.length, 23); assert.equal(by.sofa.length, 23); assert.equal(by.desk.length, 17); assert.equal(by.lamp.length, 17);
+  assert.equal(Object.keys(J0.cat).filter(k => k.startsWith('m_')).length, 67);
   for (const [k, c] of Object.entries(J0.cat)) {
     assert.match(k, /^[a-z][a-z0-9_]{0,23}$/); assert.ok(c.label && c.w && c.h, k);
     assert.ok(has(`p_${k}.webp`) && has(`th_p_${k}.webp`), `${k}: picture and thumbnail`);
     if (c.role === 'desk') assert.ok(c.lead, `${k}: the leader sits at it`);
   }
   for (const f of J0.floors) assert.ok(has(`floor_${f.id}.webp`) && has(`th_floor_${f.id}.webp`), f.id);
-  assert.equal(J0.floors.length, 20); assert.equal(J0.paints.length, 19); assert.equal(J0.papers.length, 20);
+  assert.equal(J0.floors.length, 21); assert.equal(J0.paints.length, 20); assert.equal(J0.papers.length, 21);
   for (const p of J0.papers) assert.ok(/^#[0-9a-f]{6}$/i.test(p.bg) && Array.isArray(p.tiles), p.id);
   for (const p of J0.paints) assert.ok(/^#[0-9a-f]{6}$/i.test(p.c), p.id);
 });
@@ -83,9 +84,9 @@ test('six complete offices, each locked to its achievement, every piece of them 
   const SETS = K('OFC_SETS'), GIFT = K('OFC_GIFT_SETS');
   /* and the sets that come with a gift instead (the Winter Lodge, test/milestone-500.test.mjs; the New Year's Eve Gala,
      test/new-year-gift.test.mjs), or with the end of a story (Willow Street, test/office-willow.test.mjs),
-     or from the Shop (the Mead Hall, test/saga-pack.test.mjs) */
+     or from the Shop (the Mead Hall, test/saga-pack.test.mjs; the Sunken Lounge, test/retro-pack.test.mjs) */
   assert.deepEqual(J0.sets.filter(s => !GIFT[s.id]).map(s => s.id), Object.keys(SETS));
-  assert.deepEqual(J0.sets.filter(s => GIFT[s.id]).map(s => s.id), ['winter', 'newyear', 'willow', 'meadhall']);
+  assert.deepEqual(J0.sets.filter(s => GIFT[s.id]).map(s => s.id), ['winter', 'newyear', 'willow', 'meadhall', 'lounge']);
   for (const s of J0.sets) {
     if (GIFT[s.id]) continue;
     assert.equal(s.ach.id, SETS[s.id], `${s.id}: its achievement`);

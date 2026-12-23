@@ -22,9 +22,10 @@
   :root:not([data-theme="light"]) .rs-art .rsa-l{display:none}
 }
 /* the words over it: a halo of the card's own colour, and a clear spot of it behind the lock, the tick or the ring;
-   the small line is a step darker, and the gold of Milestone leans to the ink, so both stay readable on the drawing */
+   the small line is a step darker (one more on the chosen card), and the gold of Milestone leans to the ink, so both stay readable on the drawing */
 .has-rsart .rs-cb{text-shadow:0 0 1px var(--rsa-bg),0 0 3px var(--rsa-bg),0 0 5px var(--rsa-bg),0 0 9px var(--rsa-bg),0 0 14px var(--rsa-bg)}
 .has-rsart .rs-cc{color:var(--ink-2)}
+.has-rsart.sel .rs-cc{color:color-mix(in srgb,var(--ink-2) 60%,var(--ink))}
 .has-rsart .rs-cc em{color:color-mix(in srgb,var(--mc-gold) 55%,var(--ink))}
 .has-rsart .rs-st{border-radius:50%;background:var(--rsa-bg);box-shadow:0 0 5px 4px var(--rsa-bg)}
 :root[data-cmax] .rs-art,:root[data-contrast="high"] .rs-art{display:none}
