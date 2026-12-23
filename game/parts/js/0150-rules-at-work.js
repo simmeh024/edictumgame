@@ -373,7 +373,27 @@ const ACH_RANKS=[[0,'Unregistered','Not yet in any ledger, though one clerk has 
   [42600,'The Source','Every history of the Reach opens by explaining that it opens with you.'],
   [43200,'Where It All Began','Visitors queue to see the room where you signed the first thing.'],
   [43800,'The Pen Passed On','You handed the pen to somebody else, and they signed your name by accident.'],
-  [44400,'The Open Book','Nothing is hidden, nothing is finished, and the next page is already turning.']];
+  [44400,'The Open Book','Nothing is hidden, nothing is finished, and the next page is already turning.'],
+  [45000,'Volume Two','The first volume was full. The printers asked for a longer shelf, and then for a longer wall.'],
+  [46000,'The Collected Works','Everything you ever signed, in forty volumes, with a ribbon in each to keep the reader’s place.'],
+  [47000,'The Long Version','Told in full it takes a week. People bring sandwiches.'],
+  [48000,'The Critical Edition','Nine scholars spent their careers on your commas and reached two conclusions.'],
+  [49000,'A Wing of Your Own','The Grand Library built a wing for you, and then a corridor to reach the wing.'],
+  [50000,'Fifty Thousand Footnotes','One for every point of prestige, and each of them is cited somewhere.'],
+  [51000,'A Chair at Every University','Every university in the Reach has a chair in your name. None of them is comfortable.'],
+  [52000,'The Unit of Measurement','Greatness is measured in you now. Most nations come to about a twelfth.'],
+  [53000,'The Extra Month','The calendar ran out of days to celebrate you on, so a month was added.'],
+  [54000,'A Continent of Your Own','Geographers found a gap on the globe and knew at once what to call it.'],
+  [55000,'The Second Moon','Astronomers named a moon after you. The tides have been more punctual since.'],
+  [56000,'North of Every Compass','Every compass in the Reach points at your capital, and the sailors have got used to it.'],
+  [57000,'The Speed of Paperwork','Physicists have shown that nothing travels faster than your signature.'],
+  [58000,'The Unwritten Constitution','No nation has written you into its laws. All of them behave as if they had.'],
+  [59000,'The Standing Ovation','It began some years ago, and nobody has wanted to be the first to sit down.'],
+  [60000,'The Keeper of the Keys','Every door in the Reach opens for you, and two of the walls have offered.'],
+  [62000,'The Final Stamp','The ink pad ran dry on your file, and the stamp was retired with full honours.'],
+  [64000,'The First Clerk','The one clerk who had heard of you at the start has written a memoir. It is mostly about you.'],
+  [66000,'Filed Under Everything','There is a drawer for you in every cabinet, and in the last cabinet there is nothing else.'],
+  [68000,'The Ledger Itself','You began in no ledger at all. Now there is only the one, and it is you.']];
 const ACH_PRESTIGE={'a-gold':500,'f-stars':1000,'t-venerable':1500,'t-legendary':2500,'t-mythic':5000,'t-eternal':5500,...Object.fromEntries(ID_BD.slice(1).map(([id],i)=>[id,ACH_RANKS[i+1][0]]))};
 const ACH=[],ACH_BY_ID={},ACH_BY_U={};
 function achDef(c,id,t,n,d,g,f,o){const a=Object.assign({c,id,t,n,d,g,f},o||{});ACH.push(a);ACH_BY_ID[id]=a;if(a.u){ACH_BY_U[a.u]=a;const tw=achTwin(a.u);if(tw)ACH_BY_U[tw]=a;}for(const u of a.us||[])ACH_BY_U[u]=a;return a;}
@@ -417,7 +437,7 @@ function aCab(x){return achM(x,'cab',()=>{try{const c=cabOf(x.n);return PF_KEYS.
 const aColl=f=>{try{const fn={count:typeof collCount==='function'?collCount:null,sets:typeof collSetsDone==='function'?collSetsDone:null,total:typeof collTotal==='function'?collTotal:null}[f];return fn;}catch(e){return null;}};
 function achMuseum(){return !!aColl('count');}
 const achYes=v=>v?1:0;
-function achMoney(x){x=x||0;if(x>=999.5e9)return +(x/1e12).toFixed(x>=1e13?1:2)+' trillion';if(x>=1e9)return Math.round(x/1e9)+' billion';if(x>=1e6)return Math.round(x/1e6)+' million';return fmt0(x);}
+function achMoney(x){x=x||0;if(x>=999.5e12)return +(x/1e15).toFixed(x>=1e16?1:2)+' quadrillion';if(x>=999.5e9)return +(x/1e12).toFixed(x>=1e13?1:2)+' trillion';if(x>=1e9)return Math.round(x/1e9)+' billion';if(x>=1e6)return Math.round(x/1e6)+' million';return fmt0(x);}
 
 /* a checklist of conditions: each part is [label, met] */
 const achP=(lbl,ok)=>[lbl,!!ok];

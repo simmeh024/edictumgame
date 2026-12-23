@@ -294,28 +294,47 @@ function paging(cols) {
       return { size: l.length, empty: !l.length, docs: l, metadata: { fromCache: false } };
     }
   });
-  const ctx = vm.createContext({ console, Date, S: { db: null, view: '' }, CT: { hall: {} }, CT_RULES: { PAGE: CT.PAGE }, myId: () => 'me', hash: () => 40000, render() {},
+  const ctx = vm.createContext({ console, Date, S: { db: null, view: '' }, CT: { hall: {} }, CT_RULES: { PAGE: CT.PAGE }, me: 'me', myId: () => ctx.me, render() {},
     isObj: v => !!v && typeof v === 'object' && !Array.isArray(v), decode: (p, d) => d, mapError: e => e, lstOpen() {}, A: { fs: { collection: path => q(path, { w: [] }) } }, docApi() {} });
   vm.runInContext(cut(shim, '  function snapOf(s) {', '  /* A record\'s version without') + cut(shim, '  var CURSOR = new WeakMap();', '  /* COUNT over REST')
-    + cut(html, 'function ctGal(e){', 'function ctToggle(') + cut(html, 'function ctHall(e){', 'go=(f=>') + '\nS.db={collection:collectionApi};', ctx);
+    + cut(html, 'function hash(str){', '\n') + '\n' + cut(html, 'const CT_POOL=', 'function ctToggle(') + cut(html, 'function ctHall(e){', 'go=(f=>') + '\nS.db={collection:collectionApi};', ctx);
   return { ctx, reads };
 }
-test('the gallery shows every entry, page after page, from the voter’s own place in the shuffle', async () => {
-  for (const n of [0, 1, 23, 24, 25, 48, 61, 120]) {
-    /* the voter starts at 0.4: some of the entries come after it, the rest from the start */
-    const { ctx, reads } = paging({ 'certamen/3/gallery': Array.from({ length: n }, (_, i) => [id(i), { k: (i * 37 % n) / n, d: '{}', c: 'scutum' }]) });
+const gallery = n => ({ 'certamen/3/gallery': Array.from({ length: n }, (_, i) => [id(i), { k: (i * 37 % n) / n, d: '{}', c: 'scutum' }]) });
+const orderOf = async (P, me) => { P.ctx.me = me; P.ctx.CT.gal = null; const G = P.ctx.ctGal(3); while (P.ctx.ctGalLeft(G) && !G.err) await P.ctx.ctGalMore(); assert.equal(G.err, ''); return [...G.rows].map(r => r.id); };
+test('the gallery shows every entry once, a page at a time', async () => {
+  for (const n of [0, 1, 23, 24, 25, 53, 119, 120, 121, 300]) for (const me of ['ann', 'bob', 'cyd']) {
+    const { ctx, reads } = paging(gallery(n)); ctx.me = me;
     const G = ctx.ctGal(3);
-    for (let i = 0; i < 12 && G.phase < 2; i++) {
+    for (let i = 0; i < 40 && ctx.ctGalLeft(G); i++) {
       const had = G.rows.length; await ctx.ctGalMore();
       assert.equal(G.err, '', n + ' entries, page ' + (i + 1));
-      assert.ok(G.phase === 2 || G.rows.length >= had + CT.PAGE, 'each page adds a full one until the last');
+      assert.ok(G.rows.length <= had + CT.PAGE, 'never more than a page at once');
+      if (n <= 120) assert.equal(G.rows.length, Math.min(n, had + CT.PAGE), 'and each one full until the last');
     }
-    assert.equal(G.phase, 2, n + ' entries: the last page is reached');
+    assert.ok(!ctx.ctGalLeft(G), n + ' entries: the last page is reached');
     assert.equal(new Set(G.rows.map(r => r.id)).size, n); assert.equal(G.rows.length, n, 'each entry once');
-    const ks = [...G.rows].map(r => (Number(r.id.slice(1, 4)) * 37 % n) / n);
-    assert.deepEqual(ks, [...ks].sort((a, b) => (a < 0.4) - (b < 0.4) || a - b), 'from the voter’s place to the end, then from the start');
-    assert.ok(reads.every(x => x <= CT.PAGE));
+    if (n < 120) assert.ok(reads.length <= 2 && reads.reduce((a, b) => a + b, 0) === n, 'each entry read once');
   }
+});
+test('every voter has a random order of their own, the same at each visit, and no entry is favoured', async () => {
+  const n = 53, V = 1500, P = paging(gallery(n));
+  assert.deepEqual(await orderOf(P, 'voter1'), await orderOf(P, 'voter1'), 'the same at each visit');
+  const first = new Map(), page = new Map(), after = new Map(), seen = new Set();
+  for (let v = 0; v < V; v++) {
+    const o = await orderOf(P, 'voter' + v); seen.add(o.join());
+    first.set(o[0], (first.get(o[0]) || 0) + 1);
+    for (const x of o.slice(0, CT.PAGE)) page.set(x, (page.get(x) || 0) + 1);
+    for (let i = 1; i < n; i++) { const k = o[i - 1] + o[i]; after.set(k, (after.get(k) || 0) + 1); }
+  }
+  assert.equal(seen.size, V, 'no two voters alike');
+  /* chance alone: a first page holds an entry for 24 voters in 53, an entry is first for one in 53, and follows a certain other for one in 53 */
+  const p = CT.PAGE / n, sd = Math.sqrt(V * p * (1 - p)), q = V / n, sq = Math.sqrt(q);
+  for (let i = 0; i < n; i++) {
+    assert.ok(Math.abs((page.get(id(i)) || 0) - V * p) < 5 * sd, `entry ${i} on ${page.get(id(i))} first pages of ${V}`);
+    assert.ok(Math.abs((first.get(id(i)) || 0) - q) < 5.5 * sq, `entry ${i} first for ${first.get(id(i))}`);
+  }
+  assert.ok(Math.max(...after.values()) < q + 7 * sq, 'no two entries keep each other’s company: ' + Math.max(...after.values()));
 });
 test('the hall shows every entry, also when many have the same number of votes', async () => {
   for (const n of [1, 47, 48, 49, 130]) {

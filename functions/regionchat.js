@@ -233,7 +233,7 @@ const int = (v, lo, hi) => { const x = Number(v); return Number.isInteger(x) && 
 /* rkn: which numbering a published rank index is written in (the game: RK_MARK_VER), kept beside it so a reader can
    tell a place on today's ladder from one on the ladder as it stood before the middle ranks were added. A game from
    before that sends none, and the reader then reads the index on the older numbering. */
-const rkVer = c => { const n = int(c && c.rkn, 0, 9); return n == null ? {} : { rkn: n }; };
+export const rkVer = c => { const n = int(c && c.rkn, 0, 9); return n == null ? {} : { rkn: n }; };
 export function rcCardIn(c) {
   const bad = () => { throw new HttpsError('invalid-argument', 'That card cannot be shown.', { code: 'rc_card' }); };
   if (!c || typeof c !== 'object' || Array.isArray(c) || !RC_CARDS.includes(c.k)) bad();
