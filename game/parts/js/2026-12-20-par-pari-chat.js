@@ -41,10 +41,13 @@ rgcLineOf=(f=>function(d,w){const o=f.apply(this,arguments);
   try{if(w==='pp'&&o){const P=ppChatLineIn(d.data()||{});if(P){o.sys='pp';o.pp=P;for(const S of [P.A,P.B])if(S.fk)rgcFl({fk:S.fk});}}}catch(e){}
   return o;})(rgcLineOf);
 /* Par Pari's shout-outs (docs/par-pari.md › Shout-outs; functions/parpari.js ppShouts and ppBoardTick): a promotion to
-   Vellum or above and an upset, told in the nation's region's chat, and a season's champions and the Regional Cup's
-   winner, told there and in the Par Pari chat: {a 'parpari', nm 'Par Pari', x: the words, sys 'pps', tm, k: up, upset,
-   champ or cup}. Drawn as a system line of Par Pari's, with a link to the page. */
-const PP_SHOUT_K={up:'Promotion',upset:'An upset',champ:'Champions',cup:'Regional Cup'};
+   Vellum or above, told in the nation's region's chat, and a season's champions and the Regional Cup's winner, told
+   there and in the Par Pari chat: {a 'parpari', nm 'Par Pari', x: the words, sys 'pps', tm, k: up, champ or cup}.
+   Drawn as a system line of Par Pari's, with a link to the page. */
+const PP_SHOUT_K={up:'Promotion',champ:'Champions',cup:'Regional Cup'};
+/* upsets are told no more (the owner, 23 December 2026). The lines written before then stay with the server for up to
+   30 days, so a region's chat leaves them out as it hears them: not drawn, not counted (ids: functions/parpari.js, shoutId) */
+rgcHear=(f=>function(reg,qs,wide){return f.call(this,reg,{docs:qs.docs.filter(d=>!/^ppsupset/.test(d.id))},wide);})(rgcHear);
 rgcLineOf=(f=>function(d,w){const o=f.apply(this,arguments);
   try{const v=o&&!o.sys?d.data()||{}:null;if(v&&v.sys==='pps'&&v.tm===true&&v.a==='parpari'&&PP_SHOUT_K[v.k]&&(!w||w==='pp')){o.sys='pps';o.ppk=v.k;}}catch(e){}
   return o;})(rgcLineOf);

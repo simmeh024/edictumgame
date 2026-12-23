@@ -6,7 +6,7 @@
    - a mention or an answer in the Par Pari chat: in the bell, as a pop-up with its sound, and on the phone;
    - the lines of the Par Pari chat that mention the nation or answer it, which its tab (in the World list) and the Chat
      button count;
-   - its shout-outs in the region chat (sys 'pps': a promotion, an upset, champions, the Regional Cup).
+   - its shout-outs in the region chat (sys 'pps': a promotion, champions, the Regional Cup).
    Muted: all of it still comes, quietly. The bell lists it, but as read, so nothing counts it or marks it new; the Par
    Pari tab and the Chat button count none of its lines, nor the Region tab its shout-outs; a mention there neither pops
    up nor sounds, nor reaches the phone.
