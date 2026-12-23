@@ -843,6 +843,10 @@ the nation's record, `n.pprk`. What was new opens a **pop-up**: the rank as a me
 reward in a niche with its picture and what it is, **Try it on in Customise**, and the next rank's reward with the Seals still to go. After a match it waits until the
 last card has turned; a rank gained by a defence while away is told when the page is next opened. Several ranks at once
 share one pop-up, and at a crate's rank it opens the crate. The usual unlock toast stays quiet for these pieces.
+The game takes the ranks, and the themes and achievements' figures that come with the same answer, only once it has read the
+nation's own save (`S.ownIn`): a page left while saving leaves an older copy in the browser, which that save replaces,
+and a reward put in before it was gone until the next visit. The page offers them again each time it is drawn (`keep`),
+which also puts back what another device's newer save came without; the pop-up comes once a visit.
 
 **Shown:** the **Rank-up rewards** road on the Par Pari page, a tab for each season so far and the next one: the season's stage as its heading, a
 bar from Paper III to Porphyry, a panel for each group with its three ranks, and Porphyry across the whole width with everything it gives. Every

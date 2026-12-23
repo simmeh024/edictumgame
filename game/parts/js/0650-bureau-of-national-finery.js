@@ -101,6 +101,12 @@ const SHOP_NONE=new Set();
     ['lp-i-fanfold','paper','Fan-Fold'],['ls-rt-disc','seal','Gold Disc'],['lg-rt-tuned','sign','Stay tuned'],['lm-caravan','postmark','Caravan Post'],['rp-headphones','portrait','Headphones'],['rp-shades','portrait','Wide sunglasses'],
     ['cn-opart','cunote','Op Art'],['cm-chrome','cumetal','Airbrushed Chrome'],['cs-daisy','cushape','Daisy'],['np-tape','plate','Embossed Tape'],['mo-jukebox','dome','The Jukebox'],['of-lounge','office','The Sunken Lounge'],['an-rink','anthem','Roller Rink'],
     ['pb-album','ppback','Double Album'],['pb-mirror','ppback','Mirror Ball'],['pb-flower','ppback','Flower Power'],['pb-lava','ppback','Lava Lamp']])add(id,k,n,'retropack');
+  /* the Nation Identity Card Pack grows (25 December 2026; drawn in 2026-12-25-idcard-pack.js and game/lazy/idcardart.js):
+     twenty more pieces of the passport office, the Founder's Package's too, as the rest of the pack is */
+  for(const [id,k,n] of [['cd-passport','card','Passport Page'],['cd-lamp','card','Under the Lamp'],['cd-boarding','card','Boarding Pass'],['cd-steel','card','Steel Pass'],['c-finger','charge','Fingerprint'],['e-finger','emblem','Fingerprint'],
+    ['f-corners','frame','Photo Corners'],['p-codelines','pattern','Code Lines'],['pn-frontier','pin','Frontier Post'],['te-security','territory','Security Paper'],['tb-perf','boundary','Perforation'],['pl-datapage','poster','Data Page'],
+    ['t-documented','title','the Well-Documented'],['s-certified','stamp','Certified True Copy'],['ps-visa','ppshape','Visa Sticker'],['ls-id-dry','seal','Dry Seal'],['lg-id-triplicate','sign','In Triplicate'],
+    ['rp-lanyard','portrait','Lanyard and pass'],['cx-thread','custrip','Hologram Thread'],['of-visahall','office','The Visa Hall']])add(id,k,n,'idpack');
   /* two portrait pieces in every other pack (14 November 2026): PT_SHOP says which part each is. The Identity Card Pack's
      two also come with the Founder's Package, as the rest of that pack does */
   for(const [p,list] of [['founder',[['rp-keystone','portrait','Keystone ring'],['rp-rosette','portrait','Founder’s rosette']]],['idpack',[['rp-microprint','portrait','Microprint ring'],['rp-holo','portrait','Hologram ink']]],

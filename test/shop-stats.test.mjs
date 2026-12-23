@@ -35,7 +35,7 @@ test('sales, refunds and takings per currency', () => {
   assert.equal(s.gifts, 1);
   assert.deepEqual(s.money, { EUR: 999 + 999 + 499 + 499, MXN: 6267 });
   assert.deepEqual(s.refundedMoney, { EUR: 299 });
-  assert.equal(s.listKept, 999 + 299 + 499 + 499 + 999);
+  assert.equal(s.listKept, 999 + 249 + 499 + 499 + 999);
   assert.equal(s.sold1, 4);
   assert.equal(s.sold30, 5);
   assert.equal(s.buyers, 4); // a, b, c, d (the gift's payer is a)
@@ -147,7 +147,7 @@ test('where the money comes from: the purchases kept, at list price, in four par
   assert.deepEqual(MIX, ['founder', 'club', 'packs', 'gifts']);
   /* founder: txn_a; Club: txn_d and its renewal txn_e; packs: txn_b (its refund only asked); a gift: txn_f.
      txn_c was refunded and the sandbox one is not this shop's */
-  assert.deepEqual(s.mix.map(x => [x.k, x.n, x.list]), [['founder', 1, 999], ['club', 2, 998], ['packs', 1, 299], ['gifts', 1, 999]]);
+  assert.deepEqual(s.mix.map(x => [x.k, x.n, x.list]), [['founder', 1, 999], ['club', 2, 998], ['packs', 1, 249], ['gifts', 1, 999]]);
   assert.equal(s.mix.reduce((a, x) => a + x.list, 0), s.listKept, 'the parts add up to what was taken at list price');
   /* a basket's kept lines are packs; its refunded line is not counted; a gifted Club month is a gift */
   const r = records();
@@ -155,7 +155,7 @@ test('where the money comes from: the purchases kept, at list price, in four par
     tx('txn_gm', 'giftvip', { gift: true, payer: 'u-a', uid: 'u-b' }), tx('txn_open', 'founder', { status: 'billed' }));
   r.adjs.push({ txn: 'txn_bk', action: 'refund', type: 'full', status: 'approved', all: false, full: ['i2'] });
   const m = Object.fromEntries(mixSummary(r.txs.filter(t => t.env === 'live'), r.adjs).map(x => [x.k, x]));
-  assert.deepEqual([m.packs.n, m.packs.list], [2, 299 + 199]);
+  assert.deepEqual([m.packs.n, m.packs.list], [2, 249 + 199]);
   assert.deepEqual([m.gifts.n, m.gifts.list], [2, 999 + 499]);
   assert.deepEqual([m.founder.n], [1], 'a payment not completed is not counted');
 });

@@ -305,12 +305,16 @@ function pruFig(id,n){
 }
 /* the ladder record's ranks (rr) as the page read them: what is higher is kept for good, and what came with it goes back
    to the page for its pop-up, [{k: the season, a: the rank before, b: the rank now}]. The pop-up tells of the pieces, so
-   the usual toast of a save that unlocks something leaves them out */
+   the usual toast of a save that unlocks something leaves them out.
+   Nothing before the nation's own save has been read (S.ownIn, connect), here and in pptSync and ppoSync: this browser's
+   copy can be older than that save (a page left while saving never hears that it landed), and the save then replaces it,
+   with whatever was put in it meanwhile. The page asks again when it is drawn (keep, game/lazy/parpari.js). And nothing
+   is told that was not taken: a tab that let another play, or a closed region, commits nothing */
 function pruSync(rr){
-  const n=S.nation;if(!n||n.npc||OBS||!Array.isArray(rr))return [];
+  const n=S.nation;if(!n||n.npc||OBS||!S.ownIn||!Array.isArray(rr))return [];
   const was=pruRanks(n.pprk),now=pruRanks(rr),out=now.map((v,k)=>({k,a:was[k],b:v})).filter(x=>x.b>x.a);
   if(!out.length)return [];
-  const m=clone(n);m.pprk=was.map((v,i)=>Math.max(v,now[i]));commit(m);
+  const m=clone(n);m.pprk=was.map((v,i)=>Math.max(v,now[i]));commit(m);if(S.nation!==m)return [];
   try{ULK.ids=ULK.ids.filter(id=>!PRU_IDS.includes(id));if(!ULK.ids.length)clearTimeout(ULK.t);}catch(e){}
   return out;
 }

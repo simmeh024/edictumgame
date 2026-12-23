@@ -44,7 +44,7 @@ async function look([theme, viewport, tag]) {
   await page.evaluate(() => { location.hash = '#map'; }); await sleep(600);
   await page.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'map-suggest'; document.body.appendChild(b); b.click(); b.dataset.act = 'settle'; b.click(); b.remove(); });
   for (let k = 0; k < 40 && !(await page.evaluate(() => (window.__game.S.nation.cities || []).length > 0)); k++) await sleep(150);
-  await page.evaluate(() => { const G = window.__game, n = G.clone(G.S.nation); delete n.onb; n.motto = 'Fortune favours the brave'; G.commit(n); G.render(); location.hash = '#nation'; }); await sleep(300);
+  await page.evaluate(() => { const G = window.__game, n = G.clone(G.S.nation); delete n.onb; n.motto = 'Fortune favours the brave'; G.commit(n); G.S.ownIn = true; /* no server here: as once the nation's own save is read */ G.render(); location.hash = '#nation'; }); await sleep(300);
   const shot = (name, el) => (el ? page.locator(el).first() : page).screenshot({ path: path.join(OUT, `rankups-${tag}-${name}.png`) });
 
   /* before any rank: none is the nation's, each says how it is won */

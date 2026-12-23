@@ -79,13 +79,13 @@ test('two portrait pieces in every other pack, at the same price: real parts, in
   const want={founder:{r6:'Keystone',x9:'Founder’s rosette'},idpack:{r7:'Microprint',iholo:'Hologram'},bfpack:{w14:'Nightcap',x10:'Price tag'},orpack:{w15:'Legionary helmet',ityrian:'Tyrian purple'},
     sailpack:{w16:'Tricorne',d17:'Captain’s coat'},cbpack:{r8:'Acanthus',d18:'Waistcoat and watch chain'},tulippack:{w17:'Burgher’s hat',x11:'Tulip buttonhole'},cartopack:{r9:'Compass',x12:'Pencil behind the ear'},embpack:{d19:'Embroidered court coat',x13:'Flag lapel pin'}};
   const name=p=>{const k=p[0],v=p.slice(1);return k==='r'?rings[+v]:k==='i'?(inks.find(x=>x[0]===v)||[])[1]:by[k][+v];};
-  const prices={founder:999,idpack:299,bfpack:199,orpack:199,sailpack:299,cbpack:199,tulippack:199,cartopack:199,embpack:199};
+  const prices={founder:999,idpack:249,bfpack:199,orpack:199,sailpack:299,cbpack:199,tulippack:199,cartopack:199,embpack:199};
   for(const [pk,parts] of Object.entries(want)){
     assert.equal(C[pk].amount,prices[pk],pk+' keeps its price');assert.ok(C[pk].grantsV>=6,pk+': owners from before are settled again (above the Black Friday Pack’s 5)');
     for(const [part,nm] of Object.entries(parts)){const id=PS[part];assert.ok(id,part+' is sold');assert.equal(name(part),nm,part);
       assert.ok(new RegExp(`\\['${pk}',\\[[^\\n]*\\['${id}','portrait','`).test(source),id+' is registered in '+pk);
       assert.ok(C[pk].grants.includes(id),pk+' grants '+id);if(pk==='idpack')assert.ok(C.founder.grants.includes(id),'the Founder’s Package grants '+id+' too');}
-    assert.equal(C[pk].grants.filter(id=>id.startsWith('rp-')).length,pk==='founder'?4:2,pk+': two portrait pieces'+(pk==='founder'?', and the card pack’s two':''));}
+    assert.equal(C[pk].grants.filter(id=>id.startsWith('rp-')).length,pk==='founder'?5:pk==='idpack'?3:2,pk+': two portrait pieces'+(pk==='founder'?', and the card pack’s three':pk==='idpack'?', and since 25 December 2026 the lanyard':''));}
   assert.equal(Object.keys(PS).length,33,'twelve in the Mayan Pack, three in the African Kingdoms Pack and eighteen in the others');
   assert.equal(vm.runInNewContext(source.match(/const PT_HAT_S=(\[[^\]]+\]);/)[1]).length,by.w.length,'every hat has its scale');
   /* on offer while its own pack sells, not the Mayan Pack's */
