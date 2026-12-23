@@ -36,8 +36,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function until(f, ms = 8000) { const t = Date.now(); for (;;) { let v; try { v = await f(); } catch (e) { v = false; } if (v || Date.now() - t > ms) return v; await sleep(150); } }
 
 async function start(theme, viewport) {
-  const ctx = await browser.newContext({ viewport, colorScheme: theme }), page = await ctx.newPage(), errors = [];
+  const ctx = await browser.newContext({ viewport, colorScheme: theme }), page = await ctx.newPage(), errors = [], art = [];
   page.on('pageerror', e => errors.push(e.message));
+  page.on('request', q => { const f = new URL(q.url()).pathname; if (f.startsWith('/rsart/')) art.push(f.slice(7)); }); /* the pictures of the technologies asked for */
   await page.addInitScript(() => { window.EDICTUM_PROBE = g => { window.__game = g; }; });
   await page.goto(BASE);
   await page.fill('#d-name', 'Selenia');
@@ -62,7 +63,7 @@ async function start(theme, viewport) {
   };
   const R = () => page.evaluate(() => { const n = window.__game.S.nation, p = n.nrp; return p ? JSON.parse(JSON.stringify(p)) : null; });
   const stockUp = () => edit(n => { n.stock = { food: 400, timber: 400, iron: 400, oil: 400, goods: 400 }; n.stockAt = Date.now(); n._stockSet = true; });
-  return { ctx, page, errors, edit, go, desk, answer, R, stockUp };
+  return { ctx, page, errors, art, edit, go, desk, answer, R, stockUp };
 }
 
 try {
@@ -332,6 +333,13 @@ try {
       await t.go(tab);
       const w = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
       check(`${tag}, ${tab}: no sideways scroll`, w.sw <= w.cw + 1, w);
+      /* the pictures wait for the tree: none before it is opened, then only those of the cards on it, in the theme shown */
+      if (tab === 'research') check(`${tag}: no technology’s picture is fetched before the tree is opened`, t.art.length === 0, t.art.slice(0, 5));
+      if (tab === 'research/tree') {
+        await until(() => t.art.length > 0); await sleep(500);
+        const on = await page.evaluate(() => { const a = [...document.querySelectorAll('.rs-art img')]; return { lazy: a.every(i => i.loading === 'lazy'), srcs: a.map(i => i.getAttribute('src').slice(7)) }; });
+        check(`${tag}: then only the pictures of the cards on it, once each, in the ${theme} theme`, on.lazy && t.art.length > 0 && t.art.every(f => f.endsWith(`-${theme}.webp`) && on.srcs.includes(f)) && new Set(t.art).size === t.art.length, { lazy: on.lazy, art: t.art.slice(0, 5), n: t.art.length });
+      }
     }
     await t.go('research/tree');
     if (vp.width >= 1500) check('a wide desktop shows the detail panel beside the tree', await page.evaluate(() => { const a = document.querySelector('.rs-tree').getBoundingClientRect(), b = document.querySelector('.rs-detail').getBoundingClientRect(); return b.left >= a.right - 1 && b.top < a.bottom; }));
