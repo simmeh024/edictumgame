@@ -8,7 +8,7 @@ adds prestige, rank, resources or strength.
 | Product | ID | Price | Kind | What it gives |
 |---|---|---|---|---|
 | Founder's Package | `founder` | €9.99 | one payment, sold until 1 February 2027 23:59:59 UTC | Founding Supporter badge, First Edition banner, Engraver's flag frame, First Edition decision stamp, Founder's capital marker, Founder's Gilt (land), passport inscription, a certificate in the museum |
-| Nation Identity Card Pack | `idpack` | €2.99 | one payment | Seven card designs (Diplomatic Ledger, Atlas Edition, Civic Modern, Embassy Vellum, Telegram, and the animated Holographic Seal and Starlit Charter) and two letter papers (Embassy Letterhead, Telegram Form) |
+| Nation Identity Card Pack | `idpack` | €2.49 (€2.99 until 25 December 2026) | one payment | Seven card designs (Diplomatic Ledger, Atlas Edition, Civic Modern, Embassy Vellum, Telegram, and the animated Holographic Seal and Starlit Charter), two letter papers (Embassy Letterhead, Telegram Form), and twenty more pieces since 25 December 2026 (§ The Nation Identity Card Pack grows) |
 | Black Friday Pack | `bfpack` | €1.99 | one payment, sold until 30 November 2026 23:59:59 UTC, optional (offered once its Paddle price is set) | the Midnight Tag shield (arms), the Night Owl as a charge (arms) and as an emblem (flag), the Midnight Sale card, SOLD stamp, Barcode pattern, Price Tag capital marker, Receipt letter paper, the epithet “the Bargain-Hunter” and the Midnight Gold accent (ten pieces, grantsV 5); giftable |
 | Retro Pack | `retropack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 24 December 2026) | thirty-five pieces of the seventies (§ The Retro Pack): the Plectrum shield, the Winged Skate as charge and emblem, the Ribbon flag pattern, the Television Set frame, Coast Road at Sundown, a television tower, shag pile with a telephone cord for a border, the Test Card poster look, headphones and wide sunglasses, Airbrushed Chrome, the Sunken Lounge (`of-lounge`), the Roller Rink anthem style (`an-rink`) and four backs for the Par Pari cards; giftable |
 | Saga Pack | `sagapack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 23 December 2026) | thirty pieces of the Norse north, one or more for almost every part of the nation (§ The Saga Pack): the Lindenwood shield, the Raven as charge and emblem, the Raven Banner flag pattern, the Stave Carving frame, Longships at Dawn, a stave church, birch land with a border of shields, the Runestone poster look, a wolf-fur cloak, Hacksilver, and the first complete office (`of-meadhall`) and the first anthem style (`an-skald`) the Shop sells; giftable |
@@ -111,7 +111,7 @@ catalogue and from every place the game or the server asks whether a player is a
 | Product | ID | What it grants | Verdict |
 |---|---|---|---|
 | Founder's Package | `founder` | looks: badge, banner pattern, flag frame, edict stamp, capital marker, passport inscription, land finish, two flag patterns, two emblems, the seven card designs and two letter papers of the Card Pack (`includes`), four portrait pieces; the museum certificate; and 30 days of the Club (`clubDays`); a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Looks: fine. The 30 days carry the Club's perks, so findings C1 and C2 apply to them |
-| Nation Identity Card Pack | `idpack` | looks: seven card designs, two letter papers, two portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
+| Nation Identity Card Pack | `idpack` | looks: seven card designs, two letter papers, two portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026); four more card designs, a charge and emblem, a flag frame, a banner pattern, a capital marker, a land finish, a border, a poster look, an epithet, a stamp, a passport stamp, a seal, a signature, a portrait piece, a banknote strip and a complete office (25 December 2026) | Fine |
 | Black Friday Pack | `bfpack` | looks: shield, charge, emblem, card, stamp, banner, marker, letter paper, epithet, accent, two portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
 | Retro Pack | `retropack` | looks: thirty-five pieces, a complete office and an anthem style among them, four card backs where the other packs have one, and the first motto frame sold (`motto`, the Split-Flap Board) | Fine, for the reasons given under the Saga Pack. A motto frame is drawn round words the nation wrote itself, and nothing reads it. A card back is the side of the card nobody plays with: it changes no figure, no match and no reward, however many a nation has |
 | Saga Pack | `sagapack` | looks: thirty pieces, among them two kinds sold for the first time, read against the rule on 22 December 2026: a complete office for Redecorate (`office`: a floor, a wallpaper, a wall colour and furniture) and a style for the Anthem Studio (`anthem`) | Fine. An office is a picture of a room: no building, desk or edict reads its furniture. An anthem style is how a tune sounds: nothing reads the anthem but the pages that play it. The Studio itself and Redecorate stay free for everyone |
@@ -267,7 +267,7 @@ The game itself is played in the player's browser, as before, so:
 | Product | Price | Billing |
 |---|---|---|
 | Founder's Package | 9.99 EUR | one-time |
-| Nation Identity Card Pack | 2.99 EUR | one-time |
+| Nation Identity Card Pack | 2.49 EUR | one-time |
 | The Chancery Club | 4.99 EUR | recurring, every 1 month, no trial |
 | The Chancery Club, yearly (optional) | 49.99 EUR | recurring, every 1 year, no trial |
 | The Chancery Club, every three months (optional) | 12.99 EUR | recurring, every 3 months, no trial |
@@ -435,8 +435,8 @@ Customise › Map. A new kind with a row in `shopFineryHTML` (0670) also needs i
 
 | Pack | Nameplate | Landmark | Card back | Pieces |
 |---|---|---|---|---|
-| Founder's Package | Gilded Charter `np-gilt` | The Founding Arch `mo-arch` | First Charter `pb-charter` | 30, the Card Pack's 14 among them |
-| Nation Identity Card Pack | Hologram Strip `np-holo` | The Registry `mo-registry` | Microprint `pb-holo` | 14 |
+| Founder's Package | Gilded Charter `np-gilt` | The Founding Arch `mo-arch` | First Charter `pb-charter` | 50, the Card Pack's 34 among them |
+| Nation Identity Card Pack | Hologram Strip `np-holo` | The Registry `mo-registry` | Microprint `pb-holo` | 34 |
 | Winter Pack | Icicles `np-icicle` | The Snow Globe `mo-snowglobe` | First Frost `pb-frost` | 23 |
 | Spartan Pack | Temple Key `np-meander` | The Hoplite `mo-hoplite` | Shield Wall `pb-shieldwall` | 33 |
 | Bestiary Pack | Dragonhide `np-scales` | The Sleeping Dragon `mo-dragon` | The World Serpent `pb-serpent` | 31 |
@@ -464,6 +464,32 @@ the map, in the Shop and in Customise) and an engraving for the foot of ten olde
 wears one has it). It is a lazy page, asked for the first time something is about to show it (`pkArt`). Until it is here,
 and if it never comes, a marker keeps its plain drawing and the rest is simply not drawn. Each picture is used as an image
 of its own (`pkUrl`, a blob: address the CSP allows), so the ids inside one never meet another's.
+
+## The Nation Identity Card Pack grows (25 December 2026)
+
+Twenty more pieces of identity papers, drawn on one design sheet, for whoever has the pack or the Founder's Package, and the
+price from €2.99 down to €2.49. The rules are `game/parts/js/2026-12-25-idcard-pack.js` (its kit is `IDK`), kept with the
+game (`@eager`) because the cleaners of a save drop a piece they do not know; the large pictures (the passport's page, the
+lamp's fibres, the steel, the data page, the frontier post, the wax) are the lazy page `game/lazy/idcardart.js`.
+`test/idcard-pack.test.mjs` and `test/idcard-pack.mjs`.
+
+- **Whose they are**: both products went to `grantsV` 9, one above the highest before, so owners who bought before are
+  settled again when their account is next read, and have the new pieces without doing anything.
+- **The fingerprint** is drawn from numbers and is nobody's.
+- **The lines a machine reads** (`IDK.mrz`) are the nation's own name, motto, capital, code and founding date in the form of
+  ICAO 9303, forty-four signs to a line, the dates with their check digits. Nothing a player wrote reaches a drawing but through `up()`
+  (A to Z, 0 to 9) or `esc()`.
+- **Whose pattern it is**: a banner pattern and a flag frame are not told whose they are. `idcFor(n, …)` names the nation
+  while one is drawn; without it they fall back on the player's own.
+- **The hologram thread** is strip 5 of `CU_STRIPS`, drawn from 0410 by `idcThread` on both sides of both notes.
+- **On the map**: Security Paper is one tile a colour and a size, filled once over the whole land; Perforation joins the
+  sides of the land into loops, kept until the land changes. Both draw less when far out.
+- **An office**: the Visa Hall, as the Mead Hall is (`OFC_GIFT_SETS.visahall`). The rope line leads up to the desk; six more
+  pieces stand among the Extras, and a brass fingerprint among the carpets.
+- **The portrait**: detail 33, from the side in the part and from above in `scripts/office-leader-pieces.mjs`.
+- **The new price**: make it in Paddle on the same product (2.49 EUR, one payment, tax included, with the local prices of
+  § Round five), then right after the pull request is live `set-paddle.mjs --add-price idpack=<new>+<old>`, so a checkout
+  opened before still settles.
 
 ## The Retro Pack (24 December 2026)
 
@@ -520,6 +546,7 @@ The owner picked ideas 4, 5, 6, 7, 9, 16, 18, 19, 20, 22 and 24 of the 24 in the
   | €0.99  | 0.99  | 0.79  | 1.49  | 1.59  | 19  |
   | €1.49  | 1.49  | 1.29  | 2.29  | 2.49  | 29  |
   | €1.99  | 1.99  | 1.69  | 2.99  | 3.29  | 39  |
+  | €2.49  | 2.49  | 2.09  | 3.79  | 4.19  | 49  |
   | €2.99  | 2.99  | 2.49  | 4.49  | 4.99  | 59  |
   | €4.99  | 4.99  | 3.99  | 7.49  | 7.99  | 99  |
   | €9.99  | 9.99  | 7.99  | 14.99 | 15.99 | 199 |

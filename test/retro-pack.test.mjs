@@ -78,7 +78,7 @@ function webp(f) {
 }
 
 test('the Sunken Lounge in the catalogue: eight parts and five loose pieces, each with its pictures, all locked to the pack', () => {
-  const s = decor.sets.at(-1); assert.equal(s.id, 'lounge', 'the last set'); assert.equal(s.name, 'The Sunken Lounge'); assert.equal(s.cat, 'Shop'); assert.equal(s.ach, undefined);
+  const s = decor.sets.find(x => x.id === 'lounge'); assert.ok(s); assert.equal(s.name, 'The Sunken Lounge'); assert.equal(s.cat, 'Shop'); assert.equal(s.ach, undefined);
   assert.ok(hex(s.dot) && s.chip.length === 2 && s.chip.every(hex)); for (const [k, v] of Object.entries(SET)) assert.equal(s[k], v, k);
   assert.deepEqual(s.sig, ['m_loungepit', 640, 440, 0], 'in the middle'); assert.equal(s.seats, 1, 'with seats of its own'); assert.ok(s.alt.length >= 4 && s.alt.every(a => a.length === 3 && a.every(Number.isFinite)), 'and other places, for rooms where something stands there');
   const fl = decor.floors.find(f => f.id === SET.floor), pp = decor.papers.find(p => p.id === SET.paper), pt = decor.paints.find(p => p.id === SET.paint);
@@ -104,8 +104,8 @@ test('the Sunken Lounge in the catalogue: eight parts and five loose pieces, eac
 
 test('the headphones and the sunglasses are pieces of the portrait, and the leader at the desk wears them too', () => {
   const core = JSON.parse(fs.readFileSync(new URL('leader-core.json', dir), 'utf8'));
-  assert.equal(core.w.length, 42); assert.equal(core.x.length, 33); for (const p of [core.w[41], core.x[32]]) assert.ok(p.length > 400 && !/NaN|undefined/.test(p), 'its picture from above');
-  assert.match(src, /w:num\(L\.w,0,42\)/, 'the office takes them'); assert.match(src, /x:num\(L\.x,0,33\)/); assert.match(src, /OFC_V='5'/, 'and an open game fetches the picture');
+  assert.equal(core.w.length, 42); assert.ok(core.x.length >= 33); for (const p of [core.w[41], core.x[32]]) assert.ok(p.length > 400 && !/NaN|undefined/.test(p), 'its picture from above');
+  assert.match(src, /w:num\(L\.w,0,42\)/, 'the office takes them'); assert.ok(+(src.match(/x:num\(L\.x,0,(\d+)\)/) || [])[1] >= 33); assert.ok(+(src.match(/OFC_V='(\d+)'/) || [])[1] >= 5, 'and an open game fetches the picture');
 });
 
 /* Redecorate's own code, cut from the game as test/office-willow.test.mjs does; own: the nation holds the piece */
