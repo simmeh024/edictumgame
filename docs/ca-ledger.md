@@ -10,7 +10,7 @@ Players cannot write it.
 
 | Kind | Fields | What it is |
 |---|---|---|
-| `build` | `m`, `mk`, `c` | `c` units of model `m`, mark `mk`, built |
+| `build` | `m`, `mk`, `c`, `r`? | `c` units of model `m`, mark `mk`, built; `r`, when there is one, is the order they were built for (#819) or the base they came with (#820) |
 | `buy` | `m`, `mk`, `c`, `r` | bought on the market; `r` is the sale, sealed from the seller's ledger |
 | `get` | `m`, `mk`, `c`, `r` | received as aid; `r` is the shipment |
 | `lose` | `m`, `mk`, `c` | lost: in battle, to a siege, to sabotage |

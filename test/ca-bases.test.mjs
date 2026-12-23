@@ -536,6 +536,17 @@ test('the Cities page and the map offer a base only on the nation’s own empty 
   assert.equal(G.hooks.tip.map(f => f({ kind: 'main', cell: at(9, 17) })).join(''), `Fort ${B.BASE_WORDS[40]} (military base of Otherland)`);
 });
 
+test('both places that offer a base say what division comes with it (#820), in the config\'s numbers, or nothing when it gives none', () => {
+  const both = units => {
+    const W = world({ me: 'me' }); W.cfg['starter.units'] = units;
+    const G = game(W); mine(G);
+    return [G.ctx.citiesView(), G.hooks.panel.map(f => f({ cell: SPOT })).join('')];
+  };
+  for (const h of both([20, 10])) assert.match(h, /Your first base costs [^<]*\. It comes with a division of 20 Bolt-action rifles, 10 Landships, free\./);
+  for (const h of both([1, 0])) assert.match(h, /It comes with a division of 1 Bolt-action rifle, free\./);
+  for (const u of [[0, 0], null]) for (const h of both(u)) { assert.match(h, /Your first base costs/); assert.doesNotMatch(h, /It comes with/); }
+});
+
 test('dark: in a real region the page follows no base, draws none and offers none', async () => {
   const W = world({ here: false, reg: 'meridian' }), G = game(W);
   G.X.cabFollow();

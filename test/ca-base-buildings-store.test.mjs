@@ -105,7 +105,7 @@ test('the first factory is free: written on the base, due at its end, and finish
   assert.equal(d.lv, 1, 'the base’s own level unchanged');
   assert.equal((await headOf(db, 'cbbA')).lv.bld[K.bldSubject(b.id, 'motor')], 1, 'the level sealed');
   const E = await L.ledgerEntries(db, 'cbbA');
-  assert.deepEqual(E.entries.map(e => [e.k, e.x, e.v, e.o]), [['base', b.id, 1, 'caBase'], ['bld', K.bldSubject(b.id, 'motor'), 1, 'bldUp']]);
+  assert.deepEqual(E.entries.filter(e => e.k === 'base' || e.k === 'bld').map(e => [e.k, e.x, e.v, e.o]), [['base', b.id, 1, 'caBase'], ['bld', K.bldSubject(b.id, 'motor'), 1, 'bldUp']]);
   assert.deepEqual(L.ledgerVerify(E.head, E.entries), { ok: true }, 'the chain holds');
   assert.equal((await db.collection(R.CA_DUE).get()).size, 0, 'handled once');
   /* the second factory is paid */
