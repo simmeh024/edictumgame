@@ -179,7 +179,7 @@ await A.click('[data-act="dp-ty-offer"]');
 const tidN = 'nap_' + [ua, tnpc.id].sort().join('_');
 check('it signs at once', await until(async () => await tst(tidN) === 'active', 10000));
 check('In force lists both treaties', await until(async () => { const t = await text(A, '#dp-p-treaties'); return t.includes(tnpc.nm) && /Bramblemoor/.test(t); }, 10000));
-check('declaring war on it is refused, and says why', /non-aggression pact with/.test(await A.evaluate(id => G.TYX().tyWarBlock(id), tnpc.id)));
+check('declaring war on it is refused, and says why', await until(async () => /non-aggression pact with/.test(await A.evaluate(id => G.TYX().tyWarBlock(id), tnpc.id)), 10000));
 const gw0 = await A.evaluate(id => (G.S.nation.gw || {})[id] || 0, tnpc.id);
 await A.click(`[data-act="dp-ty-brk-ask"][data-id="${tidN}"]`);
 check('breaking asks first, saying what it costs', /Break your non-aggression pact/.test(await text(A, '.dpt-brk')));

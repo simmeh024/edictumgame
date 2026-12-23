@@ -51,7 +51,8 @@ async function start(theme, viewport) {
 }
 /* raise a real artificial island off the nation's coast, as the island edict does (n.isl). The edict's own site
    finder depends on where the nation happened to settle, so fall back to the nearest clear patch of open sea that
-   touches none of the nation's land: either way the land is held through the game's own machinery. */
+   touches none of the nation's land: either way the land is held through the game's own machinery. The home is a place
+   the game suggests at random: 6 of 300 were 19 to 23 hexes from such a patch, and a search of 18 found none (CI, 23 Dec). */
 const raise = (page, name) => page.evaluate(name => {
   const G = window.__game, C = window.EDICTUM_PROBE.CUT(), I = window.EDICTUM_PROBE.isl, MAP = G.MAP;
   const T = C.territory(), idx = T.byId[C.myId()], cap = T.list[idx].cap;
@@ -64,7 +65,7 @@ const raise = (page, name) => page.evaluate(name => {
     for (let i = 0; i < q.length && !cells; i++) {
       const [c, dist] = q[i];
       if (dist >= 3 && open(c)) { const g = [c]; for (const v of nbrs(c)) { if (g.length >= 4) break; if (open(v)) g.push(v); } if (g.length >= 4) cells = g; }
-      if (dist < 18) for (const v of nbrs(c)) if (!seen.has(v)) { seen.add(v); q.push([v, dist + 1]); }
+      if (dist < 60) for (const v of nbrs(c)) if (!seen.has(v)) { seen.add(v); q.push([v, dist + 1]); }
     }
   }
   if (!cells) return null;

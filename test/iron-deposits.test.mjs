@@ -3,10 +3,11 @@
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mapKit,bakeMaps} from '../scripts/bake-maps.mjs';
+import {mapKit} from '../scripts/bake-maps.mjs';
+import {bakedMaps} from './lib-maps.mjs';
 import { gameSource } from '../game/source.mjs';
 const src=gameSource();
-const data=bakeMaps(src),ids=mapKit(src,'meridian').ids;
+const data=bakedMaps(src),ids=mapKit(src,'meridian').ids;
 const grab=re=>{const m=re.exec(src);assert.ok(m,String(re));return m[0];};
 const hash=new Function(grab(/function hash\(str\)\{[^\n]*\}/)+';return hash;')();
 const ironDepPick=new Function(grab(/const IRON_DEP_PER=[^\n]*/)+'\n'+grab(/function ironDepPick\(T,oil,keyOf,h\)\{[\s\S]*?\n\}/)+';return ironDepPick;')();

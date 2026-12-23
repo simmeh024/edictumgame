@@ -3,7 +3,7 @@
 // pattern, the Moonstone map colour, the Twin arches shield, the Platinum tincture, the Milestone charge and flag
 // emblem, the Platinum frame, the Platinum seal and the epithet "of the Two Hundred"). The first box opened earns the
 // platinum achievement I Was Here at 200. These checks keep the pieces wired where the game asks for them; the
-// browser test (test/milestone-200.mjs) opens the boxes and wears the regalia.
+// browser test (test/milestone-gifts.mjs) opens the boxes and wears the regalia.
 // Run with: node --test test/milestone-200.test.mjs
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';

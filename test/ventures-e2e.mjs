@@ -35,19 +35,20 @@ const uidA = await open(A);
 await found(A, 'Venturia', { newPlayer: true });
 
 /* the ground: settle beside a computer nation (the nearest place the settling rules allow, its capital close by), then
-   claim the hexes between, so the two share a border */
+   claim the hexes between, so the two share a border. The page stands still while it looks, and Firestore reports an
+   error once it has waited 10 seconds (CI, 23 December 2026): so the slow rules are asked of the nearest places only */
 const ground = await A.evaluate(() => {
-  const T = G.territory(), M = G.MAP;
+  const T = G.territory(), M = G.MAP, dist = G.JV().hexDist, npcs = T.list.filter(x => x.npc);
   const land = new Map(); for (const x of T.list) if (x.npc) land.set(x.id, []);
   for (let e = 0; e < M.N; e++) { const o = T.owner[e]; if (o >= 0 && T.list[o].npc && M.T[e] >= 2) land.get(T.list[o].id).push(e); }
-  let best = null;
+  const spots = [];
   for (let c = 0; c < M.N; c++) {
-    if (M.T[c] < 2 || T.owner[c] !== -1 || G.MD.pickProblem(c, T)) continue;
-    for (const x of T.list) { if (!x.npc) continue; const d = G.JV().hexDist(c, x.cap); if (d > 10) continue;
-      let near = 99; for (const e of land.get(x.id)) near = Math.min(near, G.JV().hexDist(c, e));
-      const score = near * 10 + d; if (!best || score < best.score) best = { c, id: x.id, score, near, d }; }
+    if (M.T[c] < 2 || T.owner[c] !== -1) continue;
+    for (const x of npcs) { const d = dist(c, x.cap); if (d > 10) continue;
+      let near = 99; for (const e of land.get(x.id)) near = Math.min(near, dist(c, e));
+      spots.push({ c, id: x.id, score: near * 10 + d, near, d }); }
   }
-  return best;
+  return spots.sort((a, b) => a.score - b.score).find(s => !G.MD.pickProblem(s.c, T)) || null;
 });
 check('the map has a spot to settle near a computer nation', !!ground, JSON.stringify(ground));
 await nav(A, 'map');

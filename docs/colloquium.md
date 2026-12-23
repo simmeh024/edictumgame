@@ -226,7 +226,7 @@ controls.
   - the scheduled open, final call and close, a lost line delivered again, and telemetry counted once
 - `test/rules.test.mjs`: drafts are admin-only, public sessions and the notice are readable by everyone, votes only by
   their owner, and nothing is writable from a browser (questions, responses and proclamations included).
-- `test/colloquium-e2e.mjs` (`npm run test:colloquium`, CI group 10) is the whole flow in the browser, on desktop and a
+- `test/colloquium-e2e.mjs` (`npm run test:colloquium`, a CI browser suite) is the whole flow in the browser, on desktop and a
   phone. Screenshots: `test/out/colloquium-*.png`.
 
 ## Limitations

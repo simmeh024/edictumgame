@@ -73,4 +73,4 @@ Every forgery can be seen on the note (VIT-1G6G3, December 2026):
   (`cuGal*`), album (`cuAlb*`) and forgery (`cuFg*`). Probe `CUX`. Styles between `/* cux:start */` and `/* cux:end */`.
 - The Dispatch's features list (`dspSide` keys) has `forge` after `riddle`; test/riddle.test.mjs pins the list.
 - Tests: test/currency-showcase.test.mjs (in test:fx), test/currency-showcase-page.mjs (`npm run test:currency-showcase`,
-  browser group 6).
+  a CI browser suite).

@@ -447,7 +447,7 @@ and the only new listener is a player's own licences.
   Assembly conventions, alliances and licences, and the land office (the rate in both copies, the server's `budgetOf`
   and `popMarkCredits` against the game's, and a save's `lx` never falling, staying within the nation's size and buying
   credits at the rate).
-- `test/research.mjs` (`npm run test:research`, CI group 1): the whole path in the browser, desktop light and phone
+- `test/research.mjs` (`npm run test:research`, a CI browser suite): the whole path in the browser, desktop light and phone
   dark: the petition at 75, a veto and its return, the menu, founding, five stages, the grant, three discoveries,
   a day away, the head and the six categories at six widths and text sizes, the tree's eras and locks, a study, the
   Grand Challenges, the record and the first letter; no sideways
@@ -458,7 +458,7 @@ and the only new listener is a player's own licences.
 - `test/research-edicts.test.mjs` (in `npm run test:fx`): the sixty edicts (ids, topics, effects within bounds, gambles,
   stories, appended last), the four laws and their conflicts, the game's bounds agreeing with the server's, the
   server's new study and credit bounds, and the effects' arithmetic on its own.
-- `test/research-edicts.mjs` (`npm run test:research-edicts`, CI group 6): in the browser, desktop light and phone dark:
+- `test/research-edicts.mjs` (`npm run test:research-edicts`, a CI browser suite): in the browser, desktop light and phone dark:
   the options' research lines, a boost, a study hurried and held up, studies begun quicker, a law and its rival, a
   track first, credits spent, a gamble, the Research page's edicts at work, and all 180 options ruled without an error.
 - `test/civic.test.mjs` (emulators): the permit's settle, an alliance research project, licences.

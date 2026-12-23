@@ -114,5 +114,5 @@ trades with the issuer at par and 5% more freely. In the job (`unionsOf`):
 - `test/sanctions.test.mjs` (in `npm run test:fx`) covers the record cleaning, deal pauses and refusals, the economy
   hooks, the Assembly kind, reputation, customs levels, the downgrade, union prestige, peace and treaty lifting, and
   the edicts.
-- `test/sanctions-page.mjs` (`npm run test:sanctions`, CI group 11) covers, in a browser: the tab, an embargo and an
+- `test/sanctions-page.mjs` (`npm run test:sanctions`, a CI browser suite) covers, in a browser: the tab, an embargo and an
   export ban on computer nations, the least time before lifting, the peace pledge, the new operation, and a phone.

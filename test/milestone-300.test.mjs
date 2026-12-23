@@ -2,7 +2,7 @@
 // two boxes, 300 of every material in one and the Tercentenary regalia in the other: three things for Customise (the
 // Trecenti card pattern, the Triple arches shield and the Porphyry map colour). The first box opened earns the
 // prismatic achievement I Was Here at 300. These checks keep the pieces wired where the game asks for them; the
-// browser test (test/milestone-300.mjs) opens the boxes and wears the regalia.
+// browser test (test/milestone-gifts.mjs) opens the boxes and wears the regalia.
 // Run with: node --test test/milestone-300.test.mjs
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';

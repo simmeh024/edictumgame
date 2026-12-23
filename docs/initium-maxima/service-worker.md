@@ -55,6 +55,6 @@ uncompressed scripts each; content.js is shared while the story text is unchange
 
 - `test/sw-cache.test.mjs` (in `test:fx`): the worker against a fake cache and network (install, the next build, what is
   kept, the fetch handler's rules, offline, the kill switch), and the page's registration and wait.
-- `test/sw-cache-e2e.mjs` (browser group 9): a real browser against the emulators' Hosting: the next load from the cache,
+- `test/sw-cache-e2e.mjs` (a CI browser suite): a real browser against the emulators' Hosting: the next load from the cache,
   an offline start, a deploy while the page is open (the new game.js downloaded by the worker before the reload) and
   the kill switch.

@@ -77,9 +77,9 @@ checks each one.
 
 ## Tests
 
-- `test/province-titles.test.mjs` (first in `npm run test:fx`): the section in a stubbed context, the record, the
+- `test/province-titles.test.mjs` (in `npm run test:fx`): the section in a stubbed context, the record, the
   fills, the edicts and where they are pushed.
-- `test/province-titles.mjs` (browser suite `province-titles`, group 8): the running game in local mode, from
+- `test/province-titles.mjs` (browser suite `province-titles`): the running game in local mode, from
   Customise to the edicts.
 - The order tests of the edicts pushed last (anthem, assembly summons, Bigger Hammer, canals, sieges, General Staff,
   Gerald, landing parties, Office, snail, South Reaches, sacking) now end with these three.
