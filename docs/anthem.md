@@ -51,8 +51,8 @@ anthem is played (`anLoad`, 25 s time-out, retried on failure).
 - **Playing.** The AudioContext is created only after a tap. One anthem plays at a time (`ANP`). Leaving its page,
   closing the Studio or closing the tab stops it. Nothing ever plays by itself.
 
-Thirty styles (three of them the Club's, six opened by the Conservatory, one by the story Letters from Willow Street, one
-sold in the Shop's Saga Pack), fifteen atmospheres, twelve keys in major
+Thirty-one styles (three of them the Club's, six opened by the Conservatory, one by the story Letters from Willow Street,
+two sold in the Shop's Saga and Retro Packs), fifteen atmospheres, twelve keys in major
 or minor, four time signatures (the style's own, 6/8, 5/4, 7/8), thirty-three instruments (eight of them the Club's) and
 six lengths (60, 75 and 90 s the Club's).
 
@@ -86,10 +86,20 @@ six lengths (60, 75 and 90 s the Club's).
 - The six are marked **New** until 6 January 2027. No older recipe can hold them, so no adopted anthem changes. Their
   fingerprints are pinned in `test/anthem.test.mjs`.
 
+### Roller Rink (24 December 2026), from the Shop
+
+Piece `an-rink` of the Retro Pack, under *Retro Pack* in the style list, last in `STYLES`, held in the Studio and by the
+server exactly as Skald's Hall is (`AN_SHOP` in the game, `SHOP_STYLES` in `functions/anthem-rules.js`). A kick on every
+beat at 118 a minute, the open hat between them, claps and the snare on two and four, a bass that jumps in octaves (the
+older `octave` bass), an electric guitar's short chords off the beat (`sk`; the suggested band holds nothing of the Club's, so whoever buys the pack
+can adopt it) and the tune in high strings, over the round
+IV V iii vi (`YPROG.rink`, `RH`, `DR` and `KIT` of its own). Version 2; no older anthem moves (9,600 recipes composed
+identically before and after).
+
 ### Skald's Hall (23 December 2026), from the Shop
 
 The first style the Shop sells: piece `an-skald` of the Saga Pack (docs/shop.md, The Saga Pack), under *Saga Pack* in the
-style list, last in `STYLES`. A lyre (the harp) carries the tune at 72 beats a minute over a drone of low voices without
+style list, after every older one in `STYLES`. A lyre (the harp) carries the tune at 72 beats a minute over a drone of low voices without
 words and a slow skin drum (the taiko, in the suggested band), in open fifths and a flat seventh (`YPROG.skald`, `RH`, `DR`
 and `KIT` of its own, `mode: 1` as Medieval). It needs nothing new of the composer, so no older anthem moves (870 recipes
 composed identically before and after). It is version 2, as every style since the third edition.

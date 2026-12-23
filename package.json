@@ -276,6 +276,7 @@
     "game:join": "node scripts/game-join.mjs --out game/edictum.html",
     "test:par-pari-rankups": "python3 build.py && node test/par-pari-rankups-e2e.mjs",
     "test:province-page": "python3 build.py && node test/province-page.mjs",
+    "test:retro-pack": "python3 build.py && node test/retro-pack.mjs",
     "perf:baseline": "node test/perf/baseline.mjs"
   },
   "engines": {

@@ -100,10 +100,12 @@
     + '<path fill="currentColor" d="M5 7.5c1.6.2 2.6 1.3 2.6 2.9C6 10.2 5 9.1 5 7.5zM4.5 12c1.6.1 2.7 1.1 2.8 2.7-1.6-.1-2.7-1.1-2.8-2.7zM6.4 16.2c1.6-.2 2.8.6 3.2 2.1-1.6.2-2.8-.6-3.2-2.1zM19 7.5c-1.6.2-2.6 1.3-2.6 2.9 1.6-.2 2.6-1.3 2.6-2.9zM19.5 12c-1.6.1-2.7 1.1-2.8 2.7 1.6-.1 2.7-1.1 2.8-2.7zM17.6 16.2c-1.6-.2-2.8.6-3.2 2.1 1.6.2 2.8-.6 3.2-2.1z"/>';
   const LAUREL = `<span class="prc-laurel" role="img" aria-label="Victor of the First Games" title="Victor of the First Games"><svg viewBox="0 0 24 24">${WREATH}</svg></span>`;
   /* the wooden sword (a side with pf: it reached Porphyry in the preseason), the Par Pari chat's own (PP_CHAT_SWORD); and
-     both marks beside a name, for whoever has them */
+     every mark beside a name, for whoever has them. The olive wreath (oc: it reached Porphyry in Season II) is the game's
+     own drawing, lent with the ranks' rewards (PRO_OLIVE) */
   const SWORD_D = 'M13.1,3.2C14.9,3.5 16.6,5 17,6.6L10.3,15.5L6.9,12.9ZM5.1,11.9L12.3,17.3L11.1,18.9L3.9,13.5ZM6.8,16.1L9.2,17.9L6.4,21.6A1.7,1.7 0 0 1 4,19.8Z';
   const SWORD = `<span class="pru-sw" role="img" aria-label="First through the Gate: Porphyry in the preseason" title="First through the Gate: Porphyry in the preseason"><svg viewBox="0 0 24 24"><path fill="currentColor" d="${SWORD_D}"/></svg></span>`;
-  const marks = x => (x && x.v ? LAUREL : '') + (x && x.pf ? SWORD : '');
+  const OLIVE = () => `<span class="pro-ol" role="img" aria-label="The olive wreath: Porphyry in Season II" title="The olive wreath: Porphyry in Season II">${(G.rungs && G.rungs.olive) || ''}</span>`;
+  const marks = x => (x && x.v ? LAUREL : '') + (x && x.pf ? SWORD : '') + (x && x.oc ? OLIVE() : '');
 
   /* ── the page's words in French and Spanish, added to the game's dictionary (UI_D) when the page arrives ── */
   let worded = false;
@@ -429,7 +431,7 @@
   /* ── the Card Studio: a preview of the design, a row of pieces of each kind, the unlocks by group ── */
   function studioHtml(P, st) {
     const me = st.me || {}, top = Math.floor(+me.top || 0), lv = P.ppStudioLv(me), open = top >= P.PP_STUDIO_AT, nm = S.nation.name;
-    const saved = P.ppCd(me.cd, lv), draft = { ...saved, ...(PRP.cdd || {}) }, gName = g => g === P.PP_GATE ? 'Preseason Porphyry' : g === P.PP_BRASS ? 'Season I Vellum I' : g >= P.PP_VICTOR ? 'Season I Victor' : P.PP_GROUP_NAME[P.PP_GROUPS[g]];
+    const saved = P.ppCd(me.cd, lv), draft = { ...saved, ...(PRP.cdd || {}) }, gName = g => P.PP_WON_BY[g] ? P.PP_WON_BY[g].lb : g >= P.PP_VICTOR ? 'Season I Victor' : P.PP_GROUP_NAME[P.PP_GROUPS[g]];
     const packs = G.packBacks(), own = packs.filter(b => b.own).map(b => 'pb-' + b.w), check = P.ppCdCheck(P.ppCdClean(draft) || {}, lv, own), changed = JSON.stringify(P.ppCd(draft, P.PP_CD_ALL)) !== JSON.stringify(saved);
     const hand = handOf(P, st.day), c = P.ppCard(hand[0]) || P.ppCard('wealth+'), v = P.ppVal(myNums(P), c.s);
     const face = `<div class="prp-card prp-k-${c.kind}${faceCls(P, draft)} prp-st-face" aria-hidden="true"><span class="prp-in"><span class="prp-face"><span class="prp-orn"></span>${artSvg(c, c.up ? 'Higher wins' : 'Lower wins')}<span class="prp-t">${esc(c.t)}</span><span class="prp-n">${esc(c.n)}</span><span class="prp-v num">${numU(P, c.s, v)}</span><span class="prp-sheen"></span></span></span></div>`;
@@ -442,7 +444,7 @@
     };
     const rows = P.PP_STUDIO_KINDS.map(([k, label]) => `<fieldset class="prp-st-k"><legend>${label}</legend><div class="prp-st-row">${P.PP_STUDIO[k].map(p => {
       const on = draft[k] === p.id && !(draft.w && 'bte'.includes(k)), lock = !P.ppHas(p, lv);
-      return `<button type="button" class="prp-opt${on ? ' on' : ''}${lock ? ' lock' : ''}" data-prp="cd" data-k="${k}" data-v="${p.id}" aria-pressed="${on}" title="${esc(p.n + (p.g ? ' · ' + gName(p.g) : ''))}">${thumb(k, p.id)}<span class="prp-opt-n">${esc(p.n)}</span>${lock ? `<span class="prp-opt-g prp-g-${P.PP_GROUPS[p.g === P.PP_BRASS ? 2 : Math.min(p.g, P.PP_TOP)]}">${esc(gName(p.g))}</span>` : ''}</button>`;
+      return `<button type="button" class="prp-opt${on ? ' on' : ''}${lock ? ' lock' : ''}" data-prp="cd" data-k="${k}" data-v="${p.id}" aria-pressed="${on}" title="${esc(p.n + (p.g ? ' · ' + gName(p.g) : ''))}">${thumb(k, p.id)}<span class="prp-opt-n">${esc(p.n)}</span>${lock ? `<span class="prp-opt-g prp-g-${P.PP_GROUPS[P.PP_WON_BY[p.g] ? P.PP_WON_BY[p.g].g : Math.min(p.g, P.PP_TOP)]}">${esc(gName(p.g))}</span>` : ''}</button>`;
     }).join('')}</div></fieldset>`).join('');
     /* the backs that come with the Shop's packs (docs/par-pari.md › Backs from the Shop): theirs to use at any group; any
        one can be tried here, and one of a pack not owned says which pack it is */
@@ -450,12 +452,13 @@
       `<button type="button" class="prp-opt${draft.w === b.w ? ' on' : ''}${b.own ? '' : ' lock'}" data-prp="cd" data-k="w" data-v="${esc(b.w)}" aria-pressed="${draft.w === b.w}" title="${esc(P.PP_PACK_BACKS[b.w] + ' · ' + b.pack)}">${miniOf(P, { ...draft, w: b.w }, nm)}<span class="prp-opt-n">${esc(P.PP_PACK_BACKS[b.w])}</span>${b.own ? '' : `<span class="prp-opt-g">${esc(b.pack)}</span>`}</button>`).join('')}</div></fieldset>` : '';
     const ladder = [2, 3, 4, 5, 6].map(g => { const n = P.ppUnlocksAt(g).length, got = top >= g;
       return `<li class="${got ? 'got' : ''}">${groupBadge(P, g * 300, true, gName(g))} <span>${g === P.PP_STUDIO_AT ? 'opens the studio: ' : ''}${n} pieces${g === 4 ? ', gloss' : g === 5 ? ', a moving gold foil' : g === 6 ? ', holographic' : ''}</span>${got ? ' <b class="prp-got">✓ yours</b>' : ''}</li>`; }).join('')
-      + `<li class="prc-lad${(lv & P.PP_LV_G) >= P.PP_VICTOR ? ' got' : ''}">${groupBadge(P, P.PP_TOP * 300, true, 'Porphyry')} <span>in Season I: the Victor’s ${P.ppUnlocksAt(P.PP_VICTOR).length} pieces, the Colosseum and the palm among them${LAUREL}</span>${(lv & P.PP_LV_G) >= P.PP_VICTOR ? ' <b class="prp-got">✓ yours</b>' : ''}</li>`;
+      + `<li class="prc-lad${(lv & P.PP_LV_G) >= P.PP_VICTOR ? ' got' : ''}">${groupBadge(P, P.PP_TOP * 300, true, 'Porphyry')} <span>in Season I: the Victor’s ${P.ppUnlocksAt(P.PP_VICTOR).length} pieces, the Colosseum and the palm among them${LAUREL}</span>${(lv & P.PP_LV_G) >= P.PP_VICTOR ? ' <b class="prp-got">✓ yours</b>' : ''}</li>`
+      + `<li class="prc-lad${lv & P.PP_OLIVE ? ' got' : ''}">${groupBadge(P, P.PP_TOP * 300, true, 'Porphyry')} <span>in Season II: the Olive Crown’s ${P.ppUnlocksAt(P.PP_OLIVE).length} pieces, the temple and the olive among them${OLIVE()}</span>${lv & P.PP_OLIVE ? ' <b class="prp-got">✓ yours</b>' : ''}</li>`;
     const toVellum = Math.max(0, P.PP_STUDIO_AT * 300 - (+me.s || 0));
     const note = open
       ? `<p>Your design shows on your cards, and to every nation you meet: beside your name in a match and in the Par Pari chat, with your seal on the cards you win. Pieces stay yours for good: a new season never takes them back.</p>`
       : `<p class="prp-st-lock">The Card Studio opens when your nation reaches <b>${esc(gName(P.PP_STUDIO_AT))}</b>${toVellum ? `: ${toVellum} Seals to go` : ''}. Try any piece here now; you can keep a design once you have reached the group that unlocks its pieces.</p>`;
-    const why = check.code === 'pp_locked' ? (check.need === P.PP_GATE ? 'The Gate of Life is won by reaching Porphyry in the preseason.' : check.need === P.PP_BRASS ? 'Purple and brass is won by reaching Vellum I in Season I.' : check.need >= P.PP_VICTOR ? 'Only a Season I Victor keeps the Victor’s pieces.' : `Reach ${esc(gName(check.need))} to keep this design.`)
+    const why = check.code === 'pp_locked' ? (P.PP_WON_BY[check.need] ? esc(P.ppWonBy(check.need)) : check.need >= P.PP_VICTOR ? 'Only a Season I Victor keeps the Victor’s pieces.' : `Reach ${esc(gName(check.need))} to keep this design.`)
       : check.code === 'pp_pack' ? `${esc(P.PP_PACK_BACKS[check.w])} comes with ${esc(back ? back.pack : 'a pack from the Shop')}. <button type="button" class="linkish" data-act="shop-open" data-p="${esc(back ? back.p : '')}">See the pack</button>` : '';
     return `<section class="prp-studio" aria-label="Card Studio"><div class="prp-st-head"><h2>Card Studio</h2><button type="button" class="btn ghost small" data-prp="studio">Back to Par Pari</button></div>${note}
       <div class="prp-st-grid"><div class="prp-st-pv" aria-label="Your cards with this design" role="img"><div class="prp-st-back prp-fx-${draft.x}">${backOf(P, draft, nm)}</div>${face}<span class="prp-st-seal">${P.ppSealSvg(draft.s, 40)}</span></div>
@@ -469,7 +472,7 @@
     if (!P || !st || !st.me || PRP.busy) return;
     const lv = P.ppStudioLv(st.me), draft = { ...P.ppCd(st.me.cd, lv), ...(PRP.cdd || {}) }, chk = P.ppCdCheck(P.ppCdClean(draft) || {}, lv, G.packBacks().filter(b => b.own).map(b => 'pb-' + b.w));
     if (chk.code === 'pp_pack') { const b = G.packBacks().find(x => x.w === chk.w); PRP.msg = `${P.PP_PACK_BACKS[chk.w]} comes with ${b ? b.pack : 'a pack from the Shop'}.`; render(); return; }
-    if (chk.code === 'pp_locked') { PRP.msg = chk.need === P.PP_GATE ? 'The Gate of Life is kept by the nations that reached Porphyry in the preseason.' : chk.need === P.PP_BRASS ? 'Purple and brass is kept by the nations that reached Vellum I in Season I.' : chk.need >= P.PP_VICTOR ? 'The Victor’s pieces are kept by the nations that reached Porphyry in Season I.' : `Reach ${P.PP_GROUP_NAME[P.PP_GROUPS[chk.need]]} to keep this design: the pieces marked with a group unlock there.`; render(); return; }
+    if (chk.code === 'pp_locked') { PRP.msg = P.PP_WON_BY[chk.need] ? P.ppWonBy(chk.need) : chk.need >= P.PP_VICTOR ? 'The Victor’s pieces are kept by the nations that reached Porphyry in Season I.' : `Reach ${P.PP_GROUP_NAME[P.PP_GROUPS[chk.need]]} to keep this design: the pieces marked with a group unlock there.`; render(); return; }
     PRP.busy = 'design'; PRP.msg = ''; render();
     try {
       const r = await cbCall({ op: 'ppDesign', cd: P.ppCdClean(draft) || {} });
@@ -1282,25 +1285,165 @@
      from Parchment up, opened once the ladder record says the nation stood in that group in a match of Season I (c1,
      the crates below it with it). X (G.ppc) holds the crates and their pieces, draws each piece and keeps a crate opened
      in the nation's record. A crate is shut (not reached), ready (reached, not opened) or open. ── */
-  const GEM = { parchment: '#e6d7a8', vellum: '#f1e6c6', bronze: '#c88a57', marble: '#e4e6ea', gold: '#e2b53a', porphyry: '#7a2d6e' };
-  const NUM = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
+  const GEM = { paper: '#ece5d3', parchment: '#e6d7a8', vellum: '#f1e6c6', bronze: '#c88a57', marble: '#e4e6ea', gold: '#e2b53a', porphyry: '#7a2d6e' };
+  /* what each piece is, for the pop-ups: the crates of Season I, then the preseason's and Season I's ranks, then Season II's.
+     Words of this page alone, so they are not in the script that loads before play */
+  const TXT = {
+    't-spectator':'an epithet after your nation’s name','ps-tessera':'the entry stamp your visitors get in their passports, as the bone token shown at the gate',
+    'lp-i-libellus':'letter paper whitewashed and painted like the notice of the games','a-sand':'an accent colour for the whole game',
+    's-ludi':'stamped on every edict you sign','ls-s-laurel':'gold wax for your letters, pressed with a wreath','lm-lion':'postage for your letters: a lion of the morning hunts','lg-s-ave':'the salute of the arena under your letters',
+    'sh-parmula':'the thraex’s small shield, for your arms','c-murmillo':'a charge for your arms: the plumed crest, the broad brim and the grille','e-murmillo':'the same helmet as a flag emblem','p-retiarius':'a banner pattern: the net man flings his net over the murmillo','tb-podium':'your border as the marble wall of the arena',
+    'te-sand':'raked sand over all your land on the map','f-arcade':'the Colosseum’s outer wall round your flag, a statue in every arch','p-arcades':'a banner pattern of the Colosseum’s storeys','hx-travertine':'your territory in travertine on the world map','in-ludi':'“Bread and games” on the last page of your passport',
+    'fp-velarium':'a flag pattern: the awning seen from the sand, the sky open in the middle','cd-colosseum':'a nation card in travertine: the Colosseum’s wall along its foot, a statue in every arch','cn-arcade':'a banknote engraving of the arcades','cm-aureus':'gold for your coin, as the emperors struck it','lp-i-marmor':'letter paper in white marble under a band of porphyry','t-favourite':'an epithet after your nation’s name',
+    'pn-colosseum':'the Colosseum itself, beside your capital on the map, a porphyry pennant over it','c-vpalm':'the palm given to the winner, as a charge for your arms','e-vpalm':'the same palm as a flag emblem','a-laurel':'an accent colour for the whole game','hx-porphyry':'your territory in imperial porphyry on the world map','t-victor':'an epithet after your nation’s name',
+    't-recruit':'an epithet after your nation’s name','lp-i-tabula':'letter paper of dark wax in a wooden frame, your words scratched pale into it','sh-wicker':'the woven shield of the first lessons, for your arms','pi-ochre':'ink for the entry stamp you give your visitors',
+    's-practice':'stamped on every edict you sign','c-rudis':'the sword of the training yard, as a charge for your arms','e-rudis':'the same sword as a flag emblem','lg-s-training':'a modest line under your letters','ls-s-beeswax':'honey-coloured wax for your letters, a bee pressed into it','pn-palus':'the post every recruit struck at, dressed as a gladiator, beside your capital on the map',
+    'm-graffiti':'your motto scratched on a painted wall, a gladiator beside it','p-stakes':'a banner pattern: a recruit at his post behind the ropes','f-timber':'a frame for your flag: logs lashed with rope, two wooden swords over it','hx-yard':'your territory in trodden earth on the world map','cn-ludus':'a banknote engraving: the school seen from above','cd-scaffold':'a nation card at first light, the Colosseum still going up along its foot',
+    'cm-orichalcum':'the golden brass of Roman coins, for yours','tb-palisade':'your border as a row of logs','t-firstgate':'an epithet after your nation’s name','t-earlyriser':'an epithet for whoever came for the morning hunts','px-basalt':'the black paving of a Roman street, for your passport’s cover','m-numbered':'your motto carved over one of the numbered gates',
+    'po-petals':'flowers thrown from the stands, round your passport’s cover','e-cornu':'the curved horn that opened every fight, as a flag emblem','c-sica':'the curved blade of the thraex, as a charge for your arms','s-missus':'an honourable draw, stamped on every edict you sign','cf-lion':'a roaring lion on the face of your coins','pw-hypogeum':'the tunnels under the sand, as the watermark of your passport',
+    'te-flood':'your land under water, as the arena was for the sea fights','f-torchlit':'the Colosseum’s wall by night round your flag, the flames moving',
+    't-pilgrim':'an epithet for whoever set out for the games on foot','ps-truce':'the entry stamp your visitors get in their passports, as the disc the truce was written on','lp-i-papyrus':'letter paper of pressed reeds, rolled at both ends','a-olivegrey':'an accent colour for the whole game','lg-s-runner':'a line under your letters, from whoever carried them',
+    'ls-s-olive':'green wax for your letters, an olive sprig pressed into it','s-marks':'stamped on every edict you sign','tb-startline':'your border as the stone sill the runners started from','c-discus':'the thrower at the top of the swing, as a charge for your arms','e-discus':'the same thrower as a flag emblem','hx-kiln':'your territory in fired clay on the world map',
+    'pi-terracotta':'ink for the entry stamp you give your visitors','fp-runwave':'a flag pattern: curling waves along the foot of your flag','sh-boeotian':'the shield with a bite out of either side, for your arms','p-runners':'a banner pattern: the foot race round a vase','t-swift':'an epithet after your nation’s name','m-stele':'your motto carved on a slab of white stone',
+    'cf-runner':'a runner on the face of your coins','f-doric':'a painted temple round your flag','cn-temple':'a banknote engraving: temple over temple','in-olympia':'“Under the sacred truce” on the last page of your passport','px-fluted':'two fluted marble columns either side of your passport’s cover','te-groves':'olive trees in rows over all your land on the map',
+    'cd-quadriga':'a nation card in black glaze, four horses at the gallop along its foot','cm-electrum':'the pale gold of the very first coins, for yours','t-charioteer':'an epithet after your nation’s name','tb-torch':'your border as a torch race: a flame runs along it','pn-zeus':'the god of the temple in ivory and gold, beside your capital on the map','t-olivecrown':'an epithet after your nation’s name'
+  };
   let crN = 0;
-  /* a crate: oak planks bound in bronze, its group's gem and number on a travertine plate, the lid sealed with red
-     wax across the join; the light inside, for an open one */
-  function crateArt(g, gk) {
-    const id = 'ppcw' + (++crN), gem = GEM[gk] || '#c9a227';
-    let rays = '';
-    for (let i = 0; i < 9; i++) { const a = (-160 + i * 17.5) * Math.PI / 180; rays += `M60 44L${q1(60 + 76 * Math.cos(a - .07))} ${q1(44 + 76 * Math.sin(a - .07))}L${q1(60 + 76 * Math.cos(a + .07))} ${q1(44 + 76 * Math.sin(a + .07))}Z`; }
-    return `<svg class="prc-svg" viewBox="0 -24 120 122" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6a36"/><stop offset="1" stop-color="#6b4220"/></linearGradient>`
-      + `<radialGradient id="${id}g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6c8" stop-opacity=".95"/><stop offset="1" stop-color="#f6d365" stop-opacity="0"/></radialGradient></defs>`
-      + `<g class="prc-rays"><path d="${rays}" fill="#f6d365" opacity=".5"/><circle cx="60" cy="44" r="32" fill="url(#${id}g)"/></g>`
-      + `<ellipse cx="60" cy="93" rx="50" ry="4.6" fill="#000" opacity=".2"/>`
-      + `<g class="prc-body"><rect x="12" y="44" width="96" height="47" rx="3" fill="url(#${id})" stroke="#3e2612" stroke-width="1.2"/><path d="M14 59.5H106M14 75.5H106" stroke="#3e2612" stroke-width=".9" opacity=".5"/>`
-      + `<path d="M21 44V91M99 44V91" stroke="#b5873f" stroke-width="6"/><path d="M21 47V91M99 47V91" stroke="#6b4a14" stroke-width="2" stroke-dasharray="1.6 6.4" opacity=".7"/>`
-      + `<rect x="41" y="55" width="38" height="25" rx="2.5" fill="#efe6d2" stroke="#8a7350"/><circle cx="51.5" cy="67.5" r="6.2" fill="${gem}" stroke="#3e2612" stroke-width=".8"/><circle cx="49.8" cy="65.6" r="1.8" fill="#fff" opacity=".6"/>`
-      + `<text x="68.6" y="72" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="700" font-size="${g > 3 ? 9.6 : 11}" fill="#5b4630">${NUM[g]}</text></g>`
-      + `<g class="prc-lid"><rect x="8" y="31" width="104" height="15" rx="3" fill="url(#${id})" stroke="#3e2612" stroke-width="1.2"/><path d="M21 31V46M99 31V46" stroke="#b5873f" stroke-width="6"/><path d="M10 36.5H110" stroke="#3e2612" stroke-width=".8" opacity=".45"/></g>`
-      + `<g class="prc-wax"><circle cx="60" cy="45.6" r="6.6" fill="#8e1b22" stroke="#5c1015" stroke-width=".8"/><g transform="translate(53.6 39.2) scale(.53)" color="#f3c9c0" opacity=".9">${WREATH}</g></g></svg>`;
+  /* ── the crates (23 December 2026), drawn with the kit the game lends (G.rungs.pz, 2026-12-20-prize-art.js) ──
+     Season I's six are strongboxes, each of what its group is called after: a pine box bound in iron, red leather, embossed
+     bronze, a marble chest with the wavy flutes of a sarcophagus, gold, porphyry; on the front of each a round relief of
+     what is inside (the ticket, a horn player, a gladiator, a lion, the eagle, the winner), red wax over the lock.
+     Season II's (look 1) are chests of painted clay, each with a scene as on a vase: the walkers on the road to the games,
+     the foot race, the thrower and the javelin, the temple, the four-horse chariot, Victory crowning the winner; green wax.
+     The parts that move: prc-lid, prc-wax, prc-rays (the light), and prc-in, the dark inside an open lid shows */
+  const BOX = { parchment: { a: '#d3a76c', b: '#8f6233', ln: '#4a2f16', m: '#8f8a80', n: '#4b463d', f: '#5a4a34', c: '#e9dcc0', d: '#3a2c1c' }, vellum: { a: '#b4412f', b: '#6d1c16', ln: '#3a0d0a', m: '#e6bd62', n: '#8a6016', f: '#4e130f', c: '#f0cf83', d: '#4e130f' },
+    bronze: { a: '#c98a4c', b: '#7a4a1e', ln: '#3c220c', m: '#e7ae6a', n: '#7c4a1c', f: '#3f6a5a', c: '#f0bd7c', d: '#2a4238' }, marble: { a: '#f8f4ea', b: '#cbc2b1', ln: '#857a66', m: '#e2b84f', n: '#8f6a16', f: '#a9472f', c: '#fbf5e6', d: '#6e2416' },
+    gold: { a: '#f7d978', b: '#b07c14', ln: '#6b4806', m: '#fff0b4', n: '#a8760f', f: '#5a1f4c', c: '#f8dc84', d: '#3c1032' }, porphyry: { a: '#8a3d6c', b: '#43122e', ln: '#260718', m: '#f5d572', n: '#9a6a12', f: '#2f0b20', c: '#f7dc86', d: '#2f0b20' } };
+  const RED = '#d9834f', INKB = '#1c1310', CREAM = '#f3e6d2', WINE = '#8e2a1c';
+  /* one figure of a scene: s its size, x and y where its box of 100 begins, m turned the other way */
+  const put = (h, x, y, s, m) => `<g transform="translate(${q1(x)},${q1(y)}) scale(${m ? -s : s},${s})">${h}</g>`;
+  const hornBack = c => `<path d="M62,20C80,4 98,22 92,44C88,60 70,66 58,58" fill="none" stroke="${c}" stroke-width="4.4" stroke-linecap="round"/><path d="M62,20L52,10L68,6Z" fill="${c}"/><path d="M74,10L84,58" stroke="${c}" stroke-width="2"/>`;
+  function relief(Z, g, K) {
+    const o = { c: K.c, d: K.d, x: K.d, sw: 1.3 };
+    if (g === 1) return `<path d="M41,60H79A3.4,3.4 0 0 0 79,66.8V71A3.4,3.4 0 0 0 79,78H41A3.4,3.4 0 0 0 41,71V66.8A3.4,3.4 0 0 0 41,60Z" transform="translate(60 69) scale(.74) translate(-60 -69)" fill="${K.c}" stroke="${K.d}" stroke-width="1.2"/><text x="60" y="72.4" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="800" font-size="9.4" fill="#9c2f1c">XXIII</text>`;
+    if (g === 2) return put(Z.man(Z.pose.win, { ...o, hd: 'youth', wear: 'belt', x: K.c, m: K.c, back: hornBack(K.c) }), 41.6, 50.8, .35);
+    if (g === 3) return put(Z.man(Z.pose.fight, { ...o, hd: 'murmillo', wear: 'belt', x: K.c, m: K.c, back: '', hand: `<path d="M34,46L58,34L60,37L37,51Z" fill="${K.c}" stroke="${K.d}" stroke-width="1.3"/>`, far: `<path d="M66,24C76,22 84,26 85,32C86,44 86,52 84,60C78,64 70,63 66,60C68,48 68,36 66,24Z" fill="${K.c}" stroke="${K.d}" stroke-width="1.6"/><path d="M75,26V61M68,42H85" stroke="${K.d}" stroke-width="1.4"/>` }), 42.4, 51.4, .34);
+    if (g === 4) return put(Z.lion(K.c, K.d, K.c, 1.4), 43.6, 57.6, .3);
+    if (g === 5) return put(Z.eagle(K.c, K.d, 1.5), 44, 55.4, .32);
+    let pl = ''; for (let i = 0; i < 8; i++) for (const m of [1, -1]) pl += Z.leaf(74 + i * 1.5, 34 - i * 4.6, -1.3 + m * .8, 11 - i * .8, 1.7);
+    return put(Z.man(Z.pose.win, { ...o, hd: 'youth', wear: 'cloth', wr: K.d, far: `<path d="M72,40L87,-4" stroke="${K.c}" stroke-width="2"/><path d="${pl}" fill="${K.c}"/>` }), 42, 51.4, .345);
+  }
+  function scene(Z, g) {
+    const bf = { c: INKB, d: RED, x: WINE, sw: 1.5 }, rf = { c: RED, d: INKB, x: CREAM, sw: 1.5 }, W = o => ({ wear: 'cloth', band: 1, ...o });
+    if (g === 1) { const hat = c => `<path d="M39,13Q52,-1 65,11L70,14Q52,17 34,16Z" fill="${c}" stroke="${RED}" stroke-width="1.4"/>`, stick = '<path d="M75,16V94" stroke="#1c1310" stroke-width="2.6"/>';
+      return put(Z.tree(INKB, RED), 27, 85.6, .72) + put(Z.man(Z.pose.walk, { ...bf, wear: 'cloth', hd: 'beard', far: stick, mid: '', hand: hat(INKB) }), 35, 55, .33) + put(Z.man(Z.pose.walk, { ...bf, wear: 'robe', hd: 'woman', x: CREAM }), 57, 55, .33) + put(Z.tree(INKB, RED), 92, 85.6, .62); }
+    if (g === 2) return [0, 1, 2].map(i => put(Z.runner(INKB, RED, i === 1 ? CREAM : WINE, { sw: 1.5, hd: i === 1 ? 'youth' : 'beard' }), 15 + i * 26, 56, .345)).join('') + `<path d="M98.4,85.6V60H102.6V85.6ZM97,60L100.5,56L104,60Z" fill="${INKB}"/>`;
+    if (g === 3) return put(Z.thrower(RED, INKB, CREAM, { sw: 1.5 }), 14, 54.6, .335) + put(Z.man(Z.pose.javelin, W({ ...rf, back: '<path d="M4,14L98,7" stroke="#d9834f" stroke-width="2.2"/><path d="M98,7L107,6.4L98,4Z" fill="#d9834f"/>' })), 44, 55.4, .335) + put(Z.man(Z.pose.win, { ...rf, wear: 'robe', hd: 'beard', x: CREAM, far: '<path d="M73,2V92M73,2L78,-6M73,2L68,-6" stroke="#d9834f" stroke-width="2.4"/>' }), 76, 55.4, .33);
+    if (g === 4) return put(Z.tree('#5f7040', CREAM), 26, 86, .6) + put(Z.temple('#fffaf0', INKB, '#b4432b', '#2f5f8a'), 37, 54.6, .46) + put(Z.tree('#5f7040', CREAM), 94, 86, .6);
+    if (g === 5) return put(Z.quadriga(RED, INKB, CREAM, 1.6), 9.6, 55.6, .325);
+    const wreath = `<path d="M84,10a8,8 0 1 0 .1,0" fill="none" stroke="#66752c" stroke-width="3.4" stroke-dasharray="4 1.4"/>`;
+    return put(Z.man(Z.pose.walk, { ...bf, wear: 'robe', hd: 'woman', x: CREAM, back: `<g transform="translate(46,28)">${Z.wing(INKB, RED, 1.5)}</g>`, far: wreath }), 29, 54.8, .335) + put(Z.man(Z.pose.win, { ...bf, wear: 'cloth', wr: '#66752c', hd: 'youth' }), 86, 55.4, .335, 1) + put(Z.tree(INKB, RED), 95, 85.6, .5) + put(Z.tree(INKB, RED), 25, 85.6, .6);
+  }
+  function crateArt(g, gk, look) {
+    const id = 'ppcw' + (++crN), Z = G.rungs && G.rungs.pz, S2 = look === 1, K = BOX[gk] || BOX.bronze, u = s => `url(#${id}${s})`;
+    const lg = (s, st, v) => `<linearGradient id="${id}${s}" x1="0" y1="0" x2="${v ? 0 : 1}" y2="${v ? 1 : 0}">${st.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a == null ? '' : ` stop-opacity="${a}"`}/>`).join('')}</linearGradient>`;
+    const A = S2 ? '#e39a66' : K.a, B = S2 ? '#b25a2e' : K.b, LN = S2 ? '#2a150c' : K.ln, M1 = S2 ? GEM[gk] : K.m, M2 = S2 ? '#2a150c' : K.n;
+    let rays = '', deco = '', lid = '', st = '';
+    for (let i = 0; i < 13; i++) { const a = (-172 + i * 13.7) * Math.PI / 180, L = i % 2 ? 62 : 82, w = i % 2 ? .035 : .06; rays += `M60 46L${q1(60 + L * Math.cos(a - w))} ${q1(46 + L * Math.sin(a - w))}L${q1(60 + L * Math.cos(a + w))} ${q1(46 + L * Math.sin(a + w))}Z`; }
+    if (S2) {
+      let ray = ''; for (let x = 13; x < 107; x += 5.9) ray += `M${q1(x)},95L${q1(x + 2.95)},88.6L${q1(x + 5.9)},95Z`;
+      const bg = g === 4 ? '#f3e6d2' : g % 2 && g > 1 ? INKB : RED;
+      deco = `<path d="M11,50H109V95H11Z" fill="${INKB}"/><path d="${ray}" fill="${RED}"/><path d="M11,87.4H109" stroke="${RED}" stroke-width="1.1"/><rect x="14" y="52.6" width="92" height="33.4" rx="1" fill="${bg}"/>${Z ? scene(Z, g) : ''}<rect x="14" y="52.6" width="92" height="33.4" rx="1" fill="none" stroke="${g % 2 && g > 1 ? RED : INKB}" stroke-width="1.1"/>`;
+      lid = `<path d="M9,37.6H111V48H9Z" fill="${INKB}"/><path d="${Z ? Z.key(12, 39.4, 13, 6) : ''}" fill="none" stroke="${RED}" stroke-width="1.15"/><path d="M14,33.6Q60,29 106,33.6" fill="none" stroke="${INKB}" stroke-width="1.6"/>`;
+      let lf = ''; if (Z) for (let i = 0; i < 7; i++) for (const m of [1, -1]) { const x = 60 + m * (10 + i * 4.6); lf += Z.leaf(x, 28.6 + i * i * .06, m > 0 ? -.5 : Math.PI + .5, 5, 1.2) + Z.leaf(x, 28.6 + i * i * .06, m > 0 ? .5 : Math.PI - .5, 5, 1.2); }
+      lid += `<path d="${lf}" fill="${INKB}"/><path d="M52,19C52,14 56,12 60,12C64,12 68,14 68,19L65,21.6H55Z" fill="${M1}" stroke="${LN}" stroke-width="1.1"/><ellipse cx="57.4" cy="15.6" rx="2.2" ry="1.3" fill="#fff" opacity=".6"/>`;
+    } else {
+      const wood = gk === 'parchment';
+      if (wood) deco = `<path d="M10,60.6H110M10,72H110M10,83.4H110" stroke="${LN}" stroke-width="1" opacity=".6"/><path d="M12,55Q30,52.4 44,55.4T78,54.6T108,55.6M12,66.6Q26,64.6 40,66.8M80,66Q94,64.4 108,67M12,78Q28,75.6 42,78.4M78,77.4Q92,79.6 108,77M12,89Q34,86.6 60,89.2T108,88.4" fill="none" stroke="${LN}" stroke-width=".6" opacity=".4"/>`;
+      if (gk === 'vellum') deco = `<path d="M14,53.4H106V91.6H14Z" fill="none" stroke="${K.m}" stroke-width="1" stroke-dasharray="2.6 1.8"/><path d="M29,58Q34,72.6 29,87M91,58Q86,72.6 91,87" fill="none" stroke="${K.m}" stroke-width="1" opacity=".8"/>`;
+      if (gk === 'bronze') { for (const [x, y] of [[27, 53], [80, 53], [27, 74.6], [80, 74.6]]) deco += `<rect x="${x - 1}" y="${y}" width="15" height="17.4" rx="1.4" fill="${u('b')}" stroke="${LN}" stroke-width=".9"/><path d="M${x + 6.5},${y + 3}l3.6,5.7l-3.6,5.7l-3.6,-5.7Z" fill="#5f8f7c" stroke="${LN}" stroke-width=".7"/>`; }
+      if (gk === 'marble') { for (let i = 0; i < 6; i++) for (const m of [0, 1]) { const x = 26 + i * 2.9, X = v => m ? 120 - v : v; deco += `<path d="M${q1(X(x))},54C${q1(X(x + 6))},64 ${q1(X(x - 5))},80 ${q1(X(x + 1))},91" fill="none" stroke="#a1937a" stroke-width="1.3" opacity=".75"/>`; } deco += '<path d="M12,58C30,62 34,76 58,80S92,88 108,84" fill="none" stroke="#8d8f9c" stroke-width=".8" opacity=".35"/>'; }
+      if (gk === 'gold' || gk === 'porphyry') { let l = ''; if (Z) for (let i = 0; i < 7; i++) for (const m of [1, -1]) { const x = 60 + m * (20 + i * 4), y = 57 + i * 1.2; for (const y1 of [y, 146.6 - y - 2]) l += Z.leaf(x, y1, m > 0 ? -.55 : Math.PI + .55, 5, 1.4) + Z.leaf(x, y1, m > 0 ? .55 : Math.PI - .55, 5, 1.4); } let sp = ''; if (gk === 'porphyry') for (let i = 0; i < 46; i++) sp += `M${q1(13 + (i * 37.7) % 94)},${q1(52 + (i * 23.3) % 41)}h.01`; deco = `<path d="${sp}" stroke="#d99bbd" stroke-width="1.1" stroke-linecap="round" opacity=".5"/><path d="${l}" fill="${gk === 'gold' ? '#8a5a0a' : K.m}" opacity="${gk === 'gold' ? .6 : .95}"/>`; }
+      for (const x of [18.4, 101.6]) { deco += `<path d="M${x - 4.6},48H${x + 4.6}V95H${x - 4.6}Z" fill="${u('m')}" stroke="${LN}" stroke-width=".9"/>`; for (let y = 54; y < 94; y += 8.6) st += `<circle cx="${x}" cy="${q1(y)}" r="1.7" fill="${K.m}" stroke="${LN}" stroke-width=".6"/>`; }
+      deco += `<circle cx="60" cy="71.6" r="19.6" fill="${u('m')}" stroke="${LN}" stroke-width="1"/><circle cx="60" cy="71.6" r="16.4" fill="${K.f}" stroke="${LN}" stroke-width=".8"/><circle cx="60" cy="71.6" r="18" fill="none" stroke="${LN}" stroke-width="1.1" stroke-dasharray=".1 2.72" stroke-linecap="round" opacity=".75"/><g transform="translate(0,2.6)">${Z ? relief(Z, g, K) : ''}</g>${st}`;
+      lid = (wood ? `<path d="M12,24.4Q60,18.8 108,24.4M9,33.6Q60,29.6 111,33.6M9,42H111" fill="none" stroke="${LN}" stroke-width=".9" opacity=".55"/>` : gk === 'marble' ? '<path d="M14,22C40,28 62,18 106,30M10,38C40,32 66,44 110,36" fill="none" stroke="#8d8f9c" stroke-width=".8" opacity=".4"/>' : gk === 'vellum' ? `<path d="M29,17.6V44.6H91V17.6" fill="none" stroke="${K.m}" stroke-width="1" stroke-dasharray="2.6 1.8"/>` : '')
+        + (Z && !wood && gk !== 'vellum' ? `<path d="${Z.key(28.6, 26, 7, 7.2)}" fill="none" stroke="${gk === 'marble' ? '#a9472f' : gk === 'gold' ? '#8a5a0a' : K.m}" stroke-width="1.1" opacity=".8"/>` : '');
+      for (const x of [18.4, 101.6]) lid += `<path d="M${x - 4.6},48V${x < 60 ? 19.6 : 17}Q${x},${x < 60 ? 16.6 : 16.8} ${x + 4.6},${x < 60 ? 17 : 19.6}V48Z" fill="${u('m')}" stroke="${LN}" stroke-width=".9"/><circle cx="${x}" cy="26" r="1.7" fill="${K.m}" stroke="${LN}" stroke-width=".6"/><circle cx="${x}" cy="36" r="1.7" fill="${K.m}" stroke="${LN}" stroke-width=".6"/>`;
+      lid += `<path d="M8,41.4H112V48H8Z" fill="${u('m')}" stroke="${LN}" stroke-width=".9"/>`;
+    }
+    const wax = S2 ? ['#93a34a', '#66752c', '#3e4818', '#f0ecc0'] : ['#c94040', '#8e1b22', '#5c1015', '#f6cfc6'];
+    return `<svg class="prc-svg" viewBox="0 -24 120 126" aria-hidden="true"><defs>${lg('a', [[0, A], [1, B]], 1)}${lg('b', [[0, '#fff', .28], [.5, '#fff', 0], [1, '#000', .3]], 1)}${lg('m', [[0, M1], [.45, S2 ? M1 : '#fff8e2'], [.6, M1], [1, M2]], 1)}${lg('s', [[0, '#000', .34], [.14, '#000', 0], [.4, '#fff', .13], [.62, '#fff', 0], [.88, '#000', 0], [1, '#000', .42]])}`
+      + `<radialGradient id="${id}g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffbe0" stop-opacity="1"/><stop offset=".4" stop-color="#ffe27a" stop-opacity=".75"/><stop offset="1" stop-color="#f6c945" stop-opacity="0"/></radialGradient><radialGradient id="${id}w" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="${wax[0]}"/><stop offset=".6" stop-color="${wax[1]}"/><stop offset="1" stop-color="${wax[2]}"/></radialGradient></defs>`
+      + `<ellipse cx="60" cy="98" rx="54" ry="4" fill="#000" opacity=".24"/><g class="prc-rays"><path d="${rays}" fill="#ffd95e" opacity=".55"/><circle cx="60" cy="42" r="42" fill="${u('g')}"/></g>`
+      + `<g class="prc-in"><path d="M9,38H111V50H9Z" fill="#2a1a0c"/><path d="M14,44Q60,34 106,44V50H14Z" fill="#ffe27a" opacity=".85"/></g>`
+      + `<g class="prc-body"><path d="M14,94h13l-1.6,5h-9.8ZM93,94h13l-1.6,5h-9.8Z" fill="${S2 ? INKB : K.n}" stroke="${LN}" stroke-width=".8"/><path d="M10,48H110V93Q110,95.4 107.6,95.4H12.4Q10,95.4 10,93Z" fill="${u('a')}" stroke="${LN}" stroke-width="1.3"/>${deco}<path d="M10,48H110V93Q110,95.4 107.6,95.4H12.4Q10,95.4 10,93Z" fill="${u('s')}"/><path d="M10,48H110V51.4H10Z" fill="#000" opacity=".28"/></g>`
+      + `<g class="prc-lid"><path d="${S2 ? 'M8,48V38C12,28 34,20.6 60,20.6C86,20.6 108,28 112,38V48Z' : 'M8,48V26C8,20 13,17.4 20,16.8Q60,13.6 100,16.8C107,17.4 112,20 112,26V48Z'}" fill="${u('a')}" stroke="${LN}" stroke-width="1.3"/>${lid}<path d="${S2 ? 'M8,48V38C12,28 34,20.6 60,20.6C86,20.6 108,28 112,38V48Z' : 'M8,48V26C8,20 13,17.4 20,16.8Q60,13.6 100,16.8C107,17.4 112,20 112,26V48Z'}" fill="${u('s')}"/><path d="${S2 ? 'M18,33C32,26 46,23.6 60,23.4' : 'M22,19.6Q50,17.2 76,17.8'}" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" opacity=".45"/></g>`
+      + `<g class="prc-wax"><path d="M60,38.4C63.4,37.4 66.4,39 67.4,41.6C69.6,43.6 69.6,47 67.8,49C67.2,52.2 64,53.8 60.8,53C57.6,54.4 54.2,52.8 53,50C50.6,48 50.6,44.4 52.6,42.2C53.6,39.4 56.8,37.6 60,38.4Z" fill="${u('w')}" stroke="${wax[2]}" stroke-width=".7"/><circle cx="60" cy="45.8" r="5.6" fill="none" stroke="${wax[2]}" stroke-width=".7" opacity=".7"/><g transform="translate(54.4 40) scale(.47)" color="${wax[3]}" opacity=".95">${WREATH}</g></g></svg>`;
+  }
+  /* ── the stage of a season (prs-): what the pop-ups play on and the road's heading stands before. The same by day and by
+     night, whatever the page's own colours: the training yard at first light; the arena by torchlight, its stands full;
+     the black glaze of a vase with red figures. bg is drawn from its top, 760 wide, its floor at 236, and the page shows
+     the middle of it; the two people stand either side of what is shown and shrink on a phone ── */
+  const TERRA = '#dd8a55';
+  function stageBg(k) {
+    const id = 'prsb' + (++crN), Z = G.rungs && G.rungs.pz, st = (o, c, a) => `<stop offset="${o}" stop-color="${c}"${a == null ? '' : ` stop-opacity="${a}"`}/>`, H = h => `<svg class="prs-bg" viewBox="0 0 760 340" aria-hidden="true">${h}</svg>`;
+    if (k === 0) {
+      let ar = '', sc = '', ro = '', sk = '';
+      for (let i = 0; i < 5; i++) for (let r = 0; r < (i < 2 ? 3 : i < 4 ? 2 : 1); r++) { const x = 10 + i * 46, y = 200 - r * 40; ar += `M${x},${y - 40}h46v40h-46ZM${x + 11},${y}V${y - 18}a12,12 0 0 1 24,0V${y}Z`; }
+      for (let i = 0; i < 6; i++) { const x = 520 + i * 44; sc += `M${x},200V${i % 2 ? 84 : 66}`; if (i < 5) sc += `M${x - 4},160h52M${x - 4},122h52M${x},160l44,-38M${x + 44},200l-44,-40`; }
+      for (let i = 0; i < 9; i++) { const x = 20 + i * 90; sk += `M${x - 5},226V186l5,-9l5,9V226Z`; if (i < 8) ro += `M${x},192q45,17 90,0M${x},206q45,17 90,0`; }
+      return H(`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${st(0, '#2b1420') + st(.24, '#6e2f2b') + st(.44, '#c96d38') + st(.58, '#f6bf62')}</linearGradient><radialGradient id="${id}s" cx=".5" cy=".5" r=".5">${st(0, '#fffbe2') + st(.2, '#ffe9a4', .95) + st(.5, '#ffcf6e', .4) + st(1, '#ffb347', 0)}</radialGradient><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1">${st(0, '#8a5c30') + st(.4, '#4a2e17') + st(1, '#2a190d')}</linearGradient></defs>
+        <rect width="760" height="210" fill="url(#${id})"/><circle cx="380" cy="150" r="190" fill="url(#${id}s)"/><path d="${ar}" fill="#5c2a1f" fill-rule="evenodd" fill-opacity=".85"/><path d="${sc}M700,70L752,18M752,18V60M752,18L716,36" stroke="#5c2a1f" stroke-width="4" fill="none" stroke-opacity=".9"/><path d="M745,60h14v12h-14Z" fill="#5c2a1f"/>
+        <path d="M0,198Q380,188 760,198V340H0Z" fill="url(#${id}g)"/><path d="${ro}" fill="none" stroke="#3a2010" stroke-width="5"/><path d="${ro}" fill="none" stroke="#d8b377" stroke-width="2.6" stroke-dasharray="4 3"/><path d="${sk}" fill="#a06c3a" stroke="#3a2010" stroke-width="1.4"/>
+        <path d="M262,232h236v14H262Z" fill="#b5824a" stroke="#2f1c0c" stroke-width="1.6"/><path d="M254,246h252v9H254Z" fill="#7d5429" stroke="#2f1c0c" stroke-width="1.6"/><path d="M321,232v14M380,232v14M439,232v14M270,236h42M330,240h40M390,236h38M448,241h40" stroke="#2f1c0c" stroke-width="1"/>`);
+    }
+    if (k === 1) {
+      const Y = (y, c) => x => y + c * ((x - 380) / 380) ** 2, wall = (a, b) => { let d = ''; for (let i = 0; i <= 19; i++) d += `${i ? 'L' : 'M'}${i * 40},${q1(a(i * 40))}`; for (let i = 19; i >= 0; i--) d += `L${i * 40},${q1(b(i * 40))}`; return d + 'Z'; };
+      let cr = ['', '', ''], ar = '', star = '', mast = '', fl = ''; for (let r = 0; r < 5; r++) for (let i = 0; i < 60; i++) { const x = 6 + i * 13 + (r % 2) * 6; cr[(i * 5 + r * 7) % 3] += `M${x},${q1(Y(66 + r * 11, -34 + r * 5)(x))}h.01`; }
+      for (let i = 0; i < 19; i++) { const x = 20 + i * 40, y1 = Y(168, -6)(x), h = 38; ar += `M${x - 12},${q1(y1)}V${q1(y1 - h + 12)}a12,12 0 0 1 24,0V${q1(y1)}Z`; } for (let i = 0; i < 44; i++) star += `M${(i * 97.3) % 760},${q1((i * 13.7) % 40)}h.01`;
+      for (let i = 0; i < 11; i++) { const x = 5 + i * 75; mast += `M${x},${q1(Y(60, -34)(x))}v-26`; if (i < 10) mast += `M${x},${q1(Y(60, -34)(x) - 26)}Q${x + 37},${q1(Y(60, -34)(x + 37) - 12)} ${x + 75},${q1(Y(60, -34)(x + 75) - 26)}`; }
+      for (const [i, x] of [40, 160, 280, 480, 600, 720].entries()) { const y = Y(150, -6)(x); fl += `<g transform="translate(${x},${q1(y)}) scale(1.5)"><circle r="17" cy="-6" fill="#ff9d2e" fill-opacity=".2"/><circle r="9" cy="-6" fill="#ffc861" fill-opacity=".3"/><path d="M-1.6,0H1.6L.9,12H-.9Z" fill="#8a5a2e"/><path d="M-2.8,-1H2.8L2.2,1.6H-2.2Z" fill="#e0ae36"/><g class="pru-fl" style="--d:-${(i * .37).toFixed(2)}s"><path d="M0,-13C3.8,-8.8 4.2,-5 2.8,-.8H-2.8C-4.4,-4.4 -3,-7.2 -1.4,-8.8C-1.2,-7.6 -.7,-7 -.2,-6.8C.6,-8.8 .6,-10.6 0,-13Z" fill="#ff8a1f"/><path d="M.2,-8C2.2,-5.2 2,-2.8 1.2,-.8H-1.4C-2.2,-3 -1,-4.8 .2,-8Z" fill="#ffe89a"/></g></g>`; }
+      return H(`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${st(0, '#0d0918') + st(1, '#35203f')}</linearGradient><radialGradient id="${id}s" cx=".5" cy=".5" r=".5">${st(0, '#ffe9b0', .6) + st(.5, '#ffb75a', .22) + st(1, '#ffb347', 0)}</radialGradient><linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1">${st(0, '#c4541f') + st(1, '#ffc25a')}</linearGradient><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1">${st(0, '#c99a58') + st(.3, '#7a5227') + st(.55, '#3d2713') + st(1, '#24160b')}</linearGradient></defs>
+        <rect width="760" height="120" fill="url(#${id})"/><path d="${star}" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-opacity=".7"/><path d="${mast}" fill="none" stroke="#7a3a42" stroke-width="1.8"/><path d="${wall(Y(58, -34), Y(126, -10))}" fill="#2a1a2e"/>${['#c98a5a', '#8a5a78', '#e0b98a'].map((c, i) => `<path d="${cr[i]}" stroke="${c}" stroke-width="8.4" stroke-linecap="round" stroke-opacity=".72"/>`).join('')}
+        <path d="${wall(Y(122, -10), Y(172, -4))}" fill="#6b5670" stroke="#1d1526" stroke-width="1.4"/><path d="${ar}" fill="url(#${id}h)" stroke="#1d1526" stroke-width="1.6"/><path d="${wall(Y(119, -10), Y(125, -10))}${wall(Y(169, -4), Y(175, -4))}" fill="#9a8298"/><path d="${wall(Y(175, -4), Y(206, 14))}" fill="#7a2f2a" stroke="#1d1526" stroke-width="1.4"/><path d="${wall(Y(180, -3), Y(182.4, -2))}${wall(Y(198, 10), Y(200.4, 11))}" fill="#e3b264"/>
+        <path d="M0,220Q380,192 760,220V340H0Z" fill="url(#${id}g)"/>${fl}<circle cx="380" cy="150" r="200" fill="url(#${id}s)"/><path d="M262,231h236v15H262Z" fill="#efe2c2" stroke="#3a2718" stroke-width="1.6"/><path d="M252,246h256v9H252Z" fill="#b99a66" stroke="#3a2718" stroke-width="1.6"/>${Z ? `<path d="${Z.key(270, 234.4, 25, 7.4)}" fill="none" stroke="#9c3b1b" stroke-width="1.2"/>` : ''}`);
+    }
+    const col = x => `<path d="M${x - 15},236V74h30V236Z" fill="${TERRA}"/><path d="M${x - 24},60h48v8h-48ZM${x - 20},68h40l-5,8h-30ZM${x - 22},228h44v8h-44Z" fill="${TERRA}" stroke="${INKB}" stroke-width="1.6"/><path d="M${x - 9},80V226M${x - 3},80V226M${x + 3},80V226M${x + 9},80V226" stroke="${INKB}" stroke-width="1.8"/>`;
+    return H(`<defs><radialGradient id="${id}" cx=".5" cy=".42" r=".6">${st(0, '#5a2c18') + st(.5, '#2c1a13') + st(1, '#17100d')}</radialGradient></defs><rect width="760" height="340" fill="url(#${id})"/><path d="M0,8H760M0,34H760" stroke="${TERRA}" stroke-width="2.4"/>${Z ? `<path d="${Z.key(3, 13, 39, 15.6)}" fill="none" stroke="${TERRA}" stroke-width="2.6"/>` : ''}
+      ${col(38) + col(722)}${Z ? `<g transform="translate(118,236) scale(3)" opacity=".62">${Z.tree(TERRA, INKB)}</g><g transform="translate(642,236) scale(-3,3)" opacity=".62">${Z.tree(TERRA, INKB)}</g>` : ''}<path d="M0,237H760M0,241.6H760" stroke="${TERRA}" stroke-width="2"/>
+      <path d="M262,231h236v15H262Z" fill="${TERRA}" stroke="${INKB}" stroke-width="1.6"/><path d="M252,246h256v9H252Z" fill="#a85a30" stroke="${INKB}" stroke-width="1.6"/>${Z ? `<path d="${Z.key(270, 234.4, 25, 7.4)}" fill="none" stroke="${INKB}" stroke-width="1.5"/>` : ''}`);
+  }
+  /* the two who stand there: a recruit at his first lesson and his teacher; the murmillo and the thraex; Victory with her
+     wreath and the winner with a palm */
+  function stageFig(k) {
+    const Z = G.rungs && G.rungs.pz; if (!Z) return '';
+    const F = (h, m) => `<svg class="prs-f prs-${m}" viewBox="-14 -12 124 108" aria-hidden="true">${m === 'r' ? `<g transform="translate(96,0) scale(-1,1)">${h}</g>` : h}</svg>`;
+    if (k === 0) { const o = { c: '#3b1a10', d: '#ffc877', x: '#8a3a22', m: '#ffc877', sw: 1.1 }, sw = `<path d="M31,47.6L62,36.4Q66,36 66.4,38.4L34.4,51.6ZM33,43L38,54L35.4,55.2L30.6,44Z" fill="#d9a566" stroke="#3b1a10" stroke-width="1"/>`;
+      return F(Z.man(Z.pose.fight, { ...o, hd: 'youth', wear: 'cloth', hand: sw, far: '<path d="M70,22C81,20 89,25 90,32C91,42 91,51 89,59C83,63 75,62 70,59C72,47 72,34 70,22Z" fill="#c98f4e" stroke="#3b1a10" stroke-width="1.6"/><path d="M71.4,30H89.6M72.4,37H90.4M72.4,44H90.4M71.6,51H89.6M76,23V60M83,23V60.6" stroke="#3b1a10" stroke-width="1"/>' }), 'l')
+        + F(Z.man(Z.pose.walk, { ...o, hd: 'beard', wear: 'robe', x: '#e9d3a8', far: '<path d="M75,-4V95" stroke="#3b1a10" stroke-width="4.4"/><path d="M75,-4V95" stroke="#b5824a" stroke-width="2.6"/>' }), 'r'); }
+    if (k === 1) { const o = { c: '#d59a62', d: '#2a1510', wear: 'belt', sw: 1.2, m: '#e3b264' }, sc = f => `<path d="M66,20C79,17 88,22 89,31C90.6,44 90.6,56 88,66C81,71 72,70 66,66C69,50 69,36 66,20Z" fill="${f}" stroke="#2a1510" stroke-width="1.6"/><path d="M69.6,24C79,21.6 85,25.6 85.6,32.4C87,44 87,54 85,63C80,66.6 74,66 69.6,63.6M78,22V68M69.6,44H88.6" fill="none" stroke="#f0cf83" stroke-width="1.4"/><circle cx="78" cy="44" r="4.6" fill="#e3b264" stroke="#2a1510" stroke-width="1.2"/>`;
+      return F(Z.man(Z.pose.fight, { ...o, hd: 'murmillo', x: '#8e2a1c', far: sc('#a3271f'), hand: '<path d="M34,45L62,33L66,36L36,51Z" fill="#eef0f2" stroke="#2a1510" stroke-width="1.2"/>' }), 'l')
+        + F(Z.man(Z.pose.fight, { ...o, hd: 'thraex', x: '#27506e', far: '<circle cx="78" cy="42" r="14.6" fill="#27506e" stroke="#2a1510" stroke-width="1.6"/><circle cx="78" cy="42" r="11" fill="none" stroke="#f0cf83" stroke-width="1.4"/><circle cx="78" cy="42" r="4" fill="#e3b264" stroke="#2a1510" stroke-width="1.2"/>', hand: '<path d="M34,45L47,38Q56,36 63,41Q52,41 47,44L37,51Z" fill="#eef0f2" stroke="#2a1510" stroke-width="1.2"/>' }), 'r'); }
+    const o = { c: TERRA, d: INKB, x: CREAM, sw: 1.2 }; let pl = ''; for (let i = 0; i < 9; i++) for (const m of [1, -1]) pl += Z.leaf(74 + i * 1.4, 36 - i * 4.8, -1.3 + m * .8, 12 - i * .8, 1.8);
+    return F(Z.man(Z.pose.walk, { ...o, wear: 'robe', hd: 'woman', back: `<g transform="translate(46,28)">${Z.wing(TERRA, INKB, 1.2)}</g>`, far: '<path d="M84,9a9,9 0 1 0 .1,0" fill="none" stroke="#aebb5a" stroke-width="4" stroke-dasharray="4.6 1.6"/>' }), 'l')
+      + F(Z.man(Z.pose.win, { ...o, wear: 'cloth', hd: 'youth', wr: '#aebb5a', far: `<path d="M72,42L87,-8" stroke="#aebb5a" stroke-width="2"/><path d="${pl}" fill="#aebb5a"/>` }), 'r');
+  }
+  /* drawn once a visit, in the heading and in a pop-up apart, so a page drawn again is the same page */
+  const stageArt = {}, rowArt = {};
+  function stage(k, inner, cls) {
+    const c = cls || '', at = k + c, h = stageArt[at] || stageBg(k) + stageFig(k); if (G.rungs && G.rungs.pz) stageArt[at] = h;
+    return `<div class="prs prs-${k}${c ? ' ' + c : ''}">${h}${inner}</div>`;
+  }
+  /* the rank itself, as a medal in a wreath: its group's stone in the middle with the rank's numeral on it, light behind */
+  function rankMedal(P, k, r) {
+    const id = 'prsm' + (++crN), Z = G.rungs && G.rungs.pz, name = P.ppRungName(r), num = name.split(' ')[1] || '', gk = P.PP_GROUPS[P.ppGroup(r * P.PP.DIV).g], c = GEM[gk], w = ['#e0b878', '#edcf6e', '#b9c56a'][k] || '#edcf6e', dark = gk === 'porphyry';
+    let lv = '', ray = '', be = ''; if (Z) for (let i = 0; i < 13; i++) { const t = (98 + i * 12.6) * Math.PI / 180; for (const m of [1, -1]) { const x = 100 + m * 64 * Math.cos(t), y = 84 + 64 * Math.sin(t), a = Math.atan2(-Math.cos(t), m * Math.sin(t)) + Math.PI; for (const [o, L] of [[-.55, 22], [.6, 20]]) lv += Z.leaf(x, y, a + o * m, L - i * .4, 5); } }
+    for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, L = i % 2 ? 84 : 112, h = i % 2 ? .034 : .055; ray += `M100,84L${q1(100 + L * Math.cos(a - h))},${q1(84 + L * Math.sin(a - h))}L${q1(100 + L * Math.cos(a + h))},${q1(84 + L * Math.sin(a + h))}Z`; }
+    for (let i = 0; i < 44; i++) { const a = i * Math.PI / 22; be += `M${q1(100 + 42 * Math.cos(a))},${q1(84 + 42 * Math.sin(a))}h.01`; }
+    return `<svg class="prs-m" viewBox="-14 -30 228 214" aria-hidden="true"><defs><radialGradient id="${id}" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity="${dark ? .5 : .9}"/><stop offset=".45" stop-color="${c}" stop-opacity="${dark ? .2 : .3}"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient><linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#d9a62e"/><stop offset="1" stop-color="#7a5410"/></linearGradient></defs>
+      <path class="prs-ray" d="${ray}" fill="#ffe08a" fill-opacity=".34"/><path d="${lv}" fill="${w}" stroke="#2a1a0c" stroke-width="1.2" stroke-linejoin="round"/><path d="M86,150Q100,140 114,150M80,158L100,142L120,158" fill="none" stroke="#2a1a0c" stroke-width="5" stroke-linecap="round"/><path d="M86,150Q100,140 114,150M80,158L100,142L120,158" fill="none" stroke="#c0392b" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="100" cy="84" r="51" fill="url(#${id}r)" stroke="#2a1a0c" stroke-width="1.6"/><circle cx="100" cy="84" r="46" fill="${c}" stroke="#2a1a0c" stroke-width="1.2"/><circle cx="100" cy="84" r="46" fill="url(#${id})"/><path d="${be}" stroke="${dark ? '#f5d572' : '#4a3418'}" stroke-width="1.8" stroke-linecap="round" stroke-opacity=".6"/>
+      ${num ? `<text x="100" y="98" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="800" font-size="40" fill="${dark ? '#f5d572' : '#3a2712'}">${num}</text>` : `<g transform="translate(74,58) scale(2.17)" color="#f5d572">${WREATH}</g>`}</svg>`;
   }
   const crOpen = (X, g) => !!((X.bits() >> (g - 1)) & 1);
   const crC1 = () => { const st = PRP.st, me = PRP.after || (st && st.me) || {}; return Math.floor(+me.c1 || 0); };
@@ -1319,10 +1462,10 @@
     const items = X.crates.map(([g, gk, name, ids]) => {
       const o = crOpen(X, g), ready = !o && c1 >= g && k >= S1, gn = X.gn[gk], state = o ? 'open' : ready ? 'ready' : 'shut';
       const say = o ? `${ids.length} pieces · yours` : ready ? 'Ready to open' : after ? 'Not reached' : `Reach ${gn}`;
-      return `<li class="prc-cr prc-${state}"><button type="button" class="prc-box" data-prp="crate" data-g="${g}"${state === 'shut' ? ' disabled' : ''} aria-label="${esc(`${name}, the ${gn} crate: ${say}`)}">${crateArt(g, gk)}</button>
+      return `<li class="prc-cr prc-${state}"><button type="button" class="prc-box" data-prp="crate" data-g="${g}"${state === 'shut' ? ' disabled' : ''} aria-label="${esc(`${name}, the ${gn} crate: ${say}`)}">${rowArt[g] || (rowArt[g] = crateArt(g, gk))}</button>
         <p class="prc-cn">${esc(name)}</p>${groupBadge(P, g * 300, true, gn)}<p class="hint">${esc(say)}</p></li>`;
     }).join('');
-    return `<section class="prc-crates${before ? ' prc-soon' : ''}" aria-label="Season I crates"><h2>Season I crates <span>· the Colosseum</span></h2>${intro}<ol class="prc-row">${items}</ol></section>`;
+    return `<section class="prc-crates${before ? ' prc-soon' : ''}" aria-label="Season I crates">${stage(1, `<h2>Season I crates <span>· the Colosseum</span></h2>${intro}`, 'prs-head')}<ol class="prc-row">${items}</ol></section>`;
   }
   function crateClose() {
     const o = document.getElementById('prc-dlg'); if (o) o.remove();
@@ -1345,7 +1488,7 @@
     const [, gk, name, ids] = C, gn = X.gn[gk], nm = S.nation.name, play = fresh && !reduced();
     let i = 0;
     const li = (pic, b, sm) => `<li style="--i:${i++}"><span class="prc-pic">${pic}</span><span><b>${esc(b)}</b><small>${esc(sm)}</small></span></li>`;
-    const got = ids.map(id => li(X.fig(id), X.name(id), X.txt[id] || '')).join('');
+    const got = ids.map(id => li(X.fig(id), X.name(id), TXT[id] || '')).join('');
     let vic = '';
     if (g === P.PP_TOP) {
       const a = X.ach();
@@ -1355,9 +1498,9 @@
         + li(`<span class="prc-medal at-o" aria-hidden="true">${LAUREL}</span>`, 'Victor of the First Games', `${a.n || 'Obsidian'} achievement · ${a.p || 500} prestige`) + '</ul></div>';
     }
     const o = document.createElement('div'); o.id = 'prc-dlg'; o.className = 'prc-bg';
-    o.innerHTML = `<div class="prc-dlg prc-g-${gk}${play ? ' fresh' : ''}" role="dialog" aria-modal="true" aria-labelledby="prc-h" aria-describedby="prc-d"><p class="eyebrow">Par Pari · Season I · ${esc(gn)}</p>
-      <h2 class="h2" id="prc-h">${esc(name)}</h2><p id="prc-d">${fresh ? `${esc(nm)} reached ${esc(gn)} in Season I, and the crate is yours` : `Yours for reaching ${esc(gn)} in Season I`}: ${ids.length} pieces of the Colosseum for Customise${g === P.PP_TOP ? ', and the Victor’s own' : ''}.</p>
-      <div class="prc-big ${play ? 'opening' : 'open'}">${crateArt(g, gk)}</div>
+    o.innerHTML = `<div class="prc-dlg prs-dlg prc-g-${gk}${play ? ' fresh' : ''}" role="dialog" aria-modal="true" aria-labelledby="prc-h" aria-describedby="prc-d">${stage(1, `<div class="prs-top"><p class="eyebrow">Par Pari · Season I · ${esc(gn)}</p>
+      <div class="prc-big ${play ? 'opening' : 'open'}">${crateArt(g, gk)}</div></div>
+      <h2 class="h2" id="prc-h">${esc(name)}</h2>`)}<p id="prc-d">${fresh ? `${esc(nm)} reached ${esc(gn)} in Season I, and the crate is yours` : `Yours for reaching ${esc(gn)} in Season I`}: ${ids.length} pieces of the Colosseum for Customise${g === P.PP_TOP ? ', and the Victor’s own' : ''}.</p>
       <ul class="prc-got">${got}</ul>${vic}
       <div class="prc-foot"><button type="button" class="btn" data-prp="crate-go">Try them on in Customise</button>${g === P.PP_TOP ? '<button type="button" class="btn ghost" data-prp="crate-studio">Open the Card Studio</button>' : ''}<button type="button" class="btn ghost" data-prp="crate-x">Close</button></div></div>`;
     o.addEventListener('click', e => { if (e.target === o) crateClose(); });
@@ -1399,12 +1542,17 @@
   /* what a rank gives, as rows of a picture, a name and a line: its pieces, its Card Studio piece, the sword, or its crate */
   function rungRows(P, k, r) {
     const X = G.rungs, x = rungAt(P, k, r), nm = S.nation.name, out = [];
-    if (x) for (const id of x.ids) out.push({ id, pic: X.fig(id), b: X.name(id), sm: X.txt[id] || '' });
+    const cr = x && x.cr ? { cr: x.cr } : null;
+    if (x) for (const id of x.ids) out.push({ id, pic: X.fig(id), b: X.name(id), sm: TXT[id] || '', ...cr });
+    if (x && x.cds) out.push({ cd: 1, pic: `<span class="prc-vback">${backOf(P, { t: 'porphyry', x: 'foil', ...Object.fromEntries(x.cds) }, nm)}</span>`, b: x.set, ...cr,
+      sm: `${x.cds.length} pieces for the Card Studio: ${x.cds.map(([kd, id]) => P.PP_STUDIO[kd].find(q => q.id === id).n).join(', ')}` });
     if (x && x.cd) {
       const [kd, id] = x.cd, p = P.PP_STUDIO[kd].find(q => q.id === id), cd = { ...((myCd(P, PRP.st)) || {}), w: '', [kd]: id };
-      out.push({ cd: 1, pic: `<span class="prc-vback">${backOf(P, kd === 'b' ? { ...cd, t: 'crimson' } : cd, nm)}</span>`, b: p.n, sm: kd === 'b' ? 'a card back for the Card Studio: the gate the living left the sand by' : 'a set of colours for the backs of your cards, in the Card Studio' });
+      out.push({ cd: 1, pic: `<span class="prc-vback">${backOf(P, id === 'gate' ? { ...cd, t: 'crimson' } : id === 'vase' ? { ...cd, t: 'copper' } : cd, nm)}</span>`, b: p.n, sm: id === 'gate' ? 'a card back for the Card Studio: the gate the living left the sand by' : id === 'vase' ? 'a card back for the Card Studio: a painted jar, two runners on it' : 'a set of colours for the backs of your cards, in the Card Studio' });
     }
-    if (x && x.mark) out.push({ pic: SWORD, b: 'A wooden sword', sm: 'beside your name in every match, on the boards and in the Par Pari chat' });
+    if (x && x.mark) out.push({ pic: x.mark === 2 ? OLIVE() : SWORD, b: x.mark === 2 ? 'An olive wreath' : 'A wooden sword', sm: 'beside your name in every match, on the boards and in the Par Pari chat', ...cr });
+    /* the season's secret achievement: named only once it is won */
+    if (x && r === P.PP_RUNG_TOP && X.medal && X.medal[k] && (X.ranks()[k] || 0) >= r) { const a = X.medal[k](); if (a) out.push({ pic: `<span class="prc-medal at-o" aria-hidden="true">${OLIVE()}</span>`, b: a.n, sm: a.d, ...cr }); }
     if (!x && k === P.PP_CRATE_SEASON && r % P.PP.DIVS === 0) {
       const g = r / P.PP.DIVS, C = G.ppc && G.ppc.crates.find(c => c[0] === g);
       if (C) out.push({ crate: g, pic: crateArt(g, C[1]), b: `${C[2]}, a crate`, sm: `${C[3].length} pieces of the Colosseum, to open below` });
@@ -1415,7 +1563,7 @@
   function rungNext(P, k, me) {
     const r = rankOf(P, me.s) + 1, have = G.rungs.ranks()[k] || 0; if (r > P.PP_RUNG_TOP || r <= have) return '';
     const rows = rungRows(P, k, r); if (!rows.length) return '';
-    return `<p class="pru-next">Next: <b>${esc(P.ppRungName(r))}</b>, ${r * P.PP.DIV - Math.max(0, +me.s || 0)} Seals to go, for ${esc(rows[0].b)}.</p>`;
+    return `<p class="pru-next">Next: <b>${esc(P.ppRungName(r))}</b>, ${r * P.PP.DIV - Math.max(0, +me.s || 0)} Seals to go, for ${esc(rows[0].cr ? rows[0].cr + ', a crate' : rows[0].b)}.</p>`;
   }
   /* the pop-up. list: the ranks it tells of, [[season, rank], …]; fresh: they were reached just now (else the player
      pressed one on the road, reached or not) */
@@ -1428,16 +1576,19 @@
     let i = 0;
     const row = x => `<li style="--i:${i++}"><span class="prc-pic${x.crate ? ' pru-crate' : ''}">${x.pic}</span><span>${one ? '' : `<span class="pru-rn">${esc(P.ppRungName(x.r))}${list.some(y => y[0] !== k) ? `, ${esc(rankSeason(x.k))}` : ''}</span>`}<b>${esc(x.b)}</b><small>${esc(x.sm)}</small></span></li>`;
     const h = one ? (fresh ? `Rank up: ${name}` : name) : `${all.length} rewards for your ranks`;
+    /* a small crate of Season II opens here: it stands where the rank's badge does, its lid lifting as the pieces come out */
+    const box = one && all.length && all[0].cr ? all[0].cr : '', gk = P.PP_GROUPS[P.ppGroup(r * P.PP.DIV).g];
     const say = !got ? (over ? `This reward was given in ${rankSeason(k)} for reaching ${name}. That season is over.` : `Reach ${name} in ${rankSeason(k)} to win this for ${nm}. Once won it stays yours, even if you drop a rank later.`)
+      : box ? `${nm} ${fresh ? 'has reached' : 'reached'} ${name} in ${rankSeason(k)}, and the crate ${fresh ? 'opens' : 'is open'}: ${all.length} rewards, yours for good. Dropping a rank never takes them back.`
       : one ? `${nm} ${fresh ? 'has reached' : 'reached'} ${name} in ${rankSeason(k)}, and ${all.length === 1 ? 'this reward is' : 'these rewards are'} yours for good: dropping a rank never takes ${all.length === 1 ? 'it' : 'them'} back.`
       : `Every rank-up gives a reward, and ${nm} has reached ${name}: these are yours for good. Dropping a rank never takes them back.`;
     const first = all.find(x => x.id), cr = all.filter(x => x.crate && G.ppc && !crOpen(G.ppc, x.crate)), cd = all.some(x => x.cd);
     const main = !got ? '' : cr.length ? `<button type="button" class="btn" data-prp="crate" data-g="${cr[0].crate}">Open the crate</button>`
       : first ? `<button type="button" class="btn" data-prp="rung-go" data-id="${one ? esc(first.id) : ''}">Try ${all.filter(x => x.id).length > 1 ? 'them' : 'it'} on in Customise</button>` : cd ? '<button type="button" class="btn" data-prp="crate-studio">Open the Card Studio</button>' : '';
     const o = document.createElement('div'); o.id = 'prc-dlg'; o.className = 'prc-bg pru-bg';
-    o.innerHTML = `<div class="prc-dlg pru-dlg prc-g-${P.PP_GROUPS[P.ppGroup(r * P.PP.DIV).g]}${play ? ' fresh' : ''}${got ? '' : ' pru-locked'}" role="dialog" aria-modal="true" aria-labelledby="prc-h" aria-describedby="prc-d"><p class="eyebrow">Par Pari · ${esc(k ? 'Season ' + roman(k) : 'Preseason')} · ${esc(S0.n)}</p>
-      <div class="prc-big pru-badge${play ? ' in' : ''}">${groupBadge(P, r * P.PP.DIV, false, name)}</div>
-      <h2 class="h2" id="prc-h">${esc(h)}</h2><p id="prc-d">${esc(say)}</p>
+    o.innerHTML = `<div class="prc-dlg prs-dlg pru-dlg prc-g-${gk}${play ? ' fresh' : ''}${got ? '' : ' pru-locked'}" role="dialog" aria-modal="true" aria-labelledby="prc-h" aria-describedby="prc-d">${stage(k, `<div class="prs-top"><p class="eyebrow">Par Pari · ${esc(k ? 'Season ' + roman(k) : 'Preseason')} · ${esc(S0.n)}</p>
+      ${box ? `<div class="prc-big pro-box ${!got ? 'shut' : play ? 'opening' : 'open'}">${crateArt(r / P.PP.DIVS, gk, 1)}</div>` : `<div class="prc-big pru-badge${play ? ' in' : ''}">${rankMedal(P, k, r)}${groupBadge(P, r * P.PP.DIV, false, name)}</div>`}</div>
+      <h2 class="h2" id="prc-h">${esc(h)}</h2>${box ? `<p class="pro-bn">${esc(box)}</p>` : ''}`)}<p id="prc-d">${esc(say)}</p>
       <ul class="prc-got pru-got${all.length === 1 ? ' pru-one' : ''}">${all.map(row).join('')}</ul>${fresh && k === Math.max(0, +st.season || 0) ? rungNext(P, k, me) : ''}
       <div class="prc-foot">${main}${got && first && cd ? '<button type="button" class="btn ghost" data-prp="crate-studio">Open the Card Studio</button>' : ''}<button type="button" class="btn ghost" data-prp="crate-x">${fresh ? 'Keep playing' : 'Close'}</button></div></div>`;
     o.addEventListener('click', e => { if (e.target === o) crateClose(); });
@@ -1450,26 +1601,36 @@
   const roadPics = new WeakMap();
   function roadPic(P, k, r) {
     let m = roadPics.get(S.nation); if (!m) roadPics.set(S.nation, m = {});
-    const id = k + '.' + r; if (!(id in m)) m[id] = rungRows(P, k, r).map(x => ({ pic: x.pic, b: x.b, crate: x.crate || 0 }));
+    const id = k + '.' + r, x = rungAt(P, k, r);
+    if (!(id in m)) m[id] = x && x.cr ? [{ pic: crateArt(r / P.PP.DIVS, P.PP_GROUPS[r / P.PP.DIVS], 1), b: `${x.cr}, a crate of ${x.ids.length + (x.cds ? 1 : 0) + (x.mark ? 1 : 0)}`, crate: 1 }] : rungRows(P, k, r).map(x => ({ pic: x.pic, b: x.b, crate: x.crate || 0 }));
     return m[id];
+  }
+  /* the last rank shows everything it gives, not only its first piece */
+  function roadLast(P, k) {
+    let m = roadPics.get(S.nation); if (!m) roadPics.set(S.nation, m = {});
+    return m['all' + k] || (m['all' + k] = (k === P.PP_CRATE_SEASON ? (G.ppc ? G.ppc.crates[P.PP_TOP - 1][3].map(id => G.ppc.fig(id)) : []) : rungRows(P, k, P.PP_RUNG_TOP).slice(rungAt(P, k, P.PP_RUNG_TOP) && rungAt(P, k, P.PP_RUNG_TOP).cr ? 0 : 1).map(x => x.pic)).map(h => `<span class="prc-pic">${h}</span>`).join(''));
   }
   function roadHtml(P, st) {
     const X = G.rungs; if (!X || !Array.isArray(P.PP_RUNGS)) return '';
-    const now = Math.max(0, +st.season || 0), n = P.PP_RUNGS.length, k = Number.isInteger(PRP.rs) && PRP.rs >= 0 && PRP.rs < n ? PRP.rs : Math.min(now, n - 1);
+    /* a tab for every season so far and the one that comes next */
+    const now = Math.max(0, +st.season || 0), n = Math.min(P.PP_RUNGS.length, now + 2), k = Number.isInteger(PRP.rs) && PRP.rs >= 0 && PRP.rs < n ? PRP.rs : Math.min(now, n - 1);
     const have = X.ranks()[k] || 0, me = st.me || {}, over = k < now, soon = k > now, S0 = P.PP_RUNGS[k];
-    const items = [];
+    const gps = P.PP_GROUPS.map(() => []);
     for (let r = 1; r <= P.PP_RUNG_TOP; r++) {
       const rows = roadPic(P, k, r); if (!rows.length) continue;
       const got = r <= have, next = !got && !over && !soon && r === have + 1, name = P.ppRungName(r), names = rows.map(x => x.b).filter((b, i, a) => a.indexOf(b) === i).map((b, i) => i ? b.replace(/^A /, 'a ') : b), what = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
       const say = got ? '✓ yours' : next ? (+me.s || 0) < r * P.PP.DIV ? `${r * P.PP.DIV - Math.max(0, +me.s || 0)} Seals to go` : 'With your first match' : over ? 'Not reached' : '';
-      items.push(`<li class="pru-r pru-${got ? 'got' : next ? 'next' : 'not'}"><button type="button" data-prp="rung" data-k="${k}" data-r="${r}" aria-label="${esc(`${name}: ${what}${say ? ', ' + say : ''}`)}"><span class="pru-rk">${esc(name)}</span><span class="prc-pic${rows[0].crate ? ' pru-crate' : ''}">${rows[0].pic}</span><span class="pru-w">${esc(what)}</span>${say ? `<span class="pru-s">${esc(say)}</span>` : ''}</button></li>`);
+      gps[Math.min(P.PP_TOP, Math.floor(r / P.PP.DIVS))].push(`<li class="pru-r pru-${got ? 'got' : next ? 'next' : 'not'}"><button type="button" data-prp="rung" data-k="${k}" data-r="${r}" aria-label="${esc(`${name}: ${what}${say ? ', ' + say : ''}`)}"><span class="pru-rk">${esc(name)}</span><span class="prc-pic${rows[0].crate ? ' pru-crate' : ''}${rows[0].crate && got && S0.k > 1 ? ' prc-open' : ''}">${rows[0].pic}</span>${r === P.PP_RUNG_TOP ? roadLast(P, k) : ''}<span class="pru-w">${esc(what)}</span>${say ? `<span class="pru-s">${esc(say)}</span>` : ''}</button></li>`);
     }
     const mine = P.PP_RUNGS[k].at.filter(x => x.r <= have).length, all = P.PP_RUNGS[k].at.length;
-    const intro = soon ? `From <b>${esc(utcDay(+st.s1 || P.PP.S1))}</b>: a reward at every rank-up, the crates among them, only in ${esc(rankSeason(k))}.`
+    const intro = soon ? `From <b>${esc(utcDay(k === 1 && +st.s1 ? +st.s1 : P.ppSeasonStart(k)))}</b>: a reward at every rank-up, the crates among them, only in ${esc(rankSeason(k))}.`
       : over ? `${esc(rankSeason(k)[0].toUpperCase() + rankSeason(k).slice(1))} is over: the rewards you won are yours for good.`
       : `Every rank-up gives your nation a reward, the ranks you skip too, and it stays yours: dropping a rank never takes one back. Only in ${esc(rankSeason(k))}.`;
-    const tabs = `<div class="seg pru-tabs" role="group" aria-label="Season">${P.PP_RUNGS.map((s, i) => `<button type="button" class="seg-b${i === k ? ' on' : ''}" data-prp="road" data-k="${i}" aria-pressed="${i === k}">${i ? 'Season ' + roman(i) : 'Preseason'}</button>`).join('')}</div>`;
-    return `<section class="pru-road" aria-label="Rewards for every rank-up"><div class="pru-rh"><h2>Rank-up rewards <span>· ${esc(S0.n.replace(/^The /, 'the '))}</span></h2>${tabs}</div><p>${intro} <b>${mine} of ${all}</b> yours.</p><ol class="pru-list">${items.join('')}</ol></section>`;
+    const tabs = `<div class="seg pru-tabs" role="group" aria-label="Season">${P.PP_RUNGS.slice(0, n).map((s, i) => `<button type="button" class="seg-b${i === k ? ' on' : ''}" data-prp="road" data-k="${i}" aria-pressed="${i === k}">${i ? 'Season ' + roman(i) : 'Preseason'}</button>`).join('')}</div>`;
+    /* a panel for every group with its ranks in it, Porphyry's across the whole width; the bar over them runs from Paper III to there */
+    const panels = gps.map((l, g) => { const gk = P.PP_GROUPS[g], nm = P.ppRungName(g * P.PP.DIVS).split(' ')[0]; return l.length ? `<section class="pru-gp pru-g-${gk}" style="--g:${GEM[gk]}"><h3><span class="pru-gem" aria-hidden="true"></span>${esc(nm)}</h3><ol class="pru-list">${g ? '' : `<li class="pru-st"><span class="pru-rk">${esc(P.ppRungName(0))}</span><span>Where every nation starts</span></li>`}${l.join('')}</ol></section>` : ''; }).join('');
+    const pc = Math.round(have / P.PP_RUNG_TOP * 100);
+    return `<section class="pru-road" aria-label="Rewards for every rank-up">${stage(k, `<div class="pru-rh"><h2>Rank-up rewards <span>· ${esc(S0.n.replace(/^The /, 'the '))}</span></h2>${tabs}</div><p>${intro} <b>${mine} of ${all}</b> yours.</p>`, 'prs-head')}<div class="pru-bar" aria-hidden="true"><i style="width:${pc}%"></i>${P.PP_GROUPS.map((gk, g) => `<b style="left:${q1(g / P.PP_TOP * 100)}%;--g:${GEM[gk]}"${have >= g * P.PP.DIVS ? ' class="on"' : ''}></b>`).join('')}</div><div class="pru-gps">${panels}</div></section>`;
   }
 
   /* ── the page's buttons (data-prp; 2026-12-20-par-pari.js sends them here) ── */
@@ -1561,7 +1722,7 @@
     if (k === 'ch') {
       const st = PRP.st, L = PRP.lad[myG()], r = L && L.rows.find(x => x.u === el.dataset.u);
       if (!st || PRP.busy || !r || r.no || r.me) return;
-      PRP.ch = { u: r.u, nm: r.nm, rg: r.rg, fk: r.fk, s: +r.s || 0, p: r.p, win: +r.win || 0, loss: +r.loss || 0, ...(r.b ? { b: +r.b } : {}), ...(r.x != null ? { x: +r.x } : {}), ...(r.v ? { v: 1 } : {}), ...(r.pf ? { pf: 1 } : {}) };
+      PRP.ch = { u: r.u, nm: r.nm, rg: r.rg, fk: r.fk, s: +r.s || 0, p: r.p, win: +r.win || 0, loss: +r.loss || 0, ...(r.b ? { b: +r.b } : {}), ...(r.x != null ? { x: +r.x } : {}), ...(r.v ? { v: 1 } : {}), ...(r.pf ? { pf: 1 } : {}), ...(r.oc ? { oc: 1 } : {}) };
       PRP.boards = false; PRP.rec = false; PRP.studio = false; PRP.tu = null; PRP.th = ''; PRP.defTh = ''; PRP.pick = []; PRP.found = true; PRP.flip = Date.now(); PRP.msg = '';
       render(); setTimeout(() => { if (S.view === 'parpari' && !PRP.match) render(); }, 1900);
       try { const el2 = document.querySelector('.prp-week'); if (el2 && el2.scrollIntoView) el2.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e2) {}

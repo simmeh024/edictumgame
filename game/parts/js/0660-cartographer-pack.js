@@ -109,7 +109,7 @@ czShow=(f=>function(id){const u=czU(id);
    the map leads with "How it looks on <nation>": the player's own land round the capital as it is now, then in each hex
    background of the pack (the one chosen first), each to be tried on the map itself (CTG.try). Closing it returns to
    the map where it was, the focus on the piece it was opened from. */
-const MLK={id:''},MLK_TE=['te-hatch','te-stipple','te-wash','te-grid','te-scales','te-fret','te-gilt','te-snow','te-olive','te-birch'];
+const MLK={id:''},MLK_TE=['te-hatch','te-stipple','te-wash','te-grid','te-scales','te-fret','te-gilt','te-snow','te-olive','te-birch','te-shag'];
 const mlkPack=p=>(SHOP_FROM[p]||'the Shop').replace(/^the /,'');
 /* the colour the player chose for the map, by name, while they may wear it ('' while it comes from the flag) */
 function mlkMcName(n){const c=safeColor(n&&n.mapc,'');if(!c||nationColor(n)!==c)return '';return MAP_COLORS[c]||(tutMapcOf(c)||{}).mapcN||(CTG_MC[c]||[])[1]||mcGiftName(c)||'';}
@@ -304,19 +304,22 @@ function ctgLandSVG(n,o){
     let tr='',ol='';own.forEach(c=>{for(const [ax,ay,bx,by] of SP_TER)tr+=`M${q(c.x+ax*R)},${q(c.y+ay*R)}L${q(c.x+bx*R)},${q(c.y+by*R)}`;
       for(const [a,v] of SP_OLIVE)ol+=`M${q(c.x+a*R-R*.07)},${q(c.y+v*R)}a${q(R*.07)},${q(R*.07)} 0 1 0 ${q(R*.14)},0a${q(R*.07)},${q(R*.07)} 0 1 0 ${q(-R*.14)},0`;});
     f=`<path d="${ownD}" fill="#d9d08a" fill-opacity=".16"/>`+S2(tr,ctgMix(col,-0.5),Math.max(0.8*u,R*.09),' stroke-opacity=".3" stroke-linecap="round"')+S2(tr,'#8d7a46',Math.max(0.8*u,R*.09),' stroke-opacity=".75" stroke-linecap="round"')+`<path d="${ol}" fill="#5f7544" fill-opacity=".8"/>`;}
-  else if(te==='te-sand'){/* Par Pari's Raked Sand (2026-12-21-colosseum.js, which draws it on the map): the arena's sand, raked in three
-       arcs a hex, a trapdoor of the hypogeum in one hex of seven */
-    let rk='',td='';own.forEach((c,i)=>{for(const k of [-.4,0,.4])rk+=`M${q(c.x-.62*R)},${q(c.y+k*R)}Q${q(c.x)},${q(c.y+k*R-.2*R)} ${q(c.x+.62*R)},${q(c.y+k*R)}`;
-      if(i%7===3){const z=R*.26,x=c.x+R*.18,y=c.y-R*.18;td+=`M${q(x-z/2)},${q(y-z/2)}h${q(z)}v${q(z)}h${q(-z)}ZM${q(x-z/2)},${q(y)}h${q(z)}`;}});
-    f=`<path d="${ownD}" fill="#e3c27e" fill-opacity=".5"/>`+S2(rk,'#a8834a',Math.max(0.8*u,R*.05),' stroke-opacity=".55" stroke-linecap="round"')+(td?S2(td,'#5b4630',Math.max(0.7*u,R*.04),' stroke-opacity=".7"'):'');}
+  else if(te==='te-sand'){/* Par Pari's Raked Sand (2026-12-21-colosseum.js, which draws it on the map): the arena's sand, raked in
+       rings, a trapdoor of the hypogeum in one hex of seven */
+    let rk='',td='',ln='';own.forEach((c,i)=>{const x=c.x+(i%2?.5:-.5)*R,y=c.y+R*.9;for(const k of [.55,.9,1.25,1.6])rk+=`M${q(x+k*R*Math.cos(-2.5))},${q(y+k*R*Math.sin(-2.5))}A${q(k*R)},${q(k*R)} 0 0 1 ${q(x+k*R*Math.cos(-.64))},${q(y+k*R*Math.sin(-.64))}`;
+      if(i%7===3){const z=R*.36,a=c.x+R*.18,b=c.y-R*.18;td+=`M${q(a-z/2)},${q(b-z/2)}h${q(z)}v${q(z)}h${q(-z)}Z`;ln+=`M${q(a-z/6)},${q(b-z/2)}v${q(z)}M${q(a+z/6)},${q(b-z/2)}v${q(z)}`;}});
+    f=`<path d="${ownD}" fill="#e6c684" fill-opacity=".82"/>`+S2(rk,'#a87b36',Math.max(0.8*u,R*.06),' stroke-opacity=".55" stroke-linecap="round"')+`<g transform="translate(0,${q(R*.07)})">${S2(rk,'#fff1cf',Math.max(0.5*u,R*.045),' stroke-opacity=".6" stroke-linecap="round"')}</g>`+(td?`<path d="${td}" fill="#7a5a34"/>`+S2(td+ln,'#3a2718',Math.max(0.6*u,R*.04)):'');}
   else if(te==='te-flood'){/* Par Pari's Flooded Arena (2026-12-26-par-pari-rankups.js, which draws it on the map): the land under water,
        waves over every hex, a small galley in one hex of nine */
-    let wv='',hu='',sa='';own.forEach((c,i)=>{for(const [a,k] of [[-.18,-.46],[.12,0],[-.1,.46]])for(const z of [-.42,0,.42])wv+=`M${q(c.x+(a+z-.2)*R)},${q(c.y+k*R)}Q${q(c.x+(a+z)*R)},${q(c.y+(k-.2)*R)} ${q(c.x+(a+z+.2)*R)},${q(c.y+k*R)}`;
-      if(i%9===4){const x=c.x,y=c.y+R*.1;hu+=`M${q(x-.42*R)},${q(y)}L${q(x+.46*R)},${q(y-.06*R)}Q${q(x+.3*R)},${q(y+.24*R)} ${q(x)},${q(y+.24*R)}Q${q(x-.32*R)},${q(y+.24*R)} ${q(x-.42*R)},${q(y)}Z`;sa+=`M${q(x-.02*R)},${q(y-.02*R)}V${q(y-.52*R)}L${q(x+.3*R)},${q(y-.14*R)}Z`;}});
-    f=`<path d="${ownD}" fill="#2f86a8" fill-opacity=".62"/>`+S2(wv,'#d6f0f7',Math.max(0.8*u,R*.05),' stroke-opacity=".7" stroke-linecap="round"')+`<path d="${hu}" fill="#5b3a1c"/><path d="${sa}" fill="#f4e6cf"/>`;}
+    let wv='',sp='';own.forEach((c,i)=>{for(const [a,k] of [[-.18,-.46],[.12,0],[-.1,.46]])for(const z of [-.42,0,.42])wv+=`M${q(c.x+(a+z-.2)*R)},${q(c.y+k*R)}Q${q(c.x+(a+z)*R)},${q(c.y+(k-.24)*R)} ${q(c.x+(a+z+.2)*R)},${q(c.y+k*R)}`;
+      if(i%9===4)sp+=`<g transform="translate(${q(c.x)},${q(c.y)}) scale(${(R/20).toFixed(3)})">${PRU_SHIP.map(([d,cl,w])=>w?`<path d="${d}" fill="none" stroke="${cl}" stroke-width="${w}"/>`:`<path d="${d}" fill="${cl}"/>`).join('')}</g>`;});
+    f=`<path d="${ownD}" fill="#2b7fa3" fill-opacity=".78"/><g transform="translate(0,${q(R*.09)})">${S2(wv,'#154e6b',Math.max(0.8*u,R*.07),' stroke-opacity=".5" stroke-linecap="round"')}</g>`+S2(wv,'#e3f6fb',Math.max(0.8*u,R*.05),' stroke-opacity=".8" stroke-linecap="round"')+sp;}
+  else if(te==='te-groves')f=proLandSVG(te,own,edge,ownD,col,u);/* Par Pari's Olive Groves (2026-12-27-par-pari-olympia.js) */
   if(f)b+=`<defs><clipPath id="${id}"><path d="${ownD}"/></clipPath></defs><g clip-path="url(#${id})">${f}</g>`;
   /* the Saga Pack's Birch Forest (2026-12-23-saga-pack.js, which draws it on the map): its trees stand up past their hexes */
   if(te==='te-birch')b+=sgBirchSVG(own);
+  /* the Retro Pack's Shag Pile (2026-12-24-retro-pack.js): its tufts lie over the edge a little */
+  if(te==='te-shag')b+=rtShagSVG(own,ownD,u,id);
   /* the line round it */
   const rnd=' stroke-linecap="round" stroke-linejoin="round"';
   if(te==='te-gilt'&&!tb)b+=S2(edge,'#6b4e12',3.6*u,rnd)+S2(edge,'#d6b25c',1.7*u,rnd)+`<defs><linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff0be" stop-opacity="0"/><stop offset=".5" stop-color="#fff0be" stop-opacity=".9"/><stop offset="1" stop-color="#fff0be" stop-opacity="0"/></linearGradient></defs>`+S2(edge,`url(#${id}s)`,1.7*u,' class="shop-shim"');
@@ -328,16 +331,20 @@ function ctgLandSVG(n,o){
   else if(tb==='tb-ribbon')b+=`<defs><clipPath id="${id}r"><path d="${ownD}"/></clipPath></defs><g clip-path="url(#${id}r)">${S2(edge,ctgMix(col,-0.45),R*.8)}${S2(edge,'var(--sheet)',R*.62)}${S2(edge,col,R*.48)}</g>`+S2(edge,line,1.6*u,rnd);
   /* the Saga Pack's Shield Row (2026-12-23-saga-pack.js): a tarred rail, round shields hung along it */
   else if(tb==='tb-shields')b+=S2(edge,'var(--sheet)',Math.max(R*.42,5.4*u),rnd+' stroke-opacity=".75"')+S2(edge,'#2a1a0f',Math.max(R*.3,3.6*u),rnd)+S2(edge,'#8a5d35',Math.max(R*.16,1.7*u),rnd)+sgShieldsSVG([...sides.values()].filter(Boolean));
+  /* the Retro Pack's Telephone Cord (2026-12-24-retro-pack.js): one line that coils all along the border */
+  else if(tb==='tb-cord')b+=rtCordSVG([...sides.values()].filter(Boolean),u);
   /* the New Year gift's Sparkler: a gold fuse, beads of light along it, pink and teal sparks between them */
   else if(tb==='tb-sparkler')b+=S2(edge,'var(--sheet)',4.6*u,rnd+' stroke-opacity=".8"')+S2(edge,'#7a5718',Math.max(R*.16,2.2*u),rnd)+S2(edge,'#f3d27a',Math.max(R*.08,1.1*u),rnd)
     +S2(edge,'#ffd45a',Math.max(R*.34,3.6*u),` stroke-linecap="round" stroke-opacity=".55" stroke-dasharray="0.01 ${q(R/3)}"`)+S2(edge,'#fffbe6',Math.max(R*.15,1.6*u),` stroke-linecap="round" stroke-dasharray="0.01 ${q(R/3)}"`)
     +['#ff3fa4','#3cc4c8'].map((cl,j)=>S2(edge,cl,Math.max(R*.1,1.2*u),` stroke-linecap="round" stroke-dasharray="0.01 ${q(R*2/3)}" stroke-dashoffset="${q(-R/6-j*R/3)}"`)).join('');
   /* Par Pari's Podium Wall (2026-12-21-colosseum.js): the arena wall's marble face, its coping in the nation's colour, the net's posts */
-  else if(tb==='tb-podium')b+=S2(edge,'var(--sheet)',5.4*u,rnd+' stroke-opacity=".85"')+S2(edge,'#efe6d2',Math.max(R*.36,4*u),' stroke-linejoin="round"')+S2(edge,ctgMix(col,-0.35),Math.max(R*.1,1.1*u),rnd)
-    +S2(edge,'#5b4a3a',Math.max(R*.44,4.6*u),` stroke-dasharray="${q(Math.max(R*.05,.8*u))} ${q(Math.max(R*.26,3.6*u))}"`);
+  else if(tb==='tb-podium')b+=S2(edge,'#4a3826',Math.max(R*.46,5.8*u),rnd)+S2(edge,'#fbf4e2',Math.max(R*.36,4.6*u),rnd)+S2(edge,'#cdb68a',Math.max(R*.36,4.6*u),' stroke-linejoin="round" stroke-dasharray="'+Math.max(R*.03,.6*u).toFixed(2)+' '+Math.max(R*.2,3*u).toFixed(2)+'"')+S2(edge,ctgMix(col,-0.3),Math.max(R*.15,1.9*u),rnd)
+    +S2(edge,'#e3b264',Math.max(R*.09,1.2*u),` stroke-linecap="round" stroke-dasharray="0.01 ${q(Math.max(R*.23,3.6*u))}"`);
   /* Par Pari's Wooden Palisade (2026-12-26-par-pari-rankups.js): a row of logs, a rail in the nation's colour along it */
   else if(tb==='tb-palisade'){const w=Math.max(R*.42,4.6*u);b+=S2(edge,'var(--sheet)',w+2*u,rnd+' stroke-opacity=".85"')+S2(edge,'#4a2e16',w,' stroke-linejoin="round"')
-    +S2(edge,'#bb8650',w*.84,` stroke-dasharray="${q(Math.max(R*.13,1.7*u))} ${q(Math.max(R*.05,.7*u))}"`)+S2(edge,ctgMix(col,-0.45),Math.max(R*.08,u),rnd);}
+    +S2(edge,'#a9743f',w*.86,` stroke-dasharray="${q(Math.max(R*.15,1.8*u))} ${q(Math.max(R*.05,.7*u))}"`)+S2(edge,'#e2b57c',w*.4,` stroke-dasharray="${q(Math.max(R*.15,1.8*u))} ${q(Math.max(R*.05,.7*u))}"`)+S2(edge,ctgMix(col,-0.45),Math.max(R*.08,u),rnd);}
+  /* Par Pari's Starting Line and Torch Race (2026-12-27-par-pari-olympia.js) */
+  else if(tb==='tb-startline'||tb==='tb-torch')b+=proLandSVG(tb,own,edge,ownD,col,u,[...sides.values()].filter(Boolean));
   else b+=S2(edge,col,1.4*u,rnd);
   /* the capital, at the middle of the player's own land */
   if(real&&o.cap!==0)b+=`<circle r="${q(2.6*u+1.2)}" fill="var(--ink)" stroke="var(--sheet)" stroke-width="${q(1.4*u)}"/>`;
@@ -449,7 +456,7 @@ function shopArt(id,n){
     case 'territory':return ctgLandSVG(n,{mini:1,te:id});
     case 'boundary':return ctgLandSVG(n,{mini:1,tb:id});
     case 'mapcol':return ctgLandSVG(n,{mini:1,col:Object.keys(CTG_MC).find(c=>CTG_MC[c][0]===id)});
-    case 'poster':return id==='pl-runestone'?sgPosterMini(n):ctgPosterMini(n);
+    case 'poster':return id==='pl-runestone'?sgPosterMini(n):id==='pl-testcard'?rtPosterMini(n):ctgPosterMini(n);
     case 'plate':return pkPlate(id,n.name);
     case 'dome':{const s=pkUrl('dome',id);return s?`<img class="pk-dome" src="${s}" alt="" decoding="async">`:'';}
     case 'ppback':{const s=pkBackSvg(id.slice(3));return s?`<span class="pk-back">${s}</span>`:'';}
@@ -607,7 +614,7 @@ function shopBagCta(ps,label){
   return `<button type="button" class="btn shop-buy" data-act="shop-buy" data-p="bag"${SHOP.busy?' disabled':''}>${busy?'Opening the checkout…':opened?'Checkout open: reopen it':esc(label)}</button>`;
 }
 /* the pieces of pack p that nation n wears now (another player's: only those the server lists for it, czHolds) */
-function shopWornOf(n,p){if(!n||!SHOP_IDS[p])return [];const c=cz(n),on=p==='valpack'?shopVpWorn(n,c):p==='sparpack'?shopSpWorn(n,c):p==='sagapack'?shopSgWorn(n,c):p==='winterpack'?shopWpWorn(n,c):p==='beastpack'?shopBeastWorn(n,c):p==='afripack'?shopAfWorn(n,c):p==='mayapack'?shopMayaWorn(n,c):p==='embpack'?shopEmbWorn(n,c):p==='cartopack'?shopCtgWorn(n,c):p==='tulippack'?shopTlWorn(n,c):p==='cbpack'?shopCbWorn(n,c):p==='sailpack'?[c.a&&c.a.s==='rope'?'sh-rope':'',c.a&&c.a.c==='c-kraken'?'c-kraken':'',n.flag&&n.flag.e==='e-kraken'?'e-kraken':'',...SHOP_IDS.sailpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':'',...SHOP_IDS.bfpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='orpack'?[c.a&&c.a.s==='scutum'?'sh-scutum':'',c.a&&c.a.c==='c-aquila'?'c-aquila':'',n.flag&&n.flag.e==='e-aquila'?'e-aquila':'',...SHOP_IDS.orpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':''].filter(Boolean):SHOP_IDS[p].filter(id=>Object.values(c).includes(id));
+function shopWornOf(n,p){if(!n||!SHOP_IDS[p])return [];const c=cz(n),on=p==='valpack'?shopVpWorn(n,c):p==='sparpack'?shopSpWorn(n,c):p==='sagapack'?shopSgWorn(n,c):p==='retropack'?shopRtWorn(n,c):p==='winterpack'?shopWpWorn(n,c):p==='beastpack'?shopBeastWorn(n,c):p==='afripack'?shopAfWorn(n,c):p==='mayapack'?shopMayaWorn(n,c):p==='embpack'?shopEmbWorn(n,c):p==='cartopack'?shopCtgWorn(n,c):p==='tulippack'?shopTlWorn(n,c):p==='cbpack'?shopCbWorn(n,c):p==='sailpack'?[c.a&&c.a.s==='rope'?'sh-rope':'',c.a&&c.a.c==='c-kraken'?'c-kraken':'',n.flag&&n.flag.e==='e-kraken'?'e-kraken':'',...SHOP_IDS.sailpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':'',...SHOP_IDS.bfpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='orpack'?[c.a&&c.a.s==='scutum'?'sh-scutum':'',c.a&&c.a.c==='c-aquila'?'c-aquila':'',n.flag&&n.flag.e==='e-aquila'?'e-aquila':'',...SHOP_IDS.orpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':''].filter(Boolean):SHOP_IDS[p].filter(id=>Object.values(c).includes(id));
   for(const id of SHOP_IDS[p])if((UNLOCKS[id].k==='plate'||UNLOCKS[id].k==='dome')&&Object.values(c).includes(id)&&!on.includes(id))on.push(id);
   if(p!=='mayapack'&&SHOP_IDS[p]){const pw=shopPtWorn(n).filter(id=>SHOP_IDS[p].includes(id)&&!on.includes(id));on.push(...pw);}
   return n===S.nation?on:on.filter(id=>czHolds(n,id,n.cz));}

@@ -22,7 +22,7 @@ function ppChatSideIn(o){
   const u=typeof o.u==='string'?o.u.slice(0,128):'',nm=typeof o.nm==='string'&&o.nm?o.nm.slice(0,80):'';
   if(!u||!nm)return null;
   return {u,nm,rg:typeof o.rg==='string'?o.rg.slice(0,40):'',fk:typeof o.fk==='string'&&RGC_FK_ID.test(o.fk)?o.fk:'',
-    g:Number.isInteger(o.g)&&o.g>=0&&o.g<=6?o.g:0,gn:typeof o.gn==='string'?o.gn.slice(0,40):'',d:Number.isFinite(+o.d)?Math.round(+o.d):0,up:o.up===1,npc:o.npc===1,v:o.v===1,pf:o.pf===1,
+    g:Number.isInteger(o.g)&&o.g>=0&&o.g<=6?o.g:0,gn:typeof o.gn==='string'?o.gn.slice(0,40):'',d:Number.isFinite(+o.d)?Math.round(+o.d):0,up:o.up===1,npc:o.npc===1,v:o.v===1,pf:o.pf===1,oc:o.oc===1,
     /* its Card Studio design: piece names only, each checked against the studio's own list when it is drawn (ppCd) */
     cd:o.cd&&typeof o.cd==='object'&&!Array.isArray(o.cd)?Object.fromEntries(['b','t','e','f','s','x','w'].filter(k=>typeof o.cd[k]==='string').map(k=>[k,o.cd[k].slice(0,20)])):null};
 }
@@ -52,6 +52,7 @@ rgcLineOf=(f=>function(d,w){const o=f.apply(this,arguments);
 rgcName=(f=>function(m){return m&&(m.sys==='pp'||m.sys==='pps')?'Par Pari':f.apply(this,arguments);})(rgcName);
 /* the wooden sword beside a nation that reached Porphyry in the preseason (pf), the Par Pari page's own (SWORD_D) */
 const PP_CHAT_SWORD='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.1,3.2C14.9,3.5 16.6,5 17,6.6L10.3,15.5L6.9,12.9ZM5.1,11.9L12.3,17.3L11.1,18.9L3.9,13.5ZM6.8,16.1L9.2,17.9L6.4,21.6A1.7,1.7 0 0 1 4,19.8Z"/></svg>';
+/* the olive wreath beside a nation that reached Porphyry in Season II (oc) is PRO_OLIVE (2026-12-27-par-pari-olympia.js) */
 const PP_CHAT_LAUREL='<svg class="ppc-laurel" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M12 21c-4.5-1.5-7.5-5.5-7.5-11M12 21c4.5-1.5 7.5-5.5 7.5-11"/><path fill="currentColor" d="M5 7.5c1.6.2 2.6 1.3 2.6 2.9C6 10.2 5 9.1 5 7.5zM4.5 12c1.6.1 2.7 1.1 2.8 2.7-1.6-.1-2.7-1.1-2.8-2.7zM6.4 16.2c1.6-.2 2.8.6 3.2 2.1-1.6.2-2.8-.6-3.2-2.1zM19 7.5c-1.6.2-2.6 1.3-2.6 2.9 1.6-.2 2.6-1.3 2.6-2.9zM19.5 12c-1.6.1-2.7 1.1-2.8 2.7 1.6-.1 2.7-1.1 2.8-2.7zM17.6 16.2c-1.6-.2-2.8.6-3.2 2.1 1.6.2 2.8-.6 3.2-2.1z"/></svg>';
 /* the tab's mark: a star on porphyry, as the Seals' own. Since 21 Dec 2026 (the owner: no bell on the tab unless
    someone is mentioned) it shows only while a line that mentions the player's nation or answers it waits unread there
@@ -70,7 +71,7 @@ function ppChatSide(S,k,win){
   /* its card back, as its Card Studio design draws it (once the rules are here) */
   let back='';try{const P=ppChatCore();if(P&&P.ppBackSvg){const c=P.ppCd(S.cd,P.PP_CD_ALL||7);back=`<span class="prp-mini ppc-mini prp-fx-${c.x}" title="${esc(S.nm)}’s cards">${P.ppBackSvg(c,S.nm)}<span class="prp-sheen"></span></span>`;}}catch(e){back='';}
   return `<div class="ppc-side ppc-side-${k}${win===k?' win':win?' lost':''}"><span class="mflag sm${flag?'':' rgc-nofl'}">${flag}</span>${back}`
-    +`<span class="ppc-who">${nm}${S.v?`<span class="prc-vic" role="img" aria-label="Victor of the First Games" title="Victor of the First Games">${PP_CHAT_LAUREL}</span>`:''}${S.pf?`<span class="pru-sw" role="img" aria-label="First through the Gate" title="First through the Gate: Porphyry in the preseason">${PP_CHAT_SWORD}</span>`:''}${R?`<span class="ppc-rg" data-no-tr="">${esc(R.name)}</span>`:S.npc?'<span class="ppc-rg">A computer nation</span>':''}`
+    +`<span class="ppc-who">${nm}${S.v?`<span class="prc-vic" role="img" aria-label="Victor of the First Games" title="Victor of the First Games">${PP_CHAT_LAUREL}</span>`:''}${S.pf?`<span class="pru-sw" role="img" aria-label="First through the Gate" title="First through the Gate: Porphyry in the preseason">${PP_CHAT_SWORD}</span>`:''}${S.oc?`<span class="pro-ol" role="img" aria-label="Olive wreath" title="The olive wreath: Porphyry in Season II">${PRO_OLIVE}</span>`:''}${R?`<span class="ppc-rg" data-no-tr="">${esc(R.name)}</span>`:S.npc?'<span class="ppc-rg">A computer nation</span>':''}`
     +`<span class="ppc-gd"><span class="ppc-gn">${esc(S.gn)}</span> · <span class="ppc-d${S.d>0?' up':S.d<0?' down':''}">${ppChatSeals(S.d)}</span> <span class="ppc-sl">Seals</span></span></span></div>`;
 }
 /* the cards in play, each coloured by the edge of its kind (gold, red, purple) and marked toward the side that took it */
