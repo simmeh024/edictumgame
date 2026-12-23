@@ -319,20 +319,29 @@ async function ctWithdraw(){
   CT.busy='';render();
 }
 
-/* ── voting ── the gallery is read straight from Firestore, a page at a time, from a point in the shuffle of the voter's
-   own (each entry has a random place k): from there to the end, then from the start up to it */
+/* ── voting ── the gallery is read straight from Firestore and shown a page at a time, in a random order of the voter's
+   own. Each entry has a random place k: CT_POOL entries are read at once, from a point of the voter's own to the end,
+   then from the start up to it, and every entry of such a batch is dealt anew by the voter and the entry, the same at each
+   visit. So with up to CT_POOL entries no two voters see them alike, and none has the same neighbours for everyone. */
+const CT_POOL=120;
+/* an entry's place for a voter, from the hash of each. hash() of the two joined would not do: it moves every entry of a voter
+   on by nearly the same amount, so many voters would share an order. The mixing is murmur3's last step. */
+function ctDeal(a,b){let h=a^b;h=Math.imul(h^h>>>16,0x85ebca6b);h=Math.imul(h^h>>>13,0xc2b2ae35);return (h^h>>>16)>>>0;}
 function ctGal(e){
   if(CT.gal&&CT.gal.e===e)return CT.gal;
-  const h=hash(String(myId())+':certamen:'+e);CT.gal={e,rows:[],start:(h%100000)/100000,phase:0,last:null,busy:false,err:''};return CT.gal;
+  const h=hash(String(myId())+':certamen:'+e);CT.gal={e,h,rows:[],pool:[],start:(h%100000)/100000,phase:0,last:null,busy:false,err:''};return CT.gal;
 }
+function ctGalLeft(G){return G.pool.length>0||G.phase<2;}
 async function ctGalMore(){
-  const G=CT.gal;if(!G||G.busy||G.phase>=2||!S.db)return;G.busy=true;G.err='';
-  try{for(let i=0;i<3&&G.phase<2;i++){
-      let q=S.db.collection('certamen/'+G.e+'/gallery');q=G.phase===0?q.where('k','>=',G.start):q.where('k','<',G.start);q=q.orderBy('k');if(G.last!==null)q=q.startAfter(G.last);
-      const qs=await q.limit(CT_RULES.PAGE).get();
-      for(const d of qs.docs){const x=d.data();if(typeof x.d==='string'&&!G.rows.some(r=>r.id===d.id))G.rows.push({id:d.id,d:x.d,c:x.c});}
-      if(qs.size<CT_RULES.PAGE){G.phase++;G.last=null;}else G.last=qs.docs[qs.docs.length-1].get('k');
-      if(G.rows.length>=CT_RULES.PAGE*Math.ceil(Math.max(1,G.rows.length)/CT_RULES.PAGE)&&qs.size===CT_RULES.PAGE)break;}}
+  const G=CT.gal;if(!G||G.busy||!ctGalLeft(G)||!S.db)return;G.busy=true;G.err='';
+  try{if(!G.pool.length){const got=[];
+      while(G.phase<2){
+        let q=S.db.collection('certamen/'+G.e+'/gallery');q=G.phase===0?q.where('k','>=',G.start):q.where('k','<',G.start);q=q.orderBy('k');if(G.last!==null)q=q.startAfter(G.last);
+        const qs=await q.limit(CT_POOL).get();
+        for(const d of qs.docs){const x=d.data();if(typeof x.d==='string'&&!G.rows.some(r=>r.id===d.id))got.push({id:d.id,d:x.d,c:x.c,o:ctDeal(G.h,hash(d.id))});}
+        if(qs.size<CT_POOL){G.phase++;G.last=null;}else{G.last=qs.docs[qs.docs.length-1].data().k;break;}}
+      G.pool=got.sort((a,b)=>a.o-b.o||(a.id<b.id?-1:1));}
+    G.rows.push(...G.pool.splice(0,CT_RULES.PAGE));}
   catch(err){G.err='The entries could not be fetched. Try again in a moment.';}
   G.busy=false;if(S.view==='certamen')render();
 }
@@ -421,15 +430,15 @@ function ctVoteBody(st,e,t){
   const others=Math.max(0,(st.n||0)-(st.mine?1:0));
   if(!others)return `<section class="flc-box ct-box"><h2 class="h2">Vote for the best</h2><div class="empty"><p class="empty-h">No entries to vote for</p><p>${st.mine?'Yours is the only entry this week.':'Nobody entered this week.'}</p></div></section>`;
   const sum=CT.sum[e];if(!sum||!sum.pub)return `<section class="flc-box ct-box"><h2 class="h2">Vote for the best</h2><p class="hint">The gallery is being hung. It opens in a moment.</p></section>`;
-  const G=ctGal(e);if(!G.rows.length&&!G.busy&&!G.err&&G.phase<2)setTimeout(ctGalMore,0);
+  const G=ctGal(e);if(!G.rows.length&&!G.busy&&!G.err&&ctGalLeft(G))setTimeout(ctGalMore,0);
   const big=CT.big&&G.rows.find(r=>r.id===CT.big),bi=big?G.rows.indexOf(big):-1;
   const bar=`<div class="ct-ballot" role="status"><b>${b.length} of ${allow} ${allow===1?'vote':'votes'} cast</b><span class="hint">${CT.saving?'Saving…':b.length?(left?`${left} more to give. Your ballot is saved as you go, and you may change it until ${esc(ctWhen(t.end))}.`:'Your ballot is complete and saved. You may still change it until voting closes.'):allow===1?'Choose the entry you like best.':`Choose up to ${allow} different entries. Each vote counts the same.`}</span></div>`;
   const view=big?`<div class="ct-bigview" role="region" aria-label="Entry ${bi+1}, larger"><div class="ct-bigview-h"><b>Entry ${bi+1}</b><button type="button" class="btn ghost small" data-act="ct-big" data-e="">Close</button></div>${ctArtBox(big.c||st.c,big.d,e,'g:'+big.id,true)}
     <div class="row">${st.mine&&st.mine.e===big.id?'<span class="chip">Your entry</span>':`<button type="button" class="btn${b.includes(big.id)?'':' ghost'}" data-act="ct-vote" data-e="${esc(big.id)}" aria-pressed="${b.includes(big.id)}">${b.includes(big.id)?'★ Voted · take it back':'Vote for this entry'}</button>`}${bi>0?`<button type="button" class="btn ghost small" data-act="ct-big" data-e="${esc(G.rows[bi-1].id)}">← Previous</button>`:''}${bi<G.rows.length-1?`<button type="button" class="btn ghost small" data-act="ct-big" data-e="${esc(G.rows[bi+1].id)}">Next →</button>`:''}</div>
     ${st.mine&&st.mine.e===big.id?'':ctReportBox(big.id)}</div>`:'';
-  const more=G.phase<2?`<div class="row ct-more"><button type="button" class="btn ghost" data-act="ct-more"${G.busy?' disabled':''}>${G.busy?'Fetching entries…':'Show more entries'}</button></div>`:'';
+  const more=ctGalLeft(G)?`<div class="row ct-more"><button type="button" class="btn ghost" data-act="ct-more"${G.busy?' disabled':''}>${G.busy?'Fetching entries…':'Show more entries'}</button></div>`:'';
   return `<section class="flc-box ct-box" aria-labelledby="ct-vote-h"><h2 class="h2" id="ct-vote-h" tabindex="-1">Vote for the best</h2>
-    <p>Voting is open until ${esc(ctWhen(t.end))}. Every entry is shown the same way, without its nation, in an order of your own. ${esc((CT_CAT[st.c]||{}).k||'')} Totals stay sealed until the results.</p>
+    <p>Voting is open until ${esc(ctWhen(t.end))}. Every entry is shown the same way, without its nation, in a random order of your own. ${esc((CT_CAT[st.c]||{}).k||'')} Totals stay sealed until the results.</p>
     ${bar}${view}${G.err?`<p class="info">${esc(G.err)}</p>`:''}<ul class="ct-gal">${G.rows.map((r,i)=>ctCard(r,st,i)).join('')}</ul>${!G.rows.length&&G.busy?'<p class="hint">Fetching entries…</p>':''}${more}
     <p class="hint">${others} ${others===1?'entry':'entries'} to choose from${st.mine?' besides your own':''}.</p></section>`;
 }

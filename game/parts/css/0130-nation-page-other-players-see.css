@@ -416,41 +416,30 @@ p.rs-done{display:flex;gap:6px;align-items:center;color:var(--accent);font-weigh
 .rs-rate{margin:0}.rs-rate div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--rule)}.rs-rate dt{color:var(--ink-2)}.rs-rate dd{margin:0}.rs-rate .rs-tot{font-weight:600}.rs-rate .sub dt{padding-left:12px;font-size:13px}
 .rs-labcard{text-align:center}.rs-labcard .lbl{margin:8px 0 2px}
 .rs-lab{width:100%;height:auto;display:block}
-/* the laboratory drawn (rsLabArt): stone, walls and roofs in the page's tints, what is still to come in dashed outline */
+/* an embassy drawn (emArt): stone, walls and roofs in the page's tints, what is still to come in dashed outline. The
+   laboratory's own drawing was once in these too; it is game/lazy/labart.js since 23 December 2026 */
 .rs-lab path,.rs-lab rect,.rs-lab circle,.rs-lab ellipse{stroke:var(--ink-2);stroke-width:1;stroke-linejoin:round;stroke-linecap:round;fill:none}
 .rs-lab .lab-hill{fill:var(--sheet-2);stroke:none}.rs-lab .lab-gnd{fill:var(--track);stroke:none}.rs-lab .lab-gline{stroke:var(--rule-2);stroke-width:1.4}
 .rs-lab .lab-stone{fill:var(--rule)}.rs-lab .lab-wall{fill:var(--sheet)}.rs-lab .lab-roof{fill:var(--rule-2)}.rs-lab .lab-col{fill:var(--sheet-2)}
 .rs-lab .lab-win{fill:var(--accent-soft)}.rs-lab .lab-win.lit{fill:var(--mc-gold-soft);stroke:var(--mc-gold)}.rs-lab .lab-door{fill:var(--ink-3)}
-.rs-lab .lab-dome{fill:var(--accent-soft);stroke:var(--accent)}.rs-lab .gilt,.rs-lab .lab-gold{fill:var(--mc-gold);stroke:var(--mc-gold-ink)}
-.rs-lab .lab-acc{fill:var(--accent);stroke:var(--accent)}.rs-lab .lab-glass{fill:var(--accent-soft);fill-opacity:.55;stroke:var(--accent)}
-.rs-lab .lab-clock{fill:var(--sheet)}.rs-lab .lab-ink{stroke:var(--ink-2)}
+.rs-lab .lab-gold{fill:var(--mc-gold);stroke:var(--mc-gold-ink)}
+.rs-lab .lab-ink{stroke:var(--ink-2)}
 .rs-lab .lab-plan *{fill:none!important;stroke:var(--ink-3)!important;stroke-dasharray:3 3;stroke-width:.8!important;opacity:.55}
-.rs-lab .lab-earth{fill:var(--track);stroke:var(--rule-2)}.rs-lab .lab-pit{fill:var(--rule-2);stroke:var(--ink-3)}
-.rs-lab .lab-tape{stroke:var(--down);stroke-dasharray:4 3}.rs-lab .lab-hoard{fill:var(--sheet-2);stroke:var(--rule-2)}
-.rs-lab .lab-cable{stroke:var(--ink-3)}.rs-lab .lab-scaf{stroke:var(--mc-gold);stroke-width:.9;opacity:.85}.rs-lab .lab-scaf-x{opacity:.45}
-.rs-lab .lab-crane-m{stroke:var(--mc-gold);stroke-width:1.1}.rs-lab .lab-crane-c{fill:var(--mc-gold);stroke:var(--mc-gold-ink)}.rs-lab .lab-crane-w{fill:var(--ink-3)}
-.rs-lab .lab-beam{fill:var(--rule-2)}.rs-lab .lab-crate{fill:var(--mc-gold-soft);stroke:var(--mc-gold)}.rs-lab .lab-wheel{fill:var(--ink-2)}
+.rs-lab .lab-scaf{stroke:var(--mc-gold);stroke-width:.9;opacity:.85}
 .rs-lab .lab-fig circle{fill:var(--ink-2);stroke:none}.rs-lab .lab-fig path{stroke:var(--ink-2);stroke-width:1.4}.rs-lab .lab-fig.sci circle{fill:var(--accent)}.rs-lab .lab-fig.sci path{stroke:var(--accent)}
-.rs-lab .lab-bunt{stroke:var(--stamp)}.rs-lab .lab-pen{fill:var(--stamp);stroke:none}.rs-lab .lab-ribbon{stroke:var(--down);stroke-width:2}
-.rs-lab .lab-flagc{fill:var(--accent);stroke:var(--accent-hi)}.rs-lab .lab-flagc.f2{fill:var(--stamp);stroke:var(--stamp)}.rs-lab .lab-flagc.f3{fill:var(--mc-gold);stroke:var(--mc-gold-ink)}
+.rs-lab .lab-flagc{fill:var(--accent);stroke:var(--accent-hi)}
 .rs-lab .lab-tree circle{fill:var(--accent-soft);stroke:var(--accent)}.rs-lab .lab-trunk{stroke:var(--ink-3);stroke-width:1.6}.rs-lab .lab-path{stroke:var(--rule-2)}
-/* the builders at work: the crane's trolley runs along the jib and its load swings; flags stir once it is open */
-.rs-lab.busy .lab-trolley{animation:lab-trol 7s ease-in-out infinite alternate}
-.rs-lab.busy .lab-load{transform-box:fill-box;transform-origin:50% 0;animation:lab-swing 2.4s ease-in-out infinite alternate}
+/* the flag stirs once it is open */
 .rs-lab .lab-flag{transform-box:fill-box;transform-origin:0 50%;animation:lab-wave 2.2s ease-in-out infinite alternate}
-@keyframes lab-trol{from{transform:translateX(-26px)}to{transform:translateX(22px)}}
-@keyframes lab-swing{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
 @keyframes lab-wave{from{transform:skewY(-5deg) scaleX(.94)}to{transform:skewY(4deg) scaleX(1)}}
 :root[data-motion="reduce"] .rs-lab *{animation:none!important}
 @media (prefers-reduced-motion:reduce){.rs-lab *{animation:none!important}}
 /* how far the works have got: a bar of stages under the drawing */
 .lab-pw{margin:8px 0 0;text-align:left}.lab-pt{margin:0 0 6px;font-size:14px}
-.lab-prog{display:flex;gap:4px}.lab-seg{flex:1;height:8px;border-radius:2px;background:var(--track);overflow:hidden}
+.lab-seg{flex:1;height:8px;border-radius:2px;background:var(--track);overflow:hidden}
 .lab-seg i{display:block;height:100%;background:var(--accent)}.lab-seg.now i{background:var(--mc-gold)}
 .lab-pw .hint{margin:6px 0 0}
 .rs-labfig{min-width:0}
-.rs-lab .lab-broken{stroke:var(--ink-2)}.rs-lab .lab-rubble{fill:var(--rule-2)}.rs-lab .lab-smoke{stroke:var(--ink-3);opacity:.6;stroke-dasharray:2 3}
-.rs-lab .lab-flagc.enemy{fill:var(--down);stroke:var(--down)}.rs-lab .lab-fig.foe circle{fill:var(--down)}.rs-lab .lab-fig.foe path{stroke:var(--down)}
 /* choosing the site: three kinds, then a hex on the map */
 .rs-kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
 .rs-kind{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:12px;border:1px solid var(--rule);border-radius:6px;background:var(--sheet);color:var(--ink);font:inherit;cursor:pointer}
