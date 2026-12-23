@@ -83,8 +83,8 @@ const holding = Object.keys(L).filter(k => (L[k] || '').includes('\u2063'));
 check('once the text is in, no binding holds a placeholder', !holding.length, holding.join());
 /* {N}-style words, and the colours a glyph is filled with (fill="$b": a memo that kept a placeholder, 20 December 2026) */
 const TOK = /\{(?:N|D|L|CAP|NB|NBD|NBL|NBCAP|LDR|CUR|A|As|DISH)\}|=\\?"\$[a-z]{1,2}\\?"/g, tok = v => ((v || '').match(TOK) || []).length, toks = o => Object.values(o).reduce((s, v) => s + tok(v), 0);
-/* a failure says which bindings differ: the newspaper's letters kept their template, and a load that made another day's
-   edition as well had one more (CI, 23 December 2026) */
+/* a failure says which bindings differ. dspMemo by one: the Dispatch keeps the template of its readers' letters, so a load
+   that made another day's edition as well has one more, which no player sees (CI, 23 December 2026) */
 const differ = Object.keys(L).filter(k => tok(L[k]) !== tok(E[k])).map(k => `${k} ${tok(E[k])}→${tok(L[k])}`);
 check('no template is left unfilled that the text in before the game had filled', toks(L) <= toks(E), [toks(E) + ' / ' + toks(L), ...differ].join(', '));
 /* the edicts' own flags (nbx, read from the text) and the computer nations' laws (their pool and their filled-in text) */

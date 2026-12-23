@@ -47,7 +47,13 @@ check('B’s Region page lists both nations', !!regionB);
 
 /* ── 2. the region message board ────────────────────────────────────────── */
 await regionTab(A, 'board');
-await A.fill('#rmb-text', 'Greetings from Aldoria');
+/* once on CI (23 December 2026) the field stayed hidden for the whole 30 s, just after the Delegate's letter had opened.
+   Neither that letter nor a page redrawn during the click did it in 360 tries, so say what the page shows next time */
+await A.fill('#rmb-text', 'Greetings from Aldoria').catch(async e => {
+  console.log('the board has no field to write in: ' + JSON.stringify(await A.evaluate(() => ({ view: G.S.view, hash: location.hash, tab: document.getElementById('rgn')?.dataset.tab, on: [...document.querySelectorAll('.rgn-tab.on')].map(x => x.id),
+    dialogs: [...document.querySelectorAll('dialog[open],[aria-modal="true"]')].map(x => x.id || x.className), above: (() => { const out = []; for (let el = document.getElementById('rmb-text'); el; el = el.parentElement) if (getComputedStyle(el).display === 'none' || getComputedStyle(el).visibility !== 'visible') out.push(el.id || el.className); return out; })() }))));
+  throw e;
+});
 /* founding earns achievements, whose toast sits over the board's Post button until it is dismissed (CI group 1,
    8 December 2026: "2 achievements earned" intercepted the click for the whole 30 s) */
 await clickPast(A, '#rmb-form button[type="submit"]');

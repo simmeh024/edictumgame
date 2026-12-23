@@ -10,6 +10,10 @@
 // - Files. A suite may write in public/ (a deploy while the game is open) or leave logs, so on Linux every lane but the
 //   first works in a copy of the repository, its node_modules links to the original's.
 //
+// A suite marked alone waits until the others are done and then has the machine to itself: one that times the browser's own
+// machinery (sw-cache: when Chrome stops and starts a service worker) rather than the game. It holds up every lane, so it
+// counts double where the suites are divided.
+//
 // A suite that fails runs once more, alone, when the others are done: as before lanes, nothing beside it. If it passes
 // then, the job passes and says so in a warning, so a suite that needs this again and again is seen.
 import { appendFileSync, cpSync, createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -20,12 +24,14 @@ import path from 'node:path';
 const MAX_SECS = 15 * 60;   /* a suite that hangs is stopped, so its log is still printed and the rest still run */
 const usesPorts = t => /emulators:(exec|start)/.test(t.cmd);
 
+/* what a suite takes of a machine with two lanes: one that runs alone keeps the other lane empty as well */
+export const cost = t => t.secs * (t.alone ? 2 : 1);
 /* n groups of about the same total: the longest suite first, each to the group with the least so far */
 export function balance(tasks, n) {
   const groups = Array.from({ length: n }, () => ({ secs: 0, tasks: [] }));
-  for (const t of [...tasks].sort((a, b) => b.secs - a.secs || (a.id < b.id ? -1 : 1))) {
+  for (const t of [...tasks].sort((a, b) => cost(b) - cost(a) || (a.id < b.id ? -1 : 1))) {
     const g = groups.reduce((m, x) => (x.secs < m.secs ? x : m));
-    g.tasks.push(t); g.secs += t.secs;
+    g.tasks.push(t); g.secs += cost(t);
   }
   return groups;
 }
@@ -127,7 +133,7 @@ function keepShots(lane, t, root) {
 const inActions = !!process.env.GITHUB_ACTIONS;
 const mb = () => Math.round(os.freemem() / 1048576);
 
-/* runs every task ({id, name, cmd, secs, env?}), gap seconds or more between two that start emulators; returns [{id, name, ok, again, secs}] in the order they ended */
+/* runs every task ({id, name, cmd, secs, alone?, env?}), gap seconds or more between two that start emulators; returns [{id, name, ok, again, secs}] in the order they ended */
 export async function runLanes(tasks, { lanes = 1, gap = 0, root = process.cwd() } = {}) {
   const base = mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'lanes-'));
   let apart = inActions && process.platform === 'linux', made = [];
@@ -141,7 +147,7 @@ export async function runLanes(tasks, { lanes = 1, gap = 0, root = process.cwd()
   /* the emulator's own file once, before several suites could fetch it at the same time (nothing to do when it is there) */
   if (tasks.some(usesPorts)) spawnSync(process.execPath, ['-e', "require('firebase-tools/lib/emulator/downloadableEmulators').downloadIfNecessary('firestore').catch(e => console.log('::warning::' + e.message))"], { cwd: root, stdio: 'inherit' });
 
-  const queue = [...tasks].sort((a, b) => b.secs - a.secs), running = [], results = [];
+  const queue = tasks.filter(t => !t.alone).sort((a, b) => b.secs - a.secs), running = [], results = [];
   const one = async (lane, t, again) => {
     const log = path.join(base, `${t.id}${again ? '-again' : ''}.log`), t0 = Date.now();
     console.log(`▶ ${t.name} (lane ${lane.i + 1}${again ? ', once more, alone' : ''}; ${running.length} running, load ${os.loadavg()[0].toFixed(1)}, ${mb()} MB free)`);
@@ -166,10 +172,11 @@ export async function runLanes(tasks, { lanes = 1, gap = 0, root = process.cwd()
     }
   };
   await Promise.all(made.map(lane));
+  for (const t of tasks) if (t.alone) { const r = await one(made[0], t); if (r.ok) results.push(r); else failed.push([t, r]); }
   for (const [t, r] of failed) {
     const a = await one(made[0], t, true);
     results.push({ ...a, secs: r.secs + a.secs });
-    if (a.ok) console.log(`::warning title=Passed the second time::${t.name} failed beside other suites and passed alone. If this returns, the suite needs a fix.`);
+    if (a.ok) console.log(`::warning title=Passed the second time::${t.name} failed the first time and passed when it ran once more, alone. If this returns, the suite needs a fix.`);
     else console.error(`::error title=Suite failed::${t.name} failed twice, the second time alone`);
   }
   if (apart) for (const l of made) asRoot(netDown(l.i));

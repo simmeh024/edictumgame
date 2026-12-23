@@ -5,7 +5,7 @@
 //
 // The suites are in test/browser-suites.json. No groups to choose there: a suite's "secs", its measured time, decides which
 // machine takes it, so every machine is busy about as long. A new suite needs no secs (it counts as NEW_SECS); measure them
-// all again now and then with --times.
+// all again now and then with --times. "alone": true for the rare suite that must have the machine to itself.
 //
 // Usage: node scripts/ci-browser.mjs 3/12      machine 3 of 12
 //        node scripts/ci-browser.mjs --check   every suite is listed once, its script exists and builds first
@@ -35,7 +35,7 @@ export function problemsOf(suites, scripts) {
   }
   return problems;
 }
-export const tasksOf = (suites, scripts) => suites.map(s => ({ id: s.suite, name: s.name, secs: s.secs || NEW_SECS, cmd: scripts[s.script].slice(BUILD.length) }));
+export const tasksOf = (suites, scripts) => suites.map(s => ({ id: s.suite, name: s.name, secs: s.secs || NEW_SECS, alone: !!s.alone, cmd: scripts[s.script].slice(BUILD.length) }));
 
 /* the times a run printed ("✔ poster (38s)", report() in ci-lanes.mjs), over those in the list; a suite not in it keeps its own */
 export function withTimes(suites, log) {

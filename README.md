@@ -889,7 +889,8 @@ job runs the quick tests and every server suite the same way (`scripts/ci-server
 gets a script in `package.json` and a line in `test/browser-suites.json`: no group to pick, `secs` (how long it takes)
 decides which machine takes it, and one without `secs` counts as a minute. `node scripts/ci-browser.mjs --check` checks
 the list, `--plan 12` shows who runs what, and `gh run view <run> --log | node scripts/ci-browser.mjs --times` takes the
-times of a real run into it. `test/ci-suites.test.mjs` fails for a test file that nothing runs.
+times of a real run into it. `"alone": true` keeps the machine free of other suites while one runs: only for what times the
+browser itself (`sw-cache`). `test/ci-suites.test.mjs` fails for a test file that nothing runs.
 
 Run an individual command above when working on that feature; there is no need to run every browser suite locally.
 `node scripts/ci-browser.mjs --only poster,intel` builds once and runs a few. Local commands use the same emulator

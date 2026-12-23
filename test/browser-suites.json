@@ -234,7 +234,7 @@
  {"suite":"foreign-affairs","name":"Diplomatic relations: the directory, a request accepted, the shared channel on the page and in the chat drawer, the forum, a joint communique published, the admin page, a phone, severing","script":"test:foreign-affairs","secs":68},
  {"suite":"overview-cards","name":"The admin Overview's cards: each opens what it counts, the release-train dialog with the held pull requests and the next departure, the nations in space, a phone","script":"test:overview-cards","secs":44},
  {"suite":"admin-online","name":"The admin portal's Online players: zebra rows, a row opens Inspect, the header in view, compact, the seen dot, sorting, search, the pills, the hour's chart","script":"test:admin-online","secs":73},
- {"suite":"sw-cache","name":"The service worker's cache: next load, offline start, a deploy while open, the kill switch","script":"test:sw-cache-e2e","secs":131},
+ {"suite":"sw-cache","name":"The service worker's cache: next load, offline start, a deploy while open, the kill switch","script":"test:sw-cache-e2e","secs":131,"alone":true},
  {"suite":"shop-stats-look","name":"The Shop statistics page: grey shapes while counting, empty states, cards that lead to their sections, the bar of sections, the money in four parts, the Club by state and by month joined, dark and a phone","script":"test:shop-stats-look","secs":47},
  {"suite":"spanish-page","name":"The Spanish interface: es.js, menus, Settings, patterns; French still whole","script":"test:spanish-page","secs":15},
  {"suite":"spanish-chat","name":"Spanish chat: the Español tab, Settings, another region, the admin portal","script":"test:spanish-chat","secs":80},

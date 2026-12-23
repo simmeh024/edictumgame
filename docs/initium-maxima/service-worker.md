@@ -15,10 +15,7 @@ cache as well as showing push notifications for letters. The owner asked for it 
 - **An open tab downloads a new build before it reloads.** When the page learns of a new build (`src/shim.js`,
   `versionCheck`, every 3 minutes), it asks the browser for the new worker and waits until it is installed (at most
   2 minutes, `SW_PREP`) before it reloads. The player plays on meanwhile and is told nothing. The reload then takes the
-  new build from the cache instead of downloading it while the screen waits. A new worker takes over at once
-  (`skipWaiting`), except that Chrome can leave it waiting when the last build's worker is just starting at that very
-  moment: it then waits until that one has been idle for 30 seconds, which a page at play never allows. So while the new
-  worker still waits, the page has it ask again every second (23 December 2026).
+  new build from the cache instead of downloading it while the screen waits.
 - **Served from the cache:** only files whose names settle their content: `/assets/*.<hash>.(js|css|woff2)` and
   `/vendor/firebase/<version>/*.js`, where builds before 14 December 2026 kept the Firebase SDK (`FIXED` in the worker, `SW_FIXED` in build.py; a test keeps them equal). Pictures,
   the anthems' sound, pages, `version.json`, `/__/` paths and anything on another origin go to the network exactly as

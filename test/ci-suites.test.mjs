@@ -1,10 +1,13 @@
 // What GitHub runs on a pull request: the quick tests by being there (scripts/ci-quick.mjs), the browser suites shared out
 // over the machines (scripts/ci-browser.mjs), the server suites (scripts/ci-server.mjs), all of them side by side in lanes
 // (scripts/ci-lanes.mjs). And that nothing is left out: 36 test files were not run by anything until 23 December 2026.
-import { readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import os from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { balance, nextTask, startAt } from '../scripts/ci-lanes.mjs';
+import { balance, cost, nextTask, startAt } from '../scripts/ci-lanes.mjs';
 import { BUILD, NEW_SECS, listText, problemsOf, tasksOf, withTimes } from '../scripts/ci-browser.mjs';
 import { heavyFiles, quickFiles } from '../scripts/ci-quick.mjs';
 import { serverTasks } from '../scripts/ci-server.mjs';
@@ -31,8 +34,8 @@ test('the list of browser suites is sound, one line a suite', () => {
 
 test('every test file is run by something', () => {
   const quick = new Set(quickFiles(files, scripts));
-  const cmds = [...tasksOf(suites, scripts), ...serverTasks(scripts)].map(t => t.cmd).join('\n'), src = files.map(f => [f, read('test/' + f)]);
-  const used = f => src.some(([g, s]) => g !== f && s.includes(`'./${f}'`));
+  const cmds = [...tasksOf(suites, scripts), ...serverTasks(scripts)].map(t => t.cmd).join('\n');
+  const imported = new Set(files.flatMap(g => [...read('test/' + g).matchAll(/'\.\/([\w.-]+\.mjs)'/g)].map(m => m[1]).filter(f => f !== g))), used = f => imported.has(f);
   const left = files.filter(f => !quick.has('test/' + f) && !new RegExp(`test/${f.replace(/[.]/g, '\\.')}(?![\\w.])`).test(cmds) && !NOT_TESTS[f] && !used(f));
   assert.deepEqual(left, [], 'give each a script and a line in test/browser-suites.json (README, "Tests"), or remove it');
   for (const f of Object.keys(NOT_TESTS)) assert.ok(files.includes(f), f + ' is still there');
@@ -66,6 +69,22 @@ test('two suites never start their emulators at the same moment', () => {
   assert.equal(startAt(1000, -Infinity, 30000), 1000, 'the first at once');
   assert.equal(startAt(5000, 1000, 30000), 31000, 'the next half a minute after it');
   assert.equal(startAt(90000, 31000, 30000), 90000, 'no wait when the last start is long ago');
+});
+
+test('a suite marked alone runs when the others are done, and counts double in the division', () => {
+  assert.equal(cost({ secs: 100, alone: true }), 200);
+  assert.deepEqual(balance([{ id: 'a', secs: 100, alone: true }, { id: 'b', secs: 150 }, { id: 'c', secs: 40 }], 2).map(g => g.tasks.map(t => t.id).join()), ['a', 'b,c']);
+  assert.deepEqual(suites.filter(s => s.alone).map(s => s.suite), ['sw-cache'], 'the rare exception: a suite beside another must be able to pass');
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'lanes-test-')), step = (id, secs, alone) => ({ id, name: id, secs, alone, cmd: `echo +${id} >> order.txt; sleep ${secs / 10}; echo -${id} >> order.txt` });
+  try {
+    /* in a process of its own, without GitHub's variables: there the lanes would each make a network */
+    const code = `import(${JSON.stringify(new URL('../scripts/ci-lanes.mjs', import.meta.url).href)}).then(m => m.runLanes(${JSON.stringify([step('solo', 9, true), step('x', 5), step('y', 4)])}, { lanes: 2, root: ${JSON.stringify(dir)} })).then(r => process.exit(r.length === 3 && r.every(x => x.ok && !x.again) ? 0 : 1))`;
+    const run = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: '', RUNNER_TEMP: '' } });
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+    const order = readFileSync(path.join(dir, 'order.txt'), 'utf8').trim().split(/\s+/);
+    assert.deepEqual(order.slice(-2), ['+solo', '-solo'], order.join(' '));
+    assert.deepEqual(order.slice(0, 2).sort(), ['+x', '+y'], 'the others side by side: ' + order.join(' '));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('--times takes a run’s times into the list, and leaves the rest', () => {
