@@ -180,7 +180,7 @@ for (const [tag, vp, theme] of [['desktop', { width: 1280, height: 860 }, 'dark'
   const cr = await p.evaluate(async ([png, inks]) => { const i = new Image(); i.src = 'data:image/png;base64,' + png; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); const k = i.width / innerWidth;
     const L = ([r, G, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(G) + .0722 * f(b); };
     return inks.map(x => { const d = g.getImageData(Math.round(x.x * k), Math.round(x.y * k), Math.round(x.w * k), Math.round(x.h * k)).data, ink = L(x.ink.match(/[\d.]+/g).slice(0, 3).map(Number)), v = []; for (let j = 0; j < d.length; j += 4) { const b = L([d[j], d[j + 1], d[j + 2]]); v.push((Math.max(ink, b) + .05) / (Math.min(ink, b) + .05)); } v.sort((a, b) => a - b); return { id: x.id, mid: +v[v.length >> 1].toFixed(2), low: +v[Math.floor(v.length * .1)].toFixed(2) }; }); }, [png, inks]);
-  check(`${tag}: every nameplate reads in ${theme}: 4.5 to 1 over the plate, 3 to 1 over its busiest tenth`, cr.length === 18 && cr.every(x => x.mid >= 4.5 && x.low >= 3), cr.filter(x => x.mid < 4.5 || x.low < 3));
+  check(`${tag}: every nameplate reads in ${theme}: 4.5 to 1 over the plate, 3 to 1 over its busiest tenth`, cr.length === 19 && cr.every(x => x.mid >= 4.5 && x.low >= 3), cr.filter(x => x.mid < 4.5 || x.low < 3));
   check(`${tag}: no errors on the page`, !t.errors.length, t.errors.slice(0, 5));
   await t.ctx.close();
 }
