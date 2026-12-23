@@ -114,8 +114,9 @@ export async function resolveRun(db, reg, { now = Date.now(), by = 'tick', parts
     if (q.empty) return { n: 0, more: false, ev: [], run: rs.exists ? rs.get('n') || 0 : 0 };
     const evs = q.docs.map(s => ({ ...s.data(), id: s.id, ref: s.ref })).sort(dueCmp);
     /* ctx.run: the ids of this run's events, so a handler can leave alone an event the run is about to handle; ctx.add:
-       a due event added by a handler (a march turning home after a lost battle), in this run's transaction */
-    const ctx = { db, reg, now, parts, by, state: new Map(conf ? [['cfg', conf]] : []), pw: new Set(), run: new Set(evs.map(e => e.id)), add: (w, o) => dueAdd(w, db, { reg, parts, now, ...o }),
+       a due event added by a handler (a march turning home after a lost battle), in this run's transaction; ctx.drop: one
+       called off by a handler (dueDrop) */
+    const ctx = { db, reg, now, parts, by, state: new Map(conf ? [['cfg', conf]] : []), pw: new Set(), run: new Set(evs.map(e => e.id)), add: (w, o) => dueAdd(w, db, { reg, parts, now, ...o }), drop: dueDrop,
       ...(conf ? { conf } : {}), ...(typeof dice === 'function' ? { dice } : {}), ...(key ? { key } : {}) }, loaded = new Map();
     /* every load first, in order */
     for (const e of evs) {

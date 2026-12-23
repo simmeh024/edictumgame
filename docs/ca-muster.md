@@ -20,7 +20,7 @@ From the army number its last save declared (`nations/{uid}.army`, the one the r
 | Units | `ceil(brigades × muster.perBrigade)`, at least one for each division: Bolt-action rifles and Landships (Mk 1) in the ratio `muster.mix` (2 : 1). Sealed in the army ledger as built (kind `build`, origin `muster`) |
 | Divisions | `muster.divisions` (2), the units dealt between them like cards. The first is the nation's Guard. Each holds one battalion of each model, Green (`muster.exp`) |
 | Readiness | grade `muster.grade` (V), full: the grade's points, with the Army Reserve and the "+3 bonus" when the nation has them (docs/ca-readiness.md) |
-| A free base | a Fort near its capital, at level 1 (its level follows the buildings it gets on Muster Day: #808). Marked `mu`: it counts neither against the bases a nation may hold nor in the price of the next one (docs/ca-bases.md) |
+| A free base | a Fort near its capital, at level 1 (its level follows the buildings it gets on Muster Day: #808). Marked `mu`: it counts neither against the bases a nation may hold nor in the price of the next one, and it brings no starter division (docs/ca-bases.md) |
 | The mark | `caForces/{uid}.mu = {t, b, u, cv, base?, loose?}`: a nation that has it is never mustered again |
 
 - **Not held to the caps** (idea 438). Mustered battalions may be over `battalion.max`, and two divisions may stand over
