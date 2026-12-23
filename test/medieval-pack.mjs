@@ -65,7 +65,11 @@ async function run(theme, viewport, tag) {
 
   /* ── every piece, drawn by the game ── */
   await own(true);
+  /* the words in old letters stand on the page before the pictures come, and are filled in with them */
+  await G(() => { const n = window.__game.S.nation, W = window.EDICTUM_PROBE.md, d = document.createElement('div'); d.id = 'md-wait'; d.hidden = true; d.innerHTML = W.piece('in-bearer', n, 1) + W.piece('lg-md-mark', n, 1) + W.stamp('s-marketcross', n); document.body.appendChild(d); });
   check(`${tag}: the pack's drawings come`, !!await until(() => G(() => !!window.EDICTUM_PROBE.md.art())));
+  const said = await G(() => { const d = document.getElementById('md-wait'), o = [...d.querySelectorAll('path[data-md]')].map(e => [e.dataset.md, e.getAttribute('d').length]); d.remove(); return o; });
+  check(`${tag}: “Let the bearer pass”, “By my mark” and the market cross's stamp get their words with the pictures`, said.map(x => x[0]).join() === 'L,bearer,mark,cross,cried' && said.every(x => x[1] > 150), said);
   await until(() => G(() => /svg|img/.test(window.EDICTUM_PROBE.md.piece('pb-drummer', window.__game.S.nation, 1))));
   const art = await G(() => { const n = window.__game.S.nation, W = window.EDICTUM_PROBE.md, o = { bad: [], names: W.names(), ids: W.ids() };
     for (const id of W.ids()) for (const big of [0, 1]) { let h; try { h = W.piece(id, n, big); } catch (e) { h = 'ERR ' + e.message; } if (!h || /^ERR |undefined|NaN/.test(h)) o.bad.push([id, big, String(h).slice(0, 120)]); }

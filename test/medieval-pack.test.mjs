@@ -47,6 +47,9 @@ test('each piece is drawn: its hooks, its styles, and the painted pictures in a 
   assert.ok(!/undefined|NaN/.test(css));
   assert.ok(/const \{ MDK \} = G;/.test(art)); assert.ok(mine.includes('LZ_API.medart=()=>({MDK})'), 'the game lends it its tools');
   assert.match(src, /const PK_MED=new Set\(\['scene:medpack','dome:mo-cathedral','pin:pn-keep','card:margin','wax:rider','post:snail'/);
+  /* the long inscriptions come with the pictures: each path that waits for one names one the page has */
+  const say = art.slice(art.indexOf('const SAYS = {'), art.indexOf('\n', art.indexOf('const SAYS = {'))), asked = [...mine.matchAll(/mdSay\('(\w+)'\)[^<]*?data-md="(\w+)"/g)];
+  assert.deepEqual(asked.map(m => m[1]), ['cross', 'cried', 'L', 'bearer', 'mark']); for (const m of asked) { assert.equal(m[1], m[2]); assert.match(say, new RegExp(`\\b${m[1]}: '(M0,0)?m[\\d-]`)); }
   /* the part stays with the game, and says why: the cleaners of a save drop a piece they do not know */
   assert.match(mine, /^\/\*@eager: /);
 });

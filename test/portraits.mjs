@@ -130,7 +130,7 @@ try {
       if (K.ink !== 'turquoise') bad.push('office ink ' + K.ink);
       const core = await (await fetch('/office/leader-core.json')).json(), tq = await (await fetch('/office/leader-turquoise.json')).json();
       if (!core.s[look.s] || !core.h.dark[look.h] || !core.e.grey[look.e] || !core.w[look.w] || !core.x[look.x] || !tq.d[look.d]) bad.push('office pictures');
-      if ([core.s.length, core.h.early.length, core.e.dark.length, core.w.length, core.x.length, tq.d.length].join() !== [P.s + 10, P.h + 10, P.e + 10, P.w + 11, P.x + 13, P.d + 10].join()) bad.push('office rows');
+      if ([core.s.length, core.h.early.length, core.e.dark.length, core.w.length, core.x.length, tq.d.length].join() !== [P.s + 10, P.h + 10, P.e + 10, P.w + 13, P.x + 13, P.d + 10].join()) bad.push('office rows');
       return { n: 60, bad };
     });
     check('ten more of everything (19 Dec): each piece draws once its drawings arrive, with the rings, inks and nicknames, open to all and worn in the Office', p10.bad.length === 0, p10);
