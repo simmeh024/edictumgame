@@ -149,6 +149,7 @@ check('the result says the theme', (await text(A, '#prp-match .prp-res-h')).ends
 check('a seal on the winner’s side (or none, in a draw)', m.win ? !!(await A.$(`#prp-match .prp-side${m.win === 'a' ? '.me' : ':not(.me)'}.win .prp-seal`)) : !(await A.$('#prp-match .prp-side.win')));
 check('why it ended so: the card that decided it, or level after every card', m.win ? /decided it|won it/.test(await text(A, '#prp-match .prb-why')) : /nobody took the match/.test(await text(A, '#prp-match .prb-why')), await text(A, '#prp-match .prp-res'));
 check('the day’s first win, if it won', m.win === 'a' ? /First win of the day: \+10 Seals/.test(await text(A, '#prp-match .prb-fwon')) && m.A.fw === 1 : !(await A.$('#prp-match .prb-fwon')), JSON.stringify({ win: m.win, fw: m.A.fw }));
+check('and what it put in the Pot, with its picture, if it won', m.win === 'a' ? /\+2 in the Pot, 2 Seals wait there/.test(await text(A, '#prp-match .prp-pot-r')) && !!(await A.$('#prp-match .prp-pot-i[data-step="1"]')) && !!(await A.$('#prp-match [data-prp="cash"]')) : !(await A.$('#prp-match .prp-pot-r')), await text(A, '#prp-match .prp-res'));
 await shot(A, 'match');
 check('a ticket is used', await until(async () => /24 of 25 left/.test(await text(A, '.prp-kpis')), 10000), await text(A, '.prp-kpis'));
 await A.click('[data-prp="close"]');
@@ -296,6 +297,32 @@ check('to the end: the medallion between the two, a pip for every card', await u
   && !!(await A.$('#prp-match .prp-x span')) && (await A.$$('#prp-match .prd-pip')).length === (await prp(A)).match.c.length, await text(A, '#prp-match'));
 await shot(A, 'match2');
 
+/* the Pot (docs/par-pari.md › The Pot): six wins in a row in it, cashed in from the panel; filled again, the next match
+   fills it to the brim (paid with the match) or empties it */
+const potSet = o => db.doc('ppLadder/' + uids[0]).set({ s: 120, g: 0, pt: 42, pn: 6, st: 6, lr: 0, mt: [], ...o }, { merge: true });
+await potSet({});
+await fresh(A);
+check('the Pot: 42 of 50 Seals, almost full in its picture, the next win fills it', await until(async () => /42\s*of 50 Seals/.test(await text(A, '.prp-pot')), 15000) && !!(await A.$('.prp-pot .prp-pot-i[data-step="6"]')) && /Your next win fills it/.test(await text(A, '.prp-pot')), await text(A, '.prp-pot'));
+const box = await A.$eval('.prp-pot', e => { const p = e.getBoundingClientRect(), i = e.querySelector('svg').getBoundingClientRect(); return { w: i.width, h: i.height, inside: i.left >= p.left && i.right <= p.right && i.top >= p.top && i.bottom <= p.bottom }; });
+check('its picture stands inside the panel', box.inside && box.w >= 80 && box.h >= 60, JSON.stringify(box));
+await shot(A, 'pot');
+await A.click('.prp-pot [data-prp="cash"]');
+check('Cash in: the Seals are the nation’s, the Pot is empty', await until(async () => { const me = ((await prp(A)).st || {}).me || {}; return me.s === 162 && me.pt === 0 && me.st === 6; }, 15000) && await until(async () => /Empty/.test(await text(A, '.prp-pot')) && !!(await A.$('.prp-pot .prp-pot-i[data-step="0"]')) && !(await A.$('.prp-pot [data-prp="cash"]')), 5000), await text(A, '.prp-pot'));
+await shot(A, 'pot-empty');
+await potSet({});
+await fresh(A);
+await choose(A, (await prp(A)).st.offer[0].k);
+check('the nation drawn: the next win is the seventh in a row', /42/.test(await text(A, '.prp-pot')), await text(A, '.prp-week'));
+await A.click('.prp-card[data-i="0"]'); await A.click('.prp-card[data-i="1"]'); await A.click('#prp-play');
+await until(async () => !!(await A.$('#prp-match .prp-vs')), 20000);
+if (await A.$('[data-prp="skip"]')) await A.click('[data-prp="skip"]');
+await until(async () => /Par pari refertur/.test(await text(A, '#prp-match .prp-res')), 15000);
+const mp = (await prp(A)).match, pr = await text(A, '#prp-match .prp-res');
+check('won: overflowing, and paid; lost: emptied; drawn: left as it was', mp.win === 'a' ? /7 in a row: the Pot is full, and its 50 Seals are in that/.test(pr) && !!(await A.$('#prp-match .prp-pot-i[data-step="7"]')) && mp.A.d >= 50
+  : mp.win === 'b' ? /The Pot is lost: 42 Seals were in it/.test(pr) && !!(await A.$('#prp-match .prp-pot-i[data-step="0"]')) : !/the Pot/i.test(pr), pr);
+await A.waitForTimeout(1300);
+await shot(A, 'pot-match-' + (mp.win || 'draw'));
+
 /* the Card Studio: open to look at from Paper, kept from Vellum */
 await fresh(A);
 const back0 = await A.$eval('.prt-tc .prp-back', e => e.innerHTML).catch(() => '');
@@ -349,7 +376,9 @@ await fresh(A);
 await ladderSet(uids[0], { c1: 3, top: 3 });
 await fresh(A);
 check('Season I: the crates of the three groups reached are ready, the rest shut', await until(async () => await crates(A) === 'ready,ready,ready,shut,shut,shut', 15000), await crates(A));
-await A.click('.prc-box[data-g="1"]');
+/* a crate that is ready bobs without end, so it is never still for Playwright's own press */
+const crate = g => A.$eval(`.prc-box[data-g="${g}"]`, b => b.click());
+await crate(1);
 check('the Tessera opens, with its four pieces', await until(async () => /The Tessera/.test(await text(A, '#prc-h')) && (await A.$$('#prc-dlg .prc-got li')).length === 4, 10000), await text(A, '#prc-dlg'));
 await A.waitForTimeout(2600); /* the lid, the light and the pieces coming out */
 await shot(A, 'crate');
@@ -363,7 +392,7 @@ check('and the save keeps it, with its pieces', await until(async () => { const 
 await ladderSet(uids[0], { c1: 6, top: 6 });
 await fresh(A);
 await until(async () => await crates(A) === 'open,ready,ready,ready,ready,ready', 15000);
-await A.click('.prc-box[data-g="6"]');
+await crate(6);
 check('the Victor’s crate: its six pieces, and the Victor’s own', await until(async () => /The Victor/.test(await text(A, '#prc-h')) && /And the Victor’s own/.test(await text(A, '#prc-dlg')) && /Victor of the First Games/.test(await text(A, '#prc-dlg .prc-victor')), 10000), await text(A, '#prc-dlg'));
 await A.waitForTimeout(2600);
 await shot(A, 'victor');

@@ -24,7 +24,7 @@
    (ppcore, generated from functions/parpari-core.js). G is what the game lends (LZ_API.parpari); PRP is the page's
    state, kept in the game. The page's clicks come through on(e, el) (data-prp). CSS prefix prp-
    (game/parts/css/2026-12-20-par-pari.css), prt- for the themes (2026-12-22-par-pari-themes.css), prl- for the ladders (2026-12-23-par-pari-ladders.css),
-   prd- for the draw (2026-12-24-par-pari-draw.css). */
+   prd- for the draw (2026-12-24-par-pari-draw.css), prp-pot for the Pot (2026-12-28-par-pari-pot.css). */
 (window.EdictumLazy || (window.EdictumLazy = {})).parpari = function (G) {
   'use strict';
   const { S, PRP, REG, UI_D, lang, esc, ordinal, regName, rel, fmtDate, render, toast, cbCall, alErrText, lzMod, nations, findNation, obs, flagOf, flagOfKey, prest } = G;
@@ -163,6 +163,12 @@
         'Best day': 'Meilleure journée', 'Nobody has set this record yet.': 'Personne n’a encore établi ce record.', 'in a row': 'd’affilée', 'Seals above': 'Sceaux au-dessus' }
       : { 'Records': 'Récords', 'Longest run of wins': 'Racha de victorias más larga', 'Most wins in a day': 'Más victorias en un día', 'Biggest upset': 'Mayor sorpresa',
         'Best day': 'Mejor día', 'Nobody has set this record yet.': 'Nadie ha marcado aún este récord.', 'in a row': 'seguidas', 'Seals above': 'Sellos por encima' });
+    /* the Pot and the comeback (docs/par-pari.md › The Pot) */
+    Object.assign(D, fr
+      ? { 'The Pot': 'La Cagnotte', 'Empty': 'Vide', 'Cashing in…': 'Encaissement…', 'Comeback': 'Retour en force', 'From Gold up the Pot takes no more. Cash in, or a loss empties it.': 'À partir de l’Or, la Cagnotte n’augmente plus. Encaissez-la, sinon une défaite la vide.',
+        'The season ends within a day, and the Pot with it: cash in before then.': 'La saison se termine dans moins d’un jour, et la Cagnotte avec elle : encaissez-la avant.' }
+      : { 'The Pot': 'El Bote', 'Empty': 'Vacío', 'Cashing in…': 'Cobrando…', 'Comeback': 'Remontada', 'From Gold up the Pot takes no more. Cash in, or a loss empties it.': 'A partir de Oro, el Bote ya no crece. Cóbralo, o una derrota lo vacía.',
+        'The season ends within a day, and the Pot with it: cash in before then.': 'La temporada termina en menos de un día, y el Bote con ella: cóbralo antes.' });
     for (const k of Object.keys(D)) if (D[k] && !(k in UI_D)) UI_D[k] = D[k];
   }
 
@@ -259,6 +265,27 @@
       if (e && e.details && e.details.code === 'pp_theme') { PRP.th = ''; PRP.pick = []; PRP.busy = ''; load(true); }
       /* the nation challenged can no longer be met: back to the three themes, and the ladder read again */
       if (e && e.details && e.details.code === 'pp_foe') { PRP.ch = null; PRP.th = ''; PRP.pick = []; PRP.found = !!PRP.dr; PRP.flip = 0; PRP.lad = {}; }
+    }
+    PRP.busy = ''; render();
+  }
+  /* the Pot cashed in (ppCash; docs/par-pari.md › The Pot). A promotion by it leaves the draw of the old group behind */
+  async function cash() {
+    const P = core(), me = PRP.st && PRP.st.me;
+    if (PRP.busy || PRP.tick || !P || !me || !(+me.pt > 0)) return;
+    PRP.busy = 'cash'; PRP.msg = ''; render();
+    try {
+      const r = await cbCall({ op: 'ppCash' });
+      if (!r || !r.me) throw new Error('The Pot could not be read. Try again in a moment.');
+      const m = PRP.match;
+      PRP.st.me = r.me; PRP.posAt = 0; PRP.lad = {};
+      PRP.cashed = m && PRP.mine === 'a' && !PRP.past && !m.tu ? { id: m.id, d: +r.d || 0 } : null;
+      if (r.up) { PRP.dr = null; PRP.found = false; PRP.th = ''; PRP.pick = []; PRP.ch = null; }
+      toast(`Cashed in: ${+r.d || 0} Seals from the Pot.`);
+      ranksUp(r.me, 300);
+      load(true);
+    } catch (e) {
+      PRP.msg = errText(e);
+      if (e && e.details && e.details.code === 'pp_pot') me.pt = me.pn = 0;
     }
     PRP.busy = ''; render();
   }
@@ -387,6 +414,64 @@
     PRP.moreT = setTimeout(() => { PRP.moreT = 0; if (S.view === 'parpari') load(false); }, Math.max(1000, at - Date.now() + 1500));
     if (PRP.moreT && typeof PRP.moreT.unref === 'function') PRP.moreT.unref();
   }
+  /* ── the Pot (docs/par-pari.md › The Pot): the Seals the wins in a row have put in it, what the next win puts in, and Cash in ── */
+  const cashBtn = (me, cls) => `<button type="button" class="btn${cls || ''}" data-prp="cash"${PRP.busy ? ' disabled' : ''}>${PRP.busy === 'cash' ? 'Cashing in…' : `Cash in ${+me.pt} Seals`}</button>`;
+  /* the Pot's picture: an urn of porphyry and gold, one for every win in a row, from empty (0) to overflowing (7). POT_AT the
+     Seals each stands for, POT_LV how high they lie in the mouth (1: at the rim) and are heaped, POT_SP those over the
+     edge and on the ground: [x, y, turn, tilt %, red] */
+  const POT_AT = [0, 2, 6, 12, 20, 30, 42, 50], POT_LV = [[0, 0], [0, 0], [.08, 2], [.28, 5], [.5, 8], [.8, 13], [1, 27], [1, 52]], POT_MANY = 66,
+    POT_SP = [[199, 76, 50, 62, 0], [211, 96, 95, 74, 1], [44, 78, 10, 60, 0], [30, 101, 215, 74, 0], [14, 207, 10, 46, 0], [34, 213, 150, 50, 1], [54, 216, 60, 44, 0], [188, 215, 20, 46, 0], [208, 211, 160, 52, 0], [226, 206, 100, 44, 1]];
+  const potStep = pt => { let i = 0; while (i < 7 && pt >= POT_AT[i + 1]) i++; return pt > 0 ? Math.max(1, i) : 0; };
+  const potMade = {};
+  function potSvg(step, at) {
+    const key = at + step; if (potMade[key]) return potMade[key];
+    const u = k => 'prp-pot-' + at + k, url = k => 'url(#' + u(k) + ')', r1 = v => +v.toFixed(1), full = step === 7;
+    const lin = (k, st, v) => `<linearGradient id="${u(k)}" x1="0" y1="0" x2="${v ? 0 : 1}" y2="${v ? 1 : 0}">${st.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a == null ? '' : ` stop-opacity="${a}"`}/>`).join('')}</linearGradient>`;
+    const mono = (c, w) => `<path d="M-10 10V-10h5.5c8 0 8 11 0 11h-3M2 10V-10h5.5c8 0 8 11 0 11H4.5" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const blob = 'M0-11C3.6-11.6 5.4-9.6 7.8-8.2 10.4-6.6 11.6-3.6 11-.4 11.6 3 10 6 7.6 8 5.4 10.4 2.6 11 .2 10.8-3 11.6-6 10.2-8 7.8-10.6 5.8-11.4 2.6-10.8-.2-11.4-3.6-9.8-6.4-7.6-8.2-5.4-10.4-2.8-11 0-11z';
+    const coin = (k, hi, mid, lo, ink) => `<radialGradient id="${u(k + 'f')}" cx=".35" cy=".3" r=".85"><stop stop-color="${hi}"/><stop offset=".55" stop-color="${mid}"/><stop offset="1" stop-color="${lo}"/></radialGradient><g id="${u(k)}"><path d="${blob}" fill="${url(k + 'f')}" stroke="${ink}" stroke-width=".6"/><circle r="7.6" fill="none" stroke="${ink}" opacity=".75"/><circle r="6.8" fill="${lo}" opacity=".28"/><g transform="scale(.4)">${mono(hi, 3.7)}</g><path d="M-7.5-5.5A9.4 9.4 0 0 1 1-9.3" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".6"/></g><path id="${u(k + 'e')}" d="${blob}" fill="${lo}" stroke="${ink}" stroke-width=".6"/>`;
+    const seal = ([x, y, a, q, red]) => { const k = red ? 'r' : 'g', t = q / 100; return `<g transform="translate(${r1(x)} ${r1(y)}) rotate(${a % 44 - 22})"><use href="#${u(k + 'e')}" transform="translate(0 ${r1(1.4 + 3.4 * (1 - t))}) scale(1 ${t})"/><use href="#${u(k)}" transform="scale(1 ${t}) rotate(${a})"/></g>`; };
+    const star = (x, y, z) => { const p = r1(z * .14), q = r1(z * .86); return `<path d="M${x} ${y - z}q${p} ${q} ${z} ${z}q-${q} ${p}-${z} ${z}q-${p}-${q}-${z}-${z}q${q}-${p} ${z}-${z}z"/>`; };
+    /* the heap: a sunflower's spiral, the front ones drawn last */
+    const n = full ? POT_MANY : POT_AT[step], [L, h] = POT_LV[step], heap = [];
+    for (let i = 0; i < n; i++) { const r = Math.sqrt((i + .5) / n), t = i * 2.39996 + (n === 2 ? 3.4 : 2.7), v = r * Math.sin(t); heap.push([120 + r * Math.cos(t) * 74 * (.42 + .5 * L), 81 - 7 * L + v * 24 * (.4 + .5 * L) - h * (1 - r ** 1.7), i * 67 % 360, 62 + i * 29 % 30, (i * 7919 + 13) % 101 < 19 ? 1 : 0, v]); }
+    heap.sort((a, b) => a[1] + a[5] * h * .9 - b[1] - b[5] * h * .9);
+    const stars = full ? [[48, 26, 10], [196, 22, 12], [226, 60, 7], [14, 66, 7], [158, 0, 7], [84, 2, 6]] : step === 6 ? [[196, 40, 7], [46, 44, 6]] : step === 5 ? [[188, 52, 5]] : [];
+    const swan = 'M58 136C84 136 98 118 90 102C84 90 88 78 98 76C104 75 108 79 107 84', bead = 'M52 98C62 126 98 136 120 116C142 136 178 126 188 98', lip = 'M46 74A74 24 0 0 0 194 74', body = 'M46 76C48 104 50 128 70 146C86 160 106 164 111 170V182C100 186 90 190 86 198H154C150 190 140 186 129 182V170C134 164 154 160 170 146C190 128 192 104 194 76Z';
+    const line = (d, c, w, x) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"${x || ''}/>`;
+    let dots = '', flutes = '';
+    for (let i = 0; i < 46; i++) dots += `<circle cx="${50 + i * 61 % 140}" cy="${86 + i * 37 % 78}" r="${r1(.6 + i % 3 * .45)}" fill="${i % 3 ? '#f0c6e6' : '#2a0a28'}"/>`;
+    for (let i = 0; i < 11; i++) { const a = Math.asin(((i + .5) / 11 * 2 - 1) * .985), x = 120 + Math.sin(a) * 52, k = Math.max(.25, Math.cos(a)) * 4.6, y = 152 + 5 * Math.cos(a) ** 2; flutes += `M${r1(x - k)} ${r1(y - 9)}Q${r1(x)} ${r1(y - 17)} ${r1(x + k)} ${r1(y - 9)}L${r1(120 + (x - 120) * .3)} 170`; }
+    return potMade[key] = `<svg class="prp-pot-i" viewBox="${full ? '0 -14 240 240' : '0 28 240 192'}" aria-hidden="true" data-step="${step}"><defs>${coin('g', '#fff0b0', '#e6b02e', '#9a6508', '#7c5106')}${coin('r', '#f39a86', '#b3261e', '#6e110d', '#5c0d0a')}
+      ${lin('b', [[0, '#2c0c27'], [.2, '#6b2a5e'], [.42, '#b065a0'], [.62, '#74306a'], [1, '#270a22']])}${lin('l', [[0, '#7a5608'], [.35, '#ffe9a6'], [.6, '#d9a52e'], [1, '#6e4c06']])}${lin('y', [[0, '#ffd75a', 0], [1, '#ffd75a', .8]], 1)}
+      <radialGradient id="${u('w')}"><stop stop-color="#ffd75a" stop-opacity=".9"/><stop offset=".6" stop-color="#ffc93c" stop-opacity=".3"/><stop offset="1" stop-color="#ffc93c" stop-opacity="0"/></radialGradient><radialGradient id="${u('i')}" cx=".5" cy=".9" r=".9"><stop stop-color="#1d0719"/><stop offset="1" stop-color="#5a2050"/></radialGradient>
+      <clipPath id="${u('c')}"><path d="${body}"/></clipPath><clipPath id="${u('m')}"><path d="${lip}V-90H46z"/></clipPath></defs>
+      ${full ? `<g fill="${url('y')}">${[-66, -42, -20, 2, 24, 46, 68].map((a, i) => `<path d="M116 60L${i % 2 ? '108-38h24' : '104-38h32'}L124 60z" transform="rotate(${a} 120 60)"/>`).join('')}</g><ellipse cx="120" cy="54" rx="118" ry="84" fill="${url('w')}"/>` : step > 2 ? `<ellipse cx="120" cy="66" rx="100" ry="46" fill="${url('w')}" opacity="${r1(step * .11)}"/>` : ''}
+      <ellipse cx="120" cy="208" rx="92" ry="9" opacity=".22"/>
+      ${[1, -1].map(m => `<g transform="translate(120 0) scale(${m} 1)">${line(swan, '#6e4c06', 9.5)}${line(swan, '#e8b93f', 6)}<path d="M107 82l7 6-9 1z" fill="#8f5a06"/><circle cx="102" cy="78" r="1.2" fill="#3a2600"/></g>`).join('')}
+      <path d="${body}" fill="${url('b')}"/><g clip-path="${url('c')}"><g opacity=".55">${dots}</g>${line(bead, '#6e4c06', 7.5)}${line(bead, '#f0c14b', 4.5, ' stroke-dasharray="1 5.5"')}<path d="${flutes}" fill="none" stroke="#f0c14b" stroke-width="1.4" opacity=".85"/>${line('M60 92C62 116 70 132 82 142', '#fff', 4, ' opacity=".28"')}</g>
+      <g transform="translate(120 120)"><circle r="14.5" fill="${url('l')}" stroke="#6e4c06" stroke-width="1.5"/><g transform="scale(.66)">${mono('#5a1f50', 4)}</g></g>
+      <path d="${body}" fill="none" stroke="#240820" stroke-width="2.2" stroke-linejoin="round"/><g fill="${url('l')}" stroke="#6e4c06" stroke-width="1.4"><rect x="108" y="170" width="24" height="7" rx="3"/><path d="M80 198h80v9H80z"/></g>
+      <ellipse cx="120" cy="74" rx="74" ry="24" fill="${url('i')}" stroke="#6e4c06" stroke-width="11"/><ellipse cx="120" cy="74" rx="74" ry="24" fill="none" stroke="#f0c14b" stroke-width="8"/>
+      ${step ? '' : '<path d="M58 68C74 70 86 66 98 54M58 68C70 78 84 80 100 76M58 68C70 72 88 72 104 64M76 68c3 3 3 6 1 9M88 62c4 5 4 10 1 16" fill="none" stroke="#e9e4d8" opacity=".8"/><g transform="translate(140 80)"><circle r="3.2" fill="#0c0a09"/><path d="M-7-3l5 2M-7 3l5-2M7-3L2-1M7 3L2 1" stroke="#0c0a09" stroke-width="1.1"/></g>'}
+      <g clip-path="${url('m')}"><g class="prp-pot-hp">${heap.map(seal).join('')}</g>${step && step < 5 ? '<path d="M46 74A74 24 0 0 1 194 74A74 17 0 0 0 46 74z" opacity=".35"/>' : ''}</g>
+      ${line(lip, '#6e4c06', 11)}${line(lip, '#f0c14b', 8)}${line('M54 84C66 92 84 96 106 97.5', '#fff3c4', 2.6)}
+      ${full ? `<g class="prp-pot-sp">${POT_SP.map(seal).join('')}</g>` : ''}${stars.length ? `<g class="prp-pot-st" fill="#ffd84d" stroke="#b27c07" stroke-width=".8">${stars.map(a => star(...a)).join('')}</g>` : ''}</svg>`;
+  }
+  function potHtml(P, st) {
+    const me = st.me || {}; if (me.pt == null) return '';
+    const s = +me.s || 0, pt = +me.pt || 0, pn = +me.pn || 0, open = P.ppPotOpen(s), max = P.PP.POT_MAX, step = P.PP.POT_STEP;
+    if (!open && !pt) return '';
+    const add = P.ppPotAdd({ s, pt, pn }), left = (+st.ends || 0) - Date.now();
+    const line = !pt ? `Win in a row to fill it: +${step} for the first win, +${step * 2} for the second, +${step * 3} for the third and so on. Cash in when you like; a loss empties it.`
+      : !open ? 'From Gold up the Pot takes no more. Cash in, or a loss empties it.'
+      : pt + add >= max ? `Your next win fills it, and all <b>${max}</b> Seals are paid at once. A loss empties it.`
+      : `Your next win puts <b>+${add}</b> in. A loss empties it.`;
+    return `<div class="prp-pot${pt ? ' on' : ''}" role="group" aria-label="The Pot">${potSvg(potStep(pt), 'me')}
+      <div class="prp-pot-t"><p class="prp-pot-h"><span>The Pot</span> ${pt ? `<b class="num">${pt}</b> <span class="prp-pot-of">of ${max} Seals</span>` : '<span class="prp-pot-of">Empty</span>'}</p>
+        <p class="hint">${line}</p>${pt && left > 0 && left < P.PP.DAY ? '<p class="prp-pot-w">The season ends within a day, and the Pot with it: cash in before then.</p>' : ''}</div>
+      ${pt ? cashBtn(me, ' small') : ''}</div>`;
+  }
   function mePanel(P, st) {
     const me = st.me || {}, s = +me.s || 0, g = P.ppGroup(s), toNext = Math.max(0, +me.toNext || 0);
     const pct = g.g === P.PP_TOP ? 100 : Math.max(0, Math.min(100, Math.round((P.PP.DIV - toNext) / P.PP.DIV * 100)));
@@ -402,8 +487,8 @@
       <button type="button" class="btn ghost small prb-btn" data-prp="ladder" aria-pressed="${!!(PRP.boards && PRP.bv === 'group')}">${ICON_LADDER}<span>Your ladder</span></button>
       <button type="button" class="btn ghost small prb-btn" data-prp="boards" aria-pressed="${!!(PRP.boards && PRP.bv !== 'group')}">${ICON_BOARD}<span>Boards</span></button>
       <button type="button" class="btn ghost small prb-btn" data-prp="rec" aria-pressed="${!!PRP.rec}">${ICON_REC}<span>Your record</span></button></div>
-      <dl class="prp-kpis">${kv('Won', +me.w || 0)}${kv('Lost', +me.l || 0)}${kv('Drawn', +me.d || 0)}${kv('Run', me.st ? `${me.st} won in a row` : '—')}${me.sh ? kv('Shield', `${me.sh} match${me.sh === 1 ? '' : 'es'}`) : ''}${kv('Today', `${tickets} of ${P.PP.TICKETS} left${moreHtml(P, tickets)}`, tickets ? '' : 'out')}${kv('First win', me.fw ? '✓ won today' : `+${P.PP.FIRST_WIN} Seals waiting`, me.fw ? 'prb-fw done' : 'prb-fw')}</dl>
-    </section>`;
+      <dl class="prp-kpis">${kv('Won', +me.w || 0)}${kv('Lost', +me.l || 0)}${kv('Drawn', +me.d || 0)}${kv('Run', me.st ? `${me.st} won in a row` : '—')}${me.sh ? kv('Shield', `${me.sh} match${me.sh === 1 ? '' : 'es'}`) : ''}${kv('Today', `${tickets} of ${P.PP.TICKETS} left${moreHtml(P, tickets)}`, tickets ? '' : 'out')}${kv('First win', me.fw ? '✓ won today' : `+${P.PP.FIRST_WIN} Seals waiting`, me.fw ? 'prb-fw done' : 'prb-fw')}${+me.lr >= P.PP.COME_FROM ? kv('Comeback', `+${P.PP.COME_BONUS} Seals waiting`, 'prb-fw') : ''}</dl>
+      ${potHtml(P, st)}</section>`;
   }
   /* the season: the preseason until Season I, then a month each; where the player would start the next one, and how
      the last one they played ended */
@@ -531,7 +616,7 @@
     if (k === 1) return `${sd ? `<p>Level after the Lot, so sudden death turned more cards until ${res === 'w' ? 'you led' : res === 'l' ? 'I led' : 'the cards ran out'}.</p>` : ''}
       <p>In a ranked match you never see the other hand. Choose your own defence for a theme with <b>Defend with these</b>: it plays for you while you are away, and a defence lost costs only half the Seals.</p>`;
     return res === 'w'
-      ? `<p>Well played, and on your own. Against a nation level with you, that win would have earned ${P.PP.WIN} Seals in a ranked match; a loss costs ${P.PP.LOSS}. Three wins in a row earn a bonus, and a promotion shields you for three matches.</p>`
+      ? `<p>Well played, and on your own. Against a nation level with you, that win would have earned ${P.PP.WIN} Seals in a ranked match; a loss costs ${P.PP.LOSS}. Wins in a row fill your Pot with more Seals, and a promotion shields you for three matches.</p>`
       : `<p>${res === 'l' ? 'I took this one.' : 'A draw.'} Against a nation level with you, a loss costs ${P.PP.LOSS} Seals in a ranked match and a win earns ${P.PP.WIN}. Every nation loses some: the Seals come back.</p>`;
   }
   function tuDoneHtml(P) {
@@ -539,6 +624,7 @@
       ${magister(P, `<p>That is all there is to it. Now the real thing:</p><ul>
         <li>A ranked match: Find a match draws ${P.PP.DRAW} nations of your group and the Lot turns one over (${P.PP.SWAPS} free swap), with three themes; choose one, and lay two of its cards. The other nation lays two, the Lot one more. ${P.PP.TICKETS} a day from 00:00 UTC, and ${P.PP.TOPUP} more at 12:00 UTC (never more than ${P.PP.TICKETS} at once).</li>
         <li>A win earns Seals, a loss costs some. Everyone starts in Paper III and climbs to Porphyry.</li>
+        <li>Wins in a row fill your Pot. Cash in, or play on for more: a loss empties it.</li>
         <li>Your defence plays for you while you are away: your two strongest cards in each theme, or the two you choose.</li>
         <li>Win 10, 25 and 50 matches in a theme for its bronze, silver and gold laurel; the gold one makes you its Master. Win in all twelve themes for the Polymath of the Arena.</li>
         <li>From ${esc(P.PP_GROUP_NAME[P.PP_GROUPS[P.PP_STUDIO_AT]])}, design your own cards in the Card Studio.</li></ul>`)}
@@ -771,6 +857,8 @@
       ? `<button type="button" class="btn ghost prd-swb" data-prp="swap"${PRP.busy ? ' disabled' : ''}><svg class="prd-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${PRP.busy === 'swap' ? 'Swapping…' : 'Swap'} <small>${sw} free</small></span></button>`
       : `<p class="prd-used">${used ? 'Your free swap is used: this is the nation you meet.' : 'No swap left for this match.'}</p>`;
     const fw = c.fw && +c.win > 0 ? `<p class="prd-fw">Your first win of the day: <b>+${P.PP.FIRST_WIN}</b> in that</p>` : '';
+    const come = c.bk && +c.win > 0 ? `<p class="prd-fw">Your comeback: <b>+${P.PP.COME_BONUS}</b> in that</p>` : '', run = (+me.st || 0) + 1, pot = c.pot && (+c.pot.a > 0 || +c.pot.p > 0) ? c.pot : null;
+    const potLn = pot ? `<p class="prd-fw prd-pot">${run > 1 ? `Win this for ${run} in a row: ` : 'A win: '}${pot.p ? `the Pot is full, and its <b>${+pot.p}</b> Seals are in that` : `<b>+${+pot.a}</b> in the Pot, ${+pot.t} Seals in all`}${+me.pt > 0 ? '. A loss empties it' : ''}</p>` : '';
     const who = npc ? `A computer nation of ${esc(regName(c.rg))}: half the Seals, won or lost` : esc(regName(c.rg));
     const fresh2 = fresh ? (PRP.drHow === 'swap' ? ' prd-in prd-in-sw' : ' prd-in') : '';
     return `<article class="prd-card${npc ? ' prd-npc' : ''}${fresh2}" aria-label="${esc(`Your opponent: ${c.nm || 'A nation'}`)}" aria-live="polite">
@@ -781,7 +869,7 @@
         <p class="prd-rg">${who}</p>
         ${npc ? '' : `<div class="prd-row">${groupBadge(P, s, true, c.gn)}<span class="prd-s"><b class="num">${big(s)}</b> Seals</span><span class="prd-rec">${rec}</span></div>`}
         <div class="prd-stk" aria-label="${esc(`A win ${signed(Math.round(+c.win || 0))} Seals, a loss ${signed(Math.round(+c.loss || 0))}`)}"><span class="prd-w">Win ${stakeOf(c.win)}</span><span class="prd-l">Loss ${stakeOf(c.loss)}</span>${npc ? '' : `<span class="prd-gap">${(() => { const gap = s - (+me.s || 0); return gap > 0 ? `${big(gap)} above you` : gap < 0 ? `${big(-gap)} below you` : 'level with you'; })()}</span>`}</div>
-        ${fw}
+        ${fw}${come}${potLn}
       </div>
       <div class="prd-side">${npc ? '' : `<span class="prd-their" title="Their cards">${miniOf(P, c.cd, c.nm || '')}<small>Their cards</small></span>`}${swapBtn}</div>
     </article>`;
@@ -841,6 +929,19 @@
     const btn = PRP.defTh ? '' : '<button type="button" class="btn ghost small" data-prp="th-back">Other themes</button>';
     return `<section class="prp-week prt-on" aria-label="${esc(T.n)}">${PRP.defTh ? '' : chHtml(P, st) + drStrip(P, st)}${bandHtml(P, k, why, btn)}${handHtml(P, st, true, k)}${actsHtml(P, st, k)}</section>` + (PRP.defTh ? '' : defsHtml(P, st));
   }
+  /* the player's own attack: the comeback, how many it has won in a row, and what the match did to the Pot */
+  function runHtml(P, m, Me) {
+    const p = Me.pot && typeof Me.pot === 'object' ? Me.pot : null, rn = +Me.rn || 0, got = PRP.cashed && PRP.cashed.id === m.id && !PRP.past ? PRP.cashed.d : 0, row = rn > 1 ? `${rn} in a row` : '';
+    const come = Me.bk && m.cx == null ? `<p class="prb-fwon">Comeback: <b>+${P.PP.COME_BONUS}</b> Seals in that, for a win after ${P.PP.COME_FROM} losses or more in a row</p>` : '';
+    /* a full one runs over once, as the match ends; a page drawn again shows it as it stands */
+    if (p && +p.p > 0 && (!PRP.potAt || PRP.potAt.id !== m.id)) PRP.potAt = { id: m.id, t: Date.now() };
+    const pic = (step, cls) => `<div class="prp-pot-p${cls || ''}">${potSvg(step, 'res')}</div>`;
+    const pot = p && +p.x > 0 ? `${pic(0)}<p class="prp-pot-r lost">The Pot is lost: ${+p.x} Seals were in it</p>`
+      : p && +p.p > 0 ? `${pic(7, ' full' + (Date.now() - PRP.potAt.t < 1300 && !PRP.past && !reduced() ? ' in' : ''))}<p class="prp-pot-r">${row ? row + ': t' : 'T'}he Pot is full, and its <b>${+p.p}</b> Seals are in that</p>`
+      : p && +p.a > 0 ? `${pic(got ? 0 : potStep(+p.t))}<p class="prp-pot-r">${row ? row + ': ' : ''}<b>+${+p.a}</b> in the Pot, ${got ? `cashed in for <b>${got}</b> Seals` : `<b>${+p.t}</b> Seals wait there`}</p>`
+      : row ? `<p class="prp-pot-r">${row}</p>` : '';
+    return come + pot;
+  }
   function matchInner() {
     const P = core(), m = PRP.match; if (!P || !m) return '';
     const mine = PRP.mine === 'b' ? 'b' : 'a', them = mine === 'a' ? 'b' : 'a';
@@ -874,7 +975,8 @@
         ${m.tu ? '<p class="prp-prac">Practice: no Seals, none of your matches</p>' : `<p><b class="num">${signed(d)}</b> Seals · ${esc(gn)}</p>`}
         ${Me.fw && !m.tu && m.cx == null ? `<p class="prb-fwon">First win of the day: <b>+${P.PP.FIRST_WIN}</b> Seals in that</p>` : ''}
         ${m.ch && mine === 'a' && res === 'w' && !m.tu ? (m.cb ? `<p class="prb-fwon prl-cb">Challenge bonus: <b>+${+m.cb}</b> Seals in that, for a nation above you</p>`
-          : m.cx != null ? `<p class="prl-cx">A challenge below you: ${+m.cx > 0 ? `the win paid ${Math.round(+m.cx * 100)}%` : 'the win paid nothing'}${Me.fw ? ', the first win of the day with it' : ''}</p>` : '') : ''}
+          : m.cx != null ? `<p class="prl-cx">A challenge below you: ${+m.cx > 0 ? `the win paid ${Math.round(+m.cx * 100)}%` : 'the win paid nothing'}${Me.fw ? ', the first win of the day with it' : ''}${Me.bk ? ', the comeback with it' : ''}</p>` : '') : ''}
+        ${m.tu || mine !== 'a' ? '' : runHtml(P, m, Me)}
         ${whyHtml(P, m, mine)}
         ${PRP.drFoe && mine === 'a' && !PRP.past && !m.tu && !m.ch && Th.u && Th.u !== PRP.drFoe.u ? `<p class="prd-stood">${esc(PRP.drFoe.nm || 'The nation drawn')} could no longer be met (it had defended enough today, or left the matching): ${esc(Th.nm || 'another nation')} stood in.</p>` : ''}
         ${Me.up ? `<p class="prp-up">Promoted to ${esc(gn)}</p>` : rankOf(P, (+Me.s || 0) + d) > rankOf(P, Me.s) && !m.tu ? `<p class="prp-up">Rank up: ${esc(gn)}</p>` : ''}
@@ -885,7 +987,7 @@
     const btns = fin && m.tu
       ? `<button type="button" class="btn ghost" data-prp="tu-again">Play it again</button><button type="button" class="btn" data-prp="tu-next">${m.tu < P.PP_TUTOR.N ? 'Next practice game' : 'Finish the tutorial'}</button>`
       : fin
-      ? `<button type="button" class="btn ghost" data-prp="close">Back to Par Pari</button>${m.ch && mine === 'a' && !PRP.past ? '<button type="button" class="btn ghost" data-prp="ladder">Back to the ladder</button>' : ''}${mine === 'a' && tickets && !PRP.past ? '<button type="button" class="btn" data-prp="next">Next match</button>' : ''}`
+      ? `<button type="button" class="btn ghost" data-prp="close">Back to Par Pari</button>${m.ch && mine === 'a' && !PRP.past ? '<button type="button" class="btn ghost" data-prp="ladder">Back to the ladder</button>' : ''}${mine === 'a' && !PRP.past && PRP.st && PRP.st.me && +PRP.st.me.pt > 0 ? cashBtn(PRP.st.me, ' ghost prp-cash') : ''}${mine === 'a' && tickets && !PRP.past ? '<button type="button" class="btn" data-prp="next">Next match</button>' : ''}`
       : '<button type="button" class="btn ghost small" data-prp="skip">Skip</button>';
     const band = MT ? `<p class="prt-mband${MT.ev ? ' prt-ev-' + MT.ev : ''}"${thStyle(MT)}><span class="prt-bi">${thIcon(m.th)}</span><b>${esc(MT.n)}</b><i>${esc(MT.line)}</i></p>` : '';
     const chTag = m.ch ? `<p class="prl-mch">${ICON_LADDER}${mine === 'a' ? 'Your challenge' : `${esc(Th.nm || 'A nation')} challenged you`}</p>` : '';
@@ -925,7 +1027,8 @@
         <li>Press <b>Find a match</b>: ${P.PP.DRAW} nations of your own group from any region are drawn face down, and the Lot turns one over. That is the nation you meet: never one of your own alliance, and never the same one twice in a day. Don’t fancy it? You have <b>${P.PP.SWAPS} free swap</b> a match, and the Lot turns over another of the ${P.PP.DRAW}.</li>
         <li>Three themes turn over with it: the theme of the day, your region’s home ground and one the Lot draws, never the theme of your last match. Choose one, pick the two cards you think your nation beats theirs with, and press Play.</li>
         <li>Their two cards are their defence in that theme. The Lot draws one more card from the rest. Each card is a point for the better number; level after that, the Lot turns more cards until one nation leads.</li>
-        <li>A win earns Seals (more against a nation above you), a loss costs some. Everyone starts in Paper III and climbs through ${P.PP_GROUPS.slice(1, -1).map(k => P.PP_GROUP_NAME[k]).join(', ')} to Porphyry. For three matches after you move up, a loss cannot take you back down. Your first win of the day pays ${P.PP.FIRST_WIN} Seals more.</li>
+        <li>A win earns Seals (more against a nation above you), a loss costs some. Everyone starts in Paper III and climbs through ${P.PP_GROUPS.slice(1, -1).map(k => P.PP_GROUP_NAME[k]).join(', ')} to Porphyry. For three matches after you move up, a loss cannot take you back down. Your first win of the day pays ${P.PP.FIRST_WIN} Seals more, and so does a <b>comeback</b>: your next win after ${P.PP.COME_FROM} losses in a row pays ${P.PP.COME_BONUS} more.</li>
+        <li>Matches you win in a row fill your <b>Pot</b>: ${P.PP.POT_STEP} Seals for the first, ${P.PP.POT_STEP * 2} for the second, ${P.PP.POT_STEP * 3} for the third and so on, below Gold. Press <b>Cash in</b> and they are yours, or play on for more: a loss empties it. At ${P.PP.POT_MAX} it is full and pays itself out. A draw or a lost defence leaves it alone; a new season starts with an empty one.</li>
         <li>Par Pari opened with a preseason, and Season I starts on ${esc(utcDay(P.PP.S1))}. From then on a season lasts a month, and when one starts every nation is placed again by the group it ended the last one in: ${placeRule(P)}.</li>
         <li>While you are away your defence plays for you: in each theme your two strongest cards, or the two you chose. A defence lost costs only half. You can play ${P.PP.TICKETS} ranked matches a day (UTC), and ${P.PP.TOPUP} more come at 12:00 UTC, never more than ${P.PP.TICKETS} waiting at once. Every result is shown in the Par Pari chat. The bell tells you what your defence did.</li>
         <li><b>Boards</b> show the best of the world, every group, your region and your alliance, of each card of the theme of the day, and the most wins in each theme this week; the <b>Records</b> keep the longest runs, the best days and the biggest upsets for good. Every week the regions play for the <b>Regional Cup</b>: each match against a nation of another region counts for yours, twice in the Cup’s theme of the week. Each season’s champions go into the <b>Hall of Champions</b>. <b>Your record</b> keeps every season: your best and worst cards and themes, your longest run and your nemesis.</li>
@@ -1084,8 +1187,9 @@
   function chHtml(P, st) {
     const c = PRP.ch; if (!c) return '';
     const me = +(st.me || {}).s || 0, gap = (+c.s || 0) - me, gn = P.ppGroup(me).n || gName(P, P.ppGroup(me).g);
+    const potIn = (st.me || {}).pt == null ? 0 : P.ppPotAdd({ s: me, pt: +st.me.pt || 0, pn: +st.me.pn || 0 }, c.x == null ? 1 : +c.x);
     const where = gap > 0 ? `${big(gap)} Seals above you` : gap < 0 ? `${big(-gap)} Seals below you` : 'level with you on Seals';
-    const pay = +c.win > 0 ? `A win gains <b>${signed(+c.win)}</b> Seals${c.b ? `, a challenge bonus of +${+c.b} with it` : c.x != null ? `, ${Math.round(+c.x * 100)}% of a win, the nation being below you` : ''}` : 'A win gains <b>nothing</b>: the nation stands too far below you';
+    const pay = +c.win > 0 ? `A win gains <b>${signed(+c.win)}</b> Seals${c.b ? `, a challenge bonus of +${+c.b} with it` : c.x != null ? `, ${Math.round(+c.x * 100)}% of a win, the nation being below you` : ''}${potIn ? `, and puts <b>+${potIn}</b> in the Pot` : ''}` : 'A win gains <b>nothing</b>: the nation stands too far below you';
     return `<div class="prl-chb" role="note"><span class="prb-fl">${sideFlag({ u: c.u, fk: c.fk, nm: c.nm }) || '<span class="prp-fl0" aria-hidden="true"></span>'}</span>
       <div class="prl-cht"><p class="prl-chh">${ICON_LADDER}Your challenge: <b data-no-tr="">${esc(c.nm || 'A nation')}</b>${marks(c)} <span class="prb-rg">${esc(regName(c.rg))}</span></p>
         <p>${c.p ? `${esc(ordinal(c.p).replace(/^\d+/, big(c.p)))} in ${esc(gn)}, ` : ''}${where}. ${pay}; ${+c.loss ? `a loss costs <b>${Math.abs(+c.loss)}</b>` : 'a loss costs nothing'}.</p></div>
@@ -1493,6 +1597,7 @@
     /* the next match: Find a match turns the three themes over; choosing one deals its cards */
     if (k === 'find') { find(); return; }
     if (k === 'swap') { swap(); return; }
+    if (k === 'cash') { cash(); return; }
     if (k === 'th') {
       const t = el.dataset.k, st = PRP.st;
       if (!st || PRP.busy || !PRP.found || !thOf(P, t) || !(st.offer || []).some(o => o && o.k === t)) return;

@@ -34,7 +34,11 @@ const PP = Object.freeze({
   AGE: 86400000,                   // a nation plays once it is a day old
   GUEST_CAP: 899,                  // a guest nation stops at the top of Vellum
   SHIELD: 3,                       // matches after a promotion that cannot take it back
-  STREAK_FROM: 3, STREAK_BONUS: 5,
+  /* the Pot (ppPotAdd, ppCashIn; the owner, 23 December 2026): below Gold each attack won puts POT_STEP Seals more in it
+     than the one before (2, 4, 6, 8 …), until the nation cashes in or loses; full at POT_MAX (the seventh win in a
+     row), it pays itself out */
+  POT_STEP: 2, POT_MAX: 50,
+  COME_FROM: 3, COME_BONUS: 10,    // the comeback: after this many attacks lost in a row, Seals more for the next one won
   DEF_WIN: 5,                      // a defence won
   ASLEEP: 14 * 86400000,           // no Par Pari for this long: out of the matching
   MAX_CARDS: 20,                   // a match that is still level after this many cards is a draw
@@ -286,7 +290,8 @@ function ppChallenge(me, opp) {
   return gap >= 0 ? { b: Math.min(PP.CH_MAX, k), x: 1 } : { b: 0, x: Math.max(0, 10 - k) / 10 };
 }
 
-/* a ladder record as the rules read it, every field there (a missing record is a new nation in Paper). top is the
+/* a ladder record as the rules read it, every field there (a missing record is a new nation in Paper). st is the attacks
+   won in a row, pt the Seals in its Pot and pn the wins that filled it, lr the attacks lost in a row (ppSettle). top is the
    highest group it has ever reached (the Card Studio's unlocks; no season takes it back), cd its studio design, c1 the
    highest group it reached in a match of Season I (its crates, PP_CRATES; kept for good). Kept for good too, across
    seasons: fw the UTC day of its last first-win bonus, bs its longest run of wins, xa and xd its attacks and defences
@@ -323,7 +328,7 @@ function ppRecord(L) {
     ? { n: n(o.ay.n), w: n(o.ay.w), l: n(o.ay.l), d: n(o.ay.d), s: Number.isFinite(+o.ay.s) ? Math.round(+o.ay.s) : 0, f: n(o.ay.f), t: n(o.ay.t) } : null;
   /* a season counts once a match of it was played; the preseason places nobody, so its highest Seals are its own */
   const rr = ppRungs(o.rr).map((v, i) => n(o.ss) === i && (i === 0 || n(o.w) + n(o.l) + n(o.d) > 0) ? Math.max(v, ppRung(Math.max(n(o.hi), s))) : v);
-  return { s, w: n(o.w), l: n(o.l), d: n(o.d), st: n(o.st), sh: n(o.sh), hi: n(o.hi), ss: n(o.ss), at: n(o.at), rr,
+  return { s, w: n(o.w), l: n(o.l), d: n(o.d), st: n(o.st), sh: n(o.sh), pt: Math.min(PP.POT_MAX, n(o.pt)), pn: n(o.pn), lr: n(o.lr), hi: n(o.hi), ss: n(o.ss), at: n(o.at), rr,
     dd: n(o.dd), dn: n(o.dn), dp: n(o.dp), df: n(o.df), mt: Array.isArray(o.mt) ? o.mt.filter(x => typeof x === 'string').slice(0, 40) : [], ls, top, cd: ppCdClean(o.cd),
     c1: Math.min(PP_TOP, n(o.c1)), fw: n(o.fw), bs: Math.max(n(o.bs), n(o.st)), xa: three(o.xa), xd: three(o.xd), cs, nb, ay,
     tr, tq, lt: typeof o.lt === 'string' && PP_THEME[o.lt] ? o.lt : '',
@@ -333,14 +338,15 @@ function ppRecord(L) {
 }
 /* A record carried into season k (ss is the season it was last in). Each season turned places the nation again
    (ppPlace), so one that sat a season out slides on down; the season's counts start again, and ls keeps how the last
-   season played ended: {k: that season, g: its group, s: its Seals, w, l, d}. */
+   season played ended: {k: that season, g: its group, s: its Seals, w, l, d}. The run, the Pot and the losses in a row
+   start again with it. */
 function ppRoll(L, k) {
   const R = ppRecord(L);
   if (R.ss >= k) return R;
   let s = R.s;
   for (let i = R.ss; i < k && s > 0 && i < R.ss + PP_GROUPS.length; i++) s = ppPlace(s);
   const ls = R.w + R.l + R.d > 0 ? { k: R.ss, g: ppGroup(R.s).g, s: R.s, w: R.w, l: R.l, d: R.d } : R.ls;
-  return { ...R, s, w: 0, l: 0, d: 0, st: 0, sh: 0, hi: s, ss: k, ls };
+  return { ...R, s, w: 0, l: 0, d: 0, st: 0, sh: 0, pt: 0, pn: 0, lr: 0, hi: s, ss: k, ls };
 }
 /* the record on a given day: the day's counts start again when the day has turned. dd the UTC day they count, dn its
    ranked matches, dp those of them played from PP.TOPUP_AT (12:00 UTC) on, df its defences, mt the nations it met */
@@ -382,6 +388,26 @@ function ppDrawTurn(pool, shown, rnd) {
   const real = left.filter(i => !list[i].npc), from = real.length ? real : left;
   return from.length ? from[Math.floor(r() * from.length) % from.length] : -1;
 }
+
+/* The Pot (docs/par-pari.md › The Pot): what the next attack won puts in it, for a record R (ppRecord). x: the share of the
+   win a challenge below pays (ppChallenge); a win that pays nothing puts nothing in. From Gold up it takes no more, and
+   what is in it can still be cashed in or lost */
+const ppPotOpen = seals => ppGroup(seals).g < PP_GROUPS.indexOf('gold');
+const ppPotAdd = (R, x = 1) => ppPotOpen(R.s) ? Math.max(0, Math.min(PP.POT_MAX - R.pt, Math.round(PP.POT_STEP * (R.pn + 1) * x))) : 0;
+/* the most Seals a nation can stand at after a gain: a guest nation stops at PP.GUEST_CAP */
+const capped = (s, to, guest) => guest ? Math.max(s, Math.min(PP.GUEST_CAP, to)) : to;
+/* the season's highest Seals, the highest group ever, the Season I crates' group and the season's highest rank, once a
+   nation of group g stands at s2 Seals */
+const highs = (R, g, s2, now) => { const g2 = ppGroup(s2).g, k = ppSeason(now);
+  return { hi: Math.max(R.hi, s2), top: Math.max(R.top, g2), c1: k === PP_CRATE_SEASON ? Math.max(R.c1, g, g2) : R.c1,
+    rr: R.rr.map((v, i) => i === k ? Math.max(v, ppRung(Math.max(R.hi, s2))) : v) }; };
+/* The Pot cashed in: its Seals go to the nation's own, and it starts again from the first step; the run of wins goes on.
+   What a guest nation has no room for stays in it. L0: a record already carried into this season (ppRoll). Returns {L: the
+   record after, d: the Seals paid, up: moved up a group}, with the promotion shield of a match */
+function ppCashIn(L0, { now = 0, guest = false } = {}) {
+  const R = ppToday(L0, now), g = ppGroup(R.s).g, s2 = capped(R.s, R.s + R.pt, guest), d = s2 - R.s, up = ppGroup(s2).g > g;
+  return { L: { ...R, s: s2, pt: R.pt - d, pn: d > 0 ? 0 : R.pn, sh: up ? PP.SHIELD : R.sh, ...highs(R, g, s2, now) }, d, up };
+}
 /* the free swaps a draw has left: one turned over is the match's own, every other one a swap */
 const ppSwapsLeft = shown => Math.max(0, PP.SWAPS - Math.max(0, (Array.isArray(shown) ? shown.length : 0) - 1));
 
@@ -399,32 +425,43 @@ const ppSwapsLeft = shown => Math.max(0, PP.SWAPS - Math.max(0, (Array.isArray(s
    theme's results go on the record (tr, and this week's tq), and an attack's theme is its last (lt). For the
    achievements: a win's feats (fx, ppFeats), the region of a nation beaten (rb). The records move with it: the
    attacks won today (dw) and the best day (bd, bdd), the day the longest run grew (bsd), and the biggest
-   upset (bu, bux), a win against a player's nation that stood more Seals above it than any before. */
+   upset (bu, bux), a win against a player's nation that stood more Seals above it than any before.
+   The Pot (pt the Seals in it, pn the wins that filled it) grows with an attack won and is emptied by one lost; full, it is
+   paid with the match. The first attack won after PP.COME_FROM lost in a row (lr) pays PP.COME_BONUS more, a comeback; one that
+   pays nothing (a challenge far below) leaves the Pot and the comeback as they were.
+   Also returned: bk, the comeback was in d; pot, what the match did to the Pot: {a: the Seals put in, t: those in it now, p: those paid
+   because it was full} or {x: the Seals lost with it}, null when nothing. */
 function ppSettle(L0, ev) {
   const now = ev.now || 0, R = ppToday(L0, now), s = R.s, G = ppGroup(s), day = ppDay(now);
   let d = 0;
   if (ev.res === 'w') d = ev.role === 'a' ? ppGain(s, ev.opp) : PP.DEF_WIN;
   else if (ev.res === 'l') d = -(ev.role === 'a' ? ppLoss(s, ev.opp) : Math.round(ppLoss(s, ev.opp) / 2));
   if (ev.npc) d = d > 0 ? Math.round(d / 2) : -Math.round(-d / 2);
-  const st = ev.role === 'a' ? (ev.res === 'w' ? R.st + 1 : ev.res === 'l' ? 0 : R.st) : R.st;
-  if (ev.role === 'a' && ev.res === 'w' && st >= PP.STREAK_FROM && G.g < PP_GROUPS.indexOf('gold')) d += PP.STREAK_BONUS;
-  let fb = ev.role === 'a' && ev.res === 'w' && R.fw !== day ? PP.FIRST_WIN : 0;
-  d += fb;
-  /* a challenge won: its bonus, or its share of the whole win (one that pays nothing leaves the first win to come) */
-  if (ev.ch && ev.role === 'a' && ev.res === 'w') { const C = ppChallenge(s, ev.opp); d = Math.round((d + C.b) * C.x); if (!C.x) fb = 0; }
+  const won = ev.role === 'a' && ev.res === 'w', lost = ev.role === 'a' && ev.res === 'l';
+  const st = won ? R.st + 1 : lost ? 0 : R.st;
+  let fb = won && R.fw !== day ? PP.FIRST_WIN : 0, bk = won && R.lr >= PP.COME_FROM ? PP.COME_BONUS : 0;
+  d += fb + bk;
+  /* a challenge won: its bonus, or its share of the whole win (one that pays nothing leaves the first win and the
+     comeback to come) */
+  const C = ev.ch && won ? ppChallenge(s, ev.opp) : null, x = C ? C.x : 1;
+  if (C) { d = Math.round((d + C.b) * x); if (!x) fb = bk = 0; }
+  const lr = lost ? R.lr + 1 : won && x ? 0 : R.lr;
+  /* the Pot: a win's step into it, a loss empties it */
+  const add = won ? ppPotAdd(R, x) : 0;
+  let pt = lost ? 0 : R.pt + add, pn = lost ? 0 : R.pn + (add > 0 ? 1 : 0), paid = 0;
   let s2 = Math.max(0, s + d);
   if (d < 0 && R.sh > 0) s2 = Math.max(s2, G.lo);
   if (ev.guest) s2 = Math.min(s2, Math.max(PP.GUEST_CAP, s));
+  /* full: paid at once */
+  if (won && pt >= PP.POT_MAX) { paid = capped(s2, s2 + pt, ev.guest) - s2; s2 += paid; pt -= paid; if (paid > 0) pn = 0; }
   const G2 = ppGroup(s2), up = G2.g > G.g, down = G2.g < G.g;
   const sh = up ? PP.SHIELD : ev.role === 'a' && R.sh > 0 ? R.sh - 1 : R.sh;
-  const c1 = ppSeason(now) === PP_CRATE_SEASON ? Math.max(R.c1, G.g, G2.g) : R.c1;
-  const rr = R.rr.map((v, i) => i === ppSeason(now) ? Math.max(v, ppRung(Math.max(R.hi, s2))) : v);
   const ri = ev.res === 'w' ? 0 : ev.res === 'l' ? 1 : 2, bump = (a, on) => on ? a.map((v, i) => i === ri ? v + 1 : v) : a;
   const dw = R.dw + (ev.role === 'a' && ev.res === 'w' ? 1 : 0), org = ev.res === 'w' && ppRegionOk(ev.org) ? ev.org : '';
   const th = typeof ev.th === 'string' && PP_THEME[ev.th] ? ev.th : '', wk = ppWeek(now), tq = {};
   for (const k of Object.keys(R.tq)) if (R.tq[k][0] === wk) tq[k] = R.tq[k];
   if (th) { const q = tq[th] || [wk, 0, 0, 0]; tq[th] = q.map((v, i) => i === ri + 1 ? v + 1 : v); }
-  const out = { ...R, s: s2, st, sh, hi: Math.max(R.hi, s2), top: Math.max(R.top, G2.g), c1, rr, at: ev.role === 'a' ? now : R.at,
+  const out = { ...R, s: s2, st, sh, pt, pn, lr, ...highs(R, G.g, s2, now), at: ev.role === 'a' ? now : R.at,
     w: R.w + (ev.res === 'w' ? 1 : 0), l: R.l + (ev.res === 'l' ? 1 : 0), d: R.d + (ev.res === 'd' ? 1 : 0),
     dn: R.dn + (ev.role === 'a' ? 1 : 0), dp: R.dp + (ev.role === 'a' && ppAfterNoon(now) ? 1 : 0), df: R.df + (ev.role === 'b' ? 1 : 0),
     mt: ev.foe && !R.mt.includes(ev.foe) ? [...R.mt, ev.foe].slice(-40) : R.mt,
@@ -438,7 +475,8 @@ function ppSettle(L0, ev) {
   if (dw > R.bd) { out.bd = dw; out.bdd = day; }
   if (st > R.bs) out.bsd = day;
   if (ev.res === 'w' && !ev.npc && ev.foe && gap > R.bu) { out.bu = gap; out.bux = { u: String(ev.foe).slice(0, 128), n: String(ev.fnm || '').slice(0, 80), t: now }; }
-  return { L: out, d: s2 - s, up, down, fw: fb > 0 };
+  const pot = add || paid ? { a: add, t: pt, ...(paid ? { p: paid } : {}) } : lost && R.pt ? { x: R.pt } : null;
+  return { L: out, d: s2 - s, up, down, fw: fb > 0, bk: bk > 0, pot };
 }
 /* A match on the day's counters (docs/par-pari.md › Par Pari in the staff portal): what the staff page adds up for each
    UTC day. m: a match as ppMatch keeps it; x: what the match itself does not say, each a flag: p1 the attacker's first
@@ -1349,5 +1387,5 @@ function ppTutor(k, hand, sa, seed) {
   for (const st of PP_DECK) sb[st] = ppClamp(ppVal(sa, st) + ppStep(Math.round((rnd() * 24 - 12) * 10) / 10, st), st);
   return { sb, pb: ppAuto(hand, sb), hint: [], show: false };
 }
-return Object.freeze({PP, PP_GROUPS, PP_GROUP_NAME, PP_TOP, PP_VICTOR, PP_GROUP_SEALS, PP_FEAT, PP_FEAT_ALL, PP_STATS, PP_G, PP_MOST, PP_LEAST, PP_STAT_NAME, PP_FIGS, PP_DECK, PP_MAX, ppMax, PP_UNIT, ppFigs, ppNums, ppWeek, ppWeekStart, ppSeasonStart, ppSeasonEnd, ppSeason, ppDay, ppOpen, ppCard, ppKind, ppRng, ppShuffle, ppHand, ppVal, ppTake, ppStrength, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, PP_RUNG_TOP, ppRung, ppRungName, PP_PLACE, ppPlace, ppGain, ppLoss, ppChallenge, ppRecord, ppRoll, ppToday, ppAfterNoon, ppTickets, ppMoreAt, ppMoreText, ppDrawTurn, ppSwapsLeft, ppSettle, ppDayStat, ppStatAdd, ppCardTally, ppFoeTally, ppWhy, ppNearest, ppCardRates, ppBestWorst, ppNemesis, ppStrengths, ppCupTable, PP_THEMES, PP_THEME, PP_STD, PP_STD_ALL, ppThemeCard, ppThemeIn, PP_HOME, ppHome, ppSaturnalia, ppCupTheme, ppDayTheme, ppOffer, ppThemeCards, ppMastery, ppThemeBits, ppThemeNew, ppThemeKeep, ppThemeRates, ppBestWorstTheme, ppRegionOk, ppRegions, ppFeats, PP_HONOURS, ppHonours, ppHonoursClean, ppHonoursNew, ppHonoursKeep, ppThemeTk, ppStats, ppMeetWhy, ppCanMeet, PP_MEET_WHY, ppRankPlaces, ppLineId, PP_GATE, PP_BRASS, PP_LV_G, PP_CD_ALL, ppHas, PP_STUDIO_AT, PP_STUDIO_KINDS, PP_STUDIO, PP_TONES, PP_SEAL_TONES, PP_CD0, PP_PACK_BACKS, ppPackBack, ppCdClean, ppCd, ppCdCheck, ppUnlocksAt, ppUnlocked, ppStudioLv, PP_CRATE_SEASON, PP_CRATES, PP_CRATE_ALL, PP_CRATE_IDS, ppCrateBits, ppCrateIds, ppCrateNew, ppCrateKeep, PP_RUNGS, PP_RUNG_IDS, ppRungs, ppRungIds, ppFirstGate, ppRungNew, ppRungKeep, ppInitials, ppBackSvg, ppPackBackSvg, ppSealSvg, PP_TUTOR, ppTutor});
+return Object.freeze({PP, PP_GROUPS, PP_GROUP_NAME, PP_TOP, PP_VICTOR, PP_GROUP_SEALS, PP_FEAT, PP_FEAT_ALL, PP_STATS, PP_G, PP_MOST, PP_LEAST, PP_STAT_NAME, PP_FIGS, PP_DECK, PP_MAX, ppMax, PP_UNIT, ppFigs, ppNums, ppWeek, ppWeekStart, ppSeasonStart, ppSeasonEnd, ppSeason, ppDay, ppOpen, ppCard, ppKind, ppRng, ppShuffle, ppHand, ppVal, ppTake, ppStrength, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, PP_RUNG_TOP, ppRung, ppRungName, PP_PLACE, ppPlace, ppGain, ppLoss, ppChallenge, ppRecord, ppRoll, ppToday, ppAfterNoon, ppTickets, ppMoreAt, ppMoreText, ppDrawTurn, ppPotOpen, ppPotAdd, ppCashIn, ppSwapsLeft, ppSettle, ppDayStat, ppStatAdd, ppCardTally, ppFoeTally, ppWhy, ppNearest, ppCardRates, ppBestWorst, ppNemesis, ppStrengths, ppCupTable, PP_THEMES, PP_THEME, PP_STD, PP_STD_ALL, ppThemeCard, ppThemeIn, PP_HOME, ppHome, ppSaturnalia, ppCupTheme, ppDayTheme, ppOffer, ppThemeCards, ppMastery, ppThemeBits, ppThemeNew, ppThemeKeep, ppThemeRates, ppBestWorstTheme, ppRegionOk, ppRegions, ppFeats, PP_HONOURS, ppHonours, ppHonoursClean, ppHonoursNew, ppHonoursKeep, ppThemeTk, ppStats, ppMeetWhy, ppCanMeet, PP_MEET_WHY, ppRankPlaces, ppLineId, PP_GATE, PP_BRASS, PP_LV_G, PP_CD_ALL, ppHas, PP_STUDIO_AT, PP_STUDIO_KINDS, PP_STUDIO, PP_TONES, PP_SEAL_TONES, PP_CD0, PP_PACK_BACKS, ppPackBack, ppCdClean, ppCd, ppCdCheck, ppUnlocksAt, ppUnlocked, ppStudioLv, PP_CRATE_SEASON, PP_CRATES, PP_CRATE_ALL, PP_CRATE_IDS, ppCrateBits, ppCrateIds, ppCrateNew, ppCrateKeep, PP_RUNGS, PP_RUNG_IDS, ppRungs, ppRungIds, ppFirstGate, ppRungNew, ppRungKeep, ppInitials, ppBackSvg, ppPackBackSvg, ppSealSvg, PP_TUTOR, ppTutor});
 };

@@ -117,6 +117,11 @@ test('the staff page: today, the pace of the Seals with a warning when Porphyry 
   assert.match(h, /<tr><td>The Forum<\/td><td class="num">10<\/td>/, 'under 20 matches: not marked');
   assert.match(h, /Paper 35 · Parchment 5 · Vellum 0/);
   P1.click('pphe-reload'); assert.equal(P1.loads(), 1, 'Count again');
+  /* the Pots cashed in: their Seals count in the pace, in the ladder's and in the day's row */
+  const p = page(answer({ ...c0, pc: 3, ps: 50 })).m.view();
+  assert.match(p, /<b class="num">\+11\.8<\/b><span>Seals an attack, on average<\/span>/, '50 Seals more over 50 matches');
+  assert.match(p, /3 Pots were cashed in for 50 Seals more, counted in the pace/); assert.match(p, /<th class="num">Pots cashed in<\/th>/);
+  assert.match(h, /0 Pots were cashed in for 0 Seals more/);
 });
 
 test('the staff page: a slow pace says no warning; no match says so; an error and the wait are shown', () => {

@@ -149,14 +149,14 @@ test('groups and divisions, Paper III to Porphyry', () => {
   assert.equal(ppToNext(0), 100); assert.equal(ppToNext(250), 50); assert.equal(ppToNext(1800), 0);
 });
 
-test('Seals: gains and losses by the gap, the streak, the floor, the shield, the cushion, computer nations, guests', () => {
+test('Seals: gains and losses by the gap, the floor, the shield, the cushion, computer nations, guests', () => {
   assert.equal(ppGain(0, 0), 24); assert.equal(ppGain(0, 1000), 32); assert.equal(ppGain(1000, 0), 16); assert.equal(ppGain(100, 150), 26);
   assert.equal(ppLoss(0, 0), 18); assert.equal(ppLoss(1000, 0), 26); assert.equal(ppLoss(0, 1000), 10);
   const now = T0;
   let L = {};
   const ds = [];
   for (let i = 0; i < 4; i++) { const x = ppSettle(L, { role: 'a', res: 'w', opp: L.s || 0, now }); ds.push(x.d); L = x.L; }
-  assert.deepEqual(ds, [24 + PP.FIRST_WIN, 24, 29, 29], 'the day’s first win pays PP.FIRST_WIN more; from the third win in a row, five more');
+  assert.deepEqual(ds, [24 + PP.FIRST_WIN, 24, 24, 24], 'the day’s first win pays PP.FIRST_WIN more; wins in a row go into the Pot (par-pari-pot.test.mjs)');
   assert.equal(L.st, 4); assert.equal(L.w, 4); assert.equal(L.dn, 4);
   const lost = ppSettle(L, { role: 'a', res: 'l', opp: L.s, now });
   assert.equal(lost.d, -18); assert.equal(lost.L.st, 0);
@@ -169,7 +169,7 @@ test('Seals: gains and losses by the gap, the streak, the floor, the shield, the
   assert.equal(S.sh, 0);
   const fell = ppSettle(S, { role: 'a', res: 'l', opp: S.s, now });
   assert.equal(fell.down, true); assert.ok(fell.L.s < 300);
-  /* defences: a win pays 5, a loss costs half; the streak and the day's matches stay */
+  /* defences: a win pays 5, a loss costs half; the run and the day's matches stay */
   assert.equal(ppSettle({ s: 100, st: 2 }, { role: 'b', res: 'w', opp: 100, now }).d, 5);
   const dl = ppSettle({ s: 100, st: 2, dd: P.ppDay(now), dn: 3, at: 7 }, { role: 'b', res: 'l', opp: 100, now });
   assert.equal(dl.d, -9); assert.equal(dl.L.st, 2); assert.equal(dl.L.dn, 3); assert.equal(dl.L.df, 1);

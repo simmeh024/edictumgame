@@ -834,3 +834,84 @@ test('the records: the longest runs, the most wins in a day and the biggest upse
   assert.match(r, /<dt>Best day<\/dt><dd>6 won, Wednesday 16 December 2026<\/dd>/);
   assert.match(r, /<dt>Biggest upset<\/dt><dd>beat a nation 180 Seals above: <span data-no-tr="">Brimvik<\/span><\/dd>/);
 });
+
+/* the Pot in the player's panel, and the picture's step (0 empty … 7 overflowing) */
+const potOf = h => { const i = h.indexOf('<div class="prp-pot'); return i < 0 ? '' : h.slice(i, h.indexOf('</section>', i)); };
+const stepOf = h => (h.match(/data-step="(\d)"/) || [])[1];
+const withPot = o => state({ me: { ...state().me, pt: 0, pn: 0, lr: 0, ...o } });
+
+test('the Pot in the panel: empty, filling with its picture, the next win, the last one; Gold; the season’s last day; a server from before it', async () => {
+  const show = async (o, more = {}) => { const P = page({ answers: { ppState: { ...withPot(o), ...more } } }); P.m.view(); await tick(); return potOf(P.m.view()); };
+  let h = await show({});
+  assert.match(h, /^<div class="prp-pot" role="group" aria-label="The Pot">/); assert.match(h, /<span class="prp-pot-of">Empty<\/span>/); assert.equal(stepOf(h), '0');
+  assert.match(h, /\+2 for the first win, \+4 for the second, \+6 for the third/); assert.doesNotMatch(h, /data-prp="cash"/, 'nothing to cash in');
+  h = await show({ st: 3, pt: 12, pn: 3 });
+  assert.match(h, /^<div class="prp-pot on"/); assert.match(h, /<b class="num">12<\/b> <span class="prp-pot-of">of 50 Seals<\/span>/); assert.match(h, /Your next win puts <b>\+8<\/b> in\. A loss empties it\./);
+  assert.match(h, /data-prp="cash">Cash in 12 Seals<\/button>/);
+  for (const [pt, step] of [[1, 1], [2, 1], [5, 1], [6, 2], [12, 3], [19, 3], [20, 4], [30, 5], [42, 6], [49, 6], [50, 7]]) assert.equal(stepOf(await show({ pt, pn: 1 })), String(step), pt + ' Seals');
+  assert.match(await show({ st: 6, pt: 42, pn: 6 }), /Your next win fills it, and all <b>50<\/b> Seals are paid at once\. A loss empties it\./);
+  assert.match(await show({ s: 1550, g: 5, gn: 'Gold III', pt: 20, pn: 4 }), /From Gold up the Pot takes no more\. Cash in, or a loss empties it\./);
+  assert.equal(await show({ s: 1550, g: 5, gn: 'Gold III' }), '', 'empty in Gold: not shown');
+  assert.match(await show({ pt: 12, pn: 3 }, { ends: Date.now() + 3600000 }), /The season ends within a day, and the Pot with it: cash in before then\./);
+  assert.doesNotMatch(await show({ pt: 12, pn: 3 }, { ends: Date.now() + 3 * PP.DAY }), /ends within a day/);
+  const O = page({ answers: { ppState: state() } }); O.m.view(); await tick(); assert.equal(potOf(O.m.view()), '', 'no Pot in the answer: none shown');
+  const C = page({ answers: { ppState: withPot({ lr: 3 }) } }); C.m.view(); await tick();
+  assert.match(C.m.view(), /<div class="prb-fw"><dt>Comeback<\/dt><dd>\+10 Seals waiting<\/dd><\/div>/);
+});
+
+test('Cash in: asked once, the Seals told, the standing from the answer; a promotion lets the draw go; an empty Pot refused', async () => {
+  const no = code => Object.assign(new Error('Your Pot is empty.'), { code: 'failed-precondition', details: { code } });
+  const ans = { ppState: withPot({ pt: 12, pn: 3 }), ppCash: { ok: true, d: 12, me: withPot({ s: 152 }).me } }, P = page({ answers: ans });
+  P.m.view(); await tick(); P.m.view();
+  P.click('cash'); assert.match(P.m.view(), /data-prp="cash" disabled>Cashing in…</); P.click('cash'); await tick();
+  assert.equal(P.calls.filter(c => c.op === 'ppCash').length, 1, 'once'); assert.deepEqual(P.calls.find(c => c.op === 'ppCash'), { op: 'ppCash' });
+  assert.match(P.toasts.at(-1), /Cashed in: 12 Seals from the Pot\./); assert.equal(P.PRP.busy, '');
+  assert.ok(P.calls.filter(c => c.op === 'ppState').length >= 2, 'the state read again');
+  /* a promotion by it: the draw of the old group is gone */
+  const U = page({ answers: { ppState: withPot({ s: 290, pt: 12, pn: 3 }), ppCash: { ok: true, d: 12, up: 1, me: withPot({ s: 302, g: 1, gn: 'Parchment III' }).me } } });
+  U.m.view(); await tick(); U.PRP.dr = { n: 5, sw: 1, cards: [] }; U.PRP.found = true; U.PRP.th = TH; U.click('cash'); await tick();
+  assert.equal(U.PRP.dr, null); assert.equal(U.PRP.found, false); assert.equal(U.PRP.th, '');
+  const E = page({ answers: { ppState: withPot({ pt: 12, pn: 3 }), ppCash: no('pp_pot') } });
+  E.m.view(); await tick(); E.click('cash'); await tick();
+  assert.equal(E.PRP.st.me.pt, 0, 'cashed in elsewhere: the page empties it'); assert.ok(E.PRP.msg); assert.doesNotMatch(E.m.view(), /data-prp="cash"/);
+  const Z = page({ answers: { ppState: withPot({}) } }); Z.m.view(); await tick(); Z.click('cash'); await tick();
+  assert.ok(!Z.calls.some(c => c.op === 'ppCash'), 'an empty one asks nothing');
+});
+
+test('the result tells the run, the Pot and the comeback, with the Pot as the match left it; Cash in beside Next match; not on the defending side', async () => {
+  const run = async (A, me, o = {}) => { const m = aWins(ppHand()); Object.assign(m.A, A); if (o.lost) { m.win = 'b'; m.sa = 2; m.sb = 3; } const P = page({ answers: { ppState: withPot(me), ppCash: { ok: true, d: +me.pt || 0, me: withPot({}).me } } });
+    P.m.view(); await tick(); P.m.start(m, o.side || 'a'); P.m.skip(); return P; };
+  const res = P => { const h = P.m.view(), i = h.indexOf('<div class="prp-res'); return h.slice(i, h.indexOf('</div>', h.indexOf('<div class="prp-btns">', i))); };
+  let P = await run({ rn: 3, pot: { a: 6, t: 12 } }, { st: 3, pt: 12, pn: 3 }), h = res(P);
+  assert.match(h, /3 in a row: <b>\+6<\/b> in the Pot, <b>12<\/b> Seals wait there/); assert.equal(stepOf(h), '3'); assert.match(h, /data-prp="cash">Cash in 12 Seals<\/button><button[^>]*data-prp="next"/);
+  const ids = [...P.m.view().matchAll(/ id="(prp-pot-[^"]+)"/g)].map(x => x[1]); assert.ok(ids.length > 10); assert.equal(new Set(ids).size, ids.length, 'the panel’s picture and the result’s share no id');
+  P.click('cash'); await tick(); h = res(P);
+  assert.match(h, /in the Pot, cashed in for <b>12<\/b> Seals/); assert.equal(stepOf(h), '0', 'and empty in the picture');
+  h = res(await run({ d: 74, rn: 7, pot: { a: 8, t: 0, p: 50 } }, {}));
+  assert.match(h, /<div class="prp-pot-p full">/); assert.equal(stepOf(h), '7'); assert.match(h, /7 in a row: the Pot is full, and its <b>50<\/b> Seals are in that/); assert.doesNotMatch(h, /data-prp="cash"/);
+  /* it runs over once: drawn again a moment later, it stands full; never with motion reduced (above) */
+  const O = page({ motion: '', answers: { ppState: withPot({}) } }), om = aWins(ppHand()); Object.assign(om.A, { d: 74, rn: 7, pot: { a: 8, t: 0, p: 50 } }); O.m.view(); await tick(); O.m.start(om, 'a'); O.m.skip();
+  assert.match(O.m.view(), /<div class="prp-pot-p full in">/); O.PRP.potAt.t -= 5000; assert.match(O.m.view(), /<div class="prp-pot-p full">/);
+  h = res(await run({ d: -18, pot: { x: 20 } }, { lr: 1 }, { lost: true })); assert.match(h, /The Pot is lost: 20 Seals were in it/); assert.equal(stepOf(h), '0');
+  h = res(await run({ d: 34, bk: 1, pot: { a: 2, t: 2 } }, { pt: 2, pn: 1 })); assert.match(h, /Comeback: <b>\+10<\/b> Seals in that, for a win after 3 losses or more in a row/); assert.match(h, /"prp-pot-r"><b>\+2<\/b> in the Pot/, 'a first win: no run to tell');
+  assert.match(res(await run({ rn: 4 }, { s: 1550, g: 5, st: 4 })), /<p class="prp-pot-r">4 in a row<\/p>/, 'in Gold: the run alone');
+  assert.doesNotMatch(res(await run({ rn: 3, pot: { a: 6, t: 12 } }, {}, { side: 'b' })), /in the Pot|in a row/, 'the other side’s Pot is its own');
+});
+
+test('the nation drawn: what a win puts in the Pot, the full Pot and the comeback in what it pays', async () => {
+  const draw = async (o, me) => { const c = { at: 0, u: 'u2', nm: 'Bland', rg: 'frostmarch', s: 180, g: 0, gn: 'Paper II', w: 4, l: 2, d: 0, win: 24, loss: -18, ...o };
+    const P = page({ answers: { ppState: { ...withPot(me), draw: { n: 5, sw: 1, cards: [c] } } } }); P.m.view(); await tick(); return P.m.view(); };
+  assert.match(await draw({ pot: { a: 8, t: 20 } }, { st: 3, pt: 12, pn: 3 }), /Win this for 4 in a row: <b>\+8<\/b> in the Pot, 20 Seals in all\. A loss empties it</);
+  assert.match(await draw({ pot: { a: 2, t: 2 } }, { st: 0 }), /A win: <b>\+2<\/b> in the Pot, 2 Seals in all</);
+  assert.match(await draw({ win: 74, pot: { a: 8, t: 0, p: 50 } }, { st: 6, pt: 42, pn: 6 }), /Win this for 7 in a row: the Pot is full, and its <b>50<\/b> Seals are in that/);
+  assert.match(await draw({ win: 34, bk: 1 }, { st: 0, lr: 3 }), /Your comeback: <b>\+10<\/b> in that/);
+  const h = await draw({}, {}); assert.doesNotMatch(h, /prd-pot|Your comeback/);
+});
+
+test('How it works and the tutorial tell of the Pot and the comeback; its words in French and Spanish', async () => {
+  const UI_D = {}, P = page({ answers: { ppState: withPot({}) } }); P.m.view(); await tick();
+  const h = P.m.view();
+  assert.match(h, /Matches you win in a row fill your <b>Pot<\/b>: 2 Seals for the first, 4 for the second, 6 for the third/); assert.match(h, /At 50 it is full and pays itself out/); assert.match(h, /your next win after 3 losses in a row pays 10 more/);
+  for (const lang of ['fr', 'es']) { const D = {}, Q = page({ lang, UI_D: D, answers: { ppState: withPot({}) } }); Q.m.view(); for (const k of ['The Pot', 'Empty', 'Cashing in…', 'Comeback', 'From Gold up the Pot takes no more. Cash in, or a loss empties it.', 'The season ends within a day, and the Pot with it: cash in before then.']) assert.ok(D[k] && D[k] !== k, lang + ': ' + k); }
+  assert.deepEqual(UI_D, {});
+});
