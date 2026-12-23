@@ -146,8 +146,8 @@ const all = []; const walk = async parent => { const c = await fetch(root.slice(
 await walk('');
 const told = all.filter(([, s]) => [r1.id, 'MmapA', 'MmapB', ...ids].some(x => s.includes(x))).map(([p]) => p);
 check('the database holds the marches and divisions, and nothing public names them', told.includes(`caForces/${me}/mar/${r1.id}`) && told.includes('caForces/' + me) && !told.some(p => /^(nations|nationx|caPublic|regionStatus)\//.test(p)), JSON.stringify([all.length, told]));
-/* refused by the rules (the emulator names the rule: "false for 'get' @ L1509"), not failed for another reason */
-const NO = `(x, e) => (/permission|insufficient|false for '(get|list)'/i.test((e && e.code) + ' ' + (e && e.message)) ? 'closed' : x + ': ' + (e && e.message))`;
+/* refused by the rules (the emulator's words: "false for 'get' @ L1509", "No matching allow statements"), not failed for another reason */
+const NO = `(x, e) => (/permission|insufficient|false for '(get|list)'|No matching allow/i.test((e && e.code) + ' ' + (e && e.message)) ? 'closed' : x + ': ' + (e && e.message))`;
 const got = await P.evaluate(([paths, no]) => { const f = (0, eval)(no); return Promise.all(paths.map(x => G.S.db.doc(x).get().then(() => x + ': read', e => f(x, e)))); }, [told, NO]);
 check('every one of those is closed to the other tester', told.length >= 4 && got.every(x => x === 'closed'), JSON.stringify(got));
 const lists = await P.evaluate(([uid, no]) => { const f = (0, eval)(no); return Promise.all([['caForces/' + uid + '/mar', 'go'], ['caForces/' + uid + '/bas', 'x'], ['caDue', 'x'], ['caHex', 'x']].map(([c, st]) => G.S.db.collection(c).where('st', '==', st).get().then(() => c + ': read', e => f(c, e)))); }, [me, NO]);
