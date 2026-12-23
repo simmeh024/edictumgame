@@ -46,7 +46,7 @@ test('each piece is drawn: its hooks, its styles, and the painted pictures in a 
   for (const w of ["case 'ps-cassette':outline=", "te==='te-shag'", "tb==='tb-cord'", "sgPinLayer('pn-tvtower',"]) assert.ok(src.includes(w), w);
   for (const w of ['.hero.cd-coastroad{', '.shop-cm.cd-coastroad{', '.bub.lpx.lp-i-fanfold{', '.dm-wax.ls-rt-disc{', '.dm-pm.lm-caravan', '.np-tape', '[data-accent="disco"]', '.mf-splitflap::after{']) assert.ok(css.includes(w), w);
   assert.ok(!/undefined|NaN/.test(css));
-  assert.ok(/const \{ RTK \} = G0;/.test(art)); assert.ok(mine.includes('LZ_API.retroart=()=>({RTK})'), 'the game lends it its tools');
+  assert.ok(/const \{RTK\} = G;/.test(art)); assert.ok(mine.includes('LZ_API.retroart=()=>({RTK})'), 'the game lends it its tools');
   assert.match(src, /const PK_RETRO=new Set\(\['scene:retropack','dome:mo-jukebox','pin:pn-tvtower','card:coastroad','wax:disc','post:caravan'\]\)/);
   /* a paper's pictures keep their places over the bubble's own ground (a shorthand there would put both rows of holes at the left) */
   assert.match(css, /\.bub\.lpx\.lp-i-fanfold\{[^}]*background-position:0 0,100% 0,24px 0/);
