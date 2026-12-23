@@ -516,7 +516,7 @@
       "kind": "once",
       "added": "2026-12-03",
       "amount": 149,
-      "grantsV": 7,
+      "grantsV": 8,
       "grants": [
         "sh-hoplon",
         "c-lambda",
@@ -546,7 +546,7 @@
         "lg-s-laconic",
         "cn-obol",
         "cm-bronze",
-        "a-crimson",
+        "a-laconian",
         "t-laconic",
         "np-meander",
         "mo-hoplite",

@@ -80,7 +80,7 @@ const SHOP_NONE=new Set();
     ['rp-corinth','portrait','Corinthian helmet'],['rp-pilos','portrait','Pilos cap'],['rp-cloak','portrait','Pinned cloak'],['s-laconic','stamp','So Be It'],['in-laconia','inscription','Laconian inscription'],
     ['ps-hoplon','ppshape','Round Shield'],['cd-blackfig','card','Black-Figure Krater'],['te-olive','territory','Olive Terraces'],['tb-spears','boundary','Spear Line'],['hx-crimson','mapcol','Laconian Crimson'],
     ['hx-bronze','mapcol','Burnished Bronze'],['lp-i-skytale','paper','Skytale Strip'],['lp-i-ostrakon','paper','Ostrakon'],['ls-s-lambda','seal','Lambda Seal'],['lm-runner','postmark','Day-Runner Post'],
-    ['lg-s-laconic','sign','Laconic sign-off'],['cn-obol','cunote','Iron Spits'],['cm-bronze','cumetal','Burnished bronze'],['a-crimson','accent','Laconian Crimson'],['t-laconic','title','the Laconic']])add(id,k,n,'sparpack');
+    ['lg-s-laconic','sign','Laconic sign-off'],['cn-obol','cunote','Iron Spits'],['cm-bronze','cumetal','Burnished bronze'],['a-laconian','accent','Laconian Crimson'],['t-laconic','title','the Laconic']])add(id,k,n,'sparpack');
   /* the Valentine's Pack (17 December 2026): twelve pieces for the February sale, drawn in its own file
      (game/parts/js/2026-12-17-valentine-pack.js) */
   for(const [id,k,n] of [['sh-heart','shield','Sweetheart shield'],['c-lovebirds','charge','Lovebirds'],['e-lovebirds','emblem','Lovebirds'],['f-lace','frame','Paper Lace'],['p-hearts','pattern','Hearts'],
