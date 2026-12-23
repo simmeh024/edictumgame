@@ -198,7 +198,7 @@ const CA_PARTS=Object.freeze({
 const caEach=f=>Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k=>[k,Object.freeze(f(k))])));
 /* what each part adds: the callable ops (the server refuses them outside the Forbidden Reach while the part is off) and the
    fields of a nation's record */
-const CA_OPS=caEach(k=>k==='ca1'?['caResolve','caBase','caBaseUp','caBld','caDivNew','caDivMove','caDivDisband','caReadyUp','caBaseMove','caCmdUp','caMarch','caMarchBack','caPhase','caPhaseFin','caSection','caPower','caOrder','caOrderOff','caCasus','caCasusAns']:[]);
+const CA_OPS=caEach(k=>k==='ca1'?['caResolve','caBase','caBaseUp','caBld','caDivNew','caDivMove','caDivDisband','caReadyUp','caBaseMove','caCmdUp','caMarch','caMarchBack','caPhase','caPhaseFin','caSection','caPower','caOrder','caOrderOff','caCasus','caCasusAns','caCasusSee']:[]);
 /* ca1's fields: cbe, the price set aside for a military base's founding (#797), and cde, for a design phase (#814) or a section upgrade (#815); coe, the price set aside for an order of units, and cor, the orders called off whose materials are back (#819). Doctrina Imperii's fields (#960; game/parts/js/2026-12-18-doctrina-gate.js), all in the shared half of the record: R1
    gv (the settled government), ih (the institutions' history), inm (institution names the player built); R2 dc (the
    doctrine), dct (days held per doctrine). The server saves them only where their part is on (caHold) */
@@ -206,7 +206,7 @@ const CA_FIELDS=caEach(k=>k==='ca1'?['cbe','cde','coe','cor']:k==='di1'?['gv','i
 /* the feature groups, one lever each (#794): its name, the parts its features ship in, its callable ops. The keys are
    stored in the switches' document (lv), so they never change */
 const CA_GROUPS=Object.freeze({
-  cb:Object.freeze({n:'Casus belli',parts:Object.freeze(['ca1']),ops:Object.freeze(['caCasus','caCasusAns'])}),
+  cb:Object.freeze({n:'Casus belli',parts:Object.freeze(['ca1']),ops:Object.freeze(['caCasus','caCasusAns','caCasusSee'])}),
   camp:Object.freeze({n:'Campaigns',parts:Object.freeze(['ca2']),ops:Object.freeze([])}),
   mkt:Object.freeze({n:'The market and aid',parts:Object.freeze(['ca4']),ops:Object.freeze([])}),
   spy:Object.freeze({n:'Spies, leaks and bombing',parts:Object.freeze(['ca3','ca2']),ops:Object.freeze([])}),
