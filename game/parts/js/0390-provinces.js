@@ -223,7 +223,7 @@ NAV_WORDS.provinces='provinces states counties cantons prefectures departments o
 const PRV_NAV=Object.defineProperty(['provinces','Provinces'],1,{get(){try{return prvT2(S.nation);}catch(e){return 'Provinces';}},enumerable:true});
 navGroups=(f=>function(){const g=f.apply(this,arguments);let on=false;try{on=prvOnRec(S.nation);}catch(e){}if(on)return g;for(const x of g)x.items=x.items.filter(it=>it[0]!=='provinces');return g.filter(x=>x.items.length);})(navGroups);
 extView=(f=>function(v){let h=f.apply(this,arguments);if(v==='customise')try{h=prvCzInject(h);}catch(e){}return h;})(extView);
-go=(f=>function(v){S.cxSeat=null;if(v!=='provinces')PRV.ui.edit=false;PRV.ui.msg='';PRV.ui.pick='';PRV.ui.cur=-1;return f.apply(this,arguments);})(go);
+go=(f=>function(v){S.cxSeat=null;if(v!=='provinces')Object.assign(PRV.ui,{edit:false,sheet:0,fill:null,tick:null});PRV.ui.msg='';PRV.ui.pick='';PRV.ui.ask=null;PRV.ui.cur=-1;return f.apply(this,arguments);})(go);
 NATION_SECTIONS.push(nvTag('land',(x,now)=>prvNationSec(x,now)));
 vsAdd('prv',(x,now)=>prvVisitSec(x,now));
 factbook=(f=>function(n){const h=f.apply(this,arguments);let r='';try{r=prvFactRow(n);}catch(e){}return r?h.replace(/(<div><dt>Cities<\/dt><dd>[\s\S]*?<\/dd><\/div>)/,'$1'+r):h;})(factbook);
@@ -233,15 +233,16 @@ NOTIF_SOURCES.push((n,now)=>{
   if(!n||n.npc||!prvOnRec(n))return [];const T=territory(),i=T.byId[myId()];if(i===undefined)return [];
   const N=prvPops(T,prvNatWith(T,i,n.prov)),out=[];
   for(const p of N.prov){if(!p.cells.length)continue;const t=prvDisloyalAt(n,p,N,now);if(t==null||now-t>14*DAY)continue;
-    out.push({t,k:'prov',kl:prvT2(n),txt:`${p.q.g.nm}, ${prvLtOf(n,p.q)} of ${p.nm}, has turned disloyal (loyalty ${Math.round(prvLoy(n,p,N,now))}). Give ${p.nm} more autonomy, or replace the ${prvLow(prvLtOf(n,p.q))}.`,go:'provinces'});}
+    out.push({t,k:'prov',kl:prvT2(n),txt:`${p.q.g.nm}, ${prvLtOf(n,p.q)} of ${p.nm}, has turned disloyal (loyalty ${Math.round(prvLoy(n,p,N,now))}). Give ${p.nm} more autonomy, or replace the ${prvLow(prvLtOf(n,p.q))}.`,go:'provinces',dl:'prv:'+p.id});}
   return out.slice(0,3);
 });
 
 HELP_EXT.push({k:'provinces',t:'Provinces and states',body:n=>{const T2=n?prvT2(n):'Provinces',t1=prvLow(n?prvT1(n):'Province'),t2=prvLow(T2);
   return `<p>Any player nation may divide itself into provinces, or states, counties, cantons, prefectures, departments, oblasts, shires, duchies, lands, earldoms, marches, baronies, palatinates, voivodeships, emirates, satrapies, banates or territories. It is off until you switch it on in <button type="button" class="linkish" data-act="prv-cz">Customise</button>, where you also choose the word, and what their leaders are called: governors, dukes and duchesses, counts, prefects and more, or a title of your own. Switched on, ${esc(prvLow(n&&n.prov?T2:'they'))} get a page of their own in the menu, under Your nation. Switching off hides them and keeps everything.</p>
-  <p><b>Borders.</b> Every hex you hold belongs to the ${esc(t1)} whose seat is nearest through your own land, unless you move it by hand. A capital ${esc(t1)} is made round your capital, and a second round your second city if you have one. You may have one for every ${PRV_PER} hexes you hold (up to ${PRV_MAXL}), each with at least ${PRV_MIN} hexes, and each must stay in one piece: a move that would cut one in two is refused. When you merge two, the one that remains keeps the other’s seat as an old seat, so no border moves; a new ${esc(t1)} may not cut between two of its seats until you remove its old seats from its panel on the ${esc(T2)} page. New land joins the nearest; lost land leaves; a seat lost in war moves to the nearest hex still held.</p>
+  <p><b>Borders.</b> Every hex you hold belongs to the ${esc(t1)} whose seat is nearest through your own land, unless you move it by hand. A capital ${esc(t1)} is made round your capital, and a second round your second city if you have one. You may have one for every ${PRV_PER} hexes you hold (up to ${PRV_MAXL}), each with at least ${PRV_MIN} hexes, and each must stay in one piece: a move that would cut one in two is refused. When you merge two, the one that remains keeps the other’s seat as an old seat, so no border moves; a new ${esc(t1)} may not cut between two of its seats until you remove its old seats on its Land tab on the ${esc(T2)} page. New land joins the nearest; lost land leaves; a seat lost in war moves to the nearest hex still held.</p>
   <p><b>People.</b> Each ${esc(t1)} counts the people of its cities, and a share of the countryside by its hexes and what they yield, so together they add up to the nation exactly.</p>
   <p><b>Governors, councils and autonomy.</b> Each ${esc(t1)} has a governor with two traits (a Builder speeds construction, a Farmer adds food from its land, an Iron Fist cuts crime and costs happiness, and so on), and may have a council of a Treasurer, a Constable and a Planner. Council skill gives the usual effect; new appointees also have a profile with a benefit and a drawback. Their effects reach the nation in proportion to the ${esc(t1)}’s share of the people, and all together never move a census figure by more than 2 points. More autonomy brings local happiness and civil rights but costs economy and building speed. Loyalty drifts with autonomy, traits and how the ${esc(t1)} is doing; a disloyal governor’s traits count half. Some edicts name a ${esc(t1)} and its governor, and can sack them, test their loyalty or change their autonomy. A few edicts are about the titles themselves: abolishing them, restoring them, or granting one for life.</p>
+  <p><b>Running many of them.</b> The ${esc(T2)} page starts with what needs you, each with its fix. Tick several in the list to change their autonomy, aim or title together, give each an aim to sort its candidates by, and let Fill them appoint the best fit for every empty seat. Rules for new ${esc(t2)} set how each new one starts. Whatever costs loyalty says so before it happens, and Undo takes your changes back.</p>
   <p><b>Flags and arms.</b> Each ${esc(t1)} flies a variant of your own flag or bears a variant of your arms until you design its own from the same patterns, emblems, shields and charges you hold.</p>
   <p><b>On the map.</b> Fine dashed lines mark the borders from mid zoom, and names appear closer in. The Provinces lens colours every player’s ${esc(t2)} in tints of its colour; the tile inspector and the tips name the ${esc(t1)}, its people and its governor.</p>`;}});
 
@@ -262,25 +263,20 @@ document.addEventListener('click',e=>{
   if(a==='prv-on'){prvSwitch(el.dataset.v==='1');return;}
   if(a==='prv-term'){prvSetTerm(el.dataset.v);return;}
   if(a==='prv-cz'){tutGo('customise','','cz-sec-v');return;}
-  if(a==='prv-go'){PRV.ui.sel=id;go('provinces');return;}
+  if(a==='prv-go'){PRV.ui.sel=id;PRV.ui.sheet=2;go('provinces');return;}
   if(a==='prv-city'){prvOpenCity(el.dataset.c);return;}
   if(a==='prv-seat-c'){prvSeat(id,+el.dataset.c);return;}
-  if(a==='prv-sel'){PRV.ui.sel=id;PRV.ui.pick='';PRV.ui.ren='';PRV.ui.msg='';render();const h=document.getElementById('prv-side-h');if(h&&el.closest('.prv-cards,.prv-tbl')){h.scrollIntoView({block:'start',behavior:mfxRM()?'auto':'smooth'});try{h.focus({preventScroll:true});}catch(err){}}return;}
-  if(a==='prv-edit'){PRV.ui.edit=!PRV.ui.edit;if(PRV.ui.edit)PRV.ui.sg=null;PRV.ui.msg=PRV.ui.edit?'Editing borders. Choose a tool, then click the map.':'';render();return;}
+  if(a==='prv-edit'){PRV.ui.edit=!PRV.ui.edit;PRV.ui.ask=null;if(PRV.ui.edit)Object.assign(PRV.ui,{sg:null,sheet:0,fill:null});PRV.ui.msg=PRV.ui.edit?'Editing borders. Choose a tool, then click the map.':'';PRV.ui.hush=1;render();return;}
   if(a==='prv-tool'){PRV.ui.tool=['add','seat','isle'].includes(el.dataset.v)?el.dataset.v:'move';PRV.ui.msg='';render();return;}
-  if(a==='prv-pick'){const r=el.dataset.r;PRV.ui.pick=PRV.ui.pick===r?'':r;render();return;}
+  if(a==='prv-pick'){const r=el.dataset.r;PRV.ui.pick=PRV.ui.pick===r?'':r;PRV.ui.ask=null;render();return;}
   if(a==='prv-person-rename'){PRV.ui.ren=el.dataset.r;PRV.ui.msg='';render();const input=document.getElementById('prv-person-'+PRV.ui.ren);if(input){input.focus();input.select();}return;}
   if(a==='prv-person-cancel'){PRV.ui.ren='';render();return;}
   if(a==='prv-appoint'){prvAppoint(id,el.dataset.r,+el.dataset.j);return;}
   if(a==='prv-dismiss-c'){prvDismissC(id,+el.dataset.r);return;}
-  if(a==='prv-dismiss-g'){prvDismissG(id);return;}
-  if(a==='prv-aut'){prvSetAut(id,+el.dataset.v);return;}
-  if(a==='prv-merge'){const s=document.getElementById('prv-mrg');if(s)prvMerge(id,+s.value);return;}
   if(a==='prv-old'){prvDropOld(id);return;}
   if(a==='prv-flag'){prvFlagEdit(id,el.dataset.f,el.dataset.v);return;}
-  if(a==='prv-fopen'){const d=el.closest('details');PRV.ui.open=d&&d.open?'':'f'+id;return;}
 });
-document.addEventListener('change',e=>{const el=e.target;if(el&&el.id==='prv-selp'){PRV.ui.sel=+el.value;PRV.ui.pick='';PRV.ui.ren='';PRV.ui.msg='';render();}});
+document.addEventListener('change',e=>{const el=e.target;if(el&&el.id==='prv-selp'){prvPick(+el.value);render();}});
 document.addEventListener('submit',e=>{const f=e.target;if(!f)return;if(f.dataset.prvPerson!==undefined){e.preventDefault();const role=f.dataset.prvPerson,i=document.getElementById('prv-person-'+role);prvRenamePerson(+f.dataset.id,role,i?i.value:'');return;}if(f.id!=='prv-ren-form')return;e.preventDefault();const i=document.getElementById('prv-ren');prvRename(+f.dataset.id,i?i.value:'');});
 
 /* ───────── provinces: suggested borders (11 December 2026) ─────────
@@ -555,6 +551,8 @@ function prvSgCur(){
 function prvSgDraw(T){if(!PRV.ui.sg||S.view!=='provinces')return null;const v=prvSgCur();return v&&v.N&&!v.err&&!v.same&&v.i===T.byId[myId()]?v:null;}
 const PRV_SG_ORD=['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth'];
 function prvSgNth(k){const w=PRV_SG_ORD[k]||ordinal(k);return (/^[aeiou]/.test(w)||/^(8|11|18)/.test(w)?'an ':'a ')+w;}
+/* the first few of a long list, and how many more (a plan for a dozen new divisions named every one of them) */
+const prvSgFew=(a,k)=>a.length>(k||3)+1?a.slice(0,k||3).join(', ')+' and '+(a.length-(k||3))+' more':list(a);
 function prvSgHTML(n,N){
   const sg=PRV.ui.sg;if(sg.k>N.max)sg.k=N.max;if(sg.k<1)sg.k=1;const v=prvSgCur(),t1=prvLow(prvT1(n)),t2=prvLow(prvT2(n)),T1=prvT1(n),act=N.prov.filter(p=>!p.dorm).length,word=k=>k===1?t1:t2;
   const seg=(lab,id,act0,list,cur)=>`<div class="prv-pr"><span class="prv-pl" id="${id}">${lab}</span><div class="seg" role="group" aria-labelledby="${id}">${list.map(([k,l])=>`<button type="button" class="seg-b${cur===k?' on':''}" id="prv-sg-${act0}-${k}" data-act="prv-sg-${act0}" data-v="${k}" aria-pressed="${cur===k}">${esc(l)}</button>`).join('')}</div></div>`;
@@ -565,13 +563,15 @@ function prvSgHTML(n,N){
   else{
     ok=true;const I=v.info,nm=x=>`<b>${esc(x.nm)}</b>`;
     if(v.got<v.k)lines.push(`Only ${v.got} fit: each ${esc(t1)} needs at least ${PRV_MIN} hexes in one piece.`);
-    if(I.added.length)lines.push(`New: ${list(I.added.map(x=>{const b=[x.from?'from '+esc(x.from):'',x.g?esc(prvLtOf(n,null,{nm:x.g})+' '+x.g):''].filter(Boolean);return nm(x)+(b.length?` (${b.join(', ')})`:'');}))}.`);
-    if(v.mode==='redraw'&&I.kept.length)lines.push(`Kept, with their names, leaders and flags: ${list(I.kept.map(nm))}. Their borders move${I.kept.some(x=>x.moved)?' and some seats move':''}.`);
+    if(I.added.length)lines.push(`New: ${prvSgFew(I.added.map(x=>{const b=[x.from?'from '+esc(x.from):'',x.g?esc(prvLtOf(n,null,{nm:x.g})+' '+x.g):''].filter(Boolean);return nm(x)+(b.length?` (${b.join(', ')})`:'');}))}.`);
+    if(v.mode==='redraw'&&I.kept.length)lines.push(`Kept, with their names, leaders and flags: ${prvSgFew(I.kept.map(nm))}. Their borders move${I.kept.some(x=>x.moved)?' and some seats move':''}.`);
     if(v.mode==='add'&&I.added.length)lines.push('No other border moves.');
-    for(const x of I.merged||[])lines.push(`${nm(x)} merges into ${esc(x.into)}${x.g?`; its ${esc(prvLow(prvLtOf(n,(n.prov.l||[]).find(v=>v.id===x.id))))}, ${esc(x.g)}, steps down`:''}.`);
-    if(I.ended.length)lines.push(`${list(I.ended.map(nm))} ${I.ended.length===1?'ends':'end'}${I.ended.some(x=>x.g)?`; ${list(I.ended.filter(x=>x.g).map(x=>esc(x.g)))} ${I.ended.filter(x=>x.g).length===1?'steps':'step'} down`:''}.`);
+    if((I.merged||[]).length>4)lines.push(`${prvSgFew(I.merged.map(nm))} merge into their neighbours, and their ${esc(prvLow(prvLtAll(n)))} step down.`);
+    else for(const x of I.merged||[])lines.push(`${nm(x)} merges into ${esc(x.into)}${x.g?`; its ${esc(prvLow(prvLtOf(n,(n.prov.l||[]).find(v=>v.id===x.id))))}, ${esc(x.g)}, steps down`:''}.`);
+    if(I.ended.length)lines.push(`${prvSgFew(I.ended.map(nm))} ${I.ended.length===1?'ends':'end'}${I.ended.some(x=>x.g)?`; ${prvSgFew(I.ended.filter(x=>x.g).map(x=>esc(x.g)))} ${I.ended.filter(x=>x.g).length===1?'steps':'step'} down`:''}.`);
     if(v.mode==='redraw'&&(I.hand||I.old))lines.push(`This clears ${[I.hand?(I.hand===1?'one hex':I.hand+' hexes')+' placed by hand or by an earlier plan':'',I.old?(I.old===1?'one old seat':I.old+' old seats'):''].filter(Boolean).join(' and ')}.`);
     if(v.plain)lines.push(v.plain>=2?`Here the borders follow the nearest seat: following hills and rivers would need more than ${PRV_MAXX} hexes moved by hand.`:`The sizes are left uneven here: evening them out would need more than ${PRV_MAXX} hexes moved by hand.`);
+    const rl=I.added.length&&typeof prvpRuleWords==='function'?prvpRuleWords(n):[];if(rl.length)lines.push(`By your rules for new ${esc(t2)}: ${esc(rl.join(', '))}.`);
     try{const pk=Math.max(n.prpk||0,n.prov.l.length),gain=prvCredits({prpk:Math.max(pk,v.P.l.length),prov:{on:1,l:[]}})-prvCredits({prpk:pk,prov:{on:1,l:[]}});if(gain>0)lines.push(`${gain} land credits come with ${I.added.length===1?'it':'them'}.`);}catch(e){}
   }
   const rows=ok&&v.N?v.N.prov.filter(p=>!p.dorm).sort((a,b)=>b.pop-a.pop):[];
@@ -596,8 +596,8 @@ function prvSgUse(){
   if(!ok)return false;
   const n=S.nation,t1=prvLow(prvT1(n)),t2=prvLow(prvT2(n)),I=R.info,gain=prvPeak(n)>pk0&&pk0>0?prvCredits(n)-cr0:0;
   PRV.ui.sg=null;PRV.sgMemo=null;if(I.added.length)PRV.ui.sel=I.added[0].id;
-  PRV.ui.msg=[`${n.name} now has ${R.got===1?'one '+t1:R.got+' '+t2}.`,I.added.length?`New: ${list(I.added.map(x=>x.nm+(x.g?' ('+prvLtOf(n,null,{nm:x.g})+' '+x.g+')':'')))}.`:'',
-    (I.merged||[]).length?`Merged: ${list(I.merged.map(x=>x.nm+' into '+x.into))}.`:'',I.ended.length?`Ended: ${list(I.ended.map(x=>x.nm))}.`:'',gain>0?`${gain} land credits come with ${I.added.length===1?'it':'them'}.`:''].filter(Boolean).join(' ');
+  PRV.ui.msg=[`${n.name} now has ${R.got===1?'one '+t1:R.got+' '+t2}.`,I.added.length?`New: ${prvSgFew(I.added.map(x=>x.nm+(x.g&&I.added.length<=4?' ('+prvLtOf(n,null,{nm:x.g})+' '+x.g+')':'')))}.`:'',
+    (I.merged||[]).length?`Merged: ${prvSgFew(I.merged.map(x=>x.nm+' into '+x.into))}.`:'',I.ended.length?`Ended: ${prvSgFew(I.ended.map(x=>x.nm))}.`:'',gain>0?`${gain} land credits come with ${I.added.length===1?'it':'them'}.`:''].filter(Boolean).join(' ');
   render();return true;
 }
 document.addEventListener('click',e=>{
@@ -613,8 +613,12 @@ document.addEventListener('click',e=>{
   else return;
   render();
 });
-/* the bell's notice opens the panel (deep link 'prvplan') */
+/* the bell's notice opens the panel (deep link 'prvplan'); a disloyal leader's opens their division with the candidates
+   to replace them, under the button that gives it more autonomy ('prv:<id>') */
 dlPlan=(f=>function(spec){
+  const pm=/^prv:(\d+)$/.exec(spec);
+  if(pm){const n=S.nation,id=+pm[1];if(!n||n.npc||!prvOnRec(n)||!n.prov.l.some(q=>q.id===id))return null;
+    return {view:'provinces',setup:()=>{prvPick(id);const q=S.nation.prov.l.find(v=>v.id===id);Object.assign(PRV.ui,{tab:'p',pick:q&&!prvLife(q.g)?'g':'',sheet:2,edit:false,sg:null});},target:'#prv-side-h'};}
   if(spec==='prvplan'){const n=S.nation;if(!n||n.npc||!prvOnRec(n))return null;return {view:'provinces',setup:()=>{prvSgOpen();},target:'#prv-plan'};}
   return f.apply(this,arguments);})(dlPlan);
 

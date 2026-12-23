@@ -73,7 +73,7 @@ check('a save records the Dragon a division flies, with nothing else asking it t
 await page.evaluate(() => { location.hash = '#provinces'; }); await until(() => G(() => window.__game.S.view === 'provinces'));
 const pid = await G(() => window.__game.S.nation.prov.l[0].id), pname = await G(() => window.__game.S.nation.prov.l[0].nm);
 await page.click(`[data-act="prv-sel"][data-id="${pid}"]`);
-await page.evaluate(id => { const d = document.getElementById('prv-fd-' + id); if (d) d.open = true; }, pid);
+await page.click('#prv-t-k');
 check('the division’s flag shows with a way into the Studio, and no designer of its own', await until(async () => !!(await page.$(`#prv-fs-${pid}`)) && !(await page.$('#prv-side [data-fgl-canvas]')) && !(await page.$('#prv-side .fgd'))), await page.evaluate(() => document.getElementById('prv-side')?.innerText.slice(-400)));
 await page.$eval(`#prv-fd-${pid}`, e => e.scrollIntoView({ block: 'center' })); await sleep(200);
 await page.screenshot({ path: path.join(OUT, '1-division-page.png') });

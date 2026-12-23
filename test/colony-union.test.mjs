@@ -50,11 +50,11 @@ function load(over={}){
     addBonusCredits:(n,k)=>{const b=n.lcb||0;n.lcb=Math.min(b+k,30);return n.lcb-b;},dsBump:(n,k)=>{n.tly=n.tly||{};n.tly[k]=(n.tly[k]||0)+1;},
     gvDecree:()=>{md.decrees++;},mdOk:n=>(n.mdv??10)>=4,mdSpend:()=>{md.spent+=4;},mdShort:()=>'Not enough mandate: this needs 4.',mdCost:()=>4,
     applyEffects:(n,e)=>{fx.push(J(e));},landWait:()=>0,prvLow:s=>String(s).toLowerCase(),prvT2:()=>'Provinces',REG:{id:'r1'},
-    cleBtn:()=>'<cle>',cleOpen(){},prvSide:()=>'<section class="prv-side"><h3>Merge</h3><div class="prv-mrg"><button id="prv-mrg-b">Merge</button></div><p class="hint">Its leader steps down.</p><h3 class="prv-h3">Old seats</h3></section>',
+    cleBtn:()=>'<cle>',cleOpen(){},PRV_LAND_X:[],
     go(){},centerMain(){},mprSet(){},mapxSheet(){},requestAnimationFrame(){},NEAR_Z:4,
     ...over};
   ctx.globalThis=ctx;vm.createContext(ctx);
-  vm.runInContext((LND+'\n'+SEC).replace(/^const /gm,'var ').replace(/^let /gm,'var ')+'\nthis.X={lndGeoMemo,LND_UNION,LNU_HOW,LNU_ED,LNU_ISSUES,lndCleanC,lndGeo,lndActive,lndSlots,lndUpkeepOf,lndCityCols,lnuLinks,lnuCost,lnuWhere,lnuDmWhy,lnuIncWhy,lnuVoteWhy,lnuOdds,lnuYes,lnuDominion,lnuVote,lnuDecree,lnuTick,lndTick,lnuDue,lnuEdictK,lndColFor,lnuEdict,applyEffects,lndHomeAt,lndProvinceHome,lnuPrvNote,prvSide,lnuForm,lnuBtn,cleBtn,lndColRow,logLine,syncInbox};',ctx);
+  vm.runInContext((LND+'\n'+SEC).replace(/^const /gm,'var ').replace(/^let /gm,'var ')+'\nthis.X={lndGeoMemo,LND_UNION,LNU_HOW,LNU_ED,LNU_ISSUES,lndCleanC,lndGeo,lndActive,lndSlots,lndUpkeepOf,lndCityCols,lnuLinks,lnuCost,lnuWhere,lnuDmWhy,lnuIncWhy,lnuVoteWhy,lnuOdds,lnuYes,lnuDominion,lnuVote,lnuDecree,lnuTick,lndTick,lnuDue,lnuEdictK,lndColFor,lnuEdict,applyEffects,lndHomeAt,lndProvinceHome,lnuPrvNote,lnuForm,lnuBtn,cleBtn,lndColRow,logLine,syncInbox};',ctx);
   const cell=(q,r)=>r*W+q;
   return {ctx,X:ctx.X,N,cell,saved,toasts,clicks,fx,md,setT:t=>{T=t;}};
 }
@@ -266,12 +266,12 @@ test('a division seated in an incorporated colony is overseas no more, and says 
 
 test('merging divisions: the panel says it does not join a colony, and opens the step it is ready for',()=>{
   const W=world(),{X,T,n,cell}=W,p={id:2,nm:'East March',cells:[W.at,cell(21,5)]};
-  const h=X.prvSide(n,{},p,NOW,T);
-  assert.match(h,/<p class="hint">Its leader steps down\.<\/p><div class="lnu-prv" id="lnu-prv"><h3 class="prv-h3">Colonies here<\/h3>/,'right after the merge');
+  /* the Land tab of the divisions page draws what stands in PRV_LAND_X, right after the merger */
+  assert.deepEqual(W.ctx.PRV_LAND_X.map(f=>f===X.lnuPrvNote),[true]);const h=X.lnuPrvNote(n,p,T);
+  assert.match(h,/^<div class="lnu-prv" id="lnu-prv"><h3 class="prv-h3">Colonies here<\/h3>/);
   assert.match(h,/Merging provinces does not make a colony part of your homeland: provinces only divide your land up\./);
   assert.match(h,/<b>Mistral Landing<\/b>, a colony\. <button type="button" class="linkish lnu-b" data-act="lnu-open" data-id="l1">Make it a Dominion…<\/button>/);
   assert.equal(X.lnuPrvNote(n,{id:1,nm:'Home',cells:[W.cap]},T),'','no colony in it: nothing said');
-  assert.ok(!X.prvSide(n,{},{id:1,nm:'Home',cells:[W.cap]},NOW,T).includes('lnu-prv'),'nor on its panel');
   n.cln[0].dm=NOW-DAY;n.cln[0].rf=NOW;assert.match(X.lnuPrvNote(n,p,T),/a Dominion, voting on joining the homeland\. <button[^>]*>The referendum…</);
   W.bridgeLand();assert.equal(X.lnuPrvNote(n,p,T),'','joined: nothing to say');
 });

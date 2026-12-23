@@ -1014,12 +1014,6 @@ fpStats=(f=>function(tab,body,x,A){
   if(tab==='cities')return ppGreat();
   const h=f.apply(this,arguments);if(tab==='population'&&typeof h==='string')try{return h+ppPopSec(x);}catch(e){}return h;
 })(fpStats);
-/* the province card: its towns and its countryside */
-prvCard=(f=>function(n,N,p){
-  const h=f.apply(this,arguments);try{if(!p||p.dorm||!(p.pop>0))return h;const u=p.cpop/p.pop;
-    const line=`<p class="hint pp-prv">${ppPct(u)} of its ${cpFmt(p.pop)} people live in its towns and cities, ${cpFmt(Math.max(0,p.pop-p.cpop))} in the countryside.</p>`;
-    const at=h.lastIndexOf('</article>');return at>0?h.slice(0,at)+line+h.slice(at):h;}catch(e){return h;}
-})(prvCard);
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.PP=()=>({PP_AT,PP_K,PP_TAU,PP_DAYCAP,PP_FLOOR,ppRampIn,ppRampLeft,ppRampAdd,ppLose,ppFold,ppIncoming,ppPendOf,ppView,ppPlaces,ppCity,ppHex,ppWantAt,ppRootsOf,ppLoyalty,ppLostOf,ppPick,ppBreakAway,FC,fcNorm,fcApplyT,fcPop,fcJoin,fcPrice,PP_ISSUES,ppSealText});}catch(e){}
 function ppNpcBase(n,now){return ppPopRaw(n,now);}
 

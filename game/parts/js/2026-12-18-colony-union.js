@@ -296,13 +296,7 @@ function lnuPrvNote(n,p,T){
   return `<div class="lnu-prv" id="lnu-prv"><h3 class="prv-h3">Colonies here</h3><p class="hint">Merging ${esc(t2)} does not make a colony part of your homeland: ${esc(t2)} only divide your land up. A colony joins the homeland when its land touches the homeland’s, when a bridge or sea tunnel of yours links the two, or when you incorporate it: a colony with a city of its own becomes a Dominion, and after ${lnuDays(lnuWait(S.nation))} a Dominion on your capital’s land, or within ${SEA_LINK} hexes of water of your homeland, may join it.</p>
     <ul class="lnu-prv-l">${Ks.map(K=>`<li><b>${esc(lnuNm(K))}</b>, ${st(K)}. ${lnuBtn(K)}</li>`).join('')}</ul></div>`;
 }
-prvSide=(f=>function(n,N,p,now,T){
-  const h=f.apply(this,arguments);
-  try{const note=lnuPrvNote(n,p,T);if(!note)return h;
-    let at=-1;const b=h.indexOf('id="prv-mrg-b"');if(b>0){at=h.indexOf('</p>',b);if(at>0)at+=4;}
-    if(at<0)at=h.indexOf('<h3 class="prv-h3">Old seats');if(at<0)at=h.lastIndexOf('</section>');if(at<0)return h+note;
-    return h.slice(0,at)+note+h.slice(at);}catch(e){return h;}
-})(prvSide);
+PRV_LAND_X.push(lnuPrvNote);
 
 /* ── the edict (7): once, when the first Dominion may join the homeland ── */
 const LNU_ISSUES=[

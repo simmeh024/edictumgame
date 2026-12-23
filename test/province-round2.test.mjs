@@ -115,7 +115,8 @@ test('the record keeps the date of the last autonomy change only beside an auton
   assert.equal(one({ a: 3, at: t + 0.4 }).at, t, 'whole milliseconds');
 });
 test('raising or lowering the autonomy, by hand or by an edict, stamps the date', () => {
-  const setAut = grab(/function prvSetAut\(id,a\)\{[\s\S]*?\n\}/), eff = grab(/function prvEffect\(n,spec,iss\)\{[\s\S]*?\n\}/);
-  assert.match(setAut, /if\(a\)\{q\.a=a;q\.at=Date\.now\(\);\}else\{delete q\.a;delete q\.at;\}/);
+  const setAut = grab(/function prvAutTo\(n,P,T,i,id,a,now\)\{[\s\S]*?\n\}/), eff = grab(/function prvEffect\(n,spec,iss\)\{[\s\S]*?\n\}/);
+  assert.match(setAut, /if\(a\)\{q\.a=a;q\.at=now;\}else\{delete q\.a;delete q\.at;\}/);
+  assert.match(grab(/function prvSetAut\(id,a\)\{[\s\S]*?\n\}/), /prvAutTo\(n,P,T,i,id,a,Date\.now\(\)\)/);
   assert.match(eff, /if\(v\)\{q\.a=v;q\.at=now;\}else\{delete q\.a;delete q\.at;\}/);
 });

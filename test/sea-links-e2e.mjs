@@ -124,6 +124,7 @@ const where = () => p.evaluate(isle => { const T = G.territory(), i = T.byId[G.m
 const before = await where();
 const target = before[0] === B.id ? provs.find(q => q.id !== B.id) : B;
 await p.selectOption('#prv-selp', String(target.id)); await sleep(300);
+await p.click('#prv-t-l'); await sleep(200);
 /* single hex first: the island does not touch the target division, so the editor points to Move islands */
 await p.click('#prv-tool-move'); await clickOn('prov', spot.isle[0]);
 const msg1 = await text(p, '#prv-msg');
@@ -145,11 +146,14 @@ check('the merge list offers the other division', mergeOpts.length >= 1, mergeOp
 const capId = await p.evaluate(() => { const T = G.territory(), i = T.byId[G.myId()]; return G.SL.prvNatWith(T, i, G.S.nation.prov).capP.id; });
 check('the second division is not the capital one', capId !== B.id, String(capId));
 await p.selectOption('#prv-selp', String(capId)); await sleep(300);
-await p.selectOption('#prv-mrg', String(B.id)); await p.click('#prv-mrg-b'); await sleep(400);
+await p.selectOption('#prv-mrg', String(B.id)); await p.click('#prv-mrg-b'); await sleep(300);
+check('the merger says what goes before anything changes', /^Merge .+ into .+\?/.test(await text(p, '#prv-ask')) && await p.evaluate(() => G.S.nation.prov.l.length) === 2, await text(p, '#prv-ask'));
+await p.click('#prv-ask-go'); await sleep(400);
 const olds = await p.evaluate(() => G.S.nation.prov.l.map(q => ({ id: q.id, m: q.m || null })));
 check('a merger keeps the other seat as an old seat', olds.length === 1 && JSON.stringify(olds[0].m) === JSON.stringify([[sec, B.id]]), JSON.stringify(olds));
 const side = await text(p, '#prv-side');
 check('the panel explains the old seat and offers to remove it', /Old seats/i.test(side) && /kept its seat, so no border moved/.test(side) && await p.locator('#prv-old').count() === 1, side.slice(0, 200));
+await p.click('#prv-lv-cards'); await sleep(200);
 check('the card counts the old seat', /and one old seat/.test(await text(p, `#prv-c-${capId}`)));
 await p.click('#prv-tool-add'); await clickOn('prov', sec);
 const oldMsg = await text(p, '#prv-msg');
