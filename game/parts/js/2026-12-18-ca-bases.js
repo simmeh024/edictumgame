@@ -218,6 +218,8 @@ function cabUpHTML(p,now){
     (miss.length?`<p class="hint">You need ${esc(list(miss))} more.</p>`:'')+msg+`</div>`;
 }
 /* the form for a hex: its name (Another name), its kind, the price, and the button; or why a base cannot stand there */
+/* what a base founded comes with: its starter division (#820, functions/ca-starter.js) */
+const cabStarter=()=>{const v=caCfg('starter.units')||[],u=['Bolt-action rifle','Landship'].map((m,i)=>v[i]>0?`${v[i]} ${m}${v[i]===1?'':'s'}`:'').filter(Boolean);return u.length?` It comes with a division of ${list(u)}, free.`:'';};
 function cabFormHTML(c,T,now){
   const why=cabProblem(c,T,now),nth=cabCounted()+1,price=cabPrice(nth);
   const msg=CAB.msg&&CAB.mc===c?`<p class="war-msg" role="alert">${esc(CAB.msg)}</p>`:'';
@@ -227,7 +229,7 @@ function cabFormHTML(c,T,now){
   return `<div class="cab-form" data-c="${c}"><div class="cab-row">${cabSVG(1,cabFlag(T,myId()),P.nm,'cab-pic cab-sm')}<div><p class="cab-nm"><b>${esc(P.nm)}</b></p>`+
     `<button type="button" class="linkish small" data-act="cab-name" data-c="${c}">Another name</button></div></div>`+
     `<fieldset class="cab-kinds"><legend class="lbl">Its kind</legend>${CAB_LAND.map(k=>`<label><input type="radio" name="cab-k-${c}" data-act="cab-kind" data-c="${c}" value="${k}"${P.k===k?' checked':''}> ${CAB_KINDS[k]}</label>`).join(' ')}</fieldset>`+
-    `<p class="hint">Your ${cabOrd(nth)} base costs ${esc(costText(price))}. It does not count as one of your cities.</p>`+
+    `<p class="hint">Your ${cabOrd(nth)} base costs ${esc(costText(price))}.${esc(cabStarter())} It does not count as one of your cities.</p>`+
     `<button type="button" class="btn" data-act="cab-found" data-c="${c}"${miss.length||busy?' disabled':''}>${busy&&CAB.mc===c?'Founding…':'Found '+esc(P.nm)}</button>`+
     (miss.length?`<p class="hint">You need ${esc(list(miss))} more.</p>`:'')+msg+`</div>`;
 }
@@ -259,7 +261,7 @@ function cabCitiesHTML(){
   else if(lim)h+=`<p class="hint">${esc(lim)}</p>`;
   else if(price&&CAB.mine!==null){
     const sites=cabSites(T,now),miss=lacking(price,cabHave(now));
-    h+=`<h3 class="h3">Found a base</h3><p class="hint">Your ${cabOrd(nth)} base costs ${esc(costText(price))}.${miss.length?` You need ${esc(list(miss))} more.`:''}</p>`;
+    h+=`<h3 class="h3">Found a base</h3><p class="hint">Your ${cabOrd(nth)} base costs ${esc(costText(price))}.${esc(cabStarter())}${miss.length?` You need ${esc(list(miss))} more.`:''}</p>`;
     h+=sites.length?`<ul class="cab-sites">${sites.map(c=>{const P=cabPick(c);return `<li><span>${esc(cap1(placePhrase(c)))}</span> <button type="button" class="btn sm" data-act="cab-found" data-c="${c}"${miss.length||CAB.busy?' disabled':''}>Found ${esc(P.nm)}</button> <button type="button" class="linkish small" data-act="cab-show" data-c="${c}">Map</button></li>`;}).join('')}</ul>`
       :`<p class="hint">No hex of your land can take a base just now.</p>`;
     h+=`<p class="hint">Or pick any hex of your land on the <button type="button" class="linkish" data-act="go" data-v="map">map</button>, and found it from there.</p>`;
@@ -336,7 +338,7 @@ async function cabFound(c){
   if(Array.isArray(CAB.mine)&&!CAB.mine.some(x=>x.id===b.id)){CAB.mine=CAB.mine.concat([b]);CAB.ver++;}
   S.cabSel=null;CAB.msg='';CAB.mc=-1;
   if(S.view==='map'){try{updateMapPanel();redrawMaps();}catch(e){render();}}else render();
-  toast(`${b.nm} has been founded ${placePhrase(b.c)}.`);
+  toast(`${b.nm} has been founded ${placePhrase(b.c)}${r.starter&&r.starter.div?', with a division of its own':''}.`);
 }
 /* a price set aside and saved, then the server asked for what it pays (ask(send) sends one civic request, with the
    payment's id). A payment set aside before that paid for nothing goes to this price when it covers it; one that does not

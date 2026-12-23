@@ -2,7 +2,7 @@
 
 Operation Citadel Ares, part 1b (#797 and #798; ideas 38 to 42, 51, 438 and 477 in the private design document). Code:
 `functions/ca-bases.js` (the server's ops), `functions/ca-base-levels.js` (how many, the levels, and the resolver's
-handler) and `game/parts/js/2026-12-18-ca-bases.js` (the page).
+handler), `functions/ca-starter.js` (the starter division, #820) and `game/parts/js/2026-12-18-ca-bases.js` (the page).
 
 A Military Base is a new kind of city. A nation founds it on its own land, from the Cities page or from the map. It is
 not one of the nation's cities:
@@ -124,6 +124,28 @@ These are proposed and wait for the owner's OK.
   most. An upgrade called off has no `up` left, and its event is dropped (`ca_base_stale`).
 - One upgrade at a time for a base; several bases may be raised at once.
 
+## The starter division
+
+Every base a nation founds comes with a small division, free (#820): `starter.units` of the tier I small-arms model and
+the tier I tank, 20 Bolt-action rifles and 10 Landships.
+
+- **It is written by the server**, in the founding's own transaction (`baseFound`, `starterOf`). Its units are sealed in
+  the army ledger as built (`build`, `r` the base's id) and its forming as a `div` entry, in one seal with the base.
+- **It is a division like any other**: the next number of the nation's, Green, at readiness grade I, under a Colonel. Its
+  units have the mark the nation's design of the model has at that moment. The nation may move, split or disband it.
+- **Once a base.** It comes from a founding alone: a base raised a level brings none, and a founding refused or a payment
+  sent again writes nothing.
+- **The base Muster Day gives brings none** (`docs/ca-muster.md`): `musterNation` writes that base itself, with the
+  divisions it musters. The first base a nation founds after that brings one, as each founding does.
+- **No room for a division**: when the nation has as many divisions as it may (`DIVS_MAX`, 60), or the config lets the
+  base hold none, the units wait in the new base's reserve.
+- **Past the manpower pool, or without Barracks blocks**, it still comes. Both only warn, as for an order for units
+  (`docs/ca-manpower.md`). Its 18,000 soldiers fit the first level of Barracks blocks.
+- **It counts at once** for the nation's Military Power, so the founding writes the title the army has now
+  (`docs/ca-power.md`).
+
+With `starter.units` at 0, 0 a founding brings none.
+
 ## The price
 
 `bases.price.timber`, `bases.price.iron` and `bases.price.goods` in `functions/ca-config.json`: one value for each base by
@@ -166,7 +188,8 @@ the nation's bases, since the price goes by the base's number.
 Through the civic callable: `civic({op: 'caBase', c, k, w, pay})`
 
 - `c` the hex, `k` the kind (`'fort'` or `'camp'`), `w` the name's word, `pay` the id of the payment set aside.
-- → `{ok: true, base: {id, c, k, w, nm, lv, at, p, n, pay, cv}, sealed}`, or refused with a code:
+- → `{ok: true, base: {id, c, k, w, nm, lv, at, p, n, pay, cv}, starter: {div, units: [{m, mk, c}]}, sealed}` (`div`
+  is `''` when its units wait in the reserve), or refused with a code:
 
 | Code | Why |
 | --- | --- |
@@ -186,11 +209,15 @@ Paced per player (`cab:`): ten at once, then one every five seconds.
 
 In one transaction the server:
 
-- reads the nation's ledger head, its saved record (its region, the payment, the land it made), its bases, the region's
-  public summaries, the hex's free city and the region's founding lock;
-- seals the founding in the army ledger: a `base` entry, the base at level 1 (`functions/ca-ledger.js`, `o: 'caBase'`);
+- reads the nation's ledger head, its saved record (its region, the payment, the land it made), its army record, its
+  designs of the models it has units of, its bases, the region's public summaries, the hex's free city and the region's
+  founding lock;
+- seals the founding in the army ledger: a `base` entry, the base at level 1, the starter's units built and its division
+  formed (`functions/ca-ledger.js`, `o: 'caBase'`);
+- writes the army record with the starter division, `caForces/{uid}` (`docs/ca-divisions.md`);
 - writes the base where the nation alone reads it, `caForces/{uid}/bas/{id}` (`functions/ca-forces.js`, kind `bas`);
-- writes the nation's public summary again, `caPublic/{uid}`: its bases `{id, hex, lv, nm}` and the title it had;
+- writes the nation's public summary again, `caPublic/{uid}`: its bases `{id, hex, lv, nm}` and the title of
+  its army as it is now (the one it had, while a number of the strength formula is not set);
 - counts the founding in `caBaseReg/{reg}` `{n, t}` (no rule: no client reads or writes it).
 
 ### Raising a base: `caBaseUp`
@@ -257,7 +284,7 @@ Everything ships dark (`docs/forbidden-reach.md` › The ship-dark gate):
 
 | What | Reads | Writes |
 |---|---|---|
-| A base founded | ledger head, nation, lock, free city, the nation's bases (≤ 12), and one per nation of the region with a summary | 5: base, ledger head, ledger page, summary, lock; and the nation's two saves (set aside, let go) |
+| A base founded | ledger head, nation, army record, lock, free city, one design for each model it has units of (at least 2), the nation's bases (≤ 12), and one per nation of the region with a summary | 6: base, army record, ledger head, ledger page, summary, lock; and the nation's two saves (set aside, let go) |
 | An upgrade started | nation, the base, the nation's bases (≤ 6) | 2: base, due event; and the nation's two saves |
 | An upgrade's end (a resolver run) | run record, the due events, and once a run for each nation: ledger head, its bases, its summary | 5: base, ledger head, ledger page, summary, the event deleted; and the run record and its log |
 | A page of the region open | the nation's bases, and one per nation of the region with a summary, then their changes | 0 |
@@ -292,6 +319,10 @@ one read: issue #1200.
     short, busy, at the top, still reading or not its own; the resolver asked once the hours are up, not again at once,
     and again once the 30 seconds are over (a building's end too, #799);
   - the server's span on the region's clock, its due event and the handler registered.
+- `test/ca-starter.test.mjs` (in `test:fx`), the starter division on a fake Firestore: its record, its ledger entries and
+  the chain; one with each base, numbered on, the rest of the army record kept; its marks; nothing written for a founding
+  refused or a payment used again; the division limit; past the manpower pool; none for Muster Day's base, for a base
+  raised or when the config gives none; the title; refused in a real region while `ca1` is off.
 - `test/ca-economy.test.mjs`: each level's price held to its target and its size's room, gold bars from Fort.
 - `test/ca-bases-store.test.mjs` (in `test:admin`), on the emulators: the founding sealed and written, the price, the
   payment (none, another, short, spent, deflated record), land and sea (and land the nation made), free cities, the

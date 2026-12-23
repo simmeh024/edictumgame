@@ -1,4 +1,4 @@
-// Orders for units (#819; docs/ca-orders.md), in a real game page on the emulators, in the Forbidden Reach at 4×:
+// Orders for units (#819, #820; docs/ca-orders.md), in a real game page on the emulators, in the Forbidden Reach at 4×:
 //   - an admin sets the tanks' batch to a minute in the portal, a quarter of that in the Reach;
 //   - in their own real region the op is refused (ca_off) while ca1 is off, and nothing is written there;
 //   - their test nation in the Reach has a base with a Motor Pool and an Armoury and a division of 35 Landships (written
@@ -8,7 +8,8 @@
 //   - a request sent again places nothing;
 //   - two orders of rifles, one behind the other; the first called off: all of its price back in the stock, once, through
 //     a reload too, and the second moves up;
-//   - forty tanks called off after their first batch: exactly the units not built are given back;
+//   - with the Motor Pool at level III, sixty tanks: 5% off, on two lines, both of their batches brought in together; called
+//     off after that: exactly the units not built are given back;
 //   - the phone's width, with nothing wider than the screen; in the dark.
 // Every rule is test/ca-orders.test.mjs's; that nothing shows in a real region is the suite ca-dark's.
 //   npm run test:ca-orders
@@ -16,7 +17,7 @@ import { readFileSync } from 'node:fs';
 import { player, open, ready, found, until, check, finish, setClaims, text, clearEmulators, settle, establish, sleep, fieldsText, OUT, FS_HOST, PROJECT } from './lib.mjs';
 import { OUT as WALL } from '../tools/forbidden-rules.mjs';
 import { ledgerNext, ledgerEmpty } from '../functions/ca-ledger.js';
-import { ordCost, ordUnit } from '../functions/ca-order-core.js';
+import { ordCost, ordPrice } from '../functions/ca-order-core.js';
 import { ENTRIES } from '../functions/ca-config-core.js';
 
 const OWNER = { 'content-type': 'application/json', authorization: 'Bearer owner' };
@@ -83,12 +84,16 @@ check('the tab is in the Reach, with a test nation of its own', await until(asyn
 const uid = await O.evaluate(() => G.S.uid);
 await settle(O); await establish(O);
 check('with the Reach’s tools, as an admin’s own test account', await until(async () => (await who(O)).adm, 30000), JSON.stringify(await who(O)));
-await goTo(O, 'nation');
-await until(async () => (await view(O)) === 'nation' && !!(await O.$('.fr-bar [data-act="frt-go"]')), 15000);
-await O.click('.fr-bar [data-act="frt-go"]');
-await until(async () => (await view(O)) === 'frtools' && !!(await O.$('#frt-iron')), 15000);
-for (const r of RES) await O.fill('#frt-' + r, '400');
-await O.click('[data-act="frt-mat"]');
+/* materials, as many as a new nation's storage holds: 400 of each */
+async function grant() {
+  await goTo(O, 'nation');
+  await until(async () => (await view(O)) === 'nation' && !!(await O.$('.fr-bar [data-act="frt-go"]')), 15000);
+  await O.click('.fr-bar [data-act="frt-go"]');
+  await until(async () => (await view(O)) === 'frtools' && !!(await O.$('#frt-iron')), 15000);
+  for (const r of RES) await O.fill('#frt-' + r, '400');
+  await O.click('[data-act="frt-mat"]');
+}
+await grant();
 const stock = () => O.evaluate(() => window.EDICTUM_PROBE.caOrders.stock());
 check('the tester tools grant the materials', await until(async () => { const s = await stock(); return s.iron >= 300 && s.oil >= 100 && s.goods >= 100; }, 25000), JSON.stringify(await stock()));
 await until(async () => { const d = await getDoc('nations/' + uid); return !!d && JSON.parse(fieldsText(d.fields) || '{}').loc; }, 20000);
@@ -108,7 +113,7 @@ check('both listeners are there while it is open', await O.evaluate(() => { cons
 
 /* ── 4. ten tanks ── */
 const VALS = { ...Object.fromEntries(Object.entries(ENTRIES).filter(([, e]) => e.def !== undefined).map(([k, e]) => [k, e.def])), 'order.tanks.minutes': [1, 2, 3] };
-const costOf = (ws, c) => ordCost(ordUnit(VALS, ws, 1), c), P10 = costOf('tanks', 10), says = p => Object.entries(p).map(([k, v]) => `${v} ${k}`).join(', ');
+const costOf = (ws, c) => ordPrice(VALS, { ws, tier: 1, c }).p, P10 = costOf('tanks', 10), says = p => Object.entries(p).map(([k, v]) => `${v} ${k}`).join(', ');
 const orders = async () => (await listDocs(`caForces/${uid}/ord`)).map(d => ({ id: d.name.split('/').pop(), ...doc(d) }));
 const order = async id => doc(await getDoc(`caForces/${uid}/ord/${id}`)), ledger = async () => doc(await getDoc('caLedger/' + uid)), army = async () => doc(await getDoc('caForces/' + uid));
 const has = L => Object.values((L.u && L.u.landship) || {}).reduce((t, s) => t + (s.b || 0), 0);
@@ -145,7 +150,7 @@ async function orderNow(c) { const n = (await orders()).length; await O.locator(
 await orderNow(20); await orderNow(10);
 const rifles = (await orders()).filter(o => o.m === 'boltRifle').sort((a, b) => a.s - b.s), [R1, R2] = rifles;
 check('two orders at the Armoury, the second behind the first', rifles.length === 2 && R1.c === 20 && R2.c === 10 && R2.s === R1.s + 2 * R1.bm && R1.bm === 150000, JSON.stringify(rifles).slice(0, 600));
-check('the page shows both, one being built and one waiting', await until(async () => /Fort Ardent, Armoury 2 of 5 orders\s*20 × Bolt-action rifle Being built[\s\S]*10 × Bolt-action rifle Waiting/.test(await sec()), 15000), (await sec()).slice(-700));
+check('the page shows both, one being built and one waiting', await until(async () => /Fort Ardent, Armoury 1 line · 2 of 5 orders\s*20 × Bolt-action rifle Being built[\s\S]*10 × Bolt-action rifle Waiting/.test(await sec()), 15000), (await sec()).slice(-700));
 await O.click(`#cor-sec [data-cor="off"][data-id="${R1.id}"]`);
 const P20 = costOf('arms', 20);
 check('Call off says what comes back, before it does', await until(async () => new RegExp(`20 will not be built, and ${says(P20)} come back to your stock\\.`).test(await sec()), 10000), (await sec()).slice(-700));
@@ -163,16 +168,23 @@ await until(async () => (await probe()).all !== null && !!(await O.$('#cor-go'))
 const s5d = await stock();
 check('kept through a reload, and not given back twice', (await probe()).cor.filter(x => x === R1.id).length === 1 && RES.every(r => s5d[r] - s5c[r] < 3 && s5d[r] >= s5c[r] - 0.5), JSON.stringify({ s5c, s5d, p: await probe() }));
 
-/* ── 6. forty tanks, called off once some are built ── */
-await O.selectOption('#cor-m', 'landship'); await orderNow(40);
-const T = (await orders()).filter(o => o.m === 'landship' && o.c === 40)[0];
-check('forty Landships are ordered', !!T && T.st === 'on', JSON.stringify(T));
+/* ── 6. a Motor Pool of level III has two lines (#820): sixty tanks, called off once some are built ── */
+await put(`caForces/${uid}/bas/b1`, { v: 1, t: t0, reg: FR, c: cap, lv: 3, at: t0, k: 'fort', w: 'Ardent', nm: 'Fort Ardent', bb: { motor: { lv: 3, at: t0 }, armoury: { lv: 1, at: t0 } } });
+await grant();
+await until(async () => (await stock()).iron >= 345, 25000);
+await goTo(O, 'cities'); await until(async () => !!(await O.$('#cor-go')), 25000);
+await O.selectOption('#cor-m', 'landship'); await O.locator('#cor-n').fill('60');
+check('the price has 5% off, and two lines build twenty at a time', await until(async () => new RegExp(`${says(costOf('tanks', 60))} · 5% off · all 60 built in [\\s\\S]*The first 20 are ready in .*, then 20 more every`).test(await sec()) && /on 2 lines/.test(await sec()), 25000), (await sec()).slice(0, 1200));
+await orderNow(60);
+const T = (await orders()).filter(o => o.m === 'landship' && o.c === 60)[0];
+check('sixty Landships are ordered, on both lines from the start', !!T && T.st === 'on' && T.dc === 0.05 && JSON.stringify(T.l) === JSON.stringify([T.s, T.s]) && T.p.iron === 342, JSON.stringify(T));
 await until(async () => (await order(T.id)).n >= 10, 45000);
+check('two batches came in together', [20, 40].includes((await order(T.id)).n), JSON.stringify(await order(T.id)));
 await O.click(`#cor-sec [data-cor="off"][data-id="${T.id}"]`); await until(async () => !!(await O.$('#cor-sec [data-cor="off-go"]')), 10000);
 await O.click('#cor-sec [data-cor="off-go"]');
 check('called off after a batch or more', await until(async () => (await order(T.id)).st === 'off', 20000), JSON.stringify(await order(T.id)));
-const T2 = await order(T.id), kept = costOf('tanks', T2.cut);
-check('exactly the units not built are given back', T2.cut >= 10 && T2.cut < 40 && RES.every(r => (T2.rf[r] || 0) + (kept[r] || 0) === (T2.p[r] || 0)), JSON.stringify(T2));
+const T2 = await order(T.id), kept = ordCost(T2.u, T2.cut);
+check('exactly the units not built are given back', T2.cut >= 20 && T2.cut < 60 && T2.cut % 20 === 0 && RES.every(r => (T2.rf[r] || 0) + (kept[r] || 0) === (T2.p[r] || 0)), JSON.stringify(T2));
 check('the built ones are the nation’s', await until(async () => has(await ledger()) === 45 + T2.cut, 45000), String(has(await ledger())) + ' ' + JSON.stringify(await order(T.id)));
 
 /* ── 7. a phone's width, and the dark ── */

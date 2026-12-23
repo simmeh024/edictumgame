@@ -58,7 +58,7 @@ database.
   - The index is the server's sum of division strengths, the reserve and the Home Guard (idea 452;
     `functions/ca-power.js`, #839, [ca-power.md](ca-power.md)). It is in no document: only the nation itself is told it.
   - While a number of the strength formula is not set there is no index, and the title stays as it was.
-  - Written again without an index (a base founded, #797), the summary keeps the title it had: `src.title`, when it is
+  - Written again without an index (a base raised, #798), the summary keeps the title it had: `src.title`, when it is
     one of the titles and `src.power` is not given. Every writer that has no new title or `sf` keeps the old ones with
     `publicKeep(snap)`.
 - **The end of a new nation's protection** (`sf`, #839), in ms: no player's war starts with it before then.
