@@ -117,10 +117,11 @@ As an order's (`docs/ca-orders.md` › The materials), with its own two fields a
 
 ## Keep current
 
-The stock is the player's saved record, which the server never writes. So it is the game that refits: while it is open, and
-a division at home has `kc`, it looks once a minute and at every change of the army or the designs. When a battalion is
-behind, a bay of its factory is free at that moment and the stock pays, it places that one refit (`rfKeep`). It never queues
-one, and it waits five minutes after one that did not go through. Nothing goes in while the game is closed.
+The stock is the player's saved record, which the server never writes. So it is the game that refits: while it is open,
+and a division at home has `kc`, it looks once a minute and at every change of the army or the designs. When a battalion
+is behind, a bay of its factory is free at that moment and the stock pays, it places that one refit (`rfKeep`). A
+battalion the stock cannot pay for does not hold up a cheaper one after it. It never queues one, and it waits five
+minutes after one that did not go through. Nothing goes in while the game is closed.
 
 ## The config
 

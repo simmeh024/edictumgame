@@ -489,6 +489,11 @@ test('Keep current: the next battalion behind when a bay is free and the stock p
   db.store.set('caForces/nA/des/boltRifle', { ...design(RIF, 2), reg: REG }); g.X.COR.des = null; g.des(des()); await turn(); assert.deepEqual(g.asks.at(-1).at, { d: 'D1', i: 2 }); g.sync(); assert.equal(slot(db, 2).rf.to, 3);
   /* refused: five minutes’ rest */
   await callOff(db, { d: 'D1' }, g.T); await keep(db, 'D1', true); g.sync(); g.CDV.army.rv = 0; g.T += 6000; const n = g.asks.length; g.X.shell(); await turn(); assert.equal(g.asks.length, n + 1); g.sync(); g.T += 4 * MIN; g.X.shell(); await turn(); assert.equal(g.asks.length, n + 1); g.T += MIN + 1000; g.X.shell(); await turn(); assert.equal(g.asks.length, n + 2);
+  /* the army record is in before the ledger's head, in which the units still have their old mark: nothing until they agree */
+  { const z = world({ rs: {}, div: { kc: true } }), old = J(head(z)); await place(z, { d: 'D1', i: 0 }); await run(z, T0 + 9 * MIN); const y = game(z); y.T = T0 + 9 * MIN; y.CDV.head = old;
+    assert.equal(await y.ui.keep(), false); assert.equal(y.asks.length, 0); y.sync(); assert.equal(await y.ui.keep(), true); assert.deepEqual(y.asks[0].at, { d: 'D1', i: 1 }); }
+  /* oil for no tank: the rifles behind them go in, and the tanks when there is oil */
+  { const z = game(world({ rs: {}, div: { kc: true } }), { stock: { iron: 1e4, oil: 3, goods: 1e4 } }); assert.equal(await z.ui.keep(), true); assert.deepEqual(z.asks[0].at, { d: 'D1', i: 2 }); z.sync(); assert.equal(await z.ui.keep(), false); assert.equal(z.asks.length, 1); }
   /* off: no longer followed */
   g.sync(); await g.ui.setKeep('D1', false); g.sync(); g.X.shell(); assert.equal(g.stopped, true); assert.equal(g.CRF.key, '');
   /* another’s nation, a preview, the save not read yet, ca1 off: nothing goes in, nothing is taken */

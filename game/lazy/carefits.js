@@ -197,12 +197,18 @@
   }
   const callOff = at => send({ op: 'caRefitOff', at }, at.d !== undefined ? { d: at.d } : at, 'The refit could not be called off just now. Try again in a moment.', () => { crfTake(); crfDue(); });
   const setKeep = (d, on) => send({ op: 'caRefitKeep', d, on }, { d }, 'Keep current could not be changed just now. Try again in a moment.', () => { CRF.wait = 0; CRF.auto = 0; toast(on ? `The ${divSay(DU().layout(), d)} keeps current now.` : `The ${divSay(DU().layout(), d)} no longer keeps current.`); });
+  /* the army record and the ledger's head come in apart: for a moment one is newer, and a battalion whose mark just changed is
+     not there, so the ones behind it have another place. Whether the two agree on every division */
+  const units = s => s.reduce((t, sl) => t + Object.values((sl && sl.u) || {}).reduce((a, c) => a + c, 0), 0);
+  const settled = L => Object.entries(CDV.army.div || {}).every(([d, D]) => { const a = Array.isArray(D && D.s) ? D.s : [], b = L.divs[d] ? L.divs[d].s : []; return a.length === b.length && units(a) === units(b); });
   /* Keep current's turn (crfKeep): the next battalion behind, when its bay is free now and the stock pays. After one that did
      not go through it waits five minutes */
   async function keep() {
     if (!ready() || !CDV.army || !CDV.head || CDV.busy || CAB.busy || COR.busy) return false;
-    const now = Date.now(), X = facts(DU().layout()), at = K().rfKeep(X, now);
-    if (!at || lackOf(K().rfPlan(X, at, now).p, have(now)).length) return false;
+    const now = Date.now(), L = DU().layout();
+    if (!settled(L)) return false;
+    const h = have(now), at = K().rfKeep(facts(L), now, p => !lackOf(p, h).length);
+    if (!at) return false;
     const e = crfEsc(S.nation);
     if (e && CRF.kept !== e.id) { settle(); return false; }
     const ok = await place(at, true);

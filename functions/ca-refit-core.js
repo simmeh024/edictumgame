@@ -194,7 +194,7 @@ export const rfMade = (x, i, { pay, now, cv, due }) => ({ id: pay + '_' + i, to:
 
 /* ── calling off, and the end ── */
 /* the refits of what `at` names that can be called off at time now: those not done. → {why, b, list: [{at, sl, r}], p: what
-   comes back}, and own: they are some division's, whose Keep current goes off with them */
+   comes back} */
 export function rfOff(L, at, now) {
   const N = rfNamed(L, at);
   if (N.why) return { why: N.why, b: '', list: [], p: {} };
@@ -218,12 +218,13 @@ export function rfDone(sl) {
 
 /* ── Keep current (a division's kc) ── */
 /* the next battalion Keep current would refit now: of the divisions that keep current and are at home, the first battalion
-   behind whose factory has a bay free at this moment, or null. The game asks, because the price is paid from its stock */
-export function rfKeep(X, now) {
+   behind whose factory has a bay free at this moment and whose price the stock pays (pays(price)), or null. The game asks,
+   because the price is paid from its stock */
+export function rfKeep(X, now, pays = () => true) {
   for (const d of Object.keys(X.L.divs).sort()) {
     const D = X.L.divs[d];
     if (D.kc !== true || D.mr) continue;
-    for (let i = 0; i < D.s.length; i++) { const P = rfPlan(X, { d, i }, now); if (!P.why && P.list[0].s <= now) return { d, i }; }
+    for (let i = 0; i < D.s.length; i++) { const P = rfPlan(X, { d, i }, now); if (!P.why && P.list[0].s <= now && pays(P.p)) return { d, i }; }
   }
   return null;
 }
