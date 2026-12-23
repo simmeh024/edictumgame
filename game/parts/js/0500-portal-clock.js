@@ -128,8 +128,10 @@ function admShell(v,body){
   if(portalRole()!=='admin')body=String(body).replace(/<p class="eyebrow">Admin portal/,`<p class="eyebrow">${portalRole()==='amb'?'Ambassador':'Moderator'}`);
   /* a paint before the menu's part of the script has run (its tables are not there yet) draws the frame without it */
   let nav='<nav class="adm-nav" aria-label="Admin portal"></nav>',find='';try{find=admFindHTML();nav=admNavHTML(v);}catch(e){}
+  /* the drawer of a phone; beside the page on a wide screen (admin-menu.css shows it there), and never "open" then: Chrome
+     gives Escape to the last <dialog> opened, so a menu drawn again with that word behind a dialog took its Escape */
   return `<div class="adm">
-    <dialog id="adm-menu" class="adm-sidebar" role="${ADM_MOBILE.matches?'dialog':'complementary'}" aria-label="Admin navigation"${ADM_MOBILE.matches?'':' open'}>
+    <dialog id="adm-menu" class="adm-sidebar" role="${ADM_MOBILE.matches?'dialog':'complementary'}" aria-label="Admin navigation">
       <div class="adm-side-top"><div class="adm-brand"><span class="wordmark">Edictum</span>${portalRole()==='admin'?'<span class="adm-pill">Admin</span>':portalRole()==='amb'?'<span class="adm-pill amb">Ambassador</span>':'<span class="adm-pill mod">Mod</span>'}<button type="button" class="btn ghost small adm-menu-close" data-act="adm-menu-close" aria-label="Close admin menu">Close</button></div>
       ${rolePicker()}${find}</div>
       ${nav}
@@ -139,7 +141,7 @@ function admShell(v,body){
     <main class="adm-main" id="adm-main" tabindex="-1"><button type="button" id="adm-menu-toggle" class="btn ghost adm-menu-toggle" data-act="adm-menu-open" aria-haspopup="dialog" aria-controls="adm-menu">☰ Admin menu</button>${roleBanner()}${admFresh(v)}${body}</main>
   </div>`;
 }
-ADM_MOBILE.addEventListener('change',()=>{admMenuOpen=false;const m=document.getElementById('adm-menu');if(!m)return;if(m.open)m.close();m.setAttribute('role',ADM_MOBILE.matches?'dialog':'complementary');if(!ADM_MOBILE.matches)m.show();});
+ADM_MOBILE.addEventListener('change',()=>{admMenuOpen=false;const m=document.getElementById('adm-menu');if(!m)return;if(m.open)m.close();m.setAttribute('role',ADM_MOBILE.matches?'dialog':'complementary');});
 render=(f=>function(){const r=f.apply(this,arguments);if(admMenuOpen&&ADM_MOBILE.matches)admShowMenu();return r;})(render);
 shell=(f=>function(){if(ADM_PAGES.includes(S.view)&&portalOk(S.view))return adminView(S.view);if(ADM_EXTRA.includes(S.view)&&S.isOwner)return adminExtraView(S.view);if(S.view==='admin-help'&&S.isOwner)return adminHelpView();if(S.view==='admin-inbox'&&S.isOwner)return adminInboxView();if(S.view==='admin-sus'&&S.isOwner)return adminSusView();if(S.view==='admin-edicts'&&S.isOwner)return adminEdictsView();if(S.view==='admin-stats'&&S.isOwner)return adminStatsView();if(S.view==='admin-shop'&&S.isOwner)return adminShopView();if(regBlocked())return maintenanceView();return f.apply(this,arguments);})(shell);
 go=(f=>function(v){if(v!==S.view){admMenuOpen=false;if(ADM_EXTRA.includes(v))ADMX.loaded[v]=false;}if(ADM_PAGES.includes(v)&&S.view!==v){if(!ADM_VIEWS.includes(S.view))ADM.seen=0;ADM.act='';ADM.ask=null;}if(v==='admin-help'&&S.view!=='admin-help'){ADMH.seen=0;ADMH.act='';ADMH.ask=null;}if(v==='admin-inbox'&&S.view!=='admin-inbox'){ADMH.seen=0;ADMI.act='';ADMI.ask=null;ADMI.st=null;}if(v==='help'&&S.view!=='help')supReset();return f.apply(this,arguments);})(go);
