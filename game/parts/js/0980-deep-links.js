@@ -280,7 +280,7 @@ MAP_PANEL_TOP.push(()=>{try{return wr3BattleCard();}catch(e){return '';}});
 
 /* ── the war on the map ── */
 function wr3On(){return mapOpt('war',true)!==false;}
-MAP_CONTROLS.push(()=>`<label class="mig-tog mfx-tog wr3-tog" title="Sieges, fortified hexes, the last day's battles, raided hexes and war memorials"><input type="checkbox" data-wr3map${wr3On()?' checked':''}> War</label>`);
+MAP_CONTROLS.push(()=>`<label class="mig-tog mfx-tog wr3-tog" title="Sieges, fortified hexes, the last day's battles, raided hexes and war memorials${caHere('ca1')?', and your own marches and divisions':''}"><input type="checkbox" data-wr3map${wr3On()?' checked':''}> War</label>`);
 document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset||!('wr3map' in el.dataset))return;setMapOpt('war',!!el.checked);});
 MAP_LEGEND.push(()=>wr3On()?`<span class="lg"><i class="lg-wr3 lg-wr3-siege"></i>Siege</span><span class="lg"><i class="lg-wr3 lg-wr3-fort"></i>Fortified hex</span><span class="lg"><i class="lg-wr3 lg-wr3-bt"></i>Fought over today</span><span class="lg"><i class="lg-wr3 lg-wr3-raid"></i>Raided</span><span class="lg"><i class="lg-wr3 lg-wr3-mem"></i>War memorial</span>`:'');
 let wr3ColMemo={k:'',v:null};

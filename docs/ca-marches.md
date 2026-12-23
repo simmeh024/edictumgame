@@ -11,14 +11,16 @@ again when the ground changes on the way. #827 added the rules: departure, with 
 conquest cap, where a march may pass, moves, recall, and what happens at arrival (see "The march rules" below). #828 fights
 the battle at arrival, and #829 picks who defends: the best division in range, or the Home Guard (see "The battle at
 arrival"). #831 lets the winner hold the hex, attack on from there or go home, and adds supply by range (see "Holding the
-hex"). #830 set what a battle costs and teaches ([docs/ca-losses.md](ca-losses.md)). The rest comes with the parts after it:
+hex"). #830 set what a battle costs and teaches ([docs/ca-losses.md](ca-losses.md)). #836 shows a nation its own marches and
+divisions on the World map (see "On the map"). The rest comes with the parts after it:
 
 | What | Issue |
 |---|---|
 | Picking a division for a hex, with its travel time | #826 (1d-02) |
 | Fuel, ammunition and cut supply lines | part 2 |
 | The battle popup, and while you were away | #834, #835 |
-| The march on the map | #836 (1d-12) |
+| A hostile march on the map, for the nation it is coming to | #859 (part 1f) |
+| A march on the map of a defence pact | #885 |
 | Friendly land and granted passage | #925 (1d-15) |
 
 ## Speed
@@ -318,7 +320,42 @@ at home is always in supply: it only defends in range. Fuel, ammunition and cut 
   far it reaches;
 - **Order home**, asked once more before it is sent. A march on its way can be turned back there too.
 
-Choosing a target or a way on from the held hex on the page comes with #826 and #836.
+Choosing a target or a way on from the held hex on the page comes with #826.
+
+## On the map
+
+A nation sees its own marches and divisions on the World map (#836). Nobody else sees any of it. It is not
+drawn on a nation's page, a small map, a poster or anything else a player can share.
+
+| What | On the map |
+|---|---|
+| An attack | a line from the base over its route, with a filled point at the target |
+| A move | the same, with an open point |
+| A march going home | a dashed line from where it turned to its base, with an open point |
+| The way it has done | the same line, faded |
+| When it is there | at the arrow's end: "Attacks 14:32 · 12 min", "Arrives", "Home". Zoomed out, the time alone |
+| A division on its way | a marker on the line, where it is by the clock |
+| Divisions at a base | one marker beside the base |
+| A division holding a hex, or stopped on one | a marker on the hex |
+
+A marker has the division's number ("1st"), or how many there are ("×3"), and a band in the nation's colour. Zoomed out it
+has no writing.
+
+- **Several marches on one road** run side by side, whichever way they go.
+- **No marker covers another**, a time, or the base it stands at. A time with no room is left out when zoomed out.
+- **The map's edge**: the globe's second turn shows the arrows and markers too. A route never crosses the edge.
+- **A march that had marched on from the field** goes home over its last route, then in a straight line to its base: its
+  record keeps the time of the earlier part, not the hexes.
+- **The clock**: nothing on it moves by itself. The map is drawn again once a minute, and as the nation's marches or its
+  army change, once the player has let go of the map.
+- **The map's War switch** hides the arrows and markers. The words stay.
+- **In words**: the panel beside the map lists the divisions in the field, and those of the hex that is chosen, with a
+  Show button for each. Hovering a hex says it too.
+
+It reads nothing new: it draws what the page already follows for the division cards (`ca.marches`, `ca.army`, `ca.bases`).
+The drawing is a lazy page, `game/lazy/camarchmap.js`, fetched once the nation has a division or a march. The hooks into
+the map are in `game/parts/js/2026-12-23-ca-march-map.js`: two layers of the kind `main`, the key, the hover and the
+panel. An admin observing a region, or in a player view, sees none.
 
 ## Where it lives
 
@@ -368,7 +405,8 @@ Everything is refused (`ca_off`) outside the Forbidden Reach while `ca1` is off:
   `game/parts/js/0190-regions-after-load.js`): the callable refuses them;
 - `marchStart` writes through the forces (`forcesSet`) and the resolver (`dueAdd`), and both refuse it;
 - `groundAdd` adds through the resolver;
-- the handlers run only in the resolver, which refuses a run.
+- the handlers run only in the resolver, which refuses a run;
+- the map draws and fetches nothing (`cmmHere`), and its key has no entry for it.
 
 ## For a builder
 
@@ -408,6 +446,7 @@ once every 30 seconds at most, and the resolver's own tick fights it otherwise.
 | A march arriving | the march and the army record, and for an attack both nations' records, beside the run's own | 1 or 2: the march, and the army record when readiness comes back or the division is home |
 | A battle at arrival | beside the above: who holds the hex, both nations' ledger heads, army records and designs held (once a run), the defender's army number (the same read), its marches to the target (1 query, at most 20), its bases (1 query) and the attacker's base | the march, both ledgers (head and page), both army records, the battle, and for a loss the way home; for a win who holds the hex, a change of the ground when the land passes, and 2 for each division of the loser that turns home; against the Home Guard, nothing of the defender's |
 | A change of the ground | 1 query, plus 1 for each march whose route crosses it (at most 200) | 2 for each march retimed: the march and its arrival |
+| The World map's arrows and markers (#836) | 0 | 0 |
 | The Cities page, where `ca1` is on | 1 listener (the marches not over) and 1 query a load (the hexes won since the record's mark) | 0; a hex taken goes with the nation's own save |
 
 ## Tests
@@ -471,6 +510,16 @@ once every 30 seconds at most, and the resolver's own tick fights it otherwise.
     checks against the Reach's public key, and its change of hands is told to the marches through it;
   - through the civic callable for a Reach test account: an attack and a move set out, a recall with its point back, the
     march home and its division free, all in the Reach's database; a real region's nation refused.
+- `test/ca-march-map.test.mjs` (in `test:fx`), the map (#836):
+  - the way out and the way home by the clock, one that turned halfway, and records with something missing;
+  - marches on one road side by side, over 60 random sets;
+  - what a picture draws, near and far, at the map's edge and off the screen; no marker over another or over its base;
+  - the panel's and the hover's words;
+  - the gate, the War switch, the World map alone, and nothing read or sent.
+- `test/ca-march-map-e2e.mjs` (`npm run test:ca-march-map`), in a real game page in the Reach: a division sets out and its
+  arrow is on the open map at once; an attack and a march home beside it; called back; standing on a hex; dark, and at phone
+  width. A second tester sees none of it, and every document that names a march or a division is closed to them.
+- `test/ca-forces-rules.test.mjs` (`npm run test:rules`): no other player reads a march, or which hex a division holds.
 - `test/ca-hold-e2e.mjs` (`npm run test:ca-hold`), in a real game page in the Reach: a division wins an enemy's border
   hex, the map and the record show it, the card shows it held, in supply and out of it, and Order home brings it back; at
   phone width.

@@ -11,7 +11,7 @@ const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8
 let env;
 const as = (uid, claims) => env.authenticatedContext(uid, claims).firestore(), anon = () => env.unauthenticatedContext().firestore();
 const seed = fn => env.withSecurityRulesDisabled(ctx => fn(ctx.firestore()));
-const PRIVATE = ['caForces/me', 'caForces/me/des/t1', 'caForces/me/mar/m1', 'caForces/me/plan/p1'];
+const PRIVATE = ['caForces/me', 'caForces/me/des/t1', 'caForces/me/mar/m1', 'caForces/me/plan/p1', 'caForces/me/bas/b1'];
 
 before(async () => { env = await initializeTestEnvironment({ projectId: 'demo-edictum-ca-forces-rules', firestore: { rules } }); });
 after(async () => { await env.cleanup(); });
@@ -22,6 +22,9 @@ beforeEach(async () => {
     await db.doc('caForces/me/des/t1').set({ v: 1, tier: 2 });
     await db.doc('caForces/me/mar/m1').set({ v: 1, to: 77 });
     await db.doc('caForces/me/plan/p1').set({ v: 1 });
+    await db.doc('caForces/me/bas/b1').set({ v: 1, c: 412 });
+    await db.doc('caHex/forbidden_77').set({ v: 1, u: 'me', m: 'm1', div: 'd1' });
+    await db.doc('caDue/k1').set({ v: 1, u: 'me', m: 'm1', at: 5 });
     await db.doc('caPublic/me').set({ v: 1, t: 1, reg: 'forbidden', bases: [{ id: 'b1', hex: 412, lv: 3 }], title: 'regional' });
   });
 });
@@ -61,4 +64,15 @@ test('the public summary: anyone reads it, no client writes it', async () => {
     await assertFails(db.doc('caPublic/me').delete());
     await assertFails(db.doc('caPublic/fresh').set({ v: 1, bases: [] }));
   }
+});
+
+/* marches and divisions on the map (#836; docs/ca-marches.md › On the map) are drawn from these alone */
+test('where a march goes and which hex a division holds: closed to every other player, one by one and as a list', async () => {
+  for (const db of [as('them'), as('mod', { mod: true }), anon()]) {
+    for (const path of ['caForces/me/mar/m1', 'caHex/forbidden_77', 'caDue/k1']) await assertFails(db.doc(path).get(), path);
+    for (const q of [db.collection('caForces/me/mar').where('st', 'in', ['go', 'in', 'stop', 'back']), db.collectionGroup('mar'), db.collectionGroup('mar').where('to', '==', 77), db.collection('caHex'), db.collection('caDue')]) await assertFails(q.get());
+  }
+  await assertSucceeds(as('me').collection('caForces/me/mar').where('st', 'in', ['go', 'in', 'stop', 'back']).get());
+  await assertFails(as('me').collectionGroup('mar').get(), 'the nation itself asks for its own alone');
+  await assertFails(as('me').doc('caHex/forbidden_77').get());
 });
