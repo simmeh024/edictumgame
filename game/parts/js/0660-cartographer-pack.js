@@ -304,16 +304,17 @@ function ctgLandSVG(n,o){
     let tr='',ol='';own.forEach(c=>{for(const [ax,ay,bx,by] of SP_TER)tr+=`M${q(c.x+ax*R)},${q(c.y+ay*R)}L${q(c.x+bx*R)},${q(c.y+by*R)}`;
       for(const [a,v] of SP_OLIVE)ol+=`M${q(c.x+a*R-R*.07)},${q(c.y+v*R)}a${q(R*.07)},${q(R*.07)} 0 1 0 ${q(R*.14)},0a${q(R*.07)},${q(R*.07)} 0 1 0 ${q(-R*.14)},0`;});
     f=`<path d="${ownD}" fill="#d9d08a" fill-opacity=".16"/>`+S2(tr,ctgMix(col,-0.5),Math.max(0.8*u,R*.09),' stroke-opacity=".3" stroke-linecap="round"')+S2(tr,'#8d7a46',Math.max(0.8*u,R*.09),' stroke-opacity=".75" stroke-linecap="round"')+`<path d="${ol}" fill="#5f7544" fill-opacity=".8"/>`;}
-  else if(te==='te-sand'){/* Par Pari's Raked Sand (2026-12-21-colosseum.js, which draws it on the map): the arena's sand, raked in three
-       arcs a hex, a trapdoor of the hypogeum in one hex of seven */
-    let rk='',td='';own.forEach((c,i)=>{for(const k of [-.4,0,.4])rk+=`M${q(c.x-.62*R)},${q(c.y+k*R)}Q${q(c.x)},${q(c.y+k*R-.2*R)} ${q(c.x+.62*R)},${q(c.y+k*R)}`;
-      if(i%7===3){const z=R*.26,x=c.x+R*.18,y=c.y-R*.18;td+=`M${q(x-z/2)},${q(y-z/2)}h${q(z)}v${q(z)}h${q(-z)}ZM${q(x-z/2)},${q(y)}h${q(z)}`;}});
-    f=`<path d="${ownD}" fill="#e3c27e" fill-opacity=".5"/>`+S2(rk,'#a8834a',Math.max(0.8*u,R*.05),' stroke-opacity=".55" stroke-linecap="round"')+(td?S2(td,'#5b4630',Math.max(0.7*u,R*.04),' stroke-opacity=".7"'):'');}
+  else if(te==='te-sand'){/* Par Pari's Raked Sand (2026-12-21-colosseum.js, which draws it on the map): the arena's sand, raked in
+       rings, a trapdoor of the hypogeum in one hex of seven */
+    let rk='',td='',ln='';own.forEach((c,i)=>{const x=c.x+(i%2?.5:-.5)*R,y=c.y+R*.9;for(const k of [.55,.9,1.25,1.6])rk+=`M${q(x+k*R*Math.cos(-2.5))},${q(y+k*R*Math.sin(-2.5))}A${q(k*R)},${q(k*R)} 0 0 1 ${q(x+k*R*Math.cos(-.64))},${q(y+k*R*Math.sin(-.64))}`;
+      if(i%7===3){const z=R*.36,a=c.x+R*.18,b=c.y-R*.18;td+=`M${q(a-z/2)},${q(b-z/2)}h${q(z)}v${q(z)}h${q(-z)}Z`;ln+=`M${q(a-z/6)},${q(b-z/2)}v${q(z)}M${q(a+z/6)},${q(b-z/2)}v${q(z)}`;}});
+    f=`<path d="${ownD}" fill="#e6c684" fill-opacity=".82"/>`+S2(rk,'#a87b36',Math.max(0.8*u,R*.06),' stroke-opacity=".55" stroke-linecap="round"')+`<g transform="translate(0,${q(R*.07)})">${S2(rk,'#fff1cf',Math.max(0.5*u,R*.045),' stroke-opacity=".6" stroke-linecap="round"')}</g>`+(td?`<path d="${td}" fill="#7a5a34"/>`+S2(td+ln,'#3a2718',Math.max(0.6*u,R*.04)):'');}
   else if(te==='te-flood'){/* Par Pari's Flooded Arena (2026-12-26-par-pari-rankups.js, which draws it on the map): the land under water,
        waves over every hex, a small galley in one hex of nine */
-    let wv='',hu='',sa='';own.forEach((c,i)=>{for(const [a,k] of [[-.18,-.46],[.12,0],[-.1,.46]])for(const z of [-.42,0,.42])wv+=`M${q(c.x+(a+z-.2)*R)},${q(c.y+k*R)}Q${q(c.x+(a+z)*R)},${q(c.y+(k-.2)*R)} ${q(c.x+(a+z+.2)*R)},${q(c.y+k*R)}`;
-      if(i%9===4){const x=c.x,y=c.y+R*.1;hu+=`M${q(x-.42*R)},${q(y)}L${q(x+.46*R)},${q(y-.06*R)}Q${q(x+.3*R)},${q(y+.24*R)} ${q(x)},${q(y+.24*R)}Q${q(x-.32*R)},${q(y+.24*R)} ${q(x-.42*R)},${q(y)}Z`;sa+=`M${q(x-.02*R)},${q(y-.02*R)}V${q(y-.52*R)}L${q(x+.3*R)},${q(y-.14*R)}Z`;}});
-    f=`<path d="${ownD}" fill="#2f86a8" fill-opacity=".62"/>`+S2(wv,'#d6f0f7',Math.max(0.8*u,R*.05),' stroke-opacity=".7" stroke-linecap="round"')+`<path d="${hu}" fill="#5b3a1c"/><path d="${sa}" fill="#f4e6cf"/>`;}
+    let wv='',sp='';own.forEach((c,i)=>{for(const [a,k] of [[-.18,-.46],[.12,0],[-.1,.46]])for(const z of [-.42,0,.42])wv+=`M${q(c.x+(a+z-.2)*R)},${q(c.y+k*R)}Q${q(c.x+(a+z)*R)},${q(c.y+(k-.24)*R)} ${q(c.x+(a+z+.2)*R)},${q(c.y+k*R)}`;
+      if(i%9===4)sp+=`<g transform="translate(${q(c.x)},${q(c.y)}) scale(${(R/20).toFixed(3)})">${PRU_SHIP.map(([d,cl,w])=>w?`<path d="${d}" fill="none" stroke="${cl}" stroke-width="${w}"/>`:`<path d="${d}" fill="${cl}"/>`).join('')}</g>`;});
+    f=`<path d="${ownD}" fill="#2b7fa3" fill-opacity=".78"/><g transform="translate(0,${q(R*.09)})">${S2(wv,'#154e6b',Math.max(0.8*u,R*.07),' stroke-opacity=".5" stroke-linecap="round"')}</g>`+S2(wv,'#e3f6fb',Math.max(0.8*u,R*.05),' stroke-opacity=".8" stroke-linecap="round"')+sp;}
+  else if(te==='te-groves')f=proLandSVG(te,own,edge,ownD,col,u);/* Par Pari's Olive Groves (2026-12-27-par-pari-olympia.js) */
   if(f)b+=`<defs><clipPath id="${id}"><path d="${ownD}"/></clipPath></defs><g clip-path="url(#${id})">${f}</g>`;
   /* the Saga Pack's Birch Forest (2026-12-23-saga-pack.js, which draws it on the map): its trees stand up past their hexes */
   if(te==='te-birch')b+=sgBirchSVG(own);
@@ -333,11 +334,13 @@ function ctgLandSVG(n,o){
     +S2(edge,'#ffd45a',Math.max(R*.34,3.6*u),` stroke-linecap="round" stroke-opacity=".55" stroke-dasharray="0.01 ${q(R/3)}"`)+S2(edge,'#fffbe6',Math.max(R*.15,1.6*u),` stroke-linecap="round" stroke-dasharray="0.01 ${q(R/3)}"`)
     +['#ff3fa4','#3cc4c8'].map((cl,j)=>S2(edge,cl,Math.max(R*.1,1.2*u),` stroke-linecap="round" stroke-dasharray="0.01 ${q(R*2/3)}" stroke-dashoffset="${q(-R/6-j*R/3)}"`)).join('');
   /* Par Pari's Podium Wall (2026-12-21-colosseum.js): the arena wall's marble face, its coping in the nation's colour, the net's posts */
-  else if(tb==='tb-podium')b+=S2(edge,'var(--sheet)',5.4*u,rnd+' stroke-opacity=".85"')+S2(edge,'#efe6d2',Math.max(R*.36,4*u),' stroke-linejoin="round"')+S2(edge,ctgMix(col,-0.35),Math.max(R*.1,1.1*u),rnd)
-    +S2(edge,'#5b4a3a',Math.max(R*.44,4.6*u),` stroke-dasharray="${q(Math.max(R*.05,.8*u))} ${q(Math.max(R*.26,3.6*u))}"`);
+  else if(tb==='tb-podium')b+=S2(edge,'#4a3826',Math.max(R*.46,5.8*u),rnd)+S2(edge,'#fbf4e2',Math.max(R*.36,4.6*u),rnd)+S2(edge,'#cdb68a',Math.max(R*.36,4.6*u),' stroke-linejoin="round" stroke-dasharray="'+Math.max(R*.03,.6*u).toFixed(2)+' '+Math.max(R*.2,3*u).toFixed(2)+'"')+S2(edge,ctgMix(col,-0.3),Math.max(R*.15,1.9*u),rnd)
+    +S2(edge,'#e3b264',Math.max(R*.09,1.2*u),` stroke-linecap="round" stroke-dasharray="0.01 ${q(Math.max(R*.23,3.6*u))}"`);
   /* Par Pari's Wooden Palisade (2026-12-26-par-pari-rankups.js): a row of logs, a rail in the nation's colour along it */
   else if(tb==='tb-palisade'){const w=Math.max(R*.42,4.6*u);b+=S2(edge,'var(--sheet)',w+2*u,rnd+' stroke-opacity=".85"')+S2(edge,'#4a2e16',w,' stroke-linejoin="round"')
-    +S2(edge,'#bb8650',w*.84,` stroke-dasharray="${q(Math.max(R*.13,1.7*u))} ${q(Math.max(R*.05,.7*u))}"`)+S2(edge,ctgMix(col,-0.45),Math.max(R*.08,u),rnd);}
+    +S2(edge,'#a9743f',w*.86,` stroke-dasharray="${q(Math.max(R*.15,1.8*u))} ${q(Math.max(R*.05,.7*u))}"`)+S2(edge,'#e2b57c',w*.4,` stroke-dasharray="${q(Math.max(R*.15,1.8*u))} ${q(Math.max(R*.05,.7*u))}"`)+S2(edge,ctgMix(col,-0.45),Math.max(R*.08,u),rnd);}
+  /* Par Pari's Starting Line and Torch Race (2026-12-27-par-pari-olympia.js) */
+  else if(tb==='tb-startline'||tb==='tb-torch')b+=proLandSVG(tb,own,edge,ownD,col,u,[...sides.values()].filter(Boolean));
   else b+=S2(edge,col,1.4*u,rnd);
   /* the capital, at the middle of the player's own land */
   if(real&&o.cap!==0)b+=`<circle r="${q(2.6*u+1.2)}" fill="var(--ink)" stroke="var(--sheet)" stroke-width="${q(1.4*u)}"/>`;

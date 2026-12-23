@@ -713,6 +713,8 @@ function ppStampBody(s,t,id,dark){
     /* Par Pari's Season I crate, the Tessera: the bone token a spectator showed at the gate, its rim notched all round
        and a hole at the top for its cord */
     case 'ps-tessera':outline=czCirc(cx,cy,29);inner=czCirc(cx,cy,23.6);arc=true;ar=19.2;extra='<path d="'+Array.from({length:40},(_,i)=>{const r=i*9*Math.PI/180;return 'M'+(cx+25.2*Math.cos(r)).toFixed(1)+','+(cy+25.2*Math.sin(r)).toFixed(1)+'L'+(cx+27.6*Math.cos(r)).toFixed(1)+','+(cy+27.6*Math.sin(r)).toFixed(1);}).join('')+'" fill="none" stroke-width=".7"/><circle cx="'+cx+'" cy="'+(cy-26.4)+'" r="1.5" fill="none" stroke-width=".8"/>';break;
+    /* Par Pari's Season II (2026-12-27-par-pari-olympia.js): the disc the truce was written on, olive leaves round it */
+    case 'ps-truce':outline=czCirc(cx,cy,31.6);inner=czCirc(cx,cy,24.4);arc=true;ar=18.6;extra='<path d="'+ppTruceRim(cx,cy)+'" stroke="none"/>';break;
     case 'ps-bauble':outline=czCirc(cx,cy+1,30);inner=czCirc(cx,cy+1,26);arc=true;ar=21;extra='<path d="M55,1.6H67V4.6H55Z" fill="none" stroke-width="1.3"/><path d="M58.6,1.6Q61,-1.2 63.4,1.6" fill="none" stroke-width=".9"/>';break;
     /* the New Year gift's: a watch at midnight, its crown and bow on top, the twelve hours round its rim, sparks either side */
     case 'ps-midnight':outline=czCirc(cx,cy+1,27.5)+'M57.6,5.6V2.4H64.4V5.6';inner=czCirc(cx,cy+1,24.2);arc=true;ar=19.6;extra=ppMidnightRim(cx,cy+1);break;

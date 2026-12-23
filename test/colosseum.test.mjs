@@ -103,7 +103,7 @@ test('the Victor: Porphyry in Season I; its four pieces in the Card Studio, and 
 });
 
 test('the game keeps the same crates as the server, with a name and a word for every piece, and the obsidian achievement', () => {
-  const js = read('game/parts/js/2026-12-21-colosseum.js');
+  const js = read('game/parts/js/2026-12-21-colosseum.js'), page = read('game/lazy/parpari.js');
   assert.match(js, /^\/\*@eager: /, 'loaded at start-up: the cleaners and the first save must know the pieces');
   const m = js.match(/const PPC_CRATES=(\[[\s\S]*?\]\]\]);/);
   assert.ok(m, 'PPC_CRATES');
@@ -112,7 +112,7 @@ test('the game keeps the same crates as the server, with a name and a word for e
   assert.deepEqual(game.map(c => c[1]), P.PP_GROUPS.slice(1), 'each crate its group');
   for (const id of PP_CRATE_IDS) {
     assert.match(js, new RegExp(`'${id}':\\{k:'[a-z]+',n:'[^']+',src:'ppcrate'\\}`), id + ': an unlock');
-    assert.match(js, new RegExp(`'${id}':'[^']{12,}'`), id + ': a word in the crate');
+    assert.match(page, new RegExp(`'${id}':'[^']{12,}'`), id + ': a word in the crate, on the page');
   }
   assert.match(js, /NORM_HOOKS\.push\(\(n,d\)=>\{const v=d&&Number\.isInteger\(d\.ppc\)\?d\.ppc&PPC_ALL:0;if\(v\)n\.ppc=v;else delete n\.ppc;\}\);/);
   assert.match(js, /UNLOCK_SOURCES\.push\(\{earned:n=>ppcIds\(ppcBits\(n\)\)/);
@@ -152,7 +152,7 @@ function page(st, opt = {}) {
   const nation = { name: 'Aland', reg: 'meridian', s: {}, flag: { p: 'tri-v' }, ppc: opt.ppc || 0 };
   const opened = [], went = [];
   const crates = PP_CRATES.map(c => [c.g, P.PP_GROUPS[c.g], c.n, [...c.ids]]);
-  const ppc = { crates, gn: Object.fromEntries(P.PP_GROUPS.map(k => [k, P.PP_GROUP_NAME[k]])), txt: Object.fromEntries(PP_CRATE_IDS.map(id => [id, 'the word for ' + id])),
+  const ppc = { crates, gn: Object.fromEntries(P.PP_GROUPS.map(k => [k, P.PP_GROUP_NAME[k]])),
     bits: () => nation.ppc, open: g => { opened.push(g); nation.ppc |= 1 << (g - 1); return true; }, fig: id => `<i data-fig="${id}"></i>`, name: id => 'Name ' + id, kind: () => '', ach: () => ({ n: 'Obsidian', p: 500 }), customise: () => went.push('customise') };
   const S = { nation, uid: 'u1', view: 'parpari', db: {} };
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -195,7 +195,8 @@ test('opening a crate: its bit kept, the dialog with every piece; a shut one ope
   assert.match(d.innerHTML, /role="dialog" aria-modal="true" aria-labelledby="prc-h"/);
   assert.match(d.innerHTML, /<h2 class="h2" id="prc-h">The Gladiators<\/h2>/);
   assert.match(d.innerHTML, /Aland reached Bronze in Season I, and the crate is yours: 5 pieces of the Colosseum for Customise\./);
-  for (const id of PP_CRATES[2].ids) { assert.ok(d.innerHTML.includes(`data-fig="${id}"`), id); assert.ok(d.innerHTML.includes('the word for ' + id)); }
+  for (const id of PP_CRATES[2].ids) assert.ok(d.innerHTML.includes(`data-fig="${id}"`), id);
+  assert.ok(d.innerHTML.includes('the thraex’s small shield, for your arms') && d.innerHTML.includes('your border as the marble wall of the arena'), 'each with what it is');
   assert.match(d.innerHTML, /class="prc-big open"/, 'still, under Reduce motion');
   assert.ok(!/And the Victor’s own/.test(d.innerHTML));
   /* Escape */
