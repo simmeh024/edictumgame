@@ -102,8 +102,8 @@ test('the Visa Hall in the catalogue: eight parts and seven more pieces, each wi
 });
 
 test('the lanyard is a piece of the portrait, and the leader at the desk wears it too', () => {
-  const core = JSON.parse(fs.readFileSync(new URL('leader-core.json', dir), 'utf8')); assert.equal(core.x.length, 34); assert.ok(core.x[33].length > 400 && !/NaN|undefined/.test(core.x[33]), 'its picture from above');
-  assert.match(src, /x:num\(L\.x,0,34\)/, 'the office takes it'); assert.ok(+(src.match(/OFC_V='(\d+)'/) || [])[1] >= 6 && +(src.match(/OFC_DV='(\d+)'/) || [])[1] >= 9, 'and an open game fetches the new pictures'); assert.match(mine, /const IDC_X=33;/);
+  const core = JSON.parse(fs.readFileSync(new URL('leader-core.json', dir), 'utf8')); assert.ok(core.x.length >= 34); assert.ok(core.x[33].length > 400 && !/NaN|undefined/.test(core.x[33]), 'its picture from above');
+  assert.ok(+(src.match(/x:num\(L\.x,0,(\d+)\)/) || [])[1] >= 34, 'the office takes it'); assert.ok(+(src.match(/OFC_V='(\d+)'/) || [])[1] >= 6 && +(src.match(/OFC_DV='(\d+)'/) || [])[1] >= 9, 'and an open game fetches the new pictures'); assert.match(mine, /const IDC_X=33;/);
 });
 
 /* Redecorate's own code, cut from the game as test/office-willow.test.mjs does; own: the nation holds the piece */

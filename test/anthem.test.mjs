@@ -95,7 +95,7 @@ test('the game, the server and the composer know the same choices', () => {
      the Conservatory's six, the third edition's eight styles and thirteen instruments, and Music hall (Letters from
      Willow Street's, test/anthem-musichall.test.mjs), and Skald's Hall and Roller Rink (the Saga and the Retro Pack's, test/saga-pack.test.mjs, test/retro-pack.test.mjs); 15, 30 and 45 seconds */
   assert.deepEqual(E.STYLES.filter(s => !E.CLUB_STYLES.includes(s)), ['orchestral', 'march', 'royal', 'medieval', 'folk', 'revolutionary', 'classical', 'modern', 'rock', 'kpop', 'cyberpunk',
-    'baroque', 'shanty', 'lullaby', 'opera', 'bigband', 'tango', 'mariachi', 'samba', 'reggae', 'reel', 'gospel', 'chiptune', 'epic', 'space', 'musichall', 'skald', 'rink', 'macabre']);
+    'baroque', 'shanty', 'lullaby', 'opera', 'bigband', 'tango', 'mariachi', 'samba', 'reggae', 'reel', 'gospel', 'chiptune', 'epic', 'space', 'musichall', 'skald', 'rink', 'macabre', 'matsuri']);
   assert.deepEqual(E.INSTS.filter(s => !E.CLUB_INSTS.includes(s)), ['brass', 'strings', 'drums', 'piano', 'organ', 'flute', 'harp', 'choir', 'guitar', 'bassgtr', 'kit', 'synth',
     'trumpet', 'sax', 'harpsi', 'marimba', 'steeldr', 'banjo', 'mandolin', 'sitar', 'koto', 'panflute', 'taiko', 'claps', 'chip']);
   assert.deepEqual(E.DURS.filter(d => !E.CLUB_DURS.includes(d)), [15, 30, 45], 'up to 45 seconds for everyone'); assert.deepEqual(E.CLUB_DURS, [60, 75, 90]);
