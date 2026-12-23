@@ -4,10 +4,11 @@ import {readFileSync} from 'node:fs';
 import {brotliCompressSync,constants} from 'node:zlib';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mapKit,mapDiff,bakeMaps,mapsScript} from '../scripts/bake-maps.mjs';
+import {mapKit,mapDiff,mapsScript} from '../scripts/bake-maps.mjs';
+import {bakedMaps,mapOf} from './lib-maps.mjs';
 import { gameSource } from '../game/source.mjs';
 const src=gameSource();
-const data=bakeMaps(src),ids=mapKit(src,'meridian').ids;
+const data=bakedMaps(src),ids=mapKit(src,'meridian').ids;
 const page=(id,maps)=>mapKit(src,id,maps===undefined?{}:{__edictum:{maps}});
 
 test('the game builds its map from the baked file first and generates it only without one',()=>{
@@ -19,7 +20,7 @@ test('every region is baked',()=>{
   assert.deepEqual(Object.keys(data.r).sort(),ids.slice().sort());
 });
 for(const id of ids)test(`the baked map of ${id} is the generated map`,()=>{
-  const made=page(id).generate(),kit=page(id,JSON.parse(JSON.stringify(data))),back=kit.bakedMap();
+  const made=mapOf(src,id),kit=page(id,JSON.parse(JSON.stringify(data))),back=kit.bakedMap();
   assert.equal(kit.REG.id,id);
   assert.ok(back,'the page decodes the baked entry');
   assert.equal(mapDiff(back,made),'');

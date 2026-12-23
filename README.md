@@ -842,7 +842,7 @@ run `python3 build.py` again and reload.
 ### Tests
 
 ```sh
-npm run test:fx            # the currency engine and the game's currency helpers (no emulator)
+npm run test:fx            # the quick tests: every test/*.test.mjs that needs no emulator and no built page (words after -- pick by name)
 npm run test:rules         # the security rules, and the daily currency job (Firestore emulator only)
 npm run test:referee       # the referee: readiness, fair dice, the odds' bound, seals (Auth, Firestore and Functions emulators)
 npx playwright install chromium   # once, for the browser tests
@@ -880,18 +880,26 @@ npm run test:shop-e2e       # buying, wearing and verifying shop cosmetics, the 
 Screenshots from the browser tests go to `test/out/`. `python3 build.py --no-minify` keeps the code readable for debugging.
 
 Every pull request runs all the browser suites on GitHub Actions (`.github/workflows/preview.yml`), alongside
-the backend checks and staging preview. The suites are split into 14 groups in `test/browser-suites.json`; each
-group is one job that builds the game once and runs its suites one after another with `scripts/ci-browser.mjs`.
-Every suite still starts its own fresh emulators, because suites reset their data. A new browser suite goes into
-`test/browser-suites.json` (the shortest group); `node scripts/ci-browser.mjs --check` checks the list, and
-`node scripts/ci-browser.mjs <group>` runs a group locally. Run an individual command above when working on that
-feature; there is no need to run every browser suite locally. Local commands use the same emulator ports, so run
-them one at a time unless you give each a separate environment.
+the backend checks and staging preview. Eight machines share the suites of `test/browser-suites.json`; each builds the
+game once and runs its share three at a time (`scripts/ci-browser.mjs`). Every suite there has a network, files and
+fresh emulators of its own (`scripts/ci-lanes.mjs`), because suites reset their data and use the same ports. The rules
+job runs the quick tests and every server suite the same way (`scripts/ci-server.mjs`).
 
-One failing suite leaves the rest of its group running. The group's log, error notes and job summary name the
-failed suite, and its screenshots are kept per suite under `test/out/<suite>/` in the group's artifact.
-The existing **Test the game end to end** check now aggregates the browser jobs and passes only when
-all twenty-two succeed. It also fails if a suite is cancelled or skipped, keeping the release gate intact.
+**A new test:** a quick one (`test/<name>.test.mjs`, no emulators, no built page) runs by being there. A browser suite
+gets a script in `package.json` and a line in `test/browser-suites.json`: no group to pick, `secs` (how long it takes)
+decides which machine takes it, and one without `secs` counts as a minute. `node scripts/ci-browser.mjs --check` checks
+the list, `--plan 8` shows who runs what, and `gh run view <run> --log | node scripts/ci-browser.mjs --times` takes the
+times of a real run into it. `test/ci-suites.test.mjs` fails for a test file that nothing runs.
+
+Run an individual command above when working on that feature; there is no need to run every browser suite locally.
+`node scripts/ci-browser.mjs --only poster,intel` builds once and runs a few. Local commands use the same emulator
+ports, so only one suite with emulators runs at a time.
+
+A failing suite leaves the rest running and runs once more alone at the end. If it passes then, the job passes with a
+warning that names it: a suite that keeps doing that needs a fix. The log, error notes and job summary name a failed
+suite, and its screenshots are kept under `test/out/<suite>/` in the machine's artifact. The existing **Test the game
+end to end** check passes only when every machine succeeds. It also fails if a suite is cancelled or skipped, keeping the
+release gate intact.
 
 **The size check.** Players download the start-up files before they can play, so every pull request also runs
 **Bundle size** (`.github/workflows/size.yml`, a workflow of its own beside the required checks). It builds the pull

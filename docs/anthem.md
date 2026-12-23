@@ -279,7 +279,7 @@ added to the category `anth`.
 
 - `test/anthem.test.mjs` (in `npm run test:fx`) covers the composer's determinism and fingerprints, every setting
   mattering, the game's cleaning, the edict and its picks, the server's rules, and the build and shim wiring.
-- `test/anthem-page.mjs` (`npm run test:anthem-page`, browser group 2) runs on a desktop in light and a phone in dark. It
+- `test/anthem-page.mjs` (`npm run test:anthem-page`, a CI browser suite) runs on a desktop in light and a phone in dark. It
   covers the locked card, the edict (blue, after 15 decisions), the Studio opening in the answer's style, the sequencer,
   a preview that really plays, drafts kept over a reload, adoption, the Overview player, and stopping when the page is left;
   the note editor (keys, buttons, a tap, one section put back, moves left with an old tune and brought back by Undo,
@@ -293,7 +293,7 @@ added to the category `anth`.
   and on its music string.
 - `test/anthem-recorded.test.mjs` (in `npm run test:fx`) covers the server's rule for recordings, the game's cleaning, the
   card for visitors and for the admin, adopting and taking off, and the files and the build.
-- `test/anthem-recorded-page.mjs` (`npm run test:anthem-recorded-page`, browser group 10) runs the recording in a real
+- `test/anthem-recorded-page.mjs` (`npm run test:anthem-recorded-page`, a CI browser suite) runs the recording in a real
   browser. It previews and adopts a recording, plays, pauses and seeks it, stops it when the page is left, checks "As
   others see it" and a reload, and takes it off again. It also checks that a player who is not an admin is offered
   nothing and that the file is downloaded only once play is pressed. With the test nation standing in for the Roman

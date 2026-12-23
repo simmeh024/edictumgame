@@ -1,7 +1,7 @@
 // The 100-nation gift (2026-11-16): once Edictum has 100 nations, each of the first hundred gets a pop-up with two
 // boxes, 100 of every material in one and the Triumph regalia (Centum pattern, Triumph Purple map colour, Triumphal
 // arch shield) in the other. These checks keep the pieces wired where the game asks for them; the browser test
-// (test/milestone-100.mjs) opens the boxes.
+// (test/milestone-gifts.mjs) opens the boxes.
 // Run with: node --test test/milestone-100.test.mjs
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';

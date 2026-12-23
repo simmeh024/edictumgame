@@ -59,7 +59,7 @@ free answer that does least, as after two days) into the city's chronicle, and t
 
 ## Tests
 
-- `test/cities-redesign-page.mjs` (`npm run test:cities-redesign`, CI group 10): the three views, tiles, drawers, keys,
+- `test/cities-redesign-page.mjs` (`npm run test:cities-redesign`, a CI browser suite): the three views, tiles, drawers, keys,
   Upgrades (one, chosen, fill), councils, pace, reload memory, a link landing, the phone.
 - `test/city-matters.test.mjs`: the pace history, stable arrivals, about two or three a day.
 - Older page tests set `edictum.cx` to `{ v: 'city', bv: 'list' }` once per session where they read rows

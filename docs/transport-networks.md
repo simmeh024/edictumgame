@@ -114,7 +114,7 @@ These were my calls; tune them freely:
   It covers networks (joining, `add`/`skip`, live hexes only), the mood line, roads from a mouth, the cut-off `opt`,
   gains and the no-city warning, the approach road, the crossing finder and its payback, and the being-built and
   opened texts.
-- `test/transport-networks-page.mjs` (`npm run test:transport-networks`, browser suite group 9): the running page.
+- `test/transport-networks-page.mjs` (`npm run test:transport-networks`, browser suite): the running page.
   It raises a real artificial island off a founded nation's coast with a city on it, then checks:
   - the city page's crossing section;
   - the hex panel and its Plan button;

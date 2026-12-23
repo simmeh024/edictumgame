@@ -16,7 +16,6 @@ const ref = readFileSync(new URL('../functions/index.js', import.meta.url), 'utf
 const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
 const shim = readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8');
 const job = readFileSync(new URL('../jobs/fx/engine.mjs', import.meta.url), 'utf8');
-const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, `source has ${a} … ${b}`); return src.slice(i, j); };
 const vars = s => s.replace(/^const /gm, 'var ').replace(/^let /gm, 'var ');
 function fn(name) {
@@ -42,7 +41,6 @@ function game(extra = {}) {
 test('the section is the last before the start, and everything it adds is in the build', () => {
   assert.ok(src.indexOf('const PP_ISSUES=[') > src.indexOf('const GS_ISSUES=['), 'edicts about places come after the General Staff’s, so no number moves');
   assert.ok(src.indexOf('for(const is of PP_ISSUES)') > src.indexOf('for(const is of GS_ISSUES)'));
-  assert.ok(pkg.scripts['test:fx'].includes('test/place-people.test.mjs'));
   for (const k of ['ppr', 'ppg', 'ppl', 'ppf', 'ppw', 'ppx', 'ppu', 'ppa', 'prt', 'pbr', 'ppd', 'fct']) assert.match(SEC, new RegExp(`d\\.${k}\\b`), `the record keeps ${k}`);
 });
 

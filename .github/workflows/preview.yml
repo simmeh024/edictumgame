@@ -25,8 +25,7 @@ jobs:
   rules:
     name: Test the Firestore rules and the referee
     runs-on: ubuntu-latest
-    # 15 until 15 Dec 2026: the job had grown to 12-15 minutes, and PR #1150's was stopped at 15m15s in its last
-    # suite with every test passed. Room to grow, still well short of a hung emulator's hours.
+    # Well over what it takes, well short of a hung emulator's hours (a suite that hangs is stopped after a quarter of an hour)
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
@@ -38,6 +37,7 @@ jobs:
             package-lock.json
             functions/package-lock.json
             jobs/stats/package-lock.json
+            jobs/mail/package-lock.json
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -53,52 +53,26 @@ jobs:
       - run: npm ci
       - run: npm ci --prefix functions
       - run: npm ci --prefix jobs/stats
-      - name: Anniversary gifts
-        run: node --test test/anniversary.test.mjs
-      - name: Discord dispatch delivery
-        run: node --test test/discord-dispatch.test.mjs
-      - name: Nation market transactions and recovery
-        run: npm run test:market && npm run test:market-firestore
-      - name: Currency, tutorial rewards and cached content
-        run: npm run test:fx
-      - name: Citadel Ares balance simulation, 1,000 battles with the stand-in numbers
-        run: node tools/ca-balance.mjs --check
-      - name: The rules, and the daily currency job on the emulator
-        run: npm run test:rules
-      - name: The referee on the emulators
-        run: npm run test:referee
-      - name: The Frontier Orchestrator on the emulators
-        run: npm run test:efo-firestore && npm run test:efo-e2e
-      - name: Verify generated Assembly engine
-        run: node tools/build-civic.mjs --check
-      - name: Verify the Forbidden Reach's generated rules
-        run: node tools/forbidden-rules.mjs --check
-      - name: Guest recovery and authoritative politics
-        run: npm run test:civic
-      - name: Certamen on the emulators
-        run: npm run test:certamen
-      - name: Par Pari on the emulators
-        run: npm run test:parpari
-      - name: Flag Studio uploads on the emulators
-        run: npm run test:flagup
-      - name: Admin operations, region controls and the statistics job
-        run: npm run test:admin
-      - name: The shop's server against a stand-in for Paddle, and the support inbox against one for Resend
-        run: npm run test:shop-backend
+      - run: npm ci --prefix jobs/mail
+      # Every check without a browser, side by side (scripts/ci-server.mjs names them): the quick tests, the generated files,
+      # the rules, the referee and the server on the emulators. One that fails runs once more, alone
+      - name: Quick tests, the rules, the referee and the server
+        run: node scripts/ci-server.mjs
 
-  # Suites reset their data, so they never share an emulator: each starts its own, one after another.
+  # The browser suites (test/browser-suites.json), shared out over the machines by how long each takes (scripts/
+  # ci-browser.mjs). A machine builds the game once and runs its suites three at a time, each with a network, files and
+  # emulators of its own (scripts/ci-lanes.mjs), because suites reset their data and all use the same ports. One that
+  # fails runs once more, alone. The log and the summary name every suite, its result and its time.
   # Time limits: installing Chromium has its own, so a slow Ubuntu mirror cannot eat the suites' time.
-  # The browser suites run in groups (test/browser-suites.json): one runner per group builds the game once and runs
-  # its suites one after another (scripts/ci-browser.mjs), each with its own emulators. A failed group names the suite
-  # in its log and summary. Groups were balanced on the suites' run times; put a new suite in the shortest group.
+  # Eight machines, not more: GitHub runs twenty jobs at once for this repository, over all pull requests together.
   browser:
-    name: Browser · group ${{ matrix.group }}
+    name: Browser · machine ${{ matrix.machine }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        group: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        machine: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -113,7 +87,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      # the emulators' downloads from the Actions cache, as in the rules job; group 1 saves them when none was found
+      # the emulators' downloads from the Actions cache, as in the rules job; machine 1 saves them when none was found
       - name: Restore the Firebase emulators
         id: emulators
         uses: actions/cache/restore@v6
@@ -122,7 +96,7 @@ jobs:
           key: firebase-emulators-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
           restore-keys: firebase-emulators-${{ runner.os }}-
       - run: npm ci
-      - name: Check every browser suite is in one group
+      - name: Check the list of browser suites
         run: node scripts/ci-browser.mjs --check
       - name: Install the referee's packages
         run: npm ci --prefix functions
@@ -135,9 +109,9 @@ jobs:
         uses: ./.github/actions/playwright-chromium
         with:
           save-cache: ${{ strategy.job-index == 0 }}
-      - name: Run the suites of group ${{ matrix.group }}
+      - name: Run this machine's suites
         timeout-minutes: 25
-        run: node scripts/ci-browser.mjs ${{ matrix.group }}
+        run: node scripts/ci-browser.mjs ${{ matrix.machine }}/${{ strategy.job-total }}
       - name: Save the Firebase emulators
         if: always() && strategy.job-index == 0 && steps.emulators.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
@@ -148,7 +122,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: browser-group-${{ matrix.group }}-screenshots
+          name: browser-machine-${{ matrix.machine }}-screenshots
           path: test/out/**/*.png
           if-no-files-found: ignore
           retention-days: 7

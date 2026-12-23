@@ -157,7 +157,7 @@ A live chat for each region: the nations of a region talk to each other in short
   A moderator still stops being an ambassador when appointed (their powers include the ambassador's), and keeps the
   wiki title.
 - **Tests**: `test/wiki-admin.test.mjs` (in `test:fx`), `test/admin.test.mjs` (the server), `test/wiki-admin-e2e.mjs`
-  (`npm run test:wiki-admin`, browser group 8).
+  (`npm run test:wiki-admin`, a CI browser suite).
 
 ## Par Pari chat (20 Dec 2026)
 
