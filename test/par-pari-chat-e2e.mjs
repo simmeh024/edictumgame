@@ -101,6 +101,9 @@ check('turned on, the choice is gone and the tab is back', await until(async () 
 const NOTE = ('ppnote' + MID).slice(0, 20), SHOUT = ('ppshout' + MID).slice(0, 20), t5 = Date.now();
 check('a line to Svoboda in the Par Pari chat', await put('rchat/pp/chat/' + NOTE, { a: uidB, nm: 'Valoria', x: 'Good luck this week, Svoboda!', t: t5, rg: regB, exp: new Date(t5 + 86400000) }) === 200);
 check('a Par Pari shout-out in the Frostmarch’s chat', await put('rchat/frostmarch/chat/' + SHOUT, { a: 'parpari', nm: 'Par Pari', x: 'Svoboda moved up to Vellum in Par Pari.', t: t5, exp: new Date(t5 + 86400000), st: 'admin', tm: true, sys: 'pps', k: 'up' }) === 200);
+/* and an upset told before 23 December 2026, whose line is still with the server: the game leaves it out */
+const OLDUP = ('ppsupsetw' + MID).slice(0, 20);
+check('an old upset’s line in the Frostmarch’s chat', await put('rchat/frostmarch/chat/' + OLDUP, { a: 'parpari', nm: 'Par Pari', x: 'An upset in Par Pari: Valoria (Meridian Reach) beat Svoboda (Frostmarch), 188 Seals above it, 2–1.', t: t5 - 1000, exp: new Date(t5 + 86400000), st: 'admin', tm: true, sys: 'pps', k: 'upset' }) === 200);
 const ppAway = p => p.evaluate(() => { const P = window.EDICTUM_PROBE.parpari().PP_AWAY; P.ay = { n: 2, w: 1, l: 1, d: 0, s: 3, f: 0, t: Date.now() }; P.at = Date.now(); });
 const ppBell = p => p.evaluate(() => G.RGNX().notifItems(Date.now()).ev.filter(x => x.k === 'parpari').map(x => !!x.read));
 const counts = p => p.evaluate(() => { const c = G.CHAT(); return { pp: c.pp, ppNamed: c.ppNamed, region: c.region, count: c.count, shout: c.mix(c.RGC.list).some(m => m.sys === 'pps') }; });
@@ -109,6 +112,8 @@ check('Settings › Notifications has a Par Pari card, on, kept on all the playe
   && /All your devices/.test(await text(F, '#set-notif-pp .sg-ch'))), await text(F, '#set-notif-pp'));
 check('on, the line counts on the Par Pari tab and on the Chat button, and the shout-out on the Region tab', await until(async () => { const c = await counts(F); return c.pp >= 1 && c.ppNamed >= 1 && c.shout; }, 15000), JSON.stringify(await counts(F)));
 const on5 = await counts(F);
+check('the old upset’s line is with the server, but not in the region chat, nor counted', (await lines('frostmarch')).some(l => l.id === OLDUP)
+  && await F.evaluate(id => { const c = G.CHAT(); return c.RGC.list.some(m => m.sys === 'pps') && !c.RGC.list.some(m => m.id === id || /An upset/.test(m.x)); }, OLDUP));
 await ppAway(F);
 check('and the defence hand’s report is new in the bell', JSON.stringify(await ppBell(F)) === '[false]', JSON.stringify(await ppBell(F)));
 await F.click('#ntf-pp-mute');

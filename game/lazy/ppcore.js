@@ -45,7 +45,7 @@ const PP = Object.freeze({
   FIRST_WIN: 10,                   // Seals more for the first match a nation wins in a day (UTC), as the attacker
   FOES: 30,                        // the nations a record remembers having met (its nemesis among them)
   SHOUT_G: 2,                      // a promotion to this group (Vellum) or above is told in the region's chat
-  UPSET: 150,                      // a win against a nation this many Seals above is an upset, told in both regions' chats
+  UPSET: 150,                      // a win against a nation this many Seals above is an upset (The Underdog, the staff's count)
   CUP_MIN: 10,                     // matches against other regions a region needs in a week to stand in the Regional Cup
   BOARD: 100, BOARD_G: 25, BOARD_R: 25, BOARD_C: 10, HALL: 10, // the boards' lengths: world, group, region, card; the Hall
   BOARD_T: 10,                     // a theme's board: the nations with the most wins in it this week

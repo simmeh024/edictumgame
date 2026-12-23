@@ -22,8 +22,8 @@ import DATA from './civic-data.json' with { type: 'json' };
                       challenge, the defender picked from the ladder's ranking (ppRank), with cb its bonus above or cx
                       the share of a win it paid below (ppChallenge)}
      rchat/pp/chat/…  the Par Pari chat: every ranked match is a line there (sys 'pp'), in the match's own transaction
-     rchat/{reg}/chat/…  a promotion to Vellum or above, an upset, a season's champion and the Regional Cup's winner are
-                      told in the region's own chat too (sys 'pps', k: up, upset, champ, cup)
+     rchat/{reg}/chat/…  a promotion to Vellum or above, a season's champion and the Regional Cup's winner are told in
+                      the region's own chat too (sys 'pps', k: up, champ, cup)
      ppBoard/{id}     signed-in players read: the boards, rebuilt by homeLive (ppBoardTick): world, groups (the seven
                       groups' top), r-{region}, c-{group} (the best of the group on each card of the theme of the
                       day), themes (each theme's most wins this week), cup (the Regional Cup's week), meta (when each
@@ -540,7 +540,7 @@ async function match(db, who, { now, w, p, th = '', foe = '', npc = null, ch = f
       B: { u: Bside.u, nm: Bside.nm, rg: Bside.rg, ...(Bside.fk ? { fk: Bside.fk } : {}), g: Bside.g, gn: Bside.gn, d: Bside.d, ...(Bside.up ? { up: 1 } : {}), ...(Bside.npc ? { npc: 1 } : {}), ...(Bside.cd ? { cd: Bside.cd } : {}), ...(Bside.v ? { v: 1 } : {}), ...(Bside.pf ? { pf: 1 } : {}), ...(Bside.oc ? { oc: 1 } : {}) } };
     tx.set(db.doc('rchat/pp/chat/' + ppLineId(ref.id)), { a: 'parpari', nm: 'Par Pari', x: ppLineText(A, Bside, r.sa, r.sb, r.win, T.k, !!m.ch), t: now,
       exp: Timestamp.fromMillis(now + RC_KEEP), st: 'admin', tm: true, sys: 'pp', m: ref.id, w, th: T.k, ...ln, ...(m.ch ? { ch: 1 } : {}), c: r.c.map(x => ({ c: x.c, w: x.w })), sc: [r.sa, r.sb], win: r.win });
-    for (const o of ppShouts({ A, B: Bside, sa: r.sa, sb: r.sb, win: r.win, foe: !!foe })) tx.set(db.doc(`rchat/${o.rg}/chat/` + shoutId(o.k + o.side, ref.id)), shoutLine(o, now, ref.id));
+    for (const o of ppShouts({ A, B: Bside })) tx.set(db.doc(`rchat/${o.rg}/chat/` + shoutId(o.k + o.side, ref.id)), shoutLine(o, now, ref.id));
     /* and the three themes of the next attack, which the page shows once the match is played */
     const x0 = ppToday(L0, now), att = R => R.xa[0] + R.xa[1] + R.xa[2];
     return { match: { id: ref.id, ...m }, me: mineOf(xa.L, now), offer: ppOffer({ uid: who.uid, day, n: ppToday(xa.L, now).dn, last: T.k, rg }),
@@ -551,21 +551,14 @@ async function match(db, who, { now, w, p, th = '', foe = '', npc = null, ch = f
 }
 
 /* ── shout-outs in the regions' own chats (docs/par-pari.md › Shout-outs): only what is worth telling a region, so its
-   chat never fills with results: a promotion to PP.SHOUT_G (Vellum) or above, told in the promoted nation's region,
-   and an upset, a win against a nation PP.UPSET Seals or more above, told in both nations' regions. Computer nations
-   are never told. ── */
-export function ppShouts({ A, B, sa, sb, win, foe }) {
-  const out = [], sc = (x, y) => `${x}–${y}`;
+   chat never fills with results: a promotion to PP.SHOUT_G (Vellum) or above, told in the promoted nation's region.
+   Computer nations are never told. An upset was told in both nations' regions until 23 December 2026, when the
+   owner had it taken out. ── */
+export function ppShouts({ A, B }) {
+  const out = [];
   for (const [S, side] of [[A, 'a'], [B, 'b']]) {
     if (!S || S.npc || !S.up || !S.rg || S.g < PP.SHOUT_G) continue;
     out.push({ k: 'up', side, rg: S.rg, u: S.u, x: `${S.nm} moved up to ${PP_GROUP_NAME[PP_GROUPS[S.g]]} in Par Pari.` });
-  }
-  if (foe && win && A && B && !A.npc && !B.npc) {
-    const W = win === 'a' ? A : B, L = win === 'a' ? B : A;
-    if (L.s - W.s >= PP.UPSET) {
-      const x = `An upset in Par Pari: ${W.nm} (${ppRegName(W.rg)}) beat ${L.nm} (${ppRegName(L.rg)}), ${L.s - W.s} Seals above it, ${win === 'a' ? sc(sa, sb) : sc(sb, sa)}.`;
-      for (const [rg, side] of [[W.rg, 'w'], [L.rg, 'l']]) if (rg && !out.some(o => o.k === 'upset' && o.rg === rg)) out.push({ k: 'upset', side, rg, u: W.u, x });
-    }
   }
   return out;
 }
@@ -679,7 +672,7 @@ function roman(k) { let n = Math.max(0, Math.floor(k) || 0), o = ''; for (const 
 
 /* a closed account, or a nation an admin removes: its place on the ladder and its defence hand go, and its name leaves
    the matches it played and their lines in the Par Pari chat, the Hall of Champions and the other nations' records of
-   the nations they met, and the upsets other nations keep of it (bux); the shout-outs that name it (its promotions, the upsets it was in, its champion's lines) are
+   the nations they met, and the upsets other nations keep of it (bux); the shout-outs that name it (its promotions, its champion's lines, the upsets told until 23 December 2026) are
    removed from the chats (the boards forget it at their next run) */
 export async function ppForget(db, uid) {
   await db.doc('ppLadder/' + uid).delete().catch(() => {});

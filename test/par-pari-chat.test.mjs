@@ -143,6 +143,7 @@ function rgcLine(m){return '<li class="plain">'+m.x+'</li>';}
 function rgcName(m){return m.tm?'Edictum team':m.nm;}
 function rgcTabLabel(k,l){return l;}
 function rgcStarters(tab){return ['base '+tab];}
+var heard=[];function rgcHear(reg,qs,wide){heard.push([reg,qs.docs.map(d=>d.id),wide]);}
 ` + read(PART) + ';this.out={PP_CHAT,ppChatLineIn,ppChatLine,ppChatCore,rgcLineOf:(d,w)=>rgcLineOf(d,w),rgcLine:(...a)=>rgcLine(...a),rgcName:m=>rgcName(m),rgcTabLabel:(k,l)=>rgcTabLabel(k,l),rgcStarters:t=>rgcStarters(t)};', ctx);
   return { ...ctx.out, ctx, asked, loads };
 }
@@ -294,7 +295,7 @@ test('the part is in the game, after the chat it wraps', () => {
   assert.ok(!/\/\*@eager/.test(read(PART)), 'lazy by default: its wrappers stay in the game by themselves');
 });
 
-test('Par Pari’s shout-outs: a promotion, an upset, the champions and the Cup, read only from the server, in a region’s chat or the Par Pari chat, drawn as its own', () => {
+test('Par Pari’s shout-outs: a promotion, the champions and the Cup, read only from the server, in a region’s chat or the Par Pari chat, drawn as its own', () => {
   const P = part();
   const shout = (o = {}) => ({ a: 'parpari', nm: 'Par Pari', x: 'Valoria moved up to Bronze in Par Pari.', t: 1_800_000_000_000, st: 'admin', tm: true, sys: 'pps', k: 'up', u: 'uidValoria', ...o });
   const m = P.rgcLineOf(doc(shout(), 'ppsupa000000000000000'), false);
@@ -310,10 +311,18 @@ test('Par Pari’s shout-outs: a promotion, an upset, the champions and the Cup,
   assert.doesNotMatch(h, /Remove the line/, 'only staff remove it');
   assert.match(P.rgcLine(m, false, null, 'uidX', true), /Remove the line/);
   assert.equal(P.rgcName(m), 'Par Pari', 'an answer quotes Par Pari');
-  const u = P.rgcLineOf(doc(shout({ k: 'upset', x: 'An upset in Par Pari: …' })), false);
-  assert.match(P.rgcLine(u, false, null, 'uidX', false), /ppc-shout-upset[\s\S]*<span>An upset<\/span>/);
   assert.equal(P.rgcLineOf(doc(shout({ k: 'champ' })), 'pp').ppk, 'champ', 'the champions and the Cup are told in the Par Pari chat too');
   assert.equal(P.rgcLineOf(doc(shout({ k: 'cup' })), 'pp').ppk, 'cup');
-  for (const bad of [{ a: 'bob' }, { tm: false }, { k: 'what' }]) assert.equal(P.rgcLineOf(doc(shout(bad)), false).sys, '', JSON.stringify(bad));
+  for (const bad of [{ a: 'bob' }, { tm: false }, { k: 'what' }, { k: 'upset' }]) assert.equal(P.rgcLineOf(doc(shout(bad)), false).sys, '', JSON.stringify(bad));
   assert.equal(P.rgcLineOf(doc(shout()), 'world').sys, '', 'never in the World chat');
+});
+
+test('no upsets in the chats (23 December 2026): the server tells none, and the lines told before are left out of a region’s chat as it is heard', async () => {
+  const { ppShouts } = await import('../functions/parpari.js');
+  const A = { u: 'a', nm: 'Low', rg: 'meridian', g: 1, s: 300 }, B = { u: 'b', nm: 'High', rg: 'frostmarch', g: 1, s: 900 };
+  assert.deepEqual(ppShouts({ A, B, sa: 3, sb: 0, win: 'a', foe: true }), [], '600 Seals above, and nobody is told');
+  assert.deepEqual(ppShouts({ A: { ...A, up: 1, g: 2 }, B }).map(o => [o.k, o.rg]), [['up', 'meridian']], 'a promotion still is');
+  const P = part(), d = id => ({ id, data: () => ({}) });
+  P.ctx.rgcHear('meridian', { docs: ['ppsupsetwAbC123456789', 'x1', 'ppsupsetlAbC123456789', 'ppsupaAbC12345678900', 'ppscup3meridian00000'].map(d) }, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(P.ctx.heard)), [['meridian', ['x1', 'ppsupaAbC12345678900', 'ppscup3meridian00000'], true]], 'every other line stays');
 });

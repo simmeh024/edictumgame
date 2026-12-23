@@ -2564,7 +2564,7 @@ const FR_UI={};
 "Seals":"Sceaux",
 "moves up to":"monte en",
 "A computer nation":"Une nation de l’ordinateur",
-"The cards in play":"Les cartes en jeu","Promotion":"Montée","An upset":"Une surprise","Champions":"Les champions","Regional Cup":"Coupe régionale",
+"The cards in play":"Les cartes en jeu","Promotion":"Montée","Champions":"Les champions","Regional Cup":"Coupe régionale",
 "Options for this Par Pari result":"Options pour ce résultat de Par Pari",
 "Looks only: no prestige, rank, resources or power.":"De l’apparence seulement : ni prestige, ni rang, ni ressources, ni puissance.",
 "All packs":"Tous les packs",
