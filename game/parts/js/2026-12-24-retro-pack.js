@@ -150,7 +150,7 @@ ctgFinish=(f=>function(g,M,o,cells,te,col){
   const px=M.s*HEX_W,R=HEX_R;if(M.draft||px<7)return;
   g.beginPath();for(const i of cells)hexFill(g,i,R+0.4);g.clip();g.globalAlpha=.3;g.fillStyle=col;g.fill();
   /* cells: only the hexes in view (M.scr is not there yet at this stage of the drawing) */
-  const n=Math.min(px<14?14:px<26?30:px<48?54:84,Math.max(8,Math.floor(14000/Math.max(1,cells.length)))),fat=Math.max(1,Math.sqrt(84/n)*.86);
+  const n=Math.min(px<14?14:px<26?30:px<48?54:84,Math.max(8,Math.floor(7500/Math.max(1,cells.length)))),fat=Math.max(1,Math.sqrt(84/n)*.86);
   if(RT_PILES.size>4000)RT_PILES.clear();g.lineCap='round';
   RT_PILE.forEach(([c,w,a],k)=>{g.strokeStyle=c;g.globalAlpha=a;g.lineWidth=Math.max(w*R*fat,.55/M.s);for(const i of cells){const key=i+'/'+n;let p=RT_PILES.get(key);if(!p){p=rtYarn(MAP.cx[i],MAP.cy[i],i,n).map(d=>new Path2D(d));RT_PILES.set(key,p);}g.stroke(p[k]);}});
   g.globalAlpha=1;
