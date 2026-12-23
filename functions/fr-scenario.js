@@ -104,7 +104,7 @@ export const FR_SCENARIOS = Object.freeze({
       if (pk) no('fr_scen_pact', `${TR_WORD[pk][0].toUpperCase() + TR_WORD[pk].slice(1)} binds ${x.name} and you. End it on the Diplomacy page first, or choose another computer nation.`);
       const [{ dueAdd }, { casusFromNpc }, cfg, parts] = await Promise.all([import('./ca-resolver.js'), import('./ca-casus.js'), caCfgLoad(), caParts(db)]);
       const r = await casusFromNpc(tx, db, { x, uid, name: n.name, reg: FR_SCEN_REGION, parts, cfg, now, dueAdd });
-      if (r.again && r.casus.st !== 'on') no('fr_scen_casus', `There has been a casus belli between ${x.name} and you lately. Choose another computer nation.`);
+      if (r.again && (r.casus.st !== 'on' || r.casus.u !== x.id)) no('fr_scen_casus', `There has been a casus belli between ${x.name} and you lately. Choose another computer nation.`);
       return { npc: x.id, name: x.name, id: r.id, w: r.casus.w, ...(r.again ? { again: true } : {}) };
     },
   },

@@ -98,8 +98,9 @@ export async function casusSend(tx, db, { uid, reg, parts, cfg, q, npc = null, n
   const truce = casusTruce(mine, uid, them, q.d, now);
   if (truce) throw refuse('ca_cas_truce', { until: truce });
   if (!npc && shielded(them, now)) throw refuse('ca_cas_shield');
-  const open = casHeld(casusList(held).filter(c => c.reg === reg), now);
-  if (open) throw refuse('ca_cas_again', { until: open.a, d: q.d });
+  /* its own holds it for its days; one that stands holds both */
+  const open = casHeld(casusList(held).filter(c => c.reg === reg), uid, now);
+  if (open) throw refuse('ca_cas_again', { until: open.until, d: q.d });
   if (mineOn.docs.filter(s => s.get('reg') === reg && s.get('x') >= now).length >= CAS_LIVE_MAX) throw refuse('ca_cas_many');
   /* a protected nation is sent none: too small, or new, or the sender is (#839) */
   if (!npc) {
@@ -121,8 +122,8 @@ export async function casusSend(tx, db, { uid, reg, parts, cfg, q, npc = null, n
 /* one a computer nation sends a test nation, in the Forbidden Reach's scenario (functions/fr-scenario.js): as casusSend, with
    demands of its own. x: the computer nation {id, name}; name: the test nation's. → {id, casus, again?} */
 export async function casusFromNpc(tx, db, { x, uid, name, reg, parts, cfg, now = Date.now(), dueAdd }) {
-  const open = casHeld(casusList(await tx.get(casusOf(db, uid, x.id))).filter(c => c.reg === reg), now);
-  if (open) return { id: open.id, casus: open, again: true };
+  const open = casHeld(casusList(await tx.get(casusOf(db, uid, x.id))).filter(c => c.reg === reg), x.id, now);
+  if (open) return { id: open.c.id, casus: open.c, again: true };
   const T = casTimes(cfg.vals, now, ms => regionMs(reg, ms)), id = casusId();
   if (!T) throw refuse('ca_cas_unset');
   const c = { reg, p: casPair(uid, x.id), u: x.id, un: text(x.name), d: uid, dn: text(name), r: 'border', m: [{ k: 'tribute', n: 14 }, { k: 'pay', n: 10 }, { k: 'sorry' }], at: now, ...T,

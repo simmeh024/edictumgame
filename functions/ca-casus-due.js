@@ -4,7 +4,8 @@
 
      CASUS_DUE, the due event's handler (functions/ca-resolver.js RES_KINDS.casus): {u: its sender, x: the casus belli}
        It falls due when its war may not begin any more (x). No war by then: it ended without a battle. A war by then: it
-       falls due again when the pair is free again (a), and looks for a battle between the two since it was sent: one the
+       falls due again when its sender is free again (a), and looks for a battle between the two since it was sent and
+       before the next one of the pair was: one the
        resolver fought (bt, noted by casusFought) or one the referee logged (armies/{uid}/log). None: it ended without one
        too.
        Ended without a battle, it costs its sender: caPublic/{uid}.bl, until when it counts against its reputation
@@ -20,11 +21,12 @@ import { ledgerOfRun, ledgerSeal } from './ca-ledger.js';
 import { publicBlame, publicRef } from './ca-forces.js';
 import { nationText } from './nationtext.js';
 import { regionMs } from './forbidden.js';
-import { CAS_COL, CAS_ID, CAS_WHY, casBlame, casPair } from './ca-casus-core.js';
+import { CAS_COL, CAS_ID, CAS_WHY, casBlame, casFor, casPair } from './ca-casus-core.js';
 
 export const CASUS_LEVER = 'cb', CASUS_KIND = 'casus';
 export const casusRef = (db, id) => db.doc(CAS_COL + '/' + id);
-/* a pair's casus belli that may still bind it: one, and the odd one whose last event is late */
+/* a pair's casus belli that are not closed: one of each side at most, as its own holds the sender until then, and the odd
+   one whose last event is late */
 export const casusOf = (db, a, b) => db.collection(CAS_COL).where('p', '==', casPair(a, b)).where('open', '==', true).limit(5);
 export const casusList = qs => qs.docs.map(s => ({ ...s.data(), id: s.id }));
 export const isNpc = id => typeof id === 'string' && id.startsWith('npc-');
@@ -43,25 +45,26 @@ export function casusSet(w, db, id, c, now) { w.set(casusRef(db, id), { ...bare(
 const nowOf = (ctx, c) => (c && ctx.state.get(keyOf(c.id))) || c;
 function put(tx, ctx, c) { casusSet(tx, ctx.db, c.id, c, ctx.now); ctx.state.set(keyOf(c.id), c); }
 
-/* a battle to be fought between two nations: their casus belli, read once a run */
+/* a battle to be fought between two nations: their casus belli that are not closed, read once a run */
 export async function casusLoad(tx, ctx, a, b) {
   const k = pairKey(casPair(a, b));
   if (ctx.state.has(k)) return;
-  ctx.state.set(k, null);
-  if (!isNpc(a) && !isNpc(b)) ctx.state.set(k, casusList(await tx.get(casusOf(ctx.db, a, b))).filter(c => c.reg === ctx.reg).sort((x, y) => y.at - x.at)[0] || null);
+  ctx.state.set(k, []);
+  if (!isNpc(a) && !isNpc(b)) ctx.state.set(k, casusList(await tx.get(casusOf(ctx.db, a, b))).filter(c => c.reg === ctx.reg));
 }
-/* and once it was: the first battle since it was sent is noted on it */
+/* and once it was: the first battle of its war is noted on the one it belongs to (casFor), never on an earlier one */
 export function casusFought(tx, ctx, a, b, battle, at) {
-  const c = nowOf(ctx, ctx.state.get(pairKey(casPair(a, b))));
-  if (!c || c.bt || c.open !== true || !(at >= c.at)) return;
+  const c = casFor((ctx.state.get(pairKey(casPair(a, b))) || []).map(x => nowOf(ctx, x)), at);
+  if (!c || c.bt) return;
   put(tx, ctx, { ...c, bt: battle });
 }
 
-/* the war between the two that began after it was sent: when, and by whom; null for none. A record keeps a war it once
+/* the war between the two that began after it was sent and before the next of the pair was (next): when, and by whom; null
+   for none. A record keeps a war it once
    declared, so one ended by a peace since is found too */
-function warSince(c, mine, them) {
+function warSince(c, mine, them, next) {
   const l = [[mine && mine.wars && mine.wars[c.d], c.u], [them && them.wars && them.wars[c.u], c.d]].map(([w, by]) => ({ t: num(w && w.t), by: w && w.by === 1 ? (by === c.u ? c.d : c.u) : by }))
-    .filter(w => w.t >= c.at).sort((a, b) => a.t - b.t);
+    .filter(w => w.t >= c.at && w.t < next).sort((a, b) => a.t - b.t);
   return l[0] || null;
 }
 
@@ -76,18 +79,20 @@ export const CASUS_DUE = Object.freeze({
     const mine = recordOf(u, ctx.reg), them = recordOf(d, ctx.reg), lv = caLvOpen(ctx.reg, CASUS_LEVER, ctx.lv || await caLevers(db));
     /* a nation of the two gone, or founded since */
     const here = (id, n) => isNpc(id) || (!!n && !(num(n.founded) > c.at)), gone = !here(c.u, mine) || !here(c.d, them);
+    /* a war or a battle after the next one of the pair was sent is that one's */
+    const next = gone ? Infinity : Math.min(Infinity, ...casusList(await tx.get(casusOf(db, c.u, c.d))).filter(x => x.reg === ctx.reg && x.at > c.at).map(x => x.at));
     let logged = false;
     if (!gone && !c.bt && ctx.now >= c.a) for (const [id, foe] of [[c.u, c.d], [c.d, c.u]]) {
       if (isNpc(id) || logged) continue;
-      logged = (await tx.get(db.collection(`armies/${id}/log`).where('t', '>=', c.at).limit(CASUS_LOG_MAX))).docs.some(x => x.get('d') === foe);
+      logged = (await tx.get(db.collection(`armies/${id}/log`).where('t', '>=', c.at).limit(CASUS_LOG_MAX))).docs.some(x => x.get('d') === foe && x.get('t') < next);
     }
     const pay = !isNpc(c.u), L = pay && !gone ? await ledgerOfRun(tx, ctx, c.u) : null;
-    return { c, mine, them, gone, lv, logged, L, pub: pay && !gone ? await tx.get(publicRef(db, c.u)) : null };
+    return { c, mine, them, gone, next, lv, logged, L, pub: pay && !gone ? await tx.get(publicRef(db, c.u)) : null };
   },
-  run(tx, ev, { c: read, mine, them, gone, lv, logged, L, pub }, ctx) {
+  run(tx, ev, { c: read, mine, them, gone, next, lv, logged, L, pub }, ctx) {
     const { db, reg, parts, now } = ctx, c = nowOf(ctx, read);
     if (c.due !== ev.id || c.open !== true) throw refuse('ca_cas_stale');
-    /* over: nothing more to come once the pair is free again */
+    /* over: nothing more to come once its sender is free again */
     const end = (x, out) => {
       const n = { ...c, ...x, live: false, due: '', open: c.a > now && x.st !== 'void' };
       if (n.open) n.due = ctx.add(tx, { k: CASUS_KIND, at: c.a, dep: c.at, u: c.u, x: c.id });
@@ -96,7 +101,7 @@ export const CASUS_DUE = Object.freeze({
     };
     if (gone || !lv) return end({ st: 'void' }, { x: c.id, st: 'void' });
     if (c.st === 'idle' || c.st === 'done') return end({}, { x: c.id, free: true });
-    const war = c.st === 'war' ? { t: c.wt, by: c.wb } : warSince(c, mine, them), W = war ? { st: 'war', wt: war.t, wb: war.by } : {};
+    const war = c.st === 'war' ? { t: c.wt, by: c.wb } : warSince(c, mine, them, next), W = war ? { st: 'war', wt: war.t, wb: war.by } : {};
     if (war && (c.bt || logged)) return end({ ...W, st: 'done' }, { x: c.id, st: 'done' });
     if (war && now < c.a) return end(W, { x: c.id, st: 'war' });
     /* it ended without a battle: counted from the moment it did, however late the run */

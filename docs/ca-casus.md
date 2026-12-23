@@ -21,7 +21,7 @@ Code:
 |---|---|---|---|
 | wait | sent (`at`) | `w`, 2.5 hours later | the other side has its time to answer. No war may begin |
 | ready | `w` | `x`, 3 days later | either of the two may begin the war |
-| over | the war, or `x` | `a`, 14 days after it was sent | no other between the two, whichever of them sends it |
+| over | the war, or `x` | `a`, 14 days after it was sent | its sender can send the same nation no other. The nation it was sent to can |
 
 All spans are the region's own time, four times shorter in the Forbidden Reach. The numbers are the portal's:
 
@@ -29,8 +29,17 @@ All spans are the region's own time, four times shorter in the Forbidden Reach. 
 |---|---|---|
 | `casus.window` | 2.5 hours | the time to answer |
 | `casus.stand` | 3 days | how long the war may begin after that |
-| `casus.again` | 14 days | between two of one pair of nations |
+| `casus.again` | 14 days | before a nation can send the same nation another |
 | `casus.blame` | 30 days | how long one that ended without a battle counts against its sender |
+
+**Who may send the next one** (`casHeld`). While one stands, waiting or ready, neither of the two can send another. Once it
+has run out, or its war is over, the side it was sent to can send its own at once. The sender cannot until `a`. If the 14
+days held both sides, a weak nation could send a casus belli to keep a stronger one from its war: after the 3 days in
+which that war may begin, nobody could begin one for about 11 days.
+
+So two of one pair can be open at once, one of each side. A war and its battle count for the one they belong to: the latest
+that led to a war, or else the latest that stands (`casFor`). When an earlier one is closed, wars and battles since the
+next one was sent are not its own.
 
 A casus belli keeps the times it was sent with. A change in the portal counts from the next one.
 
@@ -59,7 +68,7 @@ The server refuses it, with a code and a sentence (`CAS_WHY`):
 | Code | When |
 |---|---|
 | `ca_war_small`, `ca_war_new` | the other nation may not be attacked: too small, or a new nation, or the sender is one ([ca-power.md](ca-power.md)) |
-| `ca_cas_again` | the two had one in the last 14 days, whoever sent it |
+| `ca_cas_again` | the sender sent this nation one in the last 14 days, or one between the two still stands, whoever sent it |
 | `ca_cas_many` | three of the sender's own stand already |
 | `ca_cas_war`, `ca_cas_truce` | the two are at war, or a truce holds (72 hours after a peace, 14 days after a surrender) |
 | `ca_cas_ally`, `ca_cas_pact` | they share a defence pact, or a non-aggression pact, joint training or a recruit's pact binds them |
@@ -107,7 +116,7 @@ It is sealed in the sender's ledger as the record `casus` with `v` 0 (`v` 1 when
 `caCasus/{id}`, read by everyone of the region's database and written by the server alone: `{v, t, reg, p, u, un, d, dn,
 r, m, at, w, x, a, st, live, open, cv, due, bt?, wt?, wb?, npc?}`. `p` is the pair, `u` the sender and `d` the other side,
 with their names as they were. `live` is true while its time runs: the whole region follows those. `open` is true until
-the pair is free again: a nation follows its own. All queries are equalities, so there is no composite index. A nation
+its sender is free again: a nation follows its own. All queries are equalities, so there is no composite index. A nation
 that is deleted takes its own with it.
 
 `civic({op: 'caCasus', id, d, r, m})` sends one. The page makes the `id` (`cb` and ten letters or digits), so a request

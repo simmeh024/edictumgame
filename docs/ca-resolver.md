@@ -116,7 +116,7 @@ The emulator runs no schedules, so the tests call `resTick` and `frTick` directl
 | `ground` | the ground changed on some hexes: every march on its way through them is timed again | #825, `MARCH_GROUND_DUE` in `functions/ca-march-due.js` (`docs/ca-marches.md` › When the ground changes) |
 | `phaseUp` | a design phase ends: the server seals it (`x` the model, `d.n` the phase) | #814, `PHASE_UP_DUE` in `functions/ca-phase.js` (`docs/ca-phases.md` › Sealed by the server) |
 | `orderUp` | a batch of an order for units is done: the units come in (`x` the order) | #819, `ORDER_UP_DUE` in `functions/ca-order.js` (`docs/ca-orders.md` › A batch is done) |
-| `casus` | a casus belli's last day passes, or its pair is free again: it ends, and one without a battle costs its sender's reputation (`x` the casus belli) | #840, `CASUS_DUE` in `functions/ca-casus-due.js` (`docs/ca-casus.md` › What ends one) |
+| `casus` | a casus belli's last day passes, or its sender is free again: it ends, and one without a battle costs its sender's reputation (`x` the casus belli) | #840, `CASUS_DUE` in `functions/ca-casus-due.js` (`docs/ca-casus.md` › What ends one) |
 
 `baseUp` was the first with a handler, then `bldUp`, `arrive`, `ground`, `phaseUp`, `orderUp` and `casus`. Handlers that seal in a
 nation's ledger share its head through the run (`ledgerOfRun`; one that read the head itself, as a battle does, shares it

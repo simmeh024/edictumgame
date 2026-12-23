@@ -217,7 +217,7 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `bb.room` | Soldiers the Barracks blocks of a base house, level I to V | 20,000, 40,000, 70,000, 110,000, 160,000 soldiers | #799 |
 | `bb.save` | Share fewer dead in battle for divisions of a base with a Field Hospital, level I to V | 20%, 22%, 24%, 27%, 30% | #799 |
 | `bb.xp` | Share more experience from drills at a base with a Training Range, level I to V | 10%, 15%, 20%, 25%, 30% | #799 |
-| `casus.again` | Days between two casus belli of one pair of nations, whichever of them sends it | 14 days | #840 |
+| `casus.again` | Days before a nation can send the same nation another casus belli; the receiver may send one once it has run out | 14 days | #840 |
 | `casus.blame` | Days a casus belli that ended without a battle counts against its sender's reputation | 30 days | #840 |
 | `casus.stand` | Days a casus belli stands after that: a war with the other side may begin until then | 3 days | #840 |
 | `casus.window` | Hours the other side has to answer a casus belli before its war may begin | 2.5 hours | #840 |

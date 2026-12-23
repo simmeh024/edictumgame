@@ -108,11 +108,17 @@ test('sent: one public document with its times, sealed in the sender’s ledger,
   await refused(send(db, { uid: 'nB', d: 'nA' }), 'ca_cas_bad', () => true);
 });
 
-test('one a pair in 14 days, whichever of the two sends it', async () => {
+test('its sender may send the same nation no other for 14 days; the side it was sent to may once it has run out, and nobody while one stands', async () => {
   const db = world(); await send(db);
   const T = C.casTimes(VALS, NOW, fr);
-  for (const o of [{ id: ID2, now: NOW + 1000 }, { id: ID2, uid: 'nB', d: 'nA', now: NOW + 1000 }, { id: ID2, now: T.a - 1 }]) await refused(send(db, o), 'ca_cas_again', e => e.details.until === T.a);
-  const r = await send(db, { id: ID2, uid: 'nB', d: 'nA', now: T.a }); assert.equal(r.casus.u, 'nB', 'and then again');
+  /* while it stands, nobody: until the sender's 14 days are over, and until its last day for the other */
+  for (const now of [NOW + 1000, T.w, T.x - 1]) { await refused(send(db, { id: ID2, now }), 'ca_cas_again', e => e.details.until === T.a); await refused(send(db, { id: ID2, uid: 'nB', d: 'nA', now }), 'ca_cas_again', e => e.details.until === T.x); }
+  /* run out: no shield for its sender. The other sends its own at once, and may begin the war with it */
+  await run(db, T.x); const at = T.x + 1, r = await send(db, { id: ID2, uid: 'nB', d: 'nA', now: at }), T2 = C.casTimes(VALS, at, fr); assert.deepEqual([r.casus.u, r.casus.w, r.casus.a], ['nB', T2.w, T2.a]);
+  await refused(send(db, { id: 'cbCCCCCCCCCC', now: T2.x }), 'ca_cas_again', e => e.details.until === T.a); await refused(send(db, { id: 'cbCCCCCCCCCC', uid: 'nB', d: 'nA', now: T2.x }), 'ca_cas_again', e => e.details.until === T2.a);
+  /* the first sender's 14 days are over before the other's: it is free, the other is not */
+  await run(db, T2.x + 1); assert.ok(T.a > T2.x && T.a < T2.a); await refused(send(db, { id: 'cbCCCCCCCCCC', now: T.a - 1 }), 'ca_cas_again', e => e.details.until === T.a);
+  assert.equal((await send(db, { id: 'cbCCCCCCCCCC', now: T.a })).casus.u, 'nA');
 });
 
 test('three of one nation’s own stand at once', async () => {
@@ -227,6 +233,30 @@ test('a war with no battle costs it too, a battle nothing', async () => {
   db = world(); await send(db); rec(db, 'nB', n => { n.wars = { nA: { t: T.w + 3 } }; }); await run(db, T.x); assert.deepEqual([cas(db).st, cas(db).wb, cas(db).wt], ['war', 'nB', T.w + 3]);
 });
 
+test('two of a pair not yet closed: a war and its battle count for the one they belong to, never for the one before it', async () => {
+  const T = C.casTimes(VALS, NOW, fr), at = T.x + 1, T2 = C.casTimes(VALS, at, fr), two = (db, id = ID2) => get(db, 'caCasus/' + id);
+  const second = async (db, first = d => run(d, T.x), now = at) => { await send(db); await first(db); await send(db, { id: ID2, uid: 'nB', d: 'nA', now }); return db; };
+  const battle = async (db, id, when) => { const ctx = { db, reg: REG, now: when, state: new Map() }; await db.runTransaction(async tx => { await D.casusLoad(tx, ctx, 'nB', 'nA'); D.casusFought(tx, ctx, 'nB', 'nA', id, when); }); };
+  /* the first ran out; the second leads to a war, begun by the side that sent it, with a battle */
+  let db = await second(world()); const bl = get(db, 'caPublic/nA').bl; await saveWar(db, { uid: 'nB', d: 'nA', now: T2.w });
+  assert.deepEqual([two(db).st, two(db).wb, cas(db).st], ['war', 'nB', 'idle'], 'the war is the second’s'); await battle(db, 'bt1', T2.w + 5); assert.deepEqual([two(db).bt, cas(db).bt], ['bt1', undefined]);
+  await run(db, T.a); await run(db, T2.a); assert.deepEqual([cas(db).st, cas(db).open, two(db).st, two(db).open], ['idle', false, 'done', false]); assert.equal(get(db, 'caPublic/nA').bl, bl, 'the first ended as it did, with its blame'); assert.equal(get(db, 'caPublic/nB').bl, undefined);
+  /* the first led to a war that a peace ended with no battle; the second, once the truce is over, to one with a battle, noted
+     here or in a log */
+  const at3 = T.w + 73 * HOUR, T3 = C.casTimes(VALS, at3, fr); assert.ok(at3 < T.a && T3.w < T.a);
+  for (const logged of [false, true]) {
+    db = await second(world(), async d => { await saveWar(d, { now: T.w }); for (const [a, b] of [['nA', 'nB'], ['nB', 'nA']]) rec(d, a, n => { n.wars = { [b]: { t: T.w, g: 'c' } }; n.peace = { [b]: T.w + 9 }; }); await run(d, T.x); }, at3);
+    assert.deepEqual([cas(db).st, cas(db).open], ['war', true]); await saveWar(db, { uid: 'nB', d: 'nA', now: T3.w });
+    if (logged) put(db, 'armies/nB/log/1', { d: 'nA', t: T3.w + 5, win: true }); else await battle(db, 'bt2', T3.w + 5);
+    assert.equal(cas(db).bt, undefined); await run(db, T.a); assert.deepEqual([cas(db).st, cas(db).open], ['idle', false], 'the first had none'); assert.ok(get(db, 'caPublic/nA').bl);
+    await run(db, T3.a); assert.equal(two(db).st, 'done'); assert.equal(get(db, 'caPublic/nB').bl, undefined);
+  }
+  /* the first's own end comes late, after a war on the second: not its war */
+  db = await second(world(), async () => {}); rec(db, 'nB', n => { n.wars = { nA: { t: T2.w + 3 } }; }); await run(db, T2.w + 4); assert.deepEqual([cas(db).st, cas(db).wt], ['idle', undefined]);
+  /* which one a battle belongs to: the latest that led to a war, else the latest that stands */
+  const L = (at, st, more = {}) => ({ at, st, open: true, ...more }); assert.equal(C.casFor([L(1, 'war'), L(2, 'on')], 3).at, 1); assert.equal(C.casFor([L(1, 'war', { bt: 'x' }), L(2, 'war')], 3).at, 2); assert.equal(C.casFor([L(1, 'idle'), L(2, 'on')], 3).at, 2); assert.equal(C.casFor([L(1, 'idle'), L(9, 'on')], 3), null);
+});
+
 test('a battle at a march’s arrival is noted on it once, and only while it stands', async () => {
   const db = world(); await send(db); const ctx = { db, reg: REG, now: NOW + 9, state: new Map() };
   await db.runTransaction(async tx => { await D.casusLoad(tx, ctx, 'nB', 'nA'); D.casusFought(tx, ctx, 'nB', 'nA', 'bt1', NOW + 5); D.casusFought(tx, ctx, 'nB', 'nA', 'bt2', NOW + 6); });
@@ -334,7 +364,7 @@ test('the page: the form: a reason, up to three demands, hexes on the map of the
   await P.X.casOpen('foe'); const first = P.dlg().innerHTML;
   assert.match(first, /id="cas-send" data-cas="send" disabled/); assert.match(first, /Choose your reason\./);
   for (const R of Object.values(C.CAS_REASONS)) assert.ok(first.includes(R.n), R.n); for (const D of Object.values(C.CAS_DEMANDS)) assert.ok(first.includes('<b>' + D.n + '</b>'), D.n);
-  assert.match(first, /has until <b>T\+38<\/b> to answer/); assert.match(first, /counts against your reputation until day 8/); assert.match(first, /no other between the two of you before T\+5040/);
+  assert.match(first, /has until <b>T\+38<\/b> to answer/); assert.match(first, /counts against your reputation until day 8/); assert.match(first, /You can send Brask &amp; Co no other before T\+5040\. Once this one has run out, Brask &amp; Co may send you one\./);
   P.set({ name: 'cas-r', value: 'land' }); assert.match(P.body, /Choose at least one demand\./);
   P.set({ dataset: { k: 'hex' }, checked: true }); assert.match(P.body, /Choose the hexes you demand\./);
   const theirs = [...P.body.matchAll(/data-cas="hex" data-c="(\d+)"/g)].map(m => +m[1]); assert.ok(theirs.length > 15); assert.ok(theirs.every(c => P.T.owner[c] === 1 && c !== P.foe.cap && c !== at(5, 8)), 'theirs alone, no city'); assert.ok(theirs.some(c => c % COLS === 7), 'from the border on');
@@ -348,7 +378,7 @@ test('the page: the form: a reason, up to three demands, hexes on the map of the
   assert.equal(P.dlg(), null); assert.equal(P.toasts.at(-1), 'Sent. Brask & Co has until T+38 to answer.'); assert.match(P.box2(), /Casus belli: <b data-cas-t="\d+">38 min<\/b> to answer<\/p><p>You gave Brask &amp; Co until T\+38\./);
   /* refused: the server's words, the form kept, the same id again */
   let n = 0; const E = page({ answer: () => { n++; throw Object.assign(new Error(C.CAS_WHY.ca_cas_again), { code: 'ca_cas_again', details: { until: NOW + 600000 } }); } }); await E.X.casOpen('foe'); E.set({ name: 'cas-r', value: 'insult' }); E.set({ dataset: { k: 'sorry' }, checked: true }); E.press('send'); await settle(); E.press('send'); await settle();
-  assert.match(E.body, /role="alert">There has been a casus belli between the two of you lately\. It can be sent T\+10\.</); assert.equal(n, 2); assert.equal(E.asked[0].id, E.asked[1].id);
+  assert.match(E.body, /role="alert">You sent this nation a casus belli lately, or one between the two of you still stands\. You can send one T\+10\.</); assert.equal(n, 2); assert.equal(E.asked[0].id, E.asked[1].id);
   const small = page({ vsOut: { why: 'people', say: 'Brask is too small to attack: because.' } }); await small.X.casOpen('foe'); assert.match(small.dlg().innerHTML, /role="alert">Brask is too small to attack: because\.</); assert.match(small.dlg().innerHTML, /id="cas-send" data-cas="send" disabled/);
   E.fire('keydown', { closest: () => null }, { key: 'Escape' }); assert.equal(E.dlg(), null);
 });
@@ -359,7 +389,12 @@ test('the page: the war box while they have time, once it has passed, and after'
     assert.match(P.box2(), mine ? /You gave Brask &amp; Co until T\+38\. You demand that it:/ : /Brask &amp; Co gives you until T\+38\. It demands that you:/); assert.match(P.box2(), /<li>Hand over 2 hexes/); assert.match(P.box2(), /data-cas="show" data-c="40"/); assert.doesNotMatch(P.box2(), /war-ask|data-cas="open"/);
     P.X.declareWar('foe'); assert.deepEqual(P.declared, []); assert.match(P.toasts.at(-1), /The war may begin T\+38\./); assert.equal(P.X.casReady('foe'), false);
     P.clock.t = c.w; assert.match(P.box2(), /the war may begin[\s\S]*Either of you may begin the war until T\+\d+\.[\s\S]*data-act="war-ask"[^>]*>Begin the war…</); assert.equal(P.X.casReady('foe'), true); P.X.declareWar('foe'); assert.deepEqual(P.declared, ['foe']);
-    P.clock.t = c.x + 1; assert.equal(P.X.casReady('foe'), false); assert.doesNotMatch(P.box2(), /war-ask/); P.X.declareWar('foe'); assert.deepEqual(P.declared, ['foe']); assert.match(P.toasts.at(-1), /The next can be sent T\+5040\./); assert.match(P.box2(), /There was a casus belli between Brask &amp; Co and you on day 0\. The next can be sent T\+5040\./);
+    P.clock.t = c.x + 1; assert.equal(P.X.casReady('foe'), false); assert.doesNotMatch(P.box2(), /war-ask/); P.X.declareWar('foe'); assert.deepEqual(P.declared, ['foe'], 'no war on it any more');
+    /* its sender waits; the side it was sent to may send its own at once */
+    if (mine) { assert.match(P.toasts.at(-1), /You sent Brask & Co a casus belli lately\. You can send the next one T\+5040\./); assert.match(P.box2(), /You sent Brask &amp; Co a casus belli on day 0\. You can send the next one T\+5040\. Until then only Brask &amp; Co can send one\./); assert.doesNotMatch(P.box2(), /data-cas="open"/); }
+    else { assert.match(P.box2(), /The casus belli Brask &amp; Co sent you has run out, so you can send one now\.<\/p><p>A war with Brask &amp; Co begins with[\s\S]*data-cas="open"/); assert.equal(P.X.casHold('foe'), null);
+      /* and does: both are open now, and the one that stands is shown */
+      const t = C.casTimes(VALS, P.clock.t, fr); P.put({ id: ID2, at: P.clock.t, ...t }); assert.match(P.box2(), /You gave Brask &amp; Co until/); assert.equal(P.X.casOf('foe').id, ID2); P.clock.t = t.w; assert.equal(P.X.casReady('foe'), true); P.clock.t = t.x + 1; assert.match(P.box2(), /You can send the next one/); P.box.CCB.out.delete(ID2); }
     P.clock.t = c.a; assert.match(P.box2(), /data-cas="open"/, 'and then a new one');
   }
   const N = page({ npc: true }); assert.match(N.box2(), /war-ask[\s\S]*class="btn ghost" data-cas="open" data-id="npc-forbidden-x"/, 'a computer nation in the Reach: war as before, or one to test'); N.box.REG.id = REAL; assert.doesNotMatch(N.box2(), /data-cas/);

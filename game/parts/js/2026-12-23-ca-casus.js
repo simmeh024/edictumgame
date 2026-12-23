@@ -13,13 +13,22 @@
    clock, the notices, the map, and stopping a declaration that needs one.
    Dark: followed, drawn and sent only where Citadel Ares 1 is on and its lever Casus belli is open (casHere): the
    Forbidden Reach while the switch is off. The outermost elements carry data-ca="ca1". */
-/* live: the region's, while their time runs; out, in: this nation's, until the pair is free again; f: the form open */
+/* live: the region's, while their time runs; out, in: this nation's, until their senders are free again; f: the form open */
 const CCB={key:'',off:[],reads:0,live:new Map(),out:new Map(),in:new Map(),err:'',f:null,busy:false,t:0,asked:0,ph:'',seen:null,opener:null};
 const casHere=()=>caHere('ca1')&&caLvHere('cb');
 LZ_API.cacasuscore=()=>({});
-LZ_API.cacasus=()=>({S,CCB,MAP,HEX_R,HEX_W,NPC_SET,esc,list,cap1,render,toast,go,fmtDate,peaceWhen,placePhrase,nameOf,findNation,myId,territory,cityList,cityLabel,cityState,alliancesOf,hexDist,caCfg,regMs,lzMod,cpwVs,casName,reach:()=>!!REG&&REG.id===CA_REG,casOf,casSeen,casGone,casDraw,casTick,casLeft,centerMain,updateMapPanel,redrawMaps,NEAR_Z});
-/* this nation's with nation id that still binds the two, whoever sent it; or null */
+LZ_API.cacasus=()=>({S,CCB,MAP,HEX_R,HEX_W,NPC_SET,esc,list,cap1,render,toast,go,fmtDate,peaceWhen,placePhrase,nameOf,findNation,myId,territory,cityList,cityLabel,cityState,alliancesOf,hexDist,caCfg,regMs,lzMod,cpwVs,casName,reach:()=>!!REG&&REG.id===CA_REG,casOf,casHold,casSeen,casGone,casDraw,casTick,casLeft,centerMain,updateMapPanel,redrawMaps,NEAR_Z});
+/* the latest between this nation and nation id that is not closed, whoever sent it; or null. The next can be sent only when
+   the one before it has run out, so the latest is the one that may stand */
 function casOf(id){const now=Date.now();let best=null;for(const M of [CCB.out,CCB.in])for(const c of M.values())if((c.u===id||c.d===id)&&c.open===true&&c.a>now&&(!best||c.at>best.at))best=c;return best;}
+/* until when this nation can send nation id no other: its own, for its days; one that stands, whoever sent it (the server's
+   casHeld). c: that one. null when it may */
+function casHold(id){
+  const now=Date.now();let best=null;const see=(c,t)=>{if(t>now&&(!best||t>best.t))best={c,t};};
+  for(const c of CCB.out.values())if(c.d===id&&c.open===true)see(c,c.a);
+  for(const c of CCB.in.values())if(c.u===id&&c.st==='on')see(c,c.x);
+  return best;
+}
 /* may a war with nation id begin now: the time to answer has passed, and the last day has not */
 function casReady(id){if(!casHere())return false;const c=casOf(id),now=Date.now();return !!c&&c.st==='on'&&now>=c.w&&now<=c.x;}
 /* until when a casus belli of nation id's that ended without a battle counts against it (repNation) */
@@ -77,9 +86,9 @@ warOfficeView=(f=>function(){
 declareWar=(f=>function(id){
   const x=findNation(id);
   if(!x||x.me||x.npc||!S.nation||!casHere()||warWith(id).war||casReady(id))return f.apply(this,arguments);
-  S.confirmWar=null;const c=casOf(id),now=Date.now();
+  S.confirmWar=null;const c=casOf(id),now=Date.now(),held=casHold(id);
   if(c&&c.st==='on'&&now<c.w)toast(`${x.n.name} and you have a casus belli between you. The war may begin ${peaceWhen(c.w,now)}.`);
-  else if(c)toast(`There has been a casus belli between ${x.n.name} and you lately. The next can be sent ${peaceWhen(c.a,now)}.`);
+  else if(held)toast(`You sent ${x.n.name} a casus belli lately. You can send the next one ${peaceWhen(held.t,now)}.`);
   else{casOpen(id);return;}
   casDraw();
 })(declareWar);
@@ -144,4 +153,4 @@ MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
   casDrawn=M.first?n:casDrawn+n;
 }});
 MAP_LEGEND.push(()=>casHere()&&CCB.live.size?`<span class="lg" data-ca="ca1"><svg class="lg-ico cas-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6h4"/></svg>Casus belli: time to answer</span>`:'');
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.caCasus={CCB,casOf,casReady,casBluff,casOpen,casTick,casSeen,drawn:()=>casDrawn,declareWar:id=>declareWar(id),warControls:x=>warControls(x),notes:now=>NOTIF_SOURCES.flatMap(f=>{try{return f(S.nation,now||Date.now());}catch(e){return [];}}),mods:()=>({core:lzMod('cacasuscore'),ui:lzMod('cacasus')})};}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.caCasus={CCB,casOf,casHold,casReady,casBluff,casOpen,casTick,casSeen,drawn:()=>casDrawn,declareWar:id=>declareWar(id),warControls:x=>warControls(x),notes:now=>NOTIF_SOURCES.flatMap(f=>{try{return f(S.nation,now||Date.now());}catch(e){return [];}}),mods:()=>({core:lzMod('cacasuscore'),ui:lzMod('cacasus')})};}catch(e){}

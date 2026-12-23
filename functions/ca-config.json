@@ -1347,7 +1347,7 @@
       "max": 90,
       "unit": "days",
       "def": 14,
-      "label": "Days between two casus belli of one pair of nations, whichever of them sends it",
+      "label": "Days before a nation can send the same nation another casus belli; the receiver may send one once it has run out",
       "issue": 840
     },
     "casus.blame": {

@@ -69,7 +69,7 @@ test('sent, sealed and public; the war waits for its time, then the save that st
   assert.equal((await db.doc('caCasus/' + id).get()).exists, false, 'in the Reach’s database alone');
   const due = (await reach.doc('caDue/' + c.due).get()).data(); assert.deepEqual([due.k, due.x, due.at, due.u], ['casus', id, c.x, a.uid]);
   assert.deepEqual((await reach.doc(`caLedger/${a.uid}/p/0`).get()).get('e').map(e => [e.k, e.x, e.v, e.r]), [['casus', b.uid, 1, id]]);
-  assert.equal((await send(a, b.uid, { id })).dup, true); await assert.rejects(send(b, a.uid), e => e.code === 'ca_cas_again' && e.details.until === c.a);
+  assert.equal((await send(a, b.uid, { id })).dup, true); await assert.rejects(send(b, a.uid), e => e.code === 'ca_cas_again' && e.details.until === c.x); await assert.rejects(send(a, b.uid), e => e.code === 'ca_cas_again' && e.details.until === c.a);
   assert.equal(await rest(a, 'caCasus/' + id, { method: 'PATCH', body: JSON.stringify({ fields: { w: { integerValue: '1' } } }) }), 403, 'written by the server alone');
   /* too early: nothing of the save */
   await assert.rejects(save(a, { wars: { [b.uid]: { t: Date.now(), g: 'c' } } }), e => { assert.deepEqual([e.code, e.details.d], ['ca_war_casus', b.uid]); return true; }); assert.deepEqual(await warsOf(reach, a), {});
@@ -84,12 +84,13 @@ test('a protected nation is sent none, and a war on it is refused in the same wo
   await assert.rejects(save(a, { wars: { [b.uid]: { t: Date.now(), g: 'c' } } }), e => e.code === 'ca_war_small');
 });
 
-test('one that ends without a war costs its sender’s reputation, and the pair is free on its day', async () => {
+test('one that ends without a war costs its sender’s reputation; the other side may send its own at once, the sender not until its day', async () => {
   const [a, b] = [await tester(), await tester()]; await nation(reach, a); await nation(reach, b);
   const { casus: c } = await send(a, b.uid);
   const r = await R.resolveRegion(reach, 'forbidden', { now: c.x + 5, parts: OFF, conf, by: 'test' }); const e = r.ev.find(x => x.x === c.id || (x.r && x.r.st)); assert.ok(e && e.ok, JSON.stringify(r.ev));
   const d = await cas(c.id); assert.deepEqual([d.st, d.live, d.open], ['idle', false, true]);
   const bl = (await reach.doc('caPublic/' + a.uid).get()).get('bl'); assert.equal(bl, c.x + 30 * DAY / 4); assert.equal((await reach.doc('caPublic/' + b.uid).get()).exists, false);
+  await assert.rejects(send(a, b.uid), e => e.code === 'ca_cas_again' && e.details.until === c.a); const { casus: o } = await send(b, a.uid); assert.deepEqual([o.u, o.st], [b.uid, 'on']);
   await R.resolveRegion(reach, 'forbidden', { now: c.a + 5, parts: OFF, conf, by: 'test' }); assert.equal((await cas(c.id)).open, false);
 });
 

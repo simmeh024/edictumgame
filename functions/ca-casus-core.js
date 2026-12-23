@@ -8,8 +8,9 @@
      The reason is the sender's word: nobody checks it.
    - The other side has until w to answer, casus.window hours of the region's own time. Then the war may begin, for
      casus.stand days (x). Either of the two may begin it.
-   - A pair of nations has one in casus.again days, whichever of the two sent it (a). A nation has CAS_LIVE_MAX of its
-     own standing at once.
+   - The nation that sent one sends the other no more for casus.again days (a). While one stands neither of the two sends
+     another; once it has run out, the side it was sent to may (casHeld). A nation has CAS_LIVE_MAX of its own standing at
+     once.
    - One that ends without a battle costs its sender's reputation for casus.blame days: no war by x, or a war by x and no
      battle between the two by a.
 
@@ -21,7 +22,7 @@
       at, w, x, a        when it was sent, and the three times above (ms, real)
       st                 on: sent, no war yet; war: the war has begun (wt, wb: when, by whom); done: a battle was fought;
                          idle: it ended without one; void: a nation of the two is gone
-      live               true while st is on: what the whole region follows; open: true until the pair is free again
+      live               true while st is on: what the whole region follows; open: true until its sender is free again
       due, bt            the due event that ends it, and the first battle of its war} */
 
 export const CAS_COL = 'caCasus';
@@ -63,7 +64,7 @@ export const CAS_WHY = Object.freeze({
   ca_cas_pact: 'A treaty between you forbids it. End the treaty on the Diplomacy page first.',
   ca_cas_shield: 'That nation has just come back, and nobody may attack it yet.',
   ca_cas_peaceful: 'Your pacifist constitution forbids declaring war.',
-  ca_cas_again: 'There has been a casus belli between the two of you lately.',
+  ca_cas_again: 'You sent this nation a casus belli lately, or one between the two of you still stands.',
   ca_cas_many: 'Three of yours stand already. Wait for one to run out, or begin its war.',
   ca_cas_hex: 'Those hexes are not land of this region.',
   ca_cas_city: 'That is no city of theirs, or it is their capital.',
@@ -126,8 +127,20 @@ export function casPhase(c, now) {
 }
 /* may a war between the two begin on it: the server's own clock, a little to spare on either side */
 export const casMayWar = (c, now) => !!c && c.st === 'on' && now >= c.w - CAS_EARLY && now <= c.x + CAS_LATE;
-/* of a pair's, the one that still binds them (at most one does), or null */
-export const casHeld = (list, now) => list.filter(c => c && c.open === true && c.a > now).sort((a, b) => b.at - a.at)[0] || null;
+/* does it stand: sent, and its war may still begin */
+export const casStands = (c, now) => !!c && c.st === 'on' && now <= c.x;
+/* what keeps nation uid from sending the other of a pair one now, of the pair's (list): one of its own, until its days are
+   over (a), or one that stands, whoever sent it (until x). The side it was sent to is free again once it has run out, or a
+   weak nation could keep a strong one from its war by sending one first. → {c, until}, the longest, or null */
+export function casHeld(list, uid, now) {
+  return list.filter(c => c && c.open === true).map(c => ({ c, until: c.u === uid ? c.a : casStands(c, now) ? c.x : 0 }))
+    .filter(h => h.until > now).sort((a, b) => b.until - a.until)[0] || null;
+}
+/* of a pair's, the one a battle at time t belongs to: the latest that led to a war, else the latest that stands; or null */
+export function casFor(list, t) {
+  const l = list.filter(c => c && c.open === true && t >= c.at).sort((a, b) => b.at - a.at);
+  return l.find(c => c.st === 'war') || l.find(c => c.st === 'on') || null;
+}
 
 const some = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 /* a demand as an order: "hand over 3 hexes"; you: said to the side it is asked of */

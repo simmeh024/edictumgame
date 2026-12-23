@@ -7,7 +7,7 @@
    G is what the game lends this file (LZ_API.cacasus, game/parts/js/2026-12-23-ca-casus.js). */
 (window.EdictumLazy || (window.EdictumLazy = {})).cacasus = function (G) {
   'use strict';
-  const { S, CCB, MAP, HEX_R, HEX_W, esc, cap1, toast, fmtDate, peaceWhen, placePhrase, findNation, myId, territory, cityList, cityLabel, cityState, alliancesOf, hexDist, caCfg, regMs, lzMod, cpwVs, casName, reach, casOf, casSeen, casGone, casDraw, casTick, casLeft, go, centerMain, updateMapPanel, redrawMaps, NEAR_Z } = G;
+  const { S, CCB, MAP, HEX_R, HEX_W, esc, cap1, toast, fmtDate, peaceWhen, placePhrase, findNation, myId, territory, cityList, cityLabel, cityState, alliancesOf, hexDist, caCfg, regMs, lzMod, cpwVs, casName, reach, casOf, casHold, casSeen, casGone, casDraw, casTick, casLeft, go, centerMain, updateMapPanel, redrawMaps, NEAR_Z } = G;
   const K = () => lzMod('cacasuscore');
   const FRONT_R = 4, FRONTS = 6;
   const times = now => { const C = K(), v = {}; for (const k of Object.values(C.CAS_CFG)) v[k] = caCfg(k); return { T: C.casTimes(v, now, regMs), bl: C.casBlame(v, now, regMs) }; };
@@ -89,7 +89,7 @@
       <fieldset class="cas-f"><legend class="lbl-h">Your reason</legend><div class="cas-rs">${Object.entries(C.CAS_REASONS).map(([k, R]) => `<label class="cas-r"><input type="radio" name="cas-r" id="cas-r-${k}" value="${k}"${f.r === k ? ' checked' : ''}><span>${R.n}</span></label>`).join('')}</div></fieldset>
       <fieldset class="cas-f"><legend class="lbl-h">Your demands, one to three</legend><ul class="cas-ds">${rows}</ul></fieldset>
       ${ok ? `<p class="cas-sum">You demand that ${nm} ${esc(C.casList(m))}.</p>` : ''}
-      ${T ? `<ul class="cas-then"><li>${nm} has until <b>${when(T.w)}</b> to answer. Then either of you may begin the war, until ${when(T.x)}.</li><li>If it ends without a battle, it counts against your reputation until ${esc(fmtDate(bl))}.</li><li>There can be no other between the two of you before ${when(T.a)}.</li></ul>` : ''}
+      ${T ? `<ul class="cas-then"><li>${nm} has until <b>${when(T.w)}</b> to answer. Then either of you may begin the war, until ${when(T.x)}.</li><li>If it ends without a battle, it counts against your reputation until ${esc(fmtDate(bl))}.</li><li>You can send ${nm} no other before ${when(T.a)}. Once this one has run out, ${nm} may send you one.</li></ul>` : ''}
       ${stop || f.err ? `<p class="war-msg" role="alert">${esc(stop || f.err)}</p>` : ''}
       <div class="row cas-foot"><button type="button" class="btn danger solid" id="cas-send" data-cas="send"${stop || miss || CCB.busy ? ' disabled' : ''}${miss ? ' aria-describedby="cas-miss"' : ''}>${CCB.busy ? 'Sending…' : 'Send it'}</button><button type="button" class="btn ghost" id="cas-close" data-cas="close">Cancel</button>${miss && !stop ? `<span class="hint" id="cas-miss">${miss}</span>` : ''}</div>`;
   }
@@ -104,7 +104,7 @@
     const q = C.casInput({ id: f.id, d: f.d, r: f.r, m: demands(f) }); if (!q) { f.err = C.CAS_WHY.ca_cas_bad; draw(); return; }
     CCB.busy = true; f.err = ''; draw(); let r = null, why = '';
     try { const api = await window.claude.use('civic'); r = await api.request({ op: 'caCasus', ...q }); }
-    catch (e) { const code = e && e.code; why = code === 'unavailable' || code === 'internal' || !(e && e.message) ? 'The server could not be reached. Check your connection and try again.' : e.message + (e.details && e.details.until ? ` It can be sent ${peaceWhen(e.details.until, Date.now())}.` : ''); }
+    catch (e) { const code = e && e.code; why = code === 'unavailable' || code === 'internal' || !(e && e.message) ? 'The server could not be reached. Check your connection and try again.' : e.message + (e.details && e.details.until ? ` You can send one ${peaceWhen(e.details.until, Date.now())}.` : ''); }
     CCB.busy = false;
     if (r && r.ok && r.casus) {
       const c = r.casus; CCB.out.set(c.id, c); CCB.live.set(c.id, c); if (CCB.f === f) casGone();
@@ -130,18 +130,23 @@
     const C = K(), now = Date.now(), p = C.casPhase(c, now), mine = c.u === S.uid, nm = esc(x ? x.n.name : mine ? c.dn : c.un);
     if (p === 'wait') return `<div class="war-box cas-box" data-ca="ca1"><p class="war-k">Casus belli: ${count(c.w)} to answer</p><p>${mine ? `You gave ${nm} until ${when(c.w)}. You demand that it:` : `${nm} gives you until ${when(c.w)}. It demands that you:`}</p>${asks(c, !mine)}<p class="hint">From then on either of you may begin the war, until ${when(c.x)}.</p></div>`;
     if (p === 'ready') return `<div class="war-box cas-box" data-ca="ca1"><p class="war-k">Casus belli: the war may begin</p><p>${mine ? `The time you gave ${nm} has passed.` : `The time ${nm} gave you has passed.`} Either of you may begin the war until ${when(c.x)}.</p></div>`;
-    return `<div class="war-box calm cas-box" data-ca="ca1"><p>There was a casus belli between ${nm} and you on ${esc(fmtDate(c.at))}. The next can be sent ${when(c.a)}.</p></div>`;
+    return '';
   }
+  /* this nation's own has run out, or led to a war that is over: from when it can send the next */
+  const held = (H, x) => `<div class="war-box calm cas-box" data-ca="ca1"><p>You sent ${esc(x.n.name)} a casus belli on ${esc(fmtDate(H.c.at))}. You can send the next one ${when(H.t)}.${x.npc ? '' : ` Until then only ${esc(x.n.name)} can send one.`}</p></div>`;
   const ASK = /<div class="row"[^>]*><button class="btn danger" data-act="war-ask"[^>]*>[^<]*<\/button><\/div>/;
   /* h: the box as it is; may: a war could be declared from it */
   function box(h, x, may) {
-    const c = casOf(x.id), now = Date.now(), p = c ? K().casPhase(c, now) : '', nm = esc(x.n.name);
+    const c = casOf(x.id), now = Date.now(), p = c ? K().casPhase(c, now) : '', nm = esc(x.n.name), H = casHold(x.id);
     if (!may) return p === 'wait' || p === 'ready' ? status(c, x) + h : h;
     const sendB = `<button type="button" class="btn ${x.npc ? 'ghost' : 'danger'}" data-cas="open" data-id="${esc(x.id)}">Send a casus belli…</button>`;
     if (p === 'ready') return status(c, x) + h.replace('>Declare war…</button>', '>Begin the war…</button>');
-    if (x.npc) return c ? status(c, x) + h : reach() ? h + `<div class="row cas-npc" data-ca="ca1">${sendB}</div>` : h;
-    if (c) return status(c, x);
-    const { T } = times(now), mine = `<div class="war-box calm cas-box" data-ca="ca1"><p>A war with ${nm} begins with a casus belli: your reason, and demands it has ${T ? esc(casLeft(T.w, now)) : 'some time'} to answer.</p><div class="row">${sendB}</div></div>`;
+    if (p === 'wait') return x.npc ? status(c, x) + h : status(c, x);
+    if (x.npc) return H ? held(H, x) + h : reach() ? h + `<div class="row cas-npc" data-ca="ca1">${sendB}</div>` : h;
+    if (H) return held(H, x);
+    /* one it was sent has run out: this nation is free to send its own */
+    const ran = c && c.d === S.uid && c.st !== 'war' ? `<p>The casus belli ${nm} sent you has run out, so you can send one now.</p>` : '';
+    const { T } = times(now), mine = `<div class="war-box calm cas-box" data-ca="ca1">${ran}<p>A war with ${nm} begins with a casus belli: your reason, and demands it has ${T ? esc(casLeft(T.w, now)) : 'some time'} to answer.</p><div class="row">${sendB}</div></div>`;
     return ASK.test(h) ? h.replace(ASK, mine) : mine;
   }
   function office() {
