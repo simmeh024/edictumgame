@@ -21,6 +21,8 @@ const icons = new Set();
 /* the Shop pieces a player holds, as the shop's server writes them (finery/{uid} c), past the rules */
 const finery = (uid, c) => fetch(doc('finery/' + uid), { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { c: { arrayValue: { values: c.map(x => ({ stringValue: x })) } }, reg: { stringValue: '' } } }) });
 const DRAGONS = { s: 'heater', d: 'plain', t: ['azure', 'or'], c: 'c-dragon', ct: 'or', su: 'dragon', sut: 'or', m: 0, on: 1 };
+/* documents of the server's own, past the rules: n of them in a collection */
+const seed = (col, n, fields) => Promise.all(Array.from({ length: n }, (_, i) => fetch(doc(`${col}/${('seed' + i).padEnd(20, 'x')}`), { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: fields(i) }) })));
 const civic = (p, data) => p.evaluate(async d => { try { return await (await window.claude.use('civic')).request(d); } catch (e) { return { err: e.code || e.message }; } }, data);
 
 await clockTo(ctTimes(1).open + 2 * H);
@@ -141,6 +143,19 @@ for (let e = 1; e <= 7; e++) {
     check('an entry opens larger, with a report form', await drawn(C, '.ct-bigview .ct-art') && await C.locator('.ct-bigview [data-act="ct-rep-open"]').count() === 1);
     const own = await civic(A, { op: 'ctVote', v: [mine.get(uids[0])] });
     check('the server refuses a vote for one’s own entry', own.err === 'invalid-argument' || /invalid/i.test(own.err), JSON.stringify(own));
+    /* 23 Dec 2026: with more than a page of entries (24) the gallery said they could not be fetched, and stopped there */
+    const more = (await restListAdmin(`certamen/${e}/gallery`)).find(x => x.id === mine.get(uids[1])).fields;
+    await seed(`certamen/${e}/gallery`, 60, i => ({ ...more, k: { doubleValue: (i + 0.5) / 60 } }));
+    await fresh(C);
+    const seen = [];   // two or three pages, by where the voter's own place in the shuffle falls
+    for (let i = 0; i < 6; i++) {
+      await until(async () => await C.evaluate(() => { const G = window.EDICTUM_PROBE.ct().CT.gal; return !!G && !G.busy && (G.rows.length > 0 || !!G.err); }), 15000);
+      seen.push(await C.locator('.ct-gal .ct-card').count());
+      if (!(await C.$('[data-act="ct-more"]'))) break;
+      await C.click('[data-act="ct-more"]');
+    }
+    check('“Show more entries” brings every entry, a page at a time', seen.length > 1 && seen[0] >= CT.PAGE && seen[0] < 62 && seen.at(-1) === 62 && !/could not be fetched/.test(await text(C, '.ct-box')), JSON.stringify(seen) + ' ' + (await text(C, '.ct-box')).slice(0, 400));
+    check('each of them once', await C.evaluate(() => new Set([...document.querySelectorAll('.ct-gal .ct-card')].map(x => x.dataset.e)).size) === 62);
   }
 }
 
@@ -154,6 +169,15 @@ await A.waitForSelector('.ct-podium');
 check('the podium: Aland first, with its passport', await drawn(A, '.ct-podium .ct-art') && /Aland/.test(await text(A, '.ct-podium .flc-pod1')) && /1 vote/.test(await text(A, '.ct-podium .flc-pod1')), await text(A, '.ct-podium'));
 check('Bland, without a vote, has no place', !/Bland/.test(await text(A, '.ct-podium')));
 await shot(A, 'ct-8-podium');
+/* the hall behind the podium: 48 at a time, though most entries share the same number of votes (none) */
+const last = (await restListAdmin('certamen/7/hall')).find(x => x.fields.u.stringValue === uids[1]).fields;
+await seed('certamen/7/hall', 60, i => ({ ...last, u: { stringValue: 'seed' + i }, nm: { stringValue: 'Seedland ' + i } }));
+await nav(A, 'nation'); await page(A);
+await until(async () => await A.locator('.ct-hall .ct-card').count() >= 48, 15000);
+await A.evaluate(() => { document.querySelector('.flc-all').open = true; });
+const hall1 = await A.locator('.ct-hall .ct-card').count();
+await A.evaluate(() => document.querySelector('[data-act="ct-hall-more"]')?.click());
+check('“Every entry” goes on past its first 48', hall1 === 48 && await until(async () => await A.locator('.ct-hall .ct-card').count() === 62, 15000), hall1 + ' then ' + await A.locator('.ct-hall .ct-card').count());
 check('each first place is added to the nation’s record once, with its goods', await until(async () => await A.evaluate(() => [1, 2, 3, 4, 5, 6, 7].every(e => (G.S.nation.ctp || []).includes(e + '/1'))), 15000) && (await A.evaluate(() => window.EDICTUM_PROBE.ct().stockNow(G.S.nation).goods)) >= Math.min(399.5, goods0 + 290)
   && await A.evaluate(() => (G.S.nation.log || []).some(l => l.k === 'ctwin')), JSON.stringify(await A.evaluate(() => [G.S.nation.ctp, window.EDICTUM_PROBE.ct().stockNow(G.S.nation).goods])) + ' from ' + goods0);
 const won = await admin('shopPrize/' + uids[0]);
