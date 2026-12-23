@@ -8,7 +8,7 @@
    from Paper III (0) to Porphyry (18). The lists and the ids are functions/parpari-core.js PP_RUNGS, and
    test/par-pari-rankups.test.mjs keeps this copy the same.
    The server notes the highest rank a nation has stood at in each season (rr on its ladder record); the Par Pari page
-   hands it over each time it is read (pruSync) and the nation keeps it in n.pprk, [the preseason, Season I], public like
+   hands it over each time it is read (pruSync) and the nation keeps it in n.pprk, one number a season, public like
    n.ppc, so others see what it wears. It only ever goes up; the save holds it to the record (ppRungKeep).
      The preseason: t-recruit; lp-i-tabula, a wax tablet in its wooden frame; sh-wicker, the wicker shield of the first
      lessons; pi-ochre; s-practice; c-rudis and e-rudis, the wooden sword; lg-s-training; ls-s-beeswax; pn-palus, the
@@ -20,11 +20,17 @@
      po-petals, the flowers thrown from the stands; e-cornu, the curved horn; Purple and brass for the Card Studio (the
      server's); c-sica, the curved blade; s-missus, "Stans missus", an honourable draw; cf-lion, a roaring lion on the
      coin; pw-hypogeum, the tunnels under the sand as a watermark; te-flood, the arena under water for the sea fights;
-     f-torchlit, an arcade by torchlight. */
+     f-torchlit, an arcade by torchlight.
+     Season II, Olympia, has a file of its own: 2026-12-27-par-pari-olympia.js. Only its list is here, as n.pprk is as long
+     as the list of seasons from the first read. */
 const PRU_SEASONS=[
   ['The Training School','Par Pari’s preseason',[[1,['t-recruit']],[2,['lp-i-tabula']],[3,['sh-wicker']],[4,['pi-ochre']],[5,['s-practice']],[6,['c-rudis','e-rudis']],[7,['lg-s-training']],[8,['ls-s-beeswax']],[9,['pn-palus']],
     [10,['m-graffiti']],[11,['p-stakes']],[12,['f-timber']],[13,['hx-yard']],[14,['cn-ludus']],[15,['cd-scaffold']],[16,['cm-orichalcum']],[17,['tb-palisade']],[18,['t-firstgate']]]],
-  ['The Colosseum','Season I of Par Pari',[[1,['t-earlyriser']],[2,['px-basalt']],[4,['m-numbered']],[5,['po-petals']],[7,['e-cornu']],[8,[]],[10,['c-sica']],[11,['s-missus']],[13,['cf-lion']],[14,['pw-hypogeum']],[16,['te-flood']],[17,['f-torchlit']]]]];
+  ['The Colosseum','Season I of Par Pari',[[1,['t-earlyriser']],[2,['px-basalt']],[4,['m-numbered']],[5,['po-petals']],[7,['e-cornu']],[8,[]],[10,['c-sica']],[11,['s-missus']],[13,['cf-lion']],[14,['pw-hypogeum']],[16,['te-flood']],[17,['f-torchlit']]]],
+  ['Olympia','Season II of Par Pari',[[1,['t-pilgrim']],[2,['ps-truce']],[3,['lp-i-papyrus','a-olivegrey','lg-s-runner']],[4,['ls-s-olive']],[5,['s-marks']],[6,['tb-startline','c-discus','e-discus','hx-kiln']],[7,['pi-terracotta']],[8,['fp-runwave']],[9,['sh-boeotian','p-runners','t-swift']],
+    [10,['m-stele']],[11,['cf-runner']],[12,['f-doric','cn-temple','in-olympia']],[13,['px-fluted']],[14,['te-groves']],[15,['cd-quadriga','cm-electrum','t-charioteer']],[16,['tb-torch']],[17,[]],[18,['pn-zeus','t-olivecrown']]]]];
+/* when each season is played, for the line that says how a piece is won */
+const PRU_WHEN=['until 27 January 2027','28 January to 27 February 2027','28 February to 27 March 2027'];
 const PRU_TOP=18,PRU_IDS=PRU_SEASONS.flatMap(s=>s[2].flatMap(x=>x[1]));
 const pruRanks=v=>PRU_SEASONS.map((_,i)=>{const x=Array.isArray(v)&&Number.isFinite(+v[i])?Math.floor(+v[i]):0;return Math.max(0,Math.min(PRU_TOP,x));});
 const pruIds=v=>{const r=pruRanks(v);return PRU_SEASONS.flatMap((s,i)=>s[2].filter(x=>x[0]<=r[i]).flatMap(x=>x[1]));};
@@ -39,7 +45,7 @@ NORM_HOOKS.push((n,d)=>{const r=pruRanks(d&&d.pprk);if(r.some(Boolean))n.pprk=r;
   U('c-sica','charge','Curved Blade');U('s-missus','stamp','Stans Missus');U('cf-lion','cuface','Roaring Lion');U('pw-hypogeum','ppwm','Hypogeum');U('te-flood','territory','Flooded Arena');U('f-torchlit','frame','Torchlit Arcade');}
 FINERY_MORE.push('tb-palisade','cd-scaffold','te-flood');
 UNLOCK_SOURCES.push({earned:n=>pruIds(n&&n.pprk),how:id=>{
-  for(let i=0;i<PRU_SEASONS.length;i++){const x=PRU_SEASONS[i][2].find(e=>e[1].includes(id));if(x)return `Reach ${pruName(x[0])} in ${PRU_SEASONS[i][1]} (${i?'28 January to 27 February 2027':'until 27 January 2027'}).`;}
+  for(let i=0;i<PRU_SEASONS.length;i++){const x=PRU_SEASONS[i][2].find(e=>e[1].includes(id));if(x)return `Reach ${pruName(x[0])} in ${PRU_SEASONS[i][1]} (${PRU_WHEN[i]}).`;}
   return null;}});
 /* a coin's face is a kind of its own: how it is named, and who writes about it */
 achUnlockWords=(f=>u=>{const U=UNLOCKS[u];return U&&U.k==='cuface'?`the ${U.n} for the face of your coins`:f(u);})(achUnlockWords);
@@ -48,12 +54,12 @@ const PRU_Q=v=>(Math.round(v*10)/10).toString(),PRU_OCH='#8a5a1e',PRU_WOOD='#a97
 
 /* ── the Wicker shield of the first lessons: tall, its face woven, the rim lashed ── */
 const PRU_WICK='M50,3C70,3 86,7 90,14C95,40 95,80 90,106C86,113 70,117 50,117C30,117 14,113 10,106C5,80 5,40 10,14C14,7 30,3 50,3Z';
-const PRU_WICK_FACE=(()=>{const hw=y=>38.4+4.2*Math.sin(Math.PI*(y-12)/96);let st='',a='',b='';
-  for(let k=-3;k<=3;k++){let d='';for(let y=10;y<=110;y+=10)d+=(y===10?'M':'L')+PRU_Q(50+k*hw(y)/3.3)+','+y;st+=d;}
-  for(let y=14,r=0;y<=108;y+=5.2,r++){const w=hw(y),n=8,s=2*w/n;let d=`M${PRU_Q(50-w)},${PRU_Q(y)}`;for(let i=0;i<n;i++)d+=`q${PRU_Q(s/2)},${(i+r)%2?-3:3} ${PRU_Q(s)},0`;if(r%2)a+=d;else b+=d;}
-  return `<g fill="none" stroke-linecap="round"><path d="${st}" stroke="#3f2812" stroke-width="1.6" stroke-opacity=".34"/><path d="${a}" stroke="#3f2812" stroke-width="1.5" stroke-opacity=".4"/><path d="${b}" stroke="#f3dcae" stroke-width="1.5" stroke-opacity=".38"/>`
-    +`<path d="M50,6.4C69,6.4 83.6,10 87,16C91.6,41 91.6,79 87,104C83.6,110 69,113.6 50,113.6C31,113.6 16.4,110 13,104C8.4,79 8.4,41 13,16C16.4,10 31,6.4 50,6.4Z" stroke="${PRU_WOOD}" stroke-width="5"/>`
-    +`<path d="M50,6.4C69,6.4 83.6,10 87,16C91.6,41 91.6,79 87,104C83.6,110 69,113.6 50,113.6C31,113.6 16.4,110 13,104C8.4,79 8.4,41 13,16C16.4,10 31,6.4 50,6.4Z" stroke="#3f2812" stroke-width="5" stroke-linecap="butt" stroke-dasharray="1.5 6.4"/></g>`;})();
+const PRU_WICK_FACE=(()=>{const hw=y=>38.4+4.2*Math.sin(Math.PI*(y-12)/96),R='M50,6.4C69,6.4 83.6,10 87,16C91.6,41 91.6,79 87,104C83.6,110 69,113.6 50,113.6C31,113.6 16.4,110 13,104C8.4,79 8.4,41 13,16C16.4,10 31,6.4 50,6.4Z';let a='',b='',hi='';
+  /* every withy a little cushion over its stake: dark under it, the light along its top */
+  for(let y=13,r=0;y<=108;y+=6.1,r++){const w=hw(y),n=9,st=2*w/n;for(let i=r%2;i<=n;i+=2){const x=50-w+st*i,L=st*.98,x0=Math.max(50-w-1,x-L),x1=Math.min(50+w+1,x+L),m=(x0+x1)/2;
+    a+=`M${PRU_Q(x0)},${PRU_Q(y)}Q${PRU_Q(m)},${PRU_Q(y-5)} ${PRU_Q(x1)},${PRU_Q(y)}Q${PRU_Q(m)},${PRU_Q(y+5.6)} ${PRU_Q(x0)},${PRU_Q(y)}Z`;hi+=`M${PRU_Q(x0+2.4)},${PRU_Q(y-1)}Q${PRU_Q(m)},${PRU_Q(y-3.3)} ${PRU_Q(x1-2.4)},${PRU_Q(y-1)}`;b+=`M${PRU_Q(x0+2)},${PRU_Q(y+1.6)}Q${PRU_Q(m)},${PRU_Q(y+4.2)} ${PRU_Q(x1-2)},${PRU_Q(y+1.6)}`;}}
+  return `<g fill="none" stroke-linecap="round"><path d="${a}" fill="#5a3713" fill-opacity=".12" stroke="#2c1a08" stroke-width="1" stroke-opacity=".55"/><path d="${b}" stroke="#2c1a08" stroke-width="1.5" stroke-opacity=".28"/><path d="${hi}" stroke="#fff3cf" stroke-width="1.2" stroke-opacity=".6"/>`
+    +`<path d="${R}" stroke="#3f2812" stroke-width="7.4"/><path d="${R}" stroke="#a9743f" stroke-width="5.6"/><path d="${R}" stroke="#e6bd84" stroke-width="1.7" transform="translate(-.5,-.9)"/><path d="${R}" stroke="#3f2812" stroke-width="6.6" stroke-linecap="butt" stroke-dasharray="1.3 5.2"/><path d="${R}" stroke="#d9a566" stroke-width="6" stroke-linecap="butt" stroke-dasharray="2.6 23.4" stroke-dashoffset="-1.4"/></g>`;})();
 CZ_SHIELDS.wicker='Wicker';CZ_SH_SHOP.wicker='sh-wicker';
 czShieldPath=(f=>function(s){return s==='wicker'?PRU_WICK:f.apply(this,arguments);})(czShieldPath);
 czArmsSVG=(f=>function(a,o){const h=f.apply(this,arguments);if(!a||a.s!=='wicker')return h;return h.replace(/(<path d="[^"]*" class="cz-ol"[^>]*\/>)/,m=>m+PRU_WICK_FACE);})(czArmsSVG);
@@ -81,45 +87,53 @@ czEmblemSVG=(f=>function(e,x,y,r,col){
   if(e!=='e-rudis'&&e!=='e-cornu')return f.apply(this,arguments);
   const s=r/42;return `<g transform="translate(${(x-50*s).toFixed(2)},${(y-50*s).toFixed(2)}) scale(${s.toFixed(4)})">${czCharge(e.slice(2),col,'rgba(0,0,0,.28)',1)}</g>`;})(czEmblemSVG);
 
-/* ── Rope and Stakes, a banner pattern: pointed stakes in a row, two ropes sagging from one to the next ── */
+/* ── Rope and Stakes, a banner pattern: the ropes round the yard, and behind them a recruit going at the post with his
+   wooden sword ── */
+const PRU_REC=(c,d,o)=>pzMan(PZ_POSE.fight,{c,d,x:c,m:c,wear:'cloth',hd:'youth',sw:1.2,hand:`<path d="M31,47.6L62,36.4Q66,36 66.4,38.4L34.4,51.6ZM33,43L38,54L35.4,55.2L30.6,44Z" fill="${c}" stroke="${d}" stroke-width="1.1"/>`,far:`<path d="M70,24C80,22 88,26 89,33C90,42 90,50 88,57C82,61 75,60 70,57C72,46 72,34 70,24Z" fill="${c}" stroke="${d}" stroke-width="1.2"/><path d="M71.4,31H88.6M72.4,38H89.4M72.4,45H89.4M71.6,52H88.6M76,25V58.4M82.6,25V59" stroke="${d}" stroke-width=".9"/>`,...o});
 czPatSVG=(f=>function(p,seed,mini){
   if(p!=='p-stakes')return f.apply(this,arguments);
-  const id='czp'+(++czSeq),rope=(y,s)=>`M-120,${y}Q-40,${y+s} 40,${y}Q120,${y+s} 200,${y}`,knot=y=>`<path d="M27,${y-7}H53M27,${y}H53M27,${y+7}H53" stroke-width="5"/>`;
-  return `<svg class="czp${mini?' mini':''}" viewBox="0 0 1000 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><defs><pattern id="${id}" width="160" height="320" patternUnits="userSpaceOnUse">`
-    +`<path d="M29,320V78L40,54L51,78V320Z" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M36,92V312M44,104V300" stroke="currentColor" stroke-width="1.4" stroke-opacity=".5"/>`
-    +`<g fill="none" stroke="currentColor"><path d="${rope(128,44)}${rope(210,44)}" stroke-width="8" stroke-opacity=".35"/><path d="${rope(128,44)}${rope(210,44)}" stroke-width="7" stroke-dasharray="3 6"/>${knot(128)}${knot(210)}</g></pattern></defs><rect width="1000" height="320" fill="url(#${id})"/></svg>`;
+  const id='czp'+(++czSeq),C='currentColor',D='var(--sheet,#fff)',rope=(y,s)=>`M0,${y}Q100,${y+s} 200,${y}T400,${y}`.replace('T400,'+y,`Q300,${y+s} 400,${y}`),knot=(x,y)=>`<path d="M${x-15},${y-8}H${x+15}M${x-15},${y}H${x+15}M${x-15},${y+8}H${x+15}" stroke="${D}" stroke-width="7"/><path d="M${x-15},${y-8}H${x+15}M${x-15},${y}H${x+15}M${x-15},${y+8}H${x+15}" stroke-width="5"/>`,
+    stake=x=>`<path d="M${x-12},322V104L${x},76L${x+12},104V322Z" fill="${C}" stroke="${D}" stroke-width="2.4" stroke-linejoin="round"/><path d="M${x-4.6},112V310M${x+3},124V304M${x},84V96" stroke="${D}" stroke-width="1.4"/>`;
+  return `<svg class="czp${mini?' mini':''}" viewBox="0 0 1000 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><defs><pattern id="${id}" width="400" height="320" patternUnits="userSpaceOnUse" patternTransform="translate(180,0)"><g class="pz-s" opacity=".6"><path d="M0,298H400" stroke="${C}" stroke-width="3"/><path d="M34,307H90M130,311H176M230,306H300M330,312H384" stroke="${C}" stroke-width="2.4" stroke-linecap="round"/>`
+    +`<g transform="translate(34,28) scale(2.96)">${PRU_REC(C,D)}</g><path d="M318,298V58L329,40L340,58V298Z" fill="${C}" stroke="${D}" stroke-width="2.4" stroke-linejoin="round"/><path d="M311,92H347M311,101H347M311,110H347M311,119H347" stroke="${D}" stroke-width="8.6"/><path d="M311,92H347M311,101H347M311,110H347M311,119H347" stroke="${C}" stroke-width="6.4" stroke-linecap="round"/><path d="M322,140L336,150M320,156L333,163M324,128L331,133" stroke="${D}" stroke-width="2"/>`
+    +`${stake(0)+stake(200)+stake(400)}<g fill="none" stroke="${C}"><path d="${rope(168,54)}${rope(244,44)}" stroke="${D}" stroke-width="13"/><path d="${rope(168,54)}${rope(244,44)}" stroke-width="9" stroke-opacity=".45"/><path d="${rope(168,54)}${rope(244,44)}" stroke-width="8.4" stroke-dasharray="4 6"/>${[0,200,400].map(x=>knot(x,168)+knot(x,244)).join('')}</g></g></pattern></defs><rect width="1000" height="320" fill="url(#${id})"/></svg>`;
 })(czPatSVG);
 
-/* ── two frames round the flag: the Timber Stand, beams and braces with the nails showing; and the Torchlit Arcade, the
-   Colosseum's arches at night, a torch on every other pier, its flame moving (still for whoever asked for less motion) ── */
-CZ_FR['f-timber']=[20,20,260];CZ_FR['f-torchlit']=[24,24,252];
-const PRU_FLAME=(x,y,s,i)=>`<g transform="translate(${PRU_Q(x)},${PRU_Q(y)}) scale(${s})"><circle r="9" cy="-5" fill="#ff9d2e" fill-opacity=".2"/><circle r="5.4" cy="-4.4" fill="#ffc861" fill-opacity=".28"/><path d="M-1.5,0H1.5L.9,8H-.9Z" fill="#8a5a2e"/><path d="M-2.4,-.6H2.4V1H-2.4Z" fill="#c9a227"/><g class="pru-fl" style="--d:${PRU_Q(-(i*.37)%1.6)}s"><path d="M0,-11C3.4,-7.4 3.6,-4.4 2.4,-.6H-2.4C-3.8,-3.8 -2.6,-6.2 -1.2,-7.4C-1,-6.4 -.6,-6 -.2,-5.8C.5,-7.4 .5,-9 0,-11Z" fill="#ff8a1f"/><path d="M.2,-6.6C1.8,-4.4 1.6,-2.4 1,-.6H-1.2C-1.8,-2.6 -.8,-4 .2,-6.6Z" fill="#ffe28a"/></g></g>`;
+/* ── two frames round the flag: the Timber Stand, round logs lashed with rope, a wicker shield and two wooden swords over
+   it, and the fence of the yard at its foot; and the Torchlit Arcade, the Colosseum's wall by night, a light in every
+   arch and torches along it, their flames moving (still for whoever asked for less motion) ── */
+CZ_FR['f-timber']=[36,44,228,34];CZ_FR['f-torchlit']=[42,54,216,20];
+const PRU_NIGHT={ln:'#1d1526',a:'#6a5876',b:'#3d3049',e:'#8f7a98',c:'#5d4c69',h0:'#ffb347',h1:'#8a2f14',m:'#1d1020',md:'#1d1020',mx:'#1d1020',p:'#2a1a2c',po:'#241a2c',fe:'#7a3a52',w:'#ffc861',s1:'#4d3e59',s2:'#382c44',sh:'#0d0814'};
+const PRU_FLAME=(x,y,s,i)=>`<g transform="translate(${PRU_Q(x)},${PRU_Q(y)}) scale(${s})"><circle r="13" cy="-5" fill="#ff9d2e" fill-opacity=".16"/><circle r="8" cy="-5" fill="#ffb24a" fill-opacity=".24"/><circle r="4.6" cy="-4.4" fill="#ffd98a" fill-opacity=".34"/><path d="M-1.6,0H1.6L.9,11H-.9Z" fill="#8a5a2e" stroke="#2a1608" stroke-width=".4"/><path d="M-2.8,-1H2.8L2.2,1.6H-2.2Z" fill="#e0ae36" stroke="#5e3b0b" stroke-width=".4"/><g class="pru-fl" style="--d:${PRU_Q(-(i*.37)%1.6)}s"><path d="M0,-13C3.8,-8.8 4.2,-5 2.8,-.8H-2.8C-4.4,-4.4 -3,-7.2 -1.4,-8.8C-1.2,-7.6 -.7,-7 -.2,-6.8C.6,-8.8 .6,-10.6 0,-13Z" fill="#ff8a1f"/><path d="M.2,-8C2.2,-5.2 2,-2.8 1.2,-.8H-1.4C-2.2,-3 -1,-4.8 .2,-8Z" fill="#ffe89a"/></g></g>`;
 czFrameArt=(f=>function(fr,H,id){
   if(fr!=='f-timber'&&fr!=='f-torchlit')return f.apply(this,arguments);
   const q=v=>(+v).toFixed(1);
-  if(fr==='f-timber'){
-    const beam=(x,y,w,h)=>`<rect x="${q(x)}" y="${q(y)}" width="${q(w)}" height="${q(h)}" fill="${PRU_WOOD}" stroke="#4a2e16" stroke-width=".7"/>`;let br='',gr='',nl='';
-    for(let x=6,i=0;x<290;x+=16,i++){br+=`M${x},${i%2?14:6}L${x+16},${i%2?6:14}M${x},${q(H-(i%2?14:6))}L${x+16},${q(H-(i%2?6:14))}`;nl+=`M${x},3.6h.01M${x},16.6h.01M${x},${q(H-3.6)}h.01M${x},${q(H-16.6)}h.01`;}
-    for(let y=22,i=0;y<H-24;y+=15,i++){br+=`M${i%2?14:6},${q(y)}L${i%2?6:14},${q(y+15)}M${i%2?286:294},${q(y)}L${i%2?294:286},${q(y+15)}`;nl+=`M3.6,${q(y)}h.01M296.4,${q(y)}h.01`;}
-    for(const y of [2.4,4.6,15.6,17.8])gr+=`M8,${y}H292M8,${q(H-y)}H292`;
-    return [`<rect width="300" height="${q(H)}" fill="${PRU_BARK}"/><path d="${br}" stroke="#4a2e16" stroke-width="4.6" stroke-linecap="square"/><path d="${br}" stroke="#bb8650" stroke-width="3.2" stroke-linecap="square"/>`
-      +beam(.6,.6,298.8,5.8)+beam(.6,13.8,298.8,5.6)+beam(.6,H-6.4,298.8,5.8)+beam(.6,H-19.4,298.8,5.6)+beam(.6,.6,5.8,H-1.2)+beam(13.8,13.8,5.6,H-27.6)+beam(293.6,.6,5.8,H-1.2)+beam(280.6,13.8,5.6,H-27.6)
-      +`<path d="${gr}" stroke="#6b4423" stroke-width=".5" stroke-opacity=".7"/><path d="${nl}" stroke="#2e2a26" stroke-width="1.9" stroke-linecap="round"/>`,''];}
-  let ar='',st='',fl='',k=0;const w=300/14;
-  for(let i=0;i<14;i++){const x=i*w+w*.22,a=w*.56;ar+=`M${q(x)},21V${q(9+a/2)}a${q(a/2)},${q(a/2)} 0 0 1 ${q(a)},0V21ZM${q(x)},${q(H-3)}V${q(H-15+a/2-3)}a${q(a/2)},${q(a/2)} 0 0 1 ${q(a)},0V${q(H-3)}Z`;}
-  for(let y=24;y<H-22;y+=11)st+=`M2,${q(y)}H22M278,${q(y)}H298`;
-  for(let i=0;i<=14;i+=2){const x=Math.max(5,Math.min(295,i*w));fl+=PRU_FLAME(x,14.4,.95,k++)+PRU_FLAME(x,H-8,.95,k++);}
-  for(let y=62;y<H-40;y+=46)fl+=PRU_FLAME(11.4,y,1.1,k++)+PRU_FLAME(288.6,y,1.1,k++);
-  return [`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3a52"/><stop offset=".5" stop-color="#33283f"/><stop offset="1" stop-color="#4a3a52"/></linearGradient></defs><rect width="300" height="${q(H)}" fill="url(#${id})"/><path d="${ar}" fill="#140f1c"/><path d="${ar}" fill="none" stroke="#8d6f8a" stroke-width=".8"/>`
-    +`<path d="${st}M0,22.6H300M0,${q(H-22.6)}H300M0,4H300M0,${q(H-2.4)}H300" stroke="#6d5670" stroke-width=".9"/><rect x="1" y="1" width="298" height="${q(H-2)}" fill="none" stroke="#1d1526" stroke-width="1.6"/><rect x="23" y="23" width="254" height="${q(H-46)}" fill="none" stroke="#c9a227" stroke-width="1"/>${fl}`,''];
+  if(fr==='f-torchlit'){const w=ppcWall(H,id,PRU_NIGHT),B=H-18,n=Math.max(2,Math.round((B-50)/52)),h=(B-50)/n;let fl='',st='',k=0;
+    for(let i=0;i<7;i++)fl+=PRU_FLAME(12+i*46,17.4,.86,k++);for(let i=0;i<n;i++)for(const x of [40,260])fl+=PRU_FLAME(x,50+i*h+h*.55,1.1,k++);
+    for(let i=0;i<26;i++)st+=`M${q((i*47.3)%298)},${q((i*7.9)%15)}h.01`;return [`<rect width="300" height="22" fill="#191226"/><path d="${st}" stroke="#fff" stroke-width=".9" stroke-linecap="round" stroke-opacity=".7"/>${w[0]}${fl}`,''];}
+  /* logs: one shade across the pile, one along it; a rope round every crossing */
+  const L='#3f2812',log=(x,y,w,h)=>{const v=h>w,r=(v?w:h)/2;let g='';for(let i=0;i<3;i++){const t=(i+1)/4;g+=v?`M${q(x+w*t)},${q(y+6+i*9)}V${q(y+h-8-i*14)}`:`M${q(x+7+i*12)},${q(y+h*t)}H${q(x+w-9-i*17)}`;}
+    return `<rect x="${q(x)}" y="${q(y)}" width="${q(w)}" height="${q(h)}" rx="${q(r*.5)}" fill="url(#${id}${v?'v':'h'})" stroke="${L}" stroke-width=".9"/><path d="${g}" stroke="${L}" stroke-width=".6" stroke-opacity=".5"/>${v?`<ellipse cx="${q(x+r)}" cy="${q(y+1.6)}" rx="${q(r)}" ry="2.6" fill="#e2b57c" stroke="${L}" stroke-width=".8"/><ellipse cx="${q(x+r)}" cy="${q(y+1.6)}" rx="${q(r*.5)}" ry="1.2" fill="none" stroke="${L}" stroke-width=".5"/>`:[x+1.8,x+w-1.8].map(X=>`<ellipse cx="${q(X)}" cy="${q(y+r)}" rx="2.6" ry="${q(r)}" fill="#e2b57c" stroke="${L}" stroke-width=".8"/><ellipse cx="${q(X)}" cy="${q(y+r)}" rx="1.2" ry="${q(r*.5)}" fill="none" stroke="${L}" stroke-width=".5"/>`).join('')}`;},
+    rope=(x,y)=>`<g transform="translate(${q(x)},${q(y)}) scale(.72)"><path d="M-7.4,-7.4L7.4,7.4M-5,-8.6L8.6,5M-8.6,-5L5,8.6M7.4,-7.4L-7.4,7.4M5,-8.6L-8.6,5M8.6,-5L-5,8.6" stroke="#4a3012" stroke-width="3.2" stroke-linecap="round"/><path d="M-7.4,-7.4L7.4,7.4M-5,-8.6L8.6,5M-8.6,-5L5,8.6M7.4,-7.4L-7.4,7.4M5,-8.6L-8.6,5M8.6,-5L-5,8.6" stroke="#cfae72" stroke-width="1.9" stroke-linecap="round"/></g>`;
+  let br='',fe='',fl='';for(let x=36,i=0;x<262;x+=19,i++)br+=`M${q(x)},${i%2?18:34}L${q(x+19)},${i%2?34:18}`;for(let y=52,i=0;y<H-44;y+=19,i++)for(const x of [12,288])br+=`M${q(x-5)},${q(y+(i%2?19:0))}L${q(x+5)},${q(y+(i%2?0:19))}`;
+  for(let x=1.4;x<297;x+=12.4){fe+=`M${q(x)},${q(H-.6)}V${q(H-25)}L${q(x+5.6)},${q(H-31)}L${q(x+11.2)},${q(H-25)}V${q(H-.6)}Z`;fl+=`M${q(x+3.4)},${q(H-22)}V${q(H-4)}M${q(x+7.6)},${q(H-24)}V${q(H-7)}`;}
+  const sword=m=>`<g transform="translate(150,25) rotate(${m*66}) scale(.52,.86) translate(-50,-54)">${czCharge('rudis','#d9a566',L,0).replace('rotate(36 50 50)','rotate(0)')}</g>`,sh=`<g transform="translate(133.2,2.6) scale(.336,.36)"><path d="${PRU_WICK}" fill="#c98f4e"/>${PRU_WICK_FACE}<circle cx="50" cy="60" r="11" fill="#8a5a2b" stroke="${L}" stroke-width="2"/><circle cx="47" cy="57" r="3.4" fill="#e6bd84"/></g>`;
+  return [`<defs><linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a2e"/><stop offset=".3" stop-color="#d9a566"/><stop offset=".6" stop-color="#a9743f"/><stop offset="1" stop-color="#5a3716"/></linearGradient><linearGradient id="${id}v" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a5a2e"/><stop offset=".3" stop-color="#d9a566"/><stop offset=".6" stop-color="#a9743f"/><stop offset="1" stop-color="#5a3716"/></linearGradient><linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2411"/><stop offset="1" stop-color="#5d3b1d"/></linearGradient></defs>`
+    +`<path d="M6,14H294V${q(H-4)}H6Z" fill="url(#${id}b)"/><path d="${br}" stroke="${L}" stroke-width="5.4" stroke-linecap="round"/><path d="${br}" stroke="#b5824a" stroke-width="3.6" stroke-linecap="round"/><path d="${br}" stroke="#e2b57c" stroke-width="1" stroke-linecap="round" transform="translate(-.6,-.8)"/>`
+    +log(.8,9,298.4,9.6)+log(10,34,280,9.6)+log(3,3,10.4,H-6)+log(286.6,3,10.4,H-6)+log(25,12,9.6,H-26)+log(265.4,12,9.6,H-26)+[[8.2,13.8],[291.8,13.8],[29.8,13.8],[270.2,13.8],[29.8,38.8],[270.2,38.8],[8.2,38.8],[291.8,38.8]].map(p=>rope(...p)).join('')
+    +sword(1)+sword(-1)+sh+`<path d="${fe}" fill="url(#${id}h)" stroke="${L}" stroke-width=".9" stroke-linejoin="round"/><path d="${fl}" stroke="${L}" stroke-width=".6" stroke-opacity=".6"/>`+log(.8,H-20,298.4,7)+`<path d="M34.6,42.6H265.4V${q(H-32)}H34.6Z" fill="none" stroke="${L}" stroke-width="1.6"/>`,''];
 })(czFrameArt);
 
-/* ── the Training Post beside the capital: the post in the yard, straw bound round it, a shield on its arm and the wooden
-   sword leaning on it. In Customise as SVG (the marker's box, its foot at y 46), on the map from the same paths ── */
-const PRU_POST=[['M44,46.8Q60,41.8 76,46.8Q60,50.2 44,46.8Z','#d9b77e'],['M47.6,24H72.4V27.6H47.6Z','#8a5a2b'],['M57.2,46.8V15.8L60,12.6L62.8,15.8V46.8Z','#a9743f'],
-  ['M55,20.4H65V33.6H55Z','#e0bb62'],['M42.6,28.6a5.6,6.4 0 1 0 11.2,0a5.6,6.4 0 1 0 -11.2,0Z','#9c3b1b'],['M69.6,47L73,27.4Q74.6,24.4 76,27.8L72.8,47.4Z','#c98f55'],
-  ['M55,22.6H65V24H55ZM55,26.4H65V27.8H55ZM55,30.2H65V31.6H55Z','#8a5a2b'],['M46.6,28.6a1.6,1.8 0 1 0 3.2,0a1.6,1.8 0 1 0 -3.2,0Z','#e3c27e'],['M68.4,41.4L74.6,42.4L74.4,43.8L68.2,42.8Z','#6b4423']];
-SHOP_PIN['pn-palus']=PRU_POST.map(([d,c],i)=>`<path d="${d}" fill="${c}"${i<6?' stroke="currentColor" stroke-width=".8" stroke-linejoin="round"':''}/>`).join('');
+/* ── the Training Post beside the capital: the post as the recruits dressed it, a straw body bound with rope, an old helmet
+   on top, a wicker shield on one arm and a wooden sword on the other. In Customise as SVG (the marker's box, its foot at
+   y 46), on the map from the same paths; the first PRU_POSTN have a line round them ── */
+const PRU_POSTN=9,PRU_POST=[['M42,46.6Q60,40.6 78,46.6Q60,50.8 42,46.6Z','#d9b77e'],['M57,47V20H63V47Z','#8a5a2b'],['M44,23.4L76,21.6V25.4L44,27.2Z','#a9743f'],
+  ['M53.4,20.4C56,18.6 64,18.6 66.6,20.4C68.8,26 68,32 66.4,38.6L68,43.4L63.6,41.6L60,44.4L56.4,41.6L52,43.4L53.6,38.6C52,32 51.2,26 53.4,20.4Z','#e3bf66'],
+  ['M74.6,27.6L72.2,24.8L74.6,22.8L73.4,9.4Q74.4,5.4 76.6,5L79,9.4L78.8,22.4L81.4,24L79.4,27.2L79,32.4H75.4Z','#d9a566'],['M39.6,16C42.6,13.4 49,13.4 52,16C53.4,24 53.4,31 52,38.4C49,41 42.6,41 39.6,38.4C38.2,31 38.2,24 39.6,16Z','#b5371f'],
+  ['M52.6,16.4Q51.4,7.4 60,7C67.4,7 68.6,12.4 68,16.4L72.4,18.2Q72.6,19.6 71,19.8H50Q48.4,19.4 48.8,18Z','#b9823a'],['M55,8.6C54,2.4 62,.4 68.4,4.4C71,6.2 71.8,9 71,11.4C68,8.4 64.4,7.6 60.4,8.4Z','#8e2a1c'],['M60.6,19.8H69.4V24.4C68.4,26.6 65,27.4 62,26.4Z','#b9823a'],
+  ['M52.8,26.6Q60,28.8 67.2,26.6V28.4Q60,30.6 52.8,28.4ZM53,34Q60,36.2 67,34V35.8Q60,38 53,35.8Z','#8a5a2b'],['M56,22L57,25M60,22.4V26M64,22L63,25M56,31L56.6,33.4M60,31.4V34M64,31L63.4,33.4M56.6,38.4L56,41M60,38.8V42M63.4,38.4L64,41','S#a87b2a'],
+  ['M39.8,20.4Q45.8,22.4 51.8,20.4M39.2,25.6Q45.8,27.6 52.4,25.6M39.2,30.8Q45.8,32.8 52.4,30.8M39.8,35.6Q45.8,37.6 51.8,35.6M43,14.8V39.8M48.6,14.8V39.8','S#5e1a0e'],['M45.8,24.6a2.8,2.8 0 1 0 .01,0Z','#e6bd62'],['M62.4,21.4H68.4M62.4,23.2H68.2M62.6,25H67.6M54,13.4Q60,11.4 67,13.4','S#5e3b0b']];
+SHOP_PIN['pn-palus']=PRU_POST.map(([d,c],i)=>c[0]==='S'?`<path d="${d}" fill="none" stroke="${c.slice(1)}" stroke-width=".7" stroke-linecap="round"/>`:`<path d="${d}" fill="${c}"${i<PRU_POSTN?' stroke="currentColor" stroke-width=".8" stroke-linejoin="round"':''}/>`).join('');
 let PRU_POSTP=null;
 MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
   const g=M.g,T=M.T,u=clamp(0.85+0.1*M.s,0.9,1.5),boxes=M.boxes||[];
@@ -128,47 +142,56 @@ MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
     for(let k=0;k<4&&boxes.some(q=>q.x<bx+18*u&&bx-3<q.x+q.w&&q.y<by&&top-3<q.y+q.h);k++){by+=6;top+=6;}
     if(!PRU_POSTP)PRU_POSTP=PRU_POST.map(([d,c])=>[new Path2D(d),c]);
     const k=0.52*u;g.save();g.translate(bx-44*k,by-48*k);g.scale(k,k);g.lineJoin='round';
-    g.strokeStyle=M.col.sheet;g.lineWidth=3.6;for(const [p] of PRU_POSTP.slice(0,6))g.stroke(p);
-    PRU_POSTP.forEach(([p,c],j)=>{g.fillStyle=c;g.fill(p);if(j<6){g.strokeStyle=M.col.ink;g.lineWidth=.9;g.stroke(p);}});g.restore();});
+    g.strokeStyle=M.col.sheet;g.lineWidth=3.6;for(const [p] of PRU_POSTP.slice(0,PRU_POSTN))g.stroke(p);
+    PRU_POSTP.forEach(([p,c],j)=>{if(c[0]==='S'){g.strokeStyle=c.slice(1);g.lineWidth=.7;g.stroke(p);return;}g.fillStyle=c;g.fill(p);if(j<PRU_POSTN){g.strokeStyle=M.col.ink;g.lineWidth=.9;g.stroke(p);}});g.restore();});
 }});
 
-/* ── two stamps for the decrees: Practice Makes Law, burnt into a nailed plank; and Stans Missus, the editor's word that
-   both leave the sand standing, on a tablet with its two handles ── */
+/* ── two stamps for the decrees: Practice Makes Law, burnt into a nailed plank with a recruit at his post; and Stans
+   Missus, the editor's word that both leave the sand standing: the two of them, arms up, on a tablet with its handles ── */
 czStampArt=(f=>function(s,n){
   if(s!=='s-practice'&&s!=='s-missus')return f.apply(this,arguments);
-  const mono=`font-family="'IBM Plex Mono',monospace"`;
-  if(s==='s-practice')return `<svg viewBox="0 0 176 96" aria-hidden="true"><g transform="rotate(-2 88 48)"><g fill="none" stroke="${PRU_OCH}"><path d="M8,14H168L165,26L169,40L166,56L169,70L167,82H9L11,70L7,56L10,40L7,26Z" stroke-width="2.8" stroke-linejoin="round"/>`
-    +`<path d="M16,24C50,21 70,27 104,24S150,22 160,25M16,73C46,76 84,70 116,73S150,75 160,72M14,48C18,46 24,46 28,48M148,49C152,47 158,47 162,49" stroke-width=".9" stroke-opacity=".7"/></g><g fill="${PRU_OCH}"><circle cx="17" cy="19.6" r="2.1"/><circle cx="159" cy="19.6" r="2.1"/><circle cx="17" cy="76.6" r="2.1"/><circle cx="159" cy="76.6" r="2.1"/>`
-    +`<g text-anchor="middle"><text x="88" y="34" ${mono} font-weight="600" font-size="6" letter-spacing="1.2">TRIED ON THE POST FIRST</text><text x="88" y="51" class="cz-st-big" font-size="15" letter-spacing="2">PRACTICE</text><text x="88" y="67" class="cz-st-big" font-size="15" letter-spacing="1.4">MAKES LAW</text></g></g></g></svg>`;
-  const c='#8a2f5c';return `<svg viewBox="0 0 176 96" aria-hidden="true"><g transform="rotate(-3 88 48)"><g fill="none" stroke="${c}" stroke-linejoin="round"><path d="M22,16H154V80H22Z" stroke-width="3"/><path d="M26.4,20.4H149.6V75.6H26.4Z" stroke-width="1"/><path d="M22,36L6,24V72L22,60M154,36L170,24V72L154,60" stroke-width="2.4"/><path d="M52,57.4H124M52,59.8H124" stroke-width=".9"/></g>`
-    +`<g fill="${c}"><circle cx="13" cy="48" r="2"/><circle cx="163" cy="48" r="2"/><g text-anchor="middle"><text x="88" y="32.4" ${mono} font-weight="600" font-size="6" letter-spacing="1.3">THE EDITOR RULES</text><text x="88" y="51" class="cz-st-big" font-size="13" letter-spacing=".6">STANS MISSUS</text><text x="88" y="69.6" ${mono} font-size="5.4" letter-spacing=".5">BOTH LEAVE THE SAND STANDING</text></g></g></g></svg>`;
+  const mono=`font-family="'IBM Plex Mono',monospace"`,D='var(--sheet,#fff)';
+  if(s==='s-practice'){const c=PRU_OCH;return `<svg viewBox="0 0 176 96" aria-hidden="true"><g transform="rotate(-2 88 48)"><g fill="none" stroke="${c}"><path d="M6,10H170L167,23L171,38L168,56L171,72L169,86H7L9,73L5,57L8,40L5,24Z" stroke-width="2.8" stroke-linejoin="round"/>`
+      +`<path d="M78,17.6C104,15 124,20 160,17.6M80,79.4C108,82 130,76.6 158,79.4" stroke-width=".9" stroke-opacity=".7"/><path d="M14,79H72" stroke-width="1.6"/></g><g fill="${c}"><path d="M13,15.4a2.1,2.1 0 1 0 .1,0ZM163,15.4a2.1,2.1 0 1 0 .1,0ZM13,76.4a2.1,2.1 0 1 0 .1,0ZM163,76.4a2.1,2.1 0 1 0 .1,0Z"/>`
+      +`<g transform="translate(9,19) scale(.665)">${PRU_REC(c,D,{sw:1.8})}</g><path d="M64.6,79V27L68,21L71.4,27V79Z"/><path d="M62,37.6H74M62,41.4H74M62,45.2H74" stroke="${c}" stroke-width="2.6"/><path d="M63,39.5H73M63,43.3H73" stroke="${D}" stroke-width=".9"/><path d="M66,50L70,53M66.4,56L69.6,58" stroke="${D}" stroke-width="1"/>`
+      +`<g text-anchor="middle"><text x="120" y="30.6" ${mono} font-weight="600" font-size="4.9" letter-spacing=".5">TRIED ON THE POST FIRST</text><text x="121" y="49" class="cz-st-big" font-size="12.8" letter-spacing=".2">PRACTICE</text><text x="121" y="66" class="cz-st-big" font-size="11.8">MAKES LAW</text></g></g></g></svg>`;}
+  const c='#8a2f5c',O={c,d:D,x:c,m:c,wear:'belt',sw:2},P=PZ_POSE.win;
+  return `<svg viewBox="0 0 176 96" aria-hidden="true"><g transform="rotate(-3 88 48)"><g fill="none" stroke="${c}" stroke-linejoin="round"><path d="M20,9H156V87H20Z" stroke-width="2.8"/><path d="M24.2,13.2H151.8V82.8H24.2Z" stroke-width=".9"/><path d="M20,36L5,24V72L20,60M156,36L171,24V72L156,60" stroke-width="2.4"/><path d="M28,77.4H60M116,77.4H148" stroke-width="1.4"/></g>`
+    +`<g transform="translate(75,21) scale(-.62,.62)">${pzMan(P,{...O,hd:'murmillo'})}</g><g transform="translate(101,21) scale(.62)">${pzMan(P,{...O,hd:'thraex'})}</g>`
+    +`<g fill="${c}"><circle cx="12" cy="48" r="2"/><circle cx="164" cy="48" r="2"/><g text-anchor="middle"><text x="88" y="24.4" ${mono} font-weight="600" font-size="4.8" letter-spacing=".5">THE EDITOR RULES</text><text x="88" y="43" class="cz-st-big" font-size="15" letter-spacing=".4">STANS</text><text x="88" y="60" class="cz-st-big" font-size="15">MISSUS</text><path d="M66,64.6H110M66,66.6H110" stroke="${c}" stroke-width=".8"/><text x="88" y="73.4" ${mono} font-size="4.4">BOTH LEAVE THE</text><text x="88" y="79" ${mono} font-size="4.4">SAND STANDING</text></g></g></g></svg>`;
 })(czStampArt);
 
-/* ── the Yard at Dawn, a nation card: the Colosseum along its foot as it went up, half the arches still missing, poles,
-   planks and a crane against the first light (--pru-scaffold) ── */
-{const sv=(()=>{let ar='',pl='',pk='';const bays=[3,3,3,3,2,2,1,1];
-  bays.forEach((k,b)=>{for(let r=0;r<k;r++){const y=96-(r+1)*24,x=b*27;ar+=`M${x},${y}H${x+27}V${y+24}H${x}ZM${x+7},${y+24}V${y+12}a6.5,6.5 0 0 1 13,0V${y+24}Z`;}
-    if(k<3)for(let r=k;r<3;r++){const y=96-(r+1)*24,x=b*27;pk+=`M${x-1},${y+3}H${x+28}`;pl+=`M${x},${y+27}L${x+27},${y+3}`;}});
-  for(let b=4;b<=8;b++)pl+=`M${b*27-.5},96V18`;
-  const crane='M170,18L196,2M196,2V22M196,2L166,8M166,8L170,18V24';
-  return `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 216 96'><path d='${ar}' fill='#7a4433' fill-opacity='.72' fill-rule='evenodd'/><path d='M0,24H108M0,48H162M0,72H216' stroke='#5b3226' stroke-opacity='.5' stroke-width='1.6'/>`
-    +`<path d='${pl}' stroke='#5b3a1c' stroke-opacity='.6' stroke-width='1.3' fill='none'/><path d='${pk}' stroke='#5b3a1c' stroke-opacity='.75' stroke-width='2.6'/><path d='${crane}' stroke='#5b3a1c' stroke-opacity='.75' stroke-width='1.6' fill='none'/><path d='M192.6,22h6.8v5h-6.8z' fill='#7a4a3a' fill-opacity='.8'/><path d='M0,94H216V96H0Z' fill='#5b3226' fill-opacity='.7'/></svg>`;})();
-  try{const el=document.createElement('style');el.id='pru-scaffold';el.textContent=`:root{--pru-scaffold:url("data:image/svg+xml,${encodeURIComponent(sv)}")}`;document.head.appendChild(el);}catch(e){}}
+/* ── the Yard at Dawn, a nation card: the Colosseum going up against the first light, half its arches standing, the rest
+   poles and planks, two men with their loads on the boards and a treadwheel crane lifting the next block
+   (--pru-scaffold). It repeats across the card ── */
+{const sv=(()=>{let ar='',ed='',cl='',co='',po='',pk='',br='';const st=[2,2,1,1,0,1];
+  st.forEach((k,b)=>{const x=b*58;for(let r=0;r<k;r++){const y=150-r*52;ar+=`M${x},${y-52}h58v52h-58ZM${x+14},${y}V${y-22}a15,15 0 0 1 30,0V${y}Z`;ed+=`M${x+14},${y}V${y-22}a15,15 0 0 1 30,0V${y}`;cl+=`M${x-2.6},${y}v-44h5.2v44ZM${x-4.6},${y-48.4}h9.2v4.4h-9.2Z`;co+=`M${x},${y-52}h58v4h-58Z`;}
+    if(k&&(st[b+1]==null?2:st[b+1])<k){const y=150-k*52;cl+=`M${x+58},${y}l-7,0l3,-5l-6,-4l2,-5h8Z`;}});
+  for(let b=2;b<=6;b++){const x=b*58-1;po+=`M${x-1.5},150V${b===2?28:b===6?34:18}h3V150Z`;if(b<6){for(const y of [98,60])pk+=`M${x-5},${y-3}h66v4h-66Z`;br+=`M${x},${b%2?96:58}L${x+58},${b%2?58:96}`;if(st[b]<1)br+=`M${x},150L${x+58},100`;}}
+  const c='#5b2f1c',one=h=>h.replace(/"/g,"'"),O={c,d:'#f7cf9c',x:c,m:c,wear:'cloth',hd:'youth',sw:1.6},man=(x,y,o)=>`<g transform='translate(${x},${y}) scale(.4)'>${one(pzMan(PZ_POSE.walk,{...O,...o}))}</g>`;
+  const crane=`<path d='M196,58L262,-30L266,-28L204,58ZM262,-30L240,58L236,58L259,-30Z' fill='${c}'/><path d='M264,-28V12M210,42L262,-26M222,30L236,58' stroke='${c}' stroke-width='1.6' fill='none'/><circle cx='222' cy='40' r='17' fill='none' stroke='${c}' stroke-width='3.4'/><circle cx='222' cy='40' r='12.6' fill='none' stroke='${c}' stroke-width='1.2'/><path d='M222,23V57M205,40H239M210,28L234,52M234,28L210,52' stroke='${c}' stroke-width='1.6'/><path d='M255,12h18v13h-18ZM259,12L264,5L269,12' fill='#c9895a' stroke='${c}' stroke-width='1.6'/>`;
+  return `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -36 348 186'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#d98f68'/><stop offset='1' stop-color='#9a4f36'/></linearGradient></defs>${crane}<path d='${po}' fill='#6b3a1e'/><path d='${br}' stroke='#6b3a1e' stroke-width='1.8' fill='none'/><path d='${ar}' fill='url(#g)' fill-rule='evenodd'/><path d='${ed}' fill='none' stroke='#f6c795' stroke-width='2.4'/><path d='${ed}' fill='none' stroke='#6e3422' stroke-width='.8'/>`
+    +`<path d='${cl}${co}' fill='#e6a679' stroke='#7e4029' stroke-width='.8' stroke-linejoin='round'/><path d='${pk}' fill='#8a5430' stroke='#4a2412' stroke-width='.7'/>${man(122,57.6,{hand:`<path d="M34,2h24v14h-24Z" fill="${c}"/>`})}${man(306,19.6,{far:`<path d="M66,-10L78,96" stroke="${c}" stroke-width="3"/>`})}${man(240,112,{hand:`<path d="M30,-2h26v15h-26Z" fill="${c}"/>`})}<path d='M0,147H348V150H0Z' fill='#5b2f1c'/></svg>`;})();
+  try{const el=document.createElement('style');el.id='pru-scaffold';el.textContent=`:root{--pru-scaffold:url("data:image/svg+xml,${encodeURIComponent(sv)}");--pru-graf:url("data:image/svg+xml,${encodeURIComponent(pruGraf())}")}`;document.head.appendChild(el);}catch(e){}}
+/* the gladiator someone scratched beside the motto on the wall: only his outline, twice where the nail slipped */
+function pruGraf(){const m=pzMan(PZ_POSE.fight,{c:'#0000',d:'#f6e3c6',x:'#0000',m:'#0000',wear:'belt',hd:'murmillo',sw:1.5,hand:'<path d="M34,45L62,33L65,37L36,51Z" fill="#8f2c21" stroke="#f6e3c6" stroke-width="1.5"/>',far:'<path d="M66,22C78,19 87,24 88,32C89.4,44 89.4,54 87,64C80,69 72,68 66,64C69,50 69,36 66,22ZM78,23V66M69,44H88" fill="#8f2c21" stroke="#f6e3c6" stroke-width="1.6"/>'}).replace(/fill="#0000"/g,'fill="#97301f"').replace(/"/g,"'");
+  return `<svg xmlns='http://www.w3.org/2000/svg' viewBox='4 -4 92 100'><g opacity='.85'>${m}</g></svg>`;}
 
 /* ── the Flooded Arena, the land on the map: the arena under water for a sea fight, waves over every hex and a small
    galley here and there when the map is close; and the Wooden Palisade, the border as a row of logs, a rail along it ── */
+/* the galley of the sea fights, 20 a hex's side: oars, hull, ram, the stern curled up, the sail with its red bars */
+const PRU_SHIP=[['M-9,5L-12,10M-5.4,5.6L-8,11M-1.8,6L-4,11.4M1.8,6L0,11.4M5.4,5.6L4,11','#3a2110',.9],['M-.4,1V-14','#3a2110',1.1],['M-8,-12.4H8C9,-8 8.6,-4 7,-.6Q0,1.4 -7,-.6C-8.6,-4 -9,-8 -8,-12.4Z','#f7ead0'],['M-3.6,-12.4H-.8L-1,.5L-3.4,.2ZM3,-12.4H5.6L5,0L2.6,.4Z','#b5371f'],['M-8,-12.4H8C9,-8 8.6,-4 7,-.6Q0,1.4 -7,-.6C-8.6,-4 -9,-8 -8,-12.4Z','#3a2110',.7],
+  ['M-14,-6C-17,-5.4 -17.4,-1 -14.4,1C-12,5 -8,7 -3,7H6C10,7 12.6,5 14,3L19,2.4L14.4,.6L12,1.4H-10C-13,.8 -14.6,-1.4 -13.4,-3.6Z','#7a4320'],['M-11,3.4H12','#f0c46a',.9]];let PRU_SHIPP=null;
 CTG_TE.push('te-flood');MLK_TE.push('te-flood');CTG_TB.push('tb-palisade');
 ctgFinish=(f=>function(g,M,o,cells,te,col){
   if(te!=='te-flood')return f.apply(this,arguments);
   const R=HEX_R;g.beginPath();for(const i of cells)hexFill(g,i,R+0.4);g.clip();
-  g.globalAlpha=.42;g.fillStyle='#2f86a8';g.beginPath();for(const i of cells)hexFill(g,i,R+0.4);g.fill();
+  g.globalAlpha=.62;g.fillStyle='#2b7fa3';g.beginPath();for(const i of cells)hexFill(g,i,R+0.4);g.fill();
   if(M.draft||M.s*HEX_W<7){g.globalAlpha=1;return;}
-  g.lineCap='round';g.beginPath();
-  for(const i of cells){const x=MAP.cx[i],y=MAP.cy[i];for(const [a,k] of [[-.18,-.46],[.12,0],[-.1,.46]])for(const z of [-.42,0,.42]){g.moveTo(x+(a+z-.2)*R,y+k*R);g.quadraticCurveTo(x+(a+z)*R,y+(k-.2)*R,x+(a+z+.2)*R,y+k*R);}}
-  g.globalAlpha=.6;g.strokeStyle='#d6f0f7';g.lineWidth=Math.max(R*.05,.8/M.s);g.stroke();
-  if(M.s*HEX_W>=11)for(const i of cells){if(((i*2654435761)>>>0)%9)continue;const x=MAP.cx[i],y=MAP.cy[i]+R*.1;g.globalAlpha=.9;
-    g.beginPath();g.moveTo(x-.42*R,y);g.lineTo(x+.46*R,y-.06*R);g.quadraticCurveTo(x+.3*R,y+.24*R,x,y+.24*R);g.quadraticCurveTo(x-.32*R,y+.24*R,x-.42*R,y);g.fillStyle='#5b3a1c';g.fill();
-    g.beginPath();g.moveTo(x-.02*R,y-.02*R);g.lineTo(x-.02*R,y-.52*R);g.lineTo(x+.3*R,y-.14*R);g.closePath();g.fillStyle='#f4e6cf';g.fill();}
+  g.lineCap='round';const wave=dy=>{g.beginPath();for(const i of cells){const x=MAP.cx[i],y=MAP.cy[i]+dy;for(const [a,k] of [[-.18,-.46],[.12,0],[-.1,.46]])for(const z of [-.42,0,.42]){g.moveTo(x+(a+z-.2)*R,y+k*R);g.quadraticCurveTo(x+(a+z)*R,y+(k-.24)*R,x+(a+z+.2)*R,y+k*R);}}};
+  wave(R*.09);g.globalAlpha=.5;g.strokeStyle='#154e6b';g.lineWidth=Math.max(R*.07,.8/M.s);g.stroke();wave(0);g.globalAlpha=.75;g.strokeStyle='#e3f6fb';g.lineWidth=Math.max(R*.05,.8/M.s);g.stroke();
+  if(M.s*HEX_W>=11)for(const i of cells){if(((i*2654435761)>>>0)%9)continue;g.save();g.translate(MAP.cx[i],MAP.cy[i]);g.scale(R/20,R/20);g.globalAlpha=1;g.lineJoin='round';
+    if(!PRU_SHIPP)PRU_SHIPP=PRU_SHIP.map(([d,c,w])=>[new Path2D(d),c,w]);for(const [p,c,w] of PRU_SHIPP){if(w){g.strokeStyle=c;g.lineWidth=w;g.stroke(p);}else{g.fillStyle=c;g.fill(p);}}g.restore();}
   g.globalAlpha=1;
 })(ctgFinish);
 ctgBorder=(f=>function(g,M,o,cells,tb,col,mine){
@@ -177,16 +200,19 @@ ctgBorder=(f=>function(g,M,o,cells,tb,col,mine){
   g.lineJoin='round';g.beginPath();edgeList(g,cells,(i,j)=>j<0||T.owner[j]!==o);g.lineCap='butt';
   g.strokeStyle=M.col.sheet;g.globalAlpha=.85;g.lineWidth=W+2/s;g.stroke();g.globalAlpha=1;
   g.strokeStyle='#4a2e16';g.lineWidth=W;g.stroke();
-  g.setLineDash([Math.max(R*.13,1.7/s),Math.max(R*.05,.7/s)]);g.strokeStyle='#bb8650';g.lineWidth=W*.84;g.stroke();g.setLineDash([]);
+  g.setLineDash([Math.max(R*.15,1.8/s),Math.max(R*.05,.7/s)]);g.strokeStyle='#a9743f';g.lineWidth=W*.86;g.stroke();g.strokeStyle='#e2b57c';g.lineWidth=W*.4;g.stroke();g.setLineDash([]);
   g.strokeStyle=ctgMix(col,ctgDark(M.col.sheet)?0.3:-0.45);g.lineWidth=Math.max(R*.08,1/s);g.stroke();
 })(ctgBorder);
 /* ── the Training Yard, a colour for the territory: earth trodden hard ── */
 CTG_MC['#B5825A']=['hx-yard','Training Yard'];
 
 /* ── the Wax Tablet, a letter paper: dark wax in its wooden frame, the letters scratched pale into it ── */
+function pruTabURI(){const r=rng(hash('tabula'));let g='',o='';for(let i=0;i<16;i++){const y=(i%2?192:1)+r()*7,x=r()*300;g+=`M${PRU_Q(x)},${PRU_Q(y)}q${PRU_Q(20+r()*30)},${PRU_Q(-1.4+r()*2.8)} ${PRU_Q(50+r()*60)},0`;}
+  for(let y=34;y<180;y+=24)for(let x=30;x<360;x+=8+r()*9)if(r()>.35)o+=`M${PRU_Q(x)},${PRU_Q(y)}l${PRU_Q(-3+r()*7)},${PRU_Q(8+r()*5)}`;
+  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200' preserveAspectRatio='none'><path d='${g}' fill='none' stroke='#3a2110' stroke-width='.8' stroke-opacity='.6'/><path d='${o}' stroke='#f3e6c8' stroke-width='1' stroke-opacity='.07' stroke-linecap='round'/></svg>`)}")`;}
 LP_X['lp-i-tabula']={n:'Wax Tablet',bg:'#332b25',ink:'#f3e6c8',bd:'#8a5a2e',acc:'#e0ac68',g:'T',ff:'Georgia,serif',
-  pat:'linear-gradient(90deg,#9a6a38 0,#7a4f26 8px,#2a1a0c 8px,transparent 11px),linear-gradient(270deg,#9a6a38 0,#7a4f26 8px,#2a1a0c 8px,transparent 11px),linear-gradient(180deg,#a9743f 0,#7a4f26 8px,#2a1a0c 8px,transparent 11px),linear-gradient(0deg,#8a5a2e 0,#6b4423 8px,#2a1a0c 8px,transparent 11px),radial-gradient(90% 70% at 30% 20%,rgba(255,226,170,.12),transparent 70%)',
-  ps:'auto',pr:'no-repeat'};
+  pat:pruTabURI()+',linear-gradient(90deg,#9a6a38 0,#7a4f26 8px,#2a1a0c 8px,transparent 11px),linear-gradient(270deg,#9a6a38 0,#7a4f26 8px,#2a1a0c 8px,transparent 11px),linear-gradient(180deg,#a9743f 0,#7a4f26 8px,#2a1a0c 8px,transparent 11px),linear-gradient(0deg,#8a5a2e 0,#6b4423 8px,#2a1a0c 8px,transparent 11px),radial-gradient(90% 70% at 30% 20%,rgba(255,226,170,.12),transparent 70%)',
+  ps:'100% 100%,auto,auto,auto,auto,auto',pr:'no-repeat'};
 {const v=LP_X['lp-i-tabula'];try{const el=document.createElement('style');el.id='lp-papers-pru';el.textContent=`.lp-i-tabula{--lp-bg:${v.bg};--lp-ink:${v.ink};--lp-bd:${v.bd};--lp-acc:${v.acc};--lp-pat:${v.pat};--lp-ps:${v.ps};--lp-pr:${v.pr};--lp-ff:${v.ff}}`;document.head.appendChild(el);}catch(e){}}
 /* ── Beeswax, a letter seal: honey-coloured wax, a bee pressed into it; and the sign-off of whoever is still learning ── */
 dmWaxN=(f=>function(n,ls){if(ls!=='ls-s-beeswax'||!n)return f.apply(this,arguments);
@@ -245,7 +271,9 @@ const PRU_PETALS=(()=>{const r=rng(hash('petals')),o=[];
 ppOrnament=(f=>function(o,paint){
   if(o!=='po-petals')return f.apply(this,arguments);
   const P=([x,y,a,s])=>`<path d="${PRU_PETAL}" transform="translate(${PRU_Q(x)},${PRU_Q(y)}) rotate(${Math.round(a)}) scale(${PRU_Q(s)})"/>`;
-  let s=`<g fill="${paint}">${PRU_PETALS.map(P).join('')}</g>`;
+  /* and a whole rose in each corner: the petals folded round one another, two leaves behind them */
+  const rose=(x,y,a)=>{let d=pzLeaf(4,9,.9,19,5.4)+pzLeaf(-4,9,2.24,19,5.4);for(let i=0;i<5;i++){const t=(i*72-90)*Math.PI/180,p=(r,o)=>PRU_Q(r*Math.cos(t+o))+','+PRU_Q(r*Math.sin(t+o));d+=`M${p(5,-.36)}C${p(8,-.7)} ${p(14,-.62)} ${p(14.4,-.2)}Q${p(13.6,-.04)} ${p(12.6,0)}Q${p(13.6,.04)} ${p(14.4,.2)}C${p(14,.62)} ${p(8,.7)} ${p(5,.36)}Q${p(5.4,0)} ${p(5,-.36)}Z`;}return `<g transform="translate(${x},${y}) rotate(${a})"><path d="${d}M0,-3.5a3.5,3.5 0 1 0 .01,0Z"/></g>`;};
+  let s=`<g fill="${paint}">${PRU_PETALS.map(P).join('')}${rose(28,28,-45)}${rose(272,28,45)}${rose(28,390,-135)}${rose(272,390,135)}</g>`;
   /* the drifting ones only on the foil itself, not on its shadow or its highlight */
   if(!/^(#fff|rgba\()/i.test(String(paint)))s+=`<g class="pru-pets" fill="${paint}">${[[46,0],[96,3.1],[214,1.5],[256,4.4],[138,5.6]].map(([x,d],i)=>`<g transform="translate(${x},0)"><g class="pru-pet" style="--d:${-d}s;--t:${7+i%3}s"><path d="${PRU_PETAL}"/></g></g>`).join('')}</g>`;
   return s;
@@ -258,24 +286,20 @@ ppWmBld=(f=>function(w,n,ink){
 })(ppWmBld);
 
 /* ── each piece as the pop-up and the road on the Par Pari page show it, with a line saying what it is ── */
-const PRU_TXT={'t-recruit':'an epithet after your nation’s name','lp-i-tabula':'letter paper of dark wax in a wooden frame, your words scratched pale into it','sh-wicker':'the woven shield of the first lessons, for your arms','pi-ochre':'ink for the entry stamp you give your visitors',
-  's-practice':'stamped on every edict you sign','c-rudis':'the sword of the training yard, as a charge for your arms','e-rudis':'the same sword as a flag emblem','lg-s-training':'a modest line under your letters','ls-s-beeswax':'honey-coloured wax for your letters, a bee pressed into it','pn-palus':'the post every recruit struck at, beside your capital on the map',
-  'm-graffiti':'your motto scratched on a painted wall','p-stakes':'a banner pattern: the ropes round the yard','f-timber':'a frame for your flag, built like the first wooden stands','hx-yard':'your territory in trodden earth on the world map','cn-ludus':'a banknote engraving: the school seen from above','cd-scaffold':'a nation card at first light, the Colosseum still going up along its foot',
-  'cm-orichalcum':'the golden brass of Roman coins, for yours','tb-palisade':'your border as a row of logs','t-firstgate':'an epithet after your nation’s name','t-earlyriser':'an epithet for whoever came for the morning hunts','px-basalt':'the black paving of a Roman street, for your passport’s cover','m-numbered':'your motto carved over one of the numbered gates',
-  'po-petals':'flowers thrown from the stands, round your passport’s cover','e-cornu':'the curved horn that opened every fight, as a flag emblem','c-sica':'the curved blade of the thraex, as a charge for your arms','s-missus':'an honourable draw, stamped on every edict you sign','cf-lion':'a roaring lion on the face of your coins','pw-hypogeum':'the tunnels under the sand, as the watermark of your passport',
-  'te-flood':'your land under water, as the arena was for the sea fights','f-torchlit':'the arches by torchlight round your flag, the flames moving'};
 function pruFig(id,n){
-  const u=UNLOCKS[id];if(!u||!n)return '';const k=u.k;
+  const u=UNLOCKS[id];if(!u||!n)return '';const k=u.k,of=m=>Object.keys(m).find(x=>m[x]===id);
   try{
-    if(k==='shield')return czArmsSVG({...Object.assign({d:'plain',t:['gules','argent'],c:'',ct:'argent',m:0,on:1},cz(n).a||{}),s:'wicker'});
+    if(k==='shield')return czArmsSVG({...Object.assign({d:'plain',t:['gules','argent'],c:'',ct:'argent',m:0,on:1},cz(n).a||{}),s:of(CZ_SH_SHOP)});
     if(k==='card')return `<span class="pru-card shop-cm ${id}"></span>`;
     if(k==='ppink')return `<svg class="prc-ps" viewBox="0 0 122 66" aria-hidden="true">${ppStampBody({sh:'ps-round',bd:'pb-single',ink:id,ic:'',t1:n.name,t2:'ADMITTED',nm:n.name},Date.now(),'pruink'+(++czSeq),false)}</svg>`;
     if(k==='motto')return `<span class="cz-mf mf-${id.slice(2)} pru-mf">${esc(String(n.motto||'Your motto').slice(0,40))}</span>`;
     if(k==='pptex'||k==='pporn'){const d=ppDesign(n);return `<span class="pru-pass">${ppCoverSVG(n,{...d.c,...(k==='pptex'?{tex:id}:{orn:id})},{})}</span>`;}
     if(k==='ppwm')return `<svg class="pru-wm" viewBox="60 95 180 240" aria-hidden="true"><rect x="60" y="95" width="180" height="240" fill="#f6efdf"/><g opacity="3">${ppWmBld(id,n,'#5b2a4a').replace('opacity=".15"','opacity=".6"')}</g></svg>`;
-    if(k==='cunote')return cuNoteSVG(n,shopCbCur(n,{pat:'ludus'},{}),{cls:'prc-note',label:'A banknote in the Training School engraving'});
-    if(k==='cumetal')return cuCoinSVG(n,shopCbCur(n,{},{met:'orichalcum'}),{label:'A coin in orichalcum'});
-    if(k==='cuface')return cuCoinSVG(n,shopCbCur(n,{},{emb:'lion'}),{label:'A coin with a roaring lion on its face'});
+    if(k==='cunote')return cuNoteSVG(n,shopCbCur(n,{pat:of(CU_LOCK.pat)},{}),{cls:'prc-note',label:`A banknote in the ${u.n} engraving`});
+    if(k==='cumetal')return cuCoinSVG(n,shopCbCur(n,{},{met:of(CU_LOCK.met)}),{label:`A coin in ${u.n.toLowerCase()}`});
+    if(k==='cuface')return cuCoinSVG(n,shopCbCur(n,{},{emb:of(CU_LOCK.emb)}),{label:`A coin with a ${u.n.toLowerCase()} on its face`});
+    if(k==='fpat')return `<span class="prc-flag">${flagSVG(Object.assign({},n.flag||{},{p:of(FG_PU)}),'')}</span>`;
+    if(k==='inscription'&&id!=='in-ludi')return '<span class="prc-ins pro-ins"><b>UNDER THE SACRED TRUCE</b><i>Let the bearer pass: on its way to the games.</i></span>';
   }catch(e){return '';}
   return ppcFig(id,n);
 }
@@ -291,8 +315,10 @@ function pruSync(rr){
   return out;
 }
 /* what the Par Pari page is lent for the ranks' rewards (2026-12-20-par-pari.js puts it in the page's lend as rungs) */
-function pruLend(){return {seasons:PRU_SEASONS,top:PRU_TOP,txt:PRU_TXT,ranks:()=>pruRanks(S.nation&&S.nation.pprk),sync:rr=>pruSync(rr),fig:id=>pruFig(id,S.nation),
-  name:id=>(UNLOCKS[id]||{}).n||id,show:id=>unlockShow(id),customise:()=>go('customise')};}
+function pruLend(){return {seasons:PRU_SEASONS,top:PRU_TOP,ranks:()=>pruRanks(S.nation&&S.nation.pprk),sync:rr=>pruSync(rr),fig:id=>pruFig(id,S.nation),
+  name:id=>(UNLOCKS[id]||{}).n||id,show:id=>unlockShow(id),customise:()=>go('customise'),olive:PRO_OLIVE,pz:PZ_KIT,
+  /* the secret achievement of a season's last rank, once it is won: by season */
+  medal:{2:()=>({n:'Crowned at Olympia',d:`${ACH_TIER.o.n} achievement · ${ACH_TIER.o.p} prestige`})}};}
 /* the browser check's window into the rewards (test/par-pari-rankups-e2e.mjs sets EDICTUM_PROBE before the page loads) */
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.pru={PRU_SEASONS,PRU_IDS,pruRanks,pruIds,pruName,pruFig:(id,n)=>pruFig(id,n),pruSync,unlocksOf,unlockHow,arms:a=>czArmsSVG(a),flag:f=>flagSVG(f,''),framed:(fr,h)=>czFramed(fr,h),
   pat:(p,s)=>czPatSVG(p,s),stamp:(id,n)=>czStampArt(id,n),land:(n,o)=>ctgLandSVG(n,o),coin:(n,c)=>cuCoinSVG(n,shopCbCur(n,{},c),{label:''}),note:(n,c)=>cuNoteSVG(n,shopCbCur(n,c,{}),{label:''}),cover:(n,d)=>ppCoverSVG(n,d,{}),design:n=>ppDesign(n),wm:(id,n,ink)=>ppWmBld(id,n,ink),

@@ -219,10 +219,10 @@ await A.click('[data-prp="rec"]');
 check('the record page: the matches counted, every card played', await until(async () => /<dt>Played<\/dt><dd>[12]<\/dd>/.test(await A.$eval('.prb-rec', e => e.innerHTML)) && (await A.$$('.prb-tbl tbody tr')).length >= 3, 10000), await text(A, '.prb-rec'));
 check('and its themes: the Polymath’s count, the laurels to come', /of 12 themes won/.test(await text(A, '.prb-rec .prt-poly')) && !!(await A.$('.prb-rec .prt-lau-l')), await text(A, '.prb-rec'));
 /* the achievements (docs/par-pari.md › Achievements): the figures the page passed on, The Cards Turn for a first match,
-   the 44 folded away, and the register a click away, at the Par Pari category */
-check('and its achievements: the nation keeps its figures, its first match earned The Cards Turn, all 44 folded away', await until(async () => /\d+ of 44 earned/.test(await text(A, '.prb-rec .pra-n'))
+   the 45 folded away, and the register a click away, at the Par Pari category */
+check('and its achievements: the nation keeps its figures, its first match earned The Cards Turn, all 45 folded away (44, and Season II’s secret one)', await until(async () => /\d+ of 45 earned/.test(await text(A, '.prb-rec .pra-n'))
   && await A.evaluate(() => { const n = G.S.nation, o = n.ppo || {}; return (o.w || 0) + (o.l || 0) + (o.d || 0) >= 1 && !!(n.ach && n.ach['pp-paper']); }), 10000)
-  && (await A.$$('.prb-rec .pra-all .pra-i')).length === 44 && !!(await A.$('.prb-rec .pra-all .pra-i.got [data-id="pp-paper"]')), await text(A, '.prb-rec .pra'));
+  && (await A.$$('.prb-rec .pra-all .pra-i')).length === 45 && !!(await A.$('.prb-rec .pra-all .pra-i.got [data-id="pp-paper"]')), await text(A, '.prb-rec .pra'));
 await shot(A, 'record-achievements');
 await A.click('.prb-rec .pra-head [data-prp="ach"]');
 check('Open in the register: the achievements, at Par Pari', await until(async () => A.evaluate(() => G.S.view === 'achievements' && G.S.achCat === 'pp'), 10000)
@@ -349,7 +349,7 @@ await fresh(A);
 await ladderSet(uids[0], { c1: 3, top: 3 });
 await fresh(A);
 check('Season I: the crates of the three groups reached are ready, the rest shut', await until(async () => await crates(A) === 'ready,ready,ready,shut,shut,shut', 15000), await crates(A));
-await A.click('.prc-box[data-g="1"]');
+await A.click('.prc-box[data-g="1"]', { force: true }); /* a ready crate bobs, so it never stands still */
 check('the Tessera opens, with its four pieces', await until(async () => /The Tessera/.test(await text(A, '#prc-h')) && (await A.$$('#prc-dlg .prc-got li')).length === 4, 10000), await text(A, '#prc-dlg'));
 await A.waitForTimeout(2600); /* the lid, the light and the pieces coming out */
 await shot(A, 'crate');
@@ -363,7 +363,7 @@ check('and the save keeps it, with its pieces', await until(async () => { const 
 await ladderSet(uids[0], { c1: 6, top: 6 });
 await fresh(A);
 await until(async () => await crates(A) === 'open,ready,ready,ready,ready,ready', 15000);
-await A.click('.prc-box[data-g="6"]');
+await A.click('.prc-box[data-g="6"]', { force: true }); /* a ready crate bobs, so it never stands still */
 check('the Victor’s crate: its six pieces, and the Victor’s own', await until(async () => /The Victor/.test(await text(A, '#prc-h')) && /And the Victor’s own/.test(await text(A, '#prc-dlg')) && /Victor of the First Games/.test(await text(A, '#prc-dlg .prc-victor')), 10000), await text(A, '#prc-dlg'));
 await A.waitForTimeout(2600);
 await shot(A, 'victor');
