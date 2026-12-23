@@ -157,7 +157,11 @@ async function run(theme, viewport, tag) {
   /* close on the capital: the shag pile, the cord round it, the television tower */
   await G(() => document.querySelector('[data-act="map-home"]')?.click()); await sleep(900);
   for (let k = 0; k < 4; k++) { await G(() => document.querySelector('[data-act="map-zoom"][data-d="1"]')?.click()); await sleep(450); }
-  await sleep(600); await shot('map');
+  await sleep(600);
+  /* the pile is on the map itself, not only in the Shop's picture: its light threads are drawn as the map draws the land */
+  const pile = await G(async () => { const P = CanvasRenderingContext2D.prototype, o = P.stroke; let n = 0; P.stroke = function (p) { if (p instanceof Path2D && this.strokeStyle === '#fff3cf') n++; return o.apply(this, arguments); }; document.querySelector('[data-act="map-home"]')?.click(); window.__game.render(); await new Promise(r => setTimeout(r, 1500)); P.stroke = o; return n; });
+  check(`${tag}: the shag pile lies on the nation's hexes on the world map`, pile >= 7, pile);
+  await shot('map');
   check(`${tag}: no page errors`, !errors.length, errors);
   await ctx.close();
 }
