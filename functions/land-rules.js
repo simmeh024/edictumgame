@@ -12,7 +12,8 @@
       land taken in war going back to its nation), val (the land valuer's worth when offered), st, t (offered), x (an
       offer or a listing lapses), end (an auction closes), cur (an auction's resource), res (its reserve), bids
       [{by, bn, v, t}], at (agreed), ca, cb (a and b handed their land over), dt (done), pd (instalments paid), pt,
-      vt (called off), why, f {uid: founded}}
+      vt (called off), why, f {uid: founded}, cas (made to carry
+      out a casus belli that was settled: its id, functions/ca-casus-settle.js)}
    st: 'offered' (to b), 'listed' (to anyone), 'open' (an auction taking bids) → 'agreed' (paid for, the land still to be
    handed over) → 'done' (handed over; instalments, if any, still running) or 'default' (instalments called in: the land
    goes back); 'void' (declined, withdrawn, or called off: the land could not be handed over) and 'closed' (an auction

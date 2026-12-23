@@ -737,6 +737,8 @@ function wrTribute(n){
   const add=(r,v)=>{if(v)out[r]=(out[r]||0)+v;};
   for(const t of Array.isArray(n.trib)?n.trib:[])if(wrTribLive(n,t,now))for(const r of RES)add(r,-TRIB_SHARE*spareOf(E,id,r));
   for(const x of E.T.list){if(x.npc||x.id===id)continue;for(const t of Array.isArray(x.n.trib)?x.n.trib:[])if(t&&t.to===id&&wrTribLive(x.n,t,now))for(const r of RES)add(r,TRIB_SHARE*spareOf(E,x.id,r));}
+  /* and what a casus belli that was settled asks of it, or brings it (2026-12-23-ca-casus.js) */
+  if(typeof casTribs==='function')for(const [from,k] of casTribs(id,now))if(E.T.byId[from]!==undefined)for(const r of RES)add(r,k*TRIB_SHARE*spareOf(E,from,r));
   return out;
 }
 stockRates=(f=>function(n){const o=f.apply(this,arguments);try{const d=wrTribute(n);for(const r in d)if(r in o)o[r]=Math.max(0,o[r]+d[r]);}catch(e){}return o;})(stockRates);

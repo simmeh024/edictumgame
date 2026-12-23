@@ -190,11 +190,11 @@ const logged = (A, e) => { A.log = [{ t: Date.now(), ...e }, ...(Array.isArray(A
 const count = A => Object.keys(A.mem || {}).filter(id => !reserveOf(A)[id]).length + Object.keys(A.npc || {}).length;
 function roomFor(A) { if (count(A) >= alPlaces(A.xp, A.pj)) refuse('al_full', `This alliance has no place left: ${alPlaces(A.xp, A.pj)} at its level. More places come with renown and an Alliance Hall.`); }
 const regOf = e => e.n.reg || e.saved.get('reg') || '';
-/* members who left with supplies, barred from joining again until then */
+/* members who left with supplies, or because a casus belli asked it of them, barred from joining again until then */
 const barOf = A => A.bar && typeof A.bar === 'object' && !Array.isArray(A.bar) ? A.bar : {};
 function barred(A, id, now, self) {
   const u = Number(barOf(A)[id]) || 0;
-  if (u > now) refuse('al_barred', `${self ? 'You' : 'That nation'} left ${line(A.name, AL_NAME)} with its supplies, and may not join again until ${new Date(u).toISOString().slice(0, 10)}.`);
+  if (u > now) refuse('al_barred', `${self ? 'You' : 'That nation'} left ${line(A.name, AL_NAME)} and may not join again until ${new Date(u).toISOString().slice(0, 10)}.`);
 }
 /* members' requests for supplies */
 const srOf = A => A.sr && typeof A.sr === 'object' && !Array.isArray(A.sr) ? A.sr : {};
@@ -722,42 +722,55 @@ async function alAnswer(db, who, d) {
     return { ok: true, joined: true };
   });
 }
+/* a member leaves alliance aid, in two halves, so another transaction can have a nation leave too (a casus belli it gave in
+   to: functions/ca-casus-settle.js): the reads first, then the writes. leaveRead → what leaveWrite needs, or null when uid
+   is no member of it. disband: its leader ends the alliance with it */
+export async function leaveRead(tx, db, uid, d, now = Date.now(), disband = false) {
+  const { aid, ref, A } = await load(tx, db, d);
+  if (!A.mem[uid]) return null;
+  const wasLeader = A.ld === uid, ends = disband && wasLeader;
+  /* supplies taken in the last AL_GRANT.left, or a loan still owed: the ledger, the nation's marks and a bar */
+  const gl = Array.isArray(A.gl) ? A.gl : [], recent = gl.filter(g => g && g.to === uid && !g.lf && now - (Number(g.t) || 0) < AL_GRANT.left);
+  const owed = A.ln && A.ln[uid] && (Number(A.ln[uid].o) || 0) > 0 ? Number(A.ln[uid].o) : 0;
+  const took = recent.reduce((s, g) => s + (Number(g.q) || 0), 0), marked = !!(recent.length || owed) && Object.keys(A.mem).length > 1 && !ends;
+  const mk = marked ? await tx.get(db.doc('alMarks/' + uid)) : null;
+  delete A.mem[uid]; if (A.cl && typeof A.cl === 'object') delete A.cl[uid];
+  const S = await seats(tx, db, uid), over = !Object.keys(A.mem).length || ends;
+  return { aid, ref, A, S, wasLeader, gl, recent, took: took + owed, marked, mk, over, list: over ? await seatsMany(tx, db, everyone(A), S.docs) : null };
+}
+/* nm: its name; bar: until when it may not join this alliance again, whatever it owes. → {gone: the alliance, dissolved with
+   its last member, or ''; marked}. Once the transaction is through, leaveAfter clears what a dissolved one leaves behind */
+export function leaveWrite(tx, db, uid, { aid, ref, A, S, wasLeader, gl, recent, took, marked, mk, over, list }, { nm, now = Date.now(), bar = 0 } = {}) {
+  unseat(tx, db, S, aid); putSeats(tx, S, A.reg, now);
+  if (over) { dissolve(tx, db, ref, A, list); return { gone: aid, marked: false }; }
+  logged(A, { k: 'leave', a: uid, b: nm });
+  const extra = {}, until = Math.max(marked ? now + AL_GRANT.bar : 0, bar);
+  if (until > now) { A.bar = { ...barOf(A), [uid]: Math.max(until, Number(barOf(A)[uid]) || 0) }; extra.bar = A.bar; }
+  if (marked) {
+    for (const g of recent) g.lf = now;
+    logged(A, { k: 'leftsup', a: uid, b: nm, x: String(Math.round(took)) });
+    const L = mk && mk.exists && Array.isArray(mk.get('l')) ? mk.get('l') : [];
+    tx.set(db.doc('alMarks/' + uid), { l: L.concat({ aid, an: line(A.name, AL_NAME), t: now, q: Math.round(took) }).slice(-5) });
+    extra.gl = gl;
+  }
+  for (const k of ['sr', 'rs']) if (A[k] && typeof A[k] === 'object' && A[k][uid]) { delete A[k][uid]; extra[k] = A[k]; }
+  if (wasLeader) { A.ld = successor(A); if (A.mem[A.ld]) delete A.mem[A.ld].r; logged(A, { k: 'leader', a: A.ld, x: 'left' }); }
+  tx.update(ref, { mem: A.mem, ld: A.ld, log: A.log, ...extra, ...(A.cl && typeof A.cl === 'object' ? { cl: A.cl } : {}) });
+  return { gone: '', marked };
+}
+export async function leaveAfter(db, gone) { if (gone) { await dropPosts(db, gone); await faGone(db, gone, 'disband'); } }
 async function alLeave(db, who, d) {
   let gone = '';
   const r = await db.runTransaction(async tx => {
-    const e = await eligibility(tx, who, { linked: false, hidden: true });
-    const { aid, ref, A } = await load(tx, db, d);
-    if (!A.mem[who.uid]) return { ok: true };
-    const wasLeader = A.ld === who.uid, now = Date.now();
-    /* supplies taken in the last AL_GRANT.left, or a loan still owed: the ledger, the nation's marks and a bar */
-    const gl = Array.isArray(A.gl) ? A.gl : [], recent = gl.filter(g => g && g.to === who.uid && !g.lf && now - (Number(g.t) || 0) < AL_GRANT.left);
-    const owed = A.ln && A.ln[who.uid] && (Number(A.ln[who.uid].o) || 0) > 0 ? Number(A.ln[who.uid].o) : 0;
-    const took = recent.reduce((s, g) => s + (Number(g.q) || 0), 0), marked = !!(recent.length || owed) && Object.keys(A.mem).length > 1 && !(d.disband && wasLeader);
-    const mk = marked ? await tx.get(db.doc('alMarks/' + who.uid)) : null;
-    delete A.mem[who.uid]; if (A.cl && typeof A.cl === 'object') delete A.cl[who.uid];
-    const S = await seats(tx, db, who.uid);
-    if (!Object.keys(A.mem).length || d.disband && wasLeader) {
-      const list = await seatsMany(tx, db, everyone(A), S.docs);
-      unseat(tx, db, S, aid); putSeats(tx, S, A.reg, now);
-      dissolve(tx, db, ref, A, list); gone = aid; return { ok: true, dissolved: true };
-    }
-    unseat(tx, db, S, aid); putSeats(tx, S, A.reg, now);
-    logged(A, { k: 'leave', a: who.uid, b: nameOf(e.saved) });
-    const extra = {};
-    if (marked) {
-      for (const g of recent) g.lf = now;
-      A.bar = { ...barOf(A), [who.uid]: now + AL_GRANT.bar };
-      logged(A, { k: 'leftsup', a: who.uid, b: nameOf(e.saved), x: String(Math.round(took + owed)) });
-      const L = mk && mk.exists && Array.isArray(mk.get('l')) ? mk.get('l') : [];
-      tx.set(db.doc('alMarks/' + who.uid), { l: L.concat({ aid, an: line(A.name, AL_NAME), t: now, q: Math.round(took + owed) }).slice(-5) });
-      Object.assign(extra, { gl, bar: A.bar });
-    }
-    for (const k of ['sr', 'rs']) if (A[k] && typeof A[k] === 'object' && A[k][who.uid]) { delete A[k][who.uid]; extra[k] = A[k]; }
-    if (wasLeader) { A.ld = successor(A); if (A.mem[A.ld]) delete A.mem[A.ld].r; logged(A, { k: 'leader', a: A.ld, x: 'left' }); }
-    tx.update(ref, { mem: A.mem, ld: A.ld, log: A.log, ...extra, ...(A.cl && typeof A.cl === 'object' ? { cl: A.cl } : {}) });
-    return { ok: true, ...(marked ? { marked: true } : {}) };
+    gone = '';
+    const e = await eligibility(tx, who, { linked: false, hidden: true }), now = Date.now();
+    const L = await leaveRead(tx, db, who.uid, d, now, !!d.disband);
+    if (!L) return { ok: true };
+    const w = leaveWrite(tx, db, who.uid, L, { nm: nameOf(e.saved), now });
+    gone = w.gone;
+    return gone ? { ok: true, dissolved: true } : { ok: true, ...(w.marked ? { marked: true } : {}) };
   });
-  if (gone) { await dropPosts(db, gone); await faGone(db, gone, 'disband'); }
+  await leaveAfter(db, gone);
   return r;
 }
 async function alRemove(db, who, d) {

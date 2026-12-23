@@ -15,7 +15,12 @@ import { LD_RULES, LD_X, LD_DOC, LD_OPEN, ldKey, ldShape, ldPay, ldCovers, ldMin
    game takes in what was set aside for it, less the stamp duty, and the payer's game lets its entry go. A deal that
    cannot be handed over is called off (ldFail): the payments set aside go back, and land already handed over is
    handed back by the game that received it. Instalments are set aside one a day by the receiving side's game and
-   counted here (ldPay); too far behind, the deal is called in (ldCall) and that game hands the land back. */
+   counted here (ldPay); too far behind, the deal is called in (ldCall) and that game hands the land back.
+
+   A casus belli that is settled is carried out by a deal of its own, made by functions/ca-casus-settle.js and marked with
+   its id (cas): nobody answers or withdraws that one here, only its giver can say its land is lost, and once it is handed
+   over, or called off, the casus belli is told in the same transaction. */
+const settle = () => import('./ca-casus-settle.js');
 const isId = v => typeof v === 'string' && /^[\w-]{1,128}$/.test(v);
 const isUid = v => isId(v) && !v.startsWith('npc-');
 const regOf = e => e.n.reg || e.saved.get('reg') || '';
@@ -37,7 +42,7 @@ function setAside(n, key, want) {
   return !!e && ldCovers(ldPay(e.r) || {}, want);
 }
 /* every deal a nation is party to: as the offerer and as the other side */
-async function partyTo(tx, db, uid) {
+export async function partyTo(tx, db, uid) {
   const [a, b] = await Promise.all([tx.get(db.collection('land').where('a', '==', uid)), tx.get(db.collection('land').where('b', '==', uid))]);
   const seen = new Set(), out = [];
   for (const s of [...a.docs, ...b.docs]) if (!seen.has(s.id)) { seen.add(s.id); out.push({ id: s.id, ref: s.ref, D: s.data() }); }
@@ -50,7 +55,7 @@ function stillOpen(D, now) {
 }
 const holding = (D, now) => D && (D.st === 'agreed' || stillOpen(D, now) || (D.st === 'open' && (D.bids || []).length > 0));
 /* the hexes a nation has promised in deals still open or being handed over */
-function promised(list, uid, now, skip) {
+export function promised(list, uid, now, skip) {
   const out = new Set();
   for (const { id, D } of list) {
     if (id === skip || !holding(D, now)) continue;
@@ -118,6 +123,7 @@ async function ldAnswer(db, who, d) {
     const e = await eligibility(tx, who, d.yes ? {} : { linked: false, hidden: true }), now = Date.now();
     const { id, ref, D } = await load(tx, db, d);
     if (!D || !stillOpen(D, now) || (D.st !== 'offered' && D.st !== 'listed')) refuse('ld_gone', 'That land deal is no longer there.');
+    if (D.cas) refuse('ld_casus', 'That is a counter-offer to a casus belli: answer it in the war office.');
     if (D.st === 'offered' && D.b !== who.uid) refuse('ld_gone', 'That land deal is no longer there.');
     if (D.st === 'listed' && (D.a === who.uid || D.reg !== regOf(e))) refuse('ld_gone', 'That land is not for sale to you.');
     if (!d.yes) {
@@ -145,6 +151,7 @@ async function ldWithdraw(db, who, d) {
     await eligibility(tx, who, { linked: false, hidden: true });
     const { ref, D } = await load(tx, db, d), now = Date.now();
     if (!D || D.a !== who.uid || !LD_OPEN.includes(D.st)) refuse('ld_gone', 'That land deal is no longer there.');
+    if (D.cas) refuse('ld_casus', 'A counter-offer to a casus belli stands until it is taken or the war begins.');
     if (D.st === 'open' && (D.bids || []).length) refuse('ld_bids', 'An auction with a bid on it runs to its end.');
     tx.update(ref, { st: 'void', why: 'withdrawn', vt: now });
     return { ok: true };
@@ -192,7 +199,7 @@ async function ldClose(db, who, d) {
 async function ldCede(db, who, d) {
   return db.runTransaction(async tx => {
     const e = await eligibility(tx, who, { linked: false, hidden: true }), now = Date.now();
-    const { ref, D } = await load(tx, db, d);
+    const { id, ref, D } = await load(tx, db, d);
     if (!D || D.st !== 'agreed' || (D.a !== who.uid && D.b !== who.uid)) refuse('ld_gone', 'That land deal is not being handed over.');
     const side = D.a === who.uid ? 'a' : 'b', other = side === 'a' ? D.b : D.a, mine = side === 'a' ? D.ga || [] : D.gb || [];
     const bx = Array.isArray(e.n.bx) ? e.n.bx : [], since = (Number(D.at) || 0) - 120000;
@@ -201,7 +208,9 @@ async function ldCede(db, who, d) {
     const up = { ['c' + side]: now }, ca = side === 'a' ? now : D.ca, cb = side === 'b' ? now : D.cb;
     const done = (!(D.ga || []).length || ca) && (!(D.gb || []).length || cb);
     if (done) { up.st = 'done'; up.dt = now; if (D.ins) { up.pd = 0; up.pt = 0; } }
+    const told = done && D.cas ? await (await settle()).dealKept(tx, db, id, D, now) : null;
     tx.update(ref, up);
+    if (told) told();
     return { ok: true, done: !!done };
   });
 }
@@ -211,14 +220,17 @@ async function ldCede(db, who, d) {
 async function ldFail(db, who, d) {
   return db.runTransaction(async tx => {
     await eligibility(tx, who, { linked: false, hidden: true });
-    const { ref, D } = await load(tx, db, d), now = Date.now();
+    const { id, ref, D } = await load(tx, db, d), now = Date.now();
     if (!D || D.st !== 'agreed' || (D.a !== who.uid && D.b !== who.uid)) return { ok: true, st: D ? D.st : 'gone' };
     const why = d.why === 'late' ? 'late' : 'lost';
+    if (D.cas && why === 'lost' && D.a !== who.uid) refuse('ld_wait', 'The other side still has time to hand its land over.');
     if (why === 'late') {
       const side = D.a === who.uid ? 'b' : 'a', owes = ((side === 'a' ? D.ga : D.gb) || []).length > 0 && !(side === 'a' ? D.ca : D.cb);
       if (!owes || now - (Number(D.at) || 0) < LD_RULES.settle) refuse('ld_wait', 'The other side still has time to hand its land over.');
     }
+    const told = D.cas ? await (await settle()).dealBroken(tx, db, id, D, now) : null;
     tx.update(ref, { st: 'void', why, vt: now, by: who.uid });
+    if (told) told();
     return { ok: true, st: 'void' };
   });
 }

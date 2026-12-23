@@ -10,7 +10,7 @@
      caForces/{uid}               the army: its divisions and their slots (1b-05 fills it), {v, t, reg, …}
      caForces/{uid}/{kind}/{id}   the rest of a nation's forces, one collection a kind (FORCE_KINDS): designs (des) and
                                   marches (mar) today; the Defence Plan, charges, decoys and side rooms as their parts come
-     caPublic/{uid}               the public summary: {v, t, reg, bases: [{id, hex, lv, nm?, air?, sea?}], title?, sf?}
+     caPublic/{uid}               the public summary: {v, t, reg, bases: [{id, hex, lv, nm?, air?, sea?}], title?, sf?, bl?, wn?}
    The rules (firestore.rules): caForces and every collection under it are read by their own nation alone; caPublic by
    anyone; no client writes either.
 
@@ -51,7 +51,7 @@ export const MAX_BASES = 12;
 /* what each view may hold. One writer for every copy of a nation's forces that someone else reads: the public summary
    now; a defence-pact member's copy and a spy's file in part 3 */
 export const CA_VIEWS = Object.freeze({
-  public: Object.freeze({ fields: Object.freeze(['bases', 'title', 'sf', 'bl']), n: 'everyone' }),
+  public: Object.freeze({ fields: Object.freeze(['bases', 'title', 'sf', 'bl', 'wn']), n: 'everyone' }),
 });
 
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
@@ -95,11 +95,13 @@ export function viewOf(level, src, { titles } = {}) {
   if (V.fields.includes('sf') && timeOk(s.sf)) out.sf = s.sf;
   /* until when a casus belli that ended without a battle counts against its reputation (functions/ca-casus-due.js, #840) */
   if (V.fields.includes('bl') && timeOk(s.bl)) out.bl = s.bl;
+  /* how many times its demands were met without a shot (functions/ca-casus-due.js, #842) */
+  if (V.fields.includes('wn') && timeOk(s.wn)) out.wn = s.wn;
   return out;
 }
 /* what a summary written again keeps of the one before it (snap: the document as it was, or none): its title, the end of
-   a new nation's protection, and until when a casus belli without a battle counts against it */
-export const publicKeep = snap => (snap && snap.exists ? { title: snap.get('title'), sf: snap.get('sf'), bl: snap.get('bl') } : {});
+   a new nation's protection, until when a casus belli without a battle counts against it, and how often it won without a shot */
+export const publicKeep = snap => (snap && snap.exists ? { title: snap.get('title'), sf: snap.get('sf'), bl: snap.get('bl'), wn: snap.get('wn') } : {});
 
 /* refused (ca_off) outside the Forbidden Reach while ca1 is off */
 export function forcesGate(reg, parts) {
@@ -142,6 +144,14 @@ export function publicBlame(w, db, uid, { reg, parts, snap, bl, kept, now = Date
   const was = snap && snap.exists && timeOk(snap.get('bl')) ? snap.get('bl') : 0, x = { bl: Math.max(was, bl), t: now };
   w.set(publicRef(db, uid), snap && snap.exists || kept ? x : { v: 1, reg, bases: [], ...x }, { merge: true });
   if (kept && kept.kept) kept.kept = { ...kept.kept, bl: x.bl };
+}
+/* a casus belli settled and kept (#842): one more won without a shot, by the nation that sent it. As publicBlame */
+export function publicWon(w, db, uid, { reg, parts, snap, kept, now = Date.now() }) {
+  need(uid);
+  forcesGate(reg, parts);
+  const x = { wn: (snap && snap.exists && timeOk(snap.get('wn')) ? snap.get('wn') : 0) + 1, t: now };
+  w.set(publicRef(db, uid), snap && snap.exists || kept ? x : { v: 1, reg, bases: [], ...x }, { merge: true });
+  if (kept && kept.kept) kept.kept = { ...kept.kept, wn: x.wn };
 }
 /* on its own: reads the switches and the config itself (each cached 30 seconds) → the summary written */
 export async function publicWrite(db, { uid, reg, src, parts, titles, now }) {

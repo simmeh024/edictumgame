@@ -255,7 +255,8 @@ export function newsLetter(cfg, { to, posts, tok }) {
 }
 /* war, round two: a player's capital besieged (kind 'siege'), or fallen ('fell'), told right away (functions/letters.js,
    warWord; sent for the war kind); since 24 November 2026 also fallen while the government moves on to nn ('moved') */
-export function warLetter(cfg, { to, kind, by, nation, capital, at, nn, reason, demands, tok }) {
+export function warLetter(cfg, { to, kind, by, nation, capital, at, nn, reason, demands, title: head, body: say, tok }) {
+  if (kind === 'casans') return casusAnswerLetter(cfg, { to, head, say, tok });
   if (kind === 'casus') return casusLetter(cfg, { to, by, nation, at, reason, demands, tok });
   if (kind === 'moved') return movedLetter(cfg, { to, by, nation, capital, nn, tok });
   if (kind === 'landing') return landingLetter(cfg, { to, by, nation, capital, at, tok });
@@ -285,6 +286,18 @@ function casusLetter(cfg, { to, by, nation, at, reason, demands, tok }) {
     text: `${title}
 
 ${from} gives ${nation || 'your nation'} until ${when}. Its reason: ${String(reason || 'none given').toLowerCase()}. Its demands: ${demands || 'none'}. From then on either of you may begin the war.
+
+${cfg.site}/#war
+Stop these letters: ${cfg.site}/mail?t=${tok}` };
+}
+/* a casus belli answered (functions/ca-casus-settle.js): head and say are the push message's own title and line */
+function casusAnswerLetter(cfg, { to, head, say, tok }) {
+  const title = String(head || 'Your casus belli was answered').slice(0, 160), line = String(say || '').slice(0, 600);
+  return { to, subject: title, unsub: `${cfg.site}/mail?t=${tok}`,
+    html: page(cfg, { tone: 'urgent', icon: '&#x1F4DC;', kicker: 'Dispatch from the envoy', title, lead: 'An answer', body: p(esc(line)), cta: { href: cfg.site + '/#war', label: 'Open the war office' }, foot: footFor(cfg, tok) }),
+    text: `${title}
+
+${line}
 
 ${cfg.site}/#war
 Stop these letters: ${cfg.site}/mail?t=${tok}` };
