@@ -334,4 +334,36 @@ await nav(A, 'map'); await A.evaluate(c => { G.MD.centerMain(c, 14); G.render();
 await A.locator('canvas[data-map="main"]').screenshot({ path: path.join(OUT, 'ventures-trunk-map.png') });
 check('the map draws it without an error', !errors.length, JSON.stringify(errors));
 
+/* an offer made on one device while another is away (VIT-KYJNY, 22 Dec 2026). The database keeps a copy on each device, so
+   the phone, opened again, is first handed the list of its last visit, without the offer. The half used to be given back on
+   that word, and the venture, accepted later, was never counted for the nation that proposed it. Away for longer than half
+   an hour, the SDK has forgotten the phone's last tab: its marks in localStorage and its lease go here too */
+await setStock(A, { food: 380, timber: 380, iron: 380, oil: 50, goods: 380 }); await sleep(4000);
+const away = await A.ctx.storageState({ indexedDB: true });
+for (const o of away.origins) { o.localStorage = o.localStorage.filter(x => !x.name.startsWith('firestore_'));
+  for (const db of o.indexedDB || []) if (db.name.startsWith('firestore/')) for (const st of db.stores) if (['clientMetadata', 'owner'].includes(st.name)) st.records = []; }
+const vWait = uidA + '_wait0001', jvj0 = await A.evaluate(() => (G.S.nation.tly || {}).jvj || 0);
+/* a road: these two have a bridge from earlier on, and a pair may have one venture of each kind */
+const roadW = await A.evaluate(() => { const M = G.MAP, land = c => c >= 0 && M.T[c] >= 2; for (let c = 0; c < M.N; c++) { const j = M.nbr[c * 6], k = j >= 0 ? M.nbr[j * 6] : -1; if (land(c) && land(j) && land(k)) return [c, j, k]; } });
+await A.evaluate(([to, c]) => { const n = G.clone(G.S.nation); n._jv = { id: 'wait0001', w: 'a', k: 'road', to, ca: c[0], cb: c[2], path: c, pl: 1 }; G.commit(n); G.PG.saveSoon(); }, [uidB, roadW]);
+const waits = p => p.evaluate(() => G.JV().jvEntries(G.S.nation).some(e => e.id === 'wait0001' && e.f === 1));
+check('an offer to Offerland is filed, and waits for its answer', await until(async () => { await A.evaluate(() => { G.JV().JV.ask = {}; G.JV().jvTick(); }); return (await vdoc(vWait))?.st === 'offered' && await waits(A); }, 60000, 1500), JSON.stringify(await vdoc(vWait)));
+await A.evaluate(() => { const n = G.clone(G.S.nation); n.jvp = n.jvp.map(e => ({ ...e, t: e.t - 180000 })); G.commit(n); G.PG.saveSoon(); }); await sleep(6000);
+await A.goto('about:blank');
+const C = await player('venturer phone', { storageState: away });
+/* what the phone's list held when it first came */
+await C.ctx.addInitScript(() => { const id = setInterval(() => { try { const J = G.JV().JV; if (!J.ready) return; window.__first = [...J.docs.keys()]; clearInterval(id); } catch (e) {} }, 2); });
+await open(C); await C.waitForFunction(() => window.__first && G.S.nation, null, { timeout: 60000 });
+check('the phone first shows the list of its last visit, without the offer', await C.evaluate(id => !window.__first.includes(id), vWait), JSON.stringify(await C.evaluate(() => window.__first)));
+check('the server’s list follows, and the offer has kept its half', await until(() => C.evaluate(id => G.JV().JV.docs.has(id), vWait), 30000) && await waits(C), JSON.stringify(await C.evaluate(() => G.S.nation.jvp || null)));
+await adminWrite('ventures/' + vWait, { st: 'active', ok: [uidA, uidB], at: Date.now(), d: Date.now() + 4 * 3600e3 }, true);
+check('accepted, it is counted for the nation that proposed it', await until(() => C.evaluate(n => ((G.S.nation.tly || {}).jvj || 0) === n && !G.JV().jvEntries(G.S.nation).length, jvj0 + 1), 40000), JSON.stringify(await C.evaluate(() => ({ jvj: (G.S.nation.tly || {}).jvj, jvp: G.S.nation.jvp || null }))));
+/* a nation that lost its count before this was fixed gets it: Common Ground, and the ambition Build a joint venture. The
+   venture opened 20 minutes ago, for a nation an hour old */
+await adminWrite('ventures/' + vWait, { at: Date.now() - 1200000, f: {} }, true);
+await until(() => C.evaluate(id => { const V = G.JV().JV.docs.get(id); return !!V && Date.now() - V.at > 600000; }, vWait), 20000);
+await C.evaluate(() => { const n = G.clone(G.S.nation); for (const k of Object.keys(n.tly)) if (/^jv(j|pl|k:)/.test(k)) delete n.tly[k]; delete n.ach['dip-jv1']; n.founded -= 3600e3; if (n.tut && n.tut.lc) n.tut.lc = n.tut.lc.filter(k => k !== 'jv'); G.commit(n); G.PG.saveSoon(); });
+check('a venture never counted is counted after all, and Build a joint venture is done', await until(() => C.evaluate(() => (G.S.nation.tly || {}).jvj >= 1 && !!(G.S.nation.ach || {})['dip-jv1'] && ((G.S.nation.tut || {}).lc || []).includes('jv')), 60000),
+  JSON.stringify(await C.evaluate(() => ({ tly: Object.entries(G.S.nation.tly || {}).filter(([k]) => /^jv/.test(k)), ach: !!(G.S.nation.ach || {})['dip-jv1'], lc: ((G.S.nation.tut || {}).lc || []).includes('jv') }))));
+
 await finish();

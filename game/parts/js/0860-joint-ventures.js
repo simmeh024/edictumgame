@@ -8,10 +8,11 @@
    t, f?, pl?} for the proposer (f once filed), {v (the venture's document id), w:'b', k, t, pl} for the side that
    accepts. jvTick files what is still to file and settles the rest: an entry whose venture was accepted is spent (and
    counted for the achievements: jvj, jvk:<kind>, jvpl with a player); one whose venture was declined, withdrawn,
-   lapsed or vanished is given back. A venture gives its two sides (jvCityFx, jvFlow) only while it is built, the two are
-   at peace, and its route still runs between them (jvWhole): a share more output in each end city and deals between the
-   two flowing a little more, or a bridge's tolls a day. Ending one takes notice and costs goodwill with the other. The
-   helpers the cities and the economy call are function declarations, as those run before this part of the script. */
+   lapsed or vanished is given back, once the server itself says so (jvServer). A venture gives its two sides (jvCityFx,
+   jvFlow) only while it is built, the two are at peace, and its route still runs between them (jvWhole): a share more
+   output in each end city and deals between the two flowing a little more, or a bridge's tolls a day. Ending one takes
+   notice and costs goodwill with the other. The helpers the cities and the economy call are function declarations, as
+   those run before this part of the script. */
 /* the sea tunnel (29 November 2026, the owner's): bored under at most JV_RULES.tunnel hexes of water from a shore of the
    proposer to one of the other's, so the two need not share a border (jvPartners: those that do, and those whose land lies
    that close across the water). It is dearer than any tunnel a nation bores alone (MP_TYPES.tunnel, MP_TUNNEL), and gives
@@ -342,12 +343,12 @@ function jvWhyNot(id,k,T,now,site){
 /* commit() keeps only the stock it can account for, so halves are paid and given back inside a commit hook: m._jv an entry
    to pack (its half taken), m._jvf ids filed, m._jvs keys spent (the venture was accepted), m._jvb a key to give back,
    m._jvg the nation whose goodwill an ended venture costs (since 17 Dec 2026 also a list of them, and m._jvt tallies to
-   count: a right of way granted). An upgrade's part is an entry {v, w:'u', id (the upgrade's), k, lv, t, o (1: proposed
-   it)}, its cost the level's share of the half (jvCostAt); a line's half is marked ln, and a proposal lists its
-   members (m), stations (c) and the nations it crosses (cr) */
+   count: a right of way granted), m._jvm tallies to raise to what they should be (jvShort). An upgrade's part is an entry
+   {v, w:'u', id (the upgrade's), k, lv, t, o (1: proposed it)}, its cost the level's share of the half (jvCostAt); a
+   line's half is marked ln, and a proposal lists its members (m), stations (c) and the nations it crosses (cr) */
 COMMIT_HOOKS.push((n,old,now)=>{
   if(!n||n.npc||!n.name)return [];now=now||Date.now();
-  const p=n._jv,fl=n._jvf,sp=n._jvs,b=n._jvb,g=n._jvg,tl=n._jvt;delete n._jv;delete n._jvf;delete n._jvs;delete n._jvb;delete n._jvg;delete n._jvt;
+  const p=n._jv,fl=n._jvf,sp=n._jvs,b=n._jvb,g=n._jvg,tl=n._jvt,mt=n._jvm;delete n._jv;delete n._jvf;delete n._jvs;delete n._jvb;delete n._jvg;delete n._jvt;delete n._jvm;
   const L=()=>jvEntries(n),key=jvEKey,same=k=>e=>key(e)===k||(e.w==='a'?e.id===k:e.w==='b'&&e.v===k),costOf=e=>e.w==='u'?jvCostAt(e.k,e.lv):JV_RULES.cost[e.k];
   if(p&&typeof p==='object'&&JV_RULES.kinds.includes(p.k)&&(p.w==='a'||p.w==='b'||p.w==='u'&&[2,3].includes(p.lv))&&!L().some(e=>key(e)===key(p))){
     const cost=costOf(p),st=stockNow(n,now);
@@ -360,6 +361,7 @@ COMMIT_HOOKS.push((n,old,now)=>{
     if(e){const cost=costOf(e)||{},st=stockNow(n,now);for(const [r,v] of Object.entries(cost))st[r]=stockLimit(n,r,num0(st[r])+v,st[r]);n.stock=roundStock(st);n.stockAt=now;n.jvp=L().filter(x=>x!==e);}}
   for(const x of typeof g==='string'?[g]:Array.isArray(g)?g.slice(0,6):[])if(typeof x==='string'&&x){const gw={...(n.gw||{})};gw[x]=clamp((gw[x]||0)-JV_RULES.leaveGw,-GW_MAX,GW_MAX);n.gw=gw;}
   if(Array.isArray(tl))for(const k of tl)if(k==='jvway')gbBump(n,k,1,now);
+  if(mt&&typeof mt==='object')for(const [k,v] of Object.entries(mt))if(/^jv(j|pl|line|k:(road|rail|bridge|tunnel))$/.test(k)&&Number.isInteger(v)&&v<=60){const d=v-tallyOf(n,k);if(d>0)gbBump(n,k,d,now);}
   if(Array.isArray(n.jvp)){n.jvp=n.jvp.filter(e=>now-e.t<JV_RULES.keep+JV_RULES.answer).slice(-12);if(!n.jvp.length)delete n.jvp;}
   return [];
 });
@@ -456,12 +458,50 @@ async function jvAccept(vid){
     const r=await jvFile(e);if(r==='wait')toast('Your answer goes as soon as your nation is saved.');else jvToast(e,r);}
   finally{JV.busy='';render();}
 }
+/* The region's list may be behind what stands. The database keeps a copy on each device, and on opening the page the list
+   is first what this browser saw on its last visit: a phone that was away when the offer was made on a computer lacks it,
+   and one opened days later still holds it unanswered. A half was given back on that word alone, so a proposal waiting for
+   its answer lost its entry, and when the neighbour then accepted, nothing was left to count: no Common Ground, and Build
+   a joint venture stayed open (VIT-KYJNY, 22 Dec 2026). So before a half goes back because its venture is gone or its
+   time ran out, the server is asked for that venture (jvServer), and only its own answer counts. The list's fromCache is
+   no help: after a reload the SDK may call that old copy confirmed (src/shim.js, serverDoc). */
+const JV_SRV={by:new Map(),keep:60e3,pace:5*60e3,retry:30e3};
+/* does giving this entry back need the server's word? (V: its venture in the list) */
+function jvDoubt(e,V,now){
+  if(now-e.t<=60e3)return false;
+  if(e.w==='u'){const U=V&&V.up&&V.up.id===e.id?V.up:null;return U?U.st==='offered'&&now>U.x+JV_GRACE:!!(e.f||!e.o);}
+  return V?V.st==='offered'&&now>V.x+JV_GRACE:!!(e.f||e.w==='b');
+}
+/* a venture (its document's id) as the server answered within the last minute, {V}, or null: it is asked for, and jvTick
+   runs again with the answer. V is null when it is gone; one that cannot be read is there all the same (st ''), so its
+   half waits */
+function jvServer(k,now){
+  let o=JV_SRV.by.get(k);if(!o)JV_SRV.by.set(k,o={V:null,at:0,next:0,busy:false});
+  if(o.at&&now-o.at<JV_SRV.keep)return o;if(o.busy||now<o.next)return null;o.busy=true;o.next=now+JV_SRV.pace;
+  Promise.resolve().then(()=>S.db.doc('ventures/'+k).server()).then(d=>{
+    let V=null;if(d.exists){try{V=jvNorm(k,d.data()||{});}catch(e){}V=V||{id:k,st:'',at:0,up:null,ok:[]};}
+    o.V=V;o.at=Date.now();return true;
+  }).catch(()=>{o.next=Date.now()+JV_SRV.retry;return false;}).then(ok=>{o.busy=false;if(ok)try{jvTick();}catch(e){}});
+  return null;
+}
+/* the ventures this nation takes part in that its tally is short of, {key: what it should be}, or null: those whose
+   entry was given back while they waited (above) are counted after all. A venture just accepted, or whose entry is still
+   listed, is left to jvTick */
+function jvShort(n,now){
+  const me=myId(),wait=new Set(jvEntries(n).filter(e=>e.w!=='u').map(jvKey)),want={},add=k=>{want[k]=(want[k]||0)+1;};
+  for(const V of jvList(me)){if(!(V.at>0)||now-V.at<JV_GRACE||V.at<(+n.founded||0)||wait.has(V.id))continue;
+    add('jvj');add('jvk:'+V.k);if(jvMembers(V).some(x=>x!==me&&!String(x).startsWith('npc-')))add('jvpl');if(jvIsLine(V))add('jvline');}
+  for(const k of Object.keys(want))if(tallyOf(n,k)>=want[k])delete want[k];
+  return Object.keys(want).length?want:null;
+}
+let jvMended='';
 /* every ten seconds: file what is still to file, mark what was accepted, give back what never went ahead, and announce
    ventures that open */
 function jvTick(){
   const n=S.nation;if(!n||OBS||PV||tabPassive||S.mode!=='world'||!S.db||!JV.ready||JV.tick||JV.busy)return;
   const now=Date.now(),me=myId();
-  for(const e of jvEntries(n)){const k=jvKey(e),V=JV.docs.get(k);
+  for(const e of jvEntries(n)){const k=jvKey(e);let V=JV.docs.get(k);
+    if(jvDoubt(e,V,now)){const o=jvServer(k,now);if(!o)continue;V=o.V;if(V&&!V.st)continue;}
     /* an upgrade's part (17 Dec 2026): spent once every member has paid, back when it was declined or lapsed, or when the
        upgrade it was for is gone */
     if(e.w==='u'){const U=V&&V.up&&V.up.id===e.id?V.up:null,ek=jvEKey(e);
@@ -481,6 +521,9 @@ function jvTick(){
       if(now<(JV.ask[k]||0))continue;const t=(JV.tries[k]||0)+1;JV.tries[k]=t;JV.ask[k]=now+Math.min(30*60e3,20000*t);
       JV.tick=k;jvFile(e).then(r=>{if(r!=='wait')jvToast(e,r);}).catch(()=>{}).finally(()=>{JV.tick='';});return;}
   }
+  /* a venture never counted is counted now; tried once for the same shortfall, as a full tally takes no more */
+  if(!remoteDirty&&!remoteBusy&&!saveFailed){const short=jvShort(n,now),key=short?JSON.stringify(short):'';
+    if(short&&key!==jvMended){jvMended=key;const m=clone(S.nation);m._jvm=short;commit(m);jvRecount();}}
   /* a venture of this nation's that opened since it last looked, once per device */
   let seen=[];try{seen=JSON.parse(localStorage.getItem('edictum.jv.open.'+me)||'[]');if(!Array.isArray(seen))seen=[];}catch(e){}
   /* and, since 17 Dec 2026, one whose new level is built (its id and the upgrade's) */
