@@ -278,7 +278,7 @@ async function ppCash(db, who) {
     if (x.up) {
       tx.set(db.doc('ppHand/' + who.uid), { dr: FieldValue.delete() }, { merge: true });
       const A = { u: who.uid, nm: line(el.saved.get('name') || el.n.name, 80), rg: regOf(el), g, up: 1 }, id = db.collection('ppMatch').doc().id;
-      for (const o of ppShouts({ A, B: null, win: '' })) tx.set(db.doc(`rchat/${o.rg}/chat/` + shoutId(o.k + o.side, id)), shoutLine(o, now, ''));
+      for (const o of ppShouts({ A, B: null })) tx.set(db.doc(`rchat/${o.rg}/chat/` + shoutId(o.k + o.side, id)), shoutLine(o, now, ''));
     }
     return { ok: true, d: x.d, ...(x.up ? { up: 1 } : {}), me: mineOf(x.L, now) };
   });
