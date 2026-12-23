@@ -357,7 +357,8 @@ test('the Central Bank Pack: its designs are kept by a nation that holds them, a
   const n = { name: 'Eternia', demonym: 'Eternian', currency: 'mark', cur: { note: { pat: 'deco', strip: 4 }, coin: { met: 'patina', shape: 'sqhole' } } };
   assert.deepEqual({ ...C.cuClean(n.cur).note }, { pat: 'deco', strip: 4 }, 'the clear window is strip 4');
   assert.deepEqual({ ...C.cuClean(n.cur).coin }, { met: 'patina', shape: 'sqhole' });
-  assert.equal(C.cuClean({ note: { strip: 5 } }), null, 'no strip past the window');
+  assert.deepEqual({ ...C.cuClean({ note: { strip: 5 } }).note }, { strip: 5 }, 'the hologram thread, the Nation Identity Card Pack’s, is strip 5');
+  assert.equal(C.cuClean({ note: { strip: 6 } }), null, 'no strip past the thread');
   assert.equal(C.cuClean({ note: { pat: 'acanthus' } }).note.pat, 'acanthus');
   C.setHolds((x, id) => ['cn-deco', 'cx-window', 'cm-patina', 'cs-sqhole'].includes(id));
   let o = C.cuOf(n);assert.equal(o.note.pat, 'deco');assert.equal(o.note.strip, 4);assert.equal(o.coin.met, 'patina');assert.equal(o.coin.shape, 'sqhole');

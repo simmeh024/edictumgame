@@ -9,12 +9,13 @@
    it is here, and if it never comes, the markers keep their plain drawings and the rest is simply not drawn. */
 LZ_API.packart=()=>({});
 const PKA={ask:false,url:Object.create(null),img:Object.create(null)};
-const PK_PINS=new Set(['pn-djenne','pn-windrose','pn-auction','pn-bullion','pn-light','pn-tag','pn-forum','pn-founder','pn-stave','pn-tvtower']);
-/* the pictures that live in a page of their own: the Saga Pack's (game/lazy/sagaart.js, asked for by sgArt) and the
-   Retro Pack's (game/lazy/retroart.js, rtArt) */
+const PK_PINS=new Set(['pn-djenne','pn-windrose','pn-auction','pn-bullion','pn-light','pn-tag','pn-forum','pn-founder','pn-stave','pn-tvtower','pn-frontier']);
+/* the pictures that live in a page of their own: the Saga Pack's (game/lazy/sagaart.js, asked for by sgArt), the
+   Retro Pack's (game/lazy/retroart.js, rtArt) and the Identity Card Pack's (game/lazy/idcardart.js, idcArt) */
 const PK_SAGA=new Set(['scene:sagapack','dome:mo-worldtree','pin:pn-stave','card:longship','wax:raven','post:longship']);
 const PK_RETRO=new Set(['scene:retropack','dome:mo-jukebox','pin:pn-tvtower','card:coastroad','wax:disc','post:caravan']);
-const pkMod=(kind,id)=>PK_SAGA.has(kind+':'+id)?sgArt():PK_RETRO.has(kind+':'+id)?rtArt():pkArt();
+const PK_IDC=new Set(['pin:pn-frontier',...['waves','page','daylight','glow','fibres','steel','cut'].map(k=>'card:'+k)]);
+const pkMod=(kind,id)=>PK_SAGA.has(kind+':'+id)?sgArt():PK_RETRO.has(kind+':'+id)?rtArt():PK_IDC.has(kind+':'+id)?idcArt():pkArt();
 const PK_CARDS=new Set(['chart','delft','treasury','marble','stela','bestiary','midnight','ledger','atlas','civic'].map(k=>'cd-'+k));
 /* the pictures, or null while they are on their way (asked for once) */
 function pkArt(){
@@ -27,7 +28,7 @@ function pkArt(){
    its text), and every map drawn again */
 function pkCome(){
   const m=LZ.mods.packart;if(!m)return;
-  for(const id of PK_PINS)if(!PK_SAGA.has('pin:'+id)&&!PK_RETRO.has('pin:'+id))SHOP_PIN[id]=m.pin(id)||SHOP_PIN[id];
+  for(const id of PK_PINS)if(!PK_SAGA.has('pin:'+id)&&!PK_RETRO.has('pin:'+id)&&!PK_IDC.has('pin:'+id))SHOP_PIN[id]=m.pin(id)||SHOP_PIN[id];
   try{const el=document.createElement('style');el.id='pk-cards';el.textContent=':root{'+[...PK_CARDS].map(id=>`--pk-${id.slice(3)}:url("${pkUrl('card',id.slice(3))}")`).join(';')+'}';document.head.appendChild(el);}catch(e){}
   try{redrawMaps();}catch(e){}try{spRedraw();}catch(e){}
 }

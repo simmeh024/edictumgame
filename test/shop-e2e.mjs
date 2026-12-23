@@ -214,9 +214,9 @@ await shot(A, '#fwall', 'shop-founders-wall.png');
 check('the certificate hangs in the museum, with the nation’s name', !!(await until(() => A.evaluate(() => { const s = document.querySelector('#shop-cert svg'); return s && /Gildmark/.test(s.textContent); }), 5000)));
 await shot(A, '#shop-cert', 'shop-certificate.png');
 await go(A, 'shop');await openDr(A, 'idpack');
-for (const cd of ['cd-ledger', 'cd-atlas', 'cd-civic', 'cd-embassy', 'cd-telegram', 'cd-holo', 'cd-starlit']) { await click(A, `.shop-idpack .shp-tile[data-id="${cd}"]`); await shot(A, '.shop-idpack .shp-pv', `shop-card-${cd.slice(3)}.png`); }
+for (const cd of ['cd-ledger', 'cd-atlas', 'cd-civic', 'cd-embassy', 'cd-telegram', 'cd-holo', 'cd-starlit', 'cd-passport', 'cd-lamp', 'cd-boarding', 'cd-steel']) { await click(A, `.shop-idpack .shp-tile[data-id="${cd}"]`); await shot(A, '.shop-idpack .shp-pv', `shop-card-${cd.slice(3)}.png`); }
 check('the animated cards move, and say so', await A.evaluate(() => { const h = document.querySelector('.shop-idpack .shp-pv .hero.cd-starlit'); return !!h && getComputedStyle(h, '::before').animationName === 'cdTwinkle' && /animated/i.test(document.querySelector('.shop-idpack .shp-cap').textContent); }));
-check('the card pack offers seven designs and two letter papers', (await A.evaluate(() => document.querySelectorAll('.shop-idpack .shp-tile[data-id^="cd-"]').length)) === 7 && /Embassy Letterhead/.test(await txt(A, '.shop-idpack .shp-words')) && /Telegram Form/.test(await txt(A, '.shop-idpack .shp-words')));
+check('the card pack offers eleven designs and two letter papers', (await A.evaluate(() => document.querySelectorAll('.shop-idpack .shp-tile[data-id^="cd-"]').length)) === 11 && /Embassy Letterhead/.test(await txt(A, '.shop-idpack .shp-words')) && /Telegram Form/.test(await txt(A, '.shop-idpack .shp-words')));
 /* a low window, so the pieces scroll: choosing one keeps the place, and the preview its size */
 await A.setViewportSize({ width: 1280, height: 520 });await sleep(300);
 const dr = await A.evaluate(async () => { const box = () => [...document.querySelectorAll('.shop-dr .shp-bd, .shop-dr .shp-sc')].find(e => e.scrollHeight > e.clientHeight + 20 && /auto|scroll/.test(getComputedStyle(e).overflowY)), b = box(); if (!b) return [false, 'nothing scrolls']; b.scrollTop = 90; const top = b.scrollTop;
