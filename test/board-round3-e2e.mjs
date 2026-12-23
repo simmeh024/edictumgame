@@ -143,7 +143,7 @@ await calm(C);
 await C.evaluate(() => { location.hash = '#region/board'; });
 check('the Region page’s Board tab shows the region’s topics first', await until(async () => /Topics in /.test(await text(C, '#rgn-p-board .rgn-cb')) && (await C.$$('#rgn-p-board .rgn-cb .cb-row')).length >= 8, 15000));
 await C.click('#rgn-p-board [data-act="cb-goboard"]').catch(() => {});
-check('its link opens the board’s own page', await until(async () => C.evaluate(r => G.S.view === 'community' && location.hash === '#community/' + r, home)) && !!(await C.$('.cbx-rows')));
+check('its link opens the board’s own page', await until(async () => await C.evaluate(r => G.S.view === 'community' && location.hash === '#community/' + r, home) && !!(await C.$('.cbx-rows')), 15000));
 await C.evaluate(() => { location.hash = '#region/board'; });
 await until(async () => (await C.$$('#rgn-p-board .rgn-cb .cb-row')).length >= 8);
 check('then its Quick messages, still with their form', /Quick messages/.test(await text(C, '#rgn-p-board .rgn-qm')) && !!(await C.$('#rgn-p-board #rmb-form')));
