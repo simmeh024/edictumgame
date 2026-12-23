@@ -30,11 +30,11 @@
   function pace(D, c7) {
     const m = n(c7.m);
     if (!m) return '<p class="hint">No match in the last seven days yet: the pace shows once nations play.</p>';
-    const per = (n(c7.ap) - n(c7.am) + n(c7.ps)) / m, a = per * n(D.tickets), days = a > 0 ? Math.ceil(n(D.top) / a) : 0, gn = D.names && D.names.g || [], top = gn[gn.length - 1] || 'the top group';
+    const per = (n(c7.ap) - n(c7.am) + n(c7.ps)) / m, most = n(D.most) || n(D.tickets), a = per * most, days = a > 0 ? Math.ceil(n(D.top) / a) : 0, gn = D.names && D.names.g || [], top = gn[gn.length - 1] || 'the top group';
     const flow = net(c7);
     return `<div class="adm-kpis">${[
       [signed(per), 'Seals an attack, on average'],
-      [signed(a), `A day of all ${n(D.tickets)} attacks`],
+      [signed(a), `A day of all ${most} attacks`],
       [days ? `${days} ${days === 1 ? 'day' : 'days'}` : 'Never', `Paper to ${top} at that pace`],
       [signed(flow), 'Seals into the ladder, all matches'],
       [signed(m ? flow / m : 0), 'Seals into the ladder a match']].map(([v, l]) => `<div class="adm-kpi"><b class="num">${esc(String(v))}</b><span>${esc(l)}</span></div>`).join('')}</div>

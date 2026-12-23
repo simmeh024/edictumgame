@@ -757,7 +757,7 @@ export async function ppHealth(db, { now: now0 = 0 } = {}) {
   const groups = await Promise.all(PP_GROUPS.map((_, g) => season.where('g', '==', g).aggregate({ n: AggregateField.count(), s: AggregateField.average('s') }).get()
     .then(a => ({ g, n: a.data().n, s: Math.round(+a.data().s || 0) }), () => ({ g, n: null, s: null }))));
   const [all, inSeason] = await Promise.all([cnt(col), cnt(season)]);
-  return { now, day, k, from: +M.from || 0, bf, days, groups, nations: { all, season: inSeason }, tickets: PP.TICKETS, attacks: PP.ATTACKS,
+  return { now, day, k, from: +M.from || 0, bf, days, groups, nations: { all, season: inSeason }, tickets: PP.TICKETS, most: PP.TICKETS + PP.TOPUP, attacks: PP.ATTACKS,
     /* what the page names: the groups, the themes, the Seals a group and where the top group begins */
     names: { g: PP_GROUPS.map(x => PP_GROUP_NAME[x]), th: Object.fromEntries(PP_THEMES.map(t => [t.k, t.n])) }, gs: PP_GROUP_SEALS, top: PP_TOP * PP_GROUP_SEALS };
 }

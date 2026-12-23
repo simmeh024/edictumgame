@@ -385,11 +385,11 @@ Or the player picks the nation: a **challenge** from their ladder's ranking (›
 
 - A nation a day old may play (`PP.AGE`), a guest nation too.
 - **25 ranked matches a day** (UTC, `PP.TICKETS`; the owner, 21 December 2026, was 10); defences do not count.
-- **10 more at 12:00 UTC** (`PP.TOPUP`, `PP.TOPUP_AT`; the owner, 21 December 2026: "add 10 extra matches to Par Pari
-  every day at 12:00 UTC, the max is still 25, so more won't go over it"), never more than 25 left at once
-  (`ppTickets`): a nation that played 4 in the morning has 25 after noon, not 31; one that played 20 has 15. 00:00 UTC
-  gives all 25 back as before. The record counts the day's attacks (`dn`) and those played from noon on (`dp`).
-  The page's *Today* says when more come ("+10 at 12:00 UTC", `ppMoreAt`), and reads the state again at that moment.
+- **25 more at 12:00 UTC** (`PP.TOPUP`, `PP.TOPUP_AT`; the owner, 21 December 2026: "add 10 extra matches to Par Pari
+  every day at 12:00 UTC, the max is still 25, so more won't go over it"; 23 December 2026: 25 instead of 10), never more
+  than 25 left at once (`ppTickets`): every nation has 25 at noon, whatever it played in the morning, so at most 50 on
+  one day. 00:00 UTC gives all 25 back as before. The record counts the day's attacks (`dn`) and those played from noon on (`dp`).
+  The page's *Today* says when more come ("+25 at 12:00 UTC", `ppMoreAt`), and reads the state again at that moment.
 - The server decides every match from both nations' saved records. Nothing the page sends but the two picks counts.
 
 ## Ladders
@@ -604,7 +604,7 @@ its best:
 | Record | What | From | Ladder fields |
 | --- | --- | --- | --- |
 | Longest run of wins | the most attacks won in a row (a defence neither adds to a run nor breaks it) | 3 (`PP.REC_MIN.run`) | `bs`, and `bsd` the UTC day it was reached |
-| Most wins in a day | the most attacks won on one UTC day, of the 25 a nation may play | 3 (`PP.REC_MIN.day`) | `bd`, `bdd` its day; `dw` the attacks won today (the day's counts, with `dn` and `df`) |
+| Most wins in a day | the most attacks won on one UTC day, of the 50 a nation may play | 3 (`PP.REC_MIN.day`) | `bd`, `bdd` its day; `dw` the attacks won today (the day's counts, with `dn` and `df`) |
 | Biggest upset | the most Seals a nation stood above the nation that beat it, attacking or defending; computer nations never count | 25 Seals (`PP.REC_MIN.upset`) | `bu`, and `bux {u, n, t}` the nation beaten and when |
 
 `ppSettle` keeps them with every match (`bsd` only when the run grows past the best, `bu` only when an upset is bigger
@@ -627,8 +627,8 @@ numbers can be tuned before Season I. **Numbers › Par Pari** (`admin-parpari`,
 
 - **Today** (the UTC day): matches, nations playing, new to Par Pari (a first attack ever), matches a nation, the share
   against computer nations, the share won by the attacker, the nations that played all 25, challenges.
-- **The pace of the Seals**, over the last seven days: the attacker's Seals an attack on average, a day of all 25
-  attacks at that rate, and the days from Paper to Porphyry (1,800 Seals) at that pace, with a warning when that is
+- **The pace of the Seals**, over the last seven days: the attacker's Seals an attack on average, a day of all 50
+  attacks (`PP.TICKETS` and `PP.TOPUP`) at that rate, and the days from Paper to Porphyry (1,800 Seals) at that pace, with a warning when that is
   28 days or fewer (sooner than a season lasts); and the Seals all matches put into the ladder (gained less lost, both
   sides).
 - The Pots cashed in (`pc`) and their Seals (`ps`) count in the pace and in the ladder's; a Pot paid because it was full is in
@@ -996,7 +996,7 @@ with …". A challenge (`ch`): "Valoria (Mistral Sea) challenged Svoboda (Frostm
   a win does to the Pot), or for a computer nation `{at, u, npc: 1, nm, rg, win, loss, fw?, bk?, pot?}`. `ppState` holds the same `draw` while one is kept.
 
 Refusals (`failed-precondition`, `details.code`): `pp_closed` before Par Pari opens, `nation_too_young` (with
-`readyAt`), `pp_tickets` when no ranked match is left ("10 more at 12:00 UTC", `ppMoreText`), `pp_picks` for picks that are not two cards of the hand,
+`readyAt`), `pp_tickets` when no ranked match is left ("25 more at 12:00 UTC", `ppMoreText`), `pp_picks` for picks that are not two cards of the hand,
 `pp_theme` for a theme that is not offered (or, to `ppDefend`, not one), `pp_design` for a design with a kind or a piece the studio
 has not, `pp_locked` (with `need`, the group index that unlocks it) for a piece not unlocked yet, `pp_foe` (with `why`,
 a key of `PP_MEET_WHY`, or `now` when the match found it could no longer be met) for a nation that cannot be challenged,

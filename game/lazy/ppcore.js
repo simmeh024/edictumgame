@@ -26,8 +26,9 @@ const PP = Object.freeze({
   DIV: 100, DIVS: 3,               // Seals a division, divisions a group (Porphyry has none)
   TICKETS: 25,                     // ranked matches a nation plays a day (UTC); the owner, 21 Dec 2026: 25 (was 10)
   /* and at TOPUP_AT (12:00 UTC) TOPUP more, never more than TICKETS left at once (ppTickets); the owner, 21 Dec 2026:
-     "add 10 extra matches to Par Pari every day at 12:00 UTC, the max is still 25, so more won't go over it" */
-  TOPUP: 10, TOPUP_AT: 12 * 3600000,
+     "add 10 extra matches to Par Pari every day at 12:00 UTC, the max is still 25, so more won't go over it"; 23 Dec
+     2026: 25 of them (was 10), so 12:00 UTC fills a nation up again, as 00:00 UTC does */
+  TOPUP: 25, TOPUP_AT: 12 * 3600000,
   DRAW: 5,                         // the nations Find a match draws, face down; the Lot turns one over (ppDrawTurn)
   SWAPS: 1,                        // the free swaps of a match: another of the nations drawn turned over in its place
   ATTACKS: 5,                      // ranked matches a nation defends a day
@@ -372,7 +373,7 @@ function ppMoreAt(left, now) {
   return ppAfterNoon(now) ? { at: (day + 1) * PP.DAY, n: PP.TICKETS - l, noon: false }
     : { at: day * PP.DAY + PP.TOPUP_AT, n: Math.min(PP.TOPUP, PP.TICKETS - l), noon: true };
 }
-/* "10 more at 12:00 UTC", for a nation with `left` matches (ppMoreAt) */
+/* "25 more at 12:00 UTC", for a nation with `left` matches (ppMoreAt) */
 function ppMoreText(left, now) {
   const m = ppMoreAt(left, now), t = new Date(m.at).toISOString().slice(11, 16);
   return `${m.n} more at ${t} UTC`;
@@ -480,7 +481,7 @@ function ppSettle(L0, ev) {
 }
 /* A match on the day's counters (docs/par-pari.md › Par Pari in the staff portal): what the staff page adds up for each
    UTC day. m: a match as ppMatch keeps it; x: what the match itself does not say, each a flag: p1 the attacker's first
-   attack of the day, nw its first attack ever, cap its last ranked match of the day (PP.TICKETS), sw played after the
+   attack of the day, nw its first attack ever, cap its PP.TICKETS-th ranked match of the day, sw played after the
    free swap, si another nation of the draw (or the matching) stood in for the one turned over. Every value is a count
    to add; th and tw (the theme's matches and attacks won) and g (the attacker's group before) are maps of counts. */
 function ppDayStat(m, x = {}) {
@@ -727,8 +728,8 @@ function ppRegions(a) {
 /* the feats of one side's result (PP_FEAT bits; ev as ppSettle reads it, s the side's Seals before, dw its attacks won
    today with this one): only a win has any. sd a card of sudden death was turned; sweep every card turned, five or more,
    went to it (5–0); upset and giant the other side, a nation and not a computer one, stood PP.UPSET or PP.GIANT Seals
-   above it; back it lost both of its own picks (not a Face-off) and still won; day its PP.TICKETS attacks of the day
-   all won */
+   above it; back it lost both of its own picks (not a Face-off) and still won; day PP.TICKETS attacks won on one
+   day */
 function ppFeats(ev, s, dw) {
   if (!ev || ev.res !== 'w' || (ev.role !== 'a' && ev.role !== 'b')) return 0;
   const me = ev.role, c = Array.isArray(ev.c) ? ev.c.filter(x => x && typeof x === 'object') : [], gap = (+ev.opp || 0) - (+s || 0);
