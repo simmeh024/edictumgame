@@ -76,4 +76,4 @@ UX_SETTINGS.push({v:'focus:set-notif-pp',l:'Par Pari notifications',g:'Settings'
     'The Par Pari chat has a switch of its own:':'El chat de Par Pari tiene su propio ajuste:','Settings › Chat':'Configuración › Chat',
     'To mute Par Pari’s notices or turn them off:':'Para silenciar los avisos de Par Pari o desactivarlos:','Settings › Notifications':'Configuración › Notificaciones'}:null;
   if(D&&typeof UI_D==='object'&&UI_D)for(const k of Object.keys(D))if(!(k in UI_D))UI_D[k]=D[k];}
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ppNtf={ppNtf,ppNtfBell,ppNtfShout,ppNtfCard,PPN_SAY};}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ppNtf={ppNtf,ppNtfBell,ppNtfCard,PPN_SAY};}catch(e){}

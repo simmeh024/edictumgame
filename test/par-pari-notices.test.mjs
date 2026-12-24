@@ -32,7 +32,7 @@ function sandbox(ppn, { obs = false, lang = 'en' } = {}) {
     rgcBadge: () => { calls.badge++; }, rgcPaint: () => {}, refreshBell: () => { calls.bell++; },
     SG_SCOPE: {}, SG_WORDS: {}, SG_GEAR: {}, UX_SETTINGS: [], UI_D: {}, uiLang: () => lang,
     document: { addEventListener: (ev, f) => listeners.push([ev, f]), getElementById: () => null },
-    window: {},
+    window: { EDICTUM_PROBE: () => {} },
   };
   vm.createContext(ctx);
   vm.runInContext(`
@@ -96,6 +96,7 @@ test('the chat: the Par Pari tab and the Chat button count none of its lines; th
     b.run("rgcNamed([],'pp');rgcNamed([],'world');rgcNamed([])");
     assert.deepEqual(b.calls.named, want);
   }
+  assert.deepEqual(on.run('Object.keys(window.EDICTUM_PROBE.ppNtf||{}).join()'), 'ppNtf,ppNtfBell,ppNtfCard,PPN_SAY', 'what the browser suites read is all there');
   assert.doesNotMatch(PART, /\b(rgcUnread|gmChatMix|rgcHear) ?=/, 'nothing of the region chat is wrapped here');
   assert.doesNotMatch(PART.replace(/\/\*[\s\S]*?\*\//g, ''), /region chat|shout-out|discussion régionale|chat de tu región/, 'and the card no longer speaks of it');
 });
