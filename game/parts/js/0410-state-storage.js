@@ -38,13 +38,14 @@ function normCities(d){
     const bs=[],bk=new Set();
     for(const b of Array.isArray(c.b)?c.b:[]){if(!b||!BUILDINGS[b.k]||bk.has(b.k))continue;bk.add(b.k);const o={k:b.k,s:nm(b.s,0),d:nm(b.d,0)};if(b.a)o.a=1;if(b.q===1)o.q=1;if(o.d>Date.now()){const p=paidClean(b.p,bCost(null,b.k));if(p)o.p=p;}Object.assign(o,whExtras(b),cxBldExtras(b,true),elExtras(b));bs.push(o);if(bs.length>=25)break;}
     const cq=typeof c.cq==='string'&&c.cq.trim()?c.cq.trim().slice(0,40):'';
-    /* a captured city (the capital taken, cq: the nation it was taken from) counts for nothing against MAX_CITIES */
-    if(cq?out.filter(x=>x.cq).length>=CQ_MAX:out.filter(x=>!x.cq).length>=MAX_CITIES)continue;
+    /* a captured city (the capital taken, cq: the nation it was taken from) counts for nothing against MAX_CITIES; cut at
+       CQ_HARD, not at what the nation may hold now (cqCap), so one that lost its Hall of Keys keeps the cities it has */
+    if(cq?out.filter(x=>x.cq).length>=CQ_HARD:out.filter(x=>!x.cq).length>=MAX_CITIES)continue;
     out.push(Object.assign({id,c:c.c,nm:typeof c.nm==='string'?c.nm.trim().slice(0,30):'',t:nm(c.t,0),b:bs},cxCityExtras(c,true),cq?{cq,...ccFrom(c)}:{}));
   }
   const ci=out.findIndex(c=>c.c===cap);
   if(ci<0)out.unshift({id:'cap',c:cap,nm:'',t:nm(d.founded,0),b:[]});else if(ci>0)out.unshift(out.splice(ci,1)[0]);
-  return out.slice(0,MAX_CITIES+CQ_MAX);
+  return out.slice(0,MAX_CITIES+CQ_HARD);
 }
 function normalizeBase(d){
   if(!d||typeof d!=='object'||typeof d.name!=='string'||!d.name.trim())return null;

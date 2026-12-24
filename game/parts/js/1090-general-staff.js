@@ -621,7 +621,7 @@ function fcPay(n,cost,now){const st=stockNow(n,now);for(const [r,v] of Object.en
 /* a city joins this nation: kept as a captured city would be, its people counted in */
 function fcJoin(n,x,how,now){
   const p=fcPop(x,now);n.cities=(Array.isArray(n.cities)?n.cities:cityList(n)).slice();
-  if(!n.cities.some(c=>c.c===x.c)&&n.cities.filter(c=>c.cq).length<CQ_MAX)n.cities.push({id:'f'+now.toString(36),c:x.c,nm:x.nm,t:now,b:[],cq:(how==='settle'?'a settlement':x.k==='tribe'?'a lost tribe':'a free city'),cf:x.f||'free',cfi:''});
+  if(!n.cities.some(c=>c.c===x.c)&&!cqFull(n))n.cities.push({id:'f'+now.toString(36),c:x.c,nm:x.nm,t:now,b:[],cq:(how==='settle'?'a settlement':x.k==='tribe'?'a lost tribe':'a free city'),cf:x.f||'free',cfi:''});
   ppRampAdd(n,p,now,how==='settle'?'s':'f',x.c,x.f||'');n.ppa={...(n.ppa||{}),[x.c]:[ppN(p),now,ppN(popNow(n,now)+ppRampLeft(n,now))]};
   n.prt={...(n.prt||{}),[x.c]:{f:x.f||'free',fn:x.k==='tribe'?tribeTitle(x):x.fn||'a former nation',n0:x.n0||x.nm,h:x.from&&x.from!==myId()?[[x.from,nameOf(x.from),x.t]]:[],fb:how==='settle'||how==='storm'?1:x.f===myId()?0:0.6,ft:now,...(x.f===myId()?{hm:now}:{})}};
   n.log=Array.isArray(n.log)?n.log:[];n.log.unshift({t:now,k:how==='settle'?'ppsettle':how==='storm'?'tbstorm':'ppjoin',a:x.nm,c:x.c,fx:how==='vote'?(x.k==='tribe'?'by its elders’ word':'by a referendum'):how==='buy'?(x.k==='tribe'?'for gifts to its elders':'for a price'):''});n.log=n.log.slice(0,60);
@@ -637,6 +637,8 @@ const fcWhy=r=>(r&&FC_WHY[r.why])||'The referee said no.';
 async function fcAct(k,id){
   const x=FC.docs.get(id);if(!x||!S.nation)return;const now=Date.now();let T;try{T=territory();}catch(e){return;}
   if(k!=='claim'&&fcNear(T,x.c)>PP_NEAR){FC.msg=`Your land must come within ${PP_NEAR} hexes of ${x.nm}.`;updateMapPanel();return;}
+  /* a city that joins counts as a captured one: say there is no room before anything is paid or put to the vote */
+  if(k==='buy'||k==='vote'){const full=cqFull(S.nation);if(full){FC.msg=full;updateMapPanel();return;}}
   if(k==='trade'){const n=clone(S.nation),last=(n.fct||{})[id]||0;if(now-last<FC_TRADE_MS){FC.msg=`${x.nm} trades with you again in ${fmtDur(last+FC_TRADE_MS-now)}.`;updateMapPanel();return;}
     if(num0((x.gw||{})[myId()])<FC_COURT){FC.msg=`${x.nm} trades only with nations it knows: send envoys first.`;updateMapPanel();return;}
     const g=fcGood(x.c),why=fcPay(n,{goods:30},now);if(why){FC.msg=why;updateMapPanel();return;}
@@ -790,6 +792,7 @@ async function tribeStorm(id){
   const x=FC.docs.get(id);if(!x||x.k!=='tribe'||x.st!=='free'||!S.nation||FC.busy)return;const now=Date.now(),nm=tribeTitle(x),say=m=>{FC.msg=m;updateMapPanel();};let T;try{T=territory();}catch(e){return;}
   if(iAmHidden())return say(HID_WAR);
   if(fcNear(T,x.c)>PP_NEAR)return say(`Your land must come within ${PP_NEAR} hexes of ${nm}.`);
+  {const full=cqFull(S.nation);if(full)return say(full);}
   if(readiness(S.nation,now).r<1)return say('Your army is not ready. It returns as usual.');
   const w=num0((x.sk||{})[myId()])+TRIBE_STORM_MS-now;if(w>0)return say(`Your army may attack ${nm} again in ${fmtDur(w)}.`);
   const od=tribeOdds(S.nation,T,x);if(!od)return;

@@ -45,7 +45,7 @@ test('fifteen edicts, each its own story and choices, most of them offering to t
 
 const CQ_FNS = ['cqFalls', 'cqFall', 'cqPairs', 'cqFallOf', 'cqDue'];
 function cqCtx(falls) {
-  const ctx = vm.createContext({ DAY, OBS: false, S: { mode: 'world' }, myId: () => 'me', wrFallsAt: () => falls, hash: s => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; } });
+  const ctx = vm.createContext({ CQ_KEEP: 250, DAY, OBS: false, S: { mode: 'world' }, myId: () => 'me', wrFallsAt: () => falls, hash: s => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; } });
   vm.runInContext(vars(LIST) + '\n' + vars(cut('const CQ_SET=', '\n')) + '\n' + CQ_FNS.map(fn).join('\n'), ctx);
   return ctx;
 }
@@ -135,9 +135,9 @@ test('taken over as a city: on the capital\'s hex, its name or New {CAP}, its fi
   const now = Date.now(), F = { id: 'f', a: 'me', d: 'v', c: 7, cn: 'Adler', dn: 'Vesad', df: 100 };
   const old = { founded: 100, cities: [{ c: 7, b: [{ k: 'farm', d: now - DAY }, { k: 'cathedral', d: now - DAY }, { k: 'market', d: now + DAY }, { k: 'theatre', d: now - DAY }, { k: 'hospital', d: 1 }, { k: 'housing', d: 2 }, { k: 'school', d: 3 }] }] };
   let owner = 0;
-  const ctx = vm.createContext({ CITY_SLOTS: 4, CQ_MAX: 10, Date, BUILDINGS: { farm: {}, cathedral: { w: 1 }, market: {}, theatre: {}, hospital: {}, housing: {} },
+  const ctx = vm.createContext({ CITY_SLOTS: 4, CQ_MAX: 2, Date, nationHas: (n, k) => (n.cities || []).some(c => (c.b || []).some(b => b.k === k)), BUILDINGS: { farm: {}, cathedral: { w: 1 }, market: {}, theatre: {}, hospital: {}, housing: {} },
     myId: () => 'me', docOf: id => id === 'v' ? old : null, territory: () => ({ byId: { me: 0 }, owner: { 7: owner } }), cityList: n => n.cities || [], cityLabel: (n, c) => c.nm, landName: () => 'the plains' });
-  vm.runInContext(['cqBuildings', 'cqTake'].map(fn).join('\n'), ctx);
+  vm.runInContext(['cqBuildings', 'cqTake', 'cqHeld', 'cqCap', 'cqFull', 'cqKeeps'].map(fn).join('\n'), ctx);
   const n = { name: 'Axetere', capital: 'Port Alder', cities: [{ id: 'cap', c: 1, nm: '' }], log: [] };
   assert.equal(ctx.cqTake(n, F, 'keep', true, now), '');
   const c = n.cities[1];
@@ -146,6 +146,8 @@ test('taken over as a city: on the capital\'s hex, its name or New {CAP}, its fi
   assert.equal(ctx.cqTake(n, F, 'keep', true, now), '', 'once only');assert.equal(n.cities.length, 2);
   const m = { name: 'Axetere', capital: 'Port Alder', cities: [], log: [] };ctx.cqTake(m, F, 'new', false, now);
   assert.deepEqual(J({ nm: m.cities[0].nm, b: m.cities[0].b }), { nm: 'New Port Alder', b: [] }, 'renamed after our capital, rebuilt from nothing');
+  const f2 = { name: 'Axetere', capital: 'Port Alder', cities: [{ c: 1, cq: 'A' }, { c: 2, cq: 'B' }], log: [] };
+  assert.equal(ctx.cqTake(f2, F, 'keep', true, now), 'Axetere holds the most captured cities it can (2).', 'none past the limit');assert.equal(f2.cities.length, 2);
   owner = 1;const k = { name: 'Axetere', cities: [], log: [] };
   assert.match(ctx.cqTake(k, F, 'keep', true, now), /no longer yours/, 'not if the hex has been lost since');
   old.founded = 999;assert.deepEqual(J(ctx.cqBuildings(F, now)), [], 'nothing from a nation founded again since');
@@ -157,11 +159,11 @@ test('a captured city counts for nothing against the cities a nation may found',
   assert.match(src, /have=cityList\(n\)\.filter\(c=>!c\.cq\)\.length,room=have<lim&&have<MAX_CITIES/, 'the Cities page');
   assert.match(src, /if\(Math\.min\(maxCities\(T,mi\),MAX_CITIES\)<=cityList\(n\)\.filter\(c=>!c\.cq\)\.length\)return 'Every city your nation may found stands already\.';/);
   assert.match(src, /function cityCount\(n\)\{return n&&Array\.isArray\(n\.cities\)\?n\.cities\.length:0;\}/, 'edicts about many cities still count them all');
-  /* the record: captured cities kept beyond MAX_CITIES, up to CQ_MAX */
-  const N = fn('normCities');assert.match(N, /if\(cq\?out\.filter\(x=>x\.cq\)\.length>=CQ_MAX:out\.filter\(x=>!x\.cq\)\.length>=MAX_CITIES\)continue;/);
-  assert.match(N, /return out\.slice\(0,MAX_CITIES\+CQ_MAX\);/);
+  /* the record: captured cities kept beyond MAX_CITIES, up to CQ_HARD, the most any Hall of Keys makes room for */
+  const N = fn('normCities');assert.match(N, /if\(cq\?out\.filter\(x=>x\.cq\)\.length>=CQ_HARD:out\.filter\(x=>!x\.cq\)\.length>=MAX_CITIES\)continue;/);
+  assert.match(N, /return out\.slice\(0,MAX_CITIES\+CQ_HARD\);/);
   assert.match(fn('ensureCities'), /cxCityExtras\(c(,true)?\),c\.cq\?\{cq:c\.cq,\.\.\.ccFrom\(c\)\}:\{\}\)\);/, 'and ensureCities keeps the mark');
-  const ctx = vm.createContext({ MAP_VER: 5, MAX_CITIES: 3, CQ_MAX: 2, MAP: { N: 100, T: new Uint8Array(100).fill(2) }, MAP_T0: [], Date, Math, BUILDINGS: {}, cellOf: () => 0, isdHexOf: () => false,
+  const ctx = vm.createContext({ MAP_VER: 5, MAX_CITIES: 3, CQ_HARD: 2, MAP: { N: 100, T: new Uint8Array(100).fill(2) }, MAP_T0: [], Date, Math, BUILDINGS: {}, cellOf: () => 0, isdHexOf: () => false,
     paidClean: () => null, bCost: () => ({}), whExtras: () => ({}), cxBldExtras: () => ({}), elExtras: () => ({}), cxCityExtras: () => ({}) });
   vm.runInContext(N + '\n' + fn('ccFrom'), ctx);
   const cities = [{ c: 0 }, { c: 1 }, { c: 2 }, { c: 3, cq: 'Vesad' }, { c: 4 }, { c: 5, cq: 'Bevton' }, { c: 6, cq: 'Tirrasol' }];
@@ -171,7 +173,7 @@ test('a captured city counts for nothing against the cities a nation may found',
 
 test('the decision: goodwill with the region, and the capital marked decided', () => {
   const W = cut('applyEffects=(f=>function(n,e){\n  if(e&&n&&!n.npc&&(\'cqc\' in e', '})(applyEffects);') + '})(applyEffects);';
-  let taken = null;const ctx = vm.createContext({ CQ_NOW: null, Date, setTimeout: f => f(), toast: () => {}, applyEffects: (n, e) => ({ n, e }), cqFall: () => ({ id: 'f1' }), cqTake: (n, F, how, b) => { taken = [how, b]; return ''; } });
+  let taken = null;const ctx = vm.createContext({ CQ_KEEP: 250, CQ_NOW: null, Date, setTimeout: f => f(), toast: () => {}, applyEffects: (n, e) => ({ n, e }), cqFall: () => ({ id: 'f1' }), cqTake: (n, F, how, b) => { taken = [how, b]; return ''; } });
   vm.runInContext(fn('cqGoodwill').replace('function cqGoodwill', 'function _g') + '\nvar cqGoodwill=(n,k)=>{n.gw={x:k};};\n' + W, ctx);
   const n = {}, r = ctx.applyEffects(n, { culture: 2, cqc: 'new', cqb: 1, gwall: 4 });
   assert.deepEqual(J(taken), ['new', true]);assert.deepEqual(J(n.cqd), ['f1']);assert.deepEqual(J(n.gw), { x: 4 });
@@ -183,6 +185,6 @@ test('the decision: goodwill with the region, and the capital marked decided', (
 
 test('the city cap includes the population schedule, land and building bonuses, with captured cities counted separately', () => {
   assert.match(src, /function maxCities\(T,i\)\{return Math\.min\(MAX_CITIES,mileOf\(S\.nation\)\.cities\+areaCities\(myArea\(T,i\)\)\+\(cityBonusOpen\(S\.nation\)\?1:0\)\+\(cityGoldOpen\(S\.nation\)\?1:0\)\);\}/);
-  assert.match(src, /MILE_CITIES=1\+CITY_POP_AT\.length,COL_CITIES=6,MAX_CITIES=MILE_CITIES\+21\+COL_CITIES,CQ_MAX=10,/, 'and six more for colonies (6 December 2026)');assert.doesNotMatch(src, /CITY_MULT/);
+  assert.match(src, /MILE_CITIES=1\+CITY_POP_AT\.length,COL_CITIES=6,MAX_CITIES=MILE_CITIES\+21\+COL_CITIES,CQ_MAX=50,CQ_LV=10,CQ_HARD=CQ_MAX\+12\*CQ_LV,/, 'and six more for colonies (6 December 2026)');assert.doesNotMatch(src, /CITY_MULT/);
   assert.match(src, /const lcCities=n=>\{const cap=cellOf\(n&&n\.loc\);return n&&Array\.isArray\(n\.cities\)\?n\.cities\.filter\(c=>c&&c\.c!==cap&&!c\.cq\)\.length:0;\};/, 'a captured city earns no founding land credits');
 });
