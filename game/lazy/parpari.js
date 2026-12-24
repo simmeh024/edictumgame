@@ -145,6 +145,16 @@
     Object.assign(D, fr
       ? { 'Boards': 'Classements', 'Your record': 'Votre bilan', 'Your ladder': 'Votre échelle', 'Ladders': 'Échelles', 'Challenge': 'Défier', 'Challenging…': 'Défi en cours…', 'Show the nations above': 'Voir les nations au-dessus', 'Show more': 'Voir plus', 'Your place': 'Votre place', 'Cancel the challenge': 'Annuler le défi', 'Back to the ladder': 'Retour à l’échelle', 'Reading the ladder…': 'Lecture de l’échelle…', 'Your challenge': 'Votre défi', 'Your ally': 'Votre allié', 'Met today': 'Déjà rencontrée aujourd’hui', 'Away': 'Absente', 'Defended enough today': 'Assez défendu aujourd’hui', 'Not on the ladder': 'Hors de l’échelle', 'Another ladder': 'Une autre échelle', 'The world': 'Le monde', 'Your alliance': 'Votre alliance', 'The week’s cards': 'Les cartes de la semaine', 'Regional Cup': 'Coupe régionale', 'Hall of Champions': 'Panthéon des champions', 'While you were away': 'Pendant votre absence', 'First win': 'Première victoire', 'Nemesis': 'Némésis', 'Best card': 'Meilleure carte', 'Worst card': 'Pire carte', 'Longest run': 'Plus longue série', 'Attacks': 'Attaques', 'Defences': 'Défenses', 'Played': 'Jouées', 'Win rate': 'Taux de victoire', 'Every card you have played': 'Toutes les cartes jouées', 'The nations you met most': 'Les nations les plus rencontrées', 'All seasons': 'Toutes les saisons', 'This season': 'Cette saison', 'Card': 'Carte', 'Taken': 'Prises', 'Level': 'Égalité', 'Your picks': 'Vos choix', 'Region': 'Région', 'Won': 'Gagnées', 'Share': 'Part', 'Last week': 'La semaine dernière', 'Champions of each region': 'Champions de chaque région', 'Weekly Cup winners': 'Vainqueurs de la Coupe', 'Reading the board…': 'Lecture du classement…', 'Achievements': 'Succès', 'Closest to earning': 'Les plus proches' }
       : { 'Boards': 'Clasificaciones', 'Your record': 'Tu historial', 'Your ladder': 'Tu escalafón', 'Ladders': 'Escalafones', 'Challenge': 'Desafiar', 'Challenging…': 'Desafiando…', 'Show the nations above': 'Ver las naciones de arriba', 'Show more': 'Ver más', 'Your place': 'Tu puesto', 'Cancel the challenge': 'Cancelar el desafío', 'Back to the ladder': 'Volver al escalafón', 'Reading the ladder…': 'Leyendo el escalafón…', 'Your challenge': 'Tu desafío', 'Your ally': 'Tu aliado', 'Met today': 'Ya enfrentada hoy', 'Away': 'Ausente', 'Defended enough today': 'Ya defendió bastante hoy', 'Not on the ladder': 'Fuera del escalafón', 'Another ladder': 'Otro escalafón', 'The world': 'El mundo', 'Your alliance': 'Tu alianza', 'The week’s cards': 'Las cartas de la semana', 'Regional Cup': 'Copa regional', 'Hall of Champions': 'Salón de los campeones', 'While you were away': 'Mientras no estabas', 'First win': 'Primera victoria', 'Nemesis': 'Némesis', 'Best card': 'Mejor carta', 'Worst card': 'Peor carta', 'Longest run': 'Racha más larga', 'Attacks': 'Ataques', 'Defences': 'Defensas', 'Played': 'Jugadas', 'Win rate': 'Porcentaje de victorias', 'Every card you have played': 'Todas las cartas jugadas', 'The nations you met most': 'Las naciones más enfrentadas', 'All seasons': 'Todas las temporadas', 'This season': 'Esta temporada', 'Card': 'Carta', 'Taken': 'Ganadas', 'Level': 'Empate', 'Your picks': 'Tus elecciones', 'Region': 'Región', 'Won': 'Ganadas', 'Share': 'Porcentaje', 'Last week': 'La semana pasada', 'Champions of each region': 'Campeones de cada región', 'Weekly Cup winners': 'Ganadores de la Copa', 'Reading the board…': 'Leyendo la clasificación…', 'Achievements': 'Logros', 'Closest to earning': 'Los más cercanos' });
+    /* friendly matches and the revenge (docs/par-pari.md › Friendly matches, › Revenge) */
+    Object.assign(D, fr
+      ? { 'Friendly': 'Amical', 'Friendly match': 'Match amical', 'A friendly match': 'Un match amical', 'Friendly today': 'Match amical aujourd’hui', 'Another friendly': 'Encore un match amical', 'Play the friendly': 'Jouer le match amical', 'Cancel the friendly': 'Annuler le match amical', 'no Seals': 'sans Sceaux',
+        'Choose a theme': 'Choisissez un thème', 'A friendly match may be played in any of the twelve themes: you lay two of its five cards.': 'Un match amical se joue dans l’un des douze thèmes : vous posez deux de ses cinq cartes.',
+        'A friendly match: no Seals, and neither nation’s record changes': 'Match amical : aucun Sceau, et le bilan des deux nations ne change pas',
+        'Revenge': 'Revanche', 'Take revenge': 'Prendre sa revanche', 'Your revenge': 'Votre revanche', 'Cancel the revenge': 'Annuler la revanche', 'Choose the theme of your revenge: you lay two of its five cards.': 'Choisissez le thème de votre revanche : vous posez deux de ses cinq cartes.' }
+      : { 'Friendly': 'Amistoso', 'Friendly match': 'Partido amistoso', 'A friendly match': 'Un partido amistoso', 'Friendly today': 'Amistoso hoy', 'Another friendly': 'Otro amistoso', 'Play the friendly': 'Jugar el amistoso', 'Cancel the friendly': 'Cancelar el amistoso', 'no Seals': 'sin Sellos',
+        'Choose a theme': 'Elige un tema', 'A friendly match may be played in any of the twelve themes: you lay two of its five cards.': 'Un amistoso se juega en cualquiera de los doce temas: pones dos de sus cinco cartas.',
+        'A friendly match: no Seals, and neither nation’s record changes': 'Partido amistoso: sin Sellos, y el historial de ninguna de las dos naciones cambia',
+        'Revenge': 'Revancha', 'Take revenge': 'Tomarse la revancha', 'Your revenge': 'Tu revancha', 'Cancel the revenge': 'Cancelar la revancha', 'Choose the theme of your revenge: you lay two of its five cards.': 'Elige el tema de tu revancha: pones dos de sus cinco cartas.' });
     /* the draw (docs/par-pari.md › Who you meet) */
     Object.assign(D, fr
       ? { 'Who you meet': 'Qui vous affrontez', 'Swap': 'Échanger', 'Swapped': 'Échangée', 'Swapping…': 'Échange…', 'Their cards': 'Leurs cartes', 'Against': 'Contre',
@@ -185,6 +195,8 @@
     if (c === 'pp_theme') return 'That theme is no longer offered. Choose one of the three themes for your next match.';
     if (c === 'pp_locked') { const P = core(), g = Math.floor(+d.need || 0); return P && g >= P.PP_STUDIO_AT && P.PP_GROUPS[g] ? `That piece is unlocked by reaching ${P.PP_GROUP_NAME[P.PP_GROUPS[g]]}.` : 'That piece is not unlocked yet.'; }
     if (c === 'pp_design') return 'That is not a piece of the Card Studio.';
+    if (c === 'pp_revenge') { const P = core(), w = P && P.PP_REVENGE_WHY && P.PP_REVENGE_WHY[d.why]; return w || 'That match cannot be avenged.'; }
+    if (c === 'pp_friendly') { const P = core(); return `You have played ${P ? `your ${P.PP.FRIENDLY}` : 'all your'} friendly matches of today. More come at 00:00 UTC.`; }
     if (c === 'pp_foe') { const P = core(), w = P && P.PP_MEET_WHY && P.PP_MEET_WHY[d.why]; return w ? w[1] : 'That nation cannot be challenged just now. Choose another one on the ladder.'; }
     if (c === 'nation_too_young') { const at = Number(d.readyAt) || 0; return 'A nation plays Par Pari once it is a day old' + (at > Date.now() ? `: from ${fmtDate(at)}, ${new Date(at).toISOString().slice(11, 16)} UTC.` : '.'); }
     return alErrText(e);
@@ -210,7 +222,7 @@
       if (r && typeof r === 'object') {
         if (!PRP.st || PRP.st.w !== r.w) { PRP.pick = []; PRP.dealt = -1; }
         /* a theme chosen that is no longer offered (a match played elsewhere, the day turned) is put back */
-        if (PRP.th && !(Array.isArray(r.offer) && r.offer.some(o => o && o.k === PRP.th))) { PRP.th = ''; if (!PRP.defTh) PRP.pick = []; }
+        if (PRP.th && !isFr() && !(Array.isArray(r.offer) && r.offer.some(o => o && o.k === PRP.th))) { PRP.th = ''; if (!PRP.defTh) PRP.pick = []; }
         PRP.st = r; PRP.err = ''; PRP.seen = false;
         /* the draw of the next match, kept by the server once Find a match has drawn it. A draw, a swap or a match since this
            was asked (drn) is newer than the answer, and stands */
@@ -245,16 +257,51 @@
     } catch (e) { PRP.msg = errText(e); }
     PRP.busy = ''; render();
   }
+  /* the nation the player picked itself (PRP.ch): a challenge from the ladder, a friendly match (k 'fr') or a revenge
+     (k 'rv', id: the match lost). chSet puts it over the themes, turned over; chOff lets it go, back to the draw */
+  const isFr = () => !!PRP.ch && PRP.ch.k === 'fr', isRv = () => !!PRP.ch && PRP.ch.k === 'rv';
+  function chOff() { PRP.ch = null; PRP.th = ''; PRP.pick = []; PRP.found = !!PRP.dr; PRP.flip = 0; }
+  function chSet(c) {
+    if (PRP.tick) clearTimeout(PRP.tick);
+    PRP.tick = 0; PRP.match = null; PRP.past = ''; PRP.newTop = 0;
+    PRP.ch = c; PRP.boards = false; PRP.rec = false; PRP.studio = false; PRP.tu = null; PRP.th = ''; PRP.defTh = ''; PRP.pick = []; PRP.found = true; PRP.flip = Date.now(); PRP.msg = '';
+  }
+  function chShow() {
+    render(); setTimeout(() => { if (S.view === 'parpari' && !PRP.match) render(); }, 1900);
+    try { const el2 = document.querySelector('.prp-week'); if (el2 && el2.scrollIntoView) el2.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e2) {}
+  }
+  /* the friendly matches left today; null from a server that has none yet */
+  const frLeft = () => PRP.st && PRP.st.open && Number.isFinite(+PRP.st.fr) && PRP.st.fr != null ? Math.max(0, +PRP.st.fr) : null;
+  /* a friendly match against t {u, nm, rg, fk}: over the themes, or in a line why not */
+  function friendly(t) {
+    const P = core(), n = frLeft(), cur = drCur();
+    if (!P || !t || !t.u || t.u === S.uid || PRP.busy || n == null) return false;
+    if (!n || cur && cur.u === t.u) { PRP.msg = errText({ details: n ? { code: 'pp_foe', why: 'next' } : { code: 'pp_friendly' } }); return false; }
+    chSet({ k: 'fr', u: t.u, nm: t.nm || 'A nation', rg: t.rg || '', ...(t.fk ? { fk: t.fk } : {}) });
+    return true;
+  }
+  /* its button beside a nation on a ladder or a board */
+  const frBtn = r => frLeft() == null || !r || !r.u || r.me || r.u === S.uid || r.npc || r.no === 'gone' ? '' : `<button type="button" class="linkish small prf-lk" data-prp="fr" data-u="${esc(r.u)}" data-nm="${esc(r.nm || '')}" data-rg="${esc(r.rg || '')}" data-fk="${esc(r.fk || '')}" aria-label="${esc(`Friendly match against ${r.nm || 'this nation'}`)}"${frLeft() && !PRP.busy ? '' : ' disabled'}>Friendly</button>`;
+  /* a match lost that may still be avenged today */
+  const canRv = m => !!m && !!m.av && !!m.them && !!m.them.u && !!PRP.st && !!PRP.st.me && +PRP.st.me.rv === 1;
+  const rvBtn = (m, cls) => canRv(m) ? `<button type="button" class="btn small prf-rv${cls || ''}" data-prp="rv" data-id="${esc(m.id)}" aria-label="${esc(`Take revenge on ${m.them.nm || 'this nation'}`)}"${+PRP.st.me.tickets > 0 && !PRP.busy ? '' : ' disabled'}>Revenge</button>` : '';
   async function play() {
     const P = core();
     if (PRP.busy || !P || !PRP.st || !thOf(P, PRP.th) || PRP.pick.length !== P.PP.PICKS) return;
     PRP.busy = 'play'; PRP.msg = ''; render();
-    const ch = PRP.ch, cur = ch ? null : drCur();
+    const ch = PRP.ch, fr = isFr(), cur = ch ? null : drCur();
     PRP.drFoe = cur ? { u: cur.u, nm: cur.nm } : null;
     try {
-      const r = await cbCall({ op: 'ppPlay', th: PRP.th, p: PRP.pick.slice().sort((a, b) => a - b), ...(ch ? { foe: ch.u } : {}) });
+      const r = await cbCall({ op: fr ? 'ppFriendly' : 'ppPlay', th: PRP.th, p: PRP.pick.slice().sort((a, b) => a - b), ...(ch ? { foe: ch.u } : {}), ...(isRv() ? { rv: ch.id } : {}) });
       PRP.busy = ''; PRP.ch = null; PRP.lad = {};
       if (!r || !r.match || !Array.isArray(r.match.c)) throw new Error('The match could not be read. Look for it in your matches.');
+      /* a friendly match moves nothing: the draw of the next ranked one, its themes and the standing stay as they were */
+      if (fr) {
+        PRP.after = null; PRP.newTop = 0; PRP.past = ''; chOff();
+        if (PRP.st && Number.isFinite(+r.fr)) PRP.st.fr = +r.fr;
+        start(r.match, 'a');
+        return;
+      }
       /* the next match is offered three new themes: the one played is put back */
       PRP.after = r.me || null; PRP.posAt = 0; PRP.th = ''; PRP.pick = []; PRP.flip = 0;
       /* the draw lapses with the match: the next one is drawn at Find a match (Next match) */
@@ -268,8 +315,13 @@
       PRP.msg = errText(e);
       if (e && e.details && e.details.code === 'pp_tickets' && PRP.st && PRP.st.me) PRP.st.me.tickets = 0;
       if (e && e.details && e.details.code === 'pp_theme') { PRP.th = ''; PRP.pick = []; PRP.busy = ''; load(true); }
-      /* the nation challenged can no longer be met: back to the three themes, and the ladder read again */
-      if (e && e.details && e.details.code === 'pp_foe') { PRP.ch = null; PRP.th = ''; PRP.pick = []; PRP.found = !!PRP.dr; PRP.flip = 0; PRP.lad = {}; }
+      /* the nation picked can no longer be met: back to the three themes, and the ladder read again */
+      const c = e && e.details && e.details.code;
+      if (c === 'pp_foe' || c === 'pp_revenge' || c === 'pp_friendly') {
+        chOff(); PRP.lad = {};
+        if (c === 'pp_friendly' && PRP.st) PRP.st.fr = 0;
+        if (c === 'pp_revenge') load(true);
+      }
     }
     PRP.busy = ''; render();
   }
@@ -369,6 +421,7 @@
     if (PRP.tick) clearTimeout(PRP.tick);
     PRP.tick = 0;
     if (PRP.after && PRP.st) { const me = PRP.after; PRP.st.me = me; PRP.after = null; ranksUp(me, 1100); setTimeout(() => load(true), 400); }
+    else if (PRP.match && PRP.match.fr && !PRP.past) setTimeout(() => load(true), 400);
   }
   function skip() { const m = PRP.match; if (!m) return; PRP.show = m.c.length; done(); render(); }
   function paint() {
@@ -831,11 +884,12 @@
         <div class="prp-btns"><button type="button" class="btn" id="prp-defend" data-prp="defend"${ok ? '' : ' disabled'}>${PRP.busy === 'defend' ? 'Saving…' : 'Defend with these'}</button>${autoBtn}<button type="button" class="btn ghost" data-prp="def-x">Done</button></div>${defNote}</div>`;
     }
     const ch = PRP.ch, cur = ch ? null : drCur(), chNm = ch ? `<b data-no-tr="">${esc(ch.nm)}</b>` : '', drNm = cur ? `<b data-no-tr="">${esc(cur.nm || 'A nation')}</b>` : '';
-    const say = n === P.PP.PICKS ? `${ch ? `Challenge ${chNm}` : 'Play'} ${inT}${cur ? ` against ${drNm}` : ''} with <b>${t(PRP.pick[0])}</b> and <b>${t(PRP.pick[1])}</b>?` : n === 1 ? `<b>${t(PRP.pick[0])}</b> and one more card.` : ch ? `Pick the two cards you think ${esc(S.nation.name)} beats ${chNm} with.` : cur ? `Pick the two cards you think ${esc(S.nation.name)} beats ${drNm} with.` : `Pick the two cards you think ${esc(S.nation.name)} wins with.`;
+    const fr = isFr(), rv = isRv();
+    const say = n === P.PP.PICKS ? `${fr ? `Play ${chNm} a friendly` : rv ? `Take revenge on ${chNm}` : ch ? `Challenge ${chNm}` : 'Play'} ${inT}${cur ? ` against ${drNm}` : ''} with <b>${t(PRP.pick[0])}</b> and <b>${t(PRP.pick[1])}</b>?` : n === 1 ? `<b>${t(PRP.pick[0])}</b> and one more card.` : ch ? `Pick the two cards you think ${esc(S.nation.name)} beats ${chNm} with.` : cur ? `Pick the two cards you think ${esc(S.nation.name)} beats ${drNm} with.` : `Pick the two cards you think ${esc(S.nation.name)} wins with.`;
     return `<div class="prp-acts"><p class="prp-say" aria-live="polite">${say}</p>
-      <div class="prp-btns"><button type="button" class="btn" id="prp-play" data-prp="play"${ok && tickets ? '' : ' disabled'}>${PRP.busy === 'play' ? (ch ? 'Challenging…' : cur ? 'Playing…' : 'Finding a nation…') : ch ? 'Challenge' : 'Play'}</button>
+      <div class="prp-btns"><button type="button" class="btn" id="prp-play" data-prp="play"${ok && (tickets || fr) ? '' : ' disabled'}>${PRP.busy === 'play' ? (fr || rv ? 'Playing…' : ch ? 'Challenging…' : cur ? 'Playing…' : 'Finding a nation…') : fr ? 'Play the friendly' : rv ? 'Take revenge' : ch ? 'Challenge' : 'Play'}</button>
       <button type="button" class="btn ghost" id="prp-defend" data-prp="defend"${ok ? '' : ' disabled'}>${PRP.busy === 'defend' ? 'Saving…' : 'Defend with these'}</button>${autoBtn}</div>
-      ${tickets ? '' : `<p class="hint prp-out-of">You have no ranked matches left just now. ${P.ppMoreText(0, Date.now())}; your defence still plays.</p>`}
+      ${tickets || fr ? '' : `<p class="hint prp-out-of">You have no ranked matches left just now. ${P.ppMoreText(0, Date.now())}; your defence still plays.</p>`}
       ${defNote}</div>`;
   }
   /* ── the draw (docs/par-pari.md › Who you meet): five nations of the group, face down in a fan; the Lot's turned over
@@ -902,7 +956,14 @@
   }
   /* ── the next match (docs/par-pari.md › Themes): Find a match turns over the three themes offered; choosing one deals
      its five cards ── */
+  /* a friendly match may be played in any of the twelve themes */
+  function frThemes(P) {
+    return `<h2 class="lbl-h">Choose a theme</h2><p class="prt-how">A friendly match may be played in any of the twelve themes: you lay two of its five cards.</p>
+      <div class="prf-ths" role="group" aria-label="The twelve themes">${P.PP_STD.map(k => { const T = thOf(P, k);
+        return `<button type="button" class="prf-th" data-prp="th" data-k="${esc(k)}"${thStyle(T)}${PRP.busy ? ' disabled' : ''}><span class="prf-ti">${thIcon(k)}</span><span><b>${esc(T.n)}</b><small>${T.cn.map(esc).join(' · ')}</small></span></button>`; }).join('')}</div>`;
+  }
   function offerHtml(P, st) {
+    if (isFr()) return frThemes(P);
     const offer = (Array.isArray(st.offer) ? st.offer : []).filter(o => o && thOf(P, o.k)), now = Date.now(), cd = myCd(P, st);
     const up = PRP.found, turning = up && now - PRP.flip < 1800 && !reduced(), D = thOf(P, st.day), C = thOf(P, st.cup);
     const cards = offer.map((o, i) => {
@@ -915,7 +976,7 @@
     }).join('');
     const day = D ? `<p class="prt-day"><span class="prt-dot"${thStyle(D)}>${thIcon(st.day)}</span><span class="prt-dt">Theme of the day: <b>${esc(D.n)}</b>${C ? ` · The Cup’s theme this week: <b>${esc(C.n)}</b>, where a match against a nation of another region counts twice for your region. On Sundays it is the theme of the day.` : ''}</span></p>` : '';
     return `<h2 class="lbl-h">Your next match</h2>${drawHtml(P, st)}${day}
-      <p class="prt-how">${up ? (PRP.ch ? 'Choose the theme of your challenge: you lay two of its five cards.' : 'Choose the theme of your next match: you lay two of its five cards.') : 'Three themes are drawn for every match: the theme of the day, your region’s home ground and one the Lot draws. Never the theme of your last match.'}</p>
+      <p class="prt-how">${up ? (isRv() ? 'Choose the theme of your revenge: you lay two of its five cards.' : PRP.ch ? 'Choose the theme of your challenge: you lay two of its five cards.' : 'Choose the theme of your next match: you lay two of its five cards.') : 'Three themes are drawn for every match: the theme of the day, your region’s home ground and one the Lot draws. Never the theme of your last match.'}</p>
       <div class="prt-offer${up ? '' : ' prt-down'}${turning ? ' prt-turn' : ''}" role="group" aria-label="The three themes">${cards}</div>
       ${up ? '' : `<div class="prp-btns"><button type="button" class="btn" id="prp-find" data-prp="find"${PRP.busy ? ' disabled' : ''}>${PRP.busy === 'find' ? 'Drawing the nations…' : 'Find a match'}</button></div>`}`;
   }
@@ -930,8 +991,8 @@
   }
   function playHtml(P, st) {
     const k = PRP.defTh || PRP.th, T = thOf(P, k);
-    if (!T) return `<section class="prp-week" aria-label="${PRP.ch ? 'Your challenge' : 'Your next match'}">${chHtml(P, st)}${offerHtml(P, st)}</section>` + defsHtml(P, st);
-    const o = (st.offer || []).find(x => x && x.k === k), why = PRP.defTh ? 'Your defence' : o ? WHY[o.why] || '' : '';
+    if (!T) return `<section class="prp-week" aria-label="${isFr() ? 'A friendly match' : isRv() ? 'Your revenge' : PRP.ch ? 'Your challenge' : 'Your next match'}">${chHtml(P, st)}${offerHtml(P, st)}</section>` + defsHtml(P, st);
+    const o = (st.offer || []).find(x => x && x.k === k), why = PRP.defTh ? 'Your defence' : isFr() ? 'Friendly match' : o ? WHY[o.why] || '' : '';
     const btn = PRP.defTh ? '' : '<button type="button" class="btn ghost small" data-prp="th-back">Other themes</button>';
     return `<section class="prp-week prt-on" aria-label="${esc(T.n)}">${PRP.defTh ? '' : chHtml(P, st) + drStrip(P, st)}${bandHtml(P, k, why, btn)}${handHtml(P, st, true, k)}${actsHtml(P, st, k)}</section>` + (PRP.defTh ? '' : defsHtml(P, st));
   }
@@ -978,25 +1039,31 @@
     const d = +Me.d || 0, gn = Me.gn || P.ppGroup((+Me.s || 0) + d).name;
     const out = fin ? `<div class="prp-res prp-${res}" role="status">
         <p class="prp-res-h">${res === 'w' ? `${esc(Me.nm || S.nation.name)} wins${inT}` : res === 'l' ? `${esc(Th.nm || 'They')} win${Th.nm ? 's' : ''}${inT}` : `A draw${inT}`}</p>
-        ${m.tu ? '<p class="prp-prac">Practice: no Seals, none of your matches</p>' : `<p><b class="num">${signed(d)}</b> Seals · ${esc(gn)}</p>`}
+        ${m.tu ? '<p class="prp-prac">Practice: no Seals, none of your matches</p>' : m.fr ? '<p class="prp-prac">A friendly match: no Seals, and neither nation’s record changes</p>' : `<p><b class="num">${signed(d)}</b> Seals · ${esc(gn)}</p>`}
         ${Me.fw && !m.tu && m.cx == null ? `<p class="prb-fwon">First win of the day: <b>+${P.PP.FIRST_WIN}</b> Seals in that</p>` : ''}
         ${m.ch && mine === 'a' && res === 'w' && !m.tu ? (m.cb ? `<p class="prb-fwon prl-cb">Challenge bonus: <b>+${+m.cb}</b> Seals in that, for a nation above you</p>`
           : m.cx != null ? `<p class="prl-cx">A challenge below you: ${+m.cx > 0 ? `the win paid ${Math.round(+m.cx * 100)}%` : 'the win paid nothing'}${Me.fw ? ', the first win of the day with it' : ''}${Me.bk ? ', the comeback with it' : ''}</p>` : '') : ''}
-        ${m.tu || mine !== 'a' ? '' : runHtml(P, m, Me)}
+        ${m.tu || m.fr || mine !== 'a' ? '' : runHtml(P, m, Me)}
         ${whyHtml(P, m, mine)}
         ${PRP.drFoe && mine === 'a' && !PRP.past && !m.tu && !m.ch && Th.u && Th.u !== PRP.drFoe.u ? `<p class="prd-stood">${esc(PRP.drFoe.nm || 'The nation drawn')} could no longer be met (it had defended enough today, or left the matching): ${esc(Th.nm || 'another nation')} stood in.</p>` : ''}
         ${Me.up ? `<p class="prp-up">Promoted to ${esc(gn)}</p>` : rankOf(P, (+Me.s || 0) + d) > rankOf(P, Me.s) && !m.tu ? `<p class="prp-up">Rank up: ${esc(gn)}</p>` : ''}
         ${PRP.newTop && mine === 'a' && !PRP.past ? `<p class="prp-unl">New in the Card Studio: <b>${P.ppUnlocksAt(PRP.newTop).length} pieces</b> for reaching ${esc(P.PP_GROUP_NAME[P.PP_GROUPS[PRP.newTop]])}. <button type="button" class="btn small" data-prp="studio">Open the Card Studio</button></p>` : ''}
-        ${!m.tu && !PRP.past ? crateWait() : ''}
+        ${!m.tu && !m.fr && !PRP.past ? crateWait() : ''}
         <p class="prp-motto2"><i lang="la">Par pari refertur</i></p>${m.tu ? magister(P, tuAfter(P, m)) : ''}</div>` : '';
     const tickets = PRP.st && PRP.st.me ? +PRP.st.me.tickets || 0 : 0;
+    /* a friendly match again, or against the nation of a past match; and the revenge a match just lost allows, once the
+       list has come with it */
+    const frAgain = fin && !m.tu && !Th.npc && Th.u && Th.u !== S.uid && (m.fr || PRP.past) && frLeft() != null
+      ? `<button type="button" class="btn${m.fr ? '' : ' ghost'}" data-prp="fr" data-u="${esc(Th.u)}" data-nm="${esc(Th.nm || '')}" data-rg="${esc(Th.rg || '')}" data-fk="${esc(Th.fk || '')}"${frLeft() && !PRP.busy ? '' : ' disabled'}>${m.fr ? 'Another friendly' : 'Friendly match'}</button>` : '';
+    const lost = fin && !m.tu && res === 'l' && PRP.st && Array.isArray(PRP.st.matches) ? PRP.st.matches.find(x => x && x.id === m.id) : null;
     const btns = fin && m.tu
       ? `<button type="button" class="btn ghost" data-prp="tu-again">Play it again</button><button type="button" class="btn" data-prp="tu-next">${m.tu < P.PP_TUTOR.N ? 'Next practice game' : 'Finish the tutorial'}</button>`
       : fin
-      ? `<button type="button" class="btn ghost" data-prp="close">Back to Par Pari</button>${m.ch && mine === 'a' && !PRP.past ? '<button type="button" class="btn ghost" data-prp="ladder">Back to the ladder</button>' : ''}${mine === 'a' && !PRP.past && PRP.st && PRP.st.me && +PRP.st.me.pt > 0 ? cashBtn(PRP.st.me, ' ghost prp-cash') : ''}${mine === 'a' && tickets && !PRP.past ? '<button type="button" class="btn" data-prp="next">Next match</button>' : ''}`
+      ? `<button type="button" class="btn ghost" data-prp="close">Back to Par Pari</button>${m.ch && mine === 'a' && !PRP.past ? '<button type="button" class="btn ghost" data-prp="ladder">Back to the ladder</button>' : ''}${frAgain}${rvBtn(lost, ' prf-rvb')}${mine === 'a' && !m.fr && !PRP.past && PRP.st && PRP.st.me && +PRP.st.me.pt > 0 ? cashBtn(PRP.st.me, ' ghost prp-cash') : ''}${mine === 'a' && !m.fr && tickets && !PRP.past ? '<button type="button" class="btn" data-prp="next">Next match</button>' : ''}`
       : '<button type="button" class="btn ghost small" data-prp="skip">Skip</button>';
     const band = MT ? `<p class="prt-mband${MT.ev ? ' prt-ev-' + MT.ev : ''}"${thStyle(MT)}><span class="prt-bi">${thIcon(m.th)}</span><b>${esc(MT.n)}</b><i>${esc(MT.line)}</i></p>` : '';
-    const chTag = m.ch ? `<p class="prl-mch">${ICON_LADDER}${mine === 'a' ? 'Your challenge' : `${esc(Th.nm || 'A nation')} challenged you`}</p>` : '';
+    const tag = m.fr ? 'A friendly match' : m.rv ? (mine === 'a' ? 'Your revenge' : `${esc(Th.nm || 'A nation')} sought revenge on you`) : m.ch ? (mine === 'a' ? 'Your challenge' : `${esc(Th.nm || 'A nation')} challenged you`) : '';
+    const chTag = tag ? `<p class="prl-mch">${m.ch ? ICON_LADDER : ''}${tag}</p>` : '';
     /* a pip for every card turned: gold yours, red theirs, hollow level */
     const pips = shown.map(x => `<span class="prd-pip ${x.w === mine ? 'me' : x.w === them ? 'th' : 'lv'}"></span>`).join('');
     return `${band}${chTag}<div class="prp-vs${fin ? ' prd-fin' : ''}">${side(Me, true, res === 'w')}<span class="prp-x" aria-hidden="true"><span>vs</span></span>${side(Th, false, res === 'l')}</div>
@@ -1010,21 +1077,23 @@
     if (!ms.length) return `<section class="prp-list" aria-label="Your matches"><h2 class="lbl-h">Your matches</h2><p class="hint">No matches yet. Every match you play, and every one played against your defence, is listed here.</p></section>`;
     const rows = ms.map(m => {
       const th = m.them || {}, nm = `<b>${esc(th.nm || 'A nation')}</b>`, sc = Array.isArray(m.sc) ? m.sc : [0, 0], d = +m.d || 0;
-      const what = m.role === 'b'
-        ? `${m.ch ? `${nm} challenged you` : `Defended against ${nm}`}: ${m.res === 'w' ? 'held' : m.res === 'l' ? 'lost' : 'a draw'}`
-        : m.ch ? `You challenged ${nm}: ${m.res === 'w' ? 'won' : m.res === 'l' ? 'lost' : 'a draw'}`
+      const what = m.fr
+        ? `${m.role === 'b' ? `${nm} played you a friendly` : `Friendly against ${nm}`}: ${m.res === 'w' ? 'won' : m.res === 'l' ? 'lost' : 'a draw'}`
+        : m.role === 'b'
+        ? `${m.rv ? `${nm} sought revenge on you` : m.ch ? `${nm} challenged you` : `Defended against ${nm}`}: ${m.res === 'w' ? 'held' : m.res === 'l' ? 'lost' : 'a draw'}`
+        : m.ch || m.rv ? `${m.rv ? `Your revenge on ${nm}` : `You challenged ${nm}`}: ${m.res === 'w' ? 'won' : m.res === 'l' ? 'lost' : 'a draw'}`
         : m.res === 'w' ? `You beat ${nm}` : m.res === 'l' ? `${nm} beat you` : `You drew with ${nm}`;
       return `<li class="prp-m prp-${m.res === 'w' ? 'w' : m.res === 'l' ? 'l' : 'd'}${m.seen === false ? ' new' : ''}">
         ${m.seen === false ? '<span class="prp-newtag">New</span>' : ''}
         <span class="prp-mw">${what} <span class="prp-mr">${th.npc ? 'a computer nation, ' : ''}${esc(regName(th.rg))}</span>${thOf(P, m.th) ? ` <span class="prt-mth"${thStyle(thOf(P, m.th))}>${thIcon(m.th)}${esc(thOf(P, m.th).n)}</span>` : ''}</span>
         <span class="prp-msc num">${+sc[0] || 0}–${+sc[1] || 0}</span>
-        <span class="prp-md num${d > 0 ? ' up' : d < 0 ? ' down' : ''}">${signed(d)}${m.up ? ' ▲' : ''}</span>
+        ${m.fr ? '<span class="prp-md prf-no">no Seals</span>' : `<span class="prp-md num${d > 0 ? ' up' : d < 0 ? ' down' : ''}">${signed(d)}${m.up ? ' ▲' : ''}</span>`}
         <span class="prp-mt">${esc(rel(+m.t || Date.now()))}</span>
-        <button type="button" class="btn ghost small" data-prp="see" data-id="${esc(m.id || '')}" data-r="${m.role === 'b' ? 'b' : 'a'}">See the cards</button></li>`;
+        ${rvBtn(m)}<button type="button" class="btn ghost small" data-prp="see" data-id="${esc(m.id || '')}" data-r="${m.role === 'b' ? 'b' : 'a'}">See the cards</button></li>`;
     }).join('');
     /* shown: the server is told once a visit, and the marks stay until the page is next loaded */
     if (st.unseen > 0 && !PRP.seen) { PRP.seen = true; cbCall({ op: 'ppSeen' }).then(() => { if (PRP.st) PRP.st.unseen = 0; try { if (typeof G.awayClear === 'function') G.awayClear(); } catch (e) {} }, () => { PRP.seen = false; }); }
-    return `<section class="prp-list" aria-label="Your matches"><h2 class="lbl-h">Your matches</h2><ol class="prp-ms">${rows}</ol></section>`;
+    return `<section class="prp-list" aria-label="Your matches"><h2 class="lbl-h">Your matches</h2>${ms.some(canRv) ? `<p class="hint prf-note">You have a revenge today: one ranked match against a nation that beat you in the last ${P.PP.REVENGE_FOR / P.PP.DAY} days, even one you met today.</p>` : ''}<ol class="prp-ms">${rows}</ol></section>`;
   }
   function howHtml(P) {
     return `<details class="prp-how"${PRP.how ? ' open' : ''}><summary data-prp="how">How it works</summary>
@@ -1036,7 +1105,9 @@
         <li>A win earns Seals (more against a nation above you), a loss costs some. Everyone starts in Paper III and climbs through ${P.PP_GROUPS.slice(1, -1).map(k => P.PP_GROUP_NAME[k]).join(', ')} to Porphyry. For three matches after you move up, a loss cannot take you back down. Your first win of the day pays ${P.PP.FIRST_WIN} Seals more, and so does a <b>comeback</b>: your next win after ${P.PP.COME_FROM} losses in a row pays ${P.PP.COME_BONUS} more.</li>
         <li>Matches you win in a row fill your <b>Pot</b>: ${P.PP.POT_STEP} Seals for the first, ${P.PP.POT_STEP * 2} for the second, ${P.PP.POT_STEP * 3} for the third and so on, below Gold. Press <b>Cash in</b> and they are yours, or play on for more: a loss empties it. At ${P.PP.POT_MAX} it is full and pays itself out. A draw or a lost defence leaves it alone; a new season starts with an empty one.</li>
         <li>Par Pari opened with a preseason, and Season I starts on ${esc(utcDay(P.PP.S1))}. From then on a season lasts a month, and when one starts every nation is placed again by the group it ended the last one in: ${placeRule(P)}.</li>
-        <li>While you are away your defence plays for you: in each theme your two strongest cards, or the two you chose. A defence lost costs only half. You can play ${P.PP.TICKETS} ranked matches a day (UTC), and ${P.PP.TOPUP} more come at 12:00 UTC, never more than ${P.PP.TICKETS} waiting at once. Every result is shown in the Par Pari chat. The bell tells you what your defence did.</li>
+        <li>While you are away your defence plays for you: in each theme your two strongest cards, or the two you chose. A defence lost costs only half, and your nation defends at most ${P.PP.ATTACKS} ranked matches a day. You can play ${P.PP.TICKETS} ranked matches a day (UTC), and ${P.PP.TOPUP} more come at 12:00 UTC, never more than ${P.PP.TICKETS} waiting at once. Every result is shown in the Par Pari chat. The bell tells you what your defence did.</li>
+        <li>A nation beat you? Once a day you may take <b>revenge</b>: a ranked match against a nation that beat you in the last ${P.PP.REVENGE_FOR / P.PP.DAY} days, even one you met today. Press Revenge beside the match you lost.</li>
+        <li>A <b>friendly match</b> is open to every nation, your allies too: press Friendly on a ladder or on your alliance’s board, or Par Pari friendly on a nation’s page. Any of the twelve themes, no Seals, nothing on either record, ${P.PP.FRIENDLY} a day. You cannot meet that nation in a ranked match for the rest of the day.</li>
         <li><b>Boards</b> show the best of the world, every group, your region and your alliance, of each card of the theme of the day, and the most wins in each theme this week; the <b>Records</b> keep the longest runs, the best days and the biggest upsets for good. Every week the regions play for the <b>Regional Cup</b>: each match against a nation of another region counts for yours, twice in the Cup’s theme of the week. Each season’s champions go into the <b>Hall of Champions</b>. <b>Your record</b> keeps every season: your best and worst cards and themes, your longest run and your nemesis.</li>
         <li>Win 10, 25 and 50 matches in a theme, attacking or defending, for its bronze, silver and gold <b>laurel</b>. The gold one gives you a title for Customise: the Master of that theme. Win in all twelve themes for the <b>Polymath of the Arena</b>.</li>
         <li>Every rank-up gives your nation a <b>reward</b> for Customise, Paper II to Porphyry, each season its own. Reach the Seals for a rank and it is yours for good: dropping back never takes it away, and a rank you skip gives its reward too.</li>
@@ -1068,7 +1139,7 @@
     const sl = +a.s > 0 ? `+${+a.s} Seals` : +a.s < 0 ? `−${-a.s} Seals` : 'No Seals won or lost';
     return `<section class="prb-away" aria-label="While you were away"><h2>While you were away</h2>
       <p>Your defence played <b>${+a.n === 1 ? 'a match' : `${+a.n} matches`}</b>: ${parts}. <b class="num">${esc(sl)}</b>.</p>
-      <p class="hint">They are marked New in your matches below.</p></section>`;
+      <p class="hint">They are marked New in your matches below.${+a.l > 0 && (st.matches || []).some(m => m && m.role === 'b' && canRv(m)) ? ' You have a revenge today: press Revenge beside one you lost.' : ''}</p></section>`;
   }
 
   /* ── why a match ended as it did: the card that won it (ppWhy), and for a loss the nearest card lost (ppNearest) ── */
@@ -1117,7 +1188,7 @@
       prev = kv;
       return `<li class="prb-r${me ? ' me' : ''}"><span class="prb-n num">${o.rank ? o.rank(r, i) : rk}</span><span class="prb-fl">${sideFlag({ u: r.u, fk: r.fk, nm: r.nm }) || '<span class="prp-fl0" aria-hidden="true"></span>'}</span>
         <span class="prb-who"><b data-no-tr="">${esc(r.nm || 'A nation')}</b>${marks(r)}${me ? ' <span class="prb-you">you</span>' : ''}<span class="prb-rg">${esc(regName(r.rg))}</span></span>
-        ${o.val ? o.val(r) : `${groupBadge(P, +r.s || 0, true)}<span class="prb-s"><b class="num">${(+r.s || 0).toLocaleString('en-GB')}</b> <span>Seals</span></span>`}${o.wl === false ? '' : `<span class="prb-wl num" title="Won–lost${+r.d ? '–drawn' : ''}">${wl(r)}</span>`}</li>`;
+        ${o.val ? o.val(r) : `${groupBadge(P, +r.s || 0, true)}<span class="prb-s"><b class="num">${(+r.s || 0).toLocaleString('en-GB')}</b> <span>Seals</span></span>`}${o.wl === false ? '' : `<span class="prb-wl num" title="Won–lost${+r.d ? '–drawn' : ''}">${wl(r)}</span>`}${o.act ? `<span class="prl-act">${o.act(r)}</span>` : ''}</li>`;
     }).join('')}</ol>`;
   }
   /* ── the ladders (docs/par-pari.md › Ladders): each group's ranking this season, a page at a time from the server
@@ -1154,13 +1225,14 @@
   function ladRow(P, r, own, out) {
     const me = !!r.me;
     let act = '';
-    if (own && me) act = '<span class="prl-act"></span>';
-    else if (own && r.no) act = `<span class="prl-act prl-no">${esc((P.PP_MEET_WHY[r.no] || P.PP_MEET_WHY.gone)[0])}</span>`;
-    else if (own) {
+    if (me) act = own || frLeft() != null ? '<span class="prl-act"></span>' : '';
+    else if (!own) { const b = frBtn(r); act = b ? `<span class="prl-act">${b}</span>` : ''; }
+    else if (r.no) { const b = frBtn(r), why = esc((P.PP_MEET_WHY[r.no] || P.PP_MEET_WHY.gone)[0]); act = b ? `<span class="prl-act"><span class="prl-no">${why}</span>${b}</span>` : `<span class="prl-act prl-no">${why}</span>`; }
+    else {
       const win = +r.win || 0, loss = +r.loss || 0;
       const tag = r.b ? `<span class="prl-tag up">+${+r.b} challenge bonus</span>` : r.x != null ? `<span class="prl-tag down">${+r.x > 0 ? `a win pays ${Math.round(+r.x * 100)}%` : 'a win pays nothing'}</span>` : '';
       act = `<span class="prl-act"><button type="button" class="btn small${win > 0 ? '' : ' ghost'}" data-prp="ch" data-u="${esc(r.u)}" aria-label="${esc(`Challenge ${r.nm || 'this nation'}: a win ${win > 0 ? `gains ${win} Seals` : 'gains nothing'}, ${loss ? `a loss costs ${Math.abs(loss)}` : 'a loss costs nothing'}`)}"${out || PRP.busy ? ' disabled' : ''}>Challenge</button>
-        <span class="prl-pay" aria-hidden="true"><span class="num${win > 0 ? ' up' : ''}">${signed(win)}</span> <span class="prl-or">or</span> <span class="num down">${signed(loss)}</span></span>${tag}</span>`;
+        <span class="prl-pay" aria-hidden="true"><span class="num${win > 0 ? ' up' : ''}">${signed(win)}</span> <span class="prl-or">or</span> <span class="num down">${signed(loss)}</span></span>${tag}${frBtn(r)}</span>`;
     }
     return `<li class="prb-r prl-r${me ? ' me' : ''}${own && r.no && !me ? ' prl-off' : ''}"><span class="prb-n num">${r.p != null ? big(r.p) : '·'}</span><span class="prb-fl">${sideFlag({ u: r.u, fk: r.fk, nm: r.nm }) || '<span class="prp-fl0" aria-hidden="true"></span>'}</span>
       <span class="prb-who"><b data-no-tr="">${esc(r.nm || 'A nation')}</b>${marks(r)}${me ? ' <span class="prb-you">you</span>' : ''}<span class="prb-rg">${esc(regName(r.rg))}</span></span>
@@ -1172,7 +1244,7 @@
     const gn = gName(P, bg), own = bg === myG, tickets = Math.max(0, +(st.me || {}).tickets || 0), C = P.PP;
     const intro = own
       ? `<p class="hint prl-how">Every nation in ${esc(gn)} this season, the most Seals first. Challenge one: a win against a nation above you pays a bonus, a Seal for every ${C.CH_STEP} Seals it stands above you, up to +${C.CH_MAX}. Against a nation below you a win pays a tenth less for every ${C.CH_STEP} Seals, and nothing from ${C.CH_STEP * 10} below. A loss costs what it always does.</p>`
-      : `<p class="hint prl-how">Every nation in ${esc(gn)} this season, the most Seals first. You can look at every ladder, and challenge the nations of your own, ${esc(gName(P, myG))}.</p>`;
+      : `<p class="hint prl-how">Every nation in ${esc(gn)} this season, the most Seals first. You can look at every ladder, and challenge the nations of your own, ${esc(gName(P, myG))}.${frLeft() == null ? '' : ' A friendly match is open to any of them.'}</p>`;
     if (!L.rows.length) {
       if (L.busy) return intro + '<p class="hint" role="status">Reading the ladder…</p>';
       if (L.err) return intro + `<div class="info" role="alert">${esc(L.err)} <button type="button" class="btn ghost small" data-prp="lad-retry">Try again</button></div>`;
@@ -1192,6 +1264,14 @@
   /* the challenge on its way: who, where on the ladder, and what a win and a loss would do */
   function chHtml(P, st) {
     const c = PRP.ch; if (!c) return '';
+    if (c.k) {
+      const fr = c.k === 'fr', L = c.lost || null, T = L && thOf(P, L.th), n = frLeft() || 0;
+      const tx = fr ? `No Seals, and neither nation’s record changes. You cannot meet it in a ranked match for the rest of today. You have <b>${n}</b> friendly ${n === 1 ? 'match' : 'matches'} left today.`
+        : `${L ? `It beat you <b>${+L.sc[1] || 0}–${+L.sc[0] || 0}</b>${T ? ' ' + esc(P.ppThemeIn(L.th)) : ''}. ` : ''}Your one revenge of today is a ranked match: a win and a loss move Seals as they always do, and it takes one of your matches.`;
+      return `<div class="prl-chb prf-b" role="note"><span class="prb-fl">${sideFlag(c) || '<span class="prp-fl0" aria-hidden="true"></span>'}</span>
+      <div class="prl-cht"><p class="prl-chh">${fr ? 'Friendly match' : 'Your revenge'}: <b data-no-tr="">${esc(c.nm || 'A nation')}</b> <span class="prb-rg">${esc(regName(c.rg))}</span></p><p>${tx}</p></div>
+      <button type="button" class="btn ghost small" data-prp="ch-x">${fr ? 'Cancel the friendly' : 'Cancel the revenge'}</button></div>`;
+    }
     const me = +(st.me || {}).s || 0, gap = (+c.s || 0) - me, gn = P.ppGroup(me).n || gName(P, P.ppGroup(me).g);
     const potIn = (st.me || {}).pt == null ? 0 : P.ppPotAdd({ s: me, pt: +st.me.pt || 0, pn: +st.me.pn || 0 }, c.x == null ? 1 : +c.x);
     const where = gap > 0 ? `${big(gap)} Seals above you` : gap < 0 ? `${big(-gap)} Seals below you` : 'level with you on Seals';
@@ -1244,7 +1324,7 @@
       const al = posOk() ? PRP.pos.al : undefined, ally = typeof G.myAlly === 'function' ? G.myAlly() : false;
       panel = al === undefined && !posOk() ? '<p class="hint" role="status">Reading the board…</p>'
         : !al ? `<p class="hint">${ally ? 'Your alliance’s board shows its members once they have played Par Pari.' : 'Your nation is in no alliance. Join one, and its members’ standing shows here.'}</p>`
-        : `<p class="hint">Your alliance’s members on the ladder this season. Allies never meet in a ranked match.</p>${boardRows(P, al)}`;
+        : `<p class="hint">Your alliance’s members on the ladder this season. Allies never meet in a ranked match${frLeft() == null ? '' : ': play them in a friendly one, which moves no Seals'}.</p>${boardRows(P, al, frLeft() == null ? {} : { act: frBtn })}`;
     } else if (v === 'cards') {
       const d = bdGet('ppBoard/c-' + bg), th = st.day, D = thOf(P, th), hand = handOf(P, th);
       const ok = d && d.th === th && d.cards;
@@ -1371,6 +1451,8 @@
     /* a rank-up still to be told (the player had left the page, or the cards were turning) */
     if (PRP.rk && PRP.rk.length && !PRP.tick) setTimeout(rankPop, Math.max(120, (PRP.rkAt || 0) - Date.now()));
     if (!st) return head + (PRP.err ? `<div class="info" role="alert">${esc(PRP.err)} <button type="button" class="btn ghost small" data-prp="reload">Try again</button></div>` : '<p class="hint prp-loading" role="status">Dealing the cards…</p>');
+    /* a friendly match asked for on a nation's page (prpFriend, 2026-12-20-par-pari.js) */
+    if (PRP.want && open) { const w = PRP.want; PRP.want = null; friendly(w); }
     const msg = PRP.msg ? `<div class="info prp-msg" role="alert">${esc(PRP.msg)}</div>` : '';
     if (!open) {
       const opens = `${utcDay(+st.start || P.PP.START)} at 00:00 UTC`;
@@ -1783,7 +1865,7 @@
     if (k === 'cash') { cash(); return; }
     if (k === 'th') {
       const t = el.dataset.k, st = PRP.st;
-      if (!st || PRP.busy || !PRP.found || !thOf(P, t) || !(st.offer || []).some(o => o && o.k === t)) return;
+      if (!st || PRP.busy || !PRP.found || !thOf(P, t) || !(isFr() ? P.PP_STD.includes(t) : (st.offer || []).some(o => o && o.k === t))) return;
       PRP.th = t; PRP.defTh = ''; PRP.pick = []; PRP.msg = ''; render(); return;
     }
     if (k === 'th-back') { PRP.th = ''; PRP.defTh = ''; PRP.pick = []; PRP.found = true; PRP.flip = 0; PRP.msg = ''; render(); return; }
@@ -1849,13 +1931,24 @@
     if (k === 'ch') {
       const st = PRP.st, L = PRP.lad[myG()], r = L && L.rows.find(x => x.u === el.dataset.u);
       if (!st || PRP.busy || !r || r.no || r.me) return;
-      PRP.ch = { u: r.u, nm: r.nm, rg: r.rg, fk: r.fk, s: +r.s || 0, p: r.p, win: +r.win || 0, loss: +r.loss || 0, ...(r.b ? { b: +r.b } : {}), ...(r.x != null ? { x: +r.x } : {}), ...(r.v ? { v: 1 } : {}), ...(r.pf ? { pf: 1 } : {}), ...(r.oc ? { oc: 1 } : {}) };
-      PRP.boards = false; PRP.rec = false; PRP.studio = false; PRP.tu = null; PRP.th = ''; PRP.defTh = ''; PRP.pick = []; PRP.found = true; PRP.flip = Date.now(); PRP.msg = '';
-      render(); setTimeout(() => { if (S.view === 'parpari' && !PRP.match) render(); }, 1900);
-      try { const el2 = document.querySelector('.prp-week'); if (el2 && el2.scrollIntoView) el2.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e2) {}
+      chSet({ u: r.u, nm: r.nm, rg: r.rg, fk: r.fk, s: +r.s || 0, p: r.p, win: +r.win || 0, loss: +r.loss || 0, ...(r.b ? { b: +r.b } : {}), ...(r.x != null ? { x: +r.x } : {}), ...(r.v ? { v: 1 } : {}), ...(r.pf ? { pf: 1 } : {}), ...(r.oc ? { oc: 1 } : {}) });
+      chShow();
       return;
     }
-    if (k === 'ch-x') { PRP.ch = null; PRP.th = ''; PRP.pick = []; PRP.msg = ''; render(); return; }
+    /* a friendly match against the nation of the row, the board or the match shown; the day's revenge for a match lost */
+    if (k === 'fr') {
+      const D = el.dataset;
+      if (friendly({ u: D.u, nm: D.nm, rg: D.rg, fk: D.fk })) chShow(); else { render(); if (PRP.msg) toast(PRP.msg); }
+      return;
+    }
+    if (k === 'rv') {
+      const st = PRP.st, m = st && Array.isArray(st.matches) ? st.matches.find(x => x && x.id === el.dataset.id) : null;
+      if (PRP.busy || !canRv(m) || !(+st.me.tickets > 0)) return;
+      chSet({ k: 'rv', id: m.id, u: m.them.u, nm: m.them.nm || 'A nation', rg: m.them.rg || '', ...(m.them.fk ? { fk: m.them.fk } : {}), lost: { sc: Array.isArray(m.sc) ? m.sc : [0, 0], th: m.th || '' } });
+      chShow();
+      return;
+    }
+    if (k === 'ch-x') { chOff(); PRP.msg = ''; render(); return; }
     if (k === 'bg') { const g = Math.floor(+el.dataset.g); if (g >= 0 && g <= P.PP_TOP) { PRP.bg = g; render(); } return; }
     if (k === 'cd-reset') { PRP.cdd = { ...P.PP_CD0, w: '' }; PRP.msg = ''; render(); return; }
     if (k === 'cd-save') { saveCd(); return; }

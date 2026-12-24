@@ -15,6 +15,7 @@
 .prl-tag.up{background:color-mix(in srgb,#c9a227 24%,transparent);color:var(--ink)}
 .prl-tag.down{color:var(--ink-3)}
 .prl-no{align-self:center;font-size:12px;color:var(--ink-3);white-space:nowrap}
+.prl-act>.prl-no{align-self:auto}
 .prl-off .prb-who,.prl-off .prb-s{opacity:.75}
 .prl-out{color:var(--down)}
 .prl-chb{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--rule));border-radius:14px;background:color-mix(in srgb,var(--accent) 8%,var(--sheet))}
@@ -25,9 +26,23 @@
 .prl-chh .prc-laurel{width:15px;height:15px;vertical-align:-2px}
 .prl-mch{margin:0 0 6px;text-align:center;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
 .prl-cx{font-size:13px;color:var(--ink-2)}
+/* friendly matches and the revenge (docs/par-pari.md › Friendly matches, › Revenge): the twelve themes to choose from,
+   the button on a row, the revenge beside a match lost. --prt-a and --prt-b are the theme's colours (thStyle) */
+.prf-ths{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:6px 0 14px}
+.prf-th{display:flex;align-items:center;gap:11px;padding:10px 12px;border:1px solid var(--rule);border-left:5px solid var(--prt-a);border-radius:12px;background:var(--sheet);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.prf-th:hover{border-color:var(--prt-a)}
+.prf-th:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.prf-ti{flex:none;width:36px;height:36px;padding:7px;border-radius:50%;background:var(--prt-a);color:var(--prt-b)}
+.prf-th b{display:block;font-family:var(--f-display);font-size:17px;line-height:1.2}
+.prf-th small{display:block;margin-top:2px;font-size:12px;line-height:1.35;color:var(--ink-2)}
+.prf-lk{min-height:24px;white-space:nowrap}
+.prf-lk:disabled{opacity:.55;cursor:default}
+.prf-no{font-size:12px;color:var(--ink-3)}
+.prf-note{margin:0 0 6px}
 @media (max-width:560px){
   .prl-rows .prb-r{flex-wrap:wrap;row-gap:4px}
   .prl-act{flex-basis:100%;flex-direction:row;justify-content:flex-end;align-items:center;gap:8px;min-width:0}
   .prl-chb{flex-wrap:wrap}
+  .prl-chb .prl-cht{flex:1 1 calc(100% - 60px)}
   .prl-chb .btn{margin-left:auto}
 }

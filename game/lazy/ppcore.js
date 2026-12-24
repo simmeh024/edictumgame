@@ -31,7 +31,10 @@ const PP = Object.freeze({
   TOPUP: 25, TOPUP_AT: 12 * 3600000,
   DRAW: 5,                         // the nations Find a match draws, face down; the Lot turns one over (ppDrawTurn)
   SWAPS: 1,                        // the free swaps of a match: another of the nations drawn turned over in its place
-  ATTACKS: 5,                      // ranked matches a nation defends a day
+  ATTACKS: 12,                     // ranked matches a nation defends a day; 23 Dec 2026: 12 (was 5), so players keep meeting players at 50 attacks a day
+  FRIENDLY: 10,                    // friendly matches a nation starts a day (UTC): no Seals, nothing on its ranked record
+  /* a revenge (ppRevengeWhy): one a UTC day, on a nation that beat this one no longer than this ago */
+  REVENGE_FOR: 7 * 86400000,
   AGE: 86400000,                   // a nation plays once it is a day old
   GUEST_CAP: 899,                  // a guest nation stops at the top of Vellum
   SHIELD: 3,                       // matches after a promotion that cannot take it back
@@ -69,6 +72,8 @@ const PP = Object.freeze({
 });
 /* the most nations one can meet on a day (mt): every match of the limit an attack on another one, and every defence */
 const PP_MET = PP.TICKETS + PP.TOPUP + PP.ATTACKS;
+/* the matches avenged a record remembers (rvm): one a day, and none older than PP.REVENGE_FOR can be avenged again */
+const PP_RV_KEEP = Math.ceil(PP.REVENGE_FOR / PP.DAY) + 1;
 
 /* the groups, lowest first; each but the last has three divisions of PP.DIV Seals (III, II, I) */
 const PP_GROUPS = Object.freeze(['paper', 'parchment', 'vellum', 'bronze', 'marble', 'gold', 'porphyry']);
@@ -336,6 +341,7 @@ function ppRecord(L) {
     c1: Math.min(PP_TOP, n(o.c1)), fw: n(o.fw), bs: Math.max(n(o.bs), n(o.st)), xa: three(o.xa), xd: three(o.xd), cs, nb, ay,
     tr, tq, lt: typeof o.lt === 'string' && PP_THEME[o.lt] ? o.lt : '',
     fx: n(o.fx) & PP_FEAT_ALL, rb: ppRegions(o.rb),
+    rvd: n(o.rvd), rvm: Array.isArray(o.rvm) ? o.rvm.filter(x => typeof x === 'string' && /^[A-Za-z0-9]{1,40}$/.test(x)).slice(-PP_RV_KEEP) : [],
     dw: n(o.dw), bsd: n(o.bsd), bd: n(o.bd), bdd: n(o.bdd), bu: n(o.bu),
     bux: o.bux && typeof o.bux === 'object' && n(o.bu) > 0 ? { u: typeof o.bux.u === 'string' ? o.bux.u.slice(0, 128) : '', n: String(o.bux.n || '').slice(0, 80), t: n(o.bux.t) } : null };
 }
@@ -473,6 +479,7 @@ function ppSettle(L0, ev) {
     ay: ev.role === 'b' ? { n: (R.ay ? R.ay.n : 0) + 1, w: (R.ay ? R.ay.w : 0) + (ev.res === 'w' ? 1 : 0), l: (R.ay ? R.ay.l : 0) + (ev.res === 'l' ? 1 : 0),
       d: (R.ay ? R.ay.d : 0) + (ev.res === 'd' ? 1 : 0), s: (R.ay ? R.ay.s : 0) + (s2 - s), f: R.ay && R.ay.f ? R.ay.f : now, t: now } : R.ay,
     tr: th ? { ...R.tr, [th]: bump(R.tr[th] || [0, 0, 0], true) } : R.tr, tq, lt: ev.role === 'a' && th ? th : R.lt,
+    ...(ev.role === 'a' && ev.rv ? { rvd: day, rvm: [...R.rvm.filter(x => x !== ev.rv), ev.rv].slice(-PP_RV_KEEP) } : {}),
     dw, fx: R.fx | ppFeats(ev, s, dw), rb: org && !R.rb.includes(org) ? [...R.rb, org].slice(0, PP.REGIONS) : R.rb };
   const gap = Math.round((+ev.opp || 0) - s);
   if (dw > R.bd) { out.bd = dw; out.bdd = day; }
@@ -490,7 +497,7 @@ function ppDayStat(m, x = {}) {
   const M = m && typeof m === 'object' ? m : {}, A = M.A || {}, B = M.B || {}, n = v => Number.isFinite(+v) ? Math.round(+v) : 0;
   const win = M.win === 'a' || M.win === 'b' ? M.win : '', npc = !!(M.npc || B.npc), th = typeof M.th === 'string' && PP_THEME[M.th] ? M.th : '';
   const gap = win === 'a' ? n(B.s) - n(A.s) : win === 'b' ? n(A.s) - n(B.s) : 0;
-  const o = { m: 1, n: npc ? 1 : 0, ch: M.ch ? 1 : 0, aw: win === 'a' ? 1 : 0, bw: win === 'b' ? 1 : 0, dr: win ? 0 : 1,
+  const o = { m: 1, n: npc ? 1 : 0, ch: M.ch ? 1 : 0, rv: M.rv ? 1 : 0, aw: win === 'a' ? 1 : 0, bw: win === 'b' ? 1 : 0, dr: win ? 0 : 1,
     ap: Math.max(0, n(A.d)), am: Math.max(0, -n(A.d)), bp: npc ? 0 : Math.max(0, n(B.d)), bm: npc ? 0 : Math.max(0, -n(B.d)),
     up: (A.up ? 1 : 0) + (B.up && !npc ? 1 : 0), fw: A.fw ? 1 : 0, us: !npc && win && gap >= PP.UPSET ? 1 : 0,
     g: { [String(ppGroup(n(A.s)).g)]: 1 } };
@@ -793,28 +800,60 @@ function ppThemeTk(tq, wk) {
 const ppStats = s => Object.fromEntries(PP_DECK.map(st => [st, ppVal(s, st)]));
 
 /* May the matching, or a challenge, put them (a ladder record of another nation, with u its id, g its group, al its
-   alliance, at its last Par Pari) against me? Never myself, another group, my own alliance, one I met today, one
-   asleep, or one that has already defended PP.ATTACKS times today. ppMeetWhy says why not ('' when they may meet). */
-function ppMeetWhy(me, them, now) {
+   alliance, at its last Par Pari) against me? Never myself, another group, my own alliance, one I met today, one I
+   played a friendly match against today (me.fm, from its ppHand record), one asleep, or one that has already defended
+   PP.ATTACKS times today. A revenge (rv) may meet a nation it met today, and one that has changed group since.
+   ppMeetWhy says why not ('' when they may meet). */
+function ppMeetWhy(me, them, now, rv = false) {
   if (!them || !me) return 'gone';
   if (them.u === me.u) return 'self';
-  if (them.g !== me.g) return 'group';
+  if (!rv && them.g !== me.g) return 'group';
   if (me.al && them.al === me.al) return 'ally';
-  if (ppToday(me, now).mt.includes(them.u)) return 'met';
+  if (!rv && ppToday(me, now).mt.includes(them.u)) return 'met';
+  if (Array.isArray(me.fm) && me.fm.includes(them.u)) return 'friend';
   if (!(+them.at > 0) || now - them.at > PP.ASLEEP) return 'asleep';
   return ppToday(them, now).df < PP.ATTACKS ? '' : 'busy';
 }
-const ppCanMeet = (me, them, now) => !ppMeetWhy(me, them, now);
+const ppCanMeet = (me, them, now, rv = false) => !ppMeetWhy(me, them, now, rv);
 /* why a nation of the ladder cannot be challenged, in a few words for its row (and the whole sentence, refused) */
 const PP_MEET_WHY = Object.freeze({
   self: ['You', 'You cannot challenge your own nation.'],
   group: ['Another ladder', 'You can only challenge a nation of your own ladder.'],
   ally: ['Your ally', 'Allies never meet in a ranked match.'],
   met: ['Met today', 'You have already met that nation today. Challenge it again tomorrow.'],
+  friend: ['Friendly today', 'You have played a friendly match against that nation today, so you cannot meet it in a ranked one until tomorrow.'],
   asleep: ['Away', 'That nation has not played Par Pari for two weeks: it is out of the matching until it plays again.'],
-  busy: ['Defended enough today', `That nation has already defended ${PP.ATTACKS} times today. Challenge it again tomorrow.`],
-  gone: ['Not on the ladder', 'That nation is no longer on the ladder.']
+  busy: ['Defended enough today', `That nation has already defended ${PP.ATTACKS} times today. Try it again tomorrow.`],
+  gone: ['Not on the ladder', 'That nation is no longer on the ladder.'],
+  /* a friendly match only (ppFriendly) */
+  next: ['Your next match', 'That is the nation of your next ranked match. Play that one first.'],
+  off: ['Not now', 'That nation cannot be played just now.']
 });
+
+/* ── a revenge (docs/par-pari.md › Revenge): one ranked match a UTC day against a nation that beat this one, at its
+   defence or against it, in the last PP.REVENGE_FOR. L: the avenger's record (rvd: the day of its last revenge, rvm:
+   the matches avenged); id and m: the match lost, as ppMatch keeps it; uid: the avenger. Why not, or '' when it may ── */
+function ppRevengeWhy(L, id, m, uid, now) {
+  const R = ppRecord(L);
+  if (!m || typeof m !== 'object' || !uid || m.fr || m.npc || !m.A || !m.B) return 'none';
+  const a = m.A.u === uid, foe = a ? m.B : m.A;
+  if (!a && m.B.u !== uid || !foe.u || foe.u === uid || foe.npc || m.win !== (a ? 'b' : 'a')) return 'none';
+  if (R.rvm.includes(id)) return 'done';
+  if (!(now - (+m.t || 0) <= PP.REVENGE_FOR)) return 'old';
+  return R.rvd === ppDay(now) ? 'used' : '';
+}
+const PP_REVENGE_WHY = Object.freeze({
+  none: 'A revenge is for a match you lost to another player’s nation.',
+  done: 'You have already taken your revenge for that match.',
+  old: `That match is over a week old: a revenge is taken within ${PP.REVENGE_FOR / PP.DAY} days.`,
+  used: 'You have taken your revenge of today. The next one comes at 00:00 UTC.'
+});
+
+/* ── friendly matches (docs/par-pari.md › Friendly matches): the nations this one played a friendly match against today,
+   kept on its ppHand record (fm: {d: the UTC day, u: [one a match]}) ── */
+function ppFriends(fm, now) {
+  return fm && typeof fm === 'object' && +fm.d === ppDay(now) && Array.isArray(fm.u) ? fm.u.filter(x => typeof x === 'string').slice(0, PP.FRIENDLY) : [];
+}
 
 /* The places of a page of a ladder's ranking (its rows' Seals, the most first): equal Seals share a place (1, 1, 3),
    counted on the whole ladder. gt: the nations with more Seals than the page's first row; eq: the nations with as many.
@@ -1543,5 +1582,5 @@ function ppTutor(k, hand, sa, seed) {
   for (const st of PP_DECK) sb[st] = ppClamp(ppVal(sa, st) + ppStep(Math.round((rnd() * 24 - 12) * 10) / 10, st), st);
   return { sb, pb: ppAuto(hand, sb), hint: [], show: false };
 }
-return Object.freeze({PP, PP_GROUPS, PP_GROUP_NAME, PP_TOP, PP_VICTOR, PP_GROUP_SEALS, PP_FEAT, PP_FEAT_ALL, PP_STATS, PP_G, PP_MOST, PP_LEAST, PP_STAT_NAME, PP_FIGS, PP_DECK, PP_MAX, ppMax, PP_UNIT, ppFigs, ppNums, ppWeek, ppWeekStart, ppSeasonStart, ppSeasonEnd, ppSeason, ppDay, ppOpen, ppCard, ppKind, ppRng, ppShuffle, ppHand, ppVal, ppTake, ppStrength, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, PP_RUNG_TOP, ppRung, ppRungName, PP_PLACE, ppPlace, ppGain, ppLoss, ppChallenge, ppRecord, ppRoll, ppToday, ppAfterNoon, ppTickets, ppMoreAt, ppMoreText, ppDrawTurn, ppPotOpen, ppPotAdd, ppCashIn, ppSwapsLeft, ppSettle, ppDayStat, ppStatAdd, ppCardTally, ppFoeTally, ppWhy, ppNearest, ppCardRates, ppBestWorst, ppNemesis, ppStrengths, ppCupTable, PP_THEMES, PP_THEME, PP_STD, PP_STD_ALL, ppThemeCard, ppThemeIn, PP_HOME, ppHome, ppSaturnalia, ppCupTheme, ppDayTheme, ppOffer, ppThemeCards, ppMastery, ppThemeBits, ppThemeNew, ppThemeKeep, ppThemeRates, ppBestWorstTheme, ppRegionOk, ppRegions, ppFeats, PP_HONOURS, ppHonours, ppHonoursClean, ppHonoursNew, ppHonoursKeep, ppThemeTk, ppStats, ppMeetWhy, ppCanMeet, PP_MEET_WHY, ppRankPlaces, ppLineId, PP_GATE, PP_BRASS, PP_LV_G, PP_VASE, PP_OLIVE, PP_CD_ALL, PP_WON_BY, ppWonBy, ppHas, PP_STUDIO_AT, PP_STUDIO_KINDS, PP_STUDIO, PP_TONES, PP_SEAL_TONES, PP_CD0, PP_PACK_BACKS, ppPackBack, ppCdClean, ppCd, ppCdCheck, ppUnlocksAt, ppUnlocked, ppStudioLv, PP_CRATE_SEASON, PP_CRATES, PP_CRATE_ALL, PP_CRATE_IDS, ppCrateBits, ppCrateIds, ppCrateNew, ppCrateKeep, PP_RUNGS, PP_RUNG_IDS, ppRungs, ppRungIds, ppFirstGate, ppOliveCrown, ppRungNew, ppRungKeep, ppInitials, ppBackSvg, ppPackBackSvg, ppSealSvg, PP_TUTOR, ppTutor});
+return Object.freeze({PP, PP_GROUPS, PP_GROUP_NAME, PP_TOP, PP_VICTOR, PP_GROUP_SEALS, PP_FEAT, PP_FEAT_ALL, PP_STATS, PP_G, PP_MOST, PP_LEAST, PP_STAT_NAME, PP_FIGS, PP_DECK, PP_MAX, ppMax, PP_UNIT, ppFigs, ppNums, ppWeek, ppWeekStart, ppSeasonStart, ppSeasonEnd, ppSeason, ppDay, ppOpen, ppCard, ppKind, ppRng, ppShuffle, ppHand, ppVal, ppTake, ppStrength, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, PP_RUNG_TOP, ppRung, ppRungName, PP_PLACE, ppPlace, ppGain, ppLoss, ppChallenge, ppRecord, ppRoll, ppToday, ppAfterNoon, ppTickets, ppMoreAt, ppMoreText, ppDrawTurn, ppPotOpen, ppPotAdd, ppCashIn, ppSwapsLeft, ppSettle, ppDayStat, ppStatAdd, ppCardTally, ppFoeTally, ppWhy, ppNearest, ppCardRates, ppBestWorst, ppNemesis, ppStrengths, ppCupTable, PP_THEMES, PP_THEME, PP_STD, PP_STD_ALL, ppThemeCard, ppThemeIn, PP_HOME, ppHome, ppSaturnalia, ppCupTheme, ppDayTheme, ppOffer, ppThemeCards, ppMastery, ppThemeBits, ppThemeNew, ppThemeKeep, ppThemeRates, ppBestWorstTheme, ppRegionOk, ppRegions, ppFeats, PP_HONOURS, ppHonours, ppHonoursClean, ppHonoursNew, ppHonoursKeep, ppThemeTk, ppStats, ppMeetWhy, ppCanMeet, PP_MEET_WHY, ppRevengeWhy, PP_REVENGE_WHY, ppFriends, ppRankPlaces, ppLineId, PP_GATE, PP_BRASS, PP_LV_G, PP_VASE, PP_OLIVE, PP_CD_ALL, PP_WON_BY, ppWonBy, ppHas, PP_STUDIO_AT, PP_STUDIO_KINDS, PP_STUDIO, PP_TONES, PP_SEAL_TONES, PP_CD0, PP_PACK_BACKS, ppPackBack, ppCdClean, ppCd, ppCdCheck, ppUnlocksAt, ppUnlocked, ppStudioLv, PP_CRATE_SEASON, PP_CRATES, PP_CRATE_ALL, PP_CRATE_IDS, ppCrateBits, ppCrateIds, ppCrateNew, ppCrateKeep, PP_RUNGS, PP_RUNG_IDS, ppRungs, ppRungIds, ppFirstGate, ppOliveCrown, ppRungNew, ppRungKeep, ppInitials, ppBackSvg, ppPackBackSvg, ppSealSvg, PP_TUTOR, ppTutor});
 };

@@ -34,7 +34,7 @@ function ppChatLineIn(v){
   const c=(Array.isArray(v.c)?v.c:[]).map(x=>Array.isArray(x)?[x[0],x[1]]:x&&typeof x==='object'?[x.c,x.w]:[]).filter(x=>typeof x[0]==='string'&&/^[a-z]+[+-]$/.test(x[0])).slice(0,20).map(x=>[x[0],x[1]==='a'||x[1]==='b'?x[1]:'']);
   const sc=Array.isArray(v.sc)?v.sc.slice(0,2).map(n=>Math.max(0,Math.floor(+n||0))):[0,0];
   /* the match's theme (docs/par-pari.md › Themes): a name of letters only, drawn only if the rules know it */
-  return {m:typeof v.m==='string'?v.m.slice(0,40):'',w:Number.isInteger(v.w)?v.w:0,th:typeof v.th==='string'&&/^[a-z]{2,16}$/.test(v.th)?v.th:'',A,B,c,sc:[sc[0]||0,sc[1]||0],win:v.win==='a'||v.win==='b'?v.win:'',...(v.ch===1?{ch:1}:{})};
+  return {m:typeof v.m==='string'?v.m.slice(0,40):'',w:Number.isInteger(v.w)?v.w:0,th:typeof v.th==='string'&&/^[a-z]{2,16}$/.test(v.th)?v.th:'',A,B,c,sc:[sc[0]||0,sc[1]||0],win:v.win==='a'||v.win==='b'?v.win:'',...(v.ch===1?{ch:1}:{}),...(v.rvg===1?{rv:1}:{})};
 }
 /* the Par Pari chat's lines: a result is kept as sys 'pp', with its own fields (pp); its flags are asked for at once */
 rgcLineOf=(f=>function(d,w){const o=f.apply(this,arguments);
@@ -96,7 +96,7 @@ function ppChatLine(m,me,mod){
   const up=ups.length?`<p class="ppc-up">${PP_CHAT_LAUREL}${ups.map(S=>`<span><b data-no-tr="">${esc(S.nm)}</b> moves up to <b data-no-tr="">${esc(S.gn)}</b></span>`).join(' ')}</p>`:'';
   const score=`<span class="ppc-sc" aria-hidden="true"><b>${L.sc[0]}</b><span>–</span><b>${L.sc[1]}</b></span>`;
   const T=L.th&&P&&P.PP_THEME?P.PP_THEME[L.th]:null,thm=T?` · <span class="ppc-th" style="--prt-a:${T.tone[0]};--prt-b:${T.tone[1]}">${esc(T.n)}</span>`:'';
-  return `<li class="rgc-l rgc-sys ppc-res${mine?' me':''}${L.win?'':' ppc-draw'}${RGC.goto===m.id?' flash':''}" data-id="${i}"><p class="rgc-sh"><span>Par Pari · <span>${L.ch?(L.win?'A challenge':'A challenge, drawn'):L.win?'Ranked match':'A draw'}</span>${thm}</span><time datetime="${new Date(m.t).toISOString()}" title="${esc(when)}">${esc(fmtTime(m.t))}</time></p>`
+  return `<li class="rgc-l rgc-sys ppc-res${mine?' me':''}${L.win?'':' ppc-draw'}${RGC.goto===m.id?' flash':''}" data-id="${i}"><p class="rgc-sh"><span>Par Pari · <span>${L.rv?(L.win?'A revenge':'A revenge, drawn'):L.ch?(L.win?'A challenge':'A challenge, drawn'):L.win?'Ranked match':'A draw'}</span>${thm}</span><time datetime="${new Date(m.t).toISOString()}" title="${esc(when)}">${esc(fmtTime(m.t))}</time></p>`
     +`<div class="rgc-sw ppc-sw"><div class="ppc-body"><p class="${P?'u-sr':'ppc-x'}" data-no-tr="">${esc(m.x)}</p><div class="ppc-vs">${ppChatSide(L.A,'a',L.win)}${score}${ppChatSide(L.B,'b',L.win)}</div>${ppChatChips(P,L)}${up}`
     +`<p class="ppc-ft"><a href="#parpari" data-act="go" data-v="parpari">Open Par Pari</a></p></div>${menu}</div>`
     +`${rgcRxs(m,me)}${RGC.ask&&RGC.ask.id===m.id?rgcAsk(m,'Par Pari',false):''}</li>`;
