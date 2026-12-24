@@ -10,7 +10,7 @@
 // (emulators only; functions/parpari.js, ppClockNow).
 //   npm run test:parpari-e2e        PP_SHOTS=<folder> keeps a picture of the themes, the hand and the match
 import { player, open, ready, ownSave, found, register, until, check, finish, text, nav, clearEmulators, sleep, setClaims, FS_HOST, PROJECT } from './lib.mjs';
-import { PP, ppSeason, PP_THEME, ppThemeCards, ppThemeCard, ppThemeIn } from '../functions/parpari-core.js';
+import { PP, PP_UNIT, ppCard, ppSeason, PP_THEME, ppThemeCards, ppThemeCard, ppThemeIn } from '../functions/parpari-core.js';
 import { inflateRawSync } from 'node:zlib';
 import { createRequire } from 'node:module';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
@@ -88,8 +88,10 @@ check('choosing a theme deals its five cards, under its band', await dealt(A) &&
 const art = await A.$$eval('.prp-hand .prp-card .prp-art', l => l.map(el => ({ h: el.offsetHeight, w: el.offsetWidth, m: !!el.querySelector('svg.prp-art-m g'), dir: (el.querySelector('.prp-dir') || {}).textContent })));
 check('each face wears its painted window, the motif drawn and the direction on its foot', art.length === PP.HAND && art.every(a => a.m && a.h >= 50 && a.w >= 80 && /^(Higher|Lower) wins$/.test(a.dir || '')), JSON.stringify(art));
 const hand = await cards(A);
+/* the theme of the day changes at 00:00 UTC, and some themes hold a figure with a unit of its own (Deepest in Debt: 45.7%) */
+const unit = i => PP_UNIT[ppCard(ppThemeCards(TH)[i]).s] || '';
 check('each with its themed name, the stat in small print, the nation’s own number and its place in its region', hand.map(c => c.t).join() === ppThemeCards(TH).map(id => ppThemeCard(TH, id)).join()
-  && hand.every(c => /[▲▼]$/.test(c.st) && /^\d+\.\d$/.test(c.v) && /^\d+(st|nd|rd|th) of \d+ in /.test(c.pl)), JSON.stringify(hand));
+  && hand.every((c, i) => /[▲▼]$/.test(c.st) && c.v.endsWith(unit(i)) && /^\d+\.\d$/.test(c.v.slice(0, c.v.length - unit(i).length)) && /^\d+(st|nd|rd|th) of \d+ in /.test(c.pl)), JSON.stringify(hand));
 check('its defence in the theme was chosen for it', (await A.$$('.prp-card.def')).length === 2 && /chosen for you/.test(await text(A, '.prp-defnote')), await text(A, '.prp-acts'));
 check('Play waits for two cards', await A.$eval('#prp-play', b => b.disabled));
 await A.waitForTimeout(2600); /* the deal: every card turned over before the picture */
