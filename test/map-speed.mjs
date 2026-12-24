@@ -51,9 +51,15 @@ await page.waitForFunction(() => window.__game && window.__game.S.nation && wind
 const go = async v => { await page.evaluate(v => { location.hash = '#' + v; }, v); await until(() => page.evaluate(v => window.__game.S.view === v, v)); };
 const act = a => page.evaluate(a => { const b = document.createElement('button'); b.dataset.act = a; document.body.appendChild(b); b.click(); b.remove(); }, a);
 await go('map'); await sleep(400);
-await act('map-suggest'); await act('settle'); await until(() => page.evaluate(() => (window.__game.S.nation.cities || []).length > 0)); await sleep(300);
-await page.evaluate(() => { const b = [...document.querySelectorAll('[role="dialog"] button')].find(x => /^Later$/.test(x.textContent.trim())); if (b) b.click(); });
 const draws = () => page.evaluate(() => window.__draws);
+await act('map-suggest'); const d0 = await draws(); await act('settle'); await until(() => page.evaluate(() => (window.__game.S.nation.cities || []).length > 0)); await sleep(300);
+await page.evaluate(() => { const b = [...document.querySelectorAll('[role="dialog"] button')].find(x => /^Later$/.test(x.textContent.trim())); if (b) b.click(); });
+/* The first map open on a page works out its sea, a slice at a time, and draws the map once more when the sea is in: a
+   picture without a page of its own. It came a second or two after settling, 20 seconds on a page slowed six times, and in
+   the first count below it left no picture to spare (CI, 24 December 2026: {n:3, ch:2}). So the counting starts after it:
+   the settled page's picture, the sea's, and then nothing more for a second and a half. */
+await until(async () => await draws() >= d0 + 2, 30000);
+for (let k = 0, d = -1; k < 8; k++) { const x = await draws(); if (x === d) break; d = x; await sleep(1500); }
 /* The pictures drawn (n) while f runs and ms pass, and the times the page changed meanwhile (ch: each batch of changes
    to #app, the map's own canvases and tooltip aside). The game's clock may draw the page again in the window (a
    countdown in the panel), and each such page is a picture of its own; what must not happen is more pictures than

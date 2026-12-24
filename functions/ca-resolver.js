@@ -35,6 +35,7 @@ import { MARCH_ARRIVE_DUE, MARCH_GROUND_DUE } from './ca-march-due.js';
 import { PHASE_UP_DUE } from './ca-phase.js';
 import { powerTitles } from './ca-power.js';
 import { ORDER_UP_DUE } from './ca-order.js';
+import { REFIT_UP_DUE } from './ca-refit.js';
 import { CASUS_DUE } from './ca-casus-due.js';
 
 export const CA_DUE = 'caDue';
@@ -55,6 +56,7 @@ export const RES_KINDS = Object.freeze({
   ground: MARCH_GROUND_DUE,                            /* 1d-01: the ground changed, so marches on the way are timed again */
   phaseUp: PHASE_UP_DUE,                               /* 1c-02: a design phase is done (functions/ca-phase.js) */
   orderUp: ORDER_UP_DUE,                               /* 1c-07: a batch of units is built (functions/ca-order.js) */
+  refitUp: REFIT_UP_DUE,                               /* 1c-09: a battalion's refit is done (functions/ca-refit.js) */
   casus: CASUS_DUE,                                    /* 1e-01: a casus belli runs out (functions/ca-casus-due.js) */
 });
 

@@ -6,8 +6,13 @@
    - Before a war with a player a nation sends a casus belli: a reason (CAS_REASONS) and one to CAS_DEM_MAX demands, each
      of another kind (CAS_DEMANDS): hexes, a city, tribute for some days, leaving an alliance, reparations, an apology.
      The reason is the sender's word: nobody checks it.
-   - The other side has until w to answer, casus.window hours of the region's own time. Then the war may begin, for
-     casus.stand days (x). Either of the two may begin it.
+   - The other side has until w to answer. Then the war may begin, for casus.stand days (x). Either of the two may begin it.
+     How long that is follows the nation it is sent to (#841, casWindow; ideas 444 and 693), in the region's own time:
+       played in the last 14 days, or on holiday   casus.window hours from when it next opens the game, and casus.wait
+         hours after it was sent at the latest. Until it opens the game, w is that latest time (aw); then casOpened sets it
+       fading, from Quiet on   no time at all: the war may begin the moment it is sent (nw)
+       a computer nation   casus.window hours, as one is always at its desk
+     A nation that has been Neglected (CAS_LOST) is sent none: the game lets nobody begin a war with it.
    - The nation that sent one sends the other no more for casus.again days (a). While one stands neither of the two sends
      another; once it has run out, the side it was sent to may (casHeld). A nation has CAS_LIVE_MAX of its own standing at
      once.
@@ -28,6 +33,9 @@
       r, m               the reason and the demands, as casInput makes them; a city with its name (nm), an alliance with its
                          own (nm)
       at, w, x, a        when it was sent, and the three times above (ms, real)
+      aw, ws             while the other side has not opened the game since: aw true, and w the latest it can be. ws: the
+                         time it has from then on (ms, real), kept once it has
+      nw                 true when there was no time to answer: nobody had played the nation it was sent to for 14 days
       st                 on: sent, no war yet; war: the war has begun (wt, wb: when, by whom); done: a battle was fought;
                          idle: it ended without one; void: a nation of the two is gone; gave: settled
       live               true while st is on, and until a once it is settled: what the whole region follows; open: true until
@@ -47,7 +55,7 @@ export const CAS_LIVE_MAX = 3;
 /* the clocks of a page and the server differ a little: a war begun this much too early or late still counts */
 export const CAS_EARLY = 5000;
 export const CAS_LATE = 60000;
-export const CAS_CFG = Object.freeze({ window: 'casus.window', stand: 'casus.stand', again: 'casus.again', blame: 'casus.blame' });
+export const CAS_CFG = Object.freeze({ window: 'casus.window', wait: 'casus.wait', stand: 'casus.stand', again: 'casus.again', blame: 'casus.blame' });
 export const CAS_REASONS = Object.freeze({
   border: Object.freeze({ n: 'A border dispute', s: 'The border between the two is in dispute.' }),
   insult: Object.freeze({ n: 'An insult', s: 'An insult has not been answered for.' }),
@@ -85,6 +93,7 @@ export const CAS_WHY = Object.freeze({
   ca_cas_ally: 'That nation is your ally.',
   ca_cas_pact: 'A treaty between you forbids it. End the treaty on the Diplomacy page first.',
   ca_cas_shield: 'That nation has just come back, and nobody may attack it yet.',
+  ca_cas_fade: 'Nobody has given an order there for 25 days or more, so there is nobody to fight: its land is coming free on its own.',
   ca_cas_peaceful: 'Your pacifist constitution forbids declaring war.',
   ca_cas_again: 'You sent this nation a casus belli lately, or one between the two of you still stands.',
   ca_cas_many: 'Three of yours stand already. Wait for one to run out, or begin its war.',
@@ -133,20 +142,33 @@ export function casDemands(m) {
   if (out.some(x => !x) || new Set(out.map(x => x.k)).size !== out.length) return null;
   return out.sort((a, b) => ks.indexOf(a.k) - ks.indexOf(b.k));
 }
-/* what the op may be sent: {id, d, r, m}, or null */
+/* what the op may be sent: {id, d, r, m, nw?}, or null. nw is for a test: a computer nation of the Forbidden Reach that counts
+   as one nobody has played for 14 days, as no nation fades in there */
 export function casInput(q) {
   if (!plain(q) || typeof q.id !== 'string' || !CAS_ID.test(q.id) || typeof q.d !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(q.d) || !own(CAS_REASONS, q.r)) return null;
   const m = casDemands(q.m);
-  return m ? { id: q.id, d: q.d, r: q.r, m } : null;
+  return m ? { id: q.id, d: q.d, r: q.r, m, ...(q.nw === true && q.d.startsWith('npc-') ? { nw: true } : {}) } : null;
 }
 
-/* its three times, from the config's values (vals: by key); ms turns a span of the region's own time into real
-   milliseconds. null while a number is missing */
-export function casTimes(vals, t, ms) {
-  const v = k => (vals && fin(vals[CAS_CFG[k]]) ? vals[CAS_CFG[k]] : null), h = v('window'), s = v('stand'), g = v('again');
-  if (h === null || s === null || g === null) return null;
-  const w = t + ms(h * HOUR), x = w + ms(s * DAY);
-  return { w, x, a: Math.max(t + ms(g * DAY), x) };
+/* how the time to answer of a nation runs (above), from its fade stage (functions/fade-rules.js; a holiday, or an admin's
+   hold, keeps it active): 'away' until it opens the game, 'gone' for none at all, '' for a computer nation */
+export const casWindow = (stage, npc) => (npc ? '' : stage && stage !== 'active' ? 'gone' : 'away');
+/* the fade stages in which nobody may begin a war with a nation */
+export const CAS_LOST = Object.freeze(['neglect', 'unrest', 'dormant']);
+/* its three times, from the config's values (vals: by key), and how its time to answer runs (who: casWindow); ms turns a span
+   of the region's own time into real milliseconds. null while a number is missing */
+export function casTimes(vals, t, ms, who = '') {
+  const v = k => (vals && fin(vals[CAS_CFG[k]]) ? vals[CAS_CFG[k]] : null), h = v('window'), l = v('wait'), s = v('stand'), g = v('again');
+  if (h === null || l === null || s === null || g === null) return null;
+  const ws = ms(h * HOUR), w = t + (who === 'gone' ? 0 : who === 'away' ? Math.max(ws, ms(l * HOUR)) : ws), x = w + ms(s * DAY);
+  return { w, x, a: Math.max(t + ms(g * DAY), x), ...(who === 'away' ? { aw: true, ws } : who === 'gone' ? { nw: true } : {}) };
+}
+/* the nation it was sent to opens the game at now: its time to answer runs from here, never past the latest it could be, and
+   the last day of the war comes forward with it. The same document when it had, or has none left. → the document, not written */
+export function casOpened(c, now) {
+  if (!c || c.aw !== true || c.st !== 'on' || now >= c.w) return c;
+  const { aw: _a, ...o } = c, w = Math.min(c.w, Math.max(now, c.at) + c.ws);
+  return { ...o, w, x: c.x - (c.w - w) };
 }
 /* until when one that ended without a battle counts against its sender */
 export const casBlame = (vals, t, ms) => (vals && fin(vals[CAS_CFG.blame]) ? t + ms(vals[CAS_CFG.blame] * DAY) : t);
@@ -155,7 +177,7 @@ export const casBlame = (vals, t, ms) => (vals && fin(vals[CAS_CFG.blame]) ? t +
 export function casPhase(c, now) {
   if (!c) return '';
   if (c.st !== 'on') return c.st;
-  return now < c.w ? 'wait' : now <= c.x ? 'ready' : 'late';
+  return now < c.w && !c.nw ? 'wait' : now <= c.x ? 'ready' : 'late';
 }
 /* may a war between the two begin on it: the server's own clock, a little to spare on either side */
 export const casMayWar = (c, now) => !!c && c.st === 'on' && now >= c.w - CAS_EARLY && now <= c.x + CAS_LATE;
@@ -208,7 +230,7 @@ export function casAnswerWhy(c, uid, a, now) {
   if (a === 'take') return c.o ? '' : 'ca_cas_none';
   if (c.brk) return 'ca_cas_broke';
   if (a === 'give') return '';
-  return c.o ? 'ca_cas_offered' : now >= c.w ? 'ca_cas_late' : '';
+  return c.o ? 'ca_cas_offered' : c.nw || now >= c.w ? 'ca_cas_late' : '';
 }
 /* the land deal an answer is carried out with, in the giver's name: its id's own half (land/{giver}_{x}), made from the
    casus belli's, so an answer sent twice makes one */

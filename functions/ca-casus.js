@@ -11,6 +11,15 @@
        To a computer nation: in the Forbidden Reach alone, where the update is tested. Everywhere else war with one is
        declared at once, as it was.
 
+       Its time to answer follows the nation it is sent to (#841; casWindow, with the fade stage of functions/ca-power.js
+       sidesRead): from when it next opens the game, none at all for one nobody has played for 14 days, and none is sent to
+       one nobody has played for 25 (ca_cas_fade), as no war can begin with it.
+
+     civic({op: 'caCasusSee', id}) → {ok, casus, z?}
+       From the nation it was sent to: it has the game open, so its time to answer runs from now (casusOpen). From its sender:
+       z, the other side's clock in minutes from UTC, read from its own record when asked for and kept nowhere. Not for a
+       nation that hides its online status, nor once the casus belli is over.
+
      civic({op: 'caCasusAns', …}): the answer to one, giving in or a counter-offer (#842): functions/ca-casus-settle.js.
 
      casusWars (functions/civic.js settleSave): a save that starts a war with a player needs a casus belli of the two whose
@@ -35,12 +44,13 @@ import { TR_PEACE, trId, trLive, trVoid } from './treaty-rules.js';
 import { rcPactUntil } from './recruit-rules.js';
 import { csgCityAt, num, shielded, warOf } from './war-rules.js';
 import { regionMs } from './forbidden.js';
-import { CASUS_KIND, CASUS_LEVER, casusList, casusOf, casusRef, casusSet, dealRef, isNpc } from './ca-casus-due.js';
+import { nationText } from './nationtext.js';
+import { CASUS_KIND, CASUS_LEVER, casusList, casusOf, casusOpen, casusRef, casusSet, dealRef, isNpc } from './ca-casus-due.js';
 import { CASUS_ANSWER, casusAnswerOp } from './ca-casus-settle.js';
-import { CAS_CFG, CAS_COL, CAS_LIVE_MAX, CAS_REASONS, CAS_WHY, casHeld, casInput, casList, casMayWar, casPair, casTimes, casTribute } from './ca-casus-core.js';
+import { CAS_CFG, CAS_COL, CAS_ID, CAS_LIVE_MAX, CAS_LOST, CAS_REASONS, CAS_WHY, casHeld, casInput, casList, casMayWar, casPair, casTimes, casTribute, casWindow } from './ca-casus-core.js';
 
-export const CASUS_OP = 'caCasus';
-export const isCasusOp = op => op === CASUS_OP || op === CASUS_ANSWER;
+export const CASUS_OP = 'caCasus', CASUS_SEE = 'caCasusSee';
+export const isCasusOp = op => op === CASUS_OP || op === CASUS_ANSWER || op === CASUS_SEE;
 /* of a nation's own that the region follows, read when it sends another: those that stand, and those settled lately */
 const CASUS_LIVE_READ = 40;
 /* the truces that keep the two apart, as the game counts them (TRUCE_MS, SURR_TRUCE): after a peace, after a surrender */
@@ -103,6 +113,7 @@ export async function casusSend(tx, db, { uid, reg, parts, cfg, q, npc = null, n
   const truce = casusTruce(mine, uid, them, q.d, now);
   if (truce) throw refuse('ca_cas_truce', { until: truce });
   if (!npc && shielded(them, now)) throw refuse('ca_cas_shield');
+  if (!npc && CAS_LOST.includes(b.stage)) throw refuse('ca_cas_fade');
   /* its own holds it for its days; one that stands holds both */
   const open = casHeld(casusList(held).filter(c => c.reg === reg), uid, now);
   if (open) throw refuse(open.c.st === 'gave' ? 'ca_cas_settled' : 'ca_cas_again', { until: open.until, d: q.d });
@@ -115,7 +126,7 @@ export async function casusSend(tx, db, { uid, reg, parts, cfg, q, npc = null, n
   const g = regionGrid(reg), cap = g ? capOf(them, g.cols, g.rows) : -1;
   const m = q.m.map(x => demandNow(x, { reg, them, cap, alliance, d: q.d })), no = m.find(x => typeof x === 'string');
   if (no) throw refuse(no);
-  const T = casTimes(cfg.vals, now, ms => regionMs(reg, ms));
+  const T = casTimes(cfg.vals, now, ms => regionMs(reg, ms), npc && q.nw ? 'gone' : casWindow(b.stage, !!npc));
   if (!T) throw refuse('ca_cas_unset');
   const c = { reg, p: casPair(uid, q.d), u: uid, un: text(a.nm), d: q.d, dn: text(b.nm), r: q.r, m, at: now, ...T, st: 'on', live: true, open: true, cv: cfg.v ?? null, ...(npc ? { npc: true } : {}) };
   c.due = dueAdd(tx, db, { reg, parts, k: CASUS_KIND, at: c.x, dep: now, u: uid, x: q.id, now });
@@ -125,14 +136,15 @@ export async function casusSend(tx, db, { uid, reg, parts, cfg, q, npc = null, n
 }
 
 /* one a computer nation sends a test nation, in the Forbidden Reach's scenario (functions/fr-scenario.js): as casusSend, with
-   demands of its own. x: the computer nation {id, name}; name: the test nation's. → {id, casus, again?} */
-export async function casusFromNpc(tx, db, { x, uid, name, reg, parts, cfg, now = Date.now(), dueAdd }) {
+   demands of its own. x: the computer nation {id, name}; name: the test nation's; war: as if nobody had played the test
+   nation for 14 days, so there is no time to answer and the war has begun. → {id, casus, again?} */
+export async function casusFromNpc(tx, db, { x, uid, name, reg, parts, cfg, war = false, now = Date.now(), dueAdd }) {
   const open = casHeld(casusList(await tx.get(casusOf(db, uid, x.id))).filter(c => c.reg === reg), x.id, now);
   if (open) return { id: open.c.id, casus: open.c, again: true };
-  const T = casTimes(cfg.vals, now, ms => regionMs(reg, ms)), id = casusId();
+  const T = casTimes(cfg.vals, now, ms => regionMs(reg, ms), war ? 'gone' : 'away'), id = casusId();
   if (!T) throw refuse('ca_cas_unset');
   const c = { reg, p: casPair(uid, x.id), u: x.id, un: text(x.name), d: uid, dn: text(name), r: 'border', m: [{ k: 'tribute', n: 14 }, { k: 'pay', n: 10 }, { k: 'sorry' }], at: now, ...T,
-    st: 'on', live: true, open: true, cv: cfg.v ?? null, npc: true };
+    ...(war ? { st: 'war', live: false, wt: now, wb: x.id } : { st: 'on', live: true }), open: true, cv: cfg.v ?? null, npc: true };
   c.due = dueAdd(tx, db, { reg, parts, k: CASUS_KIND, at: c.x, dep: now, u: x.id, x: id, now });
   casusSet(tx, db, id, c, now);
   return { id, casus: { ...c, id } };
@@ -144,8 +156,36 @@ const casusId = () => 'cb' + Array.from(randomBytes(10), b => ABC[b % ABC.length
 async function casusTell(db, c) {
   try {
     const { warWord } = await import('./letters.js');
-    await warWord(db, c.d, 'casus', { by: c.un, nation: c.dn, at: c.w, reason: CAS_REASONS[c.r].n, demands: casList(c.m, true), from: c.u });
+    await warWord(db, c.d, 'casus', { by: c.un, nation: c.dn, at: c.w, away: c.aw === true ? c.ws : 0, gone: c.nw === true, reason: CAS_REASONS[c.r].n, demands: casList(c.m, true), from: c.u });
   } catch (e) { console.warn('ca-casus word', c.id, String(e && e.message).slice(0, 200)); }
+}
+
+/* ── its time to answer, and whose clock it runs on (#841) ── */
+/* a private half's JSON as an object; {} when there is none */
+const halfOf = s => { try { const n = s && s.exists ? JSON.parse(nationText(s) || 'null') : null; return plain(n) ? n : {}; } catch { return {}; } };
+/* nation d's clock, in minutes from UTC (n.crz, which its own game keeps for the hours a crisis falls in); null when it is
+   not known, or its player hides when they are online (dmx.on 0, as for the green dot: functions/presence.js) */
+export async function casusClock(db, d) {
+  const [x, o] = await db.getAll(db.doc('nationx/' + d), db.doc('nationp/' + d)), z = halfOf(x).crz, dmx = halfOf(o).dmx;
+  return Number.isInteger(z) && Math.abs(z) <= 840 && !(plain(dmx) && dmx.on === 0) ? z : null;
+}
+/* one looked at by nation uid, one of its two, in the caller's transaction → the document as it is from now on */
+export async function casusSeen(tx, db, { uid, reg, parts, id, now = Date.now(), dueAdd, dueDrop }) {
+  const s = await tx.get(casusRef(db, id)), c = s.exists ? { ...s.data(), id } : null;
+  if (!c || c.reg !== reg || (uid !== c.u && uid !== c.d)) throw refuse('ca_cas_stale');
+  if (uid !== c.d) return c;
+  const n = casusOpen(tx, db, c, { reg, parts, now, dueAdd, dueDrop });
+  if (n === c) return c;
+  casusSet(tx, db, id, n, now);
+  return { ...n, v: 1, t: now };
+}
+async function casusSeeOp(db, uid, d, reg, parts, able, now) {
+  const id = typeof d.id === 'string' && CAS_ID.test(d.id) ? d.id : '';
+  if (!id) throw refuse('ca_cas_stale');
+  const { dueAdd, dueDrop } = await import('./ca-resolver.js');
+  const casus = await db.runTransaction(async tx => { await able(tx, { linked: false, hidden: true }); return casusSeen(tx, db, { uid, reg, parts, id, now, dueAdd, dueDrop }); });
+  const z = casus.u === uid && casus.st === 'on' && now <= casus.x && !isNpc(casus.d) ? await casusClock(db, casus.d) : null;
+  return { ok: true, casus, ...(z === null ? {} : { z }) };
 }
 
 /* civic({op: 'caCasus', …}) (above). auth is the caller's (a test account's region is the Reach); able: the caller's own
@@ -155,12 +195,13 @@ export async function caCasusOp(db, auth, d, able, now = Date.now()) {
   const uid = auth && auth.uid;
   if (!uidOk(uid)) throw new HttpsError('unauthenticated', 'Sign in first.');
   if (d.op === CASUS_ANSWER) return casusAnswerOp(db, auth, d, able, now);
-  const q = casInput(d);
-  if (!q || q.d === uid) throw refuse('ca_cas_bad');
+  const see = d.op === CASUS_SEE, q = see ? null : casInput(d);
+  if (!see && (!q || q.d === uid)) throw refuse('ca_cas_bad');
   const reg = await caRegionOf(db, auth);
   if (!reg) throw refuse('ca_cas_nation');
   const parts = await caParts(db);
   forcesGate(reg, parts);
+  if (see) return casusSeeOp(db, uid, d, reg, parts, able, now);
   const npc = isNpc(q.d) ? NPC.get(q.d) : null;
   if (isNpc(q.d) && (!npc || npc.reg !== reg || reg !== CA_REG)) throw refuse('ca_cas_gone');
   const cfg = await caCfgLoad();

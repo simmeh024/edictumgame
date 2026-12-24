@@ -23,7 +23,9 @@ await clearEmulators();
 const A = await player('FX-A');
 const uidA = await open(A);
 await found(A, 'Aldoria');
-await until(() => nationDoc(uidA));
+/* the job below reads the nation from the server. This waited eight seconds and went on without a word; on a PC at 99% the
+   four days were then published without the nation (24 Dec 2026) */
+check('the new nation is saved on the server', !!(await until(() => nationDoc(uidA), 30000)));
 await nav(A, 'exchange');
 check('the Bureau is in the menu, under its own address', /#exchange$/.test(A.url()) && (await text(A, '.vh h1')) === 'Foreign Exchange Bureau');
 check('before the first publication it says so, and offers the designer', /No rates have been published yet|Fetching/.test(await text(A, '.cu-empty')) && !!(await A.$('.cu-empty [data-v="customise"]')));
@@ -212,7 +214,9 @@ await T.click('[data-cst="mode"][data-v="coin"]'); await T.click('[data-cst="cta
 check('Legal Tender unlocks the Moiré engraving; the rest stay locked', moireOpen && await lockedT('coin.met', 'platinum'));
 await T.mouse.move(1, 1); // a toast waits while the pointer rests on it
 await T.click('#cu-st [data-cst="locked"][data-f="coin.met"][data-v="platinum"]'); await sleep(200);
-check('a locked design says how to earn it', await until(async () => /Locked\. Earn the gold achievement ‘Sound Money’/.test(await toastsT()), 30000));
+/* shown or waiting its turn, as above: up to five notices stand before it, each up to 8 s (CI, 23 Dec 2026: not on
+   screen within 30 s; behind the notices of that run it takes 27 to 35) */
+check('a locked design says how to earn it', await until(async () => /Locked\. Earn the gold achievement ‘Sound Money’/.test(await whyT()), 30000), `shown: ${await toastsSeenT()}; waiting: ${await toastsWaitT()}`);
 await T.click('[data-cst="mode"][data-v="note"]'); await T.click('[data-cst="tab"][data-v="style"]');
 await T.click('#cu-st [data-cst="set"][data-f="note.pat"][data-v="moire"]'); await sleep(200); await T.click('#cu-st [data-cst="save"]'); await sleep(400); await unstudio(T);
 const tm = await localNation(T);

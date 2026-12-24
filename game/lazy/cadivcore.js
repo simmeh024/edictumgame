@@ -10,7 +10,7 @@ const {} = G;
    tools/ca-div-lazy.mjs), so a page never shows a division the server would make differently.
 
    A battalion is a slot record (idea 473), the same in a division and in a base's reserve:
-     {m, x, pk, u, wc, wh?}
+     {m, x, pk, u, wc, wh?, rf?}
        m   the model, by its catalogue id (functions/ca-models.json)
        x   its experience band, 0 Green to 4 Legendary (the enlisted ranks OR-1, OR-3, OR-5, OR-7 and OR-9); between two
            bands once units join it, because experience is averaged by count
@@ -18,13 +18,16 @@ const {} = G;
            band)
        u   {[mark]: count}: its units by the mark each was built at (idea 129)
        wc  its wounded crew (#803 counts them), from battles alone (#830, functions/ca-loss-core.js); wh: until when they lie
+       rf  its refit to a newer mark while it is in one or waits for a bay (#821, functions/ca-refit-core.js): until then
+           no unit is moved out of it or into it, and its division is not disbanded. Units built still join it
    There is no damaged state: losses are whole units.
 
    A nation's army record (caForces/{uid}, functions/ca-forces.js) holds:
-     div  {[id]: {b, n, at, rd?, c?, lc?, s: [slot…]}}: each division's base, its number (its name: 1st Division), when it
+     div  {[id]: {b, n, at, rd?, c?, lc?, kc?, s: [slot…]}}: each division's base, its number (its name: 1st Division), when it
           was formed, its readiness (#802: {gr, p, t}, functions/ca-ready-core.js; none until its grade is first raised),
           its commanding officer (#801: {nm, r, t, m}, functions/ca-cmd-core.js; none reads as a Colonel),
-          the part of a unit its battles still owe (#830) and its battalions, in slot order
+          the part of a unit its battles still owe (#830), whether it keeps its units at the current mark (#821) and its
+          battalions, in slot order
      rs   {[base]: [slot…]}: each base's reserve, the battalions in no division (idea 478)
      rv   the record's revision, one up with every change: an op names the revision it was drawn from, so a page that
           has not seen the last change is refused rather than moving the wrong battalion
@@ -83,6 +86,7 @@ const DIV_WHY = Object.freeze({
   ca_div_reserve: 'That base’s reserve is full: put some battalions into a division first.',
   ca_div_empty: 'A division is formed from at least one battalion of the base’s reserve.',
   ca_div_away: 'That division is away on a march: it can be changed once it is home.',
+  ca_div_refit: 'That battalion is in refit: call the refit off, or wait until it is done.',
 });
 
 const has = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
@@ -108,12 +112,20 @@ function unitsOf(u) {
 }
 /* a battalion's wounded crew, and until when they lie (#830: functions/ca-loss-core.js): {wc, wh}, wh only with some */
 const hurtOf = sl => { const wc = Number.isInteger(sl.wc) && sl.wc > 0 ? sl.wc : 0; return { wc, ...(wc && fin(sl.wh) && sl.wh > 0 ? { wh: sl.wh } : {}) }; };
+/* a battalion's refit (#821: functions/ca-refit-core.js reads and writes it), kept as it is while well formed; anything else
+   is dropped, and the battalion is not in refit */
+function rfKept(r) {
+  if (!plain(r) || !idOk(r.id) || !markOk(r.to) || !Number.isInteger(r.to) || !Number.isInteger(r.n) || r.n < 0 || r.n > 99 || !fin(r.s) || !fin(r.ms) || !(r.ms > 0) || !fin(r.at)) return null;
+  const u = unitsOf(r.u), p = Object.fromEntries(Object.entries(plain(r.p) ? r.p : {}).filter(([k, c]) => /^[a-z]{1,12}$/.test(k) && countOk(c)));
+  return Object.keys(u).length ? { id: r.id, to: r.to, u, n: r.n, s: r.s, ms: r.ms, p, at: r.at, cv: Number.isInteger(r.cv) ? r.cv : 0, due: idOk(r.due) ? r.due : '' } : null;
+}
+const inRefit = sl => { const r = rfKept(sl.rf); return r ? { rf: r } : {}; };
 /* a battalion made whole: what is missing or wrong is read as nothing (an empty u, Green, no wounded); null when it is
    not a battalion of a model at all */
 function slotOf(sl) {
   if (!plain(sl) || !idOk(sl.m)) return null;
   const u = unitsOf(sl.u), n = slotCount({ u });
-  return { m: sl.m, x: r3(clamp(fin(sl.x) ? sl.x : 0, 0, EXP_BANDS.length - 1)), pk: Math.max(n, Number.isInteger(sl.pk) && sl.pk > 0 ? sl.pk : 0), u, ...hurtOf(sl) };
+  return { m: sl.m, x: r3(clamp(fin(sl.x) ? sl.x : 0, 0, EXP_BANDS.length - 1)), pk: Math.max(n, Number.isInteger(sl.pk) && sl.pk > 0 ? sl.pk : 0), u, ...hurtOf(sl), ...inRefit(sl) };
 }
 /* a division's name: 1st Division, 2nd Division… (the Guard, which Muster Day makes, says so) */
 function ordinal(n) {
@@ -163,7 +175,7 @@ function layoutOf(counts, army, bases) {
   for (const id of Object.keys(D).filter(idOk).sort().slice(0, DIVS_MAX)) {
     const d = plain(D[id]) ? D[id] : {}, rd = rdKept(d.rd), c = cmdKept(d.c), mr = mrKept(d.mr), df = dfKept(d.df), lc = lcKept(d.lc);
     divs[id] = {
-      b: idOk(d.b) ? d.b : '', n: Number.isInteger(d.n) && d.n > 0 ? d.n : 1, at: fin(d.at) ? d.at : 0, ...(d.g === true ? { g: true } : {}), ...(rd ? { rd } : {}), ...(c ? { c } : {}), ...(mr ? { mr } : {}), ...(df ? { df } : {}), ...(lc !== null ? { lc } : {}),
+      b: idOk(d.b) ? d.b : '', n: Number.isInteger(d.n) && d.n > 0 ? d.n : 1, at: fin(d.at) ? d.at : 0, ...(d.g === true ? { g: true } : {}), ...(rd ? { rd } : {}), ...(c ? { c } : {}), ...(mr ? { mr } : {}), ...(df ? { df } : {}), ...(lc !== null ? { lc } : {}), ...(d.kc === true ? { kc: true } : {}),
       s: (Array.isArray(d.s) ? d.s : []).slice(0, 40).map(hold).filter(Boolean),
     };
   }
@@ -186,8 +198,8 @@ function layoutOf(counts, army, bases) {
 /* the record's fields a layout writes back: div and rs, as Firestore keeps them (maps, no nested arrays) */
 function layoutRecord(L) {
   const div = {}, rs = {};
-  for (const [id, d] of Object.entries(L.divs)) div[id] = { b: d.b, n: d.n, at: d.at, ...(d.g ? { g: true } : {}), ...(d.rd ? { rd: { ...d.rd } } : {}), ...(d.c ? { c: { ...d.c } } : {}), ...(d.mr ? { mr: d.mr } : {}), ...(d.df ? { df: d.df } : {}), ...(lcKept(d.lc) !== null ? { lc: d.lc } : {}), s: d.s.map(s => ({ m: s.m, x: s.x, pk: s.pk, u: { ...s.u }, ...hurtOf(s) })) };
-  for (const [b, list] of Object.entries(L.rs)) if (list.length) rs[b] = list.map(s => ({ m: s.m, x: s.x, pk: s.pk, u: { ...s.u }, ...hurtOf(s) }));
+  for (const [id, d] of Object.entries(L.divs)) div[id] = { b: d.b, n: d.n, at: d.at, ...(d.g ? { g: true } : {}), ...(d.rd ? { rd: { ...d.rd } } : {}), ...(d.c ? { c: { ...d.c } } : {}), ...(d.mr ? { mr: d.mr } : {}), ...(d.df ? { df: d.df } : {}), ...(lcKept(d.lc) !== null ? { lc: d.lc } : {}), ...(d.kc ? { kc: true } : {}), s: d.s.map(s => ({ m: s.m, x: s.x, pk: s.pk, u: { ...s.u }, ...hurtOf(s), ...inRefit(s) })) };
+  for (const [b, list] of Object.entries(L.rs)) if (list.length) rs[b] = list.map(s => ({ m: s.m, x: s.x, pk: s.pk, u: { ...s.u }, ...hurtOf(s), ...inRefit(s) }));
   return { div, rs };
 }
 const copy = L => ({ divs: Object.fromEntries(Object.entries(L.divs).map(([id, d]) => [id, { ...d, ...(d.rd ? { rd: { ...d.rd } } : {}), ...(d.c ? { c: { ...d.c } } : {}), s: d.s.map(s => ({ ...s, u: { ...s.u } })) }])),
@@ -225,9 +237,11 @@ function join(t, u, x, h) {
   t.u = unitsOf(t.u); t.pk = Math.max(t.pk, n + c);
   if (h && h.wc) { const wh = Math.max(t.wc && t.wh || 0, h.wh || 0); t.wc += h.wc; if (wh) t.wh = wh; }
 }
+/* the battalion of a reserve that one coming into it joins: the same model and experience, neither in refit (#821) */
+const twin = (r, s) => (s.rf ? undefined : r.find(x => !x.rf && x.m === s.m && Math.abs(x.x - s.x) < 1e-9));
 /* a battalion going into a base's reserve: into one of the same model and experience there, or a new one */
 function toReserve(L, b, s) {
-  const r = L.rs[b] || (L.rs[b] = []), same = r.find(x => x.m === s.m && Math.abs(x.x - s.x) < 1e-9);
+  const r = L.rs[b] || (L.rs[b] = []), same = twin(r, s);
   if (same) join(same, s.u, s.x, hurtOf(s));
   else { if (r.length >= RESERVE_MAX) no('ca_div_reserve'); r.push({ ...s, u: { ...s.u } }); }
 }
@@ -263,6 +277,7 @@ function divForm(L0, { b, take, id, at: when, c }, lim) {
   for (const t of list) {
     const src = Number.isInteger(t && t.i) ? r[t.i] : null;
     if (!src) no('ca_div_slot');
+    if (src.rf) no('ca_div_refit');
     const u = takeFrom(src, t.u), c = Object.values(u).reduce((a, k) => a + k, 0), cap = capOf(lim, src.m);
     if (!cap) no('ca_div_model');
     if (c > cap) no('ca_div_full', { cap });
@@ -290,6 +305,7 @@ function divMove(L0, { from, to, u }, lim) {
   if (tb !== F.b) no('ca_div_far');
   if (toRes && !has(from, 'd')) no('ca_div_same');
   if (!toRes && has(from, 'd') && from.d === to.d && from.i === to.i) no('ca_div_same');
+  if (F.s.rf) no('ca_div_refit');
   const s = F.s, moved = takeFrom(s, u), c = Object.values(moved).reduce((a, k) => a + k, 0), all = !slotCount(s);
   const hurt = all ? hurtOf(s) : { wc: 0 };
   if (all) s.wc = 0;
@@ -303,6 +319,7 @@ function divMove(L0, { from, to, u }, lim) {
       const t = d.s[to.i];
       if (!t) no('ca_div_slot');
       if (t.m !== s.m) no('ca_div_model');
+      if (t.rf) no('ca_div_refit');
       if (slotCount(t) + c > cap) no('ca_div_full', { cap, room: Math.max(0, cap - slotCount(t)) });
       join(t, moved, s.x, hurt);
     } else {
@@ -337,7 +354,7 @@ function divDeliver(L0, { b, d, m, mk, c }, lim) {
   const div = c - left;
   if (left > 0 && L.bases.includes(b)) {
     const r = L.rs[b] || [], any = r.find(x => x.m === m);
-    if (r.length < RESERVE_MAX || r.some(x => x.m === m && Math.abs(x.x) < 1e-9)) { toReserve(L, b, bat(left)); left = 0; }
+    if (r.length < RESERVE_MAX || twin(r, bat(left))) { toReserve(L, b, bat(left)); left = 0; }
     else if (any) { join(any, { [mk]: left }, 0); left = 0; }
   }
   return { L, div, rs: c - div - left, loose: left };
@@ -348,6 +365,7 @@ function divDisband(L0, { d }) {
   if (!D) no('ca_div_none');
   if (D.mr) no('ca_div_away');
   if (!L.bases.includes(D.b)) no('ca_div_base');
+  if (D.s.some(s => s.rf)) no('ca_div_refit');
   for (const s of D.s) toReserve(L, D.b, s);
   delete L.divs[d];
   return L;
@@ -365,7 +383,7 @@ function divFit(L0, lim) {
     if (d.s.length <= room || !L.bases.includes(d.b) || d.mr) continue;
     const keep = d.s.slice(0, room);
     for (const s of d.s.slice(room)) {
-      const r = L.rs[d.b] || [], same = r.find(x => x.m === s.m && Math.abs(x.x - s.x) < 1e-9);
+      const r = L.rs[d.b] || [], same = twin(r, s);
       if (!same && r.length >= RESERVE_MAX) { keep.push(s); continue; }
       if (same) join(same, s.u, s.x, hurtOf(s)); else { r.push({ ...s, u: { ...s.u } }); L.rs[d.b] = r; }
       fit.push({ d: id, b: d.b, m: s.m, x: s.x, c: slotCount(s) });
@@ -485,5 +503,5 @@ function unitsTake(sl, n) {
 }
 /* the model catalogue (functions/ca-models.json) */
 const CAT = {"boltRifle":{"branch":"infantry","tier":1,"role":"balanced","name":"Bolt-action rifle"},"subMachineGun":{"branch":"infantry","tier":2,"role":"offensive","name":"Submachine gun"},"lightMachineGun":{"branch":"infantry","tier":2,"role":"defensive","name":"Light machine gun"},"assaultRifle":{"branch":"infantry","tier":3,"role":"offensive","name":"Assault rifle"},"semiAutoRifle":{"branch":"infantry","tier":3,"role":"balanced","name":"Semi-automatic rifle"},"gpMachineGun":{"branch":"infantry","tier":3,"role":"defensive","name":"General-purpose machine gun"},"landship":{"branch":"tanks","tier":1,"role":"balanced","name":"Landship"},"cavalryTank":{"branch":"tanks","tier":2,"role":"offensive","name":"Cavalry tank"},"infantryTank":{"branch":"tanks","tier":2,"role":"defensive","name":"Infantry tank"},"assaultGun":{"branch":"tanks","tier":3,"role":"offensive","name":"Assault gun"},"mediumTank":{"branch":"tanks","tier":3,"role":"balanced","name":"Medium tank"},"tankDestroyer":{"branch":"tanks","tier":3,"role":"defensive","name":"Tank destroyer"},"fieldGun":{"branch":"artillery","tier":1,"role":"balanced","name":"Field gun"},"lightHowitzer":{"branch":"artillery","tier":2,"role":"offensive","name":"Light howitzer"},"antiTankGun":{"branch":"artillery","tier":2,"role":"defensive","name":"Anti-tank gun"},"rocketArtillery":{"branch":"artillery","tier":3,"role":"offensive","name":"Rocket artillery"},"spHowitzer":{"branch":"artillery","tier":3,"role":"balanced","name":"Self-propelled howitzer"},"antiAircraftGun":{"branch":"artillery","tier":3,"role":"defensive","name":"Anti-aircraft gun"}};
-return Object.freeze({EXP_BANDS, EXP_RANKS, DIV_BRANCHES, UNIT_WORDS, DIV_TYPES, TYPE_AT, TRAIT_AT, MARKS_BEHIND, DIVS_MAX, RANK_SLOTS, RANK_FIRST, DIV_WHY, divNo, slotCount, slotOf, ordinal, divName, rdKept, cmdKept, mrKept, dfKept, lcKept, rankOf, layoutOf, layoutRecord, divsAt, capOf, divSlots, joinExp, divForm, divMove, divDeliver, divDisband, divFit, divType, divTraits, divInput, unitsTake, CAT});
+return Object.freeze({EXP_BANDS, EXP_RANKS, DIV_BRANCHES, UNIT_WORDS, DIV_TYPES, TYPE_AT, TRAIT_AT, MARKS_BEHIND, DIVS_MAX, RANK_SLOTS, RANK_FIRST, DIV_WHY, divNo, slotCount, rfKept, slotOf, ordinal, divName, rdKept, cmdKept, mrKept, dfKept, lcKept, rankOf, layoutOf, layoutRecord, divsAt, capOf, divSlots, joinExp, divForm, divMove, divDeliver, divDisband, divFit, divType, divTraits, divInput, unitsTake, CAT});
 };

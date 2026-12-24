@@ -255,9 +255,9 @@ export function newsLetter(cfg, { to, posts, tok }) {
 }
 /* war, round two: a player's capital besieged (kind 'siege'), or fallen ('fell'), told right away (functions/letters.js,
    warWord; sent for the war kind); since 24 November 2026 also fallen while the government moves on to nn ('moved') */
-export function warLetter(cfg, { to, kind, by, nation, capital, at, nn, reason, demands, title: head, body: say, tok }) {
+export function warLetter(cfg, { to, kind, by, nation, capital, at, nn, reason, demands, title: head, body: say, away = 0, gone = false, tok }) {
   if (kind === 'casans') return casusAnswerLetter(cfg, { to, head, say, tok });
-  if (kind === 'casus') return casusLetter(cfg, { to, by, nation, at, reason, demands, tok });
+  if (kind === 'casus') return casusLetter(cfg, { to, by, nation, at, reason, demands, away, gone, tok });
   if (kind === 'moved') return movedLetter(cfg, { to, by, nation, capital, nn, tok });
   if (kind === 'landing') return landingLetter(cfg, { to, by, nation, capital, at, tok });
   const fell = kind === 'fell', cap = capital || 'your capital', when = at ? new Date(at).toUTCString().replace(/:\d\d GMT$/, ' UTC') : '';
@@ -276,16 +276,22 @@ ${fell ? `The army of ${by} stormed ${cap}. Your people can rise again, or start
 ${cfg.site}
 Stop these letters: ${cfg.site}/mail?t=${tok}` };
 }
-/* a casus belli (Citadel Ares, functions/ca-casus.js): who sent it, why, what they demand and from when a war may begin */
-function casusLetter(cfg, { to, by, nation, at, reason, demands, tok }) {
+/* a casus belli (Citadel Ares, functions/ca-casus.js): who sent it, why, what they demand and from when a war may begin. away:
+   the time its player has from when they open the game (ms), before at; gone: none, as nobody played the nation for 14 days */
+function casusLetter(cfg, { to, by, nation, at, reason, demands, away, gone, tok }) {
   const from = by || 'Another nation', when = at ? new Date(at).toUTCString().replace(/:\d\d GMT$/, ' UTC') : 'soon', title = `${from} has sent you a casus belli`;
-  const body = p(`<b>${esc(from)}</b> gives ${esc(nation || 'your nation')} until <b>${esc(when)}</b>. Its reason: ${esc(String(reason || 'none given').toLowerCase())}.`)
-    + rows('urgent', [['&#x1F4DC;', `Its demands: ${esc(demands || 'none')}.`], ['&#x23F3;', `From <b>${esc(when)}</b> either of you may begin the war.`], ['&#x1F6E1;&#xFE0F;', 'Bring your divisions into range, ready them, and call on your allies.']]);
+  const hours = Math.round(away / 360000) / 10, span = hours < 1.5 ? `${Math.max(1, Math.round(away / 60000))} minutes` : `${hours} hours`, nat = nation || 'your nation', why = String(reason || 'none given').toLowerCase();
+  /* the ultimatum in one sentence, and when the war may begin: b puts a time in bold */
+  const says = b => gone ? `${b(from)} sends ${nat} an ultimatum. Its reason: ${why}.` : away ? `${b(from)} gives ${nat} ${b(span)} from when you open the game, and until ${b(when)} at the latest. Its reason: ${why}.` : `${b(from)} gives ${nat} until ${b(when)}. Its reason: ${why}.`;
+  const then = b => gone ? 'Nobody has played your nation for 14 days, so the war may begin at once.' : away ? 'After that either of you may begin the war.' : `From ${b(when)} either of you may begin the war.`;
+  const bold = x => `\u0001${x}\u0002`, html = s => esc(s).replace(/\u0001/g, '<b>').replace(/\u0002/g, '</b>'), bare = x => x;
+  const body = p(html(says(bold)))
+    + rows('urgent', [['&#x1F4DC;', `Its demands: ${esc(demands || 'none')}.`], ['&#x23F3;', html(then(bold))], ['&#x1F6E1;&#xFE0F;', 'Bring your divisions into range, ready them, and call on your allies.']]);
   return { to, subject: title, unsub: `${cfg.site}/mail?t=${tok}`,
     html: page(cfg, { tone: 'urgent', icon: '&#x1F4DC;', kicker: 'Urgent dispatch', title, lead: 'An ultimatum', body, cta: { href: cfg.site + '/#war', label: 'Open the war office' }, foot: footFor(cfg, tok) }),
     text: `${title}
 
-${from} gives ${nation || 'your nation'} until ${when}. Its reason: ${String(reason || 'none given').toLowerCase()}. Its demands: ${demands || 'none'}. From then on either of you may begin the war.
+${says(bare)} Its demands: ${demands || 'none'}. ${then(bare)}
 
 ${cfg.site}/#war
 Stop these letters: ${cfg.site}/mail?t=${tok}` };

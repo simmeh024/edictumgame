@@ -12,6 +12,8 @@ adds prestige, rank, resources or strength.
 | Black Friday Pack | `bfpack` | €1.99 | one payment, sold until 30 November 2026 23:59:59 UTC, optional (offered once its Paddle price is set) | the Midnight Tag shield (arms), the Night Owl as a charge (arms) and as an emblem (flag), the Midnight Sale card, SOLD stamp, Barcode pattern, Price Tag capital marker, Receipt letter paper, the epithet “the Bargain-Hunter” and the Midnight Gold accent (ten pieces, grantsV 5); giftable |
 | Retro Pack | `retropack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 24 December 2026) | thirty-five pieces of the seventies (§ The Retro Pack): the Plectrum shield, the Winged Skate as charge and emblem, the Ribbon flag pattern, the Television Set frame, Coast Road at Sundown, a television tower, shag pile with a telephone cord for a border, the Test Card poster look, headphones and wide sunglasses, Airbrushed Chrome, the Sunken Lounge (`of-lounge`), the Roller Rink anthem style (`an-rink`) and four backs for the Par Pari cards; giftable |
 | Medieval Pack | `medpack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 25 December 2026) | thirty-two pieces out of the margins of old books (§ The Medieval Pack): the Tracery shield, the crowned cat and the drumming cat, the Mantling flag pattern, the Abbey Gate frame, the Margin Parade card, a keep, ploughed strips with a castle wall for a border, Lapis Lazuli, the Mappa Mundi poster look, a mail coif and an oak-leaf crown, Champlevé Enamel and the siege piece, the Illuminated Initial round the motto, the Indenture paper, the Scriptorium (`of-scriptorium`), the Danse Macabre anthem style (`an-macabre`) and a back for the Par Pari cards; giftable |
+| State Banquet Pack | `banqpack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 24 December 2026) | thirty-two pieces for the table and the kitchen (§ The State Banquet Pack): the Dinner Platter shield, a goose of a head cook and a covered dish, the Place Setting flag pattern, the Royal Icing frame, the Long Table card, a State Cake beside the capital, a waffle for the land with a pie crust for a border, Pistachio, the Dish of the Day poster look, a chef's hat and a tucked napkin, Chocolate in Foil and a Bitten coin, the Specials Board behind the motto, the Bill of Fare paper, the Palace Kitchen (`of-kitchen`), the Table Music anthem style (`an-tablemusic`) and a back for the Par Pari cards; giftable |
+| Floating World Pack | `floatpack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 24 December 2026) | thirty-two pieces out of old Japanese woodblock prints (§ The Floating World Pack): the Paper Fan shield, a tanuki clerk and a paper crane, the Great Wave flag pattern, the Hanging Scroll frame, the Office at Sea card, a five-storey pagoda, drifting mist with a vermilion bridge for a border, Wisteria, the Thirty-Six Views poster look, a sedge hat and a fox mask, Kintsugi and the Koban, the Shop Curtain behind the motto, the Autumn Grasses paper, the Tea House (`of-teahouse`), the Summer Festival anthem style (`an-matsuri`) and a back for the Par Pari cards; giftable |
 | Saga Pack | `sagapack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 23 December 2026) | thirty pieces of the Norse north, one or more for almost every part of the nation (§ The Saga Pack): the Lindenwood shield, the Raven as charge and emblem, the Raven Banner flag pattern, the Stave Carving frame, Longships at Dawn, a stave church, birch land with a border of shields, the Runestone poster look, a wolf-fur cloak, Hacksilver, and the first complete office (`of-meadhall`) and the first anthem style (`an-skald`) the Shop sells; giftable |
 | Old Republic Pack | `orpack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set) | Scutum shield, Aquila (arms charge and flag emblem), Marble Senate card, Senatus Consultum stamp, Tessera banner pattern, Forum columns capital marker, Senate Vellum letter paper, the epithet “the August”, Imperial Purple accent; giftable |
 | Age of Sail Pack | `sailpack` | €2.99 | one payment, permanent, optional (offered once its Paddle price is set) | Rope-edge shield, Kraken (arms charge and flag emblem), Admiralty Chart card, Charted stamp, Wave Crest banner pattern, Lighthouse capital marker, Ship’s Log letter paper, the epithet “the Navigator”, Navy accent; giftable |
@@ -116,6 +118,8 @@ catalogue and from every place the game or the server asks whether a player is a
 | Black Friday Pack | `bfpack` | looks: shield, charge, emblem, card, stamp, banner, marker, letter paper, epithet, accent, two portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
 | Retro Pack | `retropack` | looks: thirty-five pieces, a complete office and an anthem style among them, four card backs where the other packs have one, and the first motto frame sold (`motto`, the Split-Flap Board) | Fine, for the reasons given under the Saga Pack. A motto frame is drawn round words the nation wrote itself, and nothing reads it. A card back is the side of the card nobody plays with: it changes no figure, no match and no reward, however many a nation has |
 | Medieval Pack | `medpack` | looks: thirty-two pieces, a complete office, an anthem style and a motto frame (`motto`, the Illuminated Initial) among them, one of every kind and two for the portrait | Fine, for the reasons given under the Saga Pack and the Retro Pack. The castle wall is a border line and the keep a marker: neither defends anything, and the page says nothing of the kind |
+| State Banquet Pack | `banqpack` | looks: thirty-two pieces, a complete office, an anthem style and a motto frame (`motto`, the Specials Board) among them, one of every kind and two for the portrait | Fine, for the reasons given under the Saga Pack and the Medieval Pack. The poster's *Serves* is the nation's population, the figure that stands there on every other look |
+| Floating World Pack | `floatpack` | looks: thirty-two pieces, a complete office, an anthem style and a motto frame (`motto`, the Shop Curtain) among them, one of every kind and two for the portrait | Fine, for the reasons given under the Saga Pack and the Medieval Pack. The bridge is a border line and carries nobody, and the mist hides nothing: a neighbour sees the same land and the same figures |
 | Saga Pack | `sagapack` | looks: thirty pieces, among them two kinds sold for the first time, read against the rule on 22 December 2026: a complete office for Redecorate (`office`: a floor, a wallpaper, a wall colour and furniture) and a style for the Anthem Studio (`anthem`) | Fine. An office is a picture of a room: no building, desk or edict reads its furniture. An anthem style is how a tune sounds: nothing reads the anthem but the pages that play it. The Studio itself and Redecorate stay free for everyone |
 | Old Republic Pack | `orpack` | looks, as the Black Friday Pack's kinds (a legionary's helmet among the portrait pieces); a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
 | Age of Sail Pack | `sailpack` | looks, the same kinds (a Kraken, a Lighthouse marker, a captain's coat); a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
@@ -134,7 +138,7 @@ catalogue and from every place the game or the server asks whether a player is a
 | The Chancery Club, every three months | `vipq` | the same Club, paid for three months at a time (added on the owner's pick, 20 December 2026, with C1 still open) | As `vip`: C1 breaks the rule; C2 nearly does |
 | A month of the Club, as a gift | `giftvip` | the same Club, for a month, for another nation | As `vip`: C1 breaks the rule; C2 nearly does |
 
-Elsewhere in the catalogue: `sale` and `bundle` are prices, and `founderGift` names three of the packs above.
+Elsewhere in the catalogue: `sale` and `bundle` are prices, `founderGift` names three of the packs above, and `xmasGift` is when the Christmas present may be chosen (any one of the packs above on sale then, free).
 
 **The Club's perks.** The catalogue's `vip` carries `edicts`, `queue`, `presets`, `chronicleMonths`, `collection`,
 `drops`, `seals`, `cases` and `pickGraceDays`; the rest come from the game's checks of membership.
@@ -169,7 +173,8 @@ Signed off by the owner: *not yet*.
 ## How it works
 
 - **Buying.** The page asks the server (`accounts`, `op: 'shop'`, `step: 'checkout'`) for a checkout. The server
-  checks the player is a Registered Nation (a linked sign-in, so the purchase can follow the account), not banned,
+  checks the player is a Registered Nation (a linked sign-in, so the purchase can follow the account) or a guest who gave
+  an email address (below; the Chancery Club needs the sign-in), not banned,
   that the product is on sale and not already owned, and creates a Paddle transaction at its own price with the
   player's ID in it. The page opens that transaction in Paddle's overlay checkout (Paddle.js, loaded from
   `cdn.paddle.com` only then). An open checkout is reused, so two tabs pay one bill.
@@ -339,7 +344,7 @@ CVC), check each of these before going live:
 0. **Developer tools → Simulations** (or the API's `/simulations`): send a simulated `transaction.completed` to the
    destination. It should show *success* and the answer `simulated`: the signature matched the saved secret, and
    the function ignores simulated sample data (event IDs `ntfsimevt_…`) on purpose, so nothing is stored or refunded.
-1. A guest is asked to link a sign-in; a Registered Nation buys the Founder's Package; it shows as owned within
+1. A guest is asked for an email address, and for a linked sign-in by the Club; a Registered Nation buys the Founder's Package; it shows as owned within
    seconds, on a second device signed in to the same account too; the founder pieces appear in Customise; another
    player sees the badge and the gilt.
 2. The card pack: each design switches in Customise; the rank border stays.
@@ -409,7 +414,7 @@ it saves and one Pay button. Over the map (from How your nation looks) the same 
 - **The basket.** While it holds something, a bar stays at the foot of the Shop (above the tab bar on a phone) with the
   count, the sum in the player's currency once Paddle has priced every item (`shim local()` returns `amounts` for this)
   and the way to the basket. Adding the Founder's Package takes the Card Pack out (it is included); what is owned since,
-  included or no longer on sale drops out by itself. Paying asks a guest to link a sign-in first and then carries on. A
+  included or no longer on sale drops out by itself. Paying asks a guest for an email address first and then carries on. A
   paid basket empties at once and waits, like any purchase, until every pack in it is confirmed. Analytics event:
   `shop_basket_checkout` (`items`).
 
@@ -453,6 +458,8 @@ Customise › Map. A new kind with a row in `shopFineryHTML` (0670) also needs i
 | Black Friday Pack | Price Label `np-pricetag` | The Night Shop `mo-shop` | Bar Code `pb-barcode` | 15 |
 | Retro Pack | Embossed Tape `np-tape` | The Jukebox `mo-jukebox` | Double Album `pb-album`, Mirror Ball `pb-mirror`, Flower Power `pb-flower`, Lava Lamp `pb-lava` | 35 |
 | Medieval Pack | Speech Scroll `np-scroll` | The Unfinished Cathedral `mo-cathedral` | The Drummer `pb-drummer` | 32 |
+| State Banquet Pack | Éclair `np-eclair` | The Cheese Mine `mo-cheesemine` | The Lobster King `pb-lobsterking` | 32 |
+| Floating World Pack | Paper Lantern `np-lantern` | The Moon Rabbits `mo-moonrabbits` | Two Carp `pb-twocarp` | 32 |
 | Saga Pack | Runestone Band `np-runestone` | The World Tree `mo-worldtree` | Two Ravens `pb-ravens` | 30 |
 | Valentine’s Pack | Satin Ribbon `np-ribbon` | The Rose `mo-rose` | Paper Hearts `pb-hearts` | 15 |
 
@@ -493,6 +500,60 @@ lamp's fibres, the steel, the data page, the frontier post, the wax) are the laz
 - **The new price**: make it in Paddle on the same product (2.49 EUR, one payment, tax included, with the local prices of
   § Round five), then right after the pull request is live `set-paddle.mjs --add-price idpack=<new>+<old>`, so a checkout
   opened before still settles.
+
+## The State Banquet Pack (29 December 2026)
+
+Thirty-two pieces for the table and the kitchen, €1.99, one for every kind the Shop sells and two for the portrait, drawn from
+one design sheet. The rules are `game/parts/js/2026-12-29-state-banquet.js` (its kit of drawing tools is `SQK`, on top of the
+Floating World Pack's `FWK`), kept with the game (`@eager`) as the Medieval Pack's are; the large pictures (the cover, the long
+table, the trolley, the tart, the cake, the cheese mine, the menu's border, the slate and the words) are the lazy page
+`game/lazy/sqart.js`, and the card back is in `functions/parpari-core.js`. `test/state-banquet.test.mjs` and
+`test/state-banquet.mjs`.
+
+- **The head cook is a goose**, which is why goose is never on the menu: the charge on the arms, the nation card, the scene in
+  the Shop, the postage stamp, the slate, the miners on the Moon, and on duty in the Palace Kitchen.
+- **The land**: the waffle (`te-waffle`) is one tile of ridges laid over the whole map in the nation's own colour; the crust
+  (`tb-piecrust`) is the Medieval Pack's closed line (`mdLoops`) with a pinch every two and a half units, counted once per map
+  and kept. Far out both are plain.
+- **The poster**: "Dish of the Day" stands where the other looks say "A map of …", and the first of the facts says how many
+  the nation *serves*. Its own land is filled with jam and lattice on the poster only (`PST.run`), and gets the crust for a
+  border unless the nation has chosen one.
+- **The chocolate coin** (`cm-chocfoil`): the foil keeps the coin's shape, the chocolate shows where it is torn. **Bitten**
+  (`cs-bitten`) cuts everything that is struck on either face to the coin's edge.
+- **Words**: cut as outlines from Elsie and Elsie Swash Caps (Alejandro Inler, SIL OFL); no typeface is loaded for them.
+- **An office**: the Palace Kitchen (`OFC_GIFT_SETS.statekitchen`), the head cook the signature. Six more pieces stand among
+  the Extras.
+- **An anthem style**: Table Music, held as Skald's Hall is (docs/anthem.md).
+- **The portrait**: headwear 45 (the chef's hat) and detail 35 (the napkin), from the side in the part and from above in
+  `scripts/office-leader-pieces.mjs`.
+- **On sale**: as the Medieval Pack was: `set-paddle.mjs --add-price banqpack=…` after the pull request is live.
+
+## The Floating World Pack (28 December 2026)
+
+Thirty-two pieces after old Japanese woodblock prints, €1.99, one for every kind the Shop sells and two for the portrait,
+drawn from one design sheet. The rules are `game/parts/js/2026-12-28-floating-world.js` (its kit of drawing tools is `FWK`),
+kept with the game (`@eager`) as the Medieval Pack's are; the large pictures (the great wave, the office at sea, the crane, the
+seal, the pagoda, the rabbits, the letter's grasses, the poster and the brushed words) are the lazy page `game/lazy/fwart.js`,
+and the card back is in `functions/parpari-core.js`. `test/floating-world.test.mjs` and `test/floating-world.mjs`.
+
+- **Nobody's print**: every wave, bridge and beast is drawn new after the manner of the time; no known print is copied. There
+  is no clan's or imperial crest, no shrine gate and no sun with rays in it, and Japanese stands only where it is right:
+  済 (dealt with) on the clerk's stamp, 祭 (festival) on a lantern and 浮世 (the floating world) on the print's seal.
+- **The clerk**: a tanuki in office runs through the pack: the charge on the arms, the boat of the nation card, the scene in
+  the Shop, the stamp on a letter, and asleep on the good cushion in the Tea House.
+- **The land's edge**: the Vermilion Bridge (`tb-redbridge`) is the Medieval Pack's closed line (`mdLoops`) with a railing on it
+  and a capped post at every second corner; far out it is a plain red line. The mist (`te-mist`) is one tile laid over the
+  whole map, so it stands still while the map moves.
+- **The poster**: where the other looks say "A map of …", this one says "Thirty-Six Views of …"; the sheet behind the map is a
+  picture, and without it (no connection) the poster is a plain sheet with its thin line.
+- **Words**: cut as outlines from Yuji Syuku, Yuji Boku, New Tegomin and Kaisei Tokumin (all open, SIL OFL); no typeface is
+  loaded for them.
+- **An office**: the Tea House (`OFC_GIFT_SETS.teahouse`), its sleeping official the signature. Six more pieces stand among the
+  Extras.
+- **An anthem style**: Summer Festival, held as Skald's Hall is (docs/anthem.md).
+- **The portrait**: headwear 44 (the sedge hat) and detail 34 (the fox mask), from the side in the part and from above in
+  `scripts/office-leader-pieces.mjs`.
+- **On sale**: as the Medieval Pack was: `set-paddle.mjs --add-price floatpack=…` after the pull request is live.
 
 ## The Medieval Pack (25 December 2026)
 
@@ -750,7 +811,9 @@ The game's side is `game/parts/js/2026-12-20-club-comfort.js` (prefix `ccd`) and
 - **Seen in the wild.** The brass dot appears beside correspondents in Messages, and "★ Founding Supporter No. n" in the map's hover card. A tap on any badge explains it and links to the Shop and the wall.
 - **The thank-you gift (November 2026).** Every holder of the Founder's Package, and everyone who buys it before the end of 30 November 2026 (UTC), may choose one pack free: the Central Bank, Age of Sail or Old Republic Pack (the catalogue's `founderGift`: `until`, `packs`; `FOUNDER_GIFT` in `shop-core.js`). A pop-up asks once (the nation's `n.fgs` is set once it is closed or a pack chosen); until a pack is chosen, the Shop shows a banner that opens it again. The choice goes to the server (`accounts {op: 'shop', step: 'fgift', p}`), which refuses a non-founder (`fgift_founders`), a second choice (`fgift_chosen`), a pack already owned (`owned`) and anything after the end (`fgift_ended`), keeps it in `shopFGift/<uid>` {p, at, reg, fno}, and settles the account: the pack is owned from then (`shop/<uid>.owns`, `fg`: which pack was the gift) for as long as the Founder's Package is, so a refunded package takes the gift with it. A payment for the same pack made after the choice (a checkout left open in another tab) is a second payment and refunded; one made before it leaves the gift with nothing to add. The admin portal's Shop statistics show how many chose each pack, who chose what, and how many founders have still to choose. Analytics events: `founder_gift_shown`, `founder_gift_claim` (`pack`: 0, 1, 2 in that order), `founder_gift_later`. After 30 November the pop-up and banner stop by themselves; the packs chosen stay. Test: `npm run test:founder-gift`.
 - **One Month at the Chancery (30 November 2026).** The package includes thirty days of Chancery Club membership, given once per founder once an admin switches the gift on (Admin › Shop, with a dry run first), banked behind a renewing subscription unless the member moves the next payment (step `fduse`). docs/construction-queue.md has the details.
-- **Link and buy.** A guest who clicks Buy gets the sign-in panel. Once the sign-in is linked (within ten minutes), the checkout opens by itself. Analytics events: `shop_link_prompt`, `shop_link_resume`, `founder_badge_tap`.
+- **Guests buy with an email address (24 December 2026).** A guest who buys a one-off item is first asked where the receipt should go (`js/2026-12-28-guest-checkout.js`, `gmlOpen`). The address goes with the checkout request (`email`), is kept in `shopMail/<uid>` {e, at} so the team can find the purchase again if the guest nation is lost, comes back in the answer and is filled in at Paddle's checkout (`customer.email`). It is not verified, so it opens nothing: a guest's bill never carries a `customer_id` or a customer token, and paying it never binds a Paddle customer to the account (`shopCheckouts/<txn>.guest`, `bindCustomer`), or anyone could type somebody else's address and see their saved cards or portal. The Chancery Club, monthly and yearly, still needs a linked sign-in (`registration_required`): it renews by itself, and a guest nation that is lost would leave its owner paying. Refusals: `email_required`, `email_invalid`. A guest who links a sign-in keeps the account, and with it the purchases.
+- **The Christmas present (25 December 2026 to 7 January 2027).** On the player's own 25 December the edict *Do Not Open Until the 25th* (`xmas-parcel`, `js/2026-12-29-christmas-day.js`) lies pinned on every desk that has one edict decided, opens by itself, cannot be vetoed, and after its answer (`n.xd` {t, k, o}) brings a present to click open: one pack on sale, free. The Shop then shows a banner and **Take it free** on every pack it covers. The choice goes to the server (`accounts {op: 'shop', step: 'xgift', p, email?}`), which takes any one-off pack on sale at that moment (`xmasPacks` in `shop-core.js`: never the Founder's Package or the Club) between `xmasGift.from` and `until` in the catalogue (from UTC+14's 25th to the end of UTC-12's 7th), once per account (`xgift_chosen`), not one already owned (`owned`), and keeps it in `shopXGift/<uid>` {p, at, reg, own: what it owned before, vip: 1 for a Club member, g: 1 for a guest}, the log of who chose what the owner asked for. The pack is owned from then for good (`shop/<uid>.owns`, `xg`: which pack); a payment for the same pack made later is refunded as a duplicate. The admin portal's Shop statistics (Christmas present) show how often each pack was chosen, and by nations new to the Shop, that owned something, in the Club or playing as a guest. The server does not check that the edict was answered: the present is for every nation. Tests: `test/christmas-day.test.mjs`, `test/christmas-day.mjs`, `test/shop-backend.test.mjs`.
+- **Link and buy.** For the Club, a guest who clicks Buy gets the sign-in panel. Once the sign-in is linked (within ten minutes), the checkout opens by itself. Analytics events: `shop_link_prompt`, `shop_link_resume`, `founder_badge_tap`.
 
 **Products sold for a while.** A product with `until` in the catalogue (the Black Friday Pack) opens no checkout after that time, by the server's clock (`sale_ended`). Unlike the Founder's Package, a payment that completes late is kept, not refunded. Its pieces stay with those who bought it.
 
