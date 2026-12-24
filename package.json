@@ -50,6 +50,7 @@
     "test:poster": "python3 build.py && node test/poster.mjs",
     "test:income-forecast": "python3 build.py && node test/income-forecast.mjs",
     "test:cut-off-land": "python3 build.py && node test/cut-off-land-page.mjs",
+    "test:pick-many": "python3 build.py && node test/pick-many-page.mjs",
     "test:transport-networks": "python3 build.py && node test/transport-networks-page.mjs",
     "test:parade": "python3 build.py && node test/parade-page.mjs",
     "test:war-echo-page": "python3 build.py && node test/war-echo-page.mjs",

@@ -376,7 +376,9 @@ function lcCheer(n,a,b){
 writeClaims=(f=>function(cells,msg,auto,plan){
   const n0=S.nation,a=lcHeld(n0),r=f.call(this,cells,'',auto,plan);if(!r)return r;
   const cheer=!auto&&S.nation&&S.nation!==n0?lcCheer(S.nation,a,lcHeld(S.nation)):'';
-  if(cheer)toast({m:(msg?msg+' ':'')+cheer,cf:1});else if(msg)toast(msg);
+  /* a claim the player made can be undone from its notice (pkmUndoFor, 24 December 2026) */
+  const undo=!auto&&msg?pkmUndoFor(n0,plan):null;
+  if(cheer)toast({m:(msg?msg+' ':'')+cheer,cf:1,...undo});else if(msg)toast(undo?{m:msg,...undo}:msg);
   if(S.view==='map'&&lcPick(false,true)){updateMapPanel();redrawMaps();}
   return r;
 })(writeClaims);
