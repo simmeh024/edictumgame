@@ -105,6 +105,7 @@ import { fuPath, fuServe } from './flagup.js';
 import { almCalPath, almCalServe } from './almanac.js';
 import { MAIL_IN_PATH, mailInHook } from './mail-in.js';
 import { validEmail } from './mail-core.js';
+import { ppRecord, ppRungs, ppClubIds, ppClubRise } from './parpari-core.js';
 import { CATALOGUE, PRODUCTS, CLUB, GIFTABLE, GRANTABLE, REQUIRED, FOUNDER_CUTOFF, FOUNDER_DAYS, RENEWING, FOUNDER_GIFT, XMAS_GIFT, xmasPacks, CLUB_IDS, SEALS, BASKET, BASKET_MAX, BASKETABLE, clubReleased, sealHeld, sealBest, SEAL_V, saleKey, saleDiscount, checkoutDiscount, verifySignature, txFacts, txUnits, subFacts, adjFacts, refundState, entitlement, pickPeriod, addMonths, CASES, caseOpens, caseCloses, caseAnswers, caseDone, PERKS } from './shop-core.js';
 /* the version of what each product grants (the catalogue's grantsV): an account settled under an older one is settled again */
 const P0until = p => { const u = CATALOGUE.products[p] && CATALOGUE.products[p].until; const t = u ? Date.parse(u) : NaN; return isFinite(t) ? t : 0; };
@@ -311,6 +312,13 @@ async function settle(cfg, uid) {
     const doc = { v: 1, owns: e.owns, picks, pend, notes: e.notes.slice(-10), reg, at: now, gv: GRANTS_V };
     /* Chancery Cases decided (step case): kept like the picks */
     if (cases && typeof cases === 'object' && Object.keys(cases).length) doc.cases = cases;
+    /* the Club's rewards at Par Pari's rank-ups (docs/par-pari.md › Club rewards at every rank-up): prc the ranks opened, which
+       only grow, a season at a time (joining opens every rank already reached), and cr when the account was a member who
+       opens them. Their pieces are in the finery like a pack's */
+    const rank = ladder.exists ? ppRecord(ladder.data()) : null, had = ppRungs(shop.get('prc'));
+    const prc = ppClubRise(rank ? rank.rr : [], had.map((v, i) => Math.max(v, rank ? rank.rc[i] : 0)), e.cr, now), worn = [...new Set([...e.cosmetics, ...ppClubIds(prc)])];
+    if (prc.some(Boolean)) doc.prc = prc;
+    if (e.vip) doc.cr = e.cr.slice(-6);
     if (fno) doc.fno = fno;
     if (fgift && FOUNDER_GIFT.packs.includes(fgift.p)) doc.fg = fgift.p;
     if (xgift && GRANTABLE.includes(xgift.p)) doc.xg = xgift.p;
@@ -338,10 +346,12 @@ async function settle(cfg, uid) {
     for (const [ref, v] of fWrites) tx.set(ref, v);
     if (fdNew) tx.set(db.doc('shopPrize/' + uid), { fd, ...(fdr ? { fdr: 1 } : {}) }, { merge: true });
     tx.set(shopRef, doc);
-    if (e.cosmetics.length || cl || bx) tx.set(finRef, { c: e.cosmetics, reg, ...(cl ? { cl } : {}), ...(bx ? { bx } : {}), ...(founder ? { fno } : {}) }); else tx.delete(finRef);
-    /* a Par Pari card back that came with a pack no longer owned (a refund): off its cards too */
-    const back = ladder.exists ? (ladder.get('cd') || {}).w : '';
-    if (back && !e.cosmetics.includes('pb-' + back)) tx.update(ladder.ref, { 'cd.w': FieldValue.delete() });
+    if (worn.length || cl || bx) tx.set(finRef, { c: worn, reg, ...(cl ? { cl } : {}), ...(bx ? { bx } : {}), ...(founder ? { fno } : {}) }); else tx.delete(finRef);
+    /* a Par Pari card back, or a win's scene, that came with a pack or a Club reward no longer held (a refund): off its
+       cards too; and the ranks whose Club reward is open, on the ladder record as well (its marks and the page read them there) */
+    const cd = ladder.exists ? ladder.get('cd') || {} : {}, off = { ...(cd.w && !worn.includes('pb-' + cd.w) ? { 'cd.w': FieldValue.delete() } : {}), ...(cd.a && !worn.includes('pa-' + cd.a) ? { 'cd.a': FieldValue.delete() } : {}),
+      ...(rank && prc.some((v, i) => v !== rank.rc[i]) ? { rc: prc } : {}) };
+    if (Object.keys(off).length) tx.update(ladder.ref, off);
     /* the Founders' Wall in every museum: the founding nations, by number (the name as it was when last settled) */
     const wall = db.doc('founders/' + uid);
     if (founder) tx.set(wall, { no: fno, n: String((nation.exists && nation.get('name')) || '').slice(0, 60), reg, at: e.owns.founder });
@@ -373,6 +383,13 @@ async function settle(cfg, uid) {
     await db.doc('shopSubs/' + c.sub).update({ cancelAsked: Date.now(), dup: true });
   }
   return e;
+}
+
+/* Is a rank's Club reward still closed that this member has reached (settle opens it)? */
+async function clubBehind(db, uid, shop, now) {
+  if (!Array.isArray(shop.get('cr'))) return true;
+  const s = await db.doc('ppLadder/' + uid).get(), had = ppRungs(shop.get('prc'));
+  return s.exists && ppClubRise(ppRecord(s.data()).rr, had, shop.get('cr'), now).some((v, i) => v !== had[i]);
 }
 
 /* ───────── the player's requests ───────── */
@@ -1081,7 +1098,10 @@ export async function shopStep(uid, d) {
     const grown = shop.exists && Object.keys(shop.get('owns') || {}).length > 0 && (shop.get('gv') || 1) < GRANTS_V;
     /* a membership worked out before members showed their best seal by default (SEAL_V): published now, once */
     const sealOld = shop.exists && !!shop.get('vip') && (Number(shop.get('sv')) || 1) < SEAL_V;
-    if (cfg.on && (moved || uncounted || grown || sealOld)) await settle(cfg, uid).catch(e => console.error('shop settle', e.message));
+    /* a member with a rank reached whose Club reward is not open yet (ppClubRise): one who was a member before the rewards
+       came, or whose last rank-up could not be written */
+    const behind = !!cfg.on && shop.exists && !!shop.get('vip') && !(moved || uncounted || grown || sealOld) && await clubBehind(db, uid, shop, clock(cfg));
+    if (cfg.on && (moved || uncounted || grown || sealOld || behind)) await settle(cfg, uid).catch(e => console.error('shop settle', e.message));
     /* the prices on sale now (public: the page asks Paddle what they come to in the player's own currency) */
     const prices = cfg.on ? Object.fromEntries(PRODUCTS.filter(p => cfg.prices[p]).map(p => [p, [].concat(cfg.prices[p])[0]])) : {};
     return { on: cfg.on, env: cfg.on ? cfg.env : '', token: cfg.on ? cfg.token : '', prices, now: clock(cfg), until: FOUNDER_CUTOFF, catalogue: CATALOGUE };

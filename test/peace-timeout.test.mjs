@@ -20,6 +20,9 @@ const WAIT_SRC = (() => {
 })();
 const WAIT_H = JSON.parse(/const PEACE_WAIT_H=(\{[^}]*\})/.exec(WAIT_SRC)[1].replace(/([a-z]+):/g, '"$1":'));
 
+/* how long the truce holds: Citadel Ares has its own (#844, test/ca-wars-page.test.mjs), the same function */
+const TRUCE_SRC = /function truceMs\(a,b,surr\)\{[^\n]*\}/.exec(GAME)[0];
+
 /* a record's stage field stands in for the dormant section's fadeStage, so a test can fade either side */
 function pairWarWith(recs, now) {
   const a = GAME.indexOf('function pairWar(a,b){'), b = GAME.indexOf('\n}\n', a);
@@ -29,7 +32,7 @@ function pairWarWith(recs, now) {
     docOf: id => recs[id], wakeFence: () => 0, npcPeaceWait: () => 24 * H, fadeStage: rec => (rec && rec.stage) || 'active',
     Date: { now: () => now }
   });
-  vm.runInContext(WAIT_SRC + '\n' + GAME.slice(a, b + 2) + '\nthis.pairWar=pairWar;', ctx);
+  vm.runInContext(WAIT_SRC + '\n' + TRUCE_SRC + '\n' + GAME.slice(a, b + 2) + '\nthis.pairWar=pairWar;', ctx);
   return ctx.pairWar;
 }
 const T0 = Date.UTC(2026, 10, 13, 12);
@@ -131,7 +134,9 @@ test('a computer nation is never timed out: its peace is its opponent’s', () =
 
 test('every text about the truce follows TRUCE_MS', () => {
   assert.doesNotMatch(GAME, /truce now holds for 12 hours/);
-  assert.match(GAME, /A truce now holds for \$\{TRUCE_MS\/3600000\} hours/);
+  assert.match(GAME, /A truce now holds for \$\{truceWord\(id\)\}/);
+  const w = vm.runInNewContext(`${TRUCE_SRC}\n${/function truceWord\(id,surr\)\{[^\n]*\}/.exec(GAME)[0]}\n[truceWord('b'), truceWord('b', true)]`, { TRUCE_MS, SURR_TRUCE: 14 * 24 * H, myId: () => 'a' });
+  assert.deepEqual([...w], ['72 hours', '14 days']);
 });
 
 test('the letter about a peace that came by itself names the wait that applied, not a fixed figure', () => {

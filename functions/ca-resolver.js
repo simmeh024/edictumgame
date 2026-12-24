@@ -25,6 +25,7 @@
    refuses by throwing before it writes: the event is then dropped and its reason logged, and the run goes on. ctx.pw
    gathers the nations whose armies a run may change (a ledger loaded, a battle fought): once the runs are done, their
    Military Power titles are worked out again (functions/ca-power.js powerTitles, #839), each in its own transaction.
+   ctx.tell gathers what players are told of once the run is done (a peace: functions/ca-war-due.js warTell, #844).
 
    Every run is refused (ca_off) outside the Forbidden Reach while ca1 is off. */
 import { HttpsError } from 'firebase-functions/v2/https';
@@ -35,7 +36,9 @@ import { MARCH_ARRIVE_DUE, MARCH_GROUND_DUE } from './ca-march-due.js';
 import { PHASE_UP_DUE } from './ca-phase.js';
 import { powerTitles } from './ca-power.js';
 import { ORDER_UP_DUE } from './ca-order.js';
+import { REFIT_UP_DUE } from './ca-refit.js';
 import { CASUS_DUE } from './ca-casus-due.js';
+import { WAR_DUE, warTell } from './ca-war-due.js';
 
 export const CA_DUE = 'caDue';
 export const CA_RES = 'caRes';
@@ -55,7 +58,9 @@ export const RES_KINDS = Object.freeze({
   ground: MARCH_GROUND_DUE,                            /* 1d-01: the ground changed, so marches on the way are timed again */
   phaseUp: PHASE_UP_DUE,                               /* 1c-02: a design phase is done (functions/ca-phase.js) */
   orderUp: ORDER_UP_DUE,                               /* 1c-07: a batch of units is built (functions/ca-order.js) */
+  refitUp: REFIT_UP_DUE,                               /* 1c-09: a battalion's refit is done (functions/ca-refit.js) */
   casus: CASUS_DUE,                                    /* 1e-01: a casus belli runs out (functions/ca-casus-due.js) */
+  war: WAR_DUE,                                        /* 1e-06: a war is looked at, and ends (functions/ca-war-due.js) */
 });
 
 const has = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
@@ -104,7 +109,8 @@ export function dueDrop(w, db, id) {
   w.delete(dueRef(db, id));
 }
 
-/* one run: one transaction. → {n, more, ev: [{id, k, at, dep, ok, why?}], run, pw?: the nations whose armies it may have changed}
+/* one run: one transaction. → {n, more, ev: [{id, k, at, dep, ok, why?}], run, pw?: the nations whose armies it may have changed,
+   tell?: what players are told of now that it is done}
    conf, dice, key and lv (the feature levers) are for tests alone (the callable and the tick never pass them): the config a battle is fought with
    (functions/ca-config.js caCfgLoad otherwise), the dice it rolls (functions/ca-fight.js dice otherwise) and the key a
    conquest is sealed with (functions/referee-key.js otherwise) */
@@ -118,7 +124,7 @@ export async function resolveRun(db, reg, { now = Date.now(), by = 'tick', parts
     /* ctx.run: the ids of this run's events, so a handler can leave alone an event the run is about to handle; ctx.add:
        a due event added by a handler (a march turning home after a lost battle), in this run's transaction; ctx.drop: one
        called off by a handler (dueDrop) */
-    const ctx = { db, reg, now, parts, by, state: new Map(conf ? [['cfg', conf]] : []), pw: new Set(), run: new Set(evs.map(e => e.id)), add: (w, o) => dueAdd(w, db, { reg, parts, now, ...o }), drop: dueDrop,
+    const ctx = { db, reg, now, parts, by, state: new Map(conf ? [['cfg', conf]] : []), pw: new Set(), tell: [], run: new Set(evs.map(e => e.id)), add: (w, o) => dueAdd(w, db, { reg, parts, now, ...o }), drop: dueDrop,
       ...(conf ? { conf } : {}), ...(typeof dice === 'function' ? { dice } : {}), ...(key ? { key } : {}), ...(lv ? { lv } : {}) }, loaded = new Map();
     /* every load first, in order */
     for (const e of evs) {
@@ -143,7 +149,7 @@ export async function resolveRun(db, reg, { now = Date.now(), by = 'tick', parts
     const prev = rs.exists ? rs.data() : {}, n = (Number(prev.n) || 0) + 1, last = evs[evs.length - 1];
     tx.set(resRef(db, reg), { n, t: now, c: (Number(prev.c) || 0) + evs.length, by, last: dueKey(last) });
     tx.set(resRef(db, reg).collection('log').doc(String(n)), { n, t: now, by, ev: out.map(({ r, ...x }) => x) });
-    return { n: evs.length, more: evs.length >= batch, ev: out, run: n, ...(ctx.pw.size ? { pw: [...ctx.pw] } : {}) };
+    return { n: evs.length, more: evs.length >= batch, ev: out, run: n, ...(ctx.pw.size ? { pw: [...ctx.pw] } : {}), ...(ctx.tell.length ? { tell: ctx.tell } : {}) };
   });
 }
 const whyOf = err => String((err && err.details && err.details.code) || (err && err.message) || err).slice(0, 200);
@@ -153,17 +159,19 @@ const whyOf = err => String((err && err.details && err.details.code) || (err && 
 export async function resolveRegion(db, reg, { now = Date.now(), by = 'tick', parts, kinds = RES_KINDS, runs = RES_RUNS, batch = RES_BATCH, conf, dice, key, lv } = {}) {
   const P = parts || await caParts(db);
   resGate(reg, P);
-  const ev = [], pw = new Set();
+  const ev = [], pw = new Set(), tell = [];
   let i = 0, more = true;
   while (more && i < runs) {
     const r = await resolveRun(db, reg, { now, by, parts: P, kinds, batch, conf, dice, key, lv });
     i++;
     ev.push(...r.ev);
     for (const u of r.pw || []) pw.add(u);
+    tell.push(...(r.tell || []));
     more = r.more;
     if (!r.n) break;
   }
   /* their titles last, and never in the way: one not written now is written the next time */
   if (pw.size) await powerTitles(db, [...pw], { reg, parts: P, now, ...(conf ? { vals: conf.vals } : {}) }).catch(e => console.warn('ca-power titles', reg, String(e && e.message).slice(0, 200)));
+  if (tell.length) await warTell(db, tell).catch(e => console.warn('ca-war tell', reg, String(e && e.message).slice(0, 200)));
   return { n: ev.length, runs: i, more, ev };
 }

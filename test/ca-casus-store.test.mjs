@@ -10,6 +10,9 @@
 //   - one that ends without a war costs its sender's reputation, in the public summary and with a computer nation's treaty;
 //   - given in to (#842): the reparations set aside in the save and the land handed over through its land deal, then sealed
 //     for both and won without a shot; a counter-offer made and taken, and nobody else answers one or touches its deal;
+//   - the war itself (#844): begun with the save, public and written by the server alone; ended by the server when its time
+//     is up, sealed for both, with a truce that refuses the next casus belli and the next war; or ended by accepting its
+//     demands while it is on;
 //   - the scenarios "Send me a casus belli" and "Answer my casus belli"; a real region while ca1 is off: refused, and a war as it is today.
 // Run with the Auth, Firestore and Functions emulators (npm run test:admin).
 import { test } from 'node:test';
@@ -134,6 +137,37 @@ test('a counter-offer: made once, taken by its sender alone', async () => {
   const t0 = Date.now(), r = await answer(a, id, 'take'); assert.deepEqual([r.casus.st, r.casus.g.o, r.casus.g.l], ['gave', true, key]); assert.ok(Math.abs(r.casus.g.te - t0 - 7 * DAY / 4) < 60000, 'the tribute on the Reach’s clock'); assert.equal((await deal(key)).st, 'agreed');
   /* its giver no longer holds the hex: the casus belli stands again, and is not answered twice */
   assert.equal((await call(b, { op: 'ldFail', id: key, why: 'lost' })).st, 'void'); const c = await cas(id); assert.deepEqual([c.st, c.g, c.live, c.brk > 0], ['on', undefined, true, true]); await assert.rejects(answer(b, id, 'give'), e => e.code === 'ca_cas_broke');
+});
+
+const warDoc = async (a, b) => (await reach.doc('caWars/' + [a.uid, b.uid].sort().join('~')).get()).data();
+/* a war of two nations, begun with a's casus belli */
+async function atWar(a, b, m) {
+  const { casus: { id } } = await send(a, b.uid, m ? { m } : {}); await reach.doc('caCasus/' + id).update({ w: Date.now() - 1000 });
+  const t = Date.now(); await save(a, { wars: { [b.uid]: { t, g: 'c' } } }); return { id, t };
+}
+test('a war begun is kept with its goal; its time up, the server makes the peace, sealed for both, and a truce holds', async () => {
+  const [a, b] = [await tester(), await tester()]; await nation(reach, a); await nation(reach, b); const { id, t } = await atWar(a, b, [{ k: 'hex', c: [LAND[0]] }, { k: 'sorry' }]);
+  const W = await warDoc(a, b); assert.deepEqual([W.a, W.d, W.c, W.st, W.at, W.hex, W.hn, W.sc, W.xw, W.live, W.open], [a.uid, b.uid, id, 'war', t, [LAND[0]], 0, 0, 'idle', true, true]); assert.equal(W.x, t + 7 * DAY / 4, 'on the Reach’s clock');
+  assert.equal(await rest(b, 'caWars/' + W.p), 200); for (const u of [a, b]) assert.equal(await rest(u, 'caWars/' + W.p, { method: 'PATCH', body: JSON.stringify({ fields: { sc: { integerValue: '100' } } }) }), 403, 'written by the server alone');
+  assert.deepEqual((await reach.collection('caDue').where('k', '==', 'war').where('u', '==', a.uid).get()).docs.map(s => s.get('at')), [W.x], 'one event');
+  /* no battle in a week: it begins a week earlier than it did */
+  const back = W.x - Date.now() + 2000, at = t - back; await reach.doc('nations/' + a.uid).update({ j: JSON.stringify({ ...a.n, founded: a.n.founded - back, wars: { [b.uid]: { t: at, g: 'c' } } }) }); a.n = { ...a.n, founded: a.n.founded - back, wars: { [b.uid]: { t: at, g: 'c' } } };
+  await reach.doc('caWars/' + W.p).update({ at, lb: at, x: W.x - back }); await reach.doc('caDue/' + W.due).update({ at: W.x - back });
+  const r = await R.resolveRegion(reach, 'forbidden', { parts: OFF, conf, by: 'test' }); assert.ok(r.ev.some(e => e.ok && e.r && e.r.w === 'idle'), JSON.stringify(r.ev));
+  const P = await warDoc(a, b); assert.deepEqual([P.st, P.pc, P.tu, P.live], ['peace', { t: W.x - back, w: 'idle' }, W.x - back + 30 * DAY / 4, true]);
+  for (const [u, o] of [[a, b], [b, a]]) { const e = (await reach.doc(`caLedger/${u.uid}/p/0`).get()).get('e').at(-1); assert.deepEqual([e.k, e.x, e.v, e.r], ['war', o.uid.slice(0, 40), 3, id]); }
+  /* neither can begin the next: not with a casus belli, and not with a save; the record may still say war */
+  for (const [u, o] of [[a, b], [b, a]]) await assert.rejects(send(u, o.uid), e => e.code === 'ca_cas_truce' && e.details.until === P.tu, 'a truce');
+  await assert.rejects(save(b, { wars: { [a.uid]: { t: Date.now(), g: 'c' } } }), e => /^ca_(cas_truce|war_casus)$/.test(e.code)); assert.deepEqual(await warsOf(reach, b), {});
+  await save(a, { peace: { [b.uid]: P.pc.t } });
+});
+
+test('its demands accepted while the war is on: over at once, by the defender’s word alone', async () => {
+  const [a, b] = [await tester(), await tester()]; await nation(reach, a); await nation(reach, b); const { id } = await atWar(a, b, [{ k: 'tribute', n: 14 }, { k: 'sorry' }]);
+  await assert.rejects(answer(a, id, 'give'), e => e.code === 'ca_cas_bad'); await assert.rejects(answer(b, id, 'offer', { m: [{ k: 'sorry' }] }), e => /^ca_cas_/.test(e.code));
+  const t0 = Date.now(), r = await answer(b, id, 'give'); assert.deepEqual([r.casus.st, r.casus.g.war, r.casus.hon, r.casus.g.h], ['gave', true, undefined, undefined]); assert.ok(Math.abs(r.casus.a - t0 - 30 * DAY / 4) < 60000, 'both held for the truce');
+  const W = await warDoc(a, b); assert.deepEqual([W.st, W.pc.w, W.live], ['peace', 'give', true]); assert.equal((await reach.doc('caPublic/' + a.uid).get()).get('wn'), undefined, 'no honour for a war'); assert.equal((await answer(b, id, 'give')).dup, true);
+  for (const u of [a, b]) assert.ok((await reach.doc(`caLedger/${u.uid}/p/0`).get()).get('e').some(e => e.k === 'war' && e.v === 2 && e.r === id));
 });
 
 test('to a computer nation of the Reach, and one from it: the scenarios', async () => {

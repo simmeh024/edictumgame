@@ -158,6 +158,7 @@ Elsewhere in the catalogue: `sale` and `bundle` are prices, `founderGift` names 
 | C11 | Chancery Cases (`cases`, 20 December 2026): a members' story each month, four chapters of three answers; the answers change only words, and a month decided in full keeps an epithet | the Shop's Club drawer and the main page | none: the answers are words, the keepsake a look | Fine |
 | C12 | The letter desk (`letters`, 20 December 2026): up to eight labels of one's own beside the five everyone has, letters pinned in a conversation (ten each, forty in all), twelve letter templates; kept in the letters' private settings | the Messages page | none: how a player files and writes letters; what anyone can send or receive is the same | Fine |
 | C13 | Your layout (`layout`, 20 December 2026): the Overview's sections in one's own order or hidden, and a compact layout on the device | Settings › Display | none: the same page arranged, nothing more on it | Fine |
+| C14 | A second reward at every rank-up in Par Pari (30 December 2026; docs/par-pari.md › Club rewards at every rank-up): eighteen a season, opened by the ranks a nation reaches as everyone does | Par Pari, Customise, the Card Studio | none: looks only, and a scene on the winner's own screen; Seals, cards and matches are the same for everyone | Fine |
 
 **For the owner to decide** (and then sign off this audit, here, with the date):
 
@@ -800,6 +801,19 @@ The game's side is `game/parts/js/2026-12-20-club-comfort.js` (prefix `ccd`) and
   taken away, and the layout stays as it was (Back to the usual Overview always works). Making new ones, or changing the
   layout, waits for the Club.
 - The perk counts (step `perk`) gain `letters` and `layout`, shown on the admin Shop page.
+
+## Club rewards in Par Pari (30 December 2026)
+
+Every rank-up in Par Pari brings a member a second reward (docs/par-pari.md › Club rewards at every rank-up has the rules
+and the list). What the Shop keeps of it, both written by `settle`:
+
+- `shop/{uid}.cr`: when the account was a member, `[{s, e}]`, without the three free days and the free weeks
+  (`shopPrize` `d7`), which show the Club and open none of these rewards. An account with only such days has an empty list.
+- `shop/{uid}.prc`: the highest rank opened in each season. It only grows: leaving the Club or a refund takes nothing back,
+  as with the Club's monthly pieces. The pieces join `finery/{uid}.c`.
+
+The Club's tab for a nation that is no member opens with that nation in gold (`pclPage`, drawn by `game/lazy/ppclub.js`), then
+the plans, then the desk, the queue and the monthly piece. While the page loads, or if it cannot, the older one stands there.
 
 ## Founders
 

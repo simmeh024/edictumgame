@@ -200,6 +200,7 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `battle.slow.floor` | A battalion's slowdowns together never go below | *set in the portal* | #788 |
 | `battle.spread` | How far a battle may stray from the expected result | *held back from players* | #788 |
 | `battle.supply` | What being out of supply costs, counted once whatever the cause | *set in the portal* | #788 |
+| `battle.surprise` | What an attack nobody saw coming adds in its division's first battle (situation bucket); nothing while unset | *set in the portal* | #843 |
 | `battle.terrain.artillery` | Artillery's strength on lowland, hills and mountains, and in forest, in that order | *set in the portal* | #788 |
 | `battle.terrain.infantry` | Infantry's strength on lowland, hills and mountains, and in forest, in that order | *set in the portal* | #788 |
 | `battle.terrain.planes` | Planes' strength on lowland, hills and mountains, and in forest, in that order | *set in the portal* | #788 |
@@ -291,6 +292,12 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `ready.points` | Readiness points a division holds at grade I, II, III, IV and V | 3, 4, 5, 6, 8 points | #802 |
 | `ready.rapid` | How much shorter Rapid Mobilisation makes the wait for a readiness point | 20% | #802 |
 | `ready.reserve` | Readiness points the Army Reserve policy adds to every division | 1 point | #802 |
+| `refit.minutes` | Minutes a battalion’s refit takes before its marks behind are added | 10 minutes | #821 |
+| `refit.most` | The longest a battalion’s refit takes, however far behind it is | 120 minutes | #821 |
+| `refit.perMark` | Minutes each mark its oldest unit is behind adds to a battalion’s refit; nothing while unset | *set in the portal* | #821 |
+| `refit.share` | What a refit costs besides its marks, as a share of the unit’s price (0: only the marks count; 1: the whole price too) | 0% | #821 |
+| `refit.step` | What each mark behind adds to a refit’s price, as a share of the unit’s price (0.01 is 1%) | 1% | #821 |
+| `refit.weak` | What a battalion in a refit bay loses of its strength in defence (0.2 is 20%) | 20% | #821 |
 | `section.losses` | The share of its losses a unit is spared by self-defence, level I to V | 5%, 10%, 15%, 20%, 25% | #815 |
 | `section.step` | How much more each section level of a model costs than the one bought before it | 12% | #815 |
 | `section.units` | All 30 section levels of a model cost: that many units of it at their price, tier I, II, III and on | *set in the portal* | #815 |
@@ -298,6 +305,13 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `starter.units` | The free starter division of a newly founded base: tier I small-arms units and tanks, in that order | 20, 10 units | #820 |
 | `strength.exp` | The experience factor of each band: Green, Trained, Veteran, Elite, Legendary | 1, 1.05, 1.1, 1.2, 1.3 times | #791 |
 | `strength.morale` | Morale's factor at a base with morale 0 and at one with morale 100 | 0.85, 1.1 times | #791 |
+| `undecl.blame` | Days a war begun without a casus belli counts against its attacker's reputation; nothing while unset | *set in the portal* | #843 |
+| `undecl.wait` | Hours before the first attack may set out in a war begun without a casus belli | 12 hours | #843 |
+| `undecl.weary` | How much faster a war begun without a casus belli wears its attacker down | 1.5 times | #843 |
+| `war.hold` | Hours the attacker must hold all the land it demands before the war ends with its demands met | 24 hours | #844 |
+| `war.idle` | Days without a battle won by the attacker after which a war ends | 7 days | #844 |
+| `war.max` | Days a war lasts at the most | 21 days | #844 |
+| `war.truce` | Days of truce between two players' nations after any peace | 30 days | #844 |
 
 ## 7. The balance simulation
 

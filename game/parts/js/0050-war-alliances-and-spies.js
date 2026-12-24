@@ -606,6 +606,10 @@ function alliancesOf(id){const s=seatsOf(id);return AL_TY_KEYS.map(t=>s[t]).filt
 function allianceName(id){const l=alliancesOf(id);return l.length?l.map(A=>A.name).join(', '):'None';}
 
 /* wars: a direct war between two nations, or an alliance war when someone attacks your ally */
+/* how long a truce holds between a and b after a peace, or after a surrender (surr); and in words, for a player's nation and a
+   computer's. Citadel Ares has its own (2026-12-24-ca-wars.js) */
+function truceMs(a,b,surr){return surr?SURR_TRUCE:TRUCE_MS;}
+function truceWord(id,surr){const h=truceMs(myId(),id,surr)/3600000;return h>=72*2?h/24+' days':h===1?'an hour':h+' hours';}
 function pairWar(a,b){
   const A=docOf(a),B=docOf(b);if(!A||!B||a===b)return {war:false};
   const na=NPC_SET.has(a),nb=NPC_SET.has(b);
@@ -614,9 +618,9 @@ function pairWar(a,b){
   const decl=Math.max(dA,dB);if(!decl)return {war:false};
   let pA=(!na&&A.peace&&A.peace[b])||0,pB=(!nb&&B.peace&&B.peace[a])||0;
   if(na)pA=pB;if(nb)pB=pA;
-  if(pA>decl&&pB>decl){const at=Math.max(pA,pB);return {war:false,peaceAt:at,truceUntil:at+TRUCE_MS};}
+  if(pA>decl&&pB>decl){const at=Math.max(pA,pB);return {war:false,peaceAt:at,truceUntil:at+truceMs(a,b)};}
   /* a surrender (war, round two: surrender) ends the war at once, on current lines, with a longer truce */
-  {const sA=(!na&&A.surr&&A.surr[b])||0,sB=(!nb&&B.surr&&B.surr[a])||0,sv=Math.max(sA,sB);if(sv>decl)return {war:false,peaceAt:sv,truceUntil:sv+SURR_TRUCE,surr:sA>decl?a:b};}
+  {const sA=(!na&&A.surr&&A.surr[b])||0,sB=(!nb&&B.surr&&B.surr[a])||0,sv=Math.max(sA,sB);if(sv>decl)return {war:false,peaceAt:sv,truceUntil:sv+truceMs(a,b,true),surr:sA>decl?a:b};}
   /* a war ends when either side's capital falls (war, round three: before, the conqueror stayed at war with a nation off
      the map, paying its upkeep and growing weary, until that nation's player founded it again) */
   {const F=(!na&&wrFellOf(a,A))||(!nb&&wrFellOf(b,B));if(F&&F.ft>decl)return {war:false,peaceAt:F.ft,truceUntil:F.ft,fell:F.d};}
@@ -626,7 +630,7 @@ function pairWar(a,b){
      side that owes the answer: the other one offered (peaceWaitMs) */
   const now=Date.now(),off=pA>decl?pA:pB>decl?pB:0;
   const wait=off?peaceWaitMs(fadeStage(pA>decl?B:A,now)):0,ends=off?off+wait:0;
-  if(off&&now>=ends)return {war:false,peaceAt:ends,truceUntil:ends+TRUCE_MS,auto:pA>decl?a:b,wait};
+  if(off&&now>=ends)return {war:false,peaceAt:ends,truceUntil:ends+truceMs(a,b),auto:pA>decl?a:b,wait};
   const aFirst=dA&&(!dB||dA<=dB),by=aFirst?!!(nb&&A.wars[b].by):!!(na&&B.wars[a].by);
   /* g: the aim the declaring side chose (war, round two: 'b' border, 'c' conquest, 'r' raid; a war from before them, or
      one a computer nation declared, counts as conquest) */
@@ -752,7 +756,7 @@ async function attack(){
     if(!res||!res.ok){
       const why=res&&res.why;
       if(why==='ready'){const n=clone(S.nation),ms=readyMs(n);n.ready=0;n.readyAt=Date.now()+clamp(Number(res.next)||ms,0,ms)-ms;commit(n);}
-      S.warMsg=why==='cap'?`The referee counts ${Number(res.cap)||gsCapOf(0)} hexes taken in the last ${gsWinH()} hours. Your army must hold its gains before it advances again.`:why==='csiege'?'The referee counts no siege of this city ready for the assault. Lay siege to it first, and storm it once the siege has stood; the referee’s clock may run a moment behind yours.':why==='fade'?`Nobody has given an order in ${en.n.name} for ${FADE.neglect} days or more, so there is nobody to fight: its war is over. Hexes beside your land can be taken over without one.`:why==='coming_soon'?COMING_SOON:why==='maintenance'?MAINTENANCE:why==='ready'?'Your army is not ready: the referee counts no readiness left. It returns as usual.':why==='banned'?'This account is banned, so its army cannot fight.':why==='hidden'?(iAmHidden()?HID_WAR:`The moderators have hidden ${en.n.name} while they look into a report, so the battle was not fought.`):why==='rcpact'?'The referee refused the battle: the recruits’ pact binds the two of you for a month after one recruited the other.':why==='pact'?'The referee refused the battle: a pact binds the two sides. It must be ended or broken first.':why==='nation'?'Your nation has not reached the region yet. Try again in a moment.':why==='gone'?`${en.n.name} is no longer a nation of this region, so the battle was not fought.`:why==='again'?'That attack was already settled by the referee. Press Attack again for a new one.':why==='unavailable'?'The referee could not be reached. Press Attack again in a moment: this attack is fought once and costs one readiness point, however many tries it takes.':'The battle was not fought: the referee could not be reached. Try again in a moment.';
+      S.warMsg=why==='cap'?`The referee counts ${Number(res.cap)||gsCapOf(0)} hexes taken in the last ${gsWinH()} hours. Your army must hold its gains before it advances again.`:why==='wait'?cundWaitSay(en.id):why==='csiege'?'The referee counts no siege of this city ready for the assault. Lay siege to it first, and storm it once the siege has stood; the referee’s clock may run a moment behind yours.':why==='fade'?`Nobody has given an order in ${en.n.name} for ${FADE.neglect} days or more, so there is nobody to fight: its war is over. Hexes beside your land can be taken over without one.`:why==='coming_soon'?COMING_SOON:why==='maintenance'?MAINTENANCE:why==='ready'?'Your army is not ready: the referee counts no readiness left. It returns as usual.':why==='banned'?'This account is banned, so its army cannot fight.':why==='hidden'?(iAmHidden()?HID_WAR:`The moderators have hidden ${en.n.name} while they look into a report, so the battle was not fought.`):why==='rcpact'?'The referee refused the battle: the recruits’ pact binds the two of you for a month after one recruited the other.':why==='pact'?'The referee refused the battle: a pact binds the two sides. It must be ended or broken first.':why==='nation'?'Your nation has not reached the region yet. Try again in a moment.':why==='gone'?`${en.n.name} is no longer a nation of this region, so the battle was not fought.`:why==='again'?'That attack was already settled by the referee. Press Attack again for a new one.':why==='unavailable'?'The referee could not be reached. Press Attack again in a moment: this attack is fought once and costs one readiness point, however many tries it takes.':'The battle was not fought: the referee could not be reached. Try again in a moment.';
       /* the line dropped: the hex stays selected, so the readiness line stays in view and pressing Attack again sends the same
          attack (k), which the referee settles once (bug report, 4 Dec 2026) */
       if(why!=='unavailable')S.mapTarget=null;updateMapPanel();redrawMaps();return;
@@ -841,7 +845,7 @@ function offerPeace(id,terms){
   n.peace={...(n.peace||{}),[id]:now};n.pterm={...(n.pterm||{}),[id]:terms};
   S.nation=n;const after=pairWar(me,id);S.nation=prev;
   const back=terms==='return'?` Your troops withdrew from ${hexWord(mine.length)} of ${x.n.name}’s land.`:'';
-  if(!after.war){applyEffects(n,{happy:2});n.log.unshift({t:now,k:'peace',a:id,b:x.n.name,fx:terms});n.log=n.log.slice(0,60);S.warMsg=`The war with ${x.n.name} is over.${back} A truce now holds for ${TRUCE_MS/3600000} hours${x.npc?`, and ${x.n.name} will not join an alliance with you for three days`:''}.`;}
+  if(!after.war){applyEffects(n,{happy:2});n.log.unshift({t:now,k:'peace',a:id,b:x.n.name,fx:terms});n.log=n.log.slice(0,60);S.warMsg=`The war with ${x.n.name} is over.${back} A truce now holds for ${truceWord(id)}${x.npc?`, and ${x.n.name} will not join an alliance with you for three days`:''}.`;}
   else S.warMsg=`You offered peace to ${x.n.name}.${back} Your army holds its fire while the offer stands; the war ends when they accept${after.ends?`, or by itself at ${peaceWhen(after.ends,now)} if they have not answered by then`:''}.`;
   commit(n);toast(after.war?'Peace offered to '+x.n.name+'.':'Peace with '+x.n.name+'.');done();
 }

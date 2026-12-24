@@ -25,7 +25,7 @@ const seal = (head, entries, now = 1000, o = 'test') => L.ledgerNext(head, entri
 const built = (c = 40, m = 't1', mk = 1) => ({ k: 'build', m, mk, c });
 
 test('the kinds: units, refits, levels and records, each added and never renamed', () => {
-  assert.deepEqual(Object.keys(L.LEDGER_KINDS), ['build', 'buy', 'get', 'lose', 'sell', 'give', 'disband', 'refit', 'base', 'bld', 'post', 'mine', 'charge', 'upgrade', 'phase', 'course', 'edict', 'div', 'ready', 'cmd', 'order', 'casus']);
+  assert.deepEqual(Object.keys(L.LEDGER_KINDS), ['build', 'buy', 'get', 'lose', 'sell', 'give', 'disband', 'refit', 'base', 'bld', 'post', 'mine', 'charge', 'upgrade', 'phase', 'course', 'edict', 'div', 'ready', 'cmd', 'order', 'casus', 'war']);
   assert.ok(Object.isFrozen(L.LEDGER_KINDS) && Object.values(L.LEDGER_KINDS).every(Object.isFrozen));
   for (const [k, K] of Object.entries(L.LEDGER_KINDS)) {
     assert.ok(['unit', 'refit', 'level', 'record'].includes(K.type), k);

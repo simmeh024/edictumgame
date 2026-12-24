@@ -152,7 +152,7 @@ The server refuses it, with a code and a sentence (`CAS_WHY`):
 | `ca_war_small`, `ca_war_new` | the other nation may not be attacked: too small, or a new nation, or the sender is one ([ca-power.md](ca-power.md)) |
 | `ca_cas_again` | the sender sent this nation one in the last 14 days, or one between the two still stands, whoever sent it |
 | `ca_cas_many` | three of the sender's own stand already |
-| `ca_cas_war`, `ca_cas_truce` | the two are at war, or a truce holds (72 hours after a peace, 14 days after a surrender) |
+| `ca_cas_war`, `ca_cas_truce` | the two are at war, or a truce holds, 30 days after any peace ([ca-wars.md](ca-wars.md) › The truce) |
 | `ca_cas_ally`, `ca_cas_pact` | they share a defence pact, or a non-aggression pact, joint training or a recruit's pact binds them |
 | `ca_cas_shield` | the other nation has just come back from its fall |
 | `ca_cas_fade` | nobody has played the other nation for 25 days or more |
@@ -174,11 +174,12 @@ has it send one with no time to answer, with its war begun.
 The save that starts a war with a player's nation (`functions/civic.js` settleSave, `casusWars`) needs a casus belli of
 the two in its phase *ready*, whoever sent it. The server's clock decides, with 5 seconds to spare before and a minute
 after. Without one the save is refused: in the protection's words where the nation may not be attacked at all, with
-`ca_war_casus` otherwise. The game takes the war back out of the record and sends the rest again (`cpwRefused`).
+`ca_war_casus` otherwise. A save that says so begins a war without one, at a price ([ca-undeclared.md](ca-undeclared.md)). The game takes the war back out of the record and sends the rest again (`cpwRefused`).
 
 - Who may attack whom was judged when it was sent, and is not judged again. The war is noted as one that started legally
   (`caForces/{uid}/dec/{foe}`), so its marches set out.
-- With the war the casus belli is spent (`st: 'war'`).
+- With the war the casus belli is spent (`st: 'war'`). What it demanded is now the war's goal: its score and its end are
+  [ca-wars.md](ca-wars.md). The nation it was sent to can still accept the demands while the war is on, which ends it.
 - With the lever closed a war is declared as #839 left it: judged at the declaration, with no casus belli. Those that
   stand end as `void`.
 
@@ -190,6 +191,7 @@ One due event ([ca-resolver.md](ca-resolver.md)), of kind `casus`, at `x`, and a
 - **A war, and a battle between the two by `a`:** `done`. A battle is one a march fought (`bt`, noted as it is fought), or
   one of today's attacks in either nation's log.
 - **A war, and no battle by `a`:** `idle` too.
+- **Its demands accepted in the war it led to** (#844): settled too, and both are then held until that war's truce ends.
 - **Settled:** a look a minute after the three days for its land (only while that is not handed over), one at `a`, and one
   when the tribute ends. A deal that was done and never told here is found then.
 - **A nation gone, founded again or moved to another region, or the lever closed:** `void`, and nobody pays.
@@ -201,7 +203,8 @@ It is sealed in the sender's ledger as the record `casus` with `v` 0 (`v` 1 when
 ## The document
 
 `caCasus/{id}`, read by everyone of the region's database and written by the server alone: `{v, t, reg, p, u, un, d, dn,
-r, m, at, w, x, a, st, live, open, cv, due, aw?, ws?, nw?, bt?, wt?, wb?, npc?, o?, g?, hon?, brk?}`. `o` is the counter-offer `{m, at, l?,
+r, m, at, w, x, a, st, live, open, cv, due, aw?, ws?, nw?, bt?, wt?, wb?, npc?, o?, g?, hon?, brk?, nd?}`. `nd` is true for a war begun without one (#843): no reason, no demands, and `w`
+is when its attacker's first attack may set out.  `o` is the counter-offer `{m, at, l?,
 pay?}` and `g` what was agreed `{m, at, o?, l?, pay?, te?, h?, ok?}`: `l` the land deal, `te` the end of the tribute, `h`
 that it can earn the honour, `ok` when it was kept. `p` is the pair, `u` the sender and `d` the other side,
 with their names as they were. `live` is true while its time runs, and until `a` once it is settled: the whole region follows those. `open` is true until
@@ -229,8 +232,9 @@ seconds.
   player takes war letters (`warWord`, `functions/letters.js`). When its war had begun before it could answer, or begins
   later, a second pop-up says so: a nation that was away sees it when it comes back.
 - **What you can do now:** both pop-ups list what the nation can do at once, each with a button: a counter-offer, giving in,
-  its divisions (move battalions, raise readiness, order home), and in a war an offer of peace. A part that brings another
-  adds it to `CAS_READY`: refits (#821) and bases on Hold (#860) are still to come.
+  its divisions (move battalions, raise readiness, order home), refits when a division at home has a battalion behind the
+  current mark (#821, `docs/ca-refits.md`), and in a war an offer of peace or accepting the
+  demands. A part that brings another adds it to `CAS_READY`: bases on Hold (#860) are still to come.
 - **The sender** gets a pop-up for a counter-offer, where it takes it, and one when its demands are met; its other side one
   when its counter-offer is taken. Each comes with a notice, a push message and a letter (`casans`).
 - **Everyone:** a countdown at both capitals on the map ("Up to 24 hours" until the other side has opened the game), the demanded hexes outlined, a line in the region's news, and
@@ -245,7 +249,7 @@ To do before Citadel Ares 1 is switched on in the real regions (the run book of 
 
 ## Not in it
 
-An attack without one (#843); how wars end (#844); refits and bases on Hold from the pop-up (#821, #860).
+Bases on Hold from the pop-up (#860).
 
 ## Tests
 

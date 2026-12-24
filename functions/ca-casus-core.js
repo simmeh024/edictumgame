@@ -26,6 +26,8 @@
    - A settlement is kept once every hex of it has been handed over, at once where there is none to hand over. Then its sender
      has won without a shot (hon), once in CAS_HONOUR_DAYS a pair, and never inside one alliance. Land that is not handed over
      in CAS_SETTLE breaks it (brk): the casus belli stands again, its war may begin, and there is no second answer.
+   - A war can begin without one (#843; functions/ca-undeclared.js, docs/ca-undeclared.md; ideas 328 and 487): nd below. Its
+     attacker's first attack sets out undecl.wait hours later (casNdTimes), and it is the pair's one of its days all the same.
 
    A casus belli (caCasus/{id}, public: an ultimatum everyone can see), its id made by the page so a request sent twice
    makes one:
@@ -37,15 +39,20 @@
                          time it has from then on (ms, real), kept once it has
       nw                 true when there was no time to answer: nobody had played the nation it was sent to for 14 days
       st                 on: sent, no war yet; war: the war has begun (wt, wb: when, by whom); done: a battle was fought;
-                         idle: it ended without one; void: a nation of the two is gone; gave: settled
+                         idle: it ended without one; void: a nation of the two is gone; gave: settled. The war itself,
+                         its score and its end are a document of its own (functions/ca-war-core.js, #844)
       live               true while st is on, and until a once it is settled: what the whole region follows; open: true until
                          its sender is free again, or its tribute is paid
       due, bt            the due event that ends it, and the first battle of its war
       o                  the counter-offer {m, at, l, pay}: what is offered, when, its land deal (land/{l}) and the reparations
                          set aside in it; l and pay only where there are any
-      g                  what was agreed {m, at, o, l, pay, te, h, ok}: o true when it was the counter-offer, te when the
-                         tribute ends, h true when it can earn the honour, ok when it was kept
-      hon, brk           true when its sender has the honour; when a settlement was broken} */
+      g                  what was agreed {m, at, o, l, pay, te, h, ok, war, a0, hd}: o true when it was the counter-offer, te when
+                         the tribute ends, h true when it can earn the honour, ok when it was kept; war true when it ended
+                         their war (#844): a is then its truce's end, a0 what it was before, and hd the hexes of it the
+                         sender had taken by then
+      hon, brk           true when its sender has the honour; when a settlement was broken
+      nd                 true for a war begun without one (#843): no reason (r '') and no demand (m []), st war from the start
+                         (wt its at, wb its u). w: when its attacker's first attack may set out; x the same} */
 
 export const CAS_COL = 'caCasus';
 export const CAS_ID = /^cb[A-Za-z0-9]{10}$/;
@@ -112,6 +119,8 @@ export const CAS_WHY = Object.freeze({
   ca_cas_moved: 'They no longer hold the city they offered you, so this counter-offer cannot be taken any more.',
   ca_cas_twice: 'One of those hexes is in another land deal of yours. Withdraw that deal first.',
   ca_war_casus: 'A war with a player begins with a casus belli: send one first, and give them time to answer.',
+  ca_und_unset: 'A war cannot begin without a casus belli yet.',
+  ca_und_wait: 'You began this war without a casus belli, so your first attack has to wait.',
 });
 
 const HOUR = 3600000, DAY = 24 * HOUR;
@@ -223,15 +232,21 @@ export function casAnswerInput(q) {
   const m = casDemands(q.m);
   return m ? { id: q.id, a: q.a, m } : null;
 }
-/* why nation uid cannot give answer a to casus belli c now, as a code of CAS_WHY; or '' */
-export function casAnswerWhy(c, uid, a, now) {
+/* why nation uid cannot give answer a to casus belli c now, as a code of CAS_WHY; or ''. W: the war it led to as it is kept
+   (functions/ca-war-core.js, #844), or nothing: while that war is on, the side it was sent to can still do all it demands */
+export function casAnswerWhy(c, uid, a, now, W) {
   if (!c || uid !== (a === 'take' ? c.u : c.d)) return 'ca_cas_bad';
+  if (a === 'give' && casAtWar(c, W, now)) return !c.m.length ? 'ca_cas_bad' : c.brk ? 'ca_cas_broke' : '';
   if (c.st !== 'on' || now > c.x) return 'ca_cas_stale';
   if (a === 'take') return c.o ? '' : 'ca_cas_none';
   if (c.brk) return 'ca_cas_broke';
   if (a === 'give') return '';
   return c.o ? 'ca_cas_offered' : c.nw || now >= c.w ? 'ca_cas_late' : '';
 }
+/* is war W, which casus belli c led to, still on */
+export const casAtWar = (c, W, now) => !!W && W.st === 'war' && W.c === c.id && c.st !== 'on' && c.st !== 'gave' && now < W.x;
+/* the hexes of demands m that the attacker of war W holds already: it took them, so they are not handed over again */
+export const casTaken = (m, W) => (W && plain(W.hx) ? casHexes(m).filter(c => W.hx[c] && W.hx[c].u === W.a) : []);
 /* the land deal an answer is carried out with, in the giver's name: its id's own half (land/{giver}_{x}), made from the
    casus belli's, so an answer sent twice makes one */
 export const casDeal = (id, a) => id.toLowerCase() + (a === 'offer' ? 'o' : 'g');
@@ -265,3 +280,20 @@ export function casList(m, you) {
   const l = m.map(x => casSay(x, you));
   return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1];
 }
+
+/* ── a war begun without one (#843) ── */
+/* its numbers: the hours its attacker waits, how much faster that war wears the attacker down, and the days it counts against
+   its reputation (nothing while that one is unset) */
+export const CAS_ND_CFG = Object.freeze({ wait: 'undecl.wait', weary: 'undecl.weary', blame: 'undecl.blame' });
+/* its times, as casTimes: w, from when its attacker's first attack may set out, and a, when it may send the other side its next
+   casus belli. null while a number is missing */
+export function casNdTimes(vals, t, ms) {
+  const h = vals ? vals[CAS_ND_CFG.wait] : null, g = vals ? vals[CAS_CFG.again] : null;
+  if (!fin(h) || !fin(g)) return null;
+  const w = t + ms(h * HOUR);
+  return { w, x: w, a: Math.max(t + ms(g * DAY), w) };
+}
+/* until when it counts against its attacker; its own time when it does not */
+export const casNdBlame = (vals, t, ms) => (vals && fin(vals[CAS_ND_CFG.blame]) ? t + ms(vals[CAS_ND_CFG.blame] * DAY) : t);
+/* until when nation uid may attack nothing of the other one, in a war of its own begun so; 0 when nothing holds it */
+export const casNdHold = (c, uid, now) => (c && c.nd === true && c.u === uid && now < c.w ? c.w : 0);

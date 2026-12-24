@@ -149,9 +149,9 @@ test('not at war, under a truce, a treaty, a recruits’ pact, to an ally, or by
   await refused(send(world({ a: { rec: { wars: { nB: { t: NOW - DAY } } } } })), 'ca_cas_war');
   await refused(send(world({ b: { rec: { wars: { nA: { t: NOW - DAY } } } } })), 'ca_cas_war');
   const peace = t => world({ a: { rec: { wars: { nB: { t: NOW - 9 * DAY } }, peace: { nB: t } } }, b: { rec: { peace: { nA: t - 5 } } } });
-  await refused(send(peace(NOW - DAY)), 'ca_cas_truce', e => e.details.until === NOW + 2 * DAY); await send(peace(NOW - 3 * DAY));
+  await refused(send(peace(NOW - DAY)), 'ca_cas_truce', e => e.details.until === NOW - DAY + fr(30 * DAY), 'war.truce days after any peace (#844)'); await send(peace(NOW - fr(30 * DAY)));
   const surr = t => world({ a: { rec: { wars: { nB: { t: NOW - 20 * DAY } } } }, b: { rec: { surr: { nA: t } } } });
-  await refused(send(surr(NOW - 13 * DAY)), 'ca_cas_truce'); await send(surr(NOW - 15 * DAY));
+  await refused(send(surr(NOW - fr(30 * DAY) + 1)), 'ca_cas_truce'); await send(surr(NOW - fr(30 * DAY)));
   const tr = (k, more) => world({ more: { ['treaties/' + k + '_nA_nB']: { k, p: ['nA', 'nB'], st: 'active', at: 1, ...more } } });
   for (const k of ['nap', 'drill']) await refused(send(tr(k)), 'ca_cas_pact');
   await send(tr('trade')); await send(tr('nap', { st: 'broken' })); await send(tr('nap', { f: { nB: 5 } }), {});
@@ -179,9 +179,9 @@ test('a nation of another region, or none at all, and a computer nation in the R
 });
 
 /* ── the war ── */
-const saveWar = (db, { uid = 'nA', d = 'nB', now, t = now, lv = LV, reg = REG, parts = OFF } = {}) => db.runTransaction(async tx => {
+const saveWar = (db, { uid = 'nA', d = 'nB', now, t = now, lv = LV, reg = REG, parts = OFF, vals = VALS } = {}) => db.runTransaction(async tx => {
   const before = JSON.parse(get(db, 'nations/' + uid).j), n = { ...before, wars: { ...(before.wars || {}), [d]: { t } } };
-  const W = await K.casusWars(tx, db, { uid, reg, before, n, ids: [d], now, vals: VALS, parts, lv });
+  const W = await K.casusWars(tx, db, { uid, reg, before, n, ids: [d], now, vals, parts, lv });
   if (W.list.length) K.casusWarNote(tx, db, uid, { reg, parts, ...W, now });
   tx.update(db.doc('nations/' + uid), { j: JSON.stringify(n) });
   return W;
@@ -243,18 +243,19 @@ test('a war with no battle costs it too, a battle nothing', async () => {
 
 test('two of a pair not yet closed: a war and its battle count for the one they belong to, never for the one before it', async () => {
   const T = C.casTimes(VALS, NOW, fr), at = T.x + 1, T2 = C.casTimes(VALS, at, fr), two = (db, id = ID2) => get(db, 'caCasus/' + id);
-  const second = async (db, first = d => run(d, T.x), now = at) => { await send(db); await first(db); await send(db, { id: ID2, uid: 'nB', d: 'nA', now }); return db; };
+  const second = async (db, first = d => run(d, T.x), now = at, cfg) => { await send(db); await first(db); await send(db, { id: ID2, uid: 'nB', d: 'nA', now, cfg }); return db; };
   const battle = async (db, id, when) => { const ctx = { db, reg: REG, now: when, state: new Map() }; await db.runTransaction(async tx => { await D.casusLoad(tx, ctx, 'nB', 'nA'); D.casusFought(tx, ctx, 'nB', 'nA', id, when); }); };
   /* the first ran out; the second leads to a war, begun by the side that sent it, with a battle */
   let db = await second(world()); const bl = get(db, 'caPublic/nA').bl; await saveWar(db, { uid: 'nB', d: 'nA', now: T2.w });
   assert.deepEqual([two(db).st, two(db).wb, cas(db).st], ['war', 'nB', 'idle'], 'the war is the second’s'); await battle(db, 'bt1', T2.w + 5); assert.deepEqual([two(db).bt, cas(db).bt], ['bt1', undefined]);
   await run(db, T.a); await run(db, T2.a); assert.deepEqual([cas(db).st, cas(db).open, two(db).st, two(db).open], ['idle', false, 'done', false]); assert.equal(get(db, 'caPublic/nA').bl, bl, 'the first ended as it did, with its blame'); assert.equal(get(db, 'caPublic/nB').bl, undefined);
-  /* the first led to a war that a peace ended with no battle; the second, once the truce is over, to one with a battle, noted
-     here or in a log */
+  /* the first led to a war that a peace ended with no battle; the second, once the truce is over (a short one, set in the
+     portal), to one with a battle, noted here or in a log */
+  const SHORT = { ...conf(), vals: { ...VALS, 'war.truce': 1 } };
   const at3 = T.w + 73 * HOUR, T3 = C.casTimes(VALS, at3, fr); assert.ok(at3 < T.a && T3.w < T.a);
   for (const logged of [false, true]) {
-    db = await second(world(), async d => { await saveWar(d, { now: T.w }); for (const [a, b] of [['nA', 'nB'], ['nB', 'nA']]) rec(d, a, n => { n.wars = { [b]: { t: T.w, g: 'c' } }; n.peace = { [b]: T.w + 9 }; }); await run(d, T.x); }, at3);
-    assert.deepEqual([cas(db).st, cas(db).open], ['war', true]); await saveWar(db, { uid: 'nB', d: 'nA', now: T3.w });
+    db = await second(world(), async d => { await saveWar(d, { now: T.w }); for (const [a, b] of [['nA', 'nB'], ['nB', 'nA']]) rec(d, a, n => { n.wars = { [b]: { t: T.w, g: 'c' } }; n.peace = { [b]: T.w + 9 }; }); await run(d, T.x); }, at3, SHORT);
+    assert.deepEqual([cas(db).st, cas(db).open], ['war', true]); await saveWar(db, { uid: 'nB', d: 'nA', now: T3.w, vals: SHORT.vals });
     if (logged) put(db, 'armies/nB/log/1', { d: 'nA', t: T3.w + 5, win: true }); else await battle(db, 'bt2', T3.w + 5);
     assert.equal(cas(db).bt, undefined); await run(db, T.a); assert.deepEqual([cas(db).st, cas(db).open], ['idle', false], 'the first had none'); assert.ok(get(db, 'caPublic/nA').bl);
     await run(db, T3.a); assert.equal(two(db).st, 'done'); assert.equal(get(db, 'caPublic/nB').bl, undefined);
@@ -287,7 +288,7 @@ test('a nation gone, founded again or moved, or the lever off: void, and nobody 
 });
 
 test('a nation that is gone takes its casus belli with it', () => {
-  assert.match(read('functions/ca-forces.js'), /for \(const f of \['u', 'd'\]\) \{ const l = await db\.collection\(CAS_COL\)\.where\(f, '==', uid\)\.get\(\);/);
+  assert.match(read('functions/ca-forces.js'), /of \[\[CAS_COL, 'u'\], \[CAS_COL, 'd'\], \[WAR_COL, 'a'\], \[WAR_COL, 'd'\]\]\) \{ const l = await db\.collection\(col\)\.where\(f, '==', uid\)\.get\(\);/);
 });
 
 /* ── its reputation ── */
@@ -296,7 +297,7 @@ test('the reputation it leaves: Sabre-Rattler, below a Warmonger, 10 more affini
   assert.equal(Rep.repOf(old, [], 'nA', NOW, NOW + 1), 'bluff'); assert.equal(Rep.repOf(old, [], 'nA', NOW, NOW), 'iso'); assert.equal(Rep.repOf(old, [], 'nA', NOW), 'iso');
   assert.equal(Rep.repOf({ ...old, log: [1, 2, 3].map(i => ({ k: 'war', t: NOW - i })) }, [], 'nA', NOW, NOW + 1), 'war');
   assert.deepEqual([Rep.REP_NAME.bluff, Rep.REP_NEED.bluff], ['Sabre-Rattler', 10]);
-  assert.match(read('functions/treaties.js'), /const bl = caOn\(reg, 'ca1', await caParts\(db\)\) \? /);
+  assert.match(read('functions/treaties.js'), /const pub = caOn\(reg, 'ca1', await caParts\(db\)\) \? await tx\.get\(publicRef\(db, who\.uid\)\) : null, bl = pub \? /);
 });
 
 /* ── told ── */
@@ -314,7 +315,7 @@ test('dark: a ca1 op of the lever group cb; its numbers; its records; its docume
   for (const k of Object.values(C.CAS_CFG)) { const e = SCHEMA.entries[k]; assert.ok(e && e.issue === (k === 'casus.wait' ? 841 : 840) && e.part === 'ca1' && !valueError(e, e.def), k); }
   assert.equal(LEDGER_KINDS.casus.type, 'record');
   for (const f of ['firestore.rules', 'firestore.forbidden.rules']) { const m = read(f).match(/match \/caCasus\/\{id\} \{([\s\S]*?)\n {4}\}/); assert.ok(m, f); assert.match(m[1], /allow write: if (frIn\(\) && \()?false\)?;/); }
-  assert.deepEqual([...F.CA_VIEWS.public.fields], ['bases', 'title', 'sf', 'bl', 'wn']);
+  assert.deepEqual([...F.CA_VIEWS.public.fields], ['bases', 'title', 'sf', 'bl', 'wn', 'ag']);
   assert.equal(read(OUT), current(), 'game/lazy/cacasuscore.js is current: node tools/ca-casus-lazy.mjs');
 });
 
@@ -505,6 +506,8 @@ test('the page: the defender’s game tells the server it is open, only while so
 test('the page: the pop-up’s ready actions, and the war it led to while its nation was away', async () => {
   const labels = P => [...P.dlg().innerHTML.slice(P.dlg().innerHTML.indexOf('What you can do now')).split('</ul>')[0].matchAll(/>([^<>]+)<\/button>/g)].map(m => m[1]);
   const P = page(); P.put({}, false); P.pop(); assert.deepEqual(labels(P), ['Make a counter-offer…', 'Give in…', 'Go to your divisions']); P.press('ready', { k: 'divs' }); assert.deepEqual([P.dlg(), P.went], [null, ['cities#cab-sec']]);
+  /* refits (#821), when a battalion is behind the current mark; in a war it led to as well */
+  const B = page({ old: true }); B.put({}, false); B.pop(); assert.deepEqual(labels(B), ['Make a counter-offer…', 'Give in…', 'Go to your divisions', 'Refit your divisions']); B.press('ready', { k: 'refit' }); assert.deepEqual([B.dlg(), B.went], [null, ['refit']]);
   const N = page({ bases: 0 }); N.put({}, false); N.pop(); assert.deepEqual(labels(N), ['Make a counter-offer…', 'Give in…'], 'no base, no divisions');
   /* away: the war had begun */
   const W = page({ war: true }), c = W.put({ ...C.casTimes(VALS, NOW, fr, 'gone'), st: 'war', live: false, wt: NOW + 5, wb: 'foe' }, false); W.pop(); const h = W.dlg().innerHTML;

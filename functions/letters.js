@@ -105,7 +105,7 @@ export async function pushTo(db, uid, payload) {
    ('casus', functions/ca-casus.js: by whom, for what reason, with which demands, at: when a war may begin; away: how long
    its player has from when they open the game, before then; gone: no time at all, as nobody played it for 14 days): a
    notification, and a letter by post right away for a player who takes war letters (mailAccounts p.war) */
-export async function warWord(db, to, kind, { by, nation, capital, at, nn, reason, demands, from, title, body, away = 0, gone = false }) {
+export async function warWord(db, to, kind, { by, nation, capital, at, nn, reason, demands, from, title, body, lead, away = 0, gone = false }) {
   const fell = kind === 'fell', moved = kind === 'moved', cap = capital || 'your capital';
   let pushed = 0, mailed = 0;
   /* how long until at, which both a casus belli and a landing name */
@@ -115,8 +115,9 @@ export async function warWord(db, to, kind, { by, nation, capital, at, nn, reaso
     const long = ms => { const mins = Math.max(1, Math.round(ms / 60000)); return mins < 90 ? `${mins} minutes` : `${Math.round(mins / 30) / 2} hours`; }, left = long(until);
     const say = gone ? `It demands that you ${demands}. The war may begin at once.` : away ? `You have ${long(away)} from when you open the game, and ${left} at the most: ${demands}. After that the war may begin.` : `You have ${left}: ${demands}. After that the war may begin.`;
     try { pushed = await pushTo(db, to, { title: `${by} has sent you a casus belli`, body: say.slice(0, 300), tag: 'casus-' + to, url: '/#war' }); } catch (e) { pushed = 0; }
-  } else if (kind === 'casans') {
-    /* one answered (functions/ca-casus-settle.js): given in to, countered, or the counter-offer taken, in its own words */
+  } else if (kind === 'casans' || kind === 'undecl') {
+    /* one answered (functions/ca-casus-settle.js): given in to, countered, or the counter-offer taken; a war the server ended
+       (functions/ca-war-due.js warTell); or one begun without a casus belli (functions/ca-undeclared.js, #843), in their own words */
     try { pushed = await pushTo(db, to, { title: String(title).slice(0, 120), body: String(body).slice(0, 300), tag: 'casus-' + to, url: '/#war' }); } catch (e) { pushed = 0; }
   } else if (kind === 'landing') {
     const hrs = Math.max(1, Math.round(until / 3600000));
@@ -126,7 +127,7 @@ export async function warWord(db, to, kind, { by, nation, capital, at, nn, reaso
     const acc = await db.doc('mailAccounts/' + to).get();
     if (acc.exists && acc.get('ok') && acc.get('e') && acc.get('p') && acc.get('p').war) {
       const cfg = await mailConfig(db);
-      mailed = await send(db, [warLetter(cfg, { to: acc.get('e'), kind, by, nation, capital, at, nn, reason, demands, title, body, away, gone, tok: acc.get('tok') })], cfg);
+      mailed = await send(db, [warLetter(cfg, { to: acc.get('e'), kind, by, nation, capital, at, nn, reason, demands, title, body, lead, away, gone, tok: acc.get('tok') })], cfg);
     }
   } catch (e) { mailed = 0; }
   return { pushed, mailed };

@@ -804,8 +804,9 @@ function wrWarMap(){
   wrWarMemo={k,m};return m;
 }
 function wrWarsOf(id){try{return wrWarMap().get(id)||[];}catch(e){return [];}}
-/* how fast war wears a nation down: its wars, each weighed by its aim, more than adding up */
-function wrWarWeight(id){let s=0;for(const w of wrWarsOf(id))s+=(WAR_GOALS[w.g]||WAR_GOALS.c).w;return s>0?Math.pow(s,1.3):0;}
+/* how fast war wears a nation down: its wars, each weighed by its aim, more than adding up. One it began without a casus belli
+   counts more, for its share of them (cundTimes, 2026-12-24-ca-undeclared.js) */
+function wrWarWeight(id){let s=0,x=0;const mine=id===myId()&&typeof cundTimes==='function';for(const w of wrWarsOf(id)){const v=(WAR_GOALS[w.g]||WAR_GOALS.c).w;s+=v;x+=v*(mine?cundTimes(w.id):1);}return s>0?Math.pow(s,1.3)*(x/s):0;}
 /* a war's upkeep, a day, as a share of what the nation uses in peacetime; k wars cost k^1.5 times one. A garrison holds
    each occupied city, and its cost is per city rather than per war, so it is left as it was.
    2026-11-26: doubled. War was cheap enough to run on the side, and the material bill is what makes a long war a
@@ -1081,7 +1082,7 @@ function wrSiegeBox(x){
   if(theirs){const at=wrSiegeReady(theirs);
     parts.push(`<p class="wr-sg"><b>${esc(x.n.name)} besieges ${esc(S.nation.capital)}.</b> ${now<at?`Its final assault can come from ${esc(peaceWhen(at,now))}.`:'Its final assault can come at any moment.'} Fortify the capital, win back land, call your allies, or surrender.</p>`);
     if(x.npc)parts.push(`<p class="hint wr-sg">A computer nation makes no final assault: the siege lifts when its time is up, with a peace, or with a surrender.</p>`);
-    parts.push(S.wrSurr===x.id?`<div class="wr-surr" role="group" aria-label="Surrender"><p class="dz-sure">Surrender to ${esc(x.n.name)}? The war ends on current lines, ${esc(S.nation.name)} pays ${Math.round(TRIB_SHARE*100)}% of its spare materials in tribute for 14 days, and a truce holds for 14 days.</p><div class="row"><button class="btn danger solid" data-act="wr-surr" data-id="${esc(x.id)}">Yes, surrender</button><button class="btn ghost" data-act="wr-surr-no">Fight on</button></div></div>`
+    parts.push(S.wrSurr===x.id?`<div class="wr-surr" role="group" aria-label="Surrender"><p class="dz-sure">Surrender to ${esc(x.n.name)}? The war ends on current lines, ${esc(S.nation.name)} pays ${Math.round(TRIB_SHARE*100)}% of its spare materials in tribute for 14 days, and a truce holds for ${truceWord(x.id,true)}.</p><div class="row"><button class="btn danger solid" data-act="wr-surr" data-id="${esc(x.id)}">Yes, surrender</button><button class="btn ghost" data-act="wr-surr-no">Fight on</button></div></div>`
       :`<div class="row"><button class="btn ghost" data-act="wr-surr-ask" data-id="${esc(x.id)}">Surrender…</button></div>`);}
   return parts.length?`<div class="wr-siege">${parts.join('')}</div>`:'';
 }

@@ -128,6 +128,8 @@ From #827 (ideas 144, 145, 458, 466, 467 and 470).
 - not a nation too small to attack, or new, in a war the server never let start: `ca_mar_small` and `ca_mar_new` (#839,
   [ca-power.md](ca-power.md)). A war that started legally, or that the other side declared, is marched on whatever the
   two nations become;
+- not the land of a nation it declared war on without a casus belli, for the first 12 hours of that war: `ca_mar_bare`, with
+  `until` (#843, [ca-undeclared.md](ca-undeclared.md)). An enemy division on its own land may still be fought;
 - not friendly land (`f`) yet: granted passage comes with #925.
 
 **What it is.** A march to a hex you hold is a **move**. A march to enemy land is an **attack**, and its last step starts
@@ -149,6 +151,8 @@ nation's land until computer nations get armies (#810).
   (`ca_mar_away`); one standing on a hex may march on from there (#831, "Holding the hex"). Its
   battalions cannot be moved, and it cannot be disbanded or its slots refitted, until it is home (`ca_div_away`,
   `functions/ca-div-core.js`).
+- **A division with a battalion in refit**, or waiting for a refit bay, cannot set out (`ca_mar_refit`, #821,
+  `docs/ca-refits.md`). Its owner can call the refit off.
 - A request drawn from an older revision of the army is refused (`ca_mar_stale`).
 
 **Recall** (`caMarchBack`):
@@ -226,6 +230,8 @@ online:
    - Mountain Troops halve the defender's terrain advantage, as today;
    - an attack that crossed water fights with 25% less strength, today's sea crossing until the navy comes (`SEA_SLOW`);
    - a defender dug in adds `battle.dig` to its ground bucket (*set in the portal*; nothing while it is unset);
+   - an attack nobody saw coming, in its division's first battle since it left its base, adds `battle.surprise` to its
+     situation bucket (#843, [docs/ca-undeclared.md](ca-undeclared.md); *set in the portal*; nothing while it is unset);
    - a side out of supply fights with `battle.supply` less, once ("Supply by range", below). Distance does nothing else.
 4. **The dice** are rolled on the server, as the referee rolls today. The attacker wins when the roll is below its chance.
 5. **The losses** (#830, [docs/ca-losses.md](ca-losses.md)) follow the odds: the winner loses 3% of its units at even odds,
@@ -251,7 +257,7 @@ online:
 | Lost | It turns home the whole way, in the time it took (`st: back`, `w: false`), its place in the cap released. Its division is away until it is home. The defender's division stays where it is. |
 
 **Numbers not set.** A battle whose numbers are not all set yet (`fightCfg(…).missing`) is put off an hour: the march
-waits on its target and cannot be called back. `battle.spread` and `battle.dig` never hold a battle up.
+waits on its target and cannot be called back. `battle.spread`, `battle.dig` and `battle.surprise` never hold a battle up.
 
 **Fought once.** The arrival's event is deleted in the battle's own transaction, so two runs of the resolver at once
 fight it exactly once.

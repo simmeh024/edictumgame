@@ -941,6 +941,65 @@
       "label": "The least an order pays, as a share of the list price, whatever is taken off it",
       "issue": 820
     },
+    "refit.share": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 2,
+      "unit": "share",
+      "def": 0,
+      "label": "What a refit costs besides its marks, as a share of the unit’s price (0: only the marks count; 1: the whole price too)",
+      "issue": 821
+    },
+    "refit.step": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "share",
+      "def": 0.01,
+      "label": "What each mark behind adds to a refit’s price, as a share of the unit’s price (0.01 is 1%)",
+      "issue": 821
+    },
+    "refit.minutes": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1,
+      "max": 1440,
+      "unit": "minutes",
+      "def": 10,
+      "label": "Minutes a battalion’s refit takes before its marks behind are added",
+      "issue": 821
+    },
+    "refit.perMark": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 120,
+      "unit": "minutes",
+      "label": "Minutes each mark its oldest unit is behind adds to a battalion’s refit; nothing while unset",
+      "issue": 821
+    },
+    "refit.most": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1,
+      "max": 1440,
+      "unit": "minutes",
+      "def": 120,
+      "label": "The longest a battalion’s refit takes, however far behind it is",
+      "issue": 821
+    },
+    "refit.weak": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 0.95,
+      "unit": "share",
+      "def": 0.2,
+      "label": "What a battalion in a refit bay loses of its strength in defence (0.2 is 20%)",
+      "issue": 821
+    },
     "starter.units": {
       "part": "ca1",
       "type": "ints",
@@ -1044,6 +1103,15 @@
       "unit": "ratio",
       "label": "What digging in adds to a defence (ground bucket): a division that reached the hex first; nothing while unset",
       "issue": 828
+    },
+    "battle.surprise": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "ratio",
+      "label": "What an attack nobody saw coming adds in its division's first battle (situation bucket); nothing while unset",
+      "issue": 843
     },
     "battle.sections.cap": {
       "part": "ca1",
@@ -1414,6 +1482,75 @@
       "def": 30,
       "label": "Days a casus belli that ended without a battle counts against its sender's reputation",
       "issue": 840
+    },
+    "war.hold": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1,
+      "max": 168,
+      "unit": "hours",
+      "def": 24,
+      "label": "Hours the attacker must hold all the land it demands before the war ends with its demands met",
+      "issue": 844
+    },
+    "war.idle": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1,
+      "max": 30,
+      "unit": "days",
+      "def": 7,
+      "label": "Days without a battle won by the attacker after which a war ends",
+      "issue": 844
+    },
+    "war.max": {
+      "part": "ca1",
+      "type": "num",
+      "min": 2,
+      "max": 90,
+      "unit": "days",
+      "def": 21,
+      "label": "Days a war lasts at the most",
+      "issue": 844
+    },
+    "war.truce": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1,
+      "max": 180,
+      "unit": "days",
+      "def": 30,
+      "label": "Days of truce between two players' nations after any peace",
+      "issue": 844
+    },
+    "undecl.wait": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 72,
+      "unit": "hours",
+      "def": 12,
+      "label": "Hours before the first attack may set out in a war begun without a casus belli",
+      "issue": 843
+    },
+    "undecl.weary": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1,
+      "max": 5,
+      "unit": "times",
+      "def": 1.5,
+      "label": "How much faster a war begun without a casus belli wears its attacker down",
+      "issue": 843
+    },
+    "undecl.blame": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 90,
+      "unit": "days",
+      "label": "Days a war begun without a casus belli counts against its attacker's reputation; nothing while unset",
+      "issue": 843
     }
   }
 }

@@ -116,11 +116,15 @@ Marches (#825, docs/ca-marches.md) have their rules as `game/lazy/camarchcore.js
 (#836) they are drawn by `game/lazy/camarchmap.js`, asked for once the nation has a division or a march.
 Orders for units (#819, docs/ca-orders.md) are two: `game/lazy/caordercore.js`, the rules, written from
 `functions/ca-order-core.js` by `node tools/ca-order-lazy.mjs`, and `game/lazy/caorders.js`, the section on the Cities page.
+Refits (#821, docs/ca-refits.md) are two as well: `game/lazy/carefitcore.js`, the rules, written from
+`functions/ca-refit-core.js` by `node tools/ca-refit-lazy.mjs`, and `game/lazy/carefits.js`, what the divisions' cards show
+of them.
 The pictures of the Research Lab and of the embassies are `game/lazy/labart.js` (docs/research.md) and
 `game/lazy/embart.js` (docs/embassies.md), which draws with the first one's pieces and so asks for it too.
 A casus belli (#840, docs/ca-casus.md) is two: `game/lazy/cacasuscore.js`, the rules, written from
 `functions/ca-casus-core.js` by `node tools/ca-casus-lazy.mjs`, and `game/lazy/cacasus.js`, the form, the pop-up and the
-war box.
+war box. A war begun without one (#843, docs/ca-undeclared.md) adds `game/lazy/caundecl.js`, the warning and its countdown.
+The war either leads to (#844, docs/ca-wars.md) has `game/lazy/cawar.js`, the score, the end and the peace card.
 
 ```
 game/lazy/<name>.js                       the page's own code (a lowercase name, digits and single dashes)

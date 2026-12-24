@@ -255,8 +255,8 @@ export function newsLetter(cfg, { to, posts, tok }) {
 }
 /* war, round two: a player's capital besieged (kind 'siege'), or fallen ('fell'), told right away (functions/letters.js,
    warWord; sent for the war kind); since 24 November 2026 also fallen while the government moves on to nn ('moved') */
-export function warLetter(cfg, { to, kind, by, nation, capital, at, nn, reason, demands, title: head, body: say, away = 0, gone = false, tok }) {
-  if (kind === 'casans') return casusAnswerLetter(cfg, { to, head, say, tok });
+export function warLetter(cfg, { to, kind, by, nation, capital, at, nn, reason, demands, title: head, body: say, lead, away = 0, gone = false, tok }) {
+  if (kind === 'casans' || kind === 'undecl') return casusAnswerLetter(cfg, { to, head, say, lead, tok, war: kind === 'undecl' });
   if (kind === 'casus') return casusLetter(cfg, { to, by, nation, at, reason, demands, away, gone, tok });
   if (kind === 'moved') return movedLetter(cfg, { to, by, nation, capital, nn, tok });
   if (kind === 'landing') return landingLetter(cfg, { to, by, nation, capital, at, tok });
@@ -296,11 +296,12 @@ ${says(bare)} Its demands: ${demands || 'none'}. ${then(bare)}
 ${cfg.site}/#war
 Stop these letters: ${cfg.site}/mail?t=${tok}` };
 }
-/* a casus belli answered (functions/ca-casus-settle.js): head and say are the push message's own title and line */
-function casusAnswerLetter(cfg, { to, head, say, tok }) {
+/* a casus belli answered (functions/ca-casus-settle.js), a war the server ended (functions/ca-war-due.js, with its own lead), or one
+   begun without a casus belli (war; functions/ca-undeclared.js, #843): head and say are the push message's own title and line */
+function casusAnswerLetter(cfg, { to, head, say, tok, war = false, lead = war ? 'A war has begun' : 'An answer' }) {
   const title = String(head || 'Your casus belli was answered').slice(0, 160), line = String(say || '').slice(0, 600);
   return { to, subject: title, unsub: `${cfg.site}/mail?t=${tok}`,
-    html: page(cfg, { tone: 'urgent', icon: '&#x1F4DC;', kicker: 'Dispatch from the envoy', title, lead: 'An answer', body: p(esc(line)), cta: { href: cfg.site + '/#war', label: 'Open the war office' }, foot: footFor(cfg, tok) }),
+    html: page(cfg, { tone: 'urgent', icon: war ? '&#x2694;&#xFE0F;' : '&#x1F4DC;', kicker: war ? 'Urgent dispatch' : 'Dispatch from the envoy', title, lead: esc(String(lead).slice(0, 60)), body: p(esc(line)), cta: { href: cfg.site + '/#war', label: 'Open the war office' }, foot: footFor(cfg, tok) }),
     text: `${title}
 
 ${line}

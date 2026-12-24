@@ -29,6 +29,7 @@ import { ppCrateNew, ppCrateKeep, ppRecord, ppThemeNew, ppThemeKeep, ppHonoursNe
 import { flagUpOp, isFlagUpOp } from './flagup.js';
 import { pace, ipRule, ipOf } from './pace.js';
 import { spaceKeep, spaceText } from './space-keep.js';
+import { emSettle } from './embassy-rules.js';
 import { regionOnline } from './presence.js';
 import { regionChat, isRegionChatOp } from './regionchat.js';
 import { gifs, isGifOp } from './gifs.js';
@@ -48,7 +49,10 @@ import { caPhaseAny, isPhaseOp } from './ca-phase.js';
 import { caSectionOp, isSectionOp } from './ca-section.js';
 import { caPowerOp, grownNote, grownRead, isPowerOp } from './ca-power.js';
 import { CASUS_SEE, caCasusOp, casusWarNote, casusWars, isCasusOp } from './ca-casus.js';
+import { warSaves, warSavesNote } from './ca-war.js';
+import { undeclTell } from './ca-undeclared.js';
 import { caOrderAny, isOrderOp } from './ca-order.js';
+import { caRefitAny, isRefitOp } from './ca-refit.js';
 import { market, isMarketOp } from './market.js';
 import { riddle, isRiddleOp } from './riddles.js';
 import { colloquium, isColloquiumOp } from './colloquium.js';
@@ -180,8 +184,10 @@ async function saveInput(db, who, d) {
    own save (serverSave), or a page the server sent back to it (save_v1) */
 async function permit(db, who, d, ctx = {}) {
   const { p, n } = await saveInput(db, who, d);
-  return db.runTransaction(async tx => {
-    const { e, result, sk, spKept, xmKept, rsKept, bqKept, founded, pvp, room } = await settleSave(tx, db, who, d, p, n);
+  let bare = [];
+  const out = await db.runTransaction(async tx => {
+    const { e, result, sk, spKept, xmKept, rsKept, bqKept, founded, pvp, room, caBare } = await settleSave(tx, db, who, d, p, n);
+    bare = caBare;
     /* a permit for a new nation is a reservation (functions/efo.js): the region's room is held until the nation is
        seen written, so an abandoned permit leaves the region briefly pessimistic and never briefly overfull. The next
        evaluation's recount clears it. */
@@ -195,6 +201,8 @@ async function permit(db, who, d, ctx = {}) {
     if (d.zip === 1) { const { j, ...rest } = result; return { ...rest, z: z.toString('base64'), sk, permit: ref.id, xm: xmKept, rs: rsKept, ...bq }; }
     return { ...result, sk, permit: ref.id, xm: xmKept, rs: rsKept, ...bq };
   });
+  if (bare.length) await undeclTell(db, bare);
+  return out;
 }
 
 /* What every save settles in its transaction, whoever writes it: the account and its bans, the revision, the region,
@@ -252,6 +260,8 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
      functions/ca-casus.js), and a nation too small to attack, or new, is sent none (#839, functions/ca-power.js); a war let
      through is noted with this save */
   const caWar = await casusWars(tx, db, { uid: who.uid, reg: p.reg, before, n, ids: pvp });
+  /* the wars it begins are kept, with their goal and score, and one it asks an end for is looked at (#844) */
+  const caWars = await warSaves(tx, db, { uid: who.uid, reg: p.reg, before, n, cas: caWar.begun });
   // Invalid NPC-looking strings must not evade registration requirements.
   if (actor.exists && actor.get('generation') === e.generation) n.asm = actor.get('record');
   else n.asm = { r: p.reg, e: [], s: [], v: [] };
@@ -317,16 +327,25 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     most = grown(sp, st, now) + 1e-4;
     if (d.cap === 1) pop = heldPop(p.pop, sp, st, now);
   }
+  /* the missions kept with other players (functions/embassy-rules.js): no further than their age by this clock allows, since
+     they bring their hosts goods and a rank. A record these rules cannot read keeps the missions the saved one had */
+  try {
+    const cut = emSettle(n, e.saved.exists ? before : {}, now, id => npcIds.has(id), callerMs, !!carry, e.saved.exists && e.saved.get('ts')?.toMillis ? e.saved.get('ts').toMillis() : 0);
+    if (cut.length) console.warn('embassy-rules', who.uid, p.reg, cut.length);
+  } catch (x) { console.error('embassy-rules', who.uid, x && x.message); if (before && before.ems) n.ems = before.ems; else delete n.ems; }
   /* a name no other nation in the region has, asked when the record is new or its name or region changes (its reads
      come before this save's first write) */
   const nameRef = !e.saved.exists || before.name !== p.name || before.reg !== p.reg ? await nameFree(tx, db, who, p, d) : null;
   /* the save that takes a nation past 10 million people: how long it is still a new one (#839, functions/ca-power.js) */
   const caGrown = e.saved.exists ? await grownRead(tx, db, { uid: who.uid, reg: p.reg, was: e.saved.get('pop') * 1e6, pop: Math.min(pop, most) * 1e6, now }) : null;
+  let caBare = [];
   if (caGrown || caWar.list.length) {
     const parts = await caParts(db);
     if (caGrown) grownNote(tx, db, who.uid, { reg: p.reg, parts, G: caGrown, now });
-    if (caWar.list.length) casusWarNote(tx, db, who.uid, { reg: p.reg, parts, ...caWar, now });
+    /* the wars it begins without a casus belli (#843, functions/ca-undeclared.js): told once the save has landed */
+    if (caWar.list.length) caBare = casusWarNote(tx, db, who.uid, { reg: p.reg, parts, ...caWar, sf: caGrown ? caGrown.sf : 0, now });
   }
+  if (caWars) warSavesNote(tx, db, caWars);
   if (carry) tx.set(carry.carry, { hw: { ...carry.fh, to: who.uid } }, { mergeFields: ['hw'] });
   if (nameRef) tx.set(nameRef, { u: who.uid, reg: p.reg, t: now });
   /* a guest's carry key (src/shim.js, carryKey), noted with its last save so only its own browser can carry it */
@@ -342,7 +361,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     if (m && !m.i && isId(m.w) && m.w !== who.uid && !npcIds.has(m.w) && !/^(npc|office)-/.test(m.w) && typeof m.x === 'string' && m.x.trim() && Number.isSafeInteger(m.t) && m.t > 0)
       tx.set(db.doc('letters/' + who.uid + '~' + m.w + '~' + m.t), { by: who.uid, to: m.w, x: m.x.slice(0, 500), t: m.t, ts: FieldValue.serverTimestamp(), exp: Timestamp.fromMillis(now + 365 * DAY) });
   const result = { j: JSON.stringify(n), reg: p.reg, name: p.name, pop, army: p.army, cl: p.cl, updatedAt: p.updatedAt, rev: follows + 1 };
-  return { e, extra, before, result, sk: raceKeys(n, before), spKept, xmKept, rsKept, bqKept, founded, pvp, most, now, room };
+  return { e, extra, before, result, sk: raceKeys(n, before), spKept, xmKept, rsKept, bqKept, founded, pvp, most, now, room, caBare };
 }
 
 /* ── the save in one trip (src/shim.js, saveNation) ──
@@ -428,7 +447,8 @@ export async function serverSave(db, whoP, uid, d, ctx = {}) {
   const paths = saveReads(uid, p.reg);
   /* the salt the founding ledger groups by (functions/efo.js): read once an instance, and only for a founding */
   const salt = d.rev === 0 ? await efoSalt(db).catch(() => '') : '';
-  return db.runTransaction(async tx => {
+  let bare = [];
+  const out = await db.runTransaction(async tx => {
     const [got, who] = await Promise.all([tx.getAll(...paths.map(path => db.doc(path))), whoP]);
     const early = new Map(paths.map((path, i) => [path, got[i]]));
     const x = early.get(refs.x.path), o = early.get(refs.o.path), sp = early.get(refs.s.path);
@@ -440,6 +460,7 @@ export async function serverSave(db, whoP, uid, d, ctx = {}) {
       return { rev: sid && saved.exists && have === d.rev + 1 && saved.get('permit') === sid ? have : d.rev };
     }, early);
     const { e, result, now } = s, saved = e.saved;
+    bare = s.caBare;
     /* a private half sent as a fingerprint keeps the text stored, which must be the text the page last saved (another
        device's, or none at all, is not): otherwise the page sends the text */
     const xNow = x.exists ? x.get('j') : null, oNow = o.exists ? o.get('j') : '{}';
@@ -487,6 +508,8 @@ export async function serverSave(db, whoP, uid, d, ctx = {}) {
     /* up: this server takes the lighter upload (deflated text, fingerprints of unchanged halves) */
     return { rev: result.rev, pop: result.pop, xm: s.xmKept, rs: s.rsKept, ...(s.bqKept && s.bqKept.ok === false ? { bq: s.bqKept } : {}), ...(s.spKept.length ? { sp: n.sp } : {}), sv: 1, up: 1 };
   });
+  if (bare.length) await undeclTell(db, bare);
+  return out;
 }
 
 /* A test nation's save keeps its player's own nation awake (functions/forbidden.js frCredit, part 0, PR 8b):
@@ -1372,7 +1395,7 @@ const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', '
 export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxInstances: 10, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 60 }, inCaller(async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(getFirestore(), req.auth, op);
@@ -1387,8 +1410,8 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     // chosen, entering is a press or two; reports are rarer still
     ...(isCertamenOp(op) ? [['ct:' + uid, 20, 1 / 2]] : []), ...(op === 'ctReport' ? [['ctp:' + uid, 5, 1 / 10]] : []),
     // Par Pari (parpari.js): the page asks for its state when opened, a defence hand is a press or two; a match reads a
-    // group of the ladder, so ten at once and then one every three seconds (the day holds ten anyway)
-    ...(isParPariOp(op) ? [['pp:' + uid, 20, 1 / 2]] : []), ...(op === 'ppPlay' ? [['ppp:' + uid, 10, 1 / 3]] : []),
+    // group of the ladder, so ten at once and then one every three seconds (the day holds 50, and ten friendly ones)
+    ...(isParPariOp(op) ? [['pp:' + uid, 20, 1 / 2]] : []), ...(op === 'ppPlay' || op === 'ppFriendly' ? [['ppp:' + uid, 10, 1 / 3]] : []),
     // a page of the Book of Resolutions: ten at once, then one every five seconds
     ...(op === 'book' ? [['cbk:' + uid, 10, 1 / 5]] : []),
     // a line in the region chat: the transaction paces it exactly (regionchat.js); this only stops a flood before it reads
@@ -1452,7 +1475,9 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     // and one looked at by its page, which asks by itself: twelve, then one every five seconds
     ...(op === CASUS_SEE ? [['ccs:' + uid, 12, 1 / 5]] : isCasusOp(op) ? [['ccb:' + uid, 6, 1 / 20]] : []),
     // units ordered, or an order called off (ca-order.js, #819): a row of bases served at once; twenty, then one every three seconds
-    ...(isOrderOp(op) ? [['cor:' + uid, 20, 1 / 3]] : [])]);
+    ...(isOrderOp(op) ? [['cor:' + uid, 20, 1 / 3]] : []),
+    // battalions refitted, a refit called off, or Keep current set (ca-refit.js, #821): twenty at once, then one every three seconds
+    ...(isRefitOp(op) ? [['crf:' + uid, 20, 1 / 3]] : [])]);
   /* the server's time, for the Christmas calendar's countdown and its answers (game/edictum.html, xmSync) */
   if (op === 'xmClock') return { now: xmNowMs() };
   /* read-only and public (the green dot on the Region page), so asked before the account is looked up */
@@ -1528,6 +1553,8 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isCasusOp(d.op)) return caCasusOp(db, req.auth, d, (tx, o) => eligibility(tx, who, o));
   /* Citadel Ares: units ordered at a base's factory, or an order called off (ca-order.js, #819), gated the same */
   if (isOrderOp(d.op)) return caOrderAny(db, req.auth, d);
+  /* Citadel Ares: battalions refitted at their base, a refit called off, Keep current (ca-refit.js, #821), gated the same */
+  if (isRefitOp(d.op)) return caRefitAny(db, req.auth, d);
   if (isBorderOp(d.op)) return border(db, who, d);
   if (isCertamenOp(d.op)) return certamenOp(db, who, d);
   if (isParPariOp(d.op)) return parPariOp(db, who, d);

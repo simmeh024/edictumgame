@@ -10,7 +10,7 @@
      caForces/{uid}               the army: its divisions and their slots (1b-05 fills it), {v, t, reg, …}
      caForces/{uid}/{kind}/{id}   the rest of a nation's forces, one collection a kind (FORCE_KINDS): designs (des) and
                                   marches (mar) today; the Defence Plan, charges, decoys and side rooms as their parts come
-     caPublic/{uid}               the public summary: {v, t, reg, bases: [{id, hex, lv, nm?, air?, sea?}], title?, sf?, bl?, wn?}
+     caPublic/{uid}               the public summary: {v, t, reg, bases: [{id, hex, lv, nm?, air?, sea?}], title?, sf?, bl?, wn?, ag?}
    The rules (firestore.rules): caForces and every collection under it are read by their own nation alone; caPublic by
    anyone; no client writes either.
 
@@ -26,6 +26,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { caOn, caParts } from './ca-gate.js';
 import { caCfgLoad } from './ca-config.js';
 import { CAS_COL } from './ca-casus-core.js';
+import { WAR_COL } from './ca-war-core.js';
 
 export const CA_FORCES = 'caForces';
 export const CA_PUBLIC = 'caPublic';
@@ -51,7 +52,7 @@ export const MAX_BASES = 12;
 /* what each view may hold. One writer for every copy of a nation's forces that someone else reads: the public summary
    now; a defence-pact member's copy and a spy's file in part 3 */
 export const CA_VIEWS = Object.freeze({
-  public: Object.freeze({ fields: Object.freeze(['bases', 'title', 'sf', 'bl', 'wn']), n: 'everyone' }),
+  public: Object.freeze({ fields: Object.freeze(['bases', 'title', 'sf', 'bl', 'wn', 'ag']), n: 'everyone' }),
 });
 
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
@@ -97,11 +98,14 @@ export function viewOf(level, src, { titles } = {}) {
   if (V.fields.includes('bl') && timeOk(s.bl)) out.bl = s.bl;
   /* how many times its demands were met without a shot (functions/ca-casus-due.js, #842) */
   if (V.fields.includes('wn') && timeOk(s.wn)) out.wn = s.wn;
+  /* until when a war it began without a casus belli counts against its reputation (functions/ca-undeclared.js, #843) */
+  if (V.fields.includes('ag') && timeOk(s.ag)) out.ag = s.ag;
   return out;
 }
 /* what a summary written again keeps of the one before it (snap: the document as it was, or none): its title, the end of
-   a new nation's protection, until when a casus belli without a battle counts against it, and how often it won without a shot */
-export const publicKeep = snap => (snap && snap.exists ? { title: snap.get('title'), sf: snap.get('sf'), bl: snap.get('bl'), wn: snap.get('wn') } : {});
+   a new nation's protection, until when a casus belli without a battle counts against it, how often it won without a shot, and
+   until when a war without a casus belli counts against it */
+export const publicKeep = snap => (snap && snap.exists ? { title: snap.get('title'), sf: snap.get('sf'), bl: snap.get('bl'), wn: snap.get('wn'), ag: snap.get('ag') } : {});
 
 /* refused (ca_off) outside the Forbidden Reach while ca1 is off */
 export function forcesGate(reg, parts) {
@@ -153,6 +157,16 @@ export function publicWon(w, db, uid, { reg, parts, snap, kept, now = Date.now()
   w.set(publicRef(db, uid), snap && snap.exists || kept ? x : { v: 1, reg, bases: [], ...x }, { merge: true });
   if (kept && kept.kept) kept.kept = { ...kept.kept, wn: x.wn };
 }
+/* a war begun without a casus belli (functions/ca-undeclared.js, #843): until when it counts against the nation, never earlier
+   than it was. As publicBlame; sf: a new nation's protection, when the same save has just noted it (functions/ca-power.js
+   grownNote, which writes a summary of its own) */
+export function publicAggress(w, db, uid, { reg, parts, snap, ag, sf, now = Date.now() }) {
+  need(uid);
+  forcesGate(reg, parts);
+  if (!timeOk(ag)) return;
+  const had = !!(snap && snap.exists), x = { ag: Math.max(had && timeOk(snap.get('ag')) ? snap.get('ag') : 0, ag), t: now };
+  w.set(publicRef(db, uid), had || timeOk(sf) ? x : { v: 1, reg, bases: [], ...x }, { merge: true });
+}
 /* on its own: reads the switches and the config itself (each cached 30 seconds) → the summary written */
 export async function publicWrite(db, { uid, reg, src, parts, titles, now }) {
   const P = parts || await caParts(db);
@@ -170,8 +184,9 @@ export async function forcesForget(db, uid) {
   if (!uidOk(uid)) return;
   const held = await db.collection(HOLD_COL).where('u', '==', uid).get();
   for (let i = 0; i < held.docs.length; i += 400) { const b = db.batch(); for (const d of held.docs.slice(i, i + 400)) b.delete(d.ref); await b.commit(); }
-  /* and every casus belli it sent or was sent (functions/ca-casus.js, #840), which name it */
-  for (const f of ['u', 'd']) { const l = await db.collection(CAS_COL).where(f, '==', uid).get(); for (let i = 0; i < l.docs.length; i += 400) { const b = db.batch(); for (const d of l.docs.slice(i, i + 400)) b.delete(d.ref); await b.commit(); } }
+  /* and every casus belli it sent or was sent (functions/ca-casus.js, #840) and every war it fought (functions/ca-war.js,
+     #844), which name it */
+  for (const [col, f] of [[CAS_COL, 'u'], [CAS_COL, 'd'], [WAR_COL, 'a'], [WAR_COL, 'd']]) { const l = await db.collection(col).where(f, '==', uid).get(); for (let i = 0; i < l.docs.length; i += 400) { const b = db.batch(); for (const d of l.docs.slice(i, i + 400)) b.delete(d.ref); await b.commit(); } }
   await db.recursiveDelete(forcesRef(db, uid));
   await publicRef(db, uid).delete();
 }

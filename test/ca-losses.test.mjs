@@ -271,6 +271,7 @@ test('the division’s card: a battalion’s wounded, its way to the next band, 
   const m = o => ({ id: 'm1', reg: REG, div: 'D1', h: [5000, 5001], g: 'oe', at: [0, 1], end: 1, st: 'in', k: 'at', hd: true, w: true, bt: 'b', p: 0.62, lu: 2, lk: 640, lw: 960, xg: 0.076, ...o });
   assert.match(card({ s: one(), m: m() }), /<p class="cdv-cost"><b>Last battle<\/b> <span>Won, at a 62% chance\. It lost 2 units: 960 soldiers wounded and 640 soldiers killed\. Its battalions gained 8% of a band of experience\.<\/span><\/p>/);
   assert.match(card({ s: one(), m: m({ w: false, st: 'back', hm: T + HOUR, hd: false, lu: 1, lk: 0, lw: 1 }) }), /<span>Lost, at a 62% chance\. It lost 1 unit: 1 soldier wounded\. Its/);
+  assert.match(card({ s: one(), m: m({ lu: 0, lk: 0, lw: 0, xg: 0.002, su: 0.2 }) }), /<span>Won, at a 62% chance\. Nobody saw it coming: 20% more strength\. It lost no units\.<\/span>/, 'a surprise (#843), a made-up size');
   assert.match(card({ s: one(), m: m({ lu: 0, lk: 0, lw: 0, xg: 0.002 }) }), /<span>Won, at a 62% chance\. It lost no units\.<\/span>/);
   for (const [p, w] of [[0.89, 'an 89%'], [0.8, 'an 80%'], [0.11, 'an 11%'], [0.18, 'an 18%'], [0.08, 'an 8%'], [0.17, 'a 17%'], [0.95, 'a 95%']]) assert.ok(card({ s: one(), m: m({ p }) }).includes(`Won, at ${w} chance.`), w);
   assert.doesNotMatch(card({ s: one(), m: m({ bt: undefined, lu: undefined }) }), /cdv-cost/, 'no battle yet');

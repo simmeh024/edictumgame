@@ -10,6 +10,8 @@
        once (marchSupply);
      - the attacker's chance from the battle formula (functions/ca-battle.js battle), on the target hex's own ground, its
        sea crossing and Mountain Troops; a defender dug in when its division got there first (interception, #827);
+     - the surprise (#843): an attack nobody saw coming, in its division's first battle, has battle.surprise in the situation
+       bucket (surprised);
      - the dice rolled on the server, as the referee rolls today;
      - both sides' losses by the odds, in whole units (#830, functions/ca-loss-core.js), sealed at once in their ledgers and
        divisions (lossesSeal), the defender's too while offline, so both games show them as they show anything the server
@@ -46,6 +48,8 @@ export const holdRef = (db, reg, c) => db.doc(`${HOLD_COL}/${reg}_${c}`);
 export const BORDER_CAP = 12;
 /* what digging in adds to a defence (ground bucket): a config entry, set in the portal; nothing while it is unset */
 export const DIG_KEY = 'battle.dig';
+/* what an attack nobody saw coming adds to its strength (situation bucket, #843): as digging in, nothing while it is unset */
+export const SURPRISE_KEY = 'battle.surprise';
 /* today's sea crossing: an attack across water fights with 25% less strength, as long as there is no navy (part 2) */
 export const SEA_SLOW = 0.75;
 /* a battle whose numbers are not all set yet is put off this long, and fought then */
@@ -101,13 +105,13 @@ export function gridOf(reg) {
 }
 
 /* the numbers a battle needs: the formula's, strength's, the Home Guard's, the losses' (#830), the ranges, and digging in;
-   vals, the config's own, for self-defence and the crews. missing lists the keys with no value yet (digging in and the
-   ranges never hold a battle up: nothing, and the rules' own, while unset) */
+   vals, the config's own, for self-defence and the crews. missing lists the keys with no value yet (digging in, the surprise
+   and the ranges never hold a battle up: nothing, and the rules' own, while unset) */
 export function fightCfg(vals) {
-  const get = k => (plain(vals) ? vals[k] : undefined), b = cfgFrom(get), s = strCfg(get), l = lossCfg(get), dig = get(DIG_KEY);
+  const get = k => (plain(vals) ? vals[k] : undefined), b = cfgFrom(get), s = strCfg(get), l = lossCfg(get), dig = get(DIG_KEY), sp = get(SURPRISE_KEY);
   const guard = { share: get('guard.share'), per: get('muster.perBrigade'), mix: get('muster.mix') };
   const gm = GUARD_KEYS.filter(k => get(k) === undefined || get(k) === null);
-  return { cfg: b.cfg, str: s.cfg, dig: fin(dig) && dig > 0 ? dig : 0, march: marchCfg(get), guard, loss: l.cfg, vals: plain(vals) ? vals : {}, missing: [...new Set([...b.missing, ...s.missing, ...gm, ...l.missing])] };
+  return { cfg: b.cfg, str: s.cfg, dig: fin(dig) && dig > 0 ? dig : 0, surprise: fin(sp) && sp > 0 ? sp : 0, march: marchCfg(get), guard, loss: l.cfg, vals: plain(vals) ? vals : {}, missing: [...new Set([...b.missing, ...s.missing, ...gm, ...l.missing])] };
 }
 
 /* the dice: a number in [0, 1), as the referee rolls today (functions/index.js) */
@@ -158,6 +162,17 @@ export function guardUnits(army, G, str) {
   }).filter(u => u.count > 0);
 }
 
+/* ── the surprise (#843; idea 329) ── */
+
+/* was an attack seen coming? The warning ladder (#856 to #859) plugs in here and nowhere else: whatever detects a march writes
+   on it when (sn, ms), and from then on it is no surprise. Until it is built nothing writes sn, and a march is seen only by a
+   division of the defender's that stands on its target as it arrives: dug in, holding it, or there and spent (there).
+   m: the march; cands: who may defend (defendersOf); at: when the battle is fought */
+export const marchSeen = (m, { cands, there, at }) => (fin(m.sn) && m.sn <= at) || there === true || (Array.isArray(cands) && cands.some(c => c.dug));
+/* what it is worth, or 0: an attack nobody saw coming, in the first battle its division fights since it left its base (fb, on a
+   march that goes on from the field after one: functions/ca-march.js). In any war, declared or not */
+export const surprised = (m, seen, C) => (C.surprise > 0 && m.fb !== true && !marchSeen(m, seen) ? C.surprise : 0);
+
 /* how strong a defence is against this attack: the defence's strength over the attack's (counters weigh each side by the
    other's mix, so the attack's strength changes with who defends). The higher, the lower the attacker's chance */
 const held = r => (r.att > 0 ? r.def / r.att : Infinity);
@@ -166,7 +181,7 @@ const held = r => (r.att > 0 ? r.def / r.att : Infinity);
      A, D: the attacker's and the defender's army (armyNow); div the attacking division; cands who may defend
      (defendersOf); guard the Home Guard's units (guardUnits); where {terrain, forest}; sea: the march crossed water;
      mountainTroops: the attacker's policy; out: the attacker is out of supply on the hex (#831), as a defender may be
-     (cands' out): battle.supply less, once; C: fightCfg; roll: the dice's number
+     (cands' out): battle.supply less, once; surprise: surprised's; C: fightCfg; roll: the dice's number
    Who defends (idea 440): each division that may, weighed against this attack on this hex, dug in if it is; the strongest
    defends (ties: one dug in, then by id). The Home Guard defends instead only where it is stronger still; never both, and
    never on a hex a division holds in the field (hold). With neither, nobody: the attack has its highest chance.
@@ -175,9 +190,9 @@ const held = r => (r.att > 0 ? r.def / r.att : Infinity);
    its record); lc: what it owes after this one. xp: the experience each side's battalions gain.
    → {p, roll, win, att, def, who: {div, dug, hg, out} or null, gp: the Home Guard's odds against the attack (null without one),
       units: {att, def}, rate: {att, def}, lost: {att, def}, lc: {att, def}, xp: {att, def}} */
-export function fightOut({ A, D, div, cands, guard, where, sea, mountainTroops, out = false, C, roll, carry = {} }) {
+export function fightOut({ A, D, div, cands, guard, where, sea, mountainTroops, out = false, surprise = 0, C, roll, carry = {} }) {
   const au = A && plain(A.divs) && plain(A.divs[div]) ? A.divs[div].units : [];
-  const att = { units: au, situation: [], support: [], slow: sea ? [SEA_SLOW] : [], mountainTroops: mountainTroops === true, outOfSupply: out === true };
+  const att = { units: au, situation: surprise > 0 ? [surprise] : [], support: [], slow: sea ? [SEA_SLOW] : [], mountainTroops: mountainTroops === true, outOfSupply: out === true };
   const fight = (units, dug, short) => battle(att, { units, situation: [], support: [], ground: dug && C.dig > 0 ? [C.dig] : [], outOfSupply: short === true },
     { sea: false, terrain: where.terrain, forest: where.forest }, C.cfg);
   let best = null;
