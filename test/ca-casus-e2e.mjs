@@ -203,9 +203,16 @@ await O.click('.rel-card [data-act="war-ask"]'); await O.waitForSelector('.rel-c
 check('and does: saved, noted, and the casus belli spent', await until(async () => { const r = await mineRec(), c = await casus(c2.id), d = doc(await frGet(`caForces/${me}/dec/${EVEN}`)); return !!(r.wars || {})[EVEN] && c.st === 'war' && c.live === false && c.wb === me && !!d; }, 30000), JSON.stringify([((await mineRec()) || {}).wars, await casus(c2.id)]));
 
 /* -- 5b. given in to a player's nation: two hexes, a city and reparations, handed over by this game (#842) -- */
-const land = await O.evaluate(() => { const T = G.territory(), i = T.byId[G.S.uid], o = []; for (let c = 0; c < G.MAP.N && o.length < 3; c++) if (T.owner[c] === i && !T.isCap[c]) o.push(c); return o; });
+/* the city first, then the two hexes from the land as it is with it: a city's hex is held from the start and the core does not
+   grow through it, so a hex behind it can leave the nation's land. Picked before, one of the two was gone at 3 in 100 founding
+   spots (165 of 5,241 worked out, 24 Dec 2026), and Give in stayed grey, as it should for land the nation does not hold */
+const land = await O.evaluate(() => {
+  const mine = () => { const T = G.territory(), i = T.byId[G.S.uid], o = []; for (let c = 0; c < G.MAP.N; c++) if (T.owner[c] === i && !T.isCap[c]) o.push(c); return o; }, c = mine()[2];
+  if (c === undefined) return [];
+  const n = G.clone(G.S.nation); n.cities = (n.cities || []).concat({ ...(n.cities[0] || {}), id: 'e2eporto', c, nm: 'Porto', cap: undefined, b: [] }); G.commit(n); G.PG.saveSoon();
+  return mine().filter(x => x !== c).slice(0, 2).concat(c);
+});
 check('it has land beside its capital', land.length === 3, JSON.stringify(land));
-await O.evaluate(c => { const n = G.clone(G.S.nation); n.cities = (n.cities || []).concat({ ...(n.cities[0] || {}), id: 'e2eporto', c, nm: 'Porto', cap: undefined, b: [] }); G.commit(n); G.PG.saveSoon(); }, land[2]);
 check('and a city there', await until(async () => ((await mineRec()).cities || []).some(c => c.c === land[2]), 20000));
 const tw = Date.now(), CID = 'cbE2eGiveIn1';
 check('a player’s nation sends one', await put('caCasus/' + CID, { v: 1, t: tw, reg: FR, p: [me, WEAK].sort().join('~'), u: WEAK, un: 'Brask', d: me, dn: 'Ownerland', r: 'land', m: [{ k: 'hex', c: land.slice(0, 2) }, { k: 'city', c: land[2], nm: 'Porto' }, { k: 'pay', n: 25 }], at: tw, w: tw + 2250000, x: tw + 67000000, a: tw + 302000000, st: 'on', live: true, open: true, cv: 1, due: '' }));
