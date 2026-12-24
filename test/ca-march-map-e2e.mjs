@@ -67,10 +67,12 @@ const land = () => O.evaluate(() => {
   const { MAP } = G, T = G.territory(), my = T.byId[G.S.uid], X = window.EDICTUM_PROBE.caMarches.core(); if (!X || my === undefined) return null;
   const mine = []; for (let c = 0; c < MAP.N; c++) if (T.owner[c] === my && MAP.T[c] >= 2 && !T.isCap[c]) mine.push(c);
   const cfg = X.marchCfg(() => undefined), p = X.marchPace([{ m: 'landship', u: { 1: 40 } }], X.CAT, cfg), set = new Set(mine), rows = MAP.N / MAP.COLS;
-  let best = null; for (const from of mine) for (const to of mine) { if (from === to || X.marchDist(from, to, MAP.COLS) < 2) continue; const r = X.marchRoute({ from, to, cols: MAP.COLS, rows, groundOf: c => (set.has(c) ? 'o' : ''), p, cfg }); if (r && (!best || r.h.length > best.h.length)) best = r; }
-  if (!best) return { mine: mine.length };
-  /* and an attack's: the same road and on, over the border, up to six hexes further from the base, over land */
-  const out = []; for (let c = best.h.at(-1); out.length < 6;) { const d = x => X.marchDist(best.h[0], x, MAP.COLS), n = X.marchNbrs(c, MAP.COLS, rows).filter(x => x >= 0 && !set.has(x) && !T.isCap[x] && MAP.T[x] >= 2 && d(x) >= d(c) && !out.includes(x)).sort((a, b) => d(b) - d(a))[0]; if (n === undefined) break; out.push(c = n); }
+  const roads = []; for (const from of mine) for (const to of mine) { if (from === to || X.marchDist(from, to, MAP.COLS) < 2) continue; const r = X.marchRoute({ from, to, cols: MAP.COLS, rows, groundOf: c => (set.has(c) ? 'o' : ''), p, cfg }); if (r) roads.push(r); }
+  if (!roads.length) return { mine: mine.length };
+  /* and an attack's: the same road and on, over the border, up to six hexes further from the base, over land. A road that ends
+     at the coast may have no way on (a third of them, on nations by the sea), so the longest road with one is taken */
+  const on = h => { const out = []; for (let c = h.at(-1); out.length < 6;) { const d = x => X.marchDist(h[0], x, MAP.COLS), n = X.marchNbrs(c, MAP.COLS, rows).filter(x => x >= 0 && !set.has(x) && !T.isCap[x] && MAP.T[x] >= 2 && d(x) >= d(c) && !out.includes(x)).sort((a, b) => d(b) - d(a))[0]; if (n === undefined) break; out.push(c = n); } return out; };
+  roads.sort((a, b) => b.h.length - a.h.length); const best = roads.find(r => on(r.h).length) || roads[0], out = on(best.h);
   return { h: best.h, g: best.g, out, cols: MAP.COLS };
 });
 const L = await until(async () => { const r = await land(); return r && r.h ? r : null; }, 20000) || await land();
@@ -105,12 +107,32 @@ const m1 = await mar(r1.id), clock = await O.evaluate(t => new Date(t).toLocaleT
 const time = async id => (((await drawn(O)) || { times: [] }).times.find(t => t.id === id) || {}).t || '';
 check('with the time it arrives', new RegExp(`^Arrives ${clock}( tomorrow)? · \\d+ (h|min)`).test(await time(r1.id)), `${await time(r1.id)} (${clock})`);
 check('its marker is on the way, and two divisions are left at the base', await until(async () => JSON.stringify([await marks('way'), await marks('home')]) === JSON.stringify([[[-1, '1st']], [[base, '×2']]]), 10000), JSON.stringify([await marks('way'), await marks('home')]));
-/* the arrow in the picture itself: what the War switch changes round its point */
-const grab = () => O.evaluate(([x, y]) => { const cv = document.querySelector('canvas.map-cv[data-map="main"]'), k = cv.width / cv.clientWidth, R = 14; return [...cv.getContext('2d').getImageData(Math.round((x - R) * k), Math.round((y - R) * k), Math.round(2 * R * k), Math.round(2 * R * k)).data]; }, A ? A.b : [0, 0]);
+/* the arrow in the picture itself: what the War switch changes along its road, a point for each pixel of the way. The game
+   draws names, cities and camps over the arrow, and on a small nation its own name can cover most of it: at the zoom of the
+   steps above the switch changed as few as 13 points of a road, and round the arrow's point, looked at until 24 December
+   2026, 11 pixels of 784 (CI). So it is looked at as close as a player can zoom in, where 53 or more showed on every road
+   measured. The plates the switch also hides, the division's number and the time, are left out: it is the line that goes */
+await look(O, L.h[L.h.length >> 1], 20); await sleep(500);
+const plates = ((await drawn(O)) || { marks: [], times: [] }), road = await Promise.all(L.h.map(spot));
+const grab = () => O.evaluate(([road, boxes]) => {
+  const cv = document.querySelector('canvas.map-cv[data-map="main"]'), k = cv.width / cv.clientWidth, d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, out = [];
+  for (let i = 1; i < road.length; i++) { const [x0, y0] = road[i - 1], [x1, y1] = road[i], n = Math.round(Math.hypot(x1 - x0, y1 - y0));
+    for (let j = 0; j < n; j++) { const x = x0 + (x1 - x0) * j / n, y = y0 + (y1 - y0) * j / n; if (boxes.some(b => x > b.x - 3 && x < b.x + b.w + 3 && y > b.y - 3 && y < b.y + b.h + 3)) continue; const p = (Math.round(y * k) * cv.width + Math.round(x * k)) * 4; out.push(d[p], d[p + 1], d[p + 2], 255); } }
+  return out; }, [road, [...plates.marks, ...plates.times].map(m => m.r).filter(Boolean)]);
 const apart = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n++; return n; };
 const war = on => O.evaluate(on => { const el = document.querySelector('[data-wr3map]'), t = el.closest('label').title; if (el.checked !== on) el.click(); return t; }, on);
-const p1 = await grab(), title = await war(false), off = await until(async () => (await drawn(O)) === null && apart(p1, await grab()) > 30, 5000), gone = apart(p1, await grab()); await war(true);
-check('the arrow is in the picture; the map’s War switch takes it off, and brings it back', off === true && await until(async () => (await drawn(O)) !== null && apart(p1, await grab()) < gone / 4, 5000), String(gone));
+/* The map also changes by itself: the sea's depth lines and the shade along the coast are worked out in the background and
+   come seconds later on a busy machine. So each picture is one that stands still, and a round the map changed in is
+   measured again from the picture it ended with */
+const still = async () => { let p = await grab(); for (const t = Date.now(); ;) { await sleep(300); const q = await grab(); if (!apart(p, q) || Date.now() - t > 8000) return q; p = q; } };
+let on = await still(), title = ''; const rounds = [], SEEN = 25;
+for (let ok = false; !ok && rounds.length < 3;) {
+  title = await war(false); const none = await until(async () => (await drawn(O)) === null && apart(on, await grab()) > SEEN, 5000), off = await still(), gone = apart(on, off);
+  await war(true); const some = await until(async () => (await drawn(O)) !== null && apart(on, await grab()) < gone / 4, 5000), back = await still(), left = apart(on, back);
+  ok = none === true && some === true && gone > SEEN && left < gone / 4; rounds.push({ ok, gone, left }); on = back;
+}
+check('the arrow is in the picture; the map’s War switch takes it off, and brings it back', rounds.at(-1).ok, `${JSON.stringify(rounds)} of ${on.length / 4} points`);
+await look(O, base, 12); await sleep(300);
 check('which says what it hides', /and your own marches and divisions$/.test(title), title);
 await shot(O, 'move');
 
