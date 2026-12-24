@@ -146,6 +146,7 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
 const MAPX={sheet:false,hintAt:0,tap:null};
 const mapxNarrow=()=>window.innerWidth<=1100;
 /* the sheet stays open while it holds the page's task: choosing where to begin, or the planning and transport tools */
+const mapxTitle=o=>o?'Hide details':pkmGrab()||'Details · tap the map';
 const mapxOpen=()=>MAPX.sheet||!!(S.nation&&(cellOf(S.nation.loc)<0||S.mpMode||S.lsw));
 worldMapView=(f=>function(){
   let h=f.apply(this,arguments);const n=S.nation,placed=n&&cellOf(n.loc)>=0;
@@ -160,17 +161,17 @@ return h.replace('<aside class="map-panel" id="map-panel"',`<aside class="map-pa
   /* the panel keeps the tool that is open (the plan, the transport network) and its Finish link, without the two buttons again */
   MAP_PANEL_TOP[i]=ctx=>{if(!S.mpMode&&!S.mpMsg)return '';return String(f(ctx)||'').replace(/<p class="eyebrow">Cartographer's tools<\/p><div class="row">[\s\S]*?(<button class="linkish" data-act="mp-mode" data-v="">Finish planning<\/button>)?<\/div>/,(m,fin)=>fin?`<div class="row mp-finish">${fin}</div>`:'');};}}
 /* a handle for the sheet, and a title for it while it is folded */
-mapPanel=(f=>function(){const h=f.apply(this,arguments);const o=mapxOpen();return `<button type="button" class="mp-grab" data-act="mp-sheet" aria-expanded="${o}"><span class="mp-grab-bar" aria-hidden="true"></span><span class="mp-grab-t">${o?'Hide details':'Details · tap the map'}</span></button>`+h;})(mapPanel);
-function mapxSheet(open){MAPX.sheet=!!open;if(!open&&S.mpMode)S.mpMode='';if(!open&&S.lsw){S.lsw=null;redrawMaps();}const p=document.getElementById('map-panel');if(!p)return;const o=mapxOpen();p.classList.toggle('sheet-open',o);const g=p.querySelector('.mp-grab');if(g){g.setAttribute('aria-expanded',o);const t=g.querySelector('.mp-grab-t');if(t)t.textContent=o?'Hide details':'Details · tap the map';}if(o)p.scrollTop=0;}
+mapPanel=(f=>function(){const h=f.apply(this,arguments);const o=mapxOpen();return `<button type="button" class="mp-grab" data-act="mp-sheet" aria-expanded="${o}"><span class="mp-grab-bar" aria-hidden="true"></span><span class="mp-grab-t">${mapxTitle(o)}</span></button>`+h;})(mapPanel);
+function mapxSheet(open){MAPX.sheet=!!open;if(!open&&S.mpMode)S.mpMode='';if(!open&&S.lsw){S.lsw=null;redrawMaps();}const p=document.getElementById('map-panel');if(!p)return;const o=mapxOpen();p.classList.toggle('sheet-open',o);const g=p.querySelector('.mp-grab');if(g){g.setAttribute('aria-expanded',o);const t=g.querySelector('.mp-grab-t');if(t)t.textContent=mapxTitle(o);}if(o)p.scrollTop=0;}
 /* a tap on the main map opens the sheet first, so the panel is already in view (no page scroll) */
 mapClick=(f=>function(cv,cell,ev){
   /* the second tap of a double tap (the document's pointerup below, which runs after this) zooms in on the first one:
      it does not choose the hex it landed on first, often a neighbour of the one chosen (a hex is a few pixels wide) */
-  const t=MAPX.tap;if(ev&&ev.pointerType&&ev.pointerType!=='mouse'&&cv&&cv.dataset.map!=='mini'&&!S.mpMode&&t&&t.cv===cv&&performance.now()-t.at<320&&Math.hypot(t.x-ev.clientX,t.y-ev.clientY)<28)return;
+  const t=MAPX.tap;if(ev&&ev.pointerType&&ev.pointerType!=='mouse'&&cv&&cv.dataset.map!=='mini'&&!S.mpMode&&!pkmOn()&&t&&t.cv===cv&&performance.now()-t.at<320&&Math.hypot(t.x-ev.clientX,t.y-ev.clientY)<28)return;
   if(!(cv&&cv.dataset.map==='main'&&mapxNarrow()&&!cv.parentElement.classList.contains('is-full')))return f.apply(this,arguments);
   /* the sheet opens a moment later, so a second tap of a double tap still lands on the map; and the old scroll
      towards the panel is not wanted while the sheet is there (it measured the sheet mid-slide and moved the page) */
-  clearTimeout(MAPX.st);if(cell>=0)MAPX.st=setTimeout(()=>{if(performance.now()-(MAPX.tz||0)>400)mapxSheet(true);},280);else mapxSheet(false);
+  clearTimeout(MAPX.st);if(pkmClaim()&&mpCell(cell));else if(cell>=0)MAPX.st=setTimeout(()=>{if(performance.now()-(MAPX.tz||0)>400)mapxSheet(true);},280);else mapxSheet(false);
   const sb=window.scrollBy;window.scrollBy=()=>{};try{return f.apply(this,arguments);}finally{window.scrollBy=sb;}
 })(mapClick);
 /* the home button, and focus for the keyboard */
@@ -182,9 +183,9 @@ function mapxZoomAt(cv,sx,sy,k){
   const v=viewOf(cv.dataset.map,cv),s=mapScale(cv,v),wx=v.cx+(sx-cv.clientWidth/2)/s,wy=v.cy+(sy-cv.clientHeight/2)/s,z=clamp(v.z*k,1,MAX_Z),s2=mapScale(cv,{...v,z});
   mapGlide(cv,{z,cx:wx-(sx-cv.clientWidth/2)/s2,cy:wy-(sy-cv.clientHeight/2)/s2});
 }
-document.addEventListener('dblclick',e=>{const cv=e.target.closest&&e.target.closest('canvas.map-cv');if(!cv||cv.dataset.map==='mini'||S.mpMode||performance.now()-(MAPX.tz||0)<500)return;e.preventDefault();const [sx,sy]=mapPos(cv,e);mapxZoomAt(cv,sx,sy,e.shiftKey?1/2:2);});
+document.addEventListener('dblclick',e=>{const cv=e.target.closest&&e.target.closest('canvas.map-cv');if(!cv||cv.dataset.map==='mini'||S.mpMode||pkmOn()||performance.now()-(MAPX.tz||0)<500)return;e.preventDefault();const [sx,sy]=mapPos(cv,e);mapxZoomAt(cv,sx,sy,e.shiftKey?1/2:2);});
 /* a double tap on a touch screen (a dblclick does not always come) */
-document.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')return;const cv=e.target.closest&&e.target.closest('canvas.map-cv');if(!cv||cv.dataset.map==='mini'||S.mpMode)return;const now=performance.now(),t=MAPX.tap;
+document.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')return;const cv=e.target.closest&&e.target.closest('canvas.map-cv');if(!cv||cv.dataset.map==='mini'||S.mpMode||pkmOn())return;const now=performance.now(),t=MAPX.tap;
   if(t&&t.cv===cv&&now-t.at<320&&Math.hypot(t.x-e.clientX,t.y-e.clientY)<28){MAPX.tap=null;MAPX.tz=now;clearTimeout(MAPX.st);const [sx,sy]=mapPos(cv,e);mapxZoomAt(cv,sx,sy,2);return;}MAPX.tap={cv,at:now,x:e.clientX,y:e.clientY};});
 document.addEventListener('keydown',e=>{
   const cv=e.target;if(!cv||!cv.classList||!cv.classList.contains('map-cv')||e.altKey||e.ctrlKey||e.metaKey)return;

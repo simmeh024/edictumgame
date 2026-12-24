@@ -124,6 +124,7 @@ The pictures of the Research Lab and of the embassies are `game/lazy/labart.js` 
 A casus belli (#840, docs/ca-casus.md) is two: `game/lazy/cacasuscore.js`, the rules, written from
 `functions/ca-casus-core.js` by `node tools/ca-casus-lazy.mjs`, and `game/lazy/cacasus.js`, the form, the pop-up and the
 war box. A war begun without one (#843, docs/ca-undeclared.md) adds `game/lazy/caundecl.js`, the warning and its countdown.
+The brush of the World map's Claim and Plan tools and of land deals (docs/picking-hexes.md) is `game/lazy/pickmany.js`.
 The war either leads to (#844, docs/ca-wars.md) has `game/lazy/cawar.js`, the score, the end and the peace card.
 
 ```
