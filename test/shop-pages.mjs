@@ -68,6 +68,14 @@ async function start(viewport, theme) {
 const wide = p => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 /* what has the focus in the pack's window: a piece or place by its id, any other button by what it does; '' when nothing in it has */
 const inDr = p => p.evaluate(() => { const a = document.activeElement; return a && a.closest('.shop-dr') ? a.dataset.id || a.dataset.act || a.id : ''; });
+/* what lies right under the heart and the close (or back) button while the pack's details scroll from top to bottom: only the bar they stand in */
+const underTop = p => p.evaluate(() => {
+  const d = document.querySelector('.shop-dr'), sc = [d.querySelector('.shp-bd'), d.querySelector('.shp-sc')].find(e => getComputedStyle(e).display !== 'contents' && getComputedStyle(e).overflowY === 'auto'), seen = new Set(), max = sc.scrollHeight - sc.clientHeight, was = sc.scrollTop;
+  const clear = e => { const c = getComputedStyle(e); return e.matches('.shop-dr-top') && c.position === 'absolute' && c.backgroundColor === 'rgba(0, 0, 0, 0)'; };
+  for (let y = 0; y < max + 24; y += 24) { sc.scrollTop = y;
+    for (const b of d.querySelectorAll('.shop-dr-top>button')) { const r = b.getBoundingClientRect(); if (r.width) for (const x of [.1, .5, .9]) for (const z of [.1, .5, .9]) { const e = document.elementsFromPoint(r.left + r.width * x, r.top + r.height * z).find(e => !e.closest('.shop-dr-top button') && !clear(e)); seen.add(e.id === 'shp-h' || e.matches('.shop-dr-top') ? 'bar' : e.tagName + '.' + (e.getAttribute('class') || '')); } } }
+  sc.scrollTop = was; return { max, seen: [...seen] };
+});
 const act = (p, sel) => p.evaluate(sel => { const b = document.querySelector(sel); if (!b) throw new Error('no ' + sel); b.click(); }, sel);
 
 for (const [tag, vp, theme] of [['desktop', { width: 1280, height: 860 }, 'dark'], ['phone', { width: 390, height: 844 }, 'light']]) {
@@ -127,6 +135,14 @@ for (const [tag, vp, theme] of [['desktop', { width: 1280, height: 860 }, 'dark'
   const want = id => CAT[id].grants.length - (id === 'founder' ? CAT.idpack.grants.length : 0);
   check(`${tag}: on every pack’s page each piece has its picture, its name and its line`, all.every(x => x.n === want(x.id) && x.names === x.n && x.words === x.n && !x.bad.length), all.filter(x => x.n !== want(x.id) || x.names !== x.n || x.words !== x.n || x.bad.length));
   check(`${tag}: and every picture fits its tile`, all.every(x => !x.small.length && x.cut <= 0), all.filter(x => x.small.length || x.cut > 0));
+  /* the heart and the close button never float over what scrolls, whether the pack's name takes one line or two; nor over a notice */
+  const over = {};
+  for (const id of ['tulippack', 'idpack']) { await t.set({ dr: id, pc: '', words: true }); over[id] = await underTop(p); }
+  check(`${tag}: what scrolls on a pack’s page passes under a bar, never under the heart and the close button`, Object.values(over).every(o => o.max > 300 && o.seen.join() === 'bar'), over);
+  await t.set({ dr: 'tulippack', words: false, err: 'The payment window did not open.' });
+  const note = await p.evaluate(() => { const d = document.querySelector('.shop-dr'), a = d.querySelector('.shop-err').getBoundingClientRect(); return { top: a.top, h: d.querySelector('#shp-h').getBoundingClientRect().bottom, btn: Math.max(...[...d.querySelectorAll('.shop-dr-top>button')].map(b => b.getBoundingClientRect().bottom)) }; });
+  check(`${tag}: a notice stands below the pack’s name and the buttons`, note.top >= note.h && note.top >= note.btn, note);
+  await p.screenshot({ path: path.join(OUT, `shop-pages-${tag}-notice.png`) }); await t.set({ err: '' });
   await p.keyboard.press('Escape'); await sleep(150);
   check(`${tag}: Escape closes it`, await p.evaluate(() => !document.querySelector('.shop-dr')));
 
@@ -163,6 +179,10 @@ for (const [tag, vp, theme] of [['desktop', { width: 1280, height: 860 }, 'dark'
       const of = k => [...new Set(Object.values(cat).flatMap(P => (P.grants || []).filter(id => id.startsWith(k))))];
       out.domes = of('mo-').filter(id => bad(m.dome(id))); out.n = of('mo-').length; out.scenes = Object.keys(cat).filter(p => (cat[p].grants || []).some(id => id.startsWith('mo-')) && bad(m.scene(p))); return out; }, PACKS);
     check('desktop: a dome and a scene for all fifteen packs', pk.n === 15 && !pk.domes.length && !pk.scenes.length, pk);
+    /* the same page beside the map */
+    await p.evaluate(() => { location.hash = '#map'; }); await p.waitForFunction(() => window.__game.S.view === 'map'); await t.set({ dr: 'cartopack', pc: '', words: true }); await p.waitForSelector('.shop-dr.mlk-dr .shp-tile');
+    const beside = await underTop(p); check('desktop: beside the map too, the heart and the close button stand in a bar of their own', beside.max > 300 && beside.seen.join() === 'bar', beside);
+    await p.screenshot({ path: path.join(OUT, 'shop-pages-desktop-map.png') }); await t.set({ dr: '', words: false });
   }
   /* worn and taken off in Customise: the nameplate with what stands beside the nation's name, the landmark with the land */
   await p.evaluate(() => { const G = window.__game, n = G.clone(G.S.nation); window.H.dr = ''; window.H.doc = { owns: { beastpack: 1 } }; window.EDICTUM_PROBE.wp.enumShop(); n.cz = Object.assign({}, n.cz); delete n.cz.np; delete n.cz.mo; G.commit(n); location.hash = '#customise'; });

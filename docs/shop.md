@@ -402,7 +402,9 @@ tabs.
 **A pack's page** (`shpPack`) is the same for every pack: a large preview on the pack's scene, a picture of each piece to
 choose, one line about it with Try it on where the game can (`shpTry`), and the price with Add and Buy always in view. It
 is a dialog in two columns on a desktop and fills the screen on a phone, where the preview stays in sight on a tall
-screen. "These pieces in words" lists each piece with its line. Gifting, dates and what a sale does are under it. The
+screen. The heart and the close button stand in a bar that stays at the top (the pack's name on a desktop, a bar of its own
+on a phone and beside the map), so nothing scrolls under loose buttons; a notice comes below it. "These pieces in words"
+lists each piece with its line. Gifting, dates and what a sale does are under it. The
 basket is a sheet of its own (`shpBasket`): its lines, the three steps of the discount with the one reached marked, what
 it saves and one Pay button. Over the map (from How your nation looks) the same page opens as a sheet, led by the land.
 

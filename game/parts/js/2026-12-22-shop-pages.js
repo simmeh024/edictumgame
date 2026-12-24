@@ -302,7 +302,7 @@ function shpPack(c,n,t){
   const bar=own?`${shopWearBtn(p)}<button type="button" class="btn ghost" data-act="go" data-v="customise">Customise</button>`:c.sell?price+`<span class="shp-buy">${shopCta(p,'Buy',1)}</span>`:'<p class="hint">No longer on sale.</p>';
   return `<section class="shop-item shp-pk shop-${p}" aria-labelledby="shp-h"><div class="shp-sc" data-sk="sc:${p}">
     <div class="shp-l"><div class="shp-pv">${shpScene(p)}${shpArt(cur,n,p,1)}</div><p class="shp-cap" aria-live="polite"><span><b>${esc(shpName(cur))}</b> ${esc(cap1(shpSay(cur)))}.</span>${shpTry(cur,n)}</p></div>
-    <div class="shp-bd" data-sk="bd:${p}">${shopNotice(n)}<h2 id="shp-h">${esc(c.name)}</h2><p class="shp-line">${esc(P.say)}</p><p class="shp-meta">${N+(p==='founder'?SHOP_IDS.idpack.length:0)} pieces. One payment, yours for good.${deal?` <span class="shop-deal">${esc(cap1(deal))}.</span>`:''}</p>
+    <div class="shp-bd" data-sk="bd:${p}"><h2 id="shp-h">${esc(c.name)}</h2>${shopNotice(n)}<p class="shp-line">${esc(P.say)}</p><p class="shp-meta">${N+(p==='founder'?SHOP_IDS.idpack.length:0)} pieces. One payment, yours for good.${deal?` <span class="shop-deal">${esc(cap1(deal))}.</span>`:''}</p>
       ${shpDue(c,t)}${state}<div class="shp-chips" role="group" aria-label="What it changes" data-sk="pc:${p}">${chips}</div><div class="shp-tiles" role="group" aria-label="The pieces">${tiles}</div>
       ${S.view==='map'?mlkGallery(n,p):''}${more}${words}${c.sell||shopSells(p)?shopGiftHTML(p):''}</div></div>
     <div class="shp-bar">${bar}</div></section>`;
