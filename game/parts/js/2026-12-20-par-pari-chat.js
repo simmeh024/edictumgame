@@ -22,7 +22,7 @@ function ppChatSideIn(o){
   const u=typeof o.u==='string'?o.u.slice(0,128):'',nm=typeof o.nm==='string'&&o.nm?o.nm.slice(0,80):'';
   if(!u||!nm)return null;
   return {u,nm,rg:typeof o.rg==='string'?o.rg.slice(0,40):'',fk:typeof o.fk==='string'&&RGC_FK_ID.test(o.fk)?o.fk:'',
-    g:Number.isInteger(o.g)&&o.g>=0&&o.g<=6?o.g:0,gn:typeof o.gn==='string'?o.gn.slice(0,40):'',d:Number.isFinite(+o.d)?Math.round(+o.d):0,up:o.up===1,npc:o.npc===1,v:o.v===1,pf:o.pf===1,oc:o.oc===1,
+    g:Number.isInteger(o.g)&&o.g>=0&&o.g<=6?o.g:0,gn:typeof o.gn==='string'?o.gn.slice(0,40):'',d:Number.isFinite(+o.d)?Math.round(+o.d):0,up:o.up===1,npc:o.npc===1,v:o.v===1,pf:o.pf===1,oc:o.oc===1,cg:Number.isInteger(o.cg)&&o.cg>0&&o.cg<8?o.cg:0,
     /* its Card Studio design: piece names only, each checked against the studio's own list when it is drawn (ppCd) */
     cd:o.cd&&typeof o.cd==='object'&&!Array.isArray(o.cd)?Object.fromEntries(['b','t','e','f','s','x','w'].filter(k=>typeof o.cd[k]==='string').map(k=>[k,o.cd[k].slice(0,20)])):null};
 }
@@ -74,7 +74,7 @@ function ppChatSide(S,k,win){
   /* its card back, as its Card Studio design draws it (once the rules are here) */
   let back='';try{const P=ppChatCore();if(P&&P.ppBackSvg){const c=P.ppCd(S.cd,P.PP_CD_ALL||7);back=`<span class="prp-mini ppc-mini prp-fx-${c.x}" title="${esc(S.nm)}’s cards">${P.ppBackSvg(c,S.nm)}<span class="prp-sheen"></span></span>`;}}catch(e){back='';}
   return `<div class="ppc-side ppc-side-${k}${win===k?' win':win?' lost':''}"><span class="mflag sm${flag?'':' rgc-nofl'}">${flag}</span>${back}`
-    +`<span class="ppc-who">${nm}${S.v?`<span class="prc-vic" role="img" aria-label="Victor of the First Games" title="Victor of the First Games">${PP_CHAT_LAUREL}</span>`:''}${S.pf?`<span class="pru-sw" role="img" aria-label="First through the Gate" title="First through the Gate: Porphyry in the preseason">${PP_CHAT_SWORD}</span>`:''}${S.oc?`<span class="pro-ol" role="img" aria-label="Olive wreath" title="The olive wreath: Porphyry in Season II">${PRO_OLIVE}</span>`:''}${R?`<span class="ppc-rg" data-no-tr="">${esc(R.name)}</span>`:S.npc?'<span class="ppc-rg">A computer nation</span>':''}`
+    +`<span class="ppc-who">${nm}${S.v?`<span class="prc-vic" role="img" aria-label="Victor of the First Games" title="Victor of the First Games">${S.cg&2&&pclMark('laurel')||PP_CHAT_LAUREL}</span>`:''}${S.pf?`<span class="pru-sw" role="img" aria-label="First through the Gate" title="First through the Gate: Porphyry in the preseason">${S.cg&1&&pclMark('sword')||PP_CHAT_SWORD}</span>`:''}${S.oc?`<span class="pro-ol" role="img" aria-label="Olive wreath" title="The olive wreath: Porphyry in Season II">${S.cg&4&&pclMark('olive')||PRO_OLIVE}</span>`:''}${R?`<span class="ppc-rg" data-no-tr="">${esc(R.name)}</span>`:S.npc?'<span class="ppc-rg">A computer nation</span>':''}`
     +`<span class="ppc-gd"><span class="ppc-gn">${esc(S.gn)}</span> · <span class="ppc-d${S.d>0?' up':S.d<0?' down':''}">${ppChatSeals(S.d)}</span> <span class="ppc-sl">Seals</span></span></span></div>`;
 }
 /* the cards in play, each coloured by the edge of its kind (gold, red, purple) and marked toward the side that took it */

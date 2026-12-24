@@ -165,7 +165,7 @@ const SHOP_NONE=new Set();
    plate behind the name in the region chat, the landmark beside the colony on the Moon */
 Object.assign(CZ_KIND,{bg:'badge',cd:'card',ins:'inscription',te:'territory',tb:'boundary',np:'plate',mo:'dome'});
 Object.assign(CZ_DEF,{bg:'',cd:'',ins:'',te:'',tb:'',np:'',mo:''});
-const SHOP_IDS={founder:[],idpack:[],vip:[],bfpack:[],orpack:[],sailpack:[],cbpack:[],tulippack:[],cartopack:[],embpack:[],mayapack:[],afripack:[],beastpack:[],winterpack:[],sparpack:[],valpack:[],sagapack:[],retropack:[],medpack:[],floatpack:[]};
+const SHOP_IDS={founder:[],idpack:[],vip:[],bfpack:[],orpack:[],sailpack:[],cbpack:[],tulippack:[],cartopack:[],embpack:[],mayapack:[],afripack:[],beastpack:[],winterpack:[],sparpack:[],valpack:[],sagapack:[],retropack:[],medpack:[],floatpack:[],ppclub:[]};
 EMBLEMS['e-nowl']='Night Owl';if(!CZ_EMBS.includes('e-nowl'))CZ_EMBS.push('e-nowl');EMBLEMS['e-aquila']='Aquila';if(!CZ_EMBS.includes('e-aquila'))CZ_EMBS.push('e-aquila');EMBLEMS['e-kraken']='Kraken';if(!CZ_EMBS.includes('e-kraken'))CZ_EMBS.push('e-kraken');EMBLEMS['e-tulip']='Flamed Tulip';if(!CZ_EMBS.includes('e-tulip'))CZ_EMBS.push('e-tulip');EMBLEMS['e-sankofa']='Sankofa';if(!CZ_EMBS.includes('e-sankofa'))CZ_EMBS.push('e-sankofa');CZ_CHB.baobab='a baobab tree';CZ_CHB.goldweight='an Akan gold weight';
 for(const id of Object.getOwnPropertyNames(UNLOCKS)){const u=UNLOCKS[id];if(u&&SHOP_IDS[u.src])SHOP_IDS[u.src].push(id);}
 const shopIs=id=>!!(UNLOCKS[id]&&SHOP_IDS[UNLOCKS[id].src]);
@@ -237,6 +237,8 @@ function shopHeld(n){
   if(!d){const u=n&&n.cz&&Array.isArray(n.cz.u)?n.cz.u:[];return u.filter(shopIs);}
   const out=[];if(shopOwns('founder'))out.push(...SHOP_IDS.founder,...SHOP_IDS.idpack);if(shopOwns('idpack'))out.push(...SHOP_IDS.idpack);if(shopOwns('bfpack'))out.push(...SHOP_IDS.bfpack);if(shopOwns('orpack'))out.push(...SHOP_IDS.orpack);if(shopOwns('sailpack'))out.push(...SHOP_IDS.sailpack);if(shopOwns('cbpack'))out.push(...SHOP_IDS.cbpack);if(shopOwns('tulippack'))out.push(...SHOP_IDS.tulippack);if(shopOwns('cartopack'))out.push(...SHOP_IDS.cartopack);if(shopOwns('embpack'))out.push(...SHOP_IDS.embpack);if(shopOwns('mayapack'))out.push(...SHOP_IDS.mayapack);if(shopOwns('afripack'))out.push(...SHOP_IDS.afripack);if(shopOwns('beastpack'))out.push(...SHOP_IDS.beastpack);if(shopOwns('winterpack'))out.push(...SHOP_IDS.winterpack);if(shopOwns('sparpack'))out.push(...SHOP_IDS.sparpack);if(shopOwns('valpack'))out.push(...SHOP_IDS.valpack);if(shopOwns('sagapack'))out.push(...SHOP_IDS.sagapack);if(shopOwns('retropack'))out.push(...SHOP_IDS.retropack);if(shopOwns('medpack'))out.push(...SHOP_IDS.medpack);if(shopOwns('floatpack'))out.push(...SHOP_IDS.floatpack);
   for(const k of Object.values(d.picks||{}))if(SHOP_IDS.vip.includes(k))out.push(k);
+  /* the Club's rewards for ranks in Par Pari, opened as a member (2026-12-30-par-pari-club.js) */
+  out.push(...pclIds(d.prc));
   /* the epithets of Chancery Cases decided in full (2026-12-20-club-round-four.js) */
   out.push(...cr4Keeps(d));
   return out;
@@ -245,6 +247,7 @@ function shopHeld(n){
 const shopMine=n=>!!n&&!n.npc&&(n===S.nation||!!(S.nation&&n.seed!=null&&n.seed===S.nation.seed));
 UNLOCK_SOURCES.push({earned:n=>shopMine(n)?shopHeld(n):[],
   how:id=>{const u=UNLOCKS[id];if(!u||!SHOP_IDS[u.src])return '';
+    if(u.src==='ppclub')return pclHow(id);
     return u.src==='founder'?(shopNow()<shopUntil()?'Part of the Founder’s Package in the Shop.':'Came with the Founder’s Package, which is no longer on sale.')
       :u.src==='idpack'?'Part of the Nation Identity Card Pack in the Shop.':u.src==='orpack'?'Part of the Old Republic Pack in the Shop.':u.src==='sailpack'?'Part of the Age of Sail Pack in the Shop.':u.src==='tulippack'?'Part of the Tulip Mania Pack in the Shop.':u.src==='cartopack'?'Part of the Cartographer’s Pack in the Shop.':u.src==='embpack'?'Part of Embassy Stationery in the Shop.':u.src==='mayapack'?'Part of the Mayan Pack in the Shop.':u.src==='afripack'?'Part of the African Kingdoms Pack in the Shop.':u.src==='winterpack'?(shopNow()<shopWpFrom()?'Part of the Winter Pack in the Shop, on sale from 1 December.':shopNow()<shopWpUntil()?'Part of the Winter Pack in the Shop, until 30 December.':'Came with the Winter Pack, which is no longer on sale.'):u.src==='valpack'?(shopNow()<shopVpFrom()?'Part of the Valentine’s Pack in the Shop, on sale from 1 February.':shopNow()<shopVpUntil()?'Part of the Valentine’s Pack in the Shop, until 14 February.':'Came with the Valentine’s Pack, which is no longer on sale.'):u.src==='sparpack'?'Part of the Spartan Pack in the Shop.':u.src==='sagapack'?'Part of the Saga Pack in the Shop.':u.src==='retropack'?'Part of the Retro Pack in the Shop.':u.src==='medpack'?'Part of the Medieval Pack in the Shop.':u.src==='floatpack'?'Part of the Floating World Pack in the Shop.':u.src==='beastpack'?'Part of the Bestiary Pack in the Shop.':u.src==='cbpack'?'Part of the Central Bank Pack in the Shop.':u.src==='bfpack'?(shopNow()<shopBfUntil()?'Part of the Black Friday Pack in the Shop, until 30 November.':'Came with the Black Friday Pack, which is no longer on sale.'):'A monthly pick for members of the Chancery Club, in the Shop.';}});
 function shopFin(uid){return SHOP.fin.get(uid)||SHOP_NONE;}
@@ -257,7 +260,7 @@ czHolds=(f=>function(n,id,raw){
 })(czHolds);
 /* what is held joins Customise; what is not stays in the Shop */
 function shopEnum(all){const held=new Set(S.nation?shopHeld(S.nation):[]),open=new Set(clubOpenIds(shopNow()));
-  for(const ids of Object.values(SHOP_IDS))for(const id of ids)Object.defineProperty(UNLOCKS,id,{enumerable:held.has(id)||!!all&&(UNLOCKS[id].src!=='vip'||open.has(id))});}
+  for(const ids of Object.values(SHOP_IDS))for(const id of ids)Object.defineProperty(UNLOCKS,id,{enumerable:held.has(id)||!!all&&(UNLOCKS[id].src==='ppclub'?pclOn(id):UNLOCKS[id].src!=='vip'||open.has(id))});}
 function shopBump(){czVer++;shopEnum();if(!document.hidden&&S.nation)render();}
 
 /* ── listening: shop/<uid> (the player's own) and finery/ (this region's), both written only by the server ── */

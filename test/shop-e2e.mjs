@@ -85,7 +85,7 @@ const openDr = async (p, k) => {
   const sel = `[data-act="shop-open"][data-p="${k}"]`;
   if (!(await until(() => p.$(sel), 1500))) for (const v of ['packs', 'mine']) { await tab(p, v); if (await until(() => p.$(sel), 1500)) break; }
   await p.waitForSelector(sel, { timeout: 8000 }); await p.evaluate(s => document.querySelector(s).click(), sel); await p.waitForSelector(`.shop-dr .shop-${k}`, { timeout: 8000 }); await sleep(250); };
-const openClub = async p => { await closeDr(p); await tab(p, 'club'); await p.waitForSelector('.shop-vip', { timeout: 8000 }); };
+const openClub = async p => { await closeDr(p); await tab(p, 'club'); await p.waitForSelector('.shop-vip', { timeout: 8000 }); await until(() => p.evaluate(() => !document.querySelector('.shop-vip .lz-wait')), 15000); };
 
 /* ── a guest: the Shop says what linking is for, and nothing is bought ── */
 /* the public pages Paddle's site review asks for: prices and a refund policy, linked from the home page */
@@ -166,7 +166,7 @@ if (later.length) check('the Club says when new pieces join its collection', /Tw
 check('only pieces released so far are in the collection', await A.evaluate(ids => ids.every(id => !document.querySelector(`.shop-picks [data-id="${id}"]`)) && document.querySelectorAll('.shop-picks li').length >= 8, later.flatMap(d => d.ids)));
 const local = await until(() => A.evaluate(() => { const v = document.querySelector('#shop-vip-price'); return v && /MX/.test(v.textContent) ? v.textContent.trim() : null; }), 8000);
 check('the Club’s price is what it comes to in the player’s currency', local === 'MX$104.66 a month', String(local));
-check('the Club’s button asks for the amount Paddle will charge', /MX\$104\.66 a month/.test(await txt(A, '[data-act="shop-buy"][data-p="vip"]')));
+check('the amount Paddle will charge stands under the Club’s button', /Join the Club/.test(await txt(A, '[data-act="shop-buy"][data-p="vip"]')) && /MX\$104\.66 today, then every month until you cancel/.test(await txt(A, '.crm-buy')));
 const clubTxt = await txt(A, '.shop-vip');
 await tab(A, 'packs');
 check('the founder’s card carries its price in pesos, the full one struck through during a sale', (await txt(A, '#shop-founder-tag')) === (saleOff('founder') ? 'MX$209.39 ' + mx(cut('founder', 20939)) : 'MX$209.39'), await txt(A, '#shop-founder-tag'));
@@ -320,10 +320,10 @@ await click(A, '[data-act="cr4-pv"]');
 check('a preview of the Club on the player’s own nation', /nothing changes until you join/.test(await txt(A, '.cr4-pv')) && !!(await A.$('.cr4-pv .cr4-pv-seal svg')) && !!(await A.$('.cr4-pv .dm-wax.ls-gold')));
 await shot(A, '.cr4-pv', 'shop-vip-preview.png');
 await click(A, '[data-act="cr4-pv"]');
-check('the Club can be paid yearly, two months free', !!(await A.$('[data-act="shop-plan"][data-v="year"]')) && /two months free/.test(await txt(A, '.shop-plan')));
+check('the Club can be paid yearly, two months free', !!(await A.$('[data-act="shop-plan"][data-v="year"]')) && /two months free/.test(await txt(A, '.crm-plans')));
 await click(A, '[data-act="shop-plan"][data-v="year"]');
 await shot(A, '.shop-vip', 'shop-vip-yearly.png');
-check('and the button then asks for the year', /€49\.99 a year/.test(await txt(A, '[data-act="shop-buy"][data-p="vipyear"]')) && /a year/.test(await txt(A, '#shop-vip-price')));
+check('and the button then asks for the year', !!(await A.$('[data-act="shop-buy"][data-p="vipyear"]')) && /€49\.99 today, then every year until you cancel/.test(await txt(A, '.crm-buy')) && /a year/.test(await txt(A, '#shop-vip-price')));
 await click(A, '[data-act="shop-plan"][data-v="month"]');
 await click(A, '[data-act="shop-buy"][data-p="vip"]');
 const vSub = rid('sub'), t0 = Date.now() - 13 * H;  // paid since before the hours the desk catches up on

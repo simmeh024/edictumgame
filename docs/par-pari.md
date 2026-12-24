@@ -876,6 +876,85 @@ everything, for drawing a design the server has already checked.
 in the Par Pari chat, for a nation that reached Porphyry in the preseason. **The olive wreath** (`oc: 1`) is in the same
 places, for one that did in Season II.
 
+## Club rewards at every rank-up
+
+For members of the Chancery Club every rank-up brings a second reward (owner, 24 December 2026: "Build it as shown"). The
+free rewards (› A reward at every rank-up) stay as they are. Club rewards are looks only: no Seals, no better cards, no
+extra matches.
+
+**The rules**
+
+1. A nation that reaches a rank has won its Club reward too. It opens at once for a member; for everyone else it waits.
+2. Joining opens the rewards of every rank already reached that season. What is open stays open, also after leaving, and
+   dropping a rank takes nothing back.
+3. A season's set closes with the season: a rank reached without the Club stays closed after it. A season that is over asks
+   whether the nation was a member as it ended.
+4. Paid, gifted, Founder's and admin-given memberships count. The three free days, and the weeks of the Club that are a
+   prize or a gift to everyone (`shopPrize` `d7`: Certamen, the 1,000-nation gift), show the rewards and open none.
+5. A refund treats them as it treats the Club's monthly pieces: what was opened is kept.
+6. A player can leave the Club out of the rank-up's pop-up with a small link, and bring it back from the Club's room.
+
+**The rewards** (`PP_CLUB_RUNGS`, sixty-three with three card marks; the last rank gives four)
+
+| Rank | Kind | Preseason, The Parade Armoury | Season I, The Golden House | Season II, The Treasure Houses |
+| --- | --- | --- | --- | --- |
+| Paper II | nameplate | `np-parade` | `np-nacre` | `np-ivorygold` |
+| Paper I | letter paper | `lp-i-giltlaurel` | `lp-i-fresco` | `lp-i-goldblue` |
+| Parchment III | shield | `sh-gorgon` | `sh-sunshield` | `sh-nike` |
+| Parchment II | seal | `ls-s-signet` | `ls-s-amethyst` | `ls-s-lapis` |
+| Parchment I | stamp | `s-patron` | `s-goldenhouse` | `s-treasury` |
+| Vellum III | card back | `pb-paradehelm` | `pb-turningroom` | `pb-sphinx` |
+| Vellum II | charge and emblem | `c-eaglestd` | `c-peacock` | `c-goldgriffin` |
+| Vellum I | passport cover | `px-silver` | `px-purplegold` | `px-bronzedoors` |
+| Bronze III | flag frame | `f-shields` | `f-palace` | `f-griffins` |
+| Bronze II | coin | `cm-beatengold` | `cm-cameo`, `cf-cameo` | `cf-wingedhorse` |
+| Bronze I | banner pattern | `p-paradehorses` | `p-palacegarden` | `p-procession` |
+| Marble III | nation card | `cd-armoury` | `cd-goldenhouse` | `cd-treasurenight` |
+| Marble II | land on the map | `te-chased` | `te-gemfloor` | `te-ivory` |
+| Marble I | banknote | `cn-swordsmith` | `cn-palacefront` | `cn-treasurehouse` |
+| Gold III | landmark | `pn-goldtrophy` | `pn-colossus` | `pn-eternalflame` |
+| Gold II | border | `tb-goldchain` | `tb-goldgarland` | `tb-goldkey` |
+| Gold I | on the Moon | `mo-silvereagle` | `mo-gardenpavilion` | `mo-moonvictory` |
+| Porphyry | headwear | `rp-goldhelm` | `rp-suncrown` | `rp-goldolive` |
+| | when you win | `pa-gold` | `pa-ceiling` | `pa-wings` |
+| | epithet | `t-armourmaster` | `t-goldenhouse` | `t-treasurekeeper` |
+| | mark beside the name | the sword in gold | the laurel in gold | the olive wreath in gold |
+
+**When you win** is a kind of its own: a short scene over a match won (`PP_WINS`), on the winner's own screen, chosen in the
+Card Studio (`cd.a`). It plays once, never with reduced motion, and changes nothing in the match. The **gold marks** need no
+choice: `cg` on a side, on a board's row and in a chat line has a bit for each (1 the sword, 2 the laurel, 4 the olive).
+
+**On the server.** `rc` on the ladder record is the highest rank opened in each season, as `rr` is the highest reached;
+`ppClubRise(rr, rc, runs, now)` is the rule. `runs` is when the account was a member, without the trials: `entitlement`'s
+`cr` (`functions/shop-core.js`), kept on `shop/{uid}.cr`. The ranks opened are also `shop/{uid}.prc`, and their pieces are in
+`finery/{uid}.c` like a pack's, so everything that asks what a nation may wear works as it did. They are opened in three
+places: after a match, a defence or a Pot that raised a rank (`clubUp` in `functions/parpari.js`, a transaction of its
+own, as a rank-up is rare); whenever the Shop settles an account (a payment, a gift, a refund); and when the game asks for the
+Shop's status and a member is behind (`clubBehind`). `ppDesign` refuses a Club card back or a win's scene the finery does
+not list (`pp_club`), and a card design loses one whose reward is gone.
+
+**In the game**
+
+- The switch above the Rank-up rewards, **For everyone** or **Chancery Club**, and the Club's room behind it: a hall for
+  each season, the reward looked at on a pedestal (behind glass while it is won and not open), **See it on** the player's own
+  nation, the shelves by group with a lamp for each that lights up, and what joining would open, with the price. A member is
+  welcomed once, and can put on everything it has opened at once, with an Undo.
+- The rank-up's pop-up: the Club's reward beside the free one, open or "not unlocked", with what else would open.
+- The Club's page in the Shop, for a nation that is no member: its own map, passport and cards today and in gold, with a
+  line to drag between them, what it has won already, and the plans. A member's page leads to its room.
+- A nation's page, seen by a visitor, shows the Club rewards it has opened.
+
+**Where it lives.** `functions/parpari-core.js` (the lists and the rule). `game/parts/js/2026-12-30-par-pari-club.js` puts
+the pieces into the game and lends the rest what it needs; `game/parts/css/2026-12-30-par-pari-club.css` has the cards,
+papers and seals. Two lazy pages: `game/lazy/pcart.js` draws every piece and scene (from the game's drawing kit,
+`PZ_KIT`), and `game/lazy/ppclub.js` is the room, the pop-up's half, the Shop's page and the visitor's, with their styles.
+The headwear from above, for the Office, is in `scripts/office-leader-pieces.mjs` (45 to 47).
+Tests: `test/par-pari-club.test.mjs` (the rule and the lists), `test/par-pari-ops.test.mjs` and
+`test/shop-backend.test.mjs` (with the server), `test/par-pari-club-e2e.mjs` (the pages, on a desktop and a phone).
+
+A new season needs a set in `PP_CLUB_RUNGS`, `PCL_SETS`, `PCL_RUNGS` and its drawings in `pcart.js`; without one the switch
+is gone for that season and the Shop's page is the older one.
+
 ## The tutorial
 
 Three practice games against **Ludus Magnus**, a computer nation that only teaches, with the Magister speaking for it.
@@ -927,7 +1006,7 @@ the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another dev
 
 | Path | Who reads | What |
 | --- | --- | --- |
-| `ppLadder/{uid}` | signed-in players | `{u, nm, rg, s, g, w, l, d, st, sh, pt, pn, lr, hi, ss, ls, top, c1?, rr?, cd?, at, k, al, gu?, fk?, dd, dn, df, dw, sn, fx, rb}` |
+| `ppLadder/{uid}` | signed-in players | `{u, nm, rg, s, g, w, l, d, st, sh, pt, pn, lr, hi, ss, ls, top, c1?, rr?, cd?, at, k, al, gu?, fk?, dd, dn, df, dw, sn, fx, rb, rc?}` |
 | `ppHand/{uid}` | server | the defence in each theme `{f: {theme: [i, j]}, fz: {theme: version}, t}`; `dr`, the draw of the next match `{d: UTC day, n: matches played that day, p: [{u, npc?}] × 5, i: [places turned over], t}` |
 | `ppMatch/{id}` | signed-in players | `{w, t, th, pl: [a, b], A: side, B: side, c: [card], sa, sb, win, npc?, ch?, cb?, cx?, sc?}` (a challenge: its bonus, or the share of a win it paid; `sc`: counted for the staff portal as it was played) |
 | `rchat/pp/chat/{id}` | every saved nation | chat lines; results are `{a 'parpari', nm 'Par Pari', sys 'pp', m, ...}` |
@@ -940,7 +1019,7 @@ the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another dev
 A side is `{u, nm, rg, fk?, s: Seals before, d: Seals change, g: group after, cd?: its design, v?: 1 for a Season I Victor, fw?: 1 when its Seals hold the day's first win, bk?: 1 when they hold the comeback, rn?: the attacks won in a row, from two, pot?: what the match did to its Pot}`. `pot` is `{a: Seals put in, t: Seals in it now, p?: Seals paid because it was full}` or `{x: Seals lost with it}`; none when nothing changed. A card is `{c: card id, by: 'a' | 'b' |
 'ab' | 'lot' | 'sd', va, vb, w: 'a' | 'b' | ''}`. `ppLadder` fields: `s` Seals, `g` group index (for matching), `w l d`
 wins, losses, draws (this season), `st` the current run of wins, `pt` the Seals in its Pot, `pn` the wins that filled it, `lr` the attacks lost in a row (› The Pot), `sh` shield matches left, `hi` highest Seals this season, `ss` the
-season the record is in, `ls` how the last season played ended, `top` the highest group ever reached, `rr` the highest rank of the preseason and of Season I, `c1` the highest
+season the record is in, `ls` how the last season played ended, `top` the highest group ever reached, `rr` the highest rank of each season, `rc` the highest whose Club reward is open (› Club rewards at every rank-up), `c1` the highest
 group stood in during a match of Season I (the crates), `cd` the Card
 Studio design (only the pieces that differ from the classic look; none for the classic look), `at` the last match, `k` a random number for matching, `al` the alliance, `gu` 1 for a guest, `fk` the flag's key
 (chatFlags), `dd` the UTC day the counts are for, `dn` ranked matches played that day, `df` defences that day, `sn` when
@@ -999,7 +1078,7 @@ with …". A challenge (`ch`): "Valoria (Mistral Sea) challenged Svoboda (Frostm
 Refusals (`failed-precondition`, `details.code`): `pp_closed` before Par Pari opens, `nation_too_young` (with
 `readyAt`), `pp_tickets` when no ranked match is left ("25 more at 12:00 UTC", `ppMoreText`), `pp_picks` for picks that are not two cards of the hand,
 `pp_theme` for a theme that is not offered (or, to `ppDefend`, not one), `pp_design` for a design with a kind or a piece the studio
-has not, `pp_locked` (with `need`, the group index that unlocks it) for a piece not unlocked yet, `pp_foe` (with `why`,
+has not, `pp_club` for a Club reward the nation has not opened, `pp_locked` (with `need`, the group index that unlocks it) for a piece not unlocked yet, `pp_foe` (with `why`,
 a key of `PP_MEET_WHY`, or `now` when the match found it could no longer be met) for a nation that cannot be challenged,
 `pp_draw` for a swap before Find a match, `pp_swap` for a second swap (or none left to turn), `pp_pot` for an empty Pot, `pp_pot_guest` for a guest
 nation at 899 Seals with one to cash in.

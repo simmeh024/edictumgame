@@ -299,11 +299,12 @@ export function months(p) {
      grants {p: at}: packs an admin gave for free (shopGrant/{uid}; GRANTABLE), each owned from when it was given, on the
            same terms as the founders' gift
    → {owns: {founder?, idpack?: when paid}, fgift?: the pack the gift gave, xgift?: the pack the Christmas present gave, granted: {p: when given, for the packs a grant gave}, vip: null | {until, from, runs: [{s, e}], per: [{s, e}], status, plan, cancelAt, renews, n, m, f},
-      gifts: [{p, from, t, txn}], refunds: [{txn, why, item?, p?}], cancels: [{sub, why}], notes: [{k, txn, t, st, p?}], cosmetics: [ids shown to other players]}
+      gifts: [{p, from, t, txn}], refunds: [{txn, why, item?, p?}], cancels: [{sub, why}], notes: [{k, txn, t, st, p?}], cosmetics: [ids shown to other players],
+      cr: [{s, e}], when it was a member, without the three days and the weeks that only show what the Club has}
    A month of the Club given as a gift begins when it is paid, or where the membership already paid for ends; a month
    won begins the same way, after whatever is paid, given or granted, so it is never spent on days already covered. */
 export function entitlement({ txs = [], adjs = [], subs = {}, picks = {}, cases = {}, now, comp = null, prizes = [], shortPrizes = [], weekPrizes = [], fgift = null, xgift = null, grants = {}, founderDays = null }) {
-  const out = { owns: {}, granted: {}, vip: null, gifts: [], refunds: [], cancels: [], notes: [], cosmetics: [] };
+  const out = { owns: {}, granted: {}, vip: null, gifts: [], refunds: [], cancels: [], notes: [], cosmetics: [], cr: [] };
   /* a checkout this server opened, or a renewal of a subscription one of those started */
   const valid = txs.filter(t => t.status === 'completed' && t.ok && (t.ck || t.sub && subs[t.sub]));
   /* a refund the rules call for: of the whole transaction, or of one of a basket's lines (item: Paddle's line id), so the
@@ -395,14 +396,14 @@ export function entitlement({ txs = [], adjs = [], subs = {}, picks = {}, cases 
   for (const t of (Array.isArray(weekPrizes) ? weekPrizes : []).filter(x => Number.isFinite(x) && x > 0).sort((a, b) => a - b)) {
     let s = t, c;
     while ((c = cover.find(p => p.s <= s && s < p.e))) s = c.e;
-    const g = { s, e: s + 7 * 86400000, sub: '', plan: 'gift' };
+    const g = { s, e: s + 7 * 86400000, sub: '', plan: 'gift', trial: 1 };
     cover.push(g); kept.push(g);
   }
   /* Short promotional access is queued behind existing coverage, like a won month. */
   for (const t of (Array.isArray(shortPrizes) ? shortPrizes : []).filter(x => Number.isFinite(x) && x > 0).sort((a, b) => a - b)) {
     let s = t, c;
     while ((c = cover.find(p => p.s <= s && s < p.e))) s = c.e;
-    const g = { s, e: s + 3 * 86400000, sub: '', plan: 'gift' };
+    const g = { s, e: s + 3 * 86400000, sub: '', plan: 'gift', trial: 1 };
     cover.push(g); kept.push(g);
   }
   /* the Founder's Package's thirty days at the Chancery, while the package is owned. Given at fd.at, they queue behind every
@@ -437,8 +438,9 @@ export function entitlement({ txs = [], adjs = [], subs = {}, picks = {}, cases 
   }
   if (kept.length) {
     /* a paid year in calendar months; a paid month stays as Paddle billed it (its end need not be a calendar month on) */
-    const per = kept.flatMap(p => { const q = { s: p.s, e: p.e, sub: p.sub, plan: p.plan }; return p.plan === 'year' || p.plan === 'quarter' || p.plan === 'comp' ? months(q) : [q]; }).sort((a, b) => a.s - b.s), runs = [];
-    for (const p of per) { const r = runs[runs.length - 1]; if (r && p.s <= r[1] + RUN_GAP) r[1] = Math.max(r[1], p.e); else runs.push([p.s, p.e]); }
+    const per = kept.flatMap(p => { const q = { s: p.s, e: p.e, sub: p.sub, plan: p.plan }; return p.plan === 'year' || p.plan === 'quarter' || p.plan === 'comp' ? months(q) : [q]; }).sort((a, b) => a.s - b.s), runsOf = ps => { const o = []; for (const p of ps) { const r = o[o.length - 1]; if (r && p.s <= r[1] + RUN_GAP) r[1] = Math.max(r[1], p.e); else o.push([p.s, p.e]); } return o; }, runs = runsOf(per);
+    /* the time that opens the Club's rewards in Par Pari (ppClubRise): all of it but the trials */
+    out.cr = runsOf(kept.filter(p => !p.trial).sort((a, b) => a.s - b.s)).map(r => ({ s: r[0], e: r[1] }));
     const last = per.reduce((a, b) => b.e > a.e ? b : a), s = subs[last.sub] || {}, gift = last.plan === 'gift' || last.plan === 'comp' || last.plan === 'founder';
     const status = gift ? last.plan : s.status || 'active', until = runs[runs.length - 1][1];
     /* the months still to come (a paid year is picked from month by month without another word from Paddle), or the last three */

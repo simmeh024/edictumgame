@@ -7,6 +7,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import { signature, FOUNDER_CUTOFF, FOUNDER_GRACE, FOUNDER_GIFT, XMAS_GIFT, xmasPacks, CATALOGUE, SEAL_V, saleOff, addMonths, CASES, FD_LEFT_FROM } from '../functions/shop-core.js';
+import { PP, PP_CLUB_RUNGS, ppClubIds } from '../functions/parpari-core.js';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
@@ -1148,4 +1149,39 @@ test('the Christmas present: one pack on sale for every nation, a guest with an 
     await rejects(call(late, { step: 'xgift', p: 'idpack' }), 'xgift_ended');
     assert.ok((await shop(r.uid)).owns.sagapack, 'and what was chosen stays');
   } finally { await config(); }
+});
+
+test('the Club’s rewards in Par Pari: joining opens every rank reached this season and none of a season before; the free days none; a refund and leaving take nothing back', async () => {
+  const at = PP.S1 + 5 * DAY;
+  await config({ skew: at - Date.now() });
+  const rungs = { s: 940, hi: 940, g: 3, top: 3, ss: 1, w: 9, l: 3, rr: [12, 9, 0] }, lad = async p => (await db.doc('ppLadder/' + p.uid).get()).data();
+  /* a prize of the Club's three days: a member on the desk, and the rewards stay closed; asked again, nothing is settled anew */
+  const T = await player();
+  await db.doc('ppLadder/' + T.uid).set(rungs); await db.doc('shopPrize/' + T.uid).set({ d7: { pcl: at - DAY } }, { merge: true });
+  await call(T, { step: 'refresh' });
+  let s = await shop(T.uid);
+  assert.ok(s.vip && s.vip.until > at, 'its free week runs'); assert.deepEqual(s.cr, []); assert.equal(s.prc, undefined); assert.deepEqual((await lad(T)).rc || [0, 0, 0], [0, 0, 0]);
+  /* one that pays: Season I's nine open at once, the preseason's twelve stay closed: it was no member as that ended */
+  const p = await player(), sub = rid('sub'), c = await call(p, { step: 'checkout', product: 'vip' });
+  await db.doc('ppLadder/' + p.uid).set({ ...rungs, cd: { w: 'turningroom' } });
+  await hook('transaction.completed', pay(c.txn, { at, sub, period: { s: at, e: at + 30 * DAY } }));
+  s = await shop(p.uid);
+  assert.deepEqual(s.prc, [0, 9, 0]); assert.equal(s.cr.length, 1); assert.ok(s.cr[0].s <= at && s.cr[0].e >= at + 30 * DAY);
+  assert.deepEqual((await lad(p)).rc, [0, 9, 0], 'on the ladder record too');
+  let f = (await finery(p.uid)).c;
+  assert.ok(ppClubIds([0, 9, 0]).every(id => f.includes(id)), 'and in the finery others see'); assert.ok(!f.includes('np-parade') && !f.includes('cm-cameo'));
+  assert.equal((await lad(p)).cd.w, 'turningroom', 'a card back it now holds stays on its cards');
+  /* two ranks more, their write lost: the next look at the Shop opens them */
+  await db.doc('ppLadder/' + p.uid).set({ rr: [12, 11, 0], s: 1140, hi: 1140 }, { merge: true });
+  await new Promise(res => setTimeout(res, 1600)); await call(p, { step: 'status' });
+  assert.deepEqual((await shop(p.uid)).prc, [0, 11, 0]); assert.deepEqual((await lad(p)).rc, [0, 11, 0]);
+  /* the money goes back: no member any more, and the rewards are kept, like the Club's monthly pieces */
+  await hook('adjustment.created', { id: rid('adj'), action: 'refund', type: 'full', status: 'approved', transaction_id: c.txn, subscription_id: sub });
+  s = await shop(p.uid); assert.ok(!s.vip || s.vip.until <= at, 'the membership is over'); assert.deepEqual(s.prc, [0, 11, 0]);
+  f = (await finery(p.uid)).c; assert.ok(ppClubIds([0, 11, 0]).every(id => f.includes(id)));
+  /* and what it reaches from here on waits */
+  await db.doc('ppLadder/' + p.uid).set({ rr: [12, 14, 0], s: 1440, hi: 1440 }, { merge: true });
+  await new Promise(res => setTimeout(res, 1600)); await call(p, { step: 'refresh' });
+  assert.deepEqual((await shop(p.uid)).prc, [0, 11, 0]); assert.equal(PP_CLUB_RUNGS.length, 3);
+  await config();
 });
