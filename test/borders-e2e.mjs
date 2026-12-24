@@ -106,12 +106,14 @@ if (giveA != null && takeB != null) {
 const cross = theirsAll.find(c => frontA.includes(c)), onFront = cross != null && (await A.evaluate(() => G.BDX().frontier())).includes(cross);
 if (cross != null && onFront && await A.evaluate(() => G.BDX().credits()) > 0) {
   await nav(A, 'map');
-  await A.evaluate(c => G.BDX().claim([c]), cross);
-  check('a claim on their side asks first', await until(async () => /crosses an agreed border/.test(await text(A, '.bd-ask')), 8000));
+  const did = await A.evaluate(c => G.BDX().claim([c]), cross);
+  const asked = await until(async () => /crosses an agreed border/.test(await text(A, '.bd-ask')), 8000) === true;
+  /* it failed once on CI (24 December 2026) and said nothing of why, so it now says what the page knew of the agreement */
+  check('a claim on their side asks first', asked, asked ? '' : JSON.stringify(await A.evaluate(([c, did]) => { const X = G.BDX(), me = G.S.uid; return { did, view: G.S.view, panel: !!document.getElementById('map-panel'), asks: X.BD.ask ? X.BD.ask.cells : null, bars: X.bdBars(c, me).map(x => x.side), list: X.bdList(me).map(B => [B.st, B.v, B.exp, B.f, B.p.map(id => [id, B.s[id].includes(c)])]), docs: X.BD.docs.size, founded: G.S.nation.founded, claimed: (G.S.nation.claims || []).some(x => x.c === c), msg: G.S.mapMsg || '' }; }, [cross, did])));
   await A.screenshot({ path: OUT + '/borders-ask.png' });
   const gw0 = await A.evaluate(ub => (G.S.nation.gw || {})[ub] || 0, ub);
   /* by the element: the panel can lay itself out again under the pointer, onto the button beside it */
-  await A.evaluate(() => document.querySelector('[data-act="bd-claim-anyway"]').click());
+  await A.evaluate(() => document.querySelector('[data-act="bd-claim-anyway"]')?.click());
   check('claimed anyway, the agreement is broken by it', await until(async () => await stOf() === 'broken' && field(await one(), 'by')?.stringValue === ua, 15000), await A.evaluate(() => G.S.mapMsg || ''));
   check('and goodwill with the other side is lost', await until(async () => await A.evaluate(ub => (G.S.nation.gw || {})[ub] || 0, ub) <= gw0 - 10, 8000));
 } else check('a frontier hex on their side, and a credit to claim it', false, JSON.stringify({ cross, onFront, credits: await A.evaluate(() => G.BDX().credits()) }));

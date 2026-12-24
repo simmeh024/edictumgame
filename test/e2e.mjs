@@ -56,7 +56,19 @@ await A.fill('#rmb-text', 'Greetings from Aldoria').catch(async e => {
 });
 /* founding earns achievements, whose toast sits over the board's Post button until it is dismissed (CI group 1,
    8 December 2026: "2 achievements earned" intercepted the click for the whole 30 s) */
-await clickPast(A, '#rmb-form button[type="submit"]');
+/* Post, pressed; and pressed again, saying so, when the press did nothing: a window that opens while the button is down (the
+   Delegate's letter) takes it, and the text stays in the box, as it does for a player (CI, 24 December 2026: A's first post
+   was never sent, and five checks failed for it) */
+const pressPost = async p => {
+  await p.evaluate(() => { if (window.__sent === undefined) { window.__sent = 0; addEventListener('submit', e => { if (e.target.id === 'rmb-form') window.__sent++; }, true); } });
+  for (let i = 0, n = await p.evaluate(() => window.__sent); ; i++) {
+    await clickPast(p, '#rmb-form button[type="submit"]');
+    if (await p.evaluate(() => window.__sent) > n) return;
+    console.log('the press on Post did nothing: ' + JSON.stringify(await p.evaluate(() => ({ box: document.getElementById('rmb-text')?.value, windows: [...document.querySelectorAll('dialog[open]')].map(d => d.id || d.className) }))));
+    if (i >= 2) throw new Error('three presses on Post did nothing');
+  }
+};
+await pressPost(A);
 check('B sees A’s post on the board', await until(async () => /Greetings from Aldoria/.test(await text(B, '.posts'))));
 const postsM = await restList('boards/meridian/posts');
 check('the post is its own document in boards/meridian/posts', postsM.some(p => p.fields.a.stringValue === uidA && p.fields.x.stringValue === 'Greetings from Aldoria' && p.fields.t.timestampValue));
@@ -65,7 +77,7 @@ check('the post is its own document in boards/meridian/posts', postsM.some(p => 
    finished, and no toast came in 40 s). The 20 seconds start with that answer, and "Say hi" is ticked just after it. */
 await until(() => A.evaluate(() => (G.S.nation.tut?.lc || []).includes('rmb')), 15000);
 await A.fill('#rmb-text', 'Too soon');
-await clickPast(A, '#rmb-form button[type="submit"]');
+await pressPost(A);
 /* what the player is being told: the toast on screen and those queued behind it (G.PT().toasts(): the one showing and the
    queue). Toasts show one at a time, several seconds each, so a message can wait behind founding's and a battle's for
    longer than a check's patience; it counts once it is on its way (CI, 22 Nov 2026: the board's "every 20 seconds" toast

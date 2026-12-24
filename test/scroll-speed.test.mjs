@@ -239,7 +239,7 @@ test('sections near the window are laid out ahead, below it, nearest first, only
   assert.match(STEP, /if\(r\.top>=vh&&r\.top<=3\*vh&&r\.top<bt\)\{bt=r\.top;best=el;\}return true;/);
   assert.match(STEP, /if\(!look\(sec\)\)for\(const g of sec\.querySelectorAll\(CVA_IN\)\)look\(g\);/, 'inside a section laid out: its groups; inside one skipped: nothing asked');
   assert.match(STEP, /best\.style\.contentVisibility='visible';best\._cva=1;/);
-  assert.match(html, /const CVA=\{t:0\},CVA_IN='\.ach-group';/);
+  assert.match(html, /const CVA=\{t:0\},CVA_IN='\.ach-group,\.pru-road,\.prc-crates';/);
 });
 
 test('page_scroll: a scroll\'s frames, late frames, longest gap and long frames, by page and size; short ones not sent', () => {

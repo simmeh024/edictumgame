@@ -113,6 +113,8 @@ async function look([theme, viewport, tag]) {
       me: { s: 588, g: 1, gn: 'Parchment I', w: 23, l: 13, d: 0, st: 2, sh: 2, hi: 588, tickets: 15, toNext: 12, pl: 1, top: 1, c1: 0, cd: {}, rr: [5, 0, 0] }, def: { f: {} }, matches: [], unseen: 0, reg: true };
     PRP.at = now; PRP.err = ''; G.render();
   });
+  /* on screen first: off screen it is not drawn (content-visibility), and innerText reads what is drawn */
+  await page.evaluate(() => document.querySelector('.pru-road').scrollIntoView());
   await sleep(500);
   const road = await page.evaluate(() => { const l = [...document.querySelectorAll('.pru-road .pru-r')]; return { n: l.length, got: l.filter(e => e.classList.contains('pru-got')).length, next: (l.find(e => e.classList.contains('pru-next')) || {}).innerText || '', wide: document.documentElement.scrollWidth - innerWidth,
     tiny: l.filter(e => { const c = e.querySelector('.prc-pic').firstElementChild, r = c && c.getBoundingClientRect(); return !r || r.width < 12 || r.height < 12; }).map(e => e.innerText) }; });
