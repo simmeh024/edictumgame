@@ -6,8 +6,9 @@
 
    - A refit brings a battalion's units up to the mark their model has now. It happens at a base alone: for a division at
      home, or a battalion of the base's reserve, where the model's factory stands (RF_FAC).
-   - The price of a unit is its tier's price (price.<office>.*, as an order's) × (refit.share + refit.step for each mark it
-     is behind). Each material is rounded up once for the whole battalion.
+   - The price of a unit is refit.step (1%) of its tier's price (price.<office>.*, as an order's) for each mark it is
+     behind, and refit.share of that price besides (0 as it ships). Each material is rounded up once for the whole
+     battalion, so no refit is free.
    - The time is a battalion's, whatever its size: refit.minutes, and refit.perMark for each mark its oldest unit is behind
      (nothing while the config has no value for it), never more than refit.most; on the region's own clock.
    - A factory has as many refit bays as production lines (bb.lines, by its level), and they are not the lines: a refit
@@ -16,8 +17,8 @@
      move up: none is ever later than it was (rfDeal).
    - A battalion in refit, or waiting for a bay, stays where it is: its division cannot march or disband, and no unit is
      moved out of it or into it. While it is in a bay it defends at refit.weak less (rfSlow).
-   - A refit called off before it is done gives back its whole price. One that is done raises the units that are still
-     there: those a battle took meanwhile are gone, and what was paid for them with them.
+   - A refit that is done raises the units that are still there: those a battle took meanwhile are gone, and what was paid
+     for them with them. One called off before it is done gives back what was paid for the units still there (rfBack).
 
    A refit stands on its battalion (rf, in the army record caForces/{uid}: a battalion of functions/ca-div-core.js):
      {id, to, u, n, s, ms, p, at, cv, due}

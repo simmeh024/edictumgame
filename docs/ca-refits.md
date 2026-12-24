@@ -24,9 +24,10 @@ Code:
   paid for.
 - **Where**: at their base alone. A division has to be at home, and the base needs the factory that builds the model: the
   Motor Pool for tanks, the Armoury for small arms (`RF_FAC`). A battalion of the base's reserve can be refitted too.
-- **The price** of a unit is its tier's price (`price.<office>.*`, as an order's) × (`refit.share` + `refit.step` for each
-  mark it is behind): the whole price and 1% more a mark. Each material is rounded up once for the battalion. An order's
-  discount does not count.
+- **The price** of a unit is `refit.step` (1%) of its tier's price (`price.<office>.*`, as an order's) for each mark it is
+  behind. `refit.share` can add a share of that price besides; it is 0 as it ships. Each material is rounded up once for
+  the battalion, so no refit is free: it takes at least one of every material the unit is made of, from tier III a gold bar
+  too. An order's discount does not count.
 - **The time** is the battalion's, whatever its size: `refit.minutes` (10), and `refit.perMark` for each mark its oldest
   unit is behind, never more than `refit.most` (2 hours). It runs on the region's own clock. While `refit.perMark` has no
   value, every refit takes the ten minutes.
@@ -128,7 +129,7 @@ minutes after one that did not go through. Nothing goes in while the game is clo
 
 | Key | What | Default |
 |---|---|---|
-| `refit.share` | the share of a unit's price a refit costs before the marks are added | 1 |
+| `refit.share` | what a refit costs besides its marks, as a share of the unit's price | 0 |
 | `refit.step` | what each mark behind adds, as a share of the unit's price | 0.01 |
 | `refit.minutes` | a battalion's refit, in minutes, before its marks are added | 10 |
 | `refit.perMark` | the minutes each mark behind adds | none: nothing is added until the portal sets it |
@@ -177,11 +178,12 @@ switch is off; `forcesGate`, `forcesSet`, `ledgerSeal` and `dueAdd` refuse again
   all at the price and time shown, one battalion called off with its price back once, Keep current at work, at phone width.
 - `test/ca-dark-e2e.mjs`: a real region draws nothing of it, refuses the ops and fetches neither lazy page.
 
-## Design choices awaiting the owner's sign-off
+## Design choices (signed off by the owner, 24 December 2026)
 
-1. The price is read as the issue writes it: the whole tier price, and 1% more a mark. So a refit costs a little more than a
-   new unit. With `refit.share` at 0 in the portal it costs only that 1% a mark.
-2. Each material is rounded up once a battalion. The orders' discounts do not count for refits.
+1. A refit costs only the 1% of the unit's price for each mark, not the unit's price with it, as the issue's formula reads.
+   The portal's `refit.share` can add a share of that price.
+2. Each material is rounded up once a battalion, so no refit is free. A gold bar is the smallest amount of gold, so from
+   tier III many refits of one mark take more gold than one refit of several. The orders' discounts do not count for refits.
 3. The time goes by the battalion and its oldest unit, not by how many units it has. The minutes a mark adds have no public
    number, so `refit.perMark` waits for the portal; until then every refit takes 10 minutes.
 4. The refit bays are at the factory that builds the model, as many as its production lines, and apart from them.

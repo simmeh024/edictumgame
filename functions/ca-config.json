@@ -947,8 +947,8 @@
       "min": 0,
       "max": 2,
       "unit": "share",
-      "def": 1,
-      "label": "What a refit costs before the marks are added, as a share of the unit’s price (1 is the whole price)",
+      "def": 0,
+      "label": "What a refit costs besides its marks, as a share of the unit’s price (0: only the marks count; 1: the whole price too)",
       "issue": 821
     },
     "refit.step": {

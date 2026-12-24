@@ -293,7 +293,7 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `refit.minutes` | Minutes a battalion’s refit takes before its marks behind are added | 10 minutes | #821 |
 | `refit.most` | The longest a battalion’s refit takes, however far behind it is | 120 minutes | #821 |
 | `refit.perMark` | Minutes each mark its oldest unit is behind adds to a battalion’s refit; nothing while unset | *set in the portal* | #821 |
-| `refit.share` | What a refit costs before the marks are added, as a share of the unit’s price (1 is the whole price) | 100% | #821 |
+| `refit.share` | What a refit costs besides its marks, as a share of the unit’s price (0: only the marks count; 1: the whole price too) | 0% | #821 |
 | `refit.step` | What each mark behind adds to a refit’s price, as a share of the unit’s price (0.01 is 1%) | 1% | #821 |
 | `refit.weak` | What a battalion in a refit bay loses of its strength in defence (0.2 is 20%) | 20% | #821 |
 | `section.losses` | The share of its losses a unit is spared by self-defence, level I to V | 5%, 10%, 15%, 20%, 25% | #815 |

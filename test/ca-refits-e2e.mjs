@@ -61,7 +61,9 @@ await until(() => O.evaluate(() => G.S.isOwner === true), 15000);
 const ask = (api, q) => O.evaluate(([api, q]) => window.claude.use(api).then(a => a.request(q)).then(r => r, e => ({ err: String((e && e.message) || e), code: e && e.details && e.details.code })), [api, q]);
 const page0 = await ask('admin', { op: 'caCfg' });
 check('the portal has the ten minutes, the two hours and the 20%; the minutes a mark adds wait for a value', page0 && page0.vals && page0.vals['refit.minutes'] === 10 && page0.vals['refit.most'] === 120 && page0.vals['refit.weak'] === 0.2 && page0.vals['refit.perMark'] == null, JSON.stringify(page0 && (page0.err || Object.entries(page0.vals || {}).filter(([k]) => /^refit/.test(k)))));
-const TIMES = { 'refit.minutes': 1, 'refit.perMark': 0.25 };
+/* the tanks are 24 marks behind: 2.5 minutes, 37.5 seconds here. That far, a refit costs enough to tell its price from what
+   the nation makes meanwhile (24% of a unit's price) */
+const TIMES = { 'refit.minutes': 1, 'refit.perMark': 0.0625 }, TOP = 25, TOP2 = 31;
 const set = await ask('admin', { op: 'caCfgSet', base: page0.v, set: TIMES, note: 'Quick refits for the e2e suite' });
 check('and takes short ones', set && set.v === page0.v + 1, JSON.stringify(set).slice(0, 200));
 
@@ -100,15 +102,15 @@ const stock = () => O.evaluate(() => window.EDICTUM_PROBE.caOrders.stock());
 check('the tester tools grant the materials', await until(async () => { const s = await stock(); return s.iron >= 300 && s.oil >= 100 && s.goods >= 100; }, 25000), JSON.stringify(await stock()));
 await until(async () => { const d = await getDoc('nations/' + uid); return !!d && JSON.parse(fieldsText(d.fields) || '{}').loc; }, 20000);
 const t0 = Date.now(), cap = await O.evaluate(() => G.S.nation.loc.r * G.MAP.COLS + G.S.nation.loc.c);
-const des = (m, k) => { let r = blueprintOf(m); for (let i = 0; i < k; i++) r = designNext(r, i % 5, { sb: 0.01 * (i + 1) }); return r; };
+const des = (m, k) => { let r = blueprintOf(m); for (let i = 0; i < k; i++) r = designNext(r, i % 6, { sb: 0.01 }); return r; };
 await put('caLedger/' + uid, { ...ledgerNext(ledgerEmpty(), [{ k: 'build', m: 'landship', mk: 1, c: 30 }, { k: 'build', m: 'boltRifle', mk: 1, c: 20 }], { now: t0, o: 'e2e' }).head, reg: FR });
-for (const [m, k] of [['landship', 6], ['boltRifle', 1]]) await put(`caForces/${uid}/des/${m}`, { v: 1, t: t0, ...des(m, k), reg: FR });
+for (const [m, k] of [['landship', TOP - 1], ['boltRifle', 1]]) await put(`caForces/${uid}/des/${m}`, { v: 1, t: t0, ...des(m, k), reg: FR });
 const bat = (m, c) => ({ m, x: 0, pk: c, u: { 1: c }, wc: 0 });
 await put('caForces/' + uid, { v: 1, t: t0, reg: FR, rv: 1, rs: {}, div: { D1: { b: 'b1', n: 1, at: t0, rd: { gr: 1, p: 3, t: t0 }, s: [bat('landship', 20), bat('landship', 10), bat('boltRifle', 20)] } } });
 await put(`caForces/${uid}/bas/b1`, { v: 1, t: t0, reg: FR, c: cap, lv: 1, at: t0, k: 'fort', w: 'Ardent', nm: 'Fort Ardent', bb: { motor: { lv: 1, at: t0 }, armoury: { lv: 1, at: t0 } } });
 await O.reload(); await ready(O);
 const cfgOn = () => O.evaluate(() => window.EDICTUM_PROBE.caCfg.caCfg('refit.perMark'));
-check('the page has the minutes a mark adds from the Reach’s copy of the numbers', await until(async () => (await cfgOn()) === 0.25, 30000), JSON.stringify(await cfgOn()));
+check('the page has the minutes a mark adds from the Reach’s copy of the numbers', await until(async () => (await cfgOn()) === TIMES['refit.perMark'], 30000), JSON.stringify(await cfgOn()));
 await goTo(O, 'cities');
 const sec = () => text(O, '.cdv-div[data-id="D1"]').catch(() => ''), probe = () => O.evaluate(() => { const { CRF } = window.EDICTUM_PROBE.caRefits, { CDV } = window.EDICTUM_PROBE.caDivs; return { msg: CRF.msg, busy: CDV.busy, rv: CDV.army && CDV.army.rv, reads: CRF.reads, key: CRF.key, cfe: G.S.nation.cfe || null, cfb: G.S.nation.cfb || [] }; });
 const shot = async name => { const l = O.locator('.cdv-div[data-id="D1"]'); await l.scrollIntoViewIfNeeded(); await sleep(500); await l.screenshot({ path: `${OUT}/ca-refits-${name}.png` }); };
@@ -118,20 +120,20 @@ const near = (a, b, p, up) => RES.every(r => { const d = (up ? b[r] - a[r] : a[r
 
 /* ── 4. the card, and Refit all ── */
 const VALS = { ...Object.fromEntries(Object.entries(ENTRIES).filter(([, e]) => e.def !== undefined).map(([k, e]) => [k, e.def])), ...TIMES };
-const P1 = rfPrice(VALS, { 1: 20 }, 7, ordUnit(VALS, 'tanks', 1)), P2 = rfPrice(VALS, { 1: 10 }, 7, ordUnit(VALS, 'tanks', 1)), P3 = rfPrice(VALS, { 1: 20 }, 2, ordUnit(VALS, 'arms', 1)), ALL = rfSum([P1, P2, P3]);
+const P1 = rfPrice(VALS, { 1: 20 }, TOP, ordUnit(VALS, 'tanks', 1)), P2 = rfPrice(VALS, { 1: 10 }, TOP, ordUnit(VALS, 'tanks', 1)), P3 = rfPrice(VALS, { 1: 20 }, 2, ordUnit(VALS, 'arms', 1)), ALL = rfSum([P1, P2, P3]);
 const says = p => RES.filter(r => p[r]).map(r => `${p[r]} ${r}`).join(', ');
 check('the division’s card has the price and the time of all three battalions, before anything is asked', await until(async () => new RegExp(`Refit 3 battalions to the current mark: ${says(ALL)} · all done in `).test(await sec()), 30000), (await sec()).slice(0, 1200));
-check('and warns of the units six marks behind, not of those one behind', /Weak:[\s\S]*30 of 30 Landship are 5 marks or more behind/.test(await sec()) && (await O.$$('.cdv-div[data-id="D1"] .crf-old')).length === 2 && /1 mark behind/.test(await sec()), (await sec()).slice(0, 1200));
+check('and warns of the units 24 marks behind, not of those one behind', /Weak:[\s\S]*30 of 30 Landship are 5 marks or more behind/.test(await sec()) && (await O.$$('.cdv-div[data-id="D1"] .crf-old')).length === 2 && /1 mark behind/.test(await sec()), (await sec()).slice(0, 1200));
 check('Keep current is off, and no listener follows the designs for it', await O.evaluate(() => !document.querySelector('[data-crf="keep"]').checked && !window.__edictum.listeners().list.some(l => l.name === 'ca.refit-designs')));
 await shot('card');
 const s1 = await stock();
 await O.click('.cdv-div[data-id="D1"] [data-crf="go"]');
 let A = null;
 check('Refit all: every battalion has its refit, with the price and the time shown', await until(async () => { A = await army(); return A.div.D1.s.every(s => s.rf); }, 25000)
-  && JSON.stringify(A.div.D1.s.map(s => says(s.rf.p))) === JSON.stringify([P1, P2, P3].map(says)) && JSON.stringify(A.div.D1.s.map(s => [s.rf.to, s.rf.ms])) === '[[7,37500],[7,37500],[2,18750]]' && A.div.D1.s[1].rf.s === A.div.D1.s[0].rf.s + 37500 && A.rv === 2, JSON.stringify(A).slice(0, 900));
+  && JSON.stringify(A.div.D1.s.map(s => says(s.rf.p))) === JSON.stringify([P1, P2, P3].map(says)) && JSON.stringify(A.div.D1.s.map(s => [s.rf.to, s.rf.ms])) === `[[${TOP},37500],[${TOP},37500],[2,15938]]` && A.div.D1.s[1].rf.s === A.div.D1.s[0].rf.s + 37500 && A.rv === 2, JSON.stringify(A).slice(0, 900));
 check('the page paid that price, and nothing stays set aside', await until(async () => { const p = await probe(); return p.cfe === null && !p.busy; }, 15000) && near(s1, await stock(), ALL), JSON.stringify([await probe(), s1, await stock(), ALL]));
 check('nothing is sealed yet: a refit counts when it is done', (await ledger()).n === 2 && (await dues()).length >= 2, JSON.stringify([(await ledger()).n, (await dues()).length]));
-check('the card says which is in a bay and which waits, and that the division stays', await until(async () => /In refit to Mk 7[\s\S]*Waiting for a refit bay[\s\S]*In refit to Mk 2[\s\S]*Until then the division cannot march or disband/.test(await sec()), 10000), (await sec()).slice(0, 1500));
+check('the card says which is in a bay and which waits, and that the division stays', await until(async () => /In refit to Mk 25[\s\S]*Waiting for a refit bay[\s\S]*In refit to Mk 2[\s\S]*Until then the division cannot march or disband/.test(await sec()), 10000), (await sec()).slice(0, 1500));
 check('with no Disband and no Move', (await O.$$('.cdv-div[data-id="D1"] [data-cdv="dis"], .cdv-div[data-id="D1"] [data-cdv="mv"]')).length === 0);
 const dis = await ask('civic', { op: 'caDivDisband', rv: A.rv, d: 'D1' }), again = await ask('civic', { op: 'caRefit', id: A.div.D1.s[0].rf.id.slice(0, 12), rv: 1, at: { d: 'D1' } });
 check('the server refuses to disband it, and answers the same request again without a second refit', dis.code === 'ca_div_refit' && again.ok === true && again.dup === true && (await army()).rv === A.rv, JSON.stringify([dis, again]).slice(0, 400));
@@ -147,9 +149,9 @@ await O.click('.cdv-div[data-id="D1"] [data-crf="off-go"]');
 check('called off: its price is back in the stock, listed once', await until(async () => (await probe()).cfb.length === 1, 20000) && near(s2, await stock(), P2, true) && !(await army()).div.D1.s[1].rf, JSON.stringify([await probe(), s2, await stock(), P2]));
 
 /* ── 6. the others done ── */
-check('done, and brought in when the page asks the server: the new marks in the division', await until(async () => (await marks()) === 'landship 20 Mk 7, landship 10 Mk 1, boltRifle 20 Mk 2', 90000), await marks());
+check('done, and brought in when the page asks the server: the new marks in the division', await until(async () => (await marks()) === `landship 20 Mk ${TOP}, landship 10 Mk 1, boltRifle 20 Mk 2`, 90000), await marks());
 const L = await ledger(), n = (m, k, c) => ((L.u[m] || {})[k] || {})[c] || 0;
-check('and in the army ledger, mark by mark', n('landship', 1, 'ro') === 20 && n('landship', 7, 'ri') === 20 && n('boltRifle', 1, 'ro') === 20 && n('boltRifle', 2, 'ri') === 20 && L.n === 4, JSON.stringify(L).slice(0, 700));
+check('and in the army ledger, mark by mark', n('landship', 1, 'ro') === 20 && n('landship', TOP, 'ri') === 20 && n('boltRifle', 1, 'ro') === 20 && n('boltRifle', 2, 'ri') === 20 && L.n === 4, JSON.stringify(L).slice(0, 700));
 const s3 = await stock();
 await sleep(6000); await O.reload(); await ready(O); await goTo(O, 'cities');
 await until(async () => /Refit 1 battalion to the current mark/.test(await sec()), 30000); await sleep(3500);
@@ -161,14 +163,14 @@ await O.click('.cdv-div[data-id="D1"] [data-crf="keep"]');
 check('Keep current is on, and the battalion left behind goes in by itself', await until(async () => { const a = await army(); return a.div.D1.kc === true && !!a.div.D1.s[1].rf; }, 40000), JSON.stringify([await army(), await probe()]).slice(0, 900));
 check('at its price, with the designs followed meanwhile', await until(async () => (await probe()).cfe === null, 15000) && near(s4, await stock(), P2) && await O.evaluate(() => window.__edictum.listeners().list.some(l => l.name === 'ca.refit-designs')), JSON.stringify([s4, await stock(), P2]));
 await goTo(O, 'nation');
-check('done too, on another page of the game', await until(async () => (await marks()) === 'landship 20 Mk 7, landship 10 Mk 7, boltRifle 20 Mk 2', 90000), await marks());
+check('done too, on another page of the game', await until(async () => (await marks()) === `landship 20 Mk ${TOP}, landship 10 Mk ${TOP}, boltRifle 20 Mk 2`, 90000), await marks());
 await goTo(O, 'cities');
 check('the card says every unit has the current mark, and Keep current stays on', await until(async () => /Every unit has the current mark\.[\s\S]*Keep current/.test(await sec()) && await O.evaluate(() => document.querySelector('[data-crf="keep"]').checked), 20000), (await sec()).slice(0, 1200));
 await O.click('.cdv-div[data-id="D1"] [data-crf="keep"]');
 check('off again: the designs are no longer followed', await until(async () => !(await army()).div.D1.kc && await O.evaluate(() => !window.__edictum.listeners().list.some(l => l.name === 'ca.refit-designs')), 20000), JSON.stringify(await probe()));
 
-/* ── 8. a phone's width, and the dark: the designs one mark up, so there is something to refit ── */
-for (const [m, k] of [['landship', 12], ['boltRifle', 2]]) await put(`caForces/${uid}/des/${m}`, { v: 1, t: t0, ...des(m, k), reg: FR });
+/* ── 8. a phone's width, and the dark: the designs further up, so there is something to refit ── */
+for (const [m, k] of [['landship', TOP2 - 1], ['boltRifle', 2]]) await put(`caForces/${uid}/des/${m}`, { v: 1, t: t0, ...des(m, k), reg: FR });
 await until(async () => /Refit 3 battalions to the current mark/.test(await sec()), 20000);
 await O.click(`.cdv-div[data-id="D1"] [data-crf="one"][data-at='{"d":"D1","i":2}']`);
 check('one battalion’s own refit, with its price and time', await until(async () => new RegExp(`20 units of Bolt-action rifle to Mk 3: ${says(P3)} · done in `).test(await sec()), 10000), (await sec()).slice(0, 1200));

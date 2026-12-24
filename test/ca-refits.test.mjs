@@ -1,6 +1,6 @@
 // Refits at the base (#821; docs/ca-refits.md; functions/ca-refit-core.js, functions/ca-refit.js; the Cities page's
 // game/parts/js/2026-12-23-ca-refits.js and game/lazy/carefits.js). These tests check:
-//   - the price: a unit's tier price × (1 + 1% for each mark behind), each material rounded up once a battalion;
+//   - the price: 1% of a unit's tier price for each mark behind, each material rounded up once a battalion, so never free;
 //   - the time: 10 minutes and what each mark adds, never more than 2 hours, however far behind; on the region's clock;
 //   - the bays: as many as the factory's lines, apart from the orders; one battalion a bay; when one is called off or
 //     a line is built those waiting move up, and none is ever later than it was (against a simulation);
@@ -57,23 +57,28 @@ const rnd = seed => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return s
 const TANK = ordUnit(VALS, 'tanks', 1), RIFLE = ordUnit(VALS, 'arms', 1);
 
 /* ── the rules ── */
-test('the price: a unit’s tier price and 1% of it for each mark it is behind, each material rounded up once a battalion', () => {
+test('the price: 1% of a unit’s tier price for each mark it is behind, each material rounded up once a battalion, and never free', () => {
   assert.deepEqual(TANK, { iron: 6, oil: 2, goods: 1.5 });
-  /* 40 tanks a mark behind: 40 × 6 × 1.01 = 242.4 iron, 80.8 oil, 60.6 goods */
-  assert.deepEqual(C.rfPrice(VALS, { 1: 40 }, 2, TANK), { iron: 243, oil: 81, goods: 61 });
-  /* ten marks: 10% more */
-  assert.deepEqual(C.rfPrice(VALS, { 1: 40 }, 11, TANK), { iron: 264, oil: 88, goods: 66 });
-  /* two marks in one battalion: each unit by its own, one rounding: 10 × 6 × 1.03 + 30 × 6 × 1.01 = 243.6 */
-  assert.deepEqual(C.rfPrice(VALS, { 1: 10, 3: 30 }, 4, TANK), { iron: 244, oil: 82, goods: 61 });
+  /* 40 tanks a mark behind: 40 × 6 × 0.01 = 2.4 iron, 0.8 oil, 0.6 goods */
+  assert.deepEqual(C.rfPrice(VALS, { 1: 40 }, 2, TANK), { iron: 3, oil: 1, goods: 1 });
+  /* ten marks: ten times that, 24 iron and not a rounding a mark (30) */
+  assert.deepEqual(C.rfPrice(VALS, { 1: 40 }, 11, TANK), { iron: 24, oil: 8, goods: 6 });
+  /* two marks in one battalion: each unit by its own, one rounding: 10 × 6 × 0.03 + 30 × 6 × 0.01 = 3.6 */
+  assert.deepEqual(C.rfPrice(VALS, { 1: 10, 3: 30 }, 4, TANK), { iron: 4, oil: 2, goods: 1 });
   /* gold bars from tier III; every tier and mark, against the formula */
   for (const ws of ['tanks', 'arms']) for (const tier of [1, 2, 3, 5]) for (const to of [2, 6, 31]) for (const c of [1, 7, 18, 60]) {
     const u = ordUnit(VALS, ws, tier), p = C.rfPrice(VALS, { 1: c }, to, u);
-    for (const r of Object.keys(u)) { const x = c * u[r] * (1 + 0.01 * (to - 1)); assert.ok(p[r] >= x - 1e-6 && p[r] < x + 1 && Number.isInteger(p[r]), `${ws} ${tier} ${to} ${r}`); }
+    for (const r of Object.keys(u)) { const x = c * u[r] * 0.01 * (to - 1); assert.ok(p[r] >= x - 1e-6 && p[r] < x + 1 && Number.isInteger(p[r]), `${ws} ${tier} ${to} ${r}`); }
     assert.equal('gold' in p, tier >= 3);
   }
-  /* the portal's two numbers: refits that cost the marks’ difference alone; free ones; none without a value */
-  assert.deepEqual(C.rfPrice({ ...VALS, 'refit.share': 0 }, { 1: 40 }, 11, TANK), { iron: 24, oil: 8, goods: 6 });
-  assert.deepEqual(C.rfPrice({ ...VALS, 'refit.share': 0, 'refit.step': 0 }, { 1: 40 }, 11, TANK), {});
+  /* one unit, one mark behind, of every tier: at least one of each material it is made of */
+  for (const ws of ['tanks', 'arms']) for (const tier of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    const u = ordUnit(VALS, ws, tier), p = C.rfPrice(VALS, { 1: 1 }, 2, u);
+    assert.deepEqual(Object.keys(p).sort(), Object.keys(u).sort(), `${ws} ${tier}`); assert.ok(Object.values(p).every(x => Number.isInteger(x) && x >= 1), `${ws} ${tier}: never free`);
+  }
+  /* the portal's two numbers: refits that cost the unit's whole price besides; free ones; none without a value */
+  assert.deepEqual(C.rfPrice({ ...VALS, 'refit.share': 1 }, { 1: 40 }, 11, TANK), { iron: 264, oil: 88, goods: 66 });
+  assert.deepEqual(C.rfPrice({ ...VALS, 'refit.step': 0 }, { 1: 40 }, 11, TANK), {});
   for (const k of ['refit.share', 'refit.step']) assert.equal(C.rfPrice({ ...VALS, [k]: null }, { 1: 1 }, 2, TANK), null, k);
   assert.equal(C.rfPrice(VALS, { 1: 1 }, 2, null), null);
 });
@@ -175,7 +180,7 @@ test('refit all: the price and the time of every battalion behind, as the page s
      line: the second battalion waits; the Armoury's own bay takes the rifles at once */
   assert.deepEqual(P.list.map(x => [x.at.i, x.f, x.to, x.u, x.c, x.behind, x.n, (x.s - T0) / MIN, x.ms / MIN]), [
     [0, 'motor', 6, { 1: 40 }, 40, 5, 0, 0, 35 / Q], [1, 'motor', 6, { 1: 10, 3: 30 }, 40, 5, 0, 35 / Q, 35 / Q], [2, 'armoury', 2, { 1: 60 }, 60, 1, 0, 0, 15 / Q]]);
-  const p0 = { iron: 252, oil: 84, goods: 63 }, p1 = { iron: Math.ceil(60 * 1.05 + 180 * 1.03), oil: Math.ceil(20 * 1.05 + 60 * 1.03), goods: Math.ceil(15 * 1.05 + 45 * 1.03) }, p2 = Object.fromEntries(Object.entries(RIFLE).map(([k, v]) => [k, Math.ceil(v * 60 * 1.01 - 1e-6)]));
+  const p0 = { iron: 12, oil: 4, goods: 3 }, p1 = { iron: Math.ceil(60 * 0.05 + 180 * 0.03), oil: Math.ceil(20 * 0.05 + 60 * 0.03), goods: Math.ceil(15 * 0.05 + 45 * 0.03) }, p2 = Object.fromEntries(Object.entries(RIFLE).map(([k, v]) => [k, Math.ceil(v * 60 * 0.01 - 1e-6)]));
   assert.deepEqual(P.list.map(x => x.p), [p0, p1, p2]);
   assert.deepEqual([P.p, P.end, P.left, P.why], [C.rfSum([p0, p1, p2]), T0 + 70 / Q * MIN, [], '']);
   const id = newId(), a = await place(db, { d: 'D1' }, { id });
@@ -319,12 +324,12 @@ test('units lost in battle meanwhile are not raised, and a battalion lost altoge
 
 test('called off after a battle: only what was paid for the units still there, as at a refit’s end', async () => {
   const db = world(), id = newId(); await place(db, { d: 'D1' }, { id });
-  assert.deepEqual(slot(db, 0).rf.p, { iron: 252, oil: 84, goods: 63 });
+  assert.deepEqual(slot(db, 0).rf.p, { iron: 12, oil: 4, goods: 3 });
   await db.runTransaction(async tx => { const Fx = (await St.forcesLoad(tx, db, ['nA'])).get('nA');
     St.lossesSeal(tx, Fx, { reg: REG, parts: OFF, o: 'resolver', r: 'b', lost: [{ div: 'D1', i: 0, m: LAND, mk: 1, c: 15 }, { div: 'D1', i: 2, m: RIF, mk: 1, c: 60 }], now: T0 + 1 }); });
   /* the page says so first, and it is what the server gives */
-  const g = game(db), left = { iron: 157, oil: 52, goods: 39 };
-  g.CDV.ui = { rfoff: { d: 'D1', i: 0 } }; assert.match(text(g.page()), /The refit stops, and the units keep the mark they have\. 157 iron, 52 oil, 39 goods come back to your stock\. What was paid for 15 units lost in battle does not come back\./);
+  const g = game(db), left = { iron: 7, oil: 2, goods: 1 };
+  g.CDV.ui = { rfoff: { d: 'D1', i: 0 } }; assert.match(text(g.page()), /The refit stops, and the units keep the mark they have\. 7 iron, 2 oil, 1 goods come back to your stock\. What was paid for 15 units lost in battle does not come back\./);
   const a = await callOff(db, { d: 'D1', i: 0 }, T0 + 2);
   assert.deepEqual([a.n, a.p, a.rfo], [1, left, [{ id: id + '_0', r: left, t: T0 + 2 }]]); assert.deepEqual(slot(db, 0).u, { 1: 25 });
   /* the second battalion lost none: its whole price. The rifles are gone, and their refit with them */
@@ -449,10 +454,10 @@ test('the card: the price and the time first, what is missing, what has no facto
   assert.match(h, /<span class="chip crf-old">5 marks behind<\/span>/); assert.match(h, /<span class="hint">1 mark behind<\/span>/, 'no warning below five'); assert.match(h, /<div class="crf-sec" data-ca="ca1">/, 'gated');
   assert.match(h, /data-crf="go" data-at="{&quot;d&quot;:&quot;D1&quot;}">Refit all/);
   /* the reserve’s own line and form */
-  g.CDV.ui = { rf: { b: 'b1', i: 0 } }; assert.match(text(g.page()), /5 marks behind Refit… 5 units of Landship to Mk 6: 32 iron, 11 oil, 8 goods · done in 8\.8 min Its units cannot be moved until it is done\. Refit Cancel/);
+  g.CDV.ui = { rf: { b: 'b1', i: 0 } }; assert.match(text(g.page()), /5 marks behind Refit… 5 units of Landship to Mk 6: 2 iron, 1 oil, 1 goods · done in 8\.8 min Its units cannot be moved until it is done\. Refit Cancel/);
   g.CDV.ui = { rf: { d: 'D1', i: 2 } }; assert.match(text(g.page()), /60 units of Bolt-action rifle to Mk 2: .* · done in 3\.8 min/);
   /* short of iron: said, and no button */
-  const s = game(world(), { stock: { iron: 100, oil: 1e4, goods: 1e4 } }); assert.match(text(s.page()), /You need \d+ iron more\. Refit all/); assert.match(s.page(), /data-crf="go" [^>]* disabled>Refit all/);
+  const s = game(world(), { stock: { iron: 10, oil: 1e4, goods: 1e4 } }); assert.match(text(s.page()), /You need \d+ iron more\. Refit all/); assert.match(s.page(), /data-crf="go" [^>]* disabled>Refit all/);
   /* no Armoury, no factory, nothing behind, away, the config empty */
   assert.match(text(game(world({ base: { bb: { motor: { lv: 1 } } } })).page()), /Refit 2 battalions to the current mark: .* That base has no Armoury: small arms are refitted in one\. Refit all/);
   assert.match(text(game(world({ base: { bb: {} } })).page()), /That base has no (Motor Pool|Armoury): .* Keep current/); assert.doesNotMatch(game(world({ base: { bb: {} } })).page(), /Refit all/);
@@ -471,9 +476,9 @@ test('in refit: where each battalion stands, what it holds back, and Call off wi
   assert.doesNotMatch(h, /data-cdv="dis"/, 'no Disband'); assert.equal((h.match(/data-cdv="mv"/g) || []).length, 1, 'Move for the reserve alone'); assert.doesNotMatch(h, /Refit all/);
   g.CDV.ui = { mv: { b: 'b1', i: 0 } }; assert.doesNotMatch(g.page(), /Join the 1st Division’s Landship/); g.CDV.ui = { form: 'b1', take: {} }; assert.match(g.page(), /data-cdv="take"/);
   /* the ask, then off: the price back in the stock, once, however often the record is read */
-  g.CDV.ui = { rfoff: { d: 'D1', i: 0 } }; assert.match(text(g.page()), /The refit stops, and the units keep the mark they have\. 252 iron, 84 oil, 63 goods come back to your stock\. Keep current goes off for this division\. Call it off Keep going/);
-  const iron = g.stock().iron; await g.ui.callOff({ d: 'D1', i: 0 }); assert.equal(g.stock().iron, iron + 252); assert.match(g.toasts.at(-1), /^Back in your stock: 252 iron, 84 oil, 63 goods\.$/);
-  g.T += 5000; g.sync(); g.X.shell(); g.T += 5000; g.X.shell(); assert.equal(g.stock().iron, iron + 252); assert.equal(g.S.nation.cfb.length, 1); assert.equal(army(db).div.D1.kc, undefined);
+  g.CDV.ui = { rfoff: { d: 'D1', i: 0 } }; assert.match(text(g.page()), /The refit stops, and the units keep the mark they have\. 12 iron, 4 oil, 3 goods come back to your stock\. Keep current goes off for this division\. Call it off Keep going/);
+  const iron = g.stock().iron; await g.ui.callOff({ d: 'D1', i: 0 }); assert.equal(g.stock().iron, iron + 12); assert.match(g.toasts.at(-1), /^Back in your stock: 12 iron, 4 oil, 3 goods\.$/);
+  g.T += 5000; g.sync(); g.X.shell(); g.T += 5000; g.X.shell(); assert.equal(g.stock().iron, iron + 12); assert.equal(g.S.nation.cfb.length, 1); assert.equal(army(db).div.D1.kc, undefined);
   /* all the others together */
   g.CDV.ui = { rfoff: { d: 'D1' } }; assert.match(text(g.page()), /All 2 refits stop, and the units keep/); await g.ui.callOff({ d: 'D1' }); g.sync(); g.T += 5000; g.X.shell(); assert.deepEqual(g.stock(), { iron: 1e5, oil: 1e5, goods: 1e5 }, 'all of it back'); assert.equal(dues(db).length, 0);
   /* an old page: told, and nothing changes */
@@ -487,12 +492,12 @@ test('a refit placed: the price set aside and saved first; refused, given back; 
   const b = game(world()); b.CDV.army.rv = 1; assert.equal(await b.ui.place({ d: 'D1' }), false); assert.deepEqual([b.stock().iron, b.S.nation.cfe, b.CDV.busy], [1e5, undefined, false]); assert.match(text(b.page()), /Your divisions changed meanwhile/);
   /* placed, but the answer went missing: let go once the record lists it */
   const db = world(), c = game(db, { answer: async q => { await c.serve(q); throw new Error('deadline'); } }); c.S.db = { doc: () => ({ get: async () => ({ exists: true, data: () => J(army(db)) }) }) };
-  await c.ui.place({ d: 'D1', i: 0 }); await tick(); assert.deepEqual([c.S.nation.cfe, c.stock().iron], [undefined, 1e5 - 252]);
+  await c.ui.place({ d: 'D1', i: 0 }); await tick(); assert.deepEqual([c.S.nation.cfe, c.stock().iron], [undefined, 1e5 - 12]);
   /* not placed: kept, said, and used by the next one of the same price under the same id */
   let down = true; const d2 = world(), d = game(d2, { answer: q => { if (down) throw new Error('deadline'); return d.serve(q); } }); d.S.db = { doc: () => ({ get: async () => ({ exists: true, data: () => J(army(d2)) }) }) };
-  await d.ui.place({ d: 'D1', i: 0 }); await tick(); assert.match(text(d.page()), /252 iron, 84 oil, 63 goods are set aside for a refit that did not go through\. It goes to the next one, or give it back\./);
-  down = false; assert.equal(await d.ui.place({ d: 'D1', i: 0 }), true); assert.equal(d.asks[0].id, d.asks[1].id); assert.equal(d.stock().iron, 1e5 - 252, 'paid once');
-  down = true; await d.ui.place({ d: 'D1', i: 2 }); await tick(); d.ui.giveBack(); assert.deepEqual([d.stock().iron, d.S.nation.cfe], [1e5 - 252, undefined]);
+  await d.ui.place({ d: 'D1', i: 0 }); await tick(); assert.match(text(d.page()), /12 iron, 4 oil, 3 goods are set aside for a refit that did not go through\. It goes to the next one, or give it back\./);
+  down = false; assert.equal(await d.ui.place({ d: 'D1', i: 0 }), true); assert.equal(d.asks[0].id, d.asks[1].id); assert.equal(d.stock().iron, 1e5 - 12, 'paid once');
+  down = true; await d.ui.place({ d: 'D1', i: 2 }); await tick(); d.ui.giveBack(); assert.deepEqual([d.stock().iron, d.S.nation.cfe], [1e5 - 12, undefined]);
   /* twice at once */
   const e = game(world()); await Promise.all([e.ui.place({ d: 'D1' }), e.ui.place({ d: 'D1' })]); assert.equal(e.asks.length, 1);
 });
@@ -505,7 +510,7 @@ test('Keep current: the next battalion behind when a bay is free and the stock p
   g.X.shell(); assert.equal(g.followed, 'ca.refit-designs');
   const des = () => ({ docs: [...db.store.entries()].filter(([p]) => /\/des\//.test(p)).map(([p, r]) => ({ id: p.split('/').pop(), data: () => J(r) })) }), turn = async () => { for (let i = 0; i < 6; i++) await tick(); };
   g.des(des()); await turn(); /* it looks at once: the first tank battalion, in the Motor Pool’s bay */
-  assert.deepEqual(g.asks.slice(1).map(q => q.at), [{ d: 'D1', i: 0 }]); assert.match(g.toasts.at(-1), /^Keep current: 40 × Landship of the 1st Division in for refit, for 252 iron/);
+  assert.deepEqual(g.asks.slice(1).map(q => q.at), [{ d: 'D1', i: 0 }]); assert.match(g.toasts.at(-1), /^Keep current: 40 × Landship of the 1st Division in for refit, for 12 iron/);
   g.sync(); g.X.shell(); await turn(); assert.equal(g.asks.length, 2, 'not again within five seconds');
   g.T += 6000; g.X.shell(); await turn(); assert.deepEqual(g.asks.at(-1).at, { d: 'D1', i: 2 }, 'the Armoury’s bay is free: the rifles');
   g.sync(); g.T += 6000; g.X.shell(); await turn(); assert.equal(g.asks.length, 3, 'the second tank battalion does not wait in line: its bay is taken');
@@ -521,7 +526,7 @@ test('Keep current: the next battalion behind when a bay is free and the stock p
   { const z = world({ rs: {}, div: { kc: true } }), old = J(head(z)); await place(z, { d: 'D1', i: 0 }); await run(z, T0 + 9 * MIN); const y = game(z); y.T = T0 + 9 * MIN; y.CDV.head = old;
     assert.equal(await y.ui.keep(), false); assert.equal(y.asks.length, 0); y.sync(); assert.equal(await y.ui.keep(), true); assert.deepEqual(y.asks[0].at, { d: 'D1', i: 1 }); }
   /* oil for no tank: the rifles behind them go in, and the tanks when there is oil */
-  { const z = game(world({ rs: {}, div: { kc: true } }), { stock: { iron: 1e4, oil: 3, goods: 1e4 } }); assert.equal(await z.ui.keep(), true); assert.deepEqual(z.asks[0].at, { d: 'D1', i: 2 }); z.sync(); assert.equal(await z.ui.keep(), false); assert.equal(z.asks.length, 1); }
+  { const z = game(world({ rs: {}, div: { kc: true } }), { stock: { iron: 1e4, oil: 2, goods: 1e4 } }); assert.equal(await z.ui.keep(), true); assert.deepEqual(z.asks[0].at, { d: 'D1', i: 2 }); z.sync(); assert.equal(await z.ui.keep(), false); assert.equal(z.asks.length, 1); }
   /* off: no longer followed */
   g.sync(); await g.ui.setKeep('D1', false); g.sync(); g.X.shell(); assert.equal(g.stopped, true); assert.equal(g.CRF.key, '');
   /* another’s nation, a preview, the save not read yet, ca1 off: nothing goes in, nothing is taken */
@@ -551,7 +556,7 @@ test('dark: the ops and fields are ca1’s, and a real region refuses them while
 });
 
 test('the config: the numbers the issue names are the defaults; the minutes per mark wait for the portal', () => {
-  const E = CFG.entries; assert.deepEqual(['refit.share', 'refit.step', 'refit.minutes', 'refit.most', 'refit.weak'].map(k => E[k].def), [1, 0.01, 10, 120, 0.2]);
+  const E = CFG.entries; assert.deepEqual(['refit.share', 'refit.step', 'refit.minutes', 'refit.most', 'refit.weak'].map(k => E[k].def), [0, 0.01, 10, 120, 0.2]);
   assert.equal('def' in E['refit.perMark'], false); assert.deepEqual(Object.values(C.RF_CFG).sort(), Object.keys(E).filter(k => k.startsWith('refit.')).sort());
   for (const k of Object.values(C.RF_CFG)) { assert.equal(E[k].part, 'ca1'); assert.equal(E[k].issue, 821); if ('def' in E[k]) assert.equal(valueError(E[k], E[k].def), ''); }
   for (const k of Rf.REFIT_KEYS) assert.ok(k in E, k);
