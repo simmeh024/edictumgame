@@ -37,7 +37,7 @@ test('every piece is registered with its kind and its name, told about on the pa
   const say = cut('const SHP_SAY=', '\n};');
   for (const id of Object.keys(KINDS).filter(id => !['e-papercrane', 't-floatworld'].includes(id))) /* an emblem says its charge’s, an epithet its own */ assert.ok(new RegExp(`['{,]${id}':['"]`).test(say), `${id}: its line`);
   for (const w of ["if(shopOwns('floatpack'))out.push(...SHOP_IDS.floatpack);", "p==='floatpack'?shopFwWorn(n,c):", "floatpack:'the Floating World Pack'", "floatpack:'Floating World Pack'"]) assert.ok(src.includes(w), w);
-  assert.match(src, /const SHOP_ORDER=\[[^\]]*'floatpack'/); assert.match(src, /const SHOP_PRODUCTS=\[[^\]]*'medpack','floatpack'\]/, 'last of the products, so no index moves');
+  assert.match(src, /const SHOP_ORDER=\[[^\]]*'floatpack'/); assert.match(src, /const SHOP_PRODUCTS=\[[^\]]*'medpack','floatpack',/, 'after every older product, so no index moves');
 });
 
 test('each piece is drawn: its hooks, its styles, and the painted pictures in a lazy page of their own', () => {
@@ -159,11 +159,11 @@ test('Redecorate names it once the Shop sells it, or once it is the nation’s, 
 const E = createRequire(import.meta.url)('../src/anthem.js'), SK = 'matsuri', fp = a => createHash('sha256').update(JSON.stringify(a.tracks)).digest('hex').slice(0, 16);
 const rec = { s: 21, v: 2, st: SK, mo: 'playful', k: 2, sc: 'major', bpm: 104, du: 45, ins: ['flute', 'banjo', 'koto', 'bassgtr', 'taiko', 'kit'] }, recMin = { s: 9, v: 2, st: SK, mo: 'solemn', k: 9, sc: 'minor', bpm: 92, du: 30, ins: ['strings', 'harp', 'organ', 'drums'] };
 
-test('Summer Festival is the last style of the composer, the game and the server, of version 2, and never the Club’s', () => {
-  assert.equal(E.STYLES.at(-1), SK); assert.equal(E.STYLES.at(-2), 'macabre', 'after every older style, so no index moves'); assert.deepEqual(SV.STYLES, E.STYLES);
+test('Summer Festival is a style of the composer, the game and the server, of version 2, and never the Club’s', () => {
+  assert.equal(E.STYLES[E.STYLES.indexOf(SK) - 1], 'macabre', 'after every older style, so no index moves'); assert.deepEqual(SV.STYLES, E.STYLES);
   const sty = vm.runInNewContext(cut('const AN_STY=', ',AN_STY_C=').replace('const AN_STY=', '')); assert.deepEqual(J(sty), E.STYLES); assert.equal(E.NAMES[SK], 'Summer Festival');
   assert.ok(E.V2_STY.includes(SK) && !E.CLUB_STYLES.includes(SK)); assert.equal(E.need({ ...rec, v: 1 }), 2); assert.equal(anNeed(anNorm(rec)), 2); assert.equal(anNorm({ ...rec, v: 1 }), null); assert.ok(!anPremium(anNorm(rec)));
-  for (const w of ["['Floating World Pack',['matsuri']]]", "matsuri:'Summer Festival',", 'matsuri:104}', "matsuri:['flute','banjo','koto','bassgtr','taiko','kit']}", "matsuri:['an-matsuri','floatpack','Floating World Pack']", "comes with the ${AN_SHOP[st][2]} in the Shop`"]) assert.ok(src.includes(w), w);
+  for (const w of ["['Floating World Pack',['matsuri']]", "matsuri:'Summer Festival',", 'matsuri:104', "matsuri:['flute','banjo','koto','bassgtr','taiko','kit']", "matsuri:['an-matsuri','floatpack','Floating World Pack']", "comes with the ${AN_SHOP[st][2]} in the Shop`"]) assert.ok(src.includes(w), w);
   for (const i of rec.ins) assert.ok(!E.CLUB_INS || !E.CLUB_INS.includes(i), `${i} is everybody’s`);
 });
 
