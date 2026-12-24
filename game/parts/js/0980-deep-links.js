@@ -568,7 +568,7 @@ function woTargetCard(T,now){
   return `<section class="st-card wo-card"><h3 class="st-h">The front, by the odds</h3>
     <p class="hint">Every enemy hex your army can reach. Your army reaches 3 hexes past your border or your allies’.</p>
     <ul class="tg">${li}</ul>
-    <p class="hint" style="margin-top:12px">${rest?`${rest} more ${rest===1?'hex is':'hexes are'} within reach. `:''}${conqCap(S.nation)?esc(conqCap(S.nation)):rd.r<1?`Your army is not ready. The next readiness point arrives in ${esc(fmtDur(rd.next))}.`:`An attack uses 1 readiness point. You have ${rd.r} of ${rd.max}.`}</p>${gsMeter(S.nation)}</section>`;
+    <p class="hint" style="margin-top:12px">${rest?`${rest} more ${rest===1?'hex is':'hexes are'} within reach. `:''}${conqCap(S.nation)?esc(conqCap(S.nation)):rd.r<1?`Your army is not ready. The next readiness point arrives in ${esc(fmtDur(rd.next))}.`:`An attack uses 1 readiness point. You have ${rd.r} of ${rd.max}.`}</p>${gsMeter(S.nation)}<p class="hint">Captured cities: <b>${cqHeld(S.nation)} of ${cqCap(S.nation)}</b>.${cqFull(S.nation)?' There is no room to keep another.':''}</p></section>`;
 }
 /* what the war layer draws, in words, so it reads with the layer off and by a screen reader */
 function woGround(T,now){

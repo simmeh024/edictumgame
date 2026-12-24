@@ -45,7 +45,7 @@ test('the final assault: a move marks the siege fallen with the new capital, a l
   assert.ok(ref.indexOf('const besieged') < ref.indexOf('tx.set(sg.ref, doc)'), 'reads come first in the transaction');
   assert.match(ref, /doc = \{ \.\.\.sg\.data\(\), st: 'fell', ft: now, ni: next\.id\.slice\(0, 16\), nn: str\(next\.nm\), ci: String\(ci\)\.slice\(0, 16\), cb: builtKeys\(/);
   assert.match(ref, /_word: \{ kind: 'moved', to: d,/);assert.match(ref, /warWord\(db, w\.to, w\.kind \|\| 'fell', w\)/);
-  assert.match(ref, /const occ = Array\.isArray\(data\.occ\) \? data\.occ\.filter\(x => typeof x === 'string' && x\.length <= 16\)\.slice\(0, 40\) : \[\];/);
+  assert.match(ref, /const occ = Array\.isArray\(data\.occ\) \? data\.occ\.filter\(x => typeof x === 'string' && x\.length <= 16\)\.slice\(0, 300\) : \[\];/);
   /* a siege: a capital it lost before is no bar to another, and only the same capital's siege stands for it */
   assert.match(ref, /if \(x\.st === 'fell'\) \{ if \(typeof x\.ni !== 'string'\) return \{ ok: false, why: 'gone' \};/);
   assert.match(ref, /if \(x\.a === uid && x\.st === 'on' && x\.c === c && now - num\(x\.t\) <= callerMs\(SIEGE_MAX\)\)/);
@@ -158,7 +158,7 @@ function desk(cities, n, extra = {}) {
     npcCities: id => (id === 'npc-x' ? [{ id: 'cap', c: 14, b: ['farm'], cap: true }, { id: 'n', c: 13, b: ['farm', 'colossus', 'mill'] }] : []), NPC_SET: new Set(['npc-x']), TERR_AT: null, sealed: () => true,
     hash: s => [...s].reduce((a, ch) => a + ch.charCodeAt(0), 0), deskN: l => l.length, EDICT_KEEP: 10, nameOf: id => id, clone: o => JSON.parse(JSON.stringify(o)),
     dormSift: () => 0, NORM_HOOKS: [], ST_LOG: {}, NOTIF_K: {}, logLine: () => '', syncInbox: n => n, fill: s => s, answer() {}, dismiss() {}, applyEffects: (n, e) => { n.fx = e; return n; },
-    MAP_PANEL: [], COMMIT_HOOKS: [], wrFallsAt: () => [], cityList: n => n.cities || [], cityLabel: (n, c) => c.nm, CQ_MAX: 10, CITY_SLOTS: 4, BUILDINGS: { farm: {}, mill: {}, colossus: { w: 1 } },
+    MAP_PANEL: [], COMMIT_HOOKS: [], wrFallsAt: () => [], cityList: n => n.cities || [], cityLabel: (n, c) => c.nm, CQ_KEEP: 250, cqFull: () => '', cqKeeps: () => true, CITY_SLOTS: 4, BUILDINGS: { farm: {}, mill: {}, colossus: { w: 1 } },
     docOf: id => (id === 'v' ? { cities: [{ id: 'c1', c: 45, b: [{ k: 'farm', d: 1 }, { k: 'colossus', d: 1 }, { k: 'mill', d: 9e15 }] }] } : null), landName: () => 'the plain',
     wrLoot: () => ({ food: 10, goods: 10 }), stockNow: n => ({ ...(n.stock || {}) }), stockLimit: (n, r, v) => v, num0: v => +v || 0, roundStock: s => s, clamp: (v, a, b) => Math.max(a, Math.min(b, v)), GW_MAX: 40,
     cqGoodwill: (n, k) => { n.gwall = (n.gwall || 0) + k; }, toast() {}, Date, ...extra });
