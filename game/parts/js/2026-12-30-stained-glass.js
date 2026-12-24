@@ -271,8 +271,8 @@ function vtSeat(id,ink,nm,word,date,dev,fo){
 }
 
 /* ── 18. the Donor Panel, a motto frame (CSS): the tortoise on its knees on both sides, as whoever paid for a window is; the motto
-   stands without quotation marks ── */
-hero=(f=>function(n){const h=f.apply(this,arguments);return typeof h==='string'&&h.includes('mf-donor')?h.replace(/(<p class="hero-motto mf-donor">)“([\s\S]*?)”(<\/p>)/,'$1$2$3'):h;})(hero);
+   stands without quotation marks (on the own page a pencil stands between the last one and the end of the line) ── */
+hero=(f=>function(n){const h=f.apply(this,arguments);return typeof h==='string'&&h.includes('mf-donor')?h.replace(/(<p class="hero-motto mf-donor">)“([\s\S]*?)”(?=<)/,'$1$2'):h;})(hero);
 /* ── 19. Afternoon Light, a letter paper: leaded glass down the left side, and what the window throws across the sheet (--vt-strip and
    --vt-cast, CSS). Wherever it or the Donor Panel is shown on its own the pictures are asked for ── */
 const vtAsk=h=>{if(typeof h==='string'&&(h.includes('lp-i-afternoon')||h.includes('mf-donor')))vtArt();return h;};
