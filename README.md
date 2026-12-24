@@ -1659,7 +1659,9 @@ Data above. What is left for later, as numbers grow:
     is the same on every screen, so a cheat shows only on the cheat's own. It also flags a population
     beyond the nation's age and more conquests in a day than the replay counts.
   - *Races go by the server's time*: when two nations claim the same free hex or find the same site,
-    the stamps decide, not the times the records give themselves.
+    the stamps decide, not the times the records give themselves. The times read are kept in the browser
+    (IndexedDB `edictum-cache`, `race:<region>`) for 7 to 14 days, each only for the very claim it was
+    read for, so a page load asks only for those it has not seen (`raceKept`).
   - *The referee rolls the battles* (`functions/index.js`). An attack asks the server, which keeps the
     army's readiness (6 points, 8 with an Army Reserve, one back every 15 minutes or 10 with Rapid
     Mobilisation, plus the point a master spy's report gives, read from the saved report, one every
