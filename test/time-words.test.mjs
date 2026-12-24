@@ -19,7 +19,8 @@ function fn(name) {
   return html.slice(at + 1, i + 1);
 }
 const ctx = vm.createContext({});
-vm.runInContext(`const DAY=864e5;${fn('fmtDate')} ${fn('fmtTime')} ${fn('dayTail')} ${fn('fmtDur')} ${fn('fmtWait')} this.dayTail=dayTail;this.fmtWait=fmtWait;`, ctx);
+const kept = html.match(/\nconst FMT_Z=.*\n/)[0] + fn('fmtWith');
+vm.runInContext(`const DAY=864e5;${kept} ${fn('fmtDate')} ${fn('fmtTime')} ${fn('dayTail')} ${fn('fmtDur')} ${fn('fmtWait')} this.dayTail=dayTail;this.fmtWait=fmtWait;`, ctx);
 const H = 3600e3;
 
 test('the day after a clock time: today, tomorrow, a weekday within the week, then a date', () => {
@@ -57,4 +58,19 @@ test('one fmtWait is left, and it never says "24 h"', () => {
   assert.equal(ctx.fmtWait(864e5 + 3600e3), '1 day 1 hour');
   assert.equal(ctx.fmtWait(3 * 864e5), '3 days');
   assert.equal(ctx.fmtWait(5 * 60e3), '5 min');
+});
+
+test('dates and times read as the browser writes them, by formatters made once and kept (24 Dec 2026)', () => {
+  let made = 0; const DTF = function (...a) { made++; return new Intl.DateTimeFormat(...a); };
+  const c = vm.createContext({ Intl: { DateTimeFormat: DTF }, NUMP: { c: '24' } });
+  vm.runInContext(`${kept} ${fn('fmtDate')} ${fn('fmtTime')} this.T={fmtDate,fmtTime,FMT_Z};`, c);
+  const ts = [Date.UTC(2026, 0, 1, 23, 30), Date.UTC(2026, 6, 14, 22, 5), Date.UTC(2026, 11, 24), 0], d = t => new Date(t);
+  for (const t of ts) { assert.equal(c.T.fmtDate(t), d(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })); assert.equal(c.T.fmtTime(t), d(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })); }
+  assert.equal(made, 2, 'one for dates and one for times, however many lines');
+  c.NUMP.c = '12'; assert.equal(c.T.fmtTime(ts[0]), d(ts[0]).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }));
+  c.NUMP.c = '24'; let z = 'America/Mexico_City'; c.T.FMT_Z.f = () => z;
+  assert.equal(c.T.fmtTime(ts[0]), '17:30', 'the portal’s own zone while it shows'); assert.equal(c.T.fmtDate(ts[1]), '14 Jul 2026');
+  z = ''; assert.equal(c.T.fmtTime(ts[0]), '00:30', 'and the device’s again after it');
+  assert.equal(c.T.fmtDate('nonsense'), 'Invalid Date');
+  assert.ok(html.includes("FMT_Z.f=()=>admTzOn()?ADMTZ.z:'';"), 'the portal’s clock sets it');
 });
