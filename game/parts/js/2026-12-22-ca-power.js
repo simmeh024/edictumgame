@@ -71,7 +71,7 @@ warControls=(f=>function(x){
    kept, should the save be refused all the same (the other nation changed meanwhile) */
 declareWar=(f=>function(id){
   const x=findNation(id);if(!x||x.npc||x.me||!S.nation||!caHere('ca1')||warWith(id).war)return f.apply(this,arguments);
-  const args=arguments,go=()=>{const before=S.nation,r=f.apply(this,args);if(S.nation!==before&&S.nation.wars&&S.nation.wars[id]){const ops=[];actDiff(S.nation,before,[],ops,0);CPW.undo.set(id,ops);}return r;};
+  const args=arguments,go=()=>{const before=S.nation,r=f.apply(this,args);if(typeof cundMark==='function')cundMark(id,before);if(S.nation!==before&&S.nation.wars&&S.nation.wars[id]){const ops=[];actDiff(S.nation,before,[],ops,0);CPW.undo.set(id,ops);}return r;};
   const said=v=>{if(!v.out.why)return go();S.confirmWar=null;toast(v.out.say);if(S.view==='map')updateMapPanel();else render();};
   /* a casus belli between the two was weighed when it was sent: its war may begin (2026-12-23-ca-casus.js) */
   if(casReady(id))return go();
@@ -83,7 +83,7 @@ declareWar=(f=>function(id){
 /* a save refused for a war it declares (writeRemote): the war leaves the record, as if it had never been declared, and
    the save goes again. False when it was refused for something else */
 function cpwRefused(e){
-  if(!e||!['ca_war_small','ca_war_new','ca_war_casus'].includes(e.code)||!S.nation)return false;
+  if(!e||!/^ca_(war_(small|new|casus)|cas_[a-z]+|und_[a-z]+)$/.test(e.code)||!S.nation)return false;
   const id=e.details&&typeof e.details.d==='string'?e.details.d:'';if(!id||!S.nation.wars||!S.nation.wars[id])return false;
   const n=clone(S.nation);let ok=false;
   for(const op of CPW.undo.get(id)||[])try{if(actApply(n,op))ok=true;}catch(x){}

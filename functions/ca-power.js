@@ -23,7 +23,7 @@
                     attacked whatever the gap.
    Where it is asked:
      - at the declaration: when a casus belli is sent (functions/ca-casus.js, #840), and where that is switched off at
-       every save that starts a war with a player (functions/civic.js settleSave, warDeclared). A war let through is noted for the attacker, caForces/{uid}/dec/{foe} {w}: w the declaration's own time (t is when
+       every save that starts a war with a player (functions/civic.js settleSave, warDeclared). A war let through is noted for the attacker, caForces/{uid}/dec/{foe} {w, ho?}: w the declaration's own time (t is when
        the document was written, as in every one of them);
      - at every march's departure (functions/ca-march.js marchDepart, marchBarred): a war noted so was legal when it
        started, so it carries on whatever the two become; so does one the other nation declared, for attacking first gives
@@ -203,9 +203,10 @@ export async function warDeclared(tx, db, { uid, reg, before, n, ids, now = Date
   }
   return out;
 }
-/* then, with its writes: each noted for the attacker */
+/* then, with its writes: each noted for the attacker; one begun without a casus belli with ho, until when its attacker may
+   attack nothing there (functions/ca-undeclared.js, #843) */
 export function warNote(w, db, uid, { reg, parts, list, now = Date.now() }) {
-  for (const { d, t } of list) if (/^[A-Za-z0-9_-]{1,40}$/.test(d)) forcesSet(w, db, uid, { reg, parts, kind: DEC_COL, id: d, data: { w: t }, now });
+  for (const { d, t, ho } of list) if (/^[A-Za-z0-9_-]{1,40}$/.test(d)) forcesSet(w, db, uid, { reg, parts, kind: DEC_COL, id: d, data: { w: t, ...(ho ? { ho } : {}) }, now });
 }
 
 /* ── at a march's departure ── */

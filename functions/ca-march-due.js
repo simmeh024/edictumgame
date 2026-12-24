@@ -43,7 +43,7 @@ import { armyNow, forcesLoad, lossesSeal } from './ca-strength.js';
 import { rfSlow } from './ca-refit-core.js';
 import { ledgerShare } from './ca-ledger.js';
 import { caCfgLoad } from './ca-config.js';
-import { BASE_COL, BATTLE_COL, DEF_REST, DUG_READ_MAX, FIGHT_LATER, defendersOf, dice, fightCfg, fightOut, gridOf, groundAt, guardUnits, holdRef, landStays, victory } from './ca-fight.js';
+import { BASE_COL, BATTLE_COL, DEF_REST, DUG_READ_MAX, FIGHT_LATER, defendersOf, dice, fightCfg, fightOut, gridOf, groundAt, guardUnits, holdRef, landStays, surprised, victory } from './ca-fight.js';
 import { divAfter, healMs, refillMs, tollOf } from './ca-loss-core.js';
 import { deadAdd } from './ca-crew-core.js';
 import { bldEffects } from './ca-bld-core.js';
@@ -51,6 +51,7 @@ import { refereeKey, sealConquest } from './referee-key.js';
 import { regionMs } from './forbidden.js';
 import { nationText } from './nationtext.js';
 import { casusFought, casusLoad } from './ca-casus-due.js';
+import { undeclHold } from './ca-undeclared-hold.js';
 import { warOf } from './war-rules.js';
 
 /* the collection of a nation's marches under caForces/{uid} (functions/ca-forces.js FORCE_KINDS) */
@@ -144,7 +145,9 @@ function fightAt(tx, ev, m, L, ctx, foe, H) {
     at: ev.at, rest: regionMs(ctx.reg, DEF_REST), mcfg: C.march });
   /* the attacker's supply (#831): beyond its range from its base, once */
   const AD = A && plain(A.divs) ? A.divs[m.div] : null, out = !marchSupply(F.base, to, AD ? AD.units : [], cols, C.march).ok;
-  const r = fightOut({ A, D, div: m.div, cands, out, guard: guardUnits(F.na, C.guard, C.str), where, sea: m.sea === true, mountainTroops: F.mt, C,
+  /* nobody saw it coming (#843): its first battle has the surprise */
+  const su = surprised(m, { cands, there: moves.some(x => marchAt(x) === to), at: ev.at }, C);
+  const r = fightOut({ A, D, div: m.div, cands, out, surprise: su, guard: guardUnits(F.na, C.guard, C.str), where, sea: m.sea === true, mountainTroops: F.mt, C,
     roll: ctx.dice ? ctx.dice() : dice(), carry: { att: owed(FA.army, m.div), def: Object.fromEntries(cands.map(c => [c.div, owed(FD.army, c.div)])) } });
   const who = r.who, dd = who && !who.hg ? who.div : '';
   const id = ctx.db.collection(BATTLE_COL).doc().id, seal = (u, Fx, lost) => {
@@ -174,13 +177,13 @@ function fightAt(tx, ev, m, L, ctx, foe, H) {
     const field = !!(H && H.u === foe), land = field && H.ps === true ? foe : m.ow === true ? ev.u : m.fo;
     ls = land === ev.u ? 'own' : land !== foe ? 'field' : landStays({ mine: F.mine, them: F.them, uid: ev.u, foe, to, cols, now: ctx.now });
   }
-  /* what the attacker's page says of it: units lost, soldiers killed and wounded, and experience gained */
-  const cost = { lu: ta.c, lk: ta.k, lw: ta.w, xg: r.xp.att };
+  /* what the attacker's page says of it: units lost, soldiers killed and wounded, experience gained, and the surprise */
+  const cost = { lu: ta.c, lk: ta.k, lw: ta.w, xg: r.xp.att, ...(su ? { su } : {}) };
   const brief = us => us.map(u => ({ m: u.m, mk: u.mk, c: u.count }));
   tx.create(ctx.db.collection(BATTLE_COL).doc(id), {
     reg: ctx.reg, t: ev.at, at: ctx.now, by: ctx.by, c: to, a: ev.u, d: foe, x: ev.x, ad: m.div, dd, dug: !!(who && who.dug), hg: !!(who && who.hg),
     gp: r.gp, nd: cands.length, p: r.p, roll: r.roll, win: r.win, sa: r.att, sd: r.def, g: where, sea: m.sea === true, mt: F.mt === true, cv: F.conf.v ?? null,
-    ua: brief(r.units.att), ud: brief(r.units.def), lost: { a: la, d: ld }, men: { a: { k: ta.k, w: ta.w }, d: { k: td.k, w: td.w } }, xp: { a: r.xp.att, d: r.xp.def }, oa: out, od: !!(who && who.out), ...(r.win ? { ls } : {}),
+    ua: brief(r.units.att), ud: brief(r.units.def), lost: { a: la, d: ld }, men: { a: { k: ta.k, w: ta.w }, d: { k: td.k, w: td.w } }, xp: { a: r.xp.att, d: r.xp.def }, oa: out, od: !!(who && who.out), ...(su ? { su } : {}), ...(r.win ? { ls } : {}),
   });
   /* the first battle of a casus belli between the two (functions/ca-casus-due.js, #840) */
   casusFought(tx, ctx, ev.u, foe, id, ev.at);
@@ -226,7 +229,9 @@ export const MARCH_ARRIVE_DUE = Object.freeze({
     if (m.k === 'at' && L.foe && L.foe !== ev.u) {
       const foe = L.foe, [a, b] = await tx.getAll(ctx.db.doc('nations/' + ev.u), ctx.db.doc('nations/' + foe), { fieldMask: [...NATION_FIELDS, 'army'] });
       const mine = savedOf(a), them = b.exists && b.get('reg') === ctx.reg ? savedOf(b) : null, w = them ? warOf(mine, ev.u, them, foe, ctx.now) : null;
-      L.war = !!w && !w.surr;
+      /* nor in a war it began without a casus belli, before its first attack may set out (#843); an enemy on its own land is
+         always fought, as at the march's start */
+      L.war = !!w && !w.surr && (m.ow === true || !await undeclHold(tx, ctx.db, ev.u, foe, ctx.now));
       if (L.war) {
         const conf = ctx.conf || await caCfgLoad(ctx.now);
         await forcesFor(tx, ctx, [ev.u, foe]);
