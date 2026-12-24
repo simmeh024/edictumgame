@@ -252,5 +252,6 @@
  {"suite":"province-page","name":"The Provinces page: what needs you, one list, tabs, costs first, Undo, filling seats, and the sheet on a phone","script":"test:province-page","secs":33},
  {"suite":"retro-pack","name":"Retro Pack: thirty-five pieces of the seventies, the Sunken Lounge in Redecorate and Roller Rink in the Anthem Studio","script":"test:retro-pack","secs":37},
  {"suite":"idcard-pack","name":"Nation Identity Card Pack: the twenty pieces it grew by, four nation cards, the paper and its edge on the world map, the passport poster and the Visa Hall in Redecorate","script":"test:idcard-pack","secs":45},
- {"suite":"medieval-pack","name":"Medieval Pack: thirty-two pieces out of old books, the Scriptorium in Redecorate, Danse Macabre in the Anthem Studio, the strips and the wall on the map","script":"test:medieval-pack","secs":46}
+ {"suite":"medieval-pack","name":"Medieval Pack: thirty-two pieces out of old books, the Scriptorium in Redecorate, Danse Macabre in the Anthem Studio, the strips and the wall on the map","script":"test:medieval-pack","secs":46},
+ {"suite":"floating-world","name":"Floating World Pack: thirty-two pieces out of old woodblock prints, the Tea House in Redecorate, Summer Festival in the Anthem Studio, the mist and the red bridge on the map","script":"test:floating-world","secs":48}
 ]

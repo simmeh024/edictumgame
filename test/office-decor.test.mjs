@@ -67,16 +67,17 @@ test('the catalogue: carpets, sofas, desks, lamps and more, each with its pictur
      (test/new-year-gift.test.mjs), and Willow Street, the reward of the story (test/office-willow.test.mjs), and the Mead
      Hall, the Saga Pack's, with five loose pieces beside its hearth (test/saga-pack.test.mjs), and the Sunken
      Lounge, the Retro Pack's, with five more (test/retro-pack.test.mjs), and the Visa Hall, the Nation Identity
-     Card Pack's, with a second carpet and six more (test/idcard-pack.test.mjs) */
-  assert.equal(by.carpet.length, 26); assert.equal(by.sofa.length, 25); assert.equal(by.desk.length, 19); assert.equal(by.lamp.length, 19);
-  assert.equal(Object.keys(J0.cat).filter(k => k.startsWith('m_')).length, 81);
+     Card Pack's, with a second carpet and six more (test/idcard-pack.test.mjs), and the Scriptorium and the Tea House, the
+     Medieval and the Floating World Pack's, with six more each (test/medieval-pack.test.mjs, test/floating-world.test.mjs) */
+  assert.equal(by.carpet.length, 27); assert.equal(by.sofa.length, 26); assert.equal(by.desk.length, 20); assert.equal(by.lamp.length, 20);
+  assert.equal(Object.keys(J0.cat).filter(k => k.startsWith('m_')).length, 88);
   for (const [k, c] of Object.entries(J0.cat)) {
     assert.match(k, /^[a-z][a-z0-9_]{0,23}$/); assert.ok(c.label && c.w && c.h, k);
     assert.ok(has(`p_${k}.webp`) && has(`th_p_${k}.webp`), `${k}: picture and thumbnail`);
     if (c.role === 'desk') assert.ok(c.lead, `${k}: the leader sits at it`);
   }
   for (const f of J0.floors) assert.ok(has(`floor_${f.id}.webp`) && has(`th_floor_${f.id}.webp`), f.id);
-  assert.equal(J0.floors.length, 23); assert.equal(J0.paints.length, 22); assert.equal(J0.papers.length, 23);
+  assert.equal(J0.floors.length, 24); assert.equal(J0.paints.length, 23); assert.equal(J0.papers.length, 24);
   for (const p of J0.papers) assert.ok(/^#[0-9a-f]{6}$/i.test(p.bg) && Array.isArray(p.tiles), p.id);
   for (const p of J0.paints) assert.ok(/^#[0-9a-f]{6}$/i.test(p.c), p.id);
 });
@@ -88,7 +89,7 @@ test('six complete offices, each locked to its achievement, every piece of them 
      or from the Shop (the Mead Hall, test/saga-pack.test.mjs; the Sunken Lounge, test/retro-pack.test.mjs;
      the Visa Hall, test/idcard-pack.test.mjs) */
   assert.deepEqual(J0.sets.filter(s => !GIFT[s.id]).map(s => s.id), Object.keys(SETS));
-  assert.deepEqual(J0.sets.filter(s => GIFT[s.id]).map(s => s.id), ['winter', 'newyear', 'willow', 'meadhall', 'lounge', 'visahall', 'scripthall']);
+  assert.deepEqual(J0.sets.filter(s => GIFT[s.id]).map(s => s.id), ['winter', 'newyear', 'willow', 'meadhall', 'lounge', 'visahall', 'scripthall', 'teahouse']);
   for (const s of J0.sets) {
     if (GIFT[s.id]) continue;
     assert.equal(s.ach.id, SETS[s.id], `${s.id}: its achievement`);

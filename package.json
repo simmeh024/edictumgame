@@ -281,6 +281,7 @@
     "test:province-page": "python3 build.py && node test/province-page.mjs",
     "test:retro-pack": "python3 build.py && node test/retro-pack.mjs",
     "test:idcard-pack": "python3 build.py && node test/idcard-pack.mjs",
+    "test:floating-world": "python3 build.py && node test/floating-world.mjs",
     "test:medieval-pack": "python3 build.py && node test/medieval-pack.mjs",
     "perf:baseline": "node test/perf/baseline.mjs"
   },
