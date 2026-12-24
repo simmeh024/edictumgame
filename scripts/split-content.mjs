@@ -11,9 +11,15 @@
 // Until a file is in, each of its texts is an invisible placeholder (U+2063, eight zero-width digits, U+2063) that the
 // game swaps for the text when the file arrives (game/parts/js/0005-late-texts.js). A file that is in before the
 // game runs (a test, or a page that has it already) is used at once, so the game then sees plain text throughout.
+//
+// In the code, a table's texts are handed out in order (24 December 2026): the table's first text says its number,
+// __edictumAt(1615), and the ones after it only __edictumNext(), which is the next number. Written out, 38,000 numbers
+// that count up were 79 KB of game.js (brotli). It is right only where the texts are read once and in the order they are
+// written, so a text in a condition or a class, or in a table that is not a statement of the game's own function, keeps
+// its number, __edictumTexts[1615], which leaves the count alone.
 import {parse} from 'acorn';
 import {fileURLToPath} from 'node:url';
-const CATALOGS=new Set(['ISSUES','ECN_ISSUES','PLT_ISSUES','NB_ISSUES','EV_ISSUES','MIX_ISSUES','WND_ISSUES','MUS_ISSUES','WRK_ISSUES','SPT_ISSUES','NS_ISSUES','DEP_ISSUES','SHOW_ISSUES','BRD_ISSUES','CHN_ISSUES','CRS_ISSUES','GMB_ISSUES','PT_ISSUES','PRD_ISSUES','NBR_ISSUES','HX_ISSUES','DRL_ISSUES','ISL_ISSUES','ISD_ISSUES','MN_ISSUES','WAR2_ISSUES','WAR3_ISSUES','CQ_ISSUES','CC_ISSUES','RSV_ISSUES','LND_ISSUES','SK_ISSUES','SK_GEN','WAC_ISSUES','GS_ISSUES','PP_ISSUES','PTY_ISSUES','SK_TX','WS_STORY','XM_STORY','MC_STORY','REGIONS_EXTRA','NPCS_MER','NPC_VOICE','NPC_CULTURE','NPC_CITY_DEF','TX_CRS','TB_ISSUES','GR_ISSUES','AN_ISSUES','SN_ISSUES','BH_ISSUES','EC_ISSUES','CSG_ISSUES','GRU_ISSUES','MNY_ISSUES','ALY_ISSUES','LNU_ISSUES','JVE_ISSUES','SYS_ISSUES','IFX_ISSUES']);
+const CATALOGS=new Set(['ISSUES','ECN_ISSUES','PLT_ISSUES','NB_ISSUES','EV_ISSUES','MIX_ISSUES','WND_ISSUES','MUS_ISSUES','WRK_ISSUES','SPT_ISSUES','NS_ISSUES','DEP_ISSUES','SHOW_ISSUES','BRD_ISSUES','CHN_ISSUES','CRS_ISSUES','GMB_ISSUES','PT_ISSUES','PRD_ISSUES','NBR_ISSUES','HX_ISSUES','DRL_ISSUES','ISL_ISSUES','ISD_ISSUES','MN_ISSUES','WAR2_ISSUES','WAR3_ISSUES','CQ_ISSUES','CC_ISSUES','RSV_ISSUES','LND_ISSUES','SK_ISSUES','SK_GEN','WAC_ISSUES','GS_ISSUES','PP_ISSUES','PTY_ISSUES','SK_TX','WS_STORY','XM_STORY','MC_STORY','REGIONS_EXTRA','NPCS_MER','NPC_VOICE','NPC_CULTURE','NPC_CITY_DEF','TX_CRS','TB_ISSUES','GR_ISSUES','AN_ISSUES','SN_ISSUES','BH_ISSUES','EC_ISSUES','CSG_ISSUES','GRU_ISSUES','MNY_ISSUES','ALY_ISSUES','LNU_ISSUES','JVE_ISSUES','SYS_ISSUES','IFX_ISSUES','GWS_ISSUES','DAM_ISSUES','SX_ISSUES','HAL_ISSUES']);
 /* tables that are mostly words, not edicts (start-up ideas round two, 20 December 2026): their texts leave the game as
    the catalogues' do. Kept apart from the CATALOGS line, which tests read */
 export const TEXT_TABLES=['GV_BRIEF','RS_DATA','COL_SETS','CX_EVENTS','TUT_LISTS','POLICIES','SCR_GEN','GWS_PH','FL_KINDS','RS_LETTERS',
@@ -32,8 +38,11 @@ export const CORE=new Set(['REGIONS_EXTRA','NPCS_MER','NPC_VOICE','NPC_CULTURE',
 export const STORIES={WS_STORY:'ws',MC_STORY:'mc',XM_STORY:'xm'};
 /* the groups in id order: a text in two groups goes to the earlier (core before main before a story) */
 export const GROUPS=['core','main','ws','mc','xm'];
-const RESERVED=new Set(['__edictumTexts','__edictumCore','__edictumLate','__edictumRoots','__edictumRootNames']);
+const RESERVED=new Set(['__edictumTexts','__edictumCore','__edictumLate','__edictumRoots','__edictumRootNames','__edictumPos','__edictumAt','__edictumNext']);
 const FUNCTIONS=new Set(['FunctionExpression','FunctionDeclaration','ArrowFunctionExpression']);
+/* what may skip a text beside it, or read it later or more than once: a text in one of these keeps its own number */
+const UNSURE=new Set(['ConditionalExpression','LogicalExpression','ChainExpression','AssignmentPattern','ClassExpression','YieldExpression','AwaitExpression']);
+const unsure=n=>UNSURE.has(n.type)||n.type==='AssignmentExpression'&&/^(\|\||&&|\?\?)=$/.test(n.operator);
 /* the placeholder for text id i: U+2063, i in eight base-4 digits of zero-width characters, U+2063. Nothing shows on the
    page while it waits, and the game finds it again wherever it was copied (game/parts/js/0005-late-texts.js). */
 export const DIGITS='\u200B\u200C\u200D\u2060';
@@ -51,15 +60,19 @@ export function splitContent(source,opts={}){
     const req=node.properties.find(p=>key(p)==='req'&&FUNCTIONS.has(p.value.type));
     if(req&&!node.properties.some(p=>key(p)==='reqSrc'))edits.push({start:req.end,end:req.end,text:',reqSrc:'+JSON.stringify(source.slice(req.value.start,req.value.end))});
   }
-  let group='main';
+  /* the tables declared by a statement of the game's own function (or of the script itself): those run once, in order */
+  const game=gameBody(tree),ordered=new Set();
+  for(const st of [...tree.body,...(game?game.body:[])])if(st.type==='VariableDeclaration')for(const d of st.declarations)ordered.add(d);
+  let group='main',table=0,sure=false;
   function collect(node,parent){
     if(FUNCTIONS.has(node.type))return; // req() functions and other closures remain in the game.
+    if(sure&&unsure(node)){sure=false;collect(node,parent);sure=true;return;}
     if(node.type==='ObjectExpression')keepReqText(node);
     if(node.type==='TemplateLiteral'&&(node.expressions.length||parent?.type==='TaggedTemplateExpression'))return;
     const value=node.type==='Literal'&&typeof node.value==='string'?node.value:
       node.type==='TemplateLiteral'&&node.expressions.length===0?node.quasis[0].value.cooked:null;
     if(typeof value==='string'&&movable(value)&&!(parent?.type==='Property'&&parent.key===node)){
-      const e={start:node.start,end:node.end,text:null,value};edits.push(e);occ.push({e,group});return;
+      const e={start:node.start,end:node.end,text:null,value};edits.push(e);occ.push({e,group,table,sure});return;
     }
     children(node,collect);
   }
@@ -69,7 +82,7 @@ export function splitContent(source,opts={}){
       FUNCTIONS.has(node.type)&&node.params.some(p=>p.type==='Identifier'&&RESERVED.has(p.name)))
       throw new Error('Reserved content-table identifier is already used: '+(node.id&&node.id.name||'a parameter'));
     if(node.type==='VariableDeclarator'&&CATALOGS.has(node.id.name)&&node.init){
-      group=CORE.has(node.id.name)?'core':STORIES[node.id.name]||'main';collect(node.init,null);return;}
+      group=CORE.has(node.id.name)?'core':STORIES[node.id.name]||'main';table++;sure=ordered.has(node);collect(node.init,null);return;}
     children(node,visit);
   }
   visit(tree);
@@ -80,7 +93,12 @@ export function splitContent(source,opts={}){
   for(const {e} of occ){if(seen.has(e.value))continue;seen.add(e.value);byGroup[best.get(e.value)].push(e.value);}
   const ranges={};let n=0;
   for(const g of GROUPS){ranges[g]=[n,n+byGroup[g].length];byGroup[g].forEach((v,i)=>id.set(v,n+i));n+=byGroup[g].length;}
-  for(const {e} of occ)e.text='__edictumTexts['+id.get(e.value)+']';
+  let was=0,next=-1;
+  for(const {e,table:t,sure:ok} of occ){
+    const i=id.get(e.value);if(t!==was){was=t;next=-1;}
+    if(!ok){e.text='__edictumTexts['+i+']';continue;}
+    e.text=i===next?'__edictumNext()':'__edictumAt('+i+')';next=i+1;
+  }
   /* where a placeholder can be once the game has set itself up (rootNames) */
   const roots=rootNames(tree,opts.audit);
   // Join the pieces once: splicing each edit into the whole script copied it 13,000 times (about a minute).
@@ -101,6 +119,7 @@ export function splitContent(source,opts={}){
     'const __edictumLate={g:'+JSON.stringify(late)+',m:'+MARK_SRC+',done:{}},__edictumTexts=__edictumCore.slice();\n'+
     '{const L=window.__edictum.lt||[];for(const [k,a,b] of __edictumLate.g){const x=L.find(y=>y&&y[0]===k&&y[1]===a&&Array.isArray(y[2])&&y[2].length===b-a);'+
     'for(let i=a;i<b;i++)__edictumTexts[i]=x?x[2][i-a]:__edictumLate.m(i);if(x)__edictumLate.done[k]=1;}}\n'+
+    'let __edictumPos=0;const __edictumAt=i=>(__edictumPos=i+1,__edictumTexts[i]),__edictumNext=()=>__edictumTexts[__edictumPos++];\n'+
     code+'\n})();';
   const files={};
   for(const [g,a] of late)files[g]='(function(E){(E.lt=E.lt||[]).push('+JSON.stringify([g,a,byGroup[g]])+');if(E.ltIn)E.ltIn();})(window.__edictum=window.__edictum||{});';
@@ -109,14 +128,18 @@ export function splitContent(source,opts={}){
     /* every text file in load order: what a test runs before the code to see the game as it is once all have arrived */
     full:[content,...Object.values(files)].join('\n')};
 }
+/* the body of the function the whole game is in, if the script is one */
+function gameBody(tree){
+  const top=tree.body.find(s=>s.type==='ExpressionStatement'&&s.expression.type==='CallExpression'&&
+    FUNCTIONS.has(s.expression.callee.type)&&s.expression.callee.body.type==='BlockStatement');
+  return top?top.expression.callee.body:null;
+}
 /* Where a placeholder can be once the game has set itself up: every top-level binding of the game's function that an
    initialising statement mentioning a late catalogue also mentions (ISSUE_BY_ID, XM_KEYS…), and every binding those
    mention in turn, plus S, the game's state. With audit, every top-level binding that is not a function. */
 function rootNames(tree,audit){
-  const top=tree.body.find(s=>s.type==='ExpressionStatement'&&s.expression.type==='CallExpression'&&
-    FUNCTIONS.has(s.expression.callee.type)&&s.expression.callee.body.type==='BlockStatement');
-  if(!top)return {names:[],body:null};
-  const body=top.expression.callee.body,data=new Set();
+  const body=gameBody(tree),data=new Set();
+  if(!body)return {names:[],body:null};
   const FN=new Set(['FunctionExpression','ArrowFunctionExpression','ClassExpression']);
   const names=(p,out)=>{if(!p)return;if(p.type==='Identifier')out.push(p.name);else if(p.type==='ObjectPattern')p.properties.forEach(x=>names(x.value||x.argument,out));
     else if(p.type==='ArrayPattern')p.elements.forEach(x=>names(x,out));else if(p.type==='RestElement')names(p.argument,out);else if(p.type==='AssignmentPattern')names(p.left,out);};

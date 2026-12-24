@@ -266,6 +266,13 @@ where code can match it. The same round added 16 tables that are mostly words ra
 `POLICIES`, `GV_BRIEF`, `RS_DATA`, `COL_SETS`, `CX_EVENTS`, `TUT_LISTS`, the help and tutorial summaries and others),
 which took about 144 KB off `game.js`.
 
+Since 24 December 2026 the code hands a table's texts out in order. Only the table's first text says its number,
+`__edictumAt(1615)`; each one after it is `__edictumNext()`, the next number. The 38,000 numbers it used to write out only
+counted up, and were 79 KB of `game.js`. This is right only for a text that is read once, in the order it is written. So a
+text inside a condition, a `&&`, a `?.` or a class, or in a table that is not a statement of the game's own function, keeps
+its number (`__edictumTexts[1615]`), and every table starts from a number of its own. Nothing in the game's parts changes;
+`test/content.test.mjs` compares every table of the real game as the source has it and as the built code makes it.
+
 | File | What | When it loads |
 |---|---|---|
 | `texts.<hash>.js` | the regions' and computer nations' texts (`CORE`: `REGIONS_EXTRA`, `NPCS_MER`, `NPC_VOICE`, `NPC_CULTURE`, `NPC_CITY_DEF`), about 14 KB | before the game, as all text did until then |
