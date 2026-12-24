@@ -23,7 +23,7 @@ function load(o = {}) {
   const T = { byId: { me: 0, v: 1 }, owner: Object.assign({}, o.owner), list: [] };
   const S = { mode: 'world', nation: o.nation || null };
   const c = {
-    window: { EDICTUM_PROBE() {} }, Date, Math, JSON, Object, Array, Map, Set, WeakMap, String, Number, console, isFinite, DAY, S, OBS: '', PV: null,
+    window: { EDICTUM_PROBE() {}, addEventListener() {} }, Date, Math, JSON, Object, Array, Map, Set, WeakMap, String, Number, console, isFinite, DAY, S, OBS: '', PV: null,
     CQ_MAX: 50, CQ_LV: 10, CQ_HARD: 170, CQ_UNSETTLED: 14 * DAY, CX_UG_MAX: 5, BUILDINGS: { farm: { n: 'Farm' } }, BTIER: {}, BLD_ICO: {}, DC_GLYPH: {},
     MILESTONES: [{ p: 25, b: [] }, { p: 50, c: 8, city: 1, b: ['spaceport'] }], COMMIT_HOOKS: [], NORM_HOOKS: [], HELP_EXT: [], HELP_SUM: {}, HELP_CH: [['econ', 'Cities and the economy', ['cities', 'trade']]],
     clamp: (v, a, b) => Math.max(a, Math.min(b, v)), fmtPopShort: p => p + ' million', esc: s => String(s),
@@ -82,8 +82,8 @@ test('the edict says how much room there is before it is answered, and how to ma
   assert.match(note(nation(60, hall())), /The next upgrade of your Hall of Keys makes room for 10 more\./);
   assert.match(note(nation(110, hall({ ug: 5 }))), /Retooled to a Viceroy’s Court, your Hall of Keys makes room for 10 more\./);
   assert.match(note(nation(120, hall({ tr: 2, ln: 'viceroy' }))), /The next upgrade of your Viceroy’s Court makes room for 10 more\./);
-  assert.match(note(nation(170, hall({ tr: 2, ln: 'viceroy', ug: 5 }))), /No nation can hold more\. Until then this edict waits\.$/);
-  assert.match(note(nation(110, hall({ tr: 2, ln: 'concord' }))), /A House of Concord makes no more room\./);
+  assert.match(note(nation(170, hall({ tr: 2, ln: 'viceroy', ug: 5 }))), /No nation can hold more\. In peacetime you can abandon a captured city on the Cities page\. Until then this edict waits\.$/);
+  assert.match(note(nation(110, hall({ tr: 2, ln: 'concord' }))), /A House of Concord makes no more room\. In peacetime you can abandon/);
   const { P } = load({ nation: nation(1) });assert.equal(P.ckOptNote({ e: { ccr: 1 } }, nation(1), { id: 'cc-gates' }), '', 'only where a city is kept');
 });
 

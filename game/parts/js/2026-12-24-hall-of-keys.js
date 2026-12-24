@@ -16,7 +16,8 @@
    - At the limit an answer that would keep a city is turned back before anything is decided (answer), and the edict
      waits. Before today it was decided all the same and the city stayed under occupation for good; such a city comes
      back to the desk, once, when there is room (ckAgain).
-   The unlock, the price, the hours, the upkeep and the House of Concord's numbers are mine: tune them freely. */
+   The unlock, the price, the hours, the upkeep and the House of Concord's numbers were proposed with it and approved
+   on 24 December 2026 (docs/captured-cities.md). */
 const CK_K='keyhall',CK_POP=50,CK_DAYS=7,CK_LOY=10,CK_LOY_UG=2;
 /* the room it makes at its tier, line and upgrades (w: wlOf's {l, ln, u}, or null) */
 function ckRoom(w){if(!w)return 0;const u=clamp(w.u|0,0,CX_UG_MAX);return CQ_LV*(w.l>=2?CX_UG_MAX+1+(w.ln==='viceroy'?1+u:0):1+u);}
@@ -43,7 +44,7 @@ function ckAdvice(n){
   const more=!w?`A ${B} (from ${fmtPopShort(CK_POP)} people) makes room for ${CQ_LV} more, and ${CQ_LV} more with each upgrade`
     :w.l<2?w.u<CX_UG_MAX?`The next upgrade of your ${B} makes room for ${CQ_LV} more`:`Retooled to a ${BTIER.keyhall[2].lines.viceroy.n}, your ${B} makes room for ${CQ_LV} more`
     :w.ln==='viceroy'&&w.u<CX_UG_MAX?`The next upgrade of your ${BTIER.keyhall[2].lines.viceroy.n} makes room for ${CQ_LV} more`:'';
-  return more?more+'.':w.ln==='viceroy'?'No nation can hold more.':`A ${BTIER.keyhall[2].lines.concord.n} makes no more room.`;
+  return more?more+'.':`${w.ln==='viceroy'?'No nation can hold more':`A ${BTIER.keyhall[2].lines.concord.n} makes no more room`}. In peacetime you can abandon a captured city on the Cities page.`;
 }
 cqFull=(f=>function(n){const s=f.apply(this,arguments);return s?s+' '+ckAdvice(n):'';})(cqFull);
 
@@ -82,6 +83,38 @@ function ckAgain(n,old,now){
 }
 COMMIT_HOOKS.push(ckAgain);
 NORM_HOOKS.push((n,d)=>{if(typeof d.ckr==='number'&&isFinite(d.ckr)&&d.ckr>0)n.ckr=d.ckr;});
+
+/* ── a page from before today ── */
+/* A tab still on an older build keeps ten captured cities of a record and drops the rest, and the Hall with them. The
+   server puts back what such a page leaves out of a save (functions/city-keep.js) and knows it by what it lacks: cqw, the
+   count of what this page holds (captured cities, the Hall, the three lists of fates). An older page moves a field it
+   does not know to the private half, which the server does not read; but it keeps it in the copy it leaves in this
+   browser, so a copy whose count is not its own was cut, and is not signed again until the server has made it whole.
+   cqk is the server's own note on the saved record: read, and left out. */
+const ckPlaces=n=>(Array.isArray(n.cities)?n.cities:[]).concat(n.mvCap||[]),ckHasHall=n=>ckPlaces(n).some(c=>c&&(c.b||[]).some(b=>b&&b.k===CK_K));
+const ckLen=v=>Array.isArray(v)?v.length:0,ckSum=n=>[cqHeld(n),ckHasHall(n)?1:0,ckLen(n.ccd),ckLen(n.cqd),ckLen(n.czr)].join('.');
+/* more than a page from before today can hold */
+const ckMore=n=>!!n&&(cqHeld(n)>10||ckHasHall(n)||ckLen(n.ccd)>60||ckLen(n.cqd)>20||ckLen(n.czr)>60);
+NORM_HOOKS.push((n,d)=>{const w=d.cqw,k=d.cqk;if(typeof w==='string'&&w===ckSum(n))n.cqw=w;});
+COMMIT_HOOKS.push((n,old)=>{if(n&&!n.npc&&(n.cqw||ckMore(n)||ckMore(old)))n.cqw=ckSum(n);return [];});
+/* what the server put back, taken up here: v {c: cities, h: the Hall ({id, b}), l: the lists} */
+function ckTakeBack(v){
+  const n0=S.nation;if(!n0||n0.npc||!v||typeof v!=='object')return [];
+  const n=clone(n0),cs=n.cities=(Array.isArray(n.cities)?n.cities:[]).slice(),ids=new Set(cs.map(c=>c.id)),back=[];
+  let k=0,some=false;
+  for(const c of Array.isArray(v.c)?v.c:[]){
+    if(!c||typeof c.id!=='string'||ids.has(c.id))continue;const at=cs.findIndex(x=>x.c===c.c);if(at===0)continue;
+    if(at>0)cs[at]=c;else cs.push(c);ids.add(c.id);k++;}
+  if(k)back.push(k===1?'A captured city':`${k} captured cities`);
+  if(v.h&&v.h.b&&v.h.b.k===CK_K&&!ckHasHall(n)){const c=ckPlaces(n).find(c=>c.id===v.h.id);if(c){c.b=(c.b||[]).concat(v.h.b);back.push(`${k?'the':'The'} ${BUILDINGS[CK_K].n}`);}}
+  for(const f of ['ccd','cqd','czr'])if(v.l&&Array.isArray(v.l[f])){const key=x=>JSON.stringify(x),L=Array.isArray(n[f])?n[f]:[],have=new Set(L.map(key)),m=v.l[f].filter(x=>!have.has(key(x)));if(m.length){n[f]=m.concat(L).slice(-CQ_KEEP);some=true;}}
+  if(!back.length&&!some)return back;
+  if(back.length)n.cities=normCities(n);
+  n.cqw=ckSum(n);S.nation=n;saveLocal(n);render();
+  if(back.length)toast(`${list(back)} ${k===1&&back.length===1||!k?'is':'are'} back. A page still on an older version of Edictum had left ${k===1&&back.length===1||!k?'it':'them'} out of your nation.`);
+  return back;
+}
+window.addEventListener('edictum:saved',e=>{const v=e&&e.detail&&e.detail.cq;if(v)try{ckTakeBack(v);}catch(x){console.error('captured cities',x);}});
 
 /* ── the House of Concord ── */
 /* its upgrades, or -1 with none at work: nation n (index i of T). Asked for every captured city of the region, so kept
@@ -125,7 +158,7 @@ function ckHelp(){
         <li><b>${esc(L.viceroy.n)} (tier II):</b> ${CQ_LV} more with each step again, from ${ckAt(2,'viceroy',0)} to ${ckAt(2,'viceroy',5)} at gold II.</li>
         <li><b>${esc(L.concord.n)} (tier II):</b> the limit stays at ${ckAt(2,'concord',0)}. A captured city settles in ${ckDays(0)} days instead of 14 (${ckDays(5)} at gold II), and every captured city is ${ckLoy(0)} points more loyal (${ckLoy(5)} at gold II).</li></ul>
       <h3 class="help-h3">When there is no room left</h3>
-      <p>You can still take a city’s land. The edict about its fate waits on your desk until you make room, or until you raze the city, sack it or give it back.</p>
+      <p>You can still take a city’s land. The edict about its fate waits on your desk until you make room, or until you raze the city, sack it or give it back. In peacetime you can make room by abandoning a captured city on the Cities page.</p>
       <p>If you lose the ${esc(B.n)}, you keep every captured city you hold, but can take over no more until there is room again.</p>
       <h3 class="help-h3">Where to see it</h3>
       <p>The Cities page, the war office, the attack panel and the edict about each captured city say how many you hold and how many you may.</p>`;
@@ -144,4 +177,4 @@ Object.assign(DC_GLYPH,{
 /* its icon on the Cities page: a key under a pediment */
 BLD_ICO.keyhall='<path d="M3.5 20.5h17"/><path d="M4 9.5 12 4.5l8 5Z"/><path d="M5.5 20.5v-11M18.5 20.5v-11"/><circle cx="9.5" cy="15" r="1.9"/><path d="M11.4 15h5M14.4 15v1.8M16.4 15v1.8"/>';
 /* the test probe */
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CK=()=>({CK_K,ckRoom,ckAt,ckOf,ckLine,ckHelp,ckAdvice,ckOptNote,ckRefused,ckAgain,ckConcord,cqCap,cqHeld,cqFull,cqKeeps,cqUnsettled,ppLoyalty,answer,normCities,cityState,territory,myId,CC_ISSUES,CQ_ISSUES,CQ_MAX,CQ_HARD,BUILDINGS,BTIER,S});}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CK=()=>({CK_K,ckRoom,ckAt,ckOf,ckLine,ckHelp,ckAdvice,ckOptNote,ckRefused,ckAgain,ckConcord,ckSum,ckTakeBack,cqCap,cqHeld,cqFull,cqKeeps,cqUnsettled,ppLoyalty,answer,normCities,cityState,territory,myId,CC_ISSUES,CQ_ISSUES,CQ_MAX,CQ_HARD,BUILDINGS,BTIER,S});}catch(e){}

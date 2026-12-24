@@ -314,3 +314,23 @@ test('a save that leaves out a settled colony keeps it, tells the page, and keep
   assert.equal((await civic(q, saveOf(q, { founded }, { rev: 1 }))).sp, undefined);
   assert.equal(JSON.parse(nationText(await get('nations/' + q.uid))).sp, undefined);
 });
+
+/* 24 December 2026: a tab on a build from before that day keeps ten captured cities of a record and no Hall of Keys
+   (functions/city-keep.js; test/city-keep.test.mjs has the page's side) */
+test('a save by an older page keeps the captured cities and the Hall of Keys it could not see, and tells the page', async () => {
+  const p = await guest(), founded = Date.now() - 9 * 864e5, hall = { k: 'keyhall', s: founded, d: founded + 1, ug: 1 };
+  const cities = [{ id: 'cap', c: 1, nm: '', t: founded, b: [hall] }, ...Array.from({ length: 12 }, (_, i) => ({ id: 'q' + i, c: 10 + i, nm: 'Taken ' + i, t: founded, b: [], cq: 'Vesad' }))];
+  assert.equal((await civic(p, saveOf(p, { founded, cities, cqw: '12.1.0.0.0' }))).cq, undefined);
+  await sleep(1100);
+  const cut = [{ ...cities[0], b: [] }, ...cities.slice(1, 11)], r = await civic(p, saveOf(p, { founded, cities: cut, motto: 'From the old tab' }, { rev: 1 }));
+  assert.deepEqual(r.cq, { c: cities.slice(11), h: { id: 'cap', b: hall }, l: {} }, 'the page hears of it');
+  const n = JSON.parse(nationText(await get('nations/' + p.uid)));
+  assert.equal(n.motto, 'From the old tab'); assert.deepEqual(n.cities, cities); assert.deepEqual(n.cqk, ['q10', 'q11']);
+  await sleep(1100);
+  /* the older way of saving */
+  const d = saveOf(p, { founded, cities: cut }, { rev: 2 }), a = await civic(p, { op: 'authorizeSave', record: d.record, rev: 2, cap: 1 });
+  assert.deepEqual(JSON.parse(a.j).cities, cities); assert.equal(a.cq.c.length, 2);
+  /* a page that knows them gives one up */
+  await civic(p, saveOf(p, { founded, cities: cities.slice(0, 12), cqw: '11.1.0.0.0' }, { rev: 2 }));
+  const m = JSON.parse(nationText(await get('nations/' + p.uid))); assert.equal(m.cities.length, 12); assert.equal(m.cqk, undefined);
+});

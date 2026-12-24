@@ -29,6 +29,7 @@ import { ppCrateNew, ppCrateKeep, ppRecord, ppThemeNew, ppThemeKeep, ppHonoursNe
 import { flagUpOp, isFlagUpOp } from './flagup.js';
 import { pace, ipRule, ipOf } from './pace.js';
 import { spaceKeep, spaceText } from './space-keep.js';
+import { cityKeep, cityKept } from './city-keep.js';
 import { emSettle } from './embassy-rules.js';
 import { regionOnline } from './presence.js';
 import { regionChat, isRegionChatOp } from './regionchat.js';
@@ -185,7 +186,7 @@ async function permit(db, who, d, ctx = {}) {
   const { p, n } = await saveInput(db, who, d);
   let bare = [];
   const out = await db.runTransaction(async tx => {
-    const { e, result, sk, spKept, xmKept, rsKept, bqKept, founded, pvp, room, caBare } = await settleSave(tx, db, who, d, p, n);
+    const { e, result, sk, spKept, cqKept, xmKept, rsKept, bqKept, founded, pvp, room, caBare } = await settleSave(tx, db, who, d, p, n);
     bare = caBare;
     /* a permit for a new nation is a reservation (functions/efo.js): the region's room is held until the nation is
        seen written, so an abandoned permit leaves the region briefly pessimistic and never briefly overfull. The next
@@ -196,7 +197,7 @@ async function permit(db, who, d, ctx = {}) {
        this permit's z; a build from before saves j as it always did */
     const z = deflateNation(result.j);
     tx.create(ref, { ...result, z, sk, exp: Timestamp.fromMillis(Date.now() + 120000), authGeneration: who.generation, sensitive: !!(founded || pvp.length), nationGeneration: e.generation });
-    const bq = { ...(bqKept && bqKept.ok === false ? { bq: bqKept } : {}), ...(spKept.length ? { sp: n.sp } : {}) };
+    const bq = { ...(bqKept && bqKept.ok === false ? { bq: bqKept } : {}), ...(spKept.length ? { sp: n.sp } : {}), ...(cqKept ? { cq: cqKept } : {}) };
     if (d.zip === 1) { const { j, ...rest } = result; return { ...rest, z: z.toString('base64'), sk, permit: ref.id, xm: xmKept, rs: rsKept, ...bq }; }
     return { ...result, sk, permit: ref.id, xm: xmKept, rs: rsKept, ...bq };
   });
@@ -239,6 +240,9 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   /* a settled colony the page left out stays as the saved record had it (functions/space-keep.js, VIT-LPG31) */
   const spKept = e.saved.exists ? spaceKeep(n, before, Date.now()) : [];
   if (spKept.length) console.warn('space-kept', who.uid, p.reg, spKept.join());
+  /* and so do the captured cities and the Hall of Keys an older page cannot see (functions/city-keep.js) */
+  const cqKept = e.saved.exists ? cityKeep(n, before) : null;
+  if (cqKept) console.warn('cities-kept', who.uid, p.reg, cityKept(cqKept));
   // Validate changes, not the continued presence of old data. Guests can leave existing alliances.
   const founded = n.alli && (!before.alli || JSON.stringify(n.alli) !== JSON.stringify(before.alli));
   const attacks = Object.keys(n.wars || {}).filter(id => JSON.stringify(n.wars[id]) !== JSON.stringify(before.wars?.[id]));
@@ -357,7 +361,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     if (m && !m.i && isId(m.w) && m.w !== who.uid && !npcIds.has(m.w) && !/^(npc|office)-/.test(m.w) && typeof m.x === 'string' && m.x.trim() && Number.isSafeInteger(m.t) && m.t > 0)
       tx.set(db.doc('letters/' + who.uid + '~' + m.w + '~' + m.t), { by: who.uid, to: m.w, x: m.x.slice(0, 500), t: m.t, ts: FieldValue.serverTimestamp(), exp: Timestamp.fromMillis(now + 365 * DAY) });
   const result = { j: JSON.stringify(n), reg: p.reg, name: p.name, pop, army: p.army, cl: p.cl, updatedAt: p.updatedAt, rev: follows + 1 };
-  return { e, extra, before, result, sk: raceKeys(n, before), spKept, xmKept, rsKept, bqKept, founded, pvp, most, now, room, caBare };
+  return { e, extra, before, result, sk: raceKeys(n, before), spKept, cqKept, xmKept, rsKept, bqKept, founded, pvp, most, now, room, caBare };
 }
 
 /* ── the save in one trip (src/shim.js, saveNation) ──
@@ -502,7 +506,7 @@ export async function serverSave(db, whoP, uid, d, ctx = {}) {
       else if (step === 'delete') tx.delete(refs.s);
     }
     /* up: this server takes the lighter upload (deflated text, fingerprints of unchanged halves) */
-    return { rev: result.rev, pop: result.pop, xm: s.xmKept, rs: s.rsKept, ...(s.bqKept && s.bqKept.ok === false ? { bq: s.bqKept } : {}), ...(s.spKept.length ? { sp: n.sp } : {}), sv: 1, up: 1 };
+    return { rev: result.rev, pop: result.pop, xm: s.xmKept, rs: s.rsKept, ...(s.bqKept && s.bqKept.ok === false ? { bq: s.bqKept } : {}), ...(s.spKept.length ? { sp: n.sp } : {}), ...(s.cqKept ? { cq: s.cqKept } : {}), sv: 1, up: 1 };
   });
   if (bare.length) await undeclTell(db, bare);
   return out;
