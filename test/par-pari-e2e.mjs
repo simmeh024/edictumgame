@@ -406,7 +406,8 @@ await fresh(A);
 const back0 = await A.$eval('.prt-tc .prp-back', e => e.innerHTML).catch(() => '');
 await A.click('[data-prp="studio"]');
 check('the Card Studio opens for a look, and says it is kept from Vellum', await until(async () => /opens when your nation reaches Vellum/.test(await text(A, '.prp-studio')), 10000), await text(A, '.prp-studio'));
-check('seven kinds of piece, the classic ones chosen', (await A.$$('.prp-studio fieldset')).length === 7 && (await A.$$('.prp-opt.on')).length === 7 && (await A.$$('.prp-opt.lock')).length > 40);
+{ const L = await A.$$eval('.prp-studio fieldset', l => l.map(f => ({ n: f.querySelector('legend').textContent, shop: f.classList.contains('prp-st-shop'), on: [...f.querySelectorAll('.prp-opt.on')].map(b => b.dataset.v), lock: f.querySelectorAll('.prp-opt.lock').length }))), K = L.filter(f => !f.shop), win = L.find(f => f.n === 'When you win');
+  check('six kinds of piece, the classic ones chosen, and what plays when you win: nothing, the Club’s scene locked', K.length === 6 && K.every(f => f.on.length === 1) && K.reduce((n, f) => n + f.lock, 0) > 40 && !!win && win.on.join() === '' && win.on.length === 1 && win.lock >= 1, JSON.stringify(L)); }
 /* Aland once reached Vellum */
 await fetch(doc('ppLadder/' + uids[0]) + '?updateMask.fieldPaths=top', { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { top: { integerValue: '2' } } }) });
 await fresh(A);
