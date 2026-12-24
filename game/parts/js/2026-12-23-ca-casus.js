@@ -18,13 +18,15 @@
    their own (0850-land-deals.js, D.cas); the tribute counts here (casTribs), in both nations' stock.
    A war may begin without one too, at a price (#843): 2026-12-24-ca-undeclared.js. It is a document here as the others are,
    with nd true.
+   What it demands can still be done once the war is on, which ends it (#844); the war itself, its score and its end are
+   2026-12-24-ca-wars.js.
    Dark: followed, drawn and sent only where Citadel Ares 1 is on and its lever Casus belli is open (casHere): the
    Forbidden Reach while the switch is off. The outermost elements carry data-ca="ca1". */
 /* live: the region's, while their time runs or, settled, until their days are over; out, in: this nation's, until their senders are free again; f: the form open */
 const CCB={key:'',off:[],reads:0,live:new Map(),out:new Map(),in:new Map(),err:'',f:null,busy:false,t:0,asked:0,ph:'',seen:null,opener:null,see:new Map(),act:Date.now()};
 const casHere=()=>caHere('ca1')&&caLvHere('cb');
 LZ_API.cacasuscore=()=>({});
-LZ_API.cacasus=()=>({S,CCB,MAP,HEX_R,HEX_W,NPC_SET,esc,list,cap1,render,toast,go,fmtDate,MAP_NUM,stockNow,ldSetAside,ldGiveBack,ldEscOf,ldPayWords,ldNetPay,ldTotal,ldStep,can:()=>!OBS&&!PV&&!!S.nation&&S.mode==='world',peaceWhen,placePhrase,nameOf,findNation,myId,territory,cityList,cityLabel,cityState,alliancesOf,hexDist,caCfg,regMs,lzMod,cpwVs,casName,casFade,casZone,casClock,CAS_READY,alliesOf,declareWar:id=>declareWar(id),reach:()=>!!REG&&REG.id===CA_REG,cundBtn:x=>typeof cundBtn==='function'?cundBtn(x):'',casOf,casHold,casSeen,casGone,casDraw,casTick,casLeft,centerMain,updateMapPanel,redrawMaps,NEAR_Z});
+LZ_API.cacasus=()=>({S,CCB,MAP,HEX_R,HEX_W,NPC_SET,esc,list,cap1,render,toast,go,fmtDate,MAP_NUM,stockNow,ldSetAside,ldGiveBack,ldEscOf,ldPayWords,ldNetPay,ldTotal,ldStep,can:()=>!OBS&&!PV&&!!S.nation&&S.mode==='world',peaceWhen,placePhrase,nameOf,findNation,myId,territory,cityList,cityLabel,cityState,alliancesOf,hexDist,caCfg,regMs,lzMod,cpwVs,casName,casFade,casZone,casClock,CAS_READY,alliesOf,declareWar:id=>declareWar(id),reach:()=>!!REG&&REG.id===CA_REG,cundBtn:x=>typeof cundBtn==='function'?cundBtn(x):'',casOf,casHold,casSeen,casGone,casDraw,casTick,casLeft,warOf:c=>cwrOf(c.u,c.d),warCas:cwrCas,centerMain,updateMapPanel,redrawMaps,NEAR_Z});
 /* the latest between this nation and nation id that is not closed, whoever sent it; or null. The next can be sent only when
    the one before it has run out, so the latest is the one that may stand */
 function casOf(id){const now=Date.now();let best=null;for(const M of [CCB.out,CCB.in])for(const c of M.values())if((c.u===id||c.d===id)&&c.open===true&&c.a>now&&(!best||c.at>best.at))best=c;return best;}
@@ -168,7 +170,7 @@ function casNews(){
   /* one that waits for this player is shown once the server knows they are here, and has said until when they can answer */
   const told=c=>{const s=CCB.see.get(c.id);return !casWaits(c,now)||!!s&&!s.busy;};
   for(const c of CCB.in.values()){if(on(c)&&!c.brk&&!c.o){if(told(c))add(c,'',c.w);}else if(c.st==='war'&&c.wb!==S.uid&&c.a>now&&warWith(c.u).war)add(c,'w',0);else if(set(c)&&c.g.o)add(c,'g',0);}
-  for(const c of CCB.out.values()){if(on(c)&&c.o)add(c,'o',0);else if(set(c)&&!c.g.o)add(c,'g',0);}
+  for(const c of CCB.out.values()){if(on(c)&&c.o)add(c,'o',0);else if(set(c)&&!c.g.o&&!c.g.war)add(c,'g',0);}
   return out.sort((a,b)=>a.t-b.t)[0]||null;
 }
 setInterval(()=>{try{
@@ -194,17 +196,17 @@ NOTIF_SOURCES.push((n,now)=>{
     if(c.brk)say(c.brk,`${who} did not hand over the land it agreed to. Your casus belli stands again.`);
     if(c.st==='on'&&c.ws&&!c.aw&&!c.o&&now<c.w)say(c.w-c.ws,`${who} has until ${peaceWhen(c.w,now)} to answer your casus belli.`);
     if(c.st==='on'&&c.o)say(c.o.at,`${who} makes you a counter-offer. Take it, or begin the war once its time to answer has passed.`);
-    if(c.st==='gave'){if(!c.g.o)say(c.g.at,`${who} gives in to your casus belli. There is no war.`);if(c.hon)say(c.g.ok,`You have won without a shot: ${who} met your demands.`);continue;}
+    if(c.st==='gave'){if(!c.g.o&&!c.g.war)say(c.g.at,`${who} gives in to your casus belli. There is no war.`);if(c.hon)say(c.g.ok,`You have won without a shot: ${who} met your demands.`);continue;}
     if(c.st==='on'&&(c.nw||now>=c.w)&&now<=c.x)say(c.w,`${c.nw?`Nobody has played ${who} for 14 days, so there is no time to answer.`:`The time you gave ${who} has passed.`} You may begin the war until ${peaceWhen(c.x,now)}.`);
     else if(c.st==='idle')say(c.x,`Your casus belli to ${who} ended without a battle. The region has taken note: it counts against your reputation${casBluff(S.uid)>now?` until ${fmtDate(casBluff(S.uid))}`:''}.`);}
   return out;
 });
 /* a nation's name now, or as it was when the casus belli was sent */
 function casName(id,was){const x=findNation(id);return x?x.n.name:was||'A nation';}
-HAP_REGION_SOURCES.push(()=>casHere()?[...CCB.live.values()].filter(c=>!c.nd).map(c=>({t:c.at,txt:`${esc(casName(c.u,c.un))} has sent ${esc(casName(c.d,c.dn))} a casus belli${c.st==='on'?c.nw?', and may begin the war at once':`, and waits for its answer until ${esc(peaceWhen(c.w,Date.now()))}${c.aw?' at the latest':''}`:''}.`})).concat([...CCB.live.values()].filter(c=>c.st==='gave').map(c=>({t:c.g.at,txt:`${esc(casName(c.d,c.dn))} ${c.g.o?`and ${esc(casName(c.u,c.un))} settle their casus belli`:`gives in to the casus belli of ${esc(casName(c.u,c.un))}`}. There is no war.`}))):[]);
+HAP_REGION_SOURCES.push(()=>casHere()?[...CCB.live.values()].filter(c=>!c.nd).map(c=>({t:c.at,txt:`${esc(casName(c.u,c.un))} has sent ${esc(casName(c.d,c.dn))} a casus belli${c.st==='on'?c.nw?', and may begin the war at once':`, and waits for its answer until ${esc(peaceWhen(c.w,Date.now()))}${c.aw?' at the latest':''}`:''}.`})).concat([...CCB.live.values()].filter(c=>c.st==='gave'&&!c.g.war).map(c=>({t:c.g.at,txt:`${esc(casName(c.d,c.dn))} ${c.g.o?`and ${esc(casName(c.u,c.un))} settle their casus belli`:`gives in to the casus belli of ${esc(casName(c.u,c.un))}`}. There is no war.`}))):[]);
 DISPATCH_SOURCES.push(ctx=>{
   if(!ctx||(ctx.reg&&ctx.reg!==REG.id)||!casHere())return [];const out=[],K=lzMod('cacasuscore'),sorry=m=>m.some(x=>x.k==='sorry');
-  for(const c of casAll().values())if(c.st==='gave'&&c.g.at>=ctx.from&&c.g.at<ctx.to){const a=casName(c.u,c.un),b=casName(c.d,c.dn);
+  for(const c of casAll().values())if(c.st==='gave'&&!c.g.war&&c.g.at>=ctx.from&&c.g.at<ctx.to){const a=casName(c.u,c.un),b=casName(c.d,c.dn);
     out.push({t:c.g.at,sec:'world',kick:'No war',h:c.g.o?`${a} and ${b} settle`:`${b} gives in to ${a}`,b:`${c.g.o?`${a} took what ${b} offered instead of its demands`:`${b} met every demand of ${a}’s casus belli`}.${K?` It will ${K.casList(c.g.m)}.`:''}${sorry(c.g.m)?` “We regret the offence we gave ${a}, and we say so in public,” said the government of ${b}, in public.`:''} There is no war.`,who:[c.u,c.d],w:9,k:'casusg:'+c.id});}
   for(const c of casAll().values()){if(!(c.at>=ctx.from&&c.at<ctx.to)||c.st==='void'||c.nd)continue;const a=casName(c.u,c.un),b=casName(c.d,c.dn),R=K&&K.CAS_REASONS[c.r];
     out.push({t:c.at,sec:'world',kick:'Ultimatum',h:c.nw?`${a} sends ${b} an ultimatum`:`${a} gives ${b} until ${fmtTime(c.w)}${c.aw?' at the latest':''}`,b:`${R?R.s+' So says':'So says'} ${a}, whose envoy delivered a casus belli to ${b}.${K?` It demands that ${b} ${K.casList(c.m)}.`:''} ${c.nw?`Nobody has given an order in ${b} for 14 days, so there is no time to answer, and the war may begin at once.`:c.aw?`Its time to answer runs from when its government is next at its desk. A war may begin by ${peaceWhen(c.w,ctx.to)} at the latest.`:`From ${peaceWhen(c.w,ctx.to)} a war may begin.`}`,who:[c.u,c.d],w:9,k:'casus:'+c.id});}

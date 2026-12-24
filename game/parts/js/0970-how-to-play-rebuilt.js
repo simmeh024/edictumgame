@@ -137,6 +137,7 @@ const GLOSS=[
   ['veto(?:es|ed)?','Veto','Dismisses an edict and leaves your nation as it was.','issues'],
   ['crisis|crises','Crisis','An edict with a twelve-hour clock. When the clock runs out, the minister it names decides in your name.','issues'],
   ['renown','Renown','An alliance’s standing, earned by its members playing, trading and fighting together. It raises the alliance’s level.','alli'],
+  ['captured cit(?:y|ies)','Captured city',()=>`A city taken in war, or a free city, settlement or tribe that joined you. Each nation may hold ${CQ_MAX}, more with a Hall of Keys.`,'captured'],
   ['truce','Truce','After peace, a time in which neither side may declare war again.','war'],
   ['Registered Nations?','Registered Nation','A nation linked to a Google, Discord, Microsoft or email sign-in. It can do everything, on every device.','account-types'],
   ['Guest Nations?','Guest Nation','A nation not yet linked to a sign-in. It plays on this device, and a few things wait until you link one.','account-types'],
@@ -256,6 +257,9 @@ function helpForYou(n,k){
     add('Cities',()=>{const {T,mi}=TM();return `${cityList(n).filter(c=>!c.cq).length} of ${Math.min(maxCities(T,mi),MAX_CITIES)} you may found now`;});
     if(onMap)add('The next city opens',()=>{const {T,mi}=TM();const w=nextCityWhen(n,myArea(T,mi));return w?esc(helpTxt(w)):null;});
     add('A new city costs',()=>esc(costText(CITY_COST)));
+  }else if(k==='captured'){
+    add('Captured cities',()=>`${cqHeld(n)} of ${cqCap(n)} you may hold`);
+    add('Your Hall of Keys',()=>typeof ckHelpHall==='function'?esc(ckHelpHall(n)):'');
   }else if(k==='trade'){
     const st=stockNow(n),rt=stockRates(n),cap=stockCap(n);
     for(const r of RES)add(cap1(resName(r)),()=>`${fmtStock(st[r]||0)} of ${fmt0(cap)}, ${(rt[r]||0)>=0?'+':'−'}${fmtAmt(Math.abs(rt[r]||0))} a day`);
@@ -266,6 +270,7 @@ function helpForYou(n,k){
   }else if(k==='war'){
     add('Army',()=>esc(brig(n)));
     add('Readiness',()=>{const r=readiness(n,now);return `${r.r} of ${r.max}${r.next?`, the next in ${esc(fmtDur(r.next))}`:''}`;});
+    add('Captured cities',()=>`${cqHeld(n)} of ${cqCap(n)} you may hold`);
     add('Declaring war',()=>canFeature(n,'war')?(pol(n).pacifistConstitution?'Forbidden by your Pacifist Constitution':'Open to you'):`From ${esc(fmtPopShort(featureAt('war')))} people`);
   }else if(k==='spies'){
     add('Agents free',()=>{const a=agents(n,now);return `${a.r} of ${a.max}${a.r<a.max&&a.next?`, the next in ${esc(fmtDur(a.next))}`:''}`;});
@@ -1082,7 +1087,7 @@ function wrSiegeBox(x){
   if(theirs){const at=wrSiegeReady(theirs);
     parts.push(`<p class="wr-sg"><b>${esc(x.n.name)} besieges ${esc(S.nation.capital)}.</b> ${now<at?`Its final assault can come from ${esc(peaceWhen(at,now))}.`:'Its final assault can come at any moment.'} Fortify the capital, win back land, call your allies, or surrender.</p>`);
     if(x.npc)parts.push(`<p class="hint wr-sg">A computer nation makes no final assault: the siege lifts when its time is up, with a peace, or with a surrender.</p>`);
-    parts.push(S.wrSurr===x.id?`<div class="wr-surr" role="group" aria-label="Surrender"><p class="dz-sure">Surrender to ${esc(x.n.name)}? The war ends on current lines, ${esc(S.nation.name)} pays ${Math.round(TRIB_SHARE*100)}% of its spare materials in tribute for 14 days, and a truce holds for 14 days.</p><div class="row"><button class="btn danger solid" data-act="wr-surr" data-id="${esc(x.id)}">Yes, surrender</button><button class="btn ghost" data-act="wr-surr-no">Fight on</button></div></div>`
+    parts.push(S.wrSurr===x.id?`<div class="wr-surr" role="group" aria-label="Surrender"><p class="dz-sure">Surrender to ${esc(x.n.name)}? The war ends on current lines, ${esc(S.nation.name)} pays ${Math.round(TRIB_SHARE*100)}% of its spare materials in tribute for 14 days, and a truce holds for ${truceWord(x.id,true)}.</p><div class="row"><button class="btn danger solid" data-act="wr-surr" data-id="${esc(x.id)}">Yes, surrender</button><button class="btn ghost" data-act="wr-surr-no">Fight on</button></div></div>`
       :`<div class="row"><button class="btn ghost" data-act="wr-surr-ask" data-id="${esc(x.id)}">Surrender…</button></div>`);}
   return parts.length?`<div class="wr-siege">${parts.join('')}</div>`:'';
 }

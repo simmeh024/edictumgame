@@ -194,7 +194,7 @@ export function nationDetail(id, r, now) {
   const days = [];
   for (let i = 29; i >= 0; i--) { const d = dayKey(now - i * DAY); days.push({ d, ...(perDay[d] || {}) }); }
   /* a city keeps its name (nm) but the capital, named by the nation's own capital field (cityLabel in the game) */
-  const cities = arr(r.cities).filter(obj).slice(0, 60).map(c => ({ nm: str(c.nm, 40) || str(r.capital, 40), t: num(c.t), cap: !c.nm && !!r.capital,
+  const cities = arr(r.cities).filter(obj).slice(0, 300).map(c => ({ nm: str(c.nm, 40) || str(r.capital, 40), t: num(c.t), cap: !c.nm && !!r.capital,
     b: arr(c.b).filter(b => obj(b) && typeof b.k === 'string').map(b => ({ k: b.k.slice(0, 16), s: num(b.s), d: num(b.d), ug: Number.isInteger(b.ug) ? b.ug : 0, tr: Number.isInteger(b.tr) ? b.tr : 1,
       up: obj(b.uu) && num(b.uu.d) > now ? num(b.uu.d) : 0 })) }));
   const stock = {}, S = obj(r.stock) || {};

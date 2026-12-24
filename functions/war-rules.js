@@ -81,7 +81,7 @@ export const MIL_DRILL = 0.2, MIL_DRILL_UG = 0.02;
 /* the upgrade blocks of the best finished building k in a record's cities (0 to 5), or -1 with none */
 export function milBlocks(rec, k, now) {
   let best = -1;
-  for (const c of Array.isArray(rec && rec.cities) ? rec.cities.slice(0, 200) : []) {
+  for (const c of Array.isArray(rec && rec.cities) ? rec.cities.slice(0, 300) : []) {
     for (const b of Array.isArray(c && c.b) ? c.b.slice(0, 40) : []) {
       if (!b || b.k !== k || !(num(b.d) <= now)) continue;
       let u = Number.isInteger(b.ug) && b.ug >= 1 && b.ug <= 5 ? b.ug : 0;
@@ -115,7 +115,7 @@ export const CONQ_BASE = 28, CONQ_STEP = 5, CONQ_SLACK = 2, GS_BLITZ = 0.1, CONQ
 /* the best finished General Staff in a record's cities: its tier (0 none, 1, 2) and line */
 export function gsTier(rec, now) {
   const out = { t: 0, ln: '' };
-  for (const c of Array.isArray(rec && rec.cities) ? rec.cities.slice(0, 200) : []) {
+  for (const c of Array.isArray(rec && rec.cities) ? rec.cities.slice(0, 300) : []) {
     for (const b of Array.isArray(c && c.b) ? c.b.slice(0, 40) : []) {
       if (!b || b.k !== 'staffhq' || !(num(b.d) > 0 && num(b.d) <= now)) continue;
       let t = Number.isInteger(b.tr) && b.tr >= 2 ? 2 : 1, ln = t >= 2 && typeof b.ln === 'string' ? b.ln : '';

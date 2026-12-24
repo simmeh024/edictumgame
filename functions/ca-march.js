@@ -69,12 +69,14 @@ import { rfKept } from './ca-div-core.js';
 import { jvLive } from './venture-rules.js';
 import { caParts, caRegionOf } from './ca-gate.js';
 import { caCfgLoad, caCfgGet } from './ca-config.js';
-import { warOf, shielded, conqCapOf, CONQ_WIN } from './war-rules.js';
+import { num, warOf, shielded, conqCapOf, CONQ_WIN } from './war-rules.js';
 import { rdModsOf } from './ca-ready.js';
 import { RD_KEYS, rdFast, rdMax, rdNow, rdOf, rdStep } from './ca-ready-core.js';
 import { GROUND_MAX, MARCH_WHY, groundChange, groundOwners, MARCH_HOLD, marchAt, marchCfg, marchCheck, marchHolds, marchHome, marchPace, marchRefund, marchRules, marchShare, marchTimes, marchSea } from './ca-march-core.js';
 import { MARCH_COL, MARCH_DUE_WHY, NATION_FIELDS, savedOf } from './ca-march-due.js';
 import { DUG_READ_MAX, holdRef } from './ca-fight.js';
+import { warRead } from './ca-war-due.js';
+import { peaceLay } from './ca-war-core.js';
 import { marchBarred } from './ca-power.js';
 import { undeclHold } from './ca-undeclared-hold.js';
 
@@ -263,22 +265,23 @@ export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.
     if (q.h.some((c, i) => q.g[i] === 'h' && !holds.has(c))) throw refuse('ca_mar_hold');
   }
   const base = mine.docs.map(s => ({ id: s.id, ...s.data() })).find(b => b.id === D.b && b.reg === reg) || null;
-  const rec = savedOf(nat);
+  /* its war with each of them, which the server may have ended before their games have written it down (#844) */
+  const rec = savedOf(nat), wars = await Promise.all(R.foes.map(f => warRead(tx, db, reg, uid, f, parts))), seen = R.foes.map((f, i) => peaceLay(wars[i], uid, rec, f, foeSnaps[i] && foeSnaps[i].exists ? savedOf(foeSnaps[i]) : {}, now));
   /* at war with every nation whose land it crosses, and its target out of its days of grace */
   R.foes.forEach((f, i) => {
-    const s = foeSnaps[i], them = s && s.exists && s.get('reg') === reg ? savedOf(s) : null, w = them ? warOf(rec, uid, them, f, now) : null;
+    const s = foeSnaps[i], them = s && s.exists && s.get('reg') === reg ? seen[i].them : null, w = them ? warOf(seen[i].mine, uid, them, f, now) : null;
     if (!w || w.surr) throw refuse('ca_mar_war', { d: f });
     if (f === R.fo && shielded(them, now)) throw refuse('ca_mar_grace', { d: f });
   });
   /* in a war it began without a casus belli its first march sets out hours later (#843, functions/ca-undeclared-hold.js). An enemy
      on its own land is always fought */
-  for (const f of R.foes) {
-    const ho = ow && f === R.fo ? 0 : await undeclHold(tx, db, uid, f, now);
+  for (const [i, f] of R.foes.entries()) {
+    const ho = ow && f === R.fo ? 0 : await undeclHold(tx, db, uid, f, now, num(seen[i].them.wars?.[uid]?.t));
     if (ho) throw refuse('ca_mar_bare', { d: f, until: ho });
   }
   /* nor on a nation too small to attack, or new (#839, functions/ca-power.js), unless the war started legally: the server
      let its declaration through, or the other side declared it. An enemy on its own land is always fought */
-  const B = await marchBarred(tx, db, { uid, reg, vals: cfg.vals, mine: rec, now, foes: R.foes.map((f, i) => [f, savedOf(foeSnaps[i])]).filter(([f]) => !(ow && f === R.fo)) });
+  const B = await marchBarred(tx, db, { uid, reg, vals: cfg.vals, mine: rec, now, foes: R.foes.map((f, i) => [f, seen[i].them]).filter(([f]) => !(ow && f === R.fo)) });
   if (B) throw new HttpsError('failed-precondition', B.say, { code: B.why === 'people' || B.why === 'power' ? 'ca_mar_small' : 'ca_mar_new', d: B.d, by: B.why, ...(B.until ? { until: B.until } : {}) });
   /* an attack spends a readiness point, at its base's speed on the region's clock, and takes a place in the conquest cap */
   let rd = null;

@@ -308,6 +308,10 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `undecl.blame` | Days a war begun without a casus belli counts against its attacker's reputation; nothing while unset | *set in the portal* | #843 |
 | `undecl.wait` | Hours before the first attack may set out in a war begun without a casus belli | 12 hours | #843 |
 | `undecl.weary` | How much faster a war begun without a casus belli wears its attacker down | 1.5 times | #843 |
+| `war.hold` | Hours the attacker must hold all the land it demands before the war ends with its demands met | 24 hours | #844 |
+| `war.idle` | Days without a battle won by the attacker after which a war ends | 7 days | #844 |
+| `war.max` | Days a war lasts at the most | 21 days | #844 |
+| `war.truce` | Days of truce between two players' nations after any peace | 30 days | #844 |
 
 ## 7. The balance simulation
 
