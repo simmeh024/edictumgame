@@ -43,7 +43,8 @@ Code:
   the whole one.
 - **Losses**: units a battle takes from a battalion in refit are gone, and what was paid for them too. The rest are raised
   when the time is up.
-- **Called off** before it is done, a refit gives back its whole price, and the units keep the mark they have.
+- **Called off** before it is done, a refit gives back what was paid for the units that are still there (`rfBack`): the whole
+  price when none was lost. The units keep the mark they have.
 - **The warning**: from 5 marks behind (`MARKS_BEHIND` in `functions/ca-div-core.js`, `RF_WARN` here), a battalion's line
   shows it in a frame and the division's weaknesses name how many units are that far behind. The attack order (#826) can ask
   `divTraits` for the same line.
@@ -113,7 +114,7 @@ As an order's (`docs/ca-orders.md` › The materials), with its own two fields a
   page looks for the payment in the army record's `rfp`: there, it is let go; not there, it waits for the next refit of that
   price or is given back when the player asks;
 - what a refit called off gives back waits in `rfo`. The page puts it into the stock and lists it in `n.cfb`, in one commit,
-  so it happens once. It goes back in full, above the warehouses' limit too. The next op drops what is listed.
+  so it happens once. All of it goes back, above the warehouses' limit too. The next op drops what is listed.
 
 ## Keep current
 
@@ -188,8 +189,9 @@ switch is off; `forcesGate`, `forcesSet`, `ledgerSeal` and `dueAdd` refuse again
 6. While a battalion is in refit or waits for a bay, its division cannot march or disband, and that battalion trades no
    units. The 20% counts only in a bay.
 7. Units just built may join a battalion in refit.
-8. A refit called off gives back everything paid, up to the moment it is done, and turns Keep current off for its division.
-9. What was paid for units lost in battle during a refit is not given back.
+8. A refit called off gives back what was paid for the units still there, up to the moment it is done, and turns Keep
+   current off for its division.
+9. What was paid for units lost in battle during a refit is not given back, whether it is finished or called off.
 10. The reserve's battalions can be refitted one by one. Keep current is for divisions alone.
 11. Keep current works only while the game is open, takes one battalion for each free bay, and spends from the whole stock:
     there is no amount it leaves alone. A battalion the stock cannot pay for does not hold up a cheaper one.

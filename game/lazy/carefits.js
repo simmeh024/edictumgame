@@ -88,9 +88,9 @@
   }
   /* calling off: what comes back */
   function offHTML(L, at, now) {
-    const C = K(), R = C.rfOff(L, at, now), whole = at.i === undefined && at.d !== undefined, kc = at.d !== undefined && L.divs[at.d] && L.divs[at.d].kc;
-    const back = !Object.keys(R.p).length ? '' : ` ${corCost(R.p)} ${Object.keys(R.p).length === 1 && !(R.p.gold > 1) ? 'comes' : 'come'} back to your stock.`;
-    return `<div class="cdv-form crf-form" role="group" aria-label="Call off the refit"><p>${R.why ? esc(C.RF_WHY[R.why]) : `${whole && R.list.length > 1 ? `All ${R.list.length} refits stop` : 'The refit stops'}, and the units keep the mark they have.${esc(back)}${kc ? ' Keep current goes off for this division.' : ''}`}</p>` + (at.d === undefined ? said(at) : '')
+    const C = K(), R = C.rfOff(vals(), L, at, now), whole = at.i === undefined && at.d !== undefined, kc = at.d !== undefined && L.divs[at.d] && L.divs[at.d].kc;
+    const back = !Object.keys(R.p).length ? '' : ` ${corCost(R.p)} ${Object.keys(R.p).length === 1 && !(R.p.gold > 1) ? 'comes' : 'come'} back to your stock.`, gone = R.lost ? ` What was paid for ${plural(R.lost, 'unit', 'units')} lost in battle does not come back.` : '';
+    return `<div class="cdv-form crf-form" role="group" aria-label="Call off the refit"><p>${R.why ? esc(C.RF_WHY[R.why]) : `${whole && R.list.length > 1 ? `All ${R.list.length} refits stop` : 'The refit stops'}, and the units keep the mark they have.${esc(back)}${esc(gone)}${kc ? ' Keep current goes off for this division.' : ''}`}</p>` + (at.d === undefined ? said(at) : '')
       + `<div class="row">${R.why ? '' : btn('off-go', at, 'Call it off', CDV.busy) + ' '}<button type="button" class="btn ghost small" data-crf="cancel">${R.why ? 'Close' : 'Keep going'}</button></div></div>`;
   }
 

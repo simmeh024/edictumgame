@@ -6,7 +6,7 @@
 //     a line is built those waiting move up, and none is ever later than it was (against a simulation);
 //   - the preview is the charge: what the page's own copy works out is what the server takes and keeps;
 //   - the ops, on a fake Firestore: paid once however often it is sent, from the saved record; every refusal; refused while
-//     ca1 is off in a real region; called off, the whole price back, listed until the game has taken it;
+//     ca1 is off in a real region; called off, the price back of the units still there, listed until the game has it;
 //   - the resolver: done when its time is up, sealed in the ledger mark by mark; units lost in battle meanwhile are not
 //     raised; a battle, a batch and a refit in one run keep one ledger and one army;
 //   - what a battalion in refit cannot do: march, disband, take or give units; and that it defends at −20%, while in a bay
@@ -315,6 +315,34 @@ test('units lost in battle meanwhile are not raised, and a battalion lost altoge
   assert.deepEqual(r.ev.map(e => [e.ok, e.why, e.r && e.r.c]), [[false, 'ca_rf_due', undefined], [true, undefined, 25], [true, undefined, 40]]);
   assert.deepEqual(army(db).div.D1.s.map(s => [s.m, s.u, s.pk, !!s.rf]), [[LAND, { 6: 25 }, 40, false], [LAND, { 6: 40 }, 40, false]]);
   assert.deepEqual([count(db, LAND, 6), count(db, RIF, 1), count(db, RIF, 2)], [65, 0, 0]); assert.equal(L.ledgerVerify(head(db), []).ok, false);
+});
+
+test('called off after a battle: only what was paid for the units still there, as at a refit’s end', async () => {
+  const db = world(), id = newId(); await place(db, { d: 'D1' }, { id });
+  assert.deepEqual(slot(db, 0).rf.p, { iron: 252, oil: 84, goods: 63 });
+  await db.runTransaction(async tx => { const Fx = (await St.forcesLoad(tx, db, ['nA'])).get('nA');
+    St.lossesSeal(tx, Fx, { reg: REG, parts: OFF, o: 'resolver', r: 'b', lost: [{ div: 'D1', i: 0, m: LAND, mk: 1, c: 15 }, { div: 'D1', i: 2, m: RIF, mk: 1, c: 60 }], now: T0 + 1 }); });
+  /* the page says so first, and it is what the server gives */
+  const g = game(db), left = { iron: 157, oil: 52, goods: 39 };
+  g.CDV.ui = { rfoff: { d: 'D1', i: 0 } }; assert.match(text(g.page()), /The refit stops, and the units keep the mark they have\. 157 iron, 52 oil, 39 goods come back to your stock\. What was paid for 15 units lost in battle does not come back\./);
+  const a = await callOff(db, { d: 'D1', i: 0 }, T0 + 2);
+  assert.deepEqual([a.n, a.p, a.rfo], [1, left, [{ id: id + '_0', r: left, t: T0 + 2 }]]); assert.deepEqual(slot(db, 0).u, { 1: 25 });
+  /* the second battalion lost none: its whole price. The rifles are gone, and their refit with them */
+  const p1 = slot(db, 1).rf.p, b = await callOff(db, { d: 'D1' }, T0 + 3); assert.deepEqual([b.n, b.p], [1, p1]);
+});
+
+test('what comes back, by chance: the whole price with no unit lost, nothing with none left, and never more than the price of those still there', () => {
+  const R0 = rnd(1330);
+  for (let i = 0; i < 400; i++) {
+    const vals = { ...VALS, 'refit.share': [1, 0, 0.5][i % 3] }, to = 2 + Math.floor(R0() * 30), u = {}, still = {};
+    for (let k = 0; k < 3; k++) u[1 + Math.floor(R0() * (to - 1))] = 1 + Math.floor(R0() * 40);
+    for (const [mk, c] of Object.entries(u)) { const k = Math.floor(R0() * (c + 1)); if (k) still[mk] = k; }
+    const p = C.rfPrice(vals, u, to, TANK), rf = { to, u, p }, whole = C.rfBack(vals, { u: { ...u, [to]: 3 }, rf }), part = C.rfBack(vals, { u: { ...still, [to]: 3 }, rf });
+    assert.deepEqual(whole, { p, lost: 0 }); assert.deepEqual(C.rfBack(vals, { u: { [to]: 9 }, rf }), { p: {}, lost: sum(u) }); assert.equal(part.lost, sum(u) - sum(still));
+    const own = C.rfPrice(vals, still, to, TANK); for (const r of Object.keys(p)) { const x = part.p[r] || 0, y = own[r] || 0; assert.ok(x <= y && x >= y - 2, `${r}: ${x} of ${y}`); }
+  }
+  /* no price left in the config: by the units alone */
+  assert.deepEqual(C.rfBack({}, { u: { 1: 5 }, rf: { to: 6, u: { 1: 10 }, p: { iron: 21 } } }), { p: { iron: 10 }, lost: 5 });
 });
 
 /* ── what a battalion in refit cannot do ── */

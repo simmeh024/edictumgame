@@ -200,13 +200,28 @@ function rfPlan(X, at, now) {
 const rfMade = (x, i, { pay, now, cv, due }) => ({ id: pay + '_' + i, to: x.to, u: { ...x.u }, n: x.n, s: x.s, ms: x.ms, p: { ...x.p }, at: now, cv: pos(cv) ? cv : 0, due });
 
 /* ── calling off, and the end ── */
-/* the refits of what `at` names that can be called off at time now: those not done. → {why, b, list: [{at, sl, r}], p: what
-   comes back} */
-function rfOff(L, at, now) {
+/* what a refit called off gives back: what was paid for the units that are still there, as at its end (rfDone). Those a
+   battle took are gone, and what was paid for them too. Each mark weighs as it did in the price, and what is not a whole
+   material is not given back; with no unit lost it is the whole price. → {p, lost: how many units are gone} */
+function rfBack(vals, sl) {
+  const r = sl.rf;
+  let all = 0, still = 0, lost = 0;
+  for (const [mk, c] of Object.entries(r.u)) {
+    const k = Math.min(c, own(sl.u, mk) ? sl.u[mk] : 0), w = rfShare(vals, Math.max(0, r.to - Number(mk))) || 1;
+    all += c * w; still += k * w; lost += c - k;
+  }
+  if (!lost) return { p: { ...r.p }, lost };
+  const p = {};
+  for (const [m, x] of Object.entries(r.p)) { const y = Math.floor(x * still / all + 1e-6); if (y > 0) p[m] = y; }
+  return { p, lost };
+}
+/* the refits of what `at` names that can be called off at time now: those not done. → {why, b, list: [{at, sl, r, p: what
+   comes back for it}], p: what comes back for all, lost: the units gone from them} */
+function rfOff(vals, L, at, now) {
   const N = rfNamed(L, at);
-  if (N.why) return { why: N.why, b: '', list: [], p: {} };
-  const list = N.list.filter(x => x.sl.rf && rfState(x.sl.rf, now) !== 'done').map(x => ({ ...x, r: x.sl.rf }));
-  return { why: list.length ? '' : 'ca_rf_none', b: N.b, list, p: rfSum(list.map(x => x.r.p)) };
+  if (N.why) return { why: N.why, b: '', list: [], p: {}, lost: 0 };
+  const list = N.list.filter(x => x.sl.rf && rfState(x.sl.rf, now) !== 'done').map(x => ({ ...x, r: x.sl.rf, ...rfBack(vals, x.sl) }));
+  return { why: list.length ? '' : 'ca_rf_none', b: N.b, list, p: rfSum(list.map(x => x.p)), lost: list.reduce((t, x) => t + x.lost, 0) };
 }
 /* a battalion whose refit is done: {sl: it with the units that are still there at their new mark, and no refit; c: how many;
    entries: what the army ledger seals (kind refit, one a mark, r the refit)} */
@@ -253,5 +268,5 @@ function rfInput(d) {
 function rfOffInput(d) { const at = plain(d) ? placeOf(d.at) : null; return at && rvOk(d.rv) ? { rv: d.rv, at } : null; }
 /* Keep current on or off: {rv, d, on} */
 const rfKeepInput = d => (plain(d) && rfIdOk(d.d) && rvOk(d.rv) && typeof d.on === 'boolean' ? { rv: d.rv, d: d.d, on: d.on } : null);
-return Object.freeze({RF_FAC, RF_CFG, RF_KEYS, RF_PAY, rfPayOf, RF_WARN, RF_PAID, RF_WHY, rfOld, rfBehind, rfShare, rfPrice, rfSum, rfMinutes, rfEnd, rfState, rfSlow, rfAt, rfDeal, rfFirst, rfNamed, rfPlan, rfMade, rfOff, rfDone, rfKeep, rfInput, rfOffInput, rfKeepInput, RF_ID, RF_BACK});
+return Object.freeze({RF_FAC, RF_CFG, RF_KEYS, RF_PAY, rfPayOf, RF_WARN, RF_PAID, RF_WHY, rfOld, rfBehind, rfShare, rfPrice, rfSum, rfMinutes, rfEnd, rfState, rfSlow, rfAt, rfDeal, rfFirst, rfNamed, rfPlan, rfMade, rfBack, rfOff, rfDone, rfKeep, rfInput, rfOffInput, rfKeepInput, RF_ID, RF_BACK});
 };

@@ -11,7 +11,7 @@
        (dup) and never paid twice.
 
      civic({op: 'caRefitOff', rv, at}) → {ok, rv, army, n, p}
-       The refits of what `at` names called off: each gives its whole price back, kept on the army record (rfo: [{id, r, t}])
+       The refits of what `at` names called off: each gives back what was paid for the units still there, kept on the army record (rfo: [{id, r, t}])
        until the game has put it in the stock, once, and listed it in the saved record (n.cfb). The battalions waiting for a
        bay move up. A division whose refit is called off no longer keeps current.
 
@@ -122,14 +122,14 @@ export async function refitPlace(tx, db, { uid, reg, parts, cfg, q, now, dueAdd,
 export async function refitCall(tx, db, { uid, reg, parts, cfg, q, now, dueAdd, dueDrop }) {
   const N = await readFor(tx, db, { uid, reg, cfg }), back = listOf(N.saved, REFIT_BACK);
   if (q.rv !== N.rv) throw refuse('ca_rf_stale', { rv: N.rv });
-  const R = rfOff(N.L, q.at, now);
+  const R = rfOff(cfg.vals, N.L, q.at, now);
   if (R.why) throw refuse(R.why);
   if (listOf(N.army, 'rfo').filter(x => x && !back.includes(x.id)).length + R.list.length > RF_BACK) throw refuse('ca_rf_back');
   const fs = new Set();
   for (const { sl, r } of R.list) { fs.add(RF_FAC[officeOf(sl.m)]); if (r.due) dueDrop(tx, db, r.due); delete sl.rf; }
   if (q.at.d) delete N.L.divs[q.at.d].kc;
   for (const f of fs) if (f && N.bases[R.b]) redeal(tx, db, { uid, L: N.L, b: R.b, f, bays: ordLines(cfg.vals, N.bases[R.b], f) || 1, now, add: (w, e) => dueAdd(w, db, { reg, parts, now, ...e }), drop: dueDrop });
-  const { rec, data } = writeArmy(tx, db, uid, { reg, parts, army: N.army, rv: N.rv, L: N.L, more: { rfo: R.list.filter(x => Object.keys(x.r.p).length).map(x => ({ id: x.r.id, r: x.r.p, t: now })) }, back, now });
+  const { rec, data } = writeArmy(tx, db, uid, { reg, parts, army: N.army, rv: N.rv, L: N.L, more: { rfo: R.list.filter(x => Object.keys(x.p).length).map(x => ({ id: x.r.id, r: x.p, t: now })) }, back, now });
   return { ok: true, rv: N.rv + 1, army: rec, rfo: data.rfo || [], n: R.list.length, p: R.p };
 }
 
