@@ -96,9 +96,9 @@ export function casusKept(tx, db, c, { reg, parts, heads, pub, kept, o, now }) {
 }
 /* it was not: the land was not handed over. It stands again, with casus.stand days to begin its war, and is not answered a
    second time (brk). → the document, not written */
-export function casusBroken({ g: _g, o: _o, ...c }, now, vals, ms) {
+export function casusBroken({ g, o: _o, ...c }, now, vals, ms) {
   const x = Math.max(c.x, now + ms(num(vals && vals[CAS_CFG.stand]) * 86400000));
-  return { ...c, st: 'on', live: true, open: true, brk: now, x, a: Math.max(c.a, x) };
+  return { ...c, st: 'on', live: true, open: true, brk: now, x, a: Math.max(g && num(g.a0) ? g.a0 : c.a, x) };
 }
 
 /* and when it had ended their war, the peace falls with it, and so does its truce (#844): the war may begin again */

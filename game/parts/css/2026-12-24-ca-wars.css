@@ -1,0 +1,18 @@
+/* Citadel Ares: a war's score and the card of its peace (#844; game/lazy/cawar.js) */
+.cwr{margin:6px 0 10px}
+.cwr p{margin:6px 0}
+.cwr-score{margin:4px 0 10px}
+.cwr-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;color:var(--ink-2)}
+.cwr-h span{flex:1 1 0;min-width:0;overflow-wrap:anywhere}.cwr-h span:last-child{text-align:right}.cwr-h b{color:var(--ink);text-align:center}
+.cwr-bar{position:relative;height:12px;margin-top:4px;border-radius:6px;background:var(--track);overflow:hidden}
+.cwr-bar::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink)}
+.cwr-bar i{position:absolute;top:0;bottom:0}.cwr-bar .up{right:50%;background:var(--up)}.cwr-bar .down{left:50%;background:var(--down)}
+.cwr-end{padding:8px 12px;border-left:3px solid var(--down);background:var(--sheet-2)}
+.cwr-card{position:relative}
+.cwr-seal{float:right;width:64px;height:64px;margin:-6px 0 6px 14px}
+.cwr-seal path{fill:var(--down)}.cwr-seal circle{fill:var(--down);stroke:var(--sheet);stroke-width:1.5}.cwr-seal .in{fill:none}
+.cwr-seal .leaf{fill:none;stroke:var(--sheet);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cwr-pair{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}.cwr-pair span:not(.mflag){color:var(--ink-2)}
+.cwr-kind{margin-top:10px!important;font-weight:700}
+.cwr-dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;margin:12px 0 0}
+.cwr-dl div{padding:6px 0;border-top:1px solid var(--rule-2)}.cwr-dl dt{font-size:13px;color:var(--ink-2)}.cwr-dl dd{margin:0;font-weight:600;overflow-wrap:anywhere}

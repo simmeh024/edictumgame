@@ -218,9 +218,9 @@ test('a nation deleted takes its wars with it', async () => {
   const db = await atWar(); assert.match(read('functions/ca-forces.js'), /\[WAR_COL, 'a'\], \[WAR_COL, 'd'\]/); assert.equal(W.WAR_COL, 'caWars'); assert.ok(war(db)); assert.ok(F.forcesForget);
 });
 test('sealed letters: what each side reads', () => {
-  const n = { hold: 24, idle: 7, max: 21, truce: 30 }, w = (k, att) => D.peaceWords({ an: 'Ardent', dn: 'Brask', w: k, n }, att);
+  const n = W.warSpans(VALS, ms => ms), w = (k, att, T = n) => D.peaceWords({ an: 'Ardent', dn: 'Brask', w: k, T }, att);
   assert.equal(w('held', true).body, 'You held all the land you demanded for 24 hours, so the war is over and the land is yours. A truce holds for 30 days.'); assert.equal(w('idle', false).title, 'You held out against Ardent'); assert.equal(w('max', true).body, 'It lasted 21 days, the longest a war can. Each side keeps the land it holds. A truce holds for 30 days.');
-  assert.equal(D.peaceWords({ dn: '', w: 'idle', n: { ...n, idle: 1 } }, true).body, 'Your army won no battle against it for a day, so the war ends with your demands unmet. A truce holds for 30 days.');
+  assert.equal(D.peaceWords({ dn: '', w: 'idle', T: SP }, true).body, 'Your army won no battle against it for 42 hours, so the war ends with your demands unmet. A truce holds for 7.5 days.', 'the Reach, where time runs four times as fast'); assert.equal(D.spanWord(HOUR), 'an hour');
 });
 test('dark: in a real region no war is kept and nothing is read while the part is off; clients read, never write', async () => {
   const db = world({ reg: REAL }); assert.equal(await D.warRead({ get: () => { throw new Error('read'); } }, db, REAL, 'nA', 'nB', OFF), null);

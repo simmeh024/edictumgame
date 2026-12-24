@@ -1081,7 +1081,7 @@ function wrSiegeBox(x){
   if(theirs){const at=wrSiegeReady(theirs);
     parts.push(`<p class="wr-sg"><b>${esc(x.n.name)} besieges ${esc(S.nation.capital)}.</b> ${now<at?`Its final assault can come from ${esc(peaceWhen(at,now))}.`:'Its final assault can come at any moment.'} Fortify the capital, win back land, call your allies, or surrender.</p>`);
     if(x.npc)parts.push(`<p class="hint wr-sg">A computer nation makes no final assault: the siege lifts when its time is up, with a peace, or with a surrender.</p>`);
-    parts.push(S.wrSurr===x.id?`<div class="wr-surr" role="group" aria-label="Surrender"><p class="dz-sure">Surrender to ${esc(x.n.name)}? The war ends on current lines, ${esc(S.nation.name)} pays ${Math.round(TRIB_SHARE*100)}% of its spare materials in tribute for 14 days, and a truce holds for 14 days.</p><div class="row"><button class="btn danger solid" data-act="wr-surr" data-id="${esc(x.id)}">Yes, surrender</button><button class="btn ghost" data-act="wr-surr-no">Fight on</button></div></div>`
+    parts.push(S.wrSurr===x.id?`<div class="wr-surr" role="group" aria-label="Surrender"><p class="dz-sure">Surrender to ${esc(x.n.name)}? The war ends on current lines, ${esc(S.nation.name)} pays ${Math.round(TRIB_SHARE*100)}% of its spare materials in tribute for 14 days, and a truce holds for ${truceWord(x.id,true)}.</p><div class="row"><button class="btn danger solid" data-act="wr-surr" data-id="${esc(x.id)}">Yes, surrender</button><button class="btn ghost" data-act="wr-surr-no">Fight on</button></div></div>`
       :`<div class="row"><button class="btn ghost" data-act="wr-surr-ask" data-id="${esc(x.id)}">Surrender…</button></div>`);}
   return parts.length?`<div class="wr-siege">${parts.join('')}</div>`:'';
 }

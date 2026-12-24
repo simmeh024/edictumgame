@@ -44,9 +44,10 @@
       due, bt            the due event that ends it, and the first battle of its war
       o                  the counter-offer {m, at, l, pay}: what is offered, when, its land deal (land/{l}) and the reparations
                          set aside in it; l and pay only where there are any
-      g                  what was agreed {m, at, o, l, pay, te, h, ok, war, hd}: o true when it was the counter-offer, te when
+      g                  what was agreed {m, at, o, l, pay, te, h, ok, war, a0, hd}: o true when it was the counter-offer, te when
                          the tribute ends, h true when it can earn the honour, ok when it was kept; war true when it ended
-                         their war (#844), and hd the hexes of it the sender had taken by then
+                         their war (#844): a is then its truce's end, a0 what it was before, and hd the hexes of it the
+                         sender had taken by then
       hon, brk           true when its sender has the honour; when a settlement was broken} */
 
 export const CAS_COL = 'caCasus';

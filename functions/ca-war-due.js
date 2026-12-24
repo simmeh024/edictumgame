@@ -16,7 +16,6 @@
        from the war's last moment, whatever the two records still say (peaceLay). Read only where Citadel Ares 1 is on */
 import { HttpsError } from 'firebase-functions/v2/https';
 import { caLevers, caLvOpen, caOn, caParts } from './ca-gate.js';
-import { caCfgLoad } from './ca-config.js';
 import { ledgerOfRun, ledgerSeal } from './ca-ledger.js';
 import { holdRef } from './ca-fight.js';
 import { nationText } from './nationtext.js';
@@ -24,7 +23,7 @@ import { fadeHoldOf } from './forbidden.js';
 import { fadeClock, fadeStage } from './fade-rules.js';
 import { num, peaceWaitMs, warOf } from './war-rules.js';
 import { casPair } from './ca-casus-core.js';
-import { WAR_CFG, WAR_COL, WAR_ENDS, WAR_NEWS, warBroken, warFought, warLost, warPc, warPeace } from './ca-war-core.js';
+import { WAR_COL, WAR_ENDS, WAR_NEWS, warBroken, warFought, warLost, warPc, warPeace } from './ca-war-core.js';
 
 export const WAR_KIND = 'war', WAR_PART = 'ca1', WAR_LEVER = 'cb';
 export const warRef = (db, a, b) => db.doc(WAR_COL + '/' + casPair(a, b));
@@ -131,12 +130,11 @@ export const WAR_DUE = Object.freeze({
     const mine = recordOf(sa, reg), them = recordOf(sd, reg), here = (id, n) => isNpc(id) || (!!n && !(num(n.founded) > W.at));
     const gone = !here(W.a, mine) || !here(W.d, them), L = { mine, them, gone, st: { mine: stageOf(sa, mine, ha, ctx.now), foe: stageOf(sd, them, hd, ctx.now) }, lv: caLvOpen(reg, WAR_LEVER, ctx.lv || await caLevers(db)), lost: [], heads: new Map() };
     if (gone || W.st !== 'war') return L;
-    L.vals = (ctx.conf || await caCfgLoad()).vals;
     for (const id of [W.a, W.d]) if (!isNpc(id)) L.heads.set(id, await ledgerOfRun(tx, ctx, id));
     if (W.hex.length) L.lost = (await tx.getAll(...W.hex.map(c => holdRef(db, reg, c)))).filter(s => s.exists && s.get('ps') === true).map(s => s.data());
     return L;
   },
-  run(tx, ev, { mine, them, gone, st, lv, lost, heads, vals }, ctx) {
+  run(tx, ev, { mine, them, gone, st, lv, lost, heads }, ctx) {
     const { db, reg, parts, now } = ctx, [a0, d0] = ev.d.p.split('~'), W = ctx.state.get(keyOf(casPair(a0, d0)));
     if (!W || W.due !== ev.id || W.open !== true) throw stale();
     /* this event is spent, whatever becomes of the war */
@@ -163,7 +161,7 @@ export const WAR_DUE = Object.freeze({
     }
     put(warEnded(tx, n, { ...over, reg, parts, heads, o: 'resolver', now, add, drop }));
     ctx.state.set(overKey(W.p), true);
-    if (own && ctx.tell) ctx.tell.push({ k: WAR_KIND, W: { a: W.a, an: W.an, d: W.d, dn: W.dn, w: over.w, n: Object.fromEntries(Object.entries(WAR_CFG).map(([k, key]) => [k, vals[key]])) } });
+    if (own && ctx.tell) ctx.tell.push({ k: WAR_KIND, W: { a: W.a, an: W.an, d: W.d, dn: W.dn, w: over.w, T: W.T } });
     return { st: 'peace', w: over.w };
   },
 });
@@ -175,15 +173,16 @@ function carried(W, mine, them, now, st) {
 }
 
 /* ── both players told, once the run that made the peace is done ── */
-const days = n => (n === 1 ? 'a day' : `${n} days`), hours = n => (n === 1 ? 'an hour' : `${n} hours`);
+/* a span as it passes for the player: 24 hours, 7 days; four times shorter in the Forbidden Reach, whose time runs faster */
+export const spanWord = ms => { const h = Math.round(ms / 360000) / 10; return h === 1 ? 'an hour' : h < 72 ? `${h} hours` : `${Math.round(h / 2.4) / 10} days`; };
 /* the push message and the letter for one of the two; att: it is the attacker */
-export function peaceWords({ an, dn, w, n }, att) {
-  const foe = (att ? dn : an) || 'the other side', truce = ` A truce holds for ${days(n.truce)}.`;
-  if (w === 'held') return att ? { title: `Your demands on ${foe} are met`, body: `You held all the land you demanded for ${hours(n.hold)}, so the war is over and the land is yours.${truce}` }
-    : { title: `The war with ${foe} is over`, body: `It held all the land it demanded for ${hours(n.hold)}, so its demands are met and it keeps that land.${truce}` };
-  if (w === 'idle') return att ? { title: `The war with ${foe} is over`, body: `Your army won no battle against it for ${days(n.idle)}, so the war ends with your demands unmet.${truce}` }
-    : { title: `You held out against ${foe}`, body: `It won no battle against you for ${days(n.idle)}, so the war is over and its demands fall.${truce}` };
-  return { title: `The war with ${foe} is over`, body: `It lasted ${days(n.max)}, the longest a war can. Each side keeps the land it holds.${truce}` };
+export function peaceWords({ an, dn, w, T }, att) {
+  const foe = (att ? dn : an) || 'the other side', truce = ` A truce holds for ${spanWord(T.r)}.`;
+  if (w === 'held') return att ? { title: `Your demands on ${foe} are met`, body: `You held all the land you demanded for ${spanWord(T.h)}, so the war is over and the land is yours.${truce}` }
+    : { title: `The war with ${foe} is over`, body: `It held all the land it demanded for ${spanWord(T.h)}, so its demands are met and it keeps that land.${truce}` };
+  if (w === 'idle') return att ? { title: `The war with ${foe} is over`, body: `Your army won no battle against it for ${spanWord(T.i)}, so the war ends with your demands unmet.${truce}` }
+    : { title: `You held out against ${foe}`, body: `It won no battle against you for ${spanWord(T.i)}, so the war is over and its demands fall.${truce}` };
+  return { title: `The war with ${foe} is over`, body: `It lasted ${spanWord(T.m)}, the longest a war can. Each side keeps the land it holds.${truce}` };
 }
 /* best effort: the game shows it anyway */
 export async function warTell(db, list) {

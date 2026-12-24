@@ -121,14 +121,15 @@ export async function casusAnswer(tx, db, { uid, reg, parts, q, cv = 0, now = Da
   else if (l) tx.create(dealRef(db, l), deal(done.st, done));
   if (!take && had && had.exists && had.get('st') === 'offered') tx.update(had.ref, { st: 'void', why: 'withdrawn', vt: now });
   const { o: _o, aw: _a, ...rest } = c;
-  let n = { ...rest, st: 'gave', live: true, open: true, g: { m, at: now, ...(take ? { o: true } : {}), ...(l ? { l } : {}), ...(Object.keys(paid).length ? { pay: paid } : {}), ...(trib ? { te: now + ms(trib.n * DAY) } : {}), ...(h ? { h: true } : {}), ...(atWar ? { war: true } : {}), ...(taken.length ? { hd: taken } : {}) } };
+  /* one that ends their war holds both for as long as its truce does (a0: until when it held before) */
+  let n = { ...rest, st: 'gave', live: true, open: true, ...(atWar ? { a: Math.max(c.a, now + W.T.r) } : {}), g: { m, at: now, ...(take ? { o: true } : {}), ...(l ? { l } : {}), ...(Object.keys(paid).length ? { pay: paid } : {}), ...(trib ? { te: now + ms(trib.n * DAY) } : {}), ...(h ? { h: true } : {}), ...(atWar ? { war: true, a0: c.a } : {}), ...(taken.length ? { hd: taken } : {}) } };
   if (!cells.length) n = casusKept(tx, db, n, { reg, parts, heads, pub, o: CASUS_ANSWER, now });
   if (c.due) dueDrop(tx, db, c.due);
   n.due = dueAdd(tx, db, { reg, parts, k: CASUS_KIND, at: settledDue(n, now) || now, dep: now, u: c.u, x: c.id, now });
   casusSet(tx, db, c.id, n, now);
   /* and their war is over, by the defender's own word */
   if (atWar) warSet(tx, db, warEnded(tx, W, { t: now, w: 'give', reg, parts, heads, o: CASUS_ANSWER, now, add: e => dueAdd(tx, db, { reg, parts, now, ...e }), drop: x => dueDrop(tx, db, x) }), now);
-  const gone = leave ? leaveWrite(tx, db, c.d, leave, { nm: giver.nm || c.dn, now, bar: c.a }).gone : '';
+  const gone = leave ? leaveWrite(tx, db, c.d, leave, { nm: giver.nm || c.dn, now, bar: n.a }).gone : '';
   return { ok: true, casus: { ...n, v: 1, t: now }, ...(gone ? { gone } : {}) };
 }
 

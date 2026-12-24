@@ -120,7 +120,7 @@ The pictures of the Research Lab and of the embassies are `game/lazy/labart.js` 
 `game/lazy/embart.js` (docs/embassies.md), which draws with the first one's pieces and so asks for it too.
 A casus belli (#840, docs/ca-casus.md) is two: `game/lazy/cacasuscore.js`, the rules, written from
 `functions/ca-casus-core.js` by `node tools/ca-casus-lazy.mjs`, and `game/lazy/cacasus.js`, the form, the pop-up and the
-war box.
+war box. The war it leads to (#844, docs/ca-wars.md) has `game/lazy/cawar.js`, the score, the end and the peace card.
 
 ```
 game/lazy/<name>.js                       the page's own code (a lowercase name, digits and single dashes)

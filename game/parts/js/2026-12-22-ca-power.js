@@ -83,7 +83,7 @@ declareWar=(f=>function(id){
 /* a save refused for a war it declares (writeRemote): the war leaves the record, as if it had never been declared, and
    the save goes again. False when it was refused for something else */
 function cpwRefused(e){
-  if(!e||!['ca_war_small','ca_war_new','ca_war_casus'].includes(e.code)||!S.nation)return false;
+  if(!e||!['ca_war_small','ca_war_new','ca_war_casus','ca_cas_truce'].includes(e.code)||!S.nation)return false;
   const id=e.details&&typeof e.details.d==='string'?e.details.d:'';if(!id||!S.nation.wars||!S.nation.wars[id])return false;
   const n=clone(S.nation);let ok=false;
   for(const op of CPW.undo.get(id)||[])try{if(actApply(n,op))ok=true;}catch(x){}
