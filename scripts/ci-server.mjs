@@ -21,6 +21,7 @@ const TASKS = [
   { id: 'flagup', name: 'Flag Studio uploads on the emulators', script: 'test:flagup', secs: 18 },
   { id: 'efo-firestore', name: 'The Frontier Orchestrator’s records on the emulator', script: 'test:efo-firestore', secs: 8 },
   { id: 'mail', name: 'Letters by post on the emulators', script: 'test:mail', secs: 30 },
+  { id: 'symbols', name: 'The votes on regions’ symbols on the emulators', script: 'test:symbols', secs: 30 },
   { id: 'balance', name: 'Citadel Ares balance simulation, 1,000 battles with the stand-in numbers', cmd: 'node tools/ca-balance.mjs --check', secs: 1 },
   { id: 'forbidden-rules', name: 'Verify the Forbidden Reach’s generated rules', cmd: 'node tools/forbidden-rules.mjs --check', secs: 1 },
 ];

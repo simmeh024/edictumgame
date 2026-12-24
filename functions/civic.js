@@ -25,6 +25,7 @@ import { treaty, isTreatyOp } from './treaties.js';
 import { frScenario, isFrScenarioOp } from './fr-scenario.js';
 import { border, isBorderOp } from './borders.js';
 import { certamenOp, isCertamenOp } from './certamen.js';
+import { isSymOp, regionSymbols } from './region-symbols.js';
 import { parPariOp, isParPariOp } from './parpari.js';
 import { ppCrateNew, ppCrateKeep, ppRecord, ppLapisUp, ppThemeNew, ppThemeKeep, ppHonoursNew, ppHonoursKeep, ppRungNew, ppRungKeep } from './parpari-core.js';
 import { flagUpOp, isFlagUpOp } from './flagup.js';
@@ -825,6 +826,15 @@ async function councilDelegate(db, reg) {
   const r = base.records.find(x => x.id === D.id), ev = eng.cabinet(now, D).e, er = ev && base.records.find(x => x.id === ev);
   return { id: D.id, nm: r ? text(r.n.name, 80) : '', k: D.k || 0, env: er ? { id: er.id, nm: text(er.n.name, 80) } : null };
 }
+/* who takes part in the vote on a region's symbols (region-symbols.js): the members with a seat in its Assembly now, its
+   Delegate, and the Vice-Delegate standing in for one who is away; from the same kept region view. The clock asks too */
+export async function regionSeats(db, reg) {
+  const meta = await db.doc('assemblyRegions/' + reg).get(), base = await regionBase(db, reg, rootKey(meta));
+  const now = Date.now(), eng = assemblyEngine(reg, base.records, base.locks, base.haalesh, { dh: meta.get('dh') || [] }), D = eng.delegate(base.records, now).D;
+  const seat = n => !!n.civicAt && n.civicAt <= now && (!n.asm.o || n.asm.j > n.asm.o), nm = r => text(r.n.name, 80) || 'A nation';
+  const v = D && eng.away(D, now) ? (eng.cabinet(now, D) || {}).v || '' : '';
+  return { D: D ? { id: D.id, nm: nm(D.r) } : null, stand: v, members: base.records.filter(x => seat(x.n)).map(x => ({ id: x.id, nm: nm(x) })) };
+}
 /* who may post a region's events in the Almanac (almanac-events.js): its Delegate and cabinet (the Vice-Delegate, the
    Envoy, the Herald) as the Assembly has them now, from the same kept region view */
 async function regionOfficers(db, reg) {
@@ -1400,7 +1410,7 @@ const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', '
 export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxInstances: 10, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 60 }, inCaller(async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(getFirestore(), req.auth, op);
@@ -1414,6 +1424,9 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     // Certamen (certamen.js): the page asks for its state when opened, a ballot is saved a vote at a time as entries are
     // chosen, entering is a press or two; reports are rarer still
     ...(isCertamenOp(op) ? [['ct:' + uid, 20, 1 / 2]] : []), ...(op === 'ctReport' ? [['ctp:' + uid, 5, 1 / 10]] : []),
+    // a region's symbols (region-symbols.js): the page asks once a minute at most while its vote shows; a suggestion or a
+    // vote is a press or two: twenty at once, then one every three seconds
+    ...(isSymOp(op) ? [['sy:' + uid, 20, 1 / 3]] : []),
     // Par Pari (parpari.js): the page asks for its state when opened, a defence hand is a press or two; a match reads a
     // group of the ladder, so ten at once and then one every three seconds (the day holds 50, and ten friendly ones)
     ...(isParPariOp(op) ? [['pp:' + uid, 20, 1 / 2]] : []), ...(op === 'ppPlay' || op === 'ppFriendly' ? [['ppp:' + uid, 10, 1 / 3]] : []),
@@ -1562,6 +1575,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isRefitOp(d.op)) return caRefitAny(db, req.auth, d);
   if (isBorderOp(d.op)) return border(db, who, d);
   if (isCertamenOp(d.op)) return certamenOp(db, who, d);
+  if (isSymOp(d.op)) return regionSymbols(db, who, d, { isRegion: ownRegion, eligibility, seatsOf: reg => regionSeats(db, reg), mayObserve: w => mayObserve(db, w) });
   if (isParPariOp(d.op)) return parPariOp(db, who, d);
   if (isFlagUpOp(d.op)) return flagUpOp(db, who, d);
   if (isRegionChatOp(d.op)) return regionChat(db, who, d, dbName(db) === FR_DB ? reachRegions : regions, { delegateOf: reg => councilDelegate(db, reg) });
