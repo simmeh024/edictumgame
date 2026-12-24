@@ -460,8 +460,18 @@ function popFresh(n,now){
   if(n&&!n.npc&&typeof n.pop==='number'&&n.popAt>0&&now-n.popAt>POP_FRESH){n.pop=popNow(n,now);n.popAt=now;}
   return n;
 }
+/* The army a save declares (apw), which the referee holds every attack to (functions/index.js, battle). commit works it
+   out, but a nation as loaded has none (FWD_NEVER), so a save that went out before the first commit declared an army of 0:
+   changes an earlier visit left unsent (connect), a tab put away (lpvKeep), a copy put back (useUnsaved). The referee then
+   gave its attacks no chance at all, whatever this page showed, until a later save (VIT-T9J6H, 25 Dec 2026). Worked out
+   for S.nation itself, whose economy is known, rather than for the copy that is sent. */
+function apwSet(n){
+  if(!n||n.npc||n.apw>0)return;
+  try{const v=Math.round(armyPower(n)*1000)/1000;if(v>0)n.apw=v;}catch(e){}
+}
 async function writeRemote(){
   if(OBS||PV||tabPassive||!S.nation)return;
+  apwSet(S.nation);
   const ref=S.db.doc('nations/'+S.uid),sent=popFresh(clone(S.nation),Date.now()),sentC=commitNo,sentRev=ownRevSet;
   /* the revision this save was made from was set anew while it was on its way (reviseOwn: a switch that failed after
      the guest's region copy went). Its answer says nothing about the nation, and it is never sent again: the record it
