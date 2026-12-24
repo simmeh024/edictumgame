@@ -34,7 +34,8 @@ const STATS = {
   weird:{n:'Weirdness',r:'Weirdest',g:0},
   area:{n:'Land Area',r:'Largest Territories',g:0},
   army:{n:'Army Strength',r:'Strongest Armies',g:0},
-  dev:{n:'Development',r:'Most Developed',g:0}
+  dev:{n:'Development',r:'Most Developed',g:0},
+  host:{n:'Foreign Missions',r:'Diplomatic Capitals',g:1}
 };
 const CENSUS_GROUPS = [
   ['National power',['potentia']],
@@ -42,7 +43,7 @@ const CENSUS_GROUPS = [
   ['Freedoms',['civil','econ','pol']],
   ['Economy',['wealth','equal','tax','sci','tour']],
   ['Society and values',['culture','relig','cons','env','weird']],
-  ['The state',['area','army','dev','mil','corrupt']]
+  ['The state',['area','army','dev','host','mil','corrupt']]
 ];
 const BUDGET = [
   ['admin','Administration','administration'],['defence','Defence','defence'],['edu','Education','education'],

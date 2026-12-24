@@ -184,7 +184,7 @@ test('loading keeps the embassy fields, cleaned, so the save keeps them in the s
   /* every field the section writes on the record is one loading reads: one it never reads goes to the private half */
   const norm=cut('function emNorm(','\n}\n'),sec=cut('/* ── em: the rules ── */',"DP_TABS.splice(DP_TABS.findIndex(t=>t[0]==='treaties')+1");
   const keys=new Set([...sec.matchAll(/\bn\.(em\w*)=/g)].map(m=>m[1]));
-  deq([...keys].sort(),['em3','emh','ems','emx']);
+  deq([...keys].sort(),['em3','emh','emq','ems','emx']);
   for(const k of keys)assert.match(norm,new RegExp('d\\.'+k+'\\b'),k);
   assert.match(source,/\nNORM_HOOKS\.push\(emNorm\);\n/);
 });

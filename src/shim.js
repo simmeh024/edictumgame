@@ -275,6 +275,8 @@
      which nobody else reads */
   NX_KEYS.anthL = NX_KEYS.anthU = 1;
   OWN_KEYS.anthD = OWN_KEYS.anthP = 1;
+  /* the order in which materials go to the nation's missions abroad, and which are left out (emq, game/parts/js/0870-embassies.js) */
+  OWN_KEYS.emq = 1;
   /* the recordings made for this nation that its player took off (anthRX, game/edictum.html "recorded anthems"): the
      player's own business. The recording itself (anthR) stays shared, so the region can play it */
   NX_KEYS.anthRX = 1;
