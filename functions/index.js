@@ -80,6 +80,7 @@ import { warWord, fadeWord } from './letters.js';
 import { warOf, shielded, num, SIEGE_MS, SIEGE_MAX, milReady, milMs, memorial, successor, builtKeys, spyGifts, conqCapOf, raidOf, CONQ_SLACK, CONQ_WIN, siegeDefence, siegeReady, csgMs, csgReady, csgLive, csgCityAt, CSG_MULTS, CSG_MAX_ON } from './war-rules.js';
 import { undeclHold, undeclMark } from './ca-undeclared-hold.js';
 import { wacForget } from './council.js';
+import { symForget } from './region-symbols.js';
 import { ppHeld, ppText } from './people-rules.js';
 import { freeCity } from './free-cities.js';
 import { FADE, fadeClock, fadeStage } from './fade-rules.js';
@@ -534,6 +535,8 @@ async function forget(uid) {
   await writer.close();
   /* the World Assembly Council (functions/council.js): its seat record, its pacing, its name on the agenda */
   await wacForget(db, uid);
+  /* the regions' symbols (functions/region-symbols.js): its suggestion and its vote */
+  await symForget(db, uid, worldRegions().map(r => r.id));
   return { ok: true };
 }
 

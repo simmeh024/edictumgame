@@ -121,6 +121,8 @@ Refits (#821, docs/ca-refits.md) are two as well: `game/lazy/carefitcore.js`, th
 of them.
 The pictures of the Research Lab and of the embassies are `game/lazy/labart.js` (docs/research.md) and
 `game/lazy/embart.js` (docs/embassies.md), which draws with the first one's pieces and so asks for it too.
+A region's symbols (docs/region-symbols.md) are `game/lazy/regsym.js`: 64 drawings, the ballot, the suggestions and the
+chat's cards.
 A casus belli (#840, docs/ca-casus.md) is two: `game/lazy/cacasuscore.js`, the rules, written from
 `functions/ca-casus-core.js` by `node tools/ca-casus-lazy.mjs`, and `game/lazy/cacasus.js`, the form, the pop-up and the
 war box. A war begun without one (#843, docs/ca-undeclared.md) adds `game/lazy/caundecl.js`, the warning and its countdown.

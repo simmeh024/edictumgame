@@ -147,6 +147,7 @@
  {"suite":"fun-achievements","name":"Twelve fun achievements","script":"test:fun-achievements","secs":5},
  {"suite":"ux-polish-2","name":"Desk keys, wider search, Statistics groups, letter picker, folding introductions","script":"test:ux-polish-2","secs":58},
  {"suite":"war-hand-over","name":"Land taken in war handed to another nation","script":"test:war-hand-over","secs":8},
+ {"suite":"region-symbols","name":"Regional symbols: suggestions, the ballot, the chat’s cards, and the seal and the flag that won","script":"test:region-symbols-e2e","secs":75},
  {"suite":"certamen","name":"Certamen, a season of seven editions from entry to podium","script":"test:certamen-e2e","secs":118},
  {"suite":"par-pari","name":"Par Pari: before it opens, the week's hand, a defence hand, two cards played and the match","script":"test:parpari-e2e","secs":100},
  {"suite":"par-pari-chat","name":"Par Pari chat: the tab for everyone, a result card, react and answer, Settings, the admin portal","script":"test:par-pari-chat","secs":67},

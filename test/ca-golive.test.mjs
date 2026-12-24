@@ -97,7 +97,9 @@ test('the clock runs what falls due, and its failure stops no other clock', () =
   const clock = read('functions/haalesh-exile-clock.js');
   assert.match(clock, /import \{caGoClock\} from '\.\/ca-golive\.js';/);
   assert.match(clock, /const live=caGoClock\(\{now:at\}\)\.catch\(err=>/, 'at the minute the scheduler meant, never throwing');
-  assert.match(clock, /Promise\.all\(\[runExileTimer\(db,\{settle:settleAssemblyRegion\}\),runGreywaterTide\(db\),reach,live\]\)/);
+  assert.match(clock, /Promise\.all\(\[runExileTimer\(db,\{settle:settleAssemblyRegion\}\),runGreywaterTide\(db\),reach,live,syms\]\)/);
+  /* the votes on regions' symbols (docs/region-symbols.md) ride on it too, and their failure stops nothing either */
+  assert.match(clock, /syms=symTick\([^\n]*\)\.catch\(err=>/);
   /* the queue and the rollback exports still kept (#779) are read each minute, in one trip, and they are the real world's */
   assert.match(read('functions/ca-golive.js'), /export async function caGoClock\(\{ db = defaultDb\(\), now = Date\.now\(\), plans = CA_GOLIVE \} = \{\}\) \{\n {2}const \[nx, xl\] = await db\.getAll\(db\.doc\(CA_GO_NEXT\), db\.doc\(CA_X_LIVE\)\);/);
 });

@@ -188,6 +188,8 @@
     "test:flagup": "firebase emulators:exec --project demo-edictum --only auth,firestore,functions \"node --test test/flag-upload-ops.test.mjs\"",
     "test:flag-upload": "python3 build.py && node test/flag-upload.mjs",
     "test:parpari": "firebase emulators:exec --project demo-edictum --only auth,firestore,functions \"node --test test/par-pari-ops.test.mjs\"",
+    "test:region-symbols-e2e": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/region-symbols-e2e.mjs\"",
+    "test:symbols": "firebase emulators:exec --project demo-edictum --only auth,firestore,functions \"node --test test/region-symbols-ops.test.mjs\"",
     "test:par-pari-chat": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/par-pari-chat-e2e.mjs\"",
     "test:parpari-e2e": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/par-pari-e2e.mjs\"",
     "test:certamen-e2e": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/certamen-e2e.mjs\"",

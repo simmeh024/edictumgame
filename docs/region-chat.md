@@ -181,6 +181,10 @@ A live chat for each region: the nations of a region talk to each other in short
   reads "Par Pari chat" (`rc:pp:<line>`). No Colloquium proclamation goes there (`ccChats`), so it stays on its topic.
 - Colour: porphyry (`#6a2c8e`, white ink; dark theme `#c9a3f0` on `#1e0b2a`).
 
+The Assembly writes three lines of its own in a region's chat for the vote on its symbols (`a` 'assembly', `sys` 'sym', `tm`;
+docs/region-symbols.md): the Delegate asks for suggestions, a vote opened, its result. The page draws them as cards
+(game/lazy/regsym.js), and adds a last call of its own for a member who has not voted; nothing is stored for that one.
+
 ## Spanish chat (19 Dec 2026)
 
 - **The Español tab**, after Français: `rchat/es/chat`, the French chat's twin for the nations that play in Spanish.
