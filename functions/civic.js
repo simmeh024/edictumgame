@@ -322,7 +322,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   /* the missions kept with other players (functions/embassy-rules.js): no further than their age by this clock allows, since
      they bring their hosts goods and a rank. A record these rules cannot read keeps the missions the saved one had */
   try {
-    const cut = emSettle(n, e.saved.exists ? before : {}, now, id => npcIds.has(id), callerMs, !!carry);
+    const cut = emSettle(n, e.saved.exists ? before : {}, now, id => npcIds.has(id), callerMs, !!carry, e.saved.exists && e.saved.get('ts')?.toMillis ? e.saved.get('ts').toMillis() : 0);
     if (cut.length) console.warn('embassy-rules', who.uid, p.reg, cut.length);
   } catch (x) { console.error('embassy-rules', who.uid, x && x.message); if (before && before.ems) n.ems = before.ems; else delete n.ems; }
   /* a name no other nation in the region has, asked when the record is new or its name or region changes (its reads

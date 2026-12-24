@@ -11,7 +11,7 @@ const source = gameSource(), HOUR = 36e5, DAY = 24 * HOUR, NOW = Date.UTC(2026, 
 const npc = id => id.startsWith('npc-'), copy = v => JSON.parse(JSON.stringify(v));
 const rec = ems => ({ founded: 1, ems });
 /* a save: what comes out for one host */
-const save = (m, was, now = NOW, over = {}) => { const n = rec({ host: copy(m) }), cut = emSettle(n, was === null ? {} : rec({ host: copy(was) }), now, npc, over.span, over.trust); return { m: n.ems.host, cut }; };
+const save = (m, was, now = NOW, over = {}) => { const n = rec({ host: copy(m) }), cut = emSettle(n, was === null ? {} : rec({ host: copy(was) }), now, npc, over.span, over.trust, over.savedAt); return { m: n.ems.host, cut }; };
 
 test('its hours are the game’s own, and its least time covers every cut the game can make', () => {
   const at = source.indexOf('const EM_LV=['), LV = new Function('return ' + source.slice(at + 12, source.indexOf('];', at) + 1))();
@@ -57,6 +57,34 @@ test('a mission from before the rule keeps what it had, and one that claims no m
   assert.deepEqual(save({ l: 1, s: 0, o: 9 }, old).cut, [], 'a page behind (an older tab) may say less');
 });
 
+test('works under way when the rule came in end when they should: the stage was paid for', () => {
+  const done = (was, now, over) => { const m = { ...was, s: was.s + 1 }; for (const k of ['g', 'u', 'us', 'h']) delete m[k]; return save(m, was, now, over); };
+  /* they ended while the player was away: 14 hours begun 20 hours ago, and a first Outpost stage of 6 */
+  for (const [l, s, h] of [[2, 3, 14], [1, 1, 8], [1, 0, 6], [0, 1, 4]]) {
+    const r = done({ l, s, o: 9, us: NOW - 20 * HOUR, u: NOW - (20 - h) * HOUR }, NOW);
+    assert.deepEqual([r.cut, r.m.l, r.m.s], [[], l, s + 1], `level ${l}, stage ${s + 1}, ended while away`);
+  }
+  /* they are under way at the first save under the rule, and end an hour later */
+  const was = { l: 2, s: 3, o: 9, us: NOW - 13 * HOUR, u: NOW + HOUR }, first = save(was, was); assert.deepEqual(first.cut, []);
+  const r = done(first.m, NOW + HOUR); assert.deepEqual([r.cut, r.m.l, r.m.s, r.m.v], [[], 2, 4, first.m.v]);
+  /* hurried just before: seven hours of fourteen at the most, begun four hours ago */
+  const q = { l: 2, s: 3, o: 9, us: NOW - 5 * HOUR, u: NOW - HOUR, h: 1 }; assert.deepEqual(done(q, NOW).cut, []);
+  /* and it is no door: a page that says its works began long ago, for a mission the server first sees now, gains nothing */
+  assert.equal(emAt(save({ l: 3, s: 0, o: NOW, us: 1, u: 2 }, null).m), 1);
+  assert.equal(emAt(save({ l: 2, s: 3, o: 9, us: 1 }, { l: 1, s: 0, o: 9 }).m), emAt({ l: 1, s: 0 }), 'the saved record’s us, not the page’s');
+});
+
+test('a stage begun and ended between the last save before the rule and the first after it is let in', () => {
+  const was = { l: 2, s: 3, o: 9, g: { iron: 4 } }, m = { l: 2, s: 4, o: 9 };
+  assert.deepEqual(save(m, was, NOW, { savedAt: NOW - 15 * HOUR }).cut, []);
+  assert.equal(save(m, was, NOW, { savedAt: NOW - HOUR }).cut.length, 1, 'not within an hour of that save');
+});
+
+test('a carried nation’s works under way end when they should', () => {
+  const m = { l: 1, s: 2, o: 9, us: NOW - 9 * HOUR, u: NOW + HOUR }, c = save(m, null, NOW, { trust: true }); assert.deepEqual(c.cut, []);
+  assert.deepEqual(save({ l: 1, s: 3, o: 9 }, c.m, NOW + HOUR).cut, []);
+});
+
 test('a mission closed and opened again starts anew; so does one of a nation founded again', () => {
   const was = { l: 3, s: 0, o: 9, v: NOW - 90 * DAY };
   assert.equal(emAt(save({ l: 3, s: 0, o: NOW }, was).m), 1);
@@ -75,12 +103,14 @@ test('in the Forbidden Reach a stage takes a quarter of its hours, and the rule 
   const span = ms => ms / 4, was = save({ l: 0, s: 0, o: NOW }, null, NOW, { span }).m;
   assert.deepEqual(save({ l: 3, s: 0, o: NOW }, was, NOW + 7.5 * HOUR, { span }).cut, []);
   assert.equal(save({ l: 3, s: 0, o: NOW }, was, NOW + 4 * HOUR, { span }).cut.length, 1);
+  /* the page stamps us in real time there too: works of 14 hours, begun four hours ago, are done */
+  assert.deepEqual(save({ l: 2, s: 4, o: 9 }, { l: 2, s: 3, o: 9, us: NOW - 4 * HOUR, u: NOW - HOUR / 2 }, NOW, { span }).cut, []);
 });
 
 test('every save goes through it, and a fault in it never stops one', () => {
   const civic = readFileSync(new URL('../functions/civic.js', import.meta.url), 'utf8');
   const at = civic.indexOf('const cut = emSettle('), end = civic.indexOf('const result = { j: JSON.stringify(n)');
   assert.ok(at > civic.indexOf('async function settleSave(') && end > at, 'settled before the record is written');
-  assert.match(civic.slice(at - 200, at + 500), /try \{[\s\S]*emSettle\(n, e\.saved\.exists \? before : \{\}, now, id => npcIds\.has\(id\), callerMs, !!carry\)[\s\S]*catch/);
+  assert.match(civic.slice(at - 200, at + 500), /try \{[\s\S]*emSettle\(n, e\.saved\.exists \? before : \{\}, now, id => npcIds\.has\(id\), callerMs, !!carry, [^;]*get\('ts'\)\.toMillis\(\) : 0\);[\s\S]*catch/);
   assert.equal(EM_SLACK, HOUR);
 });

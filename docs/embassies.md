@@ -90,7 +90,10 @@ player's own place.
 further than its age by the server's clock allows. `v` is when the server first saw it, and each finished stage takes at least
 0.3 of its hours (a hurry halves them, research takes up to 28% off), with an hour of slack. A save that claims more is cut
 back to the stage the age allows and let in as time passes; the page is not told, since only a forged record or a clock
-hours ahead meets it. Missions in computer nations are not checked, nor are the materials.
+hours ahead meets it. A saved mission from before the rule has no `v`: its age counts from when its works under way began
+(`us`), or from that save if it had none, less the least time of the stages it had finished, so a stage already paid for ends
+when it should. A guest's mission carried to an account counts the same way. Missions in computer nations are not checked,
+nor are the materials.
 
 ## War warnings
 

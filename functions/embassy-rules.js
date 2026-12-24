@@ -6,7 +6,8 @@
    first saw the mission, and each finished stage must have had the least time it can take since then (its hours times
    EM_MIN_K: a hurry halves them, and research takes at most 28% off). What a save claims past that is cut back to the
    stage the age allows; as time passes the page's next saves are let in, so a player whose clock runs ahead loses nothing.
-   A mission from before the rule counts as if it had taken the least time so far, so none goes down.
+   A mission from before the rule counts as if its finished stages had taken the least time, before the works under way
+   began (us) or the server last saw it (savedAt): so none goes down, and a stage already paid for ends when it should.
 
    Missions in computer nations bring no other player anything, and are left as they come. Materials are the game's to
    count, as everywhere (functions/build-rules.js). Pure: test/embassy-rules.test.mjs runs it, and holds EM_H to the
@@ -25,8 +26,9 @@ export function emLeast(i, span = ms => ms) {
   return span(HOURS.slice(0, i).reduce((a, h) => a + h, 0) * 3600000 * EM_MIN_K);
 }
 /* n: the record this save asks for (changed in place); before: the saved one ({} for a new nation); now: the server's
-   time; isNpc(id); trust: a nation carried over from an earlier record, taken as it is. → the hosts whose mission was cut */
-export function emSettle(n, before, now, isNpc, span = ms => ms, trust = false) {
+   time; isNpc(id); trust: a nation carried over from an earlier record, taken as it is; savedAt: when the saved one was
+   written, by the server's clock. Stamps are real time everywhere, the Reach too. → the hosts whose mission was cut */
+export function emSettle(n, before, now, isNpc, span = ms => ms, trust = false, savedAt = 0) {
   const cut = [];
   if (!isObj(n) || !isObj(n.ems)) return cut;
   const was = isObj(before) && isObj(before.ems) && before.founded === n.founded ? before.ems : {};
@@ -38,7 +40,9 @@ export function emSettle(n, before, now, isNpc, span = ms => ms, trust = false) 
     if (isNpc(id)) { delete m.v; continue; }
     /* the same mission, not one closed and opened again */
     const o = Object.hasOwn(was, id) && isObj(was[id]) && was[id].o === m.o ? was[id] : null, claims = emAt(m), had = o ? emAt(o) : trust ? claims : 0;
-    m.v = o && when(o.v) ? Math.min(o.v, now) : now - emLeast(had, span);
+    /* only a record from before the rule, or a carried one, has no v: a page cannot set us for a mission it opens now */
+    const began = Math.min(now, when((o || (trust ? m : {})).us) || now, o && when(savedAt) || now);
+    m.v = o && when(o.v) ? Math.min(o.v, now) : began - emLeast(had, span);
     let i = claims;
     while (i > had && emLeast(i, span) > now - m.v + EM_SLACK) i--;
     if (i === claims) continue;
