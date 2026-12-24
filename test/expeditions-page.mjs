@@ -35,13 +35,20 @@ async function until(f, ms = 10000) { const t = Date.now(); for (;;) { let v; tr
 /* The capital goes on a random free spot (map-suggest), and about one spot in thirty has no rumour within the 45-hex
    reach, or only one (CI, 12-14 Nov 2026: "at base camp, the card offers the best odds within reach :: null", and a
    30 s wait for any Send). The checks below send up to two teams at once, so settle again elsewhere until at least
-   two rumours can be sent to. */
+   two rumours can be sent to. And about one spot in 250 has none of the list's six rumours on the small map, all of them
+   lying beyond its edge (CI, 24 Dec 2026), so the part that clicks one there (opt.marker) settles again for that too. */
+const markers = page => page.evaluate(() => { const c = document.querySelector('canvas[data-xp]'); return (c && c._xp || []).filter(q => q.id[0] === 's' && document.getElementById('xp-i-' + q.id)).length; });
 async function start(theme, viewport, opt = {}) {
   for (let tries = 1; ; tries++) {
     const s = await settled(theme, viewport, opt);
     const open = await s.page.evaluate(() => { const G = window.__game, X = G.XP(), n = G.S.nation; return X.SITES.filter((st, si) => !X.expPlan(n, si).why).length; });
-    if (open >= 2 || tries >= 8) return s;
-    console.log(`note settled again: ${open} rumour${open === 1 ? '' : 's'} within reach of the first spot`);
+    let far = false;
+    if (open >= 2 && opt.marker) {
+      await s.go('explore'); await s.page.evaluate(() => document.querySelector('canvas[data-xp]')?.scrollIntoView({ block: 'center' }));
+      far = !(await until(() => markers(s.page), 6000)); await s.page.evaluate(() => window.scrollTo(0, 0));
+    }
+    if (open >= 2 && !far || tries >= 8) return s;
+    console.log(far ? 'note settled again: none of the list’s rumours on the small map of the first spot' : `note settled again: ${open} rumour${open === 1 ? '' : 's'} within reach of the first spot`);
     await s.ctx.close();
   }
 }
@@ -69,7 +76,7 @@ const S = (page, f, a) => page.evaluate(f, a);
 
 try {
   /* ── desktop, dark ── */
-  const d = await start('dark', { width: 1280, height: 900 }), { page } = d;
+  const d = await start('dark', { width: 1280, height: 900 }, { marker: true }), { page } = d;
   await d.go('explore');
   check('the page draws with no script errors', d.errors.length === 0, d.errors);
   check('the expedition comes first, the fleeting party beside it, then the salvage ship (deep-sea finds)', await S(page, () => { const c = [...document.querySelectorAll('.xp-top>.xp-card')]; return c.length === 3 && c[0].classList.contains('xp-exp') && c[1].classList.contains('xp-party') && c[2].classList.contains('xp-ship'); }));
@@ -104,7 +111,7 @@ try {
     const sel = await S(page, () => { const id = window.__game.S.xpSel, el = id && document.getElementById('xp-i-' + id.replace(/[^A-Za-z0-9_-]/g, '-')); return { id, mark: !!el && el.classList.contains('is-sel') }; });
     check('a click on a marker on the small map marks its row', !!sel.id && sel.mark, sel);
     check('and stays on the page', await S(page, () => window.__game.S.view === 'explore'));
-  } else check('a rumour in the list is on the small map', false);
+  } else check('a rumour in the list is on the small map', false, await S(page, () => ({ list: [...document.querySelectorAll('.xp-list .xp-item')].map(e => e.id), map: (document.querySelector('canvas[data-xp]')._xp || []).map(q => q.id) })));
   /* the expedition out */
   await page.click('.xp-exp [data-act="exp-send"]'); await sleep(400);
   check('sending it puts the card in the field, with the seal on the die', await S(page, () => /In the field/i.test(document.querySelector('.xp-exp').textContent) && !!document.querySelector('.xp-exp .xp-seal')));
