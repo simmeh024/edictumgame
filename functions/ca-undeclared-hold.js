@@ -18,9 +18,11 @@ export function undeclKeep(n, before, d) {
   if (undeclMark(before, d)) w[UNDECL_MARK] = 1; else delete w[UNDECL_MARK];
 }
 /* until when nation uid may attack nothing of nation d, in the caller's transaction (tx) or outside one (db for both); 0 when
-   nothing holds it */
-export async function undeclHold(tx, db, uid, d, now) {
+   nothing holds it. theirs: when d last declared war on uid (its record's word). One it has declared since is another war, of
+   its own beginning, and the wait of the one before is over with that one (#844) */
+export async function undeclHold(tx, db, uid, d, now, theirs = 0) {
   if (typeof d !== 'string' || !FOE.test(d)) return 0;
   const ref = forceRef(db, uid, DEC, d), s = tx === db ? await ref.get() : await tx.get(ref), ho = s.exists ? s.get('ho') : 0;
-  return typeof ho === 'number' && Number.isFinite(ho) && ho > now ? ho : 0;
+  if (!(typeof ho === 'number' && Number.isFinite(ho) && ho > now)) return 0;
+  return theirs > s.get('w') ? 0 : ho;
 }

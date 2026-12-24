@@ -29,6 +29,7 @@ import { ppCrateNew, ppCrateKeep, ppRecord, ppThemeNew, ppThemeKeep, ppHonoursNe
 import { flagUpOp, isFlagUpOp } from './flagup.js';
 import { pace, ipRule, ipOf } from './pace.js';
 import { spaceKeep, spaceText } from './space-keep.js';
+import { emSettle } from './embassy-rules.js';
 import { regionOnline } from './presence.js';
 import { regionChat, isRegionChatOp } from './regionchat.js';
 import { gifs, isGifOp } from './gifs.js';
@@ -48,6 +49,7 @@ import { caPhaseAny, isPhaseOp } from './ca-phase.js';
 import { caSectionOp, isSectionOp } from './ca-section.js';
 import { caPowerOp, grownNote, grownRead, isPowerOp } from './ca-power.js';
 import { CASUS_SEE, caCasusOp, casusWarNote, casusWars, isCasusOp } from './ca-casus.js';
+import { warSaves, warSavesNote } from './ca-war.js';
 import { undeclTell } from './ca-undeclared.js';
 import { caOrderAny, isOrderOp } from './ca-order.js';
 import { caRefitAny, isRefitOp } from './ca-refit.js';
@@ -258,6 +260,8 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
      functions/ca-casus.js), and a nation too small to attack, or new, is sent none (#839, functions/ca-power.js); a war let
      through is noted with this save */
   const caWar = await casusWars(tx, db, { uid: who.uid, reg: p.reg, before, n, ids: pvp });
+  /* the wars it begins are kept, with their goal and score, and one it asks an end for is looked at (#844) */
+  const caWars = await warSaves(tx, db, { uid: who.uid, reg: p.reg, before, n, cas: caWar.begun });
   // Invalid NPC-looking strings must not evade registration requirements.
   if (actor.exists && actor.get('generation') === e.generation) n.asm = actor.get('record');
   else n.asm = { r: p.reg, e: [], s: [], v: [] };
@@ -323,6 +327,12 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     most = grown(sp, st, now) + 1e-4;
     if (d.cap === 1) pop = heldPop(p.pop, sp, st, now);
   }
+  /* the missions kept with other players (functions/embassy-rules.js): no further than their age by this clock allows, since
+     they bring their hosts goods and a rank. A record these rules cannot read keeps the missions the saved one had */
+  try {
+    const cut = emSettle(n, e.saved.exists ? before : {}, now, id => npcIds.has(id), callerMs, !!carry, e.saved.exists && e.saved.get('ts')?.toMillis ? e.saved.get('ts').toMillis() : 0);
+    if (cut.length) console.warn('embassy-rules', who.uid, p.reg, cut.length);
+  } catch (x) { console.error('embassy-rules', who.uid, x && x.message); if (before && before.ems) n.ems = before.ems; else delete n.ems; }
   /* a name no other nation in the region has, asked when the record is new or its name or region changes (its reads
      come before this save's first write) */
   const nameRef = !e.saved.exists || before.name !== p.name || before.reg !== p.reg ? await nameFree(tx, db, who, p, d) : null;
@@ -335,6 +345,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     /* the wars it begins without a casus belli (#843, functions/ca-undeclared.js): told once the save has landed */
     if (caWar.list.length) caBare = casusWarNote(tx, db, who.uid, { reg: p.reg, parts, ...caWar, sf: caGrown ? caGrown.sf : 0, now });
   }
+  if (caWars) warSavesNote(tx, db, caWars);
   if (carry) tx.set(carry.carry, { hw: { ...carry.fh, to: who.uid } }, { mergeFields: ['hw'] });
   if (nameRef) tx.set(nameRef, { u: who.uid, reg: p.reg, t: now });
   /* a guest's carry key (src/shim.js, carryKey), noted with its last save so only its own browser can carry it */
@@ -1399,8 +1410,8 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     // chosen, entering is a press or two; reports are rarer still
     ...(isCertamenOp(op) ? [['ct:' + uid, 20, 1 / 2]] : []), ...(op === 'ctReport' ? [['ctp:' + uid, 5, 1 / 10]] : []),
     // Par Pari (parpari.js): the page asks for its state when opened, a defence hand is a press or two; a match reads a
-    // group of the ladder, so ten at once and then one every three seconds (the day holds ten anyway)
-    ...(isParPariOp(op) ? [['pp:' + uid, 20, 1 / 2]] : []), ...(op === 'ppPlay' ? [['ppp:' + uid, 10, 1 / 3]] : []),
+    // group of the ladder, so ten at once and then one every three seconds (the day holds 50, and ten friendly ones)
+    ...(isParPariOp(op) ? [['pp:' + uid, 20, 1 / 2]] : []), ...(op === 'ppPlay' || op === 'ppFriendly' ? [['ppp:' + uid, 10, 1 / 3]] : []),
     // a page of the Book of Resolutions: ten at once, then one every five seconds
     ...(op === 'book' ? [['cbk:' + uid, 10, 1 / 5]] : []),
     // a line in the region chat: the transaction paces it exactly (regionchat.js); this only stops a flood before it reads

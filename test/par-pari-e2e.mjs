@@ -5,7 +5,8 @@
 // match in both nations' lists, the tutorial's first practice game, the Card Studio: looked at from Paper, a design
 // saved from Vellum and worn by the hand, the why of a match and the day's first win, the defences while away told in
 // the bell, the boards (today's theme, the themes) and the record page with its themes, the ladder opened at Aland's row
-// and a challenge of Bland from it, and the Season I crates: ready
+// and a challenge of Bland from it, the day's revenge on Bland from the list, a friendly match against Bland from the
+// ladder and one asked for on Bland's nation page, and the Season I crates: ready
 // once reached, the Tessera and the Victor's opened and kept by the save. Par Pari's clock is moved by ppTest/clock
 // (emulators only; functions/parpari.js, ppClockNow).
 //   npm run test:parpari-e2e        PP_SHOTS=<folder> keeps a picture of the themes, the hand and the match
@@ -26,6 +27,9 @@ const prp = p => p.evaluate(() => { const X = window.EDICTUM_PROBE.parpari(); re
 const page = async p => { await nav(p, 'parpari'); await until(async () => !!(await prp(p)).st || !!(await prp(p)).err, 20000); };
 const fresh = async (p, go = true) => { await p.reload(); await ready(p); await p.waitForSelector('.layout'); await ownSave(p); if (go) await page(p); };
 const shot = async (p, name) => { if (process.env.PP_SHOTS) await p.screenshot({ path: `${process.env.PP_SHOTS}/${name}.png`, fullPage: true }); };
+/* the same page three ways: as it is, in the dark, and in the dark on a phone */
+const looks = async (p, name) => { if (!process.env.PP_SHOTS) return; await shot(p, name); await p.emulateMedia({ colorScheme: 'dark' }); await sleep(300); await shot(p, name + '-dark');
+  await p.setViewportSize({ width: 390, height: 844 }); await sleep(500); await shot(p, name + '-phone'); await p.setViewportSize({ width: 1280, height: 900 }); await p.emulateMedia({ colorScheme: 'light' }); await sleep(300); };
 const cards = p => p.$$eval('.prp-hand .prp-card', l => l.map(el => ({ i: +el.dataset.i, t: el.querySelector('.prp-face .prp-t')?.textContent.trim() || '', st: el.querySelector('.prp-face .prt-st')?.textContent.trim() || '', v: el.querySelector('.prp-v')?.textContent.trim() || '', pl: el.querySelector('.prp-pl')?.textContent.trim() || '', on: el.getAttribute('aria-pressed') === 'true', dis: el.disabled })));
 const dealt = p => until(async () => (await p.$$('.prp-hand:not(.prp-down) .prp-card')).length === PP.HAND, 10000);
 /* the next match in theme k: Find a match (if the themes are still face down), then the theme; its five cards dealt */
@@ -270,6 +274,78 @@ await A.click('#prp-match [data-prp="ladder"]');
 check('back on the ladder: Bland met today', await until(async () => /Met today/.test(await text(A, '.prl-rows')), 15000), await text(A, '.prl-rows'));
 check('and in Aland’s list', await until(async () => /You challenged Bland/.test(await text(A, '.prp-ms')), 15000), await text(A, '.prp-list'));
 
+/* the revenge (docs/par-pari.md › Revenge): a match Aland lost to Bland an hour ago has its button in the list; taken
+   although they met today, over the four themes offered; one a day */
+{ const now = (await prp(A)).st.now, th = (await prp(A)).st.day, side = (i, nm, d) => ({ u: uids[i], nm, rg: 'meridian', s: 60, d, g: 0 });
+  await db.collection('ppMatch').doc('lostanhourago').set({ w: 0, t: now - H, th, pl: [uids[0], uids[1]], A: side(0, 'Aland', -12), B: side(1, 'Bland', 8), c: [], sa: 1, sb: 3, win: 'b', sc: 1 }); }
+await fresh(A);
+check('a match lost an hour ago has its Revenge', await until(async () => !!(await A.$('.prp-ms [data-prp="rv"][data-id="lostanhourago"]')), 15000) && /You have a revenge today/.test(await text(A, '.prp-list')), await text(A, '.prp-list'));
+await looks(A, 'revenge-list');
+await A.click('.prp-ms [data-prp="rv"][data-id="lostanhourago"]');
+check('over the four themes: the nation, and the match it won', await until(async () => /Your revenge: Bland/.test(await text(A, '.prl-chb')) && /It beat you 3–1/.test(await text(A, '.prl-chb'))
+  && (await A.$$('.prt-offer:not(.prt-down) .prt-tc:not([disabled])')).length === 3, 10000), await text(A, '.prp-week'));
+await A.waitForTimeout(1500); await looks(A, 'revenge-themes');
+await A.click(`.prt-tc[data-k="${(await prp(A)).st.offer[0].k}"]`); await dealt(A);
+await A.click('.prp-card[data-i="0"]'); await A.click('.prp-card[data-i="1"]');
+check('Take revenge on Bland with the two picked', /^Take revenge on Bland /.test(await text(A, '.prp-say')) && (await text(A, '#prp-play')) === 'Take revenge', await text(A, '.prp-acts'));
+await A.click('#prp-play');
+check('played against Bland, a ranked match', await until(async () => { const mm = (await prp(A)).match; return !!mm && mm.rv === 1 && !mm.ch && mm.B.u === uids[1]; }, 20000), (await prp(A)).msg);
+if (await A.$('[data-prp="skip"]')) await A.click('[data-prp="skip"]');
+check('the match says it was a revenge', await until(async () => /Your revenge/.test(await text(A, '#prp-match .prl-mch')), 15000), await text(A, '#prp-match'));
+await fresh(A);
+check('today’s revenge is taken: no button left in the list', await until(async () => /Your revenge on Bland/.test(await text(A, '.prp-ms')) && !(await A.$('.prp-ms [data-prp="rv"]')), 15000), await text(A, '.prp-list'));
+
+/* a friendly match (› Friendly matches): Bland again, from the ladder, in any of the twelve themes; no Seals */
+const me0 = (await prp(A)).st.me;
+await A.click('[data-prp="ladder"]');
+check('Bland’s row has a Friendly, met today or not', await until(async () => !!(await A.$('.prl-r:not(.me) [data-prp="fr"]')) && !(await A.$('.prl-r.me [data-prp="fr"]')), 15000), await text(A, '.prl-rows'));
+await looks(A, 'friendly-ladder');
+await A.click('.prl-r:not(.me) [data-prp="fr"]');
+check('any of the twelve themes', await until(async () => /Friendly match: Bland/.test(await text(A, '.prl-chb')) && /10 friendly matches left today/.test(await text(A, '.prl-chb')) && (await A.$$('.prf-th')).length === 12, 10000), await text(A, '.prp-week'));
+await looks(A, 'friendly-themes');
+const k3 = await A.$$eval('.prf-th', (l, off) => l.map(e => e.dataset.k).find(k => !off.includes(k)), (await prp(A)).st.offer.map(o => o.k));
+await A.click(`.prf-th[data-k="${k3}"]`);
+check('one that is not offered for the next ranked match deals its cards', await dealt(A) && (await text(A, '.prt-band .prt-n')) === PP_THEME[k3].n, await text(A, '.prp-week'));
+await A.click('.prp-card[data-i="0"]'); await A.click('.prp-card[data-i="1"]');
+check('Play Bland a friendly', /^Play Bland a friendly /.test(await text(A, '.prp-say')) && (await text(A, '#prp-play')) === 'Play the friendly', await text(A, '.prp-acts'));
+if (process.env.PP_SHOTS) { await A.waitForTimeout(2200); await looks(A, 'friendly-hand'); }
+await A.click('#prp-play');
+check('the friendly match is played', await until(async () => { const mm = (await prp(A)).match; return !!mm && mm.fr === 1 && mm.B.u === uids[1] && mm.th === k3; }, 20000), (await prp(A)).msg);
+if (await A.$('[data-prp="skip"]')) await A.click('[data-prp="skip"]');
+check('its result: no Seals', await until(async () => /A friendly match: no Seals/.test(await text(A, '#prp-match .prp-res')), 15000), await text(A, '#prp-match'));
+await looks(A, 'friendly-result');
+await fresh(A);
+{ const { st } = await prp(A), me = st.me; check('Aland’s record and matches of the day as before, nine friendlies left', st.fr === 9 && ['s', 'w', 'l', 'd', 'st', 'tickets', 'pt'].every(k => me[k] === me0[k]), JSON.stringify([me0, me, st.fr])); }
+check('and in Aland’s list, with no Seals', await until(async () => /Friendly against Bland/.test(await text(A, '.prp-ms')) && /no Seals/.test(await text(A, '.prp-ms')), 15000), await text(A, '.prp-list'));
+await looks(A, 'friendly-list');
+/* asked for on the nation's page */
+await A.evaluate(id => { location.hash = '#visit/' + id; }, uids[1]);
+check('Bland’s nation page has Par Pari friendly', await until(async () => !!(await A.$('.visit-acts [data-act="prp-friend"]')), 15000), await A.evaluate(() => G.S.view));
+await looks(A, 'friendly-visit');
+await A.click('.visit-acts [data-act="prp-friend"]');
+check('which opens Par Pari on a friendly match against it', await until(async () => /Friendly match: Bland/.test(await text(A, '.prl-chb')) && (await A.$$('.prf-th')).length === 12, 15000), await text(A, '.prp-week'));
+await A.click('[data-prp="ch-x"]');
+check('let go: Find a match again', await until(async () => !!(await A.$('#prp-find')), 10000), await text(A, '.prp-week'));
+/* Bland's side of both */
+await fresh(B);
+check('Bland’s list: the friendly and the revenge, as it saw them', await until(async () => /Aland played you a friendly/.test(await text(B, '.prp-ms')) && /Aland sought revenge on you/.test(await text(B, '.prp-ms')), 15000), await text(B, '.prp-list'));
+
+/* the older losses (docs/par-pari.md › Revenge): a match lost three days ago, with twenty played since, is found again */
+{ const { st } = await prp(A), side = (u, nm, o) => ({ u, nm, rg: 'meridian', s: 60, d: 0, g: 0, ...o }), b = db.batch(), M = { w: 0, th: st.day, c: [], sa: 1, sb: 3, win: 'b' };
+  for (let i = 0; i < 20; i++) b.set(db.collection('ppMatch').doc('filler' + i), { ...M, t: st.now + 5000 + i, pl: [uids[0]], A: side(uids[0], 'Aland'), B: side('npc-filler', 'Filler', { npc: 1 }), npc: 1 });
+  b.set(db.collection('ppMatch').doc('lostthreedaysago'), { ...M, t: st.now - 72 * H, pl: [uids[0], uids[1]], A: side(uids[0], 'Aland', { d: -12 }), B: side(uids[1], 'Bland', { d: 8 }), sc: 1 });
+  await b.commit(); await db.doc('ppLadder/' + uids[0]).set({ rvd: 0 }, { merge: true }); }
+await fresh(A);
+check('a full list offers the older losses', await until(async () => (await text(A, '#prp-lost')) === 'Show older losses' && !(await A.$('.prf-old .prp-m')), 15000), await text(A, '.prf-old'));
+await A.click('#prp-lost');
+check('and the match lost three days ago has its Revenge', await until(async () => !!(await A.$('.prf-old [data-prp="rv"][data-id="lostthreedaysago"]')) && !(await A.$('#prp-lost')), 15000), await text(A, '.prf-old'));
+await looks(A, 'revenge-older');
+await A.click('.prf-old [data-prp="rv"][data-id="lostthreedaysago"]');
+check('which goes over the four themes', await until(async () => /Your revenge: Bland/.test(await text(A, '.prl-chb')), 10000), await text(A, '.prp-week'));
+await A.click('[data-prp="ch-x"]');
+{ const b = db.batch(); for (const id of ['lostthreedaysago', ...Array.from({ length: 20 }, (_, i) => 'filler' + i)]) b.delete(db.collection('ppMatch').doc(id)); await b.commit(); await db.doc('ppLadder/' + uids[0]).set({ rvd: Math.floor((await prp(A)).st.now / (24 * H)) }, { merge: true }); }
+await fresh(A);
+
 /* the draw: five nations of Paper, face down; the Lot turns one over (Bland, met today, is not among them: computer
    nations fill the five); one free swap turns another one over in its place, and a reload keeps them */
 await fresh(A);
@@ -333,7 +409,8 @@ await fresh(A);
 const back0 = await A.$eval('.prt-tc .prp-back', e => e.innerHTML).catch(() => '');
 await A.click('[data-prp="studio"]');
 check('the Card Studio opens for a look, and says it is kept from Vellum', await until(async () => /opens when your nation reaches Vellum/.test(await text(A, '.prp-studio')), 10000), await text(A, '.prp-studio'));
-check('six kinds of piece, the classic ones chosen', (await A.$$('.prp-studio fieldset')).length === 6 && (await A.$$('.prp-opt.on')).length === 6 && (await A.$$('.prp-opt.lock')).length > 40);
+{ const L = await A.$$eval('.prp-studio fieldset', l => l.map(f => ({ n: f.querySelector('legend').textContent, shop: f.classList.contains('prp-st-shop'), on: [...f.querySelectorAll('.prp-opt.on')].map(b => b.dataset.v), lock: f.querySelectorAll('.prp-opt.lock').length }))), K = L.filter(f => !f.shop), win = L.find(f => f.n === 'When you win');
+  check('six kinds of piece, the classic ones chosen, and what plays when you win: nothing, the Club’s scene locked', K.length === 6 && K.every(f => f.on.length === 1) && K.reduce((n, f) => n + f.lock, 0) > 40 && !!win && win.on.join() === '' && win.on.length === 1 && win.lock >= 1, JSON.stringify(L)); }
 /* Aland once reached Vellum */
 await fetch(doc('ppLadder/' + uids[0]) + '?updateMask.fieldPaths=top', { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { top: { integerValue: '2' } } }) });
 await fresh(A);

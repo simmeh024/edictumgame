@@ -418,12 +418,13 @@ win of the day and a comeback in it, and what a win puts in the Pot). Its number
   Find a match again, shows the same draw and the swap as it was; so does saving a defence (`ppDefend` writes only `f`
   and `t`). Playing a match, a challenge included, lets it lapse.
 - **Play** sends only the theme and the two cards: the server plays the nation turned over. If it can no longer be met
-  when Play is pressed (it has defended five times since, say), another player's nation of the draw stands in, then the
+  when Play is pressed (it has defended twelve times since, say), another player's nation of the draw stands in, then the
   matching as ever, and the result says so ("Brimvik could no longer be met …: Bland stood in.").
 - A **challenge** (› Ladders) picks its nation from the ladder and needs no draw.
 
 Or the player picks the nation: a **challenge** from their ladder's ranking (› Ladders), under the same rules
-(`ppMeetWhy` says which one a nation breaks), and never a computer nation in its place.
+(`ppMeetWhy` says which one a nation breaks), and never a computer nation in its place. A **revenge** (› Revenge) and a
+**friendly match** (› Friendly matches) pick theirs too, by rules of their own.
 
 ### Limits
 
@@ -433,8 +434,11 @@ Or the player picks the nation: a **challenge** from their ladder's ranking (›
   every day at 12:00 UTC, the max is still 25, so more won't go over it"; 23 December 2026: 25 instead of 10), never more
   than 25 left at once (`ppTickets`): every nation has 25 at noon, whatever it played in the morning, so at most 50 on
   one day. 00:00 UTC gives all 25 back as before. The nations met today (`mt`) are kept for all of them: 50 attacks and
-  5 defences. The record counts the day's attacks (`dn`) and those played from noon on (`dp`).
+  12 defences. The record counts the day's attacks (`dn`) and those played from noon on (`dp`).
   The page's *Today* says when more come ("+25 at 12:00 UTC", `ppMoreAt`), and reads the state again at that moment.
+- **12 ranked matches defended a day** (`PP.ATTACKS`; 23 December 2026, idea 94, was 5). When every nation played its 50
+  attacks, five defences each let at most one match in ten be against a player's nation; twelve let about one in four.
+  The rest are against computer nations, at half the Seals.
 - The server decides every match from both nations' saved records. Nothing the page sends but the two picks counts.
 
 ## Ladders
@@ -456,8 +460,8 @@ change: "+35 or −17". It sends the player to the four themes with the challeng
 2nd in Paper, 35 Seals above you…"); they choose a theme and two cards and press **Challenge**, and the match is played
 against that nation (`ppPlay` with `foe`). A challenge is a ranked match like any other: one of the day's 25, never
 against a nation the matching could not put against them (› Who you meet: their alliance, one met today, one asleep,
-one that has defended five times today), and the row says why instead of a button ("Your ally", "Met today", "Away",
-"Defended enough today"). What a challenge **won** pays (`ppChallenge`, in `ppSettle` with `ch`):
+one that has defended twelve times today, one played in a friendly match today or yesterday), and the row says why instead
+of a button ("Your ally", "Met today", "Away", "Defended enough today", "Recent friendly"). What a challenge **won** pays (`ppChallenge`, in `ppSettle` with `ch`):
 
 | The nation challenged | A win pays |
 | --- | --- |
@@ -471,6 +475,46 @@ win of the day still to come. A win far below still counts as a win (results, a 
 always does, and the nation challenged gains or loses what any defence does. The match, the player's list ("You
 challenged Tops: won", "Boss challenged you: held"), the result ("Challenge bonus: +3 Seals in that") and the Par Pari
 chat ("A challenge") say it was one.
+
+### Revenge
+
+The owner's pick of 23 December 2026 (idea 46). **Once a UTC day** a nation may take revenge on a nation of a player that
+beat it, at its defence or against it, in the last seven days (`PP.REVENGE_FOR`). The player's list has a **Revenge**
+button beside every match that may be avenged (`av`), and so has the result of a match just lost; it puts the nation over
+the four themes of the next match ("Your revenge: Tops. It beat you 3–1 in the Legion."). `ppPlay` with `rv`, the id of
+the match lost, plays it: the server reads the nation from that match.
+
+- **A ranked match like any other**: one of the day's matches, in one of the four themes offered, with the Seals of any
+  match (`ppGain`, `ppLoss`; no challenge bonus and no share taken off), the Pot, the Cup and the achievements.
+- **It may meet a nation it already met today**, and one that has moved to another group since (`ppMeetWhy` with `rv`).
+  Everything else holds: never an ally, one asleep, one that has defended enough today, or one played in a friendly match
+  today or yesterday.
+- **The whole seven days can be reached.** The list holds the last twenty matches, and a busy nation plays that many in an
+  hour. When it does not go back seven days (`ppState` `older`) and today's revenge is still to be taken, **Show older
+  losses** stands under it: `ppLost` reads on from there, a hundred matches at a time, and answers with up to twenty that may still
+  be avenged. They stay on the page while the list is read again, and are let go when a revenge has been taken.
+- **Each match is avenged once** (`rvm`, the matches avenged; `rvd`, the UTC day of the last revenge; `ppRevengeWhy`). A
+  revenge lost is a match lost: it can be avenged the next day.
+- The match says it was one (`rv: 1`): "Your revenge on Tops: won", "Boss sought revenge on you: held", and "A revenge" in
+  the Par Pari chat.
+
+### Friendly matches
+
+The owner's pick of 23 December 2026 (idea 32). A friendly match is played against **any player's nation**: an ally, one
+of another group or region, one met today, one that never played Par Pari. **Friendly** stands beside every nation of every
+ladder and of the alliance's board, **Friendly match** on a past match ("See the cards"), and **Par Pari friendly** on
+another nation's page.
+
+- **Any of the twelve themes** (`PP_STD`; not Saturnalia and the ages), and two of its five cards. The other nation's
+  defence in that theme and the Lot play as in a ranked match.
+- **Nothing counts** (`ppFriendly`): no Seals, none of the day's 25, neither ladder record, no Pot, Cup, laurel or
+  achievement, no line in the Par Pari chat, no report while away. The draw of the next ranked match stays as it was.
+  Both nations have it in their list ("Friendly against Tops: won", "Boss played you a friendly: lost"), with *no Seals*.
+- **`PP.FRIENDLY` (10) a UTC day**, counted on the server (`ppHand.fm`); the nation played needs to do nothing.
+- **It shows the other nation's numbers**, so that nation cannot be met in a ranked match for the rest of the day (UTC) or
+  the day after (`ppMeetWhy` "friend", `ppFriendsOut`), a revenge neither: with the day alone, a friendly just before
+  midnight would show a defence to attack just after it; and the nation turned over for the next ranked match cannot be played in a
+  friendly one first ("next").
 
 ## While you were away
 
@@ -923,6 +967,85 @@ everything, for drawing a design the server has already checked.
 in the Par Pari chat, for a nation that reached Porphyry in the preseason. **The olive wreath** (`oc: 1`) is in the same
 places, for one that did in Season II.
 
+## Club rewards at every rank-up
+
+For members of the Chancery Club every rank-up brings a second reward (owner, 24 December 2026: "Build it as shown"). The
+free rewards (› A reward at every rank-up) stay as they are. Club rewards are looks only: no Seals, no better cards, no
+extra matches.
+
+**The rules**
+
+1. A nation that reaches a rank has won its Club reward too. It opens at once for a member; for everyone else it waits.
+2. Joining opens the rewards of every rank already reached that season. What is open stays open, also after leaving, and
+   dropping a rank takes nothing back.
+3. A season's set closes with the season: a rank reached without the Club stays closed after it. A season that is over asks
+   whether the nation was a member as it ended.
+4. Paid, gifted, Founder's and admin-given memberships count. The three free days, and the weeks of the Club that are a
+   prize or a gift to everyone (`shopPrize` `d7`: Certamen, the 1,000-nation gift), show the rewards and open none.
+5. A refund treats them as it treats the Club's monthly pieces: what was opened is kept.
+6. A player can leave the Club out of the rank-up's pop-up with a small link, and bring it back from the Club's room.
+
+**The rewards** (`PP_CLUB_RUNGS`, sixty-three with three card marks; the last rank gives four)
+
+| Rank | Kind | Preseason, The Parade Armoury | Season I, The Golden House | Season II, The Treasure Houses |
+| --- | --- | --- | --- | --- |
+| Paper II | nameplate | `np-parade` | `np-nacre` | `np-ivorygold` |
+| Paper I | letter paper | `lp-i-giltlaurel` | `lp-i-fresco` | `lp-i-goldblue` |
+| Parchment III | shield | `sh-gorgon` | `sh-sunshield` | `sh-nike` |
+| Parchment II | seal | `ls-s-signet` | `ls-s-amethyst` | `ls-s-lapis` |
+| Parchment I | stamp | `s-patron` | `s-goldenhouse` | `s-treasury` |
+| Vellum III | card back | `pb-paradehelm` | `pb-turningroom` | `pb-sphinx` |
+| Vellum II | charge and emblem | `c-eaglestd` | `c-peacock` | `c-goldgriffin` |
+| Vellum I | passport cover | `px-silver` | `px-purplegold` | `px-bronzedoors` |
+| Bronze III | flag frame | `f-shields` | `f-palace` | `f-griffins` |
+| Bronze II | coin | `cm-beatengold` | `cm-cameo`, `cf-cameo` | `cf-wingedhorse` |
+| Bronze I | banner pattern | `p-paradehorses` | `p-palacegarden` | `p-procession` |
+| Marble III | nation card | `cd-armoury` | `cd-goldenhouse` | `cd-treasurenight` |
+| Marble II | land on the map | `te-chased` | `te-gemfloor` | `te-ivory` |
+| Marble I | banknote | `cn-swordsmith` | `cn-palacefront` | `cn-treasurehouse` |
+| Gold III | landmark | `pn-goldtrophy` | `pn-colossus` | `pn-eternalflame` |
+| Gold II | border | `tb-goldchain` | `tb-goldgarland` | `tb-goldkey` |
+| Gold I | on the Moon | `mo-silvereagle` | `mo-gardenpavilion` | `mo-moonvictory` |
+| Porphyry | headwear | `rp-goldhelm` | `rp-suncrown` | `rp-goldolive` |
+| | when you win | `pa-gold` | `pa-ceiling` | `pa-wings` |
+| | epithet | `t-armourmaster` | `t-goldenhouse` | `t-treasurekeeper` |
+| | mark beside the name | the sword in gold | the laurel in gold | the olive wreath in gold |
+
+**When you win** is a kind of its own: a short scene over a match won (`PP_WINS`), on the winner's own screen, chosen in the
+Card Studio (`cd.a`). It plays once, never with reduced motion, and changes nothing in the match. The **gold marks** need no
+choice: `cg` on a side, on a board's row and in a chat line has a bit for each (1 the sword, 2 the laurel, 4 the olive).
+
+**On the server.** `rc` on the ladder record is the highest rank opened in each season, as `rr` is the highest reached;
+`ppClubRise(rr, rc, runs, now)` is the rule. `runs` is when the account was a member, without the trials: `entitlement`'s
+`cr` (`functions/shop-core.js`), kept on `shop/{uid}.cr`. The ranks opened are also `shop/{uid}.prc`, and their pieces are in
+`finery/{uid}.c` like a pack's, so everything that asks what a nation may wear works as it did. They are opened in three
+places: after a match, a defence or a Pot that raised a rank (`clubUp` in `functions/parpari.js`, a transaction of its
+own, as a rank-up is rare); whenever the Shop settles an account (a payment, a gift, a refund); and when the game asks for the
+Shop's status and a member is behind (`clubBehind`). `ppDesign` refuses a Club card back or a win's scene the finery does
+not list (`pp_club`), and a card design loses one whose reward is gone.
+
+**In the game**
+
+- The switch above the Rank-up rewards, **For everyone** or **Chancery Club**, and the Club's room behind it: a hall for
+  each season, the reward looked at on a pedestal (behind glass while it is won and not open), **See it on** the player's own
+  nation, the shelves by group with a lamp for each that lights up, and what joining would open, with the price. A member is
+  welcomed once, and can put on everything it has opened at once, with an Undo.
+- The rank-up's pop-up: the Club's reward beside the free one, open or "not unlocked", with what else would open.
+- The Club's page in the Shop, for a nation that is no member: its own map, passport and cards today and in gold, with a
+  line to drag between them, what it has won already, and the plans. A member's page leads to its room.
+- A nation's page, seen by a visitor, shows the Club rewards it has opened.
+
+**Where it lives.** `functions/parpari-core.js` (the lists and the rule). `game/parts/js/2026-12-30-par-pari-club.js` puts
+the pieces into the game and lends the rest what it needs; `game/parts/css/2026-12-30-par-pari-club.css` has the cards,
+papers and seals. Two lazy pages: `game/lazy/pcart.js` draws every piece and scene (from the game's drawing kit,
+`PZ_KIT`), and `game/lazy/ppclub.js` is the room, the pop-up's half, the Shop's page and the visitor's, with their styles.
+The headwear from above, for the Office, is in `scripts/office-leader-pieces.mjs` (46 to 48).
+Tests: `test/par-pari-club.test.mjs` (the rule and the lists), `test/par-pari-ops.test.mjs` and
+`test/shop-backend.test.mjs` (with the server), `test/par-pari-club-e2e.mjs` (the pages, on a desktop and a phone).
+
+A new season needs a set in `PP_CLUB_RUNGS`, `PCL_SETS`, `PCL_RUNGS` and its drawings in `pcart.js`; without one the switch
+is gone for that season and the Shop's page is the older one.
+
 ## The tutorial
 
 Three practice games against **Ludus Magnus**, a computer nation that only teaches, with the Magister speaking for it.
@@ -963,7 +1086,9 @@ the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another dev
 | --- | --- |
 | `ppState {pos?}` | the week, the theme of the day, the four themes offered, the player's record, their defence in every theme and their last 20 matches; with `pos: true` the places |
 | `ppDefend {th, p: [i, j] \| null}` | sets (or, with null, removes) the defence in a theme |
-| `ppPlay {th?, p: [i, j], foe?}` | plays in theme `th` (one of the four offered; the first if none), against `foe` (a challenge) or an opponent it finds, plays the match, writes everything, returns the match |
+| `ppPlay {th?, p: [i, j], foe?, rv?}` | plays in theme `th` (one of the four offered; the first if none), against `foe` (a challenge), the nation that won match `rv` (a revenge) or an opponent it finds, plays the match, writes everything, returns the match |
+| `ppFriendly {foe, th, p: [i, j]}` | a friendly match against `foe` in any of the twelve themes (› Friendly matches) |
+| `ppLost {t?}` | the matches lost before time `t` that may still be avenged (› Revenge) |
 | `ppSeen` | marks the matches as seen, and clears the report of the defences while away |
 | `ppRank {g?, at?: 'me', after?: [s, id], before?: [s, id]}` | a page of a ladder's ranking (› Ladders) |
 | `ppDesign {cd}` | keeps the nation's Card Studio design |
@@ -975,9 +1100,9 @@ the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another dev
 
 | Path | Who reads | What |
 | --- | --- | --- |
-| `ppLadder/{uid}` | signed-in players | `{u, nm, rg, s, g, w, l, d, st, sh, pt, pn, lr, hi, ss, ls, top, c1?, rr?, cd?, at, k, al, gu?, fk?, dd, dn, df, dw, sn, fx, rb}` |
-| `ppHand/{uid}` | server | the defence in each theme `{f: {theme: [i, j]}, fz: {theme: version}, t}`; `dr`, the draw of the next match `{d: UTC day, n: matches played that day, p: [{u, npc?}] × 5, i: [places turned over], t}` |
-| `ppMatch/{id}` | signed-in players | `{w, t, th, pl: [a, b], A: side, B: side, c: [card], sa, sb, win, npc?, ch?, cb?, cx?, sc?}` (a challenge: its bonus, or the share of a win it paid; `sc`: counted for the staff portal as it was played) |
+| `ppLadder/{uid}` | signed-in players | `{u, nm, rg, s, g, w, l, d, st, sh, pt, pn, lr, hi, ss, ls, top, c1?, rr?, cd?, at, k, al, gu?, fk?, dd, dn, df, dw, sn, fx, rb, rvd, rvm, rc?}` |
+| `ppHand/{uid}` | server | the defence in each theme `{f: {theme: [i, j]}, fz: {theme: version}, t}`; `dr`, the draw of the next match `{d: UTC day, n: matches played that day, p: [{u, npc?}] × 5, i: [places turned over], t}`; `fm`, the friendly matches of the day `{d: UTC day, u: [the nation of each], y: [those of the day before]}` |
+| `ppMatch/{id}` | signed-in players | `{w, t, th, pl: [a, b], A: side, B: side, c: [card], sa, sb, win, npc?, ch?, cb?, cx?, rv?, fr?, sc?}` (a challenge: its bonus, or the share of a win it paid; `rv` a revenge; `fr` a friendly match; `sc`: counted for the staff portal as it was played) |
 | `rchat/pp/chat/{id}` | every saved nation | chat lines; results are `{a 'parpari', nm 'Par Pari', sys 'pp', m, ...}` |
 | `rchat/{region}/chat/{id}` | its region | shout-outs `{a 'parpari', sys 'pps', k, ...}` (› Shout-outs) |
 | `ppBoard/{id}` | signed-in players | the boards: `world`, `groups`, `r-{region}`, `c-{group}`, `themes`, `avg`, `cup`, `records`, `meta` (› Boards) |
@@ -988,14 +1113,14 @@ the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another dev
 A side is `{u, nm, rg, fk?, s: Seals before, d: Seals change, g: group after, cd?: its design, v?: 1 for a Season I Victor, fw?: 1 when its Seals hold the day's first win, bk?: 1 when they hold the comeback, rn?: the attacks won in a row, from two, pot?: what the match did to its Pot}`. `pot` is `{a: Seals put in, t: Seals in it now, p?: Seals paid because it was full}` or `{x: Seals lost with it}`; none when nothing changed. A card is `{c: card id, by: 'a' | 'b' |
 'ab' | 'lot' | 'sd', va, vb, w: 'a' | 'b' | ''}`. `ppLadder` fields: `s` Seals, `g` group index (for matching), `w l d`
 wins, losses, draws (this season), `st` the current run of wins, `pt` the Seals in its Pot, `pn` the wins that filled it, `lr` the attacks lost in a row (› The Pot), `sh` shield matches left, `hi` highest Seals this season, `ss` the
-season the record is in, `ls` how the last season played ended, `top` the highest group ever reached, `rr` the highest rank of the preseason and of Season I, `c1` the highest
+season the record is in, `ls` how the last season played ended, `top` the highest group ever reached, `rr` the highest rank of each season, `rc` the highest whose Club reward is open (› Club rewards at every rank-up), `c1` the highest
 group stood in during a match of Season I (the crates), `cd` the Card
 Studio design (only the pieces that differ from the classic look; none for the classic look), `at` the last match, `k` a random number for matching, `al` the alliance, `gu` 1 for a guest, `fk` the flag's key
 (chatFlags), `dd` the UTC day the counts are for, `dn` ranked matches played that day, `df` defences that day, `sn` when
 the matches were last seen, `fw` the UTC day of the last first-win bonus, `bs xa xd cs nb` the record of every season
 (› Your record), `ay` the defences since the matches were last seen (› While you were away), `v` the nation's numbers
 on the whole deck (the twenty stats and the six figures) and `vd` the UTC day they are of (› Places), `av` how average its stats are (› The most average nation), `tr tq lt tk` the record by theme (› Themes),
-`fx` the feats and `rb` the regions beaten (› Achievements), `dw bsd bd bdd bu bux` the records, `dw` the attacks won that day (› Records);
+`fx` the feats and `rb` the regions beaten (› Achievements), `dw bsd bd bdd bu bux` the records, `dw` the attacks won that day (› Records), `rvd` the UTC day of the last revenge and `rvm` the matches avenged (› Revenge);
 `rb` is exempt from indexing. `v`, `tr` and `tq`
 are exempt from single-field indexes (`firestore.indexes.json`); today's theme reads `(ss, g, v.{stat})`, the most average `(ss, av)`.
 
@@ -1006,28 +1131,34 @@ The server writes one line in `rchat/pp/chat/{id}` for every ranked match, in th
 
 ```
 {a: 'parpari', nm: 'Par Pari', x: the words, t, exp (RC_KEEP), st: 'admin', tm: true, sys: 'pp',
- m: match id, w: week, th: theme, A: side, B: side, c: [{c: card id, w: winner 'a' | 'b' | ''}, ...], sc: [sa, sb], win: 'a' | 'b' | '', ch?: 1}
+ m: match id, w: week, th: theme, A: side, B: side, c: [{c: card id, w: winner 'a' | 'b' | ''}, ...], sc: [sa, sb], win: 'a' | 'b' | '', ch?: 1, rvg?: 1}
 ```
 
 `A` is the nation that pressed Play, `B` the one it met. A side here is `{u, nm, rg, fk?, g: group index after,
 gn: group name after ('Paper II'), d: Seals change, up?: 1 promoted, npc?: 1, cd?: its design}`. The words (`x`), for a game that draws
 the line as plain text: "Valoria (Mistral Sea) beat Svoboda (Frostmarch) 3–2 in Par Pari, in the Legion." or "… drew
-with …". A challenge (`ch`): "Valoria (Mistral Sea) challenged Svoboda (Frostmarch) in Par Pari, in the Legion: won 3–2."
+with …". A challenge (`ch`): "Valoria (Mistral Sea) challenged Svoboda (Frostmarch) in Par Pari, in the Legion: won 3–2." A revenge (`rvg`; `rv` is a chat line's reactions): "Valoria
+(Mistral Sea) sought revenge on Svoboda …". A friendly match writes none.
 
 ### What the ops answer
 
 - `ppState` → `{now, w, open, start, s1, season, ends, next, day, cup, offer: [{k, why: 'day' | 'home' | 'lot'}] × 3, me,
-  def: {f: {theme: [i, j]}}, matches, unseen, reg, readyAt}`. `day` is the theme of the day, `cup` the Cup's theme this
+  def: {f: {theme: [i, j]}}, matches, older?, unseen, reg, readyAt, fr}`. `fr` is how many friendly matches are left today; `older`, the time of the last match listed, when a match lost before it may still be avenged. `day` is the theme of the day, `cup` the Cup's theme this
   week. `season` is 0 in the preseason; `ends` is when this season (or the preseason) ends; `next` when the week turns. `me` is `{s, g, gn, w, l, d, st, sh, hi, tickets, toNext, pl, ls?, top, cd}`, already carried into
   this season (`cd` the whole design, every kind, as `ppCd` gives it): `pl` the group index it would start the next season in, `ls` how the last season it played ended. `matches` are the last 20, newest first, each
-  `{id, t, role: 'a' | 'b', them: {nm, rg, fk?, npc?}, res: 'w' | 'l' | 'd', sc: [mine, theirs], d: my Seals change,
-  up?: 1, th?: theme, seen: true | false}`. `open` is false before `PP.START`; `day` is then the first day's theme. `me`
-  also holds `fw` (1 once today's first win is taken), `pt`, `pn` and `lr` (› The Pot), `bs`, `xa`, `xd`, `cs`, `nb`, `ay?`, `tr`, `tq` and `lt` (› Your
+  `{id, t, role: 'a' | 'b', them: {nm, rg, u?, fk?, npc?}, res: 'w' | 'l' | 'd', sc: [mine, theirs], d: my Seals change,
+  up?: 1, th?: theme, ch?: 1, rv?: 1, fr?: 1, av?: 1, seen: true | false}` (`av`: lost, and it may still be avenged). `open` is false before `PP.START`; `day` is then the first day's theme. `me`
+  also holds `fw` (1 once today's first win is taken), `rv` (1 while today's revenge is still to be taken), `pt`, `pn` and `lr` (› The Pot), `bs`, `xa`, `xd`, `cs`, `nb`, `ay?`, `tr`, `tq` and `lt` (› Your
   record, › While you were away, › Themes), and `fx`, `rb` and `ho`, the figures the nation keeps (› Achievements);
   with `pos: true` the answer holds `pos` (› Places).
 - `ppDefend {th, p}` → `{ok: true, def: {f}}`.
 - `ppPlay {th?, p, foe?}` → `{match, me, offer}`: `match` is the stored match (the player is always `A`) with its id; `me` as in
-  `ppState`; `offer` the next four themes. With `foe` (a nation's id) the match is a challenge of that nation.
+  `ppState`; `offer` the next four themes. With `foe` (a nation's id) the match is a challenge of that nation; with
+  `rv` (the id of a match lost) a revenge.
+- `ppFriendly {foe, th, p}` → `{match, fr}`: `match` as `ppPlay`'s, with `fr: 1` and no Seals; `fr` the friendly matches left
+  today.
+- `ppLost {t?}` → `{rows, next}`: `rows` as `matches`, only those with `av`; `next` the `t` to go on from, 0 when the seven days
+  have been read.
 - `ppRank {g?, at?, after?, before?}` → `{g, k, at: 'me' | 'top' | 'after' | 'before', own, rows, up, down, n?, me: {s, g, tickets}}`:
   `g` the group (the player's own if none), opened at the player's own place (`at: 'me'`, their own ladder only) or at
   the top; `after` / `before` the row (`[Seals, id]`) a page goes on from. `rows` most Seals first (equal Seals by id),
@@ -1047,8 +1178,9 @@ with …". A challenge (`ch`): "Valoria (Mistral Sea) challenged Svoboda (Frostm
 Refusals (`failed-precondition`, `details.code`): `pp_closed` before Par Pari opens, `nation_too_young` (with
 `readyAt`), `pp_tickets` when no ranked match is left ("25 more at 12:00 UTC", `ppMoreText`), `pp_picks` for picks that are not two cards of the hand,
 `pp_theme` for a theme that is not offered (or, to `ppDefend`, not one), `pp_design` for a design with a kind or a piece the studio
-has not, `pp_locked` (with `need`, the group index that unlocks it) for a piece not unlocked yet, `pp_foe` (with `why`,
-a key of `PP_MEET_WHY`, or `now` when the match found it could no longer be met) for a nation that cannot be challenged,
+has not, `pp_club` for a Club reward the nation has not opened, `pp_locked` (with `need`, the group index that unlocks it) for a piece not unlocked yet, `pp_foe` (with `why`,
+a key of `PP_MEET_WHY`, or `now` when the match found it could no longer be met) for a nation that cannot be met,
+`pp_revenge` (with `why`, a key of `PP_REVENGE_WHY`) for a match that cannot be avenged, `pp_friendly` when the day's friendly matches are played,
 `pp_draw` for a swap before Find a match, `pp_swap` for a second swap (or none left to turn), `pp_pot` for an empty Pot, `pp_pot_guest` for a guest
 nation at 899 Seals with one to cash in.
 
@@ -1061,5 +1193,4 @@ nation at 899 Seals with one to cash in.
   a friends board, Porphyry for the top 50, the rival region of the week.
 - **Part 3:** achievements are built (› Achievements, 21 December 2026; the passport stamp per region beaten is still to
   come), unlocks (card backs designed in
-  the Flag Studio, shiny cards, trophies, epithets, ribbons, rank badges), live duels, rival challenges, revenge,
-  replays, scouting hints, edict hints.
+  the Flag Studio, shiny cards, trophies, epithets, ribbons, rank badges), live duels, replays, scouting hints, edict hints.

@@ -1540,6 +1540,12 @@ service cloud.firestore {
       allow read: if true;
       allow write: if false;
     }
+    // A war with its goal, its score and the peace that ended it (functions/ca-war.js, docs/ca-wars.md; #844): the whole
+    // region may read it, as it may a war in a nation's record. Written by the server alone.
+    match /caWars/{pair} {
+      allow read: if true;
+      allow write: if false;
+    }
     // Client-reported session diagnostics, separate from the actual server-confirmed nation save. The server alone
     // tells the region who of it is online from them (functions/presence.js): never the reports themselves.
     match /saveHealth/{sid} {

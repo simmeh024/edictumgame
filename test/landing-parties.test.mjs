@@ -357,7 +357,7 @@ test('a landing on an abandoned coast is taken without a war, and only from the 
   const fn=readFileSync(new URL('../functions/index.js',import.meta.url),'utf8');
   assert.match(fn,/LND_AB = '~abandoned'/);assert.match(fn,/if \(data\.op === 'abandon'\)/);assert.match(fn,/if \(data\.op === 'landing'\)/);
   assert.match(fn,/now - last < LND_AWAY\) return \{ ok: false, why: 'active'/,'fourteen days unplayed, by the server\'s time of the last save');
-  assert.match(fn,/w\.g !== 'c' \|\| w\.offA\) return \{ ok: false, why: 'war' \}[\s\S]{0,200}at - now < LND_NOTICE_MIN/,'a hostile landing only in a war of conquest, announced 12 to 24 hours ahead');
+  assert.match(fn,/w\.g !== 'c' \|\| w\.offA \|\| await warOver\([^\n]{0,80}\)\) return \{ ok: false, why: 'war' \}[\s\S]{0,200}at - now < LND_NOTICE_MIN/,'a hostile landing only in a war of conquest, announced 12 to 24 hours ahead');
   const shim=readFileSync(new URL('../src/shim.js',import.meta.url),'utf8');assert.match(shim,/landing: function \(d\)/);assert.match(shim,/abandon: function \(d\)/);
 });
 

@@ -30,6 +30,7 @@ Code:
   send that nation no casus belli, nor begin another war without one.
 - **Reputation:** the label **Aggressor** ([reputation.md](reputation.md)), above a Warmonger: a computer nation asks 10
   more affinity before it signs a treaty. `caPublic/{uid}.ag` says until when.
+- **After it ends** the truce of 30 days holds both sides, as after any war ([ca-wars.md](ca-wars.md) › The truce).
 - **A war that sees no battle** in its 14 days costs its attacker what a casus belli without a battle does: Sabre-Rattler.
 
 ## How it begins
@@ -43,6 +44,8 @@ declaration (`functions/civic.js` settleSave, `casusWars`). In its one transacti
   no demand (`m: []`), `st: 'war'` from the start, `w` when the first attack may set out;
 - the seal in the attacker's ledger: a record `casus` with `v` 4;
 - the note its marches ask, `caForces/{uid}/dec/{d}`, with `ho`: until when they wait;
+- the war itself, `caWars/{a~b}`, with nothing demanded, so that it has a score and an end as any other
+  ([ca-wars.md](ca-wars.md) › A war begun without a casus belli, #844);
 - the due event `casus` at `w`, and a second at the end of the 14 days ([ca-casus.md](ca-casus.md) › What ends one);
 - the reputation.
 
@@ -64,6 +67,9 @@ declared on as before, with no cost.
 | a march onto that nation's land, or through it | `marchDepart` | `ca_mar_bare`, `{d, until}` |
 | a march that would arrive before then (one sent in an earlier war) | the `arrive` handler | it stops on the last hex it holds, with no battle |
 | today's battle, siege, city siege and landing, and an attack on an ally of that nation's in its war | the referee | `{ok: false, why: 'wait', next}` |
+
+The wait goes with that war. When the other side begins a later one, nothing of it is left (`undeclHold`, `theirs`; on the
+page `cundOn`).
 
 An enemy division that stands on the nation's own land may still be fought. The page says why before anything is tried
 (`wrAttackWhy`).
@@ -100,13 +106,14 @@ when on it (`sn`, in ms), and `marchSeen` reads it.
 
 ## Not in it
 
-An Assembly censure (idea 328); sending a march from the map (#826); the warning ladder (#856 to #859); how wars end (#844).
+An Assembly censure (idea 328); sending a march from the map (#826); the warning ladder (#856 to #859).
 
 ## Tests
 
 - `test/ca-undeclared.test.mjs` (in `test:fx`): the 12 hours, the 1.5 times, the surprise, each refusal, the mark, the
   reputation, the letter, the page, the gate.
 - `test/ca-undeclared-store.test.mjs` (in `test:admin`), on the emulators: saved through the civic callable, refused, held by
-  the referee, the scenario, a real region.
+  the referee, from its save to its peace, the scenario, a real region.
 - `test/ca-undeclared-e2e.mjs` (`npm run test:ca-undeclared`), in a browser in the Reach: the warning, cancelled and gone on
-  with, the countdowns, the referee's hold, the pop-up, a protected nation, in the dark and at phone width.
+  with, the countdowns, the referee's hold, the pop-up, a protected nation, its score, the peace the server
+  makes and the truce after it, in the dark and at phone width.

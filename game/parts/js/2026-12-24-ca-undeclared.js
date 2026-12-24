@@ -23,20 +23,23 @@ function cundMine(id){const w=S.nation&&S.nation.wars&&S.nation.wars[id];if(!w||
 function cundTimes(id){const k=cundMine(id)?caCfg('undecl.weary'):1;return typeof k==='number'&&k>1?k:1;}
 /* until when a war nation id began so counts against its reputation (repNation) */
 function cundBlame(id){const s=caHere('ca1')&&CAB.sum.get(id);return s&&typeof s.ag==='number'&&Number.isFinite(s.ag)?s.ag:0;}
+/* is the war of document c still on: the two are at war, and in that one (#844 keeps which: 2026-12-24-ca-wars.js cwrOf). A later
+   war of theirs is another, and nothing of this one holds in it */
+function cundOn(c){if(!pairWar(c.u,c.d).war)return false;const W=typeof cwrOf==='function'?cwrOf(c.u,c.d):null;return !W||W.c===c.id;}
 /* until when this nation may attack nothing of nation id: the server's word, or until that is here its own reckoning. 0 when
    nothing holds it */
 function cundHold(id,now){
   if(!casHere()||!S.nation)return 0;
-  for(const c of CCB.out.values())if(c.nd===true&&c.d===id)return c.w>now?c.w:0;
+  for(const c of CCB.out.values())if(c.nd===true&&c.d===id&&cundOn(c))return c.w>now?c.w:0;
   const h=caCfg('undecl.wait');if(!cundMine(id)||typeof h!=='number')return 0;
   const t=S.nation.wars[id].t+regMs(h*3600000);return t>now?t:0;
 }
 /* why an attack on nation id has to wait */
 function cundWaitSay(id){const now=Date.now(),t=cundHold(id,now);return `You began this war without a casus belli, so your first attack has to wait${t?`. It can set out at ${peaceWhen(t,now)}`:''}.`;}
 /* the wars begun so, of the whole region, whose first attack cannot set out yet */
-const cundMap=now=>casHere()?[...CCB.live.values()].filter(c=>c.nd===true&&c.st==='war'&&c.w>now&&pairWar(c.u,c.d).war):[];
+const cundMap=now=>casHere()?[...CCB.live.values()].filter(c=>c.nd===true&&c.st==='war'&&c.w>now&&cundOn(c)):[];
 /* the one between this nation and nation id whose first attack cannot set out yet; or null */
-function cundWait(id,now){for(const M of [CCB.out,CCB.in])for(const c of M.values())if(c.nd===true&&c.st==='war'&&c.w>now&&(c.u===id||c.d===id)&&pairWar(c.u,c.d).war)return c;return null;}
+function cundWait(id,now){for(const M of [CCB.out,CCB.in])for(const c of M.values())if(c.nd===true&&c.st==='war'&&c.w>now&&(c.u===id||c.d===id)&&cundOn(c))return c;return null;}
 
 /* ── declaring one ── */
 /* the way in, beside the button that sends a casus belli (box, game/lazy/cacasus.js) */
@@ -79,7 +82,7 @@ warControls=(f=>function(x){
 })(warControls);
 /* ── notices, news and the Dispatch ── */
 NOTIF_SOURCES.push((n,now)=>{
-  if(!n||n!==S.nation||!casHere())return [];const out=[],say=(t,txt)=>out.push({t,k:'war',kl:'War office',txt,go:'war'}),on=c=>c.st==='war'&&pairWar(c.u,c.d).war;
+  if(!n||n!==S.nation||!casHere())return [];const out=[],say=(t,txt)=>out.push({t,k:'war',kl:'War office',txt,go:'war'}),on=c=>c.st==='war'&&cundOn(c);
   for(const c of CCB.in.values())if(c.nd===true&&on(c)){const who=casName(c.u,c.un);say(c.at,`${who} has declared war on you without a casus belli. ${now<c.w?`Its first attack can set out at ${peaceWhen(c.w,now)}. You can attack it now.`:''}`.trim());
     if(now>=c.w)say(c.w,`The first attack of ${who} can set out now.`);}
   for(const c of CCB.out.values())if(c.nd===true){const who=casName(c.d,c.dn);

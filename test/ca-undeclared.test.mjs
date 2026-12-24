@@ -98,7 +98,7 @@ test('declared: the war is on at once, one public document, sealed, noted for it
   assert.equal(get(db, 'caPublic/nA').ag, NOW + fr(20 * DAY)); assert.equal(get(db, 'caPublic/nB').ag, undefined);
   assert.equal(JSON.parse(get(db, 'nations/nA').j).wars.nB.nd, 1);
   /* the same save again, a retry: the war is on, nothing starts twice */
-  assert.deepEqual((await save(db, { nB: { t: NOW, g: 'c', nd: 1 } }, { now: NOW + 5 })).W, { list: [], cas: [] }); assert.equal(casus(db).length, 1);
+  assert.deepEqual((await save(db, { nB: { t: NOW, g: 'c', nd: 1 } }, { now: NOW + 5 })).W, { list: [], cas: [], begun: [] }); assert.equal(casus(db).length, 1);
 });
 
 test('no number for the reputation: no cost; its other summary fields kept; a nation without a summary gets one', async () => {
@@ -118,8 +118,8 @@ test('a save that does not say so is refused as before, and starts nothing', asy
 test('what stops a casus belli stops it: protection, truce, treaty, ally, pacifists, days of grace, a nation nobody plays', async () => {
   await refused(bare(world({ b: { pop: 5 } })), 'ca_war_new'); await refused(bare(world({ a: { pop: 61 } })), 'ca_war_small', e => /Brask is too small to attack/.test(e.message));
   await refused(bare(world({ b: { pub: { sf: NOW + DAY } } })), 'ca_war_new', e => e.details.until === NOW + DAY);
-  const peace = t => world({ a: { rec: { wars: { nB: { t: NOW - 9 * DAY } }, peace: { nB: t } } }, b: { rec: { peace: { nA: t - 5 } } } });
-  await refused(bare(peace(NOW - DAY)), 'ca_cas_truce', e => e.details.until === NOW + 2 * DAY); await bare(peace(NOW - 3 * DAY));
+  const peace = t => world({ a: { rec: { wars: { nB: { t: NOW - 19 * DAY } }, peace: { nB: t } } }, b: { rec: { peace: { nA: t - 5 } } } });
+  await refused(bare(peace(NOW - DAY)), 'ca_cas_truce', e => e.details.until === NOW - DAY + fr(30 * DAY)); await bare(peace(NOW - fr(30 * DAY)));
   await refused(bare(world({ more: { 'treaties/nap_nA_nB': { k: 'nap', p: ['nA', 'nB'], st: 'active', at: 1 } } })), 'ca_cas_pact');
   await bare(world({ more: { 'treaties/trade_nA_nB': { k: 'trade', p: ['nA', 'nB'], st: 'active', at: 1 } } }));
   await refused(bare(world({ more: { 'allyOf/nA': { s: { def: 'al1' } }, 'allyOf/nB': { s: { def: 'al1' } } } })), 'ca_cas_ally');
@@ -129,13 +129,15 @@ test('what stops a casus belli stops it: protection, truce, treaty, ally, pacifi
 });
 
 test('a pair’s one declaration of 14 days: none while a casus belli stands or was sent lately, and none again after one', async () => {
-  const send = (db, u, d, now = NOW) => db.runTransaction(tx => K.casusSend(tx, db, { uid: u, reg: REG, parts: OFF, cfg: { v: 1, vals: VALS }, q: C.casInput({ id: 'cbAAAAAAAAAA', d, r: 'border', m: [{ k: 'sorry' }] }), now, dueAdd: R.dueAdd }));
+  const send = (db, u, d, now = NOW, vals = VALS) => db.runTransaction(tx => K.casusSend(tx, db, { uid: u, reg: REG, parts: OFF, cfg: { v: 1, vals }, q: C.casInput({ id: 'cbAAAAAAAAAA', d, r: 'border', m: [{ k: 'sorry' }] }), now, dueAdd: R.dueAdd }));
   for (const [u, d] of [['nA', 'nB'], ['nB', 'nA']]) { const db = world(); await send(db, u, d); await refused(bare(db, { now: NOW + MIN }), 'ca_cas_again', e => e.details.until > NOW); assert.equal(casus(db).length, 1); }
-  /* after one: its attacker has to wait the 14 days, for a casus belli too; the other side does not */
-  const db = world(); await bare(db); const T = C.casNdTimes(VALS, NOW, fr), later = T.w + 73 * HOUR; assert.ok(later < T.a);
+  /* after one: its attacker has to wait the 14 days, for a casus belli too; the other side does not. The truce after a peace is
+     30 days (#844) and says so first: here it is the portal's 3 */
+  const vals = { ...VALS, 'war.truce': 3 }, db = world(); await bare(db); const T = C.casNdTimes(VALS, NOW, fr), later = T.w + 73 * HOUR; assert.ok(later < T.a);
   for (const [a, b] of [['nA', 'nB'], ['nB', 'nA']]) rec(db, a, n => { n.peace = { [b]: NOW + HOUR }; });
-  await refused(bare(db, { now: later }), 'ca_cas_again', e => e.details.until === T.a); await assert.rejects(send(db, 'nA', 'nB', later), e => code(e) === 'ca_cas_again' && e.details.until === T.a);
-  await save(db, { nA: { t: later, g: 'c', nd: 1 } }, { uid: 'nB', now: later }); assert.deepEqual(casus(db).map(c => c.u).sort(), ['nA', 'nB']);
+  await refused(bare(db, { now: later }), 'ca_cas_truce', e => e.details.until === NOW + HOUR + fr(30 * DAY));
+  await refused(bare(db, { now: later, vals }), 'ca_cas_again', e => e.details.until === T.a); await assert.rejects(send(db, 'nA', 'nB', later, vals), e => code(e) === 'ca_cas_again' && e.details.until === T.a);
+  await save(db, { nA: { t: later, g: 'c', nd: 1 } }, { uid: 'nB', now: later, vals }); assert.deepEqual(casus(db).map(c => c.u).sort(), ['nA', 'nB']);
   /* one that was settled holds both */
   const gave = world(); await send(gave, 'nB', 'nA'); put(gave, 'caCasus/cbAAAAAAAAAA', { st: 'gave', a: NOW + DAY }); await refused(bare(gave), 'ca_cas_settled');
 });
@@ -197,7 +199,7 @@ test('one that began with a casus belli sets out at once; so does an attack on a
   const db = world(); field(db, 'nA', LINE[0], div(3)); rec(db, 'nA', n => { n.wars = { nB: { t: NOW, g: 'b' } }; }); put(db, 'caForces/nA/dec/nB', { w: NOW }); assert.equal((await depart(db, NOW + 1)).k, 'at');
   assert.deepEqual(await Promise.all([[NOW, 5], [NOW + 5, 0], [NOW + 6, 0]].map(async ([now, left]) => { const x = world({ more: { 'caForces/nA/dec/nB': { w: NOW, ho: NOW + 5 } } }); return (await U.undeclHold(x, x, 'nA', 'nB', now)) - (left ? now : 0) === left; })), [true, true, true]);
   const x = world(); assert.deepEqual([await U.undeclHold(x, x, 'nA', 'nB', NOW), await U.undeclHold(x, x, 'nA', 'a/b', NOW), await U.undeclHold(x, x, 'nA', null, NOW)], [0, 0, 0]);
-  assert.match(read('functions/ca-march.js'), /const ho = ow && f === R\.fo \? 0 : await undeclHold\(tx, db, uid, f, now\);/);
+  assert.match(read('functions/ca-march.js'), /const ho = ow && f === R\.fo \? 0 : await undeclHold\(tx, db, uid, f, now, num\(seen\[i\]\.them\.wars\?\.\[uid\]\?\.t\)\);/);
   assert.equal(P.DEC_COL, 'dec', 'where functions/ca-undeclared-hold.js reads it');
 });
 
@@ -221,7 +223,7 @@ test('a march that would arrive before then stops on the last hex it holds, with
 
 test('the referee holds today’s attacks: a battle, a siege of a capital and of a city, a landing', () => {
   const src = read('functions/index.js'), of = n => { const i = src.indexOf(`async function ${n}(uid, data) {`); assert.ok(i > 0, n); return src.slice(i, src.indexOf('\n}\n', i)); };
-  assert.match(src, /const bareWait = \(tx, db, uid, mine, d, now\) => \(undeclMark\(mine, d\) \? undeclHold\(tx, db, uid, d, now\) : 0\);/, 'read only where the record carries the mark');
+  assert.match(src, /const bareWait = \(tx, db, uid, mine, d, now, them\) => \(undeclMark\(mine, d\) \? undeclHold\(tx, db, uid, d, now, num\(them && them\.wars\?\.\[uid\]\?\.t\)\) : 0\);/, 'read only where the record carries the mark');
   for (const n of ['battle', 'siege', 'csiege', 'landing']) { const f = of(n); assert.match(f, /await bareWait\(/, n); assert.match(f, /if \(wait\) return \{ ok: false, why: 'wait', next: wait - now \};/, n); }
   assert.match(of('battle'), /w && w !== d \? await bareWait\(tx, db, uid, mine, w, now\) : 0/, 'nor through an ally that joined its war');
 });
@@ -358,6 +360,8 @@ test('the page: how long its first attack waits: the server’s word, or its own
   X.bare({ w: w + 5000 }); assert.equal(X.P2.cundHold('foe', NOW), w + 5000); assert.equal(X.P2.cundHold('foe', w + 5000), 0); X.clock.t = w + 5000; assert.equal(X.P2.wrAttackWhy({ id: 'foe' }), ''); X.first = 'A border war’s limit.'; assert.equal(X.P2.wrAttackWhy({ id: 'foe' }), 'A border war’s limit.', 'its own reasons first');
   const D2 = here({ mine: false }); D2.bare(); assert.equal(D2.P2.cundHold('foe', NOW), 0, 'the other side may attack at once'); assert.equal(D2.P2.wrAttackWhy({ id: 'foe' }), '');
   const off = here({ on: false }); off.S.nation.wars = { foe: { t: NOW, nd: 1 } }; assert.equal(off.P2.cundHold('foe', NOW), 0);
+  /* a later war of the two is another one (#844 keeps which): nothing of this one holds in it, for either side */
+  for (const mine of [true, false]) { const L = here({ mine }), c = L.bare(); L.war({ c: c.id, m: [], hex: [], nd: true }, mine); assert.deepEqual([L.P2.cundHold('foe', NOW) > 0, L.P2.cundMap(NOW).length], [mine, 1]); L.war({ c: 'cbZZZZZZZZZZ' }, mine); assert.deepEqual([L.P2.cundHold('foe', NOW), L.P2.cundMap(NOW).length], [0, 0]); assert.doesNotMatch(L.box2(), /first attack in/); }
 });
 
 test('the page: the countdown in the war box, on both sides, until it has passed', () => {

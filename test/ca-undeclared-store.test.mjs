@@ -10,6 +10,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
+import { resolveRegion } from '../functions/ca-resolver.js';
+import { caPartsOf } from '../functions/ca-gate.js';
 
 const PROJECT = process.env.GCLOUD_PROJECT || 'demo-edictum';
 const AUTH = 'http://' + (process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099');
@@ -67,6 +69,19 @@ test('a save that says so starts the war at once: public, sealed, noted, and its
   await save(a, { motto: 'Again', wars: { [b.uid]: { t, g: 'b' } } }); assert.deepEqual(await warsOf(reach, a), { [b.uid]: { t, g: 'b', nd: 1 } }); assert.equal((await between(reach, a, b)).length, 1);
   /* the attacked nation's own word on the same war is no second declaration */
   await save(b, { wars: { [a.uid]: { t: Date.now(), g: 'c', nd: 1 } } }); assert.equal((await between(reach, a, b)).length, 1); assert.equal((await warsOf(reach, b))[a.uid].nd, undefined);
+});
+
+test('from its save to its peace (#844): kept with nothing demanded, ended by the server, sealed for both, and a truce keeps the next one out', async () => {
+  const [a, b] = [await tester(), await tester()]; await nation(reach, a); await nation(reach, b); const t = Date.now(); await save(a, { wars: { [b.uid]: { t, g: 'c', nd: 1 } } });
+  const [c] = await between(reach, a, b), ref = reach.doc('caWars/' + c.p), W = (await ref.get()).data(); assert.deepEqual([W.a, W.d, W.c, W.nd, W.m, W.hex, W.st, W.at, W.x, W.xw, W.sc], [a.uid, b.uid, c.id, true, [], [], 'war', c.at, c.at + 7 * DAY / 4, 'idle', 0]);
+  /* a week passes at once: its attacker has won nothing for that long */
+  await new Promise(ok => setTimeout(ok, 1500)); const x = Date.now() - 500; assert.ok(x > c.at); await ref.update({ lb: x - W.T.i, x }); await reach.doc('caDue/' + W.due).update({ at: x });
+  const r = await resolveRegion(reach, 'forbidden', { parts: caPartsOf(null), by: 'test' }); assert.ok(r.ev.some(e => e.ok && e.r && e.r.w === 'idle'), JSON.stringify(r.ev));
+  const P = (await ref.get()).data(); assert.deepEqual([P.st, P.pc, P.tu], ['peace', { t: x, w: 'idle' }, x + 30 * DAY / 4]);
+  for (const [u, o] of [[a, b], [b, a]]) { const e = (await reach.doc(`caLedger/${u.uid}/p/0`).get()).get('e').at(-1); assert.deepEqual([e.k, e.x, e.v, e.r], ['war', o.uid.slice(0, 40), 3, c.id]); }
+  /* neither record says peace, and the server lets no next war begin: not without a casus belli either */
+  assert.equal((await recOf(reach, a)).peace, undefined); for (const [u, o] of [[b, a], [a, b]]) await assert.rejects(save(u, { wars: { [o.uid]: { t: Date.now(), g: 'c', nd: 1 } } }), e => e.code === 'ca_cas_truce' && e.details.d === o.uid && e.details.until === P.tu);
+  assert.equal((await between(reach, a, b)).length, 1); const back = await referee(b, { op: 'battle', c: 5, d: a.uid, p: 0.5, h: [] }); assert.deepEqual([back.ok, back.why], [false, 'war'], 'and nobody fights on');
 });
 
 test('a protected nation: refused in the protection’s own words, and nothing of the save lands', async () => {

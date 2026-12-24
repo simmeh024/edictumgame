@@ -40,7 +40,7 @@ function page(opt = {}) {
     render: () => { G.renders++; }, renders: 0, toast: x => toasts.push(x),
     cbCall: async d => { calls.push(JSON.parse(JSON.stringify(d))); const a = answers[d.op]; if (a instanceof Error) throw a; return typeof a === 'function' ? a(d) : a; },
     alErrText: e => (e && e.message) || 'That did not work.', lzMod: n => n === 'ppcore' ? coreOver || core : null,
-    nations: () => [...others, { id: 'u1', n: nation, me: true }], findNation: () => null, obs: () => false, packBacks: () => opt.backs || [],
+    nations: () => [...others, { id: 'u1', n: nation, me: true }], findNation: () => null, obs: () => false, packBacks: () => opt.backs || [], packWins: () => opt.wins || [],
     flagOf: (f, nm) => `<svg data-flag="${esc(nm)}"></svg>`, flagOfKey: (fk, nm) => fk ? `<svg data-fk="${esc(fk)}" data-nm="${esc(nm)}"></svg>` : ''
   };
   const m = win.EdictumLazy.parpari(G);
@@ -326,6 +326,21 @@ test('the Card Studio: the backs that come with the Shop’s packs, one owned sa
   assert.equal(P.calls.find(c => c.op === 'ppDesign').cd.w, 'delft', 'the one owned is kept, before Vellum too');
   /* no packs on sale and none owned: no row */
   const Q = page({ answers: { ppState: state() } }); Q.m.view(); await tick(); Q.click('studio'); assert.doesNotMatch(Q.m.view(), /Backs from the Shop/);
+});
+
+test('the Card Studio: what plays when you win, a Club reward, kept once it is open and told why before', async () => {
+  const wins = [{ a: 'gold', id: 'pa-gold', n: 'Gold for the Winner', own: false }];
+  const P = page({ wins, answers: { ppState: state(), ppDesign: d => ({ ok: true, cd: d.cd, top: 1 }) } });
+  P.m.view(); await tick(); P.click('studio');
+  assert.match(P.m.view(), /<legend>When you win<\/legend>/);
+  P.click('cd', { k: 'a', v: 'gold' });
+  assert.match(P.m.view(), /Gold for the Winner is a Club reward for your rank in Par Pari\. <button[^>]*data-act="pcl-room" data-id="pa-gold">See the Club’s room/, 'tried here, with the way to the Club’s room');
+  P.click('cd-save'); await tick();
+  assert.ok(!P.calls.some(c => c.op === 'ppDesign'), 'and not sent to be kept');
+  wins[0].own = true; P.click('cd', { k: 'a', v: 'gold' }); P.click('cd-save'); await tick();
+  assert.equal(P.calls.find(c => c.op === 'ppDesign').cd.a, 'gold', 'the one that is open is kept');
+  /* none to show: no row */
+  const Q = page({ answers: { ppState: state() } }); Q.m.view(); await tick(); Q.click('studio'); assert.doesNotMatch(Q.m.view(), /When you win/);
 });
 
 test('the Card Studio from Vellum: a design saved with the server, worn by the hand, the match and its seals', async () => {
@@ -993,4 +1008,10 @@ test('the Middle faces are translated, as every card is', async () => {
     const UI_D = {}, P = page({ UI_D, lang, answers: { ppState: state() } }); P.m.view(); await tick(); P.m.view();
     for (const x of [...Object.values(P.core.PP_MID), 'Middle wins', 'Nearest to 50 takes it', '% average', 'Bullseye', 'The middle way', 'Most average']) assert.ok(UI_D[x] && UI_D[x] !== x, lang + ': ' + x);
   }
+});
+
+/* the opponent's card is cream in dark mode too, and .btn.ghost has the page's colours: pale there (24 December 2026) */
+test('the Swap button keeps its own dark words on the cream card', () => {
+  const css = read('game/parts/css/2026-12-24-par-pari-draw.css');
+  assert.match(css, /\.btn\.ghost\.prd-swb\{[^}]*color:#4a1d45\}/); assert.match(css, /\.btn\.ghost\.prd-swb:not\(:disabled\):hover\{[^}]*background:#fff\}/);
 });

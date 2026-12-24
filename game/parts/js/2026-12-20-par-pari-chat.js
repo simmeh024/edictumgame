@@ -22,7 +22,7 @@ function ppChatSideIn(o){
   const u=typeof o.u==='string'?o.u.slice(0,128):'',nm=typeof o.nm==='string'&&o.nm?o.nm.slice(0,80):'';
   if(!u||!nm)return null;
   return {u,nm,rg:typeof o.rg==='string'?o.rg.slice(0,40):'',fk:typeof o.fk==='string'&&RGC_FK_ID.test(o.fk)?o.fk:'',
-    g:Number.isInteger(o.g)&&o.g>=0&&o.g<=6?o.g:0,gn:typeof o.gn==='string'?o.gn.slice(0,40):'',d:Number.isFinite(+o.d)?Math.round(+o.d):0,up:o.up===1,npc:o.npc===1,v:o.v===1,pf:o.pf===1,oc:o.oc===1,
+    g:Number.isInteger(o.g)&&o.g>=0&&o.g<=6?o.g:0,gn:typeof o.gn==='string'?o.gn.slice(0,40):'',d:Number.isFinite(+o.d)?Math.round(+o.d):0,up:o.up===1,npc:o.npc===1,v:o.v===1,pf:o.pf===1,oc:o.oc===1,cg:Number.isInteger(o.cg)&&o.cg>0&&o.cg<8?o.cg:0,
     /* its Card Studio design: piece names only, each checked against the studio's own list when it is drawn (ppCd) */
     cd:o.cd&&typeof o.cd==='object'&&!Array.isArray(o.cd)?Object.fromEntries(['b','t','e','f','s','x','w'].filter(k=>typeof o.cd[k]==='string').map(k=>[k,o.cd[k].slice(0,20)])):null};
 }
@@ -34,7 +34,7 @@ function ppChatLineIn(v){
   const c=(Array.isArray(v.c)?v.c:[]).map(x=>Array.isArray(x)?[x[0],x[1]]:x&&typeof x==='object'?[x.c,x.w]:[]).filter(x=>typeof x[0]==='string'&&/^[a-z]+[+=-]$/.test(x[0])).slice(0,20).map(x=>[x[0],x[1]==='a'||x[1]==='b'?x[1]:'']);
   const sc=Array.isArray(v.sc)?v.sc.slice(0,2).map(n=>Math.max(0,Math.floor(+n||0))):[0,0];
   /* the match's theme (docs/par-pari.md › Themes): a name of letters only, drawn only if the rules know it */
-  return {m:typeof v.m==='string'?v.m.slice(0,40):'',w:Number.isInteger(v.w)?v.w:0,th:typeof v.th==='string'&&/^[a-z]{2,16}$/.test(v.th)?v.th:'',A,B,c,sc:[sc[0]||0,sc[1]||0],win:v.win==='a'||v.win==='b'?v.win:'',...(v.ch===1?{ch:1}:{})};
+  return {m:typeof v.m==='string'?v.m.slice(0,40):'',w:Number.isInteger(v.w)?v.w:0,th:typeof v.th==='string'&&/^[a-z]{2,16}$/.test(v.th)?v.th:'',A,B,c,sc:[sc[0]||0,sc[1]||0],win:v.win==='a'||v.win==='b'?v.win:'',...(v.ch===1?{ch:1}:{}),...(v.rvg===1?{rv:1}:{})};
 }
 /* the Par Pari chat's lines: a result is kept as sys 'pp', with its own fields (pp); its flags are asked for at once */
 rgcLineOf=(f=>function(d,w){const o=f.apply(this,arguments);
@@ -74,7 +74,7 @@ function ppChatSide(S,k,win){
   /* its card back, as its Card Studio design draws it (once the rules are here) */
   let back='';try{const P=ppChatCore();if(P&&P.ppBackSvg){const c=P.ppCd(S.cd,P.PP_CD_ALL||7);back=`<span class="prp-mini ppc-mini prp-fx-${c.x}" title="${esc(S.nm)}’s cards">${P.ppBackSvg(c,S.nm)}<span class="prp-sheen"></span></span>`;}}catch(e){back='';}
   return `<div class="ppc-side ppc-side-${k}${win===k?' win':win?' lost':''}"><span class="mflag sm${flag?'':' rgc-nofl'}">${flag}</span>${back}`
-    +`<span class="ppc-who">${nm}${S.v?`<span class="prc-vic" role="img" aria-label="Victor of the First Games" title="Victor of the First Games">${PP_CHAT_LAUREL}</span>`:''}${S.pf?`<span class="pru-sw" role="img" aria-label="First through the Gate" title="First through the Gate: Porphyry in the preseason">${PP_CHAT_SWORD}</span>`:''}${S.oc?`<span class="pro-ol" role="img" aria-label="Olive wreath" title="The olive wreath: Porphyry in Season II">${PRO_OLIVE}</span>`:''}${R?`<span class="ppc-rg" data-no-tr="">${esc(R.name)}</span>`:S.npc?'<span class="ppc-rg">A computer nation</span>':''}`
+    +`<span class="ppc-who">${nm}${S.v?`<span class="prc-vic" role="img" aria-label="Victor of the First Games" title="Victor of the First Games">${S.cg&2&&pclMark('laurel')||PP_CHAT_LAUREL}</span>`:''}${S.pf?`<span class="pru-sw" role="img" aria-label="First through the Gate" title="First through the Gate: Porphyry in the preseason">${S.cg&1&&pclMark('sword')||PP_CHAT_SWORD}</span>`:''}${S.oc?`<span class="pro-ol" role="img" aria-label="Olive wreath" title="The olive wreath: Porphyry in Season II">${S.cg&4&&pclMark('olive')||PRO_OLIVE}</span>`:''}${R?`<span class="ppc-rg" data-no-tr="">${esc(R.name)}</span>`:S.npc?'<span class="ppc-rg">A computer nation</span>':''}`
     +`<span class="ppc-gd"><span class="ppc-gn">${esc(S.gn)}</span> · <span class="ppc-d${S.d>0?' up':S.d<0?' down':''}">${ppChatSeals(S.d)}</span> <span class="ppc-sl">Seals</span></span></span></div>`;
 }
 /* the cards in play, each coloured by the edge of its kind (gold, red, purple, blue for a Middle card) and marked toward the side that took it */
@@ -96,7 +96,7 @@ function ppChatLine(m,me,mod){
   const up=ups.length?`<p class="ppc-up">${PP_CHAT_LAUREL}${ups.map(S=>`<span><b data-no-tr="">${esc(S.nm)}</b> moves up to <b data-no-tr="">${esc(S.gn)}</b></span>`).join(' ')}</p>`:'';
   const score=`<span class="ppc-sc" aria-hidden="true"><b>${L.sc[0]}</b><span>–</span><b>${L.sc[1]}</b></span>`;
   const T=L.th&&P&&P.PP_THEME?P.PP_THEME[L.th]:null,thm=T?` · <span class="ppc-th" style="--prt-a:${T.tone[0]};--prt-b:${T.tone[1]}">${esc(T.n)}</span>`:'';
-  return `<li class="rgc-l rgc-sys ppc-res${mine?' me':''}${L.win?'':' ppc-draw'}${RGC.goto===m.id?' flash':''}" data-id="${i}"><p class="rgc-sh"><span>Par Pari · <span>${L.ch?(L.win?'A challenge':'A challenge, drawn'):L.win?'Ranked match':'A draw'}</span>${thm}</span><time datetime="${new Date(m.t).toISOString()}" title="${esc(when)}">${esc(fmtTime(m.t))}</time></p>`
+  return `<li class="rgc-l rgc-sys ppc-res${mine?' me':''}${L.win?'':' ppc-draw'}${RGC.goto===m.id?' flash':''}" data-id="${i}"><p class="rgc-sh"><span>Par Pari · <span>${L.rv?(L.win?'A revenge':'A revenge, drawn'):L.ch?(L.win?'A challenge':'A challenge, drawn'):L.win?'Ranked match':'A draw'}</span>${thm}</span><time datetime="${new Date(m.t).toISOString()}" title="${esc(when)}">${esc(fmtTime(m.t))}</time></p>`
     +`<div class="rgc-sw ppc-sw"><div class="ppc-body"><p class="${P?'u-sr':'ppc-x'}" data-no-tr="">${esc(m.x)}</p><div class="ppc-vs">${ppChatSide(L.A,'a',L.win)}${score}${ppChatSide(L.B,'b',L.win)}</div>${ppChatChips(P,L)}${up}`
     +`<p class="ppc-ft"><a href="#parpari" data-act="go" data-v="parpari">Open Par Pari</a></p></div>${menu}</div>`
     +`${rgcRxs(m,me)}${RGC.ask&&RGC.ask.id===m.id?rgcAsk(m,'Par Pari',false):''}</li>`;

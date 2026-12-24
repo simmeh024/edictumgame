@@ -1,0 +1,56 @@
+/* ── the Club's rewards at every rank-up in Par Pari (24 December 2026; js/2026-12-30-par-pari-club.js names them, game/lazy/pcart.js
+   draws them: its pictures arrive as --pc-armoury, --pc-signet, --pc-laurels and the others) ── */
+/* what moves in the drawings: a sheen, a twinkle, a flame, a plume, the turning room, the light round a frame */
+.cl-a{display:block;width:100%;height:auto;overflow:visible}
+.cl-sh{animation:cl-sh var(--t,5s) ease-in-out infinite}@keyframes cl-sh{0%,55%{transform:translateX(0)}100%{transform:translateX(230px)}}
+.cl-tw{transform-box:fill-box;transform-origin:center;animation:cl-tw 3.4s ease-in-out var(--d,0s) infinite}@keyframes cl-tw{0%,100%{opacity:.95;transform:scale(1)}50%{opacity:.25;transform:scale(.6)}}
+.cl-fl{transform-box:fill-box;transform-origin:50% 100%;animation:cl-fl 1.5s ease-in-out var(--d,0s) infinite}@keyframes cl-fl{0%,100%{transform:none}25%{transform:scale(.9,1.12) skewX(4deg)}50%{transform:scale(1.07,.92) skewX(-4deg)}75%{transform:scale(.96,1.07) skewX(2deg)}}
+.cl-glow{animation:cl-glow 3s ease-in-out var(--d,0s) infinite}@keyframes cl-glow{0%,100%{opacity:1}50%{opacity:.55}}
+.cl-turn{transform-box:view-box;transform-origin:var(--o,60px 45px);animation:cl-turn 40s linear infinite}@keyframes cl-turn{to{transform:rotate(360deg)}}
+.cl-plume{transform-box:fill-box;transform-origin:70% 100%;animation:cl-pl 3.2s ease-in-out infinite}@keyframes cl-pl{0%,100%{transform:rotate(0)}50%{transform:rotate(-4deg) skewX(-3deg)}}
+.cl-run{animation:cl-run 6s linear infinite}@keyframes cl-run{to{stroke-dashoffset:var(--l,-340)}}
+.cl-fall{animation:cl-fall var(--t,4s) linear var(--d,0s) infinite}@keyframes cl-fall{0%{transform:translateY(-34px);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateY(40px);opacity:0}}
+.cl-fly{transform-box:view-box;transform-origin:60px 45px;animation:cl-fly 2.6s ease-in-out infinite}@keyframes cl-fly{0%,100%{transform:none}50%{transform:translateY(-3px) scale(1.04,.95)}}
+@media (prefers-reduced-motion:reduce){[class^="cl-"]{animation:none!important}}
+:root[data-motion="reduce"] [class^="cl-"]{animation:none!important}
+/* the nameplates: riveted bronze, mother-of-pearl, ivory with a key pattern in gold; the same by day and by night */
+.np-parade,.rgc-lw .rgc-nm.np-parade{--np-b:#3a1a06;--np-i:#2a1203;padding:3px 15px;border-radius:6px;box-shadow:inset 0 0 0 1px #ffd79a,inset 0 0 0 2.4px #a3602a,inset 0 0 0 3px #4a2208;text-shadow:0 1px 0 rgba(255,226,176,.6);
+  background:radial-gradient(circle at 7.5px 50%,#ffe9bd 0 1.3px,#3a1a06 1.4px 2.1px,transparent 2.2px),radial-gradient(circle at calc(100% - 7.5px) 50%,#ffe9bd 0 1.3px,#3a1a06 1.4px 2.1px,transparent 2.2px),linear-gradient(178deg,rgba(255,255,255,.5) 0 34%,transparent 36%),linear-gradient(120deg,#f0b26c,#c47a3a 45%,#e0a05c 62%,#94521f)}
+.np-nacre,.rgc-lw .rgc-nm.np-nacre{--np-b:#8a6418;--np-i:#3a1a44;padding:3px 13px;border-radius:7px;box-shadow:inset 0 0 0 1.4px #f3d98e,inset 0 0 0 2.2px #b8862a;
+  background:linear-gradient(176deg,rgba(255,255,255,.62) 0 30%,transparent 44%),linear-gradient(100deg,#fbeef4,#d8ecf5 22%,#f7d9ea 42%,#dcf3e4 60%,#efe0fb 78%,#fdf1dc);background-size:100% 100%,220% 100%;animation:np-nacre 9s ease-in-out infinite alternate}
+@keyframes np-nacre{to{background-position:0 0,100% 0}}
+@media (prefers-reduced-motion:reduce){.np-nacre,.rgc-lw .rgc-nm.np-nacre{animation:none}}:root[data-motion="reduce"] .np-nacre{animation:none!important}
+.np-ivorygold,.rgc-lw .rgc-nm.np-ivorygold{--np-b:#8a5a12;--np-i:#4a2f06;padding:6px 13px;border-radius:5px;box-shadow:inset 0 0 0 1.4px #e3b550,inset 0 0 0 2px #8a5a12;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='4'%3E%3Cpath d='M.5,4V.5H8V3H4V1.8' fill='none' stroke='%23b8801c' stroke-width='.9'/%3E%3C/svg%3E") 6px 2.6px/10px 4px repeat-x,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='4'%3E%3Cpath d='M.5,4V.5H8V3H4V1.8' fill='none' stroke='%23b8801c' stroke-width='.9'/%3E%3C/svg%3E") 6px calc(100% - 2.6px)/10px 4px repeat-x,linear-gradient(170deg,#fffaf0,#f3e6c8 60%,#e3cfa2)}
+/* the nation cards: one long picture along the foot of the card, its right end at the card's own; a tall card shows the middle of it */
+.hero:is(.cd-armoury,.cd-goldenhouse,.cd-treasurenight){--ink:#fdf0d8;--ink-2:#ecd3ae;--ink-3:#d3b489;--rule-2:#c8922c;--accent:#f3c667;--accent-hi:#ffe08a;--accent-ink:#1c0f08;border-color:#0d0705;outline:1px solid rgba(243,198,103,.7);outline-offset:-7px;color:#fdf0d8;color-scheme:dark;isolation:isolate;container-type:inline-size;
+  --pc-h:clamp(110px,30cqi,230px)}
+.hero.cd-armoury{--sheet:#2a100b;--sheet-2:#3a1a10;--rule:#6b3a1e;--accent-soft:#4a2212;--pc-i:var(--pc-armoury,none);background:radial-gradient(70% 60% at 22% 0,rgba(255,170,80,.24),transparent 70%),linear-gradient(#3d1a10,#1d0a07)}
+.hero.cd-goldenhouse{--sheet:#2a1130;--sheet-2:#3b1a42;--rule:#6b3f72;--accent-soft:#4a2450;--pc-i:var(--pc-goldenhouse,none);background:radial-gradient(60% 60% at 82% 34%,rgba(255,196,110,.34),transparent 70%),linear-gradient(#2b1238,#6b2f5e 44%,#d9794e 74%,#5a2a5e 76%,#2a1a4a)}
+.hero.cd-treasurenight{--sheet:#0e1c40;--sheet-2:#172a58;--rule:#34508c;--accent-soft:#1d3568;--pc-i:var(--pc-treasurenight,none);background:radial-gradient(1.2px 1.2px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 31% 9%,#ffe9a8,transparent),radial-gradient(1.4px 1.4px at 54% 14%,#fff,transparent),radial-gradient(1px 1px at 71% 22%,#fff,transparent),radial-gradient(1.3px 1.3px at 88% 8%,#ffe9a8,transparent),linear-gradient(#070e24,#12244e 60%,#1a2a4e)}
+.hero:is(.cd-armoury,.cd-goldenhouse,.cd-treasurenight)::after{content:"";position:absolute;z-index:0;left:0;right:0;bottom:0;height:var(--pc-h);pointer-events:none;background:var(--pc-i) 50% 100%/max(100%,calc(var(--pc-h) * 3.2)) auto no-repeat;-webkit-mask:linear-gradient(transparent,#000 26%);mask:linear-gradient(transparent,#000 26%)}
+/* the lamps, the lake and the open doors: the light over the picture breathes */
+.hero:is(.cd-armoury,.cd-goldenhouse,.cd-treasurenight)::before{content:"";position:absolute;z-index:0;left:0;right:0;bottom:0;height:calc(var(--pc-h) * 1.2);pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 9%,rgba(255,190,90,.2) 14%,transparent 19% 22%);animation:cl-glow 3.6s ease-in-out infinite}
+.hero.cd-goldenhouse::before{background:radial-gradient(60% 60% at 50% 40%,rgba(255,210,120,.3),transparent 70%)}
+@media (prefers-reduced-motion:reduce){.hero:is(.cd-armoury,.cd-goldenhouse,.cd-treasurenight)::before{animation:none}}:root[data-motion="reduce"] .hero:is(.cd-armoury,.cd-goldenhouse,.cd-treasurenight)::before{animation:none}
+.hero:is(.cd-armoury,.cd-goldenhouse,.cd-treasurenight) .hero-in{position:relative;z-index:1;padding-bottom:calc(var(--pc-h) * .86)}
+.hero:is(.cd-armoury,.cd-goldenhouse,.cd-treasurenight) .hero-name{color:#ffe08a;font-family:Cinzel,var(--f-display);letter-spacing:.04em;text-transform:uppercase;text-shadow:0 2px 6px rgba(0,0,0,.5);font-size:max(18px,min(clamp(30px,5vw,50px),calc(100cqi / (var(--lw,8) * .86))))}
+.hero:is(.cd-armoury,.cd-goldenhouse,.cd-treasurenight) .hero-pre{font:600 12px/1.3 var(--f-mono);letter-spacing:.2em;text-transform:uppercase;color:#ecd3ae}
+.hero:is(.cd-armoury,.cd-goldenhouse,.cd-treasurenight) :is(.czp,.id-guill){opacity:.14;color:#f3c667}
+.hero:is(.cd-armoury,.cd-goldenhouse,.cd-treasurenight) .id-acts .btn.ghost{background:var(--sheet);border-color:#c8922c}
+.shop-cm:is(.cd-armoury,.cd-goldenhouse,.cd-treasurenight){color:#fdf0d8;border-color:#c8922c;background:var(--pc-i) 50% 100%/auto 62% no-repeat,var(--pc-g)}
+.shop-cm.cd-armoury{--pc-i:var(--pc-armoury,none);--pc-g:linear-gradient(#3d1a10,#1d0a07)}.shop-cm.cd-goldenhouse{--pc-i:var(--pc-goldenhouse,none);--pc-g:linear-gradient(#2b1238,#d9794e 60%,#2a1a4a)}.shop-cm.cd-treasurenight{--pc-i:var(--pc-treasurenight,none);--pc-g:linear-gradient(#070e24,#1a2a4e)}
+.shop-cm:is(.cd-armoury,.cd-goldenhouse,.cd-treasurenight) b{color:#ffe08a;font-family:Cinzel,Georgia,serif;text-transform:uppercase;letter-spacing:.03em;text-shadow:0 1px 3px #000}
+/* the letter papers keep room for their borders */
+.bub.lpx.lp-i-giltlaurel{padding:50px 28px 20px}.bub.lpx.lp-i-fresco{padding:30px 26px 58px;min-height:130px}.bub.lpx.lp-i-goldblue{padding:36px 20px 62px;min-height:130px}
+.bub.lpx:is(.lp-i-giltlaurel,.lp-i-fresco,.lp-i-goldblue){min-width:min(240px,100%)}
+/* the seals: the patron's signet with its ring, a cut amethyst, a griffin in lapis */
+.dm-wax.pcl-wax{width:44px;height:44px;right:-12px;bottom:-14px;border-radius:50%;box-shadow:none;transform:none;filter:drop-shadow(0 1px 1.5px rgba(40,20,0,.45))}
+.dm-wax.ls-s-signet{background:var(--pc-signet,radial-gradient(circle at 36% 28%,#a82a38,#7a1420 50%,#4a0810)) center/100% 100% no-repeat}
+.dm-wax.ls-s-amethyst{background:var(--pc-amethyst,radial-gradient(circle,#a35fdc 52%,#d9a23a 54%)) center/100% 100% no-repeat}
+.dm-wax.ls-s-lapis{background:var(--pc-lapis,radial-gradient(circle,#1f3f9a 58%,#d9a23a 60%)) center/100% 100% no-repeat}
+:is(.cz-g-ls,.prc-seal,.cz-nw) .dm-wax.pcl-wax{width:36px;height:36px}
+/* the epithets on the cards above keep their gold */
+.hero:is(.cd-armoury,.cd-goldenhouse,.cd-treasurenight) .hero-name :is(.hero-ep,.cz-ep){color:#ffd98a}
+/* two of the stamps take a lighter ink on a dark page */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pc-st1:#e39ad6;--pc-st2:#8fb0ff}}:root[data-theme="dark"]{--pc-st1:#e39ad6;--pc-st2:#8fb0ff}.shp-paper{--pc-st1:#6f1d62;--pc-st2:#17357f}

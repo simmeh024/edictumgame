@@ -4,13 +4,13 @@
 // report of the defences while away, the shout-outs in the regions' chats, the boards, the Regional Cup and the Hall of
 // Champions (ppBoardTick, run here as homeLive runs it), the themes (the four offered, the defence chosen in each, the
 // record by theme, the Cup’s theme, the themes’ board, the save’s laurels), the ladders and challenges (ppRank, ppPlay
-// with foe), the Pot cashed in (ppCash) and the comeback, the staff portal's day counters and the records (ppHealth, the records board), and a closed account, with
+// with foe), friendly matches (ppFriendly) and the day's revenge (ppPlay with rv), the Pot cashed in (ppCash) and the comeback, the staff portal's day counters and the records (ppHealth, the records board), and a closed account, with
 // Par Pari's clock moved by ppTest/clock (honoured in the emulators only).
 //   npm run test:parpari
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { PP, ppLineId, ppDay, ppGain, ppLoss, ppSettle, PP_CRATES, ppWeek, ppWeekStart, ppSeason, PP_STD, ppDayTheme, ppCupTheme, ppOffer, ppThemeCards, ppThemeIn, ppThemeBits, PP_MEET_WHY, PP_DECK, ppNums, ppVal, PP_FIGS, PP_FEAT, PP_MID_WON, ppHonours, PP_RUNGS } from '../functions/parpari-core.js';
+import { PP, ppLineId, ppDay, ppGain, ppLoss, ppSettle, PP_CRATES, ppWeek, ppWeekStart, ppSeason, PP_STD, ppDayTheme, ppCupTheme, ppOffer, ppThemeCards, ppThemeIn, ppThemeBits, PP_MEET_WHY, PP_DECK, ppNums, ppVal, PP_FIGS, PP_FEAT, PP_MID_WON, ppHonours, PP_RUNGS, PP_CLUB_RUNGS } from '../functions/parpari-core.js';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
@@ -131,7 +131,7 @@ test('the better nation takes the Seals; the defender loses half', async () => {
   assert.deepEqual(ln.c.map(c => c.w), ['a', 'a', 'a']);
 });
 
-test('the limits: a day old, 25 a day, five defences a day, never an ally', async () => {
+test('the limits: a day old, 25 a day, twelve defences a day, never an ally', async () => {
   await wipe(); const now = PP.START + 5 * DAY + H; await clockTo(now);
   const young = await player('Newborn', { old: false });
   await db.doc('accountIdentity/' + young.uid).set({ nationAt: now - H, nationGeneration: (await db.doc('nations/' + young.uid).get()).createTime.toMillis() }, { merge: true });
@@ -141,7 +141,7 @@ test('the limits: a day old, 25 a day, five defences a day, never an ally', asyn
   await civic(A, { op: 'ppPlay', p: [0, 1] });
   assert.equal((await civic(B, { op: 'ppPlay', p: [0, 1] })).match.npc, 1, 'never its own ally');
   assert.equal((await civic(C, { op: 'ppPlay', p: [0, 1] })).match.npc, undefined, 'a stranger meets one of them');
-  /* five defences a day */
+  /* twelve defences a day */
   await db.doc('ppLadder/' + A.uid).set({ df: PP.ATTACKS, dd: ppDay(now) }, { merge: true });
   await db.doc('ppLadder/' + B.uid).set({ df: PP.ATTACKS, dd: ppDay(now) }, { merge: true });
   const D = await player('Fourth');
@@ -149,7 +149,7 @@ test('the limits: a day old, 25 a day, five defences a day, never an ally', asyn
   const E = await player('Fifth');
   await db.doc('ppLadder/' + C.uid).set({ df: PP.ATTACKS, dd: ppDay(now) }, { merge: true });
   await db.doc('ppLadder/' + D.uid).set({ df: PP.ATTACKS, dd: ppDay(now) }, { merge: true });
-  assert.equal((await civic(E, { op: 'ppPlay', p: [0, 1] })).match.npc, 1, 'everyone has defended five times today');
+  assert.equal((await civic(E, { op: 'ppPlay', p: [0, 1] })).match.npc, 1, 'everyone has defended twelve times today');
   /* 25 a day */
   await db.doc('ppLadder/' + E.uid).set({ dn: PP.TICKETS, dd: ppDay(now) }, { merge: true });
   await rejects(civic(E, { op: 'ppPlay', p: [0, 1] }), 'pp_tickets');
@@ -298,6 +298,58 @@ test('a reward at every rank-up: the page is told the ranks reached, a match rai
   await db.doc('ppLadder/' + A.uid).set({ s: 1810, g: 6, top: 6, hi: 1810 }, { merge: true });
   assert.equal((await civic(A, { op: 'ppDesign', cd: { b: 'gate' } })).cd.b, 'gate');
   const m2 = await civic(A, { op: 'ppPlay', p: [0, 1] }); assert.equal(m2.match.A.pf, 1); assert.equal(m2.match.A.v, undefined, 'no laurel: that is Season I’s');
+});
+
+test('the Club’s reward at a rank-up: a member’s opens with the match, everyone else’s waits; the free days open none; a Club back and a win’s scene only for who holds them; the mark turns to gold', async () => {
+  await wipe(); const now = PP.START + 8 * DAY; await clockTo(now);
+  const CR = PP_CLUB_RUNGS[0].at, up = { s: 795, g: 2, top: 2, hi: 795, w: 20, l: 14, ss: 0, rr: [7, 0, 0] }, fin = async p => ((await db.doc('finery/' + p.uid).get()).get('c') || []);
+  /* strong on every card of the day's theme, which is the one played: a win comes soon */
+  const M = await player('Clubland', { s: strongIn(now) }), F = await player('Freeland', { s: strongIn(now) }), T = await player('Trialand', { s: strongIn(now) });
+  /* one is a member with six ranks open, one never was, one has the days that only show the Club */
+  await db.doc('shop/' + M.uid).set({ cr: [{ s: now - DAY, e: now + 20 * DAY }], prc: [6, 0, 0], reg: 'meridian', vip: { status: 'active', until: now + 20 * DAY } });
+  await db.doc('shop/' + T.uid).set({ cr: [], reg: 'meridian', vip: { status: 'active', until: now + 2 * DAY, d7: 1 } });
+  await db.doc('finery/' + M.uid).set({ c: ['sh-hoplon'], reg: 'meridian' });
+  for (const [p, rc] of [[M, [6, 0, 0]], [F, [0, 0, 0]], [T, [0, 0, 0]]]) await db.doc('ppLadder/' + p.uid).set({ ...up, rc });
+  assert.deepEqual((await civic(M, { op: 'ppState' })).me.rc, [6, 0, 0], 'the page is told what is open');
+  /* a win at 795 Seals is a rank-up to Vellum I (8), one at 1,795 to Porphyry (18); each plays until it wins */
+  const rise = async (p, s = 795, to = 8) => { for (let i = 0; i < 12; i++) { const r = await civic(p, { op: 'ppPlay', p: [0, 1] }); if (r.me.rr[0] >= to) return r; await db.doc('ppLadder/' + p.uid).set({ s }, { merge: true }); } throw new Error('no win in twelve matches'); };
+  const m = await rise(M), f = await rise(F), t = await rise(T);
+  assert.equal(m.me.rc[0], m.me.rr[0], 'the answer to the match says it is open'); assert.deepEqual((await ladder(M)).rc, m.me.rc);
+  assert.deepEqual((await db.doc('shop/' + M.uid).get()).get('prc'), m.me.rc, 'and the Shop’s record keeps it');
+  const c = await fin(M); assert.ok(c.includes('sh-hoplon') && CR.slice(0, 8).flat().every(id => c.includes(id)) && !c.includes('cm-beatengold'), 'its pieces are in the finery, with what was there: ' + c);
+  assert.deepEqual(f.me.rc, [0, 0, 0]); assert.deepEqual(await fin(F), []); assert.deepEqual(t.me.rc, [0, 0, 0], 'the free days open none'); assert.deepEqual(await fin(T), []);
+  /* a card back and a win's scene: refused without the reward, kept with it */
+  await rejects(civic(F, { op: 'ppDesign', cd: { w: 'paradehelm' } }), 'pp_club'); await rejects(civic(M, { op: 'ppDesign', cd: { a: 'gold' } }), 'pp_club');
+  assert.equal((await civic(M, { op: 'ppDesign', cd: { w: 'paradehelm' } })).cd.w, 'paradehelm');
+  /* Porphyry: the sword beside its name is of gold for the member, of wood for the other */
+  for (const p of [M, F]) await db.doc('ppLadder/' + p.uid).set({ s: 1795, g: 5, top: 5, hi: 1795, rr: [17, 0, 0] }, { merge: true });
+  const m2 = await rise(M, 1795, 18); await rise(F, 1795, 18); const f2 = await civic(F, { op: 'ppPlay', p: [0, 1] });
+  assert.deepEqual(m2.me.rc, [18, 0, 0]); assert.equal(f2.match.A.pf, 1); assert.equal(f2.match.A.cg, undefined);
+  assert.equal((await civic(M, { op: 'ppDesign', cd: { a: 'gold' } })).cd.a, 'gold');
+  const m3 = await civic(M, { op: 'ppPlay', p: [0, 1] }); assert.equal(m3.match.A.pf, 1); assert.equal(m3.match.A.cg, 1, 'the gold sword');
+  /* it leaves the Club: what is open stays, and the next season's ranks wait */
+  await db.doc('shop/' + M.uid).set({ cr: [{ s: now - DAY, e: now - 1 }] }, { merge: true });
+  await clockTo(PP.S1 + 3 * DAY); await db.doc('ppLadder/' + M.uid).set({ s: 195, hi: 195, g: 0, top: 6, ss: 1, rr: [18, 1, 0] }, { merge: true });
+  for (let i = 0; i < 12; i++) { const r = await civic(M, { op: 'ppPlay', p: [0, 1] }); assert.deepEqual(r.me.rc, [18, 0, 0]); if (r.me.rr[1] >= 2) break; await db.doc('ppLadder/' + M.uid).set({ s: 195 }, { merge: true }); }
+});
+
+test('a friendly match opens nothing: a member at the edge of a rank wins friendlies, and neither the rank, its reward nor the Club’s comes; the ranked win after them brings all three', async () => {
+  await wipe(); const now = PP.START + 8 * DAY; await clockTo(now);
+  /* a friendly is played in one of the twelve themes, which the theme of the day need not be */
+  const th = PP_STD[0], M = await player('Clubland', { s: handStats(ppThemeCards(th), true) }), B = await player('Weakland', { s: handStats(ppThemeCards(th), false) });
+  await db.doc('shop/' + M.uid).set({ cr: [{ s: now - DAY, e: now + 20 * DAY }], prc: [7, 0, 0], reg: 'meridian', vip: { status: 'active', until: now + 20 * DAY } });
+  await db.doc('finery/' + M.uid).set({ c: ['sh-hoplon'], reg: 'meridian' });
+  await db.doc('ppLadder/' + M.uid).set({ s: 799, g: 2, top: 2, hi: 799, w: 20, l: 14, ss: 0, rr: [7, 0, 0], rc: [7, 0, 0] });
+  await civic(M, { op: 'ppState' }); /* the page opened: its record is written current here, not by a friendly */
+  const all = async () => Promise.all(['ppLadder/', 'shop/', 'finery/', 'nations/'].map(async c => (await db.doc(c + M.uid).get()).data())), before = await all();
+  let won = 0; for (let i = 0; i < 3; i++) { const r = await civic(M, { op: 'ppFriendly', foe: B.uid, th, p: [0, 1] }); won += r.match.win === 'a'; assert.equal(r.me, undefined); assert.equal(r.match.A.up, undefined); }
+  /* and with the member as the one played */
+  await civic(B, { op: 'ppFriendly', foe: M.uid, th, p: [0, 1] });
+  assert.ok(won > 0, 'won at least one'); assert.deepEqual(await all(), before, 'the ladder, the Shop’s record, the finery and the nation as they were');
+  const st = await civic(M, { op: 'ppState' }); assert.deepEqual([st.me.rr, st.me.rc, st.me.s], [[7, 0, 0], [7, 0, 0], 799]);
+  await stats(M, strongIn(now));
+  let r = null; for (let i = 0; i < 12 && !(r && r.me.rr[0] >= 8); i++) { r = await civic(M, { op: 'ppPlay', p: [0, 1] }); if (r.me.rr[0] < 8) await db.doc('ppLadder/' + M.uid).set({ s: 799 }, { merge: true }); }
+  assert.ok(r.me.rr[0] >= 8); assert.equal(r.me.rc[0], r.me.rr[0]);
 });
 
 test('themes: four offered and one played, a theme not offered refused, the defence chosen in each, the record by theme, the Cup’s theme twice, the laurels a save may keep', async () => {
@@ -685,7 +737,7 @@ test('the draw: Find a match draws five of the group face down and the Lot turns
   assert.equal(f3.cards.length, 1); assert.equal(f3.sw, PP.SWAPS);
   assert.notEqual(f3.cards[0].u, c2.u); assert.ok(ids.has(f3.cards[0].u));
   assert.equal((await db.doc('ppHand/' + A.uid).get()).data().dr.p.filter(t => !t.npc).length, 2);
-  /* the nation turned over has since defended five times: the other one of the group stands in */
+  /* the nation turned over has since defended twelve times: the other one of the group stands in */
   await db.doc('ppLadder/' + f3.cards[0].u).set({ df: PP.ATTACKS, dd: ppDay(now) }, { merge: true });
   const r2 = await civic(A, { op: 'ppPlay', th: (await civic(A, { op: 'ppState' })).offer[0].k, p: [0, 1] });
   assert.ok(ids.has(r2.match.B.u) && r2.match.B.u !== f3.cards[0].u && r2.match.B.u !== c2.u, 'the third nation of the group');
@@ -835,4 +887,138 @@ test('the Pot: filled by the wins in a row, cashed in once, with a promotion tol
   /* a new season: empty, for a nation that did not cash in */
   await setLadder(A, { pt: 30, pn: 5 }); await clockTo(PP.S1 + H);
   assert.equal((await civic(A, { op: 'ppState' })).me.pt, 0); await rejects(civic(A, { op: 'ppCash' }), 'pp_pot');
+});
+
+test('friendly matches: any player’s nation in any of the twelve themes, an ally or one not on the ladder; nothing counted on either side; ten a day; not met in a ranked match that day or the next', async () => {
+  await wipe(); const now = PP.START + 9 * DAY + H; await clockTo(now);
+  const day = ppDay(now), themes = PP_STD.filter(t => t !== dayTh(now)), th = themes[0], s = handStats(ppThemeCards(th), true);
+  const A = await player('Amicus', { s }), B = await player('Bonamy', { reg: 'frostmarch' }), C = await player('Comrade');
+  await Promise.all([A, B].map(p => db.doc('allyOf/' + p.uid).set({ a: 'al-friends' })));
+  assert.equal((await civic(A, { op: 'ppState' })).fr, PP.FRIENDLY);
+  const fr = (o = {}) => civic(A, { op: 'ppFriendly', foe: B.uid, th, p: [0, 1], ...o });
+  /* an ally of another region, neither of them on the ladder yet */
+  const r = await fr(), m = r.match;
+  assert.equal(m.fr, 1); assert.equal(m.win, 'a'); assert.equal(m.th, th); assert.equal(m.A.d, 0); assert.equal(m.B.d, 0); assert.equal(m.B.u, B.uid); assert.equal(m.B.rg, 'frostmarch');
+  assert.equal(m.sc, undefined); assert.equal(m.A.fw, undefined, 'no first win of the day'); assert.equal(m.A.pot, undefined); assert.equal(r.fr, PP.FRIENDLY - 1); assert.equal(r.me, undefined);
+  assert.equal(await ladder(A), undefined, 'no ladder record from it'); assert.equal(await ladder(B), undefined);
+  assert.equal((await db.doc('rchat/pp/chat/' + ppLineId(m.id)).get()).exists, false, 'no line in the chat');
+  assert.equal((await db.collection('ppCup').get()).size, 0, 'nothing for the Cup');
+  const stat = (await db.collection('ppStat').where('d', '==', day).get()).docs.map(d => d.get('c') || {});
+  assert.equal(stat.reduce((n, c) => n + (c.fr || 0), 0), 1, 'counted for the staff'); assert.equal(stat.reduce((n, c) => n + (c.m || 0), 0), 0, 'not among the matches');
+  /* both see it, the other nation's marked new */
+  const sa = await civic(A, { op: 'ppState' }), sb = await civic(B, { op: 'ppState' });
+  assert.equal(sa.fr, PP.FRIENDLY - 1); assert.equal(sa.me.tickets, PP.TICKETS, 'no match of the day'); assert.equal(sa.me.w, 0);
+  assert.equal(sa.matches[0].fr, 1); assert.equal(sa.matches[0].res, 'w'); assert.equal(sa.matches[0].them.u, B.uid);
+  assert.equal(sb.matches[0].fr, 1); assert.equal(sb.matches[0].res, 'l'); assert.equal(sb.matches[0].av, undefined, 'no revenge for a friendly'); assert.equal(sb.unseen, 1); assert.equal(sb.fr, PP.FRIENDLY);
+  await rejects(civic(B, { op: 'ppPlay', th: dayTh(now), p: [0, 1], rv: m.id }), 'pp_revenge');
+  /* the ranked record of a nation that has one stays as it was, and it is not met in a ranked match the same day */
+  const base = { ss: 0, at: now - H, rg: 'meridian', w: 1, l: 0, d: 0, k: 0.5, s: 150, g: 0 };
+  await setLadder(A, { ...base, nm: 'Amicus' }); await setLadder(C, { ...base, nm: 'Comrade' });
+  const before = [await ladder(A), await ladder(C)];
+  await fr({ foe: C.uid }); await fr({ foe: C.uid, th: themes[1] });
+  assert.deepEqual([await ladder(A), await ladder(C)], before, 'nothing on either record');
+  await assert.rejects(civic(A, { op: 'ppPlay', th: dayTh(now), p: [0, 1], foe: C.uid }), e => e.code === 'pp_foe' && e.message === PP_MEET_WHY.friend[1]);
+  assert.equal((await civic(A, { op: 'ppRank' })).rows.find(x => x.u === C.uid).no, 'friend');
+  assert.equal((await civic(A, { op: 'ppFind' })).draw.cards[0].npc, 1, 'nor drawn: nobody else is in the group');
+  assert.equal((await civic(A, { op: 'ppPlay', th: dayTh(now), p: [0, 1] })).match.npc, 1);
+  /* refused: a theme that is not one of the twelve, one card, itself, a nation that is not there */
+  await rejects(fr({ th: 'golden' }), 'pp_theme'); await rejects(fr({ th: '' }), 'pp_theme'); await rejects(fr({ p: [0] }), 'pp_picks');
+  for (const [foe, why] of [[A.uid, 'self'], ['nobody-here', 'off'], ['a/b', 'off']]) await assert.rejects(fr({ foe }), e => e.code === 'pp_foe' && e.message === PP_MEET_WHY[why][1], why);
+  /* the nation of the next ranked match is played first */
+  const D = await player('Drawn'); await setLadder(D, { ...base, nm: 'Drawn' });
+  assert.equal((await civic(A, { op: 'ppFind' })).draw.cards[0].u, D.uid);
+  await assert.rejects(fr({ foe: D.uid }), e => e.code === 'pp_foe' && e.message === PP_MEET_WHY.next[1]);
+  /* ten a day */
+  await db.doc('ppHand/' + A.uid).set({ fm: { d: day, u: Array(PP.FRIENDLY).fill(B.uid) } }, { merge: true });
+  await rejects(fr(), 'pp_friendly'); assert.equal((await civic(A, { op: 'ppState' })).fr, 0);
+  await clockTo(now + DAY);
+  assert.equal((await civic(A, { op: 'ppState' })).fr, PP.FRIENDLY, 'ten more the next day');
+  assert.equal((await fr()).fr, PP.FRIENDLY - 1);
+  /* a friendly five minutes before midnight, and a challenge ten minutes later: still refused, until the midnight after */
+  const night = PP.START + 12 * DAY - 300000; await clockTo(night); await fr({ foe: C.uid });
+  await clockTo(night + 600000); await setLadder(C, { at: night });
+  const go = () => civic(A, { op: 'ppPlay', th: dayTh(night + 600000), p: [0, 1], foe: C.uid });
+  await assert.rejects(go(), e => e.code === 'pp_foe' && e.message === PP_MEET_WHY.friend[1]);
+  assert.equal((await civic(A, { op: 'ppRank' })).rows.find(x => x.u === C.uid).no, 'friend');
+  await fr(); await assert.rejects(go(), e => e.code === 'pp_foe', 'another friendly in between forgets nobody');
+  await clockTo(night + 600000 + DAY);
+  assert.equal((await civic(A, { op: 'ppPlay', th: dayTh(night + 600000 + DAY), p: [0, 1], foe: C.uid })).match.B.u, C.uid);
+});
+
+test('the older losses: a match lost before the twenty of the list is found again for its seven days, whatever was played since', async () => {
+  await wipe(); const now = PP.START + 9 * DAY + H; await clockTo(now);
+  const base = { ss: 0, at: now - H, rg: 'meridian', w: 1, l: 0, d: 0, k: 0.5, s: 150, g: 0 };
+  const A = await player('Avenger', { s: weakIn(now) }), B = await player('Bully', { s: strongIn(now) });
+  await setLadder(A, { ...base, nm: 'Avenger', rvm: ['taken'] }); await setLadder(B, { ...base, nm: 'Bully' });
+  const side = (u, nm) => ({ u, nm, rg: 'meridian', s: 150, d: 0, g: 0 }), put = l => { const b = db.batch(); for (const [id, t, o] of l) b.set(db.doc('ppMatch/' + id), { w: 0, t, th: PP_STD[0], pl: [A.uid, B.uid], A: side(A.uid, 'Avenger'), B: side(B.uid, 'Bully'), c: [], sa: 1, sb: 3, win: 'b', ...o }); return b.commit(); };
+  const st0 = await civic(A, { op: 'ppState' }); assert.equal(st0.older, undefined, 'a list that is not full holds them all');
+  /* 20 wins on the list, 130 more behind it, and the losses behind those */
+  await put(Array.from({ length: 150 }, (_, i) => ['won' + i, now - 1000 - i * 60000, { win: 'a', sa: 3, sb: 1 }]));
+  await put([['lost3', now - 3 * DAY, {}], ['lost7', now - 7 * DAY + H, {}], ['late', now - 7 * DAY - 1, {}], ['friendly', now - 2 * DAY, { fr: 1 }], ['taken', now - 2 * DAY - 1, {}], ['npc', now - 2 * DAY - 2, { npc: 1, B: { ...side('npc-x', 'Computer'), npc: 1 }, pl: [A.uid] }], ['other', now - DAY, { pl: [B.uid] }]]);
+  const st = await civic(A, { op: 'ppState' });
+  assert.equal(st.matches.length, 20); assert.ok(st.matches.every(m => !m.av)); assert.equal(st.older, now - 1000 - 19 * 60000);
+  const r = await civic(A, { op: 'ppLost', t: st.older });
+  assert.deepEqual(r.rows.map(m => m.id), ['lost3', 'lost7']); assert.equal(r.next, 0); assert.deepEqual([r.rows[0].av, r.rows[0].res, r.rows[0].them.u, r.rows[0].seen], [1, 'l', B.uid, true]);
+  /* a loss among the first hundred: answered at once, with where to go on from */
+  await put([['lost0', now - 1000 - 50 * 60000 - 1, {}]]);
+  const p1 = await civic(A, { op: 'ppLost', t: st.older }), p2 = await civic(A, { op: 'ppLost', t: p1.next });
+  assert.deepEqual(p1.rows.map(m => m.id), ['lost0']); assert.ok(p1.next > now - DAY && p1.next < st.older); assert.deepEqual(p2.rows.map(m => m.id), ['lost3', 'lost7']); assert.equal(p2.next, 0);
+  /* with no time, or one that is none, from now */
+  for (const t of [undefined, 'x', -5, null]) assert.deepEqual((await civic(A, { op: 'ppLost', ...(t === undefined ? {} : { t }) })).rows.map(m => m.id), ['lost0']);
+  /* B lost the 150 A won: twenty an answer, each once, to the last, with none of those it won itself */
+  const all = []; let t = now, n = 0; while (t && n++ < 12) { const x = await civic(B, { op: 'ppLost', t }); assert.ok(x.rows.length <= 20 && x.rows.every(m => m.res === 'l' && m.them.u === A.uid)); all.push(...x.rows.map(m => m.id)); t = x.next; }
+  assert.equal(n, 8); assert.deepEqual(all, Array.from({ length: 150 }, (_, i) => 'won' + i));
+  /* and it can be taken */
+  assert.equal((await civic(A, { op: 'ppPlay', th: st.offer[0].k, p: [0, 1], rv: 'lost7' })).match.B.u, B.uid);
+  assert.deepEqual((await civic(A, { op: 'ppLost', t: p1.next })).rows.map(m => m.id), ['lost3'], 'once');
+  await clockTo(now + 4 * DAY + 1); assert.deepEqual((await civic(A, { op: 'ppLost', t: now - 2 * DAY })).rows, [], 'a week later it is gone');
+});
+
+test('the revenge: once a day, on a nation that beat this one, even one met today or one of another group since; a ranked match with no bonus; told in the list and the chat', async () => {
+  await wipe(); const now = PP.START + 9 * DAY + H; await clockTo(now);
+  const base = { ss: 0, at: now - H, rg: 'meridian', w: 1, l: 0, d: 0, k: 0.5, s: 150, g: 0, fw: ppDay(now) };
+  const A = await player('Avenger', { s: weakIn(now) }), B = await player('Bully', { s: strongIn(now) }), C = await player('Cudgel', { reg: 'frostmarch', s: strongIn(now) });
+  await Promise.all([[A, 'Avenger'], [B, 'Bully'], [C, 'Cudgel']].map(([p, nm]) => setLadder(p, { ...base, nm, rg: p === C ? 'frostmarch' : 'meridian' })));
+  /* A loses its challenge of B, and its defence loses to C */
+  const lost = (await civic(A, { op: 'ppPlay', th: dayTh(now), p: [0, 1], foe: B.uid })).match, held = (await civic(C, { op: 'ppPlay', th: dayTh(now), p: [0, 1], foe: A.uid })).match;
+  assert.equal(lost.win, 'b'); assert.equal(held.win, 'a');
+  const st = await civic(A, { op: 'ppState' });
+  assert.equal(st.me.rv, 1); assert.deepEqual(st.matches.map(m => [m.id, m.av]).sort(), [[lost.id, 1], [held.id, 1]].sort());
+  assert.equal((await civic(B, { op: 'ppState' })).matches[0].av, undefined, 'the winner has none to take');
+  const rv = (id, th) => civic(A, { op: 'ppPlay', th, p: [0, 1], rv: id });
+  await assert.rejects(civic(A, { op: 'ppPlay', th: st.offer[0].k, p: [0, 1], foe: B.uid }), e => e.code === 'pp_foe', 'met today: no challenge');
+  for (const id of ['nothere', 'a/b', '']) await rejects(rv(id, st.offer[0].k), 'pp_revenge');
+  await rejects(civic(B, { op: 'ppPlay', p: [0, 1], rv: lost.id }), 'pp_revenge');
+  /* B has moved up a group since: met all the same */
+  await setLadder(B, { s: 700, g: 2 });
+  const th = st.offer[0].k, s0 = (await ladder(A)).s, dn0 = (await ladder(A)).dn;
+  await stats(A, handStats(ppThemeCards(th), true)); await stats(B, handStats(ppThemeCards(th), false));
+  const r = await rv(lost.id, th), m = r.match;
+  assert.equal(m.rv, 1); assert.equal(m.ch, undefined); assert.equal(m.cb, undefined); assert.equal(m.win, 'a'); assert.equal(m.B.u, B.uid); assert.equal(m.fr, undefined);
+  assert.equal(m.A.d, ppGain(s0, 700) + (m.A.bk ? PP.COME_BONUS : 0), 'the Seals of any match: no challenge bonus');
+  const L = await ladder(A);
+  assert.equal(L.s, s0 + m.A.d); assert.equal(L.dn, dn0 + 1, 'one of the day’s matches'); assert.equal(L.rvd, ppDay(now)); assert.deepEqual(L.rvm, [lost.id]);
+  assert.ok((await ladder(B)).s < 700, 'and the defence loses what it always does');
+  assert.equal(r.me.rv, 0);
+  const ln = (await db.doc('rchat/pp/chat/' + ppLineId(m.id)).get()).data();
+  assert.equal(ln.rvg, 1); assert.equal(ln.ch, undefined); assert.equal(ln.x, `Avenger (Meridian Reach) sought revenge on Bully (Meridian Reach) in Par Pari, ${ppThemeIn(th)}: won ${m.sa}–${m.sb}.`);
+  assert.equal((await civic(B, { op: 'ppState' })).matches[0].rv, 1, 'B’s list says it was a revenge');
+  /* one a day, and each match once */
+  await assert.rejects(rv(held.id, r.offer[0].k), e => e.code === 'pp_revenge' && /revenge of today/.test(e.message));
+  await clockTo(now + DAY);
+  const s2 = await civic(A, { op: 'ppState' });
+  assert.equal(s2.me.rv, 1); assert.deepEqual(s2.matches.filter(x => x.av).map(x => x.id), [held.id], 'the one avenged is done');
+  await assert.rejects(rv(lost.id, s2.offer[0].k), e => e.code === 'pp_revenge' && /already taken/.test(e.message));
+  /* a friendly match first: not met in a ranked one that day or the next, a revenge neither */
+  await civic(A, { op: 'ppFriendly', foe: C.uid, th: PP_STD[0], p: [0, 1] });
+  await assert.rejects(rv(held.id, s2.offer[0].k), e => e.code === 'pp_foe' && e.message === PP_MEET_WHY.friend[1]);
+  await clockTo(now + 2 * DAY); await assert.rejects(rv(held.id, dayTh(now + 2 * DAY)), e => e.code === 'pp_foe' && e.message === PP_MEET_WHY.friend[1]);
+  /* two pressed at once: one is taken */
+  await clockTo(now + 3 * DAY); const s3 = await civic(A, { op: 'ppState' });
+  const two = await Promise.allSettled([rv(held.id, s3.offer[0].k), rv(held.id, s3.offer[0].k)]);
+  assert.equal(two.filter(x => x.status === 'fulfilled').length, 1); assert.equal((await ladder(A)).dn, 1);
+  /* over a week old: too late */
+  await db.doc('ppMatch/' + held.id).set({ t: now }, { merge: true }); await setLadder(A, { rvd: 0, rvm: [] });
+  await clockTo(now + 8 * DAY);
+  await assert.rejects(rv(held.id, dayTh(now + 8 * DAY)), e => e.code === 'pp_revenge' && /over a week old/.test(e.message));
 });

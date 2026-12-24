@@ -157,7 +157,8 @@ function rkCell(r){if(!r)return '';if(!r.r)return '—';return LOWER_BETTER.has(
 function rkTile(r){if(!r)return '';if(!r.r)return 'No rank until settled';return (LOWER_BETTER.has(r.k)?rankWords(r.r,r.of,true)+' of '+r.of:`#${r.r} of ${r.of}`)+' in '+REGION;}
 /* the Census: the wealth scale shows money, so it keeps the money name there */
 function cenName(k){return k==='wealth'?'Average Income':STATS[k].n;}
-function cenHas(k,x){return !((k==='area'||k==='dev')&&areaOf(x.id)<=0);}
+/* a nation without land has no area or buildings to rank, and one that hosts no foreign mission no place among the hosts */
+function cenHas(k,x){return k==='host'?emHostOf(x.id).c>0:!((k==='area'||k==='dev')&&areaOf(x.id)<=0);}
 function cenRankOf(k,y,all,now){if(!cenHas(k,y))return 0;const v=statVal(k,y,now);return 1+all.filter(x=>cenHas(k,x)&&statVal(k,x,now)>v+1e-9).length;}
 function cenRankText(k,y,all,now){return rankWords(cenRankOf(k,y,all,now),all.filter(x=>cenHas(k,x)).length,STATS[k].g<0);}
 

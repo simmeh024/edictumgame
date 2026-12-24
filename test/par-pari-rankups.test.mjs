@@ -111,7 +111,7 @@ test('the Card Studio pieces of the rank-ups, each by its own bit, the wooden sw
   assert.match(srv, /\.\.\.\(A\.pf \? \{ pf: 1 \} : \{\}\)/); assert.match(srv, /\.\.\.\(Bside\.pf \? \{ pf: 1 \} : \{\}\)/, 'and the chat line says it for both sides');
   assert.match(srv, /ppOliveCrown\(R\) \? \{ oc: 1 \}/); assert.match(srv, /\.\.\.\(A\.oc \? \{ oc: 1 \} : \{\}\)/); assert.match(srv, /\.\.\.\(Bside\.oc \? \{ oc: 1 \} : \{\}\)/);
   const chat = read('game/parts/js/2026-12-20-par-pari-chat.js');
-  assert.match(chat, /oc:o\.oc===1/); assert.match(chat, /\$\{S\.oc\?`<span class="pro-ol"/); assert.match(page, /\(x && x\.oc \? OLIVE\(\) : ''\)/);
+  assert.match(chat, /oc:o\.oc===1/); assert.match(chat, /\$\{S\.oc\?`<span class="pro-ol"/); assert.match(page, /\(x && x\.oc \? gilt\(OLIVE\(\), 4, x, 'olive'\) : ''\)/);
   assert.match(chat, /pf:o\.pf===1/); assert.match(chat, /\$\{S\.pf\?`<span class="pru-sw"/);
 });
 
@@ -160,7 +160,7 @@ function page(answer, opt = {}) {
   const crates = P.PP_CRATES.map(c => [c.g, P.PP_GROUPS[c.g], c.n, [...c.ids]]);
   const ppc = { crates, gn: Object.fromEntries(P.PP_GROUPS.map(k => [k, P.PP_GROUP_NAME[k]])), bits: () => nation.ppc, open: g => { nation.ppc |= 1 << (g - 1); return true; }, fig: () => '<i></i>', name: id => id, ach: () => ({}), customise() {} };
   const G = { S, PRP, REG: { id: 'meridian' }, UI_D: {}, lang: () => 'en', esc: v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), ordinal: k => k + 'th', regName: () => 'Meridian', rel: () => 'now', fmtDate: () => 'today',
-    render() {}, toast() {}, cbCall: async () => answer, alErrText: String, lzMod: n => n === 'ppcore' ? core : null, nations: () => [], findNation: () => null, obs: () => false, packBacks: () => [], flagOf: () => '<svg></svg>', flagOfKey: () => '', ppc, ...(opt.none ? {} : { rungs }) };
+    render() {}, toast() {}, cbCall: async () => answer, alErrText: String, lzMod: n => n === 'ppcore' ? core : null, nations: () => [], findNation: () => null, obs: () => false, packBacks: () => [], packWins: () => [], flagOf: () => '<svg></svg>', flagOfKey: () => '', ppc, ...(opt.none ? {} : { rungs }) };
   let drawn = () => {}; G.render = () => drawn(); /* before the page takes it */
   const m = win.EdictumLazy.parpari(G);
   return { m, G, PRP, S, nation, synced, went, rungs, again: f => { drawn = f; }, click: (prp, data = {}) => m.on({ type: 'click', preventDefault() {} }, { dataset: { prp, ...data } }) };
