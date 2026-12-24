@@ -47,9 +47,50 @@ made of the laboratory's pieces, `kit` in `game/lazy/labart.js`; the page's side
   Embassies tab is the one shown.
 
 The tab opens with **Embassy Row** (`emRow`): a plot for each mission, for each free place with what a mission there costs,
-and for the next place to come; more than four free places are shown as three and one tile for the rest. A mission's plot goes to its card. The card has its place in the order, how it stands, the
+and for the next place to come; more than four free places are shown as three and one tile for the rest. A mission's plot
+opens its card, or folds it (below). The card has its place in the order, how it stands, the
 envoy's portrait, and what the mission reports: the two records on a scale from −40 to +40 (`emGauge`; the gold mark is
 how far this mission takes it) and the two armies as shares of a bar.
+
+## Keeping many missions
+
+Since 24 December 2026, for a player with two missions or more (`js/2026-12-24-embassy-desk.js`; the rules are in
+`js/0870-embassies.js`).
+
+- **Full cards or compact** (`emDesk`). In the compact view every mission is its plot in Embassy Row, with how it stands, the
+  time its builders have left or its goodwill, and its level; pressing one opens its card below, and closes the one that
+  was open. With full cards, only finished Embassies fold to their plot. Until the player chooses, up to three missions
+  are full cards and four or more are compact. The choice and the order are kept on the device
+  (`statehood.embassies`), the filter only until the page is left. A link from the bell or another page opens the card.
+- **Filters and orders.** Waiting for materials, builders at work, next level not begun, finished and closed (`emKind`), each
+  with its number, only where there are any. By opening, order of sending, builders done soonest, highest level, lowest
+  goodwill or name.
+- **Send to all missions** (`emSend`, `emPlan`, `emShare`). One press gives every mission's stage what the stock can: the first
+  in the order gets all it can use before the next gets anything, and a stage given its last materials begins. The panel
+  says beforehand what goes, which stages it completes and what they are still short of. The order is the player's
+  (`n.emq.o`: to the top, up, down, or put by nearest to done, highest level or opening), and so is who is left out
+  (`n.emq.s`). A mission whose next level is not begun is left out until the player says otherwise. `n.emq` is in the
+  player's own half of the record. A card has the same for its own stage: **Give what I can of everything**.
+- **Hurrying the builders** (`emHurry`). 2 mandate (`EM_SPEED`; a government's own prices apply, `mdCost`) halve the time
+  a stage's works have left, once a stage (`h`), as at the laboratory. The Government page lists it under the decrees.
+
+## What a host gets
+
+Since 24 December 2026 a mission with another player helps its host too (`EM_HOST`, `emHosts`): an open Outpost brings
+0.3 goods a day into the host's stockpile, a Foreign Office 0.6 and an Embassy 1, **6 a day at most** in all. They show in
+the goods' breakdown as "Foreign missions in your capital". A mission at war with its host, or expelled, brings nothing.
+Computer nations send none, but they can host.
+
+The Census ranks the hosts: the scale **Foreign Missions** ("Diplomatic Capitals", `STATS.host`, in The state) counts the
+open missions other players keep in a nation; among equals the higher levels come first, and a nation with none has no
+place. The nation at the top is the region's diplomatic capital, and the Embassies tab says which that is, with the
+player's own place.
+
+**The server's rule** (`functions/embassy-rules.js`, on every save): since a mission now pays another nation, it is no
+further than its age by the server's clock allows. `v` is when the server first saw it, and each finished stage takes at least
+0.3 of its hours (a hurry halves them, research takes up to 28% off), with an hour of slack. A save that claims more is cut
+back to the stage the age allows and let in as time passes; the page is not told, since only a forged record or a clock
+hours ahead meets it. Missions in computer nations are not checked, nor are the materials.
 
 ## War warnings
 
@@ -73,15 +114,16 @@ entry does, it lights the menu's news dot until it is read.
 
 ## The record (the shared half)
 
-- `n.ems = {<host id>: {l, s, g, u, us, o, dt, ap, apt, f}}`: levels finished (0–3), stages finished of the next
+- `n.ems = {<host id>: {l, s, g, u, us, h, v, o, dt, ap, apt, f}}`: levels finished (0–3), stages finished of the next
   level, materials given to the stage in progress, when its works end and began, opened, goodwill counted to, the
   host's army as last measured (Foreign Office and up, every two days), and when the last works ended (since
-  11 December 2026, for the bell). Loading keeps only these fields (`emNorm`).
+  11 December 2026, for the bell), `h` 1 once this stage's builders were hurried, and `v`, the server's own: when it
+  first saw the mission. Loading keeps only these fields (`emNorm`).
 - `n.emh`: the highest level reached (keeps the unlocks when a mission closes); `n.em3`: the most Embassies at once.
 - `n.emx = {<opener id>: when}`: missions this nation has expelled. Expelling costs the host 5 goodwill with the
   opener (`EM_EXPEL_GW`); the opener's mission does nothing until it is let back.
 
-None of it is checked by the server, like goodwill and gifts. A war with the host closes a mission until peace.
+The server checks only how far a mission with a player can be (above); the rest is the page's word, like goodwill and gifts. A war with the host closes a mission until peace.
 
 ## Unlocks (kept for good, `EM_UNL`)
 
@@ -97,5 +139,7 @@ Honours: A Flag Abroad, Chancery Hours, Credentials Presented, Corps Diplomatiqu
 ## Tests
 
 `test/embassies.test.mjs` (in `test:fx`): the tables, stages and levels, places and prices, goodwill, gifts, and the
-forecast checked against `npcWarTick` itself. `test/embassy-art.test.mjs` (in `test:fx`): every picture. `test/diplomacy-e2e.mjs`: an outpost in another player's nation from the stock, its
-stages finishing on their own, a day's goodwill, the host's list, expelling and letting back.
+forecast checked against `npcWarTick` itself. `test/embassy-desk.test.mjs`: sending, the order, hurrying, the views, what a
+host gets and the Census. `test/embassy-rules.test.mjs`: the server's rule. `test/embassy-art.test.mjs` (in `test:fx`): every picture. `test/diplomacy-e2e.mjs`: an outpost in another player's nation from the stock, its
+stages finishing on their own, a hurry, the server's rule, a day's goodwill, the host's list, goods and rank, expelling and
+letting back.

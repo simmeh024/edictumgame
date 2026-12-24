@@ -5,13 +5,20 @@
 // signed by a computer nation and broken; the charter edited and the alliance's relations; the Diplomacy
 // and Alliances map lenses; the public alliance page and the Region's ranking; a call to arms answered and shown in
 // the war room; the leader leaving and the office holder taking over; tabs that live in the address.
-import { check, finish, sleep, until, player, open, found, nav, text, errors, clearEmulators, ready, register, nationDoc, restGet, FS_HOST, PROJECT, OUT, dpTab } from './lib.mjs';
+import { check, finish, sleep, until, player, open, found, nav, text, errors, clearEmulators, ready, register, nationDoc, restGet, FS_HOST, PROJECT, OUT, dpTab, fieldsText } from './lib.mjs';
+import { deflateRawSync } from 'node:zlib';
 const shot = (p, name) => p.screenshot({ path: OUT + '/diplomacy-' + name + '.png', fullPage: true }).catch(() => {});
 await clearEmulators();
 const shown = (p, sel) => p.locator(sel).first().isVisible().catch(() => false);
 const tab = p => p.evaluate(() => document.getElementById('dp')?.dataset.tab || '');
 const owner = { authorization: 'Bearer owner', 'content-type': 'application/json' };
 const docUrl = path => `http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`;
+/* the saved record of a mission made older: when the server first saw it (functions/embassy-rules.js), days ago */
+async function ageMission(uid, host, days) {
+  const d = await adminGet('nations/' + uid), n = JSON.parse(fieldsText(d.fields)), m = n.ems[host]; m.v -= days * 864e5;
+  const j = JSON.stringify(n), f = d.fields.j ? { j: { stringValue: j } } : { z: { bytesValue: deflateRawSync(Buffer.from(j)).toString('base64') } };
+  const r = await fetch(docUrl('nations/' + uid) + '?updateMask.fieldPaths=' + Object.keys(f)[0], { method: 'PATCH', headers: owner, body: JSON.stringify({ fields: f }) }); return r.ok;
+}
 async function adminGet(path) { const r = await fetch(docUrl(path), { headers: owner }); return r.status === 200 ? r.json() : null; }
 /* a nation of 12 million, so it may found an alliance: the record and the saved figure the server checks */
 async function grow(p, uid) {
@@ -263,10 +270,21 @@ for (const r of ['food', 'goods']) await A.click(`#dp-p-embassies [data-act="em-
 /* the first stage asks 15 food and 20 goods, a fifth less of each from a player in the Delegate's chair (emStage) */
 check('the stage delivered, its works begin and the stock pays', await until(() => A.evaluate(ub => { const m = G.S.nation.ems[ub], B = G.EMX().emStage(m), del = window.EDICTUM_PROBE.DLG().asmIamDel(), f = del ? 12 : 15, g = del ? 16 : 20; return !!m.u && B.m.food === f && B.m.goods === g && m.g.food === f && m.g.goods === g && G.S.nation.stock.food <= 400 - f + 0.5; }, ub)), JSON.stringify(await A.evaluate(ub => { const m = G.S.nation.ems[ub]; return { m, need: G.EMX().emStage(m)?.m, del: window.EDICTUM_PROBE.DLG().asmIamDel(), food: G.S.nation.stock.food }; }, ub)));
 check('works begun, the stage no longer waits on you', await A.evaluate(ub => !G.EMX().emWaiting(G.S.nation, Date.now()).includes(ub), ub));
+/* mandate halves what is left of the works, once a stage */
+await A.evaluate(() => { const n = G.clone(G.S.nation); n.mdt = { v: 8, t: Date.now() }; G.commit(n); G.render(); });
+const left = () => A.evaluate(ub => { const m = G.S.nation.ems[ub]; return [m.u - Date.now(), m.h || 0, G.S.nation.mdt.v]; }, ub), was = await left();
+await A.click('#dp-p-embassies [data-act="em-hurry"]');
+check('two mandate halve the time the builders have left, and the offer goes', await until(async () => { const [u, h, v] = await left(); return h === 1 && Math.abs(u - was[0] / 2) < 60e3 && v < was[2] && !(await A.$('#dp-p-embassies [data-act="em-hurry"]')); }), JSON.stringify([was, await left()]));
 await A.evaluate(ub => { const n = G.clone(G.S.nation), now = Date.now(); n.ems[ub] = { ...n.ems[ub], s: 2, g: { food: 30, goods: 25 }, u: now - 1000, us: now - 4 * 36e5 }; G.commit(n); }, ub);
 check('the last stage finishes by itself and the outpost opens', await until(() => A.evaluate(ub => G.S.nation.ems[ub].l === 1 && G.S.nation.emh === 1, ub), 15000) && await until(async () => /OPEN|Open/.test(await text(A, '#dp-p-embassies .em-card'))));
 check('the outpost opening is on the bell, and no stage waits any more', await A.evaluate(ub => { const now = Date.now(); return G.RGNX().notifItems(now).ev.some(e => e.k === 'emb' && /Your outpost in Bramblemoor is open/.test(e.txt)) && !G.EMX().emWaiting(G.S.nation, now).length; }, ub));
 check('A Flag Abroad comes in the same save that opens the outpost', await A.evaluate(ub => { const n = G.S.nation; return n.ems[ub].l === 1 && !!(n.ach && n.ach['dip-emb1']); }, ub));
+/* the server's clock: a mission minutes old cannot stand open, whatever the page says; one old enough can */
+const kept = async () => { const d = await nationDoc(ua), m = d && d.rec && d.rec.ems && d.rec.ems[ub]; return m ? [m.l, m.s, !!m.v] : null; };
+check('the server keeps the mission to its age: still being set up in the saved record', await until(async () => JSON.stringify(await kept()) === '[0,1,true]', 15000), JSON.stringify(await kept()));
+check('the saved mission is made two days older', await ageMission(ua, ub, 2));
+await A.evaluate(() => { G.commit(G.clone(G.S.nation)); });
+check('old enough, the open outpost is let in', await until(async () => JSON.stringify(await kept()) === '[1,0,true]', 15000), JSON.stringify(await kept()));
 await A.evaluate(ub => { const n = G.clone(G.S.nation); n.gw = { ...(n.gw || {}), [ub]: 0 }; n.ems[ub] = { ...n.ems[ub], dt: Date.now() - 2 * 864e5 - 60e3 }; G.commit(n); }, ub);
 await A.evaluate(() => { G.commit(G.clone(G.S.nation)); });
 /* an outpost warms by 1 a day, by 2 for a player in the Delegate's chair (as if the host kept a mission too: emDrift) */
@@ -274,9 +292,17 @@ check('two days at an outpost: +2 goodwill, with its reason', await until(() => 
 check('the Relations tab marks the mission', await until(async () => { await dpTab(A, 'relations'); return /Outpost/.test(await text(A, '.dp-rels')); }));
 await nav(B, 'diplomacy'); await dpTab(B, 'embassies');
 check('the host sees the foreign mission', await until(async () => { await dpTab(B, 'embassies'); return /Foreign missions in Bramblemoor/.test(await text(B, '#dp-p-embassies')) && /Concordia/.test(await text(B, '.em-host')); }, 20000));
+/* what it brings its host: goods, and the Census's place among the diplomatic capitals */
+const hosts = p => p.evaluate(ub => { const E = G.EMX(); return [E.emHostOf(ub).c, E.emHostOf(ub).g, E.emHostGoods(G.S.nation)]; }, ub);
+check('the outpost brings its host 0.3 goods a day', await until(async () => (await hosts(B)).join() === '1,0.3,0.3', 20000), JSON.stringify(await hosts(B)));
+check('the host is the region’s diplomatic capital', await until(async () => /Bramblemoor is the diplomatic capital of .*, with 1 foreign mission\./.test(await text(B, '.em-cap')) && /#1/.test(await text(B, '.em-hosted .em-figs')), 15000), await text(B, '.em-cap'));
+await B.click('[data-act="em-census"]');
+check('and first in the Census’s Foreign Missions', await until(async () => /Diplomatic Capitals/.test(await text(B, '#board h2')) && /^1\s*Bramblemoor\s*1 mission/.test((await text(B, '#board .br-list li'))), 15000), await text(B, '#board .br-list li'));
+await nav(B, 'diplomacy'); await dpTab(B, 'embassies');
 await B.click(`.em-host [data-act="em-expel"][data-id="${ua}"]`);
 check('expelling costs the host 5 goodwill, with its reason', await until(() => B.evaluate(ua => !!(G.S.nation.emx && G.S.nation.emx[ua]) && (G.S.nation.gwl || []).some(e => e.i === ua && e.d === -5 && e.w === 'You expelled their mission'), ua)));
 check('the opener sees its mission expelled', await until(async () => { await dpTab(A, 'embassies'); return /Expelled|EXPELLED/.test(await text(A, '#dp-p-embassies .em-card')); }, 20000));
+check('and it brings the host nothing while it is out', await until(async () => (await hosts(B)).join() === '0,0,0'), JSON.stringify(await hosts(B)));
 await B.click(`.em-host [data-act="em-readmit"][data-id="${ua}"]`);
 check('let back, the mission opens again', await until(async () => { await dpTab(A, 'embassies'); return /OPEN|Open/.test(await text(A, '#dp-p-embassies .em-card .chip')); }, 20000));
 await shot(A, 'embassies');
