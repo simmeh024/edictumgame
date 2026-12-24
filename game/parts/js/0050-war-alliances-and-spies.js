@@ -92,23 +92,37 @@ armyPower=(f=>function(n){const v=f.apply(this,arguments);return n&&n._armyK?Mat
    time of the save that first carried each (stamps/<reg>/<key>/<uid>, written in that save's batch by
    src/shim.js; the rules accept only the server's time). Stamps are read only for contested entries. An
    entry made since stamps began that has none counts from its record's last save. */
-const RACE={t:new Map(),want:new Set(),busy:false,rev:0,f:new Map()};
+const RACE={t:new Map(),want:new Map(),busy:false,rev:0,f:new Map(),c:new Map()};
+/* The times read are kept on this device, per region (edictum-cache, race:<region>: RACE.c, entry → [the entry's own
+   time, the server's, kept until]), so a page load asks only for what it has not seen: in Meridian it asked some 4,000
+   times at every load, 40 a second (24 Dec 2026). A stamp is written again only when the hex is claimed anew, and that
+   claim has a time of its own: what is kept counts only for the claim it was read for. Kept once a day old, so never a
+   save still on its way, for 7 to 14 days: a stamp changed in a way nobody thought of is seen by then. */
+function raceV(k,t){let v=RACE.t.get(k);if(v===undefined){const c=RACE.c.get(k);if(c&&c[0]===t)RACE.t.set(k,v=c[1]);}return v;}
+function raceKept(){
+  return RACE.k||(RACE.k=Promise.race([new Promise(r=>setTimeout(r,2000)),(async()=>{
+    const db=await rlfDB(),m=await new Promise((ok,no)=>{const q=db.transaction('kv').objectStore('kv').get('race:'+REG.id);q.onsuccess=()=>ok(q.result);q.onerror=no;}),now=Date.now();
+    if(m instanceof Map)for(const [k,c] of m)if(Array.isArray(c)&&c[2]>now&&c[2]<now+15*DAY&&(c[1]===null||c[1]<now))RACE.c.set(k,c);
+    if(RACE.c.size)RACE.rev++;
+  })().catch(()=>{})]));
+}
+async function raceKeep(){try{(await rlfDB()).transaction('kv','readwrite').objectStore('kv').put(RACE.c,'race:'+REG.id);}catch(e){}}
 function raceT(src,key,t,n){
   if(!(t>=AC_EPOCH)||S.mode!=='world')return t;
-  const k=key+':'+src,v=RACE.t.get(k);
+  const k=key+':'+src,v=raceV(k,t);
   if(typeof v==='number')return v;
   if(v===null)return Math.max(t,(n&&n._ts)||t);
-  if(v===undefined){RACE.want.add(k);raceSoon();}
+  if(v===undefined){RACE.want.set(k,t);raceSoon();}
   return t;
 }
 /* raceT's server time for an entry, or null while it is still being read (or could not be read): for a rule that
    should act only on a time it is sure of */
 function raceKnown(src,key,t,n){
   if(!(t>=AC_EPOCH)||S.mode!=='world')return t;
-  const k=key+':'+src,v=RACE.t.get(k);
+  const k=key+':'+src,v=raceV(k,t);
   if(typeof v==='number')return v;
   if(v===null)return Math.max(t,(n&&n._ts)||t);
-  if(v===undefined){RACE.want.add(k);raceSoon();}
+  if(v===undefined){RACE.want.set(k,t);raceSoon();}
   return null;
 }
 /* an entry whose server time is still being read, or whose read failed and is tried again (raceFailed). A claim under
@@ -120,7 +134,7 @@ function raceKnown(src,key,t,n){
 const RACE_TRIES=4;
 function raceOpen(src,key,t){
   if(!(t>=AC_EPOCH)||S.mode!=='world')return false;
-  const k=key+':'+src,v=RACE.t.get(k);
+  const k=key+':'+src,v=raceV(k,t);
   return v===undefined||v===false&&(RACE.f.get(k)||0)<RACE_TRIES;
 }
 /* ── a capital on land already claimed ──
@@ -164,9 +178,9 @@ function raceSoon(){if(!RACE.busy&&RACE.want.size&&S.db){RACE.busy=true;setTimeo
 /* a stamp that could not be read (the connection dropped, a phone woke offline) used to stay unread for the rest of the
    visit, and with it a capital on land claimed first, and a credit for that claim. It is read again after 15, 30 and
    60 seconds; after RACE_TRIES failures the entry keeps its record's time until the page is loaded again. */
-function raceFailed(k){
+function raceFailed(k,t){
   RACE.t.set(k,false);const f=(RACE.f.get(k)||0)+1;RACE.f.set(k,f);if(f>=RACE_TRIES)return;
-  setTimeout(()=>{if(RACE.t.get(k)!==false)return;RACE.t.delete(k);RACE.want.add(k);RACE.rev++;raceSoon();},15000*2**(f-1));
+  setTimeout(()=>{if(RACE.t.get(k)!==false)return;RACE.t.delete(k);RACE.want.set(k,t);RACE.rev++;raceSoon();},15000*2**(f-1));
 }
 /* What is asked for is read 40 at a time and put in together, once all of it is in (on a slow line every RACE_HOLD).
    Each batch used to go in on its own, and each moved the times of its 40 claims a little: the region's land, and with it
@@ -176,14 +190,21 @@ function raceFailed(k){
    again meanwhile is not read twice. */
 const RACE_HOLD=20000;
 async function raceFetch(){
-  const got=new Map(),t0=performance.now();
+  await raceKept();
+  const got=new Map(),t0=performance.now();let keep=0;
   while(S.db&&performance.now()-t0<RACE_HOLD){
-    const ks=[];for(const k of RACE.want){RACE.want.delete(k);if(!got.has(k)&&!RACE.t.has(k)&&ks.push(k)>=40)break;}
+    const ks=[];for(const [k,t] of RACE.want){RACE.want.delete(k);if(!got.has(k)&&raceV(k,t)===undefined&&ks.push([k,t])>=40)break;}
     if(!ks.length)break;
-    await Promise.all(ks.map(k=>{const [key,src]=k.split(':');
-      return S.db.doc('stamps/'+REG.id+'/'+key+'/'+src).get().then(sn=>{const t=sn.exists?(sn.data()||{}).t:null;got.set(k,t==null?null:typeof t.toMillis==='function'?t.toMillis():Number(t));},()=>{got.set(k,false);});}));
+    await Promise.all(ks.map(([k,own])=>{const [key,src]=k.split(':');
+      return S.db.doc('stamps/'+REG.id+'/'+key+'/'+src).get().then(sn=>{const t=sn.exists?(sn.data()||{}).t:null;got.set(k,[t==null?null:typeof t.toMillis==='function'?t.toMillis():Number(t),own]);},()=>{got.set(k,[false,own]);});}));
   }
-  for(const [k,v] of got)if(v===false)raceFailed(k);else RACE.t.set(k,v);
+  const now=Date.now(),me=':'+myId();
+  for(const [k,[v,own]] of got)if(v===false)raceFailed(k,own);else{
+    RACE.t.set(k,v);
+    /* no stamp: kept too, but for the player's own claims, which can wait here for days before they are saved */
+    if(v===null?own<now-DAY&&!k.endsWith(me):v<now-DAY){RACE.c.set(k,[own,v,now+(7+7*Math.random())*DAY]);keep=1;}
+  }
+  if(keep)raceKeep();
   RACE.busy=false;RACE.rev++;
   try{redrawMaps();if(['nation','region','visit','explore','map'].includes(S.view))render();}catch(e){}
   raceSoon();
@@ -267,7 +288,8 @@ const sameStamp=(a,b)=>!!a&&a.length===b.length&&a.every((v,i)=>v===b[i]);
 const ccMemo=[null,null];
 function collectConquests(at){
   const slot=at==null?0:1,st=recStamp(at),m=ccMemo[slot];if(m&&sameStamp(m.st,st))return m.v;
-  const v=readConquests(at);ccMemo[slot]={st,v};return v;
+  /* the reading takes up race times kept on this device (raceV), so its stamp is taken after it */
+  const v=readConquests(at);ccMemo[slot]={st:recStamp(at),v};return v;
 }
 function readConquests(at){
   const out=[];

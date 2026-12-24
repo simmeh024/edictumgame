@@ -55,7 +55,7 @@ async function connect(){
   try{[db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);}catch(e){return quit();}
   if(!db||!user)return quit();
   const uid=await user.id();if(!uid)return quit();
-  S.db=db;S.uid=uid;
+  S.db=db;S.uid=uid;raceKept();
   /* this browser's copy is a newer map's (loadLocal): the page is on its way to the new build, and reads nothing more */
   if(mapStale)return;
   S.isOwner=await user.isOwner();
