@@ -48,6 +48,7 @@ import { caPhaseAny, isPhaseOp } from './ca-phase.js';
 import { caSectionOp, isSectionOp } from './ca-section.js';
 import { caPowerOp, grownNote, grownRead, isPowerOp } from './ca-power.js';
 import { CASUS_SEE, caCasusOp, casusWarNote, casusWars, isCasusOp } from './ca-casus.js';
+import { warSaves, warSavesNote } from './ca-war.js';
 import { caOrderAny, isOrderOp } from './ca-order.js';
 import { market, isMarketOp } from './market.js';
 import { riddle, isRiddleOp } from './riddles.js';
@@ -252,6 +253,8 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
      functions/ca-casus.js), and a nation too small to attack, or new, is sent none (#839, functions/ca-power.js); a war let
      through is noted with this save */
   const caWar = await casusWars(tx, db, { uid: who.uid, reg: p.reg, before, n, ids: pvp });
+  /* the wars it begins on one are kept, with their goal and score, and one it asks an end for is looked at (#844) */
+  const caWars = await warSaves(tx, db, { uid: who.uid, reg: p.reg, before, n, cas: caWar.cas });
   // Invalid NPC-looking strings must not evade registration requirements.
   if (actor.exists && actor.get('generation') === e.generation) n.asm = actor.get('record');
   else n.asm = { r: p.reg, e: [], s: [], v: [] };
@@ -327,6 +330,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     if (caGrown) grownNote(tx, db, who.uid, { reg: p.reg, parts, G: caGrown, now });
     if (caWar.list.length) casusWarNote(tx, db, who.uid, { reg: p.reg, parts, ...caWar, now });
   }
+  if (caWars) warSavesNote(tx, db, caWars);
   if (carry) tx.set(carry.carry, { hw: { ...carry.fh, to: who.uid } }, { mergeFields: ['hw'] });
   if (nameRef) tx.set(nameRef, { u: who.uid, reg: p.reg, t: now });
   /* a guest's carry key (src/shim.js, carryKey), noted with its last save so only its own browser can carry it */

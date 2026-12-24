@@ -24,6 +24,8 @@ import { publicBlame, publicRef, publicWon } from './ca-forces.js';
 import { nationText } from './nationtext.js';
 import { regionMs } from './forbidden.js';
 import { CAS_CFG, CAS_COL, CAS_ID, CAS_SETTLE, CAS_WHY, casBlame, casFor, casOpened, casOver, casPair } from './ca-casus-core.js';
+import { warFell, warRef } from './ca-war-due.js';
+import { warBroken } from './ca-war-core.js';
 
 export const CASUS_LEVER = 'cb', CASUS_KIND = 'casus';
 export const casusRef = (db, id) => db.doc(CAS_COL + '/' + id);
@@ -99,12 +101,20 @@ export function casusBroken({ g: _g, o: _o, ...c }, now, vals, ms) {
   return { ...c, st: 'on', live: true, open: true, brk: now, x, a: Math.max(c.a, x) };
 }
 
-/* the war between the two that began after it was sent and before the next of the pair was (next): when, and by whom; null
-   for none. A record keeps a war it once
+/* and when it had ended their war, the peace falls with it, and so does its truce (#844): the war may begin again */
+export function casusBrokeWar(w, db, c, now, ctx) {
+  if (!c.g || c.g.war !== true) return;
+  w.set(warRef(db, c.u, c.d), { ...warBroken(now), t: now }, { merge: true });
+  /* a run that looks at the war too (functions/ca-war-due.js) goes on from this */
+  if (ctx) warFell(ctx, c.u, c.d, now);
+}
+
+/* the war between the two that began after it was sent (after its settlement was broken, for one that stands again) and before
+   the next of the pair was (next): when, and by whom; null for none. A record keeps a war it once
    declared, so one ended by a peace since is found too */
 function warSince(c, mine, them, next) {
   const l = [[mine && mine.wars && mine.wars[c.d], c.u], [them && them.wars && them.wars[c.u], c.d]].map(([w, by]) => ({ t: num(w && w.t), by: w && w.by === 1 ? (by === c.u ? c.d : c.u) : by }))
-    .filter(w => w.t >= c.at && w.t < next).sort((a, b) => a.t - b.t);
+    .filter(w => w.t >= Math.max(c.at, num(c.brk)) && w.t < next).sort((a, b) => a.t - b.t);
   return l[0] || null;
 }
 
@@ -146,6 +156,7 @@ export const CASUS_DUE = Object.freeze({
       if (!c.g.ok && st !== 'done') {
         const b = casusBroken(c, now, ctx.state.get('cfg').vals, ms => regionMs(reg, ms));
         if (st === 'agreed') tx.update(deal.ref, { st: 'void', why: 'late', vt: now });
+        casusBrokeWar(tx, db, c, now, ctx);
         b.due = ctx.add(tx, { k: CASUS_KIND, at: b.x, dep: now, u: c.u, x: c.id });
         put(tx, ctx, b);
         return { x: c.id, st: 'broken' };

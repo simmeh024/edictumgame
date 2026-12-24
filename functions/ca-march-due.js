@@ -50,6 +50,8 @@ import { refereeKey, sealConquest } from './referee-key.js';
 import { regionMs } from './forbidden.js';
 import { nationText } from './nationtext.js';
 import { casusFought, casusLoad } from './ca-casus-due.js';
+import { warFight, warLoad, warOverNow } from './ca-war-due.js';
+import { peaceLay } from './ca-war-core.js';
 import { warOf } from './war-rules.js';
 
 /* the collection of a nation's marches under caForces/{uid} (functions/ca-forces.js FORCE_KINDS) */
@@ -183,6 +185,8 @@ function fightAt(tx, ev, m, L, ctx, foe, H) {
   });
   /* the first battle of a casus belli between the two (functions/ca-casus-due.js, #840) */
   casusFought(tx, ctx, ev.u, foe, id, ev.at);
+  /* and their war's score (functions/ca-war-due.js, #844): who won, and whether the land passed */
+  warFight(tx, ctx, ev.u, foe, { u: r.win ? ev.u : foe, t: ev.at, c: to, took: r.win && (!ls || ls === 'own') });
   if (r.win) {
     /* every division of the loser on the hex turns home, the way it came */
     let gone = 0;
@@ -224,7 +228,8 @@ export const MARCH_ARRIVE_DUE = Object.freeze({
     /* an attack's two nations, for the war between them; at war, what its battle reads */
     if (m.k === 'at' && L.foe && L.foe !== ev.u) {
       const foe = L.foe, [a, b] = await tx.getAll(ctx.db.doc('nations/' + ev.u), ctx.db.doc('nations/' + foe), { fieldMask: [...NATION_FIELDS, 'army'] });
-      const mine = savedOf(a), them = b.exists && b.get('reg') === ctx.reg ? savedOf(b) : null, w = them ? warOf(mine, ev.u, them, foe, ctx.now) : null;
+      /* a war the server has ended is over, whatever the two records still say (#844) */
+      const W = await warLoad(tx, ctx, ev.u, foe), { mine, them } = peaceLay(W, ev.u, savedOf(a), foe, b.exists && b.get('reg') === ctx.reg ? savedOf(b) : null, ctx.now), w = them ? warOf(mine, ev.u, them, foe, ctx.now) : null;
       L.war = !!w && !w.surr;
       if (L.war) {
         const conf = ctx.conf || await caCfgLoad(ctx.now);
@@ -277,7 +282,7 @@ export const MARCH_ARRIVE_DUE = Object.freeze({
     } else if (foe !== L.foe) {
       /* another nation took the hex, or left it, in this very run: the next run reads what it meets there */
       ({ next, out } = putOff(tx, ev, m, ctx, ctx.now, ['hold']));
-    } else if (L.war !== true) {
+    } else if (L.war !== true || warOverNow(ctx, ev.u, foe)) {
       /* its target passed to a nation it is not at war with: it stops on the last hex it holds */
       stop();
     } else if (L.fight) {

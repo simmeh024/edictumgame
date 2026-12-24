@@ -298,6 +298,10 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `starter.units` | The free starter division of a newly founded base: tier I small-arms units and tanks, in that order | 20, 10 units | #820 |
 | `strength.exp` | The experience factor of each band: Green, Trained, Veteran, Elite, Legendary | 1, 1.05, 1.1, 1.2, 1.3 times | #791 |
 | `strength.morale` | Morale's factor at a base with morale 0 and at one with morale 100 | 0.85, 1.1 times | #791 |
+| `war.hold` | Hours the attacker must hold all the land it demands before the war ends with its demands met | 24 hours | #844 |
+| `war.idle` | Days without a battle won by the attacker after which a war ends | 7 days | #844 |
+| `war.max` | Days a war lasts at the most | 21 days | #844 |
+| `war.truce` | Days of truce between two players' nations after any peace | 30 days | #844 |
 
 ## 7. The balance simulation
 

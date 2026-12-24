@@ -37,14 +37,16 @@
                          time it has from then on (ms, real), kept once it has
       nw                 true when there was no time to answer: nobody had played the nation it was sent to for 14 days
       st                 on: sent, no war yet; war: the war has begun (wt, wb: when, by whom); done: a battle was fought;
-                         idle: it ended without one; void: a nation of the two is gone; gave: settled
+                         idle: it ended without one; void: a nation of the two is gone; gave: settled. The war itself,
+                         its score and its end are a document of its own (functions/ca-war-core.js, #844)
       live               true while st is on, and until a once it is settled: what the whole region follows; open: true until
                          its sender is free again, or its tribute is paid
       due, bt            the due event that ends it, and the first battle of its war
       o                  the counter-offer {m, at, l, pay}: what is offered, when, its land deal (land/{l}) and the reparations
                          set aside in it; l and pay only where there are any
-      g                  what was agreed {m, at, o, l, pay, te, h, ok}: o true when it was the counter-offer, te when the
-                         tribute ends, h true when it can earn the honour, ok when it was kept
+      g                  what was agreed {m, at, o, l, pay, te, h, ok, war, hd}: o true when it was the counter-offer, te when
+                         the tribute ends, h true when it can earn the honour, ok when it was kept; war true when it ended
+                         their war (#844), and hd the hexes of it the sender had taken by then
       hon, brk           true when its sender has the honour; when a settlement was broken} */
 
 export const CAS_COL = 'caCasus';
@@ -223,15 +225,21 @@ export function casAnswerInput(q) {
   const m = casDemands(q.m);
   return m ? { id: q.id, a: q.a, m } : null;
 }
-/* why nation uid cannot give answer a to casus belli c now, as a code of CAS_WHY; or '' */
-export function casAnswerWhy(c, uid, a, now) {
+/* why nation uid cannot give answer a to casus belli c now, as a code of CAS_WHY; or ''. W: the war it led to as it is kept
+   (functions/ca-war-core.js, #844), or nothing: while that war is on, the side it was sent to can still do all it demands */
+export function casAnswerWhy(c, uid, a, now, W) {
   if (!c || uid !== (a === 'take' ? c.u : c.d)) return 'ca_cas_bad';
+  if (a === 'give' && casAtWar(c, W, now)) return !c.m.length ? 'ca_cas_bad' : c.brk ? 'ca_cas_broke' : '';
   if (c.st !== 'on' || now > c.x) return 'ca_cas_stale';
   if (a === 'take') return c.o ? '' : 'ca_cas_none';
   if (c.brk) return 'ca_cas_broke';
   if (a === 'give') return '';
   return c.o ? 'ca_cas_offered' : c.nw || now >= c.w ? 'ca_cas_late' : '';
 }
+/* is war W, which casus belli c led to, still on */
+export const casAtWar = (c, W, now) => !!W && W.st === 'war' && W.c === c.id && c.st !== 'on' && c.st !== 'gave' && now < W.x;
+/* the hexes of demands m that the attacker of war W holds already: it took them, so they are not handed over again */
+export const casTaken = (m, W) => (W && plain(W.hx) ? casHexes(m).filter(c => W.hx[c] && W.hx[c].u === W.a) : []);
 /* the land deal an answer is carried out with, in the giver's name: its id's own half (land/{giver}_{x}), made from the
    casus belli's, so an answer sent twice makes one */
 export const casDeal = (id, a) => id.toLowerCase() + (a === 'offer' ? 'o' : 'g');

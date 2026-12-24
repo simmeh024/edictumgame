@@ -26,6 +26,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { caOn, caParts } from './ca-gate.js';
 import { caCfgLoad } from './ca-config.js';
 import { CAS_COL } from './ca-casus-core.js';
+import { WAR_COL } from './ca-war-core.js';
 
 export const CA_FORCES = 'caForces';
 export const CA_PUBLIC = 'caPublic';
@@ -170,8 +171,9 @@ export async function forcesForget(db, uid) {
   if (!uidOk(uid)) return;
   const held = await db.collection(HOLD_COL).where('u', '==', uid).get();
   for (let i = 0; i < held.docs.length; i += 400) { const b = db.batch(); for (const d of held.docs.slice(i, i + 400)) b.delete(d.ref); await b.commit(); }
-  /* and every casus belli it sent or was sent (functions/ca-casus.js, #840), which name it */
-  for (const f of ['u', 'd']) { const l = await db.collection(CAS_COL).where(f, '==', uid).get(); for (let i = 0; i < l.docs.length; i += 400) { const b = db.batch(); for (const d of l.docs.slice(i, i + 400)) b.delete(d.ref); await b.commit(); } }
+  /* and every casus belli it sent or was sent (functions/ca-casus.js, #840) and every war it fought (functions/ca-war.js,
+     #844), which name it */
+  for (const [col, f] of [[CAS_COL, 'u'], [CAS_COL, 'd'], [WAR_COL, 'a'], [WAR_COL, 'd']]) { const l = await db.collection(col).where(f, '==', uid).get(); for (let i = 0; i < l.docs.length; i += 400) { const b = db.batch(); for (const d of l.docs.slice(i, i + 400)) b.delete(d.ref); await b.commit(); } }
   await db.recursiveDelete(forcesRef(db, uid));
   await publicRef(db, uid).delete();
 }
