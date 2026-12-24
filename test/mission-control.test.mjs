@@ -142,9 +142,11 @@ test('the opening: nothing below 50 enacted edicts, then one roll per eligible s
 
 test('the twelfth eligible slot brings it, whatever the dice say, and only once per nation',()=>{
   const G=game();
-  /* a fixed clock: slot i arrives at T0 + i hours, so the rolls are known in advance */
-  const H=3600e3,T0=Date.now()-30*H;
-  let seed=null;for(let s=0;s<20000&&!seed;s++){const sd='z'+s;let miss=true;for(let i=1;i<=12;i++)if(G.mcRoll({seed:sd},T0+i*H)){miss=false;break;}if(miss)seed=sd;}
+  /* a fixed clock: slot i arrives at T0 + i hours, so the rolls are known in advance. At one moment there are only eight
+     different runs of dice, whatever the seed (one in eight is read off three bits), and at some moments each of the eight
+     has a hit in its first twelve (CI, 24 December 2026: no seed at all): the clock then starts a little earlier */
+  const H=3600e3,misses=(sd,t)=>{for(let i=1;i<=12;i++)if(G.mcRoll({seed:sd},t+i*H))return false;return true;};
+  let seed=null,T0=Date.now()-30*H;for(let k=0;k<400&&!seed;k++){if(k)T0-=1013;for(let s=0;s<200&&!seed;s++)if(misses('z'+s,T0))seed='z'+s;}
   assert.ok(seed,'found a seed whose dice miss twelve times running');
   let m=ready(G,MC0,{seed});m.issueClock=T0;
   /* slot by slot, the desk cleared between them as a player answering would (an answer to a desk with room leaves the clock alone) */
